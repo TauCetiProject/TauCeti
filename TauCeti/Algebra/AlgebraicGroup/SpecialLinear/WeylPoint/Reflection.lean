@@ -85,23 +85,6 @@ theorem rootSubgroupPoints_mul_rootSubgroupPoints_mul_rootSubgroupPoints {A : Ty
 variable {φ : H →ₐc[R] coordinateHopfAlgebra R 2} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
   {ψ : X →* Multiplicative ℤ}
 
-private theorem mapDomain_rootSubgroup_comp {A : Type*} [CommRing A] [Algebra R A] {i j : Fin 2}
-    (hij : i ≠ j) (c : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
-    ((rootSubgroupCoordinateMap (R := R) hij).hom.comp φ).mapDomain c =
-      φ.mapDomain (rootSubgroupPoints hij c) := by
-  -- Every point is the image of the universal point, whose value algebra lies in the universe of
-  -- `R`.
-  have hid := mapPointsFunctor_rootSubgroupCoordinateMap_app hij
-    (CommAlgCat.of R (AdditiveGroup.coordinateHopfAlgebra R)) (toConv (AlgHom.id R _))
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at hid
-  have hc : c = AlgHom.mapValue (H := AdditiveGroup.coordinateHopfAlgebra R) c.ofConv
-      (toConv (AlgHom.id R _)) := by
-    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
-  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
-  refine congrArg _ ?_
-  rw [hc, BialgHom.mapDomain_mapValue_apply, BialgHom.mapDomain_apply]
-  exact (congrArg _ hid).trans (mapValue_rootSubgroupPoints c.ofConv hij _)
-
 /-- **Conjugation of a torus by the image of the Weyl point.** Let `φ : SL₂ → G` be a homomorphism
 such that `D(X) → G` normalizes the images of the upper and the lower root subgroup through `α` and
 `α⁻¹`. Then the image `w` of the Weyl point satisfies `w · t · w⁻¹ = λ(α(t))⁻¹ · t` for every point
@@ -124,8 +107,11 @@ theorem mapDomain_weylPoint_mul_mapDomain_mul_inv
     (DiagonalizableGroup.charOfPoint_apply_inv_coe t.ofConv α).symm
   have h1 : SemiconjBy (π.mapDomain t) _ _ := hpos.mapDomain_mul_mapDomain t (-1)
   have h2 : SemiconjBy (π.mapDomain t) _ _ := hneg.mapDomain_mul_mapDomain t 1
-  rw [mapDomain_rootSubgroup_comp, mapDomain_rootSubgroup_comp, hu1, mul_neg_one] at h1
-  rw [mapDomain_rootSubgroup_comp, mapDomain_rootSubgroup_comp, hu2, mul_one] at h2
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    mapDomain_rootSubgroupCoordinateMap, mapDomain_rootSubgroupCoordinateMap, hu1,
+    mul_neg_one] at h1
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    mapDomain_rootSubgroupCoordinateMap, mapDomain_rootSubgroupCoordinateMap, hu2, mul_one] at h2
   -- Conjugation by `t` sends the factorization of the Weyl point to its rescaling by `u = α(t)`.
   have key := (h1.mul_right h2).mul_right h1
   have hw := rootSubgroupPoints_mul_rootSubgroupPoints_mul_rootSubgroupPoints (R := R) (1 : Aˣ)

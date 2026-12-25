@@ -47,6 +47,8 @@ the type-A root subgroup lands in determinant one, over every base ring.
 * `TauCeti.SpecialLinear.rootSubgroupPoints_injective`: the root subgroup is injective on points.
 * `TauCeti.SpecialLinear.mapValue_rootSubgroupPoints`: the root subgroup on points is natural in the
   value algebra.
+* `TauCeti.SpecialLinear.mapDomain_rootSubgroupCoordinateMap`: precomposition by the coordinate
+  morphism is the root subgroup on points, for value algebras in any universe.
 * `TauCeti.SpecialLinear.coordinateMap_comp_rootSubgroupCoordinateMap`: the coordinate-level
   factorization of the general-linear root subgroup.
 * `TauCeti.SpecialLinear.schemePointsMulEquiv_rootSubgroup`: the root subgroup is the elementary
@@ -175,6 +177,23 @@ theorem mapPointsFunctor_rootSubgroupCoordinateMap_app (hij : i ≠ j)
       rootSubgroupPoints hij f := by
   rw [mapPointsFunctor_rootSubgroupCoordinateMap, rootSubgroupPointsMap_app]
   rfl
+
+/-- **Precomposition by the root-subgroup coordinate morphism** sends a point `c` of `𝔾ₐ` to the
+point of `SLₙ` given by the elementary matrix `xᵢⱼ(c)`, for a value algebra in any universe. -/
+theorem mapDomain_rootSubgroupCoordinateMap (hij : i ≠ j) {A : Type*} [CommRing A] [Algebra R A]
+    (c : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
+    (rootSubgroupCoordinateMap (R := R) (N := N) hij).hom.mapDomain c =
+      rootSubgroupPoints hij c := by
+  -- Every point is the image of the universal point, whose value algebra lies in the universe of
+  -- `R`.
+  have hid := mapPointsFunctor_rootSubgroupCoordinateMap_app (N := N) hij
+    (CommAlgCat.of R (AdditiveGroup.coordinateHopfAlgebra R)) (toConv (AlgHom.id R _))
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at hid
+  have hc : c = AlgHom.mapValue (H := AdditiveGroup.coordinateHopfAlgebra R) c.ofConv
+      (toConv (AlgHom.id R _)) := by
+    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+  rw [hc, BialgHom.mapDomain_mapValue_apply, BialgHom.mapDomain_apply]
+  exact (congrArg _ hid).trans (mapValue_rootSubgroupPoints c.ofConv hij _)
 
 /-- The quotient coordinate map followed by the special-linear root coordinate map is the
 general-linear root coordinate map. -/

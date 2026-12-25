@@ -36,8 +36,9 @@ variable {K L G : Type*} [CommRing K] [IsDomain K] [CharZero K] [LieRing L] [Lie
   [IsNoetherian K L] [Module.IsTorsionFree K L] [Group G] [DecidableEq G] {W : G → Submodule K L}
   {h e f : L} {α : G}
 
-/-- **The lowering element of a homogeneous `sl₂` triple.** In a Lie algebra graded by a group, if
-`h` has degree `1` and `e` has degree `α`, then `f` has degree `α⁻¹`. -/
+/-- **The lowering element of a homogeneous `sl₂` triple.** In a Noetherian and torsion-free Lie
+algebra over a domain of characteristic zero, graded by a group, if `h` has degree `1` and `e` has
+degree `α`, then `f` has degree `α⁻¹`. -/
 theorem f_mem_inv_of_isInternal (t : IsSl2Triple h e f) (hW : DirectSum.IsInternal W)
     (hlie : ∀ a b, ∀ x ∈ W a, ∀ y ∈ W b, ⁅x, y⁆ ∈ W (a * b)) (hh : h ∈ W 1) (he : e ∈ W α) :
     f ∈ W α⁻¹ := by

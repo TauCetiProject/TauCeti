@@ -301,13 +301,7 @@ theorem _root_.BialgHom.cotangentLinearEquiv_symm_derivationComp_mem_adjointWeig
           (toConv (AlgHom.id R (MonoidAlgebra R M)))) := by
     simpa only [AlgHom.id_comp] using
       pointInCounitAlgebra_comp (MonoidAlgebra R M) π (AlgHom.id R (MonoidAlgebra R M))
-  have hd : mapValue (Algebra.ofId R (MonoidAlgebra R M)) (derivationComp (B := R) π d) =
-      derivationComp π (mapValue (Algebra.ofId R (MonoidAlgebra R M)) d) := by
-    refine Derivation.ext fun a ↦ (Bialgebra.CounitAlgebra.algEquivSelf R H _).injective ?_
-    rw [algEquivSelf_derivationComp_apply, mapValue_apply, mapValue_apply,
-      Bialgebra.CounitAlgebra.algEquivSelf_map, Bialgebra.CounitAlgebra.algEquivSelf_map,
-      algEquivSelf_derivationComp_apply]
-  rw [hg, hd]
+  rw [hg, mapValue_derivationComp]
   exact (derivationComp_adDerivation π _ _).symm.trans
     (congrArg _ (adDerivation_eq_self_of_isCocomm _ _))
 

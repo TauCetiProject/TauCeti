@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.DividedPower
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import TauCeti.RingTheory.TensorProduct.MulRight
 
 /-!
 # The divided-power operators of a homomorphism from the additive group shift weights
@@ -197,22 +198,16 @@ private theorem mul'_map_coeff_scaledPoint_mul (φ : MonoidAlgebra R X →ₗ[R]
         (((gaPointsMulEquiv (R := R)).symm (Multiplicative.ofAdd
             (MonoidAlgebra.single α (1 : R) ⊗ₜ[R] ι R R 1))).ofConv p * m ⊗ₜ[R] 1)) =
       coeff R n p * φ (MonoidAlgebra.single (α ^ n) 1 * m) := by
-  set τ : SymmetricAlgebra R R →ₐ[R] MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R :=
-    (gaPointsMulEquiv.symm (Multiplicative.ofAdd
-      (MonoidAlgebra.single α (1 : R) ⊗ₜ[R] ι R R 1))).ofConv with hτ
-  -- Both sides are linear in `p`: compare them on the monomials `sᵏ`.
-  refine DFunLike.congr_fun (f := LinearMap.mul' R R ∘ₗ TensorProduct.map φ (coeff R n) ∘ₗ
-      LinearMap.mulRight R (m ⊗ₜ[R] (1 : SymmetricAlgebra R R)) ∘ₗ τ.toLinearMap)
-    (g := φ (MonoidAlgebra.single (α ^ n) 1 * m) • coeff R n)
-    ((monomialBasis R).ext fun k ↦ ?_) p |>.trans (mul_comm _ _)
-  have hk : τ (ι R R 1 ^ k) = MonoidAlgebra.single (α ^ k) (1 : R) ⊗ₜ[R] (ι R R 1 ^ k) := by
-    rw [map_pow, hτ, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd,
-      Algebra.TensorProduct.tmul_pow, MonoidAlgebra.single_pow, one_pow]
-  -- On `sᵏ` both sides are `φ (αᵏ m)` when `k = n`, and vanish otherwise.
-  rw [monomialBasis_apply]
-  obtain rfl | hkn := eq_or_ne k n
-  · simp [hk, coeff_pow]
-  · simp [hk, coeff_pow, hkn]
+  -- Pairing with `φ ⊗ γₙ` contracts the right factor against `γₙ` and then applies `φ`.
+  have hφ (z : MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R) :
+      LinearMap.mul' R R (TensorProduct.map φ (coeff R n) z) =
+        φ (LinearMap.tensorComponent (coeff R n) z) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a b => simp [mul_comm]
+    | add a b ha hb => simp only [map_add, ha, hb]
+  rw [hφ, ← LinearMap.rTensor_mulRight_apply, LinearMap.tensorComponent_rTensor,
+    tensorComponent_coeff_gaPointsMulEquiv_symm_tmul, LinearMap.mulRight_apply,
+    MonoidAlgebra.single_pow, one_pow, smul_mul_assoc, map_smul, smul_eq_mul]
 
 /-- **Distributions of the additive group and of a diagonalizable monoid scheme commute up to a
 twist by the weight.** Let `D(X)` normalize `x : 𝔾ₐ → G` through `α`, let `φ` be a linear

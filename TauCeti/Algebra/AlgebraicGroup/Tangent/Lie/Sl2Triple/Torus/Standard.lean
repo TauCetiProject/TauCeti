@@ -73,7 +73,8 @@ theorem cotangentLinearEquiv_symm_single_zero_one_mem_adjointWeightSpace :
     rw [diagonalRootDatum_root_apply]
     simp [p]
   rw [splitMaximalTorus_coordinateMap, ← hp]
-  exact cotangentLinearEquiv_symm_single_mem_adjointWeightSpace p
+  have hE := rootVector_mem_adjointWeightSpace (R := R) p
+  rwa [rootVector_def] at hE
 
 /-- **The Weyl point of the standard triple of `SL₂` acts on the characters of the diagonal torus by
 `-1`.** -/
@@ -93,8 +94,7 @@ theorem normalizerCharacterHom_weylPoint_ofAdd (χ : ULift.{u} (Fin 1) →₀ �
   congr 1
   refine Finsupp.ext fun ⟨i⟩ ↦ ?_
   fin_cases i
-  simp
-  ring
+  simp [mul_two]
 
 end TauCeti.SpecialLinear
 
@@ -172,7 +172,7 @@ private theorem sub_smul_diagonalRoot (χ : ULift.{u} (Fin 2) →₀ ℤ) :
   rw [RootPairing.reflection_apply, diagonalRootDatum_coroot'_apply, diagonalRootDatum_root] at h
   rw [h, Finsupp.equivMapDomain_apply, Equiv.permCongr_def, Equiv.symm_trans_swap_trans,
     Equiv.symm_swap]
-  rfl
+  simp only [p, Equiv.ulift_symm_apply]
 
 /-- **The Weyl point of the standard triple of `GL₂` exchanges the two coordinates** of the
 character lattice of the diagonal torus. -/

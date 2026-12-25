@@ -278,12 +278,11 @@ theorem existsUnique_splitMaximalTorus_cocharacter_eq (t : IsSl2Triple h e f)
     (hh : h ∈ T.definingIdeal.lieSubalgebra (B := k)) :
     ∃! c : (ULift.{u} (Fin r) →₀ ℤ) →+ ℤ,
       T.coordinateMap.hom.cocharacter c.toMultiplicative = t.cocharacter := by
-  have hI : T.definingIdeal = HopfIdeal.kerOfSurjective T.coordinateMap.hom T.surjective :=
-    HopfIdeal.ext fun x ↦ by rw [T.mem_definingIdeal, HopfIdeal.mem_kerOfSurjective]
-  rw [hI] at hh
+  rw [T.definingIdeal_def] at hh
   obtain ⟨ψ, hψ, huniq⟩ := t.existsUnique_cocharacter_eq T.surjective hh
-  exact ⟨AddMonoidHom.toMultiplicative.symm ψ, hψ, fun c hc ↦
-    AddMonoidHom.toMultiplicative.eq_symm_apply.mpr (huniq _ hc)⟩
+  let E := AddMonoidHom.toMultiplicative (α := ULift.{u} (Fin r) →₀ ℤ) (β := ℤ)
+  exact ⟨E.symm ψ, (congrArg T.coordinateMap.hom.cocharacter (E.apply_symm_apply ψ)).trans hψ,
+    fun c hc ↦ E.eq_symm_apply.mpr (huniq _ hc)⟩
 
 /-- **`h` acts on the vectors of weight `χ` of a split maximal torus by the scalar `c χ`**, where
 `c` is the cocharacter of the triple. -/
@@ -293,17 +292,17 @@ theorem lie_h_splitMaximalTorus (t : IsSl2Triple h e f)
     (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd χ)) :
     ⁅h, Derivation.cotangentLinearEquiv (B := k) x⁆ =
       (c χ : k) • Derivation.cotangentLinearEquiv (B := k) x :=
+  -- The character group of `T` is a bundled copy of the lattice, which blocks rewriting here.
   (t.lie_h_cotangentLinearEquiv hc hx).trans <| congrArg
     (fun n : ℤ ↦ (n : k) • Derivation.cotangentLinearEquiv (B := k) x)
-      (DiagonalizableGroup.pairing_def (Multiplicative.ofAdd χ) c.toMultiplicative)
+      (DiagonalizableGroup.pairing_ofAdd_toMultiplicative χ c)
 
 /-- **The coroot of a triple takes the value two on the weight of `e`.** -/
 theorem splitMaximalTorus_pairing_eq_two (t : IsSl2Triple h e f)
     (hc : T.coordinateMap.hom.cocharacter c.toMultiplicative = t.cocharacter)
     (he : (Derivation.cotangentLinearEquiv (B := k)).symm e ∈
       Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α)) : c α = 2 :=
-  (DiagonalizableGroup.pairing_def (Multiplicative.ofAdd α) c.toMultiplicative).symm.trans
-    (t.pairing_eq_two hc he)
+  (DiagonalizableGroup.pairing_ofAdd_toMultiplicative α c).symm.trans (t.pairing_eq_two hc he)
 
 /-- **The Weyl point of a triple acts on the characters of a split maximal torus by the reflection**
 `χ ↦ χ - c χ • α`, where `α` is the weight of `e` and `c` is the cocharacter of the triple. -/

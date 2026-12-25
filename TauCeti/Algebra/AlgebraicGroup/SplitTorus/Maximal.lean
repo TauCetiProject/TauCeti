@@ -101,6 +101,11 @@ theorem ext {T U : SplitMaximalTorus R H r} (h : T.coordinateMap = U.coordinateM
 noncomputable def definingIdeal (T : SplitMaximalTorus R H r) : HopfIdeal R H :=
   HopfIdeal.kerOfSurjective T.coordinateMap.hom T.surjective
 
+/-- The defining ideal is the kernel of the restriction of functions to the torus. -/
+theorem definingIdeal_def (T : SplitMaximalTorus R H r) :
+    T.definingIdeal = HopfIdeal.kerOfSurjective T.coordinateMap.hom T.surjective :=
+  (rfl)
+
 /-- A function belongs to the defining ideal exactly when its restriction to the torus is zero. -/
 @[simp]
 theorem mem_definingIdeal (T : SplitMaximalTorus R H r) (x : H) :

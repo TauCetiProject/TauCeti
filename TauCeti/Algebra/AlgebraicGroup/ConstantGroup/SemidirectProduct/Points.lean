@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
-import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
+import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Factorization
 
 /-!
 # Points of the semidirect product with a finite constant group
@@ -270,14 +270,9 @@ theorem comp_coordinateInl_bijective {B : Type u} [CommRing B] [Bialgebra R B]
         L f = n.ofConv ((action ρ).coordinateInl.hom f) := by
       rw [← BialgHom.mapDomain_apply_apply, hn, ofConv_toConv, BialgHom.coe_toAlgHom]
     -- So `L` is zero on the kernel of the surjection `coordinateInl` and descends to `H`.
-    have hker : (HopfIdeal.kerOfSurjective _ hs).toIdeal ≤ RingHom.ker L.toAlgHom.toRingHom := by
-      intro f hf
-      rw [HopfIdeal.mem_toIdeal, HopfIdeal.mem_kerOfSurjective] at hf
-      simp [RingHom.mem_ker, hL, hf]
-    refine ⟨(Bialgebra.Quotient.liftBialgHom _ L hker).comp
-      (HopfIdeal.kerLiftBialgEquiv _ hs).symm.toBialgHom, BialgHom.ext fun f ↦ ?_⟩
-    simp only [BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
-      HopfIdeal.kerLiftBialgEquiv_symm_apply, Bialgebra.Quotient.liftBialgHom_mk]
+    refine BialgHom.exists_comp_eq_of_kerOfSurjective_le_ker _ hs L fun f hf ↦ ?_
+    rw [HopfIdeal.mem_toIdeal, HopfIdeal.mem_kerOfSurjective] at hf
+    simp [RingHom.mem_ker, hL, hf]
 
 end
 
