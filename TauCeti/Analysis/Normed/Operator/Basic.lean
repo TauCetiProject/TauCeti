@@ -68,10 +68,7 @@ the difference of two inverses through the resolvent identity,
 (`ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le`). An operator of the form
 `a - b ∘ T ∘ M` changes by at most
 `‖a - a'‖ + ‖b - b'‖ ‖T‖ ‖M‖ + ‖b'‖ ‖T - T'‖ ‖M‖ + ‖b'‖ ‖T'‖ ‖M - M'‖`
-(`ContinuousLinearMap.norm_sub_comp_comp_sub_le`); for `T = H⁻¹` with the inverses bounded by `c`,
-`M` by `C` and `b'` by `B`, the change of the implicit hypergradient `a - b ∘ H⁻¹ ∘ M` is at most
-`‖a - a'‖ + ‖b - b'‖ C c + B (‖M - M'‖ c + ‖H - H'‖ C c²)`
-(`ContinuousLinearMap.IsInvertible.norm_sub_comp_inverse_comp_sub_le`). Precomposition by an
+(`ContinuousLinearMap.norm_sub_comp_comp_sub_le`). Precomposition by an
 operator `T`, as a map between spaces of operators, has norm at most `‖T‖`
 (`ContinuousLinearMap.norm_precomp_le`). Composing a `K`-Lipschitz family of operators `g` with an
 operator `T` of norm at most `β` gives `‖T ∘ (g x - g y)‖ ≤ β K dist x y`
@@ -511,33 +508,6 @@ theorem norm_sum_smul_le {ι : Type*} (s : Finset ι) (L : ι → X →L[𝕜] Y
     rw [norm_smul, mul_assoc]
     exact mul_le_mul (hc i) ((L i).le_opNorm x) (by positivity) ((norm_nonneg _).trans (hc i))
 
-/-- The conjugates `G ∘ K ∘ M` and `G' ∘ K' ∘ M'`, with `G` a left inverse of `M` and `G'` a
-right inverse of `M'`, differ by at most the differences of `K, K'` and of `M, M'`. -/
-theorem norm_comp_comp_sub_comp_comp_le {G G' : Y →L[𝕜] X} {K K' : Y →L[𝕜] Y}
-    {M M' : X →L[𝕜] Y} (hGM : G.comp M = ContinuousLinearMap.id 𝕜 X)
-    (hMG : M'.comp G' = ContinuousLinearMap.id 𝕜 Y) :
-    ‖G.comp (K.comp M) - G'.comp (K'.comp M')‖ ≤
-      ‖G‖ * ‖M - M'‖ * ‖G'‖ * ‖K‖ * ‖M‖ + ‖G'‖ * ‖K - K'‖ * ‖M‖ +
-        ‖G'‖ * ‖K'‖ * ‖M - M'‖ := by
-  -- `G - G' = G ∘ (M' - M) ∘ G'`, since `G ∘ M = id` and `M' ∘ G' = id`.
-  have hG : G - G' = G.comp ((M' - M).comp G') := by
-    simp [sub_comp, comp_sub, ← comp_assoc, hGM, hMG]
-  have hsplit : G.comp (K.comp M) - G'.comp (K'.comp M') =
-      (G - G').comp (K.comp M) + G'.comp ((K - K').comp M) + G'.comp (K'.comp (M - M')) := by
-    ext v
-    simp only [sub_apply, add_apply, coe_comp, Function.comp_apply, map_sub]
-    abel
-  have h₁ : ‖(G - G').comp (K.comp M)‖ ≤ ‖G‖ * ‖M - M'‖ * ‖G'‖ * ‖K‖ * ‖M‖ :=
-    calc ‖(G - G').comp (K.comp M)‖ ≤ ‖G - G'‖ * ‖K‖ * ‖M‖ := opNorm_comp_comp_le _ _ _
-      _ ≤ ‖G‖ * ‖M' - M‖ * ‖G'‖ * ‖K‖ * ‖M‖ := by
-          rw [hG]
-          gcongr
-          exact opNorm_comp_comp_le _ _ _
-      _ = ‖G‖ * ‖M - M'‖ * ‖G'‖ * ‖K‖ * ‖M‖ := by rw [norm_sub_rev]
-  rw [hsplit]
-  exact norm_add₃_le.trans (add_le_add (add_le_add h₁ (opNorm_comp_comp_le _ _ _))
-    (opNorm_comp_comp_le _ _ _))
-
 /-- The perturbation estimate for an operator of the form `a - b ∘ T ∘ M`:
 `‖(a - b ∘ T ∘ M) - (a' - b' ∘ T' ∘ M')‖ ≤
 ‖a - a'‖ + ‖b - b'‖ ‖T‖ ‖M‖ + ‖b'‖ ‖T - T'‖ ‖M‖ + ‖b'‖ ‖T'‖ ‖M - M'‖`.
@@ -559,33 +529,23 @@ theorem norm_sub_comp_comp_sub_le {Z U : Type*} [SeminormedAddCommGroup Z] [Norm
     ((norm_sub_le _ _).trans (add_le_add le_rfl ?_)) ?_)) ?_) <;>
     exact opNorm_comp_comp_le _ _ _
 
-/-- The perturbation estimate for an operator of the form `a - b ∘ H⁻¹ ∘ M` with `H` invertible,
-under a uniform bound `c` on the two inverses, a bound `C` on `M` and a bound `B` on `b'`:
-`‖(a - b ∘ H⁻¹ ∘ M) - (a' - b' ∘ H'⁻¹ ∘ M')‖ ≤
-‖a - a'‖ + ‖b - b'‖ C c + B (‖M - M'‖ c + ‖H - H'‖ C c²)`.
-When `a` and `b` are the partial derivatives of an outer objective in the hyperparameter and in
-the weights, and `M` and `H` the mixed and the weight second derivatives of a strongly convex inner
-objective, `a - b ∘ H⁻¹ ∘ M` is the implicit hypergradient of the bilevel problem, and this is the
-estimate of its change between two points used by Ghadimi and Wang (*Approximation methods for
-bilevel programming*, 2018, Lemma 2.2, decomposition (2.11)). -/
-theorem IsInvertible.norm_sub_comp_inverse_comp_sub_le {Z U : Type*} [SeminormedAddCommGroup Z]
-    [NormedSpace 𝕜 Z] [SeminormedAddCommGroup U] [NormedSpace 𝕜 U] {H H' : Z →L[𝕜] U}
-    (hH : H.IsInvertible) (hH' : H'.IsInvertible) (a a' : X →L[𝕜] Y) (b b' : Z →L[𝕜] Y)
-    (M M' : X →L[𝕜] U) {c C B : ℝ} (hc : ‖H.inverse‖ ≤ c) (hc' : ‖H'.inverse‖ ≤ c)
-    (hM : ‖M‖ ≤ C) (hb' : ‖b'‖ ≤ B) :
-    ‖(a - b.comp (H.inverse.comp M)) - (a' - b'.comp (H'.inverse.comp M'))‖ ≤
-      ‖a - a'‖ + ‖b - b'‖ * C * c + B * (‖M - M'‖ * c + ‖H - H'‖ * C * c ^ 2) := by
-  have hc0 : 0 ≤ c := (norm_nonneg _).trans hc
-  have hB : 0 ≤ B := (norm_nonneg _).trans hb'
-  have hinv : ‖H.inverse - H'.inverse‖ ≤ c * ‖H - H'‖ * c := by
-    refine (hH.norm_inverse_sub_inverse_le hH').trans ?_
-    rw [norm_sub_rev H']
-    gcongr
-  calc _ ≤ ‖a - a'‖ + ‖b - b'‖ * ‖H.inverse‖ * ‖M‖ + ‖b'‖ * ‖H.inverse - H'.inverse‖ * ‖M‖ +
-        ‖b'‖ * ‖H'.inverse‖ * ‖M - M'‖ := norm_sub_comp_comp_sub_le _ _ _ _ _ _ _ _
-    _ ≤ ‖a - a'‖ + ‖b - b'‖ * c * C + B * (c * ‖H - H'‖ * c) * C + B * c * ‖M - M'‖ := by
-        gcongr
-    _ = ‖a - a'‖ + ‖b - b'‖ * C * c + B * (‖M - M'‖ * c + ‖H - H'‖ * C * c ^ 2) := by ring
+/-- The conjugates `G ∘ K ∘ M` and `G' ∘ K' ∘ M'`, with `G` a left inverse of `M` and `G'` a
+right inverse of `M'`, differ by at most the differences of `K, K'` and of `M, M'`. -/
+theorem norm_comp_comp_sub_comp_comp_le {G G' : Y →L[𝕜] X} {K K' : Y →L[𝕜] Y}
+    {M M' : X →L[𝕜] Y} (hGM : G.comp M = ContinuousLinearMap.id 𝕜 X)
+    (hMG : M'.comp G' = ContinuousLinearMap.id 𝕜 Y) :
+    ‖G.comp (K.comp M) - G'.comp (K'.comp M')‖ ≤
+      ‖G‖ * ‖M - M'‖ * ‖G'‖ * ‖K‖ * ‖M‖ + ‖G'‖ * ‖K - K'‖ * ‖M‖ +
+        ‖G'‖ * ‖K'‖ * ‖M - M'‖ := by
+  -- `G - G' = G ∘ (M' - M) ∘ G'`, since `G ∘ M = id` and `M' ∘ G' = id`.
+  have hG : ‖G - G'‖ ≤ ‖G‖ * ‖M - M'‖ * ‖G'‖ := by
+    rw [show G - G' = G.comp ((M' - M).comp G') by
+      simp [sub_comp, comp_sub, ← comp_assoc, hGM, hMG], norm_sub_rev M]
+    exact opNorm_comp_comp_le _ _ _
+  have h := norm_sub_comp_comp_sub_le 0 0 G G' K K' M M'
+  rw [sub_self, norm_zero, zero_add, zero_sub, zero_sub, neg_sub_neg, norm_sub_rev] at h
+  refine h.trans ?_
+  gcongr
 
 section Inverse
 
