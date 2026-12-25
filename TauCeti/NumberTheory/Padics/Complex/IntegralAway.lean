@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.Complex
+import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Complex numbers integral away from `n`
@@ -16,10 +18,10 @@ coprime to `n`. Equivalently, `z` is `l`-adically integral under all embeddings 
 complex numbers, at every prime `l` away from `n`.
 
 These are the complex numbers that may serve as coefficients of a group-ring element whose only
-denominators are supported on the primes dividing `n`: the condition is exactly that clearing a
-denominator prime to `n` is unnecessary at every other prime, under any embedding `ℂ → ℂ_[l]`.
-This is the coefficient condition used when a value interpolated over `ℂ`, such as a Hecke
-`L`-value, is recovered as evaluation on a group-ring element integral away from a fixed modulus.
+denominators are supported on the primes dividing `n`: the condition says that `z` has no
+denominator at any prime `l` not dividing `n`, under any embedding `ℂ → ℂ_[l]`. This is the
+coefficient condition used when a value interpolated over `ℂ`, such as a Hecke `L`-value, is
+recovered as evaluation on a group-ring element integral away from a fixed modulus.
 
 ## Main definitions
 
@@ -28,6 +30,9 @@ This is the coefficient condition used when a value interpolated over `ℂ`, suc
 ## Main results
 
 * `TauCeti.mem_integralAway_iff`: the defining membership condition.
+* `TauCeti.mem_integralAway_of_isIntegral_mul_pow`: if `z * n ^ k` is an algebraic integer then `z`
+  is integral away from `n`; `TauCeti.mem_integralAway_of_isIntegral` is the case `k = 0`, so every
+  algebraic integer is integral away from `n`.
 * `TauCeti.div_mem_integralAway`: if `c ∣ d * n ^ k` then `d / c` is integral away from `n`; in
   particular any `d / c` with `c` dividing a power of `n` qualifies.
 * `TauCeti.integralAway_le_of_dvd`: integrality away from `m` implies integrality away from a
@@ -58,30 +63,42 @@ def integralAway (n : ℕ) : Subring ℂ where
   zero_mem' := by simp
   neg_mem' hx l _ hl ι := by simpa using hx l hl ι
 
+/-- A complex number lies in `integralAway n` iff its image under every ring homomorphism
+`ℂ → ℂ_[l]` has norm at most `1`, for every prime `l` coprime to `n`. -/
 theorem mem_integralAway_iff {n : ℕ} {z : ℂ} :
     z ∈ integralAway n ↔
       ∀ (l : ℕ) [Fact l.Prime], l.Coprime n → ∀ ι : ℂ →+* ℂ_[l], ‖ι z‖ ≤ 1 :=
   Iff.rfl
+
+/-- If `z * n ^ k` is an algebraic integer, then `z` is integral away from `n`: under every
+embedding `ι : ℂ → ℂ_[l]` with `l` coprime to `n`, the image `ι (n)` is a unit, so
+`‖ι z‖ = ‖ι (z * n ^ k)‖ ≤ 1`. -/
+theorem mem_integralAway_of_isIntegral_mul_pow {n k : ℕ} {z : ℂ}
+    (h : IsIntegral ℤ (z * (n : ℂ) ^ k)) : z ∈ integralAway n := by
+  intro l _ hl ι
+  have hn : ‖(n : ℂ_[l])‖ = 1 :=
+    norm_natCast_eq_one_of_not_dvd (p := l) ((Fact.out : l.Prime).coprime_iff_not_dvd.mp hl)
+  have hnorm : ‖ι (z * (n : ℂ) ^ k)‖ ≤ 1 :=
+    IsUltrametricDist.norm_le_one_of_isIntegral (fun _ _ _ ↦ norm_pow _ _) (map_isIntegral_int ι h)
+  rwa [map_mul, map_pow, map_natCast, norm_mul, norm_pow, hn, one_pow, mul_one] at hnorm
+
+/-- Every algebraic integer is integral away from `n`. -/
+theorem mem_integralAway_of_isIntegral {n : ℕ} {z : ℂ} (hz : IsIntegral ℤ z) :
+    z ∈ integralAway n :=
+  mem_integralAway_of_isIntegral_mul_pow (n := n) (k := 0) (by simpa using hz)
 
 /-- If `c` divides `d * n ^ k`, then the complex number `d / c` is integral away from `n`: the
 only prime denominators of `d / c` divide `n`. -/
 theorem div_mem_integralAway {c d n k : ℕ} (h : c ∣ d * n ^ k) :
     (d / c : ℂ) ∈ integralAway n := by
   obtain ⟨m, hm⟩ := h
-  intro l _ hl ι
-  rw [map_div₀, map_natCast, map_natCast]
-  rcases eq_or_ne (c : ℂ_[l]) 0 with hc | hc
-  · simp [hc]
-  · -- `n` is a unit at `l`, so `‖d‖ = ‖c‖ * ‖m‖` and `‖d / c‖ = ‖m‖ ≤ 1`.
-    have hn : ‖(n : ℂ_[l])‖ = 1 := by
-      rw [show (n : ℂ_[l]) = ((n : ℚ_[l]) : ℂ_[l]) by norm_cast, PadicComplex.norm_extends']
-      exact Padic.norm_natCast_eq_one_iff.mpr hl
-    have hcast : (d : ℂ_[l]) * (n : ℂ_[l]) ^ k = (c : ℂ_[l]) * (m : ℂ_[l]) := by exact_mod_cast hm
-    have key : ‖(d : ℂ_[l])‖ = ‖(c : ℂ_[l])‖ * ‖(m : ℂ_[l])‖ := by
-      have := congrArg norm hcast
-      rwa [norm_mul, norm_pow, hn, one_pow, mul_one, norm_mul] at this
-    rw [norm_div, key, mul_comm, mul_div_assoc, div_self (norm_ne_zero_iff.mpr hc), mul_one]
-    exact IsUltrametricDist.norm_natCast_le_one ℂ_[l] m
+  refine mem_integralAway_of_isIntegral_mul_pow (k := k) ?_
+  rcases eq_or_ne (c : ℂ) 0 with hc | hc
+  · simp only [hc, div_zero, zero_mul]
+    exact isIntegral_zero
+  · have hcast : (d : ℂ) * (n : ℂ) ^ k = (c : ℂ) * (m : ℂ) := by exact_mod_cast hm
+    rw [div_mul_eq_mul_div, hcast, mul_div_cancel_left₀ _ hc]
+    exact isIntegral_natCast m
 
 /-- Integrality away from `m` is stronger than integrality away from any multiple of `m`: fewer
 denominators are allowed. -/
