@@ -7,11 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.FiniteType
 public import Mathlib.RingTheory.Regular.RegularSequence
-import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Reynolds
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Regular
 import TauCeti.RingTheory.Ideal.Quotient.Finite
-import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.Regular.RegularSequence
 import TauCeti.RingTheory.SplitAlgebra.Basic
 
@@ -56,7 +54,6 @@ theorem isRegular_coe_symmetricAlgebraInvariants_of_finite_adjoin [Finite G] :
   let A := ρ.symmetricAlgebraInvariants
   let S := SymmetricAlgebra K V
   let I := Ideal.ofList (List.ofFn f)
-  let J := I.map (algebraMap A S)
   -- The parameters generate their own algebra and vanish on the zero fibre.
   let B := Algebra.adjoin K (Set.range f)
   have hI : Module.Finite K (A ⧸ I) := by
@@ -70,18 +67,13 @@ theorem isRegular_coe_symmetricAlgebraInvariants_of_finite_adjoin [Finite G] :
       (Algebra.adjoin_adjoin_coe_preimage (R := K)) hmem 1
     rw [Submodule.pow_one] at hpow
     exact hpow
-  have hJ : Module.Finite K (S ⧸ J) :=
-    TauCeti.finite_quotient_of_map_algebraMap_le le_rfl hI
-  have hdim : ringKrullDim (S ⧸ J) ≤ 0 :=
-    TauCeti.ringKrullDim_le_of_isIntegral.trans_eq (ringKrullDim_eq_zero_of_field K)
-  refine isRegular_of_ringKrullDim_quotient_add_length_le ?_ ?_
-  · intro r hr
-    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hr
-    exact hf i
-  · rw [List.length_ofFn, ← hn]
-    unfold J I at hdim
-    rw [Ideal.map_ofList, List.map_ofFn] at hdim
-    exact (add_le_add_left hdim _).trans (zero_add _).le
+  have hJ : Module.Finite K (S ⧸ Ideal.ofList (List.ofFn fun i ↦ (f i : S))) := by
+    have h : Module.Finite K (S ⧸ I.map (algebraMap A S)) :=
+      TauCeti.finite_quotient_of_map_algebraMap_le le_rfl hI
+    unfold I at h
+    rwa [Ideal.map_ofList, List.map_ofFn] at h
+  exact isRegular_of_finite_quotient (List.forall_mem_ofFn_iff.mpr hf)
+    (by rw [List.length_ofFn, hn])
 
 /-- **Regularity of homogeneous parameters in the nonmodular invariant ring.**
 The parameters need only generate a subalgebra over which the invariants are finite. -/
