@@ -24,6 +24,8 @@ inclusion and exclusion.
 ## Main results
 
 * `TauCeti.signedLaurentQuantumBinomial_add_left_eq`: the convolution.
+* `TauCeti.signedLaurentQuantumBinomial_add_eq_sum_range`: the convolution with the opposite
+  exponents, summed over `range (r + 1)`.
 * `TauCeti.signedLaurentQuantumBinomial_sub`: the expansion of `[x - s choose a]_v` for integers
   `x` and `s`.
 
@@ -123,6 +125,18 @@ theorem signedLaurentQuantumBinomial_add_left_eq (m n : ℤ) (r : ℕ) :
       -- The Pascal coefficient is a Laurent monomial, so it can be cancelled even
       -- when a quantum factorial would vanish after specialization.
       exact mul_left_cancel₀ (isUnit_T (-((r : ℤ) + 1))).ne_zero heq
+
+/-- The signed quantum Vandermonde convolution summed over `range (r + 1)`, with the exponents
+`m (r - a) - n a`, which are the negatives of those in `signedLaurentQuantumBinomial_add_left_eq`.
+-/
+theorem signedLaurentQuantumBinomial_add_eq_sum_range (m n : ℤ) (r : ℕ) :
+    signedLaurentQuantumBinomial (m + n) r = ∑ a ∈ range (r + 1),
+      T (m * (r - a : ℕ) - n * a) * signedLaurentQuantumBinomial m a *
+        signedLaurentQuantumBinomial n (r - a) := by
+  rw [← invert_signedLaurentQuantumBinomial, signedLaurentQuantumBinomial_add_left_eq,
+    Nat.sum_antidiagonal_eq_sum_range_succ_mk, map_sum]
+  refine sum_congr rfl fun a _ => ?_
+  simp only [map_mul, invert_T, invert_signedLaurentQuantumBinomial, neg_sub]
 
 /-- **Shift of the upper argument.** For `x, s ∈ ℤ` and `a ∈ ℕ`,
 `[x - s choose a] = ∑ (-1)^i v^(s (a - i) + i (x - a + 1)) [s choose i] [x - i choose a - i]`,
