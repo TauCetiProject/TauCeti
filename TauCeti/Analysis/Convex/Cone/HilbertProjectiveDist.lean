@@ -38,17 +38,17 @@ the nonnegative orthant as cone it is the classical
 
 **Birkhoff's contraction theorem** (`PointedCone.hilbertProjectiveDist_map_le`) says that a linear
 map `T` sending a cone `C₁` into a cone `C₂` without lines, whose images of nonzero elements of `C₁`
-lie within Hilbert distance `Δ` of one another, contracts the distance by `tanh (Δ / 4)`. It is
-proved from the order form of Liverani (`PointedCone.birkhoff_contraction`), which uses no
-topology: if the images of nonzero elements of `C₁` admit comparisons `a • T f ≤ T g ≤ b • T f`
-with `a > 0` and `log (b / a) ≤ Δ`, and if `a • f ≤ g ≤ b • f` with `a > 0` and `f ∈ C₁`, then
-`a' • T f ≤ T g ≤ b' • T f` with `a' > 0` and `log (b' / a') ≤ tanh (Δ / 4) * log (b / a)`.
-The proof applies the order bound to the two elements `g - a • f` and `b • f - g` of `C₁`, which
-reduces the claim to the two-dimensional cross-ratio inequality
-`TauCeti.log_birkhoff_cross_ratio_le`, in the form `TauCeti.log_birkhoff_div_le_tanh_mul_log`.
-Taking infima gives the metric form. Cones of this kind, such as cones of positive functions with
-a bounded logarithmic derivative, are how the spectral gap of a positive transfer operator is
-proved.
+lie within Hilbert distance `Δ` of one another, contracts the distance between nonzero elements
+of `C₁` by `tanh (Δ / 4)`. It is proved from the order form of Liverani
+(`PointedCone.birkhoff_contraction`), which uses no topology: if the images of nonzero elements
+of `C₁` admit comparisons `a • T f ≤ T g ≤ b • T f` with `a > 0` and `log (b / a) ≤ Δ`, and if
+`a • f ≤ g ≤ b • f` with `a > 0` and `f ∈ C₁`, then `a' • T f ≤ T g ≤ b' • T f` with `a' > 0`
+and `log (b' / a') ≤ tanh (Δ / 4) * log (b / a)`. The proof applies the order bound to the two
+elements `g - a • f` and `b • f - g` of `C₁`, which reduces the claim to the two-dimensional
+cross-ratio inequality `TauCeti.log_birkhoff_cross_ratio_le`, in the form
+`TauCeti.log_birkhoff_div_le_tanh_mul_log`. Taking infima gives the metric form. Cones of this
+kind, such as cones of positive functions with a bounded logarithmic derivative, are how the
+spectral gap of a positive transfer operator is proved.
 
 ## Main definitions
 
@@ -61,7 +61,7 @@ proved.
   `PointedCone.hilbertProjectiveDist_smul_left` and `PointedCone.hilbertProjectiveDist_smul_right`:
   symmetry, the triangle inequality and invariance under positive scaling.
 * `PointedCone.exists_eq_hilbertProjectiveDist`: in a closed cone without lines the defining
-  infimum is attained.
+  infimum between comparable vectors is attained.
 * `PointedCone.hilbertProjectiveDist_eq_zero_iff`: in a closed cone without lines the distance
   from `f` to `g` vanishes exactly when `g` is a positive multiple of `f`.
 * `PointedCone.nonneg_hilbertProjectiveDist_eq_ofReal`: agreement with
