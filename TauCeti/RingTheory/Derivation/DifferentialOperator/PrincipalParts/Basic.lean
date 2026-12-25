@@ -368,16 +368,6 @@ theorem jet_mem_differentialOperators (m : ℕ) :
     jet R A M m ∈ differentialOperators R A M (PrincipalParts R A M m) m := by
   rw [← principalPartsRel_le_ker_liftBaseChange_iff, liftBaseChange_jet, ker_mkQ]
 
-/-- The product rule for the first-order jet. -/
-theorem jet_one_mul_smul (a b : A) (x : M) :
-    jet R A M 1 ((a * b) • x) =
-      a • jet R A M 1 (b • x) + b • jet R A M 1 (a • x) - (a * b) • jet R A M 1 x := by
-  have h := mem_differentialOperators_zero_iff.1 (smulCommutator_mem_differentialOperators
-    (jet_mem_differentialOperators (R := R) (A := A) (M := M) 1) b) a x
-  simp only [smulCommutator_apply_apply, smul_sub, smul_smul, mul_comm b a] at h
-  rw [sub_eq_iff_eq_add.1 h]
-  abel
-
 section Universal
 
 variable {N : Type*} [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N]

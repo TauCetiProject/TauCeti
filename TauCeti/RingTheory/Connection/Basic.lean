@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.RingTheory.Derivation.Basic
 
@@ -24,8 +25,8 @@ one-forms `φ : Ω → Ω'` and connections relative to derivations `d : A → �
 such as a comparison map from algebraic to overconvergent coefficients, and Frobenius structures,
 which are semilinear over a Frobenius lift `σ : A → A`.
 
-A linear map of one-forms compatible with the derivations carries connections relative to one
-derivation to connections relative to the other (`TauCeti.ModuleConnection.mapForms`).
+Every projective module has a connection, relative to any derivation
+(`TauCeti.ModuleConnection.instNonemptyOfProjective`).
 
 ## References
 
@@ -194,44 +195,22 @@ theorem isSemilinearHorizontal_moduleConnection_iff (φ : Ω →ₛₗ[g] Ω') :
 
 end Semilinear
 
-section MapForms
-
-variable {S Ω' Ω'' : Type*} [CommSemiring S] [Algebra S A] [AddCommMonoid Ω'] [Module A Ω']
-  [Module S Ω'] {d' : Derivation S A Ω'}
-
-/-- Change of forms: an `A`-linear map `φ : Ω → Ω'` with `φ (d a) = d' a` turns a connection
-relative to `d` into the connection `m ↦ (id ⊗ φ) (∇ m)` relative to `d'`. The two derivations may
-have different base semirings, for instance in a passage to relative differentials. -/
-def mapForms (c : ModuleConnection d M) (φ : Ω →ₗ[A] Ω') (hφ : ∀ a, φ (d a) = d' a) :
-    ModuleConnection d' M where
-  toAddMonoidHom := (φ.lTensor M).toAddMonoidHom.comp c.toAddMonoidHom
-  leibniz' a m := by simp [hφ]
-
-@[simp]
-theorem mapForms_apply (c : ModuleConnection d M) (φ : Ω →ₗ[A] Ω') (hφ : ∀ a, φ (d a) = d' a)
-    (m : M) : c.mapForms φ hφ m = φ.lTensor M (c m) := (rfl)
-
-@[simp]
-theorem mapForms_id (c : ModuleConnection d M) :
-    c.mapForms LinearMap.id (fun _ ↦ rfl) = c := by
-  ext m
-  simp
-
-theorem mapForms_mapForms {T : Type*} [CommSemiring T] [Algebra T A] [AddCommMonoid Ω'']
-    [Module A Ω''] [Module T Ω''] {d'' : Derivation T A Ω''} (c : ModuleConnection d M)
-    (φ : Ω →ₗ[A] Ω') (hφ : ∀ a, φ (d a) = d' a) (ψ : Ω' →ₗ[A] Ω'') (hψ : ∀ a, ψ (d' a) = d'' a) :
-    (c.mapForms φ hφ).mapForms ψ hψ = c.mapForms (ψ ∘ₗ φ) (fun a ↦ by simp [hφ, hψ]) := by
-  ext m
-  simp [LinearMap.lTensor_comp]
-
-/-- A horizontal map remains horizontal after a change of forms. -/
-theorem IsHorizontal.mapForms {c : ModuleConnection d M} {c' : ModuleConnection d N}
-    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (φ : Ω →ₗ[A] Ω') (hφ : ∀ a, φ (d a) = d' a) :
-    (c.mapForms φ hφ).IsHorizontal (c'.mapForms φ hφ) f := by
-  intro m
-  simp [hf m, ← LinearMap.comp_apply]
-
-end MapForms
+/-- **Projective modules have connections**, relative to any derivation `d`: if `s : P → (P →₀ A)`
+is an `A`-linear section of the canonical map from the free module on `P`, then
+`p ↦ ∑ q, q ⊗ d (s p q)` is one. Some hypothesis on `P` is needed: over `ℚ[X]` the module
+`ℚ[X] ⧸ (X)` has no connection relative to the universal derivation, since `X • m = 0` would force
+`m ⊗ dX = 0`. -/
+instance instNonemptyOfProjective [Module.Projective A P] : Nonempty (ModuleConnection d P) := by
+  obtain ⟨s, hs⟩ := Module.projective_def.1 ‹Module.Projective A P›
+  let D : (P →₀ A) →+ P ⊗[A] Ω := Finsupp.liftAddHom fun q ↦
+    (TensorProduct.mk A P Ω q).toAddMonoidHom.comp d.toLinearMap.toAddMonoidHom
+  have hD (a : A) (f : P →₀ A) :
+      D (a • f) = a • D f + Finsupp.linearCombination A id f ⊗ₜ[A] d a := by
+    induction f using Finsupp.induction_linear with
+    | zero => simp
+    | add f g hf hg => simp only [smul_add, map_add, hf, hg, TensorProduct.add_tmul]; abel
+    | single q b => simp [D, TensorProduct.tmul_add, TensorProduct.smul_tmul']
+  exact ⟨{ toAddMonoidHom := D.comp s.toAddMonoidHom, leibniz' a p := by simp [hD, hs p] }⟩
 
 end ModuleConnection
 

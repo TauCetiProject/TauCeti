@@ -68,38 +68,20 @@ section Atiyah
 variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
 
-/-- The map `da ↦ jet 1 (a • x) - a • jet 1 x`, for a fixed element `x` of `M`. -/
-private def ofTensorKaehlerAt (x : M) : Ω[A⁄R] →ₗ[A] PrincipalParts R A M 1 :=
-  map R (LinearMap.toSpanSingleton A M x) 1 ∘ₗ (jetDerivation R A).liftKaehlerDifferential
-
-private theorem ofTensorKaehlerAt_D (x : M) (a : A) :
-    ofTensorKaehlerAt x (KaehlerDifferential.D R A a) =
-      jet R A M 1 (a • x) - a • jet R A M 1 x := by
-  simp [ofTensorKaehlerAt]
-
 variable (R A M) in
 /-- The inclusion `M ⊗[A] Ω[A⁄R] → P¹(M)` of the Atiyah sequence, sending `x ⊗ da` to
-`jet 1 (a • x) - a • jet 1 x`. -/
+`jet 1 (a • x) - a • jet 1 x`. It is the commutator symbol of the universal first-order operator
+`jet 1`, as a linear map on one-forms. -/
 def ofTensorKaehler : M ⊗[A] Ω[A⁄R] →ₗ[A] PrincipalParts R A M 1 :=
   TensorProduct.lift
-    { toFun := ofTensorKaehlerAt
-      map_add' x y := by
-        refine LinearMap.ext_on (KaehlerDifferential.span_range_derivation R A) ?_
-        rintro _ ⟨a, rfl⟩
-        simp only [LinearMap.add_apply, ofTensorKaehlerAt_D, smul_add, map_add]
-        abel
-      map_smul' b x := by
-        refine LinearMap.ext_on (KaehlerDifferential.span_range_derivation R A) ?_
-        rintro _ ⟨a, rfl⟩
-        simp only [LinearMap.smul_apply, ofTensorKaehlerAt_D, smul_smul, jet_one_mul_smul,
-          RingHom.id_apply]
-        module }
+    (commutatorSymbolDerivation ⟨jet R A M 1, jet_mem_differentialOperators 1⟩ 0
+      0).liftKaehlerDifferential.flip
 
 @[simp]
 theorem ofTensorKaehler_tmul_D (x : M) (a : A) :
     ofTensorKaehler R A M (x ⊗ₜ[A] KaehlerDifferential.D R A a) =
-      jet R A M 1 (a • x) - a • jet R A M 1 x :=
-  ofTensorKaehlerAt_D x a
+      jet R A M 1 (a • x) - a • jet R A M 1 x := by
+  simp [ofTensorKaehler]
 
 /-- The map `a ⊗ x ↦ x ⊗ da`, which induces the retraction of the Atiyah sequence up to sign. -/
 private def tmulD : A ⊗[R] M →ₗ[R] M ⊗[A] Ω[A⁄R] :=

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Connection.Basic
 public import TauCeti.RingTheory.Derivation.DifferentialOperator.PrincipalParts.Atiyah
-public import Mathlib.Algebra.Module.Projective
 
 /-!
 # Connections as splittings of the Atiyah sequence
@@ -29,8 +28,8 @@ the right-hand side being read in `M ⊗[A] Ω[A⁄R]`. Equivalently, `∇` is a
 order at most `1` whose symbol is the identity, and the `A`-linear map `P¹(M) → M ⊗[A] Ω[A⁄R]` that
 it induces is the retraction complementary to `σ`.
 
-Since the jet projection onto a projective module splits, every projective module has a connection,
-relative to an arbitrary derivation.
+In particular the Atiyah sequence of a projective module splits, since projective modules have
+connections (`TauCeti.ModuleConnection.instNonemptyOfProjective`).
 
 ## Main definitions
 
@@ -52,7 +51,6 @@ relative to an arbitrary derivation.
   intertwine the sections.
 * `TauCeti.ModuleConnection.nonempty_iff_exists_section`: a connection exists if and only if the
   Atiyah sequence splits.
-* `TauCeti.ModuleConnection.instNonemptyOfProjective`: projective modules have connections.
 
 ## References
 
@@ -304,16 +302,5 @@ theorem nonempty_iff_exists_section :
     Nonempty (ModuleConnection (KaehlerDifferential.D R A) M) ↔
       ∃ σ : M →ₗ[A] PrincipalParts R A M 1, counit R A M 1 ∘ₗ σ = LinearMap.id := by
   rw [(equivSection R A M).nonempty_congr, nonempty_subtype]
-
-/-- **Projective modules have connections**, relative to any derivation. Some hypothesis on `M` is
-needed: over `ℚ[X]` the module `ℚ[X] ⧸ (X)` has no connection relative to the universal derivation,
-since `X • m = 0` would force `m ⊗ dX = 0`. -/
-instance instNonemptyOfProjective {R A Ω P : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
-    [AddCommGroup Ω] [Module A Ω] [Module R Ω] {d : Derivation R A Ω} [AddCommGroup P] [Module A P]
-    [Module.Projective A P] : Nonempty (ModuleConnection d P) := by
-  -- Only additivity and the Leibniz rule matter, so `d` may be regarded as a derivation over `ℤ`.
-  obtain ⟨σ, hσ⟩ := Module.projective_lifting_property (counit ℤ A P 1) LinearMap.id
-    (counit_surjective 1)
-  exact ⟨(ofSection σ hσ).mapForms (d.restrictScalars ℤ).liftKaehlerDifferential fun a ↦ by simp⟩
 
 end TauCeti.ModuleConnection
