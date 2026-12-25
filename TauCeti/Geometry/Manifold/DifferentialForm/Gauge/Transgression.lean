@@ -406,7 +406,8 @@ theorem gaugeTransgression_eq_of_bilinear [CompleteSpace W] {f : 𝔨 [×2]→L[
           (ContinuousMultilinearMap.multilinearWedgePow_one_apply (E := E) f.curryRight (Φ.val x)
             v))).trans ?_
       refine ((ContinuousMultilinearMap.curryRight_apply f _ a).trans (hB _)).trans ?_
-      exact (congrArg (· a) (SmoothForm.mapCoeff_val_apply B Φ x v)).symm
+      exact (DFunLike.congr_fun (DFunLike.congr_fun
+        (SmoothForm.mapCoeff_val_apply B Φ x) v) a).symm
     rw [h]
     have h' := SmoothForm.mapCoeff_wedgeWith B (.id ℝ (𝔨 →L[ℝ] W)) B (.id ℝ 𝔨) (.id ℝ W)
       (fun _ _ ↦ rfl) Φ A
