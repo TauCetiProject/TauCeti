@@ -48,9 +48,9 @@ of the level.
 When `K` is a normed `ℚ_p`-algebra, hence of characteristic zero, the transpose derivative `d`
 shifts the order by exactly one: `d μ` is `(r + 1)`-admissible if and only if `μ` is `r`-admissible.
 On Amice transforms `d` is multiplication by `log (1 + T)`, whose Gauss norm at the radius `r_h` is
-at least a constant multiple of `pʰ`. In particular the `n`-th derivative at zero
-`dⁿδ₀ : f ↦ f⁽ⁿ⁾(0)`, whose Amice transform is `log (1 + T) ^ n`, has order exactly `n`; this is in
-`TauCeti.NumberTheory.Padics.Distribution.Admissible.AmiceVeluVishik`.
+at least a constant multiple of `pʰ`. In particular the `n`-th derivative of a nonzero bounded
+measure has order exactly `n`; the simplest example is the `n`-th derivative at zero
+`dⁿδ₀ : f ↦ f⁽ⁿ⁾(0)`, whose Amice transform is `log (1 + T) ^ n`.
 
 Colmez defines the distributions of order `r` as those extending continuously to the Banach space
 `C^r(ℤ_p, K)` of functions of class `C^r`, and proves that this is equivalent to the conditions
@@ -72,6 +72,8 @@ above. That identification is in `TauCeti.NumberTheory.Padics.Distribution.Admis
 * `TauCeti.LocallyAnalyticDistribution.derivative_mem_admissible_iff`,
   `TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible_iff`: `d` shifts the order
   by exactly one and `dⁿ` by exactly `n`.
+* `TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible_iff_le`: the `n`-th
+  derivative of a nonzero bounded measure has order exactly `n`.
 * `TauCeti.LocallyAnalyticDistribution.mulCoord_mem_admissible`,
   `TauCeti.LocallyAnalyticDistribution.mapMulLeft_mem_admissible`,
   `TauCeti.LocallyAnalyticDistribution.psi_mem_admissible` and
@@ -363,6 +365,17 @@ theorem iterate_derivative_mem_admissible_iff (n : ℕ) :
   | zero => simp
   | succ n ih =>
     rw [Function.iterate_succ_apply', Nat.cast_succ, ← add_assoc, derivative_mem_admissible_iff, ih]
+
+/-- **The `n`-th derivative of a nonzero bounded measure has order exactly `n`.** If `μ ≠ 0` has
+order `0`, then `dⁿμ : f ↦ μ(f⁽ⁿ⁾)` is `r`-admissible exactly when `n ≤ r`. The point mass
+`μ = δ₀ = 1` (`one_mem_admissible_zero`) gives the `n`-th derivative at zero `f ↦ f⁽ⁿ⁾(0)`, whose
+Amice transform is `log (1 + T) ^ n`. -/
+theorem iterate_derivative_mem_admissible_iff_le (hμ0 : μ ≠ 0) (hμ : μ ∈ admissible p K 0) {n : ℕ} :
+    derivative^[n] μ ∈ admissible p K r ↔ (n : ℝ) ≤ r := by
+  rw [← sub_add_cancel r n, iterate_derivative_mem_admissible_iff, sub_add_cancel, ← sub_nonneg]
+  refine ⟨fun hr ↦ ?_, fun hr ↦ admissible_mono hr hμ⟩
+  by_contra! hrn
+  exact hμ0 (by rwa [admissible_eq_bot_of_neg hrn, Submodule.mem_bot] at hr)
 
 end NormedAlgebra
 

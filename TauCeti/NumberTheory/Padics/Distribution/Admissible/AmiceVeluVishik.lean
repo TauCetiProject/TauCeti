@@ -38,7 +38,8 @@ generalized Riemann sums `μ(f_l)` converge, and their limit is the extension.
 The threshold is sharp when `K` is moreover a normed `ℚ_p`-algebra, hence of characteristic zero.
 For a nonzero distribution `μ` of order `0`, that is, a nonzero bounded measure, the `n`-th
 transpose derivative `dⁿμ : f ↦ μ(f⁽ⁿ⁾)` is nonzero and kills every locally polynomial function of
-degree less than `n`, and it has order exactly `n`
+degree less than `n` (`TauCeti.LocallyAnalyticDistribution.coe_iterate_derivative_apply_eq_zero`),
+and it has order exactly `n`
 (`TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible_iff_le`), since `d` shifts
 the order by exactly one. For `n = N + 1` this is a nonzero distribution of order `N + 1` vanishing
 on the locally polynomial functions of degree at most `N`. The simplest example is
@@ -54,11 +55,6 @@ on the locally polynomial functions of degree at most `N`. The simplest example 
   **Amice–Vélu–Vishik theorem**.
 * `TauCeti.LocallyAnalyticDistribution.existsUnique_classC_extension_iff`: the same theorem for
   functionals on `C^r(ℤ_p, K)`.
-* `TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible_iff_le`: the `n`-th
-  derivative of a nonzero bounded measure, such as `dⁿδ₀`, has order exactly `n`. As it vanishes on
-  the locally polynomial functions of degree less than `n`
-  (`TauCeti.LocallyAnalyticDistribution.coe_iterate_derivative_apply_eq_zero`), the threshold is
-  sharp.
 
 ## References
 
@@ -320,23 +316,6 @@ theorem existsUnique_classC_extension_iff {r : ℝ≥0} (hN : (⌊r⌋₊ : ℕ�
     obtain ⟨L, rfl⟩ := exists_ofClassCDual_eq hν
     exact ⟨L, hνμ, fun L' hL' ↦ ofClassCDual_injective r
       (hνu _ ⟨ofClassCDual_mem_admissible L', hL'⟩)⟩
-
-/-! ### Sharpness of the threshold -/
-
-attribute [local instance] neZero_natCast_p in
-/-- **The `n`-th derivative of a nonzero bounded measure has order exactly `n`.** If `μ ≠ 0` has
-order `0`, then `dⁿμ : f ↦ μ(f⁽ⁿ⁾)` is `r`-admissible exactly when `n ≤ r`. For `n = N + 1` it is a
-nonzero distribution of order `N + 1` that vanishes on the locally polynomial functions of degree
-at most `N`, so the condition `r < N + 1` in the Amice–Vélu–Vishik theorem cannot be relaxed. The
-point mass `μ = δ₀ = 1` (`one_mem_admissible_zero`) gives the `n`-th derivative at zero
-`f ↦ f⁽ⁿ⁾(0)`, whose Amice transform is `log (1 + T) ^ n`. -/
-theorem iterate_derivative_mem_admissible_iff_le [NormedAlgebra ℚ_[p] K] (hμ0 : μ ≠ 0)
-    (hμ : μ ∈ admissible p K 0) {n : ℕ} :
-    derivative^[n] μ ∈ admissible p K r ↔ (n : ℝ) ≤ r := by
-  rw [← sub_add_cancel r n, iterate_derivative_mem_admissible_iff, sub_add_cancel, ← sub_nonneg]
-  refine ⟨fun hr ↦ ?_, fun hr ↦ admissible_mono hr hμ⟩
-  by_contra! hrn
-  exact hμ0 (by rwa [admissible_eq_bot_of_neg hrn, Submodule.mem_bot] at hr)
 
 end LocallyAnalyticDistribution
 
