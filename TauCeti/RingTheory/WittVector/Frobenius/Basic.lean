@@ -24,13 +24,13 @@ The Witt-vector Frobenius `φ` of `𝕎 R` commutes with `WittVector.map f` for 
 For any commutative ring `R`, it is a Frobenius lift, `φ x ≡ x ^ p` modulo `p`: over
 `ℤ[X₀, X₁, …]` this follows from Dwork's lemma for the big Witt ghost polynomials and ghost
 injectivity, and the universal Witt vector `(X₀, X₁, …)` specialises to every Witt vector. It
-induces Frobenius on `W(R)/p^n`, and `φⁿ ∘ Vⁿ` is multiplication by `pⁿ`.
+induces Frobenius on `W(R)/p^n`, and `φⁿ ∘ Vⁿ` is multiplication by `pⁿ`. It sends the Teichmüller
+representative `[r]` to `[r ^ p] = [r] ^ p`.
 
 Let `R` be a ring of characteristic `p`. The Witt-vector Frobenius `φ` of `𝕎 R` raises every
 Witt coordinate to its `p`-th power, so its fixed points are the Witt vectors whose coordinates are
-all fixed by the `p`-power map. It sends the Teichmüller representative `[r]` to
-`[r ^ p] = [r] ^ p`, and when `R` is perfect its inverse sends `[r]` to `[r ^ (1 / p)]`. Even
-when `R` merely has surjective
+all fixed by the `p`-power map. When `R` is perfect its inverse sends `[r]` to
+`[r ^ (1 / p)]`. Even when `R` merely has surjective
 Frobenius (without assuming perfection), `φ` is surjective on `𝕎 R` and the kernel of the zeroth
 Witt coordinate is `p 𝕎 R`.
 Consequently `φ` carries the ideal `(p, [ϖ])` into itself, and `φ⁻¹`
@@ -52,7 +52,7 @@ inverse of `V`, a frame in the sense of displays.
   characteristic `p`, `W(f)` commutes with `φ` and `φ⁻¹`.
 * `WittVector.iterate_frobenius_iterate_verschiebung` : `φⁿ (Vⁿ x) = pⁿ x` for every commutative
   ring.
-* `WittVector.frobenius_teichmuller` : `φ [r] = [r] ^ p` in characteristic `p`.
+* `WittVector.frobenius_teichmuller` : `φ [r] = [r] ^ p` for every commutative ring.
 * `WittVector.frobenius_eq_self_iff_forall_coeff` : `φ x = x` iff every coordinate of `x` is fixed
   by the `p`-power map, in characteristic `p`.
 * `WittVector.frobeniusEquiv_symm_teichmuller` : `φ⁻¹ [r] = [r ^ (1 / p)]` for perfect `R`.
@@ -233,13 +233,37 @@ theorem frobenius_mem_span_natCast_self {R : Type*} [CommRing R] (x : WittVector
 
 end FrobeniusLift
 
-variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [CharP R p]
+section Teichmuller
 
-/-- In characteristic `p`, the Witt-vector Frobenius sends a Teichmüller representative `[r]` to
-its `p`-th power `[r ^ p]`. -/
+variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
+
+open MvPolynomial in
+/-- The Witt-vector Frobenius sends a Teichmüller representative `[r]` to its `p`-th power
+`[r] ^ p = [r ^ p]`, for every commutative ring. -/
 @[simp]
 theorem frobenius_teichmuller (r : R) : frobenius (teichmuller p r) = teichmuller p r ^ p := by
-  rw [frobenius_eq_map_frobenius, map_teichmuller, frobenius_def, map_pow]
+  -- Ghost components identify the two sides for the universal element `X` of `ℤ[X]`.
+  have h : frobenius (teichmuller p (X () : MvPolynomial Unit ℤ)) = teichmuller p (X ()) ^ p :=
+    TauCeti.WittVector.ghostMap_injective
+      (TauCeti.natCast_mem_nonZeroDivisors (Fact.out : p.Prime).ne_zero) <| funext fun n ↦ by
+        simp only [ghostMap_apply, map_pow, ghostComponent_frobenius, ghostComponent_teichmuller,
+          ← pow_mul, pow_succ]
+  simpa only [map_frobenius, map_pow, map_teichmuller, coe_eval₂Hom, eval₂_X] using
+    congrArg (map (eval₂Hom (Int.castRingHom R) fun _ ↦ r)) h
+
+/-- The `k`-th iterate of `WittVector.frobenius` sends a Teichmüller
+representative `[r]` to `[r] ^ p ^ k`. -/
+@[simp]
+theorem iterate_frobenius_teichmuller (r : R) (k : ℕ) :
+    (frobenius (p := p) (R := R)^[k]) (teichmuller p r) = teichmuller p r ^ p ^ k := by
+  induction k with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, map_pow, frobenius_teichmuller, ← pow_mul, ← pow_succ']
+
+end Teichmuller
+
+variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [CharP R p]
 
 /-- In characteristic `p`, a Witt vector is fixed by the Witt-vector Frobenius if and only if each
 of its coordinates is fixed by the `p`-power map. -/
@@ -254,16 +278,6 @@ theorem frobeniusEquiv_symm_teichmuller [PerfectRing R p] (r : R) :
     (frobeniusEquiv p R).symm (teichmuller p r) =
       teichmuller p ((_root_.frobeniusEquiv R p).symm r) := by
   simp [frobeniusEquiv_symm_apply, map_teichmuller]
-
-/-- In characteristic `p`, the `k`-th iterate of `WittVector.frobenius` sends a Teichmüller
-representative `[r]` to `[r] ^ p ^ k`. -/
-@[simp]
-theorem iterate_frobenius_teichmuller (r : R) (k : ℕ) :
-    (frobenius (p := p) (R := R)^[k]) (teichmuller p r) = teichmuller p r ^ p ^ k := by
-  induction k with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ih, map_pow, frobenius_teichmuller, ← pow_mul, ← pow_succ']
 
 -- The next two lemmas are not `@[simp]`: simp first rewrites `(frobeniusEquiv p R).symm` to
 -- `map (_root_.frobeniusEquiv R p).symm` by `WittVector.frobeniusEquiv_symm_apply`.
@@ -414,6 +428,7 @@ end
 variable {p : ℕ} [hp : Fact p.Prime] {R : Type*} [CommRing R] [CharP R p]
   [TopologicalSpace (WittVector p R)] {ϖ : R}
 
+omit [CharP R p] in
 /-- The Witt-vector Frobenius is continuous for the `(p, [ϖ])`-adic topology: it fixes `p` and
 sends `[ϖ]` to `[ϖ] ^ p`, so it carries the ideal `(p, [ϖ])` into itself. -/
 theorem continuous_frobenius
