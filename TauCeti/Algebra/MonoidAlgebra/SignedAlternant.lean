@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.Defs
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.GroupTheory.Perm.Sign
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
-import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Group.Torsion
+import Mathlib.Algebra.MonoidAlgebra.Module
 import TauCeti.Algebra.Order.Rearrangement
 import TauCeti.Order.Monotone.Basic
 
@@ -276,10 +275,8 @@ theorem sum_sign_smul_mapDomain_signedAlternant {R : Type*} [Ring R] (ε : ι �
                 (∑ w ∈ univ.filter (· ∈ fiberSubgroup ε), single (κ ∘ w) ((Perm.sign w : ℤ) : R)) =
                 ∑ w ∈ univ.filter (· ∈ fiberSubgroup ε),
                   single (κ ∘ (w * τ)) ((Perm.sign w : ℤ) : R) := by
-            let f : AddMonoidAlgebra R (ι → A) →+ AddMonoidAlgebra R (ι → A) :=
-              AddMonoidHom.mk' (mapDomain (· ∘ τ)) (mapDomain_add (· ∘ τ))
-            simpa only [f, AddMonoidHom.mk'_apply, mapDomain_single, Perm.coe_mul, comp_assoc] using
-              map_sum f (fun w : Perm ι ↦ single (κ ∘ w) ((Perm.sign w : ℤ) : R)) _
+            refine (map_sum (mapDomainLinearMap ℤ R (· ∘ τ)) _ _).trans ?_
+            simp only [mapDomainLinearMap_single, Perm.coe_mul, comp_assoc]
           have hstep (τ : Perm ι) :
               (Perm.sign τ : ℤ) • mapDomain (· ∘ τ)
                 (∑ w ∈ univ.filter (· ∈ fiberSubgroup ε), single (κ ∘ w) ((Perm.sign w : ℤ) : R)) =
@@ -317,13 +314,9 @@ theorem coeff_mul_signedAlternant_eq_of_level_le {R : Type*} [Ring R] {ε : ι �
     (Q * signedAlternant R (fun _ ↦ ()) κ).coeff γ =
       (Q * signedAlternant R ε κ).coeff γ := by
   classical
-  have hterm (w : Perm ι) :
-      (Q * single (κ ∘ w) ((Perm.sign w : ℤ) : R)).coeff γ =
-        Q.coeff (γ - κ ∘ w) * ((Perm.sign w : ℤ) : R) :=
-    coeff_mul_single_eq_coeff_mul (γ - κ ∘ w) fun _ _ ↦ eq_sub_iff_add_eq.symm
   rw [signedAlternant_const, signedAlternant_def, mul_sum, mul_sum, coeff_sum, coeff_sum,
     sum_apply, sum_apply]
-  simp_rw [hterm]
+  simp_rw [coeff_mul_single_apply, ← sub_eq_add_neg]
   refine (sum_filter_of_ne fun w _ hw ↦ ?_).symm
   have hQ : Q.coeff (γ - κ ∘ w) ≠ 0 := fun h0 ↦ hw (by simp [h0])
   rw [mem_fiberSubgroup]
