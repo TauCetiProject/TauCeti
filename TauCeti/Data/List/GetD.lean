@@ -11,18 +11,19 @@ public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Order.Nat
 import Mathlib.Algebra.Order.Group.Nat
 import Mathlib.Algebra.Order.Interval.Set.Monoid
-import Mathlib.Data.Fin.Tuple.Sort
-import Mathlib.Data.Fintype.Fin
+import Mathlib.Data.Set.Image
+import TauCeti.Data.List.TakeDrop
 
 /-!
 # Entries of a list read with a default
 
-An entry of a list read with `List.getD` is an entry of the list or the default. So a list that
-does not contain the default is determined by its entries read with `List.getD`. A list of lists,
-read with `List.getD` and the empty list as default, has every entry of each of its rows among the
-entries of its flattening. The entries at given indices of a concatenation, of a list with a head
-and of an image list are described by `List.image_getD_append_left`,
-`List.image_getD_append_right_Icc`, `List.image_getD_cons_Icc` and `List.image_getD_map`.
+An entry of a list read with `List.getD` is an entry of the list or the default, so it has every
+property shared by them (`List.getD_of_forall_mem`), and a list that does not contain the default is
+determined by its entries read with `List.getD`. A list of lists, read with `List.getD` and the
+empty list as default, has every entry of each of its rows among the entries of its flattening. The
+entries at given indices of a concatenation, of a list with a head and of an image list are
+described by `List.image_getD_append_left`, `List.image_getD_append_right_Icc`,
+`List.image_getD_cons_Icc` and `List.image_getD_map`.
 
 In a list sorted in decreasing order and read with a default `d`, the entry at index `k` is at
 least a level `r` with `¬ r ≤ d` exactly when more than `k` entries are at least `r`
@@ -40,6 +41,11 @@ theorem getD_mem_or_eq_default (l : List α) (i : ℕ) (d : α) : l.getD i d ∈
   rcases Nat.lt_or_ge i l.length with hi | hi
   · exact .inl (getD_eq_getElem l d hi ▸ getElem_mem hi)
   · exact .inr (getD_eq_default l d hi)
+
+/-- A property of the default `d` and of all entries of `l` holds for the entry `l.getD i d`. -/
+theorem getD_of_forall_mem {P : α → Prop} {l : List α} {d : α} (hd : P d) (h : ∀ a ∈ l, P a)
+    (i : ℕ) : P (l.getD i d) :=
+  (getD_mem_or_eq_default l i d).elim (h _) fun hi ↦ hi.symm ▸ hd
 
 /-- Two lists that do not contain the default `d` are equal as soon as they have the same entries
 read with `List.getD`. No hypothesis on their lengths is needed. -/
@@ -71,11 +77,10 @@ theorem le_getD_iff_lt_length_filter [Preorder α] [DecidableLE α] {l : List α
     (hl : l.Pairwise (· ≥ ·)) {d r : α} (hd : ¬ r ≤ d) (k : ℕ) :
     r ≤ l.getD k d ↔ k < (l.filter (r ≤ ·)).length := by
   by_cases hk : k < l.length
-  · have ha : Antitone l.get := fun _ _ h ↦ hl.rel_get_of_le h
-    have hc := countP_ofFn l.get (fun x ↦ decide (r ≤ x))
-    simp only [ofFn_get, countP_eq_length_filter, decide_eq_true_eq] at hc
-    rw [getD_eq_getElem l d hk, hc]
-    exact (Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := ⟨k, hk⟩) ha).symm
+  · have hp : l.Pairwise fun a b ↦ decide (r ≤ b) → decide (r ≤ a) :=
+      hl.imp fun hab hb ↦ by simpa using (of_decide_eq_true hb).trans hab
+    rw [getD_eq_getElem l d hk, ← countP_eq_length_filter, lt_countP_iff_getElem hp hk,
+      decide_eq_true_iff]
   · rw [getD_eq_default l d (le_of_not_gt hk)]
     exact iff_of_false hd (not_lt_of_ge ((length_filter_le _ _).trans (le_of_not_gt hk)))
 
