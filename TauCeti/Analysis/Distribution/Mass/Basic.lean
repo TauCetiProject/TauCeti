@@ -54,6 +54,9 @@ an order-zero bound on the tests supported in each compact subset of `Ω`.
 * `Distribution.HasLocallyFiniteMass` and
   `Distribution.hasLocallyFiniteMass_iff_localMass_ne_top`: local finiteness of mass by order-zero
   bounds and its variational characterization.
+* `Distribution.exists_eq_of_tendsto_of_mass_le`: a pointwise limit, along any nontrivial filter, of
+  continuous linear maps with a common finite mass bound is a continuous linear map with the same
+  bound.
 * `Distribution.exists_tendsto_of_mass_le`: a sequence of continuous linear maps with a common
   finite mass bound which is Cauchy on each test has a continuous linear limit with the same bound,
   and `Distribution.exists_hasSum_of_tsum_mass_ne_top` sums a series of summable mass.
@@ -696,7 +699,7 @@ theorem HasLocallyFiniteMass.continuous {L : 𝓓^{n}(Ω, F) →ₗ[ℝ] V}
 /-- A pointwise limit `f`, along a nontrivial filter, of continuous linear maps on test functions
 whose masses are at most a finite constant `C` is again a continuous linear map of mass at most
 `C`. -/
-private theorem exists_eq_of_tendsto_of_mass_le {α : Type*} {l : Filter α} [l.NeBot]
+theorem exists_eq_of_tendsto_of_mass_le {α : Type*} {l : Filter α} [l.NeBot]
     (S : α → 𝓓^{n}(Ω, F) →L[ℝ] V) {C : ℝ≥0∞} (hC : C ≠ ⊤) (hS : ∀ a, mass (S a) ≤ C)
     {f : 𝓓^{n}(Ω, F) → V} (h : ∀ φ, Tendsto (fun a => S a φ) l (𝓝 (f φ))) :
     ∃ S' : 𝓓^{n}(Ω, F) →L[ℝ] V, mass S' ≤ C ∧ ∀ φ, S' φ = f φ := by

@@ -313,6 +313,7 @@ theorem integralFlatMass_lt_iff {c : ℝ≥0∞} : T.integralFlatMass K < c ↔
   simp only [integralFlatMass_def, iInf_lt_iff, exists_prop]
 
 /-- **The integral flat mass is finite exactly on the integral flat chains supported in `K`.** -/
+@[simp]
 theorem integralFlatMass_ne_top_iff :
     T.integralFlatMass K ≠ ⊤ ↔ T ∈ integralFlatChainsIn Ω k K := by
   rw [← lt_top_iff_ne_top, integralFlatMass_lt_iff]
