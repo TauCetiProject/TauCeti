@@ -27,8 +27,9 @@ likewise for the non-ordinary parts.
 
 Along a cofiltered system of equivariant exact sequences `M'_j → M_j → M''_j` of finite modules,
 the limit sequence is exact (`ModuleCat.exact_sectionsMap`), the maps between the limits are
-continuous for these finite quotient systems, and so taking ordinary parts of the limits is exact
-as well: the exactness theorems for profinite ordinary parts apply to the limit sequence.
+continuous for these finite quotient systems, and so taking ordinary parts, or non-ordinary parts,
+of the limits is exact as well: the exactness theorems for the profinite ordinary projector apply
+to the limit sequence.
 
 ## Main definitions
 
@@ -49,6 +50,9 @@ as well: the exactness theorems for profinite ordinary parts apply to the limit 
   `Module.End.FiniteQuotientSystem.map_range_ordinaryProjection_ofSections_of_surjective`: for a
   cofiltered system of equivariant exact sequences of finite modules, the ordinary parts of the
   limits form an exact sequence.
+* `Module.End.FiniteQuotientSystem.map_ker_ordinaryProjection_ofSections_of_exact`,
+  `Module.End.FiniteQuotientSystem.map_ker_ordinaryProjection_ofSections_of_surjective`: the same
+  for the non-ordinary parts of the limits.
 
 ## References
 
@@ -157,6 +161,18 @@ theorem map_range_ordinaryProjection_ofSections_of_exact {U' : F ⟶ F} {U : G �
     (by rw [← sectionsMap_comp, ← sectionsMap_comp, hα])
     (fun j ↦ ⟨j, ker_sectionsπ_le_comap_sectionsMap α j⟩)
 
+/-- **Exactness of non-ordinary parts of cofiltered limits.** For a cofiltered system of equivariant
+exact sequences `M'_j → M_j → M''_j` of finite modules, the non-ordinary vectors of `lim_j M_j`
+killed by the map to `lim_j M''_j` are the images of the non-ordinary vectors of `lim_j M'_j`. -/
+theorem map_ker_ordinaryProjection_ofSections_of_exact {U' : F ⟶ F} {U : G ⟶ G} {α : F ⟶ G}
+    {β : G ⟶ H} (hαβ : ∀ j, Exact (α.app j) (β.app j)) (hα : α ≫ U = U' ≫ α) :
+    (ker (ofSections U').ordinaryProjection).map (sectionsMap α) =
+      ker (sectionsMap β) ⊓ ker (ofSections U).ordinaryProjection :=
+  (ofSections U).map_ker_ordinaryProjection_of_exact (ofSections U')
+    (exact_sectionsMap hαβ fun _ ↦ inferInstance)
+    (by rw [← sectionsMap_comp, ← sectionsMap_comp, hα])
+    (fun j ↦ ⟨j, ker_sectionsπ_le_comap_sectionsMap α j⟩)
+
 /-- For a cofiltered system of equivariant surjections `M_j → M''_j` of finite modules, the map of
 limits sends the ordinary part of `lim_j M_j` onto the ordinary part of `lim_j M''_j`. -/
 theorem map_range_ordinaryProjection_ofSections_of_surjective [∀ j, Finite (H.obj j)]
@@ -164,6 +180,17 @@ theorem map_range_ordinaryProjection_ofSections_of_surjective [∀ j, Finite (H.
     (range (ofSections U).ordinaryProjection).map (sectionsMap β) =
       range (ofSections U'').ordinaryProjection :=
   (ofSections U).map_range_ordinaryProjection_of_surjective (ofSections U'')
+    (sectionsMap_surjective hβ fun _ ↦ inferInstance)
+    (by rw [← sectionsMap_comp, ← sectionsMap_comp, hβU])
+    (fun j ↦ ⟨j, ker_sectionsπ_le_comap_sectionsMap β j⟩)
+
+/-- For a cofiltered system of equivariant surjections `M_j → M''_j` of finite modules, the map of
+limits sends the non-ordinary part of `lim_j M_j` onto the non-ordinary part of `lim_j M''_j`. -/
+theorem map_ker_ordinaryProjection_ofSections_of_surjective [∀ j, Finite (H.obj j)]
+    {U : G ⟶ G} {U'' : H ⟶ H} {β : G ⟶ H} (hβ : ∀ j, Surjective (β.app j)) (hβU : β ≫ U'' = U ≫ β) :
+    (ker (ofSections U).ordinaryProjection).map (sectionsMap β) =
+      ker (ofSections U'').ordinaryProjection :=
+  (ofSections U).map_ker_ordinaryProjection_of_surjective (ofSections U'')
     (sectionsMap_surjective hβ fun _ ↦ inferInstance)
     (by rw [← sectionsMap_comp, ← sectionsMap_comp, hβU])
     (fun j ↦ ⟨j, ker_sectionsπ_le_comap_sectionsMap β j⟩)

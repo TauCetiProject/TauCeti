@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.CategoryTheory.Filtered.Basic
 import Mathlib.CategoryTheory.CofilteredSystem
+-- Proof-only: `AddMonoidHom.finite_fiber`.
+import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
 # Sections of diagrams of modules and maps between them
@@ -55,6 +57,7 @@ namespace ModuleCat
 variable {R : Type u} [Ring R] {J : Type v} [Category.{t} J]
 
 /-- Membership in the module of sections: compatibility with every transition map. -/
+@[simp]
 theorem mem_sectionsSubmodule {F : J ⥤ ModuleCat.{w} R} {s : ∀ j, F.obj j} :
     s ∈ sectionsSubmodule F ↔ ∀ {i j : J} (f : i ⟶ j), F.map f (s i) = s j :=
   Iff.rfl
@@ -163,12 +166,9 @@ theorem mem_range_sectionsMap_iff [IsCofilteredOrEmpty J] {α : F ⟶ G}
   have hne : ∀ j, Nonempty ((preimageFunctor α s).obj j) := fun j ↦
     let ⟨x, hx⟩ := hs j
     ⟨⟨x, hx⟩⟩
-  -- each preimage is a coset of the finite kernel
-  have hfin : ∀ j, Finite ((preimageFunctor α s).obj j) := fun j ↦ by
-    obtain ⟨x₀⟩ := hne j
-    refine Finite.of_injective (β := LinearMap.ker (α.app j).hom)
-      (fun x ↦ ⟨x.val - x₀.val, by simp [x.property, x₀.property]⟩) fun x y hxy ↦ Subtype.ext ?_
-    simpa using congr_arg Subtype.val hxy
+  have hfin : ∀ j, Finite ((preimageFunctor α s).obj j) := fun j ↦
+    have : Finite (α.app j).hom.toAddMonoidHom.ker := hα j
+    (α.app j).hom.toAddMonoidHom.finite_fiber (s.val j)
   obtain ⟨t, ht⟩ := nonempty_sections_of_finite_cofiltered_system (preimageFunctor α s)
   refine ⟨⟨fun j ↦ (t j).val, ?_⟩, sectionsSubmodule_ext fun j ↦ (t j).property⟩
   rw [mem_sectionsSubmodule]
