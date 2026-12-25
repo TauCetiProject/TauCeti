@@ -78,11 +78,6 @@ variable {X : Type u} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘
 local instance instVectorBundleRealCechDolbeault : VectorBundle ℝ F V :=
   VectorBundle.restrictScalars ℝ ℂ F V
 
-local instance instContMDiffVectorBundleRealCechDolbeault :
-    ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ) :=
-  ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-    (inferInstance : ContMDiffVectorBundle ∞ F V 𝓘(ℂ))
-
 variable {ι : Type*} {U : ι → Opens (TopCat.of X)}
 
 /-! ### Cocycles and forms with common primitives -/

@@ -39,7 +39,7 @@ and the invariance of the metric under `i` give
 (`TauCeti.IsChernConnection.inner_apply`). The right hand side is `TauCeti.chernPairing`. It
 determines `∇ σ`. The Leibniz rule for `D` makes it tensorial in `τ`, so it also defines a vector
 `∇_v σ`, and the same formula shows that `∇` has the required properties. Uniqueness is proved
-without the invariance of the metric (`TauCeti.IsChernConnection.apply_eq`).
+without the invariance of the metric (`TauCeti.IsChernConnection.uniqueness`).
 The first term is the real part of `∂⟪τ, σ⟫`, for the Hermitian form with real part `⟪·, ·⟫`: where
 `D τ = 0` and `D σ = 0` the formula says `⟪τ, ∇σ⟫ = ∂⟪τ, σ⟫`.
 
@@ -52,7 +52,7 @@ The first term is the real part of `∂⟪τ, σ⟫`, for the Hermitian form wit
 
 * `TauCeti.IsRealCauchyRiemannOperator.isChernConnection_chernConnection`: existence.
 * `TauCeti.IsChernConnection.leibniz_complex`: the Leibniz rule for complex-valued functions.
-* `TauCeti.IsChernConnection.apply_eq`: uniqueness, on sections differentiable at the point.
+* `TauCeti.IsChernConnection.uniqueness`: uniqueness, on sections differentiable at the point.
 * `TauCeti.IsRealCauchyRiemannOperator.contMDiffCovariantDerivative_chernConnection`: for a
   `C^n` operator and a `C^(n + 1)` metric, the Chern connection is `C^n`.
 
@@ -98,8 +98,8 @@ theorem chernPairing_apply (τ σ : Π x : M, V x) (x : M) (v : TangentSpace I x
       2⁻¹ * (mvfderiv I (fun y ↦ inner ℝ (τ y) (σ y)) x v +
         mvfderiv I (fun y ↦ inner ℝ (Complex.I • τ y) (σ y)) x (j x v)) -
         inner ℝ (D τ x v) (σ x) + inner ℝ (τ x) (D σ x v) := by
-  rw [real_inner_comm]
-  rfl
+  simp only [chernPairing, add_apply, sub_apply, smul_apply, ContinuousLinearMap.comp_apply,
+    innerSL_apply_apply, smul_eq_mul, real_inner_comm (D τ x v) (σ x)]
 
 omit [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] in
 /-- The pairing with first argument `i τ`: multiplication by `i` twice is `-1`. -/
@@ -223,7 +223,7 @@ theorem inner_apply (h : IsChernConnection j D cov)
 
 /-- **Uniqueness of the Chern connection.** Two Chern connections of the same operator agree on
 every section at the points where it is differentiable. The metric need not be Hermitian. -/
-theorem apply_eq (h : IsChernConnection j D cov) (h' : IsChernConnection j D cov')
+theorem uniqueness (h : IsChernConnection j D cov) (h' : IsChernConnection j D cov')
     (hσ : MDiffAt (T% σ) x) : cov σ x = cov' σ x := by
   ext v
   -- The difference `w` of the two derivatives satisfies `⟪a, i w⟫ = ⟪i a, w⟫` for all `a`.
@@ -311,7 +311,7 @@ namespace IsRealCauchyRiemannOperator
 a Hermitian metric, that is a fibre metric preserved by multiplication by `i`. For a complex linear
 `D` it is the unique complex linear connection which preserves the metric and has `(0,1)`-part `D`
 (`TauCeti.IsRealCauchyRiemannOperator.isChernConnection_chernConnection`,
-`TauCeti.IsChernConnection.apply_eq`). -/
+`TauCeti.IsChernConnection.uniqueness`). -/
 def chernConnection (hD : IsRealCauchyRiemannOperator F j D)
     (hI : ∀ x (v w : V x), inner ℝ (Complex.I • v) (Complex.I • w) = inner ℝ v w) :
     CovariantDerivative I F V where
@@ -417,6 +417,7 @@ theorem _root_.TauCeti.contMDiff_chernPairing {n : ℕ∞ω} (hn : n + 1 ≤ ∞
       (fun y ↦ contMDiffWithinAt_univ.1 (ContMDiffWithinAt.innerSL_bundle (b := id)
         ((ha.of_le hnn) y).contMDiffWithinAt))
       (contMDiffOn_univ.1 (hDn.contMDiff hb.contMDiffOn))
+  unfold chernPairing
   exact ((h₁.add_section h₂).const_smul_section.sub_section (hpair hσ hτ)).add_section
     (hpair hτ hσ)
 

@@ -61,7 +61,7 @@ variable [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, 
 variable (E F V) in
 /-- **The Chern connection of a Hermitian holomorphic vector bundle**: the unique complex linear
 connection which preserves the metric and has the Dolbeault operator `∂bar` as its `(0,1)`-part
-(`TauCeti.isChernConnection_chernConnection`, `TauCeti.IsChernConnection.apply_eq`). The metric is
+(`TauCeti.isChernConnection_chernConnection`, `TauCeti.IsChernConnection.uniqueness`). The metric is
 Hermitian by the hypothesis that multiplication by `i` preserves it. -/
 def chernConnection
     (hI : ∀ x (v w : V x), inner ℝ (Complex.I • v) (Complex.I • w) = inner ℝ v w) :
@@ -89,7 +89,7 @@ theorem IsChernConnection.apply_eq_chernConnection {cov : CovariantDerivative �
     (h : IsChernConnection (ofComplexManifold E M) (dbarSection E F) cov) {σ : Π x : M, V x} {x : M}
     (hσ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% σ) x) :
     cov σ x = chernConnection E F V hI σ x :=
-  h.apply_eq (isChernConnection_chernConnection hI) hσ
+  h.uniqueness (isChernConnection_chernConnection hI) hσ
 
 /-- At a point where a section is complex differentiable, its covariant derivative for the Chern
 connection is complex linear in the direction: it is a `(1,0)`-form. -/

@@ -21,7 +21,7 @@ point twist, are lifted to global smooth sections.
 public noncomputable section
 
 open Bundle Filter Set
-open scoped ContDiff Manifold Topology
+open scoped ContDiff Manifold Topology TauCeti.ComplexManifold
 
 namespace TauCeti
 
@@ -44,9 +44,6 @@ theorem _root_.Bundle.Trivialization.exists_contMDiffSection_snd_eventuallyEq_co
       (fun z ↦ (t ⟨z, s z⟩).2) =ᶠ[𝓝ˢ K] g := by
   have : IsManifold 𝓘(ℝ, ℂ) ∞ X := IsManifold.restrictScalars ℝ ‹IsManifold 𝓘(ℂ) ∞ X›
   let : VectorBundle ℝ F E := VectorBundle.restrictScalars ℝ ℂ F E
-  have : ContMDiffVectorBundle ∞ F E 𝓘(ℝ, ℂ) :=
-    ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-      (inferInstance : ContMDiffVectorBundle ∞ F E 𝓘(ℂ))
   have hgR : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ, F) ∞ g U := by
     simpa only [modelWithCornersSelf_restrictScalars] using hg.restrictScalars ℝ
   exact t.exists_contMDiffSection_snd_eventuallyEq hK hU hKU hUt hgR
