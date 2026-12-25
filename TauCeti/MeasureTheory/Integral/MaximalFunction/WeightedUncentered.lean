@@ -331,7 +331,9 @@ theorem eLpNorm_uncenteredMaximalFunction_withDensity_le (f : E → F) (w : E �
     exact zero_le
   convert eLpNorm_uncenteredMaximalFunction_le_of_weakType (A := 3 ^ finrank ℝ E) hac
     (pow_ne_zero _ three_ne_zero)
-    (fun g _ c => mul_withDensity_lt_uncenteredMaximalFunction_le μ g w c) f hp hp_top using 4
+    (fun g _ c => by
+      simpa only [ENNReal.coe_pow, ENNReal.coe_ofNat] using
+        mul_withDensity_lt_uncenteredMaximalFunction_le μ g w c) f hp hp_top using 4
   rw [NNReal.coe_pow, NNReal.coe_ofNat, ← Real.rpow_natCast, ← Real.rpow_mul zero_le_three,
     mul_one_div]
 
