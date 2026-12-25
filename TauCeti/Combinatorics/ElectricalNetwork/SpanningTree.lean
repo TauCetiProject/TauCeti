@@ -120,12 +120,10 @@ omit [DecidableEq V] in
 /-- The total weight `∑_T ∏_{e ∈ T} c e` of the spanning trees of a network is positive exactly
 when the network is connected; otherwise there is no spanning tree and it is `0`. -/
 theorem sum_prod_edgeCond_pos_iff :
-    0 < ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e ↔ N.graph.Connected := by
-  refine ⟨fun h => ?_, fun h => sum_pos (fun T hT => N.prod_edgeCond_pos (mem_spanningTrees.1 hT).1)
-    (spanningTrees_nonempty_iff.2 h)⟩
-  by_contra hN
-  rw [← spanningTrees_nonempty_iff, not_nonempty_iff_eq_empty] at hN
-  simp [hN] at h
+    0 < ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e ↔ N.graph.Connected :=
+  ⟨fun h => spanningTrees_nonempty_iff.1 (nonempty_of_sum_ne_zero h.ne'),
+    fun h => sum_pos (fun _ hT => N.prod_edgeCond_pos (mem_spanningTrees.1 hT).1)
+      (spanningTrees_nonempty_iff.2 h)⟩
 
 /-- The principal minor at `a` of the grounded Laplacian at `z ≠ a` is the total weight of the
 spanning forests rooted at `{a, z}`. -/

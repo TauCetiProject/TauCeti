@@ -80,7 +80,7 @@ variable [DecidableRel N.graph.Adj]
 
 /-- The weighted uniform spanning tree is the finite Boltzmann measure of the spanning trees for
 the weight `w(T) = ∏_{e ∈ T} c e`. -/
-theorem ust_eq_finiteBoltzmannMeasure :
+theorem ust_def :
     N.ust = finiteBoltzmannMeasure N.graph.spanningTrees.finite_toSet
       fun T => ∏ e ∈ T, N.edgeCond e := by
   unfold ust
@@ -88,11 +88,11 @@ theorem ust_eq_finiteBoltzmannMeasure :
 
 /-- The weighted uniform spanning tree is the sum over the spanning trees `T` of the Dirac masses
 at `T`, weighted by `w(T) / Z`. -/
-theorem ust_def :
+theorem ust_eq_sum :
     N.ust = ∑ T ∈ N.graph.spanningTrees,
       ENNReal.ofReal ((∏ e ∈ T, N.edgeCond e) /
         ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e) • Measure.dirac T := by
-  rw [ust_eq_finiteBoltzmannMeasure, finiteBoltzmannMeasure_def, finite_toSet_toFinset]
+  rw [ust_def, finiteBoltzmannMeasure_def, finite_toSet_toFinset]
 
 end Def
 
@@ -100,13 +100,13 @@ end Def
 is the zero measure. -/
 theorem ust_eq_zero_of_not_connected (hN : ¬N.graph.Connected) : N.ust = 0 := by
   classical
-  rw [ust_def, not_nonempty_iff_eq_empty.1 (mt spanningTrees_nonempty_iff.1 hN), sum_empty]
+  rw [ust_eq_sum, not_nonempty_iff_eq_empty.1 (mt spanningTrees_nonempty_iff.1 hN), sum_empty]
 
 /-- On a connected network the weighted uniform spanning tree is a probability measure: the total
 weight `Z` of the spanning trees is positive, and the masses `w(T) / Z` add up to `1`. -/
 theorem isProbabilityMeasure_ust (hN : N.graph.Connected) : IsProbabilityMeasure N.ust := by
   classical
-  rw [ust_eq_finiteBoltzmannMeasure]
+  rw [ust_def]
   refine isProbabilityMeasure_finiteBoltzmannMeasure _
     (fun T _ => prod_nonneg fun e _ => N.edgeCond_nonneg e) ?_
   rw [finite_toSet_toFinset]
@@ -116,7 +116,7 @@ theorem isProbabilityMeasure_ust (hN : N.graph.Connected) : IsProbabilityMeasure
 network and `0` otherwise. -/
 instance isFiniteMeasure_ust : IsFiniteMeasure N.ust := by
   classical
-  rw [ust_eq_finiteBoltzmannMeasure]
+  rw [ust_def]
   infer_instance
 
 section Apply
@@ -129,7 +129,7 @@ spanning trees. -/
 theorem ust_real_apply (s : Set (Finset (Sym2 V))) [DecidablePred (· ∈ s)] :
     N.ust.real s = (∑ T ∈ N.graph.spanningTrees with T ∈ s, ∏ e ∈ T, N.edgeCond e) /
       ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e := by
-  rw [ust_eq_finiteBoltzmannMeasure, finiteBoltzmannMeasure_real_apply _
+  rw [ust_def, finiteBoltzmannMeasure_real_apply _
     (fun T _ => prod_nonneg fun e _ => N.edgeCond_nonneg e), finite_toSet_toFinset]
 
 /-- The mass of a set `s` of edge sets under the weighted uniform spanning tree: the total weight
@@ -143,8 +143,7 @@ theorem ust_apply (s : Set (Finset (Sym2 V))) [DecidablePred (· ∈ s)] :
 theorem ust_singleton_of_mem {T : Finset (Sym2 V)} (hT : T ∈ N.graph.spanningTrees) :
     N.ust {T} = ENNReal.ofReal ((∏ e ∈ T, N.edgeCond e) /
       ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e) := by
-  rw [ust_eq_finiteBoltzmannMeasure, finiteBoltzmannMeasure_singleton _ _ (mem_coe.2 hT),
-    finite_toSet_toFinset]
+  rw [ust_def, finiteBoltzmannMeasure_singleton _ _ (mem_coe.2 hT), finite_toSet_toFinset]
 
 /-- A spanning tree `T` has probability `w(T) / Z` under the weighted uniform spanning tree. -/
 theorem ust_real_singleton_of_mem {T : Finset (Sym2 V)} (hT : T ∈ N.graph.spanningTrees) :
@@ -158,7 +157,7 @@ tree. -/
 @[simp]
 theorem ust_singleton_of_notMem {T : Finset (Sym2 V)} (hT : T ∉ N.graph.spanningTrees) :
     N.ust {T} = 0 := by
-  rw [ust_eq_finiteBoltzmannMeasure]
+  rw [ust_def]
   exact measure_mono_null (Set.singleton_subset_iff.2 hT) (finiteBoltzmannMeasure_compl_eq_zero _ _)
 
 /-- An edge set that is not a spanning tree has probability `0` under the weighted uniform
@@ -170,7 +169,7 @@ theorem ust_real_singleton_of_notMem {T : Finset (Sym2 V)} (hT : T ∉ N.graph.s
 
 /-- The weighted uniform spanning tree is carried by the spanning trees. -/
 theorem ae_ust_mem_spanningTrees : ∀ᵐ T ∂N.ust, T ∈ N.graph.spanningTrees := by
-  rw [ust_eq_finiteBoltzmannMeasure]
+  rw [ust_def]
   exact finiteBoltzmannMeasure_compl_eq_zero _ _
 
 end Apply
@@ -181,7 +180,7 @@ theorem integral_ust [DecidableRel N.graph.Adj] {E : Type*} [NormedAddCommGroup 
     [NormedSpace ℝ E] [CompleteSpace E] (f : Finset (Sym2 V) → E) :
     ∫ T, f T ∂N.ust = ∑ T ∈ N.graph.spanningTrees,
       ((∏ e ∈ T, N.edgeCond e) / ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e) • f T := by
-  rw [ust_eq_finiteBoltzmannMeasure, integral_finiteBoltzmannMeasure _
+  rw [ust_def, integral_finiteBoltzmannMeasure _
     (fun T _ => prod_nonneg fun e _ => N.edgeCond_nonneg e), finite_toSet_toFinset]
 
 /-- The weighted uniform spanning tree is the zero measure exactly on a disconnected network. -/
@@ -189,6 +188,6 @@ theorem integral_ust [DecidableRel N.graph.Adj] {E : Type*} [NormedAddCommGroup 
 theorem ust_eq_zero_iff : N.ust = 0 ↔ ¬N.graph.Connected := by
   refine ⟨fun h hN => ?_, N.ust_eq_zero_of_not_connected⟩
   have := N.isProbabilityMeasure_ust hN
-  simpa [h] using measure_univ (μ := N.ust)
+  exact IsProbabilityMeasure.ne_zero N.ust h
 
 end TauCeti.ElectricalNetwork
