@@ -12,8 +12,8 @@ import TauCeti.RepresentationTheory.Character.Basic
 # Vanishing of finite coset sums of characters
 
 For an actual character in characteristic zero, a vanishing sum over a finite group acting
-through a homomorphism implies vanishing on all translates of that sum. The reason is that
-the sum at the identity detects the dimension of the invariant subspace.
+through a homomorphism implies vanishing on all translates of that sum. This is the case of the
+trivial representation in `Representation.sum_character_mul_smul_eq_zero`.
 -/
 
 public section
@@ -29,16 +29,7 @@ The homomorphism need not be injective. -/
 theorem sum_character_comp_mul_eq_zero (ρ : Representation k H V) (f : G →* H)
     (h : ∑ u : G, ρ.character (f u) = 0) (t : H) :
     ∑ u : G, ρ.character (f u * t) = 0 := by
-  by_cases hV : FiniteDimensional k V
-  swap
-  · simp [ρ.character_eq_zero_of_not_finite hV]
-  let σ : Representation k G V := ρ.comp f
-  have hn : σ.norm = 0 := norm_eq_zero_of_sum_character_eq_zero σ <| by
-    simpa only [σ, character_comp, Function.comp_apply] using h
-  calc
-    ∑ u : G, ρ.character (f u * t) = LinearMap.trace k V (σ.norm * ρ t) := by
-      simp only [Representation.norm, Finset.sum_mul, map_sum, character, map_mul,
-        σ, MonoidHom.comp_apply]
-    _ = 0 := by simp [hn]
+  simpa using LinearMap.congr_fun (sum_character_mul_smul_eq_zero (trivial k G k) ρ f t
+    (by simpa using h)) 1
 
 end Representation

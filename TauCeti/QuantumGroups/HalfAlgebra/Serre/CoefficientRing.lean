@@ -19,6 +19,7 @@ import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.PrincipalIdealDomainOfPrime
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Jacobson.Int
+import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # The localized coefficient ring for the quantum Serre presentation
@@ -33,6 +34,20 @@ principality follows from unique factorization in `ℤ[v]`. The denominator subm
 The localization specializes at every generic field parameter. Its Laurent quantum factorials
 at the positive powers of `v` are units and specialize to the corresponding field-valued
 factorials, as needed for the divided powers in the Serre relations.
+
+The specialization at `q` extends to the fraction field `ℚ(v)` exactly when `q` is transcendental
+over `ℤ`. In particular it never does in positive characteristic, nor at an algebraic number. So
+`v ↦ t` in `𝔽_p(t)`, for a prime `p`, and `v ↦ 2` in `ℚ` are specializations which do not come from
+a map of fields `ℚ(v) → K`: statements about the Serre presentation at such `q` need the coefficient
+ring and do not follow from statements over `ℚ(v)` by base change. That `t` and `2` are generic
+parameters is `TauCeti.isGenericQuantumParameter_ratFunc_X` and
+`TauCeti.isGenericQuantumParameter_two`; that there are no such maps of fields is
+`TauCeti.isEmpty_ringHom_ratFunc_zmod` and `TauCeti.not_exists_ratFunc_ringHom_apply_X_eq_two`.
+
+## References
+
+* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
+  Chapter 33 (the parameter `v` transcendental or not a root of unity).
 -/
 
 public section
@@ -196,6 +211,15 @@ theorem specialize_injective_iff {K : Type*} [Field K] {q : K} (hq : IsGenericQu
   simp only [h_eval, hi.eq_iff]
   exact ⟨fun h _ _ hxy => (h _ _).mpr hxy, fun h _ _ => ⟨congrArg (aeval q), fun hxy => h hxy⟩⟩
 
+/-- **The specialization at `q` extends to the fraction field of the coefficient ring exactly when
+`q` is transcendental over `ℤ`.** -/
+theorem exists_comp_algebraMap_eq_specialize_iff (F : Type*) [Field F]
+    [Algebra SerreCoefficientRing F] [IsFractionRing SerreCoefficientRing F]
+    {K : Type*} [Field K] {q : K} (hq : IsGenericQuantumParameter q) :
+    (∃ g : F →+* K, g.comp (algebraMap SerreCoefficientRing F) = (specialize hq).toRingHom) ↔
+      Transcendental ℤ q :=
+  (IsFractionRing.exists_comp_algebraMap_eq_iff_injective _).trans (specialize_injective_iff hq)
+
 /-- A homomorphism out of the coefficient ring is determined by the image of its parameter. -/
 @[ext]
 theorem algHom_ext {A : Type*} [Ring A] {f g : SerreCoefficientRing →ₐ[ℤ] A}
@@ -261,29 +285,16 @@ theorem isUnit_laurentEval_laurentQuantumFactorial {d : ℕ} (hd : 0 < d) (n : �
     simpa only [zpow_neg, zpow_natCast, pow_mul] using
       isUnit_parameter_pow_sub_inv (Nat.mul_pos hd (Nat.succ_pos n))
 
-/-- Specialized Laurent quantum factorials give the field-valued quantum factorials. -/
-@[simp]
-theorem specialize_laurentEval_laurentQuantumFactorial {K : Type*} [Field K] {q : K}
-    (hq : IsGenericQuantumParameter q) {d : ℕ} (hd : 0 < d) (n : ℕ) :
-    specialize hq (laurentEval (parameter ^ d) (laurentQuantumFactorial n)) =
-      quantumFactorial (q ^ d) n := by
-  let u := Units.mk0 (q ^ d) (pow_ne_zero d hq.ne_zero)
-  have heval := laurentEval_unique u ((specialize hq).comp (laurentEval (parameter ^ d))) (by
-    simp [u, Units.val_pow_eq_pow_val])
-  exact (DFunLike.congr_fun heval _).trans
-    (laurentEval_laurentQuantumFactorial (hq.pow hd).sub_inv_ne_zero n)
-
 /-- A ring map to a field sends an evaluated Laurent quantum factorial to the quantum
 factorial at the image of its parameter. -/
 theorem map_laurentEval_laurentQuantumFactorial {K : Type*} [Field K]
     (f : SerreCoefficientRing →+* K) {d : ℕ} (hd : 0 < d) (n : ℕ) :
     f (laurentEval (parameter ^ d) (laurentQuantumFactorial n)) =
       quantumFactorial (f (parameter : SerreCoefficientRing) ^ d) n := by
-  have hq := isGenericQuantumParameter_apply_parameter f
-  have hf : (specialize hq : SerreCoefficientRing →+* K) = f :=
-    ringHom_ext (specialize_parameter hq)
-  rw [← specialize_laurentEval_laurentQuantumFactorial hq hd n, ← RingHom.congr_fun hf,
-    AlgHom.coe_toRingHom]
+  have h : f ↑(parameter ^ d) = f (parameter : SerreCoefficientRing) ^ d := by
+    rw [Units.val_pow_eq_pow_val, map_pow]
+  rw [f.map_laurentEval_laurentQuantumFactorial (u := parameter ^ d) (by
+    rw [h]; exact ((isGenericQuantumParameter_apply_parameter f).pow hd).sub_inv_ne_zero), h]
 
 end SerreCoefficientRing
 

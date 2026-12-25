@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.IdentDistribIndep
 
 import Mathlib.Analysis.RCLike.Lemmas
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Function.LpSeminorm.Reflection
 
 /-!
 # Invariance of symmetric laws under sign changes
@@ -19,8 +21,17 @@ Independent random variables whose laws are symmetric have a joint law that coor
 changes leave unchanged. When the joint law of random scalars `rᵢ` has this invariance, so does the
 `Lᵖ` norm of every weighted sum `∑ i, rᵢ • xᵢ`, for every exponent including `∞`.
 
+Deleting independent sign-symmetric noise cannot increase the `Lᵖ` norm for `1 ≤ p ≤ ∞`,
+even when neither summand is known to belong to `Lᵖ`. The reflection law holds for
+pseudometrizable topological additive groups, and the inequality allows real seminormed spaces.
+Neither completeness nor second countability is required.
+
 ## Main results
 
+* `ProbabilityTheory.IndepFun.identDistrib_add_sub`: reflecting an independent sign-symmetric
+  summand preserves the law of the sum.
+* `ProbabilityTheory.IndepFun.eLpNorm_le_eLpNorm_add`: deleting independent sign-symmetric noise
+  does not increase the extended `Lᵖ` norm for `1 ≤ p ≤ ∞`.
 * `ProbabilityTheory.iIndepFun.identDistrib_pi_neg_ite`: a fixed selection of sign flips
   preserves the joint law of a countable independent sign-symmetric family.
 * `ProbabilityTheory.iIndepFun.identDistrib_neg_finsetSum`: finite subsums of an independent
@@ -33,12 +44,64 @@ changes leave unchanged. When the joint law of random scalars `rᵢ` has this in
 * `TauCeti.eLpNorm_sum_units_smul_smul_eq_of_map_units_smul_eq`: if the joint law of random
   scalars is invariant under a sign change, so is the `Lᵖ` norm of a sum of vectors weighted by
   them.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis,
+  *Analysis in Banach Spaces II: Probabilistic Methods and Operator Theory*,
+  §6.1, pp. 5–10.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal
+
+namespace ProbabilityTheory.IndepFun
+
+variable {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ]
+
+/-- Reflecting independent symmetric noise preserves the law of a sum. -/
+theorem identDistrib_add_sub [AddGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [MeasurableSpace E] [BorelSpace E]
+    {Y Z : Ω → E} (h : IndepFun Y Z μ)
+    (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ)
+    (hsymm : (μ.map Z).IsNegInvariant) : IdentDistrib (Y + Z) (Y - Z) μ μ := by
+  have := hsymm
+  have hZ' := hasLaw_map hZ.aemeasurable
+  have hneg : IdentDistrib Z (-Z) μ μ := by
+    simpa only [Function.comp_def, Pi.neg_def] using
+      hZ'.identDistrib ((Measure.measurePreserving_neg _).comp_hasLaw hZ')
+  have hadd := hY.aestronglyMeasurable_id_map.comp_fst.add
+    hZ.aestronglyMeasurable_id_map.comp_snd
+  rw [← h.map_prod_eq_prod_map_map hY.aemeasurable hZ.aemeasurable] at hadd
+  simpa only [Function.comp_def, id_eq, Pi.add_def, Pi.sub_def, Pi.neg_def, sub_eq_add_neg] using
+    ((IdentDistrib.refl hY.aemeasurable).prodMk hneg h h.neg_right).comp_of_aemeasurable
+      hadd.aemeasurable
+
+variable [SeminormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  {Y Z : Ω → E}
+
+/-- Deleting independent symmetric noise does not increase any `Lᵖ` norm with `1 ≤ p ≤ ∞`.
+Neither summand is assumed to belong to `Lᵖ`. This is the two-summand counterpart of
+`ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_le_of_subset`, allowing seminormed targets. -/
+theorem eLpNorm_le_eLpNorm_add (h : IndepFun Y Z μ)
+    (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ)
+    (hsymm : (μ.map Z).IsNegInvariant) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm Y p μ ≤ eLpNorm (Y + Z) p μ := by
+  have := hsymm
+  have hfst := hY.aestronglyMeasurable_id_map.comp_fst (ν := μ.map Z)
+  have hadd := hfst.add hZ.aestronglyMeasurable_id_map.comp_snd
+  have hle := TauCeti.eLpNorm_le_eLpNorm_add_of_measurePreserving
+    (f := Prod.fst) (g := Prod.snd) hp
+    ((MeasurePreserving.id (μ.map Y)).prod (Measure.measurePreserving_neg (μ.map Z)))
+    (.of_forall fun _ ↦ rfl) (.of_forall fun _ ↦ rfl)
+  rw [← h.map_prod_eq_prod_map_map hY.aemeasurable hZ.aemeasurable] at hfst hadd hle
+  simpa only [Function.comp_def, id_eq, Pi.add_def] using
+    (eLpNorm_map_measure hfst (hY.aemeasurable.prodMk hZ.aemeasurable)).symm.trans_le
+      (hle.trans_eq (eLpNorm_map_measure hadd (hY.aemeasurable.prodMk hZ.aemeasurable)))
+
+end ProbabilityTheory.IndepFun
 
 namespace ProbabilityTheory.iIndepFun
 
