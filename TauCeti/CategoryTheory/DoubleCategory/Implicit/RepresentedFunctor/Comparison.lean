@@ -48,6 +48,53 @@ variable {O₁ : Type u₁} {H₁ : Quiver.{h₁} O₁} {V₁ : Quiver.{v₁} O�
   (hF : F.PreservesHorizontalRepresentation R₁ R₂)
 
 include hF in
+private theorem repFunctorComparison_map {a b : O₁}
+    {p q : @Quiver.Path O₁ H₁ a b}
+    (α : ({ edge := p } : D₁.HorizontalGlobular a b) ⟶ { edge := q }) :
+    let hp : F.hMap (@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.rep p)) =
+        @Quiver.Hom.toPath O₂ H₂ _ _ (R₂.rep (F.hMap p)) :=
+      (F.hMap_toPath (R₁.rep p)).trans (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep p))
+    let hq : F.hMap (@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.rep q)) =
+        @Quiver.Hom.toPath O₂ H₂ _ _ (R₂.rep (F.hMap q)) :=
+      (F.hMap_toPath (R₁.rep q)).trans (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep q))
+    (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map
+        ((R₁.repIso p).inv ≫ α ≫ (R₁.repIso q).hom) =
+      eqToHom (congrArg HorizontalGlobular.mk hp) ≫
+        ((R₂.repFunctor (F.obj a) (F.obj b)).map
+          ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)).hom ≫
+        eqToHom (congrArg HorizontalGlobular.mk hq).symm := by
+  intro hp hq
+  have hq_hom := congrArg Iso.hom (hF.map_repIso q)
+  simp only [Functor.mapIso_hom, Iso.trans_hom, eqToIso.hom] at hq_hom
+  let β : ({ edge := F.hMap p } : D₂.HorizontalGlobular (F.obj a) (F.obj b)) ⟶
+      { edge := F.hMap q } :=
+    (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α
+  have hmap₁ :
+      (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map
+          ((R₁.repIso p).inv ≫ α ≫ (R₁.repIso q).hom) =
+        (eqToHom (congrArg HorizontalGlobular.mk hp) ≫ (R₂.repIso (F.hMap p)).inv) ≫
+        β ≫
+        ((R₂.repIso (F.hMap q)).hom ≫ eqToHom (congrArg HorizontalGlobular.mk hq).symm) := by
+    rw [Functor.map_comp, Functor.map_comp, hF.map_repIso_inv p, hq_hom]
+    rfl
+  have hrep :
+      ((R₂.repFunctor (F.obj a) (F.obj b)).map
+          ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)).hom =
+        (R₂.repIso (F.hMap p)).inv ≫ β ≫ (R₂.repIso (F.hMap q)).hom :=
+    HorizontalRepresentation.repFunctor_map_hom R₂ _
+  rw [hmap₁, hrep]
+  exact (Category.assoc (eqToHom (congrArg HorizontalGlobular.mk hp))
+      (R₂.repIso (F.hMap p)).inv
+      (β ≫ (R₂.repIso (F.hMap q)).hom ≫
+        eqToHom (congrArg HorizontalGlobular.mk hq).symm)).trans
+    (congrArg (eqToHom (congrArg HorizontalGlobular.mk hp) ≫ ·)
+      ((congrArg ((R₂.repIso (F.hMap p)).inv ≫ ·)
+        (Category.assoc β (R₂.repIso (F.hMap q)).hom
+          (eqToHom (congrArg HorizontalGlobular.mk hq).symm)).symm).trans
+      (Category.assoc (R₂.repIso (F.hMap p)).inv (β ≫ (R₂.repIso (F.hMap q)).hom)
+        (eqToHom (congrArg HorizontalGlobular.mk hq).symm)).symm))
+
+include hF in
 private theorem repFunctorComparison_naturality {a b : O₁}
     {p q : D₁.HorizontalGlobular a b} (α : p ⟶ q) :
     (F.horizontalGeneratorFunctor a b).map ((R₁.repFunctor a b).map α) ≫
@@ -57,47 +104,12 @@ private theorem repFunctorComparison_naturality {a b : O₁}
           ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α) := by
   rcases p with ⟨p⟩
   rcases q with ⟨q⟩
-  have hq_hom := congrArg Iso.hom (hF.map_repIso q)
-  simp only [Functor.mapIso_hom, Iso.trans_hom, eqToIso.hom] at hq_hom
-  have hp : F.hMap (@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.rep p)) =
-      @Quiver.Hom.toPath O₂ H₂ _ _ (R₂.rep (F.hMap p)) :=
-    (F.hMap_toPath (R₁.rep p)).trans (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep p))
-  have hq : F.hMap (@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.rep q)) =
-      @Quiver.Hom.toPath O₂ H₂ _ _ (R₂.rep (F.hMap q)) :=
-    (F.hMap_toPath (R₁.rep q)).trans (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep q))
-  have hmap :
-      (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map
-          ((R₁.repIso p).inv ≫ α ≫ (R₁.repIso q).hom) =
-        eqToHom (congrArg HorizontalGlobular.mk hp) ≫
-          ((R₂.repFunctor (F.obj a) (F.obj b)).map
-            ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)).hom ≫
-          eqToHom (congrArg HorizontalGlobular.mk hq).symm := by
-    have hmap₁ :
-        (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map
-            ((R₁.repIso p).inv ≫ α ≫ (R₁.repIso q).hom) =
-          (eqToHom (congrArg HorizontalGlobular.mk hp) ≫ (R₂.repIso (F.hMap p)).inv) ≫
-          (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α ≫
-          ((R₂.repIso (F.hMap q)).hom ≫ eqToHom (congrArg HorizontalGlobular.mk hq).symm) := by
-      rw [Functor.map_comp, Functor.map_comp, hF.map_repIso_inv p, hq_hom]
-      -- Both sides agree once `horizontalGlobularFunctor.obj ⟨_⟩` computes to `⟨F.hMap _⟩`.
-      rfl
-    have hrep :
-        ((R₂.repFunctor (F.obj a) (F.obj b)).map
-            ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)).hom =
-          (R₂.repIso (F.hMap p)).inv ≫
-            (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α ≫
-            (R₂.repIso (F.hMap q)).hom :=
-      HorizontalRepresentation.repFunctor_map_hom R₂
-        ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)
-    refine hmap₁.trans ((Category.assoc _ _ _).trans ?_)
-    refine congrArg (eqToHom (congrArg HorizontalGlobular.mk hp) ≫ ·) ?_
-    refine (congrArg ((R₂.repIso (F.hMap p)).inv ≫ ·) (Category.assoc _ _ _).symm).trans ?_
-    exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) hrep.symm)
   have hnat := (F.horizontalGeneratorComparison a b).hom.naturality ((R₁.repFunctor a b).map α)
   simp only [Functor.comp_map, horizontalGeneratorComparison_hom_app,
     inducedFunctor_map, HorizontalRepresentation.repFunctor_map_hom] at hnat
   exact (TauCeti.InducedCategory.comp_eqToHom_eq_eqToHom_comp_iff _ _).mpr
-    ((comp_eqToHom_eq_eqToHom_comp_iff _ _ _ _ _ _).mpr (hnat.trans (congrArg _ hmap)))
+    ((comp_eqToHom_eq_eqToHom_comp_iff _ _ _ _ _ _).mpr
+      (hnat.trans (congrArg _ (hF.repFunctorComparison_map α))))
 
 /-- Mapping representing generators commutes naturally with recursive path reduction.
 The components identify the two representing generators by preservation of representation. -/
