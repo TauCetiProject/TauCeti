@@ -11,7 +11,6 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.FieldTheory.KummerExtension
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.FieldTheory.Galois.Abelian.Basic
 import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.Normal.Closure
 import TauCeti.FieldTheory.Separable.PrimeDegree

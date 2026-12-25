@@ -58,6 +58,14 @@ has no ring homomorphism to `ℝ`, nor to any other ordered ring.
 * `IsSolvablyClosed.isEmpty_ringHom`: a solvably closed field has no ring homomorphism to an ordered
   ring, in particular no real embedding.
 
+The definition and its basic API (`IsSolvablyClosed.of_isSepClosed`,
+`IsSolvablyClosed.splits_codomain`, `IsSolvablyClosed.exists_root`,
+`IsSolvablyClosed.exists_pow_nat_eq` and `IsSolvablyClosed.hasEnoughRootsOfUnity`) follow Mathlib's
+`IsSepClosed` development in `Mathlib/FieldTheory/IsSepClosed.lean`, including
+`IsSepClosed.exists_pow_nat_eq` and `IsSepClosed.hasEnoughRootsOfUnity`. The embedding theorem
+`IsSolvablyClosed.nonempty_algHom` rests on Isaacs' theorem as formalised in Mathlib,
+`Field.nonempty_algHom_of_exists_root`.
+
 ## References
 
 * J. Neukirch, *Kennzeichnung der endlich-algebraischen Zahlkörper durch die Galoisgruppe der
