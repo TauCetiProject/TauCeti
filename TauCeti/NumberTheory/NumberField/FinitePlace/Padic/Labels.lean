@@ -47,7 +47,7 @@ private def compPadicPrimeEquiv :
       {σ : K →+* Ω // σ.padicPrime p = v} :=
   letI : CharZero Ω := charZero_of_injective_algebraMap (algebraMap ℚ_[p] Ω).injective
   letI : CharZero C := ι.charZero
-  (Equiv.ofBijective _ (ι.comp_left_bijective (K := K))).subtypeEquiv fun _ ↦ Iff.rfl
+  (ι.compLeftEquiv (K := K)).subtypeEquiv fun σ ↦ by rw [RingHom.compLeftEquiv_apply]
 
 /-- The local embeddings correspond to exactly the global labels inducing the given place. -/
 def adicCompletionLabelEquiv : (v.adicCompletion K →ₐ[ℚ_[p]] Ω) ≃
@@ -59,10 +59,12 @@ def adicCompletionLabelEquiv : (v.adicCompletion K →ₐ[ℚ_[p]] Ω) ≃
 theorem adicCompletionLabelEquiv_apply (τ : v.adicCompletion K →ₐ[ℚ_[p]] Ω) (x : K) :
     ι ((ι.adicCompletionLabelEquiv (p := p) v τ).val x) =
       τ (algebraMap K (v.adicCompletion K) x) := by
-  have h := (compPadicPrimeEquiv (p := p) ι v).apply_symm_apply
-    (adicCompletionEmbeddingEquiv (p := p) Ω v τ)
-  exact (DFunLike.congr_fun (congrArg Subtype.val h) x).trans
-    (adicCompletionEmbeddingEquiv_apply (p := p) Ω v τ x)
+  let : CharZero Ω := charZero_of_injective_algebraMap (algebraMap ℚ_[p] Ω).injective
+  let : CharZero C := ι.charZero
+  simp only [adicCompletionLabelEquiv, Equiv.trans_apply, compPadicPrimeEquiv,
+    Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply]
+  rw [← RingHom.comp_apply, RingHom.comp_compLeftEquiv_symm_apply,
+    adicCompletionEmbeddingEquiv_apply]
 
 /-- The inverse map extends the transported label to the completion. -/
 @[simp]

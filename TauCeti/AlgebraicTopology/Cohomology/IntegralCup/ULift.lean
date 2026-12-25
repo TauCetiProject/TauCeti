@@ -86,14 +86,8 @@ theorem singularCohomologyValueMap_integralCoeffIso_hom_singularCup (p q n : ℕ
       X.integralCup p q n h (X.singularCohomologyValueMap ℤ integralCoeffIso.hom p a)
         (X.singularCohomologyValueMap ℤ integralCoeffIso.hom q b) := by
   -- The diagonal `a ↦ 1 ⊗ a` of `ULift ℤ` is the diagonal `n ↦ n (1 ⊗ 1)` of the integral cup
-  -- product, and the multiplication of `ULift ℤ` followed by `ULift ℤ ≅ ℤ` is the multiplication
-  -- of `ℤ` after `ULift ℤ ≅ ℤ` on both factors.
-  have hu : (ModuleCat.uliftTensorSelfIso ℤ).inv = integralCoeffComul := by
-    ext n
-    rw [ModuleCat.uliftTensorSelfIso_inv_apply, integralCoeffComul_apply, ← TensorProduct.tmul_smul]
-    congr 1
-    ext
-    simp
+  -- product (`uliftTensorSelfIso_inv_eq_integralCoeffComul`), and the multiplication of `ULift ℤ`
+  -- followed by `ULift ℤ ≅ ℤ` is the multiplication of `ℤ` after `ULift ℤ ≅ ℤ` on both factors.
   have hμ : (ModuleCat.uliftTensorSelfIso ℤ).hom ≫ integralCoeffIso.hom =
       ModuleCat.of ℤ (ULift.{0} ℤ) ◁ integralCoeffIso.hom ≫ integralCoeffIso.hom ▷
         ModuleCat.of ℤ ℤ ≫ integralCoeffMul :=
@@ -104,7 +98,8 @@ theorem singularCohomologyValueMap_integralCoeffIso_hom_singularCup (p q n : ℕ
         integralCoeffIso_hom_apply, integralCoeffIso_hom_apply, integralCoeffIso_hom_apply]
   rw [homologyMap_linearYonedaObjMap_singularCup,
     integralCup_def, singularCup_homologyMap_linearYonedaObjMap_left,
-    singularCup_homologyMap_linearYonedaObjMap_right, hu, hμ]
+    singularCup_homologyMap_linearYonedaObjMap_right,
+    uliftTensorSelfIso_inv_eq_integralCoeffComul, hμ]
 
 /-- **Changing the values to `ℤ` preserves the unit.** Changing the cochain values along
 `ULift ℤ ≅ ℤ` sends the class of the constant cocycle `1` with values in `ULift ℤ` to the unit
