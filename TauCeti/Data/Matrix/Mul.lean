@@ -139,7 +139,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   `Matrix.map_map_algebraMap_mul_mul_map_algebraMap_eq_mul`: the conditions `x.map ψ = 1` and
   `x.map ψ = x.map f * x.map g`, satisfied by the counit and the comultiplication on a matrix of
   coefficients, survive the change of basis `x ↦ P * x * Q` when `P` and `Q` are inverse.
-* `Matrix.smul_mul_map_star_mem_range_scalar`: rescaling keeps `F * F.map star` scalar.
+* `Matrix.smul_mul_map_star_mem_range_scalar`: rescaling keeps `F * F.map star` scalar; the
+  instance `Matrix.fact_smul_mul_map_star_mem_range_scalar` records this for the `Fact`.
 * `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
@@ -587,6 +588,13 @@ theorem smul_mul_map_star_mem_range_scalar {R n : Type*} [CommSemiring R] [StarR
   rw [map_smul' star c F star_mul', smul_mul_smul_comm, ← hd]
   ext i j
   simp [scalar_apply, diagonal_apply, mul_assoc]
+
+/-- Rescaling keeps `F * F.map star` scalar, as an instance on the corresponding `Fact`. -/
+instance fact_smul_mul_map_star_mem_range_scalar {R n : Type*} [CommSemiring R] [StarRing R]
+    [Fintype n] [DecidableEq n] {F : Matrix n n R}
+    [hF : Fact (F * F.map star ∈ Set.range (scalar n))] (c : R) :
+    Fact ((c • F) * (c • F).map star ∈ Set.range (scalar n)) :=
+  ⟨smul_mul_map_star_mem_range_scalar hF.out c⟩
 
 /-- Applying an `R`-linear map `ψ` between `R`-algebras entrywise to `P * u * Q`, for `P` and `Q`
 with entries in `R`, only changes the middle factor `u`: the matrix analogue of

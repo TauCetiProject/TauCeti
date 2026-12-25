@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Equiv
+public import TauCeti.Algebra.Group.Invertible
+public import TauCeti.Data.Matrix.Mul
+public import TauCeti.LinearAlgebra.Matrix.Congruence
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.QuantumGroups.FreeOrthogonal.Star
-import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.TensorProduct
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # Rescaling and congruence of the parameter of a free orthogonal quantum group
@@ -32,8 +33,11 @@ the star structure, provided that in the second the matrix `V` is unitary: then 
 entrywise conjugate of `V`, so `(V⁻¹)ᵀ ū Vᵀ` is the entrywise adjoint of `V u V⁻¹`. Rescaling and
 unitary congruence keep `F * F.map star` scalar (`Matrix.smul_mul_map_star_mem_range_scalar` in
 `TauCeti.Data.Matrix.Mul` and `Matrix.mul_mul_transpose_mul_map_star_mem_range_scalar` in
-`TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic`), so they stay among Banica's parameters. For a
-general invertible `V` the congruent parameter need not be one of Banica's, although the bialgebra
+`TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic`), so they stay among Banica's parameters. These
+facts, and the invertibility of `c • F` and `V * F * Vᵀ`, are instances, so the star structures on
+the rescaled and congruent presentations are found automatically from those on `F`, given
+`Invertible c`, and `Invertible V` with `Fact (V ∈ unitary (Matrix n n ℂ))`. For a general
+invertible `V` the congruent parameter need not be one of Banica's, although the bialgebra
 comparison still holds.
 
 ## Main definitions
@@ -385,17 +389,16 @@ variable {n : Type*} [Fintype n] [DecidableEq n] (F : Matrix n n ℂ) [Invertibl
 
 section Smul
 
-variable {c : ℂ} (hc : c ≠ 0) [Invertible (c • F)]
-  [Fact ((c • F) * (c • F).map star ∈ Set.range (scalar n))]
+variable (c : ℂ) [Invertible c]
 
-/-- For Banica's parameters and `c ≠ 0`, the rescaling isomorphism
-`FreeOrthogonalAlgebra (c • F) ≃ FreeOrthogonalAlgebra F` respects the star structures. The
-hypothesis that `(c • F) * (c • F).map star` is scalar follows from that on `F` by
-`Matrix.smul_mul_map_star_mem_range_scalar`; the `Invertible (c • F)` instance must be supplied
-separately. -/
+/-- For Banica's parameters and invertible `c`, the rescaling isomorphism
+`FreeOrthogonalAlgebra (c • F) ≃ FreeOrthogonalAlgebra F` respects the star structures. The star
+structure on `FreeOrthogonalAlgebra (c • F)` comes from the instances `TauCeti.invertibleSMul` and
+`Matrix.fact_smul_mul_map_star_mem_range_scalar`; from `hc : c ≠ 0`, provide `Invertible c` by
+`invertibleOfNonzero hc`. -/
 noncomputable def smulStarAlgEquiv :
     FreeOrthogonalAlgebra (c • F) ≃⋆ₐ[ℂ] FreeOrthogonalAlgebra F :=
-  .ofAlgEquiv (smulBialgEquiv F hc).toAlgEquiv fun x ↦ by
+  .ofAlgEquiv (smulBialgEquiv F (Invertible.ne_zero c)).toAlgEquiv fun x ↦ by
     induction x using FreeOrthogonalAlgebra.induction with
     | algebraMap r => simp [← algebraMap_star_comm]
     | fundamentalMatrix i j => simp
@@ -405,27 +408,27 @@ noncomputable def smulStarAlgEquiv :
 
 /-- The rescaling star algebra isomorphism is the rescaling bialgebra isomorphism. -/
 @[simp]
-theorem coe_smulStarAlgEquiv : ⇑(smulStarAlgEquiv F hc) = smulBialgEquiv F hc := (rfl)
+theorem coe_smulStarAlgEquiv :
+    ⇑(smulStarAlgEquiv F c) = smulBialgEquiv F (Invertible.ne_zero c) := (rfl)
 
 /-- The inverse of the rescaling star algebra isomorphism is the inverse of the rescaling
 bialgebra isomorphism. -/
 @[simp]
 theorem coe_smulStarAlgEquiv_symm :
-    ⇑(smulStarAlgEquiv F hc).symm = (smulBialgEquiv F hc).symm := (rfl)
+    ⇑(smulStarAlgEquiv F c).symm = (smulBialgEquiv F (Invertible.ne_zero c)).symm := (rfl)
 
 end Smul
 
 section Congruence
 
-variable (V : Matrix n n ℂ) [Invertible V] [Invertible (V * F * Vᵀ)]
-  [Fact ((V * F * Vᵀ) * (V * F * Vᵀ).map star ∈ Set.range (scalar n))]
+variable (V : Matrix n n ℂ) [Invertible V] [hV : Fact (V ∈ unitary (Matrix n n ℂ))]
 
 /-- For Banica's parameters and a unitary matrix `V`, the congruence isomorphism
 `FreeOrthogonalAlgebra (V * F * Vᵀ) ≃ FreeOrthogonalAlgebra F`, taking `u` to `V u V*`, respects
-the star structures. The hypothesis that `(V * F * Vᵀ) * (V * F * Vᵀ).map star` is scalar follows
-from that on `F` by `Matrix.mul_mul_transpose_mul_map_star_mem_range_scalar`; the
-`Invertible (V * F * Vᵀ)` instance must be supplied separately. -/
-noncomputable def congruenceStarAlgEquiv (hV : V ∈ unitary (Matrix n n ℂ)) :
+the star structures. The star structure on `FreeOrthogonalAlgebra (V * F * Vᵀ)` comes from the
+instances `Matrix.invertibleMulMulTranspose` and
+`Matrix.fact_mul_mul_transpose_mul_map_star_mem_range_scalar`. -/
+noncomputable def congruenceStarAlgEquiv :
     FreeOrthogonalAlgebra (V * F * Vᵀ) ≃⋆ₐ[ℂ] FreeOrthogonalAlgebra F :=
   .ofAlgEquiv (congruenceBialgEquiv F V).toAlgEquiv fun x ↦ by
     induction x using FreeOrthogonalAlgebra.induction with
@@ -435,16 +438,16 @@ noncomputable def congruenceStarAlgEquiv (hV : V ∈ unitary (Matrix n n ℂ)) :
         congruenceBialgEquiv_conjFundamentalMatrix_apply,
         congruenceBialgEquiv_fundamentalMatrix_apply,
         star_map_algebraMap_mul_mul_map_algebraMap_apply, map_star_fundamentalMatrix,
-        transpose_invOf_eq_map_star_of_mem_unitary hV,
-        map_star_invOf_eq_transpose_of_mem_unitary hV]
+        transpose_invOf_eq_map_star_of_mem_unitary hV.out,
+        map_star_invOf_eq_transpose_of_mem_unitary hV.out]
     | conjFundamentalMatrix i j =>
       have hss (M : Matrix n n ℂ) : (M.map star).map star = M :=
         Matrix.map_involutive star_involutive M
       simp only [BialgEquiv.coe_toAlgEquiv, star_conjFundamentalMatrix_apply,
         congruenceBialgEquiv_conjFundamentalMatrix_apply,
         congruenceBialgEquiv_fundamentalMatrix_apply,
-        transpose_invOf_eq_map_star_of_mem_unitary hV,
-        ← map_star_invOf_eq_transpose_of_mem_unitary hV]
+        transpose_invOf_eq_map_star_of_mem_unitary hV.out,
+        ← map_star_invOf_eq_transpose_of_mem_unitary hV.out]
       rw [star_map_algebraMap_mul_mul_map_algebraMap_apply, map_star_conjFundamentalMatrix, hss,
         hss]
     | add x y hx hy => simp only [star_add, map_add, hx, hy]
@@ -452,14 +455,14 @@ noncomputable def congruenceStarAlgEquiv (hV : V ∈ unitary (Matrix n n ℂ)) :
 
 /-- The congruence star algebra isomorphism is the congruence bialgebra isomorphism. -/
 @[simp]
-theorem coe_congruenceStarAlgEquiv (hV : V ∈ unitary (Matrix n n ℂ)) :
-    ⇑(congruenceStarAlgEquiv F V hV) = congruenceBialgEquiv F V := (rfl)
+theorem coe_congruenceStarAlgEquiv :
+    ⇑(congruenceStarAlgEquiv F V) = congruenceBialgEquiv F V := (rfl)
 
 /-- The inverse of the congruence star algebra isomorphism is the inverse of the congruence
 bialgebra isomorphism. -/
 @[simp]
-theorem coe_congruenceStarAlgEquiv_symm (hV : V ∈ unitary (Matrix n n ℂ)) :
-    ⇑(congruenceStarAlgEquiv F V hV).symm = (congruenceBialgEquiv F V).symm := (rfl)
+theorem coe_congruenceStarAlgEquiv_symm :
+    ⇑(congruenceStarAlgEquiv F V).symm = (congruenceBialgEquiv F V).symm := (rfl)
 
 end Congruence
 
