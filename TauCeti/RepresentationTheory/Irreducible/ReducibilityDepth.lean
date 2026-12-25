@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.Data.ENat.LeastBound
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.Residual
 public import TauCeti.RepresentationTheory.QuotSMulTop
+import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
+import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
+import TauCeti.RingTheory.LocalRing.Module
 
 /-!
 # The reducibility depth of a representation
@@ -34,6 +38,17 @@ with image in `ϖ ^ j M` induces, after dividing by `ϖ ^ j`, an endomorphism of
 a scalar `b`, so `ψ - ϖ ^ j b` has image in `ϖ ^ (j + 1) M`
 (`Representation.algebraMap_intertwiningMap_surjective_of_isTorsionBy`).
 
+For a lattice, that is a free module `R` of finite rank over a discrete valuation ring with
+fraction field `K`, whose generic fibre `K ⊗_O R` is absolutely irreducible, the reductions
+`R / ϖ ^ m R` need not have absolutely irreducible reduction, but their depths are bounded
+independently of `m`. The operators `ρ g` span `End_K(K ⊗_O R)`, so their `O`-span contains
+`ϖ ^ r End_O(R)` for some `r`. This one inclusion bounds the depth of every quotient `M` of `R`.
+A vector of `M` outside `ϖ M` lifts to a vector `w` of `R` on which some linear functional `f`
+takes the value `1`; the operator `ϖ ^ r (x ↦ f x • v)` is a combination of the `ρ g` sending `w`
+to `ϖ ^ r v`, so a subrepresentation containing the image of `w` contains `ϖ ^ r M`. Likewise an
+intertwining endomorphism of `M` commutes with the images of these operators, which forces
+`ϖ ^ r` times it to be a scalar.
+
 ## Main definitions
 
 * `Representation.IsReducibilityDepthBound ρ ϖ r`: conditions (1) and (2) above hold for `r`.
@@ -50,11 +65,17 @@ a scalar `b`, so `ψ - ϖ ^ j b` has image in `ϖ ^ (j + 1) M`
 * `Representation.reducibilityDepth_eq_zero_of_isAbsolutelyIrreducible_baseChange`: over a local
   ring with principal maximal ideal `(ϖ)`, a representation on a finite module whose reduction is
   absolutely irreducible has reducibility depth zero.
+* `Representation.isReducibilityDepthBound_of_surjective`: if `ϖ ^ r` times every endomorphism of a
+  free module `R` lies in the span of the operators `ρ g`, then `r` bounds the reducibility depth
+  of every quotient of `ρ`.
+* `Representation.exists_forall_reducibilityDepth_quotSMulTop_le`: for a lattice over a discrete
+  valuation ring whose generic fibre is absolutely irreducible, the reducibility depths of all its
+  reductions `R / ϖ ^ m R` are bounded by a single `r` (Liu–Tian–Xiao–Zhang–Zhu, Lemma 2.3.3).
 
 ## References
 
 * Y. Liu, Y. Tian, L. Xiao, W. Zhang, X. Zhu, *On the Beilinson–Bloch–Kato conjecture for
-  Rankin–Selberg motives*, Invent. Math. 228 (2022), §2.3, Definition 2.3.2.
+  Rankin–Selberg motives*, Invent. Math. 228 (2022), §2.3, Definition 2.3.2 and Lemma 2.3.3.
 -/
 
 public section
@@ -190,5 +211,149 @@ theorem reducibilityDepth_eq_zero_of_isAbsolutelyIrreducible_baseChange [IsLocal
       (Module.isTorsionBy_quotient_element_smul (QuotSMulTop (ϖ ^ m) R) ϖ).smul_top_eq_bot,
       Submodule.mem_bot, sub_eq_zero] at hv
     simpa using hv.symm
+
+/-! ### Quotients of a representation whose image spans up to bounded index -/
+
+section Quotient
+
+variable {M : Type*} [AddCommGroup M] [Module O M] {σ : Representation O G M}
+
+/-- An operator in the span of the image of `ρ` descends along an intertwining map `π` to an
+operator in the span of the image of `σ`. -/
+private theorem exists_mem_span_range_comp_eq (π : IntertwiningMap ρ σ) {φ : Module.End O R}
+    (hφ : φ ∈ Submodule.span O (Set.range ρ)) :
+    ∃ ψ ∈ Submodule.span O (Set.range σ), π.toLinearMap ∘ₗ φ = ψ ∘ₗ π.toLinearMap := by
+  induction hφ using Submodule.span_induction with
+  | mem φ hφ =>
+    obtain ⟨g, rfl⟩ := hφ
+    exact ⟨σ g, Submodule.subset_span ⟨g, rfl⟩, π.isIntertwining' g⟩
+  | zero => exact ⟨0, zero_mem _, by simp⟩
+  | add φ₁ φ₂ _ _ h₁ h₂ =>
+    obtain ⟨ψ₁, hψ₁, e₁⟩ := h₁
+    obtain ⟨ψ₂, hψ₂, e₂⟩ := h₂
+    exact ⟨ψ₁ + ψ₂, add_mem hψ₁ hψ₂, by rw [LinearMap.comp_add, LinearMap.add_comp, e₁, e₂]⟩
+  | smul a φ _ h =>
+    obtain ⟨ψ, hψ, e⟩ := h
+    exact ⟨a • ψ, Submodule.smul_mem _ a hψ, by rw [LinearMap.comp_smul, LinearMap.smul_comp, e]⟩
+
+/-- An operator in the span of the image of `σ` preserves every subrepresentation. -/
+private theorem apply_mem_of_mem_span_range (W : Subrepresentation σ) {ψ : Module.End O M}
+    (hψ : ψ ∈ Submodule.span O (Set.range σ)) {x : M} (hx : x ∈ W.toSubmodule) :
+    ψ x ∈ W.toSubmodule := by
+  induction hψ using Submodule.span_induction with
+  | mem ψ hψ =>
+    obtain ⟨g, rfl⟩ := hψ
+    exact W.apply_mem_toSubmodule g hx
+  | zero => simp
+  | add _ _ _ _ h₁ h₂ => exact add_mem h₁ h₂
+  | smul a _ _ h => exact W.toSubmodule.smul_mem a h
+
+/-- Let `ρ` be a representation on a projective module over a local ring with maximal ideal
+`(ϖ)`, and suppose that `c` times every endomorphism of `R` is a linear combination of operators
+`ρ g`. Then on every quotient `σ` of `ρ`, each subrepresentation not contained in `ϖ M` contains
+`c M`. -/
+theorem smul_top_le_of_smul_top_le_span_range [IsLocalRing O] [Module.Projective O R]
+    (hϖ : maximalIdeal O = Ideal.span {ϖ}) {c : O}
+    (hc : c • (⊤ : Submodule O (Module.End O R)) ≤ Submodule.span O (Set.range ρ))
+    (π : IntertwiningMap ρ σ) (hπ : Function.Surjective π) (W : Subrepresentation σ)
+    (hW : ¬W.toSubmodule ≤ ϖ • ⊤) : c • ⊤ ≤ W.toSubmodule := by
+  obtain ⟨y, hyW, hy⟩ := not_le_iff_exists_mem_notMem.mp hW
+  obtain ⟨w, rfl⟩ := hπ y
+  -- `w` lies outside `𝔪 R`, so some linear functional `f` takes the value `1` at `w`.
+  have hw : w ∉ maximalIdeal O • (⊤ : Submodule O R) := by
+    rw [hϖ, Submodule.ideal_span_singleton_smul]
+    rintro hw
+    obtain ⟨z, rfl⟩ := Submodule.mem_smul_top_iff_exists.mp hw
+    exact hy (Submodule.mem_smul_top_iff_exists.mpr ⟨π z, (map_smul π ϖ z).symm⟩)
+  obtain ⟨f, hf⟩ := Module.isUnimodular_iff.mp
+    (Module.isUnimodular_iff_notMem_maximalIdeal_smul_top.mpr hw)
+  intro x hx
+  obtain ⟨z, rfl⟩ := Submodule.mem_smul_top_iff_exists.mp hx
+  obtain ⟨v, rfl⟩ := hπ z
+  -- `c • (x ↦ f x • v)` lies in the span of the `ρ g`, and sends `w` to `c • v`.
+  obtain ⟨ψ, hψ, e⟩ := exists_mem_span_range_comp_eq π
+    (hc (Submodule.smul_mem_pointwise_smul (f.smulRight v) c ⊤ Submodule.mem_top))
+  have hψw := congr($e w)
+  simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.smulRight_apply, hf, one_smul,
+    IntertwiningMap.coe_toLinearMap] at hψw
+  rw [← map_smul, hψw]
+  exact apply_mem_of_mem_span_range W hψ hyW
+
+/-- Let `ρ` be a representation on a free module, and suppose that `c` times every endomorphism
+of `R` is a linear combination of operators `ρ g`. Then on every quotient `σ` of `ρ`, `c` times
+an intertwining endomorphism is a scalar. -/
+theorem exists_smul_eq_algebraMap_of_smul_top_le_span_range [Module.Free O R] {c : O}
+    (hc : c • (⊤ : Submodule O (Module.End O R)) ≤ Submodule.span O (Set.range ρ))
+    (π : IntertwiningMap ρ σ) (hπ : Function.Surjective π) (F : IntertwiningMap σ σ) :
+    ∃ a : O, c • F = algebraMap O _ a := by
+  let b := Module.Free.chooseBasis O R
+  cases isEmpty_or_nonempty (Module.Free.ChooseBasisIndex O R) with
+  | inl _ =>
+    -- `R = 0`, hence `M = 0`.
+    have : Subsingleton M := (hπ.comp b.repr.symm.surjective).subsingleton
+    exact ⟨0, IntertwiningMap.ext (LinearMap.ext fun _ ↦ Subsingleton.elim _ _)⟩
+  | inr h =>
+    obtain ⟨i⟩ := h
+    -- With `f` the `i`-th coordinate, `c • (x ↦ f x • v)` lies in the span of the `ρ g`, so it
+    -- descends to `M` and commutes there with `F`. Evaluating at `w = b i`, where `f w = 1`,
+    -- shows that `c • F` is multiplication by `c * f y`, for any lift `y` of `F (π w)`.
+    obtain ⟨y, hy⟩ := hπ (F (π (b i)))
+    refine ⟨c * b.coord i y, IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_)⟩
+    obtain ⟨v, rfl⟩ := hπ x
+    obtain ⟨ψ, hψ, e⟩ := exists_mem_span_range_comp_eq π
+      (hc (Submodule.smul_mem_pointwise_smul ((b.coord i).smulRight v) c ⊤ Submodule.mem_top))
+    have hw := congr($e (b i))
+    have hyv := congr($e y)
+    have hF := congr($((Commute.span_right (s := Set.range σ) (fun _ ⟨g, hg⟩ ↦
+      hg ▸ F.isIntertwining' g) ψ hψ).eq) (π (b i)))
+    simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.smulRight_apply,
+      Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_eq_same, one_smul,
+      IntertwiningMap.coe_toLinearMap, map_smul, mul_apply_eq_comp] at hw hyv hF
+    simp only [IntertwiningMap.toLinearMap_apply, IntertwiningMap.smul_apply,
+      IntertwiningMap.algebraMap_apply]
+    rw [← map_smul, hw, hF, ← hy, ← hyv, mul_smul, Module.Basis.coord_apply,
+      IntertwiningMap.coe_one, id]
+
+/-- **A quotient of a representation whose span has bounded index has bounded reducibility
+depth.** Let `ρ` be a representation on a free module over a local ring with maximal ideal `(ϖ)`,
+and suppose that `ϖ ^ r` times every endomorphism of `R` is a linear combination of operators
+`ρ g`. Then `r` bounds the reducibility depth of every quotient `σ` of `ρ`. -/
+theorem isReducibilityDepthBound_of_surjective [IsLocalRing O] [Module.Free O R]
+    (hϖ : maximalIdeal O = Ideal.span {ϖ}) {r : ℕ}
+    (hr : ϖ ^ r • (⊤ : Submodule O (Module.End O R)) ≤ Submodule.span O (Set.range ρ))
+    (π : IntertwiningMap ρ σ) (hπ : Function.Surjective π) :
+    σ.IsReducibilityDepthBound ϖ r where
+  pow_smul_top_le W hW := smul_top_le_of_smul_top_le_span_range hϖ hr π hπ W hW
+  exists_pow_smul_eq_algebraMap m F :=
+    -- `σ.quotSMulTop (ϖ ^ m)` is again a quotient of `ρ`, through `R → M → M ⧸ ϖ ^ m M`.
+    exists_smul_eq_algebraMap_of_smul_top_le_span_range hr ((σ.quotSMulTopMkQ (ϖ ^ m)).comp π)
+      ((σ.quotSMulTopMkQ_surjective _).comp hπ) F
+
+end Quotient
+
+/-! ### Lattices with absolutely irreducible generic fibre -/
+
+/-- **The reducibility depth of the reductions of a lattice is uniformly bounded**
+(Liu–Tian–Xiao–Zhang–Zhu, Lemma 2.3.3). Let `O` be a discrete valuation ring with uniformiser `ϖ`
+and fraction field `K`, and let `ρ` be a representation on a free `O`-module `R` of finite rank
+whose operators span the endomorphisms of the generic fibre `K ⊗_O R`, for instance because
+`K ⊗_O R` is absolutely irreducible (`Representation.IsAbsolutelyIrreducible.span_range_eq_top`).
+Then a single `r` bounds the reducibility depth of every reduction `R / a R`; in particular it
+bounds the depth of every `R / ϖ ^ m R`, and that of `R = R / 0 R`. -/
+theorem exists_forall_reducibilityDepth_quotSMulTop_le [IsDomain O] [IsDiscreteValuationRing O]
+    [Module.Free O R] [Module.Finite O R] (hϖ : Irreducible ϖ) (K : Type*) [Field K]
+    [Algebra O K] [IsFractionRing O K] (h : Submodule.span K (Set.range (baseChange K ρ)) = ⊤) :
+    ∃ r : ℕ, ∀ a : O, (ρ.quotSMulTop a).reducibilityDepth ϖ ≤ r := by
+  -- Some nonzero `d` multiplies `End_O(R)` into the span of the `ρ g`, and `d = ϖ ^ r · unit`.
+  obtain ⟨d, hd, hdρ⟩ := exists_mem_nonZeroDivisors_smul_top_le_span_range K h
+  obtain ⟨r, u, hu⟩ :=
+    IsDiscreteValuationRing.associated_pow_irreducible (nonZeroDivisors.ne_zero hd) hϖ
+  have hr : ϖ ^ r • (⊤ : Submodule O (Module.End O R)) ≤ Submodule.span O (Set.range ρ) := by
+    intro x hx
+    obtain ⟨y, rfl⟩ := Submodule.mem_smul_top_iff_exists.mp hx
+    rw [← hu, mul_smul]
+    exact hdρ (Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top)
+  exact ⟨r, fun a ↦ reducibilityDepth_le_iff.mpr <| isReducibilityDepthBound_of_surjective
+    hϖ.maximalIdeal_eq hr (ρ.quotSMulTopMkQ a) (ρ.quotSMulTopMkQ_surjective a)⟩
 
 end Representation
