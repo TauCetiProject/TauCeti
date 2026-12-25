@@ -59,6 +59,13 @@ open Matrix Module
 
 variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 
+/-- The span of the first `j` coordinate vectors is the `j`-th member of the standard flag. -/
+private theorem span_single_castLE_eq_flag {j : ℕ} (hj : j ≤ n) :
+    Submodule.span 𝕜 (Set.range fun i : Fin j ↦
+        (EuclideanSpace.single (Fin.castLE hj i) (1 : 𝕜))) =
+      (EuclideanSpace.basisFun (Fin n) 𝕜).toBasis.flag ⟨j, Nat.lt_succ_of_le hj⟩ := by
+  simp [Basis.flag_eq_span_range_castLE _ hj]
+
 /-- **Column flags of the QR algorithm.** If `A ^ k` is injective on the span of the first `j`
 coordinate vectors, the first `j` columns of the accumulated unitary factor
 `P k = Q 0 * ⋯ * Q (k - 1)` of a QR iteration started at `A` span the image under `A ^ k` of the
@@ -73,9 +80,7 @@ theorem IsQRIteration.span_accumulatedQ_cols_of_disjoint_ker {A : Matrix (Fin n)
       (Submodule.span 𝕜 (Set.range fun i : Fin j ↦
         (EuclideanSpace.single (Fin.castLE hj i) (1 : 𝕜)))).map (A ^ k).toEuclideanLin := by
   set b := (EuclideanSpace.basisFun (Fin n) 𝕜).toBasis
-  have hV : Submodule.span 𝕜 (Set.range fun i : Fin j ↦
-      (EuclideanSpace.single (Fin.castLE hj i) (1 : 𝕜))) = b.flag ⟨j, Nat.lt_succ_of_le hj⟩ := by
-    simp [b, Basis.flag_eq_span_range_castLE b hj]
+  have hV := span_single_castLE_eq_flag (𝕜 := 𝕜) hj
   have hP : (A ^ k).toEuclideanLin =
       (toLin b b (accumulatedQ Q k)).comp (toLin b b (accumulatedR R k)) := by
     rw [toEuclideanLin_eq_toLin_orthonormal, h.pow_eq_accumulatedQ_mul_accumulatedR,
@@ -119,19 +124,13 @@ theorem IsQRIteration.exists_projectionGap_span_accumulatedQ_cols_dominantSubspa
           (accumulatedQ Q k).toEuclideanLin (EuclideanSpace.single (Fin.castLE hj i) 1)))
         (Module.End.dominantSubspace A.toEuclideanLin α) ≤ C * r ^ k := by
   have hchar : A.toEuclideanLin.charpoly = A.charpoly := by
-    rw [toEuclideanLin_eq_toLin_orthonormal,
-      ← LinearMap.charpoly_toMatrix _ (EuclideanSpace.basisFun (Fin n) ℂ).toBasis,
-      LinearMap.toMatrix_toLin]
+    rw [toEuclideanLin_eq_toLin_orthonormal, Matrix.charpoly_toLin]
   set T : Module.End ℂ (EuclideanSpace ℂ (Fin n)) := A.toEuclideanLin
   set W := Submodule.span ℂ (Set.range fun i : Fin j ↦
     (EuclideanSpace.single (Fin.castLE hj i) (1 : ℂ)))
   have hdim : finrank ℂ W = finrank ℂ (T.dominantSubspace α) := by
-    have hli : LinearIndependent ℂ fun i : Fin j ↦
-        (EuclideanSpace.single (Fin.castLE hj i) (1 : ℂ)) := by
-      simpa [Function.comp_def] using
-        (EuclideanSpace.basisFun (Fin n) ℂ).toBasis.linearIndependent.comp _
-          (Fin.castLE_injective hj)
-    rw [T.finrank_dominantSubspace, hchar, hcard, finrank_span_eq_card hli, Fintype.card_fin]
+    have hV : W = _ := span_single_castLE_eq_flag hj
+    rw [hV, Basis.finrank_flag, T.finrank_dominantSubspace, hchar, hcard]
   obtain ⟨C, hC, hgap⟩ := T.exists_projectionGap_map_pow_dominantSubspace_le hα
     (fun μ hμ ↦ hr μ <| by
       rw [← hchar, Polynomial.mem_roots T.charpoly_monic.ne_zero]
