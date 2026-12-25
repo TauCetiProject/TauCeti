@@ -140,17 +140,28 @@ private theorem integrable_sq_height_mul_sq_projected_gradient (χ : 𝓓^{1}(W,
     (isCompact_setOf_coe_fst_mem χ.hasCompactSupport χ.tsupport_subset) fun q hq ↦ ?_
   simp [gradient_of_notMem_tsupport hq]
 
-omit [MeasurableSpace E] [BorelSpace E] in
+section TestField
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {U : Opens F}
+
 /-- The squared-cutoff test field for a linear field based at `a`. -/
-def tiltTestField (a : E) (A : E →L[ℝ] E) (χ : 𝓓^{1}(W, ℝ)) : 𝓓^{1}(W, E) :=
+def tiltTestField (a : F) (A : F →L[ℝ] F) (χ : 𝓓^{1}(U, ℝ)) : 𝓓^{1}(U, F) :=
   smulTestField (b := fun x ↦ χ x • A (x - a))
     (χ.contDiff.smul (A.contDiff.comp (contDiff_id.sub contDiff_const))).contDiffOn χ
 
-omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
 /-- The tilt test field is the linear field multiplied by the squared cutoff. -/
-theorem tiltTestField_apply (a : E) (A : E →L[ℝ] E) (χ : 𝓓^{1}(W, ℝ)) (x : E) :
+@[simp]
+theorem tiltTestField_apply (a : F) (A : F →L[ℝ] F) (χ : 𝓓^{1}(U, ℝ)) (x : F) :
     tiltTestField a A χ x = χ x ^ 2 • A (x - a) := by
   rw [tiltTestField, smulTestField_apply, smul_smul, pow_two]
+
+/-- The tilt test field, as a function. -/
+@[simp]
+theorem coe_tiltTestField (a : F) (A : F →L[ℝ] F) (χ : 𝓓^{1}(U, ℝ)) :
+    ⇑(tiltTestField a A χ) = fun x ↦ χ x ^ 2 • A (x - a) :=
+  funext (tiltTestField_apply a A χ)
+
+end TestField
 
 /-- The one-direction tilt Caccioppoli inequality with the first variation term retained. -/
 theorem integral_sq_mul_sq_norm_apply_le_two_firstVariation_add [IsFiniteMeasureOnCompacts V]
@@ -161,8 +172,8 @@ theorem integral_sq_mul_sq_norm_apply_le_two_firstVariation_add [IsFiniteMeasure
           ‖(q.2 : E →L[ℝ] E) (∇ χ q.1)‖ ^ 2 ∂V := by
   let X := tiltTestField a ((innerSL ℝ ν).smulRight ν) χ
   have hX : ⇑X = fun x ↦ (χ x ^ 2 * ⟪ν, x - a⟫_ℝ) • ν := by
-    funext x
-    rw [tiltTestField_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, smul_smul]
+    simp only [X, coe_tiltTestField, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply,
+      smul_smul]
   have hleft := integrable_sq_cutoff_mul χ (continuous_sq_projected_normal ν) (V := V)
   have hheightGradient := integrable_sq_height_mul_sq_projected_gradient χ a ν (V := V)
   have hdiv := integrable_tangentialDivergence (V := V) X
@@ -194,12 +205,12 @@ theorem integral_sq_mul_trace_mul_starProjection_orthogonal_le_two_firstVariatio
         4 * ∫ q : W × G, ‖Sᗮ.starProjection ((q.1 : E) - a)‖ ^ 2 *
           ‖(q.2 : E →L[ℝ] E) (∇ χ q.1)‖ ^ 2 ∂V := by
   let b := stdOrthonormalBasis ℝ Sᗮ
+  have hb := b.orthonormal.comp_linearIsometry Sᗮ.subtypeₗᵢ
   have hheight (x : E) : ‖Sᗮ.starProjection (x - a)‖ ^ 2 =
       ∑ i, ⟪(b i : E), x - a⟫_ℝ ^ 2 := by
     simpa only [Function.comp_apply, Submodule.coe_subtypeₗᵢ, Submodule.coe_subtype,
       Real.norm_eq_abs, sq_abs] using
-      (b.orthonormal.comp_linearIsometry Sᗮ.subtypeₗᵢ).norm_starProjection_sq_eq_sum
-        b.toBasis.span_range_coe (x - a)
+      hb.norm_starProjection_sq_eq_sum b.toBasis.span_range_coe (x - a)
   have htrace (P : G) :
       LinearMap.trace ℝ E ((P : E →L[ℝ] E) * Sᗮ.starProjection).toLinearMap =
         ∑ i, ‖(P : E →L[ℝ] E) (b i : E)‖ ^ 2 := by
@@ -211,9 +222,8 @@ theorem integral_sq_mul_trace_mul_starProjection_orthogonal_le_two_firstVariatio
     ext x
     have hprojection :
         ∑ i, ⟪(b i : E), x - a⟫_ℝ • (b i : E) = Sᗮ.starProjection (x - a) := by
-      simpa only [Submodule.coe_sum, Submodule.coe_smul, Submodule.starProjection_apply,
-        Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left] using
-        congrArg Subtype.val (b.sum_repr' (Sᗮ.orthogonalProjectionOnto (x - a)))
+      simpa only [Function.comp_apply, Submodule.coe_subtypeₗᵢ, Submodule.coe_subtype] using
+        (hb.starProjection_apply_eq_sum b.toBasis.span_range_coe (x - a)).symm
     simp only [sum_apply, Xi, tiltTestField_apply,
       ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, ← Finset.smul_sum, hprojection]
   simp_rw [htrace, hheight, Finset.mul_sum, Finset.sum_mul]
