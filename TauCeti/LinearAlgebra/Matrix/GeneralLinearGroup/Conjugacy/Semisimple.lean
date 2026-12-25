@@ -20,20 +20,20 @@ import TauCeti.RingTheory.Polynomial.Monic.Count
 Over a perfect field `K`, a conjugacy class of semisimple invertible matrices is determined by its
 characteristic polynomial, and every monic polynomial of degree `n` with nonzero constant term
 occurs. So the semisimple conjugacy classes of `GL_n(K)` are in bijection with these polynomials
-(`Matrix.GeneralLinearGroup.semisimpleConjClassesEquivCharpoly`). Injectivity is the conjugacy
+(`TauCeti.semisimpleConjClassesEquivCharpoly`). Injectivity is the conjugacy
 of semisimple matrices with equal characteristic polynomials
 (`Matrix.GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple`), which needs no perfectness.
 For surjectivity, the companion matrix of such a polynomial is invertible, and its semisimple
 Jordan–Chevalley factor has the same characteristic polynomial
-(`Matrix.GeneralLinearGroup.exists_isSemisimple_charpoly_eq`).
+(`TauCeti.exists_isSemisimple_charpoly_eq`).
 
 Over a finite field with `q` elements, counting the monic polynomials of degree `n ≥ 1` with
 nonzero constant term gives `q ^ n - q ^ (n - 1)` semisimple classes
-(`Matrix.GeneralLinearGroup.card_semisimple_conjClasses`), and hence at least that many
-conjugacy classes (`Matrix.GeneralLinearGroup.card_pow_sub_card_pow_le_card_conjClasses`).
+(`TauCeti.card_semisimple_conjClasses_GL`), and hence at least that many
+conjugacy classes (`TauCeti.card_pow_sub_card_pow_le_card_conjClasses_GL`).
 
 A class is called semisimple when all of its elements are semisimple; one semisimple member
-suffices (`Matrix.GeneralLinearGroup.forall_mem_carrier_isSemisimple_iff`).
+suffices (`TauCeti.forall_mem_carrier_isSemisimple_iff`).
 
 The same classes, over a perfect field, are also the points of the conjugation quotient
 `Conj_{GLₙ}` of the algebraic group `GLₙ` (`TauCeti.GeneralLinear.semisimpleConjClassesEquiv`).
@@ -42,16 +42,16 @@ invariant, as needed for counting.
 
 ## Main declarations
 
-* `Matrix.GeneralLinearGroup.exists_isSemisimple_charpoly_eq`: over a perfect field, every monic
+* `TauCeti.exists_isSemisimple_charpoly_eq`: over a perfect field, every monic
   polynomial of degree `n` with nonzero constant term is the characteristic polynomial of a
   semisimple element of `GL_n`.
-* `Matrix.GeneralLinearGroup.semisimpleConjClassesEquivCharpoly`: the bijection between the
+* `TauCeti.semisimpleConjClassesEquivCharpoly`: the bijection between the
   semisimple conjugacy classes and these polynomials, with
-  `Matrix.GeneralLinearGroup.coe_semisimpleConjClassesEquivCharpoly_apply` and
-  `Matrix.GeneralLinearGroup.coe_semisimpleConjClassesEquivCharpoly_mk`.
-* `Matrix.GeneralLinearGroup.card_semisimple_conjClasses`: there are `q ^ n - q ^ (n - 1)`
+  `TauCeti.coe_semisimpleConjClassesEquivCharpoly_apply` and
+  `TauCeti.coe_semisimpleConjClassesEquivCharpoly_mk`.
+* `TauCeti.card_semisimple_conjClasses_GL`: there are `q ^ n - q ^ (n - 1)`
   semisimple conjugacy classes in `GL_n(𝔽_q)`, `n ≥ 1`.
-* `Matrix.GeneralLinearGroup.card_pow_sub_card_pow_le_card_conjClasses`: `GL_n(𝔽_q)` has at
+* `TauCeti.card_pow_sub_card_pow_le_card_conjClasses_GL`: `GL_n(𝔽_q)` has at
   least `q ^ n - q ^ (n - 1)` conjugacy classes.
 
 ## References
@@ -67,7 +67,9 @@ public section
 
 open Polynomial
 
-namespace Matrix.GeneralLinearGroup
+namespace TauCeti
+
+open Matrix GeneralLinearGroup
 
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
 
@@ -134,7 +136,7 @@ noncomputable def semisimpleConjClassesEquivCharpoly [PerfectField K] :
       rw [charpoly_choose_eq ConjClasses.mem_carrier_mk,
         charpoly_choose_eq ConjClasses.mem_carrier_mk] at hgg
       refine Subtype.ext (ConjClasses.mk_eq_mk_iff_isConj.2 ?_)
-      exact (isConj_iff_charpoly_eq_of_isSemisimple g
+      exact (GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple g
         (by simpa using hc g ConjClasses.mem_carrier_mk)
         (by simpa using hd g' ConjClasses.mem_carrier_mk)).2 hgg,
     fun ⟨p, hp, hdeg, h0⟩ ↦ by
@@ -168,14 +170,14 @@ theorem coe_semisimpleConjClassesEquivCharpoly_mk [PerfectField K] (g : GL n K)
 elements and `n ≥ 1`, there are `q ^ n - q ^ (n - 1)` conjugacy classes of semisimple elements in
 `GL_n(𝔽_q)`, one for each monic polynomial of degree `n` with nonzero constant term. For an infinite
 field both sides are `0`. -/
-theorem card_semisimple_conjClasses [Nonempty n] :
+theorem card_semisimple_conjClasses_GL [Nonempty n] :
     Nat.card {c : ConjClasses (GL n K) //
         ∀ g ∈ c.carrier, Module.End.IsSemisimple (g : Matrix n n K).mulVecLin} =
       Nat.card K ^ Fintype.card n - Nat.card K ^ (Fintype.card n - 1) := by
   cases finite_or_infinite K
   · have := Fintype.ofFinite K
     rw [Nat.card_congr (semisimpleConjClassesEquivCharpoly K n), Nat.card_eq_fintype_card (α := K),
-      ← TauCeti.Polynomial.ncard_monic_eval_ne Fintype.card_pos (0 : K) 0, ← Nat.card_coe_set_eq]
+      ← Polynomial.ncard_monic_eval_ne Fintype.card_pos (0 : K) 0, ← Nat.card_coe_set_eq]
     simp only [Set.coe_ofPred, ← coeff_zero_eq_eval_zero]
   · -- Over an infinite field, the classes of the nonzero scalars are infinitely many.
     have : Infinite {c : ConjClasses (GL n K) //
@@ -189,21 +191,21 @@ theorem card_semisimple_conjClasses [Nonempty n] :
           simp [Matrix.scalar_apply, Matrix.mulVec_diagonal]
         rw [coe_scalar, Units.val_mk0, this]
         exact Module.End.IsSemisimple_smul _ Module.End.isSemisimple_id
-      · have := TauCeti.isConj_scalar_iff (n := n) _ _ |>.1 <|
+      · have := isConj_scalar_iff (n := n) _ _ |>.1 <|
           ConjClasses.mk_eq_mk_iff_isConj.1 (congrArg Subtype.val hab)
         exact Subtype.ext (congrArg Units.val this)
     simp [Nat.card_eq_zero_of_infinite, Fintype.card_ne_zero]
 
 /-- **`GL_n(𝔽_q)` has at least `q ^ n - q ^ (n - 1)` conjugacy classes**: the semisimple classes
 alone number `q ^ n - q ^ (n - 1)`. -/
-theorem card_pow_sub_card_pow_le_card_conjClasses :
+theorem card_pow_sub_card_pow_le_card_conjClasses_GL :
     Nat.card K ^ Fintype.card n - Nat.card K ^ (Fintype.card n - 1) ≤
       Nat.card (ConjClasses (GL n K)) := by
   cases isEmpty_or_nonempty n
   · simp [Fintype.card_eq_zero]
   cases finite_or_infinite K
-  · rw [← card_semisimple_conjClasses]
+  · rw [← card_semisimple_conjClasses_GL]
     exact Finite.card_subtype_le _
   · simp [Nat.card_eq_zero_of_infinite, Fintype.card_ne_zero]
 
-end Matrix.GeneralLinearGroup
+end TauCeti
