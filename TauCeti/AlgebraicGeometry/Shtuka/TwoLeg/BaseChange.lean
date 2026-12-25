@@ -60,7 +60,8 @@ private theorem baseChangeId_frobeniusIso_comm (E : TwoLegShtuka ha pole zero r)
     ((frobeniusBaseChangeIso f ha (𝟙 S)).hom.app E.E₀ ≫
         (FiniteLocallyFreeSheaf.pullback (baseChangeMap f (𝟙 S))).map E.frobeniusIso.hom) ≫
           (pullbackBaseChangeMapId f S).hom.app E.E₂ =
-      (FiniteLocallyFreeSheaf.pullback (frobeniusBaseChangeMap f ha S)).map
+      (FiniteLocallyFreeSheaf.pullback
+          (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map
         ((pullbackBaseChangeMapId f S).hom.app E.E₀) ≫ E.frobeniusIso.hom := by
   rw [← frobeniusBaseChangeIso_id, Category.assoc, Category.assoc]
   exact congrArg _ ((pullbackBaseChangeMapId f S).hom.naturality E.frobeniusIso.hom)
@@ -74,7 +75,8 @@ private theorem baseChangeComp_frobeniusIso_comm (ψ : S'' ⟶ S') (φ : S' ⟶ 
           ((frobeniusBaseChangeIso f ha φ).hom.app E.E₀ ≫
             (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map E.frobeniusIso.hom)) ≫
           (pullbackBaseChangeMapComp f ψ φ).hom.app E.E₂ =
-      (FiniteLocallyFreeSheaf.pullback (frobeniusBaseChangeMap f ha S'')).map
+      (FiniteLocallyFreeSheaf.pullback
+          (partialFrobenius (IsPullback.of_hasPullback S''.hom f).flip ha)).map
           ((pullbackBaseChangeMapComp f ψ φ).hom.app E.E₀) ≫
         (frobeniusBaseChangeIso f ha (ψ ≫ φ)).hom.app E.E₀ ≫
           (FiniteLocallyFreeSheaf.pullback (baseChangeMap f (ψ ≫ φ))).map E.frobeniusIso.hom := by

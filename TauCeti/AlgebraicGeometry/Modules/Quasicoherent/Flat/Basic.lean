@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 public import TauCeti.RingTheory.Flat.TensorProduct
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.RingTheory.Flat.Localization
 
 /-!
@@ -32,6 +33,9 @@ On sections `Γ(M, U)`, `R` acts through `Scheme.baseRingToStructurePresheaf` vi
 this instance locally with
 `attribute [local instance] AlgebraicGeometry.Scheme.Modules.sectionsBaseModule`
 to state and use the flatness criteria below.
+
+Over an arbitrary base scheme `S`, a flat module sheaf on a scheme flat over `S` is flat over `S`
+(`AlgebraicGeometry.Scheme.Modules.flat_sections_over_base`).
 
 ## References
 
@@ -104,5 +108,19 @@ theorem flat_sections_of_le [M.IsQuasicoherent] {V : X.Opens}
     Module.Flat R Γ(M, V) :=
   (flat_sections_iff R M hV).mpr fun x ↦ (flat_sections_iff R M hU).mp inferInstance
     ⟨x, hVU x.property⟩
+
+/-- Let `X` be flat over `S`. If the sections of `M` over an affine open `U` of `X` are flat over
+`Γ(X, U)`, then they are flat over `Γ(S, W)` for every affine open `W` of `S` such that `U` lies
+over `W`. -/
+theorem flat_sections_over_base {X S : Scheme.{u}} (f : X ⟶ S) [Flat f] (M : X.Modules)
+    {W : S.Opens} (hW : IsAffineOpen W) {U : X.Opens} (hU : IsAffineOpen U) (e : U ≤ f ⁻¹ᵁ W)
+    [Module.Flat Γ(X, U) Γ(M, U)] :
+    letI : Module Γ(S, W) Γ(M, U) := Module.compHom _ (f.appLE W U e).hom
+    Module.Flat Γ(S, W) Γ(M, U) := by
+  let : Algebra Γ(S, W) Γ(X, U) := (f.appLE W U e).hom.toAlgebra
+  let : Module Γ(S, W) Γ(M, U) := Module.compHom _ (f.appLE W U e).hom
+  have : IsScalarTower Γ(S, W) Γ(X, U) Γ(M, U) := .of_compHom ..
+  have : Module.Flat Γ(S, W) Γ(X, U) := f.flat_appLE hW hU e
+  exact Module.Flat.trans Γ(S, W) Γ(X, U) Γ(M, U)
 
 end AlgebraicGeometry.Scheme.Modules

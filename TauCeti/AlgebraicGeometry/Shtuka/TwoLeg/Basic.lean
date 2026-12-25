@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification
 public import TauCeti.AlgebraicGeometry.VectorBundle.FrobeniusTwist
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Two-leg shtukas
@@ -86,11 +87,12 @@ structure TwoLegShtuka (ha : Nat.card k = p ^ a) (pole zero : S ⟶ Over.mk f) (
   map₂₁ : E₂ ⟶ E₁
   /-- The isomorphism `(Frob_S × id_X)^* E₀ ≅ E₂`. -/
   frobeniusIso :
-    (FiniteLocallyFreeSheaf.pullback (frobeniusBaseChangeMap f ha S)).obj E₀ ≅ E₂
+    (FiniteLocallyFreeSheaf.pullback
+      (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj E₀ ≅ E₂
   isElementaryModification_map₀₁ :
-    Scheme.Modules.IsElementaryModification (graphSection pole) map₀₁.hom
+    map₀₁.hom.IsElementaryModification (graphSection pole)
   isElementaryModification_map₂₁ :
-    Scheme.Modules.IsElementaryModification (graphSection zero) map₂₁.hom
+    map₂₁.hom.IsElementaryModification (graphSection zero)
 
 namespace TwoLegShtuka
 
@@ -126,7 +128,8 @@ structure Hom (E F : TwoLegShtuka ha pole zero r) where
   map₀₁_comm : E.map₀₁ ≫ hom₁ = hom₀ ≫ F.map₀₁ := by cat_disch
   map₂₁_comm : E.map₂₁ ≫ hom₁ = hom₂ ≫ F.map₂₁ := by cat_disch
   frobeniusIso_comm : E.frobeniusIso.hom ≫ hom₂ =
-    (FiniteLocallyFreeSheaf.pullback (frobeniusBaseChangeMap f ha S)).map hom₀ ≫
+    (FiniteLocallyFreeSheaf.pullback
+        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map hom₀ ≫
       F.frobeniusIso.hom := by cat_disch
 
 attribute [reassoc] Hom.map₀₁_comm Hom.map₂₁_comm Hom.frobeniusIso_comm
@@ -209,7 +212,8 @@ def isoMk {E F : TwoLegShtuka ha pole zero r} (e₀ : E.E₀ ≅ F.E₀) (e₁ :
     (e₂ : E.E₂ ≅ F.E₂) (h : E.map₀₁ ≫ e₁.hom = e₀.hom ≫ F.map₀₁)
     (h' : E.map₂₁ ≫ e₁.hom = e₂.hom ≫ F.map₂₁)
     (hσ : E.frobeniusIso.hom ≫ e₂.hom =
-      (FiniteLocallyFreeSheaf.pullback (frobeniusBaseChangeMap f ha S)).map e₀.hom ≫
+      (FiniteLocallyFreeSheaf.pullback
+          (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map e₀.hom ≫
         F.frobeniusIso.hom) :
     E ≅ F where
   hom := { hom₀ := e₀.hom, hom₁ := e₁.hom, hom₂ := e₂.hom }
@@ -223,12 +227,16 @@ def isoMk {E F : TwoLegShtuka ha pole zero r} (e₀ : E.E₀ ≅ F.E₀) (e₁ :
         rw [← Functor.mapIso_inv, Iso.eq_inv_comp, Functor.mapIso_hom, ← reassoc_of% hσ,
           e₂.hom_inv_id, Category.comp_id] }
 
-/-- A morphism of shtukas is an isomorphism exactly when it is one on the bundles `E₀` and `E₁`; on
-`E₂` this follows from the Frobenius isomorphisms. -/
-theorem isIso_iff {E F : TwoLegShtuka ha pole zero r} (φ : E ⟶ F) :
-    IsIso φ ↔ IsIso φ.hom₀ ∧ IsIso φ.hom₁ := by
-  refine ⟨fun _ ↦ ⟨inferInstanceAs (IsIso ((π₀ ha pole zero r).map φ)),
-    inferInstanceAs (IsIso ((π₁ ha pole zero r).map φ))⟩, fun ⟨_, _⟩ ↦ ?_⟩
+/-- For `X` separated over `k`, a morphism of shtukas is an isomorphism exactly when it is one on
+the bundles `E₁`. It is then one on `E₀`, since `E₀ ⟶ E₁` is a modification along a closed
+immersion, and on `E₂` by the Frobenius isomorphisms. -/
+theorem isIso_iff [IsSeparated f] {E F : TwoLegShtuka ha pole zero r} (φ : E ⟶ F) :
+    IsIso φ ↔ IsIso φ.hom₁ := by
+  refine ⟨fun _ ↦ inferInstanceAs (IsIso ((π₁ ha pole zero r).map φ)), fun _ ↦ ?_⟩
+  have := (graphSection pole).isClosedImmersion_of_comp_eq_id (graphSection_fst pole)
+  have : IsIso φ.hom₀.hom := E.isElementaryModification_map₀₁.isIso_of_isIso
+    F.isElementaryModification_map₀₁ ((ObjectProperty.ι _).congr_map φ.map₀₁_comm)
+  have : IsIso φ.hom₀ := (ObjectProperty.isIso_hom_iff _).mp this
   have : IsIso (E.frobeniusIso.hom ≫ φ.hom₂) := by
     rw [φ.frobeniusIso_comm]
     infer_instance
@@ -245,8 +253,8 @@ def ofModifications (ha : Nat.card k = p ^ a) (x y : S ⟶ Over.mk f) (V : Finit
     (hV : ∀ z, V.rank z = r) (E₁ : FiniteLocallyFreeSheaf (pullback S.hom f))
     (hE₁ : ∀ z, E₁.rank z = r)
     (j t : (FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom f)).obj V ⟶ E₁)
-    (hj : Scheme.Modules.IsElementaryModification (graphSection x) j.hom)
-    (ht : Scheme.Modules.IsElementaryModification (graphSection y) t.hom) :
+    (hj : j.hom.IsElementaryModification (graphSection x))
+    (ht : t.hom.IsElementaryModification (graphSection y)) :
     TwoLegShtuka ha x y r where
   E₀ := (FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom f)).obj V
   E₁ := E₁
@@ -256,7 +264,7 @@ def ofModifications (ha : Nat.card k = p ^ a) (x y : S ⟶ Over.mk f) (V : Finit
   map₀₁ := j
   map₂₁ := t
   frobeniusIso := (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq
-    (baseChangeMap_snd f (qPowerFrobeniusOver k a ha S))).app V
+    (partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha)).app V
   isElementaryModification_map₀₁ := hj
   isElementaryModification_map₂₁ := ht
 

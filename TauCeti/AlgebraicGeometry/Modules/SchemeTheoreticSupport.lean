@@ -48,7 +48,8 @@ For a closed immersion `i` whose ideal sheaf annihilates `M`, the module on `Z` 
 `i^* M`: over an affine open `U ⊆ X`, the sections of `i^* M` over `i⁻¹ U` are
 `Γ(Z, i⁻¹ U) ⊗ Γ(M, U)` with `Γ(Z, i⁻¹ U) = Γ(X, U) ⧸ I(U)`, and this is `Γ(M, U)` because
 `I(U)` kills `Γ(M, U)`. So the unit `M ⟶ i_* i^* M` of the pullback-pushforward adjunction is an
-isomorphism. Conversely, functions in the ideal sheaf of any morphism `f : Z ⟶ X` act by zero on
+isomorphism. The counit `i^* i_* G ⟶ G` is an isomorphism for every quasi-coherent `G` on `Z`
+(`isIso_counit_app_of_isClosedImmersion`). Conversely, functions in the ideal sheaf of any morphism `f : Z ⟶ X` act by zero on
 every pushforward `f_* G`.
 
 ## Main results
@@ -216,6 +217,16 @@ theorem isIso_unit_app_of_ker_ideal_le_annihilator (i : Z ⟶ X) [IsClosedImmers
     exact Submodule.le_annihilator_iff.mp ((h U).trans_eq Submodule.annihilator_top.symm)
   -- `Scheme.Hom.pullbackSections` is the unit on sections over `U`.
   rwa [show ⇑(i.pullbackSections M U) = _ from funext (i.pullbackSections_apply M U)] at hp
+
+/-- For a closed immersion `i : Z ⟶ X` and a quasi-coherent `G` on `Z`, the counit
+`i^* i_* G ⟶ G` of the pullback-pushforward adjunction is an isomorphism. -/
+theorem isIso_counit_app_of_isClosedImmersion (i : Z ⟶ X) [IsClosedImmersion i] (G : Z.Modules)
+    [G.IsQuasicoherent] : IsIso ((pullbackPushforwardAdjunction i).counit.app G) := by
+  have := isIso_unit_app_of_ker_ideal_le_annihilator i ((pushforward i).obj G) fun U ↦
+    i.ker_ideal_le_annihilator_pushforward G U
+  have : IsIso ((pushforward i).map ((pullbackPushforwardAdjunction i).counit.app G)) :=
+    IsIso.of_isIso_fac_left ((pullbackPushforwardAdjunction i).right_triangle_components G)
+  exact isIso_of_reflects_iso _ (pushforward i)
 
 /-- **Pushforwards along a closed immersion.** A quasi-coherent module `M` of finite type is the
 pushforward of a module along a closed immersion `i : Z ⟶ X` exactly when the ideal sheaf of `i`

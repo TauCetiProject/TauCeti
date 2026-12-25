@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Pullbacks
+public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -32,6 +33,9 @@ factor. The two partial Frobenius maps commute and their composite is the `q`-po
   functions coming from `X`.
 * `AlgebraicGeometry.Scheme.partialFrobenius_paste_vert`: the partial Frobenius maps of `W ×_k Y`
   and `X ×_k Y` are compatible for a morphism `W ⟶ X`.
+* `AlgebraicGeometry.Scheme.partialFrobenius_naturality`: the partial Frobenius maps commute with
+  the morphisms of products induced by morphisms of the two factors. The case of
+  `S' ×_k X ⟶ S ×_k X` is `AlgebraicGeometry.Scheme.partialFrobenius_comp_baseChangeMap`.
 * `AlgebraicGeometry.Scheme.partialFrobenius_comp_partialFrobenius_flip`: the composite of the two
   partial Frobenius maps is the `q`-power Frobenius of the product.
 
@@ -98,6 +102,27 @@ theorem partialFrobenius_paste_vert {W : Scheme.{u}} (w : W ⟶ X) :
     partialFrobenius ((IsPullback.of_hasPullback w fst).paste_vert h) ha =
       Limits.pullback.mapSnd w fst fst (partialFrobenius h ha) (partialFrobenius_fst h ha) := by
   apply ((IsPullback.of_hasPullback w fst).paste_vert h).hom_ext <;> simp
+
+/-- The partial Frobenius maps of `P' = X' ×_k Y'` and `P = X ×_k Y` commute with a morphism
+`φ : P' ⟶ P` that lies over morphisms `u : X' ⟶ X` and `v : Y' ⟶ Y`. -/
+@[reassoc]
+theorem partialFrobenius_naturality {P' X' Y' : Scheme.{u}} {fst' : P' ⟶ X'} {snd' : P' ⟶ Y'}
+    {f' : X' ⟶ Spec (.of k)} {g' : Y' ⟶ Spec (.of k)} (h' : IsPullback fst' snd' f' g')
+    {φ : P' ⟶ P} {u : X' ⟶ X} {v : Y' ⟶ Y} (hu : φ ≫ fst = fst' ≫ u) (hv : φ ≫ snd = snd' ≫ v) :
+    partialFrobenius h' ha ≫ φ = φ ≫ partialFrobenius h ha := by
+  apply h.hom_ext
+  · rw [Category.assoc, Category.assoc, partialFrobenius_fst, hu, partialFrobenius_fst_assoc]
+  · rw [Category.assoc, Category.assoc, partialFrobenius_snd, hv, partialFrobenius_snd_assoc,
+      reassoc_of% hv, qPowerFrobenius_naturality]
+
+open TauCeti.AlgebraicGeometry in
+/-- The partial Frobenius maps `Frob × id_X` of `S' ×_k X` and `S ×_k X` commute with `φ × id_X`,
+for a morphism `φ : S' ⟶ S` over `k`. -/
+@[reassoc]
+theorem partialFrobenius_comp_baseChangeMap {S' S : Over (Spec (.of k))} (φ : S' ⟶ S) :
+    partialFrobenius (IsPullback.of_hasPullback S'.hom f).flip ha ≫ baseChangeMap f φ =
+      baseChangeMap f φ ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha :=
+  partialFrobenius_naturality _ ha _ (u := 𝟙 X) (by simp) (baseChangeMap_fst f φ)
 
 /-- The composite of the partial Frobenius maps in the two factors is the `q`-power Frobenius of
 the product. -/

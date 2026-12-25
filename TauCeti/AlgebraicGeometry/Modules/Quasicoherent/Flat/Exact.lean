@@ -26,9 +26,8 @@ inherited by the left term of a short exact sequence of quasi-coherent sheaves
 affine morphisms (`AlgebraicGeometry.Scheme.Modules.flat_stalk_pushforward_of_isAffineHom`). Both
 follow from the corresponding statements for sections over affine opens.
 
-Over an arbitrary base `S`, a flat module sheaf on a scheme flat over `S` is flat over `S`
-(`AlgebraicGeometry.Scheme.Modules.flat_sections_over_base`), and the direct image along an affine
-morphism `γ : Y ⟶ Z` over `S` of a module sheaf on `Y` flat over `S` is flat over `S`
+Over an arbitrary base `S`, the direct image along an affine morphism `γ : Y ⟶ Z` over `S` of a
+module sheaf on `Y` flat over `S` is flat over `S`
 (`AlgebraicGeometry.Scheme.Modules.flat_sections_pushforward_of_isAffineHom`).
 
 Over such a base, a short exact sequence of quasi-coherent sheaves on `X` whose last term is flat
@@ -83,20 +82,6 @@ theorem flat_stalk_pushforward_of_isAffineHom {Y : Scheme.{u}} [Y.Over (Spec (.o
   have := flat_sections_of_flat_stalk R M (hU.preimage f) fun x ↦ hM x.val
   have := Module.Flat.of_linearEquiv (pushforwardSectionsBaseLinearEquiv R f M U)
   exact flat_stalk_of_flat_sections R _ hU ⟨y, hyU⟩
-
-/-- Let `X` be flat over `S`. If the sections of `M` over an affine open `U` of `X` are flat over
-`Γ(X, U)`, then they are flat over `Γ(S, W)` for every affine open `W` of `S` such that `U` lies
-over `W`. -/
-theorem flat_sections_over_base {X S : Scheme.{u}} (f : X ⟶ S) [Flat f] (M : X.Modules)
-    {W : S.Opens} (hW : IsAffineOpen W) {U : X.Opens} (hU : IsAffineOpen U) (e : U ≤ f ⁻¹ᵁ W)
-    [Module.Flat Γ(X, U) Γ(M, U)] :
-    letI : Module Γ(S, W) Γ(M, U) := Module.compHom _ (f.appLE W U e).hom
-    Module.Flat Γ(S, W) Γ(M, U) := by
-  let : Algebra Γ(S, W) Γ(X, U) := (f.appLE W U e).hom.toAlgebra
-  let : Module Γ(S, W) Γ(M, U) := Module.compHom _ (f.appLE W U e).hom
-  have : IsScalarTower Γ(S, W) Γ(X, U) Γ(M, U) := .of_compHom ..
-  have : Module.Flat Γ(S, W) Γ(X, U) := f.flat_appLE hW hU e
-  exact Module.Flat.trans Γ(S, W) Γ(X, U) Γ(M, U)
 
 /-- Let `γ : Y ⟶ Z` be an affine morphism, `π : Z ⟶ S` a morphism, and `L` a module sheaf on `Y`
 that is flat over `S`: over an affine open of `Y` lying over an affine open `W` of `S`, its sections

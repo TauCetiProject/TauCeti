@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
@@ -28,20 +30,23 @@ one-step Hecke modification.
 The line bundle `L` is not part of the data. If `γ` is affine and `S` is flat over a base `B`
 through a morphism `Z ⟶ B`, then the cokernel `γ_* L` is flat over `B`, so an elementary
 modification `M ⟶ N` along `γ` with `N` quasi-coherent stays one after every base change `B' ⟶ B`,
-flat or not (`IsElementaryModification.pullback`). This applies to a section `γ` of a separated
+flat or not (`Hom.IsElementaryModification.pullback`). This applies to a section `γ` of a separated
 morphism `Z ⟶ S`, with `B = S`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Modules.IsElementaryModification`: elementary modifications along a
+* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification`: elementary modifications along a
   morphism.
-* `AlgebraicGeometry.Scheme.Modules.isElementaryModification_iff_exists_shortExact`: the
+* `AlgebraicGeometry.Scheme.Modules.Hom.isElementaryModification_iff_exists_shortExact`: the
   description by a short exact sequence `0 → M → N → γ_* L → 0`.
-* `AlgebraicGeometry.Scheme.Modules.isElementaryModification_iff_of_iso`: invariance under
+* `AlgebraicGeometry.Scheme.Modules.Hom.isElementaryModification_iff_of_iso`: invariance under
   isomorphisms of the source and of the target.
-* `AlgebraicGeometry.Scheme.Modules.IsElementaryModification.pullback`: stability under base change.
-* `AlgebraicGeometry.Scheme.Modules.IsElementaryModification.pullback_baseChangeMap`: the case of
-  the graph of a `T`-point `T ⟶ X` and the base change along `T' ⟶ T`.
+* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.isIso_of_isIso`: along a closed
+  immersion, a map of elementary modifications is an isomorphism if it is one on the targets.
+* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback`: stability under base
+  change.
+* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback_baseChangeMap`: the case
+  of the graph of a `T`-point `T ⟶ X` and the base change along `T' ⟶ T`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isElementaryModification_sheafι`: the ideal sheaf of a
   closed subscheme `V` is an elementary modification of the structure sheaf along the inclusion
   of `V`.
@@ -65,7 +70,7 @@ variable {S S' Z Z' : Scheme.{u}} {γ : S ⟶ Z} {M N : Z.Modules} {f : M ⟶ N}
 /-- A morphism `f : M ⟶ N` of `𝒪_Z`-modules is an **elementary modification along** `γ : S ⟶ Z` if
 it is injective and its cokernel is isomorphic to the direct image `γ_* L` of some invertible sheaf
 `L` on `S`. -/
-structure IsElementaryModification (γ : S ⟶ Z) (f : M ⟶ N) : Prop where
+structure Hom.IsElementaryModification (f : M ⟶ N) (γ : S ⟶ Z) : Prop where
   /-- An elementary modification is injective. -/
   mono : Mono f
   /-- The cokernel of an elementary modification is a line bundle on `S`, pushed forward. -/
@@ -74,8 +79,8 @@ structure IsElementaryModification (γ : S ⟶ Z) (f : M ⟶ N) : Prop where
 
 /-- A morphism `f : M ⟶ N` is an elementary modification along `γ` exactly when it is the first map
 of a short exact sequence `0 → M → N → γ_* L → 0` with `L` invertible. -/
-theorem isElementaryModification_iff_exists_shortExact :
-    IsElementaryModification γ f ↔ ∃ L : S.Modules, SheafOfModules.isInvertible S L ∧
+theorem Hom.isElementaryModification_iff_exists_shortExact :
+    f.IsElementaryModification γ ↔ ∃ L : S.Modules, SheafOfModules.isInvertible S L ∧
       ∃ (g : N ⟶ (pushforward γ).obj L) (w : f ≫ g = 0), (ShortComplex.mk f g w).ShortExact := by
   refine ⟨fun ⟨hf, L, hL, ⟨e⟩⟩ ↦ ⟨L, hL, cokernel.π f ≫ e.hom, by simp, ?_⟩,
     fun ⟨L, hL, g, w, h⟩ ↦ ⟨h.mono_f, L, hL, ?_⟩⟩
@@ -87,9 +92,9 @@ theorem isElementaryModification_iff_exists_shortExact :
 
 /-- Being an elementary modification is invariant under isomorphisms of the source and of the
 target. -/
-theorem isElementaryModification_iff_of_iso {M' N' : Z.Modules} {f' : M' ⟶ N'} (eM : M ≅ M')
+theorem Hom.isElementaryModification_iff_of_iso {M' N' : Z.Modules} {f' : M' ⟶ N'} (eM : M ≅ M')
     (eN : N ≅ N') (w : f ≫ eN.hom = eM.hom ≫ f') :
-    IsElementaryModification γ f ↔ IsElementaryModification γ f' := by
+    f.IsElementaryModification γ ↔ f'.IsElementaryModification γ := by
   have hf : f' = eM.inv ≫ f ≫ eN.hom := by rw [w, Iso.inv_hom_id_assoc]
   let e : cokernel f ≅ cokernel f' := cokernel.mapIso f f' eM eN w
   refine ⟨fun ⟨hm, L, hL, ⟨i⟩⟩ ↦ ⟨?_, L, hL, ⟨e.symm ≪≫ i⟩⟩,
@@ -98,17 +103,45 @@ theorem isElementaryModification_iff_of_iso {M' N' : Z.Modules} {f' : M' ⟶ N'}
     infer_instance
   · exact mono_of_mono_fac w
 
+/-- Let `f : M ⟶ N` and `f' : M' ⟶ N'` be elementary modifications along a closed immersion. A map
+from `f` to `f'` that is an isomorphism `N ≅ N'` on the targets is an isomorphism `M ≅ M'` on the
+sources: it induces an epimorphism of the cokernels, which is an isomorphism because these are
+direct images of line bundles. -/
+theorem Hom.IsElementaryModification.isIso_of_isIso [IsClosedImmersion γ] {M' N' : Z.Modules}
+    {f' : M' ⟶ N'} (hf : f.IsElementaryModification γ) (hf' : f'.IsElementaryModification γ)
+    {a : M ⟶ M'} {b : N ⟶ N'} [IsIso b] (w : f ≫ b = a ≫ f') : IsIso a := by
+  obtain ⟨L, hL, q, hq, hS⟩ := Hom.isElementaryModification_iff_exists_shortExact.mp hf
+  obtain ⟨L', hL', q', hq', hS'⟩ := Hom.isElementaryModification_iff_exists_shortExact.mp hf'
+  have := hS.mono_f
+  have := hS'.mono_f
+  have := hS'.epi_g
+  let c : (pushforward γ).obj L ⟶ (pushforward γ).obj L' :=
+    hS.gIsCokernel.desc (CokernelCofork.ofπ (b ≫ q') (by rw [reassoc_of% w, hq', comp_zero]))
+  have hc : q ≫ c = b ≫ q' := hS.gIsCokernel.fac _ WalkingParallelPair.one
+  have : Epi c := epi_of_epi_fac hc
+  have := Hom.isIso_of_epi_pushforward_of_isInvertible c
+  -- As `c` is injective, `f' ≫ b⁻¹` factors through the kernel `f` of `q`.
+  let s : M' ⟶ M := hS.fIsKernel.lift (KernelFork.ofι (f' ≫ inv b) (by
+    rw [← cancel_mono c, Category.assoc, Category.assoc, hc, IsIso.inv_hom_id_assoc, hq',
+      zero_comp]))
+  have hs : s ≫ f = f' ≫ inv b := hS.fIsKernel.fac _ WalkingParallelPair.zero
+  refine ⟨s, ?_, ?_⟩
+  · rw [← cancel_mono f, Category.assoc, hs, ← reassoc_of% w, IsIso.hom_inv_id, Category.comp_id,
+      Category.id_comp]
+  · rw [← cancel_mono f', Category.assoc, ← w, reassoc_of% hs, IsIso.inv_hom_id, Category.comp_id,
+      Category.id_comp]
+
 /-- **Base change of elementary modifications.** Let `γ : Y ⟶ Z` be an affine morphism and
 `π : Z ⟶ S` a morphism such that `Y` is flat over `S`, for instance a section of a separated `π`.
 Let `Z' = Z ×[S] S'`, and let `γ' : Y' ⟶ Z'` be the base change of `γ`. If `f : M ⟶ N` is an
 elementary modification along `γ` with `N` quasi-coherent, then its pullback to `Z'` is an
 elementary modification along `γ'`. No flatness of `S' ⟶ S` is needed. -/
-theorem IsElementaryModification.pullback {Y Y' : Scheme.{u}} {γ : Y ⟶ Z} [IsAffineHom γ]
+theorem Hom.IsElementaryModification.pullback {Y Y' : Scheme.{u}} {γ : Y ⟶ Z} [IsAffineHom γ]
     {π : Z ⟶ S} [Flat (γ ≫ π)] {π' : Z' ⟶ S'} {g : S' ⟶ S} {g' : Z' ⟶ Z} {γ' : Y' ⟶ Z'}
-    {h : Y' ⟶ Y} (hf : IsElementaryModification γ f) [N.IsQuasicoherent]
+    {h : Y' ⟶ Y} (hf : f.IsElementaryModification γ) [N.IsQuasicoherent]
     (H : IsPullback g' π' π g) (Hγ : IsPullback h γ' γ g') :
-    IsElementaryModification γ' ((Scheme.Modules.pullback g').map f) := by
-  obtain ⟨L, hL, q, hq, hS⟩ := isElementaryModification_iff_exists_shortExact.mp hf
+    ((Scheme.Modules.pullback g').map f).IsElementaryModification γ' := by
+  obtain ⟨L, hL, q, hq, hS⟩ := Hom.isElementaryModification_iff_exists_shortExact.mp hf
   have : M.IsQuasicoherent :=
     (isQuasicoherent Z).prop_of_isLimit_kernelFork hS.fIsKernel inferInstance inferInstance
   have hL' (V : Y.affineOpens) : Module.Flat Γ(Y, V.val) Γ(L, V.val) :=
@@ -124,7 +157,7 @@ theorem IsElementaryModification.pullback {Y Y' : Scheme.{u}} {γ : Y ⟶ Z} [Is
   let e : (Scheme.Modules.pullback g').obj ((pushforward γ).obj L) ≅
       (pushforward γ').obj ((Scheme.Modules.pullback h).obj L) :=
     asIso ((pushforwardBaseChange Hγ.toCommSq).app L)
-  refine isElementaryModification_iff_exists_shortExact.mpr
+  refine Hom.isElementaryModification_iff_exists_shortExact.mpr
     ⟨(Scheme.Modules.pullback h).obj L, inferInstance, (Scheme.Modules.pullback g').map q ≫ e.hom,
       by rw [← Functor.map_comp_assoc, hq, Functor.map_zero, zero_comp], ?_⟩
   refine ShortComplex.shortExact_of_iso ?_ hS'
@@ -133,36 +166,36 @@ theorem IsElementaryModification.pullback {Y Y' : Scheme.{u}} {γ : Y ⟶ Z} [Is
 /-- For a morphism `φ` of finite locally free sheaves, the pullback of `φ` in the category of finite
 locally free sheaves is an elementary modification exactly when its pullback as a morphism of
 modules is. -/
-theorem isElementaryModification_pullback_map_hom_iff (g : Z' ⟶ Z) {γ : S ⟶ Z'}
+theorem Hom.isElementaryModification_pullback_map_hom_iff (g : Z' ⟶ Z) {γ : S ⟶ Z'}
     {E F : FiniteLocallyFreeSheaf Z} (φ : E ⟶ F) :
-    IsElementaryModification γ ((FiniteLocallyFreeSheaf.pullback g).map φ).hom ↔
-      IsElementaryModification γ ((Scheme.Modules.pullback g).map φ.hom) :=
-  isElementaryModification_iff_of_iso (eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj g E))
+    ((FiniteLocallyFreeSheaf.pullback g).map φ).hom.IsElementaryModification γ ↔
+      ((Scheme.Modules.pullback g).map φ.hom).IsElementaryModification γ :=
+  Hom.isElementaryModification_iff_of_iso (eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj g E))
     (eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj g F)) (by simp)
 
 /-- Let `X` be separated over `B` and let `j : E ⟶ F` be a morphism of vector bundles on `T ×_B X`
 that is an elementary modification along the graph of `x : T ⟶ X`. Then its pullback along
 `φ × id_X`, for `φ : T' ⟶ T`, is an elementary modification along the graph of `φ ≫ x`. -/
-theorem IsElementaryModification.pullback_baseChangeMap {B X : Scheme.{u}} {f : X ⟶ B}
+theorem Hom.IsElementaryModification.pullback_baseChangeMap {B X : Scheme.{u}} {f : X ⟶ B}
     [IsSeparated f] {T T' : Over B} (φ : T' ⟶ T) {x : T ⟶ Over.mk f} {x' : T' ⟶ Over.mk f}
     (hx : φ ≫ x = x') {E F : FiniteLocallyFreeSheaf (Limits.pullback T.hom f)} {j : E ⟶ F}
-    (hj : IsElementaryModification (graphSection x) j.hom) :
-    IsElementaryModification (graphSection x')
-      ((FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map j).hom := by
+    (hj : j.hom.IsElementaryModification (graphSection x)) :
+    ((FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map j).hom.IsElementaryModification
+      (graphSection x') := by
   subst hx
   have := (graphSection x).isClosedImmersion_of_comp_eq_id (graphSection_fst x)
   have : Flat (graphSection x ≫ Limits.pullback.fst T.hom f) := by
     rw [graphSection_fst]
     infer_instance
-  refine (isElementaryModification_pullback_map_hom_iff _ j).mpr
+  refine (Hom.isElementaryModification_pullback_map_hom_iff _ j).mpr
     (hj.pullback (isPullback_baseChangeMap f φ) (isPullback_graphSection φ x).flip)
 
 /-- The ideal sheaf `I ⟶ 𝒪_X` of a closed subscheme `V(I)` is an elementary modification along the
 inclusion `V(I) ⟶ X`: its cokernel is the direct image of the structure sheaf of `V(I)`. -/
 theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.isElementaryModification_sheafι
     {X : Scheme.{u}} (I : X.IdealSheafData) :
-    IsElementaryModification I.subschemeι I.sheafι :=
-  isElementaryModification_iff_exists_shortExact.mpr
+    I.sheafι.IsElementaryModification I.subschemeι :=
+  Hom.isElementaryModification_iff_exists_shortExact.mpr
     ⟨_, SheafOfModules.isInvertible_unit _, _, _, I.shortExact_toPushforwardSubscheme⟩
 
 end AlgebraicGeometry.Scheme.Modules
