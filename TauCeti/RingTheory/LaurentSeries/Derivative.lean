@@ -40,8 +40,9 @@ operation is introduced.
 * `TauCeti.laurentSeriesDerivation` and `TauCeti.laurentSeriesAlgebraDerivation`: `D` as a
   derivation for the coefficientwise and `Algebra.toModule` scalar actions.
 * `TauCeti.relativeLaurentSeriesDerivation k R`: `D` as a `k`-derivation of `R⸨X⸩` for a
-  `k`-algebra `R`, with the coefficientwise `k`-algebra structure; it commutes with coefficient
-  maps (`TauCeti.relativeLaurentSeriesDerivation_mapAlgHom`).
+  `k`-algebra `R`, with the coefficientwise `k`-algebra structure; it extends the derivative of
+  power series (`TauCeti.relativeLaurentSeriesDerivation_ofPowerSeriesAlg`) and commutes with
+  coefficient maps (`TauCeti.relativeLaurentSeriesDerivation_mapAlgHom`).
 * `Derivation.laurentSeries_module_eq_algebraModule`: agreement of the coefficientwise and
   `Algebra.toModule` scalar actions of `R` on `R⸨X⸩`.
 * `Derivation.laurentSeriesLieRing` and `Derivation.laurentSeriesLieAlgebra`: the commutator
@@ -501,6 +502,12 @@ noncomputable def relativeLaurentSeriesDerivation : Derivation k R⸨X⸩ R⸨X�
 theorem relativeLaurentSeriesDerivation_apply (f : R⸨X⸩) :
     relativeLaurentSeriesDerivation k R f = _root_.LaurentSeries.derivative R f :=
   (rfl)
+
+/-- The relative derivative extends the derivative of power series. -/
+theorem relativeLaurentSeriesDerivation_ofPowerSeriesAlg (f : PowerSeries R) :
+    relativeLaurentSeriesDerivation k R (HahnSeries.ofPowerSeriesAlg ℤ k f) =
+      HahnSeries.ofPowerSeriesAlg ℤ k (PowerSeries.derivative f) := by
+  simp [PowerSeries.coe_derivative]
 
 variable {k R} in
 /-- **Coefficient maps commute with the relative derivative**: for a `k`-algebra map
