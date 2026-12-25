@@ -56,11 +56,7 @@ theorem adicCompletionCongr_complexConj_apply_apply {w : HeightOneSpectrum (𝓞
 /-- Complex conjugation restricted to the integers of a completion at a fixed place. -/
 noncomputable def adicCompletionIntegersConj (w : HeightOneSpectrum (𝓞 E)) (h : w.conjPlace = w) :
     w.adicCompletionIntegers E →+* w.adicCompletionIntegers E :=
-  (adicCompletionCongr w w _ (valuation_complexConj_of_conjPlace_eq h)).toRingHom.restrict _ _
-    fun x hx ↦ by
-      rw [mem_adicCompletionIntegers] at hx ⊢
-      simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
-      rwa [valued_adicCompletionCongr]
+  adicCompletionIntegersCongr w w _ (valuation_complexConj_of_conjPlace_eq h)
 
 /-- Restricting conjugation to the completion integers agrees with conjugation in the field. -/
 @[simp]
@@ -68,7 +64,7 @@ theorem coe_adicCompletionIntegersConj (w : HeightOneSpectrum (𝓞 E)) (h : w.c
     (x : w.adicCompletionIntegers E) :
     (w.adicCompletionIntegersConj h x : w.adicCompletion E) =
       adicCompletionCongr w w _ (valuation_complexConj_of_conjPlace_eq h) x :=
-  RingHom.coe_restrict_apply _ _ _ _ x
+  coe_adicCompletionIntegersCongr_apply _ x
 
 /-- Conjugation of the completion integers at a fixed place is involutive. -/
 @[simp]

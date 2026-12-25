@@ -65,6 +65,17 @@ positive parts. The two densities, `(f^*ω)(∂_s, ∂_t)` (`TauCeti.SmoothForm.
   which is `1`-periodic in `t` (`Function.Periodic.const_mul`) and has end energy `k T`, the action
   of the orbit counted with covering multiplicity, while its ω-energy vanishes. So for varying
   asymptotic orbits a bound on the ω-energy alone does not bound the end energy.
+* **Maps into the cylinder.** The differential field of a differentiable map `(a, f)` is
+  `TauCeti.cylinderMapDeriv I a f`, with components the differentials of `a` and `f`
+  (`TauCeti.cylinderMapDeriv_eq_of_hasMFDerivAt`). Its densities are given by the partial
+  derivatives of `a` and `f` (`TauCeti.SmoothForm.endEnergyDensity_cylinderMapDeriv`,
+  `TauCeti.SmoothForm.omegaEnergyDensity_cylinderMapDeriv`), and they are continuous for a `C¹`
+  map (`TauCeti.SmoothForm.continuous_endEnergyDensity_cylinderMapDeriv`,
+  `TauCeti.SmoothForm.continuous_omegaEnergyDensity_cylinderMapDeriv`).
+* **Comparison of two-forms.** If `|f^*η| ≤ C f^*ω` for a second two-form `η`, then the integral of
+  `|f^*η|` is at most `C E_ω` (`TauCeti.SmoothForm.setLIntegral_eNorm_omegaEnergyDensity_le`). So
+  when `C E_ω` is finite, `f^*η` is integrable
+  (`TauCeti.SmoothForm.integrableOn_omegaEnergyDensity_cylinderMapDeriv_of_abs_le`).
 
 ## References
 
@@ -82,7 +93,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Module
-open scoped Manifold ENNReal
+open scoped Manifold ENNReal NNReal
 
 namespace TauCeti
 
@@ -262,6 +273,17 @@ theorem endEnergy_def (a : ℝ × ℝ → ℝ) (μ : Measure (ℝ × ℝ)) :
         ∫⁻ z, ENNReal.ofReal (φ (a z) * α.endEnergyDensity f du z) ∂μ :=
   (rfl)
 
+/-- Where `|f^*η| ≤ C f^*ω` for two-forms `η` and `ω`, the integral of `|f^*η|` is at most `C` times
+the ω-energy. -/
+theorem setLIntegral_eNorm_omegaEnergyDensity_le {η : SmoothForm I M ℝ 2} {C : ℝ≥0}
+    {S : Set (ℝ × ℝ)} (hS : MeasurableSet S)
+    (hC : ∀ z ∈ S, |η.omegaEnergyDensity f du z| ≤ C * ω.omegaEnergyDensity f du z) :
+    ∫⁻ z in S, ‖η.omegaEnergyDensity f du z‖ₑ ≤ C * ω.omegaEnergy f du (volume.restrict S) := by
+  rw [omegaEnergy_def, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+  refine setLIntegral_mono' hS fun z hz ↦ ?_
+  rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg]
+  exact ENNReal.ofReal_le_ofReal (hC z hz)
+
 variable {a : ℝ × ℝ → ℝ}
 
 /-- **The ω-energy is additive** in the domain measure. -/
@@ -423,5 +445,99 @@ theorem endEnergy_trivialCylinder {α : SmoothForm I M ℝ 1} (hR : ∀ t, α.va
   field_simp
 
 end SmoothForm
+
+/-! ### The differential of a map into the cylinder -/
+
+section CylinderMap
+
+variable (I) in
+/-- The differential of a map `(a, f)` from the plane into `ℝ × M`, as a linear map into
+`ℝ × T_{f z} M`: its components are the differentials of `a` and `f`. This is the differential
+field to use in `TauCeti.SmoothForm.omegaEnergy` and `TauCeti.SmoothForm.endEnergy` for a
+differentiable map. -/
+def cylinderMapDeriv (a : ℝ × ℝ → ℝ) (f : ℝ × ℝ → M) (z : ℝ × ℝ) :
+    (ℝ × ℝ) →ₗ[ℝ] ℝ × TangentSpace I (f z) :=
+  (fderiv ℝ a z : (ℝ × ℝ) →ₗ[ℝ] ℝ).prod
+    (ContinuousLinearMap.toLinearMap (M := ℝ × ℝ) (mfderiv 𝓘(ℝ, ℝ × ℝ) I f z))
+
+variable {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M}
+
+@[simp]
+theorem cylinderMapDeriv_apply (z v : ℝ × ℝ) :
+    cylinderMapDeriv I a f z v = (fderiv ℝ a z v, mfderiv 𝓘(ℝ, ℝ × ℝ) I f z v) :=
+  (rfl)
+
+/-- If the map `(a, f)` into `ℝ × M` has manifold derivative `L` at `z`, then
+`TauCeti.cylinderMapDeriv I a f z` is `L`. -/
+theorem cylinderMapDeriv_eq_of_hasMFDerivAt {z : ℝ × ℝ}
+    {L : (ℝ × ℝ) →L[ℝ] ℝ × TangentSpace I (f z)}
+    (h : HasMFDerivAt 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ, ℝ).prod I) (fun z ↦ (a z, f z)) z L) :
+    cylinderMapDeriv I a f z = L := by
+  have h₁ : HasFDerivAt a ((ContinuousLinearMap.fst ℝ ℝ (TangentSpace I (f z))).comp L) z :=
+    hasMFDerivAt_iff_hasFDerivAt.1
+      (HasMFDerivAt.comp (g := Prod.fst) z (hasMFDerivAt_fst (I := 𝓘(ℝ, ℝ)) (I' := I) _) h)
+  have h₂ : HasMFDerivAt 𝓘(ℝ, ℝ × ℝ) I f z
+      ((ContinuousLinearMap.snd ℝ ℝ (TangentSpace I (f z))).comp L) :=
+    (hasMFDerivAt_snd (I := 𝓘(ℝ, ℝ)) (I' := I) (a z, f z)).comp z h
+  refine LinearMap.ext fun v ↦ ?_
+  rw [cylinderMapDeriv_apply, h₁.fderiv, h₂.mfderiv]
+  -- The right-hand side is `(fst (L v), snd (L v))`, which is `L v`.
+  rfl
+
+namespace SmoothForm
+
+variable [IsManifold I 1 M] {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2}
+
+/-- The end-energy density of a map `(a, f)` in terms of the partial derivatives of `a` and `f`:
+`∂_s a α(∂_t f) - ∂_t a α(∂_s f)`. -/
+theorem endEnergyDensity_cylinderMapDeriv (z : ℝ × ℝ) :
+    α.endEnergyDensity f (cylinderMapDeriv I a f) z =
+      fderiv ℝ a z (1, 0) * α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((0, 1) : ℝ × ℝ)] -
+        fderiv ℝ a z (0, 1) * α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((1, 0) : ℝ × ℝ)] := by
+  simp only [endEnergyDensity_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
+    cylinderMapDeriv_apply, degreeOneEquiv_coe_apply]
+
+/-- The ω-energy density of a map `(a, f)` is `ω(∂_s f, ∂_t f)`; it does not depend on `a`. -/
+theorem omegaEnergyDensity_cylinderMapDeriv (z : ℝ × ℝ) :
+    ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z =
+      ω.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((1, 0) : ℝ × ℝ),
+        mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((0, 1) : ℝ × ℝ)] := by
+  simp only [omegaEnergyDensity_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
+    cylinderMapDeriv_apply, bilinFormAt_apply, SmoothBundleForm.eval₂_apply]
+
+/-- The end-energy density of a `C¹` map `(a, f)` is continuous. -/
+theorem continuous_endEnergyDensity_cylinderMapDeriv (α : SmoothForm I M ℝ 1)
+    (ha : ContDiff ℝ 1 a) (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f) :
+    Continuous (α.endEnergyDensity f (cylinderMapDeriv I a f)) := by
+  rw [funext (endEnergyDensity_cylinderMapDeriv (α := α) (a := a) (f := f))]
+  have h (v : ℝ × ℝ) : Continuous fun z ↦ fderiv ℝ a z v :=
+    (ha.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hα (v : ℝ × ℝ) : Continuous fun z ↦ α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z v] :=
+    ((α.isSmoothForm.of_le (by simp)).contDiff_apply_mfderiv (m := 0) (by simpa using hf)
+      v).continuous
+  exact ((h _).mul (hα _)).sub ((h _).mul (hα _))
+
+/-- The ω-energy density of a map whose component `f` is `C¹` is continuous. -/
+theorem continuous_omegaEnergyDensity_cylinderMapDeriv (ω : SmoothForm I M ℝ 2) (a : ℝ × ℝ → ℝ)
+    (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f) :
+    Continuous (ω.omegaEnergyDensity f (cylinderMapDeriv I a f)) := by
+  rw [funext (omegaEnergyDensity_cylinderMapDeriv (ω := ω) (a := a) (f := f))]
+  exact (ω.isSmoothForm.of_le (by simp)).continuous_apply_mfderiv hf _ _
+
+/-- **Integrability from finite ω-energy.** Let `η` and `ω` be two-forms. If `|f^*η| ≤ C f^*ω`
+pointwise on a measurable set and `C` times the ω-energy over that set is finite, then `f^*η` is
+integrable over it. -/
+theorem integrableOn_omegaEnergyDensity_cylinderMapDeriv_of_abs_le {η : SmoothForm I M ℝ 2}
+    {C : ℝ≥0} {S : Set (ℝ × ℝ)} (hS : MeasurableSet S) (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f)
+    (hC : ∀ z ∈ S, |η.omegaEnergyDensity f (cylinderMapDeriv I a f) z| ≤
+      C * ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z)
+    (hE : C * ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict S) ≠ ∞) :
+    IntegrableOn (η.omegaEnergyDensity f (cylinderMapDeriv I a f)) S :=
+  ⟨(continuous_omegaEnergyDensity_cylinderMapDeriv η a hf).aestronglyMeasurable,
+    (setLIntegral_eNorm_omegaEnergyDensity_le hS hC).trans_lt hE.lt_top⟩
+
+end SmoothForm
+
+end CylinderMap
 
 end TauCeti
