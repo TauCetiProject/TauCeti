@@ -5,21 +5,35 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Convex.HermiteHadamard
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.MixedIntegral
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 
 /-!
-# Weighted cosecant row bound
+# Weighted cosecant row bounds
 
-A square-cosecant row sum with individual spacing weights is bounded by the reciprocal
-of the spacing at the reference point. Unlike a uniform-separation estimate, this retains
-the different spacings of the entries. This is the diagonal estimate in the weighted finite
-Hilbert inequality: Montgomery and Vaughan, *Hilbert's inequality*, J. London Math. Soc.
-(2) 8 (1974), 73–82, Lemma 2.
+Row sums of powers of cosecants over a finite family of points on `UnitAddCircle`, weighted by
+individual spacings, are bounded by integrals between cuts at the poles. Unlike a
+uniform-separation estimate, this retains the different spacings of the entries. These are the
+row estimates of the weighted finite Hilbert inequality of Montgomery and Vaughan,
+*Hilbert's inequality*, J. London Math. Soc. (2) 8 (1974), 73–82, §2.
+
+## Main results
+
+* `TauCeti.pi_mul_sum_erase_mul_le_integral`: the midpoint comparison of a weighted row of a
+  convex function with its integral between the cuts.
+* `TauCeti.sum_erase_div_sin_sq_le_cot` and `TauCeti.sum_erase_div_sin_sq_le`: the squared
+  cosecant row, bounded by `(2 / π) cot (π δ / 2)` and by `4 / (π² δ)` (Lemma 2).
+* `TauCeti.sum_erase_div_sin_pow_four_le`: the fourth-power row.
+* `TauCeti.sum_erase_erase_div_sin_sq_mul_sin_sq_le`: the mixed row of products of squared
+  cosecants about two points (Lemma 5).
 -/
 
 public section
@@ -66,6 +80,88 @@ private theorem halfSpacing_intervals_fract {ι : Type*} [DecidableEq ι] {s : F
       ((hsep j (Finset.mem_of_mem_erase hj) k (Finset.mem_of_mem_erase hk) hne).trans hdist)
       pi_pos.le
 
+/-- A spacing is at most `1 / 2` as soon as there is a second point. -/
+private theorem le_half_of_mem_erase {ι : Type*} [DecidableEq ι] {s : Finset ι}
+    {x δ : ι → ℝ} {i k : ι} (hi : i ∈ s) (hk : k ∈ s.erase i)
+    (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖) :
+    δ i ≤ 1 / 2 :=
+  (hsep i hi k (Finset.mem_of_mem_erase hk) (Finset.ne_of_mem_erase hk).symm).trans <|
+    (AddCircle.norm_le_half_period 1 one_ne_zero).trans_eq (by norm_num)
+
+/-- The cotangent at a cut radius `π δ / 2 ≤ π / 2` is nonnegative. -/
+private theorem cot_nonneg_of_le {δ : ℝ} (hδ : 0 < δ) (hδ₁ : δ ≤ 1) : 0 ≤ cot (π * δ / 2) := by
+  rw [cot_eq_cos_div_sin]
+  exact div_nonneg (cos_nonneg_of_mem_Icc ⟨by nlinarith [pi_pos], by nlinarith [pi_pos]⟩)
+    (sin_nonneg_of_nonneg_of_le_pi (by positivity) (by nlinarith [pi_pos]))
+
+/-- The midpoint comparison for a weighted row about `x i`. For `f` convex on `(0, π)` and
+nonnegative, the values of `f` at the angles `π * fract (x j - x i)`, weighted by the spacings
+`δ j`, are bounded by the integral of `f` between the cuts of radius `π * δ i / 2` about the
+poles `0` and `π`. Each `δ j` is a lower bound for all circular distances from `x j` to the other
+points. -/
+theorem pi_mul_sum_erase_mul_le_integral {ι : Type*} [DecidableEq ι] {s : Finset ι}
+    {x δ : ι → ℝ} {i : ι} {f : ℝ → ℝ} (hf : ConvexOn ℝ (Ioo 0 π) f) (hf₀ : ∀ t, 0 ≤ f t)
+    (hi : i ∈ s) (hδi : 0 < δ i) (hδi₁ : δ i ≤ 1)
+    (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖) :
+    π * ∑ j ∈ s.erase i, δ j * f (π * Int.fract (x j - x i)) ≤
+      ∫ t in π * δ i / 2..π - π * δ i / 2, f t := by
+  have ha : 0 < π * δ i / 2 := by positivity
+  have hab : π * δ i / 2 ≤ π - π * δ i / 2 := by nlinarith [pi_pos]
+  obtain ⟨hends, hsep'⟩ := halfSpacing_intervals_fract hi hsep
+  have hdom : Icc (π * δ i / 2) (π - π * δ i / 2) ⊆ Ioo 0 π :=
+    Icc_subset_Ioo ha (sub_lt_self π ha)
+  have hmain := (hf.subset hdom (convex_Icc _ _)).sum_mul_le_intervalIntegral_midpoint hab
+    (fun t _ ↦ hf₀ t) (fun j _ _ ↦ hf₀ _) hends hsep'
+  simpa only [Finset.mul_sum, mul_assoc] using hmain
+
+/-- Squares of `sin (π t)` are `1`-periodic, so they may be evaluated at fractional parts. -/
+private theorem sin_pi_mul_fract_sq (t : ℝ) : sin (π * Int.fract t) ^ 2 = sin (π * t) ^ 2 := by
+  have hper : Function.Periodic (fun t ↦ sin (π * t) ^ 2) 1 :=
+    fun t ↦ by simp only [mul_add, mul_one, sin_add_pi, neg_sq]
+  exact hper.apply_fract t
+
+/-- The cut integral of a power of cosecant is symmetric about `π / 2`, which turns it into
+twice the value of an odd function of `cot` at the cut radius. -/
+private theorem integral_cut_eq {a : ℝ} (ha : 0 < a) (haπ : a < π / 2) {F : ℝ → ℝ}
+    (hF : ∀ y, F (-y) = -F y) {g : ℝ → ℝ}
+    (hg : (∀ t ∈ uIcc a (π - a), sin t ≠ 0) →
+      (∫ t in a..π - a, g t) = F (cot a) - F (cot (π - a))) :
+    (∫ t in a..π - a, g t) = 2 * F (cot a) := by
+  have hsub : uIcc a (π - a) ⊆ Ioo 0 π := by
+    rw [uIcc_of_le (by linarith)]
+    exact Icc_subset_Ioo ha (by linarith)
+  rw [hg fun t ht ↦ (sin_pos_of_pos_of_lt_pi (hsub ht).1 (hsub ht).2).ne']
+  have hreflect : cot (π - a) = -cot a := by
+    simp only [← tan_inv_eq_cot, tan_pi_sub, inv_neg]
+  rw [hreflect, hF]
+  ring
+
+/-- The sum of squared cosecants over `s.erase i` with weights `δ j` is at most
+`(2 / π) cot (π δ i / 2)`. Each `δ j` is a lower bound for all circular distances from `x j` to
+the other points, and `δ i ≤ 1` (which holds automatically unless `x i` is the only point). Only
+the reference spacing must be positive. This is the sharp form of the diagonal estimate of
+Montgomery and Vaughan, *Hilbert's inequality* (1974), Lemma 2. -/
+theorem sum_erase_div_sin_sq_le_cot {ι : Type*} [DecidableEq ι] {s : Finset ι}
+    {x δ : ι → ℝ} {i : ι} (hi : i ∈ s) (hδi : 0 < δ i) (hδi₁ : δ i ≤ 1)
+    (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖) :
+    ∑ j ∈ s.erase i, δ j / sin (π * (x j - x i)) ^ 2 ≤ 2 / π * cot (π * δ i / 2) := by
+  have h := pi_mul_sum_erase_mul_le_integral convexOn_inv_sin_sq_Ioo
+    (fun t ↦ inv_nonneg.mpr (sq_nonneg _)) hi hδi hδi₁ hsep
+  simp only [sin_pi_mul_fract_sq, ← div_eq_mul_inv] at h
+  rcases (s.erase i).eq_empty_or_nonempty with hempty | ⟨k, hk⟩
+  · rw [hempty, Finset.sum_empty]
+    have := cot_nonneg_of_le hδi hδi₁
+    positivity
+  have hd := le_half_of_mem_erase hi hk hsep
+  have hval := integral_cut_eq (a := π * δ i / 2) (by positivity) (by nlinarith [pi_pos])
+    (F := id) (fun _ ↦ rfl) (g := fun t ↦ (sin t ^ 2)⁻¹) integral_inv_sin_sq
+  rw [hval] at h
+  calc
+    _ = π⁻¹ * (π * ∑ j ∈ s.erase i, δ j / sin (π * (x j - x i)) ^ 2) := by
+      field_simp [pi_ne_zero]
+    _ ≤ π⁻¹ * (2 * id (cot (π * δ i / 2))) := by gcongr
+    _ = _ := by simp only [id]; ring
+
 /-- The sum of squared cosecants over `s.erase i` with weights `δ j` is at most
 `4 / (π² * δ i)`. Each `δ j` is a lower bound for all circular distances from `x j` to the
 other points. Only the reference spacing must be positive; negative weights contribute
@@ -78,40 +174,153 @@ theorem sum_erase_div_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
   rcases (s.erase i).eq_empty_or_nonempty with hempty | ⟨k, hk⟩
   · rw [hempty, Finset.sum_empty]
     positivity
-  have hd : δ i < 1 :=
-    (hsep i hi k (Finset.mem_of_mem_erase hk) (Finset.ne_of_mem_erase hk).symm).trans_lt <|
-      (AddCircle.norm_le_half_period 1 (x := ((x i - x k : ℝ) : UnitAddCircle))
-        one_ne_zero).trans_lt (by norm_num)
-  let a := π * δ i / 2
-  have ha : 0 < a := by positivity
-  have haπ : a < π / 2 := by
-    dsimp only [a]
-    linarith [mul_lt_mul_of_pos_left hd pi_pos]
-  have hab : a ≤ π - a := by linarith
-  -- Compare the scaled row with the integral between the two outer cutoffs.
-  obtain ⟨hends, hsep'⟩ := halfSpacing_intervals_fract hi hsep
-  have hdom : Icc a (π - a) ⊆ Ioo 0 π := Icc_subset_Ioo ha (sub_lt_self π ha)
-  have hconv := convexOn_inv_sin_sq_Ioo.subset hdom (convex_Icc _ _)
-  have hnonneg (t : ℝ) : 0 ≤ (sin t ^ 2)⁻¹ := by positivity
-  have hmain := hconv.sum_mul_le_intervalIntegral_midpoint hab
-    (fun t _ ↦ hnonneg t) (fun j _ _ ↦ hnonneg _) hends hsep'
+  have hd := le_half_of_mem_erase hi hk hsep
+  refine (sum_erase_div_sin_sq_le_cot hi hδi (by linarith) hsep).trans ?_
+  have hcot := cot_le_inv (by positivity : 0 < π * δ i / 2) (by nlinarith [pi_pos])
+  calc
+    _ ≤ 2 / π * (π * δ i / 2)⁻¹ := by gcongr
+    _ = _ := by field_simp; ring
+
+/-- The sum of fourth powers of cosecants over `s.erase i` with weights `δ j` is at most
+`(2 / π) (cot c + cot³ c / 3)` with `c = π δ i / 2`. Each `δ j` is a lower bound for all
+circular distances from `x j` to the other points, and `δ i ≤ 1`. This is the fourth-power
+diagonal estimate in the weighted Hilbert inequality. -/
+theorem sum_erase_div_sin_pow_four_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
+    {x δ : ι → ℝ} {i : ι} (hi : i ∈ s) (hδi : 0 < δ i) (hδi₁ : δ i ≤ 1)
+    (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖) :
+    ∑ j ∈ s.erase i, δ j / sin (π * (x j - x i)) ^ 4 ≤
+      2 / π * (cot (π * δ i / 2) + cot (π * δ i / 2) ^ 3 / 3) := by
+  have h := pi_mul_sum_erase_mul_le_integral convexOn_inv_sin_pow_four_Ioo
+    (fun t ↦ inv_nonneg.mpr (by positivity)) hi hδi hδi₁ hsep
+  have h4 (t : ℝ) : sin (π * Int.fract t) ^ 4 = sin (π * t) ^ 4 := by
+    rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, pow_mul, sin_pi_mul_fract_sq]
+  simp only [h4, ← div_eq_mul_inv] at h
+  rcases (s.erase i).eq_empty_or_nonempty with hempty | ⟨k, hk⟩
+  · rw [hempty, Finset.sum_empty]
+    have := cot_nonneg_of_le hδi hδi₁
+    positivity
+  have hd := le_half_of_mem_erase hi hk hsep
+  have hval := integral_cut_eq (a := π * δ i / 2) (by positivity) (by nlinarith [pi_pos])
+    (F := fun y ↦ y + y ^ 3 / 3) (fun y ↦ by ring) (g := fun t ↦ (sin t ^ 4)⁻¹)
+    integral_inv_sin_pow_four
+  rw [hval] at h
+  calc
+    _ = π⁻¹ * (π * ∑ j ∈ s.erase i, δ j / sin (π * (x j - x i)) ^ 4) := by
+      field_simp [pi_ne_zero]
+    _ ≤ π⁻¹ * (2 * (cot (π * δ i / 2) + cot (π * δ i / 2) ^ 3 / 3)) := by gcongr
+    _ = _ := by ring
+
+/-- The product of the squared cosecants at the reduced positions `π fract (t - a)` and
+`π fract (t - a) - π fract (b - a)` is the product at `π (t - a)` and `π (t - b)`. -/
+private theorem mixed_kernel_fract (a b t : ℝ) :
+    (sin (π * Int.fract (t - a)) ^ 2)⁻¹ *
+        (sin (π * Int.fract (t - a) - π * Int.fract (b - a)) ^ 2)⁻¹ =
+      (sin (π * (t - a)) ^ 2 * sin (π * (t - b)) ^ 2)⁻¹ := by
   have hper : Function.Periodic (fun t ↦ sin (π * t) ^ 2) 1 :=
     fun t ↦ by simp only [mul_add, mul_one, sin_add_pi, neg_sq]
-  simp_rw [hper.apply_fract, mul_assoc, ← div_eq_mul_inv, ← Finset.mul_sum] at hmain
-  -- The ordered cutoffs lie between the poles, so the integral is bounded by `2 / a`.
-  have hcut : (∫ t in a..π - a, (sin t ^ 2)⁻¹) ≤ 4 / (π * δ i) := by
-    have hsub : uIcc a (π - a) ⊆ Ioo 0 π := by
-      rwa [uIcc_of_le hab]
-    rw [integral_inv_sin_sq (fun t ht ↦ (sin_pos_of_pos_of_lt_pi (hsub ht).1 (hsub ht).2).ne')]
-    have hreflect : cot (π - a) = -cot a := by
-      simp only [← tan_inv_eq_cot, tan_pi_sub, inv_neg]
-    rw [hreflect, sub_neg_eq_add]
-    have hcot : cot a ≤ a⁻¹ := by
-      simpa only [tan_inv_eq_cot] using inv_anti₀ ha (le_tan ha.le haπ)
-    calc
-      _ ≤ a⁻¹ + a⁻¹ := add_le_add hcot hcot
-      _ = _ := by dsimp only [a]; ring
-  exact (mul_le_mul_iff_right₀ pi_pos).mp <|
-    (hmain.trans hcut).trans_eq (by field_simp [pi_pos.ne', hδi.ne'])
+  have he : Int.fract (t - a) - Int.fract (b - a) =
+      (t - b) - ((⌊t - a⌋ - ⌊b - a⌋ : ℤ) : ℝ) * 1 := by
+    simp only [Int.fract, Int.cast_sub, mul_one]
+    ring
+  rw [← mul_sub, he, sin_pi_mul_fract_sq, mul_inv]
+  congr 2
+  exact hper.sub_int_mul_eq _
+
+/-- The two-gap midpoint comparison for the mixed row sum: about `x r`, the other points split
+into those before and after `x m`, and each part is compared with the integral of the mixed
+kernel over its gap between the cuts. -/
+private theorem pi_mul_sum_erase_erase_le_integral_add_integral {ι : Type*} [DecidableEq ι]
+    {s : Finset ι} {x δ : ι → ℝ} {r m : ι} (hr : r ∈ s) (hm : m ∈ s) (hrm : r ≠ m)
+    (hδ : ∀ j ∈ s, 0 < δ j)
+    (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖) :
+    π * ∑ j ∈ (s.erase r).erase m,
+        δ j / (sin (π * (x j - x r)) ^ 2 * sin (π * (x j - x m)) ^ 2) ≤
+      (∫ t in π * δ r / 2..π * Int.fract (x m - x r) - π * δ m / 2,
+          (sin t ^ 2)⁻¹ * (sin (t - π * Int.fract (x m - x r)) ^ 2)⁻¹) +
+        ∫ t in π * Int.fract (x m - x r) + π * δ m / 2..π - π * δ r / 2,
+          (sin t ^ 2)⁻¹ * (sin (t - π * Int.fract (x m - x r)) ^ 2)⁻¹ := by
+  let y (j : ι) : ℝ := π * Int.fract (x j - x r)
+  let A := y m
+  let φ (t : ℝ) : ℝ := (sin t ^ 2)⁻¹ * (sin (t - A) ^ 2)⁻¹
+  obtain ⟨hends, hsep'⟩ := halfSpacing_intervals_fract hr hsep
+  have hends' : ∀ j ∈ s.erase r,
+      π * δ r / 2 ≤ y j - π * δ j / 2 ∧ y j + π * δ j / 2 ≤ π - π * δ r / 2 := hends
+  have hm' : m ∈ s.erase r := Finset.mem_erase.mpr ⟨hrm.symm, hm⟩
+  have hb : 0 < π * δ r / 2 := by have := hδ r hr; positivity
+  have hc : 0 < π * δ m / 2 := by have := hδ m hm; positivity
+  obtain ⟨hbA, hAb⟩ : π * δ r / 2 ≤ A - π * δ m / 2 ∧ A + π * δ m / 2 ≤ π - π * δ r / 2 :=
+    hends m hm'
+  -- A point of `T` whose half-spacing interval lies in a gap where `φ` is convex.
+  have hpart (T : Finset ι) (hT : T ⊆ (s.erase r).erase m) {l u : ℝ} (hlu : l ≤ u)
+      (hφ : ConvexOn ℝ (Icc l u) φ)
+      (hin : ∀ j ∈ T, l ≤ y j - π * δ j / 2 ∧ y j + π * δ j / 2 ≤ u) :
+      ∑ j ∈ T, π * δ j * φ (y j) ≤ ∫ t in l..u, φ t :=
+    hφ.sum_mul_le_intervalIntegral_midpoint hlu (fun t _ ↦ by positivity)
+      (fun j _ _ ↦ by positivity) hin fun j hj k hk hjk ↦
+        hsep' j (Finset.mem_of_mem_erase (hT hj)) k (Finset.mem_of_mem_erase (hT hk)) hjk
+  -- Each other point is at distance at least its own spacing and the spacing of `x m` from `A`.
+  have hgap (j : ι) (hj : j ∈ (s.erase r).erase m) :
+      π * δ j ≤ |y j - A| ∧ π * δ m ≤ |y j - A| :=
+    ⟨hsep' j (Finset.mem_of_mem_erase hj) m hm' (Finset.ne_of_mem_erase hj), by
+      simpa only [abs_sub_comm] using hsep' m hm' j (Finset.mem_of_mem_erase hj)
+        (Finset.ne_of_mem_erase hj).symm⟩
+  have hA₀ : 0 ≤ A := mul_nonneg pi_pos.le (Int.fract_nonneg _)
+  have hAπ : A < π := by
+    have := Int.fract_lt_one (x m - x r)
+    dsimp only [A, y]
+    nlinarith [pi_pos]
+  have hL := hpart _ (Finset.filter_subset (fun j ↦ y j < A) _)
+    (l := π * δ r / 2) (u := A - π * δ m / 2) (by linarith)
+    ((convexOn_inv_sin_sq_mul_inv_sin_sub_sq_Ioo_left hAπ.le).subset
+      (Icc_subset_Ioo hb (by linarith)) (convex_Icc _ _)) fun j hj ↦ by
+    obtain ⟨hj, hlt⟩ := Finset.mem_filter.mp hj
+    have h := hgap j hj
+    rw [abs_of_neg (sub_neg.mpr hlt)] at h
+    exact ⟨(hends' j (Finset.mem_of_mem_erase hj)).1, by linarith [h.1, h.2]⟩
+  have hR := hpart _ (Finset.filter_subset (fun j ↦ ¬ y j < A) _)
+    (l := A + π * δ m / 2) (u := π - π * δ r / 2) (by linarith)
+    ((convexOn_inv_sin_sq_mul_inv_sin_sub_sq_Ioo_right hA₀).subset
+      (Icc_subset_Ioo (by linarith) (by linarith)) (convex_Icc _ _)) fun j hj ↦ by
+    obtain ⟨hj, hle⟩ := Finset.mem_filter.mp hj
+    have h := hgap j hj
+    rw [abs_of_nonneg (sub_nonneg.mpr (not_lt.mp hle))] at h
+    exact ⟨by linarith [h.1, h.2], (hends' j (Finset.mem_of_mem_erase hj)).2⟩
+  have hterm (j : ι) : π * δ j * φ (y j) =
+      π * (δ j / (sin (π * (x j - x r)) ^ 2 * sin (π * (x j - x m)) ^ 2)) := by
+    simp only [φ, y, A, mixed_kernel_fract, div_eq_mul_inv, mul_assoc]
+  rw [Finset.mul_sum, ← Finset.sum_filter_add_sum_filter_not _ (fun j ↦ y j < A)]
+  simp only [← hterm]
+  exact add_le_add hL hR
+
+/-- The mixed row sum in the weighted Hilbert inequality. For distinct points `x r` and `x m`,
+the products of the squared cosecants at `x j - x r` and `x j - x m` over the other points,
+weighted by `δ j`, sum to at most `(2 / π) (cot (π δ r / 2) + cot (π δ m / 2))` divided by the
+squared sine at `x r - x m`. The spacings are positive lower bounds for the circular distances
+from each point to the others. This is the estimate of Montgomery and Vaughan,
+*Hilbert's inequality* (1974), Lemma 5. -/
+theorem sum_erase_erase_div_sin_sq_mul_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
+    {x δ : ι → ℝ} {r m : ι} (hr : r ∈ s) (hm : m ∈ s) (hrm : r ≠ m)
+    (hδ : ∀ j ∈ s, 0 < δ j)
+    (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖) :
+    ∑ j ∈ (s.erase r).erase m, δ j / (sin (π * (x j - x r)) ^ 2 * sin (π * (x j - x m)) ^ 2) ≤
+      2 / π * (cot (π * δ r / 2) + cot (π * δ m / 2)) / sin (π * (x r - x m)) ^ 2 := by
+  have hb : 0 < π * δ r / 2 := by have := hδ r hr; positivity
+  have hc : 0 < π * δ m / 2 := by have := hδ m hm; positivity
+  obtain ⟨hbA, hAb⟩ := (halfSpacing_intervals_fract hr hsep).1 m
+    (Finset.mem_erase.mpr ⟨hrm.symm, hm⟩)
+  have hint := integral_inv_sin_sq_mul_inv_sin_sub_sq_add_integral_le
+    (a := π * Int.fract (x m - x r)) hb hc (lt_min (by linarith) (by linarith))
+    (lt_min (by linarith) (by linarith))
+  have hsinA : sin (π * Int.fract (x m - x r)) ^ 2 = sin (π * (x r - x m)) ^ 2 := by
+    rw [sin_pi_mul_fract_sq, ← neg_sub, mul_neg, sin_neg, neg_sq]
+  rw [hsinA] at hint
+  have htotal := (pi_mul_sum_erase_erase_le_integral_add_integral hr hm hrm hδ hsep).trans hint
+  calc
+    _ = π⁻¹ * (π * ∑ j ∈ (s.erase r).erase m,
+        δ j / (sin (π * (x j - x r)) ^ 2 * sin (π * (x j - x m)) ^ 2)) := by
+      field_simp [pi_ne_zero]
+    _ ≤ π⁻¹ * ((2 * cot (π * δ r / 2) + 2 * cot (π * δ m / 2)) /
+        sin (π * (x r - x m)) ^ 2) := by gcongr
+    _ = _ := by ring
 
 end TauCeti

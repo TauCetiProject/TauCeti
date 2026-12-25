@@ -24,8 +24,8 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 The sum of `1 / sin (π k / q)` over the nonzero frequencies `1 ≤ k < q` is bounded
 by `(2q / π) log (4q / π)`. The leading constant `2 / π` is used in explicit
-Pólya–Vinogradov bounds for character interval sums. For squared cosecant we give convexity
-and an integral formula.
+Pólya–Vinogradov bounds for character interval sums. For the squared and fourth powers of
+cosecant we give convexity and integral formulas.
 
 The midpoint integral comparison is from C. Pomerance, *Remarks on the Pólya–Vinogradov
 inequality*, Integers 11 (2011), 531–542, proof of Lemma 4. Here the symmetric integral is
@@ -98,6 +98,30 @@ theorem integral_inv_sin_sq {a b : ℝ} (h : ∀ x ∈ uIcc a b, sin x ≠ 0) :
   have hcot : HasDerivAt cot (-1 / sin x ^ 2) x := by
     exact mod_cast (Complex.hasDerivAt_cot (by exact_mod_cast h x hx)).real_of_complex
   simpa only [neg_div, neg_neg, one_div] using hcot.fun_neg
+
+/-- The fourth power of cosecant is convex between `0` and `π`. -/
+theorem convexOn_inv_sin_pow_four_Ioo : ConvexOn ℝ (Ioo 0 π) (fun x ↦ (sin x ^ 4)⁻¹) := by
+  convert convexOn_inv_sin_Ioo.pow
+    (fun x hx ↦ inv_nonneg.mpr (sin_pos_of_pos_of_lt_pi hx.1 hx.2).le) 4 using 1
+  ext x
+  simp only [Pi.pow_apply, inv_pow]
+
+/-- Integrating the fourth power of cosecant away from the poles: `-cot x - cot x ^ 3 / 3` is
+an antiderivative. -/
+theorem integral_inv_sin_pow_four {a b : ℝ} (h : ∀ x ∈ uIcc a b, sin x ≠ 0) :
+    (∫ x in a..b, (sin x ^ 4)⁻¹) = (cot a + cot a ^ 3 / 3) - (cot b + cot b ^ 3 / 3) := by
+  have hc : ContinuousOn (fun x ↦ (sin x ^ 4)⁻¹) (uIcc a b) :=
+    (continuous_sin.pow 4).continuousOn.inv₀ fun x hx ↦ pow_ne_zero _ (h x hx)
+  rw [integral_eq_sub_of_hasDerivAt (f := fun x ↦ -(cot x + cot x ^ 3 / 3)) (fun x hx ↦ ?_)
+    hc.intervalIntegrable]
+  · ring
+  have hs := h x hx
+  have hcot := hasDerivAt_cot hs
+  refine (hcot.add ((hcot.pow 3).div_const 3)).neg.congr_deriv ?_
+  rw [cot_eq_cos_div_sin]
+  norm_num
+  field_simp
+  exact cos_sq_add_sin_sq x
 
 private theorem mul_sum_inv_sin_le_integral (q : ℕ) :
     (π / q) * (∑ k ∈ Finset.Ico 1 q, (sin (π * k / q))⁻¹) ≤
