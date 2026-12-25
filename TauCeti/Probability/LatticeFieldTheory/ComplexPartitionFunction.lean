@@ -83,25 +83,74 @@ theorem complexPartitionFunction_comp_equiv (e : W ≃ V) (J : Sym2 V → ℝ) (
   congr! with φ
   exact Equiv.sum_comp e fun x ↦ h x * φ x
 
+/-- If the product of copies of `ρ` integrates a continuous function without zeros, then `ρ` is
+finite on bounded intervals, and so σ-finite. -/
+private theorem sigmaFinite_of_integrable_pi [Nonempty V] {F : (V → ℝ) → ℂ} (hF : Continuous F)
+    (h0 : ∀ φ, F φ ≠ 0) (hi : Integrable F (Measure.pi fun _ : V ↦ ρ)) : SigmaFinite ρ := by
+  have hfin (n : ℕ) : ρ (Set.Icc (-n : ℝ) n) < ⊤ := by
+    obtain ⟨φ₀, -, hmin⟩ := (isCompact_univ_pi fun _ : V ↦
+      isCompact_Icc (a := (-n : ℝ)) (b := n)).exists_isMinOn ⟨0, by simp⟩ hF.norm.continuousOn
+    have hbox : Measure.pi (fun _ : V ↦ ρ) (Set.univ.pi fun _ ↦ Set.Icc (-n : ℝ) n) < ⊤ :=
+      (measure_mono fun φ hφ ↦ hmin hφ).trans_lt
+        (hi.measure_norm_ge_lt_top (norm_pos_iff.mpr (h0 φ₀)))
+    have : IsFiniteMeasure (Measure.pi fun _ : V ↦ ρ.restrict (Set.Icc (-n : ℝ) n)) := by
+      rw [← Measure.restrict_pi_pi_of_measurableSet _ fun _ ↦ measurableSet_Icc]
+      exact ⟨by simpa using hbox⟩
+    rcases eq_zero_or_neZero (ρ.restrict (Set.Icc (-n : ℝ) n)) with h | h
+    · simp [Measure.restrict_eq_zero.mp h]
+    · have := Measure.isFiniteMeasure_of_pi
+        (μ := fun _ : V ↦ ρ.restrict (Set.Icc (-n : ℝ) n)) (Classical.arbitrary V)
+      simpa using measure_lt_top (ρ.restrict (Set.Icc (-n : ℝ) n)) Set.univ
+  exact ⟨⟨{
+    set := fun n ↦ Set.Icc (-n : ℝ) n
+    set_mem := fun _ ↦ trivial
+    finite := hfin
+    spanning := Set.eq_univ_of_forall fun x ↦
+      Set.mem_iUnion.mpr ((exists_nat_ge |x|).imp fun _ h ↦ abs_le.mp h) }⟩⟩
+
+/-- For a single-site measure that is not σ-finite the integral diverges, and the partition function
+in a complex field has the value zero. -/
+theorem complexPartitionFunction_of_not_sigmaFinite [Nonempty V] (hρ : ¬ SigmaFinite ρ)
+    (J : Sym2 V → ℝ) (h : V → ℂ) : complexPartitionFunction J ρ h = 0 := by
+  rw [complexPartitionFunction_def]
+  exact integral_undef fun hi ↦
+    hρ (sigmaFinite_of_integrable_pi (by fun_prop) (fun _ ↦ Complex.exp_ne_zero _) hi)
+
 /-- For an even single-site measure, the partition function is an even function of the field. -/
 @[simp]
-theorem complexPartitionFunction_neg [SigmaFinite ρ] [ρ.IsNegInvariant] (J : Sym2 V → ℝ)
-    (h : V → ℂ) : complexPartitionFunction J ρ (-h) = complexPartitionFunction J ρ h := by
+theorem complexPartitionFunction_neg [ρ.IsNegInvariant] (J : Sym2 V → ℝ) (h : V → ℂ) :
+    complexPartitionFunction J ρ (-h) = complexPartitionFunction J ρ h := by
+  cases isEmpty_or_nonempty V
+  · rw [Subsingleton.elim (-h) h]
+  by_cases hρ : SigmaFinite ρ
+  swap
+  · simp_rw [complexPartitionFunction_of_not_sigmaFinite hρ]
   rw [complexPartitionFunction_def, complexPartitionFunction_def, ← integral_neg_eq_self]
   simp
 
 /-- Without coupling, the partition function in a complex field is the product over the sites of
 the Laplace transforms of the single-site measure. -/
-theorem complexPartitionFunction_zero_left [SigmaFinite ρ] (h : V → ℂ) :
+theorem complexPartitionFunction_zero_left (h : V → ℂ) :
     complexPartitionFunction (0 : Sym2 V → ℝ) ρ h = ∏ x, complexMGF id ρ (h x) := by
+  cases isEmpty_or_nonempty V
+  · simp [complexPartitionFunction_def, hamiltonian_zero_left, Measure.pi_of_empty]
+  by_cases hρ : SigmaFinite ρ
+  swap
+  · -- Both sides are integrals of functions that are not integrable.
+    have hz (z : ℂ) : complexMGF id ρ z = 0 := integral_undef fun hi ↦
+      hρ (sigmaFinite_of_integrable_pi (V := Unit) (F := fun φ ↦ Complex.exp (z * φ ()))
+        (by fun_prop) (fun _ ↦ Complex.exp_ne_zero _)
+        (((measurePreserving_funUnique ρ Unit).integrable_comp hi.aestronglyMeasurable).mpr hi))
+    rw [complexPartitionFunction_of_not_sigmaFinite hρ,
+      Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary V)) (hz _)]
   simp_rw [complexPartitionFunction_def, hamiltonian_zero_left, neg_zero, Complex.ofReal_zero,
     zero_add, Complex.exp_sum, complexMGF, id_eq]
   exact integral_fintype_prod_eq_prod fun x (φ : ℝ) ↦ Complex.exp (h x * φ)
 
 /-- On at most one site, the partition function in a complex field is the product over the sites of
 the Laplace transforms of the single-site measure. -/
-theorem complexPartitionFunction_of_subsingleton [Subsingleton V] [SigmaFinite ρ]
-    (J : Sym2 V → ℝ) (h : V → ℂ) :
+theorem complexPartitionFunction_of_subsingleton [Subsingleton V] (J : Sym2 V → ℝ)
+    (h : V → ℂ) :
     complexPartitionFunction J ρ h = ∏ x, complexMGF id ρ (h x) := by
   rw [← complexPartitionFunction_zero_left]
   exact complexPartitionFunction_congr (fun x y hxy ↦ absurd (Subsingleton.elim x y) hxy) h

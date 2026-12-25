@@ -87,7 +87,7 @@ theorem asano_contraction {a b c d z : ℂ} {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r�
   rw [haz, hDn] at hDa
   exact hDa.not_gt (mul_lt_mul_of_pos_left hz (norm_pos_iff.mpr hd))
 
-variable {ι κ : Type*} [DecidableEq ι]
+variable {ι κ : Type*}
 
 /-- **Coefficientwise products of zero-free polynomials.** Suppose that the polynomials
 `∑ A ⊆ s, c A * ∏ i ∈ A, z i` and `∑ A ⊆ s, d A * ∏ i ∈ A, z i` have no zeros in the open polydiscs
@@ -99,6 +99,7 @@ theorem sum_powerset_mul_mul_prod_ne_zero {s : Finset ι} {r₁ r₂ : ι → �
     (hd : ∀ z : ι → ℂ, (∀ i ∈ s, ‖z i‖ < r₂ i) → ∑ A ∈ s.powerset, d A * ∏ i ∈ A, z i ≠ 0)
     {z : ι → ℂ} (hz : ∀ i ∈ s, ‖z i‖ < r₁ i * r₂ i) :
     ∑ A ∈ s.powerset, c A * d A * ∏ i ∈ A, z i ≠ 0 := by
+  classical
   induction s using Finset.induction_on generalizing c d with
   | empty => simpa using ⟨by simpa using hc 0, by simpa using hd 0⟩
   | insert a s ha ih =>
