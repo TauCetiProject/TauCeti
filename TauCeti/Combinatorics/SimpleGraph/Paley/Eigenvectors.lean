@@ -14,7 +14,6 @@ import TauCeti.Data.Nat.ModEq
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
-import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Additive characters are eigenvectors of the Paley graph
@@ -126,7 +125,11 @@ theorem gauss_quadraticChar_eq_paleySign_mul_sqrt (hF : Nat.card F % 4 = 1) {p f
       paleySign p f * Real.sqrt (Nat.card F) := by
   have hF2 : ringChar F ≠ 2 :=
     ringChar_ne_two_of_odd_card (Nat.odd_iff.mpr (Nat.odd_of_mod_four_eq_one hF))
-  have hf : f ≠ 0 := ne_zero_of_natCard_eq_pow hq
+  have hf : f ≠ 0 := by
+    rintro rfl
+    have := Finite.one_lt_card (α := F)
+    rw [hq, pow_zero] at this
+    exact this.false
   rw [hq] at hF
   have hsqrt : √((p : ℝ) ^ f) = √p ^ f := by
     rw [show (p : ℝ) ^ f = (√p ^ f) ^ 2 by

@@ -198,7 +198,9 @@ theorem isPValuation_ncard_Ico_mul [CharZero K] (hp : p.Prime)
     (hS : (Set.Ico (V.valuation p) 1).Finite) (hf : Nat.card (ResidueField V) = p ^ f) :
     IsPValuation p ((Set.Ico (V.valuation p) 1).ncard * f) V := by
   have : Finite (ResidueField V) := finite_of_natCard_eq_pow hp.ne_zero hf
-  have hf0 : f ≠ 0 := ne_zero_of_natCard_eq_pow hf
+  have hf0 : f ≠ 0 := by
+    rintro rfl
+    exact Finite.one_lt_card.ne' (hf.trans (pow_zero p))
   -- The cast of `Nat.card (ResidueField V) = p ^ f` lies in the prime ideal `𝔪`, so `p ∈ 𝔪` and
   -- `|p| < 1`.
   have hp1 : V.valuation p < 1 := by

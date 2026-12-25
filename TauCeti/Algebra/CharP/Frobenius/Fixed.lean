@@ -18,7 +18,6 @@ import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Ring.Card
-import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The subring and subfield fixed by an iterated Frobenius
@@ -312,7 +311,11 @@ theorem bijective_codRestrict_frobeniusFixedSubring {k : Type*} [Field k] [Finit
     Function.Bijective
       (σ.codRestrict (frobeniusFixedSubring A p n)
         (map_mem_frobeniusFixedSubring_of_natCard_eq σ hcard)) := by
-  have hn : n ≠ 0 := ne_zero_of_natCard_eq_pow hcard
+  have hn : n ≠ 0 := by
+    rintro rfl
+    rw [pow_zero] at hcard
+    have : 1 < Nat.card k := Finite.one_lt_card
+    omega
   have _ : Finite ↥(frobeniusFixedSubring A p n) := finite_frobeniusFixedSubring A p n hn
   have hinj : Function.Injective
       (σ.codRestrict (frobeniusFixedSubring A p n)

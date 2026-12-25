@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
 import TauCeti.RingTheory.Ideal.Extended
-import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Ideals with finite quotient
@@ -74,7 +73,9 @@ theorem natCast_mem_of_card_quotient_eq_pow {𝔪 : Ideal S} [𝔪.IsMaximal] [F
     {p f : ℕ} (hcard : Nat.card (S ⧸ 𝔪) = p ^ f) : (p : S) ∈ 𝔪 := by
   let := Quotient.field 𝔪
   have := Fintype.ofFinite (S ⧸ 𝔪)
-  have hf : f ≠ 0 := TauCeti.ne_zero_of_natCard_eq_pow hcard
+  have hf : f ≠ 0 := by
+    rintro rfl
+    exact (Finite.one_lt_card (α := S ⧸ 𝔪)).ne' (hcard.trans (pow_zero p))
   rw [← Quotient.eq_zero_iff_mem, map_natCast]
   have h := Nat.cast_card_eq_zero (S ⧸ 𝔪)
   rw [← Nat.card_eq_fintype_card, hcard, Nat.cast_pow] at h
