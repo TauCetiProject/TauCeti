@@ -9,7 +9,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Kernel
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Grading
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.SimpleRootFactorization
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.BraidOperator
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.BraidOperator.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Halves
 
 /-!
@@ -32,6 +32,9 @@ identifies them in the same degree.
   `U_A^+ ∩ Tᵢ(U_A^+)` and `U_A^+ ∩ Tᵢ⁻¹(U_A^+)`.
 * `integralFormPositiveBraidPieceEquiv`: `Tᵢ⁻¹` from the first in degree `β` onto the second in
   degree `sᵢβ`.
+* `decompose_mem_integralFormPositiveBraidPiece`,
+  `decompose_mem_integralFormPositiveBraidSymmPiece`: the two intersections contain the homogeneous
+  components of their elements.
 * `integralFormPositiveBraidPieceReverse`: `reverse` from the first onto the second in degree `β`.
 
 ## References
@@ -57,35 +60,6 @@ local notation "hχ" => cartanBraiding_symm D (laurentParameter K)
 local notation "H" => Half (cartanBraiding D (laurentParameter K))
   (cartanBraiding_symm D (laurentParameter K))
 local notation "U" => QuantizedEnvelopingAlgebra D (laurentParameter K)
-
-/-! ### The anti-involution `reverse` -/
-
-private theorem reverse_mem_integralFormPositive {x : U} (hx : x ∈ integralFormPositive D K) :
-    reverse D v x ∈ integralFormPositive D K := by
-  rw [integralFormPositive_def] at hx
-  induction hx using Algebra.adjoin_induction with
-  | mem _ h =>
-    obtain ⟨p, rfl⟩ := h
-    simpa using quantumDividedPower_e_mem_integralFormPositive (D := D) (K := K) p.1 p.2
-  | algebraMap a =>
-    rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, reverse_algebraMap,
-      ← IsScalarTower.algebraMap_apply]
-    exact Subalgebra.algebraMap_mem _ a
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | mul x y _ _ hx hy => rw [reverse_mul]; exact mul_mem hy hx
-
-/-- The anti-involution `reverse` preserves `U_A^+`. -/
-@[simp]
-theorem reverse_mem_integralFormPositive_iff {x : U} :
-    reverse D v x ∈ integralFormPositive D K ↔ x ∈ integralFormPositive D K :=
-  ⟨fun h => by simpa using reverse_mem_integralFormPositive h, reverse_mem_integralFormPositive⟩
-
-/-- The anti-involution `reverse` preserves the part of degree `β` of `U_A^+`. -/
-theorem reverse_mem_integralFormPositivePiece {β : ι →₀ ℤ} {x : U}
-    (hx : x ∈ integralFormPositivePiece D K β) :
-    reverse D v x ∈ integralFormPositivePiece D K β := by
-  rw [mem_integralFormPositivePiece] at hx ⊢
-  exact ⟨reverse_mem_integralFormPositive hx.1, reverse_mem_gradedPiece hx.2⟩
 
 /-! ### The intersections and the skew derivatives -/
 
@@ -119,25 +93,34 @@ private theorem exists_positiveHalf_eq {x : U} (hx : x ∈ integralFormPositive 
   rw [Subalgebra.mem_restrictScalars, ← range_positiveHalf] at h
   exact (AlgHom.mem_range _).1 h
 
+/-- If `e⁻¹` maps an element of `U_A^+` into `U_A^+` exactly when it comes from the subalgebra `S`
+of the half algebra, then `U_A^+ ∩ e(U_A^+)` is the part of `U_A^+` that comes from `S`. -/
+private theorem integralFormPositive_inf_map_eq (e : U ≃ₐ[K] U) (S : Subalgebra K H)
+    (h : ∀ y, positiveHalf D v y ∈ integralFormPositive D K →
+      (e.symm (positiveHalf D v y) ∈ integralFormPositive D K ↔ y ∈ S)) :
+    integralFormPositive D K ⊓
+        (integralFormPositive D K).map (e.toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
+      integralFormPositive D K ⊓ (S.map (positiveHalf D v)).restrictScalars ℤ[T;T⁻¹] := by
+  ext x
+  rw [Algebra.mem_inf, Algebra.mem_inf]
+  refine and_congr_right fun hx => ⟨?_, ?_⟩
+  · rintro ⟨z, hz, hzx⟩
+    obtain ⟨y, rfl⟩ := exists_positiveHalf_eq hx
+    have hy : e.symm (positiveHalf D v y) = z := (AlgEquiv.symm_apply_eq _).2 hzx.symm
+    exact ⟨y, (h y hx).1 (hy.symm ▸ hz), rfl⟩
+  · rintro ⟨y, hy, rfl⟩
+    exact ⟨_, (h y hx).2 hy, e.apply_symm_apply _⟩
+
 /-- **`U_A^+ ∩ Tᵢ(U_A^+)`** consists of the elements of `U_A^+` killed by the right skew derivative
 `Rᵢ`. -/
 theorem integralFormPositive_inf_map_braidOperator (i : ι) :
     integralFormPositive D K ⊓ (integralFormPositive D K).map
         ((braidOperator hgen i).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
       integralFormPositive D K ⊓
-        ((halfRemoveRightKer χ hχ i).map (positiveHalf D v)).restrictScalars ℤ[T;T⁻¹] := by
-  ext x
-  rw [Algebra.mem_inf, Algebra.mem_inf]
-  refine and_congr_right fun hx => ⟨?_, ?_⟩
-  · rintro ⟨z, hz, hzx⟩
-    obtain ⟨y, rfl⟩ := exists_positiveHalf_eq hx
-    have h : (braidOperator hgen i).symm (positiveHalf D v y) = z :=
-      (AlgEquiv.symm_apply_eq _).2 hzx.symm
-    exact ⟨y, mem_halfRemoveRightKer.2 <|
-      (braidOperator_symm_positiveHalf_mem_integralFormPositive_iff hgen hx).1 (h.symm ▸ hz), rfl⟩
-  · rintro ⟨y, hy, rfl⟩
-    exact ⟨_, (braidOperator_symm_positiveHalf_mem_integralFormPositive_iff hgen hx).2
-      (mem_halfRemoveRightKer.1 hy), (braidOperator hgen i).apply_symm_apply _⟩
+        ((halfRemoveRightKer χ hχ i).map (positiveHalf D v)).restrictScalars ℤ[T;T⁻¹] :=
+  integralFormPositive_inf_map_eq _ _ fun _ hy =>
+    (braidOperator_symm_positiveHalf_mem_integralFormPositive_iff hgen hy).trans
+      mem_halfRemoveRightKer.symm
 
 /-- **`U_A^+ ∩ Tᵢ⁻¹(U_A^+)`** consists of the elements of `U_A^+` killed by the left skew derivative
 `Lᵢ`. -/
@@ -145,19 +128,10 @@ theorem integralFormPositive_inf_map_braidOperator_symm (i : ι) :
     integralFormPositive D K ⊓ (integralFormPositive D K).map
         ((braidOperator hgen i).symm.toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
       integralFormPositive D K ⊓
-        ((halfRemoveKer χ hχ i).map (positiveHalf D v)).restrictScalars ℤ[T;T⁻¹] := by
-  ext x
-  rw [Algebra.mem_inf, Algebra.mem_inf]
-  refine and_congr_right fun hx => ⟨?_, ?_⟩
-  · rintro ⟨z, hz, hzx⟩
-    obtain ⟨y, rfl⟩ := exists_positiveHalf_eq hx
-    have h : braidOperator hgen i (positiveHalf D v y) = z :=
-      ((AlgEquiv.symm_apply_eq _).1 hzx).symm
-    exact ⟨y, mem_halfRemoveKer.2 <|
-      (braidOperator_positiveHalf_mem_integralFormPositive_iff hgen hx).1 (h.symm ▸ hz), rfl⟩
-  · rintro ⟨y, hy, rfl⟩
-    exact ⟨_, (braidOperator_positiveHalf_mem_integralFormPositive_iff hgen hx).2
-      (mem_halfRemoveKer.1 hy), (braidOperator hgen i).symm_apply_apply _⟩
+        ((halfRemoveKer χ hχ i).map (positiveHalf D v)).restrictScalars ℤ[T;T⁻¹] :=
+  integralFormPositive_inf_map_eq _ _ fun _ hy => by
+    rw [AlgEquiv.symm_symm, mem_halfRemoveKer]
+    exact braidOperator_positiveHalf_mem_integralFormPositive_iff hgen hy
 
 /-! ### The graded pieces -/
 
@@ -171,10 +145,12 @@ def integralFormPositiveBraidSymmPiece (i : ι) (β : ι →₀ ℤ) : Submodule
   integralFormPositivePiece D K β ⊓ (Subalgebra.toSubmodule (integralFormPositive D K)).comap
     ((braidOperator hgen i).toLinearMap.restrictScalars ℤ[T;T⁻¹])
 
+@[simp]
 theorem mem_integralFormPositiveBraidPiece {i : ι} {β : ι →₀ ℤ} {x : U} :
     x ∈ integralFormPositiveBraidPiece hgen i β ↔ x ∈ integralFormPositivePiece D K β ∧
       (braidOperator hgen i).symm x ∈ integralFormPositive D K := Iff.rfl
 
+@[simp]
 theorem mem_integralFormPositiveBraidSymmPiece {i : ι} {β : ι →₀ ℤ} {x : U} :
     x ∈ integralFormPositiveBraidSymmPiece hgen i β ↔ x ∈ integralFormPositivePiece D K β ∧
       braidOperator hgen i x ∈ integralFormPositive D K := Iff.rfl
@@ -209,21 +185,10 @@ theorem coe_integralFormPositiveBraidPieceEquiv (i : ι) (β : ι →₀ ℤ)
     (x : integralFormPositiveBraidPiece hgen i β) :
     (integralFormPositiveBraidPieceEquiv hgen i β x : U) = (braidOperator hgen i).symm x := (rfl)
 
-/-- `Tᵢ⁻¹` maps the component of degree `β` to the component of degree `sᵢβ`. -/
-private theorem braidOperator_symm_decompose (i : ι) (β : ι →₀ ℤ) (x : U) :
-    (braidOperator hgen i).symm (decompose (gradedPiece D v) x β : U) =
-      decompose (gradedPiece D v) ((braidOperator hgen i).symm x)
-        (D.rootLatticeReflection i β) := by
-  induction x using Decomposition.inductionOn (gradedPiece D v) with
-  | zero => simp
-  | add x y hx hy =>
-    simp only [decompose_add, DirectSum.add_apply, Submodule.coe_add, map_add, hx, hy]
-  | @homogeneous γ x =>
-    have h := braidOperator_symm_mem_gradedPiece hgen i x.property
-    rcases eq_or_ne γ β with rfl | hγ
-    · rw [decompose_of_mem_same _ x.property, decompose_of_mem_same _ h]
-    · rw [decompose_of_mem_ne _ x.property hγ, decompose_of_mem_ne _ h
-        ((D.rootLatticeReflection i).injective.ne hγ), map_zero]
+@[simp]
+theorem coe_integralFormPositiveBraidPieceEquiv_symm (i : ι) (β : ι →₀ ℤ)
+    (x : integralFormPositiveBraidSymmPiece hgen i (D.rootLatticeReflection i β)) :
+    ((integralFormPositiveBraidPieceEquiv hgen i β).symm x : U) = braidOperator hgen i x := (rfl)
 
 /-- The homogeneous components of an element of `U_A^+ ∩ Tᵢ(U_A^+)` are in the same intersection. -/
 theorem decompose_mem_integralFormPositiveBraidPiece {i : ι} {x : U}
@@ -232,8 +197,21 @@ theorem decompose_mem_integralFormPositiveBraidPiece {i : ι} {x : U}
     (decompose (gradedPiece D v) x β : U) ∈ integralFormPositiveBraidPiece hgen i β := by
   refine (mem_integralFormPositiveBraidPiece hgen).2
     ⟨decompose_mem_integralFormPositivePiece D K hx β, ?_⟩
-  rw [braidOperator_symm_decompose]
-  exact (mem_integralFormPositivePiece.1 (decompose_mem_integralFormPositivePiece D K hT _)).1
+  have h := decompose_mem_integralFormPositivePiece D K hT (D.rootLatticeReflection i β)
+  rw [coe_decompose_braidOperator_symm, D.rootLatticeReflection_rootLatticeReflection] at h
+  exact (mem_integralFormPositivePiece.1 h).1
+
+/-- The homogeneous components of an element of `U_A^+ ∩ Tᵢ⁻¹(U_A^+)` are in the same
+intersection. -/
+theorem decompose_mem_integralFormPositiveBraidSymmPiece {i : ι} {x : U}
+    (hx : x ∈ integralFormPositive D K)
+    (hT : braidOperator hgen i x ∈ integralFormPositive D K) (β : ι →₀ ℤ) :
+    (decompose (gradedPiece D v) x β : U) ∈ integralFormPositiveBraidSymmPiece hgen i β := by
+  refine (mem_integralFormPositiveBraidSymmPiece hgen).2
+    ⟨decompose_mem_integralFormPositivePiece D K hx β, ?_⟩
+  have h := decompose_mem_integralFormPositivePiece D K hT (D.rootLatticeReflection i β)
+  rw [coe_decompose_braidOperator, D.rootLatticeReflection_rootLatticeReflection] at h
+  exact (mem_integralFormPositivePiece.1 h).1
 
 /-- The anti-involution `reverse` maps the part of degree `β` of `U_A^+ ∩ Tᵢ(U_A^+)` isomorphically
 onto that of `U_A^+ ∩ Tᵢ⁻¹(U_A^+)`. -/
