@@ -418,8 +418,8 @@ theorem coeff_mul_eq_kroneckerPi_mulVec {s s' t t' : CoordTensor F ι}
     Finset.prod_mul_distrib, coeff_mul, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv]
   ring
 
-/-- Restriction is compatible with the Kronecker product, by the Kronecker products
-`A p ⊗ₖ A' p` of the matrices, reindexed by `finProdFinEquiv`. -/
+/-- Restriction is compatible with the Kronecker product. See `coeff_mul_eq_kroneckerPi_mulVec` for
+the matrices. -/
 theorem restrictLE.mul {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
     (h' : s'.restrictLE t') : (s * s').restrictLE (t * t') := by
   obtain ⟨A, hA⟩ := h

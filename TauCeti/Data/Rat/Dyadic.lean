@@ -31,6 +31,8 @@ height at most `n * h`, and the height of a sum is at most the larger height plu
 
 * `Rat.isDyadic_cast_iff_exists_den_eq`: a rational number is dyadic exactly when its denominator
   is a power of `2`.
+* `Rat.den_add_dvd_two_pow_max`: if the denominators of `x` and `y` divide `2 ^ k` and `2 ^ l`, that
+  of `x + y` divides `2 ^ max k l`.
 * `Rat.isDyadic_cast_iff_exists_isDyadicOfHeight`: a rational number is dyadic exactly when it has
   some height.
 * `Rat.IsDyadicOfHeight.mul`, `Rat.IsDyadicOfHeight.prod`, `Rat.IsDyadicOfHeight.pow`: heights add
@@ -75,11 +77,13 @@ theorem isDyadic_cast_iff_exists_den_eq : (x : ℝ).IsDyadic ↔ ∃ k : ℕ, x.
   obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 hk
   exact ⟨j, hj⟩
 
-/-- The denominator of a sum of dyadic rationals divides the larger of their denominators. -/
-private theorem den_add_dvd_two_pow_max {k l : ℕ} (hx : x.den = 2 ^ k) (hy : y.den = 2 ^ l) :
+/-- If the denominators of `x` and `y` divide `2 ^ k` and `2 ^ l`, then the denominator of `x + y`
+divides `2 ^ max k l`. -/
+theorem den_add_dvd_two_pow_max {k l : ℕ} (hx : x.den ∣ 2 ^ k) (hy : y.den ∣ 2 ^ l) :
     (x + y).den ∣ 2 ^ max k l :=
   (add_den_dvd_lcm x y).trans <| Nat.lcm_dvd
-    (hx ▸ Nat.pow_dvd_pow 2 (le_max_left k l)) (hy ▸ Nat.pow_dvd_pow 2 (le_max_right k l))
+    (hx.trans (Nat.pow_dvd_pow 2 (le_max_left k l)))
+    (hy.trans (Nat.pow_dvd_pow 2 (le_max_right k l)))
 
 /-! ### Heights -/
 
@@ -157,7 +161,9 @@ theorem IsDyadicOfHeight.prod {ι : Type*} {s : Finset ι} {f : ι → ℚ} {h :
     (∏ i ∈ s, f i).IsDyadicOfHeight (∑ i ∈ s, h i) := by
   classical
   induction s using Finset.induction_on with
-  | empty => exact isDyadicOfHeight_one le_rfl
+  | empty =>
+    rw [Finset.prod_empty, Finset.sum_empty]
+    exact isDyadicOfHeight_one le_rfl
   | insert i s hi ih =>
     rw [Finset.prod_insert hi, Finset.sum_insert hi]
     exact (hf i (Finset.mem_insert_self i s)).mul (ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
@@ -170,27 +176,23 @@ theorem IsDyadicOfHeight.pow (hx : x.IsDyadicOfHeight a) (n : ℕ) :
 /-- The height of a sum is at most the larger height plus `1`. -/
 theorem IsDyadicOfHeight.add (hx : x.IsDyadicOfHeight a) (hy : y.IsDyadicOfHeight b) :
     (x + y).IsDyadicOfHeight (max a b + 1) := by
-  obtain ⟨hxq, hxd, hxa⟩ := hx
-  obtain ⟨hyq, hyd, hya⟩ := hy
-  obtain ⟨k, hk⟩ := isDyadic_cast_iff_exists_den_eq.1 hxq
-  obtain ⟨l, hl⟩ := isDyadic_cast_iff_exists_den_eq.1 hyq
-  have h2 : (2 : ℝ) ^ max a b ≤ 2 ^ (max a b + 1) :=
-    Real.rpow_le_rpow_of_exponent_le one_le_two (by linarith)
+  replace hx := hx.mono (le_max_left a b)
+  replace hy := hy.mono (le_max_right a b)
+  obtain ⟨k, hk⟩ := isDyadic_cast_iff_exists_den_eq.1 hx.isDyadic
+  obtain ⟨l, hl⟩ := isDyadic_cast_iff_exists_den_eq.1 hy.isDyadic
   have hmax : ((2 ^ max k l : ℕ) : ℝ) ≤ 2 ^ max a b := by
     rcases le_total k l with hkl | hkl
     · rw [max_eq_right hkl, ← hl]
-      exact hyd.trans (Real.rpow_le_rpow_of_exponent_le one_le_two (le_max_right a b))
+      exact hy.den_le
     · rw [max_eq_left hkl, ← hk]
-      exact hxd.trans (Real.rpow_le_rpow_of_exponent_le one_le_two (le_max_left a b))
-  refine ⟨by simpa using hxq.add hyq, ?_, ?_⟩
-  · refine le_trans ?_ (hmax.trans h2)
-    exact_mod_cast Nat.le_of_dvd (by positivity) (den_add_dvd_two_pow_max hk hl)
+      exact hx.den_le
+  refine ⟨by simpa using hx.isDyadic.add hy.isDyadic, ?_, ?_⟩
+  · have hden : (x + y).den ≤ 2 ^ max k l :=
+      Nat.le_of_dvd (by positivity) (den_add_dvd_two_pow_max hk.dvd hl.dvd)
+    exact (Nat.cast_le.2 hden).trans <| hmax.trans <|
+      Real.rpow_le_rpow_of_exponent_le one_le_two (by linarith)
   · rw [cast_add, Real.rpow_add_one two_ne_zero]
-    calc |(x : ℝ) + y| ≤ |(x : ℝ)| + |(y : ℝ)| := abs_add_le _ _
-      _ ≤ 2 ^ max a b + 2 ^ max a b := add_le_add
-          (hxa.trans (Real.rpow_le_rpow_of_exponent_le one_le_two (le_max_left a b)))
-          (hya.trans (Real.rpow_le_rpow_of_exponent_le one_le_two (le_max_right a b)))
-      _ = 2 ^ max a b * 2 := by ring
+    linarith [abs_add_le (x : ℝ) y, hx.abs_le, hy.abs_le]
 
 /-- The height of a difference is at most the larger height plus `1`. -/
 theorem IsDyadicOfHeight.sub (hx : x.IsDyadicOfHeight a) (hy : y.IsDyadicOfHeight b) :

@@ -59,6 +59,13 @@ def IsPClose (P : ℕ) (x y : ℂ) : Prop :=
 
 variable {P P' : ℕ} {x y z x' y' : ℂ}
 
+/-- The defining property of `P`-closeness: `x - y` is the sum of a large error `2 ^ P * g` and a
+small error `e`. -/
+theorem isPClose_iff :
+    IsPClose P x y ↔
+      ∃ (g : GaussianInt) (e : ℂ), x - y = 2 ^ P * (g : ℂ) + e ∧ ‖e‖ ≤ ((2 : ℝ) ^ P)⁻¹ :=
+  Iff.rfl
+
 /-- `P`-closeness without the small error: `x` and `y` are `P`-close exactly when
 `x - y - 2 ^ P * g` has norm at most `2⁻ᴾ` for some Gaussian integer `g`. -/
 theorem isPClose_iff_exists_norm_sub_le :
@@ -78,7 +85,7 @@ theorem IsPClose.of_norm_sub_le (h : ‖x - y‖ ≤ ((2 : ℝ) ^ P)⁻¹) : IsP
   ⟨0, x - y, by simp, h⟩
 
 /-- Every complex number is `P`-close to itself. -/
-@[refl]
+@[refl, simp]
 theorem IsPClose.refl (x : ℂ) : IsPClose P x x :=
   .of_norm_sub_le (by simp)
 
@@ -116,14 +123,15 @@ theorem isPClose_zero (x y : ℂ) : IsPClose 0 x y :=
   isPClose_iff_exists_norm_sub_le.2 ⟨⟨round (x - y).re, round (x - y).im⟩, by
     simpa [toComplex_def'] using Complex.norm_sub_mul_round_le (x - y) one_pos⟩
 
-/-- The sum of two `P`-close pairs is `(P - 1)`-close: the small errors add, and
-`2 * 2⁻ᴾ = 2⁻⁽ᴾ⁻¹⁾` for `P ≥ 1`. For `P = 0` every pair is `0`-close. -/
+/-- The sum of two `P`-close pairs is `(P - 1)`-close. The subtraction is truncated: for `P = 0`
+the sum is `0`-close, as every pair is. -/
 theorem IsPClose.add (h : IsPClose P x y) (h' : IsPClose P x' y') :
     IsPClose (P - 1) (x + x') (y + y') := by
   obtain _ | P := P
   · exact isPClose_zero _ _
   obtain ⟨g, e, he, hle⟩ := h
   obtain ⟨g', e', he', hle'⟩ := h'
+  -- The small errors add, and `2 * 2⁻⁽ᴾ⁺¹⁾ = 2⁻ᴾ`.
   refine ⟨2 * (g + g'), e + e', ?_, (norm_add_le _ _).trans ?_⟩
   · rw [map_mul, map_add, map_ofNat, add_sub_add_comm, he, he', Nat.add_sub_cancel, pow_succ]
     ring
@@ -151,12 +159,13 @@ theorem IsPClose.trans (h : IsPClose P x y) (h' : IsPClose P y z) : IsPClose (P 
   simpa using h.add h'
 
 /-- For real numbers, `P`-closeness is closeness with an integer multiple of `2 ^ P` as large
-error and a real small error: take real parts. -/
+error and a real small error. -/
 theorem isPClose_ofReal_iff {x y : ℝ} :
     IsPClose P x y ↔ ∃ g : ℤ, |x - y - 2 ^ P * g| ≤ ((2 : ℝ) ^ P)⁻¹ := by
   rw [isPClose_iff_exists_norm_sub_le]
   constructor
-  · rintro ⟨g, hg⟩
+  · -- Take real parts.
+    rintro ⟨g, hg⟩
     refine ⟨g.re, (Complex.abs_re_le_norm _).trans_eq' ?_ |>.trans hg⟩
     rw [← Complex.ofReal_ofNat, ← Complex.ofReal_pow, Complex.sub_re, Complex.re_ofReal_mul,
       ← intCast_re]

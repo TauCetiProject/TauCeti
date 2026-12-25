@@ -85,7 +85,7 @@ theorem dyadicLE_iff {X Y : CoordTensor ℚ J} :
 
 /-- If `X` is the restriction of `Y` by matrices `A p` with dyadic entries of height at most `h`,
 then the Kronecker power `X ^ n` is the restriction of `Y ^ n` by matrices with dyadic entries of
-height at most `n h`, namely the Kronecker powers of the `A p`. -/
+height at most `n h`. -/
 theorem exists_coeff_npowRec_eq_kroneckerPi_mulVec {X Y : CoordTensor ℚ J} {h : ℝ}
     {A : ∀ p, Matrix (Fin (X.dim p)) (Fin (Y.dim p)) ℚ}
     (hA : ∀ p i j, (A p i j).IsDyadicOfHeight h) (hXY : X.coeff = kroneckerPi A *ᵥ Y.coeff)
@@ -113,8 +113,7 @@ theorem exists_coeff_npowRec_eq_kroneckerPi_mulVec {X Y : CoordTensor ℚ J} {h 
     rw [Nat.cast_succ, add_one_mul]
     exact (hB _ _ _).mul (hA _ _ _)
 
-/-- A restriction of `Y` by matrices with dyadic entries is below `Y` in the comparison, with one
-restriction at every power. -/
+/-- A restriction of `Y` by matrices with dyadic entries is below `Y` in the comparison. -/
 theorem dyadicLE_of_coeff_eq_kroneckerPi_mulVec {X Y : CoordTensor ℚ J}
     {A : ∀ p, Matrix (Fin (X.dim p)) (Fin (Y.dim p)) ℚ} (hA : ∀ p i j, (A p i j : ℝ).IsDyadic)
     (hXY : X.coeff = kroneckerPi A *ᵥ Y.coeff) : DyadicLE X Y := by
@@ -127,6 +126,7 @@ theorem dyadicLE_of_coeff_eq_kroneckerPi_mulVec {X Y : CoordTensor ℚ J}
   refine ⟨h, Eventually.of_forall fun n => ?_⟩
   obtain ⟨B, hB, hBXY⟩ := exists_coeff_npowRec_eq_kroneckerPi_mulVec
     (fun p i j => (hH p i j).mono (hh ⟨p, i, j⟩)) hXY n
+  -- One restriction suffices at every power.
   refine ⟨1, fun _ => B, ?_, fun _ p i j => by rw [mul_comm]; exact hB p i j, fun x => ?_⟩
   · rw [Nat.cast_one]
     exact Real.one_le_rpow one_le_two (by positivity)
@@ -134,7 +134,7 @@ theorem dyadicLE_of_coeff_eq_kroneckerPi_mulVec {X Y : CoordTensor ℚ J}
     rw [Fin.sum_univ_one, ← hBXY]
 
 /-- The two-error comparison is reflexive. -/
-@[refl]
+@[refl, simp]
 theorem dyadicLE_refl (X : CoordTensor ℚ J) : DyadicLE X X :=
   dyadicLE_of_coeff_eq_kroneckerPi_mulVec (A := fun p => (1 : Matrix (Fin (X.dim p)) _ ℚ))
     (fun _ i j => by rw [Matrix.one_apply]; split_ifs <;> simp)
