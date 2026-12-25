@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 -- `Function.Injective.isDomain`, pulling `IsDomain` back along an injective algebra map.
 import Mathlib.Algebra.Ring.Hom.InjSurj
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # Extension of scalars of a root pairing
@@ -74,6 +75,8 @@ can be written on `κ → S` without tensor products, see
   roots, and preserves reducedness, with no flatness hypothesis.
 * `RootPairing.rootSpan_baseChange` and `RootPairing.corootSpan_baseChange`: the root and coroot
   spans of the extension are the extensions of the root and coroot spans.
+* `RootPairing.ker_baseChange_mkQ_rootSpan`: the quotient by the root span commutes with extension
+  of scalars.
 
 ## References
 
@@ -302,6 +305,22 @@ theorem isReduced_baseChange_of_charZero [Finite ι] [IsDomain S] [CharZero S] [
 theorem rootSpan_baseChange : (P.baseChange S).rootSpan S = (P.rootSpan R).baseChange S := by
   rw [Submodule.baseChange_span, ← range_comp]
   exact congrArg (fun f ↦ span S (range f)) (funext (P.baseChange_root S)).symm
+
+/-- **The quotient by the roots commutes with extension of scalars**: the kernel of the extension of
+the projection `M → M ⧸ RΦ` is the root span of the extension. -/
+theorem ker_baseChange_mkQ_rootSpan :
+    LinearMap.ker ((P.rootSpan R).mkQ.baseChange S) = (P.baseChange S).rootSpan S := by
+  rw [LinearMap.ker_baseChange_of_surjective _ _ (Submodule.mkQ_surjective _), Submodule.ker_mkQ,
+    rootSpan_baseChange]
+
+variable {P} in
+/-- Two weights of the extension have the same image in `S ⊗ (M ⧸ RΦ)` exactly when they agree
+modulo the root span of the extension. -/
+theorem baseChange_mkQ_rootSpan_eq_iff {x y : S ⊗[R] M} :
+    (P.rootSpan R).mkQ.baseChange S x = (P.rootSpan R).mkQ.baseChange S y ↔
+      (Submodule.Quotient.mk x : (S ⊗[R] M) ⧸ (P.baseChange S).rootSpan S) =
+        Submodule.Quotient.mk y := by
+  rw [Submodule.Quotient.eq, ← ker_baseChange_mkQ_rootSpan, LinearMap.sub_mem_ker_iff]
 
 /-- The coroot span of the extension is the extension of the coroot span. -/
 theorem corootSpan_baseChange :

@@ -14,8 +14,9 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Basic
 The boundary of the edge `{0, 1}` in `Fin 5` is the complex of two points, with Euler
 characteristic `2`. The vertex map `Fin 5 → Fin 2` sending `0` to `0` and everything else to `1`
 is not injective, but it is injective on the two vertices used, so the image complex still has
-Euler characteristic `2` (`PreAbstractSimplicialComplex.eulerChar_map`). Collapsing both points to
-one vertex, by a map not injective on the vertices, gives a single point, of Euler characteristic
+Euler characteristic `2` (`PreAbstractSimplicialComplex.eulerChar_map_of_injOn`). Collapsing both
+points to one vertex, by a map not injective on the vertices, gives a single point, of Euler
+characteristic
 `1`: the injectivity hypothesis cannot be dropped.
 -/
 
@@ -43,7 +44,7 @@ theorem not_injective_squash : ¬ Function.Injective squash := fun h => by
 
 /-- Relabelling the two points by `squash` keeps the Euler characteristic `2`. -/
 theorem eulerChar_map_squash : (twoPoints.map squash).eulerChar = 2 := by
-  rw [eulerChar_map twoPoints squash, eulerChar_twoPoints]
+  rw [eulerChar_map_of_injOn, eulerChar_twoPoints]
   intro x hx y hy hxy
   have hx' := (singleton_mem_simplexBoundary.mp hx).1
   have hy' := (singleton_mem_simplexBoundary.mp hy).1
