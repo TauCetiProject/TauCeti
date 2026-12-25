@@ -49,6 +49,12 @@ word backwards, with the order of the letters reversed, exchanges the two
   of length `n` lies in `{0, …, n - 2}`, and in `{1, …, n - 1}` with positions counted from `1`.
 * `StrictMono.descentSet_comp`: relabelling the letters along a strictly monotone map preserves the
   descent set.
+* `TauCeti.descentSet_eq_empty_iff`, `TauCeti.descentSubset_eq_empty_iff`: a word has no descents
+  exactly when it is weakly increasing.
+* `TauCeti.mem_descentSet_comp_castAdd`, `TauCeti.mem_descentSet_comp_natAdd`: the descents of the
+  first `k` and of the last `l` letters of a word of length `k + l`.
+* `TauCeti.descentSubset_eq_filter_iff`: when the descent set, with positions counted from `1`, is
+  the set of the positions in `{1, …, n - 1}` with a given property.
 * `TauCeti.lt_of_mem_descentSet`: a descent `i` satisfies `i + 1 < n`.
 * `TauCeti.descentSet_standardize`: standardization preserves the descent set.
 * `TauCeti.maj_le_choose_two`, `TauCeti.maj_descentSet_le_choose_two`: the major index of a
@@ -143,6 +149,18 @@ theorem descentSet_subset_range {n : ℕ} (u : Fin n → L) :
   have := lt_of_mem_descentSet hi
   exact Finset.mem_range.mpr (by omega)
 
+/-- A word has no descents exactly when it is weakly increasing. -/
+@[simp]
+theorem descentSet_eq_empty_iff {L : Type*} [LinearOrder L] {n : ℕ} {u : Fin n → L} :
+    descentSet u = ∅ ↔ Monotone u := by
+  cases n with
+  | zero => simp [descentSet_eq_empty_of_le_one, Subsingleton.monotone]
+  | succ n =>
+    rw [Fin.monotone_iff_le_succ, Finset.eq_empty_iff_forall_notMem]
+    refine ⟨fun h i => not_lt.1 fun hi => h i (mem_descentSet_iff_succ_lt.2 hi), fun h i hi => ?_⟩
+    have hin := lt_of_mem_descentSet hi
+    exact (h ⟨i, by omega⟩).not_gt (mem_descentSet_iff_succ_lt (i := ⟨i, by omega⟩).1 hi)
+
 /-- Relabelling the letters along a strictly monotone map `f` preserves the descent set of a
 word. -/
 theorem _root_.StrictMono.descentSet_comp {L L' : Type*} [LinearOrder L] [Preorder L']
@@ -150,6 +168,19 @@ theorem _root_.StrictMono.descentSet_comp {L L' : Type*} [LinearOrder L] [Preord
     descentSet (f ∘ u) = descentSet u := by
   ext i
   simp only [mem_descentSet, Function.comp_apply, hf.lt_iff_lt]
+
+/-- The descents of the first `k` letters of a word of length `k + l` are the descents `i` of the
+word with `i + 1 < k`. -/
+theorem mem_descentSet_comp_castAdd {k l : ℕ} {u : Fin (k + l) → L} {i : ℕ} :
+    i ∈ descentSet (u ∘ Fin.castAdd l) ↔ i + 1 < k ∧ i ∈ descentSet u := by
+  simp only [mem_descentSet, Function.comp_apply, Fin.castAdd_mk]
+  exact ⟨fun ⟨h, hu⟩ => ⟨h, by omega, hu⟩, fun ⟨h, _, hu⟩ => ⟨h, hu⟩⟩
+
+/-- The descents of the last `l` letters of a word `u` of length `k + l` are the `i` for which
+`k + i` is a descent of `u`. -/
+theorem mem_descentSet_comp_natAdd {k l : ℕ} {u : Fin (k + l) → L} {i : ℕ} :
+    i ∈ descentSet (u ∘ Fin.natAdd k) ↔ k + i ∈ descentSet u := by
+  simp [mem_descentSet, add_assoc]
 
 /-- **Standardization preserves descents**: a word and its standardization have the same descent
 set. -/
@@ -185,12 +216,36 @@ theorem add_one_mem_descentSubset {n : ℕ} {u : Fin n → L} {i : ℕ} :
 theorem zero_notMem_descentSubset {n : ℕ} (u : Fin n → L) : 0 ∉ descentSubset u := by
   simp [mem_descentSubset]
 
+/-- A word has no descent positions, counted from `1`, exactly when it is weakly increasing. -/
+@[simp]
+theorem descentSubset_eq_empty_iff {L : Type*} [LinearOrder L] {n : ℕ} {u : Fin n → L} :
+    descentSubset u = ∅ ↔ Monotone u := by
+  rw [descentSubset_def, Finset.image_eq_empty, descentSet_eq_empty_iff]
+
 /-- For a word `u` of length `n`, `descentSubset u` is a subset of `{1, …, n - 1}`. -/
 theorem descentSubset_subset_Icc {n : ℕ} (u : Fin n → L) :
     descentSubset u ⊆ Finset.Icc 1 (n - 1) := fun s hs => by
   obtain ⟨i, hi, rfl⟩ := mem_descentSubset.mp hs
   have := lt_of_mem_descentSet hi
   exact Finset.mem_Icc.mpr (by omega)
+
+/-- The descent positions of `u`, counted from `1`, are the elements of `{1, …, n - 1}` satisfying
+`p` exactly when, for `i + 1 < n`, the position `i` is a descent of `u` if and only if `p (i + 1)`
+holds. -/
+theorem descentSubset_eq_filter_iff {n : ℕ} {u : Fin n → L} {p : ℕ → Prop} [DecidablePred p] :
+    descentSubset u = {s ∈ Finset.Icc 1 (n - 1) | p s} ↔
+      ∀ i, i + 1 < n → (i ∈ descentSet u ↔ p (i + 1)) := by
+  refine ⟨fun h i hi => ?_, fun h => Finset.ext fun s => ?_⟩
+  · rw [← add_one_mem_descentSubset, h, Finset.mem_filter, Finset.mem_Icc]
+    exact and_iff_right (by omega)
+  · rw [Finset.mem_filter, Finset.mem_Icc]
+    cases s with
+    | zero => simp
+    | succ i =>
+      rw [add_one_mem_descentSubset]
+      refine ⟨fun hi => ?_, fun hi => (h i (by omega)).2 hi.2⟩
+      have := lt_of_mem_descentSet hi
+      exact ⟨by omega, (h i this).1 hi⟩
 
 /-- `descentSubset u` has as many elements as `u` has descents. -/
 @[simp]
