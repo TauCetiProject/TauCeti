@@ -365,23 +365,16 @@ theorem vanKampen_eq_one_of_comp_map_inclusion_eq_one [SimplyConnectedSpace X]
         ⟨x, mem_inter hxA hxB⟩) =
       (1 : FundamentalGroup B ⟨x, hxB⟩ →* K).comp
         (FundamentalGroup.map (ContinuousMap.inclusion inter_subset_right)
-          ⟨x, mem_inter hxA hxB⟩) := by
-    refine MonoidHom.ext fun γ => ?_
-    exact (DFunLike.congr_fun hf γ).trans (MonoidHom.one_apply _).symm
-  let Q : FundamentalGroup X x →* K :=
-    vanKampenDesc hCover hA hB hAB hxA hxB f
-      (1 : FundamentalGroup B ⟨x, hxB⟩ →* K) h
-  -- `π₁(X, x)` is trivial, so `Q` is the trivial homomorphism.
-  have hQ : Q = 1 := MonoidHom.ext fun γ => by
-    rw [Subsingleton.elim γ 1, map_one, MonoidHom.one_apply]
-  -- On loops of `A`, `Q` restricts to `f` by van Kampen.
-  exact MonoidHom.ext fun γ => by
-    have hγ := vanKampenDesc_map_left hCover hA hB hAB hxA hxB f
-      (1 : FundamentalGroup B ⟨x, hxB⟩ →* K) h γ
-    have hQ' : Q ((FundamentalGroup.map (ContinuousMap.subtypeVal A) ⟨x, hxA⟩) γ) = 1 := by
-      rw [hQ]
-      rfl
-    exact hγ.symm.trans hQ'
+          ⟨x, mem_inter hxA hxB⟩) :=
+    hf.trans (MonoidHom.one_comp _).symm
+  -- `π₁(X, x)` is trivial, so `vanKampenDesc` is trivial, and it restricts to `f` on `A`.
+  exact (vanKampenDesc_comp_map_left hCover hA hB hAB hxA hxB f
+      (1 : FundamentalGroup B ⟨x, hxB⟩ →* K) h).symm.trans
+    ((congrArg (fun g : FundamentalGroup X x →* K =>
+        g.comp (FundamentalGroup.map (ContinuousMap.subtypeVal A) ⟨x, hxA⟩))
+      (Subsingleton.elim (vanKampenDesc hCover hA hB hAB hxA hxB f
+        (1 : FundamentalGroup B ⟨x, hxB⟩ →* K) h) 1)).trans
+      (MonoidHom.one_comp (FundamentalGroup.map (ContinuousMap.subtypeVal A) ⟨x, hxA⟩)))
 
 /-- **The based Seifert--van Kampen theorem.** If the interiors of `A` and `B` cover `X`, the sets
 `A`, `B` and `A ∩ B` are path connected, and all three contain the basepoint `x`, then the square
