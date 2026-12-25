@@ -136,9 +136,7 @@ end Lift
 
 section Transgression
 
-variable [U.FiniteIndex] [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N M)]
-  [ContinuousSMul (U ⧸ N.subgroupOf U) (FixedPoints.addSubgroup (N.subgroupOf U) M)]
-  (hNU : N ≤ U) (hU : IsOpen (U : Set G))
+variable [U.FiniteIndex] (hNU : N ≤ U) (hU : IsOpen (U : Set G))
 
 omit [U.FiniteIndex] in
 variable {G M N} in

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality.Subgroup
+public import TauCeti.Topology.Algebra.Group.Basic
 
 /-!
 # Conjugation on explicit first continuous cohomology
@@ -371,7 +372,7 @@ theorem explicitCoeff1_smul_of_map_smul {M' : Type uA} [AddCommGroup M'] [Topolo
 /-- `h1SubgroupOfEquiv` respects conjugation by elements of `U`. -/
 @[simp]
 theorem h1SubgroupOfEquiv_smul (N : Subgroup G) [N.Normal] {U : Subgroup G}
-    [SeparatelyContinuousMul U] (hNU : N ≤ U) (u : U) (x : H1 (N.subgroupOf U) M) :
+    (hNU : N ≤ U) (u : U) (x : H1 (N.subgroupOf U) M) :
     h1SubgroupOfEquiv G M N hNU (u • x) = (u : G) • h1SubgroupOfEquiv G M N hNU x := by
   induction x using QuotientAddGroup.induction_on with
   | _ c =>
