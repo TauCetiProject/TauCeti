@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Hahn
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Orthogonality
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Recursion
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.SpecialValues
@@ -30,6 +31,8 @@ showing that each ingredient of the definitions is needed. Recall that
   the wrong matrix entry; the raising recursion (3.5.10) at the singlet.
 * The orthogonality relations of Edmonds (3.5.3)–(3.5.4) at `½ ⊗ ½`, and the failure of the sum
   over the coupled spins without the spin `0`.
+* The Hahn form of the coefficients (Vilenkin–Klimyk, §8.5.1) at `½ ⊗ ½`, and the failure of
+  its variant without the sign `(-1)^x`.
 -/
 
 public section
@@ -211,3 +214,23 @@ example : ∑ i ∈ range 3, clebschGordan 1 1 2 1 0 i * clebschGordan 1 1 2 1 0
       (by norm_num), zero_mul, add_zero,
     clebschGordan_stretched (d₁ := 1) (d₂ := 1) (i₁ := 1) (i₂ := 0) le_rfl zero_le_one]
   norm_num [Nat.factorial, ← mul_inv]
+
+/-! ### Hahn polynomials -/
+
+/-- At `N = 1`, `n = 1`, `a = b = 0`, `x = 1`, the Hahn form of the triplet coefficient
+`(½ -½ ½ ½ | 1 0)` is `(-1)¹ √(1/2) Q₁(1; 0, 0, 1)` with `Q₁(1; 0, 0, 1) = -1`, so the sign
+`(-1)^x` and the sign of the Hahn polynomial cancel to give `1/√2`. -/
+example : clebschGordan 1 1 2 0 1 1 = 1 / Real.sqrt 2 := by
+  rw [clebschGordan_eq_hahn (N := 1) (n := 1) (x := 1) 0 0 le_rfl le_rfl,
+    TauCeti.hahn_degree_one]
+  norm_num [Nat.factorial]
+
+/-- Negative control: the sign `(-1)^x` is needed. At `N = 1`, `n = 0`, `a = b = 0`, `x = 1`, the
+Hahn form without it is `√(1/2) Q₀ = 1/√2`, while the singlet coefficient `(½ -½ ½ ½ | 0 0)` is
+`-1/√2`. -/
+example : clebschGordan 1 1 0 0 1 0 ≠ Real.sqrt (1 / 2) * TauCeti.hahn 1 0 0 0 1 := by
+  rw [clebschGordan_eq_hahn (N := 1) (n := 0) (x := 1) 0 0 zero_le_one le_rfl,
+    TauCeti.hahn_degree_zero]
+  have : 0 < (Real.sqrt 2)⁻¹ := by positivity
+  norm_num [Nat.factorial]
+  linarith
