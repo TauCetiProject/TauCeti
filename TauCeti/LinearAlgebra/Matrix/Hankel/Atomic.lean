@@ -123,20 +123,14 @@ private theorem exists_eq_C_mul_nodal
   exact ⟨q.coeff 0, fun h => hq0 (by rw [eq_C_of_natDegree_eq_zero hqdeg, h, C_0]),
     by rw [hq, mul_comm]⟩
 
-/-- If `L_m` vanishes on the multiples of `C c * nodal Z id` with `c ≠ 0`, then
-`L_m q = ∑_{x ∈ Z} q(x) L_m(ℓ_x)` for every polynomial `q`, where `ℓ_x` is the Lagrange basis
-at the points of `Z`. -/
-private theorem rieszFunctional_eq_sum_eval_mul {Z : Finset ℝ} {c : ℝ} (hc : c ≠ 0)
-    (hp : ∀ q, rieszFunctional m (C c * nodal Z id * q) = 0) (q : ℝ[X]) :
-    rieszFunctional m q = ∑ x ∈ Z, q.eval x * rieszFunctional m (Lagrange.basis Z id x) := by
-  have hnodal (t : ℝ[X]) : rieszFunctional m (nodal Z id * t) = 0 := by
-    have hcancel : C c * nodal Z id * (C c⁻¹ * t) = nodal Z id * t := by
-      rw [mul_mul_mul_comm, ← C_mul, mul_inv_cancel₀ hc, C_1, one_mul]
-    simpa only [hcancel] using hp (C c⁻¹ * t)
-  conv_lhs => rw [← modByMonic_add_div q (nodal Z id)]
-  rw [map_add, hnodal, add_zero, modByMonic_nodal_eq_interpolate Function.injective_id.injOn,
-    interpolate_apply, map_sum]
-  exact Finset.sum_congr rfl fun x _ => by rw [← smul_eq_C_mul, map_smul, smul_eq_mul, id_eq]
+/-- If `L_m` vanishes on the multiples of `C c * nodal Z id` with `c ≠ 0`, then it vanishes on
+the multiples of `nodal Z id`. -/
+private theorem rieszFunctional_nodal_mul_eq_zero {Z : Finset ℝ} {c : ℝ} (hc : c ≠ 0)
+    (hp : ∀ q, rieszFunctional m (C c * nodal Z id * q) = 0) (t : ℝ[X]) :
+    rieszFunctional m (nodal Z id * t) = 0 := by
+  have hcancel : C c * nodal Z id * (C c⁻¹ * t) = nodal Z id * t := by
+    rw [mul_mul_mul_comm, ← C_mul, mul_inv_cancel₀ hc, C_1, one_mul]
+  simpa only [hcancel] using hp (C c⁻¹ * t)
 
 /-- If the infinite Hankel matrix of `m` is positive semidefinite and its section of size `n` is
 not positive definite, then for some `r < n` the section of size `r` is positive definite and a
@@ -176,27 +170,21 @@ theorem exists_atomic_of_not_posDef {n : ℕ}
   set Z := p.roots.toFinset
   have hZr : Z.card ≤ r := by
     rwa [hpc, natDegree_C_mul hc, natDegree_nodal] at hpr
-  have hL := rieszFunctional_eq_sum_eval_mul hc (m := m) (Z := Z) fun q => hpc ▸ hp q
+  have hnodal := rieszFunctional_nodal_mul_eq_zero hc (m := m) (Z := Z) fun q => hpc ▸ hp q
+  have hinj : Set.InjOn id (Z : Set ℝ) := Function.injective_id.injOn
+  have hL (q : ℝ[X]) :
+      rieszFunctional m q = ∑ x ∈ Z, rieszFunctional m (Lagrange.basis Z id x) * q.eval x :=
+    Lagrange.apply_eq_sum_apply_basis_mul_eval (rieszFunctional m) hinj (k := q.natDegree + 1)
+      (fun t _ => hnodal t) (by omega)
   -- the weights `L_m(ℓ_x) = L_m(ℓ_x ^ 2)` are positive
   set w : ℝ → ℝ := fun x => rieszFunctional m (Lagrange.basis Z id x)
-  have hinj : Set.InjOn id (Z : Set ℝ) := Function.injective_id.injOn
-  have hw : ∀ x ∈ Z, 0 < w x := by
-    intro x hx
-    have hsq_eq : rieszFunctional m (Lagrange.basis Z id x * Lagrange.basis Z id x) = w x := by
-      rw [hL, Finset.sum_eq_single_of_mem x hx]
-      · have h1 : eval x (Lagrange.basis Z id x) = 1 := eval_basis_self (v := id) hinj hx
-        rw [eval_mul, h1, one_mul, one_mul]
-      · intro y hy hyx
-        have h0 : eval y (Lagrange.basis Z id x) = 0 := eval_basis_of_ne (v := id) hyx.symm hy
-        rw [eval_mul, h0, zero_mul, zero_mul]
-    rw [← hsq_eq]
-    refine (posDef_hankelMatrix_iff m r).mp hr _ (basis_ne_zero hinj hx) ?_
-    rw [degree_basis hinj hx, Nat.cast_lt]
-    have := Finset.card_pos.mpr ⟨x, hx⟩
-    omega
+  have hw : ∀ x ∈ Z, 0 < w x := fun x hx =>
+    Lagrange.apply_basis_pos (rieszFunctional m) hinj (k := Z.card) (fun t _ => hnodal t)
+      (by omega) (fun q hq0 hq => (posDef_hankelMatrix_iff m r).mp hr q hq0
+        ((natDegree_lt_iff_degree_lt hq0).mp (by omega))) hx
   have hmk : m = fun k => ∑ x ∈ Z, w x * x ^ k := funext fun k => by
     rw [← rieszFunctional_X_pow m k, hL]
-    exact Finset.sum_congr rfl fun x _ => by rw [eval_X_pow, mul_comm]
+    exact Finset.sum_congr rfl fun x _ => by rw [eval_X_pow]
   refine ⟨Z, w, hZr.trans_lt hrn, hw, fun k => congrFun hmk k, fun N => ?_⟩
   rw [hmk]
   exact rank_hankelMatrix_sum_mul_pow hw N

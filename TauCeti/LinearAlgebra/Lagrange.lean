@@ -43,7 +43,11 @@ node, and adding its own label to the nodes does not change it. Mapping coeffici
 ring homomorphism maps the nodes of nodal and Lagrange basis polynomials, so interpolation at
 real nodes can be computed over `ℂ`. Over a field the
 interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z` satisfies
-`(X - z) q = 1 - p / p(z)`, which gives its interpolation error exactly.
+`(X - z) q = 1 - p / p(z)`, which gives its interpolation error exactly. A linear functional `L`
+on `F[X]` that annihilates `p` times the polynomials of degree less than `k` is computed exactly, in
+degree less than `#s + k`, by the interpolatory rule with the weights `L ℓ_i` of the Lagrange basis
+polynomials; for `k = #s` this is a Gauss rule, whose weights are positive when `L` is positive on
+squares.
 
 ## Main results
 
@@ -111,6 +115,11 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   errs by exactly the nodal polynomial.
 * `Lagrange.modByMonic_nodal_eq_interpolate`: for `v` injective on `s`, the remainder
   `f %ₘ nodal s v` is the interpolant of `f` at the nodes.
+* `Lagrange.apply_eq_sum_apply_basis_mul_eval` and `Lagrange.apply_basis_pos`: if a linear
+  functional `L` on `F[X]` annihilates `nodal s v` times every polynomial of degree less than `k`,
+  the rule `∑ i ∈ s, L (basis s v i) * q(v i)` computes `L q` for `deg q < #s + k`; if moreover
+  `#s ≤ k + 1` and `L` is positive on the squares of the nonzero polynomials of degree less than
+  `#s`, its weights are positive.
 * `Lagrange.exists_map_eq_prod_prod_erase_sub_mul_eval_interpolate`: the product of all the
   differences `v i - v j`, `i ≠ j`, clears the denominators of the values of the interpolant of
   data coming from a commutative ring; for integer data,
@@ -147,6 +156,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
 
 * S. Bossoney and M. Troyanov, *A direct approach to Hermite interpolation*, arXiv:2607.17998,
   eqs. (4.3)–(4.4): the interpolation error of a Cauchy kernel.
+* W. Gautschi, *Orthogonal Polynomials: Computation and Approximation*, Oxford University Press,
+  2004, Theorems 1.45–1.46, pp. 21–23: exactness and positivity of interpolatory and Gauss rules.
 * J.-L. Lagrange, *Leçons élémentaires sur les mathématiques* (1795), Lecture V (Lagrange
   interpolation and residue identities).
 * L. Alpöge, `New.DiscreteSeries.sum_eval_div_sub_mul_eval_derivative_nodal` in
@@ -646,6 +657,44 @@ theorem modByMonic_nodal_eq_interpolate (hv : Set.InjOn v s) (f : F[X]) :
     degree_nodal) fun i hi ↦ ?_
   conv_rhs => rw [← modByMonic_add_div f (nodal s v)]
   rw [eval_add, eval_mul, eval_nodal_at_node hi, zero_mul, add_zero]
+
+/-- **Interpolatory quadrature for a linear functional** (compare Gautschi, Theorem 1.45). Let
+`L` be a linear functional on `F[X]` and `v` injective on `s`. If `L` annihilates the products of
+the node polynomial `nodal s v` with the polynomials of degree less than `k`, then the rule with
+the nodes `v i` and the weights `L (basis s v i)` is exact for every polynomial of degree less
+than `#s + k`. For `k = #s` this is the exactness of a Gauss rule. -/
+theorem apply_eq_sum_apply_basis_mul_eval (L : F[X] →ₗ[F] F) (hv : Set.InjOn v s) {k : ℕ}
+    (hL : ∀ r : F[X], r.natDegree < k → L (nodal s v * r) = 0) {q : F[X]}
+    (hq : q.natDegree < #s + k) :
+    L q = ∑ i ∈ s, L (Lagrange.basis s v i) * q.eval (v i) := by
+  have hdiv : L (nodal s v * (q /ₘ nodal s v)) = 0 := by
+    rcases lt_or_ge q.natDegree #s with h | h
+    · rw [(divByMonic_eq_zero_iff nodal_monic).2
+        (degree_lt_degree (h.trans_eq natDegree_nodal.symm)), mul_zero, map_zero]
+    · exact hL _ (by rw [natDegree_divByMonic _ nodal_monic, natDegree_nodal]; omega)
+  conv_lhs => rw [← modByMonic_add_div q (nodal s v)]
+  rw [map_add, hdiv, add_zero, modByMonic_nodal_eq_interpolate hv, interpolate_apply, map_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [← smul_eq_C_mul, map_smul, smul_eq_mul, mul_comm]
+
+/-- **Positivity of the weights of a Gauss rule for a linear functional** (compare Gautschi,
+Theorem 1.46). Let `L` be a linear functional on `F[X]`, positive on the squares of the nonzero
+polynomials of degree less than `#s`, and `v` injective on `s`. If `L` annihilates the products of
+`nodal s v` with the polynomials of degree less than `k`, where `#s ≤ k + 1`, then every weight
+`L (basis s v i)` is positive. -/
+theorem apply_basis_pos [LT F] (L : F[X] →ₗ[F] F)
+    (hv : Set.InjOn v s) {k : ℕ} (hL : ∀ r : F[X], r.natDegree < k → L (nodal s v * r) = 0)
+    (hk : #s ≤ k + 1) (hpos : ∀ r : F[X], r ≠ 0 → r.natDegree < #s → 0 < L (r * r)) {i : ι}
+    (hi : i ∈ s) : 0 < L (Lagrange.basis s v i) := by
+  have hdeg := natDegree_basis hv hi
+  have hs : 0 < #s := card_pos.2 ⟨i, hi⟩
+  -- the rule is exact for `basis s v i * basis s v i`, so the weight is `L` of this square
+  have h := apply_eq_sum_apply_basis_mul_eval L hv hL
+    (q := Lagrange.basis s v i * Lagrange.basis s v i)
+    (natDegree_mul_le.trans_lt (by rw [hdeg]; omega))
+  rw [sum_eq_single i (fun j hj hji ↦ by rw [eval_mul, eval_basis_of_ne hji.symm hj, zero_mul,
+    mul_zero]) (absurd hi), eval_mul, eval_basis_self hv hi, mul_one, mul_one] at h
+  exact h ▸ hpos _ (basis_ne_zero hv hi) (by omega)
 
 end Interpolate
 
