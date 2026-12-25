@@ -147,9 +147,7 @@ theorem exists_mem_smul_top_le_span_range [Module.Projective A V] [Module.Finite
       (N := K ⊗[A] V →ₗ[K] K ⊗[A] V) S (LinearMap.baseChangeHom A K V V)).mpr htop)
   refine ⟨d, hd, fun x hx ↦ ?_⟩
   obtain ⟨y, -, rfl⟩ := hx
-  rw [← Submodule.Quotient.mk_eq_zero, DistribSMul.toLinearMap_apply,
-    Submodule.Quotient.mk_smul]
-  exact hdt (x := Submodule.Quotient.mk y)
+  exact (Module.isTorsionBy_quotient_iff _ d).mp hdt y
 
 end Ring
 
