@@ -84,13 +84,13 @@ theorem IsFreeGradedCommutative.homotopic_trans [CharZero K]
       mul_eq_negOnePow_smul_mul_of_mem_trivSqZeroExtGrading)
     (tensorEdgeRestriction hA 1 0) (tensorEdgeRestriction_surjective hA 1 0)
     (tensorEdgeRestriction_cohomologyMap_bijective hA 1 0)
-    (DGAlgHom.fiberProductLift H₁ H₂ (h₁.trans h₁'.symm))
+    (DGAlgHom.pullbackLift H₁ H₂ (h₁.trans h₁'.symm))
   have hΦ₁ : (tensorEval (isDGAlgebra_gradedTensorGrading hA (isDGAlgebra K)) 0).comp Φ = H₁ := by
-    rw [← fiberProductFst_comp_tensorEdgeRestriction hA 1 0, DGAlgHom.comp_assoc, hΦ,
-      DGAlgHom.fiberProductFst_comp_fiberProductLift]
+    rw [← pullbackFst_comp_tensorEdgeRestriction hA 1 0, DGAlgHom.comp_assoc, hΦ,
+      DGAlgHom.pullbackFst_comp_pullbackLift]
   have hΦ₂ : (dgTensorMap (tensorEval hA 1) (DGAlgHom.id (isDGAlgebra K))).comp Φ = H₂ := by
-    rw [← fiberProductSnd_comp_tensorEdgeRestriction hA 1 0, DGAlgHom.comp_assoc, hΦ,
-      DGAlgHom.fiberProductSnd_comp_fiberProductLift]
+    rw [← pullbackSnd_comp_tensorEdgeRestriction hA 1 0, DGAlgHom.comp_assoc, hΦ,
+      DGAlgHom.pullbackSnd_comp_pullbackLift]
   -- The ends of its diagonal are the corners `(0, 0)` and `(1, 1)`.
   refine DGAlgHom.homotopic_iff.2 ⟨(tensorDiagonal hA).comp Φ, ?_, ?_⟩
   · rw [← DGAlgHom.comp_assoc, tensorEval_comp_tensorDiagonal, DGAlgHom.comp_assoc, hΦ₁, h₀]

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Algebra.FiberProduct
+public import TauCeti.Algebra.Homology.DG.Algebra.Pullback
 public import TauCeti.AlgebraicTopology.RationalHomotopy.Polynomial.Homotopy
 
 import TauCeti.AlgebraicTopology.RationalHomotopy.PathObject
@@ -168,8 +168,8 @@ theorem exists_tensorEval_eq_and_firstEval_eq (a b : K) (p q : PolynomialInterva
 interval which agree at the common corner `(a, b)`. -/
 noncomputable def edgeRestriction (a b : K) :
     DGAlgHom (isDGAlgebra_gradedTensorGrading (isDGAlgebra K) (isDGAlgebra K))
-      (DGAlgHom.isDGAlgebra_fiberProduct (eval a) (eval b)) :=
-  DGAlgHom.fiberProductLift (tensorEval (isDGAlgebra K) b) (firstEval a)
+      (DGAlgHom.isDGAlgebra_pullback (eval a) (eval b)) :=
+  DGAlgHom.pullbackLift (tensorEval (isDGAlgebra K) b) (firstEval a)
     (eval_comp_tensorEval_eq_eval_comp_firstEval a b)
 
 /-- The restriction to two adjacent edges is the pair of the two coordinate evaluations. -/
@@ -182,15 +182,15 @@ theorem coe_edgeRestriction_apply (a b : K)
 
 /-- The first component of the edge restriction evaluates the second coordinate. -/
 @[simp]
-theorem fiberProductFst_comp_edgeRestriction (a b : K) :
-    ((eval a).fiberProductFst (eval b)).comp (edgeRestriction a b) =
+theorem pullbackFst_comp_edgeRestriction (a b : K) :
+    ((eval a).pullbackFst (eval b)).comp (edgeRestriction a b) =
       tensorEval (isDGAlgebra K) b := by
   simp [edgeRestriction]
 
 /-- The second component of the edge restriction evaluates the first coordinate. -/
 @[simp]
-theorem fiberProductSnd_comp_edgeRestriction (a b : K) :
-    ((eval a).fiberProductSnd (eval b)).comp (edgeRestriction a b) = firstEval a := by
+theorem pullbackSnd_comp_edgeRestriction (a b : K) :
+    ((eval a).pullbackSnd (eval b)).comp (edgeRestriction a b) = firstEval a := by
   simp [edgeRestriction]
 
 /-- The restriction of forms on the polynomial square to two adjacent edges is surjective, in
@@ -198,14 +198,14 @@ arbitrary characteristic. -/
 theorem edgeRestriction_surjective (a b : K) : Function.Surjective (edgeRestriction a b) := by
   rintro ⟨⟨p, q⟩, hpq⟩
   obtain ⟨z, hz₁, hz₂⟩ :=
-    exists_tensorEval_eq_and_firstEval_eq a b p q (DGAlgHom.mem_fiberProduct.1 hpq)
+    exists_tensorEval_eq_and_firstEval_eq a b p q (DGAlgHom.mem_pullback.1 hpq)
   exact ⟨z, Subtype.ext (by rw [coe_edgeRestriction_apply, hz₁, hz₂])⟩
 
 /-- In characteristic zero the restriction of forms on the polynomial square to two adjacent edges
 is a quasi-isomorphism. -/
 theorem edgeRestriction_cohomologyMap_bijective [CharZero K] (a b : K) :
     Function.Bijective (edgeRestriction a b).cohomologyMap :=
-  DGAlgHom.fiberProductLift_cohomologyMap_bijective
+  DGAlgHom.pullbackLift_cohomologyMap_bijective
     (fun c ↦ ⟨algebraMap K _ c, by rw [AlgHomClass.commutes, Algebra.algebraMap_self_apply]⟩)
     (eval_cohomologyMap_bijective b)
     (tensorEval_cohomologyMap_bijective (isDGAlgebra K) b) _ _
@@ -268,8 +268,8 @@ elements of `A ⊗ Λ(t, dt)` which agree at the common corner `(a, b)`. -/
 noncomputable def tensorEdgeRestriction (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
     DGAlgHom (isDGAlgebra_gradedTensorGrading
         (isDGAlgebra_gradedTensorGrading hA (isDGAlgebra K)) (isDGAlgebra K))
-      ((tensorEval hA a).isDGAlgebra_fiberProduct (tensorEval hA b)) :=
-  DGAlgHom.fiberProductLift (tensorEval (isDGAlgebra_gradedTensorGrading hA (isDGAlgebra K)) b)
+      ((tensorEval hA a).isDGAlgebra_pullback (tensorEval hA b)) :=
+  DGAlgHom.pullbackLift (tensorEval (isDGAlgebra_gradedTensorGrading hA (isDGAlgebra K)) b)
     (dgTensorMap (tensorEval hA a) (DGAlgHom.id (isDGAlgebra K)))
     (tensorEval_comp_dgTensorMap_id (tensorEval hA a) b).symm
 
@@ -287,15 +287,15 @@ theorem coe_tensorEdgeRestriction_apply (hA : IsDGAlgebra 𝒜 dA) (a b : K)
 
 /-- The first component of the edge restriction evaluates the second coordinate. -/
 @[simp]
-theorem fiberProductFst_comp_tensorEdgeRestriction (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
-    ((tensorEval hA a).fiberProductFst (tensorEval hA b)).comp (tensorEdgeRestriction hA a b) =
+theorem pullbackFst_comp_tensorEdgeRestriction (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
+    ((tensorEval hA a).pullbackFst (tensorEval hA b)).comp (tensorEdgeRestriction hA a b) =
       tensorEval (isDGAlgebra_gradedTensorGrading hA (isDGAlgebra K)) b := by
   simp [tensorEdgeRestriction]
 
 /-- The second component of the edge restriction evaluates the first coordinate. -/
 @[simp]
-theorem fiberProductSnd_comp_tensorEdgeRestriction (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
-    ((tensorEval hA a).fiberProductSnd (tensorEval hA b)).comp (tensorEdgeRestriction hA a b) =
+theorem pullbackSnd_comp_tensorEdgeRestriction (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
+    ((tensorEval hA a).pullbackSnd (tensorEval hA b)).comp (tensorEdgeRestriction hA a b) =
       dgTensorMap (tensorEval hA a) (DGAlgHom.id (isDGAlgebra K)) := by
   simp [tensorEdgeRestriction]
 
@@ -304,7 +304,7 @@ arbitrary characteristic. -/
 theorem tensorEdgeRestriction_surjective (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
     Function.Surjective (tensorEdgeRestriction hA a b) := by
   rintro ⟨⟨p, q⟩, hpq⟩
-  rw [DGAlgHom.mem_fiberProduct] at hpq
+  rw [DGAlgHom.mem_pullback] at hpq
   let ι := dgTensorIncludeLeft hA (isDGAlgebra K)
   let ι₁ := dgTensorIncludeLeft (isDGAlgebra_gradedTensorGrading hA (isDGAlgebra K))
     (isDGAlgebra K)
@@ -330,7 +330,7 @@ theorem tensorEdgeRestriction_surjective (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
 is a quasi-isomorphism. -/
 theorem tensorEdgeRestriction_cohomologyMap_bijective [CharZero K] (hA : IsDGAlgebra 𝒜 dA)
     (a b : K) : Function.Bijective (tensorEdgeRestriction hA a b).cohomologyMap :=
-  DGAlgHom.fiberProductLift_cohomologyMap_bijective (tensorEval_surjective hA b)
+  DGAlgHom.pullbackLift_cohomologyMap_bijective (tensorEval_surjective hA b)
     (tensorEval_cohomologyMap_bijective hA b) (tensorEval_cohomologyMap_bijective _ b) _ _
 
 end Coefficients
