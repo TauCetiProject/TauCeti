@@ -188,9 +188,9 @@ theorem residueProductPairing_loopAdjoint_congruenceLoopExpEquiv
   convert hinv.map (residueProductPairing R 𝔤 Φ u)
     (isLocallyConstant_residueProductPairing R 𝔤 Φ u).continuous using 1
   funext n
-  rw [Function.comp_apply, Function.comp_apply, LinearMap.flip_apply, map_smul,
-    LinearMap.smul_apply, (lieInvariant_residueProductPairing R 𝔤 hΦ).apply_ad_pow_apply, map_smul,
-    LieSubmodule.coe_neg, map_neg (tangentToCurrent R H)]
+  simp only [Function.comp_apply, LinearMap.flip_apply, map_smul,
+    (lieInvariant_residueProductPairing R 𝔤 hΦ).apply_ad_pow_apply, LieSubmodule.coe_neg,
+    map_neg (tangentToCurrent R H)]
 
 /-- **The congruence subgroups preserve invariant forms.** Over a `ℚ`-algebra, every loop in
 `K_N(R)`, `N ≥ 1`, preserves every form on the Lie algebra which is invariant under the bracket. No
@@ -233,8 +233,7 @@ private theorem ad_pow_succ_ofProd (u w : C) (z : Z) (n : ℕ) :
   induction n with
   | zero => simp [hone]
   | succ n ih =>
-    rw [pow_succ', mul_apply_eq_comp, ih, LieAlgebra.ad_apply, hone, pow_succ' _ (n + 1),
-      mul_apply_eq_comp, LieAlgebra.ad_apply]
+    simp only [pow_succ' _ (n + 1), mul_apply_eq_comp, ih, LieAlgebra.ad_apply, hone]
 
 include hΦ hΦs in
 /-- The central coordinate of the action of `exp d` on the central extension, as a series. -/
@@ -257,9 +256,10 @@ private theorem hasSum_residuePairing_ad_pow [TopologicalSpace R] [NeZero N] (d 
     (isLocallyConstant_residueProductPairing_left R 𝔤 Φ w).continuous using 1
   funext n
   rw [residuePairing_eq_neg_swap R 𝔤 hΦs, residuePairing_eq_residueProductPairing,
-    (isSymm_residueProductPairing R 𝔤 hΦs).eq, Function.comp_apply, LinearMap.flip_apply, map_smul,
-    LinearMap.smul_apply, (lieInvariant_residueProductPairing R 𝔤 hΦ).apply_ad_pow_apply,
-    LieSubmodule.coe_neg, map_neg, neg_neg, map_neg, map_neg, LinearMap.neg_apply, smul_eq_mul]
+    (isSymm_residueProductPairing R 𝔤 hΦs).eq]
+  simp only [Function.comp_apply, LinearMap.flip_apply, map_smul, smul_eq_mul]
+  rw [(lieInvariant_residueProductPairing R 𝔤 hΦ).apply_ad_pow_apply]
+  simp only [LieSubmodule.coe_neg, map_neg, neg_neg, LinearMap.neg_apply]
 
 /-- **The action of an exponential on the central extension.** For a tangent vector `d` divisible by
 `t ^ N`, `N ≥ 1`, with current `u`, the lift of the loop `exp d` to the residue central extension is
@@ -286,9 +286,9 @@ theorem hasSum_loopLift_congruenceLoopExpEquiv [NeZero N] (d : 𝔩[N])
     (ofTwoCocycle.ofProdContinuousLinearEquiv c).continuous
   convert h using 1
   · funext n
-    rw [ad_pow_succ_ofProd, ← of_smul, Prod.smul_mk,
+    simp only [ad_pow_succ_ofProd, ← of_smul, Prod.smul_mk,
       ← (TrivialLieModule.equiv R C R).symm.map_smul, smul_eq_mul, Function.comp_apply,
-      Function.comp_apply, ofTwoCocycle.coe_ofProdContinuousLinearEquiv]
+      ofTwoCocycle.coe_ofProdContinuousLinearEquiv]
   · simp only [range_one, sum_singleton, Nat.factorial_zero, Nat.cast_one, inv_one, map_one,
       one_smul, pow_zero, one_apply_eq_self, ← coe_ofProdLinearEquiv,
       ofTwoCocycle.coe_ofProdContinuousLinearEquiv, ← map_sub, Prod.mk_sub_mk, add_sub_cancel_left]

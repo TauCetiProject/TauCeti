@@ -368,6 +368,7 @@ noncomputable def twistIso (c : Discrete H) {X Y : ModuleCat.{v} A} (e : X ≃+ 
       map_smul' t x := by
         obtain ⟨x, rfl⟩ := a.exists_twistElem_eq c x
         rw [smul_twistElem]
+        -- `twistElem` is the identity of the underlying abelian group, by definition.
         exact (he _ x).trans (by rw [RingEquiv.apply_symm_apply]; rfl)
       left_inv := e.left_inv
       right_inv := e.right_inv }

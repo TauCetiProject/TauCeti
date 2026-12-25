@@ -139,9 +139,8 @@ theorem toConvLieHom_mapValue (phi : B →ₐ[R] C)
     (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
     toConvLieHom (mapValue (A := A) phi d) = phi.convPostcomp (toConvLieHom d) := by
   refine ofConv_injective (LinearMap.ext fun a ↦ ?_)
-  rw [ofConv_toConvLieHom_apply, mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
-    AlgHom.convPostcomp_apply_ofConv, LinearMap.comp_apply, ofConv_toConvLieHom_apply,
-    AlgHom.toLinearMap_apply]
+  simp only [ofConv_toConvLieHom_apply, mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
+    AlgHom.convPostcomp_apply_ofConv, LinearMap.comp_apply, AlgHom.toLinearMap_apply]
 
 end ConvolutionElement
 

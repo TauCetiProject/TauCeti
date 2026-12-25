@@ -432,13 +432,14 @@ theorem finite_restrictScalars_of_denseRange {B : Type u'} [Ring B] {f : B →+*
     Module.Finite B ((ModuleCat.restrictScalars f).obj M) := by
   rw [discreteModules_iff_isOpen] at hM
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := M)
+  -- The restriction has the same underlying abelian group as `M`, by definition.
   refine ⟨⟨s, eq_top_iff.2 fun (m : M) _ ↦ ?_⟩⟩
   induction hs ▸ Submodule.mem_top (x := m) using Submodule.closure_induction with
   | zero => exact zero_mem _
   | add x y _ _ hx hy => exact add_mem (hx trivial) (hy trivial)
   | smul_mem x m hm =>
     obtain ⟨b, hb⟩ := hf.exists_mem_open (hM m (x • m)) ⟨x, rfl⟩
-    rw [← (hb : f b • m = x • m)]
+    rw [← (hb : f b • m = x • m), ← ModuleCat.restrictScalars.smul_def']
     exact Submodule.smul_mem _ b (Submodule.subset_span hm)
 
 /-- Restriction of scalars along a continuous ring homomorphism, as a functor between the

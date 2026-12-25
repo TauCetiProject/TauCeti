@@ -175,15 +175,11 @@ private theorem congruenceAction_ι_smul (d : 𝔩[N]) (x : ofTwoCocycle c) (v :
     refine key.trans (Finset.sum_congr rfl fun i _ ↦ ?_)
     rw [map_smul, smul_assoc, algebraMap_smul]
     rfl -- the two sides differ by the local definitions of `f`, `g` and `û`
-  · simp only [g]
-    rw [hf, pow_succ', mul_apply_eq_comp, LieAlgebra.ad_apply, LieHom.map_lie,
-      LieRing.of_associative_ring_bracket, map_sub, map_mul, map_mul, sub_add_cancel]
-  · have hj : (f ^ j) v ∈ W := by
-      induction j with
-      | zero => exact hvW
-      | succ j ih =>
-        rw [pow_succ', mul_apply_eq_comp, congruenceLieAction_apply]
-        exact hstab _ (tangentToCurrent_mem_orderSubmodule_iff.2 d.property) _ ih
+  · simp only [g, hf, pow_succ', mul_apply_eq_comp, LieAlgebra.ad_apply, LieHom.map_lie,
+      LieRing.of_associative_ring_bracket, map_sub, map_mul, sub_add_cancel]
+  · have hj : (f ^ j) v ∈ W := Module.End.pow_apply_mem_of_forall_mem j (fun w hw ↦ by
+      rw [congruenceLieAction_apply]
+      exact hstab _ (tangentToCurrent_mem_orderSubmodule_iff.2 d.property) _ hw) v hvW
     have h := (hk i hi).1 _ hj
     rw [map_smul, smul_assoc, algebraMap_smul, smul_eq_zero_iff_right (by positivity)] at h
     simpa only [g, Algebra.lsmul_apply] using h
@@ -296,7 +292,8 @@ theorem congruenceInvariant_of_discreteModules_of_finite {M : ModuleCat.{v} Û}
     leftLinearSmoothModulesEquivalenceFunctor αL βL hαβ hβ
   let M' : (discreteModules.{v} Û).FullSubcategory := ⟨M, hM⟩
   have : Module.Finite U (e.inverse.obj M').obj := by
-    -- The inverse of the equivalence restricts scalars along `U → Û`, which has dense range.
+    -- The inverse of the equivalence restricts scalars along `U → Û`, which has dense range. By
+    -- definition it does not change the underlying abelian group.
     have := finite_restrictScalars_of_denseRange (f := (toCompletedEnveloping Φ hΦ hΦs a).toRingHom)
       (denseRange_toCompletedEnveloping Φ hΦ hΦs a) hM
     let f : (ModuleCat.restrictScalars (toCompletedEnveloping Φ hΦ hΦs a).toRingHom).obj M →ₗ[U]

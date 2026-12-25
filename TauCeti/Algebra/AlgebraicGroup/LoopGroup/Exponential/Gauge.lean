@@ -150,15 +150,10 @@ theorem adDerivation_congruenceLoopExpEquiv_sub_mem (hN : N ≠ 0) (d : 𝔩[N])
         (congruenceLoopExpEquiv k H R hN d : WithConv (H →ₐ[k] R⟦X⟧))) A -
       ∑ n ∈ range K, algebraMap ℚ k (n ! : ℚ)⁻¹ •
         (LieAlgebra.ad k _ (d : Derivation k H (CounitAlgebra k H R⟦X⟧)) ^ n) A ∈ 𝔩[M] := by
-  -- The derivation `0` is `0 • 0`, so its logarithmic derivatives and derivatives vanish.
-  have hD (D : Derivation k R⟦X⟧ R⟦X⟧) : (0 : R⟦X⟧) • D = 0 := zero_smul _ D
-  have h1 := Derivation.pointRightLogDeriv_smul (0 : Derivation k R⟦X⟧ R⟦X⟧) 0
-    (congruenceLoopExpEquiv k H R hN d : WithConv (H →ₐ[k] R⟦X⟧))
-  have h2 := Derivation.smul_tangentDeriv (0 : Derivation k R⟦X⟧ R⟦X⟧) (0 : R⟦X⟧)
-    (d : Derivation k H (CounitAlgebra k H R⟦X⟧))
-  rw [hD, zero_smul] at h1 h2
+  -- The gauge action for the derivation `0` is the adjoint action.
   have key := pointGauge_congruenceLoopExpEquiv_sub_mem 0 hN d A hK
-  rw [Derivation.pointGauge_def, h1, h2, sub_zero, sub_zero] at key
+  simp only [Derivation.pointGauge_def, Derivation.zero_pointRightLogDeriv,
+    Derivation.zero_tangentDeriv, LinearMap.zero_apply, sub_zero] at key
   have hK' := add_mem key (Submodule.smul_of_tower_mem (𝔩[M]).toSubmodule
     (algebraMap ℚ k (K ! : ℚ)⁻¹) (ad_pow_apply_mem_congruenceTangent_span_X_pow hK d A))
   have hsum : A + ∑ n ∈ range K, algebraMap ℚ k ((n + 1)! : ℚ)⁻¹ •
