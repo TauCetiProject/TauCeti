@@ -14,9 +14,10 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 # Regularity of inversion on the set of invertible operators
 
 Between Banach spaces the invertible operators form an open set on which inversion is smooth
-(`ContinuousLinearMap.IsInvertible.contDiffAt_map_inverse`). Without completeness this set need not
-be open, but inversion is still smooth within it: it is locally bounded there, and
-`A⁻¹ - B⁻¹ = A⁻¹ (B - A) B⁻¹` (`ContinuousLinearMap.IsInvertible.inverse_sub_inverse`).
+(`ContinuousLinearMap.IsInvertible.contDiffAt_map_inverse`, and `ContDiffOn.clm_inverse` for
+families of operators). Without completeness this set need not be open, but inversion is still
+smooth within it: it is locally bounded there, and `A⁻¹ - B⁻¹ = A⁻¹ (B - A) B⁻¹`
+(`ContinuousLinearMap.IsInvertible.inverse_sub_inverse`).
 
 ## Main results
 
