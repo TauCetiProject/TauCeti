@@ -20,8 +20,8 @@ element `ξ` attached to `ε` generates the kernel of Fontaine's map. Then `G` a
 `B⁺_max` (`TauCeti.Perfectoid.AMax.mulSemiringAction`,
 `TauCeti.Perfectoid.BMaxPlus.mulSemiringAction`), and this file proves that the comparison maps
 `A_cris → A_max` and `B⁺_cris → B⁺_max` and the Frobenius factorizations `A_max → A_cris` and
-`B⁺_max → B⁺_cris` are equivariant for these actions and the actions `ACris.Principal.galoisAction` and
-`BCrisPlus.Principal.galoisAction`.
+`B⁺_max → B⁺_cris` are equivariant for these actions and the actions
+`ACris.Principal.galoisAction` and `BCrisPlus.Principal.galoisAction`.
 
 Let `K` be a field between `ℚ_p` and `PadicAlgCl p`, let `G_K = Gal(PadicAlgCl p / K)`, and let `ε`
 be a compatible system of primitive `p`-power roots of unity in `𝓞_ℂ_[p]`. Then `ξ` generates the
@@ -105,7 +105,8 @@ theorem toBMaxPlus_galoisAction (g : G) (x : BCrisPlus.Principal p (xi p ε)) :
     toBMaxPlus p ε (BCrisPlus.Principal.galoisAction hker g x) =
       BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) g (toBMaxPlus p ε x) := by
   refine RingHom.congr_fun
-    (f := (toBMaxPlus p ε).comp (BCrisPlus.Principal.galoisAction hker g : _ →+* BCrisPlus.Principal p (xi p ε)))
+    (f := (toBMaxPlus p ε).comp
+      (BCrisPlus.Principal.galoisAction hker g : _ →+* BCrisPlus.Principal p (xi p ε)))
     (g := (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) g).comp (toBMaxPlus p ε)) ?_ x
   exact IsLocalization.ringHom_ext (Submonoid.powers (p : ACris.Principal p (xi p ε)))
     (RingHom.ext fun a ↦ by simp)
@@ -130,8 +131,9 @@ theorem frobeniusToBCrisPlusPrincipal_mapMonoidHom (g : G) (y : BMaxPlus p ε) :
     frobeniusToBCrisPlusPrincipal p ε (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) g y) =
       BCrisPlus.Principal.galoisAction hker g (frobeniusToBCrisPlusPrincipal p ε y) := by
   refine RingHom.congr_fun
-    (f := (frobeniusToBCrisPlusPrincipal p ε).comp (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) g))
-    (g := (BCrisPlus.Principal.galoisAction hker g : BCrisPlus.Principal p (xi p ε) →+* BCrisPlus.Principal p (xi p ε)).comp
+    (f := (frobeniusToBCrisPlusPrincipal p ε).comp
+      (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) g))
+    (g := (BCrisPlus.Principal.galoisAction hker g : _ →+* BCrisPlus.Principal p (xi p ε)).comp
       (frobeniusToBCrisPlusPrincipal p ε)) ?_ y
   exact IsLocalization.ringHom_ext (Submonoid.powers (p : AMax p ε))
     (RingHom.ext fun a ↦ by simp [frobeniusToACrisPrincipal_mapMonoidHom hker])

@@ -81,67 +81,82 @@ local notation "BPrin" => Localization.Away (p : Dhat)
 local notation "φAPrin" => periodPDEnvelopeCompletion.wittFrobenius p S (xi p ε)
 local notation "φBPrin" => Localization.awayNatCastMap p φAPrin
 
-/-- `toAMax` and `frobeniusToACrisPrincipal` restrict to inverse ring isomorphisms
+section CrystallineCarrier
+
+open scoped ACris
+
+variable {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
+  [IsAdicComplete (Ideal.span {(p : R)}) R] {e : PreTilt R p}
+  (he : RingHom.ker (_root_.WittVector.fontaineTheta R p) = Ideal.span {xi p e})
+
+local notation "φA" => ACris.wittFrobenius p (R := R)
+local notation "φB" => BCrisPlus.wittFrobenius p (R := R)
+
+/-- `ACris.toAMax` and `frobeniusToACris` restrict to inverse ring isomorphisms
 `A_cris^{φ=1} ≃+* A_max^{φ=1}`. -/
 noncomputable def aMaxFrobeniusEqLocusEquiv :
-    (φAPrin).eqLocus (RingHom.id Dhat) ≃+* (AMax.frobenius p ε).eqLocus (RingHom.id (AMax p ε)) :=
-  (toAMax p ε).toRingHom.eqLocusIdEquivOfFactor (frobeniusToACrisPrincipal p ε)
-    (RingHom.ext (toAMax_frobeniusToACrisPrincipal p ε))
-    (RingHom.ext (frobeniusToACrisPrincipal_toAMax p ε))
+    (φA).eqLocus (RingHom.id (ACris p R)) ≃+*
+      (AMax.frobenius p e).eqLocus (RingHom.id (AMax p e)) :=
+  (ACris.toAMax p he).toRingHom.eqLocusIdEquivOfFactor (frobeniusToACris p he)
+    (RingHom.ext (toAMax_frobeniusToACris p he))
+    (RingHom.ext (frobeniusToACris_toAMax p he))
 
-/-- Coercion of `aMaxFrobeniusEqLocusEquiv p ε y` to `AMax p ε` is `toAMax p ε y`. -/
+/-- Coercion of `aMaxFrobeniusEqLocusEquiv p he y` to `AMax p e` is `ACris.toAMax p he y`. -/
 @[simp]
-theorem coe_aMaxFrobeniusEqLocusEquiv_apply (y : (φAPrin).eqLocus (RingHom.id Dhat)) :
-    (aMaxFrobeniusEqLocusEquiv p ε y : AMax p ε) = toAMax p ε y :=
+theorem coe_aMaxFrobeniusEqLocusEquiv_apply (y : (φA).eqLocus (RingHom.id (ACris p R))) :
+    (aMaxFrobeniusEqLocusEquiv p he y : AMax p e) = ACris.toAMax p he y :=
   RingHom.coe_eqLocusIdEquivOfFactor_apply _ _ _ _ y
 
-/-- Coercion of `(aMaxFrobeniusEqLocusEquiv p ε).symm x` to `A_cris` is
-`frobeniusToACrisPrincipal p ε x`. -/
+/-- Coercion of `(aMaxFrobeniusEqLocusEquiv p he).symm x` to `A_cris` is
+`frobeniusToACris p he x`. -/
 @[simp]
 theorem coe_aMaxFrobeniusEqLocusEquiv_symm_apply
-    (x : (AMax.frobenius p ε).eqLocus (RingHom.id (AMax p ε))) :
-    ((aMaxFrobeniusEqLocusEquiv p ε).symm x : Dhat) = frobeniusToACrisPrincipal p ε x :=
+    (x : (AMax.frobenius p e).eqLocus (RingHom.id (AMax p e))) :
+    ((aMaxFrobeniusEqLocusEquiv p he).symm x : ACris p R) = frobeniusToACris p he x :=
   RingHom.coe_eqLocusIdEquivOfFactor_symm_apply _ _ _ _ x
 
-/-- `A_max^{φ=1} = toAMax(A_cris^{φ=1})`. -/
+/-- `A_max^{φ=1} = ACris.toAMax(A_cris^{φ=1})`. -/
 theorem map_aCrisFrobeniusEqLocus_toAMax :
-    ((φAPrin).eqLocus (RingHom.id Dhat)).map (toAMax p ε : Dhat →+* AMax p ε) =
-      (AMax.frobenius p ε).eqLocus (RingHom.id (AMax p ε)) :=
-  (toAMax p ε).toRingHom.map_eqLocus_id_eq_of_factor (frobeniusToACrisPrincipal p ε)
-    (RingHom.ext (toAMax_frobeniusToACrisPrincipal p ε))
-    (RingHom.ext (frobeniusToACrisPrincipal_toAMax p ε))
+    ((φA).eqLocus (RingHom.id (ACris p R))).map (ACris.toAMax p he : ACris p R →+* AMax p e) =
+      (AMax.frobenius p e).eqLocus (RingHom.id (AMax p e)) :=
+  (ACris.toAMax p he).toRingHom.map_eqLocus_id_eq_of_factor (frobeniusToACris p he)
+    (RingHom.ext (toAMax_frobeniusToACris p he))
+    (RingHom.ext (frobeniusToACris_toAMax p he))
 
-/-- `toBMaxPlus` and `frobeniusToBCrisPlusPrincipal` restrict to inverse ring isomorphisms
+/-- `BCrisPlus.toBMaxPlus` and `frobeniusToBCrisPlus` restrict to inverse ring isomorphisms
 `(B_cris⁺)^{φ=1} ≃+* (B⁺_max)^{φ=1}`. -/
 noncomputable def bMaxPlusFrobeniusEqLocusEquiv :
-    (φBPrin).eqLocus (RingHom.id BPrin) ≃+*
-      (BMaxPlus.frobenius p ε).eqLocus (RingHom.id (BMaxPlus p ε)) :=
-  (toBMaxPlus p ε).eqLocusIdEquivOfFactor (frobeniusToBCrisPlusPrincipal p ε)
-    (RingHom.ext (toBMaxPlus_frobeniusToBCrisPlusPrincipal p ε))
-    (RingHom.ext (frobeniusToBCrisPlusPrincipal_toBMaxPlus p ε))
+    (φB).eqLocus (RingHom.id (BCrisPlus p R)) ≃+*
+      (BMaxPlus.frobenius p e).eqLocus (RingHom.id (BMaxPlus p e)) :=
+  (BCrisPlus.toBMaxPlus p he).eqLocusIdEquivOfFactor (frobeniusToBCrisPlus p he)
+    (RingHom.ext (toBMaxPlus_frobeniusToBCrisPlus p he))
+    (RingHom.ext (frobeniusToBCrisPlus_toBMaxPlus p he))
 
-/-- Coercion of `bMaxPlusFrobeniusEqLocusEquiv p ε y` to `BMaxPlus p ε` is `toBMaxPlus p ε y`. -/
+/-- Coercion of `bMaxPlusFrobeniusEqLocusEquiv p he y` to `BMaxPlus p e` is
+`BCrisPlus.toBMaxPlus p he y`. -/
 @[simp]
-theorem coe_bMaxPlusFrobeniusEqLocusEquiv_apply (y : (φBPrin).eqLocus (RingHom.id BPrin)) :
-    (bMaxPlusFrobeniusEqLocusEquiv p ε y : BMaxPlus p ε) = toBMaxPlus p ε y :=
+theorem coe_bMaxPlusFrobeniusEqLocusEquiv_apply (y : (φB).eqLocus (RingHom.id (BCrisPlus p R))) :
+    (bMaxPlusFrobeniusEqLocusEquiv p he y : BMaxPlus p e) = BCrisPlus.toBMaxPlus p he y :=
   RingHom.coe_eqLocusIdEquivOfFactor_apply _ _ _ _ y
 
-/-- Coercion of `(bMaxPlusFrobeniusEqLocusEquiv p ε).symm x` to `B_cris⁺` is
-`frobeniusToBCrisPlusPrincipal p ε x`. -/
+/-- Coercion of `(bMaxPlusFrobeniusEqLocusEquiv p he).symm x` to `B_cris⁺` is
+`frobeniusToBCrisPlus p he x`. -/
 @[simp]
 theorem coe_bMaxPlusFrobeniusEqLocusEquiv_symm_apply
-    (x : (BMaxPlus.frobenius p ε).eqLocus (RingHom.id (BMaxPlus p ε))) :
-    ((bMaxPlusFrobeniusEqLocusEquiv p ε).symm x : BPrin) =
-      frobeniusToBCrisPlusPrincipal p ε x :=
+    (x : (BMaxPlus.frobenius p e).eqLocus (RingHom.id (BMaxPlus p e))) :
+    ((bMaxPlusFrobeniusEqLocusEquiv p he).symm x : BCrisPlus p R) =
+      frobeniusToBCrisPlus p he x :=
   RingHom.coe_eqLocusIdEquivOfFactor_symm_apply _ _ _ _ x
 
-/-- `(B⁺_max)^{φ=1} = toBMaxPlus((B_cris⁺)^{φ=1})`. -/
+/-- `(B⁺_max)^{φ=1} = BCrisPlus.toBMaxPlus((B_cris⁺)^{φ=1})`. -/
 theorem map_bCrisPlusFrobeniusEqLocus_toBMaxPlus :
-    ((φBPrin).eqLocus (RingHom.id BPrin)).map (toBMaxPlus p ε) =
-      (BMaxPlus.frobenius p ε).eqLocus (RingHom.id (BMaxPlus p ε)) :=
-  (toBMaxPlus p ε).map_eqLocus_id_eq_of_factor (frobeniusToBCrisPlusPrincipal p ε)
-    (RingHom.ext (toBMaxPlus_frobeniusToBCrisPlusPrincipal p ε))
-    (RingHom.ext (frobeniusToBCrisPlusPrincipal_toBMaxPlus p ε))
+    ((φB).eqLocus (RingHom.id (BCrisPlus p R))).map (BCrisPlus.toBMaxPlus p he) =
+      (BMaxPlus.frobenius p e).eqLocus (RingHom.id (BMaxPlus p e)) :=
+  (BCrisPlus.toBMaxPlus p he).map_eqLocus_id_eq_of_factor (frobeniusToBCrisPlus p he)
+    (RingHom.ext (toBMaxPlus_frobeniusToBCrisPlus p he))
+    (RingHom.ext (frobeniusToBCrisPlus_toBMaxPlus p he))
+
+end CrystallineCarrier
 
 section Away
 

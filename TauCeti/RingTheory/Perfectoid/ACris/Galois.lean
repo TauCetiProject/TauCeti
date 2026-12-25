@@ -24,9 +24,9 @@ closure of the p-adics.
 The actions commute with Witt Frobenius and are natural for equivariant maps of
 untilts, including the identity with different choices of Fontaine kernel generator.
 The rational action is also packaged as a monoid homomorphism to ring endomorphisms
-(`TauCeti.Perfectoid.BCrisPlus.galoisRingEnd`) and as a `ℚ_p`-linear `MulSemiringAction`
-(`TauCeti.Perfectoid.BCrisPlus.mulSemiringAction`,
-`TauCeti.Perfectoid.BCrisPlus.smulCommClass_padic`).
+(`TauCeti.Perfectoid.BCrisPlus.Principal.galoisRingEnd`) and as a `ℚ_p`-linear `MulSemiringAction`
+(`TauCeti.Perfectoid.BCrisPlus.Principal.mulSemiringAction`,
+`TauCeti.Perfectoid.BCrisPlus.Principal.smulCommClass_padic`).
 The generator need not be fixed. Fontaine's augmentation is equivariant on the
 integral ring.
 
@@ -154,24 +154,24 @@ theorem galoisAction_wittFrobenius (g : G) (a : BCrisPlus.Principal p ξ) :
 
 /-- The Galois action on the rational crystalline plus ring, as a monoid homomorphism to its ring
 endomorphisms. -/
-def galoisRingEnd : G →* (BCrisPlus p ξ →+* BCrisPlus p ξ) where
-  toFun g := (galoisAction hξ g : BCrisPlus p ξ →+* BCrisPlus p ξ)
+def galoisRingEnd : G →* (BCrisPlus.Principal p ξ →+* BCrisPlus.Principal p ξ) where
+  toFun g := (galoisAction hξ g : BCrisPlus.Principal p ξ →+* BCrisPlus.Principal p ξ)
   map_one' := RingHom.ext fun _ ↦ by simp
   map_mul' _ _ := RingHom.ext fun _ ↦ by simp
 
 /-- `galoisRingEnd` evaluates to `galoisAction`. -/
 @[simp]
-theorem galoisRingEnd_apply (g : G) (x : BCrisPlus p ξ) :
+theorem galoisRingEnd_apply (g : G) (x : BCrisPlus.Principal p ξ) :
     galoisRingEnd hξ g x = galoisAction hξ g x :=
   (rfl)
 
 /-- The Galois action on the rational crystalline plus ring by ring endomorphisms. -/
 @[instance_reducible]
-def mulSemiringAction : MulSemiringAction G (BCrisPlus p ξ) :=
-  MulSemiringAction.compHom (BCrisPlus p ξ) (galoisRingEnd (G := G) hξ)
+def mulSemiringAction : MulSemiringAction G (BCrisPlus.Principal p ξ) :=
+  MulSemiringAction.compHom (BCrisPlus.Principal p ξ) (galoisRingEnd (G := G) hξ)
 
 /-- The action `mulSemiringAction` is `galoisAction`. -/
-theorem smul_def (g : G) (x : BCrisPlus p ξ) :
+theorem smul_def (g : G) (x : BCrisPlus.Principal p ξ) :
     letI := mulSemiringAction (G := G) hξ
     g • x = galoisAction hξ g x :=
   (rfl)
@@ -179,7 +179,7 @@ theorem smul_def (g : G) (x : BCrisPlus p ξ) :
 /-- The action `mulSemiringAction` is `ℚ_p`-linear. -/
 theorem smulCommClass_padic :
     letI := mulSemiringAction (G := G) hξ
-    SMulCommClass G ℚ_[p] (BCrisPlus p ξ) :=
+    SMulCommClass G ℚ_[p] (BCrisPlus.Principal p ξ) :=
   letI := mulSemiringAction (G := G) hξ
   ⟨fun g c x ↦ by rw [smul_def, smul_def, map_smul]⟩
 
@@ -243,8 +243,9 @@ theorem galoisAction_bCrisPlusPeriod (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 
     BCrisPlus.Principal.galoisAction (ker_fontaineTheta_eq_span_xi hε) σ (bCrisPlusPeriod p ε) =
       algebraMap ℤ_[p] (BCrisPlus.Principal p (xi p ε))
         (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val * bCrisPlusPeriod p ε := by
-  rw [bCrisPlusPeriod_def, BCrisPlus.Principal.galoisAction_algebraMap, ACris.Principal.galoisAction_apply,
-    toRingHom_eq_galoisEquiv, ACris.Principal.map_def, map_cyclotomicLogarithm_galoisEquiv hε σ, map_mul,
+  rw [bCrisPlusPeriod_def, BCrisPlus.Principal.galoisAction_algebraMap,
+    ACris.Principal.galoisAction_apply, toRingHom_eq_galoisEquiv, ACris.Principal.map_def,
+    map_cyclotomicLogarithm_galoisEquiv hε σ, map_mul,
     ← IsScalarTower.algebraMap_apply]
 
 end TauCeti.PadicComplexInt

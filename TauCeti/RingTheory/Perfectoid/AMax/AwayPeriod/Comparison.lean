@@ -84,7 +84,8 @@ noncomputable def toBMaxAwayPeriod : BCrisAwayPeriod p ε →ₐ[ℚ_[p]] BMaxAw
   AlgHom.extendScalarsOfIsLocalization ℚ_[p] (Submonoid.powers (p : ℤ_[p]))
     { toRingHom := Localization.awayMap (toBMaxPlus p ε) (bCrisPlusPeriod p ε),
       commutes' := fun a ↦ by
-        rw [IsScalarTower.algebraMap_apply ℤ_[p] (BCrisPlus.Principal p (xi p ε)) (BCrisAwayPeriod p ε),
+        rw [IsScalarTower.algebraMap_apply ℤ_[p]
+            (BCrisPlus.Principal p (xi p ε)) (BCrisAwayPeriod p ε),
           IsScalarTower.algebraMap_apply ℤ_[p] (BMaxPlus p ε) (BMaxAwayPeriod p ε),
           ← toBMaxPlus_algebraMap_padicInt]
         exact IsLocalization.map_eq _ _ }
@@ -103,7 +104,8 @@ noncomputable def frobeniusToBCrisAwayPeriod : BMaxAwayPeriod p ε →ₐ[ℚ_[p
         (isUnit_algebraMap_frobenius_bCrisPlusPeriod p ε),
       commutes' := fun a ↦ by
         rw [IsScalarTower.algebraMap_apply ℤ_[p] (BMaxPlus p ε) (BMaxAwayPeriod p ε),
-          IsScalarTower.algebraMap_apply ℤ_[p] (BCrisPlus.Principal p (xi p ε)) (BCrisAwayPeriod p ε),
+          IsScalarTower.algebraMap_apply ℤ_[p]
+            (BCrisPlus.Principal p (xi p ε)) (BCrisAwayPeriod p ε),
           ← frobeniusToBCrisPlusPrincipal_algebraMap_padicInt]
         exact frobeniusToBCrisAway_algebraMap _ _ _ _ _ }
 

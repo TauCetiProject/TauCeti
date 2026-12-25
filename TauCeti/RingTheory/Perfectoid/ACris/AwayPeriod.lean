@@ -92,25 +92,28 @@ theorem mapMonoidHom_algebraMap (g : G) (x : BCrisPlus.Principal p (xi p ε)) :
       algebraMap (BCrisPlus.Principal p (xi p ε)) (BCrisAwayPeriod p ε)
         (BCrisPlus.Principal.galoisAction hker g x) := by
   let := BCrisPlus.Principal.mulSemiringAction (G := G) hker
-  rw [mapMonoidHom, TauCeti.IsLocalization.localizationRingEnd_algebraMap, BCrisPlus.Principal.smul_def]
+  rw [mapMonoidHom, TauCeti.IsLocalization.localizationRingEnd_algebraMap,
+    BCrisPlus.Principal.smul_def]
 
 /-- `g` sends a fraction `a / s` of `B⁺_cris[1/t]` to `v` exactly when `g a = (g s) v`. -/
 theorem mapMonoidHom_mk'_spec (g : G) (a : BCrisPlus.Principal p (xi p ε))
     (s : Submonoid.powers (bCrisPlusPeriod p ε)) (v : BCrisAwayPeriod p ε) :
     mapMonoidHom hker ht g (IsLocalization.mk' (BCrisAwayPeriod p ε) a s) = v ↔
-      algebraMap (BCrisPlus.Principal p (xi p ε)) (BCrisAwayPeriod p ε) (BCrisPlus.Principal.galoisAction hker g a) =
+      algebraMap (BCrisPlus.Principal p (xi p ε)) (BCrisAwayPeriod p ε)
+        (BCrisPlus.Principal.galoisAction hker g a) =
         algebraMap (BCrisPlus.Principal p (xi p ε)) (BCrisAwayPeriod p ε)
           (BCrisPlus.Principal.galoisAction hker g s) * v := by
   let := BCrisPlus.Principal.mulSemiringAction (G := G) hker
-  rw [mapMonoidHom, TauCeti.IsLocalization.localizationRingEnd_mk'_spec, BCrisPlus.Principal.smul_def,
-    BCrisPlus.Principal.smul_def]
+  rw [mapMonoidHom, TauCeti.IsLocalization.localizationRingEnd_mk'_spec,
+    BCrisPlus.Principal.smul_def, BCrisPlus.Principal.smul_def]
 
 /-- An action of `G` on `B⁺_cris[1/t]` by ring endomorphisms extending the action on `B⁺_cris` is
 `mapMonoidHom`. -/
 theorem mapMonoidHom_unique (ρ : G →* (BCrisAwayPeriod p ε →+* BCrisAwayPeriod p ε))
     (hρ : ∀ (g : G) (x : BCrisPlus.Principal p (xi p ε)),
       ρ g (algebraMap (BCrisPlus.Principal p (xi p ε)) (BCrisAwayPeriod p ε) x) =
-        algebraMap (BCrisPlus.Principal p (xi p ε)) (BCrisAwayPeriod p ε) (BCrisPlus.Principal.galoisAction hker g x)) :
+        algebraMap (BCrisPlus.Principal p (xi p ε)) (BCrisAwayPeriod p ε)
+          (BCrisPlus.Principal.galoisAction hker g x)) :
     mapMonoidHom hker ht = ρ := by
   let := BCrisPlus.Principal.mulSemiringAction (G := G) hker
   exact TauCeti.IsLocalization.localizationRingEnd_unique _ _ ρ fun g x ↦ by
@@ -143,7 +146,8 @@ theorem smulDistribClass :
   letI := BCrisPlus.Principal.mulSemiringAction (G := G) hker
   letI := mulSemiringAction hker ht
   ⟨fun g a x ↦ by
-    have h (b : BCrisPlus.Principal p (xi p ε)) (y : BCrisAwayPeriod p ε) : b • y = algebraMap _ _ b * y :=
+    have h (b : BCrisPlus.Principal p (xi p ε)) (y : BCrisAwayPeriod p ε) :
+        b • y = algebraMap _ _ b * y :=
       Algebra.smul_def b y
     rw [smul_def, smul_def, BCrisPlus.Principal.smul_def, h, h, map_mul, mapMonoidHom_algebraMap]⟩
 
@@ -199,7 +203,8 @@ variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
 `B⁺_cris[1/t]` through `BCrisAwayPeriod.mapMonoidHom`. -/
 theorem isUnit_algebraMap_galoisAction_bCrisPlusPeriod (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
     IsUnit (algebraMap (BCrisPlus.Principal p (xi p ε)) (BCrisAwayPeriod p ε)
-      (BCrisPlus.Principal.galoisAction (ker_fontaineTheta_eq_span_xi hε) σ (bCrisPlusPeriod p ε))) := by
+      (BCrisPlus.Principal.galoisAction (ker_fontaineTheta_eq_span_xi hε) σ
+        (bCrisPlusPeriod p ε))) := by
   rw [galoisAction_bCrisPlusPeriod hε, map_mul]
   exact (((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).isUnit.map
     (algebraMap ℤ_[p] (BCrisPlus.Principal p (xi p ε)))).map _).mul

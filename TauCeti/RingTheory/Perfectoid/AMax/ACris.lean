@@ -68,11 +68,14 @@ the Frobenius-image inclusions `φ(A_max) ⊆ ι(A_cris)` and `φ(B⁺_max) ⊆ 
   `B_cris⁺ →+* B⁺_max`, Frobenius compatibility, and `φ(B⁺_max) ⊆ ι(B_cris⁺)`.
 * `TauCeti.Perfectoid.frobeniusToACris_algebraMap_padicInt`,
   `TauCeti.Perfectoid.toBMaxPlus_algebraMap_padicInt`,
-  `TauCeti.Perfectoid.frobeniusToBCrisPlus_algebraMap_padicInt`: the comparison maps and Frobenius
-  factorizations fix `ℤ_p`.
+  `TauCeti.Perfectoid.frobeniusToBCrisPlusPrincipal_algebraMap_padicInt`:
+  the comparison maps and Frobenius factorizations fix `ℤ_p`.
 * `TauCeti.Perfectoid.toBMaxPlus_algebraMap_padic`,
-  `TauCeti.Perfectoid.frobeniusToBCrisPlus_algebraMap_padic`: for an untilt `O`, the maps
+  `TauCeti.Perfectoid.frobeniusToBCrisPlusPrincipal_algebraMap_padic`: for an untilt `O`, the maps
   `B⁺_cris → B⁺_max` and `B⁺_max → B⁺_cris` fix `ℚ_p`.
+* `TauCeti.Perfectoid.ACris.toAMax` and `TauCeti.Perfectoid.BCrisPlus.toBMaxPlus`:
+  comparisons from the canonical crystalline carriers, with Frobenius round-trip laws
+  for the canonical maps.
 * `TauCeti.Perfectoid.toAMaxPre_mapPeriodPDEnvelope`,
   `TauCeti.Perfectoid.toAMax_mapPeriodPDEnvelopeCompletion`: naturality of `toAMaxPre` and `toAMax`
   in ring homomorphisms `σ : W(S) →+* W(S')` with `ξ' ∣ σ ξ`.
@@ -402,6 +405,39 @@ variable {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (span {(p : R)}) R] {e : PreTilt R p}
   (he : RingHom.ker (fontaineTheta R p) = span {xi p e})
 
+/-- The comparison from the canonical crystalline ring to the maximal ring of the chart `e`. -/
+noncomputable def ACris.toAMax : ACris p R →ₐ[WittVector p (PreTilt R p)] AMax p e :=
+  (Perfectoid.toAMax p e).comp (ACris.presentation p he).toAlgHom
+
+/-- The comparison is the principal comparison after the presentation equivalence. -/
+theorem ACris.toAMax_def (x : ACris p R) :
+    ACris.toAMax p he x = Perfectoid.toAMax p e (ACris.presentation p he x) :=
+  (rfl)
+
+/-- The comparison to the maximal ring fixes the image of the Witt vectors. -/
+@[simp]
+theorem ACris.toAMax_algebraMap (w : WittVector p (PreTilt R p)) :
+    ACris.toAMax p he (algebraMap (WittVector p (PreTilt R p)) (ACris p R) w) =
+      algebraMap (WittVector p (PreTilt R p)) (AMax p e) w :=
+  (ACris.toAMax p he).commutes w
+
+/-- The comparison from the canonical rational crystalline plus ring to the maximal plus ring. -/
+noncomputable def BCrisPlus.toBMaxPlus : BCrisPlus p R →+* BMaxPlus p e :=
+  (Perfectoid.toBMaxPlus p e).comp (BCrisPlus.presentation p he).toRingHom
+
+/-- The rational comparison is the principal comparison after the rational presentation. -/
+theorem BCrisPlus.toBMaxPlus_def (x : BCrisPlus p R) :
+    BCrisPlus.toBMaxPlus p he x = Perfectoid.toBMaxPlus p e (BCrisPlus.presentation p he x) :=
+  (rfl)
+
+/-- The comparison on plus carriers extends the integral comparison. -/
+@[simp]
+theorem BCrisPlus.toBMaxPlus_algebraMap (x : ACris p R) :
+    BCrisPlus.toBMaxPlus p he (algebraMap (ACris p R) (BCrisPlus p R) x) =
+      algebraMap (AMax p e) (BMaxPlus p e) (ACris.toAMax p he x) := by
+  rw [BCrisPlus.toBMaxPlus_def, BCrisPlus.presentation_algebraMap,
+    Perfectoid.toBMaxPlus_algebraMap, ACris.toAMax_def]
+
 /-- When `xi p e` generates `ker θ`, transport the factorization of `AMax.frobenius` through
 `toAMax` along the inverse of `ACris.presentation` to get a map from `AMax p e` to `ACris p R`. -/
 noncomputable def frobeniusToACris : AMax p e →+* ACris p R :=
@@ -453,15 +489,16 @@ theorem presentation_frobeniusToACris (x : AMax p e) :
   (ACris.presentation p he).apply_symm_apply _
 
 /-- The comparison back to the maximal ring recovers its Frobenius. -/
-theorem toAMax_presentation_frobeniusToACris (x : AMax p e) :
-    toAMax p e (ACris.presentation p he (frobeniusToACris p he x)) = AMax.frobenius p e x := by
-  rw [presentation_frobeniusToACris, toAMax_frobeniusToACrisPrincipal]
+theorem toAMax_frobeniusToACris (x : AMax p e) :
+    ACris.toAMax p he (frobeniusToACris p he x) = AMax.frobenius p e x := by
+  rw [ACris.toAMax_def, presentation_frobeniusToACris, toAMax_frobeniusToACrisPrincipal]
 
+/-- Comparing to the maximal ring and factoring Frobenius recovers crystalline Frobenius. -/
 @[simp]
-theorem frobeniusToACris_toAMax_presentation (x : ACris p R) :
-    frobeniusToACris p he (toAMax p e (ACris.presentation p he x)) = ACris.wittFrobenius p x := by
+theorem frobeniusToACris_toAMax (x : ACris p R) :
+    frobeniusToACris p he (ACris.toAMax p he x) = ACris.wittFrobenius p x := by
   apply (ACris.presentation p he).injective
-  rw [presentation_frobeniusToACris, frobeniusToACrisPrincipal_toAMax]
+  rw [presentation_frobeniusToACris, ACris.toAMax_def, frobeniusToACrisPrincipal_toAMax]
   exact (ACris.presentation_wittFrobenius p he x).symm
 
 @[simp]
@@ -476,17 +513,20 @@ theorem presentation_frobeniusToBCrisPlus (x : BMaxPlus p e) :
   simp
 
 /-- The rational comparison back to the maximal ring recovers its Frobenius. -/
-theorem toBMaxPlus_presentation_frobeniusToBCrisPlus (x : BMaxPlus p e) :
-    toBMaxPlus p e (BCrisPlus.presentation p he (frobeniusToBCrisPlus p he x)) =
+theorem toBMaxPlus_frobeniusToBCrisPlus (x : BMaxPlus p e) :
+    BCrisPlus.toBMaxPlus p he (frobeniusToBCrisPlus p he x) =
       BMaxPlus.frobenius p e x := by
-  rw [presentation_frobeniusToBCrisPlus, toBMaxPlus_frobeniusToBCrisPlusPrincipal]
+  rw [BCrisPlus.toBMaxPlus_def, presentation_frobeniusToBCrisPlus,
+    toBMaxPlus_frobeniusToBCrisPlusPrincipal]
 
+/-- The round trip on the rational crystalline plus ring is Witt Frobenius. -/
 @[simp]
-theorem frobeniusToBCrisPlus_toBMaxPlus_presentation (x : BCrisPlus p R) :
-    frobeniusToBCrisPlus p he (toBMaxPlus p e (BCrisPlus.presentation p he x)) =
+theorem frobeniusToBCrisPlus_toBMaxPlus (x : BCrisPlus p R) :
+    frobeniusToBCrisPlus p he (BCrisPlus.toBMaxPlus p he x) =
       BCrisPlus.wittFrobenius p x := by
   apply (BCrisPlus.presentation p he).injective
-  rw [presentation_frobeniusToBCrisPlus, frobeniusToBCrisPlusPrincipal_toBMaxPlus]
+  rw [presentation_frobeniusToBCrisPlus, BCrisPlus.toBMaxPlus_def,
+    frobeniusToBCrisPlusPrincipal_toBMaxPlus]
   exact (BCrisPlus.presentation_wittFrobenius p he x).symm
 
 end CrystallineCarrier
