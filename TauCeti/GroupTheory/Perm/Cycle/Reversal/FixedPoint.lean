@@ -18,7 +18,6 @@ about `x`, and `g` the reflection about the midpoint of the step from `(f * g)�
 
 ## Main results
 
-* `Function.Involutive.semiconj_mul_left`: conjugating `f * g` by `f` inverts it.
 * `Function.Involutive.apply_zpow_mul_apply_of_apply_eq_self`: `f` sends
   `(f * g) ^ i` applied to `x` to `(f * g) ^ (-i)` applied to `x`.
 * `Function.Involutive.apply_zpow_mul_apply_of_apply_eq_self'`: `g` sends
@@ -32,12 +31,6 @@ open Equiv Equiv.Perm
 namespace Function.Involutive
 
 variable {α : Type*} {f g : Perm α} {x : α}
-
-/-- Conjugating the product of two involutions by its first factor inverts it. This is the
-companion of `Function.Involutive.semiconj_mul`, which conjugates by the second factor. -/
-theorem semiconj_mul_left (hf : Involutive f) (hg : Involutive g) :
-    Semiconj f ⇑(f * g) ⇑(f * g)⁻¹ := fun z ↦ by
-  rw [Perm.inv_def, Equiv.eq_symm_apply, mul_apply, mul_apply, hf (g z), hg z]
 
 /-- The involution `f` reverses the orbit under `f * g` of a fixed point of `f`. -/
 theorem apply_zpow_mul_apply_of_apply_eq_self (hf : Involutive f) (hg : Involutive g)

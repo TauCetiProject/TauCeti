@@ -55,7 +55,7 @@ namespace TauCeti
 
 variable {α : Type*} {f g : Perm α} {x y : α}
 
-/-- **The path through a fixed point has even length.** For an involution `f` and a perfect
+/-- **The cycle of a fixed point has even length.** For an involution `f` and a perfect
 matching `g`, a fixed point of `f` has even minimal period under `f * g`. -/
 theorem IsPerfectMatching.even_minimalPeriod_mul (hg : IsPerfectMatching g) (hf : Involutive f)
     (hx : f x = x) : Even (minimalPeriod (f * g) x) := by
@@ -90,10 +90,7 @@ theorem IsPerfectMatching.pow_minimalPeriod_div_two_apply_ne [Finite α]
   -- A period of `1` would make `x` a fixed point of `g`.
   have hone : minimalPeriod (f * g) x ≠ 1 := fun h ↦
     hg.apply_ne x (f.injective ((minimalPeriod_eq_one_iff_isFixedPt.mp h).trans hx.symm))
-  rw [← zpow_natCast, Ne, zpow_apply_eq_self_iff_minimalPeriod_dvd]
-  intro h
-  have := Int.le_of_dvd (by omega) h
-  omega
+  exact pow_apply_ne_self_of_pos_of_lt_minimalPeriod (by omega) (by omega)
 
 /-- **A path has no fixed points of `f` besides its two ends.** For an involution `f` and a
 perfect matching `g`, a fixed point `y` of `f` on the cycle of `f * g` through a fixed point `x`

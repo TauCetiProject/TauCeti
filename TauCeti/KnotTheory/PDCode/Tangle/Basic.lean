@@ -124,6 +124,13 @@ def crossingTurn : Perm (Fin (4 * n) ⊕ Fin k) :=
       (prodCongr (Equiv.refl (Fin n)) PDCode.oppositeCrossingSlot)))
     1
 
+/-- The defining equation of passing through crossings. -/
+theorem crossingTurn_def :
+    D.crossingTurn = Perm.sumCongr
+      (D.halfEdge.permCongr ((PDCode.crossingSlotEquiv n).permCongr
+        (prodCongr (Equiv.refl (Fin n)) PDCode.oppositeCrossingSlot)))
+      1 := (rfl)
+
 /-- Passing through a crossing takes a slot to the opposite slot. -/
 @[simp]
 theorem crossingTurn_inl_crossing (i : Fin n) (slot : Fin 4) :
@@ -154,6 +161,12 @@ theorem crossingTurn_involutive : Function.Involutive D.crossingTurn := by
   rintro (h | p)
   · exact congrArg Sum.inl (D.isPerfectMatching_crossingTurn_halfEdge.apply_apply h)
   · simp
+
+/-- Passing through a crossing twice returns to the start. -/
+@[simp]
+theorem crossingTurn_apply_apply (x : Fin (4 * n) ⊕ Fin k) :
+    D.crossingTurn (D.crossingTurn x) = x :=
+  D.crossingTurn_involutive x
 
 /-- The points fixed by passing through crossings are exactly the ports. -/
 theorem crossingTurn_eq_self_iff (x : Fin (4 * n) ⊕ Fin k) :
