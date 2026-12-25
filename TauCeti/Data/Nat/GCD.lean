@@ -18,7 +18,8 @@ For `q ≠ 0` and `N ≠ 0`, the natural numbers `q` and `q ^ N - 1` are coprime
 divisor of `q` and `q ^ N - 1` also divides `q ^ N - (q ^ N - 1) = 1`. This is the coprimality
 needed to view `q` as a unit of `ZMod (q ^ N - 1)`.
 
-The least common multiple of two nonzero naturals is nonzero, also as a `NeZero` instance.
+The least common multiple of two nonzero naturals is nonzero, also as a `NeZero` instance. So is the
+quotient `n / gcd (m, n)` for a nonzero `n`.
 
 For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m`.
 
@@ -51,6 +52,7 @@ coprime only to `1`.
 * `Nat.coprime_add_self_add_right`: shifting an inner summand by `m` preserves coprimality with `m`.
 * `Nat.coprime_pow_sub_one`: `q` is coprime to `q ^ N - 1`.
 * `Nat.neZero_lcm`: `NeZero (lcm m n)` for nonzero `m` and `n`.
+* `Nat.neZero_div_gcd`: `NeZero (n / m.gcd n)` for nonzero `n`.
 * `Nat.div_gcd_mul_div_lcm`: `d / gcd (m, d) * (n / lcm (m, d)) = n / m` for divisors `m` and
   `d` of `n`.
 * `Nat.Coprime.pos_right_of_ne_one`: the second of two coprime naturals is positive if the first
@@ -92,6 +94,10 @@ theorem Coprime.pos_right_of_ne_one {m n : ℕ} (h : m.Coprime n) (hm : m ≠ 1)
 /-- The least common multiple of two nonzero natural numbers is nonzero. -/
 instance neZero_lcm (m n : ℕ) [NeZero m] [NeZero n] : NeZero (lcm m n) :=
   ⟨lcm_ne_zero (NeZero.ne m) (NeZero.ne n)⟩
+
+/-- The quotient of a nonzero natural number by its gcd with another one is nonzero. -/
+instance neZero_div_gcd (m n : ℕ) [NeZero n] : NeZero (n / m.gcd n) :=
+  ⟨(Nat.div_gcd_pos_of_pos_right m (Nat.pos_of_ne_zero (NeZero.ne n))).ne'⟩
 
 /-- For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m`. For the
 cyclic group of order `n`, an orbit of size `n / m` splits into `n / lcm (m, d)` orbits of the

@@ -37,6 +37,11 @@ negative, in which case the paraboloid opens downwards. In an inner product spac
 by the gradient, this is the inequality that makes the gradient of a strongly convex potential a
 subgradient of its potential energy on the Wasserstein space.
 
+Conversely, on a convex set a function lying above a paraboloid of curvature `m` that touches it at
+each point is `m`-strongly convex. For a function differentiable within the set, this holds exactly
+when the derivative is `m`-strongly monotone; for `m = 0`, a differentiable function is convex
+exactly when its derivative, or its gradient in a Hilbert space, is monotone.
+
 Adding a convex function preserves strong convexity; more generally the signed moduli of a sum add,
 and a nonnegative multiple scales the modulus. Adding a constant or translating the argument
 preserves a uniform concavity modulus, as does taking a nonempty pointwise infimum bounded below at
@@ -61,6 +66,8 @@ second derivative satisfies these bounds.
 
 ## References
 
+* J. M. Borwein and J. D. Vanderwerff, *Convex Functions: Constructions, Characterizations and
+  Counterexamples*, Cambridge University Press, 2010, Theorem 2.2.6 (monotone gradients).
 * https://github.com/frenzymath/lean-eval-submissions
 * https://github.com/frenzymath/PoincareConjecture
 
@@ -93,6 +100,13 @@ second derivative satisfies these bounds.
   the norm of the gradient difference is at least `m * ‖x - y‖`.
 * `StrongConvexOn.mul_norm_sub_le_of_isMinOn`: `m` times the distance from a point to a minimizer
   is at most the norm of the derivative at the point.
+* `Convex.strongConvexOn_of_forall_exists_add_add_le`: a function with a supporting paraboloid of
+  curvature `m` at every point of a convex set is `m`-strongly convex there.
+* `Convex.strongConvexOn_iff_le_sub_apply`, `Convex.convexOn_iff_sub_apply_nonneg`: a function
+  differentiable within a convex set is `m`-strongly convex, respectively convex, exactly when its
+  derivative is `m`-strongly monotone, respectively monotone.
+* `Convex.strongConvexOn_iff_le_inner_gradient_sub`,
+  `Convex.convexOn_iff_inner_gradient_sub_nonneg`: the same criteria for the gradient.
 * `StrongConvexOn.add_convexOn`: a strongly convex function plus a convex function is strongly
   convex with the same modulus.
 * `StrongConcaveOn.add`, `StrongConcaveOn.smul`: the moduli of a sum add, and a nonnegative
@@ -404,6 +418,110 @@ theorem StrongConvexOn.mul_norm_sub_le_norm_gradient_sub {H : Type*} [NormedAddC
   rw [mul_assoc, ← sq]
   exact (hf.le_inner_gradient_sub_of_differentiableAt hx hy hdx hdy).trans
     (real_inner_le_norm _ _)
+
+/-- **Supporting paraboloids imply strong convexity.** Let `s` be a convex set such that at every
+point `x ∈ s` some linear functional `L` satisfies `f x + L (y - x) + m / 2 * ‖y - x‖ ^ 2 ≤ f y`
+for all `y ∈ s`. Then `f` is `m`-strongly convex on `s`. The functionals need not be continuous,
+and `m` may be negative. -/
+theorem Convex.strongConvexOn_of_forall_exists_add_add_le (hs : Convex ℝ s)
+    (h : ∀ x ∈ s, ∃ L : E →ₗ[ℝ] ℝ, ∀ y ∈ s, f x + L (y - x) + m / 2 * ‖y - x‖ ^ 2 ≤ f y) :
+    StrongConvexOn s m f := by
+  refine ⟨hs, fun x hx y hy a b ha hb hab ↦ ?_⟩
+  -- Average the inequalities at `z = a • x + b • y` for the points `x` and `y`.
+  obtain ⟨L, hL⟩ := h _ (hs hx hy ha hb hab)
+  have hxz : x - (a • x + b • y) = b • (x - y) := by
+    rw [← eq_sub_iff_add_eq] at hab
+    rw [hab]
+    module
+  have hyz : y - (a • x + b • y) = -(a • (x - y)) := by
+    rw [← eq_sub_iff_add_eq'] at hab
+    rw [hab]
+    module
+  have h₁ := hL x hx
+  have h₂ := hL y hy
+  rw [hxz, map_smul, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, smul_eq_mul] at h₁
+  rw [hyz, map_neg, map_smul, norm_neg, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
+    smul_eq_mul] at h₂
+  obtain rfl : b = 1 - a := by linarith
+  simp only [smul_eq_mul]
+  linarith [mul_le_mul_of_nonneg_left h₁ ha, mul_le_mul_of_nonneg_left h₂ hb]
+
+/-- If the derivative of `f` within a convex set `s` satisfies
+`m * ‖x - y‖ ^ 2 ≤ (f' x - f' y) (x - y)` for all `x, y ∈ s`, then `f` lies above its tangent
+paraboloids on `s`. -/
+private theorem Convex.add_add_le_of_forall_le_sub_apply (hs : Convex ℝ s) {f' : E → E →L[ℝ] ℝ}
+    (hf : ∀ x ∈ s, HasFDerivWithinAt f (f' x) s x)
+    (h : ∀ x ∈ s, ∀ y ∈ s, m * ‖x - y‖ ^ 2 ≤ (f' x - f' y) (x - y)) (hx : x ∈ s) (hy : y ∈ s) :
+    f x + f' x (y - x) + m / 2 * ‖y - x‖ ^ 2 ≤ f y := by
+  -- On the segment from `x` to `y`, `f` minus the tangent paraboloid has nonnegative derivative.
+  let A : ℝ → E := AffineMap.lineMap x y
+  let φ : ℝ → ℝ := fun t ↦ f (A t) - (t * f' x (y - x) + m / 2 * ‖y - x‖ ^ 2 * t ^ 2)
+  have hA : MapsTo A (Icc 0 1) s := fun t ht ↦ hs.lineMap_mem hx hy ht
+  have hφ (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : HasDerivWithinAt φ
+      (f' (A t) (y - x) - (f' x (y - x) + m * ‖y - x‖ ^ 2 * t)) (Icc 0 1) t := by
+    have h₁ : HasDerivWithinAt (fun t ↦ f (A t)) (f' (A t) (y - x)) (Icc 0 1) t :=
+      (hf _ (hA ht)).comp_hasDerivWithinAt t AffineMap.hasDerivWithinAt_lineMap hA
+    have h₂ : HasDerivAt (fun t : ℝ ↦ t * f' x (y - x) + m / 2 * ‖y - x‖ ^ 2 * t ^ 2)
+        (f' x (y - x) + m * ‖y - x‖ ^ 2 * t) t :=
+      (((hasDerivAt_id t).mul_const _).add ((hasDerivAt_pow 2 t).const_mul _)).congr_deriv
+        (by simp only [Nat.cast_ofNat]; ring)
+    exact h₁.sub h₂.hasDerivWithinAt
+  have hmono : MonotoneOn φ (Icc 0 1) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 1)
+      (fun t ht ↦ (hφ t ht).continuousWithinAt)
+      (fun t ht ↦ (hφ t (interior_subset ht)).mono interior_subset) fun t ht ↦ ?_
+    rw [interior_Icc] at ht
+    have hAx : A t - x = t • (y - x) := by
+      simp only [A, AffineMap.lineMap_apply_module', add_sub_cancel_right]
+    have hle := h _ (hA (Ioo_subset_Icc_self ht)) x hx
+    rw [hAx, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, map_smul, smul_eq_mul, sub_apply]
+      at hle
+    have hle' : t * (m * ‖y - x‖ ^ 2 * t) ≤ t * (f' (A t) (y - x) - f' x (y - x)) := by
+      linarith
+    linarith [le_of_mul_le_mul_left hle' ht.1]
+  have h01 := hmono (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one) zero_le_one
+  simp only [φ, A, AffineMap.lineMap_apply_zero, AffineMap.lineMap_apply_one] at h01
+  linarith
+
+/-- **Strong convexity is strong monotonicity of the derivative.** Let `f` have derivative `f' x`
+within a convex set `s` at every `x ∈ s`. Then `f` is `m`-strongly convex on `s` if and only if
+`m * ‖x - y‖ ^ 2 ≤ (f' x - f' y) (x - y)` for all `x, y ∈ s`. The set need not be open, and `m`
+may be negative. -/
+theorem Convex.strongConvexOn_iff_le_sub_apply (hs : Convex ℝ s) {f' : E → E →L[ℝ] ℝ}
+    (hf : ∀ x ∈ s, HasFDerivWithinAt f (f' x) s x) :
+    StrongConvexOn s m f ↔ ∀ x ∈ s, ∀ y ∈ s, m * ‖x - y‖ ^ 2 ≤ (f' x - f' y) (x - y) :=
+  ⟨fun h x hx y hy ↦ h.le_sub_apply_of_hasFDerivWithinAt hx hy (hf x hx) (hf y hy),
+    fun h ↦ hs.strongConvexOn_of_forall_exists_add_add_le fun x hx ↦
+      ⟨f' x, fun _ hy ↦ hs.add_add_le_of_forall_le_sub_apply hf h hx hy⟩⟩
+
+/-- **Convexity is monotonicity of the derivative.** Let `f` have derivative `f' x` within a convex
+set `s` at every `x ∈ s`. Then `f` is convex on `s` if and only if `0 ≤ (f' x - f' y) (x - y)` for
+all `x, y ∈ s`. -/
+theorem Convex.convexOn_iff_sub_apply_nonneg (hs : Convex ℝ s) {f' : E → E →L[ℝ] ℝ}
+    (hf : ∀ x ∈ s, HasFDerivWithinAt f (f' x) s x) :
+    ConvexOn ℝ s f ↔ ∀ x ∈ s, ∀ y ∈ s, 0 ≤ (f' x - f' y) (x - y) := by
+  rw [← strongConvexOn_zero, hs.strongConvexOn_iff_le_sub_apply hf]
+  simp only [zero_mul]
+
+/-- **Strong convexity is strong monotonicity of the gradient.** A function differentiable at
+every point of a convex set `s` in a real Hilbert space is `m`-strongly convex on `s` if and only
+if `m * ‖x - y‖ ^ 2 ≤ ⟪∇ f x - ∇ f y, x - y⟫` for all `x, y ∈ s`. -/
+theorem Convex.strongConvexOn_iff_le_inner_gradient_sub {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] {s : Set H} {f : H → ℝ} (hs : Convex ℝ s)
+    (hd : ∀ x ∈ s, DifferentiableAt ℝ f x) :
+    StrongConvexOn s m f ↔ ∀ x ∈ s, ∀ y ∈ s, m * ‖x - y‖ ^ 2 ≤ ⟪∇ f x - ∇ f y, x - y⟫_ℝ := by
+  rw [hs.strongConvexOn_iff_le_sub_apply fun x hx ↦ (hd x hx).hasFDerivAt.hasFDerivWithinAt]
+  simp only [← toDual_gradient, ← map_sub, InnerProductSpace.toDual_apply_apply]
+
+/-- **Convexity is monotonicity of the gradient.** A function differentiable at every point of a
+convex set `s` in a real Hilbert space is convex on `s` if and only if
+`0 ≤ ⟪∇ f x - ∇ f y, x - y⟫` for all `x, y ∈ s`. -/
+theorem Convex.convexOn_iff_inner_gradient_sub_nonneg {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] {s : Set H} {f : H → ℝ} (hs : Convex ℝ s)
+    (hd : ∀ x ∈ s, DifferentiableAt ℝ f x) :
+    ConvexOn ℝ s f ↔ ∀ x ∈ s, ∀ y ∈ s, 0 ≤ ⟪∇ f x - ∇ f y, x - y⟫_ℝ := by
+  rw [← strongConvexOn_zero, hs.strongConvexOn_iff_le_inner_gradient_sub hd]
+  simp only [zero_mul]
 
 /-- The squared dual norm of a derivative within the domain bounds the value gap
 of a strongly convex function to any comparison point in the domain. -/

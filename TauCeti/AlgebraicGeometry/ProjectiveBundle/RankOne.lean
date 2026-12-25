@@ -1,11 +1,11 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
@@ -21,7 +21,19 @@ degree-one variable. The coefficient projection is an isomorphism by
 the projective spectrum.
 The inverse of the projection gives a canonical section without choosing a trivialization.
 The tautological quotient identifies the pullback of the original line bundle with the twist
-`𝒪(1)` on its projective bundle.
+`𝒪(1)` on its projective bundle. Hence `𝒪(n)` is the pullback of `L^{⊗ n}` for every integer `n`.
+
+The convention is that of quotients: `P(L) = Proj_S (Sym L)` parametrizes invertible quotients of
+`L`, and `𝒪(1)` is the pullback of `L` itself, not of its dual. So `𝒪(-n)` is the pullback of the
+`n`-th tensor power of the dual of `L`, for `n ≥ 0`.
+
+## Main declarations
+
+* `isIso_projection_of_isInvertible` and `rankOne`: the projection `P(L) ⟶ S` is an isomorphism.
+* `universalQuotientIso`: the tautological quotient as an isomorphism `π^* L ≅ 𝒪(1)`.
+* `tensorZPowPullbackIsoTwistingSheaf`: `(π^* L)^{⊗ n} ≅ 𝒪(n)` for every `n ∈ ℤ`, compatible with
+  multiplication by `π^* L ≅ 𝒪(1)`.
+* `pullbackTensorZPowIsoTwistingSheaf`: `π^* (L^{⊗ n}) ≅ 𝒪(n)` for every `n ∈ ℤ`.
 
 ## References
 
@@ -103,5 +115,102 @@ from its pullback to `𝒪(1)`. -/
 instance isIso_universalQuotient_of_isInvertible [SheafOfModules.isInvertible S E] :
     IsIso (universalQuotient S E) :=
   Scheme.Modules.Hom.isIso_of_epi_of_isInvertible _
+
+section TensorPower
+
+open MonoidalCategory
+
+variable (L : InvertibleSheaf S)
+
+local notation "π" => projection S L.obj
+
+/-- **The tautological quotient of the projective bundle of a line bundle**, as an isomorphism
+`π^* L ≅ 𝒪(1)` of line bundles on `P(L)`. -/
+noncomputable def universalQuotientIso :
+    (InvertibleSheaf.pullback π).obj L ≅ twistingSheaf S L.obj 1 :=
+  ObjectProperty.isoMk _
+    (eqToIso (InvertibleSheaf.pullback_obj_obj π L) ≪≫ asIso (universalQuotient S L.obj))
+
+/-- The morphism of sheaves underlying `universalQuotientIso L` is the tautological quotient. -/
+@[simp]
+theorem universalQuotientIso_hom_hom :
+    (universalQuotientIso L).hom.hom =
+      eqToHom (InvertibleSheaf.pullback_obj_obj π L) ≫ universalQuotient S L.obj :=
+  (rfl)
+
+/-- **`(π^* L)^{⊗ n} ≅ 𝒪(n)` on the projective bundle of a line bundle, for every `n ∈ ℤ`.** The
+isomorphism at `n = 0` is `𝒪 ≅ 𝒪(0)`, and the tautological quotient `π^* L ≅ 𝒪(1)` followed by
+multiplication `𝒪(1) ⊗ 𝒪(n) ≅ 𝒪(n + 1)` relates the isomorphisms at `n` and `n + 1`. -/
+noncomputable def tensorZPowPullbackIsoTwistingSheaf (n : ℤ) :
+    ((InvertibleSheaf.pullback π).obj L).tensorZPow n ≅ twistingSheaf S L.obj n :=
+  InvertibleSheaf.tensorZPowIsoOfSucc (tensorUnitIsoTwistingSheafZero S L.obj) (fun n ↦
+    whiskerRightIso (universalQuotientIso L) (twistingSheaf S L.obj n) ≪≫
+      twistingSheafTensorObjIso S L.obj 1 n ≪≫
+        eqToIso (congrArg (twistingSheaf S L.obj) (add_comm 1 n))) n
+
+/-- `(π^* L)^{⊗ 0} ≅ 𝒪(0)` is the identification of the monoidal unit with `𝒪(0)`. -/
+@[simp]
+theorem tensorZPowPullbackIsoTwistingSheaf_zero :
+    tensorZPowPullbackIsoTwistingSheaf L 0 = tensorUnitIsoTwistingSheafZero S L.obj :=
+  InvertibleSheaf.tensorZPowIsoOfSucc_zero _ _
+
+/-- The isomorphisms `(π^* L)^{⊗ n} ≅ 𝒪(n)` turn multiplication by `π^* L` into the tautological
+quotient `π^* L ≅ 𝒪(1)` followed by `𝒪(1) ⊗ 𝒪(n) ≅ 𝒪(1 + n)`, for every `n ∈ ℤ`. -/
+theorem tensorZPowSuccIso_trans_tensorZPowPullbackIsoTwistingSheaf (n : ℤ) :
+    ((InvertibleSheaf.pullback π).obj L).tensorZPowSuccIso n ≪≫
+        tensorZPowPullbackIsoTwistingSheaf L (n + 1) =
+      whiskerLeftIso _ (tensorZPowPullbackIsoTwistingSheaf L n) ≪≫
+        whiskerRightIso (universalQuotientIso L) (twistingSheaf S L.obj n) ≪≫
+          twistingSheafTensorObjIso S L.obj 1 n ≪≫
+            eqToIso (congrArg (twistingSheaf S L.obj) (add_comm 1 n)) :=
+  InvertibleSheaf.tensorZPowSuccIso_trans_tensorZPowIsoOfSucc _ _ n
+
+/-- `(π^* L)^{⊗ 1} ≅ 𝒪(1)` is the right unitor followed by the tautological quotient. -/
+@[simp]
+theorem tensorZPowPullbackIsoTwistingSheaf_one :
+    tensorZPowPullbackIsoTwistingSheaf L 1 = ρ_ _ ≪≫ universalQuotientIso L := by
+  refine (InvertibleSheaf.tensorZPowIsoOfSucc_one _ _).trans (Iso.ext ?_)
+  have h := twistingSheafTensorObjIso_right_unitality S L.obj 1
+  simp only [Iso.trans_hom, whiskerLeftIso_hom, whiskerRightIso_hom, eqToIso.hom]
+  rw [← rightUnitor_naturality]
+  refine (whisker_exchange_assoc _ _ _).trans ?_
+  exact congrArg _ h
+
+/-- **`π^* (L^{⊗ n}) ≅ 𝒪(n)` on the projective bundle of a line bundle, for every `n ∈ ℤ`.** -/
+noncomputable def pullbackTensorZPowIsoTwistingSheaf (n : ℤ) :
+    (InvertibleSheaf.pullback π).obj (L.tensorZPow n) ≅ twistingSheaf S L.obj n :=
+  InvertibleSheaf.pullbackTensorZPowIso π L n ≪≫ tensorZPowPullbackIsoTwistingSheaf L n
+
+/-- The isomorphism `π^* (L^{⊗ n}) ≅ 𝒪(n)` is `π^* (L^{⊗ n}) ≅ (π^* L)^{⊗ n}` followed by
+`tensorZPowPullbackIsoTwistingSheaf L n`. -/
+theorem pullbackTensorZPowIsoTwistingSheaf_def (n : ℤ) :
+    pullbackTensorZPowIsoTwistingSheaf L n =
+      InvertibleSheaf.pullbackTensorZPowIso π L n ≪≫ tensorZPowPullbackIsoTwistingSheaf L n :=
+  (rfl)
+
+/-- `π^* (L^{⊗ 0}) ≅ 𝒪(0)` is the comparison `π^* 𝒪 ≅ 𝒪` followed by the identification of the
+monoidal unit with `𝒪(0)`. -/
+@[simp]
+theorem pullbackTensorZPowIsoTwistingSheaf_zero :
+    pullbackTensorZPowIsoTwistingSheaf L 0 =
+      (Functor.Monoidal.εIso (InvertibleSheaf.pullback π)).symm ≪≫
+        tensorUnitIsoTwistingSheafZero S L.obj := by
+  rw [pullbackTensorZPowIsoTwistingSheaf_def, tensorZPowPullbackIsoTwistingSheaf_zero,
+    ← Functor.mapTensorPowIso_zero (InvertibleSheaf.pullback π) L]
+  -- the exponent `0 : ℤ` is a cast from `ℕ`, where the comparison is `mapTensorPowIso`
+  exact congrArg (· ≪≫ _) (InvertibleSheaf.pullbackTensorZPowIso_natCast π L 0)
+
+/-- `π^* (L^{⊗ 1}) ≅ 𝒪(1)` is the pullback of the right unitor of `L` followed by the tautological
+quotient `π^* L ≅ 𝒪(1)`. -/
+@[simp]
+theorem pullbackTensorZPowIsoTwistingSheaf_one :
+    pullbackTensorZPowIsoTwistingSheaf L 1 =
+      (InvertibleSheaf.pullback π).mapIso (ρ_ L) ≪≫ universalQuotientIso L := by
+  rw [pullbackTensorZPowIsoTwistingSheaf_def, tensorZPowPullbackIsoTwistingSheaf_one,
+    ← Functor.mapTensorPowIso_one_trans_rightUnitor, Iso.trans_assoc]
+  -- the exponent `1 : ℤ` is a cast from `ℕ`, where the comparison is `mapTensorPowIso`
+  exact congrArg (· ≪≫ _) (InvertibleSheaf.pullbackTensorZPowIso_natCast π L 1)
+
+end TensorPower
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle

@@ -251,7 +251,7 @@ theorem iSup_slopeSpace_eq_top_of_injective {V W : Type*} [AddCommMonoid V] [Mod
     simpa only [e, Basis.mk_apply] using h
   have hcoord (j : t) : g (Ψ^[N] w) j = σ^[N] (g w j) * π ^ b j := by
     simpa only [g, comp_apply, LinearEquiv.coe_toLinearMap, hf.iterate_right N w] using
-      repr_iterate (f w) he j
+      repr_iterate (e := e) (d := fun j ↦ π ^ b j) (f w) he j
   -- By minimality of the support, `Ψ ^ N w` is a multiple of `w`.
   have hw : Ψ^[N] w = (σ^[N] (g w i) * π ^ b i * (g w i)⁻¹) • w := by
     refine hg ((hv.eq_smul_of_support_subset (mem_range_self g _) (fun j hj ↦ ?_) hi).trans ?_)

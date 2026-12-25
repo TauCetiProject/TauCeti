@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.BigOperators.Group.Finset.Defs
 import TauCeti.Algebra.GroupWithZero.Pi
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation

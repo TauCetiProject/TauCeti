@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Algebra.Ring.Invertible
+public import Mathlib.Data.Nat.Cast.Basic
 import Mathlib.Algebra.GroupWithZero.Commute
 import Mathlib.Algebra.Ring.Commute
-import Mathlib.Data.Nat.Cast.Basic
 
 /-!
 # Invertible elements and `Ring.inverse`
@@ -24,6 +24,9 @@ and distributive negation, and the image of `⅟2` under ring homomorphisms:
 * `TauCeti.ringInverse_neg_one_pow_mul`: multiplying on the left by `(-1) ^ k` commutes with
   `Ring.inverse`.
 * `TauCeti.two_mul_map_invOf_two`: a ring homomorphism sends `⅟2` to a half of `1`.
+* `TauCeti.invertibleTwoOfRingHom`: if `2` is invertible in the source of a ring homomorphism, it is
+  invertible in the target.
+* `TauCeti.map_invOf_two`: a ring homomorphism sends `⅟2` to `⅟2`.
 * `TauCeti.smul_invOf_natCast`: a ring action fixes the inverse of an invertible natural number.
 * `Commute.ringInverse_right`: an element commuting with `b` commutes with `Ring.inverse b`.
 * `Ring.inverse_one_sub_eq`: the resolvent identity
@@ -66,6 +69,17 @@ namespace TauCeti
 theorem two_mul_map_invOf_two {R S F : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
     [Invertible (2 : R)] [FunLike F R S] [RingHomClass F R S] (f : F) : 2 * f ⅟2 = 1 := by
   rw [← map_ofNat f 2, ← map_mul, mul_invOf_self, map_one]
+
+/-- A ring homomorphism `f : R → S` makes `2` invertible in `S` if it is invertible in `R`.
+See note [reducible non-instances]. -/
+abbrev invertibleTwoOfRingHom {R S F : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [Invertible (2 : R)] [FunLike F R S] [RingHomClass F R S] (f : F) : Invertible (2 : S) :=
+  (Invertible.map f 2).copy 2 (map_ofNat f 2).symm
+
+/-- A ring homomorphism sends `⅟2` to `⅟2`. -/
+theorem map_invOf_two {R S F : Type*} [NonAssocSemiring R] [Semiring S] [Invertible (2 : R)]
+    [Invertible (2 : S)] [FunLike F R S] [RingHomClass F R S] (f : F) : f ⅟2 = ⅟2 :=
+  (invOf_eq_right_inv (two_mul_map_invOf_two f)).symm
 
 /-- An action of a monoid on a semiring by ring homomorphisms fixes the inverse of every natural
 number that is invertible in the semiring. -/

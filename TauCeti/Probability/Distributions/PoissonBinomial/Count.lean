@@ -179,13 +179,10 @@ theorem measure_card_filter_mem_ge
   rw [hlaw.measure_eq (p := (k ≤ ·)) hT, ← ofReal_measureReal (measure_ne_top _ _),
     binomial_tail_eq_sum, unitInterval.coe_half,
     ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity]
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  have hjN : j ≤ N := (Finset.mem_Icc.1 hj).2
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
   -- the binomial weight with `p = 1/2` is `C(N, j) / 2 ^ N`
   have hw : (N.choose j : ℝ) * (1 / 2 : ℝ) ^ j * (1 - 1 / 2) ^ (N - j) = N.choose j / 2 ^ N := by
-    have h : (1 - 1 / 2 : ℝ) = 1 / 2 := by norm_num
-    rw [h, mul_assoc, pow_mul_pow_sub _ hjN]
-    simp [div_eq_mul_inv]
+    rw [← binomial_half_real_singleton N j, binomial_real_singleton, unitInterval.coe_half]
   rw [hw, ENNReal.ofReal_div_of_pos (by positivity)]
   simp [ENNReal.ofReal_pow]
 

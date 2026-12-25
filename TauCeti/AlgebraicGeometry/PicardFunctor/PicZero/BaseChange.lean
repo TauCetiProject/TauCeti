@@ -274,7 +274,7 @@ theorem relativePicardFiberDegree_comp {T : (Over S)ᵒᵖ} {K Ω : Type u} [Fie
   have H : IsPullback q (pullback.snd π (ψ ≫ ξ)) (pullback.snd π ξ)
       (Spec.algebraMap K Ω) := by
     rw [hψ]
-    exact isPullback_mapSnd_snd ψ ξ π
+    exact isPullback_mapSnd_snd ψ ξ rfl π
   have h := LineBundleClass.eulerDegree_pullback (k := K) (K := Ω) (X := pullback π ξ)
     (Y := pullback π (ψ ≫ ξ)) H (LineBundleClass.pullback (pullback.fst π ξ) a)
   rw [LineBundleClass.pullback_comp, hq] at h

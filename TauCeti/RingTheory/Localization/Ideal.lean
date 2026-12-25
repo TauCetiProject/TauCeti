@@ -16,6 +16,7 @@ import TauCeti.RingTheory.Support.Basic
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.MvPolynomial.Localization
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.Algebra.Module.Submodule.Saturation
 
 /-!
 # Ideals and localizations
@@ -148,23 +149,10 @@ theorem exists_mem_mul_mem_of_map_le_algebra (M : Submonoid R)
     [IsLocalization (Algebra.algebraMapSubmonoid A M) B]
     {I J : Ideal A} (hI : I.FG) (h : I.map (algebraMap A B) ≤ J.map (algebraMap A B)) :
     ∃ r ∈ M, ∀ b ∈ I, algebraMap R A r * b ∈ J := by
-  induction I, hI using Submodule.fg_induction with
-  | singleton x =>
-    obtain ⟨_, ⟨r, hr, rfl⟩, hrx⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff
-      (Algebra.algebraMapSubmonoid A M) B J x).mp
-      (h (mem_map_of_mem _ (mem_span_singleton_self x)))
-    refine ⟨r, hr, fun b hb ↦ ?_⟩
-    obtain ⟨c, rfl⟩ := mem_span_singleton'.mp hb
-    rw [mul_left_comm]
-    exact J.mul_mem_left c hrx
-  | sup I₁ I₂ _ _ h₁ h₂ =>
-    rw [map_sup, sup_le_iff] at h
-    obtain ⟨r₁, hr₁, hk₁⟩ := h₁ h.1
-    obtain ⟨r₂, hr₂, hk₂⟩ := h₂ h.2
-    refine ⟨r₁ * r₂, M.mul_mem hr₁ hr₂, fun b hb ↦ ?_⟩
-    obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hb
-    rw [map_mul, mul_add, mul_right_comm _ _ y, mul_assoc (algebraMap R A r₁) _ z]
-    exact J.add_mem (J.mul_mem_right _ (hk₁ y hy)) (J.mul_mem_left _ (hk₂ z hz))
+  obtain ⟨_, ⟨r, hr, rfl⟩, hrJ⟩ := Submodule.FG.exists_smul_mem_of_le_saturation
+    (M := Algebra.algebraMapSubmonoid A M) hI fun x hx ↦ Submodule.mem_saturation_iff.2 <|
+      (IsLocalization.algebraMap_mem_map_algebraMap_iff _ B J x).1 (h (mem_map_of_mem _ hx))
+  exact ⟨r, hr, by simpa only [smul_eq_mul] using hrJ⟩
 
 end Algebra
 

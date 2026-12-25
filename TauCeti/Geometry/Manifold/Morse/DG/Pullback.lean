@@ -251,23 +251,13 @@ def dgMorseComplexFunctorPullbackIso :
     DGLocalSystem.pullback.{uM} R g hg ⋙ hX.dgMorseComplexFunctor hf hdense hθ hc S ≅
       hX.dgMorseComplexFunctor hf hdense (θ := g.comp θ)
         (comp_apply_criticalPoints_eq hθ g hg) hc S :=
-  NatIso.ofComponents (hX.dgMorseComplexPullbackIso hf hdense hθ g hg hc S) fun {𝓖 𝓗} φ ↦ by
-    have hA := (hX.barraudCorneaCocycle hf hdense hθ hc
-      S).twistedCochainComplexRestrictScalarsObjIso_hom_naturality (loopChainMap R g hg) φ
-    have hE := eqToHom_naturality
-      (fun m : TwistingCocycle (R := R) (A := loopChainAlgebra Y' y₁ R)
-          (cubicalChainGrading (MooreLoopSpace Y' y₁) R)
-          (cubicalChainDifferential (MooreLoopSpace Y' y₁) R) (criticalPoints 𝓘(ℝ, E) f)
-          (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) ↦
-        m.twistedCochainComplexMap 𝓖.isDGRightModule 𝓗.isDGRightModule φ)
-      (hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ g hg hc S)
-    -- Each `dgMorseComplexPullbackIso` is the restricted-coefficients isomorphism followed by the
-    -- identification of two equal cocycles (`Iso.trans_hom`, `eqToIso.hom`), and the functors act
-    -- by the morphisms of twisted complexes (`Functor.comp_map`, `dgMorseComplexFunctor_map`). The
-    -- objects agree with those of `hA` and `hE` only after unfolding the functors, so `rw` cannot
-    -- rewrite with them in the goal, and the naturality squares are pasted as terms.
-    exact ((Category.assoc _ _ _).symm.trans (eq_whisker hA _)).trans
-      ((Category.assoc _ _ _).trans ((whisker_eq _ hE).trans (Category.assoc _ _ _).symm))
+  NatIso.ofComponents (hX.dgMorseComplexPullbackIso hf hdense hθ g hg hc S) fun φ ↦
+    -- The functors act by the morphisms of twisted complexes (`Functor.comp_map`,
+    -- `dgMorseComplexFunctor_map`), and `dgMorseComplexPullbackIso` is by definition the composite
+    -- in this lemma.
+    (hX.barraudCorneaCocycle hf hdense hθ hc
+      S).twistedCochainComplexRestrictScalarsObjIso_trans_eqToIso_hom_naturality
+        (loopChainMap R g hg) (hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ g hg hc S) φ
 
 /-- The components of `dgMorseComplexFunctorPullbackIso` are the isomorphisms
 `dgMorseComplexPullbackIso`. -/

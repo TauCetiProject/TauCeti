@@ -90,6 +90,8 @@ in degree two.
   curvature class is gauge invariant.
 * `TauCeti.PrincipalBundle.exists_adCenterProjection_adCurvature_eq_add_iff`: the central
   curvatures form the affine space `F^𝔷_A + d^𝔷 Ω¹(B; 𝔷_P)`.
+* `TauCeti.PrincipalBundle.range_adCovariantExtDeriv_le_comap_adCenterExactForms`: every
+  `d_A b` has exact central part.
 * `TauCeti.PrincipalBundle.adCenterCurvatureClass_eq_zero_iff`: the class vanishes exactly when
   some connection has curvature with zero central part.
 * `TauCeti.PrincipalBundle.adCenterCurvatureClass_eq_zero_of_gaugeCurvature_eq_zero`: a flat
@@ -367,6 +369,17 @@ theorem mem_adCenterExactForms_iff_adCovariantExtDeriv (hA : IsConnectionForm A)
         adCovariantExtDeriv hβ hA (adCenterProjection G P IB IG 1 b) = η := by
   simp only [mem_adCenterExactForms, Subtype.ext_iff, coe_adCovariantExtDeriv_adCenterProjection,
     coe_adCenterProjection]
+
+/-- **The covariant derivatives `d_A b` have exact central part**, since
+`p_𝔷 (d_A b) = d^𝔷 (p_𝔷 b)`: the image of `d_A` lies in the space of the two-forms with exact
+central part, the direction of the central-curvature level. -/
+theorem range_adCovariantExtDeriv_le_comap_adCenterExactForms (hA : IsConnectionForm A) :
+    LinearMap.range (adCovariantExtDeriv hβ hA) ≤
+      (adCenterExactForms G P IB IG 2).comap (adCenterProjection G P IB IG 2) := by
+  rintro _ ⟨b, rfl⟩
+  rw [Submodule.mem_comap, adCenterProjection_adCovariantExtDeriv,
+    mem_adCenterExactForms_iff_adCovariantExtDeriv hβ hA]
+  exact ⟨b, rfl⟩
 
 /-- The **central curvature** `F^𝔷_A = p_𝔷 ∘ F_A` of a connection form is a closed central
 two-form. -/

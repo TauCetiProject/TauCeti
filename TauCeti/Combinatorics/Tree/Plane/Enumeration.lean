@@ -10,11 +10,11 @@ public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import TauCeti.Combinatorics.Enumerative.StarsAndBars
 public import Mathlib.Data.Nat.Choose.Multinomial
 
+import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
+import TauCeti.Combinatorics.Tree.Plane.WeightedCycleLemma
 import TauCeti.Data.Nat.Choose.Multinomial
-import TauCeti.SetTheory.Cardinal.Finite
-import TauCeti.Data.Set.Card
 
 /-!
 # Enumeration of plane trees and forests
@@ -32,13 +32,11 @@ Multiplication by the positive size is cancelled after applying the originating 
 
 Plane forests are counted by the number of trees and of vertices
 (`TauCeti.PlaneForest.mul_card_planeForest_size`): for `r ≤ n`, `n` times the number of forests of
-`r` trees with `n` vertices is `r * Nat.choose (2 * n - r - 1) (n - 1)`. The proof is a double
-count of the pairs `(w, i)` of a word `w` of length `n` with `w.sum + r = n` and an index `i < n`
-such that `w.rotate i` is a forest code for `r`. The cycle lemma
-`List.card_filter_isForestCode_rotate` gives `r` such indices for each word; it counts indices, not
-distinct rotated words. Rotating back identifies the pairs with the pairs (forest code, index), so
-each code is counted `n` times, and codes are the degree words of forests by
-`List.isForestCode_iff_existsUnique`. The double count holds for words restricted by any predicate
+`r` trees with `n` vertices is `r * Nat.choose (2 * n - r - 1) (n - 1)`. By the weighted
+cycle lemma `TauCeti.nsmul_finsum_isForestCode_of_forall_rotate`, a double count of words and
+rotations, `n` times the number of forest codes for `r` of length `n` is `r` times the number of
+words `w` of length `n` with `w.sum + r = n`, and codes are the degree words of forests by
+`List.isForestCode_iff_existsUnique`. The count holds for words restricted by any predicate
 closed under rotation, such as a prescribed number of vertices with each number of children.
 Taking this predicate to be equality of every letter count with a finitely supported degree type
 `m` gives `Finsupp.mul_card_planeForest_count_degrees`: the words are then the
@@ -71,14 +69,14 @@ orderings of the multiset of degrees, whose number is `m.multinomial`
   proof of Theorem 14.5, pp. 63–64.
 * J. Pitman, *Combinatorial stochastic processes*, Lecture Notes in Math. 1875, Springer (2006):
   the cycle lemma, Lemma 6.1, and Kemperman's formula, (6.3), p. 123, which Takács derives from it
-  by this double count; the coding of forests by walks, Lemma 6.3, p. 128; the
+  by a double count of words and rotations; the coding of forests by walks, Lemma 6.3, p. 128; the
   number of plane forests of `k` trees with `n` vertices, (6.27), p. 131; and Exercise 6.2.1,
   (6.18)–(6.19), p. 129, the enumeration of plane forests by type.
 * I. Kortchemski, *random-trees-lean*, github.com/igor-kortchemski/random-trees-lean, v1.0.1,
   module `BGW.Tree.ForestCycle`, theorem
   `BGW.natCast_mul_forestWeight`: an earlier Lean formalization, in a different encoding of plane
-  trees, of this double count in weighted form (Kemperman's formula for forests); the proofs here
-  are not adapted from it.
+  trees, of the weighted cycle lemma for plane forests (Kemperman's formula for forests); the
+  proofs here are not adapted from it.
 -/
 
 public section
@@ -127,40 +125,6 @@ end TauCeti.PlaneTree
 
 namespace TauCeti.PlaneForest
 
-private def forestCountRotateEquiv {r n : ℕ} (P : List ℕ → Prop)
-    (hP : ∀ w i, P w → P (w.rotate i)) :
-    {p : {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w} × Fin n //
-        (p.1.val.rotate p.2).IsForestCode r} ≃
-      {c : List ℕ // c.length = n ∧ c.IsForestCode r ∧ P c} × Fin n :=
-  have rotate_back (l : List ℕ) (i j : ℕ) (hij : i + j = l.length) :
-      (l.rotate i).rotate j = l := by
-    rw [List.rotate_rotate, hij, List.rotate_length]
-  { toFun := fun p ↦
-      ⟨⟨p.val.1.val.rotate p.val.2, by
-        refine ⟨?_, p.property, hP _ _ p.val.1.property.2.2⟩
-        simpa only [List.length_rotate] using p.val.1.property.1⟩, p.val.2⟩
-    invFun := fun q ↦
-      ⟨⟨⟨q.1.val.rotate (n - q.2.val), by
-        refine ⟨?_, ?_, hP _ _ q.1.property.2.2⟩
-        · simpa only [List.length_rotate] using q.1.property.1
-        · rw [List.sum_rotate, q.1.property.2.1.sum_add_eq_length, q.1.property.1]⟩, q.2⟩, by
-          dsimp only
-          rw [rotate_back _ _ _ ((Nat.sub_add_cancel q.2.isLt.le).trans q.1.property.1.symm)]
-          exact q.1.property.2.1⟩
-    left_inv := fun p ↦ by
-      apply Subtype.ext
-      apply Prod.ext
-      · apply Subtype.ext
-        exact rotate_back _ _ _
-          ((Nat.add_sub_of_le p.val.2.isLt.le).trans p.val.1.property.1.symm)
-      · rfl
-    right_inv := fun q ↦ by
-      apply Prod.ext
-      · apply Subtype.ext
-        exact rotate_back _ _ _
-          ((Nat.sub_add_cancel q.2.isLt.le).trans q.1.property.1.symm)
-      · rfl }
-
 private def forestCountCodeEquiv {r n : ℕ} (P : List ℕ → Prop) :
     {c : List ℕ // c.length = n ∧ c.IsForestCode r ∧ P c} ≃
       {f : PlaneForest Unit // f.length = r ∧ f.size = n ∧ P f.degrees} where
@@ -187,34 +151,25 @@ theorem mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate (r n :
     (P : List ℕ → Prop) (hP : ∀ w i, P w → P (w.rotate i)) :
     n * Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n ∧ P f.degrees} =
       r * Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w} := by
-  have hrot :
-      Nat.card {p : {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w} × Fin n //
-          (p.1.val.rotate p.2).IsForestCode r} =
-        n * Nat.card {c : List ℕ // c.length = n ∧ c.IsForestCode r ∧ P c} := by
-    calc
-      _ = Nat.card ({c : List ℕ // c.length = n ∧ c.IsForestCode r ∧ P c} × Fin n) :=
-        Nat.card_congr (forestCountRotateEquiv P hP)
-      _ = _ := by rw [Nat.card_prod, Nat.card_fin, Nat.mul_comm]
-  have hcycle :
-      Nat.card {p : {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w} × Fin n //
-          (p.1.val.rotate p.2).IsForestCode r} =
-        r * Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w} := by
-    calc
-      _ = Nat.card (Σ w : {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w},
-          {i : Fin n // (w.val.rotate i).IsForestCode r}) :=
-        Nat.card_congr (Equiv.subtypeProdEquivSigmaSubtype _)
-      _ = r * Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ P w} :=
-        Nat.card_sigma_of_forall_card_eq (d := r) fun w ↦ by
-          rw [← Set.coe_ofPred, Nat.card_coe_set_eq,
-            Fin.ncard_setOf_val n (fun i ↦ (w.val.rotate i).IsForestCode r)]
-          simpa only [← w.property.1] using
-            List.card_filter_isForestCode_rotate (w.property.2.1.trans w.property.1.symm)
   have hforest :
       Nat.card {c : List ℕ // c.length = n ∧ c.IsForestCode r ∧ P c} =
         Nat.card {f : PlaneForest Unit // f.length = r ∧ f.size = n ∧ P f.degrees} :=
     Nat.card_congr (forestCountCodeEquiv P)
-  rw [← hforest, ← hrot]
-  exact hcycle
+  -- A predicate closed under rotation is invariant, since rotations can be undone.
+  have hP' (w : List ℕ) (i : ℕ) : P (w.rotate i) ↔ P w := by
+    refine ⟨fun h ↦ ?_, hP w i⟩
+    obtain ⟨j, hj⟩ := List.IsRotated.forall w i
+    exact hj ▸ hP _ j h
+  -- Apply the weighted cycle lemma to the indicator function of `P`.
+  have hcycle := nsmul_finsum_isForestCode_of_forall_rotate (r := r) (n := n)
+    (F := Set.indicator {w | P w} fun _ ↦ 1) fun w _ _ i ↦ by
+      classical simp only [Set.indicator_apply, Set.mem_ofPred_eq, hP']
+  have hcount (s : Set (List ℕ)) :
+      ∑ᶠ w ∈ s, Set.indicator {w | P w} (fun _ ↦ 1) w = (s ∩ {w | P w}).ncard := by
+    simp only [← finsum_one, finsum_mem_def, Set.indicator_indicator]
+  rw [← hforest]
+  simpa only [hcount, smul_eq_mul, ← Nat.card_coe_set_eq, ← Set.ofPred_and, and_assoc,
+    Set.coe_ofPred] using hcycle
 
 /-- `n` times the number of plane forests of `r` trees with `n` vertices equals `r` times the
 number of words `w` of length `n` with `w.sum + r = n`:

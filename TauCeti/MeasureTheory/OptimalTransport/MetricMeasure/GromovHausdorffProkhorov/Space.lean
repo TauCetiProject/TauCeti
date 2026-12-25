@@ -188,6 +188,16 @@ theorem _root_.MeasureTheory.ProbabilityMeasure.areMeasuredIsometric_measure_toG
       (μ : Measure X) :=
   toGHPSpace_eq_toGHPSpace_iff.1 (toGHPSpace X μ).toGHPSpace_rep
 
+/-- The measure of the chosen space in the class of `(X, μ)` has full support exactly when `μ`
+has. -/
+@[simp]
+theorem _root_.MeasureTheory.ProbabilityMeasure.isOpenPosMeasure_measure_toGHPSpace_iff
+    (μ : ProbabilityMeasure X) :
+    ((toGHPSpace X μ).measure : Measure (toGHPSpace X μ).Rep).IsOpenPosMeasure ↔
+      (μ : Measure X).IsOpenPosMeasure :=
+  ⟨fun _ ↦ μ.areMeasuredIsometric_measure_toGHPSpace.isOpenPosMeasure,
+    fun _ ↦ μ.areMeasuredIsometric_measure_toGHPSpace.symm.isOpenPosMeasure⟩
+
 /-- The Gromov–Hausdorff–Prokhorov metric on classes: the distance of the chosen spaces, which is
 the distance of any two spaces in the classes
 (`MeasureTheory.ProbabilityMeasure.dist_toGHPSpace`). -/
@@ -241,6 +251,12 @@ theorem _root_.MeasureTheory.ProbabilityMeasure.tendsto_toGHPSpace_convexComb {�
   rw [add_apply, smul_apply, smul_apply,
     Measure.diagonalCoupling_apply _ measurableSet_diagonal.compl]
   simpa using mul_le_of_le_one_right' prob_le_one
+
+/-- The extended distance of two classes is the Gromov–Hausdorff–Prokhorov distance in `[0, ∞]` of
+their chosen spaces. -/
+theorem GHPSpace.edist_def (p q : GHPSpace) :
+    edist p q = ghpEDist (p.measure : Measure p.Rep) (q.measure : Measure q.Rep) := by
+  rw [edist_dist, dist_def, ofReal_ghpDist (ghpEDist_ne_top (by simp))]
 
 end Presentation
 

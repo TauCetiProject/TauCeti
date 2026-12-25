@@ -154,17 +154,14 @@ theorem mem_op_modularGroup_S_smul_diagonalTorus_iff {R : Type u} [CommRing R] {
   rw [Set.mem_smul_set]
   constructor
   · rintro ⟨t, ht, rfl⟩
-    rw [SetLike.mem_coe, Matrix.SpecialLinearGroup.mem_diagonalTorus_iff] at ht
-    have h01 : (t : Matrix (Fin 2) (Fin 2) R) 0 1 = 0 := ht (by decide)
-    have h10 : (t : Matrix (Fin 2) (Fin 2) R) 1 0 = 0 := ht (by decide)
-    simp [MulOpposite.smul_eq_mul_unop, Matrix.mul_apply, Fin.sum_univ_two, h01, h10]
+    rw [SetLike.mem_coe, Matrix.SpecialLinearGroup.mem_diagonalTorus_two_iff] at ht
+    simp [MulOpposite.smul_eq_mul_unop, Matrix.mul_apply, Fin.sum_univ_two, ht]
   · rintro ⟨h0, h1⟩
     refine ⟨g * ((ModularGroup.S : SL(2, ℤ)) : SL(2, R))⁻¹, ?_, by simp⟩
-    rw [SetLike.mem_coe, Matrix.SpecialLinearGroup.mem_diagonalTorus_iff,
+    rw [SetLike.mem_coe, Matrix.SpecialLinearGroup.mem_diagonalTorus_two_iff,
       Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_inv, coe_modularGroup_S,
       Matrix.adjugate_fin_two]
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all [Matrix.mul_apply, Fin.sum_univ_two]
+    simp [Matrix.mul_apply, Fin.sum_univ_two, h0, h1]
 
 open ModularGroup in
 /-- `S` and `U = T S` generate `SL₂(ℤ)`. -/

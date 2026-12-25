@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Cover.Directed
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Prestack
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Fpqc
 
 /-!
 # Gluing morphisms of quasi-coherent modules along a covering family
@@ -90,8 +91,7 @@ theorem existsUnique_pullback_map_eq_of_ofArrows_mem_fpqcTopology [M.IsQuasicohe
         (Pseudofunctor.DescentData.toDescentData_preimage_hom hF _ i)).trans
         (congrArg InducedCategory.Hom.hom
           (Pseudofunctor.DescentData.homMkOfIsPullback_hom _ _ _ i)))
-  exact ⟨_, key, fun ψ hψ ↦ pullback_hom_ext_of_mem_fpqcTopology (M := ⟨M, inferInstance⟩)
-    (N := ⟨N, inferInstance⟩) g hg fun i ↦ (hψ i).trans (key i).symm⟩
+  exact ⟨_, key, fun _ hψ ↦ Hom.ext_of_fpqc _ _ g hg fun i ↦ (hψ i).trans (key i).symm⟩
 
 section LocallyDirected
 

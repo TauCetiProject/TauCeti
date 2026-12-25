@@ -38,7 +38,8 @@ point is pullback along the point of the pullback along the inversion
 (`LineBundleClass.pullback_inv_point`). If an endomorphism `g` is adjoint to `f` for the
 pairing, then so are their powers (`LineBundleClass.pairing_comp_pow_eq_of_adjoint`). The classes
 satisfying the parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
-`LineBundleClass.ParallelogramLaw.mul`, `LineBundleClass.ParallelogramLaw.inv`).
+`LineBundleClass.ParallelogramLaw.mul`, `LineBundleClass.ParallelogramLaw.inv`), and the law passes
+to pullbacks along homomorphisms (`LineBundleClass.ParallelogramLaw.pullback`).
 
 ## References
 
@@ -202,6 +203,20 @@ lemma pairing_comm [IsCommMonObj G] (c : LineBundleClass G.left) {T : Over S} (x
     pairing c x y = pairing c y x := by
   rw [pairing_def, pairing_def, mul_comm x y, mul_right_comm _ (pullback x.left c)⁻¹]
 
+/-- **Pairing with the tautological point over a test scheme with trivial Picard group.** When
+every line bundle on `T` is trivial, for instance when `T` is the spectrum of a field, a `T`-point
+`a` pairs trivially with the second projection of `T ×_S G` exactly when the translation
+`(t, x) ↦ (t, a(t) x)` of `T ×_S G` fixes the pullback of `c`. -/
+lemma pairing_fst_comp_snd_eq_one_iff [Subsingleton (LineBundleClass T.left)]
+    {c : LineBundleClass G.left} {a : T ⟶ G} :
+    pairing c (fst T G ≫ a) (snd T G) = 1 ↔
+      pullback ((fst T G ≫ a) * snd T G).left c = pullback (snd T G).left c := by
+  -- The two factors of the pairing pulled back along the first projection are trivial.
+  have h (b : T ⟶ G) : pullback (fst T G ≫ b).left c = 1 := by
+    rw [Over.comp_left, ← pullback_comp, Subsingleton.elim (pullback b.left c) 1, pullback_one]
+  rw [pairing_def, h, ← MonObj.comp_one (fst T G), h, inv_one, _root_.mul_one, _root_.mul_one,
+    mul_inv_eq_one]
+
 /-- **Powers of adjoint endomorphisms are adjoint.** If the endomorphism `g` of `G` is adjoint to
 `f` for the pairing of `c` on `T`-points, `⟨f x, y⟩_c = ⟨x, g y⟩_c`, then `gᵏ` is adjoint to `fᵏ`:
 `⟨fᵏ x, y⟩_c = ⟨x, gᵏ y⟩_c`. -/
@@ -281,6 +296,14 @@ lemma mul {c d : LineBundleClass G.left} (hc : ParallelogramLaw c) (hd : Paralle
 lemma inv {c : LineBundleClass G.left} (hc : ParallelogramLaw c) : ParallelogramLaw c⁻¹ :=
   fun T x y ↦ by
     simp only [pullback_inv, ← mul_inv, inv_pow, hc T x y]
+
+/-- **The parallelogram law along homomorphisms.** If the class `c` on `G` satisfies the
+parallelogram law, so does its pullback along a homomorphism `f : H ⟶ G`. -/
+protected lemma pullback {H : Over S} [GrpObj H] (f : H ⟶ G) [IsMonHom f]
+    {c : LineBundleClass G.left} (hc : ParallelogramLaw c) :
+    ParallelogramLaw (pullback f.left c) := fun T x y ↦ by
+  simp only [pullback_comp, ← Over.comp_left, MonObj.mul_comp, GrpObj.div_comp, MonObj.one_comp]
+  exact hc T (x ≫ f) (y ≫ f)
 
 end ParallelogramLaw
 

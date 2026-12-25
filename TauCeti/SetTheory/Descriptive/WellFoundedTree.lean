@@ -35,8 +35,13 @@ of the body of a tree on `Bool × ℕ`.
 * `Descriptive.Tree.isWellFounded_iff_body_eq_empty` and
   `Descriptive.Tree.wellFounded_strictExt_iff`: a tree is well-founded iff its body is empty iff
   strict extension is well-founded on its nodes.
-* `Descriptive.Tree.isClosed_body` and `Descriptive.Tree.body_initialSegmentTree`: bodies are
-  closed, and the body of the tree of initial segments of a set is its closure.
+* `Descriptive.Tree.isClosed_setOf_initialSegment_mem`, `Descriptive.Tree.isClosed_body` and
+  `Descriptive.Tree.body_initialSegmentTree`: level sets and bodies are closed, and the body of the
+  tree of initial segments of a set is its closure.
+* `Descriptive.Tree.nonempty_iInter_body_of_antitone_infinite` and
+  `Descriptive.Tree.nonempty_body_of_infinite`: over a finite alphabet, an antitone sequence of
+  infinite trees has a common infinite branch, and in particular every infinite tree has an
+  infinite branch.
 * `MeasureTheory.exists_tree_of_analyticSet_cantor`: the tree representation of analytic subsets
   of Cantor space.
 
@@ -134,14 +139,62 @@ theorem body_eq_iInter (T : tree A) : body T = ⋂ n, {x | initialSegment x n �
   ext x
   simp
 
+/-- Over a discrete alphabet, the set of sequences whose length-`n` initial segment lies in `T` is
+closed. -/
+theorem isClosed_setOf_initialSegment_mem [TopologicalSpace A] [DiscreteTopology A]
+    (T : tree A) (n : ℕ) : IsClosed {x : ℕ → A | initialSegment x n ∈ T} :=
+  (isClosed_discrete {v : Fin n → A | List.ofFn v ∈ T}).preimage
+    (f := fun (x : ℕ → A) (i : Fin n) => x i)
+    (continuous_pi fun i : Fin n => continuous_apply (i : ℕ))
+
 /-- Over a discrete alphabet the body of a tree is closed. -/
 theorem isClosed_body [TopologicalSpace A] [DiscreteTopology A] (T : tree A) :
-    IsClosed (body T) := by
-  rw [body_eq_iInter]
-  refine isClosed_iInter fun n => ?_
-  have hc : Continuous fun (x : ℕ → A) (i : Fin n) => x i :=
-    continuous_pi fun i => continuous_apply (i : ℕ)
-  exact (isClosed_discrete {v : Fin n → A | List.ofFn v ∈ T}).preimage hc
+    IsClosed (body T) :=
+  body_eq_iInter T ▸ isClosed_iInter (isClosed_setOf_initialSegment_mem T)
+
+/-- **Compactness for antitone sequences of infinite trees over a finite alphabet.** Over a finite
+alphabet, any decreasing sequence of infinite descriptive trees shares a common infinite branch. -/
+theorem nonempty_iInter_body_of_antitone_infinite [Finite A] {T : ℕ → tree A}
+    (hanti : Antitone T) (hinf : ∀ e, (T e : Set (List A)).Infinite) :
+    (⋂ e, body (T e)).Nonempty := by
+  let : TopologicalSpace A := ⊥
+  have : DiscreteTopology A := ⟨rfl⟩
+  have : CompactSpace A := Finite.compactSpace
+  have hA : Nonempty A := by
+    by_contra hemp
+    rw [not_nonempty_iff] at hemp
+    exact hinf 0 ((finite_iff_exists_forall_length_notMem (T 0)).2
+      ⟨1, fun w hlen _ => by cases w with | nil => simp at hlen | cons a _ => exact hemp.false a⟩)
+  obtain ⟨a₀⟩ := hA
+  let K : ℕ → Set (ℕ → A) := fun n => {x | initialSegment x n ∈ T n}
+  have hK_anti : ∀ n, K (n + 1) ⊆ K n := fun n x hx =>
+    mem_of_prefix (initialSegment_prefix_initialSegment x n.le_succ) (hanti n.le_succ hx)
+  have hK_ne : ∀ n, (K n).Nonempty := fun n => by
+    by_contra hemp
+    rw [Set.not_nonempty_iff_eq_empty] at hemp
+    apply hinf n
+    rw [finite_iff_exists_forall_length_notMem]
+    refine ⟨n, fun w hlen hw => ?_⟩
+    let x : ℕ → A := fun i => w.getD i a₀
+    have hseg : initialSegment x n = w := List.ext_getElem (by simp [hlen]) fun i _ hi => by
+      simp [initialSegment, x, hi]
+    have hx : x ∈ K n := by simp [K, hseg, hw]
+    rw [hemp] at hx
+    exact hx
+  have hK_closed : ∀ n, IsClosed (K n) := fun n => isClosed_setOf_initialSegment_mem (T n) n
+  obtain ⟨f, hf⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
+    K hK_anti hK_ne (hK_closed 0).isCompact hK_closed
+  refine ⟨f, Set.mem_iInter.2 fun e => mem_body.2 fun n => ?_⟩
+  have hm : initialSegment f (max e n) ∈ T (max e n) := Set.mem_iInter.1 hf (max e n)
+  exact mem_of_prefix (initialSegment_prefix_initialSegment f (le_max_right e n))
+    (hanti (le_max_left e n) hm)
+
+/-- **Kőnig's lemma for trees over a finite alphabet.** Every infinite descriptive tree over a
+finite alphabet has an infinite branch. -/
+theorem nonempty_body_of_infinite [Finite A] (hinf : (T : Set (List A)).Infinite) :
+    (body T).Nonempty := by
+  simpa only [Set.iInter_const] using
+    nonempty_iInter_body_of_antitone_infinite (T := fun _ => T) antitone_const fun _ => hinf
 
 /-! ### The tree of initial segments of a set -/
 

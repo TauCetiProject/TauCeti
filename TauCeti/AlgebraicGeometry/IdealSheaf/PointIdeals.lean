@@ -23,7 +23,9 @@ an ideal sheaf on `X`. Its pullback along any affine-valued point is the ideal s
 by the assigned ideal. Consequently that point factors through the associated closed subscheme
 exactly when its ideal vanishes, and the affine-valued points of the closed subscheme are the
 affine-valued points of `X` whose ideal vanishes
-(`AlgebraicGeometry.Scheme.Hom.idealSheafOfAffinePointsSubschemeHomEquiv`).
+(`AlgebraicGeometry.Scheme.Hom.idealSheafOfAffinePointsSubschemeHomEquiv`, and
+`CategoryTheory.Over.idealSheafOfAffinePointsSubschemeHomEquiv` for points taken as
+morphisms in `Over (Spec R)`).
 
 If the point ideals are finitely generated, the closed inclusion is of finite presentation,
 by the affine-local criterion for closed immersions (Stacks Project, Tag 01TV).
@@ -189,3 +191,59 @@ theorem idealSheafOfAffinePointsSubschemeHomEquiv_symm_apply_left_comp {A : Type
   IsClosedImmersion.lift_fac _ _ _
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace CategoryTheory.Over
+
+variable {R : Type u} [CommRing R] (Y : Over (Spec (.of R)))
+  (J : ∀ {A : Type u} [CommRing A] [Algebra R A],
+    (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ Y) → Ideal A)
+  (hJ : ∀ {A B : Type u} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+    (f : A →ₐ[R] B)
+    {g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ Y}
+    {g' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶ Y},
+    Spec.map (CommRingCat.ofHom f.toRingHom) ≫ g.left = g'.left → J g' = (J g).map f)
+
+/-- **Affine points of the closed subscheme cut out by point ideals, in `Over (Spec R)`.** This is
+`AlgebraicGeometry.Scheme.Hom.idealSheafOfAffinePointsSubschemeHomEquiv` for ideals `J g` assigned
+to the morphisms `g` from `Spec A` to `Y` in `Over (Spec R)`: a morphism to the closed subscheme is
+the same as a morphism `g` to `Y` with `J g = ⊥`. -/
+noncomputable def idealSheafOfAffinePointsSubschemeHomEquiv {A : Type u} [CommRing A]
+    [Algebra R A] :
+    (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+        Over.mk ((Y.hom.idealSheafOfAffinePoints (fun g ↦ J (Over.homMk g.val g.property))
+          (fun f _ _ h ↦ hJ f h)).subschemeι ≫ Y.hom)) ≃
+      {g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ Y // J g = ⊥} :=
+  (Y.hom.idealSheafOfAffinePointsSubschemeHomEquiv
+    (fun g ↦ J (Over.homMk g.val g.property)) (fun f _ _ h ↦ hJ f h)).trans
+  { toFun g := ⟨Over.homMk g.val.val g.val.property, g.property⟩
+    invFun g := ⟨⟨g.val.left, Over.w g.val⟩, by simpa only [Over.homMk_eta] using g.property⟩
+    left_inv _ := rfl
+    right_inv g := Subtype.ext (Over.homMk_eta g.val (Over.w g.val)) }
+
+/-- The morphism to `Y` attached to an affine point of the closed subscheme is its composite with
+the closed immersion. -/
+@[simp]
+theorem coe_idealSheafOfAffinePointsSubschemeHomEquiv_apply {A : Type u} [CommRing A]
+    [Algebra R A]
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+      Over.mk ((Y.hom.idealSheafOfAffinePoints (fun g ↦ J (Over.homMk g.val g.property))
+        (fun f _ _ h ↦ hJ f h)).subschemeι ≫ Y.hom)) :
+    (idealSheafOfAffinePointsSubschemeHomEquiv Y J hJ g).val =
+      g ≫ Over.homMk (Y.hom.idealSheafOfAffinePoints
+        (fun g ↦ J (Over.homMk g.val g.property)) (fun f _ _ h ↦ hJ f h)).subschemeι rfl :=
+  Over.OverMorphism.ext <| Y.hom.coe_coe_idealSheafOfAffinePointsSubschemeHomEquiv_apply
+    (fun g ↦ J (Over.homMk g.val g.property)) (fun f _ _ h ↦ hJ f h) g
+
+/-- The lift of a morphism to `Y` with vanishing ideal, followed by the closed immersion, is that
+morphism. -/
+@[reassoc (attr := simp)]
+theorem idealSheafOfAffinePointsSubschemeHomEquiv_symm_apply_comp {A : Type u} [CommRing A]
+    [Algebra R A]
+    (g : {g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ Y // J g = ⊥}) :
+    (idealSheafOfAffinePointsSubschemeHomEquiv Y J hJ).symm g ≫
+        Over.homMk (Y.hom.idealSheafOfAffinePoints
+          (fun g ↦ J (Over.homMk g.val g.property)) (fun f _ _ h ↦ hJ f h)).subschemeι rfl =
+      g.val := by
+  rw [← coe_idealSheafOfAffinePointsSubschemeHomEquiv_apply, Equiv.apply_symm_apply]
+
+end CategoryTheory.Over

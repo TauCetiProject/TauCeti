@@ -30,6 +30,17 @@ open Finset
 
 variable {α R : Type*} [Fintype α] [LinearOrder α]
 
+/-- A perfect matching has half as many arcs as points. -/
+theorem card_arcs (D : PerfectMatching α) :
+    Fintype.card {x // x < D.val x} = Fintype.card α / 2 := by
+  have he := Fintype.card_congr (D.val.subtypeEquiv
+    (p := fun x ↦ x < D.val x) (q := fun x ↦ ¬x < D.val x) (fun x ↦ by
+      rw [D.apply_apply, not_lt]
+      exact ⟨le_of_lt, fun h ↦ lt_of_le_of_ne h (D.apply_ne x).symm⟩))
+  rw [Fintype.card_subtype_compl] at he
+  have := Fintype.card_subtype_le (fun x ↦ x < D.val x)
+  omega
+
 section Monoid
 
 variable [CommMonoid R]
@@ -67,15 +78,7 @@ theorem weight_mul (D : PerfectMatching α) (w v : α → α → R) :
 @[simp]
 theorem weight_const (D : PerfectMatching α) (c : R) :
     D.weight (fun _ _ ↦ c) = c ^ (Fintype.card α / 2) := by
-  have hcard : Fintype.card {x : α // x < D.val x} = Fintype.card α / 2 := by
-    have he := Fintype.card_congr (D.val.subtypeEquiv
-      (p := fun x ↦ x < D.val x) (q := fun x ↦ ¬x < D.val x) (fun x ↦ by
-        rw [D.apply_apply, not_lt]
-        exact ⟨le_of_lt, fun h ↦ lt_of_le_of_ne h (D.apply_ne x).symm⟩))
-    rw [Fintype.card_subtype_compl] at he
-    have := Fintype.card_subtype_le (fun x ↦ x < D.val x)
-    omega
-  rw [weight_def, ← prod_filter, prod_const, ← Fintype.card_subtype, hcard]
+  rw [weight_def, ← prod_filter, prod_const, ← Fintype.card_subtype, D.card_arcs]
 
 /-- A multiplicative map commutes with matching weights. -/
 @[simp]

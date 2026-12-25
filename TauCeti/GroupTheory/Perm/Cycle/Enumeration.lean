@@ -224,6 +224,12 @@ include hrep in
 theorem injective_of_existsUnique_sameCycle : Injective rep := fun j k h ↦
   (hrep (rep k)).unique (h ▸ SameCycle.refl σ (rep j)) (SameCycle.refl σ (rep k))
 
+include hrep in
+/-- The representatives of distinct cycles are not on the same cycle. -/
+theorem pairwise_not_sameCycle_of_existsUnique_sameCycle :
+    Pairwise fun j k ↦ ¬ σ.SameCycle (rep j) (rep k) := fun _ k hjk h ↦
+  hjk ((hrep (rep k)).unique h (SameCycle.refl σ (rep k)))
+
 variable [Finite α]
 
 include hrep in

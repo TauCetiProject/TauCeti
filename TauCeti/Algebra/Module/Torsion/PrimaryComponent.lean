@@ -28,7 +28,7 @@ Galois extension of `p`-adic fields — have a `p`-power torsion that must be co
 `ℤ_p[G]`-modules (NSW (7.4.1)). An extension by a module without `p`-power torsion does not change
 the `p`-power torsion.
 
-For a prime `p`, let `Z → M → N → P` be exact, with `Z` and `P` free of `p`-power torsion and
+Let `Z → M → N → P` be exact, with `Z` and `P` free of `p`-power torsion and
 `Z` and `M` torsion. Then `M → N` is a bijection of `p`-power torsion.
 This compares the `p`-primary components of the cohomology of a finite group, which is killed by
 the order of the group, along long exact sequences.
@@ -56,10 +56,10 @@ independence is Mathlib's `Ideal.iSupIndep_primaryComponent`.
 * `TauCeti.mapsTo_pPowerTorsion`: a linear map sends `p`-power torsion into `p`-power torsion;
 * `TauCeti.map_pPowerTorsion_of_exact`: in an exact sequence `0 → M → N → P` with `P` free of
   `p`-power torsion, the `p`-power torsion of `N` is that of `M`;
-* `TauCeti.injOn_pPowerTorsion_of_exact`, `TauCeti.surjOn_pPowerTorsion_of_exact`: for `p` prime,
-  in an exact sequence `Z → M → N → P` whose outer terms have no `p`-power torsion and whose terms
-  `Z` and `M` are torsion, `M → N` is a bijection of `p`-power torsion (surjectivity needs neither
-  `Z` nor primality);
+* `TauCeti.injOn_pPowerTorsion_of_exact`, `TauCeti.surjOn_pPowerTorsion_of_exact`: in an
+  exact sequence `Z → M → N → P` whose outer terms have no `p`-power torsion and whose terms `Z`
+  and `M` are torsion, `M → N` is a bijection of `p`-power torsion (`p` need not be prime, and
+  surjectivity does not need `Z`);
 * `TauCeti.primaryComponent_toIntSubmodule_eq`: the additive `p`-primary component agrees with
   the primary component of the ideal `(p)` over the integers.
 * `Ideal.primaryComponent_directSum_eq_top`: direct sums of ideal-power torsion modules are torsion;
@@ -153,31 +153,22 @@ section Exact
 variable {Z M N P : Type*} [AddCommMonoid Z] [Module A Z] [AddCommMonoid P] [Module A P]
 
 /-- **The `p`-power torsion is injective along an exact sequence** `Z → M → N` whose first term is
-torsion and has no `p`-power torsion, for `p` prime: the map `M → N` is injective on the `p`-power
-torsion of `M`. -/
+torsion and has no `p`-power torsion: the map `M → N` is injective on the `p`-power torsion of
+`M`. Here `p` need not be prime. -/
 theorem injOn_pPowerTorsion_of_exact [AddCommGroup M] [Module A M]
-    [AddCommMonoid N] [Module A N] [Fact p.Prime]
+    [AddCommMonoid N] [Module A N]
     {ψ : Z →ₗ[A] M} {φ : M →ₗ[A] N}
     (hψφ : Function.Exact ψ φ) (hZt : IsAddTorsion Z) (hZ : pPowerTorsion p A Z = ⊥) :
     Set.InjOn φ (pPowerTorsion p A M) := by
-  have hp : p.Prime := Fact.out
   intro x hx y hy hxy
   obtain ⟨k, hk⟩ := (AddCommGroup.primaryComponent M p).sub_mem hx hy
   obtain ⟨z, hz⟩ := (hψφ (x - y)).mp (by
     simpa only [sub_eq_add_neg, map_add, hxy] using map_add_eq_zero φ (add_neg_cancel y))
-  obtain ⟨a, m, hpm, hzam⟩ :=
-    Nat.exists_eq_pow_mul_and_not_dvd (hZt z).addOrderOf_pos.ne' p hp.one_lt.ne'
-  -- The `p`-power torsion of `Z` vanishes, so `z` is killed by the prime-to-`p` part `m` of its
-  -- order.
-  have hzm : m • z = 0 := by
-    have hz' : m • z ∈ pPowerTorsion p A Z :=
-      ⟨a, by rw [smul_smul, ← hzam, addOrderOf_nsmul_eq_zero]⟩
-    rwa [hZ, Submodule.mem_bot] at hz'
-  have hm : m • (x - y) = 0 := by rw [← hz, ← map_nsmul, hzm, map_zero]
-  -- `x - y` is killed by the coprime numbers `m` and `p ^ k`, so its order is one.
-  exact sub_eq_zero.mp <| AddMonoid.addOrderOf_eq_one_iff.mp <| Nat.eq_one_of_dvd_coprimes
-    (((hp.coprime_iff_not_dvd).mpr hpm).symm.pow_right k) (addOrderOf_dvd_of_nsmul_eq_zero hm)
-    (addOrderOf_dvd_of_nsmul_eq_zero hk)
+  -- The element `z` can be corrected by one killed by a power of `p`, and there is none but `0`.
+  obtain ⟨z', hz', h⟩ := exists_mem_primaryComponent_apply_eq ψ (hZt z) ⟨k, by rwa [hz]⟩
+  have h0 : z' ∈ pPowerTorsion p A Z := hz'
+  rw [hZ, Submodule.mem_bot] at h0
+  exact sub_eq_zero.mp (by rw [← hz, ← h, h0, map_zero])
 
 /-- **The `p`-power torsion is surjective along an exact sequence** `M → N → P` whose first term is
 torsion and whose last term has no `p`-power torsion: every `p`-power torsion element of `N` is

@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.Calculus.ContDiff.DifferentialEquation
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 
 /-!
 # Regularity of solutions to first-order ODEs
@@ -25,6 +27,16 @@ The same holds for a linear equation `f' = A_t f` whose coefficient `A` is `C^n`
 (`TauCeti.contDiff_succ_of_hasDerivAt_clm_apply`).
 For a field that is Lipschitz in time and state, a bound on the speed of a solution gives
 a Lipschitz constant for its velocity (`IsIntegralCurveOn.lipschitzOnWith_velocity`).
+
+For a real time set, `IsIntegralCurveOn.contDiffOn_succ` specializes
+`TauCeti.contDiffOn_succ_of_hasFDerivWithinAt_comp` to fields regular on the solution graph.
+The velocity inherits the field's regularity on the graph. Where the field is differentiable
+in the ambient space, its derivative applied to `(1, f t (y t))` gives the acceleration.
+On a compact interval, `C²` regularity on the graph alone gives Lipschitz constants `M₂` for
+velocity and `M₃` for acceleration
+(`IsIntegralCurveOn.exists_lipschitzOnWith_velocity_acceleration`).
+The cubic defect estimates for the explicit midpoint and trapezoidal methods also require
+a separate uniform Lipschitz bound `L` on the field in the state variable.
 -/
 
 public section
@@ -54,6 +66,73 @@ theorem IsIntegralCurveOn.lipschitzOnWith_velocity {E : Type*}
     _ ≤ K * dist t r + L * (B * dist t r) :=
       add_le_add le_rfl (mul_le_mul_of_nonneg_left (hyLip.dist_le_mul t ht r hr) L.coe_nonneg)
     _ = (↑(K + L * B) : ℝ) * dist t r := by push_cast; ring
+
+namespace IsIntegralCurveOn
+
+open Function
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {y : ℝ → E} {f : ℝ → E → E} {s : Set ℝ} {n : ℕ∞}
+
+/-- A solution gains one derivative over the joint regularity of the field on its graph.
+The time set is arbitrary and the order may be infinite. -/
+theorem contDiffOn_succ (hy : IsIntegralCurveOn y f s)
+    (hf : ContDiffOn ℝ n (uncurry f) ((fun t ↦ (t, y t)) '' s)) :
+    ContDiffOn ℝ (n + 1) y s :=
+  TauCeti.contDiffOn_succ_of_hasFDerivWithinAt_comp
+    (V := fun p ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (uncurry f p))
+    (contDiffOn_const.smulRight hf) (mapsTo_image _ _)
+    fun t ht ↦ by
+      simpa only [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton, uncurry] using
+        (hy t ht).hasFDerivWithinAt
+
+/-- The velocity has the same regularity as the field on the solution graph. -/
+theorem contDiffOn_velocity (hy : IsIntegralCurveOn y f s)
+    (hf : ContDiffOn ℝ n (uncurry f) ((fun t ↦ (t, y t)) '' s)) :
+    ContDiffOn ℝ n (fun t ↦ f t (y t)) s :=
+  hf.comp (contDiffOn_id.prodMk (hy.contDiffOn_succ hf).of_succ) (mapsTo_image _ _)
+
+/-- Acceleration along a solution is the total derivative of the field applied to the
+time-velocity pair. Only differentiability at the point in question is needed. -/
+theorem hasDerivWithinAt_velocity (hy : IsIntegralCurveOn y f s) {t : ℝ} (ht : t ∈ s)
+    (hf : DifferentiableAt ℝ (uncurry f) (t, y t)) :
+    HasDerivWithinAt (fun r ↦ f r (y r)) (fderiv ℝ (uncurry f) (t, y t) (1, f t (y t))) s t :=
+  hf.hasFDerivAt.comp_hasDerivWithinAt (f := fun r ↦ (r, y r)) t
+    ((hasDerivAt_id' t).hasDerivWithinAt.prodMk (hy t ht))
+
+/-- A field of class `C^(n+1)` at each point of the solution graph gives a `C^n`
+acceleration on the time set. -/
+theorem contDiffOn_acceleration (hy : IsIntegralCurveOn y f s)
+    (hf : ∀ t ∈ s, ContDiffAt ℝ (n + 1) (uncurry f) (t, y t)) :
+    ContDiffOn ℝ n (fun t ↦ fderiv ℝ (uncurry f) (t, y t) (1, f t (y t))) s := by
+  have h : ContDiffOn ℝ n (uncurry f) ((fun t ↦ (t, y t)) '' s) := by
+    rintro _ ⟨t, ht, rfl⟩
+    exact ((hf t ht).of_le le_self_add).contDiffWithinAt
+  have hd := TauCeti.contDiffOn_comp_graph (J := fun t x ↦ fderiv ℝ (uncurry f) (t, x))
+    (fun t ht ↦ (hf t ht).fderiv_right_succ) (hy.contDiffOn_succ h).of_succ
+  exact hd.clm_apply (contDiffOn_const.prodMk (hy.contDiffOn_velocity h))
+
+/-- On a compact convex time set, a field of class `C²` on the solution graph
+gives a Lipschitz velocity with a Lipschitz derivative. The same constants work for all
+steps in the interval. -/
+theorem exists_lipschitzOnWith_velocity_acceleration (hy : IsIntegralCurveOn y f s)
+    (hf : ContDiffOn ℝ 2 (uncurry f) ((fun t ↦ (t, y t)) '' s))
+    (hs : Convex ℝ s) (hc : IsCompact s) :
+    ∃ (M₂ M₃ : ℝ≥0) (y₂ : ℝ → E), LipschitzOnWith M₂ (fun t ↦ f t (y t)) s ∧
+      (∀ t ∈ s, HasDerivWithinAt (fun r ↦ f r (y r)) (y₂ t) s t) ∧ LipschitzOnWith M₃ y₂ s := by
+  have hv := hy.contDiffOn_velocity (n := 2) hf
+  have ha : ContDiffOn ℝ 1 (derivWithin (fun t ↦ f t (y t)) s) s := by
+    rcases s.subsingleton_or_nontrivial with hsub | hnt
+    · intro t ht
+      rw [hsub.eq_singleton_of_mem ht]
+      exact contDiffWithinAt_singleton
+    exact hv.derivWithin (uniqueDiffOn_convex hs (hs.nontrivial_iff_nonempty_interior.1 hnt))
+      (by norm_num)
+  obtain ⟨M₂, h₂⟩ := hv.exists_lipschitzOnWith (by simp) hs hc
+  obtain ⟨M₃, h₃⟩ := ha.exists_lipschitzOnWith one_ne_zero hs hc
+  exact ⟨M₂, M₃, _, h₂, fun t ht ↦ (hv.differentiableOn (by norm_num) t ht).hasDerivWithinAt, h₃⟩
+
+end IsIntegralCurveOn
 
 namespace TauCeti
 

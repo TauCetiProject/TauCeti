@@ -19,10 +19,10 @@ import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Algebra.Group.Semiconj
 -- Non-public: finiteness of the spectrum and of the periods of eigenvalues, used in proofs.
 import TauCeti.Dynamics.PeriodicPts.Finite
+import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.Finite
 import Mathlib.Data.Nat.GCD.BigOperators
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
@@ -257,10 +257,8 @@ theorem HasEigenvalue.exists_pow_pow_eq_self_of_mul_eq_mul_pow
     (hμ : T.HasEigenvalue μ) : ∃ i ∈ Finset.Icc 1 (finrank K V), μ ^ q ^ i = μ := by
   let L := AlgebraicClosure K
   obtain ⟨hTF', hF'⟩ := baseChange_mul_eq_mul_pow L hTF hF
-  have hμ' : HasEigenvalue (T.baseChange L) (algebraMap K L μ) := by
-    rw [hasEigenvalue_iff_isRoot_charpoly, LinearMap.charpoly_baseChange]
-    exact Polynomial.IsRoot.map (algebraMap K L)
-      ((hasEigenvalue_iff_isRoot_charpoly T μ).mp hμ)
+  have hμ' : HasEigenvalue (T.baseChange L) (algebraMap K L μ) :=
+    hasEigenvalue_baseChange_algebraMap_iff.2 hμ
   obtain ⟨i, hi, hpow⟩ := exists_pow_pow_eq_self_of_mul_eq_mul_pow_of_isAlgClosed hTF' hF' hμ'
   refine ⟨i, ?_, (algebraMap K L).injective ?_⟩
   · simpa only [Module.finrank_baseChange] using hi

@@ -60,6 +60,12 @@ characteristic.
 * `TauCeti.SymmetricFunction.map_injective`: the change of coefficients is injective when `f` is.
 * `TauCeti.SymmetricFunction.map_surjective`: over commutative rings, the change of coefficients is
   surjective when `f` is.
+* `TauCeti.SymmetricFunction.schurBasis_repr_map`: over commutative rings, the change of
+  coefficients along `f` acts on Schur coordinates by `f`.
+* `TauCeti.SymmetricFunction.schurBasis_repr_nonneg_of_repr_map_eq_natCast`: a Schur coordinate of a
+  symmetric function over `ℤ` is nonnegative when it becomes a natural number over a commutative
+  ring of characteristic zero; `TauCeti.SymmetricFunction.schurBasis_repr_nonneg_of_map_eq_of` is
+  the case of a homogeneous image.
 * `TauCeti.SymmetricFunction.map_aeval`, `TauCeti.SymmetricFunction.map_esymmAlgHom`: the change
   of coefficients commutes with polynomial evaluation, in particular at the elementary symmetric
   functions.
@@ -370,6 +376,41 @@ namespace SymmetricFunction
 theorem map_surjective (hf : Function.Surjective f) : Function.Surjective (map f) := by
   rw [coe_map]
   exact (DirectSum.map_surjective _).2 fun _ => stableSymmetricMap_surjective f hf
+
+/-- **Changing coefficients acts on Schur coordinates by `f`**, in all degrees at once. Not a `simp`
+lemma: `simp` proves it from `TauCeti.SymmetricFunction.schurBasis_repr_apply` and
+`TauCeti.stableSchurBasis_repr_stableSymmetricMap`. -/
+theorem schurBasis_repr_map (x : SymmetricFunction R) (κ : Σ n : ℕ, n.Partition) :
+    (schurBasis S).repr (map f x) κ = f ((schurBasis R).repr x κ) := by
+  simp
+
+/-- **Schur positivity over `ℤ` can be checked after a change of coefficients**: if a Schur
+coordinate of the image of a symmetric function `F` with integer coefficients over a commutative
+ring `S` of characteristic zero is a natural number, then that Schur coordinate of `F` is
+nonnegative. -/
+theorem schurBasis_repr_nonneg_of_repr_map_eq_natCast [CharZero S] {F : SymmetricFunction ℤ}
+    {κ : Σ n : ℕ, n.Partition} {m : ℕ}
+    (h : (schurBasis S).repr (map (Int.castRingHom S) F) κ = m) :
+    0 ≤ (schurBasis ℤ).repr F κ := by
+  rw [schurBasis_repr_map, eq_intCast] at h
+  have h' : (schurBasis ℤ).repr F κ = m := by exact_mod_cast h
+  exact h' ▸ Int.natCast_nonneg m
+
+/-- **Schur positivity over `ℤ` of a homogeneous symmetric function**, checked after a change of
+coefficients: if the image of a symmetric function `F` with integer coefficients over a commutative
+ring `S` of characteristic zero is homogeneous and its Schur coordinates are natural numbers, then
+the Schur coordinates of `F` are nonnegative. -/
+theorem schurBasis_repr_nonneg_of_map_eq_of [CharZero S] {F : SymmetricFunction ℤ}
+    {y : stableSymmetricSubmodule S n} (hF : map (Int.castRingHom S) F = DirectSum.of _ n y)
+    (hy : ∀ μ, ∃ m : ℕ, (stableSchurBasis S n).repr y μ = m) (κ : Σ n : ℕ, n.Partition) :
+    0 ≤ (schurBasis ℤ).repr F κ := by
+  obtain ⟨k, μ⟩ := κ
+  obtain rfl | hk := eq_or_ne n k
+  · obtain ⟨m, hm⟩ := hy μ
+    exact schurBasis_repr_nonneg_of_repr_map_eq_natCast (S := S) (m := m) (by
+      rw [hF, schurBasis_repr_apply, DirectSum.of_eq_same, hm])
+  · exact schurBasis_repr_nonneg_of_repr_map_eq_natCast (S := S) (m := 0) (by
+      simp [hF, DirectSum.of_eq_of_ne _ _ _ hk.symm])
 
 /-- **Changing coefficients commutes with the inverse of the free generation by the elementary
 symmetric functions**: the polynomial in the `e_r` representing the image of `x` is the image of the

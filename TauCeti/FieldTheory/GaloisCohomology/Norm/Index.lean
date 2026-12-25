@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
-public import TauCeti.RingTheory.Norm.Equiv
+import TauCeti.FieldTheory.IsAlgClosed.Units
 
 /-!
 # The Herbrand quotient as a norm index
@@ -50,7 +50,7 @@ theorem herbrandQuotient_units_eq_one_of_isAlgClosed (K L : Type) [Field K] [Fie
   have : IsGalois K L := IsGalois.of_algEquiv e
   have : IsCyclic (L ≃ₐ[K] L) :=
     isCyclic_of_injective e.symm.autCongr.toMonoidHom e.symm.autCongr.injective
-  rw [herbrandQuotient_units_eq_index_normGroup, normGroup_eq_top_of_isAlgClosed,
+  rw [herbrandQuotient_units_eq_index_normGroup, normGroup_eq_top_of_isRootableBy,
     Subgroup.index_top, Nat.cast_one]
 
 

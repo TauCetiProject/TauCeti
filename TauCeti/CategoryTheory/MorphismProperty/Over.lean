@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
 
 /-!
@@ -26,6 +27,12 @@ in `P`, and conversely any `W : P.Over ⊤ U.left` composes with `U.hom` to an o
 On underlying objects, the base change functor `CategoryTheory.MorphismProperty.Over.pullback`
 acts on morphisms by `CategoryTheory.Limits.pullback.map`
 (`CategoryTheory.MorphismProperty.Over.pullback_map_left_eq_pullback_map`).
+
+The equalizer in `C` of two morphisms of `P.Over ⊤ X` is also their equalizer in `P.Over ⊤ X`, when
+its structure morphism has `P` (`CategoryTheory.MorphismProperty.Over.isLimitForkEqualizer`). So two
+morphisms of `P.Over ⊤ X` have an equalizer if they have one in `C` whose structure morphism has `P`
+(`CategoryTheory.MorphismProperty.Over.hasEqualizer`), and the two equalizers have the same
+underlying object (`CategoryTheory.MorphismProperty.Over.equalizerLeftIso`).
 -/
 
 public section
@@ -198,6 +205,57 @@ lemma pullback_map_left_eq_pullback_map {V W : P.Over Q Y} (g : V ⟶ W) :
   · exact (pullback.lift_snd _ _ _).trans (by simp)
 
 end Pullback
+
+section Equalizer
+
+open Limits
+
+variable {C : Type*} [Category* C] {P : MorphismProperty C} {S : C} {A B : P.Over ⊤ S}
+  (u v : A ⟶ B) [HasEqualizer u.left v.left] (h : P (equalizer.ι u.left v.left ≫ A.hom))
+
+/-- **The ambient equalizer is the equalizer of objects over `S` with a property.** Let
+`u v : A ⟶ B` be morphisms over `S` between objects whose structure morphisms have `P`. If `u` and
+`v` have an equalizer in the ambient category and its structure morphism to `S` has `P`, then that
+equalizer, with its inclusion into `A`, is an equalizer of `u` and `v` in `P.Over ⊤ S`. -/
+noncomputable def isLimitForkEqualizer :
+    IsLimit (Fork.ofι (f := u) (g := v)
+      (Over.homMk (equalizer.ι u.left v.left) rfl :
+        Over.mk ⊤ (equalizer.ι u.left v.left ≫ A.hom) h ⟶ A)
+      (Over.Hom.ext (equalizer.condition _ _))) :=
+  Fork.IsLimit.mk' _ fun s ↦ ⟨Over.homMk (equalizer.lift s.ι.left
+      (congrArg (·.left) s.condition)) ((equalizer.lift_ι_assoc _ _ _).trans (Over.w s.ι)),
+    Over.Hom.ext (equalizer.lift_ι _ _), fun {_} hm ↦ Over.Hom.ext (equalizer.hom_ext
+      ((congrArg (·.left) hm).trans
+        (equalizer.lift_ι s.ι.left (congrArg (·.left) s.condition)).symm))⟩
+
+include h in
+/-- Two morphisms `u v : A ⟶ B` of `P.Over ⊤ S` have an equalizer if they have one in the ambient
+category whose structure morphism to `S` has `P`. -/
+theorem hasEqualizer : HasEqualizer u v :=
+  ⟨⟨⟨_, isLimitForkEqualizer u v h⟩⟩⟩
+
+variable [HasEqualizer u v]
+
+/-- The object underlying the equalizer of `u v : A ⟶ B` in `P.Over ⊤ S` is the equalizer in the
+ambient category, if the structure morphism of the latter has `P`. -/
+noncomputable def equalizerLeftIso : (equalizer u v).left ≅ equalizer u.left v.left :=
+  (Over.forget P ⊤ S ⋙ CategoryTheory.Over.forget S).mapIso
+    ((limit.isLimit _).conePointUniqueUpToIso (isLimitForkEqualizer u v h))
+
+/-- `equalizerLeftIso` is compatible with the inclusions of the equalizers. -/
+@[reassoc (attr := simp)]
+theorem equalizerLeftIso_hom_comp_ι :
+    (equalizerLeftIso u v h).hom ≫ equalizer.ι u.left v.left = (equalizer.ι u v).left :=
+  congrArg (·.left) ((limit.isLimit _).conePointUniqueUpToIso_hom_comp
+    (isLimitForkEqualizer u v h) WalkingParallelPair.zero)
+
+/-- `equalizerLeftIso` is compatible with the inclusions of the equalizers. -/
+@[reassoc (attr := simp)]
+theorem equalizerLeftIso_inv_comp_ι :
+    (equalizerLeftIso u v h).inv ≫ (equalizer.ι u v).left = equalizer.ι u.left v.left := by
+  rw [Iso.inv_comp_eq, equalizerLeftIso_hom_comp_ι]
+
+end Equalizer
 
 end Over
 

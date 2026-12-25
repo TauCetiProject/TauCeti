@@ -8,11 +8,13 @@ module
 -- This import is public: `TestFunction` supplies `𝓓(Ω, ℝ)`, `Opens`, `lineDeriv`,
 -- `LocallyIntegrableOn` and the Bochner integral `∫ … ∂μ` appearing in every statement below.
 public import Mathlib.Analysis.Distribution.TestFunction
--- The next two imports are private: integration by parts is used only to prove that a classical
--- derivative is a weak one, and the injectivity of locally integrable functions into distributions
--- only to prove uniqueness, so downstream importers pay for neither.
+-- This import is private: integration by parts is used only to prove that a classical derivative
+-- is a weak one, so downstream importers do not pay for it.
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
-import Mathlib.Analysis.Distribution.Distribution
+-- This import is public: distributions `𝓓'(Ω, F)`, their derivatives and the distribution
+-- `Distribution.ofFun` of a locally integrable function appear in the statement of
+-- `Distribution.lineDerivOp_ofFun_of_contDiffOn`; uniqueness also uses the injectivity of `ofFun`.
+public import Mathlib.Analysis.Distribution.Distribution
 -- This import is private: `locallyIntegrableOn_finsetSum` is used only inside the proof of
 -- `HasWeakFDerivOn.locallyIntegrableOn_deriv`.
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -205,6 +207,8 @@ weaken them for no gain.
 * `ContDiffOn.hasWeakFDerivOn_fderiv`: for an additive Haar measure on a finite-dimensional `E`
   with its Borel σ-algebra and a complete `F`, a `C¹` function on `Ω` has its classical derivative
   as weak derivative.
+* `Distribution.lineDerivOp_ofFun_of_contDiffOn`: under the same assumptions, the distributional
+  derivative of a `C¹` function on `Ω` is its classical derivative.
 * `TauCeti.hasWeakFDerivOn_of_forall_integral_fderiv_smul`: for a complete `F`, any `μ` and
   functions `u` and `U` that are locally integrable on the whole space, integration by parts on
   the whole space against every smooth function with compact support makes `U` a weak derivative
@@ -1013,6 +1017,26 @@ theorem _root_.ContDiffOn.hasWeakFDerivOn_fderiv (hu : ContDiffOn ℝ 1 u Ω) :
     fun _ hx => (hu.differentiableOn one_ne_zero).differentiableAt (Ω.isOpen.mem_nhds hx)
 
 end Classical
+
+section Distribution
+
+open LineDeriv
+
+variable [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] [CompleteSpace F]
+
+/-- **Classical derivatives are distributional derivatives.** For a function `f` of class `C¹` on
+`Ω`, the derivative along `v` of the distribution `f` is the distribution `x ↦ f'(x) v`. -/
+theorem _root_.Distribution.lineDerivOp_ofFun_of_contDiffOn {f : E → F} (μ : Measure E)
+    [μ.IsAddHaarMeasure] (hf : ContDiffOn ℝ 1 f Ω) (v : E) :
+    ∂_{v} (Distribution.ofFun Ω f μ ⊤) = Distribution.ofFun Ω (fun x ↦ fderiv ℝ f x v) μ ⊤ := by
+  have h := (hf.hasWeakFDerivOn_fderiv (μ := μ)).hasWeakLineDerivOn v
+  obtain ⟨-, h₁, h₂, h⟩ := hasWeakLineDerivOn_iff_testFunction.1 h
+  ext φ
+  rw [Distribution.lineDerivOp_apply_apply, map_neg, Distribution.ofFun_apply h₁,
+    Distribution.ofFun_apply h₂, neg_eq_iff_eq_neg, ← h]
+  simp only [lineDerivOp, TestFunction.lineDerivCLM_apply_of_le le_top]
+
+end Distribution
 
 /-! ### `C¹` functions and test functions are weakly differentiable
 

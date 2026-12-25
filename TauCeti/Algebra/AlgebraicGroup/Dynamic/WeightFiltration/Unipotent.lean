@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Bounds
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
+import TauCeti.Algebra.Module.Filtration.Unipotent
 
 /-!
 # The dynamic unipotent subgroup and the graded pieces of the weight filtration
@@ -38,6 +40,8 @@ the counit.
   through the limit.
 * `BialgHom.endOfPoint_sub_mem_baseChange_weightFiltration_of_mem_unipotent`: the unipotent
   subgroup acts as the identity on the graded pieces of every representation.
+* `BialgHom.map_endOfPoint_baseChange_weightFiltration_of_sub_mem`: on any representation, a point
+  acting as the identity on the graded pieces maps every step onto itself.
 * `BialgHom.coeff_zero_conjugate_matrixCoefficient_of_sub_mem_baseChange_weightFiltration`:
   what this condition on a single representation says about its matrix coefficients.
 * `BialgHom.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_self`: detection on
@@ -139,6 +143,19 @@ private theorem mapsTo_baseChange_weightFiltration_of_sub_mem {a : ℤ}
       ((l.weightFiltration V a).baseChange A) ((l.weightFiltration V a).baseChange A) :=
   fun x hx ↦ (Submodule.sub_mem_iff_left _ hx).mp <|
     Submodule.baseChange_mono A (l.weightFiltration_antitone V (Int.le_add_one le_rfl)) (hg x hx)
+
+/-- A point that moves each element of every step of the weight filtration by an element of the
+next step maps every step onto itself, after extension to its value algebra. The representation
+need not be finite. -/
+theorem map_endOfPoint_baseChange_weightFiltration_of_sub_mem
+    (hg : ∀ (a : ℤ), ∀ x ∈ (l.weightFiltration V a).baseChange A,
+      Comodule.endOfPoint V g.ofConv x - x ∈ (l.weightFiltration V (a + 1)).baseChange A) (a : ℤ) :
+    ((l.weightFiltration V a).baseChange A).map (Comodule.endOfPoint V g.ofConv) =
+      (l.weightFiltration V a).baseChange A := by
+  refine Module.End.map_eq_of_sub_mem_filtration
+    (fun _ _ h ↦ Submodule.baseChange_mono A (l.weightFiltration_antitone V h)) ?_
+    (LinearMap.surjective_of_comp_eq_id _ _ (Comodule.endOfPoint_comp_inv V g)) hg a
+  rw [← Submodule.baseChange_iSup, l.iSup_weightFiltration_eq_top, Submodule.baseChange_top]
 
 /-- If `g` acts as the identity on the quotients of consecutive steps of the weight filtration of a
 comodule, then the constant coefficient of the conjugation family of `g` agrees with the counit on

@@ -62,20 +62,13 @@ variable {V : Type*} {G : SimpleGraph V} {u v w : V}
 
 section EmptyA
 
-/-- If `A(G)` is empty, every neighbour of a vertex of `D(G)` lies in `D(G)`. -/
-private lemma mem_gallaiEdmondsD_of_adj (hA : G.gallaiEdmondsA = ∅) (hv : v ∈ G.gallaiEdmondsD)
-    (hvw : G.Adj v w) : w ∈ G.gallaiEdmondsD := by
-  by_contra hw
-  have hwA : w ∈ G.gallaiEdmondsA := mem_gallaiEdmondsA_iff.mpr ⟨hw, v, hv, hvw.symm⟩
-  simp [hA] at hwA
-
 /-- If `A(G)` is empty, the component of a vertex of `D(G)` lies in `D(G)`. -/
 private lemma supp_subset_gallaiEdmondsD (hA : G.gallaiEdmondsA = ∅)
     (hv : v ∈ G.gallaiEdmondsD) : (G.connectedComponentMk v).supp ⊆ G.gallaiEdmondsD := by
   intro x hx
   have h := (ConnectedComponent.exact hx).apply_eq_apply (f := (· ∈ G.gallaiEdmondsD))
-    fun y z hyz ↦ propext ⟨fun hy ↦ mem_gallaiEdmondsD_of_adj hA hy hyz,
-      fun hz ↦ mem_gallaiEdmondsD_of_adj hA hz hyz.symm⟩
+    fun y z hyz ↦ propext ⟨fun hy ↦ mem_gallaiEdmondsD_of_adj hy hyz (hA ▸ notMem_empty z),
+      fun hz ↦ mem_gallaiEdmondsD_of_adj hz hyz.symm (hA ▸ notMem_empty y)⟩
   exact h ▸ hv
 
 variable [Finite V]

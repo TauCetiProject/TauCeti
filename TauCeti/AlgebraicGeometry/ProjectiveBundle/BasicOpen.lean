@@ -20,7 +20,9 @@ section `e` of `E` over an open `U` of `S` gives the *tautological section*
 the *standard open* `D₊(e) ⊆ π⁻¹ U` (`ProjectiveBundles.projectiveBundle.basicOpen`). Both are
 compatible with restricting `e` to a smaller open
 (`ProjectiveBundles.projectiveBundle.tautologicalSection_res`,
-`ProjectiveBundles.projectiveBundle.basicOpen_res`).
+`ProjectiveBundles.projectiveBundle.basicOpen_res`). If `e` lies in the span of sections `x k` of
+`E` over `U`, then `D₊(e)` is contained in the union of the `D₊(x k)`
+(`ProjectiveBundles.projectiveBundle.basicOpen_le_iSup_of_mem_span`).
 
 Over an affine open `U`, the preimage `π⁻¹ U` is the chart `Proj (Sym Γ(E, U))`, on which `τ(e)` is
 the section `e / 1` of `𝒪(1)` (`ProjectiveBundles.projectiveBundle.π_app_tautologicalSection`).
@@ -77,6 +79,21 @@ theorem basicOpen_def (U : S.Opens) (e : Γ(E, U)) :
 /-- The standard open of a section over `U` lies over `U`. -/
 theorem basicOpen_le (U : S.Opens) (e : Γ(E, U)) : basicOpen S E U e ≤ projection S E ⁻¹ᵁ U :=
   Scheme.Modules.nonvanishingLocus_le _
+
+/-- If `e` lies in the span of the sections `x k` of `E` over `U`, then the standard open `D₊(e)` is
+contained in the union of the standard opens `D₊(x k)`. -/
+theorem basicOpen_le_iSup_of_mem_span {U : S.Opens} {ι : Type*} (x : ι → Γ(E, U)) {e : Γ(E, U)}
+    (he : e ∈ Submodule.span Γ(S, U) (Set.range x)) :
+    basicOpen S E U e ≤ ⨆ k, basicOpen S E U (x k) := by
+  -- The tautological section is a semilinear map, so it preserves membership in the span.
+  let τ := (Scheme.Modules.Hom.appₗ (universalQuotient S E) (projection S E ⁻¹ᵁ U)).comp
+    ((projection S E).pullbackSections E U)
+  have hτ (t : Γ(E, U)) : τ t = tautologicalSection S E U t :=
+    (Scheme.Modules.Hom.appₗ_apply _ _ _).trans (tautologicalSection_def S E U t).symm
+  have hle : Submodule.span Γ(S, U) (Set.range x) ≤
+      (Submodule.span _ (Set.range fun k ↦ tautologicalSection S E U (x k))).comap τ :=
+    Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦ Submodule.subset_span ⟨k, (hτ _).symm⟩)
+  exact Scheme.Modules.nonvanishingLocus_le_iSup_of_mem_span _ _ (hτ e ▸ hle he)
 
 /-- **Preimages of standard opens.** A morphism `g : X ⟶ P(E)` pulls the standard open `D₊(e)`
 back to the nonvanishing locus of the pullback `g^* τ(e)` of the tautological section. -/
@@ -137,9 +154,7 @@ theorem basicOpen_eq_image (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)) :
     ((Scheme.Modules.pullbackPushforwardAdjunction ι).homEquiv _ N).symm
       (((symAlg S E).relativeProjTwistingSheafGlueData 1).π U)
   have : IsIso ψ := (symAlg S E).isIso_homEquiv_symm_π 1 U
-  have hcover := Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _
-    (CommMon.isGeneratedInDegreeOne_iff.mp
-      (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) U.toOpens U.property)
+  have hcover := iSup_basicOpen_symAlg_eq_top S E U.toOpens U.property
   have : SheafOfModules.isInvertible _ N :=
     Proj.isInvertible_twistingSheaf_of_iSup_eq_top _ (fun i ↦ i.property) hcover 1
   have hrange : projection S E ⁻¹ᵁ U.toOpens = ι.opensRange :=
@@ -188,9 +203,7 @@ theorem iSup_basicOpen_eq_top :
       U.toOpens), (symAlg S E).relativeProjCover.f U y = x :=
     (symAlg S E).relativeProjCover.exists_eq x
   obtain ⟨⟨b, hb⟩, hy⟩ := TopologicalSpace.Opens.mem_iSup.mp
-    ((Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _ (CommMon.isGeneratedInDegreeOne_iff.mp
-      (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) U.toOpens
-        U.property)).ge (Set.mem_univ y))
+    ((iSup_basicOpen_symAlg_eq_top S E U.toOpens U.property).ge (Set.mem_univ y))
   obtain ⟨e, he⟩ := chartDegreeOne_surjective S E U ⟨b, hb⟩
   refine TopologicalSpace.Opens.mem_iSup.mpr ⟨U, TopologicalSpace.Opens.mem_iSup.mpr ⟨e, ?_⟩⟩
   rw [basicOpen_eq_image, he]

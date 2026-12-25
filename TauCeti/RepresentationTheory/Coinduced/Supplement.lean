@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Coinduced.Precomp
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
@@ -92,51 +93,23 @@ theorem coindRes_apply (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x
 two functions in the coinduction `σ.coind H.subtype` with the same values on `K` are equal. -/
 theorem coindRes_injective (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
     (hHK : (H : Set G) * (K : Set G) = Set.univ) :
-    Function.Injective (coindRes σ τ hτ) := by
-  intro f₁ f₂ hf
-  refine Subtype.ext (funext fun g ↦ ?_)
-  obtain ⟨h, k, rfl⟩ := Subgroup.exists_mul_eq_of_mul_eq_univ hHK g
-  have hk' := congrArg (fun φ ↦ φ.val k) hf
-  simp only [coindRes_apply] at hk'
-  rw [← Subgroup.coe_subtype, f₁.property, f₂.property, hk']
-
-/-- Two decompositions `h * k = h' * k'` with `h, h' ∈ H` and `k, k' ∈ K` give the same value
-`σ h (φ k) = σ h' (φ k')` for an `(H ∩ K)`-covariant function `φ` on `K`. -/
-private theorem apply_eq_of_mul_eq (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
-    (φ : τ.coindV (Subgroup.inclusion inf_le_right)) {h h' : H} {k k' : K}
-    (hkk : (h * k : G) = h' * k') : σ h (φ.val k) = σ h' (φ.val k') := by
-  -- `h'⁻¹ * h = k' * k⁻¹` lies in `H ∩ K`
-  have hx : (h' : G)⁻¹ * h = k' * (k : G)⁻¹ := by
-    rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, ← hkk, mul_inv_cancel_right]
-  let x : ↥(H ⊓ K) := ⟨h'⁻¹ * h, (h'⁻¹ * h).property, by simpa [hx] using (k' * k⁻¹).property⟩
-  have hk' : k' = Subgroup.inclusion inf_le_right x * k := Subtype.ext (by simp [x, hx])
-  have hh : h = h' * Subgroup.inclusion inf_le_left x := Subtype.ext (by simp [x])
-  rw [hk', φ.property x k, hτ, hh, map_mul, mul_apply_eq_comp]
-
-/-- **Extension from a supplement.** Under `G = H K`, every `(H ∩ K)`-covariant function on `K` is
-the restriction of a function in the coinduction `σ.coind H.subtype`. -/
-theorem coindRes_surjective (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
-    (hHK : (H : Set G) * (K : Set G) = Set.univ) :
-    Function.Surjective (coindRes σ τ hτ) := by
-  classical
-  intro φ
-  have hdec := Subgroup.exists_mul_eq_of_mul_eq_univ hHK
-  -- extend by `h * k ↦ σ h (φ k)` along a chosen decomposition of each element
-  let f : G → W := fun g ↦ σ (hdec g).choose (φ.val (hdec g).choose_spec.choose)
-  have hf (h : H) (k : K) : f (h * k) = σ h (φ.val k) :=
-    apply_eq_of_mul_eq hτ φ (hdec _).choose_spec.choose_spec
-  refine ⟨⟨f, fun h₀ g ↦ ?_⟩, Subtype.ext (funext fun k ↦ ?_)⟩
-  · obtain ⟨h, k, rfl⟩ := hdec g
-    simp only [Subgroup.coe_subtype]
-    rw [← mul_assoc, ← Subgroup.coe_mul, hf, hf, map_mul, mul_apply_eq_comp]
-  · simpa using hf 1 k
+    Function.Injective (coindRes σ τ hτ) :=
+  coindPrecomp_injective _ hτ (Subgroup.exists_mul_eq_of_mul_eq_univ hHK)
 
 /-- Under `G = H K`, restriction to `K` is a bijection from the coinduction `σ.coind H.subtype` onto
 the `(H ∩ K)`-covariant functions on `K`. -/
 theorem coindRes_bijective (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
     (hHK : (H : Set G) * (K : Set G) = Set.univ) :
     Function.Bijective (coindRes σ τ hτ) :=
-  ⟨coindRes_injective hτ hHK, coindRes_surjective hτ hHK⟩
+  coindPrecomp_bijective _ hτ (Subgroup.exists_mul_eq_of_mul_eq_univ hHK)
+    Subgroup.exists_inclusion_eq_and_inclusion_eq
+
+/-- **Extension from a supplement.** Under `G = H K`, every `(H ∩ K)`-covariant function on `K` is
+the restriction of a function in the coinduction `σ.coind H.subtype`. -/
+theorem coindRes_surjective (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
+    (hHK : (H : Set G) * (K : Set G) = Set.univ) :
+    Function.Surjective (coindRes σ τ hτ) :=
+  (coindRes_bijective hτ hHK).surjective
 
 variable (σ τ) in
 /-- **Restriction of coinduction to a supplement.** If `G = H K`, restricting functions to `K`
@@ -147,21 +120,21 @@ noncomputable def coindResEquivOfMulEqUniv
     (hHK : (H : Set G) * (K : Set G) = Set.univ) :
     Representation.Equiv ((σ.coind H.subtype).comp K.subtype)
       (τ.coind (Subgroup.inclusion inf_le_right)) :=
-  { coindRes σ τ hτ,
-    LinearEquiv.ofBijective (coindRes σ τ hτ).toLinearMap (coindRes_bijective hτ hHK) with }
+  coindPrecompEquiv (α := Subgroup.inclusion inf_le_left) (MonoidHom.ext fun _ ↦ rfl) hτ
+    (Subgroup.exists_mul_eq_of_mul_eq_univ hHK) Subgroup.exists_inclusion_eq_and_inclusion_eq
 
 /-- `coindResEquivOfMulEqUniv` restricts a function on `G` to `K`. -/
 @[simp]
 theorem coindResEquivOfMulEqUniv_apply (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
     (hHK : (H : Set G) * (K : Set G) = Set.univ) (f : σ.coindV H.subtype) (k : K) :
     (coindResEquivOfMulEqUniv σ τ hτ hHK f).val k = f.val k :=
-  coindRes_apply hτ f k
+  coindPrecompEquiv_apply _ hτ _ Subgroup.exists_inclusion_eq_and_inclusion_eq f k
 
 /-- The isomorphism `coindResEquivOfMulEqUniv` is the restriction map `coindRes`. -/
 theorem coe_coindResEquivOfMulEqUniv (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
     (hHK : (H : Set G) * (K : Set G) = Set.univ) :
     ⇑(coindResEquivOfMulEqUniv σ τ hτ hHK) = coindRes σ τ hτ :=
-  (rfl)
+  coe_coindPrecompEquiv _ hτ _ Subgroup.exists_inclusion_eq_and_inclusion_eq
 
 /-- The inverse of `coindResEquivOfMulEqUniv` extends an `(H ∩ K)`-covariant function `φ` on `K`
 by `h * k ↦ σ h (φ k)`. -/
@@ -170,9 +143,8 @@ theorem coindResEquivOfMulEqUniv_symm_apply_mul
     (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
     (hHK : (H : Set G) * (K : Set G) = Set.univ)
     (φ : τ.coindV (Subgroup.inclusion inf_le_right)) (h : H) (k : K) :
-    ((coindResEquivOfMulEqUniv σ τ hτ hHK).symm φ).val (h * k) = σ h (φ.val k) := by
-  rw [← Subgroup.coe_subtype, ((coindResEquivOfMulEqUniv σ τ hτ hHK).symm φ).property,
-    ← coindResEquivOfMulEqUniv_apply hτ hHK, Equiv.apply_symm_apply]
+    ((coindResEquivOfMulEqUniv σ τ hτ hHK).symm φ).val (h * k) = σ h (φ.val k) :=
+  coindPrecompEquiv_symm_apply_mul _ hτ _ Subgroup.exists_inclusion_eq_and_inclusion_eq φ h k
 
 /-- The inverse of `coindResEquivOfMulEqUniv` extends an `(H ∩ K)`-covariant function `φ` on `K`:
 its value at `k ∈ K` is `φ k`. -/
@@ -181,8 +153,8 @@ theorem coindResEquivOfMulEqUniv_symm_apply
     (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
     (hHK : (H : Set G) * (K : Set G) = Set.univ)
     (φ : τ.coindV (Subgroup.inclusion inf_le_right)) (k : K) :
-    ((coindResEquivOfMulEqUniv σ τ hτ hHK).symm φ).val k = φ.val k := by
-  rw [← coindResEquivOfMulEqUniv_apply hτ hHK, Equiv.apply_symm_apply]
+    ((coindResEquivOfMulEqUniv σ τ hτ hHK).symm φ).val k = φ.val k :=
+  coindPrecompEquiv_symm_apply _ hτ _ Subgroup.exists_inclusion_eq_and_inclusion_eq φ k
 
 /-! ### Smooth vectors -/
 

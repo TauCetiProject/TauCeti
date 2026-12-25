@@ -13,7 +13,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Multinomial coefficients
@@ -34,6 +34,8 @@ import TauCeti.Data.Fintype.Fiber
   of length `∑ i, D i` into consecutive blocks of lengths `D i` along `finSigmaFinEquiv`, the same
   sum over the words with a fixed count vector `d i` in each block `i` factors over the blocks
   (`TauCeti.sum_filter_card_filter_finSigmaFinEquiv_prod_eq`).
+* Multiplied by the factorials of its parts, the multinomial coefficient of a multiset of natural
+  numbers is the factorial of their sum (`Multiset.multinomial_mul_prod_factorial`).
 * Multiplied by the factorials of the multiplicities of a multiset `s`, `s.countPerms` is
   `(card s)!` (`Multiset.countPerms_mul_prod_factorial`). It is the number of functions on a finite
   type with `card s` elements whose multiset of values is `s`
@@ -114,6 +116,19 @@ theorem card_filter_forall_card_filter_eq {ι : Type*} [Fintype ι] [DecidableEq
 end Finset
 
 namespace Multiset
+
+/-- **The factorial form of a multinomial coefficient**, without division: multiplied by the
+factorials of its parts `a₁, …, a_r`, it is the factorial of `a₁ + ⋯ + a_r`. This is Mathlib's
+`Nat.multinomial_spec` for multisets, and the case `q = 1` of
+`Multiset.qMultinomial_mul_prod_qFactorial`. -/
+theorem multinomial_mul_prod_factorial (m : Multiset ℕ) :
+    m.multinomial * (m.map Nat.factorial).prod = m.sum.factorial := by
+  induction m using Multiset.induction_on with
+  | empty => simp
+  | cons a m ih =>
+    rw [multinomial_cons, map_cons, prod_cons, sum_cons,
+      ← Nat.add_choose_mul_factorial_mul_factorial, Nat.choose_symm_add, ← ih]
+    ring
 
 /-- **The number of arrangements of a multiset**, with denominators cleared: multiplied by the
 factorials of the multiplicities, it is the factorial of the cardinality. -/

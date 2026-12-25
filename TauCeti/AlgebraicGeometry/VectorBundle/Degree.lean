@@ -29,6 +29,8 @@ import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 import TauCeti.AlgebraicGeometry.VectorBundle.Pushforward
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
+import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.FiniteSupport
+import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.VectorBundle
 import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
 import TauCeti.AlgebraicGeometry.Curves.Normalization
@@ -211,7 +213,12 @@ Lemma 0AYZ).
 * `FixedRank.vectorBundleDegree_pullback_of_isModification` and
   `FixedRank.vectorBundleDegree_pullback_of_isModification_of_isCurveOver`: `deg f^* E = deg E`
   for a finite modification `f : Y ⟶ X` of a proper scheme of dimension at most one, for instance
-  the normalization of a curve.
+  the normalization of a curve;
+* `FixedRank.vectorBundleDegree_le_of_mono`: `deg E₁ ≤ deg E₂` for a monomorphism `E₁ ⟶ E₂` of
+  vector bundles of the same rank on a proper scheme of dimension at most one, reducible and
+  nonreduced ones included;
+* `FiniteLocallyFreeSheaf.degree`: the degree of a vector bundle on an irreducible scheme, whose
+  rank is constant but need not be specified.
 
 ## References
 
@@ -1029,7 +1036,99 @@ theorem vectorBundleDegree_pullback {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [X.
 
 end PullbackOfCurve
 
+section Mono
+
+/-- **The degree grows along monomorphisms of vector bundles of the same rank.** On a scheme
+of dimension at most one, proper over `k`, let `E₁ ⟶ E₂` be a morphism of vector bundles of the
+same constant rank that is a monomorphism of sheaves. Then `deg E₁ ≤ deg E₂`: the quotient
+has finite support, so its Euler characteristic is a sum of lengths. -/
+theorem vectorBundleDegree_le_of_mono [IsProper (X ↘ Spec (.of k))]
+    (hX : topologicalKrullDim X ≤ 1) {E₁ E₂ : FixedRank X r} (f : E₁.obj ⟶ E₂.obj) [Mono f.hom] :
+    vectorBundleDegree k E₁ ≤ vectorBundleDegree k E₂ := by
+  have := finite_cohomology_of_isProper k E₁.obj.obj 1
+  have := finite_cohomology_of_isProper k E₂.obj.obj 0
+  have := finite_cohomology_of_isProper k E₂.obj.obj 1
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
+  have : (cokernel f.hom).IsQuasicoherent := Scheme.Modules.isQuasicoherent_cokernel f.hom
+  have : (cokernel f.hom).IsFiniteType := Scheme.Modules.isFiniteType_of_epi (cokernel.π f.hom)
+  rw [vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact k
+      (TauCeti.cokernelSequence_shortExact f.hom)
+      (subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX 2 le_rfl),
+    Scheme.Modules.eulerCharBelow_eq_finsum_of_finite_support k (cokernel f.hom)
+      (finite_setOf_nontrivial_stalk_cokernel hX f (by simp)) 1]
+  exact le_add_of_nonneg_right (Int.natCast_nonneg _)
+
+end Mono
+
 end FiniteLocallyFreeSheaf.FixedRank
+
+namespace FiniteLocallyFreeSheaf
+
+variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+
+section Irreducible
+
+variable [IrreducibleSpace X]
+
+/-- The degree `χ(X, E) - rank E · χ(X, 𝒪_X)` of a finite locally free sheaf `E` on an irreducible
+scheme over a field `k`, using the degree-`2` truncation `χ(X, M) = dim H⁰(X, M) - dim H¹(X, M)` of
+the Euler characteristic. The rank, which is constant, need not be specified; for a sheaf of fixed
+rank this is `FixedRank.vectorBundleDegree` (`degree_obj`).
+
+On a proper scheme of dimension at most one over `k` this is the degree of the vector bundle `E`. No
+hypothesis is needed to form the invariant; elsewhere it has the junk values of
+`Scheme.Modules.eulerCharBelow`. -/
+def degree (E : FiniteLocallyFreeSheaf X) : ℤ :=
+  FixedRank.vectorBundleDegree k (E.toFixedRank (x := genericPoint X) rfl)
+
+/-- The defining formula of the degree. -/
+theorem degree_def (E : FiniteLocallyFreeSheaf X) :
+    degree k E = eulerCharBelow k X E.obj 2 -
+      E.rank (genericPoint X) * eulerCharBelow k X (InvertibleSheaf.trivial X).obj 2 := by
+  rw [degree, FixedRank.vectorBundleDegree_def, toFixedRank_obj]
+
+/-- The degree of the sheaf underlying a vector bundle of fixed rank is the degree of that
+bundle. -/
+@[simp]
+theorem degree_obj {r : ℕ} (E : FixedRank X r) :
+    degree k E.obj = FixedRank.vectorBundleDegree k E := by
+  rw [degree_def, FixedRank.vectorBundleDegree_def, FixedRank.rank_apply]
+
+/-- Finite locally free sheaves with isomorphic underlying modules have the same degree. -/
+theorem degree_congr {E F : FiniteLocallyFreeSheaf X} (e : E.obj ≅ F.obj) :
+    degree k E = degree k F := by
+  rw [degree_def, degree_def, eulerCharBelow_congr k e, rank_eq_of_iso e]
+
+/-- On an irreducible scheme of dimension at most one, proper over `k`, the degree is additive in
+short exact sequences of vector bundles. -/
+theorem degree_add_of_shortExact [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1)
+    {E F G : FiniteLocallyFreeSheaf X} {f : E.obj ⟶ F.obj} {g : F.obj ⟶ G.obj} {w : f ≫ g = 0}
+    (h : (ShortComplex.mk f g w).ShortExact) : degree k F = degree k E + degree k G := by
+  have hr := rank_apply_of_shortExact h (genericPoint X)
+  generalize hE : E.rank (genericPoint X) = r₁ at hr
+  generalize hF : F.rank (genericPoint X) = r₂ at hr
+  generalize hG : G.rank (genericPoint X) = r₃ at hr
+  obtain ⟨E, rfl⟩ : ∃ E' : FixedRank X r₁, E'.obj = E := ⟨_, E.toFixedRank_obj hE⟩
+  obtain ⟨F, rfl⟩ : ∃ F' : FixedRank X r₂, F'.obj = F := ⟨_, F.toFixedRank_obj hF⟩
+  obtain ⟨G, rfl⟩ : ∃ G' : FixedRank X r₃, G'.obj = G := ⟨_, G.toFixedRank_obj hG⟩
+  rw [degree_obj, degree_obj, degree_obj]
+  exact FixedRank.vectorBundleDegree_add_of_shortExact_of_topologicalKrullDim_le_one k hX h hr
+
+/-- On an irreducible scheme of dimension at most one, proper over `k`, a morphism `E ⟶ F` of vector
+bundles of the same rank that is a monomorphism of sheaves gives `deg E ≤ deg F`. -/
+theorem degree_le_of_mono [IsProper (X ↘ Spec (.of k))]
+    (hX : topologicalKrullDim X ≤ 1) {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) [Mono f.hom]
+    (hr : E.rank (genericPoint X) = F.rank (genericPoint X)) : degree k E ≤ degree k F := by
+  generalize hF : F.rank (genericPoint X) = r at hr
+  obtain ⟨E, rfl⟩ : ∃ E' : FixedRank X r, E'.obj = E := ⟨_, E.toFixedRank_obj hr⟩
+  obtain ⟨F, rfl⟩ : ∃ F' : FixedRank X r, F'.obj = F := ⟨_, F.toFixedRank_obj hF⟩
+  rw [degree_obj, degree_obj]
+  exact FixedRank.vectorBundleDegree_le_of_mono k hX f
+
+end Irreducible
+
+end FiniteLocallyFreeSheaf
 
 end
 

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.Perfectoid.Basic
 public import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Basic
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.Perfection
 
 /-!
@@ -29,6 +31,8 @@ Both characteristics are covered: when `p = 0` in `K` the condition `‖p‖ < 1
   `p`-power roots.
 * `TauCeti.Perfectoid.isPerfectoidTateRing_of_isAlgClosed`: a complete algebraically closed
   ultrametric nontrivially normed field with `‖p‖ < 1` is a perfectoid Tate ring at `p`.
+* `TauCeti.Perfectoid.isPerfectoidTateRing_of_isAlgClosed_of_normedAlgebra_padic`: in
+  particular a complete algebraically closed ultrametric normed extension of `ℚ_p` is perfectoid.
 
 ## References
 
@@ -85,5 +89,15 @@ theorem isPerfectoidTateRing_of_isAlgClosed {K : Type*} [NontriviallyNormedField
   have ϖ := (nonempty_pseudoUniformizerRoots_of_isAlgClosed hpK).some
   .of_forall_exists_pow_eq (ϖ.rootPB 0) (by simpa using ϖ.isPseudoUniformizer_root 0)
     (ϖ.rootPB_pow_dvd 0) fun x ↦ IsAlgClosed.exists_pow_nat_eq (x : K) (NeZero.pos p)
+
+/-- A complete algebraically closed ultrametric normed extension of `ℚ_p`, such as `ℂ_p`, is a
+perfectoid Tate ring at `p`. -/
+instance isPerfectoidTateRing_of_isAlgClosed_of_normedAlgebra_padic {K : Type*}
+    [NormedField K] [IsUltrametricDist K] [IsTateRing K] [CompleteSpace K] [IsAlgClosed K]
+    {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] K] : IsPerfectoidTateRing p K :=
+  letI : NontriviallyNormedField K := .ofNormNeOne
+    ⟨p, by simpa using (map_ne_zero (algebraMap ℚ_[p] K)).mpr (NeZero.ne (p : ℚ_[p])),
+      norm_natCast_p_lt_one.ne⟩
+  isPerfectoidTateRing_of_isAlgClosed norm_natCast_p_lt_one
 
 end TauCeti.Perfectoid

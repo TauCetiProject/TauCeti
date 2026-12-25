@@ -65,6 +65,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   Dirac measure, when open sets or when singletons are measurable.
 * `MeasureTheory.Measure.isCompact_support_dirac` — in an R₁ space, a Dirac measure has compact
   support.
+* `MeasureTheory.Measure.exists_eq_sum_smul_dirac` — every measure on a countable type is a
+  weighted sum of Dirac masses.
 * `MeasureTheory.Measure.mem_support_sum_smul_dirac`,
   `MeasureTheory.Measure.support_sum_smul_dirac_subset` — in a weighted sum of Dirac masses
   over any index type, a point of nonzero weight lies in the support, and the support lies in
@@ -85,6 +87,9 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   that point.
 * `MeasureTheory.Measure.eq_dirac_of_subsingleton` — a probability measure on a subsingleton
   space is the Dirac measure at any point.
+* `MeasureTheory.Measure.ext_of_measurableSpace_eq_bot` — for the trivial σ-algebra, any two
+  measures with the same total mass are equal; in particular every probability measure is the
+  Dirac measure at any point.
 * `TauCeti.eventuallyEmptyOrUniv_ae_dirac` — every null-measurable set is almost empty or almost
   everything for a Dirac measure.
 * `TauCeti.exists_eq_sum_smul_dirac_of_ae_mem_finset` — a probability measure carried by a
@@ -258,6 +263,26 @@ theorem eq_dirac_of_subsingleton [Subsingleton X] (μ : Measure X) [IsProbabilit
   have hx : ({x} : Set X) = univ :=
     eq_univ_of_forall fun y ↦ mem_singleton_iff.mpr (Subsingleton.elim y x)
   rw [hx, measure_univ]
+
+/-- Every measure on a countable type is a weighted sum of the Dirac masses at its points. The
+points need not be measurable; if they are, `MeasureTheory.Measure.sum_smul_dirac` gives the
+weights. -/
+theorem exists_eq_sum_smul_dirac [Countable X] (μ : Measure X) :
+    ∃ c : X → ℝ≥0∞, μ = .sum fun x ↦ c x • dirac x := by
+  obtain ⟨s, hs⟩ := exists_sum_smul_dirac μ
+  refine ⟨s.indicator fun x ↦ μ (measurableAtom x), hs.trans (ext fun A hA ↦ ?_)⟩
+  rw [Measure.sum_apply _ hA, Measure.sum_apply _ hA,
+    tsum_subtype s fun x ↦ (μ (measurableAtom x) • dirac x) A]
+  exact tsum_congr fun x ↦ by by_cases hx : x ∈ s <;> simp [hx]
+
+/-- For the trivial σ-algebra, any two measures with the same total mass are equal. In particular
+every probability measure is the Dirac measure at any point. -/
+theorem ext_of_measurableSpace_eq_bot (hm : ‹MeasurableSpace X› = ⊥) {μ ν : Measure X}
+    (h : μ univ = ν univ) : μ = ν :=
+  ext fun s hs ↦ by
+    rcases MeasurableSpace.measurableSet_bot_iff.1 (hm ▸ hs) with rfl | rfl
+    · simp
+    · exact h
 
 section SumDirac
 

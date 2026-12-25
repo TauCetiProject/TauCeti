@@ -175,18 +175,6 @@ private def nConnectedCoverHomeomorphFiber :
     nConnectedCover n X x ≃ₜ (endpointHom n X x).fiber (killHomotopyGroupsIncl (n + 1) X x x) :=
   MappingPathFiber.endpointHomeomorph _ _
 
-/-- The endpoint map is `(n + 1)`-connected, since the inclusion of `X` is and the constant-path
-inclusion of `X` into its mapping-path replacement is a homotopy equivalence. -/
-private theorem isNConnected_endpointHom [T2Space X] [PathConnectedSpace X] :
-    (endpointHom n X x).hom.IsNConnected (n + 1) := by
-  let e := MappingPathSpace.homotopyEquiv (killHomotopyGroupsIncl (n + 1) X x).hom
-  have h : (endpointHom n X x).hom.comp e.toFun = (killHomotopyGroupsIncl (n + 1) X x).hom :=
-    ContinuousMap.ext fun y ↦ (congrArg (MappingPathSpace.endpoint _)
-      (MappingPathSpace.homotopyEquiv_apply _ y)).trans
-        (DFunLike.congr_fun (MappingPathSpace.endpoint_comp_incl _) y)
-  rw [← e.isWeakHomotopyEquivalence.isNConnected_comp_iff', h]
-  exact isNConnected_killHomotopyGroupsIncl (n + 1) X x
-
 end Endpoint
 
 /-- **The `n`-connected cover of a path-connected space is `n`-connected at every point**: for a
@@ -195,9 +183,8 @@ Hausdorff, path-connected space `X`, the homotopy groups `πₖ(X⟨n⟩, y)` ar
 theorem subsingleton_homotopyGroup_nConnectedCover_of_pathConnectedSpace [T2Space X]
     [PathConnectedSpace X] (y : nConnectedCover n X x) {k : ℕ} (hk : k ≤ n) :
     Subsingleton (π_ k (nConnectedCover n X x) y) :=
-  (HomotopyGroup.homeomorphEquiv (nConnectedCoverHomeomorphFiber n X x) y).subsingleton_congr.2 <|
-    ((TopCat.isNConnected_iff_of_mem_serreFibrations (endpointHom_mem_serreFibrations n X x)
-      (n + 1)).1 (isNConnected_endpointHom n X x) _).2 _ k (Nat.lt_succ_of_le hk)
+  ((ContinuousMap.isNConnected_iff_forall_mappingPathFiber _ (n + 1)).1
+    (isNConnected_killHomotopyGroupsIncl (n + 1) X x) _).2 y k (Nat.lt_succ_of_le hk)
 
 variable [T2Space X]
 
@@ -268,12 +255,8 @@ theorem bijective_homotopyGroupMap_nConnectedCoverProj (y : nConnectedCover n X 
         (nConnectedCoverProj n X x).hom :=
     ContinuousMap.ext fun y ↦ (congrArg (MappingPathSpace.proj _)
       (TopCat.Hom.fiberι_apply _ _ (ψ.toFun y))).trans (hψ y).symm
-  have hproj : (MappingPathSpace.proj
-      (killHomotopyGroupsIncl (n + 1) X x).hom).IsWeakHomotopyEquivalence := by
-    have h : (MappingPathSpace.homotopyEquiv (killHomotopyGroupsIncl (n + 1) X x).hom).symm.toFun =
-        MappingPathSpace.proj _ :=
-      ContinuousMap.ext (MappingPathSpace.homotopyEquiv_symm_apply _)
-    exact h ▸ (MappingPathSpace.homotopyEquiv _).symm.isWeakHomotopyEquivalence
+  have hproj :=
+    MappingPathSpace.isWeakHomotopyEquivalence_proj (killHomotopyGroupsIncl (n + 1) X x).hom
   have h := (hproj.bijective (j + 1) (ψ.toFun y).val).comp
     ((TopCat.bijective_homotopyGroupMap_fiberι_of_mem_serreFibrations
       (endpointHom_mem_serreFibrations n X x) (hK j hk) (hK (j + 1) (by omega)) (ψ.toFun y)).comp

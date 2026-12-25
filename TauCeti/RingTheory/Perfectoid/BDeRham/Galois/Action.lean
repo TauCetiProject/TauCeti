@@ -22,6 +22,7 @@ preserves the filtration `Fil^n = t^n B_dR⁺` (`TauCeti.smul_mem_bDeRhamFil`).
 
 * `TauCeti.PadicComplexInt.smul_bDeRhamPlus_eq`, `TauCeti.PadicComplexInt.smul_bDeRham_eq`: `σ`
   acts by the maps induced by `galoisEquiv σ`.
+* `TauCeti.PadicComplexInt.bDeRhamPlusResidue_smul`: `θ : B_dR⁺ → ℂ_p` is Galois-equivariant.
 
 ## References
 
@@ -51,7 +52,7 @@ theorem smul_bDeRham_eq (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : BDeRham 
 @[simp]
 theorem bDeRhamPlusResidue_smul (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     (x : BDeRhamPlus 𝓞_ℂ_[p] p) :
-    bDeRhamPlusResidue p ℂ_[p] 𝓞_ℂ_[p] (σ • x) = σ • bDeRhamPlusResidue p ℂ_[p] 𝓞_ℂ_[p] x :=
+    bDeRhamPlusResidue 𝓞_ℂ_[p] p ℂ_[p] (σ • x) = σ • bDeRhamPlusResidue 𝓞_ℂ_[p] p ℂ_[p] x :=
   TauCeti.bDeRhamPlusResidue_smul p ℂ_[p] 𝓞_ℂ_[p]
     (fun g r ↦ by rw [smul_eq_galoisEquiv, galoisEquiv_apply_coe]) σ x
 

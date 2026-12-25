@@ -48,6 +48,9 @@ compare the two fields in the infinitesimal adjoint calculation.
 * `contMDiff_mvfderiv_mulRightInvariantVectorField`: differentiating a smooth vector-valued
   function along a right-invariant field gives a smooth function.
 * `rightInvariantDerivative`: right-invariant differentiation bundled as a smooth scalar function.
+* `TauCeti.exists_forall_norm_mvfderiv_mulRightInvariantVectorField_le`: a `C¹` function of
+  compact support on a group with `C¹` multiplication modelled on a proper space changes at rate
+  at most `C ‖v‖` along `v^R`, uniformly in `v` and the point.
 * `GroupLieAlgebra.mfderiv_inv_mulInvariantVectorField`: inversion carries the left-invariant
   field of `v` to minus its right-invariant field, `d(inv)_g (v^L g) = -v^R g⁻¹`.
 * `GroupLieAlgebra.contMDiffAt_mulRightInvariantVectorField`,
@@ -346,6 +349,43 @@ theorem rightInvariantDerivative_apply
     rightInvariantDerivative v f g =
       mvfderiv I f g (mulRightInvariantVectorField v g) :=
   by simp only [rightInvariantDerivative, ContMDiffMap.coeFn_mk]
+
+open scoped Topology in
+/-- **Bounded rate of change along right-invariant fields.** A `C¹` function `f` of compact
+support on a group `G` with `C¹` multiplication, modelled on a proper space, varies at most at the
+rate `C ‖v‖` in the direction of the right-invariant field `v^R`, with one constant `C` for all
+generators `v` and all points of `G`. -/
+theorem TauCeti.exists_forall_norm_mvfderiv_mulRightInvariantVectorField_le
+    [NormedAlgebra ℝ 𝕜] [ProperSpace E] [ContMDiffMul I 1 G]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : G → F}
+    (hf : ContMDiff I 𝓘(𝕜, F) 1 f) (hfc : HasCompactSupport f) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (g : G) (v : E),
+      ‖mvfderiv I f g (mulRightInvariantVectorField (I := I) v g)‖ ≤ C * ‖v‖ := by
+  -- The derivative is jointly continuous in the direction and the point.
+  have hcont : Continuous fun p : E × G ↦
+      mvfderiv I f p.2 (mulRightInvariantVectorField (I := I) p.1 p.2) :=
+    ((hf.contMDiff_mvfderiv_apply (m := 0) (by simp)).comp
+      (contMDiff_mulRightInvariantVectorField_modelSpace (n := 1) (by simp))).continuous
+  obtain ⟨C, hC⟩ := ((isCompact_closedBall (0 : E) 1).prod hfc).exists_bound_of_continuousOn
+    hcont.continuousOn
+  refine ⟨max C 0, le_max_right _ _, fun g v ↦ ?_⟩
+  by_cases hg : g ∈ tsupport f
+  · -- Over the support, scale the bound for the unit vectors.
+    let L : E →L[𝕜] F := (mvfderiv I f g).comp
+      (mulRightInvariantVectorFieldEquiv I g : GroupLieAlgebra I G →L[𝕜] TangentSpace I g)
+    have hL (w : E) : L w = mvfderiv I f g (mulRightInvariantVectorField (I := I) w g) :=
+      congrArg (mvfderiv I f g) (mulRightInvariantVectorFieldEquiv_apply g w)
+    rw [← hL]
+    refine L.le_of_opNorm_le (ContinuousLinearMap.opNorm_le_of_unit_norm (le_max_right _ _)
+      fun w hw ↦ ?_) v
+    rw [hL]
+    exact (hC (w, g) ⟨by simp [hw], hg⟩).trans (le_max_left _ _)
+  · have h0 : mvfderiv I f g = 0 := by
+      have : f =ᶠ[𝓝 g] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 hg
+      rw [this.mvfderiv_eq]
+      exact mvfderiv_const (0 : F)
+    rw [h0]
+    simpa using by positivity
 
 section Inversion
 

@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.PicardScheme
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Represented
-public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
+public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.BaseChange
+public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Trivialization
 public import TauCeti.CategoryTheory.Monoidal.Grp.Difference
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi.Morphism
 import TauCeti.CategoryTheory.Yoneda
@@ -28,7 +29,9 @@ morphisms of schemes over `S`:
 
 * the section-free Abel morphism `abelMorphismToPicardComponent f : X ⟶ Pic¹_{X/S}`, whose
   composite with the inclusion `Pic¹_{X/S} ⟶ Pic_{X/S}` is the Abel morphism `abelMorphism f`
-  when the Picard scheme is representable;
+  when the Picard scheme is representable, and whose base change along any `g : S' ⟶ S` is the
+  section-free Abel morphism of `S' ×_S X ⟶ S'`
+  (`abelMorphismToPicardComponent_comp_picardComponentBaseChangeIso_hom`);
 * the curve difference `curveDifference f : X ×_S X ⟶ Pic⁰_{X/S}`, characterized on `T`-points by
   `j(x, y) = [y] - [x]` for every `T`, nonreduced ones included.
 
@@ -41,7 +44,10 @@ When `f` has a section `x₀`, the image of the Abel–Jacobi class of `x` in th
 `a(x) - a(x₀)`, the curve difference is the difference `(x, y) ↦ i(y) - i(x)` of the pointed
 Abel–Jacobi morphism `i = i_{𝒪(x₀)}` (`curveDifference_eq_difference`), so `j(x₀, y) = i(y)`,
 and the torsor difference of `a₁(x₀)` and `a₁(x)` is `i(x)`
-(`lift_comp_diff_abelMorphismToPicardComponent_basePoint`).
+(`lift_comp_diff_abelMorphismToPicardComponent_basePoint`). Equivalently, the section-free Abel
+morphism is the pointed Abel–Jacobi morphism followed by the trivialisation `a ↦ a + a₁(x₀)` of
+`Pic¹_{X/S}` by the section `a₁(x₀)` (`abelJacobi_comp_picardComponentTrivialization_hom`), so one
+is an isomorphism exactly when the other is.
 
 ## Main declarations
 
@@ -50,6 +56,10 @@ and the torsor difference of `a₁(x₀)` and `a₁(x)` is `i(x)`
   `Pic⁰_{X/S}`;
 * `TauCeti.AlgebraicGeometry.abelMorphismToPicardComponent`: the section-free Abel morphism
   `X ⟶ Pic¹_{X/S}`;
+* `TauCeti.AlgebraicGeometry.abelMorphismToPicardComponent_comp_picardComponentBaseChangeIso_hom`:
+  its compatibility with base change;
+* `TauCeti.AlgebraicGeometry.abelJacobi_comp_picardComponentTrivialization_hom`: for a section
+  `x₀`, it is the pointed Abel–Jacobi morphism followed by translation by `a₁(x₀)`;
 * `TauCeti.AlgebraicGeometry.curveDifference`: the curve difference morphism
   `X ×_S X ⟶ Pic⁰_{X/S}`.
 
@@ -195,6 +205,29 @@ theorem abelMorphismToPicardComponent_comp_picardComponentι [HasPicardScheme f]
     picardSchemeRepresentableBy_homEquiv_abelMorphism,
     picardComponentRepresentableBy_homEquiv_abelMorphismToPicardComponent_val]
 
+/-- **Base change of the section-free Abel morphism.** For `g : S' ⟶ S`, the section-free Abel
+morphism of `X' = S' ×_S X ⟶ S'`, followed by the identification of `Pic¹_{X'/S'}` with the base
+change of `Pic¹_{X/S}` (`picardComponentBaseChangeIso`), is the base change along `g` of the
+section-free Abel morphism of `f`, under the identification `S' ×_S X ≅ X ×_S S'`. -/
+@[reassoc]
+theorem abelMorphismToPicardComponent_comp_picardComponentBaseChangeIso_hom {S' : Scheme.{u}}
+    (g : S' ⟶ S) :
+    abelMorphismToPicardComponent (pullback.fst g f) ≫ (picardComponentBaseChangeIso f g 1).hom =
+      (Over.isoMk (pullbackSymmetry g f) (pullbackSymmetry_hom_comp_snd g f)).hom ≫
+        (Over.pullback g).map (abelMorphismToPicardComponent f) := by
+  apply ((Over.mapPullbackAdj g).homEquiv _ _).symm.injective
+  apply (picardComponentRepresentableBy f 1).homEquiv.injective
+  apply Subtype.ext
+  rw [picardComponentRepresentableBy_homEquiv_baseChange,
+    relativePicardDegreeFppfSubfunctorBaseChangeIso_hom_app_val,
+    picardComponentRepresentableBy_homEquiv_abelMorphismToPicardComponent_val,
+    relativePicardFppfSheafBaseChangeIso_hom_app_abelMapToPicFppf,
+    Adjunction.homEquiv_naturality_right_symm,
+    picardComponentRepresentableBy_homEquiv_comp_abelMorphismToPicardComponent_val]
+  congr 3
+  apply Over.OverMorphism.ext
+  simp [Adjunction.homEquiv_counit, Over.mapPullbackAdj_counit_app]
+
 end PicOne
 
 /-! ### The curve difference morphism -/
@@ -309,6 +342,23 @@ theorem lift_comp_diff_abelMorphismToPicardComponent_basePoint [HasPicardCompone
       x ≫ abelJacobi f hx₀ (picardComponentZeroRepresentableBy f) := by
   rw [← lift_basePoint_comp_curveDifference f hx₀, ← lift_comp_diff_abelMorphismToPicardComponent,
     comp_lift_assoc, lift_fst_assoc, lift_snd_assoc]
+
+/-- **The section-free Abel morphism of a pointed family.** For a section `x₀`, the section-free
+Abel morphism `a₁ : X ⟶ Pic¹_{X/S}`, `x ↦ [𝒪(Γₓ)]`, is the pointed Abel–Jacobi morphism
+`i : X ⟶ Pic⁰_{X/S}`, `x ↦ [𝒪(Γₓ - x₀)]`, followed by the trivialisation `a ↦ a + a₁(x₀)` of the
+torsor `Pic¹_{X/S}` by its section `a₁(x₀) = [𝒪(x₀)]`. -/
+@[reassoc]
+theorem abelJacobi_comp_picardComponentTrivialization_hom [HasPicardComponent f 1] :
+    abelJacobi f hx₀ (picardComponentZeroRepresentableBy f) ≫
+        (picardComponentTrivialization
+          (basePoint hx₀ (𝟙_ (Over S)) ≫ abelMorphismToPicardComponent f)).hom =
+      abelMorphismToPicardComponent f := by
+  refine (picardComponentRepresentableBy f 1).homEquiv.injective (Subtype.ext ?_)
+  rw [← Category.id_comp (abelJacobi f hx₀ _ ≫ _), ← Category.assoc,
+    picardComponentRepresentableBy_homEquiv_comp_picardComponentTrivialization_hom_val,
+    ← lift_comp_diff_abelMorphismToPicardComponent_basePoint f hx₀,
+    picardComponentRepresentableBy_homEquiv_diff_val, ← Category.assoc, comp_basePoint,
+    sub_add_cancel, Category.id_comp]
 
 end Pointed
 

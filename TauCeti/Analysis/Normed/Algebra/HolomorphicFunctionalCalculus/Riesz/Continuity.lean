@@ -46,6 +46,10 @@ this corollary is proved in `TauCeti.Analysis.Normed.Operator.Compact.SpectralPr
 * `TauCeti.eventually_nonempty_continuousLinearEquiv_range_rieszIdempotent_spectrumBallClopens`
   and `TauCeti.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq`: for operators,
   the ranges of these idempotents are isomorphic for all nearby operators.
+* `ContinuousLinearMap.exists_eventually_norm_conj_restrict_range_rieszIdempotent_sub_le`: for the
+  part of the spectrum in any set whose frontier misses the spectrum of `T`, the restriction of a
+  nearby operator `S` to its spectral subspace is conjugate to an operator close to the restriction
+  of `T`, with an error controlled by `T - S` on the spectral subspace of `T`.
 
 ## References
 
@@ -322,3 +326,24 @@ theorem eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq
 end Operator
 
 end TauCeti
+
+open TauCeti in
+/-- **Comparison of nearby operators on their spectral subspaces.** Let the frontier of `U` miss the
+spectrum of `T`, and let `G` be the spectral subspace of `T` for the part of the spectrum in `U`.
+For every `S` near `T`, the restriction of `S` to its spectral subspace for `U` is conjugate to an
+operator on `G` that differs from `T` by at most a constant times the norm of `T - S` on `G`. -/
+theorem ContinuousLinearMap.exists_eventually_norm_conj_restrict_range_rieszIdempotent_sub_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {T : E →L[ℂ] E}
+    {U : Set ℂ} (h : Disjoint (frontier U) (spectrum ℂ T)) :
+    ∃ c : ℝ, ∀ᶠ S : E →L[ℂ] E in 𝓝 T,
+      ∃ e : (rieszIdempotent T (spectrumClopensOf T U)).range ≃L[ℂ]
+          (rieszIdempotent S (spectrumClopensOf S U)).range,
+        ‖e.conjContinuousAlgEquiv.symm (S.restrict (mapsTo_range_rieszIdempotent S _)) -
+            T.restrict (mapsTo_range_rieszIdempotent T _)‖ ≤
+          c * ‖(T - S) ∘L (rieszIdempotent T (spectrumClopensOf T U)).range.subtypeL‖ := by
+  obtain ⟨c, hc⟩ := IsIdempotentElem.exists_eventually_norm_conj_restrict_sub_restrict_le
+    (isIdempotentElem_rieszIdempotent T (spectrumClopensOf T U))
+  refine ⟨c, ((continuousAt_rieszIdempotent_spectrumClopensOf h).eventually hc).mono
+    fun S hS ↦ ?_⟩
+  obtain ⟨e, he⟩ := hS (isIdempotentElem_rieszIdempotent S _)
+  exact ⟨e, he T S _ (commute_rieszIdempotent S _)⟩

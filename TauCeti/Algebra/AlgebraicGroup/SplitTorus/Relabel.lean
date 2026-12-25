@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Scheme
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CoordinateIso
 
 /-!
 # Relabelling the coordinates of a split torus
@@ -27,8 +28,9 @@ with no further computation.
 * `TauCeti.SplitTorus.characterRelabel`: the induced automorphism of the character lattice.
 * `TauCeti.SplitTorus.characterRelabelHom`: the same map, read in `FGCommGrpCat`.
 * `TauCeti.SplitTorus.relabelCoordinateMap`: the induced automorphism of the coordinate
-  Hopf algebra, with `pointsMulEquiv_mapDomain_relabelCoordinateMap` describing its
-  action on algebra-valued points.
+  Hopf algebra, the value of `TauCeti.SplitTorus.characterCoordinateRingIso` at the relabelling,
+  with `pointsMulEquiv_mapDomain_relabelCoordinateMap` describing its action on algebra-valued
+  points.
 * `TauCeti.SplitTorus.relabel`: the induced automorphism of the split-torus group scheme.
 * `TauCeti.SplitTorus.relabelIso`: the same automorphism as a bundled isomorphism.
 * `TauCeti.SplitTorus.schemePointsMulEquiv_relabel`: its action on coordinate tuples.
@@ -145,17 +147,33 @@ section CoordinateRing
 
 variable (R : Type v) [CommRing R]
 
-/-- **The relabelling automorphism of the coordinate Hopf algebra of the split torus.** -/
+/-- **The relabelling automorphism of the coordinate Hopf algebra of the split torus.** It is the
+coordinate isomorphism of the relabelling of the character lattice. -/
 noncomputable def relabelCoordinateMap (τ : Equiv.Perm sigma) :
     (DiagonalizableGroup.coordinateRing R (characterGroup sigma)).obj ⟶
       (DiagonalizableGroup.coordinateRing R (characterGroup sigma)).obj :=
-  (DiagonalizableGroup.coordinateMap R (characterRelabelHom τ)).hom
+  (characterCoordinateRingIso R (Finsupp.domCongr τ)).hom
+
+/-- Coordinate relabelling is the coordinate isomorphism of the reindexing of the character
+lattice. -/
+theorem relabelCoordinateMap_def (τ : Equiv.Perm sigma) :
+    relabelCoordinateMap R τ = (characterCoordinateRingIso R (Finsupp.domCongr τ)).hom :=
+  (rfl)
+
+/-- Coordinate relabelling is the coordinate map of the relabelling of character groups. -/
+theorem relabelCoordinateMap_eq_coordinateMap (τ : Equiv.Perm sigma) :
+    relabelCoordinateMap R τ =
+      (DiagonalizableGroup.coordinateMap R (characterRelabelHom τ)).hom := by
+  rw [relabelCoordinateMap_def, characterCoordinateRingIso_hom, characterRelabelHom,
+    characterRelabel]
 
 /-- The bialgebra morphism underlying the coordinate relabelling. -/
 theorem hom_relabelCoordinateMap (τ : Equiv.Perm sigma) :
     (relabelCoordinateMap R τ).hom =
-      MonoidAlgebra.mapDomainBialgHom R (characterRelabel τ) :=
-  (rfl)
+      MonoidAlgebra.mapDomainBialgHom R (characterRelabel τ) := by
+  rw [relabelCoordinateMap_eq_coordinateMap, ← hom_hom_characterRelabelHom]
+  -- `FiniteTypeCommHopfAlgCat.toBialgHom f` is `f.hom.hom` by definition.
+  exact DiagonalizableGroup.toBialgHom_coordinateMap R _
 
 /-- Coordinate relabelling sends a torus point's coordinate at `i` to its old
 coordinate at `τ i`. -/
@@ -180,24 +198,19 @@ theorem pointsMulEquiv_mapDomain_relabelCoordinateMap
 theorem relabelCoordinateMap_comp (τ ν : Equiv.Perm sigma) :
     relabelCoordinateMap R τ ≫ relabelCoordinateMap R ν =
       relabelCoordinateMap (sigma := sigma) R (ν * τ) := by
-  apply _root_.CommHopfAlgCat.hom_ext
-  rw [_root_.CommHopfAlgCat.hom_comp, hom_relabelCoordinateMap, hom_relabelCoordinateMap,
-    hom_relabelCoordinateMap, ← MonoidAlgebra.mapDomainBialgHom_comp, characterRelabel_comp]
+  rw [relabelCoordinateMap, relabelCoordinateMap, relabelCoordinateMap, ← Iso.trans_hom,
+    ← characterCoordinateRingIso_trans, Finsupp.domCongr_trans, ← Equiv.Perm.mul_def]
 
 /-- Coordinate relabelling by the identity permutation is the identity. -/
 @[simp]
 theorem relabelCoordinateMap_one :
     relabelCoordinateMap (sigma := sigma) R 1 = CategoryStruct.id _ := by
-  apply _root_.CommHopfAlgCat.hom_ext
-  rw [hom_relabelCoordinateMap, characterRelabel_one, MonoidAlgebra.mapDomainBialgHom_id]
-  rfl
+  rw [relabelCoordinateMap, Equiv.Perm.one_def, Finsupp.domCongr_refl,
+    characterCoordinateRingIso_refl, Iso.refl_hom]
 
-noncomputable instance isIso_relabelCoordinateMap (τ : Equiv.Perm sigma) :
-    IsIso (relabelCoordinateMap (sigma := sigma) R τ) := by
-  apply IsIso.mk
-  refine ⟨relabelCoordinateMap R τ⁻¹, ?_, ?_⟩
-  · rw [relabelCoordinateMap_comp, inv_mul_cancel, relabelCoordinateMap_one]
-  · rw [relabelCoordinateMap_comp, mul_inv_cancel, relabelCoordinateMap_one]
+instance isIso_relabelCoordinateMap (τ : Equiv.Perm sigma) :
+    IsIso (relabelCoordinateMap (sigma := sigma) R τ) :=
+  (characterCoordinateRingIso R (Finsupp.domCongr τ)).isIso_hom
 
 /-- Coordinate relabelling is injective, as the underlying map of an isomorphism. -/
 theorem relabelCoordinateMap_injective (τ : Equiv.Perm sigma) :
@@ -308,8 +321,9 @@ theorem relabel_def (τ : Equiv.Perm sigma) :
     relabel R τ =
       eqToHom (DiagonalizableGroup.groupScheme_def R (characterGroup sigma)) ≫
         (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (relabelCoordinateMap R τ).op ≫
-        eqToHom (DiagonalizableGroup.groupScheme_def R (characterGroup sigma)).symm :=
-  DiagonalizableGroup.groupSchemeMap_def R (characterRelabelHom τ)
+        eqToHom (DiagonalizableGroup.groupScheme_def R (characterGroup sigma)).symm := by
+  rw [relabelCoordinateMap_eq_coordinateMap]
+  exact DiagonalizableGroup.groupSchemeMap_def R (characterRelabelHom τ)
 
 end GroupScheme
 

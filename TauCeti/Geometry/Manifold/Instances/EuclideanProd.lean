@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.Algebra.Structures
+public import TauCeti.Algebra.GroupAction.Prod
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Prod
 public import TauCeti.Geometry.Manifold.Diffeomorph.Prod
@@ -42,7 +44,9 @@ and the inclusions of the factors and the projections onto them are `C^r`
 (`TauCeti.contMDiff_prodMap_fst_fst_prodEuclideanChartedSpace`,
 `TauCeti.contMDiff_prodMap_snd_snd_prodEuclideanChartedSpace`), hence so is the moved base point
 `((g, h), (x, y)) ↦ (u g x, u' h y)` of two smooth actions
-(`TauCeti.contMDiff_prodMk_uncurry_prodEuclideanChartedSpace`). The charts are the change of
+(`TauCeti.contMDiff_prodMk_uncurry_prodEuclideanChartedSpace`); for scalar multiplications this
+says that the coordinatewise action of `G × H` on `M × N` is `C^r`
+(`TauCeti.contMDiffSMul_prodEuclideanChartedSpace`). The charts are the change of
 model (`Homeomorph.chartedSpaceComp`) along the diffeomorphism of models
 `TauCeti.finAddEquivProdSymmDiffeomorph` (`TauCeti.prodEuclideanChartedSpace_eq_chartedSpaceComp`),
 so the general results on changes of model along diffeomorphisms apply to them. It is the
@@ -361,6 +365,19 @@ theorem contMDiff_prodMk_uncurry_prodEuclideanChartedSpace {u : G → M → M} {
   contMDiff_prodMk_prodEuclideanChartedSpace
     (hu.comp contMDiff_prodMap_fst_fst_prodEuclideanChartedSpace)
     (hu'.comp contMDiff_prodMap_snd_snd_prodEuclideanChartedSpace)
+
+open scoped TauCeti.IndependentProd in
+/-- **The product of two `C^r` actions is `C^r`** for the Euclidean product charts: if `G` acts on
+`M` and `H` on `N`, both `C^r` jointly in the group element and the point, then the coordinatewise
+action of `G × H` on `M × N`, charted by `TauCeti.prodEuclideanChartedSpace`, is `C^r`. -/
+theorem contMDiffSMul_prodEuclideanChartedSpace [SMul G M] [SMul H N]
+    [ContMDiffSMul IG 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)) r G M]
+    [ContMDiffSMul IH 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)) r H N] :
+    letI := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+    ContMDiffSMul (IG.prod IH) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))) r (G × H) (M × N) :=
+  letI := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+  ⟨contMDiff_prodMk_uncurry_prodEuclideanChartedSpace (u := fun g x ↦ g • x)
+    (u' := fun h y ↦ h • y) contMDiff_smul contMDiff_smul⟩
 
 end ProdAction
 

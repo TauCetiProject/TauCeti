@@ -37,9 +37,17 @@ embedded curves vanishes in every class which is not good, with no positivity hy
   `TauCeti.pointConfigurationCount_eq_zero_of_not_isGoodClass` with their positivity hypothesis
   discharged.
 
-The results here take `⟨c₁(TX, J), [S]⟩ = 1` as a hypothesis on the exceptional images. For the
-complex orientation of `X` it is the adjunction formula for `S`; for an arbitrary orientation the
-adjunction identity only gives `2 g - 2 = ±([S] · [S]) + κ · [S]`
+* **For the complex orientation, bad classes have count zero.** If `X` is oriented by `J`, every
+  embedded image meets the others nonnegatively, so it suffices that exceptional images are counted
+  with multiplicity one only
+  (`TauCeti.SmoothAlmostComplexStructure.configurationCount_eq_zero_of_not_isGoodClass`,
+  `TauCeti.SmoothAlmostComplexStructure.pointConfigurationCount_eq_zero_of_not_isGoodClass`).
+
+The results for a homological orientation take `⟨c₁(TX, J), [S]⟩ = 1` as a hypothesis on the
+exceptional images. For the complex orientation of `X` it is the adjunction formula for `S`
+(`TauCeti.SmoothAlmostComplexStructure.`
+`intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages`); for an arbitrary orientation
+the adjunction identity only gives `2 g - 2 = ±([S] · [S]) + κ · [S]`
 (`TauCeti.EmbeddedPseudoholomorphicCurve.two_mul_genus_sub_two_eq_or_eq`), so for a sphere of
 square `-1` the hypothesis says that the sign is `+`. The hypothesis cannot be dropped: for the
 orientation of `CP²` opposite to the complex one, a line `L` has square `-1`, so it is an
@@ -142,5 +150,35 @@ theorem pointConfigurationCount_eq_zero_of_not_isGoodClass {P : Type*} {pts : Se
     hw hA
 
 end HomologicalOrientation
+
+namespace SmoothAlmostComplexStructure
+
+variable (J) {R : Type*} [CommSemiring R] {r : Set X → Set X → Prop} {w : Set X → ℕ → R}
+  {s : Set (Set X)} {A : secondHomology X}
+
+/-- The intersection form of `X` for its orientation by `J`. -/
+local notation "BJ" => HomologicalOrientation.intersectionForm
+  (TauCeti.Manifold.Orientation.toHomologicalOrientation hE
+    (SmoothAlmostComplexStructure.orientation J hE)) hE rfl
+
+/-- **The count vanishes in a bad class.** On a closed four-manifold oriented by its almost
+complex structure, suppose that exceptional images are counted with multiplicity one only,
+`w S k = 0` for `k ≥ 2`. If `A` is not good, the weighted count of configurations in class `A`
+vanishes. -/
+theorem configurationCount_eq_zero_of_not_isGoodClass
+    (hw : ∀ S ∈ exceptionalImages J BJ, ∀ k, 2 ≤ k → w S k = 0) (hA : ¬IsGoodClass J BJ A) :
+    configurationCount r (embeddedCurveClass J) w s A = 0 :=
+  TauCeti.configurationCount_eq_zero_of_not_isGoodClass
+    (fun _ _ _ _ hc ↦ J.intersectionForm_embeddedCurveClass_nonneg hE hc) hw hA
+
+/-- **The count through points vanishes in a bad class**, under the hypothesis of
+`TauCeti.SmoothAlmostComplexStructure.configurationCount_eq_zero_of_not_isGoodClass`. -/
+theorem pointConfigurationCount_eq_zero_of_not_isGoodClass {P : Type*} {pts : Set X → Finset P}
+    (hw : ∀ S ∈ exceptionalImages J BJ, ∀ k, 2 ≤ k → w S k = 0) (hA : ¬IsGoodClass J BJ A) :
+    pointConfigurationCount r (embeddedCurveClass J) pts w s A = 0 :=
+  TauCeti.pointConfigurationCount_eq_zero_of_not_isGoodClass
+    (fun _ _ _ _ hc ↦ J.intersectionForm_embeddedCurveClass_nonneg hE hc) hw hA
+
+end SmoothAlmostComplexStructure
 
 end TauCeti

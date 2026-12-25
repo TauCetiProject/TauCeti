@@ -21,7 +21,9 @@ The criterion is commonly called the Noshiro--Warschawski criterion. Here the de
 condition itself implies differentiability, so the domain need not be open.
 
 For a real function continuous on an interval, a derivative that never vanishes in its
-interior already gives injectivity, by Darboux's theorem and the mean value theorem.
+interior already gives injectivity, by Darboux's theorem and the mean value theorem. By Darboux's
+theorem alone, a derivative that vanishes nowhere on `ℝ` and is positive at one point is positive
+everywhere (`TauCeti.deriv_pos_of_deriv_ne_zero`).
 -/
 
 public section
@@ -75,3 +77,17 @@ theorem Set.OrdConnected.injOn_of_deriv_ne_zero {s : Set ℝ} (hs : s.OrdConnect
     (fun x hx ↦ (hd x hx).continuousAt.continuousWithinAt)
     (fun x hx ↦ (hd x (interior_subset hx)).hasDerivAt.hasDerivWithinAt)
     (fun x hx ↦ hf x (interior_subset hx))
+
+namespace TauCeti
+
+/-- A real function whose derivative vanishes nowhere has positive derivative everywhere as soon as
+it has positive derivative at one point: by Darboux's theorem the derivative keeps its sign. -/
+theorem deriv_pos_of_deriv_ne_zero {f : ℝ → ℝ} (hne : ∀ x, deriv f x ≠ 0) {x₀ : ℝ}
+    (h₀ : 0 < deriv f x₀) (x : ℝ) : 0 < deriv f x := by
+  rcases hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne convex_univ
+    (fun u _ ↦ (differentiableAt_of_deriv_ne_zero (hne u)).hasDerivAt.hasDerivWithinAt)
+    (fun u _ ↦ hne u) with h | h
+  · exact absurd h₀ (h x₀ (mem_univ _)).not_gt
+  · exact h x (mem_univ _)
+
+end TauCeti

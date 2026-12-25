@@ -82,6 +82,9 @@ corepresented by its algebra.
   with the maps of the presheaves.
 * `CategoryTheory.Functor.RepresentableBy.homOfNatTrans`: the morphism of representing objects
   classified by a natural transformation, with its action on points and its functoriality.
+* `CategoryTheory.Functor.RepresentableBy.exists_comp_eq_iff_of_homEquiv_comp`: a point of the
+  target representing object lifts through the morphism between representing objects exactly when
+  its classifying element is in the image of the natural transformation.
 * `CategoryTheory.Functor.RepresentableBy.exists_comp_eq_of_homEquiv_comp`: surjectivity at a
   test object gives lifts through the morphism between representing objects.
 * `CategoryTheory.Functor.RepresentableBy.ofShrink`: transport a representation of a presheaf with
@@ -187,17 +190,25 @@ namespace CategoryTheory.Functor.RepresentableBy
 
 open Opposite
 
+/-- Let `φ : D ⟶ P` be a morphism of representing objects which induces a natural transformation `α`
+at a test object `T`. A morphism `q : T ⟶ P` lifts through `φ` exactly when the element it
+classifies is in the image of `α` at `T`. -/
+theorem exists_comp_eq_iff_of_homEquiv_comp {C : Type u} [Category.{v} C]
+    {D P : C} {F G : Cᵒᵖ ⥤ Type w} (rD : F.RepresentableBy D) (rP : G.RepresentableBy P)
+    (α : F ⟶ G) (φ : D ⟶ P) {T : C} (hφ : ∀ x : T ⟶ D,
+      rP.homEquiv (x ≫ φ) = α.app (op T) (rD.homEquiv x)) (q : T ⟶ P) :
+    (∃ x : T ⟶ D, x ≫ φ = q) ↔ rP.homEquiv q ∈ Set.range (α.app (op T)) := by
+  rw [← rD.homEquiv.surjective.range_comp, Set.mem_range]
+  exact exists_congr fun x ↦ by rw [Function.comp_apply, ← hφ, rP.homEquiv.apply_eq_iff_eq]
+
 /-- If a natural transformation is surjective at a test object, every morphism from that
 object to the target representing object lifts through the morphism inducing the transformation. -/
 theorem exists_comp_eq_of_homEquiv_comp {C : Type u} [Category.{v} C]
     {D P : C} {F G : Cᵒᵖ ⥤ Type w} (rD : F.RepresentableBy D) (rP : G.RepresentableBy P)
     (α : F ⟶ G) (φ : D ⟶ P) {T : C} (hφ : ∀ x : T ⟶ D,
       rP.homEquiv (x ≫ φ) = α.app (op T) (rD.homEquiv x)) (q : T ⟶ P)
-    (hα : Function.Surjective (α.app (op T))) : ∃ x : T ⟶ D, x ≫ φ = q := by
-  obtain ⟨a, ha⟩ := hα (rP.homEquiv q)
-  refine ⟨rD.homEquiv.symm a, rP.homEquiv.injective ?_⟩
-  rw [hφ, Equiv.apply_symm_apply]
-  exact ha
+    (hα : Function.Surjective (α.app (op T))) : ∃ x : T ⟶ D, x ≫ φ = q :=
+  (exists_comp_eq_iff_of_homEquiv_comp rD rP α φ hφ q).mpr (hα _)
 
 /-- A presheaf with exactly one element at each object is represented by a terminal object. -/
 noncomputable def ofIsTerminal {C : Type u} [Category.{v} C] (F : Cᵒᵖ ⥤ Type w)

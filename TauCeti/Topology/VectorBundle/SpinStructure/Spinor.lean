@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.HalfSpin
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Linear
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 public import TauCeti.LinearAlgebra.Determinant.Basic
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.SpinC.Basic
@@ -16,6 +17,7 @@ public import TauCeti.Topology.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.Associated.Pullback
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
 import Mathlib.Topology.Algebra.Module.Star
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Spinor bundles and the determinant line of a `Spinᶜ` structure
@@ -120,6 +122,8 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
 
 ## Main results
 
+* `Orientation.HalfSpinModel.toEigenspace_fundamentalLinearMap`: the Lie algebra of `Spinᶜ(4)`
+  acts on the model half-spinors by the derivative at the identity of the half-spin representation.
 * `Orientation.HalfSpinModel.smul_cliffordMul`: model Clifford multiplication is equivariant.
 * `TauCeti.SpinCStructure.DeterminantModel.conj_chargeConj_smul`:
   `conj (det (χ g) w) = det g (conj w)`.
@@ -251,6 +255,41 @@ instance instContMDiffSMul :
     ContMDiffSMul (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1)) 𝓘(ℝ, HalfSpinModel o hQ b ρ hρ ε) ∞
       SpinC (HalfSpinModel o hQ b ρ hρ ε) :=
   ⟨contMDiff_realSpinCHalfSpinSmoothHom_apply o hQ b ρ ε⟩
+
+open scoped Manifold in
+/-- **The infinitesimal half-spin representation.** An element `X` of the Lie algebra of
+`Spinᶜ(4)` acts on the model half-spinors (`TauCeti.fundamentalLinearMap`) by the derivative at the
+identity of the half-spin representation `Orientation.realSpinCHalfSpinSmoothHom`, applied to the
+underlying eigenvector: the infinitesimal form of `Orientation.HalfSpinModel.toEigenspace_smul`. -/
+theorem toEigenspace_fundamentalLinearMap
+    (X : GroupLieAlgebra (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1)) SpinC)
+    (ψ : HalfSpinModel o hQ b ρ hρ ε) :
+    toEigenspace (fundamentalLinearMap (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1)) SpinC
+        (HalfSpinModel o hQ b ρ hρ ε) X ψ) =
+      mvfderiv (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1)) (realSpinCHalfSpinSmoothHom o hQ b ρ ε) 1 X
+        (toEigenspace ψ) := by
+  have hR : MDifferentiableAt (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1))
+      𝓘(ℝ, eigenspace (ρ (chirality Q o)) ε →L[ℂ] eigenspace (ρ (chirality Q o)) ε)
+      (realSpinCHalfSpinSmoothHom o hQ b ρ ε) 1 :=
+    (realSpinCHalfSpinSmoothHom o hQ b ρ ε).contMDiff_toFun.mdifferentiableAt (by simp)
+  have horbit := (ContMDiffSMul.contMDiff_smul_const (I := 𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1))
+    (I' := 𝓘(ℝ, HalfSpinModel o hQ b ρ hρ ε)) (n := 1) ψ).mdifferentiableAt one_ne_zero
+      (x := (1 : SpinC))
+  let L : HalfSpinModel o hQ b ρ hρ ε →L[ℝ] eigenspace (ρ (chirality Q o)) ε :=
+    ((toEigenspace (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ)
+      (ε := ε)).toContinuousLinearEquiv : HalfSpinModel o hQ b ρ hρ ε →L[ℂ] _).restrictScalars ℝ
+  let E : (eigenspace (ρ (chirality Q o)) ε →L[ℂ] eigenspace (ρ (chirality Q o)) ε) →L[ℝ]
+      eigenspace (ρ (chirality Q o)) ε :=
+    (ContinuousLinearMap.apply ℂ _ (toEigenspace ψ)).restrictScalars ℝ
+  -- Through `toEigenspace`, the orbit map of `ψ` is the half-spin representation applied to `ψ`.
+  have h₁ := L.mvfderiv_comp_apply horbit X
+  have hcomp : L ∘ (fun g : SpinC ↦ g • ψ) = E ∘ realSpinCHalfSpinSmoothHom o hQ b ρ ε :=
+    funext fun g ↦ toEigenspace_smul g ψ
+  rw [hcomp, E.mvfderiv_comp_apply hR X] at h₁
+  simp only [L, E, ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, ContinuousLinearMap.apply_apply] at h₁
+  rw [fundamentalLinearMap_apply]
+  exact h₁.symm
 
 /-- `Spinᶜ(4)` acts unitarily on the model half-spinors. -/
 theorem inner_smul_smul (x : SpinC) (ψ φ : HalfSpinModel o hQ b ρ hρ ε) :

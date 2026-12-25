@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 
 /-!
 # Adjoint weights detect the dynamic subgroups of a smooth connected group
@@ -41,6 +43,11 @@ such `χ`.
 * `BialgHom.parabolicDefiningHopfIdeal_cocharacter_eq_bot_iff` and
   `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_bot_iff`: the same criteria for a cocharacter
   of a diagonalizable subgroup, in terms of the pairing with its adjoint weights.
+* `BialgHom.parabolicDefiningHopfIdeal_cocharacter_comp_mkBialgHom_le_iff`: a smooth connected
+  subgroup containing the diagonalizable subgroup lies in the dynamic parabolic subgroup of `ψ` if
+  and only if `ψ` pairs nonnegatively with its adjoint weights.
+* `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff`: the inclusion between the dynamic
+  parabolic subgroups of two cocharacters, in terms of the adjoint weights.
 
 ## References
 
@@ -100,6 +107,49 @@ theorem parabolicDefiningHopfIdeal_cocharacter_eq_bot_iff
   · exact (π.adjointWeightSpace_cocharacter_eq_bot_iff ψ hlt.ne).mp (h _ hlt) χ hχ rfl
   · exact (π.adjointWeightSpace_cocharacter_eq_bot_iff ψ hn.ne).mpr
       fun χ hχ hpair ↦ (hpair ▸ h χ hχ).not_gt hn
+
+omit [Algebra.Smooth k H] in
+/-- **A smooth connected subgroup lies in a dynamic parabolic subgroup exactly when the cocharacter
+pairs nonnegatively with its adjoint weights.** Let `B = Spec (H ⧸ I)` be a smooth geometrically
+connected closed subgroup of an affine group `G = Spec H` of finite type over a field, and let `π`
+present a homomorphism `D(X) → B`. Then `B` lies in the dynamic parabolic subgroup of `G` for a
+cocharacter `ψ` of `D(X)` exactly when `⟨χ, ψ⟩ ≥ 0` for every nontrivial weight `χ` of `D(X)` on
+the Lie algebra of `B`. No smoothness or connectedness of `G` is needed. -/
+theorem parabolicDefiningHopfIdeal_cocharacter_comp_mkBialgHom_le_iff (I : HopfIdeal k H)
+    [Algebra.Smooth k (H ⧸ I.toIdeal)]
+    (hI : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H.obj I))
+    (π : H ⧸ I.toIdeal →ₐc[k] MonoidAlgebra k X) (ψ : X →* Multiplicative ℤ) :
+    parabolicDefiningHopfIdeal
+        ((π.comp (Bialgebra.Quotient.mkBialgHom I.toIdeal)).cocharacter ψ) ≤ I ↔
+      ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 ≤ DiagonalizableGroup.pairing χ ψ := by
+  have hsurj := Bialgebra.Quotient.mkBialgHom_surjective (R := k) I.toIdeal
+  rw [← parabolicDefiningHopfIdeal_cocharacter_eq_bot_iff
+    (H := FiniteTypeCommHopfAlgCat.quotient H I) hI π ψ,
+    parabolicDefiningHopfIdeal_eq_map_of_surjective _ hsurj, cocharacter_comp]
+  exact (HopfIdeal.map_eq_bot_iff_le_ker _ _ hsurj).trans
+    (by rw [HopfIdeal.kerOfSurjective_mkBialgHom]) |>.symm
+
+/-- **Inclusion of dynamic parabolic subgroups.** Let `ψ` and `ψ'` be cocharacters of a
+diagonalizable group `D(X)` with a homomorphism `D(X) → G`, for a smooth connected affine group `G`
+over a field. The dynamic parabolic subgroup of `ψ` lies in that of `ψ'` exactly when `⟨χ, ψ'⟩ ≥ 0`
+for every nontrivial adjoint weight `χ` with `⟨χ, ψ⟩ ≥ 0`, that is, for every nontrivial weight of
+`D(X)` on the Lie algebra of the dynamic parabolic subgroup of `ψ`. -/
+theorem parabolicDefiningHopfIdeal_cocharacter_le_iff {X : Type u} [CommGroup X]
+    [ConnectedSpace (PrimeSpectrum H)] (π : H →ₐc[k] MonoidAlgebra k X)
+    (ψ ψ' : X →* Multiplicative ℤ) :
+    parabolicDefiningHopfIdeal (π.cocharacter ψ') ≤ parabolicDefiningHopfIdeal (π.cocharacter ψ) ↔
+      ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 ≤ DiagonalizableGroup.pairing χ ψ →
+        0 ≤ DiagonalizableGroup.pairing χ ψ' := by
+  set I := parabolicDefiningHopfIdeal (π.cocharacter ψ)
+  let πI := Bialgebra.Quotient.liftBialgHom I.toIdeal π
+    (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ)
+  have h := parabolicDefiningHopfIdeal_cocharacter_comp_mkBialgHom_le_iff I
+    (π.cocharacter ψ).geometricallyConnectedCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal
+    πI ψ'
+  rw [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom] at h
+  rw [h]
+  simp_rw [πI, I, π.mem_nontrivialAdjointWeights_liftBialgHom_parabolicDefiningHopfIdeal_iff ψ,
+    and_imp]
 
 /-- A cocharacter `ψ` of a diagonalizable subgroup `D(X)` of a smooth geometrically connected
 affine group of finite type over a field is central exactly when `ψ` pairs to zero with every

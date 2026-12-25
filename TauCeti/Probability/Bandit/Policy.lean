@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.IonescuTulcea.Traj
 public import TauCeti.Probability.Kernel.Composition.MeasureCompProd
+import Mathlib.Probability.HasLaw
 
 /-!
 # Bandit policies and the law of their interaction with an environment
@@ -36,10 +37,15 @@ We prove the joint and conditional laws of the next arm and reward given the his
 integral form; that these identities characterize `envLaw ρ π` (`TauCeti.Bandit.eq_envLaw`); and
 that the law depends on the kernels of the policy only almost everywhere
 (`TauCeti.Bandit.envLaw_congr`). In every round the arm and reward have the law of the arm
-followed by the environment (`TauCeti.Bandit.envLaw_map_eval`), which gives the expectations of
-the reward of one round (`TauCeti.Bandit.integral_ite_arm`, `TauCeti.Bandit.integral_arm_reward`).
+followed by the environment (`TauCeti.Bandit.envLaw_map_eval`), which gives the law of the reward
+of one round (`TauCeti.Bandit.envLaw_map_reward`) and its expectations
+(`TauCeti.Bandit.integral_ite_arm`, `TauCeti.Bandit.integral_arm_reward`).
 Deterministic policies (`TauCeti.Bandit.Policy.deterministic`)
-play in the sets containing their choices.
+play in the sets containing their choices, so that for a nonempty countable type of arms every
+family of nonempty sets determined by the past, with measurable membership events, is played in by
+some deterministic policy (`TauCeti.Bandit.Policy.exists_playsIn`). Under the constant policy at an
+arm (`TauCeti.Bandit.Policy.const`) every round plays that arm almost surely
+(`TauCeti.Bandit.ae_forall_arm_eq_const`).
 
 The policy of a Markov decision process, `TauCeti.HistoryPolicy`, conditions each action on the
 current state; a bandit has no state, and its reward is drawn after the arm, so its trajectory
@@ -186,6 +192,13 @@ theorem envLaw_map_eval (t : ℕ) :
     rw [Measure.map_map (by fun_prop) (by fun_prop), Kernel.prodMkLeft,
       Measure.map_prodMap_compProd_comap, Measure.map_map measurable_snd (by fun_prop)] at h
     simpa only [Function.comp_def, Prod.map_apply, id_eq, Prod.mk.eta] using h
+
+/-- In every round `t`, the reward has the law `ρ t ∘ₘ μ`, where `μ` is the law of the arm: the
+mixture of the reward laws of the arms. -/
+theorem envLaw_map_reward (t : ℕ) :
+    (envLaw ρ π).map (fun ω ↦ (ω t).2) = ρ t ∘ₘ (envLaw ρ π).map (fun ω ↦ (ω t).1) := by
+  rw [← Measure.snd_compProd, ← envLaw_map_eval, Measure.snd,
+    Measure.map_map measurable_snd (measurable_pi_apply t), Function.comp_def]
 
 /-- In round `0`, a function of the arm and reward integrates as the reward integral at each arm,
 averaged over the law of the first arm. -/
@@ -535,7 +548,40 @@ theorem exists_playsIn [Countable ι] [Nonempty ι] {S : ℕ → (ℕ → ι × 
         simp [Function.updateFinset_def, Nat.lt_succ_iff.1 (Set.mem_Iio.1 hi)]
     exact h ▸ hgS _ _
 
+/-- The constant policy at the arm `a`: it plays `a` in every round, whatever the history. -/
+def const (a : ι) : Policy ι :=
+  deterministic a (fun _ _ ↦ a) fun _ ↦ measurable_const
+
+/-- The law of the first arm of the constant policy at `a` is the point mass at `a`. -/
+@[simp]
+theorem const_first (a : ι) : (const a).first = Measure.dirac a := (rfl)
+
+/-- Every kernel of the constant policy at `a` is the constant kernel of the point mass at `a`. -/
+@[simp]
+theorem const_next (a : ι) (n : ℕ) : (const a).next n = Kernel.const _ (Measure.dirac a) := by
+  ext h : 1
+  simp [const, Kernel.deterministic_apply]
+
+/-- The constant policy at `a` plays in the singletons `{a}`. -/
+theorem const_playsIn (a : ι) : (const a).PlaysIn fun _ _ ↦ {a} :=
+  deterministic_playsIn (fun _ ↦ rfl) fun _ _ ↦ rfl
+
 end Policy
+
+/-- Under the constant policy at `a`, almost surely every round plays `a`. -/
+theorem ae_forall_arm_eq_const [MeasurableSingletonClass ι] (ρ : ℕ → Kernel ι ℝ)
+    [∀ t, IsMarkovKernel (ρ t)] (a : ι) :
+    ∀ᵐ ω ∂(envLaw ρ (Policy.const a)), ∀ t, (ω t).1 = a := by
+  -- In every round the arm has law `Measure.dirac a`.
+  have hlaw (t : ℕ) : (envLaw ρ (Policy.const a)).map (fun ω ↦ (ω t).1) = Measure.dirac a := by
+    cases t with
+    | zero => simp
+    | succ n =>
+      have h := congrArg Measure.snd (envLaw_map_history_arm_succ ρ (Policy.const a) n)
+      rwa [Measure.snd_map_prodMk (by fun_prop) (by fun_prop), Policy.const_next,
+        Measure.compProd_const, Measure.snd_prod] at h
+  exact ae_all_iff.2 fun t ↦ HasLaw.ae_eq_of_dirac
+    ⟨(measurable_fst.comp (measurable_pi_apply t)).aemeasurable, hlaw t⟩
 
 variable [Countable ι] [MeasurableSingletonClass ι]
 

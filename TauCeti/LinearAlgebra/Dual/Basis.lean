@@ -18,6 +18,8 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.Data.Fin.Basic
+-- Private: used only inside the proof of `Module.Basis.finite_of_surjective_dual`.
+import Mathlib.LinearAlgebra.Dimension.ErdosKaplansky
 
 /-!
 # Duals of modules with a basis
@@ -38,6 +40,10 @@ The linear dual of a free module over a commutative ring has the same `finrank` 
 finite basis it is identified with its dual (`Module.Basis.toDualEquiv`), and otherwise both
 `finrank`s are `0`. Over a field this is Mathlib's `Subspace.dual_finrank_eq`.
 
+A free module over a nontrivial commutative ring which surjects onto its dual has finite rank. Over
+a field this is a consequence of the Erdős–Kaplansky theorem, and the general case is reduced to it
+modulo a maximal ideal.
+
 ## Main definitions
 
 * `Module.Basis.oppositeDualEquiv`: a basis indexed by `ι` identifies the dual, as a module over
@@ -53,6 +59,8 @@ finite basis it is identified with its dual (`Module.Basis.toDualEquiv`), and ot
 * `Module.Basis.dualBasis_dualBasis`: the double dual basis is the evaluation image of the basis.
 * `Module.Basis.equiv_dualBasis_apply_apply`: identifying a module with the dual by sending a basis
   to a dual basis pairs vectors by the dot product of their coordinates.
+* `Module.Basis.finite_of_surjective_dual`: a free module which surjects onto its dual has finite
+  rank.
 * `LinearMap.dualMap_dualBasis_castAdd_eq_natAdd`: a dual map sends blocks of dual bases of
   adapted bases to blocks of dual bases.
 * `TauCeti.Module.dual_finrank_eq`: `finrank R (Dual R M) = finrank R M` for a free module
@@ -130,6 +138,33 @@ theorem sum_apply_mul_apply_coord [Fintype ι] (b : Basis ι R M) (K : Module.Du
   simp only [map_sum, map_smul, smul_eq_mul]
 
 end Comm
+
+open Cardinal in
+/-- A free module over a nontrivial commutative ring with a surjective linear map onto its dual, for
+instance one given by a bilinear form, has finite rank. -/
+theorem finite_of_surjective_dual {ι R M : Type*} [CommRing R] [Nontrivial R]
+    [AddCommGroup M] [Module R M] (b : Basis ι R M) {f : M →ₗ[R] Dual R M}
+    (hf : Function.Surjective f) : Finite ι := by
+  by_contra hι
+  rw [not_finite_iff_infinite] at hι
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
+  let _ : Field (R ⧸ m) := Ideal.Quotient.field m
+  -- Modulo `m` the map `f` is a surjection from the finitely supported functions onto all
+  -- functions.
+  let g : (ι →₀ R ⧸ m) →ₗ[R ⧸ m] ι → R ⧸ m :=
+    Finsupp.linearCombination _ fun i j ↦ Ideal.Quotient.mk m (f (b i) (b j))
+  have hg : Function.Surjective g := fun y ↦ by
+    choose z hz using fun j ↦ Ideal.Quotient.mk_surjective (I := m) (y j)
+    obtain ⟨x, hx⟩ := hf (b.constr R z)
+    refine ⟨(b.repr x).mapRange (Ideal.Quotient.mk m) (map_zero _), funext fun j ↦ ?_⟩
+    -- Evaluate `f x` at `b j` by expanding `x` in the basis.
+    have h : (b.repr x).sum (fun i r ↦ r * f (b i) (b j)) = z j := by
+      simpa [hx, Basis.constr_apply] using LinearMap.congr_fun (b.constr_self R (f.flip (b j))) x
+    rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
+    simp [Finsupp.sum, ← hz, ← h]
+  have h := g.rank_le_of_surjective hg
+  rw [rank_fun_infinite, rank_finsupp_self, mk_arrow] at h
+  exact h.not_gt (cantor' _ (one_lt_lift_iff.2 (one_lt_iff_nontrivial.2 inferInstance)))
 
 end Module.Basis
 

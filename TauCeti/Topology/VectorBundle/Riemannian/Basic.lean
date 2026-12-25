@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import Mathlib.Topology.VectorBundle.Riemannian
 
 /-!
@@ -63,6 +64,9 @@ continuous reference inner products on the fibres.
   on a fiber is a symmetric bilinear form.
 * `Bundle.RiemannianMetric.inner_self_nonneg`: the diagonal values `g(v, v)` of a metric are
   nonnegative.
+* `Bundle.RiemannianMetric.seminorm`: the norms `v ↦ √(g v v)` of a Riemannian metric `g`, which is
+  an argument and not an instance, so that two metrics on one bundle can be compared
+  (`Bundle.RiemannianMetric.seminorm_le_smul_iff`).
 * `Bundle.ContinuousRiemannianMetric.ext`: continuous Riemannian metrics are equal when their
   fibrewise inner products agree.
 * `Bundle.RiemannianMetric.toContinuousRiemannianMetric`: a Riemannian metric whose induced fibre
@@ -77,7 +81,7 @@ continuous reference inner products on the fibres.
 public section
 
 open Bundle Filter Set
-open scoped Topology
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -295,6 +299,44 @@ theorem inner_self_nonneg (g : RiemannianMetric E) (b : B) (v : E b) : 0 ≤ g.i
   rcases eq_or_ne v 0 with rfl | hv
   · simp
   · exact (g.pos b v hv).le
+
+section Seminorm
+
+variable [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)]
+
+/-- The norm `v ↦ √(g v v)` of a Riemannian metric `g` on the fibre at `b`. The metric is an
+argument and not an instance, so that several metrics can be used on one bundle. -/
+noncomputable def seminorm (g : RiemannianMetric E) (b : B) : Seminorm ℝ (E b) :=
+  letI : RiemannianBundle E := ⟨g⟩
+  normSeminorm ℝ (E b)
+
+/-- The norm of a Riemannian metric is the square root of its quadratic form. -/
+theorem seminorm_apply (g : RiemannianMetric E) (b : B) (v : E b) :
+    g.seminorm b v = √(g.inner b v v) :=
+  norm_eq_sqrt_inner g b v
+
+/-- The square of the norm of a Riemannian metric is its quadratic form. -/
+theorem seminorm_sq (g : RiemannianMetric E) (b : B) (v : E b) :
+    g.seminorm b v ^ 2 = g.inner b v v := by
+  rw [seminorm_apply, Real.sq_sqrt (g.inner_self_nonneg b v)]
+
+/-- The norms of two Riemannian metrics compare by `a` exactly when their quadratic forms compare
+by `a ^ 2`. -/
+theorem seminorm_le_smul_iff {g g' : RiemannianMetric E} {b : B} {a : ℝ≥0} :
+    g'.seminorm b ≤ a • g.seminorm b ↔ ∀ v, g'.inner b v v ≤ (a : ℝ) ^ 2 * g.inner b v v := by
+  refine forall_congr' fun v ↦ ?_
+  rw [← seminorm_sq, ← seminorm_sq, ← mul_pow]
+  exact (pow_le_pow_iff_left₀ (apply_nonneg _ _)
+    (mul_nonneg a.coe_nonneg (apply_nonneg _ _)) two_ne_zero).symm
+
+/-- For the metric installed as the `RiemannianBundle` instance, `Bundle.RiemannianMetric.seminorm`
+is the norm of the fibre. -/
+@[simp]
+theorem seminorm_riemannianBundle [h : RiemannianBundle E] (b : B) :
+    h.g.seminorm b = normSeminorm ℝ (E b) :=
+  (rfl)
+
+end Seminorm
 
 end Bundle.RiemannianMetric
 

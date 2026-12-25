@@ -50,6 +50,8 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
   `W` under the linear part.
 * `AffineEquiv.apply_eq_linear_vsub_vadd`: an affine equivalence is determined by its linear part
   and its value at a base point, `f x = f.linear (x -ᵥ a) +ᵥ f a`.
+* `AffineEquiv.trans_constVAdd_vsub_eq_of_linear_eq`: two affine equivalences with the same linear
+  part differ by a translation.
 * `AffineEquiv.apply_eq_linear_add`: an affine equivalence between modules is its linear part
   followed by the translation by the image of `0`.
 * `AffineEquiv.toAffineEquiv_linear_eq_self_iff`: an affine equivalence `g` between modules is
@@ -99,6 +101,15 @@ variable {k V₁ V₂ : Type*} [Ring k] [AddCommGroup V₁] [Module k V₁] [Add
 theorem apply_eq_linear_vsub_vadd {P₁ P₂ : Type*} [AddTorsor V₁ P₁] [AddTorsor V₂ P₂]
     (f : P₁ ≃ᵃ[k] P₂) (a x : P₁) : f x = f.linear (x -ᵥ a) +ᵥ f a := by
   rw [← f.map_vadd, vsub_vadd]
+
+/-- Two affine equivalences with the same linear part differ by the translation by the difference of
+their values at any point `a`. -/
+theorem trans_constVAdd_vsub_eq_of_linear_eq {P₁ P₂ : Type*} [AddTorsor V₁ P₁] [AddTorsor V₂ P₂]
+    {f g : P₁ ≃ᵃ[k] P₂} (h : f.linear = g.linear) (a : P₁) :
+    g.trans (constVAdd k P₂ (f a -ᵥ g a)) = f :=
+  AffineEquiv.ext fun x ↦ by
+    rw [trans_apply, constVAdd_apply, apply_eq_linear_vsub_vadd g a x,
+      apply_eq_linear_vsub_vadd f a x, h, vadd_comm, vsub_vadd]
 
 /-- An affine equivalence between modules is its linear part followed by the translation by
 `f 0`; this is `AffineMap.decomp` evaluated at a point. -/

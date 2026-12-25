@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Polynomial
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Transpose
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.LeadingMinor.Basic
 
 /-!
@@ -44,6 +45,8 @@ comultiplication of a polynomial function at a product of two generic matrices
 * `TauCeti.GeneralLinear.counit_leadingMinorFunction` and
   `TauCeti.GeneralLinear.leadingMinorFunction_ne_zero`: `F` takes the value `1` at the identity
   matrix, so it is nonzero over a nonzero ring.
+* `TauCeti.GeneralLinear.transposeCoordinateAlgEquiv_leadingMinorFunction`: `F` is invariant
+  under transposition, `F(gᵀ) = F(g)`.
 
 ## References
 
@@ -144,5 +147,20 @@ theorem counit_leadingMinorFunction (m : Fin n → ℕ) (e : ℤ) :
 theorem leadingMinorFunction_ne_zero [Nontrivial R] (m : Fin n → ℕ) (e : ℤ) :
     leadingMinorFunction R m e ≠ 0 := fun h ↦
   one_ne_zero ((counit_leadingMinorFunction R m e).symm.trans (by rw [h, map_zero]))
+
+/-- **Leading minors are invariant under transposition.** The function `F = Δ_c · det ^ e` on
+`GLₙ`, a product of leading principal minors twisted by a power of the determinant, satisfies
+`F(gᵀ) = F(g)`. -/
+@[simp]
+theorem transposeCoordinateAlgEquiv_leadingMinorFunction (m : Fin n → ℕ) (e : ℤ) :
+    transposeCoordinateAlgEquiv R n (leadingMinorFunction R m e) = leadingMinorFunction R m e := by
+  -- The product of leading minors is a polynomial in the entries of the generic matrix, which
+  -- transposition transposes, and a leading minor of the transpose is the determinant of the
+  -- transpose of a leading submatrix.
+  rw [leadingMinorFunction_def, map_mul, transposeCoordinateAlgEquiv_determinantGroupLike_zpow,
+    ← aeval_genericMatrix, ← AlgEquiv.toAlgHom_apply, MvPolynomial.comp_aeval_apply,
+    ← aeval_leadingMinorProd_transpose]
+  refine congrArg (fun f ↦ MvPolynomial.aeval f (leadingMinorProd R m) * _) (funext fun ij ↦ ?_)
+  exact congrFun (congrFun (map_transposeCoordinateAlgEquiv_genericMatrix R n) ij.1) ij.2
 
 end TauCeti.GeneralLinear

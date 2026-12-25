@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
+public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 import Mathlib.Data.Nat.Prime.Infinite
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.FieldTheory.Galois.FixedField
@@ -59,6 +60,8 @@ transcendence degree over both `E` and `E^{ur}`.
   `x ∈ 𝒪[Breve E]`.
 * `TauCeti.MaxUnramifiedCompletion.exists_residue_integerFrobenius_eq_pow`: `σ` lifts a nontrivial
   power `x ↦ x^(p^f)` of the Frobenius of `𝓀[Breve E]`.
+* `TauCeti.MaxUnramifiedCompletion.exists_minimalPeriod_frobenius_eq`: `σ` has elements of every
+  minimal period `n ≠ 0`.
 * `TauCeti.MaxUnramifiedCompletion.exists_frobenius_eq_mul`: `σ(y) = c y` has a nonzero solution
   for every `c` of valuation `1`.
 * `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius`,
@@ -109,6 +112,13 @@ theorem galAction_valuation_eq (τ : Gal(Unramified E/E)) (x : Breve E) :
 theorem frobenius_valuation_eq (x : Breve E) :
     valuation (Breve E) (frobenius E x) = valuation (Breve E) x := by
   rw [frobenius_eq_galAction, galAction_valuation_eq]
+
+variable (E) in
+/-- The Frobenius of `Breve E` preserves the normalized discrete valuation. -/
+theorem discreteNormalization_frobenius (x : Breve E) :
+    (valuation (Breve E)).discreteNormalization ((frobenius E : Breve E →+* Breve E) x) =
+      (valuation (Breve E)).discreteNormalization x :=
+  (valuation (Breve E)).isEquiv_discreteNormalization.eq_iff.2 (frobenius_valuation_eq x)
 
 /-- The action of `Gal(E^{ur}/E)` preserves the valuation ring `𝒪[Breve E]`. -/
 @[simp]
@@ -246,6 +256,15 @@ theorem exists_residue_integerFrobenius_eq_pow :
   obtain ⟨f, hp', hf⟩ := FiniteField.card 𝓀[E] p
   exact ⟨p, f, ⟨hp'⟩, charP_of_injective_algebraMap (algebraMap 𝓀[E] 𝓀[Breve E]).injective p,
     f.ne_zero, fun x ↦ by simp [Nat.card_eq_fintype_card, hf]⟩
+
+variable (E) in
+/-- The Frobenius of `Breve E` has elements of every minimal period `n ≠ 0`. -/
+theorem exists_minimalPeriod_frobenius_eq {n : ℕ} (hn : n ≠ 0) :
+    ∃ x, Function.minimalPeriod (frobenius E : Breve E →+* Breve E) x = n := by
+  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
+  exact IsLocalRing.exists_minimalPeriod_eq_of_injective (i := algebraMap 𝒪[Breve E] (Breve E))
+    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E])) Subtype.val_injective
+    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ hn
 
 /-- For every `n : ℕ` and `x ∈ 𝒪[Breve E]`, `(σ ^ n)(x) ≡ x^{q^n} (mod 𝓂[Breve E])`. -/
 theorem frobenius_pow_congr (n : ℕ) {x : Breve E} (hx : x ∈ 𝒪[Breve E]) :

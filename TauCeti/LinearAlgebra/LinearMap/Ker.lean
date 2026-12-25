@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Ker
+public import Mathlib.Algebra.Module.Submodule.Range
 import Mathlib.Algebra.GroupWithZero.Action.Units
 import Mathlib.Algebra.Module.Congruence.Defs
 
@@ -14,7 +15,9 @@ import Mathlib.Algebra.Module.Congruence.Defs
 # Kernels of semilinear maps
 
 For semilinear maps over semirings, `LinearMap.sub_mem_ker_iff_eq` detects equality of images
-by membership of a difference in the kernel. Only the source needs additive inverses.
+by membership of a difference in the kernel. Only the source needs additive inverses. If the range
+of `f` meets the kernel of `g` trivially, then `g ∘ f` has the kernel of `f`
+(`LinearMap.ker_comp_eq_ker_of_disjoint`).
 
 Two commuting squares of linear maps whose horizontal sides are linear isomorphisms and which
 share a vertical side paste to a commuting square. In a commuting square `f' ∘ d = e ∘ f` with
@@ -46,6 +49,15 @@ theorem sub_mem_ker_iff_eq {R S M N : Type*} [Semiring R] [Semiring S]
   rw [mem_ker]
   simpa only [AddMonoidHom.mem_ker, toAddMonoidHom_coe] using
     f.toAddMonoidHom.sub_mem_ker_iff (x := x) (y := y)
+
+/-- If the range of `f` meets the kernel of `g` trivially, then `g ∘ f` has the kernel of `f`. -/
+theorem ker_comp_eq_ker_of_disjoint {R₁ R₂ R₃ N₁ N₂ N₃ : Type*} [Semiring R₁] [Semiring R₂]
+    [Semiring R₃] [AddCommMonoid N₁] [Module R₁ N₁] [AddCommMonoid N₂] [Module R₂ N₂]
+    [AddCommMonoid N₃] [Module R₃ N₃] {σ₁₂ : R₁ →+* R₂} [RingHomSurjective σ₁₂] {σ₂₃ : R₂ →+* R₃}
+    {σ₁₃ : R₁ →+* R₃} [RingHomCompTriple σ₁₂ σ₂₃ σ₁₃] {f : N₁ →ₛₗ[σ₁₂] N₂} {g : N₂ →ₛₗ[σ₂₃] N₃}
+    (h : Disjoint (range f) (ker g)) :
+    ker (g.comp f : N₁ →ₛₗ[σ₁₃] N₃) = ker f :=
+  le_antisymm (fun v hv ↦ Submodule.disjoint_def.1 h (f v) ⟨v, rfl⟩ hv) (ker_le_ker_comp f g)
 
 variable {R : Type*} [Semiring R] {M N M' N' : Type*} [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N] [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
