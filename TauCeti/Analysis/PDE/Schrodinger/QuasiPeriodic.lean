@@ -15,7 +15,7 @@ Let `ω : ι → E` be a finite family of basic frequencies in a finite-dimensio
 space, and let `c : (ι → ℤ) →₀ ℂ` be finitely many coefficients with `c₋ₙ` conjugate to `cₙ`. With
 the frequencies `θₙ = ∑ⱼ nⱼ ωⱼ`, the *quasi-periodic potential* is the real trigonometric polynomial
 
-`V(x) = ∑ₙ cₙ exp (i ⟪θₙ, x⟫)`.
+`V(x) = ∑ₙ cₙ exp (i ⟪x, θₙ⟫)`.
 
 It is smooth and `|V| ≤ ∑ₙ ‖cₙ‖`. So `-Δ + V` is self-adjoint on the Sobolev space `H²`, the test
 functions and the Schwartz functions are cores, and its spectrum lies in `[-∑ₙ ‖cₙ‖, ∞)`.
@@ -27,13 +27,12 @@ need the symmetry.
 
 ## Main definitions
 
-* `TauCeti.quasiPeriodicFrequency ω`: the additive map `n ↦ ∑ⱼ nⱼ ωⱼ`.
 * `TauCeti.quasiPeriodicPotential ω c`: the potential with basic frequencies `ω` and coefficients
   `c`.
 
 ## Main results
 
-* `TauCeti.ofReal_quasiPeriodicPotential`: the potential is the sum `∑ₙ cₙ exp (i ⟪θₙ, x⟫)` when
+* `TauCeti.ofReal_quasiPeriodicPotential`: the potential is the sum `∑ₙ cₙ exp (i ⟪x, θₙ⟫)` when
   the coefficients are conjugate symmetric.
 * `TauCeti.abs_quasiPeriodicPotential_le`, `TauCeti.contDiff_quasiPeriodicPotential`,
   `TauCeti.memLp_top_quasiPeriodicPotential`: the potential is bounded and smooth.
@@ -53,53 +52,47 @@ noncomputable section
 
 namespace TauCeti
 
-open Complex Finset MeasureTheory TemperedDistribution TopologicalSpace
+open BoundedContinuousFunction Complex Finset MeasureTheory TemperedDistribution TopologicalSpace
 open scoped ComplexConjugate Distributions ENNReal RealInnerProductSpace SchwartzMap
 
 section Potential
 
-variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E]
+variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The frequency `θₙ = ∑ⱼ nⱼ ωⱼ` of the index `n`, for basic frequencies `ω`. -/
-def quasiPeriodicFrequency (ω : ι → E) : (ι → ℤ) →+ E where
-  toFun n := ∑ j, n j • ω j
-  map_zero' := by simp
-  map_add' n m := by simp [add_smul, sum_add_distrib]
-
-@[simp]
-theorem quasiPeriodicFrequency_apply (ω : ι → E) (n : ι → ℤ) :
-    quasiPeriodicFrequency ω n = ∑ j, n j • ω j :=
-  (rfl)
-
-variable [InnerProductSpace ℝ E]
-
-/-- The **quasi-periodic trigonometric potential** `x ↦ ∑ₙ cₙ exp (i ⟪∑ⱼ nⱼ ωⱼ, x⟫)` with basic
+/-- The **quasi-periodic trigonometric potential** `x ↦ ∑ₙ cₙ exp (i ⟪x, ∑ⱼ nⱼ ωⱼ⟫)` with basic
 frequencies `ω` and coefficients `c`. The real part makes it a real function for all `c`; the sum is
 real when `c₋ₙ` is the conjugate of `cₙ` (`TauCeti.ofReal_quasiPeriodicPotential`). -/
 def quasiPeriodicPotential (ω : ι → E) (c : (ι → ℤ) →₀ ℂ) (x : E) : ℝ :=
-  (exponentialSum (quasiPeriodicFrequency ω) c x).re
+  (Finsupp.linearCombination ℂ (fun n ↦ innerProbChar (Fintype.linearCombination ℤ ω n)) c x).re
 
 theorem quasiPeriodicPotential_apply (ω : ι → E) (c : (ι → ℤ) →₀ ℂ) (x : E) :
-    quasiPeriodicPotential ω c x = (exponentialSum (quasiPeriodicFrequency ω) c x).re :=
+    quasiPeriodicPotential ω c x =
+      (Finsupp.linearCombination ℂ
+        (fun n ↦ innerProbChar (Fintype.linearCombination ℤ ω n)) c x).re :=
   (rfl)
 
 /-- **The potential is the full exponential sum** when the coefficients are conjugate symmetric:
-the sum `∑ₙ cₙ exp (i ⟪∑ⱼ nⱼ ωⱼ, x⟫)` is real. -/
+the sum `∑ₙ cₙ exp (i ⟪x, ∑ⱼ nⱼ ωⱼ⟫)` is real. -/
 theorem ofReal_quasiPeriodicPotential (ω : ι → E) {c : (ι → ℤ) →₀ ℂ}
     (hc : ∀ n, c (-n) = conj (c n)) (x : E) :
-    (quasiPeriodicPotential ω c x : ℂ) = exponentialSum (quasiPeriodicFrequency ω) c x :=
-  conj_eq_iff_re.1 (conj_exponentialSum (map_neg _) hc x)
+    (quasiPeriodicPotential ω c x : ℂ) =
+      ∑ n ∈ c.support, c n * exp (⟪x, ∑ j, n j • ω j⟫ * I) := by
+  rw [quasiPeriodicPotential_apply,
+    conj_eq_iff_re.1 (conj_linearCombination_innerProbChar (map_neg _) hc x)]
+  simp [Finsupp.linearCombination_apply, Finsupp.sum, innerProbChar_apply,
+    Fintype.linearCombination_apply]
 
 /-- A quasi-periodic potential is bounded by the sum of the norms of its coefficients. -/
 theorem abs_quasiPeriodicPotential_le (ω : ι → E) (c : (ι → ℤ) →₀ ℂ) (x : E) :
     |quasiPeriodicPotential ω c x| ≤ ∑ n ∈ c.support, ‖c n‖ :=
-  (abs_re_le_norm _).trans (norm_exponentialSum_le _ c x)
+  (abs_re_le_norm _).trans <|
+    (norm_coe_le_norm _ x).trans (norm_linearCombination_innerProbChar_le _ c)
 
 /-- **Quasi-periodic potentials are smooth**, and in fact analytic. -/
 @[fun_prop]
 theorem contDiff_quasiPeriodicPotential (ω : ι → E) (c : (ι → ℤ) →₀ ℂ) {m : WithTop ℕ∞} :
     ContDiff ℝ m (quasiPeriodicPotential ω c) :=
-  reCLM.contDiff.comp (contDiff_exponentialSum _ c)
+  reCLM.contDiff.comp (contDiff_linearCombination_innerProbChar _ c)
 
 @[fun_prop]
 theorem continuous_quasiPeriodicPotential (ω : ι → E) (c : (ι → ℤ) →₀ ℂ) :

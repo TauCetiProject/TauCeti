@@ -20,17 +20,17 @@ quasi-periodic potential of `TauCeti.quasiPeriodicPotential` is `V(x) = cos x + 
 essential infimum is `-2`, which is not attained, and the spectrum of `-d²/dx² + V` lies in
 `[-2, ∞)`.
 
-Two exponential sums on the line show that both hypotheses of `TauCeti.conj_exponentialSum` are
-needed: coefficients `i` at the frequencies `±1` give `2 i cos x`, and coefficients `1/2` at the
-indices `±1` with the unrelated frequencies `1` and `2` give `(e^{ix} + e^{2ix}) / 2`, which is
-not real.
+Two exponential sums on the line show that both hypotheses of
+`TauCeti.conj_linearCombination_innerProbChar` are needed: coefficients `i` at the frequencies `±1`
+give `2 i cos x`, and coefficients `1/2` at the indices `±1` with the unrelated frequencies `1` and
+`2` give `(e^{ix} + e^{2ix}) / 2`, which is not real.
 -/
 
 public section
 
 noncomputable section
 
-open Complex Filter MeasureTheory Set
+open BoundedContinuousFunction Complex Filter MeasureTheory Set
 open scoped ComplexConjugate
 
 namespace TauCeti.Examples.QuasiPeriodic
@@ -44,17 +44,19 @@ def coeff : (Fin 2 → ℤ) →₀ ℂ :=
 def potential : ℝ → ℝ := quasiPeriodicPotential ![1, √2] coeff
 
 /-- The exponential sum defining the potential is `cos x + cos (√2 x)`. -/
-theorem exponentialSum_coeff (x : ℝ) :
-    exponentialSum (quasiPeriodicFrequency ![(1 : ℝ), √2]) coeff x =
+theorem linearCombination_coeff (x : ℝ) :
+    Finsupp.linearCombination ℂ
+        (fun n ↦ innerProbChar (Fintype.linearCombination ℤ ![(1 : ℝ), √2] n)) coeff x =
       ((Real.cos x + Real.cos (√2 * x) : ℝ) : ℂ) := by
-  simp only [coeff, exponentialSum_add, Pi.add_apply, exponentialSum_single,
-    quasiPeriodicFrequency_apply, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+  simp only [coeff, map_add, FunLike.coe_add, Pi.add_apply, Finsupp.linearCombination_single,
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, innerProbChar_apply,
+    Fintype.linearCombination_apply, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
     RCLike.inner_apply, conj_trivial, ofReal_add, ofReal_cos, Complex.cos, zsmul_eq_mul]
   push_cast
   ring_nf
 
 theorem potential_apply (x : ℝ) : potential x = Real.cos x + Real.cos (√2 * x) := by
-  rw [potential, quasiPeriodicPotential_apply, exponentialSum_coeff, ofReal_re]
+  rw [potential, quasiPeriodicPotential_apply, linearCombination_coeff, ofReal_re]
 
 theorem abs_potential_le (x : ℝ) : |potential x| ≤ 2 := by
   rw [potential_apply]
@@ -125,36 +127,41 @@ theorem realSpectrum_subset_Ici :
 
 /-- Coefficients which are not conjugate symmetric: with the coefficient `i` at the frequencies
 `±1`, the exponential sum is `2 i cos x`. -/
-theorem exponentialSum_of_not_conj_symmetric (x : ℝ) :
-    exponentialSum (fun n : ℤ ↦ (n : ℝ)) (.single 1 I + .single (-1) I) x =
+theorem linearCombination_of_not_conj_symmetric (x : ℝ) :
+    Finsupp.linearCombination ℂ (fun n : ℤ ↦ innerProbChar (n : ℝ))
+        (.single 1 I + .single (-1) I) x =
       2 * I * Real.cos x := by
-  simp only [exponentialSum_add, Pi.add_apply, exponentialSum_single, RCLike.inner_apply,
+  simp only [map_add, FunLike.coe_add, Pi.add_apply, Finsupp.linearCombination_single,
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, innerProbChar_apply, RCLike.inner_apply,
     conj_trivial, ofReal_cos, Complex.cos]
   push_cast
   ring_nf
 
 /-- The exponential sum with coefficient `i` at the frequencies `±1` is not real. -/
-theorem conj_exponentialSum_ne_of_not_conj_symmetric :
-    conj (exponentialSum (fun n : ℤ ↦ (n : ℝ)) (.single 1 I + .single (-1) I) 0) ≠
-      exponentialSum (fun n : ℤ ↦ (n : ℝ)) (.single 1 I + .single (-1) I) 0 := by
-  rw [exponentialSum_of_not_conj_symmetric]
+theorem conj_linearCombination_ne_of_not_conj_symmetric :
+    conj (Finsupp.linearCombination ℂ (fun n : ℤ ↦ innerProbChar (n : ℝ))
+        (.single 1 I + .single (-1) I) 0) ≠
+      Finsupp.linearCombination ℂ (fun n : ℤ ↦ innerProbChar (n : ℝ))
+        (.single 1 I + .single (-1) I) 0 := by
+  rw [linearCombination_of_not_conj_symmetric]
   intro h
   have := congrArg Complex.im h
   norm_num at this
 
 /-- Frequencies without `θ₋ₙ = -θₙ`: with the coefficients `1/2` at the indices `1` and `-1` and
 the frequencies `1` and `2`, the exponential sum `(e^{ix} + e^{2ix}) / 2` is not real. -/
-theorem conj_exponentialSum_ne_of_not_neg :
-    conj (exponentialSum (fun n : ℤ ↦ if n = 1 then (1 : ℝ) else 2)
+theorem conj_linearCombination_ne_of_not_neg :
+    conj (Finsupp.linearCombination ℂ (fun n : ℤ ↦ innerProbChar (if n = 1 then (1 : ℝ) else 2))
         (.single 1 (1 / 2) + .single (-1) (1 / 2)) (Real.pi / 2)) ≠
-      exponentialSum (fun n : ℤ ↦ if n = 1 then (1 : ℝ) else 2)
+      Finsupp.linearCombination ℂ (fun n : ℤ ↦ innerProbChar (if n = 1 then (1 : ℝ) else 2))
         (.single 1 (1 / 2) + .single (-1) (1 / 2)) (Real.pi / 2) := by
-  have h : exponentialSum (fun n : ℤ ↦ if n = 1 then (1 : ℝ) else 2)
+  have h : Finsupp.linearCombination ℂ (fun n : ℤ ↦ innerProbChar (if n = 1 then (1 : ℝ) else 2))
       (.single 1 (1 / 2) + .single (-1) (1 / 2)) (Real.pi / 2) = (I - 1) / 2 := by
     have h1 : ((Real.pi / 2 : ℝ) : ℂ) * I = Real.pi / 2 * I := by push_cast; ring
-    have h2 : ((Real.pi / 2 * 2 : ℝ) : ℂ) * I = Real.pi * I := by push_cast; ring
-    simp only [exponentialSum_add, Pi.add_apply, exponentialSum_single, RCLike.inner_apply,
-      conj_trivial, ite_true, show ¬ (-1 : ℤ) = 1 by norm_num, ite_false, mul_one, h1, h2,
+    have h2 : ((2 * (Real.pi / 2) : ℝ) : ℂ) * I = Real.pi * I := by push_cast; ring
+    simp only [map_add, FunLike.coe_add, Pi.add_apply, Finsupp.linearCombination_single,
+      FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, innerProbChar_apply, RCLike.inner_apply,
+      conj_trivial, ite_true, show ¬ (-1 : ℤ) = 1 by norm_num, ite_false, one_mul, h1, h2,
       exp_pi_mul_I, exp_pi_div_two_mul_I]
     ring
   rw [h, Ne, conj_eq_iff_im]
