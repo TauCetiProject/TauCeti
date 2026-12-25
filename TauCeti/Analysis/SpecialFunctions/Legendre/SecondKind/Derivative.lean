@@ -20,6 +20,13 @@ We use this formula to prove that `(1 - t²) Q_ν'(t) → 1` as `t → 1⁺`. Fo
 function `g_s(r) = -2 Q_{s-1}(cosh r)`, this gives the limiting outward flux
 `2π sinh(r) g_s'(r) → 4π` around the pole.
 
+Away from `t = 1` the same formula, together with Legendre's equation for `Q_ν''`, shows that each
+derivative gains one order of decay: on `[t₀, ∞)` with `1 < t₀`,
+`Q_ν = O(t^{-(re ν + 1)})`, `Q_ν' = O(t^{-(re ν + 2)})` and `Q_ν'' = O(t^{-(re ν + 3)})`
+uniformly (`Complex.isBigO_legendreQ_rpow_Ici`, `Complex.isBigO_deriv_legendreQ_rpow_Ici`,
+`Complex.isBigO_iterate_deriv_two_legendreQ_rpow_Ici`). These bounds let series of point-pair
+invariants `g_s` be differentiated term by term.
+
 ## References
 
 * B. Gross and D. Zagier, *Heegner points and derivatives of L-series*, Chapter II, §2.
@@ -150,5 +157,130 @@ theorem tendsto_one_sub_sq_mul_deriv_legendreQ_nhdsGT_one {ν : ℂ} (hν : -1 <
   rw [(hasDerivAt_legendreQ_right hν ht').deriv]
   field_simp
   ring
+
+/-! ### Decay of the derivatives -/
+
+section Decay
+
+variable {ν : ℂ} {t₀ : ℝ}
+
+/-- On `[t₀, ∞)` with `1 ≤ t₀`, a smaller power of `t` is dominated by a larger one. -/
+private lemma isBigO_rpow_rpow_Ici {a b : ℝ} (hab : a ≤ b) (ht₀ : 1 ≤ t₀) :
+    (fun t : ℝ ↦ t ^ a) =O[𝓟 (Ici t₀)] fun t ↦ t ^ b := by
+  refine Asymptotics.IsBigO.of_bound 1 (eventually_principal.2 fun t ht ↦ ?_)
+  have ht1 : 1 ≤ t := ht₀.trans ht
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg (by linarith) _),
+    Real.norm_of_nonneg (Real.rpow_nonneg (by linarith) _), one_mul]
+  exact Real.rpow_le_rpow_of_exponent_le ht1 hab
+
+/-- On `[t₀, ∞)` with `1 < t₀`, the factor `t² - 1` is comparable to `t²`. -/
+private lemma mul_sq_le_sq_sub_one (ht₀ : 1 < t₀) {t : ℝ} (ht : t₀ ≤ t) :
+    (1 - (t₀ ^ 2)⁻¹) * t ^ 2 ≤ t ^ 2 - 1 := by
+  have h0 : 0 < t₀ ^ 2 := by positivity
+  have h : t₀ ^ 2 ≤ t ^ 2 := pow_le_pow_left₀ (by linarith) ht 2
+  have h' : 1 ≤ t ^ 2 * (t₀ ^ 2)⁻¹ := by rwa [le_mul_inv_iff₀ h0, one_mul]
+  nlinarith
+
+/-- On `[t₀, ∞)` with `1 < t₀`, `(t² - 1)⁻¹ = O(t⁻²)`. -/
+private lemma isBigO_inv_sq_sub_one_Ici (ht₀ : 1 < t₀) :
+    (fun t : ℝ ↦ ((t : ℂ) ^ 2 - 1)⁻¹) =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-2 : ℝ) := by
+  have hk : 0 < 1 - (t₀ ^ 2)⁻¹ := sub_pos.2 (inv_lt_one_of_one_lt₀ (one_lt_pow₀ ht₀ two_ne_zero))
+  refine Asymptotics.IsBigO.of_bound (1 - (t₀ ^ 2)⁻¹)⁻¹ (eventually_principal.2 fun t ht ↦ ?_)
+  have ht0 : 0 < t := by linarith [ht.out]
+  have hle := mul_sq_le_sq_sub_one ht₀ ht.out
+  have hpos : 0 < t ^ 2 - 1 := lt_of_lt_of_le (by positivity) hle
+  have hn : ‖((t : ℂ) ^ 2 - 1)⁻¹‖ = (t ^ 2 - 1)⁻¹ := by
+    rw [norm_inv, show (t : ℂ) ^ 2 - 1 = ((t ^ 2 - 1 : ℝ) : ℂ) by push_cast; ring, norm_real,
+      Real.norm_of_nonneg hpos.le]
+  rw [hn, Real.norm_of_nonneg (Real.rpow_nonneg ht0.le _), Real.rpow_neg ht0.le,
+    Real.rpow_two, ← mul_inv]
+  exact inv_anti₀ (by positivity) hle
+
+/-- **Uniform decay of `Q_ν` away from `t = 1`**: for `-1 < re ν` and `1 < t₀`,
+`Q_ν(t) = O(t ^ (-(re ν + 1)))` uniformly on `[t₀, ∞)`. This strengthens
+`Complex.isBigO_legendreQ_rpow_atTop` from a neighbourhood of `∞` to the whole half-line. -/
+theorem isBigO_legendreQ_rpow_Ici (hν : -1 < ν.re) (ht₀ : 1 < t₀) :
+    legendreQ ν =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-(ν.re + 1)) := by
+  have hσ : 0 < ν.re + 1 := by linarith
+  set k := 1 - (t₀ ^ 2)⁻¹
+  have hk : 0 < k := sub_pos.2 (inv_lt_one_of_one_lt₀ (one_lt_pow₀ ht₀ two_ne_zero))
+  refine Asymptotics.IsBigO.of_bound ((2 / √k) ^ (ν.re + 1) / (ν.re + 1))
+    (eventually_principal.2 fun t ht ↦ ?_)
+  have ht0 : 0 < t := by linarith [ht.out]
+  have hs : √k * t ≤ √(t ^ 2 - 1) :=
+    calc √k * t = √(k * t ^ 2) := by rw [Real.sqrt_mul hk.le, Real.sqrt_sq ht0.le]
+      _ ≤ √(t ^ 2 - 1) := Real.sqrt_le_sqrt (mul_sq_le_sq_sub_one ht₀ ht.out)
+  have hkey : (2 / √(t ^ 2 - 1)) ^ (ν.re + 1) ≤ (2 / √k) ^ (ν.re + 1) * t ^ (-(ν.re + 1)) := by
+    rw [Real.rpow_neg ht0.le, ← Real.inv_rpow ht0.le, ← Real.mul_rpow (by positivity)
+      (by positivity)]
+    refine Real.rpow_le_rpow (by positivity) ?_ hσ.le
+    rw [← div_eq_mul_inv, div_div]
+    exact div_le_div_of_nonneg_left zero_le_two (by positivity) hs
+  calc ‖legendreQ ν t‖ ≤ (2 / √(t ^ 2 - 1)) ^ (ν.re + 1) / (ν.re + 1) :=
+        norm_legendreQ_le hν (ht₀.trans_le ht.out)
+    _ ≤ (2 / √k) ^ (ν.re + 1) * t ^ (-(ν.re + 1)) / (ν.re + 1) := by gcongr
+    _ = (2 / √k) ^ (ν.re + 1) / (ν.re + 1) * ‖t ^ (-(ν.re + 1))‖ := by
+        rw [Real.norm_of_nonneg (Real.rpow_nonneg ht0.le _)]
+        ring
+
+/-- **Uniform decay of `Q_ν'`**: for `-1 < re ν` and `1 < t₀`,
+`Q_ν'(t) = O(t ^ (-(re ν + 2)))` uniformly on `[t₀, ∞)`. -/
+theorem isBigO_deriv_legendreQ_rpow_Ici (hν : -1 < ν.re) (ht₀ : 1 < t₀) :
+    deriv (legendreQ ν) =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-(ν.re + 2)) := by
+  have hν' : -1 < (ν + 1).re := by rw [add_re, one_re]; linarith
+  have h1 : 1 ≤ t₀ := ht₀.le
+  -- `Q_ν' = (ν + 1) (t² - 1)⁻¹ (Q_{ν+1} - t Q_ν)`
+  have he : deriv (legendreQ ν) =ᶠ[𝓟 (Ici t₀)]
+      fun t ↦ (ν + 1) * (((t : ℂ) ^ 2 - 1)⁻¹ * (legendreQ (ν + 1) t - t * legendreQ ν t)) :=
+    eventually_principal.2 fun t ht ↦ by
+      rw [(hasDerivAt_legendreQ_right hν (ht₀.trans_le ht)).deriv, div_eq_mul_inv, mul_assoc]
+  have hQ₁ : legendreQ (ν + 1) =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-ν.re) :=
+    (isBigO_legendreQ_rpow_Ici hν' ht₀).trans
+      (isBigO_rpow_rpow_Ici (by rw [add_re, one_re]; linarith) h1)
+  have ht : (fun t : ℝ ↦ (t : ℂ)) =O[𝓟 (Ici t₀)] fun t ↦ t :=
+    Asymptotics.isBigO_of_le _ fun t ↦ by rw [norm_real]
+  have htQ : (fun t ↦ (t : ℂ) * legendreQ ν t) =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-ν.re) :=
+    (ht.mul (isBigO_legendreQ_rpow_Ici hν ht₀)).congr' (.refl _ _)
+      (eventually_principal.2 fun t ht ↦ by
+        have ht0 : 0 < t := by linarith [ht.out]
+        dsimp only
+        rw [show -ν.re = 1 + -(ν.re + 1) by ring, Real.rpow_add ht0, Real.rpow_one])
+  refine (((isBigO_inv_sq_sub_one_Ici ht₀).mul (hQ₁.sub htQ)).const_mul_left _).congr'
+    he.symm (eventually_principal.2 fun t ht ↦ ?_)
+  have ht0 : 0 < t := by linarith [ht.out]
+  dsimp only
+  rw [← Real.rpow_add ht0]
+  ring_nf
+
+/-- **Uniform decay of `Q_ν''`**: for `-1 < re ν` and `1 < t₀`,
+`Q_ν''(t) = O(t ^ (-(re ν + 3)))` uniformly on `[t₀, ∞)`. -/
+theorem isBigO_iterate_deriv_two_legendreQ_rpow_Ici (hν : -1 < ν.re) (ht₀ : 1 < t₀) :
+    deriv^[2] (legendreQ ν) =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-(ν.re + 3)) := by
+  -- Legendre's equation gives `Q_ν'' = (t² - 1)⁻¹ (ν (ν + 1) Q_ν - 2 t Q_ν')`.
+  have he : deriv^[2] (legendreQ ν) =ᶠ[𝓟 (Ici t₀)] fun t ↦ ((t : ℂ) ^ 2 - 1)⁻¹ *
+      (ν * (ν + 1) * legendreQ ν t - 2 * (t * deriv (legendreQ ν) t)) :=
+    eventually_principal.2 fun t ht ↦ by
+      have ht1 : 1 < t := ht₀.trans_le ht
+      have hne : (t : ℂ) ^ 2 - 1 ≠ 0 := by exact_mod_cast (by nlinarith : t ^ 2 - 1 ≠ 0)
+      rw [eq_inv_mul_iff_mul_eq₀ hne]
+      linear_combination (-1 : ℂ) * legendreQ_ode hν ht1
+  have ht : (fun t : ℝ ↦ (t : ℂ)) =O[𝓟 (Ici t₀)] fun t ↦ t :=
+    Asymptotics.isBigO_of_le _ fun t ↦ by rw [norm_real]
+  have htQ' : (fun t ↦ (t : ℂ) * deriv (legendreQ ν) t) =O[𝓟 (Ici t₀)]
+      fun t ↦ t ^ (-(ν.re + 1)) :=
+    (ht.mul (isBigO_deriv_legendreQ_rpow_Ici hν ht₀)).congr' (.refl _ _)
+      (eventually_principal.2 fun t ht ↦ by
+        have ht0 : 0 < t := by linarith [ht.out]
+        dsimp only
+        rw [show -(ν.re + 1) = 1 + -(ν.re + 2) by ring, Real.rpow_add ht0, Real.rpow_one])
+  refine ((isBigO_inv_sq_sub_one_Ici ht₀).mul
+    (((isBigO_legendreQ_rpow_Ici hν ht₀).const_mul_left _).sub
+      (htQ'.const_mul_left _))).congr' he.symm (eventually_principal.2 fun t ht ↦ ?_)
+  have ht0 : 0 < t := by linarith [ht.out]
+  dsimp only
+  rw [← Real.rpow_add ht0]
+  ring_nf
+
+end Decay
 
 end Complex
