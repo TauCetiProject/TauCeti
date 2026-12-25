@@ -20,7 +20,7 @@ An antiunitary polar factor forces `K` to be standard. The range of the regulari
 dense, so the three identities determine the entire family. Conversely every standard subspace
 admits such a triple. The conjugation is `StandardSubspace.modularConjugation`.
 The strongly continuous unitary group `StandardSubspace.modularGroup` is the spectral
-group of `ContinuousLinearMap.exists_unitaryGroup_regularized`. Both operators fix
+group of `ContinuousLinearMap.existsUnique_hasBorelPhase`. Both operators fix
 the intersection of the real subspace and its symplectic complement pointwise.
 
 ## References
@@ -95,13 +95,13 @@ public theorem isSelfAdjoint : IsSelfAdjoint P := by
   obtain ⟨S, _, _, rfl, _⟩ := isBoundedModularData_iff_exists_standardSubspace.mp h
   exact S.toClosedSubmodule.isSelfAdjoint_complexLinearPart_starProjection
 
-/-- Regularization determines the modular unitaries by the Borel phase of the resolvent. -/
-public theorem apply_eq_borelCalculus [IsStarNormal P] (t : ℝ) (v : H) :
-    U t v = P.borelCalculus (P.borelPhase t) v := by
+/-- The regularized identity recovers the Borel phase on the whole Hilbert space. -/
+public theorem hasBorelPhase [IsStarNormal P] : P.HasBorelPhase U := by
   obtain ⟨S, _, _, he, hu⟩ := isBoundedModularData_iff_exists_standardSubspace.mp h
   have hd : DenseRange (fun x : H => P (x - P x)) := by
     rw [he]
     exact S.denseRange_complexLinearPart_starProjection_mul_one_sub
+  refine ⟨fun t v => ?_⟩
   exact DFunLike.congr_fun (P.eq_borelCalculus_of_regularized hd
     (U t).toContinuousLinearEquiv.toContinuousLinearMap t (hu t) _ (fun _ _ _ => rfl)) v
 
@@ -114,32 +114,7 @@ public theorem unique {J' : H ≃ₗᵢ⋆[ℂ] H} {P' : H →L[ℂ] H} {U' : �
   refine ⟨LinearIsometryEquiv.ext fun v => (hj v).trans (hj' v).symm, e, ?_⟩
   subst P'
   let := h.isSelfAdjoint.isStarNormal
-  funext t
-  exact LinearIsometryEquiv.ext fun v =>
-    (h.apply_eq_borelCalculus t v).trans (h'.apply_eq_borelCalculus t v).symm
-
-/-- The unitary at time zero acts as the identity. -/
-public theorem map_zero_apply (v : H) : U 0 v = v := by
-  let := h.isSelfAdjoint.isStarNormal
-  rw [h.apply_eq_borelCalculus, ContinuousLinearMap.borelPhase_zero, map_one, one_apply_eq_self]
-
-/-- Addition of modular times corresponds to composition. -/
-public theorem map_add_apply (s t : ℝ) (v : H) : U (s + t) v = U s (U t v) := by
-  let := h.isSelfAdjoint.isStarNormal
-  simp only [h.apply_eq_borelCalculus, ContinuousLinearMap.borelPhase_add, map_mul,
-    mul_apply_eq_comp]
-
-/-- Reversing modular time gives the inverse unitary. -/
-public theorem symm_eq (t : ℝ) : (U t).symm = U (-t) := by
-  ext v
-  rw [LinearIsometryEquiv.symm_apply_eq, ← h.map_add_apply, add_neg_cancel, h.map_zero_apply]
-
-/-- Each vector has a continuous orbit under modular time. -/
-public theorem continuous_apply (v : H) : Continuous (fun t => U t v) := by
-  let := h.isSelfAdjoint.isStarNormal
-  obtain ⟨V, _, _, cont, _, phase⟩ := P.exists_unitaryGroup_regularized
-  simp_rw [h.apply_eq_borelCalculus, ← phase]
-  exact cont v
+  exact h.hasBorelPhase.unique h'.hasBorelPhase
 
 /-- The conjugation fixes the intersection of the subspace and its symplectic complement. -/
 public theorem conj_apply_eq_self_of_mem_symplComp {x : H}
@@ -152,15 +127,10 @@ public theorem apply_eq_self_of_mem_symplComp {x : H}
     (hx : x ∈ K) (hy : x ∈ K.symplComp) (t : ℝ) : U t x = x := by
   obtain ⟨S, rfl, _, he, _⟩ := isBoundedModularData_iff_exists_standardSubspace.mp h
   let := h.isSelfAdjoint.isStarNormal
-  have half : P x = (2 : ℂ)⁻¹ • x := by
-    rw [he, complexLinearPart_starProjection_apply, ← projectionSum_apply,
-      S.toClosedSubmodule.projectionSum_eq_self_of_mem_symplComp hx hy]
-    rw [← Complex.coe_smul, Complex.ofReal_inv, Complex.ofReal_ofNat]
-  rw [h.apply_eq_borelCalculus]
-  refine Eq.trans (P.borelCalculus_apply_of_apply_eq_smul half _ ?_) (one_smul ℂ x)
-  intro z hz
-  rw [ContinuousLinearMap.borelPhase_apply, hz]
-  norm_num
+  refine h.hasBorelPhase.apply_eq_self_of_eq_sub ?_ t
+  rw [he, complexLinearPart_starProjection_apply, ← projectionSum_apply,
+    S.toClosedSubmodule.projectionSum_eq_self_of_mem_symplComp hx hy]
+  rw [eq_sub_iff_add_eq, ← two_smul ℝ, smul_inv_smul₀ two_ne_zero]
 
 end IsBoundedModularData
 end ClosedSubmodule
@@ -174,32 +144,46 @@ local notation "P" => S.toClosedSubmodule.toSubmodule.starProjection.complexLine
 /-- The modular unitary group of a standard real subspace, with the phase
 `((1 - s) / s)^(it)` for the spectral parameter of the projection average. -/
 public noncomputable def modularGroup : ℝ → H ≃ₗᵢ[ℂ] H :=
-  (P).exists_unitaryGroup_regularized.choose
+  (P).existsUnique_hasBorelPhase.exists.choose
+
+/-- The modular group realizes the Borel phase of the projection average. -/
+public theorem hasBorelPhase_modularGroup : (P).HasBorelPhase S.modularGroup :=
+  (P).existsUnique_hasBorelPhase.exists.choose_spec
 
 /-- The modular conjugation, projection average and modular group realize the three identities. -/
 public theorem isBoundedModularData :
     S.toClosedSubmodule.IsBoundedModularData S.modularConjugation P S.modularGroup := by
   refine isBoundedModularData_iff_exists_standardSubspace.mpr ⟨S, rfl, rfl, rfl, ?_⟩
-  exact (P).exists_unitaryGroup_regularized.choose_spec.2.2.2.1
+  exact S.hasBorelPhase_modularGroup.regularized
 
 /-- The modular group acts by the Borel phase of the projection average. -/
 public theorem modularGroup_apply (t : ℝ) (v : H) :
     S.modularGroup t v = (P).borelCalculus ((P).borelPhase t) v :=
-  S.isBoundedModularData.apply_eq_borelCalculus t v
+  S.hasBorelPhase_modularGroup.apply_eq_borelCalculus t v
+
+/-- A bounded Borel symbol agreeing with the modular phase off zero and one
+gives the same unitary, regardless of its values at those two points. -/
+public theorem modularGroup_eq_borelCalculus (t : ℝ)
+    (f : TauCeti.BoundedBorelFunction (spectrum ℂ P))
+    (hf : ∀ z : spectrum ℂ P, (z : ℂ) ≠ 0 → (z : ℂ) ≠ 1 → f z = (P).borelPhase t z) :
+    (S.modularGroup t).toContinuousLinearEquiv.toContinuousLinearMap = (P).borelCalculus f := by
+  refine S.hasBorelPhase_modularGroup.eq_borelCalculus_of_denseRange ?_ t f hf
+  simpa only [FunLike.coe_mul_eq_comp, Function.comp_def, sub_apply, one_apply_eq_self] using
+    S.denseRange_complexLinearPart_starProjection_mul_one_sub
 
 /-- The time-zero modular unitary acts as the identity. -/
 @[simp] public theorem modularGroup_zero_apply (v : H) : S.modularGroup 0 v = v :=
-  S.isBoundedModularData.map_zero_apply v
+  S.hasBorelPhase_modularGroup.map_zero_apply v
 
 /-- Addition of times corresponds to composition of the modular unitaries. -/
 @[simp] public theorem modularGroup_add_apply (s t : ℝ) (v : H) :
     S.modularGroup (s + t) v = S.modularGroup s (S.modularGroup t v) :=
-  S.isBoundedModularData.map_add_apply s t v
+  S.hasBorelPhase_modularGroup.map_add_apply s t v
 
 /-- The inverse of the modular unitary at time `t` is the unitary at time `-t`. -/
 @[simp] public theorem modularGroup_symm (t : ℝ) :
     (S.modularGroup t).symm = S.modularGroup (-t) :=
-  S.isBoundedModularData.symm_eq t
+  S.hasBorelPhase_modularGroup.symm_eq t
 
 /-- Modular evolution for time `-t` undoes evolution for time `t`. -/
 @[simp] public theorem modularGroup_neg_apply_modularGroup (t : ℝ) (v : H) :
@@ -213,7 +197,7 @@ public theorem modularGroup_apply (t : ℝ) (v : H) :
 
 /-- The modular group is strongly continuous. -/
 public theorem continuous_modularGroup_apply (v : H) : Continuous (fun t => S.modularGroup t v) :=
-  S.isBoundedModularData.continuous_apply v
+  S.hasBorelPhase_modularGroup.continuous_apply v
 
 /-- The modular group fixes the intersection with the symplectic complement pointwise. -/
 public theorem modularGroup_apply_eq_self_of_mem_symplComp {x : H} (hx : x ∈ S.toClosedSubmodule)
