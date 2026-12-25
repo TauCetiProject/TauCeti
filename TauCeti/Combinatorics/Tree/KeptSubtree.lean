@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.LocallyFinite
 public import TauCeti.MeasureTheory.MeasurableSpace.List
+import TauCeti.MeasureTheory.MeasurableSpace.Eval
 import Mathlib.Data.List.GetD
 import Mathlib.Data.List.Intervals
 import Mathlib.Data.List.Nodup
@@ -120,9 +121,9 @@ private theorem keptAddress_mapsTo :
     obtain ⟨hk, hk', hkeep⟩ := (T.mem_keptChildren keep).1 hmem
     rw [keptAddress_append_singleton]
     refine ⟨isVertex_append_singleton.2 ⟨hx, hk, hk'⟩, fun y hy hne ↦ ?_⟩
-    by_cases hlen : y.length ≤ (T.keptAddress keep u).length
-    · exact hprefix y (List.prefix_of_prefix_length_le hy (List.prefix_append _ _) hlen) hne
-    · rwa [hy.eq_of_length_le (by simpa using Nat.succ_le_of_lt (Nat.lt_of_not_ge hlen))]
+    rcases List.prefix_concat_iff.1 hy with rfl | hy
+    · exact hkeep
+    · exact hprefix y hy hne
 
 /-- Every kept original vertex has a renumbered address. -/
 private theorem keptAddress_surjOn :
@@ -160,14 +161,12 @@ private theorem keptAddress_injOn :
       obtain ⟨heq, hindex⟩ := List.append_inj' huv (by simp)
       obtain rfl := ih hu hv heq
       have hnodup : (T.keptChildren keep (T.keptAddress keep u)).Nodup :=
-        (T.pairwise_lt_keptChildren keep (T.keptAddress keep u)).imp Nat.ne_of_lt
+        (T.pairwise_lt_keptChildren keep _).nodup
       have hjlt : j - 1 < (T.keptChildren keep (T.keptAddress keep u)).length := by omega
       have hklt : k - 1 < (T.keptChildren keep (T.keptAddress keep u)).length := by omega
       simp only [List.singleton_inj, List.getD_eq_getElem _ _ hjlt,
         List.getD_eq_getElem _ _ hklt] at hindex
-      have hij : (⟨j - 1, hjlt⟩ : Fin (T.keptChildren keep (T.keptAddress keep u)).length) =
-          ⟨k - 1, hklt⟩ := List.nodup_iff_injective_getElem.1 hnodup hindex
-      have hsub : j - 1 = k - 1 := congrArg Fin.val hij
+      have hsub : j - 1 = k - 1 := hnodup.getElem_inj_iff.1 hindex
       have : j = k := by omega
       simp [this]
 
@@ -179,7 +178,7 @@ theorem keptAddress_bijOn :
   ⟨T.keptAddress_mapsTo keep, T.keptAddress_injOn keep, T.keptAddress_surjOn keep⟩
 
 /-- The original-address bijection preserves and reflects the immediate parent relation. -/
-theorem keptAddress_parent_iff {u v : List ℕ}
+theorem exists_keptAddress_eq_append_singleton_iff {u v : List ℕ}
     (hu : (T.keptTree keep).IsVertex u) (hv : (T.keptTree keep).IsVertex v) :
     (∃ i, T.keptAddress keep v = T.keptAddress keep u ++ [i]) ↔ ∃ j, v = u ++ [j] := by
   constructor
@@ -195,7 +194,7 @@ theorem keptAddress_parent_iff {u v : List ℕ}
     exact ⟨_, T.keptAddress_append_singleton keep u j⟩
 
 /-- The kept tree is finite exactly when the retained set of original vertices is finite. -/
-theorem isFinite_keptTree :
+theorem isFinite_keptTree_iff :
     (T.keptTree keep).IsFinite ↔ {x | T.IsVertex x ∧ ∀ y, y <+: x → y ≠ [] → y ∈ keep}.Finite :=
   isFinite_iff.trans (T.keptAddress_bijOn keep).finite_iff_finite
 
@@ -282,11 +281,11 @@ theorem measurable_keptChildren (x : List ℕ) :
         (measurable_of_countable (j :: ·)).comp ih
       simpa only [List.filter_cons, decide_eq_true_eq] using
         hcons.ite (measurableSet_mem (x ++ [j])) ih
-  have hvar : Measurable fun p : Set (List ℕ) × ℕ ↦
-      (List.Ico 1 (p.2 + 1)).filter fun j ↦ decide (x ++ [j] ∈ p.1) :=
-    measurable_from_prod_countable_left fun n ↦ hfilter (List.Ico 1 (n + 1))
-  exact hvar.comp (measurable_snd.prodMk
-    ((measurable_pi_apply x).comp (measurable_subtypeVal.comp measurable_fst)))
+  exact Measurable.eval_index
+    (g := fun (p : LocallyFiniteTree × Set (List ℕ)) n ↦
+      (List.Ico 1 (n + 1)).filter fun j ↦ decide (x ++ [j] ∈ p.2))
+    (Measurable.of_eval fun n ↦ (hfilter (List.Ico 1 (n + 1))).comp measurable_snd)
+    ((measurable_pi_apply x).comp (measurable_subtypeVal.comp measurable_fst))
 
 /-- The original address of a fixed renumbered word is jointly measurable in the tree and the
 set of addresses to keep. -/
@@ -297,12 +296,11 @@ theorem measurable_keptAddress (u : List ℕ) :
   | nil => simpa only [keptAddress_nil] using (measurable_const (a := ([] : List ℕ)))
   | append_singleton u j ih =>
     simp only [keptAddress_append_singleton]
-    have hstep : Measurable fun p : (LocallyFiniteTree × Set (List ℕ)) × List ℕ ↦
-        p.2 ++ [(p.1.1.keptChildren p.1.2 p.2).getD (j - 1) 0] :=
-      measurable_from_prod_countable_left fun x ↦
+    exact Measurable.eval_index
+      (g := fun p x ↦ x ++ [(p.1.keptChildren p.2 x).getD (j - 1) 0])
+      (Measurable.of_eval fun x ↦
         (measurable_of_countable (fun l : List ℕ ↦ x ++ [l.getD (j - 1) 0])).comp
-          (measurable_keptChildren x)
-    exact hstep.comp (measurable_id.prodMk ih)
+          (measurable_keptChildren x)) ih
 
 /-- Taking the kept subtree is jointly measurable in the tree and the set of addresses to
 keep. -/
@@ -311,10 +309,8 @@ theorem measurable_keptTree :
     Measurable fun p : LocallyFiniteTree × Set (List ℕ) ↦ p.1.keptTree p.2 := by
   simp only [keptTree_def]
   refine measurable_prune.comp (Measurable.of_eval fun u ↦ ?_)
-  have hcount : Measurable fun p : (LocallyFiniteTree × Set (List ℕ)) × List ℕ ↦
-      (p.1.1.keptChildren p.1.2 p.2).length :=
-    measurable_from_prod_countable_left fun x ↦
-      measurable_list_length.comp (measurable_keptChildren x)
-  exact hcount.comp (measurable_id.prodMk (measurable_keptAddress u))
+  exact Measurable.eval_index (g := fun p x ↦ (p.1.keptChildren p.2 x).length)
+    (Measurable.of_eval fun x ↦ measurable_list_length.comp (measurable_keptChildren x))
+    (measurable_keptAddress u)
 
 end TauCeti.LocallyFiniteTree
