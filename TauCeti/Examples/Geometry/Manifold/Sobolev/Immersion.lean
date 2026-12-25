@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.Sobolev.Map
 public import TauCeti.Geometry.Symplectic.Lagrangian.FigureEight
-import TauCeti.Examples.Geometry.Manifold.NormalForm.Immersion
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Sobolev.Map.Euclidean
 import TauCeti.Geometry.Manifold.Sobolev.Map.Prod
@@ -28,7 +27,8 @@ concern the two hypotheses, that `ι` is a split immersion and that `f` is conti
   linear, continuous and injective (`TauCeti.Examples.HarmonicDiagonal.injective_j`), but it has no
   continuous linear left inverse (`TauCeti.Examples.HarmonicDiagonal.not_hasLeftInverse_j`), so it
   is not a split immersion at any point
-  (`TauCeti.Examples.HarmonicDiagonal.not_isImmersionAt_j`).
+  (`TauCeti.Examples.HarmonicDiagonal.not_isImmersionAt_j`, in the module
+  `TauCeti.Examples.Geometry.Manifold.NormalForm.Immersion`).
 * The curve `ι t = (sin t, sin t cos t)`, `0 < t < 2π`, is the figure eight `TauCeti.figureEight`
   without the parameter `0` of its double point. It is an injective immersion
   (`TauCeti.SobolevImmersionCheck.injective_slitFigureEight`,
@@ -85,9 +85,19 @@ local instance : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
 /-- The interval `(0, 2π)`, the source of the figure eight without the parameter `0`. -/
 def eightSource : Opens ℝ := ⟨Ioo 0 (2 * Real.pi), isOpen_Ioo⟩
 
+/-- The points of `eightSource` are the `t` with `0 < t < 2π`. -/
+@[simp]
+theorem mem_eightSource {t : ℝ} : t ∈ eightSource ↔ 0 < t ∧ t < 2 * Real.pi := Iff.rfl
+
 /-- The figure eight `t ↦ (sin t, sin t cos t)` on `0 < t < 2π`: the closed curve
 `TauCeti.figureEight` without the parameter `0`, one of the two parameters of its double point. -/
 def slitFigureEight (t : eightSource) : ℝ × ℝ := figureEight ((t : ℝ) : AddCircle (2 * Real.pi))
+
+/-- The formula for the figure eight on `(0, 2π)`. -/
+@[simp]
+theorem slitFigureEight_apply (t : eightSource) :
+    slitFigureEight t = (Real.sin t, Real.sin t * Real.cos t) :=
+  figureEight_coe t
 
 /-- The figure eight on `(0, 2π)` is injective: the double point of the closed curve has the
 parameters `0` and `π`, and only `π` is in `(0, 2π)`. -/
@@ -117,10 +127,24 @@ theorem isImmersion_slitFigureEight :
 /-- The interval `(-1, 1)`. -/
 def jumpSource : Opens ℝ := ⟨Ioo (-1) 1, isOpen_Ioo⟩
 
+/-- The points of `jumpSource` are the `t` with `-1 < t < 1`. -/
+@[simp]
+theorem mem_jumpSource {t : ℝ} : t ∈ jumpSource ↔ -1 < t ∧ t < 1 := Iff.rfl
+
 /-- The map from `(-1, 1)` to `(0, 2π)` that is `π` for `t ≤ 0` and `t` for `t > 0`. -/
 def jump (t : jumpSource) : eightSource :=
   if h : (t : ℝ) ≤ 0 then ⟨Real.pi, Real.pi_pos, by linarith [Real.pi_pos]⟩
   else ⟨t, not_le.1 h, by linarith [t.property.2, Real.two_le_pi]⟩
+
+/-- The value of `jump` at `t ≤ 0` is `π`. -/
+@[simp]
+theorem coe_jump_of_nonpos {t : jumpSource} (h : (t : ℝ) ≤ 0) : (jump t : ℝ) = Real.pi := by
+  rw [jump, dite_eq_left h]
+
+/-- The value of `jump` at `t > 0` is `t`. -/
+@[simp]
+theorem coe_jump_of_pos {t : jumpSource} (h : 0 < (t : ℝ)) : (jump t : ℝ) = t := by
+  rw [jump, dite_eq_right h.not_ge]
 
 /-- The figure eight along `jump` is the closed curve `TauCeti.figureEight` along `max t 0`. -/
 theorem slitFigureEight_comp_jump :
@@ -128,9 +152,9 @@ theorem slitFigureEight_comp_jump :
       (fun t : ℝ ↦ figureEight ((max t 0 : ℝ) : AddCircle (2 * Real.pi))) ∘
         ((↑) : jumpSource → ℝ) := by
   funext t
-  by_cases h : (t : ℝ) ≤ 0
-  · simp [slitFigureEight, jump, h]
-  · simp [slitFigureEight, jump, h, (not_le.1 h).le]
+  rcases le_or_gt (t : ℝ) 0 with h | h
+  · simp [figureEight_coe, h]
+  · simp [figureEight_coe, h, h.le]
 
 /-- The composite of `jump` with the figure eight is in `W^{1,p}_loc` for every `p`. -/
 theorem isSobolevMap_slitFigureEight_comp_jump :
@@ -140,8 +164,8 @@ theorem isSobolevMap_slitFigureEight_comp_jump :
   have h : LocallyLipschitz fun t : ℝ ↦
       figureEight ((max t 0 : ℝ) : AddCircle (2 * Real.pi)) :=
     (hsmooth.of_le (by simp)).locallyLipschitz.comp (LipschitzWith.id.max_const 0).locallyLipschitz
-  rw [slitFigureEight_comp_jump, isSobolevMap_iff_memW1pLocM, memW1pLocM_opens_iff]
-  exact ⟨h.continuous.comp continuous_subtypeVal, h.locallyLipschitzOn.memW1pLoc⟩
+  rw [slitFigureEight_comp_jump, isSobolevMap_opens_iff_memW1pLoc]
+  exact ⟨h.continuous.continuousOn, h.locallyLipschitzOn.memW1pLoc⟩
 
 /-- The map `jump` is not continuous. -/
 theorem not_continuous_jump : ¬ Continuous jump := fun h ↦ by
@@ -149,7 +173,8 @@ theorem not_continuous_jump : ¬ Continuous jump := fun h ↦ by
   have hopen : IsOpen {t : jumpSource | 1 < (jump t : ℝ)} :=
     isOpen_lt continuous_const (continuous_subtypeVal.comp h)
   have h0 : (⟨0, by norm_num, by norm_num⟩ : jumpSource) ∈ {t : jumpSource | 1 < (jump t : ℝ)} := by
-    simpa [jump] using by linarith [Real.two_le_pi]
+    rw [mem_ofPred_eq, coe_jump_of_nonpos le_rfl]
+    linarith [Real.two_le_pi]
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hopen _ h0
   have hδ : 0 < min (ε / 2) (1 / 2) := by positivity
   have hδ1 : min (ε / 2) (1 / 2) < 1 := (min_le_right _ _).trans_lt (by norm_num)
@@ -157,7 +182,7 @@ theorem not_continuous_jump : ¬ Continuous jump := fun h ↦ by
       {t : jumpSource | 1 < (jump t : ℝ)} := hball <| by
     rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, sub_zero, abs_of_pos hδ]
     exact (min_le_left _ _).trans_lt (half_lt_self hε)
-  rw [mem_ofPred_eq, jump, dite_eq_right hδ.not_ge] at hmem
+  rw [mem_ofPred_eq, coe_jump_of_pos hδ] at hmem
   exact absurd hmem hδ1.not_gt
 
 /-- The map `jump` is not a Sobolev map, for any exponent. -/
