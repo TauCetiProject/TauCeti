@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Discriminant
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Resultant
 
 /-!
@@ -15,6 +16,9 @@ Over `ℤ`, `|Res(Φ₁₂, Φ₃)| = 2 ^ φ(3) = 4`, although the ideal `(Φ₃
 not the smallest positive integer in the ideal. The ratio `6` of the orders `6` and `1` is not a
 prime power, so `Φ₆` and `Φ₁` have resultant `± 1`. Against the order `1` the resultant is, up to
 sign, the value at one: `|Res(Φ₈, Φ₁)| = Φ₈(1) = 2`. Equal positive orders have resultant `0`.
+
+With signs, `Res(Φ₁₂, Φ₃) = Res(Φ₃, Φ₁₂) = 4`, and `Res(Φ₁, Φ₂) = Φ₂(1) = 2`, while
+`Res(Φ₂, Φ₁) = Φ₁(-1) = -2` is the one negative resultant of two cyclotomic polynomials.
 -/
 
 open Polynomial
@@ -52,5 +56,28 @@ example : ((cyclotomic 8 ℤ).resultant (cyclotomic 1 ℤ)).natAbs = 2 := by
 example : (cyclotomic 5 ℤ).resultant (cyclotomic 5 ℤ) = 0 := by
   rw [← Int.natAbs_eq_zero, natAbs_resultant_cyclotomic, cycloAdjIndex_self,
     zero_pow (Nat.totient_pos.2 (by norm_num)).ne']
+
+/-- `Res(Φ₁₂, Φ₃) = 2 ^ φ(3) = 4`, with sign `+`. -/
+example : (cyclotomic 12 ℤ).resultant (cyclotomic 3 ℤ) = 4 := by
+  rw [resultant_cyclotomic (.inl (by norm_num)), show 12 = 3 * 2 ^ 2 by norm_num,
+    cycloAdjIndex_mul_prime_pow_self three_ne_zero Nat.prime_two two_ne_zero,
+    Nat.gcd_eq_right (dvd_mul_right 3 _), Nat.totient_prime Nat.prime_three]
+  norm_num
+
+/-- `Res(Φ₃, Φ₁₂) = 2 ^ φ(3) = 4`: swapping the orders does not change the sign. -/
+example : (cyclotomic 3 ℤ).resultant (cyclotomic 12 ℤ) = 4 := by
+  rw [resultant_cyclotomic (.inl (by norm_num)), show 12 = 3 * 2 ^ 2 by norm_num,
+    cycloAdjIndex_self_mul_prime_pow three_ne_zero Nat.prime_two two_ne_zero,
+    Nat.gcd_eq_left (dvd_mul_right 3 _), Nat.totient_prime Nat.prime_three]
+  norm_num
+
+/-- `Res(Φ₁, Φ₂) = Φ₂(1) = 2`. -/
+example : (cyclotomic 1 ℤ).resultant (cyclotomic 2 ℤ) = 2 := by
+  rw [resultant_cyclotomic_one_left]
+  norm_num
+
+/-- `Res(Φ₂, Φ₁) = Φ₁(-1) = -2`, the exception in `TauCeti.resultant_cyclotomic`. -/
+example : (cyclotomic 2 ℤ).resultant (cyclotomic 1 ℤ) = -2 :=
+  resultant_cyclotomic_two_one
 
 end TauCeti.Examples
