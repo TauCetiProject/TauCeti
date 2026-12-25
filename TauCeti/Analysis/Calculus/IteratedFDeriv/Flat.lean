@@ -27,8 +27,8 @@ closure of `A` too (`ContDiffAt.iteratedFDeriv_eq_zero_of_mem_closure`,
 `ContDiffOn.iteratedFDeriv_eq_zero_of_mem_inter_closure`), and comparing with the points of `A`
 nearest to `y` turns the estimate into a bound by powers of the distance to `A`: if the derivatives
 of `f` of order `n ≤ i < n + N` vanish on `A`, the `n`-th derivative is `O(infDist y A ^ N)`
-(`ContDiffAt.isBigO_iteratedFDeriv_infDist_pow`). A smooth function all of whose derivatives vanish on
-`A` is thus, with all its derivatives, smaller than every power of the distance to `A`.
+(`ContDiffAt.isBigO_iteratedFDeriv_infDist_pow`). A smooth function all of whose derivatives vanish
+on `A` is thus, with all its derivatives, smaller than every power of the distance to `A`.
 -/
 
 public section
@@ -105,7 +105,8 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E
 /-- If the `n`-th derivative of a map `Cⁿ` at `x` vanishes on a set `A` near `x`, and `x` lies in
 the closure of `A`, then the `n`-th derivative vanishes at `x`. -/
 theorem _root_.ContDiffAt.iteratedFDeriv_eq_zero_of_mem_closure {A : Set E}
-    (hf : ContDiffAt 𝕜 n f x) (hx : x ∈ closure A) (hzero : ∀ᶠ y in 𝓝 x, y ∈ A → iteratedFDeriv 𝕜 n f y = 0) :
+    (hf : ContDiffAt 𝕜 n f x) (hx : x ∈ closure A)
+    (hzero : ∀ᶠ y in 𝓝 x, y ∈ A → iteratedFDeriv 𝕜 n f y = 0) :
     iteratedFDeriv 𝕜 n f x = 0 := by
   have : (𝓝[A] x).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hx
   exact tendsto_nhds_unique
@@ -159,7 +160,8 @@ theorem _root_.ContDiffAt.isBigO_iteratedFDeriv_infDist_pow {A : Set E} {x : E} 
         (fun z hz ↦ by rw [add_assoc]; simpa using (hball z hz).2.2)
         (Nat.le_add_left M n) (fun i hi _ ↦ (hball a har).2.1 haA i (by omega) (by omega))
         (ball_subset_ball (half_le_self hr.le) hy)
-      rw [Nat.add_sub_cancel, (hball a har).2.1 haA n le_rfl (by omega), sub_zero, ← dist_eq_norm] at key
+      rw [Nat.add_sub_cancel, (hball a har).2.1 haA n le_rfl (by omega), sub_zero,
+        ← dist_eq_norm] at key
       exact key.trans (by gcongr)
   · -- Away from the closure of `A` the distance to `A` is bounded below near `x`.
     have hpos : 0 < infDist x A := by

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.ContDiff.Removable
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
@@ -37,10 +38,7 @@ coordinate and powers of its logarithm, are in
 
 The set `A` is not required to be closed. The derivatives of a flat function vanish on the closure
 of `A` too, and the growth condition only concerns points off the closure, where the distance to `A`
-is positive. There, near any point, larger powers of the inverse distance to a nonempty set dominate
-smaller ones (`TauCeti.isBigO_inv_infDist_pow`), and if the distance to `A` is at most a constant
-times `d`, the inverse powers of `d` are bounded by those of the distance to `A`
-(`TauCeti.isBigO_inv_pow_of_infDist_le`).
+is positive.
 
 ## References
 
@@ -54,41 +52,6 @@ open Asymptotics Filter Metric Set
 open scoped ContDiff Topology
 
 namespace TauCeti
-
-/-! ### Inverse powers of the distance to a set -/
-
-section InfDist
-
-variable {X : Type*} [PseudoMetricSpace X] {A : Set X} {x : X}
-
-/-- Near any point, off the closure of a nonempty set `A`, larger powers of the inverse distance to
-`A` dominate smaller ones. -/
-theorem isBigO_inv_infDist_pow (hA : A.Nonempty) {M N : ℕ} (h : M ≤ N) :
-    (fun y ↦ (infDist y A)⁻¹ ^ M) =O[𝓝[(closure A)ᶜ] x] fun y ↦ (infDist y A)⁻¹ ^ N := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
-  -- The quotient `infDist y A ^ k` is continuous, hence bounded near `x`.
-  have hk : (fun y ↦ infDist y A ^ k) =O[𝓝[(closure A)ᶜ] x] fun _ ↦ (1 : ℝ) :=
-    (((continuous_infDist_pt A).pow k).continuousAt.tendsto.isBigO_one ℝ).mono nhdsWithin_le_nhds
-  refine (hk.mul (isBigO_refl (fun y ↦ (infDist y A)⁻¹ ^ (M + k)) _)).congr' ?_
-    (.of_forall fun _ ↦ one_mul _)
-  filter_upwards [self_mem_nhdsWithin] with y hy
-  rw [pow_add, mul_left_comm, ← mul_pow,
-    mul_inv_cancel₀ ((infDist_pos_iff_notMem_closure hA).1 hy).ne', one_pow, mul_one]
-
-/-- If the distance to a nonempty set `A` is at most a constant times `d` near `x`, off the closure
-of `A`, then the powers of the inverse of `d` are bounded there by those of the inverse distance to
-`A`. -/
-theorem isBigO_inv_pow_of_infDist_le {d : X → ℝ} {c : ℝ} (hA : A.Nonempty)
-    (h : ∀ᶠ y in 𝓝[(closure A)ᶜ] x, infDist y A ≤ c * d y) (N : ℕ) :
-    (fun y ↦ (d y)⁻¹ ^ N) =O[𝓝[(closure A)ᶜ] x] fun y ↦ (infDist y A)⁻¹ ^ N := by
-  have hd : (fun y ↦ infDist y A) =O[𝓝[(closure A)ᶜ] x] d := .of_bound |c| <| h.mono fun y hy ↦ by
-    rw [Real.norm_of_nonneg infDist_nonneg, Real.norm_eq_abs, ← abs_mul]
-    exact hy.trans (le_abs_self _)
-  refine (hd.inv_rev ?_).pow N
-  filter_upwards [self_mem_nhdsWithin] with y hy h0
-  exact absurd h0 ((infDist_pos_iff_notMem_closure hA).1 hy).ne'
-
-end InfDist
 
 /-! ### Definition -/
 

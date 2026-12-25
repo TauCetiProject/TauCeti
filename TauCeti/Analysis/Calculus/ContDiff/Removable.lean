@@ -80,8 +80,9 @@ theorem hasFDerivWithinAt_zero_of_isLittleO {x : E} (hx : x ∈ U) (h0 : ∀ y �
   have hfx : f x = 0 := hU.isBigO.eq_zero_imp.self_of_nhdsWithin hx (sub_self x)
   simpa [hasFDerivWithinAt_iff_isLittleO, hfx] using hU
 
-/-- If `f` vanishes on `A` and its derivatives of order less than `n` off `A` are `o(y - x)` at every
-point `x` of `A` in the open set `U`, then the `n`-th derivative of `f` vanishes on `A` in `U`. -/
+/-- If `f` vanishes on `A` and its derivatives of order less than `n` off `A` are `o(y - x)` at
+every point `x` of `A` in the open set `U`, then the `n`-th derivative of `f` vanishes on `A` in
+`U`. -/
 theorem iteratedFDeriv_eq_zero_of_isLittleO (hU : IsOpen U) (h0 : ∀ x ∈ U ∩ A, f x = 0) {n : ℕ}
     (hlim : ∀ x ∈ U ∩ A, ∀ k < n, iteratedFDeriv 𝕜 k f =o[𝓝[Aᶜ] x] fun y ↦ y - x)
     {x : E} (hx : x ∈ U ∩ A) : iteratedFDeriv 𝕜 n f x = 0 := by
@@ -109,7 +110,8 @@ theorem contDiffOn_of_isLittleO_iteratedFDeriv (hU : IsOpen U)
   by_cases hxA : x ∈ A
   · have hlim' := (hlim x ⟨hx, hxA⟩ n).mono (nhdsWithin_mono x (sdiff_subset_compl U A))
     exact (hasFDerivWithinAt_zero_of_isLittleO (𝕜 := 𝕜) hx (fun _ hy ↦
-      iteratedFDeriv_eq_zero_of_isLittleO hU h0 (fun x hx k _ ↦ hlim x hx k) hy) hlim').differentiableWithinAt
+      iteratedFDeriv_eq_zero_of_isLittleO hU h0 (fun x hx k _ ↦ hlim x hx k) hy)
+      hlim').differentiableWithinAt
   · exact ((hf x ⟨hx, hxA⟩).differentiableAt_iteratedFDeriv
       (by exact_mod_cast ENat.natCast_lt_top n)).differentiableWithinAt
 
