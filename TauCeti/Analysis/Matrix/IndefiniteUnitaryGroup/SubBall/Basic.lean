@@ -342,8 +342,8 @@ theorem affineSectionSubspace_eq_span (p : EuclideanSpace 𝕜 q)
       ← vsub_eq_sub, ← AffineSubspace.mem_mk']
 
 omit [Fintype q] [DecidableEq q] in
-/-- A subspace containing `(1, p)` is the subspace attached to `p` and some `D`, namely to its
-intersection with the hyperplane `z₀ = 0`. -/
+/-- A subspace containing `(1, p)` is the subspace attached to `p` and some subspace `D` of
+`EuclideanSpace 𝕜 q`. -/
 theorem exists_affineSectionSubspace_eq {p : EuclideanSpace 𝕜 q}
     (hp : Sum.elim (1 : Fin 1 → 𝕜) p.ofLp ∈ W) :
     ∃ D : Submodule 𝕜 (EuclideanSpace 𝕜 q), affineSectionSubspace p D = W := by
@@ -444,14 +444,15 @@ theorem hasSignature_inrCoordinateSubspace {s : Finset q} {m : ℕ} (hs : s.card
   rw [LinearMap.domRestrict₁₂_apply, indefiniteForm_apply_eq_sum, indefiniteForm_apply_eq_sum, hsum]
   simp only [hl]
 
-/-- A subspace containing the lift `(1, 0)` of the centre is carried to a coordinate subspace by a
-unitary transformation of the last coordinates, given by an orthonormal basis of
-`EuclideanSpace 𝕜 q` adapted to the linear part of the subspace. -/
+/-- A subspace of dimension `s.card + 1` containing the lift `(1, 0)` of the centre is carried by an
+element of `U(1, q)` to the coordinate subspace of `s`. -/
 private theorem exists_smul_eq_of_zero_mem
     (h0 : Sum.elim (1 : Fin 1 → 𝕜) (0 : EuclideanSpace 𝕜 q).ofLp ∈ W) {s : Finset q}
     (hs : finrank 𝕜 W = s.card + 1) :
     ∃ g : indefiniteUnitaryGroup (Fin 1) q 𝕜,
       (g : GL (Fin 1 ⊕ q) 𝕜) • W = inrCoordinateSubspace 𝕜 s := by
+  -- Use the unitary transformation of the last coordinates given by an orthonormal basis of
+  -- `EuclideanSpace 𝕜 q` adapted to the linear part `L` of the subspace.
   obtain ⟨L, rfl⟩ := exists_affineSectionSubspace_eq h0
   rw [finrank_affineSectionSubspace, Nat.add_right_cancel_iff] at hs
   obtain ⟨b, hb⟩ := L.exists_orthonormalBasis_spanIndices_eq (by simp) hs.symm
