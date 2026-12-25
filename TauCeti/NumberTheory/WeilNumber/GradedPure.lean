@@ -9,8 +9,8 @@ public import TauCeti.Algebra.Module.Filtration.Basic
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
 import TauCeti.Algebra.Module.Filtration.Bilinear
-import Mathlib.LinearAlgebra.Quotient.Bilinear
 import TauCeti.LinearAlgebra.Charpoly.Dual
+import TauCeti.LinearAlgebra.End.Invariant
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Primitive
 import TauCeti.LinearAlgebra.Prod
 
@@ -411,36 +411,17 @@ theorem IsGradedPure.tensorProduct (h : IsGradedPure q w F φ) (h' : IsGradedPur
       Submodule.mem_iSup_of_mem a
         (Submodule.apply_mem_map₂ _ (h.le_comap a hx) (h'.le_comap _ hy))
   refine ⟨hle, fun n ↦ ?_⟩
-  -- The map `gr_a F ⊗ gr_(n - a) F' → gr_n T`, `x ⊗ y ↦ x ⊗ y`.
-  let μ (a : ℤ) : GradedPiece F a ⊗[K] GradedPiece F' (n - a) →ₗ[K] GradedPiece T n :=
-    TensorProduct.lift (GradedPiece.map₂ (TensorProduct.mk K V V') hT (add_sub_cancel a n))
-  have hμ (a : ℤ) (x : F a) (y : F' (n - a)) :
-      μ a (Submodule.Quotient.mk x ⊗ₜ Submodule.Quotient.mk y) =
-        Submodule.Quotient.mk ⟨(x : V) ⊗ₜ[K] (y : V'), Submodule.mem_iSup_of_mem a
-          (Submodule.apply_mem_map₂ _ x.property y.property)⟩ := by
-    simp only [μ, TensorProduct.lift.tmul, GradedPiece.map₂_mk_mk, TensorProduct.mk_apply]
+  -- The maps `gr_a F ⊗ gr_(n - a) F' → gr_n T`, `x ⊗ y ↦ x ⊗ y`, are jointly surjective.
   refine isPure_of_iSup_range_eq_top (F := fun a ↦ TensorProduct.map
-    (GradedPiece.map φ h.le_comap a) (GradedPiece.map φ' h'.le_comap (n - a)))
-    (fun a ↦ ?_) μ (fun a ↦ TensorProduct.ext' fun x y ↦ ?_) ?_
+    (GradedPiece.map φ h.le_comap a) (GradedPiece.map φ' h'.le_comap (n - a))) (fun a ↦ ?_) _
+    (fun a ↦ TensorProduct.ext' fun x y ↦ ?_)
+    (GradedPiece.iSup_range_lift_map₂_eq_top (TensorProduct.mk K V V') hT le_rfl)
   · rw [show w + w' + n = (w + a) + (w' + (n - a)) by ring]
     exact (h.isPure a).tensorProduct (h'.isPure (n - a))
   · induction x using Submodule.Quotient.induction_on with | _ x
     induction y using Submodule.Quotient.induction_on with | _ y
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, TensorProduct.map_tmul, GradedPiece.map_mk,
-      GradedPiece.map_mk, hμ, hμ, GradedPiece.map_mk]
-    simp only [TensorProduct.map_tmul]
-  · -- The classes of the pure tensors span `gr_n T`.
-    set R := ⨆ a, LinearMap.range (μ a)
-    have hR : T n ≤ (R.comap (Submodule.mkQ _)).map (T n).subtype :=
-      iSup_le fun a ↦ Submodule.map₂_le.2 fun x hx y hy ↦
-        ⟨⟨x ⊗ₜ y, Submodule.mem_iSup_of_mem a (Submodule.apply_mem_map₂ _ hx hy)⟩,
-          Submodule.mem_iSup_of_mem a
-          ⟨Submodule.Quotient.mk ⟨x, hx⟩ ⊗ₜ Submodule.Quotient.mk ⟨y, hy⟩,
-            hμ a ⟨x, hx⟩ ⟨y, hy⟩⟩, rfl⟩
-    refine eq_top_iff.2 fun z _ ↦ ?_
-    induction z using Submodule.Quotient.induction_on with | _ z
-    obtain ⟨z', hz', hzz'⟩ := hR z.property
-    exact Subtype.ext hzz' ▸ hz'
+    simp only [LinearMap.comp_apply, TensorProduct.map_tmul, TensorProduct.lift.tmul,
+      GradedPiece.map₂_mk_mk, GradedPiece.map_mk, TensorProduct.mk_apply]
 
 end TensorProduct
 
@@ -449,54 +430,23 @@ and `ψ` is its inverse, then the transpose of `ψ` is pure of weight `-w` on th
 dual filtration `a ↦ (F (-a - 1))^⊥`: its graded piece of degree `a` pairs with `gr_(-a) F`. -/
 theorem IsGradedPure.dualMap (h : IsGradedPure q w F φ) {ψ : End K V} (hψ : ψ * φ = 1) :
     IsGradedPure q (-w) (fun a ↦ (F (-a - 1)).dualAnnihilator) ψ.dualMap := by
-  have hψφ (x : V) : ψ (φ x) = x := LinearMap.congr_fun hψ x
-  have hψF (a : ℤ) : F a ≤ (F a).comap ψ := by
-    have hmap : (F a).map φ = F a := Submodule.eq_of_le_of_finrank_eq
-      (Submodule.map_le_iff_le_comap.2 (h.le_comap a)) (LinearEquiv.finrank_eq
-        ((F a).equivMapOfInjective φ (Function.LeftInverse.injective hψφ))).symm
-    intro x hx
-    obtain ⟨y, hy, rfl⟩ := hmap.ge hx
-    rwa [Submodule.mem_comap, hψφ]
-  have hle (a : ℤ) : (F (-a - 1)).dualAnnihilator ≤
-      ((F (-a - 1)).dualAnnihilator).comap ψ.dualMap := fun l hl ↦
-    (Submodule.mem_dualAnnihilator _).2 fun x hx ↦
-      (Submodule.mem_dualAnnihilator l).1 hl _ (hψF _ hx)
-  refine ⟨hle, fun a ↦ ?_⟩
+  have hψF (a : ℤ) : F a ≤ (F a).comap ψ :=
+    (End.mem_invtSubmodule ψ).1 <|
+      End.mem_invtSubmodule_of_mul_eq_one hψ ((End.mem_invtSubmodule φ).2 (h.le_comap a))
+  refine ⟨fun a ↦ (End.mem_invtSubmodule _).1 <| Submodule.dualAnnihilator_mem_invtSubmodule <|
+    (End.mem_invtSubmodule ψ).2 (hψF (-a - 1)), fun a ↦ ?_⟩
+  have hmap : GradedPiece.map ψ hψF (-a) * GradedPiece.map φ h.le_comap (-a) = 1 := by
+    rw [End.mul_eq_comp, ← GradedPiece.map_comp]
+    simp only [← End.mul_eq_comp, hψ, End.one_eq_id, GradedPiece.map_id]
   -- The transpose of the map induced by `ψ` on `gr_(-a) F` is pure of weight `-(w - a)`.
   have hdual : IsPure q (-w + a) (GradedPiece.map ψ hψF (-a)).dualMap := by
-    refine IsPure.of_charpoly_dvd (F := GradedPiece.map ψ hψF (-a)) ?_
+    refine IsPure.of_charpoly_dvd ((isPure_iff_of_mul_eq_one hmap).2 ?_)
       (LinearMap.charpoly_dualMap _).dvd
-    refine (isPure_iff_of_mul_eq_one (F := GradedPiece.map φ h.le_comap (-a)) ?_).2 ?_
-    · refine LinearMap.ext fun z ↦ ?_
-      induction z using Submodule.Quotient.induction_on with | _ x
-      rw [_root_.mul_apply_eq_comp, GradedPiece.map_mk, GradedPiece.map_mk]
-      exact congrArg _ (Subtype.ext (hψφ x))
-    · convert h.isPure (-a) using 1
-      ring
+    rw [neg_add, neg_neg]
+    exact h.isPure (-a)
   -- Evaluation embeds `gr_a` of the dual filtration into the dual of `gr_(-a) F`.
-  let β : (F (-a - 1)).dualAnnihilator →ₗ[K] F (-a) →ₗ[K] K :=
-    (LinearMap.id : Module.Dual K V →ₗ[K] V →ₗ[K] K).domRestrict₁₂ _ _
-  let j : GradedPiece (fun a ↦ (F (-a - 1)).dualAnnihilator) a →ₗ[K]
-      Module.Dual K (GradedPiece F (-a)) := β.liftQ₂ _ _
-    (fun l hl ↦ LinearMap.mem_ker.2 <| LinearMap.ext fun x ↦
-      (Submodule.mem_dualAnnihilator _).1 hl x (by
-        rw [show -(a - 1) - 1 = -a by ring]; exact x.property))
-    (fun x hx ↦ LinearMap.mem_ker.2 <| LinearMap.ext fun l ↦ by
-      exact (Submodule.mem_dualAnnihilator _).1 l.property x hx)
-  have hj (l : (F (-a - 1)).dualAnnihilator) (x : F (-a)) :
-      j (Submodule.Quotient.mk l) (Submodule.Quotient.mk x) = (l : Module.Dual K V) x := by
-    rw [LinearMap.liftQ₂_mk, LinearMap.domRestrict₁₂_apply, LinearMap.id_apply]
-  refine hdual.of_injective (i := j) ((injective_iff_map_eq_zero j).2 fun l hl ↦ ?_)
-    (LinearMap.ext fun l ↦ LinearMap.ext fun x ↦ ?_)
-  · induction l using Submodule.Quotient.induction_on with | _ l
-    refine (Submodule.Subquotient.mk_eq_zero_iff l).2 ((Submodule.mem_dualAnnihilator _).2
-      fun x hx ↦ ?_)
-    rw [show -(a - 1) - 1 = -a by ring] at hx
-    rw [← hj l ⟨x, hx⟩, hl, LinearMap.zero_apply]
-  · induction l using Submodule.Quotient.induction_on with | _ l
-    induction x using Submodule.Quotient.induction_on with | _ x
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.dualMap_apply, GradedPiece.map_mk,
-      GradedPiece.map_mk, hj, hj, LinearMap.dualMap_apply]
+  exact hdual.of_injective (GradedPiece.dualAnnihilatorToDual_injective (add_neg_cancel a))
+    (GradedPiece.dualAnnihilatorToDual_comp_map ψ hψF (h := add_neg_cancel a)).symm
 
 /-- **Graded purity from a decomposition of the identity.** Let `uᵢ : Vᵢ → W` and `vᵢ : W → Vᵢ` be
 filtered maps with `∑ uᵢ vᵢ = 1`, where the `uᵢ` intertwine endomorphisms `φᵢ` with `ψ`. If every

@@ -148,8 +148,7 @@ theorem IsPure.isGeometricHom (h : D.IsPure) (hfin : (D.φ '' (deg.ker : Set W))
   intro M _ _ _ _
   rw [← isMixed_basePointsRepresentation_iff, ← D.algebraicComp_r M]
   exact ((h M).isGradedPure hΦ).isMixed_of_isMonodromyFiltration
-    (by simpa using
-      Module.End.isMonodromyFiltration_monodromyFiltration (D.algebraicComp M).isNilpotent_N 0)
+    (Module.End.isMonodromyFiltration_zero_monodromyFiltration (D.algebraicComp M).isNilpotent_N)
 
 end Basic
 
