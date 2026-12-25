@@ -32,6 +32,10 @@ a principal unit.
 
 * `TauCeti.mem_pPowerRootsOfUnity_of_mem_unitFiltration_one`: a principal unit of finite order
   is a root of unity of `p`-power order.
+* `TauCeti.isOfFinOrder_iff_mem_pPowerRootsOfUnity`: a principal unit has finite order exactly
+  when it is a root of unity of `p`-power order.
+* `TauCeti.mem_torsion_unitFiltration_one_iff`: the torsion subgroup of `U(K,1)` is
+  `μ_{p^∞}(K)`.
 * `TauCeti.rootsOfUnity_le_rootsOfUnity_natCard_residueField_sub_one`: `μ_m(K) ≤ μ_{q-1}(K)` for
   `m` prime to `p`.
 * `TauCeti.dvd_natCard_residueField_sub_one`: if `K` contains the `m`-th roots of unity for an `m`
@@ -85,6 +89,25 @@ theorem mem_pPowerRootsOfUnity_of_mem_unitFiltration_one {x : Kˣ}
   exact Subgroup.disjoint_def.mp
     (disjoint_rootsOfUnity_unitFiltration_one_of_isUnit (isUnit_natCast_iff_not_dvd.2 hm))
     hroot (pow_mem hx _)
+
+variable {K} in
+/-- A principal unit has finite order exactly when it is a root of unity of `p`-power order, `p`
+being the residue characteristic. -/
+theorem isOfFinOrder_iff_mem_pPowerRootsOfUnity (p : ℕ) [CharP 𝓀[K] p] {u : Kˣ}
+    (hu : u ∈ unitFiltration K 1) : IsOfFinOrder u ↔ u ∈ pPowerRootsOfUnity p K := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa [ringChar.eq 𝓀[K] p] using mem_pPowerRootsOfUnity_of_mem_unitFiltration_one hu h
+  · obtain ⟨k, hk⟩ := (mem_pPowerRootsOfUnity_iff p K u).1 h
+    exact isOfFinOrder_iff_pow_eq_one.2
+      ⟨p ^ k, pow_pos (CharP.char_is_prime 𝓀[K] p).pos k, hk⟩
+
+variable {K} in
+/-- The torsion subgroup of the principal units is the group of `p`-power roots of unity, `p`
+being the residue characteristic. -/
+theorem mem_torsion_unitFiltration_one_iff (p : ℕ) [CharP 𝓀[K] p] (u : unitFiltration K 1) :
+    u ∈ CommGroup.torsion (unitFiltration K 1) ↔ (u : Kˣ) ∈ pPowerRootsOfUnity p K := by
+  rw [CommGroup.mem_torsion, ← Submonoid.isOfFinOrder_coe]
+  exact isOfFinOrder_iff_mem_pPowerRootsOfUnity p u.property
 
 variable {K} in
 /-- The roots of unity of order prime to the residue characteristic are Teichmüller
