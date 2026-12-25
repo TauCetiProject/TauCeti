@@ -20,7 +20,9 @@ structure `M` is finitely realized in `M`
 (`FirstOrder.Language.Theory.CompleteType.exists_forall_mem_typeOf`); saturation asks for the
 whole type to be realized. Complete types are maximal
 (`FirstOrder.Language.Theory.CompleteType.eq_of_subset`), so a complete type contained in the
-type of a tuple is that type.
+type of a tuple is that type. The sentences of a type over parameters are read as formulas in
+the parameters and the variables by
+`FirstOrder.Language.Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv`.
 -/
 
 public section
@@ -125,5 +127,23 @@ theorem Theory.CompleteType.exists_forall_mem_typeOf.{u, v, w₁, w₂}
     Sum.elim_comp_inr, Formula.realize_iInf] at hMθ
   obtain ⟨x, hx⟩ := hMθ
   exact ⟨x, fun σ hσ => Theory.CompleteType.mem_typeOf.2 (hx ⟨σ, hσ⟩)⟩
+
+/-- A sentence over the parameters `a` and the variables `α` belongs to the type of a tuple `x`
+exactly when the corresponding `L`-formula in the parameters and the variables holds at `a`
+and `x`. -/
+theorem Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv {L : Language}
+    {M : Type*} [L.Structure M] [Nonempty M] {ι α : Type*} (a : ι → M)
+    (σ : L[[ι]][[α]].Sentence) (x : α → M) :
+    letI : (constantsOn ι).Structure M := constantsOn.structure a
+    σ ∈ (L[[ι]].completeTheory M).typeOf x ↔
+      Formula.Realize (BoundedFormula.constantsVarsEquiv (Formula.equivSentence.symm σ))
+        (Sum.elim a x) := by
+  let : (constantsOn ι).Structure M := constantsOn.structure a
+  -- The chosen expansion interprets the constant `i` as `a i`.
+  have ha : (fun i => (L.con i : M)) = a := rfl
+  rw [Theory.CompleteType.mem_typeOf]
+  simpa only [Formula.Realize, ha] using
+    (BoundedFormula.realize_constantsVarsEquiv (φ := Formula.equivSentence.symm σ) (v := x)
+      (xs := default)).symm
 
 end FirstOrder.Language

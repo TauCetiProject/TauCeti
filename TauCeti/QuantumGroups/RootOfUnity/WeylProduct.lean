@@ -104,9 +104,8 @@ theorem quantumWeylProduct_def (u : Aˣ) (x : M) :
 @[simp]
 theorem map_quantumWeylProduct {B : Type*} [CommRing B] (f : A →+* B) (u : Aˣ) (x : M) :
     f (quantumWeylProduct P b d u x) = quantumWeylProduct P b d (Units.map (f : A →* B) u) x := by
-  rw [quantumWeylProduct, map_prod]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  exact DFunLike.congr_fun (comp_laurentEval f.toIntAlgHom u) _
+  rw [quantumWeylProduct_def, quantumWeylProduct_def, map_prod]
+  exact Finset.prod_congr rfl fun i _ ↦ f.map_laurentEval u _
 
 variable {P}
 

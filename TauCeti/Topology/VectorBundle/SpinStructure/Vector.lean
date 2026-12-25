@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Orthogonal
 public import TauCeti.Topology.VectorBundle.SpinStructure.TwoForm
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Analysis.Normed.Module.FiniteDimension.ContinuousSMul
@@ -52,7 +53,11 @@ An equivalence `φ : s ≃ t` of `Spinᶜ` structures on `E` keeps the frames of
 
 ## Main results
 
+* `TauCeti.SpinCStructure.vectorRepresentation_apply_repr_symm`: the vector representation of
+  `Spinᶜ(4)` on `V` is the rotation part `π : Spinᶜ(4) → O(4)` read in the coordinates of `b`.
 * `TauCeti.SpinCStructure.VectorModel.toVector_smul`: `g` acts on the model vectors by `π(g)`.
+* `TauCeti.SpinCStructure.VectorModel.instContMDiffSMul`: `Spinᶜ(4)` acts smoothly on the model
+  vectors.
 * `TauCeti.SpinCStructure.vectorEquiv_apply`: `v ↦ [p, κ_p v]` in every frame `p`.
 * `TauCeti.OrthonormalFrameLift.Equiv.associatedContinuousLinearEquiv_vectorEquiv`: equivalences
   of `Spinᶜ` structures preserve the identification `E x ≃ Λ¹_s x`.
@@ -69,14 +74,22 @@ public section
 
 noncomputable section
 
-open Bundle MulOpposite Module TauCeti CliffordAlgebra TauCeti.CliffordAlgebra
-open scoped InnerProductSpace
+open Bundle Manifold MulOpposite Module TauCeti CliffordAlgebra CliffordAlgebra.spinCGroup
+  TauCeti.CliffordAlgebra
+open scoped ContDiff InnerProductSpace Manifold
 
 universe w
 
 /-- The proof that the standard form on `ℝ⁴` is nonzero, on which `Spinᶜ(4)` depends. -/
 local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
 local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
+
+local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
+
+/-- The rotation part `π : Spinᶜ(4) → SO(4) ⊆ O(4)`. -/
+local notation "rot" =>
+  ContinuousMonoidHom.toMonoidHom (ContinuousMonoidHom.comp
+    (realCliffordSpecialOrthogonalToOrthogonal 4) (realToSpecialOrthogonalRange 4 hpos))
 
 namespace TauCeti.SpinCStructure
 
@@ -87,6 +100,25 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 /-- The dimension `Fact` makes the model four-space finite-dimensional. -/
 local instance finiteDimensional_vectorSpace : FiniteDimensional ℝ V :=
   .of_fact_finrank_eq_succ 3
+
+/-! ### The vector representation in coordinates -/
+
+omit [Fact (finrank ℝ V = 4)] in
+variable {hQ b} in
+/-- **The vector representation in the coordinates of `b`.** The rotation `π(g)` of `V` by
+`g ∈ Spinᶜ(4)`, read through the orthonormal basis `b`, is the rotation part
+`π : Spinᶜ(4) → O(4)` of `g` acting on the coordinates: `π(g) (b⁻¹ w) = b⁻¹ (π(g) w)`. -/
+theorem vectorRepresentation_apply_repr_symm (g : SpinC) (w : EuclideanSpace ℝ (Fin 4)) :
+    vectorRepresentation hQ b g (b.repr.symm w) =
+      b.repr.symm ((rot g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) w) := by
+  have h := b.toSpecialOrthogonal_realSpinCGroupHom_apply hQ hpos (b.ne_zero_of_neg_norm_sq hQ) g
+    w.ofLp
+  rw [OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm,
+    OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm, WithLp.toLp_ofLp] at h
+  simp [coe_realCliffordSpecialOrthogonalToOrthogonal_realToSpecialOrthogonalRange_apply,
+    vectorRepresentation_apply, h]
+
+/-! ### The model vectors -/
 
 /-- **The model vectors** `V`, as a type on which `Spinᶜ(4)` acts through its rotation, compared
 with the coordinate group through the orthonormal basis `b`: `g` acts by `π(g)`
@@ -147,6 +179,35 @@ instance instContinuousSMul : ContinuousSMul SpinC (VectorModel hQ b) :=
     ((toVector (hQ := hQ) (b := b)).symm.continuous.comp
       (continuous_vectorRepresentation_apply hQ b (toVector v))).congr fun g ↦ by
       rw [Function.comp_apply, ← toVector_smul, LinearIsometryEquiv.symm_apply_apply]
+
+omit [Fact (finrank ℝ V = 4)] in
+/-- In the coordinates of `b`, `g ∈ Spinᶜ(4)` acts on the model vectors by its rotation part
+`π(g) ∈ O(4)`. -/
+theorem repr_toVector_smul (g : SpinC) (v : VectorModel hQ b) :
+    b.repr (toVector (g • v)) =
+      (rot g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (b.repr (toVector v)) := by
+  rw [toVector_smul, ← b.repr.symm_apply_apply (toVector v), vectorRepresentation_apply_repr_symm,
+    LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.apply_symm_apply]
+
+/-- `Spinᶜ(4)` acts smoothly on the model vectors, through its rotation part. -/
+instance instContMDiffSMul :
+    ContMDiffSMul IC 𝓘(ℝ, VectorModel hQ b) ∞ SpinC (VectorModel hQ b) where
+  contMDiff_smul := by
+    let L : VectorModel hQ b ≃L[ℝ] EuclideanSpace ℝ (Fin 4) :=
+      ((toVector (hQ := hQ) (b := b)).trans b.repr).toContinuousLinearEquiv
+    have hrot : ContMDiff IC 𝓘(ℝ, EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) ∞
+        fun g : SpinC ↦ (rot g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) :=
+      Unitary.contMDiff_val.comp
+        (contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange 4
+          hpos)
+    have h := (L.symm : EuclideanSpace ℝ (Fin 4) →L[ℝ] VectorModel hQ b).contMDiff.comp
+      ((hrot.comp contMDiff_fst).clm_apply
+        ((L : VectorModel hQ b →L[ℝ] EuclideanSpace ℝ (Fin 4)).contMDiff.comp contMDiff_snd))
+    refine h.congr fun p ↦ ?_
+    apply L.injective
+    simp only [Function.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.apply_symm_apply]
+    exact repr_toVector_smul p.1 p.2
 
 end VectorModel
 
