@@ -131,7 +131,7 @@ theorem expand_expand {K : Type*} [CommRing K] [IsDomain K] (d e : ℕ+) (r : Ra
 noncomputable def expandMonoidHom (K : Type*) [CommRing K] [IsDomain K] :
     ℕ+ →* (RatFunc K →+* RatFunc K) where
   toFun N := expand K N
-  map_one' := by rw [expand_one]; rfl
+  map_one' := RingHom.ext fun r ↦ by simp
   map_mul' d e := RingHom.ext fun r ↦ (expand_expand d e r).symm
 
 @[simp]

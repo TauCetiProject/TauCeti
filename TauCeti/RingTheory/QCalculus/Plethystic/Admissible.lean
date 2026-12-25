@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.RingTheory.QCalculus.Plethystic.Logarithm
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Plethystic coefficients and admissible power series
@@ -30,6 +31,7 @@ of the expansion of `F` as a product of Pochhammer symbols `(q ^ i t ^ n; q)_∞
 
 ## Main results
 
+* `MvPowerSeries.isUnit_one_sub_pow`: the denominators `1 - q ^ n` are units if `1 - q` is one.
 * `MvPowerSeries.plethysticCoeff_eq_iff`: the characterization of the family `L_n` by the displayed
   expansion of `log F`.
 * `MvPowerSeries.plethysticCoeff_mul`, `MvPowerSeries.plethysticCoeff_torusScale`: products give
@@ -53,6 +55,13 @@ namespace MvPowerSeries
 
 variable {σ R S : Type*} [CommRing R] [Algebra ℚ R] [CommRing S] [Algebra ℚ S]
   (ψ : ℕ+ →* (R →+* R))
+
+omit [Algebra ℚ R] in
+/-- If `1 - q` is a unit and `ψ_r q = q ^ r` for all `r`, then `1 - q ^ n` is a unit for `n > 0`.
+These are the denominators in the expansion of `log F` by plethystic coefficients. -/
+theorem isUnit_one_sub_pow {q : R} (hq : ∀ r : ℕ+, ψ r q = q ^ (r : ℕ)) (hq1 : IsUnit (1 - q))
+    {n : ℕ} (hn : 0 < n) : IsUnit (1 - q ^ n) := by
+  simpa [hq, PNat.toPNat'_coe hn] using hq1.map (ψ n.toPNat')
 
 /-! ### Plethystic coefficients -/
 
@@ -117,9 +126,8 @@ theorem plethysticCoeff_eq_iff {q : R} (hq1 : IsUnit (q - 1))
   obtain ⟨u, hu⟩ := hq1
   have hinv {r : ℕ} (hr : 0 < r) :
       ψ r.toPNat' ((u⁻¹ : Rˣ) : R) = Ring.inverse (q ^ r - 1) := by
-    have h : ((Units.map (ψ r.toPNat' : R →* R) u : Rˣ) : R) = q ^ r - 1 := by
-      rw [Units.coe_map, MonoidHom.coe_ofClass, hu, map_sub, map_one, hq, PNat.toPNat'_coe hr]
-    rw [← h, Ring.inverse_unit, ← map_inv, Units.coe_map, MonoidHom.coe_ofClass]
+    rw [← Ring.inverse_unit, u.isUnit.map_ringInverse, hu, map_sub, map_one, hq,
+      PNat.toPNat'_coe hr]
   have hC : (∀ n, plethysticCoeff ψ q F n = coeff n L) ↔
       plethysticLog ψ F = C ((u⁻¹ : Rˣ) : R) * L := by
     simp only [MvPowerSeries.ext_iff, coeff_C_mul, plethysticCoeff, ← hu,
@@ -192,10 +200,8 @@ theorem coeff_plethysticLog_mem_range_eval₂ {q : Rˣ}
       (LaurentPolynomial.eval₂ (Int.castRingHom R) q).range :=
     Subring.closure_le.2 <| Set.range_subset_iff.2 fun k ↦ ⟨T k, LaurentPolynomial.eval₂_T _ _ _⟩
   refine hle (coeff_plethysticLog_mem ψ (Set.forall_mem_range.2 fun k r ↦ ?_) hF (fun n ↦ ?_) n)
-  · have hu : Units.map (ψ r : R →* R) q = q ^ (r : ℕ) := Units.ext (hq r)
-    have h := congrArg (fun u : Rˣ ↦ ((u ^ k : Rˣ) : R)) hu
-    rwa [← map_zpow, Units.coe_map, ← zpow_natCast, zpow_comm, zpow_natCast,
-      Units.val_pow_eq_pow_val] at h
+  · rw [Units.map_val_zpow (v := q ^ (r : ℕ)) (hq r), ← zpow_natCast, zpow_comm, zpow_natCast,
+      Units.val_pow_eq_pow_val]
   · obtain ⟨p, hp⟩ := h n
     rw [← hp]
     clear hp

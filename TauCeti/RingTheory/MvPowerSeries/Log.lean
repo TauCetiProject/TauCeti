@@ -7,8 +7,9 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Log
 public import Mathlib.RingTheory.MvPowerSeries.Expand
-import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Formal logarithms of multivariate power series
@@ -53,13 +54,6 @@ noncomputable def logOf (f : MvPowerSeries σ A) : MvPowerSeries σ A :=
 theorem logOf_def (f : MvPowerSeries σ A) : logOf f = (PowerSeries.log A).subst (f - 1) :=
   (rfl)
 
-omit [Algebra ℚ A] in
-/-- A series with constant coefficient `1` can be substituted into the logarithm series after
-subtracting `1`. -/
-theorem hasSubst_sub_one {f : MvPowerSeries σ A} (hf : constantCoeff f = 1) :
-    PowerSeries.HasSubst (f - 1) :=
-  .of_constantCoeff_zero (by simp [hf])
-
 @[simp]
 theorem constantCoeff_logOf {f : MvPowerSeries σ A} (hf : constantCoeff f = 1) :
     constantCoeff (logOf f) = 0 :=
@@ -69,7 +63,7 @@ theorem constantCoeff_logOf {f : MvPowerSeries σ A} (hf : constantCoeff f = 1) 
 @[simp]
 theorem subst_exp_logOf {f : MvPowerSeries σ A} (hf : constantCoeff f = 1) :
     (PowerSeries.exp A).subst (logOf f) = f := by
-  have h := hasSubst_sub_one hf
+  have h : PowerSeries.HasSubst (f - 1) := .of_constantCoeff_zero (by simp [hf])
   rw [logOf, ← PowerSeries.subst_comp_subst_apply PowerSeries.HasSubst.log h,
     PowerSeries.subst_exp_log, PowerSeries.subst_add h, PowerSeries.subst_X h,
     PowerSeries.subst_one, add_sub_cancel]
@@ -117,14 +111,14 @@ theorem logOf_prod {ι : Type*} {s : Finset ι} {f : ι → MvPowerSeries σ A}
 /-- The formal logarithm commutes with coefficient homomorphisms. -/
 theorem map_logOf (φ : A →+* B) {f : MvPowerSeries σ A} (hf : constantCoeff f = 1) :
     map φ (logOf f) = logOf (map φ f) := by
-  rw [logOf, logOf, PowerSeries.map_subst (hasSubst_sub_one hf), PowerSeries.map_log, map_sub,
-    map_one]
+  rw [logOf, logOf, PowerSeries.map_subst (.of_constantCoeff_zero (by simp [hf])),
+    PowerSeries.map_log, map_sub, map_one]
 
 /-- The formal logarithm commutes with substitutions of the variables. -/
 theorem logOf_subst {a : σ → MvPowerSeries τ A} (ha : HasSubst a) {f : MvPowerSeries σ A}
     (hf : constantCoeff f = 1) : logOf (f.subst a) = (logOf f).subst a := by
-  rw [logOf, logOf, subst_powerSeriesSubst ha (hasSubst_sub_one hf), ← coe_substAlgHom ha,
-    map_sub, map_one]
+  rw [logOf, logOf, subst_powerSeriesSubst ha (.of_constantCoeff_zero (by simp [hf])),
+    ← coe_substAlgHom ha, map_sub, map_one]
 
 /-- The formal logarithm commutes with `t i ↦ t i ^ p`. -/
 theorem logOf_expand (p : ℕ) (hp : p ≠ 0) {f : MvPowerSeries σ A} (hf : constantCoeff f = 1) :
@@ -143,20 +137,18 @@ contribute to the coefficient of `t ^ n`. -/
 theorem coeff_logOf_one_sub_monomial {k : σ →₀ ℕ} (hk : k ≠ 0) (c : A) (n : σ →₀ ℕ) :
     coeff n (logOf (1 - monomial k c)) =
       -∑ r ∈ Finset.range (n.degree + 1), (r : ℚ)⁻¹ • coeff n (monomial (r • k) (c ^ r)) := by
-  have hc : constantCoeff (monomial k c) = 0 :=
-    (coeff_zero_eq_constantCoeff_apply _).symm.trans (coeff_monomial_ne hk.symm _)
-  have hm : PowerSeries.HasSubst (monomial k c) := .of_constantCoeff_zero hc
-  have h : 1 - monomial k c = (1 - PowerSeries.C 1 * PowerSeries.X : PowerSeries A).subst
-      (monomial k c) := by
-    rw [map_one, one_mul, PowerSeries.subst_sub hm, PowerSeries.subst_one, PowerSeries.subst_X hm]
-  have hlog : logOf (1 - monomial k c) = (PowerSeries.logOf
-      (1 - PowerSeries.C 1 * PowerSeries.X : PowerSeries A)).subst (monomial k c) := by
-    rw [logOf, h, PowerSeries.logOf_eq, PowerSeries.subst_comp_subst_apply
-      (PowerSeries.HasSubst.sub_one (by simp)) hm, PowerSeries.subst_sub hm (_ - _) 1,
-      PowerSeries.subst_one]
-  rw [hlog, PowerSeries.logOf_one_sub_C_mul_X, PowerSeries.coeff_subst_eq_sum_range_degree hc,
+  have hc : constantCoeff (-monomial k c) = 0 := by
+    rw [map_neg, ← coeff_zero_eq_constantCoeff_apply, coeff_monomial_ne hk.symm, neg_zero]
+  rw [logOf, sub_sub_cancel_left, PowerSeries.coeff_subst_eq_sum_range_degree hc,
     ← Finset.sum_neg_distrib]
-  simp [monomial_pow]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  -- The signs of `(-1) ^ (r + 1) / r` and of `(-c t ^ k) ^ r` multiply to `-1`.
+  have hs : (-1 : ℚ) ^ (r + 1) / r * (-1) ^ r = -(r : ℚ)⁻¹ := by
+    rw [div_mul_eq_mul_div, ← pow_add, Odd.neg_one_pow ⟨r, by ring⟩, neg_div, one_div]
+  rw [PowerSeries.coeff_log, ite_eq_right hr, algebraMap_smul, ← neg_one_smul ℚ (monomial k c),
+    smul_pow, monomial_pow, LinearMap.map_smul_of_tower, smul_smul, hs, neg_smul]
 
 /-- **Lowest terms of the logarithm.** If no `t ^ k` with `0 < k < n` occurs in `f`, then `f` and
 `log f` have the same coefficient at `t ^ n`. -/

@@ -78,22 +78,20 @@ theorem not_isPlethysticAdmissible_ratFunc {q : (RatFunc ℚ)ˣ} (hq : (q : RatF
   rw [plethysticCoeff_def, coeff_plethysticLog_eq_coeff _ h.constantCoeff_eq_one (by simp)
     fun k hk ↦ ?_] at hp
   · obtain ⟨a, f, hf⟩ := p.exists_T_pow
-    -- Clear the denominators to get an equation between polynomials, and put `X = -1`.
-    have hpoly : f.map (Int.castRingHom ℚ) * (1 + Polynomial.X) =
+    -- Clear the denominators to get an equation in `ℚ(q)`.
+    have h1 : Polynomial.aeval (q : RatFunc ℚ) f * (1 + q) = (q - 1) * (q : RatFunc ℚ) ^ a := by
+      have h := congrArg (LaurentPolynomial.eval₂ (Int.castRingHom (RatFunc ℚ)) q) hf
+      rw [map_mul, LaurentPolynomial.eval₂_toLaurent, hp, LaurentPolynomial.eval₂_T, map_add,
+        coeff_monomial_same, coeff_one, ite_eq_right (by simp), zero_add, zpow_natCast,
+        Units.val_pow_eq_pow_val] at h
+      rw [Polynomial.aeval_def, Subsingleton.elim (algebraMap ℤ (RatFunc ℚ)) (Int.castRingHom _), h,
+        mul_right_comm, inv_mul_cancel_right₀ hq0]
+    -- It holds between polynomials. Put `X = -1`.
+    have hpoly : Polynomial.aeval (Polynomial.X : Polynomial ℚ) f * (1 + Polynomial.X) =
         (Polynomial.X - 1) * Polynomial.X ^ a := by
       apply RatFunc.algebraMap_injective ℚ
-      have h1 := congrArg (LaurentPolynomial.eval₂ (Int.castRingHom (RatFunc ℚ)) q) hf
-      rw [map_mul, LaurentPolynomial.eval₂_toLaurent, hp, LaurentPolynomial.eval₂_T, map_add,
-        coeff_monomial_same, coeff_one, ite_eq_right (by simp), zero_add] at h1
-      have h2 : algebraMap (Polynomial ℚ) (RatFunc ℚ) (f.map (Int.castRingHom ℚ)) =
-          f.eval₂ (Int.castRingHom (RatFunc ℚ)) q := by
-        rw [hq, ← RatFunc.algebraMap_X, ← RingHom.eq_intCast' ((algebraMap (Polynomial ℚ)
-          (RatFunc ℚ)).comp (Int.castRingHom _)), ← Polynomial.hom_eval₂]
-        congr 1
-      rw [map_mul, h2, h1]
-      simp only [map_add, map_mul, map_sub, map_one, map_pow, RatFunc.algebraMap_X, ← hq]
-      field_simp
-      simp
+      simpa only [map_mul, map_add, map_sub, map_one, map_pow, ← Polynomial.aeval_algebraMap_apply,
+        RatFunc.algebraMap_X, ← hq] using h1
     have heval := congrArg (Polynomial.eval (-1)) hpoly
     norm_num at heval
   · obtain rfl : k = 0 := (Finsupp.degree_eq_zero_iff k).1 (by simpa using degree_strictMono hk)

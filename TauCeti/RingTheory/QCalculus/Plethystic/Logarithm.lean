@@ -9,6 +9,8 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import TauCeti.RingTheory.MvPowerSeries.Log
 public import TauCeti.RingTheory.MvPowerSeries.TorusScale
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Data.PNat.Basic
 
 /-!
 # The plethystic logarithm of a multivariate power series
@@ -215,7 +217,7 @@ theorem adamsSum_one {f : MvPowerSeries σ R} (hf : constantCoeff f = 0) : adams
   · rw [coeff_adamsSum, sum_eq_single_of_mem 1
       (Nat.one_mem_divisors.2 (mt (Finsupp.degree_eq_zero_iff n).1 hn))
       fun r _ hr ↦ by rw [one_apply_ne hr, zero_div, zero_smul]]
-    simp [show Nat.toPNat' 1 = 1 from rfl]
+    simp
 
 variable {ψ} in
 /-- Weighted sums commute with ring homomorphisms that commute with the actions. -/
@@ -235,14 +237,12 @@ theorem adamsSum_torusScale {q : Rˣ} (hq : ∀ r : ℕ+, ψ r q = (q : R) ^ (r 
   congr 1
   by_cases h : ∃ k, (r.toPNat' : ℕ) • k = n
   · obtain ⟨k, rfl⟩ := h
-    have hu : Units.map (ψ r.toPNat' : R →* R) q = q ^ (r.toPNat' : ℕ) := Units.ext (hq _)
     have hsum : ((r.toPNat' : ℕ) • k).sum (fun i m ↦ a i * (m : ℤ)) =
         (r.toPNat' : ℕ) * k.sum fun i m ↦ a i * (m : ℤ) := by
       rw [Finsupp.sum_smul_index (by simp), Finsupp.mul_sum]
       simp [mul_left_comm]
     rw [coeff_adamsExpand_nsmul, coeff_adamsExpand_nsmul, coeff_torusScale, map_mul, hsum,
-      _root_.zpow_mul, zpow_natCast, ← hu, ← map_zpow, Units.coe_map,
-      MonoidHom.coe_ofClass]
+      _root_.zpow_mul, zpow_natCast, Units.map_val_zpow (v := q ^ (r.toPNat' : ℕ)) (hq _)]
   · push Not at h
     rw [coeff_adamsExpand_eq_zero ψ h, coeff_adamsExpand_eq_zero ψ h, mul_zero]
 
@@ -356,7 +356,7 @@ theorem coeff_plethysticLog_eq_coeff {F : MvPowerSeries σ R} (hF : constantCoef
     · simp [hF]
     rw [← adamsSum_zeta_plethysticLog ψ hF, coeff_adamsSum_zeta, sum_eq_single_of_mem 1
       (Nat.one_mem_divisors.2 (mt (Finsupp.degree_eq_zero_iff k).1 hk0)) fun r hr hr1 ↦ ?_]
-    · simp [show Nat.toPNat' 1 = 1 from rfl]
+    · simp
     by_cases hd : ∃ l, (r.toPNat' : ℕ) • l = k
     · obtain ⟨l, rfl⟩ := hd
       have hr2 : 1 < (r.toPNat' : ℕ) := by
