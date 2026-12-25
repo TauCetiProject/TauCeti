@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import TauCeti.RingTheory.PowerSeries.Lagrange.Solution
 
+import TauCeti.Combinatorics.Enumerative.StarsAndBars
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 import TauCeti.Combinatorics.Tree.Plane.ForgetOrder
 import TauCeti.Data.List.Finite
@@ -95,6 +96,20 @@ theorem node_mem_degreeTrees_succ_iff {a : Unit} {f : PlaneForest Unit} :
     List.forall_mem_cons, ← PlaneForest.size_def, Nat.add_comm 1, Nat.add_right_cancel_iff]
   tauto
 
+/-- The empty forest has no trees and no vertices. -/
+theorem nil_mem_degreeForests_iff :
+    ([] : PlaneForest Unit) ∈ degreeForests D k n ↔ k = 0 ∧ n = 0 := by
+  simp [eq_comm]
+
+/-- A tree `t` followed by a forest `f` has its numbers of children in `D` exactly when `t` and `f`
+have, and its number of vertices is the sum of theirs. -/
+theorem cons_mem_degreeForests_succ_iff {t : PlaneTree Unit} {f : PlaneForest Unit} :
+    t :: f ∈ degreeForests D (k + 1) n ↔
+      t.size + f.size = n ∧ t ∈ degreeTrees D t.size ∧ f ∈ degreeForests D k f.size := by
+  simp only [mem_degreeTrees, mem_degreeForests, List.length_cons, Nat.add_right_cancel_iff,
+    PlaneForest.size_cons, PlaneForest.degrees_cons, List.forall_mem_append, true_and]
+  tauto
+
 /-- There are finitely many plane trees with `n` vertices. -/
 instance finite_degreeTrees (D : Set ℕ) (n : ℕ) : Finite (degreeTrees D n) :=
   .of_injective (β := {t : PlaneTree Unit // t.size = n})
@@ -158,17 +173,15 @@ private def degreeForestsSuccEquiv (D : Set ℕ) (k n : ℕ) :
     degreeForests D (k + 1) n ≃
       Σ p : Finset.antidiagonal n, degreeTrees D p.val.1 × degreeForests D k p.val.2 where
   toFun
-    | ⟨[], h⟩ => absurd (mem_degreeForests.1 h).1 (by simp)
-    | ⟨t :: f, h⟩ => by
-      refine ⟨⟨(t.size, PlaneForest.size f), ?_⟩, ⟨t, ?_⟩, ⟨f, ?_⟩⟩ <;>
-      · simp only [mem_degreeForests, PlaneForest.degrees_cons, List.forall_mem_append] at h
-        simp_all
+    | ⟨[], h⟩ => absurd (nil_mem_degreeForests_iff.1 h).1 k.succ_ne_zero
+    | ⟨t :: f, h⟩ =>
+      have h := cons_mem_degreeForests_succ_iff.1 h
+      ⟨⟨(t.size, PlaneForest.size f), Finset.mem_antidiagonal.2 h.1⟩, ⟨t, h.2.1⟩, ⟨f, h.2.2⟩⟩
   invFun x := ⟨x.2.1.val :: x.2.2.val, by
-    have h := Finset.mem_antidiagonal.1 x.1.property
-    have ht := mem_degreeTrees.1 x.2.1.property
-    have hf := mem_degreeForests.1 x.2.2.property
-    simp only [mem_degreeForests, PlaneForest.degrees_cons, List.forall_mem_append]
-    exact ⟨by simp [hf.1], by simp [ht.1, hf.2.1, h], ht.2, hf.2.2⟩⟩
+    obtain ⟨⟨⟨i, j⟩, h⟩, ⟨t, ht⟩, ⟨f, hf⟩⟩ := x
+    obtain rfl := (mem_degreeTrees.1 ht).1
+    obtain rfl := (mem_degreeForests.1 hf).2.1
+    exact cons_mem_degreeForests_succ_iff.2 ⟨Finset.mem_antidiagonal.1 h, ht, hf⟩⟩
   left_inv := by
     rintro ⟨_ | ⟨t, f⟩, h⟩
     · simp at h
@@ -178,17 +191,6 @@ private def degreeForestsSuccEquiv (D : Set ℕ) (k n : ℕ) :
     obtain rfl := (mem_degreeTrees.1 ht).1
     obtain rfl := (mem_degreeForests.1 hf).2.1
     rfl
-
-/-- Words as functions on `Fin n` and as lists of length `n`. -/
-private theorem card_word_eq_card_list (D : Set ℕ) (n : ℕ) (P : ℕ → Prop) :
-    Nat.card {w : Fin n → ℕ // (∀ i, w i ∈ D) ∧ P (∑ i, w i)} =
-      Nat.card {w : List ℕ // w.length = n ∧ P w.sum ∧ ∀ d ∈ w, d ∈ D} := by
-  refine Nat.card_congr (.ofBijective (fun w ↦ ⟨.ofFn w.val, by
-    simpa [List.sum_ofFn, List.forall_mem_ofFn_iff, and_comm] using w.property⟩) ⟨?_, ?_⟩)
-  · exact fun v w h ↦ Subtype.ext (List.ofFn_injective (congrArg Subtype.val h))
-  · rintro ⟨w, rfl, hP, hD⟩
-    exact ⟨⟨w.get, fun i ↦ hD _ (w.get_mem i), by simpa [← List.sum_ofFn] using hP⟩,
-      Subtype.ext (List.ofFn_get w)⟩
 
 /-! ### The generating functions -/
 
@@ -244,7 +246,8 @@ theorem coeff_pow_degreeSeries (D : Set ℕ) (n m : ℕ) :
       classical by_cases hd : d ∈ D <;> simp [Set.indicator_apply, hd]
   have hfin : {v : List ℕ | v.length = n ∧ v.sum = m ∧ ∀ d ∈ v, d ∈ D}.Finite :=
     (finite_setOf_length_eq_and_sum_le n m).subset fun v hv ↦ ⟨hv.1, hv.2.1.le⟩
-  rw [card_word_eq_card_list D n (· = m), coeff_pow_eq_finsum_prod_map]
+  rw [← List.card_length_sum_mem_eq_card_fin_sum D (· = m) n,
+    coeff_pow_eq_finsum_prod_map]
   simp only [hprod, finsum_mem_def, Set.indicator_indicator, ← Set.ofPred_and, and_assoc]
   rw [← finsum_mem_def, finsum_mem_eq_finite_toFinset_sum _ hfin]
   simp only [Pi.one_apply, Finset.sum_const, nsmul_one]
@@ -288,15 +291,19 @@ theorem degreeTreeSeries_eq (D : Set ℕ) :
   cases n with
   | zero => simp
   | succ n =>
-    rw [coeff_succ_X_mul, coeff_subst' hT, coeff_degreeTreeSeries,
-      Nat.card_congr (degreeTreesSuccEquiv D n), Nat.card_sigma_eq_finsum,
-      finsum_set_coe_eq_finsum_mem (s := D) (f := fun j ↦ Nat.card (degreeForests D j n)),
-      finsum_mem_def, ← Nat.coe_castAddMonoidHom, AddMonoidHom.map_finsum]
-    · refine finsum_congr fun j ↦ ?_
-      by_cases hj : j ∈ D <;> simp [hj, coeff_pow_degreeTreeSeries]
-    -- only finitely many `j` contribute
-    · refine (Set.finite_Iic n).subset fun j hj ↦ Set.mem_Iic.2 <| le_of_not_gt fun hnj ↦ hj ?_
+    -- only the `j ≤ n` contribute, since a forest has at most as many trees as vertices
+    have hcard : Nat.card (degreeTrees D (n + 1)) =
+        ∑ᶠ j ∈ D ∩ Set.Iic n, Nat.card (degreeForests D j n) := by
+      rw [Nat.card_congr (degreeTreesSuccEquiv D n), Nat.card_sigma_eq_finsum,
+        finsum_set_coe_eq_finsum_mem (f := fun j ↦ Nat.card (degreeForests D j n))]
+      refine finsum_mem_inter_support_eq' _ _ _ fun j hj ↦ (and_iff_left ?_).symm
+      refine Set.mem_Iic.2 <| le_of_not_gt fun hnj ↦ hj ?_
       simp [degreeForests_eq_empty_of_lt D hnj]
+    rw [coeff_succ_X_mul, coeff_subst' hT, coeff_degreeTreeSeries, hcard,
+      Nat.cast_finsum_mem ((Set.finite_Iic n).inter_of_right D)]
+    refine finsum_congr fun j ↦ ?_
+    by_cases hj : j ∈ D <;> by_cases hjn : j ≤ n <;>
+      simp [hj, hjn, coeff_pow_degreeTreeSeries, degreeForests_eq_empty_of_lt D, not_le.1]
 
 /-- The generating function of plane trees with all numbers of children in `D` is the solution of
 `f = X φ(f)` for `φ = ∑_{j ∈ D} Xʲ`. -/
@@ -325,7 +332,7 @@ theorem mul_card_degreeForests (D : Set ℕ) (k n : ℕ) :
       k * Nat.card {w : Fin n → ℕ // (∀ i, w i ∈ D) ∧ ∑ i, w i + k = n} := by
   have h := PlaneForest.mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate k n
     (fun w ↦ ∀ d ∈ w, d ∈ D) fun w i hw d hd ↦ hw d (List.mem_rotate.1 hd)
-  rw [card_word_eq_card_list D n (· + k = n), ← h]
+  rw [← List.card_length_sum_mem_eq_card_fin_sum D (· + k = n) n, ← h]
   exact congrArg (n * ·) (Nat.card_congr (.subtypeEquivRight fun _ ↦ mem_degreeForests))
 
 /-- **The number of plane trees with prescribed numbers of children**: `n` times the number of trees
