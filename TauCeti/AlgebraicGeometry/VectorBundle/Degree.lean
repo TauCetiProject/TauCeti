@@ -843,7 +843,7 @@ theorem eulerCharBelow_tensor_eq_finrank_mul_vectorBundleDegree_add [IsIntegral 
         vectorBundleDegree k E + r * eulerCharBelow k X M 2 := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   obtain ⟨D, m, hD, hη, hfin, ⟨b⟩⟩ := M.exists_isAffineOpen_finite_compl_basis hX
-  rw [M.finrank_stalk_of_basis ⟨_, hη⟩ hD b]
+  rw [M.finrank_stalk_of_basis ⟨_, hη⟩ hD b, Nat.card_fin]
   exact eulerCharBelow_tensor_eq_mul_vectorBundleDegree_add_of_basis k E M hD hfin b
 
 /-- **The degree of a tensor product of vector bundles** (Stacks, Lemma 0AYX). On a proper scheme

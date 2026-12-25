@@ -30,6 +30,8 @@ projective over a local ring, hence free, and its rank is the rank of `Γ(E, V)`
   point of `X`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rankAtStalk_sections_primeIdealOf`: the same,
   starting from a point of `V`;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_apply_eq_natCard_of_basis_sections`: the
+  rank computed from a basis of the sections over an affine open;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.forall_rankAtStalk_sections_iff`: a condition
   on the rank of `E` can be checked on the sections of `E` over affine opens;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.finite_stalk` and
@@ -121,6 +123,13 @@ theorem finrank_stalk :
   have := Module.rankAtStalk_isBaseChange hb (IsLocalRing.closedPoint _)
   rw [Module.rankAtStalk_eq_finrank_of_free, hp, rankAtStalk_sections_primeIdealOf E hV] at this
   exact this
+
+variable {x} in
+/-- If the sections of `E` over an affine open `V` have a basis over `Γ(X, V)`, then the rank of `E`
+at every point of `V` is the number of elements of the basis, which is finite if `V` is nonempty. -/
+theorem rank_apply_eq_natCard_of_basis_sections {V : X.Opens} (hV : IsAffineOpen V) (hx : x ∈ V)
+    {ι : Type*} (b : Module.Basis ι Γ(X, V) Γ(E.obj, V)) : E.rank x = Nat.card ι :=
+  (E.finrank_stalk x).symm.trans (E.obj.finrank_stalk_of_basis ⟨x, hx⟩ hV b)
 
 end FiniteLocallyFreeSheaf
 
