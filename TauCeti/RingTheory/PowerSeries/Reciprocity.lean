@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Tactic.ComputeDegree
-import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.RingTheory.PowerSeries.LinearRecurrence
 import TauCeti.RingTheory.PowerSeries.PolynomialSequence
@@ -179,6 +179,14 @@ theorem coe_reflect_mul_negSeries {Q P : R[X]} {d : ℕ} {f : ℤ → R} (hQ : Q
   refine (sum_congr rfl fun i _ ↦ ?_).trans (hf (-n))
   split_ifs <;> simp
 
+/-- The reflection of `(1 - X) ^ N` at `N` is `(-1) ^ N * (1 - X) ^ N`, here as a power series. -/
+private theorem coe_reflect_one_sub_X_pow (N : ℕ) :
+    (((1 - Polynomial.X : R[X]) ^ N).reflect N : R⟦X⟧) = (-1) ^ N * (1 - X) ^ N := by
+  have h := Polynomial.reflect_one_sub_C_mul_X_pow (1 : R) N
+  rw [map_one, one_mul, ← neg_sub 1 Polynomial.X, neg_pow] at h
+  rw [h, Polynomial.coe_mul, Polynomial.coe_one_sub_X_pow]
+  simp [← Polynomial.coeToPowerSeries.ringHom_apply]
+
 /-- **Reciprocity for vanishing differences**. Let `f` be a function on `ℤ` whose forward difference
 of order `p + 1` vanishes. If `(1 - X) ^ (p + 1) * ∑_{n ≥ 0} f(n) Xⁿ` is the polynomial `P`, then
 `(1 - X) ^ (p + 1) * ∑_{n ≥ 1} f(-n) Xⁿ` is `(-1) ^ p * X` times the reflection
@@ -191,20 +199,9 @@ theorem one_sub_X_pow_mul_negSeries {p : ℕ} {f : ℤ → R} (hf : Δ_[1]^[p + 
   have key := coe_reflect_mul_negSeries (Q := (1 - Polynomial.X) ^ (p + 1)) (P := P) (f := f)
     (d := p + 1) (by compute_degree)
     (fun n ↦ by rw [sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter_int, hf, Pi.zero_apply])
-    (by rw [coe_one_sub_X_pow, hP])
-  -- The reflection of `1 - X` is `-(1 - X)`, so the reflection of `(1 - X) ^ (p + 1)` is itself up
-  -- to sign.
-  have hreflect : (((1 - Polynomial.X : R[X]) ^ (p + 1)).reflect (p + 1) : R⟦X⟧) =
-      (-1) ^ (p + 1) * (1 - X) ^ (p + 1) := by
-    have h : (1 - Polynomial.X : R[X]).reflect 1 = -(1 - Polynomial.X) := by
-      simp [Polynomial.reflect_sub, Polynomial.reflect_one]
-    have hpow := Polynomial.reflect_pow (1 - Polynomial.X : R[X]) (N := 1) (by compute_degree)
-      (p + 1)
-    rw [mul_one, h, neg_pow] at hpow
-    rw [hpow, Polynomial.coe_mul, coe_one_sub_X_pow]
-    simp [← Polynomial.coeToPowerSeries.ringHom_apply]
-  rw [hreflect, Polynomial.reflect_add_eq_mul_X_pow hPp, pow_one, Polynomial.coe_mul,
-    Polynomial.coe_X, ← X_mul] at key
+    (by rw [Polynomial.coe_one_sub_X_pow, hP])
+  rw [coe_reflect_one_sub_X_pow, Polynomial.reflect_add_eq_mul_X_pow hPp, pow_one,
+    Polynomial.coe_mul, Polynomial.coe_X, ← X_mul] at key
   obtain h | h := neg_one_pow_eq_or R⟦X⟧ p <;> simpa [pow_succ (-1 : R⟦X⟧), h] using key
 
 /-- **Polynomial reciprocity**. Let `f` be a polynomial of degree at most `p`. If

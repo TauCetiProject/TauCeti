@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import Mathlib.Tactic.ComputeDegree
-import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.RingTheory.PowerSeries.LinearRecurrence
 
 /-!
@@ -74,7 +74,7 @@ theorem coeff_add_one_sub_X_pow_mul_mk (f : ℕ → R) (N n : ℕ) :
     simp [add_right_comm n N 1, ih, Function.iterate_succ_apply', fwdDiff]
 
 /-- The power series of the polynomial `(1 - X) ^ N` is `(1 - X) ^ N`. -/
-theorem coe_one_sub_X_pow (N : ℕ) :
+theorem _root_.Polynomial.coe_one_sub_X_pow (N : ℕ) :
     (((1 - Polynomial.X : R[X]) ^ N : R[X]) : R⟦X⟧) = (1 - X) ^ N := by
   rw [← Polynomial.coeToPowerSeries.ringHom_apply, map_pow, map_sub]
   simp
@@ -84,7 +84,7 @@ theorem coe_one_sub_X_pow (N : ℕ) :
 theorem _root_.TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter (f : ℕ → R) (N n : ℕ) :
     ∑ i ∈ range (N + 1), ((1 - Polynomial.X : R[X]) ^ N).coeff i * f (n + N - i) =
       Δ_[1]^[N] f n := by
-  rw [← coeff_add_coe_mul_mk (by compute_degree), coe_one_sub_X_pow,
+  rw [← coeff_add_coe_mul_mk (by compute_degree), Polynomial.coe_one_sub_X_pow,
     coeff_add_one_sub_X_pow_mul_mk]
 
 /-- The left side of the recurrence with the coefficients of `(1 - X) ^ N`, for a function `f` on
@@ -108,7 +108,7 @@ theorem natDegree_le_iff_of_one_sub_X_pow_mul_mk_eq {f : ℕ → R} {d : ℕ} {P
     P.natDegree ≤ d ↔ ∀ n, Δ_[1]^[d + 1] f n = 0 := by
   have hP : P.natDegree ≤ d ↔ P.degree < (d + 1 : ℕ) := by
     simp_rw [natDegree_le_iff_coeff_eq_zero, Polynomial.degree_lt_iff_coeff_zero, Nat.succ_le_iff]
-  rw [← coe_one_sub_X_pow] at h
+  rw [← Polynomial.coe_one_sub_X_pow] at h
   rw [hP, degree_lt_iff_of_coe_mul_mk_eq (by compute_degree) h]
   simp_rw [TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter]
 
@@ -121,7 +121,7 @@ theorem exists_one_sub_X_pow_mul_mk_eq_iff (f : ℕ → R) (d : ℕ) :
   obtain ⟨P, -, hP⟩ := (exists_coe_mul_mk_eq_iff
     (Q := (1 - Polynomial.X) ^ (d + 1)) (d := d + 1) (by compute_degree) f).2 fun n ↦ by
       rw [TauCeti.sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter, h]
-  rw [coe_one_sub_X_pow] at hP
+  rw [Polynomial.coe_one_sub_X_pow] at hP
   exact ⟨P, (natDegree_le_iff_of_one_sub_X_pow_mul_mk_eq hP).2 h, hP⟩
 
 /-- If `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial `P` of degree at most `d`, then `P(1)` is the

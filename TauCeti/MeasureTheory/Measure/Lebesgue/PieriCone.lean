@@ -150,6 +150,13 @@ theorem isClosed_degreeSlab (k : ℕ) (D : T → ℝ) : IsClosed (degreeSlab k D
   exact (isClosed_le continuous_const continuous_id).inter <| isClosed_iInter fun j ↦
     isClosed_Icc.preimage (by fun_prop)
 
+/-- The slab is convex: it is cut out by bounds on linear forms. -/
+theorem convex_degreeSlab (k : ℕ) (D : T → ℝ) : Convex ℝ (degreeSlab k D) := by
+  rintro x ⟨hx, hx_deg⟩ y ⟨hy, hy_deg⟩ s t hs ht hst
+  refine ⟨add_nonneg (smul_nonneg hs hx) (smul_nonneg ht hy), fun j ↦ ?_⟩
+  simpa [Finset.mul_sum, Finset.sum_add_distrib] using
+    convex_Icc (D j - 1) (D j) (hx_deg j) (hy_deg j) hs ht hst
+
 /-- The slab is bounded: a nonnegative entry is at most the degree of its block. -/
 theorem isBounded_degreeSlab (k : ℕ) (D : T → ℝ) : Bornology.IsBounded (degreeSlab k D) := by
   refine Bornology.forall_isBounded_image_eval_iff.1 fun x ↦
