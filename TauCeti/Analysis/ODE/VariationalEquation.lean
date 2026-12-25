@@ -62,23 +62,11 @@ private theorem exists_forall_norm_taylor_le {γ : ℝ → E} (hγ : Continuous 
     (hS : IsCompact S) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ h : E, ‖h‖ < δ → ∀ τ ∈ S,
       ‖v τ (γ τ + h) - v τ (γ τ) - fderiv ℝ (v τ) (γ τ) h‖ ≤ ε * ‖h‖ := by
-  have hev : ∀ᶠ h in 𝓝 (0 : E), ∀ τ ∈ S,
-      ‖fderiv ℝ (v τ) (γ τ + h) - fderiv ℝ (v τ) (γ τ)‖ < ε := by
-    refine hS.eventually_forall_of_forall_eventually fun τ _ ↦ ?_
-    have hc : Continuous fun q : E × ℝ ↦
-        ‖fderiv ℝ (v q.2) (γ q.2 + q.1) - fderiv ℝ (v q.2) (γ q.2)‖ :=
-      ((hdc.comp (f := fun q : E × ℝ ↦ (q.2, γ q.2 + q.1)) (by fun_prop)).sub
-        (hdc.comp (f := fun q : E × ℝ ↦ (q.2, γ q.2)) (by fun_prop))).norm
-    exact hc.continuousAt.eventually_lt continuousAt_const (by simpa using hε)
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hev
-  refine ⟨δ, hδ, fun h hh τ hτ ↦ ?_⟩
-  have hmem : h ∈ Metric.ball (0 : E) δ := mem_ball_zero_iff.2 hh
-  have key := (convex_ball (0 : E) δ).norm_image_sub_le_of_norm_hasFDerivWithin_le'
-    (f := fun z ↦ v τ (γ τ + z)) (φ := fderiv ℝ (v τ) (γ τ))
-    (fun z _ ↦ ((hasFDerivAt_comp_add_left (γ τ)).2
-      (hd τ (γ τ + z)).hasFDerivAt).hasFDerivWithinAt)
-    (fun z hz ↦ (hball z hz τ hτ).le) (Metric.mem_ball_self hδ) hmem
-  simpa using key
+  obtain ⟨δ, hδ, hT⟩ := (hS.image hγ).exists_pos_norm_image_sub_sub_le_of_hasFDerivAt hS
+    isOpen_univ (subset_univ _) (G := fun x τ ↦ v τ x) (G' := fun x τ ↦ fderiv ℝ (v τ) x)
+    (fun τ _ x _ ↦ (hd τ x).hasFDerivAt) (hdc.comp continuous_swap).continuousOn hε
+  exact ⟨δ, hδ, fun h hh τ hτ ↦ by
+    simpa using hT (γ τ) (mem_image_of_mem γ hτ) τ hτ (γ τ + h) (by simpa using hh)⟩
 
 include hd hdc in
 /-- **Differentiability in the initial point.** The derivative of the solution of `y' = v_t(y)` at
