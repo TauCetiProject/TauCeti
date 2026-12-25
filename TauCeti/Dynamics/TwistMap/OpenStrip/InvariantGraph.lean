@@ -168,10 +168,7 @@ private theorem lt_snd_apply {x y : ℝ} (hy : y ∈ J) (hxy : ψ x < y) :
   obtain ⟨_, ⟨x₁, rfl⟩, hmax⟩ := (h.periodic.compact_of_continuous hF.period_pos.ne'
     h.continuous).exists_isGreatest (range_nonempty ψ)
   obtain ⟨d, hd, hdy⟩ := hF.upper_end _ (h.mem x₁)
-  obtain ⟨y', hy', hyy'⟩ : ∃ y' ∈ J, max d y < y' :=
-    nonempty_of_mem (inter_mem
-      (mem_nhdsWithin_of_mem_nhds (hF.isOpen.mem_nhds (max_rec' (· ∈ J) hd hy)))
-      (self_mem_nhdsWithin (s := Ioi (max d y))))
+  obtain ⟨y', hyy', hy'⟩ := (hF.isOpen.eventually_mem (max_rec' (· ∈ J) hd hy)).exists_gt
   have h1 : ψ (F (x, y')).1 < (F (x, y')).2 :=
     (hmax (mem_range_self _)).trans_lt (hdy x y' hy' ((le_max_left _ _).trans_lt hyy'))
   by_contra! hle
@@ -185,10 +182,7 @@ private theorem snd_apply_lt {x y : ℝ} (hy : y ∈ J) (hxy : y < ψ x) :
   obtain ⟨_, ⟨x₁, rfl⟩, hmin⟩ := (h.periodic.compact_of_continuous hF.period_pos.ne'
     h.continuous).exists_isLeast (range_nonempty ψ)
   obtain ⟨d, hd, hdy⟩ := hF.lower_end _ (h.mem x₁)
-  obtain ⟨y', hy', hyy'⟩ : ∃ y' ∈ J, y' < min d y :=
-    nonempty_of_mem (inter_mem
-      (mem_nhdsWithin_of_mem_nhds (hF.isOpen.mem_nhds (min_rec' (· ∈ J) hd hy)))
-      (self_mem_nhdsWithin (s := Iio (min d y))))
+  obtain ⟨y', hyy', hy'⟩ := (hF.isOpen.eventually_mem (min_rec' (· ∈ J) hd hy)).exists_lt
   have h1 : (F (x, y')).2 < ψ (F (x, y')).1 :=
     (hdy x y' hy' (hyy'.trans_le (min_le_left _ _))).trans_le (hmin (mem_range_self _))
   by_contra! hle

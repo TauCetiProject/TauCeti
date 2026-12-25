@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.MonotoneTwist
 public import TauCeti.Dynamics.TwistMap.OpenStrip.InvariantGraph
+import TauCeti.Analysis.Calculus.ContDiff.Shear
 
 /-!
 # The Lipschitz bound for invariant graphs: checks on the circle
@@ -66,11 +67,8 @@ private theorem verticalImageSlope_of_shear {G : ℝ × ℝ → ℝ × ℝ} {a :
   have he : G =ᶠ[𝓝 (s, δ)] fun p ↦ (p.1 + a * p.2, p.2) := by
     filter_upwards [(isOpen_univ.prod isOpen_Ioo).mem_nhds (mk_mem_prod (mem_univ s) hδ)] with p hp
     exact hG p.1 p.2 hp.2
-  have hd : HasFDerivAt (fun p : ℝ × ℝ ↦ (p.1 + a * p.2, p.2))
-      ((ContinuousLinearMap.fst ℝ ℝ ℝ + a • ContinuousLinearMap.snd ℝ ℝ ℝ).prod
-        (ContinuousLinearMap.snd ℝ ℝ ℝ)) (s, δ) :=
-    (hasFDerivAt_fst.add (hasFDerivAt_snd.const_mul a)).prodMk hasFDerivAt_snd
-  rw [verticalImageSlope_def, he.fderiv_eq, hd.fderiv]
+  have hd := ((hasFDerivAt_id (𝕜 := ℝ) δ).const_mul a).shear (p := (s, δ))
+  rw [verticalImageSlope_def, (hd.congr_of_eventuallyEq he).fderiv]
   simp
 
 /-- The images of the verticals under the billiard lift of the circle have slope `1/(2R)`. -/
