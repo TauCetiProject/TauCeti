@@ -85,6 +85,19 @@ private theorem exists_mem_ae_eq_rectangle
     · refine ⟨0, zero_mem _, .of_forall fun z ↦ ?_⟩
       simp [Ioc_eq_empty hts.not_gt]
 
+/-- The integrand of a pair of an integrand and an integral process, as a function of `((s, ω), y)`.
+This is linear in the pair. -/
+private def uncurryIntegrand :
+    (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ) →ₗ[ℝ] ((ℝ≥0 × Ω) × E → ℝ) where
+  toFun p z := p.1 z.1.1 z.2 z.1.2
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+omit [MeasurableSpace E] in
+private theorem uncurryIntegrand_apply (p : (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)) :
+    uncurryIntegrand p = fun z ↦ p.1 z.1.1 z.2 z.1.2 :=
+  rfl
+
 /-- **Density of the elementary integrands.** A predictable field of finite mean energy is
 approximated in mean energy by elementary integrands. -/
 theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite ν]
@@ -96,25 +109,20 @@ theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite
   let m : MeasurableSpace ((ℝ≥0 × Ω) × E) := ℱ.predictable.prod inferInstance
   have hm : m ≤ Prod.instMeasurableSpace :=
     MeasurableSpace.prod_mono ℱ.predictable_le_prod le_rfl
-  -- the elementary fields, as functions of `((s, ω), y)`
-  let L : (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ) →ₗ[ℝ] ((ℝ≥0 × Ω) × E → ℝ) :=
-    { toFun := fun p z ↦ p.1 z.1.1 z.2 z.1.2
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  have hL (p) : L p = fun z ↦ p.1 z.1.1 z.2 z.1.2 := rfl
   let 𝒞 : Set (Set ((ℝ≥0 × Ω) × E)) :=
     image2 (· ×ˢ ·) ℱ.elementarySets {A | MeasurableSet A ∧ ν A < ∞}
   have hgen : m = _ := ℱ.predictable_prod_eq_generateFrom ν
   have hS : ∀ s ∈ 𝒞, MeasurableSet[m] s := fun s hs ↦
     hgen ▸ MeasurableSpace.measurableSet_generateFrom hs
   have hV : ∀ s ∈ 𝒞, μ.trim hm s ≠ ∞ → ∀ c ∈ ({1} : Set ℝ),
-      ∃ f ∈ (elementaryWalsh ℱ t₀ W).map L, f =ᵐ[μ.trim hm] s.indicator fun _ ↦ c := by
+      ∃ f ∈ (elementaryWalsh ℱ t₀ W).map uncurryIntegrand,
+        f =ᵐ[μ.trim hm] s.indicator fun _ ↦ c := by
     rintro s hs - _ rfl
     have hsm := hS s hs
     obtain ⟨R, hR, A, hA, rfl⟩ := hs
     obtain ⟨p, hp, hpe⟩ := exists_mem_ae_eq_rectangle (P := P) W t₀ T hR hA.1 hA.2
-    refine ⟨L p, Submodule.mem_map_of_mem hp, ?_⟩
-    rw [hL]
+    refine ⟨uncurryIntegrand p, Submodule.mem_map_of_mem hp, ?_⟩
+    rw [uncurryIntegrand_apply]
     exact StronglyMeasurable.ae_eq_trim_of_stronglyMeasurable hm
       (isPredictableField_iff.1 (elementaryWalsh.isPredictableField hp)).stronglyMeasurable
       ((measurable_const : Measurable[m] fun _ ↦ (1 : ℝ)).indicator hsm).stronglyMeasurable hpe
@@ -133,15 +141,15 @@ theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite
     (ℱ.isPiSystem_image2_prod_elementarySets ν) hgen ⟨v, hv, hvfin, hvu⟩ ENNReal.ofNat_ne_top
     (by simp) hV (lt_min hε one_pos)
   have hpg' := (elementaryWalsh.isPredictableField hp).sub hg
-  have hsub : (L p - fun z ↦ g z.1.1 z.2 z.1.2) = fun z ↦ (p.1 - g) z.1.1 z.2 z.1.2 := by
+  have hsub : (uncurryIntegrand p - fun z ↦ g z.1.1 z.2 z.1.2) =
+      fun z ↦ (p.1 - g) z.1.1 z.2 z.1.2 := by
     ext z
-    simp only [hL, Pi.sub_apply]
+    simp only [uncurryIntegrand_apply, Pi.sub_apply]
   rw [hsub, eLpNorm_trim hm (isPredictableField_iff.1 hpg').stronglyMeasurable] at hpg
   refine ⟨p, hp, ?_⟩
   rw [← eLpNorm_two_sq_eq_lintegral_fieldEnergy hpg'.measurable P T]
-  calc _ < min ε 1 ^ 2 := ENNReal.pow_lt_pow_left two_ne_zero hpg
-    _ ≤ min ε 1 := pow_le_of_le_one zero_le (min_le_right _ _) two_ne_zero
-    _ ≤ ε := min_le_left _ _
+  exact (ENNReal.pow_lt_pow_left two_ne_zero hpg).trans_le
+    ((pow_le_of_le_one zero_le (min_le_right _ _) two_ne_zero).trans (min_le_left _ _))
 
 /-- A predictable field of finite mean energy has a sequence of elementary approximants in mean
 energy. -/
