@@ -120,7 +120,7 @@ private theorem integral_one_sub_smul_sub_integral_eq {Ω' : Opens E} {p : E} {u
       filter_upwards [ball_mem_nhds p hr] with x hx
       exact hρ1 x (ball_subset_closedBall hx)
     simpa only [ψ, smul_eq_mul] using
-      (tsupport_one_sub_smul_subset_diff_singleton hφs hρ').trans hΩ'
+      (tsupport_one_sub_smul_subset_sdiff_singleton hφs hρ').trans hΩ'
   have hψd (x : E) : fderiv ℝ ψ x v = (1 - ρ x) * fderiv ℝ φ x v - ρ' x v * φ x := by
     have hd : HasFDerivAt ψ ((1 - ρ x) • fderiv ℝ φ x + φ x • (0 - ρ' x)) x :=
       ((hasFDerivAt_const (1 : ℝ) x).sub (hρd x)).mul

@@ -147,7 +147,7 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   relatively compact open subdomains.
 * `MeasureTheory.locallyIntegrableOn_of_forall_exists_mem_nhdsWithin`: local integrability on a
   set follows from local integrability on a neighbourhood within it of each of its points.
-* `MeasureTheory.LocallyIntegrableOn.of_diff_singleton_of_ae_norm_le`: local integrability extends
+* `MeasureTheory.LocallyIntegrableOn.of_sdiff_singleton_of_ae_norm_le`: local integrability extends
   across a null point when the function is bounded almost everywhere near that point.
 * `MeasureTheory.locallyIntegrableOn_indicator_const`: the indicator of a constant on a
   null-measurable set is locally integrable.
@@ -486,7 +486,7 @@ open Topology in
 /-- Local integrability on `s \ {p}` extends to `s` if `μ {p} = 0` and the function is
 bounded almost everywhere on the intersection of `s` with a finite-measure neighbourhood of
 `p`. -/
-theorem LocallyIntegrableOn.of_diff_singleton_of_ae_norm_le {F : Type*} [NormedAddCommGroup F]
+theorem LocallyIntegrableOn.of_sdiff_singleton_of_ae_norm_le {F : Type*} [NormedAddCommGroup F]
     [T1Space X] [SecondCountableTopology X]
     {f : X → F} {s t : Set X} {p : X} {C : ℝ}
     (hf : LocallyIntegrableOn f (s \ {p}) μ) (hp : μ {p} = 0) (ht : t ∈ 𝓝 p) (hμt : μ t < ⊤)

@@ -49,7 +49,7 @@ private theorem integral_cutoff_divergence_eq (h : HasWeakDivergenceOn μ Ω' V 
   have hψc : ContDiff ℝ 1 ψ := (contDiff_const.sub hχ).mul (φ.contDiff.of_le (by simp))
   have hψs : tsupport ψ ⊆ Ω' := by
     simpa only [ψ, smul_eq_mul] using
-      (tsupport_one_sub_smul_subset_diff_singleton φ.tsupport_subset hχ₁).trans hΩ
+      (tsupport_one_sub_smul_subset_sdiff_singleton φ.tsupport_subset hχ₁).trans hΩ
   have hbint := φ.integrable_fderiv_apply (by simp) hV
   have hi₁ : Integrable (fun x ↦ (1 - χ x) * fderiv ℝ (φ : E → ℝ) x (V x)) μ := by
     simpa only [Pi.sub_apply] using
@@ -73,8 +73,9 @@ private theorem integral_cutoff_divergence_eq (h : HasWeakDivergenceOn μ Ω' V 
   · congr 1
     exact integral_congr_ae (ae_of_all _ fun x ↦ (mul_assoc _ _ _).symm)
 
-/-- The weak divergence equation extends across a zero-mass point when the flux is small in
-mean: `r⁻¹ ∫_{B(p, r)} ‖V‖ → 0` as `r → 0⁺`. -/
+/-- Let `V` and `g` be locally integrable on `Ω`, and let `V` have weak divergence `g` on an open
+set containing `Ω \ {p}`, where `μ {p} = 0`. If `r⁻¹ ∫_{B(p, r)} ‖V‖ → 0` as `r → 0⁺`, then `V`
+has weak divergence `g` on `Ω`. -/
 theorem HasWeakDivergenceOn.of_diff_singleton [NullSingletonClass μ]
     (h : HasWeakDivergenceOn μ Ω' V g) (hΩ : (Ω : Set E) \ {p} ⊆ Ω')
     (hV : LocallyIntegrableOn V Ω μ) (hg : LocallyIntegrableOn g Ω μ)
@@ -131,7 +132,7 @@ theorem HasWeakDivergenceOn.of_diff_singleton_of_bounded [μ.IsAddHaarMeasure]
   swap
   · exact h.mono fun x hx ↦ hΩ ⟨hx, mem_compl_singleton_iff.mpr fun hxp ↦ hpΩ (hxp ▸ hx)⟩
   obtain ⟨R, hR, C, hVC⟩ := hb
-  have hV := (h.locallyIntegrableOn.mono_set hΩ).of_diff_singleton_of_ae_norm_le
+  have hV := (h.locallyIntegrableOn.mono_set hΩ).of_sdiff_singleton_of_ae_norm_le
     (measure_singleton p) (ball_mem_nhds p hR) measure_ball_lt_top hVC
   obtain ⟨S, hS, hSΩ⟩ := Metric.isOpen_iff.1 Ω.isOpen p hpΩ
   have hdim' : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hdim
