@@ -190,11 +190,7 @@ private theorem mdifferentiableAt_smul_const_isotropy (z : {x : X // p x = ξ}) 
   let := IsLieGroupoid.isotropyChartedSpace I J ξ
   let := fiberChartedSpace I J hξ
   have := contMDiffSMul_isotropy I J hξ
-  exact ((contMDiff_smul.comp (contMDiff_id.prodMk contMDiff_const) : ContMDiff
-    𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
-      IsLieGroupoid.anchorRank I J ξ) → ℝ)
-    𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ) ∞
-    (fun h : Isotropy C ξ ↦ h • z)) 1).mdifferentiableAt (by simp)
+  exact (ContMDiffSMul.contMDiff_smul_const (n := ∞) z).mdifferentiableAt (by simp)
 
 /-- **The orbit directions of the isotropy group.** At the point `x` of the regular fibre
 `p⁻¹(p x)`, the differential at the unit of the orbit map `h ↦ h · x` of the isotropy group,
@@ -591,15 +587,11 @@ theorem mfderiv_fiberRestrict_mfderiv_smul {φ : X → Y} (hφ : IsEquivariant p
   let := IsLieGroupoid.isotropyChartedSpace I J ξ
   let := fiberChartedSpace I J hξ
   let := fiberChartedSpace I J hξ'
-  have hcomp := mfderiv_comp_apply_of_eq (1 : Isotropy C ξ)
+  -- The orbit directions are the values of the fundamental vector field of `u`.
+  have h := mfderiv_fundamentalVectorField_of_map_smul
     (hφ.mdifferentiableAt_fiberRestrict I J hξ hξ' hφz)
-    (mdifferentiableAt_smul_const_isotropy I J hξ z) (one_smul (Isotropy C ξ) z) u
-  -- The restriction of `φ` intertwines the orbit maps of `z` and of `φ z`.
-  have hfun : hφ.fiberRestrict ξ ∘ (fun h : Isotropy C ξ ↦ h • z) =
-      fun h ↦ h • hφ.fiberRestrict ξ z :=
-    funext fun h ↦ hφ.fiberRestrict_smul h z
-  rw [hfun] at hcomp
-  exact hcomp.symm
+    (mdifferentiableAt_smul_const_isotropy I J hξ z) (fun h ↦ hφ.fiberRestrict_smul h z) u
+  rwa [fundamentalVectorField_apply, fundamentalVectorField_apply] at h
 
 variable [ProperSMul (Isotropy C ξ) {x : X // p x = ξ}]
   [IsCancelSMul (Isotropy C ξ) {x : X // p x = ξ}]
