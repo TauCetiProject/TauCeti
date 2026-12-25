@@ -9,6 +9,7 @@ public import TauCeti.Algebra.MonoidAlgebra.FreeGroup
 public import TauCeti.Probability.RandomWalk.Group.Basic
 import TauCeti.GroupTheory.FreeGroup.Reduce
 import TauCeti.Probability.RandomWalk.Group.OperatorNorm
+import TauCeti.Topology.Algebra.InfiniteSum.FreeGroup
 
 /-!
 # The simple random walk on a free group
@@ -39,9 +40,9 @@ Pairing this identity with `W` gives the Rayleigh quotient `⟨A₁ W, W⟩ = 2�
 `‖W‖₂² = 1 + (N + 1) 2k/b` grows without bound, using `|S_(m+1)| = 2k bᵐ`
 (`FreeGroup.card_sphere_succ`); since Rayleigh quotients are at most the spectral radius, this
 gives `√b/k ≤ ρ`. Pairing the identity with the walk's laws `μ^{*j}`, which are nonnegative and
-supported in the ball of radius `j`, gives `⟨μ^{*(j+1)}, W⟩ ≤ (√b/k) ⟨μ^{*j}, W⟩`, so the return
-probabilities satisfy `p_n ≤ (√b/k)ⁿ` and `ρ ≤ √b/k`. Hence `ρ = √(2k - 1)/k`, the value
-`2√(d - 1)/d` of the spectral radius of the `d`-regular tree.
+supported in the ball of radius `j`, gives `⟨μ^{*(j+1)}, W⟩ ≤ (√b/k) ⟨μ^{*j}, W⟩` for `j ≤ N`, so
+taking `N = n` the return probabilities satisfy `p_n ≤ (√b/k)ⁿ`, and `ρ ≤ √b/k`. Hence
+`ρ = √(2k - 1)/k`, the value `2√(d - 1)/d` of the spectral radius of the `d`-regular tree.
 
 ## Main definitions
 
@@ -53,8 +54,6 @@ probabilities satisfy `p_n ≤ (√b/k)ⁿ` and `ρ ≤ √b/k`. Hence `ρ = √
 * `TauCeti.coeff_freeGroupStep`: the step law is `1 / d` on the elements of word length one.
 * `TauCeti.isSymmetricStep_freeGroupStep`: for nonempty `α` it is a symmetric step measure.
 * `TauCeti.returnProb_freeGroupStep`: `p_n = (A₁ⁿ)(1) / dⁿ`.
-* `FreeGroup.tsum_apply_norm`: the sum over the free group of a function of the word length that
-  vanishes from radius `N` on is `∑_{m < N} |S_m| F(m)`.
 * `TauCeti.returnProb_freeGroupStep_le`: `p_n ≤ (√(2k - 1)/k)ⁿ`.
 * `TauCeti.walkSpectralRadius_freeGroupStep`: the spectral radius of the simple random walk on the
   free group of rank `k` is `√(2k - 1)/k`.
@@ -70,26 +69,6 @@ probabilities satisfy `p_n ≤ (√b/k)ⁿ` and `ρ ≤ √b/k`. Hence `ρ = √
 public section
 
 open Finset FreeGroup MonoidAlgebra DiscreteConvolution
-
-namespace FreeGroup
-
-variable {α : Type*} [DecidableEq α] [Fintype α]
-
-/-- **Sums of radial functions.** The sum over the free group of a function of the word length
-that vanishes from radius `N` on is the sum over the radii `m < N` of `F m` weighted by the size of
-the sphere of radius `m`. -/
-theorem tsum_apply_norm {M : Type*} [AddCommMonoid M] [TopologicalSpace M] (F : ℕ → M) {N : ℕ}
-    (hF : ∀ m, N ≤ m → F m = 0) :
-    ∑' g : FreeGroup α, F (norm g) = ∑ m ∈ range N, #(sphere (α := α) m) • F m := by
-  rw [tsum_eq_sum (s := (range N).biUnion sphere) fun g hg ↦ hF _ ?_, sum_biUnion ?_]
-  · exact sum_congr rfl fun m _ ↦ by
-      rw [← sum_const]
-      exact sum_congr rfl fun g hg ↦ by rw [mem_sphere.1 hg]
-  · intro m _ m' _ hmm'
-    exact disjoint_left.2 fun g h1 h2 ↦ hmm' ((mem_sphere.1 h1).symm.trans (mem_sphere.1 h2))
-  · simpa using hg
-
-end FreeGroup
 
 namespace TauCeti
 
@@ -330,12 +309,14 @@ private theorem tsum_coeff_freeGroupStep_pow_succ_mul_radial_le
 end Pairing
 
 omit [DecidableEq α] in
-/-- **Kesten's lower bound for the free group.** The Rayleigh quotients of the truncated radial
-functions `∑_{m < N + 2} (2k - 1)^(-m/2) A_m` tend to `√(2k - 1)/k`. -/
+/-- **Kesten's lower bound for the free group.** For nonempty `α`, the spectral radius of the
+simple random walk on the free group of rank `k` is at least `√(2k - 1)/k`. -/
 private theorem le_walkSpectralRadius_freeGroupStep [Nonempty α] :
     √(2 * Fintype.card α - 1) / Fintype.card α ≤
       walkSpectralRadius ⇑(freeGroupStep α).coeff := by
   classical
+  -- the Rayleigh quotients of the truncated radial functions
+  -- `∑_{m < N + 2} (2k - 1)^(-m/2) A_m` tend to `√(2k - 1)/k`
   set k : ℝ := (Fintype.card α : ℝ)
   have hk : 1 ≤ k := Nat.one_le_cast.2 Fintype.card_pos
   set t := √(2 * k - 1)
@@ -420,8 +401,8 @@ theorem walkSpectralRadius_freeGroupStep :
   have h0 (g : FreeGroup α) : 0 ≤ (freeGroupStep α).coeff g := by
     rw [coeff_freeGroupStep]
     split_ifs <;> positivity
-  refine le_antisymm (walkSpectralRadius_le_of_returnProb_le_pow h0
-    returnProb_freeGroupStep_le) ?_
+  refine le_antisymm (walkSpectralRadius_le_of_returnProb_le_mul_pow (K := 1) h0 (by positivity)
+    (.of_forall fun n ↦ by rw [one_mul]; exact returnProb_freeGroupStep_le n)) ?_
   rcases isEmpty_or_nonempty α with hα | hα
   · simpa using walkSpectralRadius_nonneg h0
   · exact le_walkSpectralRadius_freeGroupStep

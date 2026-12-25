@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.GroupTheory.FreeGroup.Sphere
 import Mathlib.Logic.Equiv.Bool
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.GroupTheory.FreeGroup.Reduce
 import TauCeti.GroupTheory.FreeGroup.StartsWith
 
@@ -178,9 +179,7 @@ theorem sphereSum_one_mul_sphereSum_add_two (m : ℕ) :
       show norm g + 1 = m + 2 ↔ norm g = m + 1 by omega]
 
 /-- **The number of elements of word length `m + 1`.** The sphere of radius `m + 1` in the free
-group on `k` letters has `2k (2k - 1)ᵐ` elements. The proof applies the augmentation
-`R[FreeGroup α] → R`, which sends each sphere sum to the size of its sphere, to the sphere
-recursion. -/
+group on `k` letters has `2k (2k - 1)ᵐ` elements. -/
 theorem card_sphere_succ (m : ℕ) :
     #(sphere (α := α) (m + 1)) = 2 * Fintype.card α * (2 * Fintype.card α - 1) ^ m := by
   rcases isEmpty_or_nonempty α with hα | hα
@@ -192,7 +191,9 @@ theorem card_sphere_succ (m : ℕ) :
     have := Fintype.card_pos (α := α)
     omega
   zify [hk]
-  set ε := MonoidAlgebra.lift ℤ ℤ (FreeGroup α) 1
+  -- the augmentation `ℤ[FreeGroup α] → ℤ` sends each sphere sum to the size of its sphere, so it
+  -- turns the sphere recursion into a recursion for the sizes
+  set ε := MonoidAlgebra.augmentation ℤ (FreeGroup α)
   have hε (j : ℕ) : ε (sphereSum ℤ j) = #(sphere (α := α) j) := by
     simp [ε, sphereSum, map_sum]
   induction m using Nat.strong_induction_on with
