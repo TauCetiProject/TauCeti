@@ -36,6 +36,8 @@ when the vectors `π a ξ` are dense in `H` for each `ξ ≠ 0`.
 * `NonUnitalStarAlgHom.IsIrreducible`: irreducibility of a Hilbert-space representation.
 * `NonUnitalStarAlgHom.IsIrreducible.exists_eq_smul_one`: Schur's lemma, an operator commuting with
   an irreducible representation is a scalar.
+* `NonUnitalStarAlgHom.IsIrreducible.map_one`: an irreducible representation of a unital star
+  algebra is unital.
 * `NonUnitalStarAlgHom.isIrreducible_iff_centralizer_range`,
   `NonUnitalStarAlgHom.isIrreducible_iff_adjoin_range_eq_top`: a nonzero representation is
   irreducible exactly when its commutant consists of the scalars, and exactly when its double
@@ -103,6 +105,16 @@ theorem IsIrreducible.eq_zero_or_eq_one_of_isIdempotentElem (hπ : π.IsIrreduci
     p = 0 ∨ p = 1 :=
   ContinuousLinearMap.IsIdempotentElem.eq_zero_or_eq_one_of_forall_commute hp
     hπ.eq_bot_or_eq_top hcomm
+
+/-- An irreducible representation of a unital star algebra is unital. For C⋆-algebras this is the
+case of `NonUnitalStarAlgHom.IsNondegenerate.map_one` for irreducible representations. -/
+protected theorem IsIrreducible.map_one {D : Type*} [NonAssocSemiring D] [Module ℂ D] [Star D]
+    {π : D →⋆ₙₐ[ℂ] (H →L[ℂ] H)} (hπ : π.IsIrreducible) : π 1 = 1 := by
+  refine (hπ.eq_zero_or_eq_one_of_isIdempotentElem (p := π 1) ?_ fun a ↦ ?_).resolve_left fun h ↦ ?_
+  · rw [IsIdempotentElem, ← map_mul, one_mul]
+  · rw [commute_iff_eq, ← map_mul, ← map_mul, mul_one, one_mul]
+  · obtain ⟨a, ha⟩ := hπ.exists_apply_ne_zero
+    exact ha (by rw [← one_mul a, map_mul, h, zero_mul])
 
 /-- A nonzero star representation is irreducible exactly when it generates `H →L[ℂ] H` as a von
 Neumann algebra, that is, when its double commutant is everything. -/
