@@ -82,9 +82,10 @@ private def firstBlockOrder : Fin 4 ≃ Index 1 where
 private theorem twoPointFiltration_firstBlockOrder (j : Fin 4) :
     twoPointFiltration j.val =
       if (firstBlockOrder j).2.1 = 0 then ⊥ else (inferInstance : MeasurableSpace (Fin 2)) := by
-  fin_cases j
-  exacts [Filtration.truncTop_of_lt (by decide), Filtration.truncTop_of_lt (by decide),
-    Filtration.truncTop_of_le (by decide), Filtration.truncTop_of_le (by decide)]
+  -- The bottom filtration is by definition the constant filtration at `⊥`.
+  have hbot (i : ℕ) : (⊥ : Filtration ℕ (inferInstance : MeasurableSpace (Fin 2))) i = ⊥ :=
+    Filtration.const_apply i
+  fin_cases j <;> simp [firstBlockOrder, hbot]
 
 /-- The norm of a first-block vector, as a binary mixed norm of its two rows. -/
 private theorem norm_leafEquiv_one (y : Index 1 → 𝕜) :
@@ -136,7 +137,8 @@ private theorem ofReal_norm_qiuProjection_apply_le {C : ℝ≥0∞}
   -- Interchanging the two rows does not change a binary mixed norm.
   have hswap (a b : WithLp q (𝕜 × 𝕜)) : ‖toLp p (b, a)‖ = ‖toLp p (a, b)‖ :=
     (LinearIsometryEquiv.withLpProdComm p 𝕜 _ _).norm_map (toLp p (a, b))
-  have hu : toLp p (toLp q (u.fst.fst, u.fst.snd), toLp q (u.snd.fst, u.snd.snd)) = u := (rfl)
+  have hu : toLp p (toLp q (u.fst.fst, u.fst.snd), toLp q (u.snd.fst, u.snd.snd)) = u := by
+    simp only [WithLp.fst, WithLp.snd, Prod.mk.eta, toLp_ofLp]
   have hin (ω : Fin 2) : ‖leafEquiv (p := p) (q := q) 𝕜 𝕜 1 (y ω)‖ = ‖u‖ := by
     rw [norm_leafEquiv_one]
     fin_cases ω
