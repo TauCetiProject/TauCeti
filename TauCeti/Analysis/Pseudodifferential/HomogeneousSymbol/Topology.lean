@@ -63,8 +63,9 @@ lifts a homogeneous symbol to a symbol of order `m`, depends continuously on `a`
   `TauCeti.HomogeneousSymbol.continuous_frequencyDeriv`: the pointwise composition and the
   derivatives in the position and in the frequency (in any direction) are continuous, since at
   frequencies of norm greater than `2` they are the same operations on the cut-off terms. So are
-  the images under continuous real-linear maps of the coefficient spaces, such as the pointwise
-  adjoint (`TauCeti.HomogeneousSymbol.continuous_map`).
+  the images under continuous real-linear maps of the coefficient spaces
+  (`TauCeti.HomogeneousSymbol.continuous_map`), such as the pointwise adjoint
+  (`TauCeti.HomogeneousSymbol.continuous_adjoint`).
 
 ## Implementation notes
 
@@ -675,6 +676,15 @@ theorem continuous_map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ 
   continuous_of_coefficient_eq
     ((Symbol.continuous_map Φ).comp (continuous_cutoffSymbol V W m default))
     fun a _ _ hξ ↦ by simp [coefficient_cutoffSymbol_of_two_le_norm _ _ hξ.le]
+
+/-- **The pointwise adjoint `a ↦ a†` of homogeneous symbols is continuous.** -/
+@[fun_prop]
+theorem continuous_adjoint {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    [CompleteSpace V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W] :
+    Continuous fun a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m ↦
+      a.adjoint :=
+  (continuous_map ContinuousLinearMap.adjointRealCLM).congr fun a ↦ by
+    ext1; funext p; simp
 
 end Operations
 

@@ -28,7 +28,8 @@ preserves them: the imaginary part of `⟪s, r⟫_ℂ` is `-⟪s, i r⟫`, and `
   sections `a` and `b`.
 * `LinearMap.IsFormalAdjoint.integral_inner_complexInnerSection_comp_comp_toSpanSingleton_eq`: for
   a formal adjoint `Q` of `P` and compactly supported sections `s` and `σ`, the scalar operator
-  `f ↦ ⟪s, Q (f σ)⟫_ℂ` is a formal adjoint of `f ↦ ⟪σ, P (f s)⟫_ℂ`.
+  `f ↦ ⟪s, Q (f σ)⟫_ℂ` is a formal adjoint of `f ↦ ⟪σ, P (f s)⟫_ℂ`, for fibre inner products of
+  `V` and `W` invariant under multiplication by `i`.
 * `LinearMap.IsFormalAdjoint.complex_smul`: if `Q` is a formal adjoint of `P`, then `conj c • Q` is
   a formal adjoint of `c • P`, for fibre inner products invariant under multiplication by `i`.
 * `LinearMap.IsFormalAdjoint.integral_complexInnerSection_self_eq_ofReal`: for a formally
@@ -94,7 +95,8 @@ theorem IsFormalAdjoint.integral_complexInnerSection_eq [MeasurableSpace M]
 
 /-- Pairing with compactly supported sections turns the formal adjoint identity of `P` and `Q` into
 a scalar one: `g ↦ ⟪s, Q (g · σ)⟫_ℂ` is a formal adjoint of `f ↦ ⟪σ, P (f · s)⟫_ℂ`, for the complex
-inner product of `ℂ` and `μ`. -/
+inner product of `ℂ` and a measure `μ` that is finite on compact sets, provided the fibre inner
+products of `V` and `W` are invariant under multiplication by `i`. -/
 theorem IsFormalAdjoint.integral_inner_complexInnerSection_comp_comp_toSpanSingleton_eq
     [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
     {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', W⟯} {Q : Cₛ^∞⟮I; F', W⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, V⟯}
