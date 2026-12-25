@@ -34,6 +34,8 @@ Mathlib's `multivariateGaussian` on `EuclideanSpace ℝ ι` in coordinates, as t
   and their centered version;
 * `TauCeti.Probability.gaussianLaw_of_not_posSemidef` and
   `TauCeti.Probability.gaussianLaw_inv_of_not_posDef` — degenerate laws are point masses;
+* `TauCeti.Probability.multivariateGaussianPDFReal_toLp` — the Gaussian density expression read
+  in coordinates;
 * `TauCeti.Probability.gaussianLaw_eq_withDensity` — the density of `N(μ, S)` on `ι → ℝ` for
   positive definite `S`;
 * `TauCeti.Probability.map_affine_gaussianLaw` and `ProbabilityTheory.HasLaw.affine_gaussianLaw` —
@@ -98,6 +100,19 @@ theorem covariance_eval_gaussianLaw (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS
 theorem gaussianLaw_zero_right (μ : ι → ℝ) : gaussianLaw μ 0 = Measure.dirac μ := by
   rw [gaussianLaw_def, multivariateGaussian_zero_right, Measure.map_dirac' (by fun_prop)]
 
+/-- The Gaussian density expression at a point of coordinate space, read in coordinates:
+`(2π)^{-n/2} (det S)^{-1/2} exp(-(x - μ)ᵀ S⁻¹ (x - μ) / 2)`, where `n = card ι`. No hypothesis on
+`S` is needed; it is a density of `N(μ, S)` only for positive definite `S`. -/
+theorem multivariateGaussianPDFReal_toLp (μ : ι → ℝ) (S : Matrix ι ι ℝ) (x : ι → ℝ) :
+    multivariateGaussianPDFReal (WithLp.toLp 2 μ) S (WithLp.toLp 2 x) =
+      (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2) *
+        exp (-((x - μ) ⬝ᵥ S⁻¹ *ᵥ (x - μ)) / 2) := by
+  have hinner : ⟪WithLp.toLp 2 x - WithLp.toLp 2 μ,
+      S⁻¹.toEuclideanLin (WithLp.toLp 2 x - WithLp.toLp 2 μ)⟫ = (x - μ) ⬝ᵥ S⁻¹ *ᵥ (x - μ) := by
+    rw [← WithLp.toLp_sub, ← Matrix.coe_toEuclideanCLM_eq_toEuclideanLin,
+      ContinuousLinearMap.coe_coe, Matrix.inner_toEuclideanCLM, WithLp.ofLp_toLp]
+  simp only [multivariateGaussianPDFReal_def, hinner]
+
 /-- **The density of a nondegenerate Gaussian law on `ι → ℝ`.** For positive definite `S`,
 `N(μ, S)` is Lebesgue measure with density
 `(2π)^{-n/2} (det S)^{-1/2} exp(-(x - μ)ᵀ S⁻¹ (x - μ) / 2)`, where `n = card ι`. -/
@@ -112,12 +127,8 @@ theorem gaussianLaw_eq_withDensity (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS 
     MeasurableEquiv.map_withDensity, hvol]
   congr 1
   funext x
-  have hinner : ⟪WithLp.toLp 2 x - WithLp.toLp 2 μ,
-      S⁻¹.toEuclideanLin (WithLp.toLp 2 x - WithLp.toLp 2 μ)⟫ = (x - μ) ⬝ᵥ S⁻¹ *ᵥ (x - μ) := by
-    rw [← WithLp.toLp_sub, EuclideanSpace.inner_eq_star_dotProduct]
-    simp [Matrix.toLpLin_apply, dotProduct_comm]
   simp only [MeasurableEquiv.symm_symm, MeasurableEquiv.toLp_apply, multivariateGaussianPDF_def,
-    multivariateGaussianPDFReal_def, hinner]
+    multivariateGaussianPDFReal_toLp]
 
 /-- Under `gaussianLaw μ S`, passing to Euclidean space gives a random vector with law
 `multivariateGaussian (toLp μ) S`. -/

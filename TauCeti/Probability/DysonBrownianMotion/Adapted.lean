@@ -9,29 +9,36 @@ public import TauCeti.Probability.DysonBrownianMotion.Truncation
 public import TauCeti.Probability.Process.Filtration.NullAugmentation
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.Probability.Process.Adapted
+import TauCeti.Probability.Process.PathLaw.Continuous
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.Interval
 
 /-!
-# Measurability and adaptedness of truncated Dyson trajectories
+# Measurability and adaptedness of Dyson solutions and their truncations
 
 The solution of the truncated Dyson equation at time `t` is a measurable function of the initial
 configuration and the forcing restricted to `[0, t]`. Consequently continuous adapted forcing and
 an initial configuration measurable at time zero give strongly adapted, strongly progressively
-measurable truncated trajectories. These conclusions hold on the original filtration, without
-usual conditions or completion, and for random initial configurations. As in `truncatedDysonPath`,
-the time-zero value is `x ω + w 0 ω`; it equals `x ω` when the forcing starts at zero.
+measurable truncated trajectories. These truncation results hold on the original filtration,
+without usual conditions or completion, and for random initial configurations.
+As in `truncatedDysonPath`, the time-zero value is `x ω + w 0 ω`. It equals `x ω` when the forcing
+starts at zero.
 
 The finite-horizon solution operator is continuous in the uniform topology by the Grönwall
 estimate for `truncatedDysonPath`. Causality permits extending a restricted forcing constantly
 past the horizon, so no measurability of future forcing is needed.
+
+For genuine solutions, `IsDysonSolution` specifies the paths only almost surely. We therefore
+prove adaptedness after null augmentation.
+
+## Main results
 
 * `TauCeti.Probability.measurable_dysonSolutionMap`: the value of `dysonSolutionMap` at time `t` is
   measurable in the start and the driving path up to time `t`.
 * `TauCeti.Probability.IsDysonSolution.ae_eq_dysonSolutionMap`: a solution is almost surely
   `dysonSolutionMap` at a continuous realization of its scaled driving noise.
 * `TauCeti.Probability.IsDysonSolution.measurable_nullAugment`: a solution is adapted to the
-  null-augmented filtration of the driving noise.
+  null augmentation of any filtration to whose null augmentation the noise is adapted.
 
 The truncation construction follows G. W. Anderson, A. Guionnet, O. Zeitouni,
 *An Introduction to Random Matrices* (2010), §4.3.1.
@@ -142,14 +149,14 @@ itself is sufficient by `MeasureTheory.Filtration.le_nullAugment`. -/
 theorem measurable_nullAugment {ℱ : Filtration ℝ≥0 mΩ} (hX : IsDysonSolution β n x P B X)
     (hB : ∀ i t, Measurable[ℱ.nullAugment P t] (B i t)) (t : ℝ≥0) :
     Measurable[ℱ.nullAugment P t] (X t) := by
-  classical
-  -- Replace the noise by zero on the null set where it is not continuous.
-  let W : Ω → C(ℝ≥0, Fin n → ℝ) := fun ω ↦
-    if h : Continuous fun t i ↦ √(2 / (β * n)) * B i t ω then ⟨_, h⟩ else 0
-  have hW : ∀ᵐ ω ∂P, ∀ s, W ω s = fun i ↦ √(2 / (β * n)) * B i s ω := by
-    filter_upwards [hX.ae_isDysonPath] with ω hω s
-    rw [show W ω = ⟨_, hω.continuous_driving⟩ from dite_eq_left hω.continuous_driving,
-      ContinuousMap.coe_mk]
+  have hm (s : ℝ≥0) : AEMeasurable (fun ω i ↦ √(2 / (β * n)) * B i s ω) P := by
+    refine AEMeasurable.of_eval fun i ↦ ?_
+    have hi : NullMeasurable (B i s) P :=
+      fun _ hu ↦ (ℱ.nullAugment P).le s _ (hB i s hu)
+    exact hi.aemeasurable.const_mul _
+  obtain ⟨W, -, hW⟩ := exists_measurable_continuousMap_ae_eq
+    (X := fun s ω i ↦ √(2 / (β * n)) * B i s ω) hm
+    (hX.ae_isDysonPath.mono fun _ h ↦ h.continuous_driving)
   have hWm (s : ℝ≥0) (hs : s ≤ t) : Measurable[ℱ.nullAugment P t] fun ω ↦ W ω s := by
     have hBs : Measurable[ℱ.nullAugment P t] fun ω i ↦ √(2 / (β * n)) * B i s ω :=
       @Measurable.of_eval _ _ _ (ℱ.nullAugment P t) _ _ fun i ↦

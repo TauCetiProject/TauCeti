@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.LinearPMap
+public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -40,6 +41,8 @@ Its graph is the image of the graph of `T` under `a × c`, so the transport is f
 * `LinearPMap.ker_arrowCongr`: the kernel of the transport is the image of the kernel under `a`.
 * `LinearPMap.ker_arrowCongr_eq_bot_iff`: the transport is injective exactly when `T` is.
 * `LinearPMap.domRestrict_arrowCongr`: transport commutes with restricting the domain.
+* `LinearMap.domainOperator_eq_arrowCongr`: a partial map whose graph is the image of the pairs
+  `(ι x, A x)` under `a × c` is the transport of the common-domain operator `ι x ↦ A x`.
 -/
 
 public section
@@ -182,3 +185,22 @@ theorem domRestrict_arrowCongr (T : E →ₗ.[R] F) (a : E ≃ₗ[R] E') (c : F 
       ((arrowCongr_le_arrowCongr_iff.2 domRestrict_le).2 rfl).symm
 
 end LinearPMap
+
+namespace LinearMap
+
+variable {R D X X' Y Y' : Type*} [Ring R] [AddCommMonoid D] [Module R D] [AddCommGroup X]
+  [Module R X] [AddCommGroup X'] [Module R X'] [AddCommGroup Y] [Module R Y] [AddCommGroup Y']
+  [Module R Y']
+
+/-- A partial linear map `K` whose graph consists of the pairs `(a (ι x), c (A x))` is, transported
+back along `a` and `c`, the operator `ι x ↦ A x` on the common domain `D`
+(`LinearMap.domainOperator`). -/
+theorem domainOperator_eq_arrowCongr (ι : D →ₗ[R] X) (A : D →ₗ[R] Y) (hι : Function.Injective ι)
+    {K : X' →ₗ.[R] Y'} (a : X ≃ₗ[R] X') (c : Y ≃ₗ[R] Y')
+    (hK : ∀ z w, (z, w) ∈ K.graph ↔ ∃ x, a (ι x) = z ∧ c (A x) = w) :
+    ι.domainOperator A hι = K.arrowCongr a.symm c.symm := by
+  refine LinearPMap.eq_of_eq_graph (SetLike.ext fun p ↦ ?_)
+  rw [mem_graph_domainOperator_iff, LinearPMap.mem_graph_arrowCongr_iff, hK]
+  simp
+
+end LinearMap

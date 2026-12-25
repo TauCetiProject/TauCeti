@@ -28,10 +28,13 @@ This file constructs `truncatedDysonPath` and develops its finite-horizon integr
 uniqueness, Grönwall stability in `(x, w)`, causal congruence in the driving path, global `ℓ²`
 energy identity and contraction, consistency across cutoffs before chamber exit, localization of
 `IsDysonPath`, and deterministic and almost-sure construction of global Dyson trajectories from
-non-colliding chamber truncations.
+non-colliding chamber truncations. When a Dyson trajectory exists, the truncations converge
+locally uniformly to it as the cutoff tends to zero. This yields a solution map.
 
 ## Main declarations
 
+* `TauCeti.Probability.dysonSolutionMap`: the pointwise limit of the truncated trajectories
+  with cutoffs `1 / (k + 1)` when the limit exists, as a function of the start and driving path.
 * `TauCeti.Probability.truncatedDysonPath`: global `ε`-truncated trajectory driven by continuous
   `w`.
 * `TauCeti.Probability.truncatedDysonPath_eq_integral` and
@@ -536,14 +539,13 @@ theorem intervalIntegrable_sum_abs_dysonDrift_sub (hX : IsDysonPath n x w X) (ε
       fun i j hij ↦ (le_of_not_gt hε).trans (sub_nonneg.mpr (hx hij).le)
     simp [heq]
 
-/-- The squared distance between a Dyson trajectory and its truncation is at most twice the
-integral of the drift error paired with the distance. -/
+/-- A uniform coordinate error bound controls the squared distance through the drift error. -/
 private theorem sum_sub_truncatedDysonPath_sq_le_integral (hX : IsDysonPath n x w X) {ε : ℝ}
-    (hε : 0 < ε) (t : ℝ≥0) :
+    (hε : 0 < ε) (t : ℝ≥0) {C : ℝ}
+    (hC : ∀ r ≤ t, ∀ i, |X r i - truncatedDysonPath hε n x w hX.continuous_driving r i| ≤ C) :
     ∑ i, (X t i - truncatedDysonPath hε n x w hX.continuous_driving t i) ^ 2 ≤
-      2 * ∫ s in (0 : ℝ)..t, ∑ i,
-        |dysonDrift n (X s.toNNReal) i - truncatedDysonDrift ε n (X s.toNNReal) i| *
-          |X s.toNNReal i - truncatedDysonPath hε n x w hX.continuous_driving s.toNNReal i| := by
+      2 * ∫ s in (0 : ℝ)..t, (∑ i,
+        |dysonDrift n (X s.toNNReal) i - truncatedDysonDrift ε n (X s.toNNReal) i|) * C := by
   set Z := truncatedDysonPath hε n x w hX.continuous_driving with hZ
   have hZc : Continuous Z := continuous_truncatedDysonPath hε n x w hX.continuous_driving
   have hdiff (i : Fin n) : ContinuousOn (fun s : ℝ ↦ X s.toNNReal i - Z s.toNNReal i)
@@ -569,10 +571,8 @@ private theorem sum_sub_truncatedDysonPath_sq_le_integral (hX : IsDysonPath n x 
     (by rw [← Finset.sum_fn]
         exact IntervalIntegrable.sum _ fun i _ ↦ ((hX.intervalIntegrable_dysonDrift t i).sub
           (intervalIntegrable_truncatedDysonDrift_comp n hε hZc i 0 t)).mul_continuousOn (hdiff i))
-    (by rw [← Finset.sum_fn]
-        exact IntervalIntegrable.sum _ fun i _ ↦ ((hX.intervalIntegrable_dysonDrift t i).sub
-          (intervalIntegrable_truncatedDysonDrift_comp n hε hX.continuous i 0 t)).abs
-            |>.mul_continuousOn (hdiff i).abs) fun s _ ↦ ?_) zero_le_two
+    ((hX.intervalIntegrable_sum_abs_dysonDrift_sub ε t).mul_const C) fun s hs ↦ ?_) zero_le_two
+  rw [Finset.sum_mul]
   have hmono := sum_truncatedDysonDrift_sub_mul_sub_nonpos hε n (X s.toNNReal) (Z s.toNNReal)
   calc
     _ = ∑ i, (dysonDrift n (X s.toNNReal) i - truncatedDysonDrift ε n (X s.toNNReal) i) *
@@ -583,7 +583,10 @@ private theorem sum_sub_truncatedDysonPath_sq_le_integral (hX : IsDysonPath n x 
       exact Finset.sum_congr rfl fun i _ ↦ by ring
     _ ≤ ∑ i, (dysonDrift n (X s.toNNReal) i - truncatedDysonDrift ε n (X s.toNNReal) i) *
           (X s.toNNReal i - Z s.toNNReal i) := add_le_of_nonpos_right hmono
-    _ ≤ _ := Finset.sum_le_sum fun i _ ↦ (le_abs_self _).trans_eq (abs_mul _ _)
+    _ ≤ _ := by
+      refine Finset.sum_le_sum fun i _ ↦ (le_abs_self _).trans ?_
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left (hC _ (Real.toNNReal_le_iff_le_coe.2 hs.2) i) (abs_nonneg _)
 
 /-- **Truncation error for Dyson trajectories.** Up to time `t`, the Euclidean distance between a
 Dyson trajectory and the truncated trajectory with the same start and driving path is at most twice
@@ -600,7 +603,7 @@ theorem sqrt_sum_sub_truncatedDysonPath_sq_le (hX : IsDysonPath n x w X) {ε : �
     (((continuous_apply i).comp hX.continuous).sub ((continuous_apply i).comp hZc)).pow 2
   have hS0 (r : ℝ≥0) : 0 ≤ S r := Real.sqrt_nonneg _
   set e : ℝ → ℝ := fun r ↦ ∑ i,
-    |dysonDrift n (X r.toNNReal) i - truncatedDysonDrift ε n (X r.toNNReal) i| with he
+    |dysonDrift n (X r.toNNReal) i - truncatedDysonDrift ε n (X r.toNNReal) i|
   have herr (r : ℝ≥0) : IntervalIntegrable e volume 0 r :=
     hX.intervalIntegrable_sum_abs_dysonDrift_sub ε r
   have herr0 (r : ℝ) : 0 ≤ e r := Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
@@ -615,24 +618,11 @@ theorem sqrt_sum_sub_truncatedDysonPath_sq_le (hX : IsDysonPath n x w X) {ε : �
     calc
       S u ^ 2 = ∑ i, (X u i - Z u i) ^ 2 :=
         Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-      _ ≤ 2 * ∫ r in (0 : ℝ)..u, ∑ i,
-          |dysonDrift n (X r.toNNReal) i - truncatedDysonDrift ε n (X r.toNNReal) i| *
-            |X r.toNNReal i - Z r.toNNReal i| :=
-        hX.sum_sub_truncatedDysonPath_sq_le_integral hε u
       _ ≤ 2 * ∫ r in (0 : ℝ)..u, e r * S u := by
-        refine mul_le_mul_of_nonneg_left (intervalIntegral.integral_mono_on u.coe_nonneg ?_
-          ((herr u).mul_const _) fun r hr ↦ ?_) zero_le_two
-        · rw [← Finset.sum_fn]
-          exact IntervalIntegrable.sum _ fun i _ ↦ ((hX.intervalIntegrable_dysonDrift u i).sub
-            (intervalIntegrable_truncatedDysonDrift_comp n hε hX.continuous i 0 u)).abs
-              |>.mul_continuousOn (((continuous_apply i).comp
-                (hX.continuous.comp continuous_real_toNNReal)).sub ((continuous_apply i).comp
-                  (hZc.comp continuous_real_toNNReal))).abs.continuousOn
-        · rw [he, Finset.sum_mul]
-          refine Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-          refine le_trans ?_ (humax ⟨zero_le, (Real.toNNReal_le_iff_le_coe.2 hr.2).trans hu.2⟩)
-          simpa only [S, l2Norm_def, tsum_fintype, Pi.sub_apply] using
-            abs_le_l2Norm (f := X r.toNNReal - Z r.toNNReal) (hasSum_fintype _).summable i
+        refine hX.sum_sub_truncatedDysonPath_sq_le_integral hε u fun r hr i ↦ ?_
+        refine le_trans ?_ (humax ⟨zero_le, hr.trans hu.2⟩)
+        simpa only [S, l2Norm_def, tsum_fintype, Pi.sub_apply] using
+          abs_le_l2Norm (f := X r - Z r) (hasSum_fintype _).summable i
       _ ≤ 2 * (∫ r in (0 : ℝ)..t, e r) * S u := by
         rw [intervalIntegral.integral_mul_const, ← mul_assoc]
         gcongr
@@ -713,7 +703,7 @@ theorem dysonSolutionMap_def (n : ℕ) (x : Fin n → ℝ) (w : C(ℝ≥0, Fin n
     dysonSolutionMap n x w t = limUnder atTop fun k : ℕ ↦
       truncatedDysonPath (Nat.one_div_pos_of_nat (α := ℝ) (n := k)) n x w w.continuous t := (rfl)
 
-/-- At time zero every truncation has the same value, including the initial forcing. -/
+/-- At time zero `dysonSolutionMap` equals `x + w 0`, hence `x` if `w 0 = 0`. -/
 @[simp] theorem dysonSolutionMap_eval_zero (n : ℕ) (x : Fin n → ℝ) (w : C(ℝ≥0, Fin n → ℝ)) :
     dysonSolutionMap n x w 0 = x + w 0 := by
   simp only [dysonSolutionMap_def, truncatedDysonPath_eval_zero]

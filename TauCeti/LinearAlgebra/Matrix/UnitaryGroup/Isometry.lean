@@ -7,11 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
-import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The unitary group of a matrix as the isometry group of its form
@@ -32,7 +32,8 @@ nor nondegeneracy.
 ## Main results
 
 * `Matrix.unitaryGroupOf.equivIsometryGroup_apply`: the isometry of `g ∈ unitaryGroupOf A` is
-  `x ↦ g *ᵥ x`.
+  `x ↦ g *ᵥ x`; as a linear automorphism it is `TauCeti.matrixLinearEquiv g`
+  (`Matrix.unitaryGroupOf.coe_equivIsometryGroup`).
 * `Matrix.unitaryGroupOf.coe_equivIsometryGroup_symm`: over a commutative ring, the invertible
   matrix of an isometry `e` is its matrix `(Pi.basisFun R n).toGL e` in the standard basis.
 -/
@@ -73,6 +74,13 @@ theorem equivIsometryGroup_apply (A : Matrix n n R) (g : unitaryGroupOf A) (x : 
   rw [equivIsometryGroup, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     MulEquiv.coe_subgroupMap_apply, MulEquiv.trans_apply,
     TauCeti.matrixGeneralLinearEquiv_apply]
+
+/-- As a linear automorphism, the isometry of the form of `A` given by `g ∈ unitaryGroupOf A` is
+`TauCeti.matrixLinearEquiv g`. -/
+theorem coe_equivIsometryGroup (A : Matrix n n R) (g : unitaryGroupOf A) :
+    (equivIsometryGroup A g : (n → R) ≃ₗ[R] (n → R)) = TauCeti.matrixLinearEquiv (g : GL n R) :=
+  LinearEquiv.ext fun x ↦ (equivIsometryGroup_apply A g x).trans
+    (TauCeti.matrixGeneralLinearEquiv_apply _ x).symm
 
 end CommSemiring
 
