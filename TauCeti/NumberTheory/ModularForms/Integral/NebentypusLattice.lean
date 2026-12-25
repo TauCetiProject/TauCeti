@@ -11,9 +11,9 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.NumberTheory.ModularForms.Integral.Hecke.Pairing
 
 import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.DiscreteValuationRing.Basic
-import Mathlib.RingTheory.Localization.Integer
+import Mathlib.RingTheory.FractionalIdeal.Operations
+import Mathlib.RingTheory.TensorProduct.Basic
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.CoefficientFormula
 import TauCeti.NumberTheory.ModularForms.Integral.CoefficientModule
@@ -31,8 +31,9 @@ spans the coefficient-rational space: the Fourier coefficient module is finitely
 over `ℤ`, so a single denominator suffices for all coefficients of each form.
 
 The integral character values and the divisor-sum formula give stability under all
-classical Hecke operators, including those at primes dividing the level. Over a DVR the
-map from the reduced lattice to formal Fourier series is injective.
+classical Hecke operators, including those at primes dividing the level. Reduction modulo
+a principal ideal, including the maximal ideal of a DVR, embeds the reduced lattice into
+formal Fourier series.
 
 ## References
 
@@ -48,18 +49,6 @@ open scoped MatrixGroups Pointwise TensorProduct
 namespace TauCeti.CuspForm
 
 variable {N : ℕ} {K : IntermediateField ℚ ℂ} {k : ℤ} {χ : (ZMod N)ˣ →* ℂˣ}
-
-/-- The Fourier coefficient at infinity on the coefficient-rational cusp space of character
-`χ`, valued in the coefficient field. -/
-def qExpansionCoeffCharDefinedOverₗ (n : ℕ) : charDefinedOver K k χ →ₗ[K] K :=
-  (qExpansionCoeffDefinedOverₗ n).comp
-    (Submodule.inclusion charDefinedOver_le_definedOver)
-
-/-- The coefficient over `K` maps to the analytic Fourier coefficient at infinity. -/
-@[simp]
-theorem coe_qExpansionCoeffCharDefinedOverₗ_apply (n : ℕ) (f : charDefinedOver K k χ) :
-    (qExpansionCoeffCharDefinedOverₗ n f : ℂ) = (qExpansion 1 f.val).coeff n :=
-  coe_qExpansionCoeffDefinedOverₗ_apply n _
 
 variable (R : Subring K)
 
@@ -92,6 +81,13 @@ theorem coe_qExpansionCoeffCharIntegralₗ_apply (n : ℕ) (f : charIntegral R k
   unfold qExpansionCoeffCharIntegralₗ
   exact LinearMap.restrictScalarsRange_apply (charIntegral R k χ).subtype
     (Algebra.linearMap R K) R.subtype_injective _ _ f
+
+/-- The integral Fourier coefficients at infinity determine an integral cusp form. -/
+theorem charIntegral_ext {f g : charIntegral R k χ}
+    (h : ∀ n, qExpansionCoeffCharIntegralₗ R n f = qExpansionCoeffCharIntegralₗ R n g) :
+    f = g := by
+  apply Subtype.ext
+  exact charDefinedOver_ext fun n ↦ by simpa using congrArg ((↑) : R → K) (h n)
 
 section Lattice
 
@@ -130,22 +126,15 @@ theorem exists_ne_zero_smul_mem_charIntegral [IsFractionRing R K] (f : charDefin
     apply (Submodule.fg_map_iff (f := j) (FaithfulSMul.algebraMap_injective K ℂ)).mp
     rw [Submodule.map_span, ← Set.range_comp]
     simpa [j, a, Function.comp_def] using f.val.fg_span_range_qExpansion_coeff
-  obtain ⟨s, hs⟩ := hfg
-  obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finset (nonZeroDivisors R) s
-  refine ⟨b, nonZeroDivisors.ne_zero b.property, (mem_charIntegral_iff R).mpr fun n ↦ ?_⟩
-  let m := (LinearMap.lsmul R K (b : R)).restrictScalars ℤ
-  have hle : Submodule.span ℤ (Set.range a) ≤
-      ((⊥ : Subalgebra R K).toSubmodule.restrictScalars ℤ).comap m := by
-    rw [← hs]
-    refine Submodule.span_le.mpr fun x hx ↦ ?_
-    exact Algebra.mem_bot.mpr (hb x hx)
-  have hn := hle (Submodule.subset_span (Set.mem_range_self n))
-  have hc : qExpansionCoeffCharDefinedOverₗ n ((b : R) • f) = (b : R) • a n :=
-    ((qExpansionCoeffCharDefinedOverₗ n).restrictScalars R).map_smul (b : R) f
+  have hfgR : (Submodule.span R (Set.range a)).FG := by
+    simpa only [Submodule.span_span_of_tower] using hfg.span (A := R)
+  obtain ⟨b, hb, hclear⟩ := FractionalIdeal.isFractional_of_fg (S := nonZeroDivisors R) hfgR
+  refine ⟨b, nonZeroDivisors.ne_zero hb, (mem_charIntegral_iff R).mpr fun n ↦ ?_⟩
+  have hc : qExpansionCoeffCharDefinedOverₗ n (b • f) = b • a n :=
+    ((qExpansionCoeffCharDefinedOverₗ n).restrictScalars R).map_smul b f
   rw [hc]
-  obtain ⟨r, hr⟩ := Algebra.mem_bot.mp hn
-  rw [← show (r : K) = (b : R) • a n from hr]
-  exact r.property
+  obtain ⟨r, hr⟩ := hclear (a n) (Submodule.subset_span (Set.mem_range_self n))
+  exact hr ▸ r.property
 
 /-- The integral cusp lattice spans the coefficient-rational cusp space over the fraction
 field. -/
@@ -200,7 +189,8 @@ theorem heckeTCharDefinedOver_mem_charIntegral
   exact sum_mem fun d _ ↦ mul_mem (mul_mem (hχ' d) (pow_mem (natCast_mem _ d) j))
     ((mem_charIntegral_iff_qExpansion_coeff_mem R).mp hf _)
 
-/-- The restriction of `T_n` to the coefficient-integral cusp lattice. -/
+/-- The restriction of `T_n` to the coefficient-integral cusp lattice.
+At index `0` it is the identity. -/
 def heckeTCharIntegral (hχ : ∀ u, (χ u : ℂ) ∈ R.map K.subtype) (n : ℕ) :
     Module.End R (charIntegral R k χ) :=
   ((heckeTCharDefinedOver K k χ n).restrictScalars R).restrict fun _ hf ↦
@@ -214,14 +204,58 @@ theorem coe_heckeTCharIntegral_apply
       heckeTCharDefinedOver K k χ n f.val :=
   (rfl)
 
+/-- The integral Hecke operator at index `0` is the identity. -/
+@[simp]
+theorem heckeTCharIntegral_zero (hχ : ∀ u, (χ u : ℂ) ∈ R.map K.subtype) :
+    heckeTCharIntegral (k := k) R hχ 0 = 1 :=
+  LinearMap.ext fun f ↦ by
+    apply Subtype.ext
+    simp only [coe_heckeTCharIntegral_apply, heckeTCharDefinedOver_zero, one_apply_eq_self]
+
+/-- The integral Hecke operator at index `1` is the identity. -/
+@[simp]
+theorem heckeTCharIntegral_one (hχ : ∀ u, (χ u : ℂ) ∈ R.map K.subtype) :
+    heckeTCharIntegral (k := k) R hχ 1 = 1 :=
+  LinearMap.ext fun f ↦ by
+    apply Subtype.ext
+    simp only [coe_heckeTCharIntegral_apply, heckeTCharDefinedOver_one, one_apply_eq_self]
+
+/-- For coprime indices `m` and `n`, the `m`-th coefficient of `T_n f` is the
+`(m * n)`-th coefficient of `f`. -/
+theorem qExpansionCoeffCharIntegralₗ_heckeTCharIntegral_of_coprime
+    (hχ : ∀ u, (χ u : ℂ) ∈ R.map K.subtype) {m n : ℕ} (hn : n ≠ 0) (hmn : m.Coprime n)
+    (f : charIntegral R k χ) :
+    qExpansionCoeffCharIntegralₗ R m (heckeTCharIntegral R hχ n f) =
+      qExpansionCoeffCharIntegralₗ R (m * n) f := by
+  apply R.subtype_injective
+  apply K.subtype_injective
+  change (((qExpansionCoeffCharIntegralₗ R m (heckeTCharIntegral R hχ n f) : R) : K) : ℂ) =
+    (((qExpansionCoeffCharIntegralₗ R (m * n) f : R) : K) : ℂ)
+  simpa only [coe_qExpansionCoeffCharIntegralₗ_apply, coe_qExpansionCoeffCharDefinedOverₗ_apply,
+    coe_heckeTCharIntegral_apply, coe_heckeTCharDefinedOver_apply,
+    coe_charDefinedOverInclusion_apply] using
+    qExpansion_coeff_heckeRingHomCuspCharSpace_heckeTCompositeGamma0_of_coprime hn
+      (charDefinedOverInclusion K k χ f.val) hmn
+
+/-- The first integral coefficient of `T_n f` is the `n`-th coefficient of `f` for `n ≠ 0`. -/
+theorem qExpansionCoeffCharIntegralₗ_one_heckeTCharIntegral
+    (hχ : ∀ u, (χ u : ℂ) ∈ R.map K.subtype) {n : ℕ} (hn : n ≠ 0) (f : charIntegral R k χ) :
+    qExpansionCoeffCharIntegralₗ R 1 (heckeTCharIntegral R hχ n f) =
+      qExpansionCoeffCharIntegralₗ R n f := by
+  simpa only [one_mul] using
+    qExpansionCoeffCharIntegralₗ_heckeTCharIntegral_of_coprime R hχ hn (Nat.coprime_one_left n) f
+
 /-- The integral Hecke endomorphisms commute pairwise. -/
 theorem commute_heckeTCharIntegral
     (hχ : ∀ u, (χ u : ℂ) ∈ R.map K.subtype) (m n : ℕ) :
     Commute (heckeTCharIntegral (k := k) R hχ m) (heckeTCharIntegral R hχ n) := by
-  apply LinearMap.ext fun f ↦ Subtype.ext ?_
   have hmem := heckeTCharDefinedOver_mem_charDefinedOverHeckeAlgebra K k χ
-  simpa only [mul_apply_eq_comp, coe_heckeTCharIntegral_apply] using
-    LinearMap.congr_fun (setLike_mul_comm (hmem m) (hmem n)) f.val
+  have h : Commute (heckeTCharDefinedOver K k χ m) (heckeTCharDefinedOver K k χ n) :=
+    setLike_mul_comm (hmem m) (hmem n)
+  have hR : Commute ((heckeTCharDefinedOver K k χ m).restrictScalars R)
+      ((heckeTCharDefinedOver K k χ n).restrictScalars R) :=
+    congrArg (LinearMap.restrictScalars R) h
+  exact LinearMap.restrict_commute hR _ _
 
 end Hecke
 
@@ -262,14 +296,17 @@ theorem map_qExpansionCharBaseChangeₗ {A B : Type*} [CommRing A] [CommRing B]
     ext n
     simp [φ.commutes]
 
-/-- Divisibility of an integral form by a nonzero scalar in the cusp lattice is equivalent
+/-- Divisibility of an integral form by a scalar in the cusp lattice is equivalent
 to divisibility of all its coefficients by that scalar in the coefficient ring. -/
-theorem mem_smul_top_charIntegral_iff (f : charIntegral R k χ) {r : R} (hr : r ≠ 0) :
+theorem mem_smul_top_charIntegral_iff (f : charIntegral R k χ) {r : R} :
     f ∈ r • (⊤ : Submodule R (charIntegral R k χ)) ↔
       ∀ n, r ∣ qExpansionCoeffCharIntegralₗ R n f := by
   rw [Submodule.mem_smul_pointwise_iff_exists]
   refine ⟨fun ⟨g, _, h⟩ n ↦ ⟨qExpansionCoeffCharIntegralₗ R n g, by
     rw [← h, map_smul, smul_eq_mul]⟩, fun h ↦ ?_⟩
+  obtain rfl | hr := eq_or_ne r 0
+  · have hf : f = 0 := charIntegral_ext R fun n ↦ by simpa using h n
+    exact ⟨0, Submodule.mem_top, by simp [hf]⟩
   have hrK : (r : K) ≠ 0 := by exact_mod_cast hr
   let g : charDefinedOver K k χ := (r : K)⁻¹ • f.val
   have hg : g ∈ charIntegral R k χ := (mem_charIntegral_iff R).mpr fun n ↦ by
@@ -281,25 +318,34 @@ theorem mem_smul_top_charIntegral_iff (f : charIntegral R k χ) {r : R} (hr : r 
     exact a.property
   exact ⟨⟨g, hg⟩, Submodule.mem_top, Subtype.ext (smul_inv_smul₀ hrK f.val)⟩
 
+/-- Reduction modulo a principal ideal embeds the quotient tensor of the cusp lattice
+into formal power series over the quotient ring. -/
+theorem qExpansionCharBaseChangeₗ_injective_quotient (I : Ideal R) [I.IsPrincipal] :
+    Function.Injective (qExpansionCharBaseChangeₗ (k := k) (χ := χ) R (R ⧸ I)) := by
+  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  intro x hx
+  obtain ⟨f, rfl⟩ := TensorProduct.mk_surjective R (charIntegral R k χ) (R ⧸ I)
+    Ideal.Quotient.mk_surjective x
+  let r := Submodule.IsPrincipal.generator I
+  have hI : Ideal.span {r} = I := Ideal.span_singleton_generator I
+  have hdvd (n : ℕ) : r ∣ qExpansionCoeffCharIntegralₗ R n f := by
+    have hc := congrArg (PowerSeries.coeff n) hx
+    have hm : qExpansionCoeffCharIntegralₗ R n f ∈ I := by
+      simpa only [TensorProduct.mk_apply, coeff_qExpansionCharBaseChangeₗ_tmul, one_mul, map_zero,
+        Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem] using hc
+    exact Ideal.mem_span_singleton.mp (hI.symm ▸ hm)
+  obtain ⟨g, _, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists f r ⊤).mp
+    ((mem_smul_top_charIntegral_iff R f).mpr hdvd)
+  have hr : algebraMap R (R ⧸ I) r = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr (hI ▸ Ideal.subset_span (Set.mem_singleton r))
+  rw [TensorProduct.mk_apply, ← TensorProduct.smul_tmul, Algebra.smul_def, mul_one, hr,
+    TensorProduct.zero_tmul]
+
 /-- Over a DVR, the residue-field tensor of the cusp lattice embeds into formal power series
 by coefficient reduction. -/
 theorem qExpansionCharBaseChangeₗ_injective_residueField [IsDiscreteValuationRing R] :
-    Function.Injective (qExpansionCharBaseChangeₗ (k := k) (χ := χ) R (ResidueField R)) := by
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro x hx
-  let e := TensorProduct.quotTensorEquivQuotSMul (charIntegral R k χ) (maximalIdeal R)
-  obtain ⟨f, hf⟩ := Submodule.mkQ_surjective _ (e x)
-  have he : x = (1 : ResidueField R) ⊗ₜ[R] f := e.injective <| hf.symm.trans <|
-    (TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul (maximalIdeal R) f).symm
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  have hdvd (n : ℕ) : π ∣ qExpansionCoeffCharIntegralₗ R n f := by
-    have h := congrArg (PowerSeries.coeff n) hx
-    simpa [he, hπ.maximalIdeal_eq, Ideal.mem_span_singleton] using h
-  have hm : f ∈ maximalIdeal R • (⊤ : Submodule R (charIntegral R k χ)) := by
-    rw [hπ.maximalIdeal_eq, Submodule.ideal_span_singleton_smul]
-    exact (mem_smul_top_charIntegral_iff R f hπ.ne_zero).mpr hdvd
-  exact e.injective (hf.symm.trans (((Submodule.Quotient.mk_eq_zero _).mpr hm).trans
-    (map_zero e).symm))
+    Function.Injective (qExpansionCharBaseChangeₗ (k := k) (χ := χ) R (ResidueField R)) :=
+  qExpansionCharBaseChangeₗ_injective_quotient R (maximalIdeal R)
 
 end Reduction
 
