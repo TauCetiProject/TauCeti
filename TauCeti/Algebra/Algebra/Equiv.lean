@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import TauCeti.Logic.Function.Iterate
@@ -17,7 +18,9 @@ The underlying ring automorphism of an algebra automorphism turns the identity a
 `A ≃ₐ[R] A` into the identity and composition of ring equivalences
 (`AlgEquiv.toRingEquiv_one`, `AlgEquiv.toRingEquiv_mul`, `AlgEquiv.toRingEquiv_pow`,
 `AlgEquiv.toRingEquiv_pow_eq_one`, `AlgEquiv.orderOf_toRingEquiv`). For inverses, Mathlib's
-`AlgEquiv.aut_inv` and `AlgEquiv.symm_toRingEquiv` already apply. An algebra with no nontrivial
+`AlgEquiv.aut_inv` and `AlgEquiv.symm_toRingEquiv` already apply.
+`AlgEquiv.toRingHom_commutatorElement` computes the ring map of a commutator.
+An algebra with no nontrivial
 automorphisms admits at most one isomorphism from any algebra
 (`AlgEquiv.subsingleton_of_subsingleton_aut`). A group homomorphism into the algebra
 endomorphisms, lifted to the automorphisms through `AlgEquiv.algHomUnitsEquiv`, still acts by the
@@ -53,6 +56,16 @@ variable {R A : Type*} [CommSemiring R]
 section Semiring
 
 variable [Semiring A] [Algebra R A]
+
+open scoped commutatorElement in
+/-- The underlying ring map of a commutator composes the four factors from right to left. -/
+theorem toRingHom_commutatorElement {R A : Type*} [NonAssocSemiring A] [SMul R A]
+    (X Y : A ≃ₐ[R] A) :
+    (⁅X, Y⁆ : A ≃ₐ[R] A).toRingHom =
+      X.toRingHom.comp (Y.toRingHom.comp (X.symm.toRingHom.comp Y.symm.toRingHom)) := by
+  ext a
+  simp only [commutatorElement_def, AlgEquiv.aut_inv, RingHom.comp_apply,
+    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, AlgEquiv.mul_apply]
 
 /-- `n` steps of an algebra automorphism `σ` cancel `n` steps of `σ⁻¹`: the form of
 `Equiv.iterate_apply_iterate_symm_apply` that `simp` and `rw` find for `σ`. -/
