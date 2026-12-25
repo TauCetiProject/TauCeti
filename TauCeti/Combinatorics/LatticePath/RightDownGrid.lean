@@ -28,7 +28,9 @@ between the reflected endpoints, with the reflected vertices
 finitely many paths from `u` to `v`, and their number is a binomial coefficient
 (`TauCeti.RightDownGrid.card_path`). A path from `u` to `v` exists exactly when `v` is weakly to the
 right of and below `u` (`TauCeti.RightDownGrid.nonempty_path_iff`), and its length is the difference
-of the levels `x - y` of its endpoints (`TauCeti.RightDownGrid.level_eq_add_length`).
+of the levels `x - y` of its endpoints (`TauCeti.RightDownGrid.level_eq_add_length`). A path that
+starts weakly left of and below another and ends weakly right of and above it meets it
+(`TauCeti.RightDownGrid.exists_mem_vertices_of_crossing`), by the crossing step for lattice paths.
 
 Give a right step at height `j` the weight `x_j` and a down step the weight `1`
 (`TauCeti.RightDownGrid.stepWeight`). The weight of a path is then the product of the `x_k` over the
@@ -236,6 +238,20 @@ theorem card_path (u v : RightDownGrid) :
     Nat.card (Path u v) = latticePathCount ((v.x : ℤ) - u.x) ((u.y : ℤ) - v.y) := by
   rw [Nat.card_congr (pathEquiv u v), LatticeQuiver.card_path_eq_latticePathCount]
   simp only [toLatticeQuiver_obj, neg_sub_neg]
+
+/-- **Crossing paths meet.** A path `p` that starts weakly left of and below the start of a path
+`q` and ends weakly right of and above the end of `q` shares a vertex with `q`. -/
+theorem exists_mem_vertices_of_crossing {u' v' : RightDownGrid} (p : Path u v) (q : Path u' v')
+    (hstartX : u.x ≤ u'.x) (hstartY : u.y ≤ u'.y) (hfinishX : v'.x ≤ v.x)
+    (hfinishY : v'.y ≤ v.y) : ∃ z ∈ p.vertices, z ∈ q.vertices := by
+  -- Under the reflection, `q` starts weakly south-east of `p` and ends weakly north-west of it.
+  obtain ⟨w, hwq, hwp⟩ := LatticeQuiver.exists_mem_vertices_of_crossing
+    (toLatticeQuiver.mapPath q) (toLatticeQuiver.mapPath p) (by simpa using hstartX)
+    (by simpa using hstartY) (by simpa using hfinishX) (by simpa using hfinishY)
+  rw [Prefunctor.vertices_mapPath, List.mem_map] at hwq hwp
+  obtain ⟨z, hzp, rfl⟩ := hwp
+  obtain ⟨z', hzq, hz⟩ := hwq
+  exact ⟨z, hzp, toLatticeQuiver_obj_injective hz ▸ hzq⟩
 
 section Weight
 
