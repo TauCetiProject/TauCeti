@@ -171,7 +171,8 @@ def coinducedForm (M : ℕ) [NeZero M] (k : ℤ)
     rw [hγ, linearMap_vslash]
     ⟩
 
-/-- Each group coordinate of the coinduced form is the corresponding slash translate of the scaled form. -/
+/-- Each group coordinate of the coinduced form is the corresponding slash translate
+of the scaled form. -/
 @[simp]
 theorem coinducedForm_apply (M : ℕ) [NeZero M] (k : ℤ)
     (ρ : Representation ℂ SL(2, ℤ) V) (F : ℍ → V)
