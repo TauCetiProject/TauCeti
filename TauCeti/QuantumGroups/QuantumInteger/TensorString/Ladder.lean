@@ -64,7 +64,7 @@ There are two applications, for a generic parameter `q`. Lusztig's generators ac
   `TauCeti.IsTensorStringRaising.dividedPower_extremalVector_eq_zero`: the strings through the
   extremal vectors.
 * `TauCeti.IsTensorStringRaising.dividedPower_E_dividedPower`: the divided powers of `E` on the
-  last vector of such a string.
+  vectors of such a string.
 * `TauCeti.IsTensorStringRaising.exists_eq_smul`: the last vector is a multiple of an extremal
   vector of the flipped family, by a nonzero scalar.
 
@@ -423,30 +423,28 @@ theorem E_dividedPower_succ (h : IsTensorStringRaising Q m p F)
   E_dividedPower_succ_of hn
     (h.E_F_dividedPower h' hm hkl hkm (quantumFactorial_ne_zero_of_le n.le_succ hn))
 
-/-- `E^(j) F^(N) w_k = F^(N - j) w_k` for `N = l + m - 2k` and `j ≤ N`, if `[m]!` and `[N]!`
-are nonzero, `k ≤ l` and `k ≤ m`. In the statement `N = i + j`. -/
+/-- `E^(j) F^(i+j) w_k = [l + m - 2k - i choose j] F^(i) w_k` for `i ≤ l + m - 2k`, if `[m]!` and
+`[i + j]!` are nonzero, `k ≤ l` and `k ≤ m`. For `i + j > l + m - 2k` both sides are zero. -/
 theorem dividedPower_E_dividedPower (h : IsTensorStringRaising Q m p F)
     (h' : IsTensorStringLowering Q l m p E) (hm : quantumFactorial Q m ≠ 0)
-    (hkl : k ≤ l) (hkm : k ≤ m) {i j : ℕ} (hN : quantumFactorial Q (i + j) ≠ 0)
-    (hij : i + j + 2 * k = l + m) :
+    (hkl : k ≤ l) (hkm : k ≤ m) {i j : ℕ} (hij : quantumFactorial Q (i + j) ≠ 0)
+    (hi : i + 2 * k ≤ l + m) :
     quantumDividedPower Q E j (quantumDividedPower Q F (i + j) (extremalVector Q l m k p)) =
-      quantumDividedPower Q F i (extremalVector Q l m k p) := by
-  suffices H : ∀ r i', i' + r = i + j → quantumDividedPower Q E r
-      (quantumDividedPower Q F (i + j) (extremalVector Q l m k p)) =
-        quantumDividedPower Q F i' (extremalVector Q l m k p) from H j i rfl
-  intro r
-  induction r with
-  | zero =>
-    intro i' hi'
-    rw [quantumDividedPower_zero, one_apply_eq_self, ← hi', add_zero]
-  | succ r ih =>
-    intro i' hi'
-    have hr : quantumFactorial Q (r + 1) ≠ 0 := quantumFactorial_ne_zero_of_le (by omega) hN
-    refine smul_right_injective P (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hr) ?_
+      quantumBinomial Q (l + m - 2 * k - i) j •
+        quantumDividedPower Q F i (extremalVector Q l m k p) := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    have hj : quantumFactorial Q (j + 1) ≠ 0 := quantumFactorial_ne_zero_of_le (by omega) hij
+    refine smul_right_injective P (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hj) ?_
     beta_reduce
-    rw [smul_dividedPower_succ_apply hr, ih (i' + 1) (by omega),
-      h.E_dividedPower_succ h' hm hkl hkm (quantumFactorial_ne_zero_of_le (by omega) hN)]
-    congr 2
+    -- `[j + 1] E^(j+1) = E^(j) E`, and `E` maps `F^(i+j+1) w_k` to a multiple of `F^(i+j) w_k`.
+    rw [← LinearMap.smul_apply, ← quantumDividedPower_mul_self E hj, mul_apply_eq_comp, ← add_assoc,
+      h.E_dividedPower_succ h' hm hkl hkm hij, map_smul,
+      ih (quantumFactorial_ne_zero_of_le (by omega) hij), smul_smul, smul_smul,
+      mul_comm (quantumInteger Q ((j : ℤ) + 1)), quantumBinomial_succ_right_eq,
+      mul_comm]
+    congr 3
     omega
 
 /-- If `F` kills `∑_(b ≤ k) d_b p (k - b) b`, the vectors `p (k + 1 - b) b` with `b ≤ k + 1` are
@@ -668,7 +666,8 @@ private theorem exists_eq_smul_of_isTensorLadder (h : IsTensorLadder Q l m p F E
   -- `E^(N)` maps the last vector back to `w_k`, which is not zero.
   have h1 := h.raising.dividedPower_E_dividedPower h.lowering hm hkl hkm (i := 0)
     (j := m - k + (l - k)) (by rwa [zero_add]) (by omega)
-  rw [zero_add, hc, h0, zero_smul, map_zero, quantumDividedPower_zero, one_apply_eq_self] at h1
+  rw [zero_add, hc, h0, zero_smul, map_zero, quantumDividedPower_zero, one_apply_eq_self,
+    show l + m - 2 * k - 0 = m - k + (l - k) by omega, quantumBinomial_self, one_smul] at h1
   exact h.linearIndepOn.extremalVector_ne_zero_of_le hkl h1.symm
 
 end IsTensorLadder
