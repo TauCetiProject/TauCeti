@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Modular
 public import Mathlib.NumberTheory.ModularForms.SlashInvariantForms
 import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Forced zeros at the elliptic points `i` and `ρ`
@@ -52,9 +53,8 @@ Only the identity at the fixed point is required. -/
 theorem apply_I_eq_zero_of_slash_apply_eq {k : ℤ} {f : ℍ → ℂ}
     (h : (f ∣[k] S) I = f I) (hk : ¬ (4 : ℤ) ∣ k) : f I = 0 := by
   have hSI : S • I = I := stabilizer_I.mpr (by simp)
-  rw [ModularForm.SL_slash_apply, hSI] at h
-  change f I * denom (mapGL ℝ S) I ^ (-k) = f I at h
-  rw [denom_S_I] at h
+  rw [ModularForm.SL_slash_apply, hSI, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
+    denom_S_I] at h
   by_contra hf
   have hpow : Complex.I ^ (-k) = 1 := (mul_eq_left₀ hf).mp h
   exact hk (by
@@ -66,9 +66,8 @@ Only the identity at the fixed point is required. -/
 theorem apply_ρ_eq_zero_of_slash_apply_eq {k : ℤ} {f : ℍ → ℂ}
     (h : (f ∣[k] (S * T)) ρ = f ρ) (hk : ¬ (6 : ℤ) ∣ k) : f ρ = 0 := by
   have hSTρ : (S * T) • ρ = ρ := stabilizer_ρ.mpr (by simp)
-  rw [ModularForm.SL_slash_apply, hSTρ] at h
-  change f ρ * denom (mapGL ℝ (S * T)) ρ ^ (-k) = f ρ at h
-  rw [denom_S_mul_T_ρ] at h
+  rw [ModularForm.SL_slash_apply, hSTρ, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
+    denom_S_mul_T_ρ] at h
   by_contra hf
   have hpow : ((ρ : ℂ) + 1) ^ (-k) = 1 := (mul_eq_left₀ hf).mp h
   exact hk (by
@@ -81,7 +80,7 @@ theorem apply_I_eq_zero_of_not_dvd {F : Type*} [FunLike F ℍ ℂ] {Γ : Subgrou
     {k : ℤ} [SlashInvariantFormClass F Γ k] (hS : mapGL ℝ S ∈ Γ) (f : F)
     (hk : ¬ (4 : ℤ) ∣ k) : f I = 0 := by
   apply apply_I_eq_zero_of_slash_apply_eq (hk := hk)
-  change ((f : ℍ → ℂ) ∣[k] (mapGL ℝ S)) I = f I
+  rw [ModularForm.SL_slash, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL]
   exact congrFun (SlashInvariantFormClass.slash_action_eq f _ hS) I
 
 /-- A form of weight `k` for a group containing `S * T` vanishes at the elliptic point `ρ`
@@ -90,7 +89,7 @@ theorem apply_ρ_eq_zero_of_not_dvd {F : Type*} [FunLike F ℍ ℂ] {Γ : Subgro
     {k : ℤ} [SlashInvariantFormClass F Γ k] (hST : mapGL ℝ (S * T) ∈ Γ)
     (f : F) (hk : ¬ (6 : ℤ) ∣ k) : f ρ = 0 := by
   apply apply_ρ_eq_zero_of_slash_apply_eq (hk := hk)
-  change ((f : ℍ → ℂ) ∣[k] (mapGL ℝ (S * T))) ρ = f ρ
+  rw [ModularForm.SL_slash, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL]
   exact congrFun (SlashInvariantFormClass.slash_action_eq f _ hST) ρ
 
 end TauCeti.ModularForm
