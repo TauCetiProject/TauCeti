@@ -7,8 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
+public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.Module.GradedModule.Internal
-import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.LinearIndependent.DividedPowerWord
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
@@ -58,9 +58,10 @@ For every `v`, the highest vector `weylLatticeHighestVector` of `V_A(λ)` is kil
 
 When `A → K` is injective, `V(λ)` and so each `V_A(λ)_μ` is torsion-free over `A`, and for `λ`
 dominant `V_A(λ)_λ` is free of rank one on `v_λ` (`weylLatticeHighestPieceEquiv`), with coordinate
-functional `weylLatticeHighestCoordinate` on `V_A(λ)`. When `K` is the
-field of fractions of `A`, `K ⊗_A V_A(λ) ≅ V(λ)` (`weylLatticeBaseChangeEquiv`). For every
-commutative `A`-algebra `R`, `R ⊗_A V_A(λ)` is an `R ⊗_A U_A`-module by
+functional `weylLatticeHighestCoordinate` on `V_A(λ)`: its value at `w`, times `v_λ`, is the
+component of `w` of weight `λ` (`weylLatticeHighestCoordinate_smul_weylLatticeHighestVector`). When
+`K` is the field of fractions of `A`, `K ⊗_A V_A(λ) ≅ V(λ)` (`weylLatticeBaseChangeEquiv`). For
+every commutative `A`-algebra `R`, `R ⊗_A V_A(λ)` is an `R ⊗_A U_A`-module by
 `TauCeti.CentralBaseChange.module`.
 
 Checks: `V_A(0) = A v_0` for every `K` (`weylLattice_zero`). When `A → K` is injective, `U_A` acts
@@ -421,7 +422,8 @@ theorem mem_weylLatticeGrading_piece (hv : IsGenericQuantumParameter v) {mu : X}
     Submodule.coe_subtype]
   exact and_iff_right w.property
 
-theorem highestVector_mem_weylLatticeGrading_piece (hv : IsGenericQuantumParameter v) :
+/-- `v_λ` lies in the degree-`λ` piece of `V_A(λ)`. -/
+theorem weylLatticeHighestVector_mem_weylLatticeGrading_piece (hv : IsGenericQuantumParameter v) :
     weylLatticeHighestVector D K lam ∈ (weylLatticeGrading D lam hv).piece lam :=
   (mem_weylLatticeGrading_piece hv).mpr <| by
     rw [coe_weylLatticeHighestVector]
@@ -534,9 +536,25 @@ noncomputable def weylLatticeHighestCoordinate (hlam : D.IsDominant lam) :
 theorem weylLatticeHighestCoordinate_weylLatticeHighestVector (hlam : D.IsDominant lam) :
     weylLatticeHighestCoordinate D K hlam (weylLatticeHighestVector D K lam) = 1 := by
   rw [weylLatticeHighestCoordinate, LinearMap.comp_apply,
-    homogeneousProj_apply_of_mem _ (highestVector_mem_weylLatticeGrading_piece _),
+    homogeneousProj_apply_of_mem _ (weylLatticeHighestVector_mem_weylLatticeGrading_piece _),
     LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq]
   exact Subtype.ext (by rw [coe_weylLatticeHighestPieceEquiv_apply, one_smul])
+
+/-- The component of `w ∈ V_A(λ)` of weight `λ` is `weylLatticeHighestCoordinate D K hlam w • v_λ`.
+As `A v_λ` is free on `v_λ`, this determines the functional. -/
+theorem weylLatticeHighestCoordinate_smul_weylLatticeHighestVector (hlam : D.IsDominant lam)
+    (w : weylLattice D K lam) :
+    weylLatticeHighestCoordinate D K hlam w • weylLatticeHighestVector D K lam =
+      (homogeneousProj (𝒢).piece lam w : weylLattice D K lam) := by
+  rw [← coe_weylLatticeHighestPieceEquiv_apply hlam, weylLatticeHighestCoordinate,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+
+/-- `weylLatticeHighestCoordinate` vanishes on `V_A(λ)_μ` for `μ ≠ λ`. -/
+theorem weylLatticeHighestCoordinate_eq_zero_of_mem_weylLatticeGrading_piece
+    (hlam : D.IsDominant lam) {mu : X} (hmu : mu ≠ lam) {w : weylLattice D K lam}
+    (hw : w ∈ (𝒢).piece mu) : weylLatticeHighestCoordinate D K hlam w = 0 := by
+  rw [weylLatticeHighestCoordinate, LinearMap.comp_apply, homogeneousProj_apply_of_mem_ne _ hw hmu,
+    map_zero]
 
 end HighestPiece
 

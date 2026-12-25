@@ -15,11 +15,15 @@ import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 Let `A = ℤ[v, v⁻¹]` and let `V_A(λ) = U_A · v_λ` be the Weyl lattice in the highest-weight module
 `V(λ)` (`weylLattice`) over a field `K` over `A`. For a commutative `A`-algebra `R`, the scalar
 extension `R ⊗_A V_A(λ)` is a module over `R ⊗_A U_A` by `(r ⊗ x) (s ⊗ w) = r s ⊗ x w`
-(`CentralBaseChange.module`). When `v` is not a root of unity in `K`, this file computes the action
-of the generators of `U_A` on the images of the `R ⊗_A V_A(λ)_μ`, for the weight pieces `V_A(λ)_μ`
-of `weylLatticeGrading`. It also computes, for every `v`, their action on the highest vector
-`1 ⊗ v_λ`. For a field `R` and `K` the field of fractions of `A`, this module is the Weyl module of
-the specialized quantum group.
+(`CentralBaseChange.module`). For a field `R` and `K` the field of fractions of `A`, this module is,
+by definition, the Weyl module of the specialized quantum group.
+
+Let `V_A(λ)_μ` be the weight pieces of `weylLatticeGrading`. When `v` is not a root of unity in `K`,
+this file shows that `K_y` and the toral binomials act on the image of `R ⊗_A V_A(λ)_μ` by the
+images in `R` of the scalars by which they act on `V_A(λ)_μ`, and that `Eᵢ^(r)` and `Fᵢ^(r)` map it
+into the images for the weights `μ + r αᵢ` and `μ - r αᵢ`. For every `v`, it shows that `Eᵢ^(r)`
+kills the highest vector `1 ⊗ v_λ` for `r > 0`, and that `Fᵢ^(n)` kills it for
+`n > max(⟨λ, hᵢ⟩, 0)`.
 
 ## Main definitions
 
@@ -82,7 +86,8 @@ theorem one_tmul_weylLatticeHighestVector_mem_baseChange_weylLatticeGrading_piec
     (hv : IsGenericQuantumParameter v) :
     (1 : R) ⊗ₜ[ℤ[T;T⁻¹]] weylLatticeHighestVector D K lam ∈
       ((weylLatticeGrading D lam hv).piece lam).baseChange R :=
-  Submodule.tmul_mem_baseChange_of_mem _ (highestVector_mem_weylLatticeGrading_piece hv)
+  Submodule.tmul_mem_baseChange_of_mem _
+    (weylLatticeHighestVector_mem_weylLatticeGrading_piece hv)
 
 /-- `K_y` acts on `R ⊗ V_A(λ)_μ` by the image of `v^⟨μ, y⟩`. -/
 theorem one_tmul_k_smul_of_mem_baseChange_weylLatticeGrading_piece
