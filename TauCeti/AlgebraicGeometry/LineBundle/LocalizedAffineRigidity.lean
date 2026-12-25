@@ -10,7 +10,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.Affine.Nonvanishing
 import TauCeti.AlgebraicGeometry.LineBundle.SectionRigidity
 public import TauCeti.AlgebraicGeometry.Scheme.AffinePointSection
 import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
-public import TauCeti.AlgebraicGeometry.Scheme.SectionsBaseChange
+public import TauCeti.AlgebraicGeometry.Scheme.Sections.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.MvPolynomial.Localization.Basic
 import TauCeti.RingTheory.TensorProduct.LocalizationPolynomial
