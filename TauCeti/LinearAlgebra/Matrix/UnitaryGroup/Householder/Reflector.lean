@@ -36,10 +36,10 @@ Householder reduction to Hessenberg form repeats column by column.
 * `Matrix.unitaryGroupOf.exists_reflection_mulVec_eq_add_single`: for a set `s` of indices
   containing `i₀`, some reflector in a vector supported in `s` maps the entries of `x` in `s` to
   a multiple `γ` of the `i₀`-th coordinate vector, with `|γ|² = ∑_{i ∈ s} |x i|²`, and keeps the
-  other entries.
+  other entries; its direction agrees with `x` on `s` off `i₀`.
 * `Matrix.unitaryGroupOf.exists_reflection_mulVec_eq_single`: the case of all indices, in which
   some reflector maps `x` to a multiple `γ` of the `i₀`-th coordinate vector, with
-  `|γ|² = ‖x‖₂²`.
+  `|γ|² = ‖x‖₂²`, and its direction agrees with `x` off `i₀`.
 
 ## References
 
@@ -102,13 +102,14 @@ theorem reflection_add_smul_single_mulVec {x : n → 𝕜} {i₀ : n} {ω : 𝕜
 /-- **Householder reflectors zero out a block of coordinates.** For a vector `x`, a finite set
 `s` of indices and `i₀ ∈ s`, some reflector in a vector `v` supported in `s` replaces the entries
 of `x` with index in `s` by those of a multiple `γ` of the `i₀`-th coordinate vector, with
-`|γ|² = ∑_{i ∈ s} |x i|²`, and keeps the other entries of `x`. -/
+`|γ|² = ∑_{i ∈ s} |x i|²`, and keeps the other entries of `x`. The direction `v`
+agrees with `x` on `s` off `i₀`. -/
 theorem exists_reflection_mulVec_eq_add_single (x : n → 𝕜) {s : Finset n} {i₀ : n}
     (hi₀ : i₀ ∈ s) :
     ∃ (v : n → 𝕜) (γ : 𝕜), (∀ i ∉ s, v i = 0) ∧
       ((reflection (isHermitian_one (α := 𝕜)) v : GL n 𝕜) : Matrix n n 𝕜) *ᵥ x =
         (fun i ↦ if i ∈ s then 0 else x i) + Pi.single i₀ γ ∧
-      ‖γ‖ ^ 2 = ∑ i ∈ s, ‖x i‖ ^ 2 := by
+      ‖γ‖ ^ 2 = ∑ i ∈ s, ‖x i‖ ^ 2 ∧ ∀ i ∈ s, i ≠ i₀ → v i = x i := by
   -- Split `x = y + z` into its entries `y` in `s` and `z` outside `s`, and reflect `y`.
   obtain ⟨c, hc, hcx⟩ := RCLike.exists_norm_eq_mul_self (if i₀ ∈ s then x i₀ else 0)
   have hω : star (star c) * star c = 1 := by
@@ -121,7 +122,8 @@ theorem exists_reflection_mulVec_eq_add_single (x : n → 𝕜) {s : Finset n} {
   rw [hsum] at hy
   refine ⟨(fun i ↦ if i ∈ s then x i else 0) +
     (star c * Real.sqrt (∑ i ∈ s, ‖x i‖ ^ 2)) • Pi.single i₀ 1,
-    -(star c * Real.sqrt (∑ i ∈ s, ‖x i‖ ^ 2)), fun i hi ↦ ?_, ?_, ?_⟩
+    -(star c * Real.sqrt (∑ i ∈ s, ‖x i‖ ^ 2)), fun i hi ↦ ?_, ?_, ?_,
+    fun i hi hii₀ ↦ by simp [hi, hii₀]⟩
   · have hii₀ : i ≠ i₀ := fun h ↦ hi (h ▸ hi₀)
     simp [hi, hii₀]
   · have hxyz : x = (fun i ↦ if i ∈ s then x i else 0) + fun i ↦ if i ∈ s then 0 else x i := by
@@ -140,12 +142,13 @@ theorem exists_reflection_mulVec_eq_add_single (x : n → 𝕜) {s : Finset n} {
 
 /-- **Householder reflectors introduce zeros.** For every vector `x` and index `i₀`, some
 Householder reflector maps `x` to a multiple `γ` of the `i₀`-th coordinate vector, with
-`|γ|² = ‖x‖₂²`. -/
+`|γ|² = ‖x‖₂²`. Its direction `v` agrees with `x` off `i₀`, so it vanishes wherever `x` does,
+except possibly at `i₀`. -/
 theorem exists_reflection_mulVec_eq_single (x : n → 𝕜) (i₀ : n) :
     ∃ (v : n → 𝕜) (γ : 𝕜),
       ((reflection (isHermitian_one (α := 𝕜)) v : GL n 𝕜) : Matrix n n 𝕜) *ᵥ x = Pi.single i₀ γ ∧
-        ‖γ‖ ^ 2 = ∑ i, ‖x i‖ ^ 2 := by
-  obtain ⟨v, γ, -, hv, hγ⟩ := exists_reflection_mulVec_eq_add_single x (Finset.mem_univ i₀)
-  exact ⟨v, γ, by simpa [← Pi.zero_def] using hv, hγ⟩
+        ‖γ‖ ^ 2 = ∑ i, ‖x i‖ ^ 2 ∧ ∀ i, i ≠ i₀ → v i = x i := by
+  obtain ⟨v, γ, -, hv, hγ, hvx⟩ := exists_reflection_mulVec_eq_add_single x (Finset.mem_univ i₀)
+  exact ⟨v, γ, by simpa [← Pi.zero_def] using hv, hγ, fun i ↦ hvx i (Finset.mem_univ i)⟩
 
 end Matrix.unitaryGroupOf
