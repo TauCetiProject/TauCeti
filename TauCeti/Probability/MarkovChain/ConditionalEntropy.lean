@@ -20,14 +20,14 @@ the Markov property, the future after time `n` carries no information about the 
 `X n`. This file records the consequence for conditional entropies
 (`TauCeti.condExpCountablePartitionEntropy`):
 
-* `TauCeti.Probability.condExpCountablePartitionEntropy_markovChainLaw_of_le_comap_shift_iterate`:
-  for every σ-algebra `m` between that of `X n` and that of the future path `(X (n + k))ₖ`,
-  `H(a | m) = H(a | X n)`. Taking `m` to be the future σ-algebra gives
+* `MeasureTheory.Measure.condExpCountablePartitionEntropy_markovChainLaw_of_le_comap_shift_iterate`
+  says that for every σ-algebra `m` between that of `X n` and that of the future path
+  `(X (n + k))ₖ`, `H(a | m) = H(a | X n)`. Taking `m` to be the future σ-algebra gives
   `H(a | X j, j ≥ n) = H(a | X n)`.
-* `TauCeti.Probability.condExpCountablePartitionEntropy_sup_pathTail_markovChainLaw`: the case
+* `MeasureTheory.Measure.condExpCountablePartitionEntropy_sup_pathTail_markovChainLaw`: the case
   of `X n` together with the tail σ-algebra, `H(a | X n, 𝒯) = H(a | X n)`.
-* `TauCeti.Probability.tendsto_condExpCountablePartitionEntropy_comap_eval_markovChainLaw`: for a
-  label of the history up to some time `k` with finite entropy, `H(a | X n) → H(a | 𝒯)` as
+* `MeasureTheory.Measure.tendsto_condExpCountablePartitionEntropy_comap_eval_markovChainLaw`:
+  for a label of the history up to some time `k` with finite entropy, `H(a | X n) → H(a | 𝒯)` as
   `n → ∞`, where `𝒯` is the tail σ-algebra.
 
 These are the steps through which the entropy of a random walk is related to its tail
@@ -44,10 +44,10 @@ state.
 
 public section
 
-open MeasureTheory ProbabilityTheory Filter
+open MeasureTheory ProbabilityTheory Filter TauCeti TauCeti.Probability
 open scoped ENNReal Topology
 
-namespace TauCeti.Probability
+namespace MeasureTheory.Measure
 
 variable {α ι : Type*} [MeasurableSpace α] [Countable ι] (ν : Measure α) (κ : Kernel α α)
   [IsMarkovKernel κ]
@@ -79,7 +79,7 @@ theorem condExpCountablePartitionEntropy_sup_pathTail_markovChainLaw [IsFiniteMe
         (MeasurableSpace.comap (fun x : ℕ → α => x n) inferInstance ⊔ pathTail α) a =
       condExpCountablePartitionEntropy (markovChainLaw ν κ)
         (MeasurableSpace.comap (fun x : ℕ → α => x n) inferInstance) a := by
-  refine condExpCountablePartitionEntropy_markovChainLaw_of_le_comap_shift_iterate ν κ
+  refine Measure.condExpCountablePartitionEntropy_markovChainLaw_of_le_comap_shift_iterate ν κ
     le_sup_left (sup_le ?_ ?_) ha
   · rw [← tailFamily_coord_eq_comap_shift_iterate]
     exact (measurable_tailFamily_of_le (X := fun k (x : ℕ → α) => x k) le_rfl).comap_le
@@ -106,9 +106,9 @@ theorem tendsto_condExpCountablePartitionEntropy_comap_eval_markovChainLaw
   rw [← pathTail_eq_iInf_comap_shift_iterate] at h
   refine h.congr' ?_
   filter_upwards [eventually_ge_atTop k] with n hn
-  refine condExpCountablePartitionEntropy_markovChainLaw_of_le_comap_shift_iterate ν κ ?_ le_rfl
-    fun i => Filtration.piLE.mono hn _ (ha i)
+  refine Measure.condExpCountablePartitionEntropy_markovChainLaw_of_le_comap_shift_iterate ν κ ?_
+    le_rfl fun i => Filtration.piLE.mono hn _ (ha i)
   rw [← tailFamily_coord_eq_comap_shift_iterate]
   exact (measurable_tailFamily_of_le (X := fun k (x : ℕ → α) => x k) le_rfl).comap_le
 
-end TauCeti.Probability
+end MeasureTheory.Measure
