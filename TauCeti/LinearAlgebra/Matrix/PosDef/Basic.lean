@@ -424,7 +424,7 @@ theorem posDef_iff_forall_fiber {R m ι : Type*} [Ring R] [PartialOrder R]
     (hM : ∀ i j, b i ≠ b j → M i j = 0) :
     M.PosDef ↔ ∀ c, (M.submatrix (Subtype.val : {i // b i = c} → m) Subtype.val).PosDef := by
   classical
-  conv_lhs => rw [← reindex_blockDiagonal'_toSquareBlock M hM, reindex_apply]
+  conv_lhs => rw [← reindex_blockDiagonal'_toBlock_eq_iff.2 hM, reindex_apply]
   rw [posDef_submatrix_equiv, posDef_blockDiagonal'_iff]
 
 end Block
