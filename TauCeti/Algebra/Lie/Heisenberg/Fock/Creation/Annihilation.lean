@@ -11,6 +11,10 @@ public import TauCeti.RingTheory.PowerSeries.Exp.Subst
 
 /-!
 # Strictly positive modes and the creation exponential
+
+The mode `u(n+1)` acts on the creation exponential by multiplication by the scalar
+monomial `B u h * z^(n+1)`. This supplies the scalar in the oscillator field's
+positive-mode commutator.
 -/
 
 public section

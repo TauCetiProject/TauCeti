@@ -5,17 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Creation.Translation
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Creation.Translation.Basic
 public import TauCeti.RingTheory.PowerSeries.Derivation.MapCoeffs
 
 /-!
 # Coefficientwise translation of the full creation exponential
 
-A coefficient derivation satisfies the creation exponential chain rule by the canonical
-uniqueness theorem for formal differential equations. Fock translation then gives the
-formal derivative minus multiplication by the creation generator `ι (single 0 h)`,
-i.e. the mode `h(-1)`, in every coefficient. The mode `h(0)` acts by zero on this
-Fock space.
+Coefficientwise Fock translation of the creation exponential is its formal derivative
+minus multiplication by the creation generator `ι (single 0 h)`, the mode `h(-1)`.
+This identity supplies the creation contribution to the oscillator field's translation law.
 -/
 
 public section

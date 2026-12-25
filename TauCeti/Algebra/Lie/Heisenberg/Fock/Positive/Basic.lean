@@ -110,17 +110,14 @@ def positiveExponentialExtend (B : LinearMap.BilinForm R H) (h : H) :
 theorem positiveExponentialExtend_C (B : LinearMap.BilinForm R H)
     (h : H) (p : HeisenbergFockSpace R H) :
     positiveExponentialExtend B h (Polynomial.C p) = positiveExponential B h p := by
-  -- Expose eval₂AlgHom function projection as Polynomial.eval₂.
-  change Polynomial.eval₂ (positiveExponential B h).toRingHom Polynomial.X _ = _
-  simp
+  simp only [positiveExponentialExtend, Polynomial.eval₂AlgHom_apply, Polynomial.eval₂_C,
+    AlgHom.coe_toRingHom]
 
 /-- The coefficient extension fixes the inverse variable. -/
 @[simp]
 theorem positiveExponentialExtend_X (B : LinearMap.BilinForm R H) (h : H) :
     positiveExponentialExtend B h Polynomial.X = Polynomial.X := by
-  -- Expose eval₂AlgHom function projection as Polynomial.eval₂.
-  change Polynomial.eval₂ (positiveExponential B h).toRingHom Polynomial.X _ = _
-  simp
+  rw [positiveExponentialExtend, Polynomial.eval₂AlgHom_apply, Polynomial.eval₂_X]
 
 /-- Adding charges composes the full positive factors, with the inverse variable fixed. -/
 theorem positiveExponential_add (B : LinearMap.BilinForm R H) (h k : H) :

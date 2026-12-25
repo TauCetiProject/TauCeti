@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Oscillator.Basic
-public import TauCeti.Algebra.Lie.Heisenberg.Fock.Creation.TranslationExponential
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Creation.Translation.Exponential
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Positive.Laurent.Translation
 public import TauCeti.RingTheory.HahnSeries.Derivation
 public import TauCeti.RingTheory.LaurentSeries.Basic

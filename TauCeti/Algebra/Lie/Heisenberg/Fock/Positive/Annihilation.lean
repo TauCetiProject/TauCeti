@@ -10,6 +10,10 @@ public import TauCeti.RingTheory.Derivation.MapCoeffs
 
 /-!
 # Strictly positive modes and the polynomial annihilation factor
+
+Strictly positive modes commute with the annihilation factor written as a polynomial
+in the inverse variable. This factor therefore contributes no term to the oscillator
+field's positive-mode commutator.
 -/
 
 public section

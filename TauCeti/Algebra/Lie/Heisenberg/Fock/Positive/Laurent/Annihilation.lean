@@ -10,6 +10,10 @@ public import TauCeti.Algebra.Lie.Heisenberg.Fock.Positive.Annihilation
 
 /-!
 # Strictly positive modes and the Laurent annihilation factor
+
+Strictly positive modes commute with every Laurent coefficient of the annihilation
+factor. This gives the vanishing contribution of this factor to the oscillator field's
+positive-mode commutator in Laurent series form.
 -/
 
 public section

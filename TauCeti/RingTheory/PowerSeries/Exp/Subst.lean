@@ -48,6 +48,8 @@ The universal case `exp (X₀ + X₁) = exp X₀ * exp X₁` in two variables is
   and `f′ = g′ f` is `exp g`. Here the coefficients of `g` lie in any algebra over the
   `ℚ`-algebra `A`, which need not itself carry a `ℚ`-algebra structure; this is how the
   exponential formulas for generating functions over a ring of symmetric functions are stated.
+* `Derivation.mapCoeffsPowerSeries_subst_exp`: the coefficientwise chain rule
+  `D (exp g) = D g * exp g` for a series `g` with zero constant coefficient.
 
 ## Provenance
 
@@ -235,7 +237,9 @@ theorem eq_subst_exp_of_derivative_eq_mul {f g : S⟦X⟧} (hg : constantCoeff g
     (by rw [hf, constantCoeff_subst_exp hg]) (by rw [one_mul, h])
     (by rw [one_mul, derivative_subst_exp hsub])
 
-/-- A coefficient derivation differentiates a substituted exponential by the chain rule. -/
+/-- For `g` with zero constant coefficient, applying `D` coefficientwise gives
+`D (exp g) = D g * exp g`, where `exp g` is `(exp A).subst g`. The coefficients
+of `g` lie in any algebra `S` over the `ℚ`-algebra `A`. -/
 theorem _root_.Derivation.mapCoeffsPowerSeries_subst_exp {R : Type*} [CommSemiring R] [Algebra R S]
     (D : Derivation R S S) {g : S⟦X⟧} (hg : constantCoeff g = 0) :
     D.mapCoeffsPowerSeries ((exp A).subst g) =

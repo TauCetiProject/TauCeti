@@ -319,10 +319,8 @@ theorem ofPowerSeries_mapCoeffsPowerSeries (D : Derivation R A A) (f : PowerSeri
     (HahnSeries.ofPowerSeries ℤ A f).map D.toLinearMap =
       HahnSeries.ofPowerSeries ℤ A (D.mapCoeffsPowerSeries f) := by
   ext k
-  -- The ofPowerSeries embedding is the Laurent coercion; both use the same coefficient function.
-  change D ((f : LaurentSeries A).coeff k) =
-    ((D.mapCoeffsPowerSeries f : PowerSeries A) : LaurentSeries A).coeff k
-  simp only [PowerSeries.coeff_coe, coeff_mapCoeffsPowerSeries]
+  simp only [HahnSeries.map_coeff, Derivation.coeFn_coe, PowerSeries.coeff_coe,
+    coeff_mapCoeffsPowerSeries]
   split_ifs <;> simp
 
 end Derivation
