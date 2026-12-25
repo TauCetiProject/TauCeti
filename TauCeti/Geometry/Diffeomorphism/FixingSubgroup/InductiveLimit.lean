@@ -34,8 +34,9 @@ The properties expected of an inductive limit topology hold.
 
 * **Stages keep their topology.** Every stage is embedded in `G` with its weak Whitney topology
   (`Diffeomorph.isEmbedding_compactSupportStage`), and `G` is Hausdorff
-  (`Diffeomorph.t2Space_compactSupportTopology`). Both follow by comparison with the group topology
-  induced by `f ↦ (f, f⁻¹)` from the weak Whitney topology of `C^n⟮I, M; I, M⟯`.
+  (`Diffeomorph.t2Space_compactSupportTopology`). Both follow by comparison with the weak
+  Whitney group topology on all diffeomorphisms (`Diffeomorph.weakWhitneyGroupTopology`), for which
+  the inclusion of `G` is continuous (`Diffeomorph.continuous_compactSupportTopology_subtypeVal`).
 * **Independence of the exhaustion.** The stages of any family of compact sets which is cofinal
   among the compact sets determine the topology
   (`Diffeomorph.continuous_compactSupportTopology_iff_of_cofinal`).
@@ -56,7 +57,7 @@ The properties expected of an inductive limit topology hold.
   instance in `TauCeti.DiffeomorphCompactSupport`.
 * `Diffeomorph.compactSupportGroupTopology G`: the same topology as a `GroupTopology`, the finest
   one making the inclusions of the stages continuous
-  (`Diffeomorph.compactSupportGroupTopology_le_iff`).
+  (`Diffeomorph.compactSupportGroupTopology_le_iff`, `Diffeomorph.compactSupportTopology_le_iff`).
 
 ## References
 
@@ -116,6 +117,11 @@ diffeomorphisms. -/
 def compactSupportTopology (G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)) : TopologicalSpace G :=
   (compactSupportGroupTopology G).toTopologicalSpace
 
+/-- The topology of the bundled group topology is the inductive limit topology. -/
+@[simp]
+theorem toTopologicalSpace_compactSupportGroupTopology (G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)) :
+    (compactSupportGroupTopology G).toTopologicalSpace = compactSupportTopology G := (rfl)
+
 scoped[TauCeti.DiffeomorphCompactSupport] attribute [instance] Diffeomorph.compactSupportTopology
 
 open scoped TauCeti.DiffeomorphCompactSupport
@@ -148,6 +154,15 @@ theorem compactSupportGroupTopology_le_iff {t : GroupTopology G} :
   refine GroupTopology.coinduced_le_iff.trans (continuous_sigma_iff.trans ?_)
   exact ⟨fun h K hK ↦ h ⟨K, hK⟩, fun h K ↦ h K K.isCompact⟩
 
+/-- The unbundled form of `Diffeomorph.compactSupportGroupTopology_le_iff`: a topology `t` for which
+`G` is a topological group is coarser than the inductive limit topology exactly when the inclusion
+of the stage at every compact set is continuous for `t`. -/
+theorem compactSupportTopology_le_iff {t : TopologicalSpace G} (ht : @IsTopologicalGroup G t _) :
+    compactSupportTopology G ≤ t ↔
+      ∀ K : Set M, IsCompact K → Continuous[_, t] (compactSupportStage G K) :=
+  GroupTopology.toTopologicalSpace_le.trans
+    (compactSupportGroupTopology_le_iff (t := ⟨t, ht⟩))
+
 /-- **The universal property.** A homomorphism from `G` to a topological group is continuous for
 the inductive limit topology exactly when its restriction to every stage is continuous for the weak
 Whitney topology. -/
@@ -176,54 +191,27 @@ theorem continuous_compactSupportTopology_iff_of_cofinal {ι : Type*} {K : ι �
 
 variable [LocallyCompactSpace E] [T2Space M]
 
-/-- A diffeomorphism in `G` and its inverse, as a pair of `C^n` self-maps. -/
-private def pairMap (G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)) (f : G) :
-    C^n⟮I, M; I, M⟯ × C^n⟮I, M; I, M⟯ :=
-  ((f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap, (f : M ≃ₘ^n⟮I, I⟯ M).symm.toContMDiffMap)
-
-omit [T2Space M] in
-private theorem isTopologicalGroup_induced_pairMap :
-    @IsTopologicalGroup G (.induced (pairMap G) inferInstance) _ := by
-  let _ : TopologicalSpace G := .induced (pairMap G) inferInstance
-  have hc : Continuous fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap :=
-    continuous_fst.comp (continuous_induced_dom (f := pairMap G))
-  have hs : Continuous fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).symm.toContMDiffMap :=
-    continuous_snd.comp (continuous_induced_dom (f := pairMap G))
-  have hcomp := ContMDiffMap.continuous_comp_manifoldWeakWhitney (I := I) (J := I) (I' := I)
-    (M := M) (N := M) (P := M) (n := n)
-  exact
-    { continuous_mul := continuous_induced_rng.2 <|
-        (hcomp.comp ((hc.comp continuous_fst).prodMk (hc.comp continuous_snd))).prodMk
-          (hcomp.comp ((hs.comp continuous_snd).prodMk (hs.comp continuous_fst)))
-      continuous_inv := continuous_induced_rng.2 (hs.prodMk hc) }
-
-/-- The group topology on `G` induced by `f ↦ (f, f⁻¹)` from the weak Whitney topology on
-`C^n⟮I, M; I, M⟯`. It is only used to bound the inductive limit topology from below. -/
-private def pairGroupTopology (G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)) : GroupTopology G where
-  toTopologicalSpace := .induced (pairMap G) inferInstance
-  toIsTopologicalGroup := isTopologicalGroup_induced_pairMap
-
-private theorem continuous_compactSupportStage_pairGroupTopology {K : Set M} (hK : IsCompact K) :
-    Continuous[_, (pairGroupTopology G).toTopologicalSpace] (compactSupportStage G K) := by
-  refine continuous_induced_rng.2 ?_
+variable (G) in
+/-- The inductive limit topology is finer than the topology which `G` inherits from the weak Whitney
+group topology on all diffeomorphisms: the inclusion of `G` is continuous. -/
+theorem continuous_compactSupportTopology_subtypeVal :
+    Continuous[_, weakWhitneyGroupTopology.toTopologicalSpace]
+      (Subtype.val : G → M ≃ₘ^n⟮I, I⟯ M) := by
+  let := (weakWhitneyGroupTopology (I := I) (M := M) (n := n)).toTopologicalSpace
+  have := (weakWhitneyGroupTopology (I := I) (M := M) (n := n)).toIsTopologicalGroup
+  refine (continuous_compactSupportTopology_iff G.subtype).2 fun K hK ↦
+    continuous_weakWhitneyGroupTopology_iff.2 ?_
   have := isTopologicalGroup_fixingSubgroup_compl (I := I) (n := n) hK
   have hc := (isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := n) Kᶜ).continuous
-  exact (hc.comp continuous_subtypeVal).prodMk (hc.comp (continuous_inv.comp continuous_subtypeVal))
-
-omit [T2Space M] in
-private theorem continuous_pairGroupTopology_toContMDiffMap :
-    Continuous[(pairGroupTopology G).toTopologicalSpace, _]
-      fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap := by
-  let _ : TopologicalSpace G := .induced (pairMap G) inferInstance
-  exact continuous_fst.comp (continuous_induced_dom (f := pairMap G))
+  exact ⟨hc.comp continuous_subtypeVal, hc.comp (continuous_inv.comp continuous_subtypeVal)⟩
 
 /-- The inductive limit topology is finer than the weak Whitney topology: the underlying `C^n` map
 depends continuously on the diffeomorphism. -/
 theorem continuous_compactSupportTopology_toContMDiffMap :
-    Continuous fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap :=
-  continuous_le_dom (GroupTopology.toTopologicalSpace_le.2 (compactSupportGroupTopology_le_iff.2
-      fun _ ↦ continuous_compactSupportStage_pairGroupTopology))
-    continuous_pairGroupTopology_toContMDiffMap
+    Continuous fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap := by
+  let := (weakWhitneyGroupTopology (I := I) (M := M) (n := n)).toTopologicalSpace
+  exact continuous_weakWhitneyGroupTopology_toContMDiffMap.comp
+    (continuous_compactSupportTopology_subtypeVal G)
 
 variable (G) in
 /-- **Stages keep their topology.** For compact `K`, the stage of `G` at `K`, with its weak Whitney
@@ -292,11 +280,14 @@ theorem exists_isCompact_forall_mem_fixingSubgroup [SigmaCompactSpace M]
   have hfix (K : Set M) (f : G) :
       f ∈ _root_.fixingSubgroup G Kᶜ ↔ (f : M ≃ₘ^n⟮I, I⟯ M) ∈ fixingSubgroup Kᶜ := by
     simp only [_root_.mem_fixingSubgroup_iff, hsmul, smul_def]
+  -- Continuous images of `C`, stated before `G` gets a second topology.
+  have himage {Y : Type _} {_ : TopologicalSpace Y} {f : G → Y} (hf : Continuous f) :
+      IsCompact (f '' C) := hC.image hf
   -- The inductive limit topology is finer than the fine topology of the action on `M`.
   let tf := (TauCeti.MulAction.fineGroupTopology G M).toTopologicalSpace
   have hle : compactSupportTopology G ≤ tf := by
-    refine GroupTopology.toTopologicalSpace_le.2 (compactSupportGroupTopology_le_iff.2
-      fun K hK ↦ ?_)
+    refine (compactSupportTopology_le_iff
+      (TauCeti.MulAction.fineGroupTopology G M).toIsTopologicalGroup).2 fun K hK ↦ ?_
     have := isTopologicalGroup_fixingSubgroup_compl (I := I) (n := n) hK
     have : IsTopologicalGroup (G.subgroupOf (fixingSubgroup (I := I) (n := n) Kᶜ)) :=
       inferInstance
@@ -304,12 +295,8 @@ theorem exists_isCompact_forall_mem_fixingSubgroup [SigmaCompactSpace M]
       (h := compactSupportStage G K) hK (fun f ↦ (hfix K _).2 f.val.property) ?_
     simp only [hsmul, coe_compactSupportStage]
     exact (continuous_fixingSubgroup_eval Kᶜ).comp (continuous_subtypeVal.prodMap continuous_id)
-  -- So `C` is compact for the fine topology: a cluster point `f` of `F`, that is, one with
-  -- `𝓝 f ⊓ F ≠ ⊥`, stays one for the coarser topology, whose neighbourhood filters are larger.
-  have hC' : @IsCompact G tf C := by
-    intro F _ hF
-    obtain ⟨f, hf, hcl⟩ := hC hF
-    exact ⟨f, hf, Filter.NeBot.mono hcl (inf_le_inf_right F (nhds_mono hle))⟩
+  -- So `C`, its image under the identity, is compact for the fine topology.
+  have hC' : @IsCompact G tf C := by simpa using himage (continuous_id_of_le hle)
   obtain ⟨K, hK, hCK⟩ := TauCeti.MulAction.exists_isCompact_subset_fixingSubgroup hC'
     fun f _ ↦ by simpa only [hfix] using hG f f.property
   exact ⟨K, hK, fun f hf ↦ (hfix K f).1 (hCK hf)⟩

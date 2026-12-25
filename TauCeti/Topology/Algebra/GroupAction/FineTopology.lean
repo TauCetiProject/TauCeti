@@ -29,8 +29,8 @@ neighbourhood `V` (`TauCeti.exists_isOpen_diagonal_subset_forall_mem`).
 The use of the fine topology is that it sees the support of an element. An element is supported in
 a compact set `K` when it fixes every point outside `K`.
 
-* A family of elements supported in one compact set, whose action is jointly continuous, is
-  continuous for the fine topology
+* A homomorphism from a topological group to `G` whose values are supported in one compact set, and
+  through which the action is jointly continuous, is continuous for the fine topology
   (`TauCeti.MulAction.continuous_fineGroupTopology_of_forall_mem_fixingSubgroup`).
 * Conversely, on a σ-compact locally compact `X`, **a set of compactly supported elements which is
   compact for the fine topology is supported in one compact set**
@@ -111,7 +111,7 @@ theorem hasBasis_nhds_one_fineGroupTopology :
   · rintro ⟨U, ⟨hU, hdU⟩, hN⟩
     exact ⟨_, ⟨U, hU, hdU, rfl⟩, hN⟩
 
-/-- **Families with common compact support are continuous for the fine topology.** Let `h` be a
+/-- **Homomorphisms with common compact support are continuous for the fine topology.** Let `h` be a
 homomorphism from a topological group `A` to `G`. If every `h a` fixes the points outside one
 compact set `K`, and `(a, x) ↦ h a • x` is continuous, then `h` is continuous for the fine topology
 on `G`. -/
