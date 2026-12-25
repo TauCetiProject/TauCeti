@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.Yoneda
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Lifts
 import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.Basic
 import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
-import TauCeti.CategoryTheory.EssentialImage
 
 /-!
 # The fine moduli scheme `Y_full(N)` of naive `[Γ(N)]`-structures
@@ -147,8 +146,7 @@ private theorem isFinite_and_etale_lifts_gammaNaive [NeZero N]
 variable (B N) in
 /-- **The naive problem `[Γ(N)]` is representable for `N ≥ 3`** (Katz–Mazur, Corollary 4.7.2). Over
 every scheme `B`, the naive moduli problem `[Γ(N)]` is represented by an elliptic curve over a
-scheme which is affine and smooth of relative dimension one over `B`. This scheme lies over the open
-subscheme `B[1/N]`, and is empty if `N` vanishes on `B`. -/
+scheme which is affine and smooth of relative dimension one over `B`. -/
 theorem exists_representableBy_gammaNaive (h3 : 3 ≤ N) :
     ∃ X : EllObj B, Nonempty ((gammaNaive B N).RepresentableBy X) ∧
       IsAffineHom X.structureMap ∧ SmoothOfRelativeDimension 1 X.structureMap := by
@@ -169,6 +167,8 @@ theorem exists_representableBy_gammaNaive (h3 : 3 ≤ N) :
       (gammaNaiveRelRepData.liftsRepresentableBy gammaOneNaiveRelRepData
         (gammaNaiveToGammaOneNaive _ N) R)⟩, ?_, ?_⟩ <;>
       rw [EllObj.map_obj_structureMap, EllObj.baseChangeFunctor_obj_structureMap]
+    -- the sources `Z.left` and `(U.baseChangeFunctor.obj Z).base` agree by definition, and so do the
+    -- relative dimensions `0 + 1 + 0` and `1`
     · exact inferInstanceAs
         (IsAffineHom ((Z.hom ≫ U.structureMap) ≫ (B.basicOpen (N : Γ(B, ⊤))).ι))
     · exact inferInstanceAs (SmoothOfRelativeDimension (0 + 1 + 0)
@@ -219,6 +219,16 @@ Drinfeld bases of the `N`-torsion. -/
 noncomputable def gammaRepresentableBy [NeZero N] (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
     (h3 : 3 ≤ N) : (gamma B N).RepresentableBy (EllObj.yFull B N h3) :=
   (gammaNaiveRepresentableBy B h3).ofIso (gammaIsoGammaNaive B N hN).symm
+
+/-- An arrow to `Y_full(N)` classifies the Drinfeld basis given by the naive `[Γ(N)]`-structure which
+it classifies. -/
+@[simp]
+theorem gammaRepresentableBy_homEquiv [NeZero N] (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
+    (h3 : 3 ≤ N) {X : EllObj B} (f : X ⟶ EllObj.yFull B N h3) :
+    (gammaRepresentableBy hN h3).homEquiv f =
+      (gammaNaiveToGamma B N).app (op X) ((gammaNaiveRepresentableBy B h3).homEquiv f) := by
+  rw [gammaRepresentableBy, Functor.RepresentableBy.ofIso_homEquiv_apply, Iso.symm_hom,
+    gammaIsoGammaNaive_inv]
 
 end ModuliProblem
 
@@ -284,9 +294,6 @@ theorem yFullToYOne_eq_comp_pullbackHom :
 
 /-- For `N ≥ 4`, the projection `Y_full(N) ⟶ Y₁(N)` is étale, over every base `B`. -/
 theorem etale_yFullToYOne_base : Etale (yFullToYOne B h4).base := by
-  have : IsOpenImmersion ((yOne B N).pullbackHom (B.basicOpen (N : Γ(B, ⊤))).ι).base := by
-    rw [pullbackHom_base]
-    exact inferInstanceAs (IsOpenImmersion (pullback.fst (yOne B N).structureMap _))
   rw [yFullToYOne_eq_comp_pullbackHom, comp_base, comp_base, map_map_base]
   refine MorphismProperty.comp_mem @Etale _ _ inferInstance
     (MorphismProperty.comp_mem @Etale _ _ ?_ inferInstance)
@@ -299,7 +306,7 @@ theorem etale_yFullToYOne_base : Etale (yFullToYOne B h4).base := by
 
 /-- For `N ≥ 4` invertible on `B`, the projection `Y_full(N) ⟶ Y₁(N)` is finite. The hypothesis on
 `B` is needed: `Y_full(N)` lies over `B[1/N]`, while `Y₁(N)` also has points in characteristics
-dividing `N`, over which the image of the projection need not be closed. -/
+dividing `N`, so the image of the projection need not be closed in `Y₁(N)`. -/
 theorem isFinite_yFullToYOne_base (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
     IsFinite (yFullToYOne B h4).base :=
   have : IsFinite (gammaOneNaiveRelRepData.rep (yOne B N)).hom :=

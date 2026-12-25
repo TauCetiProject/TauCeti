@@ -23,6 +23,8 @@ of `p`, so it is surjective, flat or quasi-compact when `p` is.
 * `TauCeti.AlgebraicGeometry.EllObj.pullback p X`: the base change of an object of `Ell/B`.
 * `TauCeti.AlgebraicGeometry.EllObj.pullbackHom p X`: its projection onto `X`.
 * `TauCeti.AlgebraicGeometry.EllObj.pullbackHomEquiv`: the universal property of the base change.
+* `TauCeti.AlgebraicGeometry.EllObj.mapPullbackAdj`: base change along `p`, as the functor
+  `EllObj.pullbackFunctor p`, is right adjoint to `EllObj.map p`.
 * `TauCeti.AlgebraicGeometry.EllObj.homOfMap`: arrows of `Ell/B` over `B'` are arrows of `Ell/B'`.
 * `TauCeti.AlgebraicGeometry.EllObj.fullyFaithfulMap`: `EllObj.map p` is fully faithful when `p` is
   a monomorphism.
@@ -120,6 +122,12 @@ instance quasiCompact_pullbackHom_base [QuasiCompact p] (X : EllObj B) :
   rw [pullbackHom_base]
   exact inferInstanceAs (QuasiCompact (pullback.fst X.structureMap p))
 
+/-- The projection of the base change along an open immersion `p` is an open immersion on bases. -/
+instance isOpenImmersion_pullbackHom_base [IsOpenImmersion p] (X : EllObj B) :
+    IsOpenImmersion (X.pullbackHom p).base := by
+  rw [pullbackHom_base]
+  exact inferInstanceAs (IsOpenImmersion (pullback.fst X.structureMap p))
+
 variable {p} in
 /-- An arrow of `Ell/B` between two objects of `Ell/B'` is an arrow of `Ell/B'` as soon as it is
 compatible with the structure morphisms to `B'`. -/
@@ -200,6 +208,33 @@ theorem map_pullbackHomEquiv_symm_comp_pullbackHom {X : EllObj B'} {Y : EllObj B
     (map p).map ((pullbackHomEquiv p X Y).symm f) ≫ Y.pullbackHom p = f :=
   (pullbackHomEquiv p X Y).apply_symm_apply f
 
+/-- **Base change along `p : B' ⟶ B`** as a functor `Ell/B ⥤ Ell/B'`, sending `Y` to
+`Y.pullback p`. An arrow `f : Y ⟶ Y'` is sent to the arrow over `f` between the base changes
+(`map_pullbackFunctor_map_comp_pullbackHom`). -/
+@[expose, simps! obj]
+noncomputable def pullbackFunctor : EllObj B ⥤ EllObj B' :=
+  Adjunction.rightAdjointOfEquiv (F := map p) (G_obj := fun Y ↦ Y.pullback p)
+    (fun X Y ↦ (pullbackHomEquiv p X Y).symm) fun X' X Y f g ↦
+      (Equiv.symm_apply_eq _).mpr (by simp)
+
+/-- The base change of an arrow `f` commutes with the projections. -/
+@[reassoc (attr := simp)]
+theorem map_pullbackFunctor_map_comp_pullbackHom {Y Y' : EllObj B} (f : Y ⟶ Y') :
+    (map p).map ((pullbackFunctor p).map f) ≫ Y'.pullbackHom p = Y.pullbackHom p ≫ f := by
+  simp [pullbackFunctor]
+
+/-- **Base change is right adjoint to change of the base scheme.** The bijections of the adjunction
+are those of the universal property of the base change (`mapPullbackAdj_homEquiv`). -/
+noncomputable def mapPullbackAdj : map p ⊣ pullbackFunctor p :=
+  Adjunction.adjunctionOfEquivRight _ _
+
+/-- The bijection of `mapPullbackAdj` is the inverse of `pullbackHomEquiv`. -/
+@[simp]
+theorem mapPullbackAdj_homEquiv (X : EllObj B') (Y : EllObj B) :
+    (mapPullbackAdj p).homEquiv X Y = (pullbackHomEquiv p X Y).symm :=
+  -- `adjunctionOfEquivRight` is an instance of `mkOfHomEquiv` by definition
+  congrFun₂ (Adjunction.mkOfHomEquiv_homEquiv _) X Y
+
 /-- **`Ell/B'` is a full subcategory of `Ell/B` for a monomorphism `B' ⟶ B`**: every arrow of
 `Ell/B` between elliptic curves over `B'`-schemes is compatible with the structure morphisms to
 `B'`, since it is so after composing with `B' ⟶ B`. -/
@@ -220,6 +255,8 @@ theorem essImage_map_iff {X : EllObj B} :
   · rintro ⟨Y, ⟨e⟩⟩
     exact ⟨e.inv.base ≫ Y.structureMap, (Category.assoc _ _ _).trans e.inv.base_structureMap⟩
   · rintro ⟨s, hs⟩
+    -- `EllObj.map p` sends `(E/S)`, over `B'` through `s`, to `(E/S)` over `B` through `s ≫ p`, by
+    -- definition
     exact ⟨⟨X.base, s, X.curve⟩, ⟨eqToIso (congrArg (EllObj.mk X.base · X.curve) hs)⟩⟩
 
 /-- The arrow of `Ell/B` given by the identities of a scheme `S` and of an elliptic curve over `S`,

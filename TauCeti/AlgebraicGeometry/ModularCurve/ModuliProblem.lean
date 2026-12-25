@@ -336,6 +336,7 @@ noncomputable def representableByBaseChange (φ : P ⟶ Q) (R : Q.RepresentableB
 
 /-- The bijection of `representableByBaseChange` sends an arrow to the pull-back of `ξ` along
 it. -/
+@[simp]
 theorem representableByBaseChange_homEquiv (φ : P ⟶ Q) (R : Q.RepresentableBy U)
     (ξ : P.obj (op (U.baseChangeFunctor.obj Z)))
     (hξ : φ.app _ ξ = R.homEquiv (U.baseChangeFunctorHom Z))

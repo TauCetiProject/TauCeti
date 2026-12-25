@@ -92,15 +92,29 @@ theorem isInvertibleOn_iff_forall_residueField_ne_zero :
   simp only [map_natCast]
   exact ⟨fun h x ↦ h ⟨x, trivial⟩, fun h x ↦ h x⟩
 
+variable {X} in
+/-- The open subscheme `X[1/m]` on which an integer `m` is invertible, the basic open set of the
+global function `m`, consists of the points in whose residue field `m` is nonzero. -/
+theorem mem_basicOpen_intCast_iff {m : ℤ} {x : X} :
+    x ∈ X.basicOpen (m : Γ(X, ⊤)) ↔ (m : X.residueField x) ≠ 0 := by
+  rw [← X.evaluation_ne_zero_iff_mem_basicOpen x trivial, map_intCast]
+
+variable {X} in
+/-- The integer `m` is nonzero in every residue field of the open subscheme `X[1/m]`. -/
+theorem intCast_residueField_basicOpen_intCast_ne_zero {m : ℤ} (x : X.basicOpen (m : Γ(X, ⊤))) :
+    (m : (X.basicOpen (m : Γ(X, ⊤))).toScheme.residueField x) ≠ 0 :=
+  (X.basicOpen (m : Γ(X, ⊤))).ι.intCast_residueField_ne_zero_iff.mpr
+    (mem_basicOpen_intCast_iff.mp x.property)
+
 variable {n X} in
 /-- The open subscheme `X[1/n]` on which `n` is invertible, the basic open set of the global
 function `n`, consists of the points in whose residue field `n` is nonzero. -/
 theorem mem_basicOpen_natCast_iff {x : X} :
     x ∈ X.basicOpen (n : Γ(X, ⊤)) ↔ (n : X.residueField x) ≠ 0 := by
-  rw [← X.evaluation_ne_zero_iff_mem_basicOpen x trivial, map_natCast]
+  exact_mod_cast mem_basicOpen_intCast_iff (m := n) (x := x)
 
 variable {n X} in
-/-- The integer `n` is nonzero in every residue field of the open subscheme `X[1/n]`. -/
+/-- The natural number `n` is nonzero in every residue field of the open subscheme `X[1/n]`. -/
 theorem natCast_residueField_basicOpen_natCast_ne_zero (x : X.basicOpen (n : Γ(X, ⊤))) :
     (n : (X.basicOpen (n : Γ(X, ⊤))).toScheme.residueField x) ≠ 0 :=
   (X.basicOpen (n : Γ(X, ⊤))).ι.natCast_residueField_ne_zero_iff.mpr

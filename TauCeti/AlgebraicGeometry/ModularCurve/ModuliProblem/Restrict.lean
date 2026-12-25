@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.ChangeOfBase
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
+public import TauCeti.CategoryTheory.Adjunction.Representable
 
 /-!
 # Restriction of moduli problems along a morphism of base schemes
@@ -89,17 +90,20 @@ object `U` of `Ell/B`, then its restriction to `Ell/B'` along `p : B' ⟶ B` is 
 base change of `U` along `p`. An arrow `k` to this base change corresponds to the level structure
 classified by the composite of `k` with the projection to `U`. -/
 noncomputable def restrictRepresentableBy {U : EllObj B} (R : P.RepresentableBy U) :
-    (P.restrict p).RepresentableBy (U.pullback p) where
-  homEquiv {X} := (EllObj.pullbackHomEquiv p X U).trans R.homEquiv
-  homEquiv_comp f g := by simp [R.homEquiv_comp]
+    (P.restrict p).RepresentableBy (U.pullback p) :=
+  -- `U.pullback p` is `(EllObj.pullbackFunctor p).obj U` by definition
+  (EllObj.mapPullbackAdj p).representableByComp R
 
 /-- The bijection of `restrictRepresentableBy` sends an arrow to the level structure classified by
 its composite with the projection of the base change. -/
+@[simp]
 theorem restrictRepresentableBy_homEquiv {U : EllObj B} (R : P.RepresentableBy U) {X : EllObj B'}
     (k : X ⟶ U.pullback p) :
     (restrictRepresentableBy p R).homEquiv k =
       R.homEquiv ((EllObj.map p).map k ≫ U.pullbackHom p) :=
-  congrArg R.homEquiv (EllObj.pullbackHomEquiv_apply p k)
+  (Adjunction.representableByComp_homEquiv_apply _ _ _).trans <| congrArg R.homEquiv <| by
+    rw [EllObj.mapPullbackAdj_homEquiv]
+    exact EllObj.pullbackHomEquiv_apply p k
 
 /-- Let `P` be represented by `U`, and let `e` identify its restriction along `p` with a problem
 `P'` over `Ell/B'`. If an arrow `k` to the base change of `U` classifies a `P'`-structure, then its
