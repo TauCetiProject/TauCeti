@@ -66,6 +66,11 @@ corresponding component; `σʳ` intertwines `σ` with itself.
   map, so its size is `c` times the size of that orbit.
 * `RootPairing.Equiv.componentCycleSum_orbitSum`: the cycle sum carries orbit sums of the return
   map to orbit sums of `σ`.
+* `RootPairing.Equiv.card_orbitIndices_of_componentReturn_eq_one`,
+  `RootPairing.Equiv.componentProj_orbitSum_of_componentReturn_eq_one`,
+  `RootPairing.Equiv.injOn_orbitSum_of_componentReturn_eq_one`: if the return map of `C` is the
+  identity, each root of `C` has an orbit of size `c`, projecting its orbit sum to `C` recovers it,
+  and distinct roots of `C` have distinct orbit sums.
 * `RootPairing.Equiv.componentProj_componentCycleSum`,
   `RootPairing.Equiv.componentProj_mem_fixedSubmodule_componentReturn`,
   `RootPairing.Equiv.componentCycleSum_componentProj`: projection onto the component space of `C`
@@ -352,6 +357,35 @@ theorem componentCycleSum_orbitSum (i : C.supp) :
   refine sum_congr rfl fun t _ ↦ ?_
   rw [coe_componentPairing_root]
   exact Hom.root_weightMap_apply P P t (σ ^ r).toHom
+
+section ReturnEqOne
+
+variable {σ C} (h1 : σ.componentReturn C = 1)
+include h1
+
+/-- If the return map of `C` is the identity, the orbit of a root of `C` has as many members as
+there are components in the cycle of `C`. -/
+theorem card_orbitIndices_of_componentReturn_eq_one (i : C.supp) :
+    #(P.orbitIndices σ i) = minimalPeriod σ.componentEquiv C := by
+  rw [σ.card_orbitIndices_eq_mul C i, h1, orbitIndices_one, card_singleton, mul_one]
+
+/-- If the return map of `C` is the identity, projecting the orbit sum of a root of `C` to the
+component space of `C` recovers the root. -/
+theorem componentProj_orbitSum_of_componentReturn_eq_one (i : C.supp) :
+    P.componentProj C (P.orbitSum σ i) = (P.componentPairing C).root i := by
+  rw [← σ.componentCycleSum_orbitSum C i, h1, orbitSum_one]
+  exact componentProj_componentCycleSum ((P.componentPairing C).root i).prop
+
+/-- If the return map of `C` is the identity, distinct roots of `C` have distinct orbit sums. -/
+theorem injOn_orbitSum_of_componentReturn_eq_one : Set.InjOn (P.orbitSum σ) C.supp := by
+  intro i hi j hj hij
+  refine congrArg Subtype.val ((P.componentPairing C).root.injective (a₁ := ⟨i, hi⟩)
+    (a₂ := ⟨j, hj⟩) ?_)
+  rw [← componentProj_orbitSum_of_componentReturn_eq_one h1,
+    ← componentProj_orbitSum_of_componentReturn_eq_one h1]
+  exact congrArg _ hij
+
+end ReturnEqOne
 
 /-- For a vector `x` fixed by `σ`, the projection of `x` onto the component space of `D = σʳC` is
 the image under `σʳ` of its projection onto the component space of `C`. -/

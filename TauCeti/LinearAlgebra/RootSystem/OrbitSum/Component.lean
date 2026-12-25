@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Component.Cycle
 
+import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Orthogonal
+
 /-!
 # The summand of an orbit-sum fold belonging to a component cycle
 
@@ -20,7 +22,8 @@ is nonzero, so this test applies to all folded roots. Distinct orbits may have t
 Over a field of characteristic zero the corresponding coroots act by first projecting to `C`,
 so the Cartan entries are unchanged even though the cycle sum scales the root form. Given both
 based realizations, the inclusion identifies the simple roots in the summand and preserves and
-reflects membership in the positive integral cone.
+reflects membership in the positive integral cone. If the return map of `C` is the identity, the
+Cartan entries between the orbit sums of roots of `C` are the original Cartan entries.
 
 We use the distinct sums of J. R. Stembridge, *Folding by automorphisms* (2008), p. 1.
 The coroot comparison uses `Module.Dual.eq_of_preReflection_mapsTo` on the full folded root set.
@@ -90,6 +93,21 @@ theorem pairingIn_componentCycleIndex [CharZero K]
   apply (FaithfulSMul.algebraMap_injective ℤ K)
   simp only [algebraMap_pairingIn, ← root_coroot'_eq_pairing, F.coroot'_componentCycleIndex G,
     LinearMap.comp_apply, F.componentCycleProj_root G]
+
+/-- **Cartan entries in a cycle with trivial return map.** If the return map of `C` is the identity,
+the Cartan entry in any realization of the fold between the orbit sums of two roots of `C` is their
+Cartan entry in `P`. -/
+theorem pairingIn_orbitSum_of_componentReturn_eq_one [CharZero K] [P.IsReduced]
+    [P.IsCrystallographic] (h1 : σ.componentReturn C = 1) (i j : C.supp) :
+    F.pairing.pairingIn ℤ ⟨_, P.orbitSum_mem_foldedIndices σ i⟩
+        ⟨_, P.orbitSum_mem_foldedIndices σ j⟩ = P.pairingIn ℤ i j := by
+  -- The fold of `C` by its return map is realized by the component pairing of `C` itself.
+  let G : (P.componentPairing C).OrbitSumRealization (b.componentBase C) (σ.componentReturn C) :=
+    h1 ▸ one _ _
+  rw [← Equiv.componentCycleIndex_orbitSum, ← Equiv.componentCycleIndex_orbitSum,
+    F.pairingIn_componentCycleIndex G, G.pairingIn_orbitSum_of_pairwise i
+      (by rw [h1, orbitIndices_one, Finset.coe_singleton]; exact Set.pairwise_singleton _ _),
+    h1, orbitIndices_one, Finset.sum_singleton, componentPairing_pairingIn]
 
 /-! ### Simple roots and their integral cone -/
 

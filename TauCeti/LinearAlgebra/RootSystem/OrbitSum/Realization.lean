@@ -31,9 +31,7 @@ unique (`ext`, `Subsingleton`), and a folded coroot is determined by any automor
 commuting with `σ` that acts on fixed weights as the corresponding reflection
 (`OrbitSumRealization.coroot_eq_of_commute`); when `σ` stabilizes `b` over a characteristic-zero
 ring, positivity in `F.base` matches `b`. We also construct `OrbitSumRealization.one`
-(`equivOne`), show that any realization of an automorphism equal to the identity is equivalent to
-the original based pairing (`exists_equiv_of_eq_one`), and transport along intertwining based
-equivalences (`map`, `mapEquiv`, `equivOfMap`).
+(`equivOne`) and transport along intertwining based equivalences (`map`, `mapEquiv`, `equivOfMap`).
 
 The folded integral structures are the invariant parts of the original ones: when `σ` stabilizes
 `b.support`, a `σ`-fixed vector lies in the positive root monoid, respectively the root lattice, of
@@ -597,40 +595,6 @@ theorem indexEquiv_equivOne_symm_orbitSum (i : ι) :
 @[simp] theorem map_equivOne_base : b.map (equivOne P b) = (one P b).base := by rfl
 
 end One
-
-section EqOne
-
-variable {ι R M N : Type*} [CommRing R] [IsDomain R] [CharZero R]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  {P : RootPairing ι R M N} [Finite ι] [P.IsRootSystem] {b : P.Base} {σ : P.Aut}
-
-/-- **A fold by the identity is the original based root pairing.** Over a characteristic-zero
-domain, every orbit-sum realization of an automorphism equal to the identity receives an
-equivalence from `P` that is the identity on vectors, sends each root index to its orbit sum, and
-carries `b` to the folded base. Unlike `OrbitSumRealization.equivOne`, this applies to a given
-realization, of an automorphism only propositionally equal to `1`. -/
-theorem exists_equiv_of_eq_one (F : P.OrbitSumRealization b σ) (h : σ = 1) :
-    ∃ e : P.Equiv F.pairing, b.map e = F.base ∧ (∀ x, (e.weightMap x : M) = x) ∧
-      ∀ i, e.indexEquiv i = ⟨P.orbitSum σ i, P.orbitSum_mem_foldedIndices σ i⟩ := by
-  subst h
-  let f := (LinearEquiv.ofTop (LinearMap.fixedSubmodule (1 : P.Aut).weightMap)
-    (LinearMap.fixedSubmodule_eq_top_iff.mpr rfl)).symm
-  have hg (i : ι) : P.foldedIndicesOneEquiv i =
-      ⟨P.orbitSum 1 i, P.orbitSum_mem_foldedIndices 1 i⟩ :=
-    Subtype.ext ((P.coe_foldedIndicesOneEquiv_apply i).trans (orbitSum_one P i).symm)
-  let e : P.Equiv F.pairing := .mk' P F.pairing f P.foldedIndicesOneEquiv fun i ↦ by
-    rw [hg, F.root_orbitSum]
-    exact Subtype.ext (by rw [LinearEquiv.coe_ofTop_symm_apply]; exact (orbitSum_one P i).symm)
-  classical
-  -- The simple roots of `b` go to simple roots of the fold, and the two bases have the same size.
-  refine ⟨e, Base.ext (Finset.eq_of_subset_of_card_le ?_ ?_), fun x ↦ ?_, hg⟩
-  · rw [Base.support_map_eq, Finset.image_subset_iff]
-    exact fun i hi ↦ (hg i).symm ▸ F.orbitSum_mem_support_base hi
-  · rw [← Module.finrank_eq_card_finset_basis F.base.toWeightBasis,
-      ← Module.finrank_eq_card_finset_basis (b.map e).toWeightBasis]
-  · rw [Equiv.weightMap_mk'_apply, LinearEquiv.coe_ofTop_symm_apply]
-
-end EqOne
 
 /-! ### Transport along intertwining equivalences -/
 
