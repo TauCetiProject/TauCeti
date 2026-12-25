@@ -49,6 +49,8 @@ categories of smooth and of discrete `A`-modules. This file proves:
 * `TauCeti.smoothModules J`: the modules every vector of which is killed by some `J i`.
 * `TauCeti.discreteModules A`: the modules all of whose orbit maps are continuous for the discrete
   topology on the module.
+* `TauCeti.smoothModulesRestrictScalars`, `TauCeti.discreteModulesRestrictScalars`: restriction of
+  scalars as a functor between the categories of smooth, respectively discrete, modules.
 
 ## Main results
 
@@ -238,6 +240,14 @@ theorem smoothModules_restrictScalars_iff {B : Type u'} [Ring B] (f : B →+* A)
   exact ⟨i, fun a ha ↦ by
     rw [← LinearMap.toSpanSingleton_apply A M m a, LinearMap.mem_ker.1 (h ha)]⟩
 
+/-- Restriction of scalars along `f : B →+* A`, as a functor from the modules smooth for `J` to the
+modules smooth for `J'`, when every pulled-back ideal `f⁻¹(J i)` contains some `J' i'`. -/
+noncomputable abbrev smoothModulesRestrictScalars {B : Type u'} [Ring B] (f : B →+* A) {ι' : Type*}
+    {J' : ι' → Submodule B B} (h : ∀ i, ∃ i', J' i' ≤ Ideal.comap f (J i)) :
+    (smoothModules.{v} J).FullSubcategory ⥤ (smoothModules.{v} J').FullSubcategory :=
+  (smoothModules J').lift ((smoothModules J).ι ⋙ ModuleCat.restrictScalars f)
+    fun M => smoothModules_restrictScalars f h M.property
+
 end Smooth
 
 /-! ### Discrete modules -/
@@ -411,6 +421,14 @@ theorem discreteModules_restrictScalars {B : Type u'} [Ring B] [TopologicalSpace
   -- The action of `b` on the restriction is the action of `f b`, by definition
   -- (`ModuleCat.restrictScalars.smul_def`), so the set in question is a preimage under `f`.
   exact (hM m x).preimage hf
+
+/-- Restriction of scalars along a continuous ring homomorphism, as a functor between the
+categories of discrete modules. -/
+noncomputable abbrev discreteModulesRestrictScalars {B : Type u'} [Ring B] [TopologicalSpace B]
+    {f : B →+* A} (hf : Continuous f) :
+    (discreteModules.{v} A).FullSubcategory ⥤ (discreteModules.{v} B).FullSubcategory :=
+  (discreteModules B).lift ((discreteModules A).ι ⋙ ModuleCat.restrictScalars f)
+    fun M => discreteModules_restrictScalars hf M.property
 
 end Discrete
 

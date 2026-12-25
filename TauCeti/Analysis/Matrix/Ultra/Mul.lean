@@ -74,6 +74,19 @@ theorem elementwise_norm_mulVec_le_of_isUltrametricDist [Fintype l] [Fintype m]
     ‖M.mulVec x‖ ≤ ‖M‖ * ‖x‖ :=
   norm_mulVec_le_of_norm_le (norm_nonneg M) (fun _ _ ↦ norm_apply_le_norm M) x
 
+/-- The elementwise sup norm is submultiplicative for rectangular matrices over
+an ultrametric non-unital seminormed ring. -/
+theorem elementwise_norm_mul_le_of_isUltrametricDist {k : Type*}
+    [Fintype l] [Fintype m] [Fintype k] (a : Matrix l m K) (b : Matrix m k K) :
+    ‖a * b‖ ≤ ‖a‖ * ‖b‖ := by
+  refine (Matrix.norm_le_iff (by positivity)).mpr fun i j ↦ ?_
+  let u := fun r ↦ b r j
+  have hu : ‖u‖ ≤ ‖b‖ :=
+    (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr fun _ ↦ norm_apply_le_norm b
+  exact (norm_le_pi_norm (a.mulVec u) i).trans <|
+    (elementwise_norm_mulVec_le_of_isUltrametricDist a u).trans <|
+      mul_le_mul_of_nonneg_left hu (norm_nonneg a)
+
 end Elementwise
 
 end Matrix
