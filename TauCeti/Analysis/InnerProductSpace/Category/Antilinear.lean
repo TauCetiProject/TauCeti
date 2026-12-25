@@ -84,7 +84,9 @@ def cup (J : X →ₗ⋆[𝕜] Y) : 𝟙_ (FDHilbertCat.{u, u} 𝕜) ⟶ X ⊗ Y
 theorem _root_.OrthonormalBasis.cup_hom_one_eq_sum {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι 𝕜 X) (J : X →ₗ⋆[𝕜] Y) :
     (J.cup.hom : 𝕜 →L[𝕜] X ⊗[𝕜] Y) 1 = ∑ i, b i ⊗ₜ[𝕜] J (b i) := by
-  rw [← J.cupVector_eq_sum b]
+  rw [← J.cupVector_eq_sum b, LinearMap.cup_hom]
+  -- `rw` does not apply here, because the source of `J.cup.hom` is the carrier of `𝟙_`, which has
+  -- to be unfolded to `𝕜`.
   exact ContinuousLinearMap.toSpanSingleton_apply_one 𝕜 _
 
 /-- The dagger of the cup of `J` is the inner product with its vector. -/

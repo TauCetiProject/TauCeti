@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 public import TauCeti.Analysis.PDE.DirichletProblem.Poincare
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.WeakLaplacian
@@ -375,11 +376,7 @@ theorem W1p.exists_harmonicOnNhd_ae_eq_gradient {p : ENNReal} [Fact (1 ≤ p)]
   filter_upwards [hgrad] with x hx
   apply e.injective
   rw [e.apply_symm_apply]
-  have hRiesz : e (W1p.gradient w x) = innerSL ℝ (W1p.gradient w x) := by
-    ext v
-    simp only [e, InnerProductSpace.toDual_apply_apply, innerSL_apply_apply]
-  rw [hRiesz]
-  exact hx
+  exact (InnerProductSpace.toDual_eq_innerSL _).trans hx
 
 /-- **The replacement on a bounded open set.** Let `a` be measurable and uniformly elliptic on an
 open set `Ω ⊆ ℝ^{n+1}` contained in a ball. Every `u ∈ H¹(Ω)` has a replacement: a `w ∈ H¹(Ω)` with
