@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.EulerChar
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.EulerChar
 
 /-!
 # Starring an edge of the tetrahedron boundary
@@ -35,7 +36,7 @@ theorem eulerChar_tetrahedronBoundary : tetrahedronBoundary.eulerChar = 2 := by
 characteristic `2`. -/
 theorem eulerChar_stellarSubdivision_edge :
     (stellarSubdivision tetrahedronBoundary {0, 1} 4).eulerChar = 2 := by
-  rw [eulerChar_stellarSubdivision (Set.toFinite _) (by simp)
+  rw [eulerChar_stellarSubdivision (by simp)
     (by rw [mem_simplexBoundary]; decide), eulerChar_tetrahedronBoundary]
 
 end TauCeti.StarredTetrahedronBoundary

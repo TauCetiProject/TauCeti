@@ -7,19 +7,16 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.EulerPoincare
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Equivalence
-public import Mathlib.Data.Nat.Choose.Sum
 
 /-!
 # Stellar subdivision preserves the Euler characteristic
 
-Starring a complex `K` with finitely many faces at a nonempty face `σ`, with a fresh vertex `v`,
-does not change its Euler characteristic `∑ σ, (-1) ^ dim σ`
+Starring a complex `K` at a nonempty face `σ`, with a fresh vertex `v`, does not change its Euler
+characteristic `∑ σ, (-1) ^ dim σ`
 (`PreAbstractSimplicialComplex.eulerChar_stellarSubdivision`), and hence stellar equivalent
-complexes have the same Euler characteristic
-(`PreAbstractSimplicialComplex.StellarEquivalent.eulerChar_eq`). The simplex has Euler
-characteristic `1` and the boundary of the simplex on `V` has `1 + (-1) ^ #V`
-(`PreAbstractSimplicialComplex.eulerChar_simplex`,
-`PreAbstractSimplicialComplex.eulerChar_simplexBoundary`).
+complexes, including those equivalent up to relabeling, have the same Euler characteristic
+(`PreAbstractSimplicialComplex.StellarEquivalent.eulerChar_eq`,
+`PreAbstractSimplicialComplex.StellarEquivalentUpToRelabeling.eulerChar_eq`).
 
 The faces of `K` not containing `σ` are kept. The faces containing `σ` are `σ ∪ λ` with `λ`
 disjoint from `σ` and `λ ∪ σ ∈ K`; they are replaced by the faces `insert v (α ∪ λ)` with
@@ -102,21 +99,13 @@ private theorem sum_cone_faces (hK : K.faces.Finite) :
     obtain ⟨hl, ha⟩ := Finset.mem_product.mp hp
     have hdis := (Finset.mem_filter.mp hl).2.1
     have haσ : a ⊆ σ := Finset.mem_powerset.mp (Finset.mem_erase.mp ha).2
-    ext x
-    · simp only [Finset.mem_sdiff, Finset.mem_union]
-      constructor
-      · rintro ⟨hx | hx, hxσ⟩
-        · exact hx
-        · exact absurd (haσ hx) hxσ
-      · intro hx
-        exact ⟨Or.inl hx, Finset.disjoint_left.mp hdis hx⟩
-    · simp only [Finset.mem_inter, Finset.mem_union]
-      constructor
-      · rintro ⟨hx | hx, hxσ⟩
-        · exact absurd hxσ (Finset.disjoint_left.mp hdis hx)
-        · exact hx
-      · intro hx
-        exact ⟨Or.inr hx, haσ hx⟩
+    apply Prod.ext
+    · dsimp only
+      rw [Finset.union_sdiff_distrib, Finset.sdiff_eq_self_of_disjoint hdis,
+        Finset.sdiff_eq_empty_iff_subset.mpr haσ, Finset.union_empty]
+    · dsimp only
+      rw [Finset.union_inter_distrib_right, Finset.disjoint_iff_inter_eq_empty.mp hdis,
+        Finset.inter_eq_left.mpr haσ, Finset.empty_union]
   · intro ρ _
     simp only
     rw [Finset.card_sdiff_add_card_inter]
@@ -154,10 +143,9 @@ private theorem faces_stellarSubdivision_eq (hK : K.faces.Finite) (hv : ({v} : F
       · exact hσρ
       · exact hK.mem_toFinset.mp hρK
 
-/-- **Stellar subdivision preserves the Euler characteristic.** Starring a complex with finitely
-many faces at a nonempty finset `σ`, with a vertex `v` not used by the complex, leaves
-`eulerChar` unchanged. If `σ` is not a face, the subdivision is `K` itself. -/
-theorem eulerChar_stellarSubdivision (hK : K.faces.Finite) (hσne : σ.Nonempty)
+/-- The finite-face case of invariance under stellar subdivision. -/
+private theorem eulerChar_stellarSubdivision_of_finite (hK : K.faces.Finite)
+    (hσne : σ.Nonempty)
     (hv : ({v} : Finset ι) ∉ K) :
     (stellarSubdivision K σ v).eulerChar = K.eulerChar := by
   have hvF := notMem_of_mem_biUnion_powerset hK hv
@@ -171,9 +159,8 @@ theorem eulerChar_stellarSubdivision (hK : K.faces.Finite) (hσne : σ.Nonempty)
     obtain ⟨ρ, -, rfl⟩ := Finset.mem_image.mp hτB
     exact hvF _ (Finset.mem_biUnion.mpr ⟨_, (Finset.mem_filter.mp hτA).1,
       Finset.mem_powerset_self _⟩) (Finset.mem_insert_self v ρ)
-  have hinj : Set.InjOn (insert v) (B : Set (Finset ι)) := fun ρ hρ ρ' hρ' h => by
-    rw [← Finset.erase_insert (hvF ρ (Finset.mem_filter.mp hρ).1),
-      ← Finset.erase_insert (hvF ρ' (Finset.mem_filter.mp hρ').1), h]
+  have hinj : Set.InjOn (insert v) (B : Set (Finset ι)) :=
+    (Finset.insert_injOn_notMem v).mono fun ρ hρ => hvF ρ (Finset.mem_filter.mp hρ).1
   have hS : (stellarSubdivision K σ v).eulerChar =
       ∑ τ ∈ A, (-1 : ℤ) ^ (τ.card + 1) + ∑ ρ ∈ B, (-1 : ℤ) ^ ((insert v ρ).card + 1) := by
     rw [eulerChar_def, hfaces, finsum_mem_coe_finset, Finset.sum_union hdisj,
@@ -201,53 +188,42 @@ theorem eulerChar_stellarSubdivision (hK : K.faces.Finite) (hσne : σ.Nonempty)
           Finset.sum_powerset_neg_one_pow_card_of_nonempty hσne]
         ring
 
+/-- **Stellar subdivision preserves the Euler characteristic.** Starring a complex at a nonempty
+finset `σ`, with a vertex `v` not used by the complex, leaves `eulerChar` unchanged. If `σ` is not
+a face, the subdivision is `K` itself. -/
+@[simp]
+theorem eulerChar_stellarSubdivision (hσne : σ.Nonempty) (hv : ({v} : Finset ι) ∉ K) :
+    (stellarSubdivision K σ v).eulerChar = K.eulerChar := by
+  by_cases hK : K.faces.Finite
+  · exact eulerChar_stellarSubdivision_of_finite hK hσne hv
+  · rw [eulerChar_eq_zero_of_infinite hK, eulerChar_eq_zero_of_infinite]
+    exact fun h => hK ((finite_faces_stellarSubdivision_iff hσne).mp h)
+
 /-- A stellar move preserves the Euler characteristic. -/
 theorem IsStellarMove.eulerChar_eq {L : PreAbstractSimplicialComplex ι} (h : IsStellarMove K L) :
     L.eulerChar = K.eulerChar := by
   obtain ⟨σ, v, hσ, hv, rfl⟩ := isStellarMove_iff.mp h
-  by_cases hK : K.faces.Finite
-  · exact eulerChar_stellarSubdivision hK (K.isRelLowerSet_faces hσ).1 hv
-  · rw [eulerChar_eq_zero_of_infinite hK, eulerChar_eq_zero_of_infinite fun hL =>
-      hK ((isStellarMove_stellarSubdivision hσ hv).finite_faces_iff.mpr hL)]
+  exact eulerChar_stellarSubdivision (K.isRelLowerSet_faces hσ).1 hv
 
 /-- **Stellar equivalent complexes have the same Euler characteristic.** -/
 theorem StellarEquivalent.eulerChar_eq {L : PreAbstractSimplicialComplex ι}
-    (h : StellarEquivalent K L) : K.eulerChar = L.eulerChar := by
-  exact h.induction_on (P := fun A B => A.eulerChar = B.eulerChar)
-    (fun _ _ hm => hm.eulerChar_eq.symm) (fun _ => rfl) (fun _ _ h => h.symm)
-    (fun _ _ _ h₁ h₂ => h₁.trans h₂)
+    (h : StellarEquivalent K L) : L.eulerChar = K.eulerChar := by
+  exact h.induction_on (P := fun A B => B.eulerChar = A.eulerChar)
+    (fun _ _ hm => hm.eulerChar_eq) (fun _ => rfl) (fun _ _ h => h.symm)
+    (fun _ _ _ h₁ h₂ => h₂.trans h₁)
 
-omit [DecidableEq ι] in
-/-- The simplex on a nonempty vertex set has Euler characteristic `1`. -/
-theorem eulerChar_simplex {V : Finset ι} (hV : V.Nonempty) : (simplex V).eulerChar = 1 := by
-  classical
-  have hfaces : (simplex V).faces = ↑(V.powerset.erase ∅) := by
-    ext τ
-    rw [mem_faces, mem_simplex, Finset.mem_coe, Finset.mem_erase, Finset.mem_powerset,
-      ← Finset.ne_empty_iff_nonempty]
-  rw [eulerChar_def, hfaces, finsum_mem_coe_finset,
-    Finset.sum_erase_eq_sub (Finset.empty_mem_powerset V)]
-  simp_rw [pow_succ]
-  rw [← Finset.sum_mul, Finset.sum_powerset_neg_one_pow_card_of_nonempty hV]
-  simp
-
-omit [DecidableEq ι] in
-/-- The boundary of the simplex on a nonempty vertex set `V` has Euler characteristic
-`1 + (-1) ^ #V`: `2` for an even-dimensional sphere `∂Δ^(2k+1)`, `0` for an odd-dimensional one. -/
-theorem eulerChar_simplexBoundary {V : Finset ι} (hV : V.Nonempty) :
-    (simplexBoundary V).eulerChar = 1 + (-1) ^ V.card := by
-  classical
-  have hfaces : (simplexBoundary V).faces = ↑((V.powerset.erase ∅).erase V) := by
-    ext τ
-    rw [mem_faces, mem_simplexBoundary, Finset.mem_coe, Finset.mem_erase, Finset.mem_erase,
-      Finset.mem_powerset, ← Finset.ne_empty_iff_nonempty, Finset.ssubset_iff_subset_ne]
-    tauto
-  have hVmem : V ∈ V.powerset.erase ∅ :=
-    Finset.mem_erase.mpr ⟨hV.ne_empty, Finset.mem_powerset_self V⟩
-  rw [eulerChar_def, hfaces, finsum_mem_coe_finset, Finset.sum_erase_eq_sub hVmem,
-    Finset.sum_erase_eq_sub (Finset.empty_mem_powerset V)]
-  simp_rw [pow_succ]
-  rw [← Finset.sum_mul, Finset.sum_powerset_neg_one_pow_card_of_nonempty hV]
-  simp
+/-- Intrinsically stellar equivalent complexes have the same Euler characteristic. -/
+theorem StellarEquivalentUpToRelabeling.eulerChar_eq {L : PreAbstractSimplicialComplex ι}
+    (h : StellarEquivalentUpToRelabeling K L) : L.eulerChar = K.eulerChar := by
+  apply h.induction_on
+  · intro A B f g he
+    exact (eulerChar_map_of_injective B g g.injective).symm.trans
+      (he.eulerChar_eq.trans (eulerChar_map_of_injective A f f.injective))
+  · intro A
+    rfl
+  · intro A B ih
+    exact ih.symm
+  · intro A B C ih₁ ih₂
+    exact ih₂.trans ih₁
 
 end PreAbstractSimplicialComplex

@@ -38,6 +38,8 @@ inclusion.
 
 * `PreAbstractSimplicialComplex.eulerChar_eq_sum_ncard`: the Euler characteristic as the
   alternating count of the faces of each dimension.
+* `PreAbstractSimplicialComplex.eulerChar_map_of_injective`: injective relabeling preserves the
+  Euler characteristic.
 * `AbstractSimplicialComplex.eulerChar_eq_sum_betti`: the Euler–Poincaré formula.
 * `AbstractSimplicialComplex.betti_insert_face`: positive and negative simplices.
 
@@ -76,6 +78,19 @@ theorem eulerChar_eq_zero_of_infinite {K : PreAbstractSimplicialComplex ι} (hK 
     Set.eq_univ_of_forall fun τ => by simp
   rw [eulerChar_def]
   exact finsum_mem_eq_zero_of_infinite (by rwa [hsupp, Set.inter_univ])
+
+/-- Injectively relabeling the vertices of a complex preserves its Euler characteristic. -/
+@[simp]
+theorem eulerChar_map_of_injective {κ : Type*} [DecidableEq κ]
+    (K : PreAbstractSimplicialComplex ι) (f : ι → κ) (hf : Function.Injective f) :
+    (K.map f).eulerChar = K.eulerChar := by
+  rw [eulerChar_def, eulerChar_def, faces_map]
+  refine (finsum_mem_eq_of_bijOn (fun σ : Finset ι => σ.image f) ⟨?_, ?_, ?_⟩ fun σ _ => ?_).symm
+  · exact fun σ hσ => ⟨σ, hσ, rfl⟩
+  · exact fun _ _ _ _ h => Finset.image_injective hf h
+  · rintro τ ⟨σ, hσ, rfl⟩
+    exact ⟨σ, hσ, rfl⟩
+  · rw [Finset.card_image_of_injective _ hf]
 
 /-- The Euler characteristic of a finite complex whose faces have at most `N` vertices is the
 alternating count `∑_{p < N} (-1) ^ p · #{p-dimensional faces}`. -/
