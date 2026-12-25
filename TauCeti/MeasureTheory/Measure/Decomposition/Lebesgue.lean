@@ -38,6 +38,10 @@ defined density, so in general its value at a single point carries no informatio
 to `ν` cannot charge `{x}`, and so `μ.rnDeriv ν x * ν {x} = μ {x}`. None of this needs the
 singleton `{x}` to be measurable. On a countable space with measurable singletons every point of
 positive `ν`-mass is such an atom, and the derivative is the ratio of the masses there.
+
+A measurable set on which `f ≤ g` `μ`-almost everywhere and outside which `g ≤ f` `μ`-almost
+everywhere is a Hahn decomposition for `μ.withDensity f` and `μ.withDensity g`
+(`MeasureTheory.isHahnDecomposition_withDensity`).
 -/
 
 public section
@@ -65,6 +69,19 @@ theorem withDensity_apply_singleton {f : α → ℝ≥0∞} (hf : Measurable f) 
         have htx : ν t ≤ ν {x} := (measure_mono Set.inter_subset_left).trans_eq
           (measure_toMeasurable {x})
         gcongr
+
+/-- A measurable set `s` on which `f ≤ g` `μ`-almost everywhere and outside which `g ≤ f`
+`μ`-almost everywhere is a Hahn decomposition for `μ.withDensity f` and `μ.withDensity g`. -/
+theorem isHahnDecomposition_withDensity {f g : α → ℝ≥0∞} {s : Set α} (hs : MeasurableSet s)
+    (h_le : f ≤ᵐ[μ.restrict s] g) (h_ge : g ≤ᵐ[μ.restrict sᶜ] f) :
+    IsHahnDecomposition (μ.withDensity f) (μ.withDensity g) s where
+  measurableSet := hs
+  le_on := by
+    rw [restrict_withDensity hs, restrict_withDensity hs]
+    exact withDensity_mono h_le
+  ge_on_compl := by
+    rw [restrict_withDensity hs.compl, restrict_withDensity hs.compl]
+    exact withDensity_mono h_ge
 
 namespace Measure
 
