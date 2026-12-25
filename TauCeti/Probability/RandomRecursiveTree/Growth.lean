@@ -521,6 +521,23 @@ theorem FollowsGrowth.natCast_add_ne_zero {μ : Measure History} [IsProbabilityM
     fun _ _ _ ↦ rfl
   simp [chance_of_ne_zero _ _ _ hn, h0] at this
 
+/-- For `α < 1`, a probability measure can only follow the growth law if `θ ≥ -α`: otherwise one of
+the two possible parents of the vertex `2` would have negative chance. -/
+theorem FollowsGrowth.neg_le_of_lt_one {μ : Measure History} [IsProbabilityMeasure μ]
+    (hμ : FollowsGrowth μ α θ) (hα : α < 1) : -α ≤ θ := by
+  have hchance (h : History) : 0 ≤ h.chance α θ 1 (h 1) := by
+    simpa using (hμ 1 h).symm.trans_ge measureReal_nonneg
+  have h1 : 0 ≤ (1 - α) / (1 + θ) := by
+    simpa [chance_of_ne_zero _ _ _ one_ne_zero, weight_of_ne_zero _ _ _ _ one_ne_zero,
+      children_eq_zero_of_le] using hchance (update 0 1 1)
+  have h0 : 0 ≤ (θ + α) / (1 + θ) := by
+    simpa [chance_one_root] using hchance (update 0 1 0)
+  have hθ : 1 + θ ≠ 0 := by simpa using hμ.natCast_add_ne_zero one_ne_zero
+  have hpos : 0 < 1 + θ := by
+    refine lt_of_le_of_ne (not_lt.mp fun hneg ↦ ?_) hθ.symm
+    exact h1.not_gt (div_neg_of_pos_of_neg (by linarith) hneg)
+  linarith [(le_div_iff₀ hpos).mp h0]
+
 end History
 
 end TauCeti.RandomRecursiveTree
