@@ -30,11 +30,12 @@ as upper boundary operator and the halved modulus as midline operator. -/
 public theorem hasRegularizedStripExtension_modularGroup (S : StandardSubspace H) :
     HasRegularizedStripExtension S.modularGroup
       S.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart
-      ((2 : ℝ)⁻¹ • S.toClosedSubmodule.projectionSubModulus) :=
-  S.hasBorelPhase_modularGroup.hasRegularizedStripExtension
+      ((2 : ℝ)⁻¹ • S.toClosedSubmodule.projectionSubModulus) := by
+  refine S.hasBorelPhase_modularGroup.hasRegularizedStripExtension
     S.toClosedSubmodule.isSelfAdjoint_complexLinearPart_starProjection
     (smul_nonneg (by positivity) S.toClosedSubmodule.projectionSubModulus_nonneg)
-    S.toClosedSubmodule.inv_two_smul_projectionSubModulus_sq
+    S.toClosedSubmodule.inv_two_smul_projectionSubModulus_sq ?_
+  simpa only [FunLike.coe_mul_eq_comp, Function.comp_def, sub_apply, one_apply_eq_self] using
     S.denseRange_complexLinearPart_starProjection_mul_one_sub
 
 end StandardSubspace

@@ -99,8 +99,9 @@ has dense range. -/
 public theorem eq_borelCalculus_of_denseRange (hd : DenseRange ⇑(P * (1 - P))) (t : ℝ)
     (f : BoundedBorelFunction (spectrum ℂ P))
     (hf : ∀ z : spectrum ℂ P, (z : ℂ) ≠ 0 → (z : ℂ) ≠ 1 → f z = P.borelPhase t z) :
-    (U t).toContinuousLinearEquiv.toContinuousLinearMap = P.borelCalculus f :=
-  P.eq_borelCalculus_of_regularized hd _ t (h.regularized t) f hf
+    (U t).toContinuousLinearEquiv.toContinuousLinearMap = P.borelCalculus f := by
+  refine P.eq_borelCalculus_of_regularized ?_ _ t (h.regularized t) f hf
+  simpa only [FunLike.coe_mul_eq_comp, Function.comp_def, sub_apply, one_apply_eq_self] using hd
 
 end HasBorelPhase
 

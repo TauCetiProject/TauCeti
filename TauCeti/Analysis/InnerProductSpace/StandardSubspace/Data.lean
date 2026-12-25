@@ -166,9 +166,10 @@ gives the same unitary, regardless of its values at those two points. -/
 public theorem modularGroup_eq_borelCalculus (t : ℝ)
     (f : TauCeti.BoundedBorelFunction (spectrum ℂ P))
     (hf : ∀ z : spectrum ℂ P, (z : ℂ) ≠ 0 → (z : ℂ) ≠ 1 → f z = (P).borelPhase t z) :
-    (S.modularGroup t).toContinuousLinearEquiv.toContinuousLinearMap = (P).borelCalculus f :=
-  S.hasBorelPhase_modularGroup.eq_borelCalculus_of_denseRange
-    S.denseRange_complexLinearPart_starProjection_mul_one_sub t f hf
+    (S.modularGroup t).toContinuousLinearEquiv.toContinuousLinearMap = (P).borelCalculus f := by
+  refine S.hasBorelPhase_modularGroup.eq_borelCalculus_of_denseRange ?_ t f hf
+  simpa only [FunLike.coe_mul_eq_comp, Function.comp_def, sub_apply, one_apply_eq_self] using
+    S.denseRange_complexLinearPart_starProjection_mul_one_sub
 
 /-- The time-zero modular unitary acts as the identity. -/
 @[simp] public theorem modularGroup_zero_apply (v : H) : S.modularGroup 0 v = v :=
