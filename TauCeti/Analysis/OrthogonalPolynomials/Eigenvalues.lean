@@ -35,16 +35,20 @@ enumeration `Matrix.IsHermitian.eigenvalues₀`, read backwards, is `zeros μ n`
 
 ## Main results
 
-* `IsOrthogonal.eq_C_leadingCoeff_mul_charpoly_jacobiMatrix`: `p_n = k_n · charpoly (J_n)`.
+* `IsOrthogonal.eq_C_leadingCoeff_mul_charpoly_jacobiMatrix`: `p_n = k_n · charpoly (J_n)`, for a
+  measure with finite moments whose support has at least `n` points.
 * `IsOrthogonal.jacobiMatrix_mulVec_eval`: the truncated eigenvector relation
   `J_n v(x) = x v(x) - a_{n-1} p_n(x) e_{n-1}`.
 * `IsOrthogonal.hasEigenvector_jacobiMatrix`: at a zero `x` of `p_n`, `v(x)` is an eigenvector of
   `J_n` with eigenvalue `x`.
 * `charpoly_jacobiMatrix_one_alpha_beta`: `monic μ n` is the characteristic polynomial of the
-  monic Jacobi matrix, with `1` above the diagonal, `α_k` on it and `β_k` below it.
+  monic Jacobi matrix, with `1` above the diagonal, `α_k` on it and `β_k` below it, again when the
+  support has at least `n` points.
 * `jacobiMatrix_orthonormal`: the Jacobi matrix of the orthonormal system is
   `orthonormalJacobiMatrix μ n`.
-* `charpoly_orthonormalJacobiMatrix`: its characteristic polynomial is `monic μ n`.
+* `charpoly_orthonormalJacobiMatrix_of_le_encard`: for a measure with finite moments whose
+  support has at least `n` points, the characteristic polynomial of `orthonormalJacobiMatrix μ n`
+  is `monic μ n`; `charpoly_orthonormalJacobiMatrix` is the case of an orthogonality measure.
 * `roots_monic_eq_map_eigenvalues`: the roots of `monic μ n` are the eigenvalues of the symmetric
   Jacobi matrix.
 * `zeros_eq_eigenvalues₀_rev`: `zeros μ n` is the increasing enumeration of these eigenvalues.
@@ -75,59 +79,69 @@ variable {μ : Measure ℝ} {p : ℕ → ℝ[X]}
 namespace IsOrthogonal
 
 /-- **An orthogonal system from the characteristic polynomials of its Jacobi matrices**
-(Ismail, Theorem 2.2.4, for the monic case). For an orthogonal system `p` of an orthogonality
-measure, `p_n = k_n · charpoly (J_n)`, where `k_n` is the leading coefficient of `p_n` and
-`J_n = jacobiMatrix a b c n` is the Jacobi matrix of the recurrence coefficients of `p`. -/
-theorem eq_C_leadingCoeff_mul_charpoly_jacobiMatrix (hμ : IsOrthogonalityMeasure μ)
-    (hp : IsOrthogonal μ p) (n : ℕ) :
+(Ismail, Theorem 2.2.4, for the monic case). For an orthogonal system `p` of a measure with
+finite moments whose support has at least `n` points, `p_n = k_n · charpoly (J_n)`, where `k_n` is
+the leading coefficient of `p_n` and `J_n = jacobiMatrix a b c n` is the Jacobi matrix of the
+recurrence coefficients of `p`. -/
+theorem eq_C_leadingCoeff_mul_charpoly_jacobiMatrix
+    (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) (hp : IsOrthogonal μ p) {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) :
     p n = C (p n).leadingCoeff * (jacobiMatrix (recA p) (recB μ p) (recC μ p) n).charpoly := by
   rw [charpoly_jacobiMatrix]
-  exact hp.eq_C_leadingCoeff_mul_monicThreeTerm hμ n
+  exact hp.eq_C_leadingCoeff_mul_monicThreeTerm hint hn
 
 /-- **The truncated eigenvector relation** (Gautschi, (1.3.18)). For an orthogonal system `p` of
-an orthogonality measure, its Jacobi matrix `J_{n+1} = jacobiMatrix a b c (n + 1)` and every real
-`x`, the vector `v(x) = (p_0(x), …, p_n(x))` satisfies `J_{n+1} v(x) = x v(x) - a_n p_{n+1}(x) e_n`,
-`e_n` being the last vector of the standard basis. -/
-theorem jacobiMatrix_mulVec_eval (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
-    (n : ℕ) (x : ℝ) :
+a measure with finite moments whose support has more than `n` points, its Jacobi matrix
+`J_{n+1} = jacobiMatrix a b c (n + 1)` and every real `x`, the vector
+`v(x) = (p_0(x), …, p_n(x))` satisfies `J_{n+1} v(x) = x v(x) - a_n p_{n+1}(x) e_n`, `e_n` being
+the last vector of the standard basis. -/
+theorem jacobiMatrix_mulVec_eval (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
+    (hp : IsOrthogonal μ p) {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard) (x : ℝ) :
     jacobiMatrix (recA p) (recB μ p) (recC μ p) (n + 1) *ᵥ (fun i ↦ (p i).eval x) =
       x • (fun i : Fin (n + 1) ↦ (p i).eval x) -
         Pi.single (Fin.last n) (recA p n * (p (n + 1)).eval x) := by
   refine jacobiMatrix_mulVec_eq_smul_sub_single (w := fun k ↦ (p k).eval x) _ _ _ ?_
-    (fun m ↦ ?_) n
-  · simpa using congrArg (eval x) (X_mul_eq_recurrence hμ hp 0).1
-  · simpa using congrArg (eval x) (X_mul_eq_recurrence hμ hp m).2
+    (fun m hm ↦ ?_)
+  · simpa using congrArg (eval x)
+      (hp.X_mul_eq_of_lt_encard hint (n := 0) ((Nat.cast_le.2 n.zero_le).trans_lt hn))
+  · simpa using congrArg (eval x)
+      (hp.X_mul_eq_of_lt_encard hint (n := m + 1) ((Nat.cast_le.2 hm).trans_lt hn))
 
 /-- **The zeros of `p_{n+1}` are eigenvalues of `J_{n+1}`** (Gautschi, (1.3.18)). For an
-orthogonal system `p` of an orthogonality measure and a zero `x` of `p_{n+1}`, the vector
-`(p_0(x), …, p_n(x))` is an eigenvector of its Jacobi matrix `J_{n+1}` with eigenvalue `x`. -/
-theorem hasEigenvector_jacobiMatrix (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
-    {n : ℕ} {x : ℝ} (hx : (p (n + 1)).IsRoot x) :
+orthogonal system `p` of a measure with finite moments whose support has more than `n` points, and
+a zero `x` of `p_{n+1}`, the vector `(p_0(x), …, p_n(x))` is an eigenvector of its Jacobi matrix
+`J_{n+1}` with eigenvalue `x`. -/
+theorem hasEigenvector_jacobiMatrix (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
+    (hp : IsOrthogonal μ p) {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard) {x : ℝ}
+    (hx : (p (n + 1)).IsRoot x) :
     Module.End.HasEigenvector (jacobiMatrix (recA p) (recB μ p) (recC μ p) (n + 1)).mulVecLin x
       (fun i ↦ (p i).eval x) := by
   refine hasEigenvector_jacobiMatrix_of_recurrence (w := fun k ↦ (p k).eval x) _ _ _ ?_
-    (fun m ↦ ?_) hx.eq_zero ?_
-  · simpa using congrArg (eval x) (X_mul_eq_recurrence hμ hp 0).1
-  · simpa using congrArg (eval x) (X_mul_eq_recurrence hμ hp m).2
+    (fun m hm ↦ ?_) hx.eq_zero ?_
+  · simpa using congrArg (eval x)
+      (hp.X_mul_eq_of_lt_encard hint (n := 0) ((Nat.cast_le.2 n.zero_le).trans_lt hn))
+  · simpa using congrArg (eval x)
+      (hp.X_mul_eq_of_lt_encard hint (n := m + 1) ((Nat.cast_le.2 hm).trans_lt hn))
   · rw [hp.eq_C_leadingCoeff_zero, eval_C]
     exact leadingCoeff_ne_zero.2 (hp.ne_zero 0)
 
 end IsOrthogonal
 
-/-- **The monic Jacobi matrix.** For an orthogonality measure, `monic μ n` is the characteristic
-polynomial of the Jacobi matrix with `1` above the diagonal, `α_0, …, α_{n-1}` on it and
-`β_1, …, β_{n-1}` below it. -/
-theorem charpoly_jacobiMatrix_one_alpha_beta (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
+/-- **The monic Jacobi matrix.** For a measure with finite moments whose support has at least `n`
+points, `monic μ n` is the characteristic polynomial of the Jacobi matrix with `1` above the
+diagonal, `α_0, …, α_{n-1}` on it and `β_1, …, β_{n-1}` below it. -/
+theorem charpoly_jacobiMatrix_one_alpha_beta (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
+    {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) :
     (jacobiMatrix 1 (alpha μ) (beta μ) n).charpoly = monic μ n := by
-  rw [charpoly_jacobiMatrix, monic_eq_monicThreeTerm hμ]
+  rw [charpoly_jacobiMatrix, monic_eq_monicThreeTerm_of_le_encard hint hn]
   simp only [Pi.one_apply, one_mul]
 
 /-! ## The symmetric Jacobi matrix of a measure -/
 
 /-- The *Jacobi matrix* `J_n` of a measure `μ` (Gautschi, Definition 1.30): the symmetric
 tridiagonal `n × n` matrix with the recurrence coefficients `α_0, …, α_{n-1}` of `μ` on the
-diagonal and `√β_1, …, √β_{n-1}` beside it. For an orthogonality measure it is the Jacobi matrix
-of the orthonormal system (`jacobiMatrix_orthonormal`), and its characteristic polynomial is
+diagonal and `√β_1, …, √β_{n-1}` beside it. It is the Jacobi matrix of the orthonormal system
+(`jacobiMatrix_orthonormal`), and for an orthogonality measure its characteristic polynomial is
 `monic μ n` (`charpoly_orthonormalJacobiMatrix`). -/
 noncomputable def orthonormalJacobiMatrix (μ : Measure ℝ) (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
   jacobiMatrix (fun k ↦ √(beta μ (k + 1))) (alpha μ) (fun k ↦ √(beta μ k)) n
@@ -149,36 +163,43 @@ theorem isHermitian_orthonormalJacobiMatrix (μ : Measure ℝ) (n : ℕ) :
     (orthonormalJacobiMatrix μ n).IsHermitian :=
   Matrix.isHermitian_iff_isSymm.2 (isSymm_orthonormalJacobiMatrix μ n)
 
-/-- **The Jacobi matrix of the orthonormal system** (Gautschi, Definition 1.30). For an
-orthogonality measure, the Jacobi matrix `jacobiMatrix a b c n` of the recurrence coefficients of
-the orthonormal polynomials is the symmetric matrix `orthonormalJacobiMatrix μ n`. -/
-theorem jacobiMatrix_orthonormal (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
+/-- **The Jacobi matrix of the orthonormal system** (Gautschi, Definition 1.30). For every
+measure, the Jacobi matrix `jacobiMatrix a b c n` of the recurrence coefficients of the
+orthonormal polynomials is the symmetric matrix `orthonormalJacobiMatrix μ n`. -/
+theorem jacobiMatrix_orthonormal (μ : Measure ℝ) (n : ℕ) :
     jacobiMatrix (recA (orthonormal μ)) (recB μ (orthonormal μ)) (recC μ (orthonormal μ)) n =
       orthonormalJacobiMatrix μ n := by
-  refine jacobiMatrix_congr (fun k _ ↦ recA_orthonormal μ k) (fun k _ ↦ recB_orthonormal μ k)
-    fun k hk _ ↦ ?_
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  exact recC_orthonormal hμ j
+  exact jacobiMatrix_congr (fun k _ ↦ recA_orthonormal μ k) (fun k _ ↦ recB_orthonormal μ k)
+    fun k _ _ ↦ recC_orthonormal μ k
+
+/-- **The characteristic polynomial of the Jacobi matrix of a finite support.** For a measure with
+finite moments whose support has at least `n` points, the characteristic polynomial of the
+symmetric Jacobi matrix `orthonormalJacobiMatrix μ n` is `monic μ n`. -/
+theorem charpoly_orthonormalJacobiMatrix_of_le_encard
+    (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) :
+    (orthonormalJacobiMatrix μ n).charpoly = monic μ n := by
+  rw [orthonormalJacobiMatrix_def, monic_eq_monicThreeTerm_of_le_encard hint hn]
+  exact charpoly_jacobiMatrix_sqrt _ _ fun k _ _ ↦ beta_nonneg μ k
 
 /-- **The characteristic polynomial of the Jacobi matrix.** For an orthogonality measure, the
 characteristic polynomial of `orthonormalJacobiMatrix μ n` is the monic orthogonal polynomial
 `monic μ n`. -/
 theorem charpoly_orthonormalJacobiMatrix (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
-    (orthonormalJacobiMatrix μ n).charpoly = monic μ n := by
-  rw [orthonormalJacobiMatrix_def, monic_eq_monicThreeTerm hμ]
-  exact charpoly_jacobiMatrix_sqrt _ _ fun k hk _ ↦ by
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    exact (beta_pos hμ j).le
+    (orthonormalJacobiMatrix μ n).charpoly = monic μ n :=
+  charpoly_orthonormalJacobiMatrix_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support n)
 
 /-! ## The zeros as eigenvalues -/
 
 /-- **The zeros are the eigenvalues of the Jacobi matrix** (Gautschi, Theorem 1.31; DLMF 18.2.18).
-For an orthogonality measure, the roots of `monic μ n`, counted with multiplicity, are the
-eigenvalues of the symmetric Jacobi matrix `orthonormalJacobiMatrix μ n`. -/
-theorem roots_monic_eq_map_eigenvalues (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
+For a measure with finite moments whose support has at least `n` points, the roots of `monic μ n`,
+counted with multiplicity, are the eigenvalues of the symmetric Jacobi matrix
+`orthonormalJacobiMatrix μ n`. -/
+theorem roots_monic_eq_map_eigenvalues (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
+    {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) :
     (monic μ n).roots =
       Multiset.map (isHermitian_orthonormalJacobiMatrix μ n).eigenvalues Finset.univ.val := by
-  rw [← charpoly_orthonormalJacobiMatrix hμ,
+  rw [← charpoly_orthonormalJacobiMatrix_of_le_encard hint hn,
     (isHermitian_orthonormalJacobiMatrix μ n).roots_charpoly_eq_eigenvalues,
     RCLike.ofReal_real_eq_id, Function.id_comp]
 
@@ -217,8 +238,9 @@ theorem hasEigenvector_orthonormalJacobiMatrix_zeros (hμ : IsOrthogonalityMeasu
   cases n with
   | zero => exact i.elim0
   | succ n =>
-  rw [← jacobiMatrix_orthonormal hμ]
-  refine (orthonormal_spec hμ).1.hasEigenvector_jacobiMatrix hμ ?_
+  rw [← jacobiMatrix_orthonormal]
+  refine (orthonormal_spec hμ).1.hasEigenvector_jacobiMatrix hμ.integrable_pow
+    (by simp [hμ.encard_support]) ?_
   rw [IsRoot.def, orthonormal_def, eval_mul, hμ.eval_monic_zeros, mul_zero]
 
 end TauCeti.OrthogonalPolynomials

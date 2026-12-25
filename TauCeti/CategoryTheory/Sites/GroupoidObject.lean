@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.ContractedProduct
+public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
 
 /-!
 # Groupoid objects in presheaves and sheaves of sets

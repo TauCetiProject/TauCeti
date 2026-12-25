@@ -1004,7 +1004,7 @@ section ChangeOfBump
 variable [Fact (1 ≤ q)]
 
 /-- The homogeneous Besov seminorms built from two bump functions are comparable: there is `C`,
-depending only on `F`, `φ`, `φ'` and `s`, with `‖u‖_{\dot B'} ≤ C ‖u‖_{\dot B}`. -/
+depending only on `F`, `φ`, `φ'`, `s`, `p` and `q`, with `‖u‖_{\dot B'} ≤ C ‖u‖_{\dot B}`. -/
 private theorem exists_norm_toHomogeneousBesovSpace_of_bump_le (φ' : ContDiffBump (0 : E)) :
     ∃ C : ℝ, ∀ u : HomogeneousBesovSpace F φ s p q,
       ‖(u.memHomogeneousBesov_toDistr.of_bump φ').toHomogeneousBesovSpace‖ ≤ C * ‖u‖ := by
@@ -1063,8 +1063,8 @@ theorem block_eq_fourierMultiplierCLM {u : HomogeneousBesovSpace G φ s 2 q}
     rw [coe_block, hu, homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ hm]
 
 variable (φ) in
-/-- **The blocks are reproduced by their neighbours.** There is `L`, depending only on `F` and `φ`,
-such that the block `Pⱼ u` of every `u ∈ \dot B^s_{2,q}` satisfies
+/-- **The blocks are reproduced by their neighbours.** There is `L`, depending only on `G`, `φ`, `s`
+and `q`, such that the block `Pⱼ u` of every `u ∈ \dot B^s_{2,q}` satisfies
 `∑_{-L ≤ d < L} P_{d + j} Pⱼ u = Pⱼ u`, where `Pₖ` acts on `L²` as the Fourier multiplier with any
 symbol almost everywhere equal to `ψₖ`. -/
 theorem exists_sum_fourierMultiplierCLM_block_eq :

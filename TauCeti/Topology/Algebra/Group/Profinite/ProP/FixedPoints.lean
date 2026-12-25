@@ -39,8 +39,9 @@ pro-`p` groups. The induced action on the quotient by a `G`-stable subgroup,
 * `TauCeti.exists_ne_zero_nsmul_eq_zero_invariant_of_isProP`: the fixed element may be taken of
   order `p`; `TauCeti.exists_addSubgroup_natCard_eq_invariant_of_isProP` packages it as a
   `G`-stable subgroup of order `p` with trivial action.
-* `TauCeti.IsProP.smul_zmod_eq_self`: a pro-`p` group acting continuously on `ZMod p` acts
-  trivially.
+* `TauCeti.IsProP.smul_eq_self_of_natCard_eq`: a pro-`p` group acting continuously on a discrete
+  additive group of order `p` acts trivially, and `TauCeti.IsProP.smul_zmod_eq_self` is the case
+  of `ZMod p`.
 * `TauCeti.exists_notMem_nsmul_mem_smul_sub_mem_of_isProP`: the relative form, a fixed element
   of order `p` modulo a `G`-stable subgroup `N ≠ ⊤`.
 
@@ -119,16 +120,26 @@ theorem exists_addSubgroup_natCard_eq_invariant_of_isProP (hG : IsProP p G) [Non
 
 end FixedPoints
 
+/-- **A pro-`p` group acts trivially on a group of order `p`.** A continuous action of a pro-`p`
+group `G` on a discrete additive group of order `p` by additive automorphisms is trivial. -/
+theorem IsProP.smul_eq_self_of_natCard_eq {G : Type*} [Group G] [TopologicalSpace G]
+    (hG : IsProP p G) {M : Type*} [AddGroup M] [DistribMulAction G M] [TopologicalSpace M]
+    [DiscreteTopology M] [ContinuousSMul G M] (hM : Nat.card M = p) (g : G) (m : M) :
+    g • m = m := by
+  have : Finite M := Nat.finite_of_card_ne_zero (hM ▸ hp.out.ne_zero)
+  have : Nontrivial M := Finite.one_lt_card_iff_nontrivial.1 (hM ▸ hp.out.one_lt)
+  obtain ⟨N, hN, hfix⟩ := exists_addSubgroup_natCard_eq_invariant_of_isProP (M := M) hG
+    (IsAddPGroup.iff_card.mpr ⟨1, by simp [hM]⟩)
+  -- The `G`-stable subgroup of order `p` with trivial action is the whole group.
+  have hNtop : N = ⊤ := AddSubgroup.eq_top_of_card_eq N (hN.trans hM.symm)
+  exact hfix g m (hNtop ▸ AddSubgroup.mem_top m)
+
 /-- **A pro-`p` group acts trivially on `𝔽_p`.** A continuous action of a pro-`p` group `G` on
-`ZMod p` by additive automorphisms is trivial: the `G`-stable subgroup of order `p` with trivial
-action given by `exists_addSubgroup_natCard_eq_invariant_of_isProP` is all of `ZMod p`. -/
+`ZMod p` by additive automorphisms is trivial. -/
 theorem IsProP.smul_zmod_eq_self {G : Type*} [Group G] [TopologicalSpace G] (hG : IsProP p G)
     [DistribMulAction G (ZMod p)] [ContinuousSMul G (ZMod p)] (g : G) (m : ZMod p) :
-    g • m = m := by
-  obtain ⟨N, hN, hfix⟩ := exists_addSubgroup_natCard_eq_invariant_of_isProP (M := ZMod p) hG
-    (IsAddPGroup.iff_card.mpr ⟨1, by simp⟩)
-  have hNtop : N = ⊤ := AddSubgroup.eq_top_of_card_eq N (by simp [hN])
-  exact hfix g m (hNtop ▸ AddSubgroup.mem_top m)
+    g • m = m :=
+  hG.smul_eq_self_of_natCard_eq (Nat.card_zmod p) g m
 
 section Quotient
 

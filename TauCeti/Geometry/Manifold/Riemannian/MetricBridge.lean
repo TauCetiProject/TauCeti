@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
+import TauCeti.Geometry.Manifold.ExtChartAt.Lipschitz
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Distance
@@ -445,20 +446,11 @@ theorem locallyLipschitzOn_extChartAt [IsRiemannianManifold I M]
   intro q hq
   obtain ⟨U, hU, hqU, K, hK⟩ := exists_open_lipschitzOnWith_extChartAt (I := I) q
   let c := extChartAt I q
-  let e := extChartAt I x ∘ c.symm
-  have he : ContDiffWithinAt ℝ 1 e (range I) (c q) :=
-    contDiffWithinAt_ext_coord_change x q (c.mem_symm_trans_source (mem_extChartAt_source q) hq)
-  obtain ⟨L, W, hW, hL⟩ := he.exists_lipschitzOnWith I.convex_range
-  let V := (U ∩ c ⁻¹' W) ∩ c.source
-  have hV : V ∈ 𝓝 q :=
-    inter_mem (inter_mem (hU.mem_nhds hqU)
-      (extChartAt_preimage_mem_nhds_of_mem_nhdsWithin (mem_extChartAt_source q) hW))
-      ((isOpen_extChartAt_source q).mem_nhds (mem_extChartAt_source q))
-  have hmap : MapsTo c V W := fun _ hy ↦ hy.1.2
-  refine ⟨L * K, V, mem_nhdsWithin_of_mem_nhds hV, fun a ha b hb ↦ ?_⟩
-  have hK' : LipschitzOnWith K c V := hK.mono fun _ hz ↦ hz.1.1
-  have h := hL.comp hK' hmap ha hb
-  simpa only [Function.comp_apply, e, c.left_inv ha.2, c.left_inv hb.2] using h
+  have hV : U ∩ c.source ∈ 𝓝 q := inter_mem (hU.mem_nhds hqU) (extChartAt_source_mem_nhds q)
+  -- For `γ := id`, `f ∘ id` reduces to `f` and `extChartAt I q` is `(chartAt H q).extend I`.
+  exact (hK.mono inter_subset_left).exists_lipschitzOnWith_comp_of_extend (e := chartAt H q)
+    (I := I) (γ := id) (f := extChartAt I x) hq (mem_nhdsWithin_of_mem_nhds hV) (fun _ hy ↦ hy.2)
+    (contDiffWithinAt_ext_coord_change x q (c.mem_symm_trans_source (mem_extChartAt_source q) hq))
 
 /-- The ambient distance is bounded by `r` times the distance in the tangent norm of the
 chart center, for every pair in a neighborhood of that center. -/
