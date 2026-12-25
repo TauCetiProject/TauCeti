@@ -122,23 +122,14 @@ private theorem contDiffAt_of_firstJetL_comp [CompleteSpace G] (hconv : Convex �
 
 /-! ### Nonlinear first-order operators -/
 
-/-- The position `x ↦ x` as a bounded `α`-Hölder function on a bounded convex open set. -/
-private theorem exists_holderSpace_apply_eq_coe (hconv : Convex ℝ (Ω : Set E))
-    (hΩ : Bornology.IsBounded (Ω : Set E)) (hα₀ : 0 < α) (hα : α ≤ 1) :
-    ∃ f : HolderSpace α Ω E, ∀ x : Ω, f x = x := by
-  obtain ⟨C, hC⟩ := hΩ.exists_norm_le
-  obtain ⟨f, hf⟩ := exists_apply_eq_of_differentiableOn_of_holderOnWith (Ω := Ω) (g := id)
-    (g' := fun _ ↦ .id ℝ E) (K := 0) hα₀ hΩ differentiableOn_id ⟨C, hC⟩
-    (fun x _ y _ ↦ by simp) fun x _ ↦ fderiv_id
-  exact ⟨zeroEquivHolderSpace (inclusionSuccL (k := 0) hconv hα f), fun x ↦ by simp [hf]⟩
-
 /-- The affine map `(p, u) ↦ (x ↦ (p, x, u x, Du x))` into Hölder functions on `Ω`. -/
 private theorem exists_contDiff_apply_eq_prodMk (hconv : Convex ℝ (Ω : Set E))
     (hΩ : Bornology.IsBounded (Ω : Set E)) (hα₀ : 0 < α) (hα : α ≤ 1) :
     ∃ A : P × CkHolderSpaceOn 1 α Ω F → HolderSpace α Ω (P × E × F × (E →L[ℝ] F)),
       ContDiff ℝ ⊤ A ∧ (∀ q x, A q x = (q.1, (x : E), q.2 x, fderiv ℝ q.2.extend x)) ∧
       ∀ q h x, fderiv ℝ A q h x = (h.1, 0, h.2 x, fderiv ℝ h.2.extend x) := by
-  obtain ⟨f, hf⟩ := exists_holderSpace_apply_eq_coe hconv hΩ hα₀ hα
+  let f : HolderSpace α Ω E := HolderSpace.subtypeVal hα₀ hα hΩ
+  have hf (x : Ω) : f x = x := HolderSpace.subtypeVal_apply hα₀ hα hΩ x
   let L : P × CkHolderSpaceOn 1 α Ω F →L[ℝ] HolderSpace α Ω (P × E × F × (E →L[ℝ] F)) :=
     HolderSpace.prodMkL ∘L ((HolderSpace.constL ∘L .fst ℝ _ _).prod
       (HolderSpace.prodMkL ∘L ((0 : _ →L[ℝ] HolderSpace α Ω E).prod

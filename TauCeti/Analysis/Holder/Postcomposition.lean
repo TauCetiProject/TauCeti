@@ -345,25 +345,6 @@ section Local
 variable {α : ℝ≥0} {X : Type*} [MetricSpace X] {Y Z : Type*} [NormedAddCommGroup Y]
   [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
 
-private theorem isCompact_closure_range [FiniteDimensional ℝ Y] (f : HolderSpace α X Y) :
-    IsCompact (closure (range f)) := by
-  have : ProperSpace Y := FiniteDimensional.proper_real Y
-  refine (isBounded_iff_forall_norm_le.2 ⟨‖f‖, ?_⟩).isCompact_closure
-  rintro _ ⟨x, rfl⟩
-  exact f.norm_apply_le x
-
-/-- If `U` is a neighbourhood of the closure of the values of a bounded Hölder function `f₀` in a
-finite-dimensional space, then every `f` close to `f₀` in the Hölder norm has all its values
-in `U`. -/
-theorem eventually_forall_apply_mem [FiniteDimensional ℝ Y] (f₀ : HolderSpace α X Y) {U : Set Y}
-    (hU : U ∈ 𝓝ˢ (closure (range f₀))) : ∀ᶠ f in 𝓝 f₀, ∀ x, f x ∈ U := by
-  obtain ⟨V, hVo, hKV, hVU⟩ := mem_nhdsSet_iff_exists.1 hU
-  obtain ⟨δ, hδ, hsub⟩ := f₀.isCompact_closure_range.exists_thickening_subset_open hVo hKV
-  filter_upwards [ball_mem_nhds f₀ hδ] with f hf x
-  refine hVU (hsub (mem_thickening_iff.2 ⟨f₀ x, subset_closure (mem_range_self x), ?_⟩))
-  rw [dist_eq_norm, ← sub_apply]
-  exact ((f - f₀).norm_apply_le x).trans_lt (mem_ball_iff_norm.1 hf)
-
 /-- **Postcomposition by a map defined near the values of a field.** Let `f₀` be a bounded
 Hölder function with values in a finite-dimensional space, and let `G` be `C^(n+2)` at every point
 of the closure of its values. Then `f ↦ G ∘ f` is, for `f` near `f₀`, the restriction of a `C^n`
