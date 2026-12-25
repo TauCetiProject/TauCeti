@@ -48,13 +48,7 @@ private def kuhnCellOfWord {n : ℕ} (N : ℕ) (f : Fin n → ℤ) :
 private theorem prefixSum_kuhnCellOfWord_castSucc {n : ℕ} (N : ℕ) (f : Fin n → ℤ)
     (i : Fin n) :
     prefixSum (i.val + 1) (kuhnCellOfWord N f).1 = f (Tuple.sort f i) := by
-  have hfilter : univ.filter (fun j : Fin (n + 1) => j.val < i.val + 1) =
-      Iic i.castSucc := by
-    simpa only [Nat.lt_succ_iff, Fin.le_iff_val_le_val, Fin.val_castSucc] using
-      (filter_ge_eq_Iic (a := i.castSucc))
-  simpa only [kuhnCellOfWord, prefixSum_def, hfilter, Fin.snoc_castSucc,
-    Function.comp_apply, sub_zero] using
-    sum_Iic_tupleSpacings (0 : ℤ) N (f ∘ Tuple.sort f) i.castSucc
+  simp [kuhnCellOfWord]
 
 private theorem kuhnCellOfWord_mem {n N : ℕ} {f : Fin n → ℤ}
     (hf : f ∈ Fintype.piFinset (fun _ : Fin n ↦ Ico (0 : ℤ) (N : ℤ))) :
@@ -99,17 +93,10 @@ private theorem kuhnCellOfWord_kuhnCellWord {n N : ℕ}
       rw [← congrFun hword i, ← congrFun hword j, Function.comp_apply, Function.comp_apply]
       exact heq
     exact Fin.rev_le_rev.mpr (ht hij hbase).le
-  refine Prod.ext (eq_of_forall_prefixSum_eq fun k ↦ ?_) ?_
-  · cases k with
-    | zero => simp
-    | succ k =>
-      by_cases hk : k < n
-      · let i : Fin n := ⟨k, hk⟩
-        rw [prefixSum_kuhnCellOfWord_castSucc N (kuhnCellWord (v, σ)) i, ← hπ]
-        exact congrFun hword i
-      · rw [prefixSum_of_le (by omega : n + 1 ≤ k + 1),
-          prefixSum_of_le (by omega : n + 1 ≤ k + 1), hsum]
-        simp [kuhnCellOfWord]
+  refine Prod.ext (eq_of_sum_eq_of_forall_prefixSum_eq (by simp [kuhnCellOfWord, hsum])
+    fun i ↦ ?_) ?_
+  · rw [prefixSum_kuhnCellOfWord_castSucc, ← hπ]
+    exact congrFun hword i
   · ext i
     simp [kuhnCellOfWord, ← hπ, π]
 

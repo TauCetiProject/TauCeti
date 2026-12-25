@@ -101,14 +101,6 @@ theorem mem_kuhnCells_iff_prefixSum {n N : ℕ} {v : Fin (n + 1) → ℤ}
   swap
   · simp [mem_kuhnCells, hv]
   simp only [hv, true_and]
-  have hvertex (t : Fin (n + 1)) (i : Fin n) :
-      prefixSum (i.val + 1) (kuhnVertex v σ t) =
-        prefixSum (i.val + 1) v + if (σ.symm i).castSucc < t then 1 else 0 := by
-    have hfilter : univ.filter (fun j : Fin (n + 1) => j.val < i.val + 1) =
-        Iic i.castSucc := by
-      simpa only [Nat.lt_succ_iff, Fin.le_iff_val_le_val, Fin.val_castSucc] using
-        (filter_ge_eq_Iic (a := i.castSucc))
-    simpa only [prefixSum_def, hfilter] using sum_Iic_kuhnVertex_castSucc v σ t i
   simp only [mem_kuhnCells_iff_kuhnCellVertices_subset, subset_iff, mem_kuhnCellVertices,
     forall_exists_index, forall_apply_eq_imp_iff, mem_simplexGrid_iff_prefixSum,
     sum_kuhnVertex, hv, true_and]
@@ -119,11 +111,11 @@ theorem mem_kuhnCells_iff_prefixSum {n N : ℕ} {v : Fin (n + 1) → ℤ}
     refine ⟨fun i ↦ ⟨(hbase.1 i).1, ?_⟩, hbase.2, ?_⟩
     · have hi := ((h (Fin.last n)).1 i).2
       have ht : (σ.symm i).castSucc < Fin.last n := Fin.castSucc_lt_last _
-      rw [hvertex, ite_eq_left ht] at hi
+      rw [prefixSum_kuhnVertex, ite_eq_left ht] at hi
       omega
     · intro i j hij heq
       have hle := (h (σ.symm i).succ).2 hij.le
-      simp only [hvertex, Fin.castSucc_lt_succ_iff, le_refl, ite_true, heq] at hle
+      simp only [prefixSum_kuhnVertex, Fin.castSucc_lt_succ_iff, le_refl, ite_true, heq] at hle
       have hj : σ.symm j ≤ σ.symm i := by
         by_contra hnot
         rw [ite_eq_right hnot] at hle
@@ -131,13 +123,13 @@ theorem mem_kuhnCells_iff_prefixSum {n N : ℕ} {v : Fin (n + 1) → ℤ}
       exact hj.lt_of_ne (σ.symm.injective.ne hij.ne')
   · rintro ⟨hb, hm, ht⟩ t
     refine ⟨fun i ↦ ?_, ?_⟩
-    · rw [hvertex]
+    · rw [prefixSum_kuhnVertex]
       have := hb i
       split_ifs <;> omega
     · intro i j hij
       obtain rfl | hij := hij.eq_or_lt
       · rfl
-      simp only [hvertex]
+      simp only [prefixSum_kuhnVertex]
       obtain heq | hlt := (hm hij.le).eq_or_lt
       · dsimp only at heq
         have horder := ht hij heq

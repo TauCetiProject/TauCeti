@@ -36,6 +36,10 @@ This file contains basic facts about finite partial sums.
   telescope.
 * `TauCeti.eq_of_forall_prefixSum_eq`, `TauCeti.monotone_prefixSum`: a tuple is determined by its
   prefix sums, which are monotone in the length for nonnegative tuples.
+* `TauCeti.eq_of_sum_eq_of_forall_prefixSum_eq`: a tuple of length `n + 1` is determined by its sum
+  and its prefix sums of lengths `1, …, n`.
+* `TauCeti.prefixSum_val_add_one_eq_sum_Iic`: the prefix sum of length `i + 1` is the sum over the
+  indices up to `i`.
 * `TauCeti.prefixSum_eq_sum_castLE`, `TauCeti.prefixSum_comp_rev`: up to `n`, prefix sums are sums
   over the first indices, and prefix sums of a reversed tuple are suffix sums.
 * `TauCeti.prefixSum_comp_rev_eq_sum_sub`: a reversed prefix sum is the total minus the
@@ -70,6 +74,8 @@ This file contains basic facts about finite partial sums.
   over all lower intervals `Iic k` vanish is zero.
 * `TauCeti.sum_range_ite_sum_le_le`: stopping a sum of nonnegative terms before its partial sums
   first exceed `δ ≥ 0` gives at most `δ`.
+* `TauCeti.exists_sum_Iio_le_and_lt_sum_Iic`: the partial sums over a finite linear order cross
+  every nonnegative level below the total.
 -/
 
 public section
@@ -179,6 +185,27 @@ theorem eq_of_forall_prefixSum_eq [IsLeftCancelAdd M] {x y : Fin n → M}
   funext i
   have := h (i.val + 1)
   rwa [prefixSum_succ i.isLt, prefixSum_succ i.isLt, h, add_right_inj] at this
+
+/-- A tuple of length `n + 1` is determined by its sum and its prefix sums of lengths
+`1, …, n`. -/
+theorem eq_of_sum_eq_of_forall_prefixSum_eq [IsLeftCancelAdd M] {x y : Fin (n + 1) → M}
+    (hsum : ∑ i, x i = ∑ i, y i)
+    (h : ∀ i : Fin n, prefixSum (i.val + 1) x = prefixSum (i.val + 1) y) : x = y := by
+  refine eq_of_forall_prefixSum_eq fun k ↦ ?_
+  cases k with
+  | zero => simp
+  | succ k =>
+    by_cases hk : k < n
+    · exact h ⟨k, hk⟩
+    · rw [prefixSum_of_le (by omega), prefixSum_of_le (by omega), hsum]
+
+/-- The prefix sum of length `i + 1` is the sum over the indices up to `i`. -/
+theorem prefixSum_val_add_one_eq_sum_Iic (x : Fin n → M) (i : Fin n) :
+    prefixSum (i.val + 1) x = ∑ j ∈ Iic i, x j := by
+  rw [prefixSum_def]
+  congr 1
+  ext j
+  simp
 
 /-- For `k ≤ n`, the prefix sum of length `k` is the sum over the first `k` indices of `Fin n`. -/
 theorem prefixSum_eq_sum_castLE {k : ℕ} (hk : k ≤ n) (x : Fin n → M) :
@@ -475,5 +502,25 @@ theorem sum_range_ite_sum_le_le {M : Type*} [AddCommMonoid M] [LinearOrder M]
             exacts [le_rfl, hp j]
         _ ≤ δ := by rwa [← sum_range_succ]
     · simpa using ih
+
+/-- **The partial sums cross every nonnegative level below the total.** If `0 ≤ s`
+and `s` is less than the sum of `w` over a finite linear order, then some term `w t` takes the
+partial sums from at most `s` to more than `s`. The terms need not be nonnegative. -/
+theorem exists_sum_Iio_le_and_lt_sum_Iic {ι M : Type*} [LinearOrder ι] [Fintype ι]
+    [LocallyFiniteOrderBot ι] [AddCommMonoid M] [LinearOrder M] {w : ι → M} {s : M}
+    (hs : 0 ≤ s) (hs' : s < ∑ i, w i) : ∃ t, ∑ i ∈ Iio t, w i ≤ s ∧ s < ∑ i ∈ Iic t, w i := by
+  have hne : (univ : Finset ι).Nonempty := nonempty_of_sum_ne_zero (hs.trans_lt hs').ne'
+  obtain ⟨t, ht, hmin⟩ := WellFounded.has_min (wellFounded_lt (α := ι))
+    {t | s < ∑ i ∈ Iic t, w i} ⟨univ.max' hne, by
+      rwa [Set.mem_ofPred_eq, eq_univ_of_forall fun i ↦ mem_Iic.2 (le_max' _ i (mem_univ i))]⟩
+  refine ⟨t, ?_, ht⟩
+  obtain h | h := (Iio t).eq_empty_or_nonempty
+  · simpa [h] using hs
+  · -- the predecessor `m` of `t` does not cross the level
+    have hm := mem_Iio.1 (max'_mem _ h)
+    have hIio : Iio t = Iic ((Iio t).max' h) := ext fun i ↦
+      ⟨fun hi ↦ mem_Iic.2 (le_max' _ i hi), fun hi ↦ mem_Iio.2 ((mem_Iic.1 hi).trans_lt hm)⟩
+    rw [hIio]
+    exact not_lt.1 fun h ↦ hmin _ h hm
 
 end TauCeti
