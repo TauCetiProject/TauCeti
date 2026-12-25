@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.Projectivization.MFDeriv
 public import TauCeti.Geometry.Manifold.Projectivization.ZeroLocus
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization
 
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # The projective differential of a homogeneous family
@@ -40,9 +40,10 @@ rank at one, equivalently any, representative.
 
 Over `ℂ`, at the points of a relatively open part `s` of the projective zero locus of `p` on which
 the cone Jacobian has full rank, the image of the tangent space of `s` is the kernel of the
-projective differential, giving the exact tangent sequence `0 → T s → T ℂℙⁿ → ⨁ₗ 𝒪(d l) → 0`,
-and the projective differential identifies the normal space of `s` with the fibre of
-`⨁ₗ 𝒪(d l)`.
+projective differential, so the tangent sequence `0 → T s → T ℂℙⁿ → ⨁ₗ 𝒪(d l) → 0` is exact at
+`T ℂℙⁿ`. It is exact at `T s` because the inclusion is an immersion, and at `⨁ₗ 𝒪(d l)` because
+the projective differential is onto at the points of `s`. The projective differential also
+identifies the normal space of `s` with the fibre of `⨁ₗ 𝒪(d l)`.
 
 ## Main declarations
 
@@ -61,6 +62,8 @@ and the projective differential identifies the normal space of `s` with the fibr
 * `TauCeti.tangentRange_complexProjectiveZeroLocusEmbedding_eq_ker_projectiveDifferential`,
   `TauCeti.exact_mfderiv_subtypeVal_projectiveDifferential`: the tangent space of a smooth
   projective zero locus is the kernel of the projective differential.
+* `TauCeti.surjective_projectiveDifferential_of_mem`: the projective differential is onto at the
+  points of a smooth projective zero locus.
 * `TauCeti.complexProjectiveZeroLocusNormalSpaceTwistSumEquiv`: its normal space is a fibre of
   `⨁ₗ 𝒪(d l)`.
 
@@ -168,7 +171,7 @@ variable (d p) in
 a point `x` of projective space: the intrinsic linearization (`TauCeti.sectionLinearization`) of
 the section `homogeneousSumSection d p` of `⨁ₗ 𝒪(d l)` at `x`, a continuous linear map from the
 tangent space at `x` to the fibre of `⨁ₗ 𝒪(d l)` at `x`. At a common zero of `p` it is the
-differential of the chart equations of `p` in any ratio chart
+differential of the chart equations of `p` in any ratio chart, read in the frame of that chart
 (`Projectivization.twistTransition_mul_projectiveDifferential_apply`). -/
 def projectiveDifferential (x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) :
     TangentSpace 𝓘(𝕜, Fin n → 𝕜) x →L[𝕜] (twistSumCore (𝕜 := 𝕜) fun l ↦ (d l : ℤ)).Fiber x :=
@@ -200,9 +203,9 @@ private theorem projectiveDifferential_apply_eq_mfderiv_trivializationAt
       mfderiv 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, κ → 𝕜) (fun y ↦ (trivializationAt (κ → 𝕜)
         (twistSumCore fun l ↦ (d l : ℤ)).Fiber x ⟨y, homogeneousSumSection d p y⟩).2) x u := by
   rw [projectiveDifferential_def, TauCeti.sectionLinearization_def, ContinuousLinearMap.comp_apply,
-    VectorBundleCore.trivializationAt_symmL _ (mem_baseSet_trivializationAt _ _ _)]
-  -- The coordinate change from the preferred chart at `x` to itself is the identity, and
-  -- `mvfderiv` into the normed space `κ → 𝕜` is `mfderiv`.
+    VectorBundleCore.trivializationAt_symmL _ (mem_baseSet_trivializationAt _ _ _),
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+  -- The coordinate change from the preferred chart at `x` to itself is the identity.
   exact (twistSumCore _).coordChange_self _ x ((twistSumCore _).mem_baseSet_at x) _
 
 /-- **The projective differential in the preferred chart.** The projective differential at `x` is
@@ -242,10 +245,10 @@ theorem twistTransition_mul_projectiveDifferential_apply (hp : ∀ l, (p l).IsHo
     continuousAt_id he (mdifferentiableAt_twistSumCore_localTriv_homogeneousSumSection hp hx)
     hzero)
   simp only [ContinuousLinearMap.comp_apply, id_eq] at h
-  rw [Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ he, twistSumCore_localTriv_apply_snd]
-    at h
-  -- `mvfderiv` into `κ → 𝕜` is `mfderiv`, and `tangentSpaceCast` between the tangent spaces at the
-  -- values of two functions agreeing at `x` is the identity of `κ → 𝕜`.
+  rw [Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ he, twistSumCore_localTriv_apply_snd,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at h
+  -- `tangentSpaceCast` between the tangent spaces at the values of two functions agreeing at `x`
+  -- is the identity of `κ → 𝕜`.
   exact h.trans (congrFun (DFunLike.congr_fun
     (eventuallyEq_twistSumCore_localTriv_homogeneousSumSection hp hx).mfderiv_eq u) l)
 
@@ -414,11 +417,23 @@ theorem tangentRange_complexProjectiveZeroLocusEmbedding_eq_ker_projectiveDiffer
   -- The zero of the fibre of `⨁ₗ 𝒪(d l)` is that of its model fibre `κ → ℂ`.
   rfl
 
+include hp hs hrank in
+/-- **The projective differential is onto along a smooth projective zero locus.** At a point `z`
+of a relatively open subset `s` of the zero locus on which the cone Jacobian is surjective, the
+projective differential at `z` is surjective. -/
+theorem surjective_projectiveDifferential_of_mem (z : s) :
+    Function.Surjective (projectiveDifferential d p z) :=
+  (surjective_projectiveDifferential_iff hp
+    ((mem_complexProjectiveZeroLocus_iff_eval_rep hp _).1 (hs.subset z.property).1)).2
+      (hrank z z.property)
+
 /-- **The tangent sequence of a smooth projective zero locus, with values in `⨁ₗ 𝒪(d l)`.** At a
 point `z` of a relatively open subset `s` of the zero locus on which the cone Jacobian is
-surjective, the differential of the inclusion into `ℂℙⁿ` and the projective differential form an
-exact sequence `0 → T_z s → T_z ℂℙⁿ → (⨁ₗ 𝒪(d l))_z → 0`; the projective differential is onto
-by `Projectivization.surjective_projectiveDifferential_iff`. -/
+surjective, the differential of the inclusion into `ℂℙⁿ` and the projective differential form a
+sequence `0 → T_z s → T_z ℂℙⁿ → (⨁ₗ 𝒪(d l))_z → 0` exact at `T_z ℂℙⁿ`. It is also exact at
+`T_z s`, since the inclusion is an immersion
+(`TauCeti.isImmersionOfComplement_subtypeVal_complexProjectiveZeroLocus`), and at
+`(⨁ₗ 𝒪(d l))_z` by `TauCeti.surjective_projectiveDifferential_of_mem`. -/
 theorem exact_mfderiv_subtypeVal_projectiveDifferential (z : s) :
     letI := complexProjectiveZeroLocusChartedSpace hp hV hs hrank
     Function.Exact (mfderiv 𝓘(ℂ, Fin (n - Fintype.card κ) → ℂ) 𝓘(ℂ, Fin n → ℂ) Subtype.val z)
