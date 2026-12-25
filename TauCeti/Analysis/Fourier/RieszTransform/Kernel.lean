@@ -286,20 +286,7 @@ private theorem fourier_rieszGaussian_apply (v : E) {t : ℝ} (ht : 0 < t) (ξ :
   have hg : (inner ℝ · v : E → ℝ).HasTemperateGrowth := ((innerSL ℝ).flip v).hasTemperateGrowth
   rw [rieszGaussian, FourierTransform.fourier_smul, smul_apply,
     SchwartzMap.fourier_lineDerivOp_eq, smul_apply,
-    SchwartzMap.smulLeftCLM_apply_apply hg, SchwartzMap.fourier_coe, SchwartzMap.coe_gaussian,
-    fourier_gaussian_innerProductSpace (re_pi_div_pos ht)]
-  have hπt : (π : ℂ) / (((π / t : ℝ)) : ℂ) = (t : ℂ) := by
-    push_cast
-    field_simp
-  have hcpow : (t : ℂ) ^ ((finrank ℝ E : ℂ) / 2) = ((t ^ ((finrank ℝ E : ℝ) / 2) : ℝ) : ℂ) := by
-    rw [Complex.ofReal_cpow ht.le, Complex.ofReal_div, Complex.ofReal_natCast,
-      Complex.ofReal_ofNat]
-  rw [hπt, hcpow]
-  have hexp : -(π : ℂ) ^ 2 * (‖ξ‖ : ℂ) ^ 2 / (((π / t : ℝ)) : ℂ) =
-      ((-(π * ‖ξ‖ ^ 2 * t) : ℝ) : ℂ) := by
-    push_cast
-    field_simp
-  rw [hexp, ← Complex.ofReal_exp]
+    SchwartzMap.smulLeftCLM_apply_apply hg, SchwartzMap.fourier_gaussian_pi_div ht ξ]
   have hpow : ((t ^ (-(finrank ℝ E : ℝ) / 2) : ℝ) : ℂ) * ((t ^ ((finrank ℝ E : ℝ) / 2) : ℝ) : ℂ)
       = 1 := by
     rw [← Complex.ofReal_mul, ← Real.rpow_add ht, neg_div, neg_add_cancel, Real.rpow_zero,
@@ -312,14 +299,12 @@ private theorem fourier_rieszGaussian_apply (v : E) {t : ℝ} (ht : 0 < t) (ξ :
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The Fourier-side profile `t ↦ t^(-1/2) exp(-π ‖ξ‖² t)` averages to `1 / ‖ξ‖`. -/
-private theorem integral_symbolProfile {ξ : E} (hξ : ξ ≠ 0) :
+private theorem integral_symbolProfile (ξ : E) :
     ∫ t in Ioi (0 : ℝ), t ^ (-(1 / 2) : ℝ) * Real.exp (-(π * ‖ξ‖ ^ 2 * t)) = ‖ξ‖⁻¹ := by
-  have hr : 0 < π * ‖ξ‖ ^ 2 := by positivity
-  have h := Real.integral_rpow_mul_exp_neg_mul_Ioi (a := 1 / 2) one_half_pos hr
-  rw [show (1 / 2 : ℝ) - 1 = -(1 / 2) by norm_num, Real.Gamma_one_half_eq] at h
-  rw [h, one_div, Real.inv_rpow hr.le, Real.mul_rpow Real.pi_pos.le
-    (by positivity), ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow, Real.sqrt_sq (norm_nonneg _),
-    mul_inv, mul_comm, ← mul_assoc, mul_inv_cancel₀ (Real.sqrt_pos.2 Real.pi_pos).ne', one_mul]
+  have h := integral_rpow_mul_exp_neg_pi_mul_Ioi one_pos (norm_nonneg ξ)
+  rw [show (1 : ℝ) / 2 - 1 = -(1 / 2) by norm_num, Real.Gamma_one_half_eq, Real.rpow_neg_one,
+    Real.sqrt_eq_rpow, ← Real.rpow_add Real.pi_pos] at h
+  simpa using h
 
 /-- The powers of `t` in the kernel-side profile combine to `t ^ (-((n + 1) / 2 + 1))`. -/
 private theorem rpow_neg_half_mul_rpow_mul {t : ℝ} (ht : 0 < t) (n e : ℝ) :
@@ -330,24 +315,18 @@ private theorem rpow_neg_half_mul_rpow_mul {t : ℝ} (ht : 0 < t) (n e : ℝ) :
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The kernel-side profile `t ↦ t^(-1/2) t^(-(n+2)/2) exp(-π ‖z‖² / t)` averages to
 `c_n / ‖z‖ ^ (n + 1)`. -/
-private theorem integral_kernelProfile {z : E} (hz : z ≠ 0) :
+private theorem integral_kernelProfile (z : E) :
     ∫ t in Ioi (0 : ℝ), t ^ (-(1 / 2) : ℝ) *
         (t ^ (-((finrank ℝ E : ℝ) + 2) / 2) * Real.exp (-(π * ‖z‖ ^ 2 / t))) =
       rieszConst E / ‖z‖ ^ (finrank ℝ E + 1) := by
-  have hr : 0 < π * ‖z‖ ^ 2 := by positivity
-  have ha : (0 : ℝ) < ((finrank ℝ E : ℝ) + 1) / 2 := by positivity
+  have hz : ‖z‖ ^ ((finrank ℝ E : ℝ) + 1) = ‖z‖ ^ (finrank ℝ E + 1) := by
+    exact_mod_cast Real.rpow_natCast ‖z‖ (finrank ℝ E + 1)
   rw [← setIntegral_congr_fun measurableSet_Ioi (f := fun t : ℝ ↦
       t ^ (-(((finrank ℝ E : ℝ) + 1) / 2 + 1)) * Real.exp (-(π * ‖z‖ ^ 2 / t))) fun t ht ↦
       (rpow_neg_half_mul_rpow_mul (mem_Ioi.1 ht) _ _).symm,
-    integral_rpow_mul_exp_neg_div_Ioi ha hr, one_div, Real.inv_rpow hr.le,
-    Real.mul_rpow Real.pi_pos.le (by positivity)]
-  have hz' : (‖z‖ ^ 2) ^ (((finrank ℝ E : ℝ) + 1) / 2) = ‖z‖ ^ (finrank ℝ E + 1) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _), ← Real.rpow_natCast]
-    congr 1
-    push_cast
-    ring
-  rw [hz', rieszConst_def]
-  field_simp
+    integral_rpow_mul_exp_neg_pi_div_Ioi (by positivity) (norm_nonneg z),
+    Real.rpow_neg Real.pi_pos.le, Real.rpow_neg (norm_nonneg z), hz, rieszConst_def]
+  ring
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem integrableOn_kernelProfile {z : E} (hz : z ≠ 0) :
@@ -368,52 +347,33 @@ private theorem integral_neg_two_pi_mul_rieszSymbol_mul [Nontrivial E] (v : E) {
     ∫ ξ, (-(2 * π) * rieszSymbol v ξ) * Φ ξ =
       ∫ t in Ioi (0 : ℝ), ∫ ξ, (Complex.I * ((2 * π * ⟪ξ, v⟫ : ℝ) : ℂ) * Φ ξ) *
         ((t ^ (-(1 / 2) : ℝ) * Real.exp (-(π * ‖ξ‖ ^ 2 * t)) : ℝ) : ℂ) := by
-  set G : ℝ → E → ℂ := fun t ξ ↦ (Complex.I * ((2 * π * ⟪ξ, v⟫ : ℝ) : ℂ) * Φ ξ) *
-    ((t ^ (-(1 / 2) : ℝ) * Real.exp (-(π * ‖ξ‖ ^ 2 * t)) : ℝ) : ℂ)
-  have hmeas : AEStronglyMeasurable (Function.uncurry G)
-      ((volume.restrict (Ioi (0 : ℝ))).prod volume) := by
-    refine AEStronglyMeasurable.mul ?_ ?_
-    · refine AEStronglyMeasurable.mul ?_ hΦ.1.comp_snd
-      exact (by fun_prop : Measurable fun p : ℝ × E ↦
-        Complex.I * ((2 * π * ⟪p.2, v⟫ : ℝ) : ℂ)).aestronglyMeasurable
-    · exact (by fun_prop : Measurable fun p : ℝ × E ↦
-        ((p.1 ^ (-(1 / 2) : ℝ) * Real.exp (-(π * ‖p.2‖ ^ 2 * p.1)) : ℝ) : ℂ)).aestronglyMeasurable
-  -- The `t`-integral of `‖G t ξ‖` is `2π |⟪ξ, v⟫| ‖Φ ξ‖ / ‖ξ‖`.
-  have hnorm : ∀ ξ ≠ 0, ∫ t in Ioi (0 : ℝ), ‖G t ξ‖ =
-      2 * π * |⟪ξ, v⟫| * ‖Φ ξ‖ * ‖ξ‖⁻¹ := fun ξ hξ ↦ by
-    rw [← integral_symbolProfile hξ, ← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-    simp only [G, norm_mul, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs, one_mul,
-      abs_two, abs_of_pos Real.pi_pos, abs_of_pos (Real.exp_pos _),
-      abs_of_nonneg (Real.rpow_nonneg ht.le _)]
-  have hint : Integrable (Function.uncurry G) ((volume.restrict (Ioi (0 : ℝ))).prod volume) := by
-    rw [integrable_prod_iff' hmeas]
-    refine ⟨?_, ?_⟩
-    · filter_upwards [Measure.ae_ne volume 0] with ξ hξ
-      simp only [Function.uncurry_apply_pair, G]
-      have h := integrableOn_rpow_mul_exp_neg_mul_Ioi one_half_pos
-        (by positivity : 0 < π * ‖ξ‖ ^ 2)
-      rw [show (1 / 2 : ℝ) - 1 = -(1 / 2) by norm_num] at h
-      exact h.ofReal.const_mul _
-    · refine Integrable.congr (f := fun ξ ↦ 2 * π * |⟪ξ, v⟫| * ‖ξ‖⁻¹ * ‖Φ ξ‖) ?_ ?_
-      · refine hΦ.norm.bdd_mul (c := 2 * π * ‖v‖) (by fun_prop) (.of_forall fun ξ ↦ ?_)
-        rcases eq_or_ne ξ 0 with rfl | hξ
-        · simpa using by positivity
-        have h1 : |⟪ξ, v⟫| * ‖ξ‖⁻¹ ≤ ‖v‖ := by
-          rw [← div_eq_mul_inv, div_le_iff₀ (norm_pos_iff.2 hξ), mul_comm]
-          exact abs_real_inner_le_norm _ _
-        rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), mul_assoc]
-        exact mul_le_mul_of_nonneg_left h1 (by positivity)
-      · filter_upwards [Measure.ae_ne volume 0] with ξ hξ
-        simp only [Function.uncurry_apply_pair]
-        rw [hnorm ξ hξ]
-        ring
-  rw [integral_integral_swap hint]
-  refine integral_congr_ae ?_
-  filter_upwards [Measure.ae_ne volume 0] with ξ hξ
-  rw [integral_const_mul, integral_complex_ofReal, integral_symbolProfile hξ, rieszSymbol_apply]
-  push_cast
-  field_simp
+  -- The integrand is `‖ξ‖⁻¹ • (2πi ⟪ξ, v⟫ Φ ξ)`, and the nonnegative profile
+  -- `t^(-1/2) exp(-π ‖ξ‖² t)` averages to `‖ξ‖⁻¹`.
+  have hsymbol (ξ : E) : (-(2 * π) * rieszSymbol v ξ) * Φ ξ =
+      ‖ξ‖⁻¹ • (Complex.I * ((2 * π * ⟪ξ, v⟫ : ℝ) : ℂ) * Φ ξ) := by
+    rw [rieszSymbol_apply, Complex.real_smul]
+    push_cast
+    ring
+  have hkf : Integrable (fun ξ ↦ ‖ξ‖⁻¹ • (Complex.I * ((2 * π * ⟪ξ, v⟫ : ℝ) : ℂ) * Φ ξ)) := by
+    refine (hΦ.bdd_mul (c := 2 * π * ‖v‖) ((measurable_rieszSymbol v).const_mul
+      (-(2 * π) : ℂ)).aestronglyMeasurable (.of_forall fun ξ ↦ ?_)).congr
+      (.of_forall hsymbol)
+    rw [norm_mul, norm_neg, Complex.norm_mul, Complex.norm_ofNat, Complex.norm_real,
+      Real.norm_of_nonneg Real.pi_pos.le, mul_assoc, mul_assoc 2 π]
+    exact mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_left (norm_rieszSymbol_le v ξ) Real.pi_pos.le) zero_le_two
+  have hK : ∀ᵐ ξ : E, IntegrableOn (fun t : ℝ ↦ t ^ (-(1 / 2) : ℝ) * Real.exp (-(π * ‖ξ‖ ^ 2 * t)))
+      (Ioi 0) := by
+    filter_upwards [Measure.ae_ne volume 0] with ξ hξ
+    have h := integrableOn_rpow_mul_exp_neg_mul_Ioi one_half_pos
+      (by positivity : 0 < π * ‖ξ‖ ^ 2)
+    rwa [show (1 / 2 : ℝ) - 1 = -(1 / 2) by norm_num] at h
+  refine (integral_congr_ae (.of_forall hsymbol)).trans
+    ((integral_smul_eq_setIntegral_Ioi_integral_smul (by fun_prop)
+      (fun ξ t ht ↦ mul_nonneg (Real.rpow_nonneg (le_of_lt ht) _) (Real.exp_pos _).le) hK
+      (.of_forall integral_symbolProfile) hkf).trans ?_)
+  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ integral_congr_ae ?_
+  exact .of_forall fun ξ ↦ by simp only [Complex.real_smul, mul_comm]
 
 /-! ### The pairing in space -/
 
@@ -424,9 +384,7 @@ private theorem integral_kernelSubordination (v z : E) :
     ∫ t in Ioi (0 : ℝ), -(2 * π) * ⟪z, v⟫ * (t ^ (-(1 / 2) : ℝ) *
       (t ^ (-((finrank ℝ E : ℝ) + 2) / 2) * Real.exp (-(π * ‖z‖ ^ 2 / t)))) =
       -(2 * π) * rieszKernel v z := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp
-  rw [integral_const_mul, integral_kernelProfile hz, rieszKernel]
+  rw [integral_const_mul, integral_kernelProfile, rieszKernel]
   ring
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
@@ -441,7 +399,7 @@ private theorem integral_abs_kernelSubordination (v z : E) :
         Real.exp (-(π * ‖z‖ ^ 2 / t))))) fun t (ht : 0 < t) ↦ by
       rw [abs_mul (-(2 * π) * ⟪z, v⟫), abs_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _)
         (mul_nonneg (Real.rpow_nonneg ht.le _) (Real.exp_pos _).le))],
-    integral_const_mul, integral_kernelProfile hz, rieszKernel_apply, abs_mul (-(2 * π)),
+    integral_const_mul, integral_kernelProfile, rieszKernel_apply, abs_mul (-(2 * π)),
     abs_neg, abs_of_pos (by positivity : (0 : ℝ) < 2 * π), abs_div, abs_mul _ ⟪z, v⟫,
     abs_of_nonneg (rieszConst_nonneg E), abs_of_pos (pow_pos (norm_pos_iff.2 hz) _)]
   ring
