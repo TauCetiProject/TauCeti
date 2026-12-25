@@ -58,7 +58,7 @@ variable {𝕜 X : Type*} [Field 𝕜] [AddCommGroup X] [Module 𝕜 X] {A : X �
 /-- On the domain, the shift of `c • A` at `c z` is `c` times the shift of `A` at `z`. -/
 private theorem smul_smul_sub_smul_apply (x : A.domain) :
     (c * z) • (x : X) - (c • A) x = c • (z • (x : X) - A x) := by
-  rw [smul_apply, smul_sub, mul_smul]
+  rw [LinearPMap.smul_apply, smul_sub, mul_smul]
 
 /-- `c z` is an eigenvalue of `c • A` exactly when `z` is an eigenvalue of `A`, for `c ≠ 0`. -/
 @[simp]
@@ -87,7 +87,7 @@ theorem pointSpectrum_zero_smul_subset : ((0 : 𝕜) • A).pointSpectrum ⊆ {0
   rw [Set.mem_singleton_iff]
   by_contra h
   refine (mem_pointSpectrum_iff.1 hμ) fun x y hxy ↦ ?_
-  simp only [smul_apply, zero_smul, sub_zero] at hxy
+  simp only [LinearPMap.smul_apply, zero_smul, sub_zero] at hxy
   exact Subtype.ext (smul_right_injective X h hxy)
 
 /-! ### The resolvent -/
@@ -119,7 +119,7 @@ theorem isResolventAt_smul_iff :
     constructor <;> intro h
     · have : Subsingleton X := subsingleton_of_forall_eq 0 fun y ↦ by
         rw [← h.smul_sub_apply y]
-        simp only [smul_apply, zero_mul, zero_smul, sub_zero]
+        simp only [LinearPMap.smul_apply, zero_mul, zero_smul, sub_zero]
       exact .of_subsingleton
     · have : Subsingleton X := subsingleton_of_forall_eq 0 fun y ↦ by
         have h0 : (⟨(0 • R : X →L[𝕜] X) y, h.mem_domain y⟩ : A.domain) = 0 :=
