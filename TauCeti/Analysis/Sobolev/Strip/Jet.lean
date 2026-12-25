@@ -1117,8 +1117,8 @@ theorem fst_ae_eq_of_forall_toJetClosure {X : Type*} [TopologicalSpace X]
       =ᵐ[stripMeasure] fun z ↦ T (toJetClosure p S ξ) (φ z))
     (x : jetClosure p S) :
     (fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).1) =ᵐ[stripMeasure] fun z ↦ T x (φ z) :=
-  ae_comp_eq_of_denseRange (denseRange_toJetClosure p S) continuous_subtypeVal hT continuous_fst
-    h x
+  ae_comp_eq_of_denseRange (denseRange_toJetClosure p S) continuous_subtypeVal
+    (fun z ↦ hT.eval_const (φ z)) continuous_fst h x
 
 /-- **Bounds on the values pass to the closure.** If the elements of `S` are bounded almost
 everywhere on the strip by `C` times the `Lᵖ` norms of their jets, then the value, the first
