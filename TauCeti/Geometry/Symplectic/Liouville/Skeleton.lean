@@ -327,13 +327,16 @@ theorem liouvilleSkeleton_subset_interior (h : IsLiouvilleCompletion ω α W)
     ((h.mem_liouvilleSkeleton_iff hZ).1 hx 1 zero_le_one) one_pos
   rwa [h.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z] at this
 
+omit [FiniteDimensional ℝ E] in
 /-- Points outside the interior of the Liouville domain of a completion, in particular its
 boundary points, lie off the skeleton. -/
 theorem notMem_liouvilleSkeleton_of_notMem_interior (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∉ interior W) :
     x ∉ liouvilleSkeleton Z :=
+  have := h.finiteDimensional x
   fun hx' ↦ hx (h.liouvilleSkeleton_subset_interior hZ hx')
 
+omit [FiniteDimensional ℝ E] in
 /-- The boundary points of the Liouville domain of a completion lie off the skeleton. -/
 theorem notMem_liouvilleSkeleton_of_mem_frontier (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∈ frontier W) :

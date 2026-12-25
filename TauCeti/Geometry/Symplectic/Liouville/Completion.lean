@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Symplectic.Liouville.Domain
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Symplectic.Liouville.Scaling
 import TauCeti.Geometry.Symplectic.Manifold.Flat
 
@@ -61,6 +62,7 @@ point-set description of the end; the identification of the primitive on it with
   wherever it is defined.
 * `TauCeti.IsLiouvilleDomain.preimage_flowOf`: for a complete Liouville field, the images of a
   Liouville domain under the Liouville flow are Liouville domains.
+* `TauCeti.IsLiouvilleCompletion.finiteDimensional`: a nonempty completion is finite-dimensional.
 * `TauCeti.IsLiouvilleCompletion.existsUnique_flowOf_eq`: the cylindrical end of a completion,
   each point outside `W` lies on exactly one outgoing Liouville trajectory from `∂W`.
 * `TauCeti.IsLiouvilleCompletion.injOn_flowOf_prod_frontier`: the Liouville flow map
@@ -273,6 +275,19 @@ theorem exists_flowOf_mem (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.in
   obtain ⟨Z', hZ', -, hW⟩ := h.exists_isCompleteVectorField
   rw [h.isNondegenerate.interior_injective (hZ.trans hZ'.symm)]
   exact hW x
+
+/-- **A nonempty completion of a Liouville domain is finite-dimensional**: the Liouville domain is a
+nonempty compact regular sublevel set. -/
+theorem finiteDimensional [T2Space M] [I.Boundaryless] (h : IsLiouvilleCompletion ω α W) (x : M) :
+    FiniteDimensional ℝ E := by
+  obtain ⟨Z, hZ, -, hW⟩ := h.exists_isCompleteVectorField
+  obtain ⟨t, ht⟩ := hW x
+  obtain ⟨f, c, hf, rfl, hfc⟩ := h.exists_sublevel_of_interior_eq hZ
+  have : Nonempty {x | f x ≤ c} := ⟨_, ht⟩
+  -- The positive number `df(Z)` is a nonzero value of the differential of `f`.
+  have hreg : IsRegularValue I 𝓘(ℝ) f c := isRegularValue_iff.2 fun y hy ↦
+    isRegularPoint_iff_mvfderiv_ne_zero.2 fun h0 ↦ (hfc y hy).2.ne' (by simp [h0])
+  exact finiteDimensional_of_isCompact_sublevel hf h.isCompact hreg
 
 variable [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
 

@@ -328,6 +328,7 @@ section Parametrization
 
 variable {S : Type*} {ι : S → M}
 
+omit [FiniteDimensional ℝ E] in
 /-- **The flow-out of a parametrized boundary covers the complement of the skeleton.** Let `M` be
 a completion of the Liouville domain `W`, with Liouville flow `ψ`, and let `ι : S → M` be a map
 onto the boundary of `W`. Then the points `ψₜ(ι s)`, `t ∈ ℝ`, are exactly the points off the
@@ -336,6 +337,7 @@ theorem range_flowOf_comp (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hιW : range ι = frontier W) :
     range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) = (liouvilleSkeleton Z)ᶜ := by
   ext x
+  have := h.finiteDimensional x
   refine ⟨?_, fun hx ↦ ?_⟩
   · rintro ⟨p, rfl⟩
     exact (h.bijOn_flowOf_prod_frontier hZ).mapsTo (x := (p.1, ι p.2))

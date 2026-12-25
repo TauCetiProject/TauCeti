@@ -27,7 +27,9 @@ contact manifold does not depend on the section.
   sections modelled on the same space have the same maximal atlas
   (`TauCeti.IsLiouvilleSection.maximalAtlas_chartedSpace_eq`).
 * The cooriented contact structure `ker β_ι` does not depend on the section: the identity preserves
-  it (`TauCeti.IsLiouvilleSection.preservesCoorientation_idDiffeomorph`).
+  it (`TauCeti.IsLiouvilleSection.preservesCoorientation_idDiffeomorph`), and the contact forms of
+  two sections differ by the transition factor
+  (`TauCeti.IsLiouvilleSection.mpullback_idDiffeomorph_idealContactForm_apply`).
 * The projection `M \ 𝔠 → ∂∞M` is smooth
   (`TauCeti.IsLiouvilleSection.contMDiff_idealContactBoundaryMk_comp`) and pulls `β_ι` back to a
   positive multiple `e^{-c} α` of the Liouville form, where `c` is the crossing time of the section
@@ -137,7 +139,7 @@ private theorem idealContactBoundaryMk_comp_eq (hgZ : ∀ n, g n ∉ liouvilleSk
       hσ.idealBoundaryDiffeomorph hZ hc ∘ fun n ↦ hσ.projection ⟨g n, hgZ n⟩ := by
   let := hσ.chartedSpace hZ hc
   funext n
-  rw [comp_apply, ← hσ.idealBoundaryDiffeomorph_symm_mk hZ hc, Diffeomorph.apply_symm_apply]
+  rw [comp_apply, idealBoundaryDiffeomorph_apply, mk_projection]
 
 /-- **The projection to the ideal contact boundary is smooth**, for the charts of every section,
 tested on a smooth map `g : N → M` which avoids the skeleton. -/
@@ -221,7 +223,7 @@ theorem idealBoundaryDiffeomorph_transition (s : S) :
     hσ'.idealBoundaryDiffeomorph hZ hc (hσ.transition hσ' hZ hc s) =
       .mk ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩ := by
   let := hσ'.chartedSpace hZ hc
-  rw [transition_apply, ← hσ'.idealBoundaryDiffeomorph_symm_mk hZ hc, Diffeomorph.apply_symm_apply]
+  rw [transition_apply, idealBoundaryDiffeomorph_apply, mk_projection]
 
 /-- The map `s ↦ [ι s]` from a section to the ideal contact boundary is a local diffeomorphism for
 the charts of every section. -/
@@ -240,7 +242,7 @@ omit [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [BoundarylessManifold I M] [IsM
 private theorem exists_idealContactBoundaryMk_eq (q : IdealContactBoundary Z) :
     ∃ (_ : Unit) (s : S), .mk ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩ = q := by
   induction q with | mk x
-  exact ⟨(), hσ.projection x, mk_eq_mk_of_flowOf_eq (hσ.flowOf_crossingTime_projection x)⟩
+  exact ⟨(), hσ.projection x, hσ.mk_projection x⟩
 
 /-- **The smooth structure of the ideal contact boundary does not depend on the section**: the
 identity map, as a diffeomorphism from the structure of one section to that of another. -/
@@ -276,10 +278,8 @@ theorem idDiffeomorph_symm :
     (hσ.idDiffeomorph hZ hc hσ').symm = hσ'.idDiffeomorph hZ hc hσ := by
   let := hσ.chartedSpace hZ hc
   let := hσ'.chartedSpace hZ hc
-  exact Diffeomorph.ext fun q ↦ (hσ.idDiffeomorph hZ hc hσ').injective <|
-    (Diffeomorph.apply_symm_apply _ q).trans <| .symm <|
-      (congrFun (hσ.coe_idDiffeomorph hZ hc hσ') _).trans
-        (congrFun (hσ'.coe_idDiffeomorph hZ hc hσ) q)
+  exact Diffeomorph.ext fun q ↦ (diffeomorphOfForallIsLocalDiffeomorph_symm_apply ..).trans
+    (congrFun (hσ'.coe_idDiffeomorph hZ hc hσ) q).symm
 
 /-- The comparison diffeomorphisms between the structures of three sections compose. -/
 @[simp]
@@ -348,6 +348,36 @@ variable {E'' H'' S' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [To
   {J' : ModelWithCorners ℝ E'' H''} [TopologicalSpace S'] [ChartedSpace H'' S'] {ι' : S' → M}
   [IsManifold J' (⊤ : ℕ∞) S'] [BoundarylessManifold J' S'] (hσ' : IsLiouvilleSection J' Z ι')
 
+/-- **The contact forms of two sections on the ideal contact boundary differ by the transition
+factor**: at the class of `x`, the contact form of the second section is `f(π x)` times that of the
+first, for the projection `π` to the first section and the transition factor `f`. -/
+theorem mpullback_idDiffeomorph_idealContactForm_apply (hα : mextDeriv α.val = ω.val)
+    (hZα : RoughForm.interior Z ω.val = α.val) (x : ↥(liouvilleSkeleton Z)ᶜ) :
+    letI := hσ.chartedSpace hZ hc
+    letI := hσ'.chartedSpace hZ hc
+    haveI := hσ.isManifold_chartedSpace hZ hc
+    haveI := hσ'.isManifold_chartedSpace hZ hc
+    (SmoothForm.mpullback (hσ.idDiffeomorph hZ hc hσ') (hσ.idDiffeomorph hZ hc hσ').contMDiff
+        (hσ'.idealContactForm hZ hc α)).val (.mk x) =
+      hσ.transitionFactor hσ' (hσ.projection x) • (hσ.idealContactForm hZ hc α).val (.mk x) := by
+  let := hσ.chartedSpace hZ hc
+  let := hσ'.chartedSpace hZ hc
+  have := hσ.isManifold_chartedSpace hZ hc
+  have := hσ'.isManifold_chartedSpace hZ hc
+  have hcomp : hσ.idDiffeomorph hZ hc hσ' ∘ hσ.idealBoundaryDiffeomorph hZ hc =
+      hσ'.idealBoundaryDiffeomorph hZ hc ∘ hσ.transition hσ' hZ hc := funext fun s ↦ by
+    rw [comp_apply, comp_apply, coe_idDiffeomorph, id_eq,
+      hσ.idealBoundaryDiffeomorph_transition hZ hc hσ', idealBoundaryDiffeomorph_apply]
+  -- Pull both sides back to the first section, where this is the statement for the transition.
+  rw [← hσ.mk_projection x, ← hσ.idealBoundaryDiffeomorph_apply hZ hc,
+    ← SmoothForm.mpullback_apply_eq_smul_iff, Diffeomorph.isStrictContactomorphism_def.1
+      (hσ.isStrictContactomorphism_idealBoundaryDiffeomorph hZ hc),
+    ← hσ.mpullback_transition_mpullback_apply hσ' hZ hc hα hZα,
+    ← Diffeomorph.isStrictContactomorphism_def.1
+      (hσ'.isStrictContactomorphism_idealBoundaryDiffeomorph hZ hc),
+    SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
+  simp only [hcomp]
+
 /-- **The cooriented contact structure of the ideal contact boundary does not depend on the
 section**: the identity map preserves the cooriented contact structures given by the contact forms
 of two sections. -/
@@ -363,18 +393,10 @@ theorem preservesCoorientation_idDiffeomorph (hα : mextDeriv α.val = ω.val)
   let := hσ'.chartedSpace hZ hc
   have := hσ.isManifold_chartedSpace hZ hc
   have := hσ'.isManifold_chartedSpace hZ hc
-  -- The identity is the transition between the sections, read through their diffeomorphisms.
-  have hid : hσ.idDiffeomorph hZ hc hσ' = (hσ.idealBoundaryDiffeomorph hZ hc).symm.trans
-      ((hσ.transition hσ' hZ hc).trans (hσ'.idealBoundaryDiffeomorph hZ hc)) := by
-    refine Diffeomorph.ext fun q ↦ ?_
-    simp only [coe_idDiffeomorph, Diffeomorph.coe_trans, comp_apply,
-      hσ.idealBoundaryDiffeomorph_transition hZ hc hσ', id_eq]
-    rw [← hσ.idealBoundaryDiffeomorph_apply hZ hc, Diffeomorph.apply_symm_apply]
-  rw [hid]
-  exact
-    (hσ.isStrictContactomorphism_idealBoundaryDiffeomorph hZ hc).preservesCoorientation.symm.trans
-      ((hσ.preservesCoorientation_transition hσ' hZ hc hα hZα).trans
-        (hσ'.isStrictContactomorphism_idealBoundaryDiffeomorph hZ hc).preservesCoorientation)
+  refine Diffeomorph.preservesCoorientation_def.2 fun q ↦ ?_
+  induction q with | mk x
+  exact ⟨_, hσ.transitionFactor_pos hσ' _,
+    hσ.mpullback_idDiffeomorph_idealContactForm_apply hZ hc hσ' hα hZα x⟩
 
 end ContactStructure
 

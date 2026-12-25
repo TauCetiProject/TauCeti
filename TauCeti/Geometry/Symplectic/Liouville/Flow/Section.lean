@@ -131,6 +131,7 @@ Liouville domain it is the boundary time (`TauCeti.liouvilleBoundaryTime`). -/
 noncomputable def crossingTime (x : ↥(liouvilleSkeleton Z)ᶜ) : ℝ :=
   (hσ.existsUnique_flowOf_eq x.property).choose_spec.1.choose
 
+-- Not a `simp` lemma: `flowOf_apply` rewrites the left-hand side.
 /-- Flowing from the section for the crossing time of `x` gives `x` back. -/
 theorem flowOf_crossingTime_projection (x : ↥(liouvilleSkeleton Z)ᶜ) :
     flowOf Z (hσ.crossingTime x) (ι (hσ.projection x)) = x :=
@@ -311,6 +312,7 @@ theorem liouvilleGraph {f : S → ℝ} (hf : ContMDiff J 𝓘(ℝ) (⊤ : ℕ∞
 
 /-- **The transition factor from a section to a Liouville graph over it is the function**: a smooth
 positive function is recovered from its Liouville graph. -/
+@[simp]
 theorem transitionFactor_liouvilleGraph {f : S → ℝ} (hf : ContMDiff J 𝓘(ℝ) (⊤ : ℕ∞) f)
     (hf₀ : ∀ s, 0 < f s) :
     hσ.transitionFactor (hσ.liouvilleGraph hZ hc hf fun s ↦ (hf₀ s).ne') = f := by
@@ -368,14 +370,15 @@ theorem symplectizationPartialDiffeomorph_target [Nonempty S] :
 /-- **The inverse of the flow-out of a section** sends a point off the skeleton to its crossing time
 and its projection to the section. -/
 @[simp]
-theorem symplectizationPartialDiffeomorph_symm_apply [Nonempty S]
-    (x : ↥(liouvilleSkeleton Z)ᶜ) :
+theorem symplectizationPartialDiffeomorph_symm_apply [Nonempty S] {x : M}
+    (hx : x ∉ liouvilleSkeleton Z) :
     (hσ.symplectizationPartialDiffeomorph hZ hc).toPartialEquiv.symm x =
-      (hσ.crossingTime x, hσ.projection x) := by
-  have hx := (hσ.symplectizationPartialDiffeomorph hZ hc).apply_symm_apply (y := x)
-    (by rw [symplectizationPartialDiffeomorph_target]; exact x.property)
-  rw [coe_symplectizationPartialDiffeomorph] at hx
-  exact Prod.ext_iff.2 (((hσ.flowOf_eq_iff (hZ.of_le (by simp)) hc).1 hx).imp Eq.symm Eq.symm)
+      (hσ.crossingTime ⟨x, hx⟩, hσ.projection ⟨x, hx⟩) := by
+  have hΦ := (hσ.symplectizationPartialDiffeomorph hZ hc).apply_symm_apply (y := x)
+    (by rwa [symplectizationPartialDiffeomorph_target])
+  rw [coe_symplectizationPartialDiffeomorph] at hΦ
+  exact Prod.ext_iff.2 (((hσ.flowOf_eq_iff (x := ⟨x, hx⟩) (hZ.of_le (by simp)) hc).1 hΦ).imp
+    Eq.symm Eq.symm)
 
 variable {E₁ H₁ N : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [TopologicalSpace H₁]
   {K : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace N] [ChartedSpace H₁ N] {g : N → M}
@@ -395,7 +398,7 @@ theorem contMDiff_crossingTime_prodMk_projection_comp (hg : ContMDiff K I (⊤ :
       (by rw [symplectizationPartialDiffeomorph_target]; exact hgZ n))
   refine (hΦ.comp n (hg n)).congr_of_eventuallyEq (.of_forall fun n' ↦ ?_)
   rw [comp_apply, PartialDiffeomorph.symm_toPartialEquiv,
-    hσ.symplectizationPartialDiffeomorph_symm_apply hZ hc ⟨g n', hgZ n'⟩]
+    hσ.symplectizationPartialDiffeomorph_symm_apply hZ hc (hgZ n')]
 
 include hZ hc in
 /-- The projection to a section is smooth off the skeleton. -/
@@ -411,16 +414,24 @@ theorem contMDiff_crossingTime_comp (hg : ContMDiff K I (⊤ : ℕ∞) g)
     ContMDiff K 𝓘(ℝ) (⊤ : ℕ∞) fun n ↦ hσ.crossingTime ⟨g n, hgZ n⟩ :=
   contMDiff_fst.comp (hσ.contMDiff_crossingTime_prodMk_projection_comp hZ hc hg hgZ)
 
+include hσ hZ hc in
+/-- The complement of the skeleton is open when the flow has a section: it is the range of the
+flow-out, a local diffeomorphism. -/
+theorem isOpen_compl_liouvilleSkeleton : IsOpen (liouvilleSkeleton Z)ᶜ := by
+  rw [← hσ.range_flowOf_comp (hZ.of_le (by simp)) hc]
+  exact (hσ.isLocalDiffeomorph_flowOf_comp hZ hc).isOpen_range
+
 include hZ hc in
 /-- The projection to a section is continuous on the complement of the skeleton. -/
-theorem continuous_projection : Continuous hσ.projection := by
-  -- The complement of the skeleton is the range of the flow-out, a local diffeomorphism.
-  have ho : IsOpen (liouvilleSkeleton Z)ᶜ := by
-    rw [← hσ.range_flowOf_comp (hZ.of_le (by simp)) hc]
-    exact (hσ.isLocalDiffeomorph_flowOf_comp hZ hc).isOpen_range
-  exact (hσ.contMDiff_projection_comp hZ hc
-    (contMDiff_subtypeVal (U := (⟨_, ho⟩ : TopologicalSpace.Opens M)))
-    fun x ↦ x.property).continuous
+theorem continuous_projection : Continuous hσ.projection :=
+  (hσ.contMDiff_projection_comp hZ hc (contMDiff_subtypeVal
+    (U := ⟨_, hσ.isOpen_compl_liouvilleSkeleton hZ hc⟩)) fun x ↦ x.property).continuous
+
+include hZ hc in
+/-- The crossing time of a section is continuous on the complement of the skeleton. -/
+theorem continuous_crossingTime : Continuous hσ.crossingTime :=
+  (hσ.contMDiff_crossingTime_comp hZ hc (contMDiff_subtypeVal
+    (U := ⟨_, hσ.isOpen_compl_liouvilleSkeleton hZ hc⟩)) fun x ↦ x.property).continuous
 
 /-! ### The transition between two sections -/
 
