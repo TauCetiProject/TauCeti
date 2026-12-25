@@ -20,6 +20,10 @@ Such a section has no zeros. The global functions may form a larger field than t
 ground field. On a regular curve a degree-one line bundle identifies the Picard group
 with `ℤ`. Without a rational point the image of degree may be a proper subgroup of `ℤ`.
 
+For a map from a genus-zero curve, `pullback_eq_one_iff_of_genus_eq_zero` characterizes
+triviality of the pullback of a line bundle by vanishing of its degree on the target
+or constancy of the map.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter IV, Section 1 (Riemann–Roch).

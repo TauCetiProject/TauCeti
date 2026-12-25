@@ -13,11 +13,14 @@ import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 /-!
 # Pullback of degree-zero line bundles on proper curves
 
-Let `k` be a field. A nonconstant morphism over `k` of proper integral curves over `k` is finite
-and dominant, even for a singular target.
-Pullback multiplies degree by the degree of the function field extension.
-A constant map pulls every line bundle back to the trivial bundle. This covers finite
-normalizations and also permits zero-dimensional components.
+For a morphism of proper integral schemes of dimension at most one over a field,
+`eulerDegree_pullback_eq_zero_iff` says that the pullback of a line bundle has degree zero
+exactly when the original bundle has degree zero or the map is constant.
+In particular, pullback preserves degree zero (`eulerDegree_pullback_eq_zero`).
+
+The proof uses finiteness and dominance of nonconstant maps of curves to apply the
+degree formula for finite morphisms. A constant map pulls every line bundle back to
+the trivial bundle.
 -/
 
 public noncomputable section

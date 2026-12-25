@@ -39,6 +39,8 @@ that it is additive.
   `H⁰` and `H¹`;
 * `InvertibleSheaf.exists_ne_zero_of_finrank_lt_eulerDegree` shows that a line bundle whose
   degree exceeds `dim H¹(X, 𝒪_X)` has a nonzero global section;
+* `InvertibleSheaf.exists_ne_zero_of_finrank_le_eulerDegree` gives a nonzero global section
+  for degree at least `dim H¹(X, 𝒪_X)` when `X` is nonempty and `H⁰(X, 𝒪_X)` is finite-dimensional;
 * `LineBundleClass.eulerDegree` descends the invariant to isomorphism classes of line bundles;
 * `LineBundleClass.eulerDegree_mk` and `LineBundleClass.eulerDegree_one` are its representative
   and normalization formulas;
