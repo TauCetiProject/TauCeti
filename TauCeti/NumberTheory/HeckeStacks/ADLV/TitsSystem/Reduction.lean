@@ -40,8 +40,8 @@ No finiteness, Lang type or topological hypothesis is needed, and `W` may be inf
   reduction map in terms of the Weyl distance.
 * `TauCeti.TitsSystem.bijOn_panelProj`: the reduction map is a bijection when the length is
   preserved.
-* `TauCeti.TitsSystem.nonempty_equiv_of_wordLength_eq`: `X_w(b)` and `X_{s w σ(s)}(b)` are in
-  bijection whenever `s w σ(s)` and `w` have the same length.
+* `TauCeti.TitsSystem.nonempty_affineDeligneLusztigPoints_equiv_of_wordLength_eq`: `X_w(b)` and
+  `X_{s w σ(s)}(b)` are in bijection whenever `s w σ(s)` and `w` have the same length.
 * `TauCeti.TitsSystem.image_panelProj`: the image of the reduction map when the length drops by two.
 * `TauCeti.TitsSystem.setOf_panelProj_eq_of_mem` and
   `TauCeti.TitsSystem.exists_setOf_panelProj_eq_diff_singleton`: the two kinds of fibres.
@@ -152,8 +152,9 @@ theorem bijOn_panelProj {s : T.WeylGroup} (hs : s ∈ T.simple) {w : T.WeylGroup
 
 /-- If a simple `σ`-conjugation `w ↦ s w σ(s)` preserves the length, then the loci `X_w(b)` and
 `X_{s w σ(s)}(b)` are in bijection. -/
-theorem nonempty_equiv_of_wordLength_eq {s : T.WeylGroup} (hs : s ∈ T.simple) {w : T.WeylGroup}
-    (hw : ℓ (s * w * φ s) = ℓ w) : Nonempty (X w ≃ X (s * w * φ s)) := by
+theorem nonempty_affineDeligneLusztigPoints_equiv_of_wordLength_eq {s : T.WeylGroup}
+    (hs : s ∈ T.simple) {w : T.WeylGroup} (hw : ℓ (s * w * φ s) = ℓ w) :
+    Nonempty (X w ≃ X (s * w * φ s)) := by
   have ht : φ s ∈ T.simple := (T.weylEquiv_mem_simple_iff T σ hB hN).mpr hs
   rcases (T.wordLength_simple_mul_ne hs w).lt_or_gt with h₁ | h₁
   · exact ⟨(T.bijOn_panelProj σ hB hN b hs h₁ (hw ▸ h₁)).equiv⟩
@@ -179,7 +180,7 @@ theorem nonempty_equiv_of_wordLength_eq {s : T.WeylGroup} (hs : s ∈ T.simple) 
 theorem affineDeligneLusztigPoints_nonempty_iff_of_wordLength_eq {s : T.WeylGroup}
     (hs : s ∈ T.simple) {w : T.WeylGroup} (hw : ℓ (s * w * φ s) = ℓ w) :
     (X w).Nonempty ↔ (X (s * w * φ s)).Nonempty := by
-  obtain ⟨e⟩ := T.nonempty_equiv_of_wordLength_eq σ hB hN b hs hw
+  obtain ⟨e⟩ := T.nonempty_affineDeligneLusztigPoints_equiv_of_wordLength_eq σ hB hN b hs hw
   rw [← Set.nonempty_coe_sort, ← Set.nonempty_coe_sort]
   exact e.nonempty_congr
 
