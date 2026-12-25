@@ -209,13 +209,9 @@ bounded `α`-Hölder function is at most `[f]_α^(β/α) (2 ‖f‖_∞)^(1 - β
 theorem nnHolderNorm_le_interpolate (hβα : β ≤ α) (f : HolderSpace α X Y) :
     nnHolderNorm β (f : X → Y) ≤ nnHolderNorm α (f : X → Y) ^ ((β / α : ℝ≥0) : ℝ) *
       (2 * ‖f.toBoundedContinuousFunction‖₊) ^ ((1 - β / α : ℝ≥0) : ℝ) := by
-  obtain rfl | hα := eq_or_ne α 0
-  · -- Here `β = 0` and `β / α = 0`, and the bound is `[f]_0 ≤ 2 ‖f‖_∞`.
-    obtain rfl := nonpos_iff_eq_zero.1 hβα
-    simpa using f.holderWith_zero.nnholderNorm_le
   have hθ : β / α + (1 - β / α) = 1 := add_tsub_cancel_of_le (div_le_one_of_le₀ hβα α.coe_nonneg)
   have hexp : α * (β / α) + 0 * (1 - β / α) = β := by
-    rw [zero_mul, add_zero, mul_div_cancel₀ _ hα]
+    rw [zero_mul, add_zero, mul_div_cancel_of_imp' fun h ↦ by simpa [h] using hβα]
   have h := f.holderWith.interpolate f.holderWith_zero hθ
   rw [hexp] at h
   exact h.nnholderNorm_le
