@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SierpinskiGasket.CellSeparation
 public import TauCeti.Analysis.SierpinskiGasket.LevelGraph
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Algebra.Order.Archimedean.Basic
 
 /-!
 # Hölder bounds on the Sierpiński gasket from bounds on cells
@@ -20,7 +21,7 @@ points satisfying the triangle inequality, and bounded on every cell of level `m
 `C ((1/2)^m)^β`, is bounded by a constant times `|x − y|^β` everywhere
 (`le_mul_dist_rpow_of_cell_bound`). Two points closer than `(√3/2) 2^(−m)` lie in cells of
 level `m` that share a corner (`exists_common_corner_of_dist_lt`), so passing through that
-corner bounds `d` between them by `2 C ((1/2)^m)^β` (`le_two_mul_mul_rpow_of_dist_lt`); the
+corner bounds `d` between them by `2 C ((1/2)^m)^β` (`le_two_mul_of_dist_lt`); the
 level is then chosen with `(√3/2) 2^(−m−1) ≤ |x − y|`. On the gasket the cell bounds decay
 like `(3/5)^m`, which is `((1/2)^m)^β` for `β = log (5/3) / log 2`
 (`le_mul_dist_rpow_log_div_log_of_cell_bound`).
@@ -93,9 +94,8 @@ private theorem wordMap_wordMap_corner_le (hr₁ : r < 1)
       simp [IFS.wordMap_append, IFS.wordMap_cons, IFS.wordMap_nil]
     have h₁ := ih (w ++ [a]) a
     rw [hwa, hwa, (isFixedPt_cellMap a).eq, List.length_append, List.length_singleton] at h₁
-    have hx : sierpinskiIFS.wordMap w (sierpinskiIFS.wordMap (a :: u) (corner j)) ∈ vertexSet := by
-      rw [← Function.comp_apply (f := sierpinskiIFS.wordMap w), ← IFS.wordMap_append]
-      exact vertices_subset_vertexSet _ (wordMap_corner_mem_vertices _ j)
+    have hx : sierpinskiIFS.wordMap w (sierpinskiIFS.wordMap (a :: u) (corner j)) ∈ vertexSet :=
+      mapsTo_wordMap_vertexSet w (vertices_subset_vertexSet _ (wordMap_corner_mem_vertices _ j))
     rw [IFS.wordMap_cons, Function.comp_apply, sierpinskiIFS_apply]
     rw [IFS.wordMap_cons, Function.comp_apply, sierpinskiIFS_apply] at hx
     calc _ ≤ d (sierpinskiIFS.wordMap w (cellMap a (sierpinskiIFS.wordMap u (corner j))))
@@ -135,12 +135,7 @@ theorem le_two_mul_mul_pow_div_one_sub_of_corner_bound (hr₁ : r < 1)
     {w : List (Fin 3)} {x y : Plane} (hx : x ∈ sierpinskiIFS.wordMap w '' vertexSet)
     (hy : y ∈ sierpinskiIFS.wordMap w '' vertexSet) :
     d x y ≤ 2 * (C * r ^ w.length / (1 - r)) := by
-  have hV {z : Plane} (hz : z ∈ sierpinskiIFS.wordMap w '' vertexSet) : z ∈ vertexSet := by
-    obtain ⟨z, hz, rfl⟩ := hz
-    obtain ⟨n, hn⟩ := mem_vertexSet.1 hz
-    obtain ⟨u, j, rfl⟩ := mem_vertices.1 hn
-    rw [← Function.comp_apply (f := sierpinskiIFS.wordMap w), ← IFS.wordMap_append]
-    exact vertices_subset_vertexSet _ (wordMap_corner_mem_vertices _ j)
+  have hV := (mapsTo_wordMap_vertexSet w).image_subset
   have h₁ := le_mul_pow_div_one_sub_of_corner_bound hr₁ htri hcorner hx 0
   -- The reversed function satisfies the same hypotheses.
   have h₂ := le_mul_pow_div_one_sub_of_corner_bound (d := fun a b ↦ d b a) hr₁
@@ -156,49 +151,29 @@ section Holder
 
 variable {S : Set Plane} {d : Plane → Plane → ℝ} {C β : ℝ}
 
-/-- Choice of the level: a distance `δ` with `0 < δ < √3/2` lies between the altitudes
-`(√3/2) (1/2)^(m+1)` and `(√3/2) (1/2)^m` of the cells of two consecutive levels. -/
-private theorem exists_altitude_le_lt {δ : ℝ} (hδ₀ : 0 < δ) (hδ : δ < √3 / 2) :
-    ∃ m : ℕ, √3 / 2 * (1 / 2) ^ (m + 1) ≤ δ ∧ δ < √3 / 2 * (1 / 2) ^ m := by
-  have h3 : 0 < √3 / 2 := by positivity
-  have hex : ∃ n : ℕ, √3 / 2 * (1 / 2) ^ n ≤ δ := by
-    obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (div_pos hδ₀ h3) (by norm_num : (1 / 2 : ℝ) < 1)
-    exact ⟨n, by rw [lt_div_iff₀ h3] at hn; linarith⟩
-  classical
-  have h0 : Nat.find hex ≠ 0 := by
-    intro h
-    have := Nat.find_spec hex
-    rw [h, pow_zero, mul_one] at this
-    linarith
-  obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero h0
-  refine ⟨m, by rw [← Nat.succ_eq_add_one, ← hm]; exact Nat.find_spec hex, ?_⟩
-  exact not_le.1 (Nat.find_min hex (by omega : m < Nat.find hex))
-
-/-- **Nearby points.** Let `S ⊆ T` contain the vertices `V_*` and be covered at every level by
-its images `F_w(S)` under the words of that level, and let `d` satisfy the triangle inequality on
-`S`. If `d(x, y) ≤ C ((1/2)^|w|)^β` for all points `x`, `y` of `S` in the same cell `F_w(S)`, then
-two points of `S` closer than the altitude `(√3/2) (1/2)^m` of a cell of level `m` have
-`d(x, y) ≤ 2 C ((1/2)^m)^β`: their cells of level `m` share a corner. -/
-theorem le_two_mul_mul_rpow_of_dist_lt (hT : S ⊆ convexHull ℝ (range corner))
+/-- **Nearby points.** Let `S ⊆ T` contain the vertices `V_*` and be covered by its images
+`F_w(S)` under the words of length `m`, and let `d` satisfy the triangle inequality on `S`. If
+`d(x, y) ≤ B` for all points `x`, `y` of `S` in the same cell `F_w(S)` of level `m`, then two
+points of `S` closer than the altitude `(√3/2) (1/2)^m` of a cell of level `m` have
+`d(x, y) ≤ 2 B`: their cells of level `m` share a corner. -/
+theorem le_two_mul_of_dist_lt {m : ℕ} {B : ℝ} (hT : S ⊆ convexHull ℝ (range corner))
     (hV : vertexSet ⊆ S)
-    (hcover : ∀ x ∈ S, ∀ m : ℕ, ∃ w : List (Fin 3), w.length = m ∧
-      x ∈ sierpinskiIFS.wordMap w '' S)
+    (hcover : ∀ x ∈ S, ∃ w : List (Fin 3), w.length = m ∧ x ∈ sierpinskiIFS.wordMap w '' S)
     (htri : ∀ x ∈ S, ∀ y ∈ S, ∀ z ∈ S, d x y ≤ d x z + d z y)
-    (hcell : ∀ w : List (Fin 3), ∀ x ∈ S, x ∈ sierpinskiIFS.wordMap w '' S →
-      ∀ y ∈ S, y ∈ sierpinskiIFS.wordMap w '' S → d x y ≤ C * ((1 / 2) ^ w.length) ^ β)
-    {m : ℕ} {x y : Plane} (hx : x ∈ S) (hy : y ∈ S) (hxy : dist x y < √3 / 2 * (1 / 2) ^ m) :
-    d x y ≤ 2 * (C * ((1 / 2) ^ m) ^ β) := by
-  obtain ⟨w, rfl, hxw⟩ := hcover x hx m
-  obtain ⟨v, hv, hyv⟩ := hcover y hy w.length
+    (hcell : ∀ w : List (Fin 3), w.length = m → ∀ x ∈ S, x ∈ sierpinskiIFS.wordMap w '' S →
+      ∀ y ∈ S, y ∈ sierpinskiIFS.wordMap w '' S → d x y ≤ B)
+    {x y : Plane} (hx : x ∈ S) (hy : y ∈ S) (hxy : dist x y < √3 / 2 * (1 / 2) ^ m) :
+    d x y ≤ 2 * B := by
+  obtain ⟨w, rfl, hxw⟩ := hcover x hx
+  obtain ⟨v, hv, hyv⟩ := hcover y hy
   obtain ⟨i, j, hij⟩ := exists_common_corner_of_dist_lt hv.symm (image_mono hT hxw)
     (image_mono hT hyv) hxy
   -- The common corner `z = F_w pᵢ = F_v pⱼ` lies in both cells.
   have hz : sierpinskiIFS.wordMap w (corner i) ∈ S :=
     hV (vertices_subset_vertexSet _ (wordMap_corner_mem_vertices w i))
   have hc (k : Fin 3) : corner k ∈ S := hV (vertices_subset_vertexSet 0 (corner_mem_vertices 0 k))
-  have h₁ := hcell w x hx hxw _ hz (mem_image_of_mem _ (hc i))
-  have h₂ := hcell v _ hz (hij ▸ mem_image_of_mem _ (hc j)) y hy hyv
-  rw [hv] at h₂
+  have h₁ := hcell w rfl x hx hxw _ hz (mem_image_of_mem _ (hc i))
+  have h₂ := hcell v hv _ hz (hij ▸ mem_image_of_mem _ (hc j)) y hy hyv
   linarith [htri x hx y hy _ hz]
 
 /-- **Hölder bounds from bounds on cells.** Let `S ⊆ T` contain the vertices `V_*` and be covered
@@ -225,7 +200,8 @@ theorem le_mul_dist_rpow_of_cell_bound (hT : S ⊆ convexHull ℝ (range corner)
     linarith
   have hnear {m : ℕ} (h : dist x y < √3 / 2 * (1 / 2) ^ m) :
       d x y ≤ 2 * (C * ((1 / 2) ^ m) ^ β) :=
-    le_two_mul_mul_rpow_of_dist_lt hT hV hcover htri hcell hx hy h
+    le_two_mul_of_dist_lt hT hV (fun z hz ↦ hcover z hz m) htri
+      (fun w hw ↦ by subst hw; exact hcell w) hx hy h
   rcases eq_or_ne x y with rfl | hxy
   · -- Equal points: `d x x` is at most the bound `2 C ((1/2)^m)^β` of every level `m`.
     have h (m : ℕ) := hnear (m := m) (by rw [dist_self]; positivity)
@@ -250,7 +226,12 @@ theorem le_mul_dist_rpow_of_cell_bound (hT : S ⊆ convexHull ℝ (range corner)
       nlinarith [Real.sqrt_nonneg 3]
     nlinarith
   · -- Near points: the level `m` of the distance, where `(1/2)^m ≤ (4/√3) |x − y|`.
-    obtain ⟨m, hm₁, hm₂⟩ := exists_altitude_le_lt hδ₀ (not_le.1 hδ)
+    have h3 : 0 < √3 / 2 := by positivity
+    obtain ⟨m, hm₁, hm₂⟩ := mem_iUnion.1 ((iUnion_Ico_pow_succ_pow
+      (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num)).ge
+      ⟨div_pos hδ₀ h3, (div_lt_one h3).2 (not_le.1 hδ)⟩)
+    rw [le_div_iff₀' h3] at hm₁
+    rw [div_lt_iff₀' h3] at hm₂
     have hscale : ((1 / 2 : ℝ) ^ m) ^ β ≤ (4 / √3 * dist x y) ^ β := by
       refine Real.rpow_le_rpow (by positivity) ?_ hβ
       rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
