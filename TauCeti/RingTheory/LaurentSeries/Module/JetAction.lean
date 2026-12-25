@@ -106,14 +106,14 @@ section Scalar
 variable {R : Type*} [CommRing R]
 
 /-- The power-series action on scalar Laurent series is multiplication. -/
-theorem of_symm_powerSeries_smul (p : R⟦X⟧) (f : HahnModule ℤ R R) :
+theorem _root_.HahnModule.of_symm_powerSeries_smul (p : R⟦X⟧) (f : HahnModule ℤ R R) :
     (of R).symm (p • f) = (p : R⸨X⸩) * (of R).symm f := by
   rw [_root_.HahnModule.powerSeries_smul, ← of_symm_smul_of_eq_mul, Equiv.apply_symm_apply]
 
 /-! ### Rescaling -/
 
 /-- Rescaling `X ↦ u X` on scalar Laurent series, read in the Hahn module. -/
-def rescaleHahn (u : Rˣ) : HahnModule ℤ R R →ₗ[R] HahnModule ℤ R R where
+def _root_.HahnModule.rescaleHahn (u : Rˣ) : HahnModule ℤ R R →ₗ[R] HahnModule ℤ R R where
   toFun f := of R (TauCeti.LaurentSeries.rescale u ((of R).symm f))
   map_add' f g := by simp only [of_symm_add, map_add, of_add]
   map_smul' r f := by
@@ -121,17 +121,17 @@ def rescaleHahn (u : Rˣ) : HahnModule ℤ R R →ₗ[R] HahnModule ℤ R R wher
     rw [map_smul]
     rfl
 
-theorem of_symm_rescaleHahn (u : Rˣ) (f : HahnModule ℤ R R) :
+theorem _root_.HahnModule.of_symm_rescaleHahn (u : Rˣ) (f : HahnModule ℤ R R) :
     (of R).symm (rescaleHahn u f) = TauCeti.LaurentSeries.rescale u ((of R).symm f) := by
   simp [rescaleHahn]
 
 @[simp]
-theorem rescaleHahn_of (u : Rˣ) (F : R⸨X⸩) :
+theorem _root_.HahnModule.rescaleHahn_of (u : Rˣ) (F : R⸨X⸩) :
     rescaleHahn u (of R F) = of R (TauCeti.LaurentSeries.rescale u F) := by
   simp [rescaleHahn]
 
 /-- Rescaling preserves every lattice. -/
-theorem rescaleHahn_mem_lattice (u : Rˣ) {a : ℤ} {f : HahnModule ℤ R R}
+theorem _root_.HahnModule.rescaleHahn_mem_lattice (u : Rˣ) {a : ℤ} {f : HahnModule ℤ R R}
     (hf : f ∈ lattice R R a) : rescaleHahn u f ∈ lattice R R a := by
   rw [mem_lattice_iff] at hf ⊢
   intro n hn
@@ -185,7 +185,7 @@ theorem latticeQuotientRescale_mul (u v : Rˣ) {a b : ℤ} (x : latticeQuotient 
 /-! ### Expansion -/
 
 /-- Expansion `X ↦ Xᵈ` on scalar Laurent series, read in the Hahn module. -/
-def expandHahn (d : ℕ+) : HahnModule ℤ R R →ₗ[R] HahnModule ℤ R R where
+def _root_.HahnModule.expandHahn (d : ℕ+) : HahnModule ℤ R R →ₗ[R] HahnModule ℤ R R where
   toFun f := of R (_root_.LaurentSeries.expand R d ((of R).symm f))
   map_add' f g := by simp only [of_symm_add, map_add, of_add]
   map_smul' r f := by
@@ -194,17 +194,17 @@ def expandHahn (d : ℕ+) : HahnModule ℤ R R →ₗ[R] HahnModule ℤ R R wher
       _root_.LaurentSeries.expand_single, mul_zero, ← HahnSeries.C_apply, HahnSeries.C_mul_eq_smul]
     rfl
 
-theorem of_symm_expandHahn (d : ℕ+) (f : HahnModule ℤ R R) :
+theorem _root_.HahnModule.of_symm_expandHahn (d : ℕ+) (f : HahnModule ℤ R R) :
     (of R).symm (expandHahn d f) = _root_.LaurentSeries.expand R d ((of R).symm f) := by
   simp [expandHahn]
 
 @[simp]
-theorem expandHahn_of (d : ℕ+) (F : R⸨X⸩) :
+theorem _root_.HahnModule.expandHahn_of (d : ℕ+) (F : R⸨X⸩) :
     expandHahn d (of R F) = of R (_root_.LaurentSeries.expand R d F) := by
   simp [expandHahn]
 
 /-- Expansion sends the lattice at `a` into the lattice at `d a`. -/
-theorem expandHahn_mem_lattice (d : ℕ+) {a : ℤ} {f : HahnModule ℤ R R}
+theorem _root_.HahnModule.expandHahn_mem_lattice (d : ℕ+) {a : ℤ} {f : HahnModule ℤ R R}
     (hf : f ∈ lattice R R a) : expandHahn d f ∈ lattice R R ((d : ℤ) * a) := by
   rw [mem_lattice_iff] at hf ⊢
   intro n hn
