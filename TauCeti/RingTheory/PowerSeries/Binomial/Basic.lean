@@ -64,6 +64,8 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
 * `PowerSeries.binomialPow_add`, `PowerSeries.binomialPow_binomialPow`,
   `PowerSeries.binomialPow_mul`, `PowerSeries.derivative_binomialPow`,
   `PowerSeries.mul_derivative_binomialPow`: `R`-module laws and chain rules for `binomialPow`.
+* `PowerSeries.binomialPow_mul_eq_mul_binomialPow_sub_one`: if `f u = v`, then
+  `f ^ r u = v f ^ (r - 1)`.
 * `PowerSeries.pow_binomialPow_of_nsmul_eq_one`,
   `PowerSeries.pow_eq_iff_eq_binomialPow_of_nsmul_eq_one`: if `n • r = 1`, then `f.binomialPow r` is
   the unique `n`-th root of `f` with constant coefficient `1`.
@@ -87,6 +89,8 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
   `PowerSeries.subst_exp_smul_log`, `PowerSeries.subst_exp_smul_logOf`,
   `PowerSeries.subst_exp_sub_one_binomialSeries`, and `PowerSeries.binomialPow_exp`:
   compatibility with `PowerSeries.logOf` and `PowerSeries.exp` over `ℚ`-algebras.
+* `PowerSeries.rescale_neg_one_binomialPow_of_rescale_neg_one_eq_mul_exp`: if `F(-X) = F(X) e^X`,
+  then `F(-X) ^ a = e^{a X} F(X) ^ a`.
 
 ## References
 
@@ -414,6 +418,13 @@ theorem binomialPow_add {f : A⟦X⟧} (hf : constantCoeff f = 1) (r s : R) :
     f.binomialPow (r + s) = f.binomialPow r * f.binomialPow s := by
   rw [binomialPow_def, binomialSeries_add, subst_mul (HasSubst.sub_one hf), ← binomialPow_def,
     ← binomialPow_def]
+
+/-- If `f u = v` and `f` has constant coefficient `1`, then `f ^ r u = v f ^ (r - 1)`. -/
+theorem binomialPow_mul_eq_mul_binomialPow_sub_one {f u v : A⟦X⟧} (hf : constantCoeff f = 1)
+    (h : f * u = v) (r : R) : f.binomialPow r * u = v * f.binomialPow (r - 1) := by
+  have hr := binomialPow_add hf (r - 1) 1
+  rw [sub_add_cancel, binomialPow_one hf] at hr
+  rw [hr, mul_assoc, h, mul_comm]
 
 /-- `f.binomialPow (-r)` is the left inverse of `f.binomialPow r`. -/
 @[simp]
@@ -1111,8 +1122,16 @@ theorem subst_exp_sub_one_binomialSeries (r : R) :
     subst_smul HasSubst.exp_sub_one, subst_log_exp_sub_one, rescale_eq_subst, algebraMap_smul]
 
 /-- The formal binomial powers of the exponential series are `(eˣ)ʳ = e^{r X}`. -/
+@[simp]
 theorem binomialPow_exp (r : R) : (exp A).binomialPow r = rescale (algebraMap R A r) (exp A) := by
   rw [binomialPow_def, subst_exp_sub_one_binomialSeries]
+
+/-- **Reflection of formal binomial powers**: if `F` has constant coefficient `1` and
+`F(-X) = F(X) e^X`, then `F(-X) ^ a = e^{a X} F(X) ^ a`. -/
+theorem rescale_neg_one_binomialPow_of_rescale_neg_one_eq_mul_exp {F : A⟦X⟧}
+    (hF : constantCoeff F = 1) (h : rescale (-1) F = F * exp A) (a : R) :
+    rescale (-1) (F.binomialPow a) = rescale (algebraMap R A a) (exp A) * F.binomialPow a := by
+  rw [rescale_binomialPow hF, h, binomialPow_mul hF constantCoeff_exp, binomialPow_exp, mul_comm]
 
 end RatAlgebra
 

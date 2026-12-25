@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Derivative
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
+import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
 # The Appell polynomials of a power series
@@ -30,14 +31,20 @@ between power series over `R`.
 
 * `PowerSeries.coeff_appellPolynomial`, `PowerSeries.eval_zero_appellPolynomial`: the coefficients
   and the value `n! fₙ` at `0`.
-* `PowerSeries.monic_appellPolynomial`, `PowerSeries.natDegree_appellPolynomial`: if `f₀ = 1`, the
-  polynomial `Pₙ` is monic of degree `n`.
+* `PowerSeries.coeff_appellPolynomial_eq_eval_zero`,
+  `PowerSeries.appellPolynomial_eq_sum_eval_zero`: the coefficients and the expansion in terms of
+  the values at `0`.
+* `PowerSeries.monic_appellPolynomial`, `PowerSeries.natDegree_appellPolynomial`: `Pₙ` is monic if
+  `f₀ = 1`, and has degree `n` if `f₀ ≠ 0`.
 * `PowerSeries.derivative_appellPolynomial`: `Pₙ' = n Pₙ₋₁`.
 * `PowerSeries.aeval_add_appellPolynomial_mul`: the addition formula for the polynomials of `f g`
   at `x + y`.
-* `PowerSeries.egf_aeval_appellPolynomial`: the generating function `f(t) e^{xt}`.
+* `PowerSeries.egf_aeval_appellPolynomial`, `PowerSeries.mk_eval_appellPolynomial`: the generating
+  function `f(t) e^{xt}`, at a point of a commutative `R`-algebra and at a point of `R`.
 * `PowerSeries.appellPolynomial_rescale_exp_mul`: multiplying `f` by `e^{yt}` translates by `y`.
 * `PowerSeries.appellPolynomial_rescale_comp_C_mul_X`: the polynomials of `f(ct)`.
+* `PowerSeries.appellPolynomial_comp_neg_X_of_rescale_neg_one`: if `f(-t) = e^{at} f(t)`, then
+  `Pₙ(-X) = (-1)ⁿ Pₙ(X + a)`.
 
 ## References
 
@@ -91,6 +98,18 @@ theorem eval_zero_appellPolynomial (f : R⟦X⟧) (n : ℕ) :
     (f.appellPolynomial n).eval 0 = n ! * coeff n f := by
   simp [← Polynomial.coeff_zero_eq_eval_zero, coeff_appellPolynomial]
 
+/-- The coefficients of the Appell polynomials, in terms of the values at `0`. -/
+theorem coeff_appellPolynomial_eq_eval_zero (f : R⟦X⟧) (n i : ℕ) :
+    (f.appellPolynomial n).coeff i =
+      if i ≤ n then (n.choose i : R) * (f.appellPolynomial (n - i)).eval 0 else 0 := by
+  rw [eval_zero_appellPolynomial, coeff_appellPolynomial, Nat.cast_mul, mul_assoc]
+
+/-- The expansion of the Appell polynomials at `0`: `Pₙ = ∑_{k ≤ n} (n choose k) Pₖ(0) X^{n-k}`. -/
+theorem appellPolynomial_eq_sum_eval_zero (f : R⟦X⟧) (n : ℕ) :
+    f.appellPolynomial n = ∑ k ∈ range (n + 1),
+      Polynomial.C (n.choose k * (f.appellPolynomial k).eval 0) * Polynomial.X ^ (n - k) := by
+  simp only [eval_zero_appellPolynomial, appellPolynomial_def f n, Nat.cast_mul, mul_assoc]
+
 /-- The Appell polynomial of index `0` is the constant coefficient. -/
 @[simp]
 theorem appellPolynomial_zero_right (f : R⟦X⟧) :
@@ -138,11 +157,11 @@ theorem monic_appellPolynomial {f : R⟦X⟧} (hf : constantCoeff f = 1) (n : �
   Polynomial.monic_of_natDegree_le_of_coeff_eq_one n (natDegree_appellPolynomial_le f n)
     (by simp [coeff_appellPolynomial, hf])
 
-/-- The `n`-th Appell polynomial of a series with constant coefficient `1` has degree `n`. -/
-theorem natDegree_appellPolynomial [Nontrivial R] {f : R⟦X⟧} (hf : constantCoeff f = 1) (n : ℕ) :
+/-- The `n`-th Appell polynomial of a series with nonzero constant coefficient has degree `n`. -/
+theorem natDegree_appellPolynomial {f : R⟦X⟧} (hf : constantCoeff f ≠ 0) (n : ℕ) :
     (f.appellPolynomial n).natDegree = n :=
   Polynomial.natDegree_eq_of_le_of_coeff_ne_zero (natDegree_appellPolynomial_le f n)
-    (by simp [coeff_appellPolynomial, hf])
+    (by simpa [coeff_appellPolynomial] using hf)
 
 /-- **Derivative of the Appell polynomials**: `Pₙ' = n Pₙ₋₁`. At `n = 0` both sides are `0`. -/
 theorem derivative_appellPolynomial (f : R⟦X⟧) (n : ℕ) :
@@ -228,6 +247,17 @@ theorem egf_aeval_appellPolynomial [CommSemiring R] {A : Type*} [CommRing A] [Al
   rw [funext (aeval_appellPolynomial f x), ← egf_mul_egf, ← rescale_exp_eq_egf]
   simp only [← coeff_map, egf_factorial_mul_coeff]
 
+/-- The generating function of the Appell polynomials of `f` at a point `x` of `R`:
+`∑ Pₙ(x) tⁿ/n! = f(t) e^{xt}`. -/
+theorem mk_eval_appellPolynomial [CommRing R] [Algebra ℚ R] (f : R⟦X⟧) (x : R) :
+    mk (fun n ↦ algebraMap ℚ R (1 / n !) * (f.appellPolynomial n).eval x) =
+      f * rescale x (exp R) := by
+  have h := egf_aeval_appellPolynomial f x
+  rw [Algebra.algebraMap_self, map_id, id_eq] at h
+  rw [← h]
+  ext n
+  simp
+
 /-- Multiplying a power series by `e^{yt}` translates its Appell polynomials by `y`. -/
 theorem appellPolynomial_rescale_exp_mul [CommRing R] [Algebra ℚ R] (f : R⟦X⟧) (y : R) (n : ℕ) :
     (rescale y (exp R) * f).appellPolynomial n =
@@ -239,6 +269,16 @@ theorem appellPolynomial_rescale_exp_mul [CommRing R] [Algebra ℚ R] (f : R⟦X
   simp only [Polynomial.comp_eq_aeval, egf_aeval_appellPolynomial]
   rw [h, ← exp_mul_exp_eq_exp_add, map_mul, ← rescale_map, map_exp, Polynomial.algebraMap_eq]
   ring
+
+/-- **Reflection of the Appell polynomials**: if `f(-t) = e^{at} f(t)`, then
+`Pₙ(-X) = (-1)ⁿ Pₙ(X + a)`. -/
+theorem appellPolynomial_comp_neg_X_of_rescale_neg_one [CommRing R] [Algebra ℚ R] {f : R⟦X⟧}
+    {a : R} (h : rescale (-1) f = rescale a (exp R) * f) (n : ℕ) :
+    (f.appellPolynomial n).comp (-Polynomial.X) =
+      (-1) ^ n * (f.appellPolynomial n).comp (Polynomial.X + Polynomial.C a) := by
+  have hn := appellPolynomial_rescale_comp_C_mul_X (rescale (-1) f) (-1) n
+  rw [rescale_neg_one_rescale_neg_one, h, appellPolynomial_rescale_exp_mul] at hn
+  simpa only [map_neg, map_one, neg_one_mul, map_pow] using hn
 
 end Rat
 

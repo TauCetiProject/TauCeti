@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.Algebra.Module.Rat
 import TauCeti.NumberTheory.Bernoulli.Polynomials
 import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
 # Bernoulli polynomials of higher order
@@ -78,20 +77,16 @@ variable {R}
 /-- The reflection of the powers of `F = t/(eᵗ - 1)`: `F(-t)^a = e^{at} F(t)^a`. -/
 theorem rescale_neg_one_binomialPow_bernoulliPowerSeries (a : R) :
     rescale (-1) ((bernoulliPowerSeries A).binomialPow a) =
-      rescale (algebraMap R A a) (exp A) * (bernoulliPowerSeries A).binomialPow a := by
-  have hF := constantCoeff_bernoulliPowerSeries A
-  rw [rescale_binomialPow hF, rescale_neg_one_bernoulliPowerSeries,
-    binomialPow_mul hF constantCoeff_exp, binomialPow_exp, mul_comm]
+      rescale (algebraMap R A a) (exp A) * (bernoulliPowerSeries A).binomialPow a :=
+  rescale_neg_one_binomialPow_of_rescale_neg_one_eq_mul_exp (constantCoeff_bernoulliPowerSeries A)
+    (rescale_neg_one_bernoulliPowerSeries A) a
 
 /-- `F^a (eᵗ - 1) = t F^{a-1}` for the powers of `F = t/(eᵗ - 1)`. -/
 theorem binomialPow_bernoulliPowerSeries_mul_exp_sub_one (a : R) :
     (bernoulliPowerSeries A).binomialPow a * (exp A - 1) =
-      X * (bernoulliPowerSeries A).binomialPow (a - 1) := by
-  have hF := constantCoeff_bernoulliPowerSeries A
-  have h := binomialPow_add hF (a - 1) 1
-  rw [sub_add_cancel, binomialPow_one hF] at h
-  linear_combination (exp A - 1) * h +
-    (bernoulliPowerSeries A).binomialPow (a - 1) * bernoulliPowerSeries_mul_exp_sub_one A
+      X * (bernoulliPowerSeries A).binomialPow (a - 1) :=
+  binomialPow_mul_eq_mul_binomialPow_sub_one (constantCoeff_bernoulliPowerSeries A)
+    (bernoulliPowerSeries_mul_exp_sub_one A) a
 
 variable (R) in
 /-- The power of order `-1` of `F = t/(eᵗ - 1)` is `(eᵗ - 1)/t`: `t F^{-1} = eᵗ - 1`. -/
@@ -165,10 +160,8 @@ private theorem egf_higherOrderBernoulli (a : K) :
 `∑ B_n^{(a)}(x) tⁿ/n! = (t/(eᵗ - 1))^a e^{xt}` (DLMF 24.16.1 for integer order). -/
 theorem higherOrderBernoulli_generating_function (a x : K) :
     PowerSeries.mk (fun n ↦ algebraMap ℚ K (1 / n !) * (higherOrderBernoulli K a n).eval x) =
-      (bernoulliPowerSeries K).binomialPow a * rescale x (exp K) := by
-  rw [← egf_aeval_higherOrderBernoulli]
-  ext n
-  simp
+      (bernoulliPowerSeries K).binomialPow a * rescale x (exp K) :=
+  mk_eval_appellPolynomial _ x
 
 /-- The numbers `B_n^{(a)}(0)` are the coefficients of `(t/(eᵗ - 1))^a`, multiplied by `n!`. -/
 theorem higherOrderBernoulli_eval_zero (a : K) (n : ℕ) :
@@ -180,16 +173,14 @@ theorem higherOrderBernoulli_eval_zero (a : K) (n : ℕ) :
 `B_n^{(a)} = ∑_{k ≤ n} (n choose k) B_k^{(a)}(0) X^{n-k}`. -/
 theorem higherOrderBernoulli_eq_sum_eval_zero (a : K) (n : ℕ) :
     higherOrderBernoulli K a n = ∑ k ∈ range (n + 1),
-      C (n.choose k * (higherOrderBernoulli K a k).eval 0) * Polynomial.X ^ (n - k) := by
-  simp only [higherOrderBernoulli_eval_zero, higherOrderBernoulli_def K a n, appellPolynomial_def,
-    Nat.cast_mul, mul_assoc]
+      C (n.choose k * (higherOrderBernoulli K a k).eval 0) * Polynomial.X ^ (n - k) :=
+  appellPolynomial_eq_sum_eval_zero _ n
 
 /-- The coefficient of `X^i` in the Appell expansion at zero. -/
 theorem coeff_higherOrderBernoulli (a : K) (n i : ℕ) :
     (higherOrderBernoulli K a n).coeff i =
-      if i ≤ n then (n.choose i : K) * (higherOrderBernoulli K a (n - i)).eval 0 else 0 := by
-  rw [higherOrderBernoulli_eval_zero, higherOrderBernoulli_def, coeff_appellPolynomial,
-    Nat.cast_mul, mul_assoc]
+      if i ≤ n then (n.choose i : K) * (higherOrderBernoulli K a (n - i)).eval 0 else 0 :=
+  coeff_appellPolynomial_eq_eval_zero _ n i
 
 /-- The polynomial of index zero is `1` at every order. -/
 @[simp]
@@ -257,12 +248,9 @@ theorem higherOrderBernoulli_comp_X_add_one_sub (a : K) (n : ℕ) :
 /-- The **complementary argument theorem**: `B_n^{(a)}(-X) = (-1)ⁿ B_n^{(a)}(X + a)`. -/
 theorem higherOrderBernoulli_comp_neg_X (a : K) (n : ℕ) :
     (higherOrderBernoulli K a n).comp (-Polynomial.X) =
-      (-1) ^ n * (higherOrderBernoulli K a n).comp (Polynomial.X + C a) := by
-  have h := appellPolynomial_rescale_comp_C_mul_X
-    (rescale (-1) ((bernoulliPowerSeries K).binomialPow a)) (-1) n
-  rw [rescale_neg_one_rescale_neg_one, rescale_neg_one_binomialPow_bernoulliPowerSeries,
-    Algebra.algebraMap_self_apply, appellPolynomial_rescale_exp_mul] at h
-  simpa [higherOrderBernoulli_def] using h
+      (-1) ^ n * (higherOrderBernoulli K a n).comp (Polynomial.X + C a) :=
+  appellPolynomial_comp_neg_X_of_rescale_neg_one
+    (rescale_neg_one_binomialPow_bernoulliPowerSeries K a) n
 
 /-- The **recurrence in the order** of the Bernoulli polynomials of higher order:
 `a B_n^{(a+1)} = (a - n) B_n^{(a)} + n (X - a) B_{n-1}^{(a)}`. At `n = 0` the last term is `0`. -/

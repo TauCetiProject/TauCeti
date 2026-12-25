@@ -139,12 +139,9 @@ variable {R : Type*} [CommRing R] [BinomialRing R] [Algebra R A]
 /-- `G^a (eᵗ + 1) = 2 G^{a-1}` for the powers of `G = 2/(eᵗ + 1)`. -/
 theorem binomialPow_eulerZeroPowerSeries_mul_exp_add_one (a : R) :
     (eulerZeroPowerSeries A).binomialPow a * (exp A + 1) =
-      2 * (eulerZeroPowerSeries A).binomialPow (a - 1) := by
-  have hG := constantCoeff_eulerZeroPowerSeries A
-  have h := binomialPow_add hG (a - 1) 1
-  rw [sub_add_cancel, binomialPow_one hG] at h
-  linear_combination (exp A + 1) * h +
-    (eulerZeroPowerSeries A).binomialPow (a - 1) * eulerZeroPowerSeries_mul_exp_add_one A
+      2 * (eulerZeroPowerSeries A).binomialPow (a - 1) :=
+  binomialPow_mul_eq_mul_binomialPow_sub_one (constantCoeff_eulerZeroPowerSeries A)
+    (eulerZeroPowerSeries_mul_exp_add_one A) a
 
 variable (R) in
 /-- The power of order `-1` of `G = 2/(eᵗ + 1)` is `(eᵗ + 1)/2`: `2 G^{-1} = eᵗ + 1`. -/
@@ -155,10 +152,9 @@ theorem two_mul_binomialPow_eulerZeroPowerSeries_neg_one :
 /-- The reflection of the powers of `G = 2/(eᵗ + 1)`: `G(-t)^a = e^{at} G(t)^a`. -/
 theorem rescale_neg_one_binomialPow_eulerZeroPowerSeries (a : R) :
     rescale (-1) ((eulerZeroPowerSeries A).binomialPow a) =
-      rescale (algebraMap R A a) (exp A) * (eulerZeroPowerSeries A).binomialPow a := by
-  have hG := constantCoeff_eulerZeroPowerSeries A
-  rw [rescale_binomialPow hG, rescale_neg_one_eulerZeroPowerSeries,
-    binomialPow_mul hG constantCoeff_exp, binomialPow_exp, mul_comm]
+      rescale (algebraMap R A a) (exp A) * (eulerZeroPowerSeries A).binomialPow a :=
+  rescale_neg_one_binomialPow_of_rescale_neg_one_eq_mul_exp (constantCoeff_eulerZeroPowerSeries A)
+    (rescale_neg_one_eulerZeroPowerSeries A) a
 
 end Series
 
@@ -201,10 +197,8 @@ theorem egf_aeval_higherOrderEuler {A : Type*} [CommRing A] [Algebra ℚ A] [Alg
 `∑ E_n^{(a)}(x) tⁿ/n! = (2/(eᵗ + 1))^a e^{xt}` (DLMF 24.16.2 for integer order). -/
 theorem higherOrderEuler_generating_function (a x : K) :
     PowerSeries.mk (fun n ↦ algebraMap ℚ K (1 / n !) * (higherOrderEuler K a n).eval x) =
-      (eulerZeroPowerSeries K).binomialPow a * rescale x (exp K) := by
-  rw [← egf_aeval_higherOrderEuler]
-  ext n
-  simp
+      (eulerZeroPowerSeries K).binomialPow a * rescale x (exp K) :=
+  mk_eval_appellPolynomial _ x
 
 /-- The numbers `E_n^{(a)}(0)` are the coefficients of `(2/(eᵗ + 1))^a`, multiplied by `n!`. -/
 theorem higherOrderEuler_eval_zero (a : K) (n : ℕ) :
@@ -215,17 +209,15 @@ theorem higherOrderEuler_eval_zero (a : K) (n : ℕ) :
 /-- The coefficients of the Euler polynomials of order `a`, in terms of the values at `0`. -/
 theorem coeff_higherOrderEuler (a : K) (n i : ℕ) :
     (higherOrderEuler K a n).coeff i =
-      if i ≤ n then (n.choose i : K) * (higherOrderEuler K a (n - i)).eval 0 else 0 := by
-  rw [higherOrderEuler_eval_zero, higherOrderEuler_def, coeff_appellPolynomial, Nat.cast_mul,
-    mul_assoc]
+      if i ≤ n then (n.choose i : K) * (higherOrderEuler K a (n - i)).eval 0 else 0 :=
+  coeff_appellPolynomial_eq_eval_zero _ n i
 
 /-- The expansion of the Euler polynomials of order `a` at `0`:
 `E_n^{(a)} = ∑_{k ≤ n} (n choose k) E_k^{(a)}(0) X^{n-k}`. -/
 theorem higherOrderEuler_eq_sum_eval_zero (a : K) (n : ℕ) :
     higherOrderEuler K a n = ∑ k ∈ range (n + 1),
-      C (n.choose k * (higherOrderEuler K a k).eval 0) * Polynomial.X ^ (n - k) := by
-  simp only [higherOrderEuler_eval_zero, higherOrderEuler_def K a n, appellPolynomial_def,
-    Nat.cast_mul, mul_assoc]
+      C (n.choose k * (higherOrderEuler K a k).eval 0) * Polynomial.X ^ (n - k) :=
+  appellPolynomial_eq_sum_eval_zero _ n
 
 /-- The Euler polynomials of order `a` are monic. -/
 theorem monic_higherOrderEuler (a : K) (n : ℕ) : (higherOrderEuler K a n).Monic :=
@@ -235,8 +227,7 @@ theorem monic_higherOrderEuler (a : K) (n : ℕ) : (higherOrderEuler K a n).Moni
 @[simp]
 theorem natDegree_higherOrderEuler [Nontrivial K] (a : K) (n : ℕ) :
     (higherOrderEuler K a n).natDegree = n :=
-  natDegree_appellPolynomial
-    (constantCoeff_binomialPow (constantCoeff_eulerZeroPowerSeries K) a) n
+  natDegree_appellPolynomial (by simp) n
 
 /-- The Euler polynomial of index `0` is `1` at every order. -/
 @[simp]
@@ -309,12 +300,9 @@ theorem _root_.Nat.two_mul_higherOrderEuler_neg_one (n : ℕ) :
 /-- The **complementary argument theorem**: `E_n^{(a)}(-X) = (-1)ⁿ E_n^{(a)}(X + a)`. -/
 theorem higherOrderEuler_comp_neg_X (a : K) (n : ℕ) :
     (higherOrderEuler K a n).comp (-Polynomial.X) =
-      (-1) ^ n * (higherOrderEuler K a n).comp (Polynomial.X + C a) := by
-  have h := appellPolynomial_rescale_comp_C_mul_X
-    (rescale (-1) ((eulerZeroPowerSeries K).binomialPow a)) (-1) n
-  rw [rescale_neg_one_rescale_neg_one, rescale_neg_one_binomialPow_eulerZeroPowerSeries,
-    Algebra.algebraMap_self_apply, appellPolynomial_rescale_exp_mul] at h
-  simpa [higherOrderEuler_def] using h
+      (-1) ^ n * (higherOrderEuler K a n).comp (Polynomial.X + C a) :=
+  appellPolynomial_comp_neg_X_of_rescale_neg_one
+    (rescale_neg_one_binomialPow_eulerZeroPowerSeries K a) n
 
 /-- **Euler numbers of order `a`**: the numbers `2ⁿ E_n^{(a)}(a/2)` have the exponential generating
 function `(sech t)^a`, where `sech t = ∑ 𝐄ₙ tⁿ/n!` for the signed Euler numbers `𝐄ₙ`. -/
