@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.MeasureTheory.Function.Jacobian
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.Analysis.Matrix.SkewAdjoint
+import TauCeti.MeasureTheory.Measure.Haar.Iterate
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -19,6 +20,10 @@ The Frobenius norm gives the same topology on complex matrices as the topology o
 This file transfers Borel and Haar structures between these presentations and makes the change
 of variables formula available for derivatives computed in the Frobenius norm and measures on the
 entry topology.
+
+An additive Haar measure on the skew-Hermitian matrices is regular
+(`MeasureTheory.Measure.regular_skewAdjoint`), and it is invariant under permutations of the indices
+(`Matrix.measurePreserving_reindexSkewAdjoint`), because these have finite order.
 -/
 
 public section
@@ -77,6 +82,17 @@ instance sigmaFinite_skewAdjoint [Finite n] : SigmaFinite μ := by
 
 omit [Fintype n] in
 open scoped Matrix.Norms.Frobenius in
+/-- An additive Haar measure on the skew-Hermitian matrices is regular. -/
+instance regular_skewAdjoint [Finite n] : μ.Regular := by
+  have := Fintype.ofFinite n
+  have := Matrix.borelSpace_skewAdjoint_frobenius (n := n)
+  have := μ.isAddHaarMeasure_skewAdjoint_frobenius
+  have := FiniteDimensional.proper_real (skewAdjoint.submodule ℝ (Matrix n n ℂ))
+  exact (inferInstance : @Measure.Regular _ _
+    NormedAddCommGroup.toMetricSpace.toUniformSpace.toTopologicalSpace μ)
+
+omit [Fintype n] in
+open scoped Matrix.Norms.Frobenius in
 /-- The change of variables formula on the skew-Hermitian matrices, for a Haar measure of the
 topology of entries and derivatives for the Frobenius norm. -/
 theorem lintegral_image_eq_lintegral_abs_det_fderiv_mul_skewAdjoint [Finite n]
@@ -106,3 +122,29 @@ theorem lintegral_comp_linearMap_skewAdjoint [Finite n]
   exact lintegral_comp_linearMap μ hf g
 
 end MeasureTheory.Measure
+
+namespace Matrix
+
+/-- **Additive Haar measures on the skew-Hermitian matrices are invariant under permutations of the
+indices**: `S ↦ (S_{σ⁻¹ i, σ⁻¹ j})` preserves every additive Haar measure. -/
+theorem measurePreserving_reindexSkewAdjoint {n : Type*} [Finite n]
+    (μ : Measure (skewAdjoint.submodule ℝ (Matrix n n ℂ))) [μ.IsAddHaarMeasure]
+    (σ : Equiv.Perm n) : MeasurePreserving (reindexSkewAdjoint ℝ (α := ℂ) σ) μ μ := by
+  let φ := (reindexSkewAdjoint ℝ (α := ℂ) σ).toContinuousLinearEquiv.toContinuousAddEquiv
+  have hφ : ⇑φ = reindexSkewAdjoint ℝ (α := ℂ) σ := by
+    ext1 S
+    simp [φ]
+  -- the iterates are the reindexings along the powers of `σ`, and `σ` has finite order
+  have h_iter (k : ℕ) (S : skewAdjoint.submodule ℝ (Matrix n n ℂ)) :
+      (reindexSkewAdjoint ℝ (α := ℂ) σ)^[k] S = reindexSkewAdjoint ℝ (σ ^ k) S := by
+    induction k with
+    | zero => simp [Equiv.Perm.one_def]
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', ih, pow_succ', Equiv.Perm.mul_def,
+        ← reindexSkewAdjoint_trans, LinearEquiv.trans_apply]
+  rw [← hφ]
+  refine measurePreserving_addEquiv_of_iterate_eq_id μ φ (orderOf_pos σ).ne' (funext fun S ↦ ?_)
+  rw [hφ, h_iter, pow_orderOf_eq_one, Equiv.Perm.one_def, reindexSkewAdjoint_refl,
+    LinearEquiv.refl_apply, id]
+
+end Matrix

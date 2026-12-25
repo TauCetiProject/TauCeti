@@ -254,11 +254,14 @@ theorem strictMono_stripEdgeShear_fst (hα : Differentiable ℝ α) {y : ℝ}
   strictMono_of_deriv_pos fun x ↦ (hasDerivAt_stripEdgeShear_fst (hα x) t y).deriv ▸ hpos x
 
 /-- Where its derivative `1 + t (β(x) - 1) w'(y / ε)` is positive, the edge rescaling is strictly
-increasing along the vertical line through `x`. -/
-theorem strictMono_stripEdgeScaling_snd (hw : Differentiable ℝ w) (hε : ε ≠ 0) {x : ℝ}
+increasing along the vertical line through `x`. For `ε = 0` the rescaling is the identity. -/
+theorem strictMono_stripEdgeScaling_snd (hw : Differentiable ℝ w) {x : ℝ}
     (hpos : ∀ y, 0 < 1 + t * (β x - 1) * deriv w (y / ε)) :
-    StrictMono fun y ↦ (stripEdgeScaling β w ε t (x, y)).2 :=
-  strictMono_of_deriv_pos fun y ↦ (hasDerivAt_stripEdgeScaling_snd (hw _) hε t x).deriv ▸ hpos y
+    StrictMono fun y ↦ (stripEdgeScaling β w ε t (x, y)).2 := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · exact fun y y' h ↦ by simpa [stripEdgeScaling_apply] using h
+  · exact strictMono_of_deriv_pos fun y ↦
+      (hasDerivAt_stripEdgeScaling_snd (hw _) hε t x).deriv ▸ hpos y
 
 /-- For `α` of period `1` and a positive derivative `1 + t α'(x) ε w(y / ε)`, the edge shear is a
 bijection of the plane: along each horizontal line it is a strictly increasing continuous lift of
@@ -285,13 +288,13 @@ theorem bijective_stripEdgeShear (hα : Differentiable ℝ α) (hαp : Periodic 
   · obtain ⟨x, hx⟩ := hsurj q.2 q.1
     exact ⟨(x, q.2), Prod.ext hx rfl⟩
 
-/-- For a positive derivative `1 + t (β(x) - 1) w'(y / ε)` and a compactly supported profile, the
+/-- For a positive derivative `1 + t (β(x) - 1) w'(y / ε)` and a bounded profile, the
 edge rescaling is a bijection of the plane: along each vertical line it is strictly increasing and
 moves points by a bounded amount. -/
-theorem bijective_stripEdgeScaling (hw : Differentiable ℝ w) (hwc : HasCompactSupport w)
-    (hε : ε ≠ 0) (hpos : ∀ x y, 0 < 1 + t * (β x - 1) * deriv w (y / ε)) :
+theorem bijective_stripEdgeScaling (hw : Differentiable ℝ w) (hwb : ∃ W, ∀ u, ‖w u‖ ≤ W)
+    (hpos : ∀ x y, 0 < 1 + t * (β x - 1) * deriv w (y / ε)) :
     Bijective (stripEdgeScaling β w ε t) := by
-  obtain ⟨W, hW⟩ := hw.continuous.bounded_above_of_compact_support hwc
+  obtain ⟨W, hW⟩ := hwb
   have hsurj (x : ℝ) : Surjective fun y ↦ (stripEdgeScaling β w ε t (x, y)).2 := by
     set C := |t * (β x - 1) * ε| * W
     have hC (y : ℝ) : |t * (β x - 1) * (ε * w (y / ε))| ≤ C := by
@@ -309,7 +312,7 @@ theorem bijective_stripEdgeScaling (hw : Differentiable ℝ w) (hwc : HasCompact
       linarith
   refine ⟨fun ⟨x, y⟩ ⟨x', y'⟩ hpq ↦ ?_, fun q ↦ ?_⟩
   · obtain rfl : x = x' := congrArg Prod.fst hpq
-    rw [(strictMono_stripEdgeScaling_snd hw hε (hpos x)).injective (congrArg Prod.snd hpq)]
+    rw [(strictMono_stripEdgeScaling_snd hw (hpos x)).injective (congrArg Prod.snd hpq)]
   · obtain ⟨y, hy⟩ := hsurj q.1 q.2
     exact ⟨(q.1, y), Prod.ext rfl hy⟩
 
@@ -332,9 +335,15 @@ theorem isInvertible_fderiv_stripEdgeShear {p : ℝ × ℝ} (hα : Differentiabl
 /-- Where `1 + t (β(x) - 1) w'(y / ε)` is nonzero, the differential of the edge rescaling is
 invertible: it is lower triangular with diagonal entries `1` and this derivative. -/
 theorem isInvertible_fderiv_stripEdgeScaling {p : ℝ × ℝ} (hβ : DifferentiableAt ℝ β p.1)
-    (hw : DifferentiableAt ℝ w (p.2 / ε)) (hε : ε ≠ 0)
+    (hw : DifferentiableAt ℝ w (p.2 / ε))
     (hne : 1 + t * (β p.1 - 1) * deriv w (p.2 / ε) ≠ 0) :
     (fderiv ℝ (stripEdgeScaling β w ε t) p).IsInvertible := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · -- A rescaling of width `0` is the identity.
+    have hid : stripEdgeScaling β w 0 t = id := by
+      ext q <;> simp [stripEdgeScaling_apply]
+    rw [hid, fderiv_id]
+    exact ContinuousLinearMap.isInvertible_id
   have hL := (differentiableAt_stripEdgeScaling (t := t) hβ hw).hasFDerivAt
   -- The first component of the rescaling is the abscissa.
   have h₁ := hL.fst
@@ -350,12 +359,12 @@ theorem isInvertible_fderiv_stripEdgeScaling {p : ℝ × ℝ} (hβ : Differentia
 `0` and `1 / ε`, the preimage of the strip `ℝ × [0, 1]` under the jet correction is the strip, so
 it maps the strip into itself and its complement into its complement: along each vertical line the
 rescaling fixes the heights `0` and `1`. -/
-theorem preimage_stripJetCorrection_univ_prod_Icc (hw : Differentiable ℝ w) (hε : ε ≠ 0)
+theorem preimage_stripJetCorrection_univ_prod_Icc (hw : Differentiable ℝ w)
     (hpos : ∀ x y, 0 < 1 + t * (β x - 1) * deriv w (y / ε)) (hw0 : w 0 = 0)
     (hw1 : w (1 / ε) = 0) :
     stripJetCorrection α β w ε t ⁻¹' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1 := by
   have key (x y : ℝ) : (stripEdgeScaling β w ε t (x, y)).2 ∈ Icc 0 1 ↔ y ∈ Icc 0 1 := by
-    have hmono := strictMono_stripEdgeScaling_snd (β := β) hw hε (hpos x)
+    have hmono := strictMono_stripEdgeScaling_snd (β := β) hw (hpos x)
     have e₀ := hmono.le_iff_le (a := 0) (b := y)
     have e₁ := hmono.le_iff_le (a := y) (b := 1)
     simp only [stripEdgeScaling_apply, zero_div, hw0, hw1, mul_zero, add_zero] at e₀ e₁
@@ -367,17 +376,23 @@ theorem preimage_stripJetCorrection_univ_prod_Icc (hw : Differentiable ℝ w) (h
   rw [hSp]
   exact key _ p.2
 
-/-- When the slopes `1 + t α'(x) ε w(y / ε)` of the edge shear and `1 + t (β(x) - 1) w'(y / ε)` of
-the edge rescaling are nonzero, the jet correction has invertible differential everywhere. -/
-theorem isInvertible_fderiv_stripJetCorrection (hα : Differentiable ℝ α)
-    (hβ : Differentiable ℝ β) (hw : Differentiable ℝ w) (hε : ε ≠ 0)
-    (hS : ∀ x y, 1 + t * deriv α x * (ε * w (y / ε)) ≠ 0)
-    (hV : ∀ x y, 1 + t * (β x - 1) * deriv w (y / ε) ≠ 0) (p : ℝ × ℝ) :
+/-- When the slope `1 + t α'(x) ε w(y / ε)` of the edge shear at `p = (x, y)` and the slope
+`1 + t (β(x') - 1) w'(y / ε)` of the edge rescaling at the image `(x', y)` of `p` under the shear
+are nonzero, the jet correction has invertible differential at `p`. -/
+theorem isInvertible_fderiv_stripJetCorrection {p : ℝ × ℝ} (hα : DifferentiableAt ℝ α p.1)
+    (hβ : DifferentiableAt ℝ β (stripEdgeShear α w ε t p).1)
+    (hw : DifferentiableAt ℝ w (p.2 / ε))
+    (hS : 1 + t * deriv α p.1 * (ε * w (p.2 / ε)) ≠ 0)
+    (hV : 1 + t * (β (stripEdgeShear α w ε t p).1 - 1) * deriv w (p.2 / ε) ≠ 0) :
     (fderiv ℝ (stripJetCorrection α β w ε t) p).IsInvertible := by
-  rw [stripJetCorrection_def, fderiv_comp p (differentiableAt_stripEdgeScaling (hβ _) (hw _))
-    (differentiableAt_stripEdgeShear (hα _) (hw _))]
-  exact (isInvertible_fderiv_stripEdgeScaling (hβ _) (hw _) hε (hV _ _)).comp
-    (isInvertible_fderiv_stripEdgeShear (hα _) (hw _) (hS _ _))
+  -- The shear keeps the height `p.2`.
+  rw [← stripEdgeShear_snd α w ε t p] at hV
+  have hw' : DifferentiableAt ℝ w ((stripEdgeShear α w ε t p).2 / ε) := by
+    rwa [stripEdgeShear_snd]
+  rw [stripJetCorrection_def, fderiv_comp p (differentiableAt_stripEdgeScaling hβ hw')
+    (differentiableAt_stripEdgeShear hα hw)]
+  exact (isInvertible_fderiv_stripEdgeScaling hβ hw' hV).comp
+    (isInvertible_fderiv_stripEdgeShear hα hw hS)
 
 /-! ### The differential along the line `y = 0` -/
 
@@ -656,12 +671,11 @@ theorem exists_pos_forall_bijective_stripJetCorrection (hα : ContDiff ℝ 1 α)
     rcases ht.1.eq_or_lt with rfl | ht0
     · simp
     · nlinarith [ht.2]
-  refine ⟨(bijective_stripEdgeScaling hw hwc hε0.ne' hV).comp
+  refine ⟨(bijective_stripEdgeScaling hw ⟨W, hW⟩ hV).comp
     (bijective_stripEdgeShear hαd hαp hS), ?_,
     fun p hp ↦ stripJetCorrection_of_eq_zero (hvan _ ((min_le_left _ _).trans hp)), fun p ↦ ?_⟩
-  · exact preimage_stripJetCorrection_univ_prod_Icc hw hε0.ne' hV hw0 (hvan 1 (by simp))
-  · exact isInvertible_fderiv_stripJetCorrection hαd hβ hw hε0.ne' (fun x y ↦ (hS x y).ne')
-      (fun x y ↦ (hV x y).ne') p
+  · exact preimage_stripJetCorrection_univ_prod_Icc hw hV hw0 (hvan 1 (by simp))
+  · exact isInvertible_fderiv_stripJetCorrection (hαd _) (hβ _) (hw _) (hS _ _).ne' (hV _ _).ne'
 
 /-- **Removing the first-order jet of a map of the strip along a boundary line.** Let `h` be a
 `C^(n + 1)` map of the plane, `n ≥ 1`, commuting with the deck translations, fixing the line

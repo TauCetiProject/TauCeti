@@ -38,6 +38,8 @@ continuity of the path `x.runningSup` are in `RunningSup`.
 * `TauCeti.Cadlag.eventually_nhds_forall_edist_lt`,
   `Filter.Tendsto.limsup_iSup_edist_le_maxJump`: the bound on the uniform distance, near a path and
   along a J1-convergent family.
+* `TauCeti.Cadlag.upperSemicontinuous_maxJump_apply`, `TauCeti.Cadlag.measurable_maxJump`: at every
+  path, the largest jump up to a fixed time is upper semicontinuous, so it is Borel.
 
 ## References
 
@@ -135,5 +137,23 @@ theorem _root_.Filter.Tendsto.limsup_iSup_edist_le_maxJump {E ι : Type*}
   le_of_forall_gt_imp_ge_of_dense fun _ hc ↦ limsup_le_of_le (h :=
     (hx.eventually (eventually_nhds_forall_edist_lt hc)).mono fun _ hi ↦
       iSup₂_le fun t ht ↦ (hi t ht).le)
+
+/-- The largest jump up to `T` is an upper semicontinuous function of the path for the J1 topology,
+even at paths that jump at `T`. -/
+theorem upperSemicontinuous_maxJump_apply {E : Type*} [PseudoMetricSpace E] (T : ℝ≥0) :
+    UpperSemicontinuous fun x : Cadlag E ↦ x.maxJump T := by
+  intro x a ha
+  -- Right-continuity in the horizon gives a continuity time `s > T` of `x` with
+  -- `x.maxJump s < a`, and the largest jump up to `s` is continuous at `x`.
+  obtain ⟨b, hTb, hb⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
+    ((x.isRightContinuous_maxJump T).tendsto.eventually_lt_const ha)
+  obtain ⟨s, hs, hTs, hsb⟩ := x.dense_setOf_continuousAt.exists_between hTb
+  filter_upwards [(continuousAt_maxJump_apply hs).eventually_lt_const (hb ⟨hTs, hsb⟩)] with y hy
+  exact (y.monotone_maxJump hTs.le).trans_lt hy
+
+/-- The largest jump up to a fixed time is Borel measurable for the J1 topology. -/
+theorem measurable_maxJump {E : Type*} [PseudoMetricSpace E] (T : ℝ≥0) :
+    Measurable fun x : Cadlag E ↦ x.maxJump T :=
+  (upperSemicontinuous_maxJump_apply T).measurable
 
 end TauCeti.Cadlag

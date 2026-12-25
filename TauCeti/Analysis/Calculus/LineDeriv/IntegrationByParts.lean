@@ -56,6 +56,8 @@ Lipschitz test function.
 * `TauCeti.integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport`: integration by parts
   `∫ B f (∂_v g) = -∫ B (∂_v f) g` against a compactly supported `C¹` map `g`, for `f` that is
   `C¹` near the support of `g`.
+  `TauCeti.integral_smul_deriv_eq_neg_integral_deriv_smul_of_hasCompactSupport` is its form
+  `∫ f • g' = -∫ f' • g` for a real function `f` on the line.
 * `TauCeti.integral_bilinear_fderiv_apply_eq_neg_integral_fderiv_fderiv_apply`: integration by
   parts `∫ B (∂_v f) (∂_w g) = -∫ B (∂_w ∂_v f) g` against a compactly supported map `g`, for `f`
   that is `C²` near the support of `g`.
@@ -162,6 +164,16 @@ theorem integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport {V' : Ty
     (integrable_bilinear_of_forall_notMem_tsupport_eq_zero B hsupp hF.continuous hg.continuous
       hg0)
     (fun x _ ↦ hF.differentiable one_ne_zero x) fun x _ ↦ hg.differentiable one_ne_zero x
+
+/-- **Integration by parts on the line against a compactly supported map.** For a compactly
+supported `C¹` map `g` on the line and a real function `f` that is `C¹` at every point of the
+support of `g`, `∫ f • g' = -∫ f' • g`. -/
+theorem integral_smul_deriv_eq_neg_integral_deriv_smul_of_hasCompactSupport {f : ℝ → ℝ} {g : ℝ → V}
+    (hf : ∀ x ∈ tsupport g, ContDiffAt ℝ 1 f x) (hg : ContDiff ℝ 1 g)
+    (hsupp : HasCompactSupport g) :
+    ∫ x, f x • deriv g x = -∫ x, deriv f x • g x := by
+  simpa using integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport (μ := volume)
+    (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] V →L[ℝ] V) hf hg hsupp 1
 
 /-- **Integration by parts against a directional derivative.** For a continuous bilinear map `B`,
 a compactly supported `C¹` map `g` and a map `f` that is `C²` at every point of the support of

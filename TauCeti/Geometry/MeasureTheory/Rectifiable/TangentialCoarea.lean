@@ -99,7 +99,7 @@ theorem _root_.LocallyLipschitz.ae_lintegral_image_inter_preimage_eq_lintegral_n
   have hGu' : DifferentiableAt ℝ G u ∧ Surjective (fderiv ℝ G u) := by
     by_contra hcon
     exact hGu ⟨hcon, huS.2⟩
-  have hplane := approximateTangentPlane_eq_ker_of_eqOn_const huS
+  have hplane := approximateTangentPlane_eq_ker_of_eqOn_const (S := B ∩ G ⁻¹' {y})
     (fun z hz ↦ (hz.2 : G z = y).trans (huS.2 : G u = y).symm)
     hGu'.1.hasFDerivAt.hasFDerivWithinAt hGu'.2 (hu huS)
   rw [(hfu huS.2).hasFDerivAt.hasFDerivWithinAt.tangentialJacobian_eq (hu huS), hplane,

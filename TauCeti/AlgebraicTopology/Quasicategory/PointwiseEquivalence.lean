@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Parametrized
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.HeteroMap
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.NatTrans
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
 
@@ -42,6 +43,8 @@ initial edge, by the parametrized form of Joyal's theorem
 * `SSet.HomotopyCategory.nonempty_iso_mk_nerveMap_comp`: functors `F` and `G` joined by a zigzag of
   natural transformations whose components `L` sends to equivalences induce equivalent maps
   `nerveMap F ≫ L` and `nerveMap G ≫ L`.
+* `SSet.HomotopyCategory.nonempty_iso_mk_nerveMapHetero_comp`: the same for functors between
+  categories in different universes and their maps of nerves `CategoryTheory.nerveMapHetero`.
 
 ## References
 
@@ -51,7 +54,7 @@ initial edge, by the parametrized form of Joyal's theorem
 
 public section
 
-universe v u
+universe w v u
 
 open CategoryTheory MonoidalCategory MonoidalClosed Limits Simplicial
 
@@ -131,5 +134,45 @@ theorem nonempty_iso_mk_nerveMap_comp {X : SSet.{max u v}} [Quasicategory X] {L 
   | refl F => exact ⟨Iso.refl _⟩
   | symm F G _ ih => exact ih.map Iso.symm
   | trans F G H _ _ ih₁ ih₂ => exact ih₁.map2 Iso.trans ih₂
+
+section Hetero
+
+variable {A : Type (max u v)} [Category.{w} A] {C : Type (max u w)} [Category.{v} C] {F G : A ⥤ C}
+
+/-- The form of `SSet.HomotopyCategory.nonempty_iso_mk_nerveMap_comp` for functors `F, G : A ⥤ C`
+between categories in different universes, `CategoryTheory.nerveMapHetero`: if `F` and `G` are
+joined by a zigzag of natural transformations, in either direction, whose components a map
+`L : N C ⟶ X` to a quasicategory sends to equivalences, then `nerveMapHetero F ≫ L` and
+`nerveMapHetero G ≫ L` are isomorphic in the homotopy category of the functor quasicategory
+`Fun(N A, X)`. -/
+theorem nonempty_iso_mk_nerveMapHetero_comp {X : SSet.{max u v w}} [Quasicategory X]
+    {L : nerve C ⟶ X}
+    (h : Relation.EqvGen (fun F G : A ⥤ C ↦
+      ∃ θ : F ⟶ G, ∀ a, ((nerve.edgeMk (θ.app a)).map L).IsEquivalence) F G) :
+    Nonempty (HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (nerveMapHetero F ≫ L)) ≅
+      HomotopyCategory.mk ((ihomObj₀Equiv _ _).symm (nerveMapHetero G ≫ L))) := by
+  -- Move both categories to `AsSmall.{0}`, where they have the same universes.
+  let I (F : A ⥤ C) : AsSmall.{0} A ⥤ AsSmall.{0} C := AsSmall.down ⋙ F ⋙ AsSmall.up
+  let L' : nerve (AsSmall.{0} C) ⟶ X := (nerve.asSmallZeroIso C).hom ≫ L
+  have hI (F : A ⥤ C) :
+      nerveMapHetero F ≫ L = (nerve.asSmallZeroIso A).inv ≫ nerveMap (I F) ≫ L' := by
+    rw [nerveMap_asSmall_comp_assoc, Iso.inv_hom_id_assoc]
+  let R (F G : AsSmall.{0} A ⥤ AsSmall.{0} C) : Prop :=
+    ∃ θ : F ⟶ G, ∀ a, ((nerve.edgeMk (θ.app a)).map L').IsEquivalence
+  have h' : Relation.EqvGen R (I F) (I G) := by
+    refine Relation.eqvGen_le (r' := Function.onFun (Relation.EqvGen R) I) ?_ F G h
+    rintro F G ⟨θ, hθ⟩
+    refine .rel _ _ ⟨Functor.whiskerLeft _ (Functor.whiskerRight θ _), fun a ↦ ?_⟩
+    refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 (hθ (AsSmall.down.obj a))
+    exact (congrArg (L.app _) (nerve.edgeMk_map_asSmallZeroIso_hom_edge
+      (AsSmall.up.map (θ.app (AsSmall.down.obj a))))).symm
+  -- Precomposition with the isomorphism of the nerves of `A` and `AsSmall A` transports the result.
+  obtain ⟨i⟩ := nonempty_iso_mk_nerveMap_comp h'
+  have j := (mapHomotopyCategory ((pre (nerve.asSmallZeroIso A).inv).app X)).mapIso i
+  rw [mapHomotopyCategory_obj_mk, mapHomotopyCategory_obj_mk, pre_app_app_ihomObj₀Equiv_symm,
+    pre_app_app_ihomObj₀Equiv_symm, ← hI, ← hI] at j
+  exact ⟨j⟩
+
+end Hetero
 
 end SSet.HomotopyCategory

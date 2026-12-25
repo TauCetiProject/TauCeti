@@ -8,11 +8,11 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
-import TauCeti.Analysis.Bochner.CharFun.Inversion
+import Mathlib.Probability.CentralLimitTheorem
+import TauCeti.Analysis.SpecialFunctions.Exp.PowerScaling
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
-import TauCeti.Probability.CentralLimitTheorem.CharFun
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.CharFun
@@ -21,6 +21,7 @@ import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.IntInversion
 import TauCeti.Probability.LocalLimit.Analytic
 import TauCeti.Probability.LocalLimit.CharFun
+import TauCeti.Probability.LocalLimit.Norming
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -43,22 +44,13 @@ holds if and only if the law has maximal span one.
 
 ## Proof
 
-Consider first a finite second moment. Write `φ` for the characteristic function of `X 0` on the
-line and `χ(t) = exp (-i t m) φ(t)` for that of `X 0 - m`. Inversion on the integers and the
-substitution `t = u / √n` give, with `x = (k - n m) / √n`,
-
-`√n · P(Sₙ = k) = (2π)⁻¹ ∫_{|u| ≤ π√n} exp (-i u x) χ(u / √n)ⁿ du`,
-
-and Fourier inversion for the Gaussian writes the normal density at `x` as
-`(2π)⁻¹ ∫ exp (-i u x) exp (-σ² u² / 2) du`. The difference is therefore bounded, independently
-of `k`, by `(2π)⁻¹ ∫ |1_{|u| ≤ π√n} χ(u / √n)ⁿ - exp (-σ² u² / 2)| du`, and this integral tends
-to `0`:
-
-* on the window `|u| ≤ δ √n` the integrand tends to `0` pointwise, by the central limit theorem
-  for characteristic functions, and is dominated by `exp (-σ² u² / 4) + exp (-σ² u² / 2)`, by the
-  bound `|χ(v)| ≤ exp (-σ² v² / 4)` for small `|v|` that comes from the Taylor expansion of `χ`;
-* on `δ √n < |u| ≤ π √n` the span hypothesis bounds `|χ|` by some `η < 1`, so this piece is at
-  most `2π √n ηⁿ` plus a Gaussian tail.
+Consider first a finite second moment, and write `φ` for the characteristic function of `X 0` on
+the line. By the central limit theorem `(Sₙ - n m) / √n` converges in distribution to the normal law
+with mean `0` and variance `σ²`, and the Taylor expansion of the characteristic function of
+`X 0 - m` gives `|φ(v)| ≤ exp (-σ² v² / 4)` for small `|v|`, so
+`|φ(u / √n)|ⁿ ≤ exp (-σ² u² / 4)` for `|u| ≤ δ √n`. The lattice local limit theorem with a general
+norming, `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendstoInDistribution`, therefore
+applies with `a n = √n` and `b n = n m`.
 
 No moment hypothesis is needed. If `X 0` is not square integrable, its variance is `0` by
 Mathlib's convention, the normal density with variance `0` is the zero function, and the theorem
@@ -101,7 +93,7 @@ open scoped NNReal Topology
 
 namespace TauCeti.Probability
 
-/-! ### Local probabilities and the normal density -/
+/-! ### The local limit theorem -/
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
@@ -231,49 +223,35 @@ theorem localLimit_lattice_of_memLp [IsProbabilityMeasure P] (X : ℕ → Ω →
       |√(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} -
           gaussianPDFReal 0 (Var[fun ω ↦ (X 0 ω : ℝ); P]).toNNReal
             ((k - n * P[fun ω ↦ (X 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε := by
-  intro ε hε
   have hV := ((Measure.hasMaximalSpan_one_iff (c := 0)).2 hspan).variance_pos hX
   set V := Var[fun ω ↦ (X 0 ω : ℝ); P]
   set m := P[fun ω ↦ (X 0 ω : ℝ)]
+  have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
   have hY : AEMeasurable (fun ω ↦ (X 0 ω : ℝ)) P :=
-    (measurable_of_countable _).comp_aemeasurable (hident 0).aemeasurable_fst
-  -- `Z = (X 0 - m) / σ` is standardized, with characteristic function `ψ`, and `χ(t) = ψ(σ t)`.
+    hcast.comp_aemeasurable (hident 0).aemeasurable_fst
+  have hconv : TendstoInDistribution
+      (fun (n : ℕ) ω ↦ (∑ i ∈ Finset.range n, (X i ω : ℝ) - n * m) / √n) atTop id (fun _ ↦ P)
+      (gaussianReal 0 V.toNNReal) := by
+    simpa only [inv_mul_eq_div] using tendstoInDistribution_inv_sqrt_mul_sum_sub
+      (X := fun i ω ↦ (X i ω : ℝ)) HasLaw.id hX
+      (hindep.comp (fun _ ↦ (Int.cast : ℤ → ℝ)) fun _ ↦ hcast) fun i ↦ (hident i).comp hcast
+  -- `Z = (X 0 - m) / σ` is standardized, so `‖φ(t)‖ = ‖charFun Z (σ t)‖ ≤ exp (-σ² t² / 4)`
+  -- near `0`.
   set Z := fun ω ↦ ((X 0 ω : ℝ) - m) / √V
   have hZ0 : P[Z] = 0 := integral_sub_integral_div_sqrt_variance (hX.integrable one_le_two)
   have hZ1 : P[Z ^ 2] = 1 := integral_sub_integral_div_sqrt_variance_sq hY hV.ne'
-  have hZ : AEMeasurable Z P := by fun_prop
-  set χ : ℝ → ℂ := fun t ↦ charFun (P.map Z) (√V * t)
-  have hχ : Continuous χ := continuous_charFun.comp (continuous_const.mul continuous_id)
-  have hφ (t : ℝ) : charFun ((P.map (X 0)).map (Int.cast : ℤ → ℝ)) t =
-      cexp (t * m * I) * χ t := by
-    have hmap : (P.map (X 0)).map (Int.cast : ℤ → ℝ) = (P.map Z).map fun z ↦ m + √V * z := by
-      rw [AEMeasurable.map_map_of_aemeasurable (measurable_of_countable _).aemeasurable
-        (hident 0).aemeasurable_fst, AEMeasurable.map_map_of_aemeasurable (by fun_prop) hZ]
-      congr 1 with ω
-      simp only [Function.comp_apply, Z]
-      field_simp
-      ring
-    rw [hmap, charFun_map_affine, mul_comm (m : ℂ)]
-  have hv : V.toNNReal ≠ 0 := by simpa using hV
-  have hlim (u : ℝ) := tendsto_charFun_mul_div_sqrt_pow hZ hZ0 hZ1 (σ := √V) u
-  rw [Real.sq_sqrt hV.le] at hlim
-  obtain ⟨δ₀, hδ₀, hsmall₀⟩ := exists_norm_charFun_mul_le_exp hZ hZ0 hZ1 √V
-  obtain ⟨δ, hδ, hδπ, hδδ₀⟩ : ∃ δ, 0 < δ ∧ δ < π ∧ δ ≤ δ₀ :=
-    ⟨min δ₀ (π / 2), by positivity, (min_le_right _ _).trans_lt (by linarith [pi_pos]),
-      min_le_left _ _⟩
-  have hsmall (v : ℝ) (hv : |v| ≤ δ) := hsmall₀ v (hv.trans hδδ₀)
-  -- Away from the origin, `|χ| = |φ|` is bounded away from one by the span condition.
-  obtain ⟨η, hη, hfar⟩ := hspan.exists_lt_one_forall_norm_charFun_le_of_le_abs hδ
-  have hfar' (v : ℝ) (h₁ : δ ≤ |v|) (h₂ : |v| ≤ π) : ‖χ v‖ ≤ η := by
-    refine (hfar v h₁ h₂).trans_eq' ?_
-    rw [hφ, norm_mul, ← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
-  have hcore := tendsto_integral_norm_indicator_Ioc_pow_sub (χ := fun _ ↦ χ) tendsto_id
-    (.of_forall fun _ ↦ hχ.aemeasurable) (integrable_charFun_gaussianReal 0 hv) (.of_forall hlim)
-    hδ hδπ (by positivity)
-    (.of_forall fun _ ↦ hsmall) hη (.of_forall fun _ ↦ hfar')
-  filter_upwards [(hcore.const_mul (2 * π)⁻¹).eventually (ge_mem_nhds (by simpa using hε))]
-    with n hn k
-  exact (hindep.abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le hident hφ hv n k).trans hn
+  obtain ⟨δ, hδ, hsmall⟩ := exists_norm_charFun_mul_le_exp (by fun_prop) hZ0 hZ1 √V
+  have hφ (t : ℝ) : ‖charFun (P.map Z) (√V * t)‖ = ‖charFun (P.map fun ω ↦ (X 0 ω : ℝ)) t‖ := by
+    have hmap : P.map Z = (P.map fun ω ↦ (X 0 ω : ℝ)).map fun x ↦ (x - m) / √V := by
+      rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hY, Function.comp_def]
+    rw [hmap, Measure.norm_charFun_map_sub_div, mul_div_cancel_left₀ _ (Real.sqrt_pos.2 hV).ne']
+  have h := hindep.localLimit_lattice_of_tendstoInDistribution hident
+    ((Measure.hasMaximalSpan_one_iff (c := 0)).2 hspan)
+    (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop) hconv hδ
+    (integrable_exp_neg_mul_sq (b := √V ^ 2 / 4) (by positivity))
+    (.of_forall fun n t ht ↦ norm_comp_div_sqrt_pow_le
+      (fun v hv ↦ (hφ v).symm.trans_le (hsmall v hv)) ht)
+  simpa [charFunDensity_gaussianReal] using h
 
 /-- **Gnedenko's local limit theorem for integer laws with an infinite second moment.** Let
 `X 0, X 1, …` be independent, identically distributed and integer valued, with the law of `X 0` of
@@ -346,13 +324,10 @@ private theorem measureReal_sum_eq_zero_of_not_dvd {X : ℕ → Ω → ℤ}
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {b k : ℤ} {h n : ℕ}
     (hb : P.map (X 0) {k : ℤ | ¬ (h : ℤ) ∣ k - b} = 0) (hk : ¬ (h : ℤ) ∣ k - n * b) :
     P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} = 0 := by
-  have hall := ae_forall_mem_of_identDistrib hident (S := {k | (h : ℤ) ∣ k - b}) hb
-  rw [measureReal_def, measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 hall), ENNReal.toReal_zero]
+  rw [measureReal_def, measure_mono_null (fun ω hω ↦ ?_)
+    (ae_iff.1 (ae_dvd_sum_range_sub_of_identDistrib hident (ae_iff.2 hb) n)), ENNReal.toReal_zero]
   simp only [Set.mem_ofPred_eq] at hω ⊢
-  refine fun hω' ↦ hk ?_
-  rw [← hω, show ∑ i ∈ Finset.range n, X i ω - n * b = ∑ i ∈ Finset.range n, (X i ω - b) by
-    simp [Finset.sum_sub_distrib]]
-  exact Finset.dvd_sum fun i _ ↦ hω' i
+  rwa [hω]
 
 /-- If `X 0` is square integrable with variance `0`, then it is almost surely a constant `c`, and
 `Sₙ = n c` almost surely. -/
