@@ -58,7 +58,6 @@ theorem traceFormOf_apply {σ R : Type*} [CommRing R] (I : Ideal (MvPolynomial �
   simp [traceFormOf, Algebra.traceForm_apply]
 
 /-- The trace form of `1` is the trace form of the quotient. -/
-@[simp]
 theorem traceFormOf_one {σ R : Type*} [CommRing R] (I : Ideal (MvPolynomial σ R)) :
     I.traceFormOf 1 = Algebra.traceForm R (MvPolynomial σ R ⧸ I) := by
   ext α β

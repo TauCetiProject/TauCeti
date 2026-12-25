@@ -179,11 +179,80 @@ instance moduleFinite_quotient_span_X_sq_sub_X_X_sq_sub_one :
 
 end Quotient
 
-variable [Field k]
+section Basis
+
+variable [CommRing k] [Nontrivial k]
 
 private theorem natDegree_X_pow_four_sub_one :
     (Polynomial.X ^ 4 - 1 : Polynomial k).natDegree = 4 := by
   simpa using Polynomial.natDegree_X_pow_sub_C (n := 4) (a := (1 : k))
+
+/-- The basis `1, x, x², x³` of `k[x, y] ⧸ (x² − y, y² − 1)`, that is `1, x, y, xy`. -/
+noncomputable def basisQuotientSpanXSqSubXXSqSubOne :
+    Module.Basis (Fin 4) k (MvPolynomial (Fin 2) k ⧸
+      (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k))) :=
+  (AdjoinRoot.rootPowBasis monic_X_pow_four_sub_one natDegree_X_pow_four_sub_one).map
+    quotientSpanXSqSubXXSqSubOneEquivAdjoinRoot.symm.toLinearEquiv
+
+/-- The basis vector of `TauCeti.basisQuotientSpanXSqSubXXSqSubOne` with index `i` is the `i`th
+power of the class of `x`. -/
+@[simp]
+theorem basisQuotientSpanXSqSubXXSqSubOne_apply (i : Fin 4) :
+    basisQuotientSpanXSqSubXXSqSubOne (k := k) i = Ideal.Quotient.mk _ (X 0) ^ (i : ℕ) := by
+  simp only [basisQuotientSpanXSqSubXXSqSubOne, Module.Basis.map_apply,
+    AdjoinRoot.rootPowBasis_apply, AlgEquiv.toLinearEquiv_apply, map_pow,
+    quotientSpanXSqSubXXSqSubOneEquivAdjoinRoot_symm_root]
+
+/-- In the basis `1, x, x², x³`, multiplication by `x ^ s` is the cyclic shift by `s`. -/
+private theorem toMatrix_lmul_pow (s : Fin 4) :
+    LinearMap.toMatrix basisQuotientSpanXSqSubXXSqSubOne basisQuotientSpanXSqSubXXSqSubOne
+      (Algebra.lmul k (MvPolynomial (Fin 2) k ⧸
+        (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)))
+          (Ideal.Quotient.mk _ (X 0) ^ (s : ℕ))) =
+      Matrix.of fun i j : Fin 4 ↦ if j + s = i then (1 : k) else 0 := by
+  ext i j
+  have hj : ((s : ℕ) + j) % 4 = ((j + s : Fin 4) : ℕ) := by
+    rw [Fin.val_add, add_comm]
+  rw [LinearMap.toMatrix_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply',
+    basisQuotientSpanXSqSubXXSqSubOne_apply, ← pow_add, pow_eq_pow_mod _ mk_X_zero_pow_four, hj,
+    ← basisQuotientSpanXSqSubXXSqSubOne_apply, Module.Basis.repr_self, Finsupp.single_apply,
+    Matrix.of_apply]
+  simp only [eq_comm]
+
+omit [Nontrivial k] in
+/-- The trace of `x ^ n` on `k[x, y] ⧸ (x² − y, y² − 1)` is `4` if `4` divides `n` and `0`
+otherwise: multiplication by `x ^ n` permutes the basis `1, x, x², x³` cyclically. -/
+theorem trace_mk_X_zero_pow_span_X_sq_sub_X_X_sq_sub_one (n : ℕ) :
+    Algebra.trace k (MvPolynomial (Fin 2) k ⧸
+      (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)))
+        (Ideal.Quotient.mk _ (X 0) ^ n) = if 4 ∣ n then 4 else 0 := by
+  nontriviality k
+  let s : Fin 4 := ⟨n % 4, Nat.mod_lt n four_pos⟩
+  have hs : s = 0 ↔ 4 ∣ n := by
+    rw [Fin.ext_iff, Fin.val_zero, Nat.dvd_iff_mod_eq_zero]
+  rw [Algebra.trace_apply, LinearMap.trace_eq_matrix_trace k basisQuotientSpanXSqSubXXSqSubOne,
+    pow_eq_pow_mod _ mk_X_zero_pow_four, show n % 4 = (s : ℕ) from rfl, toMatrix_lmul_pow]
+  by_cases h : s = 0
+  · simp [Matrix.trace, h, hs.mp h]
+  · simp [Matrix.trace, h, mt hs.mpr h]
+
+/-- **The trace form of `k[x, y] ⧸ (x² − y, y² − 1)`.** Its Gram matrix in the basis
+`1, x, y, xy` has the entry `4` at `(i, j)` when `x ^ (i + j) = 1` and `0` otherwise. In the
+order `1, y, x, xy` its rows are `(4, 0, 0, 0)`, `(0, 4, 0, 0)`, `(0, 0, 0, 4)`, `(0, 0, 4, 0)`. -/
+theorem toMatrix_traceForm_span_X_sq_sub_X_X_sq_sub_one :
+    LinearMap.BilinForm.toMatrix basisQuotientSpanXSqSubXXSqSubOne
+      (Algebra.traceForm k (MvPolynomial (Fin 2) k ⧸
+        (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)))) =
+      !![4, 0, 0, 0; 0, 0, 0, 4; 0, 0, 4, 0; 0, 4, 0, 0] := by
+  ext i j
+  rw [LinearMap.BilinForm.toMatrix_apply, Algebra.traceForm_apply,
+    basisQuotientSpanXSqSubXXSqSubOne_apply, basisQuotientSpanXSqSubXXSqSubOne_apply, ← pow_add,
+    trace_mk_X_zero_pow_span_X_sq_sub_X_X_sq_sub_one]
+  fin_cases i <;> fin_cases j <;> norm_num
+
+end Basis
+
+variable [Field k]
 
 /-- The quotient `k[x, y] ⧸ (x² − y, y² − 1)` has dimension `4`. -/
 theorem finrank_quotient_span_X_sq_sub_X_X_sq_sub_one :
@@ -227,69 +296,6 @@ theorem minpoly_mk_X_one_span_X_sq_sub_X_X_sq_sub_one :
   rw [Polynomial.degree_eq_natDegree hmonic.ne_zero, Polynomial.degree_eq_natDegree hq.ne_zero,
     hdegree]
   exact_mod_cast (by omega : 2 ≤ q.natDegree)
-
-/-- The basis `1, x, x², x³` of `k[x, y] ⧸ (x² − y, y² − 1)`, that is `1, x, y, xy`. -/
-noncomputable def basisQuotientSpanXSqSubXXSqSubOne :
-    Module.Basis (Fin 4) k (MvPolynomial (Fin 2) k ⧸
-      (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k))) :=
-  ((AdjoinRoot.powerBasis' monic_X_pow_four_sub_one).basis.reindex
-    (finCongr ((AdjoinRoot.powerBasis'_dim _).trans natDegree_X_pow_four_sub_one))).map
-      quotientSpanXSqSubXXSqSubOneEquivAdjoinRoot.symm.toLinearEquiv
-
-/-- The basis vector of `TauCeti.basisQuotientSpanXSqSubXXSqSubOne` with index `i` is the `i`th
-power of the class of `x`. -/
-@[simp]
-theorem basisQuotientSpanXSqSubXXSqSubOne_apply (i : Fin 4) :
-    basisQuotientSpanXSqSubXXSqSubOne (k := k) i = Ideal.Quotient.mk _ (X 0) ^ (i : ℕ) := by
-  simp only [basisQuotientSpanXSqSubXXSqSubOne, Module.Basis.map_apply,
-    Module.Basis.reindex_apply, PowerBasis.coe_basis, AdjoinRoot.powerBasis'_gen,
-    AlgEquiv.toLinearEquiv_apply, map_pow, quotientSpanXSqSubXXSqSubOneEquivAdjoinRoot_symm_root]
-  rw [finCongr_symm_apply_coe]
-
-/-- In the basis `1, x, x², x³`, multiplication by `x ^ s` is the cyclic shift by `s`. -/
-private theorem toMatrix_lmul_pow (s : Fin 4) :
-    LinearMap.toMatrix basisQuotientSpanXSqSubXXSqSubOne basisQuotientSpanXSqSubXXSqSubOne
-      (Algebra.lmul k (MvPolynomial (Fin 2) k ⧸
-        (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)))
-          (Ideal.Quotient.mk _ (X 0) ^ (s : ℕ))) =
-      Matrix.of fun i j : Fin 4 ↦ if j + s = i then (1 : k) else 0 := by
-  ext i j
-  have hj : ((s : ℕ) + j) % 4 = ((j + s : Fin 4) : ℕ) := by
-    rw [Fin.val_add, add_comm]
-  rw [LinearMap.toMatrix_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply',
-    basisQuotientSpanXSqSubXXSqSubOne_apply, ← pow_add, pow_eq_pow_mod _ mk_X_zero_pow_four, hj,
-    ← basisQuotientSpanXSqSubXXSqSubOne_apply, Module.Basis.repr_self, Finsupp.single_apply,
-    Matrix.of_apply]
-  simp only [eq_comm]
-
-/-- The trace of `x ^ n` on `k[x, y] ⧸ (x² − y, y² − 1)` is `4` if `4` divides `n` and `0`
-otherwise: multiplication by `x ^ n` permutes the basis `1, x, x², x³` cyclically. -/
-theorem trace_mk_X_zero_pow_span_X_sq_sub_X_X_sq_sub_one (n : ℕ) :
-    Algebra.trace k (MvPolynomial (Fin 2) k ⧸
-      (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)))
-        (Ideal.Quotient.mk _ (X 0) ^ n) = if 4 ∣ n then 4 else 0 := by
-  let s : Fin 4 := ⟨n % 4, Nat.mod_lt n four_pos⟩
-  have hs : s = 0 ↔ 4 ∣ n := by
-    rw [Fin.ext_iff, Fin.val_zero, Nat.dvd_iff_mod_eq_zero]
-  rw [Algebra.trace_apply, LinearMap.trace_eq_matrix_trace k basisQuotientSpanXSqSubXXSqSubOne,
-    pow_eq_pow_mod _ mk_X_zero_pow_four, show n % 4 = (s : ℕ) from rfl, toMatrix_lmul_pow]
-  by_cases h : s = 0
-  · simp [Matrix.trace, h, hs.mp h]
-  · simp [Matrix.trace, h, mt hs.mpr h]
-
-/-- **The trace form of `k[x, y] ⧸ (x² − y, y² − 1)`.** Its Gram matrix in the basis
-`1, x, y, xy` has the entry `4` at `(i, j)` when `x ^ (i + j) = 1` and `0` otherwise. In the
-order `1, y, x, xy` its rows are `(4, 0, 0, 0)`, `(0, 4, 0, 0)`, `(0, 0, 0, 4)`, `(0, 0, 4, 0)`. -/
-theorem toMatrix_traceForm_span_X_sq_sub_X_X_sq_sub_one :
-    LinearMap.BilinForm.toMatrix basisQuotientSpanXSqSubXXSqSubOne
-      (Algebra.traceForm k (MvPolynomial (Fin 2) k ⧸
-        (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)))) =
-      !![4, 0, 0, 0; 0, 0, 0, 4; 0, 0, 4, 0; 0, 4, 0, 0] := by
-  ext i j
-  rw [LinearMap.BilinForm.toMatrix_apply, Algebra.traceForm_apply,
-    basisQuotientSpanXSqSubXXSqSubOne_apply, basisQuotientSpanXSqSubXXSqSubOne_apply, ← pow_add,
-    trace_mk_X_zero_pow_span_X_sq_sub_X_X_sq_sub_one]
-  fin_cases i <;> fin_cases j <;> norm_num
 
 /-- The characteristic polynomial of multiplication by the class of `x` on
 `k[x, y] ⧸ (x² − y, y² − 1)` is `T⁴ − 1 = (T − 1)(T + 1)(T² + 1)`. -/
@@ -378,7 +384,7 @@ theorem zeroLocus_span_X_sq_sub_X_X_sq_sub_one_real [Algebra k ℝ] :
   refine ⟨fun ⟨h0, h1⟩ ↦ ?_, ?_⟩
   · have ha : a = ![a 0, a 1] := by
       ext i
-      fin_cases i <;> rfl
+      fin_cases i <;> simp
     -- `a 1 = a 0 ^ 2 ≥ 0` rules out `a 1 = -1`.
     have h1' : a 1 = 1 := by nlinarith [sq_nonneg (a 0)]
     rw [h1'] at h0
