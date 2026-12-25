@@ -58,8 +58,8 @@ proportional to the inverse height.
   `e` and level `K` satisfy `‖F g‖ ht_V(g) ^ A ≤ ‖F‖ R`.
 * `TauCeti.FramedHermitianSpace.hasRapidDecay_of_mem_formsOfType`: every form of type `e`, of any
   level, satisfies `V.HasRapidDecay`.
-* `TauCeti.FramedHermitianSpace.finiteDimensional_formsOfTypeOfLevel_of_isCuspKernel`: they make
-  up a finite-dimensional space.
+* `TauCeti.FramedHermitianSpace.finiteDimensional_formsOfTypeOfLevel_of_isCuspKernel`: the forms of
+  type `e` and level `K` make up a finite-dimensional space.
 * `TauCeti.FramedHermitianSpace.exists_mem_formsOfTypeOfLevel_coe_eq_infiniteConv`: `R(e)F` is a
   form of type `e` and level `K` for measurable `F` of level `K`, invariant under the rational
   points, with `z ↦ e(z) F(g (z, 1))` integrable for every `g`.

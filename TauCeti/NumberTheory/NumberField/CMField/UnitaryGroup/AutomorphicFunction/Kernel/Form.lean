@@ -10,14 +10,11 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicF
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar.Product
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PartialKernel
 public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Basic
-import TauCeti.Algebra.Group.Units.Countable
-import TauCeti.Data.Matrix.Countable
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.MeasurableConvolution
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound
-import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
