@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.PFilter.Prod
+public import TauCeti.SetTheory.Forcing.CodedPreorder.Axioms
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Definable
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Generic
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Name
@@ -39,7 +40,7 @@ no forcing theorem, together with the genericity of the coordinate projections.
   the dense set `{p | ∃ q' ≤ q, (p, q') ∈ D}`, which is coded in `M` by Separation. It lies in
   `M[G]`: it is the valuation at `G` of the ground name with a child, the canonical name of `q`,
   carrying the condition `p` for each `⟨p, q⟩` coding a member of `D`
-  (`TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem`).
+  (`TauCeti.Forcing.CodedPreorder.exists_mem_extension_decode_eq_setOf_exists_pair_mem`).
   So `H` meets it, and `G.prod H` meets `D` (`Order.PFilter.isGeneric_prod_of_left`). Genericity of
   `H` over `M` would not suffice: separately generic filters need not be mutually generic
   (`Order.PFilter.not_isGeneric_prod_self`).
@@ -359,12 +360,10 @@ theorem isGeneric_map_prodOrderIso_prod (hG : G.IsGeneric P.codedDenseSets)
   · -- The sections of the tests over `G` lie in the extension.
     rintro _ ⟨D, hD, rfl⟩
     obtain ⟨hDc, -⟩ := mem_codedDenseSets.1 hD
-    obtain ⟨X, hXC, hX⟩ := (hDc.lowerClosure hM).exists_subset_decode_eq hM
-    obtain ⟨τ, hτ, hτX⟩ :=
-      exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem hM X.prop
-    refine ⟨_, PName.mem_extension_iff.2 ⟨τ, hτ, rfl⟩, fun z hz ↦ ?_, Set.ext fun q ↦ ?_⟩
-    · obtain ⟨p, -, hpz⟩ := (hτX z).1 hz
-      exact (pair_mem_prod.1 (hXC hpz)).2
-    · simp [hτX, ← hX, e]
+    obtain ⟨X, hX⟩ := isCoded_iff.1 (hDc.lowerClosure hM)
+    obtain ⟨x, hx, hxC, hxX⟩ :=
+      exists_mem_extension_decode_eq_setOf_exists_pair_mem hM (Q := Q) X.prop (G : Set P.Cond)
+    refine ⟨x, hx, hxC, hxX.trans <| Set.ext fun q ↦ ?_⟩
+    simp [← hX, e]
 
 end TauCeti.Forcing.CodedPreorder

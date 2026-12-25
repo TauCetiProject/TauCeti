@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.SetTheory.Forcing.CodedPreorder.Axioms
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Definable
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Generic
 public import TauCeti.SetTheory.Forcing.CodedPreorder.Name
@@ -114,6 +115,19 @@ private theorem isCodedMap_of_definable {f : P.Cond → Q.Cond} {φ : ZFSet.{u} 
     (hφ : ∀ p q, φ (pair p.val q.val) ↔ f p = q) : IsCodedMap f :=
   ⟨⟨_, hM.sep_mem_of_definable h (hM.prod_mem P.carrier.prop Q.carrier.prop)⟩, fun p q ↦ by
     simpa only [mem_sep, pair_mem_prod, p.mem_carrier, q.mem_carrier, true_and] using hφ p q⟩
+
+/-- In a transitive model of ZF, let a definable predicate hold of a pair of conditions `⟨p, q⟩`
+exactly when `r p q`. Then, for a set `G` of conditions of `P`, the conditions `q` with `r p q` for
+some `p ∈ G` form a set in the extension by `G`. -/
+private theorem exists_mem_extension_decode_eq_of_definable {r : P.Cond → Q.Cond → Prop}
+    {φ : ZFSet.{u} → Prop}
+    (h : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | φ (v 0)})
+    (hφ : ∀ p q, φ (pair p.val q.val) ↔ r p q) (G : Set P.Cond) :
+    ∃ x ∈ PName.extension P.groundNames G, x ⊆ Q.carrier ∧
+      Q.decode x = {q | ∃ p ∈ G, r p q} := by
+  obtain ⟨x, hx, hxC, hxX⟩ := exists_mem_extension_decode_eq_setOf_exists_pair_mem hM (Q := Q)
+    (hM.sep_mem_of_definable h (hM.prod_mem P.carrier.prop Q.carrier.prop)) G
+  exact ⟨x, hx, hxC, by simp [hxX, Cond.mem_carrier, hφ]⟩
 
 /-- In a transitive model of ZF, the identity of the conditions of a coded preorder is coded in the
 ground, by the set of pairs `⟨p, p⟩` of conditions. -/
@@ -246,35 +260,18 @@ theorem IsCodedMap.exists_mem_extension_decode_eq_setOf_exists_apply_le (hf : Is
       Q.decode x = {q | ∃ p ∈ G, f p ≤ q} := by
   obtain ⟨F, hF⟩ := hf
   -- The pairs `⟨p, q⟩` of conditions with `f p ≤ q`.
-  have h : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | ∃ a b c : M,
-      (v 0 : ZFSet.{u}) = pair (a : ZFSet.{u}) b ∧
-        ((c : ZFSet.{u}) ∈ (Q.carrier : ZFSet.{u}) ∧ pair (a : ZFSet.{u}) c ∈ (F : ZFSet.{u})) ∧
-          pair (c : ZFSet.{u}) b ∈ (Q.rel : ZFSet.{u})} :=
-    .ofPred_exists <| .ofPred_exists <| .ofPred_exists <| (hM.definable_eq_pair _ _ _ _).inter <|
-      ((Q.definable_mem_carrier _).inter (hM.definable_pair_mem_const F.prop _ _)).inter
-        (Q.definable_pair_mem_rel hM _ _)
-  set X := (ZFSet.prod P.carrier Q.carrier).sep fun w ↦ ∃ a b c : M,
-    w = pair (a : ZFSet.{u}) b ∧
+  refine exists_mem_extension_decode_eq_of_definable hM (r := fun p q ↦ f p ≤ q)
+    (φ := fun w ↦ ∃ a b c : M, w = pair (a : ZFSet.{u}) b ∧
       ((c : ZFSet.{u}) ∈ (Q.carrier : ZFSet.{u}) ∧ pair (a : ZFSet.{u}) c ∈ (F : ZFSet.{u})) ∧
-        pair (c : ZFSet.{u}) b ∈ (Q.rel : ZFSet.{u})
-  have hXM : X ∈ M := hM.sep_mem_of_definable h (hM.prod_mem P.carrier.prop Q.carrier.prop)
-  have hX (p : P.Cond) (z : ZFSet.{u}) : pair p.val z ∈ X ↔
-      ∃ hz : z ∈ (Q.carrier : ZFSet.{u}), f p ≤ ⟨z, hz⟩ := by
-    simp only [X, mem_sep, pair_mem_prod, p.mem_carrier, true_and]
-    refine ⟨fun ⟨hz, a, b, c, he, hc, hcb⟩ ↦ ⟨hz, ?_⟩, fun ⟨hz, hle⟩ ↦ ⟨hz, ⟨_, p.val_mem hM⟩,
-      ⟨z, hM.mem_trans hz Q.carrier.prop⟩, ⟨_, (f p).val_mem hM⟩, rfl,
-      (mem_carrier_and_pair_mem_iff hF p).2 rfl, hle⟩⟩
-    obtain ⟨ha, rfl⟩ := pair_inj.1 he
-    have hcf := (mem_carrier_and_pair_mem_iff hF p).1 (by rwa [ha])
-    rw [Cond.le_def, ← hcf]
-    exact hcb
-  obtain ⟨τ, hτ, hτX⟩ := P.exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem hM
-    (G := G) hXM
-  refine ⟨_, PName.mem_extension_iff.2 ⟨τ, hτ, rfl⟩, fun z hz ↦ ?_, Set.ext fun q ↦ ?_⟩
-  · obtain ⟨p, -, hpz⟩ := (hτX z).1 hz
-    exact ((hX p z).1 hpz).1
-  · simp only [mem_decode, hτX, hX, Set.mem_ofPred_eq]
-    exact ⟨fun ⟨p, hp, _, hle⟩ ↦ ⟨p, hp, hle⟩, fun ⟨p, hp, hle⟩ ↦ ⟨p, hp, q.mem_carrier, hle⟩⟩
+        pair (c : ZFSet.{u}) b ∈ (Q.rel : ZFSet.{u}))
+    (.ofPred_exists <| .ofPred_exists <| .ofPred_exists <| (hM.definable_eq_pair _ _ _ _).inter <|
+      ((Q.definable_mem_carrier _).inter (hM.definable_pair_mem_const F.prop _ _)).inter
+        (Q.definable_pair_mem_rel hM _ _))
+    (fun p q ↦ ⟨fun ⟨a, b, c, he, hc, hcb⟩ ↦ ?_, fun hle ↦ ⟨⟨_, p.val_mem hM⟩, ⟨_, q.val_mem hM⟩,
+      ⟨_, (f p).val_mem hM⟩, rfl, (mem_carrier_and_pair_mem_iff hF p).2 rfl, hle⟩⟩) G
+  obtain ⟨ha, hb⟩ := pair_inj.1 he
+  rw [Cond.le_def, ← (mem_carrier_and_pair_mem_iff hF p).1 (ha ▸ hc), hb]
+  exact hcb
 
 /-! ### The quotient in the extension -/
 
@@ -288,30 +285,21 @@ theorem IsCodedMap.exists_mem_extension_decode_eq_inter_preimage (hf : IsCodedMa
     {S : Set P.Cond} (hS : P.IsCoded S) (H : Set Q.Cond) :
     ∃ x ∈ PName.extension Q.groundNames H, x ⊆ P.carrier ∧ P.decode x = S ∩ f ⁻¹' H := by
   obtain ⟨F, hF⟩ := hf
-  obtain ⟨X, hXC, rfl⟩ := hS.exists_subset_decode_eq hM
+  obtain ⟨X, rfl⟩ := isCoded_iff.1 hS
+  have h : P.decode X ∩ f ⁻¹' H = {p | ∃ q ∈ H, p ∈ P.decode X ∧ f p = q} := by
+    ext p
+    simp [and_comm]
+  rw [h]
   -- The pairs `⟨f p, p⟩` for the conditions `p` coded in `X`.
-  have h : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | ∃ a b : M,
-      (v 0 : ZFSet.{u}) = pair (a : ZFSet.{u}) b ∧ pair (b : ZFSet.{u}) a ∈ (F : ZFSet.{u})} :=
-    .ofPred_exists <| .ofPred_exists <|
-      (hM.definable_eq_pair _ _ _ _).inter (hM.definable_pair_mem_const F.prop _ _)
-  set Y := (ZFSet.prod Q.carrier X).sep fun w ↦ ∃ a b : M, w = pair (a : ZFSet.{u}) b ∧
-    pair (b : ZFSet.{u}) a ∈ (F : ZFSet.{u})
-  have hYM : Y ∈ M := hM.sep_mem_of_definable h (hM.prod_mem Q.carrier.prop X.prop)
-  have hY (q : Q.Cond) (z : ZFSet.{u}) : pair q.val z ∈ Y ↔
-      ∃ hz : z ∈ (X : ZFSet.{u}), f ⟨z, hXC hz⟩ = q := by
-    simp only [Y, mem_sep, pair_mem_prod, q.mem_carrier, true_and]
-    refine ⟨fun ⟨hz, a, b, he, hba⟩ ↦ ⟨hz, ?_⟩, fun ⟨hz, hfz⟩ ↦
-      ⟨hz, ⟨_, q.val_mem hM⟩, ⟨z, hM.mem_trans hz X.prop⟩, rfl, (hF _ _).2 hfz⟩⟩
-    obtain ⟨ha, rfl⟩ := pair_inj.1 he
-    exact (hF _ q).1 (by rwa [ha])
-  obtain ⟨τ, hτ, hτY⟩ := Q.exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem hM
-    (G := H) hYM
-  refine ⟨_, PName.mem_extension_iff.2 ⟨τ, hτ, rfl⟩, fun z hz ↦ ?_, Set.ext fun p ↦ ?_⟩
-  · obtain ⟨q, -, hqz⟩ := (hτY z).1 hz
-    obtain ⟨hz, -⟩ := (hY q z).1 hqz
-    exact hXC hz
-  · simp only [mem_decode, hτY, hY, Set.mem_inter_iff, Set.mem_preimage]
-    exact ⟨fun ⟨_, hq, hz, hfq⟩ ↦ ⟨hz, hfq ▸ hq⟩, fun ⟨hz, hfp⟩ ↦ ⟨f p, hfp, hz, rfl⟩⟩
+  refine exists_mem_extension_decode_eq_of_definable hM (r := fun q p ↦ p ∈ P.decode X ∧ f p = q)
+    (φ := fun w ↦ ∃ a b : M, w = pair (a : ZFSet.{u}) b ∧
+      (b : ZFSet.{u}) ∈ (X : ZFSet.{u}) ∧ pair (b : ZFSet.{u}) a ∈ (F : ZFSet.{u}))
+    (.ofPred_exists <| .ofPred_exists <| (hM.definable_eq_pair _ _ _ _).inter <|
+      (definable_mem_const X.prop _).inter (hM.definable_pair_mem_const F.prop _ _))
+    (fun q p ↦ ⟨fun ⟨a, b, he, hb, hba⟩ ↦ ?_, fun ⟨hp, hfp⟩ ↦
+      ⟨⟨_, q.val_mem hM⟩, ⟨_, p.val_mem hM⟩, rfl, mem_decode.1 hp, (hF p q).2 hfp⟩⟩) H
+  obtain ⟨hq, hp⟩ := pair_inj.1 he
+  exact ⟨mem_decode.2 (hp ▸ hb), (hF p q).1 (hp ▸ hq ▸ hba)⟩
 
 /-- The dense subsets of the quotient `f ⁻¹' H` of `P` by a set `H` of conditions of `Q` lying in
 the generic extension `M[H]`: the dense subsets `E` of the quotient whose set of codes, a subset
