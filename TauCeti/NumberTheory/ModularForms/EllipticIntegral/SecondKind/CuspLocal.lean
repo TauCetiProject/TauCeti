@@ -18,12 +18,10 @@ import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Derivative
 import TauCeti.NumberTheory.ModularForms.ThetaSeries.RankOne
-
 /-!
 # The theta expressions for `K₀(λ/16)` and `E₀(λ/16)` near the cusp
 
 This file proves that, on a neighbourhood of the cusp `i∞`,
-
   `K₀(λ(τ)/16) = θ₃(0|τ)²`  and  `E₀(λ(τ)/16) = (θ₃ θ₄⁴ + 4 θ θ₃) / θ₃³`,
 
 where `K₀`, `E₀` are the first- and second-kind series of
@@ -32,13 +30,11 @@ operator in the nome and the right-hand side of the second identity is
 `TauCeti.ModularForm.ellipticSecondKindTheta`. The second identity is the one stated by
 Calegari, Dimitrov and Tang (§7.4.2). Both identities are local at the cusp: `λ/16` leaves the disc
 of convergence `‖16 x‖ < 1` of the series elsewhere in the upper half-plane.
-
 The proof works in the local parameter `q = e^{π i τ}` at the cusp. Let `X(q)` and `A(q)` be the
 cusp functions of `λ/16` and `θ₃²`. By the Euler derivative of `λ`, the heat equation and the
 relation for the fourth derivative of `θ₃` at `0`, they satisfy
 
   `θ X = X (1 - 16 X) A²`  and  `A θ² A = 2 (θ A)² + 4 X (1 - 16 X) A⁶`
-
 with `θ = q d/dq`. Since `X(q) = q + O(q²)`, `X` has an analytic local inverse, and the second
 equation transports to Gauss's equation with parameters `(1/2, 1/2; 1)` for `A ∘ X⁻¹` in the
 variable `16 x`. Gauss's equation has a unique solution analytic at `0` with value `1`, which
@@ -46,25 +42,21 @@ gives `A ∘ X⁻¹ = K₀`. The second identity then follows from
 `E₀(x) = (1 - 16 x) (K₀(x) + 2 x K₀′(x))`.
 
 ## Main results
-
 * `TauCeti.ModularForm.eventually_ellipticFirstKindK0_modularLambda_div_sixteen`:
   `K₀(λ/16) = θ₃²` near the cusp.
 * `TauCeti.ModularForm.eventually_ellipticSecondKindE0_modularLambda_div_sixteen`:
   `E₀(λ/16) = (θ₃ θ₄⁴ + 4 θ θ₃) / θ₃³` near the cusp.
 
 ## References
-
 * F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*,
   J. Amer. Math. Soc. 38 (2025), no. 3, 627–702, §7.4.2 (arXiv:2109.09040v4, §7.4.2).
 -/
 
 public section
-
 open Complex Filter
 open scoped Topology Real UpperHalfPlane
 
 namespace TauCeti.ModularForm
-
 /-- The factor `h / (2 π i)` of the Euler operator at width `h = 2`. -/
 private theorem two_div_two_pi_mul_I : ((2 : ℝ) : ℂ) / (2 * π * I) = (π * I)⁻¹ := by
   have hpi : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
@@ -72,7 +64,6 @@ private theorem two_div_two_pi_mul_I : ((2 : ℝ) : ℂ) / (2 * π * I) = (π * 
   field_simp
 
 /-! ### The cusp functions of `λ/16` and `θ₃²` -/
-
 /-- The cusp function `X` of `λ/16` of width `2`. -/
 private noncomputable def lambdaCusp : ℂ → ℂ :=
   UpperHalfPlane.cuspFunction 2 (fun τ : ℍ ↦ modularLambda τ / 16)
@@ -84,7 +75,6 @@ private theorem taylorSeries_lambdaCusp :
     (modularLambdaCoordinate_map_eq_qExpansion.trans
       (TauCeti.UpperHalfPlane.qExpansion_eq_taylorSeries
         analyticAt_cuspFunction_modularLambda_div_sixteen)).symm
-
 private theorem analyticAt_lambdaCusp : AnalyticAt ℂ lambdaCusp 0 :=
   analyticAt_cuspFunction_modularLambda_div_sixteen
 
@@ -93,7 +83,6 @@ private theorem lambdaCusp_zero : lambdaCusp 0 = 0 := by
   rw [analyticAt_lambdaCusp.coeff_taylorSeries_eq_iteratedDeriv_div,
     PowerSeries.coeff_map, modularLambdaCoordinate_toPowerSeries] at hc
   simpa [PowerSeries.coeff_mul] using hc
-
 private theorem deriv_lambdaCusp_zero : deriv lambdaCusp 0 = 1 := by
   have hc := congrArg (PowerSeries.coeff 1) taylorSeries_lambdaCusp
   rw [analyticAt_lambdaCusp.coeff_taylorSeries_eq_iteratedDeriv_div] at hc
@@ -103,7 +92,6 @@ private theorem deriv_lambdaCusp_zero : deriv lambdaCusp 0 = 1 := by
 
 private theorem tendsto_lambdaCusp : Tendsto lambdaCusp (𝓝 0) (𝓝 0) := by
   simpa only [lambdaCusp_zero] using analyticAt_lambdaCusp.continuousAt.tendsto
-
 /-- The analytic local inverse of `X` at `0`, which exists since `X′(0) = 1`. -/
 private noncomputable def lambdaCuspInverse : ℂ → ℂ :=
   analyticAt_cuspFunction_modularLambda_div_sixteen.hasStrictDerivAt.localInverse
@@ -113,7 +101,6 @@ private theorem analyticAt_lambdaCuspInverse : AnalyticAt ℂ lambdaCuspInverse 
   rw [show (0 : ℂ) = lambdaCusp 0 from lambdaCusp_zero.symm]
   exact analyticAt_cuspFunction_modularLambda_div_sixteen.analyticAt_localInverse
     (deriv_lambdaCusp_zero ▸ one_ne_zero)
-
 private theorem lambdaCusp_comp_inverse : lambdaCusp ∘ lambdaCuspInverse =ᶠ[𝓝 0] id := by
   rw [show (0 : ℂ) = lambdaCusp 0 from lambdaCusp_zero.symm]
   exact analyticAt_cuspFunction_modularLambda_div_sixteen.hasStrictDerivAt.eventually_right_inverse
@@ -122,7 +109,6 @@ private theorem lambdaCusp_comp_inverse : lambdaCusp ∘ lambdaCuspInverse =ᶠ[
 private theorem lambdaCusp_inverse_comp : lambdaCuspInverse ∘ lambdaCusp =ᶠ[𝓝 0] id :=
   analyticAt_cuspFunction_modularLambda_div_sixteen.hasStrictDerivAt.eventually_left_inverse
     (deriv_lambdaCusp_zero ▸ one_ne_zero)
-
 private theorem lambdaCuspInverse_zero : lambdaCuspInverse 0 = 0 := by
   simpa only [Function.comp_apply, lambdaCusp_zero, id_eq] using
     lambdaCusp_inverse_comp.self_of_nhds
@@ -130,14 +116,12 @@ private theorem lambdaCuspInverse_zero : lambdaCuspInverse 0 = 0 := by
 /-- The cusp function of `θ₃(0|·)` of width `2`. -/
 private noncomputable def thetaThreeCusp : ℂ → ℂ :=
   UpperHalfPlane.cuspFunction 2 (fun τ : ℍ ↦ jacobiThetaThree 0 τ)
-
 /-- The cusp function `A = (cusp function of θ₃)²` of `θ₃²`. -/
 private noncomputable def thetaSquareCusp : ℂ → ℂ :=
   fun q ↦ thetaThreeCusp q ^ 2
 
 private theorem analyticAt_thetaSquareCusp : AnalyticAt ℂ thetaSquareCusp 0 :=
   analyticAt_cuspFunction_jacobiThetaThree_zero.pow 2
-
 private theorem thetaThreeCusp_zero : thetaThreeCusp 0 = 1 := by
   have h := qExpansion_jacobiThetaThree_zero_coeff 0
   rw [UpperHalfPlane.qExpansion_coeff] at h
@@ -146,7 +130,6 @@ private theorem thetaThreeCusp_zero : thetaThreeCusp 0 = 1 := by
 
 private theorem thetaSquareCusp_zero : thetaSquareCusp 0 = 1 := by
   simp [thetaSquareCusp, thetaThreeCusp_zero]
-
 private theorem thetaThreeCusp_comp_qParam {τ : ℂ} (hτ : 0 < τ.im) :
     thetaThreeCusp ∘ Function.Periodic.qParam 2 =ᶠ[𝓝 τ] fun z ↦ jacobiThetaThree 0 z :=
   UpperHalfPlane.cuspFunction_coe_comp_qParam_eventuallyEq two_ne_zero
@@ -156,7 +139,6 @@ private theorem thetaThreeCusp_comp_qParam {τ : ℂ} (hτ : 0 < τ.im) :
 private theorem thetaThreeCusp_qParam {τ : ℂ} (hτ : 0 < τ.im) :
     thetaThreeCusp (Function.Periodic.qParam 2 τ) = jacobiThetaThree 0 τ :=
   (thetaThreeCusp_comp_qParam hτ).self_of_nhds
-
 private theorem thetaSquareCusp_qParam {τ : ℂ} (hτ : 0 < τ.im) :
     thetaSquareCusp (Function.Periodic.qParam 2 τ) = jacobiThetaThree 0 τ ^ 2 := by
   rw [thetaSquareCusp, thetaThreeCusp_qParam hτ]
@@ -165,7 +147,6 @@ private theorem periodic_comp_ofComplex_modularLambda_div_sixteen :
     Function.Periodic
       ((fun z : ℍ ↦ modularLambda z / 16) ∘ UpperHalfPlane.ofComplex) 2 :=
   UpperHalfPlane.periodic_comp_ofComplex fun z ↦ by simp [UpperHalfPlane.coe_vadd, add_comm]
-
 private theorem lambdaCusp_comp_qParam {τ : ℂ} (hτ : 0 < τ.im) :
     lambdaCusp ∘ Function.Periodic.qParam 2 =ᶠ[𝓝 τ] fun z ↦ modularLambda z / 16 :=
   UpperHalfPlane.cuspFunction_coe_comp_qParam_eventuallyEq two_ne_zero
@@ -174,7 +155,6 @@ private theorem lambdaCusp_comp_qParam {τ : ℂ} (hτ : 0 < τ.im) :
 private theorem lambdaCusp_qParam {τ : ℂ} (hτ : 0 < τ.im) :
     lambdaCusp (Function.Periodic.qParam 2 τ) = modularLambda τ / 16 :=
   (lambdaCusp_comp_qParam hτ).self_of_nhds
-
 /-! ### The differential equations in the local parameter -/
 
 /-- `θ` of the cusp function of `θ₃` is the Euler derivative of `θ₃`: `-θ₃′′(0)/4`. -/
@@ -186,7 +166,6 @@ private theorem thetaThreeCusp_euler {τ : ℂ} (hτ : 0 < τ.im) :
     (g := fun z ↦ jacobiThetaThree 0 z) periodic_comp_ofComplex_jacobiThetaThree_zero
     ((UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hτ).fun_comp fun z ↦ jacobiThetaThree 0 z),
     nomeDeriv_jacobiThetaThree_zero hτ.ne']
-
 /-- `θ²` of the cusp function of `θ₃` is `θ₃⁽⁴⁾(0)/16`, by the iterated heat equation. -/
 private theorem thetaThreeCusp_euler_sq {τ : ℂ} (hτ : 0 < τ.im) :
     Function.Periodic.qParam 2 τ *
@@ -215,7 +194,6 @@ private theorem thetaSquareCusp_euler {τ : ℂ} (hτ : 0 < τ.im)
       (ha.differentiableAt.hasDerivAt.fun_pow 2).deriv
   rw [hd, thetaThreeCusp_qParam hτ]
   linear_combination 2 * jacobiThetaThree 0 τ * thetaThreeCusp_euler hτ
-
 /-- `θ² A = θ₃′′(0)² / 8 + θ₃ θ₃⁽⁴⁾(0) / 8`. -/
 private theorem thetaSquareCusp_euler_sq {τ : ℂ} (hτ : 0 < τ.im)
     (ha : AnalyticAt ℂ thetaThreeCusp (Function.Periodic.qParam 2 τ)) :
@@ -249,7 +227,6 @@ private theorem lambdaCusp_euler {τ : ℂ} (hτ : 0 < τ.im) :
         fun z ↦ modularLambda z / 16), nomeDeriv_def, hd,
     mul_div_assoc', ← nomeDeriv_def, nomeDeriv_modularLambda hτ]
   linear_combination -(modularLambda τ / 16) * h4
-
 /-- `A θ² A = 2 (θ A)² + 4 X (1 - 16 X) A⁶`, from the relation for the fourth derivative of `θ₃`
 at `0` and `λ (1 - λ) = (θ₂ θ₄ / θ₃²)⁴`. -/
 private theorem thetaSquareCusp_differential_identity {τ : ℂ} (hτ : 0 < τ.im)
@@ -293,14 +270,12 @@ private theorem cuspDifferential_eventually :
     Function.Periodic.qParam_right_inv two_ne_zero hq0
   simpa only [hright] using And.intro (lambdaCusp_euler hτ)
     (thetaSquareCusp_differential_identity hτ (by rw [hright]; exact hqa))
-
 /-! ### Transport to Gauss's equation -/
 
 /-- Gauss's hypergeometric operator with parameters `(1/2, 1/2; 1)` in the variable `16 x`,
 multiplied by `16`. -/
 private noncomputable def gaussHalfOperator (f : ℂ → ℂ) (x : ℂ) : ℂ :=
   x * (1 - 16 * x) * deriv (deriv f) x + (1 - 32 * x) * deriv f x - 4 * f x
-
 /-- `A ∘ X⁻¹`, the theta square in the variable `x = λ/16`. -/
 private noncomputable def thetaSquareInLambda : ℂ → ℂ :=
   thetaSquareCusp ∘ lambdaCuspInverse
@@ -310,7 +285,6 @@ private theorem analyticAt_thetaSquareInLambda : AnalyticAt ℂ thetaSquareInLam
     rw [lambdaCuspInverse_zero]
     exact analyticAt_thetaSquareCusp
   exact hout.comp analyticAt_lambdaCuspInverse
-
 private theorem thetaSquareInLambda_zero : thetaSquareInLambda 0 = 1 := by
   simp [thetaSquareInLambda, lambdaCuspInverse_zero, thetaSquareCusp_zero]
 
@@ -319,7 +293,6 @@ private theorem thetaSquareInLambda_comp_lambdaCusp :
   filter_upwards [lambdaCusp_inverse_comp] with q hq
   simp only [Function.comp_apply, id_eq] at hq
   simp only [thetaSquareInLambda, Function.comp_apply, hq]
-
 private theorem deriv_lambdaCusp_gauss_factor {q : ℂ}
     (hX : AnalyticAt ℂ lambdaCusp q) (hA : AnalyticAt ℂ thetaSquareCusp q) :
     deriv (fun z ↦ lambdaCusp z * (1 - 16 * lambdaCusp z) * thetaSquareCusp z ^ 2) q =
@@ -370,7 +343,6 @@ private theorem gaussHalfOperator_eq_zero_of_cusp_data (q : ℂ)
   apply mul_left_cancel₀ (mul_ne_zero (mul_ne_zero hx0 hx1) (pow_ne_zero 5 ha0))
   rw [mul_zero, gaussHalfOperator, hvalue]
   linear_combination hAe
-
 private theorem eventually_analyticAt_thetaSquareInLambda_lambdaCusp :
     ∀ᶠ q in 𝓝[≠] (0 : ℂ), AnalyticAt ℂ thetaSquareInLambda (lambdaCusp q) :=
   nhdsWithin_le_nhds
@@ -385,7 +357,6 @@ private theorem eventually_one_sub_lambdaCusp_ne_zero :
   apply hc.eventually_ne
   rw [lambdaCusp_zero]
   norm_num
-
 private theorem eventually_thetaSquareCusp_ne_zero :
     ∀ᶠ q in 𝓝[≠] (0 : ℂ), thetaSquareCusp q ≠ 0 :=
   nhdsWithin_le_nhds
@@ -415,7 +386,6 @@ private theorem gaussHalfOperator_thetaSquareInLambda_nhdsNE :
     rw [hx, lambdaCuspInverse_zero] at h
     exact Set.mem_compl_singleton_iff.mp hq h.symm
   exact gaussHalfOperator_eq_zero_of_cusp_data q hX hA hF hcomp hXe hAe hx0 hx1q ha0q
-
 /-- Gauss's operator annihilates `A ∘ X⁻¹` on a neighbourhood of `0`. -/
 private theorem gaussHalfOperator_thetaSquareInLambda_nhds :
     gaussHalfOperator thetaSquareInLambda =ᶠ[𝓝 (0 : ℂ)] 0 := by
@@ -477,12 +447,10 @@ private theorem thetaSquareInLambda_eq_ellipticFirstKindK0 :
     (continuous_const.mul continuous_id').tendsto' 0 0 (mul_zero _)
   filter_upwards [hmul.eventually hG] with x hx
   simpa [thetaSquareInLambda_zero, ellipticFirstKindK0_apply] using hx
-
 /-! ### The identities near the cusp -/
 
 private theorem tendsto_qParam_two : Tendsto (Function.Periodic.qParam 2) (comap im atTop) (𝓝 0) :=
   (Function.Periodic.qParam_tendsto two_pos).mono_right nhdsWithin_le_nhds
-
 private theorem eventually_im_pos : ∀ᶠ τ : ℂ in comap im atTop, 0 < τ.im :=
   tendsto_comap.eventually (eventually_gt_atTop 0)
 
@@ -496,7 +464,6 @@ theorem eventually_ellipticFirstKindK0_modularLambda_div_sixteen :
       thetaSquareInLambda_eq_ellipticFirstKindK0, eventually_im_pos] with τ hcomp hK hτ
   simp only [Function.comp_apply, lambdaCusp_qParam hτ] at hcomp hK
   rw [← hK, hcomp, thetaSquareCusp_qParam hτ]
-
 /-- At `q = 𝕢 2 τ` near `0`, the identity `A ∘ X⁻¹ = K₀` near `X(q)` gives
 `K₀(X(q)) = A(q)` and `A′(q) = K₀′(X(q)) X′(q)`. -/
 private theorem ellipticFirstKindK0_cusp_transport {q : ℂ}
@@ -551,7 +518,6 @@ private theorem ellipticSecondKindE0_eq_theta_of_cusp_data {τ : ℂ} (hτ : 0 <
       rw [lambdaCusp_qParam hτ]; ring]
   field_simp
   linear_combination 2 * hcore
-
 /-- **The second-kind theta identity near the cusp**: on a neighbourhood of `i∞`,
 `E₀(λ(τ)/16) = (θ₃ θ₄⁴ + 4 θ θ₃) / θ₃³`, the identity of Calegari–Dimitrov–Tang (§7.4.2). -/
 theorem eventually_ellipticSecondKindE0_modularLambda_div_sixteen :

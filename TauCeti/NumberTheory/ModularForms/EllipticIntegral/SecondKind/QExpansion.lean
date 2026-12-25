@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-
 public import TauCeti.NumberTheory.ModularForms.EllipticIntegral.SecondKind.Theta
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
@@ -13,7 +12,6 @@ import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # The `q`-expansion of the second-kind theta expression
-
 Let `F = (θ₃ θ₄⁴ + 4 θ θ₃) / θ₃³` be the theta expression
 `TauCeti.ModularForm.ellipticSecondKindTheta` and `P(τ) = 5 E₂(τ) - E₂(τ/2) - 4 E₂(2τ)`. Since
 `F θ₃² = θ₄⁴ + P / 3` on the upper half-plane, the period-two `q`-expansions satisfy the same
@@ -24,14 +22,12 @@ identity of power series. The coefficients of `θ₃`, `θ₄` and `P` are expli
 `1, -4, 20, -64`, in agreement with Calegari–Dimitrov–Tang (§7.4.2).
 
 ## Main results
-
 * `TauCeti.ModularForm.qExpansion_ellipticSecondKindTheta_mul_qExpansion_jacobiThetaThree_zero_sq`:
   the power-series identity `F θ₃² = θ₄⁴ + P / 3`.
 * `TauCeti.ModularForm.qExpansion_ellipticSecondKindTheta_coeff_zero_one_two_three`:
   `F = 1 - 4 q + 20 q² - 64 q³ + O(q⁴)`.
 
 ## References
-
 * F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*,
   J. Amer. Math. Soc. 38 (2025), no. 3, 627–702, §7.4.2 (arXiv:2109.09040v4, §7.4.2).
 -/

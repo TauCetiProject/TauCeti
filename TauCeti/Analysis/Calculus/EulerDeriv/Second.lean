@@ -14,23 +14,19 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
-
 /-!
 # Derivatives and composition of the Euler operator
 
 First-order composition and iterated Euler formulas use `TauCeti.eulerDeriv`.
 The second-order formulas express the square rule and the composition chain rule.
 -/
-
 public noncomputable section
 
 open Filter
 open scoped Topology
-
 namespace TauCeti
 
 section EulerOperator
-
 /-! ### The Euler operator `z d/dz` -/
 
 private theorem differentiableAt_deriv_of_contDiffAt_two {𝕜 : Type*}
@@ -45,7 +41,6 @@ private theorem differentiableAt_deriv_of_contDiffAt_two {𝕜 : Type*}
     filter_upwards [hu] with y hy
     exact (hfu y hy).hasDerivAt.deriv
   exact (hc.differentiableAt one_ne_zero).congr_of_eventuallyEq hev
-
 /-- **The derivative of the Euler operator**: the derivative of `z f′(z)` is
 `f′ + z f′′`. -/
 theorem deriv_eulerDeriv {𝕜 : Type*} [NontriviallyNormedField 𝕜] {f : 𝕜 → 𝕜} {x : 𝕜}
@@ -77,7 +72,6 @@ theorem eulerDeriv_eulerDeriv_of_comp_eventuallyEq {𝕜 : Type*}
     ← hcomp.deriv_eq, ← hcomp.deriv.deriv_eq, hsecond,
     deriv_comp x (hF.differentiableAt two_ne_zero) (hX.differentiableAt two_ne_zero)]
   ring
-
 /-- **The iterated Euler operator of a square.** Writing `θ = z d/dz`, for `f` twice
 continuously differentiable at `x`, `θ²(f ²) = 2 (θ f) ² + 2 f θ² f` at `x`. -/
 theorem eulerDeriv_eulerDeriv_fun_sq {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -108,7 +102,5 @@ theorem eulerDeriv_of_comp_eventuallyEq {𝕜 : Type*} [NontriviallyNormedField 
   rw [← hcomp.deriv_eq, (hF.hasDerivAt.comp x hX.hasDerivAt).deriv]
   ring
 
-
 end EulerOperator
-
 end TauCeti

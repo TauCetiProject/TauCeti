@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Normalized
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
@@ -14,7 +13,6 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Real Legendre integrability and the series-totalized elliptic endpoints
-
 The accompanying ordinary consumers reuse existing real integrability APIs.
 Those statements do not identify the existing series-totalized `K₀(m/16)` and `E₀(m/16)` with
 classical analytic continuations. At `m = -16` both native values are zero, whereas both real
@@ -26,11 +24,9 @@ No maximal complex domain or principal-branch identification is asserted here.
 -/
 
 public section
-
 open Real MeasureTheory Set
 
 namespace TauCeti
-
 
 /-- The native series totalization is zero beyond the convergence radius. -/
 private theorem ordinaryHypergeometric_eq_zero_of_one_lt_norm {a b c z : ℂ}
@@ -46,7 +42,6 @@ private theorem ordinaryHypergeometric_eq_zero_of_one_lt_norm {a b c z : ℂ}
   rw [ordinaryHypergeometricSeries_radius_eq_one ℂ a b c habc] at hrad
   have hle : ‖z‖ ≤ 1 := by exact_mod_cast hrad
   exact not_le_of_gt hz hle
-
 private theorem elliptic_parameters_nonpole (n : ℕ) :
     (n : ℂ) ≠ -(-1 / 2 : ℂ) ∧ (n : ℂ) ≠ -(1 / 2 : ℂ) ∧ (n : ℂ) ≠ -(1 : ℂ) := by
   constructor
@@ -71,7 +66,6 @@ theorem ellipticFirstKindK0_eq_zero_of_one_lt_norm {x : ℂ} (hx : 1 < ‖16 * x
   exact ordinaryHypergeometric_eq_zero_of_one_lt_norm
     (fun n ↦ ⟨(elliptic_parameters_nonpole n).2.1,
       (elliptic_parameters_nonpole n).2.1, (elliptic_parameters_nonpole n).2.2⟩) hx
-
 /-- The native second-kind totalization likewise vanishes outside its series disc. -/
 theorem ellipticSecondKindE0_eq_zero_of_one_lt_norm {x : ℂ} (hx : 1 < ‖16 * x‖) :
     ellipticSecondKindE0 x = 0 := by
@@ -90,7 +84,6 @@ private theorem integral_first_kind_boundary :
     rw [hs]
     ring
   rw [heq, ellipticFirstKindK0Integral_one_div_sixteen]
-
 /-- The native kernel is zero after the positive series endpoint. -/
 private theorem first_kind_zero_after_boundary {t : ℝ} (ht : t ∈ uIoc (1 / 16 : ℝ) 1) :
     ellipticFirstKindK0 (t : ℂ) = 0 := by
@@ -119,7 +112,6 @@ theorem ellipticFirstKindK0Integral_one :
   simp only [mul_one, one_mul]
   rw [← intervalIntegral.integral_add_adjacent_intervals hi hi', hz',
     intervalIntegral.integral_zero, add_zero, integral_first_kind_boundary]
-
 /-- The second-kind segment identity cannot be extended to all native arguments:
 x = 1 is a genuine counterexample, despite the kernel being integrable. -/
 theorem ellipticSecondKindE0_one_ne_one_sub_mul_add_integral :
@@ -133,7 +125,6 @@ theorem ellipticSecondKindE0_one_ne_one_sub_mul_add_integral :
 theorem ellipticSecondKindE0_neg_one : ellipticSecondKindE0 (-1) = 0 := by
   rw [ellipticSecondKindE0_apply]
   exact ordinaryHypergeometric_eq_zero_of_one_lt_norm elliptic_parameters_nonpole (by norm_num)
-
 /-- At the same parameter native K₀(m/16) is also zero. -/
 theorem ellipticFirstKindK0_neg_one : ellipticFirstKindK0 (-1) = 0 := by
   rw [ellipticFirstKindK0_apply]
@@ -142,7 +133,6 @@ theorem ellipticFirstKindK0_neg_one : ellipticFirstKindK0 (-1) = 0 := by
     exact ⟨(elliptic_parameters_nonpole n).2.1,
       (elliptic_parameters_nonpole n).2.1, (elliptic_parameters_nonpole n).2.2⟩
   · norm_num
-
 
 
 /-- The real Legendre second-kind integral is strictly positive at m = -16. -/
@@ -154,7 +144,6 @@ theorem legendre_second_integral_neg_sixteen_pos :
   · intro t _ht
     positivity
   · exact ⟨0, ⟨le_rfl, by positivity⟩, by norm_num⟩
-
 /-- The real Legendre first-kind integral is likewise strictly positive. -/
 theorem legendre_first_integral_neg_sixteen_pos :
     0 < (2 / π) * ∫ t : ℝ in 0..π / 2, (sqrt (1 + 16 * sin t ^ 2))⁻¹ := by
@@ -175,14 +164,12 @@ theorem ellipticSecondKindE0_neg_one_ne_legendre_integral :
       (2 / π) * ∫ t : ℝ in 0..π / 2, sqrt (1 + 16 * sin t ^ 2) := by
   rw [ellipticSecondKindE0_neg_one]
   exact (ne_of_gt legendre_second_integral_neg_sixteen_pos).symm
-
 /-- The same negative-real-parameter counterexample for the first kind. -/
 theorem ellipticFirstKindK0_neg_one_ne_legendre_integral :
     (ellipticFirstKindK0 (-1)).re ≠
       (2 / π) * ∫ t : ℝ in 0..π / 2, (sqrt (1 + 16 * sin t ^ 2))⁻¹ := by
   rw [ellipticFirstKindK0_neg_one]
   exact (ne_of_gt legendre_first_integral_neg_sixteen_pos).symm
-
 
 
 private theorem k_coefficient_lower_bound (n : ℕ) :
@@ -205,7 +192,6 @@ private theorem k_coefficient_lower_bound (n : ℕ) :
   · have hn0 : n = 0 := by omega
     subst n
     norm_num [ordinaryHypergeometricCoefficient]
-
 /-- The first-kind Gauss series diverges at the real endpoint m = 1. -/
 theorem not_summable_elliptic_first_coefficients_one :
     ¬ Summable (fun n : ℕ ↦ ordinaryHypergeometricCoefficient (1 / 2 : ℝ) (1 / 2) 1 n) := by
@@ -232,7 +218,6 @@ private theorem ofReal_ordinaryHypergeometricCoefficient (a b c : ℝ) (n : ℕ)
       Complex.ofReal_natCast, Complex.ofReal_one]
     rw [← ih]
     simp only [ordinaryHypergeometricCoefficient, Complex.ofReal_mul, Complex.ofReal_inv]
-
 /-- The actual complex K series has no HasSum at the parameter endpoint m = 1. -/
 theorem not_hasSum_ellipticFirstKindK0_endpoint (v : ℂ) :
     ¬ HasSum (fun n : ℕ ↦ ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 1 n) v := by
@@ -260,8 +245,6 @@ theorem tendsto_elliptic_first_partialSums_one :
   | succ n =>
     exact le_trans (by positivity) (k_coefficient_lower_bound (n + 1))
 
-
-
 /-- At the endpoint the native second-kind value agrees with the normalized real integral. -/
 theorem ellipticSecondKindE0_endpoint_eq_legendre_integral :
     ellipticSecondKindE0 (1 / 16) =
@@ -277,7 +260,6 @@ theorem ellipticSecondKindE0_endpoint_eq_legendre_integral :
       _ = 1 := by rw [integral_cos]; norm_num
   rw [he, mul_one]
   simpa only [Complex.ofReal_div, Complex.ofReal_ofNat] using ellipticSecondKindE0_one_div_sixteen
-
 
 /-- The classical first-kind real integral is not integrable at m = 1. -/
 theorem not_intervalIntegrable_legendre_first_one :
@@ -311,5 +293,4 @@ theorem ellipticFirstKindK0_one_div_sixteen : ellipticFirstKindK0 (1 / 16) = 0 :
   intro hs
   apply not_hasSum_ellipticFirstKindK0_endpoint _
   simpa [ordinaryHypergeometricCoefficient] using hs.hasSum
-
 end TauCeti

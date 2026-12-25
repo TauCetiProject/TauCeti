@@ -15,13 +15,11 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.RingTheory.Binomial
-
 /-!
 # The complete elliptic integrals of the first and second kind as power series
 
 In the variable `x = k² / 16`, the normalized complete elliptic integrals of the first and second
 kind are the Gauss hypergeometric functions
-
   `K₀(x) = ₂F₁(1/2, 1/2; 1; 16 x) = ∑ₙ C(2n, n)² xⁿ`  and  `E₀(x) = ₂F₁(-1/2, 1/2; 1; 16 x)`,
 
 For `|k| < 1`, `(2/π) K(k) = K₀(k²/16)` and `(2/π) E(k) = E₀(k²/16)`
@@ -33,7 +31,6 @@ by the Gauss series with lower parameter 2; at x = 1/16 it equals 1/(4π), so th
 integral identity also holds there (DLMF 15.4.20). DLMF 19.5 uses the modulus `k`,
 with `|k| < 1`; the
 hypergeometric parameter is `k² = 16 x`.
-
 DLMF 19.2(ii) specifies the principal branches of `K(k)` and `E(k)`, with modulus cuts
 `(-∞, -1] ∪ [1, ∞)`; DLMF 15.2(i) specifies the hypergeometric principal branch with parameter
 cut `[1, ∞)`. Under `k² = 16 x`, the latter cut becomes `[1/16, ∞)` in `x`. These classical
@@ -45,11 +42,9 @@ On that disc, Gauss's equation for `K₀` gives the primitive
 `∫₀ˣ K₀ = x (1 - 16 x) K₀′(x) / 4`. Equivalently, this is
 `16 x (1 - 16 x) ₂F₁′(1/2, 1/2; 1; 16 x) / 4`, and the
 contiguous relation DLMF 15.5.20 expresses `E₀` through `K₀` and its derivative. Together they give
-
   `E₀(x) = (1 - 16 x) K₀(x) + 8 ∫₀ˣ K₀(t) dt`,
 
 the integral being taken along the straight segment from `0` to `x`.
-
 ## Main results
 
 * `TauCeti.hasSum_centralBinom_sq_ellipticFirstKindK0`: `K₀(x) = ∑ₙ C(2n, n)² xⁿ`.
@@ -59,7 +54,6 @@ the integral being taken along the straight segment from `0` to `x`.
   `E₀(x) = (1 - 16 x) (K₀(x) + 2 x K₀′(x))`.
 * `TauCeti.ellipticSecondKindE0_eq_one_sub_mul_add_integral`:
   `E₀(x) = (1 - 16 x) K₀(x) + 8 ∫₀ˣ K₀`.
-
 ## References
 
 * F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*,
@@ -77,16 +71,13 @@ the integral being taken along the straight segment from `0` to `x`.
   printed integral formula; the straight-segment integral here is a separate native definition.
 * NIST *Digital Library of Mathematical Functions*, §§15.2, 19.2(ii), 15.5.20, 19.5.1 and 19.5.2.
 -/
-
 public section
 
 open Complex
 open scoped Topology
-
 namespace TauCeti
 
 open MeasureTheory
-
 /-- The normalized complete elliptic integral of the first kind in the variable `x = k² / 16`,
 `K₀(x) = ₂F₁(1/2, 1/2; 1; 16 x)`, the sum of its series on `‖16 x‖ < 1`. -/
 noncomputable def ellipticFirstKindK0 (x : ℂ) : ℂ :=
@@ -95,7 +86,6 @@ noncomputable def ellipticFirstKindK0 (x : ℂ) : ℂ :=
 /-- The defining formula of `TauCeti.ellipticFirstKindK0`. -/
 theorem ellipticFirstKindK0_apply (x : ℂ) :
     ellipticFirstKindK0 x = ₂F₁ (1 / 2 : ℂ) (1 / 2) 1 (16 * x) := (rfl)
-
 /-- `K₀(0) = 1`. -/
 @[simp] theorem ellipticFirstKindK0_zero : ellipticFirstKindK0 0 = 1 := by
   norm_num [ellipticFirstKindK0_apply]
@@ -104,7 +94,6 @@ theorem ellipticFirstKindK0_apply (x : ℂ) :
 `E₀(x) = ₂F₁(-1/2, 1/2; 1; 16 x)`, the sum of its series on `‖16 x‖ ≤ 1`. -/
 noncomputable def ellipticSecondKindE0 (x : ℂ) : ℂ :=
   ₂F₁ (-1 / 2 : ℂ) (1 / 2) 1 (16 * x)
-
 /-- The defining formula of `TauCeti.ellipticSecondKindE0`. -/
 theorem ellipticSecondKindE0_apply (x : ℂ) :
     ellipticSecondKindE0 x = ₂F₁ (-1 / 2 : ℂ) (1 / 2) 1 (16 * x) := (rfl)
@@ -112,7 +101,6 @@ theorem ellipticSecondKindE0_apply (x : ℂ) :
 /-- `E₀(0) = 1`. -/
 @[simp] theorem ellipticSecondKindE0_zero : ellipticSecondKindE0 0 = 1 := by
   norm_num [ellipticSecondKindE0_apply]
-
 /-- On `‖16 x‖ < 1`, `K₀(x)` is the sum of the hypergeometric series at `16 x`. -/
 theorem hasSum_ellipticFirstKindK0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
     HasSum
@@ -133,7 +121,6 @@ theorem hasSum_ellipticSecondKindE0 {x : ℂ} (hx : ‖16 * x‖ ≤ 1) :
     simpa [ordinaryHypergeometricCoefficient_eq_div, smul_eq_mul] using hs.of_norm
   simpa only [ellipticSecondKindE0, ordinaryHypergeometric_eq_tsum,
     ordinaryHypergeometricCoefficient] using ht.hasSum
-
 /-- **The central binomial series**: on `‖16 x‖ < 1`, `K₀(x) = ∑ₙ C(2n, n)² xⁿ`. -/
 theorem hasSum_centralBinom_sq_ellipticFirstKindK0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
     HasSum (fun n : ℕ ↦ (n.centralBinom : ℂ) ^ 2 * x ^ n) (ellipticFirstKindK0 x) := by
@@ -152,7 +139,6 @@ theorem analyticAt_ellipticFirstKindK0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
     AnalyticAt ℂ ellipticFirstKindK0 x :=
   (TauCeti.analyticOnNhd_ordinaryHypergeometric ℂ (1 / 2 : ℂ) (1 / 2) 1
     (16 * x) (by simpa [Metric.mem_ball, dist_zero_right] using hx)).comp (by fun_prop)
-
 /-- `E₀` is analytic on `‖16 x‖ < 1`. -/
 theorem analyticAt_ellipticSecondKindE0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
     AnalyticAt ℂ ellipticSecondKindE0 x :=
@@ -170,7 +156,6 @@ theorem hasDerivAt_ellipticFirstKindK0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
   · funext y
     rw [ellipticFirstKindK0_apply, Function.comp_apply]
   · ring
-
 /-- The primitive of `K₀` furnished by Gauss's equation:
 `x ↦ 16 x (1 - 16 x) ₂F₁′(1/2, 1/2; 1; 16 x) / 4`, the hypergeometric Euler operator normalized
 so that its derivative is `K₀` (`TauCeti.hasDerivAt_ellipticFirstKindK0Primitive`). -/
@@ -181,7 +166,6 @@ noncomputable def ellipticFirstKindK0Primitive (x : ℂ) : ℂ :=
 theorem ellipticFirstKindK0Primitive_def (x : ℂ) :
     ellipticFirstKindK0Primitive x =
       (16 * x) * (1 - 16 * x) * deriv (₂F₁ (1 / 2 : ℂ) (1 / 2) 1) (16 * x) / 4 := (rfl)
-
 /-- On `‖16 x‖ < 1`, `TauCeti.ellipticFirstKindK0Primitive` has derivative `K₀(x)`. -/
 theorem hasDerivAt_ellipticFirstKindK0Primitive {x : ℂ} (hx : ‖16 * x‖ < 1) :
     HasDerivAt ellipticFirstKindK0Primitive (ellipticFirstKindK0 x) x := by
@@ -212,7 +196,6 @@ theorem hasDerivAt_ellipticFirstKindK0Primitive {x : ℂ} (hx : ‖16 * x‖ < 1
 segment as `t x`. -/
 noncomputable def ellipticFirstKindK0Integral (x : ℂ) : ℂ :=
   ∫ t : ℝ in 0..1, x * ellipticFirstKindK0 ((t : ℂ) * x)
-
 /-- The defining formula of `TauCeti.ellipticFirstKindK0Integral`. -/
 theorem ellipticFirstKindK0Integral_def (x : ℂ) :
     ellipticFirstKindK0Integral x = ∫ t : ℝ in 0..1, x * ellipticFirstKindK0 ((t : ℂ) * x) :=
@@ -221,7 +204,6 @@ theorem ellipticFirstKindK0Integral_def (x : ℂ) :
 /-- The segment integral of `K₀` vanishes at the origin. -/
 @[simp] theorem ellipticFirstKindK0Integral_zero : ellipticFirstKindK0Integral 0 = 0 := by
   simp [ellipticFirstKindK0Integral_def]
-
 /-- The chosen primitive of `K₀` vanishes at the origin. -/
 @[simp] theorem ellipticFirstKindK0Primitive_zero : ellipticFirstKindK0Primitive 0 = 0 := by
   simp [ellipticFirstKindK0Primitive_def]
@@ -235,7 +217,6 @@ private theorem norm_sixteen_real_mul_lt_one {x : ℂ} (hx : ‖16 * x‖ < 1) {
   calc
     t * ‖16 * x‖ ≤ 1 * ‖16 * x‖ := mul_le_mul_of_nonneg_right ht'.2 (norm_nonneg _)
     _ < 1 := by simpa using hx
-
 /-- On the native open analytic disc, the actual segment kernel is interval-integrable.
 This is a sufficient condition, not a characterization of the maximal integrability domain. -/
 theorem intervalIntegrable_ellipticFirstKindK0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
@@ -264,7 +245,6 @@ theorem ellipticFirstKindK0Integral_eq_primitive {x : ℂ} (hx : ‖16 * x‖ < 
   simp only [Complex.ofReal_one, one_mul, Complex.ofReal_zero, zero_mul,
     ellipticFirstKindK0Primitive_def]
   ring
-
 /-- On `‖16 x‖ < 1`, the derivative of the segment integral is `K₀`. -/
 theorem hasDerivAt_ellipticFirstKindK0Integral {x : ℂ} (hx : ‖16 * x‖ < 1) :
     HasDerivAt ellipticFirstKindK0Integral (ellipticFirstKindK0 x) x := by
@@ -290,7 +270,6 @@ theorem ellipticSecondKindE0_eq_one_sub_mul_add_deriv {x : ℂ} (hx : ‖16 * x�
     ellipticFirstKindK0_apply, TauCeti.ordinaryHypergeometric_symm (-1 / 2 : ℂ) (1 / 2)]
   norm_num at h ⊢
   linear_combination -2 * h
-
 private theorem coeff_one_eq_mul_two (n : ℕ) :
     ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 1 n =
       (n + 1) * ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 2 n := by
@@ -309,7 +288,6 @@ private theorem coeff_one_eq_mul_two (n : ℕ) :
 
 private noncomputable abbrev term (x : ℂ) (n : ℕ) (t : ℝ) : ℂ :=
   x * ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 1 n * (16 * x) ^ n * (t : ℂ) ^ n
-
 private theorem integral_term (x : ℂ) (n : ℕ) :
     (∫ t : ℝ in 0..1, term x n t) =
       x * ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 2 n * (16 * x) ^ n := by
@@ -346,7 +324,6 @@ private theorem integral_norm_term (x : ℂ) (n : ℕ) :
   rw [hc]
   field_simp
 
-
 private theorem tsum_term (x : ℂ) (t : ℝ) :
     (∑' n : ℕ, term x n t) = x * ellipticFirstKindK0 ((t : ℂ) * x) := by
   rw [ellipticFirstKindK0_apply, ordinaryHypergeometric_eq_tsum, ← tsum_mul_left]
@@ -356,7 +333,6 @@ private theorem tsum_term (x : ℂ) (t : ℝ) :
     (16 * x) ^ n * (t : ℂ) ^ n = _
   simp only [mul_pow]
   ring
-
 /-- On the closed series disc, the segment integral is the absolutely convergent Gauss series
 with lower parameter 2 (DLMF §15.2(i)). -/
 theorem ellipticFirstKindK0Integral_eq_hypergeometric (x : ℂ) (hx : ‖16 * x‖ ≤ 1) :
@@ -439,7 +415,6 @@ theorem ellipticSecondKindE0_one_div_sixteen :
     norm_num
   field_simp
   linear_combination -hpow
-
 /-- **The second-kind integral identity**: on `‖16 x‖ < 1` or at `x = 1/16`,
 `E₀(x) = (1 - 16 x) K₀(x) + 8 ∫₀ˣ K₀`, the integral being taken along the segment `[0, x]`. -/
 theorem ellipticSecondKindE0_eq_one_sub_mul_add_integral {x : ℂ}
