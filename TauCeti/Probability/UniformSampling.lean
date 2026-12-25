@@ -44,8 +44,6 @@ estimate is the classical union bound over unordered coordinate pairs, using
 
 ## Main results
 
-* `measureReal_preimage_singleton_eq_inv_card`: a random element of a finite set that takes all
-  values with the same probability takes each with probability one over their number;
 * `sum_uniformOn_real_eq_of_card_filter_eq`: if every point of a finite nonempty set lies in
   exactly `k` of finitely many events, their uniform masses sum to `k`;
 * `uniformOn_not_injective_le`, `uniformOn_not_injective_le_one_sub_descFactorial_div_pow`, and
@@ -82,19 +80,6 @@ open scoped ENNReal
 namespace TauCeti
 
 namespace Probability
-
-/-- If a random element almost surely lies in a finite set and takes every value in that set with
-the same probability as `y`, then this probability is one over the number of values. -/
-theorem measureReal_preimage_singleton_eq_inv_card {Ω β : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsProbabilityMeasure μ] {f : Ω → β} {s : Finset β} {y : β}
-    (hf : ∀ x ∈ s, MeasurableSet (f ⁻¹' {x})) (hs : ∀ᵐ ω ∂μ, f ω ∈ s)
-    (h : ∀ x ∈ s, μ.real (f ⁻¹' {x}) = μ.real (f ⁻¹' {y})) :
-    μ.real (f ⁻¹' {y}) = (s.card : ℝ)⁻¹ := by
-  have hsum := sum_measureReal_preimage_singleton (μ := μ) s hf
-  have hone : μ.real (f ⁻¹' s) = 1 :=
-    (measureReal_congr (Filter.eventuallyEqSet_univ.2 hs)).trans probReal_univ
-  rw [Finset.sum_congr rfl h, Finset.sum_const, nsmul_eq_mul, hone] at hsum
-  exact eq_inv_of_mul_eq_one_right hsum
 
 /-- The real-valued mass of an event under a uniform measure is the ratio of its cardinality to
 the cardinality of the sampling set. This also covers the zero measure when the sampling set is

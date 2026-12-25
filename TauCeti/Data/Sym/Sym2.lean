@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Sym.Sym2
+public import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.Sym.NatCard
 
 /-!
 # Unordered-pair infrastructure
@@ -18,7 +21,9 @@ unordered pairs induced by an equivalence of their entries. It also lifts inject
 set `s` to injectivity of `Sym2.map` on the set `s.sym2` of unordered pairs with entries in `s`
 (`Set.InjOn.sym2Map`), and shows that maps with disjoint ranges induce maps of unordered pairs with
 disjoint ranges (`Sym2.disjoint_range_map`). The number of entries of a pair equal to a point only
-depends on the unordered pair (`Sym2.card_filter_eq_of_mk_eq`). Finally, `Set.pairPartner P a`
+depends on the unordered pair (`Sym2.card_filter_eq_of_mk_eq`). A family of distinct pairs of
+distinct points of a type with `n` elements has at most `n.choose 2` members
+(`Sym2.natCard_le_choose_two_of_forall_not_isDiag`). Finally, `Set.pairPartner P a`
 chooses a partner of `a` for a set `P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a`
 itself if there is none.
 -/
@@ -99,6 +104,14 @@ theorem other_eq_other_iff {v : α} {z z' : Sym2 α} (hz : v ∈ z) (hz' : v ∈
     rw [(Sym2.other_spec hz).symm, (Sym2.other_spec hz').symm, h]
   · rintro rfl
     rfl
+
+/-- A family of distinct pairs of distinct points of a finite type has at most as many members as
+there are such pairs. -/
+theorem natCard_le_choose_two_of_forall_not_isDiag {ι : Type*} [Finite α] {f : ι → Sym2 α}
+    (hf : Function.Injective f) (hd : ∀ i, ¬ (f i).IsDiag) :
+    Nat.card ι ≤ (Nat.card α).choose 2 := by
+  rw [← natCard_subtype_not_diag]
+  exact Nat.card_le_card_of_injective (fun i ↦ ⟨f i, hd i⟩) fun _ _ h ↦ hf (Subtype.mk.inj h)
 
 end Sym2
 

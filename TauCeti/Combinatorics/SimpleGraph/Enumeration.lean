@@ -15,6 +15,7 @@ import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Decomposition
 import TauCeti.Combinatorics.SimpleGraph.Finite
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Counting labelled graphs
@@ -31,6 +32,8 @@ The graph on no vertices is not connected.
   On an infinite vertex type both natural cardinalities vanish.
 * `TauCeti.connectedGraphCount_pos_iff` characterises the orders admitting a connected graph.
 * `SimpleGraph.card_ncard_edgeSet_eq` counts the graphs with a given number of edges.
+* `SimpleGraph.exists_perm_preimage_edgeSet_eq_of_ncard_eq` relates two graphs with the same
+  finite number of edges by a permutation of the pairs of distinct vertices.
 * `SimpleGraph.card_simpleGraph_eq_sum_powerset` groups all graphs by the component
   containing a fixed vertex.
 * `TauCeti.two_pow_choose_two_eq_sum_connectedGraphCount` groups these terms by
@@ -99,6 +102,24 @@ theorem card_ncard_edgeSet_eq [Finite V] (m : ℕ) :
     have hE : (fromEdgeSet (s : Set (Sym2 V))).edgeSet = s :=
       edgeSet_fromEdgeSet_of_forall_not_isDiag fun e he ↦ hs.1 he
     exact ⟨fromEdgeSet s, by rw [Set.mem_ofPred_eq, hE, Set.ncard_coe_finset, hs.2], by simp [hE]⟩
+
+/-- Two graphs with the same finite number of edges are related by a permutation of the pairs of
+distinct vertices. The permutation need not come from one of the vertices. -/
+theorem exists_perm_preimage_edgeSet_eq_of_ncard_eq {G H : SimpleGraph V} [Finite G.edgeSet]
+    [Finite H.edgeSet] (h : G.edgeSet.ncard = H.edgeSet.ncard) :
+    ∃ τ : Equiv.Perm (Sym2 V), (∀ e, (τ e).IsDiag ↔ e.IsDiag) ∧
+      τ ⁻¹' H.edgeSet = G.edgeSet := by
+  obtain ⟨b⟩ : Nonempty (G.edgeSet ≃ H.edgeSet) := Finite.card_eq.1 h
+  obtain ⟨τ, hτ, hτb⟩ := exists_perm_apply_eq_of_eq_iff Sym2.IsDiag
+    (a := ((↑) : G.edgeSet → Sym2 V)) (b := fun e ↦ (b e : Sym2 V))
+    (fun _ _ ↦ by rw [Subtype.coe_inj, Subtype.coe_inj, b.injective.eq_iff])
+    fun e ↦ propext <| iff_of_false (G.not_isDiag_of_mem_edgeSet e.property)
+      (H.not_isDiag_of_mem_edgeSet (b e).property)
+  refine ⟨τ, fun e ↦ iff_of_eq (hτ e), (Set.eq_of_subset_of_ncard_le (fun e he ↦ ?_) ?_
+    (H.edgeSet.toFinite.preimage τ.injective.injOn)).symm⟩
+  · rw [Set.mem_preimage, hτb ⟨e, he⟩]
+    exact (b ⟨e, he⟩).property
+  · rw [Set.ncard_def, Set.encard_preimage_of_bijective τ.bijective, ← Set.ncard_def, h]
 
 /-- The natural cardinality of the connected graphs depends only on the natural cardinality
 of the vertex type. -/

@@ -8,12 +8,15 @@ module
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clocks
 import Mathlib.Data.Fin.Tuple.Embedding
+import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Sym.NatCard
+import Mathlib.MeasureTheory.MeasurableSpace.NCard
 import TauCeti.Combinatorics.SimpleGraph.Enumeration
 import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Data.Sym.Sym2
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.ConditionalProbability
-import TauCeti.Probability.UniformSampling
 
 /-!
 # The random graph process by edge count
@@ -26,8 +29,9 @@ random graph process, whose value at step `m` is the uniform random graph `G(n, 
 The process by edge count and the process `TauCeti.RandomGraph.atTime` in continuous time run
 through the same graphs, which is how statements about `G(n, p)` and `G(n, m)` are compared. The
 graph at time `t` is the graph at step `|E|`, where `|E|` is its number of edges, for *every*
-choice of clocks. Conversely, almost surely the graph at step `m` has `m` edges and occurs at some
-time. Ties matter here: if all clocks agree, then all edges enter at step one.
+choice of clocks. Conversely, almost surely the graph at every step occurs at some time, and the
+graph at step `m` has `m` edges for all `m` up to the number of pairs of distinct vertices. Ties
+matter here: if all clocks agree, then all edges enter at step one.
 
 Permuting the pairs of distinct vertices preserves the law of the clocks. Hence every ordered list
 of `m` distinct edges is equally likely to be the list of the first `m` arrivals, and every graph
@@ -46,7 +50,7 @@ with `m` edges is equally likely to be the graph at step `m`.
   `m` edges, and each step adds one edge.
 * `TauCeti.RandomGraph.ae_forall_ncard_edgeSet_atStep` and
   `TauCeti.RandomGraph.ae_forall_exists_atTime_eq_atStep`: almost surely, step `m` has `m` edges
-  and occurs at some time, for all `m` at once.
+  for all `m` up to the number of pairs of distinct vertices, and every step occurs at some time.
 * `TauCeti.RandomGraph.clocks_real_setOf_forall_sdiff_eq`: a given list of `m` distinct edges is
   the list of the first `m` arrivals with probability `(N - m)! / N!`, where `N` is the number of
   pairs of distinct vertices.
@@ -94,7 +98,7 @@ theorem edgeSet_atStep (U : Sym2 V → I) (m : ℕ) :
   rw [atStep_def, edgeSet_fromEdgeSet]
 
 /-- Membership form of `edgeSet_atStep`, convenient when the edge is not written as a pair. -/
-private theorem mem_edgeSet_atStep {e : Sym2 V} :
+theorem mem_edgeSet_atStep {e : Sym2 V} :
     e ∈ (atStep U m).edgeSet ↔ {d | ¬ d.IsDiag ∧ U d < U e}.encard < m ∧ ¬ e.IsDiag := by
   simp
 
@@ -136,27 +140,11 @@ theorem measurable_atStep [Countable V] (m : ℕ) :
     Measurable fun U : Sym2 V → I => atStep U m := by
   refine measurable_iff_adj.2 fun x y => ?_
   simp only [atStep_adj]
-  refine Measurable.and (measurableSet_setOfPred.1 ?_) measurable_const
-  -- At least `m` pairs precede `s(x, y)` when one of countably many `m`-element sets does.
-  have h : {U : Sym2 V → I | {d | ¬ d.IsDiag ∧ U d < U s(x, y)}.encard < m} =
-      (⋃ t ∈ {t : Finset (Sym2 V) | t.card = m}, ⋂ d ∈ t,
-        {U | ¬ d.IsDiag ∧ U d < U s(x, y)})ᶜ := by
-    ext U
-    simp only [mem_ofPred_eq, mem_compl_iff, mem_iUnion, mem_iInter, exists_prop, ← not_le,
-      not_iff_not]
-    constructor
-    · intro h
-      obtain ⟨t, ht, htm⟩ := exists_subset_encard_eq h
-      have hfin := finite_of_encard_eq_coe htm
-      refine ⟨hfin.toFinset, ?_, fun d hd => ht (hfin.mem_toFinset.1 hd)⟩
-      rw [← ncard_eq_toFinset_card t hfin, ncard_def, htm, ENat.toNat_natCast]
-    · rintro ⟨t, rfl, ht⟩
-      rw [← encard_coe_eq_coe_finsetCard]
-      exact encard_le_encard fun d hd => ht d hd
-  rw [h]
-  refine (MeasurableSet.biUnion (to_countable _) fun t _ => t.measurableSet_biInter
-    fun d _ => ?_).compl
-  exact (MeasurableSet.const _).inter (measurableSet_lt (by fun_prop) (by fun_prop))
+  have h : Measurable fun U : Sym2 V → I => {d | ¬ d.IsDiag ∧ U d < U s(x, y)} :=
+    measurable_set_iff.2 fun d => measurable_const.and <|
+      measurableSet_setOfPred.1 (measurableSet_lt (by fun_prop) (by fun_prop))
+  have hlt : Measurable fun k : ℕ∞ => k < m := .of_discrete
+  exact (hlt.comp (measurable_encard.comp h)).and measurable_const
 
 /-! ### Comparison with the process in continuous time -/
 
@@ -262,7 +250,7 @@ theorem ae_forall_exists_atTime_eq_atStep [Finite V] :
 /-- Relabelling the clocks by a permutation of the pairs of distinct vertices relabels the edges
 at every step. -/
 private theorem edgeSet_atStep_comp (U : Sym2 V → I) {τ : Equiv.Perm (Sym2 V)}
-    (hτ : ∀ e, (τ e).IsDiag = e.IsDiag) (m : ℕ) :
+    (hτ : ∀ e, (τ e).IsDiag ↔ e.IsDiag) (m : ℕ) :
     (atStep (fun e => U (τ e)) m).edgeSet = τ ⁻¹' (atStep U m).edgeSet := by
   ext e
   have h : {d | ¬ d.IsDiag ∧ U (τ d) < U (τ e)} = τ ⁻¹' {d | ¬ d.IsDiag ∧ U d < U (τ e)} := by
@@ -274,33 +262,16 @@ private theorem edgeSet_atStep_comp (U : Sym2 V → I) {τ : Equiv.Perm (Sym2 V)
 /-- Events about the edge sets at all steps have the same probability after a permutation of the
 pairs of distinct vertices. -/
 private theorem clocks_real_setOf_comp {τ : Equiv.Perm (Sym2 V)}
-    (hτ : ∀ e, (τ e).IsDiag = e.IsDiag) (P : (ℕ → Set (Sym2 V)) → Prop)
+    (hτ : ∀ e, (τ e).IsDiag ↔ e.IsDiag) (P : (ℕ → Set (Sym2 V)) → Prop)
     (hP : MeasurableSet {U : Sym2 V → I | P fun m => (atStep U m).edgeSet}) :
     (clocks V).real {U | P fun m => τ ⁻¹' (atStep U m).edgeSet} =
       (clocks V).real {U | P fun m => (atStep U m).edgeSet} := by
   rw [← (measurePreserving_comp_clocks τ.injective).measureReal_preimage hP.nullMeasurableSet]
   simp only [preimage_ofPred_eq, edgeSet_atStep_comp _ hτ]
 
-/-- Two graphs with the same number of edges are related by a permutation of the pairs of distinct
-vertices. -/
-private theorem exists_perm_preimage_edgeSet_eq [Finite V] {G H : SimpleGraph V}
-    (h : G.edgeSet.ncard = H.edgeSet.ncard) :
-    ∃ τ : Equiv.Perm (Sym2 V), (∀ e, (τ e).IsDiag = e.IsDiag) ∧
-      τ ⁻¹' H.edgeSet = G.edgeSet := by
-  obtain ⟨b⟩ : Nonempty (G.edgeSet ≃ H.edgeSet) := Finite.card_eq.1 h
-  obtain ⟨τ, hτ, hτb⟩ := exists_perm_apply_eq_of_eq_iff Sym2.IsDiag
-    (a := ((↑) : G.edgeSet → Sym2 V)) (b := fun e => (b e : Sym2 V))
-    (fun _ _ => by rw [Subtype.coe_inj, Subtype.coe_inj, b.injective.eq_iff])
-    fun e => propext <| iff_of_false (G.not_isDiag_of_mem_edgeSet e.property)
-      (H.not_isDiag_of_mem_edgeSet (b e).property)
-  refine ⟨τ, hτ, (eq_of_subset_of_ncard_le (fun e he => ?_) ?_ (toFinite _)).symm⟩
-  · rw [mem_preimage, hτb ⟨e, he⟩]
-    exact (b ⟨e, he⟩).property
-  · rw [ncard_def, encard_preimage_of_bijective τ.bijective, ← ncard_def, h]
-
 /-- **The uniform random graph.** For `m` at most the number `N` of pairs of distinct vertices, the
-graph at step `m` is each graph with `m` edges with probability `1 / N.choose m`, and is no other
-graph. -/
+graph at step `m` is each graph with `m` edges with probability `1 / N.choose m`, and is any
+other graph with probability zero. -/
 theorem clocks_real_setOf_atStep_eq [Finite V] (hm : m ≤ (Nat.card V).choose 2)
     (G : SimpleGraph V) :
     (clocks V).real {U | atStep U m = G} =
@@ -311,26 +282,24 @@ theorem clocks_real_setOf_atStep_eq [Finite V] (hm : m ≤ (Nat.card V).choose 2
     have hs {H : SimpleGraph V} : H ∈ s ↔ H.edgeSet.ncard = m := by simp [s]
     have hcard : s.card = ((Nat.card V).choose 2).choose m := by
       rw [← ncard_eq_toFinset_card, ncard_ofPred, card_ncard_edgeSet_eq]
+    have hpre (H : SimpleGraph V) :
+        (fun U : Sym2 V → I => atStep U m) ⁻¹' {H} = {U | atStep U m = H} := by
+      ext U
+      rw [mem_preimage, mem_singleton_iff, mem_ofPred_eq]
     have hmeas (H : SimpleGraph V) : MeasurableSet {U : Sym2 V → I | atStep U m = H} :=
-      measurable_atStep m (measurableSet_singleton H)
-    rw [← hcard]
-    refine Probability.measureReal_preimage_singleton_eq_inv_card (f := fun U => atStep U m)
-      (fun H _ => hmeas H) (hae.mono fun U hU => hs.2 (hU m hm)) fun H hH => ?_
-    obtain ⟨τ, hτ, hτH⟩ := exists_perm_preimage_edgeSet_eq (hG.trans (hs.1 hH).symm)
+      hpre H ▸ measurable_atStep m (measurableSet_singleton H)
+    rw [← hcard, ← hpre]
+    refine measureReal_preimage_singleton_eq_inv_card (fun H _ => (hpre H).symm ▸ hmeas H)
+      (hae.mono fun U hU => hs.2 (hU m hm)) fun H hH => ?_
+    obtain ⟨τ, hτ, hτH⟩ := exists_perm_preimage_edgeSet_eq_of_ncard_eq (hG.trans (hs.1 hH).symm)
     have hP := clocks_real_setOf_comp hτ (fun E => E m = G.edgeSet)
       (by simpa only [edgeSet_inj] using hmeas G)
-    simp only [← hτH, τ.surjective.preimage_injective.eq_iff] at hP
-    simp only [hτH, edgeSet_inj] at hP
-    exact hP
+    have hiff (U : Sym2 V → I) : τ ⁻¹' (atStep U m).edgeSet = G.edgeSet ↔ atStep U m = H := by
+      rw [← hτH, τ.surjective.preimage_injective.eq_iff, edgeSet_inj]
+    simpa only [hpre, hiff, edgeSet_inj] using hP
   · refine (measureReal_eq_zero_iff (by finiteness)).2 (measure_eq_zero_iff_ae_notMem.2 ?_)
     filter_upwards [hae] with U hU hUG
     exact hG (hUG ▸ hU m hm)
-
-/-- A list of distinct pairs of distinct vertices is no longer than the number of these pairs. -/
-private theorem card_le_choose [Finite V] (e : Fin m ↪ Sym2 V) (he : ∀ i, ¬ (e i).IsDiag) :
-    m ≤ (Nat.card V).choose 2 := by
-  rw [← Sym2.ncard_diagSet_compl, ← Nat.card_fin m, ← ncard_range_of_injective e.injective]
-  exact ncard_le_ncard (range_subset_iff.2 he) (toFinite _)
 
 /-- The event that the first arrivals are a given list of pairs is measurable. -/
 private theorem measurableSet_setOf_forall_sdiff_eq [Finite V] (e : Fin m → Sym2 V) :
@@ -350,10 +319,12 @@ private theorem exists_embedding_forall_sdiff_eq [Finite V] (hU : InjOn U Sym2.d
   have hmem (i : Fin m) : e i ∈ (atStep U (i + 1)).edgeSet := hins i ▸ mem_insert _ _
   have hinj : Function.Injective e := .of_lt_imp_ne fun i j hij h =>
     he j (h ▸ edgeSet_mono (atStep_le_atStep (Nat.succ_le_of_lt hij)) (hmem i))
-  refine ⟨⟨fun i => ⟨e i, (atStep U _).not_isDiag_of_mem_edgeSet (hmem i)⟩,
-    fun _ _ h => hinj (congrArg Subtype.val h)⟩, fun i => ?_⟩
-  rw [hins i, insert_sdiff_of_notMem _ (he i), Set.sdiff_self, insert_empty_eq]
-  rfl
+  let g (i : Fin m) : {e : Sym2 V // ¬ e.IsDiag} :=
+    ⟨e i, (atStep U _).not_isDiag_of_mem_edgeSet (hmem i)⟩
+  have hg : Function.Injective g := fun _ _ h => hinj (congrArg Subtype.val h)
+  refine ⟨⟨g, hg⟩, fun i => ?_⟩
+  simp only [hins i, insert_sdiff_of_notMem _ (he i), Set.sdiff_self, insert_empty_eq,
+    Function.Embedding.coeFn_mk, g]
 
 /-- **Ordered prefixes.** Let `N` be the number of pairs of distinct vertices. For distinct such
 pairs `e 0, …, e (m - 1)`, the first `m` steps add exactly these edges, in this order, with
@@ -367,17 +338,21 @@ theorem clocks_real_setOf_forall_sdiff_eq [Finite V] (e : Fin m ↪ Sym2 V)
   have := Fintype.ofFinite V
   have hN : Fintype.card {e : Sym2 V // ¬ e.IsDiag} = (Nat.card V).choose 2 := by
     rw [Sym2.card_subtype_not_diag, Nat.card_eq_fintype_card]
-  have hm := card_le_choose e he
+  have hm : m ≤ (Nat.card V).choose 2 := by
+    simpa using Sym2.natCard_le_choose_two_of_forall_not_isDiag e.injective he
   let v (a : Fin m ↪ {e : Sym2 V // ¬ e.IsDiag}) (i : Fin m) : Set (Sym2 V) := {(a i : Sym2 V)}
   have hv : Function.Injective v := fun a b h => DFunLike.ext _ _ fun i =>
     Subtype.ext (singleton_injective (congrFun h i))
   let f (U : Sym2 V → I) (i : Fin m) : Set (Sym2 V) :=
     (atStep U (i + 1)).edgeSet \ (atStep U i).edgeSet
+  have hfv (U a) : f U = v a ↔ ∀ i : Fin m,
+      (atStep U (i + 1)).edgeSet \ (atStep U i).edgeSet = {(a i : Sym2 V)} := by
+    simp only [f, v, funext_iff]
   have hf (a) : f ⁻¹' {v a} = {U | ∀ i : Fin m,
       (atStep U (i + 1)).edgeSet \ (atStep U i).edgeSet = {(a i : Sym2 V)}} := by
     ext U
-    exact funext_iff
-  have key := Probability.measureReal_preimage_singleton_eq_inv_card (μ := clocks V) (f := f)
+    rw [mem_preimage, mem_singleton_iff, mem_ofPred_eq, hfv]
+  have key := measureReal_preimage_singleton_eq_inv_card (μ := clocks V) (X := f)
     (s := Finset.univ.map ⟨v, hv⟩) (y := v (e.codRestrict {d | ¬ d.IsDiag} he)) ?_ ?_ ?_
   · rw [Finset.card_map, Finset.card_univ, Fintype.card_embedding_eq, hN, Fintype.card_fin, hf]
       at key
@@ -389,7 +364,7 @@ theorem clocks_real_setOf_forall_sdiff_eq [Finite V] (e : Fin m ↪ Sym2 V)
     exact fun a => measurableSet_setOf_forall_sdiff_eq _
   · filter_upwards [ae_injective_clocks] with U hU
     obtain ⟨a, ha⟩ := exists_embedding_forall_sdiff_eq hU.injOn hm
-    exact Finset.mem_map.2 ⟨a, Finset.mem_univ _, (funext ha).symm⟩
+    exact Finset.mem_map.2 ⟨a, Finset.mem_univ _, ((hfv U a).2 ha).symm⟩
   · simp only [Finset.mem_map, Finset.mem_univ, true_and, forall_exists_index,
       forall_apply_eq_imp_iff, Function.Embedding.coeFn_mk, hf]
     intro a
@@ -397,7 +372,7 @@ theorem clocks_real_setOf_forall_sdiff_eq [Finite V] (e : Fin m ↪ Sym2 V)
       (a := e) (b := fun i => (a i : Sym2 V))
       (fun _ _ => by rw [e.injective.eq_iff, Subtype.coe_inj, a.injective.eq_iff])
       fun i => propext (iff_of_false (he i) (a i).property)
-    refine Eq.trans ?_ (clocks_real_setOf_comp hτ
+    refine Eq.trans ?_ (clocks_real_setOf_comp (fun x => iff_of_eq (hτ x))
       (fun E => ∀ i : Fin m, E (i + 1) \ E i = {e i}) (measurableSet_setOf_forall_sdiff_eq _))
     have hpre (x : Sym2 V) : τ ⁻¹' {τ x} = {x} := by ext; simp
     simp only [← preimage_sdiff, ← hτa, ← hpre (e _), τ.surjective.preimage_injective.eq_iff]
@@ -414,7 +389,9 @@ theorem clocks_cond_real_setOf_sdiff_eq [Finite V] (e : Fin m ↪ Sym2 V)
   have hd' : ∀ i, ¬ (Fin.Embedding.snoc e hde i).IsDiag :=
     Fin.lastCases (by simpa using hd) (by simpa using he)
   have h := clocks_real_setOf_forall_sdiff_eq (Fin.Embedding.snoc e hde) hd'
-  have hm := card_le_choose (Fin.Embedding.snoc e hde) hd'
+  have hm : m + 1 ≤ (Nat.card V).choose 2 := by
+    simpa using Sym2.natCard_le_choose_two_of_forall_not_isDiag
+      (Fin.Embedding.snoc e hde).injective hd'
   simp only [Fin.forall_fin_succ', Fin.Embedding.snoc_castSucc, Fin.Embedding.snoc_last,
     Fin.val_castSucc, Fin.val_last, ofPred_and] at h
   rw [cond_real_apply (measurableSet_setOf_forall_sdiff_eq e).nullMeasurableSet, h,
