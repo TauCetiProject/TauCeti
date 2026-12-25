@@ -90,8 +90,8 @@ theorem coinducedSubgroup_apply_coe (b : α.coinducedSubgroup) (h : H) :
 def coinducedAction : W →* MulAut α.coinducedSubgroup :=
   let ρ : W →* Wᵐᵒᵖᵈᵐᵃ :=
     { toFun w := DomMulAct.mk (MulOpposite.op w)
-      map_one' := rfl
-      map_mul' _ _ := rfl }
+      map_one' := by rw [MulOpposite.op_one, DomMulAct.mk_one]
+      map_mul' _ _ := by rw [MulOpposite.op_mul, DomMulAct.mk_mul] }
   ((MulDistribMulAction.toMulAut Wᵐᵒᵖᵈᵐᵃ (W → A)).comp ρ).restrictMulAut α.coinducedSubgroup
     fun w b hb h x ↦ by
       simp only [ρ, MonoidHom.comp_apply, MulDistribMulAction.toMulAut_apply,

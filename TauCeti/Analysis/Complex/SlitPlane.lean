@@ -13,6 +13,8 @@ import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.SpecialFunctions.Exp
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
 # Geometry of the complex slit plane
@@ -82,6 +84,7 @@ star-convex about every negative real, hence connected.
 ## Main declarations
 
 * `Complex.dense_slitPlane`
+* `Complex.ofReal_mul_ofReal_mem_slitPlane`
 * `Complex.closedBall_one_subset_slitPlane_iff`
 * `Complex.conj_mem_slitPlane`, `Complex.inv_mem_slitPlane_iff`,
   `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
@@ -537,6 +540,12 @@ namespace Complex
 theorem dense_slitPlane : Dense slitPlane :=
   dense_setOf_im_ne_zero.mono fun _ hz ↦ mem_slitPlane_iff.2 (Or.inr hz)
 
+/-- A product `k r` of real numbers lies in the slit plane when it is positive. -/
+theorem ofReal_mul_ofReal_mem_slitPlane {k r : ℝ} (hkr : 0 < k * r) :
+    (k : ℂ) * r ∈ slitPlane := by
+  rw [← ofReal_mul]
+  exact ofReal_mem_slitPlane.2 hkr
+
 /-- A point off the slit plane is real. -/
 theorem im_eq_zero_of_notMem_slitPlane {z : ℂ} (hz : z ∉ slitPlane) : z.im = 0 :=
   by_contra fun h => hz (mem_slitPlane_iff.mpr (Or.inr h))
@@ -746,6 +755,22 @@ theorem starConvex_zero_setOf_one_sub_mem_slitPlane :
 theorem isPreconnected_setOf_one_sub_mem_slitPlane :
     IsPreconnected {z : ℂ | 1 - z ∈ slitPlane} :=
   (starConvex_zero_setOf_one_sub_mem_slitPlane.isPathConnected (by simp)).isConnected.isPreconnected
+
+/-- The plane minus `0` and the ray `[1, ∞)`, `{z | z ≠ 0 ∧ 1 - z ∈ slitPlane}`, is
+path-connected: removing the point `0` from the open preconnected principal cut plane
+`{z | 1 - z ∈ slitPlane}` leaves it preconnected. -/
+theorem isPathConnected_setOf_ne_zero_and_one_sub_mem_slitPlane :
+    IsPathConnected {z : ℂ | z ≠ 0 ∧ 1 - z ∈ slitPlane} := by
+  have heq : {z : ℂ | 1 - z ∈ slitPlane} \ {0} = {z : ℂ | z ≠ 0 ∧ 1 - z ∈ slitPlane} := by
+    ext z
+    simp [and_comm]
+  rw [← heq, ← (isOpen_setOf_one_sub_mem_slitPlane.sdiff
+    isClosed_singleton).isConnected_iff_isPathConnected]
+  refine ⟨⟨1 / 2, by norm_num [mem_slitPlane_iff], by norm_num⟩, ?_⟩
+  exact isPreconnected_setOf_one_sub_mem_slitPlane.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank
+    one_lt_rank_real_complex isOpen_setOf_one_sub_mem_slitPlane
+    (isClosed_singleton.preimage continuous_subtypeVal)
+    ((Set.subsingleton_singleton.preimage Subtype.val_injective).isDiscrete)
 
 /-- The slit disk `slitPlane ∩ Metric.ball 0 r` is preconnected: it is star-convex about `r / 2`. -/
 theorem isPreconnected_slitPlane_inter_ball (r : ℝ) :

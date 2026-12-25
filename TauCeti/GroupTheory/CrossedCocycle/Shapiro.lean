@@ -177,6 +177,12 @@ theorem actionCategory_hom_ext_of_coinducedEval_eq {X Y : ActionCategory α.coin
   (shapiroFunctor hH hα).map_injective
     (Functor.Elements.hom_ext (by simpa only [ActionCategory.map_map_hom] using h))
 
+/-- An arrow of an action category is an element that moves its source to its target. -/
+private theorem hom_smul_back {M X : Type*} [Monoid M] [MulAction M X] {a b : ActionCategory M X}
+    (f : a ⟶ b) : f.hom • a.back = b.back :=
+  -- By definition, the arrows `a ⟶ b` are the `m` with `m • a.back = b.back`.
+  f.map_val
+
 /-! ### The extension functors -/
 
 section Extend
@@ -267,9 +273,12 @@ noncomputable def coinducedExtendIso :
             ((coinducedExtendFunctor hH hα r' hr').obj c).back := by
         rw [ActionCategory.back_map_obj, ActionCategory.back_map_obj]
         exact Subtype.ext (by simp)
+      -- `homMk` asks for this equation through `actionAsFunctor`, where the map of `m` is `m • ·`
+      -- by definition.
       exact h)
     fun {c d} g ↦ Functor.Elements.hom_ext <| by
-      have h : d.back.val = g.hom • c.back.val := (congrArg Subtype.val g.map_val).symm
+      have h : d.back.val = g.hom • c.back.val :=
+        (congrArg Subtype.val (hom_smul_back g)).symm
       simp only [asIso_hom, ActionCategory.comp_hom, ActionCategory.map_map_hom, h]
       exact c.back.val.coinducedExtendGauge_smul_mul_coinducedSection r r' hr hr' g.hom
 
@@ -378,27 +387,67 @@ theorem shapiroEquivalence_inverse :
     (shapiroEquivalence hH hα r hr).inverse = coinducedExtendFunctor hH hα r hr :=
   (rfl)
 
-/-- The gauges of the unit of the equivalence have the value `1` at `1`. By
-`TauCeti.CrossedCocycle.actionCategory_hom_ext_of_coinducedEval_eq`, this determines them. -/
-theorem coinducedEval_shapiroEquivalence_unitIso_hom_app_hom (hr₁ : r 1 = 1)
+/-- At `1`, the gauge of the unit of `shapiroEquivalence` is the gauge of the comparison with the
+representatives `r` times the gauge of the unit for the chosen normalized representatives. -/
+private theorem coinducedEval_shapiroEquivalence_unitIso_hom_app_hom_eq_mul
     (c : ActionCategory α.coinducedSubgroup
       (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα))) :
-    α.coinducedEval ((shapiroEquivalence hH hα r hr).unitIso.hom.app c).hom = 1 := by
+    α.coinducedEval ((shapiroEquivalence hH hα r hr).unitIso.hom.app c).hom =
+      α.coinducedEval ((coinducedExtendIso hH hα (normalizedRepresentative H) r
+          (normalizedRepresentative_mul H) hr).hom.app ((shapiroFunctor hH hα).obj c)).hom *
+        α.coinducedEval ((normalizedShapiroEquivalence hH hα (normalizedRepresentative H)
+          (normalizedRepresentative_mul H)
+          (normalizedRepresentative_one H)).unitIso.hom.app c).hom := by
   let e := normalizedShapiroEquivalence hH hα (normalizedRepresentative H)
     (normalizedRepresentative_mul H) (normalizedRepresentative_one H)
+  -- `shapiroEquivalence` is a `changeInverse` by definition. The two arrows compose only up to
+  -- the definitional equality of the objects `(F ⋙ G).obj c` and `G.obj (F.obj c)`, so `rw`
+  -- cannot apply `ActionCategory.comp_hom` here.
   have key : (shapiroEquivalence hH hα r hr).unitIso.hom.app c = e.unitIso.hom.app c ≫
       (coinducedExtendIso hH hα (normalizedRepresentative H) r
         (normalizedRepresentative_mul H) hr).hom.app (e.functor.obj c) :=
     Equivalence.changeInverse_unitIso_hom_app _ _ _
   refine (congrArg (fun f ↦ α.coinducedEval f.hom) key).trans ?_
-  refine (congrArg α.coinducedEval (ActionCategory.comp_hom _ _)).trans ?_
-  rw [map_mul, coinducedExtendIso_hom_app_hom,
+  exact (congrArg α.coinducedEval (ActionCategory.comp_hom _ _)).trans (map_mul _ _ _)
+
+/-- The gauge of the counit of `shapiroEquivalence` is the value at `1` of the gauge of the
+comparison with the chosen normalized representatives. -/
+private theorem shapiroEquivalence_counitIso_hom_app_hom_eq_coinducedEval
+    (c : ActionCategory A (continuousSubMulAction α hα)) :
+    ((shapiroEquivalence hH hα r hr).counitIso.hom.app c).hom =
+      α.coinducedEval ((coinducedExtendIso hH hα (normalizedRepresentative H) r
+        (normalizedRepresentative_mul H) hr).inv.app c).hom := by
+  let e := normalizedShapiroEquivalence hH hα (normalizedRepresentative H)
+    (normalizedRepresentative_mul H) (normalizedRepresentative_one H)
+  -- `shapiroEquivalence` is a `changeInverse` by definition. The type ascription identifies the
+  -- source of the normalized counit with an object in the image of the Shapiro functor, again by
+  -- definition.
+  have key : (shapiroEquivalence hH hα r hr).counitIso.hom.app c = (shapiroFunctor hH hα).map
+      ((coinducedExtendIso hH hα (normalizedRepresentative H) r
+        (normalizedRepresentative_mul H) hr).inv.app c) ≫
+        (e.counitIso.hom.app c : (shapiroFunctor hH hα).obj ((coinducedExtendFunctor hH hα
+          (normalizedRepresentative H) (normalizedRepresentative_mul H)).obj c) ⟶ c) :=
+    Equivalence.changeInverse_counitIso_hom_app _ _ _
+  rw [key]
+  refine Eq.trans (ActionCategory.comp_hom _ _) ?_
+  rw [normalizedShapiroEquivalence_counitIso_hom_app_hom, one_mul, ActionCategory.map_map_hom]
+
+/-- The gauge of the unit of the equivalence at `c` has the value `(c (r 1) 1)⁻¹` at `1`, so the
+value `1` when `r 1 = 1`. By
+`TauCeti.CrossedCocycle.actionCategory_hom_ext_of_coinducedEval_eq`, this determines the gauge. -/
+theorem coinducedEval_shapiroEquivalence_unitIso_hom_app_hom
+    (c : ActionCategory α.coinducedSubgroup
+      (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα))) :
+    α.coinducedEval ((shapiroEquivalence hH hα r hr).unitIso.hom.app c).hom =
+      ((c.back.val (r 1) : W → A) 1)⁻¹ := by
+  rw [coinducedEval_shapiroEquivalence_unitIso_hom_app_hom_eq_mul,
+    coinducedExtendIso_hom_app_hom,
     coinducedEval_normalizedShapiroEquivalence_unitIso_hom_app_hom]
-  simp [e, hr₁, normalizedRepresentative_one, apply_one]
+  simp [normalizedRepresentative_one, apply_one, shapiro_apply]
 
 /-- The gauge of the unit of the equivalence at `c` is `x ↦ (c (r x) 1)⁻¹ * c x 1`. -/
 @[simp]
-theorem shapiroEquivalence_unitIso_hom_app_hom_coe (hr₁ : r 1 = 1)
+theorem shapiroEquivalence_unitIso_hom_app_hom_coe
     (c : ActionCategory α.coinducedSubgroup
       (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)))
     (x : W) :
@@ -412,54 +461,42 @@ theorem shapiroEquivalence_unitIso_hom_app_hom_coe (hr₁ : r 1 = 1)
       rw [shapiroEquivalence_inverse, shapiroEquivalence_functor, ActionCategory.back_map_obj,
         ActionCategory.back_map_obj]
     rw [← coe_shapiroHom hH hα, ← coe_coinducedExtendHom hH hα, ← hc]
-    refine (SubMulAction.val_smul _ c.back).symm.trans (congrArg Subtype.val ?_)
-    -- By definition, an arrow of the action category is a gauge from its source to its target.
-    exact ((shapiroEquivalence hH hα r hr).unitIso.hom.app c).map_val
+    exact (SubMulAction.val_smul _ c.back).symm.trans
+      (congrArg Subtype.val (hom_smul_back _))
   have h₁ := (α.coinducedEval_apply _).symm.trans
-    (coinducedEval_shapiroEquivalence_unitIso_hom_app_hom hH hα r hr hr₁ c)
+    (coinducedEval_shapiroEquivalence_unitIso_hom_app_hom hH hα r hr c)
   rw [coinduced_coe_eq_of_smul_eq h x, h₁]
-  simp [hr₁]
+  simp [shapiro_apply, mul_assoc]
 
 /-- The gauge of the inverse of the unit of the equivalence at `c` is
 `x ↦ (c x 1)⁻¹ * c (r x) 1`. -/
 @[simp]
-theorem shapiroEquivalence_unitIso_inv_app_hom_coe (hr₁ : r 1 = 1)
+theorem shapiroEquivalence_unitIso_inv_app_hom_coe
     (c : ActionCategory α.coinducedSubgroup
       (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)))
     (x : W) :
     (((shapiroEquivalence hH hα r hr).unitIso.inv.app c).hom : α.coinducedSubgroup).val x =
       ((c.back.val x : W → A) 1)⁻¹ * (c.back.val (r x) : W → A) 1 := by
   rw [IsIso.eq_inv_of_hom_inv_id (Iso.hom_inv_id_app _ c), ActionCategory.inv_hom,
-    Subgroup.coe_inv, Pi.inv_apply, shapiroEquivalence_unitIso_hom_app_hom_coe hH hα r hr hr₁,
-    mul_inv_rev,
-    inv_inv]
+    Subgroup.coe_inv, Pi.inv_apply, shapiroEquivalence_unitIso_hom_app_hom_coe hH hα r hr,
+    mul_inv_rev, inv_inv]
 
-/-- The gauges of the counit of the equivalence are `1`. -/
+/-- The gauge of the counit of the equivalence at `c` is `c (r 1)`, so `1` when `r 1 = 1`. -/
 @[simp]
-theorem shapiroEquivalence_counitIso_hom_app_hom (hr₁ : r 1 = 1)
+theorem shapiroEquivalence_counitIso_hom_app_hom
     (c : ActionCategory A (continuousSubMulAction α hα)) :
-    ((shapiroEquivalence hH hα r hr).counitIso.hom.app c).hom = (1 : A) := by
-  let e := normalizedShapiroEquivalence hH hα (normalizedRepresentative H)
-    (normalizedRepresentative_mul H) (normalizedRepresentative_one H)
-  have key : (shapiroEquivalence hH hα r hr).counitIso.hom.app c = (shapiroFunctor hH hα).map
-      ((coinducedExtendIso hH hα (normalizedRepresentative H) r
-        (normalizedRepresentative_mul H) hr).inv.app c) ≫
-        (e.counitIso.hom.app c : (shapiroFunctor hH hα).obj ((coinducedExtendFunctor hH hα
-          (normalizedRepresentative H) (normalizedRepresentative_mul H)).obj c) ⟶ c) :=
-    Equivalence.changeInverse_counitIso_hom_app _ _ _
-  rw [key]
-  refine Eq.trans (ActionCategory.comp_hom _ _) ?_
-  rw [normalizedShapiroEquivalence_counitIso_hom_app_hom, one_mul, ActionCategory.map_map_hom,
-    coinducedExtendIso_inv, coinducedExtendIso_hom_app_hom]
-  simp [hr₁, normalizedRepresentative_one]
+    ((shapiroEquivalence hH hα r hr).counitIso.hom.app c).hom = (c.back.val (r 1) : A) := by
+  rw [shapiroEquivalence_counitIso_hom_app_hom_eq_coinducedEval, coinducedExtendIso_inv,
+    coinducedExtendIso_hom_app_hom]
+  simp [normalizedRepresentative_one, apply_one]
 
-/-- The gauges of the inverse of the counit of the equivalence are `1`. -/
+/-- The gauge of the inverse of the counit of the equivalence at `c` is `(c (r 1))⁻¹`. -/
 @[simp]
-theorem shapiroEquivalence_counitIso_inv_app_hom (hr₁ : r 1 = 1)
+theorem shapiroEquivalence_counitIso_inv_app_hom
     (c : ActionCategory A (continuousSubMulAction α hα)) :
-    ((shapiroEquivalence hH hα r hr).counitIso.inv.app c).hom = (1 : A) := by
+    ((shapiroEquivalence hH hα r hr).counitIso.inv.app c).hom = (c.back.val (r 1) : A)⁻¹ := by
   rw [IsIso.eq_inv_of_hom_inv_id (Iso.hom_inv_id_app _ c), ActionCategory.inv_hom,
-    shapiroEquivalence_counitIso_hom_app_hom hH hα r hr hr₁, inv_one]
+    shapiroEquivalence_counitIso_hom_app_hom hH hα r hr]
 
 end Equivalence
 
