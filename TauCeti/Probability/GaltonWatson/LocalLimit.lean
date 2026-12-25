@@ -10,6 +10,7 @@ public import TauCeti.Probability.GaltonWatson.Tree
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.MeasureTheory.Measure.NatCast
 import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.IdenticallyDistributed
@@ -79,22 +80,19 @@ the law uniform on `{1, 3}` is carried by `1 + 2ℤ`, while its charged values h
 divisor `1`. -/
 theorem hasMaximalSpan_map_natCast_offspringSpan (h0 : ν {0} ≠ 0) (hd : ν.offspringSpan ≠ 0) :
     (ν.map (Nat.cast : ℕ → ℤ)).HasMaximalSpan 0 ν.offspringSpan := by
-  have hatom (k : ℕ) : ν.map (Nat.cast : ℕ → ℤ) {(k : ℤ)} = ν {k} := by
-    rw [map_apply .of_discrete .of_discrete]
-    congr 1
-    ext
-    simp
   rw [hasMaximalSpan_iff_exists_measure_singleton_ne_zero]
   refine ⟨Nat.pos_of_ne_zero hd, fun k hk ↦ ?_, fun b h hh ↦ ?_⟩
   · obtain ⟨m, rfl⟩ := ae_iff_of_countable.1
       (ae_map_mem_range (f := (Nat.cast : ℕ → ℤ)) .of_discrete .of_discrete) k hk
-    rw [hatom] at hk
+    rw [map_natCast_singleton] at hk
     simpa using Int.natCast_dvd_natCast.2 (offspringSpan_dvd hk)
   · -- A coset `b + hℤ` carrying `ν` contains `0`, so it is `hℤ`, and `h` divides `d`.
     by_contra! H
-    have hb : (h : ℤ) ∣ b := by simpa using H 0 (by simpa using (hatom 0).trans_ne h0)
+    have hb : (h : ℤ) ∣ b := by
+      simpa using H 0 (by simpa using (map_natCast_singleton (R := ℤ) ν 0).trans_ne h0)
     refine hh.not_ge (Nat.le_of_dvd (Nat.pos_of_ne_zero hd) (dvd_offspringSpan_iff.2 fun k hk ↦ ?_))
-    exact Int.natCast_dvd_natCast.1 ((dvd_sub_left hb).1 (H k ((hatom k).trans_ne hk)))
+    exact Int.natCast_dvd_natCast.1 ((dvd_sub_left hb).1
+      (H k ((map_natCast_singleton ν k).trans_ne hk)))
 
 /-- For a law on `ℕ` charging `0` and some `k ≠ 0`, each number of a family of independent numbers
 of law `ν`, read as an integer, has maximal span `ν.offspringSpan`. -/

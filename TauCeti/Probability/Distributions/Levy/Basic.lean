@@ -32,7 +32,8 @@ standard law `levyMeasure 0 1`.
 * `isProbabilityMeasure_levyMeasure` and `ae_lt_levyMeasure` give normalization and the
   almost-sure carrier `(m, ∞)`;
 * `levyMeasure_eq_withDensity`, `hasPDF_of_hasLaw_levyMeasure` and `rnDeriv_levyMeasure` identify
-  the density, and `lintegral_levyPDF_eq_one` and `integral_levyPDFReal_eq_one` normalize it;
+  the density, `lintegral_levyPDF_eq_one` and `integral_levyPDFReal_eq_one` normalize it, and
+  `continuous_levyPDFReal` says that it is continuous on `ℝ`;
 * `map_affine_levyMeasure` and `hasLaw_affine_levyMeasure` give positive affine transport, and
   `levyMeasure_eq_map_affine_levyMeasure_zero_one` writes every law as an image of the standard one;
 * `measurable_levyMeasure` proves joint measurability in the parameters.
@@ -183,6 +184,12 @@ theorem levyPDF_of_le (hx : x ≤ m) (c : ℝ) : levyPDF m c x = 0 := by
 @[simp]
 theorem levyPDF_of_nonpos (hc : c ≤ 0) (m x : ℝ) : levyPDF m c x = 0 := by
   rw [levyPDF_eq_ofReal, levyPDFReal_of_nonpos hc, ENNReal.ofReal_zero]
+
+/-- The real Lévy density is continuous in the sample point, for all parameters. -/
+@[fun_prop]
+theorem continuous_levyPDFReal (m c : ℝ) : Continuous (levyPDFReal m c) := by
+  simp_rw [funext (levyPDFReal_eq_inverseGammaPDFReal m c)]
+  fun_prop
 
 /-- The real Lévy density is measurable in the sample point. -/
 @[fun_prop]
