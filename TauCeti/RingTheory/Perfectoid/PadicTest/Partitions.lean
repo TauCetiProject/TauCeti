@@ -33,8 +33,8 @@ the generic-ring functor `S ↦ S[1/p]` on `p`-adic tests.
 * `TauCeti.PadicTest.hasPartitions_ringFunctor`: `PadicTest.ringFunctor` has partitions.
 * `TauCeti.PadicTest.hasPartitions_tilt`: `PadicTest.tilt` has partitions along
   `PadicTest.ringFunctor`.
-* `TauCeti.PadicTest.hasPartitions_genericFunctor`: `PadicTest.genericFunctor` has partitions along
-  `PadicTest.ringFunctor`.
+* `TauCeti.PadicTest.hasPartitions_genericAddCommGrp`: `PadicTest.genericAddCommGrp` has
+  partitions along `PadicTest.ringFunctor`.
 
 ## Provenance
 
@@ -118,18 +118,14 @@ theorem bijective_prod_genericRing {p : ℕ} [Fact p.Prime] {R : Type u} [CommRi
   simpa only [genericRingMap_apply] using
     IsLocalization.Away.bijective_prod_map (p : c.ProdRing) π₁.toRingHom π₂.toRingHom hπ
 
-/-- The generic-ring functor `S ↦ S[1/p]` on `p`-adic tests has partitions along
-`PadicTest.ringFunctor`. -/
-theorem hasPartitions_genericFunctor (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R] :
-    HasPartitions (ringFunctor (p := p) (R := R))
-      (genericFunctor (p := p) (R := R) ⋙
-        forget₂ (CommAlgCat.{u} R) (AlgCat.{u} R) ⋙
-        forget₂ (AlgCat.{u} R) (ModuleCat.{u} R) ⋙
-        forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) where
+/-- The generic rings `S ↦ S[1/p]` of `p`-adic tests, as abelian groups (`genericAddCommGrp`),
+have partitions along `PadicTest.ringFunctor`. -/
+theorem hasPartitions_genericAddCommGrp (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R] :
+    HasPartitions (ringFunctor (p := p) (R := R)) (genericAddCommGrp p R) where
   exists_quotient := (hasPartitions_ringFunctor p R).exists_quotient
   bijective_prod π₁ π₂ hπ :=
-    -- The `forget₂` chain from `CommAlgCat R` to `AddCommGrpCat` preserves the underlying map of
-    -- `genericFunctor.map π = CommAlgCat.ofHom (genericRingMap π)` definitionally.
+    -- `(genericAddCommGrp p R).map π` acts on `S[1/p]` as `genericRingMap π` by definition
+    -- (`genericAddCommGrp_map_apply`, proved by `rfl`); `simp` cannot rewrite under the carriers.
     bijective_prod_genericRing π₁ π₂ hπ
 
 end TauCeti.PadicTest
