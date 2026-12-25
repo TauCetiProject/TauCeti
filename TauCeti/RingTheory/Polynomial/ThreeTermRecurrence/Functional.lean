@@ -40,6 +40,7 @@ and the weights are positive.
 
 * `Polynomial.recurrenceFunctional_monicThreeTerm`, `Polynomial.eq_recurrenceFunctional_iff`:
   `L p_n = δ_{n0}`, and this characterizes `L`.
+* `Polynomial.recurrenceFunctional_X`: the first moment `L X = α₀`.
 * `Polynomial.recurrenceFunctional_mul_monicThreeTerm_eq_zero`: `L(q p_n) = 0` for `deg q < n`.
 * `Polynomial.recurrenceFunctional_monicThreeTerm_mul_monicThreeTerm`:
   `L(p_m p_n) = δ_{mn} β₁ ⋯ β_n`.
@@ -103,7 +104,7 @@ theorem recurrenceFunctional_monicThreeTerm (n : ℕ) :
     Finsupp.single_apply]
   exact if_congr eq_comm rfl rfl
 
-@[simp]
+@[simp↓]
 theorem recurrenceFunctional_monicThreeTerm_succ (n : ℕ) :
     recurrenceFunctional α β (monicThreeTerm α β (n + 1)) = 0 := by
   simp [recurrenceFunctional_monicThreeTerm]
@@ -115,6 +116,12 @@ theorem recurrenceFunctional_one : recurrenceFunctional α β 1 = 1 := by
 @[simp]
 theorem recurrenceFunctional_C (a : R) : recurrenceFunctional α β (C a) = a := by
   rw [← mul_one (C a), ← smul_eq_C_mul, map_smul, recurrenceFunctional_one, smul_eq_mul, mul_one]
+
+/-- The first moment of the functional of the recurrence: `L X = α₀`. -/
+@[simp]
+theorem recurrenceFunctional_X : recurrenceFunctional α β X = α 0 := by
+  have h := recurrenceFunctional_monicThreeTerm_succ α β 0
+  rwa [zero_add, monicThreeTerm_one, map_sub, recurrenceFunctional_C, sub_eq_zero] at h
 
 /-- **The functional of the recurrence is unique**: a linear functional on `R[X]` is
 `recurrenceFunctional α β` exactly when it takes the value `1` on `1` and `0` on every
@@ -258,11 +265,12 @@ theorem recurrenceFunctional_mul_self_pos {q : R[X]} (hq : q ≠ 0)
 
 /-- **The zeros of a recurrence polynomial with positive `β_k` are simple** (compare Chihara,
 Ch. I, §5). In a linearly ordered commutative ring, if `β_k > 0` for `1 ≤ k < n` and
-`p_n = ∏ (X - x_i)`, then the `x_i` are distinct: if `x_i = x_j = a` for `i ≠ j`, then
-`p_n = (X - a)² s` with `deg s = n - 2`, and `0 = L(s p_n) = L(((X - a) s)²) > 0`. -/
+`p_n = ∏ (X - x_i)`, then the `x_i` are distinct. -/
 theorem injective_of_monicThreeTerm_eq_prod {n : ℕ} {x : Fin n → R}
     (hβ : ∀ k, 0 < k → k < n → 0 < β k)
     (hp : monicThreeTerm α β n = ∏ i, (X - C (x i))) : Function.Injective x := by
+  -- if `x_i = x_j = a` for `i ≠ j`, then `p_n = (X - a)² s` with `deg s = n - 2`, and
+  -- `0 = L(s p_n) = L(((X - a) s)²) > 0`
   intro i j hij
   by_contra hne
   set s := ∏ k ∈ (univ.erase i).erase j, (X - C (x k))

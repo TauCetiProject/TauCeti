@@ -156,6 +156,8 @@ squares.
 
 * S. Bossoney and M. Troyanov, *A direct approach to Hermite interpolation*, arXiv:2607.17998,
   eqs. (4.3)–(4.4): the interpolation error of a Cauchy kernel.
+* W. Gautschi, *Orthogonal Polynomials: Computation and Approximation*, Oxford University Press,
+  2004, Theorems 1.45–1.46, pp. 21–23: exactness and positivity of interpolatory and Gauss rules.
 * J.-L. Lagrange, *Leçons élémentaires sur les mathématiques* (1795), Lecture V (Lagrange
   interpolation and residue identities).
 * L. Alpöge, `New.DiscreteSeries.sum_eval_div_sub_mul_eval_derivative_nodal` in
@@ -675,17 +677,18 @@ theorem apply_eq_sum_apply_basis_mul_eval (L : F[X] →ₗ[F] F) (hv : Set.InjOn
   refine sum_congr rfl fun i _ ↦ ?_
   rw [← smul_eq_C_mul, map_smul, smul_eq_mul, mul_comm]
 
-/-- **Positivity of the weights of a Gauss rule for a linear functional.** Let `L` be a linear
-functional on `F[X]`, positive on the squares of the nonzero polynomials of degree less than `#s`,
-and `v` injective on `s`. If `L` annihilates the products of
+/-- **Positivity of the weights of a Gauss rule for a linear functional** (compare Gautschi,
+Theorem 1.46). Let `L` be a linear functional on `F[X]`, positive on the squares of the nonzero
+polynomials of degree less than `#s`, and `v` injective on `s`. If `L` annihilates the products of
 `nodal s v` with the polynomials of degree less than `k`, where `#s ≤ k + 1`, then every weight
-`L (basis s v i)` is positive: it is `L (basis s v i * basis s v i)`. -/
+`L (basis s v i)` is positive. -/
 theorem apply_basis_pos [LT F] (L : F[X] →ₗ[F] F)
     (hv : Set.InjOn v s) {k : ℕ} (hL : ∀ r : F[X], r.natDegree < k → L (nodal s v * r) = 0)
     (hk : #s ≤ k + 1) (hpos : ∀ r : F[X], r ≠ 0 → r.natDegree < #s → 0 < L (r * r)) {i : ι}
     (hi : i ∈ s) : 0 < L (Lagrange.basis s v i) := by
   have hdeg := natDegree_basis hv hi
   have hs : 0 < #s := card_pos.2 ⟨i, hi⟩
+  -- the rule is exact for `basis s v i * basis s v i`, so the weight is `L` of this square
   have h := apply_eq_sum_apply_basis_mul_eval L hv hL
     (q := Lagrange.basis s v i * Lagrange.basis s v i)
     (natDegree_mul_le.trans_lt (by rw [hdeg]; omega))
