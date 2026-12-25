@@ -1099,19 +1099,10 @@ theorem continuous_map (g : B →+* C) (hg : Continuous g) : Continuous (map (p 
 
 /-- **A multiplicative map between tilts is determined by the zeroth coordinates of its values.** -/
 theorem monoidHom_ext {f g : uniformTilt p B →* uniformTilt p C}
-    (h : ∀ x, coeff p C 0 (f x) = coeff p C 0 (g x)) : f = g := by
-  -- `x⁽ⁿ⁾` is the zeroth coordinate of the `pⁿ`-th root `y` of `x`, and `f` and `g` commute with
-  -- `pⁿ`-th powers, so `(f x)⁽ⁿ⁾ = (f y)⁽⁰⁾ = (g y)⁽⁰⁾ = (g x)⁽ⁿ⁾`
-  refine MonoidHom.ext fun x ↦ ext fun n ↦ ?_
-  -- the `pⁿ`-th root of `x`, obtained by shifting its coordinates
-  let y : uniformTilt p B := mk (fun k ↦ coeff p B (k + n) x) fun k ↦ by
-    rw [Nat.add_right_comm]
-    exact coeff_pow_p x (k + n)
-  have hy : y ^ p ^ n = x := ext fun k ↦ by
-    rw [map_pow, coeff_mk, coeff_pow_p_pow]
-  have hz (z : uniformTilt p C) : coeff p C n (z ^ p ^ n) = coeff p C 0 z := by
-    rw [map_pow, ← coeff_pow_p_pow z 0 n, zero_add]
-  rw [← hy, map_pow f, map_pow g, hz, hz, h]
+    (h : ∀ x, coeff p C 0 (f x) = coeff p C 0 (g x)) : f = g :=
+  -- `uniformTilt p C` is the type synonym `Perfection C p` with the same multiplication, and the
+  -- inverse of Mathlib's `Perfection.liftMonoidHom` is composition with the zeroth coordinate
+  (Perfection.liftMonoidHom p (uniformTilt p B) C).symm.injective (MonoidHom.ext h)
 
 end Map
 
