@@ -1,21 +1,23 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Jin-Cheng Guu (jcguu95@gmail.com)
 -/
 module
+/- AI assistance: aided by Muse Spark and Codex. -/
 
 public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import Mathlib.CategoryTheory.Preadditive.Transfer
 
 /-!
 # Morphism spaces along a fully faithful linear functor
 
-A fully faithful `R`-linear functor identifies the morphism space `X ⟶ Y` with `F X ⟶ F Y` as
-`R`-modules. Mathlib supplies the `R`-linear map `CategoryTheory.Functor.mapLinearMap` and,
-separately, the inverse `CategoryTheory.Functor.preimage`; this file records the resulting
-`R`-linear isomorphism, which is what transports a dimension or a finiteness statement about a
-morphism space along the functor.
+A fully faithful additive functor into an `R`-linear category transfers the linear structure to
+its source and becomes linear for that structure. Consequently, a fully faithful `R`-linear
+functor identifies the morphism space `X ⟶ Y` with `F X ⟶ F Y` as `R`-modules. Mathlib supplies
+the forward and inverse maps; this file records both the transfer and the resulting linear
+isomorphism.
 -/
 
 public section
@@ -23,6 +25,62 @@ public section
 namespace CategoryTheory
 
 universe v v' u u' t
+
+namespace Linear
+
+variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
+  [Preadditive C] [Preadditive D] (R : Type t) [Semiring R] [CategoryTheory.Linear R D]
+  {F : C ⥤ D} [F.Additive] (hF : F.FullyFaithful)
+
+private noncomputable def fullyFaithfulHomAddEquiv (X Y : C) :
+    (X ⟶ Y) ≃+ (F.obj X ⟶ F.obj Y) where
+  toEquiv := hF.homEquiv
+  map_add' f g := by simp
+
+private theorem fullyFaithful_map_smul {X Y : C} (r : R) (f : X ⟶ Y) :
+    letI := (fullyFaithfulHomAddEquiv hF X Y).module R
+    F.map (r • f) = r • F.map f := by
+  let _ : Module R (X ⟶ Y) := (fullyFaithfulHomAddEquiv hF X Y).module R
+  exact ((fullyFaithfulHomAddEquiv hF X Y).linearEquiv R).map_smul r f
+
+/-- An additive fully faithful functor into an `R`-linear category transfers the linear structure
+to its source. -/
+@[instance_reducible]
+noncomputable def ofFullyFaithful : CategoryTheory.Linear R C where
+  homModule X Y := (fullyFaithfulHomAddEquiv hF X Y).module R
+  smul_comp X Y Z r f g := by
+    apply hF.map_injective
+    rw [F.map_comp,
+      fullyFaithful_map_smul R hF,
+      fullyFaithful_map_smul R hF,
+      F.map_comp,
+      CategoryTheory.Linear.smul_comp]
+  comp_smul X Y Z f r g := by
+    apply hF.map_injective
+    rw [F.map_comp,
+      fullyFaithful_map_smul R hF,
+      fullyFaithful_map_smul R hF,
+      F.map_comp,
+      CategoryTheory.Linear.comp_smul]
+
+end Linear
+
+namespace Functor.FullyFaithful
+
+variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
+  [Preadditive C] [Preadditive D] (R : Type t) [Semiring R] [CategoryTheory.Linear R D]
+  {F : C ⥤ D} [hadd : F.Additive] (hF : F.FullyFaithful)
+
+include hadd
+
+/-- The transferred linear structure makes the fully faithful functor linear. -/
+lemma linear_ofFullyFaithful :
+    letI : CategoryTheory.Linear R C := Linear.ofFullyFaithful R hF
+    F.Linear R := by
+  let _ : CategoryTheory.Linear R C := Linear.ofFullyFaithful R hF
+  exact ⟨fun f r ↦ Linear.fullyFaithful_map_smul R hF r f⟩
+
+end Functor.FullyFaithful
 
 variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D] [Preadditive C]
   [Preadditive D] (R : Type t) [Semiring R] [CategoryTheory.Linear R C]

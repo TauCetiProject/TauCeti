@@ -7,8 +7,8 @@ module
 /- AI assistance: aided by Muse Spark, Codex, Claude -/
 
 public import TauCeti.CategoryTheory.Endofunctor.Algebra.Linear
+public import TauCeti.CategoryTheory.Linear.FullyFaithful
 public import TauCeti.CategoryTheory.Monoidal.Mod.EndofunctorAlgebra
-public import Mathlib.CategoryTheory.Preadditive.Transfer
 
 /-!
 # Enrichment of modules in an action category
@@ -34,9 +34,12 @@ variable {C D : Type*} [Category* C] [MonoidalCategory C] [Category* D]
 instance preadditive : Preadditive (Mod D A) :=
   Preadditive.ofFullyFaithful (toEndofunctorAlgebraFullyFaithful A)
 
+/-- The fully faithful inclusion preserves the transferred addition. -/
+instance toEndofunctorAlgebra_additive : (toEndofunctorAlgebra (D := D) A).Additive :=
+  (toEndofunctorAlgebraFullyFaithful A).additive_ofFullyFaithful
+
 /-- The module forgetful functor preserves addition. -/
 instance forget_additive : (Mod.forget (D := D) A).Additive := by
-  let _ := (toEndofunctorAlgebraFullyFaithful (D := D) A).additive_ofFullyFaithful
   rw [← toEndofunctorAlgebra_comp_forget]
   infer_instance
 
@@ -76,33 +79,13 @@ instance forget_additive : (Mod.forget (D := D) A).Additive := by
 
 variable (R : Type*) [Semiring R] [Linear R D] [(actionLeft D A).Linear R]
 
-/-- The inclusion is an additive equivalence on each hom space. -/
-def toEndofunctorAlgebraHomAddEquiv (M N : Mod D A) :
-    (M ⟶ N) ≃+ ((toEndofunctorAlgebra A).obj M ⟶ (toEndofunctorAlgebra A).obj N) where
-  toEquiv := (toEndofunctorAlgebraFullyFaithful A).homEquiv
-  map_add' f g := by
-    let _ := (toEndofunctorAlgebraFullyFaithful (D := D) A).additive_ofFullyFaithful
-    exact (toEndofunctorAlgebra A).map_add
-
-private theorem transported_map_smul {M N : Mod D A} (r : R) (f : M ⟶ N) :
-    letI := (toEndofunctorAlgebraHomAddEquiv A M N).module R
-    (toEndofunctorAlgebra A).map (r • f) = r • (toEndofunctorAlgebra A).map f := by
-  let _ := (toEndofunctorAlgebraHomAddEquiv A M N).module R
-  exact (toEndofunctorAlgebraHomAddEquiv A M N).linearEquiv R |>.map_smul r f
-
 /-- Modules inherit scalar-linear hom spaces from algebras over the action endofunctor. -/
-instance linear : Linear R (Mod D A) where
-  homModule M N := (toEndofunctorAlgebraHomAddEquiv A M N).module R
-  smul_comp _ _ _ r f g := by
-    apply (toEndofunctorAlgebraFullyFaithful A).map_injective
-    simp only [Functor.map_comp, transported_map_smul, Linear.smul_comp]
-  comp_smul _ _ _ f r g := by
-    apply (toEndofunctorAlgebraFullyFaithful A).map_injective
-    simp only [Functor.map_comp, transported_map_smul, Linear.comp_smul]
+instance linear : Linear R (Mod D A) :=
+  Linear.ofFullyFaithful R (toEndofunctorAlgebraFullyFaithful A)
 
 /-- The fully faithful functor to algebras over the action endofunctor is linear. -/
-instance toEndofunctorAlgebra_linear : (toEndofunctorAlgebra (D := D) A).Linear R where
-  map_smul f r := by exact transported_map_smul A R r f
+instance toEndofunctorAlgebra_linear : (toEndofunctorAlgebra (D := D) A).Linear R :=
+  (toEndofunctorAlgebraFullyFaithful A).linear_ofFullyFaithful R
 
 /-- The module forgetful functor preserves scalar multiplication. -/
 instance forget_linear : (Mod.forget (D := D) A).Linear R := by
