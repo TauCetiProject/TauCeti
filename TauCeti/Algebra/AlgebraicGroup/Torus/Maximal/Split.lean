@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Bas
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CharacterLattice
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Lattice
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
