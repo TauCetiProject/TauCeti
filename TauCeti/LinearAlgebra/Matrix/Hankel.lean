@@ -65,6 +65,8 @@ coefficient `a 0` does not appear, is `hankelDet (fun k => a (k + 1)) n`.
   value `L_m (p_ξ * p_η)` of the Riesz functional, for the polynomials `p_ξ = ∑_{i<n} ξᵢ Xⁱ`.
 * `TauCeti.rieszFunctional_mul_X_pow`: multiplying by `X ^ i` shifts the sequence,
   `L_m (p * X ^ i) = L_{m (· + i)} p`.
+* `TauCeti.rieszFunctional_rieszFunctional_mul_X_pow`: the Riesz functional of the localized
+  sequence `k ↦ L_m (q * X ^ k)` is `p ↦ L_m (q * p)`.
 * `TauCeti.rieszFunctional_mul_eq_zero_of_forall_X_pow`: a Riesz functional vanishing on every
   `q * X ^ i` vanishes on all multiples of `q`.
 * `TauCeti.hankelDet_eq_zero_of_recurrence`: if `m` satisfies a linear recurrence of order `r`,
@@ -373,6 +375,12 @@ theorem rieszFunctional_mul_X_pow (m : ℕ → R) (p : R[X]) (i : ℕ) :
   | monomial k a =>
     rw [← monomial_one_right_eq_X_pow, monomial_mul_monomial, mul_one, rieszFunctional_monomial,
       rieszFunctional_monomial]
+
+/-- The Riesz functional of the localized sequence `k ↦ L_m (q * X ^ k)` is `p ↦ L_m (q * p)`. -/
+@[simp]
+theorem rieszFunctional_rieszFunctional_mul_X_pow (m : ℕ → R) (q p : R[X]) :
+    rieszFunctional (fun k => rieszFunctional m (q * X ^ k)) p = rieszFunctional m (q * p) :=
+  LinearMap.congr_fun (rieszFunctional_moments ((rieszFunctional m).comp (LinearMap.mulLeft R q))) p
 
 /-- If the Riesz functional of `m` vanishes on `q * X ^ i` for every `i`, then it vanishes on
 every multiple of `q`. -/
