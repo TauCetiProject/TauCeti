@@ -69,6 +69,22 @@ theorem evariance_eq_lintegral_descFactorial_two_of_offspringMean_eq_one {ν : M
     lintegral_add_left (by fun_prop), ← Measure.offspringMean_def, hmean] at h
   exact ((ENNReal.add_left_inj (by simp : (1 : ℝ≥0∞) ≠ ∞)).mp h).symm
 
+/-- For a mean-one law with a second moment, the second factorial moment, read in `𝕜 = ℝ` or `ℂ`,
+is the variance. -/
+private theorem integral_descFactorial_two_of_offspringMean_eq_one {𝕜 : Type*} [RCLike 𝕜]
+    {ν : Measure ℕ} [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1)
+    (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
+    ∫ k, (k.descFactorial 2 : 𝕜) ∂ν = (Var[(fun k : ℕ ↦ (k : ℝ)); ν] : 𝕜) := by
+  have hm := integral_natCast_eq_one_of_offspringMean_eq_one hmean
+  have he (k : ℕ) : (k.descFactorial 2 : ℝ) = (k : ℝ) ^ 2 - k := by
+    rw [Nat.cast_descFactorial_two]
+    ring
+  have hreal : ∫ k, (k.descFactorial 2 : ℝ) ∂ν = Var[(fun k : ℕ ↦ (k : ℝ)); ν] := by
+    simp only [he, variance_eq_sub hν, Pi.pow_apply, hm, one_pow]
+    rw [integral_sub hν.integrable_sq (integrable_natCast_of_offspringMean_eq_one hmean), hm]
+  rw [← hreal, ← integral_ofReal]
+  simp only [RCLike.ofReal_natCast]
+
 /-- A mean-one offspring law has extended variance zero exactly when it is the point mass at one. -/
 theorem evariance_eq_zero_iff_of_offspringMean_eq_one {ν : Measure ℕ}
     [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1) :
@@ -177,24 +193,12 @@ theorem _root_.MeasureTheory.Measure.tendsto_inv_one_sub_integral_pow_sub_inv_on
     Tendsto (fun w : 𝕜 ↦ (1 - ∫ k, w ^ k ∂ν)⁻¹ - (1 - w)⁻¹)
       (𝓝[Metric.closedBall 0 1 \ {1}] 1)
       (𝓝 ((Var[(fun k : ℕ ↦ (k : ℝ)); ν] : 𝕜) / 2)) := by
-  have hk := integrable_natCast_of_offspringMean_eq_one hmean
-  have hm := integral_natCast_eq_one_of_offspringMean_eq_one hmean
-  have hL2 : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν :=
-    (evariance_lt_top_iff_memLp hk.aestronglyMeasurable).mp hvar.lt_top
-  -- The second factorial moment is the variance, since the mean is one.
-  have hfact : (∫ k, (k.descFactorial 2 : 𝕜) ∂ν) = (Var[(fun k : ℕ ↦ (k : ℝ)); ν] : 𝕜) := by
-    have hreal : ∫ k, (k.descFactorial 2 : ℝ) ∂ν = Var[(fun k : ℕ ↦ (k : ℝ)); ν] := by
-      have he (k : ℕ) : (k.descFactorial 2 : ℝ) = (k : ℝ) ^ 2 - k := by
-        rw [Nat.cast_descFactorial_two]
-        ring
-      simp only [he, variance_eq_sub hL2, Pi.pow_apply, hm, one_pow]
-      rw [integral_sub hL2.integrable_sq hk, hm]
-    rw [← hreal, ← integral_ofReal]
-    simp only [RCLike.ofReal_natCast]
+  have hL2 : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν := (evariance_lt_top_iff_memLp
+    (integrable_natCast_of_offspringMean_eq_one hmean).aestronglyMeasurable).mp hvar.lt_top
   have hm' := integral_natCast_rclike_eq_one_of_offspringMean_eq_one (𝕜 := 𝕜) hmean
   -- With `q w = (f w - w) / (1 - w) ^ 2`, the reciprocal defect is `q w / (1 - (1 - w) q w)`.
   have hq := Measure.tendsto_integral_pow_quadratic_nhdsWithin_one (𝕜 := 𝕜) hL2.integrable_sq
-  rw [hfact] at hq
+  rw [integral_descFactorial_two_of_offspringMean_eq_one hmean hL2] at hq
   have hw : Tendsto (fun w : 𝕜 ↦ 1 - w) (𝓝[Metric.closedBall 0 1 \ {1}] 1) (𝓝 0) := by
     simpa using (tendsto_const_nhds.sub tendsto_id : Tendsto (fun w : 𝕜 ↦ 1 - w) (𝓝 1) _).mono_left
       nhdsWithin_le_nhds

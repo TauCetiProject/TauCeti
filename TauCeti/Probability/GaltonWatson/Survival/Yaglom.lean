@@ -34,8 +34,6 @@ estimate the characteristic functions converge to that of the exponential law of
 * `MeasureTheory.Measure.tendsto_inv_one_sub_iterate_integral_pow_div`: for a mean-one offspring
   law of finite variance and points `w n ≠ 1` of the closed unit disc tending to `1`,
   `((1 - f^[n] (w n))⁻¹ - (1 - w n)⁻¹) / n → σ² / 2`.
-* `MeasureTheory.Measure.IsGaltonWatson.integral_pow_cond_pos`: the generating function of `Z n`
-  given `Z n > 0` is `(f^[n] w - f^[n] 0) / (1 - f^[n] 0)`, for every offspring law.
 * `MeasureTheory.Measure.IsGaltonWatson.tendsto_charFun_cond_pos`: the characteristic functions
   of `Z n / n` given `Z n > 0` converge to that of the exponential law of rate `2 / σ²`.
 * `MeasureTheory.Measure.IsGaltonWatson.yaglom`: Yaglom's limit law.
@@ -171,47 +169,6 @@ section Process
 
 variable {Ω : Type*} [MeasurableSpace Ω] {Z : ℕ → Ω → ℕ} {μ : Measure Ω}
 
--- Since `0 ^ Z n` is the indicator of extinction, `v ^ Z n - 0 ^ Z n` is `v ^ Z n` on survival.
-private theorem IsGaltonWatson.setIntegral_pow_pos (h : IsGaltonWatson ν Z μ) (n : ℕ) {v : 𝕜}
-    (hv : ‖v‖ ≤ 1) :
-    ∫ ω in {ω | 0 < Z n ω}, v ^ Z n ω ∂μ =
-      (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] v - (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] 0 := by
-  have := h.isProbabilityMeasure
-  have hZ := (h.hasLaw n).aemeasurable
-  have hA : NullMeasurableSet {ω | 0 < Z n ω} μ := hZ.nullMeasurable measurableSet_Ioi
-  rw [← h.integral_pow_eq_iterate n hv, ← h.integral_pow_eq_iterate n (w := (0 : 𝕜)) (by simp),
-    ← integral_sub (integrable_pow_of_norm_le_one hZ hv)
-      (integrable_pow_of_norm_le_one hZ (by simp)), ← integral_indicator₀ hA]
-  refine integral_congr_ae (.of_forall fun ω ↦ ?_)
-  rcases (Z n ω).eq_zero_or_pos with h0 | h0
-  · simp [h0]
-  · simp [h0, h0.ne']
-
-/-- The probability that a Galton–Watson process survives to generation `n` is `1 - f^[n] 0`,
-read in `𝕜 = ℝ` or `ℂ` with the generating function `f w = ∫ k, w ^ k ∂ν` of `𝕜`. -/
-private theorem IsGaltonWatson.ofReal_measureReal_pos (h : IsGaltonWatson ν Z μ) (n : ℕ) :
-    (μ.real {ω | 0 < Z n ω} : 𝕜) = 1 - (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] 0 := by
-  have hone : (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] 1 = 1 := Function.iterate_fixed (by simp) n
-  simpa [hone, RCLike.real_smul_eq_coe_mul] using h.setIntegral_pow_pos n (v := (1 : 𝕜)) (by simp)
-
-/-- On the closed unit disc of `𝕜 = ℝ` or `ℂ`, the generating function of generation `n` of a
-Galton–Watson process conditioned on survival to generation `n` is
-`(f^[n] w - f^[n] 0) / (1 - f^[n] 0)`, where `f w = ∫ k, w ^ k ∂ν` is the offspring generating
-function. If survival to generation `n` has probability zero, both sides are `0`. -/
-theorem IsGaltonWatson.integral_pow_cond_pos (h : IsGaltonWatson ν Z μ) (n : ℕ) {w : 𝕜}
-    (hw : ‖w‖ ≤ 1) :
-    ∫ ω, w ^ Z n ω ∂μ[|{ω | 0 < Z n ω}] =
-      ((fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] w - (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] 0) /
-        (1 - (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] 0) := by
-  rw [ProbabilityTheory.cond, integral_smul_measure, h.setIntegral_pow_pos n hw,
-    ← h.ofReal_measureReal_pos, ENNReal.toReal_inv, RCLike.real_smul_eq_coe_mul,
-    RCLike.ofReal_inv, div_eq_inv_mul, measureReal_def]
-
-private theorem IsGaltonWatson.isProbabilityMeasure_cond_pos (h : IsGaltonWatson ν Z μ)
-    (hm : ν.offspringMean ≠ 0) (n : ℕ) : IsProbabilityMeasure (μ[|{ω | 0 < Z n ω}]) :=
-  have := h.isProbabilityMeasure
-  cond_isProbabilityMeasure fun h0 ↦ hm (h.measure_pos_eq_zero_iff.mp h0).2
-
 private theorem IsGaltonWatson.aemeasurable_div_cond_pos (h : IsGaltonWatson ν Z μ) (n : ℕ) :
     AEMeasurable (fun ω ↦ (Z n ω : ℝ) / n) (μ[|{ω | 0 < Z n ω}]) :=
   (((measurable_of_countable (Nat.cast : ℕ → ℝ)).comp_aemeasurable
@@ -224,7 +181,9 @@ theorem IsGaltonWatson.tendsto_charFun_cond_pos (h : IsGaltonWatson ν Z μ)
     (hmean : ν.offspringMean = 1) (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h1 : ν {1} ≠ 1) (t : ℝ) :
     Tendsto (fun n : ℕ ↦ charFun ((μ[|{ω | 0 < Z n ω}]).map fun ω ↦ (Z n ω : ℝ) / n) t) atTop
       (𝓝 (charFun (expMeasure (2 / Var[(fun k : ℕ ↦ (k : ℝ)); ν])) t)) := by
-  have := h.isProbabilityMeasure_cond_pos (hmean.trans_ne one_ne_zero)
+  have := h.isProbabilityMeasure
+  have (n : ℕ) : IsProbabilityMeasure (μ[|{ω | 0 < Z n ω}]) := cond_isProbabilityMeasure fun h0 ↦
+    hmean.trans_ne one_ne_zero (h.measure_pos_eq_zero_iff.mp h0).2
   have hX := h.aemeasurable_div_cond_pos
   have hr : 0 < 2 / Var[(fun k : ℕ ↦ (k : ℝ)); ν] :=
     div_pos two_pos (variance_natCast_pos hmean hν h1)
@@ -253,8 +212,9 @@ theorem IsGaltonWatson.tendsto_charFun_cond_pos (h : IsGaltonWatson ν Z μ)
     ring_nf
   rw [charFun_apply_real, integral_map (hX n) (by fun_prop)]
   simp only [hint]
-  have hsurv := h.ofReal_measureReal_pos (𝕜 := ℂ) n
-  rw [RCLike.ofReal_eq_complex_ofReal] at hsurv
+  have hsurv : (μ.real {ω | 0 < Z n ω} : ℂ) = 1 - (fun z : ℂ ↦ ∫ k, z ^ k ∂ν)^[n] 0 := by
+    simpa [Function.iterate_fixed (f := fun z : ℂ ↦ ∫ k, z ^ k ∂ν) (x := 1) (by simp)] using
+      h.setIntegral_pow_pos n (w := (1 : ℂ)) (by simp)
   rw [h.integral_pow_cond_pos n (Complex.norm_exp_ofReal_mul_I _).le, ← hsurv, Pi.div_apply,
     mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr hn), one_sub_div hpos, hsurv]
   ring_nf
@@ -267,7 +227,9 @@ theorem IsGaltonWatson.yaglom (h : IsGaltonWatson ν Z μ) (hmean : ν.offspring
     (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h1 : ν {1} ≠ 1) (g : ℝ →ᵇ 𝕜) :
     Tendsto (fun n : ℕ ↦ ∫ ω, g ((Z n ω : ℝ) / n) ∂μ[|{ω | 0 < Z n ω}]) atTop
       (𝓝 (∫ x, g x ∂expMeasure (2 / Var[(fun k : ℕ ↦ (k : ℝ)); ν]))) := by
-  have := h.isProbabilityMeasure_cond_pos (hmean.trans_ne one_ne_zero)
+  have := h.isProbabilityMeasure
+  have (n : ℕ) : IsProbabilityMeasure (μ[|{ω | 0 < Z n ω}]) := cond_isProbabilityMeasure fun h0 ↦
+    hmean.trans_ne one_ne_zero (h.measure_pos_eq_zero_iff.mp h0).2
   have := isProbabilityMeasure_expMeasure (div_pos two_pos (variance_natCast_pos hmean hν h1))
   have hX := h.aemeasurable_div_cond_pos
   refine (tendstoInDistribution_iff_forall_integral_rclike_tendsto 𝕜 hX aemeasurable_id).mp

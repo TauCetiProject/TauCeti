@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Countable
 
 The left secants of the probability-generating function of a finite law converge at one to
 its extended first moment. When the first moment is finite, the normalized quadratic remainder
-approaches half the extended second factorial moment. 
+approaches half the extended second factorial moment.
 Within the closed unit disc of `ℝ` or `ℂ`, the generating function has the first moment as its
 derivative at one (`MeasureTheory.Measure.hasDerivWithinAt_integral_pow_one`), and with a second
 moment it has the corresponding quadratic expansion there
@@ -109,15 +109,14 @@ private theorem integrable_geometric (ν : Measure ℕ) [IsFiniteMeasure ν] {s 
   simpa only [Real.norm_eq_abs, abs_of_nonneg hnonneg] using
     geometric_le_inv_sub hs k
 
-private theorem integral_geometric_eq_secant (ν : Measure ℕ) [IsFiniteMeasure ν] {s : ℝ}
-    (hs : s ∈ Ico (0 : ℝ) 1) :
-    (∫ k, geometric s k ∂ν) = (pgf id ν 1 - pgf id ν s) / (1 - s) := by
-  have hp := integrable_pow_of_abs_le_one (μ := ν) (X := id) aemeasurable_id
-    (abs_le.mpr ⟨by linarith [hs.1], hs.2.le⟩)
-  apply (eq_div_iff (sub_ne_zero.mpr hs.2.ne')).2
-  rw [mul_comm, ← integral_const_mul]
-  simp only [geometric, mul_neg_geom_sum, pgf_def, one_pow, id_eq]
-  exact integral_sub (integrable_const _) hp
+private theorem integral_geometric_eq_secant {𝕜 : Type*} [RCLike 𝕜] (ν : Measure ℕ)
+    [IsFiniteMeasure ν] {s : 𝕜} (hs : ‖s‖ ≤ 1) (hs1 : s ≠ 1) :
+    ∫ k, geometric s k ∂ν = ((∫ k, (1 : 𝕜) ^ k ∂ν) - ∫ k, s ^ k ∂ν) / (1 - s) := by
+  have hp {z : 𝕜} (hz : ‖z‖ ≤ 1) : Integrable (fun k : ℕ ↦ z ^ k) ν :=
+    integrable_pow_of_norm_le_one aemeasurable_id' hz
+  rw [eq_div_iff (sub_ne_zero.mpr hs1.symm), mul_comm, ← integral_const_mul,
+    ← integral_sub (hp (by simp)) (hp hs)]
+  simp only [geometric, mul_neg_geom_sum, one_pow]
 
 /-- The nonnegative left secants of the PGF of a finite law converge to its extended mean. -/
 theorem tendsto_ofReal_pgf_secant_nhdsLT_one (ν : Measure ℕ) [IsFiniteMeasure ν] :
@@ -136,7 +135,8 @@ theorem tendsto_ofReal_pgf_secant_nhdsLT_one (ν : Measure ℕ) [IsFiniteMeasure
   have hint := integrable_geometric ν hs
   have hnonneg := geometric_nonneg (s := s) (by linarith [hs.1])
   rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall hnonneg),
-    integral_geometric_eq_secant ν hs]
+    integral_geometric_eq_secant ν ((abs_of_nonneg hs.1).trans_le hs.2.le) hs.2.ne]
+  simp only [pgf_def, id_eq]
 
 /-- The PGF of an offspring law of arbitrary finite mass has a finite left derivative at one
 exactly when its first moment is finite. The derivative is that moment. -/
@@ -152,7 +152,8 @@ theorem hasDerivWithinAt_pgf_one_iff (ν : Measure ℕ) [IsFiniteMeasure ν] (m 
   have hnonneg : ∀ᶠ s in 𝓝[<] (1 : ℝ),
       0 ≤ (pgf id ν 1 - pgf id ν s) / (1 - s) := by
     filter_upwards [eventually_left_one] with s hs
-    rw [← integral_geometric_eq_secant ν hs]
+    simp only [pgf_def, id_eq]
+    rw [← integral_geometric_eq_secant ν ((abs_of_nonneg hs.1).trans_le hs.2.le) hs.2.ne]
     exact integral_nonneg (geometric_nonneg (by linarith [hs.1]))
   constructor
   · intro hm
@@ -175,20 +176,17 @@ private theorem integrable_quadraticGeometric {ν : Measure ℕ}
       sum_le_sum fun j _ ↦ geometric_le_inv_sub hs j
     _ = (k : ℝ) * (1 - s)⁻¹ := by simp
 
-private theorem integral_quadraticGeometric_eq {ν : Measure ℕ} [IsFiniteMeasure ν]
-    (hk : Integrable (fun k : ℕ ↦ (k : ℝ)) ν) {s : ℝ} (hs : s ∈ Ico (-1 : ℝ) 1) :
-    (∫ k, quadraticGeometric s k ∂ν) =
-      (pgf id ν s - pgf id ν 1 + (∫ k : ℕ, (k : ℝ) ∂ν) * (1 - s)) / (1 - s) ^ 2 := by
-  have hp : Integrable (fun k : ℕ ↦ s ^ k) ν :=
-    integrable_pow_of_abs_le_one (μ := ν) (X := id) aemeasurable_id
-      (abs_le.mpr ⟨hs.1, hs.2.le⟩)
-  apply (eq_div_iff (pow_ne_zero _ (sub_ne_zero.mpr hs.2.ne'))).2
-  rw [mul_comm, ← integral_const_mul]
-  simp only [quadraticGeometric_mul_sq]
+private theorem integral_quadraticGeometric_eq {𝕜 : Type*} [RCLike 𝕜] {ν : Measure ℕ}
+    [IsFiniteMeasure ν] (hk : Integrable (fun k : ℕ ↦ (k : 𝕜)) ν) {s : 𝕜} (hs : ‖s‖ ≤ 1)
+    (hs1 : s ≠ 1) :
+    ∫ k, quadraticGeometric s k ∂ν =
+      ((∫ k, s ^ k ∂ν) - ν.real univ + (∫ k : ℕ, (k : 𝕜) ∂ν) * (1 - s)) / (1 - s) ^ 2 := by
+  have hp : Integrable (fun k : ℕ ↦ s ^ k) ν := integrable_pow_of_norm_le_one aemeasurable_id' hs
   have hsub : Integrable (fun k : ℕ ↦ s ^ k - 1) ν := hp.sub (integrable_const 1)
+  rw [eq_div_iff (pow_ne_zero _ (sub_ne_zero.mpr hs1.symm)), mul_comm, ← integral_const_mul]
+  simp only [quadraticGeometric_mul_sq]
   rw [integral_add hsub (hk.mul_const _), integral_sub hp (integrable_const _),
-    integral_mul_const]
-  simp only [pgf_def, id_eq, one_pow]
+    integral_mul_const, integral_const, RCLike.real_smul_eq_coe_mul, mul_one]
 
 /-- The probability-generating function lies above its tangent at one on `[-1, 1]`, when the
 first moment is finite. -/
@@ -199,9 +197,11 @@ theorem tangent_one_le_pgf {ν : Measure ℕ}
   · rcases hs.2.lt_or_eq with hs' | rfl
     · have hn := integral_nonneg (μ := ν) (f := quadraticGeometric s)
         (quadraticGeometric_nonneg hs.1)
-      rw [integral_quadraticGeometric_eq hk ⟨hs.1, hs'⟩] at hn
+      rw [integral_quadraticGeometric_eq hk (abs_le.mpr hs) hs'.ne] at hn
       have hnum := (le_div_iff₀ (sq_pos_of_pos (sub_pos.mpr hs'))).mp hn
-      simp only [zero_mul] at hnum
+      simp only [zero_mul, RCLike.ofReal_real_eq_id, id_eq] at hnum
+      rw [pgf_one, pgf_def]
+      simp only [id_eq]
       linarith
     · simp
   · have hp : ¬ Integrable (fun k : ℕ ↦ s ^ k) ν := by
@@ -247,7 +247,9 @@ theorem tendsto_ofReal_pgf_quadratic_nhdsLT_one {ν : Measure ℕ} [IsFiniteMeas
   have hnonneg := quadraticGeometric_nonneg (s := s) (by linarith [hs.1])
   rw [← ofReal_integral_eq_lintegral_ofReal (integrable_quadraticGeometric hk hs)
     (.of_forall hnonneg),
-    integral_quadraticGeometric_eq hk ⟨by linarith [hs.1], hs.2⟩]
+    integral_quadraticGeometric_eq hk ((abs_of_nonneg hs.1).trans_le hs.2.le) hs.2.ne]
+  simp only [pgf_one, RCLike.ofReal_real_eq_id, id_eq]
+  simp only [pgf_def, id_eq]
 
 private theorem eventually_norm_le_one_and_ne_one {𝕜 : Type*} [RCLike 𝕜] :
     ∀ᶠ w : 𝕜 in 𝓝[Metric.closedBall 0 1 \ {1}] 1, ‖w‖ ≤ 1 ∧ w ≠ 1 := by
@@ -269,13 +271,12 @@ theorem _root_.MeasureTheory.Measure.hasDerivWithinAt_integral_pow_one
       (.of_forall fun _ ↦ (measurable_of_countable _).aestronglyMeasurable)
       (eventually_norm_le_one_and_ne_one.mono fun w hw ↦ .of_forall (norm_geometric_le hw.1)) hν
       (.of_forall fun k ↦ ((continuous_geometric k).tendsto 1).mono_left nhdsWithin_le_nhds)
-  simp only [geometric, one_geom_sum] at hlim
+  have hone (k : ℕ) : geometric (1 : 𝕜) k = k := one_geom_sum k
+  simp only [hone] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_norm_le_one_and_ne_one] with w ⟨hw, hw1⟩
-  have hp {z : 𝕜} (hz : ‖z‖ ≤ 1) : Integrable (fun k : ℕ ↦ z ^ k) ν :=
-    integrable_pow_of_norm_le_one aemeasurable_id' hz
-  rw [slope_def_field, ← integral_sub (hp hw) (hp (by simp)), ← integral_div]
-  exact integral_congr_ae (.of_forall fun k ↦ by simp [geom_sum_eq hw1])
+  rw [integral_geometric_eq_secant ν hw hw1, slope_def_field, ← neg_sub (∫ k, w ^ k ∂ν),
+    ← neg_sub w, neg_div_neg_eq]
 
 /-- **Second-order expansion at one on the closed unit disc.** For a finite measure `ν` on `ℕ`
 with a second moment, the generating function `f w = ∫ k, w ^ k ∂ν` satisfies
@@ -305,11 +306,6 @@ theorem _root_.MeasureTheory.Measure.tendsto_integral_pow_quadratic_nhdsWithin_o
   simp only [quadraticGeometric_one, integral_div] at hlim
   refine hlim.congr' ?_
   filter_upwards [hball] with w ⟨hw, hw1⟩
-  have hp : Integrable (fun k : ℕ ↦ w ^ k) ν := integrable_pow_of_norm_le_one aemeasurable_id' hw
-  have hsub : Integrable (fun k : ℕ ↦ w ^ k - 1) ν := hp.sub (integrable_const 1)
-  rw [eq_div_iff (pow_ne_zero _ (sub_ne_zero.mpr hw1.symm)), mul_comm, ← integral_const_mul]
-  simp only [quadraticGeometric_mul_sq]
-  rw [integral_add hsub (hk.mul_const _), integral_sub hp (integrable_const _),
-    integral_mul_const, integral_const, RCLike.real_smul_eq_coe_mul, mul_one]
+  exact integral_quadraticGeometric_eq hk hw hw1
 
 end TauCeti.Probability
