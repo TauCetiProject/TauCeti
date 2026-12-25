@@ -9,14 +9,16 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Even
+import Mathlib.Data.Finset.CastCard
 import Mathlib.Tactic.Ring
 
 /-!
 # Off-diagonal sums and products
 
 Most results are stated for products in a commutative monoid and transferred to sums by
-`to_additive`; the additive forms are described below. The final two results concern quadratic
-sums in semirings and commutative rings.
+`to_additive`; the additive forms are described below. The final results concern quadratic sums in
+semirings and commutative rings, and sums in rings whose terms are constant away from one or two
+indices, or constant on and off the diagonal.
 
 The off-diagonal sum of `f : α → α → M` over a finite set `s` is
 `∑ i ∈ s, ∑ j ∈ s.erase i, f i j`: every ordered pair of distinct elements of `s` contributes
@@ -52,6 +54,10 @@ expands the square of a sum.
   the off-diagonal sum of the products.
 * `Finset.sum_sum_erase_mul_sub`: the change of an off-diagonal quadratic sum when one
   coordinate changes.
+* `Finset.sum_eq_add_mul_of_forall_ne`, `Finset.sum_eq_add_add_mul_of_forall_ne`: a sum whose
+  terms are constant away from one, or two, prescribed indices.
+* `Finset.sum_sum_eq_of_forall_ne`: a double sum whose diagonal and off-diagonal terms are each
+  constant.
 -/
 
 public section
@@ -212,5 +218,35 @@ theorem sum_sum_erase_mul_sub {α R : Type*} [DecidableEq α] [CommRing R] (s : 
     ring
   rw [sum_congr rfl h, sum_mul, ← sum_add_distrib]
   exact sum_congr rfl fun k hk ↦ by rw [hb k (mem_of_mem_erase hk) (ne_of_mem_erase hk)]; ring
+
+/-- A sum over `s` whose terms away from `a ∈ s` all equal `c` is the term at `a` plus
+`(#s - 1) c`. -/
+theorem sum_eq_add_mul_of_forall_ne {ι R : Type*} [NonAssocRing R] {s : Finset ι} {a : ι}
+    (ha : a ∈ s) {g : ι → R} {c : R} (h : ∀ x ∈ s, x ≠ a → g x = c) :
+    ∑ x ∈ s, g x = g a + ((#s : R) - 1) * c := by
+  classical
+  rw [← add_sum_erase s g ha,
+    sum_congr rfl fun x hx ↦ h x (mem_of_mem_erase hx) (ne_of_mem_erase hx), sum_const,
+    nsmul_eq_mul, cast_card_erase_of_mem ha]
+
+/-- A sum over `s` whose terms away from two distinct indices `a, b ∈ s` all equal `c` is the
+sum of the terms at `a` and `b` plus `(#s - 2) c`. -/
+theorem sum_eq_add_add_mul_of_forall_ne {ι R : Type*} [NonAssocRing R] {s : Finset ι} {a b : ι}
+    (ha : a ∈ s) (hb : b ∈ s) (hab : a ≠ b) {g : ι → R} {c : R}
+    (h : ∀ x ∈ s, x ≠ a → x ≠ b → g x = c) :
+    ∑ x ∈ s, g x = g a + g b + ((#s : R) - 2) * c := by
+  classical
+  have hb' : b ∈ s.erase a := mem_erase.2 ⟨hab.symm, hb⟩
+  rw [← add_sum_erase s g ha, sum_eq_add_mul_of_forall_ne hb' fun x hx hxb ↦
+      h x (mem_of_mem_erase hx) (ne_of_mem_erase hx) hxb,
+    cast_card_erase_of_mem ha, ← add_assoc, sub_sub, one_add_one_eq_two]
+
+/-- A double sum over `s` whose diagonal terms all equal `α` and whose off-diagonal terms all
+equal `β` is `#s (α + (#s - 1) β)`. -/
+theorem sum_sum_eq_of_forall_ne {ι R : Type*} [NonAssocRing R] {s : Finset ι} {f : ι → ι → R}
+    {α β : R} (hd : ∀ i ∈ s, f i i = α) (ho : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i j = β) :
+    ∑ i ∈ s, ∑ j ∈ s, f i j = #s * (α + ((#s : R) - 1) * β) := by
+  rw [sum_congr rfl fun i hi ↦ (sum_eq_add_mul_of_forall_ne hi fun j hj hji ↦
+      ho i hi j hj hji.symm).trans (by rw [hd i hi]), sum_const, nsmul_eq_mul]
 
 end Finset

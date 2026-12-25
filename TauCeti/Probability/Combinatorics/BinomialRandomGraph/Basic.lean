@@ -44,6 +44,9 @@ disjoint prescribed set are not.
 * `SimpleGraph.iIndepFun_mem_edgeSet_binomialRandom` — the edge indicators are independent;
 * `SimpleGraph.binomialRandom_setOf_subset_and_disjoint_edgeSet` — the finite pattern law
   `p ^ #A * (1 - p) ^ #B`;
+* `SimpleGraph.coe_image_mk_subset_edgeSet` and `SimpleGraph.disjoint_coe_image_mk_edgeSet` —
+  the pairs `s(u, x)` with `x ∈ X`, the typical sets `A` and `B` of such a pattern, are all edges,
+  or none is one, exactly when `u` is adjacent to all, or to none, of the vertices of `X`;
 * `SimpleGraph.binomialRandom_map_comap` — restriction along an injection, and
   `SimpleGraph.binomialRandom_map_restrictFin` — the initial windows of `G(ℕ, p)`;
 * `SimpleGraph.binomialRandom_setOf_comap_eq` — the probability of a prescribed induced graph;
@@ -79,6 +82,24 @@ theorem map_comap_map_fromEdgeSet_setBernoulli (G : SimpleGraph W)
     measurable_set_iff.2 fun i => measurable_set_mem (e.sym2Map i)
   rw [Measure.map_map (measurable_comap e) measurable_fromEdgeSet, hcomp,
     ← Measure.map_map measurable_fromEdgeSet hpre, map_preimage_setBernoulli, hedge]
+
+section Star
+
+variable [DecidableEq V] {G : SimpleGraph V} {u : V} {X : Finset V}
+
+/-- The pairs joining `u` to the vertices of `X` are all edges exactly when `u` is adjacent to
+every vertex of `X`. -/
+theorem coe_image_mk_subset_edgeSet :
+    (X.image (s(u, ·)) : Set (Sym2 V)) ⊆ G.edgeSet ↔ ∀ x ∈ X, G.Adj u x := by
+  simp [Set.subset_def]
+
+/-- No pair joining `u` to a vertex of `X` is an edge exactly when `u` is adjacent to no vertex
+of `X`. -/
+theorem disjoint_coe_image_mk_edgeSet :
+    Disjoint (X.image (s(u, ·)) : Set (Sym2 V)) G.edgeSet ↔ ∀ x ∈ X, ¬ G.Adj u x := by
+  simp [Set.disjoint_left]
+
+end Star
 
 section Countable
 
