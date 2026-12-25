@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.ToClass
 public import TauCeti.FieldTheory.FunctionField.Divisor.AffineModel
+public import TauCeti.FieldTheory.FunctionField.RiemannRoch.ClassNumber
 
 /-!
 # The points of a Weierstrass curve are the degree-zero divisor classes of its function field
@@ -28,6 +29,8 @@ points with that ideal class group gives the points as degree-zero divisor class
   infinity included, through its place.
 * `WeierstrassCurve.Affine.val_pointEquivDegreeZeroDivisorClass_sub`: the difference `R - S` of
   two points goes to the class of `(R) - (S)`.
+* `WeierstrassCurve.Affine.classNumber_eq_natCard_point`: the class number of `F(W)` is the number
+  of points of `W`, the point at infinity included.
 
 ## References
 
@@ -135,6 +138,17 @@ theorem val_pointEquivDegreeZeroDivisorClass_sub (R S : W.Point) :
   rw [map_sub, AddSubgroup.coe_sub, val_pointEquivDegreeZeroDivisorClass,
     val_pointEquivDegreeZeroDivisorClass, ← map_sub, sub_eq_add_neg,
     ← WeilDivisor.pointDifference_swap, WeilDivisor.pointDifference_add_pointDifference_cancel]
+
+omit [DecidableEq F] in
+/-- **The class number of `F(W)` is the number of points of `W`**, the point at infinity
+included: the points are the degree-zero divisor classes. Over a finite field both sides are the
+positive integer `#W(F)`; over an infinite field with infinitely many points both are the junk
+value `0` of `Nat.card`. -/
+theorem classNumber_eq_natCard_point :
+    Divisor.classNumber W.isFunctionField = Nat.card W.Point := by
+  classical
+  exact (Divisor.classNumber_def _).trans
+    (Nat.card_congr W.pointEquivDegreeZeroDivisorClass.toEquiv).symm
 
 end WeierstrassCurve.Affine
 
