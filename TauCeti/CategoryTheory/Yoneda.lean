@@ -335,12 +335,6 @@ open Opposite
 variable {C D : Type*} [Category* C] [Category* D] {L : C ⥤ D} [L.Full] {F : Dᵒᵖ ⥤ Type w}
   {X : C}
 
-omit [L.Full] in
-/-- On the image of `L`, pulling back the universal element is the given representation. -/
-private theorem map_map_op_homEquiv_id (R : (L.op ⋙ F).RepresentableBy X) {Z : C} (g : Z ⟶ X) :
-    F.map (L.map g).op (R.homEquiv (𝟙 X)) = R.homEquiv g := by
-  rw [R.homEquiv_eq g, Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op]
-
 /-- Let `L : C ⥤ D` be full and let `F` be a presheaf on `D` which is empty outside the essential
 image of `L`. If the restriction of `F` along `L` is represented by `X`, then its universal element,
 as an element of `F` at `L.obj X`, is universal for `F`. -/
@@ -348,6 +342,10 @@ theorem _root_.CategoryTheory.Functor.IsRepresentedBy.of_full
     (hF : ∀ Y, Nonempty (F.obj (op Y)) → L.essImage Y) (R : (L.op ⋙ F).RepresentableBy X) :
     F.IsRepresentedBy (X := L.obj X) (R.homEquiv (𝟙 X)) := by
   refine ⟨fun {Y} ↦ ?_⟩
+  -- on the image of `L`, the map is the given representation; `(L.op ⋙ F).map g.op` is
+  -- `F.map (L.map g).op` by definition
+  have key {Z : C} (g : Z ⟶ X) : F.map (L.map g).op (R.homEquiv (𝟙 X)) = R.homEquiv g :=
+    (R.homEquiv_eq g).symm
   -- an object receiving either side lies in the essential image of `L`
   have hY (y : F.obj (op Y)) : ∃ Z, Nonempty (L.obj Z ≅ Y) := hF Y ⟨y⟩
   constructor
@@ -355,15 +353,15 @@ theorem _root_.CategoryTheory.Functor.IsRepresentedBy.of_full
     obtain ⟨Z, ⟨e⟩⟩ := hY (F.map f.op (R.homEquiv (𝟙 X)))
     obtain ⟨g, hg⟩ := L.map_surjective (e.hom ≫ f)
     obtain ⟨g', hg'⟩ := L.map_surjective (e.hom ≫ f')
-    have : g = g' := R.homEquiv.injective <| (map_map_op_homEquiv_id R g).symm.trans <| .trans (by
+    have : g = g' := R.homEquiv.injective <| (key g).symm.trans <| .trans (by
       rw [hg, hg', op_comp, op_comp, Functor.map_comp_apply, Functor.map_comp_apply]
-      exact congrArg _ h) (map_map_op_homEquiv_id R g')
+      exact congrArg _ h) (key g')
     rw [← cancel_epi e.hom, ← hg, ← hg', this]
   · intro y
     obtain ⟨Z, ⟨e⟩⟩ := hY y
     refine ⟨e.inv ≫ L.map (R.homEquiv.symm (F.map e.hom.op y)), ?_⟩
     dsimp only
-    rw [op_comp, Functor.map_comp_apply, map_map_op_homEquiv_id]
+    rw [op_comp, Functor.map_comp_apply, key]
     -- the equivalence takes values in `(L.op ⋙ F).obj (op Z)`, which is `F.obj (op (L.obj Z))` by
     -- definition, so `rw` does not find `apply_symm_apply` here
     refine (congrArg _ (R.homEquiv.apply_symm_apply _)).trans ?_
@@ -392,7 +390,8 @@ theorem ofFull_homEquiv_apply (hF : ∀ Y, Nonempty (F.obj (op Y)) → L.essImag
 theorem ofFull_homEquiv_map (hF : ∀ Y, Nonempty (F.obj (op Y)) → L.essImage Y)
     (R : (L.op ⋙ F).RepresentableBy X) {Z : C}
     (g : Z ⟶ X) : (ofFull hF R).homEquiv (L.map g) = R.homEquiv g :=
-  (ofFull_homEquiv_apply hF R _).trans (map_map_op_homEquiv_id R g)
+  -- `(L.op ⋙ F).map g.op` is `F.map (L.map g).op` by definition
+  (ofFull_homEquiv_apply hF R _).trans (R.homEquiv_eq g).symm
 
 end OfFull
 
