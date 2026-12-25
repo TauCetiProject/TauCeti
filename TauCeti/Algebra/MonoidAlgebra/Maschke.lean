@@ -50,7 +50,7 @@ namespace TauCeti.MonoidAlgebra
 open scoped TensorProduct
 
 variable {R : Type*} [CommRing R] (Q : Type*) [DivisionRing Q] [Algebra R Q]
-  [Module.Flat R Q] {G : Type*} [Group G] [Finite G]
+  [Module.Flat R Q] {G : Type*} [Group G]
   {M N P : Type*} [AddCommGroup M] [Module R M] [Module (MonoidAlgebra R G) M]
   [IsScalarTower R (MonoidAlgebra R G) M]
   [AddCommGroup N] [Module R N] [Module (MonoidAlgebra R G) N]
@@ -61,11 +61,13 @@ variable {R : Type*} [CommRing R] (Q : Type*) [DivisionRing Q] [Algebra R Q]
 /-- **Short exact sequences of group-algebra modules split after a flat division-ring
 extension.** Let `Q` be a division ring that is a flat `R`-algebra and `G` a finite group whose
 order is nonzero in `Q`. For an exact sequence `0 → M → N → P → 0` of `R[G]`-modules, the scalar
-extension `N ⊗[R] Q` is `R[G]`-linearly isomorphic to `(M × P) ⊗[R] Q`. -/
+extension `N ⊗[R] Q` is `R[G]`-linearly isomorphic to `(M × P) ⊗[R] Q`. Finiteness of `G` is
+part of the condition on its order, as `Nat.card G = 0` for infinite `G`. -/
 theorem nonempty_tensor_linearEquiv_prod_of_exact [NeZero (Nat.card G : Q)]
     {f : M →ₗ[MonoidAlgebra R G] N} {g : N →ₗ[MonoidAlgebra R G] P}
     (hfg : Function.Exact f g) (hf : Function.Injective f) (hg : Function.Surjective g) :
     Nonempty ((N ⊗[R] Q) ≃ₗ[MonoidAlgebra R G] ((M × P) ⊗[R] Q)) := by
+  have : Finite G := Nat.finite_of_card_ne_zero (NeZero.of_neZero_natCast Q).out
   have := Fintype.ofFinite G
   -- `Q` is flat over `R`, so `0 → M ⊗ Q → N ⊗ Q → P ⊗ Q → 0` is exact.
   set f' := TensorProduct.AlgebraTensorModule.rTensor R Q f

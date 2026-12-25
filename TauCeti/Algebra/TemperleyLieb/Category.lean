@@ -377,6 +377,24 @@ theorem id_eq_diagBasis (X : TLCat R δ) :
     (𝟙 X : X ⟶ X) = diagBasis X X (PlanarMatching.nested X.as) :=
   hom_ext <| by simp
 
+/-- Composing a basis morphism with a transport of its top boundary transports the matching. -/
+@[simp]
+theorem diagBasis_comp_eqToHom (h : Y = Z)
+    (x : PlanarMatching (X.as + Y.as)) :
+    diagBasis X Y x ≫ eqToHom h =
+      diagBasis X Z (PlanarMatching.cast (congrArg (fun W : TLCat R δ => X.as + W.as) h) x) := by
+  subst h
+  simp
+
+/-- Composing a transport of the bottom boundary with a basis morphism transports the matching. -/
+@[simp]
+theorem eqToHom_comp_diagBasis (h : X = Y) (x : PlanarMatching (Y.as + Z.as)) :
+    eqToHom h ≫ diagBasis Y Z x =
+      diagBasis X Z
+        (PlanarMatching.cast (congrArg (fun W : TLCat R δ => W.as + Z.as) h.symm) x) := by
+  subst h
+  simp
+
 /-- Induction on morphisms of `TLCat R δ` along the diagram basis: a property of morphisms
 `X ⟶ Y` that holds on every basis morphism and is closed under `0`, addition and scalar
 multiplication holds for every morphism. -/
@@ -676,6 +694,14 @@ theorem cup_eq_diagBasis :
 
 theorem cap_eq_diagBasis :
     (cap : (of 2 : TLCat R δ) ⟶ of 0) = diagBasis (of 2) (of 0) TLDiagram.cap.matching := (rfl)
+
+/-- Every morphism `of 2 ⟶ of 0` is a multiple of the cap. -/
+theorem span_cap : Submodule.span R {(cap : (of 2 : TLCat R δ) ⟶ of 0)} = ⊤ := by
+  have : Subsingleton (PlanarMatching (2 + 0)) := PlanarMatching.subsingleton_of_le_two le_rfl
+  have h : Set.range (diagBasis (of 2 : TLCat R δ) (of 0)) = {cap} :=
+    (Set.subsingleton_range _).eq_singleton_of_mem ⟨TLDiagram.cap.matching, cap_eq_diagBasis.symm⟩
+  rw [← h]
+  exact (diagBasis (of 2 : TLCat R δ) (of 0)).span_eq
 
 @[simp]
 theorem linearize_map_cup :

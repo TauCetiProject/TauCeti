@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Homotopic
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.IncidenceSign
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.ProjectiveLine
-import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Orientation
+public import TauCeti.Geometry.Symplectic.Manifold.ExceptionalImage
+import Mathlib.Topology.Compactification.OnePoint.Sphere
+import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Generator
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.ProjectiveLine
 
 /-!
-# Embedded curves of `CP²` in the class of a line
+# Embedded curves of `CP²`: the class of a line and the exceptional spheres
 
 Taubes's count `Gr_J(A)` of embedded pseudoholomorphic curves of a closed symplectic four-manifold
 sums, over the configurations of disjoint embedded curves in the class `A` passing through
@@ -27,9 +31,7 @@ configuration space of `CP²`, for the actual embedded curves.
   (`TauCeti.ComplexProjectiveSpace.homologyClass_lineCurve_eq_lineHomologyClass`). On `CP²` a line
   has normal Chern number `1`, so `L · L = ±1` for every homological orientation of `CP²`
   (`TauCeti.ComplexProjectiveSpace.intersectionForm_lineHomologyClass_self_eq_one_or_eq_neg_one`).
-* **The class of a line generates `H₂(CP²; ℤ)`.** The group `H₂(CP²; ℤ)` is cyclic
-  (`TauCeti.ComplexProjectiveSpace.singularHomologyIso`), and a class of self-intersection `±1`
-  generates it, so every class is a multiple of `L`
+* **Degree.** Every class of `H₂(CP²; ℤ)` is a multiple of `L`
   (`TauCeti.ComplexProjectiveSpace.exists_eq_zsmul_lineHomologyClass`). The Fubini–Study
   form tames the complex structure, so the classes of embedded curves have positive area, and the
   class of every embedded curve is a positive multiple `d • L`
@@ -44,12 +46,33 @@ configuration space of `CP²`, for the actual embedded curves.
   and the weighted count through the points is the weight of the line, whatever the weights
   (`TauCeti.ComplexProjectiveSpace.pointConfigurationCount_lineHomologyClass`,
   `TauCeti.ComplexProjectiveSpace.exists_pointConfigurationCount_lineHomologyClass_eq`).
+* **The count is `1`.** Taubes weights a curve of multiplicity one by its incidence sign through
+  the points on it (`TauCeti.embeddedCurveIncidenceSign`). For a line of `CP²` through two distinct
+  points that sign is `1`
+  (`TauCeti.ComplexProjectiveSpace.embeddedCurveIncidenceSign_range_line_eq_one`), so with these
+  weights the count in the class `L` through two distinct points is `1`, not divided by the `2!`
+  orderings of the points
+  (`TauCeti.ComplexProjectiveSpace.pointConfigurationCount_lineHomologyClass_eq_one`).
+* **Exceptional spheres and good classes.** Taubes's count treats the embedded spheres of square
+  `-1`, the exceptional images `Exc_J` (`TauCeti.exceptionalImages`), separately, and calls a class
+  `A` good when `A · [S] ≥ -1` for each of them (`TauCeti.IsGoodClass`). Both depend on the
+  orientation through the intersection form. If `L · L = 1`, as for the complex orientation, an
+  embedded curve of class `d • L` has square `d² ≥ 1`, so `CP²` has no exceptional spheres and
+  every class is good
+  (`TauCeti.ComplexProjectiveSpace.`
+  `exceptionalImages_eq_empty_of_intersectionForm_lineHomologyClass_self_eq_one`,
+  `TauCeti.ComplexProjectiveSpace.isGoodClass_of_intersectionForm_lineHomologyClass_self_eq_one`).
+  If `L · L = -1`, as for the opposite orientation, the exceptional images are exactly the lines
+  (`TauCeti.ComplexProjectiveSpace.`
+  `exceptionalImages_eq_of_intersectionForm_lineHomologyClass_self_eq_neg_one`), and a class
+  `k • L` is good exactly when `k ≤ 1`, so that the class `2 • L` of a conic is not good
+  (`TauCeti.ComplexProjectiveSpace.`
+  `isGoodClass_iff_of_intersectionForm_lineHomologyClass_self_eq_neg_one`). Hence `CP²` has no
+  exceptional spheres exactly when `L · L = 1`
+  (`TauCeti.ComplexProjectiveSpace.exceptionalImages_eq_empty_iff`).
 
-This file does not define Taubes's count itself. Taubes weights an ordinary curve by its incidence
-sign through the points, and for a line of `CP²` through two distinct points that sign is `1`
-(`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`). So once the weight of
-the line is its incidence sign, the weighted count above is `1`, not divided by the `2!` orderings
-of the points.
+This file does not define Taubes's count for a general class: the weights of the curves of
+multiplicity above one do not enter the count in the class of a line.
 
 ## References
 
@@ -64,7 +87,7 @@ public section
 
 noncomputable section
 
-open Function Set Module TauCeti.SmoothAlmostComplexStructure
+open Bundle Function Set Module TauCeti.SmoothAlmostComplexStructure
 open scoped Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti.ComplexProjectiveSpace
@@ -107,33 +130,6 @@ theorem intersectionForm_lineHomologyClass_self_eq_one_or_eq_neg_one
       o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) = -1 := by
   obtain ⟨A, hA, -⟩ := exists_eq_map_coordinateLine (n := 1)
   simpa using intersectionForm_homologyClass_lineCurve_self_eq_one_or_eq_neg_one o hE hA
-
-/-- **The line class generates `H₂(CP²; ℤ)`.** Every class of `H₂(CP²; ℤ)` is an integral
-multiple of the line class: the group is cyclic, and the line class has self-intersection `±1`, so
-it is a generator. -/
-theorem exists_eq_zsmul_lineHomologyClass (x : secondHomology (ComplexProjectiveSpace 2)) :
-    ∃ k : ℤ, x = k • lineHomologyClass 1 := by
-  obtain ⟨o⟩ := nonempty_homologicalOrientation 2
-  have hE : finrank ℝ (Fin 2 → ℂ) = 4 := by
-    rw [finrank_real_of_complex, Module.finrank_fin_fun]
-  let e : secondHomology (ComplexProjectiveSpace 2) ≃ₗ[ℤ] ℤ :=
-    (singularHomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) (n := 2) (i := 1)
-      (by norm_num)).toLinearEquiv.trans ULift.moduleEquiv
-  -- Every class is a multiple of the generator `e⁻¹ 1`.
-  have hgen (y : secondHomology (ComplexProjectiveSpace 2)) : y = e y • e.symm 1 :=
-    e.injective <| by
-      rw [map_zsmul, LinearEquiv.apply_symm_apply, zsmul_eq_mul, Int.cast_id, mul_one]
-  obtain ⟨k, hL⟩ : ∃ k : ℤ, lineHomologyClass 1 = k • e.symm 1 := ⟨_, hgen _⟩
-  -- The self-intersection `k² (g · g)` of the line class is a unit, so `k = ±1`.
-  have hunit : IsUnit (k * (k * o.intersectionForm hE rfl (e.symm 1) (e.symm 1))) := by
-    have h := intersectionForm_lineHomologyClass_self_eq_one_or_eq_neg_one o hE
-    simp only [hL, map_zsmul, LinearMap.smul_apply, zsmul_eq_mul, Int.cast_id] at h
-    rcases h with h | h <;> rw [h] <;> simp
-  have hk : k * k = 1 := by
-    rcases Int.isUnit_iff.1 (isUnit_of_mul_isUnit_left hunit) with h | h <;> rw [h] <;> norm_num
-  refine ⟨e x * k, ?_⟩
-  conv_lhs => rw [hgen x]
-  rw [hL, smul_smul, mul_assoc, hk, mul_one]
 
 /-- An additive area on `H₂(CP²; ℤ)` positive on the classes of all embedded curves, and so on
 the line class. -/
@@ -263,10 +259,9 @@ theorem pointConfigurationCount_lineHomologyClass {R : Type*} [CommSemiring R]
 
 /-- **The weighted count of `CP²` in the line class through two distinct points.** Through two
 distinct points `y 0 ≠ y 1` of `CP²` there is a line, and the weighted count through the two points
-in the line class is the weight of that line with multiplicity one, whatever the weights. If the
-weight of the line is its incidence sign, which
-`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one` shows is `1`, then the
-count is `1`; this theorem does not itself choose those weights. -/
+in the line class is the weight of that line with multiplicity one, whatever the weights. With the
+incidence signs as weights the count is `1`
+(`TauCeti.ComplexProjectiveSpace.pointConfigurationCount_lineHomologyClass_eq_one`). -/
 theorem exists_pointConfigurationCount_lineHomologyClass_eq {R : Type*} [CommSemiring R]
     (w : Set (ComplexProjectiveSpace 2) → ℕ → R)
     {y : Fin 2 → ComplexProjectiveSpace 2} {pts : Set (ComplexProjectiveSpace 2) → Finset (Fin 2)}
@@ -281,7 +276,181 @@ theorem exists_pointConfigurationCount_lineHomologyClass_eq {R : Type*} [CommSem
   fin_cases i
   exacts [h0, h1]
 
+/-- **The incidence sign of the line of `CP²` through two points is `1`**, for the embedded curve
+of the line and two distinct points of the Riemann sphere, and for every smooth metric on `CP²`. The
+metric `g` is an explicit argument since `CP²` carries no preferred metric instance. -/
+theorem incidenceSign_lineCurve_eq_one
+    (g : RiemannianBundle (fun y : ComplexProjectiveSpace 2 ↦ TangentSpace 𝓘(ℝ, Fin 2 → ℂ) y))
+    (hg : IsContMDiffRiemannianBundle 𝓘(ℝ, Fin 2 → ℂ) ∞ (Fin 2 → ℂ)
+      (fun y : ComplexProjectiveSpace 2 ↦ TangentSpace 𝓘(ℝ, Fin 2 → ℂ) y))
+    (hE : finrank ℝ (Fin 2 → ℂ) = 4) (hA : Injective A) {ι : Type*} [Finite ι]
+    {x : ι → (lineCurve A hA).carrier} (hx : Injective x) (hcard : Nat.card ι = 2) :
+    (lineCurve A hA).incidenceSign hE x = 1 := by
+  have : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
+  have hdim : finrank ℝ ℂ = finrank ℝ (Fin 2 → ℂ) - finrank ℝ ℂ := by simp [hE]
+  -- The smooth embedding of the curve is the line embedding only propositionally, so the sign of
+  -- the line embedding is transported along that equality.
+  have key : ∀ f : SmoothEmbedding 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin 2 → ℂ) ∞ (OnePoint ℂ)
+      (ComplexProjectiveSpace 2), f = lineEmbedding A hA ∞ (by simp) →
+      ∀ hJ hf, f.normalIncidenceSign ℂ ℂ J₂ (by simp) hdim hJ hf x = 1 := by
+    rintro f rfl _ _
+    exact normalIncidenceSign_lineEmbedding_eq_one hA g hg hdim hx hcard
+  exact ((lineCurve A hA).incidenceSign_def hE x).trans
+    (key _ (lineCurve_toSmoothEmbedding hA) _ _)
+
+/-- **A line of `CP²` has incidence sign `1` through two distinct points of it**, as an embedded
+pseudoholomorphic image, for every smooth metric on `CP²`. -/
+theorem embeddedCurveIncidenceSign_range_line_eq_one
+    (g : RiemannianBundle (fun y : ComplexProjectiveSpace 2 ↦ TangentSpace 𝓘(ℝ, Fin 2 → ℂ) y))
+    (hg : IsContMDiffRiemannianBundle 𝓘(ℝ, Fin 2 → ℂ) ∞ (Fin 2 → ℂ)
+      (fun y : ComplexProjectiveSpace 2 ↦ TangentSpace 𝓘(ℝ, Fin 2 → ℂ) y))
+    (hE : finrank ℝ (Fin 2 → ℂ) = 4) (hA : Injective A) [Finite P] (hinj : Injective y)
+    (hcard : Nat.card P = 2) (hy : ∀ i, y i ∈ range (line A hA)) :
+    embeddedCurveIncidenceSign J₂ hE (range (line A hA)) y = 1 := by
+  choose x hx using hy
+  obtain rfl : line A hA ∘ x = y := funext hx
+  exact (embeddedCurveIncidenceSign_range hE (lineCurve A hA) x).trans
+    (incidenceSign_lineCurve_eq_one g hg hE hA hinj.of_comp hcard)
+
+/-- **Taubes's count of `CP²` in the line class through two points is `1`.** Let `y` be two distinct
+points of `CP²`, let `pts S` be the set of points on `S`, and let the weight `w S 1` of an image `S`
+with multiplicity one be its incidence sign through the points on it, for any smooth metric on
+`CP²`. Then the weighted count of the configurations of embedded pseudoholomorphic curves in the
+line class through the two points is `1`: the only configuration is the line through the points,
+and its sign is `1`. The count is not divided by the `2!` orderings of the points. The weights at
+higher multiplicities do not enter. -/
+theorem pointConfigurationCount_lineHomologyClass_eq_one {R : Type*} [CommRing R]
+    (g : RiemannianBundle (fun y : ComplexProjectiveSpace 2 ↦ TangentSpace 𝓘(ℝ, Fin 2 → ℂ) y))
+    (hg : IsContMDiffRiemannianBundle 𝓘(ℝ, Fin 2 → ℂ) ∞ (Fin 2 → ℂ)
+      (fun y : ComplexProjectiveSpace 2 ↦ TangentSpace 𝓘(ℝ, Fin 2 → ℂ) y))
+    (hE : finrank ℝ (Fin 2 → ℂ) = 4) (hinj : Injective y) (hcard : Nat.card P = 2)
+    (hpts : ∀ S i, i ∈ pts S ↔ y i ∈ S) {w : Set (ComplexProjectiveSpace 2) → ℕ → R}
+    (hw : ∀ S, w S 1 = (embeddedCurveIncidenceSign J₂ hE S fun i : pts S ↦ y i : SignType)) :
+    pointConfigurationCount Disjoint (embeddedCurveClass J₂) pts w
+        {S | IsEmbeddedPseudoholomorphicImage J₂ S} (lineHomologyClass 1) = 1 := by
+  obtain ⟨i, j, hij, huniv⟩ := Nat.card_eq_two_iff.1 hcard
+  obtain ⟨A, hA, hi, hj⟩ := exists_mem_range_line (hinj.ne hij)
+  have hy (k : P) : y k ∈ range (line A hA) := by
+    rcases huniv.symm ▸ mem_univ k with rfl | rfl
+    exacts [hi, hj]
+  -- Both points lie on the line, so the points on it are all the points.
+  have hcard' : Nat.card (pts (range (line A hA))) = 2 :=
+    (Nat.card_congr (Equiv.subtypeUnivEquiv fun k ↦ (hpts _ k).2 (hy k))).trans hcard
+  have hsign : embeddedCurveIncidenceSign J₂ hE (range (line A hA))
+      (fun i : pts (range (line A hA)) ↦ y i) = 1 :=
+    embeddedCurveIncidenceSign_range_line_eq_one g hg hE hA
+      (hinj.comp Subtype.val_injective) hcard' fun k ↦ hy k
+  rw [pointConfigurationCount_lineHomologyClass w hA hpts hy (hinj.ne hij), hw, hsign,
+    SignType.coe_one]
+
 end Points
+
+/-! ### Exceptional spheres and good classes -/
+
+section Exceptional
+
+variable (o : HomologicalOrientation (ComplexProjectiveSpace 2) (Fin 2 → ℂ) 4)
+  (hE : finrank ℝ (Fin 2 → ℂ) = 4)
+
+/-- The self-intersection of an embedded curve of `CP²` of class `d • L` is `d² (L · L)`. -/
+private theorem intersectionForm_embeddedCurveClass_self {S : Set (ComplexProjectiveSpace 2)}
+    {d : ℕ} (hS : embeddedCurveClass J₂ S = d • lineHomologyClass 1) :
+    o.intersectionForm hE rfl (embeddedCurveClass J₂ S) (embeddedCurveClass J₂ S) =
+      d * d * o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) := by
+  rw [hS, ← natCast_zsmul]
+  simp only [map_zsmul, LinearMap.smul_apply, zsmul_eq_mul, Int.cast_id, mul_assoc]
+
+/-- **`CP²` has no exceptional spheres when a line has square `1`.** If the line class has
+self-intersection `1`, as for the complex orientation, every embedded curve of `CP²` has a class
+`d • L` with `d > 0` (`TauCeti.ComplexProjectiveSpace.exists_pos_embeddedCurveClass_eq_nsmul`), of
+square `d² ≥ 1`, so no embedded sphere has square `-1`. -/
+theorem exceptionalImages_eq_empty_of_intersectionForm_lineHomologyClass_self_eq_one
+    (hL : o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) = 1) :
+    exceptionalImages J₂ (o.intersectionForm hE rfl) = ∅ :=
+  eq_empty_of_forall_notMem fun S hS ↦ by
+    obtain ⟨d, -, hd⟩ := exists_pos_embeddedCurveClass_eq_nsmul
+      (isEmbeddedPseudoholomorphicImage_of_mem_exceptionalImages hS)
+    have h := apply_self_eq_neg_one_of_mem_exceptionalImages hS
+    rw [intersectionForm_embeddedCurveClass_self o hE hd, hL, mul_one] at h
+    nlinarith
+
+/-- **Every class of `CP²` is good when a line has square `1`**, since there are no exceptional
+spheres (`TauCeti.ComplexProjectiveSpace.`
+`exceptionalImages_eq_empty_of_intersectionForm_lineHomologyClass_self_eq_one`). -/
+theorem isGoodClass_of_intersectionForm_lineHomologyClass_self_eq_one
+    (hL : o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) = 1)
+    (B : secondHomology (ComplexProjectiveSpace 2)) :
+    IsGoodClass J₂ (o.intersectionForm hE rfl) B := isGoodClass_iff.2 fun S hS ↦ by
+  simp [exceptionalImages_eq_empty_of_intersectionForm_lineHomologyClass_self_eq_one o hE hL] at hS
+
+/-- **The exceptional spheres of `CP²` are its lines when a line has square `-1`.** If the line
+class has self-intersection `-1`, as for the orientation opposite to the complex one, the
+exceptional images of `CP²` are exactly the lines. A line is an embedded sphere in the line class.
+Conversely an embedded curve of class `d • L` has square `-d²`, which is `-1` only for `d = 1`, and
+an embedded curve in the line class is the line through any two of its points
+(`TauCeti.ComplexProjectiveSpace.range_eq_range_line_of_homologyClass_eq`). -/
+theorem exceptionalImages_eq_of_intersectionForm_lineHomologyClass_self_eq_neg_one
+    (hL : o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) = -1) :
+    exceptionalImages J₂ (o.intersectionForm hE rfl) =
+      {S | ∃ (A : (Fin 2 → ℂ) →ₗ[ℂ] Fin 3 → ℂ) (hA : Injective A), S = range (line A hA)} := by
+  ext S
+  refine ⟨fun hS ↦ ?_, ?_⟩
+  · obtain ⟨⟨C, rfl, -⟩, hsq⟩ := mem_exceptionalImages.1 hS
+    obtain ⟨d, -, hd⟩ := exists_pos_embeddedCurveClass_eq_nsmul C.isEmbeddedPseudoholomorphicImage
+    rw [intersectionForm_embeddedCurveClass_self o hE hd, hL] at hsq
+    have hd1 : d = 1 := by nlinarith
+    -- The curve has the line class, so it is the line through two of its points.
+    obtain ⟨p, hp, q, hq, hpq⟩ := C.isEmbeddedPseudoholomorphicImage.infinite.nontrivial
+    obtain ⟨A, hA, hpA, hqA⟩ := exists_mem_range_line hpq
+    refine ⟨A, hA, range_eq_range_line_of_homologyClass_eq C hA ?_ hpq hp hq hpA hqA⟩
+    rw [← embeddedCurveClass_range, hd, hd1, one_smul,
+      homologyClass_lineCurve_eq_lineHomologyClass]
+  · rintro ⟨A, hA, rfl⟩
+    refine (lineCurve A hA).range_mem_exceptionalImages_iff.2
+      ⟨⟨onePointEquivSphereOfFinrankEq (by simp)⟩, ?_⟩
+    rw [homologyClass_lineCurve_eq_lineHomologyClass]
+    exact hL
+
+/-- **The good classes of `CP²` when a line has square `-1`.** If the line class `L` has
+self-intersection `-1`, a class `k • L` is good exactly when `k ≤ 1`: the exceptional images are
+the lines (`TauCeti.ComplexProjectiveSpace.`
+`exceptionalImages_eq_of_intersectionForm_lineHomologyClass_self_eq_neg_one`), and
+`(k • L) · L = -k`. In particular the class `2 • L` of a conic is not good. -/
+theorem isGoodClass_iff_of_intersectionForm_lineHomologyClass_self_eq_neg_one
+    (hL : o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) = -1)
+    {B : secondHomology (ComplexProjectiveSpace 2)} :
+    IsGoodClass J₂ (o.intersectionForm hE rfl) B ↔
+      ∃ k : ℤ, k ≤ 1 ∧ B = k • lineHomologyClass 1 := by
+  have hpair (k : ℤ) :
+      o.intersectionForm hE rfl (k • lineHomologyClass 1) (lineHomologyClass 1) = -k := by
+    simp only [map_zsmul, LinearMap.smul_apply, hL, zsmul_eq_mul, Int.cast_id, mul_neg, mul_one]
+  rw [isGoodClass_iff, exceptionalImages_eq_of_intersectionForm_lineHomologyClass_self_eq_neg_one
+    o hE hL]
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨k, rfl⟩ := exists_eq_zsmul_lineHomologyClass B
+    obtain ⟨A, hA, -⟩ := exists_eq_map_coordinateLine (n := 1)
+    have hk := h _ ⟨A, hA, rfl⟩
+    rw [embeddedCurveClass_range_line_eq_lineHomologyClass, hpair] at hk
+    exact ⟨k, by omega, rfl⟩
+  · rintro ⟨k, hk, rfl⟩ S ⟨A, hA, rfl⟩
+    rw [embeddedCurveClass_range_line_eq_lineHomologyClass, hpair]
+    omega
+
+/-- **`CP²` has no exceptional spheres exactly when a line has square `1`.** For each of the two
+homological orientations of `CP²` the line class has square `±1`; with square `1` there are no
+exceptional spheres, with square `-1` every line is one. -/
+theorem exceptionalImages_eq_empty_iff :
+    exceptionalImages J₂ (o.intersectionForm hE rfl) = ∅ ↔
+      o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) = 1 := by
+  refine ⟨fun h ↦ ?_,
+    exceptionalImages_eq_empty_of_intersectionForm_lineHomologyClass_self_eq_one o hE⟩
+  refine (intersectionForm_lineHomologyClass_self_eq_one_or_eq_neg_one o hE).resolve_right
+    fun hL ↦ ?_
+  obtain ⟨A, hA, -⟩ := exists_eq_map_coordinateLine (n := 1)
+  rw [exceptionalImages_eq_of_intersectionForm_lineHomologyClass_self_eq_neg_one o hE hL] at h
+  exact (Set.eq_empty_iff_forall_notMem.1 h) _ ⟨A, hA, rfl⟩
+
+end Exceptional
 
 end Plane
 

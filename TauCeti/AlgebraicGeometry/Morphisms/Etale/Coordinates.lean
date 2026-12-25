@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.FormallyEtale
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 
 /-!
 # Étale coordinates on an open of a scheme
@@ -35,10 +36,14 @@ requires; for `d` coordinates use `ULift (Fin d)`.
   homomorphisms with square-zero kernel.
 * `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.existsUnique_lift`: the lifting property of
   étale coordinates.
+* `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.baseChange`: étale coordinates pull back to
+  étale coordinates on a base change.
 * `AlgebraicGeometry.AffineSpace.isEtaleCoordinates_coord`: the standard coordinates of affine
   space are étale coordinates.
 * `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.mono`: étale coordinates restrict to étale
   coordinates on a smaller open.
+* `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.smoothOfRelativeDimension`: an open with `n`
+  étale coordinates is smooth of relative dimension `n`.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.exists_isEtaleCoordinates`: if `f` is smooth of
   relative dimension `d`, every point of `X` has an affine open neighbourhood with `d` étale
   coordinates.
@@ -114,6 +119,23 @@ theorem IsEtaleCoordinates.mono {f : X ⟶ S} {U V : X.Opens} {z : n → Γ(X, U
   rw [e]
   infer_instance
 
+/-- An open with `n` étale coordinates is smooth of relative dimension `n`: if `f` is locally of
+finite presentation, the morphism `U ⟶ 𝔸(n; S)` with coordinates `z` is étale. -/
+theorem IsEtaleCoordinates.smoothOfRelativeDimension [Finite n] {f : X ⟶ S}
+    [LocallyOfFinitePresentation f] {U : X.Opens} {z : n → Γ(X, U)}
+    (hz : f.IsEtaleCoordinates U z) : SmoothOfRelativeDimension (Nat.card n) (U.ι ≫ f) := by
+  have hg := AffineSpace.homOfVector_over (U.ι ≫ f) fun i ↦ U.topIso.inv (z i)
+  have := (isEtaleCoordinates_iff f U z).1 hz
+  have : LocallyOfFinitePresentation
+      (AffineSpace.homOfVector (U.ι ≫ f) (fun i ↦ U.topIso.inv (z i)) ≫ 𝔸(n; S) ↘ S) := by
+    rw [hg]; infer_instance
+  have := locallyOfFinitePresentation_of_comp
+    (AffineSpace.homOfVector (U.ι ≫ f) fun i ↦ U.topIso.inv (z i)) (𝔸(n; S) ↘ S)
+  have := TauCeti.AlgebraicGeometry.etale_of_formallyEtale
+    (AffineSpace.homOfVector (U.ι ≫ f) fun i ↦ U.topIso.inv (z i))
+  rw [← hg, ← zero_add (Nat.card n)]
+  infer_instance
+
 /-- The lifting property of étale coordinates `z` on `U`: let `ψ : C ⟶ C'` be a surjective ring
 homomorphism whose kernel has square zero, `y'` a `C'`-valued point of `X` that factors through `U`
 and lies over a `C`-valued point `t` of `S`, and `c i` lifts to `C` of the values of the `z i` at
@@ -170,6 +192,34 @@ theorem isEtaleCoordinates_iff_existsUnique_lift (f : X ⟶ S) (U : X.Opens) (z 
     fun l' ⟨hl₁, hl₂⟩ ↦ ?_⟩
   obtain ⟨h₂', h₃'⟩ := (AffineSpace.comp_homOfVector_ι_eq_iff f U z l' t c).1 hl₂
   exact (cancel_mono U.ι).1 (hu _ ⟨by rw [reassoc_of% hl₁], h₂', h₃'⟩)
+
+/-- **Base change of étale coordinates.** Étale coordinates `z` on an open `U` of `X` over `S`
+pull back to étale coordinates on the preimage of `U` in `X ×_S T`, over `T`. -/
+theorem IsEtaleCoordinates.baseChange {T : Scheme.{u}} {f : X ⟶ S} {U : X.Opens}
+    {z : n → Γ(X, U)} (hz : f.IsEtaleCoordinates U z) (s : T ⟶ S) :
+    (Limits.pullback.snd f s).IsEtaleCoordinates (Limits.pullback.fst f s ⁻¹ᵁ U)
+      fun i ↦ (Limits.pullback.fst f s).app U (z i) := by
+  refine (isEtaleCoordinates_iff_existsUnique_lift _ _ _).2 ?_
+  intro C C' ψ hψ hker y' t ht hy' c hc
+  have hc' (i : n) : ψ (c i) = (y' ≫ Limits.pullback.fst f s).sectionValue (z i) := by
+    rw [hc, sectionValue_comp]
+  have ht' : (y' ≫ Limits.pullback.fst f s) ≫ f = Spec.map ψ ≫ t ≫ s := by
+    rw [Category.assoc, Limits.pullback.condition, ← Category.assoc, ht, Category.assoc]
+  obtain ⟨y, ⟨hy₁, hy₂, hy₃⟩, hu⟩ := hz.existsUnique_lift ψ hψ hker
+    (y' ≫ Limits.pullback.fst f s) (t ≫ s) ht' (by rw [comp_preimage]; exact hy') c hc'
+  refine ⟨Limits.pullback.lift y t hy₂, ⟨?_, Limits.pullback.lift_snd _ _ _, fun i ↦ ?_⟩, ?_⟩
+  · refine Limits.pullback.hom_ext ?_ ?_
+    · rw [Category.assoc, Limits.pullback.lift_fst, hy₁]
+    · rw [Category.assoc, Limits.pullback.lift_snd, ht]
+  · rw [← sectionValue_comp, Limits.pullback.lift_fst, hy₃]
+  · rintro w ⟨hw₁, hw₂, hw₃⟩
+    refine Limits.pullback.hom_ext ?_ ?_
+    · rw [Limits.pullback.lift_fst]
+      refine hu (w ≫ Limits.pullback.fst f s) ⟨by rw [reassoc_of% hw₁], ?_, fun i ↦ ?_⟩
+      · rw [Category.assoc, Limits.pullback.condition, ← Category.assoc, hw₂]
+      · rw [sectionValue_comp]
+        exact hw₃ i
+    · rw [Limits.pullback.lift_snd, hw₂]
 
 end Scheme.Hom
 

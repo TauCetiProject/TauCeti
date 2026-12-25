@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.FundamentalChain
 public import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral
+import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.Exactness
+import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.Surjective
 import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
-import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Parametrization
 import TauCeti.Geometry.Manifold.Measure
 import TauCeti.Geometry.Manifold.Morse.Boundary.OneDimensional
@@ -24,12 +25,16 @@ with the Morse cochain complex through the integration map `I_t(ω)(p) = ∫_{W^
 degrees zero and one it is defined in every dimension
 (`TauCeti.MorseOrientation.wittenIntegralZero`, `TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne`)
 and satisfies the cochain identity `I_t (d_t g) = -(I_t g) ∘ ∂`
-(`TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne_wittenExtDerivₗ`). This file shows that on a
-compact connected oriented manifold `M` of dimension `1`, for every Morse function `f`, every
-adapted pseudo-gradient, all orientation data and every `t`, the map `I_t` is onto the Morse
-cochains of degree one, and a `1`-form `α` is `d_t`-exact exactly when `I_t α` is a Morse
-coboundary. Together these say that `I_t` induces a bijection from the cohomology of `d_t` in degree
-one onto real Morse cohomology of degree one; the map on cohomology itself is not constructed here.
+(`TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne_wittenExtDerivₗ`). In degree one it is onto
+the Morse cochains (`TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne_surjective`), and a
+`d_t`-closed form `α` is `d_t`-exact exactly when `I_t α` is a Morse coboundary
+(`TauCeti.IsAdaptedPseudoGradient.exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp`).
+In dimension `1` every `1`-form is `d_t`-closed and every Morse cochain of degree one is a cocycle,
+so `I_t` induces a bijection from the cohomology of `d_t` in degree one onto real Morse cohomology
+of degree one; the map on cohomology itself is not constructed here. This file identifies both with
+an integral: on a compact connected oriented manifold `M` of dimension `1`, for every Morse function
+`f`, every adapted pseudo-gradient, all orientation data and every `t`, the value of `I_t α` on the
+fundamental chain is `∫_M e^{t f} α`, and it vanishes exactly when `α` is `d_t`-exact.
 With the degree-zero statements of
 `TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.DegreeZero`, this is the comparison of
 the Witten complex with the Morse complex in dimension one, in both degrees.
@@ -48,25 +53,20 @@ the Witten complex with the Morse complex in dimension one, in both degrees.
   source (`TauCeti.IsAdaptedPseudoGradient.fundamentalSign_mul_trajectorySign_of_finrank_eq_one`).
 * **Exactness.** The form `α` is `d_t`-exact exactly when `e^{t f} α` is exact, which on a
   connected manifold means `∫_M e^{t f} α = 0`. So `α` is `d_t`-exact exactly when `I_t(α)([M]) = 0`
-  (`wittenIntegralOne_subtypeDomain_signedMorseFundamentalChain_eq_zero_iff_of_finrank_eq_one`), and
-  exactly when `I_t α` is a Morse coboundary
-  (`exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp_of_finrank_eq_one`): a coboundary
-  vanishes on the cycle `[M]`, and the converse is the cochain identity.
-* **Surjectivity.** The unstable manifold of a critical point `p` of index `1` is open. The Witten
-  integral of a form supported in it vanishes at the other critical points of index `1`
-  (`TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne_single_eq_zero_of_support_subset`), and at
-  `p` it is the integral over `M` up to the fundamental sign of `p`. So `I_t` is onto all Morse
-  cochains of degree one (`wittenIntegralOne_surjective_of_finrank_eq_one`).
-* **Morse cohomology of degree one.** Consequently a real Morse cochain of degree one is a
-  coboundary exactly when it vanishes on `[M]`
+  (`wittenIntegralOne_subtypeDomain_signedMorseFundamentalChain_eq_zero_iff_of_finrank_eq_one`).
+* **Surjectivity.** In every dimension, `I_t` is onto all Morse cochains of degree one under the
+  Morse–Smale condition (`TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne_surjective`), which
+  holds for every adapted pseudo-gradient in dimension `1`
+  (`TauCeti.IsAdaptedPseudoGradient.isMorseSmale_of_finrank_eq_one`).
+* **Morse cohomology of degree one.** Comparing the two criteria for exactness, a real Morse
+  cochain of degree one is a coboundary exactly when it vanishes on `[M]`
   (`exists_eq_comp_signedMorseBoundaryAt_iff_of_finrank_eq_one`): the coboundaries are the kernel
   of evaluation on `[M]`, so this evaluation is injective on Morse cohomology of degree one. This
   statement about the Morse complex is proved here through de Rham cohomology.
 
 Every compact manifold of dimension `1` is orientable, but orientability is a hypothesis of these
-theorems. The statements that involve the fundamental chain take an orientation `oM`, and the
-fundamental chain and fundamental signs use `oM` reindexed by `Fin 1 ≃ Fin (finrank ℝ E)`; the
-others assume the manifold `Orientable`.
+theorems: they take an orientation `oM`, and the fundamental chain and fundamental signs use `oM`
+reindexed by `Fin 1 ≃ Fin (finrank ℝ E)`.
 
 ## Main results
 
@@ -76,10 +76,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `I_t(α)([M]) = ∫_M e^{t f} α`.
 * `wittenIntegralOne_subtypeDomain_signedMorseFundamentalChain_eq_zero_iff_of_finrank_eq_one`: on a
   connected manifold, `I_t(α)([M]) = 0` exactly when `α` is `d_t`-exact.
-* `exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp_of_finrank_eq_one`: on a
-  connected manifold, `α` is `d_t`-exact exactly when `I_t α` is a Morse coboundary.
-* `wittenIntegralOne_surjective_of_finrank_eq_one`: every Morse cochain of degree one is a Witten
-  integral.
 * `exists_eq_comp_signedMorseBoundaryAt_iff_of_finrank_eq_one`: on a connected manifold, a Morse
   cochain of degree one is a coboundary exactly when it vanishes on the fundamental chain.
 
@@ -433,107 +429,6 @@ theorem wittenIntegralOne_subtypeDomain_signedMorseFundamentalChain_eq_zero_iff_
     exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms,
     mem_exactForms_iff_integralTopForm_eq_zero oM]
 
-include hE in
-/-- **Comparison in degree one: exactness.** On a compact connected orientable manifold of
-dimension `1`, for every Morse function, every adapted pseudo-gradient and all orientation data, a
-`1`-form `α` is exact for the Witten differential, `α = d_t g`, exactly when its Witten integral
-`I_t α` is a Morse coboundary `a ∘ ∂`. -/
-theorem exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp_of_finrank_eq_one
-    [Orientable 𝓘(ℝ, E) M] [PreconnectedSpace M] (t : ℝ) (α : SmoothForm 𝓘(ℝ, E) M ℝ 1) :
-    (∃ g, wittenExtDerivₗ f t 0 g = α) ↔
-      ∃ a, hX.wittenIntegralOne 𝔬 hf t α = a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ 0 := by
-  obtain ⟨oM⟩ := (Orientable.nonempty_orientation (I := 𝓘(ℝ, E)) (M := M)).map
-    (·.reindex (finCongr hE))
-  have hMS := hX.isMorseSmale_of_finrank_eq_one hf hE
-  constructor
-  · rintro ⟨g, rfl⟩
-    exact ⟨-𝔬.wittenIntegralZero t g, by
-      rw [wittenIntegralOne_wittenExtDerivₗ hMS, LinearMap.neg_comp]⟩
-  · rintro ⟨a, ha⟩
-    rw [← wittenIntegralOne_subtypeDomain_signedMorseFundamentalChain_eq_zero_iff_of_finrank_eq_one
-      (hX := hX) (𝔬 := 𝔬) (hf := hf) hE oM, ha,
-      LinearMap.comp_apply]
-    -- The fundamental chain is a cycle.
-    have hcyc : hX.signedMorseBoundaryAt 𝔬 hf ℤ 0
-        ((hX.signedMorseFundamentalChain 𝔬 (oM.reindex (finCongr hE.symm)) hf ℤ).subtypeDomain
-          fun p : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f p = 0 + 1) = 0 := by
-      rw [signedMorseBoundaryAt_subtypeDomain,
-        hMS.signedMorseBoundary_signedMorseFundamentalChain, Finsupp.subtypeDomain_zero]
-    rw [hcyc, map_zero]
-
-/-- The Witten integral of a `1`-form `α` for which `e^{t f} α` is supported in the unstable
-manifold of a critical point `p` of index `1` is, at `p`, the fundamental sign of `p` times the
-integral of `e^{t f} α` over `M`. -/
-private theorem wittenIntegralOne_single_eq_of_support_subset {t : ℝ}
-    {α : SmoothForm 𝓘(ℝ, E) M ℝ 1}
-    {p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1}}
-    (hα : Function.support (M := E [⋀^Fin 1]→L[ℝ] ℝ) (expSMulEquiv 1 f t α).val ⊆
-      hX.flow.unstableSet p.val.val) :
-    hX.wittenIntegralOne 𝔬 hf t α (Finsupp.single p 1) =
-      hX.fundamentalSign 𝔬 (oM.reindex (finCongr hE.symm)) p.val *
-        integralTopForm oM (expSMulEquiv 1 f t α).val := by
-  classical
-  have := hf.finite_criticalPoints.to_subtype
-  have : Fintype {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1} :=
-    Fintype.ofFinite _
-  set ε := (hX.fundamentalSign 𝔬 (oM.reindex (finCongr hE.symm)) p.val : ℝ)
-  have hε : ε * ε = 1 := fundamentalSign_mul_self (by rw [p.property, hE])
-  -- On the fundamental chain only the term of `p` survives.
-  have hchain : integralTopForm oM (expSMulEquiv 1 f t α).val =
-      ε * hX.wittenIntegralOne 𝔬 hf t α (Finsupp.single p 1) := by
-    rw [← wittenIntegralOne_subtypeDomain_signedMorseFundamentalChain_of_finrank_eq_one (hX := hX)
-        (𝔬 := 𝔬) (hf := hf) hE oM, LinearMap.apply_eq_sum_smul,
-      Finset.sum_eq_single p (fun p' _ hpp ↦ by
-        rw [wittenIntegralOne_single_eq_zero_of_support_subset
-          (hX.isMorseSmale_of_finrank_eq_one hf hE) hpp hα, smul_zero]) (by simp)]
-    simp [signedMorseFundamentalChain_apply, ε]
-  rw [hchain, ← mul_assoc, hε, one_mul]
-
-include hE in
-/-- **Comparison in degree one: surjectivity.** On a compact orientable manifold of dimension `1`,
-every integral Morse cochain `b` of degree one is the Witten integral `I_t α` of some `1`-form
-`α`. -/
-theorem wittenIntegralOne_surjective_of_finrank_eq_one [Orientable 𝓘(ℝ, E) M] (t : ℝ) :
-    Surjective (hX.wittenIntegralOne 𝔬 hf t) := by
-  classical
-  intro b
-  obtain ⟨oM⟩ := (Orientable.nonempty_orientation (I := 𝓘(ℝ, E)) (M := M)).map
-    (·.reindex (finCongr hE))
-  have := hf.finite_criticalPoints.to_subtype
-  have : Fintype {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1} :=
-    Fintype.ofFinite _
-  set ε := fun p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1} ↦
-    (hX.fundamentalSign 𝔬 (oM.reindex (finCongr hE.symm)) p.val : ℝ)
-  -- A form `ψ p` of integral one supported in the open unstable manifold of each `p`.
-  have hbump (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1}) :
-      ∃ ψ : SmoothForm 𝓘(ℝ, E) M ℝ 1,
-        Function.support (M := E [⋀^Fin 1]→L[ℝ] ℝ) ψ.val ⊆ hX.flow.unstableSet p.val.val ∧
-          integralTopForm oM ψ.val = 1 := by
-    obtain ⟨ψ, hψU, hψ⟩ := exists_compactlySupportedClosedForms_integralTopForm_eq_one oM
-      p.val.val ((hX.isOpen_unstableSet_of_manifoldMorseIndex_eq_finrank hf
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.val.property)
-        (by rw [p.property, hE])).mem_nhds (hX.mem_unstableSet_self p.val.property))
-    exact ⟨ψ.val, (subset_tsupport _).trans hψU, hψ⟩
-  choose ψ hψU hψ using hbump
-  -- The Witten integral of `e^{-t f} ψ p` is `ε_p` at `p` and `0` elsewhere.
-  have hφ (p) : expSMulEquiv 1 f t (expSMulEquiv 1 f (-t) (ψ p)) = ψ p := by
-    rw [← expSMulEquiv_symm, LinearEquiv.apply_symm_apply]
-  have hval (p p') : hX.wittenIntegralOne 𝔬 hf t (expSMulEquiv 1 f (-t) (ψ p))
-      (Finsupp.single p' 1) = if p' = p then ε p else 0 := by
-    split_ifs with hpp
-    · rw [hpp, wittenIntegralOne_single_eq_of_support_subset hE oM ((hφ p).symm ▸ hψU p), hφ,
-        hψ, mul_one]
-    · exact wittenIntegralOne_single_eq_zero_of_support_subset
-        (hX.isMorseSmale_of_finrank_eq_one hf hE) hpp ((hφ p).symm ▸ hψU p)
-  refine ⟨∑ p, (ε p * b (Finsupp.single p 1)) • expSMulEquiv 1 f (-t) (ψ p),
-    Finsupp.lhom_ext fun p' n ↦ ?_⟩
-  rw [← Finsupp.smul_single_one, map_zsmul, map_zsmul, map_sum, LinearMap.sum_apply]
-  congr 1
-  simp only [map_smul, LinearMap.smul_apply, hval, smul_eq_mul, mul_ite, mul_zero,
-    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  have hε : ε p' * ε p' = 1 := fundamentalSign_mul_self (by rw [p'.property, hE])
-  rw [mul_assoc, mul_comm (b _), ← mul_assoc, hε, one_mul]
-
 /-- **Degree-one Morse cohomology of a one-dimensional manifold.** On a compact connected manifold
 of dimension `1` oriented by `oM`, for every Morse function, every adapted pseudo-gradient and all
 orientation data, a real Morse cochain `b` of degree one is a coboundary `a ∘ ∂` exactly when it
@@ -544,13 +439,16 @@ theorem exists_eq_comp_signedMorseBoundaryAt_iff_of_finrank_eq_one
     (∃ a, b = a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ 0) ↔
       b ((hX.signedMorseFundamentalChain 𝔬 (oM.reindex (finCongr hE.symm)) hf ℤ).subtypeDomain
         fun p : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f p = 1) = 0 := by
-  have : Orientable 𝓘(ℝ, E) M := ⟨⟨oM.reindex (finCongr hE.symm)⟩⟩
-  -- Write `b` as a Witten integral and compare both sides with the exactness of the form.
-  obtain ⟨α, rfl⟩ :=
-    wittenIntegralOne_surjective_of_finrank_eq_one (hX := hX) (𝔬 := 𝔬) (hf := hf) hE 0 b
+  have hMS := hX.isMorseSmale_of_finrank_eq_one hf hE
+  -- Write `b` as a Witten integral and compare both sides with the exactness of the form, which is
+  -- closed because `M` has dimension `1`.
+  obtain ⟨α, rfl⟩ := wittenIntegralOne_surjective (𝔬 := 𝔬) (hf := hf) hMS 0 b
   rw [wittenIntegralOne_subtypeDomain_signedMorseFundamentalChain_eq_zero_iff_of_finrank_eq_one hE
       oM,
-    exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp_of_finrank_eq_one hE]
+    exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp hMS
+      (by
+        rw [wittenExtDerivₗ_zero]
+        exact LinearMap.mem_ker.1 (mem_ker_mextDerivₗ_of_finrank_le hE.le α))]
 
 end Comparison
 

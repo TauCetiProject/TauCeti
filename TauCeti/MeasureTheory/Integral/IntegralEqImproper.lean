@@ -21,10 +21,12 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 # Derivatives of improper tail integrals
 
 For an integrable function `f` on `(a, ∞)`, its tail integral `t ↦ ∫ s in Ioi t, f s`
-has strict derivative `-f t` at each `t > a` where `f` is continuous. If `f` is continuous on
-the whole ray, the derivative identity also gives a formula for every higher iterated
-derivative. These results apply to Banach-space-valued integrands and support differential
-closure arguments for improper integrals.
+has strict derivative `-f t` at each `t > a` where `f` is continuous. Likewise, for `f` integrable
+on `(-∞, a]`, the integral `t ↦ ∫ s in Iic t, f s` has strict derivative `f t` at each `t < a` where
+`f` is continuous (`MeasureTheory.IntegrableOn.hasStrictDerivAt_integral_Iic`). If `f` is continuous
+on the whole ray `(a, ∞)`, the derivative identity also gives a formula for every higher iterated
+derivative. These results apply to Banach-space-valued integrands and support differential closure
+arguments for improper integrals.
 
 For a real function `g` integrable on `(x, ∞)`, with tail integral
 `Ψ v = ∫ u in Ioi v, g u`, and `F` differentiable with continuous derivative `f`, the product
@@ -45,7 +47,10 @@ and its derivative `f'` on `(a, ∞)` are both integrable on `(a, ∞)`, then
 (`MeasureTheory.integral_Ioi_of_hasDerivAt_of_integrableOn`).
 
 For a compactly supported `C¹` map `u` on a real normed space, integrating its derivative along a
-ray from `w` recovers `-u w` (`HasCompactSupport.integral_Ioi_fderiv_apply_ray`). For a compactly
+ray from `w` in a nonzero direction recovers `-u w`
+(`HasCompactSupport.integral_Ioi_fderiv_apply_ray`). The integral of the norm of this derivative
+on a ray from the origin is uniformly bounded over all directions
+(`HasCompactSupport.exists_integral_Ioi_norm_fderiv_apply_ray_le`). For a compactly
 supported `C¹` function `ψ` on `ℝ`, the function `x ↦ x ψ' x` is integrable
 (`HasCompactSupport.integrable_id_mul_deriv`) and integration by parts gives `∫ x ψ' x = -∫ ψ`
 (`HasCompactSupport.integral_id_mul_deriv_eq_neg_integral`). Such a `ψ`, with values in a normed
@@ -190,6 +195,27 @@ point strictly inside the integrable ray. -/
 theorem deriv_integral_Ioi (hint : IntegrableOn f (Ioi a)) (hcont : ContinuousAt f t)
     (ht : a < t) : deriv (fun u ↦ ∫ s in Ioi u, f s) t = -f t :=
   (hint.hasDerivAt_integral_Ioi hcont ht).deriv
+
+/-- At a continuity point strictly inside an integrable ray `(-∞, a]`, the integral over
+`(-∞, u]` is strictly differentiable in `u` with derivative equal to the integrand. -/
+theorem hasStrictDerivAt_integral_Iic (hint : IntegrableOn f (Iic a)) (hcont : ContinuousAt f t)
+    (ht : t < a) : HasStrictDerivAt (fun u ↦ ∫ s in Iic u, f s) (f t) t := by
+  have hfinite : HasStrictDerivAt (fun u ↦ ∫ s in t..u, f s) (f t) t :=
+    integral_hasStrictDerivAt_right IntervalIntegrable.refl
+      (AEStronglyMeasurable.stronglyMeasurableAtFilter_of_mem
+        hint.aestronglyMeasurable (Iic_mem_nhds ht)) hcont
+  have heq : (fun u ↦ (∫ s in Iic t, f s) + ∫ s in t..u, f s) =ᶠ[𝓝 t]
+      (fun u ↦ ∫ s in Iic u, f s) := by
+    filter_upwards [Iic_mem_nhds ht] with u hu
+    rw [← integral_Iic_sub_Iic (hint.mono_set (Iic_subset_Iic.2 ht.le))
+      (hint.mono_set (Iic_subset_Iic.2 hu)), add_sub_cancel]
+  exact (hfinite.const_add (∫ s in Iic t, f s)).congr_of_eventuallyEq heq
+
+/-- At a continuity point strictly inside an integrable ray `(-∞, a]`, the integral over
+`(-∞, u]` has derivative in `u` equal to the integrand. -/
+theorem hasDerivAt_integral_Iic (hint : IntegrableOn f (Iic a)) (hcont : ContinuousAt f t)
+    (ht : t < a) : HasDerivAt (fun u ↦ ∫ s in Iic u, f s) (f t) t :=
+  (hint.hasStrictDerivAt_integral_Iic hcont ht).hasDerivAt
 
 /-- For a continuous integrand on an integrable ray, the derivative of order `n + 1` of its
 tail integral is the negated derivative of order `n` of the integrand at each interior point.
@@ -339,6 +365,8 @@ end MeasureTheory
 
 section Ray
 
+open MeasureTheory
+
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
@@ -359,6 +387,51 @@ theorem HasCompactSupport.integral_Ioi_fderiv_apply_ray {u : E → F}
   have h := hline.integral_Ioi_deriv_eq (f := fun r : ℝ => u (w + r • e))
     (hu.comp (by fun_prop : ContDiff ℝ 1 fun r : ℝ => w + r • e)) 0
   simpa only [hderiv, zero_smul, add_zero] using h
+
+omit [CompleteSpace F] in
+/-- For a compactly supported `C¹` map, the integral of the norm of the derivative
+along a ray from the origin is uniformly bounded over all directions. -/
+theorem HasCompactSupport.exists_integral_Ioi_norm_fderiv_apply_ray_le {φ : E → F}
+    (hc : HasCompactSupport φ) (hφ : ContDiff ℝ 1 φ) :
+    ∃ C : ℝ, ∀ z : E,
+      IntegrableOn (fun t : ℝ ↦ fderiv ℝ φ (t • z) z) (Ioi 0) ∧
+      (∫ t in Ioi (0 : ℝ), ‖fderiv ℝ φ (t • z) z‖) ≤ C := by
+  have hd := hφ.continuous_fderiv (by decide)
+  obtain ⟨B, hB⟩ := (hc.fderiv ℝ).exists_bound_of_continuous hd
+  obtain ⟨R, hR, hball⟩ := hc.isCompact.isBounded.subset_closedBall_lt 0 0
+  refine ⟨B * R, fun z ↦ ?_⟩
+  rcases eq_or_ne z 0 with rfl | hz
+  · have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB 0)
+    simp [mul_nonneg hB₀ hR.le]
+  have hz' := norm_pos_iff.mpr hz
+  let T := R / ‖z‖
+  have hT : 0 ≤ T := div_nonneg hR.le hz'.le
+  have hout {t : ℝ} (ht : T < t) : t • z ∉ tsupport φ := by
+    intro hm
+    have h := Metric.mem_closedBall.mp (hball hm)
+    rw [dist_zero_right, norm_smul, Real.norm_of_nonneg (hT.trans ht.le)] at h
+    exact (not_lt_of_ge h) ((div_lt_iff₀ hz').mp ht)
+  let f (t : ℝ) := fderiv ℝ φ (t • z) z
+  have hF : Continuous f :=
+    (hd.comp (continuous_id.smul continuous_const)).clm_apply continuous_const
+  let G := (Ioc 0 T).indicator (fun _ : ℝ ↦ B * ‖z‖)
+  have hG : Integrable G :=
+    (integrableOn_const (measure_Ioc_lt_top (a := 0) (b := T)).ne).integrable_indicator
+      measurableSet_Ioc
+  have hle : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), ‖f t‖ ≤ G t := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    by_cases h : t ≤ T
+    · rw [show G t = B * ‖z‖ from indicator_of_mem (show t ∈ Ioc 0 T from ⟨ht, h⟩) _]
+      exact ((fderiv ℝ φ (t • z)).le_opNorm z).trans (mul_le_mul_of_nonneg_right (hB _) hz'.le)
+    · simp [G, f, fderiv_of_notMem_tsupport ℝ (hout (lt_of_not_ge h)), h]
+  have hi : IntegrableOn f (Ioi 0) := hG.integrableOn.mono' hF.aestronglyMeasurable hle
+  refine ⟨hi, (integral_mono_ae hi.norm hG.integrableOn hle).trans ?_⟩
+  rw [MeasureTheory.integral_indicator measurableSet_Ioc,
+    Measure.restrict_restrict measurableSet_Ioc, inter_eq_left.mpr Ioc_subset_Ioi_self,
+    setIntegral_const, smul_eq_mul, Real.volume_real_Ioc_of_le hT, sub_zero]
+  dsimp [T]
+  apply le_of_eq
+  field_simp
 
 end Ray
 

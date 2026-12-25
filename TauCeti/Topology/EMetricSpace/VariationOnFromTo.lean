@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Topology.EMetricSpace.BoundedVariation
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # Distance controlled by cumulative variation
@@ -21,7 +22,9 @@ functions, continuity of cumulative variation is equivalent to continuity of the
 closed interval `[c, d] ⊆ s` on which the function is continuous, cumulative variation is continuous
 (`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`). On an interval `[c, x] ⊆ s`
 cumulative variation at `x` is its value at `c` plus the variation on `[c, x]`
-(`LocallyBoundedVariationOn.variationOnFromTo_eq_add_toReal_eVariationOn_Icc`).
+(`LocallyBoundedVariationOn.variationOnFromTo_eq_add_toReal_eVariationOn_Icc`). Between two points
+`x ≤ y` of `s` it increases by the variation on `s ∩ [x, y]`
+(`LocallyBoundedVariationOn.ofReal_variationOnFromTo_sub`).
 
 The file also records that cumulative variation only depends on the function on `s`
 (`variationOnFromTo.eq_of_eqOn`), and the antitone counterpart
@@ -179,14 +182,26 @@ namespace LocallyBoundedVariationOn
 variable {α X : Type*} [LinearOrder α] [TopologicalSpace X] [WeakPseudoEMetricSpace X]
   {f : α → X} {s : Set α}
 
+/-- The increase of the cumulative signed variation between two points `x` and `y` of `s` is the
+variation on `s ∩ [x, y]`; both sides vanish when `y < x`. -/
+theorem ofReal_variationOnFromTo_sub (hf : LocallyBoundedVariationOn f s)
+    {a x y : α} (ha : a ∈ s) (hx : x ∈ s) (hy : y ∈ s) :
+    ENNReal.ofReal (variationOnFromTo f s a y - variationOnFromTo f s a x) =
+      eVariationOn f (s ∩ Icc x y) := by
+  rcases le_or_gt x y with hxy | hyx
+  · rw [variationOnFromTo.sub_right hf ha hy hx, variationOnFromTo.eq_of_le _ _ hxy,
+      ENNReal.ofReal_toReal (hf x y hx hy)]
+  · rw [Icc_eq_empty_of_lt hyx, inter_empty, eVariationOn.subsingleton f subsingleton_empty,
+      ENNReal.ofReal_eq_zero, sub_nonpos]
+    exact variationOnFromTo.monotoneOn hf ha hy hx hyx.le
+
 /-- The extended distance between two values at ordered points of `s` is at most the increase of
 the cumulative signed variation between them. -/
 theorem edist_le_ofReal_variationOnFromTo_sub (hf : LocallyBoundedVariationOn f s)
     {a x y : α} (ha : a ∈ s) (hx : x ∈ s) (hy : y ∈ s) (hxy : x ≤ y) :
     edist (f x) (f y) ≤
       ENNReal.ofReal (variationOnFromTo f s a y - variationOnFromTo f s a x) := by
-  rw [variationOnFromTo.sub_right hf ha hy hx, variationOnFromTo.eq_of_le _ _ hxy,
-    ENNReal.ofReal_toReal (hf x y hx hy)]
+  rw [hf.ofReal_variationOnFromTo_sub ha hx hy]
   exact eVariationOn.edist_le f ⟨hx, le_rfl, hxy⟩ ⟨hy, hxy, le_rfl⟩
 
 /-- On an interval `[c, x] ⊆ s`, `c ≤ x`, the cumulative variation from `a ∈ s` at `x` is its value
@@ -335,23 +350,10 @@ theorem exists_lipschitzOnWith_comp_variationOnFromTo_eqOn
     ∃ g : ℝ → X,
       LipschitzOnWith 1 g (variationOnFromTo f s a '' s) ∧
       EqOn (g ∘ variationOnFromTo f s a) f s := by
-  let : Nonempty α := ⟨a⟩
-  let v := variationOnFromTo f s a
-  let ψ := v.invFunOn s
-  have hψ : MapsTo ψ (v '' s) s := (surjOn_image v s).mapsTo_invFunOn
-  have hvψ : RightInvOn ψ v (v '' s) := (surjOn_image v s).rightInvOn_invFunOn
-  have hbound {x y : α} (hx : x ∈ s) (hy : y ∈ s) :
-      dist (f x) (f y) ≤ |v x - v y| :=
-    hf.dist_le_abs_sub_variationOnFromTo ha hx hy
-  refine ⟨f ∘ ψ, LipschitzOnWith.mk_one ?_, ?_⟩
-  · intro u hu w hw
-    simpa only [Function.comp_apply, hvψ hu, hvψ hw, Real.dist_eq] using
-      hbound (hψ hu) (hψ hw)
-  · intro x hx
-    have hvx : v x ∈ v '' s := mem_image_of_mem v hx
-    have hdist := hbound (hψ hvx) hx
-    rw [hvψ hvx, sub_self, abs_zero] at hdist
-    exact dist_le_zero.mp hdist
+  have : Nonempty X := ⟨f a⟩
+  exact TauCeti.exists_lipschitzOnWith_image_of_dist_le fun x hx y hy ↦ by
+    rw [NNReal.coe_one, one_mul, Real.dist_eq]
+    exact hf.dist_le_abs_sub_variationOnFromTo ha hx hy
 
 end LocallyBoundedVariationOn
 

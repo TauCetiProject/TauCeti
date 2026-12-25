@@ -1,0 +1,276 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Trivial
+public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.RationalPoint.FixedField
+import TauCeti.CategoryTheory.Monoidal.Cartesian.LocalizedYoneda
+
+/-!
+# The group of points of an abelian variety
+
+For an abelian variety `A` over a field `K` and a commutative `K`-algebra `L`, the `L`-valued
+points of `A` are the morphisms `Spec L ⟶ A` over `Spec K`. They form a commutative group, written
+additively here as `A.Points L`. This is the group `A(L)` in which Mordell–Weil groups, Kummer
+quotients and the coefficients of the Galois cohomology of `A` are taken.
+
+The group is functorial in both arguments: a `K`-algebra homomorphism `L → M` induces
+`Points.map : A.Points L →+ A.Points M`, a homomorphism `φ : A ⟶ B` induces
+`Points.mapHom L φ : A.Points L →+ B.Points L`, and the two commute. The kernel of the map
+induced by `[n]` is the `n`-torsion subgroup `AddSubgroup.torsionBy (A.Points L) n`. The maps of
+torsion subgroups induced by `Points.map` and `Points.mapHom` are instances of
+`TauCeti.torsionByMap`.
+
+Points satisfy Galois descent in the following form: if `j : F → L` is a homomorphism of field
+extensions of `K` whose image is the set of elements fixed by a family `S` of endomorphisms of
+`L`, then a point of `A` over `L` comes from `F` exactly when it is fixed by `S`.
+
+## Main definitions
+
+* `AbelianVariety.Points`: the additive group `A(L)`.
+* `AbelianVariety.Points.map`: the map `A(L) → A(M)` of a `K`-algebra homomorphism `L → M`.
+* `AbelianVariety.Points.mapHom`: the map `A(L) → B(L)` of a homomorphism `A ⟶ B`.
+* `AbelianVariety.Points.baseChangeEquiv`: for a tower `K → L → M`, the points of `A.baseChange L`
+  over `M` are the points of `A` over `M`.
+
+## Main results
+
+* `AbelianVariety.Points.map_mapHom`: extension of scalars commutes with homomorphisms.
+* `AbelianVariety.Points.map_injective`: `A(L) → A(M)` is injective for `L` a field and `M`
+  nonzero.
+* `AbelianVariety.Points.mem_range_map_iff`: Galois descent for points.
+* `AbelianVariety.Points.ker_mapHom_mulBy`: the kernel of `[n]` on `A(L)` is the `n`-torsion.
+
+## References
+
+* J. S. Milne, *Arithmetic Duality Theorems*, I, §3 and §6.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry
+open scoped CategoryTheory.MonObj
+
+namespace TauCeti.AlgebraicGeometry.AbelianVariety
+
+open scoped Hom
+
+universe u
+
+variable {K : Type u} [Field K]
+
+/-- **The group `A(L)` of `L`-valued points** of an abelian variety `A` over `K`, for a
+commutative `K`-algebra `L`: the morphisms `Spec L ⟶ A` over `Spec K`, with the group law of `A`
+written additively. -/
+noncomputable abbrev Points (A : AbelianVariety K) (L : Type u) [CommRing L] [Algebra K L] :
+    Type u :=
+  Additive (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ A.toOver)
+
+namespace Points
+
+variable {A B C : AbelianVariety K} {L M N : Type u} [CommRing L] [Algebra K L]
+  [CommRing M] [Algebra K M] [CommRing N] [Algebra K N]
+
+/-- Two points are equal when their underlying morphisms of schemes are. -/
+@[ext]
+theorem ext {P Q : A.Points L} (h : P.toMul.left = Q.toMul.left) : P = Q :=
+  Additive.toMul.injective (Over.OverMorphism.ext h)
+
+/-! ### Extension of scalars -/
+
+/-- **The map `A(L) → A(M)`** induced by a homomorphism `f : L →ₐ[K] M`: precomposition with
+`Spec f`. -/
+noncomputable def map (f : L →ₐ[K] M) : A.Points L →+ A.Points M :=
+  CommGrp.pointsPrecomp (CommGrp.mk A.toOver) (specOverMap f)
+
+/-- The point `map f P` is `P` precomposed with the morphism `Spec M ⟶ Spec L` over `Spec K`. -/
+theorem toMul_map (f : L →ₐ[K] M) (P : A.Points L) :
+    (map f P).toMul = specOverMap f ≫ P.toMul :=
+  congrArg Additive.toMul (CommGrp.pointsPrecomp_apply (G := CommGrp.mk A.toOver) _ P)
+
+/-- On underlying morphisms of schemes, `map f` is precomposition with `Spec f`. -/
+@[simp]
+theorem toMul_map_left (f : L →ₐ[K] M) (P : A.Points L) :
+    (map f P).toMul.left = Spec.map (CommRingCat.ofHom f.toRingHom) ≫ P.toMul.left := by
+  rw [toMul_map, Over.comp_left, specOverMap_left]
+
+@[simp]
+theorem map_id : map (AlgHom.id K L) = AddMonoidHom.id (A.Points L) := by
+  refine AddMonoidHom.ext fun P ↦ Additive.toMul.injective ?_
+  rw [toMul_map, specOverMap_id, Category.id_comp, AddMonoidHom.id_apply]
+
+/-- Extension of scalars is functorial. -/
+@[simp]
+theorem map_map (g : M →ₐ[K] N) (f : L →ₐ[K] M) (P : A.Points L) :
+    map g (map f P) = map (g.comp f) P :=
+  Additive.toMul.injective <| by
+    simp only [toMul_map, specOverMap_comp, Category.assoc]
+
+/-- The map on points depends only on the values of the algebra homomorphism. -/
+theorem map_congr {f g : L →ₐ[K] M} (h : ∀ x, f x = g x) (P : A.Points L) : map f P = map g P := by
+  rw [AlgHom.ext h]
+
+open scoped CategoryTheory.Over in
+/-- Extension of scalars along an automorphism `σ` of `L` over `K` is the action of `σ` on the
+`L`-valued points of the scheme `A` over `K`. -/
+theorem toMul_map_algEquiv (σ : L ≃ₐ[K] L) (P : A.Points L) :
+    (map σ.toAlgHom P).toMul = σ • P.toMul :=
+  Over.OverMorphism.ext <| by
+    rw [toMul_map_left, Over.pointGaloisAction_smul_left, AlgHom.toRingHom_eq_coe,
+      AlgEquiv.toAlgHom_toRingHom]
+
+/-- The points of an abelian variety over a field inject into its points over any nonzero
+extension ring. -/
+theorem map_injective {F : Type u} [Field F] [Algebra K F] [Nontrivial M] (f : F →ₐ[K] M) :
+    Function.Injective (map f : A.Points F →+ A.Points M) := fun P Q h ↦ by
+  ext1
+  rw [← cancel_epi (Spec.map (CommRingCat.ofHom f.toRingHom)), ← toMul_map_left,
+    ← toMul_map_left, h]
+
+/-- **Galois descent for points.** Let `j : F → E` be a homomorphism of field extensions of `K`
+whose image is the set of elements of `E` fixed by a family `S` of endomorphisms. A point of `A`
+over `E` comes from a point over `F` exactly when it is fixed by every `σ ∈ S`. -/
+theorem mem_range_map_iff {F E : Type u} [Field F] [Field E] [Algebra K F] [Algebra K E]
+    (j : F →ₐ[K] E) (S : Set (E →ₐ[K] E)) (hj : Set.range j = {a | ∀ σ ∈ S, σ a = a})
+    {P : A.Points E} :
+    P ∈ (map j : A.Points F →+ A.Points E).range ↔ ∀ σ ∈ S, map σ P = P := by
+  have hσj (σ) (hσ : σ ∈ S) : σ.comp j = j :=
+    AlgHom.ext fun a ↦ (hj.le (Set.mem_range_self a) : _) σ hσ
+  refine ⟨?_, fun hP ↦ ?_⟩
+  · rintro ⟨Q, rfl⟩ σ hσ
+    rw [map_map, hσj σ hσ]
+  · let S' : Set (E →+* E) := (↑) '' S
+    have hj' : Set.range j = {a | ∀ σ ∈ S', σ a = a} := by
+      rw [hj]
+      ext a
+      simp [S']
+    let e := j.fromSpecOverEquivOfRangeEq S' hj' A.toOver.hom
+    obtain ⟨g, hg⟩ := e.surjective ⟨P.toMul.left, Over.w P.toMul, by
+      rintro _ ⟨σ, hσ, rfl⟩
+      exact (toMul_map_left σ P).symm.trans congr(($(hP σ hσ)).toMul.left)⟩
+    refine ⟨.ofMul (Over.homMk g.val g.property), ?_⟩
+    ext1
+    rw [toMul_map_left]
+    exact (j.coe_fromSpecOverEquivOfRangeEq_apply S' hj' _ g).symm.trans (congrArg Subtype.val hg)
+
+/-! ### Homomorphisms of abelian varieties -/
+
+variable (L) in
+/-- **The map `A(L) → B(L)`** induced by a homomorphism `φ : A ⟶ B` of abelian varieties:
+postcomposition with `φ`. -/
+noncomputable def mapHom (φ : A ⟶ B) : A.Points L →+ B.Points L :=
+  (IsMonHom.monoidHom (Hom.toOverHom φ) _).toAdditive
+
+/-- The point `mapHom L φ P` is `P` postcomposed with `φ`. -/
+@[simp]
+theorem toMul_mapHom (φ : A ⟶ B) (P : A.Points L) :
+    (mapHom L φ P).toMul = P.toMul ≫ Hom.toOverHom φ :=
+  (rfl)
+
+@[simp]
+theorem mapHom_id : mapHom L (𝟙 A) = AddMonoidHom.id (A.Points L) :=
+  AddMonoidHom.ext fun P ↦ Additive.toMul.injective <| by
+    rw [toMul_mapHom, Hom.toOverHom_id, Category.comp_id, AddMonoidHom.id_apply]
+
+/-- The map on points is functorial in the abelian variety. -/
+theorem mapHom_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
+    mapHom L (φ ≫ ψ) = (mapHom L ψ).comp (mapHom L φ) :=
+  AddMonoidHom.ext fun P ↦ Additive.toMul.injective <| by
+    simp only [AddMonoidHom.comp_apply, toMul_mapHom, Hom.toOverHom_comp, Category.assoc]
+
+/-- The product of two homomorphisms in the pointwise group law induces the sum of their maps on
+points. -/
+@[simp]
+theorem mapHom_mul (φ ψ : A ⟶ B) : mapHom L (φ * ψ) = mapHom L φ + mapHom L ψ :=
+  AddMonoidHom.ext fun P ↦ Additive.toMul.injective <| by
+    simp only [add_apply, toMul_mapHom, toMul_add, Hom.toOverHom_mul, MonObj.comp_mul]
+
+/-- The trivial homomorphism induces the zero map on points. -/
+@[simp]
+theorem mapHom_one : mapHom L (1 : A ⟶ B) = 0 :=
+  AddMonoidHom.ext fun P ↦ Additive.toMul.injective <| by
+    rw [toMul_mapHom, Hom.toOverHom_one, MonObj.comp_one, zero_apply, toMul_zero]
+
+/-- The endomorphism `[n]` multiplies points by `n`. -/
+@[simp]
+theorem mapHom_mulBy (n : ℤ) (P : A.Points L) : mapHom L (mulBy A n) P = n • P :=
+  Additive.toMul.injective <| by rw [toMul_mapHom, comp_toOverHom_mulBy, toMul_zsmul]
+
+/-- The kernel of `[n]` on the points is the `n`-torsion subgroup `A(L)[n]`. -/
+theorem ker_mapHom_mulBy (n : ℤ) :
+    (mapHom L (mulBy A n)).ker = AddSubgroup.torsionBy (A.Points L) n := by
+  ext P
+  rw [AddMonoidHom.mem_ker, mapHom_mulBy]
+  exact (Submodule.mem_torsionBy_iff n P).symm
+
+/-- **Extension of scalars commutes with homomorphisms of abelian varieties.** -/
+theorem map_mapHom (f : L →ₐ[K] M) (φ : A ⟶ B) (P : A.Points L) :
+    map f (mapHom L φ P) = mapHom M φ (map f P) :=
+  Additive.toMul.injective <| by simp only [toMul_map, toMul_mapHom, Category.assoc]
+
+/-- The trivial abelian variety has exactly one point over every `K`-algebra. -/
+noncomputable instance uniqueTrivial : Unique ((trivial K).Points L) where
+  default := 0
+  uniq _ := Additive.toMul.injective ((isTerminalTrivialToOver K).hom_ext _ _)
+
+/-! ### Base change of the abelian variety -/
+
+section BaseChange
+
+variable (A) (L M : Type u) [Field L] [Algebra K L] [CommRing M] [Algebra K M] [Algebra L M]
+  [IsScalarTower K L M]
+
+/-- **The points of a base change are the points of the original variety**: for a tower
+`K → L → M`, the group `(A.baseChange L)(M)` is `A(M)`, by projection to `A`. -/
+noncomputable def baseChangeEquiv : (A.baseChange L).Points M ≃+ A.Points M :=
+  ((baseChangePointMulEquiv A L _).trans
+    ((yonedaGrpObj A.toOver).mapIso
+      (overMapObjOverMkIsoOverMk K L M).symm.op).groupIsoToMulEquiv).toAdditive
+
+variable {A L M}
+
+/-- The comparison of points is the adjunction between extension and restriction of the base,
+followed by the identification of the two structures of `Spec M` over `Spec K`. -/
+private theorem toMul_baseChangeEquiv (P : (A.baseChange L).Points M) :
+    (baseChangeEquiv A L M P).toMul =
+      (overMapObjOverMkIsoOverMk K L M).inv ≫ baseChangePointMulEquiv A L _ P.toMul :=
+  rfl
+
+/-- The comparison of points composes a point of `A.baseChange L` with the projection to `A`. -/
+@[simp]
+theorem toMul_baseChangeEquiv_left (P : (A.baseChange L).Points M) :
+    (baseChangeEquiv A L M P).toMul.left = P.toMul.left ≫ A.baseChangeπ L := by
+  rw [toMul_baseChangeEquiv, Over.comp_left, overMapObjOverMkIsoOverMk_inv_left,
+    ← baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ]
+  exact Category.id_comp _
+
+/-- The comparison of points commutes with extension of scalars. -/
+theorem baseChangeEquiv_map [Algebra L N] [IsScalarTower K L N]
+    (f : M →ₐ[L] N) (P : (A.baseChange L).Points M) :
+    baseChangeEquiv A L N (map f P) = map (f.restrictScalars K) (baseChangeEquiv A L M P) := by
+  ext1
+  simp only [toMul_baseChangeEquiv_left, toMul_map_left, Category.assoc,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_restrictScalars]
+
+/-- The comparison of points commutes with homomorphisms of abelian varieties. -/
+theorem baseChangeEquiv_mapHom (φ : A ⟶ B) (P : (A.baseChange L).Points M) :
+    baseChangeEquiv B L M (mapHom M (Hom.baseChange φ L) P) =
+      mapHom M φ (baseChangeEquiv A L M P) := by
+  ext1
+  rw [toMul_baseChangeEquiv_left, toMul_mapHom, toMul_mapHom, Over.comp_left, Over.comp_left,
+    toMul_baseChangeEquiv_left, Category.assoc, Category.assoc,
+    (isPullback_toSchemeHom_baseChange φ L).w]
+
+end BaseChange
+
+end Points
+
+end TauCeti.AlgebraicGeometry.AbelianVariety

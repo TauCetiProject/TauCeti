@@ -27,6 +27,7 @@ import TauCeti.CategoryTheory.Abelian.LeftDerived
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.CategoryTheory.Monoidal.Tor.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.LinearAlgebra.End.TensorProduct
 
@@ -67,7 +68,9 @@ and `Torₙ(X₃, M)` (`CategoryTheory.ShortComplex.ShortExact.isZero_Tor_X₂`)
 `Tor₁(X₂, M)` when `X₁ ⊗ M → X₂ ⊗ M` is injective
 (`CategoryTheory.ShortComplex.ShortExact.isZero_Tor_one_X₃`), and conversely the vanishing of
 `Tor₁(X₃, M)` makes `X₁ ⊗ M → X₂ ⊗ M` injective
-(`CategoryTheory.ShortComplex.ShortExact.rTensor_injective_of_isZero_Tor_one`). Flat modules have
+(`CategoryTheory.ShortComplex.ShortExact.rTensor_injective_of_isZero_Tor_one`). Hence `B ⊗[A] M` is
+flat over an `A`-algebra `B` when `Tor₁(B ⧸ J, M)` vanishes for every ideal `J` of `B`
+(`ModuleCat.flat_baseChange_of_forall_isZero_Tor_one`). Flat modules have
 vanishing higher `Tor` (`ModuleCat.isZero_Tor_succ_of_flat`), and `Torₙ₊₁(X ⧸ N, M)` vanishes when
 `N` is a directed union of submodules `Nᵢ` with `Torₙ₊₁(X ⧸ Nᵢ, M) = 0`
 (`ModuleCat.isZero_Tor_succ_quotient_iSup`), since an element of `N ⊗ P` already comes from a
@@ -404,6 +407,20 @@ theorem isZero_Tor_prod {X Y : ModuleCat.{u} A} (M : ModuleCat.{u} A) {n : ℕ}
     (shortComplexOfCompEqZero (LinearMap.inl A X Y) (LinearMap.snd A X Y)
       (LinearMap.snd_comp_inl _ _ _))
     Function.Exact.inl_snd LinearMap.inl_injective LinearMap.snd_surjective).isZero_Tor_X₂ M hX hY
+
+open TensorProduct in
+/-- **Flatness of a base change from `Tor₁`**: let `B` be an `A`-algebra and `M` an `A`-module. If
+`Tor₁^A(B ⧸ J, M)` vanishes for every ideal `J` of `B`, then `B ⊗[A] M` is flat over `B`. -/
+theorem flat_baseChange_of_forall_isZero_Tor_one {B : Type u} [CommRing B] [Algebra A B]
+    (M : ModuleCat.{u} A)
+    (h : ∀ J : Ideal B, IsZero (((Tor (ModuleCat.{u} A) 1).obj (of A (B ⧸ J))).obj M)) :
+    Module.Flat B (B ⊗[A] M) := by
+  refine Module.Flat.iff_rTensor_injective'.2 fun J ↦ ?_
+  have hS : (shortComplexOfCompEqZero (J.subtype.restrictScalars A) (J.mkQ.restrictScalars A)
+      (LinearMap.ext fun x : J ↦ (Submodule.Quotient.mk_eq_zero J).2 x.property)).ShortExact :=
+    shortComplex_shortExact _ (LinearMap.exact_subtype_mkQ J) J.injective_subtype J.mkQ_surjective
+  exact (LinearMap.injective_rTensor_iff_injective_rTensor_restrictScalars M J.subtype).2
+    (hS.rTensor_injective_of_isZero_Tor_one M (h J))
 
 end ModuleCat
 

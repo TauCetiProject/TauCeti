@@ -43,6 +43,9 @@ and its character are built. On a module over the split algebra the norm conditi
   `W ↪ W ⊥ (H^r ⊥ ⟨a⟩)`.
 * `TauCeti.SignedHermitianSpace.RelevantFrame.map`: transport of frames along isometries
   intertwining the embeddings, with its identity and composition laws.
+* `TauCeti.SignedHermitianSpace.RelevantFrame.isometryEquivOfFormEq`: the isometry `V ≅ V'`
+  between framed pairs whose line vectors have the same norm, extending an isometry `W ≅ W'` and
+  carrying one frame to the other.
 
 ## Main statements
 
@@ -56,6 +59,11 @@ and its character are built. On a module over the split algebra the norm conditi
   `TauCeti.SignedHermitianSpace.IsRelevantPair.finrank_eq`: `dim V = dim W + 2 r + 1`.
 * `TauCeti.SignedHermitianSpace.IsRelevantPair.map`: relevance is invariant under isometries
   intertwining the embeddings.
+* `TauCeti.SignedHermitianSpace.RelevantFrame.map_isometryEquivOfFormEq`,
+  `TauCeti.SignedHermitianSpace.RelevantFrame.eq_isometryEquivOfFormEq`: frames with line vectors
+  of the same norm are carried to each other by a unique isometry extending a given isometry of
+  the smaller spaces; in particular two frames of one relevant pair with the same line norm are
+  related by a unique element of `U(V)` fixing `i W` pointwise.
 
 The forms here are `σ`-semilinear in the first variable. Gan, Gross and Prasad use forms linear in
 the first variable; the slot exchange `h(x, y) = k(y, x)` preserves isometries and orthogonal
@@ -205,6 +213,15 @@ variable {i : W →ₗ[K] V} {r : ℕ} (f : RelevantFrame HW HV i r)
 theorem apply_form_self : σ (HV.form f.e f.e) = HV.form f.e f.e := by
   simpa using HV.apply_form_self f.e
 
+include f in
+/-- The unit norm of the line vector forces `σ` to be involutive, even in rank zero. -/
+theorem ringHomInvPair : RingHomInvPair σ σ := by
+  have h (c : K) : σ (σ c) = c := by
+    apply f.isUnit_form_self.mul_left_inj.mp
+    simpa only [one_smul, map_smul, map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul,
+      map_mul, f.apply_form_self] using (HV.form_swap (c • f.e) f.e).symm
+  exact ⟨RingHom.ext h, RingHom.ext h⟩
+
 /-- The vectors of a frame are orthogonal to the smaller space. -/
 theorem form_apply_relevantComplementMap (w : W)
     (p : ((Fin r → K) × (Fin r → K)) × (Fin 1 → K)) :
@@ -290,6 +307,14 @@ theorem map_map (φ : IsometryEquiv HW HW') (ψ : IsometryEquiv HV HV')
     (f.map φ ψ hi).map φ' ψ' hi' =
       f.map (φ.trans φ') (ψ.trans ψ') fun w ↦ by simp [IsometryEquiv.trans_apply, hi, hi'] := by
   ext <;> simp [IsometryEquiv.trans_apply]
+
+/-- An isometric equivalence `ψ : V ≅ V'` carrying the frame vectors of `f` to those of a frame
+`f'` intertwines the maps `H^r ⊥ ⟨a⟩ → V` and `H^r ⊥ ⟨a⟩ → V'` of the two frames. -/
+theorem apply_relevantComplementMap (f' : RelevantFrame HW' HV' i' r) (ψ : IsometryEquiv HV HV')
+    (hx : ∀ k, ψ (f.x k) = f'.x k) (hy : ∀ k, ψ (f.y k) = f'.y k) (he : ψ f.e = f'.e)
+    (p : ((Fin r → K) × (Fin r → K)) × (Fin 1 → K)) :
+    ψ (relevantComplementMap K f.x f.y f.e p) = relevantComplementMap K f'.x f'.y f'.e p := by
+  simp [map_sum, hx, hy, he]
 
 end RelevantFrame
 
@@ -388,6 +413,23 @@ theorem injective_relevantComplementMap :
     Function.Injective (relevantComplementMap K f.x f.y f.e) :=
   injective_of_form_apply_eq f.form_relevantComplementMap
 
+/-- Two frames identify their model complements isometrically via the common submodule
+orthogonal to the smaller space. -/
+theorem equivalent_relevantComplement (f' : RelevantFrame HW HV i r) :
+    Equivalent (relevantComplement K σ r (HV.form f.e f.e) f.apply_form_self f.isUnit_form_self)
+      (relevantComplement K σ r (HV.form f'.e f'.e) f'.apply_form_self f'.isUnit_form_self) := by
+  let e := (LinearEquiv.ofInjective _ f.injective_relevantComplementMap).trans
+    ((LinearEquiv.ofEq _ _ (f.range_relevantComplementMap.trans
+      f'.range_relevantComplementMap.symm)).trans
+        (LinearEquiv.ofInjective _ f'.injective_relevantComplementMap).symm)
+  have he (p) : relevantComplementMap K f'.x f'.y f'.e (e p) =
+      relevantComplementMap K f.x f.y f.e p := by
+    simp only [e, LinearEquiv.trans_apply, LinearEquiv.ofInjective_symm_apply,
+      LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply]
+  refine IsometryEquiv.equivalent { e with map_app' := fun p q ↦ ?_ }
+  simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap,
+    ← f'.form_relevantComplementMap, he, f.form_relevantComplementMap]
+
 include f in
 /-- **A frame forgets to relevance.** -/
 theorem isRelevantPair : IsRelevantPair HW HV i r :=
@@ -408,6 +450,102 @@ noncomputable def isometryEquiv :
 theorem isometryEquiv_apply (p : W × (((Fin r → K) × (Fin r → K)) × (Fin 1 → K))) :
     f.isometryEquiv p = i p.1 + relevantComplementMap K f.x f.y f.e p.2 := by
   simp [isometryEquiv]
+
+/-! ### Isometries between framed pairs -/
+
+section IsometryEquivOfFormEq
+
+variable {HW' : SignedHermitianSpace K W' σ 1} {HV' : SignedHermitianSpace K V' σ 1}
+  {i' : W' →ₗ[K] V'} (f' : RelevantFrame HW' HV' i' r) (φ : IsometryEquiv HW HW')
+
+/-- For `a = a'`, the identity of `((Fin r → K) × (Fin r → K)) × (Fin 1 → K)` is an isometry
+`H^r ⊥ ⟨a⟩ ≅ H^r ⊥ ⟨a'⟩`. -/
+private def relevantComplementCongr {a a' : K} (h : a = a') (ha : σ a = a) (hu : IsUnit a)
+    (ha' : σ a' = a') (hu' : IsUnit a') :
+    IsometryEquiv (relevantComplement K σ r a ha hu) (relevantComplement K σ r a' ha' hu') :=
+  { LinearEquiv.refl K _ with map_app' := fun p q ↦ by simp [h] }
+
+/-- The isometry `H^r ⊥ ⟨a⟩ ≅ H^r ⊥ ⟨a'⟩` is the identity on vectors. -/
+private theorem relevantComplementCongr_apply {a a' : K} (h : a = a') (ha : σ a = a)
+    (hu : IsUnit a) (ha' : σ a' = a') (hu' : IsUnit a')
+    (p : ((Fin r → K) × (Fin r → K)) × (Fin 1 → K)) :
+    relevantComplementCongr (r := r) h ha hu ha' hu' p = p :=
+  (rfl)
+
+/-- **The isometry between framed pairs.** A frame `f` of `i : W → V`, a frame `f'` of
+`i' : W' → V'` whose line vector has the same norm, and an isometric equivalence `φ : W ≅ W'`
+determine the isometric equivalence `V ≅ V'` sending `i w + ∑ uₖ xₖ + ∑ vₖ yₖ + c e` to
+`i' (φ w) + ∑ uₖ x'ₖ + ∑ vₖ y'ₖ + c e'`. It intertwines the embeddings
+(`TauCeti.SignedHermitianSpace.RelevantFrame.isometryEquivOfFormEq_apply_apply`) and carries the
+frame `f` to the frame `f'`. -/
+noncomputable def isometryEquivOfFormEq (hn : HV.form f.e f.e = HV'.form f'.e f'.e) :
+    IsometryEquiv HV HV' :=
+  f.isometryEquiv.symm.trans <| (φ.prod (relevantComplementCongr hn _ _ _ _)).trans
+    f'.isometryEquiv
+
+/-- The isometry between framed pairs is `φ × id` in the models `W ⊥ (H^r ⊥ ⟨a⟩)` of the two
+frames. -/
+theorem isometryEquivOfFormEq_apply_isometryEquiv (hn : HV.form f.e f.e = HV'.form f'.e f'.e)
+    (p : W × (((Fin r → K) × (Fin r → K)) × (Fin 1 → K))) :
+    f.isometryEquivOfFormEq f' φ hn (f.isometryEquiv p) = f'.isometryEquiv (φ p.1, p.2) := by
+  simp only [isometryEquivOfFormEq, IsometryEquiv.trans_apply, IsometryEquiv.symm_apply_apply,
+    IsometryEquiv.prod_apply, relevantComplementCongr_apply]
+
+/-- The isometry between framed pairs intertwines the embeddings: it sends `i w` to `i' (φ w)`. -/
+@[simp]
+theorem isometryEquivOfFormEq_apply_apply (hn : HV.form f.e f.e = HV'.form f'.e f'.e) (w : W) :
+    f.isometryEquivOfFormEq f' φ hn (i w) = i' (φ w) := by
+  simpa using f.isometryEquivOfFormEq_apply_isometryEquiv f' φ hn (w, 0)
+
+/-- The isometry between framed pairs sends the frame map of `f` to that of `f'`. -/
+theorem isometryEquivOfFormEq_apply_relevantComplementMap
+    (hn : HV.form f.e f.e = HV'.form f'.e f'.e)
+    (p : ((Fin r → K) × (Fin r → K)) × (Fin 1 → K)) :
+    f.isometryEquivOfFormEq f' φ hn (relevantComplementMap K f.x f.y f.e p) =
+      relevantComplementMap K f'.x f'.y f'.e p := by
+  simpa using f.isometryEquivOfFormEq_apply_isometryEquiv f' φ hn (0, p)
+
+/-- The isometry between framed pairs sends `xₖ` to `x'ₖ`. -/
+@[simp]
+theorem isometryEquivOfFormEq_apply_x (hn : HV.form f.e f.e = HV'.form f'.e f'.e) (k : Fin r) :
+    f.isometryEquivOfFormEq f' φ hn (f.x k) = f'.x k := by
+  classical
+  simpa [Pi.single_apply] using
+    f.isometryEquivOfFormEq_apply_relevantComplementMap f' φ hn ((Pi.single k 1, 0), 0)
+
+/-- The isometry between framed pairs sends `yₖ` to `y'ₖ`. -/
+@[simp]
+theorem isometryEquivOfFormEq_apply_y (hn : HV.form f.e f.e = HV'.form f'.e f'.e) (k : Fin r) :
+    f.isometryEquivOfFormEq f' φ hn (f.y k) = f'.y k := by
+  classical
+  simpa [Pi.single_apply] using
+    f.isometryEquivOfFormEq_apply_relevantComplementMap f' φ hn ((0, Pi.single k 1), 0)
+
+/-- The isometry between framed pairs sends `e` to `e'`. -/
+@[simp]
+theorem isometryEquivOfFormEq_apply_e (hn : HV.form f.e f.e = HV'.form f'.e f'.e) :
+    f.isometryEquivOfFormEq f' φ hn f.e = f'.e := by
+  simpa using f.isometryEquivOfFormEq_apply_relevantComplementMap f' φ hn (0, fun _ ↦ 1)
+
+/-- **Uniqueness of the isometry between framed pairs.** An isometric equivalence `V ≅ V'` sending
+`i w` to `i' (φ w)` and the frame vectors of `f` to those of `f'` is the isometry between the
+framed pairs. -/
+theorem eq_isometryEquivOfFormEq (hn : HV.form f.e f.e = HV'.form f'.e f'.e)
+    {ψ : IsometryEquiv HV HV'} (hi : ∀ w, ψ (i w) = i' (φ w)) (hx : ∀ k, ψ (f.x k) = f'.x k)
+    (hy : ∀ k, ψ (f.y k) = f'.y k) (he : ψ f.e = f'.e) :
+    ψ = f.isometryEquivOfFormEq f' φ hn := by
+  refine IsometryEquiv.ext fun v ↦ ?_
+  obtain ⟨p, rfl⟩ := EquivLike.surjective f.isometryEquiv v
+  rw [isometryEquivOfFormEq_apply_isometryEquiv, isometryEquiv_apply, isometryEquiv_apply,
+    map_add, hi, f.apply_relevantComplementMap f' ψ hx hy he]
+
+/-- Transporting `f` along `φ` and the isometry between framed pairs gives `f'`. -/
+theorem map_isometryEquivOfFormEq (hn : HV.form f.e f.e = HV'.form f'.e f'.e) :
+    f.map φ (f.isometryEquivOfFormEq f' φ hn) (f.isometryEquivOfFormEq_apply_apply f' φ hn) =
+      f' := by
+  ext <;> simp
+
+end IsometryEquivOfFormEq
 
 include f in
 /-- **The rank of a relevant pair.** If `V` has a frame relative to a finite free `W`, then

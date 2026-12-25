@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 public import TauCeti.RepresentationTheory.OfGL.UpperUnipotent
-import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Odd cohomology of a cyclic transvection group on the trace-zero adjoint

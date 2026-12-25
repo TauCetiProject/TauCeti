@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
@@ -19,11 +20,15 @@ import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 # Local rings on the spectrum of a stalk
 
 The canonical map `Spec 𝒪_{X,x} ⟶ X` identifies local rings at corresponding points.
-Consequently the height of a prime of `𝒪_{X,x}` is the local dimension at its image in `X`.
-Together with `Scheme.range_fromSpecStalk`, this identifies height-one primes of a stalk
-with codimension-one generizations of its point, as needed to pass between local algebra
-and pointwise ramification conditions. Since its stalk maps are isomorphisms, the canonical map
-is flat (`Scheme.flat_fromSpecStalk`).
+Consequently the height of a prime of `𝒪_{X,x}` is the local dimension at its image in `X`, and
+so the codimension of that image (`Scheme.coheight_fromSpecStalk`).
+Together with `Scheme.range_fromSpecStalk`, this identifies the primes of height `c` of a stalk
+with the generizations of codimension `c` of its point (`Scheme.bijOn_fromSpecStalk`). The case
+`c = 1` is needed to pass between local algebra and pointwise ramification conditions. Since its
+stalk maps are isomorphisms, the canonical map is flat (`Scheme.flat_fromSpecStalk`), so the base
+change of a reduced scheme along it is reduced (`Scheme.isReduced_pullback_fromSpecStalk`). A point
+of `X` with values in a local ring whose closed point specialises to `x` factors through
+`Spec 𝒪_{X,x}` (`Scheme.SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk`).
 
 The local-ring comparison uses Mathlib's
 `isIso_specMap_stalkMap_localization` on an affine neighbourhood.
@@ -41,6 +46,8 @@ Base change to the spectrum of a stalk leaves any scheme mapping into the generi
 that point isomorphic to the original scheme. This uses the localization comparison in
 `QPainleve/AlgebraicGeometry/Scheme/Stalk.lean` of
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
+A morphism closed on underlying spaces is an isomorphism if its base change to the spectrum of every
+stalk of its target is an isomorphism.
 
 When `X` is irreducible, the spectrum `Spec 𝒪_{X,x}` of every stalk is irreducible
 (`AlgebraicGeometry.Scheme.irreducibleSpace_spec_stalk`), and `Spec 𝒪_{X,x} ⟶ X` is dominant
@@ -50,7 +57,7 @@ stalks (`AlgebraicGeometry.Scheme.isIso_functionFieldMap_fromSpecStalk`).
 
 public section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory CategoryTheory.Limits TopologicalSpace
 
 universe u
 
@@ -96,10 +103,42 @@ theorem height_eq_ringKrullDim_fromSpecStalk (X : Scheme.{u}) (x : X)
   exact (ringKrullDim_eq_of_ringEquiv
     (asIso ((X.fromSpecStalk x).stalkMap q)).commRingCatIsoToRingEquiv).symm
 
+/-- The codimension in `X` of the image of a point of `Spec 𝒪_{X,x}` is the height of the
+corresponding prime. -/
+theorem coheight_fromSpecStalk (X : Scheme.{u}) (x : X) (q : Spec (X.presheaf.stalk x)) :
+    Order.coheight (X.fromSpecStalk x q) = q.asIdeal.height := by
+  have h := X.height_eq_ringKrullDim_fromSpecStalk x q
+  rw [ringKrullDim_stalk_eq_coheight] at h
+  exact_mod_cast h.symm
+
+/-- The primes of height `c` of `𝒪_{X,x}` are the points of codimension `c` of `X` specializing
+to `x`. -/
+theorem bijOn_fromSpecStalk (X : Scheme.{u}) (x : X) (c : ℕ∞) :
+    Set.BijOn (X.fromSpecStalk x) {q | q.asIdeal.height = c}
+      {y | Order.coheight y = c ∧ y ⤳ x} := by
+  refine ⟨fun q hq ↦ ⟨(X.coheight_fromSpecStalk x q).trans hq, range_fromSpecStalk.subset ⟨q, rfl⟩⟩,
+    (X.fromSpecStalk x).isEmbedding.injective.injOn, fun y ⟨hy, hyx⟩ ↦ ?_⟩
+  obtain ⟨q, rfl⟩ := range_fromSpecStalk.superset hyx
+  exact ⟨q, (X.coheight_fromSpecStalk x q).symm.trans hy, rfl⟩
+
 /-- The canonical morphism from the spectrum of a stalk is flat. -/
 instance flat_fromSpecStalk (X : Scheme.{u}) (x : X) : Flat (X.fromSpecStalk x) :=
   Flat.of_stalkMap _ fun q ↦
     RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso ((X.fromSpecStalk x).stalkMap q))
+
+/-- The base change of a reduced scheme to the spectrum of a stalk of the base is reduced. -/
+theorem isReduced_pullback_fromSpecStalk {A S : Scheme.{u}} [IsReduced A] (z : A ⟶ S) (s : S) :
+    IsReduced (pullback z (S.fromSpecStalk s)) :=
+  (pullback.fst z (S.fromSpecStalk s)).isReduced_of_flat_of_surjectiveOnStalks
+
+/-- A point `f` of `S` with values in a local ring whose closed point specialises to `x` factors
+through the spectrum of the stalk at `x`. -/
+theorem SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk {S : Scheme.{u}}
+    {R : CommRingCat.{u}} [IsLocalRing R] (f : Spec R ⟶ S) {x : S}
+    (h : f (IsLocalRing.closedPoint R) ⤳ x) :
+    Spec.map (S.presheaf.stalkSpecializes h ≫ stalkClosedPointTo f) ≫ S.fromSpecStalk x = f := by
+  rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk,
+    Spec_stalkClosedPointTo_fromSpecStalk]
 
 /-- If the image of `f` consists of generizations of `y`, its base change to `Spec 𝒪_{Y,y}`
 projects isomorphically to the source of `f`. The condition only concerns the image of `f`,
@@ -120,6 +159,49 @@ theorem _root_.CategoryTheory.IsPullback.isIso_fst_of_fromSpecStalk
     isHomeomorph_iff_isEmbedding_surjective.mpr ⟨a.isEmbedding, a.surjective⟩
   have : QuasiCompact a := ⟨fun U _ hU ↦ ha.homeomorph.isCompact_preimage.mpr hU⟩
   exact Flat.isIso_of_surjective_of_mono a
+
+/-- A morphism closed on underlying spaces is an isomorphism if its base change to the spectrum of
+each stalk of its target is an isomorphism. -/
+theorem Hom.isIso_of_isIso_pullback_fromSpecStalk {X Y : Scheme.{u}} (p : X ⟶ Y)
+    (hp : IsClosedMap p)
+    (h : ∀ y : Y, IsIso (pullback.snd p (Y.fromSpecStalk y))) : IsIso p := by
+  have lift (x : X) (y : Y) (he : p x = y) :
+      ∃ z, pullback.fst p (Y.fromSpecStalk y) z = x ∧
+        pullback.snd p (Y.fromSpecStalk y) z = IsLocalRing.closedPoint _ :=
+    Pullback.exists_preimage_pullback x _ (he.trans fromSpecStalk_closedPoint.symm)
+  have hsurj : Function.Surjective p := by
+    intro y
+    have := h y
+    have hy : IsLocalRing.closedPoint _ ∈ Set.range (pullback.snd p (Y.fromSpecStalk y)) :=
+      (pullback.snd p (Y.fromSpecStalk y)).surjective _
+    rw [Pullback.range_snd] at hy
+    simpa only [fromSpecStalk_closedPoint, Set.mem_range] using
+      (Set.mem_preimage (f := Y.fromSpecStalk y) (s := Set.range p)).mp hy
+  refine (isIso_iff_isIso_stalkMap p).mpr ⟨(TopCat.isIso_iff_isHomeomorph _).mpr
+    (isHomeomorph_iff_continuous_isClosedMap_bijective.mpr
+      ⟨p.continuous, hp, ?_, hsurj⟩), fun x ↦ ?_⟩
+  · intro x x' he
+    obtain ⟨z, hz, hz'⟩ := lift x (p x') he
+    obtain ⟨w, hw, hw'⟩ := lift x' (p x') rfl
+    have := h (p x')
+    have hzw := (pullback.snd p (Y.fromSpecStalk (p x'))).injective
+      (hz'.trans hw'.symm)
+    exact hz.symm.trans ((congrArg _ hzw).trans hw)
+  · obtain ⟨z, hz, -⟩ := lift x (p x) rfl
+    let a := pullback.fst p (Y.fromSpecStalk (p x))
+    let b := pullback.snd p (Y.fromSpecStalk (p x))
+    have : IsIso b := h _
+    have := a.isIso_stalkMap_of_flat_of_surjectiveOnStalks z
+    have hc : IsIso ((a ≫ p).stalkMap z) := by
+      rw [show a ≫ p = b ≫ Y.fromSpecStalk (p x) from pullback.condition, Hom.stalkMap_comp]
+      have hb : IsIso (b.stalkMap z) := (isIso_iff_isIso_stalkMap b).mp inferInstance |>.2 z
+      have hg := isIso_stalkMap_fromSpecStalk Y (p x) (b z)
+      exact IsIso.comp_isIso' hg hb
+    rw [Hom.stalkMap_comp] at hc
+    -- The point `a z` is the action of the underlying map `a.base` on `z`.
+    have : IsIso (p.stalkMap (a z) ≫ a.stalkMap z) := hc
+    have hi := IsIso.of_isIso_comp_right (p.stalkMap (a z)) (a.stalkMap z)
+    exact hz ▸ hi
 
 /-- On an irreducible scheme, the spectrum of every stalk is irreducible: every nonempty open of
 `Spec 𝒪_{X,x}` is pulled back from an open of `X`, which contains the generic point of `X`, and
