@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.FrameMatrix
 
+public import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.UnitQuotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LatticeTrace
 import TauCeti.NumberTheory.ModularForms.ThetaLift.WeilIdele.InverseDifferent
@@ -211,7 +212,7 @@ theorem traceOne_hostWeilData : (P.hostWeilData s).traceOne = P.hostTraceOne s :
 section Frame
 
 open IsDedekindDomain.FiniteAdeleRing _root_.Matrix
-open scoped ComplexConjugate
+open scoped ComplexConjugate nonZeroDivisors
 
 /-- Every embedding of the host CM type sends the trace-one element of the host Weil data to
 `ω = (1 + √-d) / 2`. -/
@@ -257,6 +258,30 @@ theorem frameMatrix_mulVec_realImage_star_smul_mem {n I : Type*} [Fintype n] [De
   · rw [IntermediateField.algebraMap_apply]
     exact hΛ a l hl
   · rwa [IntermediateField.algebraMap_apply]
+
+open scoped nonZeroDivisors in
+/-- **Torsion periods of the frame forms of the host.** Let `Λ ⊂ ℂ` be stable under the integers
+of the quadratic base, let `b * conj δ ∈ Λ` for some nonzero `δ ∈ ℚ(√-d)`, and let `i = (j, k)` be
+a row index. Then, with no integrality condition on `w j` or `γ k`, row `i` of the frame matrix of
+the host Weil data at scale `b` sends the real image of every rational vector `γ` to a torsion
+point of `Λ` (the host case of
+`TauCeti.WeilData.frameMatrix_mulVec_realImage_mem_torsionPoints`). -/
+theorem frameMatrix_mulVec_realImage_mem_torsionPoints {n I : Type*} [Fintype n] [DecidableEq n]
+    {Λ : Submodule ℤ ℂ}
+    (hΛ : ∀ a : 𝓞 P.baseField, ∀ l ∈ Λ, ((a : P.baseField) : ℂ) * l ∈ Λ)
+    {b : ℂ} {δ : P.baseField} (hδ : δ ≠ 0) (hb : b * conj (δ : ℂ) ∈ Λ)
+    {w : I → P.hostField s} {γ : n → P.hostField s} (i : I × n) :
+    ((P.hostWeilData s).frameMatrix n b w *ᵥ (P.hostWeilData s).realImage γ) i ∈
+      Λ.torsionPoints := by
+  have hδc : algebraMap P.baseField ℂ (star δ) = conj (δ : ℂ) := by
+    rw [NumberField.IsCMField.complexEmbedding_star, IntermediateField.algebraMap_apply,
+      Complex.star_def]
+  refine (P.hostWeilData s).frameMatrix_mulVec_realImage_mem_torsionPoints
+    (algebraMap P.baseField ℂ)
+    (Set.ext fun _ ↦ P.mem_hostCMType_iff_comp_algebraMap s)
+    (fun a l hl ↦ ?_) (star_ne_zero.2 hδ) (by rw [hδc]; exact hb) i
+  rw [IntermediateField.algebraMap_apply]
+  exact hΛ a l hl
 
 end Frame
 
