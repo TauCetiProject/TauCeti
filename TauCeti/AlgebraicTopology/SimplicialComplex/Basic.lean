@@ -131,14 +131,20 @@ theorem injOn_image_faces {κ : Type*} [DecidableEq κ] (f : ι → κ)
     (hf.mono (by simpa only [Finset.coe_union] using Set.union_subset (hsub hσ) (hsub hτ)))
     Finset.subset_union_left Finset.subset_union_right).1 hστ
 
+/-- A vertex map injective on the vertices of a precomplex is injective on its faces, acting by
+images of faces. -/
+theorem injOn_image_faces_of_injOn {κ : Type*} [DecidableEq κ] {f : ι → κ}
+    (hf : Set.InjOn f {v | ({v} : Finset ι) ∈ K}) :
+    Set.InjOn (fun ρ : Finset ι => ρ.image f) K.faces :=
+  (injOn_image_faces (L := K) f (by rwa [Set.union_self])).mono Set.subset_union_left
+
 /-- A relabeling injective on the vertices preserves and reflects finiteness of the face
 collection. -/
 theorem finite_faces_map_iff_of_injOn {κ : Type*} [DecidableEq κ]
     (f : ι → κ) (hf : Set.InjOn f {v | ({v} : Finset ι) ∈ K}) :
     (K.map f).faces.Finite ↔ K.faces.Finite := by
   rw [faces_map]
-  exact Set.finite_image_iff
-    ((injOn_image_faces (L := K) f (by rwa [Set.union_self])).mono Set.subset_union_left)
+  exact Set.finite_image_iff (injOn_image_faces_of_injOn hf)
 
 /-- The image of a complex depends only on the values of the vertex map at its vertices. -/
 theorem map_congr {κ : Type*} [DecidableEq κ] {f g : ι → κ}

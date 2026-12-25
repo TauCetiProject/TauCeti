@@ -162,7 +162,8 @@ theorem not_isSimple_prod (hA : A.dim ≠ 0) (hB : B.dim ≠ 0) : ¬ IsSimple (A
 homomorphism, written `1`. -/
 theorem IsSimple.surjective_of_ne_one (hB : IsSimple B) {f : A ⟶ B} (hf : f ≠ 1) :
     Surjective (Hom.toSchemeHom f) :=
-  surjective_of_ne_one_of_dim_eq_zero_or_isIso f hf hB.dim_eq_zero_or_isIso
+  surjective_of_ne_one_of_dim_eq_zero_or_isIso f hf
+    (hB.dim_eq_zero_or_isIso (imageι f) inferInstance)
 
 /-- A simple abelian variety has dimension at most that of the source of any nonzero
 homomorphism into it. -/
