@@ -9,8 +9,10 @@ public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 public import TauCeti.Combinatorics.SimpleGraph.RootedForest
 public import TauCeti.RingTheory.PowerSeries.TreeFunction
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.CompleteGraph
 import TauCeti.RingTheory.PowerSeries.Order
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The tree function counts rooted forests
@@ -79,17 +81,13 @@ theorem factorial_mul_coeff_treeFunction_pow (V : Type*) [Fintype V] [DecidableE
   rcases isEmpty_or_nonempty V with hV | hV
   · obtain rfl : k = 0 := by simpa using hk
     simp [← univ_eq_empty]
-  have hn : (Fintype.card V : ℚ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  have hunit : IsUnit (Fintype.card V : A) := by
-    simpa only [map_natCast] using hn.isUnit.map (algebraMap ℚ A)
+  have hunit : IsUnit (Fintype.card V : A) := isUnit_natCast_of_ne_zero ℚ Fintype.card_ne_zero
   -- Every one of the `C(n, k)` root sets contributes `k nⁿ⁻ᵏ` to `n` times the sum.
   have hsum : Fintype.card V * ∑ R ∈ univ.powersetCard k, #((⊤ : SimpleGraph V).rootedForests R) =
       (Fintype.card V).choose k * (k * Fintype.card V ^ (Fintype.card V - k)) := by
-    have hR : ∀ R ∈ (univ : Finset V).powersetCard k,
-        Fintype.card V * #((⊤ : SimpleGraph V).rootedForests R) =
-          k * Fintype.card V ^ (Fintype.card V - k) := fun R hR ↦ by
-      rw [mul_card_rootedForests_top, (mem_powersetCard.1 hR).2]
-    rw [mul_sum, sum_congr rfl hR, sum_const, card_powersetCard, card_univ, smul_eq_mul]
+    rw [mul_sum, sum_congr rfl fun R _ ↦ mul_card_rootedForests_top R,
+      sum_powersetCard k univ fun r ↦ r * Fintype.card V ^ (Fintype.card V - r), card_univ,
+      smul_eq_mul]
   have hfac : ((Fintype.card V)! : ℚ) *
       (k * Fintype.card V ^ (Fintype.card V - k) / (Fintype.card V - k)!) =
         k ! * ((Fintype.card V).choose k * (k * Fintype.card V ^ (Fintype.card V - k))) := by
@@ -131,8 +129,7 @@ theorem rescale_exp_subst_treeFunction_eq_egf (u : A) :
       ∑ R ∈ univ.powersetCard k, (#((⊤ : SimpleGraph (Fin n)).rootedForests R) : A)) =
         treeFunction A ^ k := by
     rw [Nat.cast_smul_eq_nsmul, nsmul_eq_mul, treeFunction_pow_eq_factorial_mul_egf]
-  rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X' u) .treeFunction,
-    subst_smul .treeFunction, subst_X .treeFunction,
+  rw [← subst_smul_eq_subst_rescale .treeFunction,
     ← egf_sum_mul_pow_eq_exp _ _ constantCoeff_treeFunction hpow]
   congr 1
   funext n
