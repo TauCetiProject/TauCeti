@@ -5,24 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Data.Fin.Tuple.Basic
 
 /-!
 # Continuity of separately affine maps
 
-A map from a finite product of copies of a normed field to a normed space is continuous
-if it is affine in each coordinate separately. Each section is specified by its constant
-and linear coefficients; neither a polynomial representation nor completeness is needed.
+A map from a finite product of copies of a semiring with a topology to a topological module
+is continuous if it is affine in each coordinate separately. Each section is specified by its
+constant and linear coefficients; neither a polynomial representation nor completeness is needed.
 -/
 
 public section
 
 namespace TauCeti
 
-/-- A separately affine map on a finite product of a normed field is continuous. -/
-theorem continuous_of_forall_update_eq_add_smul {𝕜 E ι : Type*} [NormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Finite ι] [DecidableEq ι]
+/-- A separately affine map from a finite product of a semiring with a topology to a
+topological module is continuous. -/
+theorem continuous_of_forall_update_eq_add_smul {𝕜 E ι : Type*} [Semiring 𝕜]
+    [TopologicalSpace 𝕜] [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [Module 𝕜 E] [ContinuousSMul 𝕜 E] [Finite ι] [DecidableEq ι]
     {f : (ι → 𝕜) → E}
     (hf : ∀ i z, ∃ a b : E, ∀ t, f (Function.update z i t) = a + t • b) : Continuous f := by
   have hfin : ∀ n (g : (Fin n → 𝕜) → E),
