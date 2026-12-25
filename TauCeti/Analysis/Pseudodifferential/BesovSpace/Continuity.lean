@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Besov
 public import TauCeti.Analysis.Pseudodifferential.BesovSpace
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Postcomp
+import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Analysis.Pseudodifferential.TemperedDistribution.Continuity
 
 /-!
@@ -26,8 +27,10 @@ for all symbols `a` vanishing at positions outside `K`. In terms of the best con
 of the symbol estimates, `ρ(a)` is at most a constant times finitely many of the `p_{L,α,β}(a)`.
 Consequently a continuous family of symbols supported over one compact set quantizes to a family of
 operators that is continuous in the operator norm. For `p = q = ∞` these are the estimates of
-`Op(a) : 𝒞^s → 𝒞^{s-m}` on the Hölder–Zygmund scale; the little Besov spaces, which for `p = ∞`
-are the little Hölder–Zygmund spaces, and matrix-valued symbols follow.
+`Op(a) : 𝒞^s → 𝒞^{s-m}` on the Hölder–Zygmund scale. The same follows on the little Besov spaces,
+which for `p = ∞` are the little Hölder–Zygmund spaces. For matrix-valued symbols the estimate is
+proved for the elements of `B^s_{p,q}` that lie in some Sobolev space `H^t`; no bounded operator
+`B^s_{p,q} → B^{s-m}_{p,q}` is constructed for them here.
 
 The bound is obtained from the mapping property of the individual operators, by the closed graph
 and Banach–Steinhaus theorems on the Fréchet space of symbols
@@ -43,8 +46,10 @@ and Banach–Steinhaus theorems on the Fréchet space of symbols
 * `TauCeti.Symbol.continuous_quantizeBesov`: `Op(a t)` is continuous in the operator norm.
 * `TauCeti.Symbol.exists_norm_quantizeLittleBesov_le_seminorm`,
   `TauCeti.Symbol.continuous_quantizeLittleBesov`: the same on the little Besov spaces.
+* `TauCeti.Symbol.quantizeLittleBesov_add`, `TauCeti.Symbol.quantizeLittleBesov_smul`: `Op(a)` on
+  the little Besov spaces is linear in the symbol.
 * `TauCeti.Symbol.exists_norm_le_seminorm_of_toDistr_eq_quantizeSobolev`: the estimate for
-  matrix-valued symbols.
+  matrix-valued symbols, on the elements of `B^s_{p,q}` that lie in some `H^t`.
 
 ## References
 
@@ -64,17 +69,6 @@ namespace Symbol
 
 variable {n : ℕ} {m : ℝ} {φ : ContDiffBump (0 : CoordinateSpace n)} {p q : ℝ≥0∞}
   [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-
-/-- A family `f` in a normed space is continuous if the norms of its differences are bounded by a
-continuous seminorm of the differences of a continuous family of symbols. -/
-private theorem continuous_of_norm_sub_le_seminorm {X E : Type*} [TopologicalSpace X]
-    [SeminormedAddCommGroup E] {a : X → Symbol n ℂ ℂ m} (ha : Continuous a)
-    {ρ : Seminorm ℂ (Symbol n ℂ ℂ m)} (hρ : Continuous ρ) {f : X → E}
-    (h : ∀ t t₀, ‖f t - f t₀‖ ≤ ρ (a t - a t₀)) : Continuous f := by
-  refine continuous_iff_continuousAt.2 fun t₀ ↦ tendsto_iff_norm_sub_tendsto_zero.2 ?_
-  refine squeeze_zero (fun _ ↦ norm_nonneg _) (h · t₀) ?_
-  simpa [Function.comp_def] using
-    (hρ.comp (ha.sub (continuous_const (y := a t₀)))).tendsto t₀
 
 /-! ### Besov spaces -/
 
@@ -99,10 +93,10 @@ theorem exists_norm_quantizeBesov_le_seminorm (K : Compacts (CoordinateSpace n))
     { toFun a := quantizeBesov F φ p q (smulLeft hψ a) (hu a) hs
       map_add' a b := by
         rw [← quantizeBesov_add (hu a) (hu b)]
-        exact quantizeBesov_congr _ _ (by ext; simp [smul_add]) hs
+        exact quantizeBesov_congr _ _ (by rw [smulLeft_add]) hs
       map_smul' c a := by
         rw [RingHom.id_apply, ← quantizeBesov_smul (hu a)]
-        exact quantizeBesov_congr _ _ (by ext; simp [mul_left_comm]) hs }
+        exact quantizeBesov_congr _ _ (by rw [smulLeft_smul]) hs }
   have hB : Continuous B := continuous_of_comp_eq_quantizeTempered_smulLeft hψ hψc
     BesovSpace.toDistr (BesovSpace.toDistrCLM F φ s' p q) BesovSpace.toDistrCLM_injective B
     fun a u ↦ (BesovSpace.toDistrCLM_apply _).trans (toDistr_quantizeBesov _ (hu a) hs u)
@@ -162,6 +156,27 @@ theorem coe_quantizeLittleBesov (ha : a.HasCompactSpatialSupport) (s : ℝ)
     (T' := quantizeBesov ℂ φ p ∞ a ha.isUniform rfl ∘L
       (BesovSpace.littleBesov ℂ φ s p).subtypeL) fun f ↦ BesovSpace.ext ?_) u)
   simp [toDistr_quantizeBesov]
+
+/-- The operator `Op(a) : b^s_{p,∞} → b^{s-m}_{p,∞}` only depends on the coefficient of `a`. -/
+theorem quantizeLittleBesov_congr {b : Symbol n ℂ ℂ m} (ha : a.HasCompactSpatialSupport)
+    (hb : b.HasCompactSpatialSupport) (h : a.coefficient = b.coefficient) (s : ℝ) :
+    a.quantizeLittleBesov ha φ s p = b.quantizeLittleBesov hb φ s p :=
+  ContinuousLinearMap.ext fun u ↦ Subtype.ext <| by
+    simp [coe_quantizeLittleBesov, quantizeBesov_congr ha.isUniform hb.isUniform h]
+
+/-- The operator `Op(a) : b^s_{p,∞} → b^{s-m}_{p,∞}` is additive in the symbol. -/
+theorem quantizeLittleBesov_add {b : Symbol n ℂ ℂ m} (ha : a.HasCompactSpatialSupport)
+    (hb : b.HasCompactSpatialSupport) (s : ℝ) :
+    (a + b).quantizeLittleBesov (ha.add hb) φ s p =
+      a.quantizeLittleBesov ha φ s p + b.quantizeLittleBesov hb φ s p :=
+  ContinuousLinearMap.ext fun u ↦ Subtype.ext <| by
+    simp [coe_quantizeLittleBesov, quantizeBesov_add ha.isUniform hb.isUniform]
+
+/-- The operator `Op(a) : b^s_{p,∞} → b^{s-m}_{p,∞}` is homogeneous in the symbol. -/
+theorem quantizeLittleBesov_smul (ha : a.HasCompactSpatialSupport) (c : ℂ) (s : ℝ) :
+    (c • a).quantizeLittleBesov (ha.smul c) φ s p = c • a.quantizeLittleBesov ha φ s p :=
+  ContinuousLinearMap.ext fun u ↦ Subtype.ext <| by
+    simp [coe_quantizeLittleBesov, quantizeBesov_smul ha.isUniform]
 
 /-- The operator `Op(a) : b^s_{p,∞} → b^{s-m}_{p,∞}` takes differences of symbols to differences of
 operators. -/

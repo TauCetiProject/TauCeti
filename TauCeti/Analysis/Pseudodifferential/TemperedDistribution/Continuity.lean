@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 public import TauCeti.Analysis.Pseudodifferential.TemperedDistribution
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Barrelled
 import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
@@ -65,23 +64,6 @@ variable {n : ℕ} {m : ℝ}
 
 section Transpose
 
-/-- The directional derivative `a ↦ ∂_{x, v} a` in the position is continuous. -/
-@[fun_prop]
-theorem continuous_lineSpatialDeriv {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [NormedAddCommGroup W] [NormedSpace ℂ W] (v : CoordinateSpace n) :
-    Continuous (lineSpatialDeriv v : Symbol n V W m → Symbol n V W m) := by
-  simp only [funext (lineSpatialDeriv_apply v)]
-  exact continuous_finsetSum _ fun j _ ↦
-    (continuous_spatialDeriv j).const_smul ((v j : ℝ) : ℂ)
-
-/-- For a symbol `a` with compact spatial support, `Op(a)ᵗ φ = conj (Op(a*) (conj φ))`, with the
-adjoint symbol `a*`. -/
-theorem HasCompactSpatialSupport.transposeUniformCLM_apply_eq_conj {a : Symbol n ℂ ℂ m}
-    (ha : a.HasCompactSpatialSupport) (φ : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n) :
-    transposeUniformCLM a ha.isUniform φ x =
-      conj (quantizeSchwartzValue (adjoint a ha).coefficient (SchwartzMap.conjCLM φ) x) := by
-  rw [Symbol.transposeUniformCLM_apply, ← quantizeUniformCLM_adjoint a ha, quantizeUniformCLM_apply]
-
 variable {X : Type*} [TopologicalSpace X] {a : X → Symbol n ℂ ℂ m} {K : Set (CoordinateSpace n)}
 
 /-- The derivatives `∂^w (Op(a t)ᵗ φ) (x)` at one point depend continuously on `t`, for a continuous
@@ -104,20 +86,6 @@ private theorem continuous_iteratedLineDerivOp_transposeUniformCLM_apply (l : �
     exact (ih _ ha haK _).add (ih _ ((continuous_lineSpatialDeriv _).comp ha)
       (fun t ↦ coefficient_lineSpatialDeriv_eq_zero hK.isClosed (haK t) _) φ)
 
-/-- For a compact set `K` of positions there is a smooth compactly supported cutoff `ψ` such that
-`ψ a = a` for every symbol `a` vanishing at positions outside `K`. -/
-theorem exists_smulLeft_eq_self {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [NormedAddCommGroup W] [NormedSpace ℂ W] (hK : IsCompact K) :
-    ∃ (ψ : CoordinateSpace n → ℂ) (hψ : ContDiff ℝ ∞ ψ), HasCompactSupport ψ ∧
-      ∀ a : Symbol n V W m, (∀ x ∉ K, ∀ ξ, a.coefficient (x, ξ) = 0) → smulLeft hψ a = a := by
-  obtain ⟨ψ, hψ, -, h1, hc, -⟩ := hK.exists_contDiff_cutoff isOpen_univ (Set.subset_univ K)
-  refine ⟨Complex.ofRealCLM ∘ ψ, Complex.ofRealCLM.contDiff.comp hψ,
-    hc.comp_left Complex.ofReal_zero, fun a haK ↦ Symbol.ext (funext fun ⟨x, ξ⟩ ↦ ?_)⟩
-  rw [coefficient_smulLeft_ofReal]
-  by_cases hx : x ∈ K
-  · simp [show ψ x = 1 from interior_subset (h1 hx)]
-  · simp [haK x hx ξ]
-
 /-- For a cutoff `ψ ∈ C_c^∞`, the function `Op(ψ a)ᵗ φ ∈ 𝓢` depends continuously on the symbol
 `a` of order `m`. -/
 private theorem continuous_transposeUniformCLM_smulLeft_apply {ψ : CoordinateSpace n → ℂ}
@@ -129,10 +97,10 @@ private theorem continuous_transposeUniformCLM_smulLeft_apply {ψ : CoordinateSp
     { toFun a := transposeUniformCLM (smulLeft hψ a) (hu a) φ
       map_add' a b := by
         rw [← add_apply, ← transposeUniformCLM_add (hu a) (hu b)]
-        exact congr($(transposeUniformCLM_congr _ _ (by ext; simp [smul_add])) φ)
+        exact congr($(transposeUniformCLM_congr _ _ (by rw [smulLeft_add])) φ)
       map_smul' c a := by
         rw [RingHom.id_apply, ← smul_apply, ← transposeUniformCLM_smul (hu a)]
-        exact congr($(transposeUniformCLM_congr _ _ (by ext; simp [mul_left_comm])) φ) }
+        exact congr($(transposeUniformCLM_congr _ _ (by rw [smulLeft_smul])) φ) }
   exact L.continuous_of_forall_continuous_iteratedLineDerivOp fun l w x ↦
     continuous_iteratedLineDerivOp_transposeUniformCLM_apply l w (continuous_smulLeft hψ) hψc
       (fun a y hy ξ ↦ by simp [image_eq_zero_of_notMem_tsupport hy]) φ x

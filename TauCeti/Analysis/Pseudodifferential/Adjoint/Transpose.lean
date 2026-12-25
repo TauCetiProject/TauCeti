@@ -19,9 +19,12 @@ Let `a` be a scalar symbol of order `m` on `ℝⁿ` whose estimates hold uniform
 `⟨φ, u⟩ = ∫ φ u`: `∫ φ · Op(a) u = ∫ Op(a)ᵗ φ · u` for all Schwartz functions `u` and `φ`
 (`TauCeti.Symbol.transposeUniformCLM`, `TauCeti.Symbol.integral_mul_quantizeUniformCLM`). The
 transpose is obtained from the formal adjoint `Op_R(ā)`
-(`TauCeti.Symbol.integral_inner_quantizeUniformCLM`) by conjugating its input and output, and it
-is the only operator with this property (`TauCeti.Symbol.eq_transposeUniformCLM`). It is the
-bilinear analogue of the formal adjoint, and extends `Op(a)` to tempered distributions by duality
+(`TauCeti.Symbol.integral_inner_quantizeUniformCLM`) by conjugating its input and output; for a
+symbol with compact spatial support this is the quantization of the adjoint symbol with conjugated
+input and output (`TauCeti.Symbol.HasCompactSpatialSupport.transposeUniformCLM_apply_eq_conj`).
+It is the only operator satisfying the transpose identity
+(`TauCeti.Symbol.eq_transposeUniformCLM`). It is the bilinear analogue of the formal adjoint, and
+extends `Op(a)` to tempered distributions by duality
 (`TauCeti.Analysis.Pseudodifferential.TemperedDistribution`).
 
 Since an identity between transposes is detected by testing against Schwartz functions, the rules
@@ -86,6 +89,14 @@ theorem transposeUniformCLM_apply (φ : 𝓢(CoordinateSpace n, ℂ)) (x : Coord
     transposeUniformCLM a ha φ x = conj (quantizeRightUniformCLM (a.map adjointRealCLM)
       (ha.map _) (SchwartzMap.conjCLM φ) x) :=
   SchwartzMap.conjCLM_apply _ _
+
+/-- For a symbol `a` with compact spatial support, `Op(a)ᵗ φ = conj (Op(a*) (conj φ))`, with the
+adjoint symbol `a*`. -/
+theorem HasCompactSpatialSupport.transposeUniformCLM_apply_eq_conj {a : Symbol n ℂ ℂ m}
+    (ha : a.HasCompactSpatialSupport) (φ : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n) :
+    transposeUniformCLM a ha.isUniform φ x =
+      conj (quantizeSchwartzValue (adjoint a ha).coefficient (SchwartzMap.conjCLM φ) x) := by
+  rw [Symbol.transposeUniformCLM_apply, ← quantizeUniformCLM_adjoint a ha, quantizeUniformCLM_apply]
 
 /-- **The transpose identity.** `∫ φ · Op(a) u = ∫ Op(a)ᵗ φ · u` for all Schwartz functions `u`
 and `φ`. -/
