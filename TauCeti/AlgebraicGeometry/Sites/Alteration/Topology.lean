@@ -239,6 +239,7 @@ theorem ofArrows_mem_properPrecoverage_iff {X : S.Alt} {ι : Type*} {Y : ι → 
     exact ⟨⟨_, _, Presieve.ofArrows.mk i⟩, fun _ _ ⟨i⟩ ↦ hR i⟩
 
 /-- Membership in the generating families of the topology of `P`-alterations. -/
+@[simp]
 theorem mem_precoverage_iff {X : S.Alt} {R : Presieve X} :
     R ∈ precoverage S P X ↔
       R ∈ decomposedEtalePrecoverage S P X ∨ R ∈ properPrecoverage S P X :=
