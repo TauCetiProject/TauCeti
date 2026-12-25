@@ -164,7 +164,8 @@ theorem finiteAdelicUnitaryGroup.continuous_baseChange : Continuous (baseChange 
 /-- Base change is injective. -/
 theorem finiteAdelicUnitaryGroup.baseChange_injective :
     Function.Injective (baseChange K L ι) := fun g g' h ↦
-  Subtype.ext <| Matrix.GeneralLinearGroup.map_injective (finiteAdeleExtension_injective K L) <| by
+  Subtype.ext <| Matrix.GeneralLinearGroup.map_injective
+    (IsDedekindDomain.finiteAdeleExtension_injective (𝓞 K) K (𝓞 L) L) <| by
     simpa only [coe_baseChange] using congrArg Subtype.val h
 
 /-- **Base change at a place.** The component of the base change of `g` at a finite place `w` of
@@ -240,13 +241,14 @@ theorem finiteAdelicUnitaryGroup.mem_range_baseChange_iff {g : finiteAdelicUnita
   · rintro ⟨k, rfl⟩ σ
     exact galoisAction_baseChange σ k
   · obtain ⟨k, hk⟩ := GeneralLinearGroup.exists_map_eq_of_forall_map_eq
-      (finiteAdeleExtension_injective K L)
+      (IsDedekindDomain.finiteAdeleExtension_injective (𝓞 K) K (𝓞 L) L)
       (ρ := fun σ : L ≃ₐ[K] L ↦ (finiteAdeleGaloisAction K L σ : 𝔸ᶠ[L] →+* 𝔸ᶠ[L]))
       (fun _ hx ↦ (mem_range_finiteAdeleExtension_iff K L).2 hx) (g := (g : GL ι 𝔸ᶠ[L]))
       fun σ ↦ (coe_galoisAction σ g).symm.trans (congrArg Subtype.val (h σ))
     -- `k` is unitary, since its image is and the extension of finite adeles is injective.
     have hku : k ∈ unitarySubgroup (GL ι 𝔸ᶠ[K]) :=
-      (GeneralLinearGroup.map_mem_unitarySubgroup_iff (finiteAdeleExtension_injective K L)
+      (GeneralLinearGroup.map_mem_unitarySubgroup_iff
+        (IsDedekindDomain.finiteAdeleExtension_injective (𝓞 K) K (𝓞 L) L)
         (finiteAdeleExtension_star K L)).1 (by rw [hk]; exact g.property)
     exact ⟨⟨k, hku⟩, Subtype.ext ((coe_baseChange _).trans hk)⟩
 

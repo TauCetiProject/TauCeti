@@ -51,6 +51,7 @@ isomorphism `Q`, not the period-map equation.
 * `TauCeti.CMType.matrixAction_scalar_periodStructure`: scalar matrices commute with the period
   structure.
 * `TauCeti.CMType.periodStructure_comp_self_eq_neg_id_iff`: `𝒥 ∘ 𝒥 = -1 ↔ J * J = 1`.
+* `TauCeti.CMType.periodStructure_injective`: the period structure determines `J`.
 * `TauCeti.CMType.IsPeriodMap.mul_self_eq_one`: a period map for `J` exists only if `J * J = 1`.
 * `TauCeti.CMType.exists_isPeriodMap`: for `J * J = 1` a period map for `J` exists.
 * `TauCeti.CMType.IsPeriodMap.exists_restrictScalars_eq_iff`: for period maps `Q`, `Q'`, the map
@@ -96,6 +97,14 @@ theorem periodStructure_apply_self (J : Matrix n n ℂ) (y : Φ → n → ℂ) :
 theorem periodStructure_apply_of_ne (J : Matrix n n ℂ) (y : Φ → n → ℂ) {φ : Φ} (h : φ ≠ φ₀) :
     Φ.periodStructure φ₀ J y φ = I • y φ := by
   simp [periodStructure, h]
+
+/-- The period structure determines its matrix. -/
+theorem periodStructure_injective : Function.Injective (Φ.periodStructure (n := n) φ₀) := by
+  intro J J' h
+  refine Matrix.ext_iff_mulVec.2 fun v ↦ ?_
+  have h₀ := congrFun (LinearMap.congr_fun h fun _ ↦ v) φ₀
+  rw [periodStructure_apply_self, periodStructure_apply_self] at h₀
+  exact smul_right_injective _ Complex.I_ne_zero h₀
 
 /-- The period structure of `J` is a complex structure, `𝒥 ∘ 𝒥 = -1`, exactly when `J * J = 1`. -/
 @[simp]

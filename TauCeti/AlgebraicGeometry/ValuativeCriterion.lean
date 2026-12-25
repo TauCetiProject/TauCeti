@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 
 import TauCeti.Algebra.Ring.Hom
 
@@ -53,6 +54,9 @@ closed pieces.
   source, since the `K`-point of a valuative square factors through one of them.
 * `AlgebraicGeometry.UniversallyClosed.of_openCover`: hence a quasi-compact morphism is universally
   closed once its restriction to each member of an open cover of the source is.
+* `AlgebraicGeometry.UniversallyClosed.exists_specMap_comp_left_eq`: over a valuation ring `R`
+  with fraction field `K`, every `K`-point of a universally closed scheme over `R` extends to a
+  section.
 
 ## References
 
@@ -237,5 +241,19 @@ theorem UniversallyClosed.of_openCover {X Y : Scheme.{u}} (f : X ⟶ Y) [QuasiCo
   intro i
   let := h i
   exact UniversallyClosed.valuativeCriterion_existence _
+
+
+open MonoidalCategory in
+/-- **Sections through fraction-field points.** Let `R` be a valuation ring with fraction field
+`K` and `A` a universally closed scheme over `R`. Every `K`-point `x` of `A` over `R` is the
+restriction of a section of `A` over `R`. -/
+theorem UniversallyClosed.exists_specMap_comp_left_eq {R K : Type u} [CommRing R] [IsDomain R]
+    [ValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K] (A : Over (Spec (.of R)))
+    [UniversallyClosed A.hom] (x : Spec (.of K) ⟶ A.left)
+    (hx : x ≫ A.hom = Spec.map (CommRingCat.ofHom (algebraMap R K))) :
+    ∃ P : 𝟙_ (Over (Spec (.of R))) ⟶ A,
+      Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ P.left = x := by
+  obtain ⟨⟨l⟩⟩ := UniversallyClosed.valuativeCriterion_existence A.hom ⟨R, K, x, 𝟙 _, ⟨by simpa⟩⟩
+  exact ⟨Over.homMk l.l (by simpa only [Over.tensorUnit_hom] using l.fac_right), l.fac_left⟩
 
 end AlgebraicGeometry
