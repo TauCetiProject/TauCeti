@@ -54,24 +54,10 @@ theorem exists_tendsto_inner_of_dense {ι : Type*} {l : Filter ι} {u : ι → H
     (hC : ∀ᶠ i in l, ‖u i‖ ≤ C) {D : Set H} (hD : Dense D)
     (hlim : ∀ d ∈ D, ∃ L, Tendsto (fun i ↦ ⟪u i, d⟫) l (𝓝 L)) (g : H) :
     ∃ L, Tendsto (fun i ↦ ⟪u i, g⟫) l (𝓝 L) := by
-  rcases l.eq_or_neBot with rfl | _
-  · simp
-  have hC0 : 0 ≤ C := eventually_const.1 (hC.mono fun _ ↦ (norm_nonneg _).trans)
-  refine cauchy_map_iff_exists_tendsto.1 (Metric.cauchy_iff.2 ⟨inferInstance, fun ε hε ↦ ?_⟩)
-  -- Approximate `g` by `d ∈ D`, then use that `⟪u i, d⟫` converges.
-  obtain ⟨d, hd, hgd⟩ := hD.exists_dist_lt g (by positivity : 0 < ε / (4 * (C + 1)))
-  obtain ⟨L, hL⟩ := hlim d hd
-  obtain ⟨V, hV, hVε⟩ := Metric.cauchy_iff.1 hL.cauchy_map |>.2 (ε / 2) (by positivity)
-  refine ⟨_, image_mem_map (inter_mem (mem_map.1 hV) hC), ?_⟩
-  rintro _ ⟨i, ⟨hiV, hiC⟩, rfl⟩ _ ⟨j, ⟨hjV, hjC⟩, rfl⟩
-  have hCε : C * (ε / (4 * (C + 1))) < ε / 4 := by
-    rw [mul_div_assoc', div_lt_div_iff₀ (by positivity) (by norm_num)]
-    nlinarith
-  have h := abs_lt.1 (Real.dist_eq _ _ ▸ hVε _ hiV _ hjV)
-  have h₁ := abs_le.1 (abs_inner_sub_inner_le_of_norm_le hiC hgd.le)
-  have h₂ := abs_le.1 (abs_inner_sub_inner_le_of_norm_le hjC hgd.le)
-  rw [Real.dist_eq, abs_lt]
-  constructor <;> linarith
+  obtain ⟨φ, hφ⟩ := ContinuousLinearMap.exists_tendsto_apply_of_dense hD
+    (f := fun i ↦ innerSL ℝ (u i)) (hC.mono fun i hi ↦ by rwa [innerSL_apply_norm])
+    fun d hd ↦ by simpa using hlim d hd
+  exact ⟨φ g, by simpa using hφ g⟩
 
 variable [CompleteSpace H]
 
@@ -84,23 +70,17 @@ theorem exists_norm_le_forall_tendsto_inner {ι : Type*} {l : Filter ι} [l.NeBo
     (hlim : ∀ d ∈ D, ∃ L, Tendsto (fun i ↦ ⟪u i, d⟫) l (𝓝 L)) :
     ∃ w : H, ‖w‖ ≤ C ∧ ∀ g, Tendsto (fun i ↦ ⟪u i, g⟫) l (𝓝 ⟪w, g⟫) := by
   have hC0 : 0 ≤ C := eventually_const.1 (hC.mono fun _ ↦ (norm_nonneg _).trans)
-  choose ℓ hℓ using exists_tendsto_inner_of_dense hC hD hlim
-  -- The limit `ℓ` is a linear functional bounded by `C`, represented by some `w`.
-  have hℓbd (g : H) : ‖ℓ g‖ ≤ C * ‖g‖ :=
-    le_of_tendsto (hℓ g).norm (hC.mono fun i hi ↦
-      (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hi (norm_nonneg _)))
-  let L : StrongDual ℝ H := LinearMap.mkContinuous
-    { toFun := ℓ
-      map_add' := fun g g' ↦ tendsto_nhds_unique (hℓ (g + g')) <| by
-        simpa only [inner_add_right] using (hℓ g).add (hℓ g')
-      map_smul' := fun c g ↦ tendsto_nhds_unique (hℓ (c • g)) <| by
-        simpa only [inner_smul_right, RingHom.id_apply, smul_eq_mul] using (hℓ g).const_mul c }
-    C hℓbd
-  refine ⟨(InnerProductSpace.toDual ℝ H).symm L, ?_, fun g ↦ ?_⟩
+  -- The limit is a continuous linear functional of norm at most `C`, represented by some `w`.
+  obtain ⟨φ, hφ⟩ := ContinuousLinearMap.exists_tendsto_apply_of_dense hD
+    (f := fun i ↦ innerSL ℝ (u i)) (hC.mono fun i hi ↦ by rwa [innerSL_apply_norm])
+    fun d hd ↦ by simpa using hlim d hd
+  refine ⟨(InnerProductSpace.toDual ℝ H).symm φ, ?_, fun g ↦ ?_⟩
   · rw [LinearIsometryEquiv.norm_map]
-    exact LinearMap.mkContinuous_norm_le _ hC0 _
+    refine φ.opNorm_le_bound hC0 fun g ↦ le_of_tendsto (hφ g).norm (hC.mono fun i hi ↦ ?_)
+    rw [innerSL_apply_apply]
+    exact (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hi (norm_nonneg _))
   · rw [InnerProductSpace.toDual_symm_apply]
-    exact hℓ g
+    simpa using hφ g
 
 end TauCeti
 
