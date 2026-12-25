@@ -28,10 +28,13 @@ which adjoins `n`-th roots of the coordinates and of the parameter. Its target, 
 module over its source, is the **root stage** `TauCeti.PolystableBlock.RootStage σ n ϖ`.
 
 For nonempty `σ` the block is a free `R`-module, and it is reduced when `R` is. Both are instances
-below, deduced from the fact that `∏ X_i` is the leading monomial of the relation. The quotient of
-the block by a nonempty set of coordinates is a polynomial ring over `R ⧸ (ϖ)` in the other
-coordinates (`TauCeti.PolystableBlock.quotientSpanXImageEquiv`). The regularity of the block is in
-`TauCeti.RingTheory.MvPolynomial.Quotient.Polystable.Regular`.
+below, deduced from the fact that `∏ X_i` is the leading monomial of the relation. The same fact
+shows that the classes of the monomials with some zero exponent are linearly independent over `R`
+(`TauCeti.PolystableBlock.linearIndependent_mk_monomial_of_exists_eq_zero`).
+
+The quotient of the block by a nonempty set of coordinates is a polynomial ring over `R ⧸ (ϖ)` in
+the other coordinates (`TauCeti.PolystableBlock.quotientSpanXImageEquiv`). The regularity of the
+block is in `TauCeti.RingTheory.MvPolynomial.Quotient.Polystable.Regular`.
 
 Every element of the block is represented by monomials whose exponents have minimum zero. Grouping
 these exponents by their class modulo `n` and modulo the diagonal `(1, …, 1)` decomposes the root
@@ -151,6 +154,11 @@ theorem smul_toRootStage (a : PolystableBlock R σ (ϖ ^ n)) (b : PolystableBloc
     a • toRootStage n ϖ b = toRootStage n ϖ (rootMap n ϖ a * b) :=
   (rfl)
 
+/-- Scalars of the coefficient ring act on the root stage through the base. -/
+theorem toRootStage_smul (r : R) (b : PolystableBlock R σ ϖ) :
+    toRootStage n ϖ (r • b) = algebraMap R (PolystableBlock R σ (ϖ ^ n)) r • toRootStage n ϖ b := by
+  rw [smul_toRootStage, AlgHom.commutes, ← Algebra.smul_def]
+
 /-- The product of the coordinates is the parameter in the block. -/
 theorem mk_prod_X : (π ϖ) (∏ i : σ, (X i : P)) = (π ϖ) (C ϖ) :=
   Ideal.Quotient.eq.2 (Ideal.subset_span rfl)
@@ -250,7 +258,8 @@ end QuotientSpanXImage
 `∏ X_i`, so this relation is a Gröbner basis. -/
 private theorem isGroebnerBasis_lex [LinearOrder σ] [Nonempty σ] [Nontrivial R] :
     MonomialOrder.lex.IsGroebnerBasis {Φ ϖ} (Ideal.span {Φ ϖ}) ∧
-      MonomialOrder.lex.Monic (Φ ϖ) ∧ ∀ i, MonomialOrder.lex.degree (Φ ϖ) i ≤ 1 := by
+      MonomialOrder.lex.Monic (Φ ϖ) ∧
+        MonomialOrder.lex.degree (Φ ϖ) = Finsupp.equivFunOnFinite.symm fun _ ↦ 1 := by
   have hprod : (∏ i : σ, X i : P) = monomial (Finsupp.equivFunOnFinite.symm fun _ ↦ 1) 1 := by
     simpa using prod_X_pow_eq_monomial_equivFunOnFinite_symm (R := R) (σ := σ) 1
   have hdeg : MonomialOrder.lex.degree (∏ i : σ, X i : P) =
@@ -264,10 +273,10 @@ private theorem isGroebnerBasis_lex [LinearOrder σ] [Nonempty σ] [Nontrivial R
   have hmonic : MonomialOrder.lex.Monic (Φ ϖ) := by
     rw [MonomialOrder.Monic, MonomialOrder.leadingCoeff_sub_of_lt hlt, hprod]
     exact MonomialOrder.monic_monomial_one
-  refine ⟨MonomialOrder.isGroebnerBasis_singleton ?_, hmonic, fun i ↦ ?_⟩
+  refine ⟨MonomialOrder.isGroebnerBasis_singleton ?_, hmonic, ?_⟩
   · rw [hmonic.leadingCoeff_eq_one]
     exact one_mem _
-  · simp [MonomialOrder.degree_sub_of_lt hlt, hdeg]
+  · rw [MonomialOrder.degree_sub_of_lt hlt, hdeg]
 
 /-- The block in at least one variable is free over the coefficient ring. -/
 instance [Nonempty σ] : Module.Free R (PolystableBlock R σ ϖ) := by
@@ -289,8 +298,35 @@ instance [Nonempty σ] [IsReduced R] : IsReduced (PolystableBlock R σ ϖ) := by
     refine (Ideal.isRadical_iff_quotient_reduced _).1 (hG.isRadical ?_ ?_)
     · rintro _ rfl -
       simp [hmonic.leadingCoeff_eq_one]
-    · rintro _ rfl -
-      exact hdeg
+    · rintro _ rfl - i
+      simp [hdeg]
+
+/-- **The normalized monomials are linearly independent.** In the block, the classes of the
+monomials with some zero exponent are linearly independent over the coefficient ring. -/
+theorem linearIndependent_mk_monomial_of_exists_eq_zero :
+    LinearIndependent R fun d : {d : σ →₀ ℕ // ∃ i, d i = 0} ↦ (π ϖ) (monomial (d : σ →₀ ℕ) 1) := by
+  cases isEmpty_or_nonempty σ
+  · -- Without coordinates no exponent vector has a zero entry.
+    have : IsEmpty {d : σ →₀ ℕ // ∃ i, d i = 0} := ⟨fun ⟨_, i, _⟩ ↦ isEmptyElim i⟩
+    exact linearIndependent_empty_type
+  cases subsingleton_or_nontrivial R
+  · exact linearIndependent_of_subsingleton
+  let : LinearOrder σ := .lift' _ (Fintype.equivFin σ).injective
+  obtain ⟨hG, hmonic, hdeg⟩ := isGroebnerBasis_lex (σ := σ) ϖ
+  have hunit : ∀ g ∈ ({Φ ϖ} : Set P), g ≠ 0 → IsUnit (MonomialOrder.lex.leadingCoeff g) := by
+    rintro _ rfl -
+    simp [hmonic.leadingCoeff_eq_one]
+  -- The standard monomials are the exponents not above `(1, …, 1)`: those with a zero entry.
+  have hstd (d : σ →₀ ℕ) (hd : ∃ i, d i = 0) :
+      d ∈ MonomialOrder.lex.standardMonomials (Ideal.span {Φ ϖ}) := by
+    obtain ⟨i, hi⟩ := hd
+    rw [hG.mem_standardMonomials_iff]
+    rintro _ rfl - hle
+    simpa [hdeg, hi] using hle i
+  have := (hG.basisQuotient hunit).linearIndependent.comp
+    (fun d : {d : σ →₀ ℕ // ∃ i, d i = 0} ↦ ⟨d, hstd d d.property⟩)
+    fun d e h ↦ Subtype.ext (congrArg Subtype.val h :)
+  simpa [Function.comp_def] using this
 
 /-! ### The projection trace -/
 

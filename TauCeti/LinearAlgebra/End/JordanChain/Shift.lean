@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.End.JordanChain.Partition
+import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 
 /-!
 # Nilpotent Jordan forms with prescribed block sizes
@@ -31,7 +32,10 @@ For the standard basis of `Fin n → R` there is the single-block form `TauCeti.
 `eᵢ ↦ e_(i+1)` and `e_(n-1) ↦ 0`, given coordinatewise by `(finShift R n v) j = v (j - 1)` for
 `j ≥ 1`; it is the chain shift of the standard basis viewed as a single chain, so it is
 nilpotent (`TauCeti.isNilpotent_finShift`) and, for `0 < n`, has the Jordan-chain basis
-`Module.Basis.jordanChainBasis` of that chain (`TauCeti.finShift_eq_chainShift`).
+`Module.Basis.jordanChainBasis` of that chain (`TauCeti.finShift_eq_chainShift`). In dimension
+two it is the only nonzero nilpotent endomorphism up to a change of basis: if `N ≠ 0` is nilpotent
+on a two-dimensional space, then `N` is the shift in a suitable basis
+(`TauCeti.exists_linearEquiv_comp_finShift_eq_comp`).
 
 ## References
 
@@ -255,5 +259,32 @@ theorem finShift_apply {n : ℕ} (v : Fin n → R) (j : Fin n) :
 /-- The shift on `Fin n → R` is nilpotent. -/
 theorem isNilpotent_finShift (n : ℕ) : IsNilpotent (finShift R n) :=
   Basis.isNilpotent_chainShift _
+
+/-- **A nonzero nilpotent endomorphism of a plane is the shift in a suitable basis**: there is a
+linear equivalence `e : K² ≃ V` with `e ∘ finShift K 2 = N ∘ e`. -/
+theorem exists_linearEquiv_comp_finShift_eq_comp {K V : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] (hV : finrank K V = 2) {N : Module.End K V} (hN : IsNilpotent N) (hN0 : N ≠ 0) :
+    ∃ e : (Fin 2 → K) ≃ₗ[K] V, e.toLinearMap ∘ₗ finShift K 2 = N ∘ₗ e.toLinearMap := by
+  have : FiniteDimensional K V := Module.finite_of_finrank_eq_succ hV
+  obtain ⟨v, hv⟩ : ∃ v, N v ≠ 0 := by
+    by_contra! h
+    exact hN0 (LinearMap.ext h)
+  have hNNv : N (N v) = 0 := by
+    rw [← mul_apply_eq_comp, ← sq,
+      Module.End.pow_eq_zero_of_finrank_le N hN hV.le, LinearMap.zero_apply]
+  have hli : LinearIndependent K ![v, N v] := by
+    rw [LinearIndependent.pair_iff]
+    intro s t hst
+    have h1 : s • N v = 0 := by simpa [hNNv] using congrArg N hst
+    obtain rfl := (smul_eq_zero.1 h1).resolve_right hv
+    simp only [zero_smul, zero_add, smul_eq_zero] at hst
+    exact ⟨rfl, hst.resolve_right hv⟩
+  let e := (Pi.basisFun K (Fin 2)).equiv
+    (basisOfLinearIndependentOfCardEqFinrank hli (by simp [hV])) (Equiv.refl _)
+  have he (i : Fin 2) : e (Pi.single i 1) = ![v, N v] i := by
+    rw [← Pi.basisFun_apply, Basis.equiv_apply, Equiv.refl_apply,
+      coe_basisOfLinearIndependentOfCardEqFinrank]
+  refine ⟨e, (Pi.basisFun K (Fin 2)).ext fun i ↦ ?_⟩
+  fin_cases i <;> simp [he, finShift_single_eq_dite, hNNv]
 
 end TauCeti

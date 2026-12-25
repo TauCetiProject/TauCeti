@@ -53,6 +53,8 @@ isocrystals) is developed.
 
 ## Main results
 
+* `TauCeti.MaxUnramifiedCompletion.coe_toAlgHom`: the embedding of `E^{ur}` into `Breve E` as an
+  `E`-algebra homomorphism is the map into the completion.
 * `TauCeti.MaxUnramifiedCompletion.galAction_coe`, `continuous_galAction`: the action of `τ`
   extends `τ` and is continuous; `galAction_injective`: the action is faithful.
 * `TauCeti.MaxUnramifiedCompletion.frobenius_coe`, `continuous_frobenius`: `σ` extends the
@@ -139,6 +141,13 @@ algebra over `E` and over `E^{ur}`, the latter embedding densely
 (`UniformSpace.Completion.denseRange_coe`). -/
 abbrev Breve : Type _ :=
   Completion (Unramified E)
+
+/-- The `E`-algebra homomorphism from `E^{ur}` to `Breve E` is the map into the completion. -/
+theorem coe_toAlgHom :
+    ⇑(IsScalarTower.toAlgHom E (Unramified E) (Breve E)) = ((↑) : Unramified E → Breve E) := by
+  ext x
+  rw [IsScalarTower.toAlgHom_apply, Completion.algebraMap_def, Algebra.algebraMap_self,
+    RingHom.id_apply]
 
 /-- The valuative relation of `Breve E` extends that of `E`. -/
 instance breveValuativeExtension : ValuativeExtension E (Breve E) :=

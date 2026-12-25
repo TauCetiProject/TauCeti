@@ -777,6 +777,26 @@ theorem isMinimalCosetRep_blockParabolicSet_iff {d : Equiv.Perm (Fin (k + l))} :
   · omega
   · exact h₂ ((Fin.strictMono_natAdd k).lt_iff_lt.mp hab)
 
+/-- An inversion of an `(k, l)`-shuffle consists of a letter of the first block and a letter of the
+second block. -/
+theorem exists_castAdd_natAdd_of_isMinimalCosetRep_blockParabolicSet {u : Equiv.Perm (Fin (k + l))}
+    (hu : (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) u)
+    {a b : Fin (k + l)} (hab : a < b) (h : u b < u a) :
+    ∃ a' b', a = Fin.castAdd l a' ∧ b = Fin.natAdd k b' := by
+  obtain ⟨h₁, h₂⟩ := isMinimalCosetRep_blockParabolicSet_iff.mp hu
+  induction a using Fin.addCases with
+  | left a =>
+    induction b using Fin.addCases with
+    | left b => exact absurd (h₁ ((Fin.strictMono_castAdd l).lt_iff_lt.mp hab)) h.not_gt
+    | right b => exact ⟨a, b, rfl, rfl⟩
+  | right a =>
+    induction b using Fin.addCases with
+    | left b =>
+      have := Fin.lt_def.mp hab
+      simp only [Fin.val_natAdd, Fin.val_castAdd] at this
+      omega
+    | right b => exact absurd (h₂ ((Fin.strictMono_natAdd k).lt_iff_lt.mp hab)) h.not_gt
+
 /-- The number of minimal left coset representatives of `S_k × S_l` in `S_(k+l)`,
 equivalently the number of `(k, l)`-shuffles, is the binomial coefficient `(k + l).choose k`. -/
 theorem card_isMinimalCosetRep_blockParabolicSet (k l : ℕ) :
