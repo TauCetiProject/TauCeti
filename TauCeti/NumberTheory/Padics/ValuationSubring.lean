@@ -176,14 +176,13 @@ theorem residueFieldPadicValuationEquiv_residue (x : (padicValuation p).valuatio
   rw [cast_def, eq_div_iff hden, ← map_natCast (residueFieldPadicValuationEquiv p),
     ← map_natCast (IsLocalRing.residue _), ← map_mul, ← map_mul, h, map_intCast, map_intCast]
 
-/-- The isomorphism `Rat.residueFieldPadicValuationEquiv` sends the residue of a unit `u` of the
-valuation subring to the cast of `u`. -/
-theorem residueFieldPadicValuationEquiv_unitGroupToResidueFieldUnits
-    (u : (padicValuation p).valuationSubring.unitGroup) :
-    residueFieldPadicValuationEquiv p
-        ((padicValuation p).valuationSubring.unitGroupToResidueFieldUnits u) =
-      (((u : ℚˣ) : ℚ) : ZMod p) := by
-  rw [ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, ← IsLocalRing.residue_def,
-    residueFieldPadicValuationEquiv_residue, ValuationSubring.coe_unitGroupMulEquiv_apply]
+/-- The form of `Rat.residueFieldPadicValuationEquiv_residue` in which `simp` states residues, for
+instance those of units of the valuation subring. -/
+@[simp]
+theorem residueFieldPadicValuationEquiv_mk (x : (padicValuation p).valuationSubring) :
+    residueFieldPadicValuationEquiv p (Ideal.Quotient.mk
+        (IsLocalRing.maximalIdeal (padicValuation p).valuationSubring) x) =
+      ((x : ℚ) : ZMod p) := by
+  rw [← IsLocalRing.residue_def, residueFieldPadicValuationEquiv_residue]
 
 end Rat

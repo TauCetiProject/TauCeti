@@ -285,9 +285,7 @@ theorem coe_ratTameHom_symbol (f g : ℚˣ) :
     ((ratTameHom p (symbol f g)).toMul : ZMod p) =
       (((-1) ^ (padicValRat p f * padicValRat p g) * f ^ padicValRat p g *
         g ^ (-padicValRat p f) : ℚ) : ZMod p) := by
-  simpa [ratTameHom_apply, Valuation.tameSymbol_def, Valuation.tameUnit_def] using
-    Rat.residueFieldPadicValuationEquiv_unitGroupToResidueFieldUnits p
-      ⟨_, (Rat.padicValuation p).tameUnit_mem_unitGroup f g⟩
+  simp [ratTameHom_apply, Valuation.tameSymbol_def, Valuation.tameUnit_def]
 
 variable {p}
 
