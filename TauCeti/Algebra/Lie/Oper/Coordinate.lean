@@ -128,7 +128,8 @@ private theorem operSubst_one (q : R⸨X⸩ ⊗[K] 𝔤) :
 private theorem operSubst_mul (φ ψ : FormalCoordinate R) (q : R⸨X⸩ ⊗[K] 𝔤) :
     t.operSubst hρ (φ * ψ) q = t.operSubst hρ ψ (t.operSubst hρ φ q) := by
   rw [operSubst, operSubst, operSubst, t.operPullback_operPullback hρ _ _
-    (ψ.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars K)]
+    fun b ↦ by
+      simpa using ψ.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars K b]
   congr 1
   · ext u; simp
   · rw [FormalCoordinate.derivativeUnit_mul]; ext1; simp
@@ -202,17 +203,12 @@ theorem operCoordChange_homothety_sum_tmul (r : Rˣ) {ι : Type*} (s : Finset ι
     t.operCoordChange hρ (FormalCoordinate.homothety r) (∑ i ∈ s, u i ⊗ₜ p i) =
       ∑ i ∈ s,
         (HahnSeries.C ((r ^ (d i + 1) : Rˣ) : R) * LaurentSeries.rescale r (u i)) ⊗ₜ p i := by
-  have hr : (FormalCoordinate.homothety r).derivativeUnit =
-      Units.map (HahnSeries.C : R →+* R⸨X⸩).toMonoidHom r := by
-    ext1
-    rw [FormalCoordinate.val_derivativeUnit, ← PowerSeries.coe_derivative,
-      FormalCoordinate.toPowerSeries_homothety]
-    simp [← HahnSeries.C_mul_eq_smul]
   rw [operCoordChange_sum_tmul t hρ _ s hp, FormalCoordinate.schwarzian_homothety, mul_zero,
     TensorProduct.zero_tmul, sub_zero]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [LaurentSeries.substFormEquiv_apply, LaurentSeries.substAlgEquiv_homothety, hr, ← map_zpow,
-    mul_comm, Units.coe_map, RingHom.coe_toMonoidHom]
+  rw [LaurentSeries.substFormEquiv_apply, LaurentSeries.substAlgEquiv_homothety,
+    FormalCoordinate.derivativeUnit_homothety, ← map_zpow, mul_comm, Units.coe_map,
+    RingHom.coe_toMonoidHom]
 
 /-- **Naturality of the change of coordinate in the coefficient ring.** -/
 theorem map_operCoordChange {S : Type*} [CommRing S] [Algebra K S] [Invertible (2 : S)]
@@ -274,7 +270,8 @@ theorem exists_expGauge_expGauge_connectionPullback_eq_one_tmul_f_add_operCoordC
     Submodule.smul_mem _ _
       (Submodule.tmul_mem_baseChange_of_mem 1 t.e_mem_ofEigenspaceAd_layer_two),
     t.expGauge_expGauge_connectionPullback hρ
-      (φ.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars K) ha⟩
+      (fun b ↦ by
+        simpa using φ.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars K b) ha⟩
 
 end Connection
 

@@ -60,8 +60,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 ## Main results
 
 * `IsSl2Triple.ker_ad_e_le_layer_zero`: the centralizer of `e` has nonnegative weights.
-* `IsSl2Triple.isNilpotent_ad_of_mem_baseChange_layer_two`: the elements of weight at least `2` of
-  `B ⊗ 𝔤` are `ad`-nilpotent, so their exponential gauge transformations are defined.
+* `IsSl2Triple.isNilpotent_ad_of_mem_baseChange_layer`: the elements of positive weight of `B ⊗ 𝔤`
+  are `ad`-nilpotent, so their exponential gauge transformations are defined.
 * `IsSl2Triple.expGauge_smul_one_tmul_e`: the exponential of `s e` removes the term `-s h` of a
   connection `δ + f + w - s h`, for `w ∈ B ⊗ ker (ad e)`.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e`: the normal form for an
@@ -123,15 +123,13 @@ theorem e_mem_ofEigenspaceAd_layer_two (t : IsSl2Triple h e f) :
     e ∈ (LieFiltration.ofEigenspaceAd K h).layer 2 :=
   LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl (by simp [t.lie_h_e_smul K])
 
-/-- The elements of weight at least `2` of `B ⊗ 𝔤` are `ad`-nilpotent. -/
-theorem isNilpotent_ad_of_mem_baseChange_layer_two (t : IsSl2Triple h e f) {B : Type*}
-    [CommRing B] [Algebra K B] {x : B ⊗[K] 𝔤}
-    (hx : x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B) :
+/-- The elements of positive weight of `B ⊗ 𝔤` are `ad`-nilpotent. -/
+theorem isNilpotent_ad_of_mem_baseChange_layer (t : IsSl2Triple h e f) {B : Type*}
+    [CommRing B] [Algebra K B] {i : ℤ} (hi : 0 < i) {x : B ⊗[K] 𝔤}
+    (hx : x ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B) :
     IsNilpotent (ad K (B ⊗[K] 𝔤) x) := by
   obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
-  let F := LieFiltration.ofEigenspaceAd K h
-  exact (F.baseChange B).isNilpotent_ad_of_mem_layer K zero_lt_two (by simpa [F] using hx)
-    (F.baseChange_layer_eq_top B hM) (F.baseChange_layer_eq_bot B hN)
+  exact (LieFiltration.ofEigenspaceAd K h).isNilpotent_ad_of_mem_baseChange_layer hi hx hM hN
 
 /-- **Removing a multiple of `h` by a gauge transformation.** If `w` commutes with `1 ⊗ e`, then the
 exponential of `s e` carries the connection `δ + f + w - s h` to `δ + f + w - (δ s - s ^ 2) e`. -/
@@ -142,7 +140,7 @@ theorem expGauge_smul_one_tmul_e (t : IsSl2Triple h e f) {B : Type*} [CommRing B
       1 ⊗ₜ f + w - (δ s - s ^ 2) • 1 ⊗ₜ e := by
   have hew : ⁅(1 : B) ⊗ₜ[K] e, w⁆ = 0 := ExtendScalars.mem_baseChange_ker_ad_iff.1 hw
   have hnil : IsNilpotent (ad K (B ⊗[K] 𝔤) (s • 1 ⊗ₜ e)) :=
-    t.isNilpotent_ad_of_mem_baseChange_layer_two (Submodule.smul_mem _ _
+    t.isNilpotent_ad_of_mem_baseChange_layer two_pos (Submodule.smul_mem _ _
       (Submodule.tmul_mem_baseChange_of_mem 1 t.e_mem_ofEigenspaceAd_layer_two))
   have hef : ⁅(1 : B) ⊗ₜ[K] e, (1 : B) ⊗ₜ[K] f⁆ = 1 ⊗ₜ h := by
     rw [ExtendScalars.bracket_tmul, one_mul, t.lie_e_f]

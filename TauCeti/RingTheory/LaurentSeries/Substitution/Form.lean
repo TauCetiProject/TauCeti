@@ -109,6 +109,14 @@ theorem derivativeUnit_one : (1 : FormalCoordinate R).derivativeUnit = 1 :=
     rw [val_derivativeUnit, toPowerSeries_one, ← PowerSeries.coe_derivative, derivative_X,
       PowerSeries.coe_one, Units.val_one]
 
+/-- The derivative of the coordinate `a X` is the constant `a`. -/
+@[simp]
+theorem derivativeUnit_homothety (a : Rˣ) :
+    (homothety a).derivativeUnit = Units.map (HahnSeries.C : R →+* R⸨X⸩).toMonoidHom a :=
+  Units.ext <| by
+    rw [val_derivativeUnit, ← PowerSeries.coe_derivative, toPowerSeries_homothety]
+    simp [← HahnSeries.C_mul_eq_smul]
+
 /-- **The chain rule for formal coordinates.** The derivative of `φ ∘ ψ = φ * ψ` is
 `φ' (ψ) ψ'`. -/
 theorem derivativeUnit_mul (φ ψ : FormalCoordinate R) :

@@ -125,13 +125,10 @@ theorem mapRingHom_operPullback {S : Type*} [CommRing S] [Invertible (2 : S)] (�
 theorem operPullback_homothety_apply (a : Rˣ) (q : R⸨X⸩) :
     operPullback (FormalCoordinate.homothety a) q =
       HahnSeries.C ((a : R) ^ 2) * LaurentSeries.rescale a q := by
-  have h : ((FormalCoordinate.homothety a).derivativeUnit : R⸨X⸩) = HahnSeries.C (a : R) := by
-    rw [FormalCoordinate.val_derivativeUnit, ← PowerSeries.coe_derivative,
-      FormalCoordinate.toPowerSeries_homothety]
-    simp [← HahnSeries.C_mul_eq_smul]
   rw [operPullback_apply, FormalCoordinate.schwarzian_homothety, mul_zero, sub_zero,
     LaurentSeries.substFormEquiv_apply, LaurentSeries.substAlgEquiv_homothety, zpow_ofNat,
-    Units.val_pow_eq_pow_val, h, map_pow, mul_comm]
+    Units.val_pow_eq_pow_val, FormalCoordinate.derivativeUnit_homothety, Units.coe_map,
+    RingHom.coe_toMonoidHom, map_pow, mul_comm]
 
 private theorem operPullback_mem_range (φ : FormalCoordinate R) {q : R⸨X⸩}
     (hq : q ∈ (ofPowerSeries ℤ R).range) : operPullback φ q ∈ (ofPowerSeries ℤ R).range := by

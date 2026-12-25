@@ -51,6 +51,8 @@ transformations: `(exp x · a)^σ = exp (v^ρ σ(x)) · a^σ` (`TauCeti.connecti
 
 * `TauCeti.gradedPullback_gradedPullback` and `TauCeti.connectionPullback_connectionPullback`:
   the composition laws.
+* `TauCeti.map_gradedPullback` and `TauCeti.map_connectionPullback`: naturality in the
+  coefficients.
 * `TauCeti.ofDerivation_gradedPullback`: the chain rule for `TauCeti.gradedPullback`.
 * `TauCeti.connectionPullback_expGauge`: compatibility with exponential gauge transformations.
 
@@ -137,16 +139,23 @@ theorem map_gradedPullback {C C' : Type*} [CommRing C] [Algebra K C] [CommRing C
   | add y z hy hz => simp only [map_add, hy, hz]
   | tmul b x => simpa using congr($hg b ⊗ₜ x)
 
-/-- The graded pullback preserves the extensions of scalars of a subspace that is stable under
-`ad ρ`. -/
-theorem gradedPullback_mem_baseChange {K 𝔤 B B' : Type*} [Field K] [LieRing 𝔤] [LieAlgebra K 𝔤]
-    [CommRing B] [Algebra K B] [CommRing B'] [Algebra K B'] {ρ : 𝔤}
-    (hρ : DirectSum.IsInternal fun j : ℤ ↦ (ad K 𝔤 ρ).eigenspace (j : K)) (σ : B →ₐ[K] B')
-    (v : B'ˣ) {p : Submodule K 𝔤} (hp : ∀ x ∈ p, ⁅ρ, x⁆ ∈ p) {z : B ⊗[K] 𝔤}
-    (hz : z ∈ p.baseChange B) : gradedPullback hρ σ v z ∈ p.baseChange B' := by
+/-- The graded pullback preserves the extensions of scalars of a submodule that is stable under
+`ad ρ`, if the base ring contains `ℚ`. -/
+theorem gradedPullback_mem_baseChange [Algebra ℚ K] (σ : B →ₐ[K] B') (v : B'ˣ)
+    {p : Submodule K 𝔤} (hp : ∀ x ∈ p, ⁅ρ, x⁆ ∈ p) {z : B ⊗[K] 𝔤} (hz : z ∈ p.baseChange B) :
+    gradedPullback hρ σ v z ∈ p.baseChange B' := by
   have hgraded : p = ⨆ j : ℤ, p ⊓ (ad K 𝔤 ρ).eigenspace (j : K) := by
-    simpa [hρ.submodule_iSup_eq_top] using p.inf_iSup_iInf_eigenspace
-      (f := fun _ : Unit ↦ ad K 𝔤 ρ) (fun _ ↦ hp) fun (j : ℤ) _ ↦ (j : K)
+    -- The eigenvalues are rational, so this may be checked over the field `ℚ`.
+    let := Module.compHom 𝔤 (algebraMap ℚ K)
+    have : IsScalarTower ℚ K 𝔤 := .of_algebraMap_smul fun _ _ ↦ rfl
+    have heig (j : ℤ) : Module.End.eigenspace ((ad K 𝔤 ρ).restrictScalars ℚ) (j : ℚ) =
+        ((ad K 𝔤 ρ).eigenspace (j : K)).restrictScalars ℚ := by
+      ext x
+      simp [Int.cast_smul_eq_zsmul]
+    apply Submodule.restrictScalars_injective ℚ K 𝔤
+    simpa [heig, ← Submodule.restrictScalars_iSup, ← Submodule.restrictScalars_inf,
+      hρ.submodule_iSup_eq_top] using (p.restrictScalars ℚ).inf_iSup_iInf_eigenspace
+        (f := fun _ : Unit ↦ (ad K 𝔤 ρ).restrictScalars ℚ) (fun _ ↦ hp) fun (j : ℤ) _ ↦ (j : ℚ)
   rw [Submodule.baseChange_eq_span] at hz
   induction hz using Submodule.span_induction with
   | zero => simp only [map_zero, zero_mem]
@@ -171,6 +180,10 @@ theorem gradedPullback_mem_baseChange_layer {K 𝔤 B B' : Type*} [Field K] [Lie
     {i : ℤ} {z : B ⊗[K] 𝔤}
     (hz : z ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B) :
     gradedPullback hρ σ v z ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B' := by
+  obtain _ | _ := subsingleton_or_nontrivial 𝔤
+  · rw [Subsingleton.elim z 0, map_zero]
+    exact zero_mem _
+  have := charZero_of_isInternal_eigenspace hρ
   refine gradedPullback_mem_baseChange hρ σ v (fun x hx ↦ ?_) hz
   have hh : h ∈ (LieFiltration.ofEigenspaceAd K h).layer 0 :=
     LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl (by simp)
@@ -192,15 +205,9 @@ theorem isNilpotent_ad_gradedPullback (σ : B →ₐ[K] B') (v : B'ˣ) {x : B �
       rw [gradedPullback_tmul_of_mem hρ σ v hy, TensorProduct.smul_tmul']
       congr 1
       simp [mul_assoc]
-    have hpow (n : ℕ) (c : B') (u : B' ⊗[K] 𝔤) :
-        (ad K (B' ⊗[K] 𝔤) (gradedPullback hρ σ v x) ^ n) (c • u) =
-          c • (ad K (B' ⊗[K] 𝔤) (gradedPullback hρ σ v x) ^ n) u := by
-      induction n with
-      | zero => rw [pow_zero, one_apply_eq_self, one_apply_eq_self]
-      | succ n ih => rw [pow_succ', mul_apply_eq_comp, ih, mul_apply_eq_comp, ad_apply, lie_smul,
-          ad_apply]
-    rw [hb, hpow, ← LieHom.map_ad_pow, hN, LinearMap.zero_apply, map_zero, smul_zero,
-      LinearMap.zero_apply]
+    -- The powers of `ad` are linear over `B'`.
+    rw [hb, ad_pow_apply_eq_ad_pow_apply K B', map_smul, ad_pow_apply_eq_ad_pow_apply B' K,
+      ← LieHom.map_ad_pow, hN, LinearMap.zero_apply, map_zero, smul_zero, LinearMap.zero_apply]
 
 /-- **The chain rule for the graded pullback.** If `δ' (σ b) = v σ(δ b)`, then
 `δ' (T z) = v T(δ z) + (δ' v / v) ⁅ρ, T z⁆` for the graded pullback `T` along `(σ, v)`. -/
@@ -245,6 +252,23 @@ extension of `σ`. -/
 theorem connectionPullback_one_right (σ : B →ₐ[K] B') (δ' : Derivation K B' B') (a : B ⊗[K] 𝔤) :
     connectionPullback hρ σ 1 δ' a = ExtendScalars.map σ LieHom.id a := by
   simp [connectionPullback_def]
+
+/-- **Naturality of the rescaled pullback of connections in the coefficients.** Let `g : B → C` and
+`g' : B' → C'` be homomorphisms with `g' ∘ σ = τ ∘ g`, and let `g'` commute with the derivations.
+Then `g'` carries the pullback along `(σ, v)` to the pullback along `(τ, g'(v))`. -/
+theorem map_connectionPullback {C C' : Type*} [CommRing C] [Algebra K C] [CommRing C']
+    [Algebra K C'] [Module.Flat K C'] {σ : B →ₐ[K] B'} {τ : C →ₐ[K] C'} {g : B →ₐ[K] C}
+    {g' : B' →ₐ[K] C'} (hg : g'.comp σ = τ.comp g) (v : B'ˣ) {δ' : Derivation K B' B'}
+    {ε : Derivation K C' C'} (hg' : ∀ b, ε (g' b) = g' (δ' b)) (a : B ⊗[K] 𝔤) :
+    ExtendScalars.map g' LieHom.id (connectionPullback hρ σ v δ' a) =
+      connectionPullback hρ τ (Units.map (g' : B' →* C') v) ε
+        (ExtendScalars.map g LieHom.id a) := by
+  have hv : ε.logDeriv (.ofMul (Units.map (g' : B' →* C') v)) = g' (δ'.logDeriv (.ofMul v)) := by
+    simpa using δ'.logDeriv_map ε (σ := (g' : B' →+* C'))
+      (T := (g' : B' →+* C').toSemilinearMap) (u := v) (by simpa using hg' v)
+  simp only [connectionPullback_def, map_sub, ExtendScalars.map_smulₛₗ, map_gradedPullback hρ hg,
+    ExtendScalars.map_apply_tmul, map_one, LieHom.id_apply, hv, Units.coe_map,
+    MonoidHom.coe_ofClass]
 
 /-- **The composition law of the rescaled pullbacks of connections**: if `τ : B' → B''` satisfies
 the chain rule for the unit `w`, then pulling back along `(σ, v)` and then along `(τ, w)` is pulling
