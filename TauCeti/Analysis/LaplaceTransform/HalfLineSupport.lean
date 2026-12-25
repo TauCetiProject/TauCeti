@@ -156,9 +156,9 @@ private theorem eq_zero_of_forall_smul_integral_eq {Q : ℝ → E} {B : ℝ} {k 
       (hint continuousOn_const fun _ _ ↦ le_rfl) hQc' continuousOn_const
       ((eventually_gt_atTop 0).mono fun x hx ↦ ?_)
     have hx0 : (x : ℂ) ≠ 0 := by exact_mod_cast hx.ne'
-    rw [integral_smul_const,
-      (hasLaplace_const k (s := (x : ℂ)) (by simpa using hx)).integral_eq, eq_inv_smul_iff₀ hx0]
-    simpa only [neg_mul] using hk x hx
+    simp_rw [← neg_mul]
+    rw [(hasLaplace_const k (s := (x : ℂ)) (by simpa using hx)).integral_eq, eq_inv_smul_iff₀ hx0]
+    exact hk x hx
   -- By continuity at `0` the constant is `Q 0 = 0`.
   have hk0 : k = 0 := by
     have h1 : Tendsto Q (𝓝[>] 0) (𝓝 0) := by
