@@ -58,7 +58,8 @@ directed matrix-tree theorem.
 * `TauCeti.card_sigma_isArborescence`: weighting by arrow multiplicities counts arborescences
   with a choice of one arrow to the parent at each nonroot vertex.
 * `TauCeti.map_arborescenceSum`: a ring homomorphism maps the arborescence sum of `w` to the
-  arborescence sum of the image weights.
+  arborescence sum of the image weights; `TauCeti.natCast_arborescenceSum` is the case of the cast
+  from `ℕ`.
 * `TauCeti.arborescenceSum_of_forall_eq_const`: if the star at `r` is the only arborescence
   converging to `r`, the arborescence sum at `r` is `∏ v ∈ univ.erase r, w v r`.
 * `TauCeti.arborescenceSum_of_subsingleton`: on one vertex the arborescence sum is `1`.
@@ -228,6 +229,13 @@ theorem map_arborescenceSum {F : Type*} [FunLike F R S] [RingHomClass F R S] (f 
     (w : V → V → R) (r : V) :
     f (arborescenceSum w r) = arborescenceSum (fun u v ↦ f (w u v)) r := by
   simp [arborescenceSum, map_sum, map_prod]
+
+/-- The arborescence sum of natural-number weights, cast to a commutative semiring, is the
+arborescence sum of the cast weights. -/
+@[simp, norm_cast]
+theorem natCast_arborescenceSum (w : V → V → ℕ) (r : V) :
+    ((arborescenceSum w r : ℕ) : R) = arborescenceSum (fun u v ↦ (w u v : R)) r :=
+  map_arborescenceSum (Nat.castRingHom R) w r
 
 /-- If the constant function with value `r` is the only arborescence converging to `r`, then the
 arborescence sum at `r` is the product of the weights `w v r` over the vertices `v ≠ r`. -/

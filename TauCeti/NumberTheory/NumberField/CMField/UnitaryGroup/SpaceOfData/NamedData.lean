@@ -55,6 +55,8 @@ map `c ↦ Σ_y c_y ρ(y) 1_{B_S}`, which consists exactly of the Schwartz–Bru
   `ϱ(finVec(e_{S ∪ conj S} y)) (Ψ·f) = (ρ(y) Ψ)·f`.
 * `TauCeti.WeilData.innerSL_schrodingerOp`: `⟨Ψ·f, Ψ'·f'⟩ = ⟨Ψ, Ψ'⟩_S · ⟨P^S f, P^S f'⟩`, and
   `TauCeti.WeilData.projOn_schrodingerOp`: `P^S(Ψ·f) = ⟨1_{B_S}, Ψ⟩_S · P^S f`.
+* `TauCeti.WeilData.projOn_schrodingerOp_of_disjoint`: `P^{S'}(Ψ·f) = Ψ·(P^{S'} f)` for `S'`
+  disjoint from `S ∪ conj S`.
 * `TauCeti.WeilData.schrodingerOp_mem_finitePart`: `Ψ·f ∈ 𝒮_f(V)` for `f ∈ 𝒮_f(V)`.
 * `TauCeti.WeilData.realIntegrated_schrodingerOp`: the real insertion commutes with naming,
   `v ⊗ (Ψ·f) = Ψ·(v ⊗ f)`.
@@ -70,7 +72,8 @@ Ported from `New.Space.heisenbergCombination`, `New.Space.schrodingerOp`,
 `New.Space.dataInner_heisenbergCombination`, `New.Space.schrodingerOp_schrodingerCombination`,
 `New.Space.schrodingerOp_schrodingerAct_boxIndicator`, `New.Space.schrodingerOp_boxIndicator`,
 `New.Space.rho_schrodingerOp`, `New.Space.dataInner_schrodingerOp`,
-`New.Space.schrodingerOp_mem_finitePart`, `New.Space.schrodingerOp_projOn` and
+`New.Space.schrodingerOp_mem_finitePart`, `New.Space.schrodingerOp_projOn`,
+`New.Space.projOn_schrodingerOp_vacElem` (stated there for the vacuum) and
 `New.Space.schrodingerOp_union` (with its private
 single-translate case) in `src/Lib/Weil/MixedModel/NamedData.lean` of the community Riemann
 Hypothesis repository
@@ -149,8 +152,7 @@ theorem dataHeisenbergRep_finVec_projectPlaces_apply
           (star ((indicatorOne (K := E) S + star (indicatorOne (K := E) S)) • z) ⬝ᵥ
             ((indicatorOne (K := E) S + star (indicatorOne (K := E) S)) • y))) : ℂ) •
         W.dataHeisenbergRep s (W.finVec (projectPlaces (S ∪ conjPlace ⁻¹' S) (y + z))) v := by
-  rw [HeisenbergDatum.Representation.apply_apply, adelicHeisenbergDatum_finVec_finVec,
-    finiteDatum_apply, ← finVec_add, ← projectPlaces_add,
+  rw [dataHeisenbergRep_finVec_dataHeisenbergRep_finVec, finiteDatum_apply, ← projectPlaces_add,
     projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hc y,
     projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hc z]
 
@@ -445,6 +447,22 @@ theorem projOn_schrodingerOp
   refine sub_eq_zero.1 (ReproducingModel.eq_zero_of_innerSL_self ?_)
   rw [hx, ← innerSL_projOn, W.projOn_projOn_apply, hpair]
 
+/-- **Vacuum projections at other places commute with naming.** Let `S` be disjoint from its
+conjugate, `Ψ` in the range of the coefficient map and `S'` a set of finite places with
+`S' ∪ conj S'` disjoint from `S ∪ conj S`. Then `P^{S'}(Ψ·f) = Ψ·(P^{S'} f)`. -/
+theorem projOn_schrodingerOp_of_disjoint
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    {S' : Set (HeightOneSpectrum (𝓞 E))}
+    (hS' : Disjoint (S' ∪ conjPlace ⁻¹' S') (S ∪ conjPlace ⁻¹' S))
+    (Ψ : LinearMap.range (W.schrodingerCombination (n := n) S)) (f : W.spaceOfData s) :
+    W.projOn s S' (W.schrodingerOp s hc Ψ f) = W.schrodingerOp s hc Ψ (W.projOn s S' f) := by
+  obtain ⟨_, c, rfl⟩ := Ψ
+  simp only [schrodingerOp_schrodingerCombination, heisenbergCombination_apply, Finsupp.sum,
+    map_sum, map_smul]
+  refine Finset.sum_congr rfl fun y _ ↦ ?_
+  rw [W.projOn_dataHeisenbergRep_finVec (projectPlaces_projectPlaces_of_disjoint hS' y),
+    ← projOn_union, ← projOn_union, Set.union_comm S' S]
+
 /-! ### The finite part -/
 
 /-- **Named vectors of the finite part.** Let `S` be disjoint from its conjugate and `Ψ` in the
@@ -456,10 +474,8 @@ theorem schrodingerOp_mem_finitePart
     (hf : f ∈ W.finitePart s) : W.schrodingerOp s hc Ψ f ∈ W.finitePart s := by
   obtain ⟨_, c, rfl⟩ := Ψ
   rw [schrodingerOp_schrodingerCombination, heisenbergCombination_apply]
-  refine Submodule.finsuppSum_mem _ _ _ _ fun y _ ↦ Submodule.smul_mem _ _ ?_
-  rw [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
-  exact Submodule.smul_mem _ _
-    (W.finHeisenbergOp_mem_finitePart s _ (W.projOn_mem_finitePart hf))
+  exact Submodule.finsuppSum_mem _ _ _ _ fun y _ ↦ Submodule.smul_mem _ _
+    (W.dataHeisenbergRep_finVec_mem_finitePart s _ (W.projOn_mem_finitePart hf))
 
 /-- **The real insertion commutes with naming**: `v ⊗ (Ψ·f) = Ψ·(v ⊗ f)` for `S` disjoint from its
 conjugate, `Ψ` in the range of the coefficient map, `v` a Fock vector and `f ∈ 𝒮(V)`. -/
@@ -578,8 +594,8 @@ theorem dataHeisenbergRep_projOn_dataHeisenbergRep_projOn {T : Set (HeightOneSpe
   -- The translate by the part of `y` vanishes above `S ∪ conj S`, so it commutes with `P^S`, and
   -- the two translates commute exactly.
   rw [W.projOn_dataHeisenbergRep_finVec (projectPlaces_projectPlaces_of_disjoint hAB y),
-    ← projOn_union, HeisenbergDatum.Representation.apply_apply, adelicHeisenbergDatum_finVec_finVec,
-    finiteDatum_apply, ← finVec_add, ← star_dotProduct_projectPlaces,
+    ← projOn_union, dataHeisenbergRep_finVec_dataHeisenbergRep_finVec, finiteDatum_apply,
+    ← star_dotProduct_projectPlaces,
     projectPlaces_projectPlaces_of_disjoint hAB.symm]
   simp
 

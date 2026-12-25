@@ -27,6 +27,9 @@ holds when `Ad(K)` fixes `Z(U(𝔤))`, the centre acts by scalars, so an irreduc
 
 ## Main statements
 
+* `TauCeti.GKModule.IsIrreducible.injective_of_ne_zero`,
+  `TauCeti.GKModule.IsIrreducible.surjective_of_ne_zero`: a nonzero morphism out of an irreducible
+  `(𝔤, K)`-module is injective, and one into an irreducible `(𝔤, K)`-module is surjective.
 * `TauCeti.GKModule.IsIrreducible.exists_forall_apply_eq_smul`: **Schur's lemma** for irreducible
   admissible `(𝔤, K)`-modules over an algebraically closed field.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter`: an irreducible admissible
@@ -47,6 +50,27 @@ open Representation _root_.TauCeti.UniversalEnvelopingAlgebra
 variable {k 𝔤 K : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Monoid K]
   {Ad : Representation k K 𝔤} [IsLieAction Ad] {V : Type*} [AddCommGroup V] [Module k V]
   [LieRingModule 𝔤 V] [LieModule k 𝔤 V] {M : GKModule Ad V}
+
+section Nonzero
+
+variable {W : Type*} [AddCommGroup W] [Module k W] [LieRingModule 𝔤 W] [LieModule k 𝔤 W]
+  {N : GKModule Ad W}
+
+/-- **Schur's lemma, injectivity**: a morphism out of an irreducible `(𝔤, K)`-module that is nonzero
+at some vector is injective. -/
+theorem IsIrreducible.injective_of_ne_zero (hM : M.IsIrreducible) (φ : Hom M N) {v : V}
+    (hv : φ v ≠ 0) : Function.Injective φ :=
+  Hom.ker_eq_bot_iff.1 <| (hM.eq_bot_or_eq_top φ.ker).resolve_right fun h ↦
+    hv (Hom.mem_ker.1 (h ▸ GKSubmodule.mem_top v))
+
+/-- **Schur's lemma, surjectivity**: a morphism into an irreducible `(𝔤, K)`-module that is nonzero
+at some vector is surjective. -/
+theorem IsIrreducible.surjective_of_ne_zero (hN : N.IsIrreducible) (φ : Hom M N) {v : V}
+    (hv : φ v ≠ 0) : Function.Surjective φ :=
+  Hom.range_eq_top_iff.1 <| (hN.eq_bot_or_eq_top φ.range).resolve_left fun h ↦
+    hv (GKSubmodule.mem_bot.1 (h ▸ Hom.mem_range.2 ⟨v, rfl⟩))
+
+end Nonzero
 
 /-- **Schur's lemma for admissible `(𝔤, K)`-modules.** Over an algebraically closed field, an
 endomorphism of an irreducible admissible `(𝔤, K)`-module is a scalar. -/

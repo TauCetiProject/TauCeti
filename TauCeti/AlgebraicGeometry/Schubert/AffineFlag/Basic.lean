@@ -53,6 +53,7 @@ Grassmannians formalization.
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.flagGrassmannianProduct`: the product of the Grassmannians.
+  `TauCeti.AlgebraicGeometry.flagGrassmannianProductIsLimit` is its universal property.
 * `TauCeti.AlgebraicGeometry.transitionIncidence`, `TauCeti.AlgebraicGeometry.transitionScheme`:
   the ideal sheaf cut out by the transition conditions and its closed subscheme.
 * `TauCeti.AlgebraicGeometry.flagIncidence`, `TauCeti.AlgebraicGeometry.flagScheme`: the flag
@@ -72,6 +73,8 @@ Grassmannians formalization.
   scalar self-maps impose no condition.
 * `TauCeti.AlgebraicGeometry.flagSchemeHomEquiv`: affine points of the flag scheme are nested
   families of Grassmannian points.
+* `TauCeti.AlgebraicGeometry.flagSchemeπ_comp_eqToHom`: two steps of a flag with the same quotient
+  rank coincide.
 
 The flag type, monotonicity, restriction and transport of kernels are adapted from Richard Eager's
 `Grassmannians.Refinement.Steps`, `Grassmannians.Refinement.StepsProduct` and
@@ -153,6 +156,14 @@ theorem flagGrassmannianProduct_hom_ext {X : Over (Spec (.of R))}
   apply Pi.hom_ext (f := flagFactors R M q)
   intro i
   exact Over.OverMorphism.ext (h i)
+
+/-- The projections exhibit the ambient product as the product of the Grassmannians in
+`Over (Spec R)`. -/
+noncomputable def flagGrassmannianProductIsLimit :
+    IsLimit (Fan.mk (flagGrassmannianProduct R M q) fun i ↦
+      (Over.homMk (flagGrassmannianProductπ R M q i) (flagGrassmannianProductπ_toSpec R M q i) :
+        flagGrassmannianProduct R M q ⟶ Over.mk (Module.Grassmannian.toSpec R M (q i)))) :=
+  productIsProduct (flagFactors R M q)
 
 variable {R M q}
 variable {A B : Type u} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
@@ -623,6 +634,25 @@ theorem flagSchemeHomEquiv_apply_of_comp (f : A →ₐ[R] B)
     (h : Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ g.left = g'.left) (i : Fin n) :
     (flagSchemeHomEquiv g').val i = map f ((flagSchemeHomEquiv g).val i) :=
   transitionSchemeHomEquiv_apply_of_comp f g g' h i
+
+variable (R M q) in
+/-- **Steps of equal rank coincide.** The projections to two steps of a flag with the same quotient
+rank agree, because nested kernels with quotients of the same rank are equal. -/
+@[reassoc]
+theorem flagSchemeπ_comp_eqToHom {i j : Fin n} (h : q i = q j) :
+    flagSchemeπ R M q i ≫ eqToHom (congrArg (Module.Grassmannian.scheme R M) h) =
+      flagSchemeπ R M q j := by
+  -- Points of ranks `k = l` with nested kernels give the same map to the Grassmannian.
+  have hpt {A : Type u} [CommRing A] [Algebra R A] {k l : ℕ} (h : k = l)
+      (N : G(k, A ⊗[R] M; A)) (N' : G(l, A ⊗[R] M; A))
+      (hN : N.toSubmodule ≤ N'.toSubmodule ∨ N'.toSubmodule ≤ N.toSubmodule) :
+      toSchemeHom N ≫ eqToHom (congrArg (Module.Grassmannian.scheme R M) h) = toSchemeHom N' := by
+    subst h
+    obtain rfl : N = N' := hN.elim eq_of_le fun h ↦ (eq_of_le h).symm
+    rw [eqToHom_refl, Category.comp_id]
+  refine Scheme.hom_ext_of_forall_spec_over (flagScheme R M q).hom fun A _ _ g hg ↦ ?_
+  let F := flagSchemeHomEquiv (Over.homMk g hg)
+  simpa [F] using hpt h (F.val i) (F.val j) ((le_total i j).imp (F.mono ·) (F.mono ·))
 
 private theorem isIso_flagSchemeι_left [Subsingleton (Fin n)] :
     IsIso (flagSchemeι R M q).left :=

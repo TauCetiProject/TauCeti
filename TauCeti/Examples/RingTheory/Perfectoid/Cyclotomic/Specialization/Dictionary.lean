@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Dictionary
+import TauCeti.RingTheory.Perfectoid.ACris.BDeRhamPlus
+import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.Huber.ValuedField
 import TauCeti.RingTheory.WittVector.PadicInt
 
@@ -15,7 +17,8 @@ import TauCeti.RingTheory.WittVector.PadicInt
 Let `C` be a complete algebraically closed nonarchimedean field of characteristic zero which is
 perfectoid at `p`, with valuation ring `O_C` and residue field `k`. Its tilt has a primitive root
 system `ε`, and for every such `ε` the standard dictionary is normalized; putting `A_inf[1/p]` in
-place of `A_cris`, with its canonical maps, gives a dictionary with no parameter left. On it,
+place of `A_cris`, with its canonical maps, gives a dictionary with no parameter left, and so
+does the crystalline ring `A_cris` of `ξ` itself with the map `A_cris → B_dR⁺`. On the former,
 Fontaine's map `θ` kills `ξ` while the Witt residue specialization sends `ξ` to `p ≠ 0` in
 `W(k)`, so a dictionary that replaced `w` by `θ` would fail `w(ξ) = p`. On the other side, the
 trivial system `ε = 1` gives `μ = 0` and is not primitive, and neither is the delayed system
@@ -45,6 +48,16 @@ example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) :
       ε).IsNormalized p :=
   SpecializationDictionary.standard_isNormalized (isRingOfIntegralElements_integer C)
     (RingHom.ext fun x ↦ (toBDeRhamPlus_apply 𝒪[C] p x).symm) hε
+
+-- With the crystalline ring `A_cris` of `ξ` and the map `A_cris → B_dR⁺`, the standard dictionary
+-- of a primitive root system is normalized.
+example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) :
+    have hζ := hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm
+    (SpecializationDictionary.standard 𝒪[C] p (ACris p (xi p ε)) (algebraMap _ _)
+      (ACris.toBDeRhamPlus (PreTilt.fontaineTheta_xi_eq_zero ε hζ)
+        (PreTilt.isRegular_natCast_xi ε hζ).toIsWeaklyRegular) ε).IsNormalized p :=
+  SpecializationDictionary.standard_isNormalized (isRingOfIntegralElements_integer C)
+    (ACris.toBDeRhamPlus_comp_algebraMap _ _) hε
 
 -- `θ(ξ) = 0` and `θ(μ) = 0`, but `w(ξ) = p ≠ 0` in `W(k)`: replacing `w` by `θ` breaks `w(ξ) = p`.
 example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) :

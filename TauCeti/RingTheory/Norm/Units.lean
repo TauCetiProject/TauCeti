@@ -32,6 +32,8 @@ finiteness where the value is computed.
 
 ## Main results
 
+* `TauCeti.Algebra.unitsMap_norm_eq_normUnits`: `TauCeti.Algebra.normUnits` is `Units.map` of the
+  norm, for passing between the two forms.
 * `TauCeti.Algebra.pow_finrank_mem_range_normUnits`: in a free algebra, the `finrank`-th power of
   a unit of the base is a norm; `TauCeti.Algebra.range_powMonoidHom_le_range_normUnits` does the
   same for every `n`-th power with `n` a multiple of the rank.
@@ -52,6 +54,11 @@ variable (R : Type*) [CommRing R] {S : Type*} [Ring S] [Algebra R S]
 is multiplicative; this is `Algebra.norm R` read as a map `Sˣ →* Rˣ`. -/
 noncomputable def Algebra.normUnits : Sˣ →* Rˣ :=
   Units.map (Algebra.norm R : S →* R)
+
+/-- The map induced on units by the norm is `TauCeti.Algebra.normUnits`. -/
+theorem Algebra.unitsMap_norm_eq_normUnits :
+    Units.map (Algebra.norm R : S →* R) = Algebra.normUnits R :=
+  (rfl)
 
 /-- The value underlying `TauCeti.Algebra.normUnits` is the ordinary norm. -/
 @[simp]
@@ -118,6 +125,11 @@ norm on units, `Algebra.normUnits K : Lˣ →* Kˣ`. Finiteness is required beca
 is identically `1` on an infinite extension. -/
 noncomputable def normGroup [_hfin : Module.Finite K L] : Subgroup Kˣ :=
   (Algebra.normUnits K : Lˣ →* Kˣ).range
+
+/-- The norm group is the range of the norm on units. -/
+theorem normGroup_def [Module.Finite K L] :
+    normGroup K L = (Algebra.normUnits K : Lˣ →* Kˣ).range :=
+  (rfl)
 
 variable {K L} in
 /-- An element of `Kˣ` lies in the norm group exactly when it is the norm of a unit of `L`. -/

@@ -8,7 +8,9 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Skeleton
+import Mathlib.AlgebraicTopology.SimplicialSet.PushoutProduct
 import Mathlib.CategoryTheory.Functor.OfSequence
+import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
 
 /-!
 # Relative extensions of simplicial maps
@@ -17,6 +19,10 @@ To extend a map along a monomorphism it suffices to fill each new cell of its re
 skeleton. When the fillers depend on a condition at a marked vertex, the condition can
 be checked in the source of the monomorphism. This gives a relative lifting criterion
 for families of boundaries with prescribed fillers on a subfamily.
+
+Lifting problems against a restriction map `Fun(A, C) ⟶ Fun(S, C)` are translated into extension
+problems for union products by `SSet.exists_lift_pre_of_exists_extension_unionProd` for a
+subcomplex, and by `SSet.exists_lift_pre_of_exists_extension_unionProd_range` for a monomorphism.
 -/
 
 public section
@@ -153,6 +159,54 @@ lemma exists_extension_unionProd_boundary {n : ℕ} (S : K.Subcomplex)
     simp [y]
   · simp [k, y]
 
+/-- A lifting problem of a subcomplex inclusion `T ⟶ B` against the restriction
+`Fun(A, C) ⟶ Fun(S, C)` to a subcomplex `S` of `A` has a solution as soon as the adjoint map
+`S × B ∪ A × T ⟶ C` extends to `A × B`. -/
+lemma exists_lift_pre_of_exists_extension_unionProd (S : A.Subcomplex) (T : B.Subcomplex)
+    (t : (T : SSet) ⟶ (ihom A).obj C) (b : B ⟶ (ihom (S : SSet)).obj C)
+    (w : t ≫ (pre S.ι).app C = T.ι ≫ b)
+    (h : ∀ f : (unionProd S T : SSet) ⟶ C, unionProd.ι₁ S T ≫ f = uncurry t →
+      unionProd.ι₂ S T ≫ f = uncurry b → ∃ g : A ⊗ B ⟶ C, (unionProd S T).ι ≫ g = f) :
+    ∃ l : B ⟶ (ihom A).obj C, T.ι ≫ l = t ∧ l ≫ (pre S.ι).app C = b := by
+  let P : internalHom.PullbackObjObj S.ι (terminal.from C) :=
+    .ofIsTerminal _ _ _ terminalIsTerminal
+  let Q := unionProd.pushoutObjObj S T
+  let E := internalHomAdjunction₂.arrowHomEquiv Q P
+  -- The map `P.π` is the restriction `(pre S.ι).app C`, by definition of `ofIsTerminal`.
+  let β : Arrow.mk T.ι ⟶ Arrow.mk P.π := Arrow.homMk t b w
+  obtain ⟨g, hg⟩ := h (E.symm β).left
+    (internalHomAdjunction₂.inl_arrowHomEquiv_symm_apply_left Q P β)
+    ((internalHomAdjunction₂.inr_arrowHomEquiv_symm_apply_left Q P β).trans
+      (congrArg uncurry (Category.comp_id b)))
+  obtain ⟨l, h₁, h₂⟩ := internalHomAdjunction₂.liftStructEquiv Q P _ ⟨g, hg, terminal.hom_ext _ _⟩
+  rw [E.apply_symm_apply] at h₁ h₂
+  exact ⟨l, h₁, h₂⟩
+
+/-- A lifting problem of a subcomplex inclusion `T ⟶ B` against the restriction
+`Fun(A, C) ⟶ Fun(A', C)` along a monomorphism `i : A' ⟶ A` has a solution as soon as the adjoint
+map `i(A') × B ∪ A × T ⟶ C` extends to `A × B`. This is
+`SSet.exists_lift_pre_of_exists_extension_unionProd` for the image of `i`. -/
+lemma exists_lift_pre_of_exists_extension_unionProd_range {A' : SSet.{u}} (i : A' ⟶ A) [Mono i]
+    (T : B.Subcomplex) (t : (T : SSet) ⟶ (ihom A).obj C) (b : B ⟶ (ihom A').obj C)
+    (w : t ≫ (pre i).app C = T.ι ≫ b)
+    (h : ∀ f : (unionProd (range i) T : SSet) ⟶ C, unionProd.ι₁ (range i) T ≫ f = uncurry t →
+      toRange i ▷ B ≫ unionProd.ι₂ (range i) T ≫ f = uncurry b →
+        ∃ g : A ⊗ B ⟶ C, (unionProd (range i) T).ι ≫ g = f) :
+    ∃ l : B ⟶ (ihom A).obj C, T.ι ≫ l = t ∧ l ≫ (pre i).app C = b := by
+  have hpre : (pre i).app C = (pre (range i).ι).app C ≫ (pre (toRange i)).app C := by
+    rw [← NatTrans.comp_app, ← pre_map, toRange_ι]
+  -- Restriction along the isomorphism `toRange i` from `A'` to the image of `i` is invertible.
+  have h₁₂ : (pre (toRange i)).app C ≫ (pre (inv (toRange i))).app C = 𝟙 _ := by
+    simp [← NatTrans.comp_app, ← pre_map]
+  have h₂₁ : (pre (inv (toRange i))).app C ≫ (pre (toRange i)).app C = 𝟙 _ := by
+    simp [← NatTrans.comp_app, ← pre_map]
+  obtain ⟨l, h₁, h₂⟩ := exists_lift_pre_of_exists_extension_unionProd (range i) T t
+    (b ≫ (pre (inv (toRange i))).app C)
+    (by rw [← reassoc_of% w, hpre, Category.assoc, h₁₂, Category.comp_id])
+    fun f hf₁ hf₂ ↦ h f hf₁ (by
+      rw [hf₂, ← uncurry_pre_app, Category.assoc, h₂₁, Category.comp_id])
+  exact ⟨l, h₁, by rw [hpre, reassoc_of% h₂, h₂₁, Category.comp_id]⟩
+
 /-- Relative lifting for families of boundaries with the marked vertex property. -/
 lemma exists_lift_pre_boundary_of_subcomplex {n : ℕ} (S : K.Subcomplex)
     (t : (S : SSet) ⟶ (ihom Δ[n + 1]).obj C)
@@ -165,18 +219,9 @@ lemma exists_lift_pre_boundary_of_subcomplex {n : ℕ} (S : K.Subcomplex)
     (h : ∀ d (s : (Δ[n + 1] : SSet.{u}) _⦋d⦌), Function.Surjective s → ∀ k : K _⦋0⦌,
       P ((ihomObj₀Equiv _ C (b.app _ k)).app _ (boundary.vertex n (s (v d))))) :
     ∃ l : K ⟶ (ihom Δ[n + 1]).obj C, S.ι ≫ l = t ∧ l ≫ (pre ∂Δ[n + 1].ι).app C = b := by
-  let push := unionProd.isPushout ∂Δ[n + 1] S
-  have hw : ∂Δ[n + 1].ι ▷ (S : SSet) ≫ uncurry t =
-      (∂Δ[n + 1] : SSet) ◁ S.ι ≫ uncurry b := by
-    rw [← uncurry_pre_app, w, uncurry_natural_left]
-  let f := push.desc (uncurry t) (uncurry b) hw
-  obtain ⟨g, hg⟩ := exists_extension_unionProd_boundary S f v P hp (by
-    intro d s hs k
-    have hf : unionProd.ι₂ _ _ ≫ f = uncurry b := push.inr_desc _ _ _
-    rw [hf, ← ihomObj₀Equiv_app_vertex]
-    exact h d s hs k)
-  refine ⟨curry g, ?_, ?_⟩
-  · rw [← curry_natural_left, ← unionProd.ι₁_ι_assoc, hg, push.inl_desc, curry_uncurry]
-  · rw [curry_pre_app, ← unionProd.ι₂_ι_assoc, hg, push.inr_desc, curry_uncurry]
+  refine exists_lift_pre_of_exists_extension_unionProd _ S t b w fun f _ hf ↦
+    exists_extension_unionProd_boundary S f v P hp fun d s hs k ↦ ?_
+  rw [hf, ← ihomObj₀Equiv_app_vertex]
+  exact h d s hs k
 
 end SSet

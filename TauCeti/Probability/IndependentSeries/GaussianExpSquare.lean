@@ -10,6 +10,7 @@ public import TauCeti.Probability.RandomSums.ExpSquare
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Distributions.Gaussian.Series
+import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -130,13 +131,14 @@ theorem eventually_integrable_exp_mul_norm_sq_sub_partialSum_of_hasLaw_gaussianR
   filter_upwards [ht.eventually (gt_mem_nhds one_pos)] with n hn
   have hT := hS2.sub (memLp_partialSum (n := n) fun i _ ↦ hZ i)
   refine hT.aestronglyMeasurable.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul prob_le_one
-    hT.eLpNorm_ne_top (fun (k : ℕ) hk ↦ ?_) hn
+    hT.eLpNorm_ne_top 1 (fun (k : ℕ) hk ↦ ?_) (by rwa [NNReal.coe_one, one_pow, mul_one])
   have hk' : (2 : ℝ) ≤ 2 * k := by
     have : (1 : ℝ) ≤ k := by exact_mod_cast hk
     linarith
   have h := eLpNorm_sub_partialSum_le_sqrt_mul_of_hasLaw_gaussianReal hi hg x hr hS one_lt_two hk' n
-  rwa [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_natCast,
+  rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_natCast,
     show (2 : ℝ) - 1 = 1 by norm_num, div_one] at h
+  simpa only [ENNReal.coe_one, one_mul] using h
 
 end Tail
 
@@ -163,7 +165,9 @@ private theorem two_mul_mul_integral_sq_apply_le (hi : iIndepFun g μ)
       ((hY.aemeasurable.pow_const 2).const_mul δ).aestronglyMeasurable)
       (.of_forall fun ω ↦ by rw [norm_of_nonneg (exp_pos _).le]; exact hle ω)
   have hlt := (hY.integrable_exp_mul_sq_gaussianReal_iff δ).1 hYi
-  have hM := hY.integral_exp_mul_sq_gaussianReal hlt ▸ integral_mono hYi hint hle
+  have hM := integral_mono hYi hint hle
+  rw [hY.integral_exp_mul_sq_gaussianReal_noncentral δ, zero_pow two_ne_zero, mul_zero, zero_div,
+    exp_zero, mul_one] at hM
   rw [Real.coe_toNNReal _ (integral_nonneg fun _ ↦ sq_nonneg _)] at hlt hM
   -- Invert `u ^ (-1/2) ≤ M` for `u = 1 - 2 δ v > 0`.
   set u := 1 - 2 * δ * ∫ ω, f (S ω) ^ 2 ∂μ

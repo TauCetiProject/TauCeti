@@ -56,6 +56,8 @@ of classes with values in `ULift ℤ` can be computed in the cohomology ring wit
   coefficients is multiplicative and preserves the unit.
 * `TopCat.uliftIntegralCohomologyEquiv_naturality`: reading in unit coefficients commutes with the
   maps induced by continuous maps.
+* `TopCat.uliftIntegralCohomologyEquiv_mem_range_singularCohomologyMap_iff`: a class is pulled
+  back along a continuous map exactly when its reading in unit coefficients is.
 -/
 
 public section
@@ -84,14 +86,8 @@ theorem singularCohomologyValueMap_integralCoeffIso_hom_singularCup (p q n : ℕ
       X.integralCup p q n h (X.singularCohomologyValueMap ℤ integralCoeffIso.hom p a)
         (X.singularCohomologyValueMap ℤ integralCoeffIso.hom q b) := by
   -- The diagonal `a ↦ 1 ⊗ a` of `ULift ℤ` is the diagonal `n ↦ n (1 ⊗ 1)` of the integral cup
-  -- product, and the multiplication of `ULift ℤ` followed by `ULift ℤ ≅ ℤ` is the multiplication
-  -- of `ℤ` after `ULift ℤ ≅ ℤ` on both factors.
-  have hu : (ModuleCat.uliftTensorSelfIso ℤ).inv = integralCoeffComul := by
-    ext n
-    rw [ModuleCat.uliftTensorSelfIso_inv_apply, integralCoeffComul_apply, ← TensorProduct.tmul_smul]
-    congr 1
-    ext
-    simp
+  -- product (`uliftTensorSelfIso_inv_eq_integralCoeffComul`), and the multiplication of `ULift ℤ`
+  -- followed by `ULift ℤ ≅ ℤ` is the multiplication of `ℤ` after `ULift ℤ ≅ ℤ` on both factors.
   have hμ : (ModuleCat.uliftTensorSelfIso ℤ).hom ≫ integralCoeffIso.hom =
       ModuleCat.of ℤ (ULift.{0} ℤ) ◁ integralCoeffIso.hom ≫ integralCoeffIso.hom ▷
         ModuleCat.of ℤ ℤ ≫ integralCoeffMul :=
@@ -102,7 +98,8 @@ theorem singularCohomologyValueMap_integralCoeffIso_hom_singularCup (p q n : ℕ
         integralCoeffIso_hom_apply, integralCoeffIso_hom_apply, integralCoeffIso_hom_apply]
   rw [homologyMap_linearYonedaObjMap_singularCup,
     integralCup_def, singularCup_homologyMap_linearYonedaObjMap_left,
-    singularCup_homologyMap_linearYonedaObjMap_right, hu, hμ]
+    singularCup_homologyMap_linearYonedaObjMap_right,
+    uliftTensorSelfIso_inv_eq_integralCoeffComul, hμ]
 
 /-- **Changing the values to `ℤ` preserves the unit.** Changing the cochain values along
 `ULift ℤ ≅ ℤ` sends the class of the constant cocycle `1` with values in `ULift ℤ` to the unit
@@ -232,5 +229,27 @@ theorem uliftIntegralCohomologyEquiv_naturality {Y : TopCat.{0}} (f : X ⟶ Y) (
         (𝟙_ (ModuleCat.{0} ℤ)) X Y f n (Y.uliftIntegralCohomologyEquiv n a) := by
   rw [uliftIntegralCohomologyEquiv_apply, uliftIntegralCohomologyEquiv_apply,
     singularCohomologyValueMap_singularCohomologyMap_apply, integralCohomologyEquiv_naturality]
+
+/-- **Pulled-back classes read in unit coefficients.** A class `a` with values in `ULift ℤ` is in
+the image of the map induced by a continuous map `f : X ⟶ Y` exactly when its reading in unit
+coefficients is in the image of the map that `f` induces there. -/
+theorem uliftIntegralCohomologyEquiv_mem_range_singularCohomologyMap_iff {Y : TopCat.{0}}
+    (f : X ⟶ Y) (n : ℕ)
+    (a : X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n) :
+    X.uliftIntegralCohomologyEquiv n a ∈ LinearMap.range
+        -- the pullback with unit coefficients, taken with the `ℤ`-linear structure
+        -- `ModuleCat.instLinear` of the codomain of `TopCat.uliftIntegralCohomologyEquiv`
+        (@TopCat.singularCohomologyMap _ _ _ _ (𝟙_ (ModuleCat.{0} ℤ)) ℤ _ ModuleCat.instLinear
+          (𝟙_ (ModuleCat.{0} ℤ)) X Y f n).hom ↔
+      a ∈ LinearMap.range (TopCat.singularCohomologyMap f n).hom := by
+  constructor
+  · rintro ⟨c, hc⟩
+    refine ⟨(Y.uliftIntegralCohomologyEquiv n).symm c,
+      (X.uliftIntegralCohomologyEquiv n).injective ?_⟩
+    rw [← hc, ← LinearEquiv.apply_symm_apply (Y.uliftIntegralCohomologyEquiv n) c,
+      ← uliftIntegralCohomologyEquiv_naturality, LinearEquiv.symm_apply_apply]
+  · rintro ⟨c, rfl⟩
+    exact ⟨Y.uliftIntegralCohomologyEquiv n c,
+      (uliftIntegralCohomologyEquiv_naturality X f n c).symm⟩
 
 end TopCat

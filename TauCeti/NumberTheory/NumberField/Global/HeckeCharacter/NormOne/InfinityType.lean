@@ -58,13 +58,36 @@ theorem normOneInfinityType_conjugate (e : InfinitePlace E → ℤ) (w : Infinit
 /-- The exponents of `normOneInfinityType e` at conjugate embeddings add up to `0`. -/
 theorem normOneInfinityType_add_conjugate (e : InfinitePlace E → ℤ) (τ : E →+* ℂ) :
     normOneInfinityType e τ + normOneInfinityType e (ComplexEmbedding.conjugate τ) = 0 := by
-  obtain ⟨w, rfl | rfl⟩ : ∃ w : InfinitePlace E,
-      τ = w.embedding ∨ τ = ComplexEmbedding.conjugate w.embedding :=
-    ⟨mk τ, (embedding_mk_eq τ).imp Eq.symm fun h ↦ by
-      rw [h, ComplexEmbedding.involutive_conjugate E τ]⟩
+  obtain ⟨w, rfl | rfl⟩ := exists_eq_embedding_or_conjugate τ
   · rw [normOneInfinityType_embedding, normOneInfinityType_conjugate, add_neg_cancel]
   · rw [ComplexEmbedding.involutive_conjugate E w.embedding, normOneInfinityType_conjugate,
       normOneInfinityType_embedding, neg_add_cancel]
+
+/-- For a weight `e` that vanishes off one infinite place `v₀`, the monomial
+`∏_τ τ(γ)^{-n_τ}` of the infinity type `n = normOneInfinityType e` is `τ₀(conj γ / γ)^{e(v₀)}`,
+where `τ₀ = v₀.embedding`. -/
+theorem prod_zpow_neg_normOneInfinityType_of_eq_zero {e : InfinitePlace E → ℤ}
+    {v₀ : InfinitePlace E} (he : ∀ v ≠ v₀, e v = 0) (γ : E) :
+    ∏ τ : E →+* ℂ, τ γ ^ (-normOneInfinityType e τ) =
+      v₀.embedding (complexConj E γ / γ) ^ e v₀ := by
+  classical
+  have hne : ComplexEmbedding.conjugate v₀.embedding ≠ v₀.embedding := fun hc ↦
+    (isComplex_iff.mp (IsTotallyComplex.isComplex v₀)) (ComplexEmbedding.isReal_iff.2 hc)
+  -- Every other embedding lies over a place where `e` vanishes.
+  have hzero (τ : E →+* ℂ) (hτ : τ ≠ v₀.embedding ∧ τ ≠ ComplexEmbedding.conjugate v₀.embedding) :
+      τ γ ^ (-normOneInfinityType e τ) = 1 := by
+    obtain ⟨u, hτu⟩ := exists_eq_embedding_or_conjugate τ
+    have hu : u ≠ v₀ := by
+      rintro rfl
+      rcases hτu with h | h
+      exacts [hτ.1 h, hτ.2 h]
+    rcases hτu with rfl | rfl <;> simp [he u hu]
+  have hc : (ComplexEmbedding.conjugate v₀.embedding) γ = v₀.embedding (complexConj E γ) := by
+    rw [complexEmbedding_complexConj, ComplexEmbedding.conjugate_coe_eq]
+  rw [Finset.prod_eq_mul v₀.embedding (ComplexEmbedding.conjugate v₀.embedding) hne.symm
+    (fun τ _ hτ ↦ hzero τ hτ) (by simp) (by simp), normOneInfinityType_embedding,
+    normOneInfinityType_conjugate, neg_neg, hc, map_div₀, div_zpow, div_eq_mul_inv, ← zpow_neg,
+    mul_comm]
 
 variable {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ}
 variable (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,

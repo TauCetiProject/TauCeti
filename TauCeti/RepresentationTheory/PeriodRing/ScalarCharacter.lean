@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.TensorProduct.MulRight
 
 /-!
@@ -21,8 +22,12 @@ scalar `b : G → R` along `l`, then `(1 ⊗ x) * z` lies in `ρ.periodInvariant
 `ρ.periodComparison B E` surjective (`periodComparisonFilter_surjective_of_unit_period`,
 `periodComparison_surjective_of_unit_period`). When `B` is a regular period ring
 (`TauCeti.IsRegularPeriodRing`), injectivity of `ρ.periodComparison B E` combines with surjectivity
-to give full bijectivity (`periodComparison_bijective_of_unit_period`). If `φ : B →ₐ[F] B` fixes
-`z` and `f` acts by `c : R`, then `ρ.periodLinearExt` of `φ ⊗ f` equals
+to give full bijectivity (`periodComparison_bijective_of_unit_period`). When `ρ` acts on a module
+`V` by scalars `a : G → F` along `l` and `B` itself has a unit `z` with `a g • g • z = z` along `l`,
+the `z ⊗ x` with `x ∈ V` are periods that span `B ⊗[F] V`, and no algebra structure on `V` is needed
+(`tmul_mem_periodInvariantsFilter`, `periodComparisonFilter_surjective_of_smul_smul_eq`,
+`periodComparison_surjective_of_smul_smul_eq`). If
+`φ : B →ₐ[F] B` fixes `z` and `f` acts by `c : R`, then `ρ.periodLinearExt` of `φ ⊗ f` equals
 `(Algebra.lsmul F F T c).baseChange B` and is annihilated by `X - C c`
 (`periodLinearExt_eq_lsmul_baseChange_of_unit_period`,
 `eval₂_X_sub_C_periodLinearExt_eq_zero_of_unit_period`).
@@ -39,6 +44,11 @@ Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at 
 `src/Lib/PadicHodge/Characters.lean` (`New.Period.one_tmul_mul_toBmaxTensor_mem_dpcris`,
 `New.Period.isPotentiallyCrystalline_of_period`,
 `New.Period.isKilledBy_X_sub_C_of_unramified_char`).
+
+`Representation.periodComparisonFilter_surjective_of_smul_smul_eq` generalizes
+`New.Period.isAdmissible_of_cyclotomicGp_zpow` in `src/Lib/PadicHodge/Crystalline/Basic.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), descending from the same `grh-lean`, to an arbitrary period ring.
 -/
 
 public section
@@ -48,12 +58,53 @@ open scoped Polynomial TensorProduct
 
 namespace Representation
 
-section Admissible
+/-- If `g` multiplies `x` by `a g` and `z ∈ B` by the inverse of `a g`, for `l`-almost all `g`, then
+`z ⊗ x` is a period of `ρ` along `l`. -/
+theorem tmul_mem_periodInvariantsFilter {F G B E V : Type*} [CommSemiring F] [Monoid G]
+    [CommSemiring B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B] [CommSemiring E]
+    [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B] [AddCommMonoid V] [Module F V]
+    {ρ : Representation F G V} {l : Filter G} {a : G → F} {z : B} {x : V}
+    (hρ : ∀ᶠ g in l, ρ g x = a g • x) (hz : ∀ᶠ g in l, a g • g • z = z) :
+    z ⊗ₜ[F] x ∈ ρ.periodInvariantsFilter B E l := by
+  rw [mem_periodInvariantsFilter_iff]
+  filter_upwards [hρ, hz] with g hρg hzg
+  rw [periodAction_tmul, hρg, ← smul_tmul, hzg]
 
-variable {F G : Type*} (B E : Type*) {R T : Type*} [Field F] [Monoid G]
-  [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
+/-- Let `ρ` act on a module `V` by the scalars `a g`, for `l`-almost all `g`. If `B` contains a unit
+that `g` multiplies by the inverse of `a g`, for `l`-almost all `g`, then the comparison map of `ρ`
+along `l` is surjective. -/
+theorem periodComparisonFilter_surjective_of_smul_smul_eq {F G : Type*} (B E : Type*) {V : Type*}
+    [CommSemiring F] [Monoid G] [CommSemiring B] [Algebra F B] [MulSemiringAction G B]
+    [SMulCommClass G F B] [CommSemiring E] [Algebra E B] [SMulCommClass F E B]
+    [SMulCommClass G E B] [AddCommMonoid V] [Module F V] {ρ : Representation F G V} {l : Filter G}
+    {a : G → F} {z : B} (hz_unit : IsUnit z) (hρ : ∀ᶠ g in l, ∀ x, ρ g x = a g • x)
+    (hz : ∀ᶠ g in l, a g • g • z = z) :
+    Function.Surjective (ρ.periodComparisonFilter B E l) := by
+  obtain ⟨u, rfl⟩ := hz_unit
+  refine LinearMap.surjective_of_one_tmul_mem_range _ fun x ↦ ?_
+  have hx : (u : B) ⊗ₜ[F] x ∈ ρ.periodInvariantsFilter B E l :=
+    tmul_mem_periodInvariantsFilter (hρ.mono fun g hg ↦ hg x) hz
+  exact ⟨(↑u⁻¹ : B) ⊗ₜ ⟨_, hx⟩, by simp [smul_tmul']⟩
+
+/-- Let `ρ` act on a module `V` by the scalars `a g`. If `B` contains a unit that every `g`
+multiplies by the inverse of `a g`, then the comparison map of `ρ` is surjective. -/
+theorem periodComparison_surjective_of_smul_smul_eq {F G : Type*} (B E : Type*) {V : Type*}
+    [CommSemiring F] [Monoid G] [CommSemiring B] [Algebra F B] [MulSemiringAction G B]
+    [SMulCommClass G F B] [CommSemiring E] [Algebra E B] [SMulCommClass F E B]
+    [SMulCommClass G E B] [AddCommMonoid V] [Module F V] {ρ : Representation F G V}
+    {a : G → F} {z : B} (hz_unit : IsUnit z) (hρ : ∀ g x, ρ g x = a g • x)
+    (hz : ∀ g, a g • g • z = z) :
+    Function.Surjective (ρ.periodComparison B E) :=
+  (ρ.periodComparisonFilter_surjective_top_iff).mp <|
+    periodComparisonFilter_surjective_of_smul_smul_eq B E hz_unit
+      (Eventually.of_forall hρ) (Eventually.of_forall hz)
+
+section Surjective
+
+variable {F G : Type*} (B E : Type*) {R T : Type*} [CommSemiring F] [Monoid G]
+  [CommSemiring B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
   [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
-  [CommSemiring R] [CommRing T] [Algebra F T] [Algebra R T] {ρ : Representation F G T}
+  [CommSemiring R] [CommSemiring T] [Algebra F T] [Algebra R T] {ρ : Representation F G T}
 
 /-- If `ρ` acts by `a : G → R` along `l`, `a g * b g = 1` along `l`, and `g` multiplies `z` by
 `1 ⊗ b g • 1` along `l`, then every `(1 ⊗ x) * z` lies in `ρ.periodInvariantsFilter B E l`. -/
@@ -92,6 +143,15 @@ theorem periodComparison_surjective_of_unit_period {a b : G → R} {z : B ⊗[F]
   (ρ.periodComparisonFilter_surjective_top_iff).mp <|
     periodComparisonFilter_surjective_of_unit_period B E hz_unit
       (Eventually.of_forall hρ) (Eventually.of_forall hab) (Eventually.of_forall hz)
+
+end Surjective
+
+section Admissible
+
+variable {F G : Type*} (B E : Type*) {R T : Type*} [Field F] [Monoid G]
+  [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
+  [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
+  [CommSemiring R] [CommRing T] [Algebra F T] [Algebra R T] {ρ : Representation F G T}
 
 /-- Over a regular period ring `B`, a scalar representation admitting a unit period is
 `B`-admissible (the comparison map `ρ.periodComparison B E` is bijective). -/

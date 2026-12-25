@@ -13,10 +13,12 @@ public import TauCeti.Algebra.TensorProduct.BaseChange
 
 This file packages the canonical inclusions into and projections out of a tensor product of
 bialgebras as bialgebra morphisms, and records their action on pure tensors. The projections are
-obtained by applying the counit to the other tensor factor.
+obtained by applying the counit to the other tensor factor. They retract the inclusions, which are
+therefore injective.
 
-Tensor products of bialgebra maps commute with the inclusions, and compose to the identity exactly
-when both factors do, which is the input for transporting isomorphisms along tensor products.
+Tensor products of bialgebra maps compose factorwise. They commute with the inclusions, and compose
+to the identity exactly when both factors do, which is the input for transporting isomorphisms along
+tensor products.
 For a commutative bialgebra multiplication retracts each of the two inclusions, and the same
 identities identify the restrictions of the product of two maps.
 
@@ -119,6 +121,18 @@ theorem projectRight_comp_includeRight :
   ext y
   simp
 
+/-- The left inclusion is injective, since the left projection retracts it. -/
+theorem includeLeft_injective :
+    Function.Injective (includeLeft (R := R) (H₁ := H₁) (H₂ := H₂)) :=
+  Function.LeftInverse.injective (g := projectLeft)
+    (DFunLike.congr_fun projectLeft_comp_includeLeft)
+
+/-- The right inclusion is injective, since the right projection retracts it. -/
+theorem includeRight_injective :
+    Function.Injective (includeRight (R := R) (H₁ := H₁) (H₂ := H₂)) :=
+  Function.LeftInverse.injective (g := projectRight)
+    (DFunLike.congr_fun projectRight_comp_includeRight)
+
 /-- The left projection is `rid ∘ (id ⊗ ε)` as a linear map. -/
 theorem projectLeft_toLinearMap :
     (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toLinearMap =
@@ -144,6 +158,33 @@ theorem projectLeft_comul {A : Type*} [Semiring A] [_root_.Bialgebra R A] (a : A
 theorem projectRight_comul {A : Type*} [Semiring A] [_root_.Bialgebra R A] (a : A) :
     projectRight (R := R) (H₁ := A) (H₂ := A) (Coalgebra.comul a) = a := by
   simpa using LinearMap.congr_fun projectRight_toLinearMap (Coalgebra.comul (R := R) a)
+
+section Comp
+
+variable {S A B C D E F : Type*} [CommSemiring S] [Algebra R S]
+  [Semiring A] [Semiring B] [Semiring C] [Semiring D] [Semiring E] [Semiring F]
+  [_root_.Bialgebra S A] [Algebra R A] [IsScalarTower R S A] [_root_.Bialgebra R B]
+  [_root_.Bialgebra S C] [Algebra R C] [IsScalarTower R S C] [_root_.Bialgebra R D]
+  [_root_.Bialgebra S E] [Algebra R E] [IsScalarTower R S E] [_root_.Bialgebra R F]
+
+/-- Tensor products of bialgebra maps compose factorwise. -/
+theorem map_comp (f₂ : C →ₐc[S] E) (f₁ : A →ₐc[S] C) (g₂ : D →ₐc[R] F) (g₁ : B →ₐc[R] D) :
+    _root_.Bialgebra.TensorProduct.map (f₂.comp f₁) (g₂.comp g₁) =
+      (_root_.Bialgebra.TensorProduct.map f₂ g₂).comp
+        (_root_.Bialgebra.TensorProduct.map f₁ g₁) := by
+  apply BialgHom.coe_toAlgHom_injective
+  simp only [BialgHom.comp_toAlgHom, _root_.Bialgebra.TensorProduct.map_toAlgHom,
+    Algebra.TensorProduct.map_comp]
+
+/-- Tensoring with the identity on the left respects composition. For `A = S` this is
+functoriality of scalar extension. -/
+theorem map_id_comp (g₂ : D →ₐc[R] F) (g₁ : B →ₐc[R] D) :
+    _root_.Bialgebra.TensorProduct.map (BialgHom.id S A) (g₂.comp g₁) =
+      (_root_.Bialgebra.TensorProduct.map (BialgHom.id S A) g₂).comp
+        (_root_.Bialgebra.TensorProduct.map (BialgHom.id S A) g₁) := by
+  rw [← map_comp, BialgHom.id_comp]
+
+end Comp
 
 /-- Tensor products of bialgebra maps commute with the left inclusions. -/
 @[simp]
@@ -218,11 +259,10 @@ theorem map_comp_map_eq_id_iff {A B C D : Type*} [Semiring A] [Semiring B] [Semi
     simpa using congrArg (projectLeft (H₂ := C)) (DFunLike.congr_fun h (x ⊗ₜ[R] 1))
   · ext y
     simpa using congrArg (projectRight (H₁ := A)) (DFunLike.congr_fun h (1 ⊗ₜ[R] y))
+  rw [← map_comp, hφ, hψ]
   apply BialgHom.coe_toAlgHom_injective
-  rw [BialgHom.comp_toAlgHom, _root_.Bialgebra.TensorProduct.map_toAlgHom,
-    _root_.Bialgebra.TensorProduct.map_toAlgHom, ← Algebra.TensorProduct.map_comp,
-    ← BialgHom.comp_toAlgHom, ← BialgHom.comp_toAlgHom, hφ, hψ]
-  simp only [BialgHom.id_toAlgHom, Algebra.TensorProduct.map_id]
+  simp only [_root_.Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom,
+    Algebra.TensorProduct.map_id]
 
 section BaseChange
 

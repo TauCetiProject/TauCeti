@@ -10,9 +10,11 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
+import Mathlib.LinearAlgebra.DirectSum.Basis
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.LinearAlgebra.Dimension.BaseChange
 import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
@@ -60,12 +62,7 @@ parameter. -/
 @[simp]
 theorem map_braiding {K : Type*} [Field K] (f : 𝓡 →+* K) (i j : I) :
     f (braiding D i j) = cartanBraiding D (f parameter) i j := by
-  calc
-    _ = ↑(Units.map (f : 𝓡 →* K) parameter ^ ((D.symmetrizer i : ℤ) * D.cartan i j)) := by
-      simp only [braiding_apply, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
-    _ = (f parameter) ^ ((D.symmetrizer i : ℤ) * D.cartan i j) := by
-      simp only [Units.val_zpow_eq_zpow_val, Units.coe_map, MonoidHom.coe_ofClass]
-    _ = _ := by rw [cartanBraiding_apply, zpow_mul, zpow_natCast]
+  rw [braiding_apply, map_units_zpow, cartanBraiding_apply, zpow_mul, zpow_natCast]
 
 variable [DecidableEq I]
 
@@ -325,6 +322,18 @@ theorem isInternal_halfIntegralGradedPiece : DirectSum.IsInternal (halfIntegralG
 /-- The integral form is graded by the multidegrees of its simple generators. -/
 instance : _root_.GradedAlgebra (halfIntegralGradedPiece D) :=
   (isInternal_halfIntegralGradedPiece D).gradedAlgebra
+
+/-- The localized integral form `f_R` of Lusztig's half algebra is a free `R`-module. -/
+instance : Module.Free 𝓡 (halfIntegralForm D) := by
+  have (ν : I →₀ ℕ) : Module.Free 𝓡 (halfIntegralGradedPiece D ν) :=
+    .of_equiv (((Submodule.equivMapOfInjective (halfIntegralForm D).val.toLinearMap
+      Subtype.val_injective _).trans
+        (LinearEquiv.ofEq _ _ (map_halfIntegralGradedPiece D ν))).symm)
+  exact .of_equiv (DirectSum.decomposeLinearEquiv (halfIntegralGradedPiece D)).symm
+
+/-- The half algebra over the localized coefficient ring is a free module. -/
+instance : Module.Free 𝓡 (Half χ₀ h₀) :=
+  .of_equiv (halfIntegralFormEquiv D).symm.toLinearEquiv
 
 /-- Each integral word span is the intersection of the integral form with the generic span
 of the same multidegree. -/

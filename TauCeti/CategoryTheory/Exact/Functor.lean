@@ -9,8 +9,10 @@ public import TauCeti.Algebra.Homology.ShortComplex.Opposite
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.Opposite
 public import TauCeti.CategoryTheory.Exact.Split
+public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.CategoryTheory.Abelian.ShortExact
+import TauCeti.CategoryTheory.Exact.Biproduct
 
 /-!
 # Functors between exact categories
@@ -35,6 +37,8 @@ finite-colimit exactness.
   admissible morphisms.
 * `TauCeti.ExactStructure.IsConflationExact.id`, `.comp`, and `.of_iso`: identity, composition,
   and natural-isomorphism invariance.
+* `TauCeti.ExactStructure.IsConflationExact.biprod`: the biproduct of two conflation-exact functors
+  is conflation-exact.
 * `TauCeti.ExactStructure.IsConflationExact.op`: opposite-category duality.
 * `TauCeti.ExactStructure.ReflectsConflations`: a functor detects the distinguished
   conflations, with the corresponding composition, natural-isomorphism and duality API
@@ -130,6 +134,15 @@ theorem of_iso [F.Additive] [G.Additive] (hF : E.IsConflationExact E' F) (e : F 
 theorem iff_of_iso [F.Additive] [G.Additive] (e : F ≅ G) :
     E.IsConflationExact E' F ↔ E.IsConflationExact E' G :=
   ⟨fun hF ↦ hF.of_iso e, fun hG ↦ hG.of_iso e.symm⟩
+
+/-- **The biproduct of two conflation-exact functors is conflation-exact**, since a direct sum of
+two conflations is a conflation. -/
+theorem biprod [F.Additive] [G.Additive] (hF : E.IsConflationExact E' F)
+    (hG : E.IsConflationExact E' G) : E.IsConflationExact E' (F ⊞ G) :=
+  .of_iso (F := (pointwiseBinaryBicone F G).pt)
+    -- The image of `S` under the pointwise biproduct is `(S.map F).biprod (S.map G)` by definition.
+    ⟨fun hS ↦ E'.conflation_biprod (hF.map_conflation hS) (hG.map_conflation hS)⟩
+    (biprod.uniqueUpToIso F G (pointwiseBinaryBicone.isBilimit F G))
 
 /-- Passing to opposite categories preserves conflation-exactness. -/
 theorem op [F.Additive] (hF : E.IsConflationExact E' F) :

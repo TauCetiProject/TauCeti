@@ -14,6 +14,8 @@ For a complex curve `z : ℝ → ℂ`, `cauchyCurveKernel z x y = (z x - z y)⁻
 bilipschitz (`δ * dist x y ≤ ‖z x - z y‖ ≤ M * dist x y` with `δ > 0`, e.g. an accretive
 Lipschitz curve or Lipschitz graph `z t = t + I * h t`), this kernel satisfies the standard
 Calderón–Zygmund estimates with exponent `1` and constant `4 * M / δ²` (Coifman–McIntosh–Meyer).
+For the curves `s ↦ ζ * s - h s`, `cauchyCurveKernel_mul_sub` writes the kernel in terms of the
+difference quotients of `h`.
 -/
 
 public section
@@ -42,6 +44,18 @@ theorem cauchyCurveKernel_swap (z : ℝ → ℂ) (x y : ℝ) :
 theorem cauchyCurveKernel_const_mul (c : ℂ) (z : ℝ → ℂ) (x y : ℝ) :
     cauchyCurveKernel (fun t ↦ c * z t) x y = c⁻¹ * cauchyCurveKernel z x y := by
   rw [cauchyCurveKernel, cauchyCurveKernel, ← mul_sub, mul_inv]
+
+/-- The Cauchy kernel of `s ↦ ζ * s - h s` at `(x, y)` is `(x - y)⁻¹ * (ζ - q)⁻¹`, where
+`q = (h x - h y) / (x - y)`. For `x = y` both sides are `0`. -/
+theorem cauchyCurveKernel_mul_sub (ζ : ℂ) (h : ℝ → ℂ) (x y : ℝ) :
+    cauchyCurveKernel (fun s ↦ ζ * s - h s) x y =
+      ((x : ℂ) - y)⁻¹ * (ζ - (h x - h y) / (x - y))⁻¹ := by
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  have hmul : ((x : ℂ) - y) * (ζ - (h x - h y) / (x - y)) = ζ * x - h x - (ζ * y - h y) := by
+    rw [mul_sub, mul_div_cancel₀ _ (sub_ne_zero.2 (Complex.ofReal_injective.ne hxy))]
+    ring
+  rw [cauchyCurveKernel_apply, ← mul_inv, hmul]
 
 /-- **Size estimate for the Cauchy kernel:** `‖cauchyCurveKernel z x y‖ ≤ δ⁻¹ / dist x y`. -/
 theorem norm_cauchyCurveKernel_le {z : ℝ → ℂ} {δ : ℝ} (hδ : 0 < δ) {x y : ℝ}
@@ -77,7 +91,7 @@ theorem norm_cauchyCurveKernel_sub_le {z : ℝ → ℂ} {δ M : ℝ} (hδ : 0 < 
 
 /-- **Two-variable smoothness estimate for the Cauchy kernel** under pointwise bilipschitz
 bounds at `(x, y)`, `(x, y')`, and `(y, y')`, matching
-`HasStandardKernel.norm_sub_add_norm_sub_le`. -/
+`TauCeti.IsStandardKernel.norm_sub_add_norm_sub_le`. -/
 theorem norm_cauchyCurveKernel_sub_add_le {z : ℝ → ℂ} {δ M : ℝ} (hδ : 0 < δ) {x y y' : ℝ}
     (hxy : δ * dist x y ≤ ‖z x - z y‖) (hxy' : δ * dist x y' ≤ ‖z x - z y'‖)
     (hyy' : ‖z y - z y'‖ ≤ M * dist y y') (hy : 2 * dist y y' < dist x y) :
@@ -104,7 +118,7 @@ theorem hasStandardKernel_cauchyCurveKernel {F : Type*} [NormedAddCommGroup F]
         (by linarith [show δ ≤ M by simpa using (hlow 1 0).trans (hup 1 0)]) (sq_nonneg δ)⟩ 1 where
   exponent_pos := zero_lt_one
   norm_le x y _ := by
-    simp only [Module.finrank_self, pow_one]
+    simp only [Module.finrank_self, Nat.cast_one, Real.rpow_one]
     refine (norm_cauchyCurveKernel_le hδ (hlow x y)).trans
       (div_le_div_of_nonneg_right (?_ : δ⁻¹ ≤ 4 * M / δ ^ 2) dist_nonneg)
     rw [inv_eq_one_div, div_le_div_iff₀ hδ (by positivity)]
