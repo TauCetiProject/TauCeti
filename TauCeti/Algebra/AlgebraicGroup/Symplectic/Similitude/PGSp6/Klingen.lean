@@ -8,11 +8,13 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.PGSp6.Jordan
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Set.BoolIndicator
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Basic
 
 /-!
 # The parabolic `P₁` of `PGSp₆` and its Levi coordinate `GSp₄`
@@ -88,20 +90,15 @@ private theorem fin_six_cases (i : Fin 6) :
 private theorem castSucc_succ_ne_five (k : Fin 4) : (k.castSucc.succ : Fin 6) ≠ 5 := by
   fin_cases k <;> decide
 
-/-- A sum over `Fin 6`, split into the indices `0`, `1, …, 4` and `5`. -/
-private theorem sum_fin_six {M : Type*} [AddCommMonoid M] (f : Fin 6 → M) :
-    ∑ i, f i = f 0 + ∑ k : Fin 4, f k.castSucc.succ + f 5 := by
-  rw [Fin.sum_univ_succ, Fin.sum_univ_castSucc, add_assoc]
-  rfl
-
 /-- The entries of `g J gᵀ`, for the symplectic form `J = JAntidiag 2` on `⟨e₂, …, e₅⟩`. -/
 private theorem mul_JAntidiag_two_mul_transpose_apply {m : Type*} (g : Matrix m (Fin 4) R)
     (a b : m) :
     (g * JAntidiag 2 R * gᵀ) a b =
       (g a 0 * g b 3 - g a 3 * g b 0) + (g a 1 * g b 2 - g a 2 * g b 1) := by
-  rw [JAntidiag_two]
-  simp [Matrix.mul_apply, Fin.sum_univ_succ]
-  ring
+  rw [mul_mul_apply, transpose_transpose, ← toBilin'_apply']
+  refine (toBilin'_JAntidiag_apply (m := 2) (g a) (g b)).trans ?_
+  rw [Fin.sum_univ_two]
+  rfl
 
 /-- The columns `e₂, …, e₅` of a matrix with six columns. -/
 private abbrev midCols {m : Type*} (h : Matrix m (Fin 6) R) : Matrix m (Fin 4) R :=
@@ -113,9 +110,11 @@ private theorem mul_JAntidiag_three_mul_transpose_apply (h : Matrix (Fin 6) (Fin
     (a b : Fin 6) :
     (h * JAntidiag 3 R * hᵀ) a b = h a 0 * h b 5 - h a 5 * h b 0 +
       (midCols h * JAntidiag 2 R * (midCols h)ᵀ) a b := by
-  rw [mul_JAntidiag_two_mul_transpose_apply, ← jordanDiagonal_one_one_one]
-  simp [jordanDiagonal_def, Matrix.mul_apply, Fin.sum_univ_succ]
-  ring
+  rw [mul_JAntidiag_two_mul_transpose_apply, mul_mul_apply, transpose_transpose,
+    ← toBilin'_apply']
+  refine (toBilin'_JAntidiag_apply (m := 3) (h a) (h b)).trans ?_
+  rw [Fin.sum_univ_three, add_assoc]
+  rfl
 
 /-- The form `e` restricts to `JAntidiag 2` on `⟨e₂, …, e₅⟩`. -/
 private theorem JAntidiag_three_castSucc_succ (a b : Fin 4) :
@@ -231,19 +230,30 @@ theorem coe_klingenCharacter (p : klingenParabolic R) :
 
 /-! ### Rows of the elements of `P₁` and `M₁` -/
 
-/-- For a similitude `(h, r)` of `e` whose `a`-th column vanishes off the diagonal, the `a`-th row
-of the column form `hᵀ e h = r e` reads `h_{aa} (e h)_{aj} = r e_{aj}`. -/
-private theorem apply_self_mul_apply_of_forall_ne {p : GL (Fin 6) R × Rˣ}
-    (hp : p ∈ ConstantFormSimilitude.pointsSubgroup R 6 (JAntidiag 3 R) R) {a : Fin 6}
-    (ha : ∀ i, i ≠ a → (p.1 : Matrix (Fin 6) (Fin 6) R) i a = 0) (j : Fin 6) :
-    (p.1 : Matrix (Fin 6) (Fin 6) R) a a * (JAntidiag 3 R * (p.1 : Matrix (Fin 6) (Fin 6) R)) a j =
-      (p.2 : R) * JAntidiag 3 R a j := by
-  have H := congrFun (congrFun (transpose_mul_JAntidiag_mul_of_mul_JAntidiag_mul_transpose (m := 3)
-    (Units.inv_mul p.1) (mem_pointsSubgroup_JAntidiag_three_iff.mp hp)) a) j
-  rw [Matrix.mul_assoc, Matrix.mul_apply, Finset.sum_eq_single a
-    (fun k _ hk ↦ by rw [transpose_apply, ha k hk, zero_mul]) (by simp), transpose_apply,
-    Matrix.smul_apply, smul_eq_mul] at H
-  exact H
+/-- **Similitudes of `e` preserve orthogonality**, transported along `TauCeti.antidiagEquiv` from
+`TauCeti.GSp.apply_swap_eq_zero_of_forall_apply_eq_zero`: if `h` maps `e_a` to a multiple of `e_b`,
+then the row of `h` with index `b.swap` vanishes outside the column `a.swap`. -/
+private theorem apply_antidiagEquiv_swap_eq_zero {p : GL (Fin 6) R × Rˣ}
+    (hp : p ∈ ConstantFormSimilitude.pointsSubgroup R 6 (JAntidiag 3 R) R) {a b : Fin 3 ⊕ Fin 3}
+    (hM : ∀ k, k ≠ b →
+      (p.1 : Matrix (Fin 6) (Fin 6) R) (antidiagEquiv 3 k) (antidiagEquiv 3 a) = 0)
+    {e : Fin 3 ⊕ Fin 3} (he : e ≠ a.swap) :
+    (p.1 : Matrix (Fin 6) (Fin 6) R) (antidiagEquiv 3 b.swap) (antidiagEquiv 3 e) = 0 := by
+  set E := antidiagEquiv 3
+  set h := (p.1 : Matrix (Fin 6) (Fin 6) R)
+  -- in Mathlib's coordinates, `e` becomes `-Matrix.J` and `h` a similitude of `Matrix.J`
+  have hJ : h.submatrix E E * J (Fin 3) R * (h.submatrix E E)ᵀ = (p.2 : R) • J (Fin 3) R := by
+    have key : h.submatrix E E * -J (Fin 3) R * (h.submatrix E E)ᵀ =
+        (h * JAntidiag 3 R * hᵀ).submatrix E E := by
+      rw [← JAntidiag_submatrix_antidiagEquiv, transpose_submatrix, submatrix_mul_equiv,
+        submatrix_mul_equiv]
+    have hs : ((p.2 : R) • JAntidiag 3 R).submatrix E E =
+        (p.2 : R) • (JAntidiag 3 R).submatrix E E :=
+      (rfl)
+    rwa [mem_pointsSubgroup_JAntidiag_three_iff.mp hp, hs, JAntidiag_submatrix_antidiagEquiv,
+      Matrix.mul_neg, Matrix.neg_mul, smul_neg, neg_inj] at key
+  simpa using GSp.apply_swap_eq_zero_of_forall_apply_eq_zero (M := GSp.ofMatrix _ p.2 hJ)
+    (b := b) (by simpa using hM) he
 
 /-- **The Klingen parabolic stabilizes the hyperplane `⟨e₁, …, e₅⟩`**, the orthogonal of `⟨e₁⟩`
 for `e`: the last row of an element of `P₁` vanishes off the diagonal. -/
@@ -251,18 +261,13 @@ theorem apply_five_eq_zero_of_mem_klingenParabolic {p : GL (Fin 6) R × Rˣ}
     (hp : p ∈ klingenParabolic R) {j : Fin 6} (hj : j ≠ 5) :
     (p.1 : Matrix (Fin 6) (Fin 6) R) 5 j = 0 := by
   obtain ⟨hsim, hcol⟩ := mem_klingenParabolic_iff.mp hp
-  have H := apply_self_mul_apply_of_forall_ne hsim hcol j
-  have hJ : JAntidiag 3 R 0 j = 0 := by
-    rw [← jordanDiagonal_one_one_one, jordanDiagonal_def]
-    rcases fin_six_cases j with rfl | ⟨k, rfl⟩ | rfl
-    · rfl
-    · fin_cases k <;> rfl
-    · exact absurd rfl hj
-  rw [hJ, mul_zero, ← jordanDiagonal_one_one_one] at H
-  -- the eigenvalue `h₁₁ = t` is a unit
-  have hu : IsUnit ((p.1 : Matrix (Fin 6) (Fin 6) R) 0 0) := by
-    simpa using (klingenCharacter R ⟨p, hp⟩).isUnit
-  simpa [jordanDiagonal_def, Matrix.mul_apply, Fin.sum_univ_succ, hu.mul_right_eq_zero] using H
+  -- `e₁` and `e₆` are the basis vectors `inl 0` and `inr 0` of Mathlib's coordinates
+  have h0 : antidiagEquiv 3 (.inl 0) = 0 := by rw [antidiagEquiv_inl]; rfl
+  have h5 : antidiagEquiv 3 (.inr 0) = 5 := by rw [antidiagEquiv_inr]; rfl
+  have H := apply_antidiagEquiv_swap_eq_zero hsim (a := .inl 0) (b := .inl 0)
+    (fun k hk ↦ h0 ▸ hcol _ (h0 ▸ (antidiagEquiv 3).injective.ne hk))
+    (e := (antidiagEquiv 3).symm j) (by rwa [Ne, Equiv.symm_apply_eq, Sum.swap_inl, h5])
+  rwa [Sum.swap_inl, h5, Equiv.apply_symm_apply] at H
 
 /-- **An element of `P₁` acts on `e₆` modulo `⟨e₁, …, e₅⟩` by `r / t`**: if `(h, r)` acts on `e₁`
 by `t`, then `t h₆₆ = r`. -/
@@ -281,19 +286,13 @@ theorem apply_zero_eq_zero_of_mem_klingenLevi {p : GL (Fin 6) R × Rˣ}
     (hp : p ∈ klingenLevi R) {j : Fin 6} (hj : j ≠ 0) :
     (p.1 : Matrix (Fin 6) (Fin 6) R) 0 j = 0 := by
   obtain ⟨hsim, -, hcol⟩ := mem_klingenLevi_iff.mp hp
-  -- the eigenvalue `h₆₆ = r / t` is a unit
-  have hu : IsUnit ((p.1 : Matrix (Fin 6) (Fin 6) R) 5 5) :=
-    isUnit_of_mul_isUnit_right ((klingenCharacter_mul_apply_five_five
-      ⟨p, klingenLevi_le_klingenParabolic hp⟩).symm ▸ p.2.isUnit)
-  have H := apply_self_mul_apply_of_forall_ne hsim hcol j
-  have hJ : JAntidiag 3 R 5 j = 0 := by
-    rw [← jordanDiagonal_one_one_one, jordanDiagonal_def]
-    rcases fin_six_cases j with rfl | ⟨k, rfl⟩ | rfl
-    · exact absurd rfl hj
-    · fin_cases k <;> rfl
-    · rfl
-  rw [hJ, mul_zero, ← jordanDiagonal_one_one_one] at H
-  simpa [jordanDiagonal_def, Matrix.mul_apply, Fin.sum_univ_succ, hu.mul_right_eq_zero] using H
+  -- `e₁` and `e₆` are the basis vectors `inl 0` and `inr 0` of Mathlib's coordinates
+  have h0 : antidiagEquiv 3 (.inl 0) = 0 := by rw [antidiagEquiv_inl]; rfl
+  have h5 : antidiagEquiv 3 (.inr 0) = 5 := by rw [antidiagEquiv_inr]; rfl
+  have H := apply_antidiagEquiv_swap_eq_zero hsim (a := .inr 0) (b := .inr 0)
+    (fun k hk ↦ h5 ▸ hcol _ (h5 ▸ (antidiagEquiv 3).injective.ne hk))
+    (e := (antidiagEquiv 3).symm j) (by rwa [Ne, Equiv.symm_apply_eq, Sum.swap_inr, h0])
+  rwa [Sum.swap_inr, h0, Equiv.apply_symm_apply] at H
 
 /-! ### The Levi coordinate -/
 
@@ -316,8 +315,9 @@ private def klingenMatrixHom : klingenParabolic R →* Matrix (Fin 4) (Fin 4) R 
       ext a b
       simp only [Subgroup.coe_mul, Prod.fst_mul, Units.val_mul, submatrix_apply,
         Matrix.mul_apply]
-      rw [sum_fin_six, hp _ (Fin.succ_ne_zero _), hq _ (castSucc_succ_ne_five b), zero_mul,
-        mul_zero, zero_add, add_zero]
+      rw [Fin.sum_univ_castSucc_succ, show Fin.last (4 + 1) = 5 from rfl,
+        hp _ (Fin.succ_ne_zero _), hq _ (castSucc_succ_ne_five b), zero_mul, mul_zero, zero_add,
+        add_zero]
     rw [hmid, map_mul, smul_mul_smul_comm]
     simp only [Subgroup.coe_mul, Prod.snd_mul, mul_inv, Units.val_mul]
     ring_nf
