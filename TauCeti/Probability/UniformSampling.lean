@@ -44,7 +44,6 @@ estimate is the classical union bound over unordered coordinate pairs, using
 
 ## Main results
 
-* `uniformOn_univ_real`: the uniform law on a type gives an event its proportion of the points;
 * `sum_uniformOn_real_eq_of_card_filter_eq`: if every point of a finite nonempty set lies in
   exactly `k` of finitely many events, their uniform masses sum to `k`;
 * `uniformOn_not_injective_le`, `uniformOn_not_injective_le_one_sub_descFactorial_div_pow`, and
@@ -96,14 +95,6 @@ theorem uniformOn_toReal {Ω : Type*} [MeasurableSpace Ω] [MeasurableSingletonC
       Measure.count_apply_finite _ (hS.inter_of_left T), ← Set.ncard_eq_toFinset_card,
       div_eq_inv_mul]
   · simp [uniformOn_eq_zero.2 (.inl hS), hS.ncard]
-
-/-- The real-valued mass of an event under the uniform measure on a whole type is its proportion
-of the points; this is `uniformOn_toReal` for the sampling set `univ`. When the type is infinite
-both sides vanish. -/
-theorem uniformOn_univ_real {Ω : Type*} [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
-    (A : Set Ω) : (uniformOn (Set.univ : Set Ω)).real A = A.ncard / Nat.card Ω := by
-  rw [measureReal_def, uniformOn_toReal, Set.univ_inter, Nat.card_coe_set_eq, Nat.card_coe_set_eq,
-    Set.ncard_univ]
 
 /-- The uniform measure on a set gives its complement zero mass. -/
 @[simp]

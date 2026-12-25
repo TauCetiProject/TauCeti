@@ -31,6 +31,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Finset.uniformOn_univ_real_finset`: finite-type uniform masses are normalized cardinalities.
 * `TauCeti.Probability.uniformOn_univ_singleton_ne_zero`: the uniform law on a finite type charges
   every point.
+* `TauCeti.Probability.uniformOn_univ_real`: the uniform law on a type gives a set its proportion
+  of the points (zero on an infinite type).
 * `TauCeti.Probability.uniformOn_univ_real_singleton`: in particular each point has mass `1 / n`.
 * `Finset.integral_uniformOn_finset`: integration against a finite uniform law is a
   normalized finite sum.
@@ -168,6 +170,17 @@ theorem uniformOn_univ_singleton_ne_zero [Finite α] (a : α) :
   rw [uniformOn_univ]
   exact ENNReal.div_ne_zero.2
     ⟨Measure.count_ne_zero (Set.singleton_nonempty a), ENNReal.natCast_ne_top _⟩
+
+/-- The real-valued mass of a set under the uniform measure on a whole type is its proportion of
+the points. When the type is infinite both sides vanish. -/
+theorem uniformOn_univ_real (A : Set α) :
+    (uniformOn (Set.univ : Set α)).real A = A.ncard / Nat.card α := by
+  rcases finite_or_infinite α with hα | hα
+  · let _ : Fintype α := Fintype.ofFinite α
+    classical
+    simpa [Set.ncard_eq_toFinset_card', Nat.card_eq_fintype_card] using
+      Finset.uniformOn_univ_real_finset A.toFinset
+  · simp [uniformOn_eq_zero.2 (.inl Set.infinite_univ)]
 
 /-- The uniform measure on a finite type gives each point mass `1 / n`, `n` the number of points. -/
 @[simp]

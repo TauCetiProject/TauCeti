@@ -10,8 +10,8 @@ public import TauCeti.Probability.MarkovChain.Examples.LazyCycle
 import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.Induction
 import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
-import TauCeti.Probability.UniformSampling
 
 /-!
 # The bottleneck ratio of the lazy walk on the cycle
