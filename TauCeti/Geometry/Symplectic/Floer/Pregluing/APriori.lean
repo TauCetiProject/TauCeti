@@ -587,15 +587,15 @@ theorem eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_neck {ι : Type*}
     ∀ᶠ k in l, ∃ ξ : W1p V p,
       (ξ : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure] jet (w k - preglue x u v (R k)) ∧
         ‖ξ‖ ≤ r := by
-  obtain ⟨hmem, htend⟩ := eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue_of_neck hH hHper
+  have htend := (eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue_of_neck hH hHper
     hW hJ hJper hK hKW hJt hx (by simpa using hxper 0) hnd hxm hxm1 hndm hxp hxp1 hndp
     (hu.of_le one_le_two) (hv.of_le one_le_two) hκ₀ hux hum hvx hvxp hR hw hwper hwK hwF hwu hdwu
-    hwv hdwv hneck hendm hendp p (zero_lt_one.trans_le Fact.out).ne'
+    hwv hdwv hneck hendm hendp p (zero_lt_one.trans_le Fact.out).ne').2
   -- `w_k - w_{R_k}` is `C²` and of period one in `t`.
   have hx2 : ContDiff ℝ 2 x :=
     ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) (hH.of_le (by norm_num)) hx
   refine eventually_exists_ae_eq_jet_and_norm_le hpt
-    (fun k ↦ ((hw k).of_le (by norm_num)).sub (contDiff_preglue hx2 hu hv)) (fun k s t ↦ ?_) hmem
+    (fun k ↦ ((hw k).of_le (by norm_num)).sub (contDiff_preglue hx2 hu hv)) (fun k s t ↦ ?_)
     htend hr
   exact congrArg₂ (· - ·) (hwper k s t) (periodic_preglue hxper hup hvp s t)
 
