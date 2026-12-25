@@ -75,6 +75,11 @@ When `K_v` is a nonarchimedean local field, the steps of its unit filtration are
   subgroup of units of `𝒪_v` (`units_adicCompletionIntegers_eq_unitFiltration_zero`).
 * `IsDedekindDomain.HeightOneSpectrum.coe_normalizedValuation_unitsMap_algebraMap`: on the units
   of `K`, the normalized valuation of `K_v` is the inverse of the `v`-adic valuation.
+* `IsDedekindDomain.HeightOneSpectrum.toAdd_normalizedValuation_unitsMap_algebraMap`: additively,
+  the normalized valuation of `a ∈ Kˣ` in `K_v` is the order of `a` at `v`.
+* `IsDedekindDomain.HeightOneSpectrum.unitsMap_algebraMap_div_mem_unitFiltration_one_iff`: for a
+  `v`-adic unit `t`, the quotient `s / t` is a principal unit of `K_v` exactly when `s ≡ t`
+  modulo `v`.
 * `IsDedekindDomain.HeightOneSpectrum.normalizedAbsoluteValue_adicCompletion_eq_nnnorm`: when `R`
   has finite quotients, the normalized absolute value of `K_v` coincides with its pinned `nnnorm`.
 
@@ -488,6 +493,32 @@ theorem coe_normalizedValuation_unitsMap_algebraMap [Finite (R ⧸ v.asIdeal)] (
   rw [← TauCeti.normalizedValuationWithZero_coe, normalizedValuationWithZero_adicCompletion,
     Units.coe_map, MonoidHom.coe_ofClass, algebraMap_adicCompletion, Function.comp_apply,
     valuedAdicCompletion_eq_valuation', Algebra.algebraMap_self_apply]
+
+/-- The additive form of `coe_normalizedValuation_unitsMap_algebraMap`: the normalized valuation
+of the image in `K_v` of a unit `a` of `K` is the order of `a` at `v`. -/
+theorem toAdd_normalizedValuation_unitsMap_algebraMap [Finite (R ⧸ v.asIdeal)] (a : Kˣ) :
+    (TauCeti.normalizedValuation (v.adicCompletion K)
+        (Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) a)).toAdd =
+      (v.valuation K).ord (a : K) := by
+  rw [Valuation.ord_def, ← WithZero.log_inv, ← v.coe_normalizedValuation_unitsMap_algebraMap a]
+  exact (WithZero.log_exp _).symm
+
+/-- **Congruence of units in terms of principal units of `K_v`.** For a `v`-adic unit `t` of `K`,
+the image of `s / t` in `K_v` is a principal unit exactly when `s` and `t` are congruent modulo
+`v`. -/
+theorem unitsMap_algebraMap_div_mem_unitFiltration_one_iff
+    [IsNonarchimedeanLocalField (v.adicCompletion K)] {s t : Kˣ} (ht : v.valuation K (t : K) = 1) :
+    Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) (s / t) ∈
+        TauCeti.unitFiltration (v.adicCompletion K) 1 ↔ v.valuation K ((s : K) - t) < 1 := by
+  have hst : v.valuation K ((s / t : K) - 1) = v.valuation K ((s : K) - t) := by
+    rw [div_sub_one t.ne_zero, map_div₀, ht, div_one]
+  rw [mem_unitFiltration_adicCompletion_iff, Units.coe_map, MonoidHom.coe_ofClass,
+    ← map_one (algebraMap K (v.adicCompletion K)), ← map_sub, v.valuedAdicCompletion_algebraMap,
+    v.valuedAdicCompletion_algebraMap, Nat.cast_one, ← TauCeti.lt_one_iff_le_exp_neg_one,
+    Units.val_div_eq_div_val, hst, map_div₀, ht, div_one, and_iff_right_iff_imp]
+  intro h
+  rw [← ht] at h ⊢
+  simpa using Valuation.map_add_eq_of_lt_left _ h
 
 /-- When `R` has finite quotients, the normalized absolute value of `v.adicCompletion K` coincides
 with its pinned `nnnorm` `‖·‖₊`. -/

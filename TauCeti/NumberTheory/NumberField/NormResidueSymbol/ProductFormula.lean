@@ -27,6 +27,8 @@ formula is Artin reciprocity for the principal idele of `a`, evaluated at this c
 ## Main results
 
 * `TauCeti.GlobalNumberFields.finprod_normResidueSymbolAt_eq_one`: Hilbert's product formula.
+* `TauCeti.GlobalNumberFields.finprod_normResidueSymbolAtFinitePlace_mul_prod_eq_one`: the same
+  formula, with the finite and the infinite places in separate products.
 * `TauCeti.GlobalNumberFields.finprod_normResidueSymbolAtFinitePlace_eq_one_of_two_lt`:
   the finite places alone suffice when `2 < n`.
 
@@ -78,6 +80,15 @@ private theorem productFormula_of_pow_eq {L : Type} [Field L] [NumberField L] [A
       w.normResidueSymbol_spec_of_infiniteLocalArtinAt a b σ hσ hβ).symm
 
 open Polynomial in
+/-- **Hilbert's product formula, split by type of place**: the product over the finite places times
+the product over the infinite places is one. -/
+theorem finprod_normResidueSymbolAtFinitePlace_mul_prod_eq_one (a b : Kˣ) :
+    (∏ᶠ v : HeightOneSpectrum (𝓞 K), v.normResidueSymbolAtFinitePlace n a b) *
+      (∏ w : InfinitePlace K, w.normResidueSymbol n a b) = 1 := by
+  let L := (X ^ n - C (b : K)).SplittingField
+  have : IsGalois K L := isGalois_iff.mpr ⟨inferInstance, inferInstance⟩
+  exact productFormula_of_pow_eq a b (rootOfSplitsXPowSubC_pow (n := n) (b : K) L)
+
 /-- **Hilbert's product formula.** Over a number field containing the `n`-th roots of unity,
 the product of the degree-`n` norm-residue symbols over all places is one. -/
 theorem finprod_normResidueSymbolAt_eq_one (a b : Kˣ) :
@@ -85,18 +96,13 @@ theorem finprod_normResidueSymbolAt_eq_one (a b : Kˣ) :
   have hf := hasFiniteMulSupport_normResidueSymbolAt (n := n) a b
   rw [finprod_sum_type _ (hf.comp_of_injective Sum.inl_injective) (Set.toFinite _),
     finprod_eq_prod_of_fintype (α := InfinitePlace K)]
-  let L := (X ^ n - C (b : K)).SplittingField
-  have : IsGalois K L := isGalois_iff.mpr ⟨inferInstance, inferInstance⟩
   simp only [normResidueSymbolAt_inl, normResidueSymbolAt_inr]
-  exact productFormula_of_pow_eq a b (rootOfSplitsXPowSubC_pow (n := n) (b : K) L)
+  exact finprod_normResidueSymbolAtFinitePlace_mul_prod_eq_one a b
 
 /-- When `n > 2`, all infinite places are complex, so the finite factors alone multiply to one. -/
 theorem finprod_normResidueSymbolAtFinitePlace_eq_one_of_two_lt (hn : 2 < n) (a b : Kˣ) :
     ∏ᶠ v : HeightOneSpectrum (𝓞 K), v.normResidueSymbolAtFinitePlace n a b = 1 := by
-  have h := finprod_normResidueSymbolAt_eq_one (n := n) a b
-  have hf := hasFiniteMulSupport_normResidueSymbolAt (n := n) a b
-  rw [finprod_sum_type _ (hf.comp_of_injective Sum.inl_injective) (Set.toFinite _)] at h
-  simpa only [normResidueSymbolAt_inl, normResidueSymbolAt_inr,
-    InfinitePlace.normResidueSymbol_eq_one_of_two_lt _ hn, finprod_one, mul_one] using h
+  simpa only [InfinitePlace.normResidueSymbol_eq_one_of_two_lt _ hn, Finset.prod_const_one,
+    mul_one] using finprod_normResidueSymbolAtFinitePlace_mul_prod_eq_one (n := n) a b
 
 end TauCeti.GlobalNumberFields

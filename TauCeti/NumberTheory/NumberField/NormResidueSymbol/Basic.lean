@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.FinitePlac
 public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Basic
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.FieldTheory.Kummer.Degree
+import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Steinberg
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -86,6 +87,11 @@ theorem normResidueSymbolAtFinitePlace_mul_right (a b b' : Kˣ) :
     v.normResidueSymbolAtFinitePlace n a (b * b') =
       v.normResidueSymbolAtFinitePlace n a b * v.normResidueSymbolAtFinitePlace n a b' := by
   simp only [normResidueSymbolAtFinitePlace, map_mul, normResidueSymbol_mul_right]
+
+/-- The finite-place symbol is skew-symmetric: exchanging the arguments inverts it. -/
+theorem normResidueSymbolAtFinitePlace_swap (a b : Kˣ) :
+    v.normResidueSymbolAtFinitePlace n b a = (v.normResidueSymbolAtFinitePlace n a b)⁻¹ := by
+  simp only [normResidueSymbolAtFinitePlace, ← map_inv, ← normResidueSymbol_swap]
 
 /-- An automorphism representing the local Artin symbol of `a` at `v` acts on every
 `n`-th root of `b` in a finite normal extension by multiplication by the finite-place symbol. -/

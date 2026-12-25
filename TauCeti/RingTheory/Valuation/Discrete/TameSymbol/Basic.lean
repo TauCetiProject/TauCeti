@@ -46,6 +46,7 @@ additive, and all statements below are about the order rather than about a chose
 
 ## Main results
 
+* `Valuation.valuation_tameUnit`: the tame unit has valuation one.
 * `Valuation.tameSymbol_mul_left`, `Valuation.tameSymbol_mul_right`: bimultiplicativity.
 * `Valuation.tameSymbol_swap`: `∂_v{g, f} = ∂_v{f, g}⁻¹`.
 * `Valuation.tameSymbol_of_add_eq_one`: the Steinberg relation `∂_v{r, s} = 1` when `r + s = 1`.
@@ -102,6 +103,11 @@ theorem ord_tameUnit (f g : Fˣ) : v.ord (v.tameUnit f g : F) = 0 := by
 theorem tameUnit_mem_unitGroup (f g : Fˣ) :
     v.tameUnit f g ∈ v.valuationSubring.unitGroup :=
   (v.mem_unitGroup_iff_ord_eq_zero _).2 (v.ord_tameUnit f g)
+
+/-- The tame unit has valuation one. -/
+@[simp]
+theorem valuation_tameUnit (f g : Fˣ) : v (v.tameUnit f g : F) = 1 :=
+  (Valuation.mem_unitGroup_iff ..).mp (v.tameUnit_mem_unitGroup f g)
 
 /-- The tame unit is multiplicative in its first argument. -/
 theorem tameUnit_mul_left (f₁ f₂ g : Fˣ) :

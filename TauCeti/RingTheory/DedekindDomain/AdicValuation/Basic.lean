@@ -49,6 +49,8 @@ by the class-group interface and the multiplicative value can be read off from o
 * `IsDedekindDomain.HeightOneSpectrum.neg_log_valuation_eq_one_iff`: order of vanishing `1` at `v`
   is the value `WithZero.exp (-1)`, which relates the multiplicative value group of the adic
   valuation to the additive order of vanishing used by the class-group interface.
+* `IsDedekindDomain.HeightOneSpectrum.ord_valuation_algebraMap_eq_multiplicity`: the order at `v`
+  of a nonzero element of `R` is the multiplicity of `v` in its principal ideal.
 * `IsDedekindDomain.HeightOneSpectrum.mem_valuationSubringAtPrime_iff`: the localization of `R`
   at `v`, as a valuation subring of `K`, consists of the fractions `a / s` with `s ∉ v`.
 * `IsDedekindDomain.HeightOneSpectrum.valuationSubringAtPrime_injective`: a place is determined
@@ -306,6 +308,13 @@ theorem isCenteredAt_valuationSubring (v : HeightOneSpectrum R) :
     exact v.valuation_lt_one_iff_mem r⟩
 
 variable (v : HeightOneSpectrum R)
+
+/-- The order at `v` of a nonzero element of `R` is the multiplicity of `v` in the principal ideal
+it generates. -/
+theorem ord_valuation_algebraMap_eq_multiplicity {r : R} (hr : r ≠ 0) :
+    (v.valuation K).ord (algebraMap R K r) = multiplicity v.asIdeal (Ideal.span {r}) := by
+  rw [Valuation.ord_def, v.valuation_of_algebraMap, v.intValuation_eq_exp_neg_multiplicity hr,
+    WithZero.log_exp, neg_neg]
 
 /-- The valuation ring at `v` is a localization at `v.asIdeal`, for any algebra structure
 compatible with its inclusion in the fraction field. This exposes Mathlib's localization API,
