@@ -137,9 +137,6 @@ theorem differentialFormsToPushforward_app_differentialFormsSectionsEquiv
   have : IsScalarTower R Γ(X, W) Γ(U, V) :=
     Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_appLE R j W.val V.val hVW
   induction ω using TauCeti.DeRham.induction_elementary with
-  | zero =>
-    rw [map_zero, map_zero, map_zero]
-    exact (map_zero _).trans (map_zero _).symm
   | add ω₁ ω₂ h₁ h₂ =>
     rw [map_add, map_add, map_add, map_add, ← h₁, ← h₂]
     exact map_add _ _ _

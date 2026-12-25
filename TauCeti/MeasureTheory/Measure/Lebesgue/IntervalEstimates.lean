@@ -20,6 +20,10 @@ The lemma `exists_pos_le_sub_of_continuousAt_of_lt` gives this lower bound
 when a continuous function must reach a threshold on the interval.
 By `exists_le_of_volume_lt`, a subinterval
 of greater volume than the sublevel set contains a point at or above the threshold.
+
+Against Lebesgue measure on `(0, ∞)`, the levels `s` with `ENNReal.ofReal s < a` form a set of
+measure `a` (`ENNReal.volume_restrict_Ioi_setOf_ofReal_lt`), for every `a : ℝ≥0∞`; this is the
+basic computation behind layer-cake and tail-integral formulas.
 -/
 
 public section
@@ -185,3 +189,20 @@ theorem exists_le_of_volume_lt {f : ℝ → ℝ} {c d : ℝ}
   exact hv.not_ge (measure_mono fun t ht ↦ ⟨hsub ht, hsmall t ht⟩)
 
 end TauCeti
+
+/-- Against Lebesgue measure on `(0, ∞)`, the set of levels `s` with `ofReal s < a` has measure
+`a`. -/
+theorem ENNReal.volume_restrict_Ioi_setOf_ofReal_lt (a : ℝ≥0∞) :
+    volume.restrict (Ioi (0 : ℝ)) {s : ℝ | ENNReal.ofReal s < a} = a := by
+  rw [Measure.restrict_apply (measurableSet_lt ENNReal.measurable_ofReal measurable_const)]
+  rcases eq_or_ne a ∞ with rfl | ha
+  · simp
+  · have hset : {s : ℝ | ENNReal.ofReal s < a} ∩ Ioi 0 = Ioo 0 a.toReal := by
+      ext s
+      simp only [mem_inter_iff, mem_ofPred_eq, mem_Ioi, mem_Ioo]
+      constructor
+      · rintro ⟨hs, h0⟩
+        exact ⟨h0, (ENNReal.ofReal_lt_iff_lt_toReal h0.le ha).1 hs⟩
+      · rintro ⟨h0, hs⟩
+        exact ⟨(ENNReal.ofReal_lt_iff_lt_toReal h0.le ha).2 hs, h0⟩
+    rw [hset, Real.volume_Ioo, sub_zero, ENNReal.ofReal_toReal ha]

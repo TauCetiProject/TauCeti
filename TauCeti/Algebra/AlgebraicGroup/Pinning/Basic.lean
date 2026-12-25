@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 
 /-!
 # Pinnings with a chosen split maximal torus over a connected base
@@ -79,6 +80,18 @@ theorem isSimpleRoot_iff (T : SplitMaximalTorus R H r) (B : HopfIdeal R H)
     (α : ULift.{u} (Fin r) →₀ ℤ) :
     T.IsSimpleRoot B α ↔ T.IsPositiveRoot B α ∧
       ∀ β γ, T.IsPositiveRoot B β → T.IsPositiveRoot B γ → α ≠ β + γ := Iff.rfl
+
+/-- A commutative group, for example a torus, has no positive roots. -/
+@[simp]
+theorem not_isPositiveRoot_of_isCocomm [Coalgebra.IsCocomm R H] (T : SplitMaximalTorus R H r)
+    (B : HopfIdeal R H) (α : ULift.{u} (Fin r) →₀ ℤ) : ¬ T.IsPositiveRoot B α := fun h ↦ by
+  simpa using ((T.isPositiveRoot_iff B α).mp h).1
+
+/-- A commutative group, for example a torus, has no simple roots. -/
+@[simp]
+theorem not_isSimpleRoot_of_isCocomm [Coalgebra.IsCocomm R H] (T : SplitMaximalTorus R H r)
+    (B : HopfIdeal R H) (α : ULift.{u} (Fin r) →₀ ℤ) : ¬ T.IsSimpleRoot B α := fun h ↦
+  T.not_isPositiveRoot_of_isCocomm B α ((T.isSimpleRoot_iff B α).mp h).1
 
 end SplitMaximalTorus
 

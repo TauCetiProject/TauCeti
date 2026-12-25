@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Character
-import all TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule
+import all TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 
 /-!
 # The diagonal torus of `SL_{r+1}` on the standard representation

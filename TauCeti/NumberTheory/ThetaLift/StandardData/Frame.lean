@@ -39,6 +39,10 @@ under integral changes of frame, and evaluates it on block triangular matrices.
 * `Subring.standardRowDatum_mul_mul`: the datum in new frames of the rows and columns.
 * `Subring.standardRowDatum_triangular`: the datum at a block triangular matrix.
 * `Subring.exists_standardRowDatum_eq_stdDatum`: the datum of a block of an integral frame.
+* `Subring.standardRowDatum_submatrix_eq_stdDatum`: the same for a frame whose coordinates are
+  ordered by `σ : p ⊕ a ≃ m`, for a given value of the unit.
+* `Subring.standardRowDatum_submatrix_symm_eq_ite`: the datum of `y` at `w` as the function
+  `w ↦ χ⁻¹ (det (yᵀ | wᵀ))` on integral `w`.
 * `Subring.exists_mul_fromCols_mul_eq_one_of_standardRowDatum_ne_zero`: on the support of the datum
   of the block `L^∨`, the matrix `x (K | I)` has a right inverse.
 
@@ -259,6 +263,56 @@ theorem exists_standardRowDatum_eq_stdDatum (F : TauCeti.IntegralFrame O (p ⊕ 
     rw [← hx₀, hdet, invExtend_coe]
     simp [hχu]
   · rfl
+
+variable {m : Type*} [Fintype m] [DecidableEq m]
+
+/-- **The standard row datum of the last dual rows of an integral frame.** Let `(K | I | L)` be an
+integral frame, let `σ` order its coordinates as `p + a`, and let `e` identify `a` with the columns
+`p + n` of `(K | I)`. If `u ∈ Oˣ` is the determinant of `(L | K | I)` in these orders, the standard
+row datum of `s = L^∨` at `x` is `χ(u) χ⁻¹(det (x (K | I)))` if `x` is integral, and `0`
+otherwise. -/
+theorem standardRowDatum_submatrix_eq_stdDatum (F : TauCeti.IntegralFrame O m n p)
+    (σ : p ⊕ a ≃ m) (e : a ≃ p ⊕ n) {s : Matrix p m O} (hs : s.map Subtype.val = F.dualL)
+    {u : Oˣ} (hu : (u : A) =
+      ((fromCols F.L ((fromCols F.K F.I).submatrix id e)).submatrix σ id).det) (x : Matrix a m A) :
+    O.standardRowDatum χ (s.submatrix id σ) (x.submatrix id σ) =
+      F.stdDatum (fun y ↦ χ u * O.invExtend χ (y.submatrix id e).det) x := by
+  obtain ⟨u', hu', h⟩ := O.exists_standardRowDatum_eq_stdDatum χ (F.reindex σ.symm) e
+    (s := s.submatrix id σ) (by rw [← submatrix_map, hs, TauCeti.IntegralFrame.reindex_dualL,
+      Equiv.symm_symm])
+  have huu : u' = u := by
+    refine Units.ext (Subtype.ext (hu'.trans ?_))
+    rw [TauCeti.IntegralFrame.reindex_fromCols_L_K_I, Equiv.symm_symm, ← hu]
+  rw [h, huu]
+  simpa only [Equiv.symm_symm] using F.stdDatum_reindex σ.symm _ x
+
+open scoped Classical in
+/-- **The standard row datum as a function of the last columns.** Let `e` identify `a` with
+`p + n`, and let `y` be an integral `p × a` matrix. The standard row datum of `y` at an `n × a`
+matrix `w`, both with columns ordered by `e⁻¹`, is `χ⁻¹(det (yᵀ | wᵀ))` if `w` is integral, with the
+columns of `(yᵀ | wᵀ)` ordered by `e`, and `0` otherwise. -/
+theorem standardRowDatum_submatrix_symm_eq_ite (e : a ≃ p ⊕ n) (y : Matrix p a O)
+    (w : Matrix n a A) :
+    O.standardRowDatum χ (y.submatrix id e.symm) (w.submatrix id e.symm) =
+      if ∀ i j, w i j ∈ O then
+        O.invExtend χ ((fromCols (y.map Subtype.val)ᵀ wᵀ).submatrix id e).det else 0 := by
+  have h_int : (∀ i j, w.submatrix id e.symm i j ∈ O) ↔ ∀ i j, w i j ∈ O := by
+    simpa only [Set.mem_matrix, SetLike.mem_coe] using
+      submatrix_mem_matrix_iff (S := (O : Set A)) Function.surjective_id e.symm.surjective
+  rw [standardRowDatum_eq_dite]
+  by_cases hw : ∀ i j, w i j ∈ O
+  · obtain ⟨w₀, rfl⟩ := exists_map_subtype_val_eq (s := (O : Set A)) hw
+    rw [dite_eq_left (h_int.2 hw), ite_eq_left hw]
+    -- The two determinants are those of a matrix and of its transpose, reindexed along `e`.
+    have h_det : ((fromCols (y.map Subtype.val)ᵀ (w₀.map Subtype.val)ᵀ).submatrix id e).det =
+        ((fromRows (y.submatrix id e.symm) (w₀.submatrix id e.symm)).det : O) := by
+      rw [← Subring.coe_subtype, RingHom.map_det, ← det_transpose,
+        ← det_submatrix_equiv_self e.symm]
+      congr 1
+      ext (i | i) j <;> simp
+    rw [h_det, invExtend_coe]
+    congr 3
+  · rw [dite_eq_right (mt h_int.1 hw), ite_eq_right hw]
 
 end IntegralFrame
 

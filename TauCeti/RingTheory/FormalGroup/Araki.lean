@@ -277,8 +277,8 @@ theorem arakiCoeff_one_mul_coeff_one_eq (f : FormalGroupHom G F) (hF : F.IsPTypi
       (hC : ∀ i < p, coeff i C.toPowerSeries = 0) :
       coeff p (A + B + C).toPowerSeries =
         coeff p A.toPowerSeries + coeff p B.toPowerSeries + coeff p C.toPowerSeries := by
-    rw [Curve.coeff_add_of_forall_lt_coeff_eq_zero _ _ hp.ne_zero le_rfl hC,
-      Curve.coeff_add_of_forall_lt_coeff_eq_zero _ _ hp.ne_zero le_rfl hB]
+    rw [Curve.coeff_add_of_forall_lt_coeff_eq_zero _ _ le_rfl hC,
+      Curve.coeff_add_of_forall_lt_coeff_eq_zero _ _ le_rfl hB]
     simp
   have hmono (m : ℕ) (hm : m ≠ 0) (c : R) (hpm : p ≤ m) :
       ∀ i < p, coeff i (F.monomialCurve m hm c).toPowerSeries = 0 := fun i hi ↦ by

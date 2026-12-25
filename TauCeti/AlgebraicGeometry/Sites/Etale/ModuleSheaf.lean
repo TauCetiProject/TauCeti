@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
 public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
-public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant
+public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant.Basic
 
 /-!
 # Étale sheaves of modules: geometric stalks and finite lisse sheaves
@@ -33,7 +33,8 @@ short exact sequences (`AlgebraicGeometry.Scheme.Hom.shortExact_map_smallEtalePu
 
 A sheaf of `Λ`-modules is *finite lisse* if it is étale locally isomorphic to the constant sheaf
 on a finitely generated `Λ`-module (`CategoryTheory.Sheaf.IsFiniteLisse`); for a finite ring
-`Λ` these are the étale locally constant sheaves with finite fibres. Its stalks are finitely
+`Λ` these are the étale locally constant sheaves with finite fibres
+(`CategoryTheory.Sheaf.isLocallyConstantIn_finite_iff_isFiniteLisse`). Its stalks are finitely
 generated `Λ`-modules, and being finite lisse is stable under pullback along arbitrary morphisms of
 schemes (`CategoryTheory.Sheaf.IsFiniteLisse.smallEtalePullback`) and satisfies étale and Zariski
 descent (`CategoryTheory.Sheaf.isFiniteLisse_iff_of_etaleCover`,
@@ -277,6 +278,17 @@ theorem IsFiniteLisse.finite_etaleStalk {F : Sheaf (smallEtaleTopology S) (Modul
   obtain ⟨M, hM, ⟨e⟩⟩ := IsLocallyConstantIn.exists_sheafFiber_iso hF (pointSmallEtale s)
   have := M.isFG_iff.1 hM
   exact Module.Finite.equiv e.symm.toLinearEquiv
+
+/-- Over a finite ring, an étale sheaf of modules is locally constant with finite values exactly
+when it is finite lisse. -/
+theorem isLocallyConstantIn_finite_iff_isFiniteLisse [Finite Λ]
+    {F : Sheaf (smallEtaleTopology S) (ModuleCat.{u} Λ)} :
+    F.IsLocallyConstantIn (smallEtaleTopology S) (fun M : ModuleCat.{u} Λ ↦ Finite M) ↔
+      F.IsFiniteLisse := by
+  refine ⟨.mono fun (M : ModuleCat.{u} Λ) (_ : Finite M) ↦
+    (ModuleCat.isFG_iff M).2 inferInstance, .mono fun (M : ModuleCat.{u} Λ) hM ↦ ?_⟩
+  have : Module.Finite Λ M := (ModuleCat.isFG_iff M).1 hM
+  exact Module.finite_of_finite Λ
 
 /-- On a scheme with a geometric point, the constant étale sheaf on a `Λ`-module `M` is finite
 lisse exactly when `M` is finitely generated: its stalk at the point is `M`. -/

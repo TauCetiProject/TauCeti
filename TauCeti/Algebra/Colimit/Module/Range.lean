@@ -12,11 +12,13 @@ public import Mathlib.Algebra.Colimit.Module
 
 For a directed system of modules `(Gᵢ, fᵢⱼ)` over a directed preorder, every element of Mathlib's
 `Module.DirectLimit G f` comes from a stage beyond any given index
-(`Module.DirectLimit.exists_of_ge`), and the canonical maps are injective when the transition maps
-are (`Module.DirectLimit.of_injective`). The linear map `Module.DirectLimit.lift` induced by a
-compatible family `gᵢ : Gᵢ → P` has as range the union of the ranges of the `gᵢ`
-(`Module.DirectLimit.range_lift`). As a submodule, its range is the supremum of the ranges of the
-`gᵢ` over any index preorder (`Module.DirectLimit.range_lift_eq_iSup`).
+(`Module.DirectLimit.exists_of_ge`), an element of a stage vanishes in the direct limit exactly
+when it vanishes at some later stage (`Module.DirectLimit.of_eq_zero_iff`), and the canonical maps
+are injective when the transition maps are (`Module.DirectLimit.of_injective`). The linear map
+`Module.DirectLimit.lift` induced by a compatible family `gᵢ : Gᵢ → P` has as range the union of
+the ranges of the `gᵢ` (`Module.DirectLimit.range_lift`). As a submodule, its range is the
+supremum of the ranges of the `gᵢ` over any index preorder
+(`Module.DirectLimit.range_lift_eq_iSup`).
 -/
 
 public section
@@ -34,6 +36,12 @@ theorem exists_of_ge [IsDirectedOrder ι] (i : ι) (z : Module.DirectLimit G f) 
   obtain ⟨k, x, rfl⟩ := exists_of z
   obtain ⟨j, hkj, hij⟩ := directed_of (· ≤ ·) k i
   exact ⟨j, hij, f k j hkj x, of_f⟩
+
+/-- An element of a stage of a directed system of modules vanishes in the direct limit exactly
+when its image at some later stage vanishes. -/
+theorem of_eq_zero_iff [IsDirectedOrder ι] [DirectedSystem G (f · · ·)] {i : ι} {x : G i} :
+    of R ι G f i x = 0 ↔ ∃ j, ∃ h : i ≤ j, f i j h x = 0 :=
+  ⟨of.zero_exact, fun ⟨_, h, hx⟩ ↦ by rw [← of_f (hij := h), hx, map_zero]⟩
 
 /-- If the transition maps of a directed system of modules are injective, then so are the
 canonical maps into its direct limit. -/

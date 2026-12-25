@@ -202,7 +202,8 @@ theorem isTildeLimit_of_isIso_π [IsConnected I] (c : Cone F) [∀ i, IsIso (c.�
   · refine Function.Surjective.of_comp_left (g := pointMap c) ?_
       (injective_eval_compatiblePoints hF i₀)
     simpa only [Function.comp_def, coe_pointMap_apply] using (hπ i₀).surjective
-  · obtain ⟨d, hd⟩ := CompleteAffinoidOpen.exists_mem_range_hom_base c.pt.property x
+  · obtain ⟨d, hd⟩ := CompleteAffinoidOpen.exists_mem_range_hom_base
+      c.pt.property.isLocallyAffinoid c.pt.property.isSheafy x
     refine ⟨d, hd, dense_univ.mono fun a _ ↦ ?_⟩
     exact range_subset_stageSections (i := i₀) (e := d.comp (c.π.app i₀).hom)
       (φ := Pair.Hom.id d.pair) (by simp) ⟨a, by simp⟩
