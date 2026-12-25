@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
