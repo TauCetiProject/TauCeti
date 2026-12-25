@@ -39,6 +39,11 @@ and `Matrix.fromCols` is regrouped as a block matrix on `l ⊕ (m ⊕ n)` along 
 
 * `Matrix.fromBlocks_fromBlocks_submatrix_sumAssoc_symm`: the regrouped blocks.
 
+If a matrix `T` acts on the columns `V` and on dual rows `Ψ` by the same matrix `W`, it is block
+diagonal in the coordinates given by a complement of `V`.
+
+* `Matrix.fromRows_mul_mul_fromCols_eq_fromBlocks`: the block diagonal matrix.
+
 Taking blocks of rows or columns commutes with `Matrix.map` (`Matrix.toCols₁_map` and its
 variants).
 -/
@@ -90,6 +95,19 @@ theorem reindex_fromBlocks_zero_zero_mulVec_append [NonUnitalNonAssocSemiring R]
       Fin.append (A *ᵥ x) (D *ᵥ y) := by
   rw [reindex_fromBlocks_mulVec, zero_mulVec, zero_mulVec, add_zero, zero_add]
   simp only [Function.comp_def, Fin.append_left, Fin.append_right]
+
+/-- If `T` acts on the columns `V` and on the dual rows `Ψ` by the matrix `W`, then in the
+coordinates given by the columns `V`, `U` and the rows `Ψ`, `Φ` it is block diagonal. -/
+theorem fromRows_mul_mul_fromCols_eq_fromBlocks [Semiring R] {n l κ κ' : Type*} [Fintype n]
+    [Fintype l] [DecidableEq l] {T : Matrix n n R} {V : Matrix n l R} {U : Matrix n κ R}
+    {Ψ : Matrix l n R} {Φ : Matrix κ' n R} {W : Matrix l l R} (hΨV : Ψ * V = 1) (hΨU : Ψ * U = 0)
+    (hΦV : Φ * V = 0) (hTV : T * V = V * W) (hΨT : Ψ * T = W * Ψ) :
+    fromRows Ψ Φ * T * fromCols V U = fromBlocks W 0 0 (Φ * T * U) := by
+  have h1 : Ψ * T * U = 0 := by rw [hΨT, Matrix.mul_assoc, hΨU, Matrix.mul_zero]
+  have h2 : Φ * T * V = 0 := by
+    rw [Matrix.mul_assoc, hTV, ← Matrix.mul_assoc, hΦV, Matrix.zero_mul]
+  rw [fromRows_mul, fromRows_mul_fromCols, h1, h2, Matrix.mul_assoc Ψ, hTV, ← Matrix.mul_assoc,
+    hΨV, Matrix.one_mul]
 
 /-- Reassociating the row index type `(l ⊕ m) ⊕ n` and the column index type `(l' ⊕ m') ⊕ n'`
 of a `3 × 3` block matrix to `l ⊕ (m ⊕ n)` and `l' ⊕ (m' ⊕ n')` regroups its nine blocks. -/
