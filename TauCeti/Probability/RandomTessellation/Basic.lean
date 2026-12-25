@@ -31,7 +31,7 @@ stationarity says that the law of the family `k ↦ faceMeasure k (X ω)` is inv
 action of the translations on families of measures
 (`TauCeti.IsRandomTessellation.isStationaryTessellation_iff`). In particular the law of the cell
 counting measure of a stationary random tessellation is translation invariant
-(`TauCeti.IsStationaryTessellation.map_map_count_restrict`).
+(`TauCeti.IsStationaryTessellation.map_shift_count_restrict_eq`).
 
 A deterministic face-to-face tessellation with s-finite face counting measures, translated by a
 random vector, is a random tessellation (`TauCeti.isRandomTessellation_image_shift_const`). If the
@@ -70,10 +70,10 @@ translated by a uniform random variable on `[0, 1)`, is an instance
 * `TauCeti.isStationaryTessellation_image_shift_of_isAddFundamentalDomain`: a tessellation with
   s-finite face counting measures invariant under a countable group of translations, translated by
   a random vector uniform on a fundamental domain, is stationary.
-* `TauCeti.IsStationaryTessellation.map_map_faceMeasure` and
-  `TauCeti.IsStationaryTessellation.map_map_count_restrict`: for a stationary random tessellation,
-  the law of each face counting measure, and that of the cell counting measure, is invariant under
-  translations.
+* `TauCeti.IsStationaryTessellation.map_shift_faceMeasure_eq` and
+  `TauCeti.IsStationaryTessellation.map_shift_count_restrict_eq`: for a stationary random
+  tessellation, the law of each face counting measure, and that of the cell counting measure, is
+  invariant under translations.
 
 ## References
 
@@ -253,7 +253,7 @@ theorem IsRandomTessellation.isStationaryTessellation_iff (hX : IsRandomTessella
 
 /-- For a stationary random tessellation, the law of each face counting measure is invariant
 under translations. -/
-theorem IsStationaryTessellation.map_map_faceMeasure (hs : IsStationaryTessellation P X)
+theorem IsStationaryTessellation.map_shift_faceMeasure_eq (hs : IsStationaryTessellation P X)
     (hX : IsRandomTessellation P X) (k : ℕ) (x : E) :
     P.map (fun ω ↦ (faceMeasure k (X ω)).map fun K ↦ NonemptyCompacts.shift (x, K)) =
       P.map fun ω ↦ faceMeasure k (X ω) := by
@@ -266,7 +266,7 @@ end Shift
 
 /-- For a stationary random tessellation, the law of the counting measure of its cells is
 invariant under translations. -/
-theorem IsStationaryTessellation.map_map_count_restrict [IsTopologicalAddGroup E]
+theorem IsStationaryTessellation.map_shift_count_restrict_eq [IsTopologicalAddGroup E]
     [ContinuousSMul ℝ E] [T2Space E]
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (x : E) :
     P.map (fun ω ↦ (Measure.count.restrict (X ω)).map fun K ↦ NonemptyCompacts.shift (x, K)) =
@@ -279,7 +279,7 @@ theorem IsStationaryTessellation.map_map_count_restrict [IsTopologicalAddGroup E
       fun ω ↦ (Measure.count.restrict (X ω)).map fun K ↦ NonemptyCompacts.shift (x, K) :=
     hX.ae_isTessellation.mono fun _ h ↦ by simp only [h.faceMeasure_finrank]
   rw [← Measure.map_congr hae, ← Measure.map_congr hae']
-  exact hs.map_map_faceMeasure hX _ x
+  exact hs.map_shift_faceMeasure_eq hX _ x
 
 end Random
 
@@ -331,6 +331,7 @@ theorem isStationaryTessellation_image_shift_of_isAddFundamentalDomain [Measurab
   refine isStationaryTessellation_iff.2 fun x ↦ ?_
   have hFx : Measurable (F ∘ (· + x)) := hFm.comp (measurable_add_const x)
   simp only [image_image, NonemptyCompacts.shift_shift]
+  -- By definition of `F`, the goal is `P.map (fun ω ↦ F (U ω + x)) = P.map (fun ω ↦ F (U ω))`.
   change P.map ((F ∘ (· + x)) ∘ U) = P.map (F ∘ U)
   rw [← AEMeasurable.map_map_of_aemeasurable hFx.aemeasurable hU,
     ← AEMeasurable.map_map_of_aemeasurable hFm.aemeasurable hU, hUlaw]
