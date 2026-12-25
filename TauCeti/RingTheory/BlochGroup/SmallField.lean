@@ -12,6 +12,7 @@ import TauCeti.Algebra.Ring.Card
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.FieldTheory.Finite.Four
 import TauCeti.GroupTheory.OrderOfElement.ZMod
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Pre-Bloch and Bloch groups of small finite fields
@@ -94,6 +95,9 @@ free abelian group.
   is cyclic of order four on `[-1]`.
 * `TauCeti.blochC_zmod_seven`, `TauCeti.blochC_zmod_seven_eq_two_nsmul_preBlochSymbol_four`:
   `c = 2 • [-1] = 2 • [4]` in `P(𝔽₇)`, of order two (`TauCeti.addOrderOf_blochC_zmod_seven`).
+* `TauCeti.preBlochInvSymbol_neg_one_zmod_seven`: `⟨-1⟩ = c` in `P(𝔽₇)`. The inversion symbol `⟨-1⟩`
+  is nonzero over `𝔽₇` and `𝔽₁₁` (`TauCeti.preBlochInvSymbol_neg_one_zmod_seven_ne_zero`,
+  `TauCeti.preBlochInvSymbol_neg_one_zmod_eleven_ne_zero`).
 * `TauCeti.zmultiples_preBlochSymbol_two_zmod_eleven`,
   `TauCeti.addOrderOf_preBlochSymbol_two_zmod_eleven`: `P(𝔽₁₁)` is cyclic of order twelve on `[2]`.
 * `TauCeti.blochGroup_zmod_eleven`, `TauCeti.addOrderOf_blochC_zmod_eleven`: `B(𝔽₁₁)` is cyclic of
@@ -669,6 +673,18 @@ theorem addOrderOf_blochC_zmod_seven : addOrderOf (blochC (ZMod 7)) = 2 := by
   have h := addOrderOf_preBlochSymbol_neg_one_zmod_seven
   rw [blochC_zmod_seven, addOrderOf_nsmul_of_dvd two_ne_zero ⟨2, h⟩, h]
 
+/-- Over `𝔽₇` the inversion symbol `⟨-1⟩ = 2 • [-1]` is the universal torsion class `c`. -/
+theorem preBlochInvSymbol_neg_one_zmod_seven :
+    preBlochInvSymbol (-1 : ZMod 7) = blochC (ZMod 7) := by
+  rw [preBlochInvSymbol_neg_one, blochC_zmod_seven]
+
+/-- The inversion symbol `⟨-1⟩` is nonzero over `𝔽₇`: it is `c`, of order two. -/
+theorem preBlochInvSymbol_neg_one_zmod_seven_ne_zero :
+    preBlochInvSymbol (-1 : ZMod 7) ≠ 0 := by
+  rw [preBlochInvSymbol_neg_one_zmod_seven, ne_eq, ← AddMonoid.addOrderOf_eq_one_iff,
+    addOrderOf_blochC_zmod_seven]
+  decide
+
 /-- `c = 2 • [4]` in `P(𝔽₇)`: `c = [4] + [1 - 4]`, and `1 - 4 = 4`. -/
 theorem blochC_zmod_seven_eq_two_nsmul_preBlochSymbol_four :
     blochC (ZMod 7) = 2 • preBlochSymbol (4 : ZMod 7) := by
@@ -820,6 +836,13 @@ theorem blochGroup_zmod_eleven : blochGroup (ZMod 11) = zmultiples (blochC (ZMod
 theorem addOrderOf_blochC_zmod_eleven : addOrderOf (blochC (ZMod 11)) = 6 := by
   have h := addOrderOf_preBlochSymbol_two_zmod_eleven
   rw [blochC_zmod_eleven, addOrderOf_neg, addOrderOf_nsmul_of_dvd two_ne_zero ⟨6, h⟩, h]
+
+/-- The inversion symbol `⟨-1⟩` is nonzero over `𝔽₁₁`: it is `3 • c`, and `c` has order six. -/
+theorem preBlochInvSymbol_neg_one_zmod_eleven_ne_zero :
+    preBlochInvSymbol (-1 : ZMod 11) ≠ 0 := by
+  rw [← three_nsmul_blochC (by norm_num), ne_eq, ← addOrderOf_dvd_iff_nsmul_eq_zero,
+    addOrderOf_blochC_zmod_eleven]
+  decide
 
 /-- `ℤ/12 ≃+ P(𝔽₁₁)`, sending `1` to `[2]`. -/
 noncomputable def preBlochZModElevenEquiv : ZMod 12 ≃+ preBloch (ZMod 11) :=

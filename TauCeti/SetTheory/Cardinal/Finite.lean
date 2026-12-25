@@ -55,7 +55,8 @@ ring.
 
 * `Function.Embedding.nonempty_of_enatCard_le`: an extended cardinality bound gives an
   embedding when the target is finite.
-* `ENat.card_bool`: the extended cardinality of `Bool` is two.
+* `ENat.card_bool`, `ENat.card_zmod`: the extended cardinality of `Bool` is two, and that of
+  `ZMod n` is `n` for `n ≠ 0`.
 * `ENat.card_subtype_natCast_lt`: the naturals strictly below `k : ℕ∞` have extended
   cardinality `k`.
 * `ENat.subsingleton_subtype_of_card_le_two`: excluding one of at most two elements leaves
@@ -108,6 +109,11 @@ public section
 
 theorem ENat.card_bool : ENat.card Bool = 2 := by
   simp [ENat.card_eq_coe_fintype_card]
+
+/-- The extended cardinality of `ZMod n` is `n` for `n ≠ 0`; that of `ZMod 0 = ℤ` is `⊤`. -/
+@[simp]
+theorem ENat.card_zmod (n : ℕ) [NeZero n] : ENat.card (ZMod n) = n := by
+  rw [ENat.card_eq_coe_fintype_card, ZMod.card]
 
 /-- A bound on extended cardinalities gives an embedding into a finite type. -/
 theorem Function.Embedding.nonempty_of_enatCard_le {α β : Type*} [Finite β]

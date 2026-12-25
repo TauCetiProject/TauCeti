@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.BlochGroup.Exterior
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Comparison
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Range
-import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The projective exterior Bloch group
@@ -323,6 +322,7 @@ theorem cycleClass_of_one :
   Subtype.ext (by simp)
 
 /-- The classes of the degenerate symbols `[∞]` and `[0]` are opposite. -/
+@[simp]
 theorem cycleClass_of_infty :
     cycleClass F ⟨of ∞, projExteriorBoundary_of_infty⟩ =
       -cycleClass F ⟨of ((0 : F) : OnePoint F), projExteriorBoundary_of_coe_zero⟩ :=
@@ -453,24 +453,15 @@ theorem card_mul_two [IsAddCyclic (preBloch F)] (hF : 4 ≤ ENat.card F)
     Nat.card (projExteriorBlochGroup F) * 2 = Nat.card (exteriorBlochGroup F) := by
   rw [← card_ker_mul_card_of_surjective
       (ofExteriorBlochGroup_surjective (le_trans (by norm_num) hF)), ker_ofExteriorBlochGroup,
-    preBlochInvSubgroup_addSubgroupOf_eq_zmultiples h
-      (blochGroup_le_exteriorBlochGroup F preBlochInvSymbol_neg_one_mem_blochGroup),
-    Nat.card_zmultiples, addOrderOf_mk,
-    addOrderOf_eq_prime (two_nsmul_preBlochInvSymbol hF _) h, mul_comm]
+    card_preBlochInvSubgroup_addSubgroupOf hF h
+      (blochGroup_le_exteriorBlochGroup F preBlochInvSymbol_neg_one_mem_blochGroup), mul_comm]
 
 /-- If the pre-Bloch group of `F` is cyclic, so is `B_old(F)`. -/
 instance [IsAddCyclic (preBloch F)] : IsAddCyclic (projExteriorBlochGroup F) := by
   by_cases hF : 3 ≤ ENat.card F
   · exact isAddCyclic_of_surjective _ (ofExteriorBlochGroup_surjective hF)
-  · -- The only finite points are `0` and `1`, so `[0]` generates the extended pre-Bloch group.
-    have h : zmultiples (extendedPreBloch.mk F (of ((0 : F) : OnePoint F))) = ⊤ :=
-      extendedPreBloch.eq_top_of_forall_mk_of_coe_mem fun x => by
-        rcases eq_or_ne x 0 with rfl | hx
-        · exact mem_zmultiples _
-        rcases eq_or_ne x 1 with rfl | hx1
-        · simp
-        exact absurd (ENat.three_le_card_of_ne zero_ne_one hx.symm hx1.symm) hF
-    have : IsAddCyclic (extendedPreBloch F) := ⟨_, (AddSubgroup.eq_top_iff' _).1 h⟩
+  · have : IsAddCyclic (extendedPreBloch F) := ⟨_, (AddSubgroup.eq_top_iff' _).1
+      (extendedPreBloch.zmultiples_mk_of_zero_eq_top (not_le.1 hF))⟩
     infer_instance
 
 /-! ### The comparison with the Bloch group -/
