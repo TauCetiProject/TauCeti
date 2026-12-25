@@ -218,6 +218,24 @@ theorem topologicalKZeroPullback_addEquivReducedOfBijOn (p : C(X, Z)) (hp : Set.
   obtain ⟨z, rfl⟩ := (pullback_bijective_of_bijOn p hp isClosed_singleton hbij).2 z
   rw [addEquivReducedOfBijOn_pullback, coe_addEquivReduced, toTopologicalKZero_pullback]
 
+/-- **Naturality of the comparison.** Let `p : X → Z` and `p' : X' → Z'` collapse `Y` and `Y'` to
+the points `z₀` and `z₀'`, and let `f : (X, Y) → (X', Y')` and `g : (Z, z₀) → (Z', z₀')` satisfy
+`g ∘ p = p' ∘ f`. Then the comparisons turn pullback along `f` into pullback along `g`. -/
+theorem addEquivReducedOfBijOn_naturality {X' : Type*} [TopologicalSpace X'] [CompactSpace X']
+    [T2Space X'] {Y' : Set X'} {Z' : Type*} [TopologicalSpace Z'] [CompactSpace Z'] [T2Space Z']
+    {z₀' : Z'} {p : C(X, Z)} (hp : Set.MapsTo p Y {z₀}) (hbij : Set.BijOn p Yᶜ {z₀}ᶜ)
+    {p' : C(X', Z')} (hp' : Set.MapsTo p' Y' {z₀'}) (hbij' : Set.BijOn p' Y'ᶜ {z₀'}ᶜ)
+    {f : C(X, X')} (hf : Set.MapsTo f Y Y') {g : C(Z, Z')} (hg : g z₀ = z₀')
+    (h : g.comp p = p'.comp f) (z : RelativeTopologicalKZero 𝕜 X' Y') :
+    (addEquivReducedOfBijOn 𝕜 p hp hbij (pullback 𝕜 f hf z) : TopologicalKZero 𝕜 Z) =
+      TopologicalKZero.pullback 𝕜 g (addEquivReducedOfBijOn 𝕜 p' hp' hbij' z) := by
+  obtain ⟨w, rfl⟩ := (pullback_bijective_of_bijOn p' hp' isClosed_singleton hbij').2 z
+  have hw : pullback 𝕜 f hf (pullback 𝕜 p' hp' w) =
+      pullback 𝕜 p hp (pullback 𝕜 g (Set.mapsTo_singleton.2 hg) w) := by
+    simp only [pullback_pullback, h]
+  rw [hw, addEquivReducedOfBijOn_pullback, addEquivReducedOfBijOn_pullback, coe_addEquivReduced,
+    coe_addEquivReduced, toTopologicalKZero_pullback]
+
 /-- **The exact sequence of a quotient.** Let `p : X → Z` be a map of compact Hausdorff spaces that
 collapses `Y` to the point `z₀` and is a bijection from `X ∖ Y` onto `Z ∖ {z₀}`. Then
 `Kred(Z) → K⁰(X) → K⁰(Y)` is exact at `K⁰(X)`. -/
@@ -289,6 +307,29 @@ theorem topologicalKZeroPullback_addEquivReducedQuotient (hY : IsClosed Y)
   topologicalKZeroPullback_addEquivReducedOfBijOn (X := X)
     (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientπ.hom _
     (bijOn_ordinaryPairQuotientπ_ofSubset (X := .of X) Y) z
+
+/-- **Naturality of the comparison.** For a map `f : (X, Y) → (X', Y')` of compact Hausdorff pairs
+with closed subspaces, the comparisons turn pullback along `f` into pullback along the induced map
+`X/Y → X'/Y'`. -/
+@[simp]
+theorem addEquivReducedQuotient_pullback_ofSubsetMap (hY : IsClosed Y) {X' : Type u}
+    [TopologicalSpace X'] [CompactSpace X'] [T2Space X'] {Y' : Set X'} (hY' : IsClosed Y')
+    (f : C(X, X')) (hf : Set.MapsTo f Y Y') (z : RelativeTopologicalKZero 𝕜 X' Y') :
+    (addEquivReducedQuotient 𝕜 hY (pullback 𝕜 f hf z) :
+      TopologicalKZero 𝕜 (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotient) =
+      TopologicalKZero.pullback 𝕜
+        (ordinaryPairQuotientMap (ofSubsetMap (TopCat.ofHom f) hf)).hom
+        (addEquivReducedQuotient 𝕜 hY' z) :=
+  have := hY.t2Space_ordinaryPairQuotient
+  have := hY'.t2Space_ordinaryPairQuotient
+  addEquivReducedOfBijOn_naturality (X := X) (X' := X')
+    (p := (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientπ.hom)
+    (p' := (ofSubset (X := TopCat.of X') Y').ordinaryPairQuotientπ.hom)
+    _ (bijOn_ordinaryPairQuotientπ_ofSubset (X := .of X) Y)
+    _ (bijOn_ordinaryPairQuotientπ_ofSubset (X := .of X') Y') hf
+    (ordinaryPairQuotientMap_basepoint _)
+    (congrArg TopCat.Hom.hom ((ordinaryPairQuotientπ_naturality _).trans
+      (congrArg (· ≫ _) (ofSubsetMap_fst _ hf)))) z
 
 /-- **The exact sequence `Kred(X/Y) → K⁰(X) → K⁰(Y)`** of a closed subspace `Y` of a compact
 Hausdorff space `X`. -/

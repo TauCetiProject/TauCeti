@@ -68,6 +68,9 @@ normed space `F`. Its rank at `x` is the rank of `p x`, and its fibre there is t
 
 namespace FiniteRankBundle
 
+/-- The fibre of the bundle of ranges at `x` is the range of `p x`. -/
+@[simp] theorem fiber_range (x : X) : (range p hp).Fiber x = (p x).range := (rfl)
+
 /-- The rank of the bundle of ranges at `x` is the rank of `p x`. -/
 @[simp] theorem rank_range_apply (x : X) :
     (range p hp).rank x = Module.finrank 𝕜 (p x).range := (rfl)

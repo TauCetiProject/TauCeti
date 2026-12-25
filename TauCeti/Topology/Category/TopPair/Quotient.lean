@@ -10,6 +10,7 @@ public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.Separation.Regular
 public import TauCeti.Topology.Category.TopCat.ClosedEmbedding
 
+import TauCeti.Topology.Category.TopCat.DisjointOpens
 import TauCeti.Topology.Category.TopPair
 
 /-!
@@ -32,8 +33,8 @@ When the ambient space is compact, so is the quotient
 exactly the subspace, is injective off it and reaches every point except possibly the image of the
 subspace induces a homeomorphism from the quotient (`TopPair.ordinaryPairQuotientHomeomorph`).
 This is how concrete quotients, such as spheres obtained by collapsing cubes, are recognized.
-The quotient of a regular Hausdorff space by a closed subset is Hausdorff
-(`IsClosed.t2Space_ordinaryPairQuotient`).
+The quotient of a regular Hausdorff space by a closed subspace is Hausdorff
+(`TopPair.t2Space_ordinaryPairQuotient`, `IsClosed.t2Space_ordinaryPairQuotient`).
 
 ## References
 
@@ -447,59 +448,22 @@ lemma ordinaryPairQuotientHomeomorph_basepoint (hy : ∀ x, f x = y ↔ x ∈ Se
 
 end Homeomorph
 
+/-- The pointed quotient of a pair of a regular Hausdorff space and a closed subspace is
+Hausdorff. -/
+theorem t2Space_ordinaryPairQuotient (P : TopPair.{u}) [T3Space P.fst]
+    (hP : IsClosed (Set.range P.map)) : T2Space P.ordinaryPairQuotient :=
+  -- The inclusion of the basepoint extends disjoint open sets, as a point has a retraction.
+  TauCeti.TopCat.t2Space_of_isPushout P.isPushout_ordinaryPairQuotient.flip
+    (TauCeti.TopCat.extendsDisjointOpens_of_continuousOn _ IsInducing.id isOpen_univ
+      (ρ := fun _ ↦ PUnit.unit) continuousOn_const (fun _ ↦ Set.mem_univ _)
+      (fun _ _ ↦ ⟨PUnit.unit, rfl⟩) fun _ ↦ rfl) hP
+
 /-- The pointed quotient of a regular Hausdorff space by a closed subset is Hausdorff. -/
 theorem _root_.IsClosed.t2Space_ordinaryPairQuotient {M : Type u} [TopologicalSpace M] [T3Space M]
     {B : Set M} (hB : IsClosed B) :
-    T2Space (ofSubset (X := TopCat.of M) B).ordinaryPairQuotient := by
-  let P := ofSubset (X := TopCat.of M) B
-  let π : M → P.ordinaryPairQuotient := P.ordinaryPairQuotientπ
-  have hb (x : M) : π x = P.ordinaryPairQuotientBasepoint ↔ x ∈ B := by
-    rw [← range_ofSubset_map (X := TopCat.of M) (B := B)]
-    exact P.ordinaryPairQuotientπ_eq_basepoint_iff x
-  have hinj {x y : M} (hx : x ∉ B) (h : π x = π y) : x = y :=
-    (bijOn_ordinaryPairQuotientπ_ofSubset (X := TopCat.of M) B).injOn hx
-      (fun hy ↦ hx ((hb x).1 (h.trans ((hb y).2 hy)))) h
-  have hopen {V : Set P.ordinaryPairQuotient} (h : IsOpen (π ⁻¹' V)) : IsOpen V :=
-    P.isQuotientMap_ordinaryPairQuotient.isOpen_preimage.1 <|
-      isOpen_sum_iff.2 ⟨h, isOpen_discrete _⟩
-  -- Open sets off `B` have open image.
-  have himage {U : Set M} (hU : IsOpen U) (hUB : U ⊆ Bᶜ) : IsOpen (π '' U) := by
-    refine hopen ?_
-    convert hU using 1
-    exact Set.Subset.antisymm (fun x ⟨u, hu, h⟩ ↦ hinj (hUB hu) h ▸ hu)
-      (Set.subset_preimage_image π U)
-  -- By regularity, a point off `B` is separated from the basepoint.
-  have hsep {x : M} (hx : x ∉ B) : Disjoint (𝓝 (π x)) (𝓝 P.ordinaryPairQuotientBasepoint) := by
-    obtain ⟨W, U, hW, hU, hBW, hxU, hWU⟩ : SeparatedNhds B {x} := by
-      rwa [separatedNhds_iff_disjoint, nhdsSet_singleton, disjoint_nhdsSet_nhds, hB.closure_eq]
-    have hUB : U ⊆ Bᶜ := fun u hu hub ↦ Set.disjoint_left.1 hWU (hBW hub) hu
-    refine Filter.disjoint_of_disjoint_of_mem (t := (π '' Wᶜ)ᶜ) ?_
-      ((himage hU hUB).mem_nhds ⟨x, hxU rfl, rfl⟩) ((hopen ?_).mem_nhds ?_)
-    · exact Set.disjoint_compl_right_iff_subset.2 <| Set.image_mono fun u hu hw ↦
-        Set.disjoint_left.1 hWU hw hu
-    · -- As `B ⊆ W`, this set has preimage `W`.
-      convert hW using 1
-      exact Set.Subset.antisymm (fun y hy ↦ not_not.1 fun hyW ↦ hy ⟨y, hyW, rfl⟩)
-        fun y hy ⟨w, hw, h⟩ ↦ hw (hinj (fun hwB ↦ hw (hBW hwB)) h ▸ hy)
-    · rintro ⟨w, hw, h⟩
-      exact hw (hBW ((hb w).1 h))
-  have hoff {z : P.ordinaryPairQuotient} (hz : z ≠ P.ordinaryPairQuotientBasepoint) :
-      ∃ x ∉ B, π x = z := by
-    obtain ⟨x, rfl⟩ := (P.exists_ordinaryPairQuotientπ_or_eq_basepoint z).resolve_right hz
-    exact ⟨x, fun hx ↦ hz ((hb x).2 hx), rfl⟩
-  refine t2Space_iff_disjoint_nhds.2 fun z w hzw ↦ ?_
-  by_cases hz : z = P.ordinaryPairQuotientBasepoint
-  · obtain ⟨y, hy, rfl⟩ := hoff fun hw ↦ hzw (hz.trans hw.symm)
-    exact hz ▸ (hsep hy).symm
-  obtain ⟨x, hx, rfl⟩ := hoff hz
-  by_cases hw : w = P.ordinaryPairQuotientBasepoint
-  · exact hw ▸ hsep hx
-  obtain ⟨y, hy, rfl⟩ := hoff hw
-  obtain ⟨U, V, hU, hV, hxU, hyV, hUV⟩ := t2_separation fun h : x = y ↦ hzw (congrArg π h)
-  refine Filter.disjoint_of_disjoint_of_mem (Set.disjoint_left.2 ?_)
-    ((himage (hU.inter hB.isOpen_compl) Set.inter_subset_right).mem_nhds ⟨x, ⟨hxU, hx⟩, rfl⟩)
-    ((himage (hV.inter hB.isOpen_compl) Set.inter_subset_right).mem_nhds ⟨y, ⟨hyV, hy⟩, rfl⟩)
-  rintro _ ⟨u, hu, rfl⟩ ⟨v, hv, h⟩
-  exact Set.disjoint_left.1 hUV hu.1 (hinj hv.2 h ▸ hv.1)
+    T2Space (ofSubset (X := TopCat.of M) B).ordinaryPairQuotient :=
+  -- The ambient space of the pair is `M`, which instance search does not see.
+  have : T3Space (ofSubset (X := TopCat.of M) B).fst := ‹T3Space M›
+  (ofSubset (X := TopCat.of M) B).t2Space_ordinaryPairQuotient (range_ofSubset_map ▸ hB)
 
 end TopPair

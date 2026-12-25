@@ -34,9 +34,9 @@ interval. Then `γ` is its value at a parameter `u(x)` depending on `x`, for a f
 
 * `TauCeti.FiniteRankAtlas.full_pullbackFunctor_of_isClosedEmbedding`: pullback along a closed
   embedding into a compact normal space is full.
-* `TauCeti.FiniteRankAtlas.exists_iso_fiberMap_eq_of_bijective`: an endomorphism over `X × [0, 1]`
-  that is invertible over `X × {0}` and over `Y × [0, 1]` gives an automorphism over `X` with the
-  same values over `Y` as at the parameter `1`.
+* `TauCeti.FiniteRankAtlas.exists_iso_fiberMap_eq_of_bijective`: a morphism over `X × [0, 1]`
+  between pullbacks of bundles over `X` that is invertible over `X × {0}` and over `Y × [0, 1]`
+  gives an isomorphism over `X` with the same values over `Y` as at the parameter `1`.
 * `TauCeti.FiniteRankAtlas.exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic`: homotopic
   isomorphisms over `Y` differ by an automorphism over `X`.
 
@@ -59,15 +59,16 @@ section Field
 
 variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {X : Type u} [TopologicalSpace X]
 
-/-- Let `ψ` be an endomorphism over `X × [0, 1]` of the pullback of a bundle `A` over a normal space
-`X`. If `ψ` is bijective on the fibres over `X × {0}` and over `Y × [0, 1]` for a closed subspace
-`Y`, then some automorphism of `A` agrees over `Y` with `ψ` at the parameter `1`. -/
+/-- Let `ψ` be a morphism over `X × [0, 1]` between the pullbacks of two bundles `A` and `D` over a
+normal space `X`. If `ψ` is bijective on the fibres over `X × {0}` and over `Y × [0, 1]` for a
+closed subspace `Y`, then some isomorphism `A ≅ D` agrees over `Y` with `ψ` at the parameter
+`1`. -/
 theorem exists_iso_fiberMap_eq_of_bijective [NormalSpace X] {Y : Set X} (hY : IsClosed Y)
-    {A : FiniteRankAtlas 𝕜 X}
-    (ψ : A.pullback (ContinuousMap.fst : C(X × unitInterval, X)) ⟶ A.pullback ContinuousMap.fst)
+    {A D : FiniteRankAtlas 𝕜 X}
+    (ψ : A.pullback (ContinuousMap.fst : C(X × unitInterval, X)) ⟶ D.pullback ContinuousMap.fst)
     (h₀ : ∀ x, Function.Bijective (ψ.fiberMap (x, 0)))
     (hψY : ∀ y ∈ Y, ∀ t, Function.Bijective (ψ.fiberMap (y, t))) :
-    ∃ γ : A ≅ A, ∀ y ∈ Y, γ.hom.fiberMap y = ψ.fiberMap (y, 1) := by
+    ∃ γ : A ≅ D, ∀ y ∈ Y, γ.hom.fiberMap y = ψ.fiberMap (y, 1) := by
   -- By compactness of the interval, `ψ` is bijective over `V × [0, 1]` for a neighbourhood `V`.
   let V : Set X := {x | ∀ t, Function.Bijective (ψ.fiberMap (x, t))}
   have hV : IsOpen V := isOpen_forall_prodMk_mem continuous_id (isOpen_setOf_bijective_fiberMap ψ)
@@ -80,14 +81,14 @@ theorem exists_iso_fiberMap_eq_of_bijective [NormalSpace X] {Y : Set X} (hY : Is
     · exact hx _
     · have : s x = (x, 0) := Prod.ext rfl (Subtype.ext (hu₀ hx))
       exact this ▸ h₀ x
-  -- The pullback along `s` is literally the pullback of `A` along the identity.
-  let κ : A.pullback (.id X) ≅ A.pullback (.id X) := pullbackIsoOfBijective s ψ hs
-  refine ⟨(pullbackIdIso A).symm ≪≫ κ ≪≫ pullbackIdIso A, fun y hy ↦ ?_⟩
+  -- The pullbacks along `s` are literally the pullbacks of `A` and `D` along the identity.
+  let κ : A.pullback (.id X) ≅ D.pullback (.id X) := pullbackIsoOfBijective s ψ hs
+  refine ⟨(pullbackIdIso A).symm ≪≫ κ ≪≫ pullbackIdIso D, fun y hy ↦ ?_⟩
   have h₁ : (⟨u y, hu y⟩ : unitInterval) = 1 := Subtype.ext (hu₁ hy)
-  refine (fiberMap_comp (pullbackIdIso A).inv (κ.hom ≫ (pullbackIdIso A).hom) y).trans ?_
+  refine (fiberMap_comp (pullbackIdIso A).inv (κ.hom ≫ (pullbackIdIso D).hom) y).trans ?_
   rw [fiberMap_comp, fiberMap_pullbackIdIso_inv, fiberMap_pullbackIdIso_hom]
-  -- The fibre of the pullback over `(y, t)` is literally the fibre of `A` over `y`.
-  let ρ (t : unitInterval) : A.Fiber y →ₗ[𝕜] A.Fiber y := ψ.fiberMap (y, t)
+  -- The fibres of the pullbacks over `(y, t)` are literally the fibres of `A` and `D` over `y`.
+  let ρ (t : unitInterval) : A.Fiber y →ₗ[𝕜] D.Fiber y := ψ.fiberMap (y, t)
   -- As the fibres agree only up to unfolding `pullback`, the identity laws are applied by
   -- unification.
   exact (LinearMap.id_comp _).trans <| (LinearMap.comp_id _).trans <|
