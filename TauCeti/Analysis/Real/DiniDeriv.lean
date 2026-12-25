@@ -656,8 +656,7 @@ theorem div_le_upperRightDini_of_curve {f T W : ℝ → ℝ} {y₀ T' W' : ℝ} 
     tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
       (hT.continuousAt.tendsto.mono_left (hl.trans nhdsWithin_le_nhds)) hlt
   rw [← hlim.limsup_eq, upperRightDini_def]
-  refine (limsup_le_limsup ?_).trans
-    ((limsup_comp _ T l).trans_le (limsup_le_limsup_of_le hTl))
+  refine (limsup_le_limsup ?_).trans hTl.limsup_comp_le_limsup
   filter_upwards [hlt, hle, hl self_mem_nhdsWithin] with y hy hy' hne
   rw [Function.comp_apply, EReal.coe_le_coe_iff, slope_def_field, slope_def_field, slope_def_field,
     div_div_div_cancel_right₀ (sub_ne_zero.2 hne), h₀]

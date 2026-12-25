@@ -14,6 +14,7 @@ import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Real.MonotoneOfDini
+import TauCeti.Topology.Instances.Real.Periodic
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -102,11 +103,14 @@ theorem apply_eq (x : ℝ) : F (x, ψ x) = ((F (x, ψ x)).1, ψ (F (x, ψ x)).1)
 variable (hF : IsOpenStripTwistLift ℓ J F)
 include hF
 
-private theorem continuous_fst_apply : Continuous fun x ↦ (F (x, ψ x)).1 :=
+/-- The map that a twist lift induces on the abscissas of an invariant graph is continuous. -/
+theorem continuous_fst_apply : Continuous fun x ↦ (F (x, ψ x)).1 :=
   continuous_fst.comp (hF.continuousOn.comp_continuous (by have := h.continuous; fun_prop)
     h.mk_mem_strip)
 
-private theorem fst_apply_add_period (x : ℝ) :
+/-- The map that a twist lift induces on the abscissas of an invariant graph commutes with the
+translation by `ℓ`. -/
+theorem fst_apply_add_period (x : ℝ) :
     (F (x + ℓ, ψ (x + ℓ))).1 = (F (x, ψ x)).1 + ℓ := by
   rw [h.periodic, hF.apply_add_period x _ (h.mem x), Prod.fst_add]
 
@@ -118,13 +122,12 @@ theorem surjective_fst_apply : Surjective fun x ↦ (F (x, ψ x)).1 :=
 /-- The map that a twist lift induces on the abscissas of an invariant graph is strictly
 increasing. -/
 theorem strictMono_fst_apply : StrictMono fun x ↦ (F (x, ψ x)).1 := by
-  refine ((h.continuous_fst_apply hF).strictMono_of_inj fun x x' hx ↦ ?_).resolve_right
-    fun hanti ↦ ?_
+  refine (h.continuous_fst_apply hF).strictMono_of_inj_of_lt (fun x x' hx ↦ ?_)
+    (lt_add_of_pos_right 0 hF.period_pos) ?_
   · refine congrArg Prod.fst (hF.injOn (h.mk_mem_strip x) (h.mk_mem_strip x') ?_)
     rw [h.apply_eq x, h.apply_eq x', show (F (x, ψ x)).1 = (F (x', ψ x')).1 from hx]
-  · have := hanti (lt_add_of_pos_right 0 hF.period_pos)
-    simp only [h.fst_apply_add_period hF] at this
-    linarith [hF.period_pos]
+  · rw [h.fst_apply_add_period hF]
+    exact lt_add_of_pos_right _ hF.period_pos
 
 /-- A point of the strip mapped into an invariant graph is on the graph. -/
 private theorem eq_of_snd_apply_eq {x y : ℝ} (hy : y ∈ J)
@@ -256,9 +259,9 @@ private theorem exists_forall_abs_verticalImageSlope_le {G : ℝ × ℝ → ℝ 
   have hc : Continuous fun x ↦ fderiv ℝ G (x, ψ x) ((0, 1) : ℝ × ℝ) :=
     ((hG.continuousOn_fderiv_of_isOpen hF.isOpen_strip le_rfl).comp_continuous
       (by fun_prop) hmem).clm_apply continuous_const
-  have hcont : Continuous fun x ↦ |verticalImageSlope G (x, ψ x)| :=
-    ((continuous_snd.comp hc).div (continuous_fst.comp hc) fun x ↦ hG0 _ (hmem x)).abs
-  have hperiodic : Periodic (fun x ↦ |verticalImageSlope G (x, ψ x)|) ℓ := fun x ↦ by
+  have hcont : Continuous fun x ↦ verticalImageSlope G (x, ψ x) :=
+    (continuous_snd.comp hc).div (continuous_fst.comp hc) fun x ↦ hG0 _ (hmem x)
+  have hperiodic : Periodic (fun x ↦ verticalImageSlope G (x, ψ x)) ℓ := fun x ↦ by
     have hfd : fderiv ℝ G ((x, ψ x) + (ℓ, 0)) = fderiv ℝ G (x, ψ x) := by
       refine fderiv_add_eq_of_eventually_apply_add_eq_add (d := (ℓ, 0)) ?_
       filter_upwards [hF.isOpen_strip.mem_nhds (hmem x)] with q hq
@@ -267,8 +270,7 @@ private theorem exists_forall_abs_verticalImageSlope_le {G : ℝ × ℝ → ℝ 
     have he : ((x + ℓ, ψ (x + ℓ)) : ℝ × ℝ) = (x, ψ x) + (ℓ, 0) :=
       Prod.ext rfl (by simp [hper x])
     simp only [verticalImageSlope_def, he, hfd]
-  obtain ⟨K, hK⟩ := (hperiodic.compact_of_continuous hF.period_pos.ne' hcont).bddAbove
-  exact ⟨K, fun x ↦ hK (mem_range_self x)⟩
+  simpa only [Real.norm_eq_abs] using hperiodic.exists_forall_norm_le hF.period_pos.ne' hcont
 
 end IsMonotoneTwistMap
 
