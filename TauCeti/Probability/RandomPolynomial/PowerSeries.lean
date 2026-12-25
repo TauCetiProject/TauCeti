@@ -47,12 +47,12 @@ behind the mean numbers of real zeros of the two series.
 * `TauCeti.Probability.randomPowerSeries_covariance_of_standardNormal`,
   `TauCeti.Probability.randomPowerSeries_covariance_deriv_of_standardNormal`,
   `TauCeti.Probability.randomPowerSeries_covariance_deriv_deriv_of_standardNormal`,
-  `TauCeti.Probability.randomPowerSeries_gram_of_standardNormal` and
+  `TauCeti.Probability.randomPowerSeries_zeroGram_of_standardNormal` and
   `TauCeti.Probability.randomPowerSeries_zeroIntensity_of_standardNormal`;
 * `TauCeti.Probability.randomPowerSeries_covariance_of_invFactorial`,
   `TauCeti.Probability.randomPowerSeries_covariance_deriv_of_invFactorial`,
   `TauCeti.Probability.randomPowerSeries_covariance_deriv_deriv_of_invFactorial`,
-  `TauCeti.Probability.randomPowerSeries_gram_of_invFactorial` and
+  `TauCeti.Probability.randomPowerSeries_zeroGram_of_invFactorial` and
   `TauCeti.Probability.randomPowerSeries_zeroIntensity_of_invFactorial`.
 
 ## References
@@ -134,7 +134,7 @@ theorem randomPowerSeries_covariance_deriv_deriv_of_standardNormal {s t : ℝ} (
 /-- **The Gram expression of a power series with standard normal coefficients.** For `|t| < 1`,
 the covariances `q(v, v)`, `q(v, w)` and `q(w, w)` of `F t = ∑' k, a k * t ^ k` and
 `F' t = ∑' k, a k * (k t ^ (k - 1))` satisfy `q(v, v) q(w, w) - q(v, w)² = 1 / (1 - t²)⁴`. -/
-theorem randomPowerSeries_gram_of_standardNormal {t : ℝ} (ht : |t| < 1) :
+theorem randomPowerSeries_zeroGram_of_standardNormal {t : ℝ} (ht : |t| < 1) :
     cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P] *
         cov[fun ω ↦ ∑' k, a k ω * (k * t ^ (k - 1)),
           fun ω ↦ ∑' k, a k ω * (k * t ^ (k - 1)); P] -
@@ -159,7 +159,7 @@ theorem randomPowerSeries_zeroIntensity_of_standardNormal {t : ℝ} (ht : |t| < 
       cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * (k * t ^ (k - 1)); P] ^ 2) /
       (Real.pi * cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P]) =
       (Real.pi * (1 - t ^ 2))⁻¹ := by
-  rw [randomPowerSeries_gram_of_standardNormal ha hind ht,
+  rw [randomPowerSeries_zeroGram_of_standardNormal ha hind ht,
     randomPowerSeries_covariance_of_standardNormal ha hind ht ht]
   have hpos : 0 < 1 - t ^ 2 := by nlinarith [abs_mul_abs_self t, abs_nonneg t, sq t]
   rw [show (1 - t ^ 2) ^ 4 = ((1 - t ^ 2) ^ 2) ^ 2 by ring, Real.sqrt_inv,
@@ -170,18 +170,14 @@ end StandardNormal
 
 section InvFactorial
 
-/-- The exponential series `∑ xⁿ / n! = exp x`. -/
-private theorem hasSum_pow_div_factorial (x : ℝ) :
-    HasSum (fun n ↦ x ^ n / n !) (Real.exp x) :=
-  Real.exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp x
-
 /-- For coefficients of variance `1 / k!`, the moment condition of
 `TauCeti.Probability.randomPowerSeries_isGaussianProcess` holds with radius `∞`. -/
 private theorem summable_inv_factorial_mul_pow_two_mul :
     ∀ r : ℝ≥0, (r : ℝ≥0∞) < ∞ →
       Summable fun k ↦ (((k ! : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * (r : ℝ) ^ (2 * k) := by
   intro r _
-  refine (hasSum_pow_div_factorial ((r : ℝ) ^ 2)).summable.congr fun k ↦ ?_
+  refine (Real.exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp ((r : ℝ) ^ 2)).summable.congr
+    fun k ↦ ?_
   push_cast
   rw [pow_mul, div_eq_inv_mul]
 
@@ -195,7 +191,8 @@ theorem randomPowerSeries_covariance_of_invFactorial (s t : ℝ) :
     cov[fun ω ↦ ∑' k, a k ω * s ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P] = Real.exp (s * t) := by
   rw [(randomPowerSeries_isGaussianProcess (c := fun k ↦ (k ! : ℝ≥0)⁻¹) ha hind
     summable_inv_factorial_mul_pow_two_mul).2.2 s t ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top]
-  refine ((hasSum_pow_div_factorial (s * t)).congr_fun fun k ↦ ?_).tsum_eq
+  refine ((Real.exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp (s * t)).congr_fun
+    fun k ↦ ?_).tsum_eq
   push_cast
   rw [div_eq_inv_mul]
 
@@ -208,7 +205,7 @@ theorem randomPowerSeries_covariance_deriv_of_invFactorial (s t : ℝ) :
   rw [randomPowerSeries_covariance_deriv (c := fun k ↦ (k ! : ℝ≥0)⁻¹) ha hind
     summable_inv_factorial_mul_pow_two_mul ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top]
   refine ((hasSum_nat_add_iff' 1).1 ?_).tsum_eq
-  convert (hasSum_pow_div_factorial (s * t)).mul_left s using 1
+  convert (Real.exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp (s * t)).mul_left s using 1
   · ext n
     simp only [add_tsub_cancel_right, Nat.factorial_succ]
     push_cast
@@ -230,7 +227,7 @@ theorem randomPowerSeries_covariance_deriv_deriv_of_invFactorial (s t : ℝ) :
     simpa [mul_div_assoc] using Real.hasSum_descFactorial_mul_pow_div_factorial x 1
   refine ((hasSum_nat_add_iff' 1).1 ?_).tsum_eq
   -- `(n + 1)² / (n + 1)! = n / n! + 1 / n!`
-  convert h1.add (hasSum_pow_div_factorial x) using 1
+  convert h1.add (Real.exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp x) using 1
   · ext n
     simp only [add_tsub_cancel_right, Nat.factorial_succ, x]
     push_cast
@@ -242,7 +239,7 @@ theorem randomPowerSeries_covariance_deriv_deriv_of_invFactorial (s t : ℝ) :
 /-- **The Gram expression of a power series with coefficients of variance `1 / k!`.** For every
 real `t`, the covariances `q(v, v)`, `q(v, w)` and `q(w, w)` of `F t = ∑' k, a k * t ^ k` and
 `F' t = ∑' k, a k * (k t ^ (k - 1))` satisfy `q(v, v) q(w, w) - q(v, w)² = exp (2 t²)`. -/
-theorem randomPowerSeries_gram_of_invFactorial (t : ℝ) :
+theorem randomPowerSeries_zeroGram_of_invFactorial (t : ℝ) :
     cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P] *
         cov[fun ω ↦ ∑' k, a k ω * (k * t ^ (k - 1)),
           fun ω ↦ ∑' k, a k ω * (k * t ^ (k - 1)); P] -
@@ -265,7 +262,7 @@ theorem randomPowerSeries_zeroIntensity_of_invFactorial (t : ℝ) :
       cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * (k * t ^ (k - 1)); P] ^ 2) /
       (Real.pi * cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P]) =
       Real.pi⁻¹ := by
-  rw [randomPowerSeries_gram_of_invFactorial ha hind,
+  rw [randomPowerSeries_zeroGram_of_invFactorial ha hind,
     randomPowerSeries_covariance_of_invFactorial ha hind,
     show Real.exp (2 * t ^ 2) = Real.exp (t * t) ^ 2 by
       rw [pow_two (Real.exp _), ← Real.exp_add]; ring_nf,
