@@ -28,6 +28,13 @@ bound `t f*(t) ≤ ψ(t) ‖f‖_{M_ψ}`, obtained from the monotonicity of `f*`
 quantity `sup_{t > 0} t f*(t) / ψ(t)` by `‖f‖_{M_ψ}`; for the power gauge `ψ(t) = t ^ (1 - 1 / p)`
 that quantity is the weak `Lᵖ` quasi-norm `sup_{t > 0} t ^ (1 / p) f*(t)`.
 
+Conversely, the superadditivity `∑ᵢ ∫₀ᵗ (f i)* ≤ ∫₀^{N t} (∑ᵢ f i)*` of the integrated
+rearrangement bounds the norm of a sum of `N` functions from below:
+`∑ᵢ ∫₀ᵗ (f i)* ≤ ‖∑ᵢ f i‖_{M_ψ} ψ(N t)`. If `∫₀ᵗ (f i)* ≥ b ψ(t)` for each `i` and
+`ψ(N t) ≤ K ψ(t)`, the average `N⁻¹ ∑ᵢ f i` therefore has norm at least `b / K`. For a concave
+gauge without a uniform lower dilation gap such `t` exist for every `N`, with `K` arbitrarily
+close to one, so that averages of disjoint copies of one function need not become small.
+
 ## Main declarations
 
 * `TauCeti.FunctionNorm.marcinkiewicz`: the Marcinkiewicz norm `‖·‖_{M_ψ}` on `μ`.
@@ -36,6 +43,8 @@ that quantity is the weak `Lᵖ` quasi-norm `sup_{t > 0} t ^ (1 / p) f*(t)`.
 * `TauCeti.FunctionNorm.hasFatouProperty_marcinkiewicz`,
   `TauCeti.FunctionNorm.isFullySymmetric_marcinkiewicz`: the Fatou property and full symmetry,
   and the resulting `CompleteSpace` instance on `(marcinkiewicz μ ψ).space`.
+* `TauCeti.FunctionNorm.sum_integratedDecreasingRearrangement_le_marcinkiewicz_sum_mul`: the
+  lower bound `∑ᵢ ∫₀ᵗ (f i)* ≤ ‖∑ᵢ f i‖_{M_ψ} ψ(N t)` for a sum of `N` classes.
 * `TauCeti.FunctionNorm.mul_decreasingRearrangement_le_marcinkiewicz_mul`,
   `TauCeti.FunctionNorm.iSup_mul_decreasingRearrangement_div_le_marcinkiewicz`: the comparison
   `sup_{t > 0} t f*(t) / ψ(t) ≤ ‖f‖_{M_ψ}`.
@@ -129,6 +138,20 @@ theorem mul_decreasingRearrangement_le_marcinkiewicz_mul (f : α →ₘ[μ] ℝ�
       marcinkiewicz μ ψ f * ENNReal.ofReal (ψ t) :=
   (μ.mul_decreasingRearrangement_le_integratedDecreasingRearrangement f t).trans
     (integratedDecreasingRearrangement_le_marcinkiewicz_mul f hψ)
+
+/-- For finitely many classes `f i` with `ψ(N t) > 0`, where `N` is their number,
+`∑ᵢ ∫₀ᵗ (f i)* ≤ ‖∑ᵢ f i‖_{M_ψ} ψ(N t)`. -/
+theorem sum_integratedDecreasingRearrangement_le_marcinkiewicz_sum_mul {ι : Type*}
+    {s : Finset ι} (f : ι → α →ₘ[μ] ℝ≥0∞) (hψ : 0 < ψ (s.card * t)) :
+    ∑ i ∈ s, μ.integratedDecreasingRearrangement (f i) t ≤
+      marcinkiewicz μ ψ (∑ i ∈ s, f i) * ENNReal.ofReal (ψ (s.card * t)) :=
+  calc ∑ i ∈ s, μ.integratedDecreasingRearrangement (f i) t
+      ≤ μ.integratedDecreasingRearrangement (∑ i ∈ s, ⇑(f i)) (s.card * t) :=
+        μ.sum_integratedDecreasingRearrangement_le_card_mul (fun i _ ↦ (f i).aemeasurable) t
+    _ = μ.integratedDecreasingRearrangement ⇑(∑ i ∈ s, f i) (s.card * t) :=
+        μ.integratedDecreasingRearrangement_congr_ae (AEEqFun.coeFn_finsetSum s f).symm _
+    _ ≤ marcinkiewicz μ ψ (∑ i ∈ s, f i) * ENNReal.ofReal (ψ (s.card * t)) :=
+        integratedDecreasingRearrangement_le_marcinkiewicz_mul _ hψ
 
 /-- The weak-type quantity `sup_{t > 0} t f*(t) / ψ(t)` is at most `‖f‖_{M_ψ}`. -/
 theorem iSup_mul_decreasingRearrangement_div_le_marcinkiewicz (ψ : ℝ → ℝ) (f : α →ₘ[μ] ℝ≥0∞) :
