@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.BaseChange.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Grading
 import TauCeti.RepresentationTheory.KLR.Cyclotomic.BaseChange.Grading
-import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 
 /-!
 # Scalar extension of graded cyclotomic blocks
@@ -57,10 +57,8 @@ variable [Fact P.IsHomogeneous]
 quotient. -/
 def contentGradedPieceBaseChangeEquiv (ν : I →₀ ℕ) (d : ℤ) :
     k' ⊗[k] contentGradedPiece P Λ (n := n) ν d ≃ₗ[k'] contentGradedPiece P' Λ (n := n) ν d :=
-  (LinearEquiv.ofBijective ((contentGradedPiece P Λ ν d).toBaseChange k')
-    (DirectSum.toBaseChange_bijective (contentGradedPiece P Λ ν) d)).trans
-    ((contentBaseChangeAlgEquiv hP ν).toLinearEquiv.ofSubmodules _ _
-      (map_baseChange_contentGradedPiece hP ν d))
+  (DirectSum.Decomposition.isInternal (contentGradedPiece P Λ ν)).summandBaseChangeEquiv
+    (contentBaseChangeAlgEquiv hP ν).toLinearEquiv (map_baseChange_contentGradedPiece hP ν d)
 
 /-- The comparison in each degree is induced by the cyclotomic algebra comparison. -/
 @[simp]
@@ -69,8 +67,7 @@ theorem coe_contentGradedPieceBaseChangeEquiv_tmul (ν : I →₀ ℕ) (d : ℤ)
     (contentGradedPieceBaseChangeEquiv hP ν d (a ⊗ₜ[k] x) :
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P') (n := n) (Λ := Λ) ν).Corner) =
         contentBaseChangeAlgEquiv hP ν (a ⊗ₜ[k] (x : _)) := by
-  simp only [contentGradedPieceBaseChangeEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.ofBijective_apply, LinearEquiv.ofSubmodules_apply,
-    Submodule.coe_toBaseChange_tmul, AlgEquiv.toLinearEquiv_apply]
+  simp only [contentGradedPieceBaseChangeEquiv,
+    DirectSum.IsInternal.coe_summandBaseChangeEquiv_tmul, AlgEquiv.toLinearEquiv_apply]
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
