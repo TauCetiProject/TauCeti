@@ -5,21 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.BoxLattice.Operators
 public import TauCeti.Order.Peck.Chain
 public import TauCeti.Order.Peck.Stanley
 import Mathlib.Tactic.DeriveFintype
-import Mathlib.Algebra.Polynomial.CoeffList
-import TauCeti.Combinatorics.Young.BoxLattice.RankGeneratingFunction
-import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 
 /-!
 # Examples of Peck orders and of orders that are not Peck
 
 These examples exercise the Peck predicate `TauCeti.IsPeck`, Stanley's criterion
-`Module.End.IsOrderRaising.isPeck_of_bijOn`, the Proctor structures on chains
-(`TauCeti.exists_isProctorStructure_fin`) and the explicit `sl₂` structure on Young's lattice
-`L(m, n)` (`TauCeti.YoungBox.isProctorStructure_raising_cornerWeight_lowering`).
+`Module.End.IsOrderRaising.isPeck_of_bijOn` and the Proctor structures on chains
+(`TauCeti.exists_isProctorStructure_fin`). The examples on Young's lattice are in
+`TauCeti.Examples.Combinatorics.Young.BoxLattice`.
 
 * `TauCeti.Examples.Peck.Hourglass` has two minimal elements, one middle element above both and
   two maximal elements above it. Its levels have sizes `2, 1, 2`: the rank numbers are symmetric
@@ -36,10 +32,6 @@ These examples exercise the Peck predicate `TauCeti.IsPeck`, Stanley's criterion
   Stanley's criterion with total rank `1`, which recovers `TauCeti.isPeck_finset_fin_one`.
 * On the chain `Fin 3`, the Proctor structure raises with weights `2, 2`, and its commutator acts
   on levels `0, 1, 2` by `-2, 0, 2`.
-* The rank numbers of `L(2, 2)` are `1, 1, 2, 1, 1` and those of `L(3, 4)` are
-  `1, 1, 2, 3, 4, 4, 5, 4, 4, 3, 2, 1, 1`, the coefficients of `[4 2]` and `[7 3]`.
-* In `L(1, n)`, the raising coefficients are the chain weights `(v + 1)(n - v)`. In `L(2, 2)`,
-  the raising operator sends `e_∅` to `4 e_{(1)}`, and the commutator acts on `e_∅` by `-4`.
 
 ## References
 
@@ -48,28 +40,15 @@ These examples exercise the Peck predicate `TauCeti.IsPeck`, Stanley's criterion
 * R. A. Proctor, *Solution of two difficult combinatorial problems with linear algebra*,
   Amer. Math. Monthly 89 (1982), 721–734.
 * R. P. Stanley, *Algebraic Combinatorics: Walks, Trees, Tableaux, and More*, Springer, 2013,
-  Chapters 4 and 6.
+  Chapter 4.
 * K. Engel, *Sperner Theory*, Cambridge University Press, 1997.
 -/
 
 public section
 
-open Finset Polynomial
+open Finset
 
 namespace TauCeti.Examples.Peck
-
-/-- An order whose grades are at most `2`, with an element of grade `2` and a nonempty level `0`,
-can only be Peck of total rank `2`. -/
-private theorem eq_two_of_isPeck {α : Type*} [Preorder α] [Fintype α] [GradeOrder ℕ α] {R : ℕ}
-    (h : IsPeck α R) (hle : ∀ x : α, grade ℕ x ≤ 2) {x₀ : α} (hx₀ : grade ℕ x₀ = 2)
-    (h0 : #{x : α | grade ℕ x = 0} ≠ 0) : R = 2 := by
-  have h2R := hx₀ ▸ h.grade_le x₀
-  by_contra hR
-  have hsymm := h.rank_symmetric (Nat.zero_le R)
-  rw [Nat.sub_zero, card_eq_zero.2 (filter_eq_empty_iff.2 fun x _ hx ↦ by
-    have := hle x
-    omega)] at hsymm
-  exact h0 hsymm.symm
 
 /-! ### A rank-symmetric order that is not rank-unimodal -/
 
@@ -87,7 +66,17 @@ def level : Hourglass → ℕ
   | b => 1
   | c₁ | c₂ => 2
 
+@[simp] theorem level_a₁ : a₁.level = 0 := (rfl)
+@[simp] theorem level_a₂ : a₂.level = 0 := (rfl)
+@[simp] theorem level_b : b.level = 1 := (rfl)
+@[simp] theorem level_c₁ : c₁.level = 2 := (rfl)
+@[simp] theorem level_c₂ : c₂.level = 2 := (rfl)
+
 instance : LE Hourglass := ⟨fun x y ↦ x = y ∨ x.level < y.level⟩
+
+/-- One element of the hourglass lies below another exactly when they are equal or the first has
+the smaller level. -/
+theorem le_iff {x y : Hourglass} : x ≤ y ↔ x = y ∨ x.level < y.level := Iff.rfl
 
 instance : DecidableRel (α := Hourglass) (· ≤ ·) := fun x y ↦
   inferInstanceAs (Decidable (x = y ∨ x.level < y.level))
@@ -119,7 +108,7 @@ example : ∀ i ≤ 2, #{x : Hourglass | grade ℕ x = i} = [2, 1, 2].getD i 0 :
 unimodal. -/
 theorem not_isPeck (R : ℕ) : ¬ IsPeck Hourglass R := by
   intro h
-  obtain rfl := eq_two_of_isPeck h (by decide) (x₀ := c₁) rfl (by decide)
+  obtain rfl := h.eq_of_forall_grade_le (n := 2) (by decide) (x₀ := c₁) (y₀ := a₁) rfl rfl
   have := h.rank_unimodal (a := 0) (b := 1) (by simp) (by simp) zero_le_one
   revert this
   decide
@@ -141,6 +130,14 @@ def level : MatchedNonPeck → ℕ
   | a₁ | a₂ => 0
   | b₁ | b₂ | b₃ => 1
   | c₁ | c₂ => 2
+
+@[simp] theorem level_a₁ : a₁.level = 0 := (rfl)
+@[simp] theorem level_a₂ : a₂.level = 0 := (rfl)
+@[simp] theorem level_b₁ : b₁.level = 1 := (rfl)
+@[simp] theorem level_b₂ : b₂.level = 1 := (rfl)
+@[simp] theorem level_b₃ : b₃.level = 1 := (rfl)
+@[simp] theorem level_c₁ : c₁.level = 2 := (rfl)
+@[simp] theorem level_c₂ : c₂.level = 2 := (rfl)
 
 /-- The strict order relation: `a₁ < b₁`, `a₂ < b₂ < c₂` and `b₃ < c₁`. -/
 def below : MatchedNonPeck → MatchedNonPeck → Bool
@@ -172,17 +169,28 @@ instance : GradeOrder ℕ MatchedNonPeck where
 @[simp]
 theorem grade_eq (x : MatchedNonPeck) : grade ℕ x = x.level := (rfl)
 
+/-- The strict order is `a₁ < b₁`, `a₂ < b₂ < c₂` and `b₃ < c₁`. -/
+theorem lt_iff {x y : MatchedNonPeck} : x < y ↔ x = a₁ ∧ y = b₁ ∨ x = a₂ ∧ y = b₂ ∨
+    x = b₂ ∧ y = c₂ ∨ x = b₃ ∧ y = c₁ ∨ x = a₂ ∧ y = c₂ := by
+  revert x y
+  decide
+
+theorem a₁_covBy_b₁ : a₁ ⋖ b₁ := ⟨by decide, by decide⟩
+theorem a₂_covBy_b₂ : a₂ ⋖ b₂ := ⟨by decide, by decide⟩
+theorem b₂_covBy_c₂ : b₂ ⋖ c₂ := ⟨by decide, by decide⟩
+theorem b₃_covBy_c₁ : b₃ ⋖ c₁ := ⟨by decide, by decide⟩
+
 /-- The rank numbers `2, 3, 2` are symmetric and unimodal. -/
 example : ∀ i ≤ 2, #{x : MatchedNonPeck | grade ℕ x = i} = [2, 3, 2].getD i 0 := by decide
 
 /-- Six elements, two from each level, containing no chain of three elements. -/
-def family : Finset MatchedNonPeck := {a₁, a₂, b₁, b₃, c₁, c₂}
+private def family : Finset MatchedNonPeck := {a₁, a₂, b₁, b₃, c₁, c₂}
 
-/-- The order is not Peck of any total rank: `family` has six elements and no chain of three,
-while its two largest levels hold five elements. -/
+/-- The order is not Peck of any total rank: the six elements `a₁, a₂, b₁, b₃, c₁, c₂` contain no
+chain of three, while the two largest levels hold five elements. -/
 theorem not_isPeck (R : ℕ) : ¬ IsPeck MatchedNonPeck R := by
   intro h
-  obtain rfl := eq_two_of_isPeck h (by decide) (x₀ := c₁) rfl (by decide)
+  obtain rfl := h.eq_of_forall_grade_le (n := 2) (by decide) (x₀ := c₁) (y₀ := a₁) rfl rfl
   -- Within the family, each element is comparable to at most one other element.
   have key : ∀ x ∈ family, ∃ p, ∀ y ∈ family, x ≠ y → x ≤ y ∨ y ≤ x → y = p := by decide
   have := h.card_le_sum_of_forall_isChain (s := family) (k := 2) (by omega) fun t hts ht ↦ by
@@ -196,9 +204,9 @@ theorem not_isPeck (R : ℕ) : ¬ IsPeck MatchedNonPeck R := by
   revert this
   decide
 
-/-- The source of the cover along which the raising operator `up` feeds each element:
-`a₁ ↦ b₁`, `a₂ ↦ b₂`, `b₂ ↦ c₂` and `b₃ ↦ c₁`. The element `b₁` is sent to zero. -/
-def source : MatchedNonPeck → Option MatchedNonPeck
+/-- The element whose basis vector `up` sends to `e_y`, if there is one: `b₁ ↦ a₁`, `b₂ ↦ a₂`,
+`c₁ ↦ b₃`, `c₂ ↦ b₂`, and `none` for `a₁`, `a₂` and `b₃`. -/
+private def source : MatchedNonPeck → Option MatchedNonPeck
   | b₁ => some a₁
   | b₂ => some a₂
   | c₁ => some b₃
@@ -207,20 +215,44 @@ def source : MatchedNonPeck → Option MatchedNonPeck
 
 /-- The raising operator `e_{a₁} ↦ e_{b₁}`, `e_{a₂} ↦ e_{b₂}`, `e_{b₂} ↦ e_{c₂}`,
 `e_{b₃} ↦ e_{c₁}`, killing `e_{b₁}`, `e_{c₁}` and `e_{c₂}`. -/
-def up : Module.End ℚ (MatchedNonPeck → ℚ) where
-  toFun v y := (source y).elim 0 v
-  map_add' v w := by
-    funext y
-    simp only [Pi.add_apply]
-    cases source y <;> simp
-  map_smul' c v := by
-    funext y
-    simp only [Pi.smul_apply, RingHom.id_apply]
-    cases source y <;> simp
+def up : Module.End ℚ (MatchedNonPeck → ℚ) :=
+  LinearMap.pi fun y ↦ (source y).elim 0 fun x ↦ LinearMap.proj x
 
 /-- Each coordinate of `up v` is the coordinate of `v` at its `source`, or zero. -/
-theorem up_apply (v : MatchedNonPeck → ℚ) (y : MatchedNonPeck) :
-    up v y = (source y).elim 0 v := (rfl)
+private theorem up_apply (v : MatchedNonPeck → ℚ) (y : MatchedNonPeck) :
+    up v y = (source y).elim 0 v := by
+  rw [up, LinearMap.pi_apply]
+  cases source y <;> rfl
+
+/-! The action of `up` on basis vectors. -/
+
+@[simp] theorem up_single_a₁ (c : ℚ) : up (Pi.single a₁ c) = Pi.single b₁ c := by
+  ext y
+  cases y <;> simp [up_apply, source]
+
+@[simp] theorem up_single_a₂ (c : ℚ) : up (Pi.single a₂ c) = Pi.single b₂ c := by
+  ext y
+  cases y <;> simp [up_apply, source]
+
+@[simp] theorem up_single_b₁ (c : ℚ) : up (Pi.single b₁ c) = 0 := by
+  ext y
+  cases y <;> simp [up_apply, source]
+
+@[simp] theorem up_single_b₂ (c : ℚ) : up (Pi.single b₂ c) = Pi.single c₂ c := by
+  ext y
+  cases y <;> simp [up_apply, source]
+
+@[simp] theorem up_single_b₃ (c : ℚ) : up (Pi.single b₃ c) = Pi.single c₁ c := by
+  ext y
+  cases y <;> simp [up_apply, source]
+
+@[simp] theorem up_single_c₁ (c : ℚ) : up (Pi.single c₁ c) = 0 := by
+  ext y
+  cases y <;> simp [up_apply, source]
+
+@[simp] theorem up_single_c₂ (c : ℚ) : up (Pi.single c₂ c) = 0 := by
+  ext y
+  cases y <;> simp [up_apply, source]
 
 /-- `up` moves each basis vector along a cover. -/
 theorem isOrderRaising_up : up.IsOrderRaising := by
@@ -242,8 +274,8 @@ theorem injOn_up : Set.InjOn up (piDegreePiece ℚ (fun _ : MatchedNonPeck ↦ �
   simp only [SetLike.mem_coe, mem_piDegreePiece_iff] at hv hw
   ext x
   cases x
-  · exact congrFun h b₁
-  · exact congrFun h b₂
+  · simpa [up_apply, source] using congrFun h b₁
+  · simpa [up_apply, source] using congrFun h b₂
   all_goals rw [hv _ (by decide), hw _ (by decide)]
 
 /-- `up` maps the span of level `1` onto the span of level `2`. -/
@@ -260,8 +292,7 @@ theorem surjOn_up : Set.SurjOn up (piDegreePiece ℚ (fun _ : MatchedNonPeck ↦
 
 /-- `up ^ 2` kills `e_{a₁}`. -/
 theorem up_pow_two_single : (up ^ 2) (Pi.single a₁ 1) = 0 := by
-  ext y
-  cases y <;> simp [pow_two, up_apply, source]
+  simp [pow_two]
 
 /-- `up ^ 2` is not injective on the span of level `0`, so `up` does not satisfy the hypothesis
 of Stanley's criterion. -/
@@ -281,18 +312,13 @@ end MatchedNonPeck
 namespace TwoChain
 
 /-- The raising operator `e_∅ ↦ e_{0}`, `e_{0} ↦ 0` on the chain `∅ ⊂ {0}`. -/
-def up : Module.End ℚ (Finset (Fin 1) → ℚ) where
-  toFun v y := if y = {0} then v ∅ else 0
-  map_add' v w := by
-    funext y
-    by_cases hy : y = {0} <;> simp [hy]
-  map_smul' c v := by
-    funext y
-    by_cases hy : y = {0} <;> simp [hy]
+def up : Module.End ℚ (Finset (Fin 1) → ℚ) :=
+  LinearMap.single ℚ (fun _ ↦ ℚ) {0} ∘ₗ LinearMap.proj ∅
 
 /-- The coordinate of `up v` at `{0}` is the coordinate of `v` at `∅`; the others vanish. -/
 theorem up_apply (v : Finset (Fin 1) → ℚ) (y : Finset (Fin 1)) :
-    up v y = if y = {0} then v ∅ else 0 := (rfl)
+    up v y = if y = {0} then v ∅ else 0 := by
+  simp [up, Pi.single_apply]
 
 /-- `up` moves `e_∅` along the cover `∅ ⋖ {0}`. -/
 theorem isOrderRaising_up : up.IsOrderRaising := by
@@ -309,13 +335,7 @@ theorem bijOn_up : Set.BijOn up (piDegreePiece ℚ (fun _ : Finset (Fin 1) ↦ �
     (piDegreePiece ℚ (fun _ : Finset (Fin 1) ↦ ℚ) (grade ℕ) 1) := by
   have hsingle : ∀ y : Finset (Fin 1), y ≠ ∅ → y = {0} := fun y hy ↦
     (Finset.ne_empty_iff_nonempty.1 hy).eq_univ
-  refine ⟨fun v _ ↦ ?_, fun v hv w hw h ↦ ?_, fun w hw ↦ ?_⟩
-  · simp only [SetLike.mem_coe, mem_piDegreePiece_iff, Finset.grade_eq]
-    intro y hy
-    have hy' : y ≠ {0} := by
-      rintro rfl
-      simp at hy
-    simp [up_apply, hy']
+  refine ⟨isOrderRaising_up.mapsTo_piDegreePiece 0, fun v hv w hw h ↦ ?_, fun w hw ↦ ?_⟩
   · simp only [SetLike.mem_coe, mem_piDegreePiece_iff, Finset.grade_eq] at hv hw
     ext y
     by_cases hy : y = ∅
@@ -355,65 +375,5 @@ example : ∃ U D : Module.End ℚ (Fin 3 → ℚ), U.IsProctorStructure D 2 ∧
     fin_cases w <;> norm_num [(hUD _ _).1]
   · simp only [h.mul_sub_mul, gradeOp_single, Fin.grade_eq_val]
     norm_num
-
-/-! ### Rank numbers of Young's lattice -/
-
-open YoungBox
-
-/-- The rank numbers of `L(2, 2)` are `1, 1, 2, 1, 1`. -/
-example :
-    (List.range 5).map (fun j ↦ #{l : YoungBox 2 2 | grade ℕ l = j}) = [1, 1, 2, 1, 1] := by
-  have h : gaussianPoly 4 2 = ofCoeffList [1, 1, 2, 1, 1] := by
-    simp [gaussianPoly_succ_succ, ofCoeffList_cons]
-    ring
-  simp only [card_filter_grade_eq_coeff_gaussianPoly, Nat.reduceAdd, h, coeff_ofCoeffList]
-  rfl
-
-/-- The rank numbers of `L(3, 4)` are `1, 1, 2, 3, 4, 4, 5, 4, 4, 3, 2, 1, 1`. -/
-example : (List.range 13).map (fun j ↦ #{l : YoungBox 3 4 | grade ℕ l = j}) =
-    [1, 1, 2, 3, 4, 4, 5, 4, 4, 3, 2, 1, 1] := by
-  have h : gaussianPoly 7 3 = ofCoeffList [1, 1, 2, 3, 4, 4, 5, 4, 4, 3, 2, 1, 1] := by
-    simp [gaussianPoly_succ_succ, ofCoeffList_cons]
-    ring
-  simp only [card_filter_grade_eq_coeff_gaussianPoly, Nat.reduceAdd, h, coeff_ofCoeffList]
-  rfl
-
-/-! ### The explicit `sl₂` structure on Young's lattice -/
-
-/-- In a one-row rectangle `L(1, n)`, adding the box in column `v + 1` has coefficient
-`(v + 1)(n - v)`, the weight of the edge from `v` to `v + 1` in the chain Proctor structure
-`TauCeti.exists_isProctorStructure_fin` with `t = n`. -/
-example {n : ℕ} (x : YoungBox 1 n) (h : x.IsAddable 0) :
-    raising (fun (r : Fin 1) c ↦ cornerWeight 1 n ((c : ℚ) - r.val - 1)) n (Pi.single x 1)
-        (x.addCell 0 h) =
-      ((x.val 0 : ℚ) + 1) * (n - (x.val 0 : ℚ)) := by
-  simp [cornerWeight_def]
-  ring
-
-/-- The partition `(1)` in `L(2, 2)`. -/
-def oneBox : YoungBox 2 2 := ⟨![1, 0], by decide⟩
-
-/-- In `L(2, 2)`, the raising operator sends `e_∅` to `4 e_{(1)}`. -/
-example : raising (fun (r : Fin 2) c ↦ cornerWeight 2 2 ((c : ℚ) - r.val - 1)) 2
-    (Pi.single ⊥ 1) = (4 : ℚ) • Pi.single oneBox 1 := by
-  have h0 : (⊥ : YoungBox 2 2).IsAddable 0 := by decide
-  have hadd : ∀ r : Fin 2, (⊥ : YoungBox 2 2).IsAddable r → r = 0 := by decide
-  have hcell : (⊥ : YoungBox 2 2).addCell 0 h0 = oneBox := by
-    ext r : 2
-    fin_cases r <;> apply Fin.ext <;> simp [oneBox, addCell_apply_self, addCell_apply_of_ne]
-  rw [raising_single_one, Fintype.sum_eq_single ⟨0, h0⟩ fun r hr ↦
-    (hr (Subtype.ext (hadd r.val r.property))).elim]
-  ext y
-  simp [hcell, cornerWeight_def, Pi.single_apply]
-  norm_num
-
-/-- In `L(2, 2)`, the commutator of the raising and lowering operators acts on `e_∅` by
-`2 · 0 - 4 = -4`. -/
-example : (raising (fun (r : Fin 2) c ↦ cornerWeight 2 2 ((c : ℚ) - r.val - 1)) 2 *
-      lowering ℚ 2 2 - lowering ℚ 2 2 *
-      raising (fun (r : Fin 2) c ↦ cornerWeight 2 2 ((c : ℚ) - r.val - 1)) 2)
-      (Pi.single ⊥ 1) = (-4 : ℚ) • Pi.single ⊥ 1 := by
-  rw [(isProctorStructure_raising_cornerWeight_lowering 2 2).mul_sub_mul, gradeOp_single]
-  norm_num
 
 end TauCeti.Examples.Peck
