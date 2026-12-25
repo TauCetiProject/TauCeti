@@ -9,10 +9,11 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.LinearAlgebra.End.OrbitType.Basic
-import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Eigenspace.Split
 import TauCeti.RingTheory.AdjoinRoot.Charpoly
 
 /-!
@@ -180,16 +181,8 @@ theorem finsum_natDegree_mul_orbitType_fst (g : End K V) :
 polynomial. -/
 theorem orbitType_fst_ne_zero_iff_dvd_charpoly (g : End K V) (f : MonicIrreducible K) :
     (orbitType g f).1 ≠ 0 ↔ f.val ∣ g.charpoly := by
-  refine ⟨g.dvd_of_aeval_eq_zero_of_orbitType_fst_ne_zero g.aeval_self_charpoly, fun h ↦ ?_⟩
-  rw [charpoly_eq_finprod_orbitType, finprod_eq_prod_of_mulSupport_subset _
-    g.mulSupport_pow_orbitType_fst_subset] at h
-  obtain ⟨f', hf', h⟩ := f.property.2.prime.exists_mem_finset_dvd h
-  obtain rfl : f = f' := by
-    by_contra hne
-    exact f.property.2.not_isUnit
-      ((isCoprime_of_monicIrreducible_ne hne).isUnit_of_dvd' dvd_rfl
-        (f.property.2.prime.dvd_of_dvd_pow h))
-  simpa using hf'
+  rw [ne_eq, orbitType_fst_eq_zero_iff, LinearMap.isUnit_aeval_iff_isCoprime_charpoly,
+    isCoprime_comm, f.property.2.coprime_iff_not_dvd, not_not]
 
 /-- **The minimal polynomial from the orbit type.** It is the product over the monic irreducible
 polynomials `f` of `f` raised to the largest part of the orbit type of `g` at `f`, with exponent `0`
@@ -305,8 +298,7 @@ theorem iSup_eigenspace_eq_top_iff_orbitType (g : End K V) :
       (g.dvd_of_aeval_eq_zero_of_orbitType_fst_ne_zero (minpoly.aeval K g)
         (orbitType_fst_ne_zero_of_mem hm))).natDegree_le_one_of_irreducible f.property.2
   · have hg := g.isSemisimple_iff_orbitType.2 fun f m hm ↦ (h f m hm).2
-    refine hg.iSup_maxGenEigenspace_eq_top_iff.1
-      (iSup_maxGenEigenspace_eq_top_iff_splits_minpoly.2 ?_)
+    refine hg.iSup_eigenspace_eq_top_of_splits ?_
     rw [minpoly_eq_finprod_orbitType]
     refine finprod_induction Splits Splits.one (fun _ _ ↦ Splits.mul) fun f ↦ ?_
     obtain h0 | ⟨m, hm⟩ := (orbitType g f).2.parts.empty_or_exists_mem
