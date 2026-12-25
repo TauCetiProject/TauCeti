@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Topology.MetricSpace.Holder
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import TauCeti.Topology.MetricSpace.Holder.DifferenceQuotient
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic

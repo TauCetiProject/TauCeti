@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 public import Mathlib.Basic.Real.Sign
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 
 /-!

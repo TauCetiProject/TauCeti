@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Inv
-import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 
 /-!

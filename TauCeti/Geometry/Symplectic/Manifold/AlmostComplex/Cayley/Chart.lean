@@ -255,15 +255,16 @@ theorem isUnit_add_cayleyParam
     (hη : ∀ x, IsUnit (1 + η x)) (x : M) :
     IsUnit (J₀.toEndomorphism x + (J₀.cayleyParam η hη).toEndomorphism x) :=
   TauCeti.isUnit_add_cayleyParam (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit)
-    (J₀.toEndomorphism_mul_self x) (hη' x) (hη x)
+    (isUnit_of_mul_self_eq_neg_one (J₀.toEndomorphism_mul_self x)) (hη' x)
 
 /-- The Cayley coordinate lies in the domain of the Cayley parametrization: `1 + J₀.cayleyCoord J`
 is invertible at every point. -/
 theorem isUnit_one_add_cayleyCoord
     (hJ : ∀ x, IsUnit (J₀.toEndomorphism x + J.toEndomorphism x)) (x : M) :
     IsUnit (1 + J₀.cayleyCoord J hJ x) :=
-  TauCeti.isUnit_one_add_cayleyCoord (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit)
-    (J₀.toEndomorphism_mul_self x) (hJ x)
+  TauCeti.isUnit_one_add_cayleyCoord (J.toEndomorphism x)
+    (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit)
+    (isUnit_of_mul_self_eq_neg_one (J₀.toEndomorphism_mul_self x))
 
 /-- **The Cayley coordinate inverts the Cayley parametrization** on the `J₀`-antilinear sections. -/
 @[simp]
@@ -274,7 +275,7 @@ theorem cayleyCoord_cayleyParam
   refine ContMDiffSection.ext fun x ↦ ?_
   simp only [cayleyCoord_apply, cayleyParam_toEndomorphism_apply]
   exact TauCeti.cayleyCoord_cayleyParam (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit)
-    (J₀.toEndomorphism_mul_self x) (hη' x) (hη x)
+    (isUnit_of_mul_self_eq_neg_one (J₀.toEndomorphism_mul_self x)) (hη' x) (hη x)
 
 /-- **The Cayley parametrization inverts the Cayley coordinate.** -/
 @[simp]
@@ -389,7 +390,7 @@ theorem cayley_almostComplexStructureAt_cayleyParam {x : M}
       (η x).toLinearMap := by
   rw [cayley_almostComplexStructureAt, cayleyParam_toEndomorphism_apply,
     TauCeti.cayleyCoord_cayleyParam (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit)
-      (J₀.toEndomorphism_mul_self x) hη' (hη x)]
+      (isUnit_of_mul_self_eq_neg_one (J₀.toEndomorphism_mul_self x)) hη' (hη x)]
 
 /-- At a point where `η` lies in the Cayley ball, the Cayley parametrization is the inverse linear
 Cayley transform of `η x`. -/
@@ -402,7 +403,8 @@ private theorem almostComplexStructureAt_cayleyParam {x : M}
   rw [SymplecticForm.Compatible.cayleyEquiv_symm_apply_toLinearMap,
     almostComplexStructureAt_toLinearMap, almostComplexStructureAt_toLinearMap,
     cayleyParam_toEndomorphism_apply, ← cayleyParam_eq_mul_mul_inverse
-      (coe_toEndomorphism_mul_self J₀ x) (by simpa using (SymplecticForm.mem_cayleyBall.1 hC).1)]
+      (isUnit_of_mul_self_eq_neg_one (coe_toEndomorphism_mul_self J₀ x))
+      (by simpa using (SymplecticForm.mem_cayleyBall.1 hC).1)]
   exact ContinuousLinearMap.coe_cayleyParam (V := E) _ _
 
 /-- **Tameness in the Cayley chart.** Let `J₀` be compatible with `σ` at `x`, and `η`
