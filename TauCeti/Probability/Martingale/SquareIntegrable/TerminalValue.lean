@@ -57,6 +57,16 @@ can be prescribed by its terminal value.
 * M. Métivier, *Semimartingales: a Course on Stochastic Processes*, de Gruyter, 1982, §17.
 * S.-W. He, J.-G. Wang, J.-A. Yan, *Semimartingale Theory and Stochastic Calculus*, Science Press
   and CRC Press, 1992, Chapter VI.
+
+## Provenance
+
+The definitions of `toL2` and `toL2Isom` follow brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Rémy Degenne: file
+`BrownianMotion/StochasticIntegral/SquareIntegrable.lean` by Rémy Degenne, with code by Etienne
+Marion and Yongxi Lin. The construction and the proofs differ. There `toL2` is defined from the
+almost sure limit of the paths, and the inverse of `toL2Isom` from the càdlàg modification of a
+Banach-valued martingale. Here `toL2` is a limit in `L²`, and the inverse is `ofL2`.
 -/
 
 public section

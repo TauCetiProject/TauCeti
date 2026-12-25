@@ -51,6 +51,9 @@ of times a linearly ordered one.
 * `MeasureTheory.StronglyAdapted.ae_mem_regularitySet`: regularity of the paths along a countable
   set of times.
 * `MeasureTheory.Submartingale.ae_mem_regularitySet`: the case of a submartingale.
+* `MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT`,
+  `MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT`: along any countable set of times,
+  the paths of a submartingale have one-sided limits at all times.
 
 ## References
 
@@ -62,7 +65,7 @@ of times a linearly ordered one.
 public section
 
 open Filter Finset MeasureTheory
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -411,5 +414,68 @@ theorem _root_.MeasureTheory.Submartingale.ae_mem_regularitySet [LinearOrder ι]
     (t : ι) : ∀ᵐ ω ∂P, ω ∈ regularitySet T X t :=
   hX.stronglyAdapted.ae_mem_regularitySet hX.integrable
     (fun _ _ _ hs hr ht hA ↦ hX.integral_sum_indicator_sub_le hs hr ht hA) hT hTr
+
+section OneSidedLimits
+
+/-! ### One-sided limits at all times -/
+
+variable [LinearOrder ι] [TopologicalSpace ι] [OrderClosedTopology ι] {𝓕 : Filtration ι mΩ}
+
+/-- Along any countable set of times, almost every path of a real submartingale has a limit from the
+right at all times simultaneously. -/
+theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsGT
+    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi x] x) (𝓝 y) := by
+  -- The times of `T` after `x` are also after a time of `T`, or after a fixed lower bound of `T`.
+  have hbd : ∃ L : Set ι, L.Countable ∧ ∀ x, (T ∩ Set.Ioi x).Nonempty →
+      ∃ r ∈ L, T ∩ Set.Ioi x ⊆ Set.Ici r := by
+    by_cases hb : BddBelow T
+    · obtain ⟨r, hr⟩ := hb
+      exact ⟨{r}, Set.countable_singleton r, fun x _ ↦ ⟨r, rfl, fun s hs ↦ hr hs.1⟩⟩
+    · refine ⟨T, hT, fun x _ ↦ ?_⟩
+      obtain ⟨r, hr, hrx⟩ := not_bddBelow_iff.1 hb x
+      exact ⟨r, hr, fun s hs ↦ (hrx.trans hs.2).le⟩
+  obtain ⟨L, hL, hTL⟩ := hbd
+  have hreg : ∀ᵐ ω ∂P, ∀ r ∈ L, ∀ d ∈ T, ω ∈ regularitySet (T ∩ Set.Ici r) X d :=
+    (ae_ball_iff hL).2 fun r _ ↦ (ae_ball_iff hT).2 fun d _ ↦
+      hX.ae_mem_regularitySet (hT.mono Set.inter_subset_left) Set.inter_subset_right d
+  filter_upwards [hreg] with ω hω x
+  obtain h | ⟨d, hdT, hxd⟩ := (T ∩ Set.Ioi x).eq_empty_or_nonempty
+  · simp [h]
+  obtain ⟨r, hr, hrT⟩ := hTL x ⟨d, hdT, hxd⟩
+  obtain ⟨y, hy⟩ := (isRegularityFamily_regularitySet _ X).exists_tendsto_nhdsGT hxd (hω r hr d hdT)
+  exact ⟨y, hy.mono_left <| nhdsWithin_mono _ fun s hs ↦ ⟨⟨hs.1, hrT hs⟩, hs.2⟩⟩
+
+/-- Along any countable set of times, almost every path of a real submartingale has a limit from the
+left at all times simultaneously. -/
+theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto_nhdsLT
+    (hX : Submartingale X 𝓕 P) (hT : T.Countable) :
+    ∀ᵐ ω ∂P, ∀ x, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Iio x] x) (𝓝 y) := by
+  -- If `x` is a limit of earlier times of `T`, it is before a time of `T`, or before a fixed upper
+  -- bound of `T`.
+  have hbd : ∃ U : Set ι, U.Countable ∧ ∀ x, (𝓝[T ∩ Set.Iio x] x).NeBot → ∃ d ∈ U, x ≤ d := by
+    by_cases hb : BddAbove T
+    · obtain ⟨d, hd⟩ := hb
+      refine ⟨{d}, Set.countable_singleton d, fun x _ ↦ ⟨d, rfl, ?_⟩⟩
+      exact le_of_tendsto (tendsto_id.mono_left nhdsWithin_le_nhds) <|
+        eventually_mem_nhdsWithin.mono fun s (hs : s ∈ T ∩ Set.Iio x) ↦ hd hs.1
+    · refine ⟨T, hT, fun x _ ↦ ?_⟩
+      obtain ⟨d, hd, hxd⟩ := not_bddAbove_iff.1 hb x
+      exact ⟨d, hd, hxd.le⟩
+  obtain ⟨U, hU, hTU⟩ := hbd
+  have hreg : ∀ᵐ ω ∂P, ∀ r ∈ T, ∀ d ∈ U, ω ∈ regularitySet (T ∩ Set.Ici r) X d :=
+    (ae_ball_iff hT).2 fun r _ ↦ (ae_ball_iff hU).2 fun d _ ↦
+      hX.ae_mem_regularitySet (hT.mono Set.inter_subset_left) Set.inter_subset_right d
+  filter_upwards [hreg] with ω hω x
+  obtain h | hx := (𝓝[T ∩ Set.Iio x] x).eq_or_neBot
+  · simp [h]
+  obtain ⟨d, hd, hxd⟩ := hTU x hx
+  obtain ⟨r, hrT, hrx⟩ := nonempty_of_mem (self_mem_nhdsWithin : _ ∈ 𝓝[T ∩ Set.Iio x] x)
+  obtain ⟨y, hy⟩ := (isRegularityFamily_regularitySet _ X).exists_tendsto_nhdsLT hxd (hω r hrT d hd)
+  refine ⟨y, hy.mono_left (le_inf nhdsWithin_le_nhds (le_principal_iff.2 ?_))⟩
+  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hrx)]
+    with s hs hrs using ⟨⟨hs.1, hrs.le⟩, hs.2⟩
+
+end OneSidedLimits
 
 end TauCeti

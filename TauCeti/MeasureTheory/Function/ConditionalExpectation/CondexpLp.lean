@@ -134,9 +134,9 @@ theorem norm_condExpLpCLM_le : ‖(condExpLpCLM 𝕜 p m μ : Lp F p μ →L[�
   LinearMap.mkContinuous_norm_le _ zero_le_one _
 
 /-- The conditional expectation does not increase the norm of `Lᵖ`. -/
-theorem norm_condExpLpCLM_apply_le (f : Lp F p μ) : ‖condExpLpCLM 𝕜 p m μ f‖ ≤ ‖f‖ := by
-  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (coeFn_condExpLpCLM f)]
-  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) (eLpNorm_condExp_le_eLpNorm _ Fact.out)
+theorem norm_condExpLpCLM_apply_le (f : Lp F p μ) : ‖condExpLpCLM 𝕜 p m μ f‖ ≤ ‖f‖ :=
+  ((condExpLpCLM 𝕜 p m μ : Lp F p μ →L[𝕜] Lp F p μ).le_of_opNorm_le
+    norm_condExpLpCLM_le f).trans_eq (one_mul _)
 
 /-- Conditioning on a σ-algebra pulled back from a finite discrete space along a measurable map
 gives a finite-rank operator on `Lᵖ` with values in a finite-dimensional space: its values are
