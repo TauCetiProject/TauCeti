@@ -22,11 +22,11 @@ function `g_s(r) = -2 Q_{s-1}(cosh r)`, this gives the limiting outward flux
 `2π sinh(r) g_s'(r) → 4π` around the pole.
 
 Away from `t = 1` the same formula, together with Legendre's equation for `Q_ν''`, shows that each
-derivative gains one order of decay: on `[t₀, ∞)` with `1 < t₀`,
-`Q_ν = O(t^{-(re ν + 1)})`, `Q_ν' = O(t^{-(re ν + 2)})` and `Q_ν'' = O(t^{-(re ν + 3)})`
-uniformly (`Complex.isBigO_legendreQ_rpow_Ici`, `Complex.isBigO_deriv_legendreQ_rpow_Ici`,
-`Complex.isBigO_iterate_deriv_two_legendreQ_rpow_Ici`). These bounds let series of point-pair
-invariants `g_s` be differentiated term by term.
+derivative gains one order of decay over `Q_ν = O(t^{-(re ν + 1)})`
+(`Complex.isBigO_legendreQ_rpow_Ici`): on `[t₀, ∞)` with `1 < t₀`,
+`Q_ν' = O(t^{-(re ν + 2)})` and `Q_ν'' = O(t^{-(re ν + 3)})` uniformly
+(`Complex.isBigO_deriv_legendreQ_rpow_Ici`, `Complex.isBigO_iterate_deriv_two_legendreQ_rpow_Ici`).
+These bounds let series of point-pair invariants `g_s` be differentiated term by term.
 
 ## References
 
@@ -164,17 +164,6 @@ theorem tendsto_one_sub_sq_mul_deriv_legendreQ_nhdsGT_one {ν : ℂ} (hν : -1 <
 section Decay
 
 variable {ν : ℂ} {t₀ : ℝ}
-
-/-- **Uniform decay of `Q_ν` away from `t = 1`**: for `-1 < re ν` and `1 < t₀`,
-`Q_ν(t) = O(t ^ (-(re ν + 1)))` uniformly on `[t₀, ∞)`. This strengthens
-`Complex.isBigO_legendreQ_rpow_atTop` from a neighbourhood of `∞` to the whole half-line. -/
-theorem isBigO_legendreQ_rpow_Ici (hν : -1 < ν.re) (ht₀ : 1 < t₀) :
-    legendreQ ν =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-(ν.re + 1)) :=
-  (isBigO_legendreQ_rpow_atTop hν).isBigO_principal_Ici_of_continuousOn
-    (fun t ht ↦ (contDiffAt_legendreQ 0 hν (ht₀.trans_le ht)).continuousAt.continuousWithinAt)
-    (fun t ht ↦ (Real.continuousAt_rpow_const _ _
-      (Or.inl (by linarith [ht.out] : (0 : ℝ) < t).ne')).continuousWithinAt)
-    fun t ht ↦ norm_ne_zero_iff.2 (Real.rpow_pos_of_pos (by linarith [ht.out]) _).ne'
 
 /-- **Uniform decay of `Q_ν'`**: for `-1 < re ν` and `1 < t₀`,
 `Q_ν'(t) = O(t ^ (-(re ν + 2)))` uniformly on `[t₀, ∞)`. -/

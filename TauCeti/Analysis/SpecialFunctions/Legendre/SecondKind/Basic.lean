@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
@@ -57,6 +58,7 @@ used for automorphic Green kernels.
 * `Complex.isBigO_legendreQ_rpow_atTop`, `Complex.tendsto_cpow_mul_legendreQ_atTop` — the decay
   `Q_ν(t) = O(t ^ (-(re ν + 1)))` at infinity, and its sharp form
   `t ^ (ν + 1) Q_ν(t) → 2 ^ ν Γ(ν + 1)² / Γ(2ν + 2)`.
+* `Complex.isBigO_legendreQ_rpow_Ici` — the same decay uniformly on `[t₀, ∞)` for every `1 < t₀`.
 * `Complex.tendsto_legendreQ_sub_half_log_div_nhdsGT_one`,
   `Complex.tendsto_legendreQ_sub_legendreQ_zero_nhdsGT_one` — the expansion at `t = 1` with its
   constant term, `Q_ν(t) = ½ log((t + 1) / (t - 1)) - (ψ(ν + 1) - ψ(1)) + o(1)` as `t → 1⁺`,
@@ -1081,5 +1083,18 @@ theorem legendreQ_ode (hν : -1 < ν.re) (ht : 1 < t) :
   simpa using legendreQHG_ode ν (legendreQHG_domain_ofReal ht)
 
 end LegendreEquation
+
+/-! ### Uniform decay on half-lines -/
+
+/-- **Uniform decay of `Q_ν` away from `t = 1`**: for `-1 < re ν` and `1 < t₀`,
+`Q_ν(t) = O(t ^ (-(re ν + 1)))` uniformly on `[t₀, ∞)`. This strengthens
+`Complex.isBigO_legendreQ_rpow_atTop` from a neighbourhood of `∞` to the whole half-line. -/
+theorem isBigO_legendreQ_rpow_Ici {ν : ℂ} {t₀ : ℝ} (hν : -1 < ν.re) (ht₀ : 1 < t₀) :
+    legendreQ ν =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-(ν.re + 1)) :=
+  (isBigO_legendreQ_rpow_atTop hν).isBigO_principal_Ici_of_continuousOn
+    (fun t ht ↦ (contDiffAt_legendreQ 0 hν (ht₀.trans_le ht)).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (Real.continuousAt_rpow_const _ _
+      (Or.inl (by linarith [ht.out] : (0 : ℝ) < t).ne')).continuousWithinAt)
+    fun t ht ↦ norm_ne_zero_iff.2 (Real.rpow_pos_of_pos (by linarith [ht.out]) _).ne'
 
 end Complex
