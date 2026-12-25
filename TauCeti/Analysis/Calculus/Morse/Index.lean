@@ -33,15 +33,16 @@ does not change its negative index, by
 `QuadraticForm.sigNeg_smul_of_pos`.  In particular the convention agrees with the normal
 form in `TauCeti.Analysis.Calculus.Morse.NormalForm`.
 
-The definition is made at every point, not only at a critical point, since the index of the
-Hessian is meaningful there and this keeps regularity and criticality hypotheses on the results
-that use them.  It follows Mathlib's total `sigNeg`, whose value is defined to be zero outside
-finite dimensions; all results interpreting the value as a Morse-theoretic index assume finite
-dimension.  At a nondegenerate critical point the Hessian quadratic form is nondegenerate, so its
-positive and negative indices add to the dimension.  Consequently index zero is equivalent to a
-positive-definite Hessian.  In finite dimensions, full index is equivalent to a negative-definite
-Hessian at every point, with no nondegeneracy hypothesis, and a positive-definite Hessian forces
-index zero at every point.
+The definition is made at every point, not only at a critical point, since the index of the Hessian
+is meaningful there and this keeps regularity and criticality hypotheses on the results that use
+them. It follows Mathlib's total `sigNeg`, whose value is defined to be zero outside finite
+dimensions; most results below that interpret the value as a Morse-theoretic index assume finite
+dimension. At a nondegenerate critical point the Hessian quadratic form is nondegenerate, so its
+positive and negative indices add to the dimension. Consequently index zero is equivalent to a
+positive-definite Hessian. In finite dimensions, full index is equivalent to a negative-definite
+Hessian at every point, with no nondegeneracy hypothesis. A nonnegative, in particular
+positive-definite, Hessian forces index zero at every point, in any dimension (by convention in
+infinite dimensions).
 
 The index depends only on the germ of the function and is invariant under a twice continuously
 differentiable change of coordinates with invertible derivative.  Finally, Sylvester's law of
