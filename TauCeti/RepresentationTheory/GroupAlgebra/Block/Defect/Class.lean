@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.OrderOfElement.PPart.Section
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.CentralCharacter
+import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentCoefficients
 
 /-!
 # Defect classes of blocks
@@ -18,7 +20,9 @@ Let `k` be a field, `G` a finite group, `e_B` a block idempotent of `k[G]` and
 Definition 3.2, p. 17).
 
 Applying `λ_B` to `e_B = ∑_C a_B(C) K_C` gives `∑_C a_B(C) λ_B(K_C) = 1`, so every block with a
-central character has a defect class; over an algebraically closed field every block has one.
+central character has a defect class; over an algebraically closed field every block has one. In
+characteristic `p` a defect class consists of `p`-regular elements, since a central idempotent
+vanishes at the elements of order divisible by `p`.
 
 The definition takes the homomorphism `λ` as an argument, since a central character need not
 exist over a field that does not split `G`.
@@ -32,13 +36,16 @@ exist over a field that does not split `G`.
 * `TauCeti.isDefectClass_iff_ne_zero_and`: `C` is a defect class exactly when both factors
   `a_b(C)` and `φ(K_C)` are nonzero.
 * `TauCeti.isDefectClass_mk_iff`: the condition read at a representative `g` of `C`.
+* `TauCeti.IsDefectClass.mem_pRegularConjClasses`: in characteristic `p`, the defect classes of a
+  central idempotent are `p`-regular.
 * `TauCeti.exists_isDefectClass`: if `φ(b) = 1`, then `b` has a defect class for `φ`.
 * `TauCeti.IsBlockIdempotent.exists_isDefectClass`: over an algebraically closed field, every
   block has a defect class for its central character.
 
 ## References
 
-* A. Martínez, *Modular representation theory of finite groups*, Definition 3.2, p. 17.
+* J. M. Martínez, *Modular representation theory of finite groups*, Definition 3.2, p. 17, and
+  §3.2, p. 19.
 -/
 
 public section
@@ -95,6 +102,17 @@ theorem isDefectClass_mk_iff {φ : Subalgebra.center k (MonoidAlgebra k G) →�
     IsDefectClass φ b (ConjClasses.mk g) ↔
       (b : MonoidAlgebra k G).coeff g * φ (classSumCenter (ConjClasses.mk g)) ≠ 0 := by
   rw [isDefectClass_iff, classSumBasis_repr_apply, centerToConjClasses_mk]
+
+/-- **Defect classes are `p`-regular** (Martínez, §3.2, p. 19): over a field of characteristic `p`,
+the elements of a defect class of a central idempotent, for instance of a block idempotent, have
+order prime to `p`. -/
+theorem IsDefectClass.mem_pRegularConjClasses {p : ℕ} [Fact p.Prime] [CharP k p]
+    {φ : Subalgebra.center k (MonoidAlgebra k G) →ₐ[k] k}
+    {b : Subalgebra.center k (MonoidAlgebra k G)} (hb : IsIdempotentElem b) {C : ConjClasses G}
+    (h : IsDefectClass φ b C) : C ∈ pRegularConjClasses p G := by
+  obtain ⟨g, rfl⟩ := ConjClasses.mk_surjective C
+  rw [mk_mem_pRegularConjClasses_iff, Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Fact.out]
+  exact fun hg ↦ h.coeff_ne_zero (hb.coeff_eq_zero_of_dvd_orderOf (by simp) hg)
 
 /-- **Defect classes exist.** If `φ(b) = 1`, for instance for a block idempotent `b` and its
 central character `φ`, then `b` has a defect class for `φ`: applying `φ` to
