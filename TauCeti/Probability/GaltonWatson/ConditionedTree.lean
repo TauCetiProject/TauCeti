@@ -166,11 +166,8 @@ theorem sizeConditionedLaw_eq_one_of_forall {ν : Measure ℕ} [IsProbabilityMea
     (hn : bgwLaw ν {T : TauCeti.LocallyFiniteTree | T.vertexCount = n} ≠ 0)
     {s : Set (TauCeti.PlaneTree Unit)} (hs : ∀ t, t.size = n → t ∈ s) :
     ν.sizeConditionedLaw n s = 1 := by
-  have hprob : ν.sizeConditionedLaw n Set.univ = 1 := by
-    have := cond_isProbabilityMeasure hn
-    rw [← Set.preimage_univ (f := TauCeti.PlaneTree.toLocallyFinite),
-      ← map_apply measurable_from_top .univ, map_toLocallyFinite_sizeConditionedLaw, measure_univ]
-  rw [← hprob]
+  have := (isProbabilityMeasure_sizeConditionedLaw_iff ν).2 hn
+  rw [← measure_univ (μ := ν.sizeConditionedLaw n)]
   exact measure_congr ((ae_size_eq_sizeConditionedLaw ν n).mono fun t ht ↦ by simp [hs t ht])
 
 /-- An integral against `n` independent numbers of law `ν` conditioned on adding up to `n - 1`, as
