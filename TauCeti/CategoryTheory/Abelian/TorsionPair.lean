@@ -153,7 +153,7 @@ theorem shortExact_counit_unit (h : TorsionPair T F) {R : C ⥤ T.FullSubcategor
   have hi : T.isColocal i := hS.exact.isColocal_f (h.rightOrthogonal_eq.ge _ hB)
   have hp : F.isLocal p := hS.exact.isLocal_g (h.leftOrthogonal_eq.ge _ hA)
   have hc : T.isColocal (adj.counit.app X) := fun Y hY ↦
-    (T.fullyFaithfulι.homEquiv.symm.trans (adj.homEquiv ⟨Y, hY⟩ X).symm).bijective
+    ObjectProperty.isColocal_adj_counit_app adj X Y ⟨⟨Y, hY⟩, rfl⟩
   -- The counit factors through `i` by an isomorphism.
   obtain ⟨l, hl : l ≫ i = adj.counit.app X⟩ := (hi _ (R.obj X).property).2 (adj.counit.app X)
   have : IsIso l := (T.isColocal_iff_isIso l (R.obj X).property hA).1
