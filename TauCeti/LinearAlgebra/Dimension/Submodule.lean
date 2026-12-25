@@ -58,9 +58,10 @@ does not enlarge the kernel. Conjugating an endomorphism by a linear equivalence
 dimension of its kernel, and a linear equivalence preserves a finite rank across universes
 (`LinearEquiv.rank_eq_natCast_iff`).
 The kernel of a surjection from a finite-dimensional space has dimension the difference of the
-dimensions, an endomorphism of a finite-dimensional space has kernel and cokernel of the same
-dimension, and the preimage of a submodule `p` inside another submodule `q` has the same
-`finrank` as the intersection `p ⊓ q` (`Submodule.finrank_comap_subtype`). The preimage of a
+dimensions, an endomorphism of a finite module over a ring with the rank–nullity property has
+kernel and cokernel of the same `finrank`, and the preimage of a submodule `p` inside another
+submodule `q` has the same `finrank` as the intersection `p ⊓ q`
+(`Submodule.finrank_comap_subtype`). The preimage of a
 finite-dimensional subspace `p` under a map `f` with finite-dimensional kernel has dimension
 `dim (range f ⊓ p) + dim (ker f)` (`LinearMap.finrank_comap`). An `R`-submodule of
 rank less than `ℵ₀` has finite-dimensional `K`-span over any division ring `K` receiving `R`
@@ -480,7 +481,7 @@ theorem exists_map_proj_comp_eq_top_of_rank_quotient_lt (W : Submodule 𝕜 E) {
     simp [Φ, hx, inv_mul_cancel_right₀ (hv i)]
   have hle := LinearMap.lift_rank_le_of_surjective (W.liftQ Φ hWΦ)
     (by rwa [← LinearMap.range_eq_top, range_liftQ, LinearMap.range_eq_top])
-  rw [rank_fun', Cardinal.lift_natCast, Cardinal.nat_le_lift_iff] at hle
+  rw [rank_fun', Cardinal.lift_natCast, Cardinal.natCast_le_lift_iff] at hle
   exact hle.not_gt hW
 
 end DivisionRing
@@ -530,8 +531,8 @@ theorem rank_quotient_comap_le_of_le [Ring 𝕜] {M : Type u} {N : Type v}
     [AddCommGroup M] [Module 𝕜 M] [AddCommGroup N] [Module 𝕜 N]
     {p : Submodule 𝕜 N} {n : ℕ} (hp : Module.rank 𝕜 (N ⧸ p) ≤ n) (f : M →ₗ[𝕜] N) :
     Module.rank 𝕜 (M ⧸ p.comap f) ≤ n :=
-  Cardinal.lift_le_nat_iff.mp ((p.lift_rank_quotient_comap_le f).trans
-    (Cardinal.lift_le_nat_iff.mpr hp))
+  Cardinal.lift_le_natCast_iff.mp ((p.lift_rank_quotient_comap_le f).trans
+    (Cardinal.lift_le_natCast_iff.mpr hp))
 
 /-- A submodule of rank greater than `n` contains a nonzero vector of the kernel of every linear
 map `f` of rank at most `n`. -/
@@ -541,7 +542,7 @@ theorem exists_mem_ker_ne_zero_of_rank_lt [Ring 𝕜] {M : Type u} {N : Type v}
     ∃ x ∈ V, x ∈ LinearMap.ker f ∧ x ≠ 0 := by
   by_contra! h
   have hle := (lift_rank_le_of_disjoint_ker (disjoint_def.mpr h)).trans (Cardinal.lift_le.mpr hf)
-  rw [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] at hle
+  rw [Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] at hle
   exact hle.not_gt hV
 
 /-- A submodule of `finrank` at least two contains two linearly independent vectors. -/
@@ -655,10 +656,11 @@ theorem finrank_ker_eq_sub_of_surjective {K : Type*} {M : Type v} {N : Type*} [R
   rw [(f.quotKerEquivOfSurjective hf).finrank_eq] at h
   omega
 
-/-- An endomorphism of a finite-dimensional vector space has kernel and cokernel of the same
-dimension. -/
-theorem finrank_quotient_range_eq_finrank_ker {K V : Type*} [DivisionRing K] [AddCommGroup V]
-    [Module K V] [FiniteDimensional K V] (T : V →ₗ[K] V) :
+/-- An endomorphism of a finite module over a ring with the rank–nullity property, such as a
+division ring or a commutative domain, has kernel and cokernel of the same `finrank`. -/
+theorem finrank_quotient_range_eq_finrank_ker {K : Type*} {V : Type v} [Ring K]
+    [HasRankNullity.{v} K] [StrongRankCondition K] [AddCommGroup V] [Module K V]
+    [Module.Finite K V] (T : V →ₗ[K] V) :
     Module.finrank K (V ⧸ range T) = Module.finrank K (ker T) := by
   have h₁ := Submodule.finrank_quotient_add_finrank (range T)
   have h₂ := T.finrank_range_add_finrank_ker
@@ -725,7 +727,7 @@ theorem finrank_ker_conj {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Mod
 theorem rank_eq_natCast_iff {R : Type*} {M : Type u} {N : Type v} [Semiring R]
     [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N) {k : ℕ} :
     Module.rank R M = k ↔ Module.rank R N = k := by
-  rw [← Cardinal.lift_eq_nat_iff.{u, v}, e.lift_rank_eq, Cardinal.lift_eq_nat_iff]
+  rw [← Cardinal.lift_eq_natCast_iff.{u, v}, e.lift_rank_eq, Cardinal.lift_eq_natCast_iff]
 
 end LinearEquiv
 

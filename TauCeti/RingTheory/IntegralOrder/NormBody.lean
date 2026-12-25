@@ -16,6 +16,7 @@ import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.MeasureTheory.Group.GeometryOfNumbers
+import TauCeti.RingTheory.Discriminant.Equiv
 import TauCeti.RingTheory.NormTrace.BaseChange
 
 /-!
@@ -361,7 +362,7 @@ theorem regularNormBodyVolume_ne_top [Fintype ι] (b : Basis ι ℚ D) :
       simpa [Algebra.smul_def, u] using hz
     rw [hz']
     simp only [c, Basis.unitsSMul_apply, Basis.repr_unitsSMul, Units.smul_def, smul_mul_assoc,
-      mul_smul_comm, map_smul, Finsupp.smul_apply, smul_eq_mul, Units.mul_inv_cancel_left]
+      mul_smul_comm, map_smul, smul_apply, smul_eq_mul, Units.mul_inv_cancel_left]
   rw [b.regularNormBodyVolume_eq_det_mul c]
   exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top
     (ne_top_of_le_ne_top (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)
@@ -412,12 +413,7 @@ theorem _root_.AlgEquiv.regularNormBodyInvariant_congr {E : Type*} [DivisionRing
     regularNormBodyInvariant D = regularNormBodyInvariant E := by
   let b := Module.finBasis ℚ D
   have hdiscr : Algebra.regularDiscr ℚ (b.map e.toLinearEquiv) = Algebra.regularDiscr ℚ b := by
-    rw [Basis.coe_map, Algebra.regularDiscr_def, Algebra.regularDiscr_def]
-    congr 1
-    ext i j
-    simp only [Matrix.of_apply, Function.comp_apply, AlgEquiv.toLinearEquiv_apply]
-    exact Algebra.regularTraceForm_algHom_apply e.toAlgHom e.injective
-      e.toLinearEquiv.finrank_eq (b i) (b j)
+    simpa only [Basis.coe_map, AlgEquiv.coe_toLinearEquiv] using Algebra.regularDiscr_algEquiv e b
   rw [b.regularNormBodyInvariant_eq, (b.map e.toLinearEquiv).regularNormBodyInvariant_eq,
     hdiscr, Basis.regularNormBodyVolume_map]
 

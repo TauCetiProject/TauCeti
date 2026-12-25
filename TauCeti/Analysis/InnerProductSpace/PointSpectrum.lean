@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Semisimple
 public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.FunctionalCalculus
+public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
@@ -517,6 +518,13 @@ theorem finrank_pointSpectralSubspace_Iio_eq_add [FiniteDimensional 𝕜 E] {a b
   rw [← finrank_pointSpectralSubspace_union, Set.Iio_union_Ico_eq_Iio hab]
   exact Set.disjoint_left.mpr fun _ hx hx' ↦ (Set.mem_Iio.mp hx).not_ge hx'.1
 
+/-- Over `ℝ`, the point-spectral subspace selected by `[0, ∞)` is the sum
+`Module.End.nonnegEigenspaces` of the eigenspaces with non-negative eigenvalue, which is defined
+over any ordered ring. -/
+theorem pointSpectralSubspace_Ici_zero {M : Type*} [AddCommGroup M] [Module ℝ M]
+    (f : Module.End ℝ M) : f.pointSpectralSubspace (Set.Ici 0) = nonnegEigenspaces f := by
+  simp [pointSpectralSubspace_eq_iSup, nonnegEigenspaces_def]
+
 end Module.End
 
 /-! ### Symmetric operators -/
@@ -832,19 +840,17 @@ namespace LinearMap.IsSymmetric
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   {T : Module.End 𝕜 E} {U : Submodule 𝕜 E} [FiniteDimensional 𝕜 U] {c r : ℝ}
 
-/-- `‖T x - c x‖²` and `‖x‖²` in an ordered eigenbasis of a symmetric `T`. -/
+/-- `‖T x - c x‖²` in an ordered eigenbasis of a symmetric `T`. -/
 private theorem sq_norm_apply_sub_smul_eq_sum [FiniteDimensional 𝕜 E] (hT : T.IsSymmetric) (c : ℝ)
     (x : E) :
     ‖T x - (c : 𝕜) • x‖ ^ 2 = ∑ i, (hT.eigenvalues rfl i - c) ^ 2 *
-      ‖(hT.eigenvectorBasis rfl).repr x i‖ ^ 2 ∧
-    ‖x‖ ^ 2 = ∑ i, ‖(hT.eigenvectorBasis rfl).repr x i‖ ^ 2 := by
+      ‖(hT.eigenvectorBasis rfl).repr x i‖ ^ 2 := by
   have hw (i) : (T - (c : 𝕜) • LinearMap.id : E →ₗ[𝕜] E) (hT.eigenvectorBasis rfl i) =
       ((hT.eigenvalues rfl i - c : ℝ) : 𝕜) • hT.eigenvectorBasis rfl i := by
     simp [sub_smul]
   have h := LinearMap.sq_norm_apply_eq_sum_of_eigenbasis _ _ hw x
   simp only [RCLike.norm_ofReal, sq_abs] at h
-  refine ⟨by simpa using h, ?_⟩
-  rw [← (hT.eigenvectorBasis rfl).repr.norm_map, EuclideanSpace.norm_sq_eq]
+  simpa using h
 
 /-- **Norm bound from point spectrum.** If `U` is a finite-dimensional subspace invariant under a
 symmetric operator `T`, and every eigenvalue of `T` on `U` lies within `r` of `c`, then
@@ -858,7 +864,8 @@ theorem norm_apply_sub_smul_le_of_pointSpectrumIn (hT : T.IsSymmetric) (hU : ∀
   generalize (⟨x, hxU⟩ : U) = x
   have hev (i) : |hB.eigenvalues rfl i - c| ≤ r := by
     simpa [Real.dist_eq] using h (hT.eigenvalues_restrict_mem hU i)
-  obtain ⟨hTx, hx⟩ := hB.sq_norm_apply_sub_smul_eq_sum c x
+  have hTx := hB.sq_norm_apply_sub_smul_eq_sum c x
+  have hx := (hB.eigenvectorBasis rfl).norm_sq_eq_sum_sq_norm_repr x
   -- Without eigenvalues the space is trivial; otherwise `r ≥ 0`.
   have hr : 0 ≤ r * ‖x‖ := by
     rcases isEmpty_or_nonempty (Fin (Module.finrank 𝕜 U)) with hι | hι
@@ -885,7 +892,8 @@ theorem mul_norm_le_norm_apply_sub_smul_of_pointSpectrumIn (hT : T.IsSymmetric)
   generalize (⟨x, hxU⟩ : U) = x
   have hev (i) : r ≤ |hB.eigenvalues rfl i - c| := by
     simpa [Real.dist_eq] using h (hT.eigenvalues_restrict_mem hU i)
-  obtain ⟨hTx, hx⟩ := hB.sq_norm_apply_sub_smul_eq_sum c x
+  have hTx := hB.sq_norm_apply_sub_smul_eq_sum c x
+  have hx := (hB.eigenvectorBasis rfl).norm_sq_eq_sum_sq_norm_repr x
   refine (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).mp ?_
   rw [hTx, mul_pow, hx, Finset.mul_sum]
   refine Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)

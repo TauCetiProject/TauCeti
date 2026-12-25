@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Basic
 
 /-!
@@ -83,7 +83,7 @@ theorem W1p.lipschitzChartTrace_comp_snd_ae_of_continuousOn (hp : p ≠ (∞ : �
   simp only [mem_ofPred_eq, not_imp] at hx
   have hximage : x ∈ (fun y ↦ e.symm (normalGraphEmbedding phi y)) ''
       (normalGraphEmbedding phi ⁻¹' normalCylinder a b) := by
-    rw [h.image_boundaryParametrization]
+    rw [h.toIsLipschitzChart.image_boundaryParametrization]
     exact hx.1
   obtain ⟨y, _, rfl⟩ := hximage
   refine ⟨y, ?_, rfl⟩

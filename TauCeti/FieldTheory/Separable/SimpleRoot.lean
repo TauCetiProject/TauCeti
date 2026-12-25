@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-public import Mathlib.FieldTheory.Separable
-import Mathlib.FieldTheory.SeparableDegree
+public import Mathlib.FieldTheory.SeparableClosure
+import Mathlib.FieldTheory.PurelyInseparable.Basic
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # Simple roots and separability
@@ -24,8 +25,14 @@ Conversely, if `y` is separable over `K` in any `K`-algebra `L`, then `minpoly�
 particular, any separable multiple root of a nonzero polynomial of degree at most three lies in the
 base field.
 
+The minimal polynomial of an inseparable element has multiple roots, but all its roots, in any
+nontrivial commutative `K`-algebra, have the same multiplicity: for `p` irreducible over `K` it is
+`deg p / deg_s p`, where `deg_s p` is the number of distinct roots of `p` in a splitting field. For
+`p = minpoly K a` this is the inseparable degree `[K(a) : K]_i`.
+
 ## Main results
 
+* `Polynomial.Separable.rootMultiplicity_eq_one`: every root of a separable polynomial is simple.
 * `TauCeti.isSeparable_of_aeval_derivative_ne_zero`: a simple root of a polynomial is separable.
 * `TauCeti.isSeparable_iff_aeval_derivative_minpoly_ne_zero`: in a domain, an element is separable
   if and only if the derivative of its minimal polynomial does not vanish at it.
@@ -39,6 +46,10 @@ base field.
   one of its minimal polynomial.
 * `TauCeti.rootMultiplicity_map_minpoly_eq_one_iff`: in a commutative domain over a field, an
   element is separable if and only if it is a root of multiplicity one of its minimal polynomial.
+* `Irreducible.rootMultiplicity_map_mul_natSepDegree`: every root of an irreducible polynomial `p`
+  has multiplicity `deg p / deg_s p`.
+* `TauCeti.rootMultiplicity_map_minpoly_eq_finInsepDegree`: every root of the minimal polynomial of
+  `a` over `K` has multiplicity `[K(a) : K]_i`.
 -/
 
 public section
@@ -87,6 +98,28 @@ theorem algebra_isSeparable_of_aeval_derivative_ne_zero {K L : Type*} [Field K] 
 
 end TauCeti
 
+/-- **A root of a separable polynomial is simple.** -/
+theorem Polynomial.Separable.rootMultiplicity_eq_one {R : Type*} [CommRing R] [Nontrivial R]
+    {p : R[X]} (hp : p.Separable) {x : R} (hx : p.IsRoot x) : p.rootMultiplicity x = 1 :=
+  le_antisymm (rootMultiplicity_le_one_of_separable hp x) ((rootMultiplicity_pos hp.ne_zero).2 hx)
+
+/-- **The roots of an irreducible polynomial all have the same multiplicity**: if `p` is irreducible
+over `K` and `x` is a root of `p` in a nontrivial commutative `K`-algebra, then the multiplicity of
+`x` times the separable degree of `p`, the number of its distinct roots in a splitting field, is the
+degree of `p`. -/
+theorem Irreducible.rootMultiplicity_map_mul_natSepDegree {K L : Type*} [Field K]
+    [CommRing L] [Nontrivial L] [Algebra K L] {p : K[X]} (hp : Irreducible p) {x : L}
+    (hx : aeval x p = 0) :
+    (p.map (algebraMap K L)).rootMultiplicity x * p.natSepDegree = p.natDegree := by
+  obtain ⟨q, _⟩ := ExpChar.exists K
+  have : ExpChar L q := expChar_of_injective_algebraMap (algebraMap K L).injective q
+  -- Write `p = g(t ^ q ^ n)` with `g` separable: `x ^ q ^ n` is a simple root of `g`.
+  obtain ⟨g, hg, n, rfl⟩ := hp.hasSeparableContraction q
+  have hx' : (g.map (algebraMap K L)).IsRoot (x ^ q ^ n) := by
+    rwa [IsRoot, eval_map_algebraMap, ← expand_aeval]
+  rw [map_expand, rootMultiplicity_expand_pow, hg.map.rootMultiplicity_eq_one hx', mul_one,
+    natSepDegree_expand, hg.natSepDegree_eq_natDegree, natDegree_expand, mul_comm]
+
 namespace IsSeparable
 
 /-- **Double roots of a separable element**: if `y` is separable over `K`, then the square of its
@@ -102,13 +135,10 @@ theorem minpoly_sq_dvd_iff {K L : Type*} [Field K] [Ring L] [Algebra K L] {p : K
   · obtain ⟨g, rfl⟩ := minpoly.dvd K y hp
     -- Since `minpoly K y` is separable, `minpoly′(y)` is a unit in `L`;
     -- differentiating `p = minpoly · g` at `y` forces `g(y) = 0`.
-    obtain ⟨a, b, hab⟩ := hy
-    have hunit : aeval y b * aeval y (derivative (minpoly K y)) = 1 := by
-      simpa [minpoly.aeval] using congrArg (aeval y) hab
     have hmul : aeval y (derivative (minpoly K y)) * aeval y g = 0 := by
       simpa [derivative_mul, minpoly.aeval] using hd
-    have hg0 : aeval y g = 0 := by
-      rw [← one_mul (aeval y g), ← hunit, mul_assoc, hmul, mul_zero]
+    have hg0 : aeval y g = 0 :=
+      ((isUnit_aeval_of_isCoprime (minpoly.aeval K y) hy).mul_right_eq_zero).1 hmul
     rw [sq]
     exact mul_dvd_mul_left _ (minpoly.dvd K y hg0)
 
@@ -153,5 +183,25 @@ theorem rootMultiplicity_map_minpoly_eq_one_iff {K L : Type*} [Field K] [CommRin
   rw [one_lt_rootMultiplicity_iff_isRoot hne, not_and] at hnotgt
   refine isSeparable_of_aeval_derivative_ne_zero (minpoly.aeval K y) ?_
   simpa [IsRoot, derivative_map, eval_map_algebraMap] using hnotgt hroot
+
+/-- **The roots of a minimal polynomial have multiplicity the inseparable degree**: every root of
+the minimal polynomial of `a` over `K`, in any nontrivial commutative `K`-algebra, has multiplicity
+`[K⟮a⟯ : K]_i`. If `a` is not integral over `K`, both sides are zero. -/
+theorem rootMultiplicity_map_minpoly_eq_finInsepDegree {K E L : Type*} [Field K] [Field E]
+    [Algebra K E] [CommRing L] [Nontrivial L] [Algebra K L] {a : E} {x : L}
+    (hx : aeval x (minpoly K a) = 0) :
+    ((minpoly K a).map (algebraMap K L)).rootMultiplicity x = Field.finInsepDegree K K⟮a⟯ := by
+  by_cases ha : IsIntegral K a
+  · have h := Field.finSepDegree_mul_finInsepDegree K K⟮a⟯
+    rw [IntermediateField.finSepDegree_adjoin_simple_eq_natSepDegree K E ha.isAlgebraic,
+      IntermediateField.adjoin.finrank ha,
+      ← (minpoly.irreducible ha).rootMultiplicity_map_mul_natSepDegree hx, mul_comm] at h
+    exact (Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero ((natSepDegree_ne_zero_iff _).2
+      (minpoly.natDegree_pos ha).ne')) h).symm
+  · -- `K⟮a⟯` is not algebraic over `K`, so it has infinite degree over the separable closure.
+    rw [minpoly.eq_zero ha, Polynomial.map_zero, rootMultiplicity_zero, Field.finInsepDegree]
+    refine (Module.finrank_of_infinite_dimensional fun _ ↦ ha ?_).symm
+    have := Algebra.IsAlgebraic.trans K (separableClosure K K⟮a⟯) K⟮a⟯
+    exact (IntermediateField.AdjoinSimple.isIntegral_gen K a).1 (Algebra.IsIntegral.isIntegral _)
 
 end TauCeti

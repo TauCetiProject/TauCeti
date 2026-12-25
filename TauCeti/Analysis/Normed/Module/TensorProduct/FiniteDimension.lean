@@ -26,6 +26,10 @@ of `E ⊗ F*`: the pairing `⟨φ ⊗ w, v ⊗ ℓ⟩ = φ v * ℓ w` is a conti
 Bases `b` of `E` and `c` of `F` give the basis `b i ⊗ c j` of `ProjectiveTensor 𝕜 E F`
 (`TauCeti.ProjectiveTensor.basis`).
 
+For APIs on the algebraic tensor product itself, `open scoped TensorProduct.Norms.Projective`
+transports the projective norm to `E ⊗[𝕜] F` when `E` is finite-dimensional. This scope
+keeps the choice separate from the tensor product norm for inner product spaces.
+
 ## References
 
 * R. A. Ryan, *Introduction to Tensor Products of Banach Spaces*, Springer, 2002, §§2.1, 3.1.
@@ -136,6 +140,17 @@ theorem ProjectiveTensor.basis_apply (b : Module.Basis ι 𝕜 E) (c : Module.Ba
     (k : ι × κ) : ProjectiveTensor.basis b c k = ProjectiveTensor.mk (b k.1 ⊗ₜ[𝕜] c k.2) := by
   rw [ProjectiveTensor.basis, Module.Basis.map_apply, Module.Basis.tensorProduct_apply,
     ProjectiveTensor.linearEquiv_symm_apply]
+
+/-- The coordinate of a pure tensor `x ⊗ y` in `ProjectiveTensor.basis b c` at `(i, j)` is the
+product of the coordinates of `x` in `b` at `i` and of `y` in `c` at `j`. -/
+@[simp]
+theorem ProjectiveTensor.basis_repr_mk_tmul (b : Module.Basis ι 𝕜 E) (c : Module.Basis κ 𝕜 F)
+    (x : E) (y : F) (k : ι × κ) :
+    (ProjectiveTensor.basis b c).repr (ProjectiveTensor.mk (x ⊗ₜ[𝕜] y)) k =
+      b.repr x k.1 * c.repr y k.2 := by
+  simp only [ProjectiveTensor.basis, Module.Basis.map_repr, LinearEquiv.trans_apply,
+    LinearEquiv.symm_symm, ProjectiveTensor.linearEquiv_apply]
+  rw [← Prod.mk.eta (p := k), Module.Basis.tensorProduct_repr_tmul_apply, smul_eq_mul, mul_comm]
 
 end Basis
 
@@ -261,3 +276,33 @@ end DualTensorEquiv
 end ProjectiveTensor
 
 end TauCeti
+
+namespace TensorProduct
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The projective norm on the algebraic tensor product. Opt in with
+`open scoped TensorProduct.Norms.Projective` when an API requires the unwrapped carrier. -/
+noncomputable abbrev projectiveNormedAddCommGroup : NormedAddCommGroup (E ⊗[𝕜] F) :=
+  NormedAddCommGroup.induced _ _ (TauCeti.ProjectiveTensor.linearEquiv 𝕜 E F).symm
+    (TauCeti.ProjectiveTensor.linearEquiv 𝕜 E F).symm.injective
+
+attribute [local instance] projectiveNormedAddCommGroup
+
+/-- Scalar multiplication for the projective norm on the algebraic tensor product. -/
+noncomputable abbrev projectiveNormedSpace : NormedSpace 𝕜 (E ⊗[𝕜] F) :=
+  NormedSpace.induced 𝕜 _ _ (TauCeti.ProjectiveTensor.linearEquiv 𝕜 E F).symm
+
+namespace Norms.Projective
+attribute [scoped instance] projectiveNormedAddCommGroup projectiveNormedSpace
+end Norms.Projective
+
+/-- The induced norm is the projective seminorm. -/
+theorem projective_norm_def (x : E ⊗[𝕜] F) : ‖x‖ = projectiveSeminorm 𝕜 E F x :=
+  -- The induced norm is the norm of the image under the inverse linear equivalence.
+  (TauCeti.ProjectiveTensor.norm_def
+    ((TauCeti.ProjectiveTensor.linearEquiv 𝕜 E F).symm x)).trans (by simp)
+
+end TensorProduct

@@ -38,14 +38,26 @@ particular, a map on a convex set whose derivative stays within `c < 1` of the i
 injective there, with invertible differential
 (`Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le`).
 
-Combining the last two facts, a zero at which a continuous field of operators `D` is invertible
-persists: every map whose derivative stays close to `D` on a small ball around `x`, and which
-nearly vanishes at `x`, has a unique zero in the ball, with invertible derivative and at distance
-linear in its value at `x` (`ContinuousLinearMap.IsInvertible.exists_eq_zero_perturbation`).
+By the mean value inequality and the location of a unique zero
+(`ApproximatesLinearOn.exists_eq_zero_of_two_mul_norm_le`), a zero at which a continuous field of
+operators `D` is invertible persists: every map whose derivative stays close to `D` on a small
+ball around `x`, and which nearly vanishes at `x`, has a unique zero in the ball, with invertible
+derivative and at distance linear in its value at `x`
+(`ContinuousLinearMap.IsInvertible.exists_eq_zero_perturbation`).
+
+For a map approximating the identity, every constant `c < 1` satisfies the smallness condition of
+the inverse function theorem (`TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm`).
 
 Maps approximating a linear equivalence `L` on one ball with one constant below `‖L⁻¹‖⁻¹` have
 targets containing one common ball around any point near their values at the centre
 (`TauCeti.exists_ball_subset_toOpenPartialHomeomorph_target`).
+
+A map approximating a product `A × B` of continuous linear maps with constant `ε` has error
+bounded by `ε (‖x‖ + ‖y‖)` on a difference `(x, y)`
+(`ApproximatesLinearOn.norm_sub_sub_prodMap_le`). So its first component is Lipschitz with
+constant `‖A‖ + ε` in the first variable and `ε` in the second
+(`ApproximatesLinearOn.norm_fst_sub_le`), and its second component is `B` up to an
+`ε`-Lipschitz error (`ApproximatesLinearOn.norm_snd_sub_sub_le`).
 
 If the derivative of a function `g` is approximated by a bilinear map `L` on a convex set, a
 critical point `y` of `g` in that set has a value within `(‖L‖ + κ) / 2 * ‖y - x‖ ^ 2` of that at
@@ -206,6 +218,53 @@ theorem norm_sub_le_of_fderiv_eq_zero [IsRCLikeNormedField 𝕜] [NormedSpace �
     (right_mem_Icc.2 zero_le_one)
   simpa [norm_sub_rev (g y), norm_sub_rev x y, sq] using this
 
+/-! ### Maps approximating a product map -/
+
+section ProdMap
+
+variable {E₁ E₂ F₁ F₂ : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁]
+  [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+  [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] {f : E₁ × E₂ → F₁ × F₂} {A : E₁ →L[𝕜] F₁}
+  {B : E₂ →L[𝕜] F₂} {s : Set (E₁ × E₂)} {ε : ℝ≥0} {p q : E₁ × E₂}
+
+/-- If `f` approximates `A × B` with constant `ε` on `s`, then the error
+`f p - f q - (A × B) (p - q)` is at most `ε` times the sum of the norms of the two components
+of `p - q`. -/
+theorem norm_sub_sub_prodMap_le (h : ApproximatesLinearOn f (A.prodMap B) s ε) (hp : p ∈ s)
+    (hq : q ∈ s) : ‖f p - f q - A.prodMap B (p - q)‖ ≤ ε * (‖p.1 - q.1‖ + ‖p.2 - q.2‖) :=
+  (h p hp q hq).trans (mul_le_mul_of_nonneg_left ((Prod.norm_def _).le.trans
+    (max_le_add_of_nonneg (norm_nonneg _) (norm_nonneg _))) ε.coe_nonneg)
+
+/-- If `f` approximates `A × B` with constant `ε` on `s`, then on `s` the first component of `f`
+is Lipschitz with constant `‖A‖ + ε` in the first variable, up to an `ε`-Lipschitz dependence on
+the second variable. -/
+theorem norm_fst_sub_le (h : ApproximatesLinearOn f (A.prodMap B) s ε) (hp : p ∈ s)
+    (hq : q ∈ s) :
+    ‖(f p).1 - (f q).1‖ ≤ (‖A‖₊ + ε : ℝ≥0) * ‖p.1 - q.1‖ + ε * ‖p.2 - q.2‖ := by
+  have heq : (f p).1 - (f q).1 = (f p - f q - A.prodMap B (p - q)).1 + A (p.1 - q.1) := by
+    simp
+  calc ‖(f p).1 - (f q).1‖
+      ≤ ‖f p - f q - A.prodMap B (p - q)‖ + ‖A‖ * ‖p.1 - q.1‖ := by
+        rw [heq]
+        exact (norm_add_le _ _).trans (add_le_add (norm_fst_le _) (A.le_opNorm _))
+    _ ≤ ε * (‖p.1 - q.1‖ + ‖p.2 - q.2‖) + ‖A‖ * ‖p.1 - q.1‖ := by
+        gcongr
+        exact h.norm_sub_sub_prodMap_le hp hq
+    _ = (‖A‖₊ + ε : ℝ≥0) * ‖p.1 - q.1‖ + ε * ‖p.2 - q.2‖ := by
+        push_cast
+        ring
+
+/-- If `f` approximates `A × B` with constant `ε` on `s`, then on `s` the second component of `f`
+is `B` up to an `ε`-Lipschitz error. -/
+theorem norm_snd_sub_sub_le (h : ApproximatesLinearOn f (A.prodMap B) s ε) (hp : p ∈ s)
+    (hq : q ∈ s) : ‖(f p).2 - (f q).2 - B (p.2 - q.2)‖ ≤ ε * (‖p.1 - q.1‖ + ‖p.2 - q.2‖) := by
+  have heq : (f p).2 - (f q).2 - B (p.2 - q.2) = (f p - f q - A.prodMap B (p - q)).2 := by
+    simp
+  rw [heq]
+  exact (norm_snd_le _).trans (h.norm_sub_sub_prodMap_le hp hq)
+
+end ProdMap
+
 /-! ### Straightening a map along a continuous linear operator -/
 
 section Straightening
@@ -276,6 +335,20 @@ end Straightening
 
 end ApproximatesLinearOn
 
+namespace TauCeti
+
+/-- Any constant below `1` is admissible in the inverse function theorem
+(`ApproximatesLinearOn.injOn`, `ApproximatesLinearOn.surjective`) for a map approximating the
+identity. -/
+theorem subsingleton_or_lt_inv_nnNorm_refl_symm {𝕜 E : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {c : ℝ≥0} (hc : c < 1) :
+    Subsingleton E ∨ c < ‖((ContinuousLinearEquiv.refl 𝕜 E).symm : E →L[𝕜] E)‖₊⁻¹ :=
+  (subsingleton_or_nontrivial E).imp id fun (_ : Nontrivial E) ↦ by
+    rwa [ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.coe_refl,
+      ContinuousLinearMap.nnNorm_id, inv_one]
+
+end TauCeti
+
 /-- **A map with a derivative within a convex set close to a linear map admitting a continuous
 linear left inverse is injective there.**
 If `P` is a continuous linear left inverse of `A` and a derivative `h'` of `h` within a convex set
@@ -302,9 +375,8 @@ theorem Convex.injOn_and_injective_of_norm_hasFDerivWithin_sub_le {𝕜 E F : Ty
       simpa using hS.norm_image_sub_le_of_norm_hasFDerivWithin_le' (f := fun v => P (h v))
         (fun v hv => P.hasFDerivAt.comp_hasFDerivWithinAt v (hh v hv))
         (fun v hv => (hclose v hv).trans_eq (by simp)) hy hx
-    refine InjOn.of_comp (g := ⇑P) <| happ.injOn <|
-      (subsingleton_or_nontrivial E).imp id fun (_ : Nontrivial E) ↦ ?_
-    simpa [ContinuousLinearMap.nnNorm_id] using NNReal.half_lt_self one_ne_zero
+    exact InjOn.of_comp (g := ⇑P) <| happ.injOn <|
+      TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm (NNReal.half_lt_self one_ne_zero)
   · -- `P ∘ h' u - id` sends `w` to `-w` and has norm at most `1 / 2`, so `w = 0`.
     have h1 := (P.comp (h' u) - ContinuousLinearMap.id 𝕜 E).le_of_opNorm_le (hclose u hu) w
     have hw' : (P.comp (h' u) - ContinuousLinearMap.id 𝕜 E) w = -w := by simp [hw]
@@ -342,7 +414,8 @@ theorem Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le {E : Type*}
     hS.approximatesLinearOn_of_nnnorm_fderiv_sub_le hd fun p hp ↦ by
       rw [← NNReal.coe_le_coe, coe_nnNorm]
       exact (hb p hp).trans (Real.le_coe_toNNReal c)
-  refine ⟨happ.injOn (Or.inr (by simpa using hc1)), fun p hp ↦ ?_⟩
+  refine ⟨happ.injOn (TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm hc1),
+    fun p hp ↦ ?_⟩
   refine ContinuousLinearMap.isInvertible_of_norm_sub_lt (ContinuousLinearEquiv.refl ℝ E) ?_
   rw [← NNReal.coe_lt_coe]
   simpa [ContinuousLinearMap.norm_id] using (hb p hp).trans_lt hc

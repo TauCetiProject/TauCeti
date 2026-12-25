@@ -9,10 +9,12 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -53,10 +55,29 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   nonvanishing determinant is a continuous family in `GL n K`.
 * `Matrix.GeneralLinearGroup.continuous_of_mul_eq_one_of_mul_eq_mul`: a retract `r` of a
   continuous family `R` of invertible matrices (`Q * P = 1`, `R x * P = P * r x`) is continuous.
+* `Matrix.GeneralLinearGroup.continuous_entriesAndInv`: the entries of an invertible matrix and of
+  its inverse depend continuously on the matrix.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
   `f` is.
+* `IsOpen.generalLinearGroup_ker_map_quotientMk`: the kernel of reduction modulo an open
+  ideal is open in `GL n R`.
 * `TauCeti.continuous_prodEquivGL`, `TauCeti.continuous_prodEquivGL_symm`: the isomorphism
   `GL n (A × B) ≃* GL n A × GL n B` and its inverse are continuous.
+* `Matrix.GeneralLinearGroup.continuous_prodEquiv`,
+  `Matrix.GeneralLinearGroup.continuous_prodEquiv_symm`: over commutative rings, Mathlib's
+  isomorphism `GL n (R × S) ≃* GL n R × GL n S` and its inverse are continuous.
+* `Matrix.GeneralLinearGroup.eventually_eq_one_of_retract`: a matrix representation that is a
+  retract of one that is eventually trivial on a neighborhood of `1` in `H'` is eventually trivial
+  on a neighborhood of `1` in `H`.
+
+## Provenance
+
+`Matrix.GeneralLinearGroup.eventually_eq_one_of_retract` is adapted and generalized from the
+away-from-`ℓ` clause of `New.GaloisRep.isFiniteTypeAt_of_retract` in
+`src/Lib/GaloisRep/Main/LocalConditions.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), stated over any `[Semiring R]`, `[MulOne G]`,
+`[MulOne G']`, and arbitrary sets `H`, `H'`.
 -/
 
 public section
@@ -103,6 +124,23 @@ theorem Topology.IsOpenEmbedding.generalLinearGroup_map {n R S : Type*} [Fintype
   exact (hf.isOpen_range.matrix.preimage Units.continuous_val).inter
     (hf.isOpen_range.matrix.preimage Units.continuous_coe_inv)
 
+/-- The kernel of reduction `GL n R → GL n (R ⧸ I)` modulo an open ideal `I` is open when
+translations of `R` are continuous: it consists of the `g` with all entries of `g - 1` in `I`. -/
+theorem IsOpen.generalLinearGroup_ker_map_quotientMk {n R : Type*} [Fintype n]
+    [DecidableEq n] [CommRing R] [TopologicalSpace R] [SeparatelyContinuousAdd R]
+    {I : Ideal R} (hI : IsOpen (I : Set R)) :
+    IsOpen ((Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker :
+      Set (GL n R)) := by
+  have h : ((Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker : Set (GL n R)) =
+      (fun g : GL n R ↦ (g : Matrix n n R) - 1) ⁻¹' (I : Set R).matrix := by
+    ext g
+    simp only [SetLike.mem_coe, Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff,
+      Set.mem_preimage, Set.mem_matrix, Matrix.sub_apply]
+  rw [h]
+  refine hI.matrix.preimage <| continuous_matrix fun i j ↦ ?_
+  simp only [Matrix.sub_apply, sub_eq_add_neg]
+  exact (Units.continuous_val.matrix_elem i j).add_const _
+
 /-- Assembling an invertible matrix over `A × B` from its components, the inverse of
 `TauCeti.prodEquivGL`, is continuous for the units topologies. -/
 theorem TauCeti.continuous_prodEquivGL_symm {n A B : Type*} [Fintype n] [DecidableEq n]
@@ -127,6 +165,24 @@ theorem TauCeti.continuous_prodEquivGL {n A B : Type*} [Fintype n] [DecidableEq 
     (Units.continuous_map (f := (RingHom.mapMatrix (m := n) (RingHom.snd A B)).toMonoidHom)
       (continuous_id.matrix_map continuous_snd))).congr fun w ↦
     Prod.ext (prodEquivGL_apply_fst w).symm (prodEquivGL_apply_snd w).symm
+
+/-- Taking the two components of an invertible matrix over a product `R × S` of commutative rings,
+`Matrix.GeneralLinearGroup.prodEquiv`, is continuous for the units topologies. -/
+theorem Matrix.GeneralLinearGroup.continuous_prodEquiv {n R S : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [TopologicalSpace R] [CommRing S] [TopologicalSpace S] :
+    Continuous (prodEquiv n R S) :=
+  ((Continuous.generalLinearGroup_map (f := RingHom.fst R S) continuous_fst).prodMk
+    (Continuous.generalLinearGroup_map (f := RingHom.snd R S) continuous_snd)).congr
+    fun m ↦ (prodEquiv_apply n R S m).symm
+
+/-- Assembling an invertible matrix over a product `R × S` of commutative rings from its
+components, the inverse of `Matrix.GeneralLinearGroup.prodEquiv`, is continuous for the units
+topologies. -/
+theorem Matrix.GeneralLinearGroup.continuous_prodEquiv_symm {n R S : Type*} [Fintype n]
+    [DecidableEq n] [CommRing R] [TopologicalSpace R] [CommRing S] [TopologicalSpace S] :
+    Continuous (prodEquiv n R S).symm :=
+  TauCeti.continuous_prodEquivGL_symm.congr fun p ↦ Units.ext <| by
+    ext i j <;> simp
 
 /-- **Retracts of continuous families of invertible matrices are continuous.** If `Q * P = 1` and
 `R x * P = P * r x` for every `x`, then `r x = Q * R x * P` and, multiplying by the inverses,
@@ -153,6 +209,17 @@ theorem Matrix.GeneralLinearGroup.continuous_of_mul_eq_one_of_mul_eq_mul {X m n 
           rw [← hRP, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
   exact Units.continuous_iff.2
     ⟨key hRP (Units.continuous_val.comp hR), key hinv (Units.continuous_coe_inv.comp hR)⟩
+
+/-- The tuple of the entries of an invertible matrix and of its inverse,
+`Matrix.GeneralLinearGroup.entriesAndInv`, is continuous for the units topology. -/
+@[fun_prop]
+theorem Matrix.GeneralLinearGroup.continuous_entriesAndInv {n A : Type*} [Fintype n]
+    [DecidableEq n] [Semiring A] [TopologicalSpace A] :
+    Continuous (entriesAndInv : GL n A → (n × n) ⊕ (n × n) → A) := by
+  refine continuous_pi ?_
+  rintro (p | p)
+  · simpa only [entriesAndInv_inl] using Units.continuous_val.matrix_elem p.1 p.2
+  · simpa only [entriesAndInv_inr] using Units.continuous_coe_inv.matrix_elem p.1 p.2
 
 namespace Matrix.GeneralLinearGroup
 
@@ -223,6 +290,29 @@ theorem transposeContinuousMulEquiv_symm_apply (g : (GL n A)ᵐᵒᵖ) :
   rfl
 
 end Transpose
+
+/-- **Retract transfer of eventual triviality near `1`.** If `φ : G' →* G` is an open map,
+`S ∈ 𝓝 1`, `P' * P = 1`, `r' g * P = P * r (φ g)` on `S`, and `r'` is eventually `1` on `H'` near
+`1` where `φ g ∈ H → g ∈ H'`, then `r` is eventually `1` on `H` near `1`. -/
+theorem eventually_eq_one_of_retract {R G G' m m' : Type*} [Semiring R]
+    [Fintype m] [DecidableEq m] [Fintype m'] [DecidableEq m']
+    [MulOne G] [MulOne G'] [TopologicalSpace G] [TopologicalSpace G']
+    {φ : G' →* G} (hφ_open : IsOpenMap φ)
+    {r : G →* (Matrix m m R)ˣ} {r' : G' →* (Matrix m' m' R)ˣ}
+    {P : Matrix m' m R} {P' : Matrix m m' R}
+    (hP : P' * P = 1) {S : Set G'} (hS : S ∈ nhds (1 : G'))
+    (hcomm : ∀ g ∈ S, (r' g).val * P = P * (r (φ g)).val)
+    {H : Set G} {H' : Set G'} (hH : ∀ g : G', φ g ∈ H → g ∈ H')
+    (hr' : ∀ᶠ g in nhds (1 : G'), g ∈ H' → r' g = 1) :
+    ∀ᶠ s in nhds (1 : G), s ∈ H → r s = 1 := by
+  have hmem : φ '' (S ∩ {g | g ∈ H' → r' g = 1}) ∈ nhds (1 : G) := by
+    simpa only [map_one] using hφ_open.image_mem_nhds (Filter.inter_mem hS hr')
+  refine Filter.mem_of_superset hmem ?_
+  rintro s ⟨g, ⟨hgS, hrg⟩, rfl⟩ hsH
+  have h1 : (r' g).val = 1 := by rw [hrg (hH g hsH), Units.val_one]
+  refine Units.ext <| Matrix.mul_right_injective_of_mul_eq_one hP ?_
+  dsimp only
+  rw [← hcomm g hgS, h1, Matrix.one_mul, Units.val_one, Matrix.mul_one]
 
 end Matrix.GeneralLinearGroup
 

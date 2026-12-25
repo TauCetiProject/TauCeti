@@ -9,8 +9,11 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.Order
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Matrix.Resolvent.HermitianDilation
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Bochner integrals of matrix-valued functions
@@ -21,10 +24,19 @@ the Bochner integral of an integrable matrix-valued function is computed entry b
 ## Main results
 
 * `MeasureTheory.integral_matrix_apply`: `(∫ ω, F ω ∂μ) i j = ∫ ω, F ω i j ∂μ`.
+* `MeasureTheory.integrable_matrix_iff`: a matrix-valued function is integrable exactly when its
+  entries are.
+* `MeasureTheory.integral_fromBlocks`: the integral of a block matrix-valued function is the block
+  matrix of the integrals of its blocks.
+* `MeasureTheory.MemLp.integrable_conjTranspose_mul_self`: the Gram product `Mᴴ M` of a
+  square-integrable random matrix is integrable.
 * `MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_self`: integrability of a
   random Hermitian matrix from that of its square, under a finite measure.
 * `MeasureTheory.integral_mul_self_nonneg`: the second moment of a random Hermitian matrix
   is positive semidefinite.
+* `MeasureTheory.sum_integral_fromBlocks_zero_conjTranspose_mul_self_le`: the sum of the second
+  moments of the Hermitian dilations of square-integrable random rectangular matrices is bounded by
+  the larger of the norms of the two sums of Gram moments.
 -/
 
 public section
@@ -51,6 +63,50 @@ theorem integral_matrix_apply {F : Ω → Matrix m n 𝕜}
     (∫ ω, F ω ∂μ) i j = ∫ ω, F ω i j ∂μ :=
   ((LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℝ 𝕜 i j)).integral_comp_comm hF).symm
 
+/-- A matrix-valued function is integrable for the Euclidean operator norm exactly when all its
+entries are integrable. -/
+theorem integrable_matrix_iff {F : Ω → Matrix m n 𝕜} :
+    Integrable F μ ↔ ∀ i j, Integrable (fun ω ↦ F ω i j) μ := by
+  classical
+  refine ⟨fun hF i j ↦
+    (LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℝ 𝕜 i j)).integrable_comp hF,
+    fun h ↦ ?_⟩
+  -- A matrix is the sum of its entries times the matrix units.
+  have hF : F = fun ω ↦ ∑ i, ∑ j, F ω i j • Matrix.single i j (1 : 𝕜) := by
+    ext1 ω
+    simpa only [Matrix.smul_single, smul_eq_mul, mul_one] using Matrix.matrix_eq_sum_single (F ω)
+  rw [hF]
+  exact integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
+    (h i j).smul_const _
+
+/-- The Bochner integral of a block matrix-valued function with integrable blocks is the block
+matrix of their integrals. -/
+theorem integral_fromBlocks {l o : Type*} [Fintype l] [Fintype o] [DecidableEq l]
+    {A : Ω → Matrix m n 𝕜} {B : Ω → Matrix m l 𝕜} {C : Ω → Matrix o n 𝕜} {D : Ω → Matrix o l 𝕜}
+    (hA : Integrable A μ) (hB : Integrable B μ) (hC : Integrable C μ) (hD : Integrable D μ) :
+    ∫ ω, Matrix.fromBlocks (A ω) (B ω) (C ω) (D ω) ∂μ =
+      Matrix.fromBlocks (∫ ω, A ω ∂μ) (∫ ω, B ω ∂μ) (∫ ω, C ω ∂μ) (∫ ω, D ω ∂μ) := by
+  have hF : Integrable (fun ω ↦ Matrix.fromBlocks (A ω) (B ω) (C ω) (D ω)) μ :=
+    integrable_matrix_iff.2 fun
+      | .inl i, .inl j => integrable_matrix_iff.1 hA i j
+      | .inl i, .inr j => integrable_matrix_iff.1 hB i j
+      | .inr i, .inl j => integrable_matrix_iff.1 hC i j
+      | .inr i, .inr j => integrable_matrix_iff.1 hD i j
+  ext (i | i) (j | j) <;>
+    simp only [integral_matrix_apply hF, integral_matrix_apply hA, integral_matrix_apply hB,
+      integral_matrix_apply hC, integral_matrix_apply hD, Matrix.fromBlocks_apply₁₁,
+      Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂]
+
+open scoped Matrix in
+/-- The Gram product `Mᴴ M` of a square-integrable random matrix is integrable, since
+`‖Mᴴ M‖ = ‖M‖²`. -/
+theorem MemLp.integrable_conjTranspose_mul_self {M : Ω → Matrix m n 𝕜} (hM : MemLp M 2 μ) :
+    Integrable (fun ω ↦ (M ω)ᴴ * M ω) μ :=
+  (hM.integrable_norm_pow two_ne_zero).mono'
+    ((continuous_id.matrix_conjTranspose.matrix_mul continuous_id).comp_aestronglyMeasurable
+      hM.aestronglyMeasurable)
+    (ae_of_all _ fun ω ↦ ((Matrix.l2_opNorm_conjTranspose_mul_self (M ω)).trans (sq _).symm).le)
+
 variable {X : Ω → Matrix n n 𝕜}
 
 /-- A random Hermitian matrix with integrable square is integrable. -/
@@ -68,6 +124,47 @@ theorem AEStronglyMeasurable.integrable_of_integrable_mul_self [IsFiniteMeasure 
 theorem integral_mul_self_nonneg (hX : ∀ᵐ ω ∂μ, (X ω).IsHermitian) :
     0 ≤ ∫ ω, X ω * X ω ∂μ :=
   integral_nonneg_of_ae (hX.mono fun _ hω ↦ hω.isSelfAdjoint.mul_self_nonneg)
+
+open scoped Matrix in
+/-- The second moments of the Hermitian dilations `[[0, Zᵢᴴ], [Zᵢ, 0]]` of square-integrable random
+rectangular matrices are block diagonal with the Gram moments `E Zᵢᴴ Zᵢ` and `E Zᵢ Zᵢᴴ`, so their
+sum over `s` is at most `max ‖∑ᵢ E Zᵢ Zᵢᴴ‖ ‖∑ᵢ E Zᵢᴴ Zᵢ‖` times the identity. -/
+theorem sum_integral_fromBlocks_zero_conjTranspose_mul_self_le [DecidableEq m] {ι : Type*}
+    {Z : ι → Ω → Matrix m n 𝕜} (s : Finset ι) (hZ : ∀ i ∈ s, MemLp (Z i) 2 μ) :
+    ∑ i ∈ s, ∫ ω, Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 *
+        Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 ∂μ ≤
+      max ‖∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᴴ ∂μ‖ ‖∑ i ∈ s, ∫ ω, (Z i ω)ᴴ * Z i ω ∂μ‖ •
+        (1 : Matrix (n ⊕ m) (n ⊕ m) 𝕜) := by
+  have hZ₁ (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ (Z i ω)ᴴ * Z i ω) μ :=
+    (hZ i hi).integrable_conjTranspose_mul_self
+  -- `Z Zᴴ` is the Gram product of `Zᴴ`, which has the same norm.
+  have hZ₂ (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ Z i ω * (Z i ω)ᴴ) μ := by
+    have hZH : MemLp (fun ω ↦ (Z i ω)ᴴ) 2 μ :=
+      (hZ i hi).of_le (continuous_id.matrix_conjTranspose.comp_aestronglyMeasurable
+        (hZ i hi).aestronglyMeasurable)
+        (ae_of_all _ fun ω ↦ (Matrix.l2_opNorm_conjTranspose (Z i ω)).le)
+    simpa only [Matrix.conjTranspose_conjTranspose] using hZH.integrable_conjTranspose_mul_self
+  have hV : ∑ i ∈ s, ∫ ω, Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 *
+      Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 ∂μ = Matrix.fromBlocks
+        (∑ i ∈ s, ∫ ω, (Z i ω)ᴴ * Z i ω ∂μ) 0 0 (∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᴴ ∂μ) := by
+    have hB (i : ι) (hi : i ∈ s) :
+        ∫ ω, Matrix.fromBlocks ((Z i ω)ᴴ * Z i ω) 0 0 (Z i ω * (Z i ω)ᴴ) ∂μ =
+        Matrix.fromBlocks (∫ ω, (Z i ω)ᴴ * Z i ω ∂μ) 0 0 (∫ ω, Z i ω * (Z i ω)ᴴ ∂μ) := by
+      simpa only [Pi.zero_apply, integral_zero] using integral_fromBlocks (hZ₁ i hi)
+        (integrable_zero Ω (Matrix n m 𝕜) μ) (integrable_zero Ω (Matrix m n 𝕜) μ) (hZ₂ i hi)
+    simp only [Matrix.fromBlocks_zero_conjTranspose_mul_self]
+    rw [Finset.sum_congr rfl hB]
+    ext (k | k) (l | l) <;> simp [Matrix.sum_apply]
+  -- Both Gram moments are Hermitian, hence at most their norms times the identity.
+  have hH := isSelfAdjoint_sum s fun i _ ↦ IsSelfAdjoint.of_nonneg
+    (integral_mul_self_nonneg (μ := μ) (ae_of_all _ fun ω ↦
+      Matrix.isHermitian_fromBlocks_zero_conjTranspose (Z i ω)))
+  rw [hV, ← Matrix.isHermitian_iff_isSelfAdjoint, Matrix.isHermitian_fromBlocks_iff] at hH
+  obtain ⟨h₁₁, -, -, h₂₂⟩ := hH
+  rw [hV, ← Matrix.fromBlocks_one, Matrix.fromBlocks_smul, smul_zero, smul_zero,
+    Matrix.fromBlocks_le_fromBlocks_iff]
+  exact ⟨Matrix.IsHermitian.le_smul_one_of_l2_opNorm_le h₁₁ (le_max_right _ _),
+    Matrix.IsHermitian.le_smul_one_of_l2_opNorm_le h₂₂ (le_max_left _ _)⟩
 
 end RealNormedSpace
 

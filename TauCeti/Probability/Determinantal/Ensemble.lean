@@ -7,9 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Determinant.Andreief
 public import TauCeti.MeasureTheory.Integral.Kernel.FiniteRank
-import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Measure.PiWithDensity
 import Mathlib.Analysis.Matrix.MeasurableSpace
 
 /-!
@@ -188,22 +187,9 @@ theorem measurePreserving_comp_perm_determinantalEnsemble (μ : Measure E) [Sigm
     (φ : ι → E → 𝕜) (σ : Equiv.Perm ι) :
     MeasurePreserving (fun x : ι → E ↦ x ∘ σ) (determinantalEnsemble μ φ)
       (determinantalEnsemble μ φ) := by
-  let e := MeasurableEquiv.arrowCongr' σ.symm (.refl E)
-  have he : (e : (ι → E) → (ι → E)) = (fun x ↦ x ∘ σ) :=
-    MeasurableEquiv.coe_arrowCongr'_symm_refl σ
-  have hp := measurePreserving_arrowCongr' (fun _ : ι ↦ μ) (fun _ ↦ μ) σ.symm (.refl E)
-    fun _ ↦ .id μ
-  refine ⟨he ▸ e.measurable, ?_⟩
-  rw [← he, determinantalEnsemble_def, e.map_withDensity, hp.map_eq]
-  congr 1
-  funext x
-  congr 1
-  have hs : e.symm x = x ∘ σ.symm := by
-    apply e.injective
-    simp only [MeasurableEquiv.apply_symm_apply, he]
-    funext i
-    simp
-  rw [hs, determinantalDensity_comp_perm]
+  rw [determinantalEnsemble_def]
+  exact measurePreserving_comp_perm_withDensity_pi fun x ↦ by
+    rw [determinantalDensity_comp_perm]
 
 /-- The labelled determinantal density integrates to one, including an empty family. -/
 theorem integral_determinantalDensity (hφ : ∀ i, MemLp (φ i) 2 μ)

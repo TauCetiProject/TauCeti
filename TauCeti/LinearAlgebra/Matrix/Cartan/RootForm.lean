@@ -33,6 +33,12 @@ variable {I : Type*} (A : SymmetrizableDatum I)
 
 local notation "B" => A.symmetrizedMatrix.finsuppBilinForm
 
+/-- The square norm of `n αᵢ` is `2 dᵢ n²`. -/
+theorem finsuppBilinForm_symmetrizedMatrix_single_self (i : I) (n : ℤ) :
+    B (Finsupp.single i n) (Finsupp.single i n) = 2 * A.symmetrizer i * n ^ 2 := by
+  rw [Matrix.finsuppBilinForm_single_single, A.symmetrizedMatrix_apply_self]
+  ring
+
 /-- The square norm of every root-lattice element is even. -/
 theorem two_dvd_finsuppBilinForm_symmetrizedMatrix_self (ν : I →₀ ℤ) : 2 ∣ B ν ν := by
   induction ν using Finsupp.induction_linear with
@@ -45,9 +51,17 @@ theorem two_dvd_finsuppBilinForm_symmetrizedMatrix_self (ν : I →₀ ℤ) : 2 
     simp only [map_add, LinearMap.add_apply, ← hsymm.eq μ ν, hm, hn]
     omega
   | single i n =>
-    refine ⟨n * n * A.symmetrizer i, ?_⟩
-    rw [Matrix.finsuppBilinForm_single_single, A.symmetrizedMatrix_apply_self]
-    ring
+    rw [A.finsuppBilinForm_symmetrizedMatrix_single_self, mul_assoc]
+    exact dvd_mul_right _ _
+
+/-- Half the square norm of a sum: `(μ + ν, μ + ν) / 2 = (μ, μ) / 2 + (μ, ν) + (ν, ν) / 2`. -/
+theorem finsuppBilinForm_symmetrizedMatrix_add_self_div_two (μ ν : I →₀ ℤ) :
+    B (μ + ν) (μ + ν) / 2 = B μ μ / 2 + B μ ν + B ν ν / 2 := by
+  have hμ := A.two_dvd_finsuppBilinForm_symmetrizedMatrix_self μ
+  have hν := A.two_dvd_finsuppBilinForm_symmetrizedMatrix_self ν
+  have hsymm := A.isSymm_symmetrizedMatrix.finsuppBilinForm.eq μ ν
+  simp only [map_add, LinearMap.add_apply, ← hsymm]
+  omega
 
 local notation "toRootLattice" => Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ)
 
@@ -96,10 +110,21 @@ theorem corootPairing_add (Λ : I → ℕ) (β β' : I →₀ ℕ) (i : I) :
     Finsupp.sum_add_index' (fun _ ↦ by simp) fun _ _ _ ↦ by push_cast; ring]
   ring
 
-/-- Adding the simple root indexed by `j` lowers `⟨hᵢ, Λ - β⟩` by `aᵢⱼ`. -/
+/-- Adding `m` copies of the simple root indexed by `j` lowers `⟨hᵢ, Λ - β⟩` by `aᵢⱼ m`. -/
 @[simp]
-theorem corootPairing_add_single (Λ : I → ℕ) (β : I →₀ ℕ) (i j : I) :
-    A.corootPairing Λ (β + Finsupp.single j 1) i = A.corootPairing Λ β i - A.cartan i j := by
+theorem corootPairing_add_single (Λ : I → ℕ) (β : I →₀ ℕ) (i j : I) (m : ℕ) :
+    A.corootPairing Λ (β + Finsupp.single j m) i = A.corootPairing Λ β i - A.cartan i j * m := by
   simp [corootPairing_add]
+
+/-- The shifts `dᵢ(m(1 - ⟨hᵢ, Λ - β⟩) + 2 binom(m, 2))` are additive along `β`: the shift for
+`β + mαᵢ` and `1`, plus the shift for `β` and `m`, is the shift for `β` and `m + 1`. -/
+theorem symmetrizer_mul_add_symmetrizer_mul (Λ : I → ℕ) (β : I →₀ ℕ) (i : I) (m : ℕ) :
+    (A.symmetrizer i : ℤ) * (1 - A.corootPairing Λ (β + Finsupp.single i m) i) +
+        (A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) + 2 * m.choose 2) =
+      (A.symmetrizer i : ℤ) *
+        (((m + 1 : ℕ) : ℤ) * (1 - A.corootPairing Λ β i) + 2 * (m + 1).choose 2) := by
+  rw [corootPairing_add_single, cartan_apply_self, Nat.choose_succ_succ', Nat.choose_one_right]
+  push_cast
+  ring
 
 end TauCeti.SymmetrizableDatum

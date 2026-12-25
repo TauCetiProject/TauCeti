@@ -26,12 +26,16 @@ ideal `v` stays prime in `F`.
 
 * `Ideal.ramificationIdx_le_finrank_of_numberField`: for a prime `𝔔` of `𝓞 F` in an extension
   `F / K` of number fields, `e(𝔔 / 𝓞 K) ≤ [F : K]`.
+* `Ideal.ramificationIdx_eq_finrank_iff_tower_of_numberField`: total ramification in a finite
+  tower is equivalent to total ramification in both steps.
 * `Ideal.finrank_eq_one_of_ramificationIdx_eq_finrank`: in a tower `K ≤ E ≤ B`, a
   prime of `𝓞 B` with `e(𝔔 / 𝓞 E) = [B : K]` — the full tower degree, not merely `[B : E]` —
   forces `[E : K] = 1`.
 * `Ideal.map_algebraMap_eq_of_inertiaDeg_eq_finrank`: for an extension `F / K` of number fields,
   an ideal `v` of `𝓞 K` with a prime above it of full residue degree `[F : K]` generates that
   prime.
+* `Ideal.inertiaDeg_map_of_isPrime_map`: conversely, if a prime `v` of `𝓞 K` stays prime in `F`,
+  then `v 𝓞 F` has residue degree `[F : K]` over `v`.
 -/
 
 public section
@@ -42,8 +46,8 @@ namespace TauCeti.NumberField
 
 variable {K : Type*} [Field K]
 
--- Source. Both declarations are recovered from the retired PR #5538, at commit
--- 70421db267d9bd6252256f873d27e99e739a931c.
+-- ramificationIdx_le_finrank_of_numberField and finrank_eq_one_of_ramificationIdx_eq_finrank
+-- are recovered from the retired PR #5538, at commit 70421db267d9bd6252256f873d27e99e739a931c.
 
 /-- **A relative ramification index is at most the degree of the extension.** For a prime `𝔔` of
 `𝓞 F` in an extension `F / K` of number fields, `e(𝔔 / 𝓞 K) ≤ [F : K]`.
@@ -59,6 +63,24 @@ theorem _root_.Ideal.ramificationIdx_le_finrank_of_numberField {F : Type*} [Fiel
   -- The fundamental identity `∑ eᵢ fᵢ = [F : K]` bounds each `eᵢ`, and `[𝓞 F : 𝓞 K] = [F : K]`.
   exact (TauCeti.RamificationInertia.ramificationIdx_le_finrank (𝓞 K) 𝔔).trans_eq
     (IsFractionRing.finrank_eq (𝓞 K) K (𝓞 F) F).symm
+
+/-- Total ramification in a finite tower is equivalent to total ramification in both steps,
+at the given prime and its contraction. The intermediate extensions need not be Galois. -/
+theorem _root_.Ideal.ramificationIdx_eq_finrank_iff_tower_of_numberField {E B : Type*}
+    [Field E] [Field B] [NumberField B] [Algebra K E] [Algebra E B] [Algebra K B]
+    [IsScalarTower K E B]
+    (Q : Ideal (𝓞 B)) [Q.IsPrime] :
+    Q.ramificationIdx (𝓞 K) = Module.finrank K B ↔
+      (Q.under (𝓞 E)).ramificationIdx (𝓞 K) = Module.finrank K E ∧
+        Q.ramificationIdx (𝓞 E) = Module.finrank E B := by
+  have : CharZero E := (algebraMap E B).charZero
+  have : NumberField E := NumberField.of_tower ℚ B E
+  have : CharZero K := (algebraMap K B).charZero
+  have : NumberField K := NumberField.of_tower ℚ B K
+  simpa only [IsFractionRing.finrank_eq (𝓞 K) K (𝓞 B) B,
+    IsFractionRing.finrank_eq (𝓞 K) K (𝓞 E) E,
+    IsFractionRing.finrank_eq (𝓞 E) E (𝓞 B) B] using
+    (Q.ramificationIdx_eq_finrank_iff_tower (R := 𝓞 K) (S := 𝓞 E))
 
 /-- **A relative ramification index equal to the full tower degree leaves no room for an
 intermediate field.** In a tower `K ≤ E ≤ B`, a prime `𝔔` of `𝓞 B` with
@@ -108,5 +130,22 @@ theorem map_algebraMap_eq_of_inertiaDeg_eq_finrank {K F : Type*} [Field K] [Numb
     exact pow_ne_zero _ (absNorm_eq_zero_iff.not.mpr hv)
   rw [hJ, map_mul, Nat.mul_eq_left hP₀, absNorm_eq_one_iff] at hN
   rw [hJ, hN, mul_top]
+
+/-- **The residue degree above an inert prime.** If a prime `v` of `𝓞 K` stays prime in an
+extension `F` of number fields, then `v 𝓞 F` has residue degree `[F : K]` over `v`: its absolute
+norm is both `N(v) ^ f` and `N(v) ^ [F : K]`. -/
+theorem inertiaDeg_map_of_isPrime_map {K F : Type*} [Field K] [NumberField K] [Field F]
+    [NumberField F] [Algebra K F] (v : Ideal (𝓞 K)) [v.IsPrime]
+    [(v.map (algebraMap (𝓞 K) (𝓞 F))).IsPrime] :
+    (v.map (algebraMap (𝓞 K) (𝓞 F))).inertiaDeg (𝓞 K) = finrank K F := by
+  obtain rfl | hv := eq_or_ne v ⊥
+  · rw [map_bot, inertiaDeg_bot_eq_finrank, IsFractionRing.finrank_eq (𝓞 K) K (𝓞 F) F]
+  have := IsPrime.isMaximal ‹_› hv
+  have : (v.map (algebraMap (𝓞 K) (𝓞 F))).LiesOver v :=
+    ⟨(comap_map_eq_self_of_isMaximal _ IsPrime.ne_top').symm⟩
+  have h := absNorm_pow_inertiaDeg v (v.map (algebraMap (𝓞 K) (𝓞 F)))
+  rw [absNorm_algebraMap_ringOfIntegers] at h
+  exact Nat.pow_right_injective (Nat.one_lt_iff_ne_zero_and_ne_one.2
+    ⟨absNorm_eq_zero_iff.not.2 hv, absNorm_eq_one_iff.not.2 IsPrime.ne_top'⟩) h
 
 end Ideal

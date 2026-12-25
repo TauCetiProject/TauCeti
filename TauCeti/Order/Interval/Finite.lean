@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Group.Pointwise.Interval
 public import Mathlib.Data.Set.Finite.Lattice
+public import Mathlib.Order.Filter.Basic
+import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.Data.Fintype.Lattice
 
 /-!
 # Intervals avoiding a finite set of points
@@ -24,11 +28,21 @@ property of closed intervals by checking it on such pieces and gluing at shared 
 
 Between two points `a₀ < a₁` of a finite set `C` in a linear order, the points of `C ∩ [a₀, a₁]`
 can be listed in increasing order `a₀ = d 0 < ⋯ < d (m + 1) = a₁`, with no point of `C` between
-two consecutive ones (`Set.Finite.exists_strictMono_fin_consecutive`). In a densely ordered linear
+two consecutive ones (`Set.Finite.exists_strictMono_fin_consecutive`). Any two points `a ≤ b` are
+likewise joined by a grid `a = τ 0 < ⋯ < τ n = b` with no point of a given finset `D` strictly
+between two consecutive terms (`Finset.exists_strictMonoOn_Iic_forall_notMem_Ioo`): a finite sum of
+indicators of intervals `(s, t]` with endpoints in `D` is constant on each `(τ k, τ (k + 1)]`.
+
+In a densely ordered linear
 order there is also a finite version with exactly one point of `C` in each band: points
 `b 0 < ⋯ < b m` chosen strictly between consecutive points of `C ∩ [a₀, a₁]` avoid `C`, and
 `[a₀, b 0]`, each `[b i, b (i + 1)]` and `[b m, a₁]` contain exactly one point of `C`
 (`Set.Finite.exists_strictMono_notMem_inter_Icc_eq_singleton`).
+
+In a linearly ordered additive commutative group, sufficiently short closed intervals meet a
+fixed finite set in at most one point. In particular, this holds eventually along any filter
+on which the gaps between the endpoints shrink to zero
+(`Set.Finite.eventually_subsingleton_inter_uIcc`).
 
 If a map `θ` takes no value on a finite set `Q` in a gap `(c, d)`, is at most `c` at the least
 point of `Q` and at least `d` at another, then it crosses the gap between two consecutive points of
@@ -142,6 +156,27 @@ theorem Set.Finite.exists_strictMono_fin_consecutive {α : Type*} [LinearOrder �
     rw [Fin.lt_def, Fin.val_succ] at h₂
     omega
 
+/-- For `a ≤ b` and a finset `D` of a linear order, there is a strictly increasing finite sequence
+from `a` to `b` with no point of `D` strictly between two consecutive terms. -/
+theorem Finset.exists_strictMonoOn_Iic_forall_notMem_Ioo {α : Type*} [LinearOrder α]
+    (D : Finset α) {a b : α} (hab : a ≤ b) :
+    ∃ (n : ℕ) (τ : ℕ → α), StrictMonoOn τ (Iic n) ∧ τ 0 = a ∧ τ n = b ∧
+      ∀ k < n, ∀ x ∈ D, x ∉ Ioo (τ k) (τ (k + 1)) := by
+  rcases hab.eq_or_lt with rfl | hab
+  · exact ⟨0, fun _ ↦ a, by simp [StrictMonoOn], rfl, rfl, by simp⟩
+  -- List the points of `D` in `[a, b]`, together with `a` and `b`, and freeze the list at `b`.
+  obtain ⟨m, d, hd, -, hd0, hdl, hgap⟩ :=
+    ((D.finite_toSet.insert b).insert a).exists_strictMono_fin_consecutive (by simp) (by simp) hab
+  let τ (k : ℕ) : α := d ⟨min k (m + 1), by omega⟩
+  have hτ {k : ℕ} (hk : k ≤ m + 1) : τ k = d ⟨k, by omega⟩ := by
+    simp only [τ, min_eq_left hk]
+  refine ⟨m + 1, τ, fun i hi j hj hij ↦ ?_, (hτ (Nat.zero_le _)).trans hd0,
+    (hτ le_rfl).trans hdl, fun k hk x hx hxk ↦ ?_⟩
+  · rw [hτ hi, hτ hj]
+    exact hd hij
+  · rw [hτ hk.le, hτ hk] at hxk
+    exact hgap ⟨k, hk⟩ (.inr (.inr hx)) hxk.1 hxk.2
+
 /-- **Finitely many points separating a finite set between two of its points.** Let `C` be a
 finite subset of a densely ordered linear order and let `a₀ < a₁` be two of its points. There are
 strictly increasing points `b 0 < ⋯ < b m` in `(a₀, a₁)`, none of them in `C`, such that `a₀`
@@ -181,6 +216,36 @@ theorem Set.Finite.exists_strictMono_notMem_inter_Icc_eq_singleton {α : Type*} 
         (by rw [Fin.succ_castSucc]; exact hlt')).elim
     · exact heq
     · exact (hgap i.succ hx hgt (hx₂.trans_lt (hbu _))).elim
+
+namespace Set.Finite
+
+variable {K : Type*} [AddCommGroup K] [LinearOrder K] [IsOrderedAddMonoid K] {s : Set K}
+
+/-- In a nontrivial linearly ordered additive commutative group, there is a positive length
+below which every closed interval meets a given finite set in at most one point. -/
+theorem exists_pos_forall_subsingleton_inter_uIcc [Nontrivial K] (hs : s.Finite) :
+    ∃ δ > 0, ∀ {a b : K}, |a - b| < δ → (s ∩ uIcc a b).Subsingleton := by
+  have := hs.to_subtype
+  obtain ⟨δ, hδ, hsep⟩ := TauCeti.Finite.exists_pos_forall_le_of_pos
+    (fun p : s × s ↦ |(p.1 : K) - p.2|)
+  refine ⟨δ, hδ, fun {a b} hab x hx y hy ↦ ?_⟩
+  rw [mem_inter_iff] at hx hy
+  by_contra hxy
+  have hle := hsep (⟨x, hx.1⟩, ⟨y, hy.1⟩) (abs_pos.mpr (sub_ne_zero.mpr hxy))
+  rw [abs_sub_comm] at hab
+  exact hab.not_ge (hle.trans (abs_sub_le_of_uIcc_subset_uIcc (uIcc_subset_uIcc hy.2 hx.2)))
+
+/-- Along any filter where the gap between the endpoints shrinks to zero, the closed intervals
+between them eventually meet a given finite set in at most one point. -/
+theorem eventually_subsingleton_inter_uIcc {ι : Type*} {l : Filter ι} {a b : ι → K}
+    (hs : s.Finite) (h : ∀ ε > 0, ∀ᶠ i in l, |a i - b i| < ε) :
+    ∀ᶠ i in l, (s ∩ uIcc (a i) (b i)).Subsingleton := by
+  rcases subsingleton_or_nontrivial K with hK | hK
+  · exact Filter.Eventually.of_forall fun _ ↦ subsingleton_of_subsingleton
+  obtain ⟨δ, hδ, hsep⟩ := hs.exists_pos_forall_subsingleton_inter_uIcc
+  exact (h δ hδ).mono fun _ hi ↦ hsep hi
+
+end Set.Finite
 
 /-- A nondegenerate closed interval `[a, b]` of a densely ordered linear order contains `k`
 increasing points, for every `k`. -/

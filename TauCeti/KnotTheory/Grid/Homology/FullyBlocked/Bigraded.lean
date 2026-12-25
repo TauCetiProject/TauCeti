@@ -11,9 +11,9 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.KnotTheory.Grid.Grading.Complex
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
 public import TauCeti.KnotTheory.Grid.Homology.Basic
-import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.RingTheory.Idempotents.Module
 
 /-!
 # The bigrading of fully blocked grid homology
@@ -169,7 +169,7 @@ theorem sum_bigradedFullyBlockedHomologyProjection (y : G.val.fullyBlockedHomolo
     rw [Submodule.mkQ_apply]
     congr 1
     ext x
-    simp [Finsupp.finsetSum_apply, bigradedChainInclusion_apply]
+    simp [sum_apply, bigradedChainInclusion_apply]
 
 /-! ### The homogeneous pieces -/
 
@@ -230,7 +230,7 @@ theorem bigradedFullyBlockedHomologyPiece_eq_bot {g : ℤ × ℤ} (hg : g ∉ G.
   | H z =>
     have hz : G.bigradedChainInclusion F g (G.bigradedChainProjection F g z) = 0 := by
       ext x
-      rw [bigradedChainInclusion_apply, Finsupp.zero_apply]
+      rw [bigradedChainInclusion_apply, zero_apply]
       exact dite_eq_right_iff.mpr fun hx =>
         (hg ((G.mem_bidegreeSupport_iff g).mpr ⟨x, hx⟩)).elim
     rw [bigradedFullyBlockedHomologyProjection_mk, GridDiagram.fullyBlockedHomology_mk_eq_zero_iff]
@@ -240,8 +240,7 @@ theorem bigradedFullyBlockedHomologyPiece_eq_bot {g : ℤ × ℤ} (hg : g ∉ G.
 homogeneous pieces. -/
 theorem isInternal_bigradedFullyBlockedHomologyPiece :
     DirectSum.IsInternal G.bigradedFullyBlockedHomologyPiece :=
-  DirectSum.isInternal_range_of_sum_eq G.bidegreeSupport
-    G.bigradedFullyBlockedHomologyProjection_apply_self
+  isInternal_range_of_sum_eq G.bidegreeSupport
     (fun _ _ => G.bigradedFullyBlockedHomologyProjection_apply_of_ne)
     G.sum_bigradedFullyBlockedHomologyProjection
 

@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 
 /-!
@@ -21,6 +23,9 @@ The weights `(1 + |n|) ^ r` are summable over `n : ℤ` for `r < -1`. This is th
 (the unshifted series `∑ |n| ^ (-b)` for `1 < b`) by the general comparison
 `Summable.const_add_rpow`: shifting a base that is positive outside a finite set by a constant
 keeps a summable family of nonpositive powers summable.
+
+Mathlib's criterion for `∑ n ^ s` holds verbatim for the shifted series `∑ (n + a) ^ s` with a
+natural number `a` (`Real.summable_nat_add_rpow_iff`).
 
 For real translates of the naturals, `Real.summable_one_div_nat_add_pow_iff` gives the exact
 convergence criterion for reciprocal natural powers.
@@ -38,13 +43,19 @@ Its summands use Lean's convention `x / 0 = 0` at the poles `w = -k`.
 
 ## Main results
 
+* `Real.summable_nat_add_rpow_iff` — for `a : ℕ`, `∑ n : ℕ, (n + a) ^ s` converges exactly when
+  `s < -1`.
 * `Real.summable_one_div_nat_add_pow_iff` — `∑ n : ℕ, 1 / (n + a) ^ k` converges exactly when
   `1 < k`; `Real.summable_div_natCast_add_one_pow_three` is the cubic case `∑ c / (n + 1) ^ 3`.
 * `Real.summable_one_div_mul_nat_add_pow_iff` — for `a ≠ 0`, `∑ n : ℕ, 1 / (a n + b) ^ k`
   converges exactly when `1 < k`.
+* `Real.tsum_ofReal_div_two_mul_natCast_add_one_sq_le` — the confidences `δ / (2 (k + 1)²)` of
+  a countable union bound add up to at most `δ`.
 * `NNReal.summable_one_div_nat_add_one_rpow_iff` — `∑ n : ℕ, (1 / (n + 1)) ^ r` converges in `ℝ≥0`
   exactly when `1 < r`.
 * `TauCeti.summable_one_add_abs_int_rpow` — `∑ n : ℤ, (1 + |n|) ^ r` converges for `r < -1`.
+* `TauCeti.summable_norm_comp_add_int_mul` — a function that is `O(|x| ^ (-b))` at infinity,
+  `b > 1`, is absolutely summable along every arithmetic progression `a + n c` with `c ≠ 0`.
 * `TauCeti.tsum_nat_add_le_of_le_rpow` — a nonnegative sequence bounded by `E (m + n₀) ^ (e - s)`
   with `e ≤ 0` and `1 < s` has shifted tails `∑ᵢ b (i + t) ≤ E S (t + n₀) ^ e`.
 * `TauCeti.tsum_inv_natCast_add_pow_le` — the tails `∑ᵢ (i + k)^{-(N + 2)}` of the `p`-series with
@@ -59,6 +70,12 @@ public section
 open Filter Set
 
 namespace Real
+
+/-- The Riemann series `∑ (n + a) ^ s` shifted by a natural number `a` converges exactly when
+`s < -1`. -/
+theorem summable_nat_add_rpow_iff {a : ℕ} {s : ℝ} :
+    Summable (fun n : ℕ ↦ ((n + a : ℕ) : ℝ) ^ s) ↔ s < -1 :=
+  (summable_nat_add_iff (f := fun n : ℕ ↦ (n : ℝ) ^ s) a).trans summable_nat_rpow
 
 /-- The reciprocal natural-power series of any real translate of the naturals
 is summable exactly when its exponent exceeds one. -/
@@ -86,6 +103,30 @@ theorem summable_div_natCast_add_one_pow_three (c : ℝ) :
     Summable fun n : ℕ ↦ c / ((n : ℝ) + 1) ^ 3 := by
   simpa only [mul_one_div] using
     ((summable_one_div_nat_add_pow_iff 1).2 (by norm_num : 1 < 3)).mul_left c
+
+/-- **A confidence schedule for countable union bounds.** The confidences `δ / (2 (k + 1)²)`,
+`k : ℕ`, add up to at most `δ`, since `∑ 1 / (k + 1)² ≤ 2` (Mathlib's `sum_Ioo_inv_sq_le`). -/
+theorem tsum_ofReal_div_two_mul_natCast_add_one_sq_le (δ : ℝ) :
+    ∑' k : ℕ, ENNReal.ofReal (δ / (2 * ((k : ℝ) + 1) ^ 2)) ≤ ENNReal.ofReal δ := by
+  rcases le_total δ 0 with hδ | hδ
+  · -- For `δ ≤ 0` every term is `0`.
+    have h0 (k : ℕ) : ENNReal.ofReal (δ / (2 * ((k : ℝ) + 1) ^ 2)) = 0 :=
+      ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg hδ (by positivity))
+    simp [h0]
+  refine ENNReal.tsum_le_of_sum_range_le fun m ↦ ?_
+  rw [← ENNReal.ofReal_sum_of_nonneg fun k _ ↦ by positivity]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hsum : ∑ k ∈ Finset.range m, (((k : ℝ) + 1) ^ 2)⁻¹ ≤ 2 := by
+    have h := sum_Ioo_inv_sq_le (α := ℝ) 0 (m + 1)
+    rw [← Finset.Ico_add_one_left_eq_Ioo, Finset.sum_Ico_eq_sum_range] at h
+    simpa [add_comm] using h
+  calc ∑ k ∈ Finset.range m, δ / (2 * ((k : ℝ) + 1) ^ 2)
+      = δ / 2 * ∑ k ∈ Finset.range m, (((k : ℝ) + 1) ^ 2)⁻¹ := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun k _ ↦ ?_
+        field_simp
+    _ ≤ δ / 2 * 2 := by gcongr
+    _ = δ := by ring
 
 end Real
 
@@ -149,9 +190,9 @@ theorem tsum_nat_add_le_of_le_rpow {b : ℕ → ℝ} {E e s : ℝ} {n₀ : ℕ} 
     ∑' i : ℕ, b (i + t) ≤
       E * (∑' m : ℕ, ((m + n₀ : ℕ) : ℝ) ^ (-s)) * ((t + n₀ : ℕ) : ℝ) ^ e := by
   have hsumm₂ : Summable fun m : ℕ ↦ ((m + n₀ : ℕ) : ℝ) ^ (-s) :=
-    (summable_nat_add_iff n₀).2 (Real.summable_nat_rpow.2 (by linarith))
-  have hbs : Summable b := (((summable_nat_add_iff n₀).2
-    (Real.summable_nat_rpow.2 (by linarith))).mul_left E).of_nonneg_of_le hb0 hb
+    Real.summable_nat_add_rpow_iff.2 (by linarith)
+  have hbs : Summable b :=
+    ((Real.summable_nat_add_rpow_iff.2 (by linarith)).mul_left E).of_nonneg_of_le hb0 hb
   have hshift : Summable fun i : ℕ ↦ ((i + t + n₀ : ℕ) : ℝ) ^ (-s) :=
     (summable_nat_add_iff t).2 hsumm₂
   -- `(i + t + n₀) ^ e ≤ (t + n₀) ^ e` since `e ≤ 0`
@@ -222,5 +263,16 @@ theorem hasSumUniformlyOn_div_natCast_add_pow (c : ℂ) {p : ℕ} (hp : 2 ≤ p)
   rw [Nat.cofinite_eq_atTop]
   filter_upwards [eventually_ge_atTop ⌈2 * R⌉₊] with k hk w hw
   exact norm_div_natCast_add_pow_le c p (hK w hw) (Nat.ceil_le.1 hk)
+
+open Asymptotics in
+/-- A function on `ℝ` that is `O(|x| ^ (-b))` at infinity, with `1 < b`, is absolutely summable
+along every arithmetic progression `a + n c` with nonzero step `c`. -/
+theorem summable_norm_comp_add_int_mul {E : Type*} [SeminormedAddGroup E] {g : ℝ → E}
+    {b : ℝ} (hb : 1 < b) (hg : g =O[cocompact ℝ] (|·| ^ (-b))) (a : ℝ) {c : ℝ} (hc : c ≠ 0) :
+    Summable fun n : ℤ ↦ ‖g (a + n * c)‖ :=
+  -- Norms are nonnegative, so `‖‖y‖‖ = ‖y‖` and the norms inherit the decay of `g`.
+  summable_of_isBigO (Real.summable_abs_int_rpow hb) <| isBigO_iff.2 <| by
+    simpa only [Real.norm_of_nonneg (norm_nonneg _), Function.comp_apply] using
+      isBigO_iff.1 ((hg.comp_add_mul_rpow_cocompact a hc).comp_tendsto Int.tendsto_coe_cofinite)
 
 end TauCeti

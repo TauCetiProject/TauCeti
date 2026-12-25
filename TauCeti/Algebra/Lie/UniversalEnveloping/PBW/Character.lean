@@ -16,6 +16,7 @@ import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Embedding
 import TauCeti.Algebra.Lie.Subalgebra.Character
 import TauCeti.Algebra.Module.Submodule.FilteredIntersection
 import TauCeti.Data.Finsupp.MapDomain
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Modules induced from a character of a Lie subalgebra
@@ -75,6 +76,9 @@ vectors of a complement of the intersection. Their span is finite-dimensional, s
   ideal only if it is zero.
 * `TauCeti.UniversalEnvelopingAlgebra.ι_sub_algebraMap_mem_span_range_ι_sub_algebraMap_iff`:
   over a field, `ι x - a` lies in the left ideal exactly when `x` lies in `B` and `a = χ x`.
+* `LieAlgebra.LieCharacter.ι_sub_algebraMap_mul_mem_span_range_ι_sub_algebraMap_iff`:
+  over a field, if `z` does not lie in `B`, then `ι z - a` acts injectively on the induced module,
+  for every scalar `a`.
 * `LieAlgebra.LieCharacter.pbwFiltration_le_span_pbwMonomial_sup`: modulo the left ideal
   and lower filtration degree, the degree-`d` complement monomials span filtration degree `d`.
 * `LieAlgebra.LieCharacter.linearIndepOn_mkQ_pbwMonomial`: over a field, degree-`d`
@@ -219,14 +223,16 @@ private theorem _root_.UniversalEnvelopingAlgebra.characterForm_map_incl
     characterForm B hA bA bB χ α (map R A.incl y) = bA.pbwBasis.repr y α := by
   have hlin := bA.pbwBasis.ext
     (f₁ := characterForm B hA bA bB χ α ∘ₗ (map R A.incl).toLinearMap)
-    (f₂ := Finsupp.lapply α ∘ₗ bA.pbwBasis.repr.toLinearMap) fun α' ↦ by
+    (f₂ := FunLike.evalLinearMap R ((ιA →₀ ℕ) →₀ R) α ∘ₗ bA.pbwBasis.repr.toLinearMap)
+    fun α' ↦ by
       have hmon : map R A.incl (bA.pbwBasis α') =
           complementMonomial (A := (A : Submodule R L)) bA α' * map R B.incl 1 := by
         rw [map_one, mul_one, complementMonomial, Basis.pbwBasis_apply, map_pbwMonomial]
         simp only [pbwMonomial_def, List.map_map, Function.comp_def, LieSubalgebra.coe_incl]
       simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
-        Basis.repr_self, Finsupp.lapply_apply, Finsupp.single_apply]
+        Basis.repr_self, FunLike.evalLinearMap_apply, Finsupp.single_apply]
       rw [hmon, _root_.UniversalEnvelopingAlgebra.characterForm_complementMonomial_mul, map_one]
+      exact if_congr eq_comm rfl rfl
   exact LinearMap.congr_fun hlin y
 
 /-- The character form of index `α` sends the generator `ι (bA j)` to `1` if `α` is the exponent
@@ -263,14 +269,15 @@ private theorem characterForm_single_ι_add_algebraMap (j : ιA) (w : A) (r : R)
       (_root_.UniversalEnvelopingAlgebra.ι R (w : L) + algebraMap R U r) = bA.repr w j := by
   have hι : characterForm B hA bA bB χ (Finsupp.single j 1) ∘ₗ
       (_root_.UniversalEnvelopingAlgebra.ι R).toLinearMap ∘ₗ A.subtype =
-        Finsupp.lapply j ∘ₗ bA.repr.toLinearMap :=
+        FunLike.evalLinearMap _ _ j ∘ₗ bA.repr.toLinearMap :=
     bA.ext fun i ↦ by
       simp only [LinearMap.comp_apply, Submodule.subtype_apply, LieHom.coe_toLinearMap,
-        characterForm_ι_basis, LinearEquiv.coe_toLinearMap, Basis.repr_self, Finsupp.lapply_apply]
-      simp [Finsupp.single_apply, Finsupp.single_left_inj one_ne_zero]
+        characterForm_ι_basis, LinearEquiv.coe_toLinearMap, Basis.repr_self,
+            FunLike.evalLinearMap_apply]
+      simp [Finsupp.single_apply, Finsupp.single_left_inj one_ne_zero, eq_comm]
   have hw := LinearMap.congr_fun hι w
   simp only [LinearMap.comp_apply, Submodule.subtype_apply, LieHom.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply] at hw
+    LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply] at hw
   rw [map_add, hw, Algebra.algebraMap_eq_smul_one, map_smul, characterForm_one_apply]
   simp [(Finsupp.single_ne_zero.2 one_ne_zero).symm]
 
@@ -313,6 +320,55 @@ private theorem characterForm_eq_zero_of_mem_pbwFiltrationPrevious {α : ιA →
     rw [hs, map_zero]
   · rw [hd, pbwFiltrationPrevious_succ] at hs
     exact characterForm_eq_zero_of_mem_pbwFiltration B hA bA bB χ (by omega) hs
+
+/-- If `v` has filtration degree less than the total degree of `α`, multiplying it by `ι x - a` for
+some `x : L` gives an element on which the character forms of higher degree than `α` vanish. -/
+private theorem characterForm_ι_sub_algebraMap_mul_eq_zero (i : ιA) {α : ιA →₀ ℕ} {v : U}
+    (hv : v ∈ pbwFiltrationPrevious R L α.degree) (x : L) (a : R) :
+    characterForm B hA bA bB χ (α + Finsupp.single i 1)
+      ((_root_.UniversalEnvelopingAlgebra.ι R x - algebraMap R U a) * v) = 0 := by
+  refine characterForm_eq_zero_of_mem_pbwFiltrationPrevious B hA bA bB χ ?_
+  rw [map_add, Finsupp.degree_single, add_comm]
+  exact mul_mem_pbwFiltrationPrevious_right R L (sub_mem (ι_mem_pbwFiltration_one R L x)
+    (algebraMap_mem_pbwFiltration R L a 1)) hv
+
+/-- Multiplying a complement monomial of degree at most that of `α` by `ι z - a`, for a basis
+element `z = bA i` of the complement, shifts the character forms: up to lower filtration degree, the
+product is the ordered monomial in which the exponent of `i` is raised by one. -/
+private theorem characterForm_ι_sub_algebraMap_mul_complementMonomial (i : ιA) {α α' : ιA →₀ ℕ}
+    (h : α'.degree ≤ α.degree) (a : R) :
+    characterForm B hA bA bB χ (α + Finsupp.single i 1)
+        ((_root_.UniversalEnvelopingAlgebra.ι R (bA i : L) - algebraMap R U a) *
+          complementMonomial bA α') =
+      if α' = α then 1 else 0 := by
+  have hperm : (i :: α'.toMultiset.sort (· ≤ ·)).Perm
+      ((α' + Finsupp.single i 1).toMultiset.sort (· ≤ ·)) := by
+    rw [← Multiset.coe_eq_coe, ← Multiset.cons_coe]
+    simp [add_comm]
+  have hmem := pbwMonomial_sub_pbwMonomial_mem_pbwFiltrationPrevious_of_perm R L
+    (fun i ↦ (bA i : L)) hperm
+  rw [List.length_cons, Multiset.length_sort, Finsupp.card_toMultiset_eq_degree,
+    pbwFiltrationPrevious_succ, pbwMonomial_cons, ← complementMonomial, ← complementMonomial]
+    at hmem
+  have h0 := characterForm_eq_zero_of_mem_pbwFiltration B hA bA bB χ
+    (α := α + Finsupp.single i 1) (by rw [map_add, Finsupp.degree_single]; omega)
+    (sub_mem hmem (Submodule.smul_mem _ a (complementMonomial_mem_pbwFiltration bA α')))
+  rw [sub_right_comm, Algebra.smul_def, ← sub_mul, map_sub, sub_eq_zero,
+    characterForm_complementMonomial] at h0
+  simpa only [add_left_inj] using h0
+
+/-- The character forms read off the coefficients of a combination of complement monomials of degree
+`d` after multiplication by `ι z - a`, for a basis element `z = bA i` of the complement. -/
+private theorem characterForm_ι_sub_algebraMap_mul_linearCombination (i : ιA) {α : ιA →₀ ℕ}
+    {l : (ιA →₀ ℕ) →₀ R} (hl : l ∈ Finsupp.supported R R {α' | α'.degree = α.degree}) (a : R) :
+    characterForm B hA bA bB χ (α + Finsupp.single i 1)
+        ((_root_.UniversalEnvelopingAlgebra.ι R (bA i : L) - algebraMap R U a) *
+          Finsupp.linearCombination R (complementMonomial bA) l) = l α := by
+  rw [Finsupp.linearCombination_apply, Finsupp.sum, Finset.mul_sum, map_sum,
+    Finset.sum_congr rfl fun α' hα' ↦ by
+      rw [mul_smul_comm, map_smul, characterForm_ι_sub_algebraMap_mul_complementMonomial B hA bA bB
+        χ i (Finsupp.mem_supported R l |>.1 hl hα').le, smul_eq_mul, mul_ite, mul_one, mul_zero]]
+  simp
 
 end Adapted
 
@@ -397,7 +453,7 @@ theorem map_mem_span_range_ι_sub_algebraMap_iff_of_isCompl {A : LieSubalgebra R
   refine (Module.Free.chooseBasis R A).pbwBasis.repr.injective (Finsupp.ext fun α ↦ ?_)
   rw [← _root_.UniversalEnvelopingAlgebra.characterForm_map_incl B
       (Module.Free.chooseBasis R B) χ hAB,
-    characterForm_eq_zero_of_mem_span B hAB _ _ χ α hy, map_zero, Finsupp.zero_apply]
+    characterForm_eq_zero_of_mem_span B hAB _ _ χ α hy, map_zero, zero_apply]
 
 variable {B} in
 /-- For Lie subalgebras `A` and `B` that are complementary in `L` as `R`-submodules and each free
@@ -541,6 +597,61 @@ theorem _root_.LieAlgebra.LieCharacter.pbwFiltration_le_span_pbwMonomial_sup {A 
       rw [pbwFiltrationPrevious_succ]
       exact pbwFiltration_mono R L (by omega) (complementMonomial_mem_pbwFiltration bA α)
 
+variable {B} in
+/-- **An element outside `B` acts on the induced module without torsion.** Let `A` be a complement
+of a free Lie subalgebra `B` with a basis `bA`, let `z = bA i` be a basis element and `a` a scalar.
+Then the product `(ι z - a) u` lies in the left ideal generated by the elements `ι x - χ x`, for
+`x : B`, only if `u` does. In other words `ι z - a` acts injectively on the induced module
+`U(L) ⊗_{U(B)} R_χ`: on the associated graded module, the symmetric algebra of `L / B`, it acts as
+multiplication by the class of `z`. -/
+theorem
+  _root_.LieAlgebra.LieCharacter.ι_sub_algebraMap_mul_mem_span_range_ι_sub_algebraMap_iff_of_isCompl
+    {A : Submodule R L} (hA : IsCompl A (B : Submodule R L)) {ιA : Type w₁} (bA : Basis ιA R A)
+    [Module.Free R B]
+    (i : ιA) {a : R} {u : U} :
+    (_root_.UniversalEnvelopingAlgebra.ι R (bA i : L) - algebraMap R U a) * u ∈
+        Submodule.span U (Set.range fun x : B ↦
+          _root_.UniversalEnvelopingAlgebra.ι R (x : L) - algebraMap R U (χ x)) ↔
+      u ∈ Submodule.span U (Set.range fun x : B ↦
+        _root_.UniversalEnvelopingAlgebra.ι R (x : L) - algebraMap R U (χ x)) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Submodule.smul_mem _ _ h⟩
+  let _ : LinearOrder ιA := IsWellOrder.linearOrder WellOrderingRel
+  let _ : LinearOrder (Module.Free.ChooseBasisIndex R B) := IsWellOrder.linearOrder WellOrderingRel
+  let bB := Module.Free.chooseBasis R B
+  set J := Submodule.span U (Set.range fun x : B ↦
+    _root_.UniversalEnvelopingAlgebra.ι R (x : L) - algebraMap R U (χ x))
+  obtain ⟨d, hd⟩ := exists_mem_pbwFiltration R L u
+  rw [← pbwFiltrationPrevious_succ] at hd
+  -- Lower the filtration degree of `u` modulo `J` until `u` is zero.
+  generalize d + 1 = k at hd
+  induction k generalizing u with
+  | zero =>
+    rw [pbwFiltrationPrevious_zero, Submodule.mem_bot] at hd
+    exact hd ▸ zero_mem J
+  | succ d ih =>
+    rw [pbwFiltrationPrevious_succ] at hd
+    obtain ⟨s, hs, w, hw, rfl⟩ :=
+      Submodule.mem_sup.1 (χ.pbwFiltration_le_span_pbwMonomial_sup hA bA d hd)
+    obtain ⟨j, hj, f, hf, rfl⟩ := Submodule.mem_sup.1 hw
+    obtain ⟨l, hl, rfl⟩ := (Finsupp.mem_span_image_iff_linearCombination R).1 hs
+    rw [Submodule.restrictScalars_mem] at hj
+    rw [add_left_comm] at h ⊢
+    rw [mul_add] at h
+    replace h := (J.add_mem_iff_right (J.smul_mem _ hj)).1 h
+    refine add_mem hj ?_
+    -- The leading coefficients of `(ι z - a) u` are those of `u`, so the latter vanish.
+    obtain rfl : l = 0 := Finsupp.ext fun α ↦ by
+      by_cases hα : l α = 0
+      · exact hα
+      · obtain rfl : α.degree = d := hl (Finsupp.mem_support_iff.2 hα)
+        have h0 := characterForm_eq_zero_of_mem_span B hA bA bB χ (α + Finsupp.single i 1) h
+        rw [mul_add, map_add, characterForm_ι_sub_algebraMap_mul_eq_zero B hA bA bB χ i hf,
+          add_zero] at h0
+        exact (characterForm_ι_sub_algebraMap_mul_linearCombination B hA bA bB χ i hl a).symm.trans
+          h0
+    rw [map_zero, zero_add] at h ⊢
+    exact ih h hf
+
 end Induced
 
 section Free
@@ -589,6 +700,33 @@ theorem ι_sub_algebraMap_mem_span_range_ι_sub_algebraMap_iff {K : Type u} {L :
       ∃ y : B, (y : L) = x ∧ χ y = a := by
   obtain ⟨A, hA⟩ := Submodule.exists_isCompl (B : Submodule K L)
   exact ι_sub_algebraMap_mem_span_range_ι_sub_algebraMap_iff_of_isCompl χ hA.symm
+
+/-- **An element outside `B` acts on the induced module without torsion, over a field.** For every
+Lie subalgebra `B` of a Lie algebra `L` over a field, every character `χ` of `B`, every `z` outside
+`B` and every scalar `a`, the product `(ι z - a) u` lies in the left ideal generated by the elements
+`ι x - χ x`, for `x : B`, exactly when `u` does. -/
+theorem _root_.LieAlgebra.LieCharacter.ι_sub_algebraMap_mul_mem_span_range_ι_sub_algebraMap_iff
+    {K : Type u} {L : Type v} [Field K] [LieRing L] [LieAlgebra K L]
+    {B : LieSubalgebra K L} (χ : LieCharacter K B) {z : L} (hzB : z ∉ B) {a : K}
+    {u : _root_.UniversalEnvelopingAlgebra K L} :
+    (_root_.UniversalEnvelopingAlgebra.ι K z -
+        algebraMap K (_root_.UniversalEnvelopingAlgebra K L) a) * u ∈
+        Submodule.span (_root_.UniversalEnvelopingAlgebra K L) (Set.range fun x : B ↦
+          _root_.UniversalEnvelopingAlgebra.ι K (x : L) -
+            algebraMap K (_root_.UniversalEnvelopingAlgebra K L) (χ x)) ↔
+      u ∈ Submodule.span (_root_.UniversalEnvelopingAlgebra K L) (Set.range fun x : B ↦
+        _root_.UniversalEnvelopingAlgebra.ι K (x : L) -
+          algebraMap K (_root_.UniversalEnvelopingAlgebra K L) (χ x)) := by
+  -- Extend `z` to a basis of a complement of `B`.
+  obtain ⟨A, hA, hzA⟩ : ∃ A : Submodule K L, IsCompl A (B : Submodule K L) ∧ z ∈ A := by
+    obtain ⟨A, hzA, hA⟩ :=
+      (Submodule.disjoint_span_singleton_of_notMem hzB).symm.exists_isCompl
+    exact ⟨A, hA, (Submodule.span_singleton_le_iff_mem _ _).1 hzA⟩
+  have hz0 : (⟨z, hzA⟩ : A) ≠ 0 := fun h ↦ hzB (by simp [(Submodule.mk_eq_zero _ _).1 h])
+  obtain ⟨ι, b, i, hi⟩ := Module.Basis.exists_apply_eq_of_ne_zero (K := K) hz0
+  have key := χ.ι_sub_algebraMap_mul_mem_span_range_ι_sub_algebraMap_iff_of_isCompl hA b i
+    (a := a) (u := u)
+  rwa [hi] at key
 
 end Field
 

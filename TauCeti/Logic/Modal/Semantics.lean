@@ -6,6 +6,7 @@ Authors: Wentao Li
 module
 
 public import TauCeti.Logic.Modal.Formula
+public import TauCeti.Logic.Relation
 
 /-!
 # Kripke semantics and universal frames
@@ -72,6 +73,27 @@ variable (R : W → W → Prop) (V : α → Set W) (w : W)
     Sat R V w φ.dia ↔ ∃ y, R w y ∧ Sat R V y φ := by
   simp [dia_def]
 
+/-- `□ⁿφ` is true at `w` if and only if `φ` is true at every world reached from `w` in `n`
+steps. -/
+@[simp] theorem sat_box_iterate (n : ℕ) (φ : Formula α) :
+    Sat R V w (box^[n] φ) ↔ ∀ u, Relation.relPow R n w u → Sat R V u φ := by
+  induction n generalizing w with
+  | zero => simp
+  | succ n ih =>
+    simp only [Function.iterate_succ_apply', sat_box, ih, Relation.relPow_succ_iff]
+    exact ⟨fun h u ⟨y, hy, hyu⟩ => h y hy u hyu, fun h y hy u hyu => h u ⟨y, hy, hyu⟩⟩
+
+/-- `◇ⁿφ` is true at `w` if and only if `φ` is true at some world reached from `w` in `n`
+steps. -/
+@[simp] theorem sat_dia_iterate (n : ℕ) (φ : Formula α) :
+    Sat R V w (dia^[n] φ) ↔ ∃ u, Relation.relPow R n w u ∧ Sat R V u φ := by
+  induction n generalizing w with
+  | zero => simp
+  | succ n ih =>
+    simp only [Function.iterate_succ_apply', sat_dia, ih, Relation.relPow_succ_iff]
+    exact ⟨fun ⟨y, hy, u, hyu, hu⟩ => ⟨u, ⟨y, hy, hyu⟩, hu⟩,
+      fun ⟨u, ⟨y, hy, hyu⟩, hu⟩ => ⟨y, hy, u, hyu, hu⟩⟩
+
 theorem frameValid_iff {φ : Formula α} : FrameValid R φ ↔ ∀ V w, Sat R V w φ := (Iff.rfl)
 
 /-- Necessity distributes over implication on every frame. -/
@@ -94,22 +116,29 @@ theorem FrameValid.box {R : W → W → Prop} {φ : Formula α}
   (frameValid_iff R).mpr fun V w =>
     (sat_box R V w φ).mpr fun y _ => (frameValid_iff R).mp h V y
 
-/-- Restricting a model to a successor-closed set of worlds preserves truth there. -/
-theorem sat_subtype_iff {s : Set W} (hs : ∀ ⦃x y⦄, x ∈ s → R x y → y ∈ s)
-    (x : s) (φ : Formula α) :
-    Sat (fun a b : s => R a b) (fun p => Subtype.val ⁻¹' V p) x φ ↔ Sat R V x φ := by
+/-- Pulling a model back along a map whose image is closed under successors preserves
+and reflects satisfaction. -/
+theorem sat_comap_iff {X : Type*} {f : X → W}
+    (hf : ∀ a y, R (f a) y → ∃ b, f b = y)
+    (x : X) (φ : Formula α) :
+    Sat (fun a b => R (f a) (f b)) (fun p => f ⁻¹' V p) x φ ↔ Sat R V (f x) φ := by
   induction φ generalizing x with
   | var p => simp only [sat_var, Set.mem_preimage]
   | bot => simp only [not_sat_bot]
-  | imp φ ψ ihφ ihψ =>
-    simp only [sat_imp, ihφ x, ihψ x]
+  | imp φ ψ ihφ ihψ => simp only [sat_imp, ihφ x, ihψ x]
   | box φ ih =>
-    simp only [sat_box]
+    simp only [sat_box, ih]
     constructor
     · intro h y hy
-      exact (ih ⟨y, hs x.property hy⟩).mp (h _ hy)
-    · intro h y hy
-      exact (ih y).mpr (h y hy)
+      obtain ⟨z, rfl⟩ := hf x y hy
+      exact h z hy
+    · exact fun h y hy => h (f y) hy
+
+/-- Restricting a model to a successor-closed set of worlds preserves truth there. -/
+theorem sat_subtype_iff {s : Set W} (hs : ∀ ⦃x y⦄, x ∈ s → R x y → y ∈ s)
+    (x : s) (φ : Formula α) :
+    Sat (fun a b : s => R a b) (fun p => Subtype.val ⁻¹' V p) x φ ↔ Sat R V x φ :=
+  sat_comap_iff R V (f := Subtype.val) (fun a y hy => ⟨⟨y, hs a.property hy⟩, rfl⟩) x φ
 
 end Truth
 

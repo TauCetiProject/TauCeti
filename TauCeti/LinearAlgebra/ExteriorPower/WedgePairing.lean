@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
 public import Mathlib.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
--- Private: the exterior algebra basis is used only inside the proof of
--- `Set.powersetCard.sign_mul_sign_compl`.
+-- The exterior algebra basis is used in the proofs of the signs for disjoint products.
 import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Evaluation formulas for wedge products and pairings
@@ -20,20 +21,26 @@ wedge product of pure exterior products concatenates their vector families. Pair
 trivialisation in a specified top degree gives the wedge pairing by composing the wedge product
 with that trivialisation; the degree transports disappear after identifying the degree with the
 finrank, and a wedge pairing is the trivialisation of the exterior-algebra product of its arguments.
-In particular, rescaling the trivialisation by `α` rescales the wedge pairing by `α`.
+In particular, rescaling the trivialisation by `α` rescales the wedge pairing by `α`, and
+exchanging the two arguments multiplies it by the sign `(-1) ^ (k * l)`.
 On the exterior-power bases induced by a basis `b`, Mathlib's
 `exteriorPower.wedgePairing_basis_exteriorPower` evaluates the wedge pairing of `e_s` and `e_t`.
 For the basis-induced trivialisation `b.exteriorPowerFinrankEquiv`, the volume of `b.topVector` is
 `1`, so `e_s` and `e_t` pair to the shuffle sign of `s` when `s` and `t` are disjoint and zero
 otherwise (`exteriorPower.wedgePairing_exteriorPowerFinrankEquiv_apply`).
 The top exterior product `Module.Basis.topVector` of a basis indexed by `Fin n` is the wedge of
-the basis vectors, and the shuffle signs of a set of `k` indices and of its complement of `l`
-indices multiply to `(-1) ^ (k * l)`. Composing a complementary-degree wedge pairing,
-trivialised by a linear map on the top exterior power, with the exterior powers of an endomorphism
-scales it by the determinant of that endomorphism.
+the basis vectors; changing the basis multiplies it by the determinant of the new basis in the old
+one (`Module.Basis.topVector_eq_det_smul_topVector`), and extending scalars sends it to the top
+exterior product of the base-changed basis (`Module.Basis.baseChangeEquiv_tmul_topVector`). The
+shuffle signs of a set of `k` indices and of its complement of `l` indices multiply to
+`(-1) ^ (k * l)`. Composing a complementary-degree wedge pairing, trivialised by a linear map on
+the top exterior power, with the exterior powers of an endomorphism scales it by the determinant
+of that endomorphism.
 -/
 
 public section
+
+open scoped TensorProduct
 
 namespace exteriorPower
 
@@ -51,6 +58,26 @@ theorem wedge_ιMulti (u : Fin k → M) (v : Fin l → M) :
     wedge R M k l (ιMulti R k u) (ιMulti R l v) = ιMulti R (k + l) (Fin.append u v) := by
   apply Subtype.ext
   simp only [coe_wedge, ιMulti_apply_coe, ExteriorAlgebra.ιMulti_mul_ιMulti]
+
+/-- The wedge of two disjoint exterior basis vectors is the basis vector of their union after
+multiplying the first vector by the shuffle sign. The result is viewed in the exterior algebra to
+allow any degree indexing the union. -/
+theorem coe_wedge_signed_basis_of_disjoint {ι : Type*} [LinearOrder ι]
+    (b : Module.Basis ι R M) {n : ℕ} (I : Set.powersetCard ι n)
+    (K : Set.powersetCard ι k) (J : Set.powersetCard ι l) (hdisj : Disjoint K.val J.val)
+    (hunion : K.val ∪ J.val = I.val) :
+    (wedge R M k l (((Set.powersetCard.permOfDisjoint hdisj).sign : ℤ) • b.exteriorPower k K)
+      (b.exteriorPower l J) : ExteriorAlgebra R M) =
+      (b.exteriorPower n I : ExteriorAlgebra R M) := by
+  let ε := (Set.powersetCard.permOfDisjoint hdisj).sign
+  have hmul : (b.ExteriorAlgebra K.val : ExteriorAlgebra R M) * b.ExteriorAlgebra J.val =
+      (ε : ℤ) • b.ExteriorAlgebra I.val := by
+    have h := ExteriorAlgebra.basis_mul_of_disjoint b K J hdisj
+    rw [Set.powersetCard.coe_disjUnion, Finset.disjUnion_eq_union, hunion] at h
+    simpa [ε, Units.smul_def] using h
+  rw [coe_wedge, Submodule.coe_smul_of_tower, ← ExteriorAlgebra.basis_eq_coe_basis b K,
+    ← ExteriorAlgebra.basis_eq_coe_basis b J, ← ExteriorAlgebra.basis_eq_coe_basis b I,
+    smul_mul_assoc, hmul, smul_smul, Int.units_coe_mul_self ε, one_smul]
 
 /-- **Laplace expansion along the last vector**: the pairing of `g₀ ∧ ⋯ ∧ gₙ` with `θ ∧ v` is
 `∑ⱼ (-1) ^ (n + j) gⱼ(v) ⟨g₀ ∧ ⋯ ∧ ĝⱼ ∧ ⋯ ∧ gₙ, θ⟩`. -/
@@ -122,6 +149,13 @@ theorem wedgePairing_apply_eq_of_coe_mul_eq (vol : ⋀[R]^(Module.finrank R M) M
     exact congrArg f (Subtype.ext hw)
   exact key _ _ _ _ (by simpa using h)
 
+/-- In complementary degrees `k + l = finrank R M`, the exterior-algebra product of `x` and `y`
+lies in the top exterior power. -/
+private theorem coe_mul_mem_finrank (hkl : k + l = Module.finrank R M) (x : ⋀[R]^k M)
+    (y : ⋀[R]^l M) : (x : ExteriorAlgebra R M) * y ∈ ⋀[R]^(Module.finrank R M) M := by
+  rw [← hkl]
+  exact SetLike.mul_mem_graded x.property y.property
+
 /-- Rescaling the trivialisation rescales the wedge pairing: if `vol' = α • vol`, then the wedge
 pairing for `vol'` is `α` times the wedge pairing for `vol`. -/
 theorem wedgePairing_apply_of_apply_eq_mul {vol vol' : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R}
@@ -129,10 +163,23 @@ theorem wedgePairing_apply_of_apply_eq_mul {vol vol' : ⋀[R]^(Module.finrank R 
     (x : ⋀[R]^k M) (y : ⋀[R]^l M) :
     wedgePairing vol' hkl x y = α * wedgePairing vol hkl x y := by
   -- Both pairings are their trivialisation applied to the product `x * y` in the top degree.
-  have hz : (x : ExteriorAlgebra R M) * y ∈ ⋀[R]^(Module.finrank R M) M :=
-    hkl ▸ coe_wedge x y ▸ (wedge R M k l x y).property
+  have hz := coe_mul_mem_finrank hkl x y
   rw [wedgePairing_apply_eq_of_coe_mul_eq vol' hkl x y ⟨_, hz⟩ rfl,
     wedgePairing_apply_eq_of_coe_mul_eq vol hkl x y ⟨_, hz⟩ rfl, h]
+
+/-- **Graded symmetry of the wedge pairing**: exchanging the two arguments of the wedge pairing
+in complementary degrees `k + l` multiplies it by `(-1) ^ (k * l)`. -/
+theorem wedgePairing_comm (vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R)
+    (hkl : k + l = Module.finrank R M) (hlk : l + k = Module.finrank R M) (x : ⋀[R]^k M)
+    (y : ⋀[R]^l M) :
+    wedgePairing vol hlk y x = (-1) ^ (k * l) * wedgePairing vol hkl x y := by
+  -- Both pairings are `vol` of a product in the top degree, and `y * x = (-1) ^ (k * l) • (x * y)`.
+  have hz := coe_mul_mem_finrank hkl x y
+  rw [wedgePairing_apply_eq_of_coe_mul_eq vol hkl x y ⟨_, hz⟩ rfl,
+    wedgePairing_apply_eq_of_coe_mul_eq vol hlk y x ((-1 : R) ^ (k * l) • ⟨_, hz⟩)
+      (by rw [SetLike.val_smul, TauCeti.ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
+        y.property x.property]),
+    map_smul, smul_eq_mul]
 
 /-- For a free module of finrank `n = k + l` and any linear functional `vol` on `⋀^n M`,
 precomposing `wedge` followed by `vol` with the exterior powers of an endomorphism `f` scales it
@@ -156,20 +203,70 @@ theorem
   rw [htop]
   simp only [LinearMap.smul_apply, map_smul, LinearMap.id_apply, smul_eq_mul]
 
+/-- The top exterior product of a linearly ordered basis is the wedge of its basis vectors
+in the order given by the order isomorphism from `Fin (Module.finrank R M)`. -/
+theorem _root_.Module.Basis.topVector_eq_ιMulti_orderIso [Nontrivial R] {ι : Type*}
+    [LinearOrder ι] [Fintype ι]
+    (b : Module.Basis ι R M) (e : Fin (Module.finrank R M) ≃o ι) :
+    b.topVector = exteriorPower.ιMulti R (Module.finrank R M) (b ∘ e) := by
+  set s : Set.powersetCard ι (Module.finrank R M) :=
+    ⟨Finset.univ, by simp [Module.finrank_eq_card_basis b]⟩
+  have he : Set.powersetCard.ofFinEmbEquiv.symm s = e.toOrderEmbedding := by
+    refine OrderEmbedding.eq_of_range_eq ?_
+    ext i
+    simpa [s] using
+      (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s i).2 (Finset.mem_univ i)
+  rw [← b.topVector_eq_exteriorPower s, exteriorPower.basis_apply, exteriorPower.ιMulti_family, he,
+    OrderIso.coe_toOrderEmbedding]
+
 /-- The top exterior product of a basis indexed by `Fin n` is the wedge of the basis vectors in
 their given order, read in the degree `finrank R M = n`. -/
 theorem _root_.Module.Basis.topVector_eq_ιMulti [Nontrivial R] {n : ℕ}
     (h : Module.finrank R M = n) (b : Module.Basis (Fin n) R M) :
     b.topVector = ιMulti R _ (b ∘ finCongr h) := by
-  -- The increasing enumeration of `Finset.univ` is the unique order embedding into `Fin n`.
-  set s : Set.powersetCard (Fin n) (Module.finrank R M) :=
-    ⟨Finset.univ, by simp [Module.finrank_eq_card_basis b]⟩
-  have he : Set.powersetCard.ofFinEmbEquiv.symm s = (Fin.castOrderIso h).toOrderEmbedding := by
-    refine OrderEmbedding.eq_of_range_eq ?_
-    ext i
-    simpa using (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s i).2 (Finset.mem_univ i)
-  rw [← b.topVector_eq_exteriorPower s, basis_apply, ιMulti_family, he]
-  simp [Function.comp_def]
+  have he : (Fin.castOrderIso h : Fin _ → Fin n) = finCongr h := by
+    funext i
+    simp
+  rw [b.topVector_eq_ιMulti_orderIso (Fin.castOrderIso h), he]
+
+/-- **Change of basis for the top exterior product**: for two finite linearly ordered bases `b`
+and `c`, listed in increasing order by `eb` and `ec`, the top exterior product of `c` is the
+determinant of `c` in the basis `b` times the top exterior product of `b`. -/
+theorem _root_.Module.Basis.topVector_eq_det_smul_topVector [Nontrivial R] {ι κ : Type*}
+    [LinearOrder ι] [Fintype ι] [LinearOrder κ] [Fintype κ]
+    (b : Module.Basis ι R M) (c : Module.Basis κ R M) (eb : Fin (Module.finrank R M) ≃o ι)
+    (ec : Fin (Module.finrank R M) ≃o κ) :
+    c.topVector = (b.reindex eb.symm.toEquiv).det (c ∘ ec) • b.topVector := by
+  have hb : ⇑(b.reindex eb.symm.toEquiv) = b ∘ eb := funext fun i ↦ by simp
+  rw [b.topVector_eq_ιMulti_orderIso eb, c.topVector_eq_ιMulti_orderIso ec, ← hb,
+    Module.Basis.exteriorPower_ιMulti_eq_det_smul]
+
+/-- **Base change of the top exterior product**: for a finite linearly ordered basis `b`, the
+identification `A ⊗[R] ⋀ⁿ M ≃ ⋀ⁿ (A ⊗[R] M)` of `exteriorPower.baseChangeEquiv` sends
+`1 ⊗ b.topVector` to the top exterior product of the base-changed basis `b.baseChange A`, read in
+the degree `finrank A (A ⊗[R] M) = n` through `h`. -/
+theorem _root_.Module.Basis.baseChangeEquiv_tmul_topVector [Nontrivial R] {ι : Type*}
+    [LinearOrder ι] [Fintype ι] (A : Type*) [CommRing A] [Algebra R A] [Nontrivial A]
+    (b : Module.Basis ι R M) (h : Module.finrank R M = Module.finrank A (A ⊗[R] M)) :
+    LinearEquiv.ofEq _ _ (congrArg (⋀[A]^· (A ⊗[R] M)) h)
+        (baseChangeEquiv R M A _ (1 ⊗ₜ[R] b.topVector)) = (b.baseChange A).topVector := by
+  set e := Fintype.orderIsoFinOfCardEq ι (Module.finrank_eq_card_basis b).symm
+  rw [b.topVector_eq_ιMulti_orderIso e, baseChangeEquiv_tmul_ιMulti, one_smul, ofEq_ιMulti h,
+    (b.baseChange A).topVector_eq_ιMulti_orderIso ((Fin.castOrderIso h.symm).trans e)]
+  congr 1
+  ext i
+  simp [Module.Basis.baseChange_apply]
+
+/-- The top vector of a basis indexed by `Fin n` is the ordered product of its vectors
+in the exterior algebra. -/
+theorem _root_.Module.Basis.coe_topVector_eq_ιMulti [Nontrivial R] {n : ℕ}
+    (b : Module.Basis (Fin n) R M) (h : Module.finrank R M = n) :
+    (b.topVector : ExteriorAlgebra R M) = ExteriorAlgebra.ιMulti R n b := by
+  rw [b.topVector_eq_ιMulti h, ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply,
+    ExteriorAlgebra.ιMulti_apply]
+  simp only [Function.comp_apply]
+  rw [List.ofFn_congr h]
+  simp
 
 /-- The top-degree trivialisation induced by a finite linearly ordered basis sends `b.topVector`
 to `1`. -/
@@ -239,7 +336,7 @@ theorem sign_mul_sign_compl {I : Type*} [LinearOrder I] [Fintype I] {k l : ℕ}
   rw [hmul h' s t hst, hmul h t s hst.symm, smul_smul] at hcomm
   -- Comparing the coefficients of `e_univ` gives `sign s = (-1) ^ (l * k) * sign t`.
   have hcoef := congrArg (fun x ↦ b.ExteriorAlgebra.repr x Finset.univ) hcomm
-  simp only [Units.smul_def, map_zsmul, Finsupp.smul_apply, Module.Basis.repr_self,
+  simp only [Units.smul_def, map_zsmul, smul_apply, Module.Basis.repr_self,
     Finsupp.single_eq_same, smul_eq_mul, mul_one] at hcoef
   rw [Units.ext hcoef, mul_assoc, Int.units_mul_self, mul_one, mul_comm]
 

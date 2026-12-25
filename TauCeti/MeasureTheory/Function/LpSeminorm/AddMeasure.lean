@@ -34,7 +34,8 @@ one estimate on `s` (`IsCompact.exists_forall_lpNorm_restrict_le_mul`), and like
 For a function in `Lᵖ` on each piece, the same subadditivity holds for the real-valued norm
 `lpNorm` (`MeasureTheory.lpNorm_restrict_le_sum_of_subset_biUnion`).
 On a countable union of sets the `L^∞` seminorm is the supremum of the `L^∞` seminorms on the
-pieces (`MeasureTheory.eLpNorm_exponent_top_restrict_iUnion`).
+pieces (`MeasureTheory.eLpNorm_exponent_top_restrict_iUnion`); for a directed union this holds for
+the `Lᵖ` seminorm at every exponent (`MeasureTheory.eLpNorm_restrict_iUnion_of_directed`).
 
 Comparisons between two functions on each summand also pass to a countable sum of measures
 (`MeasureTheory.eLpNorm_sum_measure_le_mul_of_forall_le`). Unlike subadditivity, this keeps the
@@ -42,8 +43,9 @@ constant unchanged and works at every exponent, including `∞`; it therefore gl
 on disjoint measurable pieces without a loss depending on the number of pieces.
 
 For the real-valued norm `lpNorm`, monotonicity in the measure needs `f ∈ Lᵖ(μ)`, since
-`lpNorm` is `0` off `Lᵖ` (`MeasureTheory.lpNorm_mono_measure`). In particular, if `ψ = 1` on `t`,
-the `Lᵖ` norm of `f` on `t` is at most that of `ψ • f`
+`lpNorm` is `0` off `Lᵖ` (`MeasureTheory.lpNorm_mono_measure`). In particular, on the subsets of
+a set on which `f ∈ Lᵖ`, it is monotone in the subset (`MeasureTheory.lpNorm_restrict_mono_set`),
+and if `ψ = 1` on `t`, the `Lᵖ` norm of `f` on `t` is at most that of `ψ • f`
 (`MeasureTheory.lpNorm_restrict_le_lpNorm_smul`).
 
 ## Main declarations
@@ -51,6 +53,7 @@ the `Lᵖ` norm of `f` on `t` is at most that of `ψ • f`
 * `MeasureTheory.eLpNorm_sum_measure_le_mul_of_forall_le`: scaled comparisons pass to a countable
   sum of measures, with no loss in the constant.
 * `MeasureTheory.lpNorm_mono_measure`: monotonicity of `lpNorm` in the measure.
+* `MeasureTheory.lpNorm_restrict_mono_set`: monotonicity of `lpNorm` in the set.
 * `MeasureTheory.lpNorm_restrict_le_lpNorm_smul`: comparing `lpNorm` across a cutoff.
 * `MeasureTheory.eLpNorm_add_measure_le`: subadditivity in the measure.
 * `MeasureTheory.eLpNorm_add_measure_rpow_le`: the `p`-th power of the `Lᵖ` seminorm is
@@ -59,6 +62,8 @@ the `Lᵖ` norm of `f` on `t` is at most that of `ψ • f`
 * `MeasureTheory.eLpNorm_restrict_biUnion_finset_le`: subadditivity over a finite union.
 * `MeasureTheory.eLpNorm_restrict_le_sum_of_subset_iUnion`: subadditivity over a finite cover.
 * `MeasureTheory.eLpNorm_exponent_top_restrict_iUnion`: the `L^∞` seminorm over a countable union.
+* `MeasureTheory.eLpNorm_restrict_iUnion_of_directed`: the `Lᵖ` seminorm over a directed countable
+  union.
 * `MeasureTheory.MemLp.restrict_of_subset_iUnion`: `Lᵖ` on each piece of a finite cover gives
   `Lᵖ` on the covered set.
 * `MeasureTheory.lpNorm_restrict_le_sum_of_subset_biUnion`: subadditivity of `lpNorm` over a
@@ -153,6 +158,13 @@ theorem lpNorm_mono_measure {E : Type*} [NormedAddCommGroup E] {f : α → E} (h
     lpNorm f p ν ≤ lpNorm f p μ :=
   ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_mono_measure f hνμ)
 
+/-- **Monotonicity of `lpNorm` in the set.** If `f ∈ Lᵖ(μ|_Ω)` and `s ⊆ t ⊆ Ω`, then the `Lᵖ`
+norm of `f` on `s` is at most its `Lᵖ` norm on `t`. -/
+theorem lpNorm_restrict_mono_set {E : Type*} [NormedAddCommGroup E] {f : α → E} {s t Ω : Set α}
+    (hf : MemLp f p (μ.restrict Ω)) (htΩ : t ⊆ Ω) (hst : s ⊆ t) :
+    lpNorm f p (μ.restrict s) ≤ lpNorm f p (μ.restrict t) :=
+  lpNorm_mono_measure (hf.mono_measure (μ.restrict_mono_set htΩ)) (μ.restrict_mono_set hst)
+
 /-- **Comparing `lpNorm` across a cutoff.** If `ψ = 1` on a measurable set `t` and
 `ψ • f ∈ Lᵖ(μ)`, then the `Lᵖ` norm of `f` on `t` is at most that of `ψ • f`. -/
 theorem lpNorm_restrict_le_lpNorm_smul {R E : Type*} [Monoid R] [NormedAddCommGroup E]
@@ -217,8 +229,8 @@ theorem eLpNorm_restrict_le_sum_of_subset_iUnion {ι : Type*} [Fintype ι] (f : 
 
 /-- **The `L^∞` seminorm over a countable union.** The `L^∞` seminorm of `f` on a countable union
 of sets is the supremum of its `L^∞` seminorms on the pieces. The sets need not be measurable. -/
-theorem eLpNorm_exponent_top_restrict_iUnion {ι : Type*} [Countable ι] (f : α → ε)
-    (s : ι → Set α) :
+theorem eLpNorm_exponent_top_restrict_iUnion {ι ε' : Type*} [Countable ι] [TopologicalSpace ε']
+    [ENorm ε'] [TopologicalSpace.PseudoMetrizableSpace ε'] (f : α → ε') (s : ι → Set α) :
     eLpNorm f ∞ (μ.restrict (⋃ i, s i)) = ⨆ i, eLpNorm f ∞ (μ.restrict (s i)) := by
   refine le_antisymm ?_ (iSup_le fun i ↦ eLpNorm_mono_measure f
     (Measure.restrict_mono_set μ (Set.subset_iUnion s i)))
@@ -231,6 +243,32 @@ theorem eLpNorm_exponent_top_restrict_iUnion {ι : Type*} [Countable ι] (f : α
   · obtain ⟨i, hi⟩ := not_forall.1 (mt aestronglyMeasurable_iUnion_iff.2 hf)
     rw [eLpNorm_of_not_aestronglyMeasurable hf]
     exact le_iSup_of_le i (eLpNorm_of_not_aestronglyMeasurable hi).ge
+
+/-- **The `Lᵖ` seminorm over a directed countable union** of sets is the supremum of the `Lᵖ`
+seminorms over the pieces, for every exponent `p`. The sets need not be measurable. For `p = ∞` the
+union need not be directed (`MeasureTheory.eLpNorm_exponent_top_restrict_iUnion`). -/
+theorem eLpNorm_restrict_iUnion_of_directed {ι ε' : Type*} [Countable ι] [TopologicalSpace ε']
+    [ENorm ε'] [TopologicalSpace.PseudoMetrizableSpace ε'] (f : α → ε') {s : ι → Set α}
+    (hs : Directed (· ⊆ ·) s) :
+    eLpNorm f p (μ.restrict (⋃ i, s i)) = ⨆ i, eLpNorm f p (μ.restrict (s i)) := by
+  refine le_antisymm ?_ (iSup_le fun i ↦ eLpNorm_mono_measure f
+    (Measure.restrict_mono_set μ (Set.subset_iUnion s i)))
+  by_cases hf : AEStronglyMeasurable f (μ.restrict (⋃ i, s i))
+  swap
+  · obtain ⟨i, hi⟩ := not_forall.1 (mt aestronglyMeasurable_iUnion_iff.2 hf)
+    rw [eLpNorm_of_not_aestronglyMeasurable hf]
+    exact le_iSup_of_le i (eLpNorm_of_not_aestronglyMeasurable hi).ge
+  rcases eq_or_ne p 0 with rfl | hp0
+  · rw [eLpNorm_exponent_zero hf]
+    exact zero_le
+  rcases eq_or_ne p ∞ with rfl | hp
+  · exact (eLpNorm_exponent_top_restrict_iUnion f s).le
+  have hq : 0 < 1 / p.toReal := one_div_pos.2 (ENNReal.toReal_pos hp0 hp)
+  rw [eLpNorm_eq_eLpNorm' hp0 hp hf, eLpNorm'_eq_lintegral_eNorm,
+    setLIntegral_iUnion_of_directed _ hs, ENNReal.iSup_rpow_of_pos hq]
+  refine iSup_mono fun i ↦ ?_
+  rw [eLpNorm_eq_eLpNorm' hp0 hp (aestronglyMeasurable_iUnion_iff.1 hf i),
+    eLpNorm'_eq_lintegral_eNorm]
 
 /-- **Subadditivity of `lpNorm` over a finite cover.** For `1 ≤ p`, the `Lᵖ` norm of `f` on a set
 covered by the sets `s i`, `i ∈ t`, is at most the sum of its `Lᵖ` norms on the pieces, provided

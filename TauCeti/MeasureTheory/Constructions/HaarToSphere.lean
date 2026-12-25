@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.BallSphere
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -53,8 +54,13 @@ Public formalization references:
   the sphere variable outermost.
 * `TauCeti.integral_eq_integral_Ioi_integral_toSphere`: integration in polar coordinates, with
   the radial variable outermost.
+* `TauCeti.integrable_iff_integrable_prod_toSphere`: a function is integrable if and only if its
+  transport to the product of the unit sphere and the positive half-line is integrable.
 * `TauCeti.lintegral_volumeIoiPow`, `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`: the
   analogues of the first two for nonnegative functions, with no integrability hypothesis.
+* `TauCeti.setIntegral_eq_integral_toSphere_integral_Ioo` and
+  `TauCeti.setLIntegral_eq_lintegral_toSphere_lintegral_Ioo`: polar integration over a measurable
+  set whose positive radial sections are intervals, with a direction-dependent upper endpoint.
 * `TauCeti.lintegral_fun_norm_addHaar`: the lower integral of a radial function `x ↦ f ‖x‖` is
   `d μ(ball 0 1) ∫⁻ r in (0, ∞), rᵈ⁻¹ f r`; `TauCeti.setLIntegral_preimage_norm_Ioo_le` bounds its
   integral over an annulus.
@@ -67,9 +73,16 @@ Public formalization references:
   continuously on the radius `r ∈ [0, R]` when `f` is continuous on the closed ball of radius
   `R`; `ContinuousOn.integral_toSphere_smul_uncurry` allows the integrand to depend on the
   direction `u` as well, and the radius to range over `[a, R]` for `f` continuous on a shell.
+* `ContinuousOn.integrable_toSphere_comp_add_smul`: a function continuous on `closedBall x r` is
+  integrable over the sphere of radius `r` about `x`, parametrized by the unit sphere.
 * `TauCeti.setIntegral_ball_zero_eq_integral_Ioo`,
   `TauCeti.integral_Ioo_pow_mul_toSphere_real_univ`: integration over a ball about the origin in
   polar coordinates, and the corresponding formula for the measure of the ball.
+  `TauCeti.setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo` is the `ℝ≥0∞` version,
+  requiring measurability only of the ball indicator of the density.
+* `TauCeti.mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere`,
+  `TauCeti.setIntegral_ball_zero_le_mul_of_forall_integral_toSphere_le`: a lower or upper bound on
+  the sphere integrals at every smaller radius gives the same bound on the ball integral.
 * `TauCeti.setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo`: integration over a spherical
   shell about the origin in polar coordinates.
 * `TauCeti.integrableOn_fun_norm_sub_addHaar`: a function of the distance to a point `c` is
@@ -90,6 +103,8 @@ Public formalization references:
 * `MeasureTheory.Measure.toSphere_singleton`: points are null in dimension at least two.
 * `ContinuousOn.hasDerivAt_setIntegral_ball`: the derivative in the radius of the integral of a
   continuous function over a ball is its integral over the sphere of that radius.
+* `ContDiff.hasDerivAt_integral_toSphere_add_smul`: the derivative in the radius of the integral
+  of a `C¹` function over a sphere is the integral of its radial derivative.
 
 The antipodal-invariance and singleton lemmas are adapted from Giada Franz's local
 formalization of Hersch's balancing lemma.
@@ -238,6 +253,26 @@ theorem ae_restrict_preimage_norm {S : Set ℝ} (hS : MeasurableSet S) {P : ℝ 
   (ae_restrict_iff' (measurable_norm hS)).2
     (quasiMeasurePreserving_norm.ae ((ae_restrict_iff' hS).1 hP))
 
+omit [NormedSpace ℝ F] [Nontrivial E] in
+/-- **Polar coordinates for integrability.** A function is integrable for `μ` if and only if its
+transport `(u, r) ↦ f (r • u)` is integrable for the product of `μ.toSphere` and the radial
+measure. -/
+theorem integrable_iff_integrable_prod_toSphere (f : E → F) :
+    Integrable f μ ↔
+      Integrable (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ f ((p.2 : ℝ) • (p.1 : E)))
+        (μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have : IsEmpty (sphere (0 : E) 1) :=
+      ⟨fun θ ↦ by simpa [Subsingleton.elim (θ : E) 0] using norm_eq_of_mem_sphere θ⟩
+    exact iff_of_true .of_subsingleton .of_isEmpty
+  have hg : (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ f ((p.2 : ℝ) • (p.1 : E))) ∘
+      homeomorphUnitSphereProd E = f ∘ Subtype.val :=
+    funext fun x ↦ congrArg f (homeomorphUnitSphereProd_snd_smul_fst x)
+  rw [← μ.measurePreserving_homeomorphUnitSphereProd.integrable_comp_emb
+    (homeomorphUnitSphereProd E).measurableEmbedding, hg,
+    ← integrableOn_iff_comap_subtypeVal (measurableSet_singleton _).compl, IntegrableOn,
+    restrict_compl_singleton]
+
 /-- The polar-coordinate identification of `μ` with the product of `μ.toSphere` and the radial
 measure, for an integrable function: the transported integrand is integrable for the product
 measure, and integrates to `∫ f ∂μ`. -/
@@ -251,19 +286,14 @@ theorem integrable_and_integral_eq_integral_prod_toSphere (f : E → F)
   have hmp := μ.measurePreserving_homeomorphUnitSphereProd
   have hemb := (homeomorphUnitSphereProd E).measurableEmbedding
   set g : sphere (0 : E) 1 × Ioi (0 : ℝ) → F := fun p ↦ f ((p.2 : ℝ) • (p.1 : E))
-  have hg : g ∘ homeomorphUnitSphereProd E = f ∘ Subtype.val := by
-    funext x
-    exact congrArg f (homeomorphUnitSphereProd_snd_smul_fst x)
-  refine ⟨?_, ?_⟩
-  · rw [← hmp.integrable_comp_emb hemb, hg,
-      ← integrableOn_iff_comap_subtypeVal (measurableSet_singleton _).compl]
-    exact hf.integrableOn
+  refine ⟨(integrable_iff_integrable_prod_toSphere f).1 hf, ?_⟩
   calc ∫ x, f x ∂μ = ∫ x : ({0}ᶜ : Set E), f x ∂(μ.comap Subtype.val) := by
         rw [integral_subtype_comap (measurableSet_singleton _).compl f,
           restrict_compl_singleton]
     _ = ∫ p, g p ∂(μ.toSphere.prod (Measure.volumeIoiPow k)) := by
         rw [← hmp.integral_comp hemb g]
-        exact integral_congr_ae (ae_of_all _ fun x ↦ (congrFun hg x).symm)
+        exact integral_congr_ae (ae_of_all _ fun x ↦
+          (congrArg f (homeomorphUnitSphereProd_snd_smul_fst x)).symm)
 
 /-- **Integration in polar coordinates.** An integrable function on a finite-dimensional real
 normed space is integrated by first integrating along each ray `r ↦ r • u`, against the radial
@@ -323,6 +353,16 @@ theorem _root_.ContinuousOn.integral_toSphere_smul {f : E → F} {R : ℝ}
     ContinuousOn (fun r : ℝ ↦ ∫ u : sphere (0 : E) 1, f (r • (u : E)) ∂μ.toSphere) (Icc 0 R) :=
   ContinuousOn.integral_toSphere_smul_uncurry le_rfl (g := fun x _ ↦ f x)
     (hf.comp continuousOn_fst fun _ hp ↦ hp.1.1)
+
+omit [Nontrivial E] [NormedSpace ℝ F] in
+/-- A function continuous on `closedBall x r`, `0 ≤ r`, is integrable over the sphere of radius
+`r` about `x`, parametrized by the unit sphere through `θ ↦ x + r • θ`. -/
+theorem _root_.ContinuousOn.integrable_toSphere_comp_add_smul {f : E → F} {x : E} {r : ℝ}
+    (hf : ContinuousOn f (closedBall x r)) (hr : 0 ≤ r) :
+    Integrable (fun θ : sphere (0 : E) 1 ↦ f (x + r • (θ : E))) μ.toSphere :=
+  (hf.comp_continuous (by fun_prop) fun θ ↦ by
+    simp [dist_eq_norm, norm_smul_of_mem_sphere hr θ]).integrable_of_hasCompactSupport
+    (.of_compactSpace _)
 
 /-- **Integration over a ball in polar coordinates.** For `f` integrable on the ball
 `ball 0 R`, the integral of `f` over `ball 0 R` is the integral over the radii `s ∈ (0, R)` of
@@ -392,6 +432,41 @@ theorem integral_Ioo_pow_mul_toSphere_real_univ {R : ℝ} :
     (integrableOn_const measure_ball_lt_top.ne)
   simp only [integral_const, smul_eq_mul, mul_one, measureReal_restrict_apply_univ] at h
   rw [h, ← integral_mul_const]
+
+/-- **From spheres to balls.** If `f` is continuous on `closedBall 0 R` and its integral over the
+sphere of every radius `s ∈ (0, R)` about the origin is at least the total surface measure times
+`c`, then its integral over `ball 0 R` is at least the measure of the ball times `c`. -/
+theorem mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere {f : E → ℝ} {R c : ℝ}
+    (hfc : ContinuousOn f (closedBall (0 : E) R))
+    (h : ∀ s ∈ Ioo 0 R,
+      μ.toSphere.real univ * c ≤ ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere) :
+    μ.real (ball (0 : E) R) * c ≤ ∫ x in ball (0 : E) R, f x ∂μ := by
+  have hcont : ContinuousOn (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1) *
+      ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere) (Icc 0 R) :=
+    (continuousOn_pow _).mul hfc.integral_toSphere_smul
+  rw [setIntegral_ball_zero_eq_integral_Ioo ((hfc.integrableOn_compact
+      (isCompact_closedBall _ _)).mono_set ball_subset_closedBall),
+    ← integral_Ioo_pow_mul_toSphere_real_univ, mul_assoc, ← integral_mul_const]
+  have hpow : IntegrableOn (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1)) (Ioo 0 R) :=
+    (continuous_pow _).integrableOn_Icc.mono_set Ioo_subset_Icc_self
+  exact setIntegral_mono_on (hpow.mul_const _)
+    ((hcont.integrableOn_compact isCompact_Icc).mono_set Ioo_subset_Icc_self) measurableSet_Ioo
+    fun s hs ↦ mul_le_mul_of_nonneg_left (h s hs) (pow_nonneg hs.1.le _)
+
+/-- **From spheres to balls, upper bound.** If `f` is continuous on `closedBall 0 R` and its
+integral over the sphere of every radius `s ∈ (0, R)` about the origin is at most the total
+surface measure times `c`, then its integral over `ball 0 R` is at most the measure of the ball
+times `c`. -/
+theorem setIntegral_ball_zero_le_mul_of_forall_integral_toSphere_le {f : E → ℝ} {R c : ℝ}
+    (hfc : ContinuousOn f (closedBall (0 : E) R))
+    (h : ∀ s ∈ Ioo 0 R,
+      ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere ≤ μ.toSphere.real univ * c) :
+    ∫ x in ball (0 : E) R, f x ∂μ ≤ μ.real (ball (0 : E) R) * c := by
+  -- Apply the lower bound to `-f` and `-c`.
+  have h' := mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere (μ := μ) (c := -c)
+    hfc.neg fun s hs ↦ by
+      simpa only [Pi.neg_apply, integral_neg, mul_neg, neg_le_neg_iff] using h s hs
+  simpa only [Pi.neg_apply, integral_neg, mul_neg, neg_le_neg_iff] using h'
 
 /-- **Integrability of a radial function about a point.** A function `x ↦ f ‖x - c‖` of the
 distance to `c` is integrable on `ball c r` if and only if `y ↦ y ^ (d - 1) • f y` is integrable
@@ -532,6 +607,66 @@ theorem integral_norm_rpow_neg_finrank_mul_fderiv_apply_self {f : E → ℝ} (hf
   rw [integral_congr_ae (ae_of_all _ hray), integral_const, smul_eq_mul,
     Measure.toSphere_real_apply_univ]
   ring
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E] in
+private theorem indicator_smul_eq_indicator_Ioo {G : Type*} [Zero G]
+    {s : Set E} {τ : sphere (0 : E) 1 → ℝ}
+    (hray : ∀ u : sphere (0 : E) 1, ∀ t > 0, t • (u : E) ∈ s ↔ t < τ u)
+    (g : E → G) (u : sphere (0 : E) 1) {t : ℝ} (ht : 0 < t) :
+    s.indicator g (t • (u : E)) = (Ioo 0 (τ u)).indicator (fun r ↦ g (r • (u : E))) t := by
+  simp only [indicator, hray u t ht, mem_Ioo, ht, true_and]
+
+/-- Polar integration of an integrable function over a measurable set whose positive radial
+sections are the intervals `(0, τ u)`. -/
+theorem setIntegral_eq_integral_toSphere_integral_Ioo {s : Set E} (hs : MeasurableSet s)
+    {τ : sphere (0 : E) 1 → ℝ}
+    (hray : ∀ u : sphere (0 : E) 1, ∀ t > 0, t • (u : E) ∈ s ↔ t < τ u)
+    {g : E → F} (hg : IntegrableOn g s μ) :
+    ∫ x in s, g x ∂μ = ∫ u : sphere (0 : E) 1, (∫ t in Ioo 0 (τ u),
+      t ^ (Module.finrank ℝ E - 1) • g (t • (u : E))) ∂μ.toSphere := by
+  rw [← integral_indicator hs, integral_eq_integral_toSphere_integral_Ioi _
+    (hg.integrable_indicator hs)]
+  apply integral_congr_ae
+  filter_upwards [] with u
+  rw [← show Ioi 0 ∩ Ioo 0 (τ u) = Ioo 0 (τ u) from inter_eq_right.mpr fun _ h ↦ h.1,
+    ← setIntegral_indicator measurableSet_Ioo]
+  apply setIntegral_congr_fun measurableSet_Ioi
+  intro t ht
+  dsimp only
+  rw [indicator_smul_apply (Ioo 0 (τ u)), indicator_smul_eq_indicator_Ioo hray g u ht]
+
+/-- Polar integration of a nonnegative function over a measurable set whose positive radial
+sections are the intervals `(0, τ u)`. The integral may be infinite. -/
+theorem setLIntegral_eq_lintegral_toSphere_lintegral_Ioo {s : Set E} (hs : MeasurableSet s)
+    {τ : sphere (0 : E) 1 → ℝ}
+    (hray : ∀ u : sphere (0 : E) 1, ∀ t > 0, t • (u : E) ∈ s ↔ t < τ u)
+    {g : E → ℝ≥0∞} (hg : Measurable (s.indicator g)) :
+    ∫⁻ x in s, g x ∂μ = ∫⁻ u : sphere (0 : E) 1, (∫⁻ t in Ioo 0 (τ u),
+      ENNReal.ofReal (t ^ (Module.finrank ℝ E - 1)) * g (t • (u : E))) ∂μ.toSphere := by
+  rw [← lintegral_indicator hs, lintegral_eq_lintegral_toSphere_lintegral_Ioi hg]
+  apply lintegral_congr
+  intro u
+  rw [← show Ioo 0 (τ u) ∩ Ioi 0 = Ioo 0 (τ u) from inter_eq_left.mpr fun _ h ↦ h.1,
+    ← setLIntegral_indicator measurableSet_Ioo]
+  apply setLIntegral_congr_fun measurableSet_Ioi
+  intro t ht
+  dsimp only
+  rw [indicator_mul_right (Ioo 0 (τ u)), indicator_smul_eq_indicator_Ioo hray g u ht]
+
+/-- Polar integration on a ball for a density measurable on that ball. -/
+theorem setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [MeasurableSpace F] [BorelSpace F] [Nontrivial F]
+    {μ : Measure F} [μ.IsAddHaarMeasure] {g : F → ℝ≥0∞} {r : ℝ}
+    (hg : Measurable ((Metric.ball (0 : F) r).indicator g)) :
+    ∫⁻ x in Metric.ball (0 : F) r, g x ∂μ =
+      ∫⁻ u : Metric.sphere (0 : F) 1, (∫⁻ t in Ioo (0 : ℝ) r,
+        ENNReal.ofReal (t ^ (Module.finrank ℝ F - 1)) * g (t • (u : F)))
+          ∂μ.toSphere := by
+  refine setLIntegral_eq_lintegral_toSphere_lintegral_Ioo measurableSet_ball
+    (τ := fun _ ↦ r) (fun u t ht ↦ ?_) hg
+  rw [mem_ball_zero_iff, norm_smul_of_mem_sphere ht.le u]
+
 
 end TauCeti
 
@@ -759,6 +894,36 @@ theorem _root_.ContinuousOn.hasDerivAt_setIntegral_ball {F : Type*} [NormedAddCo
   refine (hg.integral_hasDerivAt_of_mem_Ioo hσ).congr_of_eventuallyEq ?_
   filter_upwards [isOpen_Ioo.mem_nhds hσ] with s hs
   exact heq s (Ioo_subset_Icc_self hs)
+
+/-- **The radial derivative of sphere integrals.** For `u` of class `C¹`, the integral of `u` over
+the sphere of radius `r` about `c`, parametrized by the unit sphere with the surface measure
+`μ.toSphere`, has derivative `∫_S Du(c + R θ) θ dθ` in `r` at every `R`. -/
+theorem _root_.ContDiff.hasDerivAt_integral_toSphere_add_smul {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {u : E → F} (hu : ContDiff ℝ 1 u) (c : E) (R : ℝ) :
+    HasDerivAt (fun r : ℝ ↦ ∫ θ : sphere (0 : E) 1, u (c + r • (θ : E)) ∂μ.toSphere)
+      (∫ θ : sphere (0 : E) 1, fderiv ℝ u (c + R • (θ : E)) θ ∂μ.toSphere) R := by
+  have hu' : Continuous (fderiv ℝ u) := hu.continuous_fderiv one_ne_zero
+  obtain ⟨C, hC⟩ := (isCompact_closedBall c (|R| + 1)).exists_bound_of_continuousOn
+    hu'.continuousOn
+  have hmem : ∀ r ∈ ball R 1, ∀ θ : sphere (0 : E) 1, c + r • (θ : E) ∈ closedBall c (|R| + 1) :=
+    fun r hr θ ↦ by
+      simp only [mem_closedBall_iff_norm, add_sub_cancel_left, norm_smul,
+        norm_eq_of_mem_sphere θ, mul_one, Real.norm_eq_abs]
+      linarith [abs_sub_abs_le_abs_sub r R, Real.dist_eq r R ▸ mem_ball.1 hr]
+  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := fun _ ↦ C)
+    (F' := fun r (θ : sphere (0 : E) 1) ↦ fderiv ℝ u (c + r • (θ : E)) θ) (ball_mem_nhds R one_pos)
+    (Eventually.of_forall fun r ↦ (hu.continuous.comp (by fun_prop)).aestronglyMeasurable)
+    ((hu.continuous.comp (by fun_prop)).integrable_of_hasCompactSupport (.of_compactSpace _))
+    ((hu'.comp (f := fun θ : sphere (0 : E) 1 ↦ c + R • (θ : E)) (by fun_prop)).clm_apply
+      (by fun_prop)).aestronglyMeasurable
+    (ae_of_all _ fun θ r hr ↦ ?_) (integrable_const C)
+    (ae_of_all _ fun θ r _ ↦ ?_)).2
+  · refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+    rw [norm_eq_of_mem_sphere θ, mul_one]
+    exact hC _ (hmem r hr θ)
+  · simpa [Function.comp_def] using
+      ((hu.differentiable one_ne_zero (c + r • (θ : E))).hasFDerivAt.comp_hasDerivAt r
+        (((hasDerivAt_id r).smul_const (θ : E)).const_add c))
 
 end Radial
 

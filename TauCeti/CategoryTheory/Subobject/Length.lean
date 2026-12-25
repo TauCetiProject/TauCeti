@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Images
+public import Mathlib.CategoryTheory.Simple
+public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.Lattice
+public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import Mathlib.Order.KrullDimension
+import Mathlib.Order.OrderIsoNat
+import TauCeti.CategoryTheory.Endomorphism.Power
 
 /-!
 # The length of an object
@@ -31,11 +36,20 @@ category, is in `TauCeti.CategoryTheory.Abelian.Length`.
 * `CategoryTheory.length_eq_of_orderIso`: objects with isomorphic subobject lattices have the same
   length, and `CategoryTheory.Iso.length_eq`: length is invariant under isomorphism.
 * `CategoryTheory.length_le_of_mono`: length is monotone along monomorphisms.
+* `CategoryTheory.isArtinianObject_of_length_ne_top` and
+  `CategoryTheory.isNoetherianObject_of_length_ne_top`: an object of finite length satisfies the
+  descending and ascending chain conditions on subobjects.
 * `CategoryTheory.length_image_le_right`: the image of a morphism is at most as long as its target.
+* `Quiver.Hom.length_image_comp_le`: the image of `f ≫ g` is at most as long as the image of `g`.
+* `CategoryTheory.End.length_image_pow_asHom_antitone` and
+  `CategoryTheory.End.exists_length_image_pow_eq`: the lengths of the images of the powers of an
+  endomorphism decrease, and stabilise.
 * `CategoryTheory.length_image_eq_of_fac`: if `f` factors as a strong epimorphism `e : X ⟶ I`
   followed by a monomorphism, the image of `f` is as long as `I`.
 * `CategoryTheory.length_eq_zero_iff`: an object has length zero exactly when it is a zero object,
   in a category with zero morphisms and a zero object.
+* `CategoryTheory.length_eq_one_iff`: an object has length one exactly when it is simple, in a
+  category with zero morphisms and a zero object.
 * `CategoryTheory.eq_zero_of_length_image_eq_zero`: a morphism whose image has length zero is
   zero.
 
@@ -92,6 +106,22 @@ theorem length_le_of_mono {X Y : C} (f : X ⟶ Y) [Mono f] : length X ≤ length
     exact Order.krullDim_le_of_strictMono _
       ((Subobject.map f).monotone.strictMono_of_injective (Subobject.map_obj_injective f)))
 
+/-- The subobject lattice of an object of finite length is finite-dimensional. -/
+theorem finiteDimensionalOrder_subobject_of_length_ne_top {X : C} (h : length X ≠ ⊤) :
+    FiniteDimensionalOrder (Subobject X) :=
+  Order.finiteDimensionalOrder_iff_krullDim_ne_bot_and_top.mpr
+    ⟨by simp, fun heq ↦ h (WithBot.coe_eq_top.mp ((coe_length X).trans heq))⟩
+
+/-- An object of finite length satisfies the descending chain condition on subobjects. -/
+theorem isArtinianObject_of_length_ne_top {X : C} (h : length X ≠ ⊤) : IsArtinianObject X :=
+  have := finiteDimensionalOrder_subobject_of_length_ne_top h
+  (isArtinianObject.is_iff X).mpr (FiniteDimensionalOrder.wellFoundedLT (Subobject X))
+
+/-- An object of finite length satisfies the ascending chain condition on subobjects. -/
+theorem isNoetherianObject_of_length_ne_top {X : C} (h : length X ≠ ⊤) : IsNoetherianObject X :=
+  have := finiteDimensionalOrder_subobject_of_length_ne_top h
+  (isNoetherianObject.is_iff X).mpr (FiniteDimensionalOrder.wellFoundedGT (Subobject X))
+
 /-- **The image of a morphism is at most as long as its target.** -/
 theorem length_image_le_right {X Y : C} (f : X ⟶ Y) [HasImage f] : length (image f) ≤ length Y :=
   length_le_of_mono (image.ι f)
@@ -104,6 +134,27 @@ theorem length_image_eq_of_fac {X Y I : C} {e : X ⟶ I} [StrongEpi e] {m : I �
   let F : StrongEpiMonoFactorisation f := { I := I, m := m, e := e, fac := fac }
   (IsImage.isoExt F.toMonoIsImage (Image.isImage f)).length_eq.symm
 
+/-- **The image of a composite is at most as long as the image of its second factor**: the image
+of `f ≫ g` embeds into the image of `g`. -/
+theorem _root_.Quiver.Hom.length_image_comp_le {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) [HasImage g]
+    [HasImage (f ≫ g)] : length (image (f ≫ g)) ≤ length (image g) :=
+  length_le_of_mono (image.preComp f g)
+
+/-- **The lengths of the images of the powers of an endomorphism decrease.** -/
+theorem End.length_image_pow_asHom_antitone {X : C} (f : End X)
+    [∀ n : ℕ, HasImage (f ^ n).asHom] : Antitone fun n : ℕ ↦ length (image (f ^ n).asHom) :=
+  antitone_nat_of_succ_le fun n ↦ by
+    have h := End.pow_succ_asHom f n
+    have : HasImage (f.asHom ≫ (f ^ n).asHom) := h ▸ inferInstance
+    exact (image.eqToIso h).length_eq.trans_le (f.asHom.length_image_comp_le _)
+
+/-- **The lengths of the images of the powers of an endomorphism stabilise**: from some power
+`n` on, the image of `f ^ m` is as long as the image of `f ^ n`. -/
+theorem End.exists_length_image_pow_eq {X : C} (f : End X) [∀ n : ℕ, HasImage (f ^ n).asHom] :
+    ∃ n : ℕ, ∀ m, n ≤ m → length (image (f ^ m).asHom) = length (image (f ^ n).asHom) :=
+  have ⟨n, hn⟩ := WellFoundedLT.antitone_chain_condition f.length_image_pow_asHom_antitone
+  ⟨n, fun m hm ↦ (hn m hm).symm⟩
+
 section ZeroObject
 
 variable [HasZeroMorphisms C] [HasZeroObject C] {X Y : C}
@@ -114,6 +165,12 @@ lemma length_eq_zero_iff : length X = 0 ↔ IsZero X := by
   rw [← WithBot.coe_inj, coe_length, WithBot.coe_zero, Order.krullDim_eq_zero_iff_of_orderTop]
   refine ⟨fun h ↦ by_contra fun hX ↦ ?_, Subobject.subsingleton_of_isZero⟩
   exact not_nontrivial_iff_subsingleton.2 h (Subobject.nontrivial_of_not_isZero hX)
+
+/-- **An object has length one exactly when it is simple.** -/
+@[simp]
+lemma length_eq_one_iff : length X = 1 ↔ Simple X := by
+  rw [← WithBot.coe_inj, coe_length, WithBot.coe_one, Order.krullDim_eq_one_iff_of_boundedOrder,
+    simple_iff_subobject_isSimpleOrder]
 
 /-- **A morphism is zero when its image has length zero.** -/
 theorem eq_zero_of_length_image_eq_zero (f : X ⟶ Y) [HasImage f] (h : length (image f) = 0) :

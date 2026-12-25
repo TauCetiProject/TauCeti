@@ -13,6 +13,8 @@ import Mathlib.RingTheory.Flat.Localization
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 import TauCeti.Algebra.Module.LocalizedModule.Basic
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
 # Torsion modules are those killed by localization
@@ -25,7 +27,9 @@ the total ring of fractions vanishes. For abelian groups this is the classical c
 torsion groups as the groups `G` with `ℚ ⊗ G = 0`.
 
 Localizing a torsion module at any submonoid gives a torsion module over the localized ring, since
-non-zero-divisors stay non-zero-divisors after localization.
+non-zero-divisors stay non-zero-divisors after localization. More generally, base change of a
+torsion module along any algebra map sending non-zero-divisors to non-zero-divisors, such as an
+injective map into a domain, is torsion.
 
 Since a localization `A` of `R` at `S` is flat, base change to `A` is exact. A linear map
 therefore becomes injective (resp. surjective, bijective) over `A` exactly when its kernel (resp.
@@ -52,6 +56,9 @@ localization at every generator is zero. This identifies modules supported on th
   `LinearMap.baseChange_bijective_iff_isTorsion'`: for a localization `A` of `R` at `S`,
   `f.baseChange A` is injective, surjective or bijective iff the kernel, the cokernel or both of
   `f` are `S`-torsion.
+* `LinearMap.baseChange_bijective_iff_injective_and_isTorsion'_coker`: if `S` consists of
+  nonzerodivisors and the source of `f` is torsion-free, `f.baseChange A` is bijective iff
+  `f` is injective with `S`-torsion cokernel.
 * `LinearMap.baseChange_injective_iff_isTorsion_ker`,
   `LinearMap.baseChange_surjective_iff_isTorsion_coker`,
   `LinearMap.baseChange_bijective_iff_isTorsion`: the same over the total ring of fractions `K`,
@@ -68,6 +75,8 @@ localization at every generator is zero. This identifies modules supported on th
   integers.
 * `Module.IsTorsion.of_isLocalizedModule`, `Module.IsTorsion.localizedModule`: the localization of
   a torsion module is torsion.
+* `Module.IsTorsion.baseChange`: the base change `B ⊗[R] M` of a torsion module is torsion when
+  `R → B` sends non-zero-divisors to non-zero-divisors.
 * `Submodule.localized'_torsionBySet_ideal`: localization commutes with taking the
   submodule killed by a finitely generated ideal.
 * `AlgHom.isLocalizedModule_id_of_isTorsionBySet_ker`: a module killed by an augmentation
@@ -75,8 +84,10 @@ localization at every generator is zero. This identifies modules supported on th
 * `Module.IsTorsion'.isUnit_addOrderOf`: in an abelian group which is `S`-torsion for a submonoid
   `S` of `ℤ`, the order of every element is a unit of every ring in which `S` becomes invertible,
   such as the localization of `ℤ` at `S`.
-* `Module.IsTorsionFree.mk_one_injective_of_isFractionRing`: a torsion-free module embeds in its
-  base change `n ↦ 1 ⊗ n` to the total ring of fractions.
+* `Module.IsTorsionFree.mk_one_injective_of_isLocalization`,
+  `Module.IsTorsionFree.mk_one_injective_of_isFractionRing`: a torsion-free module embeds in its
+  base change `n ↦ 1 ⊗ n` to a localization at non-zero-divisors, such as the total ring of
+  fractions.
 * `Ideal.primaryComponent_span_eq_top_iff_subsingleton_localized`: ideal-power torsion is detected
   by vanishing on the complementary principal opens.
 -/
@@ -181,6 +192,21 @@ theorem baseChange_bijective_iff_isTorsion' :
       Module.IsTorsion' (ker f) S ∧ Module.IsTorsion' (N ⧸ range f) S :=
   and_congr (f.baseChange_injective_iff_isTorsion'_ker S A)
     (f.baseChange_surjective_iff_isTorsion'_coker S A)
+
+variable {S} in
+/-- Let `S` consist of nonzerodivisors and let the source of `f` be torsion-free, for instance
+flat or projective. The base change of `f` to a localization at `S` is bijective iff `f` is
+injective and its cokernel is `S`-torsion. -/
+theorem baseChange_bijective_iff_injective_and_isTorsion'_coker [Module.IsTorsionFree R M]
+    (hS : S ≤ nonZeroDivisors R) :
+    Bijective (f.baseChange A) ↔ Injective f ∧ Module.IsTorsion' (N ⧸ range f) S := by
+  rw [baseChange_bijective_iff_isTorsion' f S A]
+  refine and_congr_left' ⟨fun h ↦ (injective_iff_map_eq_zero f).mpr fun x hx ↦ ?_, fun h x ↦ ?_⟩
+  · obtain ⟨s, hsS, hs⟩ := Module.isTorsion'_iff.mp h ⟨x, hx⟩
+    have hsx : s • x = 0 := by simpa using congrArg Subtype.val hs
+    exact Module.IsTorsionFree.isSMulRegular
+      (isRegular_iff_mem_nonZeroDivisors.mpr (hS hsS)) (hsx.trans (smul_zero s).symm)
+  · exact ⟨1, by rw [one_smul]; exact Subtype.ext (h (x.property.trans (map_zero f).symm))⟩
 
 end Localization
 
@@ -320,6 +346,15 @@ theorem localizedModule (hM : Module.IsTorsion R M) (S : Submonoid R) :
     Module.IsTorsion (Localization S) (LocalizedModule S M) :=
   hM.of_isLocalizedModule S (LocalizedModule.mkLinearMap S M)
 
+/-- The base change `B ⊗[R] M` of a torsion module is torsion over `B`, provided `R → B` sends
+non-zero-divisors to non-zero-divisors, for instance when it is an injective map into a domain
+(`nonZeroDivisors_le_comap_nonZeroDivisors_of_injective`). -/
+theorem baseChange {B : Type*} [CommSemiring B] [Algebra R B] (hM : Module.IsTorsion R M)
+    (hR : nonZeroDivisors R ≤ (nonZeroDivisors B).comap (algebraMap R B)) :
+    Module.IsTorsion B (B ⊗[R] M) := by
+  exact Module.IsTorsion'.mono (Module.IsTorsion'.baseChange hM B)
+    (Submonoid.map_le_iff_le_comap.mpr hR)
+
 end Module.IsTorsion
 
 namespace Module.IsTorsion'
@@ -339,14 +374,22 @@ end Module.IsTorsion'
 
 namespace Module.IsTorsionFree
 
-variable {R : Type*} [CommRing R] (K : Type*) [CommRing K] [Algebra R K] [IsFractionRing R K]
+variable {R : Type*} [CommRing R] (K : Type*) [CommRing K] [Algebra R K]
   {N : Type*} [AddCommMonoid N] [Module R N] [Module.IsTorsionFree R N]
+
+/-- A torsion-free module embeds in its base change to a localization `K` of `R` at a submonoid
+`S` of non-zero-divisors: `n ↦ 1 ⊗ n` is injective. -/
+theorem mk_one_injective_of_isLocalization {S : Submonoid R} [IsLocalization S K]
+    (hS : S ≤ nonZeroDivisors R) : Function.Injective (TensorProduct.mk R K N 1) :=
+  (IsLocalizedModule.injective_iff_isRegular S _).mpr fun c ↦
+    isSMulRegular (isRegular_iff_mem_nonZeroDivisors.mpr (hS c.property))
+
+variable [IsFractionRing R K]
 
 /-- A torsion-free module embeds in its base change to the total ring of fractions `K`:
 `n ↦ 1 ⊗ n` is injective. -/
 theorem mk_one_injective_of_isFractionRing : Function.Injective (TensorProduct.mk R K N 1) :=
-  (IsLocalizedModule.injective_iff_isRegular (nonZeroDivisors R) _).mpr fun c ↦
-    isSMulRegular (isRegular_iff_mem_nonZeroDivisors.mpr c.property)
+  mk_one_injective_of_isLocalization K le_rfl
 
 variable {K} in
 /-- In a torsion-free module, an element `n` with `1 ⊗ n = 0` in the base change to the total

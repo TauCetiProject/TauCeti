@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.Perfectoid.UniformTilt.Theta
 
 import TauCeti.RingTheory.Huber.OpenIdeal
 import TauCeti.RingTheory.Huber.Pair.Complete
-import TauCeti.RingTheory.Huber.Reduction
+import TauCeti.RingTheory.Huber.Pair.Reduction
 import TauCeti.RingTheory.Perfectoid.Pair
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
@@ -46,6 +46,9 @@ Let `(R, R⁺)` be a perfect complete Hausdorff Tate Huber pair of characteristi
 
 * `TauCeti.Perfectoid.untilt.pair`: the untilt as a `Huber.Pair A` with plus ring `A⁺`.
 * `TauCeti.Perfectoid.untilt.tiltPlusEquiv`: the ring isomorphism `A♭⁺ ≃+* R⁺`.
+* `TauCeti.Perfectoid.untilt.tiltPairHom`, `TauCeti.Perfectoid.untilt.tiltPairHomSymm`:
+  `untilt.tiltEquiv` and its inverse as mutually inverse morphisms of Huber pairs
+  `(A♭, A♭⁺) ⇄ (R, R⁺)`.
 * `TauCeti.Perfectoid.untilt.preTiltEquiv`: the ring isomorphism `PreTilt A⁺ p ≃+* R⁺` (when
   `p` is not a unit in `A⁺`).
 
@@ -277,19 +280,15 @@ private theorem thetaReduction_mem_map_iff [hξ : Fact ξ.IsPrimitive]
         (P.plus.comap (powerBoundedSubring R).subtype).map
           (Ideal.Quotient.mk (topologicallyNilpotentIdeal R)) ↔
       (b : untilt p P (Ideal.span {ξ})) ∈ untiltPlus p P (Ideal.span {ξ}) := by
-  let qR := Ideal.Quotient.mk (topologicallyNilpotentIdeal R)
-  let DR := P.plus.comap (powerBoundedSubring R).subtype
-  have hkerR : (RingHom.ker qR : Set (powerBoundedSubring R)) ⊆ DR := fun c hc ↦
-    P.isRingOfIntegralElements.mem_of_isTopologicallyNilpotent
-      (mem_topologicallyNilpotentIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp hc))
   obtain ⟨w, rfl⟩ := surjective_theta (p := p) (P := P) (ξ := ξ) b
   have hcomp : thetaReduction (p := p) (P := P) (ξ := ξ) (uniformTilt.theta p _ w) =
       thetaReductionPre (p := p) (P := P) (ξ := ξ) w :=
     RingHom.liftOfSurjective_comp_apply _ surjective_theta _ w
   rw [hcomp, theta_mem_untiltPlus_iff]
-  dsimp only [thetaReductionPre, RingHom.comp_apply, constantCoeff_apply]
-  rw [← Subring.mem_comap, Subring.comap_map_eq_self hkerR]
-  rfl
+  dsimp only [thetaReductionPre]
+  rw [RingHom.comp_apply, RingHom.comp_apply, P.isRingOfIntegralElements.mk_mem_map_comap_iff]
+  simp only [RingHom.codRestrict_apply, RingHom.comp_apply, Subring.subtype_apply,
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, constantCoeff_apply]
 
 /-- **`A⁺` is integrally closed in the untilt `A`** for a primitive element `ξ`. -/
 theorem isIntegrallyClosedIn_untiltPlus (hξ : ξ.IsPrimitive) :
@@ -300,32 +299,13 @@ theorem isIntegrallyClosedIn_untiltPlus (hξ : ξ.IsPrimitive) :
   · exact Subring.isIntegrallyClosedIn_iff.mpr fun x _ ↦
       Subsingleton.elim x 0 ▸ zero_mem _
   have : Fact ξ.IsPrimitive := ⟨hξ⟩
-  let hPB := isRingOfIntegralElements_powerBoundedSubring A
-  let qR := Ideal.Quotient.mk (topologicallyNilpotentIdeal R)
-  let DR := P.plus.comap (powerBoundedSubring R).subtype
-  have hkerR : (RingHom.ker qR : Set (powerBoundedSubring R)) ⊆ DR := fun c hc ↦
-    P.isRingOfIntegralElements.mem_of_isTopologicallyNilpotent
-      (mem_topologicallyNilpotentIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp hc))
-  have := P.isRingOfIntegralElements.isIntegrallyClosedIn
-  have hDR : IsIntegrallyClosedIn (DR.map qR) (CanonicalReduction R) :=
-    DR.isIntegrallyClosedIn_map_of_ker_le qR Ideal.Quotient.mk_surjective hkerR
-  let ψ := thetaReduction (p := p) (P := P) (ξ := ξ)
-  let gA : untiltPlus p P J →+* DR.map qR :=
-    (ψ.comp ((untiltPlus p P J).inclusion untiltPlus_le_powerBoundedSubring)).codRestrict
-      (DR.map qR) fun a ↦ (thetaReduction_mem_map_iff _).mpr a.property
+  have := (isRingOfIntegralElements_powerBoundedSubring A).isIntegrallyClosedIn
+  have := P.isRingOfIntegralElements.isIntegrallyClosedIn_map_mk
   refine Subring.isIntegrallyClosedIn_iff.mpr fun x hx ↦ ?_
-  have hxpb : IsIntegral (powerBoundedSubring A) x :=
-    RingHom.IsIntegralElem.of_comp
-      (f := (untiltPlus p P J).inclusion untiltPlus_le_powerBoundedSubring) hx
-  have hx0 : x ∈ powerBoundedSubring A :=
-    Subring.isIntegrallyClosedIn_iff.mp hPB.isIntegrallyClosedIn hxpb
-  let y : powerBoundedSubring A := ⟨x, hx0⟩
-  have hy : ((untiltPlus p P J).inclusion
-      untiltPlus_le_powerBoundedSubring).IsIntegralElem y :=
-    RingHom.IsIntegralElem.of_map (powerBoundedSubring A).subtype_injective hx
-  have hψy : IsIntegral (DR.map qR) (ψ y) :=
-    RingHom.IsIntegralElem.of_comp (f := gA) (hy.map ψ)
-  exact (thetaReduction_mem_map_iff y).mp (Subring.isIntegrallyClosedIn_iff.mp hDR hψy)
+  obtain ⟨_, hmem⟩ := Subring.exists_map_mem_of_isIntegral untiltPlus_le_powerBoundedSubring
+    (thetaReduction (p := p) (P := P) (ξ := ξ)) (fun a ha ↦ (thetaReduction_mem_map_iff a).mpr ha)
+    hx
+  exact (thetaReduction_mem_map_iff _).mp hmem
 
 /-- **`A⁺` is a ring of integral elements of the untilt `A`** for a primitive element `ξ`. -/
 theorem isRingOfIntegralElements_untiltPlus (hξ : ξ.IsPrimitive) :
@@ -382,6 +362,52 @@ theorem coe_tiltPlusEquiv_symm [hξ : Fact ξ.IsPrimitive] (a : P.plus) :
   apply (tiltEquiv (p := p) (P := P) (ξ := ξ)).injective
   rw [(tiltEquiv (p := p) (P := P) (ξ := ξ)).apply_symm_apply, ← coe_tiltPlusEquiv,
     (tiltPlusEquiv (p := p) (P := P) (ξ := ξ)).apply_symm_apply]
+
+/-- The identification `tiltEquiv : A♭ ≃+* R` as a morphism of Huber pairs
+`(A♭, A♭⁺) → (R, R⁺)`. -/
+noncomputable def tiltPairHom [hξ : Fact ξ.IsPrimitive] :
+    Pair.Hom ((pair hξ.out).tilt (p := p)) P where
+  toRingHom := (tiltEquiv (p := p) (P := P) (ξ := ξ)).toRingHom
+  continuous_toRingHom := isHomeomorph_tiltEquiv.continuous
+  map_mem_plus y hy := (mem_tilt_plus_iff y).mp hy
+
+/-- The inverse of `tiltEquiv` as a morphism of Huber pairs `(R, R⁺) → (A♭, A♭⁺)`. -/
+noncomputable def tiltPairHomSymm [hξ : Fact ξ.IsPrimitive] :
+    Pair.Hom P ((pair hξ.out).tilt (p := p)) where
+  toRingHom := (tiltEquiv (p := p) (P := P) (ξ := ξ)).symm.toRingHom
+  continuous_toRingHom :=
+    ((Equiv.isHomeomorph_iff _).mp (isHomeomorph_tiltEquiv (p := p) (P := P) (ξ := ξ))).2
+  map_mem_plus x hx := (mem_tilt_plus_iff _).mpr <| by
+    simpa using hx
+
+/-- The underlying ring homomorphism of `tiltPairHom` is `tiltEquiv`. -/
+@[simp]
+theorem toRingHom_tiltPairHom [Fact ξ.IsPrimitive] :
+    (tiltPairHom (p := p) (P := P) (ξ := ξ)).toRingHom =
+      (tiltEquiv (p := p) (P := P) (ξ := ξ)).toRingHom :=
+  (rfl)
+
+/-- The underlying ring homomorphism of `tiltPairHomSymm` is the inverse of `tiltEquiv`. -/
+@[simp]
+theorem toRingHom_tiltPairHomSymm [Fact ξ.IsPrimitive] :
+    (tiltPairHomSymm (p := p) (P := P) (ξ := ξ)).toRingHom =
+      (tiltEquiv (p := p) (P := P) (ξ := ξ)).symm.toRingHom :=
+  (rfl)
+
+/-- Composing `tiltPairHom` with `tiltPairHomSymm` gives the identity morphism of `(R, R⁺)`. -/
+@[simp]
+theorem tiltPairHom_comp_tiltPairHomSymm [Fact ξ.IsPrimitive] :
+    (tiltPairHom (p := p) (P := P) (ξ := ξ)).comp tiltPairHomSymm = Pair.Hom.id P := by
+  ext x
+  simp
+
+/-- Composing `tiltPairHomSymm` with `tiltPairHom` gives the identity morphism of `(A♭, A♭⁺)`. -/
+@[simp]
+theorem tiltPairHomSymm_comp_tiltPairHom [hξ : Fact ξ.IsPrimitive] :
+    (tiltPairHomSymm (p := p) (P := P) (ξ := ξ)).comp tiltPairHom =
+      Pair.Hom.id ((pair hξ.out).tilt (p := p)) := by
+  ext y
+  simp
 
 /-- **Identification of `PreTilt A⁺ p` with `R⁺`**, assuming `p` is not a unit in `A⁺`. -/
 noncomputable def preTiltEquiv [hξ : Fact ξ.IsPrimitive]

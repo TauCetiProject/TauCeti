@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+import TauCeti.Analysis.Normed.Group.WeightedVariance
 
 /-!
 # Completing the square for a weighted sum of squared distances
@@ -49,12 +50,16 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 * `TauCeti.norm_add_smul_sub_sq`: the squared distance along a line as a quadratic polynomial.
 * `TauCeti.norm_smul_add_smul_sq_real_inner`: the squared norm of `a • x + b • y` as a quadratic
   polynomial in `a` and `b`.
+* `TauCeti.monotoneOn_norm_smul_sub`: along a ray `t ↦ t • a`, `t ≥ 1`, the distance to a point
+  `b` with `‖b‖ ≤ ‖a‖` increases.
 * `TauCeti.norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero`: along a line tangent at `q` to the sphere
   `‖x - c‖ = R`, the function `‖x - c‖² - R²` is `t² ‖v‖²`.
 * `TauCeti.norm_sub_mul_inner_div_smul_sq_le`: if `‖h‖ ≠ 0` and `γ ‖r‖ ‖h‖ ≤ |⟪r, h⟫|` with
   `γ ≥ 0`, then removing `ν ∈ [0, 2]` times the projection of `r` on `h` multiplies `‖r‖²` by
   at most `1 - ν (2 - ν) γ²`.
 * `TauCeti.norm_sub_add_sq_eq`: the factored squared distance `‖q - (q₀ + h)‖²` for `q ≠ q₀`.
+* `TauCeti.eq_zero_of_eventually_norm_sub_smul_sq_le`: if `‖r - s • l‖² ≤ ‖r‖²` for all real `s`
+  near `0`, then `l = 0`, so `‖r‖²` is never a local maximum along a nonconstant line through `r`.
 * `TauCeti.abs_two_mul_inner_sub_norm_sq_div_le`: Cauchy–Schwarz bound on
   `|(2 ⟪w, h⟫ - ‖h‖²) / ‖w‖²|` when `‖w‖ ≥ δ > 0`.
 * `TauCeti.norm_sub_le_add_div_sub_inner`: for unit vectors `a` and `ν`, the distance `‖a - ν‖`
@@ -66,6 +71,9 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
   the squared distance from `y` to the weighted mean `m = ∑ i, w i • x i` plus the weighted sum
   of the squared distances from `m`. This is the weighted variance decomposition in a real inner
   product space, of which the two-point identity above is the case of two points.
+* `Finset.sum_mul_norm_sub_sq_update_add_update`: exchanging the `j`th points of two
+  configurations changes the sum of their weighted variances by
+  `2 w j (⟪m x - m y, x j - y j⟫ - w j ‖x j - y j‖ ^ 2)`, where `m` is the weighted mean.
 -/
 
 public section
@@ -175,6 +183,23 @@ theorem monotoneOn_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner �
   have hquad : s ^ 2 * ‖u‖ ^ 2 ≤ t ^ 2 * ‖u‖ ^ 2 :=
     mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hs hst 2) (sq_nonneg _)
   exact add_le_add (add_le_add_right hlinear _) hquad
+
+/-- Along the ray `t ↦ t • a`, the distance `‖t • a - b‖` to a point `b` with `‖b‖ ≤ ‖a‖`
+increases for `t ≥ 1`. -/
+theorem monotoneOn_norm_smul_sub {a b : F} (hab : ‖b‖ ≤ ‖a‖) :
+    MonotoneOn (fun t : ℝ ↦ ‖t • a - b‖) (Set.Ici 1) := by
+  have hab' : ⟪a, b⟫ ≤ ‖a‖ ^ 2 :=
+    (real_inner_le_norm a b).trans (by nlinarith [norm_nonneg a, norm_nonneg b])
+  have hout : 0 ≤ ⟪a - b, a⟫ := by
+    rw [inner_sub_left, real_inner_self_eq_norm_sq, real_inner_comm]
+    linarith
+  have hray : ∀ t : ℝ, t • a - b = (a - b) + (t - 1) • a := fun t ↦ by
+    rw [sub_smul, one_smul]
+    abel
+  intro u hu v hv huv
+  simp only [hray]
+  exact monotoneOn_norm_add_smul_of_inner_nonneg hout (sub_nonneg.2 hu) (sub_nonneg.2 hv)
+    (by linarith)
 
 /-- Moving forward along a direction with nonnegative inner product with the starting point does
 not decrease the norm. -/
@@ -322,6 +347,22 @@ theorem norm_sub_add_sq_eq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace
   rw [sub_add_eq_sub_sub, norm_sub_sq_real, mul_sub, mul_one, mul_div_cancel₀ _ hw]
   ring
 
+open Filter Topology in
+/-- If `‖r - s • l‖² ≤ ‖r‖²` for all real `s` near `0`, then `l = 0`: by the parallelogram law,
+the values at `s` and `-s` add up to `2 ‖r‖² + 2 s² ‖l‖²`. -/
+theorem eq_zero_of_eventually_norm_sub_smul_sq_le {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {r l : E} (h : ∀ᶠ s in 𝓝 (0 : ℝ), ‖r - s • l‖ ^ 2 ≤ ‖r‖ ^ 2) :
+    l = 0 := by
+  have hneg : ∀ᶠ s in 𝓝 (0 : ℝ), ‖r - (-s) • l‖ ^ 2 ≤ ‖r‖ ^ 2 :=
+    (continuous_neg.tendsto' (0 : ℝ) 0 neg_zero).eventually h
+  obtain ⟨s, ⟨h₁, h₂⟩, hs⟩ :=
+    (((h.and hneg).filter_mono nhdsWithin_le_nhds).and
+      (self_mem_nhdsWithin : {s : ℝ | s ≠ 0} ∈ 𝓝[≠] 0)).exists
+  rw [neg_smul, sub_neg_eq_add] at h₂
+  have hpar := parallelogram_law_with_norm ℝ r (s • l)
+  have hsl : ‖s • l‖ ^ 2 ≤ 0 := by linarith
+  exact (smul_eq_zero.1 (norm_eq_zero.1 ((sq_nonpos_iff _).1 hsl))).resolve_left hs
+
 /-- Uniform Cauchy–Schwarz bound on the dimensionless perturbation `(2 ⟪w, h⟫ - ‖h‖²) / ‖w‖²`
 when `‖w‖ ≥ δ > 0`. -/
 theorem abs_two_mul_inner_sub_norm_sq_div_le {w h : F} {δ : ℝ} (hδ : 0 < δ) (hw : δ ≤ ‖w‖) :
@@ -379,11 +420,47 @@ theorem sum_mul_edist_sq_eq (s : Finset ι) {w : ι → ℝ≥0} (hw : ∑ i ∈
     ∑ i ∈ s, (w i : ℝ≥0∞) * edist y (x i) ^ 2 =
       edist y (∑ i ∈ s, (w i : ℝ) • x i) ^ 2 +
         ∑ i ∈ s, (w i : ℝ≥0∞) * edist (∑ j ∈ s, (w j : ℝ) • x j) (x i) ^ 2 := by
-  simp only [edist_dist, dist_eq_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity,
-    ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity,
+  rw [sum_mul_edist_sq_eq_ofReal, sum_mul_edist_sq_eq_ofReal, edist_dist, dist_eq_norm,
+    ← ENNReal.ofReal_pow (norm_nonneg _),
     ← ENNReal.ofReal_add (by positivity) (sum_nonneg fun i _ ↦ by positivity),
     sum_mul_norm_sub_sq_eq s (w := fun i ↦ (w i : ℝ)) (by exact_mod_cast hw)]
+
+/-- **Exchanging one point of two configurations.** For weights `w i` summing to `1` over `s` and
+`j ∈ s`, write `C x = ∑ i ∈ s, w i * ‖m x - x i‖ ^ 2` for the weighted variance of a configuration
+`x` about its weighted mean `m x = ∑ k ∈ s, w k • x k`. Exchanging the `j`th points of `x` and `y`
+changes `C x + C y` by `2 w j (⟪m x - m y, x j - y j⟫ - w j ‖x j - y j‖ ^ 2)`. The weights may be
+negative. -/
+theorem sum_mul_norm_sub_sq_update_add_update [DecidableEq ι] (s : Finset ι) {w : ι → ℝ}
+    (hw : ∑ i ∈ s, w i = 1) {j : ι} (hj : j ∈ s) (x y : ι → F) :
+    ∑ i ∈ s, w i * ‖∑ k ∈ s, w k • Function.update x j (y j) k - Function.update x j (y j) i‖ ^ 2 +
+        ∑ i ∈ s, w i *
+          ‖∑ k ∈ s, w k • Function.update y j (x j) k - Function.update y j (x j) i‖ ^ 2 =
+      ∑ i ∈ s, w i * ‖∑ k ∈ s, w k • x k - x i‖ ^ 2 +
+        ∑ i ∈ s, w i * ‖∑ k ∈ s, w k • y k - y i‖ ^ 2 +
+        2 * w j * (⟪∑ k ∈ s, w k • x k - ∑ k ∈ s, w k • y k, x j - y j⟫ -
+          w j * ‖x j - y j‖ ^ 2) := by
+  -- The weighted variance is the weighted second moment minus the squared norm of the mean.
+  have hC (z : ι → F) : ∑ i ∈ s, w i * ‖∑ k ∈ s, w k • z k - z i‖ ^ 2 =
+      ∑ i ∈ s, w i * ‖z i‖ ^ 2 - ‖∑ k ∈ s, w k • z k‖ ^ 2 := by
+    have h := s.sum_mul_norm_sub_sq_eq hw 0 z
+    simp only [zero_sub, norm_neg] at h
+    linarith
+  -- Replacing the `j`th point by `a` changes only the `j`th summand of the second moment and of
+  -- the weighted mean.
+  have hQ (z : ι → F) (a : F) : ∑ i ∈ s, w i * ‖Function.update z j a i‖ ^ 2 =
+      ∑ i ∈ s, w i * ‖z i‖ ^ 2 + w j * (‖a‖ ^ 2 - ‖z j‖ ^ 2) := by
+    simp only [Function.apply_update (fun i v ↦ w i * ‖v‖ ^ 2), sum_update_of_mem hj,
+      sum_eq_add_sum_sdiff_singleton_of_mem hj fun i ↦ w i * ‖z i‖ ^ 2]
+    ring
+  have hm (z : ι → F) (a : F) : ∑ k ∈ s, w k • Function.update z j a k =
+      ∑ k ∈ s, w k • z k + w j • (a - z j) := by
+    rw [sum_congr rfl fun k _ ↦ Function.apply_update (fun k v ↦ w k • v) z j a k,
+      sum_update_of_mem hj, sum_eq_add_sum_sdiff_singleton_of_mem hj fun k ↦ w k • z k, smul_sub]
+    abel
+  simp only [hC]
+  simp only [hQ, hm]
+  simp only [norm_add_sq_real, inner_smul_right, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
+    inner_sub_left, inner_sub_right, norm_sub_rev (y j) (x j)]
+  ring
 
 end Finset

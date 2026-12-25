@@ -30,7 +30,7 @@ need not detect subcomodules.
 * J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
 
 The corestriction and faithfulness construction follows the standard `SL_N` comodule in
-`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule`.
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule`.
 -/
 
 public section
@@ -158,7 +158,7 @@ private theorem exists_weightLevi_coefficientFunctional (i j : Fin N) (hij : w i
     simp only [LinearMap.comp_apply, LinearMap.id_apply, incl, AlgHom.toLinearMap_apply] at hrX
     rw [hrX]
     simp [MvPolynomial.lcoeff_apply, MvPolynomial.coeff_X, Finsupp.single_left_inj,
-      ij, Subtype.ext_iff, Prod.ext_iff]
+      ij, Subtype.ext_iff, Prod.ext_iff, eq_comm]
   · rw [weightLeviLocalizedGenericMatrix_apply_of_ne k w hab, map_zero, map_zero]
     split_ifs with h
     · exact (hab (h.1 ▸ h.2 ▸ hij)).elim

@@ -10,14 +10,17 @@ public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
-public import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
 public import TauCeti.AlgebraicGeometry.Cohomology.Skyscraper
 public import TauCeti.AlgebraicGeometry.VectorBundle.EulerCharacteristic
-public import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback
+public import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Finite
 public import TauCeti.AlgebraicGeometry.VectorBundle.FreeSubsheaf
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.VectorBundle
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Tensor
+import TauCeti.AlgebraicGeometry.VectorBundle.DimensionOne
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.DimensionOne
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.Roof
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
@@ -25,8 +28,12 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 import TauCeti.AlgebraicGeometry.VectorBundle.Pushforward
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.VectorBundle
+import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
 import TauCeti.AlgebraicGeometry.Curves.Normalization
+import TauCeti.AlgebraicGeometry.Normalization.Basic
+import TauCeti.AlgebraicGeometry.Normalization.Integral
 
 /-!
 # The degree of a vector bundle on a curve
@@ -62,24 +69,35 @@ is the direct image of a sheaf on its scheme-theoretic support, a closed subsche
 (`AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensor_of_finite_support`). On a curve every
 quotient whose stalk at the generic point vanishes has finite support.
 
-Twisting by a line bundle `L` changes the degree by `r · deg L`: on a proper integral curve,
-possibly singular, `deg (E ⊗ L) = deg E + r · deg L`, the case of rank-one `V` of Stacks,
-Lemma 0AYX. Writing `L` as a difference of effective Cartier divisors reduces this to twisting by
-`𝒪_X(-D)` for an effective Cartier divisor `D`. There the exact sequence
+Twisting by an effective Cartier divisor `D` changes the degree by `r · deg D`. The exact sequence
 `0 ⟶ E(-D) ⟶ E ⟶ E|_D ⟶ 0` and the triviality of `E|_D` on the finite scheme `D` give
 `χ(E(-D)) = χ(E) - r · dim_k Γ(D, 𝒪_D)` (`Scheme.IdealSheafData.eulerCharBelow_tensor_sheaf`).
+Applied to `E(D) = E ⊗ 𝒪_X(D)`, whose twist by `𝒪_X(-D)` is `E`, this gives
+`deg E(D) = deg E + r · dim_k Γ(D, 𝒪_D)` on any scheme over `k`, for `D` finite over `k` and `E`
+with `H⁰(X, E)` and `H¹(X, E)` finite-dimensional. Hence it holds for every effective Cartier
+divisor on every proper scheme of dimension at most one, reducible and nonreduced ones included,
+where effective Cartier divisors are finite over `k` and cohomology is finite-dimensional.
 
-On a proper integral curve, possibly singular, the cohomology of a vector bundle is
-finite-dimensional (`AlgebraicGeometry.Scheme.Modules.finite_cohomology_of_isProper`) and vanishes
-above degree one
-(`FiniteLocallyFreeSheaf.FixedRank.subsingleton_cohomology_of_two_le_of_isCurveOver`), so the degree
-is additive in short exact sequences there. On such a curve the degree of a tensor product is
-`deg (V ⊗ E) = r · deg V + s · deg E` for bundles `V` and `E` of ranks `s` and `r` (Stacks, Lemma
-0AYX). A twist `E ⊗ L` of `E` by a line bundle contains the trivial bundle `𝒪_X^r` with finitely
-supported quotient (`FiniteLocallyFreeSheaf.FixedRank.exists_mono_free_twist_finite_support`); by
-the formula for tensoring modifications with finitely supported cokernel,
-`deg (V ⊗ E') - s · deg E'` takes the same value `r · deg V` for `E' = E ⊗ L` as for `𝒪_X^r`, and
-twisting by `L` changes both terms by `r s · deg L`.
+On a proper scheme of dimension at most one over `k`, reducible and nonreduced ones included, the
+cohomology of a vector bundle is finite-dimensional
+(`AlgebraicGeometry.Scheme.Modules.finite_cohomology_of_isProper`) and vanishes above degree one
+(`Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one`),
+so the degree is additive in short exact sequences there. On such a scheme the degree of a tensor
+product is `deg (V ⊗ E) = r · deg V + s · deg E` for bundles `V` and `E` of ranks `s` and `r`
+(Stacks, Lemma 0AYX). More generally, on any scheme proper over `k`, let `M` be a coherent sheaf
+with a frame of size `m` over an affine open `D` with finite complement. A roof `M ⟵ G ⟶ 𝒪_X^m`
+of coherent sheaves with both morphisms bijective on stalks over `D`
+(`AlgebraicGeometry.Scheme.Modules.exists_roof_free_of_basis`) compares `M` with the trivial
+bundle. Along such morphisms `χ(V ⊗ M) - s · χ(M)` does not change, as their kernels and cokernels
+have finite support (`AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensor_sub_mul_eq_of_finite`),
+so `χ(X, V ⊗ M) = m · deg V + s · χ(X, M)`. On a proper scheme of dimension at most one every
+vector bundle `E` of rank `r` has a frame of size `r` over such an open
+(`FiniteLocallyFreeSheaf.FixedRank.exists_isAffineOpen_finite_compl_basis`), which gives the
+formula for `deg (V ⊗ E)`. For a line bundle `V = L` this is `deg (E ⊗ L) = deg E + r · deg L`. On
+an integral such scheme every coherent sheaf `M` has a frame of size `m = dim_{K(X)} M_η` over such
+an open, `η` the generic point
+(`AlgebraicGeometry.Scheme.Modules.exists_isAffineOpen_finite_compl_basis`), so
+`χ(X, V ⊗ M) = m · deg V + s · χ(X, M)` (Stacks, Lemma 0AYV).
 
 Pullback along a finite flat morphism `f : X ⟶ Y` of constant rank `d` onto a proper integral curve
 multiplies the degree of a vector bundle of rank one by `d`
@@ -103,11 +121,23 @@ shows that `χ(Y, f^* E)` and `r · χ(Y, 𝒪_Y)` exceed `χ(X, E)` and `r · �
 amount `r · dim_k Γ(Q, ⊤)`
 (`FiniteLocallyFreeSheaf.FixedRank.eulerCharBelow_pullback_eq_add_of_isModification`).
 
+Invariance under finite modifications removes the regularity hypothesis on the target of a
+nonconstant morphism `f : X ⟶ Y` of curves. The normalization `X'` of `X` in `K(X)` is also the
+normalization of `Y` in `K(X)`, as `f` is finite, so `f` lifts to a morphism `g : X' ⟶ Y'` into
+the normalization `Y'` of `Y` in `K(Y)`, which is a regular curve. Both normalizations are finite
+modifications, which change neither the degree of a vector bundle nor the degree of the extension
+of function fields (`TauCeti.AlgebraicGeometry.IsModification.topologicalDegree_toRationalMap`), so
+the formula for `f` follows from the formula for `g`. Thus `deg f^* E = [K(X) : f^* K(Y)] · deg E`
+for every nonconstant morphism of proper integral curves over `k`, both possibly singular (Stacks,
+Lemma 0AYZ).
+
 ## Main declarations
 
 * `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree k E`: the degree
   `χ(X, E) - r · χ(X, 𝒪_X)` of a finite locally free sheaf of constant rank `r`;
 * `FixedRank.vectorBundleDegree_congr`: the degree is an isomorphism invariant;
+* `FixedRank.vectorBundleDegree_pullback_comp`: pulling back along a composite is pulling back
+  successively;
 * `FixedRank.vectorBundleDegree_free`: the trivial bundle `𝒪_X^r` has degree zero;
 * `FixedRank.vectorBundleDegree_eq_eulerDegree_toInvertible` and
   `FixedRank.vectorBundleDegree_toFixedRankOne_obj`: in rank one the degree is
@@ -119,8 +149,9 @@ amount `r · dim_k Γ(Q, ⊤)`
   on any proper scheme over `k`;
 * `FixedRank.vectorBundleDegree_add_of_shortExact`: additivity in a short exact sequence, given
   finite-dimensionality of the cohomology it reads and vanishing of `H²` of the subbundle, and
-  `FixedRank.vectorBundleDegree_add_of_shortExact_of_isCurveOver`, where these hypotheses are
-  discharged on a proper integral curve, possibly singular;
+  `FixedRank.vectorBundleDegree_add_of_shortExact_of_topologicalKrullDim_le_one`, where these
+  hypotheses are discharged on every proper scheme of dimension at most one, reducible and
+  nonreduced ones included;
 * `FixedRank.vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact`: for a short exact sequence
   `0 ⟶ E₁ ⟶ E₂ ⟶ T ⟶ 0` with `E₁` and `E₂` of the same rank, `deg E₂ = deg E₁ + χ(X, T)`, and
   `FixedRank.vectorBundleDegree_elementaryModification`, its case `T = κ(x)ₓ`, where the degree
@@ -140,14 +171,29 @@ amount `r · dim_k Γ(Q, ⊤)`
 * `FixedRank.vectorBundleDegree_baseChange`: the degree of the pullback of `E` to `X_K` for a
   field extension `K / k` is the degree of `E`;
 * `FixedRank.vectorBundleDegree_twist_toInvertibleSheaf`: `deg E(-D) = deg E - r · deg D` for an
-  effective Cartier divisor `D` finite over `k`, on any scheme over `k`;
-* `FixedRank.vectorBundleDegree_twist`, `FixedRank.vectorBundleDegree_twist_of_isEffective` and
-  `FixedRank.finiteDimensional_cohomology_twist`: on a proper integral curve,
-  `deg (E ⊗ L) = deg E + r · deg L` for every line bundle `L`, `deg E(D) = deg E + r · deg D` for
-  an effective Cartier divisor `D`, and twisting preserves finiteness of cohomology;
-* `FixedRank.vectorBundleDegree_tensor_free` and
-  `FixedRank.vectorBundleDegree_tensor_of_isCurveOver`: `deg (V ⊗ 𝒪_X^r) = r · deg V`, and
-  `deg (V ⊗ E) = r · deg V + s · deg E` on a proper integral curve;
+  effective Cartier divisor `D` finite over `k` and `E` with `H⁰(X, E)` and `H¹(X, E)`
+  finite-dimensional, on any scheme over `k`;
+* `FixedRank.vectorBundleDegree_twist_of_isEffectiveCartier` and
+  `FixedRank.vectorBundleDegree_twist_of_isEffectiveCartier_of_topologicalKrullDim_le_one`:
+  `deg E(D) = deg E + r · deg D` for an effective Cartier divisor `D` finite over `k` and `E` with
+  `H⁰(X, E)` and `H¹(X, E)` finite-dimensional, on any scheme over `k`, and for every effective
+  Cartier divisor and every `E` on a proper scheme of dimension at most one;
+* `FixedRank.nonempty_twist_twist_iso_twist`: if `[L] = [𝒪_X(D₁)] [𝒪_X(D₂)]⁻¹` with `D₁` and `D₂`
+  effective, then `(E ⊗ L)(-D₁) ≅ E(-D₂)`;
+* `FixedRank.apply_eq_apply_free_of_forall_mono`: on a Noetherian integral scheme of dimension at
+  most one, an invariant of vector bundles of rank `r` unchanged along monomorphisms takes the
+  value of `𝒪_X^r` everywhere;
+* `FixedRank.vectorBundleDegree_twist_of_isEffective`: `deg E(D) = deg E + r · deg D` for an
+  effective Cartier divisor `D` on a proper integral curve;
+* `FixedRank.vectorBundleDegree_tensor_free`, `FixedRank.vectorBundleDegree_tensor` and
+  `FixedRank.vectorBundleDegree_twist`: `deg (V ⊗ 𝒪_X^r) = r · deg V`, and
+  `deg (V ⊗ E) = r · deg V + s · deg E` and `deg (E ⊗ L) = deg E + r · deg L` for a line bundle `L`
+  on a proper scheme of dimension at most one, reducible and nonreduced ones included;
+* `FixedRank.eulerCharBelow_tensor_eq_mul_vectorBundleDegree_add_of_basis` and
+  `FixedRank.eulerCharBelow_tensor_eq_finrank_mul_vectorBundleDegree_add`:
+  `χ(X, E ⊗ M) = m · deg E + r · χ(X, M)` for a coherent sheaf `M` on a proper scheme with a frame
+  of size `m` over an affine open with finite complement, and for a coherent sheaf `M` of generic
+  rank `m` on an integral proper scheme of dimension at most one;
 * `FixedRank.vectorBundleDegree_pullback_of_finrank_eq` and
   `FixedRank.vectorBundleDegree_pullback_eq_finrank_functionField_mul`: for a vector bundle `E` of
   rank one on a proper integral curve `Y` and a finite flat morphism `f : X ⟶ Y` of constant rank
@@ -159,9 +205,9 @@ amount `r · dim_k Γ(Q, ⊤)`
   for a finite dominant morphism from an integral scheme when the codimension-one local rings of
   `Y` are discrete valuation rings;
 * `FixedRank.vectorBundleDegree_pullback`: `deg f^* E = [K(X) : f^* K(Y)] · deg E` for a
-  nonconstant morphism `f : X ⟶ Y` of curves over `k`, where the codimension-one local rings of
-  `Y` are discrete valuation rings, and a vector bundle `E` of constant rank on `Y`; such a
-  morphism is finite (`AlgebraicGeometry.Scheme.Hom.isFinite_of_isDominant_of_isCurveOver`);
+  nonconstant morphism `f : X ⟶ Y` of proper integral curves over `k`, both possibly singular,
+  and a vector bundle `E` of constant rank on `Y`; such a morphism is finite
+  (`AlgebraicGeometry.Scheme.Hom.isFinite_of_isDominant_of_isCurveOver`);
 * `FixedRank.vectorBundleDegree_pullback_of_isModification` and
   `FixedRank.vectorBundleDegree_pullback_of_isModification_of_isCurveOver`: `deg f^* E = deg E`
   for a finite modification `f : Y ⟶ X` of a proper scheme of dimension at most one, for instance
@@ -170,7 +216,7 @@ amount `r · dim_k Γ(Q, ⊤)`
 ## References
 
 * [The Stacks Project, Section 33.44, Degrees on curves](https://stacks.math.columbia.edu/tag/0AYR):
-  Definition 0AYR and Lemmas 0AYS, 0AYX, 0AYY, 0AYZ.
+  Definition 0AYR and Lemmas 0AYS, 0AYV, 0AYX, 0AYY, 0AYZ.
 * [The Stacks Project, Lemma 0B59](https://stacks.math.columbia.edu/tag/0B59): invariance of the
   degree under extension of the ground field.
 * M. Maruyama, *Elementary transformations in the theory of algebraic vector bundles*, in
@@ -226,6 +272,15 @@ lemma vectorBundleDegree_eq_finrank_sub (E : FixedRank X r) :
 lemma vectorBundleDegree_congr {E F : FixedRank X r} (e : E.obj.obj ≅ F.obj.obj) :
     vectorBundleDegree k E = vectorBundleDegree k F := by
   rw [vectorBundleDegree_def, vectorBundleDegree_def, eulerCharBelow_congr k e]
+
+/-- The degree of the pullback of a vector bundle along a composite `a ≫ b` is the degree of its
+successive pullback along `b` and then `a`. -/
+lemma vectorBundleDegree_pullback_comp {Y Z : Scheme.{u}} (a : X ⟶ Y) (b : Y ⟶ Z)
+    (E : FixedRank Z r) :
+    vectorBundleDegree k ((pullback (a ≫ b)).obj E) =
+      vectorBundleDegree k ((pullback a).obj ((pullback b).obj E)) :=
+  (vectorBundleDegree_congr k ((ObjectProperty.ι _).mapIso
+    ((ObjectProperty.ι _).mapIso ((pullbackComp a b).app E)))).symm
 
 variable (X r) in
 /-- **The trivial vector bundle has degree zero**: `deg 𝒪_X^r = 0`. No finiteness hypothesis is
@@ -325,17 +380,20 @@ theorem vectorBundleDegree_add_of_shortExact (hS : (ShortComplex.mk f g w).Short
   push_cast
   linear_combination h
 
-/-- **Additivity of the degree on a curve.** On a proper integral curve over `k`, possibly
-singular, the degree is additive in every short exact sequence `0 ⟶ E₁ ⟶ E₂ ⟶ E₃ ⟶ 0` of vector
-bundles of constant ranks `r₁`, `r₂ = r₁ + r₃` and `r₃`. -/
-theorem vectorBundleDegree_add_of_shortExact_of_isCurveOver [X.IsCurveOver k]
+/-- **Additivity of the degree** (Stacks, Lemma 0AYS). On a proper scheme of dimension at most
+one over `k`, possibly reducible or nonreduced, the degree is additive in every short exact sequence
+`0 ⟶ E₁ ⟶ E₂ ⟶ E₃ ⟶ 0` of vector bundles of constant ranks `r₁`, `r₂ = r₁ + r₃` and `r₃`. -/
+theorem vectorBundleDegree_add_of_shortExact_of_topologicalKrullDim_le_one
+    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1)
     (hS : (ShortComplex.mk f g w).ShortExact) (hr : r₂ = r₁ + r₃) :
     vectorBundleDegree k E₂ = vectorBundleDegree k E₁ + vectorBundleDegree k E₃ := by
   have := finite_cohomology_of_isProper k E₁.obj.obj 1
   have := finite_cohomology_of_isProper k E₂.obj.obj 0
   have := finite_cohomology_of_isProper k E₂.obj.obj 1
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   exact vectorBundleDegree_add_of_shortExact k hS hr
-    (E₁.subsingleton_cohomology_of_two_le_of_isCurveOver k 2 le_rfl)
+    (Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX 2 le_rfl)
 
 end ShortExact
 
@@ -587,115 +645,134 @@ theorem vectorBundleDegree_twist_toInvertibleSheaf {I : X.IdealSheafData}
     Scheme.IdealSheafData.eulerCharBelow_tensor_sheaf k I E s]
   ring
 
+/-- **Twisting by `𝒪_X(D)` raises the degree by `r · deg D`.** Let `I ⊆ 𝒪_X` be the ideal sheaf
+`𝒪_X(-D)` of an effective Cartier divisor `D` finite over `k`, let `L` be a line bundle whose class
+is inverse to that of `𝒪_X(-D)`, so that `L ≅ 𝒪_X(D)`, and let `E` be a vector bundle of constant
+rank `r` with `H⁰(X, E)` and `H¹(X, E)` finite-dimensional. Then
+`deg (E ⊗ 𝒪_X(D)) = deg E + r · dim_k Γ(D, 𝒪_D)`, the dimension being written as the rank of
+`D ⟶ Spec k` at the point `s`. No integrality, properness or regularity of `X` is needed. -/
+theorem vectorBundleDegree_twist_of_isEffectiveCartier {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) [IsFinite (I.subschemeι ≫ X ↘ Spec (.of k))] (E : FixedRank X r)
+    [FiniteDimensional k (Scheme.Modules.Cohomology E.obj.obj 0)]
+    [FiniteDimensional k (Scheme.Modules.Cohomology E.obj.obj 1)] {L : InvertibleSheaf X}
+    (hL : LineBundleClass.mk L = (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹) (s : Spec (.of k)) :
+    vectorBundleDegree k (E.twist L) =
+      vectorBundleDegree k E + r * (I.subschemeι ≫ X ↘ Spec (.of k)).finrank s := by
+  -- `L ⊗ 𝒪_X(-D)` is trivial, so twisting `E ⊗ L` back by `𝒪_X(-D)` recovers `E`.
+  obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp
+    (show LineBundleClass.mk (InvertibleSheaf.tensorProduct L hI.toInvertibleSheaf) =
+        LineBundleClass.mk (InvertibleSheaf.trivial X) by
+      rw [LineBundleClass.mk_tensorProduct, hL, inv_mul_cancel, LineBundleClass.mk_trivial])
+  let φ : ((E.twist L).twist hI.toInvertibleSheaf).obj.obj ≅ E.obj.obj :=
+    (Scheme.Modules.isFiniteLocallyFree X).ι.mapIso ((toFiniteLocallyFree X r).mapIso
+      (twistTensorProductIso E L _ ≪≫ twistCongr (Iso.refl E) (ObjectProperty.isoMk _ e) ≪≫
+        twistTrivialIso E))
+  -- Hence `E ⊗ L` has finite-dimensional `H⁰` and `H¹`, as `(E ⊗ L) ⊗ 𝒪_X(-D) ≅ E` has.
+  have hfin : ∀ i < 2, FiniteDimensional k
+      (Scheme.Modules.Cohomology (E.twist L).obj.obj i) := by
+    refine (I.finiteDimensional_cohomology_tensor_sheaf_iff (E := E.twist L)).mp fun i hi ↦ ?_
+    rw [← Scheme.IdealSheafData.IsEffectiveCartier.toInvertibleSheaf_obj hI, ← twist_obj_obj,
+      finiteDimensional_cohomology_congr k φ i]
+    interval_cases i <;> infer_instance
+  have := hfin 0 (by norm_num)
+  have := hfin 1 (by norm_num)
+  have h := vectorBundleDegree_twist_toInvertibleSheaf k hI (E.twist L) s
+  rw [vectorBundleDegree_congr k φ] at h
+  linear_combination -h
+
+/-- **Twisting by `𝒪_X(D)` on a proper scheme of dimension at most one.** On a scheme `X` proper
+over `k` of dimension at most one, possibly reducible or nonreduced, let `D` be an effective Cartier
+divisor with ideal sheaf `I = 𝒪_X(-D)` and `L ≅ 𝒪_X(D)` a line bundle whose class is inverse to that
+of `𝒪_X(-D)`. Then `deg (E ⊗ 𝒪_X(D)) = deg E + r · dim_k Γ(D, 𝒪_D)` for every vector bundle `E` of
+constant rank `r`, the dimension being written as the rank of `D ⟶ Spec k` at the point `s`. -/
+theorem vectorBundleDegree_twist_of_isEffectiveCartier_of_topologicalKrullDim_le_one
+    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) (E : FixedRank X r) {L : InvertibleSheaf X}
+    (hL : LineBundleClass.mk L = (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹) (s : Spec (.of k)) :
+    vectorBundleDegree k (E.twist L) =
+      vectorBundleDegree k E + r * (I.subschemeι ≫ X ↘ Spec (.of k)).finrank s := by
+  have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).mpr hX
+  have : IsFinite (I.subschemeι ≫ X ↘ Spec (.of k)) := hI.isFinite_subschemeι_comp
+  have := finite_cohomology_of_isProper k E.obj.obj 0
+  have := finite_cohomology_of_isProper k E.obj.obj 1
+  exact vectorBundleDegree_twist_of_isEffectiveCartier k hI E hL s
+
+/-- **Twisting by a difference of effective divisors.** On an integral scheme, if a line bundle `L`
+has class `[L] = [𝒪_X(D₁)] [𝒪_X(D₂)]⁻¹` with `D₁` and `D₂` effective Cartier divisors, then
+`(E ⊗ L) ⊗ 𝒪_X(-D₁) ≅ E ⊗ 𝒪_X(-D₂)` for every vector bundle `E` of constant rank, since
+`[L] [𝒪_X(-D₁)] = [𝒪_X(-D₂)]`. -/
+theorem nonempty_twist_twist_iso_twist [IsIntegral X] {D₁ D₂ : Scheme.CartierDivisor X}
+    (hD₁ : D₁.IsEffective) (hD₂ : D₂.IsEffective) {L : InvertibleSheaf X}
+    (hD : D₁.toLineBundleClass * D₂.toLineBundleClass⁻¹ = LineBundleClass.mk L)
+    (E : FixedRank X r) :
+    Nonempty ((E.twist L).twist hD₁.isEffectiveCartier_sectionsIdealSheaf.toInvertibleSheaf ≅
+      E.twist hD₂.isEffectiveCartier_sectionsIdealSheaf.toInvertibleSheaf) := by
+  -- `L ⊗ 𝒪_X(-D₁) ≅ 𝒪_X(-D₂)`, since `[L] [𝒪_X(D₁)]⁻¹ = [𝒪_X(D₂)]⁻¹`.
+  obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp
+    (show LineBundleClass.mk (InvertibleSheaf.tensorProduct L
+          hD₁.isEffectiveCartier_sectionsIdealSheaf.toInvertibleSheaf) =
+        LineBundleClass.mk hD₂.isEffectiveCartier_sectionsIdealSheaf.toInvertibleSheaf by
+      rw [LineBundleClass.mk_tensorProduct, hD₁.mk_toInvertibleSheaf_sectionsIdealSheaf,
+        hD₂.mk_toInvertibleSheaf_sectionsIdealSheaf, ← hD, mul_right_comm, mul_inv_cancel, one_mul])
+  exact ⟨twistTensorProductIso E L _ ≪≫ twistCongr (Iso.refl E) (ObjectProperty.isoMk _ e)⟩
+
+open MonoidalCategory in
+/-- **An invariant unchanged along monomorphisms is constant.** On a Noetherian integral scheme of
+dimension at most one, a function on vector bundles of constant rank `r` taking the same value at
+the source and the target of every monomorphism takes the value of `𝒪_X^r` everywhere. Some twist
+`E ⊗ L` contains `𝒪_X^r` (`FixedRank.exists_mono_free_twist_finite_support`), and writing
+`[L] = [𝒪_X(D₁)] [𝒪_X(D₂)]⁻¹` with `D₁` and `D₂` effective, `E(-D₂) ≅ (E ⊗ L)(-D₁)` is a subsheaf
+of both `E` and `E ⊗ L`. -/
+theorem apply_eq_apply_free_of_forall_mono [IsIntegral X] [IsNoetherian X]
+    (hX : ∀ x : X, coheight x ≤ 1) {α : Sort*} (D : FixedRank X r → α)
+    (hD : ∀ ⦃E F : FixedRank X r⦄ (φ : E ⟶ F), Mono φ.hom.hom → D E = D F)
+    (E : FixedRank X r) : D E = D (free X r) := by
+  -- `D` is unchanged along the inclusions `F(-D) ⟶ F` for effective Cartier divisors.
+  have htwist (F : FixedRank X r) {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
+      D (F.twist hI.toInvertibleSheaf) = D F := by
+    have h : (F.twist hI.toInvertibleSheaf).obj.obj = F.obj.obj ⊗ I.sheaf := by
+      rw [twist_obj_obj, Scheme.IdealSheafData.IsEffectiveCartier.toInvertibleSheaf_obj]
+    refine hD (ObjectProperty.homMk (ObjectProperty.homMk
+      (eqToHom h ≫ I.tensorSheafι F.obj.obj))) ?_
+    rw [ObjectProperty.homMk_hom, ObjectProperty.homMk_hom]
+    infer_instance
+  obtain ⟨L, ψ, _, -⟩ := E.exists_mono_free_twist_finite_support hX
+  obtain ⟨D₁, D₂, hD₁, hD₂, hD₁₂⟩ :=
+    Scheme.CartierDivisor.exists_isEffective_toLineBundleClass_mul_inv_eq hX (LineBundleClass.mk L)
+  obtain ⟨e⟩ := nonempty_twist_twist_iso_twist hD₁ hD₂ hD₁₂ E
+  have : IsIso e.hom.hom.hom := by
+    rw [← ObjectProperty.ι_map, ← ObjectProperty.ι_map]
+    infer_instance
+  have : Mono (ObjectProperty.homMk (ObjectProperty.homMk ψ) : free X r ⟶ E.twist L).hom.hom := by
+    rw [ObjectProperty.homMk_hom, ObjectProperty.homMk_hom]
+    infer_instance
+  rw [← htwist E hD₂.isEffectiveCartier_sectionsIdealSheaf, ← hD e.hom inferInstance,
+    htwist _ hD₁.isEffectiveCartier_sectionsIdealSheaf,
+    hD (ObjectProperty.homMk (ObjectProperty.homMk ψ)) inferInstance]
+
 section Curve
 
 variable [IsIntegral X] [IsProper (X ↘ Spec (.of k))] [RelativeDimensionLE 1 (X ↘ Spec (.of k))]
 
-/-- Twisting by a line bundle `L` on an integral proper curve preserves finiteness of `H⁰` and
-`H¹`, and changes the degree by `r · deg L`. Write `[L] = [𝒪_X(D₁)] [𝒪_X(D₂)]⁻¹` with `D₁` and
-`D₂` effective; then `(E ⊗ L) ⊗ 𝒪_X(-D₁) ≅ E ⊗ 𝒪_X(-D₂)`, and both sides are computed by
-`vectorBundleDegree_twist_toInvertibleSheaf`. Only the degree formula needs `H⁰(X, 𝒪_X)` and
-`H¹(X, 𝒪_X)` finite-dimensional. -/
-private theorem finiteDimensional_cohomology_twist_and_vectorBundleDegree_twist
-    (E : FixedRank X r) [FiniteDimensional k (Scheme.Modules.Cohomology E.obj.obj 0)]
-    [FiniteDimensional k (Scheme.Modules.Cohomology E.obj.obj 1)] (L : InvertibleSheaf X) :
-    (∀ i < 2, FiniteDimensional k (Scheme.Modules.Cohomology (E.twist L).obj.obj i)) ∧
-      ∀ [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 0)]
-        [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1)],
-        vectorBundleDegree k (E.twist L) = vectorBundleDegree k E + r * L.eulerDegree k := by
-  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  obtain ⟨D₁, D₂, hD₁, hD₂, hD⟩ :=
-    Scheme.CartierDivisor.exists_isEffective_toLineBundleClass_mul_inv_eq
-    (coheight_le_of_relativeDimensionLE_of_field (d := 1) (X ↘ Spec (.of k)))
-    (LineBundleClass.mk L)
-  have hI₁ := hD₁.isEffectiveCartier_sectionsIdealSheaf
-  have hI₂ := hD₂.isEffectiveCartier_sectionsIdealSheaf
-  have : IsFinite (hD₁.sectionsIdealSheaf.subschemeι ≫ X ↘ Spec (.of k)) :=
-    hI₁.isFinite_subschemeι_comp
-  have : IsFinite (hD₂.sectionsIdealSheaf.subschemeι ≫ X ↘ Spec (.of k)) :=
-    hI₂.isFinite_subschemeι_comp
-  -- `L ⊗ 𝒪_X(-D₁) ≅ 𝒪_X(-D₂)`, since `[L] [𝒪_X(D₁)]⁻¹ = [𝒪_X(D₂)]⁻¹`.
-  obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp
-    (show LineBundleClass.mk (InvertibleSheaf.tensorProduct L hI₁.toInvertibleSheaf) =
-        LineBundleClass.mk hI₂.toInvertibleSheaf by
-      rw [LineBundleClass.mk_tensorProduct, hD₁.mk_toInvertibleSheaf_sectionsIdealSheaf,
-        hD₂.mk_toInvertibleSheaf_sectionsIdealSheaf, ← hD, mul_right_comm, mul_inv_cancel, one_mul])
-  -- Hence `(E ⊗ L) ⊗ 𝒪_X(-D₁) ≅ E ⊗ 𝒪_X(-D₂)`.
-  let e' : ((E.twist L).twist hI₁.toInvertibleSheaf).obj.obj ≅
-      (E.twist hI₂.toInvertibleSheaf).obj.obj :=
-    (Scheme.Modules.isFiniteLocallyFree X).ι.mapIso ((toFiniteLocallyFree X r).mapIso
-      (twistTensorProductIso E L _ ≪≫ twistCongr (Iso.refl E) (ObjectProperty.isoMk _ e)))
-  -- `E ⊗ 𝒪_X(-D₂)`, hence `(E ⊗ L) ⊗ 𝒪_X(-D₁)`, hence `E ⊗ L` has finite `H⁰` and `H¹`.
-  have hiff (I : X.IdealSheafData) (hI : I.IsEffectiveCartier)
-      [IsFinite (I.subschemeι ≫ X ↘ Spec (.of k))] (F : FixedRank X r) :
-      (∀ i < 2, FiniteDimensional k
-          (Scheme.Modules.Cohomology (F.twist hI.toInvertibleSheaf).obj.obj i)) ↔
-        ∀ i < 2, FiniteDimensional k (Scheme.Modules.Cohomology F.obj.obj i) := by
-    rw [twist_obj_obj, Scheme.IdealSheafData.IsEffectiveCartier.toInvertibleSheaf_obj]
-    exact Scheme.IdealSheafData.finiteDimensional_cohomology_tensor_sheaf_iff I
-  have hfin : ∀ i < 2, FiniteDimensional k (Scheme.Modules.Cohomology (E.twist L).obj.obj i) :=
-    (hiff _ hI₁ _).mp fun i hi ↦ (finiteDimensional_cohomology_congr k e' i).mpr
-      ((hiff _ hI₂ E).mpr (fun j hj ↦ by interval_cases j <;> infer_instance) i hi)
-  refine ⟨hfin, fun {_ _} ↦ ?_⟩
-  have := hfin 0 (by norm_num)
-  have := hfin 1 (by norm_num)
-  have h₁ := vectorBundleDegree_twist_toInvertibleSheaf k hI₁ (E.twist L) default
-  have h₂ := vectorBundleDegree_twist_toInvertibleSheaf k hI₂ E default
-  have h₃ := vectorBundleDegree_congr k e'
-  -- `deg L = deg 𝒪_X(D₁) - deg 𝒪_X(D₂)`, the degrees of the effective divisors.
-  have hL : L.eulerDegree k =
-      (hD₁.sectionsIdealSheaf.subschemeι ≫ X ↘ Spec (.of k)).finrank default -
-        (hD₂.sectionsIdealSheaf.subschemeι ≫ X ↘ Spec (.of k)).finrank default := by
-    rw [← LineBundleClass.eulerDegree_mk, ← hD, LineBundleClass.eulerDegree_mul_of_isIntegral,
-      LineBundleClass.eulerDegree_inv_of_isIntegral, hD₁.eulerDegree_toLineBundleClass k,
-      hD₂.eulerDegree_toLineBundleClass k, sub_eq_add_neg]
-  rw [hL]
-  linear_combination h₂ - h₁ + h₃
-
-/-- **Twisting preserves finiteness of cohomology.** On an integral scheme `X`, proper over `k`
-with fibres of dimension at most one, if a vector bundle `E` of constant rank has
-finite-dimensional `H⁰` and `H¹`, then so does its twist `E ⊗ L` by any line bundle `L`. -/
-theorem finiteDimensional_cohomology_twist (E : FixedRank X r)
-    [FiniteDimensional k (Scheme.Modules.Cohomology E.obj.obj 0)]
-    [FiniteDimensional k (Scheme.Modules.Cohomology E.obj.obj 1)] (L : InvertibleSheaf X) {i : ℕ}
-    (hi : i < 2) : FiniteDimensional k (Scheme.Modules.Cohomology (E.twist L).obj.obj i) :=
-  (finiteDimensional_cohomology_twist_and_vectorBundleDegree_twist k E L).1 i hi
-
-variable [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 0)]
-  [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1)]
-
-/-- **Twisting by a line bundle.** On an integral scheme `X`, proper over `k` with fibres of
-dimension at most one and with finite-dimensional `H⁰(X, 𝒪_X)` and `H¹(X, 𝒪_X)`, let `E` be a
-vector bundle of constant rank `r` with finite-dimensional `H⁰` and `H¹`. Then for every line bundle
-`L`, `deg (E ⊗ L) = deg E + r · deg L`. This is the case of rank-one `V` of
-`deg (E ⊗ V) = r · deg V + rank V · deg E` (Stacks, Lemma 0AYX). The curve `X` may be singular. -/
-theorem vectorBundleDegree_twist (E : FixedRank X r)
-    [FiniteDimensional k (Scheme.Modules.Cohomology E.obj.obj 0)]
-    [FiniteDimensional k (Scheme.Modules.Cohomology E.obj.obj 1)] (L : InvertibleSheaf X) :
-    vectorBundleDegree k (E.twist L) = vectorBundleDegree k E + r * L.eulerDegree k :=
-  (finiteDimensional_cohomology_twist_and_vectorBundleDegree_twist k E L).2
-
 /-- **Twisting by an effective divisor.** On an integral scheme `X`, proper over `k` with fibres of
-dimension at most one and with finite-dimensional `H⁰(X, 𝒪_X)` and `H¹(X, 𝒪_X)`, let `D` be an
-effective Cartier divisor and `E` a vector bundle of constant rank `r` with finite-dimensional `H⁰`
-and `H¹`. Then `deg E(D) = deg E + r · deg D`, where `E(D) = E ⊗ 𝒪_X(D)` and `deg D` is
+dimension at most one, let `D` be an effective Cartier divisor and `E` a vector bundle of constant
+rank `r`. Then `deg E(D) = deg E + r · deg D`, where `E(D) = E ⊗ 𝒪_X(D)` and `deg D` is
 `dim_k Γ(D, 𝒪_D)`, the rank of `D ⟶ Spec k` at the point `s`. -/
 theorem vectorBundleDegree_twist_of_isEffective {D : Scheme.CartierDivisor X} (hD : D.IsEffective)
-    (E : FixedRank X r) [FiniteDimensional k (Scheme.Modules.Cohomology E.obj.obj 0)]
-    [FiniteDimensional k (Scheme.Modules.Cohomology E.obj.obj 1)] {L : InvertibleSheaf X}
-    (hL : LineBundleClass.mk L = D.toLineBundleClass) (s : Spec (.of k)) :
+    (E : FixedRank X r) {L : InvertibleSheaf X} (hL : LineBundleClass.mk L = D.toLineBundleClass)
+    (s : Spec (.of k)) :
     vectorBundleDegree k (E.twist L) = vectorBundleDegree k E +
-      r * (hD.sectionsIdealSheaf.subschemeι ≫ X ↘ Spec (.of k)).finrank s := by
-  rw [vectorBundleDegree_twist, ← LineBundleClass.eulerDegree_mk, hL,
-    hD.eulerDegree_toLineBundleClass k s]
+      r * (hD.sectionsIdealSheaf.subschemeι ≫ X ↘ Spec (.of k)).finrank s :=
+  vectorBundleDegree_twist_of_isEffectiveCartier_of_topologicalKrullDim_le_one k
+    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
+    hD.isEffectiveCartier_sectionsIdealSheaf E
+    (by rw [hL, hD.mk_toInvertibleSheaf_sectionsIdealSheaf, inv_inv]) s
 
 end Curve
 
 end Twist
 
 section Tensor
-
-open MonoidalCategory
 
 /-- **The degree of a vector bundle tensored with a trivial bundle.** For a vector bundle `V` of
 constant rank, `deg (V ⊗ 𝒪_X^r) = r · deg V`, with no hypothesis on `X`: both sides are computed
@@ -716,43 +793,80 @@ theorem vectorBundleDegree_tensor_free {s : ℕ} (V : FixedRank X s) :
   push_cast
   ring
 
-/-- **The degree of a tensor product of vector bundles** (Stacks, Lemma 0AYX). On a proper integral
-curve over `k`, possibly singular, for vector bundles `V` and `E` of constant ranks `s` and `r`,
-`deg (V ⊗ E) = r · deg V + s · deg E`. A twist `E ⊗ L` contains `𝒪_X^r` with finitely supported
-quotient (`FixedRank.exists_mono_free_twist_finite_support`), which reduces the formula to the
-trivial bundle and to twisting by line bundles. -/
-theorem vectorBundleDegree_tensor_of_isCurveOver [X.IsCurveOver k] {s : ℕ}
-    (V : FixedRank X s) (E : FixedRank X r) :
+open MonoidalCategory in
+/-- **Twisting a coherent sheaf with a frame by a vector bundle.** On a scheme `X` proper over `k`,
+let `E` be a vector bundle of constant rank `r` and `M` a coherent sheaf whose sections over an
+affine open `D` with finite complement have a basis over `Γ(X, D)` indexed by `Fin m`. Then
+`χ(X, E ⊗ M) = m · deg E + r · χ(X, M)`. -/
+theorem eulerCharBelow_tensor_eq_mul_vectorBundleDegree_add_of_basis
+    [IsProper (X ↘ Spec (.of k))] (E : FixedRank X r) (M : X.Modules) [M.IsFinitePresentation]
+    {D : X.Opens} (hD : IsAffineOpen D) (hfin : (D : Set X)ᶜ.Finite) {m : ℕ}
+    (b : Module.Basis (Fin m) Γ(X, D) Γ(M, D)) :
+    eulerCharBelow k X (E.obj.obj ⊗ M) 2 =
+      m * vectorBundleDegree k E + r * eulerCharBelow k X M 2 := by
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have hroof := M.exists_roof_free_of_basis hD b
+  rw [show SheafOfModules.free (R := X.ringCatSheaf) (ULift.{u} (Fin m)) = (free X m).obj.obj by
+    rw [free_obj, FiniteLocallyFreeSheaf.free_obj]] at hroof
+  obtain ⟨G, _, ψ₁, ψ₂, h⟩ := hroof
+  -- `χ(E ⊗ M) - r · χ(M) = χ(E ⊗ 𝒪_X^m) - r · χ(𝒪_X^m)`, both being `χ(E ⊗ G) - r · χ(G)`.
+  have e₁ := eulerCharBelow_tensor_sub_mul_eq_of_finite k E ψ₁
+    (hfin.subset fun x hx hxD ↦ hx (h x hxD).1) 0
+  have e₂ := eulerCharBelow_tensor_sub_mul_eq_of_finite k E ψ₂
+    (hfin.subset fun x hx hxD ↦ hx (h x hxD).2) 0
+  have h₃ := vectorBundleDegree_tensor_free k (r := m) E
+  have h₄ := vectorBundleDegree_free k X m
+  rw [vectorBundleDegree_def k (E.tensor _), vectorBundleDegree_def k E, tensor_obj_obj] at h₃
+  rw [vectorBundleDegree_def] at h₄
+  rw [vectorBundleDegree_def k E]
+  push_cast at h₃ ⊢
+  linear_combination e₂ - e₁ + h₃ - (r : ℤ) * h₄
+
+open MonoidalCategory in
+/-- **The Euler characteristic of a coherent sheaf twisted by a vector bundle** (Stacks,
+Lemma 0AYV). On an integral scheme `X` proper over `k` of dimension at most one, possibly
+singular, let `E` be a vector bundle of constant rank `r` and `M` a coherent sheaf whose stalk at
+the generic point has dimension `m` over the function field. Then
+`χ(X, E ⊗ M) = m · deg E + r · χ(X, M)`. -/
+theorem eulerCharBelow_tensor_eq_finrank_mul_vectorBundleDegree_add [IsIntegral X]
+    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) (E : FixedRank X r)
+    (M : X.Modules) [M.IsFinitePresentation] :
+    eulerCharBelow k X (E.obj.obj ⊗ M) 2 =
+      Module.finrank X.functionField (M.presheaf.stalk (genericPoint X)) *
+        vectorBundleDegree k E + r * eulerCharBelow k X M 2 := by
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  obtain ⟨D, m, hD, hη, hfin, ⟨b⟩⟩ := M.exists_isAffineOpen_finite_compl_basis hX
+  rw [M.finrank_stalk_of_basis ⟨_, hη⟩ hD b]
+  exact eulerCharBelow_tensor_eq_mul_vectorBundleDegree_add_of_basis k E M hD hfin b
+
+/-- **The degree of a tensor product of vector bundles** (Stacks, Lemma 0AYX). On a proper scheme
+`X` of dimension at most one over `k`, possibly singular, reducible or nonreduced, for vector
+bundles `V` and `E` of constant ranks `s` and `r`, `deg (V ⊗ E) = r · deg V + s · deg E`. -/
+theorem vectorBundleDegree_tensor [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1)
+    {s : ℕ} (V : FixedRank X s) (E : FixedRank X r) :
     vectorBundleDegree k (V.tensor E) =
       r * vectorBundleDegree k V + s * vectorBundleDegree k E := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr
-      (AlgebraicGeometry.Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le
-  obtain ⟨L, φ, _, hfin⟩ := E.exists_mono_free_twist_finite_support
-    (coheight_le_of_relativeDimensionLE_of_field (d := 1) (X ↘ Spec (.of k)))
-  have hS := TauCeti.cokernelSequence_shortExact φ
-  -- The modification `0 ⟶ 𝒪_X^r ⟶ E ⊗ L ⟶ T ⟶ 0` gives `deg (V ⊗ (E ⊗ L)) = r · deg V + s · χ(T)`
-  -- and `deg (E ⊗ L) = χ(T)`.
-  have h₁ :=
-  vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact_of_finite_support_of_isCurveOver
-    k hS hfin V
-  have h₂ := vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_isCurveOver k hS
-  have := finite_cohomology_of_isProper k E.obj.obj 0
-  have := finite_cohomology_of_isProper k E.obj.obj 1
-  have := finite_cohomology_of_isProper k (V.tensor E).obj.obj 0
-  have := finite_cohomology_of_isProper k (V.tensor E).obj.obj 1
-  -- Twisting by `L` adds `r · deg L` to `deg E` and `s r · deg L` to `deg (V ⊗ E)`.
-  have h₃ := vectorBundleDegree_twist k E L
-  have h₄ : vectorBundleDegree k (V.tensor (E.twist L)) =
-      vectorBundleDegree k ((V.tensor E).twist L) :=
-    vectorBundleDegree_congr k (eqToIso (by rw [tensor_obj_obj, twist_obj_obj]) ≪≫
-      (α_ V.obj.obj E.obj.obj L.obj).symm ≪≫ eqToIso (by rw [twist_obj_obj, tensor_obj_obj]))
-  rw [vectorBundleDegree_twist k (V.tensor E) L] at h₄
-  rw [vectorBundleDegree_tensor_free] at h₁
-  rw [vectorBundleDegree_free, zero_add] at h₂
-  push_cast at h₄
-  linear_combination h₁ - h₄ - (s : ℤ) * h₂ + (s : ℤ) * h₃
+  obtain ⟨D, hD, hfin, ⟨b⟩⟩ := E.exists_isAffineOpen_finite_compl_basis hX
+  have h := eulerCharBelow_tensor_eq_mul_vectorBundleDegree_add_of_basis k V E.obj.obj hD hfin b
+  rw [vectorBundleDegree_def k (V.tensor E), vectorBundleDegree_def k E, tensor_obj_obj, h]
+  push_cast
+  ring
+
+/-- **Twisting by a line bundle.** On a proper scheme `X` of dimension at most one over `k`,
+possibly singular, reducible or nonreduced, let `E` be a vector bundle of constant rank `r`. Then
+for every line bundle `L`, `deg (E ⊗ L) = deg E + r · deg L`. This is the case of rank-one `V` of
+`deg (E ⊗ V) = r · deg V + rank V · deg E` (`FixedRank.vectorBundleDegree_tensor`). -/
+theorem vectorBundleDegree_twist [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1)
+    (E : FixedRank X r) (L : InvertibleSheaf X) :
+    vectorBundleDegree k (E.twist L) = vectorBundleDegree k E + r * L.eulerDegree k := by
+  have h := vectorBundleDegree_tensor k hX E ((InvertibleSheaf.toFixedRankOne X).obj L)
+  -- `E ⊗ L` is the tensor product of `E` with `L` viewed as a vector bundle of rank one.
+  rw [vectorBundleDegree_toFixedRankOne_obj, vectorBundleDegree_def k (E.tensor _), tensor_obj_obj,
+    InvertibleSheaf.toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj] at h
+  rw [vectorBundleDegree_def, twist_obj_obj]
+  push_cast at h
+  linear_combination h
 
 end Tensor
 
@@ -787,7 +901,7 @@ theorem vectorBundleDegree_pullback_of_finrank_eq_of_isCurveOver [Flat f] {d : �
     rw [eulerCharBelow_congr k (InvertibleSheaf.trivialObjIsoUnit X), hV]
     exact (Scheme.Hom.eulerCharBelow_pushforward_of_isAffineHom f k _ 2).symm
   -- `deg (E ⊗ V) = d · deg E + r · deg V` on the curve `Y`.
-  have h₃ := vectorBundleDegree_tensor_of_isCurveOver k E V
+  have h₃ := vectorBundleDegree_tensor k (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le E V
   rw [vectorBundleDegree_def k (E.tensor V), vectorBundleDegree_def k V] at h₃
   rw [vectorBundleDegree_def k ((pullback f).obj E), h₁, h₂]
   push_cast at h₃ ⊢
@@ -856,21 +970,62 @@ end PullbackOfModification
 
 section PullbackOfCurve
 
-variable {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [X.IsCurveOver k] [Y.IsCurveOver k]
-  [∀ y : CodimensionOnePoint Y, IsDiscreteValuationRing (Y.presheaf.stalk (y : Y))]
-
+open Scheme.Hom in
 /-- **The degree of a vector bundle under pullback along a nonconstant morphism of curves**
 (Stacks, Lemma 0AYZ). Let `f : X ⟶ Y` be a dominant, equivalently nonconstant
-(`AlgebraicGeometry.Scheme.Hom.isDominant_iff_nontrivial_range`), morphism over `k` of curves over
-`k`, where the codimension-one local rings of `Y` are discrete valuation rings. Then
-`deg f^* E = [K(X) : f^* K(Y)] · deg E` for every vector bundle `E` of constant rank on `Y`. The
-curve `X` may be singular. -/
-theorem vectorBundleDegree_pullback (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsDominant f]
+(`AlgebraicGeometry.Scheme.Hom.isDominant_iff_nontrivial_range`), morphism over `k` of proper
+integral curves over `k`. Then `deg f^* E = [K(X) : f^* K(Y)] · deg E` for every vector bundle `E`
+of constant rank on `Y`. Both curves may be singular. -/
+theorem vectorBundleDegree_pullback {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [X.IsCurveOver k]
+    [Y.IsCurveOver k] (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsDominant f]
     (E : FixedRank Y r) :
     vectorBundleDegree k ((pullback f).obj E) =
-      Module.finrank f.functionFieldMap.hom.fieldRange X.functionField * vectorBundleDegree k E :=
+      Module.finrank f.functionFieldMap.hom.fieldRange X.functionField *
+        vectorBundleDegree k E := by
   have := f.isFinite_of_isDominant_of_isCurveOver (k := k)
-  vectorBundleDegree_pullback_eq_finrank_functionField_mul_of_isCurveOver k E
+  -- The normalizations `νX : X' ⟶ X` and `νY : Y' ⟶ Y` in the function fields are finite
+  -- modifications from regular curves.
+  let ηX := X.fromSpecStalk (genericPoint X)
+  let ηY := Y.fromSpecStalk (genericPoint Y)
+  let νX := ηX.fromNormalization
+  let νY := ηY.fromNormalization
+  have := isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType
+    (X ↘ Spec (.of k))
+  have := isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType
+    (Y ↘ Spec (.of k))
+  have : ηX.normalization.IsCurveOver k := Scheme.IsCurveOver.isCurveOver_normalization k
+  have : ηY.normalization.IsCurveOver k := Scheme.IsCurveOver.isCurveOver_normalization k
+  have : IsRegular ηY.normalization := Scheme.IsCurveOver.isRegular_normalization k
+  have : IsNoetherian ηY.normalization := Scheme.IsCurveOver.isNoetherian k _
+  have := Scheme.IsCurveOver.isDiscreteValuationRing_stalk_normalization k (X := Y)
+  -- `f` lifts to `g : X' ⟶ Y'`, since `X'` is also the normalization of `Y` in `K(X)`.
+  let g : ηX.normalization ⟶ ηY.normalization := ηX.normalizationCompIntegralHom f ≫
+    (ηX ≫ f).normalizationMap ηY (Spec.map f.functionFieldMap)
+      f.SpecMap_functionFieldMap_fromSpecStalk
+  have hg : g ≫ νY = νX ≫ f := by simp [g, νX, νY]
+  have : g.IsOver (Spec (.of k)) := ⟨by
+    rw [← comp_over νY (Spec (.of k)), reassoc_of% hg, comp_over f, comp_over νX]⟩
+  -- `g` is dominant: precomposed with `Spec K(X) ⟶ X'` it is the dominant
+  -- `Spec K(X) ⟶ Spec K(Y) ⟶ Y'`.
+  have : IsDominant g := by
+    have : IsDominant (ηX.toNormalization ≫ g) := by
+      simpa [g] using
+        (inferInstance : IsDominant (Spec.map f.functionFieldMap ≫ ηY.toNormalization))
+    exact .of_comp ηX.toNormalization g
+  have := g.isFinite_of_isDominant_of_isCurveOver (k := k)
+  -- The modifications `νX` and `νY` have degree one, so `f` and `g` have the same degree.
+  have hdeg : g.toRationalMap.topologicalDegree = f.toRationalMap.topologicalDegree := by
+    have h := topologicalDegree_comp g νY
+    rw [Scheme.RationalMap.topologicalDegree_congr (congrArg toRationalMap hg),
+      topologicalDegree_comp,
+      IsModification.topologicalDegree_toRationalMap νX,
+      IsModification.topologicalDegree_toRationalMap νY] at h
+    simpa using h.symm
+  rw [← vectorBundleDegree_pullback_of_isModification_of_isCurveOver k νX,
+    ← vectorBundleDegree_pullback_comp, ← hg, vectorBundleDegree_pullback_comp,
+    vectorBundleDegree_pullback_eq_finrank_functionField_mul_of_isCurveOver k,
+    vectorBundleDegree_pullback_of_isModification_of_isCurveOver k νY,
+    ← topologicalDegree_toRationalMap, ← topologicalDegree_toRationalMap, hdeg]
 
 end PullbackOfCurve
 

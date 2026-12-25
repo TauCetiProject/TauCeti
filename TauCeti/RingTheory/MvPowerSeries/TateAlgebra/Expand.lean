@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Expand
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Rescale
 
+import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Data.Finsupp.DivMod
 import TauCeti.Data.Finsupp.Pointwise
 import TauCeti.RingTheory.MvPowerSeries.Basic
@@ -285,7 +286,7 @@ private theorem le_and_pointwise_smul_tsub_add_eq_snd {s : σ → ℕ} {μ ν μ
   have hcoord (i : σ) : s i * μ₁ i + pq.2 i = s i * μ i + ν i := by
     have hi := congrArg (· i) hpq
     have hμ₁_i := congrArg (· i) hμ₁
-    simp only [Finsupp.coe_add, Finsupp.coe_pointwise_smul, Pi.add_apply, smul_eq_mul,
+    simp only [FunLike.coe_add, Finsupp.coe_pointwise_smul, Pi.add_apply, smul_eq_mul,
       Pi.mul_apply] at hi hμ₁_i
     omega
   have hle : μ₁ ≤ μ := fun i ↦ by
@@ -296,7 +297,7 @@ private theorem le_and_pointwise_smul_tsub_add_eq_snd {s : σ → ℕ} {μ ν μ
   refine ⟨hle, Finsupp.ext fun i ↦ ?_⟩
   have := hcoord i
   have := Nat.mul_le_mul_left (s i) (hle i)
-  simp only [Finsupp.coe_add, Finsupp.coe_pointwise_smul, Finsupp.coe_tsub, Pi.add_apply,
+  simp only [FunLike.coe_add, Finsupp.coe_pointwise_smul, Finsupp.coe_tsub, Pi.add_apply,
     Pi.sub_apply, smul_eq_mul, Pi.mul_apply, Nat.mul_sub_left_distrib]
   omega
 
@@ -724,9 +725,7 @@ noncomputable def restrictedExpandAlgebraMap (q : ℕ) (hq : q ≠ 0) (hr : ∀ 
     IsRestricted.subring (R := K) c →ₐ[K] IsRestricted.subring (R := K') r where
   toRingHom :=
     (restrictedExpand q hq hr).toRingHom.comp
-      (restrictedMap (algebraMap K K') (C := ‖(1 : K')‖) fun a ↦ by
-        rw [Algebra.algebraMap_eq_smul_one, mul_comm]
-        exact norm_smul_le a (1 : K'))
+      (restrictedMap (algebraMap K K') (C := ‖(1 : K')‖) TauCeti.norm_algebraMap_le_norm_one_mul)
   commutes' a := Subtype.ext <| by
     rw [RingHom.toFun_eq_coe, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       coe_restrictedExpand, coe_restrictedMap, coe_algebraMap_isRestrictedSubring,
@@ -738,9 +737,8 @@ private theorem restrictedExpandAlgebraMap_eq (q : ℕ) (hq : q ≠ 0) (hr : ∀
     (f : IsRestricted.subring (R := K) c) :
     restrictedExpandAlgebraMap (K' := K') q hq hr f =
       restrictedExpand q hq hr
-        (restrictedMap (algebraMap K K') (C := ‖(1 : K')‖) (fun a ↦ by
-          rw [Algebra.algebraMap_eq_smul_one, mul_comm]
-          exact norm_smul_le a (1 : K')) f) :=
+        (restrictedMap (algebraMap K K') (C := ‖(1 : K')‖) TauCeti.norm_algebraMap_le_norm_one_mul
+          f) :=
   rfl
 
 /-- The underlying formal power series of `restrictedExpandAlgebraMap` is `expand q` composed with
@@ -917,10 +915,17 @@ theorem restrictedExpandComponentDual_mul {c r : σ → ℝ} [∀ i, Fact (0 < r
 theorem norm_restrictedExpandComponentDual_le {c r : σ → ℝ}
     [∀ i, Fact (0 < c i)] [∀ i, Fact (0 < r i)]
     {q : ℕ} (hq : q ≠ 0) (hr : ∀ i, r i ^ q = c i) {E : Submodule K K'} (ν : σ →₀ ℕ)
-    (f : E →ₗ[K] K) {C : ℝ} (hC : 0 ≤ C) (hf : ∀ v : E, ‖f v‖ ≤ C * ‖v‖)
+    (f : E →ₗ[K] K) {C : ℝ} (hf : ∀ v : E, ‖f v‖ ≤ C * ‖v‖)
     (u : restrictedCoeffSubmodule r E) :
     ‖restrictedExpandComponentDual hq hr E ν f hf u‖ ≤
       (C / ν.prod (r · ^ ·)) * ‖u‖ := by
+  obtain hC | hC := lt_or_ge C 0
+  · -- a negative bound forces `E = 0`, hence `u = 0`
+    have hE (v : E) : v = 0 := norm_le_zero_iff.mp <|
+      nonpos_of_mul_nonneg_right ((norm_nonneg _).trans (hf v)) hC
+    have hu : u = 0 := Subtype.ext <| Subtype.ext <| MvPowerSeries.ext fun β ↦ by
+      simpa using congrArg Subtype.val (hE ⟨_, mem_restrictedCoeffSubmodule.mp u.property β⟩)
+    simp [hu]
   calc ‖restrictedExpandComponentDual hq hr E ν f hf u‖
       ≤ C * ‖restrictedExpandComponent hq hr ν u.val‖ := by
         refine norm_le_mul_of_norm_coeff_le fun α ↦ ?_
@@ -940,7 +945,7 @@ theorem exists_linearMap_restrictedCoeffSubmodule_ne_zero {c r : σ → ℝ}
     [∀ i, Fact (0 < c i)] [∀ i, Fact (0 < r i)]
     {q : ℕ} (hq : q ≠ 0) (hr : ∀ i, r i ^ q = c i) {E : Submodule K K'}
     (hsep : ∀ {x : E}, x ≠ 0 → ∃ (f : E →ₗ[K] K) (C : ℝ),
-      0 ≤ C ∧ (∀ v : E, ‖f v‖ ≤ C * ‖v‖) ∧ f x ≠ 0)
+      (∀ v : E, ‖f v‖ ≤ C * ‖v‖) ∧ f x ≠ 0)
     (u₀ : restrictedCoeffSubmodule r E) (hu₀_ne : u₀ ≠ 0) :
     ∃ (π : restrictedCoeffSubmodule r E →ₗ[K] IsRestricted.subring (R := K) c) (C_π : ℝ),
       0 ≤ C_π ∧
@@ -962,11 +967,13 @@ theorem exists_linearMap_restrictedCoeffSubmodule_ne_zero {c r : σ → ℝ}
       mem_restrictedCoeffSubmodule.mp u₀.property _⟩ : E) ≠ 0 := by
     rw [ne_eq, Submodule.mk_eq_zero, ← coeff_restrictedExpandComponent hq hr ν μ u₀.val]
     exact hμ_ne
-  obtain ⟨f, C, hC, hf, hf_ne⟩ := hsep hx_ne
+  obtain ⟨f, C, hf, hf_ne⟩ := hsep hx_ne
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hf _))
+    (norm_pos_iff.mpr hx_ne)
   refine ⟨restrictedExpandComponentDual hq hr E ν f hf, C / ν.prod (r · ^ ·),
     div_nonneg hC (prod_pow_pos ν).le,
     restrictedExpandComponentDual_mul hq hr hν f hf,
-    norm_restrictedExpandComponentDual_le hq hr ν f hC hf, fun h0 ↦ hf_ne ?_⟩
+    norm_restrictedExpandComponentDual_le hq hr ν f hf, fun h0 ↦ hf_ne ?_⟩
   have hcoeff := congrArg (fun t : IsRestricted.subring (R := K) c ↦
     coeff μ (t : _root_.MvPowerSeries σ K)) h0
   simpa only [coeff_restrictedExpandComponentDual, ZeroMemClass.coe_zero, map_zero] using hcoeff

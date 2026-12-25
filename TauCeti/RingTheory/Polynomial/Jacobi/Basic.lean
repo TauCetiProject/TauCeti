@@ -17,7 +17,9 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Module.Rat
 import TauCeti.Data.Nat.Factorial.Field
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # The Jacobi polynomials
@@ -41,7 +43,8 @@ orthogonality theory consumes.
 ## Main definitions and results
 
 * `Polynomial.jacobiCoeff α β i k`: the coefficient of `(X - 1)^i (X + 1)^k` in `2ⁿ Pₙ^{(α,β)}`,
-  `i + k = n`, with the formula `Polynomial.jacobiCoeff_def`, the symmetry
+  `i + k = n`, with the formula `Polynomial.jacobiCoeff_def`, the product of
+  generalized binomial coefficients `Polynomial.jacobiCoeff_eq_choose_mul_choose`, the symmetry
   `Polynomial.jacobiCoeff_swap` and the values `Polynomial.jacobiCoeff_zero_fst`,
   `Polynomial.jacobiCoeff_zero_snd` when one index is `0`.
   `Polynomial.jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_snd` and
@@ -55,7 +58,8 @@ orthogonality theory consumes.
 * `Polynomial.degree_jacobi`: `Pₙ^{(α,β)}` has degree `n` as soon as `(n + α + β + 1)_n ≠ 0`, and
   `Polynomial.degree_jacobi_real`: over `ℝ` this holds for all `n` when `-2 < α + β`, which
   covers the orthogonality range `-1 < α`, `-1 < β`, because then `(n + α + β + 1)_n ≠ 0`
-  (`Polynomial.ascPochhammer_smeval_ne_zero_of_neg_two_lt_add`).
+  (`Polynomial.ascPochhammer_smeval_ne_zero_of_neg_two_lt_add`); then also the leading
+  coefficient is nonzero, `Polynomial.leadingCoeff_jacobi_ne_zero_real`.
 * `Polynomial.jacobi_comp_neg_X`: the reflection symmetry `Pₙ^{(α,β)}(-X) = (-1)ⁿ Pₙ^{(β,α)}(X)`.
 * `Polynomial.eval_one_jacobi`, `Polynomial.eval_neg_one_jacobi`: the values at `±1`.
 * `Polynomial.eval_one_add_two_mul_jacobi`: the expansion about `1`,
@@ -93,25 +97,29 @@ theorem jacobiCoeff_def (α β : R) (i k : ℕ) :
       ((ascPochhammer R i).smeval (β + k + 1) * (ascPochhammer R k).smeval (α + i + 1)) := by
   rw [jacobiCoeff]
 
+/-- The coefficients of the Jacobi polynomial are products of generalized binomial coefficients:
+`(β + k + 1)_i (α + i + 1)_k / (i! k!) = C(β + k + i, i) C(α + i + k, k)`. The structure
+`BinomialRing R` is unique; over a field of characteristic zero it is an instance. -/
+theorem jacobiCoeff_eq_choose_mul_choose [BinomialRing R] (α β : R) (i k : ℕ) :
+    jacobiCoeff α β i k = Ring.choose (β + k + i) i * Ring.choose (α + i + k) k := by
+  have key (x : R) (m : ℕ) : (ascPochhammer R m).smeval (x + 1) = m ! * Ring.choose (x + m) m := by
+    rw [ascPochhammer_smeval_cast, ← Ring.factorial_nsmul_multichoose_eq_ascPochhammer,
+      Ring.multichoose_eq, nsmul_eq_mul]
+    congr 2
+    ring
+  have hik := TauCeti.inv_natCast_smul_natCast_mul
+    (mul_ne_zero i.factorial_ne_zero k.factorial_ne_zero)
+    (Ring.choose (β + k + i) i * Ring.choose (α + i + k) k)
+  rw [jacobiCoeff_def, key, key, ← hik]
+  push_cast
+  rw [one_div, mul_mul_mul_comm]
+
 /-- At natural parameters the coefficients of the Jacobi polynomial are products of binomial
 coefficients: `(b + k + 1)_i (a + i + 1)_k / (i! k!) = C(b + k + i, i) C(a + i + k, k)`. -/
 theorem jacobiCoeff_natCast (a b i k : ℕ) :
     jacobiCoeff (a : R) (b : R) i k = ((b + k + i).choose i * (a + i + k).choose k : ℕ) := by
-  -- Identify the arguments as natural casts before evaluating the rising factorials.
-  have hb : (b : R) + k + 1 = ((b + k + 1 : ℕ) : R) := by push_cast; ring
-  have ha : (a : R) + i + 1 = ((a + i + 1 : ℕ) : R) := by push_cast; ring
-  rw [jacobiCoeff_def, ← eval_eq_smeval, ← eval_eq_smeval, hb, ha,
-    ascPochhammer_nat_eq_natCast_ascFactorial, ascPochhammer_nat_eq_natCast_ascFactorial,
-    Nat.ascFactorial_eq_factorial_mul_choose, Nat.ascFactorial_eq_factorial_mul_choose]
-  -- The factorials cancel in `ℚ`, which acts on `R` through `algebraMap`.
-  have hq : (1 : ℚ) / (i ! * k !) * ((i ! * (b + k + i).choose i : ℕ) *
-      (k ! * (a + i + k).choose k : ℕ)) = ((b + k + i).choose i * (a + i + k).choose k : ℕ) := by
-    have hi : (i ! : ℚ) ≠ 0 := Nat.cast_ne_zero.2 i.factorial_ne_zero
-    have hk : (k ! : ℚ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
-    push_cast
-    field_simp
-  rw [Algebra.smul_def]
-  simpa only [map_mul, map_natCast] using congrArg (algebraMap ℚ R) hq
+  let : Module ℚ≥0 R := TauCeti.moduleNNRat
+  simp only [jacobiCoeff_eq_choose_mul_choose, ← Nat.cast_add, Ring.choose_natCast, Nat.cast_mul]
 
 /-- Exchanging the two parameters of `Polynomial.jacobiCoeff` exchanges its two indices. This is
 the coefficient form of the reflection `Polynomial.jacobi_comp_neg_X`, which exchanges `X - 1` and
@@ -258,6 +266,14 @@ theorem leadingCoeff_jacobi (α β : R) (n : ℕ)
       ((1 : ℚ) / (2 ^ n * n.factorial)) • (ascPochhammer R n).smeval (n + α + β + 1) := by
   rw [leadingCoeff, natDegree_jacobi α β n h, coeff_jacobi_self]
 
+/-- If the nondegeneracy hypothesis `(n + α + β + 1)_n ≠ 0` of `degree_jacobi` holds for the index
+`n + 1` and the parameters `(α, β)`, then it holds for `n` and `(α + 1, β + 1)`. -/
+theorem ascPochhammer_smeval_ne_zero_of_succ {S : Type*} [Semiring S] {α β : S} {n : ℕ}
+    (h : (ascPochhammer S (n + 1)).smeval ((n + 1 : ℕ) + α + β + 1) ≠ 0) :
+    (ascPochhammer S n).smeval (n + (α + 1) + (β + 1) + 1) ≠ 0 := by
+  rw [← eval_eq_smeval, TauCeti.ascPochhammer_succ_eval_left, eval_eq_smeval] at h
+  convert right_ne_zero_of_mul h using 2; push_cast; ac_rfl
+
 /-- Over `ℝ`, the rising factorial `(n + α + β + 1)_n`, the nondegeneracy hypothesis of
 `degree_jacobi`, is nonzero for every `n` as soon as `-2 < α + β`. -/
 theorem ascPochhammer_smeval_ne_zero_of_neg_two_lt_add {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
@@ -272,6 +288,12 @@ theorem ascPochhammer_smeval_ne_zero_of_neg_two_lt_add {α β : ℝ} (h : -2 < �
 theorem degree_jacobi_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
     (jacobi α β n).degree = n :=
   degree_jacobi α β n (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add h n)
+
+/-- Over `ℝ`, the leading coefficient of `Pₙ^{(α,β)}` is nonzero for every `n` as soon as
+`-2 < α + β`. -/
+theorem leadingCoeff_jacobi_ne_zero_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
+    (jacobi α β n).leadingCoeff ≠ 0 :=
+  leadingCoeff_ne_zero.2 (ne_zero_of_coe_le_degree (degree_jacobi_real h n).ge)
 
 /-- The Jacobi polynomial of degree `0` is `1`. -/
 @[simp]

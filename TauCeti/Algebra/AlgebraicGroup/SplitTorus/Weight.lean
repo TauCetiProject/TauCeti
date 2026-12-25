@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # Weights of the split torus as characters
@@ -97,7 +98,7 @@ theorem toMultiplicative_domCongr_weightCharacter {τ : Type*} [Fintype τ] (e :
 /-- The character of an exponent vector is trivial exactly when the exponent vector is zero. -/
 @[simp]
 theorem weightCharacter_eq_one_iff {μ : σ → ℤ} : weightCharacter μ = 1 ↔ μ = 0 := by
-  rw [weightCharacter, ofAdd_eq_one, ← Finsupp.equivFunOnFinite_symm_coe 0, Finsupp.coe_zero,
+  rw [weightCharacter, ofAdd_eq_one, ← Finsupp.equivFunOnFinite_symm_coe 0, FunLike.coe_zero,
     Equiv.apply_eq_iff_eq]
 
 /-- The weight character of the negative of an exponent vector is the inverse character. -/
@@ -148,25 +149,10 @@ theorem closure_range_weightCharacter_eq_top_iff {η : Type*} (wt : η → σ �
       (Submodule.span ℤ (Set.range wt)) = Submodule.span ℤ (Set.range f) := by
     rw [Submodule.map_span, ← Set.range_comp]
     rfl
-  have hpre : Multiplicative.toAdd ⁻¹' Set.range f =
-      Set.range fun x => weightCharacter (wt x) := by
-    ext y
-    simp only [Set.mem_preimage, Set.mem_range, weightCharacter, hf]
-    constructor
-    · rintro ⟨x, hx⟩
-      exact ⟨x, congrArg Multiplicative.ofAdd hx⟩
-    · rintro ⟨x, rfl⟩
-      exact ⟨x, rfl⟩
   have hgroup : Subgroup.closure (Set.range fun x => weightCharacter (wt x)) = ⊤ ↔
       AddSubgroup.closure (Set.range f) = ⊤ := by
-    constructor
-    · intro h
-      apply AddSubgroup.toSubgroup.injective
-      rw [AddSubgroup.toSubgroup_closure, hpre, h]
-      rfl
-    · intro h
-      rw [← hpre, ← AddSubgroup.toSubgroup_closure, h]
-      rfl
+    simpa only [weightCharacter, hf, Function.comp_def] using
+      Subgroup.closure_range_ofAdd_comp_eq_top_iff f
   have hadd : AddSubgroup.closure (Set.range f) = ⊤ ↔
       Submodule.span ℤ (Set.range f) = ⊤ := by
     constructor

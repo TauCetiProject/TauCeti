@@ -32,7 +32,7 @@ At such a point the transition `z ↦ ψ (φ⁻¹ z)` scales inner products by `
 (`PartialDiffeomorph.inner_fderiv_comp_symm`), so it is conformal there
 (`PartialDiffeomorph.conformalAt_comp_symm`). This holds in every dimension. In dimension at least
 `3`, Liouville's theorem (`TauCeti.exists_eq_smul_linearIsometry_add_or_inversion_of_conformalAt`)
-then makes the transition the restriction of a Möbius transformation: on a connected open subset
+then makes the transition the restriction of a Möbius transformation: on a preconnected open subset
 `W` of both sources on which `φ` and `ψ` are conformally related and `C³`, there are `r > 0`, a
 linear isometry `A` of `F` and a vector `a` such that either `ψ = r • A φ + a` on `W`, or
 `ψ = r • A (inversion b 1 φ) + a` on `W` for a point `b ∉ φ '' W`
@@ -55,7 +55,7 @@ possible. In dimension `2` the transitions are only holomorphic or antiholomorph
   nontrivial.
 * `PartialDiffeomorph.conformalAt_comp_symm`: such a transition is conformal.
 * `PartialDiffeomorph.exists_eq_smul_linearIsometry_add_or_inversion_of_inner_mfderiv`: in
-  dimension at least `3`, on a connected open set the transition is a similarity or a similarity
+  dimension at least `3`, on a preconnected open set the transition is a similarity or a similarity
   composed with an inversion.
 * `Bundle.ContMDiffRiemannianMetric.exists_eq_smul_linearIsometry_add_or_inversion_of_inner_eq`:
   the same for two conformal Euclidean charts of a Riemannian metric.
@@ -138,14 +138,14 @@ theorem conformalAt_comp_symm (φ ψ : PartialDiffeomorph I 𝓘(ℝ, F) M F n) 
 
 /-- **Liouville's theorem for transitions between conformal charts.** Let `φ`, `ψ` be `C³`
 partial diffeomorphisms from `M` into a real inner product space `F` of finite dimension at
-least `3`, and let `W` be a connected open subset of both sources at each point `x` of which
+least `3`, and let `W` be a preconnected open subset of both sources at each point `x` of which
 `⟪Dψ(x) u, Dψ(x) v⟫ = ρ ⟪Dφ(x) u, Dφ(x) v⟫` for some `ρ`. Then `ψ` is a Möbius
 transformation of `φ` on `W`: there are `r > 0`, a linear isometry `A` and a vector `a` such that
 either `ψ x = r • A (φ x) + a` on `W`, or `ψ x = r • A (inversion b 1 (φ x)) + a` on `W` for
 some point `b ∉ φ '' W`. -/
-theorem exists_eq_smul_linearIsometry_add_or_inversion_of_inner_mfderiv [FiniteDimensional ℝ F]
+theorem exists_eq_smul_linearIsometry_add_or_inversion_of_inner_mfderiv
     (φ ψ : PartialDiffeomorph I 𝓘(ℝ, F) M F n) (hF : 3 ≤ Module.finrank ℝ F) (hn : 3 ≤ n)
-    {W : Set M} (hWo : IsOpen W) (hWc : IsConnected W) (hWφ : W ⊆ φ.source)
+    {W : Set M} (hWo : IsOpen W) (hWc : IsPreconnected W) (hWφ : W ⊆ φ.source)
     (hWψ : W ⊆ ψ.source)
     (hρ : ∀ x ∈ W, ∃ ρ : ℝ, ∀ u v : TangentSpace I x,
       ⟪mfderiv I 𝓘(ℝ, F) ψ x u, mfderiv I 𝓘(ℝ, F) ψ x v⟫_ℝ =
@@ -153,9 +153,13 @@ theorem exists_eq_smul_linearIsometry_add_or_inversion_of_inner_mfderiv [FiniteD
     ∃ (r : ℝ) (A : F →ₗᵢ[ℝ] F) (a : F), 0 < r ∧
       ((∀ x ∈ W, ψ x = r • A (φ x) + a) ∨
         ∃ b ∉ φ '' W, ∀ x ∈ W, ψ x = r • A (EuclideanGeometry.inversion b 1 (φ x)) + a) := by
+  rcases W.eq_empty_or_nonempty with rfl | hW
+  · exact ⟨1, .id, 0, one_pos, .inl (by simp)⟩
   have hn0 : n ≠ 0 := (lt_of_lt_of_le (by norm_num) hn).ne'
+  have : FiniteDimensional ℝ F := .of_finrank_pos (by omega)
   have hUo : IsOpen (φ '' W) := φ.toOpenPartialHomeomorph.isOpen_image_of_subset_source hWo hWφ
-  have hUc : IsConnected (φ '' W) := hWc.image _ (φ.contMDiffOn.continuousOn.mono hWφ)
+  have hUc : IsConnected (φ '' W) :=
+    IsConnected.image ⟨hW, hWc⟩ _ (φ.contMDiffOn.continuousOn.mono hWφ)
   -- On `φ '' W` the transition lands in `ψ.source` and is `C³`.
   have hUt : φ '' W ⊆ φ.target := image_subset_iff.2 fun x hx ↦ φ.map_source (hWφ hx)
   have hl : ∀ x ∈ W, φ.symm (φ x) = x := fun x hx ↦ φ.left_inv (hWφ hx)
@@ -203,16 +207,16 @@ theorem pos_of_inner_eq_mul_inner_mfderiv [Nontrivial F]
 
 /-- **Liouville's theorem for the conformal charts of a Riemannian metric.** Let `g` be a
 Riemannian metric on `M`, let `φ`, `ψ` be `C³` partial diffeomorphisms from `M` into a real
-inner product space `F` of finite dimension at least `3`, and let `W` be a connected open subset
+inner product space `F` of finite dimension at least `3`, and let `W` be a preconnected open subset
 of both sources on which `g` is a multiple of the pulled-back inner product of `F` along each of
 them: `g = c_φ ⟪Dφ ·, Dφ ·⟫` and `g = c_ψ ⟪Dψ ·, Dψ ·⟫` on `W`. Then there are `r > 0`, a linear
 isometry `A` and a vector `a` such that either `ψ x = r • A (φ x) + a` on `W`, or
 `ψ x = r • A (inversion b 1 (φ x)) + a` on `W` for some point `b ∉ φ '' W`. The factors `c_φ` and
 `c_ψ` are automatically positive on `W` (`pos_of_inner_eq_mul_inner_mfderiv`). -/
-theorem exists_eq_smul_linearIsometry_add_or_inversion_of_inner_eq [FiniteDimensional ℝ F]
+theorem exists_eq_smul_linearIsometry_add_or_inversion_of_inner_eq
     (g : ContMDiffRiemannianMetric I k E (fun x : M ↦ TangentSpace I x))
     (hF : 3 ≤ Module.finrank ℝ F) (hn : 3 ≤ n) {φ ψ : PartialDiffeomorph I 𝓘(ℝ, F) M F n}
-    {W : Set M} (hWo : IsOpen W) (hWc : IsConnected W) (hWφ : W ⊆ φ.source)
+    {W : Set M} (hWo : IsOpen W) (hWc : IsPreconnected W) (hWφ : W ⊆ φ.source)
     (hWψ : W ⊆ ψ.source) {cφ cψ : M → ℝ}
     (hφ : ∀ x ∈ W, ∀ u v : TangentSpace I x,
       g.inner x u v = cφ x * ⟪mfderiv I 𝓘(ℝ, F) φ x u, mfderiv I 𝓘(ℝ, F) φ x v⟫_ℝ)

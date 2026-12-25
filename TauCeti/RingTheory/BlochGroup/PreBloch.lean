@@ -82,6 +82,8 @@ and the map `preBloch.map f` induced by a ring homomorphism `f` lifts along it t
 * `TauCeti.preBloch.reducedMk A`: its quotient map `ℤ[exceptional units of A] → P(A)`.
 * `TauCeti.preBlochReducedMap f`: the map `[x] ↦ [f x]` of free abelian groups on the exceptional
   units induced by a ring homomorphism.
+* `TauCeti.preBlochReducedOneSub A`: the reflection `[x] ↦ [1 - x]` of the free abelian group on
+  the exceptional units.
 
 ## References
 
@@ -236,6 +238,12 @@ variable {K : Type*} [DivisionRing K]
 theorem mem_exceptionalUnits_iff_ne {x : K} : x ∈ exceptionalUnits K ↔ x ≠ 0 ∧ x ≠ 1 := by
   rw [mem_exceptionalUnits, isUnit_iff_ne_zero, isUnit_iff_ne_zero, sub_ne_zero,
     ne_comm (a := (1 : K))]
+
+/-- Over a division ring, the exceptional units form the complement of `{0, 1}`. -/
+theorem exceptionalUnits_eq_compl : exceptionalUnits K = {0, 1}ᶜ := by
+  ext x
+  rw [mem_exceptionalUnits_iff_ne, Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff,
+    not_or]
 
 /-- Over a division ring, the admissible pairs are the pairs of distinct elements different from
 `0` and `1`. -/
@@ -922,6 +930,29 @@ theorem preBlochReducedMap_preBlochReducedRawSymbol_of_isLocalHom (f : A →+* B
   · exact preBlochReducedMap_preBlochReducedRawSymbol f hx
   · rw [preBlochReducedRawSymbol_of_notMem hx, map_zero,
       preBlochReducedRawSymbol_of_notMem ((map_mem_exceptionalUnits_iff f).not.2 hx)]
+
+variable (A) in
+/-- The reflection `σ : A₀(A) → A₀(A)`, `[x] ↦ [1 - x]`, of the free abelian group on the
+exceptional units. -/
+noncomputable def preBlochReducedOneSub :
+    FreeAddCommGroup (exceptionalUnits A) →+ FreeAddCommGroup (exceptionalUnits A) :=
+  FreeAddCommGroup.map fun w => ⟨1 - w, one_sub_mem_exceptionalUnits.2 w.property⟩
+
+/-- The reflection sends the generator of an exceptional unit `w` to the generator of `1 - w`. -/
+@[simp]
+theorem preBlochReducedOneSub_of (w : exceptionalUnits A) :
+    preBlochReducedOneSub A (FreeAddCommGroup.of w) =
+      FreeAddCommGroup.of ⟨1 - w, one_sub_mem_exceptionalUnits.2 w.property⟩ := by
+  rw [preBlochReducedOneSub, FreeAddCommGroup.map_of_apply]
+
+@[simp]
+theorem preBlochReducedOneSub_preBlochReducedRawSymbol (x : A) :
+    preBlochReducedOneSub A (preBlochReducedRawSymbol x) = preBlochReducedRawSymbol (1 - x) := by
+  by_cases hx : x ∈ exceptionalUnits A
+  · rw [preBlochReducedRawSymbol_of_mem hx,
+      preBlochReducedRawSymbol_of_mem (one_sub_mem_exceptionalUnits.2 hx), preBlochReducedOneSub_of]
+  · rw [preBlochReducedRawSymbol_of_notMem hx, map_zero,
+      preBlochReducedRawSymbol_of_notMem (mt one_sub_mem_exceptionalUnits.1 hx)]
 
 @[simp]
 theorem preBlochReducedMap_id :

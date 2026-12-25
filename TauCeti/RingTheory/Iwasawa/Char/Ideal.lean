@@ -10,8 +10,9 @@ public import TauCeti.RingTheory.Iwasawa.Char.Divisor
 
 import Mathlib.RingTheory.Ideal.IsPrincipal
 import Mathlib.RingTheory.Ideal.UFD
-import TauCeti.NumberTheory.Padics.PowerSeriesIdeal
+import TauCeti.NumberTheory.Padics.PowerSeries.Ideal
 import TauCeti.RingTheory.FittingIdeal.Basic
+import TauCeti.RingTheory.OrderOfVanishing.Factorization
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
@@ -24,10 +25,10 @@ ideal* is the finite product
   `char_A(M) = ∏_𝔭 𝔭 ^ length_{A_𝔭}(M_𝔭)`
 
 over the primes `𝔭` of height one, with the exponents read off the characteristic divisor
-`div_A(M)`. Over a noetherian unique factorization domain, such as the Iwasawa algebra
-`Λ = O⟦T⟧`, every height-one prime is principal, so `char_A(M)` is a principal ideal, and the
-characteristic ideal of a cyclic module `A ⧸ (f)` is `(f)`. It is the invariant of torsion
-Iwasawa modules that the main conjectures compare with `p`-adic `L`-functions.
+`div_A(M)`. Over a unique factorization domain every height-one prime is principal, so
+`char_A(M)` is principal. For `f ≠ 0`, the characteristic ideal of `A ⧸ (f)` is `(f)`, even
+without noetherianity. Over the Iwasawa algebra `Λ = O⟦T⟧`, the main conjectures compare
+the characteristic ideal of a torsion module with a `p`-adic `L`-function.
 
 Because it is read off `div_A(M)`, the characteristic ideal sees only the localizations of `M` at
 height-one primes: it is multiplicative in short exact sequences, invariant under
@@ -47,6 +48,8 @@ ideal `Λ` and Fitting ideal `(p, T)`.
 * `TauCeti.Iwasawa.IsPseudoIsomorphism.charIdeal_eq`: `char_A` is invariant under
   pseudo-isomorphism, and in particular under linear equivalence (`LinearEquiv.charIdeal_eq`).
 * `TauCeti.Iwasawa.charIdeal_eq_top_iff`: `char_A(M) = A` iff `M` is pseudo-null.
+* `TauCeti.Iwasawa.charIdeal_le_iff_mem_support`: `char_A(M) ≤ 𝔭` for a prime `𝔭` of height one
+  iff `𝔭` is in the support of `M`.
 * `TauCeti.Iwasawa.charIdeal_quotient_of_height_eq_one`: `char_A(A ⧸ 𝔭) = 𝔭` for a prime `𝔭` of
   height one.
 * `TauCeti.Iwasawa.charIdeal_isPrincipal`: over a unique factorization domain the characteristic
@@ -54,8 +57,8 @@ ideal `Λ` and Fitting ideal `(p, T)`.
 * `TauCeti.Iwasawa.exists_prime_charIdeal_eq_span_prod`: over a unique factorization domain,
   `char_A(M) = (∏_𝔭 q_𝔭 ^ n_𝔭)` for prime generators `q_𝔭` of the primes in the support of
   `div_A(M)`.
-* `TauCeti.Iwasawa.charIdeal_quotient_span_singleton`: over a noetherian unique factorization
-  domain, `char_A(A ⧸ (f)) = (f)` for `f ≠ 0`.
+* `TauCeti.Iwasawa.charIdeal_quotient_span_singleton`: over a unique factorization domain,
+  `char_A(A ⧸ (f)) = (f)` for `f ≠ 0`.
 * `LinearEquiv.charIdeal_eq_comap`: along a ring isomorphism `σ : A → B`, a `σ`-semilinear
   equivalence `N ≃ M` gives `char_A(N) = σ⁻¹(char_B(M))`.
 
@@ -129,6 +132,21 @@ theorem charIdeal_eq_top_iff [IsNoetherianRing A] [Module.Finite A M] (hM : Modu
     charIdeal A M = ⊤ ↔ IsPseudoNull A M := by
   rw [charIdeal_eq_top_iff_charDivisor_eq_zero, charDivisor_eq_zero_iff hM]
 
+/-- The characteristic ideal of a finitely generated torsion module `M` over a noetherian ring lies
+in a prime `𝔭` of height one exactly when `𝔭` is in the support of `M`. -/
+theorem charIdeal_le_iff_mem_support [IsNoetherianRing A] [Module.Finite A M]
+    (hM : Module.IsTorsion A M) {𝔭 : PrimeSpectrum A} (h : 𝔭.asIdeal.height = 1) :
+    charIdeal A M ≤ 𝔭.asIdeal ↔ 𝔭 ∈ Module.support A M := by
+  classical
+  refine ⟨fun hle ↦ ?_, fun hmem ↦ ?_⟩
+  · -- Some factor `𝔮 ^ n` of the product lies in `𝔭`, so `𝔮 ≤ 𝔭` for a prime `𝔮` of the support.
+    rw [charIdeal_def, Finsupp.prod, 𝔭.isPrime.prod_le] at hle
+    obtain ⟨𝔮, h𝔮, hle⟩ := hle
+    exact Module.mem_support_mono (Ideal.IsPrime.le_of_pow_le hle)
+      ((mem_support_charDivisor hM).mp h𝔮).1
+  · exact (charIdeal_le_pow_charDivisor 𝔭).trans (Ideal.pow_le_self
+      (Finsupp.mem_support_iff.mp ((mem_support_charDivisor hM).mpr ⟨hmem, h⟩)))
+
 variable {N P : Type*} [AddCommGroup N] [Module A N] [AddCommGroup P] [Module A P]
 
 /-- The characteristic ideal is invariant under pseudo-isomorphism. -/
@@ -199,28 +217,16 @@ theorem charIdeal_quotient_of_height_eq_one {𝔭 : Ideal A} [𝔭.IsPrime] (h :
   rw [charIdeal_def, charDivisor_quotient_of_height_eq_one h, Finsupp.prod_single_index (by simp),
     pow_one]
 
-/-- **The characteristic ideal of a cyclic torsion module.** Over a noetherian unique
-factorization domain, the characteristic ideal of `A ⧸ (f)` is `(f)` for every `f ≠ 0`. -/
+/-- **The characteristic ideal of a cyclic torsion module.** Over a unique factorization
+domain, the characteristic ideal of `A ⧸ (f)` is `(f)` for every `f ≠ 0`. -/
 @[simp]
-theorem charIdeal_quotient_span_singleton [IsDomain A] [IsNoetherianRing A]
-    [UniqueFactorizationMonoid A] {f : A} (hf : f ≠ 0) :
+theorem charIdeal_quotient_span_singleton [UniqueFactorizationMonoid A] {f : A} (hf : f ≠ 0) :
     charIdeal A (A ⧸ Ideal.span {f}) = Ideal.span {f} := by
-  induction f using UniqueFactorizationMonoid.induction_on_prime with
-  | h₁ => exact absurd rfl hf
-  | h₂ u hu =>
-    rw [Ideal.span_singleton_eq_top.mpr hu]
-    exact charIdeal_of_subsingleton
-  | h₃ a p ha hp ih =>
-    -- The divisor of `A ⧸ (p a)` is that of `A ⧸ (p)` plus that of `A ⧸ (a)`, and `(p)` is a
-    -- prime of height one.
-    have hp₀ : p ∈ nonZeroDivisors A := mem_nonZeroDivisors_of_ne_zero hp.ne_zero
-    have := (Ideal.span_singleton_prime hp.ne_zero).mpr hp
-    rw [charIdeal_def, charDivisor_quotient_span_singleton_mul hp₀
-        (mem_nonZeroDivisors_of_ne_zero ha),
-      Finsupp.prod_add_index' (fun _ ↦ pow_zero _) fun _ ↦ pow_add _, ← charIdeal_def,
-      ← charIdeal_def, ih ha, charIdeal_quotient_of_height_eq_one
-        (Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors hp₀ hp.not_isUnit),
-      Ideal.span_singleton_mul_span_singleton]
+  obtain ⟨d, hd, hprod⟩ := exists_finsupp_ord_eq_and_prod_eq_span_singleton hf
+  rw [charIdeal_def, charDivisor_quotient_span_singleton_eq_of_ord_eq (d := d) _, hprod]
+  intro 𝔭
+  simpa only [apply_ite ENat.toNat, ENat.toNat_zero, ENat.toNat_natCast] using
+    congrArg ENat.toNat (hd 𝔭)
 
 /-- **Prime generators of the characteristic ideal.** Over a unique factorization domain every
 prime `𝔭` in the support of the characteristic divisor has height one, so it is generated by a

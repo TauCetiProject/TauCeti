@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.Quotient
 import TauCeti.Algebra.Lie.Quotient
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
+import TauCeti.Geometry.Lie.Subgroup.Quotient.LieAlgebra
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -72,7 +73,8 @@ of `G ⧸ N` is smooth, and describes its Lie algebra and its actions.
 * **The faithful quotient of an action.** If `G` acts smoothly on `M` and the kernel `K` of the
   action is closed, as it is when `M` is Hausdorff (`TauCeti.isClosed_ker_toPermHom`), the
   quotient Lie group `G ⧸ K` acts smoothly and faithfully on `M` by `[g] • x = g • x`
-  (`TauCeti.contMDiffSMul_quotientKerToPermHom`).
+  (`TauCeti.contMDiffSMul_quotientKerToPermHom`), with the same orbit directions as `G`
+  (`TauCeti.orbitTangent_fundamental_quotientKerToPermHom`).
 
 These are the groups and actions of symplectic reduction in stages: for a Hamiltonian action of
 `G` and a closed normal subgroup `N`, the residual group `G ⧸ N`, with Lie algebra `𝔤 ⧸ 𝔫`, acts on
@@ -221,51 +223,18 @@ theorem lieMap_quotientMkSmoothHom_eq_zero_iff [N.Normal] (hN : IsClosed (N : Se
   let _ := quotientChartedSpaceOfIsClosed I hN
   have := lieGroup_quotientOfIsClosed (I := I) hN
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have := FiniteDimensional.completeSpace ℝ E
-  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN
-  let _ := d.chartedSpace
-  let _ := d.lieGroup
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra
-    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
+  let _ : T2Space (G ⧸ N) := 𝓘(ℝ, QuotientModelSpace I N).t2Space_of_lieGroup ∞
   let e' := leftInvariantDerivationLieEquivGroupLieAlgebra
     (ContMDiffMul.isInteriorPoint (I := 𝓘(ℝ, QuotientModelSpace I N)) (n := ∞) (by simp)
       (1 : G ⧸ N))
-  let eN := leftInvariantDerivationLieEquivGroupLieAlgebra
-    (ContMDiffMul.isInteriorPoint
-      (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule)) (n := ∞) (by simp)
-      (1 : N))
-  -- Read at the identity, the Lie maps of `π` and of the inclusion `N → G` are differentials.
+  -- Read at the identity, the Lie map of `π` is the differential of `π`.
   have hπ : e' (lieMap (quotientMkSmoothHom I hN) D) =
-      mfderiv I 𝓘(ℝ, QuotientModelSpace I N) (QuotientGroup.mk : G → G ⧸ N) 1 (e D) :=
+      mfderiv I 𝓘(ℝ, QuotientModelSpace I N) (QuotientGroup.mk : G → G ⧸ N) 1
+        (leftInvariantDerivationLieEquivGroupLieAlgebra
+          BoundarylessManifold.isInteriorPoint D) :=
     leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap (quotientMkSmoothHom I hN) D
-  have hι (Y : LeftInvariantDerivation
-      𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) N) :
-      e (lieMap d.subtypeVal Y) =
-        mfderiv 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I
-          (fun k : N ↦ 1 * (k : G)) 1 (eN Y) := by
-    -- At the identity, `k ↦ 1 * k` is the inclusion of `N`.
-    rw [mfderiv_congr (funext fun k : N ↦ (one_mul (k : G)).trans (d.subtypeVal_apply k).symm)]
-    exact leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap d.subtypeVal Y
-  -- The kernel of the differential of `π` at the identity is the tangent space of `N`.
-  have hker : mfderiv I 𝓘(ℝ, QuotientModelSpace I N) (QuotientGroup.mk : G → G ⧸ N) 1 (e D) = 0 ↔
-      ∃ w, mfderiv 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I
-        (fun k : N ↦ 1 * (k : G)) 1 w = e D :=
-    SetLike.ext_iff.1 (ker_mfderiv_quotientMk (I := I) hN 1) (e D)
-  calc lieMap (quotientMkSmoothHom I hN) D = 0
-      ↔ e' (lieMap (quotientMkSmoothHom I hN) D) = 0 := (map_eq_zero_iff e' e'.injective).symm
-    _ ↔ ∃ w, mfderiv 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I
-          (fun k : N ↦ 1 * (k : G)) 1 w = e D := by rw [hπ]; exact hker
-    _ ↔ ∃ Y, d.lieMapSubtypeVal Y = D := by
-        constructor
-        · rintro ⟨w, hw⟩
-          have h := hι (eN.symm w)
-          rw [LieEquiv.apply_symm_apply, hw] at h
-          exact ⟨eN.symm w, e.injective ((congrArg e (d.lieMapSubtypeVal_apply _)).trans h)⟩
-        · rintro ⟨Y, rfl⟩
-          refine ⟨eN Y, ?_⟩
-          rw [d.lieMapSubtypeVal_apply, hι]
-    _ ↔ D ∈ Lie.lieSubalgebraOfSubgroup (I := I) N :=
-        (LieHom.mem_range _ _).symm.trans (SetLike.ext_iff.1 d.range_lieMapSubtypeVal_eq D)
+  rw [← map_eq_zero_iff e' e'.injective, hπ, leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
+  exact mfderiv_quotientMk_one_eq_zero_iff hN
 
 /-- **The kernel of the Lie map of the projection onto `G ⧸ N` is the Lie algebra of `N`**, as an
 equality of Lie subalgebras of the Lie algebra of `G`. -/
@@ -656,5 +625,38 @@ theorem contMDiffSMul_quotientKerToPermHom
   refine ContMDiffAt.congr_of_eventuallyEq ?_ hEq.symm
   exact contMDiff_smul.contMDiffAt.comp p
     (((hs.contMDiffAt (hU.mem_nhds hpU)).comp p contMDiffAt_fst).prodMk contMDiffAt_snd)
+
+/-- **The orbit directions of an action and of its faithful quotient agree.** For a closed kernel
+`K`, the fundamental vector field of `ξ ∈ Lie(G)` is that of its image in `Lie(G ⧸ K)`, and every
+element of `Lie(G ⧸ K)` is such an image, so `G` and `G ⧸ K` have the same orbit tangent space
+at every point. -/
+theorem orbitTangent_fundamental_quotientKerToPermHom [CompleteSpace E'] [IsManifold I' ∞ M]
+    (hK : IsClosed ((MulAction.toPermHom G M).ker : Set G)) (x : M) :
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I hK
+    haveI := Subgroup.lieGroup_quotientOfIsClosed (I := I) hK
+    haveI := contMDiffSMul_quotientKerToPermHom (I := I) (I' := I') hK
+    (InfinitesimalAction.fundamental
+        𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.toPermHom G M).ker)
+        (G ⧸ (MulAction.toPermHom G M).ker) I' M).orbitTangent x =
+      (InfinitesimalAction.fundamental I G I' M).orbitTangent x := by
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I hK
+  have := Subgroup.lieGroup_quotientOfIsClosed (I := I) hK
+  have := contMDiffSMul_quotientKerToPermHom (I := I) (I' := I') hK
+  have : ContMDiffSMul 𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.toPermHom G M).ker) I' 1
+      (G ⧸ (MulAction.toPermHom G M).ker) M := ContMDiffSMul.of_le (M := M) ENat.LEInfty.out
+  set φ := QuotientGroup.mk' (MulAction.toPermHom G M).ker
+  -- The fundamental vector field of `ξ` is that of `dφ ξ`, since `g` acts as its coset `φ g`.
+  have hX : ∀ ξ : GroupLieAlgebra I G,
+      fundamentalVectorField I' (φ.groupLieAlgebraMap I
+          𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.toPermHom G M).ker) ξ) x =
+        fundamentalVectorField I' ξ x := fun ξ ↦
+    congrFun (φ.fundamentalVectorField_groupLieAlgebraMap
+      ((Subgroup.isSubmersion_quotientMk (I := I) hK).contMDiff.mdifferentiableAt (by simp))
+      (fun g y ↦ (quotientKerToPermHom_mk_smul G M g y).symm) ξ) x
+  ext v
+  simp only [InfinitesimalAction.mem_orbitTangent_iff, InfinitesimalAction.fundamental_apply]
+  refine ⟨fun ⟨η, hη⟩ ↦ ?_, fun ⟨ξ, hξ⟩ ↦ ⟨_, (hX ξ).trans hξ⟩⟩
+  obtain ⟨ξ, rfl⟩ := Subgroup.surjective_groupLieAlgebraMap_mk' (I := I) hK η
+  exact ⟨ξ, (hX ξ).symm.trans hη⟩
 
 end TauCeti

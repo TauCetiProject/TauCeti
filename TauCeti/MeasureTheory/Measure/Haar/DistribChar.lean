@@ -40,7 +40,8 @@ particular the module of `ℝ` is the usual absolute value and the module of `�
 Intertwining additive homeomorphisms preserve the character, and pulling an action back
 through a group homomorphism evaluates the original character at the image element. In
 particular a continuous involution of a commutative ring does not change the character of a unit
-(`MeasureTheory.distribHaarChar_star`).
+(`MeasureTheory.distribHaarChar_star`). Neither does negation (`MeasureTheory.distribHaarChar_neg`):
+the character of `-1` is a positive square root of `1`.
 
 ## Main results
 
@@ -52,6 +53,8 @@ particular a continuous involution of a commutative ring does not change the cha
   measure is invariant under `g • ·` when `distribHaarChar A g * f (g • x) = f x`.
 * `MeasureTheory.integral_comp_smul_eq_inv_distribHaarChar_smul`: the corresponding change of
   variables for Bochner integrals.
+* `MeasureTheory.lintegral_comp_smul_eq_inv_distribHaarChar_mul`: the same for the lower Lebesgue
+  integral.
 * `MeasureTheory.distribHaarChar_eq_nnnorm_det`: a group acting `ℝ`-linearly on a
   finite-dimensional real space scales Haar measure by the absolute value of the determinant.
 * `MeasureTheory.distribHaarChar_real_eq`, `MeasureTheory.distribHaarChar_complex_eq`: the
@@ -148,6 +151,14 @@ theorem distribHaarChar_star {A : Type*} [CommRing A] [StarRing A] [TopologicalS
   (ContinuousAddEquiv.mk starAddEquiv (by exact continuous_star) (by exact continuous_star)
     ).distribHaarChar_eq g (star g) (fun x ↦ star_mul' (g : A) x) |>.symm
 
+/-- In a locally compact ring, a unit and its negative scale additive Haar measure by the same
+factor: the character of `-1` is a positive real number whose square is `1`. -/
+@[simp]
+theorem distribHaarChar_neg {A : Type*} [Ring A] [TopologicalSpace A] [IsTopologicalRing A]
+    [LocallyCompactSpace A] (u : Aˣ) : distribHaarChar A (-u) = distribHaarChar A u := by
+  have h : distribHaarChar A (-1 : Aˣ) ^ 2 = 1 := by rw [← map_pow, neg_one_sq, map_one]
+  rw [neg_eq_neg_one_mul, map_mul, (pow_eq_one_iff_of_nonneg zero_le two_ne_zero).1 h, one_mul]
+
 /-- For a unit `u` of a locally compact ring and a regular additive Haar measure `μ`, the set of
 the `x` with `u * x ∈ s` has measure `(distribHaarChar A u)⁻¹ * μ s`. -/
 theorem measure_setOf_units_mul_mem {A : Type*} [Ring A] [TopologicalSpace A]
@@ -209,6 +220,15 @@ theorem integral_comp_smul_eq_inv_distribHaarChar_smul {E : Type*} [NormedAddCom
   have he : MeasurableEmbedding (g • · : A → A) := (Homeomorph.smul g).measurableEmbedding
   rw [← he.integral_map, Measure.map_smul_eq_inv_distribHaarChar_smul,
     integral_smul_nnreal_measure, NNReal.smul_def, NNReal.coe_inv]
+
+/-- **Change of variables along the distributive Haar character, for the lower Lebesgue integral**:
+for an additive Haar measure `μ`, `∫⁻ x, f (g • x) ∂μ = (distribHaarChar A g)⁻¹ * ∫⁻ x, f x ∂μ`. No
+measurability hypothesis is needed. -/
+theorem lintegral_comp_smul_eq_inv_distribHaarChar_mul (f : A → ℝ≥0∞) (g : G) :
+    ∫⁻ x, f (g • x) ∂μ = (distribHaarChar A g : ℝ≥0∞)⁻¹ * ∫⁻ x, f x ∂μ := by
+  have he : MeasurableEmbedding (g • · : A → A) := (Homeomorph.smul g).measurableEmbedding
+  rw [← he.lintegral_map, Measure.map_smul_eq_inv_distribHaarChar_smul, lintegral_smul_measure,
+    ENNReal.smul_def, smul_eq_mul, ENNReal.coe_inv distribHaarChar_pos.ne']
 
 section Archimedean
 

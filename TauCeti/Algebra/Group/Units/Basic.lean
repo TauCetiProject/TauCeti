@@ -30,8 +30,12 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
   units, then `x` is a unit.
 * `TauCeti.map_pow_toNat_eq_val_zpow`: a monoid homomorphism sending `r` to a unit `u` sends
   `r ^ k.toNat` to `u ^ k` for every integer `k ≥ 0`.
+* `Units.map_inv_eq_mul_of_map_eq_mul`: a monoid morphism that sends a unit `u` to `A u * B u`
+  sends `u⁻¹` to `B u⁻¹ * A u⁻¹`.
 * `Units.mul_mul_inv_eq_iff_eq_of_commute`: for `z` commuting with a unit `u`, the conjugate of
   `a` by `u` equals `z` exactly when `a` does.
+* `Units.inv_pow_mul_eq_iff_eq_pow_mul`: for a unit `u`, `u⁻¹ ^ n * a = b ↔ a = u ^ n * b`,
+  the cancellation used to read off the coefficient laws of a change of Weierstrass variables.
 * `Units.map_coeHom_bijective`: `Units.map (Units.coeHom M) : Mˣˣ →* Mˣ` is bijective: it is
   the inverse of Mathlib's `toUnits : Mˣ ≃* Mˣˣ`.
 * `Units.val_inv_mul_mul_mul_eq_one`: if `(a : M) = z`, then `(l * a)⁻¹ * l * z = 1`.
@@ -90,6 +94,11 @@ end TauCeti
 
 namespace Units
 
+/-- Conjugating by `b` and then by `a` gives conjugation by `a * b`. -/
+theorem conj_conj {M : Type*} [Monoid M] (a b : Mˣ) (y : M) :
+    a.val * (b.val * y * ↑(b⁻¹)) * ↑(a⁻¹) = (a * b).val * y * ↑((a * b)⁻¹) := by
+  simp only [mul_inv_rev, Units.val_mul, mul_assoc]
+
 /-- A monoid homomorphism maps a unit to another unit when it maps their values. -/
 theorem map_eq_of_val_eq {A B G : Type*} [Monoid A] [Monoid B] [FunLike G A B]
     [MonoidHomClass G A B] {g : G} {u : Aˣ} {v : Bˣ} (h : g u = v) :
@@ -101,6 +110,15 @@ theorem map_val_zpow {A B G : Type*} [Monoid A] [Monoid B] [FunLike G A B]
     [MonoidHomClass G A B] {g : G} {u : Aˣ} {v : Bˣ} (h : g u = v) (k : ℤ) :
     g ((u ^ k : Aˣ) : A) = ((v ^ k : Bˣ) : B) := by
   rw [← map_eq_of_val_eq h, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+
+/-- If a monoid morphism `F` sends a unit `u` to `A u * B u`, then it sends `u⁻¹` to
+`B u⁻¹ * A u⁻¹`. -/
+theorem map_inv_eq_mul_of_map_eq_mul {G M N : Type*} [Monoid M] [Monoid N]
+    [FunLike G M N] [MonoidHomClass G M N] (F A B : G) (u : Mˣ) (h : F u = A u * B u) :
+    F ↑u⁻¹ = B ↑u⁻¹ * A ↑u⁻¹ := by
+  have hu : Units.map (F : M →* N) u = Units.map (A : M →* N) u * Units.map (B : M →* N) u :=
+    Units.ext h
+  simpa using congrArg (fun v : Nˣ => ((v⁻¹ : Nˣ) : N)) hu
 
 
 /-- `Units.map (Units.coeHom M) : Mˣˣ →* Mˣ` is bijective, being the inverse of Mathlib's
@@ -115,6 +133,13 @@ when `a` does. -/
 theorem mul_mul_inv_eq_iff_eq_of_commute {A : Type*} [Monoid A] {a z : A} (u : Aˣ)
     (hz : Commute z u) : (u : A) * a * ↑u⁻¹ = z ↔ a = z := by
   rw [Units.mul_inv_eq_iff_eq_mul, hz.eq, Units.mul_right_inj]
+
+/-- Multiplication by the `n`-th power of the inverse of a unit `u` is undone by multiplication by
+`u ^ n`: `u⁻¹ ^ n * a = b` exactly when `a = u ^ n * b`. -/
+theorem inv_pow_mul_eq_iff_eq_pow_mul {M : Type*} [Monoid M] (u : Mˣ) (n : ℕ) {a b : M} :
+    (↑u⁻¹ : M) ^ n * a = b ↔ a = (u : M) ^ n * b := by
+  rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, inv_pow,
+    Units.inv_mul_eq_iff_eq_mul]
 
 /-- If `(a : M) = z`, then `(l * a)⁻¹ * l * z = 1`. -/
 theorem val_inv_mul_mul_mul_eq_one {M : Type*} [Monoid M] (a l : Mˣ) {z : M} (ha : (a : M) = z) :
@@ -136,6 +161,11 @@ theorem smul_mul_inv_smul {M α : Type*} [Monoid M] [Mul α] [MulAction M α]
     [IsScalarTower M α α] [SMulCommClass M α α] (c : Mˣ) (a b : α) :
     (c • a) * (c⁻¹ • b) = a * b := by
   rw [Units.smul_def, Units.smul_def, smul_mul_smul_comm, Units.mul_inv, one_smul]
+
+/-- The value of an integer power of a unit factors at any intermediate exponent. -/
+theorem val_zpow_eq_val_zpow_mul_val_zpow_sub {M : Type*} [Monoid M] (u : Mˣ) (k i : ℤ) :
+    ((u ^ k : Mˣ) : M) = ((u ^ i : Mˣ) : M) * ((u ^ (k - i) : Mˣ) : M) := by
+  rw [← val_mul, ← zpow_add, show i + (k - i) = k by omega]
 
 /-- Successive scalar actions by integer powers of a unit `u` combine by adding the exponents. -/
 theorem val_zpow_smul_val_zpow_smul {M α : Type*} [Monoid M] [MulAction M α]

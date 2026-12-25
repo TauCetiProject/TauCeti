@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Notation
+public import TauCeti.Analysis.ODE.LinearMultistep.BDF
 public import TauCeti.Analysis.ODE.LinearMultistep.GStability
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Tactic.FinCases
@@ -26,6 +27,13 @@ These examples test `TauCeti.LinearMultistepMethod.IsGStableWith` on standard me
 * The explicit Euler method `α = (-1, 1)`, `β = (1, 0)` is not G-stable with any matrix `G`: at
   `y = (0, 1)` the scalar inequality reads `G 0 0 ≤ 0`, while `G 0 0 > 0` for a positive definite
   `G`.
+* G-stability with `k ≥ 1` steps implies A-stability
+  (`TauCeti.LinearMultistepMethod.isAStable_of_isGStableWith`), so the trapezoidal rule and the
+  two-step backward differentiation formula are A-stable. The explicit Euler method is not
+  A-stable: at `μ = -2` the stability polynomial `ρ - μ σ = X + 1` has the root `-1` on the unit
+  circle. The hypothesis `k ≥ 1` is needed: the
+  method with `k = 0` and `α = β = 0` is G-stable with the empty matrix, while its leading
+  coefficient `α 0 - μ β 0` vanishes for every `μ`, so it is not A-stable.
 
 ## References
 
@@ -52,10 +60,6 @@ theorem trapezoid_isGStableWith_one : trapezoid.IsGStableWith 1 := by
 
 /-! ### The two-step backward differentiation formula -/
 
-/-- The two-step backward differentiation formula
-`(3 y (n + 2) - 4 y (n + 1) + y n) / 2 = h f (n + 2)`. -/
-noncomputable def bdf2 : LinearMultistepMethod 2 := ⟨![1 / 2, -2, 3 / 2], ![0, 0, 1]⟩
-
 /-- The matrix `G = (1/2, -1; -1, 5/2)` of the two-step backward differentiation formula. -/
 noncomputable def bdf2G : Matrix (Fin 2) (Fin 2) ℝ := !![1 / 2, -1; -1, 5 / 2]
 
@@ -73,9 +77,10 @@ theorem posDef_bdf2G : bdf2G.PosDef := by
     nlinarith [sq_nonneg (9 * x 0 - 20 * x 1)]
 
 /-- The two-step backward differentiation formula is G-stable with `G = (1/2, -1; -1, 5/2)`. -/
-theorem bdf2_isGStableWith : bdf2.IsGStableWith bdf2G := by
+theorem bdf_two_isGStableWith : (bdf 2).IsGStableWith bdf2G := by
+  rw [bdf_two]
   refine ⟨posDef_bdf2G, fun y ↦ ?_⟩
-  simp [bdf2, bdf2G, Fin.sum_univ_succ]
+  simp [bdf2G, Fin.sum_univ_succ]
   nlinarith [sq_nonneg (y 0 - 2 * y 1 + y 2)]
 
 /-! ### The explicit Euler method -/
@@ -91,5 +96,35 @@ theorem not_explicitEuler_isGStableWith (G : Matrix (Fin 1) (Fin 1) ℝ) :
   simp [explicitEuler, Fin.sum_univ_succ] at h
   have hpos : 0 < G 0 0 := hG.posDef.diag_pos
   linarith
+
+/-! ### A-stability from G-stability -/
+
+/-- The trapezoidal rule is A-stable, since it is G-stable with `G = (1)`. -/
+theorem trapezoid_isAStable : trapezoid.IsAStable :=
+  isAStable_of_isGStableWith one_pos trapezoid_isGStableWith_one
+
+/-- The two-step backward differentiation formula is A-stable, since it is G-stable with
+`G = (1/2, -1; -1, 5/2)`. -/
+theorem bdf_two_isAStable : (bdf 2).IsAStable :=
+  isAStable_of_isGStableWith two_pos bdf_two_isGStableWith
+
+/-- The explicit Euler method is not A-stable: at `μ = -2` the root `-1` of `ρ - μ σ` lies on the
+unit circle. -/
+theorem not_explicitEuler_isAStable : ¬ explicitEuler.IsAStable := fun h ↦ by
+  have hroot := ((mem_stabilityRegion_iff _).mp ((isAStable_iff _).mp h (-2) (by norm_num))).2 (-1)
+  norm_num [aeval_rho, aeval_sigma, explicitEuler, Fin.sum_univ_succ] at hroot
+
+/-- The method with no steps and vanishing coefficients. -/
+def zeroMethod : LinearMultistepMethod 0 := ⟨0, 0⟩
+
+/-- The method with no steps and vanishing coefficients is G-stable with the empty matrix. -/
+theorem zeroMethod_isGStableWith (G : Matrix (Fin 0) (Fin 0) ℝ) : zeroMethod.IsGStableWith G :=
+  ⟨PosDef.of_dotProduct_mulVec_pos (Subsingleton.elim _ _) fun x hx ↦
+    absurd (Subsingleton.elim x 0) hx, fun y ↦ by simp [zeroMethod]⟩
+
+/-- The method with no steps and vanishing coefficients is not A-stable: its leading coefficient
+`α 0 - μ β 0` vanishes at `μ = -1`. -/
+theorem not_zeroMethod_isAStable : ¬ zeroMethod.IsAStable := fun h ↦
+  ((mem_stabilityRegion_iff _).mp ((isAStable_iff _).mp h (-1) (by simp))).1 (by simp [zeroMethod])
 
 end TauCeti.Examples.LinearMultistepMethod

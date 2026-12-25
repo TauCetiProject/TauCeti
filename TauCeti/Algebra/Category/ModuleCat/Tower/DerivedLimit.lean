@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.Basic
+public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Product
 public import TauCeti.Algebra.Homology.DerivedCategory.MappingCone
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Basic
+public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 
 /-!
 # Derived limits of towers of complexes of modules
@@ -64,14 +65,21 @@ with localization.
   `TauCeti.ModuleTower.derivedLimitFactors : Q ⋙ Rlim ≅ holim ⋙ Q`, and its commutation with
   the shifts, as a `Functor.CommShift ℤ` instance compatible with `derivedLimitFactors`, which
   makes it a triangulated functor (`Functor.IsTriangulated`).
+* `TauCeti.ModuleTower.compDerivedLimitFactors`: the composite of the derived limit with a functor
+  computed on complexes, computed by homotopy limits.
 * `TauCeti.ModuleTower.derivedLimitπ`: the projections `Rlim K → Kₙ`, compatible with the
-  transitions (`TauCeti.ModuleTower.derivedLimitπ_comp_transition`).
+  transitions (`TauCeti.ModuleTower.derivedLimitπ_comp_transition`); in functorial form on the
+  derived category of towers they are `TauCeti.ModuleTower.derivedLimitπNatTrans`.
 * `TauCeti.ModuleTower.homotopyLimitLift`: the natural comparison map `lim K → holim K`, whose
   projections are the inclusion of `lim K` and zero, a quasi-isomorphism when every term has
   vanishing `lim¹` (`TauCeti.ModuleTower.quasiIso_homotopyLimitLift`).
 * `TauCeti.ModuleTower.derivedLimitIsoLimComplex`: the isomorphism `Rlim K ≅ lim K` in that case,
   compatible with the projections
   (`TauCeti.ModuleTower.derivedLimitIsoLimComplex_inv_comp_derivedLimitπ`).
+* `TauCeti.ModuleTower.constLimComplexIso`: the termwise limit of the constant tower on a complex
+  `K` is `K`; its levels are identified with `K` by `TauCeti.ModuleTower.constComplexEvalIso`.
+* `TauCeti.ModuleTower.constDerivedLimitIso`: the derived limit of the constant tower on an object
+  `M` of `D(R)` is `M`.
 
 ## References
 
@@ -90,7 +98,7 @@ namespace TauCeti
 
 open CategoryTheory Opposite CochainComplex
 
-universe w w' v u
+universe w w' w'' v u
 
 namespace ModuleTower
 
@@ -134,8 +142,8 @@ theorem homotopyLimitFunctor_obj (K : CochainComplex (ModuleTower.{v} R) ℤ) :
   (rfl)
 
 theorem homotopyLimitFunctor_map {K L : CochainComplex (ModuleTower.{v} R) ℤ} (f : K ⟶ L) :
-    (homotopyLimitFunctor R).map f = (mappingCone.map _ _ ((productComplexFunctor R).map f)
-      ((productComplexFunctor R).map f) ((complexShift R).naturality f).symm)⟦(-1 : ℤ)⟧' :=
+    (homotopyLimitFunctor R).map f = mappingCocone.map _ _ ((productComplexFunctor R).map f)
+      ((productComplexFunctor R).map f) ((complexShift R).naturality f).symm :=
   (rfl)
 
 variable {R}
@@ -156,7 +164,7 @@ theorem homotopyLimitFunctor_map_comp_homotopyLimitFst
     {K L : CochainComplex (ModuleTower.{v} R) ℤ} (f : K ⟶ L) :
     (homotopyLimitFunctor R).map f ≫ homotopyLimitFst L =
       homotopyLimitFst K ≫ (productComplexFunctor R).map f :=
-  mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _
+  mappingCocone.map_fst _ _ _ _
     ((complexShift R).naturality f).symm
 
 variable (R) in
@@ -227,6 +235,30 @@ theorem limComplexι_app_f (K : CochainComplex (ModuleTower.{v} R) ℤ) (i : ℤ
     ((limComplexι R).app K).f i = (limι R).app (K.X i) :=
   (rfl)
 
+variable (R) in
+/-- The termwise limit of the constant tower on a complex `K` is `K`, naturally in `K`. -/
+def constLimComplexIso : 𝟭 (CochainComplex (ModuleCat.{v} R) ℤ) ≅
+    (Functor.const ℕᵒᵖ).mapHomologicalComplex _ ⋙ limComplexFunctor R :=
+  (Functor.mapHomologicalComplexCompIso constLimIso.symm _ ≪≫
+    Functor.mapHomologicalComplexIdIso _ _).symm
+
+/-- In each degree, `constLimComplexIso` is the isomorphism `constLimIso` for modules. -/
+@[simp]
+theorem constLimComplexIso_hom_app_f (K : CochainComplex (ModuleCat.{v} R) ℤ) (n : ℤ) :
+    ((constLimComplexIso R).hom.app K).f n = constLimIso.hom.app (K.X n) :=
+  -- By definition, the left side is the identity, from `Functor.mapHomologicalComplexIdIso`,
+  -- followed by the right side.
+  Category.id_comp _
+
+/-- The `n`-th level of the constant tower on a complex `K` is `K`, by the identity in each
+degree. -/
+@[expose, simps! hom_f inv_f]
+def constComplexEvalIso (n : ℕ) (K : CochainComplex (ModuleCat.{v} R) ℤ) :
+    (((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapHomologicalComplex _).obj
+      (((Functor.const ℕᵒᵖ).mapHomologicalComplex (.up ℤ)).obj K) ≅ K :=
+  (Functor.mapHomologicalComplexCompIso (Functor.constCompEvaluationObj _ (op n)) _ ≪≫
+    Functor.mapHomologicalComplexIdIso _ _).app K
+
 /-- The termwise limit is killed by the shift: `lim K → ∏ₙ Kₙ → ∏ₙ Kₙ` vanishes. -/
 @[reassoc (attr := simp)]
 theorem limComplexι_app_comp_complexShift_app (K : CochainComplex (ModuleTower.{v} R) ℤ) :
@@ -266,7 +298,7 @@ theorem homotopyLimitLift_naturality {K L : CochainComplex (ModuleTower.{v} R) �
     rw [homotopyLimitLift_comp_homotopyLimitFst, homotopyLimitFunctor_map_comp_homotopyLimitFst,
       homotopyLimitLift_comp_homotopyLimitFst_assoc]
     exact (limComplexι R).naturality f
-  have hsnd := mappingCocone.shiftFunctor_map_mappingCone_map_f_snd_v _ _
+  have hsnd := mappingCocone.map_f_snd_v _ _
     ((productComplexFunctor R).map f) ((productComplexFunctor R).map f)
     ((complexShift R).naturality f).symm
   ext p : 1
@@ -279,7 +311,7 @@ theorem homotopyLimitLift_naturality {K L : CochainComplex (ModuleTower.{v} R) �
       rw [homotopyLimitLift_f_snd_v, Limits.comp_zero]
     have h₂ : (homotopyLimitLift K).f p ≫ ((homotopyLimitFunctor R).map f).f p ≫
         (mappingCocone.snd _).v p (p + -1) rfl = 0 := by
-      -- `(homotopyLimitFunctor R).map f` is the shifted mapping cone map only up to unfolding.
+      -- `(homotopyLimitFunctor R).map f` is `mappingCocone.map` only up to unfolding.
       erw [hsnd p, homotopyLimitLift_f_snd_v_assoc K p (p + -1) rfl, Limits.zero_comp]
     exact (Category.assoc _ _ _).trans (h₁.trans (h₂.symm.trans (Category.assoc _ _ _).symm))
 
@@ -319,6 +351,28 @@ def derivedLimitFactors :
   Localization.Lifting.iso (DerivedCategory.Q (C := ModuleTower.{v} R))
     (HomologicalComplex.quasiIso (ModuleTower.{v} R) (ComplexShape.up ℤ)) _ _
 
+variable {R} in
+/-- If a functor `F` to the derived category of towers is computed on complexes by `P`, then its
+composite with the derived limit is computed by the homotopy limits of the complexes of towers
+`P K`. -/
+def compDerivedLimitFactors {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory.{w''} C]
+    {F : DerivedCategory C ⥤ DerivedCategory (ModuleTower.{v} R)}
+    {P : CochainComplex C ℤ ⥤ CochainComplex (ModuleTower.{v} R) ℤ}
+    (e : DerivedCategory.Q ⋙ F ≅ P ⋙ DerivedCategory.Q) :
+    DerivedCategory.Q ⋙ F ⋙ derivedLimit R ≅ (P ⋙ homotopyLimitFunctor R) ⋙ DerivedCategory.Q :=
+  Functor.isoWhiskerRight e (derivedLimit R) ≪≫ Functor.isoWhiskerLeft P (derivedLimitFactors R)
+
+variable {R} in
+/-- The inverse of `compDerivedLimitFactors` in terms of the identifications for the derived limit
+and for `F`. -/
+theorem compDerivedLimitFactors_inv_app {C : Type*} [Category* C] [Abelian C]
+    [HasDerivedCategory.{w''} C] {F : DerivedCategory C ⥤ DerivedCategory (ModuleTower.{v} R)}
+    {P : CochainComplex C ℤ ⥤ CochainComplex (ModuleTower.{v} R) ℤ}
+    (e : DerivedCategory.Q ⋙ F ≅ P ⋙ DerivedCategory.Q) (K : CochainComplex C ℤ) :
+    (compDerivedLimitFactors e).inv.app K =
+      (derivedLimitFactors R).inv.app (P.obj K) ≫ (derivedLimit R).map (e.inv.app K) :=
+  (rfl)
+
 /-- The derived limit commutes with the shifts: `Rlim (K⟦a⟧) ≅ (Rlim K)⟦a⟧`, induced by the
 commutation of the homotopy limit with the shifts. -/
 noncomputable instance : (derivedLimit R).CommShift ℤ :=
@@ -338,17 +392,12 @@ category of towers to distinguished triangles of `D(R)`, retaining their connect
 through its commutation with the shifts. This rests on the homotopy limit sending the mapping
 cone triangle of a morphism of complexes of towers to the mapping cone triangle of its image
 (`NatTrans.mappingCoconeFunctorMapTriangleIso`). -/
-instance : (derivedLimit R).IsTriangulated where
-  map_distinguished T hT := by
-    obtain ⟨K, L, φ, ⟨e⟩⟩ := (DerivedCategory.mem_distTriang_iff T).1 hT
-    exact Pretriangulated.isomorphic_distinguished _
-      (DerivedCategory.mappingCone_triangle_distinguished ((homotopyLimitFunctor R).map φ)) _
-      ((derivedLimit R).mapTriangle.mapIso e ≪≫
-        (Functor.mapTriangleCompIso DerivedCategory.Q (derivedLimit R)).symm.app _ ≪≫
-        (Functor.mapTriangleIso (derivedLimitFactors R)).app _ ≪≫
-        (Functor.mapTriangleCompIso (homotopyLimitFunctor R) DerivedCategory.Q).app _ ≪≫
-        DerivedCategory.Q.mapTriangle.mapIso
-          (NatTrans.mappingCoconeFunctorMapTriangleIso (shiftNatTrans R) φ))
+instance : (derivedLimit R).IsTriangulated :=
+  (derivedLimit R).isTriangulated_of_mapTriangle_mappingCone_triangle (homotopyLimitFunctor R)
+    (derivedLimitFactors R) fun φ ↦
+      -- homotopyLimitFunctor uses the mapping cocone functor and its shift structure.
+      -- Its complexShift is mapHomologicalComplex applied to shiftNatTrans R.
+      NatTrans.mappingCoconeFunctorMapTriangleIso (shiftNatTrans R) φ
 
 end Derived
 
@@ -393,6 +442,47 @@ theorem derivedLimitπ_comp_transition (K : CochainComplex (ModuleTower.{v} R) �
     Category.assoc, h]
   simp [Preadditive.comp_sub]
 
+variable (R) in
+/-- The projection `Rlim M → Mₙ` of the derived limit onto the `n`-th level, as a natural
+transformation of functors on the derived category of towers. -/
+def derivedLimitπNatTrans (n : ℕ) :
+    derivedLimit R ⟶ ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapDerivedCategory :=
+  Localization.liftNatTrans DerivedCategory.Q
+    (HomologicalComplex.quasiIso (ModuleTower.{v} R) (ComplexShape.up ℤ))
+    (homotopyLimitFunctor R ⋙ DerivedCategory.Q)
+    (((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapHomologicalComplex _ ⋙ DerivedCategory.Q)
+    _ _
+    { app K := DerivedCategory.Q.map
+        (homotopyLimitFst K ≫ (NatTrans.mapHomologicalComplex (productπ R n) _).app K)
+      naturality K L f := by
+        simp only [Functor.comp_map, ← Functor.map_comp, Category.assoc,
+          homotopyLimitFunctor_map_comp_homotopyLimitFst_assoc, NatTrans.naturality] }
+
+/-- On a complex of towers, `derivedLimitπNatTrans` is the projection `derivedLimitπ`. -/
+theorem derivedLimitπNatTrans_app_Q_obj (K : CochainComplex (ModuleTower.{v} R) ℤ) (n : ℕ) :
+    (derivedLimitπNatTrans R n).app (DerivedCategory.Q.obj K) = derivedLimitπ K n ≫
+      ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapDerivedCategoryFactors.inv.app K := by
+  rw [derivedLimitπNatTrans, Localization.liftNatTrans_app, derivedLimitπ_def, Category.assoc]
+  -- The two lifting isomorphisms are `derivedLimitFactors` and `mapDerivedCategoryFactors`, by
+  -- definition of the instances.
+  rfl
+
+/-- The projections of the derived limit are compatible with the transitions of the tower. -/
+@[reassoc (attr := simp)]
+theorem derivedLimitπNatTrans_app_comp_transition (M : DerivedCategory (ModuleTower.{v} R))
+    (n : ℕ) :
+    (derivedLimitπNatTrans R (n + 1)).app M ≫ (NatTrans.mapDerivedCategory
+      ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).map (homOfLE (Nat.le_succ n)).op)).app M =
+        (derivedLimitπNatTrans R n).app M := by
+  suffices h : derivedLimitπNatTrans R (n + 1) ≫ NatTrans.mapDerivedCategory
+      ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).map (homOfLE (Nat.le_succ n)).op) =
+        derivedLimitπNatTrans R n from congr_app h M
+  refine Localization.natTrans_ext DerivedCategory.Q
+    (HomologicalComplex.quasiIso (ModuleTower.{v} R) (ComplexShape.up ℤ)) fun K ↦ ?_
+  rw [NatTrans.comp_app, derivedLimitπNatTrans_app_Q_obj, derivedLimitπNatTrans_app_Q_obj,
+    NatTrans.mapDerivedCategory_app_Q_obj, Category.assoc, Iso.inv_hom_id_app_assoc,
+    ← derivedLimitπ_comp_transition K n, Category.assoc]
+
 end Projections
 
 section LimComplex
@@ -430,6 +520,99 @@ theorem derivedLimitIsoLimComplex_inv_comp_derivedLimitπ
     homotopyLimitLift_comp_homotopyLimitFst_assoc]
 
 end LimComplex
+
+section Const
+
+variable [HasDerivedCategory.{w} (ModuleTower.{v} R)] [HasDerivedCategory.{w'} (ModuleCat.{v} R)]
+  {R}
+
+omit [HasDerivedCategory.{w'} (ModuleCat.{v} R)] [HasDerivedCategory.{w} (ModuleTower.{v} R)] in
+/-- The isomorphism from a complex `K` to the termwise limit of the constant tower on `K`, followed
+by the projection to the `n`-th level, is the identification of that level with `K`. -/
+theorem constLimComplexIso_hom_app_comp_productπ (K : CochainComplex (ModuleCat.{v} R) ℤ) (n : ℕ) :
+    (constLimComplexIso R).hom.app K ≫ (limComplexι R).app _ ≫
+      (NatTrans.mapHomologicalComplex (productπ R n) _).app _ = (constComplexEvalIso n K).inv := by
+  ext i : 1
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, constLimComplexIso_hom_app_f,
+    limComplexι_app_f, NatTrans.mapHomologicalComplex_app_f, constComplexEvalIso_inv_f]
+  -- In degree `i` the constant tower on `K` is the constant tower on `K.X i`, by definition of
+  -- `Functor.mapHomologicalComplex`.
+  exact constLimIso_hom_app_comp_limι_app_comp_productπ_app (K.X i) n
+
+omit [HasDerivedCategory.{w} (ModuleTower.{v} R)] in
+variable (R) in
+/-- On a complex `K`, the homotopy limit of the constant tower on `K` is `K`, through the map from
+`K` given by the constant families. -/
+private def constHomotopyLimitIso : DerivedCategory.Q ≅
+    ((Functor.const ℕᵒᵖ : ModuleCat.{v} R ⥤ ModuleTower.{v} R).mapHomologicalComplex (.up ℤ) ⋙
+      homotopyLimitFunctor R) ⋙ DerivedCategory.Q :=
+  NatIso.ofComponents
+    (fun K ↦
+      have := quasiIso_homotopyLimitLift
+        (K := ((Functor.const ℕᵒᵖ).mapHomologicalComplex (.up ℤ)).obj K)
+        fun i ↦ subsingleton_limOne_const (K.X i)
+      asIso (DerivedCategory.Q.map ((constLimComplexIso R).hom.app K ≫ homotopyLimitLift _)))
+    fun {K L} f ↦ by
+      have h : f ≫ (constLimComplexIso R).hom.app L =
+          (constLimComplexIso R).hom.app K ≫ (limComplexFunctor R).map
+            (((Functor.const ℕᵒᵖ).mapHomologicalComplex (.up ℤ)).map f) :=
+        (constLimComplexIso R).hom.naturality f
+      simp only [asIso_hom, Functor.comp_map, ← Functor.map_comp, reassoc_of% h, Category.assoc,
+        homotopyLimitLift_naturality]
+
+variable (R) in
+/-- **The derived limit of a constant tower.** The derived limit of the constant tower on `M` is
+`M`, naturally in `M`. -/
+def constDerivedLimitIso : 𝟭 (DerivedCategory (ModuleCat.{v} R)) ≅
+    (Functor.const ℕᵒᵖ : ModuleCat.{v} R ⥤ ModuleTower.{v} R).mapDerivedCategory ⋙
+      derivedLimit R :=
+  letI : Localization.Lifting DerivedCategory.Q
+      (HomologicalComplex.quasiIso (ModuleCat.{v} R) (ComplexShape.up ℤ))
+      (((Functor.const ℕᵒᵖ).mapHomologicalComplex _ ⋙ homotopyLimitFunctor R) ⋙ DerivedCategory.Q)
+      ((Functor.const ℕᵒᵖ : ModuleCat.{v} R ⥤ ModuleTower.{v} R).mapDerivedCategory ⋙
+        derivedLimit R) := 
+    ⟨compDerivedLimitFactors (Functor.const ℕᵒᵖ).mapDerivedCategoryFactors⟩
+  Localization.liftNatIso DerivedCategory.Q
+    (HomologicalComplex.quasiIso (ModuleCat.{v} R) (ComplexShape.up ℤ)) DerivedCategory.Q
+    (((Functor.const ℕᵒᵖ).mapHomologicalComplex _ ⋙ homotopyLimitFunctor R) ⋙ DerivedCategory.Q)
+    _ _ (constHomotopyLimitIso R)
+
+/-- On a complex `K`, the isomorphism from `K` to the derived limit of the constant tower on `K` is
+the map from `K` to the homotopy limit of that tower given by the constant families. -/
+theorem constDerivedLimitIso_hom_app_Q_obj (K : CochainComplex (ModuleCat.{v} R) ℤ) :
+    (constDerivedLimitIso R).hom.app (DerivedCategory.Q.obj K) =
+      DerivedCategory.Q.map ((constLimComplexIso R).hom.app K ≫ homotopyLimitLift _) ≫
+        (derivedLimitFactors R).inv.app _ ≫
+          (derivedLimit R).map ((Functor.const ℕᵒᵖ).mapDerivedCategoryFactors.inv.app K) := by
+  rw [← compDerivedLimitFactors_inv_app, constDerivedLimitIso, Localization.liftNatIso_hom,
+    Localization.liftNatTrans_app, Localization.Lifting.id_iso, Functor.rightUnitor_hom_app]
+  -- The first factor is the identity of `(Q ⋙ 𝟭 _).obj K`, which is `Q.obj K` by definition, and
+  -- the last one is the inverse of the lifting isomorphism chosen in `constDerivedLimitIso`.
+  exact Category.id_comp _
+
+/-- On a complex `K`, the composite of `K ≅ Rlim K` with the projection to the `n`-th level of the
+constant tower is the identification of that level with `K`. -/
+theorem constDerivedLimitIso_hom_app_comp_derivedLimitπNatTrans_app_Q_obj
+    (K : CochainComplex (ModuleCat.{v} R) ℤ) (n : ℕ) :
+    (constDerivedLimitIso R).hom.app (DerivedCategory.Q.obj K) ≫ (derivedLimitπNatTrans R n).app _ =
+      DerivedCategory.Q.map (constComplexEvalIso n K).inv ≫
+        ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapDerivedCategoryFactors.inv.app _ ≫
+          ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapDerivedCategory.map
+            ((Functor.const ℕᵒᵖ).mapDerivedCategoryFactors.inv.app K) := by
+  have h : (derivedLimit R).map ((Functor.const ℕᵒᵖ).mapDerivedCategoryFactors.inv.app K) ≫
+      (derivedLimitπNatTrans R n).app _ = (derivedLimitπNatTrans R n).app _ ≫
+        ((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapDerivedCategory.map
+          ((Functor.const ℕᵒᵖ).mapDerivedCategoryFactors.inv.app K) :=
+    (derivedLimitπNatTrans R n).naturality _
+  rw [constDerivedLimitIso_hom_app_Q_obj, Category.assoc, Category.assoc]
+  refine (congrArg (_ ≫ _ ≫ ·) h).trans ?_
+  dsimp only [Functor.comp_obj]
+  rw [derivedLimitπNatTrans_app_Q_obj, derivedLimitπ_def,
+    ← constLimComplexIso_hom_app_comp_productπ]
+  simp only [Category.assoc, Iso.inv_hom_id_app_assoc, ← Functor.map_comp_assoc,
+    homotopyLimitLift_comp_homotopyLimitFst_assoc]
+
+end Const
 
 end ModuleTower
 

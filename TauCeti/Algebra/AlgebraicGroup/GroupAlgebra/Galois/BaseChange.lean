@@ -6,9 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Invariants
-import TauCeti.Algebra.TensorProduct.BaseChange
-import TauCeti.RepresentationTheory.GaloisDescent.Span
-import TauCeti.RepresentationTheory.GaloisDescent.Injective
+import TauCeti.RepresentationTheory.GaloisDescent.FixedSubalgebra
 
 /-!
 # Scalar extension of an invariant group algebra
@@ -23,6 +21,11 @@ For a finite Galois extension this map is an algebra equivalence. This identifie
 extension of the descended coordinate algebra with the split group algebra, as needed for
 groups of multiplicative type and non-split tori. Transporting the Hopf structure additionally
 requires the analogous identification on tensor squares.
+
+The results are instances of the descent results for every action of `L ≃ₐ[k] L` on an
+`L`-algebra that is semilinear over `L`, in
+`TauCeti.RepresentationTheory.GaloisDescent.FixedSubalgebra`; the equivalence is
+`MonoidHom.fixedSubalgebraBaseChangeEquiv`. Injectivity needs only `IsGalois k L`.
 
 ## References
 
@@ -44,62 +47,31 @@ theorem liftEquiv_groupAlgebraInvariants_surjective
     [Finite (L ≃ₐ[k] L)] (rho : Representation ℤ (L ≃ₐ[k] L) M) :
     Function.Surjective
       (AlgHom.liftEquiv k L (groupAlgebraInvariants rho)
-        (MonoidAlgebra L (Multiplicative M)) (groupAlgebraInvariants rho).val) := by
-  let ρ : Representation k (L ≃ₐ[k] L) (MonoidAlgebra L (Multiplicative M)) :=
-    { toFun := fun σ ↦ (groupAlgebraAction rho σ).toLinearMap
-      map_one' := by ext x; simp
-      map_mul' := by intros; ext x; simp }
-  have hspan : Submodule.span L (groupAlgebraInvariants rho :
-      Set (MonoidAlgebra L (Multiplicative M))) = ⊤ := by
-    have hinv : (ρ.invariants : Set (MonoidAlgebra L (Multiplicative M))) =
-        (groupAlgebraInvariants rho : Set (MonoidAlgebra L (Multiplicative M))) := by
-      ext x
-      simp [Representation.mem_invariants, ρ]
-    rw [← hinv]
-    exact span_invariants_eq_top (ρ := ρ) fun σ a x ↦ by
-      rw [AlgEquiv.smul_def]
-      exact groupAlgebraAction_smul rho σ a x
-  let f := AlgHom.liftEquiv k L (groupAlgebraInvariants rho)
-    (MonoidAlgebra L (Multiplicative M)) (groupAlgebraInvariants rho).val
-  apply (LinearMap.range_eq_top (f := f.toLinearMap)).mp
-  apply top_unique
-  rw [← hspan, Submodule.span_le]
-  intro x hx
-  exact ⟨1 ⊗ₜ[k] (⟨x, hx⟩ : groupAlgebraInvariants rho), by
-    simp [f]⟩
+        (MonoidAlgebra L (Multiplicative M)) (groupAlgebraInvariants rho).val) :=
+  MonoidHom.liftEquiv_fixedSubalgebra_surjective _ (groupAlgebraAction_smul rho) _
+    fun x ↦ (mem_groupAlgebraInvariants_iff rho x).mpr
 
-variable [FiniteDimensional k L] [IsGalois k L]
+variable [IsGalois k L]
 
-/-- Over a finite Galois extension, scalar extension of the invariant group-algebra inclusion
-is injective. The exponent group need not be finitely generated. -/
+/-- Over a Galois extension, possibly infinite, scalar extension of the invariant group-algebra
+inclusion is injective. The exponent group need not be finitely generated. -/
 theorem liftEquiv_groupAlgebraInvariants_injective
     (rho : Representation ℤ (L ≃ₐ[k] L) M) :
     Function.Injective
       (AlgHom.liftEquiv k L (groupAlgebraInvariants rho)
-        (MonoidAlgebra L (Multiplicative M)) (groupAlgebraInvariants rho).val) := by
-  let ρ : Representation k (L ≃ₐ[k] L) (MonoidAlgebra L (Multiplicative M)) :=
-    { toFun := fun σ ↦ (groupAlgebraAction rho σ).toLinearMap
-      map_one' := by ext x; simp
-      map_mul' := by intros; ext x; simp }
-  let f := (groupAlgebraInvariants rho).val
-  have h := liftBaseChange_injective_of_invariant (L := L) (ρ := ρ) (f := f.toLinearMap)
-    Subtype.val_injective (fun σ a x ↦ by
-      -- Expand the local representation and inclusion to apply the action's scalar law.
-      change groupAlgebraAction rho σ (a • x.val) = σ a • x.val
-      rw [groupAlgebraAction_smul,
-        (mem_groupAlgebraInvariants_iff rho x).mp x.property σ])
-  rwa [← AlgHom.liftEquiv_toLinearMap] at h
+        (MonoidAlgebra L (Multiplicative M)) (groupAlgebraInvariants rho).val) :=
+  MonoidHom.liftEquiv_fixedSubalgebra_injective _ (groupAlgebraAction_smul rho) _
+    fun x ↦ (mem_groupAlgebraInvariants_iff rho x).mp
+
+variable [FiniteDimensional k L]
 
 /-- The invariant group algebra descends the split coordinate algebra along a finite Galois
 extension: extending its scalars recovers the original group algebra. -/
 noncomputable def groupAlgebraInvariantsBaseChangeEquiv
     (rho : Representation ℤ (L ≃ₐ[k] L) M) :
     L ⊗[k] groupAlgebraInvariants rho ≃ₐ[L] MonoidAlgebra L (Multiplicative M) :=
-  AlgEquiv.ofBijective
-    (AlgHom.liftEquiv k L (groupAlgebraInvariants rho)
-      (MonoidAlgebra L (Multiplicative M)) (groupAlgebraInvariants rho).val)
-    ⟨liftEquiv_groupAlgebraInvariants_injective rho,
-      liftEquiv_groupAlgebraInvariants_surjective rho⟩
+  (groupAlgebraAction rho).fixedSubalgebraBaseChangeEquiv (groupAlgebraAction_smul rho) _
+    (mem_groupAlgebraInvariants_iff rho)
 
 /-- The descent equivalence is scalar multiplication on pure tensors. -/
 @[simp]
@@ -107,8 +79,9 @@ theorem groupAlgebraInvariantsBaseChangeEquiv_tmul
     (rho : Representation ℤ (L ≃ₐ[k] L) M)
     (a : L) (x : groupAlgebraInvariants rho) :
     groupAlgebraInvariantsBaseChangeEquiv rho (a ⊗ₜ[k] x) =
-      a • (x : MonoidAlgebra L (Multiplicative M)) := by
-  exact (AlgEquiv.ofBijective_apply _ _ _).trans (AlgHom.liftEquiv_tmul _ a x)
+      a • (x : MonoidAlgebra L (Multiplicative M)) :=
+  MonoidHom.fixedSubalgebraBaseChangeEquiv_tmul _ (groupAlgebraAction_smul rho) _
+    (mem_groupAlgebraInvariants_iff rho) a x
 
 /-- The inverse descent equivalence sends an invariant element to its tensor with one. -/
 @[simp]
@@ -116,8 +89,8 @@ theorem groupAlgebraInvariantsBaseChangeEquiv_symm_apply
     (rho : Representation ℤ (L ≃ₐ[k] L) M)
     (x : groupAlgebraInvariants rho) :
     (groupAlgebraInvariantsBaseChangeEquiv rho).symm
-      (x : MonoidAlgebra L (Multiplicative M)) = 1 ⊗ₜ[k] x := by
-  apply (groupAlgebraInvariantsBaseChangeEquiv rho).injective
-  simp
+      (x : MonoidAlgebra L (Multiplicative M)) = 1 ⊗ₜ[k] x :=
+  MonoidHom.fixedSubalgebraBaseChangeEquiv_symm_apply _ (groupAlgebraAction_smul rho) _
+    (mem_groupAlgebraInvariants_iff rho) x
 
 end TauCeti.GaloisDescent

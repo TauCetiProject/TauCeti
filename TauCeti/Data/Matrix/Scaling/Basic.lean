@@ -9,10 +9,13 @@ public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Data.Matrix.BirkhoffContraction
+public import TauCeti.Data.Matrix.Marginals
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Data.Matrix.Basis
+-- The scaling proofs construct and project the two sum equalities of HasMarginals directly.
+import all TauCeti.Data.Matrix.Marginals
 
 /-!
 # The entropy minimiser with prescribed marginals and the Sinkhorn–Knopp theorem
@@ -138,37 +141,7 @@ namespace Matrix
 
 variable {ι κ : Type*}
 
-/-! ### Marginals and diagonal scalings -/
-
-section HasMarginals
-
-variable [Fintype ι] [Fintype κ]
-
-/-- `P` has row sums `a` and column sums `b`, that is `(∑ j, P i j) = a i` and
-`(∑ i, P i j) = b j` for all `i` and `j`.
-
-This is the two sum equalities only. The nonnegativity of a matrix with these marginals is a
-separate hypothesis, as it is in the results below. -/
-def HasMarginals (P : Matrix ι κ ℝ) (a : ι → ℝ) (b : κ → ℝ) : Prop :=
-  (∀ i, (∑ j, P i j) = a i) ∧ (∀ j, (∑ i, P i j) = b j)
-
-@[simp] theorem hasMarginals_def (P : Matrix ι κ ℝ) (a : ι → ℝ) (b : κ → ℝ) :
-    HasMarginals P a b ↔ (∀ i, (∑ j, P i j) = a i) ∧ (∀ j, (∑ i, P i j) = b j) := Iff.rfl
-
-/-- Every entry of a nonnegative matrix is at most its row sum and its column sum. -/
-theorem HasMarginals.apply_le {P : Matrix ι κ ℝ} {a : ι → ℝ} {b : κ → ℝ}
-    (hP : HasMarginals P a b) (h0 : ∀ i j, 0 ≤ P i j) (i : ι) (j : κ) :
-    P i j ≤ a i ∧ P i j ≤ b j :=
-  ⟨hP.1 i ▸ Finset.single_le_sum (fun j' _ ↦ h0 i j') (Finset.mem_univ j),
-    hP.2 j ▸ Finset.single_le_sum (fun i' _ ↦ h0 i' j) (Finset.mem_univ i)⟩
-
-/-- The row sums and the column sums of a matrix have the same total. -/
-theorem HasMarginals.sum_eq {P : Matrix ι κ ℝ} {a : ι → ℝ} {b : κ → ℝ}
-    (hP : HasMarginals P a b) : ∑ i, a i = ∑ j, b j := by
-  simp only [← hP.1, ← hP.2]
-  exact Finset.sum_comm
-
-end HasMarginals
+/-! ### Diagonal scalings -/
 
 /-- `P` is the diagonal scaling of `K` by the row factors `u` and the column factors `v`, that is
 `P i j = u i * K i j * v j` for all `i` and `j`. -/
@@ -377,7 +350,7 @@ theorem isCompact_setOf_nonneg_hasMarginals (a : ι → ℝ) (b : κ → ℝ) :
           (Finset.mem_univ i)
       _ = A := hA.symm
   have hbox : IsCompact {P : Matrix ι κ ℝ | ∀ i j, P i j ∈ Set.Icc 0 A} :=
-    IsCompact.matrix (isCompact_Icc (α := ℝ))
+    IsCompact.matrix (isCompact_Icc (X := ℝ))
   exact IsCompact.of_isClosed_subset hbox hclosed
     fun P hP => fun i j => ⟨hP.1 i j, hbound P hP.1 hP.2 i j⟩
 
@@ -471,18 +444,6 @@ column sums. -/
 theorem HasMarginals.smul {P : Matrix ι κ ℝ} {a : ι → ℝ} {b : κ → ℝ} (hP : HasMarginals P a b)
     (t : ℝ) : HasMarginals (t • P) (t • a) (t • b) :=
   ⟨fun i => by simp [← Finset.mul_sum, hP.1 i], fun j => by simp [← Finset.mul_sum, hP.2 j]⟩
-
-/-- Summed against a matrix with row sums `a` and column sums `b`, a function `f i + g j` of the
-row plus a function of the column gives `∑ i, a i * f i + ∑ j, b j * g j`: only the marginals of
-the matrix enter. -/
-theorem HasMarginals.sum_sum_mul_add {Q : Matrix ι κ ℝ} {a : ι → ℝ} {b : κ → ℝ}
-    (hQ : HasMarginals Q a b) (f : ι → ℝ) (g : κ → ℝ) :
-    ∑ i, ∑ j, Q i j * (f i + g j) = ∑ i, a i * f i + ∑ j, b j * g j := by
-  simp only [mul_add, Finset.sum_add_distrib]
-  congr 1
-  · simp_rw [← Finset.sum_mul, hQ.1]
-  · rw [Finset.sum_comm]
-    simp_rw [← Finset.sum_mul, hQ.2]
 
 /-- Adding the outer product `Matrix.vecMulVec (t * r) c` of a row weight `r` and a column weight
 `c`, both of total sum `0`, preserves the row sums and the column sums: the row of `x` gains

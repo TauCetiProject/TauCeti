@@ -39,6 +39,9 @@ maps and geometric ramification partitions (`Belyi.BaseChange`, `Belyi.LocalData
   `TauCeti.Place.ramificationIdx_eq_one_of_degree_eq_one_of_integers_comap_eq`: a rational place of
   `F / k` extends to a unique contracting place of `F' / K`, which remains rational and is
   unramified over `F`.
+* `TauCeti.Place.equivOfRingEquiv_eq_self_of_degree_eq_one_of_integers_comap_eq`: an automorphism
+  of `F'` preserving the constants and `F`, and acting on `F` by an automorphism that preserves a
+  rational place of `F`, fixes the place over it.
 * `TauCeti.Place.ramificationIdx_eq_one_of_integers_comap_eq` and
   `TauCeti.Place.ord_algebraMap_eq_of_integers_comap_eq`: when `k` is perfect and exact in `F`,
   every contracting place of `F' / K` is unramified over `F` and preserves normalized orders on `F`.
@@ -297,6 +300,29 @@ theorem degree_eq_one_of_degree_eq_one_of_integers_comap_eq
   · exact ⟨0, by rw [map_zero, sub_zero, Q'.valuation_eq_exp_neg_ord hw0,
       WithZero.exp_lt_one_iff, neg_lt_zero, hord hQ', he]; omega⟩
   · exact ⟨c, hval heq.symm hQ'⟩
+
+/-- **An automorphism preserving a rational place fixes the place over it.** Let `τ` be a ring
+automorphism of `F'` that carries the constants `K` onto themselves along `σ` and acts on `F` by
+an automorphism `u` preserving the valuation of a rational place `Q` of `F`. Then `τ` fixes the
+place of `F' / K` over `Q`. For `u` the identity, `τ` fixes `F`. -/
+theorem equivOfRingEquiv_eq_self_of_degree_eq_one_of_integers_comap_eq
+    (H : (IsScalarTower.toAlgHom k K F').fieldRange.LinearDisjoint F)
+    (hcomp : constantCompositum F K F' = ⊤) {σ : K ≃+* K} {τ : F' ≃+* F'}
+    (hτ : ∀ c, τ (algebraMap K F' c) = algebraMap K F' (σ c)) {Q : Place k F} {u : F ≃+* F}
+    (hτF : ∀ a : F, τ (algebraMap F F' a) = algebraMap F F' (u a))
+    (hu : ∀ a : F, Q.valuation (u a) = Q.valuation a) (hQ : Q.degree = 1) {Q' : Place K F'}
+    (hQ' : Q'.integers.comap (algebraMap F F') = Q.integers) :
+    equivOfRingEquiv σ τ hτ Q' = Q' := by
+  refine eq_of_degree_eq_one_of_integers_comap_eq H hcomp hQ ?_ hQ'
+  ext a
+  have hle (x : F) : Q'.valuation (algebraMap F F' x) ≤ 1 ↔ Q.valuation x ≤ 1 := by
+    simpa only [ValuationSubring.mem_comap, mem_integers_iff] using SetLike.ext_iff.mp hQ' x
+  have hsymm : τ.symm (algebraMap F F' a) = algebraMap F F' (u.symm a) :=
+    τ.symm_apply_eq.mpr (by rw [hτF, u.apply_symm_apply])
+  have husymm : Q.valuation (u.symm a) = Q.valuation a := by
+    simpa only [u.apply_symm_apply] using (hu (u.symm a)).symm
+  simp only [ValuationSubring.mem_comap, mem_integers_iff, valuation_equivOfRingEquiv, hsymm, hle,
+    husymm]
 
 private theorem linearDisjoint_of_integers_comap_eq [PerfectField k] (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) {Q : Place k F} {Q' : Place K F'}

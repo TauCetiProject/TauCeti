@@ -18,13 +18,15 @@ This file collects basic constructions and lemmas for normed algebras:
 * `TauCeti.normedAlgebraRatOfReal`: much of Mathlib's API for `NormedSpace.exp` (for example
   `NormedSpace.exp_continuous`) assumes a normed `ℚ`-algebra; this names the restriction of scalars
   that makes every real normed algebra a normed `ℚ`-algebra so files can enable it locally.
-* `TauCeti.norm_algebraMap_le_of_norm_one_le_one`: in a seminormed `R`-algebra `A` with a
-  contractive scalar action and `‖(1 : A)‖ ≤ 1`, the structure map satisfies
-  `‖algebraMap R A a‖ ≤ ‖a‖`.
+* `TauCeti.norm_algebraMap_le_norm_one_mul` and `TauCeti.norm_algebraMap_le_of_norm_one_le_one`:
+  in a seminormed `R`-algebra `A` with a contractive scalar action, the structure map satisfies
+  `‖algebraMap R A a‖ ≤ ‖(1 : A)‖ * ‖a‖`, so it is contractive when `‖(1 : A)‖ ≤ 1`.
 * `TauCeti.eq_zero_of_norm_sub_one_lt_one_of_mul_eq_neg_mul`: in a normed ring that is a real
   normed space, an element anticommuting with an element within distance `< 1` of `1` vanishes.
   `TauCeti.apply_eq_zero_of_mul_eq_neg_mul` is its form for operators on a complex normed space
   restricted to a common invariant submodule.
+* `AlgHom.norm_apply_eq_of_pow_eq_algebraMap` gives norm invariance for elements with a positive
+  power in the base in an algebra with power-multiplicative seminorm.
 * `AlgEquiv.norm_map` and `AlgEquiv.isometry`: every `𝕜`-algebra equivalence `F ≃ₐ[𝕜] 𝕜` from a
   seminormed `𝕜`-algebra with `‖1‖ = 1` to its base normed field preserves the norm and is an
   isometry.
@@ -34,13 +36,25 @@ public section
 
 namespace TauCeti
 
+/-- In a seminormed `R`-algebra `A` with a contractive scalar action, the structure map is
+bounded by the norm of the identity: `‖algebraMap R A a‖ ≤ ‖(1 : A)‖ * ‖a‖`. -/
+theorem norm_algebraMap_le_norm_one_mul {R A : Type*} [SeminormedCommRing R]
+    [SeminormedRing A] [Algebra R A] [IsBoundedSMul R A] (a : R) :
+    ‖algebraMap R A a‖ ≤ ‖(1 : A)‖ * ‖a‖ := by
+  rw [Algebra.algebraMap_eq_smul_one, mul_comm]
+  exact norm_smul_le a (1 : A)
+
+/-- The structure map of a seminormed algebra with a contractive scalar action is bounded. -/
+theorem isBounded_algebraMap {R A : Type*} [SeminormedCommRing R] [SeminormedRing A]
+    [Algebra R A] [IsBoundedSMul R A] : (algebraMap R A).IsBounded :=
+  exists_pos_bound_of_bound ‖(1 : A)‖ (f := algebraMap R A) norm_algebraMap_le_norm_one_mul
+
 /-- In a seminormed `R`-algebra `A` with a contractive scalar action and `‖(1 : A)‖ ≤ 1`, the
 structure map is contractive: `‖algebraMap R A a‖ ≤ ‖a‖`. -/
 theorem norm_algebraMap_le_of_norm_one_le_one {R A : Type*} [SeminormedCommRing R]
     [SeminormedRing A] [Algebra R A] [IsBoundedSMul R A] (h1 : ‖(1 : A)‖ ≤ 1) (a : R) :
-    ‖algebraMap R A a‖ ≤ ‖a‖ := by
-  rw [Algebra.algebraMap_eq_smul_one]
-  exact (norm_smul_le a (1 : A)).trans (mul_le_of_le_one_right (norm_nonneg a) h1)
+    ‖algebraMap R A a‖ ≤ ‖a‖ :=
+  (norm_algebraMap_le_norm_one_mul a).trans (mul_le_of_le_one_left (norm_nonneg a) h1)
 
 variable {R : Type*} [SeminormedRing R] [NormedAlgebra ℝ R]
 
@@ -92,6 +106,15 @@ theorem apply_eq_zero_of_mul_eq_neg_mul {E : Type*} [NormedAddCommGroup E] [Norm
   simpa using congrArg (fun T : V →L[ℂ] V => (T ⟨x, hx⟩ : E)) h0
 
 end TauCeti
+
+/-- An algebra endomorphism preserves the power-multiplicative seminorm of every element with a
+positive power in the image of the base. No continuity is required. -/
+theorem AlgHom.norm_apply_eq_of_pow_eq_algebraMap {K L : Type*} [CommSemiring K]
+    [SeminormedRing L] [Algebra K L] (σ : L →ₐ[K] L) (hL : IsPowMul (‖·‖ : L → ℝ)) {z : L}
+    {m : ℕ} (hm : m ≠ 0) {b : K} (h : z ^ m = algebraMap K L b) : ‖σ z‖ = ‖z‖ := by
+  apply (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) hm).1
+  have hm' : 1 ≤ m := Nat.one_le_iff_ne_zero.mpr hm
+  rw [← hL _ hm', ← hL _ hm', ← map_pow, h, σ.commutes]
 
 namespace AlgEquiv
 

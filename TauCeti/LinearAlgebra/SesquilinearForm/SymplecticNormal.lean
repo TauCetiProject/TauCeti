@@ -11,6 +11,8 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Symplectic normal spaces of forms with values in a module
@@ -40,8 +42,10 @@ Conversely, reducing the preimage of any quotient submodule recovers that submod
 (`LinearMap.symplecticNormalSubmodule_map_comap`). When `W ≤ W^⊥`, every such preimage contains
 `W` (`LinearMap.le_map_comap_symplecticNormal`), and over a field the preimage of a
 finite-dimensional `U` has dimension `dim U + dim W` when `W` is finite-dimensional
-(`LinearMap.finrank_map_comap_symplecticNormal`). The quotient is zero exactly when `W^⊥ ≤ W`
-(`LinearMap.subsingleton_symplecticNormal_iff_orthogonalBilin_le`).
+(`LinearMap.finrank_map_comap_symplecticNormal`). For `W ≤ L ≤ W^⊥`, reduction by `W` lowers
+the dimension of the intersection of any `Z` with `L` by `dim (Z ∩ W)`
+(`LinearMap.finrank_symplecticNormalSubmodule_inf_add_finrank_inf`). The quotient is zero exactly
+when `W^⊥ ≤ W` (`LinearMap.subsingleton_symplecticNormal_iff_orthogonalBilin_le`).
 
 The main case is that of a line: `Q` is one-dimensional and `B` is nondegenerate, in the sense
 that `v ↦ B v` is injective. This is the shape of the Levi form `ξ × ξ → TM ⧸ ξ` of a contact
@@ -121,7 +125,7 @@ abbrev SymplecticNormal : Type _ :=
 /-- The symplectic normal space vanishes exactly when the orthogonal is contained in `W`. -/
 theorem subsingleton_symplecticNormal_iff_orthogonalBilin_le :
     Subsingleton (SymplecticNormal B W) ↔ W.orthogonalBilin B ≤ W :=
-  Submodule.Quotient.subsingleton_iff.trans Submodule.comap_subtype_eq_top
+  Submodule.Subquotient.subsingleton_iff
 
 /-- The intersection of `W` with its orthogonal pairs to zero with the whole orthogonal: this is
 what lets a reflexive form descend to the symplectic normal space. -/
@@ -302,6 +306,26 @@ theorem symplecticNormalSubmodule_eq_map (W : Submodule K V) :
       (W.comap (X.orthogonalBilin B).subtype).map (X.comap (X.orthogonalBilin B).subtype).mkQ :=
   (rfl)
 
+/-- The reduction of a Noetherian submodule is finitely generated. In particular, reduction
+preserves finite dimensionality even when the ambient space is infinite-dimensional. -/
+instance instFiniteSymplecticNormalSubmodule [IsNoetherian K W] :
+    Module.Finite K (B.symplecticNormalSubmodule X W) := by
+  have : Module.Finite K (W.comap (X.orthogonalBilin B).subtype) :=
+    Module.Finite.of_injective ((X.orthogonalBilin B).subtype.restrict (q := W) fun _ hx ↦ hx)
+      ((injective_restrict_iff _).mpr (by simp))
+  rw [symplecticNormalSubmodule_eq_map]
+  exact Module.Finite.map _ _
+
+/-- Reduction by `X` preserves a sum if the second summand lies in `Xᗮ`. -/
+theorem symplecticNormalSubmodule_sup_of_le_orthogonalBilin {B : V →ₗ[K] V →ₗ[K] Q}
+    {X Y W : Submodule K V} (hY : Y ≤ X.orthogonalBilin B) :
+    B.symplecticNormalSubmodule X (W ⊔ Y) =
+      B.symplecticNormalSubmodule X W ⊔ B.symplecticNormalSubmodule X Y := by
+  have h : Y ≤ range (X.orthogonalBilin B).subtype := by rwa [Submodule.range_subtype]
+  rw [sup_comm W Y, sup_comm (B.symplecticNormalSubmodule X W)]
+  simp only [symplecticNormalSubmodule_eq_map, Submodule.comap_sup_eq_of_le_range h,
+    Submodule.map_sup]
+
 /-- In the original space the preimage of the reduced subspace is
 `(W ∩ Xᗮ) + (X ∩ Xᗮ)`. When `X ≤ Xᗮ`, this is `(W ∩ Xᗮ) + X`. -/
 theorem map_comap_symplecticNormalSubmodule (W : Submodule K V) :
@@ -389,7 +413,7 @@ to an injective map of the value modules, the second condition follows from the 
 def symplecticNormalCongr (e : V ≃ₗ[K] V') (hW : W.map (e : V →ₗ[K] V') = W')
     (hWB : (W.orthogonalBilin B).map (e : V →ₗ[K] V') = W'.orthogonalBilin B') :
     SymplecticNormal B W ≃ₗ[K] SymplecticNormal B' W' :=
-  Submodule.Quotient.equiv _ _ (e.ofSubmodules _ _ hWB) (e.map_comap_subtype_ofSubmodules hWB hW)
+  Submodule.Subquotient.congr e hWB hW
 
 /-- The induced map of symplectic normal spaces is `[u] ↦ [e u]`. -/
 @[simp]
@@ -398,7 +422,7 @@ theorem symplecticNormalCongr_mk (e : V ≃ₗ[K] V') (hW : W.map (e : V →ₗ[
     (u : W.orthogonalBilin B) :
     symplecticNormalCongr B B' e hW hWB (Submodule.Quotient.mk u) =
       Submodule.Quotient.mk ⟨e u, hWB ▸ Submodule.mem_map_of_mem u.property⟩ :=
-  (rfl)
+  Submodule.Subquotient.congr_mk e hWB hW u
 
 /-- The induced map of symplectic normal spaces carries the image of `L` to the image of `e L`. -/
 theorem map_symplecticNormalSubmodule (e : V ≃ₗ[K] V') (hW : W.map (e : V →ₗ[K] V') = W')
@@ -410,6 +434,7 @@ theorem map_symplecticNormalSubmodule (e : V ≃ₗ[K] V') (hW : W.map (e : V �
   constructor
   · rintro ⟨_, hy, rfl⟩
     obtain ⟨u, hu, rfl⟩ := mem_symplecticNormalSubmodule.mp hy
+    rw [LinearEquiv.coe_toLinearMap, symplecticNormalCongr_mk]
     exact mk_mem_symplecticNormalSubmodule (Submodule.mem_map_of_mem hu)
   · intro hx
     obtain ⟨u', hu', rfl⟩ := mem_symplecticNormalSubmodule.mp hx
@@ -444,10 +469,8 @@ theorem IsRefl.symplecticNormalForm_symplecticNormalCongr (hB : B.IsRefl) (hB' :
 @[simp]
 theorem symplecticNormalCongr_refl (hW : W.map (LinearEquiv.refl K V : V →ₗ[K] V) = W)
     (hWB : (W.orthogonalBilin B).map (LinearEquiv.refl K V : V →ₗ[K] V) = W.orthogonalBilin B) :
-    symplecticNormalCongr B B (LinearEquiv.refl K V) hW hWB = LinearEquiv.refl K _ := by
-  ext x
-  induction x using Submodule.Quotient.induction_on with
-  | H u => simp
+    symplecticNormalCongr B B (LinearEquiv.refl K V) hW hWB = LinearEquiv.refl K _ :=
+  Submodule.Subquotient.congr_refl hWB hW
 
 /-- The map of symplectic normal spaces induced by a composite is the composite of the induced
 maps. -/
@@ -460,10 +483,8 @@ theorem symplecticNormalCongr_trans {e : V ≃ₗ[K] V'} {e' : V' ≃ₗ[K] V''}
     (hWB'' : (W.orthogonalBilin B).map ((e.trans e' : V ≃ₗ[K] V'') : V →ₗ[K] V'') =
       W''.orthogonalBilin B'') :
     symplecticNormalCongr B B'' (e.trans e') hW'' hWB'' =
-      (symplecticNormalCongr B B' e hW hWB).trans (symplecticNormalCongr B' B'' e' hW' hWB') := by
-  ext x
-  induction x using Submodule.Quotient.induction_on with
-  | H u => simp
+      (symplecticNormalCongr B B' e hW hWB).trans (symplecticNormalCongr B' B'' e' hW' hWB') :=
+  Submodule.Subquotient.congr_trans e hWB hW e' hWB' hW'
 
 /-- The map of symplectic normal spaces induced by an inverse is the inverse of the induced
 map. -/
@@ -471,14 +492,8 @@ theorem symplecticNormalCongr_symm {e : V ≃ₗ[K] V'} (hW : W.map (e : V →�
     (hWB : (W.orthogonalBilin B).map (e : V →ₗ[K] V') = W'.orthogonalBilin B')
     (hW' : W'.map (e.symm : V' →ₗ[K] V) = W)
     (hWB' : (W'.orthogonalBilin B').map (e.symm : V' →ₗ[K] V) = W.orthogonalBilin B) :
-    symplecticNormalCongr B' B e.symm hW' hWB' = (symplecticNormalCongr B B' e hW hWB).symm := by
-  ext x
-  induction x using Submodule.Quotient.induction_on with
-  | H v =>
-    rw [LinearEquiv.eq_symm_apply, symplecticNormalCongr_mk, symplecticNormalCongr_mk]
-    congr 1
-    ext
-    simp
+    symplecticNormalCongr B' B e.symm hW' hWB' = (symplecticNormalCongr B B' e hW hWB).symm :=
+  (Submodule.Subquotient.congr_symm e hWB hW).symm
 
 end Congr
 
@@ -616,6 +631,38 @@ theorem finrank_map_comap_symplecticNormal {X : Submodule K V} [FiniteDimensiona
     exact (Submodule.comapSubtypeEquivOfLe hX).symm.finiteDimensional
   rw [Submodule.finrank_map_subtype_eq, finrank_comap_of_surjective (Submodule.mkQ_surjective _),
     Submodule.ker_mkQ, (Submodule.comapSubtypeEquivOfLe hX).finrank_eq]
+
+omit [FiniteDimensional K V] in
+/-- Let `X ≤ W ≤ X^⊥` with `W` finite-dimensional. Reduction by `X` lowers the dimension of the
+intersection of any `Z` with `W` by `dim (Z ∩ X)`: writing `Z'` and `W'` for the images of
+`Z ∩ X^⊥` and `W` in `X^⊥ ⧸ X`, `dim (Z' ∩ W') + dim (Z ∩ X) = dim (Z ∩ W)`. -/
+theorem finrank_symplecticNormalSubmodule_inf_add_finrank_inf {X : Submodule K V}
+    [FiniteDimensional K W] (hXW : X ≤ W) (hWX : W ≤ X.orthogonalBilin B) (Z : Submodule K V) :
+    finrank K ↥(B.symplecticNormalSubmodule X Z ⊓ B.symplecticNormalSubmodule X W) +
+      finrank K ↥(Z ⊓ X) = finrank K ↥(Z ⊓ W) := by
+  have hX : X ≤ X.orthogonalBilin B := hXW.trans hWX
+  have : FiniteDimensional K X := Submodule.finiteDimensional_of_le hXW
+  have : FiniteDimensional K
+      ↥(B.symplecticNormalSubmodule X Z ⊓ B.symplecticNormalSubmodule X W) :=
+    Submodule.finiteDimensional_of_le inf_le_right
+  have : FiniteDimensional K ↥(Z ⊓ W) := Submodule.finiteDimensional_of_le inf_le_right
+  -- the preimage of `Z' ∩ W'` in `V` is `(Z ∩ W) + X`
+  have hpre : ((B.symplecticNormalSubmodule X Z ⊓ B.symplecticNormalSubmodule X W).comap
+      (X.comap (X.orthogonalBilin B).subtype).mkQ).map (X.orthogonalBilin B).subtype =
+        Z ⊓ W ⊔ X := by
+    rw [Submodule.comap_inf, Submodule.map_inf _ (Submodule.injective_subtype _),
+      map_comap_symplecticNormalSubmodule, map_comap_symplecticNormalSubmodule_of_le hXW hWX]
+    simp only [inf_eq_left.mpr hX]
+    calc (Z ⊓ X.orthogonalBilin B ⊔ X) ⊓ W = X ⊔ Z ⊓ X.orthogonalBilin B ⊓ W := by
+          rw [sup_comm, sup_inf_assoc_of_le _ hXW]
+      _ = Z ⊓ W ⊔ X := by rw [inf_assoc, inf_eq_right.mpr hWX, sup_comm]
+  have hZWX : Z ⊓ W ⊓ X = Z ⊓ X := by rw [inf_assoc, inf_eq_right.mpr hXW]
+  have hfin := finrank_map_comap_symplecticNormal hX
+    (B.symplecticNormalSubmodule X Z ⊓ B.symplecticNormalSubmodule X W)
+  have hsup := Submodule.finrank_sup_add_finrank_inf_eq (Z ⊓ W) X
+  rw [hpre] at hfin
+  rw [hZWX] at hsup
+  omega
 
 variable (W) in
 /-- **Dimension of the symplectic normal space.** If `V` is finite-dimensional, the bilinear map

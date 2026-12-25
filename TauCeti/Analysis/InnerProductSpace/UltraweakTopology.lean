@@ -745,7 +745,7 @@ theorem not_continuous_pointwiseConvergenceCLM_tsum_inner_apply {ξ : ℓ²(ℕ,
   have hξK : Submodule.span 𝕜 (Set.range ξ) ≤ K := by
     refine Submodule.span_le.2 (Set.range_subset_iff.2 fun n ↦ ?_)
     rw [SetLike.mem_coe, ← K.orthogonal_orthogonal, ← Kᗮ.starProjection_apply_eq_zero_iff]
-    simpa only [lp.ampliation_apply_apply, lp.coeFn_zero, Pi.zero_apply] using congr($hPξ n)
+    simpa only [lp.ampliation_apply_apply, FunLike.coe_zero, Pi.zero_apply] using congr($hPξ n)
   exact hξ (Submodule.finiteDimensional_of_le hξK)
 
 /-- A diagonal vector functional `A ↦ ∑ₙ ⟪ξₙ, A ξₙ⟫` whose vectors `ξₙ` span an
@@ -791,7 +791,7 @@ theorem not_continuous_ofPointwiseConvergenceCLM (hE : ¬ FiniteDimensional 𝕜
   set w := InnerProductSpace.gramSchmidtNormed 𝕜 fun n ↦ ζ n
   have hw : Orthonormal 𝕜 w := InnerProductSpace.gramSchmidtNormed_orthonormal hζ
   have hη : Memℓp (fun n ↦ ((2 : 𝕜) ^ n)⁻¹ • w n) 2 :=
-    Memℓp.of_norm_le_geometric (C := 1) (r := 2⁻¹) (by norm_num) (by norm_num)
+    Memℓp.of_norm_le_geometric (C := 1) (r := 2⁻¹) (by norm_num)
       (fun n ↦ by simp [norm_smul, hw.1 n]) (by norm_num)
   let η : ℓ²(ℕ, F) := ⟨_, hη⟩
   -- The matrix coefficient at `(ξ, η)` would be strongly continuous, so it would only see the

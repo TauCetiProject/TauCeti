@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Product
 public import TauCeti.Topology.Algebra.Group.Profinite.Rank
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.NumberTheory.Padics.Module
 import Mathlib.Topology.Separation.Connected
 
@@ -47,7 +48,8 @@ scalar multiplication by `l`, that is coordinatewise multiplication by `l`.
   `TauCeti.exists_padicIntLevel_le`: it consists of the multiples of `p ^ m`, has index `p ^ m`,
   and every open subgroup contains some level.
 * `TauCeti.padicIntLevelEquiv`: multiplication by `p ^ m`, as a topological isomorphism of
-  `Multiplicative ℤ_[p]` onto its level `p ^ m ℤ_p`.
+  `Multiplicative ℤ_[p]` onto its level `p ^ m ℤ_p`, whose inverse divides by `p ^ m`
+  (`TauCeti.toAdd_symm_padicIntLevelEquiv`).
 * `Subgroup.exists_eq_padicIntLevel_of_isClosed`: every nontrivial closed subgroup of
   `Multiplicative ℤ_[p]` is a level. Closed additive subgroups are `ℤ_[p]`-submodules, and
   Mathlib's classification of ideals of `ℤ_[p]` therefore applies.
@@ -181,6 +183,17 @@ theorem coe_padicIntLevelEquiv_apply (t : Multiplicative ℤ_[p]) :
   -- unfolding instances.
   congrArg Subtype.val (congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _) t)
 
+/-- The inverse of `padicIntLevelEquiv` divides by `p ^ m`: the preimage of an element of the level
+`p ^ m ℤ_p`, multiplied by `p ^ m`, is the original level element. -/
+theorem toAdd_symm_padicIntLevelEquiv (y : padicIntLevel p m) :
+    ((padicIntLevelEquiv p m).symm y).toAdd * (p : ℤ_[p]) ^ m =
+      ((y : Multiplicative ℤ_[p])).toAdd := by
+  have h := congrArg Multiplicative.toAdd
+    (coe_padicIntLevelEquiv_apply p m ((padicIntLevelEquiv p m).symm y))
+  rw [ContinuousMulEquiv.apply_symm_apply] at h
+  simp only [toAdd_pow, nsmul_eq_mul, Nat.cast_pow] at h
+  rw [h, mul_comm]
+
 end Level
 
 /-- Every nontrivial closed subgroup of the additive group of `ℤ_[p]`, written
@@ -245,19 +258,10 @@ theorem topologicallyGenerates_ofAdd_one_padicInt (p : ℕ) [Fact p.Prime] :
     (Subgroup.closure ({Multiplicative.ofAdd (1 : ℤ_[p])} : Set _)).topologicalClosure = ⊤ := by
   let f : Multiplicative ℤ →* Multiplicative ℤ_[p] :=
     (Int.castAddHom ℤ_[p]).toMultiplicative
-  have hclosure :
-      Subgroup.closure ({Multiplicative.ofAdd (1 : ℤ)} : Set (Multiplicative ℤ)) = ⊤ := by
-    apply top_unique
-    intro x _
-    rw [Subgroup.mem_closure_singleton]
-    refine ⟨x.toAdd, ?_⟩
-    cases x
-    rw [← ofAdd_zsmul]
-    simp
   have hgen :
       (Subgroup.closure
         ({Multiplicative.ofAdd (1 : ℤ)} : Set (Multiplicative ℤ))).topologicalClosure = ⊤ := by
-    rw [hclosure]
+    rw [Int.closure_ofAdd_one]
     exact top_unique (Subgroup.le_topologicalClosure ⊤)
   have hf : Continuous f := continuous_of_discreteTopology
   have hdense : DenseRange f := PadicInt.denseRange_intCast

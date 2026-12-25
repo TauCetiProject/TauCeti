@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.LinearAlgebra.BilinearMap.Sum
 
 /-!
 # Expansions and contractions against orthonormal families and bases
@@ -19,6 +20,11 @@ curvature:
   `⟪v j, v i⟫` leaves its diagonal, `∑ i ∈ s, ∑ j ∈ s, ⟪v j, v i⟫ • X i j = ∑ i ∈ s, X i i`.
 * `OrthonormalBasis.sum_apply_mul_inner`: a linear functional `ℓ` satisfies
   `∑ i, ℓ (b i) * ⟪b i, a⟫ = ℓ a`, the expansion of `a` in `b` pushed through `ℓ`.
+* `OrthonormalBasis.sum_apply_eq_sum_mul_sum_inner`: applying a linear functional to a sum
+  of vectors contracts its basis coefficients with the sums of their coordinates.
+* `OrthonormalBasis.sum_apply_eq_neg_sum_mul_inner_of_skew`: contraction of a family of
+  skew-adjoint operators against a bilinear form uses
+  `⟪u, K i v⟫ = -⟪K i u, v⟫`. In matrix coordinates this is negative conjugate transposition.
 * `OrthonormalBasis.sum_apply_mul_inner_starProjection`: replacing `⟪b i, a⟫` by
   `⟪P (b i), a⟫` in this expansion, for the orthogonal projection `P` onto a subspace `K`, while
   keeping the coefficients `ℓ (b i)`, gives `ℓ (P a)`.
@@ -27,6 +33,8 @@ curvature:
   gives `ℓ (ν / ‖ν‖²) * ⟪ν, a⟫`, the part of `ℓ a` along `ν`.
 * `OrthonormalBasis.inner_eq_sum_repr`: the inner product in coordinates,
   `⟪x, y⟫ = ∑ i, conj (b.repr x i) * b.repr y i`.
+* `OrthonormalBasis.norm_le_sum_norm_inner`: the norm of a vector is at most the sum of the norms
+  of its coordinates, `‖x‖ ≤ ∑ i, ‖⟪b i, x⟫‖`.
 * `OrthonormalBasis.inner_sum_inner_smul`: expanding two vectors in `b` and reassembling along an
   orthonormal family `e` preserves their inner product,
   `⟪∑ i, ⟪b i, x⟫ • e i, ∑ i, ⟪b i, y⟫ • e i⟫ = ⟪x, y⟫`.
@@ -34,6 +42,12 @@ curvature:
   products taken against the basis vector on the right, `∑ i, ⟪x, b i⟫ ⟪y, b i⟫ = ⟪x, y⟫`.
 * `OrthonormalBasis.real_inner_fin_two`: in a real plane with orthonormal basis `b`,
   `⟪x, y⟫ = ⟪x, b₀⟫ ⟪y, b₀⟫ + ⟪x, b₁⟫ ⟪y, b₁⟫`.
+* `OrthonormalBasis.sum_erase_norm_repr_sq_eq`: Parseval with one coordinate removed,
+  `∑ j ≠ i₀, ‖b.repr x j‖ ^ 2 = ‖x‖ ^ 2 - ‖b.repr x i₀‖ ^ 2`.
+* `OrthonormalBasis.apply_apply_eq_sum`: a bilinear map `B` with values in a module satisfies
+  `B x y = ∑ i, ∑ j, (⟪u i, x⟫ * ⟪v j, y⟫) • B (u i) (v j)` in a pair of orthonormal bases.
+* `OrthonormalBasis.sum_sum_smul_apply_apply`: the same sum over orthonormal bases of two subspaces
+  is the value of `B` at the orthogonal projections of `x` and `y`.
 * `OrthonormalBasis.sum_apply_mul_inner_mul_inner`: a scalar-valued bilinear map `B` satisfies
   `∑ i, ∑ j, B (u i) (v j) * ⟪u i, x⟫ * ⟪v j, y⟫ = B x y` in a pair of orthonormal bases.
 * `OrthonormalBasis.bilin_eq_inner_mul_sum_add_sum_sum_inner_starProjection`: the same expansion
@@ -43,6 +57,14 @@ curvature:
   times the corresponding rank-one operators.
 * `OrthonormalBasis.sum_sum_inner_mul_inner_mul_inner`: the two-basis expansion
   `⟪x, T y⟫ = ∑ᵢ ∑ⱼ ⟪x, uᵢ⟫ ⟪uᵢ, T vⱼ⟫ ⟪vⱼ, y⟫`.
+
+## Provenance
+
+`OrthonormalBasis.sum_sum_smul_apply_apply` is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
+file `BrownianMotion/Ito/TraceQuadVariation.lean` by Rémy Degenne, declaration
+`sum_sum_evalL_mul_inner`, stated there for continuous bilinear forms on a real Hilbert space.
 -/
 
 public section
@@ -76,6 +98,15 @@ theorem sum_apply_mul_inner {F : Type*} [FunLike F E 𝕜] [LinearMapClass F �
     (b : OrthonormalBasis ι 𝕜 E) (ℓ : F) (a : E) : ∑ i, ℓ (b i) * ⟪b i, a⟫_𝕜 = ℓ a := by
   conv_rhs => rw [← b.sum_repr' a]
   simp only [map_sum, map_smul, smul_eq_mul, mul_comm]
+
+/-- Applying a linear functional to a sum of vectors contracts its basis coefficients
+with the sum of the vectors' coordinates. -/
+theorem sum_apply_eq_sum_mul_sum_inner {κ F : Type*} [Fintype κ]
+    [FunLike F E 𝕜] [LinearMapClass F 𝕜 E 𝕜]
+    (b : OrthonormalBasis ι 𝕜 E) (L : F) (v : κ → E) :
+    (∑ i, L (v i)) = ∑ j, L (b j) * ∑ i, ⟪b j, v i⟫_𝕜 := by
+  rw [← map_sum, ← b.sum_apply_mul_inner L]
+  simp only [inner_sum]
 
 /-- **A linear functional at a projection.** Replacing `⟪b i, a⟫` by `⟪P (b i), a⟫` in the
 expansion `∑ i, ℓ (b i) * ⟪b i, a⟫ = ℓ a`, where `P` is the orthogonal projection onto a subspace
@@ -112,7 +143,40 @@ theorem inner_sum_inner_smul {F : Type*} [SeminormedAddCommGroup F] [InnerProduc
     ⟪∑ i, ⟪b i, x⟫_𝕜 • e i, ∑ i, ⟪b i, y⟫_𝕜 • e i⟫_𝕜 = ⟪x, y⟫_𝕜 := by
   simp_rw [he.inner_sum, inner_conj_symm, b.sum_inner_mul_inner]
 
+/-- Parseval's identity with one coordinate removed: the squared norms of the coordinates
+of `x` in an orthonormal basis `b` sum to `‖x‖ ^ 2 - ‖b.repr x i₀‖ ^ 2` over the indices
+other than `i₀`. -/
+theorem sum_erase_norm_repr_sq_eq [DecidableEq ι]
+    (b : OrthonormalBasis ι 𝕜 E) (x : E) (i₀ : ι) :
+    (∑ j ∈ Finset.univ.erase i₀, ‖b.repr x j‖ ^ 2) = ‖x‖ ^ 2 - ‖b.repr x i₀‖ ^ 2 := by
+  rw [← b.sum_sq_norm_inner_right x, ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)]
+  simp only [← b.repr_apply_apply, add_sub_cancel_left]
+
+/-- The norm of a vector is at most the sum of the norms of its coordinates in an orthonormal
+basis: `‖x‖ ≤ ∑ i, ‖⟪b i, x⟫‖`. -/
+theorem norm_le_sum_norm_inner (b : OrthonormalBasis ι 𝕜 E) (x : E) :
+    ‖x‖ ≤ ∑ i, ‖⟪b i, x⟫_𝕜‖ := by
+  conv_lhs => rw [← b.sum_repr' x]
+  refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
+  rw [norm_smul, b.orthonormal.1 i, mul_one]
+
 end SingleBasis
+
+/-- Contracting a family of skew-adjoint operators against a bilinear form uses
+`⟪b j, K i c⟫ = -⟪K i (b j), c⟫`. In matrix coordinates skew-adjointness identifies
+each operator matrix with its negative conjugate transpose. -/
+theorem sum_apply_eq_neg_sum_mul_inner_of_skew {𝕜 : Type*} [RCLike 𝕜]
+    {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [Fintype ι]
+    (b : OrthonormalBasis ι 𝕜 E) (K : ι → E →ₗ[𝕜] E)
+    (hK : ∀ i u v, ⟪K i u, v⟫_𝕜 = -⟪u, K i v⟫_𝕜) (B : E →ₗ[𝕜] E →ₗ[𝕜] 𝕜) (c : E) :
+    (∑ i, B (K i c) (b i)) = -(∑ i, ∑ j, B (b j) (b i) * ⟪K i (b j), c⟫_𝕜) := by
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h := b.sum_apply_mul_inner (B.flip (b i)) (K i c)
+  simp only [LinearMap.flip_apply] at h
+  rw [← h, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [hK i (b j) c, mul_neg, neg_neg]
 
 section Real
 
@@ -137,6 +201,30 @@ section TwoBases
 
 variable {𝕜 E F ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [Fintype ι] [Fintype κ]
+
+section Module
+
+variable {G : Type*} [AddCommMonoid G] [Module 𝕜 G]
+
+/-- A bilinear map in the coordinates of two orthonormal bases. -/
+theorem apply_apply_eq_sum (u : OrthonormalBasis ι 𝕜 E) (v : OrthonormalBasis κ 𝕜 F)
+    (B : E →ₗ[𝕜] F →ₗ[𝕜] G) (x : E) (y : F) :
+    B x y = ∑ i, ∑ j, (⟪u i, x⟫_𝕜 * ⟪v j, y⟫_𝕜) • B (u i) (v j) := by
+  conv_lhs => rw [← u.sum_repr' x, ← v.sum_repr' y]
+  simpa only [mul_smul] using B.apply_sum_smul_sum_smul Finset.univ Finset.univ _ u _ v
+
+/-- For orthonormal bases of two subspaces, the sum of the values of a bilinear map on the basis
+vectors, weighted by the coordinates of `x` and `y`, is its value at the orthogonal projections of
+`x` and `y`. -/
+theorem sum_sum_smul_apply_apply {U : Submodule 𝕜 E} {V : Submodule 𝕜 F}
+    [U.HasOrthogonalProjection] [V.HasOrthogonalProjection] (u : OrthonormalBasis ι 𝕜 U)
+    (v : OrthonormalBasis κ 𝕜 V) (B : E →ₗ[𝕜] F →ₗ[𝕜] G) (x : E) (y : F) :
+    ∑ i, ∑ j, (⟪(u i : E), x⟫_𝕜 * ⟪(v j : F), y⟫_𝕜) • B (u i) (v j) =
+      B (U.starProjection x) (V.starProjection y) := by
+  simpa using (u.apply_apply_eq_sum v (B.compl₁₂ U.subtype V.subtype)
+    (U.orthogonalProjectionOnto x) (V.orthogonalProjectionOnto y)).symm
+
+end Module
 
 /-- A scalar-valued bilinear map is recovered from its values on a pair of orthonormal bases:
 `∑ i, ∑ j, B (u i) (v j) * ⟪u i, x⟫ * ⟪v j, y⟫ = B x y`. -/

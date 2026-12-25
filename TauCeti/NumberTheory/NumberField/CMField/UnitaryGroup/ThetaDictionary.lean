@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.AppellHumbert.StarDotProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FrameLattice
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # The theta dictionary for the standard lattice
@@ -29,8 +30,17 @@ functions for `𝔞₀ⁿ`*: the entire functions fixed by the signed translatio
 `S_γ = semi(α⁻¹ γ) T_γ`, `γ ∈ 𝔞₀ⁿ` (`TauCeti.WeilData.mem_thetaSpace_thetaDatum_iff`).
 
 * **Product formula.** `exp (π i E (u_γ, u_y)) = ψ₀(½ (α⁻¹ γ)* (α⁻¹ y))`
-  (`TauCeti.WeilData.selfDualAddChar_half_star_finImage_dotProduct`): the adelic Heisenberg datum
+  (`TauCeti.WeilData.selfDualAddChar_half_star_finImage_dotProduct`) and
+  `exp (2πi E (u_γ, u_y)) = ψ₀((α⁻¹ γ)* (α⁻¹ y))`
+  (`TauCeti.WeilData.circleExp_riemannForm_thetaDatum_realImage`): the adelic Heisenberg datum
   is trivial on rational vectors, and in coordinates it is the Fock datum times the finite datum.
+* **Canonical semicharacter.** If every embedding of the CM type sends the trace-one element `c₀`
+  of the Weil data to `ω`, then `semi(α⁻¹ γ) = exp (π i E (conj ω u_γ, u_γ))`
+  (`TauCeti.WeilData.semichar_finImage_eq_circleExp`), and its inverse is
+  `exp (π i E (u_γ, conj ω u_γ))` (`TauCeti.WeilData.inv_semichar_finImage_eq_circleExp`).
+  Combined with `TauCeti.WeilData.semichar_thetaDatum_realLatticeEquiv`, this makes the
+  semicharacter of the theta datum on the real images of `𝔞₀ⁿ` the canonical one
+  `u ↦ exp (π i E (u, conj ω u))`.
 * **Self-duality.** `γ ∈ 𝔞₀ⁿ` exactly when `exp (2πi E (u_γ, u_y)) = 1` for all `y ∈ 𝔞₀ⁿ`
   (`TauCeti.WeilData.mem_idealLattice_iff_forall_circleExp`), because `Ôⁿ` is self-dual for `ψ₀`
   and `Eⁿ` is dense in `𝔸_fⁿ`; for `δ ∈ Eˣ`, `star δ • 𝔞₀ⁿ` is the dual of `δ⁻¹ 𝔞₀ⁿ`
@@ -39,7 +49,8 @@ functions for `𝔞₀ⁿ`*: the entire functions fixed by the signed translatio
   (`TauCeti.WeilData.semichar_smul_twistedTranslate_add`). The signs `semi(α⁻¹ γ)`, `γ ∈ 𝔞₀ⁿ`,
   are `±1` (`TauCeti.WeilData.semichar_sq_of_forall_mem`, and on the lattice of real images
   `TauCeti.WeilData.semichar_thetaDatum_sq`); their value `(-1)^k` with
-  `k = Σ_{w,i} |Φ_w(γ_i)|²` is not proved here.
+  `k = Σ_{w,i} |Φ_w(γ_i)|²` is computed in
+  `TauCeti.WeilData.exists_vectorLength_sq_eq_and_semichar_finImage_eq_neg_one_zpow`.
 * **Lattice.** The real images of `𝔞₀ⁿ` form a full lattice in `ℂ^{Φ × n}`, the mixed image of the
   frame lattice of the scalar matrix `α` read in real coordinates.
 * **Dimension one.** The datum is positive and its lattice is self-dual for its Riemann form
@@ -53,7 +64,8 @@ Adapted from `New.idealLattice`, `New.ratShift`, `New.ratRiemannForm`, `New.exp_
 `New.semichar_finiteImage_add`, `New.signedShift_add`, `New.IsThetaFunction`, `New.realLattice`,
 `New.mem_thetaSpace_iff_isThetaFunction`, `New.isAppellHumbert_realLattice`,
 `New.dualLattice_fockForm_le_realLattice` and `New.finrank_thetaSpace_realLattice` in
-`src/Lib/Weil/Construction/ThetaDictionary.lean` of
+`src/Lib/Weil/Construction/ThetaDictionary.lean`, and from `New.semichar_finiteImage` in
+`src/Lib/Weil/Construction/ThetaJets.lean`, of
 https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). Here the statements are made on Tau Ceti's
 Weil data, real coordinates and Appell–Humbert data: the theta functions are the theta space of
@@ -70,7 +82,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField Matrix Complex Module
-open scoped NumberField NumberField.AdeleRing Real ComplexConjugate Pointwise
+open scoped NumberField NumberField.AdeleRing Real ComplexConjugate Pointwise nonZeroDivisors
 open TauCeti.GlobalNumberFields
 
 namespace TauCeti
@@ -93,15 +105,11 @@ theorem selfDualAddChar_half_star_finImage_dotProduct (γ y : n → E) :
     W.selfDualAddChar (algebraMap E 𝔸ᶠ[E] 2⁻¹ * (star (W.finImage γ) ⬝ᵥ W.finImage y)) =
       Circle.exp (π * (starDotProductForm _).riemannForm (W.realImage γ) (W.realImage y)) := by
   classical
-  -- In coordinates, the rational vector `x` is `(u_x, α⁻¹ x)`.
-  have h_rat (x : n → E) : W.coordEquiv (W.realImage x, W.finImage x) =
-      (fun i ↦ algebraMap E (InfiniteAdeleRing E) (x i), fun i ↦ algebraMap E 𝔸ᶠ[E] (x i)) := by
-    rw [coordEquiv_apply, realCoord_realImage, finCoord_apply, smul_finImage]
   -- The adelic datum is trivial on rational vectors, as `ψ` is trivial on `E`.
   have h_one : adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint 1
       (W.coordEquiv (W.realImage y, W.finImage y))
       (W.coordEquiv (W.realImage γ, W.finImage γ)) = 1 := by
-    rw [h_rat, h_rat, adelicHeisenbergDatum_apply]
+    rw [coordEquiv_realImage_finImage, coordEquiv_realImage_finImage, adelicHeisenbergDatum_apply]
     simp only [Pi.one_apply, Units.val_one, Int.cast_one, diagonal_one, one_mulVec]
     simp only [dotProduct, Pi.star_apply, ← algebraMap_star_comm, ← map_mul, ← map_sum,
       infiniteAdeleAddChar_algebraMap, finiteAdeleAddChar_algebraMap, Circle.coe_inv,
@@ -135,6 +143,36 @@ theorem selfDualAddChar_star_finImage_dotProduct (γ y : n → E) :
   rw [← h]
   ring_nf
 
+/-- **The semicharacter at a rational vector.** If every embedding of the CM type sends the
+trace-one element `c₀` to `ω`, then `semi(α⁻¹ γ) = exp (π i E (conj ω u_γ, u_γ))`, where
+`E (u, v) = -Im (u* v) / π` is the Riemann form of `B (u, z) = u* z`. -/
+theorem semichar_finImage_eq_circleExp {ω : ℂ} (hω : ∀ τ, Φ.embedding τ W.traceOne = ω)
+    (γ : n → E) :
+    W.semichar (W.finImage γ) = Circle.exp (π *
+      (Fock.starDotProductForm _).riemannForm (conj ω • W.realImage γ) (W.realImage γ)) := by
+  -- With `c = star c₀`: `u_{c γ} = conj ω u_γ` and `semi(α⁻¹ γ) = ψ₀(½ (α⁻¹ c γ)* (α⁻¹ γ))`.
+  have h_real : W.realImage (star W.traceOne • γ) = conj ω • W.realImage γ := by
+    rw [realImage_smul]
+    funext p
+    rw [Pi.mul_apply, Pi.smul_apply, smul_eq_mul, IsCMField.star_eq_complexConj,
+      IsCMField.complexEmbedding_complexConj, hω]
+  rw [← h_real, ← W.selfDualAddChar_half_star_finImage_dotProduct, semichar_apply]
+  congr 1
+  rw [finImage_smul, star_smul, smul_dotProduct, ← algebraMap_star_comm, star_star, smul_eq_mul]
+  simp only [div_eq_mul_inv, map_mul, dotProduct, Pi.star_apply]
+  ring
+
+/-- **The inverse semicharacter at a rational vector.** If every embedding of the CM type sends
+the trace-one element to `ω`, then `semi(α⁻¹ γ)⁻¹ = exp (π i E (u_γ, conj ω u_γ))`. Combined with
+`TauCeti.WeilData.semichar_thetaDatum_realLatticeEquiv`, this makes the semicharacter of the theta
+datum on the real images of `𝔞₀ⁿ` the canonical one `u ↦ exp (π i E (u, conj ω u))`. -/
+theorem inv_semichar_finImage_eq_circleExp {ω : ℂ} (hω : ∀ τ, Φ.embedding τ W.traceOne = ω)
+    (γ : n → E) :
+    (W.semichar (W.finImage γ))⁻¹ = Circle.exp (π *
+      (Fock.starDotProductForm _).riemannForm (W.realImage γ) (conj ω • W.realImage γ)) := by
+  rw [W.semichar_finImage_eq_circleExp hω, ← Circle.exp_neg,
+    ContinuousLinearMap.riemannForm_swap _ (W.realImage γ), mul_neg, neg_neg]
+
 end ProductFormula
 
 /-! ### The lattice `𝔞₀ⁿ` -/
@@ -166,6 +204,27 @@ theorem mem_idealLattice {γ : n → E} :
   rw [idealLattice_eq_frameLattice, GeneralLinearGroup.mem_frameLattice_iff, mem_piIntegralAdeles,
     ← map_inv, GeneralLinearGroup.coe_scalar, finImage_def]
   simp [Units.smul_def, Matrix.scalar_apply, mulVec_diagonal]
+
+/-- `𝔞₀ⁿ` is the Cartesian power of the fractional ideal `toFractionalIdeal W.α`. -/
+theorem idealLattice_eq_pi :
+    W.idealLattice n =
+      Submodule.pi Set.univ fun _ : n ↦ (toFractionalIdeal W.α : Submodule (𝓞 E) E) := by
+  ext γ
+  simp only [W.mem_idealLattice, mem_piIntegralAdeles, W.finImage_def, Submodule.mem_pi,
+    Set.mem_univ, forall_const, FractionalIdeal.mem_coeToSubmodule, Pi.smul_apply, Units.smul_def,
+    smul_eq_mul, ← algebraMap_mem_finiteAdelicIdeal_iff, mem_finiteAdelicIdeal_iff W.α rfl]
+
+/-- Scaling `𝔞₀ⁿ` by `c ∈ E` gives the Cartesian power of the scaled fractional ideal
+`(c) * toFractionalIdeal W.α`. -/
+theorem smul_idealLattice_eq_pi (c : E) :
+    c • W.idealLattice n =
+      Submodule.pi Set.univ fun _ : n ↦
+        ((FractionalIdeal.spanSingleton (𝓞 E)⁰ c * toFractionalIdeal W.α :
+          FractionalIdeal (𝓞 E)⁰ E) : Submodule (𝓞 E) E) := by
+  rw [W.idealLattice_eq_pi, ← SetLike.coe_set_eq, Submodule.coe_pointwise_smul,
+    Submodule.coe_pi, Submodule.coe_pi, Set.smul_set_univ_pi]
+  simp only [FractionalIdeal.coeToSubmodule_mul, FractionalIdeal.coeToSubmodule_spanSingleton,
+    Submodule.span_singleton_mul, Submodule.coe_pointwise_smul, Pi.smul_def]
 
 /-- **`𝔞₀ⁿ` is self-dual for `ψ₀`**: `γ ∈ 𝔞₀ⁿ` exactly when `ψ₀((α⁻¹ γ)* (α⁻¹ y)) = 1` for every
 `y ∈ 𝔞₀ⁿ`. -/
@@ -309,6 +368,14 @@ def thetaDatum : AppellHumbertData (W.realLattice n) where
 @[simp]
 theorem form_thetaDatum : (W.thetaDatum n).form = Fock.starDotProductForm _ :=
   (rfl)
+
+/-- The Riemann-form phase of `W.thetaDatum n` on two real images equals the finite-adelic
+character pairing `ψ₀((α⁻¹ γ)* (α⁻¹ y))`. -/
+theorem circleExp_riemannForm_thetaDatum_realImage (γ y : n → E) :
+    Circle.exp (2 * π * (W.thetaDatum n).riemannForm (W.realImage γ) (W.realImage y)) =
+      W.selfDualAddChar (star (W.finImage γ) ⬝ᵥ W.finImage y) := by
+  rw [AppellHumbertData.riemannForm_eq_form_riemannForm, W.form_thetaDatum,
+    W.selfDualAddChar_star_finImage_dotProduct]
 
 /-- The semicharacter of the theta datum at the real image of `γ ∈ 𝔞₀ⁿ` is `semi(α⁻¹ γ)⁻¹`. -/
 @[simp]

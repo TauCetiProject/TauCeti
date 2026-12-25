@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors, Riccardo Brasca
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 public import TauCeti.Topology.MetricSpace.Curve
 public import TauCeti.Topology.MetricSpace.Length
 import Mathlib.Analysis.Normed.Module.Ray
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Corner
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 
 /-!
 # Minimizing geodesics and metric geodesic segments
@@ -32,7 +33,8 @@ Conversely, a curve that realizes distances is a geodesic, with no regularity as
 from `γ 0`. The proof compares the logarithms at `γ 0` of the points of `γ` before and after `0`:
 a broken radial path through `γ 0` whose two directions are not opposite is strictly longer than
 the distance between its endpoints, so these logarithms must point in opposite directions. In
-particular a metric geodesic segment is smooth at its interior parameters.
+particular a metric geodesic segment is smooth at its interior parameters, and it satisfies the
+geodesic equation there.
 
 Local distance preservation also recovers unit-speed parametrizations at arbitrary interior
 parameters, without assuming differentiability, for use in intrinsic-geodesic arguments.
@@ -45,6 +47,8 @@ In the namespace `TauCeti.Manifold`:
 
 * `isGeodesicSegment_maximalGeodesic`: a geodesic whose initial velocity has the norm of the
   distance travelled is a metric geodesic segment.
+* `exists_isGeodesicCurve_isGeodesicSegment_of_expDomain_eq_univ`: an everywhere-defined
+  exponential map at `p` gives globally defined geodesics that minimize on `[0, 1]`.
 * `exists_isGeodesicSegment_of_expDomain_eq_univ`: an everywhere-defined exponential map at `p`
   joins `p` to every point by a metric geodesic segment.
 * `isGeodesicSpace_of_completeSpace`: **a complete Riemannian manifold is a geodesic space.**
@@ -61,6 +65,12 @@ In the namespace `TauCeti.Manifold`:
   `(b - a) c² / 2` on `[a, b]`.
 * `TauCeti.IsGeodesicSegment.contMDiffAt`: **a metric geodesic segment is smooth at its interior
   parameters.**
+* `exists_isOpen_isGeodesicCurveOn_of_dist_eq_mul_abs`: a curve with
+  `dist (γ s) (γ t) = |s - t| * c` near `t₀` is a geodesic on an open set containing `t₀`.
+* `isGeodesicCurveOn_Ioo_of_dist_eq_mul_abs`: a curve with `dist (γ s) (γ s') = |s - s'| * c` on
+  `[a, b]` is a geodesic on `(a, b)`.
+* `TauCeti.IsGeodesicSegment.isGeodesicCurveOn`: **a metric geodesic segment is a geodesic on
+  `(0, 1)`.**
 
 ## References
 
@@ -106,16 +116,25 @@ theorem isGeodesicSegment_maximalGeodesic {v : TangentSpace I p}
       dist_riemannianExp_smul_riemannianExp_smul hmin hs ht,
       le_antisymm (dist_riemannianExp_le p v) hmin]
 
+/-- If the exponential map at `p` is defined on all of `T_p M`, every point `q` is joined to `p`
+by a globally defined geodesic whose restriction to `[0, 1]` is a metric geodesic segment. -/
+theorem exists_isGeodesicCurve_isGeodesicSegment_of_expDomain_eq_univ
+    (ha : expDomain I M p = univ) (q : M) :
+    ∃ γ : ℝ → M, IsGeodesicCurve I γ ∧ IsGeodesicSegment γ p q := by
+  obtain ⟨v, hvq, hv⟩ := exists_riemannianExp_eq_and_norm_eq_dist ha q
+  have hJ := (expDomain_eq_univ_iff.1 ha).geodesicInterval_eq_univ v
+  refine ⟨maximalGeodesic I M p v, isGeodesicCurveOn_univ.mp ?_, ?_⟩
+  · rw [← hJ]
+    exact (isGeodesicCurveOnFrom_maximalGeodesic p v).isGeodesicCurveOn
+  · rw [← hvq]
+    exact isGeodesicSegment_maximalGeodesic (le_of_eq (by rw [hvq, hv]))
+
 /-- **An everywhere-defined exponential map yields metric geodesic segments.** If `exp_p` is
-defined on all of `T_p M`, every point `q` is joined to `p` by a metric geodesic segment. For the
-segment as an explicit geodesic of the Riemannian connection, combine
-`exists_riemannianExp_eq_and_norm_eq_dist` with `isGeodesicSegment_maximalGeodesic`. -/
+defined on all of `T_p M`, every point `q` is joined to `p` by a metric geodesic segment. -/
 theorem exists_isGeodesicSegment_of_expDomain_eq_univ (ha : expDomain I M p = univ) (q : M) :
     ∃ γ : ℝ → M, IsGeodesicSegment γ p q := by
-  obtain ⟨v, hvq, hv⟩ := exists_riemannianExp_eq_and_norm_eq_dist ha q
-  refine ⟨maximalGeodesic I M p v, ?_⟩
-  rw [← hvq]
-  exact isGeodesicSegment_maximalGeodesic (le_of_eq (by rw [hvq, hv]))
+  obtain ⟨γ, -, hseg⟩ := exists_isGeodesicCurve_isGeodesicSegment_of_expDomain_eq_univ ha q
+  exact ⟨γ, hseg⟩
 
 variable (I) in
 include I in
@@ -123,10 +142,9 @@ include I in
 curve on `[0, 1]` that is parametrised proportionally to arclength and realises their distance.
 The model `I` cannot be inferred from the conclusion, so it is an explicit argument. -/
 theorem isGeodesicSpace_of_completeSpace [CompleteSpace M] : IsGeodesicSpace M := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
-    (V := fun x : M ↦ TangentSpace I x)
-  exact ⟨fun x y ↦ exists_isGeodesicSegment_of_expDomain_eq_univ
-    (expDomain_eq_univ_of_completeSpace (I := I) x) y⟩
+  refine ⟨fun x y ↦ ?_⟩
+  exact exists_isGeodesicSegment_of_expDomain_eq_univ (I := I)
+    (expDomain_eq_univ_of_completeSpace (I := I) x) y
 
 /-! ### Metric geodesic segments are geodesics -/
 
@@ -312,5 +330,68 @@ theorem _root_.TauCeti.IsGeodesicSegment.contMDiffAt {γ : ℝ → M} {q : M}
     constructor <;> linarith [hs.1, hs.2]
   exact contMDiffAt_of_dist_eq_mul_abs hε dist_nonneg
     fun s hs u hu ↦ hγ.dist_eq s (hsub hs) u (hsub hu)
+
+/-! ### Curves realizing distances satisfy the geodesic equation -/
+
+/-- **A curve realizing distances at constant speed is locally a geodesic.** If
+`dist (γ s) (γ t) = |s - t| * c` for all `s, t ∈ [t₀ - ε, t₀ + ε]`, then `γ` is a geodesic on an
+open set containing `t₀`. No differentiability of `γ` is assumed. -/
+theorem exists_isOpen_isGeodesicCurveOn_of_dist_eq_mul_abs {γ : ℝ → M} {ε c t₀ : ℝ}
+    (hε : 0 < ε)
+    (hdist : ∀ s ∈ Icc (t₀ - ε) (t₀ + ε), ∀ t ∈ Icc (t₀ - ε) (t₀ + ε),
+      dist (γ s) (γ t) = |s - t| * c) :
+    ∃ U : Set ℝ, IsOpen U ∧ t₀ ∈ U ∧ IsGeodesicCurveOn I γ U := by
+  have hc : 0 ≤ c := by
+    have h := hdist (t₀ - ε) ⟨le_rfl, by linarith⟩ (t₀ + ε) ⟨by linarith, le_rfl⟩
+    exact nonneg_of_mul_nonneg_right (h ▸ dist_nonneg) (abs_pos.mpr (by linarith))
+  obtain ⟨g, U, hU, ht₀, hg, hγg⟩ : ∃ g : ℝ → M, ∃ U : Set ℝ, IsOpen U ∧ t₀ ∈ U ∧
+      IsGeodesicCurveOn I g U ∧ γ =ᶠ[𝓝 t₀] g := by
+    rcases hc.eq_or_lt with rfl | hc
+    · exact ⟨fun _ ↦ γ t₀, univ, isOpen_univ, mem_univ _,
+        isGeodesicCurveOn_const uniqueDiffOn_univ _,
+        eventuallyEq_const_of_dist_eq_mul_zero hε hdist⟩
+    obtain ⟨v, -, hv⟩ := exists_eventuallyEq_riemannianExp_smul_of_dist_eq_abs (I := I)
+      (mul_pos hε hc) (dist_reparam_eq_abs_of_dist_eq_mul_abs hc hdist)
+    have hφ : Continuous fun t : ℝ ↦ c * t + -(c * t₀) := by fun_prop
+    have hφ₀ : c * t₀ + -(c * t₀) = 0 := add_neg_cancel _
+    have hopen := (isOpen_geodesicInterval (I := I) (M := M) (p := γ (0 / c + t₀))
+      (v := v)).preimage hφ
+    refine ⟨maximalGeodesic I M (γ (0 / c + t₀)) v ∘ fun t ↦ c * t + -(c * t₀), _, hopen,
+      by simpa only [mem_preimage, hφ₀] using zero_mem_geodesicInterval, ?_, ?_⟩
+    · exact (isGeodesicCurveOnFrom_maximalGeodesic _ v).isGeodesicCurveOn.comp_affine c _
+        hopen.uniqueDiffOn (mapsTo_preimage _ _)
+    · have hlim : Filter.Tendsto (fun t : ℝ ↦ c * t + -(c * t₀)) (𝓝 t₀) (𝓝 0) := by
+        simpa only [hφ₀] using hφ.tendsto t₀
+      filter_upwards [hlim.eventually hv] with t ht
+      rw [Function.comp_apply, ← riemannianExp_smul, ← ht]
+      congr 1
+      field_simp
+      ring
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.mp hγg
+  refine ⟨U ∩ Metric.ball t₀ r, hU.inter Metric.isOpen_ball, ⟨ht₀, Metric.mem_ball_self hr⟩, ?_⟩
+  exact (hg.mono (hU.inter Metric.isOpen_ball).uniqueDiffOn inter_subset_left).congr
+    fun t ht ↦ hball t ht.2
+
+/-- **A curve realizing distances at constant speed is a geodesic.** If
+`dist (γ s) (γ s') = |s - s'| * c` for all `s, s' ∈ [a, b]`, then `γ` is a geodesic on `(a, b)`.
+No differentiability of `γ` is assumed. -/
+theorem isGeodesicCurveOn_Ioo_of_dist_eq_mul_abs {γ : ℝ → M} {a b c : ℝ}
+    (hdist : ∀ s ∈ Icc a b, ∀ s' ∈ Icc a b, dist (γ s) (γ s') = |s - s'| * c) :
+    IsGeodesicCurveOn I γ (Ioo a b) := by
+  rw [isGeodesicCurveOn_iff_of_isOpen isOpen_Ioo]
+  have hlocal (r : ℝ) (hr : r ∈ Ioo a b) : ∃ U : Set ℝ, IsOpen U ∧ r ∈ U ∧
+      IsGeodesicCurveOn I γ U := by
+    obtain ⟨ε, hε, hsub⟩ := (nhds_basis_Icc_pos r).mem_iff.mp (Icc_mem_nhds hr.1 hr.2)
+    exact exists_isOpen_isGeodesicCurveOn_of_dist_eq_mul_abs hε fun s hs s' hs' ↦
+      hdist s (hsub hs) s' (hsub hs')
+  refine ⟨fun r hr ↦ ?_, fun r hr ↦ ?_⟩ <;> obtain ⟨U, hU, hrU, hγU⟩ := hlocal r hr
+  · exact (hγU.contMDiffOn.contMDiffAt (hU.mem_nhds hrU)).contMDiffWithinAt
+  · exact ((isGeodesicCurveOn_iff_of_isOpen hU).mp hγU).2 r hrU
+
+/-- **Metric geodesic segments are geodesics.** A metric geodesic segment from `p` to `q` is a
+geodesic on `(0, 1)`. -/
+theorem _root_.TauCeti.IsGeodesicSegment.isGeodesicCurveOn {γ : ℝ → M} {q : M}
+    (hγ : IsGeodesicSegment γ p q) : IsGeodesicCurveOn I γ (Ioo 0 1) :=
+  isGeodesicCurveOn_Ioo_of_dist_eq_mul_abs hγ.dist_eq
 
 end TauCeti.Manifold

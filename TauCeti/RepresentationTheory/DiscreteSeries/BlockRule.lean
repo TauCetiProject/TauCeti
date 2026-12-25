@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Int.Order.Units
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Finset.Card
 
@@ -25,7 +27,7 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
 
 * `TauCeti.DiscreteSeries.doubledBlock`, `TauCeti.DiscreteSeries.centeredBlock`,
   `TauCeti.DiscreteSeries.shiftedEntry`: doubled symmetric/centered blocks and shifted parameter
-  entries.
+  entries; `TauCeti.DiscreteSeries.shiftedEntry_sub_shiftedEntry`: shifting preserves differences.
 * `TauCeti.DiscreteSeries.mem_centeredBlock_iff_exists_lt`: the entries of `centeredBlock e d`
   are `2 e + d - 1 - 2 b` for the positions `b < d`.
 * `TauCeti.DiscreteSeries.right_matched_or_central_and_left_matched_of_image_eq_union` and
@@ -36,15 +38,24 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `TauCeti.DiscreteSeries.isBlockRule_iff_isMatching`: one- and two-parameter gap validity,
   block-insertion and signed-matching predicates, and their equivalence on arbitrary finite index
   types.
-* `TauCeti.DiscreteSeries.HasGap.neg`, `.neg_signs`, `.shift`, `.mono`,
+* `TauCeti.DiscreteSeries.HasGap.neg`, `.neg_signs`, `.shift`, `.mono`, `.comp_equiv`,
   `TauCeti.DiscreteSeries.IsBlockRule.symm`, `.neg`, `.neg_signs`, `.shift`,
   `.shiftedEntry_ne_zero`, `TauCeti.DiscreteSeries.isBlockRule_iff_of_offsets`,
   `TauCeti.DiscreteSeries.isBlockRule_iff_of_floor`, and
   `TauCeti.DiscreteSeries.isBlockRule_iff_of_ceil`: symmetries, monotonicity in the gap,
   nonvanishing, and recentered and floor/ceiling characterizations.
+* `TauCeti.DiscreteSeries.hasGap_comp_equiv_iff`: `HasGap` is invariant under a renumbering of the
+  indices.
 * `TauCeti.DiscreteSeries.IsMatchedPair`: the pairs of entries that a signed matching matches;
-  `.symm`, `.abs_lt`, and `.left_eq_of_isMatchedPair`, `.right_eq_of_isMatchedPair`: matched
-  partners are unique.
+  `.symm`, `.abs_lt`, `.mul_eq_iff_pos`, and `.left_eq_of_isMatchedPair`,
+  `.right_eq_of_isMatchedPair`: matched partners are unique.
+* `TauCeti.DiscreteSeries.IsMatching.lt_or_exists_isMatchedPair`: the matched pairs next to a given
+  pair of entries.
+* `TauCeti.DiscreteSeries.IsMatching.lt_neg_shiftedEntry_or_lt_shiftedEntry`: for matching
+  parameters and `l b ≤ l a`, the shifted entry of `b` is below `card ι₁ - card ι₂` or that of `a`
+  is above `card ι₂ - card ι₁`.
+* `TauCeti.DiscreteSeries.IsMatching.sum_le_sum`: comparison of a sum over the first space with a
+  sum over the second along a matching.
 
 ## References
 
@@ -62,6 +73,17 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `New.FockDualPair.IsMatchedPair` and `New.FockDualPair.IsMatchedPair.swap`, and file
   `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`, declarations
   `New.IsMatch.col_eq_of_isMatchedPair` and `New.IsMatch.row_eq_of_isMatchedPair`.
+* `TauCeti.DiscreteSeries.IsMatching.lt_or_exists_isMatchedPair` is adapted from grh-lean (same
+  commit, license and copyright), file `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`,
+  declaration `New.IsMatch.lt_or_exists_isMatchedPair`.
+* `TauCeti.DiscreteSeries.IsMatching.lt_neg_shiftedEntry_or_lt_shiftedEntry` is adapted from
+  `New.IsMatch.centeredParam_lt_or_lt` in `src/Lib/DiscreteSeries/Theta/LocalCorrespondence.lean`
+  of https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0).
+* `TauCeti.DiscreteSeries.IsMatching.sum_le_sum` is adapted from grh-lean (same commit, license and
+  copyright), file `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`, declaration
+  `New.IsMatch.sum_cols_le_sum_rows`. It and `TauCeti.DiscreteSeries.shiftedEntry_sub_shiftedEntry`
+  are also adapted from the closed Tau Ceti pull request
+  [#56122](https://github.com/TauCetiProject/TauCeti/pull/56122) by tauceti-ai-for-science.
 -/
 
 public section
@@ -152,6 +174,12 @@ theorem mem_centeredBlock_iff_exists_lt {e : ℤ} {d : ℕ} {y : ℤ} :
 @[simp] theorem shiftedEntry_add {ι : Type*} (γ v : ℤ) (m : ℕ) (l : ι → ℤ) :
     shiftedEntry (γ + v) m (fun i ↦ l i + 2 * v) = shiftedEntry γ m l :=
   funext fun i ↦ by simp only [shiftedEntry_def]; omega
+
+/-- Shifting preserves differences of entries. -/
+@[simp]
+theorem shiftedEntry_sub_shiftedEntry {ι : Type*} (γ : ℤ) (m : ℕ) (l : ι → ℤ) (i j : ι) :
+    shiftedEntry γ m l i - shiftedEntry γ m l j = l i - l j := by
+  simp only [shiftedEntry_def]; omega
 
 /-- Shifting preserves injectivity. -/
 theorem shiftedEntry_injective {ι : Type*} {γ : ℤ} {m : ℕ} {l : ι → ℤ} (hl : l.Injective) :
@@ -270,6 +298,24 @@ theorem HasGap.shift {ι : Type*} [Fintype ι] {gap : ℕ} {s : ι → ℤˣ} {l
 theorem HasGap.mono {ι : Type*} [Fintype ι] {gap gap' : ℕ} {s : ι → ℤˣ} {l : ι → ℤ}
     (h : HasGap gap s l) (hle : gap' ≤ gap) : HasGap gap' s l :=
   ⟨h.injective, h.parity, fun i j hne ↦ le_trans (by omega) (h.gap_le i j hne)⟩
+
+/-- `HasGap` does not depend on the numbering of the entries: a parameter has gap `gap` if and only
+if the parameter renumbered along an equivalence has gap `gap`. -/
+@[simp]
+theorem hasGap_comp_equiv_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {gap : ℕ} {s : ι → ℤˣ} {l : ι → ℤ} (e : κ ≃ ι) :
+    HasGap gap (s ∘ e) (l ∘ e) ↔ HasGap gap s l := by
+  refine ⟨fun h ↦ ⟨(e.injective_comp l).1 h.injective, fun i ↦ ?_, fun i j hij ↦ ?_⟩,
+    fun h ↦ ⟨h.injective.comp e.injective, fun i ↦ ?_, fun i j hij ↦ h.gap_le _ _ hij⟩⟩
+  · simpa [card_congr e] using h.parity (e.symm i)
+  · simpa using h.gap_le (e.symm i) (e.symm j) (by simpa using hij)
+  · simpa [card_congr e] using h.parity (e i)
+
+/-- Reindexing a parameter along an equivalence `e : κ ≃ ι` preserves `HasGap`. -/
+theorem HasGap.comp_equiv {ι κ : Type*} [Fintype ι] [Fintype κ] {gap : ℕ} {s : ι → ℤˣ}
+    {l : ι → ℤ} (h : HasGap gap s l) (e : κ ≃ ι) : HasGap gap (s ∘ e) (l ∘ e) :=
+  ⟨h.injective.comp e.injective, fun i ↦ by simpa [Fintype.card_congr e] using h.parity (e i),
+    fun i j hne ↦ h.gap_le (e i) (e j) hne⟩
 
 /-- Two-sided parameter validity with separation `gap` between entries carrying different signs
 `s`/`t`: both `(s, l)` and `(t, l')` satisfy `HasGap`. -/
@@ -493,9 +539,19 @@ variable {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
 /-- A matched entry is not central: its shifted entry exceeds `|card ι₂ - card ι₁|` in absolute
 value. -/
 theorem IsMatchedPair.abs_lt {c : ι₁} {r : ι₂} (h : IsMatchedPair s t γ γ' l l' c r) :
-    |(card ι₂ : ℤ) - card ι₁| < |shiftedEntry γ (card ι₁) l' r| := by
-  refine h.2.trans_le ((le_abs_self _).trans_eq ?_)
-  rw [abs_mul, Int.abs_eq_natAbs, Int.units_natAbs, Nat.cast_one, one_mul]
+    |(card ι₂ : ℤ) - card ι₁| < |shiftedEntry γ (card ι₁) l' r| :=
+  h.2.trans_le ((le_abs_self _).trans_eq (Int.abs_units_mul _ _))
+
+/-- The product of the signs of a matched pair is the sign `u` for which `u` times the common
+shifted entry is positive. -/
+theorem IsMatchedPair.mul_eq_iff_pos {c : ι₁} {r : ι₂} {u : ℤˣ}
+    (h : IsMatchedPair s t γ γ' l l' c r) :
+    t r * s c = u ↔ 0 < (u : ℤ) * shiftedEntry γ (card ι₁) l' r := by
+  have hpos := (abs_nonneg _).trans_lt h.2
+  refine ⟨fun hu ↦ hu ▸ hpos, fun hu ↦ ?_⟩
+  by_contra hne
+  rw [Int.units_ne_iff_eq_neg.1 hne, Units.val_neg, neg_mul] at hpos
+  omega
 
 /-- If `l` is injective, an entry of `l'` is matched with at most one entry of `l`. -/
 theorem IsMatchedPair.left_eq_of_isMatchedPair (hl : l.Injective) {c d : ι₁} {r : ι₂}
@@ -506,6 +562,115 @@ theorem IsMatchedPair.left_eq_of_isMatchedPair (hl : l.Injective) {c d : ι₁} 
 theorem IsMatchedPair.right_eq_of_isMatchedPair (hl' : l'.Injective) {c : ι₁} {r r' : ι₂}
     (hr : IsMatchedPair s t γ γ' l l' c r) (hr' : IsMatchedPair s t γ γ' l l' c r') : r = r' :=
   shiftedEntry_injective hl' (hr.1.trans hr'.1.symm)
+
+/-- **A matching around a pair.** Let `l` and `l'` match, let `c : ι₁` and `r : ι₂`, let
+`u = s c * t r` be the product of their signs, and let `x = shiftedEntry γ' (card ι₂) l c`. Then
+`card ι₂ - card ι₁ < -u * x`, or `c` is matched with `r`, or `c` is matched with an entry `r'` of
+the sign of `r` further out than `r` in the direction `u`, or `r` is matched with an entry `c'` of
+the sign of `c` further out than `c` in the direction `u`. -/
+theorem IsMatching.lt_or_exists_isMatchedPair {gap : ℕ} (h : IsMatching gap s t γ γ' l l')
+    (c : ι₁) (r : ι₂) :
+    (card ι₂ : ℤ) - card ι₁ < (-(s c * t r) : ℤˣ) * shiftedEntry γ' (card ι₂) l c ∨
+      IsMatchedPair s t γ γ' l l' c r ∨
+      (∃ r', t r' = t r ∧ (s c * t r : ℤˣ) * l' r < (s c * t r : ℤˣ) * l' r' ∧
+        IsMatchedPair s t γ γ' l l' c r') ∨
+      ∃ c', s c' = s c ∧ (s c * t r : ℤˣ) * l c < (s c * t r : ℤˣ) * l c' ∧
+        IsMatchedPair s t γ γ' l l' c' r := by
+  set u := s c * t r
+  have hl (i j : ι₁) : (u : ℤ) * shiftedEntry γ' (card ι₂) l i -
+      u * shiftedEntry γ' (card ι₂) l j = u * l i - u * l j := by
+    rw [← mul_sub, ← mul_sub, shiftedEntry_sub_shiftedEntry]
+  have hl' (i j : ι₂) : (u : ℤ) * shiftedEntry γ (card ι₁) l' i -
+      u * shiftedEntry γ (card ι₁) l' j = u * l' i - u * l' j := by
+    rw [← mul_sub, ← mul_sub, shiftedEntry_sub_shiftedEntry]
+  have habs (y : ℤ) : |(u : ℤ) * y| = |y| := Int.abs_units_mul u y
+  refine or_iff_not_imp_left.2 fun hfar ↦ ?_
+  rw [Units.val_neg, neg_mul, not_lt] at hfar
+  -- `c` is not central, so it is matched with an `r'`, and `r'` has the sign of `r`.
+  obtain ⟨r', hr'⟩ : ∃ r', IsMatchedPair s t γ γ' l l' c r' :=
+    (h.left_matched_or_central c).resolve_right fun hc ↦ by
+      rw [← habs, abs_lt] at hc
+      omega
+  have hlt := hr'.abs_lt
+  rw [hr'.1, ← habs (shiftedEntry γ' _ l c), lt_abs, abs_lt, abs_lt] at hlt
+  have hpos : |(card ι₂ : ℤ) - card ι₁| < u * shiftedEntry γ (card ι₁) l' r' := by
+    rw [hr'.1, abs_lt]
+    omega
+  have hsign : t r' = t r := mul_right_cancel <|
+    (hr'.mul_eq_iff_pos.2 ((abs_nonneg _).trans_lt hpos)).trans (mul_comm _ _)
+  rcases lt_trichotomy ((u : ℤ) * l' r) (u * l' r') with hout | hout | hout
+  · exact .inr (.inl ⟨r', hsign, hout, hr'⟩)
+  · obtain rfl := h.right.injective (mul_left_cancel₀ (Units.ne_zero _) hout)
+    exact .inl hr'
+  · -- `r` is further out than `r'`, so it is matched with a `c'` too.
+    have hbig : |(card ι₂ : ℤ) - card ι₁| < u * shiftedEntry γ (card ι₁) l' r := by
+      have := hl' r r'
+      omega
+    obtain ⟨c', hc'⟩ : ∃ c', IsMatchedPair s t γ γ' l l' c' r :=
+      (h.right_matched_or_central r).resolve_right fun hr ↦ by
+        rw [← habs] at hr
+        exact lt_irrefl _ ((hbig.trans_le (le_abs_self _)).trans (hr.trans_le (le_abs_self _)))
+    refine .inr (.inr ⟨c', mul_left_cancel <|
+      (hc'.mul_eq_iff_pos.2 ((abs_nonneg _).trans_lt hbig)).trans (mul_comm _ _), ?_, hc'⟩)
+    have h1 := hl c' c
+    have h2 := hl' r r'
+    rw [← hc'.1, ← hr'.1] at h1
+    omega
+
+/-- **Comparison of sums along a matching.** `∑ c, G c ≤ ∑ r, F r` provided that `G c ≤ F r`
+for every matched pair `(c, r)`, that `0 ≤ F r` for every central `r` and that `G c ≤ 0` for
+every central `c`. -/
+theorem IsMatching.sum_le_sum {gap : ℕ} (hm : IsMatching gap s t γ γ' l l') (F : ι₂ → ℤ)
+    (G : ι₁ → ℤ) (h_matched : ∀ c r, IsMatchedPair s t γ γ' l l' c r → G c ≤ F r)
+    (h_right : ∀ r, |shiftedEntry γ (card ι₁) l' r| < (card ι₂ : ℤ) - card ι₁ → 0 ≤ F r)
+    (h_left : ∀ c, |shiftedEntry γ' (card ι₂) l c| < (card ι₁ : ℤ) - card ι₂ → G c ≤ 0) :
+    ∑ c, G c ≤ ∑ r, F r := by
+  classical
+  -- Compare both sides with the sum of `F r` over the matched pairs `(c, r)`.
+  calc ∑ c, G c ≤ ∑ c, ∑ r, if IsMatchedPair s t γ γ' l l' c r then F r else 0 := by
+        gcongr with c
+        obtain ⟨r, hr⟩ | hc := hm.left_matched_or_central c
+        · rw [sum_eq_single_of_mem r (mem_univ r) fun r' _ hne ↦ ite_eq_right fun h ↦
+            hne (hr.right_eq_of_isMatchedPair hm.right.injective h).symm, ite_eq_left hr]
+          exact h_matched c r hr
+        · rw [Finset.sum_eq_zero fun r _ ↦ ite_eq_right fun h ↦ ?_]
+          · exact h_left c hc
+          have := h.abs_lt
+          rw [(isMatchedPair_iff.1 h).1, abs_sub_comm] at this
+          exact (hc.trans_le ((le_abs_self _).trans this.le)).false
+    _ = ∑ r, ∑ c, if IsMatchedPair s t γ γ' l l' c r then F r else 0 := sum_comm
+    _ ≤ ∑ r, F r := by
+        gcongr with r
+        obtain ⟨c, hc⟩ | hr := hm.right_matched_or_central r
+        · rw [sum_eq_single_of_mem c (mem_univ c) fun c' _ hne ↦ ite_eq_right fun h ↦
+            hne (h.left_eq_of_isMatchedPair hm.left.injective hc), ite_eq_left hc]
+        · rw [Finset.sum_eq_zero fun c _ ↦ ite_eq_right fun h ↦
+            (hr.trans_le ((le_abs_self _).trans h.abs_lt.le)).false]
+          exact h_right r hr
+
+/-- Let the parameters match and let `l b ≤ l a` for entries of the first space. Then the shifted
+entry of `b` is below `card ι₁ - card ι₂`, or that of `a` is above `card ι₂ - card ι₁`. -/
+theorem IsMatching.lt_neg_shiftedEntry_or_lt_shiftedEntry {gap : ℕ}
+    (h : IsMatching gap s t γ γ' l l') {a b : ι₁} (hle : l b ≤ l a) :
+    (card ι₂ : ℤ) - card ι₁ < -shiftedEntry γ' (card ι₂) l b ∨
+      (card ι₂ : ℤ) - card ι₁ < shiftedEntry γ' (card ι₂) l a := by
+  have hsh : shiftedEntry γ' (card ι₂) l b ≤ shiftedEntry γ' (card ι₂) l a := by
+    simp only [shiftedEntry_def]
+    omega
+  have hx := le_abs_self ((card ι₂ : ℤ) - card ι₁)
+  rcases h.left_matched_or_central a with ⟨c, hc⟩ | hcen
+  · obtain ⟨heq, hlt⟩ := isMatchedPair_iff.1 hc
+    rw [heq] at hlt
+    rcases Int.units_eq_one_or (t c * s a) with hu | hu <;> rw [hu] at hlt
+    · right
+      simp only [Units.val_one, one_mul] at hlt
+      omega
+    · left
+      simp only [Units.val_neg, Units.val_one, neg_mul, one_mul] at hlt
+      omega
+  · right
+    have := (abs_lt.1 hcen).1
+    omega
 
 end Matched
 

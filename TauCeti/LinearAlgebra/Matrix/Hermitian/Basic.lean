@@ -22,6 +22,10 @@ index type, such as a `1 × 1` matrix, is the real scalar given by the real part
 (`Matrix.IsHermitian.eq_algebraMap_re`). If a Hermitian matrix over an `RCLike` field is a scalar
 multiple of another Hermitian matrix, the scalar can be taken real
 (`Matrix.IsHermitian.exists_eq_real_smul_of_eq_smul`).
+
+Over any type with a star, if the two principal submatrices of a matrix avoiding distinct indices
+`u ≠ v` are Hermitian, then the matrix is conjugate-symmetric at every position other than
+`(u, v)` and `(v, u)` (`Matrix.star_apply_eq_of_isHermitian_submatrix_ne`).
 -/
 
 public section
@@ -33,6 +37,13 @@ namespace Matrix
 theorem isHermitian_diagonal_ofReal {n 𝕜 : Type*} [DecidableEq n] [RCLike 𝕜]
     (d : n → ℝ) : (diagonal fun i ↦ (d i : 𝕜)).IsHermitian := by
   simp [isHermitian_diagonal_iff, isSelfAdjoint_iff]
+
+/-- Over a commutative semiring with trivial star, every scalar multiple of a column
+Gram matrix is Hermitian. -/
+theorem isHermitian_smul_transpose_mul_self {m n R S : Type*} [Fintype m]
+    [NonUnitalCommSemiring R] [Star R] [TrivialStar R] [SMul S R]
+    (X : Matrix m n R) (a : S) : (a • (Xᵀ * X)).IsHermitian :=
+  isHermitian_iff_isSymm.mpr ((isSymm_transpose_mul_self X).smul a)
 
 /-- The self-adjoint part `(X + Xᴴ) / 2` of a matrix is Hermitian. -/
 theorem isHermitian_selfAdjointPart {n 𝕜 : Type*} [RCLike 𝕜] (X : Matrix n n 𝕜) :
@@ -79,5 +90,22 @@ theorem IsHermitian.exists_eq_real_smul_of_eq_smul {ι 𝕜 : Type*} [RCLike �
       mul_right_cancel₀ hij (by simpa using congrFun (congrFun hstar i) j)
     refine ⟨RCLike.re c, ?_⟩
     rw [hc, RCLike.conj_eq_iff_re.mp (by simpa [RCLike.star_def] using hc_conj)]
+
+/-- If the principal submatrices of `M` avoiding `u` and avoiding `v` are Hermitian, `u ≠ v`,
+then the entries of `M` are conjugate-symmetric away from the positions `(u, v)` and `(v, u)`. -/
+theorem star_apply_eq_of_isHermitian_submatrix_ne {ι R : Type*} [Star R] {M : Matrix ι ι R}
+    {u v : ι} (huv : u ≠ v)
+    (hu : (M.submatrix (Subtype.val : {i // i ≠ u} → ι) Subtype.val).IsHermitian)
+    (hv : (M.submatrix (Subtype.val : {i // i ≠ v} → ι) Subtype.val).IsHermitian)
+    {i j : ι} (hij : s(i, j) ≠ s(u, v)) : star (M i j) = M j i := by
+  rcases eq_or_ne i u with rfl | hiu
+  · rcases eq_or_ne j v with rfl | hjv
+    · exact absurd rfl hij
+    exact hv.apply ⟨j, hjv⟩ ⟨i, huv⟩
+  rcases eq_or_ne j u with rfl | hju
+  · rcases eq_or_ne i v with rfl | hiv
+    · exact absurd Sym2.eq_swap hij
+    exact hv.apply ⟨j, huv⟩ ⟨i, hiv⟩
+  exact hu.apply ⟨j, hju⟩ ⟨i, hiu⟩
 
 end Matrix

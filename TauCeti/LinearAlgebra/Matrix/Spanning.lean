@@ -7,14 +7,18 @@ module
 
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.RingTheory.LocalRing.Module
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
 
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.LinearAlgebra.Span.Pi
+import TauCeti.RingTheory.LocalRing.Module
 
 /-!
 # Families of matrices spanning the matrix algebra
@@ -27,8 +31,9 @@ over a local ring.
   If the mixed powers of two matrices span, a power of one of them is scalar exactly when it
   commutes with the other.
 * Spanning survives every ring homomorphism `f : R →+* S`: the entrywise images span `M_n(S)`,
-  because the image of `M_n(R)` contains the matrix units. Along a field extension `K / k` it is
-  also reflected: a family over `k` spans `M_n(k)` exactly when it spans `M_n(K)`.
+  because the image of `M_n(R)` contains the matrix units. Equivalently, the endomorphisms of `Sⁿ`
+  they define span `End_S(Sⁿ)`. Along a field extension `K / k` it is also reflected: a family over
+  `k` spans `M_n(k)` exactly when it spans `M_n(K)`.
 * Let `f : O →+* L` be injective, with `O` a Bézout domain. If `a ∈ GL_n(L)` conjugates a
   spanning family of `M_n(O)` into `M_n(O)`, then `a` is a unit of `L` times an element of
   `GL_n(O)`. Conjugating the matrix units shows that every product of an entry of `a⁻¹` and an
@@ -38,7 +43,8 @@ over a local ring.
   in `O`.
 * Over a local ring `R`, spanning can be checked modulo the maximal ideal: if the reductions
   span `M_n(k)` over the residue field `k`, the family spans `M_n(R)`. This is Nakayama's lemma
-  (`IsLocalRing.map_mkQ_eq_top`), applied to the finite module `M_n(R)`.
+  for the finite module `M_n(R)`, and it is deduced from its version for vectors
+  (`RingHom.span_range_eq_top_of_span_range_comp_eq_top`), applied to the vectors of entries.
 
 Take for `L` an algebraic closure of `ℚ_ℓ`, for `O` the ring of integers of a finite extension of
 `ℚ_ℓ` in `L`, and for `f` the inclusion. Then `O` is a discrete valuation ring, hence a Bézout
@@ -55,10 +61,17 @@ the maximal ideal `𝔪` (`Matrix.mem_ideal_smul_top_iff`).
 * `Matrix.pow_mem_range_scalar_iff_of_mul_eq_mul_pow`: under the conjugation relation
   `A * B = B * A ^ q`, a power `B ^ k` is scalar exactly when `A ^ (q ^ k) = A`.
 * `Matrix.span_range_map_eq_top`: the image of a spanning family under a ring homomorphism spans.
+* `Matrix.span_range_toLin'_map_eq_top`: the endomorphisms of `Sⁿ` defined by the image of a
+  spanning family under a ring homomorphism `R →+* S` span `End_S(Sⁿ)`.
 * `Matrix.span_range_eq_top_iff_span_range_uncurry`: a family of matrices spans exactly when
   the vectors of their entries span the coordinate space.
 * `Matrix.span_range_map_algebraMap_eq_top_iff`: along a field extension, spanning is preserved
   and reflected.
+* `Matrix.mem_span_range_map_map_algebraMap`: a matrix over a field extension `K / k` is a
+  `K`-linear combination of its shadows `(X.map π).map (algebraMap k K)` under the `k`-linear
+  forms `π : K → k`.
+* `Matrix.mul_sub_mul_mem_span_range_map`: the `K`-span of the image of a commutator-closed
+  subspace of `M_n(k)` is closed under commutators.
 * `Matrix.GeneralLinearGroup.inv_mul_map_mul_mem_range_of_span_eq_top`: if `a` conjugates a
   spanning family into `M_n(O)`, it conjugates every matrix over `O` into `M_n(O)`.
 * `Matrix.GeneralLinearGroup.inv_apply_mul_apply_mem_range_of_span_eq_top`: if `a` conjugates a
@@ -78,8 +91,8 @@ Adapted from `New.Selmer.IsLatticeIn.span_range_eq_top_of_map_pow_eq_map_conj` a
 `Matrix.exists_eq_smul_one_of_commute_of_span_eq_top` in
 `src/Lib/GaloisRep/Pseudocharacter/Pseudorepresentations.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). There the
-lift from the residue field is a determinant computation in a basis of matrix units; here it is
-Nakayama's lemma, which needs no counting and applies to families of any size.
+lift from the residue field is a determinant computation in a basis of matrix units for a family
+indexed by it; here it is deduced from a statement on vectors, for families of any size.
 
 `Matrix.GeneralLinearGroup.exists_eq_smul_map_of_span_eq_top` is the statement of
 `New.Selmer.exists_eq_smul_of_conj_eq` in the same file of grh-lean, there for the ring of
@@ -124,28 +137,6 @@ theorem pow_mem_range_scalar_iff_of_mul_eq_mul_pow [Fintype n] [DecidableEq n] [
     rintro ⟨a, b⟩
     exact (Commute.pow_pow_self B a k).mul_left (hcomm.pow_left b)
 
-/-- **Spanning survives a change of rings.** If the `v i` span `M_n(R)` and `f : R →+* S` is a
-ring homomorphism, the matrices `(v i).map f` span `M_n(S)`: the `S`-span of their range contains
-the image of the `R`-span of the `v i`, hence the matrix units. -/
-theorem span_range_map_eq_top [Finite n] {S : Type*} [CommSemiring R] [CommSemiring S]
-    (f : R →+* S) {v : ι → Matrix n n R} (hv : span R (Set.range v) = ⊤) :
-    span S (Set.range fun i ↦ (v i).map f) = ⊤ := by
-  have := Fintype.ofFinite n
-  classical
-  set P := span S (Set.range fun i ↦ (v i).map f)
-  have hmap (x : Matrix n n R) : x.map f ∈ P := by
-    induction (hv ▸ mem_top : x ∈ span R (Set.range v)) using span_induction with
-    | mem x hx =>
-      obtain ⟨i, rfl⟩ := hx
-      exact subset_span ⟨i, rfl⟩
-    | zero => simp
-    | add x y _ _ hx hy => simpa [Matrix.map_add f (map_add f)] using P.add_mem hx hy
-    | smul c x _ hx => simpa [Matrix.map_smul'] using P.smul_mem (f c) hx
-  refine eq_top_iff'.mpr fun y ↦ ?_
-  rw [matrix_eq_sum_single y]
-  refine sum_mem fun i _ ↦ sum_mem fun j _ ↦ ?_
-  simpa [map_single, smul_single] using P.smul_mem (y i j) (hmap (single i j 1))
-
 /-- A family of matrices spans `M_n(L)` exactly when the vectors of their entries, indexed by
 `n × n`, span the coordinate space. -/
 theorem span_range_eq_top_iff_span_range_uncurry {L : Type*} [Semiring L]
@@ -160,6 +151,24 @@ theorem span_range_eq_top_iff_span_range_uncurry {L : Type*} [Semiring L]
     simp [e, LinearEquiv.coe_curry_symm, Function.uncurry_def]
   rw [he, span_image, Submodule.map_eq_top_iff]
 
+/-- **Spanning survives a change of rings.** If the `v i` span `M_n(R)` and `f : R →+* S` is a
+ring homomorphism, the matrices `(v i).map f` span `M_n(S)`. This is
+`Submodule.span_range_comp_eq_top` for the vectors of entries. -/
+theorem span_range_map_eq_top [Finite n] {S : Type*} [Semiring R] [Semiring S]
+    (f : R →+* S) {v : ι → Matrix n n R} (hv : span R (Set.range v) = ⊤) :
+    span S (Set.range fun i ↦ (v i).map f) = ⊤ := by
+  rw [span_range_eq_top_iff_span_range_uncurry] at hv ⊢
+  simpa [Function.comp_def] using Submodule.span_range_comp_eq_top f hv
+
+/-- If the `v i` span `M_n(R)` and `f : R →+* S` is a ring homomorphism, the endomorphisms of `Sⁿ`
+with matrices `(v i).map f` span `End_S(Sⁿ)`. -/
+theorem span_range_toLin'_map_eq_top [Fintype n] [DecidableEq n] {S : Type*} [CommSemiring R]
+    [CommSemiring S] (f : R →+* S) {v : ι → Matrix n n R} (hv : span R (Set.range v) = ⊤) :
+    span S (Set.range fun i ↦ toLin' ((v i).map f)) = ⊤ := by
+  have h := congrArg (Submodule.map (toLin' : Matrix n n S ≃ₗ[S] _).toLinearMap)
+    (span_range_map_eq_top f hv)
+  simpa [Submodule.map_span, ← Set.range_comp, Function.comp_def] using h
+
 /-- **Spanning is reflected by a field extension.** For a field extension `K / k`, a family
 `v i` of matrices over `k` spans `M_n(k)` exactly when the matrices `(v i).map (algebraMap k K)`
 span `M_n(K)`. -/
@@ -172,6 +181,58 @@ theorem span_range_map_algebraMap_eq_top_iff [Finite n] {k K : Type*} [Field k] 
   rw [span_range_eq_top_iff_span_range_uncurry] at h ⊢
   simpa using TauCeti.span_range_algebraMap_comp_eq_top_of_span_eq_top (A := k) (k := K) (K := k)
     (v := fun i (ij : n × n) ↦ v i ij.1 ij.2) h
+
+/-- **A matrix is a combination of its shadows.** A matrix `X` over a field extension `K` of `k`
+is a `K`-linear combination of the matrices `(X.map π).map (algebraMap k K)`, for `k`-linear forms
+`π : K → k`. -/
+theorem mem_span_range_map_map_algebraMap {m : Type*} [Finite m] [Finite n] {k K : Type*}
+    [Field k] [Field K] [Algebra k K] (X : Matrix m n K) :
+    X ∈ span K (Set.range fun π : K →ₗ[k] k ↦ (X.map π).map (algebraMap k K)) := by
+  have := Fintype.ofFinite m
+  have := Fintype.ofFinite n
+  -- the entries of `X` lie in a finite-dimensional `k`-subspace `U` of `K`
+  let U := span k (Set.range fun ij : m × n ↦ X ij.1 ij.2)
+  have : FiniteDimensional k U := FiniteDimensional.span_of_finite k (Set.finite_range _)
+  let b := Module.finBasis k U
+  choose π hπ using fun i ↦ LinearMap.exists_extend (b.coord i)
+  have hX : X = ∑ i, (b i : K) • (X.map (π i)).map (algebraMap k K) := by
+    ext p q
+    have hmem : X p q ∈ U := subset_span ⟨(p, q), rfl⟩
+    have hsum : ∑ i, b.repr ⟨X p q, hmem⟩ i • (b i : K) = X p q := by
+      simpa only [Submodule.coe_sum, Submodule.coe_smul] using
+        congrArg Subtype.val (b.sum_repr ⟨X p q, hmem⟩)
+    refine hsum.symm.trans ?_
+    rw [Matrix.sum_apply]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hπi : π i (X p q) = b.repr ⟨X p q, hmem⟩ i := by
+      rw [← Module.Basis.coord_apply, ← hπ i, LinearMap.comp_apply, Submodule.subtype_apply]
+    rw [Matrix.smul_apply, Matrix.map_apply, Matrix.map_apply, hπi, Algebra.smul_def,
+      smul_eq_mul, mul_comm]
+  have hmem : ∑ i, (b i : K) • (X.map (π i)).map (algebraMap k K) ∈
+      span K (Set.range fun π : K →ₗ[k] k ↦ (X.map π).map (algebraMap k K)) :=
+    Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (subset_span (Set.mem_range_self (π i)))
+  rwa [← hX] at hmem
+
+/-- **Extending scalars preserves closure under commutators.** If a `k`-submodule `L` of
+`M_n(k)` is closed under commutators, so is the `K`-span of its image in `M_n(K)`. -/
+theorem mul_sub_mul_mem_span_range_map [Fintype n] {k K : Type*} [CommRing k] [CommRing K]
+    [Algebra k K] {L : Submodule k (Matrix n n k)} (hL : ∀ A ∈ L, ∀ B ∈ L, A * B - B * A ∈ L)
+    {X Z : Matrix n n K}
+    (hX : X ∈ span K (Set.range fun A : L ↦ (A : Matrix n n k).map (algebraMap k K)))
+    (hZ : Z ∈ span K (Set.range fun A : L ↦ (A : Matrix n n k).map (algebraMap k K))) :
+    X * Z - Z * X ∈ span K (Set.range fun A : L ↦ (A : Matrix n n k).map (algebraMap k K)) := by
+  classical
+  -- the commutator is bilinear, so it suffices to treat generators
+  let f : Matrix n n K →ₗ[K] Matrix n n K →ₗ[K] Matrix n n K :=
+    LinearMap.mul K (Matrix n n K) - (LinearMap.mul K (Matrix n n K)).flip
+  have h := Submodule.apply_mem_map₂ f hX hZ
+  rw [Submodule.map₂_span_span] at h
+  refine span_le.mpr ?_ h
+  rintro _ ⟨_, ⟨⟨A, hA⟩, rfl⟩, _, ⟨⟨B, hB⟩, rfl⟩, rfl⟩
+  simp only [f, LinearMap.sub_apply, LinearMap.mul_apply', LinearMap.flip_apply]
+  rw [← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, ← map_mul, ← map_mul, ← map_sub,
+    RingHom.mapMatrix_apply]
+  exact subset_span ⟨⟨_, hL A hA B hB⟩, rfl⟩
 
 end Matrix
 
@@ -186,28 +247,14 @@ theorem mem_maximalIdeal_smul_top_iff_map_residue_eq_zero [Finite n] {x : Matrix
   simp [Matrix.mem_ideal_smul_top_iff, ← Matrix.ext_iff, residue_eq_zero_iff]
 
 /-- **Nakayama's lemma for spanning families of matrices.** Over a local ring `R`, a family of
-matrices whose reductions span the matrix algebra over the residue field spans `M_n(R)`. -/
+matrices whose reductions span the matrix algebra over the residue field spans `M_n(R)`. This is
+`RingHom.span_range_eq_top_of_span_range_comp_eq_top` for the vectors of entries. -/
 theorem span_range_eq_top_of_span_range_map_residue_eq_top [Finite n] {v : ι → Matrix n n R}
     (hv : span (ResidueField R) (Set.range fun i ↦ (v i).map (residue R)) = ⊤) :
     span R (Set.range v) = ⊤ := by
-  have := Fintype.ofFinite n
-  classical
-  rw [← map_mkQ_eq_top, eq_top_iff']
-  intro z
-  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-  obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp
-    (hv ▸ mem_top : x.map (residue R) ∈ span (ResidueField R) _)
-  -- Lift the coefficients of `x.map (residue R)` to `R`.
-  let lift := surjInv (residue_surjective (R := R))
-  refine ⟨c.sum fun i a ↦ lift a • v i,
-    sum_mem fun i _ ↦ smul_mem _ _ (subset_span ⟨i, rfl⟩), ?_⟩
-  rw [mkQ_apply, Submodule.Quotient.eq]
-  refine mem_maximalIdeal_smul_top_iff_map_residue_eq_zero.mpr ?_
-  ext i j
-  have := congrFun₂ hc i j
-  simp only [Finsupp.sum, Matrix.sum_apply, Matrix.smul_apply, Matrix.map_apply,
-    smul_eq_mul] at this
-  simp [Finsupp.sum, Matrix.sum_apply, map_sum, lift, surjInv_eq, this]
+  rw [Matrix.span_range_eq_top_iff_span_range_uncurry] at hv ⊢
+  exact (residue R).span_range_eq_top_of_span_range_comp_eq_top residue_surjective
+    (by simpa [Function.comp_def] using hv)
 
 end IsLocalRing
 

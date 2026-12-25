@@ -54,9 +54,14 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 * `TauCeti.DualWeylModule.weylKernel_eq_dotProduct_gramMatrix_mulVec` and
   `TauCeti.DualWeylModule.gramMatrix_eq_iff`: the Gram matrix expands the Weyl kernel and is the
   only matrix that expands the Weyl kernel over an infinite integral domain.
+* `TauCeti.DualWeylModule.star_evalVector_dotProduct_gramMatrix_mulVec_eq_weylKernel`: over a
+  commutative star ring, the star-Gram pairing of `ev_x` and `ev_y` is the Weyl kernel
+  `K(conj x, y)`.
 * `TauCeti.DualWeylModule.gramMatrix_map`: the Gram matrix is integral.
 * `TauCeti.DualWeylModule.isSymm_gramMatrix` and `TauCeti.DualWeylModule.transpose_gramMatrix`:
   the Gram matrix is symmetric.
+* `TauCeti.DualWeylModule.posSemidef_gramMatrix`: the Gram matrix is positive semidefinite over
+  every commutative star-ordered ring (in particular over `ℝ` and `ℂ`).
 * `TauCeti.DualWeylModule.posDef_gramMatrix`: the Gram matrix is positive definite over every
   commutative star ring with a translation-invariant partial order in which `0 < star x * x` for
   every nonzero `x`, for instance `ℤ`, `ℚ`, `ℝ` and `ℂ`.
@@ -69,9 +74,11 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 * `TauCeti.DualWeylModule.weylKernel_eq_det_pow_mul` and
   `TauCeti.DualWeylModule.gramMatrix_eq_submatrix`: full columns of height `N` split off from
   the Weyl kernel as `det (yᵀ * x) ^ d` and reindex the Gram matrix via `fullColumnsEquiv`.
-* `TauCeti.DualWeylModule.det_gramMatrix_eq_intCast` and
-  `TauCeti.DualWeylModule.det_gramMatrix_ne_zero`: `det G` is the cast of the integer Gram
-  determinant, and is nonzero in characteristic zero.
+* `TauCeti.DualWeylModule.det_gramMatrix_eq_intCast`,
+  `TauCeti.DualWeylModule.det_gramMatrix_ne_zero`, and
+  `TauCeti.DualWeylModule.det_gramMatrix_mem_nonZeroDivisors`: `det G` is the cast of the integer
+  Gram determinant, is nonzero in characteristic zero, and is a non-zero-divisor over every
+  torsion-free commutative ring.
 * `TauCeti.DualWeylModule.gramMatrix_apply_highestWeight`,
   `TauCeti.DualWeylModule.gramMatrix_highestWeight_apply`,
   `TauCeti.DualWeylModule.col_gramMatrix_highestWeight`, and
@@ -192,6 +199,16 @@ theorem weylKernel_eq_dotProduct_gramMatrix_mulVec (hμ : μ.colLen 0 ≤ n)
     vecMul_transpose]
   simp only [← tensorEmbedding_mulVec_evalVector_apply hμ, dotProduct]
 
+/-- **The star-Gram pairing of evaluation vectors**: over a commutative star ring,
+`star ev_x ⬝ᵥ (G *ᵥ ev_y)` is the Weyl kernel `K(conj x, y)`, with `conj` applied entrywise. -/
+theorem star_evalVector_dotProduct_gramMatrix_mulVec_eq_weylKernel [StarRing R]
+    (hμ : μ.colLen 0 ≤ n) (x y : Matrix (Fin N) (Fin n) R) :
+    star (evalVector μ hμ x) ⬝ᵥ (gramMatrix R N μ *ᵥ evalVector μ hμ y) =
+      weylKernel μ hμ (x.map (starRingEnd R)) y := by
+  rw [weylKernel_eq_dotProduct_gramMatrix_mulVec, evalVector_map]
+  -- Star on a function is pointwise application of `starRingEnd`.
+  rfl
+
 /-- **Uniqueness of the Gram matrix.** Over an infinite integral domain, for instance `ℤ`, the
 Gram matrix is the only matrix `A` with `K(x, y) = ev_x ⬝ᵥ (A *ᵥ ev_y)` for all `N × n` matrices
 `x` and `y`: the evaluation vectors span the Weyl module over the field of fractions. -/
@@ -214,6 +231,13 @@ theorem posDef_gramMatrix [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R]
     (h : ∀ x : R, x ≠ 0 → 0 < star x * x) : (gramMatrix R N μ).PosDef := by
   rw [gramMatrix_def, ← conjTranspose_tensorEmbedding]
   exact PosDef.conjTranspose_mul_self_of_star_mul_self_pos h _ tensorEmbedding_mulVec_injective
+
+/-- The Gram matrix is positive semidefinite over every commutative star-ordered ring
+(in particular over `ℝ` and `ℂ`). -/
+theorem posSemidef_gramMatrix [PartialOrder R] [StarRing R] [StarOrderedRing R] :
+    (gramMatrix R N μ).PosSemidef := by
+  rw [gramMatrix_def, ← conjTranspose_tensorEmbedding]
+  exact posSemidef_conjTranspose_mul_self _
 
 /-- Over `ℂ`, the Gram pairing `star w ⬝ᵥ G_μ *ᵥ w` equals the sum of squared norms of the entries
 of `tensorEmbedding ℂ N μ *ᵥ w`. -/
@@ -363,6 +387,15 @@ theorem det_gramMatrix_ne_zero [CharZero R] (N : ℕ) (μ : YoungDiagram)
     rw [det_gramMatrix_eq_intCast, hdet, Int.cast_zero]
   rw [det_gramMatrix_eq_intCast]
   exact Int.cast_ne_zero.mpr hZ
+
+/-- Over any torsion-free commutative ring, the determinant of `gramMatrix R N μ` is a
+non-zero-divisor. -/
+theorem det_gramMatrix_mem_nonZeroDivisors [IsAddTorsionFree R] (N : ℕ) (μ : YoungDiagram)
+    [DecidableEq (BoundedSSYT N μ)] : (gramMatrix R N μ).det ∈ nonZeroDivisors R := by
+  rw [mem_nonZeroDivisors_iff_left]
+  intro x hx
+  rw [det_gramMatrix_eq_intCast, ← zsmul_eq_mul] at hx
+  exact (IsAddTorsionFree.zsmul_eq_zero_iff_right (det_gramMatrix_ne_zero N μ)).mp hx
 
 /-- The Gram matrix `gramMatrix R N μ` is symmetric. -/
 theorem isSymm_gramMatrix : (gramMatrix R N μ).IsSymm := by

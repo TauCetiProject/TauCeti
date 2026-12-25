@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Crystal.StringReflection
+public import TauCeti.RepresentationTheory.Crystal.String.Reflection
 public import TauCeti.RepresentationTheory.Crystal.Tensor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Invariant
 
@@ -50,7 +50,7 @@ theorem coeff_formalCharacter (μ : X) :
     c.formalCharacter.coeff μ = (Nat.card {x : B // c.wt x = μ} : ℤ) := by
   classical
   simp [formalCharacter_def, AddMonoidAlgebra.coeff_sum,
-    Finsupp.single_apply, Nat.card_eq_fintype_card, Fintype.card_subtype]
+    Finsupp.single_apply, eq_comm, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 /-- Each coefficient of the formal character is unchanged when its weight is reflected by a
 simple reflection. -/

@@ -81,7 +81,7 @@ theorem IsPrimitive.LFunction_ne_zero_and_logDeriv_eq_of_re_nonpos {N : ℕ} [Ne
     have hcont (η : DirichletCharacter ℂ N) (hp : η.IsPrimitive) (hnp : η ≠ 1) (z : ℂ) :
         ContinuousAt (dirichletData η hp).completed z :=
       ((dirichletData_hasMeromorphicContinuation η hp).analyticAt z
-        (by rw [dirichletData_polarOrder_eq_zero η hp hnp, Finsupp.zero_apply])).continuousAt
+        (by rw [dirichletData_polarOrder_eq_zero η hp hnp, zero_apply])).continuousAt
     have hd := hcont χ⁻¹ hχ.inv hinv (1 - s)
     rw [← dirichletData_dual χ hχ] at hd
     have hf := (dirichletData_hasFunctionalEquation χ hχ).logDeriv_eq (hcont χ hχ hne s) hd

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # Gradings of a Gram matrix
@@ -37,15 +38,26 @@ those of `TauCeti.gradedStringGram m N`.
 
 * `Matrix.Grading J X m N c`: the gradings of `J` by `(X, m, N, c)`.
 * `Matrix.Grading.grade`, `Matrix.Grading.shift`: the grade of an index and the shift.
+* `Matrix.Grading.stringMap`: the string map between two gradings with strings of lengths `m + 1`
+  and `m`.
 * `Matrix.Grading.stringIncl`: the matrix of the string inclusion, with columns the `e_a`.
 * `Matrix.Grading.map`: the image of a grading under a ring homomorphism.
 * `Matrix.Grading.unitaryGroupEquiv`: `U(J)` read in the coordinates of the grading, as the
   unitary group of the graded Gram matrix.
+* `TauCeti.splitGramGrading`: the canonical grading of `splitGram ϱ (middleGram N)` by
+  `(X, 2ϱ + 1, N, 0)` along `(gradedSplitEquiv X ϱ).symm`.
 
 ## Main results
 
-* `Matrix.Grading.gram_apply_eq_zero_of_grade_add_ne_zero`: `J` pairs only opposite grades.
+* `Matrix.Grading.gram_apply_eq_zero_of_grade_add_ne_zero`,
+  `Matrix.Grading.inv_gram_apply_eq_zero_of_grade_add_ne_zero`: `J` and `J⁻¹` pair only opposite
+  grades.
 * `Matrix.Grading.raisesDegree_shift`: the shift raises the grade by at least `-2`.
+* `Matrix.Grading.trace_gradedShift_mul_submatrix`: the trace of the shift times a matrix, computed
+  in the coordinates of the grading.
+* `Matrix.Grading.formAdjoint_stringMap_mul_stringMap`,
+  `Matrix.Grading.stringMap_mul_formAdjoint_stringMap`: `T†T` and `TT†`, for the string map `T`, are
+  the shifts of its source and of its target.
 * `Matrix.Grading.gram_mul_apply_symm_inl`: the rows of `J` at `X` are those of the identity.
 * `Matrix.Grading.transpose_stringIncl_mul`: multiplying by the transpose of the string inclusion
   takes the rows on the string.
@@ -63,7 +75,8 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `grh/src/Lib/Weil/Periods/Grading.lean`, declarations `New.Grading`, `New.Grading.gradeOf`,
 `New.Grading.gradeOf_inl`, `New.Grading.gradeOf_inr`, `New.Grading.shift`. Here a grading is one
 of a matrix rather than of a hermitian space, the identification runs from `ι` to `X ⊕ Fin m`, and
-`N` and `c` are parameters.
+`N` and `c` are parameters. `Matrix.Grading.stringMap` follows `New.Grading.stringMap` in the same
+file.
 -/
 
 public section
@@ -107,6 +120,11 @@ theorem gram_apply (i j : ι) : J i j = gradedGram X m N (Y.indexEquiv i) (Y.ind
   ext a b
   simp [Y.gram_apply]
 
+include Y in
+/-- If `J` is hermitian, so is the graded Gram matrix. -/
+theorem isHermitian_gradedGram [Star R] (hJ : J.IsHermitian) : (gradedGram X m N).IsHermitian :=
+  Y.submatrix_gram ▸ hJ.submatrix _
+
 /-- The **grade** of an index: `0` on `X` and `m - 1 - 2a` on the string vector `e_a`. -/
 def grade : ι → ℤ :=
   gradedGrade X m ∘ Y.indexEquiv
@@ -143,6 +161,21 @@ def stringIncl : Matrix ι (Fin m) R :=
 
 end Basic
 
+section Inverse
+
+variable [CommRing R] [Fintype ι] [DecidableEq ι] {J : Matrix ι ι R} {N c : R}
+  (Y : J.Grading X m N c)
+
+/-- **`J⁻¹` pairs only opposite grades.** -/
+theorem inv_gram_apply_eq_zero_of_grade_add_ne_zero {i j : ι}
+    (h : Y.grade i + Y.grade j ≠ 0) : J⁻¹ i j = 0 := by
+  -- `X` is finite, as it embeds in `ι`
+  let : Fintype X := @Fintype.sumLeft X (Fin m) (Fintype.ofEquiv ι Y.indexEquiv)
+  rw [Y.gram_eq, inv_submatrix_equiv]
+  exact inv_gradedGram_apply_eq_zero_of_add_ne_zero (by simpa [grade_def] using h)
+
+end Inverse
+
 /-! ### The shift -/
 
 section Shift
@@ -161,6 +194,13 @@ theorem shift_def : Y.shift = (gradedShift X m N c).submatrix Y.indexEquiv Y.ind
 @[simp] theorem submatrix_shift :
     Y.shift.submatrix Y.indexEquiv.symm Y.indexEquiv.symm = gradedShift X m N c := by
   rw [shift_def, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
+
+/-- **The trace against the shift in the coordinates of the grading**: reading a matrix `A` along
+the identification does not change the trace of its product with the shift. -/
+theorem trace_gradedShift_mul_submatrix [Fintype ι] [Fintype X] (A : Matrix ι ι R) :
+    (gradedShift X m N c * A.submatrix Y.indexEquiv.symm Y.indexEquiv.symm).trace =
+      (Y.shift * A).trace := by
+  rw [← Y.submatrix_shift, submatrix_mul_equiv, ← reindex_apply, trace_reindex_self]
 
 /-- **The shift raises the grade by at least `-2`**: it maps `e_a` to a multiple of `e_{a+1}`. -/
 theorem raisesDegree_shift : RaisesDegree Y.grade (-2) Y.shift :=
@@ -262,6 +302,72 @@ end NonAssocRing
     (Y : J.Grading X m N c) (f : R →+* S) : (Y.map f).shift = Y.shift.map f := by
   rw [shift_def, shift_def, map_indexEquiv, ← submatrix_map, gradedShift_map]
 
+/-! ### The string map of two gradings -/
+
+section StringMap
+
+variable {R ι ι' X X' : Type*} [DecidableEq X] [DecidableEq X'] {m : ℕ}
+
+section Ring
+
+variable [Ring R] {J : Matrix ι ι R} {J' : Matrix ι' ι' R} {N c : R}
+  (Y : J.Grading X (m + 1) N c) (Y' : J'.Grading X' m N c)
+
+/-- The **string map** of a grading `Y` with string `e₀, …, e_m` and a grading `Y'` with string
+`e'₀, …, e'_{m-1}`, for the same constants: `stringMap X X' m N c` read along the two
+identifications. It maps `e_a` to a multiple of `e'_a` for `a < m`, and kills `e_m` and `X`. -/
+def stringMap : Matrix ι' ι R :=
+  (TauCeti.stringMap X X' m N c).submatrix Y'.indexEquiv Y.indexEquiv
+
+/-- The string map is `TauCeti.stringMap X X' m N c` transported along the identifications. -/
+theorem stringMap_def : Y.stringMap Y' =
+    (TauCeti.stringMap X X' m N c).submatrix Y'.indexEquiv Y.indexEquiv := (rfl)
+
+/-- Read along the identifications, the string map is `TauCeti.stringMap X X' m N c`. -/
+@[simp] theorem submatrix_stringMap :
+    (Y.stringMap Y').submatrix Y'.indexEquiv.symm Y.indexEquiv.symm =
+      TauCeti.stringMap X X' m N c := by
+  simp [stringMap_def]
+
+/-- The string map of the images of two gradings is the image of the string map. -/
+@[simp] theorem stringMap_map {S : Type*} [Ring S] (f : R →+* S) :
+    (Y.map f).stringMap (Y'.map f) = (Y.stringMap Y').map f := by
+  rw [stringMap_def, stringMap_def, map_indexEquiv, map_indexEquiv, ← submatrix_map,
+    TauCeti.stringMap_map]
+
+end Ring
+
+variable [CommRing R] [StarRing R] [Fintype ι] [DecidableEq ι] [Fintype ι']
+  {J : Matrix ι ι R} {J' : Matrix ι' ι' R} {N c : R}
+  (Y : J.Grading X (m + 1) N c) (Y' : J'.Grading X' m N c)
+
+/-- The form adjoint of the string map is that of `TauCeti.stringMap X X' m N c`, read along the
+identifications. -/
+private theorem formAdjoint_stringMap [Fintype X] [Fintype X'] : formAdjoint J J' (Y.stringMap Y') =
+    (formAdjoint (gradedGram X (m + 1) N) (gradedGram X' m N)
+      (TauCeti.stringMap X X' m N c)).submatrix Y.indexEquiv Y'.indexEquiv := by
+  rw [← formAdjoint_submatrix_equiv, ← Y.gram_eq, ← Y'.gram_eq, stringMap_def]
+
+/-- **`T†T = 𝔢`**: the form adjoint of the string map composed with the string map is the shift of
+the source. -/
+theorem formAdjoint_stringMap_mul_stringMap (hN : IsUnit N) (hN' : star N = N)
+    (hc : star c = c) : formAdjoint J J' (Y.stringMap Y') * Y.stringMap Y' = Y.shift := by
+  -- `X` and `X'` are finite, as they embed in `ι` and `ι'`
+  let : Fintype X := @Fintype.sumLeft X (Fin (m + 1)) (Fintype.ofEquiv ι Y.indexEquiv)
+  let : Fintype X' := @Fintype.sumLeft X' (Fin m) (Fintype.ofEquiv ι' Y'.indexEquiv)
+  rw [formAdjoint_stringMap, stringMap_def, submatrix_mul_equiv,
+    TauCeti.formAdjoint_stringMap_mul_stringMap hN hN' hc, shift_def]
+
+/-- **`TT† = 𝔢'`**: the string map composed with its form adjoint is the shift of the target. -/
+theorem stringMap_mul_formAdjoint_stringMap (hN : IsUnit N) (hN' : star N = N)
+    (hc : star c = c) : Y.stringMap Y' * formAdjoint J J' (Y.stringMap Y') = Y'.shift := by
+  let : Fintype X := @Fintype.sumLeft X (Fin (m + 1)) (Fintype.ofEquiv ι Y.indexEquiv)
+  let : Fintype X' := @Fintype.sumLeft X' (Fin m) (Fintype.ofEquiv ι' Y'.indexEquiv)
+  rw [formAdjoint_stringMap, stringMap_def, submatrix_mul_equiv,
+    TauCeti.stringMap_mul_formAdjoint_stringMap hN hN' hc, shift_def]
+
+end StringMap
+
 /-! ### The unitary group in the coordinates of a grading -/
 
 section Unitary
@@ -294,3 +400,22 @@ end Unitary
 end Grading
 
 end Matrix
+
+namespace TauCeti
+
+/-- For an odd string length `2 * ϱ + 1`, the split Gram matrix
+`splitGram ϱ (middleGram (κ := X) N)` carries a canonical grading by `(X, 2 * ϱ + 1, N, 0)` along
+`(gradedSplitEquiv X ϱ).symm`. -/
+def splitGramGrading {R : Type*} [Zero R] [One R] [Neg R] (X : Type*) [DecidableEq X] (ϱ : ℕ)
+    (N : R) :
+    (splitGram ϱ (middleGram (κ := X) N)).Grading X (2 * ϱ + 1) N 0 where
+  indexEquiv := (gradedSplitEquiv X ϱ).symm
+  gram_eq := by
+    rw [← reindex_gradedGram (R := R) (X := X) ϱ N, Matrix.reindex_apply]
+
+/-- The index identification of `splitGramGrading` is `(gradedSplitEquiv X ϱ).symm`. -/
+@[simp] theorem splitGramGrading_indexEquiv {R : Type*} [Zero R] [One R] [Neg R]
+    (X : Type*) [DecidableEq X] (ϱ : ℕ) (N : R) :
+    (splitGramGrading X ϱ N).indexEquiv = (gradedSplitEquiv X ϱ).symm := (rfl)
+
+end TauCeti

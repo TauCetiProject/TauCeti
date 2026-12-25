@@ -79,7 +79,7 @@ theorem pullback_sub_pullback {f g : M → N} (hf : ContMDiff I J ∞ f) (hg : C
   rw [ChainComplex.prev] at hcyc
   simp only [ModuleCat.hom_sub, LinearMap.sub_apply, ModuleCat.hom_comp, LinearMap.comp_apply]
     at hcyc
-  rw [AddSubgroup.coe_sub, AddMonoidHom.sub_apply, pullback_apply, pullback_apply, ofForm_apply,
+  rw [AddSubgroup.coe_sub, sub_apply, pullback_apply, pullback_apply, ofForm_apply,
     ← neg_sub, ← map_sub, hcyc, apply_toCycles,
     integrationCochain_smoothSingularChainHomotopyOfRealProd_hom_iCycles hF h₀ h₁
       ((curvature χ).isSmoothForm.of_le (by simp))

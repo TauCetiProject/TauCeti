@@ -94,7 +94,7 @@ private lemma sheafHomOfLE_mul_comp_unit :
   intro V hV hVU
   rw [← Scheme.Modules.Hom.naturality_apply]
   simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
-  simp only [Scheme.Modules.Hom.zero_app, AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply, map_zero]
+  simp only [Scheme.Modules.Hom.zero_app, AddCommGrpCat.hom_zero, zero_apply, map_zero]
   rw [← Scheme.Hom.pullbackSections_apply]
   apply (I.pullbackSections_sheaf_eq_zero_iff_of_isAffineOpen J ⟨V, hV⟩ _).2
   rw [sheafι_app_sheafHomOfLE_app]

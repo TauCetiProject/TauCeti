@@ -5,10 +5,9 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Isogeny
+public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Semisimple.Basic
-public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Center
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Center.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.CentralIsogeny.Isomorphism
 
 /-!
@@ -22,7 +21,7 @@ center can be nonreduced.
 
 The construction applies `centerQuotientIsoOfIsCentralIsogeny` to the central isogeny
 proved in `SpecialLinear.CentralIsogeny` and the centerless target from
-`ProjectiveGeneralLinear.Center`. Specializing the faithfully-flat quotient universal property
+`ProjectiveGeneralLinear.Center.Basic`. Specializing the faithfully-flat quotient universal property
 (`CommHopfAlgCat.existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat`) shows that an
 affine-group morphism out of `SLₙ` factors uniquely through `SLₙ ⟶ PGLₙ` iff its scheme-theoretic
 kernel contains `Z(SLₙ)` (`existsUnique_comp_conjugationMap_iff`).
@@ -47,9 +46,8 @@ of the represented center quotient of `SLₙ`. -/
 noncomputable def specialLinearCenterQuotientIso :
     coordinateHopfAlgebra n k ≅
       (SpecialLinear.finiteTypeCoordinateHopfAlgebra k n).centerQuotient.obj := by
-  let hSL := SpecialLinear.semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n
   let e := eqToIso (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj k n).symm
-  exact hSL.centerQuotientIsoOfIsCentralIsogeny
+  exact FiniteTypeCommHopfAlgCat.centerQuotientIsoOfIsCentralIsogeny
     (SpecialLinear.conjugationMap n k ≫ e.hom)
     (by
       rw [CommHopfAlgCat.isCentralIsogeny_iff_isCentralIsogeny_hopfSpec_map]

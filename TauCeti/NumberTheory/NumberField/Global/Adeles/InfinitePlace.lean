@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.NumberField.InfiniteAdeleRing
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
+import TauCeti.Data.Matrix.Basic
 
 /-!
 # The infinite adeles read in `ℂ` at an infinite place
@@ -17,13 +20,15 @@ completion `K_w`, which embeds isometrically in `ℂ`. This file names the resul
 homomorphism `K_∞ → ℂ` (`TauCeti.infiniteAdeleToComplex`). On the diagonal copy of `K` it is the
 embedding of `w`, and when every infinite place is complex the components read in `ℂ` give a
 homeomorphism `K_∞ ≃ ∏_w ℂ` (`TauCeti.infiniteAdeleHomeomorphPi`), the totally complex analogue
-of `NumberField.InfiniteAdeleRing.homeomorphMixedSpace`.
+of `NumberField.InfiniteAdeleRing.homeomorphMixedSpace`. A real number `a` gives the infinite
+adele with component `a` at every infinite place (`TauCeti.infiniteAdeleOfReal`).
 
 ## Main definitions
 
 * `TauCeti.infiniteAdeleToComplex K w`: the ring homomorphism `K_∞ → ℂ` at an infinite place `w`.
 * `TauCeti.infiniteAdeleHomeomorphPi K`: the homeomorphism `K_∞ ≃ ∏_w ℂ` of a totally complex
   field.
+* `TauCeti.infiniteAdeleOfReal K`: the ring homomorphism `ℝ → K_∞` onto the real infinite adeles.
 
 ## Main results
 
@@ -33,6 +38,9 @@ of `NumberField.InfiniteAdeleRing.homeomorphMixedSpace`.
   `ℂ` at the infinite places.
 * `Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_symm`: the matrix over `K_∞`
   with prescribed complex matrices at the infinite places has those images.
+* `Matrix.GeneralLinearGroup.exists_map_infiniteAdeleToComplex_eq`: for a totally complex `K`,
+  invertible complex matrices, one for each infinite place, are the images of an invertible matrix
+  over `K_∞`.
 -/
 
 public section
@@ -80,11 +88,52 @@ theorem _root_.Matrix.ext_map_infiniteAdeleToComplex {m n : Type*}
     {M N : Matrix m n (InfiniteAdeleRing K)}
     (h : ∀ w, M.map (infiniteAdeleToComplex K w) = N.map (infiniteAdeleToComplex K w)) :
     M = N :=
-  Matrix.ext fun i j ↦ funext fun w ↦
-    (InfinitePlace.Completion.isometry_extensionEmbedding w).injective <| by
-      simpa only [map_apply, infiniteAdeleToComplex_apply] using congr_fun₂ (h w) i j
+  Matrix.ext_of_map_injective_family (fun w ↦ infiniteAdeleToComplex K w)
+    (fun _ _ hab ↦ funext fun w ↦
+      (InfinitePlace.Completion.isometry_extensionEmbedding w).injective (congr_fun hab w)) h
 
 end ToComplex
+
+section OfReal
+
+variable (K : Type*) [Field K]
+
+/-- The **real infinite adeles**: the ring homomorphism sending a real number `a` to the infinite
+adele with component `a` at every infinite place. -/
+def infiniteAdeleOfReal : ℝ →+* InfiniteAdeleRing K :=
+  RingHom.pi fun w ↦ InfinitePlace.Completion.ofReal w
+
+variable {K}
+
+/-- The component of a real infinite adele at `w` is the image of the real number in `K_w`. -/
+@[simp]
+theorem infiniteAdeleOfReal_apply (a : ℝ) (w : InfinitePlace K) :
+    infiniteAdeleOfReal K a w = InfinitePlace.Completion.ofReal w a :=
+  -- `RingHom.pi` evaluates componentwise.
+  (rfl)
+
+/-- Read in `ℂ` at any infinite place, the real infinite adele of `a` is `a`. Not a simp lemma:
+`simp` already proves it from `infiniteAdeleToComplex_apply` and `infiniteAdeleOfReal_apply`. -/
+theorem infiniteAdeleToComplex_infiniteAdeleOfReal (w : InfinitePlace K) (a : ℝ) :
+    infiniteAdeleToComplex K w (infiniteAdeleOfReal K a) = a := by
+  rw [infiniteAdeleToComplex_apply, infiniteAdeleOfReal_apply,
+    InfinitePlace.Completion.extensionEmbedding_ofReal]
+
+/-- **An infinite adele is the real infinite adele of `a`** exactly when each of its components,
+read in `ℂ`, is `a`. -/
+theorem eq_infiniteAdeleOfReal_iff {z : InfiniteAdeleRing K} {a : ℝ} :
+    z = infiniteAdeleOfReal K a ↔ ∀ w, infiniteAdeleToComplex K w z = a := by
+  refine ⟨fun h w ↦ by rw [h, infiniteAdeleToComplex_infiniteAdeleOfReal],
+    fun h ↦ funext fun w ↦ ?_⟩
+  rw [infiniteAdeleOfReal_apply, InfinitePlace.Completion.eq_ofReal_iff,
+    ← infiniteAdeleToComplex_apply, h]
+
+/-- The real infinite adeles depend continuously on the real number. -/
+@[continuity, fun_prop]
+theorem continuous_infiniteAdeleOfReal : Continuous (infiniteAdeleOfReal K) :=
+  continuous_pi fun w ↦ InfinitePlace.Completion.continuous_ofReal w
+
+end OfReal
 
 section TotallyComplex
 
@@ -122,6 +171,20 @@ theorem _root_.Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_sy
       (infiniteAdeleToComplex K w) = M w := by
   ext i j
   simp
+
+/-- For a totally complex field `K`, a family of invertible complex matrices, one for each infinite
+place, is the family of components of an invertible matrix over `K_∞`. -/
+theorem _root_.Matrix.GeneralLinearGroup.exists_map_infiniteAdeleToComplex_eq
+    {n : Type*} [Fintype n] [DecidableEq n] (a : InfinitePlace K → GL n ℂ) :
+    ∃ g : GL n (InfiniteAdeleRing K),
+      ∀ w, (g : Matrix n n (InfiniteAdeleRing K)).map (infiniteAdeleToComplex K w) = a w := by
+  refine ⟨(GeneralLinearGroup.piEquiv (n := n) fun w : InfinitePlace K ↦ w.Completion).symm
+    fun w ↦ (GeneralLinearGroup.mapEquiv n (InfinitePlace.Completion.ringEquivComplexOfIsComplex
+      (IsTotallyComplex.isComplex w))).symm (a w), fun w ↦ ?_⟩
+  ext i j
+  rw [Matrix.map_apply, infiniteAdeleToComplex_apply,
+    ← InfinitePlace.Completion.ringEquivComplexOfIsComplex_apply (IsTotallyComplex.isComplex w)]
+  simp [GeneralLinearGroup.piEquiv_symm_apply]
 
 end TotallyComplex
 

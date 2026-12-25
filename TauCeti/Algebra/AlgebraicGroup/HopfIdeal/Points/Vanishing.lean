@@ -30,8 +30,13 @@ commutator. The trivial point subgroup generates the trivial closed subgroup.
 ## Main declarations
 
 * `TauCeti.HopfIdeal.vanishingIdeal`: the Hopf ideal of functions vanishing on a point subgroup.
+* `TauCeti.HopfIdeal.mem_vanishingIdeal_zpowers_iff`: the functions vanishing on the closure of
+  the powers of a point are those vanishing at every power.
 * `TauCeti.HopfIdeal.le_vanishingIdeal_iff`: its quotient is the smallest closed subgroup
   containing the point subgroup.
+* `TauCeti.HopfIdeal.le_quotientPointsSubgroup_vanishingIdeal` and
+  `TauCeti.HopfIdeal.vanishingIdeal_antitone`: the closure contains the original points, and
+  enlarging the subgroup decreases its ideal.
 * `TauCeti.HopfIdeal.commutator_quotientPointsSubgroup_vanishingIdeal_le`: commutators of
   closures lie in the closure of the commutator.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_vanishingIdeal_bot`: the closure of the trivial
@@ -115,6 +120,12 @@ theorem mem_vanishingIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) (x : H) :
     x ∈ vanishingIdeal S ↔ ∀ g : S, g.val.ofConv x = 0 :=
   mem_ofIdeal.trans (mem_pointKernelIdeal S x)
 
+/-- A function lies in the ideal of the Zariski closure of the powers of `γ` exactly when it
+vanishes at every power `γⁿ`, `n ∈ ℤ`. -/
+theorem mem_vanishingIdeal_zpowers_iff (γ : WithConv (H →ₐ[k] k)) (f : H) :
+    f ∈ vanishingIdeal (Subgroup.zpowers γ) ↔ ∀ n : ℤ, (γ ^ n).ofConv f = 0 :=
+  (mem_vanishingIdeal _ f).trans Subgroup.forall_zpowers
+
 /-- Evaluations at the original subgroup points separate the coordinate algebra of its closure. -/
 theorem eq_zero_of_forall_liftQuotientPoint_apply_eq_zero
     (S : Subgroup (WithConv (H →ₐ[k] k)))
@@ -167,6 +178,17 @@ theorem le_vanishingIdeal_iff (S : Subgroup (WithConv (H →ₐ[k] k))) (I : Hop
     intro g
     exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff
       (_root_.CommHopfAlgCat.of k H) I (CommAlgCat.of k k) g.val).mp (h g.property) x hx
+
+/-- A subgroup of rational points is contained in the rational points of its closure. -/
+theorem le_quotientPointsSubgroup_vanishingIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) :
+    S ≤ CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of k H)
+      (vanishingIdeal S) (CommAlgCat.of k k) :=
+  (le_vanishingIdeal_iff S _).mp le_rfl
+
+/-- Enlarging a subgroup of rational points decreases its vanishing ideal. -/
+theorem vanishingIdeal_antitone : Antitone (vanishingIdeal (k := k) (H := H)) :=
+  fun T S h ↦ (le_vanishingIdeal_iff T _).mpr
+    (h.trans (le_quotientPointsSubgroup_vanishingIdeal S))
 
 /-- Evaluating the coordinate commutator at the points `g` and `h` is the same as first
 contracting its left leg against `g` and then evaluating at `h`. -/

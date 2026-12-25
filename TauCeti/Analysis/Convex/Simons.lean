@@ -90,7 +90,7 @@ private lemma summable_partialMix {ν : ℕ → ℕ → ℝ} (hν : ∀ n, ν n 
 private lemma tailMix_mem_tailWeights {ν : ℕ → ℕ → ℝ} (hν : ∀ n, ν n ∈ tailWeights n)
     (n : ℕ) : tailMix ν n ∈ tailWeights n := by
   refine ⟨fun m ↦ tsum_nonneg fun i ↦ mul_nonneg (by positivity) ((hν _).1 m), fun m hm ↦ ?_,
-    hasSum_half_pow_succ.tsum_mul_of_hasSum_one (fun _ ↦ by positivity)
+    hasSum_half_pow_succ.tsum_mul_of_hasSum_one
       (fun i ↦ (hν (i + n)).1) fun i ↦ (hν (i + n)).2.2⟩
   refine (tsum_congr fun i ↦ ?_).trans tsum_zero
   rw [(hν (i + n)).2.1 m (by omega), mul_zero]
@@ -105,7 +105,7 @@ private lemma partialMix_add_smul_tailMix {ν : ℕ → ℕ → ℝ} (hν : ∀ 
     partialMix ν n + (1 / 2 : ℝ) ^ n • tailMix ν n = tailMix ν 0 := by
   -- The columns of the mixture of the weights from index `n` on are summable.
   have hcol (n m : ℕ) : Summable fun i ↦ (1 / 2 : ℝ) ^ (i + 1) * ν (i + n) m :=
-    (hasSum_half_pow_succ.summable.prod_mul_of_hasSum_one (fun _ ↦ by positivity)
+    (hasSum_half_pow_succ.summable.prod_mul_of_hasSum_one
       (fun i ↦ (hν (i + n)).1) fun i ↦ (hν (i + n)).2.2).prod_symm.prod_factor m
   funext m
   have hcol₀ : Summable fun i ↦ (1 / 2 : ℝ) ^ (i + 1) * ν i m := by simpa using hcol 0 m
@@ -142,10 +142,10 @@ private lemma comb_add_smul {s ν : ℕ → ℝ} (hs : Summable s) (hν : Summab
     (hν.mul_of_abs_le (hM · b)).tsum_mul_left]
 
 /-- The combination of a mixture of σ-convex weights is the mixture of the combinations. -/
-private lemma comb_mix {a : ℕ → ℝ} {A : ℝ} (ha0 : ∀ i, 0 ≤ a i) (ha : HasSum a A)
+private lemma comb_mix {a : ℕ → ℝ} {A : ℝ} (ha : HasSum a A)
     {ν : ℕ → ℕ → ℝ} (hν0 : ∀ i m, 0 ≤ ν i m) (hν : ∀ i, HasSum (ν i) 1) (b : β) :
     comb x (fun m ↦ ∑' i, a i * ν i m) b = ∑' i, a i * comb x (ν i) b := by
-  have hh := ha.summable.prod_mul_of_hasSum_one ha0 hν0 hν
+  have hh := ha.summable.prod_mul_of_hasSum_one hν0 hν
   have hcol (m : ℕ) : Summable fun i ↦ a i * ν i m := hh.prod_symm.prod_factor m
   set f : ℕ → ℕ → ℝ := fun i m ↦ a i * ν i m * x m b
   have hf : Summable (Function.uncurry f) := hh.mul_of_abs_le fun p ↦ hM p.2 b
@@ -221,7 +221,7 @@ private lemma comb_tailMix_zero {ν : ℕ → ℕ → ℝ} (hν : ∀ n, ν n �
     funext m
     simp only [tailMix, add_zero]
   rw [h]
-  exact comb_mix hM (fun _ ↦ by positivity) hasSum_half_pow_succ (fun i ↦ (hν i).1)
+  exact comb_mix hM hasSum_half_pow_succ (fun i ↦ (hν i).1)
     (fun i ↦ (hν i).2.2) b
 
 private lemma comb_partialMix {ν : ℕ → ℕ → ℝ} (hν : ∀ n, ν n ∈ tailWeights n)
@@ -357,5 +357,30 @@ theorem exists_frequently_sub_lt_of_isMaxOn_tsum {s : Set β} {x : ℕ → β �
       ⟨⟨b, hb⟩, fun b' _ ↦ hbmax b'.property⟩)
     (fun w hw0 hw ↦ (hc w hw0 hw).elim fun b ⟨hb, hcb⟩ ↦ ⟨⟨b, hb⟩, hcb⟩) hε
   exact ⟨b, b.property, hb⟩
+
+/-- At a maximizer, a countable convex combination of triangular rows is at least the
+common lower bound on and above the diagonal. -/
+theorem le_tsum_of_isMaxOn_triangular {s : Set β} {x : ℕ → β}
+    {f : ℕ → β → ℝ} {M θ : ℝ} (hx : ∀ j, x j ∈ s) (hle : ∀ i j, i ≤ j → θ ≤ f i (x j))
+    (hb : ∀ i j, |f i (x j)| ≤ M) {w : ℕ → ℝ} (hw₀ : ∀ i, 0 ≤ w i)
+    (hw : HasSum w 1) {a : β} (ha : IsMaxOn (fun y ↦ ∑' i, w i * f i y) s a) :
+    θ ≤ ∑' i, w i * f i a := by
+  -- Shift by M so the tail beyond each finite triangle is nonnegative.
+  have ht := hw.tendsto_sum_nat.mul_const (θ + M)
+  rw [one_mul] at ht
+  apply le_of_add_le_add_right (a := M)
+  refine le_of_tendsto ht (Eventually.of_forall fun j ↦ ?_)
+  have hs := (hw.summable.mul_of_abs_le (fun i ↦ hb i j)).hasSum.add (hw.mul_right M)
+  rw [one_mul] at hs
+  refine le_trans ?_ (add_le_add_left (ha (hx j)) M)
+  rw [Finset.sum_mul]
+  refine le_trans (Finset.sum_le_sum ?_) (sum_le_hasSum (Finset.range j) ?_ hs)
+  · intro i hi
+    rw [← mul_add]
+    exact mul_le_mul_of_nonneg_left
+      (add_le_add_left (hle i j (Finset.mem_range.mp hi).le) _) (hw₀ i)
+  · intro i _
+    rw [← mul_add]
+    exact mul_nonneg (hw₀ i) (neg_le_iff_add_nonneg.mp (abs_le.mp (hb i j)).1)
 
 end TauCeti

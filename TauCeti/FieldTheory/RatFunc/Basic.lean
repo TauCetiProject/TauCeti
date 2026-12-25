@@ -17,7 +17,15 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
 
 ## Main results
 
+* `TauCeti.RatFunc.algebraMap_comp_eq_aeval`: polynomial composition in `K(X)` is evaluation.
+* `TauCeti.RatFunc.natDegree_eq_zero_of_algebraMap_eq_C`: a polynomial whose image in `K(X)`
+  is constant has natural degree zero.
+* `TauCeti.RatFunc.eq_zero_and_eq_zero_of_C_eq_mul_C`: a nonconstant rational function and
+  `1` are linearly independent over the constant field.
 * `TauCeti.RatFunc.X_sub_C_ne_zero`: `X - a` is nonzero in `K(X)`.
+* `TauCeti.RatFunc.X_pow_sub_X_ne_zero`: `X ^ n - X` is nonzero in `K(X)` for `1 < n`.
+* `TauCeti.RatFunc.X_add_natCast_ne_zero`, `TauCeti.RatFunc.X_add_one_ne_zero` and
+  `TauCeti.RatFunc.X_sub_one_ne_zero`: `X + n`, `X + 1` and `X - 1` are nonzero in `K(X)`.
 * `TauCeti.RatFunc.algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero`: `c X ^ a (X - 1) ^ b` is
   nonzero in `K(X)` for `c ≠ 0`.
 * `TauCeti.RatFunc.polyUnit`: a nonzero polynomial as a unit of `K(X)`.
@@ -36,17 +44,60 @@ namespace TauCeti.RatFunc
 
 open _root_.RatFunc
 
+/-- A rational function that is not constant is linearly independent of `1` over the constants. -/
+theorem eq_zero_and_eq_zero_of_C_eq_mul_C {F : Type*} [Field F] {g : RatFunc F}
+    (hg : ¬∃ c, g = C c) {a b : F}
+    (h : C a = g * C b) : a = 0 ∧ b = 0 := by
+  have hb : b = 0 := by
+    by_contra hb
+    exact hg ⟨a / b, by rw [map_div₀, h, mul_div_cancel_right₀ _ ((_root_.map_ne_zero C).mpr hb)]⟩
+  simpa [hb] using h
+
 variable {K : Type*} [CommRing K] [IsDomain K]
+
+section
+
+open Polynomial hiding C X
+
+/-- The image of `g ∘ f` in `K(X)` is the value of `g` at the image of `f`. -/
+theorem algebraMap_comp_eq_aeval (g f : K[X]) :
+    algebraMap K[X] (RatFunc K) (g.comp f) = aeval (algebraMap K[X] (RatFunc K) f) g := by
+  rw [aeval_algebraMap_apply, comp_eq_aeval]
+
+/-- A polynomial that is constant as a rational function has degree `0`. -/
+theorem natDegree_eq_zero_of_algebraMap_eq_C {p : K[X]} {c : K}
+    (h : algebraMap K[X] (RatFunc K) p = C c) : p.natDegree = 0 := by
+  rw [← algebraMap_C, (algebraMap_injective K).eq_iff] at h
+  rw [h, natDegree_C]
+
+end
 
 /-- `X - a` is a nonzero element of `K(X)`. -/
 theorem X_sub_C_ne_zero (a : K) : (X - C a : RatFunc K) ≠ 0 := by
   simpa [algebraMap_X, algebraMap_C] using algebraMap_ne_zero (Polynomial.X_sub_C_ne_zero a)
 
+/-- For `1 < n`, the rational function `X ^ n - X` is nonzero. -/
+theorem X_pow_sub_X_ne_zero {n : ℕ} (hn : 1 < n) : (X ^ n - X : RatFunc K) ≠ 0 := by
+  simpa only [map_sub, map_pow, algebraMap_X] using
+    algebraMap_ne_zero (Polynomial.X_pow_sub_X_ne_zero (R := K) hn)
+
+/-- `X + n` is a nonzero element of `K(X)` for every natural number `n`. -/
+theorem X_add_natCast_ne_zero (n : ℕ) : X + (n : RatFunc K) ≠ 0 := by
+  simpa using X_sub_C_ne_zero (-n : K)
+
+/-- `X + 1` is a nonzero element of `K(X)`. -/
+theorem X_add_one_ne_zero : (X + 1 : RatFunc K) ≠ 0 := by
+  simpa using X_add_natCast_ne_zero (K := K) 1
+
+/-- `X - 1` is a nonzero element of `K(X)`. -/
+theorem X_sub_one_ne_zero : (X - 1 : RatFunc K) ≠ 0 := by
+  simpa using X_sub_C_ne_zero (1 : K)
+
 /-- `c X ^ a (X - 1) ^ b` is a nonzero element of `K(X)` for `c ≠ 0`. -/
 theorem algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero {c : K} (hc : c ≠ 0)
     (a b : ℤ) : algebraMap K (RatFunc K) c * X ^ a * (X - 1) ^ b ≠ 0 := by
   have hX : (X : RatFunc K) ≠ 0 := by simpa using X_sub_C_ne_zero (0 : K)
-  have hX1 : (X - 1 : RatFunc K) ≠ 0 := by simpa using X_sub_C_ne_zero (1 : K)
+  have hX1 : (X - 1 : RatFunc K) ≠ 0 := X_sub_one_ne_zero
   have hc' : algebraMap K (RatFunc K) c ≠ 0 := by simpa using C_injective.ne hc
   exact mul_ne_zero (mul_ne_zero hc' (zpow_ne_zero a hX)) (zpow_ne_zero b hX1)
 

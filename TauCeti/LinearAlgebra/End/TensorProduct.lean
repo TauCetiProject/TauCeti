@@ -31,8 +31,11 @@ one-sided tensor endomorphism acts componentwise.
   semisimple.
 * `IsNilpotent.tensorProduct_map_sub_one`: `TensorProduct.map f g - 1` is nilpotent when
   `f - 1` and `g - 1` are nilpotent.
+* `Module.End.exists_pow_apply_eq_zero_of_tmul`: an endomorphism of a tensor product is locally
+  nilpotent if every pure tensor is killed by one of its powers.
 * `Module.End.iSup_wordKer_lTensor_eq_top`: the family `1 ⊗ f i` is locally nilpotent when the
   family `f i` is.
+* `LinearMap.exists_pow_lTensor_sub_one_apply_eq_zero`: `1 ⊗ u` is locally unipotent when `u` is.
 -/
 
 public section
@@ -102,7 +105,7 @@ private theorem _root_.Module.End.isSemisimple_rTensor_of_free {N : Type*} [AddC
     LinearEquiv.ofAEval _ E₀' fun x ↦ by
       ext j
       simp only [E₀', LinearEquiv.trans_apply, Finsupp.mapRange.linearEquiv_apply,
-        Finsupp.mapRange_apply, Finsupp.smul_apply, Module.AEval'.X_smul_of,
+        Finsupp.mapRange_apply, smul_apply, Module.AEval'.X_smul_of,
         _root_.Module.End.smul_def]
       induction x using TensorProduct.inductionOn with
       | tmul v m => simp [E₀]
@@ -194,6 +197,24 @@ theorem _root_.Module.End.IsSemisimple.tensorProduct {f : _root_.Module.End K V}
 
 end PerfectField
 
+section LocallyNilpotent
+
+variable [CommSemiring K] [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W]
+
+/-- An endomorphism of a tensor product is locally nilpotent if every pure tensor is killed by one
+of its powers. -/
+theorem _root_.Module.End.exists_pow_apply_eq_zero_of_tmul {D : _root_.Module.End K (V ⊗[K] W)}
+    (hD : ∀ x y, ∃ n, (D ^ n) (x ⊗ₜ[K] y) = 0) (t : V ⊗[K] W) : ∃ n, (D ^ n) t = 0 := by
+  induction t using TensorProduct.inductionOn with
+  | tmul x y => exact hD x y
+  | add a b ha hb =>
+    obtain ⟨n, hn⟩ := ha
+    obtain ⟨m, hm⟩ := hb
+    exact ⟨max n m, by rw [map_add, Module.End.pow_map_zero_of_le (le_max_left n m) hn,
+      Module.End.pow_map_zero_of_le (le_max_right n m) hm, add_zero]⟩
+
+end LocallyNilpotent
+
 section WordKer
 
 variable [CommSemiring K] [AddCommMonoid V] [Module K V] {ι : Type*}
@@ -226,6 +247,25 @@ theorem _root_.Module.End.iSup_wordKer_lTensor_eq_top (W : Type*) [AddCommMonoid
   | add y z hy hz => exact Submodule.add_mem _ hy hz
 
 end WordKer
+
+section LocallyUnipotent
+
+variable [CommSemiring K] [AddCommGroup V] [Module K V]
+
+/-- **Local unipotence is preserved by tensoring.** If `u` is a locally unipotent endomorphism of
+`V`, then `1 ⊗ u` is a locally unipotent endomorphism of `W ⊗ V`. -/
+theorem _root_.LinearMap.exists_pow_lTensor_sub_one_apply_eq_zero (W : Type*) [AddCommGroup W]
+    [Module K W] {u : _root_.Module.End K V} (hu : ∀ x, ∃ n : ℕ, ((u - 1) ^ n) x = 0)
+    (z : W ⊗[K] V) : ∃ n : ℕ, ((u.lTensor W - 1 : _root_.Module.End K (W ⊗[K] V)) ^ n) z = 0 := by
+  have h := Module.End.iSup_wordKer_lTensor_eq_top W (f := fun _ : Unit ↦ u - 1)
+    ((Module.End.iSup_wordKer_eq_top_iff _).2 fun x ↦ (hu x).imp fun n hn ↦ by
+      rwa [Module.End.wordKer_const, LinearMap.mem_ker])
+  obtain ⟨n, hn⟩ := (Module.End.iSup_wordKer_eq_top_iff _).1 h z
+  refine ⟨n, ?_⟩
+  rwa [Module.End.wordKer_const, LinearMap.mem_ker, LinearMap.lTensor_sub,
+    _root_.Module.End.one_eq_id, LinearMap.lTensor_id, ← _root_.Module.End.one_eq_id] at hn
+
+end LocallyUnipotent
 
 end
 

@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Nat.Dist
 public import Mathlib.Data.Nat.ModEq
-public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.Data.Int.Order.Units
@@ -25,9 +24,6 @@ import TauCeti.Data.ZMod.Units
 A progression with positive step contains a positive odd term if either its initial
 term or its step is odd. The index can be chosen nonnegative. This is useful when a translation
 must fix a congruence class while also arranging the sign and parity of a matrix entry.
-
-When the initial term and the step are coprime, the progression also contains a term coprime to
-any prescribed nonzero integer `m`.
 
 For every non-unit `d`, the progression `1 + max |d| 2 * ℤ` avoids the multiples of `d`, so
 integers of arbitrarily large absolute value avoid them.
@@ -45,12 +41,12 @@ primes and short character sums*, Proposition 12.3.
 * `Int.progressionTerm`: the term at a nonnegative index.
 * `Int.progressionTerm_add_progressionTerm_of_add_eq`: index pairs with equal sums give term
   pairs with equal sums.
+* `Int.progressionTerm_mul_progressionTerm_sub_progressionTerm_mul_progressionTerm_of_add_eq`:
+  for such pairs, `tᵢ tₕ - tⱼ tₗ = (i h - j l) d²`.
 * `Int.sub_mul_progressionTerm_add_sub_mul_progressionTerm_add_sub_mul_progressionTerm_eq_zero`:
   the linear relation `(h - j) tᵢ + (i - h) tⱼ + (j - i) tₕ = 0` between any three terms.
 * `Int.exists_nat_add_mul_pos_odd`: a positive odd term at a nonnegative index.
 * `Int.not_dvd_one_add_max_abs_mul`: `d ∤ 1 + max |d| 2 * k` for a non-unit `d`.
-* `IsCoprime.exists_isCoprime_add_mul`: a progression `a + ℤ * b` with `a` and `b` coprime
-  contains a term coprime to any nonzero `m : ℤ`.
 * `Int.gcd_progressionTerm_dvd_dist`: in a primitive progression, the gcd of two terms
   divides the distance between their indices.
 * `Int.eq_of_dvd_progressionTerm_of_length_le`: a modulus at least the progression length
@@ -97,6 +93,17 @@ theorem progressionTerm_add_progressionTerm_of_add_eq_two_mul (n d : ℤ) {i j h
     n.progressionTerm d i + n.progressionTerm d h = 2 * n.progressionTerm d j := by
   rw [two_mul]
   exact progressionTerm_add_progressionTerm_of_add_eq n d (hs.trans (two_mul j))
+
+/-- Index pairs with equal sums give term products differing by the product difference of the
+indices times the square of the step: `tᵢ tₕ - tⱼ tₗ = (i h - j l) d²` when `i + h = j + l`. -/
+theorem progressionTerm_mul_progressionTerm_sub_progressionTerm_mul_progressionTerm_of_add_eq
+    (n d : ℤ) {i j h l : ℕ} (hs : i + h = j + l) :
+    n.progressionTerm d i * n.progressionTerm d h -
+        n.progressionTerm d j * n.progressionTerm d l =
+      ((i : ℤ) * h - j * l) * d ^ 2 := by
+  have hs' : (i : ℤ) + h = j + l := by exact_mod_cast hs
+  simp only [progressionTerm_def]
+  linear_combination n * d * hs'
 
 /-- Any three terms satisfy the linear relation `(h - j) tᵢ + (i - h) tⱼ + (j - i) tₕ = 0`. -/
 theorem sub_mul_progressionTerm_add_sub_mul_progressionTerm_add_sub_mul_progressionTerm_eq_zero
@@ -295,19 +302,3 @@ theorem abs_card_progressionDvdIndices_sub_div_lt {K : Type*} [Field K] [LinearO
 end progressionDvdIndices
 
 end Int
-
-/-- An arithmetic progression `a + ℤ * b` with coprime initial term `a` and step `b` contains a
-term coprime to any nonzero integer `m`. The hypothesis `m ≠ 0` is needed because at `m = 0`
-coprimality to `m` means `±1`, which `3 + 5 * ℤ` never attains. -/
-theorem IsCoprime.exists_isCoprime_add_mul {a b m : ℤ} (hab : IsCoprime a b) (hm : m ≠ 0) :
-    ∃ k : ℤ, IsCoprime (a + k * b) m := by
-  have : NeZero m.natAbs := ⟨Int.natAbs_ne_zero.mpr hm⟩
-  let u : (ZMod b.natAbs)ˣ :=
-    ZMod.unitOfIsCoprime a (hab.of_isCoprime_of_dvd_right Int.natAbs_dvd_self)
-  obtain ⟨t, ht_cop, ht_eq⟩ := ZMod.exists_isCoprime_mul_intCast_eq m.natAbs u
-  rw [ZMod.coe_unitOfIsCoprime] at ht_eq
-  obtain ⟨k, hk⟩ : b ∣ t - a := Int.natAbs_dvd.mp
-    ((ZMod.intCast_eq_intCast_iff_dvd_sub a t b.natAbs).mp ht_eq.symm)
-  have ht : a + k * b = t := by linarith
-  have hcop' : IsCoprime t ((m.natAbs : ℤ) * b.natAbs) := by simpa only [Nat.cast_mul] using ht_cop
-  exact ⟨k, ht ▸ hcop'.of_mul_right_left.of_isCoprime_of_dvd_right Int.dvd_natAbs_self⟩

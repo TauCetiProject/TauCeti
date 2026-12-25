@@ -13,6 +13,7 @@ import Mathlib.Algebra.MonoidAlgebra.Grading
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.RingTheory.GradedAlgebra.RingHom
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
 # Weighted homogeneity under substitution and evaluation
@@ -46,7 +47,8 @@ weight `n`; integer weights give Laurent polynomials. Specialising `T` to an
 element `t` with pairwise distinct powers multiplies the coefficient of each monomial by `t` to the
 power of its weight, so a polynomial that this substitution multiplies by `t ^ n` is weighted
 homogeneous of weight `n`. Conversely, scaling the coordinates `x i` of a point by `c ^ w i`
-scales the value of a polynomial of weight `n` by `c ^ n`.
+scales the value of a polynomial of weight `n` by `c ^ n`. Mapping the coefficients preserves
+weighted homogeneity, and an injective coefficient map also reflects it.
 
 Evaluating at a point is the substitution of constants. A weighted homogeneous polynomial of
 nonzero weight vanishes wherever its variables of nonzero weight vanish, and the value of one of
@@ -120,6 +122,8 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
   when the powers of `t` are pairwise distinct.
 * `MvPolynomial.IsWeightedHomogeneous.aeval_pow_mul`: multiplying each coordinate `x i` by
   `c ^ w i` multiplies the value of a polynomial of weight `m` by `c ^ m`.
+* `MvPolynomial.IsWeightedHomogeneous.map`, `MvPolynomial.isWeightedHomogeneous_map_iff`:
+  coefficient maps preserve weighted homogeneity, and injective ones reflect it.
 * `MvPolynomial.coeff_aeval_single`: for weights in an additive commutative monoid `M`, the
   coefficient of `T ^ n` in the substitution `X i ↦ x i * T ^ w i` into `A[M]` is the value at `x`
   of the weighted homogeneous component of weight `n`.
@@ -130,6 +134,9 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
   `X i ↦ X i * T ^ w i` is the weighted homogeneous component of weight `n`.
 * `MvPolynomial.IsWeightedHomogeneous.comp_weight`: an additive map of the weights preserves
   weighted homogeneity.
+* `MvPolynomial.IsWeightedHomogeneous.const_mul_weight`,
+  `MvPolynomial.IsWeightedHomogeneous.mul_const_weight`: multiplying all weights and the weight by
+  a constant on the left or on the right preserves weighted homogeneity.
 * `MvPolynomial.IsHomogeneous.isWeightedHomogeneous_const`: a homogeneous polynomial of degree `k`
   has weight `k • c` when every variable has weight `c`.
 * `MvPolynomial.IsWeightedHomogeneous.eval₂_eq_zero`: a polynomial of nonzero weight vanishes at
@@ -157,6 +164,9 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
   combinations `∑ j, g j * Q j`, with every exponent `x` of `g j` satisfying
   `Finsupp.weight w x + e j = δ` and every exponent `y` of `Q j` satisfying
   `Finsupp.weight w y < e j`, lowers the support weight bound strictly below `δ`.
+* `MvPolynomial.IsWeightedHomogeneous.le_of_mem_vars`: only variables of weight at most `n` occur
+  in a weighted homogeneous polynomial of weight `n`, for nonnegative weights;
+  `MvPolynomial.IsWeightedHomogeneous.le_of_mem_vars'` is the same for canonically ordered weights.
 * `MvPolynomial.vars_weight_lt_of_isWeightedHomogeneous_of_mem_pow_idealOfVars`: for positive
   weights in `ℕ`, every variable occurring in a weighted homogeneous polynomial of weight `m`
   in `idealOfVars σ R ^ 2` has weight strictly less than `m`.
@@ -263,6 +273,22 @@ theorem IsWeightedHomogeneous.comp_weight {M N : Type*} [AddCommMonoid M] [AddCo
     φ.IsWeightedHomogeneous (r ∘ w) (r m) := fun d hd ↦ by
   simp only [← hφ hd, Finsupp.weight_apply, map_finsuppSum, map_nsmul, Function.comp_apply]
 
+/-- Multiplying every weight and the weight on the left by a constant `c` preserves weighted
+homogeneity. -/
+theorem IsWeightedHomogeneous.const_mul_weight {M : Type*} [NonUnitalNonAssocSemiring M]
+    {w : σ → M} {φ : MvPolynomial σ R} {m : M} (hφ : φ.IsWeightedHomogeneous w m) (c : M) :
+    φ.IsWeightedHomogeneous (fun i ↦ c * w i) (c * m) := by
+  simpa only [AddMonoidHom.coe_mulLeft, Function.comp_def] using
+    hφ.comp_weight (AddMonoidHom.mulLeft c)
+
+/-- Multiplying every weight and the weight on the right by a constant `c` preserves weighted
+homogeneity. -/
+theorem IsWeightedHomogeneous.mul_const_weight {M : Type*} [NonUnitalNonAssocSemiring M]
+    {w : σ → M} {φ : MvPolynomial σ R} {m : M} (hφ : φ.IsWeightedHomogeneous w m) (c : M) :
+    φ.IsWeightedHomogeneous (fun i ↦ w i * c) (m * c) := by
+  simpa only [AddMonoidHom.coe_mulRight, Function.comp_def] using
+    hφ.comp_weight (AddMonoidHom.mulRight c)
+
 /-- A homogeneous polynomial of degree `k` is weighted homogeneous of weight `k • c` when every
 variable has the common weight `c`. -/
 theorem IsHomogeneous.isWeightedHomogeneous_const {M : Type*} [AddCommMonoid M]
@@ -343,7 +369,7 @@ theorem coeff_aeval_single {M : Type*} [AddCommMonoid M] {A : Type*} [CommSemiri
     aeval_weightedHomogeneousComponent (AddMonoidAlgebra.grade A)
       (fun i ↦ AddMonoidAlgebra.single_mem_grade (w i) (x i)) φ n
   rw [← AlgHom.comp_apply, comp_aeval, AddMonoidAlgebra.grade.decompose_apply] at h
-  simpa only [AlgHom.coe_restrictScalars', AddMonoidAlgebra.lift_single, MonoidHom.one_apply,
+  simpa only [AlgHom.coe_restrictScalars', AddMonoidAlgebra.lift_single, one_apply,
     smul_eq_mul, mul_one] using h.symm
 
 /-- For weights `w` in an additive commutative monoid `M`, the substitution
@@ -354,7 +380,7 @@ theorem aeval_single_eq_zero_iff {M : Type*} [AddCommMonoid M] {A : Type*} [Comm
     aeval (fun i ↦ AddMonoidAlgebra.single (w i) (x i) : σ → AddMonoidAlgebra A M) φ = 0 ↔
       ∀ n, aeval x (weightedHomogeneousComponent w n φ) = 0 := by
   simp only [← AddMonoidAlgebra.coeff_inj, Finsupp.ext_iff, coeff_aeval_single,
-    AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
 
 /-- **A scaling identity at an injective point detects weighted homogeneity.** Let `x` be a point
 of a commutative `R`-algebra `A` at which the evaluation of polynomials is injective. For weights
@@ -468,6 +494,18 @@ theorem IsWeightedHomogeneous.rescale {M : Type*} [AddCommMonoid M] {w : σ → 
     (MvPolynomial.rescale a φ).IsWeightedHomogeneous w m :=
   fun _ hd ↦ hφ (mem_support_iff.mp (support_rescale_subset a φ (mem_support_iff.mpr hd)))
 
+/-- Mapping the coefficients can only shrink supports, so it preserves weighted homogeneity. -/
+theorem IsWeightedHomogeneous.map {S M : Type*} [CommSemiring S] [AddCommMonoid M] {w : σ → M}
+    {φ : MvPolynomial σ R} {m : M} (hφ : φ.IsWeightedHomogeneous w m) (f : R →+* S) :
+    (MvPolynomial.map f φ).IsWeightedHomogeneous w m := fun d hd ↦
+  hφ fun h ↦ hd (by rw [coeff_map, h, map_zero])
+
+/-- An injective coefficient map preserves and reflects weighted homogeneity. -/
+theorem isWeightedHomogeneous_map_iff {S M : Type*} [CommSemiring S] [AddCommMonoid M]
+    {w : σ → M} {φ : MvPolynomial σ R} {m : M} {f : R →+* S} (hf : Function.Injective f) :
+    (MvPolynomial.map f φ).IsWeightedHomogeneous w m ↔ φ.IsWeightedHomogeneous w m :=
+  ⟨fun h d hd ↦ h (by rwa [coeff_map, ne_eq, map_eq_zero_iff f hf]), fun h ↦ h.map f⟩
+
 section Eval
 
 variable {S M : Type*} [CommSemiring S] [AddCommMonoid M] {w : σ → M} {φ : MvPolynomial σ R}
@@ -499,6 +537,14 @@ theorem IsWeightedHomogeneous.eq_zero_of_eval₂_ne_zero {ι κ : Type*} [Decida
   obtain rfl : i = b := by simpa using hp
   exact hg l
 
+/-- Only variables of weight at most `n` occur in a weighted homogeneous polynomial of weight `n`,
+for nonnegative weights. -/
+theorem IsWeightedHomogeneous.le_of_mem_vars [PartialOrder M] [IsOrderedAddMonoid M]
+    (hw : ∀ i, 0 ≤ w i) {n : M} (hφ : φ.IsWeightedHomogeneous w n) {i : σ} (hi : i ∈ φ.vars) :
+    w i ≤ n := by
+  obtain ⟨c, hc, hic⟩ := (mem_vars_iff_mem_support i).1 hi
+  exact hφ (mem_support_iff.1 hc) ▸ Finsupp.le_weight_of_ne_zero hw (Finsupp.mem_support_iff.1 hic)
+
 variable [PartialOrder M] [CanonicallyOrderedAdd M]
 
 /-- Only variables of weight zero occur in a weighted homogeneous polynomial of weight zero, for
@@ -508,14 +554,19 @@ theorem IsWeightedHomogeneous.apply_eq_zero_of_coeff_ne_zero (hφ : φ.IsWeighte
   haveI := CanonicallyOrderedAdd.toIsOrderedAddMonoid (α := M)
   nonpos_iff_eq_zero.mp (hφ hc ▸ Finsupp.le_weight_of_ne_zero' w hi)
 
+/-- Only variables of weight at most `n` occur in a weighted homogeneous polynomial of weight `n`,
+for canonically ordered weights. -/
+theorem IsWeightedHomogeneous.le_of_mem_vars' {n : M} (hφ : φ.IsWeightedHomogeneous w n) {i : σ}
+    (hi : i ∈ φ.vars) : w i ≤ n :=
+  have := CanonicallyOrderedAdd.toIsOrderedAddMonoid (α := M)
+  hφ.le_of_mem_vars (fun _ ↦ zero_le) hi
+
 /-- A polynomial is weighted homogeneous of weight zero exactly when only variables of weight zero
 occur in it, for canonically ordered weights. -/
 theorem isWeightedHomogeneous_zero_iff_forall_mem_vars :
     φ.IsWeightedHomogeneous w 0 ↔ ∀ i ∈ φ.vars, w i = 0 := by
   constructor
-  · intro h i hi
-    obtain ⟨c, hc, hic⟩ := (mem_vars_iff_mem_support i).1 hi
-    exact h.apply_eq_zero_of_coeff_ne_zero (mem_support_iff.1 hc) (Finsupp.mem_support_iff.1 hic)
+  · exact fun h i hi ↦ nonpos_iff_eq_zero.mp (h.le_of_mem_vars' hi)
   · intro h c hc
     rw [Finsupp.weight_apply, Finsupp.sum]
     refine Finset.sum_eq_zero fun i hi ↦ ?_
@@ -804,7 +855,7 @@ theorem IsWeightedHomogeneous.eq_C_coeff_zero {φ : MvPolynomial σ R}
   split_ifs with hd
   · rw [hd]
   by_contra hcoeff
-  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 (Ne.symm hd)
+  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 hd
   have := Finsupp.le_weight_of_ne_zero (fun j ↦ (hw j).le) hi
   rw [hφ hcoeff] at this
   exact (hw i).not_ge this
@@ -886,12 +937,9 @@ namespace WeightedHomogeneousSubmodule
 multiplicative grading. -/
 theorem gradedMonoid_map {M A : Type*} [AddCommMonoid M] [CommSemiring R]
     [Semiring A] [Algebra R A] (w : σ → M) (e : MvPolynomial σ R ≃ₐ[R] A) :
-    SetLike.GradedMonoid (fun n ↦ (weightedHomogeneousSubmodule R w n).map e.toLinearMap) where
-  one_mem := Submodule.mem_map.mpr ⟨1, isWeightedHomogeneous_one R w, map_one e⟩
-  mul_mem _ _ _ _ ha hb := by
-    obtain ⟨a, ha', rfl⟩ := Submodule.mem_map.mp ha
-    obtain ⟨b, hb', rfl⟩ := Submodule.mem_map.mp hb
-    exact Submodule.mem_map.mpr ⟨a * b, ha'.mul hb', map_mul e _ _⟩
+    SetLike.GradedMonoid (fun n ↦ (weightedHomogeneousSubmodule R w n).map e.toLinearMap) := by
+  let := WeightedHomogeneousSubmodule.gradedMonoid (R := R) (w := w)
+  exact TauCeti.GradedAlgebra.gradedMonoid_map (weightedHomogeneousSubmodule R w) e.toAlgHom
 
 /-- An algebra equivalence transports the weighted polynomial decomposition to an internal
 direct sum decomposition of its target. -/

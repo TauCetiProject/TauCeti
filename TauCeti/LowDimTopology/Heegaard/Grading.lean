@@ -347,13 +347,18 @@ theorem coe_relativeGrading_eq (h : H.IsMaslovGradingMod Λ χ gr)
   convert sub_mem hrel (h.sub_sub_mem hD) using 1
   ring
 
+/-- Along every domain counted by the hat differential, a Maslov grading modulo `Λ` drops by one. -/
+theorem coe_sub_eq_one_of_mem_hatDomains (h : H.IsMaslovGradingMod Λ χ gr)
+    (hD : D ∈ H.hatDomains χ x y) : ((gr x - gr y : ℚ) : ℚ ⧸ Λ) = ((1 : ℚ) : ℚ ⧸ Λ) := by
+  obtain ⟨hD, hz, -, hμ⟩ := mem_hatDomains_iff.mp hD
+  simp [h.coe_sub_eq hD, hμ, hz]
+
 /-- **The hat differential lowers a Maslov grading modulo `Λ` by one.** A nonzero coefficient of
 the hat differential from `x` to `y` forces `gr(x) - gr(y) ≡ 1 (mod Λ)`. -/
 theorem coe_sub_eq_one_of_hatCoefficient_ne_zero (h : H.IsMaslovGradingMod Λ χ gr)
     (hc : H.hatCoefficient χ x y ≠ 0) : ((gr x - gr y : ℚ) : ℚ ⧸ Λ) = ((1 : ℚ) : ℚ ⧸ Λ) := by
   obtain ⟨D, hD⟩ := nonempty_hatDomains_of_hatCoefficient_ne_zero hc
-  obtain ⟨hD, hz, -, hμ⟩ := mem_hatDomains_iff.mp hD
-  simp [h.coe_sub_eq hD, hμ, hz]
+  exact h.coe_sub_eq_one_of_mem_hatDomains hD
 
 /-- **The minus differential lowers a Maslov grading modulo `Λ` by one.** A term `U ^ k y` of the
 minus differential of `x` has `gr(x) - gr(y) ≡ 1 - 2 k (mod Λ)`. -/
@@ -695,7 +700,7 @@ theorem T_smul_mem_infinityGradedPiece {q : ℚ} {c : H.Generator →₀ R[T;T�
     (T m : R[T;T⁻¹]) • c ∈ H.infinityGradedPiece R gr (q - 2 * m) := by
   rw [mem_infinityGradedPiece_iff] at hc ⊢
   intro x k hk
-  rw [Finsupp.smul_apply, smul_eq_mul, T_mul, coeff_mul_T] at hk
+  rw [smul_apply, smul_eq_mul, T_mul, coeff_mul_T] at hk
   have := hc x (k - m) hk
   push_cast at this
   linarith
@@ -706,7 +711,7 @@ theorem X_smul_mem_infinityGradedPiece {q : ℚ} {c : H.Generator →₀ R[T;T�
     (X : R[X]) • c ∈ H.infinityGradedPiece R gr (q - 2) := by
   have hX : (X : R[X]) • c = (T 1 : R[T;T⁻¹]) • c := by
     ext x
-    simp only [Finsupp.smul_apply, X_smul_eq_T_one_mul, smul_eq_mul]
+    simp only [smul_apply, X_smul_eq_T_one_mul, smul_eq_mul]
   simpa [hX] using T_smul_mem_infinityGradedPiece hc 1
 
 /-- **The inclusion of `CF⁻` into `CF^∞` has degree `0`.** -/

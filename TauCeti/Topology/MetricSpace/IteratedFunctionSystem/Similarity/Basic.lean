@@ -25,8 +25,9 @@ Each map `F i` multiplies the extended diameter of every set by `F.ratio i`
 The composite `F.wordMap w` of a word multiplies distances by the ratio `F.wordRatio w` of the word
 (`TauCeti.IFS.IsSimilarity.dist_wordMap`), and the `d`-dimensional Hausdorff measure of every set
 by `F.wordRatio w ^ d`, for `d ≥ 0` (`TauCeti.IFS.IsSimilarity.hausdorffMeasure_wordMap_image`).
-The maps of a similarity system are injective, and restricting the system to an invariant set
-gives a similarity system.
+The maps of a similarity system are injective, so their composites along words are injective too
+(`TauCeti.IFS.wordMap_injective`), and restricting the system to an invariant set gives a
+similarity system.
 
 The similarity dimension of a system, which equals the Hausdorff dimension of the attractor of a
 similarity system under the open set condition, is treated in

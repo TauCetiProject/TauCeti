@@ -31,8 +31,14 @@ symmetric `P`.
 
 * `TauCeti.IsWeilSymmetric.coeff_zero_eq`: for symmetric `P`, `P.coeff 0 = q ^ g * leadingCoeff P`;
   `TauCeti.IsWeilSymmetric.coeff_zero_of_monic`: a monic symmetric `P` has constant term `q ^ g`.
+* `TauCeti.IsWeilSymmetric.eq_of_coeff_add_eq`: for `0 < q`, two `q`-symmetric polynomials of genus
+  `g` with equal coefficients in the degrees `g, …, 2 g` are equal;
+  `TauCeti.IsWeilSymmetric.eq_of_coeff_two_mul_sub_eq`: in the monic case, the coefficients of
+  `X ^ (2 g - j)` for `1 ≤ j ≤ g` suffice.
 * `TauCeti.IsWeilSymmetric.aeval_eq_pow_mul_aeval_add`: for `0 < q`, symmetric `P` and `x * y = q`
   in a commutative ring, `P(x) = x ^ g * h_P(x + y)`.
+* `TauCeti.IsWeilSymmetric.pow_mul_aeval_eq`: for symmetric `P` and `x * y = q`,
+  `x ^ (2 g) * P(y) = q ^ g * P(x)`; for `0 < q` this is `P(T) = T ^ (2 g) * P(q / T) / q ^ g`.
 * `TauCeti.realWeilPolynomial_spec`: for `0 < q` and symmetric `P`, `P` is the Weil lift
   `TauCeti.weilLift q g h_P`, the polynomial `T ^ g * h_P(T + q / T)` with the powers of `T`
   cleared.
@@ -107,6 +113,36 @@ theorem IsWeilSymmetric.coeff_sub_eq (hq : 0 < q) (hP : IsWeilSymmetric q g P) {
   rw [show 2 * g - (g - i) = g + i by omega, hpow, mul_assoc] at h
   exact mul_left_cancel₀ (pow_ne_zero _ (by exact_mod_cast hq.ne')) h
 
+/-- **A symmetric polynomial is determined by its upper half.** For `0 < q`, two `q`-symmetric
+polynomials of genus `g` with the same coefficient of `X ^ (g + i)` for every `i ≤ g` are
+equal. -/
+theorem IsWeilSymmetric.eq_of_coeff_add_eq {Q : ℤ[X]} (hq : 0 < q) (hP : IsWeilSymmetric q g P)
+    (hQ : IsWeilSymmetric q g Q) (h : ∀ i ≤ g, P.coeff (g + i) = Q.coeff (g + i)) : P = Q := by
+  ext n
+  rcases le_or_gt g n with hn | hn
+  · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hn
+    rcases le_or_gt i g with hi | hi
+    · exact h i hi
+    · rw [coeff_eq_zero_of_natDegree_lt (by rw [hP.natDegree_eq]; omega),
+        coeff_eq_zero_of_natDegree_lt (by rw [hQ.natDegree_eq]; omega)]
+  · obtain ⟨i, hi, rfl⟩ : ∃ i ≤ g, n = g - i := ⟨g - n, by omega, by omega⟩
+    rw [hP.coeff_sub_eq hq hi, hQ.coeff_sub_eq hq hi, h i hi]
+
+/-- **The coefficient prefix determines a monic symmetric polynomial.** For `0 < q`, two monic
+`q`-symmetric polynomials of genus `g` with the same coefficient of `X ^ (2 g - j)` for every
+`1 ≤ j ≤ g` are equal. -/
+theorem IsWeilSymmetric.eq_of_coeff_two_mul_sub_eq {Q : ℤ[X]} (hq : 0 < q)
+    (hP : IsWeilSymmetric q g P) (hQ : IsWeilSymmetric q g Q) (hPm : P.Monic) (hQm : Q.Monic)
+    (h : ∀ j, 1 ≤ j → j ≤ g → P.coeff (2 * g - j) = Q.coeff (2 * g - j)) : P = Q := by
+  refine hP.eq_of_coeff_add_eq hq hQ fun i hi ↦ ?_
+  rcases hi.eq_or_lt with rfl | hi'
+  · rw [← two_mul]
+    conv_lhs => rw [← hP.natDegree_eq]
+    conv_rhs => rw [← hQ.natDegree_eq]
+    rw [hPm.coeff_natDegree, hQm.coeff_natDegree]
+  · have key := h (g - i) (by omega) (by omega)
+    rwa [(by omega : 2 * g - (g - i) = g + i)] at key
+
 /-- **The real Weil polynomial has degree at most `g`.** -/
 theorem natDegree_realWeilPolynomial_le (q g : ℕ) (P : ℤ[X]) :
     (realWeilPolynomial q g P).natDegree ≤ g := by
@@ -179,6 +215,23 @@ theorem IsWeilSymmetric.aeval_eq_pow_mul_aeval_add {A : Type*} [CommRing A] (hq 
   simp only [map_add, map_sum, map_mul, aeval_C, algebraMap_int_eq, Int.coe_castRingHom, hD]
   rw [mul_add, mul_sum]
   ring
+
+/-- **The functional equation in evaluated form**: for a symmetric polynomial `P` of genus `g`
+and `x * y = q` in a commutative ring, `x ^ (2 g) * P(y) = q ^ g * P(x)`. With `y = q / x`, for
+instance `x = X` in `RatFunc ℚ`, this is `T ^ (2 g) * P(q / T) = q ^ g * P(T)`. -/
+theorem IsWeilSymmetric.pow_mul_aeval_eq {A : Type*} [CommRing A] (hP : IsWeilSymmetric q g P)
+    {x y : A} (hxy : x * y = q) : x ^ (2 * g) * aeval y P = (q : A) ^ g * aeval x P := by
+  rw [aeval_eq_sum_range, aeval_eq_sum_range, hP.natDegree_eq, mul_sum, mul_sum]
+  -- match the term `a_j y ^ j` on the left with the term `a_{2g-j} x ^ (2g-j)` on the right
+  conv_rhs => rw [← sum_range_reflect]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hj : j ≤ 2 * g := Nat.lt_succ_iff.1 (mem_range.1 hj)
+  have hc : (q : A) ^ j * (P.coeff j : A) = (q : A) ^ g * (P.coeff (2 * g - j) : A) := by
+    exact_mod_cast congrArg (Int.cast : ℤ → A) (hP.pow_mul_coeff hj)
+  have hp : x ^ j * y ^ j = (q : A) ^ j := by rw [← mul_pow, hxy]
+  rw [Nat.add_sub_cancel, ← pow_sub_mul_pow x hj]
+  simp only [zsmul_eq_mul]
+  linear_combination ((P.coeff j : A) * x ^ (2 * g - j)) * hp + x ^ (2 * g - j) * hc
 
 /-- **The defining identity of the real Weil polynomial**, as a polynomial identity: for `0 < q`
 and `P` symmetric of genus `g`, `P` is the Weil lift

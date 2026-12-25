@@ -52,7 +52,7 @@ private theorem coeff_add_coeff_add_coeff
     (v : MonoidAlgebra k (Fin 3)).coeff 0 + (v : MonoidAlgebra k (Fin 3)).coeff 1 +
       (v : MonoidAlgebra k (Fin 3)).coeff 2 = 0 :=
   (Fin.sum_univ_three _).symm.trans
-    (sum_coeff_eq_zero_of_mem_augmentationSubrepresentation v.property)
+    (mem_augmentationSubrepresentation_iff_sum_coeff.mp v.property)
 
 /-- The vector `u = δ₀ - δ₁` of the standard representation of `S₃`. -/
 private noncomputable def diffZeroOne :
@@ -88,7 +88,7 @@ private theorem eq_smul_diffZeroOne_of_swap
       (w : MonoidAlgebra k (Fin 3)).coeff 0) hv
   simp only [coe_standardRepresentation_apply, Representation.coeff_ofMulAction, Equiv.swap_inv,
     Equiv.Perm.smul_def, Equiv.swap_apply_left, Submodule.coe_neg, MonoidAlgebra.coeff_neg,
-    Finsupp.coe_neg, Pi.neg_apply] at h0
+    FunLike.coe_neg, Pi.neg_apply] at h0
   have h2 : (v : MonoidAlgebra k (Fin 3)).coeff 2 = 0 := by
     linear_combination coeff_add_coeff_add_coeff v - h0
   apply Subtype.ext

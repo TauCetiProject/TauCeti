@@ -113,6 +113,16 @@ theorem sierpinskiIFS_apply (i : Fin 3) : sierpinskiIFS i = cellMap i :=
 theorem sierpinskiIFS_ratio (i : Fin 3) : sierpinskiIFS.ratio i = 1 / 2 :=
   (rfl)
 
+/-- The composite of the cell maps along every word is injective. -/
+theorem wordMap_injective (w : List (Fin 3)) : Function.Injective (sierpinskiIFS.wordMap w) :=
+  sierpinskiIFS.wordMap_injective (fun i ↦ by rw [sierpinskiIFS_apply]; exact cellMap_injective i) w
+
+/-- A constant word fixes the corresponding corner. -/
+@[simp]
+theorem wordMap_replicate_corner (m : ℕ) (i : Fin 3) :
+    sierpinskiIFS.wordMap (List.replicate m i) (corner i) = corner i :=
+  (sierpinskiIFS.isFixedPt_wordMap_replicate (i := i) (isFixedPt_cellMap i) m).eq
+
 /-- Each corner lies in every attractor of the Sierpiński system, as the fixed point of its
 cell map. -/
 theorem corner_mem_of_isAttractor {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K)

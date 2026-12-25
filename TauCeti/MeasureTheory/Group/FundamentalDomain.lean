@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Commensurable
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
+import TauCeti.GroupTheory.Commensurable
 
 /-!
 # Fundamental domains for subgroups by coset tiling
@@ -20,7 +21,8 @@ countability of `G ⧸ H` — automatic at finite index — is what makes the ti
 union.
 
 In the other direction, a set whose translates tile the space with disjoint interiors, overlapping
-only along a null frontier, is itself a fundamental domain.
+only along a null frontier, is itself a fundamental domain; more generally, so is a set whose
+translates overlap only within the translates of a fixed null set.
 
 ## Main results
 
@@ -44,6 +46,9 @@ only along a null frontier, is itself a fundamental domain.
 * `MeasureTheory.IsFundamentalDomain.aedisjoint_smul_of_inv_mul_mem`: translates `g₁ • D`,
   `g₂ • D` of an `H`-fundamental domain are a.e. disjoint whenever `g₁ ≠ g₂` and
   `g₁⁻¹ * g₂ ∈ H` (needing only quasi-measure-preservation of the one translation).
+* `MeasureTheory.IsFundamentalDomain.of_disjoint_smul_sdiff`: a null-measurable set whose
+  translates cover almost everything is a fundamental domain if, off a set with null translates,
+  it is disjoint from its nonidentity translates.
 * `MeasureTheory.IsFundamentalDomain.of_disjoint_smul_interior`: a null-measurable set with null
   translated frontiers, whose translates cover almost everything and have pairwise disjoint
   interiors, is a fundamental domain. This is how a closed tile of a tessellation, such
@@ -69,8 +74,9 @@ only along a null frontier, is itself a fundamental domain.
 * `MeasureTheory.covolume_ne_top_iff_of_le`: a subgroup has finite covolume exactly when the
   larger group does and the index is finite.
 * `Subgroup.Commensurable.relIndex_mul_covolume_eq`: commensurable subgroups `Γ`, `Δ` have
-  `[Γ : Γ ∩ Δ] · covol Γ = [Δ : Γ ∩ Δ] · covol Δ`, both sides being the covolume of `Γ ∩ Δ`; so
-  finite nonzero covolumes of commensurable subgroups are in rational ratio.
+  `[Γ : Γ ∩ Δ] · covol Γ = [Δ : Γ ∩ Δ] · covol Δ`, both sides being the covolume of `Γ ∩ Δ`.
+* `Subgroup.Commensurable.exists_rat_covolume_toReal_eq_mul`: so the real covolumes of
+  commensurable subgroups are in positive rational ratio.
 * `MeasureTheory.covolume_smul_measure`: for an invariant measure, scaling the measure by `c`
   scales the covolume by `c`.
 
@@ -315,6 +321,36 @@ theorem IsFundamentalDomain.of_existsUnique_div {A α : Type*} [CommGroup α] [M
     obtain rfl := hxu y hy'
     exact Subtype.ext (show g = (φ y)⁻¹ by rw [hy, inv_inv])
 
+/-- **A tile whose translates overlap only in a null set is a fundamental domain.** Let `s` be a
+null-measurable set whose translates cover almost every point, and let `t` be a set all of whose
+translates are null such that `s \ t` is disjoint from its translates by nonidentity elements.
+Then `s` is a fundamental domain. Typically `t` is the part of a closed tile cut out by the
+equalities among its defining inequalities, and `s \ t` is where they all hold strictly. -/
+@[to_additive /-- **A tile whose translates overlap only in a null set is an additive fundamental
+domain.** Let `s` be a null-measurable set whose translates cover almost every point, and let `t`
+be a set all of whose translates are null such that `s \ t` is disjoint from its translates by
+nonzero elements. Then `s` is an additive fundamental domain. -/]
+theorem IsFundamentalDomain.of_disjoint_smul_sdiff {G α : Type*} [Group G] [MulAction G α]
+    [MeasurableSpace α] {μ : Measure α} {s t : Set α} (h_meas : NullMeasurableSet s μ)
+    (h_ae_covers : ∀ᵐ x ∂μ, ∃ g : G, g • x ∈ s) (h_null : ∀ g : G, μ (g • t) = 0)
+    (h_disj : ∀ g : G, g ≠ 1 → Disjoint (g • (s \ t)) (s \ t)) :
+    IsFundamentalDomain G s μ where
+  nullMeasurableSet := h_meas
+  ae_covers := h_ae_covers
+  aedisjoint g h hgh := by
+    -- a common point of two distinct translates lies in a translate of `t`
+    have hsub : g • s ∩ h • s ⊆ g • t ∪ h • t := by
+      rintro x ⟨hxg, hxh⟩
+      rw [mem_smul_set_iff_inv_smul_mem] at hxg hxh
+      by_contra hx
+      rw [mem_union, mem_smul_set_iff_inv_smul_mem, mem_smul_set_iff_inv_smul_mem,
+        not_or] at hx
+      refine disjoint_left.1 (h_disj (h⁻¹ * g) fun h1 ↦ hgh (inv_mul_eq_one.1 h1).symm)
+        ?_ ⟨hxh, hx.2⟩
+      rw [mem_smul_set_iff_inv_smul_mem, mul_inv_rev, inv_inv, mul_smul, smul_inv_smul]
+      exact ⟨hxg, hx.1⟩
+    exact measure_mono_null hsub (measure_union_null (h_null g) (h_null h))
+
 /-- **A tile with disjoint interiors and null frontier is a fundamental domain.** Let `s` be a
 null-measurable set whose translates cover almost every point, all of whose translated frontiers
 are null, and whose interior is disjoint from its translates by nonidentity elements. Then `s` is
@@ -330,25 +366,12 @@ theorem IsFundamentalDomain.of_disjoint_smul_interior {G α : Type*} [Group G] [
     {s : Set α} (h_meas : NullMeasurableSet s μ) (h_ae_covers : ∀ᵐ x ∂μ, ∃ g : G, g • x ∈ s)
     (h_frontier : ∀ g : G, μ (g • frontier s) = 0)
     (h_disj : ∀ g : G, g ≠ 1 → Disjoint (g • interior s) (interior s)) :
-    IsFundamentalDomain G s μ where
-  nullMeasurableSet := h_meas
-  ae_covers := h_ae_covers
-  aedisjoint g h hgh := by
-    -- a point of `s` off its frontier lies in its interior
-    have hint {y : α} (hy : y ∈ s) (hy' : y ∉ frontier s) : y ∈ interior s :=
-      ((closure_eq_interior_union_frontier s).subset (subset_closure hy)).resolve_right hy'
-    -- a common point of two distinct translates lies on the frontier of one of them
-    have hsub : g • s ∩ h • s ⊆ g • frontier s ∪ h • frontier s := by
-      rintro x ⟨hxg, hxh⟩
-      rw [mem_smul_set_iff_inv_smul_mem] at hxg hxh
-      by_contra hx
-      rw [mem_union, mem_smul_set_iff_inv_smul_mem, mem_smul_set_iff_inv_smul_mem,
-        not_or] at hx
-      refine disjoint_left.1 (h_disj (h⁻¹ * g) fun h1 ↦ hgh (inv_mul_eq_one.1 h1).symm)
-        ?_ (hint hxh hx.2)
-      rw [mem_smul_set_iff_inv_smul_mem, mul_inv_rev, inv_inv, mul_smul, smul_inv_smul]
-      exact hint hxg hx.1
-    exact measure_mono_null hsub (measure_union_null (h_frontier g) (h_frontier h))
+    IsFundamentalDomain G s μ := by
+  -- a point of `s` off its frontier lies in its interior
+  have hint : s \ frontier s ⊆ interior s := fun y ⟨hy, hy'⟩ ↦
+    ((closure_eq_interior_union_frontier s).subset (subset_closure hy)).resolve_right hy'
+  exact .of_disjoint_smul_sdiff h_meas h_ae_covers h_frontier fun g hg ↦
+    (h_disj g hg).mono (smul_set_mono hint) hint
 
 /-- **A set a.e. equal to a fundamental domain is a fundamental domain.** Fundamental domains are
 determined only up to null sets: changing `s` on a null set, for instance by choosing which
@@ -542,11 +565,31 @@ theorem relIndex_mul_covolume_eq {G α : Type*} [Group G] [MulAction G α] [Meas
     [SMulInvariantMeasure Δ α μ] [Countable Δ] [HasFundamentalDomain Δ α μ]
     (h : Commensurable Γ Δ) :
     (Δ.relIndex Γ : ℝ≥0∞) * covolume Γ α μ = Γ.relIndex Δ * covolume Δ α μ := by
-  have : (Γ ⊓ Δ).IsFiniteRelIndex Γ := ⟨by rw [inf_relIndex_left]; exact h.right.relIndex_ne_zero⟩
-  have : (Γ ⊓ Δ).IsFiniteRelIndex Δ := ⟨by rw [inf_relIndex_right]; exact h.left.relIndex_ne_zero⟩
+  have := h.isFiniteRelIndex_inf_left
+  have := h.isFiniteRelIndex_inf_right
   calc (Δ.relIndex Γ : ℝ≥0∞) * covolume Γ α μ = covolume (Γ ⊓ Δ : Subgroup G) α μ := by
         rw [covolume_eq_index_mul_covolume inf_le_left, ← relIndex, inf_relIndex_left]
     _ = Γ.relIndex Δ * covolume Δ α μ := by
         rw [covolume_eq_index_mul_covolume inf_le_right, ← relIndex, inf_relIndex_right]
+
+/-- **Commensurable subgroups have rationally related covolumes**: for commensurable subgroups
+`Γ`, `Δ`, both countable, leaving the measure invariant and having fundamental domains, the real
+covolume of `Γ` is a positive rational multiple of that of `Δ`, namely
+`[Δ : Γ ∩ Δ] / [Γ : Γ ∩ Δ]`. When the covolumes are infinite both real covolumes are `0`. -/
+theorem exists_rat_covolume_toReal_eq_mul {G α : Type*} [Group G] [MulAction G α]
+    [MeasurableSpace α] {μ : Measure α} {Γ Δ : Subgroup G} [MeasurableConstSMul Γ α]
+    [SMulInvariantMeasure Γ α μ] [Countable Γ] [HasFundamentalDomain Γ α μ]
+    [MeasurableConstSMul Δ α] [SMulInvariantMeasure Δ α μ] [Countable Δ]
+    [HasFundamentalDomain Δ α μ] (h : Commensurable Γ Δ) :
+    ∃ q : ℚ, 0 < q ∧ (covolume Γ α μ).toReal = q * (covolume Δ α μ).toReal := by
+  have hΓ : (Δ.relIndex Γ : ℚ) ≠ 0 := by exact_mod_cast h.right.relIndex_ne_zero
+  have hΔ : (Γ.relIndex Δ : ℚ) ≠ 0 := by exact_mod_cast h.left.relIndex_ne_zero
+  refine ⟨Γ.relIndex Δ / Δ.relIndex Γ, by positivity, ?_⟩
+  have hrel := congrArg ENNReal.toReal (h.relIndex_mul_covolume_eq (μ := μ))
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast] at hrel
+  have hΓ' : (Δ.relIndex Γ : ℝ) ≠ 0 := by exact_mod_cast hΓ
+  push_cast
+  field_simp
+  linarith
 
 end Subgroup.Commensurable

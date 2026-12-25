@@ -128,12 +128,9 @@ theorem sum_filter_unitsMap_div_sub_div {q M b : ℕ} [Fact q.Prime] [NeZero M]
       ((b * ((q : ZMod M)⁻¹ * t).val / M : ℕ) : ℤ) -
         (b * (-((q : ZMod M)⁻¹ * t)).val / M : ℕ) := by
     -- The only non-unit of the fibre is `q (q⁻¹ t)₀`.
-    have hval (a : ZMod M) : (mulCastHom q (mul_comm M q) a).val = q * a.val := by
-      rw [mulCastHom_apply, cast_eq_val, ← Nat.cast_mul, mul_comm a.val,
-        val_natCast_mul_val (mul_comm q M)]
     rw [hF, filter_filter, filter_castHom_eq_and_not_isUnit q (mul_comm M q) hqM t,
       sum_singleton, hθ]
-    simp only [← map_neg, hval, mul_left_comm b q, Nat.mul_div_mul_left _ _ hq.pos]
+    simp only [← map_neg, val_mulCastHom, mul_left_comm b q, Nat.mul_div_mul_left _ _ hq.pos]
   have hfull := sum_filter_castHom_div_sub_div hb (t : ZMod M)
   rw [← sum_filter_add_sum_filter_not _ IsUnit] at hfull
   rw [hunits, ← hfull, hN, add_sub_cancel_right]
@@ -158,7 +155,7 @@ private theorem one_sub_single_neg_one_mul_smoothedStickelberger_eq_sum (m : ℕ
         (b * (-(a : ZMod m)).val / m : ℕ)) := by
   ext c
   rw [coeff_one_sub_single_neg_one_mul_smoothedStickelberger]
-  simp [coeff_sum, coeff_single, Finsupp.single_apply, inv_eq_iff_eq_inv]
+  simp [coeff_sum, coeff_single, Finsupp.single_apply, ← inv_eq_iff_eq_inv]
 
 /-- **The distribution relation of the Stickelberger elements of Jacobi sums.** Let `q` be a
 prime dividing neither `b` nor `M`. The push-forward along the reduction
@@ -184,7 +181,7 @@ theorem mapDomainRingHom_unitsMap_one_sub_single_mul_smoothedStickelberger {q M 
           (b * (-((c⁻¹ : (ZMod M)ˣ) : ZMod M)).val / M : ℕ)) -
         (((b * ((q : ZMod M)⁻¹ * ((c⁻¹ : (ZMod M)ˣ) : ZMod M)).val / M : ℕ) : ℤ) -
           (b * (-((q : ZMod M)⁻¹ * ((c⁻¹ : (ZMod M)ˣ) : ZMod M))).val / M : ℕ)) := by
-    rw [sub_mul, one_mul, coeff_sub, Finsupp.sub_apply, coeff_single_mul_apply, inv_inv, one_mul]
+    rw [sub_mul, one_mul, coeff_sub, sub_apply, coeff_single_mul_apply, inv_inv, one_mul]
     simp only [coeff_one_sub_single_neg_one_mul_smoothedStickelberger, hu]
   -- On the left, `[a⁻¹]` lands on `[c]` exactly when `a` reduces to `c⁻¹`.
   have hL : (mapDomainRingHom ℤ (ZMod.unitsMap (dvd_mul_left M q))
@@ -193,10 +190,10 @@ theorem mapDomainRingHom_unitsMap_one_sub_single_mul_smoothedStickelberger {q M 
           (((b * (a : ZMod (q * M)).val / (q * M) : ℕ) : ℤ) -
             (b * (-(a : ZMod (q * M))).val / (q * M) : ℕ)) := by
     rw [one_sub_single_neg_one_mul_smoothedStickelberger_eq_sum, map_sum, coeff_sum,
-      Finset.sum_apply', sum_filter]
+      sum_apply, sum_filter]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     simp only [mapDomainRingHom_apply, mapDomain_single, coeff_single, Finsupp.single_apply,
-      map_inv, inv_eq_iff_eq_inv]
+      map_inv, eq_comm (a := c), ← inv_eq_iff_eq_inv]
   rw [hL, hR, sum_filter_unitsMap_div_sub_div hqM hb c⁻¹]
 
 /-- **The distribution relation of the Stickelberger elements of Jacobi sums, for `b < q`.** For a

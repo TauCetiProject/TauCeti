@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import Mathlib.RingTheory.Derivation.Basic
+public import TauCeti.Algebra.Algebra.Operations
 public import TauCeti.Algebra.WordFiltration.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 
@@ -19,7 +20,8 @@ For a module `M` over a commutative semiring `R`, this file defines the degree-`
 identifies it with the span of the products of exactly `n` generators, and records that degrees add
 under multiplication and that scaling linear evaluation scales degree-`n` values by the `n`-th
 power. The pieces span the whole symmetric algebra, but no internal direct-sum
-decomposition is proven here. A derivation of the symmetric algebra that sends every generator to
+decomposition is proven here. If one element spans `M`, a power of its generator divides every form
+of at least that degree. A derivation of the symmetric algebra that sends every generator to
 degree one preserves every homogeneous submodule.
 
 ## Main definitions and results
@@ -27,6 +29,8 @@ degree one preserves every homogeneous submodule.
 * `TauCeti.SymmetricAlgebra.homogeneousSubmodule`: the degree-`n` homogeneous submodule.
 * `TauCeti.SymmetricAlgebra.homogeneousSubmodule_eq_span`: it is spanned by the products of
   exactly `n` generators.
+* `SymmetricAlgebra.ι_pow_dvd_of_mem_homogeneousSubmodule`: if `x` spans `M`, the `k`-th power of
+  its generator divides every form of degree `n ≥ k`.
 * `TauCeti.SymmetricAlgebra.iSup_homogeneousSubmodule_eq_top`: the homogeneous pieces span the
   whole symmetric algebra.
 * `TauCeti.SymmetricAlgebra.homogeneousSubmodule_add`: the degree-`m + n` piece is the product of
@@ -134,6 +138,18 @@ theorem homogeneousSubmodule_eq_span_of_span {ι : Type*} (e : ι → M)
         (l.map fun i ↦ SymmetricAlgebra.ι R M (e i)).prod = p} :=
   (TauCeti.Algebra.span_prod_map_eq_range_pow_of_span _ e he n).symm
 
+variable {R M} in
+/-- If `x` spans `M`, the forms of degree `n` in the symmetric algebra are the scalar multiples of
+the `n`-th power of the generator of `x`, so its `k`-th power divides them for `k ≤ n`. -/
+theorem _root_.SymmetricAlgebra.ι_pow_dvd_of_mem_homogeneousSubmodule (x : M)
+    (hx : Submodule.span R {x} = ⊤) {k n : ℕ} (hkn : k ≤ n) {a : SymmetricAlgebra R M}
+    (ha : a ∈ homogeneousSubmodule R M n) : SymmetricAlgebra.ι R M x ^ k ∣ a := by
+  rw [homogeneousSubmodule, LinearMap.range_eq_map, ← hx, Submodule.map_span, Set.image_singleton,
+    Submodule.span_pow, Set.singleton_pow] at ha
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp ha
+  rw [Algebra.smul_def]
+  exact (pow_dvd_pow _ hkn).mul_left _
+
 /-- The degree-`n` homogeneous submodule is spanned by the products of exactly `n` generators. -/
 theorem homogeneousSubmodule_eq_span (n : ℕ) :
     homogeneousSubmodule R M n =
@@ -164,9 +180,8 @@ theorem iSup_homogeneousSubmodule_eq_top :
 /-- The degree-zero homogeneous submodule of a symmetric algebra is the image of the scalars,
 which embed injectively. -/
 noncomputable def homogeneousSubmoduleZeroEquiv : homogeneousSubmodule R M 0 ≃ₗ[R] R :=
-  ((LinearEquiv.ofInjective (Algebra.linearMap R (SymmetricAlgebra R M))
-    (SymmetricAlgebra.algebraMap_leftInverse M).injective).trans
-    (LinearEquiv.ofEq _ _ (by rw [homogeneousSubmodule, pow_zero, Submodule.one_eq_range]))).symm
+  LinearEquiv.ofEq _ _ (by rw [homogeneousSubmodule, pow_zero]) ≪≫ₗ
+    Submodule.oneEquivOfInjective (SymmetricAlgebra.algebraMap_leftInverse M).injective
 
 /-- The inverse of `homogeneousSubmoduleZeroEquiv` sends a scalar to its image in the symmetric
 algebra. -/
@@ -174,7 +189,7 @@ algebra. -/
 theorem coe_homogeneousSubmoduleZeroEquiv_symm_apply (r : R) :
     ((homogeneousSubmoduleZeroEquiv R M).symm r : SymmetricAlgebra R M) =
       algebraMap R (SymmetricAlgebra R M) r :=
-  (rfl)
+  Submodule.coe_oneEquivOfInjective_symm_apply _ r
 
 /-- A degree-zero element of a symmetric algebra is the image of the scalar
 `homogeneousSubmoduleZeroEquiv` assigns to it. -/
