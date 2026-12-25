@@ -113,9 +113,10 @@ noncomputable def coefficientFrobenius :
 theorem coefficientFrobenius_app_hom
     (R : CommAlgCat.PerfectFpAlgCat.{w} (ringChar 𝓀[E]) 𝓀[E]) :
     ((coefficientFrobenius π).app R).hom =
-      Algebra.TensorProduct.map (AlgHom.id E E) (RamifiedWittVector.frobenius (π := π)) :=
-  (CommAlgCat.extendScalars_map_hom ..).trans
-    (congrArg (Algebra.TensorProduct.map (AlgHom.id E E)) (frobeniusHom_app_hom π _))
+      Algebra.TensorProduct.map (AlgHom.id E E) (RamifiedWittVector.frobenius (π := π)) := by
+  rw [coefficientFrobenius, Functor.whiskerLeft_app, Functor.whiskerLeft_app,
+    Functor.whiskerRight_app]
+  exact (CommAlgCat.extendScalars_map_hom ..).trans (congrArg _ (frobeniusHom_app_hom π _))
 
 /-- The Frobenius `σ_R` of `L_R = E ⊗ W_π(R)` sends `c ⊗ x` to `c ⊗ F x`. -/
 theorem coefficientFrobenius_app_hom_tmul
@@ -154,10 +155,12 @@ variable (E) in
 the residue field of `Breve E` with its own action of `𝒪[E]`. The map is the identity. -/
 noncomputable def geometricPointResidueEquiv :
     CommAlgCat.restrictScalarsObj (residue 𝒪[E]) (geometricPoint E).obj ≃ₐ[𝒪[E]] 𝓀[Breve E] :=
-  @AlgEquiv.ofCommutes 𝒪[E] 𝓀[Breve E] 𝓀[Breve E] _ _ _
-    (CommAlgCat.restrictScalarsObj (residue 𝒪[E]) (.of 𝓀[E] 𝓀[Breve E])).algebra _
+  AlgEquiv.ofCommutes
+    (A₁ := CommAlgCat.restrictScalarsObj (residue 𝒪[E]) (geometricPoint E).obj)
     (RingEquiv.refl 𝓀[Breve E]) fun r ↦
-      (IsScalarTower.algebraMap_apply 𝒪[E] 𝓀[E] 𝓀[Breve E] r).symm
+      (RingEquiv.refl_apply 𝓀[Breve E] _).trans <|
+        (CommAlgCat.algebraMap_restrictScalarsObj (residue 𝒪[E]) (geometricPoint E).obj r).trans
+          (IsScalarTower.algebraMap_apply 𝒪[E] 𝓀[E] 𝓀[Breve E] r).symm
 
 @[simp]
 theorem geometricPointResidueEquiv_apply (a : 𝓀[Breve E]) :
@@ -177,15 +180,16 @@ theorem coefficientEquiv_tmul (c : E) (x : RamifiedWittVector π
     coefficientEquiv π (c ⊗ₜ x : E ⊗[𝒪[E]] RamifiedWittVector π
         (CommAlgCat.restrictScalarsObj (residue 𝒪[E]) (geometricPoint E).obj)) =
       c • ((isStrictLift_comp_ghostComponent π
-        (geometricPointResidueEquiv E)).breveIntegerEquiv x : Breve E) :=
-  tensorWittEquiv_tmul π (geometricPointResidueEquiv E) c x
+        (geometricPointResidueEquiv E)).breveIntegerEquiv x : Breve E) := by
+  rw [coefficientEquiv]
+  exact tensorWittEquiv_tmul π (geometricPointResidueEquiv E) c x
 
 /-- The isomorphism `L_R ≃ Breve E` carries the Frobenius to the arithmetic Frobenius. -/
 theorem coefficientEquiv_frobenius
     (x : (coefficientFunctor.{u, u} π).obj (geometricPoint E)) :
     coefficientEquiv π (((coefficientFrobenius π).app (geometricPoint E)).hom x) =
       frobenius E (coefficientEquiv π x) := by
-  rw [coefficientFrobenius_app_hom]
+  rw [coefficientFrobenius_app_hom, coefficientEquiv]
   exact tensorWittEquiv_frobenius π (geometricPointResidueEquiv E) x
 
 end MaxUnramifiedCompletion

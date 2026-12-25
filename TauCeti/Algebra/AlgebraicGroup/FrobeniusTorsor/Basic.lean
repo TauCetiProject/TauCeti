@@ -199,13 +199,15 @@ noncomputable def symm {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.
 
 @[simp]
 theorem symm_toAlgHom_apply {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k L) P Q)
-    (a : P.carrier) : φ.symm.toAlgHom (φ.toAlgHom a) = a :=
-  (AlgEquiv.ofBijective φ.toAlgHom φ.bijective).symm_apply_apply a
+    (a : P.carrier) : φ.symm.toAlgHom (φ.toAlgHom a) = a := by
+  rw [symm]
+  exact (AlgEquiv.ofBijective φ.toAlgHom φ.bijective).symm_apply_apply a
 
 @[simp]
 theorem toAlgHom_symm_apply {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k L) P Q)
-    (a : Q.carrier) : φ.toAlgHom (φ.symm.toAlgHom a) = a :=
-  (AlgEquiv.ofBijective φ.toAlgHom φ.bijective).apply_symm_apply a
+    (a : Q.carrier) : φ.toAlgHom (φ.symm.toAlgHom a) = a := by
+  rw [symm]
+  exact (AlgEquiv.ofBijective φ.toAlgHom φ.bijective).apply_symm_apply a
 
 end SemilinearHom
 

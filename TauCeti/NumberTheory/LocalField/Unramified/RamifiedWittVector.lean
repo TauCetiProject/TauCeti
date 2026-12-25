@@ -251,6 +251,14 @@ noncomputable def tensorWittEquiv (e : A ≃ₐ[𝒪[E]] 𝓀[Breve E]) :
   ((isStrictLift_comp_ghostComponent π e).breveEquiv _).extendScalarsOfIsLocalization E
     (nonZeroDivisors 𝒪[E])
 
+-- Mathlib's `AlgEquiv.extendScalarsOfIsLocalization_apply`, stated for `tensorWittEquiv`. It cannot
+-- be used in `rw` directly: `breveEquiv` and `extendScalarsOfIsLocalization` find the action of
+-- `𝒪[E]` on `Breve E` in two ways, which agree only by unfolding.
+private theorem tensorWittEquiv_apply [IsLocalization.Away π E] (e : A ≃ₐ[𝒪[E]] 𝓀[Breve E])
+    (x : E ⊗[𝒪[E]] RamifiedWittVector π A) :
+    tensorWittEquiv π e x = (isStrictLift_comp_ghostComponent π e).breveEquiv _ x :=
+  AlgEquiv.extendScalarsOfIsLocalization_apply ..
+
 /-- For an `𝒪[E]`-algebra `A` isomorphic to the residue field of `Breve E`, the isomorphism
 `E ⊗ W_π(A) ≃ Breve E` extends the isomorphism of `W_π(A)` with the ring of integers of
 `Breve E`. -/
@@ -260,18 +268,18 @@ theorem tensorWittEquiv_tmul (e : A ≃ₐ[𝒪[E]] 𝓀[Breve E]) (c : E) (x : 
       c • ((isStrictLift_comp_ghostComponent π e).breveIntegerEquiv x : Breve E) := by
   have := isLocalizationAway_uniformizer π
   have h : c ⊗ₜ[𝒪[E]] x = c • (1 : E) ⊗ₜ[𝒪[E]] x := by rw [smul_tmul', smul_eq_mul, mul_one]
-  rw [h, map_smul]
-  exact congrArg (c • ·)
-    ((isStrictLift_comp_ghostComponent π e).breveEquiv_algebraMap (F := E ⊗[𝒪[E]] _) x)
+  rw [h, map_smul, tensorWittEquiv_apply,
+    ← Algebra.TensorProduct.right_algebraMap_apply, IsStrictLift.breveEquiv_algebraMap]
 
 /-- For an `𝒪[E]`-algebra `A` isomorphic to the residue field of `Breve E`, the isomorphism
 `E ⊗ W_π(A) ≃ Breve E` carries the Frobenius `id ⊗ F` to the arithmetic Frobenius. -/
 theorem tensorWittEquiv_frobenius (e : A ≃ₐ[𝒪[E]] 𝓀[Breve E])
     (x : E ⊗[𝒪[E]] RamifiedWittVector π A) :
     tensorWittEquiv π e (Algebra.TensorProduct.map (AlgHom.id E E) RamifiedWittVector.frobenius x) =
-      frobenius E (tensorWittEquiv π e x) :=
-  haveI := isLocalizationAway_uniformizer π
-  (isStrictLift_comp_ghostComponent π e).breveEquiv_frobenius
+      frobenius E (tensorWittEquiv π e x) := by
+  have := isLocalizationAway_uniformizer π
+  rw [tensorWittEquiv_apply, tensorWittEquiv_apply]
+  exact (isStrictLift_comp_ghostComponent π e).breveEquiv_frobenius
     (σ := RamifiedWittVector.frobenius) (fun s ↦ by
       simp [-RamifiedWittVector.ghostComponent_frobenius, RamifiedWittVector.ghostComponent_zero,
         (isStrictLift_integer (E := E) (π := π) Fact.out).algebraMap_eq_zero])

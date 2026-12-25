@@ -141,6 +141,17 @@ private noncomputable def toBaseChange (P : FrobeniusTorsor H σ) (σ' : L' →�
   coact_map := P.coact_baseChangeInclude
   map_frob := P.baseChangeInclude_frob σ' h
 
+-- The first equation is one of elements of `L' ⊗[L] P.carrier`. It is restated for the coordinate
+-- ring of `P.baseChange σ' h`, which is this ring by definition, so that the proofs below do not
+-- have to unfold `baseChange` and `toBaseChange`.
+private theorem algebraMap_mul_toBaseChange (P : FrobeniusTorsor H σ) (σ' : L' →ₐ[k] L')
+    (h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)) (l : L') (a : P.carrier) :
+    algebraMap L' (P.baseChange σ' h).carrier l * (P.toBaseChange σ' h).toAlgHom a =
+      (l ⊗ₜ a : L' ⊗[L] P.carrier) := by
+  have : algebraMap L' (L' ⊗[L] P.carrier) l * P.baseChangeInclude a = l ⊗ₜ a := by
+    simp [Algebra.TensorProduct.algebraMap_apply, baseChangeInclude_apply]
+  exact this
+
 private theorem baseChange_induction {P : FrobeniusTorsor H σ} {σ' : L' →ₐ[k] L'}
     {h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)}
     {p : (P.baseChange σ' h).carrier → Prop}
@@ -148,14 +159,15 @@ private theorem baseChange_induction {P : FrobeniusTorsor H σ} {σ' : L' →ₐ
       p (algebraMap L' _ l * (P.toBaseChange σ' h).toAlgHom a))
     (add : ∀ x y, p x → p y → p (x + y)) (x : (P.baseChange σ' h).carrier) : p x := by
   refine TensorProduct.inductionOn x (fun l a ↦ ?_) add
-  have : (l ⊗ₜ[L] a : L' ⊗[L] P.carrier) = l ⊗ₜ[L] 1 * 1 ⊗ₜ[L] a := by simp
-  exact this ▸ mul l a
+  rw [← algebraMap_mul_toBaseChange]
+  exact mul l a
 
 /-- The algebra map out of a base change given by its values on the two factors. -/
-private noncomputable def baseChangeDescAlgHom {P : FrobeniusTorsor H σ} {B : Type*} [CommRing B]
+private noncomputable def baseChangeDescAlgHom {P : FrobeniusTorsor H σ} {σ' : L' →ₐ[k] L'}
+    (h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)) {B : Type*} [CommRing B]
     [Algebra k B] (u : L' →ₐ[k] B) (v : P.carrier →ₐ[k] B)
     (huv : ∀ l, u (algebraMap L L' l) = v (algebraMap L P.carrier l)) :
-    L' ⊗[L] P.carrier →ₐ[k] B :=
+    (P.baseChange σ' h).carrier →ₐ[k] B :=
   letI := (u.toRingHom.comp (algebraMap L L')).toAlgebra
   haveI : IsScalarTower k L B := .of_algebraMap_eq fun r ↦ by
     simp [RingHom.algebraMap_toAlgebra, ← IsScalarTower.algebraMap_apply]
@@ -164,12 +176,31 @@ private noncomputable def baseChangeDescAlgHom {P : FrobeniusTorsor H σ} {B : T
     { v.toRingHom with commutes' := fun l ↦ by simp [RingHom.algebraMap_toAlgebra, huv] }
     fun _ _ ↦ Commute.all _ _).restrictScalars k
 
-private theorem baseChangeDescAlgHom_tmul {P : FrobeniusTorsor H σ} {B : Type*} [CommRing B]
+private theorem baseChangeDescAlgHom_mul {P : FrobeniusTorsor H σ} {σ' : L' →ₐ[k] L'}
+    (h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)) {B : Type*} [CommRing B]
     [Algebra k B] (u : L' →ₐ[k] B) (v : P.carrier →ₐ[k] B)
     (huv : ∀ l, u (algebraMap L L' l) = v (algebraMap L P.carrier l)) (l : L') (a : P.carrier) :
-    baseChangeDescAlgHom u v huv (l ⊗ₜ a) = u l * v a :=
-  letI := (u.toRingHom.comp (algebraMap L L')).toAlgebra
-  Algebra.TensorProduct.lift_tmul (R := L) (S := L) _ _ (fun _ _ ↦ Commute.all _ _) l a
+    baseChangeDescAlgHom h u v huv (algebraMap L' _ l * (P.toBaseChange σ' h).toAlgHom a) =
+      u l * v a := by
+  let := (u.toRingHom.comp (algebraMap L L')).toAlgebra
+  rw [algebraMap_mul_toBaseChange]
+  -- `baseChangeDescAlgHom` is by definition the lift of `u` and `v` to `L' ⊗[L] P.carrier`. This is
+  -- not a rewriting step, since the lift is not stated for the ring of `P.baseChange σ' h`.
+  exact Algebra.TensorProduct.lift_tmul (R := L) (S := L) _ _ (fun _ _ ↦ Commute.all _ _) l a
+
+private theorem baseChangeDescAlgHom_algebraMap {P : FrobeniusTorsor H σ} {σ' : L' →ₐ[k] L'}
+    (h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)) {B : Type*} [CommRing B]
+    [Algebra k B] (u : L' →ₐ[k] B) (v : P.carrier →ₐ[k] B)
+    (huv : ∀ l, u (algebraMap L L' l) = v (algebraMap L P.carrier l)) (l : L') :
+    baseChangeDescAlgHom h u v huv (algebraMap L' _ l) = u l := by
+  simpa using baseChangeDescAlgHom_mul h u v huv l 1
+
+private theorem baseChangeDescAlgHom_toBaseChange {P : FrobeniusTorsor H σ} {σ' : L' →ₐ[k] L'}
+    (h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)) {B : Type*} [CommRing B]
+    [Algebra k B] (u : L' →ₐ[k] B) (v : P.carrier →ₐ[k] B)
+    (huv : ∀ l, u (algebraMap L L' l) = v (algebraMap L P.carrier l)) (a : P.carrier) :
+    baseChangeDescAlgHom h u v huv ((P.toBaseChange σ' h).toAlgHom a) = v a := by
+  simpa using baseChangeDescAlgHom_mul h u v huv 1 a
 
 /-- The universal property of the base change. -/
 private noncomputable def baseChangeDesc {P : FrobeniusTorsor H σ} {S : FrobeniusTorsor H σ''}
@@ -178,12 +209,12 @@ private noncomputable def baseChangeDesc {P : FrobeniusTorsor H σ} {S : Frobeni
     (hθ : ∀ l, θ' (algebraMap L L' l) = θ'' l) (hσ : ∀ l, σ'' (θ' l) = θ' (σ' l)) :
     SemilinearHom θ' (P.baseChange σ' h) S :=
   let f : (P.baseChange σ' h).carrier →ₐ[k] S.carrier :=
-    baseChangeDescAlgHom ((IsScalarTower.toAlgHom k L'' S.carrier).comp θ') φ.toAlgHom
+    baseChangeDescAlgHom h ((IsScalarTower.toAlgHom k L'' S.carrier).comp θ') φ.toAlgHom
       fun l ↦ by simp [hθ]
-  have hf (l) : f (algebraMap L' _ l) = algebraMap L'' S.carrier (θ' l) :=
-    (baseChangeDescAlgHom_tmul _ _ _ l 1).trans (by simp)
+  have hf (l) : f (algebraMap L' _ l) = algebraMap L'' S.carrier (θ' l) := by
+    simp [f, baseChangeDescAlgHom_algebraMap]
   have hf' (a) : f ((P.toBaseChange σ' h).toAlgHom a) = φ.toAlgHom a :=
-    (baseChangeDescAlgHom_tmul _ _ _ 1 a).trans (by simp)
+    baseChangeDescAlgHom_toBaseChange ..
   have hf'' : f.comp (P.toBaseChange σ' h).toAlgHom = φ.toAlgHom := AlgHom.ext hf'
   have hcoact (y) : Algebra.TensorProduct.map f (AlgHom.id k H)
       (Algebra.TensorProduct.map (P.toBaseChange σ' h).toAlgHom (AlgHom.id k H) y) =
@@ -206,13 +237,16 @@ private theorem baseChangeDesc_toBaseChange {P : FrobeniusTorsor H σ} {S : Frob
     {θ' : L' →ₐ[k] L''} {θ'' : L →ₐ[k] L''} {σ' : L' →ₐ[k] L'}
     (h : ∀ l, σ' (algebraMap L L' l) = algebraMap L L' (σ l)) (φ : SemilinearHom θ'' P S)
     (hθ : ∀ l, θ' (algebraMap L L' l) = θ'' l) (hσ : ∀ l, σ'' (θ' l) = θ' (σ' l)) (a : P.carrier) :
-    (baseChangeDesc h φ hθ hσ).toAlgHom ((P.toBaseChange σ' h).toAlgHom a) = φ.toAlgHom a :=
-  (baseChangeDescAlgHom_tmul _ _ (fun l ↦ by simp [hθ]) 1 a).trans (by simp)
+    (baseChangeDesc h φ hθ hσ).toAlgHom ((P.toBaseChange σ' h).toAlgHom a) = φ.toAlgHom a := by
+  rw [baseChangeDesc, baseChangeDescAlgHom_toBaseChange]
 
 end Construction
 
 variable {θ : L →ₐ[k] L'} {θ' : L' →ₐ[k] L''} {θ'' : L →ₐ[k] L''}
 
+-- `pullback`, `toPullback` and `pullbackDesc` are by definition `baseChange`, `toBaseChange` and
+-- `baseChangeDesc` for the algebra structure on `L'` given by `θ`. The proofs of
+-- `pullback_induction` and `pullbackDesc_toPullback` unfold this. Later proofs use these lemmas.
 /-- **The pullback of a torsor with a Frobenius** along a map `θ : L → L'` that intertwines `σ` and
 `σ'`. Its coordinate ring is `L' ⊗[L, θ] A`, for `A` that of `P`, with the Frobenius
 `l' ⊗ a ↦ σ' l' ⊗ frob a`. It is characterized by its universal property, which is
@@ -305,8 +339,8 @@ noncomputable def isoPullback {Q : FrobeniusTorsor H σ'} (φ : SemilinearHom θ
 @[simp]
 theorem isoPullback_hom_toPullback {Q : FrobeniusTorsor H σ'} (φ : SemilinearHom θ P Q)
     (h : σ'.comp θ = θ.comp σ) (a : P.carrier) :
-    (isoPullback φ h).hom.comorphism.toAlgHom ((P.toPullback θ h).toAlgHom a) = φ.toAlgHom a :=
-  pullbackDesc_toPullback (comp_id_eq_id_comp σ') φ (AlgHom.id_comp θ) a
+    (isoPullback φ h).hom.comorphism.toAlgHom ((P.toPullback θ h).toAlgHom a) = φ.toAlgHom a := by
+  simp [isoPullback]
 
 variable (P) in
 /-- **The Frobenius of a torsor as an isomorphism** `P ≅ σ^* P`. -/
