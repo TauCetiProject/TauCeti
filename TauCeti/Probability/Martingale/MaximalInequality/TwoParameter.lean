@@ -89,7 +89,8 @@ theorem _root_.MeasureTheory.Martingale.eLpNorm_biSup_iSup_eNorm_sub_le {m N : �
       = eLpNorm (fun ω ↦ ⨆ n ∈ Icc m N, ⨆ t ∈ S, ‖M n t ω - M m t ω‖ₑ) p μ :=
         eLpNorm_congr_ae hae
     _ ≤ p / (p - 1) * eLpNorm (fun ω ↦ ⨆ t ∈ S, ‖M N t ω - M m t ω‖ₑ) p μ :=
-        eLpNorm_biSup_biSup_eNorm_sub_le hSc (fun t ht ↦ hMn t (hST ht)) hp hp_top
+        eLpNorm_biSup_biSup_eNorm_sub_le hSc (finite_Icc m N).countable subset_rfl
+          (fun t ht ↦ hMn t (hST ht)) hp hp_top
     _ ≤ p / (p - 1) * (p / (p - 1) * eLpNorm ((M N - M m) T) p μ) := by
         gcongr
         exact hMt.eLpNorm_biSup_eNorm_le hSc (fun t ht ↦ hST ht) hp hp_top
