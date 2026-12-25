@@ -17,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Simple
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
 import TauCeti.Algebra.Group.Hom.Rational
+import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Algebra.Order.BigOperators.Majorization
 import TauCeti.LinearAlgebra.RootSystem.Dominance.TraceForm
 import TauCeti.LinearAlgebra.RootSystem.Reduced
@@ -161,7 +162,7 @@ theorem sum_filter_le_sum_filter_of_forall_dominates_slopeTuple
   have htop := b.isTopWeightVector_exteriorPower (π.cocharacter ψ)
     (fun i ↦ π.weightSpace_le_cocharacterWeightSpace_cocharacter U ψ _ (hb i))
     (s := ⟨s, rfl⟩) (a := a) (fun i ↦ by simp [s])
-  have hwt := b.exteriorPower_mem_weightSpace π hb ⟨s, rfl⟩
+  have hwt := b.exteriorPower_mem_diagonalizableGroupWeightSpace π hb ⟨s, rfl⟩
   rw [← ofAdd_sum] at hwt
   simpa only [map_sum] using
     (htop.isHighestWeightVector hwt).apply_le_apply_of_dominates_slopeTuple_cyclic hν' (h _)
@@ -241,24 +242,21 @@ theorem exists_nonneg_eq_add_sum_coroot'_of_forall_dominates_slopeTuple
   let : AddCommGroup U := Module.addCommMonoidToAddCommGroup k
   have : FiniteDimensional k U := hU.finite
   obtain ⟨J, _, bU, wt, hwt⟩ := exists_basis_mem_weightSpace (V := U) π.toCoalgHom
-  have hclosure : AddSubgroup.closure (Set.range fun j ↦ (wt j).toAdd) = ⊤ := by
-    have h1 := congrArg Subgroup.toAddSubgroup' (hU.closure_range_eq_top hπ bU hwt)
-    rw [Subgroup.toAddSubgroup'_closure] at h1
-    convert h1 using 2
-    · exact (Set.range_comp Multiplicative.toAdd wt).trans
-        (Multiplicative.toAdd.image_eq_preimage_symm _)
-    · exact (map_top Subgroup.toAddSubgroup').symm
+  have hclosure : AddSubgroup.closure (Set.range fun j ↦ (wt j).toAdd) = ⊤ :=
+    (Subgroup.closure_range_ofAdd_comp_eq_top_iff _).mp <| by
+      simpa [Function.comp_def] using hU.closure_range_eq_top hπ bU hwt
   have hperm (i) (hi : i ∈ b.support) :
       ∃ e : Equiv.Perm J, ∀ j, (wt (e j)).toAdd = P.reflection i (wt j).toAdd := by
     obtain ⟨σ, hσ, hσx⟩ := hW i hi
-    obtain ⟨e, he⟩ := bU.exists_perm_weight_eq_of_mem_weylGroup π hπ hwt hσ
+    obtain ⟨e, he⟩ :=
+      bU.exists_perm_diagonalizableGroupWeight_eq_of_mem_weylGroup π hπ hwt hσ
     exact ⟨e, fun j ↦ by rw [he, ← toAdd_ofAdd (P.reflection i _), ← hσx, ofAdd_toAdd]⟩
   have hstrict : ∃ μ : X →+ ℚ, ∀ i ∈ b.support, 0 < μ (P.root i) := by
     refine ⟨(Int.castAddHom ℚ).comp (AddMonoidHom.toMultiplicative.symm (P.twoWeylCocharacter b)),
       fun i hi ↦ ?_⟩
-    have h1 := P.pairing_ofAdd_root_twoWeylCocharacter b i
-    rw [RootPairing.Base.height_one_of_mem_support hi, pairing_def] at h1
-    simp [h1]
+    have h1 := P.pairing_ofAdd_root_twoWeylCocharacter_pos b (support_subset_posRoots P b hi)
+    rw [pairing_def] at h1
+    simpa using h1
   obtain ⟨c, hc, hsum⟩ := (P.exists_nonneg_eq_sum_coroot'_iff hclosure hperm hstrict
     (δ := ν' - ν)).mpr fun μ hμ ↦ by
       refine sum_mul_sub_nonneg_of_forall_dominates_slopeTuple (fun χ hχ hpos ↦ ?_) h bU hwt
