@@ -27,7 +27,12 @@ characteristic polynomial can be compared with a product of polynomials with con
 
 * `TauCeti.Determinant.charpolyRev`: the polynomial `D(1 - X x)`.
 * `TauCeti.Determinant.coeff_charpolyRev`: its coefficients are `(-1)ⁱ Λᵢ(x)`.
-* `TauCeti.Determinant.aeval_charpolyRev`: its value at `s` is `D(1 - s x)`.
+* `TauCeti.Determinant.aeval_charpolyRev`, `TauCeti.Determinant.eval_charpolyRev`: its value at `s`
+  is `D(1 - s x)`, over an `A`-algebra and over `A` itself.
+* `TauCeti.Determinant.charpolyRev_smul`: scaling `x` by `a` substitutes `a X` for `X`.
+* `TauCeti.Determinant.charpolyRev_one`: at `1` it is `(1 - X)ᵈ`.
+* `TauCeti.Determinant.charpolyRev_mul_comm`, `TauCeti.Determinant.charpolyRev_units_conj`: it is
+  invariant under exchanging two factors and under conjugation.
 * `TauCeti.Determinant.reflect_charpoly`: it is `Xᵈ χ(x, X⁻¹)`, the characteristic polynomial
   `χ(x, X) = D(X - x)` with its coefficients in degrees `0` to `d` reversed.
 * `TauCeti.Determinant.charpolyRev_eq_iff_charpoly_eq`: it determines, and is determined by, the
@@ -75,6 +80,20 @@ theorem aeval_charpolyRev {S : Type*} [CommRing S] [Algebra A S] (x : R) (s : S)
     PolynomialLaw.isCompat_apply, Algebra.TensorProduct.one_def, Algebra.TensorProduct.one_def]
   simp only [map_sub, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, aeval_X, _root_.map_one]
 
+/-- Over the base ring, evaluating the reverse characteristic polynomial at `s` gives the
+determinant of `1 - s • x`. -/
+theorem eval_charpolyRev {R : Type*} [Ring R] [Algebra A R] (D : Determinant A R d) (x : R)
+    (s : A) : (D.charpolyRev x).eval s = D (1 - s • x) := by
+  have hs : s ⊗ₜ[A] x = 1 ⊗ₜ[A] (s • x) := by rw [← smul_tmul, smul_eq_mul, mul_one]
+  rw [← Polynomial.coe_aeval_eq_eval, D.aeval_charpolyRev, hs, Algebra.TensorProduct.one_def,
+    ← tmul_sub, D.toLaw.rid_toFun_one_tmul, ground_toLaw, Algebra.algebraMap_self_apply]
+
+/-- The reverse characteristic polynomial of `1` is `(1 - X) ^ d`. -/
+@[simp]
+theorem charpolyRev_one : D.charpolyRev 1 = (1 - X) ^ d := by
+  rw [charpolyRev_def, Algebra.TensorProduct.one_def, ← sub_tmul, PolynomialLaw.toFun'_eq_toFun,
+    toFun_tmul_one, Algebra.TensorProduct.rid_tmul, one_smul]
+
 /-- The reverse characteristic polynomial in terms of the characteristic coefficients:
 `D(1 - X x) = ∑ᵢ (-1)ⁱ Λᵢ(x) Xⁱ`. -/
 theorem charpolyRev_eq_sum (x : R) :
@@ -96,6 +115,32 @@ theorem coeff_charpolyRev (x : R) (i : ℕ) :
   split_ifs with hi
   · rfl
   · rw [D.charCoeff_eq_zero (by omega), mul_zero]
+
+/-- The reverse characteristic polynomial under scaling: `D(1 - X (a x))` is `D(1 - X x)` with
+`a X` substituted for `X`. -/
+theorem charpolyRev_smul (a : A) (x : R) :
+    D.charpolyRev (a • x) = (D.charpolyRev x).comp (C a * X) := by
+  ext i
+  rw [comp_C_mul_X_coeff, coeff_charpolyRev, coeff_charpolyRev, charCoeff_smul, mul_left_comm,
+    mul_comm]
+
+/-- The reverse characteristic polynomial of a product is invariant under exchanging its two
+factors. -/
+theorem charpolyRev_mul_comm (x y : R) : D.charpolyRev (x * y) = D.charpolyRev (y * x) := by
+  simp only [charpolyRev_eq_sum, D.charCoeff_mul_comm]
+
+/-- The reverse characteristic polynomial is invariant under conjugation by a unit. -/
+@[simp]
+theorem charpolyRev_units_conj (u : Rˣ) (x : R) :
+    D.charpolyRev (u * x * ↑u⁻¹) = D.charpolyRev x := by
+  rw [charpolyRev_mul_comm, ← mul_assoc, Units.inv_mul, one_mul]
+
+/-- The reverse characteristic polynomial is invariant under conjugation `u⁻¹ * x * u` by a
+unit. -/
+@[simp]
+theorem charpolyRev_units_conj' (u : Rˣ) (x : R) :
+    D.charpolyRev (↑u⁻¹ * x * u) = D.charpolyRev x := by
+  simpa using D.charpolyRev_units_conj u⁻¹ x
 
 /-- The reverse characteristic polynomial has degree at most the dimension. -/
 theorem natDegree_charpolyRev_le (x : R) : (D.charpolyRev x).natDegree ≤ d :=

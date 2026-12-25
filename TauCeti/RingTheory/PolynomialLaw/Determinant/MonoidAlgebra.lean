@@ -29,6 +29,9 @@ so these maps give the whole law, with no tensor products
   `D` at `∑ a_g m(g)`.
 * `TauCeti.Determinant.evalMonoidAlgebra_smul`: it is homogeneous of degree `d` in the scalars `B`.
 * `TauCeti.Determinant.evalMonoidAlgebra_single`: its value at `b g` is `bᵈ D(m g)`.
+* `TauCeti.Determinant.evalMonoidAlgebra_comap`, `TauCeti.Determinant.evalMonoidAlgebra_mul`: its
+  values for the restriction of a determinant along an algebra map and for a product of
+  determinants.
 * `TauCeti.Determinant.map_evalMonoidAlgebra`: it is natural in the `A`-algebra `B`.
 * `TauCeti.Determinant.evalMonoidAlgebra_of_tensorCommAlgEquivL`: for `R = A[Γ]` it is the law of
   `D`, under the identification of `B ⊗ A[Γ]` with `B[Γ]`.
@@ -97,6 +100,27 @@ theorem evalMonoidAlgebra_single (g : Γ) (b : B) :
   have h : MonoidAlgebra.single g b = b • MonoidAlgebra.single g (1 : B) := by simp
   rw [h, evalMonoidAlgebra_smul, evalMonoidAlgebra_apply, MonoidAlgebra.sumTmul_single,
     _root_.map_one, PolynomialLaw.rid_toFun_one_tmul, ground_toLaw]
+
+/-- The evaluation of a restriction: that of `D ∘ φ` along `m` is that of `D` along `φ ∘ m`. -/
+@[simp]
+theorem evalMonoidAlgebra_comap {R' : Type*} [Semiring R'] [Algebra A R'] (φ : R' →ₐ[A] R)
+    (m : Γ →* R') (x : MonoidAlgebra B Γ) :
+    (D.comap φ).evalMonoidAlgebra m B x = D.evalMonoidAlgebra ((φ : R' →* R).comp m) B x := by
+  have h : Algebra.TensorProduct.map (AlgHom.id A B) φ
+      (MonoidAlgebra.sumTmul A m (RingHom.id B) x) =
+      MonoidAlgebra.sumTmul A ((φ : R' →* R).comp m) (RingHom.id B) x := by
+    induction x using MonoidAlgebra.induction_linear with
+    | zero => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | single g b => simp
+  rw [evalMonoidAlgebra_apply, evalMonoidAlgebra_apply, comap_toFun, h]
+
+/-- The evaluation of a product of determinants is the product of their evaluations. -/
+@[simp]
+theorem evalMonoidAlgebra_mul {d' : ℕ} (E : Determinant A R d') (x : MonoidAlgebra B Γ) :
+    (D.mul E).evalMonoidAlgebra m B x = D.evalMonoidAlgebra m B x * E.evalMonoidAlgebra m B x := by
+  rw [evalMonoidAlgebra_apply, evalMonoidAlgebra_apply, evalMonoidAlgebra_apply, toLaw_mul,
+    PolynomialLaw.mul_toFun, _root_.map_mul]
 
 /-- The evaluation of a determinant on a monoid algebra is natural in the coefficient algebra. -/
 theorem map_evalMonoidAlgebra {B' : Type*} [CommSemiring B'] [Algebra A B'] (φ : B →ₐ[A] B')
