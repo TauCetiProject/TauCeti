@@ -322,6 +322,12 @@ section Retract
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
 
+/-- The source of a split monomorphism into a trivial topological module is trivial. -/
+private theorem subsingleton_of_comp_eq_id {X Y : TopModuleCat ℤ} (i : X ⟶ Y) (ρ : Y ⟶ X)
+    (h : i ≫ ρ = 𝟙 X) [Subsingleton Y] : Subsingleton X := ⟨fun x y ↦ by
+  have key (z : X) : ρ.hom (i.hom z) = z := ConcreteCategory.congr_hom h z
+  rw [← key x, ← key y, Subsingleton.elim (i.hom x) (i.hom y)]⟩
+
 /-- A discrete `G`-module that is an equivariant retract of the module coinduced from it along the
 unit is acyclic. -/
 private theorem subsingleton_continuousCohomology_of_retraction {X : Type u} [AddCommGroup X]
@@ -338,13 +344,8 @@ private theorem subsingleton_continuousCohomology_of_retraction {X : Type u} [Ad
   have hF : (continuousCohomologyFunctor ℤ G (n + 1)).map i ≫
       (continuousCohomologyFunctor ℤ G (n + 1)).map ρ = 𝟙 _ := by
     rw [← CategoryTheory.Functor.map_comp, hid, CategoryTheory.Functor.map_id]
-  have : Subsingleton ((continuousCohomologyFunctor ℤ G (n + 1)).obj
-      (ofDiscreteModule ℤ G (DiscreteCoind G ⊥ X))) :=
-    inferInstanceAs (Subsingleton (continuousCohomology (n + 1)
-      (ofDiscreteModule ℤ G (DiscreteCoind G ⊥ X))))
-  refine ⟨fun x y ↦ ?_⟩
-  refine (ConcreteCategory.congr_hom hF x).symm.trans (.trans ?_ (ConcreteCategory.congr_hom hF y))
-  exact congrArg ((continuousCohomologyFunctor ℤ G (n + 1)).map ρ).hom (Subsingleton.elim _ _)
+  exact subsingleton_of_comp_eq_id (X := continuousCohomology (n + 1) (ofDiscreteModule ℤ G X))
+    (Y := continuousCohomology (n + 1) (ofDiscreteModule ℤ G (DiscreteCoind G ⊥ X))) _ _ hF
 
 end Retract
 
