@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Analysis.Matrix.Scatter
 
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Analysis.Matrix.LogDet.TraceInequality
 
 /-!
@@ -189,9 +190,8 @@ theorem sum_gaussianNegLogLikelihood_fiber (g : ι → κ) (x : ι → Euclidean
   have hcard : ∑ k, (Fintype.card {i // g i = k} : ℝ) = Fintype.card ι := by
     simpa using Fintype.sum_fiberwise g fun _ ↦ (1 : ℝ)
   have hq : ∑ k, ∑ i : {i // g i = k}, euclideanQuadForm C⁻¹ (x i - m k) =
-      ∑ i, euclideanQuadForm C⁻¹ (x i - m (g i)) := by
-    rw [← Fintype.sum_fiberwise g]
-    exact sum_congr rfl fun k _ ↦ sum_congr rfl fun i _ ↦ by rw [i.property]
+      ∑ i, euclideanQuadForm C⁻¹ (x i - m (g i)) :=
+    sum_fiberwise_apply g fun i k ↦ euclideanQuadForm C⁻¹ (x i - m k)
   simp only [gaussianNegLogLikelihood_def, sub_zero]
   rw [← hcard, ← hq]
   simp only [sum_add_distrib, sum_div, sum_mul]

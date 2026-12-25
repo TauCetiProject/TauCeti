@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Analysis.InnerProductSpace.Frame.Basic
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # The centered scatter operator of a finite family
@@ -116,9 +117,9 @@ theorem centeredScatter_sub_finiteMean_fiber {κ : Type*} [Fintype κ] [Decidabl
     (g : ι → κ) (z : ι → E) :
     centeredScatter 𝕜 (fun i ↦ z i - finiteMean 𝕜 fun j : {j // g j = g i} ↦ z j) =
       ∑ k, centeredScatter 𝕜 fun i : {i // g i = k} ↦ z i := by
-  rw [centeredScatter_def, finiteMean_sub_finiteMean_fiber, ← Fintype.sum_fiberwise g]
-  refine sum_congr rfl fun k _ ↦ sum_congr rfl fun i _ ↦ ?_
-  rw [sub_zero, i.property]
+  simp only [centeredScatter_def, finiteMean_sub_finiteMean_fiber, sub_zero]
+  exact (sum_fiberwise_apply g fun i k ↦ rankOne 𝕜 (z i - finiteMean 𝕜 fun j : {j // g j = k} ↦ z j)
+    (z i - finiteMean 𝕜 fun j : {j // g j = k} ↦ z j)).symm
 
 /-- **The quadratic form of the centered scatter operator.**
 `Re ⟪S(z) x, x⟫ = ∑ᵢ ‖⟪zᵢ - m, x⟫‖²`, where `m` is the mean of `z`. -/
