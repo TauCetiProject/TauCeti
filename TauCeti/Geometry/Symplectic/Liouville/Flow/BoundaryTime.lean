@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Liouville.Skeleton
 import TauCeti.Geometry.Symplectic.Liouville.CylindricalEnd
 
 /-!
-# The complement of the skeleton as the symplectization of the boundary
+# The complement of the skeleton as the flow-out of the boundary
 
 Let `M` be a completion of the Liouville domain `W ⊆ M` (`TauCeti.IsLiouvilleCompletion`), with
 Liouville field `Z`, Liouville flow `ψ` and skeleton `𝔠 = TauCeti.liouvilleSkeleton Z`, the
@@ -39,11 +39,9 @@ too (`TauCeti.IsLiouvilleCompletion.contMDiffAt_flowOf_neg_liouvilleBoundaryTime
 
 When the boundary is parametrized by a smooth injective immersion `ι : S → M` onto `∂W`, from a
 boundaryless manifold of one dimension less, the flow-out `(t, s) ↦ ψₜ(ι s)` is a diffeomorphism
-from the whole symplectization `ℝ × S` onto `M \ 𝔠`
-(`TauCeti.IsLiouvilleCompletion.symplectizationPartialDiffeomorph`), whose inverse reads off the
-boundary time. Together with `TauCeti.mpullback_globalFlow_comp_eq_symplectization`, which shows
-that the flow-out pulls the primitive `α` back to `eᵗ ι^* α`, this identifies `M \ 𝔠` with the
-symplectization of the contact manifold `(S, ι^* α)`.
+from the whole symplectization `ℝ × S` onto `M \ 𝔠`. This holds for every hypersurface transverse
+to the Liouville field that meets each trajectory off the skeleton once, and is proved in that
+generality in `TauCeti.Geometry.Symplectic.Liouville.Flow.Section`.
 
 Every other Liouville domain `W'` with the same completion (for the same form and primitive) is
 bounded by a Liouville graph over `∂W`: its boundary is the image of
@@ -55,8 +53,6 @@ bounded by a Liouville graph over `∂W`: its boundary is the image of
 
 * `TauCeti.liouvilleBoundaryTime Z W`: the time at which the Liouville trajectory through a point
   crosses the boundary of `W`.
-* `TauCeti.IsLiouvilleCompletion.symplectizationPartialDiffeomorph`: the flow-out of a
-  parametrized boundary, as a diffeomorphism from `ℝ × S` onto the complement of the skeleton.
 
 ## Main results
 
@@ -319,16 +315,14 @@ end BoundaryTime
 
 section Parametrization
 
-variable {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
-  {J : ModelWithCorners ℝ E' H'} {ι : S → M}
-  (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
+variable {S : Type*} {ι : S → M}
 
-include h hZ in
 /-- **The flow-out of a parametrized boundary covers the complement of the skeleton.** Let `M` be
 a completion of the Liouville domain `W`, with Liouville flow `ψ`, and let `ι : S → M` be a map
 onto the boundary of `W`. Then the points `ψₜ(ι s)`, `t ∈ ℝ`, are exactly the points off the
 skeleton. -/
-theorem range_flowOf_comp (hιW : range ι = frontier W) :
+theorem range_flowOf_comp (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hιW : range ι = frontier W) :
     range (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) = (liouvilleSkeleton Z)ᶜ := by
   ext x
   refine ⟨?_, fun hx ↦ ?_⟩
@@ -339,75 +333,6 @@ theorem range_flowOf_comp (hιW : range ι = frontier W) :
     rw [← hιW] at hy
     obtain ⟨s, rfl⟩ := hy
     exact ⟨(t, s), rfl⟩
-
-variable [TopologicalSpace S] [ChartedSpace H' S] [IsManifold J (⊤ : ℕ∞) S]
-  [BoundarylessManifold J S] [Nonempty S] (hι : ContMDiff J I (⊤ : ℕ∞) ι)
-  (himm : ∀ s, Injective (mfderiv J I ι s)) (hιinj : Injective ι) (hιW : range ι = frontier W)
-  (hdim : finrank ℝ E = finrank ℝ E' + 1)
-
-/-- **The complement of the skeleton is the symplectization of the boundary.** Let `M` be a
-completion of the Liouville domain `W`, on a finite-dimensional boundaryless manifold, with
-Liouville flow `ψ`, and let `ι : S → M` be a smooth injective immersion onto the boundary of `W`,
-from a boundaryless manifold of one dimension less. Then `(t, s) ↦ ψₜ(ι s)` is a diffeomorphism
-from `ℝ × S` onto the complement of the skeleton. It pulls the primitive back to `eᵗ ι^* α`
-(`TauCeti.mpullback_globalFlow_comp_eq_symplectization`). It is the all-times version of
-`TauCeti.IsLiouvilleCompletion.cylindricalEndPartialDiffeomorph` (`(0, ∞) × S ≅ M \ W`), and
-follows its construction. -/
-noncomputable def symplectizationPartialDiffeomorph :
-    PartialDiffeomorph (𝓘(ℝ).prod J) I (ℝ × S) M (⊤ : ℕ∞) :=
-  ((h.isLocalDiffeomorph_flowOf_comp hZ (h.isCompleteVectorField hZ) hι himm
-    (fun s ↦ hιW ▸ mem_range_self s) hdim).isLocalDiffeomorphOn _).partialDiffeomorphOfInjOn
-    isOpen_univ (h.injective_flowOf_comp hZ (h.isCompleteVectorField hZ) hιinj
-      (fun s ↦ hιW ▸ mem_range_self s)).injOn
-
-/-- The diffeomorphism `symplectizationPartialDiffeomorph` is the Liouville flow-out of the
-boundary. -/
-@[simp]
-theorem coe_symplectizationPartialDiffeomorph :
-    ⇑(h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim) =
-      fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2) :=
-  IsLocalDiffeomorphOn.coe_partialDiffeomorphOfInjOn ..
-
-/-- The source of `symplectizationPartialDiffeomorph` is the whole symplectization `ℝ × S`. -/
-@[simp]
-theorem symplectizationPartialDiffeomorph_source :
-    (h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim).source = univ :=
-  IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_source ..
-
-/-- The target of `symplectizationPartialDiffeomorph` is the complement of the skeleton. -/
-@[simp]
-theorem symplectizationPartialDiffeomorph_target :
-    (h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim).target =
-      (liouvilleSkeleton Z)ᶜ := by
-  rw [symplectizationPartialDiffeomorph,
-    IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_target, image_univ, h.range_flowOf_comp hZ hιW]
-
-/-- **The time coordinate of the symplectization is the boundary time.** The inverse of
-`symplectizationPartialDiffeomorph` sends a point `x` off the skeleton to `(τ(x), s)`, where `τ`
-is the boundary time. -/
-theorem symplectizationPartialDiffeomorph_symm_apply_fst {x : M}
-    (hx : x ∉ liouvilleSkeleton Z) :
-    ((h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim).symm x).1 =
-      liouvilleBoundaryTime Z W x := by
-  have hx' := (h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim).apply_symm_apply
-    (y := x) (by rwa [symplectizationPartialDiffeomorph_target])
-  simp only [coe_symplectizationPartialDiffeomorph] at hx'
-  conv_rhs => rw [← hx']
-  rw [h.liouvilleBoundaryTime_flowOf_of_mem_frontier hZ (hιW ▸ mem_range_self _)]
-
-/-- **The boundary coordinate of the symplectization.** The inverse of
-`symplectizationPartialDiffeomorph` sends a point `x` off the skeleton to `(τ(x), s)`, where `ι s`
-is the boundary point `ψ_{-τ(x)}(x)` of the Liouville trajectory through `x`. -/
-theorem apply_symplectizationPartialDiffeomorph_symm_snd {x : M}
-    (hx : x ∉ liouvilleSkeleton Z) :
-    ι ((h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim).symm x).2 =
-      flowOf Z (-liouvilleBoundaryTime Z W x) x := by
-  have hx' := (h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim).apply_symm_apply
-    (y := x) (by rwa [symplectizationPartialDiffeomorph_target])
-  simp only [coe_symplectizationPartialDiffeomorph] at hx'
-  rw [← h.symplectizationPartialDiffeomorph_symm_apply_fst hZ hι himm hιinj hιW hdim hx]
-  set p := (h.symplectizationPartialDiffeomorph hZ hι himm hιinj hιW hdim).symm x
-  rw [← hx', h.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z]
 
 end Parametrization
 
