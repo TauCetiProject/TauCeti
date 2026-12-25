@@ -10,7 +10,6 @@ public import TauCeti.Probability.RandomSums.Symmetry
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.RandomSums.Norm.Sign
 
 /-!
 # Random norms of arrays with product coefficients
@@ -206,14 +205,6 @@ open ProbabilityTheory TauCeti
 variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [Fintype ι] [Fintype κ] {ν : Measure 𝕜} [SigmaFinite ν] [ν.IsNegInvariant] {s : ℝ≥0∞}
 
-omit [Fintype ι] in
-/-- The row coefficients and the signs that act on them, as one measurable map. -/
-private theorem measurable_units_smul_pi [Finite ι] :
-    Measurable fun z : (ι → ℤˣ) × (ι → 𝕜) ↦ fun i ↦ z.1 i • z.2 i := by
-  refine measurable_from_prod_countable_right fun r ↦ ?_
-  simp only [Units.smul_def, zsmul_eq_mul]
-  fun_prop
-
 /-- For a law invariant under negation, the row coefficients of the double random sum can be
 multiplied by independent signs: the double norm is the `Lˢ` norm over the row coefficients of the
 randomized norms of the rows, and that function of the row coefficients is a.e. strongly
@@ -240,7 +231,7 @@ private theorem doubleNorm_eq_eLpNorm_rademacherELpNorm_aux (y : ι × κ → E)
   have hskew : MeasurePreserving (fun z : (ι → ℤˣ) × (ι → 𝕜) ↦ (z.1, fun i ↦ z.1 i • z.2 i))
       (U.prod P₁) (U.prod P₁) :=
     (MeasurePreserving.id U).skew_product measurable_units_smul_pi
-      (.of_forall fun r ↦ (measurePreserving_units_smul_pi r).map_eq)
+      (.of_forall fun r ↦ (measurePreserving_units_smul_pi (fun _ ↦ ν) r).map_eq)
   have hGσ : AEStronglyMeasurable (fun z : (ι → ℤˣ) × (ι → 𝕜) ↦ G fun i ↦ z.1 i • z.2 i)
       (U.prod P₁) :=
     hGsnd.comp_measurePreserving hskew

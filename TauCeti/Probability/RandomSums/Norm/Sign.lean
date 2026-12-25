@@ -9,18 +9,17 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.RandomSums.Norm.Index
 
 /-!
 # Sign changes and deletions in the finite product-law norm
 
 Let the coefficient law `ν` be invariant under negation, such as uniform signs, uniform phases
-or a standard Gaussian law. Changing the signs of some coordinates preserves the product law
-(`MeasureTheory.Measure.measurePreserving_units_smul_pi`). Over any second-countable normed
-field it follows that changing the signs of some vectors of a finite tuple does not change its
-random norm `MeasureTheory.Measure.lawNorm ν p` (`MeasureTheory.Measure.lawNorm_units_smul`).
-Over `ℝ` or `ℂ`, averaging a tuple with a sign change shows that replacing some of its vectors
-by zero cannot increase the random norm when
+or a standard Gaussian law. Over any second-countable normed field, changing the signs of some
+vectors of a finite tuple does not change its random norm `MeasureTheory.Measure.lawNorm ν p`
+(`MeasureTheory.Measure.lawNorm_units_smul`). Over `ℝ` or `ℂ`, averaging a tuple with a sign
+change shows that replacing some of its vectors by zero cannot increase the random norm when
 `1 ≤ p ≤ ∞` (`MeasureTheory.Measure.lawNorm_indicator_le`). Neither result assumes a scalar
 moment, and the law need only be σ-finite. They let finite tests of operator families split a
 tuple into blocks. For a probability law, it follows that a subtuple along an injection
@@ -50,21 +49,6 @@ section NormedField
 variable {𝕜 E ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
   [SecondCountableTopology 𝕜] [Fintype ι] {ν : Measure 𝕜} [ν.IsNegInvariant] {p : ℝ≥0∞}
 
-omit [SecondCountableTopology 𝕜] in
-/-- Changing the signs of some coordinates preserves the product of a σ-finite law invariant under
-negation. -/
-theorem measurePreserving_units_smul_pi [SigmaFinite ν] (ε : ι → ℤˣ) :
-    MeasurePreserving (fun (z : ι → 𝕜) i ↦ ε i • z i) (Measure.pi fun _ ↦ ν)
-      (Measure.pi fun _ ↦ ν) :=
-  measurePreserving_pi _ _ fun i ↦ by
-    rcases Int.units_eq_one_or (ε i) with h | h
-    · convert MeasurePreserving.id ν using 1
-      ext c
-      simp [h]
-    · convert Measure.measurePreserving_neg ν using 1
-      ext c
-      simp [h]
-
 section Seminormed
 
 variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -76,7 +60,7 @@ theorem lawNorm_units_smul [SigmaFinite ν] (ε : ι → ℤˣ) (x : ι → E) :
     lawNorm ν p (fun i ↦ ε i • x i) = lawNorm ν p x := by
   have hcomp := eLpNorm_comp_measurePreserving (p := p)
     (by fun_prop : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • x i).aestronglyMeasurable
-    (measurePreserving_units_smul_pi (ν := ν) ε)
+    (measurePreserving_units_smul_pi (fun _ ↦ ν) ε)
   rw [lawNorm_def, lawNorm_def, ← hcomp]
   congr 1
   ext z

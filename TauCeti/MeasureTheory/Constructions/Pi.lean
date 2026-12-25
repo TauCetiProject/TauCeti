@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 import all Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.BigOperators.Group.Finset.Equiv
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -82,6 +83,10 @@ pushes `(Measure.pi μ) ⊗ (μ a ⊗ μ b)` forward to `Measure.pi μ`. The two
 carry the fresh samples and the remaining coordinates keep the ones they had, which is the product
 law again. The coordinates need not be distinct: for `a = b` the second update overwrites the
 first, and the map is a single refresh.
+
+**Sign changes.** Changing the signs of some coordinates, `z ↦ fun i ↦ ε i • z i` for
+`ε : ι → ℤˣ`, preserves a finite product of σ-finite measures invariant under negation on additive
+groups, and is jointly measurable in the signs and the point.
 
 **Splitting a box.** Cutting a closed box `Set.Icc a b` in a product of partial orders along
 coordinate `k` at `t` produces two sub-boxes that are almost-everywhere disjoint for any product
@@ -165,6 +170,10 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   preserving;
 * `MeasureTheory.Measure.quasiMeasurePreserving_eval_pair` — reading off two distinct coordinates
   is quasi-measure-preserving for arbitrary σ-finite factors;
+* `MeasureTheory.Measure.measurePreserving_units_smul_pi` — changing the signs of some
+  coordinates preserves a product of σ-finite measures invariant under negation;
+* `MeasureTheory.Measure.measurable_units_smul_pi` — changing the signs of the coordinates is
+  jointly measurable in the signs and the point;
 * `TauCeti.measurePreserving_piSplitAt` — separating the coordinate `i₀` from the rest is
   measure preserving;
 * `TauCeti.measurePreserving_piFinsetSplitAt` — separating the coordinate `i ∈ s` of a product
@@ -906,6 +915,29 @@ theorem measurePreserving_pi_abs {α ι : Type*} [Fintype ι] [AddGroup α] [Lin
     MeasurePreserving (fun (x : ι → α) i ↦ |x i|) (Measure.pi fun _ ↦ μ)
       (Measure.pi fun _ ↦ μ.map fun t ↦ |t|) :=
   measurePreserving_pi _ _ fun _ ↦ TauCeti.measurable_abs_of_measurableNeg.measurePreserving μ
+
+/-- Changing the signs of some coordinates preserves a finite product of σ-finite measures
+invariant under negation. -/
+theorem measurePreserving_units_smul_pi {ι : Type*} [Fintype ι] {G : ι → Type*}
+    [∀ i, AddCommGroup (G i)] [∀ i, MeasurableSpace (G i)] [∀ i, MeasurableNeg (G i)]
+    (ν : ∀ i, Measure (G i)) [∀ i, SigmaFinite (ν i)] [∀ i, (ν i).IsNegInvariant]
+    (ε : ι → ℤˣ) :
+    MeasurePreserving (fun (z : ∀ i, G i) i ↦ ε i • z i) (Measure.pi ν) (Measure.pi ν) :=
+  measurePreserving_pi _ _ fun i ↦ by
+    rcases Int.units_eq_one_or (ε i) with h | h
+    · convert MeasurePreserving.id (ν i) using 1
+      ext c
+      simp [h]
+    · convert Measure.measurePreserving_neg (ν i) using 1
+      ext c
+      simp [h]
+
+/-- Changing the signs of the coordinates is jointly measurable in the signs and the point. -/
+theorem measurable_units_smul_pi {ι : Type*} [Finite ι] {G : ι → Type*}
+    [∀ i, AddCommGroup (G i)] [∀ i, MeasurableSpace (G i)] [∀ i, MeasurableNeg (G i)] :
+    Measurable fun z : (ι → ℤˣ) × (∀ i, G i) ↦ fun i ↦ z.1 i • z.2 i := by
+  refine measurable_from_prod_countable_right fun r ↦ .of_eval fun i ↦ ?_
+  rcases Int.units_eq_one_or (r i) with h | h <;> simpa [h] using measurable_pi_apply (X := G) i
 
 /-- A finite product of nonzero σ-finite measures is nonzero: its total mass is the product of the
 total masses of the factors, none of which vanishes. -/
