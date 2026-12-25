@@ -70,6 +70,27 @@ theorem mem_integralMeans_iff (A : Ω → X →L[𝕜] Y) (T : X →L[𝕜] Y) :
       ∃ φ : Lp 𝕜 a μ, ‖φ‖ ≤ 1 ∧
         ∀ x, Integrable (fun t ↦ φ t • A t x) μ ∧ T x = ∫ t, φ t • A t x ∂μ := Iff.rfl
 
+/-- Membership in the family of integral means can be expressed using a function
+weight in `Lᵃ` with extended norm at most one, without choosing an `Lp` class. -/
+theorem mem_integralMeans_iff_exists_memLp (A : Ω → X →L[𝕜] Y) (T : X →L[𝕜] Y) :
+    T ∈ integralMeans a μ A ↔
+      ∃ φ : Ω → 𝕜, MemLp φ a μ ∧ eLpNorm φ a μ ≤ 1 ∧
+        ∀ x, Integrable (fun t ↦ φ t • A t x) μ ∧ T x = ∫ t, φ t • A t x ∂μ := by
+  rw [mem_integralMeans_iff]
+  constructor
+  · rintro ⟨φ, hφ, hT⟩
+    refine ⟨φ, Lp.memLp φ, ?_, hT⟩
+    apply (ENNReal.toReal_le_toReal (Lp.eLpNorm_ne_top φ) ENNReal.one_ne_top).1
+    simpa only [← Lp.norm_def, ENNReal.toReal_one] using hφ
+  · rintro ⟨φ, hφ, hφ1, hT⟩
+    refine ⟨hφ.toLp φ, ?_, fun x ↦ ?_⟩
+    · rw [Lp.norm_toLp]
+      exact ENNReal.toReal_le_coe_of_le_coe hφ1
+    · have hx : (fun t ↦ hφ.toLp φ t • A t x) =ᵐ[μ] fun t ↦ φ t • A t x := by
+        filter_upwards [hφ.coeFn_toLp] with t ht
+        rw [ht]
+      exact ⟨(hT x).1.congr hx.symm, (hT x).2.trans (integral_congr_ae hx.symm)⟩
+
 /-- Integral means depend on the operator field only through its vector orbits up to
 null sets. The exceptional null set may depend on the vector. -/
 theorem integralMeans_congr {A B : Ω → X →L[𝕜] Y}
