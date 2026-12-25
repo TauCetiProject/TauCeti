@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Isotrop
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection.Basic
-import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
+import TauCeti.LinearAlgebra.Dimension.BaseChange
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Order.Fin.Neg
 import TauCeti.RingTheory.Grassmannian.Dual
@@ -683,7 +683,7 @@ private theorem HasLift.of_deformation
   · rintro i _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
     rw [hform, hFK.eq_zero i x hx y hy]
   · exact (LinearEquiv.finrank_map_eq (.ofBijective T (bijective_of_toBilin'_eq hform)) _).trans
-      ((finrank_span_image_algebraMap_comp (F i)).trans (hF.finrank_eq i))
+      (((F i).finrank_span_image_comp (algebraMap k K)).trans (hF.finrank_eq i))
   · refine ⟨Pi.single a 1, Submodule.subset_span ⟨_, hS a ha i, by simp [comp_single]⟩,
       shear_single_of_ne (by rintro rfl; exact hj ha) _ ?_ _⟩
     have : a.rev ≠ l := by rintro rfl; exact hl (by rwa [Fin.rev_rev])
