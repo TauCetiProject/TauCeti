@@ -18,7 +18,8 @@ its operators.
 The ring need not be commutative.
 
 For commutative rings, the quotient by the nilradical is reduced, and the image of an ideal `I`
-in `R ⧸ I ^ n` consists of nilpotent elements.
+in `R ⧸ I ^ n` consists of nilpotent elements. For a ring homomorphism `f`, the preimage of `I`
+under `f` is nilpotent modulo the preimage of `I ^ n` (`Ideal.isNilpotent_map_mk_comap_pow`).
 -/
 
 public section
@@ -77,6 +78,15 @@ theorem _root_.Ideal.map_mk_pow_le_nilradical (I : Ideal R) (n : ℕ) :
     I.map (Ideal.Quotient.mk (I ^ n)) ≤ nilradical (R ⧸ I ^ n) :=
   Ideal.map_le_iff_le_comap.2 fun _ ha ↦
     mem_nilradical.2 (Ideal.Quotient.isNilpotent_mk_pow_of_mem ha n)
+
+/-- For a ring homomorphism `f : R →+* S` and an ideal `I` of `S`, the preimage of `I` becomes a
+nilpotent ideal modulo the preimage of `I ^ n`. -/
+theorem _root_.Ideal.isNilpotent_map_mk_comap_pow {S : Type*} [CommSemiring S] (f : R →+* S)
+    (I : Ideal S) (n : ℕ) :
+    IsNilpotent ((I.comap f).map (Ideal.Quotient.mk ((I ^ n).comap f))) := by
+  refine ⟨n, ?_⟩
+  rw [← Ideal.map_pow, Ideal.zero_eq_bot, Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
+  exact Ideal.le_comap_pow f n
 
 end CommRing
 

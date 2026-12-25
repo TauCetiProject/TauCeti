@@ -9,6 +9,8 @@ public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Category.Ring.Pullback
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+import TauCeti.Algebra.MvPolynomial.Monomial.Quadratic
+import TauCeti.Data.Finsupp.Order
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -128,19 +130,16 @@ theorem mem_relationIdeal_iff {p : MvPolynomial σ R} :
     ext p
     constructor
     · rintro ⟨i, j, hij, rfl⟩
-      exact ⟨_, ⟨i, j, hij, rfl⟩, by simp [X, monomial_mul_monomial]⟩
+      exact ⟨_, ⟨i, j, hij, rfl⟩, (X_mul_X_eq_monomial i j).symm⟩
     · rintro ⟨_, ⟨i, j, hij, rfl⟩, rfl⟩
-      exact ⟨i, j, hij, by simp [X, monomial_mul_monomial]⟩
+      exact ⟨i, j, hij, (X_mul_X_eq_monomial i j).symm⟩
   rw [relationIdeal_def, hspan, mem_ideal_span_monomial_image]
-  refine forall₂_congr fun m _ ↦ ⟨?_, fun ⟨i, j, hij, hi, hj⟩ ↦ ⟨_, ⟨i, j, hij, rfl⟩, ?_⟩⟩
-  · rintro ⟨_, ⟨i, j, hij, rfl⟩, hm⟩
-    have hi : 1 ≤ m i := by simpa [hij] using hm i
-    have hj : 1 ≤ m j := by simpa [hij.symm] using hm j
-    exact ⟨i, j, hij, by omega, by omega⟩
-  · classical
-    intro l
-    simp only [add_apply, Finsupp.single_apply]
-    grind
+  have h {m : σ →₀ ℕ} {i j : σ} (hij : i ≠ j) :
+      Finsupp.single i 1 + Finsupp.single j 1 ≤ m ↔ m i ≠ 0 ∧ m j ≠ 0 := by
+    simp only [Finsupp.single_one_add_single_one_le_iff hij, Finsupp.mem_support_iff]
+  refine forall₂_congr fun m _ ↦ ⟨?_, fun ⟨i, j, hij, hm⟩ ↦ ⟨_, ⟨i, j, hij, rfl⟩, (h hij).mpr hm⟩⟩
+  rintro ⟨_, ⟨i, j, hij, rfl⟩, hm⟩
+  exact ⟨i, j, hij, (h hij).mp hm⟩
 
 /-- The coordinate functions on the union of the axes. -/
 def coord (i : σ) : AxesAlgebra σ R := mk σ R (X i)
