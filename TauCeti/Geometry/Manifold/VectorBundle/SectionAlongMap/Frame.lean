@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Operator.ApproximateInverse
+import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
@@ -33,6 +34,9 @@ to the given one near a closed set where the given frame is already `C^n`:
   `‖φ₀(y)⁻¹ ∘ φ(y) - 1‖ < ε` at every `y`;
 * `TauCeti.exists_contMDiff_frame_eventuallyEq_of_frame`: if moreover `φ₀` is `C^n` over an open
   set `U` containing a closed set `S`, then `φ` can be taken equal to `φ₀` near `S`.
+
+Two `C^n` frames along `f` differ by a `C^n` family of automorphisms of `G`
+(`TauCeti.contMDiffAt_trans_symm_of_contMDiffAt_frame`).
 
 For `ε ≤ 1` the segment from `1` to `φ₀(y)⁻¹ ∘ φ(y)` stays in the ball of radius one about the
 identity, where every endomorphism is invertible, so composing it with `φ₀(y)` gives a homotopy of
@@ -81,6 +85,44 @@ variable
   {n : ℕ∞} [ContMDiffVectorBundle n F E IB]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
   {f : Y → B}
+
+omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y]
+  [ContMDiffVectorBundle n F E IB] in
+/-- **Two `C^n` frames differ by a `C^n` family of automorphisms.** If the values of the frames `φ`
+and `ψ` of `E` along `f` at every fixed vector are `C^n` at `y₀`, so is the transition
+`y ↦ (ψ y)⁻¹ ∘ φ y`, as a map into the endomorphisms of the model of the frames. -/
+theorem contMDiffAt_trans_symm_of_contMDiffAt_frame {φ ψ : ∀ y, G ≃L[ℝ] E (f y)} {y₀ : Y}
+    (hφ : ∀ v, ContMDiffAt IY (IB.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F (f y) (φ y v)) y₀)
+    (hψ : ∀ v, ContMDiffAt IY (IB.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F (f y) (ψ y v)) y₀) :
+    ContMDiffAt IY 𝓘(ℝ, G →L[ℝ] G) n (fun y ↦ ((φ y).trans (ψ y).symm : G →L[ℝ] G)) y₀ := by
+  have : CompleteSpace G := FiniteDimensional.completeSpace ℝ G
+  set e := trivializationAt F E (f y₀)
+  have hy₀ : f y₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' (f y₀)
+  have hbase : ∀ᶠ y in 𝓝 y₀, f y ∈ e.baseSet :=
+    (contMDiffAt_totalSpace_iff.1 (hφ 0)).1.continuousAt.eventually (e.open_baseSet.mem_nhds hy₀)
+  -- The reading of a frame in the trivialization `e` is `C^n` at `y₀`.
+  have hread {χ : ∀ y, G ≃L[ℝ] E (f y)}
+      (hχ : ∀ v, ContMDiffAt IY (IB.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F (f y) (χ y v)) y₀) :
+      ContMDiffAt IY 𝓘(ℝ, G →L[ℝ] F) n
+        (fun y ↦ (e.continuousLinearMapAt ℝ (f y)).comp (χ y : G →L[ℝ] E (f y))) y₀ :=
+    contMDiffAt_clm_apply.2 fun v ↦
+      (contMDiffAt_totalSpace_iff.1 (hχ v)).2.congr_of_eventuallyEq
+        (hbase.mono fun y hy ↦ e.continuousLinearMapAt_apply_of_mem ℝ hy (χ y v))
+  -- Over the base set the reading of `ψ` is invertible, and its inverse is `C^n` at `y₀`.
+  have hcoe {y : Y} (hy : f y ∈ e.baseSet) :
+      (e.continuousLinearMapAt ℝ (f y)).comp (ψ y : G →L[ℝ] E (f y)) =
+        ((ψ y).trans (e.continuousLinearEquivAt ℝ (f y) hy) : G →L[ℝ] F) := by
+    rw [← ContinuousLinearEquiv.comp_coe, e.coe_continuousLinearEquivAt_eq' (R := ℝ) hy]
+  have hinv := (contDiffAt_map_inverse (𝕜 := ℝ) (n := n)
+    ((ψ y₀).trans (e.continuousLinearEquivAt ℝ (f y₀) hy₀))).contMDiffAt.comp_of_eq
+      (hread hψ) (hcoe hy₀)
+  refine (hinv.clm_comp (hread hφ)).congr_of_eventuallyEq (hbase.mono fun y hy ↦ ?_)
+  ext v
+  simp only [Function.comp_apply, hcoe hy, ContinuousLinearMap.inverse_equiv,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_trans_apply]
+  rw [← e.coe_continuousLinearEquivAt_eq' (R := ℝ) hy, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.symm_apply_apply]
 
 omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y] in
 /-- **The local frames of the proof.** Near every point `y₀`, the frame `φ₀ y₀` read in the

@@ -32,9 +32,11 @@ underlying real bundle of this complex vector bundle is `C^n`
 Along a continuous map `f` from a contractible paracompact R₁ space, for instance a disc, this
 complex vector bundle has a frame: real-linear isomorphisms `G ≃ T_(f y) M`, continuous into the
 tangent bundle, carrying multiplication by `i` to `J`
-(`TauCeti.ContMDiffAlmostComplexStructure.exists_continuous_frame`). Conversely, a real-linear
-isomorphism `G ≃ T_b M` carrying multiplication by `i` to `J` is a complex-linear isomorphism onto
-the fibre of this complex vector bundle at `b`
+(`TauCeti.ContMDiffAlmostComplexStructure.exists_continuous_frame`). More generally, a continuous
+frame of this complex vector bundle along any map gives such real frames
+(`TauCeti.ContMDiffAlmostComplexStructure.exists_continuous_frame_of_fiber`). Conversely, a
+real-linear isomorphism `G ≃ T_b M` carrying multiplication by `i` to `J` is a complex-linear
+isomorphism onto the fibre of this complex vector bundle at `b`
 (`TauCeti.ContMDiffAlmostComplexStructure.complexFrame`); families of them along a map are
 continuous when the real frames are, also when read along a reparametrization
 (`TauCeti.ContMDiffAlmostComplexStructure.continuous_complexFrame_comp`). Two such frames along a
@@ -210,6 +212,28 @@ theorem continuous_complexFrame_comp (J : ContMDiffAlmostComplexStructure I n M)
       TotalSpace.ext (hf q.1).symm HEq.rfl)
     fun y ↦ J.apply_I_smul_of_eq (hf y) (hχJ (g y))
 
+/-- **Real frames from frames of the complex tangent bundle.** A continuous frame `ψ` of the complex
+vector bundle `(TM, J)` along a map `f`, with complex model `G`, gives real-linear isomorphisms
+`φ y : G ≃ T_(f y) M`, continuous into the tangent bundle, carrying multiplication by `i` to
+`J`. -/
+theorem exists_continuous_frame_of_fiber (J : ContMDiffAlmostComplexStructure I n M)
+    [Fact (Module.finrank ℝ E = 2 * Module.finrank ℂ G)]
+    {ψ : ∀ y, G ≃L[ℂ] J.toContinuousComplexStructure.Fiber (f y)}
+    (hψ : Continuous fun q : Y × G ↦ TotalSpace.mk' G (f q.1) (ψ q.1 q.2)) :
+    ∃ φ : ∀ y, G ≃L[ℝ] TangentSpace I (f y),
+      Continuous (fun q : Y × G ↦ (⟨f q.1, φ q.1 q.2⟩ : TangentBundle I M)) ∧
+      ∀ y v, φ y (Complex.I • v) = J (f y) (φ y v) := by
+  let Jc := J.toContinuousComplexStructure
+  let φ : ∀ y, G ≃L[ℝ] TangentSpace I (f y) := fun y ↦
+    ((ψ y).restrictScalars' ℝ).trans (Jc.fiberEquiv (f y))
+  have hφ (y : Y) (v : G) : φ y v = Jc.fiberEquiv (f y) (ψ y v) := by
+    simp only [φ, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.coe_restrictScalars']
+  refine ⟨φ, ((Jc.totalSpaceHomeomorph G).continuous.comp hψ).congr fun q ↦ ?_, fun y v ↦ ?_⟩
+  · simp only [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply,
+      hφ]
+  · rw [hφ, hφ, map_smul, Bundle.ContinuousComplexStructure.fiberEquiv_I_smul]
+    exact J.toContinuousComplexStructure_apply (f y) _
+
 open Module in
 /-- **Complex frames along maps from contractible spaces.** For an almost complex structure `J`
 on `M` and a complex normed space `G` of half the real dimension of `M`, along a continuous map
@@ -224,17 +248,9 @@ theorem exists_continuous_frame (J : ContMDiffAlmostComplexStructure I n M)
       ∀ y v, φ y (Complex.I • v) = J (f y) (φ y v) := by
   have : CompleteSpace G := FiniteDimensional.completeSpace ℂ G
   -- A frame of the complex vector bundle `(TM, J)` along `f`, read as real frames of `TM`.
-  set Jc := J.toContinuousComplexStructure
-  obtain ⟨ψ, hψ⟩ := _root_.TauCeti.exists_continuous_frame (𝕜 := ℂ) (F := G) (E := Jc.Fiber) hf
-  let φ : ∀ y, G ≃L[ℝ] TangentSpace I (f y) := fun y ↦
-    ((ψ y).restrictScalars' ℝ).trans (Jc.fiberEquiv (f y))
-  have hφ (y : Y) (v : G) : φ y v = Jc.fiberEquiv (f y) (ψ y v) := by
-    simp only [φ, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.coe_restrictScalars']
-  refine ⟨φ, ((Jc.totalSpaceHomeomorph G).continuous.comp hψ).congr fun q ↦ ?_, fun y v ↦ ?_⟩
-  · simp only [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply,
-      hφ]
-  · rw [hφ, hφ, map_smul, Bundle.ContinuousComplexStructure.fiberEquiv_I_smul]
-    exact J.toContinuousComplexStructure_apply (f y) _
+  obtain ⟨ψ, hψ⟩ := _root_.TauCeti.exists_continuous_frame (𝕜 := ℂ) (F := G)
+    (E := J.toContinuousComplexStructure.Fiber) hf
+  exact J.exists_continuous_frame_of_fiber hψ
 
 end Frame
 
