@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasis.Comap
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasis.Functor.Extraction
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Extraction
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Model
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Relabeling
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.FusionBasis
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Reconstruction.Monoidal
@@ -42,7 +43,10 @@ relate F-symbols that are not gauge equivalent, such as Galois-conjugate ones, a
   rules `σ`, and the F-symbols differ by `σ` and a gauge.
 * `TauCeti.FSymbols.Model.smulReindexEquivalence`: conversely, the `R`-linear monoidal
   equivalence from the model of `P` to the model of `g • P.reindex σ`, which sends `simple a` to
-  `simple (σ a)` (`TauCeti.FSymbols.Model.smulReindexEquivalenceSimpleIso`);
+  `simple (σ a)` (`TauCeti.FSymbols.Model.smulReindexEquivalenceSimpleIso`). Its unit comparison
+  and tensorator are computed from those of the reconstruction it inverts
+  (`TauCeti.FSymbols.Model.smulReindexEquivalence_ε`,
+  `TauCeti.FSymbols.Model.smulReindexEquivalence_μ`);
   `TauCeti.FSymbols.Model.exists_equivalence_of_eq_smul_reindex` is its existential form.
 * `TauCeti.FSymbols.Model.exists_monoidal_equivalence_iff` and
   `TauCeti.FSymbols.Model.exists_monoidal_equivalence_iff_mem_orbit`: the classification.
@@ -139,50 +143,190 @@ section SmulReindex
 
 variable (σ : N.Equiv N') (g : N'.gaugeGroup R)
 
+/-- The F-symbols of the standard fusion basis of the model of `P`, relabeled along `σ⁻¹` and then
+transformed by `g`, are `g • P.reindex σ`. -/
+theorem smul_comap_standardFusionBasis_fSymbols :
+    (g • P.standardFusionBasis.comap σ.symm).fSymbols
+      (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv) = g • P.reindex σ := by
+  rw [FusionBasis.smul_fSymbols, FusionBasis.comap_fSymbols _ _ isSplitSimpleFamily_simple,
+    standardFusionBasis_fSymbols, FusionRules.Equiv.symm_symm]
+
+/-- The reconstruction of the model of `P` from its simple objects relabeled along `σ⁻¹`, in the
+standard fusion basis relabeled and then transformed by `g`. -/
+abbrev smulReindexReconstruction :
+    Model ((g • P.standardFusionBasis.comap σ.symm).fSymbols
+      (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)).toPreFSymbols ≌
+      Model P.toPreFSymbols :=
+  Reconstruction.equivalence _ (fun a ↦ simple P.toPreFSymbols (σ.symm a))
+    (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)
+
 /-- **The relabel-and-gauge equivalence.** For an isomorphism of fusion rules `σ` and a normalized
 gauge `g`, the `R`-linear monoidal equivalence from the model of `P` to the model of
 `g • P.reindex σ`. It sends `simple a` to `simple (σ a)`
 (`TauCeti.FSymbols.Model.smulReindexEquivalenceSimpleIso`). It is the inverse of the
-reconstruction of the model of `P` from its simple objects relabeled along `σ⁻¹`, in the standard
-fusion basis relabeled and then transformed by `g`, whose F-symbols are `g • P.reindex σ`. -/
+reconstruction `TauCeti.FSymbols.Model.smulReindexReconstruction` of the model of `P`, whose
+F-symbols are `g • P.reindex σ`. -/
 @[expose]
 def smulReindexEquivalence :
     Model P.toPreFSymbols ≌ Model (g • P.reindex σ).toPreFSymbols :=
-  (Reconstruction.equivalence
-    ((g • P.standardFusionBasis.comap σ.symm).fSymbols
-      (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)).toPreFSymbols _
-    (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)).symm.trans (changeEquivalence _ _)
+  (smulReindexReconstruction σ g).symm.trans (changeEquivalence _ _)
+
+/-- The functor of the relabel-and-gauge equivalence is the inverse of the reconstruction, followed
+by the functor keeping graded bases and matrices. -/
+theorem smulReindexEquivalence_functor :
+    (smulReindexEquivalence (P := P) σ g).functor =
+      (smulReindexReconstruction σ g).inverse ⋙ changeFunctor _ _ := (rfl)
+
+/-- The inverse of the relabel-and-gauge equivalence keeps graded bases and matrices, and then
+applies the reconstruction functor. -/
+theorem smulReindexEquivalence_inverse :
+    (smulReindexEquivalence (P := P) σ g).inverse =
+      changeFunctor _ _ ⋙ (smulReindexReconstruction σ g).functor := (rfl)
 
 instance : (smulReindexEquivalence (P := P) σ g).functor.Linear R := by
-  have hT := (isSplitSimpleFamily_simple (P := P.toPreFSymbols)).comp_equiv σ.symm.toEquiv
-  let E := Reconstruction.equivalence
-    ((g • P.standardFusionBasis.comap σ.symm).fSymbols hT).toPreFSymbols _ hT
-  exact (inferInstance : (E.inverse ⋙ changeFunctor _ _).Linear R)
+  rw [smulReindexEquivalence_functor]
+  infer_instance
 
-instance : (smulReindexEquivalence (P := P) σ g).functor.Monoidal := by
-  have hT := (isSplitSimpleFamily_simple (P := P.toPreFSymbols)).comp_equiv σ.symm.toEquiv
-  have h : (g • P.standardFusionBasis.comap σ.symm).fSymbols hT = g • P.reindex σ := by
-    rw [FusionBasis.smul_fSymbols, FusionBasis.comap_fSymbols _ _ isSplitSimpleFamily_simple,
-      standardFusionBasis_fSymbols, FusionRules.Equiv.symm_symm]
-  let P' := (g • P.standardFusionBasis.comap σ.symm).fSymbols hT
-  let E := Reconstruction.equivalence P'.toPreFSymbols _ hT
-  letI := E.inverseMonoidal
-  -- The functor keeping bases and matrices between the models of equal F-symbols is the identity.
-  letI : (changeFunctor P'.toPreFSymbols (g • P.reindex σ).toPreFSymbols).Monoidal := by
-    rw [← h]
-    exact (inferInstance : (𝟭 (Model P'.toPreFSymbols)).Monoidal)
-  exact (inferInstance :
-    (E.inverse ⋙ changeFunctor P'.toPreFSymbols (g • P.reindex σ).toPreFSymbols).Monoidal)
+/-- The monoidal structure on the relabel-and-gauge equivalence: that of the inverse of the
+reconstruction, followed by the identity comparisons of `TauCeti.FSymbols.Model.changeMonoidal`. -/
+instance smulReindexEquivalenceMonoidal :
+    (smulReindexEquivalence (P := P) σ g).functor.Monoidal :=
+  letI := (smulReindexReconstruction (P := P) σ g).inverseMonoidal
+  letI := changeMonoidal (smul_comap_standardFusionBasis_fSymbols (P := P) σ g)
+  inferInstanceAs ((smulReindexReconstruction σ g).inverse ⋙ changeFunctor _ _).Monoidal
+
+/-- The unit comparison of the relabel-and-gauge equivalence, in terms of that of the
+reconstruction. -/
+@[simp]
+theorem smulReindexEquivalence_ε :
+    Functor.LaxMonoidal.ε (smulReindexEquivalence (P := P) σ g).functor =
+      (changeFunctor _ _).map ((smulReindexReconstruction σ g).unit.app (𝟙_ _) ≫
+        (smulReindexReconstruction σ g).inverse.map (Reconstruction.unitComparisonIso _ _
+          (g • P.standardFusionBasis.comap σ.symm)).inv) := by
+  let E := smulReindexReconstruction (P := P) σ g
+  have hP := smul_comap_standardFusionBasis_fSymbols (P := P) σ g
+  let := E.inverseMonoidal
+  let := changeMonoidal hP
+  refine (Functor.LaxMonoidal.comp_ε E.inverse (changeFunctor _ _)).trans ?_
+  have h : Functor.LaxMonoidal.ε E.inverse = _ :=
+    E.unit_app_comp_inverse_map_η_functor.symm.trans (congrArg (E.unit.app _ ≫ E.inverse.map ·)
+      (Reconstruction.extractedMonoidal_η _ (g • P.standardFusionBasis.comap σ.symm)
+        (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)))
+  exact (congrArg₂ (· ≫ ·)
+    (changeMonoidal_ε hP) (congrArg (changeFunctor _ _).map h)).trans (Category.id_comp _)
+
+/-- The inverse of the unit comparison of the relabel-and-gauge equivalence, in terms of the unit
+comparison of the reconstruction. -/
+@[simp]
+theorem smulReindexEquivalence_η :
+    Functor.OplaxMonoidal.η (smulReindexEquivalence (P := P) σ g).functor =
+      (changeFunctor _ _).map ((smulReindexReconstruction σ g).inverse.map
+        (Reconstruction.unitComparisonIso _ _ (g • P.standardFusionBasis.comap σ.symm)).hom ≫
+          (smulReindexReconstruction σ g).unitInv.app (𝟙_ _)) := by
+  let E := smulReindexReconstruction (P := P) σ g
+  have hP := smul_comap_standardFusionBasis_fSymbols (P := P) σ g
+  let := E.inverseMonoidal
+  let := changeMonoidal hP
+  refine (Functor.OplaxMonoidal.comp_η E.inverse (changeFunctor _ _)).trans ?_
+  have h : Functor.OplaxMonoidal.η E.inverse =
+      E.inverse.map (Functor.LaxMonoidal.ε E.functor) ≫ E.unitInv.app (𝟙_ _) := by
+    rw [← E.counitIso_inv_app_comp_functor_map_η_inverse]
+    simp
+  rw [show Functor.LaxMonoidal.ε E.functor = _ from
+    Reconstruction.extractedMonoidal_ε _ (g • P.standardFusionBasis.comap σ.symm)
+      (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)] at h
+  exact (congrArg₂ (· ≫ ·)
+    (congrArg (changeFunctor _ _).map h) (changeMonoidal_η hP)).trans (Category.comp_id _)
+
+/-- The tensorator of the relabel-and-gauge equivalence, in terms of the inverse of the tensorator
+of the reconstruction, which is built from the fusion vectors transformed by `g`. -/
+@[simp]
+theorem smulReindexEquivalence_μ (X Y : Model P.toPreFSymbols) :
+    letI E := smulReindexReconstruction (P := P) σ g
+    Functor.LaxMonoidal.μ (smulReindexEquivalence (P := P) σ g).functor X Y =
+      (changeFunctor _ _).map (E.unit.app (E.inverse.obj X ⊗ E.inverse.obj Y) ≫
+        E.inverse.map (Reconstruction.tensoratorInv _ _ (g • P.standardFusionBasis.comap σ.symm)
+          (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)
+          (E.inverse.obj X) (E.inverse.obj Y) ≫ (E.counit.app X ⊗ₘ E.counit.app Y))) := by
+  let E := smulReindexReconstruction (P := P) σ g
+  have hP := smul_comap_standardFusionBasis_fSymbols (P := P) σ g
+  let := E.inverseMonoidal
+  let := changeMonoidal hP
+  refine (Functor.LaxMonoidal.comp_μ E.inverse (changeFunctor _ _) X Y).trans ?_
+  have h : Functor.LaxMonoidal.μ E.inverse X Y = E.unit.app _ ≫ E.inverse.map
+      (Functor.OplaxMonoidal.δ E.functor _ _ ≫ (E.counit.app X ⊗ₘ E.counit.app Y)) :=
+    Adjunction.IsMonoidal.leftAdjoint_μ (adj := E.toAdjunction) X Y
+  have h' : Functor.OplaxMonoidal.δ E.functor (E.inverse.obj X) (E.inverse.obj Y) = _ :=
+    Reconstruction.extractedMonoidal_δ _ (g • P.standardFusionBasis.comap σ.symm)
+      (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv) _ _
+  rw [h'] at h
+  exact (congrArg₂ (· ≫ ·)
+    (changeMonoidal_μ hP _ _) (congrArg (changeFunctor _ _).map h)).trans (Category.id_comp _)
+
+/-- The inverse of the tensorator of the relabel-and-gauge equivalence, in terms of the tensorator
+of the reconstruction, which is built from the fusion vectors transformed by `g`. -/
+@[simp]
+theorem smulReindexEquivalence_δ (X Y : Model P.toPreFSymbols) :
+    letI E := smulReindexReconstruction (P := P) σ g
+    Functor.OplaxMonoidal.δ (smulReindexEquivalence (P := P) σ g).functor X Y =
+      (changeFunctor _ _).map (E.inverse.map ((E.counitInv.app X ⊗ₘ E.counitInv.app Y) ≫
+        Reconstruction.tensorator _ _ (g • P.standardFusionBasis.comap σ.symm)
+          (E.inverse.obj X) (E.inverse.obj Y)) ≫
+        E.unitInv.app (E.inverse.obj X ⊗ E.inverse.obj Y)) := by
+  let E := smulReindexReconstruction (P := P) σ g
+  have hP := smul_comap_standardFusionBasis_fSymbols (P := P) σ g
+  let := E.inverseMonoidal
+  let := changeMonoidal hP
+  refine (Functor.OplaxMonoidal.comp_δ E.inverse (changeFunctor _ _) X Y).trans ?_
+  have h : Functor.OplaxMonoidal.δ E.inverse X Y =
+      E.inverse.map ((E.counitInv.app X ⊗ₘ E.counitInv.app Y) ≫
+        Functor.LaxMonoidal.μ E.functor _ _) ≫ E.unitInv.app _ := by
+    exact (by simp : _ = E.inverse.map (E.counitInv.app (X ⊗ Y) ≫
+      E.functor.map (Functor.OplaxMonoidal.δ E.inverse X Y)) ≫ E.unitInv.app _).trans
+        (congrArg (E.inverse.map · ≫ E.unitInv.app _)
+          (E.symm.unit_app_tensor_comp_inverse_map_δ_functor X Y))
+  have h' : Functor.LaxMonoidal.μ E.functor (E.inverse.obj X) (E.inverse.obj Y) = _ :=
+    Reconstruction.extractedMonoidal_μ _ (g • P.standardFusionBasis.comap σ.symm)
+      (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv) _ _
+  rw [h'] at h
+  exact (congrArg₂ (· ≫ ·)
+    (congrArg (changeFunctor _ _).map h) (changeMonoidal_δ hP _ _)).trans (Category.comp_id _)
 
 /-- The relabel-and-gauge equivalence `TauCeti.FSymbols.Model.smulReindexEquivalence` sends the
 simple object `simple a` to `simple (σ a)`. -/
 def smulReindexEquivalenceSimpleIso (a : ι) :
     (smulReindexEquivalence (P := P) σ g).functor.obj (simple _ a) ≅ simple _ (σ a) :=
-  let E := Reconstruction.equivalence _ _ (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)
   (changeFunctor _ _).mapIso
-    (E.inverse.mapIso (eqToIso (congrArg (simple _) (σ.symm_apply_apply a).symm) ≪≫
-        (Reconstruction.simpleIso _ (fun k ↦ simple _ (σ.symm.toEquiv k)) (σ a)).symm) ≪≫
-      E.unitIso.symm.app (simple _ (σ a)))
+    ((smulReindexReconstruction σ g).inverse.mapIso
+      (eqToIso (congrArg (simple _) (σ.symm_apply_apply a).symm) ≪≫
+        (Reconstruction.simpleIso _ (fun k ↦ simple _ (σ.symm k)) (σ a)).symm) ≪≫
+      (smulReindexReconstruction σ g).unitIso.symm.app (simple _ (σ a)))
+
+/-- The isomorphism `smulReindexEquivalenceSimpleIso` is adjoint to the inclusion of `simple a`,
+as the summand `simple (σ⁻¹ (σ a))`, in the reconstruction of `simple (σ a)`. -/
+@[simp]
+theorem smulReindexEquivalenceSimpleIso_hom (a : ι) :
+    (smulReindexEquivalenceSimpleIso (P := P) σ g a).hom =
+      (changeFunctor _ _).map ((smulReindexReconstruction σ g).inverse.map
+        (eqToHom (congrArg (simple _) (σ.symm_apply_apply a).symm) ≫
+          Reconstruction.incl _ (fun k ↦ simple _ (σ.symm k)) (simple _ (σ a)) (σ a) default) ≫
+        (smulReindexReconstruction σ g).unitInv.app (simple _ (σ a))) :=
+  congrArg (fun f ↦ (changeFunctor _ _).map
+    ((smulReindexReconstruction σ g).inverse.map (eqToHom _ ≫ f) ≫
+      (smulReindexReconstruction σ g).unitInv.app _)) (Reconstruction.simpleIso_inv _ _ (σ a))
+
+/-- The inverse of `smulReindexEquivalenceSimpleIso` is adjoint to the projection of the
+reconstruction of `simple (σ a)` onto its summand `simple (σ⁻¹ (σ a))`, which is `simple a`. -/
+@[simp]
+theorem smulReindexEquivalenceSimpleIso_inv (a : ι) :
+    (smulReindexEquivalenceSimpleIso (P := P) σ g a).inv =
+      (changeFunctor _ _).map ((smulReindexReconstruction σ g).unit.app (simple _ (σ a)) ≫
+        (smulReindexReconstruction σ g).inverse.map
+          (Reconstruction.proj _ (fun k ↦ simple _ (σ.symm k)) (simple _ (σ a)) (σ a) default ≫
+            eqToHom (congrArg (simple _) (σ.symm_apply_apply a)))) :=
+  congrArg (fun f ↦ (changeFunctor _ _).map ((smulReindexReconstruction σ g).unit.app _ ≫
+    (smulReindexReconstruction σ g).inverse.map (f ≫ eqToHom _)))
+    (Reconstruction.simpleIso_hom _ _ (σ a))
 
 end SmulReindex
 
