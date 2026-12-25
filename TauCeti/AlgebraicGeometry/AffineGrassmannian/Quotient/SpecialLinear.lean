@@ -67,7 +67,7 @@ theorem mono_loopGrassmannianMap_conjugationMap_iff [NeZero n] {k : Type u} [Com
   have hn : (n : S) = 0 := by
     rw [← map_natCast (Ideal.Quotient.mk (Ideal.span {(n : k)})), Ideal.Quotient.mk_singleton_self]
   obtain ⟨g, hg, hgs⟩ := exists_loopGroupFunctor_map_app_eq_one_and_pointsMulEquiv_eq_scalar
-    (k := k) n (DualNumber.eps_mul_eps (R := S)) (by rw [← Nat.cast_smul_eq_nsmul S, hn, zero_smul])
+    n k (DualNumber.eps_mul_eps (R := S)) (by rw [← Nat.cast_smul_eq_nsmul S, hn, zero_smul])
   have hpos := mem_range_positiveLoopToLoop_app_iff.1
     ((conjugationMap n k).mono_loopGrassmannianMap_iff.1 h _ g (hg ▸ one_mem _))
   -- Its upper left entry is `1 + ε t⁻¹`, so the coefficient `ε` of `t⁻¹` vanishes, and `S = 0`.

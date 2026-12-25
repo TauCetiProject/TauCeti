@@ -47,7 +47,7 @@ variable (n : ℕ)
 /-- **A scalar loop with a pole.** If `ε ^ 2 = 0` and `n ε = 0` in `R`, the scalar matrix
 `1 + ε t⁻¹` is a loop of `SLₙ` over `R` whose image in `PGLₙ` is trivial. -/
 theorem exists_loopGroupFunctor_map_app_eq_one_and_pointsMulEquiv_eq_scalar
-    {k : Type u} [CommRing k] {R : Type w} [CommRing R] [Algebra k R] {ε : R} (hε : ε * ε = 0)
+    (k : Type u) [CommRing k] {R : Type w} [CommRing R] [Algebra k R] {ε : R} (hε : ε * ε = 0)
     (hn : n • ε = 0) :
     ∃ g : (loopGroup k (coordinateHopfAlgebra k n)).obj (CommAlgCat.of k R),
       ((CommHopfAlgCat.loopGroupFunctor k).map (conjugationMap n k).op).app (.of k R) g = 1 ∧
