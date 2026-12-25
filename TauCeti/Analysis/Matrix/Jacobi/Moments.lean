@@ -15,7 +15,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.MeasureTheory.Constructions.Pi
-import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Fin.PrefixProducts
 import TauCeti.Analysis.Matrix.Jacobi.Reconstruction
 import TauCeti.Topology.Order.FiniteFamily
 

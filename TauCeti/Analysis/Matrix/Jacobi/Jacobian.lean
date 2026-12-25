@@ -14,7 +14,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Data.Fin.Sum
 import TauCeti.LinearAlgebra.Matrix.ConfluentVandermonde
-import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.SingleRow
 import TauCeti.MeasureTheory.Function.Jacobian
 
 /-!

@@ -18,7 +18,6 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
-import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.PrefixCount
@@ -50,9 +49,6 @@ index, counts every entry `k` times (`Fin.sum_sum_succAbove`, multiplicatively
 A product over the increasing pairs `i < j` of `Fin n` of a function of the underlying natural
 numbers is a product over `i ∈ range n` and `j ∈ Ico (i + 1) n`
 (`Fin.prod_prod_Ioi_eq_prod_range_prod_Ico`, additively `Fin.sum_sum_Ioi_eq_sum_range_sum_Ico`).
-Products of prefixes over `Fin n` or `Fin (n + 1)` collect each factor with its multiplicity
-(`Fin.prod_prefix_pow`, `Fin.prod_prefix_pow_succ`). A filtered interval product splits off its
-first factor (`Fin.prod_filter_val_Ico_eq_mul_prod_succ_bot`).
 The sum `∑ₗ D l ∏_{l' ≠ l} A l'`, which replaces one entry of a product at a time, splits off its
 first index (`Fin.sum_mul_prod_erase_succ`).
 A product over `Fin (n + 2)` splits off its first two, its last two, or its first and last indices
@@ -144,57 +140,6 @@ theorem sum_Iic_eq_sum_range {M : Type*} [AddCommMonoid M] {n : ℕ}
     ∑ j ∈ Finset.Iic k, f j = ∑ j ∈ Finset.range (k + 1), f j := by
   rw [Nat.range_succ_eq_Iic, ← Fin.map_valEmbedding_Iic, Finset.sum_map]
   rfl
-
-/-- Split off the first factor of an interval product indexed by `Fin n`. -/
-theorem prod_filter_val_Ico_eq_mul_prod_succ_bot {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M)
-    (i k : ℕ) (hin : i < n) (hik : i < k) :
-    ∏ j ∈ Finset.univ.filter (fun j : Fin n => i ≤ j.val ∧ j.val < k), f j =
-      f ⟨i, hin⟩ * ∏ j ∈ Finset.univ.filter (fun j : Fin n => i + 1 ≤ j.val ∧ j.val < k),
-        f j := by
-  rw [← Finset.prod_insert (a := (⟨i, hin⟩ : Fin n)) (by simp)]
-  refine Finset.prod_congr ?_ fun _ _ => rfl
-  ext j
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
-  omega
-
-/-- Collect the factors in a product of powered proper prefixes. -/
-theorem prod_prefix_pow {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M) (p : ℕ) :
-    ∏ k : Fin n,
-      (∏ j ∈ Finset.Iio k, f j) ^ p =
-      ∏ j : Fin n, f j ^ (p * (n - 1 - j.val)) := by
-  simp_rw [← Finset.prod_pow]
-  rw [Finset.prod_prod_Iio_eq_prod_prod_Ioi]
-  refine Finset.prod_congr rfl fun i _ => ?_
-  rw [Finset.prod_const]
-  rw [Fin.card_Ioi]
-  rw [← pow_mul]
-
-/-- Collect the factors in a product of powered prefixes, including the full prefix. -/
-theorem prod_prefix_pow_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M) (p : ℕ) :
-    ∏ k : Fin (n + 1),
-      (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), f j) ^ p =
-      ∏ j : Fin n, f j ^ (p * (n - j.val)) := by
-  rw [Fin.prod_univ_castSucc]
-  simp only [Fin.val_castSucc]
-  have hprefix (k : Fin n) :
-      Finset.univ.filter (fun j : Fin n => j.val < k.val) = Finset.Iio k := by
-    ext j
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Iio]
-    exact Fin.lt_def.symm
-  simp_rw [hprefix]
-  rw [prod_prefix_pow]
-  have hlast :
-      Finset.univ.filter (fun j : Fin n => j.val < (Fin.last n).val) = Finset.univ := by
-    exact Finset.filter_eq_self.mpr fun j _ => j.isLt
-  rw [hlast, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun j _ => ?_
-  rw [← pow_add]
-  congr 1
-  have hj : j.val < n := j.isLt
-  have hsub : (n - 1 - j.val) + 1 = n - j.val := by omega
-  calc
-    p * (n - 1 - j.val) + p = p * ((n - 1 - j.val) + 1) := by simp [Nat.mul_add]
-    _ = p * (n - j.val) := by rw [hsub]
 
 /-- Split a finite power sum into its constant term and its tail multiplied by `x`. -/
 theorem sum_univ_mul_pow_succ {R : Type*} [Semiring R] {n : ℕ}

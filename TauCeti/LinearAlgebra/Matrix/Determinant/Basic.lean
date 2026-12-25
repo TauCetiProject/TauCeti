@@ -68,8 +68,6 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   zero below the first row has determinant `M 0 0` times the determinant of its lower-right minor.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
   the determinant of its consecutive row differences on the remaining columns.
-* `Matrix.det_eq_neg_one_pow_mul_elem_mul_det_submatrix_succAbove_of_row`:
-  the cofactor expansion for a row supported at one column.
 * `Matrix.det_eq_det_of_sum_row_eq_one`: a square matrix whose rows sum to `1` has the determinant
   of the differences of its rows with the first row on the remaining columns.
 * `Matrix.det_of_sum_rows`: the determinant of a matrix whose rows are sums over finite sets is the
@@ -113,19 +111,6 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
 public section
 
 namespace Matrix
-
-/-- A row supported at one column reduces the determinant to its element times a signed minor. -/
-theorem det_eq_neg_one_pow_mul_elem_mul_det_submatrix_succAbove_of_row
-    {R : Type*} [CommRing R] {N : ℕ}
-    (A : Matrix (Fin (N + 1)) (Fin (N + 1)) R) (i j : Fin (N + 1))
-    (hzero : ∀ c, c ≠ j → A i c = 0) :
-    A.det = (-1) ^ (i.val + j.val) * A i j *
-      (A.submatrix i.succAbove j.succAbove).det := by
-  rw [Matrix.det_succ_row A i, Finset.sum_eq_single j]
-  · intro c _ hc
-    rw [hzero c hc, mul_zero, zero_mul]
-  · intro h
-    exact (h (Finset.mem_univ j)).elim
 
 /-- **Leibniz expansion.** A square matrix with nonzero determinant has a permutation diagonal of
 nonzero entries: some permutation `σ` has `A (σ i) i ≠ 0` for every `i`. -/

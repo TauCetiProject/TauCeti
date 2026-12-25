@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Matrix.Jacobi.Basic
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
-import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.EuclideanLin.OrthonormalColumns
 
 /-!
 # Spectral reconstruction for real Jacobi matrices

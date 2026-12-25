@@ -7,8 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.KrylovMatrix
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
-import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Fin.PrefixProducts
 
 /-!
 # Symmetric Jacobi matrices
@@ -19,7 +20,6 @@ first-coordinate properties of its eigenvectors over a domain.
 ## Main definitions and results
 
 * `TauCeti.symmJacobi`: the symmetric tridiagonal matrix with prescribed diagonals.
-* `TauCeti.jacobiKrylovMatrix`: the matrix of Krylov vectors of `symmJacobi`.
 * `TauCeti.det_jacobiKrylovMatrix`: the product formula for the Krylov determinant.
 * `TauCeti.trace_symmJacobi_sq`: the trace of the square in terms of the entries.
 * `TauCeti.apply_zero_ne_zero_of_mulVec_symmJacobi_eq_smul`: a nonzero eigenvector has nonzero
@@ -119,6 +119,11 @@ theorem symmJacobi_apply_eq_zero_of_add_one_lt_left (a : Fin (n + 1) → R) (b :
     {i j : Fin (n + 1)} (h : j.val + 1 < i.val) : symmJacobi a b i j = 0 := by
   exact jacobiMatrix_apply_eq_zero _ _ _ (Or.inr h)
 
+/-- A symmetric Jacobi matrix is upper Hessenberg. -/
+theorem isUpperHessenberg_symmJacobi (a : Fin (n + 1) → R) (b : Fin n → R) :
+    (symmJacobi a b).IsUpperHessenberg :=
+  isUpperHessenberg_fin_iff.2 fun _ _ h => symmJacobi_apply_eq_zero_of_add_one_lt_left a b h
+
 /-- Entries strictly above the superdiagonal vanish. -/
 @[simp]
 theorem symmJacobi_apply_eq_zero_of_add_one_lt_right (a : Fin (n + 1) → R) (b : Fin n → R)
@@ -170,16 +175,8 @@ variable {R : Type*} {n : ℕ}
 
 /-- The `m`-th Krylov vector `(J ^ m) · 0` vanishes below row `m`. -/
 theorem symmJacobi_pow_apply_eq_zero_of_lt [Semiring R] (a : Fin (n + 1) → R) (b : Fin n → R) :
-    ∀ (m : ℕ) {i : Fin (n + 1)}, m < i.val → (symmJacobi a b ^ m) i 0 = 0
-  | 0, i, hi => by
-      have hne : i ≠ 0 := fun h => by subst h; simp at hi
-      simp [hne]
-  | m + 1, i, hi => by
-      rw [pow_succ', Matrix.mul_apply]
-      refine Finset.sum_eq_zero fun j _ => ?_
-      by_cases hjm : m < j.val
-      · rw [symmJacobi_pow_apply_eq_zero_of_lt a b m hjm, mul_zero]
-      · rw [symmJacobi_apply_eq_zero_of_add_one_lt_left a b (by omega), zero_mul]
+    ∀ (m : ℕ) {i : Fin (n + 1)}, m < i.val → (symmJacobi a b ^ m) i 0 = 0 := by
+  intro m i hi; exact (isUpperHessenberg_symmJacobi a b).pow_apply_eq_zero (by simpa using hi)
 
 /-- The entry `(i, 0)` of `J ^ i` is `∏_{j < i} b j`. -/
 theorem symmJacobi_pow_val_apply_self_zero [CommSemiring R] (a : Fin (n + 1) → R)
@@ -187,48 +184,22 @@ theorem symmJacobi_pow_val_apply_self_zero [CommSemiring R] (a : Fin (n + 1) →
     (i : Fin (n + 1)) :
     (symmJacobi a b ^ i.val) i 0 =
       ∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < i.val), b j := by
-  induction i using Fin.induction with
-  | zero => simp
-  | succ k ih =>
-      rw [Fin.val_succ, pow_succ', Matrix.mul_apply, Finset.sum_eq_single k.castSucc]
-      · rw [symmJacobi_apply_succ_castSucc]
-        have hcast : k.castSucc.val = k.val := Fin.val_castSucc k
-        rw [← hcast, ih, hcast]
-        have hfilt : Finset.univ.filter (fun j : Fin n => j.val < k.val + 1) =
-            insert k (Finset.univ.filter (fun j : Fin n => j.val < k.val)) := by
-          simpa only [Nat.lt_succ_iff, ← Fin.le_def, ← Fin.lt_def,
-            Finset.filter_ge_eq_Iic, Finset.filter_gt_eq_Iio] using
-            (Finset.insert_Iio k).symm
-        have hk_not : k ∉ Finset.univ.filter (fun j : Fin n => j.val < k.val) := by simp
-        rw [hfilt, Finset.prod_insert hk_not]
-      · intro j _ hjk
-        rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hjk) with hlt | hgt
-        · rw [symmJacobi_apply_eq_zero_of_add_one_lt_left a b (by simp at hlt ⊢; omega), zero_mul]
-        · rw [symmJacobi_pow_apply_eq_zero_of_lt a b k.val (by simpa using hgt), mul_zero]
-      · intro h; exact absurd (Finset.mem_univ _) h
-
-/-- The Krylov matrix of `symmJacobi a b` with entry `(i, m)` equal to `(J ^ m) i 0`. -/
-def jacobiKrylovMatrix [Semiring R] (a : Fin (n + 1) → R) (b : Fin n → R) :
-    Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
-  Matrix.of fun i m => (symmJacobi a b ^ m.val) i 0
-
-/-- The `(i, m)` entry of `jacobiKrylovMatrix a b` is `(symmJacobi a b ^ m.val) i 0`. -/
-@[simp]
-theorem jacobiKrylovMatrix_apply [Semiring R] (a : Fin (n + 1) → R) (b : Fin n → R)
-    (i m : Fin (n + 1)) :
-    jacobiKrylovMatrix a b i m = (symmJacobi a b ^ m.val) i 0 := by
-  simp [jacobiKrylovMatrix]
-
-/-- The Krylov matrix is upper triangular. -/
-theorem isUpperTriangular_jacobiKrylovMatrix [Semiring R] (a : Fin (n + 1) → R) (b : Fin n → R) :
-    (jacobiKrylovMatrix a b).IsUpperTriangular := fun _ _ h =>
-  symmJacobi_pow_apply_eq_zero_of_lt a b _ h
+  rw [(isUpperHessenberg_symmJacobi a b).pow_apply_zero]
+  simp only [Finset.prod_filter]
+  rw [Fin.prod_univ_castSucc]
+  simp only [Fin.val_castSucc, Fin.val_last, show ¬ n < i.val by omega, ↓reduceIte, mul_one]
+  apply Finset.prod_congr rfl
+  intro j _
+  by_cases hj : j.val < i.val <;> simp [hj]
 
 /-- The determinant of the Krylov matrix is `∏ j : Fin n, b j ^ (n - j.val)`. -/
 theorem det_jacobiKrylovMatrix [CommRing R] (a : Fin (n + 1) → R) (b : Fin n → R) :
-    (jacobiKrylovMatrix a b).det = ∏ j : Fin n, b j ^ (n - j.val) := by
-  rw [Matrix.det_of_isUpperTriangular (isUpperTriangular_jacobiKrylovMatrix a b)]
-  simp only [jacobiKrylovMatrix, of_apply, symmJacobi_pow_val_apply_self_zero]
+    (krylovMatrix (symmJacobi a b) (Pi.single 0 1)).det =
+      ∏ j : Fin n, b j ^ (n - j.val) := by
+  rw [Matrix.det_of_isUpperTriangular
+    (isUpperHessenberg_symmJacobi a b).isUpperTriangular_krylovMatrix]
+  simp only [krylovMatrix_apply, mulVec_single_one, col_apply,
+    symmJacobi_pow_val_apply_self_zero]
   simpa using Fin.prod_prefix_pow_succ b 1
 
 /-- Entrywise expansion of `(J ^ (m + 1)) i j` using the tridiagonal structure of `J`. -/

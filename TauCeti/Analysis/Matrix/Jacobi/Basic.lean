@@ -51,7 +51,8 @@ there.
   has strictly decreasing eigenvalues.
 * `TauCeti.jacobiSpectralWeight_eq_sq_eigenvector`: on the nonvanishing-subdiagonal locus, the
   Lagrange spectral weight equals `(v 0) ^ 2` for any unit eigenvector `v` of that eigenvalue.
-* `TauCeti.symmJacobi_pow_apply_zero_zero`: moment identity
+* `TauCeti.symmJacobi_pow_apply_zero_zero`: on the nonvanishing-subdiagonal locus, the moment
+  identity
   `((symmJacobi a b) ^ r) 0 0 = ∑ k, jacobiSpectralWeight a b k * jacobiEigenvalues a b k ^ r`.
 * `TauCeti.prod_pow_eq_prod_sqrt_jacobiSpectralWeight_mul_vandermonde`: the Dumitriu–Edelman
   Vandermonde–weight identity linking `∏ j, b j ^ (n - j)` to the spectral weights and the
@@ -390,28 +391,19 @@ theorem jacobiSpectralWeight_pos {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} (
       (fun h => (jacobiEigenvectorBasis a b).orthonormal.ne_zero k (PiLp.ext (congrFun h)))
   exact sq_pos_of_ne_zero hne
 
-/-- The spectral weights of a Jacobi matrix with nonzero subdiagonals sum to `1`. -/
-theorem sum_jacobiSpectralWeight {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} (hb : ∀ j, b j ≠ 0) :
-    ∑ k : Fin (n + 1), jacobiSpectralWeight a b k = 1 := by
-  simp_rw [jacobiSpectralWeight_eq_sq_basis hb]
-  let e0 : EuclideanSpace ℝ (Fin (n + 1)) := EuclideanSpace.single 0 1
-  have hparseval := (jacobiEigenvectorBasis a b).sum_sq_inner_right e0
-  have he0 : ‖e0‖ ^ 2 = 1 := by simp [e0]
-  rw [he0] at hparseval
-  convert hparseval using 1
-  refine Finset.sum_congr rfl fun k _ => ?_
-  have hinner : ⟪jacobiEigenvectorBasis a b k, e0⟫ = jacobiEigenvectorBasis a b k 0 := by
-    simp [e0, EuclideanSpace.inner_single_right]
-  rw [hinner]
-
-/-- Moment identity: `((symmJacobi a b) ^ r) 0 0` is the `r`-th moment of the discrete
-spectral measure `∑ k, q k δ_{λ k}`. -/
+/-- Moment identity: for nonzero subdiagonal entries, `((symmJacobi a b) ^ r) 0 0` is the
+`r`-th moment of the discrete spectral measure `∑ k, q k δ_{λ k}`. -/
 theorem symmJacobi_pow_apply_zero_zero {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} (hb : ∀ j, b j ≠ 0)
     (r : ℕ) :
     (symmJacobi a b ^ r) 0 0 =
       ∑ k : Fin (n + 1), jacobiSpectralWeight a b k * jacobiEigenvalues a b k ^ r := by
   simp_rw [jacobiSpectralWeight_eq_sq_basis hb]
   simpa using aeval_symmJacobi_zero_zero a b (Polynomial.X ^ r)
+
+/-- The spectral weights of a Jacobi matrix with nonzero subdiagonals sum to `1`. -/
+theorem sum_jacobiSpectralWeight {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} (hb : ∀ j, b j ≠ 0) :
+    ∑ k : Fin (n + 1), jacobiSpectralWeight a b k = 1 := by
+  simpa using (symmJacobi_pow_apply_zero_zero (a := a) hb 0).symm
 
 /-- Positive scaling of a Jacobi matrix leaves its spectral weights unchanged. -/
 theorem jacobiSpectralWeight_smul {s : ℝ} (hs : 0 < s) {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} :
@@ -468,7 +460,8 @@ theorem continuousOn_jacobiSpectralWeight :
 /-! ### The Dumitriu–Edelman Vandermonde–weight identity -/
 
 private theorem eigenvectorMatrix_transpose_mul_krylov (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
-    (Matrix.of fun i k => jacobiEigenvectorBasis a b k i)ᵀ * jacobiKrylovMatrix a b =
+    (Matrix.of fun i k => jacobiEigenvectorBasis a b k i)ᵀ *
+        krylovMatrix (symmJacobi a b) (Pi.single 0 1) =
       Matrix.diagonal (fun k => jacobiEigenvectorBasis a b k 0) *
         Matrix.vandermonde (jacobiEigenvalues a b) := by
   let lam := jacobiEigenvalues a b
@@ -490,7 +483,7 @@ private theorem eigenvectorMatrix_transpose_mul_krylov (a : Fin (n + 1) → ℝ)
           simpa only [transpose_apply] using congrFun (congrFun htrans 0) i
         rw [hsym, mul_comm]
       _ = lam k ^ r * v k 0 := hp
-  simpa [jacobiKrylovMatrix_apply, mul_comm] using hJm m.val
+  simpa [krylovMatrix_apply, mulVec_single_one, col_apply, mul_comm] using hJm m.val
 
 /-- **Vandermonde–weight identity**: for a Jacobi matrix with strictly positive subdiagonal
 entries, `∏ j, b j ^ (n - j)` equals the product of the square roots of its spectral weights
@@ -509,7 +502,7 @@ theorem prod_pow_eq_prod_sqrt_jacobiSpectralWeight_mul_vandermonde {a : Fin (n +
     rw [Module.Basis.det_apply, Real.norm_eq_abs] at h
     rw [Matrix.det_transpose]
     exact h
-  have hdet : |(Uᵀ * jacobiKrylovMatrix a b).det| =
+  have hdet : |(Uᵀ * krylovMatrix (symmJacobi a b) (Pi.single 0 1)).det| =
       |(Matrix.diagonal (fun k => v k 0) * Matrix.vandermonde (jacobiEigenvalues a b)).det| :=
     congrArg (fun M : Matrix _ _ ℝ => |M.det|) (eigenvectorMatrix_transpose_mul_krylov a b)
   simp only [Matrix.det_mul, abs_mul, hdetU, one_mul, Matrix.det_diagonal,
