@@ -35,9 +35,9 @@ For one tree, `P(|T| = n) ≤ C / (n √n)` holds for every offspring law, and
 
 ## Main results
 
-* `MeasureTheory.Measure.exists_natCast_mul_sqrt_mul_bgwForestLaw_real_sum_vertexCount_le_exp` and
-  `MeasureTheory.Measure.exists_add_sq_mul_natCast_mul_bgwForestLaw_real_sum_vertexCount_le`: the
-  upper bounds for `P(|F_r| = n)`.
+* `MeasureTheory.Measure.exists_natCast_mul_sqrt_mul_bgwForestLaw_real_sum_vertexCount_le_mul_exp`
+  and `MeasureTheory.Measure.exists_add_sq_mul_natCast_mul_bgwForestLaw_real_sum_vertexCount_le`:
+  the upper bounds for `P(|F_r| = n)`.
 * `MeasureTheory.Measure.exists_mul_sqrt_mul_bgwLaw_real_vertexCount_le`: the upper bound for
   `P(|T| = n)`, for every offspring law.
 * `MeasureTheory.Measure.exists_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount` and
@@ -72,7 +72,7 @@ variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
 /-- For `r ≤ n`, `n` offspring numbers add up to `n - r` with probability at most
 `(C / √n) exp (-c r² / n)`: as the mean is at least `1`, the value `n - r` is at least `r` below
 the mean of the sum. -/
-private theorem exists_convolutionPower_real_sub_le_exp (hmean : 1 ≤ ν.offspringMean)
+private theorem exists_convolutionPower_real_sub_le_mul_exp (hmean : 1 ≤ ν.offspringMean)
     (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h0 : ν {0} ≠ 0) :
     ∃ C c : ℝ, 0 ≤ C ∧ 0 < c ∧ ∀ n r : ℕ, r ≤ n →
       √(n : ℝ) * (ν.convolutionPower n).real {n - r} ≤ C * Real.exp (-(c * r ^ 2 / n)) := by
@@ -112,19 +112,17 @@ private theorem exists_convolutionPower_real_sub_le_exp (hmean : 1 ≤ ν.offspr
 /-- **The size of a forest has Gaussian decay in the number of trees.** For an offspring law of mean
 at least `1` and finite variance, a forest of `r` independent BGW trees has `n ≥ 1` vertices with
 probability at most `C r n^(-3/2) exp (-c r² / n)`, where `c > 0`. -/
-theorem exists_natCast_mul_sqrt_mul_bgwForestLaw_real_sum_vertexCount_le_exp
+theorem exists_natCast_mul_sqrt_mul_bgwForestLaw_real_sum_vertexCount_le_mul_exp
     (hmean : 1 ≤ ν.offspringMean) (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
     ∃ C c : ℝ, 0 ≤ C ∧ 0 < c ∧ ∀ n r : ℕ,
       n * √(n : ℝ) * (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} ≤
         C * r * Real.exp (-(c * r ^ 2 / n)) := by
   by_cases h0 : ν {0} = 0
   · refine ⟨0, 1, le_rfl, one_pos, fun n r ↦ ?_⟩
-    rcases eq_or_ne r 0 with rfl | hr
-    · rcases eq_or_ne n 0 with rfl | hn
-      · simp
-      · simp [eq_comm (a := (0 : ℕ∞)), hn]
-    · simp [measureReal_def, bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero h0 hr n]
-  obtain ⟨C, c, hC0, hc, hC⟩ := exists_convolutionPower_real_sub_le_exp hmean hν h0
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · simp [measureReal_def, bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero_of_ne_zero h0 r hn]
+  obtain ⟨C, c, hC0, hc, hC⟩ := exists_convolutionPower_real_sub_le_mul_exp hmean hν h0
   refine ⟨C, c, hC0, hc, fun n r ↦ ?_⟩
   rcases le_or_gt r n with hr | hr
   · have hK := congrArg ENNReal.toReal (natCast_mul_bgwForestLaw_sum_vertexCount ν hr)
@@ -147,7 +145,7 @@ theorem exists_add_sq_mul_natCast_mul_bgwForestLaw_real_sum_vertexCount_le
       (n + (r : ℝ) ^ 2) * (n * (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n}) ≤
         C * r * √(n : ℝ) := by
   obtain ⟨C, c, hC0, hc, hC⟩ :=
-    exists_natCast_mul_sqrt_mul_bgwForestLaw_real_sum_vertexCount_le_exp hmean hν
+    exists_natCast_mul_sqrt_mul_bgwForestLaw_real_sum_vertexCount_le_mul_exp hmean hν
   refine ⟨C * (1 + 1 / c), fun n r ↦ ?_⟩
   rcases n.eq_zero_or_pos with rfl | hn
   · simp

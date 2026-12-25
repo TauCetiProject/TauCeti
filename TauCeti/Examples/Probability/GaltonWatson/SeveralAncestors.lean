@@ -8,7 +8,6 @@ module
 public import TauCeti.Examples.Probability.GaltonWatson.LocalLimit
 public import TauCeti.Probability.GaltonWatson.SeveralAncestors
 import TauCeti.Probability.Independence.IdenticallyDistributed
-import TauCeti.Probability.LocalLimit.FirstHit
 import TauCeti.Probability.LocalLimit.Stable.NormalAttraction
 
 /-!
@@ -50,8 +49,8 @@ example : ∀ ε > 0, ∀ᶠ r : ℕ in atTop, ∀ n : ℕ,
   intro ε hε
   have hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 (geometricMeasure half) :=
     memLp_two_of_variance_ne_zero .of_discrete (by simp [variance_geometricMeasure_half])
-  filter_upwards [localLimit_bgwForestLaw_levyPDFReal _ offspringMean_geometricMeasure_half hν ε hε]
-    with r hr n
+  filter_upwards [localLimit_bgwForestLaw_sum_vertexCount_levyPDFReal _
+    offspringMean_geometricMeasure_half hν ε hε] with r hr n
   have h := hr n (by rw [offspringSpan_geometricMeasure_half]; exact Nat.modEq_one)
   rwa [offspringSpan_geometricMeasure_half, variance_geometricMeasure_half, Nat.cast_one, div_one,
     measureReal_def, ← markovChainLaw_gwKernel_totalProgeny_eq_bgwForestLaw, ← measureReal_def] at h
@@ -67,7 +66,7 @@ example (r : ℕ) :
         (bgwForestLaw binary r).real {F | ∑ i, (F i).vertexCount = n})
       (atTop ⊓ 𝓟 {n | n ≡ r [MOD 2]}) (𝓝 (r * (2 / √(2 * Real.pi)))) := by
   simpa [offspringSpan_binary, variance_binary] using
-    tendsto_mul_sqrt_mul_bgwForestLaw binary offspringMean_binary r
+    tendsto_mul_sqrt_mul_bgwForestLaw_sum_vertexCount binary offspringMean_binary r
 
 /-- The congruence is needed: for the offspring law `½ δ₀ + ½ δ₂`, `r` trees never have `r² + 1`
 vertices in total, while the density at `(r² + 1) / r² ∈ [1, 2]` is bounded away from `0`. -/
@@ -121,7 +120,6 @@ example {α β m : ℝ} {s : ℝ≥0} (hs : 0 < s) (ν : Measure ℕ) [IsProbabi
       |(n : ℝ) ^ α⁻¹ / ν.offspringSpan * n *
           (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} -
         r * stablePDFReal α β s m ((-r - stableCentering α β s m n) / (n : ℝ) ^ α⁻¹)| ≤ ε * r := by
-  intro ε hε
   have hiid := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
     (f := fun k : ℕ ↦ (k : ℤ) - 1) .of_discrete
   have hlaw := ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
@@ -145,10 +143,6 @@ example {α β m : ℝ} {s : ℝ≥0} (hs : 0 < s) (ν : Measure ℕ) [IsProbabi
     (X := fun i (x : ℕ → ℕ) ↦ (x i : ℤ) - 1) hiid.iIndepFun (fun i ↦ hiid.identDistrib i 0)
     (hasMaximalSpan_map_sub_one_eval_infinitePi h0 hd 0) hs (α := α) (β := β) (m := m) (by
       simpa [← hlaw, Function.comp_def] using hφ)
-  filter_upwards [iIndepFun.localLimit_firstHit_of_localLimit
-    (Y := fun i (x : ℕ → ℕ) ↦ (x i : ℤ) - 1) hiid.iIndepFun (fun i ↦ hiid.identDistrib i 0)
-    (ae_of_all _ fun x ↦ by omega) hloc ε hε] with n hn r hr
-  have h := hn r (by simpa [← sub_eq_add_neg] using Nat.modEq_iff_dvd.1 hr)
-  rwa [measureReal_def, bgwForestLaw_sum_vertexCount_eq_firstHit, ← measureReal_def]
+  exact localLimit_bgwForestLaw_sum_vertexCount_of_localLimit (by simpa using hloc)
 
 end TauCeti.Examples.GaltonWatsonSeveralAncestors

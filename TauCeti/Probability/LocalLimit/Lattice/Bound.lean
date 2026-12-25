@@ -197,6 +197,19 @@ private theorem setLIntegral_sq_sum_sub_le {X : ℕ → Ω → ℤ} (hindep : iI
   exact setLIntegral_comp_sum_le hindep hident hC hn hst hun ht k
     fun j ↦ ENNReal.ofReal (((j : ℝ) - s.card * P[fun ω ↦ (X 0 ω : ℝ)]) ^ 2)
 
+/-- The first `n` indices split into two disjoint sets of size at least `n / 2 - 1`. -/
+private theorem exists_disjoint_union_eq_range (n : ℕ) :
+    ∃ s t : Finset ℕ, Disjoint s t ∧ s ∪ t = Finset.range n ∧ n ≤ 2 * (s.card + 1) ∧
+      n ≤ 2 * (t.card + 1) ∧ (s.card : ℝ) + t.card = n := by
+  have hs : (Finset.range (n / 2)).card = n / 2 := Finset.card_range _
+  have ht : (Finset.Ico (n / 2) n).card = n - n / 2 := Nat.card_Ico _ _
+  refine ⟨Finset.range (n / 2), Finset.Ico (n / 2) n, ?_, ?_, by omega, by omega, ?_⟩
+  · simpa only [Finset.range_eq_Ico] using Finset.Ico_disjoint_Ico_consecutive 0 (n / 2) n
+  · simpa only [Finset.range_eq_Ico] using
+      Finset.Ico_union_Ico_eq_Ico (Nat.zero_le _) (Nat.div_le_self n 2)
+  · norm_cast
+    omega
+
 /-- The bound of `sq_mul_measureReal_sum_le` in `ℝ≥0∞`. The sum is split into two halves: if it is
 `k`, one half is far from its mean, and the other half takes a prescribed value with probability
 `O(1 / √n)`. -/
@@ -217,16 +230,7 @@ private theorem ofReal_sq_mul_measure_sum_le {X : ℕ → Ω → ℤ} (hindep : 
     (measurable_of_countable fun j : ℤ ↦
       ENNReal.ofReal (((j : ℝ) - s.card * m) ^ 2)).comp_aemeasurable
         (Finset.aemeasurable_fun_sum s fun i _ ↦ (hident i).aemeasurable_fst)
-  let s := Finset.range (n / 2)
-  let t := Finset.Ico (n / 2) n
-  have hst : Disjoint s t := by
-    simpa only [s, Finset.range_eq_Ico] using Finset.Ico_disjoint_Ico_consecutive 0 (n / 2) n
-  have hun : s ∪ t = Finset.range n := by
-    simpa only [s, Finset.range_eq_Ico] using
-      Finset.Ico_union_Ico_eq_Ico (Nat.zero_le _) (Nat.div_le_self n 2)
-  have hs : s.card = n / 2 := Finset.card_range _
-  have ht : t.card = n - n / 2 := Nat.card_Ico _ _
-  have hcard : (s.card : ℝ) + t.card = n := by norm_cast; omega
+  obtain ⟨s, t, hst, hun, hs, ht, hcard⟩ := exists_disjoint_union_eq_range n
   have hsplit : ∀ ω ∈ E, (k - n * m : ℝ) = D s ω + D t ω := fun ω hω ↦ by
     rw [← hcard, ← hω.out, ← hun, Finset.sum_union hst]
     push_cast [D]
@@ -246,9 +250,9 @@ private theorem ofReal_sq_mul_measure_sum_le {X : ℕ → Ω → ℤ} (hindep : 
     _ ≤ 2 * (ENNReal.ofReal (s.card * v) * ENNReal.ofReal ((C + 1) * √2 / √(n : ℝ)) +
           ENNReal.ofReal (t.card * v) * ENNReal.ofReal ((C + 1) * √2 / √(n : ℝ))) := by
         gcongr
-        · exact setLIntegral_sq_sum_sub_le hindep hident hX hC hn hst hun (by omega) k
+        · exact setLIntegral_sq_sum_sub_le hindep hident hX hC hn hst hun ht k
         · exact setLIntegral_sq_sum_sub_le hindep hident hX hC hn hst.symm
-            (Finset.union_comm s t ▸ hun) (by omega) k
+            (Finset.union_comm s t ▸ hun) hs k
     _ = _ := by
         rw [← add_mul, ← ENNReal.ofReal_add (by positivity) (by positivity), ← add_mul, hcard,
           ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_ofNat,
@@ -373,17 +377,8 @@ theorem exists_sqrt_mul_measureReal_sum_le_mul_exp (X : ℕ → Ω → ℤ) (hin
   set m := P[fun ω ↦ (X 0 ω : ℝ)]
   set M := P[fun ω ↦ (X 0 ω : ℝ) ^ 2]
   set E := {ω | ∑ i ∈ Finset.range n, X i ω = k}
-  let s := Finset.range (n / 2)
-  let t := Finset.Ico (n / 2) n
+  obtain ⟨s, t, hst, hun, hs, ht, hcard⟩ := exists_disjoint_union_eq_range n
   let A (s : Finset ℕ) := {ω | ((∑ i ∈ s, X i ω : ℤ) : ℝ) ≤ s.card * m - (n * m - k) / 2}
-  have hst : Disjoint s t := by
-    simpa only [s, Finset.range_eq_Ico] using Finset.Ico_disjoint_Ico_consecutive 0 (n / 2) n
-  have hun : s ∪ t = Finset.range n := by
-    simpa only [s, Finset.range_eq_Ico] using
-      Finset.Ico_union_Ico_eq_Ico (Nat.zero_le _) (Nat.div_le_self n 2)
-  have hs : s.card = n / 2 := Finset.card_range _
-  have ht : t.card = n - n / 2 := Nat.card_Ico _ _
-  have hcard : (s.card : ℝ) + t.card = n := by norm_cast; omega
   have hε : 0 ≤ (n * m - k) / 2 := by linarith
   -- One of the two halves is at least `(n m - k) / 2` below its mean.
   have hsub : E ⊆ (A s ∩ E) ∪ (A t ∩ E) := fun ω hω ↦ by
@@ -396,9 +391,9 @@ theorem exists_sqrt_mul_measureReal_sum_le_mul_exp (X : ℕ → Ω → ℤ) (hin
       linarith
     exact h.imp (⟨·, hω⟩) (⟨·, hω⟩)
   have hhalf := (measureReal_mono hsub).trans <| (measureReal_union_le _ _).trans <| add_le_add
-    (measureReal_sum_eq_inter_le hindep hident h0 hC hn hst hun (by omega) k hε)
+    (measureReal_sum_eq_inter_le hindep hident h0 hC hn hst hun ht k hε)
     (measureReal_sum_eq_inter_le hindep hident h0 hC hn hst.symm
-      (Finset.union_comm s t ▸ hun) (by omega) k hε)
+      (Finset.union_comm s t ▸ hun) hs k hε)
   have hexp : -((n * m - k) / 2) ^ 2 / (2 * (n * M)) = -(n * m - k) ^ 2 / (8 * n * M) := by
     rw [div_pow, ← neg_div, div_div]
     congr 1

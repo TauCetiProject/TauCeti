@@ -48,10 +48,11 @@ vertices of a BGW forest.
   `MeasureTheory.Measure.bgwLaw_vertexCount_eq_hittingAfter`: the number of vertices has the law of
   the first-passage time. `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_firstHit` writes
   the first passage with the sums of the steps `x i - 1`.
-* `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_zero_of_lt` and
-  `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero`: `r` trees do not have
-  `n < r` vertices in total, nor any finite number if `r ≠ 0` and the offspring law does not charge
-  `0`.
+* `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_zero_of_lt`,
+  `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero` and
+  `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero_of_ne_zero`: `r` trees
+  do not have `n < r` vertices in total, nor, if the offspring law does not charge `0`, any finite
+  number `n`, unless `r = n = 0`.
 * `MeasureTheory.Measure.bgwForestLaw_setOf_le_sum_vertexCount` and
   `MeasureTheory.Measure.bgwLaw_setOf_le_vertexCount`: there are at least `n` vertices with the
   probability that the walk has not reached its end before time `n`.
@@ -246,6 +247,15 @@ theorem bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero (h0 : ν {0} = 0) {r 
     (Finset.single_le_sum (fun _ _ ↦ zero_le) (Finset.mem_univ i)).trans_eq hn
   obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1 (ne_top_of_le_ne_top (ENat.natCast_ne_top n) hle)
   exact hF m hm.symm
+
+variable {ν} in
+/-- When the offspring law does not charge `0`, `r` independent BGW trees have `n ≠ 0` vertices in
+total with probability `0`, for every `r`: for `r = 0` the forest is empty, and has `0` vertices. -/
+theorem bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero_of_ne_zero (h0 : ν {0} = 0) (r : ℕ)
+    {n : ℕ} (hn : n ≠ 0) : bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} = 0 := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp [eq_comm (a := (0 : ℕ∞)), hn]
+  · exact bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero h0 hr n
 
 /-- `r` independent BGW trees have at least `n` vertices in total, possibly infinitely many, with
 the probability that the walk with steps `x i - 1` stays above `-r` before time `n`. -/

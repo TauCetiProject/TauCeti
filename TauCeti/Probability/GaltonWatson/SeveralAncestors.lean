@@ -13,6 +13,7 @@ import TauCeti.Probability.GaltonWatson.LocalLimit
 import TauCeti.Probability.GaltonWatson.TailBounds
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.LocalLimit.FirstHit
+import TauCeti.Probability.LocalLimit.RealLattice
 
 /-!
 # The total progeny of Galton–Watson processes with several ancestors
@@ -38,26 +39,32 @@ asymptotics of `P(|F_r| = n)`, uniformly in one of the two parameters.
 
 `|F_r|` has the law of the first time at which the walk with steps `x i - 1`, started at `r`, is at
 `0`, where the `x i` are independent offspring numbers
-(`MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_firstHit`). So the first statement is the
-local limit theorem for first passage times,
-`ProbabilityTheory.iIndepFun.localLimit_firstHit_gaussianPDFReal`. When `ν` does not charge `0`, the
+(`MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_firstHit`). So a local limit theorem for the
+sums of the steps, with any norming, centering and limit function, gives one for `|F_r|`, by the
+transfer `ProbabilityTheory.iIndepFun.localLimit_firstHit_of_localLimit` to first passage times.
+Gnedenko's theorem for the steps then gives the first statement. When `ν` does not charge `0`, the
 steps need not have maximal span `d` on `-1 + dℤ` (for `ν` uniform on `{1, 3}`, `d = 1` but the
 steps `0` and `2` have maximal span `2`), but then the trees are infinite and both terms are small.
 
 For the Lévy limit, put `w = r / √n`. Then `ℓ(n / r²) = w³ g(w)`, and the first statement multiplied
 by `w³ / r` gives the claim for `w ≤ K`. For `w ≥ K` both terms are small, by the Gaussian bound
-`MeasureTheory.Measure.exists_natCast_mul_sqrt_mul_bgwForestLaw_real_sum_vertexCount_le_exp`.
+`MeasureTheory.Measure.exists_natCast_mul_sqrt_mul_bgwForestLaw_real_sum_vertexCount_le_mul_exp`.
 
 ## Main results
 
-* `MeasureTheory.Measure.localLimit_bgwForestLaw`: the estimate uniform in the number of trees.
-* `MeasureTheory.Measure.tendsto_mul_sqrt_mul_bgwForestLaw`: the limit for a fixed number of trees.
-* `MeasureTheory.Measure.localLimit_bgwForestLaw_levyPDFReal`: the Lévy limit as the number of
-  trees tends to infinity.
+* `MeasureTheory.Measure.localLimit_bgwForestLaw_sum_vertexCount_of_localLimit`: the estimate
+  uniform in the number of trees, from a local limit theorem for the walk with an arbitrary norming,
+  centering and limit function.
+* `MeasureTheory.Measure.localLimit_bgwForestLaw_sum_vertexCount`: this estimate at the scale `√n`,
+  for every offspring law.
+* `MeasureTheory.Measure.tendsto_mul_sqrt_mul_bgwForestLaw_sum_vertexCount`: the limit for a fixed
+  number of trees.
+* `MeasureTheory.Measure.localLimit_bgwForestLaw_sum_vertexCount_levyPDFReal`: the Lévy limit as the
+  number of trees tends to infinity.
 
-For offspring laws in the domain of attraction of another stable law, the same reduction applies to
-the general transfer `ProbabilityTheory.iIndepFun.localLimit_firstHit_of_localLimit`, with
-`MeasureTheory.Measure.hasMaximalSpan_map_sub_one_eval_infinitePi` for the span of the steps.
+For offspring laws in the domain of attraction of another stable law, the first of these applies,
+with `MeasureTheory.Measure.hasMaximalSpan_map_sub_one_eval_infinitePi` for the span of the steps in
+the local limit theorem for the walk.
 
 ## References
 
@@ -67,6 +74,11 @@ the general transfer `ProbabilityTheory.iIndepFun.localLimit_firstHit_of_localLi
 * I. A. Ibragimov and Yu. V. Linnik, *Independent and Stationary Sequences of Random Variables*,
   Wolters–Noordhoff, 1971, Theorem 4.2.1, p. 121, for the general local limit theorem in a stable
   domain of attraction, of which the last statement is a case.
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean, module
+  `BGW.StableTrees.ForestLocalLimitLocal`, theorem `BGW.StableTrees.forestLocalLimit_uniform`: an
+  earlier Lean formalization of a local limit theorem for forests, for critical offspring laws in a
+  stable domain of attraction, uniform over `n` of the order of `N` and `r` at most of the order of
+  the norming constant at `N`, as `N → ∞`. The statements and proofs here are not adapted from it.
 -/
 
 public section
@@ -78,26 +90,32 @@ namespace MeasureTheory.Measure
 
 variable (ν : Measure ℕ) [IsProbabilityMeasure ν]
 
-/-! ### The steps of the walk -/
-
-/-- The variance of a step `x 0 - 1` is that of the offspring law. -/
-private theorem variance_sub_one_eval_infinitePi :
-    Var[fun x : ℕ → ℕ ↦ (((x 0 : ℤ) - 1 : ℤ) : ℝ); infinitePi fun _ : ℕ ↦ ν] =
-      Var[fun k : ℕ ↦ (k : ℝ); ν] := by
-  have h := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0).variance_fun_comp
-    (f := fun k : ℕ ↦ (k : ℝ) - 1) .of_discrete
-  simpa using h.trans (variance_sub_const (X := fun k : ℕ ↦ (k : ℝ)) .of_discrete 1)
-
-/-- The mean of a step `x 0 - 1`, for an offspring law of finite mean. -/
-private theorem integral_sub_one_eval_infinitePi (hν : Integrable (fun k : ℕ ↦ (k : ℝ)) ν) :
-    ∫ x : ℕ → ℕ, (((x 0 : ℤ) - 1 : ℤ) : ℝ) ∂infinitePi (fun _ : ℕ ↦ ν) =
-      ∫ k, (k : ℝ) ∂ν - 1 := by
-  have hlaw := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).hasLaw 0
-  have h := hlaw.integral_comp (f := fun k : ℕ ↦ (k : ℝ) - 1) .of_discrete
-  rw [integral_sub hν (integrable_const 1)] at h
-  simpa using h
-
 /-! ### Uniform in the number of trees -/
+
+variable {ν} in
+/-- **From the local limit theorem for the walk to that for the total progeny.** Let `ν` be an
+offspring law of span `d`, let `Sₙ` be the sum of `n` independent steps `x i - 1`, where the `x i`
+have law `ν`, and let `F_r` be a forest of `r` independent BGW trees. Suppose that, uniformly over
+the integers `j ≡ -n (mod d)`, `(a n / d) P(Sₙ = j) - g((j - b n) / a n) → 0`. Then for every
+`ε > 0`, for all large `n` and all `r ≡ n (mod d)`,
+`|(a n / d) n P(|F_r| = n) - r g((-r - b n) / a n)| ≤ ε r`. The norming `a`, the centering `b` and
+the function `g` are arbitrary. -/
+theorem localLimit_bgwForestLaw_sum_vertexCount_of_localLimit {a b : ℕ → ℝ} {g : ℝ → ℝ}
+    (hloc : ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ j : ℤ, (ν.offspringSpan : ℤ) ∣ j + n →
+      |a n / ν.offspringSpan * (infinitePi fun _ : ℕ ↦ ν).real
+          {x | ∑ i ∈ Finset.range n, ((x i : ℤ) - 1) = j} - g ((j - b n) / a n)| ≤ ε) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ r : ℕ, n ≡ r [MOD ν.offspringSpan] →
+      |a n / ν.offspringSpan * n *
+          (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} -
+        r * g ((-r - b n) / a n)| ≤ ε * r := by
+  intro ε hε
+  have hiid := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
+    (f := fun k : ℕ ↦ (k : ℤ) - 1) .of_discrete
+  filter_upwards [iIndepFun.localLimit_firstHit_of_localLimit (c := -1)
+    (Y := fun i (x : ℕ → ℕ) ↦ (x i : ℤ) - 1) hiid.iIndepFun (fun i ↦ hiid.identDistrib i 0)
+    (ae_of_all _ fun x ↦ by omega) (by simpa using hloc) ε hε] with n hn r hr
+  have h := hn r (by simpa [← sub_eq_add_neg] using Nat.modEq_iff_dvd.1 hr)
+  rwa [measureReal_def, bgwForestLaw_sum_vertexCount_eq_firstHit, ← measureReal_def]
 
 /-- When `ν` does not charge `0`, trees are infinite, and the limit term is small too: either the
 variance is `0`, or the mean exceeds `1`. -/
@@ -140,7 +158,7 @@ independent BGW trees, and let `g` be the density of `N(0, σ²)`. Then for ever
 large `n` and all `r ≡ n (mod d)`, `|(√n / d) n P(|F_r| = n) - r g((n - r - n m) / √n)| ≤ ε r`. No
 moment is assumed: if `ν` has no finite second moment, then `σ² = 0` by the convention of
 `variance`, and `g = 0`. For `ν = δ₀`, where `d = 0`, both terms are `0`. -/
-theorem localLimit_bgwForestLaw :
+theorem localLimit_bgwForestLaw_sum_vertexCount :
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ r : ℕ, n ≡ r [MOD ν.offspringSpan] →
       |√(n : ℝ) / ν.offspringSpan * n *
           (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} -
@@ -148,16 +166,13 @@ theorem localLimit_bgwForestLaw :
           ((n - r - n * ∫ k, (k : ℝ) ∂ν) / √(n : ℝ))| ≤ ε * r := by
   intro ε hε
   by_cases h0 : ν {0} = 0
-  · filter_upwards [eventually_gaussianPDFReal_le_of_apply_zero ν h0 ε hε] with n hn r _
-    rcases eq_or_ne r 0 with rfl | hr
-    · rcases eq_or_ne n 0 with rfl | hn0
-      · simp
-      · simp [eq_comm (a := (0 : ℕ∞)), hn0]
-    · rw [measureReal_def, bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero h0 hr,
-        ENNReal.toReal_zero, mul_zero, zero_sub, abs_neg,
-        abs_of_nonneg (mul_nonneg r.cast_nonneg (gaussianPDFReal_nonneg _ _ _)), mul_comm ε]
-      gcongr
-      exact hn r
+  · filter_upwards [eventually_gaussianPDFReal_le_of_apply_zero ν h0 ε hε, eventually_ne_atTop 0]
+      with n hn hn0 r _
+    rw [measureReal_def, bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero_of_ne_zero h0 r hn0,
+      ENNReal.toReal_zero, mul_zero, zero_sub, abs_neg,
+      abs_of_nonneg (mul_nonneg r.cast_nonneg (gaussianPDFReal_nonneg _ _ _)), mul_comm ε]
+    gcongr
+    exact hn r
   rcases eq_or_ne ν.offspringSpan 0 with hd | hd
   · have hae : (fun k : ℕ ↦ (k : ℝ)) =ᵐ[ν] 0 := ae_iff_of_countable.2 fun k hk ↦ by
       simpa using offspringSpan_eq_zero_iff.1 hd k hk
@@ -165,18 +180,21 @@ theorem localLimit_bgwForestLaw :
       simpa [hd, variance_congr hae] using mul_nonneg hε.le r.cast_nonneg
   have hiid := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
     (f := fun k : ℕ ↦ (k : ℤ) - 1) .of_discrete
-  have hloc := iIndepFun.localLimit_firstHit_gaussianPDFReal
-    (Y := fun i (x : ℕ → ℕ) ↦ (x i : ℤ) - 1) hiid.iIndepFun
-    (fun i ↦ hiid.identDistrib i 0) (ae_of_all _ fun x ↦ by omega)
-    (hasMaximalSpan_map_sub_one_eval_infinitePi h0 hd 0) ε hε
-  filter_upwards [hloc] with n hn r hr
-  have h := hn r (by simpa [← sub_eq_add_neg] using Nat.modEq_iff_dvd.1 hr)
-  rw [variance_sub_one_eval_infinitePi] at h
-  rw [measureReal_def, bgwForestLaw_sum_vertexCount_eq_firstHit, ← measureReal_def]
-  convert h using 4
+  have hloc := localLimit_lattice_of_hasMaximalSpan (fun i (x : ℕ → ℕ) ↦ (x i : ℤ) - 1)
+    hiid.iIndepFun (fun i ↦ hiid.identDistrib i 0)
+    (hasMaximalSpan_map_sub_one_eval_infinitePi h0 hd 0)
+  rw [variance_sub_one_eval_infinitePi] at hloc
+  filter_upwards [localLimit_bgwForestLaw_sum_vertexCount_of_localLimit (ν := ν)
+    (a := fun n ↦ √(n : ℝ))
+    (b := fun n ↦ n * ∫ x : ℕ → ℕ, (((x 0 : ℤ) - 1 : ℤ) : ℝ) ∂infinitePi fun _ : ℕ ↦ ν)
+    (g := gaussianPDFReal 0 (Var[fun k : ℕ ↦ (k : ℝ); ν]).toNNReal) (fun δ hδ ↦ by
+      filter_upwards [hloc δ hδ] with n hn j ⟨i, hi⟩
+      obtain rfl : j = n * (-1) + ν.offspringSpan * i := by linarith
+      simpa using hn i) ε hε] with n hn r hr
+  convert hn r hr using 4
   -- The two centerings agree, unless `ν` has no finite mean and the density is `0`.
   by_cases hint : Integrable (fun k : ℕ ↦ (k : ℝ)) ν
-  · rw [integral_sub_one_eval_infinitePi ν hint]
+  · rw [integral_sub_one_eval_infinitePi hint 0]
     congr 2
     ring
   · have hv : Var[fun k : ℕ ↦ (k : ℝ); ν] = 0 :=
@@ -190,7 +208,7 @@ theorem localLimit_bgwForestLaw :
 `n^(3/2) P(|F_r| = n) → r d / √(2πσ²)` as `n → ∞` along `n ≡ r (mod d)`. No second moment is
 assumed: when the variance is infinite, or `ν = δ₁`, the real variance is `0` and the limit is `0`.
 -/
-theorem tendsto_mul_sqrt_mul_bgwForestLaw (hcrit : ν.offspringMean = 1) (r : ℕ) :
+theorem tendsto_mul_sqrt_mul_bgwForestLaw_sum_vertexCount (hcrit : ν.offspringMean = 1) (r : ℕ) :
     Tendsto (fun n : ℕ ↦ n * √(n : ℝ) *
         (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n})
       (atTop ⊓ 𝓟 {n | n ≡ r [MOD ν.offspringSpan]})
@@ -202,14 +220,13 @@ theorem tendsto_mul_sqrt_mul_bgwForestLaw (hcrit : ν.offspringMean = 1) (r : �
         (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} = 0 := by
       rcases eq_or_ne n 0 with rfl | hn
       · simp
-      rcases eq_or_ne r 0 with rfl | hr
-      · simp [eq_comm (a := (0 : ℕ∞)), hn]
-      · simp [measureReal_def, bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero h0 hr]
+      · simp [measureReal_def,
+          bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero_of_ne_zero h0 r hn]
     simp only [hzero]
     simpa [hν, variance_dirac] using tendsto_const_nhds
   have hd := (offspringSpan_pos_of_offspringMean_ne_zero (ν := ν) (by simp [hcrit])).ne'
   have hmean : ∫ x : ℕ → ℕ, (((x 0 : ℤ) - 1 : ℤ) : ℝ) ∂infinitePi (fun _ : ℕ ↦ ν) = 0 := by
-    rw [integral_sub_one_eval_infinitePi ν (offspringMean_lt_top_iff.1 (by simp [hcrit])),
+    rw [integral_sub_one_eval_infinitePi (offspringMean_lt_top_iff.1 (by simp [hcrit])) 0,
       integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit, ENNReal.toReal_one,
       sub_self]
   have hiid := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
@@ -240,7 +257,7 @@ private theorem levyPDFReal_div_sq (v : ℝ≥0) (n r : ℕ) :
     inv_inv]
 
 /-- For a critical law of finite variance and `w = r / √n` large, both terms of
-`localLimit_bgwForestLaw_levyPDFReal` are small, uniformly in `n`. -/
+`localLimit_bgwForestLaw_sum_vertexCount_levyPDFReal` are small, uniformly in `n`. -/
 private theorem exists_forall_le_of_le_div_sqrt (hcrit : ν.offspringMean = 1)
     (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) {ε : ℝ} (hε : 0 < ε) :
     ∃ K : ℝ, 0 < K ∧ ∀ n r : ℕ, K ≤ r / √(n : ℝ) →
@@ -250,7 +267,7 @@ private theorem exists_forall_le_of_le_div_sqrt (hcrit : ν.offspringMean = 1)
   have hd : (0 : ℝ) < ν.offspringSpan :=
     Nat.cast_pos.2 (offspringSpan_pos_of_offspringMean_ne_zero (by simp [hcrit]))
   obtain ⟨C, c, _hC0, hc, hC⟩ :=
-    exists_natCast_mul_sqrt_mul_bgwForestLaw_real_sum_vertexCount_le_exp hcrit.ge hν
+    exists_natCast_mul_sqrt_mul_bgwForestLaw_real_sum_vertexCount_le_mul_exp hcrit.ge hν
   set d := ν.offspringSpan
   set v := (Var[fun k : ℕ ↦ (k : ℝ); ν]).toNNReal
   have hlim : Tendsto (fun w : ℝ ↦ C / d * (|w| ^ (3 : ℝ) * Real.exp (-c * w ^ 2)))
@@ -284,7 +301,7 @@ trees. Then, uniformly over the `n ≡ r (mod d)`, `(r² / d) P(|F_r| = n) - ℓ
 where `ℓ` is the density of the Lévy law of location `0` and scale `1 / σ²`, a stable law of index
 `1/2`. For `ν = δ₁` both terms are `0`. The variance has to be finite: otherwise `|F_r|` is of
 smaller order than `r²`. -/
-theorem localLimit_bgwForestLaw_levyPDFReal (hcrit : ν.offspringMean = 1)
+theorem localLimit_bgwForestLaw_sum_vertexCount_levyPDFReal (hcrit : ν.offspringMean = 1)
     (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
     ∀ ε > 0, ∀ᶠ r : ℕ in atTop, ∀ n : ℕ, n ≡ r [MOD ν.offspringSpan] →
       |r ^ 2 / ν.offspringSpan *
@@ -294,7 +311,8 @@ theorem localLimit_bgwForestLaw_levyPDFReal (hcrit : ν.offspringMean = 1)
   obtain ⟨K, hK, hfar⟩ := exists_forall_le_of_le_div_sqrt ν hcrit hν hε
   have hmean : ∫ k, (k : ℝ) ∂ν = 1 := by
     rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit, ENNReal.toReal_one]
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (localLimit_bgwForestLaw ν (ε / K ^ 3) (by positivity))
+  obtain ⟨N, hN⟩ := eventually_atTop.1
+    (localLimit_bgwForestLaw_sum_vertexCount ν (ε / K ^ 3) (by positivity))
   have hv := Real.coe_toNNReal _ (variance_nonneg (fun k : ℕ ↦ (k : ℝ)) ν)
   set v := (Var[fun k : ℕ ↦ (k : ℝ); ν]).toNNReal
   rw [← hv]

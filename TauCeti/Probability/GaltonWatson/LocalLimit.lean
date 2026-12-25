@@ -44,6 +44,9 @@ infinite, the real variance `Var[·; ν]` is `0` by convention, the constant `d 
   `MeasureTheory.Measure.integral_natCast_eval_infinitePi`: the span, the law of the sums and the
   mean of independent offspring numbers read as integers, the form in which the lattice local limit
   theorems take them, and the span of the steps `ω i - 1`.
+* `MeasureTheory.Measure.integral_sub_one_eval_infinitePi` and
+  `MeasureTheory.Measure.variance_sub_one_eval_infinitePi`: the mean and the variance of the steps
+  `ω i - 1`.
 * `MeasureTheory.Measure.localLimit_convolutionPower_offspringSpan`: the local limit theorem for
   sums of independent offspring numbers of a law charging `0`.
 * `MeasureTheory.Measure.tendsto_sqrt_mul_convolutionPower_offspringSpan`: for critical `ν`,
@@ -135,6 +138,25 @@ theorem integral_natCast_eval_infinitePi (ν : Measure ℕ) [IsProbabilityMeasur
     (i : ι) : ∫ ω : ι → ℕ, (ω i : ℝ) ∂infinitePi (fun _ : ι ↦ ν) = ∫ k, (k : ℝ) ∂ν :=
   ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)).hasLaw i).integral_comp
     (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
+
+/-- For independent offspring numbers `ω i` of a law of finite mean, the mean of each step `ω i - 1`
+is the mean of the law minus `1`. -/
+theorem integral_sub_one_eval_infinitePi [IsProbabilityMeasure ν]
+    (hν : Integrable (fun k : ℕ ↦ (k : ℝ)) ν) {ι : Type*} (i : ι) :
+    ∫ ω : ι → ℕ, (((ω i : ℤ) - 1 : ℤ) : ℝ) ∂infinitePi (fun _ : ι ↦ ν) = ∫ k, (k : ℝ) ∂ν - 1 := by
+  have hlaw := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)).hasLaw i
+  have h := hlaw.integral_comp (f := fun k : ℕ ↦ (k : ℝ) - 1) .of_discrete
+  rw [integral_sub hν (integrable_const 1)] at h
+  simpa using h
+
+/-- For independent offspring numbers `ω i` of law `ν`, the variance of each step `ω i - 1` is that
+of `ν`. If `ν` has no finite second moment, both are `0` by the convention of `variance`. -/
+theorem variance_sub_one_eval_infinitePi (ν : Measure ℕ) [IsProbabilityMeasure ν] {ι : Type*}
+    (i : ι) : Var[fun ω : ι → ℕ ↦ (((ω i : ℤ) - 1 : ℤ) : ℝ); infinitePi fun _ : ι ↦ ν] =
+      Var[fun k : ℕ ↦ (k : ℝ); ν] := by
+  have h := (measurePreserving_eval_infinitePi (fun _ : ι ↦ ν) i).variance_fun_comp
+    (f := fun k : ℕ ↦ (k : ℝ) - 1) .of_discrete
+  simpa using h.trans (variance_sub_const (X := fun k : ℕ ↦ (k : ℝ)) .of_discrete 1)
 
 /-- **The local limit theorem for sums of offspring numbers.** Let `ν` be a law on `ℕ` charging
 `0`, of span `d`, mean `m` and variance `σ²`. Then, uniformly in `k`, the probability that `n`

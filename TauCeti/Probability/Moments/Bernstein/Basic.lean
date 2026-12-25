@@ -240,10 +240,8 @@ theorem measureReal_sum_le_sub_le_of_nonneg {ι : Type*} {X : ι → Ω → ℝ}
     fun t ht _ ↦ ?_).trans_eq (by simp)
   have hmgf : mgf (fun ω ↦ ∑ i ∈ s, X i ω) μ (-t) ≤
       exp (∑ i ∈ s, (-t * μ[X i] + t ^ 2 / 2 * ∫ ω, X i ω ^ 2 ∂μ)) := by
-    rw [h_indep.mgf_sum_of_aemeasurable fun i hi ↦ (hX i hi).aestronglyMeasurable.aemeasurable,
-      exp_sum]
-    refine Finset.prod_le_prod₀ (fun i _ ↦ mgf_nonneg) fun i hi ↦
-      (hX i hi).mgf_le_exp_of_ae_exp_le_quadratic ((h0 i hi).mono fun ω hω ↦ ?_)
+    refine h_indep.mgf_sum_le_exp_sum (fun i hi ↦ (hX i hi).aestronglyMeasurable.aemeasurable)
+      fun i hi ↦ (hX i hi).mgf_le_exp_of_ae_exp_le_quadratic ((h0 i hi).mono fun ω hω ↦ ?_)
     refine (exp_le_one_add_add_sq_div_two_of_nonpos (by nlinarith)).trans_eq (by ring)
   have hint := TauCeti.integrable_exp_mul_of_ge (-t) 0 (neg_nonpos.2 ht) hS_meas
     (((Filter.eventually_all_finset s).2 h0).mono fun ω hω ↦ Finset.sum_nonneg hω)
