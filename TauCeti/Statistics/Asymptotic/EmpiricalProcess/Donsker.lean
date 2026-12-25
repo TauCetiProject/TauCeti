@@ -139,7 +139,7 @@ theorem tendstoInOuterDistribution_marginal_empiricalProcess [IsProbabilityMeasu
       (multivariateGaussian 0 (Matrix.of fun a b ↦ cov[f (t a), f (t b); P]))
       (fun n ↦ Measure.pi fun _ : Fin n ↦ P) := by
   simpa only [marginal_empiricalProcess hbdd] using
-    (tendstoInDistribution_inv_sqrt_smul_sum_sub_pi_of_memLp (fun a ↦ f (t a))
+    (tendstoInDistribution_inv_sqrt_smul_sum_toLp_sub_pi (fun a ↦ f (t a))
       (fun a ↦ hf (t a)) (HasLaw.id (μ := multivariateGaussian 0
         (Matrix.of fun a b ↦ cov[f (t a), f (t b); P])))).tendstoInOuterDistribution
 

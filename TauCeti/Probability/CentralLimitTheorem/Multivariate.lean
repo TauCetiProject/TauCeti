@@ -369,7 +369,7 @@ theorem tendstoInDistribution_inv_sqrt_smul_sum_sub_pi
 /-- **Coordinate form of the sample-space multivariate central limit theorem.** For a finite
 family of square-integrable real functions, the normalized sums of their centred values converge
 jointly in distribution to a Gaussian vector with their pairwise covariances. -/
-theorem tendstoInDistribution_inv_sqrt_smul_sum_sub_pi_of_memLp
+theorem tendstoInDistribution_inv_sqrt_smul_sum_toLp_sub_pi
     {α : Type*} [MeasurableSpace α] {P : Measure α} [IsProbabilityMeasure P]
     (f : κ → α → ℝ) (hf : ∀ i, MemLp (f i) 2 P)
     {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']

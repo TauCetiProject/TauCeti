@@ -109,7 +109,7 @@ theorem tendstoInDistribution_sqrt_mul_empiricalCdf_sub_cdf {κ : Type*} [Fintyp
         measurableSet_Iic.nullMeasurableSet, Iic_inter_Iic]
     simp only [cdf_eq_real, mul_assoc]
   rw [← hcov] at hZ
-  convert tendstoInDistribution_inv_sqrt_smul_sum_sub_pi_of_memLp f hf hZ using 3 with n x
+  convert tendstoInDistribution_inv_sqrt_smul_sum_toLp_sub_pi f hf hZ using 3 with n x
   ext i
   -- The projections of WithLp.toLp reduce definitionally.
   simp only [PiLp.smul_apply, PiLp.sub_apply, WithLp.ofLp_sum,
