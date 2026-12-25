@@ -178,4 +178,41 @@ theorem _root_.Monotone.tsum_dyadic_rpow_rpow_le_two_mul_rpow_of_map_mul_le_mul 
         _ = (Real.sqrt 2) ^ 2 * (N : ℝ) ^ δ := by ring
         _ = _ := by rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
 
+/-- A sequence that is submultiplicative with respect to multiplication of indices and lies
+strictly below `√N` at one length `N` lies, after multiplication by any finite constant `C`,
+strictly below `√(N ^ k)` at some power `N ^ k` with `k ≥ 1`: the ratio to the square root
+decays geometrically along the powers of `N`. -/
+theorem exists_mul_lt_sqrt_pow_of_map_mul_le_mul {f : ℕ → ℝ≥0∞}
+    (hs : ∀ i j, f (i * j) ≤ f i * f j) {N : ℕ} (hN : f N < ENNReal.ofReal (Real.sqrt N))
+    {C : ℝ≥0∞} (hC : C ≠ ∞) :
+    ∃ k : ℕ, 0 < k ∧ C * f (N ^ k) < ENNReal.ofReal (Real.sqrt (N ^ k : ℕ)) := by
+  set a := ENNReal.ofReal (Real.sqrt N)
+  have ha₀ : a ≠ 0 := (pos_of_gt hN).ne'
+  have ha : a ≠ ∞ := ENNReal.ofReal_ne_top
+  have hlim : Filter.Tendsto (fun k : ℕ ↦ C * (f N / a) ^ k) Filter.atTop (nhds 0) := by
+    simpa using ENNReal.Tendsto.const_mul (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
+      ((ENNReal.div_lt_iff (Or.inl ha₀) (Or.inl ha)).2 (by rwa [one_mul]))) (Or.inr hC)
+  obtain ⟨k, hk, hk₀⟩ := ((hlim.eventually (gt_mem_nhds zero_lt_one)).and
+    (Filter.eventually_gt_atTop 0)).exists
+  have hpow (j : ℕ) : f (N ^ (j + 1)) ≤ f N ^ (j + 1) := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      rw [pow_succ N (j + 1), pow_succ (f N) (j + 1)]
+      exact (hs _ _).trans (by gcongr)
+  have hsqrt : ENNReal.ofReal (Real.sqrt (N ^ k : ℕ)) = a ^ k := by
+    rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Nat.cast_pow,
+      ← Real.sqrt_sq (pow_nonneg (Real.sqrt_nonneg _) k), ← pow_mul, mul_comm, pow_mul,
+      Real.sq_sqrt (Nat.cast_nonneg N)]
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk₀.ne'
+  refine ⟨j + 1, hk₀, ?_⟩
+  calc
+    C * f (N ^ (j + 1)) ≤ C * (f N / a * a) ^ (j + 1) := by
+      rw [ENNReal.div_mul_cancel ha₀ ha]
+      gcongr; exact hpow j
+    _ = C * (f N / a) ^ (j + 1) * a ^ (j + 1) := by rw [mul_pow, mul_assoc]
+    _ < 1 * a ^ (j + 1) :=
+      ENNReal.mul_lt_mul_left (pow_ne_zero _ ha₀) (ENNReal.pow_ne_top ha) hk
+    _ = _ := by rw [one_mul, hsqrt]
+
 end TauCeti
