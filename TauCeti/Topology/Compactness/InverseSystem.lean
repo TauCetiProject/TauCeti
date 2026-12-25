@@ -197,7 +197,7 @@ range of `g k`. The maps `α k` restrict to maps `γ k` between the nonempty fib
 `g k ⁻¹' {b k}`. If this tower of fibres has a compatible family, then `b` is the image of a
 compatible family in the tower `A`. The lifting theorems below supply the compatible family of
 fibres by Kőnig's lemma. -/
-theorem exists_forall_map_succ_eq_and_forall_eq_of_fibres {A B : ℕ → Type*}
+theorem exists_forall_map_succ_eq_and_forall_eq_of_fibers {A B : ℕ → Type*}
     (α : ∀ k, A (k + 1) → A k) (β : ∀ k, B (k + 1) → B k) (g : ∀ k, A k → B k)
     (hsq : ∀ k (a : A (k + 1)), g k (α k a) = β k (g (k + 1) a))
     (b : ∀ k, B k) (hb : ∀ k, β k (b (k + 1)) = b k) (hgb : ∀ k, b k ∈ Set.range (g k))
@@ -228,7 +228,7 @@ theorem exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range (α : ∀ k,
   have : ∀ k, CompactSpace (g k ⁻¹' {b k}) := fun k ↦
     isCompact_iff_compactSpace.mp (isClosed_singleton.preimage (hg k)).isCompact
   -- The fibre tower consists of compact Hausdorff spaces with continuous restrictions of `α`.
-  exact exists_forall_map_succ_eq_and_forall_eq_of_fibres α β g hsq b hb hgb fun γ hγ ↦
+  exact exists_forall_map_succ_eq_and_forall_eq_of_fibers α β g hsq b hb hgb fun γ hγ ↦
     exists_forall_map_succ_eq_of_compact_t2 (S := fun k ↦ g k ⁻¹' {b k}) γ fun k ↦
       continuous_induced_rng.2 <| ((hα k).comp continuous_subtypeVal).congr fun a ↦ (hγ k a).symm
 
@@ -246,7 +246,7 @@ theorem exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range_of_finite_pr
     (hfin : ∀ k, (g k ⁻¹' {b k}).Finite) :
     ∃ a : ∀ k, A k, (∀ k, α k (a (k + 1)) = a k) ∧ ∀ k, g k (a k) = b k := by
   have : ∀ k, Finite (g k ⁻¹' {b k}) := fun k ↦ (hfin k).to_subtype
-  exact exists_forall_map_succ_eq_and_forall_eq_of_fibres α β g hsq b hb hgb fun γ _ ↦
+  exact exists_forall_map_succ_eq_and_forall_eq_of_fibers α β g hsq b hb hgb fun γ _ ↦
     exists_forall_map_succ_eq_of_finite (S := fun k ↦ g k ⁻¹' {b k}) γ
 
 end TauCeti

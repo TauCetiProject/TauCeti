@@ -116,8 +116,7 @@ noncomputable def quotIdealPowSMulTopPowerClassEquiv {G : Type*} [CommGroup G] (
       Additive (G ⧸ (powMonoidHom (n ^ m) : G →* G).range) := by
   let e : (Additive G ⧸ (Ideal.span {(n : ℤ)}) ^ m • (⊤ : Submodule ℤ (Additive G))) ≃ₗ[ℤ]
       QuotSMulTop ((n ^ m : ℕ) : ℤ) (Additive G) :=
-    Submodule.quotEquivOfEq _ _ (by
-      rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul, Nat.cast_pow])
+    Submodule.quotEquivOfEq _ _ (Submodule.ideal_span_natCast_pow_smul n m ⊤)
   exact ((e.toAddEquiv.trans (quotSMulTopPowerClassEquiv (n ^ m))).trans
     (_root_.QuotientGroup.quotientMulEquivOfEq
       (powerSubgroup_eq_range_powMonoidHom G (n ^ m))).toAdditive).toIntLinearEquiv

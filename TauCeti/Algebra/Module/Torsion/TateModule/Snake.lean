@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
+public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.Algebra.Module.Torsion.Snake
 public import TauCeti.Algebra.Module.Torsion.TateModule
 public import TauCeti.NumberTheory.Padics.PadicInt.AdicCompletion
@@ -66,12 +67,6 @@ open scoped Pointwise TensorProduct
 
 namespace TauCeti
 
-/-- `(p)ⁿ N = pⁿ N` for a natural number `p` and a submodule `N`: the identification of the
-levels of the `p`-adic filtration with the submodules `pⁿ N`. -/
-theorem ideal_span_natCast_pow_smul {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-    (p n : ℕ) (N : Submodule R M) : Ideal.span {(p : R)} ^ n • N = ((p ^ n : ℕ) : R) • N := by
-  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul, Nat.cast_pow]
-
 section Level
 
 variable (p : ℕ) {M₁ M₂ M₃ : Type*} [AddCommGroup M₁] [AddCommGroup M₂] [AddCommGroup M₃]
@@ -82,14 +77,15 @@ with the target written as the `n`-th level of the `p`-adic completion of `M₁`
 def tateModuleLevelδ (n : ℕ) :
     TateModuleLevel p M₃ n →+ M₁ ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ M₁) :=
   -- `(p)ⁿ M₁ = pⁿ M₁`
-  (Submodule.quotEquivOfEq _ _ (ideal_span_natCast_pow_smul p n ⊤).symm).toAddMonoidHom.comp
+  (Submodule.quotEquivOfEq _ _
+      (Submodule.ideal_span_natCast_pow_smul p n ⊤).symm).toAddMonoidHom.comp
     (torsionByδ ((p ^ n : ℕ) : ℤ) hfg hf hg).toAddMonoidHom
 
 /-- The level map is the connecting map `TauCeti.torsionByδ` for `pⁿ`, followed by the
 identification of `M₁ ⧸ pⁿM₁` with `M₁ ⧸ (p)ⁿM₁`. -/
 theorem coe_tateModuleLevelδ (n : ℕ) :
     ⇑(tateModuleLevelδ p hfg hf hg n) =
-      Submodule.quotEquivOfEq _ _ (ideal_span_natCast_pow_smul p n ⊤).symm ∘
+      Submodule.quotEquivOfEq _ _ (Submodule.ideal_span_natCast_pow_smul p n ⊤).symm ∘
         torsionByδ ((p ^ n : ℕ) : ℤ) hfg hf hg := by
   simp only [tateModuleLevelδ, AddMonoidHom.coe_comp, LinearMap.toAddMonoidHom_coe,
     LinearEquiv.coe_toLinearMap]
