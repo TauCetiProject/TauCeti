@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
-public import TauCeti.AlgebraicGeometry.VectorBundle.Quasicoherent
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Module.Projective.Lift
 import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
