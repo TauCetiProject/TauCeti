@@ -381,13 +381,13 @@ private theorem pow_geometricReflection_mul_apply_single_right (hs : sin (π / M
     (M.geometricReflection_mul_mul_geometricReflection_mul i i')) (Finsupp.single i' 1)
   rwa [mul_apply_eq_comp, hswap, one_apply_eq_self] at hinv
 
-/-- **The braid relation in the geometric representation**: the composite of two simple
-reflections has order dividing `M i i'`. For `i = i'` a reflection is an involution, and for
-`M i i' = 0` there is nothing to prove. Otherwise `2 ≤ M i i'` and the plane spanned by the two
-simple roots is Euclidean, so it splits off its orthogonal complement, on which the rotation
-through `2 π / M i i'` is the identity. -/
-private theorem geometricReflection_mul_pow_eq_one :
-    (M.geometricReflection i * M.geometricReflection i') ^ M i i' = 1 := by
+/-- **The simple reflections of the geometric representation satisfy the Coxeter relations**: the
+composite of two simple reflections has order dividing `M i i'`. For `i = i'` a reflection is an
+involution, and for `M i i' = 0` there is nothing to prove. Otherwise `2 ≤ M i i'` and the plane
+spanned by the two simple roots is Euclidean, so it splits off its orthogonal complement, on which
+the rotation through `2 π / M i i'` is the identity. -/
+theorem isLiftable_geometricReflection : M.IsLiftable M.geometricReflection := by
+  intro i i'
   rcases eq_or_ne i i' with rfl | hne
   · rw [M.diagonal i, pow_one, M.geometricReflection_mul_self]
   rcases eq_or_ne (M i i') 0 with h0 | h0
@@ -480,13 +480,9 @@ private theorem pow_geometricReflection_mul_eq_one_iff (n : ℕ) :
       exact Int.natCast_dvd_natCast.1
         ((Real.cos_two_mul_pi_div_eq_one_iff_dvd (by omega)).1 (by exact_mod_cast hcos))
   · obtain ⟨k, rfl⟩ := hdvd
-    rw [pow_mul, M.geometricReflection_mul_pow_eq_one i i', one_pow]
+    rw [pow_mul, M.isLiftable_geometricReflection i i', one_pow]
 
 end RankTwo
-
-/-- **The simple reflections of the geometric representation satisfy the Coxeter relations.** -/
-theorem isLiftable_geometricReflection : M.IsLiftable M.geometricReflection := fun i i' ↦
-  (M.pow_geometricReflection_mul_eq_one_iff i i' (M i i')).2 dvd_rfl
 
 end CoxeterMatrix
 
