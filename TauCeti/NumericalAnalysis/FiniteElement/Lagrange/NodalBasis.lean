@@ -343,32 +343,36 @@ theorem lagrangeInteriorNodesEquiv_symm_apply (hΩ : M.domainOpens = Ω) (hk : 0
 
 /-- The dimension of the zero-boundary Lagrange space is the number of interior nodes. -/
 theorem finrank_lagrangeSubmoduleW1p0 (hΩ : M.domainOpens = Ω) (hk : 0 < k) (hp : p ≠ ∞) :
-    finrank ℝ (M.lagrangeSubmoduleW1p0 k Ω p) = Nat.card (M.interiorNodes k) := by
+    finrank ℝ (M.lagrangeSubmoduleW1p0 k Ω p) = (M.interiorNodes k).ncard := by
   let := Fintype.ofFinite (M.interiorNodes k)
   rw [(M.lagrangeInteriorNodesEquiv hΩ hk hp).finrank_eq, finrank_fintype_fun_eq_card,
-    Nat.card_eq_fintype_card]
+    ← Nat.card_coe_set_eq, Nat.card_eq_fintype_card]
 
 /-- The **nodal basis** of the Lagrange finite element functions in `W^{1,p}_0(Ω)`, for the open
 domain `Ω` of the mesh, at positive degree and for `p < ∞`. The interior nodes are enumerated by
-`Finite.equivFin`; the coordinates of a function are its nodal values. -/
+`Finite.equivFinOfCardEq`; the coordinates of a function are its nodal values. -/
 def lagrangeNodalBasis (hΩ : M.domainOpens = Ω) (hk : 0 < k) (hp : p ≠ ∞) :
-    Basis (Fin (Nat.card (M.interiorNodes k))) ℝ (M.lagrangeSubmoduleW1p0 k Ω p) :=
-  (Basis.ofEquivFun (M.lagrangeInteriorNodesEquiv hΩ hk hp)).reindex (Finite.equivFin _)
+    Basis (Fin (M.interiorNodes k).ncard) ℝ (M.lagrangeSubmoduleW1p0 k Ω p) :=
+  (Basis.ofEquivFun (M.lagrangeInteriorNodesEquiv hΩ hk hp)).reindex
+    (Finite.equivFinOfCardEq (Nat.card_coe_set_eq _))
 
 /-- The coordinates of a function in the nodal basis are its values at the interior nodes. -/
-theorem lagrangeNodalBasis_equivFun_apply (hΩ : M.domainOpens = Ω) (hk : 0 < k) (hp : p ≠ ∞)
-    (u : M.lagrangeSubmoduleW1p0 k Ω p) (i : Fin (Nat.card (M.interiorNodes k))) :
-    (M.lagrangeNodalBasis hΩ hk hp).equivFun u i =
-      M.lagrangeInteriorNodesEquiv hΩ hk hp u ((Finite.equivFin _).symm i) := by
-  rw [lagrangeNodalBasis, Basis.equivFun_apply, Basis.repr_reindex_apply,
-    Basis.ofEquivFun_repr_apply]
+@[simp]
+theorem lagrangeNodalBasis_repr_apply (hΩ : M.domainOpens = Ω) (hk : 0 < k) (hp : p ≠ ∞)
+    (u : M.lagrangeSubmoduleW1p0 k Ω p) (i : Fin (M.interiorNodes k).ncard) :
+    (M.lagrangeNodalBasis hΩ hk hp).repr u i =
+      M.lagrangeInteriorNodesEquiv hΩ hk hp u
+        ((Finite.equivFinOfCardEq (Nat.card_coe_set_eq _)).symm i) := by
+  rw [lagrangeNodalBasis, Basis.repr_reindex_apply, Basis.ofEquivFun_repr_apply]
 
 /-- The nodal basis functions are dual to the interior nodes: the `i`-th one has value `1` at the
 `i`-th interior node and `0` at the others. -/
+@[simp]
 theorem lagrangeNodalBasis_apply [DecidableEq (M.interiorNodes k)] (hΩ : M.domainOpens = Ω)
-    (hk : 0 < k) (hp : p ≠ ∞) (i : Fin (Nat.card (M.interiorNodes k))) :
+    (hk : 0 < k) (hp : p ≠ ∞) (i : Fin (M.interiorNodes k).ncard) :
     M.lagrangeNodalBasis hΩ hk hp i =
-      (M.lagrangeInteriorNodesEquiv hΩ hk hp).symm (Pi.single ((Finite.equivFin _).symm i) 1) := by
+      (M.lagrangeInteriorNodesEquiv hΩ hk hp).symm
+        (Pi.single ((Finite.equivFinOfCardEq (Nat.card_coe_set_eq _)).symm i) 1) := by
   rw [lagrangeNodalBasis, Basis.reindex_apply, Basis.coe_ofEquivFun]
 
 /-- The squared Euclidean norm of the coordinates in the nodal basis is the sum of the squared
@@ -388,9 +392,10 @@ theorem norm_sq_lagrangeNodalBasis_equivFun (hΩ : M.domainOpens = Ω) (hk : 0 <
   classical
   let := Fintype.ofFinite (M.interiorNodes k)
   rw [EuclideanSpace.real_norm_sq_eq]
-  simp only [lagrangeNodalBasis_equivFun_apply,
+  simp only [Basis.equivFun_apply, lagrangeNodalBasis_repr_apply,
     M.lagrangeInteriorNodesEquiv_apply rfl hk hp u hv huv]
-  rw [Equiv.sum_comp (Finite.equivFin (M.interiorNodes k)).symm (fun a ↦ v a ^ 2),
+  rw [Equiv.sum_comp (Finite.equivFinOfCardEq (Nat.card_coe_set_eq (M.interiorNodes k))).symm
+      (fun a ↦ v a ^ 2),
     ← Finset.sum_subtype ((M.finite_globalNodes k).toFinset.filter (· ∉ frontier M.domain))
       (fun a ↦ by simp) fun a ↦ v a ^ 2]
   -- The nodes on the boundary do not contribute.
@@ -412,7 +417,7 @@ theorem exists_lagrangeNodalBasis_stable [NeZero d] (σ τ : ℝ) {k : ℕ} (hk 
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
       (∀ i, M.meshSize ≤ τ * (M.cell i).cellDiam) →
       ∀ {Ω : Opens (EuclideanSpace ℝ (Fin d))} (hΩ : M.domainOpens = Ω)
-        (x : Fin (Nat.card (M.interiorNodes k)) → ℝ),
+        (x : Fin (M.interiorNodes k).ncard → ℝ),
         let u : W1p0 volume Ω 2 :=
           (M.lagrangeNodalBasis (p := 2) hΩ hk ENNReal.ofNat_ne_top).equivFun.symm x
         ‖W1p.value (u : W1p volume Ω 2)‖ ≤ C * √(M.meshSize ^ d) * ‖WithLp.toLp 2 x‖ ∧

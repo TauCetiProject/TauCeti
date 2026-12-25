@@ -47,6 +47,7 @@ theorem IsRefinement.refl (M : SimplicialMesh d) : M.IsRefinement M :=
   ⟨rfl, fun i ↦ ⟨i, subset_rfl⟩⟩
 
 /-- A refinement of a refinement is a refinement. -/
+@[trans]
 theorem IsRefinement.trans (h' : M''.IsRefinement M') (h : M'.IsRefinement M) :
     M''.IsRefinement M where
   domain_eq := h'.domain_eq.trans h.domain_eq
@@ -54,6 +55,9 @@ theorem IsRefinement.trans (h' : M''.IsRefinement M') (h : M'.IsRefinement M) :
     obtain ⟨j, hj⟩ := h'.exists_closedInterior_subset i
     obtain ⟨l, hl⟩ := h.exists_closedInterior_subset j
     exact ⟨l, hj.trans hl⟩
+
+instance : IsTrans (SimplicialMesh d) IsRefinement :=
+  ⟨fun _ _ _ ↦ IsRefinement.trans⟩
 
 /-- A refinement has the same open domain. -/
 theorem IsRefinement.domainOpens_eq (h : M'.IsRefinement M) : M'.domainOpens = M.domainOpens :=

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IterativeMethods.SubspaceHierarchy
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.NodalBasis
-public import TauCeti.NumericalAnalysis.Parabolic.RitzError
+public import TauCeti.NumericalAnalysis.Galerkin.DirichletProblem
 import TauCeti.Analysis.Matrix.IterativeMethods.ApproximationProperty
 import TauCeti.Analysis.Matrix.IterativeMethods.TwoGrid.Richardson
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.DualityEstimate

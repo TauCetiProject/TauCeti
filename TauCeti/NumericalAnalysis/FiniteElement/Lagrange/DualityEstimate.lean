@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
-public import TauCeti.NumericalAnalysis.Parabolic.RitzError
+public import TauCeti.NumericalAnalysis.Galerkin.DirichletProblem
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ZeroBoundaryApproximation
 
 /-!
