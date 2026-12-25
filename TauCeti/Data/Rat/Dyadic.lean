@@ -161,7 +161,8 @@ theorem IsDyadicOfHeight.add (hx : x.IsDyadicOfHeight a) (hy : y.IsDyadicOfHeigh
   replace hy := hy.mono (le_max_right a b)
   obtain ⟨k, hk⟩ := isDyadic_cast_iff_exists_den_eq.1 hx.isDyadic
   obtain ⟨l, hl⟩ := isDyadic_cast_iff_exists_den_eq.1 hy.isDyadic
-  -- Of two powers of `2` one divides the other, so the denominator of `x + y` divides the larger one.
+  -- Of two powers of `2` one divides the other, so the denominator of `x + y` divides the larger
+  -- of the two denominators.
   have hdvd : x.den ∣ y.den ∨ y.den ∣ x.den := by
     rw [hk, hl]
     exact (le_total k l).imp (Nat.pow_dvd_pow 2) (Nat.pow_dvd_pow 2)
