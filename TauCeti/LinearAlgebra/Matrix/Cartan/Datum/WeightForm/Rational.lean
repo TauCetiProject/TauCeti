@@ -71,35 +71,26 @@ namespace WeightForm
 variable (b : X →ₗ[ℤ] X →ₗ[ℤ] ℚ) (hpos : 0 < b.ratFormDenominator) (hsymm : ∀ x y, b x y = b y x)
   (hroot : ∀ i x, b (D.root i) x = D.pairing x (D.simpleTorus i))
 
-private theorem num_cast (x y : X) : (((b.ratFormDenominator * b x y : ℚ).num : ℤ) : ℚ) =
-    b.ratFormDenominator * b x y := by
-  obtain ⟨z, hz⟩ := b.exists_int_eq_ratFormDenominator_mul x y
-  rw [← hz, Rat.num_intCast]
+private theorem linearMap_int_rat_injective : Function.Injective (Algebra.linearMap ℤ ℚ) := by
+  rw [Algebra.coe_linearMap]
+  exact FaithfulSMul.algebraMap_injective ℤ ℚ
 
 /-- **The weight form of a rational form, with the least scale.** For a symmetric rational form `b`
 on `X` with `b(αᵢ, x) = dᵢ⟨x, hᵢ⟩` whose values have a common denominator, this is the weight form
 `L b` with scale `L`, for the least `L > 0` such that `L b` takes integer values. If `X` is finitely
 generated, the values have a common denominator by `LinearMap.ratFormDenominator_pos`. -/
 noncomputable def ofRational : D.WeightForm where
-  form := LinearMap.mk₂ ℤ (fun x y => (b.ratFormDenominator * b x y : ℚ).num)
-    (fun _ _ _ => by
-      rw [← Int.cast_inj (α := ℚ), Int.cast_add, num_cast, num_cast, num_cast]
-      simp [mul_add])
-    (fun _ _ _ => by
-      rw [← Int.cast_inj (α := ℚ), smul_eq_mul, Int.cast_mul, num_cast, num_cast]
-      simp [mul_left_comm])
-    (fun _ _ _ => by
-      rw [← Int.cast_inj (α := ℚ), Int.cast_add, num_cast, num_cast, num_cast]
-      simp [mul_add])
-    (fun _ _ _ => by
-      rw [← Int.cast_inj (α := ℚ), smul_eq_mul, Int.cast_mul, num_cast, num_cast]
-      simp [mul_left_comm])
+  form := (b.ratFormDenominator • b).codRestrict₂ (Algebra.linearMap ℤ ℚ)
+    linearMap_int_rat_injective fun x y => by
+      simpa [LinearMap.mem_range] using b.exists_int_eq_ratFormDenominator_mul x y
   scale := b.ratFormDenominator
   scale_pos := hpos
-  isSymm := ⟨fun x y => by simp [hsymm x y]⟩
-  form_root i x := by
-    rw [LinearMap.mk₂_apply, ← Int.cast_inj (α := ℚ), num_cast, hroot, Int.cast_mul,
-      Int.cast_natCast]
+  isSymm := ⟨fun x y => linearMap_int_rat_injective <| by
+    rw [LinearMap.codRestrict₂_apply, LinearMap.codRestrict₂_apply]
+    simp [hsymm x y]⟩
+  form_root i x := linearMap_int_rat_injective <| by
+    rw [LinearMap.codRestrict₂_apply]
+    simp [hroot]
 
 @[simp]
 theorem ofRational_scale : (ofRational b hpos hsymm hroot).scale = b.ratFormDenominator := (rfl)
@@ -107,8 +98,10 @@ theorem ofRational_scale : (ofRational b hpos hsymm hroot).scale = b.ratFormDeno
 /-- The integer form of `ofRational b` is `L b`. -/
 @[simp]
 theorem ofRational_form (x y : X) :
-    ((ofRational b hpos hsymm hroot).form x y : ℚ) = b.ratFormDenominator * b x y :=
-  num_cast b x y
+    ((ofRational b hpos hsymm hroot).form x y : ℚ) = b.ratFormDenominator * b x y := by
+  rw [← eq_intCast (algebraMap ℤ ℚ), ← Algebra.linearMap_apply, ofRational,
+    LinearMap.codRestrict₂_apply]
+  simp
 
 /-- **The scale of `ofRational b` is the least one**: it divides the scale `N` of every weight
 form whose form is `N b`. -/
@@ -128,12 +121,13 @@ variable {Y : Type*} [AddCommGroup Y]
 /-- The form `(μ, ν) = μ(h)ν(h)/2` on `X = Hom(Y, ℤ)`, the weight lattice of a rank-one datum with
 coroot `h`. -/
 noncomputable def rankOneForm (h : Y) : Dual ℤ Y →ₗ[ℤ] Dual ℤ Y →ₗ[ℤ] ℚ :=
-  LinearMap.mk₂ ℤ (fun μ ν => (μ h * ν h : ℚ) / 2) (fun _ _ _ => by simp; ring)
-    (fun _ _ _ => by simp; ring) (fun _ _ _ => by simp; ring) (fun _ _ _ => by simp; ring)
+  (2⁻¹ : ℚ) • (LinearMap.mul ℤ ℚ).compl₁₂ (Algebra.linearMap ℤ ℚ ∘ₗ Dual.eval ℤ Y h)
+    (Algebra.linearMap ℤ ℚ ∘ₗ Dual.eval ℤ Y h)
 
 @[simp]
 theorem rankOneForm_apply (h : Y) (μ ν : Dual ℤ Y) :
-    rankOneForm h μ ν = (μ h * ν h : ℚ) / 2 := (rfl)
+    rankOneForm h μ ν = (μ h * ν h : ℚ) / 2 := by
+  simp [rankOneForm, div_eq_inv_mul]
 
 /-- The least common denominator of the form `(μ, ν) = μ(h)ν(h)/2` divides `2`. -/
 theorem ratFormDenominator_rankOneForm_dvd_two (h : Y) :
