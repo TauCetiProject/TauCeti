@@ -56,6 +56,7 @@ Theorem C.1.10).
 * `TauCeti.dbarSection`: the Cauchy–Riemann operator `∂bar` of a holomorphic vector bundle.
 * `TauCeti.dbarSmoothL`: over a complex curve, `∂bar` as a real linear map from smooth sections to
   smooth `(0,1)`-forms.
+* `TauCeti.dbarSmoothComplexL`: the same operator as a complex linear map.
 
 ## Main results
 
@@ -311,6 +312,27 @@ theorem dbarSmoothL_def :
 theorem _root_.ContMDiffSection.dbarSmoothL_apply (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) (x : X) :
     (dbarSmoothL F V s).val x = dbarSection ℂ F s x := by
   rw [dbarSmoothL_def, IsRealCauchyRiemannOperator.smoothL_apply]
+
+variable (F V) in
+/-- **`∂bar` on smooth sections, complex linearly.** The Cauchy–Riemann operator
+`TauCeti.dbarSection` of a holomorphic vector bundle over a complex curve as a complex linear map
+from smooth sections to smooth forms of type `(0,1)`. -/
+def dbarSmoothComplexL : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯ →ₗ[ℂ] smoothZeroOneSections F V where
+  __ := dbarSmoothL F V
+  map_smul' c s := Subtype.ext <| ContMDiffSection.ext fun x ↦ by
+    have hc := isComplexLinearOperator_dbarSection (E := ℂ).map_smul c
+      ((s.contMDiff x).mdifferentiableAt (by simp))
+    simpa using hc
+
+@[simp]
+theorem restrictScalars_dbarSmoothComplexL :
+    (dbarSmoothComplexL F V).restrictScalars ℝ = dbarSmoothL F V :=
+  (rfl)
+
+@[simp]
+theorem _root_.ContMDiffSection.dbarSmoothComplexL_apply (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) :
+    dbarSmoothComplexL F V s = dbarSmoothL F V s :=
+  (rfl)
 
 end Curve
 
