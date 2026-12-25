@@ -555,6 +555,33 @@ private theorem exists_strictMono_tendstoLocallyUniformly_of_normalized [T2Space
     rw [one_smul, ContinuousLinearEquiv.symm_apply_apply] at h
     exact h.comp (hφ₂.tendsto_atTop.prodMap tendsto_id)
 
+/-- **Small energy bounds the density of smooth planes.** The small-energy estimate
+`IsNondegenerate.exists_pos_forall_mem_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt`, with
+`η = 1`, for smooth `J p`-holomorphic planes, whose energy densities are continuous, hence
+integrable on discs. -/
+private theorem exists_pos_forall_sq_mul_floerEnergyDensity_le_of_setIntegral_lt
+    {J : P → SmoothAlmostComplexStructure I M} {U C : Set P} {e : M → F} {c : ℝ}
+    (hω : ω.IsNondegenerate) (hU : IsOpen U) (hC : IsCompact C) (hCU : C ⊆ U)
+    (hJ : ∀ α : M, ContDiffOn ℝ 2 (fun q : P × E ↦ (J q.1).inChart α q.2)
+      (U ×ˢ (extChartAt I α).target))
+    (hJt : ∀ p ∈ C, ∀ x, (hω.symplecticFormAt x).Tames ((J p).almostComplexStructureAt x))
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) (hc : 0 < c)
+    (hJc : ∀ p ∈ C, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      hω.symplecticFormAt x v ((J p).almostComplexStructureAt x v)) :
+    ∃ δ > 0, ∀ ⦃p⦄, p ∈ C → ∀ ⦃w : ℝ × ℝ → M⦄, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w →
+      (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((J p).almostComplexStructureAt (w y))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y).toLinearMap) →
+      ∀ ⦃z : ℝ × ℝ⦄ ⦃r : ℝ⦄, 0 < r →
+        ∫ y in ball z r, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y < δ →
+        r ^ 2 * ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w z ≤ 1 := by
+  obtain ⟨δ, hδ0, hδ⟩ := hω.exists_pos_forall_mem_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt
+    hU hC hCU hJ hJt he he_inj hc hJc one_pos
+  exact ⟨δ, hδ0, fun q hq w hw hhol z r hr hE ↦ (hδ hq hr (hw.contMDiffOn.of_le (by norm_cast))
+    (fun y _ ↦ hhol y) (((hω.continuous_floerEnergyDensity_zero_left (Kt := fun _ _ ↦ 0)
+      contMDiff_const (hw.of_le (by norm_cast))).continuousOn.integrableOn_compact
+        (isCompact_closedBall z r)).mono_set ball_subset_closedBall) hE).le⟩
+
 /-- **Compactness of pseudoholomorphic spheres of minimal area.** Let `J p` be almost complex
 structures on a closed manifold `M`, depending on a parameter `p` in a finite-dimensional space,
 `C²` jointly in `p` and the point of `M` near `p₀`, and tamed by the closed two-form `ω`. Let `uₙ`
@@ -603,20 +630,8 @@ theorem exists_strictMono_tendsto_comp_smul_of_forall_le_sphereIntegral [T2Space
       Floer.almostComplexInChartAt_almostComplexStructureAt J α q)
     (fun q hq x _ ↦ hCt' q hq x) (e.contMDiff.of_le (by simp))
   have hJc' (q : P) (hq : q ∈ C) (x : M) := hJc q hq x (mem_univ x)
-  obtain ⟨δ, hδ0, hδ⟩ := hωn.exists_pos_forall_mem_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt
-    hU hC hCU hJ hCt' he e.isEmbedding.injective hc hJc' one_pos
-  -- The planes are smooth, so their energy densities are continuous, hence integrable on discs.
-  replace hδ : ∀ ⦃q⦄, q ∈ C → ∀ ⦃w : ℝ × ℝ → M⦄, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w →
-      (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        ((J q).almostComplexStructureAt (w y))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y).toLinearMap) →
-      ∀ ⦃z : ℝ × ℝ⦄ ⦃r : ℝ⦄, 0 < r →
-        ∫ y in ball z r, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y < δ →
-        r ^ 2 * ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w z ≤ 1 :=
-    fun q hq w hw hhol z r hr hE ↦ (hδ hq hr (hw.contMDiffOn.of_le (by norm_cast))
-      (fun y _ ↦ hhol y) (((hωn.continuous_floerEnergyDensity_zero_left (Kt := fun _ _ ↦ 0)
-        contMDiff_const (hw.of_le (by norm_cast))).continuousOn.integrableOn_compact
-          (isCompact_closedBall z r)).mono_set ball_subset_closedBall) hE).le
+  obtain ⟨δ, hδ0, hδ⟩ := exists_pos_forall_sq_mul_floerEnergyDensity_le_of_setIntegral_lt hωn hU
+    hC hCU hJ hCt' he e.isEmbedding.injective hc hJc'
   -- Reparametrize so that the unit disc about `0` carries the most energy of all unit discs.
   have hm : 0 < min δ a / 2 := by positivity
   have hua' : Tendsto (fun n ↦ ∫ y, ω.planeDensity (u n) y) atTop (𝓝 a) :=
