@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Dynamics.HadamardPerron.InvariantFamily
 public import TauCeti.Dynamics.HadamardPerron.SlopeTransform
 import Mathlib.Analysis.Calculus.ContDiff.Basic
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Topology.MetricSpace.WeightedContraction
 
 /-!
@@ -17,9 +16,12 @@ import TauCeti.Topology.MetricSpace.WeightedContraction
 
 Let `f n`, for `n : ℤ`, be perturbed split maps of the box of radius `r` of `U × S` with uniform
 constants, and let `φ n` be an invariant family of `γ`-Lipschitz graph maps
-(`TauCeti.HadamardPerron.IsInvariantFamily`). This file proves that the maps `φ n` are `C¹` on the
+(`TauCeti.HadamardPerron.IsInvariantFamily`). Let `U` and `S` be complete, and let `γ ≤ 1`,
+`δ (1 + γ) ^ 2 ≤ γ (μ - λ)` and `λ + δ (1 + γ) < μ - (1 + γ) δ`, as is the case under
+`TauCeti.HadamardPerron.RateConditions`. This file proves that then the maps `φ n` are `C¹` on the
 ball of radius `r` when the maps `f n` are `C¹` on the box
-(`TauCeti.HadamardPerron.IsInvariantFamily.contDiffOn`).
+(`TauCeti.HadamardPerron.IsInvariantFamily.contDiffOn`). The last inequality, the rate gap, cannot
+be omitted: the identity of `ℝ × ℝ`, with `μ = λ = 1`, preserves the graph of `x ↦ c |x|`.
 
 The derivatives of the maps `f n` act on the slopes of the candidate tangent planes of the graphs by
 `TauCeti.HadamardPerron.slopeTransform`. This action is a contraction, so it has an invariant field
@@ -58,50 +60,6 @@ namespace TauCeti.HadamardPerron
 
 variable {U S : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U] [NormedAddCommGroup S]
   [NormedSpace ℝ S]
-
-section GraphMap
-
-variable {γ : ℝ≥0} {r : ℝ} {φ : U → S}
-
-/-- The derivative of a graph map of slope `γ` has norm at most `γ`. -/
-theorem IsGraphMap.norm_fderiv_le (hφ : IsGraphMap γ r φ) {x : U} (hx : x ∈ ball 0 r) :
-    ‖fderiv ℝ φ x‖ ≤ γ :=
-  norm_fderiv_le_of_lipschitzOn ℝ (isOpen_ball.mem_nhds hx) hφ.lipschitzOnWith
-
-/-- A differentiable map through zero whose derivative has norm at most `γ` is a graph map of slope
-`γ`. -/
-theorem isGraphMap_of_norm_fderiv_le (hφ : DifferentiableOn ℝ φ (ball 0 r))
-    (hφ' : ∀ x ∈ ball (0 : U) r, ‖fderiv ℝ φ x‖ ≤ γ) (h0 : φ 0 = 0) : IsGraphMap γ r φ :=
-  ⟨(convex_ball 0 r).lipschitzOnWith_of_nnNorm_fderiv_le
-    (fun _ hx ↦ hφ.differentiableAt (isOpen_ball.mem_nhds hx)) hφ', h0⟩
-
-end GraphMap
-
-/-- Let `Q n ξ c` be statements depending on a bound `c`, which hold for every bound `c ≥ C`. If
-the statement with bound `c` at the preimage `g n ξ` implies that with every bound larger than
-`κ c` at `ξ`, where `κ < 1`, then the statements hold for every positive bound. -/
-private theorem forall_pos_of_step {X : Type*} {Q : ℤ → X → ℝ → Prop} {g : ℤ → X → X}
-    {D : Set X} {κ C : ℝ}
-    (hκ₀ : 0 ≤ κ) (hκ : κ < 1) (hC : 0 ≤ C) (hg : ∀ n, MapsTo (g n) D D)
-    (h0 : ∀ n, ∀ ξ ∈ D, ∀ c, C ≤ c → Q n ξ c)
-    (hstep : ∀ n, ∀ ξ ∈ D, ∀ c c', 0 ≤ c → Q n (g n ξ) c → κ * c < c' → Q (n + 1) ξ c')
-    {n : ℤ} {ξ : X} (hξ : ξ ∈ D) {c : ℝ} (hc : 0 < c) : Q n ξ c := by
-  have key (L : ℕ) : ∀ n, ∀ ξ ∈ D, ∀ c, κ ^ L * C < c → Q n ξ c := by
-    induction L with
-    | zero => exact fun n ξ hξ c hc ↦ h0 n ξ hξ c (by simpa using hc.le)
-    | succ L ih =>
-      intro n ξ hξ c hc
-      obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by ring⟩
-      rw [pow_succ', mul_assoc] at hc
-      have hd : 0 < (c - κ * (κ ^ L * C)) / 2 := half_pos (sub_pos.2 hc)
-      refine hstep m ξ hξ (κ ^ L * C + (c - κ * (κ ^ L * C)) / 2) c (by positivity)
-        (ih _ _ (hg m hξ) _ (lt_add_of_pos_right _ hd)) ?_
-      rw [mul_add]
-      linarith [mul_le_of_le_one_left hd.le hκ.le]
-  have hlim : Tendsto (fun L : ℕ ↦ κ ^ L * C) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hκ₀ hκ).mul_const C
-  obtain ⟨L, hL⟩ := (hlim.eventually_lt_const hc).exists
-  exact key L n ξ hξ c hL
 
 section Step
 
@@ -294,15 +252,16 @@ private theorem continuousAt_slopeField [CompleteSpace U] {T : ℤ → U → U �
   -- the oscillation of `σ n` at `ξ` is zero
   refine Metric.nhds_basis_closedBall.tendsto_right_iff.2 fun c hc ↦ ?_
   simp only [mem_closedBall, dist_eq_norm]
-  refine forall_pos_of_step (Q := fun n ξ c ↦ ∀ᶠ η in 𝓝 ξ, ‖σ n η - σ n ξ‖ ≤ c)
-    (div_nonneg hθ hexp.le) ((div_lt_one hexp).2 hgap) (C := 2 * γ) (by positivity) hg
-    (fun n ξ _ c hc ↦ .of_forall fun η ↦ ?_) (fun n ξ hξ c c' _ hQ hcc' ↦ ?_) hξ hc
+  refine contraction_induction
+    (P := fun n c ↦ ∀ ξ ∈ ball (0 : U) r, ∀ᶠ η in 𝓝 ξ, ‖σ n η - σ n ξ‖ ≤ c)
+    ((div_lt_one hexp).2 hgap) (C := 2 * γ)
+    (fun n c hc ξ _ ↦ .of_forall fun η ↦ ?_) (fun n c c' _ hP hcc' ξ hξ ↦ ?_) hc n ξ hξ
   · exact (norm_sub_le_of_le (hσγ n η) (hσγ n ξ)).trans (by linarith)
   · have h := eventually_norm_slopeTransform_sub_le_step (A := A n) (B := B n)
       (T := fun η ↦ T n (g n η)) (σ := fun η ↦ σ n (g n η))
       (ContinuousAt.comp (hTc n _ (hg n hξ)) (hgc n ξ hξ))
       ((hnhds hξ).mono fun η hη ↦ hT n _ (hg n hη)) (hA n) hexp hsmall
-      (.of_forall fun η ↦ hσγ n _) ((hgc n ξ hξ).eventually hQ) hcc'
+      (.of_forall fun η ↦ hσγ n _) ((hgc n ξ hξ).eventually (hP _ (hg n hξ))) hcc'
     filter_upwards [h, hnhds hξ] with η hη hη'
     rwa [hσ n η hη', hσ n ξ hξ]
 
@@ -361,10 +320,10 @@ private theorem hasFDerivAt_of_slopeField [CompleteSpace U] (hφ : IsInvariantFa
   -- the deviation of `φ n` from its linearisation is `o(‖η - ξ‖)`
   rw [hasFDerivAt_iff_isLittleO, Asymptotics.isLittleO_iff]
   intro c hc
-  refine forall_pos_of_step (Q := fun n ξ c ↦
-    ∀ᶠ η in 𝓝 ξ, ‖φ n η - φ n ξ - σ n ξ (η - ξ)‖ ≤ c * ‖η - ξ‖) (div_nonneg hθ hexp.le)
-    ((div_lt_one hexp).2 hgap) (C := 2 * γ) (by positivity) (fun n ↦ (hg n).1)
-    (fun n ξ hξ c hc ↦ ?_) (fun n ξ hξ c c' hc hQ hcc' ↦ ?_) hξ hc
+  refine contraction_induction (P := fun n c ↦ ∀ ξ ∈ ball (0 : U) r,
+    ∀ᶠ η in 𝓝 ξ, ‖φ n η - φ n ξ - σ n ξ (η - ξ)‖ ≤ c * ‖η - ξ‖)
+    ((div_lt_one hexp).2 hgap) (C := 2 * γ) (fun n c hc ξ hξ ↦ ?_)
+    (fun n c c' hc hP hcc' ξ hξ ↦ ?_) hc n ξ hξ
   · filter_upwards [hnhds hξ] with η hη
     calc ‖φ n η - φ n ξ - σ n ξ (η - ξ)‖ ≤ γ * ‖η - ξ‖ + γ * ‖η - ξ‖ :=
           norm_sub_le_of_le ((hφ.isGraphMap n).norm_sub_le hη hξ)
@@ -375,7 +334,8 @@ private theorem hasFDerivAt_of_slopeField [CompleteSpace U] (hφ : IsInvariantFa
     rw [hσ n ξ hξ]
     exact eventually_norm_sub_le_step (hT n _ (hgm hξ)) (hA n) hexp hγ hsmall (hσγ n _)
       (hfT n _ (hgm hξ)) ((hnhds hξ).mono hgf) ((hnhds hξ).mono (hglip ξ hξ)) (hgc ξ hξ)
-      ((hnhds (hgm hξ)).mono fun y hy ↦ (hφ.isGraphMap n).norm_sub_le hy (hgm hξ)) hc hQ hcc'
+      ((hnhds (hgm hξ)).mono fun y hy ↦ (hφ.isGraphMap n).norm_sub_le hy (hgm hξ)) hc
+      (hP _ (hgm hξ)) hcc'
 
 /-- The derivatives of the maps of an invariant family exist and depend continuously on the
 point. -/
@@ -423,7 +383,7 @@ theorem contDiffOn [CompleteSpace U] [CompleteSpace S]
   · rw [ball_eq_empty.2 hr]
     exact contDiffOn_empty
   have hA (n : ℤ) : Surjective (A n) :=
-    hφ.surjective (hf n) hγ (by linarith [(hf 0).rate_nonneg]) hr
+    (hf n).surjective_of_isInvariantFamily hφ hγ (by linarith [(hf 0).rate_nonneg]) hr
   obtain ⟨σ, hσ⟩ := hφ.exists_hasFDerivAt hf hA hγ hsmall hgap hfd
   exact fun ξ hξ ↦ (contDiffAt_one_iff.2 ⟨σ n, ball 0 r, isOpen_ball.mem_nhds hξ, (hσ n).2,
     (hσ n).1⟩).contDiffWithinAt
@@ -441,7 +401,7 @@ theorem fderiv_eq_slopeTransform [CompleteSpace U] (hφ : IsInvariantFamily f γ
     (hφξ : DifferentiableAt ℝ (φ (n + 1)) ξ) :
     fderiv ℝ (φ (n + 1)) ξ = slopeTransform (fderiv ℝ (f n) (x, φ n x)) (fderiv ℝ (φ n) x) := by
   have hexp : 0 < μ - (1 + γ) * δ := lt_of_le_of_lt (by positivity) hgap
-  have hA := hφ.surjective hf hγ hgap (pos_of_mem_ball hx)
+  have hA := hf.surjective_of_isInvariantFamily hφ hγ hgap (pos_of_mem_ball hx)
   have hmem := (hφ.isGraphMap n).mk_mem_ball hγ hx
   rw [eq_slopeTransform_iff ((IsPerturbedSplit.isInvertible_fst_comp_iff
     (hf.of_hasFDerivAt hmem hfd.hasFDerivAt) hexp ((hφ.isGraphMap n).norm_fderiv_le hx)).2 hA)]

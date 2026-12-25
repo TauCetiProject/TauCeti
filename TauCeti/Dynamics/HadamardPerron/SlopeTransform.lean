@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HadamardPerron.Cone
-public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
+import TauCeti.Dynamics.HadamardPerron.Rates
 
 /-!
 # The action of a perturbed split linear map on slopes
@@ -57,8 +58,8 @@ Let `γ` be a bound for the norms of the slopes, with `μ - (1 + γ) δ > 0`, an
 
 public section
 
-open ContinuousLinearMap Filter Function Metric Set
-open scoped NNReal Topology
+open ContinuousLinearMap Function Metric Set
+open scoped NNReal
 
 namespace TauCeti.HadamardPerron
 
@@ -106,17 +107,15 @@ theorem eq_slopeTransform_iff
   obtain ⟨u, rfl⟩ := exists_fst_apply_eq h v
   rw [hτ, slopeTransform_apply_fst h]
 
-/-- The slope transform is continuous in the linear map and in the slope. -/
+/-- The slope transform is continuous, in the linear map and the slope together, at the pairs
+`(T, σ)` for which `u ↦ (T (u, σ u)).1` is invertible. -/
 theorem continuousAt_slopeTransform [CompleteSpace U]
     (h : (fst ℝ U S ∘L T ∘L (ContinuousLinearMap.id ℝ U).prod σ).IsInvertible) :
     ContinuousAt (fun p : (U × S →L[ℝ] U × S) × (U →L[ℝ] S) ↦ slopeTransform p.1 p.2) (T, σ) := by
   have hprod : Continuous fun p : (U × S →L[ℝ] U × S) × (U →L[ℝ] S) ↦
-      p.1 ∘L (ContinuousLinearMap.id ℝ U).prod p.2 := by
-    have heq (σ : U →L[ℝ] S) : (ContinuousLinearMap.id ℝ U).prod σ =
-        inl ℝ U S + inr ℝ U S ∘L σ := by
-      ext <;> simp
-    simp only [heq]
-    exact continuous_fst.clm_comp (continuous_const.add (continuous_const.clm_comp continuous_snd))
+      p.1 ∘L (ContinuousLinearMap.id ℝ U).prod p.2 :=
+    continuous_fst.clm_comp
+      ((prodₗᵢ ℝ).continuous.comp (continuous_const.prodMk continuous_snd))
   have hfst : Continuous fun p : (U × S →L[ℝ] U × S) × (U →L[ℝ] S) ↦
       fst ℝ U S ∘L p.1 ∘L (ContinuousLinearMap.id ℝ U).prod p.2 := continuous_const.clm_comp hprod
   simp only [slopeTransform_def]
@@ -311,19 +310,14 @@ theorem eq_of_forall_slopeTransform_eq [CompleteSpace U] {A : ℤ → U →L[ℝ
     (hτT : ∀ n, slopeTransform (T n) (τ n) = τ (n + 1)) : σ = τ := by
   have hθ : 0 ≤ lam + δ * (1 + (γ : ℝ)) := add_nonneg (hT 0 0).rate_nonneg (by positivity)
   have hexp := hθ.trans_lt hgap
-  have hpow (L : ℕ) : ∀ n, ‖σ n - τ n‖ ≤
-      ((lam + δ * (1 + γ)) / (μ - (1 + γ) * δ)) ^ L * (2 * γ) := by
-    induction L with
-    | zero => exact fun n ↦ (norm_sub_le_of_le (hσ n) (hτ n)).trans_eq (by ring)
-    | succ L ih =>
-      intro n
-      obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by ring⟩
-      rw [← hσT, ← hτT, pow_succ', mul_assoc]
-      exact (IsPerturbedSplit.norm_slopeTransform_sub_le (hT m) hexp hsmall (hσ m)
-        (hτ m)).trans (mul_le_mul_of_nonneg_left (ih m) (div_nonneg hθ hexp.le))
+  have hκ := div_nonneg hθ hexp.le
   funext n
-  refine sub_eq_zero.1 (norm_le_zero_iff.1 (ge_of_tendsto' (x := atTop) ?_ fun L ↦ hpow L n))
-  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hθ hexp.le)
-    ((div_lt_one hexp).2 hgap)).mul_const (2 * (γ : ℝ))
+  refine sub_eq_zero.1 (norm_le_zero_iff.1 (le_of_forall_gt_imp_ge_of_dense fun ε hε ↦ ?_))
+  refine contraction_induction (P := fun n c ↦ ‖σ n - τ n‖ ≤ c) ((div_lt_one hexp).2 hgap)
+    (C := 2 * γ) (fun n c hc ↦ ?_) (fun n c c' _ hP hcc' ↦ ?_) hε n
+  · exact (norm_sub_le_of_le (hσ n) (hτ n)).trans (by linarith)
+  · rw [← hσT, ← hτT]
+    exact ((IsPerturbedSplit.norm_slopeTransform_sub_le (hT n) hexp hsmall (hσ n) (hτ n)).trans
+      (mul_le_mul_of_nonneg_left hP hκ)).trans hcc'.le
 
 end TauCeti.HadamardPerron

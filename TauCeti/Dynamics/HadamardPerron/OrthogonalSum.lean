@@ -10,7 +10,8 @@ public import TauCeti.Dynamics.HadamardPerron.ContDiff
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalSum
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Chord
 
 /-!
 # The Hadamard–Perron theorem in an orthogonal sum
@@ -22,13 +23,20 @@ perturbations `(x, y) ↦ (A n x + g n (x, y), B n y + h n (x, y))` of split lin
 `‖A n x‖ ≥ μ ‖x‖` and `‖B n‖ ≤ λ`, where the derivatives of `g n` and `h n` have norm at most `δ` on
 the box (`TauCeti.HadamardPerron.IsC1PerturbedSplit`).
 
-If `max 1 λ < μ`, then for small slopes `γ` and small `δ` there is exactly one family of graphs
-`W n = {x + φ n x : ‖x‖ < r}` of `C¹` maps `φ n : E → F` through zero with `‖Dφ n‖ < γ`, for which
-`f n (W n)` meets the box in `W (n + 1)`, `f n` expands distances on `W n` by more than
-`μ' = (μ - (1 + γ) δ) / (1 + γ)`, and `W n` contains the points whose backward orbits stay in the
-box and decay faster than `ν⁻¹ ^ L` for some `ν` with `λ' = λ + (1 + γ⁻¹) δ < ν < μ'`. This is
-`TauCeti.HadamardPerron.exists_isHadamardPerronFamily`. The threshold for `γ` depends only on `μ`
-and `λ`, and that for `δ` only on `μ`, `λ` and `γ`: neither depends on `r` or on the maps.
+If `V` is finite-dimensional and `max 1 λ < μ`, then for small slopes `γ` and small `δ` there is
+exactly one family of graphs `W n = {x + φ n x : ‖x‖ < r}` of `C¹` maps `φ n : E → F` through zero
+with `‖Dφ n‖ < γ`, for which `f n (W n)` meets the box in `W (n + 1)`, `f n` expands distances on
+`W n` by more than `μ' = (μ - (1 + γ) δ) / (1 + γ)`, and `W n` contains the points whose backward
+orbits stay in the box and decay faster than `ν⁻¹ ^ L` for some `ν` with
+`λ' = λ + (1 + γ⁻¹) δ < ν < μ'`. This is `TauCeti.HadamardPerron.exists_isHadamardPerronFamily`. The
+threshold for `γ` depends only on `μ` and `λ`, and that for `δ` only on `μ`, `λ` and `γ`: neither
+depends on `r` or on the maps.
+
+In infinite dimension the same holds if `E` and `F` are complete and the maps `A n` are surjective
+(`TauCeti.HadamardPerron.exists_isHadamardPerronFamily_of_surjective`). Surjectivity cannot be
+omitted there: for `r > 0` it follows from the existence of the family
+(`TauCeti.HadamardPerron.IsPerturbedSplit.surjective_of_isInvariantFamily`), and it fails for twice
+the unilateral shift of `ℓ²`, which satisfies `‖A x‖ = 2 ‖x‖`.
 
 The rate `λ` may be one or larger, so the theorem gives strong unstable manifolds in dominated
 splittings.
@@ -189,14 +197,14 @@ theorem mem_hadamardPerronGraph_iff_projection [E.HasOrthogonalProjection]
     [F.HasOrthogonalProjection] (hEF : Eᗮ = F) {φ : E → F} {z : V} :
     z ∈ hadamardPerronGraph r φ ↔ ‖E.orthogonalProjectionOnto z‖ < r ∧
       F.orthogonalProjectionOnto z = φ (E.orthogonalProjectionOnto z) := by
+  subst hEF
   rw [mem_hadamardPerronGraph]
   constructor
   · rintro ⟨x, hx, rfl⟩
-    rw [Submodule.orthogonalProjectionOnto_coe_add_of_orthogonal_eq hEF,
-      Submodule.orthogonalProjectionOnto_coe_add_of_orthogonal_eq' hEF]
+    rw [E.orthogonalProjectionOnto_coe_add, E.orthogonalProjectionOnto_orthogonal_coe_add]
     exact ⟨hx, rfl⟩
   · rintro ⟨hz, hφ⟩
-    exact ⟨_, hz, by rw [← hφ, Submodule.orthogonalProjectionOnto_add_of_orthogonal_eq hEF]⟩
+    exact ⟨_, hz, by rw [← hφ]; exact E.starProjection_add_starProjection_orthogonal z⟩
 
 /-- In the orthogonal sum of `E` and `F`, the graph over the ball of radius `r` of a map with values
 in the ball of radius `r` lies in the box. -/
@@ -217,7 +225,7 @@ variable {E F : Submodule ℝ V} [E.HasOrthogonalProjection] [F.HasOrthogonalPro
 
 /-- The addition map `E × F → V`, for the orthogonal sum `V` of `E` and `F`. -/
 private noncomputable def sumEquiv (hEF : Eᗮ = F) : (E × F) ≃L[ℝ] V :=
-  E.prodEquivOfIsTopCompl F (Submodule.isTopCompl_of_orthogonal_eq hEF)
+  E.prodEquivOfIsTopCompl F (hEF ▸ E.isTopCompl_orthogonal)
 
 variable (hEF : Eᗮ = F)
 
@@ -226,8 +234,16 @@ private theorem sumEquiv_apply (p : E × F) : sumEquiv hEF p = (p.1 + p.2 : V) :
   simp [sumEquiv]
 
 private theorem sumEquiv_symm_apply (z : V) : (sumEquiv hEF).symm z =
-    (E.orthogonalProjectionOnto z, F.orthogonalProjectionOnto z) :=
-  Submodule.prodEquivOfIsTopCompl_symm_apply_of_orthogonal_eq hEF _ z
+    (E.orthogonalProjectionOnto z, F.orthogonalProjectionOnto z) := by
+  subst hEF
+  rw [sumEquiv, Submodule.coe_symm_prodEquivOfIsTopCompl]
+  exact E.prodEquivOfIsCompl_orthogonal_symm_apply z
+
+private theorem orthogonalProjectionOnto_sumEquiv (p : E × F) :
+    E.orthogonalProjectionOnto (sumEquiv hEF p) = p.1 ∧
+      F.orthogonalProjectionOnto (sumEquiv hEF p) = p.2 := by
+  rw [← Prod.ext_iff (x := (_, _)), ← sumEquiv_symm_apply hEF,
+    ContinuousLinearEquiv.symm_apply_apply]
 
 private theorem symm_mem_ball {r : ℝ} {z : V} :
     (sumEquiv hEF).symm z ∈ ball 0 r ↔ z ∈ hadamardPerronBox E F r := by
@@ -252,7 +268,9 @@ private theorem norm_lt_of_cone {γ : ℝ} (hγ : 0 < γ) {z : V} (hz : z ≠ 0)
     ‖z‖ < (1 + γ) * ‖E.orthogonalProjectionOnto z‖ := by
   have hpos : 0 < ‖E.orthogonalProjectionOnto z‖ := by
     refine (norm_nonneg _).lt_of_ne' fun h ↦ hz (norm_le_zero_iff.1 ?_)
-    have := Submodule.norm_le_add_of_orthogonal_eq hEF z
+    have : ‖z‖ ≤ ‖E.orthogonalProjectionOnto z‖ + ‖F.orthogonalProjectionOnto z‖ := by
+      subst hEF
+      simpa using E.dist_le_dist_orthogonalProjectionOnto_add_dist z 0
     rw [h, mul_zero] at hcone
     linarith
   have hsq : ‖z‖ ^ 2 = ‖E.orthogonalProjectionOnto z‖ ^ 2 + ‖F.orthogonalProjectionOnto z‖ ^ 2 := by
@@ -284,24 +302,21 @@ private theorem norm_component_sub_le {G : Type*} [NormedAddCommGroup G] [Normed
     (f := fun z ↦ p (f z) - C z)
     (fun w hw ↦ ((p.hasFDerivAt.comp w (hf.differentiableAt hw).hasFDerivAt).sub
       C.hasFDerivAt).hasFDerivWithinAt) hp hz' hz
-  rw [← map_sub, ← map_sub]
-  exact h.trans
-    (mul_le_mul_of_nonneg_left (Submodule.norm_le_add_of_orthogonal_eq hEF _) δ.coe_nonneg)
+  refine h.trans (mul_le_mul_of_nonneg_left ?_ δ.coe_nonneg)
+  subst hEF
+  simpa only [dist_eq_norm] using E.dist_le_dist_orthogonalProjectionOnto_add_dist z z'
 
 /-- In the coordinates of `E × F`, the map `f` is a perturbed split map. -/
 private theorem isPerturbedSplit (hf : IsC1PerturbedSplit E F A B μ lam δ r f) :
     IsPerturbedSplit A B μ lam δ r fun p ↦ (sumEquiv hEF).symm (f (sumEquiv hEF p)) := by
   have hmem {p : E × F} (hp : p ∈ ball 0 r) : sumEquiv hEF p ∈ hadamardPerronBox E F r :=
     image_sumEquiv_ball hEF r ▸ mem_image_of_mem _ hp
-  have h₁ (p : E × F) : E.orthogonalProjectionOnto (sumEquiv hEF p) = p.1 := by
-    rw [sumEquiv_apply, Submodule.orthogonalProjectionOnto_coe_add_of_orthogonal_eq hEF]
-  have h₂ (p : E × F) : F.orthogonalProjectionOnto (sumEquiv hEF p) = p.2 := by
-    rw [sumEquiv_apply, Submodule.orthogonalProjectionOnto_coe_add_of_orthogonal_eq' hEF]
+  have h := orthogonalProjectionOnto_sumEquiv hEF
   refine ⟨by simp [hf.map_zero], hf.le_norm_apply, hf.opNorm_le, fun p hp q hq ↦ ?_,
     fun p hp q hq ↦ ?_⟩
-  · simpa only [ContinuousLinearMap.comp_apply, h₁, h₂, sumEquiv_symm_apply] using
+  · simpa only [ContinuousLinearMap.comp_apply, h, sumEquiv_symm_apply] using
       hf.norm_component_sub_le hEF hf.norm_fst_fderiv_sub_le (hmem hp) (hmem hq)
-  · simpa only [ContinuousLinearMap.comp_apply, h₁, h₂, sumEquiv_symm_apply] using
+  · simpa only [ContinuousLinearMap.comp_apply, h, sumEquiv_symm_apply] using
       hf.norm_component_sub_le hEF hf.norm_snd_fderiv_sub_le (hmem hp) (hmem hq)
 
 private theorem contDiffOn_symm_comp (hf : IsC1PerturbedSplit E F A B μ lam δ r f) :
@@ -393,9 +408,7 @@ theorem isHadamardPerronFamily_of_isGraphMap [CompleteSpace E] [CompleteSpace F]
     have hcone : ‖F.orthogonalProjectionOnto (sumEquiv hEF (x, φ n x) - sumEquiv hEF (x', φ n x'))‖
         ≤ γ * ‖E.orthogonalProjectionOnto
           (sumEquiv hEF (x, φ n x) - sumEquiv hEF (x', φ n x'))‖ := by
-      simp only [sumEquiv_apply, map_sub,
-        Submodule.orthogonalProjectionOnto_coe_add_of_orthogonal_eq hEF,
-        Submodule.orthogonalProjectionOnto_coe_add_of_orthogonal_eq' hEF]
+      simp only [map_sub, orthogonalProjectionOnto_sumEquiv hEF]
       exact (hφ.isGraphMap n).norm_sub_le hx hx'
     have hlt := norm_lt_of_cone hEF hγ₀ (sub_ne_zero.2 hyz) hcone
     refine lt_of_lt_of_le ?_ (((hf n).cone_step hEF h.cone_gap hx₁ hx₁' hcone).2.trans

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.NNReal.Defs
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Linarith
 
@@ -16,6 +17,10 @@ A strict initial gap between unstable expansion and the larger of one and the st
 persists for all sufficiently small positive graph slopes and sufficiently small remainders.
 The same conditions give the numerical inequalities used to prove cone invariance
 and graph-transform contraction.
+
+`TauCeti.HadamardPerron.contraction_induction` is the argument by which these contractions are used
+along a sequence of maps: a uniform bound which improves by a fixed factor less than one from each
+time to the next holds with every positive constant.
 
 ## References
 
@@ -28,9 +33,40 @@ and graph-transform contraction.
 
 public section
 
-open scoped NNReal
+open Filter
+open scoped NNReal Topology
 
 namespace TauCeti.HadamardPerron
+
+/-- **Induction on bounds that contract.** Let `P n c` be statements, for `n : ℤ`, depending on a
+bound `c`, which hold for every `c ≥ C`. If `P n c` implies `P (n + 1) c'` for every `c' > κ c`,
+where `κ < 1`, then `P n c` holds for every `n` and every `c > 0`. -/
+theorem contraction_induction {P : ℤ → ℝ → Prop} {κ C : ℝ} (hκ : κ < 1)
+    (h0 : ∀ n c, C ≤ c → P n c)
+    (hstep : ∀ n c c', 0 ≤ c → P n c → κ * c < c' → P (n + 1) c') {c : ℝ} (hc : 0 < c) (n : ℤ) :
+    P n c := by
+  rcases le_or_gt C c with hCc | hCc
+  · exact h0 n c hCc
+  have hC : 0 < C := hc.trans hCc
+  rcases lt_or_ge κ 0 with hκ₀ | hκ₀
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by ring⟩
+    exact hstep m C c hC.le (h0 m C le_rfl) ((mul_neg_of_neg_of_pos hκ₀ hC).trans hc)
+  have key (L : ℕ) : ∀ n c, κ ^ L * C < c → P n c := by
+    induction L with
+    | zero => exact fun n c hc ↦ h0 n c (by simpa using hc.le)
+    | succ L ih =>
+      intro n c hc
+      obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by ring⟩
+      rw [pow_succ', mul_assoc] at hc
+      have hd : 0 < (c - κ * (κ ^ L * C)) / 2 := half_pos (sub_pos.2 hc)
+      refine hstep m (κ ^ L * C + (c - κ * (κ ^ L * C)) / 2) c (by positivity)
+        (ih _ _ (lt_add_of_pos_right _ hd)) ?_
+      rw [mul_add]
+      linarith [mul_le_of_le_one_left hd.le hκ.le]
+  have hlim : Tendsto (fun L : ℕ ↦ κ ^ L * C) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hκ₀ hκ).mul_const C
+  obtain ⟨L, hL⟩ := (hlim.eventually_lt_const hc).exists
+  exact key L n c hL
 
 /-- The complementary cone increment rate `λ′` after a derivative perturbation
 (Climenhaga–Pesin 2016, Theorem 11.1). -/

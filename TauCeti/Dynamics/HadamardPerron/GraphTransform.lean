@@ -35,6 +35,10 @@ The box is the ball `Metric.ball (0 : U × S) r` of the maximum norm of the prod
 
 ## Main results
 
+* `TauCeti.HadamardPerron.IsGraphMap.norm_fderiv_le` and
+  `TauCeti.HadamardPerron.isGraphMap_of_norm_fderiv_le`: the derivatives of a `γ`-Lipschitz map
+  have norm at most `γ`, and conversely a differentiable map through zero with this bound is
+  `γ`-Lipschitz.
 * `TauCeti.HadamardPerron.IsPerturbedSplit.mul_norm_sub_le`: on the graph of a
   `γ`-Lipschitz map through zero, `f` multiplies distances by at least `μ - (1 + γ) δ`.
 * `TauCeti.HadamardPerron.IsPerturbedSplit.existsUnique_fst_eq`: every `ξ` in the ball of
@@ -107,7 +111,20 @@ theorem norm_sub_apply_le (hφ : IsGraphMap γ r φ) (hψ : IsGraphMap γ r ψ) 
     (hx : x ∈ ball 0 r) : ‖φ x - ψ x‖ ≤ 2 * γ * ‖x‖ :=
   (norm_sub_le_of_le (hφ.norm_apply_le hx) (hψ.norm_apply_le hx)).trans_eq (by ring)
 
+/-- The derivative of a graph map of slope `γ` has norm at most `γ`. -/
+theorem norm_fderiv_le [NormedSpace ℝ U] [NormedSpace ℝ S] (hφ : IsGraphMap γ r φ) {x : U}
+    (hx : x ∈ ball 0 r) : ‖fderiv ℝ φ x‖ ≤ γ :=
+  norm_fderiv_le_of_lipschitzOn ℝ (isOpen_ball.mem_nhds hx) hφ.lipschitzOnWith
+
 end IsGraphMap
+
+/-- A differentiable map through zero whose derivative has norm at most `γ` is a graph map of slope
+`γ`. -/
+theorem isGraphMap_of_norm_fderiv_le [NormedSpace ℝ U] [NormedSpace ℝ S] {γ : ℝ≥0} {r : ℝ}
+    {φ : U → S} (hφ : DifferentiableOn ℝ φ (ball 0 r))
+    (hφ' : ∀ x ∈ ball (0 : U) r, ‖fderiv ℝ φ x‖ ≤ γ) (h0 : φ 0 = 0) : IsGraphMap γ r φ :=
+  ⟨(convex_ball 0 r).lipschitzOnWith_of_nnNorm_fderiv_le
+    (fun _ hx ↦ hφ.differentiableAt (isOpen_ball.mem_nhds hx)) hφ', h0⟩
 
 open Classical in
 /-- The graph transform of `φ : U → S` under `f`: at `ξ` in the ball of radius `r`, the second

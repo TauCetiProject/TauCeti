@@ -8,7 +8,6 @@ module
 public import TauCeti.Dynamics.HadamardPerron.OrthogonalSum
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Tactic.Positivity
-import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalSum
 
 /-!
 # Examples for the Hadamard–Perron theorem
@@ -115,11 +114,13 @@ theorem isC1PerturbedSplit_splitLinear (hEF : Eᗮ = F) {A : E →L[ℝ] E} {B :
   opNorm_le := hB
   contDiffOn := (splitLinear A B).contDiff.contDiffOn
   norm_fst_fderiv_sub_le z _ := by
-    have h := Submodule.orthogonalProjectionOnto_coe_eq_zero_of_orthogonal_eq hEF
+    have h (y : F) : E.orthogonalProjectionOnto (y : V) = 0 :=
+      E.orthogonalProjectionOnto_apply_of_mem_orthogonal (hEF ▸ y.property)
     exact ContinuousLinearMap.opNorm_le_bound _ le_rfl fun w ↦ by simp [h]
   norm_snd_fderiv_sub_le z _ := by
-    have h := Submodule.orthogonalProjectionOnto_coe_eq_zero_of_orthogonal_eq' hEF
-    exact ContinuousLinearMap.opNorm_le_bound _ le_rfl fun w ↦ by simp [h]
+    subst hEF
+    exact ContinuousLinearMap.opNorm_le_bound _ le_rfl fun w ↦ by
+      simp [E.orthogonalProjectionOnto_orthogonal_apply_eq_zero]
 
 /-- For split linear maps the family of the Hadamard–Perron theorem consists of the zero maps: the
 unstable graphs are the balls of `E`. -/
@@ -134,7 +135,9 @@ theorem isHadamardPerronFamily_splitLinear [CompleteSpace E] [CompleteSpace F] (
   have hgap : lam < μ := by simpa using h.weighted_gap
   have hE (x : E) : E.orthogonalProjectionOnto (x : V) = x :=
     Submodule.orthogonalProjectionOnto_mem_subspace_eq_self x
-  have hF := Submodule.orthogonalProjectionOnto_coe_eq_zero_of_orthogonal_eq' hEF
+  have hF (x : E) : F.orthogonalProjectionOnto (x : V) = 0 := by
+    subst hEF
+    exact E.orthogonalProjectionOnto_orthogonal_apply_eq_zero x.property
   have key := isHadamardPerronFamily_of_isGraphMap (φ := fun _ ↦ 0) (r := r) hEF
     (fun n ↦ isC1PerturbedSplit_splitLinear hEF (hA n) (hB n) r) h
     (by simpa using mul_pos hγ (sub_pos.2 hgap)) (fun _ ↦ isGraphMap_zero γ r) fun n ↦ ?_
@@ -159,7 +162,9 @@ theorem norm_splitLinear_smul_id_sub (hEF : Eᗮ = F) (B : F →L[ℝ] F) (μ : 
       splitLinear (μ • ContinuousLinearMap.id ℝ E) B y‖ = |μ| * ‖(x : V) - y‖ := by
   have hE (x : E) : E.orthogonalProjectionOnto (x : V) = x :=
     Submodule.orthogonalProjectionOnto_mem_subspace_eq_self x
-  have hF := Submodule.orthogonalProjectionOnto_coe_eq_zero_of_orthogonal_eq' hEF
+  have hF (x : E) : F.orthogonalProjectionOnto (x : V) = 0 := by
+    subst hEF
+    exact E.orthogonalProjectionOnto_orthogonal_apply_eq_zero x.property
   simp [hE, hF, ← smul_sub, norm_smul]
 
 end OrthogonalSum
