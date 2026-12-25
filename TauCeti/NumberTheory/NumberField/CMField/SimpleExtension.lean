@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealOrCMSubfield
 import TauCeti.Algebra.Star.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Basic
@@ -75,15 +76,12 @@ theorem of_aeval_eq_zero_of_forall_star_mul_self_eq {E L : Type*} [Field E] [Cha
     integralClosure_eq_top_iff.mp (top_le_iff.mp (hgen ▸ adjoin_le_integralClosure hα_int))
   have : Algebra.IsIntegral ℚ L := Algebra.IsIntegral.trans E
   have : IsTotallyComplex L := isTotallyComplex_of_algebra E L
-  have hS : IntermediateField.adjoin ℚ (Set.range (algebraMap E L) ∪ {α}) = ⊤ :=
-    eq_top_iff.mpr fun x htop ↦ by
-      clear htop
-      have hx : x ∈ Algebra.adjoin E {α} := hgen.symm ▸ Algebra.mem_top
-      induction hx using Algebra.adjoin_induction with
-      | mem y hy => exact IntermediateField.subset_adjoin _ _ (.inr hy)
-      | algebraMap c => exact IntermediateField.subset_adjoin _ _ (.inl ⟨c, rfl⟩)
-      | add _ _ _ _ h₁ h₂ => exact add_mem h₁ h₂
-      | mul _ _ _ _ h₁ h₂ => exact mul_mem h₁ h₂
+  have hS : IntermediateField.adjoin ℚ (Set.range (algebraMap E L) ∪ {α}) = ⊤ := by
+    have h := TauCeti.IntermediateField.adjoin_sup_fieldRange_eq_top ℚ E L
+      (IntermediateField.adjoin_eq_top_of_algebra (hS := hgen))
+    rwa [← IntermediateField.adjoin_self ℚ (IsScalarTower.toAlgHom ℚ E L).fieldRange,
+      AlgHom.coe_fieldRange, IsScalarTower.coe_toAlgHom', ← IntermediateField.adjoin_union,
+      Set.union_comm] at h
   refine (TauCeti.NumberField.isTotallyReal_or_isCMField_of_adjoin_eq_top hS ?_).resolve_left
     IsTotallyComplex.not_isTotallyReal
   rintro x (⟨c, rfl⟩ | hx)

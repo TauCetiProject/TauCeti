@@ -188,12 +188,9 @@ over `F`. -/
 theorem isAlgebraic_of_adjoin_rootSet_eq_top {R : Type*} [CommRing R] [Algebra R F] [Algebra R E]
     [IsScalarTower R F E] {p : Polynomial R}
     (htop : IntermediateField.adjoin F (p.rootSet E) = ⊤) : Algebra.IsAlgebraic F E := by
-  refine isAlgebraic_of_adjoin_eq_top htop fun x hx ↦ IsAlgebraic.isIntegral ?_
-  rw [Polynomial.mem_rootSet'] at hx
-  refine ⟨p.map (algebraMap R F), fun h ↦ hx.1 ?_, ?_⟩
-  · rw [IsScalarTower.algebraMap_eq R F E, ← Polynomial.map_map, h, Polynomial.map_zero]
-  · rw [Polynomial.aeval_map_algebraMap]
-    exact hx.2
+  exact isAlgebraic_of_adjoin_eq_top htop fun x hx ↦
+    (isAlgebraic_of_mem_rootSet (p := p.map (algebraMap R F))
+      (by rwa [Polynomial.rootSet_map])).isIntegral
 
 /-- **Generating sets transport along semilinear ring isomorphisms.** Let `f : E ≃+* E'` be a ring
 isomorphism carrying `F` into `F'` along a ring homomorphism `σ : F →+* F'`, as a Galois
