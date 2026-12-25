@@ -212,12 +212,10 @@ theorem ae_tendsto_integral_markovChainLaw_of_measurable_invariants {f : (ℕ �
         hfm.aestronglyMeasurable (measurable_shift_iterate n).aemeasurable, hiter n]
       exact hfi)
     rwa [← Function.comp_def f, hiter n] at h
-  have hlim : P[f | ⨆ n, Filtration.piLE (X := fun _ : ℕ => α) n] = f := by
+  have hlevy := hfi.tendsto_ae_condExp (ℱ := Filtration.piLE) (by
     rw [Filtration.iSup_piLE]
-    exact condExp_of_stronglyMeasurable le_rfl hfm.stronglyMeasurable hfi
-  filter_upwards [ae_all_iff.2 hce, tendsto_ae_condExp (μ := P) (ℱ := Filtration.piLE) f]
-    with ω hω htends
-  rw [hlim] at htends
+    exact hfm.stronglyMeasurable)
+  filter_upwards [ae_all_iff.2 hce, hlevy] with ω hω htends
   exact htends.congr hω
 
 namespace IsHarmonic
