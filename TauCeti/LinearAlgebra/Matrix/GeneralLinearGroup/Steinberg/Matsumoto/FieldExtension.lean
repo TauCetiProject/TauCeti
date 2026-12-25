@@ -27,7 +27,8 @@ along field extensions from Milnor K-theory to `K₂`.
   `TauCeti.MilnorK.isOfFinAddOrder_of_degreeMap_algebraMap_eq_zero` in degree two: a relation in
   `K₂(L)` already holds in a finitely generated subextension, which is reached from `F` by
   rational function fields, along which restriction is injective, and finite extensions, along
-  which the kernel is killed by the degree.
+  which the kernel is killed by the degree. The same holds for a homomorphism from `F` to a
+  nonzero commutative ring `L`, by passing to a residue field of `L`.
 
 ## Main definitions
 
@@ -40,7 +41,8 @@ along field extensions from Milnor K-theory to `K₂`.
 * `TauCeti.AlgebraicK2.leadingCoeffSpecialization_map_C`: it retracts `K₂(F) → K₂(F(t))`, which
   is therefore injective (`TauCeti.AlgebraicK2.map_ratFunc_C_injective`).
 * `TauCeti.AlgebraicK2.isOfFinOrder_of_map_eq_one`, `TauCeti.AlgebraicK2.ker_map_le_torsion`: the
-  kernel of `K₂(F) → K₂(L)` is torsion for every field homomorphism `F → L`.
+  kernel of `K₂(F) → K₂(L)` is torsion for every ring homomorphism from `F` to a nonzero
+  commutative ring `L`, such as a field.
 
 ## References
 
@@ -126,22 +128,27 @@ end RatFunc
 
 /-! ### Arbitrary field extensions -/
 
-variable {F L : Type*} [Field F] [Field L]
+variable {F L : Type*} [Field F] [CommRing L] [Nontrivial L]
 
-/-- **The kernel of `K₂(F) → K₂(L)` is torsion**: for a homomorphism of fields `f : F → L`, every
-class of `K₂(F)` that becomes trivial in `K₂(L)` has finite order. -/
+/-- **The kernel of `K₂(F) → K₂(L)` is torsion**: for a homomorphism `f : F → L` from a field to
+a nonzero commutative ring, for instance a field, every class of `K₂(F)` that becomes trivial in
+`K₂(L)` has finite order. For a general `L`, the class also becomes trivial in `K₂(L ⧸ m)` for a
+maximal ideal `m`, and `L ⧸ m` is a field. -/
 theorem isOfFinOrder_of_map_eq_one (f : F →+* L) {x : AlgebraicK2 F} (hx : map f x = 1) :
     IsOfFinOrder x := by
-  let := f.toAlgebra
-  have h := isOfFinAddOrder_of_degreeMap_algebraMap_eq_zero (L := L)
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal L
+  let := Ideal.Quotient.field m
+  let := ((Ideal.Quotient.mk m).comp f).toAlgebra
+  have h := isOfFinAddOrder_of_degreeMap_algebraMap_eq_zero (A := L ⧸ m)
     (x := (degreeTwoEquivAlgebraicK2 F).symm (Additive.ofMul x)) <| by
-      rw [← degreeTwoEquivAlgebraicK2_symm_ofMul_map, RingHom.algebraMap_toAlgebra, hx,
-        ofMul_one, map_zero]
+      rw [← degreeTwoEquivAlgebraicK2_symm_ofMul_map, RingHom.algebraMap_toAlgebra, ← map_map,
+        hx, map_one, ofMul_one, map_zero]
   rw [← isOfFinAddOrder_ofMul_iff]
   simpa using (degreeTwoEquivAlgebraicK2 F).toAddMonoidHom.isOfFinAddOrder h
 
-/-- **The kernel of `K₂(F) → K₂(L)` is torsion**: for a homomorphism of fields `f : F → L`, the
-kernel of the induced map lies in the torsion subgroup of `K₂(F)`. -/
+/-- **The kernel of `K₂(F) → K₂(L)` is torsion**: for a homomorphism `f : F → L` from a field to
+a nonzero commutative ring, for instance a field, the kernel of the induced map lies in the
+torsion subgroup of `K₂(F)`. -/
 theorem ker_map_le_torsion (f : F →+* L) : (map f).ker ≤ CommGroup.torsion (AlgebraicK2 F) :=
   fun _ hx ↦ isOfFinOrder_of_map_eq_one f hx
 
