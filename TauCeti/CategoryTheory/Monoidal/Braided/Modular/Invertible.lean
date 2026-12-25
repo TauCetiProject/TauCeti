@@ -41,8 +41,8 @@ identity `S² = dim(C) E` and the Verlinde formula.
   character of the fusion algebra is `χ_j` for a unique simple class `j`;
 * `TauCeti.SplitK0.sAlgHomEquiv`: the resulting bijection between simple classes and characters;
 * `TauCeti.SplitK0.sChar_injective_iff_isUnit`, `TauCeti.SplitK0.sChar_bijective_iff_isUnit`,
-  `TauCeti.SplitK0.existsUnique_sChar_eq`: the same statements for the ring characters of
-  `SplitK0 C`.
+  `TauCeti.SplitK0.existsUnique_sChar_eq`, `TauCeti.SplitK0.sCharEquiv`: the same statements for
+  the ring characters of `SplitK0 C`.
 
 ## References
 
@@ -161,6 +161,37 @@ simple class `j` with `χ_j = φ`. -/
 theorem sAlgHom_sAlgHomEquiv_symm_apply (hS : IsUnit (sMatrix k C))
     (φ : (k ⊗[ℤ] SplitK0.{w} C) →ₐ[k] k) : sAlgHom.{w} k C ((sAlgHomEquiv.{w} hS).symm φ) = φ :=
   (sAlgHomEquiv_apply hS _).symm.trans ((sAlgHomEquiv hS).apply_symm_apply φ)
+
+/-- The inverse of the bijection `TauCeti.SplitK0.sAlgHomEquiv` sends `χ_j` back to `j`. -/
+@[simp]
+theorem sAlgHomEquiv_symm_sAlgHom (hS : IsUnit (sMatrix k C)) (j : SimpleClasses C) :
+    (sAlgHomEquiv.{w} hS).symm (sAlgHom.{w} k C j) = j := by
+  rw [← sAlgHomEquiv_apply hS, Equiv.symm_apply_apply]
+
+/-- For an invertible S-matrix, the bijection `j ↦ sChar k C j` between the simple classes and
+the ring homomorphisms `SplitK0 C →+* k`. -/
+noncomputable def sCharEquiv (hS : IsUnit (sMatrix k C)) :
+    SimpleClasses C ≃ (SplitK0.{w} C →+* k) :=
+  .ofBijective _ ((sChar_bijective_iff_isUnit.{w} k C).mpr hS)
+
+/-- The bijection `TauCeti.SplitK0.sCharEquiv` sends a simple class `j` to `sChar k C j`. -/
+@[simp]
+theorem sCharEquiv_apply (hS : IsUnit (sMatrix k C)) (j : SimpleClasses C) :
+    sCharEquiv.{w} hS j = sChar.{w} k C j :=
+  Equiv.ofBijective_apply _ _ j
+
+/-- The inverse of the bijection `TauCeti.SplitK0.sCharEquiv` sends a ring homomorphism `ψ` to
+the simple class `j` with `sChar k C j = ψ`. -/
+@[simp]
+theorem sChar_sCharEquiv_symm_apply (hS : IsUnit (sMatrix k C)) (ψ : SplitK0.{w} C →+* k) :
+    sChar.{w} k C ((sCharEquiv.{w} hS).symm ψ) = ψ :=
+  (sCharEquiv_apply hS _).symm.trans ((sCharEquiv hS).apply_symm_apply ψ)
+
+/-- The inverse of the bijection `TauCeti.SplitK0.sCharEquiv` sends `sChar k C j` back to `j`. -/
+@[simp]
+theorem sCharEquiv_symm_sChar (hS : IsUnit (sMatrix k C)) (j : SimpleClasses C) :
+    (sCharEquiv.{w} hS).symm (sChar.{w} k C j) = j := by
+  rw [← sCharEquiv_apply hS, Equiv.symm_apply_apply]
 
 end SplitK0
 
