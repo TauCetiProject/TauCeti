@@ -101,8 +101,6 @@ theorem colorable_iff_induce_and_induce_compl {s : Set V}
     (h : ∀ v ∈ s, ∀ w ∉ s, ¬G.Adj v w) :
     G.Colorable k ↔ (G.induce s).Colorable k ∧ (G.induce sᶜ).Colorable k := by
   classical
-  rw [← colorable_sum]
-  exact ⟨fun hG ↦ hG.of_hom (Iso.sumInduceCompl G s h).toHom,
-    fun hG ↦ hG.of_hom (Iso.sumInduceCompl G s h).symm.toHom⟩
+  exact (colorable_congr (Iso.sumInduceCompl G s h)).symm.trans colorable_sum
 
 end SimpleGraph

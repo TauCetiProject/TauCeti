@@ -71,12 +71,13 @@ def connectedComponentSuppEquiv {v : V} (hv : v ∈ s) :
     p.1.property.preconnected.supp_connectedComponentMk_sup_spanningCoe p.2 disjoint_compl_right hv⟩
   left_inv G := Subtype.ext (by
     obtain ⟨G, rfl⟩ := G
-    exact (G.connectedComponentMk v).spanningCoe_induce_sup_compl)
-  right_inv p := Prod.ext
-    (Subtype.ext (induce_spanningCoe_sup_of_disjoint _ _ disjoint_compl_right))
-    ((congrArg (fun K : SimpleGraph V ↦ K.induce sᶜ)
-      (sup_comm p.1.val.spanningCoe p.2.spanningCoe)).trans
-        (induce_spanningCoe_sup_of_disjoint _ _ disjoint_compl_left))
+    -- No edge leaves a component, so this is a case of `induceComplEquiv`.
+    have h := congrArg Subtype.val (induceComplEquiv.symm_apply_apply
+      ⟨G, fun _ hv _ hw h ↦ hw (((G.connectedComponentMk v).mem_supp_congr_adj h).1 hv)⟩)
+    exact h)
+  right_inv p :=
+    have h := induceComplEquiv.apply_symm_apply (p.1.val, p.2)
+    Prod.ext (Subtype.ext (Prod.ext_iff.1 h).1) (Prod.ext_iff.1 h).2
 
 /-- The first factor is the induced graph on the component. -/
 @[simp] theorem connectedComponentSuppEquiv_apply_fst_coe {v : V} (hv : v ∈ s)
