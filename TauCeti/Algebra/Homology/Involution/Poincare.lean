@@ -65,6 +65,10 @@ structures on `C` are the case `K = DC`.
 over a commutative ring, and its Poincaré condition asks for a quasi-isomorphism. Here the symmetry
 is up to coherent homotopy and the coefficients are an arbitrary module with involution.
 
+`TauCeti.ModuleWithInvolution.symmetricStructureGroup` is the homology of `Hom_R(DC, C)^{hC₂}`, for
+complexes `C` whose bidual map is an isomorphism. The complexes of pairings used here, on which the
+Wu class (`TauCeti.ModuleWithInvolution.wuClass`) is defined, need no such hypothesis.
+
 ## References
 
 * A. Ranicki, *The algebraic theory of surgery I. Foundations*, Proc. London Math. Soc. (3) 40
