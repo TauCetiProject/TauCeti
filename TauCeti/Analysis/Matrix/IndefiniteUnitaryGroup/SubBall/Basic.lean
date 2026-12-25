@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 
 /-!
@@ -41,6 +42,7 @@ applies a unitary transformation of the last `q` coordinates to reach a coordina
 * `TauCeti.IsSubBall`: a set is a sub-ball of dimension `m`.
 * `TauCeti.affineSectionSubspace`: the subspace spanned by the vectors `(1, w)` with `w ∈ p + D`,
   for a point `p` and a subspace `D` of `EuclideanSpace 𝕜 q`.
+* `TauCeti.euclideanInrₗ`: the inclusion `d ↦ (0, d)` of `EuclideanSpace 𝕜 q` in `Fin 1 ⊕ q → 𝕜`.
 * `TauCeti.inrCoordinateSubspace`: the subspace of the vectors whose coordinates in `q`
   vanish outside a finite set `s`. Its sub-ball is the standard one, `{w | ∀ i ∉ s, w i = 0}`.
 
@@ -53,7 +55,7 @@ applies a unitary transformation of the last `q` coordinates to reach a coordina
 * `TauCeti.subBall_subset_subBall_iff` and `TauCeti.bijOn_subBall`: `W ↦ subBall W` is a bijection
   from the subspaces of signature `(1, m)` onto the sub-balls of dimension `m`.
 * `TauCeti.affineSectionSubspace_eq_sup`: `affineSectionSubspace p D` is spanned by `(1, p)` and the
-  vectors `(0, d)` with `d ∈ D`.
+  image `{0} × D` of `D` under `TauCeti.euclideanInrₗ`.
 * `TauCeti.subBall_affineSectionSubspace`: the sub-ball of `affineSectionSubspace p D` is the
   intersection of the ball with the affine subspace `p + D`.
 * `TauCeti.isSubBall_iff_exists_affineSubspace`: the sub-balls of dimension `m` are the nonempty
@@ -275,17 +277,44 @@ theorem affineSectionSubspace_le_affineSectionSubspace_iff {p : EuclideanSpace �
     affineSectionSubspace p D ≤ affineSectionSubspace p D' ↔ D ≤ D' :=
   Submodule.comap_le_comap_iff_of_surjective (subSMul_surjective p)
 
+variable (𝕜 q) in
+omit [Fintype q] [DecidableEq q] in
+/-- The inclusion `d ↦ (0, d)` of `EuclideanSpace 𝕜 q` in `Fin 1 ⊕ q → 𝕜`, as a linear map. Its
+range is the hyperplane `z₀ = 0`. -/
+def euclideanInrₗ : EuclideanSpace 𝕜 q →ₗ[𝕜] Fin 1 ⊕ q → 𝕜 :=
+  (LinearEquiv.sumArrowLequivProdArrow (Fin 1) q 𝕜 𝕜).symm.toLinearMap ∘ₗ
+    LinearMap.inr 𝕜 _ _ ∘ₗ (WithLp.linearEquiv 2 𝕜 (q → 𝕜)).toLinearMap
+
+omit [Fintype q] [DecidableEq q] in
+@[simp]
+theorem euclideanInrₗ_apply (d : EuclideanSpace 𝕜 q) :
+    euclideanInrₗ 𝕜 q d = Sum.elim (0 : Fin 1 → 𝕜) d.ofLp := by
+  ext (i | i) <;> simp [euclideanInrₗ]
+
+omit [Fintype q] [DecidableEq q] in
+/-- A vector lies in the image `{0} × D` of `D` when its first coordinate vanishes and the others
+form a vector of `D`. -/
+theorem mem_map_euclideanInrₗ_iff {D : Submodule 𝕜 (EuclideanSpace 𝕜 q)} {z : Fin 1 ⊕ q → 𝕜} :
+    z ∈ D.map (euclideanInrₗ 𝕜 q) ↔
+      z (Sum.inl 0) = 0 ∧ WithLp.toLp 2 (fun i ↦ z (Sum.inr i)) ∈ D := by
+  rw [Submodule.mem_map]
+  constructor
+  · rintro ⟨d, hd, rfl⟩
+    simpa using hd
+  · rintro ⟨h0, hz⟩
+    refine ⟨_, hz, ?_⟩
+    ext (i | i)
+    · simp [Fin.fin_one_eq_zero i, h0]
+    · simp
+
 omit [Fintype q] [DecidableEq q] in
 /-- The subspace attached to `p` and `D` is spanned by `(1, p)` and the vectors `(0, d)` with
-`d ∈ D`. -/
+`d ∈ D`, which form the image of `D` under `TauCeti.euclideanInrₗ`. -/
 theorem affineSectionSubspace_eq_sup (p : EuclideanSpace 𝕜 q)
     (D : Submodule 𝕜 (EuclideanSpace 𝕜 q)) :
     affineSectionSubspace p D = (𝕜 ∙ Sum.elim (1 : Fin 1 → 𝕜) p.ofLp) ⊔
-      D.map ((LinearEquiv.sumArrowLequivProdArrow (Fin 1) q 𝕜 𝕜).symm.toLinearMap ∘ₗ
-        LinearMap.inr 𝕜 _ _ ∘ₗ (WithLp.linearEquiv 2 𝕜 (q → 𝕜)).toLinearMap) := by
-  set ι := (LinearEquiv.sumArrowLequivProdArrow (Fin 1) q 𝕜 𝕜).symm.toLinearMap ∘ₗ
-    LinearMap.inr 𝕜 _ _ ∘ₗ (WithLp.linearEquiv 2 𝕜 (q → 𝕜)).toLinearMap
-  have h : subSMul p ∘ₗ ι = LinearMap.id := by ext d i; simp [ι, subSMul_apply]
+      D.map (euclideanInrₗ 𝕜 q) := by
+  have h : subSMul p ∘ₗ euclideanInrₗ 𝕜 q = LinearMap.id := by ext d i; simp [subSMul_apply]
   rw [← ker_subSMul, sup_comm, ← Submodule.comap_map_eq, ← Submodule.map_comp, h, Submodule.map_id,
     affineSectionSubspace]
 
