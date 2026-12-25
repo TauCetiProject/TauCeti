@@ -242,7 +242,6 @@ private theorem exists_collapse (hW : finrank ℝ W = n) (x₀ : M) :
     exact (hfg x₀ hx₀).trans (Subtype.ext (bubbleNormalized_self β he))
   · -- Near `x₀`, `f` is `g ∘ φ`.
     exact injective_mfderiv_of_eventuallyEq_comp_extChartAt
-      ((hg (φ x₀)).mdifferentiableAt (by simp : (∞ : WithTop ℕ∞) ≠ 0))
       (injective_mfderiv_codRestrict_bubbleNormalized β hPL hPe hLe he hS)
       (Filter.eventually_of_mem ((chartAt H x₀).open_source.mem_nhds hx₀) hfg)
 
