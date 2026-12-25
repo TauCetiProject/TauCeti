@@ -65,7 +65,7 @@ theorem exists_isRelativeAlmostSplit_of_isContravariantlyFinite
     he (Ext.subsingleton_of_projective X.obj L.obj 0)
   obtain ⟨_, E, _, g, _, hg⟩ := exists_isAlmostSplit R X.obj hX hn
   obtain ⟨Y, a, ha⟩ := isContravariantlyFinite_iff.mp hP E
-  obtain ⟨M, s, _, hp, hm⟩ := exists_isRightAlmostSplit_isRightMinimal_of_rightApproximation
+  obtain ⟨M, s, _, hp, hm⟩ := exists_isRightAlmostSplit_isRightMinimal_of_isRightApproximation
     (X := ⟨Y, ha.prop⟩) (Y := X) hg.isRightAlmostSplit_g ha (isFiniteLength_of_finite A Y.obj)
   obtain ⟨K, i, w, h⟩ := hp.exists_isRelativeAlmostSplit hm he
   exact ⟨K, M, i, _, w, h⟩
@@ -88,7 +88,7 @@ theorem exists_isRelativeAlmostSplit_of_isCovariantlyFinite
     he (Ext.subsingleton_of_injective N.obj X.obj 0)
   obtain ⟨E, _, g, _, _, hg⟩ := exists_isAlmostSplit_of_not_injective R X.obj hX hn
   obtain ⟨Y, a, ha⟩ := isCovariantlyFinite_iff.mp hP E
-  obtain ⟨M, s, _, hi, hm⟩ := exists_isLeftAlmostSplit_isLeftMinimal_of_leftApproximation
+  obtain ⟨M, s, _, hi, hm⟩ := exists_isLeftAlmostSplit_isLeftMinimal_of_isLeftApproximation
     (X := X) (Y := ⟨Y, ha.prop⟩) hg.isLeftAlmostSplit_f ha (isFiniteLength_of_finite A Y.obj)
   obtain ⟨K, p, w, h⟩ := hi.exists_isRelativeAlmostSplit hm he
   exact ⟨M, K, _, p, w, h⟩

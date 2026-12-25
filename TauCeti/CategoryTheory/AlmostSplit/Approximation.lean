@@ -38,7 +38,7 @@ variable {P : ObjectProperty C} {X Y : P.FullSubcategory} {E : C}
 
 /-- Precomposing a right almost split morphism with a right approximation gives a right
 almost split morphism in the full subcategory. -/
-theorem IsRightAlmostSplit.of_rightApproximation {g : E ⟶ Y.obj} (hg : IsRightAlmostSplit g)
+theorem IsRightAlmostSplit.of_isRightApproximation {g : E ⟶ Y.obj} (hg : IsRightAlmostSplit g)
     {a : X.obj ⟶ E} (ha : P.IsRightApproximation a) :
     IsRightAlmostSplit (ObjectProperty.homMk (X := X) (Y := Y) (a ≫ g)) := by
   rw [isRightAlmostSplit_iff]
@@ -52,7 +52,7 @@ theorem IsRightAlmostSplit.of_rightApproximation {g : E ⟶ Y.obj} (hg : IsRight
 
 /-- Postcomposing a left almost split morphism with a left approximation gives a left
 almost split morphism in the full subcategory. -/
-theorem IsLeftAlmostSplit.of_leftApproximation {g : X.obj ⟶ E} (hg : IsLeftAlmostSplit g)
+theorem IsLeftAlmostSplit.of_isLeftApproximation {g : X.obj ⟶ E} (hg : IsLeftAlmostSplit g)
     {a : E ⟶ Y.obj} (ha : P.IsLeftApproximation a) :
     IsLeftAlmostSplit (ObjectProperty.homMk (X := X) (Y := Y) (g ≫ a)) := by
   rw [isLeftAlmostSplit_iff]
