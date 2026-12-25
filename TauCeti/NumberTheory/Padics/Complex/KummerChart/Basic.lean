@@ -94,6 +94,9 @@ namespace KummerChart
 variable {Γ : Type*} [Group Γ] {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
   {ε : PreTilt 𝓞_ℂ_[p] p} (k : KummerChart j ε)
 
+/-- The residue degree `f` of a Kummer chart is nonzero. -/
+instance : NeZero k.f := ⟨k.chart.f_ne_zero⟩
+
 /-- An element of `Γ` lies in the chart subgroup `Γ′` exactly when its image in `G_p` fixes the
 constants `Λ` pointwise and fixes `θ(z)`. -/
 theorem mem_subgroup_iff {g : Γ} : g ∈ k.subgroup ↔ FixesConstAndThetaZ k.chart (j g) := by

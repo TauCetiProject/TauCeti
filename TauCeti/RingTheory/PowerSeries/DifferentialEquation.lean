@@ -169,14 +169,21 @@ theorem existsUnique_derivative_eq_subst (F : MvPowerSeries (Fin 2) A) :
     X_pow_dvd_subst_sub_subst_of_forall_dvd F (hasSubst_pair constantCoeff_X hy)
       (hasSubst_pair constantCoeff_X hz) fun s ↦ by fin_cases s <;> simp [hyz]
 
+end RatAlgebra
+
+section CommSemiring
+
+variable {A : Type*} [CommSemiring A] [Algebra ℚ A]
+
 /-- **The equation `y' = F(y)` for a polynomial `F`.** Over a commutative `ℚ`-algebra, for every
 polynomial `F` with coefficients in `A⟦X⟧` and every `c`, there is exactly one power series `y`
 with `y(0) = c` and `y' = F(y)`. -/
 theorem existsUnique_derivative_eq_eval (F : Polynomial A⟦X⟧) (c : A) :
-    ∃! y : A⟦X⟧, constantCoeff y = c ∧ d⁄dX y = F.eval y :=
-  existsUnique_derivative_eq_of_X_pow_dvd _ c fun _ _ hyz ↦
+    ∃! y : A⟦X⟧, constantCoeff y = c ∧ d⁄dX y = F.eval y := by
+  let : CommRing A := (algebraMap ℚ A).commSemiringToCommRing
+  exact existsUnique_derivative_eq_of_X_pow_dvd _ c fun _ _ hyz ↦
     hyz.trans (Polynomial.sub_dvd_eval_sub _ _ F)
 
-end RatAlgebra
+end CommSemiring
 
 end PowerSeries

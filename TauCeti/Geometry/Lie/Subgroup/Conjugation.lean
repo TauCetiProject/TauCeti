@@ -10,9 +10,9 @@ public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.Topology.Algebra.Group.Connected
 public import Mathlib.Algebra.Lie.Normalizer
+public import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Analysis.SpecialFunctions.Exponential
 import TauCeti.Geometry.Lie.Exponential.Units.Basic
-import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 import TauCeti.Geometry.Lie.Adjoint.InvariantSubmodule
 
@@ -88,6 +88,17 @@ theorem mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul
         simp only [mul_assoc]
       _ = _ := by rw [he, ← TauCeti.expUnit_add_smul, ha]
   exact heq ▸ hm
+
+/-- For `g` in the normalizer of `H`, the conjugate of `x` by `g` lies in the linear Lie algebra of
+`H` if and only if `x` does. -/
+theorem toConjAct_smul_mem_linearLieAlgebra_iff
+    {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A] {H : Subgroup Aˣ} {g : Aˣ}
+    {x : A} (hg : g ∈ normalizer (H : Set Aˣ)) :
+    ConjAct.toConjAct g • x ∈ H.linearLieAlgebra ↔ x ∈ H.linearLieAlgebra := by
+  rw [mem_linearLieAlgebra_iff, mem_linearLieAlgebra_iff]
+  refine forall_congr' fun t ↦ ?_
+  rw [mem_normalizer_iff.1 hg (TauCeti.expUnit (t • x)), ← TauCeti.expUnit_units_conj,
+    ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, mul_smul_comm, smul_mul_assoc]
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
   {H N : Subgroup Aˣ} {x y : A} {g : Aˣ} {V W : Submodule ℝ A}
