@@ -35,6 +35,11 @@ multiplication (`TauCeti.coe_dvd_coe_fixedPoints_subsemiring_iff`,
 and the tower infrastructure `B^G ≤ B^H` (`TauCeti.fixedPoints_subalgebra_le`,
 `TauCeti.fixedPointsSubalgebraAlgebra`, `TauCeti.coe_algebraMap_fixedPoints_subalgebra`,
 `TauCeti.isScalarTower_fixedPoints_subalgebra`, `TauCeti.faithfulSMul_fixedPoints_subalgebra`).
+
+Finally, `TauCeti.algebraMap_div_algebraMap_mem_fixedPoints_iff` says that in a division semiring
+`L` containing a commutative semiring `B`, with an action of a monoid on `L` compatible with its
+scalar action on `B`, the fraction `b / c` is invariant if and only if `(g • b) * c = b * (g • c)`
+for all `g`.
 -/
 
 public section
@@ -334,5 +339,28 @@ theorem faithfulSMul_fixedPoints_subalgebra (A B : Type*) {G S : Type*} [CommSem
   Subalgebra.inclusion.faithfulSMul (fixedPoints_subalgebra_le H)
 
 end FixedPointsTower
+
+/-- Let `L` be a division semiring containing the commutative semiring `B`, with an action of `G`
+compatible with the action on `B`, for instance a fraction field of `B`. The fraction `b / c` is
+invariant exactly when `(g • b) * c = b * (g • c)` for all `g`. -/
+theorem algebraMap_div_algebraMap_mem_fixedPoints_iff {G B : Type*} [Monoid G] [CommSemiring B]
+    [SMul G B] (L : Type*) [DivisionSemiring L] [Algebra B L] [FaithfulSMul B L]
+    [MulSemiringAction G L] [SMulDistribClass G B L] (b c : B) :
+    algebraMap B L b / algebraMap B L c ∈ MulAction.fixedPoints G L ↔
+      ∀ g : G, (g • b) * c = b * (g • c) := by
+  let _ := mulSemiringActionOfSmulDistribClass B L G
+  obtain rfl | hc := eq_or_ne c 0
+  · simp
+  have hc' : algebraMap B L c ≠ 0 :=
+    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective B L)).2 hc
+  refine forall_congr' fun g ↦ ?_
+  have hgc := (map_ne_zero (MulSemiringAction.toRingHom G L g)).2 hc'
+  have hdiv := map_div₀ (MulSemiringAction.toRingHom G L g) (algebraMap B L b) (algebraMap B L c)
+  simp only [MulSemiringAction.toRingHom_apply] at hgc hdiv
+  have hcomm : Commute (g • algebraMap B L c) (algebraMap B L c) := by
+    rw [← algebraMap.smul']
+    exact Algebra.commutes _ _
+  rw [hdiv, hcomm.div_eq_div_iff hgc hc', ← algebraMap.smul', ← algebraMap.smul', ← map_mul,
+    ← map_mul, (FaithfulSMul.algebraMap_injective B L).eq_iff]
 
 end TauCeti

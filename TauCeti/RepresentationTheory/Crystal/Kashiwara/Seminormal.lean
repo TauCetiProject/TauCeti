@@ -37,7 +37,7 @@ seminormal crystals inducing a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}` is a st
 ## Main results
 
 * `TauCeti.KashiwaraCrystal.isSeminormal_iff`: the local characterization of seminormality.
-* `TauCeti.KashiwaraCrystal.isSeminormal_trivial`: the trivial crystal is seminormal.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.trivial`: the trivial crystal is seminormal.
 * `TauCeti.KashiwaraCrystal.not_isSeminormal_ofWeight`,
   `TauCeti.KashiwaraCrystal.not_isSeminormal_elementary`: `T_λ` and `Bᵢ` are not seminormal.
 * `TauCeti.KashiwaraCrystal.tensor_e_eq_none_iff`, `TauCeti.KashiwaraCrystal.tensor_f_eq_none_iff`:
@@ -112,7 +112,7 @@ theorem IsSeminormal.transport {B' : Type*} {c : KashiwaraCrystal D B} (hc : c.I
   isSeminormal_iff.2 fun i x => by simpa using isSeminormal_iff.1 hc i (σ.symm x)
 
 /-- The trivial crystal is seminormal. -/
-theorem isSeminormal_trivial : (trivial D).IsSeminormal :=
+theorem IsSeminormal.trivial : (trivial D).IsSeminormal :=
   isSeminormal_iff.2 (by simp)
 
 /-- The crystal `T_λ` is not seminormal (over a nonempty index set): its string functions are

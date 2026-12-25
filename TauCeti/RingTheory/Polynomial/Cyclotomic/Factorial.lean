@@ -66,6 +66,8 @@ deeper digits of the factors do not enter.
 * `TauCeti.monic_neg_one_pow_mul_factorialPoly`, `TauCeti.leadingCoeff_factorialPoly`,
   `TauCeti.natDegree_factorialPoly`: `(-1) ^ N P_N` is monic, `P_N` has leading coefficient
   `(-1) ^ N`, and degree `N (N + 1) / 2` over a nontrivial ring.
+* `TauCeti.natDegree_factorialIndex`: the index `(-1) ^ N P_N` has degree `N (N + 1) / 2` over a
+  nontrivial ring.
 * `TauCeti.isSMulRegular_factorialPoly`: `P_N` acts injectively on the polynomial module
   `PolynomialModule R M` of every `R`-module `M`, as its leading coefficient is a unit.
 * `TauCeti.isRegular_factorialPoly`: `P_N` is a nonzerodivisor, as a unit times a monic polynomial.
@@ -199,6 +201,11 @@ theorem factorialPoly_dvd_factorialPoly {M N : ℕ} (h : M ≤ N) :
   rw [factorialPoly_def, factorialPoly_def]
   exact prod_dvd_prod_of_subset _ _ _ (range_subset_range.mpr h)
 
+variable (R) in
+/-- The factorial polynomials are directed for divisibility. -/
+theorem directed_dvd_factorialPoly : Directed (· ∣ ·) (factorialPoly R) :=
+  directed_of_isDirected_le fun _ _ ↦ factorialPoly_dvd_factorialPoly
+
 /-- The terms `c_n P_n` with `M ≤ n` of a factorial sum add up to a multiple of `P_M`. -/
 theorem factorialPoly_dvd_sum_Ico_mul_factorialPoly (c : ℕ → R[X]) (M N : ℕ) :
     factorialPoly R M ∣ ∑ n ∈ Ico M N, c n * factorialPoly R n :=
@@ -329,6 +336,12 @@ noncomputable def factorialIndex (N : ℕ) : cycloIndex R {n | 0 < n} :=
 theorem coe_factorialIndex (N : ℕ) :
     (factorialIndex R N : R[X]) = (-1) ^ N * factorialPoly R N :=
   (rfl)
+
+/-- The index `(-1) ^ N P_N` has degree `N(N+1)/2`, the degree of `P_N`. -/
+theorem natDegree_factorialIndex [Nontrivial R] (N : ℕ) :
+    (factorialIndex R N : R[X]).natDegree = N * (N + 1) / 2 := by
+  rw [coe_factorialIndex]
+  rcases neg_one_pow_eq_or R[X] N with h | h <;> simp [h, natDegree_factorialPoly]
 
 /-- `(-1) ^ 2 P_2 = Φ₁² Φ₂`: the index `factorialIndex R 2` factors into the cyclotomic polynomials
 of its orders. -/

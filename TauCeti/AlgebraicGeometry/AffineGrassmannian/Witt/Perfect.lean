@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import TauCeti.Algebra.Category.Ring.Perfect
+public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FunctorOfLattices
+public import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
@@ -24,6 +27,10 @@ Scholze.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor p n`: the functor of `W(A)`-lattices in
   `W(A)[1/p]ⁿ` on perfect rings with `p = 0`.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor_map_apply`: ring maps act by base change.
+* `TauCeti.AffineGrassmannian.determinantWittLatticeSubfunctor p n N`: the lattices of determinant
+  `p ^ N`.
+
+Over the zero ring there is exactly one lattice, by an instance of `Unique`.
 
 ## References
 
@@ -69,5 +76,38 @@ theorem perfectWittLatticeFunctor_map_apply {n : ℕ}
     (perfectWittLatticeFunctor p n).map f Λ =
       Λ.awayNatCastBaseChange (WittVector.map f.hom.hom) :=
   (rfl)
+
+variable (p) (n N : ℕ) in
+/-- The subfunctor of the Witt vector lattices of determinant `p ^ N`: the functor of points of the
+bounded piece of type `(N, 0, …, 0)` of the Witt vector affine Grassmannian of `GL_n`. -/
+noncomputable def determinantWittLatticeSubfunctor :
+    Subfunctor (perfectWittLatticeFunctor.{u} p n) where
+  obj A := {Λ : ProjectiveLattice (WittVector p A.obj)
+      (Localization.Away (p : WittVector p A.obj))
+      (Fin n → Localization.Away (p : WittVector p A.obj)) |
+    Λ.HasDeterminant ((p : WittVector p A.obj) ^ N)}
+  map f Λ hΛ := by
+    simpa using ProjectiveLattice.HasDeterminant.awayNatCastBaseChange (WittVector.map f.hom.hom) hΛ
+
+variable {n N : ℕ} in
+/-- A lattice lies in the subfunctor of determinant `p ^ N` exactly when it has determinant
+`p ^ N`. -/
+@[simp]
+theorem mem_determinantWittLatticeSubfunctor {A : (isPerfectFpAlgebra.{u} p).FullSubcategory}
+    {Λ : ProjectiveLattice (WittVector p A.obj) (Localization.Away (p : WittVector p A.obj))
+      (Fin n → Localization.Away (p : WittVector p A.obj))} :
+    Λ ∈ (determinantWittLatticeSubfunctor p n N).obj A ↔
+      Λ.HasDeterminant ((p : WittVector p A.obj) ^ N) :=
+  Iff.rfl
+
+/-- Over the zero ring there is exactly one lattice. -/
+noncomputable instance (n : ℕ) (A : (isPerfectFpAlgebra.{u} p).FullSubcategory)
+    [Subsingleton A.obj] : Unique ((perfectWittLatticeFunctor p n).obj A) :=
+  have : Subsingleton (Localization.Away (p : WittVector p A.obj)) :=
+    Module.subsingleton (WittVector p A.obj) _
+  -- By definition, the functor sends `A` to the lattices in the zero module over `W(A)`.
+  inferInstanceAs (Unique (ProjectiveLattice (WittVector p A.obj)
+    (Localization.Away (p : WittVector p A.obj))
+    (Fin n → Localization.Away (p : WittVector p A.obj))))
 
 end TauCeti.AffineGrassmannian

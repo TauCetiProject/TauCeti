@@ -49,10 +49,10 @@ theorem solvableRadicalDefiningIdeal_tensorProduct_eq_augmentation
   -- Project the candidate subgroup to each factor and use triviality of their radicals.
   have hIH : I.comap (toBialgHom (includeLeft H K)) = HopfIdeal.augmentation k H :=
     (solvableRadicalDefiningIdeal_eq_augmentation_iff H).mp hH _
-      (hI.comap_of_injective (includeLeft H K).hom (includeLeft_injective H K))
+      (hI.comap_of_injective (includeLeft H K).hom Bialgebra.TensorProduct.includeLeft_injective)
   have hIK : I.comap (toBialgHom (includeRight H K)) = HopfIdeal.augmentation k K :=
     (solvableRadicalDefiningIdeal_eq_augmentation_iff K).mp hK _
-      (hI.comap_of_injective (includeRight H K).hom (includeRight_injective H K))
+      (hI.comap_of_injective (includeRight H K).hom Bialgebra.TensorProduct.includeRight_injective)
   exact I.eq_augmentation_of_comap_includeLeft_of_comap_includeRight hIH hIK
 
 end TauCeti.FiniteTypeCommHopfAlgCat

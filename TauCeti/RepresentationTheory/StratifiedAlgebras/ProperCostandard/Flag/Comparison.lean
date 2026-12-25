@@ -34,16 +34,8 @@ namespace HasDivisionStandardEnds
 /-- The ordinary and proper costandard factor classes agree on every set of labels. -/
 theorem properCostandardObjects_eq_costandardObjects (hd : HasDivisionStandardEnds D)
     (hι : ∀ k, IsEssentialMono (ι k)) (s : Set I) :
-    properCostandardObjects ι s = costandardObjects E s := by
-  funext M
-  apply propext
-  rw [properCostandardObjects, costandardObjects, ObjectProperty.ofObjOn_iff,
-    ObjectProperty.ofObjOn_iff]
-  constructor
-  · rintro ⟨j, hj, ⟨e⟩⟩
-    exact ⟨j, hj, ⟨e ≪≫ hd.properCostandardIsoCostandard hι j⟩⟩
-  · rintro ⟨j, hj, ⟨e⟩⟩
-    exact ⟨j, hj, ⟨e ≪≫ (hd.properCostandardIsoCostandard hι j).symm⟩⟩
+    properCostandardObjects ι s = costandardObjects E s :=
+  ObjectProperty.ofObjOn_congr fun j _ ↦ ⟨hd.properCostandardIsoCostandard hι j⟩
 
 end HasDivisionStandardEnds
 

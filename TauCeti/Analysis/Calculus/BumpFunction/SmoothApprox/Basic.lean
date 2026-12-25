@@ -25,6 +25,8 @@ its points by the same Lipschitz constant, and by the smaller Lipschitz constant
 `LipschitzOnWith.exists_seq_contDiff_tendstoUniformlyOn`).
 `LipschitzWith.exists_seq_contDiff_lipschitzWith_tendsto` gives a pointwise approximation sequence
 of bounded smooth real functions with the same Lipschitz constant and a common bound `|f| + 1`.
+`Metric.exists_contDiff_lipschitzWith_sub_le_of_le_dist` separates two sets at distance at least `d`
+by a smooth `1`-Lipschitz function: it is at least `d - ε` on one and at most `ε` on the other.
 
 The construction combines Mathlib's McShane extension and normalized smooth bumps with
 `LipschitzWith.normed_convolution`. Derivative bounds follow directly from Mathlib's
@@ -169,6 +171,32 @@ theorem LipschitzOnWith.exists_contDiff_lipschitzWith_mem_Icc_dist_lt {f : E →
   · intro x hx
     rw [heq hx]
     exact herr x
+
+/-- Two sets `s` and `t` at distance at least `d` are separated by a smooth `1`-Lipschitz function
+with values in `[0, max d 0]` that is at least `d - ε` on `s` and at most `ε` on `t`. -/
+theorem Metric.exists_contDiff_lipschitzWith_sub_le_of_le_dist {s t : Set E} {d : ℝ}
+    (hst : ∀ x ∈ s, ∀ y ∈ t, d ≤ dist x y) {ε : ℝ} (hε : 0 < ε) :
+    ∃ φ : E → ℝ, ContDiff ℝ ∞ φ ∧ LipschitzWith 1 φ ∧ (∀ x, φ x ∈ Icc 0 (max d 0)) ∧
+      (∀ x ∈ s, d - ε ≤ φ x) ∧ ∀ x ∈ t, φ x ≤ ε := by
+  rcases t.eq_empty_or_nonempty with rfl | ht
+  · exact ⟨fun _ ↦ max d 0, contDiff_const, LipschitzWith.const' _,
+      fun _ ↦ right_mem_Icc.2 (le_max_right d 0), fun _ _ ↦ by linarith [le_max_left d 0],
+      fun _ hx ↦ absurd hx (notMem_empty _)⟩
+  -- Approximate the truncated distance `min (max d 0) (infDist · t)`.
+  obtain ⟨φ, hφ, hφL, hφI, hφε⟩ :=
+    (((lipschitz_infDist_pt t).const_min (max d 0)).lipschitzOnWith
+      (s := univ)).exists_contDiff_lipschitzWith_mem_Icc_dist_lt (le_max_right d 0)
+      (fun x _ ↦ ⟨le_min (le_max_right d 0) infDist_nonneg, min_le_left _ _⟩) hε
+  simp only [mem_univ, Real.dist_eq, abs_lt, forall_const] at hφε
+  refine ⟨φ, hφ, hφL, hφI, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · have hd : max d 0 ≤ infDist x t :=
+      (le_infDist ht).2 fun y hy ↦ max_le (hst x hx y hy) dist_nonneg
+    have := (hφε x).1
+    rw [min_eq_left hd] at this
+    linarith [le_max_left d 0]
+  · have := (hφε x).2
+    rw [infDist_zero_of_mem hx, min_eq_right (le_max_right d 0)] at this
+    linarith
 
 /-- A `K`-Lipschitz function is the pointwise limit of smooth functions `g n` with values in
 `[-n, n]`, Lipschitz constant `K`, and `|g n| ≤ |f| + 1`. -/

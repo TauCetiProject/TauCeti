@@ -135,7 +135,7 @@ include hm
 
 private theorem summable_sigma_sq :
     Summable fun q : Σ i, Fin (m i) ↦ ‖a q.1‖ ^ 2 :=
-  (TauCeti.summable_sigma_fin_iff (fun i ↦ sq_nonneg ‖a i‖) m).mpr hm
+  (TauCeti.summable_sigma_fin_iff m).mpr hm
 
 private theorem summable_mul_div_pow_inv :
     ∀ R : ℝ, 0 < R → Summable fun i ↦ (m i : ℝ) * (R / ‖(a i)⁻¹‖) ^ (1 + 1) := by

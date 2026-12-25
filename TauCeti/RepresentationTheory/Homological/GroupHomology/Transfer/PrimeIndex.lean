@@ -5,10 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.Hall
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.ReducedSchurMultiplier
-import TauCeti.RepresentationTheory.Homological.GroupHomology.InfiniteCyclic
-import TauCeti.RepresentationTheory.Homological.GroupHomology.Finiteness
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.IndexTwo
 import Mathlib.GroupTheory.Schreier
 import TauCeti.GroupTheory.Index.Prime
 import Mathlib.GroupTheory.SchurZassenhaus
@@ -39,18 +36,6 @@ namespace Subgroup
 
 variable {G : Type} [Group G] (H : Subgroup G) {n : ℕ} [NeZero n]
 
-/-- The index of a cyclic subgroup kills positive even integral homology. -/
-theorem index_nsmul_groupHomology_eq_zero_of_isCyclic (C : Subgroup G)
-    [IsCyclic C] (hn : Even n) (x : groupHomology (Rep.trivial ℤ G ℤ) n) :
-    C.index • x = 0 := by
-  by_cases h : C.index = 0
-  · rw [h, zero_nsmul]
-  have : C.FiniteIndex := ⟨h⟩
-  apply index_nsmul_eq_zero_of_transfer_eq_zero
-  -- Restricting the trivial representation gives the trivial representation on C.
-  exact (subsingleton_groupHomology_trivial_int_of_isCyclic_of_even
-    (G := C) n hn).elim _ _
-
 /-- Positive even integral homology has order coprime to every number coprime
 to the index of a cyclic subgroup. -/
 theorem coprime_card_groupHomology_of_isCyclic [Finite G] (C : Subgroup G) [IsCyclic C]
@@ -58,26 +43,24 @@ theorem coprime_card_groupHomology_of_isCyclic [Finite G] (C : Subgroup G) [IsCy
     Nat.Coprime (Nat.card (groupHomology (Rep.trivial ℤ G ℤ) n)) m := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   exact (hc.pow_left _).coprime_dvd_left
-    (card_dvd_exponent_nsmul_rank' _ (C.index_nsmul_groupHomology_eq_zero_of_isCyclic hn))
+    (card_dvd_exponent_nsmul_rank' _ (C.index_nsmul_eq_zero_of_isCyclic hn))
 
 /-- Reduction by elements killed by an exponent coprime to a cyclic subgroup's index
 imposes no relations on the integral Schur multiplier. -/
 theorem commutatorSpan_eq_bot_of_isCyclic (C : Subgroup G) [IsCyclic C]
     {m : ℕ} (hc : Nat.Coprime C.index m) {c : Set G} (h : ∀ x ∈ c, x ^ m = 1) :
     commutatorSpan ℤ c = ⊥ := by
-  refine eq_bot_iff.mpr (commutatorSpan_le.mpr fun x hx y hxy ↦ ?_)
-  rw [Submodule.mem_bot]
-  exact (nsmul_eq_zero_iff_of_coprime hc).mp
-    ⟨C.index_nsmul_groupHomology_eq_zero_of_isCyclic even_two _,
-      nsmul_homologicalCommutator_eq_zero_of_pow_eq_one_left hxy (h x hx)⟩
+  exact commutatorSpan_eq_bot_of_coprime hc.symm h
+    (C.index_nsmul_eq_zero_of_isCyclic (n := 1) even_two)
 
 /-- The order of a subgroup of prime index kills positive even integral homology.
 The subgroup need not be normal. -/
 theorem card_nsmul_groupHomology_eq_zero_of_index_prime (hp : H.index.Prime) (hn : Even n)
     (x : groupHomology (Rep.trivial ℤ G ℤ) n) : Nat.card H • x = 0 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   obtain ⟨C, hC, hi⟩ := H.exists_cyclic_of_index_prime hp
   rw [← hi]
-  exact C.index_nsmul_groupHomology_eq_zero_of_isCyclic hn x
+  exact C.index_nsmul_eq_zero_of_isCyclic hn x
 
 /-- The index of a Hall subgroup of prime index does not divide the order of positive
 even integral homology. In particular an odd-order subgroup of index two gives an
@@ -105,25 +88,37 @@ section Normal
 
 variable [H.Normal] [IsCyclic (G ⧸ H)]
 
+/-- Inclusion of a normal Hall subgroup with cyclic quotient is surjective on
+positive even integral homology. -/
+theorem range_groupHomology_map_subtype_eq_top_of_isCyclicQuotient
+    (hc : Nat.Coprime (Nat.card H) H.index) (hn : Even n) :
+    LinearMap.range (groupHomology.map (B := Rep.trivial ℤ G ℤ) H.subtype
+      (𝟙 (Rep.res H.subtype (Rep.trivial ℤ G ℤ))) n).hom = ⊤ := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+  obtain ⟨K, hK⟩ := exists_right_complement'_of_coprime hc
+  have : IsCyclic K := isCyclic_of_surjective _ hK.symm.QuotientMulEquiv.surjective
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  apply (H.mem_range_groupHomology_map_subtype_iff_exists_pow_nsmul_eq_zero hc).mpr
+  refine ⟨1, ?_⟩
+  rw [pow_one, ← hK.index_eq_card]
+  exact K.index_nsmul_eq_zero_of_isCyclic hn x
+
 /-- Corestriction identifies the conjugation coinvariants of a normal Hall subgroup
 with cyclic quotient with the full ambient integral homology in every positive even degree. -/
 noncomputable def coresCoinvariantsEquivOfIsCyclicQuotient
     (hc : Nat.Coprime (Nat.card H) H.index) (hn : Even n) :
-    Representation.Coinvariants (conjNormalRepresentation H (Rep.trivial ℤ G ℤ) n) ≃+
+    Representation.Coinvariants (conjNormalRepresentation H (Rep.trivial ℤ G ℤ) n) ≃ₗ[ℤ]
       groupHomology (Rep.trivial ℤ G ℤ) n := by
-  refine AddEquiv.ofBijective
-    (coresCoinvariants H (Rep.trivial ℤ G ℤ) n).toAddMonoidHom ?_
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
-  refine ⟨coresCoinvariants_injective H _ hc m, ?_⟩
-  obtain ⟨K, hK⟩ := exists_right_complement'_of_coprime hc
-  have : IsCyclic K := isCyclic_of_surjective _ hK.symm.QuotientMulEquiv.surjective
-  intro x
-  have hx := (H.mem_range_groupHomology_map_subtype_iff_exists_pow_nsmul_eq_zero
-    (A := Rep.trivial ℤ G ℤ) (x := x) (n := m) hc).mpr
-      ⟨1, by
-        rw [pow_one, ← hK.index_eq_card]
-        exact K.index_nsmul_groupHomology_eq_zero_of_isCyclic hn x⟩
-  exact (range_coresCoinvariants H (Rep.trivial ℤ G ℤ) (m + 1)).ge hx
+  cases n with
+  | zero => exact (NeZero.ne 0 rfl).elim
+  | succ m =>
+    -- Coinvariants inherit a quotient module in the Hall equivalence, while the
+    -- statement uses the canonical integer action of the additive group.
+    letI := Representation.Coinvariants.instModule
+      (conjNormalRepresentation H (Rep.trivial ℤ G ℤ) (m + 1))
+    exact ((coresCoinvariantsEquivRange H (Rep.trivial ℤ G ℤ) hc m).trans
+      (LinearEquiv.ofTop _ (H.range_groupHomology_map_subtype_eq_top_of_isCyclicQuotient hc hn)))
+      |>.toAddEquiv.toIntLinearEquiv
 
 /-- The comparison takes a coinvariant class to its inclusion-induced image. -/
 @[simp]
@@ -133,8 +128,10 @@ theorem coresCoinvariantsEquivOfIsCyclicQuotient_mk
     H.coresCoinvariantsEquivOfIsCyclicQuotient hc hn (Representation.Coinvariants.mk _ z) =
       groupHomology.map (B := Rep.trivial ℤ G ℤ) H.subtype
         (𝟙 (Rep.res H.subtype (Rep.trivial ℤ G ℤ))) n z := by
-  -- AddEquiv.ofBijective acts by corestriction, and restriction preserves trivial coefficients.
-  exact coresCoinvariants_mk H (Rep.trivial ℤ G ℤ) n z
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+  -- The change of integer action leaves the underlying function unchanged, ofTop
+  -- projects the range element, and restriction preserves trivial coefficients.
+  exact coe_coresCoinvariantsEquivRange_mk H (Rep.trivial ℤ G ℤ) hc m z
 
 /-- Under the inverse comparison the image of a class by inclusion becomes its
 coinvariant class. -/
@@ -146,7 +143,7 @@ theorem coresCoinvariantsEquivOfIsCyclicQuotient_symm_map
       (groupHomology.map (B := Rep.trivial ℤ G ℤ) H.subtype
         (𝟙 (Rep.res H.subtype (Rep.trivial ℤ G ℤ))) n z) =
       Representation.Coinvariants.mk _ z := by
-  exact (AddEquiv.symm_apply_eq _).mpr
+  exact (LinearEquiv.symm_apply_eq _).mpr
     (H.coresCoinvariantsEquivOfIsCyclicQuotient_mk hc hn z).symm
 
 end Normal
