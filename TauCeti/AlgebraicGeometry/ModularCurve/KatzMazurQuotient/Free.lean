@@ -24,13 +24,15 @@ For `X = (E/S)`, the group `H` acts on the scheme `𝒫_{E/S}`, affine over `S`,
 groups, so `𝒫_{E/S} ⟶ 𝒫_{E/S}/H` is a finite étale `H`-torsor and its formation commutes with base
 change (`InvariantQuotient.isPullback_map_of_forall_inertia_eq_bot`). Hence the schemes `𝒫_{E/S}/H`
 form a cartesian family over `Ell/B`, and `𝒫/H` is the moduli problem of its sections
-(`ModuliProblem.sections`). By construction it is represented over `X` by `𝒫_{E/S}/H`, for every `X`
+(`ModuliProblem.ofCartesianFamily`). By construction it is represented over `X` by `𝒫_{E/S}/H`, for every `X`
 and not only for those representing a rigidifying problem. No hypothesis on `B` or on the order of
 `H` is needed, and no rigidifying moduli problem is used.
 
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.freeQuotient hD hρ`: the quotient `𝒫/H`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.freeQuotientEquiv hD hρ X`: its elements over `(E/S)`
+  are the sections of `𝒫_{E/S}/H ⟶ S`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.freeQuotientRelRepData hD hρ`: its representing schemes
   `𝒫_{E/S}/H`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.freeQuotientπ hD hρ`: the projection `𝒫 ⟶ 𝒫/H`.
@@ -50,7 +52,9 @@ and not only for those representing a rigidifying problem. No hypothesis on `B` 
 * `𝒫/H` is affine over `Ell/B`, and inherits from `𝒫` the properties of being locally of finite
   type, locally of finite presentation, étale, finite, or surjective over `Ell/B`
   (`TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_freeQuotientRelRepData`, and similarly
-  for the others).
+  for the others), or any property of affine morphisms which descends along étale surjections of the
+  source
+  (`TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_freeQuotientRelRepData_of_descends`).
 
 ## References
 
@@ -72,7 +76,7 @@ variable {B : Scheme.{u}} {P : ModuliProblem B} {H : Type w} [Group H]
 include hD in
 /-- If `𝒫` is affine over `Ell/B`, its representing schemes are covered by affine opens invariant
 under an action on `𝒫`. -/
-theorem HasProperty.hasInvariantAffineCover (X : EllObj B) :
+theorem HasProperty.hasInvariantAffineCover_of_isAffineHom (X : EllObj B) :
     InvariantQuotient.HasInvariantAffineCover (D.schemeAction ρ X) :=
   have := D.hasProperty_iff.mp hD X
   InvariantQuotient.hasInvariantAffineCover_of_isAffineHom (D.rep X).hom
@@ -85,7 +89,7 @@ variable [Finite H]
 @[expose, simps]
 noncomputable def quotientFunctor : EllObj B ⥤ Scheme.{u} where
   obj X := InvariantQuotient.quotient (D.schemeAction ρ X)
-  map {X Y} f := InvariantQuotient.map (D.schemeAction ρ X) (hD.hasInvariantAffineCover ρ Y)
+  map {X Y} f := InvariantQuotient.map (D.schemeAction ρ X) (hD.hasInvariantAffineCover_of_isAffineHom ρ Y)
     (D.repBaseChange f) (D.schemeAction_asIso_hom_comp_repBaseChange ρ · f)
   map_id X := by
     simp only [repBaseChange_id]
@@ -99,6 +103,13 @@ noncomputable def quotientToBase (X : EllObj B) :
     InvariantQuotient.quotient (D.schemeAction ρ X) ⟶ X.base :=
   InvariantQuotient.desc _ (D.rep X).hom (D.schemeAction_asIso_hom_comp_hom ρ X)
 
+/-- The structure morphism `𝒫_{E/S}/H ⟶ S` is induced by the one of `𝒫_{E/S}`. -/
+@[reassoc (attr := simp)]
+theorem projection_quotientToBase (X : EllObj B) :
+    InvariantQuotient.projection _ (hD.hasInvariantAffineCover_of_isAffineHom ρ X) ≫
+      D.quotientToBase ρ X = (D.rep X).hom :=
+  InvariantQuotient.projection_desc _ _ _
+
 variable {ρ} (hρ : ActsFreely ρ)
 
 include hρ in
@@ -107,8 +118,16 @@ theorem isPullback_quotientFunctor_map ⦃X Y : EllObj B⦄ (f : X ⟶ Y) :
     IsPullback ((quotientFunctor ρ hD).map f) (D.quotientToBase ρ X) (D.quotientToBase ρ Y)
       f.base :=
   InvariantQuotient.isPullback_map_of_forall_inertia_eq_bot
-    (hD.hasInvariantAffineCover ρ Y) (hρ.inertia_schemeAction_eq_bot D Y)
+    (hD.hasInvariantAffineCover_of_isAffineHom ρ Y) (hρ.inertia_schemeAction_eq_bot D Y)
     (D.isPullback_repBaseChange f) _ _ _
+
+include hρ in
+/-- The morphisms of quotients induced by arrows of `Ell/B` are compatible with the structure
+morphisms. -/
+@[reassoc]
+theorem quotientFunctor_map_quotientToBase {X Y : EllObj B} (f : X ⟶ Y) :
+    (quotientFunctor ρ hD).map f ≫ D.quotientToBase ρ Y = D.quotientToBase ρ X ≫ f.base :=
+  (isPullback_quotientFunctor_map hD hρ f).w
 
 end TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData
 
@@ -122,50 +141,67 @@ variable {B : Scheme.{u}} {P : ModuliProblem B} {H : Type w} [Group H] [Finite H
 /-- The **quotient `𝒫/H`** of a relatively representable moduli problem `𝒫`, affine over `Ell/B`, by
 a free action of a finite group `H`: the moduli problem of sections of the quotients `𝒫_{E/S}/H` of
 the representing schemes of `𝒫`. -/
-@[expose]
 noncomputable def freeQuotient : ModuliProblem B :=
-  sections (isPullback_quotientFunctor_map hD hρ)
+  ofCartesianFamily (isPullback_quotientFunctor_map hD hρ)
+
+/-- The elements of `𝒫/H` over `X = (E/S)` are the sections of `𝒫_{E/S}/H ⟶ S`. -/
+noncomputable def freeQuotientEquiv (X : EllObj B) :
+    (freeQuotient hD hρ).obj (op X) ≃
+      {s : X.base ⟶ (quotientFunctor ρ hD).obj X // s ≫ D.quotientToBase ρ X = 𝟙 X.base} :=
+  ofCartesianFamilyEquiv (isPullback_quotientFunctor_map hD hρ) X
+
+/-- The pull-back of a section `s` of `𝒫_{E/S}/H ⟶ S` along `f : (E'/S') ⟶ (E/S)` is the section of
+`𝒫_{E'/S'}/H ⟶ S'` whose composite with `𝒫_{E'/S'}/H ⟶ 𝒫_{E/S}/H` is `f.base ≫ s`. -/
+@[reassoc (attr := simp)]
+theorem freeQuotientEquiv_map_comp_map {X Y : EllObj B} (f : X ⟶ Y)
+    (s : (freeQuotient hD hρ).obj (op Y)) :
+    (freeQuotientEquiv hD hρ X ((freeQuotient hD hρ).map f.op s)).val ≫
+      (quotientFunctor ρ hD).map f = f.base ≫ (freeQuotientEquiv hD hρ Y s).val :=
+  ofCartesianFamilyEquiv_map_comp_map (isPullback_quotientFunctor_map hD hρ) f s
+
+/-- The scheme `𝒫_{E/S}/H` represents the fibre of `𝒫/H` over `X = (E/S)`. -/
+noncomputable def freeQuotientRepresentableBy (X : EllObj B) :
+    ((freeQuotient hD hρ).fibre X).RepresentableBy (Over.mk (D.quotientToBase ρ X)) :=
+  ofCartesianFamilyRepresentableBy (isPullback_quotientFunctor_map hD hρ) X
 
 /-- The quotient `𝒫/H` is **relatively representable**, by the quotients `𝒫_{E/S}/H`. -/
-@[expose]
-noncomputable def freeQuotientRelRepData : (freeQuotient hD hρ).RelRepData :=
-  sectionsRelRepData (isPullback_quotientFunctor_map hD hρ)
-
-/-- The representing scheme of `𝒫/H` over `(E/S)` is `𝒫_{E/S}/H`. -/
-@[simp]
-theorem freeQuotientRelRepData_rep (X : EllObj B) :
-    (freeQuotientRelRepData hD hρ).rep X = Over.mk (D.quotientToBase ρ X) :=
-  rfl
+-- Exposed because the statements below, such as `mapRep_freeQuotientπ_left`, identify the scheme
+-- underlying `rep X` with `𝒫_{E/S}/H`.
+@[expose, simps rep]
+noncomputable def freeQuotientRelRepData : (freeQuotient hD hρ).RelRepData where
+  rep X := Over.mk (D.quotientToBase ρ X)
+  representableBy X := freeQuotientRepresentableBy hD hρ X
 
 /-- The morphism of representing schemes of `𝒫/H` induced by an arrow of `Ell/B` is the one induced
 on the quotients. -/
 @[simp]
 theorem freeQuotientRelRepData_repBaseChange {X Y : EllObj B} (f : X ⟶ Y) :
     (freeQuotientRelRepData hD hρ).repBaseChange f = (quotientFunctor ρ hD).map f :=
-  sectionsRelRepData_repBaseChange _ f
+  ofCartesianFamilyRelRepData_repBaseChange (isPullback_quotientFunctor_map hD hρ) f
 
 /-- The **projection** `𝒫 ⟶ 𝒫/H`, given on representing schemes by the quotient projections
 `𝒫_{E/S} ⟶ 𝒫_{E/S}/H` (`mapRep_freeQuotientπ_left`). -/
 noncomputable def freeQuotientπ : P ⟶ freeQuotient hD hρ :=
   homOfRep D (freeQuotientRelRepData hD hρ)
-    (fun X ↦ Over.homMk (InvariantQuotient.projection _ (hD.hasInvariantAffineCover ρ X))
-      (InvariantQuotient.projection_desc _ _ _))
+    (fun X ↦ Over.homMk (InvariantQuotient.projection _ (hD.hasInvariantAffineCover_of_isAffineHom ρ X))
+      (projection_quotientToBase ρ hD X))
     fun X Y f ↦ by
       rw [freeQuotientRelRepData_repBaseChange]
-      exact (InvariantQuotient.projection_map (hD.hasInvariantAffineCover ρ X) _ _ _).symm
+      exact (InvariantQuotient.projection_map (hD.hasInvariantAffineCover_of_isAffineHom ρ X) _ _ _).symm
 
 /-- The projection `𝒫 ⟶ 𝒫/H` induces the quotient projections of the representing schemes. -/
 @[simp]
 theorem mapRep_freeQuotientπ_left (X : EllObj B) :
     (D.mapRep (freeQuotientRelRepData hD hρ) (freeQuotientπ hD hρ) X).left =
-      InvariantQuotient.projection (D.schemeAction ρ X) (hD.hasInvariantAffineCover ρ X) := by
+      InvariantQuotient.projection (D.schemeAction ρ X) (hD.hasInvariantAffineCover_of_isAffineHom ρ X) := by
   rw [freeQuotientπ, mapRep_homOfRep]
+  -- the scheme underlying `(freeQuotientRelRepData hD hρ).rep X` is the quotient by definition
   rfl
 
 /-- **The quotient is computed on every representing scheme**: for every object `X = (E/S)` of
 `Ell/B`, the morphism `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` is the categorical quotient by `H` in schemes. -/
 theorem isCategoricalQuotient_mapRep_freeQuotientπ (X : EllObj B) :
-    Aut.IsCategoricalQuotient (D.schemeAction ρ X)
+    CategoryTheory.IsCategoricalQuotient (D.schemeAction ρ X)
       (D.mapRep (freeQuotientRelRepData hD hρ) (freeQuotientπ hD hρ) X).left := by
   rw [mapRep_freeQuotientπ_left]
   exact InvariantQuotient.isCategoricalQuotient_projection _
@@ -203,23 +239,19 @@ theorem existsUnique_freeQuotientπ_comp_eq {P'' : ModuliProblem B} (D'' : P''.R
       (D.schemeAction ρ X h).asIso.hom ≫ (D.mapRep D'' φ X).left = (D.mapRep D'' φ X).left := by
     rw [schemeAction_asIso_hom, ← Over.comp_left, mapRep_comp_mapRep, hφ]
   let η (X : EllObj B) : D'.rep X ⟶ D''.rep X :=
-    Over.homMk ((hq X).desc _ (hinv X)) (by
-      have := (hq X).epi
-      rw [← cancel_epi (D.mapRep D' (freeQuotientπ hD hρ) X).left,
-        Aut.IsCategoricalQuotient.comp_desc_assoc, Over.w, Over.w])
+    Over.homMk ((hq X).desc _ (hinv X))
+      ((hq X).hom_ext (by rw [(hq X).comp_desc_assoc, Over.w, Over.w]))
   have hη (X : EllObj B) : D.mapRep D' (freeQuotientπ hD hρ) X ≫ η X = D.mapRep D'' φ X :=
     Over.OverMorphism.ext ((hq X).comp_desc _ (hinv X))
   refine ⟨homOfRep D' D'' η fun X Y f ↦ ?_, ?_, fun ψ hψ ↦ ?_⟩
-  · have := (hq X).epi
-    rw [← cancel_epi (D.mapRep D' (freeQuotientπ hD hρ) X).left,
-      ← repBaseChange_mapRep_left_assoc, ← Over.comp_left, hη, repBaseChange_mapRep_left,
+  · refine (hq X).hom_ext ?_
+    rw [← repBaseChange_mapRep_left_assoc, ← Over.comp_left, hη, repBaseChange_mapRep_left,
       ← Category.assoc, ← Over.comp_left, hη]
   · refine hom_ext_mapRep (D := D) (D' := D'') fun X ↦ ?_
     rw [← mapRep_comp_mapRep (D' := D'), mapRep_homOfRep, hη]
   · refine hom_ext_mapRep (D := D') (D' := D'') fun X ↦ Over.OverMorphism.ext ?_
-    have := (hq X).epi
-    rw [mapRep_homOfRep, ← cancel_epi (D.mapRep D' (freeQuotientπ hD hρ) X).left,
-      ← Over.comp_left, ← Over.comp_left, mapRep_comp_mapRep, hψ, hη]
+    rw [mapRep_homOfRep]
+    exact (hq X).eq_desc _ (by rw [← Over.comp_left, mapRep_comp_mapRep, hψ])
 
 /-! ### The projection is a torsor -/
 
@@ -241,8 +273,9 @@ theorem isFinite_mapRep_freeQuotientπ_left (X : EllObj B) :
 theorem surjective_mapRep_freeQuotientπ_left (X : EllObj B) :
     Surjective (D.mapRep (freeQuotientRelRepData hD hρ) (freeQuotientπ hD hρ) X).left := by
   rw [mapRep_freeQuotientπ_left]
+  -- the target of the projection is the quotient by definition of `freeQuotientRelRepData`
   exact inferInstanceAs (Surjective
-    (InvariantQuotient.projection (D.schemeAction ρ X) (hD.hasInvariantAffineCover ρ X)))
+    (InvariantQuotient.projection (D.schemeAction ρ X) (hD.hasInvariantAffineCover_of_isAffineHom ρ X)))
 
 /-- **The projection to `𝒫/H` is an `H`-torsor**: for a free action, the identity and the action of
 `h` on the component of `h` exhibit `∐_h 𝒫_{E/S}` as the kernel pair of `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}`. -/
@@ -264,9 +297,10 @@ theorem hasProperty_isAffineHom_freeQuotientRelRepData :
     have := D.hasProperty_iff.mp hD X
     InvariantQuotient.isAffineHom_desc _ _
 
-/-- A property of affine morphisms which descends along étale surjections of the source passes from
-`𝒫` to `𝒫/H`. -/
-private theorem hasProperty_freeQuotientRelRepData {W : MorphismProperty Scheme.{u}}
+/-- **Properties of `𝒫` pass to `𝒫/H`** if they descend along étale surjections of the source: if an
+affine morphism `g` has the property `W` whenever `e ≫ g` has it for some étale surjective `e`, and
+`𝒫` has the property `W` over `Ell/B`, then so does `𝒫/H`. -/
+theorem hasProperty_freeQuotientRelRepData_of_descends {W : MorphismProperty Scheme.{u}}
     (hW : ∀ ⦃T Z S : Scheme.{u}⦄ (e : T ⟶ Z) (g : Z ⟶ S) [Etale e] [Surjective e] [IsAffineHom g],
       W (e ≫ g) → W g) (h : D.HasProperty W) :
     (freeQuotientRelRepData hD hρ).HasProperty W :=
@@ -282,31 +316,31 @@ private theorem hasProperty_freeQuotientRelRepData {W : MorphismProperty Scheme.
 theorem hasProperty_locallyOfFiniteType_freeQuotientRelRepData
     (h : D.HasProperty @LocallyOfFiniteType) :
     (freeQuotientRelRepData hD hρ).HasProperty @LocallyOfFiniteType :=
-  hasProperty_freeQuotientRelRepData hD hρ (fun _ _ _ e g _ _ _ _ ↦ .of_comp_surjective e g) h
+  hasProperty_freeQuotientRelRepData_of_descends hD hρ (fun _ _ _ e g _ _ _ _ ↦ .of_comp_surjective e g) h
 
 /-- If `𝒫` is locally of finite presentation over `Ell/B`, so is `𝒫/H`. -/
 theorem hasProperty_locallyOfFinitePresentation_freeQuotientRelRepData
     (h : D.HasProperty @LocallyOfFinitePresentation) :
     (freeQuotientRelRepData hD hρ).HasProperty @LocallyOfFinitePresentation :=
-  hasProperty_freeQuotientRelRepData hD hρ (fun _ _ _ e g _ _ _ _ ↦ .of_comp_surjective e g) h
+  hasProperty_freeQuotientRelRepData_of_descends hD hρ (fun _ _ _ e g _ _ _ _ ↦ .of_comp_surjective e g) h
 
 /-- If `𝒫` is étale over `Ell/B`, so is `𝒫/H`. -/
 theorem hasProperty_etale_freeQuotientRelRepData (h : D.HasProperty @Etale) :
     (freeQuotientRelRepData hD hρ).HasProperty @Etale :=
-  hasProperty_freeQuotientRelRepData hD hρ (fun _ _ _ e g _ _ _ _ ↦
+  hasProperty_freeQuotientRelRepData_of_descends hD hρ (fun _ _ _ e g _ _ _ _ ↦
     have : LocallyOfFinitePresentation g := .of_comp_surjective e g
     .of_comp_surjective e g) h
 
 /-- If `𝒫` is finite over `Ell/B`, so is `𝒫/H`. -/
 theorem hasProperty_isFinite_freeQuotientRelRepData (h : D.HasProperty @IsFinite) :
     (freeQuotientRelRepData hD hρ).HasProperty @IsFinite :=
-  hasProperty_freeQuotientRelRepData hD hρ (fun _ _ _ e g _ _ _ _ ↦
+  hasProperty_freeQuotientRelRepData_of_descends hD hρ (fun _ _ _ e g _ _ _ _ ↦
     have : LocallyOfFiniteType g := .of_comp_surjective e g
     .of_surjective_of_isIntegralHom_comp e g) h
 
 /-- If `𝒫` is surjective over `Ell/B`, so is `𝒫/H`. -/
 theorem hasProperty_surjective_freeQuotientRelRepData (h : D.HasProperty @Surjective) :
     (freeQuotientRelRepData hD hρ).HasProperty @Surjective :=
-  hasProperty_freeQuotientRelRepData hD hρ (fun _ _ _ e g _ _ _ _ ↦ .of_comp e g) h
+  hasProperty_freeQuotientRelRepData_of_descends hD hρ (fun _ _ _ e g _ _ _ _ ↦ .of_comp e g) h
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

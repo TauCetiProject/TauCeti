@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Simultaneous.Basic
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Functoriality of representing schemes
@@ -113,6 +114,8 @@ classified by `t`. -/
 theorem map_baseChangeFunctor_map_universal {T : Over X.base} (t : T ⟶ D.rep X) :
     P.map (X.baseChangeFunctor.map t).op (D.universal X) = (D.representableBy X).homEquiv t := by
   rw [(D.representableBy X).homEquiv_eq, representableBy_homEquiv_id, fibre_map]
+  -- both sides are now the same, up to the types of values of the fibre, which are those of the
+  -- moduli problem by definition of `fibre`
   rfl
 
 /-! ### Functoriality in the object of `Ell/B` -/
@@ -215,22 +218,22 @@ variable {D D'}
 `φ : 𝒫 ⟶ 𝒫'` of moduli problems. On points it is `φ` (`homEquiv_comp_mapRep`). -/
 noncomputable def mapRep (D : P.RelRepData) (D' : P'.RelRepData) (φ : P ⟶ P') (X : EllObj B) :
     D.rep X ⟶ D'.rep X :=
-  (D'.representableBy X).homEquiv.symm (φ.app _ (D.universal X))
+  (D.representableBy X).homOfNatTrans (D'.representableBy X) (fibreMap φ X)
 
 /-- The morphism `mapRep φ` classifies the image under `φ` of the universal structure. -/
 @[simp]
 theorem homEquiv_mapRep (φ : P ⟶ P') (X : EllObj B) :
-    (D'.representableBy X).homEquiv (mapRep D D' φ X) = φ.app _ (D.universal X) :=
-  Equiv.apply_symm_apply _ _
+    (D'.representableBy X).homEquiv (mapRep D D' φ X) = φ.app _ (D.universal X) := by
+  rw [mapRep, Functor.RepresentableBy.homEquiv_homOfNatTrans, representableBy_homEquiv_id]
+  exact congr($(fibreMap_app φ X _) _)
 
 /-- Composing with `mapRep φ` applies `φ` to the structure classified by a point. -/
 @[simp]
 theorem homEquiv_comp_mapRep (φ : P ⟶ P') (X : EllObj B) {T : Over X.base} (t : T ⟶ D.rep X) :
     (D'.representableBy X).homEquiv (t ≫ mapRep D D' φ X) =
       φ.app (op (X.baseChangeFunctor.obj T)) ((D.representableBy X).homEquiv t) := by
-  rw [(D'.representableBy X).homEquiv_comp, homEquiv_mapRep, (D.representableBy X).homEquiv_eq,
-    representableBy_homEquiv_id]
-  exact (NatTrans.naturality_apply φ (X.baseChangeFunctor.map t).op _).symm
+  rw [mapRep, Functor.RepresentableBy.homEquiv_comp_homOfNatTrans]
+  exact congr($(fibreMap_app φ X _) _)
 
 /-- Base change along `mapRep φ` pulls the universal `𝒫'`-structure back to the image under `φ` of
 the universal `𝒫`-structure. -/
@@ -241,17 +244,15 @@ theorem map_baseChangeFunctor_map_mapRep (φ : P ⟶ P') (X : EllObj B) :
 
 /-- The identity of `𝒫` induces the identity of the representing schemes. -/
 @[simp]
-theorem mapRep_id (X : EllObj B) : mapRep D D (𝟙 P) X = 𝟙 _ :=
-  (D.representableBy X).homEquiv.injective (by
-    rw [homEquiv_mapRep, representableBy_homEquiv_id, NatTrans.id_app]; rfl)
+theorem mapRep_id (X : EllObj B) : mapRep D D (𝟙 P) X = 𝟙 _ := by
+  rw [mapRep, fibreMap_id, Functor.RepresentableBy.homOfNatTrans_id]
 
 /-- The morphisms of representing schemes induced by `φ` and `ψ` compose to the one induced by
 `φ ≫ ψ`. -/
 @[reassoc (attr := simp)]
 theorem mapRep_comp_mapRep (φ : P ⟶ P') (ψ : P' ⟶ P'') (X : EllObj B) :
-    mapRep D D' φ X ≫ mapRep D' D'' ψ X = mapRep D D'' (φ ≫ ψ) X :=
-  (D''.representableBy X).homEquiv.injective (by
-    rw [homEquiv_comp_mapRep, homEquiv_mapRep, homEquiv_mapRep, NatTrans.comp_app]; rfl)
+    mapRep D D' φ X ≫ mapRep D' D'' ψ X = mapRep D D'' (φ ≫ ψ) X := by
+  rw [mapRep, mapRep, mapRep, fibreMap_comp, Functor.RepresentableBy.homOfNatTrans_comp]
 
 /-- The arrow classifying `α`, followed by the base change along `mapRep φ`, classifies `φ α`. -/
 theorem classify_comp_baseChangeFunctor_map_mapRep (φ : P ⟶ P') (g : Z ⟶ X) (α : P.obj (op Z)) :
@@ -338,6 +339,8 @@ theorem mapRep_homOfRep (η : ∀ X, D.rep X ⟶ D'.rep X)
         D.hom_ext_universal (by simp [p]) (by simp), Category.id_comp]
   rw [homEquiv_mapRep, homOfRep_app, ← map_baseChangeFunctor_map_universal, ← h]
   simp only [op_comp, Functor.map_comp_apply, map_universalMap_universal]
+  -- both sides are now the same, up to the types of values of the fibre, which are those of the
+  -- moduli problem by definition of `fibre`
   rfl
 
 /-- A morphism of moduli problems is the one given by the morphisms of representing schemes which it

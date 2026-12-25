@@ -523,7 +523,7 @@ lemma HasInvariantAffineCover.of_isPullback (hσ : HasInvariantAffineCover σ) {
       Scheme.Hom.comp_apply]
   have hOinv : O.IsInvariant σ := Scheme.Opens.isInvariant_iff.mpr fun b ↦ by
     ext y
-    change (σ b).asIso.hom y ∈ O ↔ y ∈ O
+    rw [SetLike.mem_coe, SetLike.mem_coe, Scheme.Hom.mem_preimage]
     rw [hO, hO, ← (Equiv.mulRight b).forall_congr_right (q := fun a ↦ ((σ a).asIso.hom ≫ π) y ∈ V)]
     simp [Aut.mul_asIso]
   -- Shrink an invariant affine open around `f x` to one lying over `V`.
@@ -869,7 +869,7 @@ theorem existsUnique_projection_comp_eq (hσ : HasInvariantAffineCover σ) (f : 
 
 /-- The quotient projection is a categorical quotient of `X` by `G` in the category of schemes. -/
 theorem isCategoricalQuotient_projection (hσ : HasInvariantAffineCover σ) :
-    Aut.IsCategoricalQuotient σ (projection σ hσ) where
+    CategoryTheory.IsCategoricalQuotient σ (projection σ hσ) where
   asIso_hom_comp := asIso_hom_projection hσ
   existsUnique_comp_eq _ f hf := existsUnique_projection_comp_eq hσ f hf
 

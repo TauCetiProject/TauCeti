@@ -100,6 +100,33 @@ variable {B : Scheme.{u}} (P Q : ModuliProblem B) {X Y : EllObj B}
 noncomputable def fibre (X : EllObj B) : (Over X.base)ᵒᵖ ⥤ Type (u + 1) :=
   X.baseChangeFunctor.op ⋙ P
 
+section FibreMap
+
+variable {P Q} {R : ModuliProblem B}
+
+/-- The morphism of fibres over `X = (E/S)` induced by a morphism `φ : 𝒫 ⟶ 𝒬` of moduli problems. On
+`𝒫(E_T/T)` it is `φ`. -/
+noncomputable def fibreMap (φ : P ⟶ Q) (X : EllObj B) : P.fibre X ⟶ Q.fibre X :=
+  Functor.whiskerLeft X.baseChangeFunctor.op φ
+
+@[simp]
+theorem fibreMap_app (φ : P ⟶ Q) (X : EllObj B) (T : Over X.base) :
+    (fibreMap φ X).app (op T) = φ.app (op (X.baseChangeFunctor.obj T)) :=
+  (rfl)
+
+/-- The identity induces the identity of the fibres. -/
+@[simp]
+theorem fibreMap_id (X : EllObj B) : fibreMap (𝟙 P) X = 𝟙 (P.fibre X) :=
+  (rfl)
+
+/-- The morphism of fibres induced by a composite is the composite. -/
+@[simp, reassoc]
+theorem fibreMap_comp (φ : P ⟶ Q) (ψ : Q ⟶ R) (X : EllObj B) :
+    fibreMap (φ ≫ ψ) X = fibreMap φ X ≫ fibreMap ψ X :=
+  (rfl)
+
+end FibreMap
+
 /-- **Base change of fibres along an arrow of `Ell/B`.** For an arrow `f : X ⟶ Y` of `Ell/B`
 over `f.base : S' ⟶ S`, the fibre of `𝒫` over `X` is the fibre of `𝒫` over `Y` restricted to
 schemes over `S'`, through `EllObj.baseChangeFunctorIso`. -/

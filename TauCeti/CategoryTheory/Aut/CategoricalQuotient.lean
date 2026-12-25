@@ -13,22 +13,31 @@ public import Mathlib.CategoryTheory.Endomorphism
 Let a group `G` act on an object `X` of a category `C` by automorphisms, `ρ : G →* Aut X`. A
 morphism `q : X ⟶ Y` is a *categorical quotient* of `X` by `G` when it is `G`-invariant and every
 `G`-invariant morphism out of `X` factors uniquely through `q`
-(`CategoryTheory.Aut.IsCategoricalQuotient`). Such a `q` is an epimorphism, and two categorical
-quotients of the same action differ by a unique isomorphism
-(`CategoryTheory.Aut.IsCategoricalQuotient.iso`).
+(`TauCeti.CategoryTheory.IsCategoricalQuotient`). Such a `q` is an epimorphism, and two categorical
+quotients of the same action are isomorphic, compatibly with the quotient morphisms
+(`TauCeti.CategoryTheory.IsCategoricalQuotient.iso`).
 
 ## Main definitions
 
-* `CategoryTheory.Aut.IsCategoricalQuotient ρ q`: `q` is a categorical quotient of the action `ρ`.
-* `CategoryTheory.Aut.IsCategoricalQuotient.desc`: the factorisation of an invariant morphism.
-* `CategoryTheory.Aut.IsCategoricalQuotient.iso`: uniqueness of categorical quotients.
+* `TauCeti.CategoryTheory.IsCategoricalQuotient ρ q`: `q` is a categorical quotient of the action
+  `ρ`.
+* `TauCeti.CategoryTheory.IsCategoricalQuotient.desc`: the factorisation of an invariant morphism.
+* `TauCeti.CategoryTheory.IsCategoricalQuotient.iso`: uniqueness of categorical quotients.
+
+## Main results
+
+* `TauCeti.CategoryTheory.IsCategoricalQuotient.hom_ext`,
+  `TauCeti.CategoryTheory.IsCategoricalQuotient.eq_desc`: a morphism out of the quotient is
+  determined by its composite with the quotient morphism.
 -/
 
 public section
 
+open CategoryTheory
+
 universe v u w
 
-namespace CategoryTheory.Aut
+namespace TauCeti.CategoryTheory
 
 variable {C : Type u} [Category.{v} C] {G : Type w} [Monoid G] {X Y Y' : C}
 
@@ -54,6 +63,11 @@ theorem epi : Epi q where
   left_cancellation _ b hab :=
     (h.existsUnique_comp_eq (q ≫ b) fun g ↦ h.asIso_hom_comp_assoc g b).unique hab rfl
 
+/-- Morphisms out of a categorical quotient are equal when their composites with the quotient
+morphism are. -/
+theorem hom_ext {Z : C} {a b : Y ⟶ Z} (hab : q ≫ a = q ≫ b) : a = b :=
+  h.epi.left_cancellation a b hab
+
 /-- The factorisation of an invariant morphism through a categorical quotient. -/
 noncomputable def desc {Z : C} (f : X ⟶ Z) (hf : ∀ g, (ρ g).asIso.hom ≫ f = f) : Y ⟶ Z :=
   (h.existsUnique_comp_eq f hf).choose
@@ -64,13 +78,18 @@ theorem comp_desc {Z : C} (f : X ⟶ Z) (hf : ∀ g, (ρ g).asIso.hom ≫ f = f)
     q ≫ h.desc f hf = f :=
   (h.existsUnique_comp_eq f hf).choose_spec.1
 
+/-- A morphism through which an invariant morphism factors is its factorisation `desc`. -/
+theorem eq_desc {Z : C} {f : X ⟶ Z} (hf : ∀ g, (ρ g).asIso.hom ≫ f = f) {f' : Y ⟶ Z}
+    (hf' : q ≫ f' = f) : f' = h.desc f hf :=
+  h.hom_ext (hf'.trans (h.comp_desc f hf).symm)
+
 /-- **Categorical quotients are unique**: two categorical quotients of the same action are
 isomorphic, compatibly with the quotient morphisms (`comp_iso_hom`, `comp_iso_inv`). -/
 noncomputable def iso {q' : X ⟶ Y'} (h' : IsCategoricalQuotient ρ q') : Y ≅ Y' where
   hom := h.desc q' h'.asIso_hom_comp
   inv := h'.desc q h.asIso_hom_comp
-  hom_inv_id := have := h.epi; by simp [← cancel_epi q]
-  inv_hom_id := have := h'.epi; by simp [← cancel_epi q']
+  hom_inv_id := h.hom_ext (by simp)
+  inv_hom_id := h'.hom_ext (by simp)
 
 /-- The comparison isomorphism carries the first quotient morphism to the second. -/
 @[reassoc (attr := simp)]
@@ -85,11 +104,9 @@ theorem comp_iso_inv {q' : X ⟶ Y'} (h' : IsCategoricalQuotient ρ q') : q' ≫
 /-- Composing a categorical quotient with an isomorphism gives a categorical quotient. -/
 theorem comp_iso (e : Y ≅ Y') : IsCategoricalQuotient ρ (q ≫ e.hom) where
   asIso_hom_comp g := h.asIso_hom_comp_assoc g e.hom
-  existsUnique_comp_eq Z f hf := by
-    have := h.epi
-    exact ⟨e.inv ≫ h.desc f hf, by simp, fun f' hf' ↦ by
-      simp [Iso.eq_inv_comp, ← cancel_epi q, ← hf']⟩
+  existsUnique_comp_eq Z f hf := ⟨e.inv ≫ h.desc f hf, by simp, fun f' hf' ↦
+    e.eq_inv_comp.mpr (h.eq_desc hf ((Category.assoc _ _ _).symm.trans hf'))⟩
 
 end IsCategoricalQuotient
 
-end CategoryTheory.Aut
+end TauCeti.CategoryTheory

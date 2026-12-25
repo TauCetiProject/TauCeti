@@ -13,9 +13,9 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
 Let `F : Ell/B ⥤ Sch` be a functor with morphisms `π X : F X ⟶ S` for every object `X = (E/S)` of
 `Ell/B`, such that the square of `F f` and `f.base` is cartesian for every arrow `f`. The sections
 of `π X` pull back along arrows of `Ell/B`, and form a moduli problem over `Ell/B`
-(`ModuliProblem.sections`). It is relatively representable: its fibre over `X` is represented by
-`F X` itself (`ModuliProblem.sectionsRelRepData`), and the morphism of representing schemes induced
-by an arrow `f` is `F f` (`ModuliProblem.sectionsRelRepData_repBaseChange`).
+(`ModuliProblem.ofCartesianFamily`). It is relatively representable: its fibre over `X` is represented by
+`F X` itself (`ModuliProblem.ofCartesianFamilyRelRepData`), and the morphism of representing schemes induced
+by an arrow `f` is `F f` (`ModuliProblem.ofCartesianFamilyRelRepData_repBaseChange`).
 
 This constructs a relatively representable moduli problem from its representing schemes, given
 compatibly with base change; it is used for quotients of moduli problems by free group actions in
@@ -23,9 +23,10 @@ compatibly with base change; it is used for quotients of moduli problems by free
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.ModuliProblem.sections`: the moduli problem of sections.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.sectionsEquiv`: its elements are the sections of `π X`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.sectionsRelRepData`: it is relatively representable, by
+* `TauCeti.AlgebraicGeometry.ModuliProblem.ofCartesianFamily`: the moduli problem of sections.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.ofCartesianFamilyEquiv`: its elements are the sections
+  of `π X`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.ofCartesianFamilyRelRepData`: it is relatively representable, by
   the schemes `F X`.
 
 ## References
@@ -65,8 +66,8 @@ private theorem section_ext {X Y : EllObj B} (f : X ⟶ Y)
 
 /-- The **moduli problem of sections** of a family of morphisms `π X : F X ⟶ S`, for `X = (E/S)` in
 `Ell/B`, compatible with base change: its value on `X` is the set of sections of `π X`
-(`sectionsEquiv`), which pull back along arrows of `Ell/B` (`sectionsEquiv_map_comp_map`). -/
-noncomputable def sections : ModuliProblem B where
+(`ofCartesianFamilyEquiv`), which pull back along arrows of `Ell/B` (`ofCartesianFamilyEquiv_map_comp_map`). -/
+noncomputable def ofCartesianFamily : ModuliProblem B where
   obj X := ULift.{u + 1} {s : X.unop.base ⟶ F.obj X.unop // s ≫ π X.unop = 𝟙 X.unop.base}
   map f := TypeCat.ofHom fun s ↦ ⟨pullbackSection hπ f.unop s.down⟩
   map_id X := by
@@ -84,68 +85,68 @@ noncomputable def sections : ModuliProblem B where
     simp
 
 /-- The elements of the moduli problem of sections over `X` are the sections of `π X`. -/
-noncomputable def sectionsEquiv (X : EllObj B) :
-    (sections hπ).obj (op X) ≃ {s : X.base ⟶ F.obj X // s ≫ π X = 𝟙 X.base} :=
+noncomputable def ofCartesianFamilyEquiv (X : EllObj B) :
+    (ofCartesianFamily hπ).obj (op X) ≃ {s : X.base ⟶ F.obj X // s ≫ π X = 𝟙 X.base} :=
   Equiv.ulift
 
 /-- The pull-back of a section `s` of `π Y` along `f : X ⟶ Y` is the section of `π X` whose
 composite with `F f` is `f.base ≫ s`. -/
 @[reassoc (attr := simp)]
-theorem sectionsEquiv_map_comp_map {X Y : EllObj B} (f : X ⟶ Y) (s : (sections hπ).obj (op Y)) :
-    (sectionsEquiv hπ X ((sections hπ).map f.op s)).val ≫ F.map f =
-      f.base ≫ (sectionsEquiv hπ Y s).val :=
+theorem ofCartesianFamilyEquiv_map_comp_map {X Y : EllObj B} (f : X ⟶ Y) (s : (ofCartesianFamily hπ).obj (op Y)) :
+    (ofCartesianFamilyEquiv hπ X ((ofCartesianFamily hπ).map f.op s)).val ≫ F.map f =
+      f.base ≫ (ofCartesianFamilyEquiv hπ Y s).val :=
   pullbackSection_comp_map hπ f _
 
 /-- The scheme `F X` over `S` represents the fibre over `X = (E/S)` of the moduli problem of
 sections: a point `t : T ⟶ F X` over `S` corresponds to the section of the base change of `F X` to
-`T` with component `t` (`sectionsRepresentableBy_homEquiv_comp_map`). -/
-noncomputable def sectionsRepresentableBy (X : EllObj B) :
-    ((sections hπ).fibre X).RepresentableBy (Over.mk (π X)) where
+`T` with component `t` (`ofCartesianFamilyRepresentableBy_homEquiv_comp_map`). -/
+noncomputable def ofCartesianFamilyRepresentableBy (X : EllObj B) :
+    ((ofCartesianFamily hπ).fibre X).RepresentableBy (Over.mk (π X)) where
   homEquiv {T} :=
-    { toFun t := (sectionsEquiv hπ (X.baseChangeFunctor.obj T)).symm
+    { toFun t := (ofCartesianFamilyEquiv hπ (X.baseChangeFunctor.obj T)).symm
         ⟨(hπ (X.baseChangeFunctorHom T)).lift t.left (𝟙 _) (by
           rw [EllObj.baseChangeFunctorHom_base]
           exact (Over.w t).trans (Category.id_comp _).symm),
           (hπ (X.baseChangeFunctorHom T)).lift_snd _ _ _⟩
       invFun s :=
-        let s' := sectionsEquiv hπ (X.baseChangeFunctor.obj T) s
+        let s' := ofCartesianFamilyEquiv hπ (X.baseChangeFunctor.obj T) s
         Over.homMk (s'.val ≫ F.map (X.baseChangeFunctorHom T)) (by
           have h : (s'.val ≫ F.map (X.baseChangeFunctorHom T)) ≫ π X =
               (X.baseChangeFunctorHom T).base := by
             rw [Category.assoc, (hπ _).w, reassoc_of% s'.property]
           exact h.trans (EllObj.baseChangeFunctorHom_base T))
       left_inv t := Over.OverMorphism.ext ((hπ (X.baseChangeFunctorHom T)).lift_fst _ _ _)
-      right_inv s := (sectionsEquiv hπ _).injective
+      right_inv s := (ofCartesianFamilyEquiv hπ _).injective
         (section_ext hπ (X.baseChangeFunctorHom T)
           ((hπ (X.baseChangeFunctorHom T)).lift_fst _ _ _)) }
-  homEquiv_comp {T' T} f g := (sectionsEquiv hπ _).injective <|
+  homEquiv_comp {T' T} f g := (ofCartesianFamilyEquiv hπ _).injective <|
     section_ext hπ (X.baseChangeFunctorHom T') <| by
       refine ((hπ (X.baseChangeFunctorHom T')).lift_fst _ _ _).trans (Eq.symm ?_)
       rw [← EllObj.baseChangeFunctor_map_baseChangeFunctorHom f, F.map_comp]
-      refine (sectionsEquiv_map_comp_map_assoc hπ (X.baseChangeFunctor.map f) _ _).trans ?_
+      refine (ofCartesianFamilyEquiv_map_comp_map_assoc hπ (X.baseChangeFunctor.map f) _ _).trans ?_
       exact congrArg (f.left ≫ ·) ((hπ (X.baseChangeFunctorHom T)).lift_fst _ _ _)
 
 /-- The section classified by a point `t : T ⟶ F X` projects to `t`. -/
 @[reassoc]
-theorem sectionsRepresentableBy_homEquiv_comp_map {X : EllObj B} {T : Over X.base}
+theorem ofCartesianFamilyRepresentableBy_homEquiv_comp_map {X : EllObj B} {T : Over X.base}
     (t : T ⟶ Over.mk (π X)) :
-    (sectionsEquiv hπ (X.baseChangeFunctor.obj T)
-      ((sectionsRepresentableBy hπ X).homEquiv t)).val ≫
+    (ofCartesianFamilyEquiv hπ (X.baseChangeFunctor.obj T)
+      ((ofCartesianFamilyRepresentableBy hπ X).homEquiv t)).val ≫
       F.map (X.baseChangeFunctorHom T) = t.left :=
   (hπ (X.baseChangeFunctorHom T)).lift_fst _ _ _
 
 /-- The moduli problem of sections is **relatively representable**, by the schemes `F X`. -/
 @[expose, simps rep]
-noncomputable def sectionsRelRepData : (sections hπ).RelRepData where
+noncomputable def ofCartesianFamilyRelRepData : (ofCartesianFamily hπ).RelRepData where
   rep X := Over.mk (π X)
-  representableBy X := sectionsRepresentableBy hπ X
+  representableBy X := ofCartesianFamilyRepresentableBy hπ X
 
 /-- The morphism of representing schemes of the moduli problem of sections induced by an arrow `f`
 is `F f`. -/
 @[simp]
-theorem sectionsRelRepData_repBaseChange {X Y : EllObj B} (f : X ⟶ Y) :
-    (sectionsRelRepData hπ).repBaseChange f = F.map f := by
-  let D := sectionsRelRepData hπ
+theorem ofCartesianFamilyRelRepData_repBaseChange {X Y : EllObj B} (f : X ⟶ Y) :
+    (ofCartesianFamilyRelRepData hπ).repBaseChange f = F.map f := by
+  let D := ofCartesianFamilyRelRepData hπ
   let a : X.baseChangeFunctor.obj (D.rep X) ⟶ Y.baseChangeFunctor.obj (D.rep Y) :=
     EllObj.Hom.lift (Y.baseChangeFunctorHom _) (X.baseChangeFunctorHom _ ≫ f) (F.map f)
       (by
@@ -155,17 +156,17 @@ theorem sectionsRelRepData_repBaseChange {X Y : EllObj B} (f : X ⟶ Y) :
     EllObj.Hom.lift_comp _ _ _ _
   have hab : a.base = F.map f := EllObj.Hom.lift_base _ _ _ _
   -- the universal section over `Z`, followed by the projection, is the identity of `F.obj Z`
-  have hu (Z : EllObj B) : (sectionsEquiv hπ _ (D.universal Z)).val ≫
+  have hu (Z : EllObj B) : (ofCartesianFamilyEquiv hπ _ (D.universal Z)).val ≫
       F.map (Z.baseChangeFunctorHom (D.rep Z)) = 𝟙 (F.obj Z) := by
     rw [← D.representableBy_homEquiv_id]
-    exact sectionsRepresentableBy_homEquiv_comp_map hπ (𝟙 (D.rep Z))
+    exact ofCartesianFamilyRepresentableBy_homEquiv_comp_map hπ (𝟙 (D.rep Z))
   have h : D.universalMap f = a := by
     refine D.hom_ext_universal (by rw [ha, D.universalMap_comp_baseChangeFunctorHom]) ?_
     rw [D.map_universalMap_universal]
-    refine (sectionsEquiv hπ _).injective
+    refine (ofCartesianFamilyEquiv hπ _).injective
       (section_ext hπ (X.baseChangeFunctorHom (D.rep X) ≫ f) ?_)
     rw [F.map_comp, reassoc_of% hu X, ← F.map_comp, ← ha, F.map_comp,
-      sectionsEquiv_map_comp_map_assoc, hu Y, hab]
+      ofCartesianFamilyEquiv_map_comp_map_assoc, hu Y, hab]
     exact (Category.comp_id _).symm
   rw [RelRepData.repBaseChange_def, h, hab]
 

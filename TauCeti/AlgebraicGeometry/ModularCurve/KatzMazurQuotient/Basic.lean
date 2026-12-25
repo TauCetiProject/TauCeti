@@ -94,7 +94,7 @@ structure KatzMazurQuotientData where
   isCategoricalQuotient_of_representableBy ⦃Q : ModuliProblem B⦄ ⦃U : EllObj B⦄
     (_ : Q.RepresentableBy U) (DQ : Q.RelRepData) (_ : DQ.HasProperty @Etale)
     (_ : DQ.HasProperty @Surjective) :
-    Aut.IsCategoricalQuotient (relRep.schemeAction act U) (relRep.mapRep relRep' q U).left
+    CategoryTheory.IsCategoricalQuotient (relRep.schemeAction act U) (relRep.mapRep relRep' q U).left
 
 end Monoid
 
@@ -110,7 +110,8 @@ theorem ActsFreely.inertia_schemeAction_eq_bot [Group H] {ρ : H →* Aut P}
     Over.homMk ((D.rep X).left.fromSpecResidueField x)
   have ht : t ≫ D.mapRep D (ρ h).asIso.hom X = t := Over.OverMorphism.ext hh
   refine hρ (X := X.baseChangeFunctor.obj (Over.mk _)) ?_ h ((D.representableBy X).homEquiv t) ?_
-  · exact inferInstanceAs (Nonempty (Spec ((D.rep X).left.residueField x)))
+  · simp only [EllObj.baseChangeFunctor_obj_base, Over.mk_left]
+    infer_instance
   · rw [← RelRepData.homEquiv_comp_mapRep, ht]
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

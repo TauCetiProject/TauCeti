@@ -91,8 +91,9 @@ Instead, for `N ≠ 0` the naive full-level locus lies over the open set `D(N)` 
 `N` is invertible, because a naive `[Γ(N)]`-structure forces `N` to be nonzero in every residue
 field (`EllipticCurveGeom.IsFiberwiseInjective.natCast_residueField_ne_zero`). Over `D(N)` the
 scheme `E[N]` is étale, so `[Γ(N)]` is étale over `Ell/B` for every base `B`
-(`ModuliProblem.hasProperty_etale_gammaNaiveRelRepData`). As the inclusion of `D(N)` is an affine
-morphism, `[Γ(N)]` is also affine over `Ell/B` for every base `B`
+(`ModuliProblem.hasProperty_etale_gammaNaiveRelRepData`). Over `D(N)` each representing scheme is
+also finite, as a closed subscheme of `E[N] ×_S E[N]`, and the inclusion of `D(N)` is an affine
+morphism, so `[Γ(N)]` is affine over `Ell/B` for every base `B`
 (`ModuliProblem.hasProperty_isAffineHom_gammaNaiveRelRepData`).
 
 **Finiteness and surjectivity where `N` is invertible.** When `N` is invertible on `B`, the
@@ -169,7 +170,7 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_gammaNaiveRelRepData`: the representing
   morphisms of `[Γ₁(N)]` and `[Γ(N)]` inherit the properties of `E[N]` stable under base change
   and composition and holding for open immersions.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_gammaNaiveRelRepData_of_natCast_ne_zero`:
+* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_gammaNaiveRelRepData_of_forall_natCast_ne_zero_imp`:
   properties of the representing morphisms of `[Γ(N)]` can be checked where `N` is invertible.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isAffineHom_gammaNaiveRelRepData`: for
   `N ≠ 0`, `[Γ(N)]` is affine over `Ell/B` over every `B`.
@@ -929,7 +930,7 @@ scheme of `[Γ(N)]` lies over the open set where `N` is invertible. Hence a prop
 which is stable under composition and holds for the inclusions of basic open sets holds for `[Γ(N)]`
 over `Ell/B`, over every base `B`, as soon as it holds for the representing schemes over those
 elliptic curves on whose base `N` is invertible. -/
-theorem hasProperty_gammaNaiveRelRepData_of_natCast_ne_zero {W : MorphismProperty Scheme.{u}}
+theorem hasProperty_gammaNaiveRelRepData_of_forall_natCast_ne_zero_imp {W : MorphismProperty Scheme.{u}}
     [W.IsStableUnderComposition] [W.RespectsIso]
     (hι : ∀ {S : Scheme.{u}} (f : Γ(S, ⊤)), W (S.basicOpen f).ι)
     (h : ∀ X : EllObj B, (∀ s : X.base, (N : X.base.residueField s) ≠ 0) →
@@ -967,7 +968,7 @@ each representing scheme lies over the open set where `N` is invertible, where i
 open subscheme of `E[N] ×_S E[N]`. -/
 theorem hasProperty_etale_gammaNaiveRelRepData :
     (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @Etale :=
-  hasProperty_gammaNaiveRelRepData_of_natCast_ne_zero (fun _ ↦ inferInstance) fun X hX ↦ by
+  hasProperty_gammaNaiveRelRepData_of_forall_natCast_ne_zero_imp (fun _ ↦ inferInstance) fun X hX ↦ by
     have h : Etale (X.curve.torsion N).X.hom :=
       X.curve.etale_torsion_hom_of_forall_intCast_ne_zero (n := N) fun s ↦ by exact_mod_cast hX s
     exact EllipticCurveGeom.naiveLocusOver_hom_mem _ (fun _ _ _ _ ↦ inferInstance)
@@ -1015,7 +1016,7 @@ theorem hasProperty_isAffineHom_gammaNaiveRelRepData :
     MorphismProperty.IsMultiplicative.toIsStableUnderComposition
   have : MorphismProperty.RespectsIso @IsAffineHom :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso
-  hasProperty_gammaNaiveRelRepData_of_natCast_ne_zero (fun _ ↦ inferInstance) fun X hX ↦
+  hasProperty_gammaNaiveRelRepData_of_forall_natCast_ne_zero_imp (fun _ ↦ inferInstance) fun X hX ↦
     have := isFinite_gammaNaiveRelRepData_rep_hom X hX
     inferInstance
 
