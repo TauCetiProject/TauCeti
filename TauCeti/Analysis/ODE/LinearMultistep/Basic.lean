@@ -209,6 +209,18 @@ theorem derivative_rho_eval (x : ℝ) :
   simp only [derivative_rho_eval, one_pow, mul_one]
   exact Finset.sum_congr rfl fun j _ ↦ mul_comm (m.α j) ((j : ℕ) : ℝ)
 
+/-- If `ρ(1) = 0`, the state sum on an affine sequence of slope `w` is `h ρ'(1) • w`. -/
+theorem sum_smul_affine_of_rho_eval_one_eq_zero
+    {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (hρ : m.rho.eval 1 = 0) (x w : F) (h : ℝ) :
+    ∑ j : Fin (k + 1), m.α j • (x + ((j : ℕ) * h : ℝ) • w) =
+      (h * (derivative m.rho).eval 1) • w := by
+  rw [rho_eval_one] at hρ
+  simp only [smul_add, Finset.sum_add_distrib, ← Finset.sum_smul, hρ, zero_smul, zero_add,
+    smul_smul, derivative_rho_eval_one, Finset.mul_sum]
+  congr 1
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
 -- Forward Euler uses the old field value, not the new one.
 example {E : Type*} [AddCommGroup E] [Module ℝ E] :
     ∃ m : LinearMultistepMethod 1, m.IsExplicit ∧ m.sigma.eval 1 = 1 ∧

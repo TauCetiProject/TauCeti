@@ -252,7 +252,7 @@ private theorem OrderConditions.sum_taylor_sub_smul_sum_taylor_eq_zero
 /-- The final estimate of the defect bound: remainders `R j` and `S j` of the values and of the
 derivatives at the nodes `j h`, bounded as in Taylor's theorem, give the stated bound on
 `∑ j, α j • R j - h • ∑ j, β j • S j`. -/
-private theorem norm_sum_smul_sub_smul_sum_smul_le {E : Type*} [NormedAddCommGroup E]
+theorem norm_sum_smul_sub_smul_sum_smul_le {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {R S : Fin (k + 1) → E} {h M : ℝ} {p : ℕ} (hh : 0 ≤ h)
     (hR : ∀ j : Fin (k + 1), ‖R j‖ ≤ M * (((j : ℕ) : ℝ) * h) ^ (p + 1) / (p + 1)!)
     (hS : ∀ j : Fin (k + 1), ‖S j‖ ≤ M * (((j : ℕ) : ℝ) * h) ^ p / p !) :
