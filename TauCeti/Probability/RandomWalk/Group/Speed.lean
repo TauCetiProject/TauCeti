@@ -39,6 +39,13 @@ The subadditivity and integrability of the expected lengths come from
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
   §14.1, p. 475, the paragraph before Theorem 14.9.
+* PaperLib, `PaperLib/Probability/Ergodic/SublinearTracking.lean` in google-deepmind/formal-papers
+  (commit `7f2553086`, Apache-2.0), is a prior formalization of these results:
+  `MeasureTheory.subadditiveConstant_mulRandomWalk_nonneg`,
+  `MeasureTheory.subadditiveConstant_mulRandomWalk_le_integral` and
+  `MeasureTheory.tendsto_integral_abs_len_mulRandomWalk_div`. It works on the space of steps and
+  proves convergence in `L¹`; here the limit of the expected lengths is proved directly on the
+  convolution powers with Fekete's lemma.
 -/
 
 public section

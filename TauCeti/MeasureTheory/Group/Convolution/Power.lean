@@ -18,7 +18,8 @@ This file defines `MeasureTheory.Measure.mconvolutionPower` and its additive cou
 `MeasureTheory.Measure.convolutionPower`, using the corresponding convolution operations from
 Mathlib. The lemma `mconvolutionPower_succ_of_not_sfinite` records vanishing when the measure is
 not s-finite.
-Both powers preserve s-finiteness, finiteness, and probability. The algebraic laws include
+Both powers preserve s-finiteness, finiteness, probability, and being zero or a probability measure.
+The algebraic laws include
 `mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`,
 `mconvolutionPower_dirac`, `mconvolutionPower_smul` and `mconvolutionPower_mconv` and their additive
 counterparts. The masses of sets are supermultiplicative along convolution powers
@@ -104,6 +105,19 @@ instance isProbabilityMeasure_mconvolutionPower (μ : Measure α) [IsProbability
   induction n with
   | zero => simp only [mconvolutionPower_zero]; infer_instance
   | succ n ih => simp only [mconvolutionPower_succ]; infer_instance
+
+/-- Multiplicative convolution powers of a measure that is zero or a probability measure are zero or
+probability measures. -/
+@[to_additive isZeroOrProbabilityMeasure_convolutionPower
+  /-- Additive convolution powers of a measure that is zero or a probability measure are zero or
+  probability measures. -/]
+instance isZeroOrProbabilityMeasure_mconvolutionPower (μ : Measure α)
+    [IsZeroOrProbabilityMeasure μ] (n : ℕ) :
+    IsZeroOrProbabilityMeasure (μ.mconvolutionPower n) := by
+  obtain rfl | _ := eq_zero_or_isProbabilityMeasure μ
+  · cases n <;> simp only [mconvolutionPower_zero, mconvolutionPower_succ, mconv_zero] <;>
+      infer_instance
+  · infer_instance
 
 end
 

@@ -32,6 +32,9 @@ nonnegative real-valued observables, such as the lengths used for the speed of a
 
 Each result has an additive counterpart for `MeasureTheory.Measure.convolutionPower` on an additive
 monoid, such as `MeasureTheory.Measure.integral_convolutionPower_le_mul` for a norm on `ℝ^d`.
+For the powers `‖·‖ ^ p` of a norm with `0 < p ≤ 1` this gives
+`MeasureTheory.Measure.integral_norm_rpow_convolutionPower_le_of_le_one`, in
+`TauCeti.Probability.Moments.ConvolutionPower`.
 -/
 
 public section
@@ -52,17 +55,6 @@ private theorem ofReal_le_add {ℓ : M → ℝ} (hℓ : ∀ x y, ℓ (x * y) ≤
 
 variable [MeasurableSpace M]
 
-/-- The convolution powers of a probability measure or the zero measure have total mass at
-most `1`. -/
-@[to_additive convolutionPower_univ_le_one
-  /-- The additive convolution powers of a probability measure or the zero measure have total
-  mass at most `1`. -/]
-private theorem mconvolutionPower_univ_le_one (μ : Measure M) [IsZeroOrProbabilityMeasure μ]
-    (n : ℕ) : μ.mconvolutionPower n Set.univ ≤ 1 := by
-  obtain rfl | _ := eq_zero_or_isProbabilityMeasure μ
-  · cases n <;> simp
-  · exact prob_le_one
-
 section LIntegral
 
 variable [MeasurableMul₂ M] (μ : Measure M) [IsZeroOrProbabilityMeasure μ] {f : M → ℝ≥0∞}
@@ -80,7 +72,7 @@ theorem lintegral_mconvolutionPower_add_le (hf : Measurable f)
       ∫⁻ x, f x ∂μ.mconvolutionPower m + ∫⁻ x, f x ∂μ.mconvolutionPower n := by
   rw [mconvolutionPower_add]
   refine (lintegral_mconv_le_of_le_add hf hfa).trans (add_le_add ?_ ?_) <;>
-    exact mul_le_of_le_one_right zero_le (mconvolutionPower_univ_le_one μ _)
+    exact mul_le_of_le_one_right zero_le prob_le_one
 
 /-- For a measurable subadditive observable `f` with values in `[0, ∞]` and `n ≠ 0`, the lower
 integral of `f` against the `n`-th convolution power of a probability measure or the zero measure
