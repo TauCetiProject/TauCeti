@@ -155,7 +155,10 @@ with the Hermitian metrics in place of the complex-bilinear pairings.
   σ-compact manifold of positive dimension, every classical pseudodifferential operator between
   bundles has a formal adjoint, which is a classical pseudodifferential operator of the same order.
 * `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq`: the
-  same on a compact manifold for bundles with Hermitian metrics.
+  same on a compact manifold of any dimension for bundles with Hermitian metrics; in dimension `0`
+  the manifold is finite and the adjoint comes from linear algebra.
+* `TauCeti.IsSectionClassicalElliptic.exists_isSectionClassicalElliptic_forall_integral_inner_eq`:
+  the formal adjoint of an elliptic operator for Hermitian metrics is elliptic.
 * `TauCeti.IsSectionClassicalElliptic.exists_isSectionClassicalElliptic_isFormalAdjoint`: the
   formal adjoint of an elliptic operator is elliptic.
 
@@ -933,12 +936,123 @@ theorem inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq
   · simpa only [inner_real_eq_re_inner ℂ, RCLike.re_to_complex] using h u w
   · rw [im_inner_eq_real_inner_I_smul, im_inner_eq_real_inner_I_smul, ← map_smul, h]
 
-/-- **Formal adjoints for Hermitian metrics exist.** On a compact manifold of positive dimension,
-every classical pseudodifferential operator `P : Γ(G) → Γ(G')` of order `m` between bundles with
+section Finite
+
+variable [Finite M] [MeasurableSingletonClass M]
+
+variable (μ) in
+/-- The real part `∫ Re ⟪u, w⟫_ℂ dμ` of the `L²` pairing of the smooth sections of `G` over a finite
+manifold, as a real bilinear form. -/
+private def reIntegralInner : LinearMap.BilinForm ℝ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ :=
+  LinearMap.mk₂ ℝ (fun u w ↦ ∫ x, RCLike.re ⟪u x, w x⟫_ℂ ∂μ)
+    (fun u u' w ↦ by
+      simp only [ContMDiffSection.coe_add, Pi.add_apply, inner_add_left, map_add]
+      exact integral_add .of_finite .of_finite)
+    (fun r u w ↦ by
+      simp only [ContMDiffSection.coe_smul, Pi.smul_apply, smul_eq_mul, ← integral_const_mul]
+      congr 1 with x
+      rw [RCLike.real_smul_eq_coe_smul (K := ℂ) r (u x), inner_smul_real_left]
+      simp)
+    (fun u w w' ↦ by
+      simp only [ContMDiffSection.coe_add, Pi.add_apply, inner_add_right, map_add]
+      exact integral_add .of_finite .of_finite)
+    (fun r u w ↦ by
+      simp only [ContMDiffSection.coe_smul, Pi.smul_apply, smul_eq_mul, ← integral_const_mul]
+      congr 1 with x
+      rw [RCLike.real_smul_eq_coe_smul (K := ℂ) r (w x), inner_smul_right]
+      simp)
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
+  [OpensMeasurableSpace M] [VectorBundle ℂ V G]
+  [ContMDiffVectorBundle ∞ V G 𝓘(ℝ, CoordinateSpace n)] in
+private theorem reIntegralInner_apply (u w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯) :
+    reIntegralInner μ u w = ∫ x, RCLike.re ⟪u x, w x⟫_ℂ ∂μ :=
+  rfl
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
+  [OpensMeasurableSpace M] [VectorBundle ℂ V G]
+  [ContMDiffVectorBundle ∞ V G 𝓘(ℝ, CoordinateSpace n)] in
+/-- Over a finite discrete manifold whose points have positive measure, the real part of the `L²`
+pairing is nondegenerate. -/
+private theorem nondegenerate_reIntegralInner [DiscreteTopology M] [μ.IsOpenPosMeasure] :
+    (reIntegralInner μ (n := n) (V := V) (G := G)).Nondegenerate := by
+  refine (LinearMap.IsRefl.nondegenerate_iff_separatingLeft fun u w h ↦ ?_).2 fun u hu ↦ ?_
+  · rw [reIntegralInner_apply] at h ⊢
+    simpa only [inner_re_symm (w _)] using h
+  · have h0 := hu u
+    rw [reIntegralInner_apply] at h0
+    -- `∫ ‖u‖² dμ = 0` forces `u = 0` at every point, since the points have positive measure.
+    have := (Continuous.ae_eq_iff_eq μ continuous_of_discreteTopology continuous_const).1
+      ((integral_eq_zero_iff_of_nonneg (fun _ ↦ inner_self_nonneg) .of_finite).1 h0)
+    exact ContMDiffSection.ext fun x ↦ re_inner_self_nonpos.1 (congrFun this x).le
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [OpensMeasurableSpace M]
+  [ContMDiffVectorBundle ∞ V G 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ W]
+  [ContMDiffVectorBundle ∞ W G' 𝓘(ℝ, CoordinateSpace n)] in
+/-- **Formal adjoints over a finite manifold.** Over a finite discrete manifold whose points have
+positive measure, every complex-linear `P : Γ(G) → Γ(G')` has an adjoint `Q` for the `L²`
+pairings: the smooth sections form a finite-dimensional space, on which the real part `β` of the
+pairing is nondegenerate, so `Q` is defined by `β (Q v) = β' (P ·) v`, and is complex-linear
+because `Re ⟪c a, b⟫_ℂ = Re ⟪a, conj c b⟫_ℂ`. -/
+private theorem exists_forall_integral_inner_eq_of_finite [DiscreteTopology M]
+    [μ.IsOpenPosMeasure] (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯,
+      ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ := by
+  have : FiniteDimensional ℝ (Π x, G x) := VectorBundle.finiteDimensional_pi ℝ V G id
+  have : FiniteDimensional ℝ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ :=
+    FiniteDimensional.of_injective
+      { toFun := fun s ↦ ⇑s, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl :
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ →ₗ[ℝ] Π x, G x }
+      fun _ _ h ↦ ContMDiffSection.ext (congrFun h)
+  -- The real adjoint `Q₀` of `P` for the real parts `β` and `β'` of the pairings.
+  set β := reIntegralInner μ (n := n) (V := V) (G := G)
+  have hβ : β.Nondegenerate := nondegenerate_reIntegralInner
+  let Q₀ := (β.toDual hβ).symm.toLinearMap ∘ₗ
+    ((reIntegralInner μ (V := W) (G := G')).compl₁₂ (P.restrictScalars ℝ) LinearMap.id).flip
+  have hQ₀ (v u) : β (Q₀ v) u = ∫ x, RCLike.re ⟪P u x, v x⟫_ℂ ∂μ :=
+    LinearMap.BilinForm.apply_toDual_symm_apply (hB := hβ) _ u
+  have hsep (a b) (h : ∀ u, β a u = β b u) : a = b :=
+    sub_eq_zero.1 (hβ.1 _ fun u ↦ by rw [map_sub, LinearMap.sub_apply, h, sub_self])
+  -- It is complex-linear, since `Re ⟪c a, b⟫_ℂ = Re ⟪a, conj c b⟫_ℂ`.
+  let Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ :=
+    { toFun := Q₀
+      map_add' := Q₀.map_add
+      map_smul' := fun c v ↦ hsep _ _ fun u ↦ by
+        have h : β (c • Q₀ v) u = β (Q₀ v) ((starRingEnd ℂ c) • u) := by
+          simp only [β, reIntegralInner_apply]
+          congr 1 with x
+          change RCLike.re ⟪c • Q₀ v x, u x⟫_ℂ = RCLike.re ⟪Q₀ v x, (starRingEnd ℂ c) • u x⟫_ℂ
+          rw [inner_smul_left, inner_smul_right]
+        rw [hQ₀, RingHom.id_apply, h, hQ₀, map_smul]
+        congr 1 with x
+        change RCLike.re ⟪P u x, c • v x⟫_ℂ = RCLike.re ⟪(starRingEnd ℂ c) • P u x, v x⟫_ℂ
+        rw [inner_smul_left, inner_smul_right, Complex.conj_conj] }
+  refine ⟨Q, fun u v ↦ ?_⟩
+  -- The adjoint identity for the real parts, and at `-i v` for the imaginary parts.
+  have hre (v) : ∫ x, RCLike.re ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, RCLike.re ⟪u x, Q v x⟫_ℂ ∂μ := by
+    rw [← hQ₀, reIntegralInner_apply]
+    congr 1 with x
+    exact inner_re_symm _ _
+  have hPv (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯) :=
+    integral_re (𝕜 := ℂ) (μ := μ) (f := fun x ↦ ⟪P u x, w x⟫_ℂ) .of_finite
+  have huQ (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯) :=
+    integral_re (𝕜 := ℂ) (μ := μ) (f := fun x ↦ ⟪u x, Q w x⟫_ℂ) .of_finite
+  refine RCLike.ext (K := ℂ) ?_ ?_
+  · rw [← hPv, ← huQ]
+    exact hre v
+  · have h := hre ((-Complex.I) • v)
+    rw [hPv, huQ, map_smul] at h
+    simpa [inner_smul_right, integral_neg, integral_const_mul] using h
+
+end Finite
+
+/-- **Formal adjoints for Hermitian metrics exist.** On a compact manifold, every classical
+pseudodifferential operator `P : Γ(G) → Γ(G')` of order `m` between bundles with
 smooth Hermitian metrics has a formal adjoint `Q : Γ(G') → Γ(G)` for `μ` and these metrics,
 `∫ ⟪P u, v⟫_ℂ dμ = ∫ ⟪u, Q v⟫_ℂ dμ`, which is again classical of order `m`. -/
 theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq
-    [NeZero n] [BorelSpace M] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    [BorelSpace M] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G)
     (hG' : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
@@ -947,6 +1061,23 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_i
     ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯,
       Q ∈ sectionClassicalPseudodifferentialOperators m ∧
         ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ := by
+  rcases eq_or_ne n 0 with hn | hn
+  · -- In dimension `0`, the compact manifold `M` is finite and discrete, as each chart is injective
+    -- into a point, and its points have positive measure.
+    have : DiscreteTopology M := by
+      subst hn
+      refine discreteTopology_iff_isOpen_singleton.2 fun x ↦ ?_
+      convert (chartAt (CoordinateSpace 0) x).open_source using 1
+      ext y
+      exact ⟨by rintro rfl; exact mem_chart_source _ _, fun hy ↦
+        (chartAt (CoordinateSpace 0) x).injOn hy (mem_chart_source _ x) (Subsingleton.elim _ _)⟩
+    have : Finite M := finite_of_compact_of_discrete
+    have : MeasurableSingletonClass M := ⟨fun x ↦ (isOpen_discrete {x}).measurableSet⟩
+    have : μ.IsOpenPosMeasure := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+    obtain ⟨Q, hPQ⟩ := exists_forall_integral_inner_eq_of_finite (μ := μ) P
+    exact ⟨Q, mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hG hG'
+      hP hPQ, hPQ⟩
+  have : NeZero n := ⟨hn⟩
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G := hG
@@ -955,6 +1086,27 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_i
     (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I)
     (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I) hP
   exact ⟨Q, hQ, (LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq hG hG').1 hPQ⟩
+
+/-- **Elliptic operators have elliptic formal adjoints for Hermitian metrics.** Under the hypotheses
+of `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq`, an
+elliptic classical pseudodifferential operator `P : Γ(G) → Γ(G')` of order `m` has a formal adjoint
+`Q : Γ(G') → Γ(G)` for the Hermitian metrics, `∫ ⟪P u, v⟫_ℂ dμ = ∫ ⟪u, Q v⟫_ℂ dμ`, which is an
+elliptic classical pseudodifferential operator of order `m`. -/
+theorem IsSectionClassicalElliptic.exists_isSectionClassicalElliptic_forall_integral_inner_eq
+    [BorelSpace M] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G)
+    (hG' : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯,
+      Q ∈ sectionClassicalPseudodifferentialOperators m ∧ IsSectionClassicalElliptic m Q ∧
+        ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ := by
+  obtain ⟨Q, hQ, hPQ⟩ :=
+    exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq hμ hG hG' hP
+  exact ⟨Q, hQ, (isSectionClassicalElliptic_iff_of_forall_integral_inner_eq hμ hG hG' hP hPQ).2 hPe,
+    hPQ⟩
 
 end Hermitian
 
