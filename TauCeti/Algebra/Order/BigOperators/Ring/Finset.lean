@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Basic.Sign.Defs
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
@@ -52,6 +53,12 @@ a vector of integers of norm `1` is seen to be `±` a basis vector.
 `Finset.sq_sum_div_le_sum_sq_div`, with weights allowed to vanish. It shows that the square of an
 affine function divided by a positive concave function is convex, as in the concavity of Hessian
 quotients.
+
+`Finset.abs_prod_lt_prod` is the strict comparison `|∏ f i| < ∏ g i` of finite products for
+`|f i| ≤ g i` with one strict inequality and positive `g i`. It gives
+`Finset.prod_add_add_prod_neg_add_pos`: if `p(x) = ∏ (x + c i)` with positive `c i`, then
+`p(x) + p(-x)` is positive for every `x`. This is the denominator of Newman's rational
+approximation of `|x|`.
 
 `Finset.exists_pos_sign_eq_of_sum_mul_ne_zero`: in a linearly ordered ring, a nonzero sum
 `∑ j ∈ s, c j * w j` with nonnegative weights has a term with positive weight whose coefficient
@@ -216,6 +223,35 @@ theorem prod_abs_eq_neg_one_pow_card_filter_neg_mul_prod {ι R : Type*} [CommRin
   split_ifs with h
   · rw [abs_of_neg h, neg_one_mul]
   · rw [abs_of_nonneg (not_lt.mp h), one_mul]
+
+/-- If `|f i| ≤ g i` and `0 < g i` for every `i ∈ s`, with `|f i| < g i` for some `i ∈ s`, then
+`|∏ i ∈ s, f i| < ∏ i ∈ s, g i`. Unlike in `Finset.prod_lt_prod₀`, the smaller factors `|f i|` may
+vanish. -/
+theorem abs_prod_lt_prod {ι R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    {s : Finset ι} {f g : ι → R} (hg : ∀ i ∈ s, 0 < g i) (hle : ∀ i ∈ s, |f i| ≤ g i)
+    (hlt : ∃ i ∈ s, |f i| < g i) : |∏ i ∈ s, f i| < ∏ i ∈ s, g i := by
+  classical
+  obtain ⟨i, hi, hilt⟩ := hlt
+  rw [abs_prod, ← prod_erase_mul s _ hi, ← prod_erase_mul s g hi]
+  exact mul_lt_mul'
+    (prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun j hj ↦ hle j (mem_of_mem_erase hj)) hilt
+    (abs_nonneg _) (prod_pos fun j hj ↦ hg j (mem_of_mem_erase hj))
+
+/-- For positive `c i`, the polynomial `p(x) = ∏ i ∈ s, (x + c i)` satisfies `0 < p(x) + p(-x)` for
+every `x`. -/
+theorem prod_add_add_prod_neg_add_pos {ι R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {s : Finset ι} {c : ι → R} (hc : ∀ i ∈ s, 0 < c i) (x : R) :
+    0 < ∏ i ∈ s, (x + c i) + ∏ i ∈ s, (-x + c i) := by
+  wlog hx : 0 ≤ x generalizing x
+  · simpa [add_comm] using this (-x) (by linarith)
+  have hpos : ∀ i ∈ s, 0 < x + c i := fun i hi ↦ add_pos_of_nonneg_of_pos hx (hc i hi)
+  rcases hx.eq_or_lt with rfl | hx
+  · simpa using prod_pos hc
+  rcases s.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
+  · simp
+  have hlt : ∀ i ∈ s, |-x + c i| < x + c i := fun i hi ↦
+    abs_lt.2 ⟨by linarith [hc i hi], by linarith⟩
+  linarith [(abs_lt.1 (abs_prod_lt_prod hpos (fun i hi ↦ (hlt i hi).le) ⟨i, hi, hlt i hi⟩)).1]
 
 /-- A nonzero sum `∑ j ∈ s, c j * w j` with nonnegative weights `w` has a term with positive
 weight whose coefficient has the sign of the sum. -/
