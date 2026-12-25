@@ -38,7 +38,10 @@ The cyclic-vector theorem is `New.GL.exists_cyclic_lower_triangular` in
 `src/Lib/GLn/Branching/IntegralMap.lean` of `grh-lean` (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic PBC), revision `72fead1`, where it is stated over `ℂ` for
 products of general linear groups in orthogonality form; here it holds over any infinite field and
-is stated directly as a span over the lower triangular subgroup of `GL_N`.
+is stated directly as a span over the lower triangular subgroup of `GL_N`. The factorization
+`blockSucc g * u * B` and its use in the proof are adapted from
+`New.GL.exists_upperTriangular_decomp` in the same file; here it is proved algebraically from the
+`LDU` factorization.
 -/
 
 public section
