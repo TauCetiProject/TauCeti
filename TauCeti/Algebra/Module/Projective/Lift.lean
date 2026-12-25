@@ -9,12 +9,14 @@ public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Span
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.Module.LinearMap.EndQuotient
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.RingTheory.Finiteness.Projective
+import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Idempotent
@@ -69,7 +71,7 @@ is, because the lift of `M ⧸ r M` maps isomorphically onto `M`.
   `I`-adically complete commutative ring.
 * `Module.finite_and_projective_of_quotient_smul_top`: over an `(r)`-adically complete ring, a
   separated module without `r`-torsion is finite projective when its reduction is.
-* `LinearMap.bijective_of_baseChange_bijective`: a map to a projective module is bijective if its
+* `LinearMap.bijective_of_baseChange_bijective`: a map to a flat module is bijective if its
   base change along a surjective ring map with nilpotent kernel is bijective.
 
 ## References
@@ -277,26 +279,35 @@ theorem Module.finite_and_projective_of_quotient_smul_top {R : Type*} [CommRing 
 
 open TensorProduct in
 /-- **Isomorphisms are detected along a nilpotent reduction.** Let `R → S` be a surjective map of
-commutative rings with nilpotent kernel. A linear map to a projective `R`-module is bijective if
-its base change to `S` is. This is `Ideal.bijective_of_mapQ_bijective`, with `M ⧸ I M` written as
-`S ⊗[R] M`. -/
+commutative rings with nilpotent kernel. A linear map to a flat `R`-module is bijective if its base
+change to `S` is. Surjectivity is Nakayama's lemma for the nilpotent kernel. Since the target is
+flat, base change preserves the kernel, which therefore vanishes by Nakayama's lemma as well. For
+projective targets over a noncommutative ring see `Ideal.bijective_of_mapQ_bijective`. -/
 theorem LinearMap.bijective_of_baseChange_bijective {R S M N : Type*} [CommRing R] [CommRing S]
     [Algebra R S] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-    [Module.Projective R N] (hS : Function.Surjective (algebraMap R S))
+    [Module.Flat R N] (hS : Function.Surjective (algebraMap R S))
     (hker : IsNilpotent (RingHom.ker (algebraMap R S))) (f : M →ₗ[R] N)
     (hf : Function.Bijective (f.baseChange S)) : Function.Bijective f := by
-  have hN (y : N) : (1 : S) ⊗ₜ[R] y = 0 ↔ y ∈ RingHom.ker (algebraMap R S) • (⊤ : Submodule R N) :=
-    SetLike.ext_iff.mp (TensorProduct.ker_mk_one_of_surjective hS) y
-  refine Ideal.bijective_of_mapQ_bijective _ hker f
-    ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun y ↦ ?_⟩
-  · induction x using Submodule.Quotient.induction_on with | _ x
-    rw [Submodule.mapQ_apply, Submodule.Quotient.mk_eq_zero, ← hN, ← LinearMap.baseChange_tmul,
-      map_eq_zero_iff _ hf.injective] at hx
-    exact (Submodule.Quotient.mk_eq_zero _).mpr
-      ((SetLike.ext_iff.mp (TensorProduct.ker_mk_one_of_surjective hS) x).mp hx)
-  · induction y using Submodule.Quotient.induction_on with | _ y
-    obtain ⟨t, ht⟩ := hf.surjective (1 ⊗ₜ y)
-    obtain ⟨x, rfl⟩ := TensorProduct.mk_surjective R M S hS t
-    refine ⟨Submodule.Quotient.mk x, (Submodule.Quotient.eq _).mpr ((hN _).mp ?_)⟩
-    rw [TensorProduct.tmul_sub, sub_eq_zero, ← ht, TensorProduct.mk_apply,
-      LinearMap.baseChange_tmul]
+  obtain ⟨n, hn⟩ := hker
+  have hsurj : Function.Surjective f := by
+    have h : LinearMap.range f ⊔ RingHom.ker (algebraMap R S) • ⊤ = ⊤ := by
+      refine eq_top_iff.mpr fun y _ ↦ ?_
+      obtain ⟨t, ht⟩ := hf.surjective (1 ⊗ₜ y)
+      obtain ⟨x, rfl⟩ := TensorProduct.mk_surjective R M S hS t
+      rw [← TensorProduct.ker_mk_one_of_surjective hS, ← add_sub_cancel (f x) y]
+      refine Submodule.add_mem_sup (LinearMap.mem_range_self f x) (LinearMap.mem_ker.mpr ?_)
+      rw [map_sub, sub_eq_zero, TensorProduct.mk_apply, TensorProduct.mk_apply, ← ht,
+        TensorProduct.mk_apply, LinearMap.baseChange_tmul]
+    simpa [hn, LinearMap.range_eq_top] using Submodule.sup_pow_smul_top_eq_top h n
+  refine ⟨LinearMap.ker_eq_bot.mp ?_, hsurj⟩
+  have h : (⊥ : Submodule R (LinearMap.ker f)) ⊔ RingHom.ker (algebraMap R S) • ⊤ = ⊤ := by
+    refine eq_top_iff.mpr fun x _ ↦ ?_
+    rw [bot_sup_eq, ← TensorProduct.ker_mk_one_of_surjective hS, LinearMap.mem_ker]
+    apply LinearMap.lTensor_injective_of_exact_of_flat f hsurj (LinearMap.ker f).subtype
+      (LinearMap.ker f).injective_subtype (LinearMap.exact_subtype_ker_map f) S
+    apply hf.injective
+    simp
+  have hbot : (⊥ : Submodule R (LinearMap.ker f)) = ⊤ := by
+    simpa [hn] using Submodule.sup_pow_smul_top_eq_top h n
+  exact Submodule.subsingleton_iff_eq_bot.mp
+    ((Submodule.subsingleton_iff R).mp (subsingleton_iff_bot_eq_top.mp hbot))

@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Degree
 public import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
-import TauCeti.AlgebraicGeometry.Curves.Cohomology.VectorBundle
 
 /-!
 # The Euler characteristic of the internal Hom of two vector bundles on a curve
@@ -27,22 +26,21 @@ degrees cancel, and
 
   `dim H¹(X, 𝓗om(E, E)) - dim H⁰(X, 𝓗om(E, E)) = r² (g - 1)`,
 
-while `Hⁿ(X, 𝓗om(E, F)) = 0` for `n ≥ 2`. In the deformation theory of the bundle `E`, the groups
-`Hⁿ(X, 𝓗om(E, E))` for `n = 0, 1, 2` classify infinitesimal automorphisms, first-order deformations
-and obstructions, so these are the numbers behind the dimension `r² (g - 1)` of the stack of vector
-bundles of rank `r` on `X`. Neither that classification nor the stack appears in this file.
+while `Hⁿ(X, 𝓗om(E, F)) = 0` for `n ≥ 2`, because `𝓗om(E, F)` is a vector bundle of constant rank
+(`FiniteLocallyFreeSheaf.rank_ihom_apply` and
+`FiniteLocallyFreeSheaf.FixedRank.subsingleton_cohomology_of_two_le_of_isCurveOver`). In the
+deformation theory of the bundle `E`, the groups `Hⁿ(X, 𝓗om(E, E))` for `n = 0, 1, 2` classify
+infinitesimal automorphisms, first-order deformations and obstructions, so these are the numbers
+behind the dimension `r² (g - 1)` of the stack of vector bundles of rank `r` on `X`. Neither that
+classification nor the stack appears in this file.
 
 ## Main results
 
-* `FiniteLocallyFreeSheaf.rank_ihom_apply`: the rank of `𝓗om(E, F)` at a point is the product of
-  the ranks of `E` and `F`, on any scheme.
 * `FiniteLocallyFreeSheaf.FixedRank.eulerCharBelow_ihom`: the Euler characteristic of `𝓗om(E, F)`.
 * `FiniteLocallyFreeSheaf.FixedRank.eulerCharBelow_ihom_eq_eulerPairing`: its form through the
   Euler pairing.
 * `FiniteLocallyFreeSheaf.FixedRank.finrank_cohomology_one_ihom_self_sub_finrank_cohomology_zero`:
   the dimension count for `𝓗om(E, E)`.
-* `FiniteLocallyFreeSheaf.FixedRank.subsingleton_cohomology_ihom_of_two_le`: the vanishing of the
-  cohomology of `𝓗om(E, F)` above degree one.
 
 ## References
 
@@ -63,15 +61,6 @@ namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 open Scheme.Modules
 
 variable {X : Scheme.{u}}
-
-/-- The rank of the internal Hom `𝓗om(E, F)` of finite locally free sheaves is, at each point, the
-product of the ranks of `E` and `F`. -/
-@[simp]
-theorem rank_ihom_apply (E F : FiniteLocallyFreeSheaf X) (x : X) :
-    ((ihom E).obj F).rank x = E.rank x * F.rank x := by
-  rw [← rank_eq_of_iso ((ObjectProperty.ι _).mapIso (asIso ((dualTensorIhom E).app F))),
-    ihom_obj_unit_eq_dual]
-  simp
 
 namespace FixedRank
 
@@ -123,16 +112,6 @@ theorem finrank_cohomology_one_ihom_self_sub_finrank_cohomology_zero [X.IsCurveO
   rw [eulerCharBelow_two,
     eulerCharBelow_trivial_eq_one_sub_genus_of_geometricallyIntegral] at h
   linear_combination -h
-
-/-- On a proper integral curve, `Hⁿ(X, 𝓗om(E, F)) = 0` for all `n ≥ 2` and all vector bundles `E`
-and `F` of constant rank. For `n = 2` and `F = E` this is the group containing the obstructions to
-deforming `E`. -/
-theorem subsingleton_cohomology_ihom_of_two_le [X.IsCurveOver k] (E : FixedRank X r)
-    (F : FixedRank X s) (n : ℕ) (hn : 2 ≤ n) :
-    Subsingleton (Cohomology ((ihom E.obj).obj F.obj).obj n) :=
-  subsingleton_cohomology_of_two_le_of_isCurveOver k
-    (⟨(ihom E.obj).obj F.obj, (isConstantRank_iff _ (r * s)).mpr fun x ↦ by simp⟩ :
-      FixedRank X (r * s)) n hn
 
 end FixedRank
 

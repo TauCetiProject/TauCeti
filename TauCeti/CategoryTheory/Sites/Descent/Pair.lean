@@ -238,16 +238,6 @@ theorem ofPair_iso_right_left (q : W ⟶ S) (ha : a ≫ f = q) (hb : b ≫ g = q
           (ofPair_obj_left H M N e).symm) := by
   exact Iso.ext (ofPair_hom_right_left H M N e q ha hb)
 
-/-- Transport of a square along equalities of the targets of `s` and `t`. -/
-private lemma map_trans_eqToIso_comm {A B E : Type*} [Category* A] [Category* B] [Category* E]
-    (G : A ⥤ E) (K : B ⥤ E) {x m m' : A} {y n n' : B} (hm : m' = m) (hn : n' = n)
-    (s : x ≅ m') (t : y ≅ n') (e : G.obj m ≅ K.obj n) (c : G.obj x ⟶ K.obj y)
-    (h : G.map s.hom ≫ eqToHom (congrArg G.obj hm) ≫ e.hom ≫ eqToHom (congrArg K.obj hn.symm) =
-      c ≫ K.map t.hom) :
-    G.map (s ≪≫ eqToIso hm).hom ≫ e.hom = c ≫ K.map (t ≪≫ eqToIso hn).hom := by
-  subst hm hn
-  simpa using h
-
 /-- An isomorphism from descent data `D` to the data of a pair identifies the components of `D` with
 the two given objects, compatibly with the transition of `D` and the overlap isomorphism `e`. -/
 theorem exists_iso_of_iso_ofPair {D : F.DescentData (pairArrows f g)} (φ : D ≅ ofPair H M N e) :
@@ -258,9 +248,17 @@ theorem exists_iso_of_iso_ofPair {D : F.DescentData (pairArrows f g)} (φ : D �
   have hl := ofPair_obj_left H M N e
   have hr := ofPair_obj_right H M N e
   refine ⟨isoApp φ left ≪≫ eqToIso hl, isoApp φ right ≪≫ eqToIso hr, ?_⟩
-  exact map_trans_eqToIso_comm _ _ hl hr _ _ _ _
-    ((congrArg (_ ≫ ·) (ofPair_hom_left_right H M N e (a ≫ f) rfl H.w.symm)).symm.trans
-      (isoApp_hom_comm φ (a ≫ f) (i₁ := left) (i₂ := right) a b rfl H.w.symm))
+  have h := (congrArg (_ ≫ ·) (ofPair_hom_left_right H M N e (a ≫ f) rfl H.w.symm)).symm.trans
+    (isoApp_hom_comm φ (a ≫ f) (i₁ := left) (i₂ := right) a b rfl H.w.symm)
+  -- The object equalities `hl` and `hr` move through the functors as terms: `rw` does not see that
+  -- `D.obj left` lies over `U` without unfolding `pairArrows`.
+  have hs := ((F.map a.op.toLoc).toFunctor.map_comp (isoApp φ left).hom (eqToHom hl)).trans
+    (congrArg (_ ≫ ·) (eqToHom_map _ hl))
+  have ht := ((F.map b.op.toLoc).toFunctor.map_comp (isoApp φ right).hom (eqToHom hr)).trans
+    (congrArg (_ ≫ ·) (eqToHom_map _ hr))
+  refine (congrArg (· ≫ e.hom) hs).trans (Eq.trans ?_ (congrArg (_ ≫ ·) ht).symm)
+  refine Eq.trans ?_ ((congrArg (· ≫ eqToHom _) h).trans (Category.assoc _ _ _))
+  simp
 
 /-- Local morphisms on two subobjects commute with all descent transitions if they
 commute on the chosen intersection. -/

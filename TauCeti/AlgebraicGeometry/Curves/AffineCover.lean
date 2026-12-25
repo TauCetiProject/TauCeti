@@ -22,10 +22,9 @@ The result is also stated directly for smooth proper connected curves of relativ
 dimension one. It requires neither a rational point nor a perfect base field. The cover is the
 geometric input for computing quasi-coherent cohomology by the two-open Mayer–Vietoris sequence;
 the intersection is affine because a proper curve is separated.
-For an affine base change `C ×ₖ Spec R`, the projection to the curve is affine, so its
-inverse images of the two opens give an affine cover of the family
-(`CategoryTheory.IsPullback.exists_two_affine_opens_of_curve_baseChange`). The intersection of the
-two opens of the family is affine as well
+For a base change `C ×ₖ T` with `T` affine, the projection to the curve is affine, so its inverse
+images of the two opens and of their intersection give an affine cover of the family with affine
+intersection
 (`CategoryTheory.IsPullback.exists_two_affine_opens_inf_of_isCurveOver`).
 
 The construction uses `Scheme.isoTwoChartModel` and the two affine charts of `twoChartModel`.
@@ -89,17 +88,5 @@ theorem _root_.CategoryTheory.IsPullback.exists_two_affine_opens_inf_of_isCurveO
   obtain ⟨U, V, hU, hV, hUV⟩ := C.exists_two_affine_opens (k := k)
   exact ⟨p ⁻¹ᵁ U, p ⁻¹ᵁ V, hU.preimage p, hV.preimage p, (hU.inf hV).preimage p,
     p.preimage_sup_eq_top hUV⟩
-
-/-- An affine base change of a smooth proper connected curve is covered by two affine opens. -/
-theorem _root_.CategoryTheory.IsPullback.exists_two_affine_opens_of_curve_baseChange
-    {R : Type u} [CommRing R] [Algebra k R] {C X : Scheme.{u}}
-    [C.Over (Spec (.of k))] [X.Over (Spec (.of R))]
-    [IsProper (C ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (C ↘ Spec (.of k))]
-    [ConnectedSpace C] {g : X ⟶ C}
-    (hX : IsPullback g (X ↘ Spec (.of R)) (C ↘ Spec (.of k)) (Spec.algebraMap k R)) :
-    ∃ U V : X.Opens, IsAffineOpen U ∧ IsAffineOpen V ∧ U ⊔ V = ⊤ := by
-  have : IsAffineHom g := MorphismProperty.of_isPullback hX.flip
-    (isAffineHom_of_isAffine (Spec.algebraMap k R))
-  exact g.exists_two_affine_opens_of_isAffineHom (C.exists_two_affine_opens_of_smooth (k := k))
 
 end AlgebraicGeometry.Scheme
