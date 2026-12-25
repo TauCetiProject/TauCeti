@@ -74,8 +74,9 @@ of `e`.
 ## References
 
 * The model, its Heisenberg operators and the form `⟨·, ·⟩` are those of
-  `TauCeti.Analysis.HeisenbergModel.Model`; the completion `ℋ` and the extension of isometries to
-  it are those of `TauCeti.Analysis.HeisenbergModel.HilbertCompletion`; the coefficients of a
+  `TauCeti.Analysis.HeisenbergModel.Model`; the completion `ℋ` is that of
+  `TauCeti.Analysis.HeisenbergModel.HilbertCompletion`, and the extension of isometries to it is
+  that of `TauCeti.Analysis.InnerProductSpace.SesquilinearForm.Completion`; the coefficients of a
   vacuum vector are those of `TauCeti.Analysis.HeisenbergModel.VacuumVector`, and the vacuum
   isometry and its inverse are those of `TauCeti.Analysis.HeisenbergModel.StoneVonNeumann`.
 -/
@@ -86,6 +87,9 @@ open MeasureTheory Filter Topology
 open scoped ComplexConjugate InnerProductSpace
 
 namespace TauCeti.ReproducingModel
+
+open ContinuousLinearMap (denseRange_toHilbertCompletion
+  fromHilbertCompletionIsometry_toHilbertCompletion inner_toHilbertCompletion)
 
 variable {W : Type*} [AddCommGroup W] [TopologicalSpace W] [MeasurableSpace W]
   [IsTopologicalAddGroup W] [BorelSpace W]
@@ -169,13 +173,13 @@ variable (β μ e) in
 `toHilbertCompletion v` to the class `toL2 v` of `v`
 (`TauCeti.ReproducingModel.completionToL2_toHilbertCompletion`). -/
 def completionToL2 : HilbertCompletion β μ e →ₗᵢ[ℂ] Lp ℂ 2 μ :=
-  extendIsometry toL2 inner_toL2
+  innerSL.fromHilbertCompletionIsometry (conj_innerSL · ·) re_innerSL_self_pos toL2 inner_toL2
 
 /-- The isometry `ℋ → L²(μ)` sends `toHilbertCompletion v` to the class `toL2 v` of `v`. -/
 @[simp]
 theorem completionToL2_toHilbertCompletion (v : ReproducingModel β μ e) :
     completionToL2 β μ e (toHilbertCompletion v) = toL2 v :=
-  extendIsometry_toHilbertCompletion _ _ v
+  fromHilbertCompletionIsometry_toHilbertCompletion _ _ v
 
 /-- The image of the isometry `ℋ → L²(μ)` is the closure in `L²(μ)` of the classes of the elements
 of the model. -/
