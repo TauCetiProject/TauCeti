@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ProjectiveCone
 public import TauCeti.RingTheory.Etale.OverPolynomial
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Algebra
 public import TauCeti.RingTheory.Etale.Locus
 public import TauCeti.RingTheory.NoetherNormalization.Cone.Projection
 public import TauCeti.RingTheory.Ideal.Span.Basic
