@@ -195,8 +195,7 @@ theorem isBounded_stabilityRegion_iff_of_isExplicit :
   refine ⟨fun h ↦ ?_, fun ⟨m, hm⟩ ↦ ?_⟩
   · by_contra! h0
     rw [stabilityRegion_eq_univ_of_isExplicit hT h0] at h
-    exact NoncompactSpace.noncompact_univ (X := ℂ) (h.isCompact_closure.of_isClosed_subset
-      isClosed_univ subset_closure)
+    exact NormedSpace.unbounded_univ ℂ ℂ h
   · have h := (tendsto_norm_stabilityFunction_atTop_of_isExplicit hT hm).eventually_gt_atTop 1
     rw [← Metric.cobounded_eq_cocompact] at h
     refine Bornology.isBounded_def.mpr (h.mono fun z hz hz' ↦ ?_)
