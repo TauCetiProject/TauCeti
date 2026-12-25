@@ -153,7 +153,8 @@ theorem setOf_tiltIdeal_mem_nhds :
   refine Valued.mem_nhds_zero.mpr ⟨1, fun x hx ↦ ?_⟩
   rw [Set.mem_ofPred_eq, Units.val_one, Valuation.restrict_lt_one_iff, valued_v_eq] at hx
   obtain ⟨a, rfl⟩ := (ValuationRing.mem_integer_iff _ _ x).mp hx.le
-  refine ⟨tiltEquiv p a, (mem_tiltIdeal a).mpr ?_, coe_tiltEquiv a⟩
+  refine ⟨ValuationRing.equivInteger _ _ a, (mem_tiltIdeal a).mpr ?_,
+    ValuationRing.coe_equivInteger_apply _ _ a⟩
   rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
   exact fun hu ↦ hx.ne (hv.one_of_isUnit hu)
 
@@ -175,7 +176,7 @@ theorem eventually_cycloMod_eq_one :
     ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p), cycloMod p m σ = 1 := by
   have hcont : Continuous (cycloMod p m) :=
     (PadicInt.continuous_toZModPow m).comp
-      (Units.continuous_val.comp (cyclotomicCharacter.continuous p ℚ_[p] (PadicAlgCl p)))
+      (Units.continuous_val.comp (padicAlgClContinuousCyclotomicCharacter p ℚ_[p]).continuous)
   filter_upwards [(hcont.tendsto 1).eventually_mem
     ((isOpen_discrete {cycloMod p m 1}).mem_nhds rfl)] with σ hσ
   rw [Set.mem_singleton_iff.mp hσ, map_one]
