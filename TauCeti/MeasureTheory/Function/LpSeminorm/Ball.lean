@@ -269,9 +269,11 @@ section FiniteDimensional
 variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] {G₁ G₂ : Type*} [NormedAddCommGroup G₁]
   [NormedAddCommGroup G₂]
 
+variable (μ) in
+omit [ProperSpace E] in
 /-- **Hölder's inequality on a ball, scaled by the volume of a smaller ball.** Let `μ` be an
-additive Haar measure on a finite-dimensional real normed space `E`. For `1 ≤ q ≤ p`, `1 ≤ c` and
-`0 < r`,
+additive Haar measure on a finite-dimensional real normed space `E`. For `1 ≤ q ≤ p`, `1 ≤ c`, a
+real number `r` and any function `f`,
 
 `μ (B(x, r)) ^ (1 / p - 1 / q) ‖f‖_{L^q(B(x, c r))} ≤ c ^ dim E ‖f‖_{Lᵖ(B(x, c r))}`.
 
@@ -280,10 +282,13 @@ so the constant does not depend on `r`. Unlike `MeasureTheory.Measure.eLpNorm_ba
 which has real exponents and the real volume factor of a single ball, the exponents here are
 extended, `p = ∞` included, and the constant is the dilation factor `c ^ dim E`. -/
 theorem measure_ball_rpow_mul_eLpNorm_restrict_ball_le {q : ℝ≥0∞} (hq : 1 ≤ q) (hqp : q ≤ p)
-    {x : E} {c r : ℝ} (hc : 1 ≤ c) (hr : 0 < r) {f : E → F}
-    (hf : AEStronglyMeasurable f (μ.restrict (ball x (c * r)))) :
+    {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε] {c : ℝ} (hc : 1 ≤ c) (x : E) (r : ℝ)
+    (f : E → ε) :
     μ (ball x r) ^ (p.toReal⁻¹ - q.toReal⁻¹) * eLpNorm f q (μ.restrict (ball x (c * r))) ≤
       ENNReal.ofReal c ^ finrank ℝ E * eLpNorm f p (μ.restrict (ball x (c * r))) := by
+  -- The balls are empty for `r ≤ 0`.
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ball_eq_empty.2 (mul_nonpos_of_nonneg_of_nonpos (zero_le_one.trans hc) hr)]
   set e : ℝ := q.toReal⁻¹ - p.toReal⁻¹ with he_def
   have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
   have he0 : 0 ≤ e := by
@@ -297,7 +302,8 @@ theorem measure_ball_rpow_mul_eLpNorm_restrict_ball_le {q : ℝ≥0∞} (hq : 1 
     rw [he_def]
     linarith
   set V := μ (ball (0 : E) r)
-  have hHolder := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqp hf
+  have hHolder := eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos (f := f)
+    (μ := μ.restrict (ball x (c * r))) hqp (zero_lt_one.trans_le hq)
   rw [Measure.restrict_apply_univ, Measure.addHaar_ball_mul_of_pos μ x (zero_lt_one.trans_le hc),
     one_div, one_div, ENNReal.ofReal_pow (zero_le_one.trans hc),
     ENNReal.mul_rpow_of_nonneg _ _ he0] at hHolder

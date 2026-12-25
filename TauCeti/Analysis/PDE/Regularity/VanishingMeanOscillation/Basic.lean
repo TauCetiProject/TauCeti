@@ -1159,8 +1159,6 @@ theorem exists_eLpNorm_gradient_ball_le_eLpNorm_value_of_setAverage_le {p : ℝ�
   · rw [ball_eq_empty.2 (by linarith), Measure.restrict_empty, eLpNorm_measure_zero]
     exact zero_le
   have hsub : ball x₀ R ⊆ ball x₀ (2 * R) := ball_subset_ball (by linarith)
-  have hval₂ : AEStronglyMeasurable (W1p.value u) (volume.restrict (ball x₀ (2 * R))) :=
-    (Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_mono hball le_rfl)
   set Y := eLpNorm (W1p.value u) p (volume.restrict (ball x₀ (2 * R)))
   set Z := eLpNorm G p (volume.restrict (ball x₀ (2 * R)))
   set r := ENNReal.ofReal R⁻¹
@@ -1181,9 +1179,10 @@ theorem exists_eLpNorm_gradient_ball_le_eLpNorm_value_of_setAverage_le {p : ℝ�
   have hL2 := h₂ hell (ham.mono_measure Measure.restrict_le_self) (hG.mono_exponent hp.le) hu
     (show R < 2 * R by linarith) hball
   rw [show 2 * R - R = R by ring] at hL2
-  have hHu := measure_ball_rpow_mul_eLpNorm_restrict_ball_le one_le_two hp.le one_le_two hR hval₂
-  have hHG := measure_ball_rpow_mul_eLpNorm_restrict_ball_le one_le_two hp.le one_le_two hR
-    hG.aestronglyMeasurable
+  have hHu := measure_ball_rpow_mul_eLpNorm_restrict_ball_le volume one_le_two hp.le one_le_two
+    x₀ R (W1p.value u)
+  have hHG := measure_ball_rpow_mul_eLpNorm_restrict_ball_le volume one_le_two hp.le one_le_two
+    x₀ R G
   simp only [ENNReal.toReal_ofNat, ENNReal.ofReal_ofNat, finrank_euclideanSpace_fin] at hHu hHG
   exact le_mul_add_of_le_mul_add_mul hloc
     (eLpNorm_mono_measure _ (Measure.restrict_mono hsub le_rfl)) hL2 hHu hHG
