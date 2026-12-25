@@ -57,7 +57,7 @@ minimal bimodule.
   identity on cohomology.
 * `TauCeti.AInfinityBimodule.linearPart_minimalModelProjection_comp_bijective` and
   `TauCeti.AInfinityBimodule.linearPart_comp_minimalModelInclusion_bijective`: a
-  quasi-isomorphism to or from a minimal bimodule, composed with the projection onto or the
+  quasi-isomorphism from or to a minimal bimodule, composed with the projection onto or the
   inclusion of the minimal model, has bijective linear part.
 
 The algebra and right module counterparts are `TauCeti.AInfinityAlgebra.minimalModel` and
