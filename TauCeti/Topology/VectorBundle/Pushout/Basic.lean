@@ -70,13 +70,13 @@ universe v₁ v₂ v₃
 
 variable {X Y S : CompHaus.{v₁}} {i : S ⟶ X} {j : S ⟶ Y}
 
-/-- **Gluing sections over a pushout.** Let `E` be a fibre bundle with Hausdorff model fibre over
-the pushout of two maps of compact Hausdorff spaces. Continuous families `a x` and `b y` of points
-of the fibres over the images of `x ∈ X` and `y ∈ Y` that agree over `S` come from a continuous
-section of `E`. -/
-theorem exists_continuous_section_pushout {F : Type*} [TopologicalSpace F] [T2Space F]
-    {E : ↥(pushout i j) → Type*} [∀ m, TopologicalSpace (E m)]
-    [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+/-- **Gluing sections over a pushout.** Let `E` be a family of types over the pushout of two maps of
+compact Hausdorff spaces, with a Hausdorff topology on its total space. Continuous families `a x`
+and `b y` of points of the fibres over the images of `x ∈ X` and `y ∈ Y` that agree over `S` come
+from a continuous section of `E`. For a fibre bundle with Hausdorff model fibre the total space is
+Hausdorff by `TauCeti.FiberBundle.t2Space_totalSpace`. -/
+theorem exists_continuous_section_pushout {F : Type*} {E : ↥(pushout i j) → Type*}
+    [TopologicalSpace (TotalSpace F E)] [T2Space (TotalSpace F E)]
     {a : ∀ x, E (pushout.inl i j x)} {b : ∀ y, E (pushout.inr i j y)}
     (ha : Continuous fun x ↦ TotalSpace.mk' F (pushout.inl i j x) (a x))
     (hb : Continuous fun y ↦ TotalSpace.mk' F (pushout.inr i j y) (b y))

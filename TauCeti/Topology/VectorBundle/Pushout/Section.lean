@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MilnorSquare.PatchedModule
 public import TauCeti.Topology.VectorBundle.ContinuousSection
 public import TauCeti.Topology.VectorBundle.Pushout.Basic
+import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Topology.VectorBundle.Contractible
 
 /-!
