@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Matroid.Minor.Contract
+public import Mathlib.Order.KrullDimension
 public import TauCeti.Combinatorics.Matroid.Flat.Lattice
 import TauCeti.Combinatorics.Matroid.Minor.Rank
+import TauCeti.Order.Grade.Height
 
 /-!
 # Intervals of the lattice of flats
@@ -24,7 +26,9 @@ and the grading shifts down by the rank of `F`. A contraction by a flat has no l
 Through this isomorphism, quantities attached to intervals of the lattice of flats, such as
 Möbius function values, are compared with the same quantities for the bottom-to-top interval of
 an interval minor; this is how the characteristic polynomials of the minors `(M ↾ G) ／ F` are
-expanded over the intervals `[F, G]`.
+expanded over the intervals `[F, G]`. Likewise, the flats below a flat `G` are the flats of
+`M ↾ G`, which identifies the rank of a flat with its height, so the lattice of flats determines
+the ranks.
 
 The two descriptions of flats behind it hold more generally: for `C ⊆ M.E`, the flats of a
 contraction `M ／ C` are the sets `X` disjoint from `C` with `X ∪ C` a flat of `M`
@@ -45,6 +49,8 @@ flats of `M` contained in `R` (`Matroid.IsFlat.isFlat_restrict_iff`).
   the rank of `F`.
 * `Matroid.Flat.eRank_restrict_contract_add_eRk`: the rank of the interval minor plus the rank
   of `F` is the rank of `G`.
+* `Matroid.Flat.eRk_eq_height`, `Matroid.Flat.eRk_orderIso_apply`: the rank of a flat is its
+  height, both possibly infinite, so order isomorphisms of lattices of flats preserve rank.
 
 ## References
 
@@ -177,6 +183,38 @@ lemma grade_iccOrderIso [M.RankFinite] (hFG : F ≤ G) (H : Icc F G) :
   simp only [grade_eq_toNat_eRk]
   rw [← h, ENat.toNat_add (eRk_ne_top_iff.2 (isRkFinite_set _ _))
     (eRk_ne_top_iff.2 (M.isRkFinite_set _)), Nat.add_sub_cancel]
+
+/-! ### Rank as height -/
+
+/-- The rank of a flat is its height in the lattice of flats. Both may be infinite. -/
+lemma eRk_eq_height (F : M.Flat) : M.eRk F = Order.height F := by
+  -- For a flat `G` of finite rank, this is the grading of the lattice of flats of `M ↾ G`.
+  have key {G : M.Flat} (hG : M.IsRkFinite G) : M.eRk G = Order.height G := by
+    have : (M ↾ (G : Set α)).RankFinite := hG
+    rw [← WithBot.coe_inj, Order.height_eq_krullDim_Iic,
+      Order.krullDim_eq_of_orderIso (iicOrderIso G), ← Order.height_top_eq_krullDim,
+      ← TauCeti.grade_eq_height, ← eRank_eq_grade_top, eRank_restrict]
+  by_cases hF : M.IsRkFinite F
+  · exact key hF
+  · -- A flat of infinite rank contains the closures of arbitrarily large finite independent sets.
+    refine le_antisymm (ENat.forall_natCast_le_iff_le.1 fun n hn ↦ ?_)
+      (le_top.trans_eq (eRk_eq_top_iff.2 hF).symm)
+    obtain ⟨I, hIF, hI, hIn⟩ := le_eRk_iff.1 hn
+    have hr : M.eRk (Flat.closure M I) = n := by
+      rw [coe_closure, eRk_closure_eq, hI.eRk_eq_encard, hIn]
+    rw [← hr, key (eRk_ne_top_iff.1 (hr ▸ ENat.natCast_ne_top n))]
+    exact Order.height_mono (closure_le_of_subset hIF)
+
+/-- An order isomorphism between the lattices of flats of two matroids preserves the rank of every
+flat. -/
+lemma eRk_orderIso_apply {β : Type*} {N : Matroid β} (e : M.Flat ≃o N.Flat) (F : M.Flat) :
+    N.eRk (e F) = M.eRk F := by
+  rw [eRk_eq_height, eRk_eq_height, Order.height_orderIso]
+
+/-- Matroids with isomorphic lattices of flats have the same rank. -/
+lemma eRank_eq_of_orderIso {β : Type*} {N : Matroid β} (e : M.Flat ≃o N.Flat) :
+    M.eRank = N.eRank := by
+  rw [← eRk_ground, ← eRk_ground, ← coe_top, ← coe_top, ← eRk_orderIso_apply e, map_top]
 
 end Flat
 

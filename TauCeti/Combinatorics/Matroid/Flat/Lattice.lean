@@ -11,8 +11,8 @@ public import Mathlib.Combinatorics.Matroid.Rank.Finite
 public import Mathlib.Order.Copy
 public import Mathlib.Order.Grade
 public import Mathlib.Order.Interval.Finset.Defs
-public import Mathlib.Order.KrullDimension
 public import Mathlib.Order.ModularLattice
+
 
 /-!
 # The lattice of flats of a matroid
@@ -64,8 +64,6 @@ its lattice of flats.
   by one, and strict inclusion of flats of finite rank strictly raises the rank.
 * `Matroid.Flat.instGradeMinOrder`: for a matroid of finite rank, the rank grades the lattice of
   flats.
-* `Matroid.Flat.eRk_eq_height`, `Matroid.Flat.eRk_orderIso_apply`: the rank of a flat is its
-  height, both possibly infinite, so order isomorphisms of lattices of flats preserve rank.
 * `Matroid.Flat.instFinite`, `Matroid.Flat.instLocallyFiniteOrder`: a finite matroid has finitely
   many flats.
 * `Matroid.Flat.instFiniteRestrict`: the restriction of a finite matroid to a flat is finite.
@@ -445,52 +443,6 @@ lemma natCast_grade [M.RankFinite] (F : M.Flat) : (grade ℕ F : ℕ∞) = M.eRk
 /-- For a matroid of finite rank, the rank of the matroid is the grade of the top flat. -/
 lemma eRank_eq_grade_top [M.RankFinite] : M.eRank = grade ℕ (⊤ : M.Flat) := by
   rw [natCast_grade, coe_top, eRk_ground]
-
-/-- The rank of a flat is its height in the lattice of flats. Both may be infinite. -/
-lemma eRk_eq_height (F : M.Flat) : M.eRk F = Order.height F := by
-  refine le_antisymm (ENat.forall_natCast_le_iff_le.1 fun n hn ↦ ?_) ?_
-  · -- Adding the elements of an independent set one at a time gives a chain of flats.
-    obtain ⟨I, hIF, hI, hIn⟩ := le_eRk_iff.1 hn
-    have key : I.encard ≤ Order.height (Flat.closure M I) := by
-      clear hIF hn
-      induction I, finite_of_encard_eq_coe hIn using Set.Finite.induction_on generalizing n with
-      | empty => simp
-      | @insert e I he hIfin ih =>
-        have hI' := hI.subset (subset_insert e I)
-        have hcov := covBy_closure_insert (Flat.closure M I)
-          ((hI'.insert_indep_iff_of_notMem he).1 hI)
-        have hcl : Flat.closure M (insert e (Flat.closure M I : Set α)) =
-            Flat.closure M (insert e I) :=
-          SetLike.coe_injective (M.closure_insert_closure_eq_closure_insert e I)
-        rw [encard_insert_of_notMem he, ← hcl]
-        exact (add_le_add_left (ih _ hI' hIfin.encard_eq_coe) 1).trans
-          (Order.height_add_one_le hcov.lt)
-    exact hIn ▸ key.trans (Order.height_mono (closure_le_of_subset hIF))
-  · -- The rank is strictly monotone on flats of finite rank.
-    obtain h | h := eq_or_ne (M.eRk F) ⊤
-    · exact h ▸ le_top
-    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 h
-    rw [← hn]
-    clear h
-    induction n using Nat.strong_induction_on generalizing F with
-    | _ n ih =>
-      refine Order.height_le_coe_iff.2 fun G hG ↦ ?_
-      have hF : M.IsRkFinite F := eRk_ne_top_iff.1 (hn ▸ ENat.natCast_ne_top n)
-      have hGF := eRk_lt_eRk_of_lt hG (hF.subset (SetLike.coe_subset_coe.2 hG.le))
-      obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1 hGF.ne_top
-      rw [← hn, ← hm, Nat.cast_lt] at hGF
-      exact (ih m hGF G hm).trans_lt (Nat.cast_lt.2 hGF)
-
-/-- An order isomorphism between the lattices of flats of two matroids preserves the rank of every
-flat. -/
-lemma eRk_orderIso_apply {β : Type*} {N : Matroid β} (e : M.Flat ≃o N.Flat) (F : M.Flat) :
-    N.eRk (e F) = M.eRk F := by
-  rw [eRk_eq_height, eRk_eq_height, Order.height_orderIso]
-
-/-- Matroids with isomorphic lattices of flats have the same rank. -/
-lemma eRank_eq_of_orderIso {β : Type*} {N : Matroid β} (e : M.Flat ≃o N.Flat) :
-    M.eRank = N.eRank := by
-  rw [← eRk_ground, ← eRk_ground, ← coe_top, ← coe_top, ← eRk_orderIso_apply e, map_top]
 
 /-! ### Finiteness -/
 

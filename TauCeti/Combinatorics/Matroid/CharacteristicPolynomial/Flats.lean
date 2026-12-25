@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Basic
 public import TauCeti.Combinatorics.Matroid.Flat.Mobius
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Combinatorics.Matroid.Flat.Interval
 
 /-!
 # The characteristic polynomial as a sum over flats
