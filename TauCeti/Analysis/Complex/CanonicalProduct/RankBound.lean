@@ -109,7 +109,7 @@ theorem HasRankBound.subset (h : Λ.HasRankBound p) (hΛ : Λ' ⊆ Λ) : Λ'.Has
 /-- A rank bound passes to every larger exponent: the finitely many points of norm below one do
 not affect summability, and beyond them the summands decrease with the exponent. -/
 theorem HasRankBound.mono_exponent (h : Λ.HasRankBound p) (hpq : p ≤ q) : Λ.HasRankBound q :=
-  hasRankBound_def.mpr (Complex.summable_inv_norm_pow_of_le (hasRankBound_def.mp h) hpq)
+  hasRankBound_def.mpr (Complex.summable_norm_pow_inv_of_le (hasRankBound_def.mp h) hpq)
 
 /-- Every finite set has every rank bound. -/
 theorem _root_.Set.Finite.hasRankBound (hΛ : Λ.Finite) : Λ.HasRankBound p :=

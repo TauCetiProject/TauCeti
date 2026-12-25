@@ -29,7 +29,7 @@ namespace TauCeti.CanonicalProductGenusExamples
 
 /-- The `p`-series test for the zeros `n + 1`, `n : ℕ`: the series `∑ n, ‖n + 1‖ ^ -k` converges
 exactly when `1 < k`. -/
-theorem summable_inv_norm_natCast_add_one_pow_iff (k : ℕ) :
+theorem summable_norm_natCast_add_one_pow_inv_iff (k : ℕ) :
     (Summable fun n : ℕ ↦ (‖(n : ℂ) + 1‖ ^ k)⁻¹) ↔ 1 < k := by
   have h : (fun n : ℕ ↦ (‖(n : ℂ) + 1‖ ^ k)⁻¹) = fun n : ℕ ↦ (((n + 1 : ℕ) : ℝ) ^ k)⁻¹ := by
     ext n
@@ -40,17 +40,17 @@ theorem summable_inv_norm_natCast_add_one_pow_iff (k : ℕ) :
 /-- The zeros `1, 2, 3, …` have genus one. -/
 example : canonicalProductGenus (fun n : ℕ ↦ (n : ℂ) + 1) = 1 := by
   rw [show (1 : ℕ∞) = ((1 : ℕ) : ℕ∞) from Nat.cast_one.symm, canonicalProductGenus_eq_iff,
-    summable_inv_norm_natCast_add_one_pow_iff]
+    summable_norm_natCast_add_one_pow_inv_iff]
   refine ⟨by norm_num, fun q hq ↦ ?_⟩
-  rw [summable_inv_norm_natCast_add_one_pow_iff]
+  rw [summable_norm_natCast_add_one_pow_inv_iff]
   omega
 
 /-- The zeros `±1, ±2, ±3, …`, listed as `n + 1` and `-(n + 1)` over `ℕ ⊕ ℕ`, have the same
 summable inverse powers as `1, 2, 3, …`. -/
-theorem summable_inv_norm_sumElim_natCast_add_one_pow_iff (k : ℕ) :
+theorem summable_norm_sumElim_natCast_add_one_pow_inv_iff (k : ℕ) :
     (Summable fun i ↦
       (‖Sum.elim (fun n : ℕ ↦ (n : ℂ) + 1) (fun n : ℕ ↦ -((n : ℂ) + 1)) i‖ ^ k)⁻¹) ↔ 1 < k := by
-  rw [← summable_inv_norm_natCast_add_one_pow_iff]
+  rw [← summable_norm_natCast_add_one_pow_inv_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ Summable.sum _ ?_ ?_⟩
   · simpa only [Function.comp_def, Sum.elim_inl] using h.comp_injective Sum.inl_injective
   · simpa only [Function.comp_def, Sum.elim_inl] using h
@@ -60,17 +60,17 @@ theorem summable_inv_norm_sumElim_natCast_add_one_pow_iff (k : ℕ) :
 example : canonicalProductGenus
     (Sum.elim (fun n : ℕ ↦ (n : ℂ) + 1) (fun n : ℕ ↦ -((n : ℂ) + 1))) = 1 := by
   rw [show (1 : ℕ∞) = ((1 : ℕ) : ℕ∞) from Nat.cast_one.symm, canonicalProductGenus_eq_iff,
-    summable_inv_norm_sumElim_natCast_add_one_pow_iff]
+    summable_norm_sumElim_natCast_add_one_pow_inv_iff]
   refine ⟨by norm_num, fun q hq ↦ ?_⟩
-  rw [summable_inv_norm_sumElim_natCast_add_one_pow_iff]
+  rw [summable_norm_sumElim_natCast_add_one_pow_inv_iff]
   omega
 
 /-- So the genus-zero factors over `±1, ±2, ±3, …` do not converge absolutely and locally
 uniformly. -/
 example : ¬SummableLocallyUniformly fun i z ↦ ‖weierstrassFactor 0
     (z / Sum.elim (fun n : ℕ ↦ (n : ℂ) + 1) (fun n : ℕ ↦ -((n : ℂ) + 1)) i) - 1‖ := by
-  rw [← summable_inv_norm_pow_iff_summableLocallyUniformly,
-    summable_inv_norm_sumElim_natCast_add_one_pow_iff]
+  rw [← summable_norm_pow_inv_iff_summableLocallyUniformly,
+    summable_norm_sumElim_natCast_add_one_pow_inv_iff]
   omega
 
 /-- Grouped in opposite pairs, the genus-zero factors over `±1, ±2, ±3, …` nevertheless multiply
@@ -86,7 +86,7 @@ example (z : ℂ) : Multipliable fun n : ℕ ↦
     ring
   simp_rw [hpair]
   refine multipliable_one_add_of_summable ?_
-  refine (((summable_inv_norm_natCast_add_one_pow_iff 2).mpr one_lt_two).mul_left
+  refine (((summable_norm_natCast_add_one_pow_inv_iff 2).mpr one_lt_two).mul_left
     (‖z‖ ^ 2)).congr fun n ↦ ?_
   rw [norm_div, norm_neg, norm_pow, norm_pow, div_eq_mul_inv]
 

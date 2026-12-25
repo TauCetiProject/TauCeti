@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.ENat.Lattice
 public import TauCeti.Analysis.Complex.CanonicalProduct.PrimaryProduct
+import TauCeti.Analysis.Normed.Group.SummableNormInvRpow
 import TauCeti.Topology.Algebra.InfiniteSum.UniformOn
 
 /-!
@@ -21,7 +22,7 @@ summand `0⁻¹ = 0`, matching the convention `z / 0 = 0` under which they give 
 For a fixed exponent `p` the convergence of this series is equivalent to the absolute locally
 uniform convergence of the genus-`p` primary product `∏' i, E_p (z / a i)`: the deviations
 `‖E_p (z / a i) - 1‖` are summable locally uniformly on `ℂ` exactly when the series converges
-(`Complex.summable_inv_norm_pow_iff_summableLocallyUniformly`). One direction is the sharp bound
+(`Complex.summable_norm_pow_inv_iff_summableLocallyUniformly`). One direction is the sharp bound
 `‖E_p w - 1‖ ≤ ‖w‖ ^ (p + 1)` on the unit disk; the other is the reverse estimate
 `‖w‖ ^ (p + 1) ≤ 3 * (p + 1) * ‖E_p w - 1‖` near the origin, which needs uniform convergence on
 a single neighbourhood of the origin only. So the genus is the least constant genus whose
@@ -39,7 +40,7 @@ Without a constant genus, the escape of the zeros to infinity alone makes the va
   `∑ i, ‖a i‖ ^ -(p + 1)` converges.
 * `Complex.canonicalProductGenus_comp_equiv`, `Complex.canonicalProductGenus_sumElim`: invariance
   under reindexing and under adjoining finitely many zeros.
-* `Complex.summable_inv_norm_pow_iff_summableLocallyUniformly`,
+* `Complex.summable_norm_pow_inv_iff_summableLocallyUniformly`,
   `Complex.canonicalProductGenus_le_iff_summableLocallyUniformly`: equivalence with absolute
   locally uniform convergence of the primary-factor deviations.
 * `Complex.summable_div_norm_pow_succ_of_tendsto`: the variable genera `p n = n` are admissible
@@ -63,19 +64,13 @@ variable {ι κ : Type*} {a : ι → ℂ} {p q : ℕ}
 /-! ### Summability of inverse powers -/
 
 /-- Summability of `‖a i‖ ^ -(p + 1)` passes to every larger exponent. -/
-theorem summable_inv_norm_pow_of_le (h : Summable fun i ↦ (‖a i‖ ^ (p + 1))⁻¹) (hpq : p ≤ q) :
+theorem summable_norm_pow_inv_of_le (h : Summable fun i ↦ (‖a i‖ ^ (p + 1))⁻¹) (hpq : p ≤ q) :
     Summable fun i ↦ (‖a i‖ ^ (q + 1))⁻¹ := by
-  refine .of_norm_bounded_eventually h ?_
-  filter_upwards [h.tendsto_cofinite_zero.eventually (gt_mem_nhds one_pos)] with i hi
-  rw [Real.norm_of_nonneg (by positivity)]
-  rcases eq_or_ne (a i) 0 with h0 | h0
-  · simp [h0]
-  have h0 : 0 < ‖a i‖ := norm_pos_iff.mpr h0
-  have h1 : 1 ≤ ‖a i‖ := by
-    by_contra! hlt
-    have hpow : ‖a i‖ ^ (p + 1) < 1 := pow_lt_one₀ h0.le hlt (by omega)
-    exact (one_lt_inv₀ (by positivity)).mpr hpow |>.not_gt hi
-  exact inv_anti₀ (by positivity) (pow_le_pow_right₀ h1 (by omega))
+  have hconv (n : ℕ) (i : ι) :
+      ((1 : ℕ) : ℝ) * ‖a i‖⁻¹ ^ ((n + 1 : ℕ) : ℝ) = (‖a i‖ ^ (n + 1))⁻¹ := by
+    rw [Nat.cast_one, one_mul, Real.rpow_natCast, inv_pow]
+  simpa only [hconv] using (h.congr fun i ↦ (hconv p i).symm).natCast_mul_inv_rpow_of_le
+    (by positivity) (σ := ((q + 1 : ℕ) : ℝ)) (by exact_mod_cast Nat.succ_le_succ hpq)
 
 /-- Summability of `‖a i‖ ^ -(p + 1)` gives summability of `(R / ‖a i‖) ^ (p + 1)` for every
 real `R`, the convergence hypothesis of the primary products of constant genus `p`. -/
@@ -100,7 +95,7 @@ theorem canonicalProductGenus_le_iff :
   have hle : ((p + 1 : ℕ) : ℕ∞) ≤ canonicalProductGenus a := le_iInf₂ fun q hq ↦ by
     by_contra! hlt
     have hqp : q < p + 1 := by exact_mod_cast hlt
-    exact hs (summable_inv_norm_pow_of_le hq (by omega))
+    exact hs (summable_norm_pow_inv_of_le hq (by omega))
   have hp : p + 1 ≤ p := by exact_mod_cast hle.trans h
   omega
 
@@ -179,7 +174,7 @@ theorem summableUniformlyOn_norm_weierstrassFactor_div_sub_one_of_summable
 
 /-- If the deviations `‖E_p (z / a i) - 1‖` are uniformly summable on some neighbourhood of the
 origin, then `∑ i, ‖a i‖ ^ -(p + 1)` converges. -/
-theorem summable_inv_norm_pow_of_summableUniformlyOn {K : Set ℂ} (hK : K ∈ 𝓝 0)
+theorem summable_norm_pow_inv_of_summableUniformlyOn {K : Set ℂ} (hK : K ∈ 𝓝 0)
     (h : SummableUniformlyOn (fun i z ↦ ‖weierstrassFactor p (z / a i) - 1‖) K) :
     Summable fun i ↦ (‖a i‖ ^ (p + 1))⁻¹ := by
   obtain ⟨R, hR, hRK⟩ := Metric.mem_nhds_iff.mp hK
@@ -216,7 +211,7 @@ theorem summable_inv_norm_pow_of_summableUniformlyOn {K : Set ℂ} (hK : K ∈ �
 /-- **Absolute convergence criterion for primary products.** For a fixed genus `p`, the series
 `∑ i, ‖a i‖ ^ -(p + 1)` converges exactly when the deviations `‖E_p (z / a i) - 1‖` of the
 primary factors from one are summable locally uniformly on `ℂ`. -/
-theorem summable_inv_norm_pow_iff_summableLocallyUniformly :
+theorem summable_norm_pow_inv_iff_summableLocallyUniformly :
     (Summable fun i ↦ (‖a i‖ ^ (p + 1))⁻¹) ↔
       SummableLocallyUniformly fun i z ↦ ‖weierstrassFactor p (z / a i) - 1‖ := by
   refine ⟨fun h ↦ ⟨_, hasSumLocallyUniformly_of_forall_compact fun K hK ↦
@@ -225,7 +220,7 @@ theorem summable_inv_norm_pow_iff_summableLocallyUniformly :
   obtain ⟨g, hg⟩ := h
   rw [hasSumLocallyUniformly_iff_tendstoLocallyUniformly,
     tendstoLocallyUniformly_iff_forall_isCompact] at hg
-  exact summable_inv_norm_pow_of_summableUniformlyOn (closedBall_mem_nhds 0 one_pos)
+  exact summable_norm_pow_inv_of_summableUniformlyOn (closedBall_mem_nhds 0 one_pos)
     (hasSumUniformlyOn_iff_tendstoUniformlyOn.mpr
       (hg _ (isCompact_closedBall 0 1))).summableUniformlyOn
 
@@ -234,7 +229,7 @@ locally uniformly. -/
 theorem canonicalProductGenus_le_iff_summableLocallyUniformly :
     canonicalProductGenus a ≤ p ↔
       SummableLocallyUniformly fun i z ↦ ‖weierstrassFactor p (z / a i) - 1‖ := by
-  rw [canonicalProductGenus_le_iff, summable_inv_norm_pow_iff_summableLocallyUniformly]
+  rw [canonicalProductGenus_le_iff, summable_norm_pow_inv_iff_summableLocallyUniformly]
 
 /-! ### Variable genera -/
 
