@@ -11,9 +11,10 @@ public import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.Algebra.Group.Conj
 import TauCeti.Algebra.Module.InvariantFactors
-import TauCeti.Algebra.Polynomial.Module.AEval
 import TauCeti.Combinatorics.Enumerative.Partition.Multiplicity
+import TauCeti.LinearAlgebra.Matrix.SimilarityClass
 import TauCeti.RingTheory.Polynomial.DegreeLT
+import TauCeti.RingTheory.Polynomial.QuotientSpan
 import TauCeti.RingTheory.QCalculus.FormalProduct
 
 /-!
@@ -47,8 +48,6 @@ conjugate in it exactly when an invertible matrix conjugates one into the other.
 
 ## Main results
 
-* `Matrix.isConj_iff_nonempty_aeval_linearEquiv`: over a commutative ring `R`, two matrices are
-  conjugate exactly when their `R[X]`-modules are isomorphic.
 * `TauCeti.existsUnique_invariantFactorChains_linearEquiv`: the invariant factors of an
   endomorphism of a vector space of dimension `n` exist and are unique.
 * `TauCeti.conjClassesMatrixEquiv_mk_eq_iff`: the characterization of the correspondence.
@@ -72,26 +71,6 @@ public section
 
 open Finset Module Polynomial
 
-section Conj
-
-variable {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
-
-/-- Two square matrices over a commutative ring are conjugate if and only if the `R[X]`-modules on
-which `X` acts by these matrices are isomorphic. -/
-theorem Matrix.isConj_iff_nonempty_aeval_linearEquiv {A B : Matrix ι ι R} :
-    IsConj A B ↔ Nonempty (AEval' (Matrix.toLin' A) ≃ₗ[R[X]] AEval' (Matrix.toLin' B)) := by
-  rw [AEval'.nonempty_linearEquiv_iff]
-  constructor
-  · intro h
-    obtain ⟨u, hu⟩ := (Matrix.toLinAlgEquiv' : Matrix ι ι R ≃ₐ[R] _).toMonoidHom.map_isConj h
-    exact ⟨LinearMap.GeneralLinearGroup.toLinearEquiv u, LinearMap.congr_fun hu.eq⟩
-  · rintro ⟨e, he⟩
-    have hu : IsConj (Matrix.toLinAlgEquiv' A) (Matrix.toLinAlgEquiv' B) :=
-      ⟨LinearMap.GeneralLinearGroup.ofLinearEquiv e, LinearMap.ext he⟩
-    simpa using (Matrix.toLinAlgEquiv' : Matrix ι ι R ≃ₐ[R] _).symm.toMonoidHom.map_isConj hu
-
-end Conj
-
 namespace TauCeti
 
 section InvariantFactors
@@ -107,17 +86,11 @@ def invariantFactorChains : Set (Fin n → K[X]) :=
 variable {K n}
 
 /-- Membership in `invariantFactorChains`, spelled out. -/
+@[simp]
 theorem mem_invariantFactorChains {h : Fin n → K[X]} :
     h ∈ invariantFactorChains K n ↔
       (∀ i, (h i).Monic) ∧ (∀ i j, i ≤ j → h j ∣ h i) ∧ ∑ i, (h i).natDegree = n :=
   .rfl
-
-/-- The dimension of `∏ i, K[X] ⧸ (h i)` is the total degree of the monic polynomials `h i`. -/
-private theorem finrank_pi_quotient {h : Fin n → K[X]} (hm : ∀ i, (h i).Monic) :
-    finrank K (∀ i, K[X] ⧸ Ideal.span {h i}) = ∑ i, (h i).natDegree := by
-  have (i : Fin n) : Module.Finite K (K[X] ⧸ Ideal.span {h i}) := (hm i).finite_quotient
-  rw [finrank_pi_fintype]
-  exact sum_congr rfl fun i _ ↦ finrank_quotient_span_eq_natDegree
 
 /-- **Invariant factors of an endomorphism.** For an endomorphism `g` of a vector space of dimension
 `n` there is exactly one family of monic polynomials `h (n - 1) ∣ ⋯ ∣ h 0` of total degree `n` with
@@ -158,7 +131,8 @@ theorem existsUnique_invariantFactorChains_linearEquiv {V : Type*} [AddCommGroup
   refine ⟨h, ⟨⟨hmonic, fun i j hij ↦ ?_, ?_⟩, ⟨e'⟩⟩, fun h' ⟨⟨hm', hdvd', _⟩, ⟨f⟩⟩ ↦ ?_⟩
   · rw [← Ideal.span_singleton_le_span_singleton, hspan i, hspan j]
     exact hI hij
-  · rw [← finrank_pi_quotient hmonic, ← (e'.restrictScalars K).finrank_eq, ← hV]
+  · rw [← finrank_pi_quotient_span_eq_sum_natDegree hmonic, ← (e'.restrictScalars K).finrank_eq,
+      ← hV]
     exact ((AEval'.of g).finrank_eq).symm
   · have := huniq (fun i ↦ Ideal.span {h' i})
       ⟨fun i j hij ↦ Ideal.span_singleton_le_span_singleton.2 (hdvd' i j hij), ⟨f⟩⟩
@@ -173,7 +147,8 @@ private theorem exists_matrix_linearEquiv {h : Fin n → K[X]} (hh : h ∈ invar
   have (i : Fin n) : Module.Finite K (K[X] ⧸ Ideal.span {h i}) := (hh.1 i).finite_quotient
   let N := ∀ i, K[X] ⧸ Ideal.span {h i}
   -- The matrix of the multiplication by `X` in a basis.
-  let b : Basis (Fin n) K N := finBasisOfFinrankEq K N ((finrank_pi_quotient hh.1).trans hh.2.2)
+  let b : Basis (Fin n) K N := finBasisOfFinrankEq K N
+    ((finrank_pi_quotient_span_eq_sum_natDegree hh.1).trans hh.2.2)
   let g : Module.End K N := Algebra.lsmul K K N (X : K[X])
   let A := LinearMap.toMatrix b b g
   refine ⟨A, ⟨LinearEquiv.ofAEval (R := K) (Matrix.toLin' A) b.equivFun.symm fun m ↦ ?_⟩⟩
@@ -190,7 +165,7 @@ private theorem bijective_mk_choose_matrix :
   · intro h h' heq
     obtain ⟨e⟩ := (exists_matrix_linearEquiv h.property).choose_spec
     obtain ⟨e'⟩ := (exists_matrix_linearEquiv h'.property).choose_spec
-    obtain ⟨f⟩ := Matrix.isConj_iff_nonempty_aeval_linearEquiv.1
+    obtain ⟨f⟩ := isConj_matrix_iff_nonempty_linearEquiv.1
       (ConjClasses.mk_eq_mk_iff_isConj.1 heq)
     exact Subtype.ext <| (existsUnique_invariantFactorChains_linearEquiv _
       (finrank_fin_fun K)).unique ⟨h.property, ⟨e⟩⟩ ⟨h'.property, ⟨f.trans e'⟩⟩
@@ -200,7 +175,7 @@ private theorem bijective_mk_choose_matrix :
       (Matrix.toLin' A) (finrank_fin_fun K)
     obtain ⟨e⟩ := (exists_matrix_linearEquiv hh).choose_spec
     exact ⟨⟨h, hh⟩, ConjClasses.mk_eq_mk_iff_isConj.2 <|
-      Matrix.isConj_iff_nonempty_aeval_linearEquiv.2 ⟨e.trans f.symm⟩⟩
+      isConj_matrix_iff_nonempty_linearEquiv.2 ⟨e.trans f.symm⟩⟩
 
 variable (K n) in
 /-- **The rational canonical form as a classification.** The conjugacy classes of `n × n` matrices
@@ -219,7 +194,7 @@ theorem conjClassesMatrixEquiv_mk_eq_iff {A : Matrix (Fin n) (Fin n) K}
       Nonempty (AEval' (Matrix.toLin' A) ≃ₗ[K[X]] ∀ i, K[X] ⧸ Ideal.span {h.val i}) := by
   obtain ⟨e⟩ := (exists_matrix_linearEquiv h.property).choose_spec
   rw [conjClassesMatrixEquiv, Equiv.symm_apply_eq, Equiv.ofBijective_apply,
-    ConjClasses.mk_eq_mk_iff_isConj, Matrix.isConj_iff_nonempty_aeval_linearEquiv]
+    ConjClasses.mk_eq_mk_iff_isConj, isConj_matrix_iff_nonempty_linearEquiv]
   exact ⟨fun ⟨f⟩ ↦ ⟨f.trans e⟩, fun ⟨f⟩ ↦ ⟨f.trans e.symm⟩⟩
 
 end InvariantFactors
@@ -227,41 +202,6 @@ end InvariantFactors
 section Count
 
 variable {K : Type*} [Field K] {n : ℕ}
-
-/-- The multiplicity vectors `d` of the partitions of `n`: there are `d j` parts equal to `j + 1`.
--/
-private abbrev MultVec (n : ℕ) : Type := {d : Fin n → ℕ // ∑ j, (j.val + 1) * d j = n}
-
-/-- The partitions of `n` correspond to their multiplicity vectors, and the number of parts is the
-sum of the multiplicities. -/
-private theorem exists_multVec_equiv (n : ℕ) :
-    ∃ E : MultVec n ≃ n.Partition, ∀ d, (E d).parts.card = ∑ j, d.val j := by
-  let F (d : MultVec n) : n.Partition :=
-    { parts := (Finsupp.equivFunOnFinite.symm d.val).toMultiset.map (fun j ↦ j.val + 1)
-      parts_pos := by simp +contextual
-      parts_sum := by
-        rw [Finsupp.sum_map_toMultiset, Finsupp.sum_fintype _ _ (by simp)]
-        simpa [mul_comm] using d.property }
-  have hF : Function.Bijective F := by
-    refine ⟨fun d d' h ↦ ?_, fun μ ↦ ?_⟩
-    · have hinj : Function.Injective fun j : Fin n ↦ j.val + 1 :=
-        (add_left_injective 1).comp Fin.val_injective
-      exact Subtype.ext <| Finsupp.equivFunOnFinite.symm.injective <|
-        (Function.LeftInverse.injective Finsupp.toMultiset_toFinsupp) <|
-          Multiset.map_injective hinj <| congrArg Nat.Partition.parts h
-    · let μ' : {μ : Σ n, Nat.Partition n // ∀ i ∈ μ.2.parts, i ≤ n} :=
-        ⟨⟨n, μ⟩, fun _ hi ↦ μ.le_of_mem_parts hi⟩
-      have hs := (boundedSigmaPartitionEquivFinsupp n).symm_apply_apply μ'
-      refine ⟨⟨boundedSigmaPartitionEquivFinsupp n μ', ?_⟩, Nat.Partition.ext ?_⟩
-      · have := fst_boundedSigmaPartitionEquivFinsupp_symm (boundedSigmaPartitionEquivFinsupp n μ')
-        rw [hs, Finsupp.weight_apply, Finsupp.sum_fintype _ _ (by simp)] at this
-        simpa [mul_comm] using this.symm
-      · have := parts_boundedSigmaPartitionEquivFinsupp_symm
-          (boundedSigmaPartitionEquivFinsupp n μ')
-        rw [hs] at this
-        simpa [F] using this.symm
-  refine ⟨.ofBijective F hF, fun d ↦ ?_⟩
-  simp [F, Finsupp.card_toMultiset, Finsupp.sum_fintype]
 
 /-- The total degree of the products `∏ j ≥ i, e j` counts the degree of `e j` with multiplicity
 `j + 1`. -/
@@ -311,7 +251,8 @@ private theorem eq_of_prod_Ici_eq {e e' : Fin n → K[X]} (he : ∀ j, (e j).Mon
 partition of `n` with, for each `j`, a monic polynomial of degree `d j`: the successive quotients.
 -/
 private theorem nonempty_sigma_equiv_invariantFactorChains :
-    Nonempty ((Σ d : MultVec n, ∀ j, {f : K[X] | f.Monic ∧ f.natDegree = d.val j}) ≃
+    Nonempty ((Σ d : {d : Fin n → ℕ // ∑ j, (j.val + 1) * d j = n},
+      ∀ j, {f : K[X] | f.Monic ∧ f.natDegree = d.val j}) ≃
       invariantFactorChains K n) := by
   refine ⟨.ofBijective (fun x ↦ ⟨fun i ↦ ∏ j ∈ Ici i, (x.2 j).val, fun i ↦
     monic_prod_of_monic _ _ fun j _ ↦ (x.2 j).property.1, fun i j hij ↦
@@ -337,17 +278,18 @@ private theorem nonempty_sigma_equiv_invariantFactorChains :
 theorem ncard_invariantFactorChains (K : Type*) [Field K] (n : ℕ) :
     (invariantFactorChains K n).ncard = ∑ μ : n.Partition, Nat.card K ^ μ.parts.card := by
   classical
-  obtain ⟨E, hE⟩ := exists_multVec_equiv n
+  let E := (partitionEquivMultiplicity n).symm
   obtain ⟨Φ⟩ := nonempty_sigma_equiv_invariantFactorChains (K := K) (n := n)
-  let _ : Fintype (MultVec n) := .ofEquiv _ E.symm
-  have hfib (d : MultVec n) :
+  let _ : Fintype {d : Fin n → ℕ // ∑ j, (j.val + 1) * d j = n} := .ofEquiv _ E.symm
+  have hfib (d : {d : Fin n → ℕ // ∑ j, (j.val + 1) * d j = n}) :
       Nat.card (∀ j, {f : K[X] | f.Monic ∧ f.natDegree = d.val j}) =
         Nat.card K ^ (E d).parts.card := by
     simp_rw [Nat.card_pi, Nat.card_coe_set_eq, ncard_setOf_monic_natDegree_eq, prod_pow_eq_pow_sum,
-      hE]
+      E, card_parts_partitionEquivMultiplicity_symm]
   rw [← Nat.card_coe_set_eq, ← Nat.card_congr Φ, ← E.sum_comp]
   simp_rw [← hfib]
-  by_cases h : ∀ d : MultVec n, Finite (∀ j, {f : K[X] | f.Monic ∧ f.natDegree = d.val j})
+  by_cases h : ∀ d : {d : Fin n → ℕ // ∑ j, (j.val + 1) * d j = n},
+      Finite (∀ j, {f : K[X] | f.Monic ∧ f.natDegree = d.val j})
   · exact Nat.card_sigma
   -- Otherwise `K` is infinite and `n ≠ 0`, and all fibres are infinite.
   · obtain ⟨d₀, hd₀⟩ := not_forall.1 h
@@ -357,7 +299,8 @@ theorem ncard_invariantFactorChains (K : Type*) [Field K] (n : ℕ) :
       rintro rfl
       simp at hd₀
     have := Infinite.sigma_of_right (a := d₀)
-      (β := fun d : MultVec n ↦ ∀ j, {f : K[X] | f.Monic ∧ f.natDegree = d.val j})
+      (β := fun d : {d : Fin n → ℕ // ∑ j, (j.val + 1) * d j = n} ↦
+        ∀ j, {f : K[X] | f.Monic ∧ f.natDegree = d.val j})
     rw [Nat.card_eq_zero_of_infinite, eq_comm]
     refine sum_eq_zero fun d _ ↦ (hfib d).trans (pow_eq_zero_iff'.2 ⟨hK, fun h0 ↦ hn ?_⟩)
     rw [← (E d).parts_sum, Multiset.card_eq_zero.1 h0, Multiset.sum_zero]
