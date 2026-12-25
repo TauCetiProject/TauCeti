@@ -378,4 +378,28 @@ theorem rtPolynomial_one_simple_mul_simple_mul_simple {i j : B}
     rtPolynomial_eq_of_not_isRightDescent hj (cs.not_isRightDescent_one j)]
   simp [hji, pow_succ, add_comm, mul_assoc]
 
+/-- The R-polynomial from the identity to a reduced word `s t s`. -/
+theorem rPolynomial_one_simple_mul_simple_mul_simple {i j : B}
+    (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
+    cs.rPolynomial 1 (cs.simple i * cs.simple j * cs.simple i) =
+      X ^ 3 - 2 * X ^ 2 + 2 * X - 1 := by
+  rw [rPolynomial_eq_iff_toLaurent_expand, rtPolynomial_one_simple_mul_simple_mul_simple hlen,
+    hlen, cs.length_one]
+  simp only [map_add, map_sub, map_mul, map_pow, map_ofNat, map_one, expand_X, toLaurent_X,
+    eval₂_add, eval₂_pow, eval₂_X, Nat.cast_ofNat, Nat.cast_zero, sub_zero]
+  have hT : (T 1 : ℤ[T;T⁻¹]) * (T 1 - T (-1)) = T 2 - 1 := by
+    rw [mul_sub, ← T_add, ← T_add]
+    rfl
+  have h₂ : (T 1 : ℤ[T;T⁻¹]) ^ 2 = T 2 := T_pow 1 2
+  have h₃ : (T 1 : ℤ[T;T⁻¹]) ^ 3 = T 3 := T_pow 1 3
+  -- Absorb one Laurent power into each factor of the tilde-R variable.
+  symm
+  calc
+    _ = (T 1 * (T 1 - T (-1))) ^ 3 + T 1 ^ 2 * (T 1 * (T 1 - T (-1))) := by
+      rw [← h₃]
+      ring
+    _ = _ := by
+      rw [hT, ← h₂]
+      ring
+
 end CoxeterSystem

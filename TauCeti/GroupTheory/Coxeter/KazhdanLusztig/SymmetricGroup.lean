@@ -98,27 +98,21 @@ local macro "decide_perm_word" : tactic =>
       isRightDescent_permCoxeterSystem_succ_iff,
       descendingSubwords] <;> decide))
 
+/-- Every permutation of three letters has Coxeter length at most three. -/
+private theorem length_le_three (v : Equiv.Perm (Fin 3)) : (permCoxeterSystem 3).length v ≤ 3 :=
+  ((isLongest_permCoxeterSystem_revPerm 3).length_le v).trans_eq length_revPerm_three
+
 /-- All Kazhdan–Lusztig polynomials on comparable pairs in the symmetric group on three
 letters are one. -/
 theorem pPolynomial_eq_one_of_bruhatLE_three {u v : Equiv.Perm (Fin 3)}
-    (h : (permCoxeterSystem 3).BruhatLE u v) : (permCoxeterSystem 3).pPolynomial u v = 1 := by
-  let cs := permCoxeterSystem 3
-  by_cases hlen : cs.length v - cs.length u ≤ 2
-  · exact h.pPolynomial_eq_one_of_length_sub_le_two hlen
-  have hlong := isLongest_permCoxeterSystem_revPerm 3
-  have hv : cs.length v ≤ cs.length Fin.revPerm := hlong.length_le v
-  have hrev : cs.length Fin.revPerm = 3 := length_revPerm_three
-  rw [hrev] at hv
-  have hu : u = 1 := cs.length_eq_zero_iff.mp (by omega)
-  rw [hu]
-  exact cs.pPolynomial_one_eq_one_of_length_le_three hv
+    (h : (permCoxeterSystem 3).BruhatLE u v) : (permCoxeterSystem 3).pPolynomial u v = 1 :=
+  h.pPolynomial_eq_one_of_length_le_three (length_le_three v)
 
 /-- All inverse Kazhdan–Lusztig polynomials on comparable pairs in the symmetric group on
 three letters are one. -/
 theorem qPolynomial_eq_one_of_bruhatLE_three {u v : Equiv.Perm (Fin 3)}
-    (h : (permCoxeterSystem 3).BruhatLE u v) : (permCoxeterSystem 3).qPolynomial u v = 1 := by
-  exact (permCoxeterSystem 3).qPolynomial_eq_one_of_forall_pPolynomial_eq_one
-    h (fun _ _ _ hab _ => pPolynomial_eq_one_of_bruhatLE_three hab)
+    (h : (permCoxeterSystem 3).BruhatLE u v) : (permCoxeterSystem 3).qPolynomial u v = 1 :=
+  h.qPolynomial_eq_one_of_length_le_three (length_le_three v)
 
 local notation "cs₄" => permCoxeterSystem 4
 
@@ -227,7 +221,7 @@ private theorem pPolynomial_2134_4213 :
     decide_perm_word)
   rw [(cs₄).pPolynomial_eq_of_isRightDescent hv, hw, hu', ite_eq_left hu, hsum,
     hle.pPolynomial_eq_one_of_length_sub_le_two (by decide_perm_word),
-    (cs₄).pPolynomial_one_eq_one_of_length_le_three (by decide_perm_word)]
+    ((cs₄).one_bruhatLE _).pPolynomial_eq_one_of_length_le_three (by decide_perm_word)]
   simp
 
 end TauCeti

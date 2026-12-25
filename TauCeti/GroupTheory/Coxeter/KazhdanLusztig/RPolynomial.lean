@@ -264,35 +264,6 @@ theorem rPolynomial_eq_of_not_isRightDescent {u w : W} {i : B} (hw : cs.IsRightD
       (X - 1) * rPolynomial cs u (w * cs.simple i) :=
   (rConditions_rPolynomial cs).ascent u w i hw hu
 
-/-- The R-polynomial from the identity to a reduced word `s t s`. -/
-theorem rPolynomial_one_simple_mul_simple_mul_simple {i j : B}
-    (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
-    cs.rPolynomial 1 (cs.simple i * cs.simple j * cs.simple i) =
-      X ^ 3 - 2 * X ^ 2 + 2 * X - 1 := by
-  have hred : cs.IsReduced [i, j, i] := by
-    simpa [IsReduced, wordProd_cons, mul_assoc] using hlen
-  have hst : cs.length (cs.simple i * cs.simple j) = 2 := by
-    simpa [wordProd_cons] using (hred.take 2).eq
-  have hi : cs.IsRightDescent (cs.simple i * cs.simple j * cs.simple i) i := by
-    simpa [wordProd_cons, mul_assoc] using hred.isRightDescent_wordProd_concat (ω := [i, j])
-  have hj : cs.IsRightDescent (cs.simple i * cs.simple j) j := by
-    simpa [wordProd_cons] using (hred.take 2).isRightDescent_wordProd_concat (ω := [i])
-  have hji : ¬cs.BruhatLE (cs.simple j) (cs.simple i) := fun h => by
-    simp [cs.simple_bruhatLE_simple_iff.mp h] at hst
-  have hstne : ¬cs.BruhatLE (cs.simple i * cs.simple j) (cs.simple i) := by
-    intro h
-    have := h.length_le
-    simp [hst] at this
-  have hn : ¬cs.IsRightDescent (cs.simple i) j := by
-    simp [IsRightDescent, hst]
-  rw [rPolynomial_eq_of_not_isRightDescent hi (cs.not_isRightDescent_one i), one_mul,
-    simple_mul_simple_cancel_right, rPolynomial_eq_of_not_isRightDescent hj hn,
-    simple_mul_simple_cancel_right, rPolynomial_eq_of_not_isRightDescent hj
-      (cs.not_isRightDescent_one j), one_mul, simple_mul_simple_cancel_right,
-    rPolynomial_eq_zero_iff.mpr hji, rPolynomial_eq_zero_iff.mpr hstne]
-  simp only [rPolynomial_self, rPolynomial_one_simple, mul_zero, zero_add, mul_one]
-  ring
-
 end CoxeterSystem
 
 namespace TauCeti

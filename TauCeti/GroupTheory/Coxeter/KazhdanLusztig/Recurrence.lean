@@ -262,7 +262,7 @@ theorem pPolynomial_eq_of_isRightDescent {v : W} {i : B} (hv : cs.IsRightDescent
 
 /-- The Kazhdan–Lusztig polynomial from the identity to an element of length at most three
 is one. -/
-theorem pPolynomial_one_eq_one_of_length_le_three {w : W} (hw : cs.length w ≤ 3) :
+private theorem pPolynomial_one_eq_one_of_length_le_three {w : W} (hw : cs.length w ≤ 3) :
     cs.pPolynomial 1 w = 1 := by
   classical
   by_cases hsmall : cs.length w ≤ 2
@@ -309,5 +309,15 @@ theorem pPolynomial_one_eq_one_of_length_le_three {w : W} (hw : cs.length w ≤ 
       (cs.one_bruhatLE (cs.simple k)).pPolynomial_eq_one_of_length_sub_le_two (by simp)]
     simp [hw₃]
   · simp [cs.pPolynomial_eq_zero_iff.mpr h]
+
+/-- The Kazhdan–Lusztig polynomial on a Bruhat interval with upper endpoint of length
+at most three is one. -/
+theorem BruhatLE.pPolynomial_eq_one_of_length_le_three {u v : W} (huv : cs.BruhatLE u v)
+    (hv : cs.length v ≤ 3) : cs.pPolynomial u v = 1 := by
+  by_cases hlen : cs.length v - cs.length u ≤ 2
+  · exact huv.pPolynomial_eq_one_of_length_sub_le_two hlen
+  have hu : u = 1 := cs.length_eq_zero_iff.mp (by omega)
+  rw [hu]
+  exact pPolynomial_one_eq_one_of_length_le_three hv
 
 end CoxeterSystem
