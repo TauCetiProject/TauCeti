@@ -83,6 +83,8 @@ its siblings restate them for the action instance search finds.
 * `TauCeti.PadicComplexInt.instMulSemiringAction`, `TauCeti.PadicComplexInt.smul_eq_galoisEquiv`,
   `TauCeti.PadicComplexInt.toRingHom_eq_galoisEquiv`: `G_K` acts on `𝓞_ℂ_[p]` by ring
   automorphisms, `σ` acting by `galoisEquiv σ`.
+* `TauCeti.PadicComplexInt.eventually_smul_sub_mem_span`: for `c ≠ 0`, each element of `𝓞_ℂ_[p]`
+  is fixed modulo `c` by all `σ` near `1`.
 * `PadicComplexInt.integerEquiv_smul`, `PadicComplexInt.integerEquiv_symm_smul`: the identity
   isomorphism `PadicComplexInt.integerEquiv` from `𝓞_ℂ_[p]` to the valuation ring of the norm
   valuation is `G_K`-equivariant.
@@ -312,6 +314,23 @@ theorem toRingHom_eq_galoisEquiv (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
     MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 𝓞_ℂ_[p] σ =
       (galoisEquiv σ).toRingHom :=
   RingHom.ext (smul_eq_galoisEquiv σ)
+
+open scoped Topology in
+/-- For `c ≠ 0`, each element `a` of `𝓞_ℂ_[p]` is fixed modulo `c` by all `σ` near `1`: by the
+continuity of the Galois action on `ℂ_p`, `‖σ a - a‖ < ‖c‖` for `σ` near `1`. -/
+theorem eventually_smul_sub_mem_span (a : 𝓞_ℂ_[p]) {c : 𝓞_ℂ_[p]} (hc : c ≠ 0) :
+    ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p), σ • a - a ∈ Ideal.span {c} := by
+  have hc0 : (c : ℂ_[p]) ≠ 0 := fun h ↦ hc (Subtype.ext h)
+  have hcont : Continuous fun σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p ↦ σ • (a : ℂ_[p]) :=
+    continuous_smul.comp (continuous_id.prodMk continuous_const)
+  have hlim := hcont.tendsto' 1 (a : ℂ_[p]) (by simp)
+  filter_upwards [hlim.eventually (Metric.ball_mem_nhds _ (norm_pos_iff.mpr hc0))] with σ hσ
+  rw [← pow_one (Ideal.span {c}),
+    (PadicComplexInt.integers_normedFieldValuation p).mem_span_singleton_pow_iff_norm_le, pow_one,
+    map_sub]
+  simpa only [Algebra.algebraMap_ofSubsemiring_apply, AddSubgroupClass.coe_sub, smul_eq_galoisEquiv,
+    galoisEquiv_apply_coe, dist_eq_norm] using
+    (Metric.mem_ball.mp hσ).le
 
 section NormValuation
 
