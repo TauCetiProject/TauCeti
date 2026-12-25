@@ -46,6 +46,10 @@ bounded continuous function is approximated from below and above by bounded Lips
   spaces.
 * `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInProbability`: the joint form with a
   constant limit.
+* `MeasureTheory.TendstoInDistribution.div_of_tendstoInProbability`: Slutsky's lemma for quotients
+  of real random variables.
+* `MeasureTheory.TendstoInDistribution.tendsto_measure_le_of_tendstoInProbability`: the portmanteau
+  theorem for events `{X i ≤ W i}` with a random threshold converging in probability.
 * `MeasureTheory.TendstoInDistribution.isBoundedInProbabilityAlong`: convergence in distribution
   implies boundedness in probability.
 
@@ -184,6 +188,127 @@ theorem TendstoInDistribution.prodMk_of_tendstoInProbability {E F : Type*}
   refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
   simpa only [Prod.dist_eq, dist_self, dist_nonneg, sup_of_le_right, Real.dist_eq, sub_zero,
     abs_dist] using tendstoInProbability_iff_dist.1 hWc ε hε
+
+/-- **Slutsky's lemma for quotients.** If `X i → Z` in distribution and `W i → c` in probability
+for a nonzero real `c`, with every `W i` almost everywhere measurable, then `X i / W i → Z / c` in
+distribution, along any filter and on varying probability spaces. -/
+theorem TendstoInDistribution.div_of_tendstoInProbability
+    {X W : ∀ i, Ω i → ℝ} {Z : Ω' → ℝ} {c : ℝ}
+    (hX : TendstoInDistribution X l Z μ μ') (hW : ∀ i, AEMeasurable (W i) (μ i))
+    (hWc : TendstoInProbability μ W l c) (hc : c ≠ 0) :
+    TendstoInDistribution (fun i ω ↦ X i ω / W i ω) l (fun ω ↦ Z ω / c) μ μ' := by
+  have hprod := hX.prodMk_of_tendstoInProbability (fun i ↦ (hW i).inv)
+    (hWc.continuousAt_comp (g := fun x : ℝ ↦ x⁻¹) (continuousAt_inv₀ hc))
+  simpa only [Function.comp_def, Pi.inv_apply, ← div_eq_mul_inv] using
+    hprod.continuous_comp (g := fun p : ℝ × ℝ ↦ p.1 * p.2) continuous_mul
+
+/-- Lower bound for `TendstoInDistribution.tendsto_measure_le_of_tendstoInProbability`. -/
+private theorem eventually_lt_measure_le_of_tendstoInProbability
+    {X W : ∀ i, Ω i → ℝ} {Z : Ω' → ℝ} {c : ℝ}
+    (hX : TendstoInDistribution X l Z μ μ') (hW : TendstoInProbability μ W l c)
+    (hc : μ' {ω | Z ω = c} = 0) {a : ℝ≥0∞} (ha : a < μ' {ω | Z ω ≤ c}) :
+    ∀ᶠ i in l, a < μ i {ω | X i ω ≤ W i ω} := by
+  have hsub0 : {ω | Z ω ≤ c} ⊆ {ω | Z ω < c} ∪ {ω | Z ω = c} := fun ω h ↦ by
+    simp only [Set.mem_union, Set.mem_ofPred_eq] at h ⊢
+    exact h.lt_or_eq
+  have hlt : μ' {ω | Z ω < c} = μ' {ω | Z ω ≤ c} :=
+    le_antisymm (measure_mono fun ω (h : Z ω < c) ↦ h.le)
+      ((measure_mono hsub0).trans ((measure_union_le _ _).trans_eq (by rw [hc, add_zero])))
+  have hU : ⋃ n : ℕ, {ω | Z ω < c - ((n : ℝ) + 1)⁻¹} = {ω | Z ω < c} := by
+    ext ω
+    simp only [Set.mem_iUnion, Set.mem_ofPred_eq]
+    refine ⟨fun ⟨n, hn⟩ ↦ hn.trans (sub_lt_self _ (by positivity)), fun hω ↦ ?_⟩
+    obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.2 hω)
+    exact ⟨n, by rw [← one_div]; linarith⟩
+  have hmon : Monotone fun n : ℕ ↦ {ω | Z ω < c - ((n : ℝ) + 1)⁻¹} := fun m n hmn ω hω ↦
+    hω.trans_le (sub_le_sub_left (inv_anti₀ (by positivity) (by gcongr)) c)
+  have hlim : Tendsto (fun n : ℕ ↦ μ' {ω | Z ω < c - ((n : ℝ) + 1)⁻¹}) atTop
+      (𝓝 (μ' {ω | Z ω ≤ c})) := by
+    simpa only [Function.comp_def, hU, hlt] using tendsto_measure_iUnion_atTop (μ := μ') hmon
+  obtain ⟨n, hn⟩ := (hlim.eventually (lt_mem_nhds ha)).exists
+  obtain ⟨m, ham, hmn⟩ := exists_between hn
+  set δ : ℝ := ((n : ℝ) + 1)⁻¹
+  have hopen : μ' {ω | Z ω < c - δ} ≤ l.liminf fun i ↦ μ i {ω | X i ω < c - δ} := by
+    simpa only [Measure.coe_toProbabilityMeasure, Set.preimage, Set.mem_Iio,
+      Measure.map_apply_of_aemeasurable (hX.forall_aemeasurable _) measurableSet_Iio,
+      Measure.map_apply_of_aemeasurable hX.aemeasurable_limit measurableSet_Iio] using
+      ProbabilityMeasure.le_liminf_measure_open_of_tendsto hX.tendsto isOpen_Iio
+  filter_upwards [eventually_lt_of_lt_liminf (hmn.trans_le hopen),
+    (tendstoInProbability_iff_dist.1 hW δ (by positivity)).eventually
+      (gt_mem_nhds (tsub_pos_of_lt ham))] with i hi hBi
+  have hsub : {ω | X i ω < c - δ} ⊆ {ω | X i ω ≤ W i ω} ∪ {ω | δ ≤ dist (W i ω) c} := by
+    intro ω hω
+    by_cases hB : δ ≤ dist (W i ω) c
+    · exact Or.inr hB
+    · rw [not_le, Real.dist_eq, abs_lt] at hB
+      exact Or.inl (by simp only [Set.mem_ofPred_eq] at hω ⊢; linarith [hB.1])
+  by_contra hnot
+  have hsum : μ i {ω | X i ω ≤ W i ω} + μ i {ω | δ ≤ dist (W i ω) c} < m := by
+    calc μ i {ω | X i ω ≤ W i ω} + μ i {ω | δ ≤ dist (W i ω) c}
+        ≤ a + μ i {ω | δ ≤ dist (W i ω) c} := by gcongr; exact not_lt.1 hnot
+      _ < a + (m - a) := ENNReal.add_lt_add_left (ne_top_of_lt ham) hBi
+      _ = m := add_tsub_cancel_of_le ham.le
+  exact (hi.trans_le ((measure_mono hsub).trans (measure_union_le _ _))).not_ge hsum.le
+
+/-- Upper bound for `TendstoInDistribution.tendsto_measure_le_of_tendstoInProbability`. -/
+private theorem eventually_measure_le_lt_of_tendstoInProbability
+    {X W : ∀ i, Ω i → ℝ} {Z : Ω' → ℝ} {c : ℝ}
+    (hX : TendstoInDistribution X l Z μ μ') (hW : TendstoInProbability μ W l c)
+    {b : ℝ≥0∞} (hb : μ' {ω | Z ω ≤ c} < b) :
+    ∀ᶠ i in l, μ i {ω | X i ω ≤ W i ω} < b := by
+  have hI : ⋂ n : ℕ, {ω | Z ω ≤ c + ((n : ℝ) + 1)⁻¹} = {ω | Z ω ≤ c} := by
+    ext ω
+    simp only [Set.mem_iInter, Set.mem_ofPred_eq]
+    refine ⟨fun h ↦ le_of_forall_pos_le_add fun ε hε ↦ ?_,
+      fun hω n ↦ hω.trans (le_add_of_nonneg_right (by positivity))⟩
+    obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
+    exact (h n).trans (by rw [← one_div]; linarith)
+  have hant : Antitone fun n : ℕ ↦ {ω | Z ω ≤ c + ((n : ℝ) + 1)⁻¹} := fun m n hmn ω hω ↦ by
+    simp only [Set.mem_ofPred_eq] at hω ⊢
+    exact hω.trans (by gcongr)
+  have hlim : Tendsto (fun n : ℕ ↦ μ' {ω | Z ω ≤ c + ((n : ℝ) + 1)⁻¹}) atTop
+      (𝓝 (μ' {ω | Z ω ≤ c})) := by
+    have hmeas (n : ℕ) : NullMeasurableSet {ω | Z ω ≤ c + ((n : ℝ) + 1)⁻¹} μ' := by
+      simpa only [Set.preimage, Set.mem_Iic] using
+        hX.aemeasurable_limit.nullMeasurableSet_preimage
+          (measurableSet_Iic (a := c + ((n : ℝ) + 1)⁻¹))
+    simpa only [Function.comp_def, hI] using
+      tendsto_measure_iInter_atTop (μ := μ') hmeas hant ⟨0, measure_ne_top _ _⟩
+  obtain ⟨n, hn⟩ := (hlim.eventually (gt_mem_nhds hb)).exists
+  obtain ⟨m, hnm, hmb⟩ := exists_between hn
+  set δ : ℝ := ((n : ℝ) + 1)⁻¹
+  have hclosed : (l.limsup fun i ↦ μ i {ω | X i ω ≤ c + δ}) ≤ μ' {ω | Z ω ≤ c + δ} := by
+    simpa only [Measure.coe_toProbabilityMeasure, Set.preimage, Set.mem_Iic,
+      Measure.map_apply_of_aemeasurable (hX.forall_aemeasurable _) measurableSet_Iic,
+      Measure.map_apply_of_aemeasurable hX.aemeasurable_limit measurableSet_Iic] using
+      ProbabilityMeasure.limsup_measure_closed_le_of_tendsto hX.tendsto isClosed_Iic
+  filter_upwards [eventually_lt_of_limsup_lt (hclosed.trans_lt hnm),
+    (tendstoInProbability_iff_dist.1 hW δ (by positivity)).eventually
+      (gt_mem_nhds (tsub_pos_of_lt hmb))] with i hi hBi
+  have hsub : {ω | X i ω ≤ W i ω} ⊆ {ω | X i ω ≤ c + δ} ∪ {ω | δ ≤ dist (W i ω) c} := by
+    intro ω hω
+    by_cases hB : δ ≤ dist (W i ω) c
+    · exact Or.inr hB
+    · rw [not_le, Real.dist_eq, abs_lt] at hB
+      exact Or.inl (by simp only [Set.mem_ofPred_eq] at hω ⊢; linarith [hB.2])
+  calc μ i {ω | X i ω ≤ W i ω}
+      ≤ μ i {ω | X i ω ≤ c + δ} + μ i {ω | δ ≤ dist (W i ω) c} :=
+        (measure_mono hsub).trans (measure_union_le _ _)
+    _ ≤ m + μ i {ω | δ ≤ dist (W i ω) c} := by gcongr
+    _ < m + (b - m) := ENNReal.add_lt_add_left (ne_top_of_lt hmb) hBi
+    _ = b := add_tsub_cancel_of_le hmb.le
+
+/-- **Portmanteau theorem with a random threshold.** If `X i → Z` in distribution and `W i → c` in
+probability, and `Z` does not charge `{c}`, then `μ i {ω | X i ω ≤ W i ω} → μ' {ω | Z ω ≤ c}`,
+along any filter and on varying probability spaces. No measurability of `W i` is required. -/
+theorem TendstoInDistribution.tendsto_measure_le_of_tendstoInProbability
+    {X W : ∀ i, Ω i → ℝ} {Z : Ω' → ℝ} {c : ℝ}
+    (hX : TendstoInDistribution X l Z μ μ') (hW : TendstoInProbability μ W l c)
+    (hc : μ' {ω | Z ω = c} = 0) :
+    Tendsto (fun i ↦ μ i {ω | X i ω ≤ W i ω}) l (𝓝 (μ' {ω | Z ω ≤ c})) :=
+  tendsto_order.2
+    ⟨fun _ ha ↦ eventually_lt_measure_le_of_tendstoInProbability hX hW hc ha,
+      fun _ hb ↦ eventually_measure_le_lt_of_tendstoInProbability hX hW hb⟩
 
 /-- **Convergence in distribution implies boundedness in probability.** If `X i → Z` in
 distribution along `l`, then `X` is bounded in probability along `l`. -/

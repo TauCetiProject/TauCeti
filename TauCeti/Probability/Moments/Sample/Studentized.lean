@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.CentralLimitTheorem
 public import TauCeti.Probability.Moments.Sample.Variance
-import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.Probability.CentralLimitTheorem.Studentized
 import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
@@ -82,6 +82,21 @@ theorem tendstoInDistribution_sqrt_mul_finiteMean_sub [IsProbabilityMeasure μ]
   field_simp
   rw [Real.sq_sqrt hR'.le]
 
+private theorem aemeasurable_sampleVariance {Z : ℕ → Ω → ℝ}
+    (hident : ∀ i, IdentDistrib (Z i) (Z 0) μ μ) (R : ℕ) :
+    AEMeasurable (fun ω ↦ sampleVariance (fun r : Fin R ↦ Z r ω)) μ :=
+  continuous_sampleVariance.measurable.comp_aemeasurable
+    (.of_eval fun r ↦ (hident r).aemeasurable_fst)
+
+private theorem tendstoInMeasure_sampleVariance [IsProbabilityMeasure μ] {Z : ℕ → Ω → ℝ}
+    (hZ : MemLp (Z 0) 2 μ) (hind : iIndepFun Z μ)
+    (hident : ∀ i, IdentDistrib (Z i) (Z 0) μ μ) :
+    TendstoInMeasure μ (fun (R : ℕ) ω ↦ sampleVariance (fun r : Fin R ↦ Z r ω)) atTop
+      (fun _ ↦ Var[Z 0; μ]) :=
+  tendstoInMeasure_of_tendsto_ae
+    (fun R ↦ (aemeasurable_sampleVariance hident R).aestronglyMeasurable)
+    (tendsto_sampleVariance_ae Z hZ (fun _ _ h ↦ hind.indepFun h) hident)
+
 /-- **Joint convergence of the sample mean and the sample variance.** For an independent,
 identically distributed, square-integrable sequence `Z` of real random variables with mean `m` and
 variance `v`, and `Y` normal with mean `0` and variance `v`, the pairs `(√R (M_R - m), s²_R)` of
@@ -94,14 +109,10 @@ theorem tendstoInDistribution_prodMk_sqrt_mul_finiteMean_sub_sampleVariance
     TendstoInDistribution
       (fun (R : ℕ) ω ↦ (√(R : ℝ) * (finiteMean ℝ (fun r : Fin R ↦ Z r ω) - μ[Z 0]),
         sampleVariance (fun r : Fin R ↦ Z r ω)))
-      atTop (fun ω' ↦ (Y ω', Var[Z 0; μ])) (fun _ ↦ μ) μ' := by
-  have hSm (R : ℕ) : AEMeasurable (fun ω ↦ sampleVariance (fun r : Fin R ↦ Z r ω)) μ :=
-    continuous_sampleVariance.measurable.comp_aemeasurable
-      (.of_eval fun r ↦ (hident r).aemeasurable_fst)
-  exact (tendstoInDistribution_sqrt_mul_finiteMean_sub hY hZ hind hident
-    ).prodMk_of_tendstoInMeasure_const _ _ _ (tendstoInMeasure_of_tendsto_ae
-      (fun R ↦ (hSm R).aestronglyMeasurable)
-      (tendsto_sampleVariance_ae Z hZ (fun _ _ h ↦ hind.indepFun h) hident)) hSm
+      atTop (fun ω' ↦ (Y ω', Var[Z 0; μ])) (fun _ ↦ μ) μ' :=
+  (tendstoInDistribution_sqrt_mul_finiteMean_sub hY hZ hind hident
+    ).prodMk_of_tendstoInMeasure_const _ _ _
+    (tendstoInMeasure_sampleVariance hZ hind hident) (aemeasurable_sampleVariance hident)
 
 /-- **Joint convergence with a standard normal limit variable.** For an independent, identically
 distributed sequence `Z` with positive variance `v`, and a standard normal variable `Y`, the pairs
@@ -134,23 +145,14 @@ theorem tendstoInDistribution_studentizedMean [IsProbabilityMeasure μ] [IsProba
       (fun (R : ℕ) ω ↦ √(R : ℝ) * (finiteMean ℝ (fun r : Fin R ↦ Z r ω) - μ[Z 0]) /
         √(sampleVariance (fun r : Fin R ↦ Z r ω)))
       atTop Y (fun _ ↦ μ) μ' := by
-  have hjoint :=
-    tendstoInDistribution_prodMk_sqrt_mul_finiteMean_sub_sampleVariance_of_variance_pos
-      hY Z hind hident hσ
-  have hs : √Var[Z 0; μ] ≠ 0 := (Real.sqrt_pos.2 hσ).ne'
-  have hvar : ∀ᵐ p ∂μ'.map (fun ω' ↦ (√Var[Z 0; μ] * Y ω', Var[Z 0; μ])),
-      p.2 = Var[Z 0; μ] :=
-    (ae_map_iff hjoint.aemeasurable_limit
-      (measurableSet_eq_fun measurable_snd measurable_const)).2 (.of_forall fun _ ↦ rfl)
-  -- The ratio is continuous wherever the limiting variance is positive.
-  have hcont : ∀ᵐ p ∂μ'.map (fun ω' ↦ (√Var[Z 0; μ] * Y ω', Var[Z 0; μ])),
-      ContinuousAt (fun p : ℝ × ℝ ↦ p.1 / √p.2) p := by
-    filter_upwards [hvar] with p hp
-    exact continuousAt_fst.div continuousAt_snd.sqrt (by simpa only [hp] using hs)
-  refine (hjoint.comp_of_ae_continuousAt
-    (fun _ ↦ (by fun_prop : Measurable fun p : ℝ × ℝ ↦ p.1 / √p.2).aemeasurable)
-    hcont).congr (T := Y) (fun _ ↦ .rfl) (.of_forall fun ω' ↦ ?_)
-  simp [hs]
+  have hZ : MemLp (Z 0) 2 μ :=
+    memLp_two_of_variance_ne_zero (hident 0).aemeasurable_fst.aestronglyMeasurable hσ.ne'
+  exact (tendstoInDistribution_sqrt_mul_finiteMean_sub
+    (μ' := gaussianReal 0 Var[Z 0; μ].toNNReal) HasLaw.id hZ hind hident
+    ).div_sqrt_of_tendstoInProbability HasLaw.id (Real.toNNReal_pos.2 hσ).ne'
+      (aemeasurable_sampleVariance hident)
+      (by rw [Real.coe_toNNReal _ hσ.le, tendstoInProbability_iff_tendstoInMeasure]
+          exact tendstoInMeasure_sampleVariance hZ hind hident) hY
 
 /-- **Asymptotic coverage of the studentized confidence interval.** For an independent,
 identically distributed sequence `Z` of real random variables with mean `m` and positive variance,
@@ -163,35 +165,13 @@ theorem tendsto_measure_studentizedInterval (Z : ℕ → Ω → ℝ) (hind : iIn
         q * √(sampleVariance (fun r : Fin R ↦ Z r ω) / R)})
       atTop (𝓝 (gaussianReal 0 1 (Icc (-q) q))) := by
   have : IsProbabilityMeasure μ := hind.isProbabilityMeasure
-  have hs : 0 < √Var[Z 0; μ] := Real.sqrt_pos.2 hσ
-  have hjoint :=
-    tendstoInDistribution_prodMk_sqrt_mul_finiteMean_sub_sampleVariance_of_variance_pos
-      (μ' := gaussianReal 0 1) HasLaw.id Z hind hident hσ
-  -- Slutsky's lemma for `(x, y) ↦ |x| - q √y`, whose limit is `√v |Y| - √v q`.
-  have hF := (hjoint.continuous_comp (g := fun p : ℝ × ℝ ↦ |p.1| - q * √p.2) (by fun_prop)).congr
-    (T := fun x : ℝ ↦ √Var[Z 0; μ] * |x| - √Var[Z 0; μ] * q) (fun _ ↦ .rfl) (.of_forall fun x ↦ by
-      simp only [Function.comp_apply, id_eq, abs_mul, abs_of_pos hs, mul_comm q])
-  have hnull : gaussianReal 0 1 ((fun x : ℝ ↦ √Var[Z 0; μ] * |x| - √Var[Z 0; μ] * q) ⁻¹'
-      frontier (Iic 0)) = 0 := by
-    have := nullSingletonClass_gaussianReal (μ := 0) one_ne_zero
-    refine measure_mono_null (fun x hx ↦ ?_) ((Set.toFinite {-q, q}).measure_zero _)
-    rw [frontier_Iic, mem_preimage, mem_singleton_iff, sub_eq_zero] at hx
-    have hx' : |x| = q := mul_left_cancel₀ hs.ne' hx
-    rcases abs_eq_abs.1 (hx'.trans (abs_of_nonneg ((abs_nonneg x).trans hx'.le)).symm) with h | h
-    · exact Or.inr h
-    · exact Or.inl h
-  have hlim := hF.tendsto_measure_preimage_of_null_frontier hnull
-  have hset : (fun x : ℝ ↦ √Var[Z 0; μ] * |x| - √Var[Z 0; μ] * q) ⁻¹' Iic 0 = Icc (-q) q := by
-    ext x
-    simp [mul_le_mul_iff_right₀ hs, abs_le]
-  rw [hset] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with R hR
-  have hR' : 0 < √(R : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hR)
-  congr 1
-  ext ω
-  simp only [mem_preimage, Function.comp_apply, mem_Iic, sub_nonpos, abs_mul, abs_of_pos hR',
-    mem_ofPred_eq]
-  rw [Real.sqrt_div' _ (Nat.cast_nonneg R), ← mul_div_assoc, le_div_iff₀' hR']
+  have hZ : MemLp (Z 0) 2 μ :=
+    memLp_two_of_variance_ne_zero (hident 0).aemeasurable_fst.aestronglyMeasurable hσ.ne'
+  exact (tendstoInDistribution_sqrt_mul_finiteMean_sub
+    (μ' := gaussianReal 0 Var[Z 0; μ].toNNReal) HasLaw.id hZ hind hident
+    ).tendsto_measure_abs_sub_le_mul_sqrt_div_of_tendstoInProbability
+      HasLaw.id (Real.toNNReal_pos.2 hσ).ne'
+      (by rw [Real.coe_toNNReal _ hσ.le, tendstoInProbability_iff_tendstoInMeasure]
+          exact tendstoInMeasure_sampleVariance hZ hind hident) q
 
 end TauCeti
