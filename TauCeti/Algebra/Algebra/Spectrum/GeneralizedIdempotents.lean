@@ -49,13 +49,17 @@ theorem list_prod_map_aeval_eq_of_sub_pow_mul_eq_zero {ι σ : Type*} [Fintype �
   classical
   have hact (i : ι) (r : σ) :
       aeval (x r) (p r) * e i = if w i r = w j r then e i else 0 := by
+    have hkill : aeval (x r) ((X - C (a r (w i r))) ^ N r (w i r)) * e i = 0 := by
+      simpa using hN r i
     by_cases h : w i r = w j r
-    · have hdiv : (X - C (a r (w i r))) ^ N r (w i r) ∣ p r - C 1 := by
-        simpa [h] using (hp r).1
-      simpa [h] using aeval_mul_eq_of_sub_pow_mul_eq_zero _ _ _ _ _ _ hdiv (hN r i)
-    · have hdiv : (X - C (a r (w i r))) ^ N r (w i r) ∣ p r - C 0 := by
+    · have hdiv : (X - C (a r (w i r))) ^ N r (w i r) ∣ p r - 1 := by
+        simpa only [h] using (hp r).1
+      simpa only [h, ite_true, map_one, one_mul] using
+        aeval_mul_eq_aeval_mul_of_dvd_sub hkill hdiv
+    · have hdiv : (X - C (a r (w i r))) ^ N r (w i r) ∣ p r - 0 := by
         simpa using (hp r).2 _ h
-      simpa [h] using aeval_mul_eq_of_sub_pow_mul_eq_zero _ _ _ _ _ _ hdiv (hN r i)
+      simpa only [h, ite_false, map_zero, zero_mul] using
+        aeval_mul_eq_aeval_mul_of_dvd_sub hkill hdiv
   have heq (i : ι) : (∀ r ∈ rs, w i r = w j r) ↔ i = j :=
     ⟨fun h ↦ hw (funext fun r ↦ h r (hrs r)), by rintro rfl; simp⟩
   rw [← mul_one ((rs.map fun r ↦ aeval (x r) (p r)).prod), ← he, Finset.mul_sum]
