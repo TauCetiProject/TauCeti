@@ -46,10 +46,13 @@ variable {K : Type*} [CommRing K]
 omit [Fintype ι] in
 /-- Every maximal minor, even one with repeated columns, is bounded by the
 maximum of the Plücker coordinates. -/
-theorem det_submatrix_le_iSup_plucker [Finite ι] (v : AbsoluteValue K ℝ) [Nontrivial K]
+theorem det_submatrix_le_iSup_plucker [Finite ι] (v : AbsoluteValue K ℝ)
     (x : Matrix (Fin p) ι K) (e : Fin p → ι) :
     v (x.submatrix id e).det ≤ ⨆ s, v (plucker x.row s) := by
   classical
+  cases subsingleton_or_nontrivial K
+  · rw [Subsingleton.elim (x.submatrix id e).det 0, map_zero]
+    exact Real.iSup_nonneg_of_nonnegHomClass v _
   by_cases he : Function.Injective e
   · obtain ⟨σ, hσ⟩ := x.exists_det_submatrix_eq_sign_mul_plucker ⟨e, he⟩
     simp only [Function.Embedding.coeFn_mk] at hσ
