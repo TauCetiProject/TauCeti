@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Subcategory
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.ExtendScalars
-import TauCeti.Algebra.Algebra.Equiv
 
 /-!
 # The equivalence of categories of Galois descent for difference modules
@@ -32,6 +32,9 @@ If `G` is the Galois group `Gal(L/K)`, then `γ g` is the conjugate `τ g τ⁻�
 * `TauCeti.FrobeniusModuleCat.galoisDescentEquivalence`: these functors are inverse equivalences.
 * `TauCeti.FrobeniusModuleCat.finiteGaloisDescentEquivalence`: the restriction to the modules of
   finite dimension.
+* `TauCeti.FrobeniusModuleCat.FiniteGalDescentCat σ τ h` and
+  `TauCeti.FrobeniusModuleCat.finiteGalDescentEquivalence`: the category with descent data and the
+  equivalence in finite dimension for the group `Gal(L/K)`, with the conjugation by `τ`.
 
 ## References
 
@@ -283,14 +286,46 @@ invariant submodule with the restricted operator. -/
 
 end Field
 
-/-- For the Galois group `Gal(L/K)`, the automorphism `γ` is the conjugation by `τ`: finite
-difference modules descend along the actions with `ρ (τ g τ⁻¹) ∘ Φ = Φ ∘ ρ g`. -/
-example {K L : Type u} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
-    (σ : K ≃+* K) (τ : L ≃+* L) (h : ∀ c, τ (algebraMap K L c) = algebraMap K L (σ c)) :
-    (isFG (σ : K →+* K)).FullSubcategory ≌
-      ((isFG (τ : L →+* L)).inverseImage
-        (GaloisDescentCat.forget (L ≃ₐ[K] L) K (σ.algAutCongr τ h) τ)).FullSubcategory :=
-  finiteGaloisDescentEquivalence (RingHom.ext fun c ↦ (h c).symm)
-    fun g a ↦ (RingEquiv.semiconj_algAutCongr σ τ h g a).symm
+section Gal
+
+/-! ### The Galois group `Gal(L/K)` -/
+
+section Compat
+
+variable {K L : Type*} [CommRing K] [CommRing L] [Algebra K L] (σ : K ≃+* K) (τ : L ≃+* L)
+  (h : ∀ c, τ (algebraMap K L c) = algebraMap K L (σ c))
+
+include h in
+/-- If `τ` extends `σ`, then the structure map `K → L` intertwines `σ` and `τ`, as an equality of
+ring homomorphisms. -/
+theorem algebraMap_comp_of_compat :
+    (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L) :=
+  RingHom.ext fun c ↦ (h c).symm
+
+/-- The conjugate `τ g τ⁻¹` acts on `τ a` as `τ` after `g`. -/
+theorem algAutCongr_smul_apply (g : L ≃ₐ[K] L) (a : L) :
+    σ.algAutCongr τ h g • τ a = τ (g • a) :=
+  (RingEquiv.semiconj_algAutCongr σ τ h g a).symm
+
+end Compat
+
+/-- Finitely generated difference modules over `(L, τ)` with descent data for the group of
+`K`-algebra automorphisms of `L`: a semilinear action `ρ` such that `ρ (τ g τ⁻¹) ∘ Φ = Φ ∘ ρ g`. -/
+-- An abbreviation, so that the category structure and the lemmas on full subcategories apply.
+abbrev FiniteGalDescentCat {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
+    (σ : K ≃+* K) (τ : L ≃+* L) (h : ∀ c, τ (algebraMap K L c) = algebraMap K L (σ c)) :=
+  ((isFG (τ : L →+* L)).inverseImage
+    (GaloisDescentCat.forget (L ≃ₐ[K] L) K (σ.algAutCongr τ h) τ)).FullSubcategory
+
+/-- Galois descent of finite-dimensional difference modules for the group `Gal(L/K)`, which acts on
+itself through conjugation by `τ`. -/
+-- An abbreviation, so that the lemmas on `finiteGaloisDescentEquivalence` apply to it.
+abbrev finiteGalDescentEquivalence {K L : Type u} [Field K] [Field L] [Algebra K L]
+    [FiniteDimensional K L] [IsGalois K L] (σ : K ≃+* K) (τ : L ≃+* L)
+    (h : ∀ c, τ (algebraMap K L c) = algebraMap K L (σ c)) :
+    (isFG (σ : K →+* K)).FullSubcategory ≌ FiniteGalDescentCat σ τ h :=
+  finiteGaloisDescentEquivalence (algebraMap_comp_of_compat σ τ h) (algAutCongr_smul_apply σ τ h)
+
+end Gal
 
 end TauCeti.FrobeniusModuleCat

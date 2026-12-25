@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.QuadraticForm.OrthogonalGroup.Integral.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.OrthogonalBasis
 import Mathlib.Topology.Order.Compact
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Compact orthogonal subgroups containing coordinate reflections
@@ -111,9 +112,7 @@ theorem le_integralOrthogonalSubgroup_of_isCompact_of_reflection_mem
   let (i : ι) : Invertible (Q (b i)) := invertibleOfNonzero (by
     intro hzero
     simpa [hzero] using hunit i)
-  have htwo : ‖(2 : ℚ_[p])‖ = 1 := by
-    exact_mod_cast (Padic.norm_natCast_eq_one_iff (p := p) (n := 2)).mpr
-      ((Nat.coprime_primes Fact.out Nat.prime_two).mpr hp)
+  have htwo : ‖(2 : ℚ_[p])‖ = 1 := Padic.norm_two_eq_one hp
   let F (g : orthogonalGroup Q) (i : ι) := b.equivFun ((g : V ≃ₗ[ℚ_[p]] V) (b i))
   -- Choose the largest orbit norm of each basis vector on the compact subgroup.
   choose a ha hmax using fun i : ι ↦

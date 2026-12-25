@@ -22,7 +22,9 @@ import TauCeti.Topology.VectorBundle.Trivialization
 In a finite-dimensional real vector bundle, the projections onto one family of fibre subspaces
 along a complementary family are continuous in every linear trivialization as soon as both
 families have carriers that are closed in the part of the total space over the indexing subset.
-The rank of the first subspace is then locally constant on the indexing subset.
+The rank of the first subspace is then locally constant on the indexing subset, and the fibrewise
+projection is a continuous map on the part of the total space over that subset
+(`TauCeti.BundleSubspace.continuous_mk_projection`).
 
 The proof first shows that the coordinate projections are locally bounded. If their norms were
 unbounded near a point, the normalized projections would accumulate, by compactness of the unit
@@ -88,14 +90,18 @@ theorem projectionInCoordinates_apply
   unfold projectionInCoordinates
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, projection_apply]
 
-/-- Returning a coordinate projection to the fibre gives the fibre projection. -/
+/-- Returning a coordinate projection to the fibre gives the fibre projection. Off the base set of
+the trivialization both sides are zero. -/
 @[simp↓]
 theorem symmL_projectionInCoordinates_apply
     (e : Trivialization F (π F E)) [e.IsLinear ℝ]
-    {x : Λ} (hx : (x : B) ∈ e.baseSet) (v : F) :
+    (x : Λ) (v : F) :
     e.symmL ℝ x (projectionInCoordinates V W hcompl e x v) =
       projection F V W hcompl x (e.symmL ℝ x v) := by
-  rw [projectionInCoordinates_apply, e.symmL_continuousLinearMapAt hx, projection_apply]
+  by_cases hx : (x : B) ∈ e.baseSet
+  · rw [projectionInCoordinates_apply, e.symmL_continuousLinearMapAt hx, projection_apply]
+  · have h0 (w : F) : e.symmL ℝ x w = 0 := e.symmL_apply_of_notMem hx w
+    rw [h0, h0, map_zero]
 
 /-- In the trivialization at a base point, the coordinate projection is the coordinate
 expression `ContinuousLinearMap.inCoordinates` of the fibre projection. -/
@@ -105,15 +111,15 @@ theorem projectionInCoordinates_trivializationAt (x₀ : B) (x : Λ) :
   unfold projectionInCoordinates ContinuousLinearMap.inCoordinates
   rfl
 
-/-- A coordinate projection is idempotent on the domain of the trivialization. -/
+/-- A coordinate projection is idempotent; off the base set of the trivialization it is zero. -/
 theorem isIdempotentElem_projectionInCoordinates
     (e : Trivialization F (π F E)) [e.IsLinear ℝ]
-    {x : Λ} (hx : (x : B) ∈ e.baseSet) :
+    (x : Λ) :
     IsIdempotentElem (projectionInCoordinates V W hcompl e x) := by
   rw [isIdempotentElem_iff]
   ext v
-  simp only [mul_apply_eq_comp, projectionInCoordinates_apply,
-    e.symmL_continuousLinearMapAt hx,
+  rw [mul_apply_eq_comp, projectionInCoordinates_apply, symmL_projectionInCoordinates_apply,
+    projection_apply, projectionInCoordinates_apply,
     Submodule.projection_apply_of_mem_left _ (Submodule.projection_apply_mem _ _)]
 
 /-- Characterization of a coordinate projection over the base set: an operator `A` is the
@@ -127,14 +133,14 @@ theorem projectionInCoordinates_eq_iff
       e.symmL ℝ x (v - A v) ∈ W x := by
   constructor
   · rintro rfl v
-    rw [map_sub, symmL_projectionInCoordinates_apply V W hcompl e hx, projection_apply]
+    rw [map_sub, symmL_projectionInCoordinates_apply, projection_apply]
     exact ⟨Submodule.projection_apply_mem _ _, Submodule.sub_projection_mem _ _⟩
   · intro h
     ext v
     obtain ⟨hs, hu⟩ := h v
     rw [map_sub] at hu
     have heq := Submodule.projection_apply_eq_of_mem_of_sub_mem (hcompl x) hs hu
-    have hv := (symmL_projectionInCoordinates_apply V W hcompl e hx v).trans
+    have hv := (symmL_projectionInCoordinates_apply V W hcompl e x v).trans
       ((projection_apply F V W hcompl x _).trans heq)
     have h := congrArg (e.continuousLinearMapAt ℝ x) hv
     simpa only [e.continuousLinearMapAt_symmL hx] using h
@@ -269,6 +275,28 @@ theorem continuousOn_projectionInCoordinates
     ContinuousOn (projectionInCoordinates V W hcompl e) {x : Λ | (x : B) ∈ e.baseSet} :=
   fun _ hx ↦ (continuousAt_projectionInCoordinates V W hcompl hV hW e hx).continuousWithinAt
 
+include hV hW in
+/-- **The fibrewise projection is continuous on the total space.** If both complementary families
+have closed carriers over the indexing subset, then `v ↦ P_x v`, where `P_x` is the projection of
+the fibre over `x` onto the first subspace along the second, is continuous on the part of the total
+space over that subset. -/
+theorem continuous_mk_projection :
+    Continuous fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦
+      TotalSpace.mk' F v.val.proj (projection F V W hcompl ⟨v.val.proj, v.property⟩ v.val.snd) := by
+  have hp : Continuous fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦ v.val.proj :=
+    (FiberBundle.continuous_proj F E).comp continuous_subtypeVal
+  refine continuous_iff_continuousAt.2 fun v₀ ↦ ContinuousAt.clm_apply_of_inCoordinates
+    (ϕ := fun v ↦ projection F V W hcompl ⟨v.val.proj, v.property⟩) (v := fun v ↦ v.val.snd) ?_
+    continuous_subtypeVal.continuousAt hp.continuousAt
+  have h := (continuousAt_projectionInCoordinates V W hcompl hV hW _
+    (mem_baseSet_trivializationAt F E v₀.val.proj)).comp
+      (hp.subtype_mk fun v ↦ v.property).continuousAt
+  -- Read in the trivialization at `v₀`, the projection is `projectionInCoordinates`; unfolding
+  -- both sides avoids an expensive definitional check between the two.
+  unfold projectionInCoordinates at h
+  unfold ContinuousLinearMap.inCoordinates
+  exact h
+
 include hcompl hV hW in
 /-- If both complementary families have closed carriers over the indexing subset, the first
 subspace has locally constant rank on the indexing subset. -/
@@ -281,7 +309,7 @@ theorem isLocallyConstant_finrank :
   have hx : x ∈ U := FiberBundle.mem_baseSet_trivializationAt' x.val
   have hproj := TauCeti.isLocallyConstant_finrank_range
     (continuousOn_projectionInCoordinates V W hcompl hV hW e).domRestrict
-    (fun y : U ↦ isIdempotentElem_projectionInCoordinates V W hcompl e y.property)
+    (fun y : U ↦ isIdempotentElem_projectionInCoordinates V W hcompl e y)
   have hrank (y : U) : Module.finrank ℝ (projectionInCoordinates V W hcompl e y).range =
       Module.finrank ℝ (V y) := by
     rw [projectionInCoordinates_trivializationAt,

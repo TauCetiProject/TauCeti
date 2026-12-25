@@ -16,7 +16,9 @@ import TauCeti.Analysis.BoundedVariation.Real
 import TauCeti.Analysis.BoundedVariation.RelativeIsoperimetric
 import TauCeti.Analysis.BoundedVariation.Sobolev.Basic
 import TauCeti.Analysis.Calculus.PowerGrowth
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
 import TauCeti.Basic.Real.ConjExponents
+import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.InterBall
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -45,7 +47,7 @@ The constants depend only on `n`, `μ` and `t`. Together with the upper density 
 the ball is comparable to `r ^ (n - 1)`. These are the estimates behind the compactness of the
 blow-ups of `s` at points of `∂*s` in De Giorgi's structure theorem. As a first consequence, the
 reduced boundary lies in the essential boundary
-(`TauCeti.reducedBoundary_subset_essentialBoundary`).
+(`TauCeti.reducedBoundary_subset_essentialBoundary_of_two_le_finrank`).
 
 In dimension one, writing `μ = c • volume`, the perimeter bound takes the sharp form
 `c ≤ |Dχ_s| (closedBall x r)` for every small `r > 0`
@@ -287,29 +289,23 @@ theorem eventually_addHaarScalarFactor_le_variationMeasure_closedBall_of_finrank
     ∀ᶠ r in 𝓝[>] 0, (μ.addHaarScalarFactor volume : ℝ≥0∞) ≤
       variationMeasure μ Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x r) := by
   have hμv : μ ≪ volume := Measure.absolutelyContinuous_isAddHaarMeasure μ volume
-  have hvμ : volume ≪ μ := Measure.absolutelyContinuous_isAddHaarMeasure volume μ
   obtain ⟨ε, hε, hεΩ⟩ := Metric.mem_nhds_iff.1 (Ω.isOpen.mem_nhds (reducedBoundary_subset hx))
   filter_upwards [eventually_perimeter_ball_le_variationMeasure_closedBall_of_mem_reducedBoundary
     hx, Ioo_mem_nhdsGT hε] with r hr hrε
   refine le_trans ?_ hr
-  -- Scale `μ` to Lebesgue measure, then transport to the real line along a linear isometry
-  -- equivalence.
-  conv_rhs => rw [Measure.isAddLeftInvariant_eq_smul μ volume]
-  rw [perimeter_def, totalVariationOn_smul_measure, ← perimeter_def]
+  -- Transport the perimeter to Lebesgue measure on the real line along a linear isometry.
+  let e : ℝ ≃ₗᵢ[ℝ] E := .ofFinrankEq (by rw [finrank_self, hn])
+  rw [e.perimeter_eq_addHaarScalarFactor_mul_perimeter_comap]
   refine le_mul_of_one_le_right zero_le ?_
-  let e : ℝ ≃ₗᵢ[ℝ] E :=
-    (OrthonormalBasis.singleton (Fin 1) ℝ).equiv (stdOrthonormalBasis ℝ E) (finCongr hn.symm)
-  have he : MeasurePreserving e := e.measurePreserving
-  rw [← e.perimeter_comap he e.symm.continuous.measurable]
   have hV : ((Opens.comap (ContinuousMap.ofClass e) ⟨ball x r, isOpen_ball⟩ : Opens ℝ) : Set ℝ) =
       e ⁻¹' ball x r := Opens.coe_comap _ _
   have hmeas (u : Set E) : volume (e ⁻¹' u ∩ e ⁻¹' ball x r) = volume (u ∩ ball x r) := by
-    rw [← preimage_inter, he.measure_preimage_emb e.toMeasurableEquiv.measurableEmbedding]
+    rw [← preimage_inter,
+      e.measurePreserving.measure_preimage_emb e.toMeasurableEquiv.measurableEmbedding]
   refine Real.one_le_perimeter_of_ordConnected ?_ ?_ ?_ ?_
-  · rw [hV]
-    exact (((nullMeasurableSet_restrict_of_mem_reducedBoundary hx).mono
-      (Measure.restrict_mono ((ball_subset_ball hrε.2.le).trans hεΩ) le_rfl)).mono_ac
-      (hvμ.restrict _)).preimage (he.restrict_preimage measurableSet_ball).quasiMeasurePreserving
+  · exact e.nullMeasurableSet_preimage_restrict_comap
+      ((nullMeasurableSet_restrict_of_mem_reducedBoundary hx).mono
+        (Measure.restrict_mono ((ball_subset_ball hrε.2.le).trans hεΩ) le_rfl))
   · rw [hV]
     exact convex_iff_ordConnected.1 ((convex_ball x r).linear_preimage e.toLinearMap)
   · rw [hV, hmeas]
@@ -320,8 +316,9 @@ theorem eventually_addHaarScalarFactor_le_variationMeasure_closedBall_of_finrank
 
 /-- **The reduced boundary lies in the essential boundary.** Let `E` have dimension `n ≥ 2` and
 let `μ` be an additive Haar measure. At a point of the reduced boundary of `s` in an open set `Ω`,
-`s` has neither density zero nor density one. -/
-theorem reducedBoundary_subset_essentialBoundary (hn : 2 ≤ finrank ℝ E) :
+`s` has neither density zero nor density one. For every dimension see
+`TauCeti.reducedBoundary_subset_essentialBoundary`. -/
+theorem reducedBoundary_subset_essentialBoundary_of_two_le_finrank (hn : 2 ≤ finrank ℝ E) :
     reducedBoundary μ Ω s ⊆ essentialBoundary μ s := by
   intro x hx
   set q := NNReal.conjExponent (finrank ℝ E)

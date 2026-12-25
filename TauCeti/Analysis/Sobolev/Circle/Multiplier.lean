@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Fourier.Decay
 
 /-!
@@ -333,6 +334,16 @@ theorem summable_weight_mul_norm_fourierCoeff_of_contDiff {f : AddCircle T → �
     have := Nat.le_ceil r
     push_cast
     linarith)
+
+/-- Every real power of a smooth nowhere-zero real function on the circle has Fourier
+coefficients summable against weights of every real order. In particular, this applies to
+strictly positive smooth data. -/
+theorem summable_weight_mul_norm_fourierCoeff_rpow_of_contDiff {g : AddCircle T → ℝ}
+    (hg : ContDiff ℝ ∞ fun x : ℝ ↦ g x) (hne : ∀ x, g x ≠ 0) (r σ : ℝ) :
+    Summable fun n ↦ weight σ n *
+      ‖AddCircle.fourierCoeff (fun x ↦ Complex.ofReal (g x ^ r)) n‖ :=
+  summable_weight_mul_norm_fourierCoeff_of_contDiff
+    (Complex.ofRealCLM.contDiff.comp (hg.rpow_const_of_ne fun x ↦ hne x)) σ
 
 /-- For `s > 1/2`, multiplication by a smooth function `f` on `H^s` is pointwise multiplication by
 `f` on continuous representatives. -/
