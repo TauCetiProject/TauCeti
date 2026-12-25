@@ -38,6 +38,9 @@ this normalization the mask of the Haar scaling function, the indicator of `[0, 
 ## Main results
 
 * `TauCeti.coeFn_waveletAtom`: the atom is almost everywhere `2^{j/2} g(2^j · − k)`.
+* `TauCeti.orthonormal_waveletAtom` and
+  `TauCeti.IsOrthonormalMRA.topologicalClosure_span_waveletAtom`: at every level `j : ℤ` the atoms
+  `φ_{j,n}` are orthonormal with closed span `V j`.
 * `TauCeti.IsOrthonormalMRA.hasSum_refinementMask`: the refinement equation
   `φ = ∑ₙ (hₙ / √2) φ_{1,n}`, and `TauCeti.IsOrthonormalMRA.eq_refinementMask_of_hasSum`: its
   coefficients are unique.
@@ -144,6 +147,13 @@ theorem waveletAtom_zero_waveletAtom_one (k n : ℤ) (g : L2R) :
     waveletAtom 0 k (waveletAtom 1 n g) = waveletAtom 1 (n + 2 * k) g := by
   simpa using waveletAtom_level_zero_waveletAtom 1 k n g
 
+/-- If the integer translates `g (· − k)` of `g` are orthonormal, then so are the atoms `g_{j,k}`,
+`k ∈ ℤ`, of every level `j`. -/
+theorem orthonormal_waveletAtom {g : L2R} (hg : Orthonormal ℝ fun k : ℤ ↦ waveletAtom 0 k g)
+    (j : ℤ) : Orthonormal ℝ fun k : ℤ ↦ waveletAtom j k g := by
+  convert hg.comp_linearIsometryEquiv (waveletAtom j 0) using 2 with k
+  rw [Function.comp_apply, waveletAtom_shift_zero_waveletAtom, add_zero]
+
 /-- An **orthonormal multiresolution analysis** of `L²(ℝ)` with scaling function `φ`: a nested
 sequence of closed subspaces `V j`, `j ∈ ℤ`, with dense union and trivial intersection, such that
 `f ∈ V j` if and only if `f(2 ·)` (normalized, `TauCeti.waveletAtom 1 0 f`) lies in `V (j + 1)`,
@@ -175,38 +185,43 @@ theorem mem_zero (hV : IsOrthonormalMRA V φ) : φ ∈ V 0 := by
   refine Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨0, ?_⟩)
   exact waveletAtom_zero_zero φ
 
-/-- The space `V (j + 1)` is the image of `V j` under `f ↦ f(2 ·)`. -/
-theorem map_succ (hV : IsOrthonormalMRA V φ) (j : ℤ) :
-    (V j).map (waveletAtom 1 0).toLinearEquiv.toLinearMap = V (j + 1) := by
+/-- The `j`-fold scaling relation, for every `j : ℤ`: `f(2^j ·) ∈ V (i + j)` if and only if
+`f ∈ V i`. -/
+theorem waveletAtom_mem_iff (hV : IsOrthonormalMRA V φ) (i j : ℤ) (f : L2R) :
+    waveletAtom j 0 f ∈ V (i + j) ↔ f ∈ V i := by
+  induction j with
+  | zero => rw [add_zero, waveletAtom_zero_zero]
+  | succ n ih =>
+    rw [← ih, hV.scale (i + n), waveletAtom_shift_zero_waveletAtom, add_assoc, add_comm 1 (n : ℤ)]
+  | pred n ih =>
+    rw [← ih, hV.scale (i + (-n - 1)), waveletAtom_shift_zero_waveletAtom, add_assoc,
+      sub_add_cancel, add_sub_cancel]
+
+/-- The space `V (i + j)` is the image of `V i` under `f ↦ f(2^j ·)`. -/
+theorem map_waveletAtom (hV : IsOrthonormalMRA V φ) (i j : ℤ) :
+    (V i).map (waveletAtom j 0).toLinearEquiv.toLinearMap = V (i + j) := by
   ext g
-  refine ⟨?_, fun hg ↦ ⟨(waveletAtom 1 0).symm g, ?_, by simp⟩⟩
+  refine ⟨?_, fun hg ↦ ⟨(waveletAtom j 0).symm g, ?_, by simp⟩⟩
   · rintro ⟨f, hf, rfl⟩
-    exact (hV.scale j f).1 hf
-  · rw [SetLike.mem_coe, hV.scale j, LinearIsometryEquiv.apply_symm_apply]
+    exact (hV.waveletAtom_mem_iff i j f).2 hf
+  · rw [SetLike.mem_coe, ← hV.waveletAtom_mem_iff i j, LinearIsometryEquiv.apply_symm_apply]
     exact hg
 
-/-- The atoms `φ_{1,n}` are orthonormal. -/
-theorem orthonormal_level_one (hV : IsOrthonormalMRA V φ) :
-    Orthonormal ℝ fun n : ℤ ↦ waveletAtom 1 n φ := by
-  have h := hV.orthonormal.comp_linearIsometryEquiv (waveletAtom 1 0)
-  convert h using 2 with n
-  rw [Function.comp_apply, waveletAtom_shift_zero_waveletAtom, add_zero]
-
-/-- The atoms `φ_{1,n}` span a dense subspace of `V 1`. -/
-theorem topologicalClosure_span_level_one (hV : IsOrthonormalMRA V φ) :
-    (Submodule.span ℝ (range fun n : ℤ ↦ waveletAtom 1 n φ)).topologicalClosure = V 1 := by
-  have hrange : (range fun n : ℤ ↦ waveletAtom 1 n φ) =
-      (waveletAtom 1 0).toLinearEquiv.toLinearMap '' range fun k : ℤ ↦ waveletAtom 0 k φ := by
+/-- The atoms `φ_{j,n}`, `n ∈ ℤ`, of level `j` span a dense subspace of `V j`. -/
+theorem topologicalClosure_span_waveletAtom (hV : IsOrthonormalMRA V φ) (j : ℤ) :
+    (Submodule.span ℝ (range fun n : ℤ ↦ waveletAtom j n φ)).topologicalClosure = V j := by
+  have hrange : (range fun n : ℤ ↦ waveletAtom j n φ) =
+      (waveletAtom j 0).toLinearEquiv.toLinearMap '' range fun k : ℤ ↦ waveletAtom 0 k φ := by
     rw [← range_comp]
     congr 1
     ext n
     simp [waveletAtom_shift_zero_waveletAtom]
-  have hmap := hV.map_succ 0
+  have hmap := hV.map_waveletAtom 0 j
   rw [zero_add] at hmap
   rw [← hmap, ← hV.span_eq, hrange, Submodule.span_image]
   refine SetLike.coe_injective ?_
   simp only [Submodule.topologicalClosure_coe, Submodule.map_coe]
-  simpa using ((waveletAtom 1 0).toHomeomorph.image_closure _).symm
+  simpa using ((waveletAtom j 0).toHomeomorph.image_closure _).symm
 
 end IsOrthonormalMRA
 
@@ -235,8 +250,8 @@ the scaling function of an orthonormal multiresolution analysis. -/
 theorem hasSum_refinementMask (hV : IsOrthonormalMRA V φ) :
     HasSum (fun n : ℤ ↦ (refinementMask φ n / √2) • waveletAtom 1 n φ) φ := by
   simp_rw [refinementMask_div_sqrt_two]
-  refine hV.orthonormal_level_one.hasSum_inner_smul_of_mem_topologicalClosure ?_
-  rw [hV.topologicalClosure_span_level_one]
+  refine (orthonormal_waveletAtom hV.orthonormal 1).hasSum_inner_smul_of_mem_topologicalClosure ?_
+  rw [hV.topologicalClosure_span_waveletAtom 1]
   exact hV.le_succ 0 hV.mem_zero
 
 /-- The coefficients of the refinement equation are unique: they are the refinement mask. -/
@@ -245,7 +260,7 @@ theorem eq_refinementMask_of_hasSum (hV : IsOrthonormalMRA V φ) {h : ℤ → �
   ext n
   have h₂ : (√2 : ℝ) ≠ 0 := by positivity
   rw [← div_left_inj₀ h₂, refinementMask_div_sqrt_two]
-  exact (hV.orthonormal_level_one.inner_eq_of_hasSum hh n).symm
+  exact ((orthonormal_waveletAtom hV.orthonormal 1).inner_eq_of_hasSum hh n).symm
 
 /-- **Orthogonality relations of the refinement mask**: `∑ₙ hₙ h_{n+2k} = 2 δ_{k,0}`. They express
 the orthonormality of the translates `φ (· − k)` through the refinement equation. -/
