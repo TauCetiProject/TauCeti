@@ -271,17 +271,15 @@ theorem trace_eq_finrank_range_of_isIdempotentElem {f : Module.End A N}
 end LocalRing
 
 /-- A module of `finrank` two with an endomorphism of trace one is finite free over a nontrivial
-ring: without a finite basis every trace is zero. -/
-private theorem nontrivial_and_free_and_finite_of_trace_eq_one {R M : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] (hM : finrank R M = 2) {P : Module.End R M}
+semiring. -/
+private theorem nontrivial_and_free_and_finite_of_trace_eq_one {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] (hM : finrank R M = 2) {P : Module.End R M}
     (htr : LinearMap.trace R M P = 1) :
     Nontrivial R ∧ Module.Free R M ∧ Module.Finite R M := by
   have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun _ ↦ by
     simp [finrank_subsingleton] at hM
-  obtain ⟨s, ⟨b₀⟩⟩ : ∃ s : Finset M, Nonempty (Basis s R M) := by
-    by_contra H
-    rw [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis H, LinearMap.zero_apply] at htr
-    exact zero_ne_one htr
+  obtain ⟨_, ⟨b₀⟩⟩ := TauCeti.LinearMap.exists_basis_of_trace_ne_zero (R := R) (f := P)
+    (by rw [htr]; exact one_ne_zero)
   exact ⟨this, .of_basis b₀, .of_basis b₀⟩
 
 open scoped TensorProduct in
