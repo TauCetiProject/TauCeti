@@ -51,6 +51,7 @@ are minimal imperfect, and are not Berge, so not minimum imperfect.
 * `SimpleGraph.IsMinimalImperfect.cliqueNum_le_degree`,
   `SimpleGraph.IsMinimalImperfect.five_le_natCard`: every vertex has at least `ω(G)` neighbours,
   and `G` has at least five vertices.
+* `SimpleGraph.IsMinimalImperfect.not_neighborSet_subset`: no vertex is dominated by another one.
 * `SimpleGraph.IsMinimalImperfect.indepNum_mul_cliqueNum_lt_natCard`: Gasparian's bound
   `α(G) · ω(G) < |V|`.
 * `SimpleGraph.isMinimalImperfect_compl_iff`, `SimpleGraph.isMinimumImperfect_compl_iff`: both
@@ -184,6 +185,14 @@ theorem cliqueNum_le_degree (v : V) [Fintype (G.neighborSet v)] : G.cliqueNum �
   by_contra! hlt
   exact hG.not_colorable_cliqueNum ((hG.colorable_induce_compl
     (Set.singleton_nonempty v)).of_induce_compl_singleton_of_degree_lt hlt)
+
+/-- A minimal imperfect graph has no dominated vertex: for distinct vertices `u` and `v`, some
+neighbour of `u` is not a neighbour of `v`. Otherwise `u` could take the colour of `v` in an
+`ω(G)`-colouring of the other vertices. Nonadjacency of `u` and `v` is not assumed, since it
+follows from the inclusion of neighbourhoods. -/
+theorem not_neighborSet_subset {u v : V} (huv : u ≠ v) : ¬G.neighborSet u ⊆ G.neighborSet v :=
+  fun hsub ↦ hG.not_colorable_cliqueNum <| (hG.colorable_induce_compl
+    (Set.singleton_nonempty u)).of_induce_compl_singleton_of_neighborSet_subset huv hsub
 
 end IsMinimalImperfect
 
