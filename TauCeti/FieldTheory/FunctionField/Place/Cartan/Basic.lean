@@ -17,9 +17,9 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 A rational invertible matrix is integral with integral inverse at almost every place.
 The determinant records the sum of the Cartan exponents. For an integral matrix, order zero
-of the determinant forces every exponent to vanish. An order-preserving embedding of fields
-preserves the ordered Cartan exponents. In particular, they are unchanged by simultaneous
-transport of a matrix and its place along a field equivalence.
+of the determinant forces every exponent to vanish. An embedding multiplying orders by a natural
+number scales the Cartan exponents by the same factor. In particular, they are unchanged by
+simultaneous transport of a matrix and its place along a field equivalence.
 
 A one-coordinate diagonal factor contributes one signed exponent. Suppose dividing column
 `j` by `x` gives an integral isomorphism at `P`. Multiplying row `i` by `y` then moves the
@@ -57,6 +57,64 @@ theorem eventually_mem_range_map_algebraMap_integers
 
 end Integrality
 
+section BaseChange
+
+variable {K F : Type*} [Field K] [Field F] [Algebra K F] {n : ℕ}
+
+open Matrix.GeneralLinearGroup
+
+/-- The Smith exponents of an invertible diagonal matrix are its sorted orders. -/
+theorem cartanExponents_diagGL (P : Place K F) (d : Fin n → Fˣ) :
+    (GeneralLinearGroup.diagonal d).cartanExponents P.integers =
+      (fun i ↦ P.ord (d i)) ∘ Tuple.sort (fun i ↦ P.ord (d i)) := by
+  obtain ⟨t, ht⟩ := P.exists_isUniformizer
+  obtain ⟨ϖ, hϖ, hπ⟩ := P.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer ht
+  choose u hu using fun i ↦ P.exists_eq_zpow_mul_unit ht (d i).ne_zero
+  refine Eq.trans ?_ (cartanExponents_diagGL_zpow_mul_unit hϖ hπ (fun i ↦ P.ord (d i)) u)
+  congr 2
+  funext i
+  apply Units.ext
+  simpa only [Units.val_mul, Units.val_zpow_eq_zpow_val, Units.val_mk0,
+    Units.coe_map, MonoidHom.coe_ofClass, ValuationSubring.algebraMap_apply] using hu i
+
+variable {k k' E : Type*} [Field k] [Field k'] [Field E]
+  [Algebra k F] [Algebra k' E] (P : Place k F) (Q : Place k' E)
+
+/-- Extending scalars along an embedding multiplying orders by `e` multiplies each Smith
+exponent by `e`. No algebraicity or finiteness hypothesis on the extension is needed. -/
+theorem cartanExponents_map_of_ord (f : F →+* E) {e : ℕ}
+    (hf : ∀ x, Q.ord (f x) = e * P.ord x) (g : GL (Fin n) F) :
+    (GeneralLinearGroup.map f g).cartanExponents Q.integers =
+      fun i ↦ (e : ℤ) * g.cartanExponents P.integers i := by
+  obtain ⟨t, ht⟩ := P.exists_isUniformizer
+  obtain ⟨ϖ, hϖ, hπ⟩ := P.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer ht
+  have hf' : ∀ x ∈ P.integers, f x ∈ Q.integers := by
+    intro x hx
+    apply Q.mem_integers_iff_ord_nonneg.mpr
+    rw [hf]
+    exact mul_nonneg (by positivity) (P.mem_integers_iff_ord_nonneg.mp hx)
+  let φ := f.restrict P.integers Q.integers hf'
+  obtain ⟨s, hs⟩ := Q.exists_isUniformizer
+  obtain ⟨τ, hτ, hρ⟩ := Q.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer hs
+  obtain ⟨u, hu⟩ := Q.exists_eq_zpow_mul_unit hs ((map_ne_zero f).mpr ht.ne_zero)
+  rw [hf, P.isUniformizer_iff_ord_eq_one.mp ht, mul_one, zpow_natCast] at hu
+  have hcomp : f.comp (algebraMap P.integers F) = (algebraMap Q.integers E).comp φ := by
+    apply RingHom.ext
+    intro x
+    rw [RingHom.comp_apply, RingHom.comp_apply, ValuationSubring.algebraMap_apply,
+      ValuationSubring.algebraMap_apply, RingHom.coe_restrict_apply]
+  refine g.cartanExponents_map_of_associated_pow φ f hcomp hϖ hτ (e := e) ?_
+  symm
+  refine ⟨u, ?_⟩
+  apply IsFractionRing.injective Q.integers E
+  rw [map_mul, map_pow, hρ, Units.val_mk0]
+  have hx : algebraMap Q.integers E (φ ϖ) = f (algebraMap P.integers F ϖ) := by
+    rw [← RingHom.comp_apply, ← hcomp, RingHom.comp_apply]
+  rw [hx, hπ, Units.val_mk0, ValuationSubring.algebraMap_apply]
+  exact hu.symm
+
+end BaseChange
+
 section Transport
 
 open Matrix.GeneralLinearGroup
@@ -71,23 +129,7 @@ theorem cartanExponents_map_of_ord_eq {k' : Type*} [Field k'] {K : Type*} [Field
     (g : GL (Fin n) F) :
     (Matrix.GeneralLinearGroup.map f g).cartanExponents Q.integers =
       g.cartanExponents P.integers := by
-  obtain ⟨t, ht⟩ := P.exists_isUniformizer
-  have he : Q.valuation.IsUniformizer (f t) := by
-    rw [isUniformizer_iff_ord_eq_one, hf]
-    exact P.isUniformizer_iff_ord_eq_one.mp ht
-  obtain ⟨ϖ, hϖ, hπ⟩ := P.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer ht
-  let φ : P.integers →+* Q.integers :=
-    (f.comp (algebraMap P.integers F)).codRestrict Q.integers.toSubring fun x ↦
-      Q.mem_integers_iff_ord_nonneg.mpr (by
-        rw [RingHom.comp_apply, hf, ValuationSubring.algebraMap_apply]
-        exact P.mem_integers_iff_ord_nonneg.mp x.property)
-  have hφ (x : P.integers) : algebraMap Q.integers K (φ x) = f (algebraMap P.integers F x) := by
-    unfold φ
-    rw [ValuationSubring.algebraMap_apply, RingHom.codRestrict_apply, RingHom.comp_apply]
-  refine g.cartanExponents_map_of_irreducible φ f (RingHom.ext fun x ↦ (hφ x).symm) hϖ
-    (Q.irreducible_of_isUniformizer ?_)
-  rw [← ValuationSubring.algebraMap_apply, hφ, hπ, Units.val_mk0]
-  exact he
+  simpa using P.cartanExponents_map_of_ord Q f (e := 1) (by simpa using hf) g
 
 /-- The ordered Smith exponents are unchanged under simultaneous transport of a matrix
 and its place. -/
