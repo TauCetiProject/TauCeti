@@ -27,10 +27,11 @@ contact manifold does not depend on the section.
   (`TauCeti.IsLiouvilleSection.maximalAtlas_chartedSpace_eq`).
 * The cooriented contact structure `ker β_ι` does not depend on the section: the identity preserves
   it (`TauCeti.IsLiouvilleSection.preservesCoorientation_idDiffeomorph`).
-* The projection `M \ 𝔠 → ∂∞M` is smooth (`TauCeti.IsLiouvilleSection.contMDiff_mk_comp`) and pulls
-  `β_ι` back to a positive multiple `e^{-c} α` of the Liouville form, where `c` is the crossing time
-  of the section (`TauCeti.IsLiouvilleSection.mpullback_mk_comp_idealContactForm_apply`). So the
-  contact structure is the one induced by `ker α`.
+* The projection `M \ 𝔠 → ∂∞M` is smooth
+  (`TauCeti.IsLiouvilleSection.contMDiff_idealContactBoundaryMk_comp`) and pulls `β_ι` back to a
+  positive multiple `e^{-c} α` of the Liouville form, where `c` is the crossing time of the section
+  (`TauCeti.IsLiouvilleSection.mpullback_idealContactBoundaryMk_comp_idealContactForm_apply`). So
+  the contact structure is the one induced by `ker α`.
 
 The type `∂∞M` depends only on `Z`, and it carries no preferred charts, only a preferred maximal
 atlas. The manifold structure is therefore a definition and not an instance, which is used by
@@ -123,7 +124,7 @@ variable {E₁ H₁ N : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] 
 
 omit [TopologicalSpace N] in
 /-- The class of `x` in the ideal contact boundary is the class of its projection to a section. -/
-private theorem mk_comp_eq (hgZ : ∀ n, g n ∉ liouvilleSkeleton Z) :
+private theorem idealContactBoundaryMk_comp_eq (hgZ : ∀ n, g n ∉ liouvilleSkeleton Z) :
     letI := hσ.chartedSpace h hZ
     (fun n ↦ (.mk ⟨g n, hgZ n⟩ : IdealContactBoundary Z)) =
       hσ.idealBoundaryDiffeomorph h hZ ∘ fun n ↦ hσ.projection ⟨g n, hgZ n⟩ := by
@@ -133,12 +134,12 @@ private theorem mk_comp_eq (hgZ : ∀ n, g n ∉ liouvilleSkeleton Z) :
 
 /-- **The projection to the ideal contact boundary is smooth**, for the charts of every section,
 tested on a smooth map `g : N → M` which avoids the skeleton. -/
-theorem contMDiff_mk_comp (hg : ContMDiff K I (⊤ : ℕ∞) g)
+theorem contMDiff_idealContactBoundaryMk_comp (hg : ContMDiff K I (⊤ : ℕ∞) g)
     (hgZ : ∀ n, g n ∉ liouvilleSkeleton Z) :
     letI := hσ.chartedSpace h hZ
     ContMDiff K J (⊤ : ℕ∞) fun n ↦ (.mk ⟨g n, hgZ n⟩ : IdealContactBoundary Z) := by
   let := hσ.chartedSpace h hZ
-  rw [hσ.mk_comp_eq h hZ hgZ]
+  rw [hσ.idealContactBoundaryMk_comp_eq h hZ hgZ]
   exact (hσ.idealBoundaryDiffeomorph h hZ).contMDiff.comp (hσ.contMDiff_projection_comp h hZ hg hgZ)
 
 end Projection
@@ -185,20 +186,22 @@ theorem isContactForm_idealContactForm :
 projection to the ideal contact boundary pulls the contact form of a section back to `e^{-c} α`, for
 the crossing time `c` of the section, tested on a smooth map `g : N → M` which avoids the
 skeleton. -/
-theorem mpullback_mk_comp_idealContactForm_apply {E₁ H₁ N : Type*} [NormedAddCommGroup E₁]
-    [NormedSpace ℝ E₁] [TopologicalSpace H₁] {K : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace N]
-    [ChartedSpace H₁ N] [IsManifold K (⊤ : ℕ∞) N] {g : N → M} (hg : ContMDiff K I (⊤ : ℕ∞) g)
+theorem mpullback_idealContactBoundaryMk_comp_idealContactForm_apply {E₁ H₁ N : Type*}
+    [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [TopologicalSpace H₁]
+    {K : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace N] [ChartedSpace H₁ N]
+    [IsManifold K (⊤ : ℕ∞) N] {g : N → M} (hg : ContMDiff K I (⊤ : ℕ∞) g)
     (hgZ : ∀ n, g n ∉ liouvilleSkeleton Z) (n : N) :
     letI := hσ.chartedSpace h hZ
     haveI := hσ.isManifold_chartedSpace h hZ
-    (SmoothForm.mpullback _ (hσ.contMDiff_mk_comp h hZ hg hgZ) (hσ.idealContactForm h hZ)).val n =
+    (SmoothForm.mpullback _ (hσ.contMDiff_idealContactBoundaryMk_comp h hZ hg hgZ)
+        (hσ.idealContactForm h hZ)).val n =
       Real.exp (-hσ.crossingTime ⟨g n, hgZ n⟩) • (SmoothForm.mpullback g hg α).val n := by
   let := hσ.chartedSpace h hZ
   have := hσ.isManifold_chartedSpace h hZ
   rw [← hσ.mpullback_projection_comp_mpullback_apply h hZ hg hgZ,
     ← Diffeomorph.isStrictContactomorphism_def.1
       (hσ.isStrictContactomorphism_idealBoundaryDiffeomorph h hZ), SmoothForm.mpullback_mpullback]
-  simp only [hσ.mk_comp_eq h hZ hgZ]
+  simp only [hσ.idealContactBoundaryMk_comp_eq h hZ hgZ]
 
 /-! ### Independence of the section -/
 
