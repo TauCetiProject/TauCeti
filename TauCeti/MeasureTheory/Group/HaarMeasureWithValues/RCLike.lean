@@ -34,6 +34,8 @@ functions with compact support is given by the usual integral.
 * `TauCeti.HaarMeasureWithValues.convolution_ofMeasureRCLike_apply`:
   `(f₁ ⋆ f₂)(x) = ∫ f₁(y) f₂(y⁻¹x) dm(y)`.
 * `LocallyConstant.compactlySupported.integrable_mul_inv_mul`: this integrand is integrable.
+* `LocallyConstant.compactlySupported.integrable`: a locally constant function with compact support
+  is integrable for every measure that is finite on compact sets.
 * `TauCeti.HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply`: for a Haar measure `m` the volume
   of a compact open subgroup is a unit.
 -/
@@ -41,6 +43,15 @@ functions with compact support is given by the usual integral.
 public section
 
 open LocallyConstant MeasureTheory TopologicalSpace
+
+/-- A locally constant function with compact support and values in a normed group is integrable for
+every measure that is finite on compact sets. -/
+theorem LocallyConstant.compactlySupported.integrable {R X E : Type*} [Semiring R]
+    [NormedAddCommGroup E] [Module R E] [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] (m : Measure X) [IsFiniteMeasureOnCompacts m]
+    (f : compactlySupported R X E) : Integrable (f : LocallyConstant X E) m :=
+  (f : LocallyConstant X E).continuous.integrable_of_hasCompactSupport
+    (mem_compactlySupported.1 f.property)
 
 /-- The convolution integrand `y ↦ f₁ y * f₂ (y⁻¹ * x)` of two locally constant functions with
 compact support is integrable for every measure that is finite on compact sets. -/
@@ -87,12 +98,10 @@ theorem map_conj_ofMeasureRCLike :
 /-- **Integration against `ofMeasureRCLike 𝕜 m` is the Bochner integral against `m`.** -/
 theorem integral_ofMeasureRCLike [T2Space G] (f : compactlySupported 𝕜 G 𝕜) :
     (ofMeasureRCLike 𝕜 m).integral f = ∫ x, (f : LocallyConstant G 𝕜) x ∂m := by
-  have hint (f : compactlySupported 𝕜 G 𝕜) : Integrable (f : LocallyConstant G 𝕜) m :=
-    (f : LocallyConstant G 𝕜).continuous.integrable_of_hasCompactSupport
-      (mem_compactlySupported.1 f.property)
   let L : compactlySupported 𝕜 G 𝕜 →ₗ[𝕜] 𝕜 :=
     { toFun f := ∫ x, (f : LocallyConstant G 𝕜) x ∂m
-      map_add' f g := integral_add (hint f) (hint g)
+      map_add' f g :=
+        integral_add (compactlySupported.integrable m f) (compactlySupported.integrable m g)
       map_smul' c f := integral_const_mul c _ }
   have hL (f) : L f = ∫ x, (f : LocallyConstant G 𝕜) x ∂m := rfl
   rw [← hL]
