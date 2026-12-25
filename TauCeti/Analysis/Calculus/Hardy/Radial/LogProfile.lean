@@ -10,9 +10,9 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.Support
-import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.Calculus.ContDiff.Indicator
 
 /-!
 # Radial profiles that are functions of the logarithm of the radius
@@ -111,14 +111,11 @@ theorem HasCompactSupport.zero_notMem_tsupport_radialLogProfile {φ : ℝ → �
 support. -/
 theorem ContDiff.radialLogProfile {k : WithTop ℕ∞} {φ : ℝ → ℝ} (hφ : ContDiff ℝ k φ)
     (hφc : HasCompactSupport φ) (a : ℝ) : ContDiff ℝ k (TauCeti.radialLogProfile a φ) := by
-  refine contDiff_iff_contDiffAt.2 fun r ↦ ?_
-  by_cases hr : r ∈ tsupport (TauCeti.radialLogProfile a φ)
-  swap
-  · exact contDiffAt_const.congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.1 hr)
-  obtain ⟨t, -, rfl⟩ := hφc.tsupport_radialLogProfile_subset a hr
-  have ht := (Real.exp_pos t).ne'
-  exact ((Real.contDiffAt_rpow_const_of_ne ht).mul
-    (hφ.contDiffAt.comp _ (Real.contDiffAt_log.2 ht))).congr_of_eventuallyEq
-      (TauCeti.radialLogProfile_eventuallyEq a φ (Real.exp_pos t))
+  refine ContDiffOn.contDiff_of_tsupport_subset (U := Ioi 0) (fun r hr ↦ ?_) isOpen_Ioi
+    ((hφc.tsupport_radialLogProfile_subset a).trans (image_subset_iff.2 fun t _ ↦ Real.exp_pos t))
+  have hr0 : r ≠ 0 := (mem_Ioi.1 hr).ne'
+  exact (((Real.contDiffAt_rpow_const_of_ne hr0).mul
+    (hφ.contDiffAt.comp _ (Real.contDiffAt_log.2 hr0))).congr_of_eventuallyEq
+      (TauCeti.radialLogProfile_eventuallyEq a φ hr)).contDiffWithinAt
 
 end

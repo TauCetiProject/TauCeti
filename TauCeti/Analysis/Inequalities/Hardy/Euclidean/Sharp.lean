@@ -13,7 +13,7 @@ import TauCeti.Analysis.Calculus.Hardy.Radial.LogProfile
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Normed.Group.CompactSupport
 import TauCeti.MeasureTheory.Integral.Dilation
-import TauCeti.MeasureTheory.Integral.LogPolar
+import TauCeti.MeasureTheory.Integral.Radial.LogPolar
 import TauCeti.MeasureTheory.Measure.ContinuousFamily
 
 /-!
