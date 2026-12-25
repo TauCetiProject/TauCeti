@@ -114,15 +114,22 @@ theorem cocycle_minimalPeriod_eq_prod {N : Type*} [CommMonoid N] (a : Ω → N)
     have hp := minimalPeriod_pos_of_mem_periodicPts (hT.mem_periodicPts x)
     exact ⟨_, Finset.mem_range.mpr (Nat.mod_lt n hp), iterate_mod_minimalPeriod_eq⟩
 
+/-- With commuting coefficients the initial value need not be cancellable. The two
+products must agree after multiplication by that value. -/
+theorem existsUnique_intertwiner_iff_mul_prod {N : Type*} [CommMonoid N] (a b : Ω → N)
+    (hT : Injective T) (hx : ∀ y, ∃ n : ℕ, T^[n] x = y) (ha : ∀ y, IsUnit (a y)) (c : N) :
+    (∃! u : Ω → N, u x = c ∧ ∀ y, u (T y) * a y = b y * u y) ↔
+      c * ∏ y, a y = c * ∏ y, b y := by
+  rw [existsUnique_intertwiner_iff hT hx ha, cocycle_minimalPeriod_eq_prod a hT hx,
+    cocycle_minimalPeriod_eq_prod b hT hx, mul_comm _ c]
+
 /-- Two systems of commuting invertible weights on one finite cycle differ by a
 unique change of frame with prescribed initial value precisely when their products agree. -/
 theorem existsUnique_intertwiner_iff_prod {N : Type*} [CommGroup N] (a b : Ω → N)
     (hT : Injective T) (hx : ∀ y, ∃ n : ℕ, T^[n] x = y) (c : N) :
     (∃! u : Ω → N, u x = c ∧ ∀ y, u (T y) * a y = b y * u y) ↔
       ∏ y, a y = ∏ y, b y := by
-  rw [existsUnique_intertwiner_iff hT hx (fun y ↦ Group.isUnit (a y)),
-    cocycle_minimalPeriod_eq_prod a hT hx, cocycle_minimalPeriod_eq_prod b hT hx,
-    mul_comm c, mul_left_inj]
+  rw [existsUnique_intertwiner_iff_mul_prod a b hT hx (fun _ ↦ Group.isUnit _), mul_right_inj]
 
 end Finite
 
