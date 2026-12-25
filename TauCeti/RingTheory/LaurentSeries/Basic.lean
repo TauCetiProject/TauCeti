@@ -67,7 +67,8 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
 * `TauCeti.LaurentSeries.coeff_algebraMap_mul`: multiplication by a constant of the algebra
   structure acts coefficientwise.
 * `TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff`: the Laurent series coming from power series
-  are those with no negative exponents.
+  are those with no negative exponents, and those coming from multiples of `X ^ N` are those with
+  no exponents below `N` (`TauCeti.LaurentSeries.mem_image_ofPowerSeries_span_X_pow_iff`).
 * `TauCeti.LaurentSeries.ringHom_ext` and `TauCeti.LaurentSeries.algHom_ext`: homomorphisms out of
   `R⸨X⸩` are determined by their values on power series.
 * `TauCeti.LaurentSeries.unitX` and `TauCeti.LaurentSeries.val_unitX_zpow`: the variable `X` is a
@@ -214,6 +215,24 @@ theorem mem_range_ofPowerSeries_iff_zero_le_order {R : Type*} [Semiring R] {f : 
   rw [mem_range_ofPowerSeries_iff, ← HahnSeries.zero_le_orderTop_iff,
     HahnSeries.le_orderTop_iff_forall]
   simp
+
+/-- A Laurent series is the image of a power series divisible by `X ^ N` exactly when its
+coefficients of degree below `N` vanish. For `N = 0` this is `mem_range_ofPowerSeries_iff`. -/
+theorem mem_image_ofPowerSeries_span_X_pow_iff {R : Type*} [Semiring R] {N : ℕ} {f : R⸨X⸩} :
+    f ∈ HahnSeries.ofPowerSeries ℤ R '' (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ N} : Set R⟦X⟧) ↔
+      ∀ m : ℤ, m < N → f.coeff m = 0 := by
+  refine ⟨?_, fun hf ↦ ?_⟩
+  · rintro ⟨φ, hφ, rfl⟩ m hm
+    rw [PowerSeries.coeff_coe]
+    split_ifs with hm₀
+    · rfl
+    · obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hφ
+      exact PowerSeries.X_pow_dvd_iff.1 ⟨a, PowerSeries.X_pow_mul.symm⟩ _ (by omega)
+  · obtain ⟨φ, rfl⟩ := mem_range_ofPowerSeries_iff.2
+      fun m hm ↦ hf m (hm.trans_le (Int.natCast_nonneg N))
+    obtain ⟨a, ha⟩ := PowerSeries.X_pow_dvd_iff.2 fun m (hm : m < N) ↦ by
+      simpa using hf m (by exact_mod_cast hm)
+    exact ⟨φ, Ideal.mem_span_singleton'.2 ⟨a, by rw [ha, PowerSeries.X_pow_mul]⟩, rfl⟩
 
 /-- Ring homomorphisms out of `R⸨X⸩` that agree on power series are equal, since `R⸨X⸩` is the
 localization of `R⟦X⟧` at the powers of `X`. -/
