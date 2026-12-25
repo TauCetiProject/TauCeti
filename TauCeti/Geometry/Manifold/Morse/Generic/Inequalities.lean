@@ -186,11 +186,12 @@ theorem exists_isMorse_isRegularValue_sublevel_eq (hf : ContMDiff I 𝓘(ℝ) �
     (hgC.mono (subset_biUnion_of_mem (u := fun c ↦ f ⁻¹' Icc (c - ε / 2) (c + ε / 2)) hc))
     (hnotcrit c hc)⟩
 
-/-- **A Morse function with the regular band of `f`.** Let `f` be a smooth proper function on a
-boundaryless manifold, `a ≤ b` regular values of `f` and `κ` a strong `C^∞` control. There is a
-Morse function `g` in the strong neighbourhood `κ.ball f` for which `a` and `b` are regular values,
-with compact band `g⁻¹[a, b]` and the same sublevel pair `({g ≤ b}, {g ≤ a}) = ({f ≤ b}, {f ≤ a})`.
-So statements about the relative homology of a regular band of a Morse function transfer to `f`. -/
+/-- **A Morse function with the sublevel pair of `f` at two regular values.** Let `f` be a smooth
+proper function on a boundaryless manifold, `a ≤ b` regular values of `f` and `κ` a strong `C^∞`
+control. There is a Morse function `g` in the strong neighbourhood `κ.ball f` for which `a` and `b`
+are regular values, with compact band `g⁻¹[a, b]` and the same sublevel pair
+`({g ≤ b}, {g ≤ a}) = ({f ≤ b}, {f ≤ a})`. So statements about the relative homology of a regular
+band of a Morse function transfer to `f`. -/
 theorem exists_isMorse_sublevelPair_eq (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hp : IsProperMap f)
     (κ : ContMDiffMap.StrongCkControl I M ∞) {a b : ℝ} (hab : a ≤ b)
     (ha : IsRegularValue I 𝓘(ℝ) f a) (hb : IsRegularValue I 𝓘(ℝ) f b) :
@@ -233,11 +234,11 @@ theorem finite_singularHomology_sublevel_of_contMDiff {k : Type u} [Ring k] [IsN
       (TopCat.of {x | f x ≤ b})) := by
   -- Below the compact sublevel `{f ≤ b}` there is a regular value with empty sublevel, so the
   -- homology of `{f ≤ b}` is that of the sublevel pair.
-  obtain ⟨a, hab, he, -, ha⟩ := exists_isEmpty_sublevelPair_of_isCompact_sublevel (I := I)
+  obtain ⟨a, hab, _, -, ha⟩ := exists_isEmpty_sublevelPair_of_isCompact_sublevel (I := I)
     hf.continuous (hp.isCompact_preimage_Iic hbdd b)
   have := finite_singularHomology_sublevelPair_of_contMDiff V hf hp hab ha hb n
-  exact Module.Finite.equiv (singularHomologySublevelIsoSublevelPair hab
-    (fun x ↦ not_le.1 fun h ↦ he.false ⟨x, h⟩) V n).symm.toLinearEquiv
+  exact Module.Finite.equiv
+    (singularHomologySublevelIsoSublevelPair f hab V n).symm.toLinearEquiv
 
 variable (I M) in
 include I in

@@ -92,7 +92,7 @@ in `(a, b]` (`TauCeti.IsMorse.finrank_singularHomology_sublevelPair_le`), which 
   vanishing of `Hᵏ(M; V, N)` above degree `n + q` (and above `n` in the strictly
   plurisubharmonic case).
 * `ContMDiffMap.exists_isMorse_sublevelPair_eq_isManifoldStronglyPseudoconvexAt`: a strongly
-  `q`-pseudoconvex Morse function with the same regular band as `f`.
+  `q`-pseudoconvex Morse function with the same sublevel pair `({g ≤ b}, {g ≤ a})` as `f`.
 * `TauCeti.isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStronglyPseudoconvexAt`,
   `TauCeti.isZero_singularHomology_sublevel_of_isProperMap_of_isManifoldStronglyPseudoconvexAt` and
   their strictly plurisubharmonic forms: vanishing of the homology of regular bands and of regular
@@ -351,11 +351,10 @@ theorem isZero_singularHomology_sublevel_of_isProperMap_of_isManifoldStronglyPse
     IsZero (((singularHomologyFunctor 𝒜 k).obj R).obj (TopCat.of {x | f x ≤ b})) := by
   -- Below the compact sublevel `{f ≤ b}` there is a regular value with empty sublevel, so the
   -- homology of `{f ≤ b}` is that of the sublevel pair.
-  obtain ⟨a, hab, he, -, ha⟩ := exists_isEmpty_sublevelPair_of_isCompact_sublevel (I := 𝓘(ℝ, E))
+  obtain ⟨a, hab, _, -, ha⟩ := exists_isEmpty_sublevelPair_of_isCompact_sublevel (I := 𝓘(ℝ, E))
     hf.continuous (hp.isCompact_preimage_Iic hbdd b)
   exact (isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStronglyPseudoconvexAt hf
-    hp hq hab ha hb R hk).of_iso (singularHomologySublevelIsoSublevelPair hab
-      (fun x ↦ not_le.1 fun h ↦ he.false ⟨x, h⟩) R k)
+    hp hq hab ha hb R hk).of_iso (singularHomologySublevelIsoSublevelPair f hab R k)
 
 end StronglyPseudoconvex
 
@@ -372,8 +371,9 @@ theorem isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStrictl
     IsZero ((sublevelPair f hab).singularHomology R k) := by
   rcases isEmpty_or_nonempty M with _ | _
   · -- The relative homology is that of the empty space `{f ≤ b}`.
+    have : IsEmpty (sublevelPair f hab).snd := inferInstanceAs (IsEmpty {x : M | f x ≤ a})
     exact (isZero_singularHomology_of_isEmpty R (TopCat.of {x : M | f x ≤ b}) k).of_iso
-      (singularHomologySublevelIsoSublevelPair hab isEmptyElim R k).symm
+      (singularHomologySublevelIsoSublevelPair f hab R k).symm
   · have := hp.finiteDimensional_of_manifold 𝓘(ℂ, E)
     exact isZero_singularHomology_sublevelPair_of_isProperMap_of_isManifoldStronglyPseudoconvexAt
       (q := 0) hf hp (fun x ↦ (hpsh x).isManifoldStronglyPseudoconvexAt 0) hab ha hb R hk
