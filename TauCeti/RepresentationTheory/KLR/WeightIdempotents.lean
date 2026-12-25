@@ -16,7 +16,10 @@ import TauCeti.Algebra.Algebra.Spectrum.GeneralizedIdempotents
 In a representation with nilpotent dots, suppose each affine coordinate acts on a sequence
 idempotent by its residue scalar plus a colour-dependent multiple of the dot. If distinct
 residue scalars differ by units, evaluating suitable polynomials in these coordinates
-recovers the sequence idempotents.
+recovers the sequence idempotents. Under these hypotheses, if all affine slopes are units,
+the affine coordinates generate the same subalgebra as the images of the dots and sequence
+idempotents. Algebra homomorphisms agreeing on the affine coordinates therefore agree on
+the images of the dots and sequence idempotents.
 
 This recovers the weight idempotents in the affine dot coordinates of Brundan and
 Kleshchev, *Blocks of cyclotomic Hecke algebras and Khovanov–Lauda algebras*,
@@ -58,7 +61,7 @@ theorem prod_aeval_affine_eq_map_e (f : QuiverHeckeAlgebra P n →ₐ[k] B)
     (List.ofFn fun r ↦ aeval (x r) (p r)).prod = f (e j) := by
   have he : ∑ i : Fin n → I, f (e i) = 1 := by rw [← map_sum, sum_e, map_one]
   simpa only [List.ofFn_eq_map] using
-    list_prod_aeval_eq_of_sub_pow_mul_eq_zero x (fun i ↦ f (e i)) id
+    list_prod_map_aeval_eq_of_sub_pow_mul_eq_zero x (fun i ↦ f (e i)) id
       Function.injective_id he a N
       (fun r i ↦ by simp only [id_eq, affine_pow_mul_map_e f r i (hx r i), hN, smul_zero])
       j p hp (List.finRange n) List.mem_finRange

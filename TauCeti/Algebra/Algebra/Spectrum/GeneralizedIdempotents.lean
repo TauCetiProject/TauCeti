@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.RingTheory.Ideal.Operations
-import TauCeti.Algebra.BigOperators.Ring.List
+import TauCeti.Algebra.BigOperators.GroupWithZero.List
 
 /-!
 # Polynomial recovery of generalized weight idempotents
@@ -70,7 +70,7 @@ selecting a joint weight recovers its factor. In each coordinate the correspondi
 power must kill each right factor, and the selector must be congruent to one at the selected
 factor power and zero at all the others. The product may list the coordinates in any order
 as long as it includes every index. -/
-theorem list_prod_aeval_eq_of_sub_pow_mul_eq_zero {ι σ : Type*} [Fintype ι]
+theorem list_prod_map_aeval_eq_of_sub_pow_mul_eq_zero {ι σ : Type*} [Fintype ι]
     (x : σ → B) (e : ι → B) (w : ι → σ → κ) (hw : w.Injective)
     (he : ∑ i, e i = 1) (a : σ → κ → R) (N : σ → κ → ℕ)
     (hN : ∀ r i, (x r - algebraMap R B (a r (w i r))) ^ N r (w i r) * e i = 0)
