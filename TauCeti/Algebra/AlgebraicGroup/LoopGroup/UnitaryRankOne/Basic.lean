@@ -9,8 +9,7 @@ public import Mathlib.Algebra.Category.Grp.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.RankOne.LatticeStabilizer
 public import TauCeti.RingTheory.LaurentSeries.Basic
-public import TauCeti.RingTheory.LaurentSeries.Rescale
-import TauCeti.Algebra.Ring.NegOnePow
+public import TauCeti.RingTheory.LaurentSeries.LoopTwist
 
 /-!
 # Loop groups of the rank-one unitary group
@@ -21,9 +20,9 @@ endomorphism
 
 `∑ aₙ Xⁿ ↦ ∑ (-1)ⁿ ρ(aₙ) Xⁿ`
 
-of `S⸨X⸩` satisfies `X ↦ -X`. This file defines the loop group `R ↦ SU₃(S⸨X⸩)` of the rank-one
-unitary group for this endomorphism, and for `n₀, n₁, n₂ ∈ ℤ` the subgroup of loops that stabilize
-the lattice `X^{n₀} S⟦X⟧ ⊕ X^{n₁} S⟦X⟧ ⊕ X^{n₂} S⟦X⟧`.
+of `S⸨X⸩` (`TauCeti.LaurentSeries.loopTwist`) satisfies `X ↦ -X`. This file defines the loop group
+`R ↦ SU₃(S⸨X⸩)` of the rank-one unitary group for this endomorphism, and for `n₀, n₁, n₂ ∈ ℤ` the
+subgroup of loops that stabilize the lattice `X^{n₀} S⟦X⟧ ⊕ X^{n₁} S⟦X⟧ ⊕ X^{n₂} S⟦X⟧`.
 
 Let `A` be a field. If `ρ = id`, then `A⸨X⸩` is a ramified quadratic extension of the
 fixed field `A⸨X²⸩`, for `2 ≠ 0` in `A`. If `ρ` is an involution with fixed field `A₀ ≠ A` and
@@ -33,8 +32,6 @@ occur, together with their restrictions of scalars to `k`.
 
 ## Main definitions
 
-* `TauCeti.UnitaryRankOne.loopTwist`: the endomorphism of `S⸨X⸩` given by an endomorphism of `S` and
-  `X ↦ -X`.
 * `TauCeti.UnitaryRankOne.mapPositiveLoops`: the homomorphism between the stabilizers of the
   lattices `⊕ X^{nᵢ} S⟦X⟧` and `⊕ X^{nᵢ} T⟦X⟧` given by a homomorphism `S → T`.
 * `TauCeti.UnitaryRankOne.loopGroup`: the loop group of the rank-one unitary group.
@@ -59,58 +56,13 @@ universe u v w
 
 namespace TauCeti.UnitaryRankOne
 
-/-! ### The twisted endomorphism of Laurent series -/
-
-section LoopTwist
-
-variable {S T : Type*} [CommRing S] [CommRing T]
-
-/-- The endomorphism `∑ aₙ Xⁿ ↦ ∑ (-1)ⁿ ρ(aₙ) Xⁿ` of `S⸨X⸩`: it acts on the coefficients by `ρ` and
-sends `X` to `-X`. -/
-noncomputable def loopTwist (ρ : S →+* S) : S⸨X⸩ →+* S⸨X⸩ :=
-  (LaurentSeries.rescale (-1 : Sˣ) : S⸨X⸩ →+* S⸨X⸩).comp (HahnSeries.mapRingHom ρ)
-
-variable (ρ : S →+* S)
-
-/-- The coefficients of the twisted endomorphism. -/
-@[simp]
-theorem coeff_loopTwist (f : S⸨X⸩) (n : ℤ) :
-    (loopTwist ρ f).coeff n = ((-1 : Sˣ) ^ n : Sˣ) * ρ (f.coeff n) := by
-  simp [loopTwist]
-
-/-- The twisted endomorphism on monomials. -/
-@[simp]
-theorem loopTwist_single (n : ℤ) (a : S) :
-    loopTwist ρ (HahnSeries.single n a) = HahnSeries.single n (((-1 : Sˣ) ^ n : Sˣ) * ρ a) := by
-  simp [loopTwist, LaurentSeries.rescale_single]
-
-/-- The twisted endomorphism acts on constant series by the endomorphism of the coefficients. -/
-theorem loopTwist_C (a : S) : loopTwist ρ (HahnSeries.C a) = HahnSeries.C (ρ a) := by
-  simp [HahnSeries.C_apply, loopTwist_single]
-
-/-- The twisted endomorphism sends `X` to `-X`. -/
-theorem loopTwist_unitX :
-    loopTwist ρ (LaurentSeries.unitX : S⸨X⸩ˣ) = -(LaurentSeries.unitX : S⸨X⸩ˣ) := by
-  simp [loopTwist_single]
-
-variable {ρ}
-
-/-- The twisted endomorphism of an involution is an involution. -/
-theorem loopTwist_involutive (hρ : Function.Involutive ρ) : Function.Involutive (loopTwist ρ) := by
-  intro f
-  ext n
-  simp [hρ _, map_val_neg_one_zpow, ← mul_assoc, ← Units.val_mul, ← mul_zpow,
-    -Units.val_zpow_eq_zpow_val]
-
-/-- The twisted endomorphisms are compatible with homomorphisms of coefficient rings. -/
-theorem mapRingHom_loopTwist {τ : T →+* T} {φ : S →+* T} (h : ∀ a, φ (ρ a) = τ (φ a)) (f : S⸨X⸩) :
-    HahnSeries.mapRingHom φ (loopTwist ρ f) = loopTwist τ (HahnSeries.mapRingHom φ f) := by
-  ext n
-  simp [h, map_val_neg_one_zpow]
+open TauCeti.LaurentSeries
 
 /-! ### Loops that stabilize a lattice -/
 
-variable (ρ)
+section PositiveLoops
+
+variable {S T : Type*} [CommRing S] [CommRing T] (ρ : S →+* S)
 
 /-- The isometries over `S⸨X⸩` that stabilize the lattice `⊕ X^{nᵢ} S⟦X⟧`. For `n = 0` these are the
 isometries over `S⟦X⟧`. -/
@@ -178,7 +130,7 @@ theorem mapPositiveLoops_comp {U : Type*} [CommRing U] {τ : T →+* T} {υ : U 
     simp only [coe_mapPositiveLoops, HahnSeries.mapRingHom_comp, MonoidHom.comp_apply,
       ← mapHom_comp _ _ (mapRingHom_loopTwist h) (mapRingHom_loopTwist h')]
 
-end LoopTwist
+end PositiveLoops
 
 /-! ### The loop group and its positive loop groups -/
 
@@ -196,6 +148,10 @@ theorem coeffTwist_involutive {ρ : A →ₐ[k] A} (hρ : Function.Involutive ρ
   induction x with
   | tmul a r => simp [hρ a]
   | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- The endomorphism `ρ ⊗ id` fixes the elements `1 ⊗ a`. -/
+theorem coeffTwist_one_tmul {ρ : A →ₐ[k] A} {R : Type*} [CommRing R] [Algebra k R] (a : R) :
+    coeffTwist ρ R (1 ⊗ₜ a) = 1 ⊗ₜ a := by simp
 
 /-- The homomorphism `A ⊗[k] R → A ⊗[k] R'` of coefficient rings induced by `f : R ⟶ R'`: the
 ring homomorphism underlying the extension of scalars of `f` to `A`. -/

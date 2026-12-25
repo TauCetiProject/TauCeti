@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.UnitaryRankOne.Basic
 public import TauCeti.CategoryTheory.CosetPresheaf
 public import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
+public import TauCeti.RingTheory.HahnSeries.Multiplication
 import TauCeti.Algebra.Ring.Invertible
 
 /-!
@@ -74,6 +75,8 @@ universe u v w
 
 namespace TauCeti.UnitaryRankOne
 
+open TauCeti.LaurentSeries
+
 /-! ### The loops over a ring with involution -/
 
 section Loops
@@ -84,10 +87,6 @@ variable {S T : Type*} [CommRing S] [CommRing T] {ρ : S →+* S} {τ : T →+* 
 noncomputable def translationLoop (hρ : Function.Involutive ρ) :
     UnitaryRankOne.Group S⸨X⸩ (loopTwist ρ) :=
   torusHom _ _ (loopTwist_involutive hρ) LaurentSeries.unitX
-
-private theorem loopTwist_C_of_eq {a : S} (ha : ρ a = a) :
-    loopTwist ρ (HahnSeries.C a) = HahnSeries.C a := by
-  rw [loopTwist_C, ha]
 
 /-- **The standard loop** with parameter `a`, for `ρ(a) = a`: the lower root element with parameters
 `(0, -X⁻¹ a)`, with matrix `!![1, 0, 0; 0, 1, 0; -X⁻¹ a, 0, 1]`. -/
@@ -102,7 +101,6 @@ invertible: the lower root element with parameters `(-a, a² / 2)`, with matrix
 `!![1, 0, 0; a, 1, 0; a² / 2, a, 1]`. -/
 noncomputable def nonstandardLoop [Invertible (2 : S)] (hρ : Function.Involutive ρ) (a : S)
     (ha : ρ a = a) : UnitaryRankOne.Group S⸨X⸩ (loopTwist ρ) :=
-  letI := invertibleTwoOfRingHom (HahnSeries.C : S →+* S⸨X⸩)
   lowerRootHom _ _ (HeisenbergGroup.unitaryMk _ (loopTwist_involutive hρ) (-HahnSeries.C a)
     (⅟2 * HahnSeries.C a ^ 2) (invOf_two_mul_sq_add_map (loopTwist_C_of_eq ha)))
 
@@ -127,7 +125,7 @@ theorem coe_nonstandardLoop [Invertible (2 : S)] (hρ : Function.Involutive ρ) 
     ((nonstandardLoop hρ a ha : SpecialLinearGroup (Fin 3) S⸨X⸩) : Matrix (Fin 3) (Fin 3) S⸨X⸩) =
       !![1, 0, 0; HahnSeries.C a, 1, 0; HahnSeries.C (⅟2 * a ^ 2), HahnSeries.C a, 1] := by
   rw [nonstandardLoop, coe_lowerRootHom, HeisenbergGroup.coe_unitaryMk, map_neg,
-    loopTwist_C_of_eq ha, neg_neg, map_mul, map_pow, map_invOf_two]
+    loopTwist_C_of_eq ha, neg_neg, map_mul, map_pow, HahnSeries.invOf_ofNat]
 
 /-- The standard loop with parameter `0` is the identity. -/
 @[simp]
@@ -189,9 +187,8 @@ theorem nonstandardLoop_mem_doubleCoset_iff [Invertible (2 : S)] (hρ : Function
   have hn : (fun i ↦ LaurentSeries.unitX ^ (![0, 0, 1] : Fin 3 → ℤ) i : Fin 3 → S⸨X⸩ˣ) =
       ![1, 1, LaurentSeries.unitX] := by
     ext i : 1; fin_cases i <;> simp
-  let := invertibleTwoOfRingHom (HahnSeries.C : S →+* S⸨X⸩)
   have h2 : ⅟(2 : S⸨X⸩) ∈ (HahnSeries.ofPowerSeries ℤ S).range := by
-    rw [← map_invOf_two (HahnSeries.C : S →+* S⸨X⸩)]
+    rw [HahnSeries.invOf_ofNat]
     exact C_mem ⅟2
   rw [positiveLoops_def, hn]
   refine ⟨fun h ↦ isUnit_of_isCoprime unitX_mem (C_mem a) <|
@@ -240,10 +237,6 @@ end Loops
 section Curves
 
 variable {k : Type u} [CommRing k] {A : Type w} [CommRing A] [Algebra k A] {ρ : A →ₐ[k] A}
-
-/-- The endomorphism `ρ ⊗ id` fixes the elements `1 ⊗ a`. -/
-theorem coeffTwist_one_tmul {R : Type*} [CommRing R] [Algebra k R] (a : R) :
-    coeffTwist ρ R (1 ⊗ₜ a) = 1 ⊗ₜ a := by simp
 
 private theorem loopGroup_map_standardLoop (hρ : Function.Involutive ρ) {R R' : CommAlgCat.{w} k}
     (f : R ⟶ R') (a : R) :
