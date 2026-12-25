@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
-public import TauCeti.RingTheory.JetAlgebra.Truncation
+public import TauCeti.RingTheory.JetAlgebra.Basic
 
 /-!
 # The arc algebra of a polynomial ring

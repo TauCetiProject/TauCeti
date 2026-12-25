@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.RingTheory.Derivation.Lie
 public import TauCeti.RingTheory.JetAlgebra.Basic
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Derivations of the arc algebra
@@ -247,12 +248,13 @@ power series `f`. -/
 theorem derivation_eq_zero_of_forall_X_pow {D : Derivation R A A} {G : ArcAlgebra R A}
     (h : ∀ n : ℕ, derivation (X ^ n) D G = 0) (f : R⟦X⟧) : derivation f D G = 0 := by
   obtain ⟨N, hN⟩ := exists_forall_X_pow_dvd_derivation_eq_zero D G
-  -- Split `f` into its truncation, a combination of the `uⁿ`, and a multiple of `u ^ N`.
-  have hdvd : X ^ N ∣ f - ∑ n ∈ range N, coeff n f • (X : R⟦X⟧) ^ n :=
-    X_pow_dvd_iff.2 fun m hm ↦ by simp [coeff_X_pow, hm]
-  rw [← sub_add_cancel f (∑ n ∈ range N, coeff n f • (X : R⟦X⟧) ^ n), map_add,
-    LinearMap.add_apply, add_apply, hN _ hdvd, zero_add]
-  simp [sum_apply, h]
+  -- `f` is the sum of its truncation, a polynomial, and a multiple of `u ^ N`.
+  have hp (p : Polynomial R) : derivation (p : R⟦X⟧) D G = 0 := by
+    induction p using Polynomial.induction_on' with
+    | add p q hp hq => simp [hp, hq]
+    | monomial n c => simp [← Polynomial.C_mul_X_pow_eq_monomial, ← smul_eq_C_mul, h]
+  rw [← sub_add_cancel f (trunc N f : R⟦X⟧), map_add, LinearMap.add_apply, add_apply,
+    hN _ (X_pow_dvd_sub_trunc N f), hp, add_zero]
 
 /-! ### The action of formal currents -/
 

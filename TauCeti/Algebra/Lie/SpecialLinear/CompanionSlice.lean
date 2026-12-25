@@ -25,8 +25,8 @@ adjoint action.
 
 The companion matrices with trace zero form a slice for this action, on which the coefficients
 `P₀, …, P_(m-1)` of the characteristic polynomial restrict to coordinates up to sign. We show that
-the slice is generically transversal to the adjoint orbits, in the sense of
-`TauCeti.SymmetricAlgebra.IsGenericallyTransversal`.
+the slice is transversal to the adjoint orbits: the span `TauCeti.SymmetricAlgebra.sliceTangentSpan`
+of the directions tangent to the slice and to the orbits contains every constant vector field.
 
 ## Main definitions
 
@@ -40,10 +40,10 @@ the slice is generically transversal to the adjoint orbits, in the sense of
 
 * `TauCeti.lieModuleDerivation_charpoly_coeff_genericSlMatrix`: the coefficients of the
   characteristic polynomial are invariant.
-* `TauCeti.bijective_slCompanionSlice_comp`: the coefficients of the characteristic polynomial
-  parametrize the slice.
-* `TauCeti.isGenericallyTransversal_slCompanionSlice`: the companion matrices with trace zero are
-  generically transversal to the adjoint orbits.
+* `TauCeti.bijective_slCompanionSlice_comp_slCharpolyCoeffHom`: the coefficients of the
+  characteristic polynomial parametrize the slice.
+* `TauCeti.linearMap_comp_mem_sliceTangentSpan_slCompanionSlice`: the companion matrices with trace
+  zero are transversal to the adjoint orbits.
 
 ## References
 
@@ -190,23 +190,10 @@ variable (R : Type*) [CommRing R] (m : ℕ)
 theorem slCompanion_eq_companion : slCompanion R m = companion (Fin.snoc MvPolynomial.X 0) :=
   (rfl)
 
-/-- The columns of `TauCeti.slCompanion R m` before the last one have their `1` below the diagonal.
--/
-@[simp]
-theorem slCompanion_castSucc (i : Fin (m + 1)) (j : Fin m) :
-    slCompanion R m i j.castSucc = if i = j.succ then 1 else 0 := by
-  simp [slCompanion_eq_companion, Fin.ext_iff, eq_comm]
-
-/-- The last column of `TauCeti.slCompanion R m` is `(X₀, …, X_(m-1), 0)`. -/
-@[simp]
-theorem slCompanion_last (i : Fin (m + 1)) :
-    slCompanion R m i (Fin.last m) = (Fin.snoc MvPolynomial.X 0 : Fin (m + 1) → _) i := by
-  simp [slCompanion_eq_companion]
-
 /-- The companion matrix with last column `(X₀, …, X_(m-1), 0)` has trace zero. -/
 @[simp]
 theorem trace_slCompanion : (slCompanion R m).trace = 0 := by
-  simp [trace, Fin.sum_univ_castSucc, Fin.ext_iff]
+  simp [slCompanion_eq_companion, trace, Fin.sum_univ_castSucc, Fin.ext_iff]
 
 /-- The characteristic polynomial of the general trace-zero companion matrix. -/
 theorem charpoly_slCompanion : (slCompanion R m).charpoly =
@@ -263,24 +250,25 @@ theorem slCharpolyCoeffHom_mem_lieInvariants (P : MvPolynomial (Fin m) R) :
   exact h (AlgHom.mem_range_self _ P)
 
 /-- On the slice, the `i`-th coefficient of the characteristic polynomial restricts to `-Xᵢ`. -/
-theorem slCompanionSlice_slCharpolyCoeffHom_X (i : Fin m) :
-    slCompanionSlice R m (slCharpolyCoeffHom R m (.X i)) = -.X i := by
+@[simp]
+theorem slCompanionSlice_charpoly_coeff_genericSlMatrix (i : Fin m) :
+    slCompanionSlice R m ((genericSlMatrix R (Fin (m + 1))).charpoly.coeff i) = -.X i := by
   have h := congrArg (·.coeff (i : ℕ))
     (Matrix.charpoly_map (genericSlMatrix R (Fin (m + 1))) (slCompanionSlice R m).toRingHom)
   simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_genericSlMatrix_slCompanionSlice,
     charpoly_slCompanion, Polynomial.coeff_map] at h
-  rw [slCharpolyCoeffHom_X, ← h]
+  rw [← h]
   simp [Polynomial.coeff_X_pow, (i.isLt.trans (Nat.lt_succ_self m)).ne, Fin.val_inj]
 
 /-- The slice is parametrized by the coefficients of the characteristic polynomial. -/
-theorem bijective_slCompanionSlice_comp :
+theorem bijective_slCompanionSlice_comp_slCharpolyCoeffHom :
     Function.Bijective ((slCompanionSlice R m).comp (slCharpolyCoeffHom R m)) := by
   -- The composite is the involution `Xᵢ ↦ -Xᵢ`.
   refine Function.Involutive.bijective fun P ↦ ?_
   have h : ((slCompanionSlice R m).comp (slCharpolyCoeffHom R m)).comp
       ((slCompanionSlice R m).comp (slCharpolyCoeffHom R m)) = AlgHom.id R _ := by
     ext i : 1
-    simp [-slCharpolyCoeffHom_X, slCompanionSlice_slCharpolyCoeffHom_X]
+    simp
   exact DFunLike.congr_fun h P
 
 local notation "adDer" =>
@@ -292,7 +280,7 @@ to the slice: they are the partial derivatives of the companion matrix. -/
 private theorem tracePairing_single_last_mem_tangentSpan (i : Fin m) :
     tracePairing R (single i.castSucc (Fin.last m) (1 : MvPolynomial (Fin m) R)) ∈
       SymmetricAlgebra.sliceTangentSpan adDer (slCompanionSlice R m) := by
-  convert SymmetricAlgebra.comp_derivation_mem_sliceTangentSpan adDer (slCompanionSlice R m)
+  convert SymmetricAlgebra.derivation_comp_mem_sliceTangentSpan adDer (slCompanionSlice R m)
     (MvPolynomial.pderiv i)
   ext z : 1
   have h : (slCompanion R m).map (MvPolynomial.pderiv i) = single i.castSucc (Fin.last m) 1 := by
@@ -300,8 +288,8 @@ private theorem tracePairing_single_last_mem_tangentSpan (i : Fin m) :
     induction q using Fin.lastCases with
     | last =>
       induction p using Fin.lastCases <;>
-        simp [single_apply, Pi.single_apply, eq_comm (a := i)]
-    | cast q => simp [apply_ite, (Fin.castSucc_lt_last q).ne']
+        simp [slCompanion_eq_companion, single_apply, Pi.single_apply, eq_comm (a := i)]
+    | cast q => simp [slCompanion_eq_companion, apply_ite, (Fin.castSucc_lt_last q).ne']
   rw [tracePairing_apply, ← h]
   simp [slCompanionSlice_ι, trace, Matrix.mul_apply, Derivation.leibniz, mul_comm]
 
@@ -325,12 +313,13 @@ private theorem tracePairing_commutator_mem_tangentSpan
       LieHom.map_lie, slProjection_coe]
     simp [slCompanionSlice]
 
-/-- **The companion matrices with trace zero are generically transversal to the adjoint orbits**: at
-the generic point of the slice, the directions tangent to the slice and to the orbits span the
-tangent space of the dual of `sl_(m+1)`. -/
-theorem isGenericallyTransversal_slCompanionSlice [Nontrivial R] :
-    SymmetricAlgebra.IsGenericallyTransversal adDer (slCompanionSlice R m) := by
-  refine .of_forall_mem fun φ ↦ ?_
+/-- **The companion matrices with trace zero are transversal to the adjoint orbits**: along the
+slice, every constant vector field `φ` on the dual of `sl_(m+1)` is a combination, with coefficients
+in the functions on the slice, of vector fields tangent to the slice and to the orbits. -/
+theorem linearMap_comp_mem_sliceTangentSpan_slCompanionSlice
+    (φ : Module.Dual R (sl (Fin (m + 1)) R)) :
+    Algebra.linearMap R (MvPolynomial (Fin m) R) ∘ₗ φ ∈
+      SymmetricAlgebra.sliceTangentSpan adDer (slCompanionSlice R m) := by
   obtain ⟨Y, hYtr, hY⟩ :=
     exists_trace_eq_zero_and_linearMap_comp_eq (B := MvPolynomial (Fin m) R) φ
   obtain ⟨x, hx⟩ := exists_forall_castSucc_eq_commutator_companion (Fin.snoc MvPolynomial.X 0) Y

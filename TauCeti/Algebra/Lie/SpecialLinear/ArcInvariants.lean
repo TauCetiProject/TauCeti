@@ -17,10 +17,10 @@ The symmetric algebra `S(sl_n)` is the algebra of polynomial functions on the du
 its arc algebra is the algebra of functions on `sl_n*⟦u⟧`, on which the formal currents `sl_n⟦u⟧`
 act. For `sl_n` over `ℂ` this algebra with its action is also the associated graded of the vacuum
 module of the affine Kac–Moody algebra. We prove the type `A` case of the affine invariant theorem:
-if `R` is a domain in which `n = m + 1` is invertible and division by positive integers is unique,
-then the invariants are the polynomial ring on the coefficients `P_(i,k)`, for `i < m` and `k ≥ 0`,
-of the power series `Pᵢ(A(u))`, where `P₀, …, P_(m-1)` are the coefficients of the characteristic
-polynomial.
+if `R` is a commutative ring in which `n = m + 1` is invertible and division by positive integers
+is unique, then the invariants are the polynomial ring on the coefficients `P_(i,k)`, for `i < m`
+and `k ≥ 0`, of the power series `Pᵢ(A(u))`, where `P₀, …, P_(m-1)` are the coefficients of the
+characteristic polynomial.
 
 To state it, identify `sl_n` with its dual by the trace form. The coordinate functions then form a
 trace-zero matrix `TauCeti.genericSlMatrix` with entries in `S(sl_n)`, and the `Pᵢ` are the
@@ -59,7 +59,7 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 open ArcAlgebra HasseSchmidtAlgebra
 
-variable (R : Type*) [CommRing R] (m : ℕ) [Invertible (Fintype.card (Fin (m + 1)) : R)] [IsDomain R]
+variable (R : Type*) [CommRing R] (m : ℕ) [Invertible (Fintype.card (Fin (m + 1)) : R)]
   [HasUniqueDiv R]
 
 local notation "adDer" =>
@@ -71,10 +71,12 @@ variable `X (i, k)` corresponding to the `k`-th jet coordinate of the `i`-th coe
 characteristic polynomial. -/
 def slCurrentInvariantsEquiv : MvPolynomial (Fin m × ℕ) R ≃ₐ[R] currentInvariants adDer :=
   (mvPolynomialEquiv R (Fin m)).symm.trans <|
-    currentInvariantsEquiv (isGenericallyTransversal_slCompanionSlice R m) (slCharpolyCoeffHom R m)
+    currentInvariantsEquiv
+      (.of_forall_mem (linearMap_comp_mem_sliceTangentSpan_slCompanionSlice R m))
+      (slCharpolyCoeffHom R m)
       (fun x P ↦
         SymmetricAlgebra.mem_lieInvariants.1 (slCharpolyCoeffHom_mem_lieInvariants R m P) x)
-      (bijective_slCompanionSlice_comp R m)
+      (bijective_slCompanionSlice_comp_slCharpolyCoeffHom R m)
 
 @[simp]
 theorem coe_slCurrentInvariantsEquiv_X (p : Fin m × ℕ) :

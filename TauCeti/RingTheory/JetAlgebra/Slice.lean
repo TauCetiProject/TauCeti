@@ -10,26 +10,32 @@ public import TauCeti.RingTheory.JetAlgebra.Derivation
 public import TauCeti.RingTheory.JetAlgebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.JetAlgebra.Truncation
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Invariants of formal currents and transversal slices
 
 Let a Lie algebra `L` act by derivations on the symmetric algebra `S(M)` of a free module `M`, the
 algebra of functions on the affine space `V = Spec S(M)`, and let `s : S(M) → B` be an algebra map,
-which we think of as a slice `Spec B → V`. Suppose that at the generic point of the slice the
-tangent directions of the slice and of the `L`-orbits span the tangent space of `V`
-(`TauCeti.SymmetricAlgebra.IsGenericallyTransversal`). We prove that, if division by positive
-integers is unique in `R` (`HasUniqueDiv R`), for instance if `R` is a `ℚ`-algebra, a function on
-the arc space of `V` that is invariant under the formal currents `L⟦u⟧` is determined by its
-restriction to the arcs of the slice.
+which we think of as a slice `Spec B → V`. Suppose that the tangent directions of the slice and of
+the `L`-orbits span the tangent space of `V` along the slice, up to denominators that are not zero
+divisors on the arc space of the slice (`TauCeti.ArcAlgebra.IsGenericallyTransversal`). Suppose also
+that `R` acts faithfully on `B` and that division by positive integers is unique in `R`
+(`HasUniqueDiv R`), for instance that `R` is a `ℚ`-algebra. We prove that a function on the arc
+space of `V` that is invariant under the formal currents `L⟦u⟧` is determined by its restriction to
+the arcs of the slice.
 
 If moreover the slice is isomorphic to `Spec C` through invariant functions `φ : C → S(M)`, that is,
-if `s ∘ φ` is bijective, then the invariants on arcs are the arc algebra of `C`. For `C` a
-polynomial ring with variables `Pᵢ` this says that the invariants of `L⟦u⟧` on the arc space of `V`
-are the polynomial ring on the jet coordinates `Pᵢ⁽ⁿ⁾`.
+if `s ∘ φ` is bijective, then `R` automatically acts faithfully on `B`, and the invariants on arcs
+are the arc algebra of `C`. For `C` a polynomial ring with variables `Pᵢ` this says that the
+invariants of `L⟦u⟧` on the arc space of `V` are the polynomial ring on the jet coordinates
+`Pᵢ⁽ⁿ⁾`.
 
 ## Main definitions
 
+* `TauCeti.ArcAlgebra.IsGenericallyTransversal`: the tangent directions of the slice and of the
+  orbits span, up to denominators that are not zero divisors on the arcs of the slice.
 * `TauCeti.ArcAlgebra.currentInvariantsEquiv`: the invariants on arcs, for a slice parametrized by
   invariant functions.
 
@@ -87,21 +93,20 @@ private theorem sum_coeff_mul_eq_zero {q : κ → W⟦X⟧}
   let N := S.sup Prod.snd + 1
   have hF (p) (hp : p ∈ S) : coeff p.2 (F * q p.1) =
       ∑ n ∈ range N, coeff n F * coeff p.2 (X ^ n * q p.1) := by
-    have hdvd : X ^ N ∣ F - ∑ n ∈ range N, coeff n F • (X : W⟦X⟧) ^ n :=
-      X_pow_dvd_iff.2 fun m hm ↦ by simp [coeff_X_pow, hm]
-    have := X_pow_dvd_iff.1 (hdvd.mul_right (q p.1)) p.2
+    have := X_pow_dvd_iff.1 ((X_pow_dvd_sub_trunc N F).mul_right (q p.1)) p.2
       (Nat.lt_succ_of_le (le_sup (f := Prod.snd) hp))
     rw [sub_mul, map_sub, sub_eq_zero] at this
-    simp [this, sum_mul]
+    rw [this, coeff_coe_mul_eq_sum _ _ (natDegree_trunc_lt F _)]
+    exact sum_congr rfl fun n hn ↦ by rw [coeff_trunc, ite_eq_left (mem_range.1 hn)]
   rw [sum_congr rfl fun p hp ↦ by rw [hF p hp, sum_mul], sum_comm]
   exact sum_eq_zero fun n _ ↦ by simp_rw [mul_assoc, ← mul_sum, hq n, mul_zero]
 
 /-- If all the relations of `sum_coeff_mul_eq_zero` hold for a family `q` supported at one index `j`
-and the constant term of `q j` is not zero, then the coefficients `h (j, k)` vanish: the relation
-for `X ^ k`, with `k` maximal such that `h (j, k) ≠ 0`, reads `constantCoeff (q j) * h (j, k) = 0`.
--/
-private theorem eq_zero_of_sum_coeff_mul_eq_zero [NoZeroDivisors W] [DecidableEq κ] {j : κ}
-    {g : W⟦X⟧} (hg : constantCoeff g ≠ 0)
+and the constant term of `q j` is not a zero divisor, then the coefficients `h (j, k)` vanish: the
+relation for `X ^ k`, with `k` maximal such that `h (j, k) ≠ 0`, reads
+`constantCoeff (q j) * h (j, k) = 0`. -/
+private theorem eq_zero_of_sum_coeff_mul_eq_zero [DecidableEq κ] {j : κ} {g : W⟦X⟧}
+    (hg : constantCoeff g ∈ nonZeroDivisors W)
     (hq : ∀ n : ℕ, ∑ p ∈ S, coeff p.2 (X ^ n * if p.1 = j then g else 0) * h p = 0)
     {k : ℕ} (hk : (j, k) ∈ S) : h (j, k) = 0 := by
   classical
@@ -112,7 +117,8 @@ private theorem eq_zero_of_sum_coeff_mul_eq_zero [NoZeroDivisors W] [DecidableEq
   obtain ⟨hpS, rfl, hpne⟩ := hp
   have := hq l
   rw [sum_eq_single (i, l)] at this
-  · simp [coeff_X_pow_mul', hg, hpne] at this
+  · exact hpne ((mul_left_mem_nonZeroDivisors_eq_zero_iff hg).1
+      (by simpa [coeff_X_pow_mul'] using this))
   · rintro ⟨i', m⟩ hm hne'
     by_cases hi : i' = i
     · subst hi
@@ -197,6 +203,42 @@ variable {R M B L : Type*} [CommRing R] [AddCommGroup M] [Module R M] [CommRing 
   {ρ : L →ₗ⁅R⁆ Derivation R (SymmetricAlgebra R M) (SymmetricAlgebra R M)}
   {s : SymmetricAlgebra R M →ₐ[R] B}
 
+variable (ρ s) in
+/-- The slice `s : S(M) → B` is **generically transversal** to the orbits of `L`: every constant
+vector field, given by a linear function `φ` on `M`, has a multiple `g • φ` in the span
+`TauCeti.SymmetricAlgebra.sliceTangentSpan` of the directions tangent to the slice and to the
+orbits, where `g : B` is not a zero divisor on the arcs of the slice. One can take `g = 1` if the
+span contains the constant vector fields (`IsGenericallyTransversal.of_forall_mem`), and any `g ≠ 0`
+will do if the arc algebra of `B` has no zero divisors (`IsGenericallyTransversal.of_ne_zero`). -/
+def IsGenericallyTransversal : Prop :=
+  ∀ φ : Module.Dual R M, ∃ g : B, jetCoord R ⊤ g 0 ∈ nonZeroDivisors (ArcAlgebra R B) ∧
+    g • (Algebra.linearMap R B ∘ₗ φ) ∈ SymmetricAlgebra.sliceTangentSpan ρ s
+
+theorem isGenericallyTransversal_iff : IsGenericallyTransversal ρ s ↔ ∀ φ : Module.Dual R M,
+    ∃ g : B, jetCoord R ⊤ g 0 ∈ nonZeroDivisors (ArcAlgebra R B) ∧
+      g • (Algebra.linearMap R B ∘ₗ φ) ∈ SymmetricAlgebra.sliceTangentSpan ρ s :=
+  Iff.rfl
+
+/-- If the directions tangent to the slice and to the orbits span every constant vector field, then
+the slice is generically transversal. -/
+theorem IsGenericallyTransversal.of_forall_mem
+    (h : ∀ φ : Module.Dual R M,
+      Algebra.linearMap R B ∘ₗ φ ∈ SymmetricAlgebra.sliceTangentSpan ρ s) :
+    IsGenericallyTransversal ρ s :=
+  isGenericallyTransversal_iff.2 fun φ ↦ ⟨1, by simp [one_mem], by simpa using h φ⟩
+
+/-- When the arc algebra of `B` has no zero divisors, a slice is generically transversal if every
+constant vector field has a nonzero multiple in the span of the directions tangent to the slice and
+to the orbits. -/
+theorem IsGenericallyTransversal.of_ne_zero [NoZeroDivisors (ArcAlgebra R B)]
+    (h : ∀ φ : Module.Dual R M, ∃ g : B, g ≠ 0 ∧
+      g • (Algebra.linearMap R B ∘ₗ φ) ∈ SymmetricAlgebra.sliceTangentSpan ρ s) :
+    IsGenericallyTransversal ρ s :=
+  isGenericallyTransversal_iff.2 fun φ ↦ by
+    obtain ⟨g, hg, hφ⟩ := h φ
+    refine ⟨g, mem_nonZeroDivisors_of_ne_zero fun h0 ↦ hg ?_, hφ⟩
+    simpa using congrArg (constantJet R B ⊤) h0
+
 /-- The value at a coordinate `a⁽ᵏ⁾` of the mode `D[uⁿ]`, followed by an algebra map `s` to `B`, as
 a coefficient of a multiple of the universal arc of `B`. -/
 private theorem map_derivation_X_pow_jetCoord {A : Type*} [CommRing A] [Algebra R A] (s : A →ₐ[R] B)
@@ -227,8 +269,8 @@ private theorem mem_relationSubmodule {κ : Type*} {b : κ → M} {S : Finset (�
 /-- **The first-order step.** Let `H` vanish on the arcs of a generically transversal slice, and
 suppose that its derivatives along the modes of the currents vanish there too. Then every derivative
 of `H` vanishes on the arcs of the slice. -/
-private theorem derivation_mem_ker_map [Module.Free R M] [NoZeroDivisors (ArcAlgebra R B)]
-    (hs : SymmetricAlgebra.IsGenericallyTransversal ρ s) {H : ArcAlgebra R (SymmetricAlgebra R M)}
+private theorem derivation_mem_ker_map [Module.Free R M] (hs : IsGenericallyTransversal ρ s)
+    {H : ArcAlgebra R (SymmetricAlgebra R M)}
     (hH : map s H = 0) (hD : ∀ (n : ℕ) (x : L), map s (derivation (X ^ n) (ρ x) H) = 0)
     (E : Derivation R (ArcAlgebra R (SymmetricAlgebra R M)) (ArcAlgebra R (SymmetricAlgebra R M))) :
     map s (E H) = 0 := by
@@ -263,26 +305,26 @@ private theorem derivation_mem_ker_map [Module.Free R M] [NoZeroDivisors (ArcAlg
     · refine mem_relationSubmodule.2 fun n ↦ ?_
       have := chain (derivation (X ^ n) (ρ x))
       rw [hD] at this
-      simpa [y, map_derivation_X_pow_jetCoord, -derivation_X_pow_jetCoord] using this.symm
+      simp only [y, map_derivation_X_pow_jetCoord] at this
+      simpa using this.symm
   -- Transversality isolates the terms with a given coordinate of `M`.
   have hh (p) (hp : p ∈ P.vars) : h p = 0 := by
-    obtain ⟨g, hg, hgN⟩ := SymmetricAlgebra.isGenericallyTransversal_iff.1 hs (b.coord p.1)
-    refine eq_zero_of_sum_coeff_mul_eq_zero (g := γ g) (j := p.1) ?_ (fun n ↦ ?_) hp
-    · intro h0
-      apply hg
-      have := congrArg (constantJet R B ⊤) (show jetCoord R ⊤ g 0 = 0 by simpa [γ] using h0)
-      simpa using this
-    · have := mem_relationSubmodule.1 (hN hgN) n
-      simpa [Finsupp.single_apply, apply_ite, mul_comm g, eq_comm (a := p.1), γ] using this
+    obtain ⟨g, hg, hgN⟩ := isGenericallyTransversal_iff.1 hs (b.coord p.1)
+    have hb (i) : γ ((g • (Algebra.linearMap R B ∘ₗ b.coord p.1)) (b i)) =
+        if i = p.1 then γ g else 0 := by
+      by_cases hi : i = p.1 <;> simp [hi]
+    refine eq_zero_of_sum_coeff_mul_eq_zero (g := γ g) (j := p.1) (by simpa [γ] using hg)
+      (fun n ↦ ?_) hp
+    simpa only [← hb] using mem_relationSubmodule.1 (hN hgN) n
   rw [chain, sum_eq_zero fun p hp ↦ by rw [hh p hp, mul_zero]]
 
 /-- **An invariant function on arcs is determined by its restriction to the arcs of a slice.** If
-the slice `s : S(M) → B` is generically transversal to the orbits of `L`, then an element of the arc
+the slice `s : S(M) → B` is generically transversal to the orbits of `L`, `R` acts faithfully on `B`
+and division by positive integers is unique in `R`, then an element of the arc
 algebra of `S(M)` that is invariant under the formal currents `R⟦X⟧ ⊗[R] L`, and vanishes on the
 arcs of the slice, is zero. -/
 theorem eq_zero_of_mem_currentInvariants_of_map_eq_zero [HasUniqueDiv R] [Module.Free R M]
-    [FaithfulSMul R B] [NoZeroDivisors (ArcAlgebra R B)]
-    (hs : SymmetricAlgebra.IsGenericallyTransversal ρ s)
+    [FaithfulSMul R B] (hs : IsGenericallyTransversal ρ s)
     {G : ArcAlgebra R (SymmetricAlgebra R M)} (hG : G ∈ currentInvariants ρ)
     (hsG : map s G = 0) : G = 0 := by
   let I : Ideal (ArcAlgebra R (SymmetricAlgebra R M)) :=
@@ -310,12 +352,12 @@ theorem eq_zero_of_mem_currentInvariants_of_map_eq_zero [HasUniqueDiv R] [Module
         exact zero_mem _⟩
 
 /-- **Generators of the invariants on arcs.** Let the slice `s : S(M) → B` be generically
-transversal to the orbits of `L`, and let `φ : C → S(M)` be an algebra map with invariant values
-whose restriction `s ∘ φ` to the slice is surjective. Then the invariants of the formal currents are
+transversal to the orbits of `L`, where `R` acts faithfully on `B` and division by positive integers
+is unique in `R`, and let `φ : C → S(M)` be an algebra map with invariant values whose restriction
+`s ∘ φ` to the slice is surjective. Then the invariants of the formal currents are
 the image of the arc algebra of `C`. -/
 theorem currentInvariants_eq_range_map [HasUniqueDiv R] [Module.Free R M]
-    [FaithfulSMul R B] [NoZeroDivisors (ArcAlgebra R B)]
-    (hs : SymmetricAlgebra.IsGenericallyTransversal ρ s)
+    [FaithfulSMul R B] (hs : IsGenericallyTransversal ρ s)
     {C : Type*} [CommRing C] [Algebra R C] {φ : C →ₐ[R] SymmetricAlgebra R M}
     (hφ : ∀ x c, ρ x (φ c) = 0)
     (hsφ : Function.Surjective (s.comp φ)) :
@@ -341,12 +383,11 @@ private theorem faithfulSMul_of_injective_comp {C : Type*} [CommRing C] [Algebra
   exact (SymmetricAlgebra.algebraMap_leftInverse M).injective
 
 /-- **The invariants on arcs.** Let the slice `s : S(M) → B` be generically transversal to the
-orbits of `L`, and let `φ : C → S(M)` be an algebra map with invariant values whose restriction `s ∘
-φ` to the slice is bijective. Then `φ` identifies the arc algebra of `C` with the invariants of the
-formal currents `R⟦X⟧ ⊗[R] L` in the arc algebra of `S(M)`. -/
-def currentInvariantsEquiv [HasUniqueDiv R] [Module.Free R M]
-    [NoZeroDivisors (ArcAlgebra R B)]
-    (hs : SymmetricAlgebra.IsGenericallyTransversal ρ s)
+orbits of `L`, where division by positive integers is unique in `R`, and let `φ : C → S(M)` be an
+algebra map with invariant values whose restriction `s ∘ φ` to the slice is bijective. Then `φ`
+identifies the arc algebra of `C` with the invariants of the formal currents `R⟦X⟧ ⊗[R] L` in the
+arc algebra of `S(M)`. -/
+def currentInvariantsEquiv [HasUniqueDiv R] [Module.Free R M] (hs : IsGenericallyTransversal ρ s)
     {C : Type*} [CommRing C] [Algebra R C] (φ : C →ₐ[R] SymmetricAlgebra R M)
     (hφ : ∀ x c, ρ x (φ c) = 0) (hsφ : Function.Bijective (s.comp φ)) :
     ArcAlgebra R C ≃ₐ[R] currentInvariants ρ :=
@@ -359,12 +400,11 @@ def currentInvariantsEquiv [HasUniqueDiv R] [Module.Free R M]
 
 @[simp]
 theorem coe_currentInvariantsEquiv_apply [HasUniqueDiv R] [Module.Free R M]
-    [NoZeroDivisors (ArcAlgebra R B)]
-    (hs : SymmetricAlgebra.IsGenericallyTransversal ρ s)
+    (hs : IsGenericallyTransversal ρ s)
     {C : Type*} [CommRing C] [Algebra R C] (φ : C →ₐ[R] SymmetricAlgebra R M)
     (hφ : ∀ x c, ρ x (φ c) = 0) (hsφ : Function.Bijective (s.comp φ)) (G : ArcAlgebra R C) :
-    (currentInvariantsEquiv hs φ hφ hsφ G : ArcAlgebra R (SymmetricAlgebra R M)) = map φ G :=
-  (rfl)
+    (currentInvariantsEquiv hs φ hφ hsφ G : ArcAlgebra R (SymmetricAlgebra R M)) = map φ G := by
+  simp [currentInvariantsEquiv]
 
 end Slice
 
