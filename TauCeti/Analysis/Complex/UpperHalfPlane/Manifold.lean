@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Polynomial.Coeff
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -49,8 +48,6 @@ roots `aᵢ` are holomorphic.
   Fréchet derivative of `extChartAt J (f τ) ∘ f ∘ ofComplex`.
 * `TauCeti.UpperHalfPlane.mdiffFunctions` — the complex subalgebra of holomorphic functions on
   `ℍ`.
-* `TauCeti.UpperHalfPlane.mdifferentiable_det` — a square determinant of holomorphic matrix
-  entries is holomorphic.
 * `TauCeti.UpperHalfPlane.contMDiff_im` and `TauCeti.UpperHalfPlane.contMDiff_log_im` — `Im` and
   `log ∘ Im` are real-analytic on `ℍ`.
 * `TauCeti.UpperHalfPlane.mdifferentiableAt_iff_differentiableAt_comp_ofComplex` and
@@ -109,18 +106,6 @@ public def mdiffFunctions : Subalgebra ℂ (ℍ → ℂ) where
 
 /-- Membership in `mdiffFunctions` is holomorphy (`MDiff`). -/
 @[simp] theorem mem_mdiffFunctions {f : ℍ → ℂ} : f ∈ mdiffFunctions ↔ MDiff f := Iff.rfl
-
-/-- A square determinant of holomorphic functions on the upper half-plane is holomorphic. -/
-theorem mdifferentiable_det {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {M : ι → ι → ℍ → ℂ} (hM : ∀ i j, MDiff (M i j)) :
-    MDiff (fun τ ↦ (Matrix.of fun i j ↦ M i j τ).det) := by
-  rw [show (fun τ ↦ (Matrix.of fun i j ↦ M i j τ).det) =
-      ∑ σ : Equiv.Perm ι, (fun _ ↦ ((Equiv.Perm.sign σ : ℤ) : ℂ)) *
-        ∏ j : ι, M (σ j) j by
-    funext τ
-    simp [Matrix.det_apply, Finset.sum_apply, Finset.prod_apply, Units.smul_def]]
-  exact MDifferentiable.sum fun σ _ ↦ mdifferentiable_const.mul
-    (MDifferentiable.prod fun j _ ↦ hM (σ j) j)
 
 /-- The representative of `f` in the chart of `ℍ` at `τ` agrees with `f ∘ ofComplex` near `τ`. -/
 theorem comp_chartAt_symm_eventuallyEq {α : Type*} (f : ℍ → α) (τ : ℍ) :
