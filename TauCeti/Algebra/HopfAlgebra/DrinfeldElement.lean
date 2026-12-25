@@ -344,67 +344,6 @@ private theorem antipodeMulRight_includeLeft_mul (c : H) (t : (H ⊗[k] H) ⊗[k
     | add x y hx hy => simp only [map_add, mul_add, TensorProduct.add_tmul, hx, hy]
     | tmul a b => simp
 
-/-- The Yang-Baxter equation with its first two legs exchanged, solved for `R₂₁⁻¹`:
-`R₂₁⁻¹ R₁₃ R₂₃ = R₂₃ R₁₃ R₂₁⁻¹`. -/
-private theorem yang_baxter_comm_inv (r : RMatrix k H) :
-    (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H)
-          (Algebra.TensorProduct.comm k H H ↑r.R⁻¹) *
-        Algebra.TensorProduct.map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) r.R *
-        Algebra.TensorProduct.map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) r.R =
-      Algebra.TensorProduct.map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) r.R *
-        Algebra.TensorProduct.map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) r.R *
-        (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H)
-          (Algebra.TensorProduct.comm k H H ↑r.R⁻¹) := by
-  let C := Algebra.TensorProduct.map (Algebra.TensorProduct.comm k H H).toAlgHom (AlgHom.id k H)
-  have h₁₂ (z : H ⊗[k] H) : C ((includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) z) =
-      (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) (Algebra.TensorProduct.comm k H H z) := by
-    simp [C]
-  have h₁₃ (z : H ⊗[k] H) :
-      C (Algebra.TensorProduct.map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z) =
-        Algebra.TensorProduct.map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z := by
-    induction z using TensorProduct.inductionOn with
-    | tmul a b => simp [C]
-    | add x y hx hy => simp only [map_add, hx, hy]
-  have h₂₃ (z : H ⊗[k] H) :
-      C (Algebra.TensorProduct.map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z) =
-        Algebra.TensorProduct.map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z := by
-    induction z using TensorProduct.inductionOn with
-    | tmul a b => simp [C]
-    | add x y hx hy => simp only [map_add, hx, hy]
-  have h := congrArg C r.yang_baxter
-  simp only [map_mul, h₁₂, h₁₃, h₂₃] at h
-  let U : ((H ⊗[k] H) ⊗[k] H)ˣ := Units.map
-    (((includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H).comp
-      (Algebra.TensorProduct.comm k H H).toAlgHom : H ⊗[k] H →* (H ⊗[k] H) ⊗[k] H)) r.R
-  have hU : SemiconjBy (U : (H ⊗[k] H) ⊗[k] H)
-      (Algebra.TensorProduct.map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) r.R *
-        Algebra.TensorProduct.map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) r.R)
-      (Algebra.TensorProduct.map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) r.R *
-        Algebra.TensorProduct.map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) r.R) :=
-    (mul_assoc _ _ _).symm.trans h
-  exact (mul_assoc _ _ _).trans hU.units_inv_symm_left
-
-/-- `(Δ ⊗ Δ) R = R₁₄ R₁₃ R₂₄ R₂₃`, bracketed as in `antipodeMulTwo_legs`. -/
-private theorem map_comul_comul_R (r : RMatrix k H) :
-    Algebra.TensorProduct.map (Bialgebra.comulAlgHom k H) (Bialgebra.comulAlgHom k H) r.R =
-      Algebra.TensorProduct.map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k (H ⊗[k] H))
-        (Algebra.TensorProduct.map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H) r.R *
-          Algebra.TensorProduct.map (AlgHom.id k H) (includeLeft : H →ₐ[k] H ⊗[k] H) r.R) *
-      Algebra.TensorProduct.map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k (H ⊗[k] H))
-        (Algebra.TensorProduct.map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H) r.R *
-          Algebra.TensorProduct.map (AlgHom.id k H) (includeLeft : H →ₐ[k] H ⊗[k] H) r.R) := by
-  have h (f : H →ₐ[k] H ⊗[k] H) (z : H ⊗[k] H) :
-      Algebra.TensorProduct.map (AlgHom.id k (H ⊗[k] H)) (Bialgebra.comulAlgHom k H)
-        (Algebra.TensorProduct.map f (AlgHom.id k H) z) =
-          Algebra.TensorProduct.map f (Bialgebra.comulAlgHom k H) z := by
-    rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp, AlgHom.comp_id]
-  have h' (f : H →ₐ[k] H ⊗[k] H) (z : H ⊗[k] H) :
-      Algebra.TensorProduct.map f (AlgHom.id k (H ⊗[k] H))
-        (Algebra.TensorProduct.map (AlgHom.id k H) (Bialgebra.comulAlgHom k H) z) =
-          Algebra.TensorProduct.map f (Bialgebra.comulAlgHom k H) z := by
-    rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp, AlgHom.comp_id]
-  rw [← h, r.comul_left, map_mul, h, h, ← h', ← h', r.comul_right]
-
 /-- The comultiplication of the Drinfeld element is `Δ(u) = (u ⊗ u) (R₂₁ R)⁻¹`. -/
 theorem comul_drinfeldElement (r : RMatrix k H) :
     Coalgebra.comul (R := k) (r.drinfeldElement : H) =
@@ -413,13 +352,19 @@ theorem comul_drinfeldElement (r : RMatrix k H) :
       ((1 ⊗ₜ (r.drinfeldElement : H)) * (↑r.R⁻¹ : H ⊗[k] H)) =
         ((r.drinfeldElement : H) ⊗ₜ 1) * Algebra.TensorProduct.comm k H H ↑r.R⁻¹ := by
     simp
+  -- Expand `(Δ ⊗ Δ) R` into four legs and contract the outer pair, which produces `(1 ⊗ u) R⁻¹`.
   rw [← antipodeMul_R, comul_antipodeMul, map_comul_comul_R, antipodeMulTwo_legs, antipodeMul_R,
-    lTensor_antipode_R_mul, hcomm,
-    map_mul (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H), mul_assoc, mul_assoc,
-    antipodeMulRight_includeLeft_mul, ← mul_assoc (includeLeft _), yang_baxter_comm_inv,
-    antipodeMulRight_legs, antipodeMul_R, lTensor_antipode_R_mul, coe_monodromy_inv,
-    ← mul_assoc, ← mul_assoc, ← mul_assoc]
-  simp
+    lTensor_antipode_R_mul, hcomm]
+  -- Move the factor `u ⊗ 1` out of the remaining contraction.
+  rw [map_mul (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H), mul_assoc, mul_assoc,
+    antipodeMulRight_includeLeft_mul, ← mul_assoc (includeLeft _)]
+  -- Reorder the three remaining legs by the Yang-Baxter equation, then contract the inner pair.
+  rw [yang_baxter_comm_inv, antipodeMulRight_legs, antipodeMul_R, lTensor_antipode_R_mul]
+  -- Collect `(u ⊗ 1) (1 ⊗ u) = u ⊗ u` and `R⁻¹ R₂₁⁻¹ = (R₂₁ R)⁻¹`.
+  have hu : ((r.drinfeldElement : H) ⊗ₜ[k] (1 : H)) * (1 ⊗ₜ (r.drinfeldElement : H)) =
+      (r.drinfeldElement : H) ⊗ₜ (r.drinfeldElement : H) := by
+    rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+  rw [coe_monodromy_inv, mul_assoc (1 ⊗ₜ[k] (r.drinfeldElement : H)), ← mul_assoc, hu]
 
 /-- `u ⊗ u` commutes with the R-matrix, where `u` is the Drinfeld element. -/
 theorem commute_drinfeldElement_tmul_R (r : RMatrix k H) :

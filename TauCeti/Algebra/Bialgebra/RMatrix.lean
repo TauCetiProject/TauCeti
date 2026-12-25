@@ -46,7 +46,9 @@ The identity for `Δ ⊗ id` lives in `(H ⊗[k] H) ⊗[k] H` and uses these leg
   `(ε ⊗ id) R = 1` and `(id ⊗ ε) R = 1`. The same identities hold for `R⁻¹`.
 * `TauCeti.RMatrix.comul_left_inv`: `(Δ ⊗ id) R⁻¹ = R₂₃⁻¹ R₁₃⁻¹`.
 * `TauCeti.RMatrix.comul_right_inv`: `(id ⊗ Δ) R⁻¹ = R₁₂⁻¹ R₁₃⁻¹`.
+* `TauCeti.RMatrix.map_comul_comul_R`: `(Δ ⊗ Δ) R = R₁₄ R₁₃ R₂₄ R₂₃`.
 * `TauCeti.RMatrix.yang_baxter`: the Yang-Baxter equation `R₁₂ R₁₃ R₂₃ = R₂₃ R₁₃ R₁₂`.
+* `TauCeti.RMatrix.yang_baxter_comm_inv`: its form `R₂₁⁻¹ R₁₃ R₂₃ = R₂₃ R₁₃ R₂₁⁻¹`.
 * `TauCeti.RMatrix.monodromy_mul_comul`: `R₂₁ R` commutes with every `Δ(h)`.
 
 ## References
@@ -183,6 +185,25 @@ theorem comul_right_inv (r : RMatrix k H) :
         map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H) (↑r.R⁻¹ : H ⊗[k] H) :=
   Units.map_inv_eq_mul_of_map_eq_mul _ _ _ r.R r.comul_right
 
+/-- `(Δ ⊗ Δ) R = R₁₄ R₁₃ R₂₄ R₂₃` in `(H ⊗[k] H) ⊗[k] (H ⊗[k] H)`. -/
+theorem map_comul_comul_R (r : RMatrix k H) :
+    map (Bialgebra.comulAlgHom k H) (Bialgebra.comulAlgHom k H) (r.R : H ⊗[k] H) =
+      map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k (H ⊗[k] H))
+          (map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H) (r.R : H ⊗[k] H) *
+            map (AlgHom.id k H) (includeLeft : H →ₐ[k] H ⊗[k] H) (r.R : H ⊗[k] H)) *
+        map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k (H ⊗[k] H))
+          (map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H) (r.R : H ⊗[k] H) *
+            map (AlgHom.id k H) (includeLeft : H →ₐ[k] H ⊗[k] H) (r.R : H ⊗[k] H)) := by
+  have h (f : H →ₐ[k] H ⊗[k] H) (z : H ⊗[k] H) :
+      map (AlgHom.id k (H ⊗[k] H)) (Bialgebra.comulAlgHom k H) (map f (AlgHom.id k H) z) =
+        map f (Bialgebra.comulAlgHom k H) z := by
+    rw [← AlgHom.comp_apply, ← map_comp, AlgHom.id_comp, AlgHom.comp_id]
+  have h' (f : H →ₐ[k] H ⊗[k] H) (z : H ⊗[k] H) :
+      map f (AlgHom.id k (H ⊗[k] H)) (map (AlgHom.id k H) (Bialgebra.comulAlgHom k H) z) =
+        map f (Bialgebra.comulAlgHom k H) z := by
+    rw [← AlgHom.comp_apply, ← map_comp, AlgHom.id_comp, AlgHom.comp_id]
+  rw [← h, r.comul_left, map_mul, h, h, ← h', ← h', r.comul_right]
+
 /-- Conjugation by `R₁₂` turns `Δ ⊗ id` into `Δᵒᵖ ⊗ id` on `H ⊗[k] H`. -/
 theorem includeLeft_mul_map_comul (r : RMatrix k H) (y : H ⊗[k] H) :
     (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) r.R *
@@ -208,6 +229,42 @@ theorem yang_baxter (r : RMatrix k H) :
   exact congrArg₂ (· * ·) (congrArg₂ (· * ·) (AlgHom.congr_fun map_comm_comp_map_includeLeft _)
     (AlgHom.congr_fun map_comm_comp_map_includeRight _)) rfl
 
+/-- The Yang-Baxter equation with its first two legs exchanged, solved for `R₂₁⁻¹`:
+`R₂₁⁻¹ R₁₃ R₂₃ = R₂₃ R₁₃ R₂₁⁻¹` in `(H ⊗[k] H) ⊗[k] H`. -/
+theorem yang_baxter_comm_inv (r : RMatrix k H) :
+    (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H)
+          (Algebra.TensorProduct.comm k H H ↑r.R⁻¹) *
+        map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
+        map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) =
+      map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
+        map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
+        (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H)
+          (Algebra.TensorProduct.comm k H H ↑r.R⁻¹) := by
+  let C := map (Algebra.TensorProduct.comm k H H).toAlgHom (AlgHom.id k H)
+  have h₁₂ (z : H ⊗[k] H) : C ((includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) z) =
+      (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) (Algebra.TensorProduct.comm k H H z) := by
+    simp [C]
+  have h₁₃ (z : H ⊗[k] H) :
+      C (map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z) =
+        map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z :=
+    AlgHom.congr_fun map_comm_comp_map_includeLeft z
+  have h₂₃ (z : H ⊗[k] H) :
+      C (map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z) =
+        map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z :=
+    AlgHom.congr_fun map_comm_comp_map_includeRight z
+  have h := congrArg C r.yang_baxter
+  simp only [map_mul, h₁₂, h₁₃, h₂₃] at h
+  let U : ((H ⊗[k] H) ⊗[k] H)ˣ := Units.map
+    (((includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H).comp
+      (Algebra.TensorProduct.comm k H H).toAlgHom : H ⊗[k] H →* (H ⊗[k] H) ⊗[k] H)) r.R
+  have hU : SemiconjBy (U : (H ⊗[k] H) ⊗[k] H)
+      (map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
+        map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H))
+      (map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
+        map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H)) :=
+    (mul_assoc _ _ _).symm.trans h
+  exact (mul_assoc _ _ _).trans hU.units_inv_symm_left
+
 /-- The monodromy `R₂₁ R` of an R-matrix, where `R₂₁` is `R` with its two legs exchanged. It is `1`
 exactly when `R` is triangular, and its action on a tensor product of modules is the double
 braiding. -/
@@ -221,8 +278,9 @@ theorem coe_monodromy (r : RMatrix k H) :
 
 /-- The inverse of the monodromy is `R⁻¹ R₂₁⁻¹`. -/
 theorem coe_monodromy_inv (r : RMatrix k H) :
-    (↑r.monodromy⁻¹ : H ⊗[k] H) = ↑r.R⁻¹ * Algebra.TensorProduct.comm k H H ↑r.R⁻¹ :=
-  (rfl)
+    (↑r.monodromy⁻¹ : H ⊗[k] H) = ↑r.R⁻¹ * Algebra.TensorProduct.comm k H H ↑r.R⁻¹ := by
+  rw [monodromy, mul_inv_rev, Units.val_mul, Units.coe_map_inv,
+    MonoidHom.coe_ofClass]
 
 /-- The monodromy `R₂₁ R` commutes with the image of the comultiplication. -/
 theorem monodromy_mul_comul (r : RMatrix k H) (h : H) :
