@@ -28,8 +28,8 @@ Hilbert space `H`, in any universe. Every nonzero vector of `π` is cyclic, so b
 GNS construction the GNS representation of the coefficient `g ↦ ⟪v, π g v⟫` of a unit vector `v`
 is unitarily equivalent to `π`. Hence the class of this coefficient does not depend on `v`; it is
 the class `[π]` of `π` in the unitary dual, and `[π] = [ρ]` exactly when `π` and `ρ` are
-unitarily equivalent. Conversely, every class is the class of the GNS representation of any of
-its representatives.
+unitarily equivalent. Conversely, when multiplication on `G` is separately continuous, every class
+is the class of the GNS representation of any of its representatives.
 
 ## Main declarations
 
@@ -41,8 +41,9 @@ its representatives.
   equivalent.
 * `TauCeti.UnitaryDual.rep`: a representative representation of each class, with
   `TauCeti.UnitaryDual.ofRep_rep`.
-* `TauCeti.UnitaryDual.trivial`: the class of the trivial representation, the class of the
-  constant function `1` (`TauCeti.UnitaryDual.trivial_eq_mk_one`).
+* `TauCeti.UnitaryDual.trivial`: the class of the trivial representation
+  (`TauCeti.UnitaryDual.ofRep_trivial`), the class of the constant function `1`
+  (`TauCeti.UnitaryDual.trivial_eq_mk_one`).
 
 ## References
 
@@ -64,7 +65,7 @@ variable (G : Type u) [Group G] [TopologicalSpace G]
 
 /-- The relation on pure functions of positive type identifying two functions when their GNS
 representations are unitarily equivalent. -/
-def UnitaryDual.setoid : Setoid (Set.extremePoints ℝ (positiveTypeOne ℂ G)) where
+private def UnitaryDual.setoid : Setoid (Set.extremePoints ℝ (positiveTypeOne ℂ G)) where
   r φ ψ := (mem_positiveTypeOne.1 φ.property.1).2.1.gnsRepresentation.UnitarilyEquivalent
     (mem_positiveTypeOne.1 ψ.property.1).2.1.gnsRepresentation
   iseqv := ⟨fun _ ↦ .refl _, .symm, .trans⟩
@@ -140,16 +141,6 @@ private theorem inner_apply_mem_extremePoints (hπ : π.IsUnitary)
     (fun g ↦ ⟪v, π g v⟫_ℂ) ∈ Set.extremePoints ℝ (positiveTypeOne ℂ G) :=
   hirr.mem_extremePoints_positiveTypeOne hπ hv (continuous_const.inner (hc v))
 
-omit [TopologicalSpace G] in
-/-- The GNS representation of the coefficient of a nonzero vector of a topologically irreducible
-unitary representation `π` is unitarily equivalent to `π`, since every nonzero vector of `π` is
-cyclic. -/
-private theorem unitarilyEquivalent_gnsRepresentation_inner (hπ : π.IsUnitary)
-    (hirr : π.IsTopologicallyIrreducible) {v : H} (hv : v ≠ 0) {φ : G → ℂ}
-    (hφv : ∀ g, ⟪v, π g v⟫_ℂ = φ g) (hφ : (Matrix.of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef) :
-    hφ.gnsRepresentation.UnitarilyEquivalent π :=
-  hφ.unitarilyEquivalent_gnsRepresentation hπ hφv (hirr.topologicalClosure_span_eq_top hv)
-
 omit [TopologicalSpace G] [CompleteSpace H] in
 /-- A topologically irreducible representation on a normed space has a unit vector. -/
 private theorem exists_norm_eq_one (hirr : π.IsTopologicallyIrreducible) : ∃ v : H, ‖v‖ = 1 :=
@@ -164,15 +155,15 @@ def ofRep (π : ContRepresentation ℂ G H) (hπ : π.IsUnitary) (hc : ∀ v, Co
   mk _ (inner_apply_mem_extremePoints hπ hc hirr (exists_norm_eq_one hirr).choose_spec)
 
 /-- **The class `[π]` does not depend on the unit vector.** For every unit vector `v`, the class
-of the coefficient `g ↦ ⟪v, π g v⟫` is `[π]`. -/
+of the coefficient `φ = (g ↦ ⟪v, π g v⟫)` is `[π]`. -/
 theorem mk_eq_ofRep (hπ : π.IsUnitary) (hc : ∀ v, Continuous fun g ↦ π g v)
-    (hirr : π.IsTopologicallyIrreducible) {v : H} (hv : ‖v‖ = 1)
-    (hφ : (fun g ↦ ⟪v, π g v⟫_ℂ) ∈ Set.extremePoints ℝ (positiveTypeOne ℂ G)) :
-    mk _ hφ = ofRep π hπ hc hirr := by
+    (hirr : π.IsTopologicallyIrreducible) {v : H} (hv : ‖v‖ = 1) {φ : G → ℂ}
+    (hφv : ∀ g, ⟪v, π g v⟫_ℂ = φ g) (hφ : φ ∈ Set.extremePoints ℝ (positiveTypeOne ℂ G)) :
+    mk φ hφ = ofRep π hπ hc hirr := by
   have hv0 (w : H) (hw : ‖w‖ = 1) : w ≠ 0 := by rintro rfl; simp at hw
   refine (mk_eq_mk_iff _ _).2 ?_
-  exact (unitarilyEquivalent_gnsRepresentation_inner hπ hirr (hv0 v hv) (fun _ ↦ rfl) _).trans
-    (unitarilyEquivalent_gnsRepresentation_inner hπ hirr
+  exact (hirr.unitarilyEquivalent_gnsRepresentation hπ (hv0 v hv) hφv _).trans
+    (hirr.unitarilyEquivalent_gnsRepresentation hπ
       (hv0 _ (exists_norm_eq_one hirr).choose_spec) (fun _ ↦ rfl) _).symm
 
 /-- **Classes in the unitary dual are unitary equivalence classes.** Two strongly continuous
@@ -186,11 +177,12 @@ theorem ofRep_eq_ofRep_iff (hπ : π.IsUnitary) (hπc : ∀ v, Continuous fun g 
   obtain ⟨w, hw⟩ := exists_norm_eq_one hρi
   have hv0 : v ≠ 0 := by rintro rfl; simp at hv
   have hw0 : w ≠ 0 := by rintro rfl; simp at hw
-  rw [← mk_eq_ofRep hπ hπc hπi hv (inner_apply_mem_extremePoints hπ hπc hπi hv),
-    ← mk_eq_ofRep hρ hρc hρi hw (inner_apply_mem_extremePoints hρ hρc hρi hw), mk_eq_mk_iff]
-  have hπv := unitarilyEquivalent_gnsRepresentation_inner hπ hπi hv0 (fun _ ↦ rfl)
+  rw [← mk_eq_ofRep hπ hπc hπi hv (fun _ ↦ rfl) (inner_apply_mem_extremePoints hπ hπc hπi hv),
+    ← mk_eq_ofRep hρ hρc hρi hw (fun _ ↦ rfl) (inner_apply_mem_extremePoints hρ hρc hρi hw),
+    mk_eq_mk_iff]
+  have hπv := hπi.unitarilyEquivalent_gnsRepresentation hπ hv0 (fun _ ↦ rfl)
     (mem_positiveTypeOne.1 (inner_apply_mem_extremePoints hπ hπc hπi hv).1).2.1
-  have hρw := unitarilyEquivalent_gnsRepresentation_inner hρ hρi hw0 (fun _ ↦ rfl)
+  have hρw := hρi.unitarilyEquivalent_gnsRepresentation hρ hw0 (fun _ ↦ rfl)
     (mem_positiveTypeOne.1 (inner_apply_mem_extremePoints hρ hρc hρi hw).1).2.1
   exact ⟨fun h ↦ (hπv.symm.trans h).trans hρw, fun h ↦ (hπv.trans h).trans hρw.symm⟩
 
@@ -209,12 +201,9 @@ theorem ofRep_gnsRepresentation {φ : G → ℂ}
     (hp : (Matrix.of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef)
     (hc : ∀ v, Continuous fun g ↦ hp.gnsRepresentation g v)
     (hirr : hp.gnsRepresentation.IsTopologicallyIrreducible) :
-    ofRep hp.gnsRepresentation hp.isUnitary_gnsRepresentation hc hirr = mk φ hφ := by
-  have hφ1 := (mem_positiveTypeOne.1 hφ.1).2.2
-  have heq : (fun g ↦ ⟪hp.gnsVector 1, hp.gnsRepresentation g (hp.gnsVector 1)⟫_ℂ) = φ :=
-    funext hp.inner_gnsVector_one_gnsRepresentation
-  rw [← mk_eq_ofRep _ hc hirr (hp.norm_gnsVector_one hφ1) (heq.symm ▸ hφ)]
-  congr
+    ofRep hp.gnsRepresentation hp.isUnitary_gnsRepresentation hc hirr = mk φ hφ :=
+  (mk_eq_ofRep _ hc hirr (hp.norm_gnsVector_one (mem_positiveTypeOne.1 hφ.1).2.2)
+    hp.inner_gnsVector_one_gnsRepresentation hφ).symm
 
 variable (G) in
 /-- The Hilbert space of the representative representation `TauCeti.UnitaryDual.rep x` of a class
@@ -223,10 +212,25 @@ abbrev RepSpace (x : UnitaryDual G) : Type u :=
   (mem_positiveTypeOne.1 x.out_mem_extremePoints.1).2.1.gnsSpace
 
 /-- A representative of a class of the unitary dual: the GNS representation of a representative
-pure function of positive type. It is a strongly continuous topologically irreducible unitary
-representation whose class is `x` (`TauCeti.UnitaryDual.ofRep_rep`). -/
+pure function of positive type. It is unitary; when multiplication on `G` is separately continuous
+it is also strongly continuous and topologically irreducible, and its class is `x`
+(`TauCeti.UnitaryDual.ofRep_rep`). -/
 def rep (x : UnitaryDual G) : ContRepresentation ℂ G (RepSpace G x) :=
   (mem_positiveTypeOne.1 x.out_mem_extremePoints.1).2.1.gnsRepresentation
+
+/-- The representative of a class is the GNS representation of its chosen representative
+function. -/
+theorem rep_def (x : UnitaryDual G) :
+    rep x = (mem_positiveTypeOne.1 x.out_mem_extremePoints.1).2.1.gnsRepresentation :=
+  (rfl)
+
+/-- The chosen representative function of a class is the coefficient of a unit vector of the
+representative representation. -/
+theorem exists_norm_eq_one_and_inner_rep_eq (x : UnitaryDual G) :
+    ∃ v : RepSpace G x, ‖v‖ = 1 ∧ ∀ g, ⟪v, rep x g v⟫_ℂ = x.out g :=
+  ⟨_, (mem_positiveTypeOne.1 x.out_mem_extremePoints.1).2.1.norm_gnsVector_one
+      (mem_positiveTypeOne.1 x.out_mem_extremePoints.1).2.2,
+    (mem_positiveTypeOne.1 x.out_mem_extremePoints.1).2.1.inner_gnsVector_one_gnsRepresentation⟩
 
 /-- The representative of a class of the unitary dual is unitary. -/
 theorem isUnitary_rep (x : UnitaryDual G) : (rep x).IsUnitary :=
@@ -241,15 +245,27 @@ def trivial : UnitaryDual G :=
 instance : Inhabited (UnitaryDual G) :=
   ⟨trivial G⟩
 
+/-- The class of the trivial representation of `G` on `ℂ` is `TauCeti.UnitaryDual.trivial`. -/
+@[simp]
+theorem ofRep_trivial (hπ : (ContRepresentation.trivial ℂ G ℂ).IsUnitary)
+    (hc : ∀ v, Continuous fun g ↦ ContRepresentation.trivial ℂ G ℂ g v)
+    (hirr : (ContRepresentation.trivial ℂ G ℂ).IsTopologicallyIrreducible) :
+    ofRep (ContRepresentation.trivial ℂ G ℂ) hπ hc hirr = trivial G :=
+  (rfl)
+
+/-- A strongly continuous topologically irreducible unitary representation has the class of the
+trivial representation exactly when it is unitarily equivalent to the trivial representation of
+`G` on `ℂ`. -/
+theorem ofRep_eq_trivial_iff (hπ : π.IsUnitary) (hc : ∀ v, Continuous fun g ↦ π g v)
+    (hirr : π.IsTopologicallyIrreducible) :
+    ofRep π hπ hc hirr = trivial G ↔ π.UnitarilyEquivalent (ContRepresentation.trivial ℂ G ℂ) :=
+  ofRep_eq_ofRep_iff _ _ _ _ _ _
+
 /-- The class of the trivial representation is the class of the constant function `1`. -/
-theorem trivial_eq_mk_one : trivial G = mk 1 one_mem_extremePoints_positiveTypeOne := by
-  have heq : (fun g ↦ ⟪(1 : ℂ), ContRepresentation.trivial ℂ G ℂ g 1⟫_ℂ) = 1 := by
-    ext g
-    simp
-  refine (mk_eq_ofRep ContRepresentation.isUnitary_trivial (fun _ ↦ continuous_const)
-    ContRepresentation.isTopologicallyIrreducible_trivial_self (v := 1) (by simp)
-    (heq.symm ▸ one_mem_extremePoints_positiveTypeOne)).symm.trans ?_
-  congr
+theorem trivial_eq_mk_one : trivial G = mk 1 one_mem_extremePoints_positiveTypeOne :=
+  (mk_eq_ofRep ContRepresentation.isUnitary_trivial (fun _ ↦ continuous_const)
+    ContRepresentation.isTopologicallyIrreducible_trivial_self (v := 1) (by simp) (by simp)
+    one_mem_extremePoints_positiveTypeOne).symm
 
 variable [SeparatelyContinuousMul G]
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Transport
+import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
 # Unitary equivalence of representations
@@ -26,6 +27,7 @@ to a coefficient of a vector of the same norm.
 ## Main declarations
 
 * `ContRepresentation.UnitarilyEquivalent`: unitary equivalence, with
+  `ContRepresentation.unitarilyEquivalent_iff_exists_congr_eq` restating the definition and
   `ContRepresentation.unitarilyEquivalent_iff` in terms of intertwining isometries.
 * `ContRepresentation.UnitarilyEquivalent.refl`, `.symm` and `.trans`.
 * `ContRepresentation.UnitarilyEquivalent.isUnitary_iff`,
@@ -57,6 +59,13 @@ isometry equivalence `e` transports the first onto the second,
 def UnitarilyEquivalent (π : ContRepresentation 𝕜 G V) (ρ : ContRepresentation 𝕜 G W) : Prop :=
   ∃ e : V ≃ₗᵢ[𝕜] W, ContinuousLinearEquiv.congr e.toContinuousLinearEquiv π = ρ
 
+/-- Unitary equivalence is the existence of a linear isometry equivalence transporting the first
+representation onto the second. -/
+theorem unitarilyEquivalent_iff_exists_congr_eq :
+    π.UnitarilyEquivalent ρ ↔
+      ∃ e : V ≃ₗᵢ[𝕜] W, ContinuousLinearEquiv.congr e.toContinuousLinearEquiv π = ρ :=
+  Iff.rfl
+
 /-- Unitary equivalence is the existence of a linear isometry equivalence intertwining the two
 representations. -/
 theorem unitarilyEquivalent_iff :
@@ -84,7 +93,9 @@ protected theorem trans (h : π.UnitarilyEquivalent ρ) (h' : ρ.UnitarilyEquiva
     π.UnitarilyEquivalent σ := by
   obtain ⟨e, he⟩ := h
   obtain ⟨f, hf⟩ := h'
-  exact ⟨e.trans f, by rw [← hf, ← he, ContinuousLinearEquiv.congr_congr]; rfl⟩
+  exact ⟨e.trans f, by
+    rw [← hf, ← he, ContinuousLinearEquiv.congr_congr,
+      LinearIsometryEquiv.toContinuousLinearEquiv_trans]⟩
 
 /-- Unitary equivalence is a symmetric relation. -/
 protected theorem comm : π.UnitarilyEquivalent ρ ↔ ρ.UnitarilyEquivalent π :=
@@ -97,14 +108,12 @@ theorem isUnitary_iff (h : π.UnitarilyEquivalent ρ) : π.IsUnitary ↔ ρ.IsUn
   exact ⟨fun hπ ↦ hπ.of_linearIsometryEquiv_apply_eq e he,
     fun hρ ↦ hρ.of_linearIsometryEquiv_apply_eq f hf⟩
 
-/-- Strong continuity passes to unitarily equivalent representations: the orbit of `w` under `ρ`
-is the image under `e` of the orbit of `e.symm w` under `π`. -/
+/-- If every orbit map `g ↦ π g v` is continuous and `π` is unitarily equivalent to `ρ`, then
+every orbit map `g ↦ ρ g w` is continuous. -/
 theorem continuous_apply [TopologicalSpace G] (h : π.UnitarilyEquivalent ρ)
     (hπ : ∀ v, Continuous fun g ↦ π g v) (w : W) : Continuous fun g ↦ ρ g w := by
-  obtain ⟨e, he⟩ := unitarilyEquivalent_iff.1 h
-  have hw (g : G) : ρ g w = e (π g (e.symm w)) := by rw [he, e.apply_symm_apply]
-  simp only [hw]
-  exact e.continuous.comp (hπ (e.symm w))
+  obtain ⟨e, rfl⟩ := h
+  exact (π.congrEquiv e.toContinuousLinearEquiv).continuous_apply hπ w
 
 /-- Unitarily equivalent representations are strongly continuous simultaneously: every orbit map
 of one is continuous exactly when every orbit map of the other is. -/

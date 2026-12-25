@@ -54,6 +54,9 @@ The two directions of the characterization are proved for arbitrary unitary repr
 * `ContRepresentation.IsUnitary.isTopologicallyIrreducible_of_mem_extremePoints`: a unitary
   representation with a cyclic vector with continuous orbit whose coefficient is extreme is
   topologically irreducible.
+* `ContRepresentation.IsTopologicallyIrreducible.unitarilyEquivalent_gnsRepresentation`: an
+  irreducible unitary representation is unitarily equivalent to the GNS representation of the
+  coefficient of any nonzero vector.
 * `ContRepresentation.IsTopologicallyIrreducible.exists_inner_map_eq_mul_inner`: rigidity of
   coefficients of irreducible unitary representations.
 * `ContRepresentation.IsTopologicallyIrreducible.mem_extremePoints_positiveTypeOne`: continuous
@@ -174,6 +177,15 @@ theorem isTopologicallyIrreducible_of_mem_extremePoints [CompleteSpace V] (hπ :
 
 end IsUnitary
 
+omit [TopologicalSpace G] in
+/-- The GNS representation of the coefficient of a nonzero vector of a topologically irreducible
+unitary representation `π` on a Hilbert space is unitarily equivalent to `π`. -/
+theorem IsTopologicallyIrreducible.unitarilyEquivalent_gnsRepresentation [CompleteSpace V]
+    (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary) {v : V} (hv : v ≠ 0) {φ : G → 𝕜}
+    (hφv : ∀ g, ⟪v, π g v⟫_𝕜 = φ g) (hφ : (Matrix.of fun g h : G ↦ φ (g⁻¹ * h)).PosSemidef) :
+    hφ.gnsRepresentation.UnitarilyEquivalent π :=
+  hφ.unitarilyEquivalent_gnsRepresentation hπ hφv (hirr.topologicalClosure_span_eq_top hv)
+
 end RCLike
 
 namespace IsTopologicallyIrreducible
@@ -291,10 +303,10 @@ namespace TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
-/-- The constant function `1` is a pure function of positive type: it is the coefficient of a unit
-vector of the trivial representation of `G` on `ℂ`, which is topologically irreducible. -/
+/-- The constant function `1` is a pure function of positive type. -/
 theorem one_mem_extremePoints_positiveTypeOne :
     (1 : G → ℂ) ∈ Set.extremePoints ℝ (positiveTypeOne ℂ G) := by
+  -- `1` is the coefficient of the unit vector `1` of the irreducible trivial representation on `ℂ`
   have heq : (fun g ↦ ⟪(1 : ℂ), ContRepresentation.trivial ℂ G ℂ g 1⟫_ℂ) = 1 := by
     ext g
     simp
