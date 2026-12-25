@@ -21,6 +21,7 @@ public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.ContinuousMap.Algebra
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Topology.Discrete
 
@@ -66,7 +67,6 @@ equivalence with the product of the two coordinate spaces.
   `Matrix.continuousOn_mulVecCLM`).
 * `Matrix.map_eval_mul`: evaluation of matrices of continuous functions at a point is
   multiplicative.
-* `Matrix.mul_fromBlocks_one_zero_mul_mulVec`: the action of `A diag(1, 0) B` on a vector.
 * `Matrix.rangeConjEquiv`: the first block of columns of an invertible matrix `A` identifies `Rⁿ`
   with the image of the projection `A diag(1, 0) A⁻¹`.
 * `Matrix.mulLeftCLM` and `Matrix.mulRightCLM`: left and right matrix multiplication on function
@@ -348,15 +348,6 @@ theorem map_eval_mul (A : Matrix l m C(Z, R)) (B : Matrix m n C(Z, R)) (z : Z) :
 
 end Eval
 
-/-- The product `A diag(1, 0) B` applied to `w` keeps the first block of `B w`, discards the second
-and applies `A`. For `B = A⁻¹` this is the projection onto the image of the first block of columns
-of `A`. -/
-theorem mul_fromBlocks_one_zero_mul_mulVec {R k l m n : Type*} [Semiring R] [Fintype l] [Fintype m]
-    [Fintype n] [DecidableEq n] (A : Matrix k (n ⊕ m) R) (B : Matrix (n ⊕ m) l R) (w : l → R) :
-    (A * fromBlocks 1 0 0 0 * B) *ᵥ w = A *ᵥ Sum.elim ((B *ᵥ w) ∘ Sum.inl) 0 := by
-  rw [← mulVec_mulVec, ← mulVec_mulVec, fromBlocks_mulVec]
-  simp
-
 section RangeConj
 
 variable [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R] [ContinuousMul R] {n m : Type*}
@@ -373,7 +364,8 @@ def rangeConjEquiv (A : (Matrix (n ⊕ m) (n ⊕ m) R)ˣ) :
   map_add' v w := Subtype.ext <| by
     simp [← mulVec_add, ← Sum.elim_add_add]
   map_smul' c v := Subtype.ext <| by
-    ext k; simp [mulVec, dotProduct, Finset.mul_sum, mul_left_comm]
+    have h : Sum.elim (c • v) (0 : m → R) = c • Sum.elim v 0 := by ext (_ | _) <;> simp
+    simp [h, mulVec_smul]
   left_inv v := by simp [mulVec_mulVec]
   right_inv w := by
     obtain ⟨_, w, rfl⟩ := w

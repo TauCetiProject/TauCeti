@@ -52,6 +52,7 @@ variable {X Y S : CompHaus.{v₁}} {i : S ⟶ X} {j : S ⟶ Y}
   [TopologicalSpace (TotalSpace (Fin k → 𝕜) E)] [FiberBundle (Fin k → 𝕜) E]
   [VectorBundle 𝕜 (Fin k → 𝕜) E]
 
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
 /-- **The Milnor boundary of a clutching function.** If restriction to `S` is surjective on one of
 the two legs, the boundary `δ [u]` of the class of `u ∈ GLₙ(C(S, 𝕜))` in `K₁(C(S, 𝕜))`, read in
 `K₀` of the ring of functions on `pushout i j`, is `[Γ(E)] - n [C(pushout i j, 𝕜)]` for the module
@@ -72,17 +73,20 @@ theorem map_milnorBoundary_mk (a : ClutchingFrames i j u E)
   congr 1
   apply KZero.map_of_linearEquiv
   rw [RingHom.patchedFiniteProjective_obj, KZero.finiteProjectiveRightEquivalence_functor_obj_obj]
-  -- The identification of the scalars, as a map of right-module scalars in both directions.
-  let f := RingHomClass.toRingHom (continuousMapPushoutRingEquiv i j 𝕜).symm
-  let g := RingHomClass.toRingHom (continuousMapPushoutRingEquiv i j 𝕜)
-  have : RingHomInvPair (RingHom.op f) (RingHom.op g) :=
-    ⟨by ext; simp [f, g], by ext; simp [f, g]⟩
-  have : RingHomInvPair (RingHom.op g) (RingHom.op f) :=
-    ⟨by ext; simp [f, g], by ext; simp [f, g]⟩
-  exact BalancedExtension.equivOfSemilinearEquiv (f := RingHom.op f)
-    { a.sectionsEquiv.symm.toAddEquiv with
-      -- `op r` acts on a left module regarded as a right module as `r`.
-      map_smul' := fun d p ↦ (a.sectionsEquiv.symm.map_smulₛₗ d p).trans <|
-        congrArg (· • a.sectionsEquiv.symm p) (continuousMapPushoutOpRingEquiv_symm_apply i j 𝕜 d) }
+  -- `e` identifies the scalars of right modules. The sections are a right module by restriction of
+  -- scalars along `o : Rᵐᵒᵖ ≃+* R`, for `R` the ring of functions on the pushout.
+  let e := (continuousMapPushoutRingEquiv i j 𝕜).symm.op
+  let o := (RingEquiv.toOpposite C(↥(pushout i j), 𝕜)).symm
+  have : RingHomCompTriple
+      (RingHomClass.toRingHom (continuousMapPushoutOpRingEquiv i j 𝕜).symm)
+      (RingHomClass.toRingHom o.symm) (RingHomClass.toRingHom e) := ⟨by ext; simp [e, o]⟩
+  have : RingHomCompTriple (RingHomClass.toRingHom o)
+      (RingHomClass.toRingHom (continuousMapPushoutOpRingEquiv i j 𝕜))
+      (RingHomClass.toRingHom e.symm) := ⟨by ext; simp [e, o]⟩
+  have he : RingHom.op (RingHomClass.toRingHom (continuousMapPushoutRingEquiv i j 𝕜).symm) =
+      RingHomClass.toRingHom e := by ext; simp [e]
+  rw [he]
+  exact BalancedExtension.equivOfSemilinearEquiv <| a.sectionsEquiv.symm.trans
+    (o.restrictScalarsSemilinearEquiv (.of _ (ContinuousSection 𝕜 (Fin k → 𝕜) E))).symm
 
 end CompHaus.ClutchingFrames
