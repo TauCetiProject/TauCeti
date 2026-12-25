@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
-public import TauCeti.RepresentationTheory.Coset
+public import TauCeti.RepresentationTheory.HeckeOperator.Label
 
 /-!
 # Vectors with a label at a split place
@@ -42,6 +42,10 @@ the definition asks for one lift, and `Representation.hasSplitLabelAt_iff` and
 * `Representation.hasSplitLabelAt_iff`, `Representation.hasSplitLabelAt_iff_forall`: `v` has the
   label `Ξ` exactly when it is fixed by the kernel of reduction and the sum built with a given
   lift, respectively with every lift, is nonzero.
+* `Representation.splitLabelSum_eq_labelSum`, `Representation.hasSplitLabelAt_iff_hasLabel`: the
+  sum is a label sum (`Representation.labelSum`) of `ρ ∘ ι_w` for `x ↦ conj(Ξ(x⁻¹))`, and a label at
+  `w` is a label (`Representation.HasLabel`) of `ρ ∘ ι_w` along the reduction. The lemmas on lifts,
+  `ne_zero` and `map` are derived from those of `Representation.HasLabel`.
 * `Representation.hasSplitLabelAt_iff_of_mem_splitSphericalVectors`: a vector spherical at `w` has
   the label `Ξ` exactly when `(∑_x conj(Ξ(x))) · v ≠ 0`.
 * `Representation.HasSplitLabelAt.ne_zero`, `Representation.HasSplitLabelAt.smul`,
@@ -101,6 +105,25 @@ theorem splitLabelSum_def
         (ℓ x))) v := by
   rw [splitLabelSum]
 
+/-- The split label sum is the label sum (`Representation.labelSum`) of `ρ ∘ ι_w` on `GL_n(𝒪_w)`
+for `x ↦ conj(Ξ(x⁻¹))`. -/
+theorem splitLabelSum_eq_labelSum
+    (ℓ : GL ι (ResidueField (w.adicCompletionIntegers E)) → GL ι (w.adicCompletionIntegers E)) :
+    ρ.splitLabelSum w hw Ξ ℓ v = labelSum (ρ.comp ((ofSplitPlace E ι w hw).comp
+      (GeneralLinearGroup.map (algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E)))))
+      (fun x ↦ star (Ξ x⁻¹)) ℓ v := by
+  simp only [splitLabelSum_def, labelSum_def, inv_inv, MonoidHom.coe_comp, Function.comp_apply]
+
+/-- `v` has the label `Ξ` at `w` exactly when it has the label `x ↦ conj(Ξ(x⁻¹))`
+(`Representation.HasLabel`) for `ρ ∘ ι_w` on `GL_n(𝒪_w)` along the reduction
+`GL_n(𝒪_w) → GL_n(k_w)`. -/
+theorem hasSplitLabelAt_iff_hasLabel :
+    ρ.HasSplitLabelAt w hw v Ξ ↔ HasLabel (ρ.comp ((ofSplitPlace E ι w hw).comp
+      (GeneralLinearGroup.map (algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E)))))
+      (GeneralLinearGroup.map (residue (w.adicCompletionIntegers E))) (fun x ↦ star (Ξ x⁻¹)) v := by
+  simp only [HasSplitLabelAt, hasLabel_def, splitLabelSum_eq_labelSum, MonoidHom.coe_comp,
+    Function.comp_apply]
+
 /-- **The label sum does not depend on the lift.** If `ρ ∘ ι_w` fixes `v` on the kernel of
 reduction, any two lifts `ℓ`, `ℓ'` give the same sum. -/
 theorem splitLabelSum_congr_lift
@@ -111,12 +134,8 @@ theorem splitLabelSum_congr_lift
     (hℓ : ∀ x, GeneralLinearGroup.map (residue _) (ℓ x) = x)
     (hℓ' : ∀ x, GeneralLinearGroup.map (residue _) (ℓ' x) = x) :
     ρ.splitLabelSum w hw Ξ ℓ v = ρ.splitLabelSum w hw Ξ ℓ' v := by
-  refine finsum_congr fun x ↦ congrArg _ ?_
-  refine apply_eq_apply_of_quotientGroup_mk_eq (ρ.comp ((ofSplitPlace E ι w hw).comp
-    (GeneralLinearGroup.map (algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E)))))
-    (H := (GeneralLinearGroup.map (residue _)).ker)
-    (fun k ↦ hinv k (MonoidHom.mem_ker.mp k.property)) ?_
-  rw [QuotientGroup.eq, MonoidHom.mem_ker, map_mul, map_inv, hℓ, hℓ', inv_mul_cancel]
+  simp only [splitLabelSum_eq_labelSum]
+  exact labelSum_congr_lift hinv hℓ hℓ'
 
 /-- `v` has the label `Ξ` at `w` exactly when `ρ ∘ ι_w` fixes `v` on the kernel of reduction and,
 for any given lift `ℓ`, the label sum built with `ℓ` is nonzero. -/
@@ -128,8 +147,8 @@ theorem hasSplitLabelAt_iff
         ρ (ofSplitPlace E ι w hw (GeneralLinearGroup.map
           (algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E)) k)) v = v) ∧
       ρ.splitLabelSum w hw Ξ ℓ v ≠ 0 := by
-  refine ⟨fun ⟨hinv, ℓ', hℓ', h⟩ ↦ ⟨hinv, ?_⟩, fun ⟨hinv, h⟩ ↦ ⟨hinv, ℓ, hℓ, h⟩⟩
-  rwa [splitLabelSum_congr_lift hinv hℓ hℓ']
+  simp only [hasSplitLabelAt_iff_hasLabel, hasLabel_iff hℓ, splitLabelSum_eq_labelSum,
+    MonoidHom.coe_comp, Function.comp_apply]
 
 /-- `v` has the label `Ξ` at `w` exactly when `ρ ∘ ι_w` fixes `v` on the kernel of reduction and
 the label sum built with every lift is nonzero. -/
@@ -140,10 +159,8 @@ theorem hasSplitLabelAt_iff_forall :
           (algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E)) k)) v = v) ∧
       ∀ ℓ : GL ι (ResidueField (w.adicCompletionIntegers E)) → GL ι (w.adicCompletionIntegers E),
         (∀ x, GeneralLinearGroup.map (residue _) (ℓ x) = x) → ρ.splitLabelSum w hw Ξ ℓ v ≠ 0 := by
-  have hℓ := Function.rightInverse_surjInv <| GeneralLinearGroup.map_surjective (n := ι)
-    (residue (w.adicCompletionIntegers E)) residue_surjective
-  exact ⟨fun h ↦ ⟨h.left, fun ℓ hℓ ↦ ((hasSplitLabelAt_iff hℓ).mp h).right⟩,
-    fun ⟨hinv, h⟩ ↦ ⟨hinv, _, hℓ, h _ hℓ⟩⟩
+  simp only [hasSplitLabelAt_iff_hasLabel, hasLabel_iff_forall (GeneralLinearGroup.map_surjective
+    _ residue_surjective), splitLabelSum_eq_labelSum, MonoidHom.coe_comp, Function.comp_apply]
 
 /-- A vector with a label at `w` is fixed by `ρ ∘ ι_w` on the kernel of reduction. -/
 theorem HasSplitLabelAt.apply_ofSplitPlace_eq (hv : ρ.HasSplitLabelAt w hw v Ξ)
@@ -167,10 +184,8 @@ theorem hasSplitLabelAt_iff_of_mem_splitSphericalVectors (hv : v ∈ ρ.splitSph
   simp only [hfix, implies_true, true_and]
 
 /-- A vector with a label is nonzero. -/
-theorem HasSplitLabelAt.ne_zero (hv : ρ.HasSplitLabelAt w hw v Ξ) : v ≠ 0 := by
-  rintro rfl
-  obtain ⟨-, ℓ, -, h⟩ := hv
-  exact h (by simp [splitLabelSum])
+theorem HasSplitLabelAt.ne_zero (hv : ρ.HasSplitLabelAt w hw v Ξ) : v ≠ 0 :=
+  (hasSplitLabelAt_iff_hasLabel.mp hv).ne_zero
 
 /-- Pushing a vector with label `Ξ` along an injective linear map intertwining `ρ ∘ ι_w` and
 `ρ' ∘ ι_w` gives a vector with label `Ξ`. -/
@@ -179,14 +194,9 @@ theorem HasSplitLabelAt.map {W' : Type*} [AddCommMonoid W'] [Module A W']
     (hL : ∀ (x : GL ι (w.adicCompletion E)) (y : W),
       L (ρ (ofSplitPlace E ι w hw x) y) = ρ' (ofSplitPlace E ι w hw x) (L y))
     (hLinj : Function.Injective L) (hv : ρ.HasSplitLabelAt w hw v Ξ) :
-    ρ'.HasSplitLabelAt w hw (L v) Ξ := by
-  obtain ⟨hinv, ℓ, hℓ, h⟩ := hv
-  refine ⟨fun k hk ↦ by rw [← hL, hinv k hk], ℓ, hℓ, ?_⟩
-  have hsum : ρ'.splitLabelSum w hw Ξ ℓ (L v) = L (ρ.splitLabelSum w hw Ξ ℓ v) := by
-    simp only [splitLabelSum, ← hL, ← map_smul]
-    exact (map_finsum L (Set.toFinite _)).symm
-  rw [hsum]
-  exact (map_ne_zero_iff L hLinj).mpr h
+    ρ'.HasSplitLabelAt w hw (L v) Ξ :=
+  hasSplitLabelAt_iff_hasLabel.mpr <|
+    (hasSplitLabelAt_iff_hasLabel.mp hv).map L (fun _ y ↦ hL _ y) hLinj
 
 /-- A scalar multiple `c • v`, with `c` not a zero divisor on `W`, of a vector with label `Ξ` has
 label `Ξ`. -/

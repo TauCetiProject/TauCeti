@@ -160,6 +160,8 @@ Borel measurable structure on the scalar field.
   projections and orthogonal complements under a linear isometry equivalence into `PiLp 2 F`.
 * `LinearIsometry.cons`: a linear isometry `ψ : 𝕜ⁿ → W` with a unit vector `t` orthogonal to its
   range put first, the linear isometry `𝕜ⁿ⁺¹ → W`, `v ↦ v₀ t + ψ (v₁, …, vₙ)`.
+* `EuclideanSpace.sum_sq_norm_apply_le_one` and `EuclideanSpace.sum_sq_norm_sum_conj_mul_mul_le`:
+  coordinate estimates for a family satisfying Bessel's inequality.
 -/
 
 public section
@@ -1442,3 +1444,34 @@ theorem cons_single_succ (i : Fin n) :
   simp [cons_apply]
 
 end LinearIsometry
+
+namespace EuclideanSpace
+
+section Bessel
+
+open scoped ComplexConjugate InnerProductSpace
+
+variable {𝕜 ι m : Type*} [RCLike 𝕜] [Fintype ι] [Fintype m]
+
+/-- For a family `x` satisfying Bessel's inequality, the squared moduli of the `r`-th coordinates
+sum to at most `1`: Bessel's inequality at the `r`-th standard basis vector. -/
+theorem sum_sq_norm_apply_le_one {x : ι → EuclideanSpace 𝕜 m}
+    (hx : ∀ w, ∑ i, ‖⟪x i, w⟫_𝕜‖ ^ 2 ≤ ‖w‖ ^ 2) (r : m) : ∑ i, ‖x i r‖ ^ 2 ≤ 1 := by
+  classical
+  simpa [EuclideanSpace.inner_single_right] using hx (EuclideanSpace.single r 1)
+
+/-- For a family `z` satisfying Bessel's inequality and vectors `u`, `x`,
+`∑ⱼ ‖∑ᵣ conj (u r) x r zⱼ r‖² ≤ ∑ᵣ ‖u r‖² ‖x r‖²`: Bessel's inequality at the vector with the
+coordinates `u r * conj (x r)`. -/
+theorem sum_sq_norm_sum_conj_mul_mul_le {z : ι → EuclideanSpace 𝕜 m}
+    (hz : ∀ w, ∑ j, ‖⟪z j, w⟫_𝕜‖ ^ 2 ≤ ‖w‖ ^ 2) (u x : EuclideanSpace 𝕜 m) :
+    ∑ j, ‖∑ r, conj (u r) * (x r * z j r)‖ ^ 2 ≤ ∑ r, ‖u r‖ ^ 2 * ‖x r‖ ^ 2 := by
+  have h := hz (WithLp.toLp 2 fun r ↦ u r * conj (x r))
+  simp only [EuclideanSpace.norm_sq_eq, norm_mul, RCLike.norm_conj, mul_pow] at h
+  refine le_of_eq_of_le (Finset.sum_congr rfl fun j _ ↦ ?_) h
+  rw [← RCLike.norm_conj, map_sum, PiLp.inner_apply]
+  simp only [map_mul, RCLike.conj_conj, RCLike.inner_apply, mul_assoc]
+
+end Bessel
+
+end EuclideanSpace
