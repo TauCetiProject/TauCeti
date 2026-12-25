@@ -495,13 +495,15 @@ instance finiteDimensional_ker_monodromyLinearOperator (hM : Continuous M)
     FiniteDimensional ℝ (LinearMap.ker (monodromyLinearOperator hM hMQ)) :=
   (kerMonodromyLinearOperatorEquiv hM hMQ).symm.finiteDimensional
 
-/-- In finite dimension, for `d > 0` and a bijective monodromy `Q`, the cokernel of `L = d/dt - M`
-on sections is finite-dimensional. -/
+/-- In finite dimension, the cokernel of `L = d/dt - M` on sections is finite-dimensional, for every
+`d` and every linear map `Q`. -/
 theorem finiteDimensional_quotient_range_monodromyLinearOperator (hM : Continuous M)
-    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : 0 < d) (hQ : Function.Bijective Q) :
+    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) :
     FiniteDimensional ℝ
       (monodromyContinuous X d Q ⧸ LinearMap.range (monodromyLinearOperator hM hMQ)) :=
-  (quotientRangeMonodromyLinearOperatorEquiv hM hMQ hd hQ).symm.finiteDimensional
+  -- The range is the kernel of a linear map into a quotient of `X`.
+  ((Submodule.quotEquivOfEq _ _ (range_monodromyLinearOperator_eq_ker hM hMQ)).trans
+    (LinearMap.quotKerEquivRange _)).symm.finiteDimensional
 
 /-- **Index zero.** In finite dimension, for `d > 0` and a bijective monodromy `Q`, the kernel
 and the cokernel of `L = d/dt - M` on sections have the same dimension. -/
