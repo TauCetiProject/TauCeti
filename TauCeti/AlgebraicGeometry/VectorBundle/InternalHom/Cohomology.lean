@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Linear
+public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.Cohomology.Ample
@@ -17,10 +17,9 @@ import TauCeti.CategoryTheory.Monoidal.Closed.Products
 /-!
 # Cohomology of internal Hom out of a vector bundle
 
-The cohomology of `𝓗om(P, G)` is additive in `P`, and vanishes in positive degrees when `P` is a
-finite sum of copies of a sufficiently negative line bundle on a projective scheme. Since such
-sums surject onto any given coherent sheaf `F`, there are enough vector bundles with no higher
-cohomology in `𝓗om(-, G)`.
+The vanishing of `Hⁱ(X, 𝓗om(-, G))` passes to finite direct sums. On a projective scheme it follows
+that every coherent sheaf is a quotient of a vector bundle `P` with `Hⁱ(X, 𝓗om(P, G)) = 0` for all
+`i > 0`.
 
 ## Main results
 
@@ -63,13 +62,13 @@ theorem subsingleton_cohomology_ihom_biproduct
 
 /-- **Enough acyclic vector bundles.** Let `X` be projective over a Noetherian ring `R`, and let `F`
 and `G` be quasi-coherent sheaves of finite type. Then `F` is a quotient of a vector bundle `P` with
-`Hⁱ(X, 𝓗om(P, G)) = 0` for all `i > 0`: a finite sum of copies of a sufficiently negative line
-bundle. -/
+`Hⁱ(X, 𝓗om(P, G)) = 0` for all `i > 0`. -/
 theorem exists_epi_subsingleton_cohomology_ihom
     (R : Type u) [CommRing R] [IsNoetherianRing R] [X.Over (Spec (.of R))] [X.IsProjectiveOver R]
     (F G : X.Modules) [F.IsQuasicoherent] [F.IsFiniteType] [G.IsQuasicoherent] [G.IsFiniteType] :
     ∃ (P : X.Modules) (p : P ⟶ F), Epi p ∧ isFiniteLocallyFree X P ∧
       ∀ i > 0, Subsingleton (Cohomology ((ihom P).obj G) i) := by
+  -- We take for `P` a finite sum of copies of a sufficiently negative line bundle.
   obtain ⟨L, hL⟩ := Scheme.IsProjectiveOver.exists_isAmple R X
   obtain ⟨n₀, hn₀⟩ := F.exists_epi_biproduct_of_isAmple L hL
   obtain ⟨n, hn, hG⟩ := ((Filter.eventually_ge_atTop n₀).and

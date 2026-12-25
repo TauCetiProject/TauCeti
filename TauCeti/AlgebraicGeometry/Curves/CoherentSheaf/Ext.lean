@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Basic
 public import TauCeti.AlgebraicGeometry.Curves.CoherentSheaf.NumericalClass
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Abelian
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
-public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Ext
+public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Linear
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Regular
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
@@ -19,6 +19,7 @@ import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Curves.Projectivity
+import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Ext
 import TauCeti.AlgebraicGeometry.Modules.InternalHom.FinitePresentation
 import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Degree
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
@@ -182,15 +183,6 @@ theorem extEuler_eq_finrank_sub (F G : FinitelyPresentedSheaf X) :
     truncatedExtEuler_zero, (Abelian.Ext.linearEquiv₀ (R := k)).finrank_eq]
   ring
 
-/-- A vector bundle on an integral scheme has constant rank. -/
-private theorem exists_fixedRank {X : Scheme.{u}} [IsIntegral X] (F : FinitelyPresentedSheaf X)
-    (hF : Scheme.Modules.isFiniteLocallyFree X ((toModules X).obj F)) :
-    ∃ (r : ℕ) (E : FiniteLocallyFreeSheaf.FixedRank X r),
-      (FiniteLocallyFreeSheaf.toFinitelyPresented X).obj E.obj = F := by
-  let E : FiniteLocallyFreeSheaf X := ⟨_, hF⟩
-  exact ⟨E.rank (genericPoint X), ⟨E, (FiniteLocallyFreeSheaf.isConstantRank_iff _ _).2 fun x ↦
-    E.rank.isLocallyConstant.apply_eq_of_preconnectedSpace x _⟩, rfl⟩
-
 /-- The Riemann–Roch formula for a pair of vector bundles with `H¹(X, 𝓗om(F, G)) = 0`. Both sides
 are `χ(X, F^∨ ⊗ G)`. -/
 private theorem extEuler_of_isFiniteLocallyFree {F G : FinitelyPresentedSheaf X}
@@ -205,8 +197,16 @@ private theorem extEuler_of_isFiniteLocallyFree {F G : FinitelyPresentedSheaf X}
   have := subsingleton_ext_one.{w} hF h
   rw [extEuler_eq_finrank_sub, finrank_zero_of_subsingleton (M := Abelian.Ext.{w} _ _ 1),
     (homLinearEquiv k _ _).finrank_eq]
-  obtain ⟨r, E, rfl⟩ := exists_fixedRank F hF
-  obtain ⟨s, E', rfl⟩ := exists_fixedRank G hG
+  have hfix {F : FinitelyPresentedSheaf X}
+      (hF : Scheme.Modules.isFiniteLocallyFree X ((toModules X).obj F)) :
+      ∃ (r : ℕ) (E : FiniteLocallyFreeSheaf.FixedRank X r),
+        (FiniteLocallyFreeSheaf.toFinitelyPresented X).obj E.obj = F :=
+    let ⟨r, hr⟩ := FiniteLocallyFreeSheaf.exists_isConstantRank ⟨_, hF⟩
+    ⟨r, ⟨_, hr⟩, rfl⟩
+  obtain ⟨r, E, rfl⟩ := hfix hF
+  obtain ⟨s, E', rfl⟩ := hfix hG
+  rw [FiniteLocallyFreeSheaf.toModules_obj_toFinitelyPresented_obj,
+    FiniteLocallyFreeSheaf.toModules_obj_toFinitelyPresented_obj] at h ⊢
   have e : (E.dual.tensor E').obj.obj ≅ (ihom E.obj.obj).obj E'.obj.obj := by
     rw [FiniteLocallyFreeSheaf.FixedRank.tensor_obj_obj, FiniteLocallyFreeSheaf.FixedRank.dual_obj,
       FiniteLocallyFreeSheaf.dual_obj]
@@ -217,12 +217,9 @@ private theorem extEuler_of_isFiniteLocallyFree {F G : FinitelyPresentedSheaf X}
     (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le,
     FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_dual, eulerCharBelow_congr k e,
     eulerCharBelow_two] at hχ
-  have h : Subsingleton (Cohomology ((ihom E.obj.obj).obj E'.obj.obj) 1) := h
   rw [finrank_zero_of_subsingleton (M := Cohomology _ 1)] at hχ
   rw [FiniteLocallyFreeSheaf.FixedRank.curveSheafClass_toFinitelyPresented_obj,
-    FiniteLocallyFreeSheaf.FixedRank.curveSheafClass_toFinitelyPresented_obj,
-    FiniteLocallyFreeSheaf.toModules_obj_toFinitelyPresented_obj,
-    FiniteLocallyFreeSheaf.toModules_obj_toFinitelyPresented_obj]
+    FiniteLocallyFreeSheaf.FixedRank.curveSheafClass_toFinitelyPresented_obj]
   push_cast at hχ ⊢
   linear_combination -hχ
 
@@ -308,14 +305,18 @@ theorem InvertibleSheaf.finrank_hom_sub_finrank_ext_one
       1 - X.genus k + M.eulerDegree k - L.eulerDegree k := by
   simp [finrank_hom_sub_finrank_ext_one_eq_eulerForm k hX, CurveSheafClass.eulerForm_def]
 
+local notation "ℒ" n => (ObjectProperty.FullSubcategory.mk
+  (Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)) n) inferInstance :
+    InvertibleSheaf (projectiveLine k))
+
 /-- On the projective line, `dim Hom(𝒪(a), 𝒪(b)) - dim Ext¹(𝒪(a), 𝒪(b)) = b - a + 1`. The value is
 `1` for `(𝒪, 𝒪)`, `2` for `(𝒪, 𝒪(1))` and `0` for `(𝒪(1), 𝒪)`. -/
 theorem projectiveLine.finrank_hom_sub_finrank_ext_one_twistingSheaf
     [HasExt.{w} (FinitelyPresentedSheaf (projectiveLine k))] (a b : ℤ) :
-    let O (n : ℤ) := (InvertibleSheaf.toFinitelyPresented (projectiveLine k)).obj
-      ⟨Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)) n, inferInstance⟩
-    (finrank k (O a ⟶ O b) : ℤ) - finrank k (Abelian.Ext.{w} (O a) (O b) 1) = b - a + 1 := by
-  intro O
+    (finrank k ((InvertibleSheaf.toFinitelyPresented _).obj (ℒ a) ⟶
+        (InvertibleSheaf.toFinitelyPresented _).obj (ℒ b)) : ℤ) -
+        finrank k (Abelian.Ext.{w} ((InvertibleSheaf.toFinitelyPresented _).obj (ℒ a))
+          ((InvertibleSheaf.toFinitelyPresented _).obj (ℒ b)) 1) = b - a + 1 := by
   rw [InvertibleSheaf.finrank_hom_sub_finrank_ext_one k (bijective_baseRingToGlobalSections k).2,
     genus_eq_zero, eulerDegree_twistingSheaf, eulerDegree_twistingSheaf]
   ring

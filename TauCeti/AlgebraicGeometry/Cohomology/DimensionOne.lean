@@ -169,8 +169,7 @@ theorem cohomologyMap_one_surjective_of_surjective_stalkₗ_genericPoint [IsInte
   have hc : Subsingleton (Cohomology (cokernel f) 1) :=
     subsingleton_cohomology_succ_of_finite_support _ hfin 0
   -- Factor `f` through the kernel of its cokernel.
-  let g : M ⟶ kernel π := kernel.lift π f (cokernel.condition f)
-  have : Epi g := inferInstanceAs (Epi (Abelian.factorThruImage f))
+  let g : M ⟶ kernel π := Abelian.factorThruImage f
   have : (kernel π).IsQuasicoherent := isQuasicoherent_kernel π
   intro y
   obtain ⟨z, rfl⟩ := (exact_cohomologyMap_cohomologyMap
@@ -179,7 +178,7 @@ theorem cohomologyMap_one_surjective_of_surjective_stalkₗ_genericPoint [IsInte
   refine ⟨x, ?_⟩
   have h := (cohomologyFunctor X 1).map_comp_apply g (kernel.ι π) x
   simp only [cohomologyFunctor_map] at h
-  exact (congrArg (cohomologyMap · 1 x) (kernel.lift_ι π f _)).symm.trans h
+  exact (congrArg (cohomologyMap · 1 x) (Abelian.image.fac f)).symm.trans h
 
 end RightExact
 

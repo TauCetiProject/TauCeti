@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import Mathlib.CategoryTheory.Center.Linear
 public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.Modules.InternalHom.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Sections
@@ -24,6 +24,8 @@ identification is `R`-linear and natural in `N`.
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.Modules.globalSectionsToCatCenter`: the ring homomorphism from the
+  global functions on `X` to the center of `X.Modules`.
 * `AlgebraicGeometry.Scheme.Modules.instLinear`: `X.Modules` is an `R`-linear category.
 * `AlgebraicGeometry.Scheme.Modules.homLinearEquivCohomologyZeroIhom`: the `R`-linear equivalence
   `Hom(M, N) ≃ H⁰(X, 𝓗om(M, N))`.
@@ -42,39 +44,40 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
 
+/-- Global functions on `X` act on every sheaf of modules, naturally in the sheaf: this is the ring
+homomorphism from `Γ(X, ⊤)` to the center of the category `X.Modules`. -/
+def globalSectionsToCatCenter (X : Scheme.{u}) : Γ(X, ⊤) →+* CatCenter X.Modules where
+  toFun r := .of
+    { app M := globalSectionsSmul M r
+      naturality _ _ f := (globalSectionsSmul_naturality f r).symm }
+  map_one' := CatCenter.ext _ _ globalSectionsSmul_one
+  map_mul' r s := CatCenter.ext _ _ fun M ↦ by
+    rw [CatCenter.mul_app']
+    exact globalSectionsSmul_mul M r s
+  map_zero' := CatCenter.ext _ _ globalSectionsSmul_zero
+  map_add' r s := CatCenter.ext _ _ fun M ↦ globalSectionsSmul_add M r s
+
+/-- The central endomorphism defined by a global function `r` is multiplication by `r`. -/
+@[simp]
+lemma globalSectionsToCatCenter_app (r : Γ(X, ⊤)) (M : X.Modules) :
+    (globalSectionsToCatCenter X r).app M = globalSectionsSmul M r :=
+  (rfl)
+
 /-- The category of sheaves of modules on a scheme over `R` is `R`-linear, a scalar acting through
 the global function it defines. The priority is below the default, as for
 `AlgebraicGeometry.Scheme.Modules.cohomologyBaseModule`, so that the `ℤ`-linear structure of a
 preadditive category is still the one found over `ℤ`. -/
-instance (priority := 900) instLinear : Linear R X.Modules where
-  homModule _ N :=
-    { smul r f := f ≫ globalSectionsSmul N (baseRingToGlobalSections R X r)
-      one_smul f := by
-        change f ≫ globalSectionsSmul N _ = f
-        rw [map_one, globalSectionsSmul_one, Category.comp_id]
-      mul_smul r s f := by
-        change f ≫ globalSectionsSmul N _ = (f ≫ globalSectionsSmul N _) ≫ globalSectionsSmul N _
-        rw [map_mul, globalSectionsSmul_mul, Category.assoc]
-      smul_zero _ := Limits.zero_comp
-      smul_add _ _ _ := Preadditive.add_comp _ _ _ _ _ _
-      add_smul r s f := by
-        change f ≫ globalSectionsSmul N _ = f ≫ globalSectionsSmul N _ + f ≫ globalSectionsSmul N _
-        rw [map_add, globalSectionsSmul_add, Preadditive.comp_add]
-      zero_smul f := by
-        change f ≫ globalSectionsSmul N _ = 0
-        rw [map_zero, globalSectionsSmul_zero, Limits.comp_zero] }
-  smul_comp _ _ _ r f g := by
-    change (f ≫ globalSectionsSmul _ _) ≫ g = (f ≫ g) ≫ globalSectionsSmul _ _
-    rw [Category.assoc, Category.assoc, globalSectionsSmul_naturality]
-  comp_smul _ _ _ _ _ _ := (Category.assoc _ _ _).symm
+instance (priority := 900) instLinear : Linear R X.Modules :=
+  Linear.ofRingMorphism ((globalSectionsToCatCenter X).comp (baseRingToGlobalSections R X))
 
 variable {R} {M N : X.Modules}
 
 /-- A scalar acts on a morphism of sheaves of modules by composition with multiplication by the
 global function it defines on the target. -/
 lemma smul_eq_comp_globalSectionsSmul (r : R) (f : M ⟶ N) :
-    r • f = f ≫ globalSectionsSmul N (baseRingToGlobalSections R X r) :=
-  (rfl)
+    r • f = f ≫ globalSectionsSmul N (baseRingToGlobalSections R X r) := by
+  refine (Linear.smulOfRingMorphism_smul_eq' _ r f).trans ?_
+  rw [RingHom.comp_apply, globalSectionsToCatCenter_app]
 
 /-- A scalar acts on a morphism of sheaves of modules by composition with multiplication by the
 global function it defines on the source. -/
@@ -99,9 +102,9 @@ def homLinearEquivCohomologyZeroIhom (M N : X.Modules) :
         -- Addition of morphisms of sheaves of modules is computed on sections.
         exact (congrArg₂ _ (unitHomEquivTop_apply _ _) (unitHomEquivTop_apply _ _)).symm
       map_smul' r f := by
-        have h : (curry' (r • f) : 𝟙_ X.Modules ⟶ _) = r • curry' f := by
-          rw [smul_eq_comp_globalSectionsSmul, smul_eq_comp_globalSectionsSmul, ← curry'_ihom_map,
-            ihom_map_globalSectionsSmul]
+        have h : (curry' (r • f) : 𝟙_ X.Modules ⟶ _) =
+            curry' f ≫ globalSectionsSmul _ (baseRingToGlobalSections R X r) := by
+          rw [smul_eq_comp_globalSectionsSmul, ← curry'_ihom_map, ihom_map_globalSectionsSmul]
         refine (congrArg (unitHomEquivTop _) h).trans ?_
         exact (unitHomEquivTop_comp _ _ _).trans (globalSectionsSmul_app_top_apply _ _ _) }
     (cohomologyZeroBaseLinearEquiv R X _).symm
@@ -113,6 +116,8 @@ lemma cohomologyZeroEquiv_homLinearEquivCohomologyZeroIhom (f : M ⟶ N) :
       ((ihom M).obj N).unitHomEquivTop (curry' (C := X.Modules) f) := by
   rw [← cohomologyZeroBaseLinearEquiv_apply R, homLinearEquivCohomologyZeroIhom,
     LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+  -- What is left is the definition of the first equivalence. Rewriting does not see through it, as
+  -- `𝟙_ X.Modules` is the source of `unitHomEquivTop` only after unfolding.
   rfl
 
 /-- The identification of morphisms with global sections of the internal Hom is natural in the
