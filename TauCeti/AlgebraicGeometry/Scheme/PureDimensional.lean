@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 public import TauCeti.Topology.PureDimension
+import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.Topology.Sober
 
@@ -34,6 +35,7 @@ is then regular as soon as its dimension is at least `d`.
 
 All in the namespace `TauCeti.AlgebraicGeometry`:
 
+* `isPureDimensional_opens_iff_of_dense`: pure dimension can be tested on a dense open.
 * `trdeg_residueField_le_of_isPureDimensional`: `trdeg_k κ(x) ≤ d` at every point.
 * `mem_genericPoints_iff_trdeg_residueField_eq`: the generic points of the irreducible components
   are the points with `trdeg_k κ(x) = d`.
@@ -57,6 +59,22 @@ open CategoryTheory AlgebraicGeometry Topology IsLocalRing
 namespace TauCeti.AlgebraicGeometry
 
 universe u
+
+/-- A scheme locally of finite type over a field is pure of dimension `d` exactly when a dense open
+subscheme is. -/
+theorem isPureDimensional_opens_iff_of_dense {k : Type u} [Field k] {X : Scheme.{u}}
+    (g : X ⟶ Spec (.of k)) [LocallyOfFiniteType g] (U : X.Opens) (hU : Dense (U : Set X)) {d : ℕ} :
+    IsPureDimensional d U ↔ IsPureDimensional d X := by
+  have := LocallyOfFiniteType.isLocallyNoetherian g
+  have hdim (Z) (hZ : Z ∈ irreducibleComponents X) (V : Set X) (hV : IsOpen V)
+      (hne : (Z ∩ V).Nonempty) : topologicalKrullDim ↥(Z ∩ V) = topologicalKrullDim Z :=
+    topologicalKrullDim_inter_eq_of_locallyOfFiniteType g hZ.1
+      (isClosed_of_mem_irreducibleComponents Z hZ) hV hne
+  refine isPureDimensional_iff_of_isOpenEmbedding hdim U.ι.isOpenEmbedding fun Z hZ ↦ ?_
+  -- As `X` is locally Noetherian, the dense open `U` meets every irreducible component `Z`.
+  rw [Scheme.Opens.range_ι, Set.inter_comm, ← closure_nonempty_iff,
+    U.closure_inter_eq_of_dense hU hZ]
+  exact hZ.1.nonempty
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [LocallyOfFiniteType (X ↘ Spec (.of k))] {d : ℕ}
