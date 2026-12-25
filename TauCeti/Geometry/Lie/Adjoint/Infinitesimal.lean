@@ -25,6 +25,9 @@ to the derivation-valued group adjoint representation.
 
 * `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero`: at `t = 0`, the derivative
   of the tangent adjoint action along the exponential line of `X` is the Lie bracket.
+* `TauCeti.Lie.apply_lie_eq_lie_of_apply_adjoint_mulInvariantExp`: a linear map between two Lie
+  algebras which intertwines the adjoint actions of the one-parameter subgroups of `X` and `X'`
+  intertwines the brackets with `X` and `X'`.
 * `TauCeti.Lie.mvfderiv_tangentAd_apply_one`: the differential of the tangent adjoint action at the
   identity is the Lie-algebra adjoint action.
 
@@ -368,6 +371,27 @@ theorem hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero
     simpa only [q] using hq.deriv
   rw [hleftDeriv] at hmixed
   exact hmixed.trans (f.deriv_mvfderiv_conjugationGenerator_mulInvariantExp X Y)
+
+/-- **Differentiating an intertwiner of two one-parameter adjoint actions.** If a linear map
+`L : 𝔤 → 𝔥` satisfies `L (Ad(exp (t X)) Y) = Ad(exp (t X')) (L Y)` for all `t`, then
+`L [X, Y] = [X', L Y]`. -/
+theorem apply_lie_eq_lie_of_apply_adjoint_mulInvariantExp {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] {H' : Type*} [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} {K : Type*} [TopologicalSpace K] [ChartedSpace H' K] [Group K]
+    [LieGroup J ∞ K] (L : E →L[ℝ] E') (X Y : GroupLieAlgebra I G) (X' : GroupLieAlgebra J K)
+    (hL : letI : T2Space G := I.t2Space_of_lieGroup ∞
+      letI : T2Space K := J.t2Space_of_lieGroup ∞
+      ∀ t : ℝ, L (adjointContinuousLinearMap (I := I) (mulInvariantExp (I := I) (t • X)) Y) =
+        adjointContinuousLinearMap (I := J) (mulInvariantExp (I := J) (t • X')) (L Y)) :
+    L (⁅X, Y⁆ : GroupLieAlgebra I G) =
+      (⁅X', (L Y : GroupLieAlgebra J K)⁆ : GroupLieAlgebra J K) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : T2Space K := J.t2Space_of_lieGroup ∞
+  have h₁ := L.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
+    (hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := I) X Y)
+  have h₂ := hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := J) X' (L Y)
+  refine h₁.unique (h₂.congr_of_eventuallyEq (.of_forall fun t ↦ ?_))
+  exact (congrArg L (tangentAd_apply _ _)).trans ((hL t).trans (tangentAd_apply _ _).symm)
 
 /-- The derivative at `1` of `g ↦ tangentAd g Y`, in the direction `X`, is the Lie-algebra
 adjoint `LieAlgebra.ad ℝ _ X Y`.
