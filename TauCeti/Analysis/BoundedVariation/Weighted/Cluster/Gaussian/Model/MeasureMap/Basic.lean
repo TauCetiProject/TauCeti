@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.CellMeasure
 import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Density
 
@@ -23,7 +24,8 @@ This file proves the elementary half of Milman–Neeman's Lemma 2.1:
 * every coordinate of `Ψ(x)` is positive, since each cell is a nonempty open set and `γ` has full
   support (`TauCeti.modelMeasureMap_pos`), and for `0 < q` the coordinates add up to `1`, since
   the cells cover the space up to a null set (`TauCeti.sum_modelMeasureMap`): `Ψ` takes values
-  in the open simplex;
+  in the open simplex. At the apex `0` all coordinates are `1/q`
+  (`TauCeti.modelMeasureMap_zero_apply`);
 * `Ψ` is injective (`TauCeti.modelMeasureMap_injective`). Given `y ≠ x`, take `i` maximizing the
   coordinate `(y - x)_i`. Then `y + Ω^m_i ⊆ x + Ω^m_i`
   (`TauCeti.translatedModelCell_subset_of_forall_le`), and the difference contains a nonempty open
@@ -83,6 +85,14 @@ theorem sum_modelMeasureMap {q : ℕ} (hq : 0 < q) (x : simplexTangent (Fin q)) 
     measure_univ] at h
   simp only [modelMeasureMap_apply]
   rw [← ENNReal.toReal_sum fun i _ => measure_ne_top _ _, h, ENNReal.toReal_one]
+
+/-- **The symmetric point**: `Ψ(0) = (1/q, …, 1/q)`. -/
+theorem modelMeasureMap_zero_apply {q : ℕ} (i : Fin q) : modelMeasureMap q 0 i = 1 / q := by
+  obtain rfl | hq := (Nat.one_le_iff_ne_zero.2 i.pos.ne').eq_or_lt
+  · simpa [Subsingleton.elim i 0, -modelMeasureMap_apply] using sum_modelMeasureMap one_pos 0
+  rw [modelMeasureMap_apply, translatedModelCell_zero, ← withDensity_exp_neg_gaussianWeight,
+    ← weightedMeasure_def, weightedMeasure_modelCell hq]
+  simp
 
 /-- **The measure map decreases strictly in the maximal direction.** If `y ≠ x` and the `i`-th
 coordinate of `y - x` is maximal, then `Ψ_i(y) < Ψ_i(x)`: the cell `y + Ω^m_i` lies in
