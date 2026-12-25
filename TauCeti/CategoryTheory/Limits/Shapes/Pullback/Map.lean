@@ -20,7 +20,9 @@ changes along `f : S' ⟶ S`. Then the fibre product `X' ×_{S'} Y'` is the base
 (`CategoryTheory.IsPullback.pullback_map`). In other words, base change preserves fibre
 products over the base. The first step needs only `Y' ⟶ S'` to be a base change: for any
 `X' ⟶ X` over `f`, `X' ×_{S'} Y'` is the base change of the first projection `X ×_S Y ⟶ X` along
-`X' ⟶ X` (`CategoryTheory.IsPullback.pullback_map_fst`). The canonical comparison isomorphism
+`X' ⟶ X` (`CategoryTheory.IsPullback.pullback_map_fst`). Likewise a morphism `X' ⟶ Y'` over `S'`
+lying over a morphism `X ⟶ Y` over `S` is its base change
+(`CategoryTheory.IsPullback.of_bot_of_comp_eq`). The canonical comparison isomorphism
 `CategoryTheory.Limits.pullbackBaseChangeIso` has explicit projection formulas and is natural
 in both objects over the base.
 
@@ -94,6 +96,15 @@ theorem pullback_map [HasPullback pX pY] [HasPullback pX' pY']
     IsPullback (pullback.fst pX' pY' ≫ pX')
       (pullback.map pX' pY' pX pY iX iY f hX.w hY.w) f (pullback.fst pX pY ≫ pX) :=
   ((pullback_map_fst hX.w hY).paste_vert hX.flip).flip
+
+/-- **Base change of a morphism over the base.** Let `X' ⟶ S'` and `Y' ⟶ S'` be the base changes
+of `X ⟶ S` and `Y ⟶ S` along `f : S' ⟶ S`. A morphism `φ' : X' ⟶ Y'` over `S'` lying over a
+morphism `φ : X ⟶ Y` over `S` is the base change of `φ`. Mathlib's `IsPullback.of_bot'` is the
+case where `φ'` is the morphism `IsPullback.lift` induced by `φ`. -/
+theorem of_bot_of_comp_eq {φ : X ⟶ Y} {φ' : X' ⟶ Y'} (hX : IsPullback iX pX' pX f)
+    (hY : IsPullback iY pY' pY f) (hφ : φ ≫ pY = pX) (h₁ : φ' ≫ iY = iX ≫ φ)
+    (h₂ : φ' ≫ pY' = pX') : IsPullback iX φ' φ iY :=
+  .of_bot (by rwa [h₂, hφ]) h₁.symm hY
 
 section Interchange
 

@@ -62,8 +62,10 @@ theorem hasNewtonSlopes_tensorObj (hπ : π ≠ 0) (hσπ : σ π = π)
 
 /-- **Dual slopes are negatives.** Let `π ≠ 0`. If `D` has slopes `s`, then the dual isocrystal
 has the slopes `-s i`, with multiplicity. -/
-theorem hasNewtonSlopes_dual [Finite ι] (hπ : π ≠ 0) (hs : D.frobenius.HasNewtonSlopes π s) :
-    D.dual.frobenius.HasNewtonSlopes π (fun i => -s i) :=
-  hs.dual hπ D.dualFrobenius_apply_frobenius
+theorem hasNewtonSlopes_dual (hπ : π ≠ 0) (hs : D.frobenius.HasNewtonSlopes π s) :
+    D.dual.frobenius.HasNewtonSlopes π (fun i => -s i) := by
+  obtain ⟨e, -⟩ := LinearMap.hasNewtonSlopes_iff.1 hs
+  have : Finite ι := Module.Finite.finite_basis e
+  exact hs.dual hπ D.dualFrobenius_apply_frobenius
 
 end TauCeti.FiniteIsocrystal
