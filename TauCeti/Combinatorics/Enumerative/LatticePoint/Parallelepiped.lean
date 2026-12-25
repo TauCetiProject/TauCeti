@@ -16,6 +16,7 @@ import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Data.Pi.Interval
 import Mathlib.Data.Rat.Floor
 import Mathlib.Tactic.Linarith
+import TauCeti.Data.Rat.NumDenDvd
 
 /-!
 # Lattice points of simplicial cones and half-open parallelepipeds
@@ -27,12 +28,14 @@ coordinates are natural numbers. If the `αₖ` are linearly independent, these 
 of the simplicial cone spanned by the `αₖ`, and the *interior* `M⁺(α)`, where all `bₖ` are positive,
 consists of the lattice points of its relative interior.
 
-Splitting each coefficient into an integer and a fractional part shows that `M(α)` is tiled by
-translates of the half-open parallelepiped `D(α)`, where `0 ≤ bₖ < 1`, and `M⁺(α)` by translates of
-the opposite one `D⁺(α)`, where `0 < bₖ ≤ 1`. Both parallelepipeds are finite, so the generating
-functions of `M(α)` and `M⁺(α)` are polynomials divided by `∏ₖ (1 - x^(αₖ))`. The map
-`β ↦ ∑ₖ αₖ - β` exchanges `D(α)` and `D⁺(α)`; this symmetry is the source of the reciprocity
-between a rational cone and its interior.
+Splitting each coefficient into an integer and a fractional part shows that `M(α)` is covered by the
+translates of the half-open parallelepiped `D(α)`, where `0 ≤ bₖ < 1`, by natural combinations of
+the `αₖ`, and `M⁺(α)` by those of the opposite one `D⁺(α)`, where `0 < bₖ ≤ 1`. If the `αₖ` are
+linearly independent, the translates are disjoint, so they tile `M(α)` and `M⁺(α)`. Both
+parallelepipeds are finite, so in that case the generating functions of `M(α)` and `M⁺(α)` are
+polynomials divided by `∏ₖ (1 - x^(αₖ))`. For any finite family, the map `β ↦ ∑ₖ αₖ - β` exchanges
+`D(α)` and `D⁺(α)`; this symmetry is the source of the reciprocity between a rational cone and its
+interior.
 
 All four sets are instances of `TauCeti.ratCombinations I α`, the vectors of natural numbers that
 are combinations of `α` with rational coefficients in the set `I`, for `I` one of `[0, ∞)`,
@@ -51,9 +54,9 @@ are combinations of `α` with rational coefficients in the set `I`, for `I` one 
   the parallelepipeds are finite.
 * `TauCeti.fundamentalParallelepipedBar_eq_image`: `D⁺(α) = ∑ₖ αₖ - D(α)`.
 * `TauCeti.bijOn_add_fundamentalParallelepiped`,
-  `TauCeti.bijOn_add_fundamentalParallelepipedBar`: the tilings.
+  `TauCeti.bijOn_add_fundamentalParallelepipedBar`: the tilings, for a linearly independent family.
 * `TauCeti.genFun_simplicialMonoid_mul_prod`, `TauCeti.genFun_simplicialInterior_mul_prod`:
-  the generating functions, with denominators cleared.
+  the generating functions, with denominators cleared, for a linearly independent family.
 
 ## References
 
@@ -122,7 +125,7 @@ theorem image_sum_sub_ratCombinations (hI : I ⊆ Set.Icc 0 1) (α : κ → ι �
   · intro γ hγ
     have hJ : (1 - ·) ⁻¹' I ⊆ Set.Iic (1 : ℚ) := fun x hx => by
       simpa using (hI hx).1
-    refine ⟨∑ k, α k - γ, ?_, 
+    refine ⟨∑ k, α k - γ, ?_,
       funext fun i => tsub_tsub_cancel_of_le (le_sum_of_mem_ratCombinations hJ hγ i)⟩
     simpa [Set.preimage_preimage] using key hJ hγ
 
@@ -178,26 +181,14 @@ natural combination `∑ₖ cₖ αₖ` with all `cₖ / n` in `I`. -/
 theorem mem_ratCombinations_iff_exists_nsmul (hI : I ⊆ Set.Ici 0) :
     γ ∈ ratCombinations I α ↔
       ∃ n : ℕ, 0 < n ∧ ∃ c : κ → ℕ, (∀ k, (c k / n : ℚ) ∈ I) ∧ n • γ = ∑ k, c k • α k := by
-  classical
   constructor
   · rintro ⟨b, hb, hγ⟩
-    have hn : 0 < ∏ k, (b k).den := prod_pos fun k _ => (b k).den_pos
-    have hc (k : κ) : (((b k).num.toNat * ∏ j ∈ univ.erase k, (b j).den : ℕ) : ℚ) =
-        b k * (∏ j, (b j).den : ℕ) := by
-      rw [← mul_prod_erase univ _ (mem_univ k), Nat.cast_mul, Nat.cast_mul, ← mul_assoc,
-        Rat.mul_den_eq_num]
-      congr 1
-      exact_mod_cast Int.toNat_of_nonneg (Rat.num_nonneg.2 (hI (hb k)))
-    refine ⟨_, hn, fun k => (b k).num.toNat * ∏ j ∈ univ.erase k, (b j).den, fun k => ?_,
-      funext fun i => ?_⟩
-    · rw [hc, mul_div_cancel_right₀ _ (by exact_mod_cast hn.ne')]
+    obtain ⟨n, c, hn, hc⟩ := exists_nat_mul_eq_natCast univ fun k _ => hI (hb k)
+    refine ⟨n, hn, c, fun k => ?_, funext fun i => ?_⟩
+    · rw [← hc k (mem_univ k), mul_div_cancel_left₀ _ (by exact_mod_cast hn.ne')]
       exact hb k
-    · have : (((∏ k, (b k).den) * γ i : ℕ) : ℚ) =
-          ((∑ k, ((b k).num.toNat * ∏ j ∈ univ.erase k, (b j).den) * α k i : ℕ) : ℚ) := by
-        rw [Nat.cast_mul, hγ, Nat.cast_sum, mul_sum]
-        refine sum_congr rfl fun k _ => ?_
-        rw [Nat.cast_mul, hc]
-        ring
+    · have : ((n * γ i : ℕ) : ℚ) = ((∑ k, c k * α k i : ℕ) : ℚ) := by
+        simp only [Nat.cast_mul, hγ, Nat.cast_sum, mul_sum, ← hc _ (mem_univ _), mul_assoc]
       simpa using Nat.cast_injective this
   · rintro ⟨n, hn, c, hc, hγ⟩
     refine ⟨fun k => c k / n, hc, fun i => ?_⟩
@@ -218,6 +209,12 @@ def simplicialMonoid (α : κ → ι → ℕ) : AddSubmonoid (ι → ℕ) :=
 that is a natural combination of the family with all coefficients positive. -/
 def simplicialInterior (α : κ → ι → ℕ) : Set (ι → ℕ) :=
   {γ | ∃ n : ℕ, 0 < n ∧ ∃ c : κ → ℕ, (∀ k, 0 < c k) ∧ n • γ = ∑ k, c k • α k}
+
+omit [Fintype κ] in
+/-- The simplicial monoid is the saturation of the additive submonoid generated by the family. -/
+theorem simplicialMonoid_eq_nsmulSaturation (α : κ → ι → ℕ) :
+    simplicialMonoid α = (AddSubmonoid.closure (Set.range α)).nsmulSaturation :=
+  (rfl)
 
 theorem mem_simplicialMonoid :
     γ ∈ simplicialMonoid α ↔ ∃ n : ℕ, 0 < n ∧ ∃ c : κ → ℕ, n • γ = ∑ k, c k • α k := by
@@ -261,6 +258,13 @@ theorem nsmulSaturated_simplicialMonoid (α : κ → ι → ℕ) :
     (simplicialMonoid α).NSMulSaturated :=
   AddSubmonoid.nsmulSaturated_nsmulSaturation
 
+omit [Fintype κ] in
+/-- The simplicial monoid is the least saturated additive submonoid containing the family. -/
+theorem simplicialMonoid_le_iff {S : AddSubmonoid (ι → ℕ)} (hS : S.NSMulSaturated) :
+    simplicialMonoid α ≤ S ↔ ∀ k, α k ∈ S := by
+  simp only [simplicialMonoid, AddSubmonoid.nsmulSaturation_le_iff_le hS, AddSubmonoid.closure_le,
+    Set.range_subset_iff, SetLike.mem_coe]
+
 /-! ### Half-open parallelepipeds -/
 
 /-- The half-open parallelepiped `D(α)` of a finite family of vectors: the vectors of natural
@@ -273,6 +277,17 @@ natural numbers `∑ₖ bₖ αₖ` with rational coefficients `0 < bₖ ≤ 1`.
 def fundamentalParallelepipedBar (α : κ → ι → ℕ) : Set (ι → ℕ) :=
   ratCombinations (Set.Ioc 0 1) α
 
+/-- The half-open parallelepiped consists of the combinations with coefficients in `[0, 1)`. -/
+theorem fundamentalParallelepiped_eq_ratCombinations (α : κ → ι → ℕ) :
+    fundamentalParallelepiped α = ratCombinations (Set.Ico 0 1) α :=
+  (rfl)
+
+/-- The opposite half-open parallelepiped consists of the combinations with coefficients in
+`(0, 1]`. -/
+theorem fundamentalParallelepipedBar_eq_ratCombinations (α : κ → ι → ℕ) :
+    fundamentalParallelepipedBar α = ratCombinations (Set.Ioc 0 1) α :=
+  (rfl)
+
 theorem mem_fundamentalParallelepiped :
     γ ∈ fundamentalParallelepiped α ↔
       ∃ b : κ → ℚ, (∀ k, 0 ≤ b k ∧ b k < 1) ∧ ∀ i, (γ i : ℚ) = ∑ k, b k * α k i :=
@@ -282,6 +297,18 @@ theorem mem_fundamentalParallelepipedBar :
     γ ∈ fundamentalParallelepipedBar α ↔
       ∃ b : κ → ℚ, (∀ k, 0 < b k ∧ b k ≤ 1) ∧ ∀ i, (γ i : ℚ) = ∑ k, b k * α k i :=
   Iff.rfl
+
+/-- The half-open parallelepiped is contained in the simplicial monoid. -/
+theorem fundamentalParallelepiped_subset (α : κ → ι → ℕ) :
+    fundamentalParallelepiped α ⊆ simplicialMonoid α := by
+  rw [coe_simplicialMonoid]
+  exact ratCombinations_mono Set.Ico_subset_Ici_self
+
+/-- The opposite half-open parallelepiped is contained in the interior of the simplicial monoid. -/
+theorem fundamentalParallelepipedBar_subset (α : κ → ι → ℕ) :
+    fundamentalParallelepipedBar α ⊆ simplicialInterior α := by
+  rw [simplicialInterior_eq_ratCombinations]
+  exact ratCombinations_mono Set.Ioc_subset_Ioi_self
 
 @[simp]
 theorem zero_mem_fundamentalParallelepiped (α : κ → ι → ℕ) :

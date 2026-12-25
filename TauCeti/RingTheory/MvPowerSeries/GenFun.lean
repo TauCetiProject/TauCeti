@@ -30,6 +30,7 @@ vectors `α k`, with all the resulting vectors different, divides its generating
 ## Main results
 
 * `MvPowerSeries.coeff_genFun`: its coefficients.
+* `MvPowerSeries.genFun_injective`: for finitely many variables, it determines the set.
 * `MvPowerSeries.genFun_coe_finset`: for a finite set it is a sum of monomials.
 * `MvPowerSeries.genFun_union`: the generating function of a disjoint union.
 * `MvPowerSeries.genFun_add`: the generating function of a set of sums `a + b`.
@@ -69,6 +70,24 @@ theorem coeff_genFun (G : Set (σ → ℕ)) [DecidablePred (· ∈ G)] (d : σ �
   rw [coeff_apply, genFun]
   congr
 
+variable (R) in
+/-- **The generating function determines the set.** The number of variables must be finite, because
+the coefficients only see the finitely supported vectors. -/
+theorem genFun_injective [Finite σ] [Nontrivial R] :
+    Injective (genFun R : Set (σ → ℕ) → MvPowerSeries σ R) := by
+  classical
+  intro A B h
+  ext γ
+  have hγ := congrArg (coeff (Finsupp.equivFunOnFinite.symm γ)) h
+  simp only [coeff_genFun, Finsupp.coe_equivFunOnFinite_symm] at hγ
+  by_cases hA : γ ∈ A <;> by_cases hB : γ ∈ B <;> simp_all
+
+/-- Two sets have the same generating function exactly when they are equal. -/
+@[simp]
+theorem genFun_inj [Finite σ] [Nontrivial R] {A B : Set (σ → ℕ)} :
+    genFun R A = genFun R B ↔ A = B :=
+  (genFun_injective R).eq_iff
+
 @[simp]
 theorem genFun_empty : genFun R (∅ : Set (σ → ℕ)) = 0 := by
   classical
@@ -96,8 +115,8 @@ theorem genFun_coe_finset [Finite σ] (s : Finset (σ → ℕ)) :
     genFun R (s : Set (σ → ℕ)) = ∑ γ ∈ s, monomial (Finsupp.equivFunOnFinite.symm γ) 1 := by
   classical
   ext d
-  simp only [coeff_genFun, mem_coe, map_sum, coeff_monomial, Equiv.eq_symm_apply, sum_ite_eq]
-  rfl
+  have hd : Finsupp.equivFunOnFinite d = ⇑d := funext (Finsupp.equivFunOnFinite_apply d)
+  simp only [coeff_genFun, mem_coe, map_sum, coeff_monomial, Equiv.eq_symm_apply, hd, sum_ite_eq]
 
 /-- **The generating function of a set of sums**: if every element of `A + B` is a sum `a + b` in
 only one way, then its generating function is the product of those of `A` and `B`. -/
