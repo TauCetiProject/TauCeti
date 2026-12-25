@@ -45,20 +45,11 @@ theorem effResistance_levelNetwork_zero_corner {i j : Fin 3} (hij : i ≠ j) :
     (levelNetwork 0).effResistance ⟨corner i, corner_mem_vertices 0 i⟩
       ⟨corner j, corner_mem_vertices 0 j⟩ = 2 / 3 := by
   classical
-  -- The three corners are different: their first coordinates are `0`, `1` and `1/2`.
-  have hc : Function.Injective corner := fun k l h ↦ by
-    have h0 := congrArg (· 0) h
-    fin_cases k <;> fin_cases l <;> norm_num [corner_apply_zero] at h0 <;> rfl
-  -- The level-`0` network is the complete graph on the three corners with unit conductances.
-  have hN : levelNetwork 0 = (⊤ : SimpleGraph ↥(vertices 0)).unitNetwork := by
-    ext ⟨x, hx⟩ ⟨y, hy⟩
-    obtain ⟨k, rfl⟩ := mem_vertices_zero.1 hx
-    obtain ⟨l, rfl⟩ := mem_vertices_zero.1 hy
-    fin_cases k <;> fin_cases l <;> simp [Fin.exists_fin_succ]
   have hcard : Fintype.card ↥(vertices 0) = 3 := by
     rw [Fintype.card_coe, show vertices 0 = Finset.univ.image corner by ext; simp,
-      Finset.card_image_of_injective _ hc, Finset.card_univ, Fintype.card_fin]
-  rw [hN, SimpleGraph.effResistance_unitNetwork_top (by simpa using hc.ne hij), hcard]
+      Finset.card_image_of_injective _ corner_injective, Finset.card_univ, Fintype.card_fin]
+  rw [levelNetwork_zero,
+    SimpleGraph.effResistance_unitNetwork_top (by simpa using corner_injective.ne hij), hcard]
   norm_num
 
 end TauCeti.SierpinskiGasket
