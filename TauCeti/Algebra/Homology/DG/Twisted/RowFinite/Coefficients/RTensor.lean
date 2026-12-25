@@ -63,25 +63,14 @@ universe u uA
 
 section Grading
 
-variable {R M P N : Type u} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+variable {R M P N : Type u} [DecidableEq P] [CommRing R] [AddCommGroup M] [Module R M]
+  [AddCommGroup N]
   [Module R N] {ℳ : ℤ → Submodule R M} {ind : P → ℤ}
 
-variable (R M P N) in
-/-- The vector `x ↦ f x ⊗ y` of a coefficient vector `f` and an element `y` of `N`, as a linear
-equivalence. -/
-private def coeffTensorEquiv : (P →₀ M) ⊗[R] N ≃ₗ[R] P →₀ (M ⊗[R] N) :=
-  open scoped Classical in TensorProduct.finsuppLeft R R M N P
-
-private theorem coeffTensorEquiv_tmul_apply (f : P →₀ M) (y : N) (x : P) :
-    coeffTensorEquiv R M P N (f ⊗ₜ y) x = f x ⊗ₜ y := by
-  classical exact TensorProduct.finsuppLeft_apply_tmul_apply f y x
-
-private theorem coeffTensorEquiv_single_tmul (x : P) (α : M) (y : N) :
-    coeffTensorEquiv R M P N (Finsupp.single x α ⊗ₜ y) = Finsupp.single x (α ⊗ₜ y) := by
-  classical
-  ext z
-  rw [coeffTensorEquiv_tmul_apply, Finsupp.single_apply, Finsupp.single_apply]
-  split_ifs <;> simp
+private theorem finsuppLeft_single_tmul (x : P) (α : M) (y : N) :
+    TensorProduct.finsuppLeft R R M N P (Finsupp.single x α ⊗ₜ y) =
+      Finsupp.single x (α ⊗ₜ y) := by
+  rw [← LinearEquiv.eq_symm_apply, TensorProduct.finsuppLeft_symm_apply_single]
 
 /-- Elementary vectors with coefficients in `ℳ ⊗[R] N` are images of vectors with coefficients in
 `ℳ`. -/
@@ -89,15 +78,16 @@ private theorem single_mem_range_finsuppLeft {S : Submodule R (P →₀ M)} {x :
     (hS : ∀ α ∈ ℳ k, Finsupp.single x α ∈ S) {t : M ⊗[R] N}
     (ht : t ∈ DirectSum.decomposeTensor ℳ N k) :
     Finsupp.single x t ∈ LinearMap.range
-      ((coeffTensorEquiv R M P N).toLinearMap ∘ₗ S.subtype.rTensor N) := by
+      ((TensorProduct.finsuppLeft R R M N P).toLinearMap ∘ₗ S.subtype.rTensor N) := by
   refine DirectSum.decomposeTensor_le (C := (LinearMap.range
-    ((coeffTensorEquiv R M P N).toLinearMap ∘ₗ S.subtype.rTensor N)).comap (Finsupp.lsingle x))
+    ((TensorProduct.finsuppLeft R R M N P).toLinearMap ∘ₗ S.subtype.rTensor N)).comap
+      (Finsupp.lsingle x))
     (fun α hα y ↦ ?_) ht
-  exact ⟨⟨Finsupp.single x α, hS α hα⟩ ⊗ₜ y, coeffTensorEquiv_single_tmul x α y⟩
+  exact ⟨⟨Finsupp.single x α, hS α hα⟩ ⊗ₜ y, finsuppLeft_single_tmul x α y⟩
 
 private theorem rowFiniteTotalGrading_le_range (n : ℤ) :
     rowFiniteTotalGrading (DirectSum.decomposeTensor ℳ N) ind n ≤ LinearMap.range
-      ((coeffTensorEquiv R M P N).toLinearMap ∘ₗ
+      ((TensorProduct.finsuppLeft R R M N P).toLinearMap ∘ₗ
         (rowFiniteTotalGrading ℳ ind n).subtype.rTensor N) := by
   classical
   intro f hf
@@ -112,7 +102,7 @@ private theorem rowFiniteTotalGrading_le_range (n : ℤ) :
 
 private theorem rowFiniteIndexGrading_le_range (p n : ℤ) :
     rowFiniteIndexGrading (DirectSum.decomposeTensor ℳ N) ind p n ≤ LinearMap.range
-      ((coeffTensorEquiv R M P N).toLinearMap ∘ₗ
+      ((TensorProduct.finsuppLeft R R M N P).toLinearMap ∘ₗ
         (rowFiniteIndexGrading ℳ ind p n).subtype.rTensor N) := by
   classical
   intro f hf
@@ -126,6 +116,7 @@ private theorem rowFiniteIndexGrading_le_range (p n : ℤ) :
     · exact h ▸ hα
     · exact zero_mem _
 
+omit [DecidableEq P] in
 private theorem injective_rTensor_subtype_rowFiniteIndexGrading [DirectSum.Decomposition ℳ]
     (p n : ℤ) : Function.Injective ((rowFiniteIndexGrading ℳ ind p n).subtype.rTensor N) := by
   obtain ⟨r, hr⟩ := exists_comp_subtype_rowFiniteIndexGrading_eq_id ℳ ind p n
@@ -133,22 +124,22 @@ private theorem injective_rTensor_subtype_rowFiniteIndexGrading [DirectSum.Decom
   rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hr, LinearMap.rTensor_id,
     LinearMap.id_apply]
 
-private theorem coeffTensorEquiv_tmul_mem_rowFiniteTotalGrading {n : ℤ} {f : P →₀ M}
+private theorem finsuppLeft_tmul_mem_rowFiniteTotalGrading {n : ℤ} {f : P →₀ M}
     (hf : f ∈ rowFiniteTotalGrading ℳ ind n) (y : N) :
-    coeffTensorEquiv R M P N (f ⊗ₜ y) ∈
+    TensorProduct.finsuppLeft R R M N P (f ⊗ₜ y) ∈
       rowFiniteTotalGrading (DirectSum.decomposeTensor ℳ N) ind n :=
   (mem_rowFiniteTotalGrading_iff _ _).2 fun x ↦ by
-    rw [coeffTensorEquiv_tmul_apply]
+    rw [TensorProduct.finsuppLeft_apply_tmul_apply]
     exact DirectSum.tmul_mem_decomposeTensor ((mem_rowFiniteTotalGrading_iff _ _).1 hf x) y
 
-private theorem coeffTensorEquiv_tmul_mem_rowFiniteIndexGrading {p n : ℤ} {f : P →₀ M}
+private theorem finsuppLeft_tmul_mem_rowFiniteIndexGrading {p n : ℤ} {f : P →₀ M}
     (hf : f ∈ rowFiniteIndexGrading ℳ ind p n) (y : N) :
-    coeffTensorEquiv R M P N (f ⊗ₜ y) ∈
+    TensorProduct.finsuppLeft R R M N P (f ⊗ₜ y) ∈
       rowFiniteIndexGrading (DirectSum.decomposeTensor ℳ N) ind p n :=
   mem_rowFiniteIndexGrading_iff.2 ⟨fun x hx ↦ by
-    rw [coeffTensorEquiv_tmul_apply, (mem_rowFiniteIndexGrading_iff.1 hf).1 x hx,
+    rw [TensorProduct.finsuppLeft_apply_tmul_apply, (mem_rowFiniteIndexGrading_iff.1 hf).1 x hx,
       TensorProduct.zero_tmul], fun x ↦ by
-    rw [coeffTensorEquiv_tmul_apply]
+    rw [TensorProduct.finsuppLeft_apply_tmul_apply]
     exact DirectSum.tmul_mem_decomposeTensor ((mem_rowFiniteIndexGrading_iff.1 hf).2 x) y⟩
 
 end Grading
@@ -164,26 +155,23 @@ namespace RowFiniteTwistingCocycle
 
 variable (m : RowFiniteTwistingCocycle 𝒜 dA P ind) (hM : IsDGRightModule hA ℳ dM)
 
-private theorem coefficientDifferential_coeffTensorEquiv_tmul {N : Type u} [AddCommGroup N]
+private theorem coefficientDifferential_finsuppLeft_tmul [DecidableEq P] {N : Type u}
+    [AddCommGroup N]
     [Module R N] (f : P →₀ M) (y : N) :
-    m.coefficientDifferential (hM.rTensor N) (coeffTensorEquiv R M P N (f ⊗ₜ y)) =
-      coeffTensorEquiv R M P N (m.coefficientDifferential hM f ⊗ₜ y) := by
-  classical
-  induction f using Finsupp.induction_linear with
-  | zero => simp
-  | add f g hf hg => simp only [TensorProduct.add_tmul, map_add, hf, hg]
-  | single x α =>
-    induction α using DirectSum.Decomposition.inductionOn ℳ with
-    | zero => simp
-    | add α β hα hβ => simp only [Finsupp.single_add, TensorProduct.add_tmul, map_add, hα, hβ]
-    | @homogeneous q α =>
-      rw [coeffTensorEquiv_single_tmul,
-        m.coefficientDifferential_single _ x (DirectSum.tmul_mem_decomposeTensor α.property y),
-        m.coefficientDifferential_single hM x α.property, TensorProduct.add_tmul, map_add,
-        LinearMap.rTensor_tmul, coeffTensorEquiv_single_tmul, Units.smul_def, Units.smul_def,
-        ← TensorProduct.smul_tmul', map_zsmul, Finsupp.sum, Finsupp.sum, TensorProduct.sum_tmul,
-        map_sum]
-      simp only [coeffTensorEquiv_single_tmul, TensorProduct.smul_tmul']
+    m.coefficientDifferential (hM.rTensor N) (TensorProduct.finsuppLeft R R M N P (f ⊗ₜ y)) =
+      TensorProduct.finsuppLeft R R M N P (m.coefficientDifferential hM f ⊗ₜ y) := by
+  let ι : DGRightModuleHom hM (hM.rTensor N) :=
+    { toLinearMap := (TensorProduct.AlgebraTensorModule.mk R Aᵐᵒᵖ M N).flip y
+      map_mem' := fun hx ↦ DirectSum.tmul_mem_decomposeTensor hx y
+      map_d' := fun x ↦ LinearMap.rTensor_tmul N dM y x }
+  have hι (g : P →₀ M) :
+      TensorProduct.finsuppLeft R R M N P (g ⊗ₜ y) =
+        Finsupp.mapRange.linearMap (ι.toLinearMap.restrictScalars R) g := by
+    ext x
+    rw [TensorProduct.finsuppLeft_apply_tmul_apply]
+    rfl
+  rw [hι, hι]
+  exact m.coefficientDifferential_mapRange hM (hM.rTensor N) ι f
 
 section Iso
 
@@ -191,16 +179,18 @@ variable (N : ModuleCat.{u} R)
 
 private def coefficientTensorHom :
     ((tensorRight N).mapHomologicalComplex (.up ℤ)).obj (m.coefficientCochainComplex hM) ⟶
-      m.coefficientCochainComplex (hM.rTensor N) :=
-  gradedCochainComplexTensorHom (coeffTensorEquiv R M P N).toLinearMap
-    (fun _ _ hf y ↦ coeffTensorEquiv_tmul_mem_rowFiniteTotalGrading hf y)
-    fun _ f _ y ↦ (m.coefficientDifferential_coeffTensorEquiv_tmul hM f y).symm
+      m.coefficientCochainComplex (hM.rTensor N) := by
+  classical
+  exact gradedCochainComplexTensorHom (TensorProduct.finsuppLeft R R M N P).toLinearMap
+      (fun _ _ hf y ↦ finsuppLeft_tmul_mem_rowFiniteTotalGrading hf y)
+      fun _ f _ y ↦ (m.coefficientDifferential_finsuppLeft_tmul hM f y).symm
 
-private instance : IsIso (m.coefficientTensorHom hM N) :=
-  isIso_gradedCochainComplexTensorHom
-    (fun n ↦ (coeffTensorEquiv R M P N).injective.comp
-      (DirectSum.subtype_rTensor_injective (rowFiniteTotalGrading ℳ ind) N n))
-    rowFiniteTotalGrading_le_range
+private instance : IsIso (m.coefficientTensorHom hM N) := by
+  classical
+  exact isIso_gradedCochainComplexTensorHom
+      (fun n ↦ (TensorProduct.finsuppLeft R R M N P).injective.comp
+        (DirectSum.subtype_rTensor_injective (rowFiniteTotalGrading ℳ ind) N n))
+      rowFiniteTotalGrading_le_range
 
 /-- **The twisted complex with coefficients in `ℳ ⊗[R] N`** is the termwise tensor product with `N`
 of the twisted complex with coefficients in the DG right module `ℳ`: the coefficient vector `f` of
@@ -217,28 +207,31 @@ theorem coefficientCochainComplexXEquiv_rTensorIso_hom_f_tmul_apply (n : ℤ)
     (m.coefficientCochainComplexXEquiv (hM.rTensor N) n
       (((m.coefficientCochainComplexRTensorIso hM N).hom.f n).hom (f ⊗ₜ[R] y)) :
         P →₀ M ⊗[R] N) x =
-      (m.coefficientCochainComplexXEquiv hM n f : P →₀ M) x ⊗ₜ y :=
-  (congrArg (fun g : P →₀ M ⊗[R] N ↦ g x)
-    (gradedCochainComplexXEquiv_gradedCochainComplexTensorHom_f_tmul
-      (hφ := fun _ _ hf y ↦ coeffTensorEquiv_tmul_mem_rowFiniteTotalGrading hf y)
-      (hd := fun _ f _ y ↦ (m.coefficientDifferential_coeffTensorEquiv_tmul hM f y).symm)
-      n f y)).trans
-      (coeffTensorEquiv_tmul_apply _ y x)
+      (m.coefficientCochainComplexXEquiv hM n f : P →₀ M) x ⊗ₜ y := by
+  classical
+  exact (congrArg (fun g : P →₀ M ⊗[R] N ↦ g x)
+      (gradedCochainComplexXEquiv_gradedCochainComplexTensorHom_f_tmul
+        (hφ := fun _ _ hf y ↦ finsuppLeft_tmul_mem_rowFiniteTotalGrading hf y)
+        (hd := fun _ f _ y ↦ (m.coefficientDifferential_finsuppLeft_tmul hM f y).symm)
+        n f y)).trans
+        (TensorProduct.finsuppLeft_apply_tmul_apply _ y x)
 
 variable (hm : ∀ x y, ind x ≤ ind y → m.m x y = 0)
 
 private def indexTensorHom (p : ℤ) :
     ((tensorRight N).mapHomologicalComplex (.up ℤ)).obj (m.indexCochainComplex hM hm p) ⟶
-      m.indexCochainComplex (hM.rTensor N) hm p :=
-  gradedCochainComplexTensorHom (coeffTensorEquiv R M P N).toLinearMap
-    (fun _ _ hf y ↦ coeffTensorEquiv_tmul_mem_rowFiniteIndexGrading hf y)
-    fun _ f _ y ↦ (m.coefficientDifferential_coeffTensorEquiv_tmul hM f y).symm
+      m.indexCochainComplex (hM.rTensor N) hm p := by
+  classical
+  exact gradedCochainComplexTensorHom (TensorProduct.finsuppLeft R R M N P).toLinearMap
+      (fun _ _ hf y ↦ finsuppLeft_tmul_mem_rowFiniteIndexGrading hf y)
+      fun _ f _ y ↦ (m.coefficientDifferential_finsuppLeft_tmul hM f y).symm
 
-private instance (p : ℤ) : IsIso (m.indexTensorHom hM N hm p) :=
-  isIso_gradedCochainComplexTensorHom
-    (fun n ↦ (coeffTensorEquiv R M P N).injective.comp
-      (injective_rTensor_subtype_rowFiniteIndexGrading p n))
-    (rowFiniteIndexGrading_le_range p)
+private instance (p : ℤ) : IsIso (m.indexTensorHom hM N hm p) := by
+  classical
+  exact isIso_gradedCochainComplexTensorHom
+      (fun n ↦ (TensorProduct.finsuppLeft R R M N P).injective.comp
+        (injective_rTensor_subtype_rowFiniteIndexGrading p n))
+      (rowFiniteIndexGrading_le_range p)
 
 /-- **The index filtration of the twisted complex with coefficients in `ℳ ⊗[R] N`**: its stage `F_p`
 is the termwise tensor product with `N` of the stage `F_p` for the coefficients `ℳ`. -/
@@ -254,13 +247,14 @@ theorem indexCochainComplexXEquiv_rTensorIso_hom_f_tmul_apply (p n : ℤ)
     (m.indexCochainComplexXEquiv (hM.rTensor N) hm p n
       (((m.indexCochainComplexRTensorIso hM N hm p).hom.f n).hom (f ⊗ₜ[R] y)) :
         P →₀ M ⊗[R] N) x =
-      (m.indexCochainComplexXEquiv hM hm p n f : P →₀ M) x ⊗ₜ y :=
-  (congrArg (fun g : P →₀ M ⊗[R] N ↦ g x)
-    (gradedCochainComplexXEquiv_gradedCochainComplexTensorHom_f_tmul
-      (hφ := fun _ _ hf y ↦ coeffTensorEquiv_tmul_mem_rowFiniteIndexGrading hf y)
-      (hd := fun _ f _ y ↦ (m.coefficientDifferential_coeffTensorEquiv_tmul hM f y).symm)
-      n f y)).trans
-      (coeffTensorEquiv_tmul_apply _ y x)
+      (m.indexCochainComplexXEquiv hM hm p n f : P →₀ M) x ⊗ₜ y := by
+  classical
+  exact (congrArg (fun g : P →₀ M ⊗[R] N ↦ g x)
+      (gradedCochainComplexXEquiv_gradedCochainComplexTensorHom_f_tmul
+        (hφ := fun _ _ hf y ↦ finsuppLeft_tmul_mem_rowFiniteIndexGrading hf y)
+        (hd := fun _ f _ y ↦ (m.coefficientDifferential_finsuppLeft_tmul hM f y).symm)
+        n f y)).trans
+        (TensorProduct.finsuppLeft_apply_tmul_apply _ y x)
 
 /-- The identifications of the twisted complex with coefficients in `ℳ ⊗[R] N` and of the stages of
 its index filtration are compatible with the inclusions of the stages. -/

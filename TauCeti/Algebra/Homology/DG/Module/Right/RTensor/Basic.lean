@@ -31,6 +31,8 @@ The construction is functorial in both variables: a morphism `f` of DG right mod
 
 ## Main results
 
+* `TauCeti.isHomogeneous_map_decomposeTensor`: the tensor product of a homogeneous linear map with
+  a linear map of coefficient modules is homogeneous.
 * `TauCeti.IsDGRightModule.rTensor`: `(M ⊗[R] N, dM ⊗ id)` is a DG right module.
 * `TauCeti.DGRightModuleHom.rTensorMap_id`, `TauCeti.DGRightModuleHom.rTensorMap_comp`: the
   construction `f ⊗ ψ` is functorial.
@@ -49,6 +51,19 @@ namespace TauCeti
 
 universe uR uA uM uN
 
+/-- If `g` is homogeneous of degree `n`, so is `g ⊗ ψ` for the gradings by the degree of the first
+factor. -/
+theorem isHomogeneous_map_decomposeTensor {R M M' N N' : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup M'] [Module R M'] [AddCommGroup N] [Module R N] [AddCommGroup N']
+    [Module R N'] {ℳ : ℤ → Submodule R M} {ℳ' : ℤ → Submodule R M'} {g : M →ₗ[R] M'} {n : ℤ}
+    (hg : LinearMap.IsHomogeneous g ℳ ℳ' n) (ψ : N →ₗ[R] N') :
+    LinearMap.IsHomogeneous (TensorProduct.map g ψ) (DirectSum.decomposeTensor ℳ N)
+      (DirectSum.decomposeTensor ℳ' N') n :=
+  LinearMap.isHomogeneous_def.mpr fun q _ hz ↦
+    DirectSum.decomposeTensor_le
+      (C := (DirectSum.decomposeTensor ℳ' N' (q + n)).comap (TensorProduct.map g ψ))
+      (fun _ hx _ ↦ DirectSum.tmul_mem_decomposeTensor (hg.map_mem hx) _) hz
+
 section DGModule
 
 variable {R : Type uR} {A : Type uA} {M : Type uM} [CommRing R] [Ring A] [Algebra R A]
@@ -63,10 +78,8 @@ a DG right module over `(𝒜, d)` and `N` is an `R`-module, then `M ⊗[R] N`, 
 the first factor, with the differential `dM ⊗ id`, is a DG right module over `(𝒜, d)`. -/
 theorem IsDGRightModule.rTensor (hM : IsDGRightModule h ℳ dM) :
     IsDGRightModule h (DirectSum.decomposeTensor ℳ N) (dM.rTensor N) where
-  isHomogeneous := LinearMap.isHomogeneous_def.mpr fun q z hz ↦ by
-    refine DirectSum.decomposeTensor_le
-      (C := (DirectSum.decomposeTensor ℳ N (q + 1)).comap (dM.rTensor N)) (fun x hx y ↦ ?_) hz
-    exact DirectSum.tmul_mem_decomposeTensor (hM.isHomogeneous.map_mem hx) y
+  isHomogeneous :=
+    isHomogeneous_map_decomposeTensor hM.isHomogeneous (LinearMap.id : N →ₗ[R] N)
   sq_zero z := by
     have hd : dM ∘ₗ dM = 0 := LinearMap.ext hM.sq_zero
     rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hd, LinearMap.rTensor_zero,
@@ -95,13 +108,18 @@ noncomputable def rTensorMap (f : DGRightModuleHom hM hM') (ψ : N →ₗ[R] N')
     DGRightModuleHom (hM.rTensor N) (hM'.rTensor N') where
   toLinearMap := TensorProduct.AlgebraTensorModule.map f.toLinearMap ψ
   map_mem' {q z} hz := by
-    refine DirectSum.decomposeTensor_le (C := (DirectSum.decomposeTensor ℳ' N' q).comap
-      (TensorProduct.map (f.toLinearMap.restrictScalars R) ψ)) (fun x hx y ↦ ?_) hz
-    exact DirectSum.tmul_mem_decomposeTensor (f.map_mem' hx) _
+    have hz' := (isHomogeneous_map_decomposeTensor f.isHomogeneous ψ).map_mem hz
+    rw [add_zero] at hz'
+    exact hz'
   map_d' z := by
     induction z using TensorProduct.inductionOn with
     | tmul x y => simp
     | add z w hz hw => simp only [map_add, hz, hw]
+
+@[simp]
+theorem rTensorMap_toLinearMap (f : DGRightModuleHom hM hM') (ψ : N →ₗ[R] N') :
+    (f.rTensorMap ψ).toLinearMap = TensorProduct.AlgebraTensorModule.map f.toLinearMap ψ :=
+  (rfl)
 
 @[simp]
 theorem rTensorMap_tmul (f : DGRightModuleHom hM hM') (ψ : N →ₗ[R] N') (x : M) (y : N) :
@@ -117,11 +135,10 @@ theorem restrictScalars_rTensorMap (f : DGRightModuleHom hM hM') (ψ : N →ₗ[
 /-- The tensor product of two identity morphisms is the identity. -/
 @[simp]
 theorem rTensorMap_id : (DGRightModuleHom.id hM).rTensorMap (LinearMap.id : N →ₗ[R] N) =
-    DGRightModuleHom.id (hM.rTensor N) :=
-  DGRightModuleHom.ext fun z ↦ by
-    induction z using TensorProduct.inductionOn with
-    | tmul x y => simp
-    | add z w hz hw => rw [map_add, map_add, hz, hw]
+    DGRightModuleHom.id (hM.rTensor N) := by
+  apply DGRightModuleHom.toLinearMap_injective
+  rw [rTensorMap_toLinearMap, id_toLinearMap, id_toLinearMap,
+    TensorProduct.AlgebraTensorModule.map_id]
 
 /-- The morphism `f ⊗ ψ` is compatible with composition in both variables. -/
 theorem rTensorMap_comp {M'' : Type uM} [AddCommGroup M''] [Module R M''] [Module Aᵐᵒᵖ M'']
@@ -130,11 +147,9 @@ theorem rTensorMap_comp {M'' : Type uM} [AddCommGroup M''] [Module R M''] [Modul
     {dM'' : M'' →ₗ[R] M''} {hM'' : IsDGRightModule h ℳ'' dM''} {N'' : Type uN} [AddCommGroup N'']
     [Module R N''] (g : DGRightModuleHom hM' hM'') (f : DGRightModuleHom hM hM')
     (ψ' : N' →ₗ[R] N'') (ψ : N →ₗ[R] N') :
-    (g.comp f).rTensorMap (ψ' ∘ₗ ψ) = (g.rTensorMap ψ').comp (f.rTensorMap ψ) :=
-  DGRightModuleHom.ext fun z ↦ by
-    induction z using TensorProduct.inductionOn with
-    | tmul x y => simp
-    | add z w hz hw => rw [map_add, map_add, hz, hw]
+    (g.comp f).rTensorMap (ψ' ∘ₗ ψ) = (g.rTensorMap ψ').comp (f.rTensorMap ψ) := by
+  apply DGRightModuleHom.toLinearMap_injective
+  simp only [rTensorMap_toLinearMap, comp_toLinearMap, TensorProduct.AlgebraTensorModule.map_comp]
 
 end DGRightModuleHom
 

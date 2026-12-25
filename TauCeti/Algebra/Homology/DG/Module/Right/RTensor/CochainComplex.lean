@@ -26,8 +26,6 @@ commuting with the differentials, whether or not they are linear over the DG alg
 
 ## Main results
 
-* `TauCeti.isHomogeneous_map_decomposeTensor`: the tensor product of a homogeneous linear map with
-  a linear map of coefficient modules is homogeneous.
 * `TauCeti.rTensor_map_apply_of_mem_decomposeTensor`: it commutes with the differentials when the
   first factor does.
 * `TauCeti.IsDGRightModule.toCochainComplexRTensorIso_hom_naturality`: the identification is
@@ -48,19 +46,6 @@ open scoped TensorProduct
 namespace TauCeti
 
 universe u v
-
-/-- If `g` is homogeneous of degree `n`, so is `g ⊗ ψ` for the gradings by the degree of the first
-factor. -/
-theorem isHomogeneous_map_decomposeTensor {R M M' N N' : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] [AddCommGroup M'] [Module R M'] [AddCommGroup N] [Module R N] [AddCommGroup N']
-    [Module R N'] {ℳ : ℤ → Submodule R M} {ℳ' : ℤ → Submodule R M'} {g : M →ₗ[R] M'} {n : ℤ}
-    (hg : LinearMap.IsHomogeneous g ℳ ℳ' n) (ψ : N →ₗ[R] N') :
-    LinearMap.IsHomogeneous (TensorProduct.map g ψ) (DirectSum.decomposeTensor ℳ N)
-      (DirectSum.decomposeTensor ℳ' N') n :=
-  LinearMap.isHomogeneous_def.mpr fun q _ hz ↦
-    DirectSum.decomposeTensor_le
-      (C := (DirectSum.decomposeTensor ℳ' N' (q + n)).comap (TensorProduct.map g ψ))
-      (fun _ hx _ ↦ DirectSum.tmul_mem_decomposeTensor (hg.map_mem hx) _) hz
 
 /-- If `g` commutes with the differentials `dM` and `dM'` on the homogeneous elements, then `g ⊗ ψ`
 commutes with the differentials `dM ⊗ id` and `dM' ⊗ id` on the homogeneous elements. -/
