@@ -24,8 +24,10 @@ from one to the other.
 A cone `τ` of `V × ℝ` is
 
 * *π-strictly convex* (`PointedCone.IsPiStrictlyConvex`) when two of its points with opposite
-  projections are both zero; equivalently, its projection is salient and it meets the vertical
-  line `0 × ℝ` only in `0` (`PointedCone.isPiStrictlyConvex_iff_salient_map_fst`);
+  projections are both zero, following Abramovich–Matsuki–Rashid (2.2.1). Equivalently, its
+  projection is salient and it meets the vertical line `0 × ℝ` only in `0`
+  (`PointedCone.isPiStrictlyConvex_iff_salient_map_fst_and_forall_eq_zero`); salience of the
+  projection alone is weaker, since a vertical ray has it;
 * *π-independent* (`PointedCone.IsPiIndependent`) when `v₀` is not in its real span, that is,
   when π is injective on that span (`PointedCone.isPiIndependent_iff_injOn_fst`); it is
   *π-dependent* otherwise;
@@ -33,7 +35,8 @@ A cone `τ` of `V × ℝ` is
   π-independent.
 
 A π-independent cone is carried by π isomorphically onto its image: faces correspond to faces
-(`PointedCone.IsPiIndependent.isFaceOf_map_fst_iff`) and dimensions agree
+(`PointedCone.IsPiIndependent.isFaceOf_map_fst_iff`; every face of the image of any cone is the
+image of a face, `PointedCone.IsFaceOf.exists_isFaceOf_map_eq`) and dimensions agree
 (`PointedCone.IsPiIndependent.finrank_span_map_fst`). The image of a toric π-strictly convex cone
 of `N × ℤ` is a toric cone of `N` (`PointedCone.IsPiStrictlyConvex.isToricCone_map_fst`).
 
@@ -65,7 +68,7 @@ opposite points.
   maps after Morelli and its toroidal extension*, Tohoku Math. J. 51 (1999), (2.2.1) and
   Definition 3.1.
 * J. Włodarczyk, *Simple constructive weak factorization*, in Algebraic geometry, Seattle 2005,
-  Proc. Sympos. Pure Math. 80, Part 2 (2009), Definitions 3.1.1, 3.1.2 and Lemma 3.1.3.
+  Proc. Sympos. Pure Math. 80, Part 2 (2009), Definition 3.1.2 and Lemma 3.1.3.
 -/
 
 public section
@@ -104,7 +107,8 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V] {σ τ F : PointedCone ℝ 
 
 /-- A cone of `V × ℝ` is *π-strictly convex* when two of its points with opposite projections to
 `V` are both zero (Abramovich–Matsuki–Rashid, (2.2.1)). Such a cone contains no vertical
-vector other than `0`. -/
+vector other than `0`, so this is stronger than salience of the projection, which the vertical
+ray also has (`PointedCone.not_isPiStrictlyConvex_hull_vertical`). -/
 def IsPiStrictlyConvex (τ : PointedCone ℝ (V × ℝ)) : Prop :=
   ∀ x ∈ τ, ∀ y ∈ τ, x.1 = -y.1 → x = 0 ∧ y = 0
 
@@ -114,7 +118,7 @@ theorem isPiStrictlyConvex_iff :
 namespace IsPiStrictlyConvex
 
 /-- A subcone of a π-strictly convex cone is π-strictly convex. -/
-theorem mono (hτ : τ.IsPiStrictlyConvex) (hστ : σ ≤ τ) : σ.IsPiStrictlyConvex :=
+theorem anti (hτ : τ.IsPiStrictlyConvex) (hστ : σ ≤ τ) : σ.IsPiStrictlyConvex :=
   fun x hx y hy hxy ↦ hτ x (hστ hx) y (hστ hy) hxy
 
 /-- The only point of a π-strictly convex cone projecting to `0` is `0`. -/
@@ -160,7 +164,7 @@ end IsPiStrictlyConvex
 
 /-- A cone of `V × ℝ` is π-strictly convex exactly when its projection to `V` is salient and its
 only point projecting to `0` is `0`. -/
-theorem isPiStrictlyConvex_iff_salient_map_fst :
+theorem isPiStrictlyConvex_iff_salient_map_fst_and_forall_eq_zero :
     τ.IsPiStrictlyConvex ↔ (τ.map (LinearMap.fst ℝ V ℝ) : ConvexCone ℝ V).Salient ∧
       ∀ x ∈ τ, x.1 = 0 → x = 0 := by
   refine ⟨fun h ↦ ⟨h.salient_map_fst, fun _ hx ↦ h.eq_zero_of_fst_eq_zero hx⟩, ?_⟩
@@ -186,6 +190,12 @@ theorem isPiStrictlyConvex_hull_of_forall_pos {s : Set (V × ℝ)} (f : Module.D
   exact ⟨eq_zero_of_mem_hull_of_apply_eq_zero hgs hx h.1,
     eq_zero_of_mem_hull_of_apply_eq_zero hgs hy h.2⟩
 
+/-- The zero cone is π-strictly convex. -/
+@[simp]
+theorem isPiStrictlyConvex_bot : (⊥ : PointedCone ℝ (V × ℝ)).IsPiStrictlyConvex := by
+  intro x hx y hy _
+  exact ⟨(Submodule.mem_bot _).1 hx, (Submodule.mem_bot _).1 hy⟩
+
 /-! ### π-independent cones -/
 
 /-- A cone of `V × ℝ` is *π-independent* when the vertical vector `v₀ = (0, 1)` is not in its real
@@ -202,25 +212,25 @@ vertical line, only in `0`. -/
 theorem isPiIndependent_iff_disjoint_ker :
     τ.IsPiIndependent ↔
       Disjoint (Submodule.span ℝ (τ : Set (V × ℝ))) (LinearMap.ker (LinearMap.fst ℝ V ℝ)) := by
-  rw [isPiIndependent_iff, Submodule.disjoint_def]
-  constructor
-  · intro h x hx hker
-    rw [LinearMap.mem_ker, LinearMap.fst_apply] at hker
-    by_contra hx0
-    have ht : x.2 ≠ 0 := fun ht ↦ hx0 (Prod.ext hker ht)
-    refine h ?_
-    convert Submodule.smul_mem _ x.2⁻¹ hx using 1
-    ext <;> simp [hker, ht]
-  · intro h hmem
-    simpa using h _ hmem (by simp)
+  have hker : LinearMap.ker (LinearMap.fst ℝ V ℝ) = ℝ ∙ ((0 : V), (1 : ℝ)) := by
+    ext x
+    simp only [LinearMap.mem_ker, LinearMap.fst_apply, Submodule.mem_span_singleton,
+      Prod.smul_mk, smul_zero, smul_eq_mul, mul_one]
+    exact ⟨fun h ↦ ⟨x.2, Prod.ext h.symm rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ rfl⟩
+  rw [hker, Submodule.disjoint_span_singleton' (by simp), isPiIndependent_iff]
 
 /-- A cone is π-independent exactly when the projection to `V` is injective on its real span. -/
 theorem isPiIndependent_iff_injOn_fst :
     τ.IsPiIndependent ↔
-      Set.InjOn (LinearMap.fst ℝ V ℝ) (Submodule.span ℝ (τ : Set (V × ℝ))) := by
-  refine ⟨fun h ↦ LinearMap.injOn_of_disjoint_ker le_rfl (isPiIndependent_iff_disjoint_ker.1 h),
-    fun h hmem ↦ ?_⟩
-  simpa using h hmem (Submodule.zero_mem _) rfl
+      Set.InjOn (LinearMap.fst ℝ V ℝ) (Submodule.span ℝ (τ : Set (V × ℝ))) :=
+  isPiIndependent_iff_disjoint_ker.trans LinearMap.disjoint_ker_iff_injOn
+
+/-- A cone spanned by a set `s` is π-independent exactly when `v₀` is not in the real span of
+`s`. -/
+@[simp]
+theorem isPiIndependent_hull_iff {s : Set (V × ℝ)} :
+    (hull ℝ s).IsPiIndependent ↔ ((0 : V), (1 : ℝ)) ∉ Submodule.span ℝ s := by
+  rw [isPiIndependent_iff, PointedCone.hull, Submodule.span_span_of_tower]
 
 namespace IsPiIndependent
 
@@ -230,33 +240,25 @@ theorem injOn_fst (hτ : τ.IsPiIndependent) :
   isPiIndependent_iff_injOn_fst.1 hτ
 
 /-- A subcone of a π-independent cone is π-independent. -/
-theorem mono (hτ : τ.IsPiIndependent) (hστ : σ ≤ τ) : σ.IsPiIndependent :=
+theorem anti (hτ : τ.IsPiIndependent) (hστ : σ ≤ τ) : σ.IsPiIndependent :=
   fun h ↦ hτ (Submodule.span_mono hστ h)
 
 /-- For subcones `F` of a π-independent cone `τ`, the projection of `F` is a face of the
 projection of `τ` exactly when `F` is a face of `τ`. -/
 theorem isFaceOf_map_fst_iff (hτ : τ.IsPiIndependent) (hFτ : F ≤ τ) :
     (F.map (LinearMap.fst ℝ V ℝ)).IsFaceOf (τ.map (LinearMap.fst ℝ V ℝ)) ↔ F.IsFaceOf τ :=
-  isFaceOf_map_iff_of_injOn hτ.injOn_fst hFτ
+  isFaceOf_map_iff_of_injOn (hτ.injOn_fst.mono Submodule.subset_span) hFτ
 
 /-- The projection is an order embedding on the subcones of a π-independent cone. -/
 theorem map_fst_le_map_fst_iff (hτ : τ.IsPiIndependent) (hστ : σ ≤ τ) (hFτ : F ≤ τ) :
-    σ.map (LinearMap.fst ℝ V ℝ) ≤ F.map (LinearMap.fst ℝ V ℝ) ↔ σ ≤ F := by
-  refine ⟨fun h x hx ↦ ?_, Submodule.map_mono⟩
-  obtain ⟨y, hy, hyx⟩ := h ⟨x, hx, rfl⟩
-  have hspan : ∀ {z : V × ℝ}, z ∈ τ → z ∈ (Submodule.span ℝ (τ : Set (V × ℝ)) : Set _) :=
-    fun hz ↦ Submodule.subset_span hz
-  rwa [← hτ.injOn_fst (hspan (hFτ hy)) (hspan (hστ hx)) hyx]
+    σ.map (LinearMap.fst ℝ V ℝ) ≤ F.map (LinearMap.fst ℝ V ℝ) ↔ σ ≤ F :=
+  map_le_map_iff_of_injOn (hτ.injOn_fst.mono Submodule.subset_span) hστ hFτ
 
 /-- The projection of a π-independent cone has the same dimension as the cone. -/
 theorem finrank_span_map_fst (hτ : τ.IsPiIndependent) :
     Module.finrank ℝ (Submodule.span ℝ ((τ.map (LinearMap.fst ℝ V ℝ) : PointedCone ℝ V) : Set V)) =
-      Module.finrank ℝ (Submodule.span ℝ (τ : Set (V × ℝ))) := by
-  set S := Submodule.span ℝ (τ : Set (V × ℝ))
-  have hinj : Function.Injective ((LinearMap.fst ℝ V ℝ).domRestrict S) := fun x y hxy ↦
-    Subtype.ext (hτ.injOn_fst x.property y.property hxy)
-  rw [PointedCone.coe_map, ← Submodule.map_span, ← LinearMap.range_domRestrict]
-  exact LinearMap.finrank_range_of_inj hinj
+      Module.finrank ℝ (Submodule.span ℝ (τ : Set (V × ℝ))) :=
+  finrank_span_map_of_injOn hτ.injOn_fst
 
 end IsPiIndependent
 
@@ -301,29 +303,39 @@ variable {ι : Type*} {v : ι → V × ℝ} {c : ι →₀ ℝ}
 theorem isPiIndependent_hull_image_iff (hv : LinearIndependent ℝ v)
     (hc : Finsupp.linearCombination ℝ v c = ((0 : V), (1 : ℝ))) (A : Set ι) :
     (hull ℝ (v '' A)).IsPiIndependent ↔ ¬(c.support : Set ι) ⊆ A := by
-  rw [isPiIndependent_iff, PointedCone.hull, Submodule.span_span_of_tower,
-    Finsupp.mem_span_image_iff_linearCombination, not_iff_not]
+  rw [isPiIndependent_hull_iff, Finsupp.mem_span_image_iff_linearCombination, not_iff_not]
   constructor
   · rintro ⟨d, hdA, hd⟩
     rw [hv.finsuppLinearCombination_injective (hd.trans hc.symm)] at hdA
     exact (Finsupp.mem_supported ℝ c).1 hdA
   · exact fun h ↦ ⟨c, (Finsupp.mem_supported ℝ c).2 h, hc⟩
 
+/-- A face of the simplicial cone spanned by a linearly independent family is π-independent
+exactly when it does not contain the circuit spanned by the members indexed by the support of the
+coefficients of `v₀`. -/
+theorem isPiIndependent_iff_not_hull_image_support_le (hv : LinearIndependent ℝ v)
+    (hc : Finsupp.linearCombination ℝ v c = ((0 : V), (1 : ℝ)))
+    (hF : F.IsFaceOf (hull ℝ (Set.range v))) :
+    F.IsPiIndependent ↔ ¬hull ℝ (v '' c.support) ≤ F := by
+  refine ⟨fun hFi hle ↦ (isPiIndependent_hull_image_iff hv hc _).1 (hFi.anti hle) subset_rfl,
+    fun hle ↦ ?_⟩
+  -- `F` is a face of the simplicial cone, hence spanned by the generators it contains.
+  have hFeq := Face.eq_hull_image ⟨F, hF⟩ rfl
+  simp only [Face.toPointedCone] at hFeq
+  rw [hFeq, isPiIndependent_hull_image_iff hv hc]
+  intro hsub
+  refine hle ?_
+  rw [hFeq]
+  exact Submodule.span_mono (Set.image_mono hsub)
+
 /-- The face spanned by the members of a linearly independent family indexed by the support of
 the coefficients of `v₀` is a circuit. -/
 theorem isCircuit_hull_image_support (hv : LinearIndependent ℝ v)
     (hc : Finsupp.linearCombination ℝ v c = ((0 : V), (1 : ℝ))) :
-    (hull ℝ (v '' c.support)).IsCircuit := by
-  refine ⟨by simp [isPiIndependent_hull_image_iff hv hc], fun G hG hne ↦ ?_⟩
-  -- `G` is a face of the whole simplicial cone, hence spanned by the generators it contains.
-  have hGσ : G.IsFaceOf (hull ℝ (Set.range v)) := hG.trans (isFaceOf_hull_image hv rfl _)
-  have hGeq := Face.eq_hull_image ⟨G, hGσ⟩ rfl
-  simp only [Face.toPointedCone] at hGeq
-  rw [hGeq, isPiIndependent_hull_image_iff hv hc]
-  intro hsub
-  refine hne (le_antisymm hG.le ?_)
-  rw [hGeq]
-  exact Submodule.span_mono (Set.image_mono hsub)
+    (hull ℝ (v '' c.support)).IsCircuit :=
+  ⟨fun h ↦ (isPiIndependent_hull_image_iff hv hc _).1 h subset_rfl, fun _ hG hne ↦
+    (isPiIndependent_iff_not_hull_image_support_le hv hc
+      (hG.trans (isFaceOf_hull_image hv rfl _))).2 fun h ↦ hne (le_antisymm hG.le h)⟩
 
 /-- Among the faces of the simplicial cone spanned by a linearly independent family, the circuits
 are exactly the face spanned by the members indexed by the support of the coefficients of
@@ -333,36 +345,14 @@ theorem isCircuit_iff_eq_hull_image_support (hv : LinearIndependent ℝ v)
     (hF : F.IsFaceOf (hull ℝ (Set.range v))) :
     F.IsCircuit ↔ F = hull ℝ (v '' c.support) := by
   refine ⟨fun hFc ↦ ?_, fun h ↦ h ▸ isCircuit_hull_image_support hv hc⟩
-  have hFeq := Face.eq_hull_image ⟨F, hF⟩ rfl
-  simp only [Face.toPointedCone] at hFeq
-  have hsub : (c.support : Set ι) ⊆ {j | v j ∈ F} := by
-    have := hFc.not_isPiIndependent
-    rwa [hFeq, isPiIndependent_hull_image_iff hv hc, not_not] at this
-  have hle : hull ℝ (v '' c.support) ≤ F := by
-    rw [hFeq]
-    exact Submodule.span_mono (Set.image_mono hsub)
+  have hle : hull ℝ (v '' c.support) ≤ F :=
+    not_not.1 (mt (isPiIndependent_iff_not_hull_image_support_le hv hc hF).2
+      hFc.not_isPiIndependent)
   have hface : (hull ℝ (v '' c.support)).IsFaceOf F :=
     ((isFaceOf_hull_image hv rfl _).isFaceOf_iff_le hF).2 hle
   by_contra hne
   exact (isPiIndependent_hull_image_iff hv hc _).1
     (hFc.isPiIndependent_of_isFaceOf hface (Ne.symm hne)) subset_rfl
-
-/-- A face of the simplicial cone spanned by a linearly independent family is π-independent
-exactly when it does not contain the circuit spanned by the members indexed by the support of the
-coefficients of `v₀`. -/
-theorem isPiIndependent_iff_not_hull_image_support_le (hv : LinearIndependent ℝ v)
-    (hc : Finsupp.linearCombination ℝ v c = ((0 : V), (1 : ℝ)))
-    (hF : F.IsFaceOf (hull ℝ (Set.range v))) :
-    F.IsPiIndependent ↔ ¬hull ℝ (v '' c.support) ≤ F := by
-  refine ⟨fun hFi hle ↦ (isCircuit_hull_image_support hv hc).not_isPiIndependent (hFi.mono hle),
-    fun hle ↦ ?_⟩
-  have hFeq := Face.eq_hull_image ⟨F, hF⟩ rfl
-  simp only [Face.toPointedCone] at hFeq
-  rw [hFeq, isPiIndependent_hull_image_iff hv hc]
-  intro hsub
-  refine hle ?_
-  rw [hFeq]
-  exact Submodule.span_mono (Set.image_mono hsub)
 
 end Family
 
@@ -376,8 +366,8 @@ private theorem exists_linearIndependent_linearCombination_eq (hσ : σ.IsSimpli
       σ = hull ℝ (Set.range ((↑) : s → V × ℝ)) ∧
       Finsupp.linearCombination ℝ ((↑) : s → V × ℝ) c = ((0 : V), (1 : ℝ)) := by
   obtain ⟨s, -, hli, rfl⟩ := hσ
-  rw [isPiIndependent_iff, not_not, PointedCone.hull, Submodule.span_span_of_tower,
-    ← Subtype.range_coe (s := s), ← Finsupp.range_linearCombination] at hdep
+  rw [isPiIndependent_hull_iff, not_not, ← Subtype.range_coe (s := s),
+    ← Finsupp.range_linearCombination] at hdep
   obtain ⟨c, hc⟩ := hdep
   exact ⟨s, c, hli.linearIndependent, by rw [Subtype.range_coe], hc⟩
 
@@ -394,7 +384,7 @@ it does not contain `δ`. In particular every π-dependent face contains `δ`. -
 theorem isPiIndependent_iff_not_le (hσ : σ.IsSimplicial) {δ : PointedCone ℝ (V × ℝ)}
     (hδσ : δ.IsFaceOf σ) (hδ : δ.IsCircuit) (hF : F.IsFaceOf σ) :
     F.IsPiIndependent ↔ ¬δ ≤ F := by
-  have hdep : ¬σ.IsPiIndependent := fun hi ↦ hδ.not_isPiIndependent (hi.mono hδσ.le)
+  have hdep : ¬σ.IsPiIndependent := fun hi ↦ hδ.not_isPiIndependent (hi.anti hδσ.le)
   obtain ⟨s, c, hli, rfl, hc⟩ := exists_linearIndependent_linearCombination_eq hσ hdep
   rw [(isCircuit_iff_eq_hull_image_support hli hc hδσ).1 hδ]
   exact isPiIndependent_iff_not_hull_image_support_le hli hc hF
@@ -439,7 +429,7 @@ theorem isCircuit_hull_one_zero_one_one :
 `(1, 0) + (-1, 1) = v₀`. -/
 theorem not_isPiIndependent_hull_one_zero_neg_one_one :
     ¬(hull ℝ {((1 : ℝ), (0 : ℝ)), (-1, 1)}).IsPiIndependent := by
-  rw [isPiIndependent_iff, not_not, PointedCone.hull, Submodule.span_span_of_tower]
+  rw [isPiIndependent_hull_iff, not_not]
   have h := Submodule.add_mem _ (Submodule.subset_span (R := ℝ)
     (Set.mem_insert ((1 : ℝ), (0 : ℝ)) {((-1 : ℝ), (1 : ℝ))}))
     (Submodule.subset_span (R := ℝ) (Set.mem_insert_of_mem ((1 : ℝ), (0 : ℝ)) rfl))
