@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Nilpotent
+import TauCeti.RingTheory.Derivation.LocallyNilpotent
 
 /-!
 # Inner automorphisms fix the centre of the enveloping algebra
@@ -59,19 +60,12 @@ theorem map_taylorExp [Module ℚ L] [Module ℚ U] (D : LieDerivation K L L)
           (by simpa only [pow_apply_eq_iterate, LieDerivation.coeFn_coe] using hD)) u := by
   have hD' : ∀ x, ∃ n, (D.toLinearMap ^ n) x = 0 := by
     simpa only [pow_apply_eq_iterate, LieDerivation.coeFn_coe] using hD
-  induction u using UniversalEnvelopingAlgebra.induction_ι with
-  | ι x =>
-    rw [map_ι, LieEquiv.coe_toLieHom, LieDerivation.taylorExp_apply_eq_locallyNilpotentExp]
-    exact Module.End.map_locallyNilpotentExp _ hD' _ (_root_.UniversalEnvelopingAlgebra.ι K)
-      (fun y ↦ (envelopingDerivation_ι K L D y).symm) x
-  | algebraMap r =>
-    rw [AlgHom.commutes, Module.End.locallyNilpotentExp_apply_eq_sum _ _ (k := 1)
-      (by simp [derivationLieAlgebra.map_algebraMap])]
-    simp
-  | add a b ha hb => rw [map_add, map_add, ha, hb]
-  | mul a b ha hb =>
-    rw [map_mul, ha, hb,
-      Module.End.locallyNilpotentExp_mul_of_leibniz (envelopingDerivation_mul K L D)]
+  refine Module.End.algHom_apply_eq_locallyNilpotentExp (envelopingDerivation_mul K L D) _
+    (adjoin_range_ι K L) _ ?_ u
+  rintro _ ⟨x, rfl⟩
+  rw [map_ι, LieEquiv.coe_toLieHom, LieDerivation.taylorExp_apply_eq_locallyNilpotentExp]
+  exact Module.End.map_locallyNilpotentExp _ hD' _ (_root_.UniversalEnvelopingAlgebra.ι K)
+    (fun y ↦ (envelopingDerivation_ι K L D y).symm) x
 
 variable [LieAlgebra ℚ L] [Algebra ℚ K]
 

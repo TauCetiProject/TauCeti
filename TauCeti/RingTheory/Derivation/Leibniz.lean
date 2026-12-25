@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.End
+public import Mathlib.Algebra.Module.Submodule.Basic
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Nat.Prime.Defs
 import Mathlib.Data.Nat.Choose.Dvd
@@ -19,7 +20,7 @@ rule `fⁿ (x * y) = ∑_{i + j = n} (n choose i) • fⁱ x * fʲ y`. If moreov
 every binomial coefficient `p choose i` with `0 < i < p` vanishes on `A`, so `f ^ p` again
 satisfies the Leibniz rule.
 
-Both statements use only linearity and the Leibniz rule. They are stated once here and specialise
+The statements use only linearity and the Leibniz rule. They are stated once here and specialise
 to Mathlib's `Derivation` of a commutative algebra and to the derivations of noncommutative
 algebras in `TauCeti.derivationLieAlgebra`, such as those of an exterior algebra.
 
@@ -27,6 +28,8 @@ algebras in `TauCeti.derivationLieAlgebra`, such as those of an exterior algebra
 
 * `Module.End.pow_apply_mul_of_leibniz`: the general Leibniz rule
   `fⁿ (x * y) = ∑_{i + j = n} (n choose i) • fⁱ x * fʲ y` for a Leibniz endomorphism `f`.
+* `Module.End.pow_apply_mul_mem_of_leibniz`: the elements all of whose iterates under a Leibniz
+  endomorphism lie in a left ideal are closed under left multiplication.
 * `Module.End.pow_leibniz_of_nsmul_eq_zero`: if `p` is prime and `p` kills `A`, the `p`-th power
   of a Leibniz endomorphism satisfies the Leibniz rule.
 -/
@@ -55,6 +58,15 @@ theorem pow_apply_mul_of_leibniz {f : Module.End R A}
     congr 1
     refine sum_congr rfl fun ij hij ↦ ?_
     rw [n.choose_symm_of_eq_add (mem_antidiagonal.1 hij).symm]
+
+/-- For an endomorphism `f` satisfying the Leibniz rule and a left ideal `I`, the elements `y` with
+`fⁿ y ∈ I` for all `n` are closed under left multiplication by arbitrary elements. -/
+theorem pow_apply_mul_mem_of_leibniz {R A : Type*} [CommSemiring R] [Semiring A] [Module R A]
+    {f : Module.End R A}
+    (hf : ∀ x y : A, f (x * y) = f x * y + x * f y) {I : Submodule A A} {y : A}
+    (hy : ∀ n, (f ^ n) y ∈ I) (x : A) (n : ℕ) : (f ^ n) (x * y) ∈ I := by
+  rw [pow_apply_mul_of_leibniz hf]
+  exact sum_mem fun ij _ ↦ nsmul_mem (I.smul_mem _ (hy ij.2)) _
 
 /-- **The `p`-th power of a Leibniz endomorphism in characteristic `p`.** If `p` is prime and
 `p • x = 0` for every `x : A`, then the `p`-th power of a linear endomorphism satisfying the
