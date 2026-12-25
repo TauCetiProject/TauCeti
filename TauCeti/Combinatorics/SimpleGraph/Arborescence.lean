@@ -45,8 +45,9 @@ rooted forests on `V` with trees on `Option V`, and the roots become the neighbo
   edges of a graph `H` on `Option V`, correspond to the spanning trees of `H`;
   `SimpleGraph.bijOn_image_some_spanningTrees_neighbors_none` is the version with a given set of
   roots.
-* `TauCeti.bijOn_image_some_spanningTrees_top`: rooted forests on `V` with set of roots `R`
-  correspond to the trees on `Option V` in which the neighbours of `none` are the vertices of `R`.
+* `TauCeti.bijOn_image_some_spanningTrees_top_neighbors_none`: rooted forests on `V` with set of
+  roots `R` correspond to the trees on `Option V` in which the neighbours of `none` are the vertices
+  of `R`.
 
 ## References
 
@@ -300,9 +301,8 @@ theorem _root_.SimpleGraph.bijOn_image_spanningTrees (G : SimpleGraph V) [Fintyp
   · simp only [← hp.edgeFinset_parentGraph, ← hq.edgeFinset_parentGraph] at h
     exact hp.eq_of_parentGraph_le hq.apply_root (SimpleGraph.edgeFinset_inj.1 h).le
   · -- Orient `F` towards `r`, as a spanning tree of the complete graph.
-    obtain ⟨hFG, hF⟩ := SimpleGraph.mem_spanningTrees.1 hF
-    have hFtop : F ∈ (⊤ : SimpleGraph V).spanningTrees :=
-      SimpleGraph.mem_spanningTrees.2 ⟨hFG.trans (SimpleGraph.edgeFinset_mono le_top), hF⟩
+    have hFG := (SimpleGraph.mem_spanningTrees.1 hF).1
+    have hFtop : F ∈ (⊤ : SimpleGraph V).spanningTrees := SimpleGraph.spanningTrees_mono le_top hF
     obtain ⟨⟨p, hp⟩, hpF⟩ := (arborescenceEquivSpanningTree r).surjective ⟨F, hFtop⟩
     replace hpF : (parentGraph r p).edgeFinset = F := by simpa using congrArg Subtype.val hpF
     refine ⟨p, ⟨hp, hp.parentGraph_le_iff.1 ?_⟩, ?_⟩
@@ -367,30 +367,11 @@ end Finite
 
 section Option
 
-/-! ### Parent functions `V → Option V`
+/-! ### Rooted forests as spanning trees on `Option V`
 
-A function `p : V → Option V` assigns to each vertex its parent, or `none` to a root. Its extension
-`o ↦ o.bind p` to `Option V` fixes `none`, and it is an arborescence converging to `none` exactly
-when following parents from any vertex ends at a root: then `p` is a rooted forest on `V`, and
-adjoining `none` as the parent of all the roots makes it a tree on `Option V`. -/
-
-/-- An arborescence on `Option V` converging to `none` is the extension of its restriction to
-`V`. -/
-theorem IsArborescence.bind_comp_some {q : Option V → Option V} (hq : IsArborescence none q) :
-    (fun o ↦ o.bind (q ∘ some)) = q := by
-  funext o
-  cases o <;> simp [hq.apply_root]
-
-/-- The parent functions `p : V → Option V` whose extension to `Option V` converges to `none`
-correspond to the arborescences on `Option V` converging to `none`. -/
-theorem bijOn_bind_isArborescence_none :
-    Set.BijOn (fun (p : V → Option V) (o : Option V) ↦ o.bind p)
-      {p | IsArborescence none fun o : Option V ↦ o.bind p}
-      {q | IsArborescence none q} := by
-  refine ⟨fun _ hp ↦ hp, fun p _ q _ h ↦ funext fun v ↦ ?_, fun q hq ↦ ?_⟩
-  · simpa only [Option.bind_some] using congrFun h (some v)
-  · exact ⟨q ∘ some, by simpa only [Set.mem_ofPred_eq, hq.bind_comp_some] using hq,
-      hq.bind_comp_some⟩
+By `TauCeti.bijOn_bind_isArborescence_none`, the rooted forests on `V`, as parent functions
+`p : V → Option V`, are the arborescences `o ↦ o.bind p` on `Option V` converging to `none`.
+Adjoining `none` as the parent of all the roots makes such a forest a tree on `Option V`. -/
 
 variable [Fintype V] [DecidableEq V] (H : SimpleGraph (Option V)) [Fintype H.edgeSet]
 
@@ -436,8 +417,8 @@ theorem _root_.SimpleGraph.bijOn_image_some_spanningTrees_neighbors_none (R : Fi
 or to `none` if it is a root, is a bijection from the rooted forests `p : V → Option V` with set of
 roots `R` onto the trees on `Option V` in which the neighbours of `none` are exactly the vertices of
 `R`. -/
-theorem bijOn_image_some_spanningTrees_top [Fintype (⊤ : SimpleGraph (Option V)).edgeSet]
-    (R : Finset V) :
+theorem bijOn_image_some_spanningTrees_top_neighbors_none
+    [Fintype (⊤ : SimpleGraph (Option V)).edgeSet] (R : Finset V) :
     Set.BijOn (fun p : V → Option V ↦ Finset.univ.image fun v ↦ s(some v, p v))
       {p | IsArborescence none (fun o : Option V ↦ o.bind p) ∧ ∀ v, p v = none ↔ v ∈ R}
       {T | T ∈ (⊤ : SimpleGraph (Option V)).spanningTrees ∧ ∀ v, s(none, some v) ∈ T ↔ v ∈ R} := by
