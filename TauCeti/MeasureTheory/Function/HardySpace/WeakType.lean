@@ -60,20 +60,16 @@ private theorem eLpNorm_one_le_of_representation
     {f : X → 𝕜} {c : ℕ → 𝕜} {a : ℕ → X → 𝕜} (ha : ∀ n, IsHardyAtom (a n) q μ)
     (hsum : ∀ᵐ x ∂μ, HasSum (fun n ↦ c n * a n x) (f x)) (hfin : ∑' n, ‖c n‖ₑ ≠ ∞) :
     eLpNorm (T f) 1 ν ≤ C_at * ∑' n, ‖c n‖ₑ := by
-  set u : ℕ → X → 𝕜 := fun n x ↦ c n * a n x
-  have hu : ∀ n, Integrable (u n) μ := fun n ↦ (ha n).integrable.const_mul (c n)
-  have huint : ∀ n, ∫⁻ x, ‖u n x‖ₑ ∂μ ≤ ‖c n‖ₑ := fun n ↦ by
-    simp only [u, eNorm_mul]
-    rw [lintegral_const_mul' _ _ eNorm_ne_top,
-      ← eLpNorm_one_eq_lintegral_eNorm (ha n).aestronglyMeasurable]
-    exact mul_le_of_le_one_right' (ha n).eLpNorm_one_le_one
-  have husum : ∑' n, ∫⁻ x, ‖u n x‖ₑ ∂μ ≠ ∞ :=
-    ne_top_of_le_ne_top hfin (tsum_le_tsum huint)
-  have hmeasu : ∀ n, AEStronglyMeasurable (u n) μ := fun n ↦ (hu n).aestronglyMeasurable
-  have hfint : ∫⁻ x, ‖f x‖ₑ ∂μ ≠ ∞ :=
-    ne_top_of_le_ne_top husum (lintegral_eNorm_le_tsum_lintegral_eNorm_of_ae_hasSum hmeasu hsum)
+  let u : ℕ → X → 𝕜 := fun n ↦ c n • a n
+  have hu : ∀ n, Integrable (u n) μ := fun n ↦ (ha n).integrable.smul (c n)
+  have hu1 : ∀ n, eLpNorm (u n) 1 μ ≤ ‖c n‖ₑ := fun n ↦
+    (eLpNorm_const_smul (c n) (a n) 1 μ).trans_le
+      (mul_le_of_le_one_right' (ha n).eLpNorm_one_le_one)
+  have hsumu : ∀ᵐ x ∂μ, HasSum (fun n ↦ u n x) (f x) := by
+    simpa only [u, Pi.smul_apply, smul_eq_mul] using hsum
   have hf : Integrable f μ :=
-    ⟨aestronglyMeasurable_of_ae_hasSum hmeasu hsum, lt_top_iff_ne_top.2 hfint⟩
+    memLp_one_iff_integrable.1 <| (memLp_iff_eLpNorm_of_pos zero_lt_one).2 <|
+      (eLpNorm_one_le_eAtomicNorm.trans (eAtomicNorm_le ha hsum)).trans_lt hfin.lt_top
   -- The images of the terms.
   have hTu : ∀ n, eLpNorm (T (u n)) 1 ν ≤ C_at * ‖c n‖ₑ := fun n ↦ by
     have h1 : T (u n) =ᵐ[ν] c n • T (a n) := hsmul (c n) (a n) (ha n).integrable
@@ -90,17 +86,13 @@ private theorem eLpNorm_one_le_of_representation
       _ ≤ C_at * ∑' n, ‖c n‖ₑ := by gcongr; exact sum_le_tsum _
   -- The partial sums converge to `f` in `L¹`, so their images converge to `T f` in measure.
   have hL1 : Tendsto (fun N ↦ eLpNorm ((∑ n ∈ Finset.range N, u n) - f) 1 μ) atTop (𝓝 0) :=
-    tendsto_eLpNorm_one_sum_range_sub hsum <| by
-      simpa only [eLpNorm_one_eq_lintegral_eNorm (hmeasu _)] using husum
+    tendsto_eLpNorm_one_sum_range_sub hsumu (ne_top_of_le_ne_top hfin (tsum_le_tsum hu1))
   have hTIM := tendstoInMeasure_of_weakType_of_tendsto_eLpNorm
     (g := fun N ↦ ∑ n ∈ Finset.range N, u n)
     hC₁ hadd hweak (fun N ↦ integrable_finsetSum' _ fun n _ ↦ hu n) hf hL1
-  have hTint : ∀ n, Integrable (T (u n)) ν := fun n ↦
-    memLp_one_iff_integrable.1 <| (memLp_iff_eLpNorm_of_pos zero_lt_one).2 <|
-      (hTu n).trans_lt (ENNReal.mul_lt_top hCat.lt_top eNorm_lt_top)
   have hTmeas : ∀ N, AEStronglyMeasurable (T (∑ n ∈ Finset.range N, u n)) ν := fun N ↦
-    (Finset.aestronglyMeasurable_sum _ fun n _ ↦ (hTint n).aestronglyMeasurable).congr
-      (apply_finsetSum_ae_eq_sum_of_ae_additive hadd _ fun n _ ↦ hu n).symm
+    aestronglyMeasurable_of_eLpNorm_ne_top
+      (ne_top_of_le_ne_top (ENNReal.mul_ne_top hCat hfin) (hbound N))
   exact eLpNorm_le_of_tendstoInMeasure (.of_forall hbound) hTIM hTmeas
 
 /-- **Operators of weak type `(1, 1)` bounded on atoms are bounded from `H¹_q` to `L¹`.** Let
@@ -122,10 +114,7 @@ theorem eLpNorm_one_le_mul_eAtomicNorm_of_weakType
   obtain ⟨c₀, a₀, ha₀, hsum₀, hlt₀⟩ := eAtomicNorm_lt_iff.1 hf.lt_top
   by_cases hCat : C_at = ∞
   · by_cases hf0 : eAtomicNorm f q μ = 0
-    · have hq : 1 ≤ q := by
-        by_contra hq
-        exact hf (by rw [eAtomicNorm_eq_top_of_lt_one (not_le.1 hq)])
-      have hf0' : f =ᵐ[μ] 0 := (eAtomicNorm_eq_zero_iff hq).1 hf0
+    · have hf0' : f =ᵐ[μ] 0 := (eAtomicNorm_eq_zero_iff (ha₀ 0).one_le).1 hf0
       rw [hCat, eLpNorm_congr_ae (ae_eq_zero_of_forall_mul_measure_lt_eNorm_le_lintegral
         (A := C₁) (f := f) (fun t _ ↦ hweak f ((integrable_zero _ _ _).congr hf0'.symm) t) hf0'),
         eLpNorm_zero]
