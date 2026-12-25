@@ -20,8 +20,10 @@ import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 `ButcherTableau.isAlgebraicallyStable_iff_dotProduct_mulVec_nonneg` restates algebraic
 stability through the quadratic form of the symmetric matrix `ButcherTableau.algStabMatrix`.
-`ButcherTableau.norm_add_weighted_sum_sq` expresses the change in squared norm in terms of
-the weights and `ButcherTableau.algStabMatrix`; for an algebraically stable tableau,
+`ButcherTableau.bilin_add_weighted_sum` expresses the change of a bilinear form of two variables in
+terms of the weights and this matrix, and `ButcherTableau.algStabMatrix_eq_zero_iff` says when the
+matrix vanishes. `ButcherTableau.norm_add_weighted_sum_sq` expresses the change in squared norm in
+terms of the weights and `ButcherTableau.algStabMatrix`; for an algebraically stable tableau,
 `ButcherTableau.norm_add_weighted_sum_le_of_isAlgebraicallyStable` turns it into a norm bound.
 For two `ButcherTableau.IsStage` solutions
 of the same nonnegative step, `ButcherTableau.norm_sub_le_of_isAlgebraicallyStable` gives
@@ -72,6 +74,13 @@ theorem algStabMatrix_eq :
   ext i j
   simp [Matrix.vecMulVec_apply, mul_comm]
 
+variable {T} in
+/-- The algebraic-stability matrix vanishes exactly when `b i * A i j + b j * A j i = b i * b j` for
+all `i`, `j`. -/
+theorem algStabMatrix_eq_zero_iff :
+    T.algStabMatrix = 0 ↔ ∀ i j, T.b i * T.A i j + T.b j * T.A j i = T.b i * T.b j := by
+  simp only [← Matrix.ext_iff, algStabMatrix_apply, Matrix.zero_apply, sub_eq_zero]
+
 /-- The algebraic-stability matrix is symmetric. -/
 @[simp]
 theorem algStabMatrix_transpose : T.algStabMatrixᵀ = T.algStabMatrix := by
@@ -98,6 +107,45 @@ theorem isAlgebraicallyStable_iff_dotProduct_mulVec_nonneg :
   simp only [isAlgebraicallyStable_iff, Matrix.posSemidef_iff_dotProduct_mulVec,
     T.isHermitian_algStabMatrix, true_and, star_trivial]
 
+/-- **The change of a bilinear form in a Runge–Kutta update.** For a bilinear form `B` of two
+variables, starting points `d`, `d'` and slopes `v`, `v'`, the value of `B` changes by the weighted
+work at the stage values `d + h • ∑ j, A i j • v j` and `d' + h • ∑ j, A i j • v' j`, minus a term
+in the algebraic-stability matrix. -/
+theorem bilin_add_weighted_sum {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F]
+    [Module ℝ F] (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (d : E) (d' : F) (h : ℝ) (v : Fin s → E)
+    (v' : Fin s → F) :
+    B (d + h • ∑ i, T.b i • v i) (d' + h • ∑ i, T.b i • v' i) = B d d' +
+      h * (∑ i, T.b i * (B (v i) (d' + h • ∑ j, T.A i j • v' j) +
+        B (d + h • ∑ j, T.A i j • v j) (v' i))) -
+      h ^ 2 * ∑ i, ∑ j, T.algStabMatrix i j * B (v i) (v' j) := by
+  have hquad : B (∑ i, T.b i • v i) (∑ i, T.b i • v' i) =
+      ∑ i, ∑ j, T.b i * T.b j * B (v i) (v' j) := by
+    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
+      Finset.mul_sum, mul_assoc]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  have hstage : (∑ i, T.b i * (B (v i) (d' + h • ∑ j, T.A i j • v' j) +
+      B (d + h • ∑ j, T.A i j • v j) (v' i))) =
+      B (∑ i, T.b i • v i) d' + B d (∑ i, T.b i • v' i) +
+        h * ∑ i, ∑ j, (T.b i * T.A i j * B (v i) (v' j) + T.b i * T.A i j * B (v j) (v' i)) := by
+    simp only [map_add, map_sum, map_smul, LinearMap.add_apply, LinearMap.sum_apply,
+      LinearMap.smul_apply, smul_eq_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hsum : ∑ j, h * (T.b i * T.A i j * B (v i) (v' j) + T.b i * T.A i j * B (v j) (v' i)) =
+        T.b i * ∑ j, h * (T.A i j * B (v i) (v' j)) +
+          T.b i * ∑ j, h * (T.A i j * B (v j) (v' i)) := by
+      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun j _ ↦ by ring
+    rw [hsum]
+    ring
+  have hswap : ∑ i, ∑ j, T.b i * T.A i j * B (v j) (v' i) =
+      ∑ i, ∑ j, T.b j * T.A j i * B (v i) (v' j) := Finset.sum_comm
+  rw [hstage]
+  simp only [algStabMatrix_apply, sub_mul, add_mul, Finset.sum_add_distrib,
+    Finset.sum_sub_distrib, hswap, ← hquad]
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
+  ring
+
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The squared-norm identity for a Runge–Kutta update with initial difference `d`
@@ -107,29 +155,16 @@ theorem norm_add_weighted_sum_sq (d : E) (h : ℝ) (v : Fin s → E) :
     ‖d + h • ∑ i, T.b i • v i‖ ^ 2 = ‖d‖ ^ 2 +
       2 * h * (∑ i, T.b i * ⟪v i, d + h • ∑ j, T.A i j • v j⟫_ℝ) -
       h ^ 2 * ∑ i, ∑ j, T.algStabMatrix i j * ⟪v i, v j⟫_ℝ := by
-  have hlin : ⟪d, h • ∑ i, T.b i • v i⟫_ℝ = h * ∑ i, T.b i * ⟪v i, d⟫_ℝ := by
-    simp only [real_inner_comm (h • ∑ i, T.b i • v i) d, real_inner_smul_left, sum_inner]
-  have hquad : ‖h • ∑ i, T.b i • v i‖ ^ 2 =
-      h ^ 2 * ∑ i, ∑ j, (T.b i * T.b j) * ⟪v i, v j⟫_ℝ := by
-    rw [← real_inner_self_eq_norm_sq, real_inner_smul_left, real_inner_smul_right,
-      ← mul_assoc, ← pow_two]
-    -- Expand the left and right sums in order, then distribute their scalar coefficients.
-    simp_rw [sum_inner, real_inner_smul_left, inner_sum, real_inner_smul_right,
-      Finset.mul_sum, mul_assoc]
-  have hstage : (∑ i, T.b i * ⟪v i, d + h • ∑ j, T.A i j • v j⟫_ℝ) =
-      (∑ i, T.b i * ⟪v i, d⟫_ℝ) + h * ∑ i, ∑ j, (T.b i * T.A i j) * ⟪v i, v j⟫_ℝ := by
-    simp only [inner_add_right, real_inner_smul_right, inner_sum, mul_add, Finset.sum_add_distrib,
-      Finset.mul_sum, mul_assoc]
-    congr 1
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-  have hswap : (∑ i, ∑ j, (T.b j * T.A j i) * ⟪v i, v j⟫_ℝ) =
-      ∑ i, ∑ j, (T.b i * T.A i j) * ⟪v i, v j⟫_ℝ := by
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-      rw [real_inner_comm (v i) (v j)]
-  rw [norm_add_sq_real, hlin, hquad, hstage]
-  simp only [algStabMatrix_apply, sub_mul, add_mul, Finset.sum_sub_distrib,
-    Finset.sum_add_distrib, hswap]
+  have hwork : (∑ i, T.b i * (⟪v i, d + h • ∑ j, T.A i j • v j⟫_ℝ +
+      ⟪d + h • ∑ j, T.A i j • v j, v i⟫_ℝ)) =
+      2 * ∑ i, T.b i * ⟪v i, d + h • ∑ j, T.A i j • v j⟫_ℝ := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by
+      rw [real_inner_comm (v i) (d + h • ∑ j, T.A i j • v j)]
+      ring
+  have hB := T.bilin_add_weighted_sum (innerₗ E) d d h v v
+  simp only [innerₗ_apply_apply, real_inner_self_eq_norm_sq, hwork] at hB
+  rw [hB]
   ring
 
 /-- For an algebraically stable tableau and `h ≥ 0`, the vector `d + h • ∑ i, b i • v i` has norm
