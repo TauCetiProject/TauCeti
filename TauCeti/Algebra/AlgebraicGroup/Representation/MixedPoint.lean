@@ -84,8 +84,8 @@ finite type.
 
 ## References
 
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*,
-  §2.3, Definition 2.5.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, §2.3, Definition 2.5.
 * P. Deligne and J. S. Milne, *Tannakian categories*, Proposition 2.20.
 -/
 

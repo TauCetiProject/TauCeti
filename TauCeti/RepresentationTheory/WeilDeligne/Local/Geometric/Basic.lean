@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 public import TauCeti.RepresentationTheory.WeilDeligne.Geometric.GroupValued
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
 # Geometric parameters of the Weil group of a local field
@@ -36,8 +35,8 @@ representation do not depend on the lift either
 
 ## References
 
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*,
-  §2.3, Definition 2.5.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, §2.3, Definition 2.5.
 -/
 
 public section
@@ -76,9 +75,7 @@ theorem isGeometricHom_iff_isMixed_endOfPoint_of_weilDegree_eq {k H V : Type u} 
     IsGeometricHom φ (Nat.card 𝓀[F]) ↔
       IsMixed (Nat.card 𝓀[F]) (Comodule.endOfPoint V (φ Φ).ofConv) := by
   refine isGeometricHom_iff_isMixed_endOfPoint_apply hV
-    (Nat.one_lt_cast.mpr Finite.one_lt_card) (finite_image_ker_weilDegree φ hφ) ?_
-  rw [MonoidHom.range_eq_top.mpr (surjective_weilDegree F), hΦ, eq_comm,
-    (MulEquiv.refl _).zpowers_eq_top_iff_isUnit_toAdd]
-  simp
+    (Nat.one_lt_cast.mpr Finite.one_lt_card) (finite_image_ker_weilDegree φ hφ)
+    (range_weilDegree_eq_zpowers (by simp [hΦ]))
 
 end TauCeti.ClassFieldTheory
