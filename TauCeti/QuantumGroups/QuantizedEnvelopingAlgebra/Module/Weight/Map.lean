@@ -23,6 +23,8 @@ surjective and `M` is a type-1 weight module, then `g` maps `M_λ` onto `N_λ`. 
 * `LinearMap.comap_weightSpace_of_injective`: the preimage of a weight space under an injective map.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_weightSpace_of_surjective`: the image of a weight space
   under a surjective map.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_mem_weightSpace_map_eq`: a weight
+  vector in the image of a type-1 weight module lifts to a vector of the same weight.
 -/
 
 public section
@@ -64,5 +66,18 @@ theorem map_weightSpace_of_surjective (hM : IsTypeOneWeightModule D q M)
     rw [weightSpace_eq_iInf_eigenspace]
     exact le_iSup (fun χ : Y → K =>
       ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (χ y)) _
+
+/-- A weight vector in the image of a `U`-linear map out of a type-1 weight module is the image of
+a vector of the same weight, for every `q`. The map need not be surjective. -/
+theorem IsTypeOneWeightModule.exists_mem_weightSpace_map_eq (hM : IsTypeOneWeightModule D q M)
+    {g : M →ₗ[QuantizedEnvelopingAlgebra D q] N} {lam : X} {n : N}
+    (hn : n ∈ weightSpace D q N lam) (hng : n ∈ LinearMap.range g) :
+    ∃ m ∈ weightSpace D q M lam, g m = n := by
+  have h : (⟨n, hng⟩ : LinearMap.range g) ∈ weightSpace D q (LinearMap.range g) lam := by
+    rw [← (LinearMap.range g).subtype.comap_weightSpace_of_injective Subtype.val_injective lam]
+    exact hn
+  rw [← map_weightSpace_of_surjective hM g.rangeRestrict g.surjective_rangeRestrict lam] at h
+  obtain ⟨m, hm, hmn⟩ := Submodule.mem_map.mp h
+  exact ⟨m, hm, congrArg Subtype.val hmn⟩
 
 end TauCeti.QuantizedEnvelopingAlgebra

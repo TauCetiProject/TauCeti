@@ -8,7 +8,9 @@ module
 public import TauCeti.AlgebraicTopology.SimplexCategory.Augmented
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving
 public import Mathlib.CategoryTheory.Adjunction.Basic
+import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.CategoryTheory.Adjunction.Restrict
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
 
 /-!
 # Freely adjoining a bottom vertex to a finite ordinal
@@ -23,7 +25,8 @@ The unit inserts a bottom vertex, and the counit identifies the new bottom with
 the old one. Thus this adjunction is a concrete finite-ordinal model of the
 generating adjunction of the walking adjunction. In particular, repeated
 application of its monad to the empty ordinal gives the ordinals of every finite
-cardinality, including zero.
+cardinality, including zero. Adjoining a bottom vertex to the empty ordinal gives an initial
+object of the category of bottom-preserving maps (`isInitialAdjoinBotObjStar`).
 
 ## References
 
@@ -253,6 +256,12 @@ def adjoinBotAdjunction : adjoinBot ⊣ forgetBot :=
       change (counitApp X).hom.toOrderHom (toOrderHom (unitApp (forgetBot.obj X)) i) = i
       rw [unitApp_apply]
       exact counitApp_succ X i }
+
+/-- The one-element ordinal, obtained by adjoining a bottom element to the empty ordinal, is an
+initial object of the category of bottom-preserving maps. -/
+noncomputable def isInitialAdjoinBotObjStar : Limits.IsInitial (adjoinBot.obj .star) :=
+  have := adjoinBotAdjunction.isLeftAdjoint
+  Limits.IsInitial.isInitialObj adjoinBot _ WithInitial.starInitial
 
 /-- The unit embeds each old vertex immediately above the new bottom. -/
 @[simp]
