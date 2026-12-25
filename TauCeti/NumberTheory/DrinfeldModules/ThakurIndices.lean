@@ -34,9 +34,10 @@ Thakur's family into maximal runs of `q` closed by a part less than `q`, and add
 the part closing it (`TauCeti.DrinfeldModules.blockContract`). Since both families are sets of
 compositions of the same `w`, the bijection preserves the weight.
 
-We also show that `I^0_w` lies in both other families, that `I^0` and `IND` are closed under
-taking subwords (indeed, under passing to any index whose parts occur among the parts of a
-member), and that the three families agree in weights `w ≤ q`. Thakur's family is not closed
+We also show that `I^0_w` lies in `IND_w`, and also in `I^T_w` when `q > 0`, that `I^0` and
+`IND` are closed under taking subwords (indeed, under passing to any index whose parts occur
+among the parts of a member), and that the three families agree in weights `w ≤ q` when
+`q > 0`. Thakur's family is not closed
 under prefixes: for `q > 1`, the index `(q, 1)` lies in it while `(q)` does not.
 
 ## References
@@ -85,6 +86,11 @@ theorem blockExpand_of_lt {q a : ℕ} (h : a < q) : blockExpand q a = [a] := by
 theorem blockExpand_add_self {q : ℕ} (hq : 0 < q) (a : ℕ) :
     blockExpand q (a + q) = q :: blockExpand q a := by
   simp [blockExpand_def, Nat.add_div_right a hq, replicate_succ]
+
+/-- The block of `a = h * q + r` has `h + 1` entries. -/
+@[simp]
+theorem length_blockExpand (q a : ℕ) : (blockExpand q a).length = a / q + 1 := by
+  simp [blockExpand_def]
 
 /-- The entries of the block of `a` are `q`, present when `0 < q ≤ a`, and the remainder
 `a % q`. -/
@@ -166,9 +172,8 @@ theorem flatMap_blockExpand_blockContract {q : ℕ} {l : List ℕ}
           rcases h : blockContract a (b :: l) with _ | ⟨c, t⟩
           · simp [h] at ih
           · exact ⟨c, t, rfl⟩
-        rw [hct] at ih
-        rw [blockContract_cons_self, hct, modifyHead_cons, flatMap_cons,
-          blockExpand_add_self hq, cons_append, ← flatMap_cons, ih]
+        simp only [hct, flatMap_cons] at ih
+        simp [hct, blockExpand_add_self hq, ih]
       · rw [blockContract_cons_of_ne ha, flatMap_cons,
           blockExpand_of_lt (lt_of_le_of_ne hle.1 ha), ih, singleton_append]
 
@@ -269,8 +274,7 @@ theorem thakurIndices_eq_smallEntryIndices (hq : 0 < q) (hw : w ≤ q) :
     have := le_sum_of_mem hb
     omega
   have hlast := hs.2
-  rw [hl, h₂, getLast?_append] at hlast
-  simp only [getLast?_singleton, Option.some_or, Option.getD_some] at hlast
+  simp [hl, h₂] at hlast
   omega
 
 /-! ### The block bijection -/
