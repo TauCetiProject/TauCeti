@@ -50,6 +50,13 @@ variable {C₁ C₂ D : Type*} [Category* C₁] [Category* C₂] [Category* D]
   {I₁ I₂ : Type*} {c₁ : ComplexShape I₁} (c₂ : ComplexShape I₂) {K₁ : HomologicalComplex C₁ c₁}
   (K₂ : HomologicalComplex C₂ c₂)
 
+/-- The column of index `i₁` of the double complex `F(K₁^{i₁}, K₂^{i₂})` is the complex
+`F(K₁^{i₁}, K₂)`. -/
+theorem mapBifunctorHomologicalComplex_obj_obj_X (i₁ : I₁) :
+    (((F.mapBifunctorHomologicalComplex c₁ c₂).obj K₁).obj K₂).X i₁ =
+      ((F.obj (K₁.X i₁)).mapHomologicalComplex c₂).obj K₂ :=
+  rfl
+
 /-- The column of index `i₁` of the double complex `F(K₁^{i₁}, K₂^{i₂})`, which is the complex
 `F(K₁^{i₁}, K₂)`, vanishes when `K₁^{i₁}` does. -/
 theorem isZero_mapBifunctorHomologicalComplex_obj_obj_X {i₁ : I₁} (h : IsZero (K₁.X i₁)) :
@@ -78,6 +85,9 @@ theorem prop_mapBifunctor (P : ObjectProperty (CochainComplex D ℤ)) [P.IsStabl
     (hK₁ : CochainComplex.bounded C₁ K₁)
     (h : ∀ p, P (((F.obj (K₁.X p)).mapHomologicalComplex (.up ℤ)).obj K₂)) :
     P (mapBifunctor K₁ K₂ F (.up ℤ)) := by
+  -- The totalization is the total complex of the double complex with columns the `F(K₁ᵖ, K₂)`.
+  rw [HomologicalComplex.mapBifunctor]
+  simp only [← F.mapBifunctorHomologicalComplex_obj_obj_X] at h
   obtain ⟨a, b, _, _⟩ := (CochainComplex.bounded_iff _ K₁).mp hK₁
   have hz (p : ℤ) (hp : p < a ∨ b < p) := F.isZero_mapBifunctorHomologicalComplex_obj_obj_X _ K₂
     (hp.elim (K₁.isZero_of_isStrictlyGE a p ·) (K₁.isZero_of_isStrictlyLE b p ·))
