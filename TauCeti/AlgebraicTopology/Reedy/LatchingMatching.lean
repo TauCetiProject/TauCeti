@@ -268,6 +268,7 @@ end Relative
 
 variable (A) in
 /-- The relative latching map at `j`, as a functor from arrows of diagrams to arrows. -/
+@[expose]
 noncomputable def relativeLatchingFunctor [HasPushouts A]
     [HasColimitsOfShape (latchingIndex W j).FullSubcategory A] : Arrow (J ⥤ A) ⥤ Arrow A :=
   (𝟭 ((J ⥤ A) ⥤ A)).leibnizPushout.obj (Arrow.mk (latchingNatTrans A W j))
@@ -275,8 +276,34 @@ noncomputable def relativeLatchingFunctor [HasPushouts A]
 /-- The arrow assigned to a natural transformation is its relative latching map. -/
 @[simp]
 lemma relativeLatchingFunctor_obj [HasPushouts A]
-    [∀ j, HasColimitsOfShape (latchingIndex W j).FullSubcategory A] (f : Arrow (J ⥤ A)) :
+    [HasColimitsOfShape (latchingIndex W j).FullSubcategory A] (f : Arrow (J ⥤ A)) :
     (relativeLatchingFunctor A W j).obj f = Arrow.mk (relativeLatchingMap W j f.hom) := (rfl)
+
+@[simp]
+lemma relativeLatchingFunctor_map_right [HasPushouts A]
+    [HasColimitsOfShape (latchingIndex W j).FullSubcategory A]
+    {f g : Arrow (J ⥤ A)} (φ : f ⟶ g) :
+    ((relativeLatchingFunctor A W j).map φ).right = φ.right.app j := rfl
+
+@[simp]
+lemma relativeLatchingFunctor_map_inl [HasPushouts A]
+    [HasColimitsOfShape (latchingIndex W j).FullSubcategory A]
+    {f g : Arrow (J ⥤ A)} (φ : f ⟶ g) :
+    pushout.inl (latchingMap W f.left j) (latchingObjMap W j f.hom) ≫
+        ((relativeLatchingFunctor A W j).map φ).left =
+      φ.left.app j ≫
+        pushout.inl (latchingMap W g.left j) (latchingObjMap W j g.hom) := by
+  apply IsPushout.inl_desc
+
+@[simp]
+lemma relativeLatchingFunctor_map_inr [HasPushouts A]
+    [HasColimitsOfShape (latchingIndex W j).FullSubcategory A]
+    {f g : Arrow (J ⥤ A)} (φ : f ⟶ g) :
+    pushout.inr (latchingMap W f.left j) (latchingObjMap W j f.hom) ≫
+        ((relativeLatchingFunctor A W j).map φ).left =
+      latchingObjMap W j φ.right ≫
+        pushout.inr (latchingMap W g.left j) (latchingObjMap W j g.hom) := by
+  apply IsPushout.inr_desc
 
 end Latching
 
@@ -422,6 +449,7 @@ end Relative
 
 variable (A) in
 /-- The relative matching map at `j`, as a functor from arrows of diagrams to arrows. -/
+@[expose]
 noncomputable def relativeMatchingFunctor [HasPullbacks A]
     [HasLimitsOfShape (matchingIndex W j).FullSubcategory A] : Arrow (J ⥤ A) ⥤ Arrow A :=
   Comma.opFunctor (𝟭 (J ⥤ A)) (𝟭 (J ⥤ A)) ⋙
@@ -431,8 +459,33 @@ noncomputable def relativeMatchingFunctor [HasPullbacks A]
 /-- The arrow assigned to a natural transformation is its relative matching map. -/
 @[simp]
 lemma relativeMatchingFunctor_obj [HasPullbacks A]
-    [∀ j, HasLimitsOfShape (matchingIndex W j).FullSubcategory A] (f : Arrow (J ⥤ A)) :
+    [HasLimitsOfShape (matchingIndex W j).FullSubcategory A] (f : Arrow (J ⥤ A)) :
     (relativeMatchingFunctor A W j).obj f = Arrow.mk (relativeMatchingMap W j f.hom) := (rfl)
+
+@[simp]
+lemma relativeMatchingFunctor_map_left [HasPullbacks A]
+    [HasLimitsOfShape (matchingIndex W j).FullSubcategory A]
+    {f g : Arrow (J ⥤ A)} (φ : f ⟶ g) :
+    ((relativeMatchingFunctor A W j).map φ).left = φ.left.app j := rfl
+
+@[simp]
+lemma relativeMatchingFunctor_map_fst [HasPullbacks A]
+    [HasLimitsOfShape (matchingIndex W j).FullSubcategory A]
+    {f g : Arrow (J ⥤ A)} (φ : f ⟶ g) :
+    ((relativeMatchingFunctor A W j).map φ).right ≫
+        pullback.fst (matchingMap W g.right j) (matchingObjMap W j g.hom) =
+      pullback.fst (matchingMap W f.right j) (matchingObjMap W j f.hom) ≫ φ.right.app j := by
+  apply IsPullback.lift_fst
+
+@[simp]
+lemma relativeMatchingFunctor_map_snd [HasPullbacks A]
+    [HasLimitsOfShape (matchingIndex W j).FullSubcategory A]
+    {f g : Arrow (J ⥤ A)} (φ : f ⟶ g) :
+    ((relativeMatchingFunctor A W j).map φ).right ≫
+        pullback.snd (matchingMap W g.right j) (matchingObjMap W j g.hom) =
+      pullback.snd (matchingMap W f.right j) (matchingObjMap W j f.hom) ≫
+        matchingObjMap W j φ.left := by
+  apply IsPullback.lift_snd
 
 end Matching
 
