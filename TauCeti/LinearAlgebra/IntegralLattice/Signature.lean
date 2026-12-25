@@ -160,6 +160,7 @@ def IsIndefinite : Prop := 0 < L.sigPos ∧ 0 < L.sigNeg
 
 /-- An integral lattice is indefinite exactly when both its positive and negative indices are
 nonzero. -/
+@[grind =]
 theorem isIndefinite_iff_sigPos_pos_and_sigNeg_pos :
     L.IsIndefinite ↔ 0 < L.sigPos ∧ 0 < L.sigNeg :=
   Iff.rfl
