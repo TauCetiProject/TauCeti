@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.RealF
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.OfLinearPMap
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Representation
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.AdjointComp
 
 /-!
 # The form domain is the domain of the square root, on a real Hilbert space
@@ -75,12 +76,10 @@ theorem operator_ofLinearPMap_realSqrtPosPart_subScalar
     (hγ : ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ ⟪A x, (x : H)⟫_ℝ) :
     (SemiboundedForm.ofLinearPMap
       ((A.subScalar γ).realSqrtPosPart (hA.subScalar_ofReal γ)) γ).operator
-        hA.dense_domain_ofLinearPMap_realSqrtPosPart_subScalar = A := by
-  refine (SemiboundedForm.operator_ofLinearPMap _ γ
-    (hA.subScalar_ofReal γ).isSelfAdjoint_realSqrtPosPart.dense_domain).trans ?_
-  rw [(hA.subScalar_ofReal γ).adjointComp_realSqrtPosPart
-    (LinearPMap.re_inner_subScalar_nonneg_of_lowerBound hγ)]
-  exact (LinearPMap.subScalar_subScalar A γ (-γ)).trans (by simp)
+        hA.dense_domain_ofLinearPMap_realSqrtPosPart_subScalar = A :=
+  SemiboundedForm.operator_ofLinearPMap_of_adjointComp_eq _
+    ((hA.subScalar_ofReal γ).adjointComp_realSqrtPosPart
+      (LinearPMap.re_inner_subScalar_nonneg_of_lowerBound hγ))
 
 end IsSelfAdjoint
 
@@ -95,11 +94,11 @@ bound `γ` that represents `A` is the form
 theorem eq_ofLinearPMap_realSqrtPosPart_subScalar (hγ : q.IsLowerBound γ) :
     q = ofLinearPMap (((q.operator hd).subScalar γ).realSqrtPosPart
       ((q.isSelfAdjoint_operator hd hq).subScalar_ofReal γ)) γ :=
-  have hA := q.isSelfAdjoint_operator hd hq
-  eq_of_operator_eq hq hA.isClosed_ofLinearPMap_realSqrtPosPart_subScalar hd
-    hA.dense_domain_ofLinearPMap_realSqrtPosPart_subScalar
-    (hA.operator_ofLinearPMap_realSqrtPosPart_subScalar
-      (q.mul_norm_sq_le_re_inner_operator hd hγ)).symm
+  have hA := (q.isSelfAdjoint_operator hd hq).subScalar_ofReal γ
+  eq_ofLinearPMap_of_adjointComp_eq hq hd hA.isSelfAdjoint_realSqrtPosPart.isClosed
+    hA.isSelfAdjoint_realSqrtPosPart.dense_domain
+    (hA.adjointComp_realSqrtPosPart (LinearPMap.re_inner_subScalar_nonneg_of_lowerBound
+      (q.mul_norm_sq_le_re_inner_operator hd hγ)))
 
 /-- **The form domain is the domain of the real square root**: a closed form with lower bound `γ`
 that represents `A` has form domain `D((A - γ) ^ (1 / 2))`. -/
@@ -155,10 +154,11 @@ theorem mem_domain_iff_mem_domain_sqrtPosPart_complexifyL2 (hγ : q.IsLowerBound
 `⟪A ^ (1 / 2) u, A ^ (1 / 2) v⟫` on the domain of `A ^ (1 / 2)`. -/
 theorem eq_ofLinearPMap_realSqrtPosPart (h0 : q.IsLowerBound 0) :
     q = ofLinearPMap ((q.operator hd).realSqrtPosPart (q.isSelfAdjoint_operator hd hq)) 0 := by
-  have h := eq_ofLinearPMap_realSqrtPosPart_subScalar hq hd h0
-  have hs : (q.operator hd).subScalar (0 : ℝ) = q.operator hd := LinearPMap.subScalar_zero _
-  convert h using 2
-  simp only [hs]
+  have hA := q.isSelfAdjoint_operator hd hq
+  exact eq_ofLinearPMap_of_adjointComp_eq hq hd hA.isSelfAdjoint_realSqrtPosPart.isClosed
+    hA.isSelfAdjoint_realSqrtPosPart.dense_domain
+    ((hA.adjointComp_realSqrtPosPart fun x ↦ by
+      simpa using q.mul_norm_sq_le_re_inner_operator hd h0 x).trans (by simp))
 
 /-- **The form domain of a nonnegative closed form** on a real Hilbert space that represents `A` is
 `D(A ^ (1 / 2))`. -/

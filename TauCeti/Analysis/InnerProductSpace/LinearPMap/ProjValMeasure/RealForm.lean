@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Complexification.Conj
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SquareRoot.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Complexification.AdjointComp
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Antiunitary
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Shift
@@ -59,11 +60,6 @@ namespace LinearPMap
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   {A : H →ₗ.[ℝ] H}
 
-/-- The complexification of a self-adjoint operator on a real Hilbert space is self-adjoint. -/
-theorem _root_.IsSelfAdjoint.complexifyL2_linearPMap (hA : IsSelfAdjoint A) :
-    IsSelfAdjoint A.complexifyL2 :=
-  A.isSelfAdjoint_complexifyL2_iff.2 hA
-
 /-- The **real spectral restriction** `f(A)` of a self-adjoint operator `A` on a real Hilbert space
 `H`, for a real Borel function `f`: the operator on `H` whose graph consists of the pairs `(x, y)`
 of real vectors on the graph of the spectral integral `f(A_ℂ)` of the complexification of `A`. -/
@@ -94,10 +90,13 @@ theorem _root_.IsSelfAdjoint.complexificationConj_mem_graph_spectralIntegral
     (complexificationConj H p.1, complexificationConj H p.2) ∈
       ((A.complexifyL2.spectralPVM hA.complexifyL2_linearPMap).spectralIntegral
         (fun t ↦ (f t : ℂ)) (Complex.measurable_ofReal.comp hf)).graph := by
+  have hstar : star (fun t ↦ (f t : ℂ)) = fun t ↦ (f t : ℂ) :=
+    funext fun t ↦ Complex.conj_ofReal (f t)
   have h := (hA.complexifyL2_linearPMap.mem_graph_spectralIntegral_iff_of_antiunitary
     (J := complexificationConjₗᵢ H) hA.complexifyL2_linearPMap (fun _ h ↦ by
       simpa only [complexificationConjₗᵢ_apply] using
-        A.complexificationConj_mem_graph_complexifyL2 h) hf).2 hp
+        A.complexificationConj_mem_graph_complexifyL2 h) (f := fun t ↦ (f t : ℂ))
+    (Complex.measurable_ofReal.comp hf)).2 (by simpa only [hstar] using hp)
   simpa only [complexificationConjₗᵢ_apply] using h
 
 /-- The scalar spectral measures of `A_ℂ` at `z` and at its conjugate agree. -/
@@ -209,7 +208,7 @@ theorem realSpectralIntegral_eq_toPMap (g : BoundedBorelFunction ℝ) (hg : ∀ 
     rw [LinearPMap.congr_fun hint _ (by simp)] at h
     rw [← complexificationReCLM_complexificationOfRealₗᵢ
       (A.realSpectralIntegral hA f hf ⟨x, hx⟩), h]
-    rfl
+    simp [LinearMap.toPMap_apply]
 
 end
 

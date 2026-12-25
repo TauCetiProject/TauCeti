@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
-public import TauCeti.Analysis.InnerProductSpace.Complexification
+public import TauCeti.Analysis.InnerProductSpace.Complexification.Submodule
+public import TauCeti.LinearAlgebra.LinearPMap.Shift
 
 /-!
 # Complexification of partially defined operators
@@ -16,7 +17,8 @@ complexifications, with domain consisting exactly of vectors whose real and imag
 parts lie in `T.domain`. No boundedness of `T` is required. Complexification preserves
 and reflects density of the domain and closedness of the graph, and commutes with
 the adjoint, including its domain (also for Mathlib's non-dense zero-value convention).
-In particular it preserves and reflects self-adjointness.
+In particular it preserves and reflects self-adjointness. It also commutes with real scalar
+shifts.
 
 The carrier is the existing `WithLp 2 (TauCeti.Complexification E)`, not the Taylor-norm
 complexification. These comparisons allow real unbounded operators to be treated by
@@ -47,16 +49,14 @@ def complexifyL2 (T : E →ₗ.[ℝ] F) :
     WithLp 2 (Complexification E) →ₗ.[ℂ] WithLp 2 (Complexification F) where
   domain := T.domain.complexifyL2
   toFun :=
-    { toFun := fun z ↦ toLp 2
-        ⟨T ⟨z.val.ofLp.re, ((T.domain.mem_complexifyL2 _).1 z.property).1⟩,
-          T ⟨z.val.ofLp.im, ((T.domain.mem_complexifyL2 _).1 z.property).2⟩⟩
+    { toFun := fun z ↦ toLp 2 ⟨T (T.domain.complexifyL2Re z), T (T.domain.complexifyL2Im z)⟩
       map_add' z w := by
         apply ofLp_injective 2
         ext <;> simp [← map_add]
       map_smul' c z := by
         apply ofLp_injective 2
         ext <;> simp [Complexification.smul_re, Complexification.smul_im,
-          ← map_smul, ← map_sub, ← map_add]; rfl }
+          ← map_smul, ← map_sub, ← map_add] }
 
 @[simp]
 theorem complexifyL2_domain (T : E →ₗ.[ℝ] F) :
@@ -71,12 +71,12 @@ theorem mem_complexifyL2_domain (T : E →ₗ.[ℝ] F) (z : WithLp 2 (Complexifi
 @[simp]
 theorem complexifyL2_apply_re (T : E →ₗ.[ℝ] F) (z : T.complexifyL2.domain) :
     (T.complexifyL2 z).ofLp.re =
-      T ⟨z.val.ofLp.re, ((T.mem_complexifyL2_domain _).1 z.property).1⟩ := (rfl)
+      T (T.domain.complexifyL2Re ⟨z, T.complexifyL2_domain.le z.property⟩) := (rfl)
 
 @[simp]
 theorem complexifyL2_apply_im (T : E →ₗ.[ℝ] F) (z : T.complexifyL2.domain) :
     (T.complexifyL2 z).ofLp.im =
-      T ⟨z.val.ofLp.im, ((T.mem_complexifyL2_domain _).1 z.property).2⟩ := (rfl)
+      T (T.domain.complexifyL2Im ⟨z, T.complexifyL2_domain.le z.property⟩) := (rfl)
 
 /-- The complexified operator agrees with the original operator on real vectors. -/
 @[simp]
@@ -84,10 +84,7 @@ theorem complexifyL2_ofReal (T : E →ₗ.[ℝ] F) (x : T.domain) :
     T.complexifyL2 ⟨toLp 2 (Complexification.ofReal (x : E)),
       by simp [x.property]⟩ = toLp 2 (Complexification.ofReal (T x)) := by
   apply ofLp_injective 2
-  ext
-  · simp
-  · simp only [complexifyL2_apply_im, Complexification.ofReal_im]
-    convert T.map_zero using 2
+  ext <;> simp
 
 /-- A partially defined operator is densely defined exactly when its complexification is. -/
 theorem dense_domain_complexifyL2_iff (T : E →ₗ.[ℝ] F) :
@@ -115,8 +112,10 @@ theorem mem_graph_complexifyL2_iff (T : E →ₗ.[ℝ] F)
         ⟨by rw [← hxr]; exact xr.property, by rw [← hxi]; exact xi.property⟩⟩, rfl, ?_⟩
     apply ofLp_injective 2
     apply Complexification.ext
-    · simpa only [complexifyL2_apply_re, ← hxr] using hyr
-    · simpa only [complexifyL2_apply_im, ← hxi] using hyi
+    · rw [complexifyL2_apply_re, ← hyr]
+      exact congrArg T (Subtype.ext hxr.symm)
+    · rw [complexifyL2_apply_im, ← hyi]
+      exact congrArg T (Subtype.ext hxi.symm)
 
 /-- Complexification preserves and reflects closedness, for operators between arbitrary
 real normed spaces. -/
@@ -149,6 +148,15 @@ theorem isClosed_complexifyL2_iff (T : E →ₗ.[ℝ] F) :
   · intro h
     exact h.prod h
 
+/-- Complexification commutes with real scalar shifts. -/
+theorem complexifyL2_subScalar (T : E →ₗ.[ℝ] E) (r : ℝ) :
+    (T.subScalar r).complexifyL2 = T.complexifyL2.subScalar (r : ℂ) := by
+  refine eq_of_eq_graph (Submodule.ext fun ⟨z, w⟩ ↦ ?_)
+  have hre : (w + (r : ℂ) • z).ofLp.re = w.ofLp.re + r • z.ofLp.re := by simp
+  have him : (w + (r : ℂ) • z).ofLp.im = w.ofLp.im + r • z.ofLp.im := by simp
+  rw [mem_graph_complexifyL2_iff, mem_graph_subScalar_iff, mem_graph_subScalar_iff,
+    mem_graph_subScalar_iff, mem_graph_complexifyL2_iff, hre, him]
+
 /-- Complexification of partially defined operators is injective. -/
 theorem complexifyL2_injective :
     Function.Injective (complexifyL2 : (E →ₗ.[ℝ] F) → _) := by
@@ -170,14 +178,23 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 theorem IsFormalAdjoint.complexifyL2 {T : E →ₗ.[ℝ] F} {S : F →ₗ.[ℝ] E}
     (h : T.IsFormalAdjoint S) : T.complexifyL2.IsFormalAdjoint S.complexifyL2 := by
   intro z w
-  let zr : T.domain := ⟨z.val.ofLp.re, ((T.mem_complexifyL2_domain _).1 z.property).1⟩
-  let zi : T.domain := ⟨z.val.ofLp.im, ((T.mem_complexifyL2_domain _).1 z.property).2⟩
-  let wr : S.domain := ⟨w.val.ofLp.re, ((S.mem_complexifyL2_domain _).1 w.property).1⟩
-  let wi : S.domain := ⟨w.val.ofLp.im, ((S.mem_complexifyL2_domain _).1 w.property).2⟩
+  let zr := T.domain.complexifyL2Re ⟨z, T.complexifyL2_domain.le z.property⟩
+  let zi := T.domain.complexifyL2Im ⟨z, T.complexifyL2_domain.le z.property⟩
+  let wr := S.domain.complexifyL2Re ⟨w, S.complexifyL2_domain.le w.property⟩
+  let wi := S.domain.complexifyL2Im ⟨w, S.complexifyL2_domain.le w.property⟩
   apply Complex.ext <;> simp only [complexification_re_inner, complexification_im_inner,
     complexifyL2_apply_re, complexifyL2_apply_im]
   · exact congrArg₂ (· + ·) (h zr wr) (h zi wi)
   · exact congrArg₂ (· - ·) (h zr wi) (h zi wr)
+
+/-- The quadratic form of the complexification is the sum of the quadratic forms at the real and
+imaginary parts. -/
+theorem re_inner_complexifyL2_self (T : E →ₗ.[ℝ] E) (z : T.complexifyL2.domain) :
+    (⟪T.complexifyL2 z, (z : WithLp 2 (Complexification E))⟫_ℂ).re =
+      ⟪T (T.domain.complexifyL2Re ⟨z, T.complexifyL2_domain.le z.property⟩), z.val.ofLp.re⟫_ℝ +
+        ⟪T (T.domain.complexifyL2Im ⟨z, T.complexifyL2_domain.le z.property⟩),
+          z.val.ofLp.im⟫_ℝ := by
+  simp
 
 variable [CompleteSpace E]
 
@@ -198,15 +215,15 @@ theorem mem_adjoint_complexifyL2_domain_iff (T : E →ₗ.[ℝ] F)
     apply ofLp_injective 2
     apply Complexification.ext <;> simp [e]
   let r (x : T.complexifyL2.domain) : T.domain :=
-    ⟨x.val.ofLp.re, ((T.mem_complexifyL2_domain _).1 x.property).1⟩
+    T.domain.complexifyL2Re ⟨x, T.complexifyL2_domain.le x.property⟩
   let i (x : T.complexifyL2.domain) : T.domain :=
-    ⟨x.val.ofLp.im, ((T.mem_complexifyL2_domain _).1 x.property).2⟩
+    T.domain.complexifyL2Im ⟨x, T.complexifyL2_domain.le x.property⟩
   have hr : Continuous r := by
-    apply Continuous.subtype_mk
-    simpa [e] using (e.continuous.comp continuous_subtypeVal).fst
+    refine continuous_induced_rng.2 ?_
+    simpa [e, r, i, Function.comp_def] using (e.continuous.comp continuous_subtypeVal).fst
   have hi : Continuous i := by
-    apply Continuous.subtype_mk
-    simpa [e] using (e.continuous.comp continuous_subtypeVal).snd
+    refine continuous_induced_rng.2 ?_
+    simpa [e, r, i, Function.comp_def] using (e.continuous.comp continuous_subtypeVal).snd
   simp only [mem_adjoint_domain_iff]
   constructor
   · intro h
@@ -252,6 +269,11 @@ theorem isSelfAdjoint_complexifyL2_iff (T : E →ₗ.[ℝ] E) :
   · intro h
     rw [isSelfAdjoint_def, T.adjoint_complexifyL2]
     exact congrArg complexifyL2 h
+
+/-- The complexification of a self-adjoint operator on a real Hilbert space is self-adjoint. -/
+theorem _root_.IsSelfAdjoint.complexifyL2_linearPMap {T : E →ₗ.[ℝ] E} (hT : IsSelfAdjoint T) :
+    IsSelfAdjoint T.complexifyL2 :=
+  T.isSelfAdjoint_complexifyL2_iff.2 hT
 
 end LinearPMap
 

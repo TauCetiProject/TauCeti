@@ -15,7 +15,8 @@ import TauCeti.Analysis.InnerProductSpace.Isometry
 Let `A` and `B` be self-adjoint operators on complex Hilbert spaces and `J` an antiunitary operator
 that carries the graph of `A` into the graph of `B`. Then `J` carries the resolvent of `A` at `z` to
 the resolvent of `B` at `conj z`, the spectral measure of `B` is `J P_A J⁻¹`, and `J` carries the
-graph of `f(A)` onto the graph of `f(B)` for every real Borel function `f`.
+graph of `(conj f)(A)` onto the graph of `f(B)` for every Borel function `f`. For real `f` the
+symbol is unchanged.
 
 With `A = B` this applies to a conjugation that commutes with `A`, such as complex conjugation on
 the complexification of a real operator.
@@ -24,7 +25,8 @@ the complexification of a real operator.
 
 * `LinearPMap.resolvent_conj_apply_of_antiunitary`: `R_B(conj z) J = J R_A(z)`.
 * `IsSelfAdjoint.spectralPVM_eq_antiunitaryConj`: the spectral measure of `B` is `J P_A J⁻¹`.
-* `IsSelfAdjoint.mem_graph_spectralIntegral_iff_of_antiunitary`: `J` carries `f(A)` to `f(B)`.
+* `IsSelfAdjoint.mem_graph_spectralIntegral_iff_of_antiunitary`: `J` carries `(conj f)(A)` to
+  `f(B)`.
 -/
 
 public section
@@ -69,20 +71,17 @@ theorem _root_.IsSelfAdjoint.spectralPVM_eq_antiunitaryConj (hA : IsSelfAdjoint 
   simpa using hin
 
 /-- **The Borel calculus of an antiunitarily equivalent operator.** If an antiunitary operator `J`
-carries the graph of `A` into that of `B`, both self-adjoint, then it carries the graph of `f(A)`
-onto that of `f(B)` for every real Borel function `f`. -/
+carries the graph of `A` into that of `B`, both self-adjoint, then for every Borel function `f` it
+carries the graph of `(conj f)(A)` onto that of `f(B)`. The symbol is conjugated because `J` is
+antilinear; for real `f` it is unchanged. -/
 theorem _root_.IsSelfAdjoint.mem_graph_spectralIntegral_iff_of_antiunitary (hA : IsSelfAdjoint A)
-    (hB : IsSelfAdjoint B) (hJ : ∀ p ∈ A.graph, (J p.1, J p.2) ∈ B.graph) {f : ℝ → ℝ}
+    (hB : IsSelfAdjoint B) (hJ : ∀ p ∈ A.graph, (J p.1, J p.2) ∈ B.graph) {f : ℝ → ℂ}
     (hf : Measurable f) {x y : H} :
-    (J x, J y) ∈ ((B.spectralPVM hB).spectralIntegral (fun t ↦ (f t : ℂ))
-        (Complex.measurable_ofReal.comp hf)).graph ↔
-      (x, y) ∈ ((A.spectralPVM hA).spectralIntegral (fun t ↦ (f t : ℂ))
-        (Complex.measurable_ofReal.comp hf)).graph := by
-  have hstar : star (fun t ↦ (f t : ℂ)) = fun t ↦ (f t : ℂ) := by
-    ext t
-    simp
+    (J x, J y) ∈ ((B.spectralPVM hB).spectralIntegral f hf).graph ↔
+      (x, y) ∈ ((A.spectralPVM hA).spectralIntegral (star f)
+        (continuous_star.measurable.comp hf)).graph := by
   rw [hA.spectralPVM_eq_antiunitaryConj hB hJ,
-    ProjValMeasure.mem_graph_spectralIntegral_antiunitaryConj_iff]
-  simp only [hstar, J.symm_apply_apply]
+    ProjValMeasure.mem_graph_spectralIntegral_antiunitaryConj_iff, J.symm_apply_apply,
+    J.symm_apply_apply]
 
 end LinearPMap

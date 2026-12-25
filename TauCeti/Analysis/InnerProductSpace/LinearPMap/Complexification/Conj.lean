@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Complexification.Conj
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.RealForm
-public import TauCeti.LinearAlgebra.LinearPMap.Shift
 
 /-!
 # Complexified operators and complex conjugation
@@ -16,8 +14,7 @@ public import TauCeti.LinearAlgebra.LinearPMap.Shift
 The Hilbert complexification of a real inner product space carries complex conjugation, an
 antiunitary involution whose fixed vectors are the real vectors. This file characterizes the
 complexifications of partially defined real operators among the complex operators: they are the
-operators whose graph is invariant under conjugation. It also records that complexification
-commutes with real scalar shifts and with `T ↦ T†T`.
+operators whose graph is invariant under conjugation.
 
 ## Main results
 
@@ -29,8 +26,6 @@ commutes with real scalar shifts and with `T ↦ T†T`.
   is invariant under conjugation.
 * `LinearPMap.eq_complexifyL2_iff`: the complexification of `A` is the only operator with invariant
   graph whose pullback to the real vectors is `A`.
-* `LinearPMap.complexifyL2_subScalar` and `LinearPMap.complexifyL2_adjointComp`: complexification
-  commutes with real shifts and with `T ↦ T†T`.
 -/
 
 public section
@@ -103,34 +98,5 @@ theorem exists_complexifyL2_eq_iff
   refine ⟨?_, fun h ↦ ⟨_, complexifyL2_comap_restrictScalars h⟩⟩
   rintro ⟨S, rfl⟩ p hp
   exact S.complexificationConj_mem_graph_complexifyL2 hp
-
-/-- Complexification commutes with real scalar shifts. -/
-theorem complexifyL2_subScalar (T : H →ₗ.[ℝ] H) (r : ℝ) :
-    (T.subScalar r).complexifyL2 = T.complexifyL2.subScalar (r : ℂ) := by
-  refine eq_of_eq_graph (Submodule.ext fun ⟨z, w⟩ ↦ ?_)
-  have hre : (w + (r : ℂ) • z).ofLp.re = w.ofLp.re + r • z.ofLp.re := by simp
-  have him : (w + (r : ℂ) • z).ofLp.im = w.ofLp.im + r • z.ofLp.im := by simp
-  rw [mem_graph_complexifyL2_iff, mem_graph_subScalar_iff, mem_graph_subScalar_iff,
-    mem_graph_subScalar_iff, mem_graph_complexifyL2_iff, hre, him]
-
-/-- Complexification commutes with `T ↦ T†T`. -/
-theorem complexifyL2_adjointComp [CompleteSpace H] (T : H →ₗ.[ℝ] G) :
-    T.adjointComp.complexifyL2 = T.complexifyL2.adjointComp := by
-  refine eq_of_eq_graph (Submodule.ext fun ⟨z, w⟩ ↦ ?_)
-  simp only [mem_graph_complexifyL2_iff, mem_graph_adjointComp_iff, adjoint_complexifyL2]
-  constructor
-  · rintro ⟨⟨a, ha, ha'⟩, b, hb, hb'⟩
-    exact ⟨toLp 2 ⟨a, b⟩, ⟨ha, hb⟩, ha', hb'⟩
-  · rintro ⟨y, ⟨ha, hb⟩, ha', hb'⟩
-    exact ⟨⟨_, ha, ha'⟩, _, hb, hb'⟩
-
-/-- The quadratic form of the complexification is the sum of the quadratic forms at the real and
-imaginary parts. -/
-theorem re_inner_complexifyL2_self (T : H →ₗ.[ℝ] H) (z : T.complexifyL2.domain) :
-    (inner ℂ (T.complexifyL2 z) (z : WithLp 2 (Complexification H))).re =
-      inner ℝ (T ⟨z.val.ofLp.re, ((T.mem_complexifyL2_domain _).1 z.property).1⟩) z.val.ofLp.re +
-        inner ℝ (T ⟨z.val.ofLp.im, ((T.mem_complexifyL2_domain _).1 z.property).2⟩)
-          z.val.ofLp.im := by
-  simp
 
 end LinearPMap

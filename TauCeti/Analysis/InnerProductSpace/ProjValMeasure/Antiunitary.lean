@@ -127,11 +127,8 @@ theorem mem_graph_spectralIntegral_antiunitaryConj_iff {f : X → ℂ} (hf : Mea
       ((P.antiunitaryConj J).tendsto_integral_truncate_spectralIntegral hf ⟨x, hx⟩)
       (((J.continuous.tendsto _).comp (P.tendsto_integral_truncate_spectralIntegral
         (continuous_star.measurable.comp hf) ⟨J.symm x, hx'⟩)).congr fun M ↦ ?_)
-    have ht : BoundedBorelFunction.truncate (star f) (continuous_star.measurable.comp hf) M =
-        star (BoundedBorelFunction.truncate f hf M) := by
-      ext t
-      by_cases h : ‖f t‖ ≤ M <;> simp [Pi.star_apply, h]
-    exact (congrArg (fun g ↦ J (P.integral g (J.symm x))) ht).trans
+    exact (congrArg (fun g ↦ J (P.integral g (J.symm x)))
+      (BoundedBorelFunction.star_truncate f hf M).symm).trans
       (P.integral_antiunitaryConj_apply J _ x).symm
   rw [← LinearPMap.exists_apply_eq_iff_mem_graph, ← LinearPMap.exists_apply_eq_iff_mem_graph]
   constructor
