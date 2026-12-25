@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Fin.Basic
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fin.Rev
 public import Mathlib.Data.Nat.Choose.Basic
@@ -21,7 +22,8 @@ On `Fin (n + 1)` the reversal is `j ↦ n - j`, so a condition on the indices `j
 restated over the natural numbers `m ≤ n` with `m = n - j`: `Fin.forall_imp_sub_iff_forall_le`.
 
 Cast into an additive commutative group with one, the reversal of `i : Fin n` is `n - 1 - i`:
-`Fin.natCast_val_rev`.
+`Fin.natCast_val_rev`. In the cyclic group `Fin n` itself, the reversal of `j` is `-j - 1`:
+`Fin.neg_sub_one`.
 
 The transposition of an index `a` and its reverse commutes with the reversal:
 `Fin.rev_swap_rev_apply`.
@@ -70,6 +72,13 @@ theorem natCast_val_rev {R : Type*} [AddCommGroupWithOne R] {n : ℕ} (i : Fin n
   rw [Fin.val_rev, Nat.cast_sub i.isLt]
   push_cast
   abel
+
+/-- In the cyclic group `Fin n`, the reversal of `j` is `-j - 1`. -/
+theorem neg_sub_one {n : ℕ} [NeZero n] (j : Fin n) : -j - 1 = j.rev := by
+  obtain _ | n := n
+  · exact j.elim0
+  · rw [← last_sub, ← neg_neg (last n), neg_last]
+    abel
 
 /-- An index is at most its reversal exactly when it lies in the first `(n + 1) / 2` indices,
 including the middle index when `n` is odd. -/

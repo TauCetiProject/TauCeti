@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.CompleteLattice.Defs
+public import Mathlib.Order.Cover
+public import Mathlib.Order.Grade
 public import Mathlib.Order.Interval.Set.OrdConnected
 
 import Mathlib.Order.Lattice.Nat
@@ -33,6 +35,8 @@ up to its least upper bound or down to its greatest lower bound while remaining 
 the bound itself need not belong to the set. In a complete linear order this gives every point
 strictly between its infimum and its supremum. Mathlib's
 `IsConnected.Ioo_csInf_csSup_subset` is the topological, conditionally complete form of this.
+In any preorder, the covering relation of an order-connected set is that of the ambient order. Hence
+an order-connected set, for instance an interval, inherits any grading of the ambient order.
 
 For a family of order-connected sets and points `a ≤ b ≤ c ≤ d`, counting the members by which of
 the points they contain gives an inclusion–exclusion identity: this is how the rectangle measure of
@@ -46,6 +50,8 @@ a persistence module counts the bars crossing a rectangle.
 * `Set.OrdConnected.forall_lt_or_forall_gt_of_disjoint`: of two disjoint order-connected sets, one
   lies entirely below the other.
 * `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
+* `Set.OrdConnected.coe_covBy_coe`: elements of an order-connected set cover each other in the
+  set exactly when they do in the ambient order.
 * `MonotoneOn.ordConnected_image_of_forall_surjOn_Icc`: images of order-connected sets under
   nondecreasing functions that map closed intervals onto closed intervals.
 * `Set.strictMonoOn_of_forall_bijOn_Icc` and `Set.ordConnected_image_iff_of_forall_bijOn_Icc`: a
@@ -54,6 +60,8 @@ a persistence module counts the bars crossing a rectangle.
 * `Set.OrdConnected.Ico_subset_of_isLUB`, `Set.OrdConnected.Ioc_subset_of_isGLB`:
   half-open intervals from a member to the supremum or infimum.
 * `Set.OrdConnected.Ioo_sInf_sSup_subset`: `Ioo (sInf s) (sSup s) ⊆ s`.
+* `Set.OrdConnected.instGradeOrder`, `Set.Iic.instGradeMinOrder`, `Set.Ici.instGradeMaxOrder`: the
+  gradings of order-connected sets, principal ideals and principal filters by the ambient grade.
 * `Set.OrdConnected.mem_and_add_mem_of_forall_exists`,
   `Set.OrdConnected.add_mem_of_forall_exists`: translates by `ε` lie in order-connected sets
   `s` and `t` whose points `x` have points `y` of the other set with `y ≤ x + ε`, or with
@@ -63,6 +71,13 @@ a persistence module counts the bars crossing a rectangle.
 -/
 
 public section
+
+/-- In an order-connected set, one element covers another exactly when it does so in the ambient
+order. -/
+@[simp, norm_cast, to_dual self]
+theorem Set.OrdConnected.coe_covBy_coe {α : Type*} [Preorder α] {s : Set α}
+    [hs : s.OrdConnected] {a b : s} : (a : α) ⋖ b ↔ a ⋖ b :=
+  Set.OrdConnected.apply_covBy_apply_iff (OrderEmbedding.subtype (· ∈ s)) (by simpa using hs)
 
 namespace Set
 
@@ -140,6 +155,36 @@ theorem OrdConnected.Ioo_sInf_sSup_subset {α : Type*} [CompleteLinearOrder α] 
     (hs : s.OrdConnected) : Ioo (sInf s) (sSup s) ⊆ s := fun _ hx ↦
   let ⟨_, hy, hyx⟩ := sInf_lt_iff.1 hx.1
   hs.Ico_subset_of_isLUB hy (isLUB_sSup s) ⟨hyx.le, hx.2⟩
+
+section Grade
+
+variable {𝕆 α : Type*} [Preorder 𝕆] [Preorder α]
+
+/-- An order-connected set, for instance an interval, inherits the grading of its ambient order. -/
+instance OrdConnected.instGradeOrder [GradeOrder 𝕆 α] (S : Set α) [S.OrdConnected] :
+    GradeOrder 𝕆 S :=
+  .liftRight Subtype.val (Subtype.val_strictMono _) fun _ _ ↦ OrdConnected.coe_covBy_coe.2
+
+/-- The grade of an element of an order-connected set is its grade in the ambient order. -/
+@[simp, norm_cast]
+theorem OrdConnected.grade_coe [GradeOrder 𝕆 α] {S : Set α} [S.OrdConnected] (a : S) :
+    grade 𝕆 (a : α) = grade 𝕆 a := (rfl)
+
+/-- An element of a principal ideal is minimal there exactly when it is minimal in the whole
+order. -/
+@[to_dual (attr := simp) /-- An element of a principal filter is maximal there exactly when it is
+maximal in the whole order. -/]
+theorem Iic.isMin_coe {t : α} {a : Iic t} : IsMin (a : α) ↔ IsMin a :=
+  ⟨fun h _ hb ↦ h hb, fun h b hb ↦ h (b := ⟨b, hb.trans a.property⟩) hb⟩
+
+/-- A principal ideal inherits a grading in which minimal elements have minimal grades. -/
+@[to_dual /-- A principal filter inherits a grading in which maximal elements have maximal
+grades. -/]
+instance Iic.instGradeMinOrder [GradeMinOrder 𝕆 α] (t : α) : GradeMinOrder 𝕆 (Iic t) :=
+  .liftRight Subtype.val (Subtype.val_strictMono _) (fun _ _ ↦ OrdConnected.coe_covBy_coe.2)
+    fun _ ↦ Iic.isMin_coe.2
+
+end Grade
 
 /-- Let `s` and `t` be order-connected, suppose that every `x ∈ s` has some `y ∈ t` with
 `y ≤ x + ε`, and that every `x ∈ t` has some `y ∈ s` with `x ≤ y + ε`. If `x ≤ y`, `x ∈ s` and

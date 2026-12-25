@@ -453,6 +453,17 @@ theorem tensorZPowSuccIso_negSucc (L : InvertibleSheaf X) (n : ℕ) :
         λ_ _ ≪≫ eqToIso (tensorZPow_neg_natCast L n).symm ≪≫
           eqToIso (congrArg L.tensorZPow (by omega)) := (rfl)
 
+/-- On negative powers, once its target is written as a power of the dual, the successor comparison
+is evaluation of `L` against the first dual factor, with no further transport. For a numeral `n` the
+hypothesis `h` holds by `rfl`. -/
+@[reassoc]
+theorem tensorZPowSuccIso_negSucc_hom_comp_eqToHom (L : InvertibleSheaf X) (n : ℕ)
+    (h : L.tensorZPow (Int.negSucc n + 1) = TauCeti.tensorPow L.dual n) :
+    (tensorZPowSuccIso L (Int.negSucc n)).hom ≫ eqToHom h =
+      (α_ L L.dual (TauCeti.tensorPow L.dual n)).inv ≫
+        (tensorDualUnitIso L).hom ▷ TauCeti.tensorPow L.dual n ≫ (λ_ _).hom := by
+  simp [tensorZPowSuccIso_negSucc]
+
 /-- Multiplication by the dual decreases the integer tensor exponent by one. On positive powers
 this cancels one factor of `L` by evaluation after exchanging the two factors. -/
 def tensorZPowPredIso (L : InvertibleSheaf X) :

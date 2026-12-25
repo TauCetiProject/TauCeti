@@ -35,6 +35,11 @@ and `(f - μ • 1) ^ k` kills `w`, then applying `(f - μ • 1) ^ k` stays ins
   scaled by `(ν - μ) ^ k` under `(f - μ • 1) ^ k`.
 * `Module.End.biSup_inf_genEigenspace_eq_of_mem`: a summand whose scalar is attained only by
   itself is cut out of the sum by the corresponding generalized eigenspace.
+* `Module.End.inf_eigenspace_eq_bot_of_forall_apply_eq_zero`: a subspace killed by `f` meets the
+  eigenspaces of `f` for nonzero scalars trivially.
+* `Module.End.inf_eigenspace_eq_span_singleton`: if `f` maps `p` into the span of two eigenvectors
+  `u ∈ p` and `v` of distinct eigenvalues `μ ≠ 0` and `ν`, then `p` meets the eigenspace of `f` at
+  `μ` in the line of `u`.
 * `Module.End.genEigenspace_eq_of_iSup_eq_top` and
   `Module.End.maxGenEigenspace_eq_bot_of_iSup_eq_top`: if the summands span the whole space,
   every distinct-scalar summand is a generalized eigenspace and every scalar outside their range
@@ -197,5 +202,32 @@ theorem mem_of_hasEigenvalue_of_iSup_maxGenEigenspace_eq_top (f : Module.End K V
   refine hz.2 (Submodule.disjoint_def.mp (f.independent_maxGenEigenspace ν) z
     (f.eigenspace_le_maxGenEigenspace hz.1) ?_)
   exact hle ▸ Submodule.mem_top
+
+/-- A subspace killed by `f` meets every eigenspace of `f` for a nonzero scalar trivially. -/
+theorem inf_eigenspace_eq_bot_of_forall_apply_eq_zero {f : Module.End K V} {p : Submodule K V}
+    {μ : K} (hμ : μ ≠ 0) (hp : ∀ x ∈ p, f x = 0) : p ⊓ f.eigenspace μ = ⊥ :=
+  ((f.disjoint_genEigenspace hμ.symm 1 1).mono_left fun x hx ↦
+    mem_eigenspace_iff.mpr (by rw [hp x hx, zero_smul])).eq_bot
+
+/-- **An eigenspace on a subspace mapped into a plane of eigenvectors.** Let `u ∈ p` and `v` be
+eigenvectors of `f` for distinct scalars `μ` and `ν`, with `μ ≠ 0`. If `f` maps `p` into the span of
+`u` and `v`, then the vectors of `p` in the eigenspace of `f` at `μ` are the multiples of `u`. -/
+theorem inf_eigenspace_eq_span_singleton {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    {f : Module.End K V} {p : Submodule K V} {u v : V} {μ ν : K} (hμ : μ ≠ 0) (hμν : ν ≠ μ)
+    (hup : u ∈ p) (hu : f u = μ • u) (hv : f v = ν • v)
+    (hp : ∀ x ∈ p, f x ∈ Submodule.span K {u, v}) :
+    p ⊓ f.eigenspace μ = Submodule.span K {u} := by
+  refine le_antisymm (fun x hx ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
+    ⟨hup, mem_eigenspace_iff.mpr hu⟩)
+  obtain ⟨hxp, hxμ⟩ := Submodule.mem_inf.mp hx
+  have hfx := mem_eigenspace_iff.mp hxμ
+  -- `μ x = f x = a u + b v`, and applying `f - μ` gives `(ν - μ) b v = 0`.
+  obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp (hp x hxp)
+  rw [hfx] at hab
+  have h := congrArg f hab
+  rw [map_add, map_smul, map_smul, map_smul, hu, hv, hfx, ← hab] at h
+  have hbv : (ν - μ) • b • v = 0 := by linear_combination (norm := module) h
+  rw [(smul_eq_zero.mp hbv).resolve_left (sub_ne_zero.mpr hμν), add_zero] at hab
+  exact Submodule.mem_span_singleton.mpr ⟨μ⁻¹ * a, by rw [mul_smul, hab, inv_smul_smul₀ hμ]⟩
 
 end Module.End

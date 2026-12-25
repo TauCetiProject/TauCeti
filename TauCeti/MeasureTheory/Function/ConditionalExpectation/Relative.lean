@@ -14,7 +14,6 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Normed.Group.NullSequence
-import TauCeti.Analysis.Normed.Module.Dual.Norming
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
@@ -109,13 +108,13 @@ Order and limits are also tested on a common cover. A real function that is a.e.
 `m`-measurable and integrable on the pieces of a countable `m`-measurable cover is a.e.
 nonnegative as soon as its integrals over the `m`-measurable subsets of the pieces are
 (`TauCeti.ae_nonneg_of_forall_subset_setIntegral_nonneg`). Without any σ-finiteness of
-`μ.trim hm`, this gives for relative conditional expectations of σ-integrable functions:
+`μ.trim hm`, relative conditional expectations of σ-integrable functions satisfy:
 
 * order preservation and positivity for real functions (`TauCeti.IsRelativeCondExp.ae_le`,
   `TauCeti.IsRelativeCondExp.ae_nonneg`);
 * the norm inequality `‖g‖ ≤ k` when `k` is a relative conditional expectation of `‖f‖`
-  (`TauCeti.IsRelativeCondExp.ae_norm_le`), by testing countably many functionals norming the
-  separable range of `g`;
+  (`TauCeti.IsRelativeCondExp.ae_norm_le`), by the modulus inequality for the conditional
+  expectation on `L¹(μ)` (`TauCeti.normLp_condExpL1Proj_le`) on each piece;
 * conditional monotone convergence
   (`TauCeti.IsRelativeCondExp.ae_monotone_and_tendsto_of_monotone`).
 
@@ -124,7 +123,10 @@ If `μ.trim hm` is σ-finite, the tail infima of a nonnegative sequence and the 
 monotone convergence applied to them gives the conditional Fatou lemma
 (`TauCeti.IsRelativeCondExp.ae_ofReal_le_liminf`) and conditional dominated convergence
 (`TauCeti.IsRelativeCondExp.ae_tendsto_of_dominated_convergence`). The dominating function need
-only be σ-integrable with respect to `m` (`TauCeti.SigmaIntegrable.mono'`).
+only be σ-integrable with respect to `m` (`TauCeti.SigmaIntegrable.mono'`). For values in an
+ordered Banach space, an upper bound `f n ≤ μ[g n | m]` by Mathlib's conditional expectation passes
+to the limit under dominated convergence of `g n`
+(`MeasureTheory.ae_le_condExp_of_dominated_convergence`).
 
 When `μ.trim hm` is σ-finite, conditional Jensen holds for convex lower semicontinuous functions
 (`TauCeti.IsRelativeCondExp.ae_comp_le_of_convexOn`): on each piece of a common cover, `g` and
@@ -172,6 +174,8 @@ then on `m₁` is conditioning on `m₁` (`TauCeti.IsRelativeCondExp.isRelativeC
 * `TauCeti.IsRelativeCondExp.ae_ofReal_le_liminf`: conditional Fatou lemma.
 * `TauCeti.IsRelativeCondExp.ae_tendsto_of_dominated_convergence`: conditional dominated
   convergence.
+* `MeasureTheory.ae_le_condExp_of_dominated_convergence`: an upper bound by conditional
+  expectations passes to a dominated limit.
 * `TauCeti.IsRelativeCondExp.ae_comp_le_of_convexOn`: conditional Jensen inequality.
 * `TauCeti.IsRelativeCondExp.isRelativeCondExp_of_le`: the tower property.
 
@@ -1105,32 +1109,27 @@ theorem ae_norm_le {f g : α → E} {k : α → ℝ} (hg : IsRelativeCondExp hm 
     (hk : IsRelativeCondExp hm μ (fun x ↦ ‖f x‖) k) (hf : SigmaIntegrable m f μ) :
     ∀ᵐ x ∂μ, ‖g x‖ ≤ k x := by
   obtain ⟨A, hA, hAU, hfA⟩ := hf
-  -- After conditioning, every functional of norm at most one stays below `k`.
-  have hφ (φ : StrongDual ℝ E) (hφ1 : ‖φ‖ ≤ (1 : ℝ)) : ∀ᵐ x ∂μ, φ (g x) ≤ k x := by
-    refine ae_le_of_forall_subset_setIntegral_le hm
-      (φ.continuous.comp_aestronglyMeasurable hg.aestronglyMeasurable) hk.aestronglyMeasurable
-      hA hAU (fun n ↦ φ.integrable_comp (hg.integrableOn (hA n) (hfA n)))
-      (fun n ↦ hk.integrableOn (hA n) (hfA n).norm) fun n s hs hsA ↦ ?_
-    have hfs := (hfA n).mono_set hsA
-    rw [φ.integral_comp_comm (hg.integrableOn hs hfs), hg.setIntegral_eq_of_integrableOn hs hfs,
-      hk.setIntegral_eq_of_integrableOn hs hfs.norm]
-    calc φ (∫ x in s, f x ∂μ) ≤ ‖φ (∫ x in s, f x ∂μ)‖ := Real.le_norm_self _
-      _ ≤ 1 * ‖∫ x in s, f x ∂μ‖ := φ.le_of_opNorm_le hφ1 _
-      _ ≤ ∫ x in s, ‖f x‖ ∂μ := by rw [one_mul]; exact norm_integral_le_integral_norm _
-  -- Countably many such functionals recover the norm on the separable range of a strongly
-  -- measurable representative of `g`.
-  have hgm := hg.aestronglyMeasurable
-  obtain ⟨D, hDc, hD1, hDn⟩ :=
-    hgm.stronglyMeasurable_mk.isSeparable_range.exists_countable_dual_norming (𝕜 := ℝ)
-  have hD : ∀ᵐ x ∂μ, ∀ φ ∈ D, ‖φ (g x)‖ ≤ k x := by
-    rw [ae_ball_iff hDc]
-    intro φ hφD
-    filter_upwards [hφ φ (hD1 φ hφD), hφ (-φ) (by rw [norm_neg]; exact hD1 φ hφD)] with x h₁ h₂
-    rw [neg_apply] at h₂
-    exact abs_le.2 ⟨by linarith, h₁⟩
-  filter_upwards [hD, hgm.ae_eq_mk] with x hx hgx
-  rw [hgx] at hx ⊢
-  exact (hDn _ (mem_range_self x)).2 (forall_mem_image.2 hx)
+  -- On a piece `A n` where `f` is integrable, `g` and `k` are the conditional expectations of `f`
+  -- and `‖f‖` on `L¹(μ)`, so this is the modulus inequality there.
+  have h (n : ℕ) : ∀ᵐ x ∂μ, x ∈ A n → ‖g x‖ ≤ k x := by
+    have hfA' : IntegrableOn (fun x ↦ ‖f x‖) (A n) μ := (hfA n).norm
+    have hgA := hg.integrableOn (hA n) (hfA n)
+    have hkA := hk.integrableOn (hA n) hfA'
+    have hle := normLp_condExpL1Proj_le (hm := hm)
+      (((hfA n).integrable_indicator (hm _ (hA n))).toL1 _)
+    have hnorm : Lp.normLp (((hfA n).integrable_indicator (hm _ (hA n))).toL1 _) =
+        (hfA'.integrable_indicator (hm _ (hA n))).toL1 _ := by
+      rw [Lp.normLp_toL1, Integrable.toL1_eq_toL1_iff]
+      exact ae_of_all _ fun x ↦ norm_indicator_eq_indicator_norm _ _
+    rw [hnorm, ← hg.toL1_indicator_eq_condExpL1Proj (hA n) (hfA n) hgA,
+      ← hk.toL1_indicator_eq_condExpL1Proj (hA n) hfA' hkA, Lp.normLp_toL1,
+      ← Lp.coeFn_le] at hle
+    filter_upwards [hle, Integrable.coeFn_toL1 (hgA.integrable_indicator (hm _ (hA n))).norm,
+      Integrable.coeFn_toL1 (hkA.integrable_indicator (hm _ (hA n)))] with x h₁ h₂ h₃ hx
+    rwa [h₂, h₃, indicator_of_mem hx, indicator_of_mem hx] at h₁
+  filter_upwards [ae_all_iff.2 h] with x hx
+  obtain ⟨n, hn⟩ := mem_iUnion.1 (hAU ▸ mem_univ x)
+  exact hx n hn
 
 /-- **Measurable norm bounds.** Let `μ.trim hm` be σ-finite. If `‖f‖ ≤ r` almost everywhere for
 a real function `r` that is almost everywhere strongly `m`-measurable, then every relative
@@ -1342,6 +1341,30 @@ theorem ae_tendsto_of_dominated_convergence [SigmaFinite (μ.trim hm)] {f g : �
   exact squeeze_zero (fun N ↦ norm_nonneg _) hxg (by simpa using hx.2.neg)
 
 end IsRelativeCondExp
+
+/-- An almost everywhere upper bound of `f n` by the conditional expectation of `g n` passes to the
+limit when `f n` converges to `f₀` almost everywhere and `g n` converges to `g₀` almost everywhere
+with an integrable bound. -/
+theorem _root_.MeasureTheory.ae_le_condExp_of_dominated_convergence [Preorder E] [AddLeftMono E]
+    [ClosedIciTopology E] {f g : ℕ → α → E} {f₀ g₀ : α → E} (bound : α → ℝ)
+    (hg : ∀ n, AEStronglyMeasurable (g n) μ) (hbound : Integrable bound μ)
+    (hg_bound : ∀ n, ∀ᵐ x ∂μ, ‖g n x‖ ≤ bound x)
+    (hf_lim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (f₀ x)))
+    (hg_lim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ g n x) atTop (𝓝 (g₀ x)))
+    (hle : ∀ n, f n ≤ᵐ[μ] μ[g n | m]) : f₀ ≤ᵐ[μ] μ[g₀ | m] := by
+  suffices h : ∀ᵐ x ∂μ, Tendsto (fun n ↦ μ[g n | m] x) atTop (𝓝 (μ[g₀ | m] x)) by
+    filter_upwards [hf_lim, h, ae_all_iff.2 hle] with x hfx hgx hlex
+    exact sub_nonneg.1 (ge_of_tendsto' (hgx.sub hfx) fun n ↦ sub_nonneg.2 (hlex n))
+  by_cases hm : m ≤ m0
+  swap; · simp [condExp_of_not_le hm]
+  by_cases hμm : SigmaFinite (μ.trim hm)
+  swap; · simp [condExp_of_not_sigmaFinite hm hμm]
+  have hg₀ : Integrable g₀ μ := hbound.mono' (aestronglyMeasurable_of_tendsto_ae _ hg hg_lim) <| by
+    filter_upwards [hg_lim, ae_all_iff.2 hg_bound] with x hx hx'
+    exact le_of_tendsto' hx.norm hx'
+  exact (hg₀.isRelativeCondExp_condExp (hm := hm)).ae_tendsto_of_dominated_convergence
+    (fun n ↦ (hbound.mono' (hg n) (hg_bound n)).isRelativeCondExp_condExp) hg
+    hbound.sigmaIntegrable hg_bound hg_lim
 
 end Order
 

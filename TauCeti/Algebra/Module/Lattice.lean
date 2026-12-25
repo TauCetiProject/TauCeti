@@ -50,6 +50,8 @@ of `L`.
   lattice.
 * `Module.Basis.extendOfIsFullLattice_repr_coe`: the ambient coordinates of a lattice vector are
   the images of its lattice coordinates.
+* `Module.Basis.zpow_smul_coe_mem_iff`: for a nonzero nonunit `t` and a basis `b` of a submodule
+  `N`, the vector `t ^ k • b i` lies in `N` exactly when `0 ≤ k`.
 * `Module.Basis.toAddSubgroup_eq_closure_range_extendOfIsFullLattice`: the additive
   closure of an extended lattice basis is the lattice's underlying additive subgroup.
 * `Submodule.IsFullLattice.isFiniteRelIndex`: a full `ℤ`-lattice has finite relative index in
@@ -185,6 +187,17 @@ theorem _root_.Module.Basis.span_range_extendOfIsFullLattice {κ : Type*} {N : S
   rw [hrange, Set.range_comp, ← Submodule.map_span, b.span_eq,
     Submodule.map_top, Submodule.range_subtype]
 
+/-- A free full lattice is spanned by an ambient basis indexed like any given basis. -/
+theorem _root_.Submodule.exists_basis_eq_span {ι : Type*}
+    (L : Submodule R V) [L.IsFullLattice K] [Module.Free R L] (b : Basis ι K V) :
+    ∃ c : Basis ι K V, L = Submodule.span R (Set.range c) := by
+  cases subsingleton_or_nontrivial K
+  · have := Module.subsingleton K V
+    exact ⟨b, Subsingleton.elim _ _⟩
+  let a := Free.chooseBasis R L
+  let d := a.reindex ((a.extendOfIsFullLattice K).indexEquiv b)
+  exact ⟨d.extendOfIsFullLattice K, (d.span_range_extendOfIsFullLattice (K := K)).symm⟩
+
 variable (K) in
 /-- The coordinates of a lattice vector in the ambient basis extended from a lattice basis are the
 images of its lattice coordinates. -/
@@ -204,6 +217,30 @@ theorem _root_.Module.Basis.extendOfIsFullLattice_repr_coe {N : Submodule R V} [
       Algebra.linearMap_apply, Finsupp.single_apply]
     split_ifs <;> simp
   exact LinearMap.congr_fun h x
+
+/-- Let `b` be a basis of an `R`-submodule `N` of a `K`-vector space, and let `t : R` be nonzero and
+not a unit, such as a uniformizer. Then the vector `t ^ k • b i` lies in `N` exactly when
+`0 ≤ k`. -/
+theorem _root_.Module.Basis.zpow_smul_coe_mem_iff {R K V ι : Type*} [CommSemiring R]
+    [DivisionSemiring K] [Algebra R K] [AddCommMonoid V] [Module R V] [Module K V]
+    [IsScalarTower R K V] {N : Submodule R V} (b : Basis ι R N) {i : ι} {t : R} (ht₀ : t ≠ 0)
+    (ht : ¬ IsUnit t) {k : ℤ} : algebraMap R K t ^ k • (b i : V) ∈ N ↔ 0 ≤ k := by
+  -- An equation `r • y = s • b i` in `N` can be compared in the coordinate at `i`.
+  have coord {r s : R} {y : N} (h : r • y = s • b i) : r * b.repr y i = s := by
+    simpa using congrArg (b.repr · i) h
+  refine ⟨fun h ↦ ?_, fun hk ↦ ?_⟩
+  · by_contra! hk
+    obtain ⟨m, rfl⟩ : ∃ m : ℕ, k = -(m : ℤ) := ⟨(-k).toNat, by omega⟩
+    have htK : algebraMap R K t ≠ 0 := fun h₀ ↦ ht₀ <| by
+      have : t • b i = 0 := Subtype.ext <| by simp [← algebraMap_smul K t, h₀]
+      simpa using congrArg (b.repr · i) this
+    -- Multiplying `t ^ (-m) • b i` by `t ^ m` gives `b i`, so `t ^ m` is a unit of `R`.
+    refine ht ((isUnit_pow_iff (n := m) (by omega)).1 (.of_mul_eq_one _
+      (coord (y := ⟨_, h⟩) (s := 1) (Subtype.ext ?_))))
+    simp [← algebraMap_smul K (t ^ m), smul_smul, htK]
+  · lift k to ℕ using hk
+    rw [zpow_natCast, ← map_pow, algebraMap_smul]
+    exact N.smul_mem _ (b i).property
 
 /-- Extending two bases of the same full lattice applies the coefficient map to their
 change-of-basis matrix. -/

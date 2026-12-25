@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Invariant.Defs
 
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.RingTheory.Invariant.Basic
+import TauCeti.FieldTheory.KrullTopology
 
 /-!
 # Integral elements fixed by a Galois group
@@ -59,10 +60,10 @@ theorem mem_range_algebraMap_iff_isIntegral_and_fixed (x : L) :
 
 omit [IsIntegrallyClosedIn R K] [IsGalois K L] in
 variable (R K L) in
-/-- For an algebraic extension `L / K`, `Gal(L/K)` acts continuously on the integral closure of a
+/-- For a field extension `L / K`, `Gal(L/K)` acts continuously on the integral closure of a
 ring `R` below `K` in `L`, with the discrete topology on the latter: stabilizers of algebraic
 elements are open in the Krull topology. -/
-theorem continuousSMul_integralClosure [Algebra.IsAlgebraic K L]
+theorem continuousSMul_integralClosure
     [TopologicalSpace (integralClosure R L)] [DiscreteTopology (integralClosure R L)] :
     ContinuousSMul Gal(L/K) (integralClosure R L) := by
   refine continuousSMul_iff_stabilizer_isOpen.2 fun x ↦ ?_
@@ -72,7 +73,10 @@ theorem continuousSMul_integralClosure [Algebra.IsAlgebraic K L]
       rw [Subtype.ext_iff, integralClosure.coe_smul, SetLike.mem_coe,
         MulAction.mem_stabilizer_iff]
   rw [h]
-  exact stabilizer_isOpen_of_isIntegral (x : L)
+  have hx : IsIntegral K (x : L) := x.property.tower_top
+  convert hx.isLocallyConstant_apply.isOpen_fiber (x : L) using 1
+  ext σ
+  simp [MulAction.mem_stabilizer_iff]
 
 end TauCeti.InfiniteGalois
 
