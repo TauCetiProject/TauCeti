@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Design.Basic
 public import TauCeti.Combinatorics.Discrepancy.Basic
+import TauCeti.Algebra.BigOperators.Ring.Int
 
 /-!
 # The discrepancy of a family of sets
@@ -41,6 +42,9 @@ exactly when `v ∈ S i`.
 * `TauCeti.setSystemDisc_le_iff`, `TauCeti.le_setSystemDisc_iff`: upper and lower bounds in terms
   of colourings and imbalances.
 * `TauCeti.setSystemDisc_of_isEmpty`: the empty family has discrepancy `0`.
+* `TauCeti.setSystemDisc_const`: a single set has as discrepancy the parity of its size.
+* `TauCeti.setSystemDisc_subtype`: restricting a family to a finite set `J` of points, as a family
+  of sets of points of `J`, gives the discrepancy of the family of the intersections `S i ∩ J`.
 * `TauCeti.incidenceMatrix_def`: the incidence matrix is the design incidence matrix
   `TauCeti.Design.incMatrix` of the membership relation.
 * `TauCeti.setSystemDisc_eq_discrepancy`: the discrepancy of a family is that of its incidence
@@ -105,6 +109,35 @@ theorem le_setSystemDisc_iff [Finite ι] [Nonempty ι] (S : ι → Finset V) {c 
     refine le_ciInf fun x ↦ ?_
     obtain ⟨i, hi⟩ := h x
     exact hi.trans (Finite.le_ciSup (fun i ↦ |∑ v ∈ S i, ((x v : ℤ) : ℝ)|) i)
+
+/-- A family consisting of one set, possibly repeated, has as discrepancy the parity of the size of
+the set: `0` if the size is even and `1` if it is odd. -/
+@[simp]
+theorem setSystemDisc_const [Nonempty ι] (s : Finset V) :
+    setSystemDisc (fun _ : ι ↦ s) = (#s % 2 : ℕ) := by
+  -- Imbalances are natural numbers, so both bounds are statements about parity.
+  have habs (x : V → ℤˣ) :
+      |∑ v ∈ s, ((x v : ℤ) : ℝ)| = ((∑ v ∈ s, (x v : ℤ)).natAbs : ℝ) := by
+    simp [Nat.cast_natAbs]
+  apply le_antisymm
+  · obtain ⟨x, hx⟩ := s.exists_sum_units_eq_card_mod_two
+    refine (setSystemDisc_le _ x).trans_eq ?_
+    simp only [ciSup_const, habs, hx, Int.natAbs_natCast]
+  · refine le_ciInf fun x ↦ ?_
+    have hx := sum_units_eq_card_sub_two_mul_card_filter s x
+    simp only [ciSup_const, habs, Nat.cast_le]
+    omega
+
+/-- The restriction of a family of sets to a finite set `J` of points, regarded as a family of sets
+of points of `J`, has the discrepancy of the family of the intersections `S i ∩ J`: the colours
+outside `J` do not matter. -/
+theorem setSystemDisc_subtype [DecidableEq V] (S : ι → Finset V) (J : Finset V) :
+    setSystemDisc (fun i ↦ (S i).subtype (· ∈ J)) = setSystemDisc fun i ↦ S i ∩ J := by
+  rw [setSystemDisc_def, setSystemDisc_def]
+  refine ((Subtype.surjective_restrict (β := fun _ ↦ ℤˣ) (· ∈ J)).iInf_congr _ fun x ↦ ?_).symm
+  refine iSup_congr fun i ↦ congrArg abs ?_
+  rw [← filter_mem_eq_inter]
+  exact sum_subtype_eq_sum_filter (p := (· ∈ J)) fun v ↦ ((x v : ℤ) : ℝ)
 
 section Incidence
 
