@@ -488,14 +488,7 @@ theorem linearMap_ext_triangular {N : Type*} [AddCommMonoid N] [Module K N]
       g (negativeHalf D q x * (k D q w * positiveHalf D q z))) : f = g := by
   refine LinearMap.ext fun u => ?_
   rcases eq_or_ne q 0 with rfl | hq
-  · have htop : (torusAlgHom D (0 : K)).range = ⊤ := by
-      rw [eq_top_iff, ← adjoin_range_generator, Algebra.adjoin_le_iff]
-      rintro _ ⟨a, rfl⟩
-      cases a with
-      | e i => exact ⟨0, by simp⟩
-      | f i => exact ⟨0, by simp⟩
-      | k y => exact ⟨AddMonoidAlgebra.single y 1, by simp⟩
-    obtain ⟨a, rfl⟩ := (AlgHom.range_eq_top _).mp htop u
+  · obtain ⟨a, rfl⟩ := torusAlgHom_zero_surjective K D u
     induction a using AddMonoidAlgebra.induction_linear with
     | zero => simp
     | add a b ha hb => simp only [map_add, ha, hb]

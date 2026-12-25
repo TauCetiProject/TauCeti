@@ -13,6 +13,7 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.WeakConvergence
 import TauCeti.InformationTheory.LabelEntropy.WeakConvergence
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.MeasureTheory.Measure.SmallPartition
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Upper semicontinuity of the entropy map for expansive maps
@@ -94,7 +95,7 @@ private theorem upperSemicontinuousOn_measureEntropy_of_forall_small (hT : Conti
   intro ν hν
   obtain ⟨m, a, ha, hdiam, hnull⟩ := (ν : Measure X).exists_partition_diam_lt_null_frontier hδ
   have hsmall (x y : X) (hxy : a x = a y) : dist x y ≤ δ :=
-    (dist_le_diam_of_mem isBounded_of_compactSpace rfl hxy.symm).trans (hdiam _).le
+    (dist_lt_of_forall_diam_preimage_singleton_lt hdiam hxy).le
   have husc := continuous_coe_ennreal_ereal.continuousAt.comp_upperSemicontinuousAt
     (upperSemicontinuousAt_partitionEntropyRate hT (mem_invariantProbabilities.1 hν) hnull)
     fun _ _ hle ↦ EReal.coe_ennreal_le_coe_ennreal_iff.2 hle
