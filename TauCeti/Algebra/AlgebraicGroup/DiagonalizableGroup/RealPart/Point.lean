@@ -86,7 +86,7 @@ theorem hasRealPart_mapDomain (t : WithConv (MonoidAlgebra k X →ₐ[k] k)) :
 theorem hasRealPart_zero_of_pow_eq_one {f : WithConv (H →ₐ[k] k)} {m : ℕ} (hm : m ≠ 0)
     (hf : f ^ m = 1) : HasRealPart ι q π f 0 := by
   refine ⟨m, hm, 1, by rw [hf, map_one], ?_⟩
-  rw [smul_zero, ← pointsMulEquiv_apply, map_one, realPart_one]
+  rw [smul_zero, charOfPoint_convOne, realPart_one]
 
 /-- A point has a real part exactly when a nonzero power of it is a point of the torus. -/
 theorem exists_hasRealPart_iff {s : WithConv (H →ₐ[k] k)} :
@@ -107,13 +107,13 @@ variable {ι q π} {s f : WithConv (H →ₐ[k] k)} {ν : Additive X →+ ℝ}
 theorem pow (h : HasRealPart ι q π s ν) (m : ℕ) : HasRealPart ι q π (s ^ m) (m • ν) := by
   obtain ⟨n, hn, t, ht, hν⟩ := h
   refine ⟨n, hn, t ^ m, by rw [pow_right_comm, ht, map_pow], ?_⟩
-  rw [← pointsMulEquiv_apply, map_pow, realPart_pow, pointsMulEquiv_apply, ← hν, smul_comm]
+  rw [charOfPoint_convPow, realPart_pow, ← hν, smul_comm]
 
 /-- The inverse of a point with real part `ν` has real part `-ν`. -/
 theorem inv (h : HasRealPart ι q π s ν) : HasRealPart ι q π s⁻¹ (-ν) := by
   obtain ⟨n, hn, t, ht, hν⟩ := h
   refine ⟨n, hn, t⁻¹, by rw [inv_pow, ht, map_inv], ?_⟩
-  rw [← pointsMulEquiv_apply, map_inv, realPart_inv, pointsMulEquiv_apply, ← hν, smul_neg]
+  rw [charOfPoint_convInv, realPart_inv, ← hν, smul_neg]
 
 /-- **Factors of finite order do not contribute to the real part.** If `f` has finite order and
 commutes with `s`, then every real part of `s` is one of `s * f`. For `s = φ(t)` with `t` fixed by
@@ -123,8 +123,7 @@ theorem mul_of_pow_eq_one (h : HasRealPart ι q π s ν) (hsf : Commute s f) {m 
   obtain ⟨n, hn, t, ht, hν⟩ := h
   refine ⟨n * m, mul_ne_zero hn hm, t ^ m, ?_, ?_⟩
   · rw [hsf.mul_pow, pow_mul, pow_mul', hf, ht, one_pow, mul_one, map_pow]
-  · rw [← pointsMulEquiv_apply, map_pow, realPart_pow, pointsMulEquiv_apply, ← hν, mul_comm,
-      mul_smul]
+  · rw [charOfPoint_convPow, realPart_pow, ← hν, mul_comm, mul_smul]
 
 /-- **Uniqueness of the real part**, when the torus maps injectively on rational points. -/
 theorem unique (hπ : Function.Injective (BialgHom.mapDomain (A := k) π)) {ν' : Additive X →+ ℝ}
@@ -132,8 +131,8 @@ theorem unique (hπ : Function.Injective (BialgHom.mapDomain (A := k) π)) {ν' 
   obtain ⟨n, hn, t, ht, hν⟩ := h
   obtain ⟨m, hm, u, hu, hν'⟩ := h'
   have htu : t ^ m = u ^ n := hπ (by rw [map_pow, map_pow, ← ht, ← hu, pow_right_comm])
-  have := congrArg (fun z ↦ realPart ι q (pointsMulEquiv z)) htu
-  simp only [map_pow, realPart_pow, pointsMulEquiv_apply, ← hν, ← hν', smul_smul] at this
+  have := congrArg (fun z ↦ realPart ι q (charOfPoint z.ofConv)) htu
+  simp only [charOfPoint_convPow, realPart_pow, ← hν, ← hν', smul_smul] at this
   refine AddMonoidHom.ext fun x ↦ ?_
   have hx := DFunLike.congr_fun this x
   rw [smul_apply, smul_apply, mul_comm n m] at hx
@@ -151,7 +150,7 @@ theorem hasRealPart_pow_pow_iff {s : WithConv (H →ₐ[k] k)} {ν : Additive X 
     rw [mul_smul, hν, nsmul_realPart_pow ι q _ hd]
   · rintro ⟨n, hn, t, ht, hν⟩
     refine ⟨n, hn, t ^ d, by rw [pow_right_comm, ht, map_pow], ?_⟩
-    rw [← pointsMulEquiv_apply, map_pow, realPart_pow_pow ι q _ hd, pointsMulEquiv_apply, hν]
+    rw [charOfPoint_convPow, realPart_pow_pow ι q _ hd, hν]
 
 end Group
 
