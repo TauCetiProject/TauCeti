@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 
+import TauCeti.Analysis.SpecialFunctions.Exp.FiniteProduct
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -29,8 +30,8 @@ transform under the symmetries of the coupling and under the spin flip.
   (`IsAdmissible.integrable_mvPolynomial_eval_gibbsMeasure`) in the spins are integrable, and
   every spin has moments of all orders (`IsAdmissible.memLp_eval_gibbsMeasure`). The monomial and
   polynomial integrability results rest on the domination of a monomial by `exp (∑_x φ_x²)`,
-  `norm_prod_pow_le`; against `ρ^{⊗V}` itself, every `φ_A exp (-H)` is integrable
-  (`IsAdmissible.integrable_prod_pow_mul_exp_neg_hamiltonian`).
+  `Finset.norm_prod_pow_le_prod_factorial_mul_exp_sum_sq`; against `ρ^{⊗V}` itself, every
+  `φ_A exp (-H)` is integrable (`IsAdmissible.integrable_prod_pow_mul_exp_neg_hamiltonian`).
 * `TauCeti.LatticeFieldTheory.measurePreserving_comp_perm_gibbsMeasure`: a permutation `g` of the
   sites with `J_{gx,gy} = J_{xy}` for `x ≠ y` preserves the Gibbs measure under `φ ↦ φ ∘ g`;
   `integral_comp_perm_gibbsMeasure` is the resulting invariance of expectations.
@@ -115,25 +116,6 @@ theorem memLp_eval_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (x 
         hρ.integrable_exp_sum_mul_gibbsMeasure J (Pi.single x t)
   simp [this]
 
-end IsAdmissible
-
-omit [DecidableEq V] in
-/-- A monomial `φ_A = ∏_x φ_x ^ A(x)` in the spins grows at most like `exp (∑_x φ_x²)`:
-`|φ_A| ≤ (∏_x A(x)! e) exp (∑_x φ_x²)`, since `|t| ^ n ≤ n! exp |t| ≤ n! exp (1 + t²)`. -/
-theorem norm_prod_pow_le (A : V → ℕ) (φ : V → ℝ) :
-    ‖∏ x, φ x ^ A x‖ ≤ (∏ x, (A x).factorial * Real.exp 1) * Real.exp (∑ x, φ x ^ 2) := by
-  rw [norm_prod, Real.exp_sum, ← prod_mul_distrib]
-  refine prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun x _ ↦ ?_
-  have h := Real.pow_div_factorial_le_exp _ (abs_nonneg (φ x)) (A x)
-  rw [div_le_iff₀ (by positivity)] at h
-  rw [norm_pow, Real.norm_eq_abs, mul_assoc, ← Real.exp_add]
-  refine h.trans ?_
-  rw [mul_comm]
-  gcongr
-  nlinarith [sq_nonneg (|φ x| - 1), sq_abs (φ x)]
-
-namespace IsAdmissible
-
 /-- For an admissible single-site measure, every monomial `φ_A = ∏_x φ_x ^ A(x)` in the spins is
 integrable under every Gibbs measure: the correlation functions exist. -/
 theorem integrable_prod_pow_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (A : V → ℕ) :
@@ -141,7 +123,8 @@ theorem integrable_prod_pow_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V →
   hρ.integrable_gibbsMeasure_of_ae_norm_le
     (by fun_prop : Continuous fun φ : V → ℝ ↦ ∏ x, φ x ^ A x).aestronglyMeasurable
     (∏ x, (A x).factorial * Real.exp 1) 1
-    (ae_of_all _ fun φ ↦ by simpa only [one_mul] using norm_prod_pow_le A φ)
+    (ae_of_all _ fun φ ↦ by
+      simpa only [one_mul] using norm_prod_pow_le_prod_factorial_mul_exp_sum_sq univ φ A)
 
 /-- For an admissible single-site measure, `φ_A exp (-H)` is integrable against the product
 measure `ρ^{⊗V}`, for every monomial `φ_A = ∏_x φ_x ^ A(x)`. -/

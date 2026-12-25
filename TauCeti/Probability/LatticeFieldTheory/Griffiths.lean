@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.LatticeFieldTheory.Correlation
 import TauCeti.Algebra.Ring.Subsemiring.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.FiniteProduct
 import TauCeti.MeasureTheory.Integral.Ginibre
 import TauCeti.Probability.Moments.NegInvariant
 
@@ -107,7 +108,7 @@ theorem integral_prod_pow_gibbsMeasure_nonneg [ρ.IsNegInvariant] (hρ : IsAdmis
     rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, add_mul, one_mul, Real.exp_add,
       ← mul_assoc]
     gcongr
-    · exact norm_prod_pow_le A φ
+    · exact norm_prod_pow_le_prod_factorial_mul_exp_sum_sq univ φ A
     · rw [abs_neg]
       exact abs_hamiltonian_le hK φ
 
@@ -161,7 +162,7 @@ private theorem integrable_prod_sumDiff_pow (hρ : IsAdmissible ρ) (m : V ⊕ V
   have hsq : ∑ i, sumDiff i p ^ 2 = 2 * ((∑ x, p.1 x ^ 2) + ∑ x, p.2 x ^ 2) := by
     simp only [Fintype.sum_sum_type, sumDiff_inl, sumDiff_inr, ← sum_add_distrib, mul_sum]
     exact sum_congr rfl fun x _ ↦ by ring
-  simpa only [hsq] using norm_prod_pow_le m fun i ↦ sumDiff i p
+  simpa only [hsq] using norm_prod_pow_le_prod_factorial_mul_exp_sum_sq univ (fun i ↦ sumDiff i p) m
 
 /-- The monomials in the variables `s` and `t` have nonnegative integrals, by Ginibre's lemma. -/
 private theorem integral_prod_sumDiff_pow_nonneg [SigmaFinite ρ] [ρ.IsNegInvariant]
@@ -220,8 +221,8 @@ private theorem norm_sub_mul_sub_mul_exp_le {K : ℝ} (hK : ∀ x, ∑ y ∈ uni
   have hY : 0 ≤ Y := sum_nonneg fun _ _ ↦ sq_nonneg _
   have hC (C : V → ℕ) : ‖(∏ x, p.1 x ^ C x) - ∏ x, p.2 x ^ C x‖ ≤
       2 * (∏ x, (C x).factorial * Real.exp 1) * Real.exp (X + Y) := by
-    have h₁ := norm_prod_pow_le C p.1
-    have h₂ := norm_prod_pow_le C p.2
+    have h₁ := norm_prod_pow_le_prod_factorial_mul_exp_sum_sq univ p.1 C
+    have h₂ := norm_prod_pow_le_prod_factorial_mul_exp_sum_sq univ p.2 C
     have h₃ : Real.exp X ≤ Real.exp (X + Y) := Real.exp_le_exp.mpr (by linarith)
     have h₄ : Real.exp Y ≤ Real.exp (X + Y) := Real.exp_le_exp.mpr (by linarith)
     have h₅ : 0 ≤ ∏ x, (C x).factorial * Real.exp 1 := by positivity
