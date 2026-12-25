@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Species.RankTwo.Graph
+import Mathlib.Algebra.Order.Pi
 import TauCeti.Algebra.BigOperators.GroupWithZero.Action
 import TauCeti.Logic.Function.PartialInv
 
 /-!
 # Branch systems of disconnected labeled graphs
 
-A block is a full subgraph with no arrows crossing its boundary. Projecting a
-reflection list to a block preserves admissibility and intertwines the linear actions
+A full subgraph with no arrows crossing its boundary is a union of components.
+Projecting a reflection list to such a union preserves admissibility and intertwines the actions
 on vectors extended by zero. Pulling back the terminal simple vector therefore
-locates the entire branch in one block, even if intermediate vectors have mixed signs.
+locates the entire branch in one such union, even if intermediate vectors have mixed signs.
 
 This reduces the finiteness criterion and count of Dowbor–Ringel–Simson, Theorem 1,
 to connected graphs.
@@ -35,20 +36,20 @@ open Function
 variable {W V : Type*} {H : LabeledGraph W} {G : LabeledGraph V} {e : W ↪ V}
 
 /-- A label-preserving inclusion of a union of components, possibly empty. -/
-structure IsBlock (H : LabeledGraph W) (G : LabeledGraph V) (e : W ↪ V) : Prop where
+structure IsUnionOfComponents (H : LabeledGraph W) (G : LabeledGraph V) (e : W ↪ V) : Prop where
   /-- Internal labels agree. -/
   label (i j : W) : G.label (e i) (e j) = H.label i j
-  /-- No arrow leaves the block. -/
+  /-- No arrow leaves the union. -/
   out (i : W) (j : V) : j ∉ Set.range e → G.label (e i) j = [0, 0]
-  /-- No arrow enters the block. -/
+  /-- No arrow enters the union. -/
   inc (i : W) (j : V) : j ∉ Set.range e → G.label j (e i) = [0, 0]
 
-namespace IsBlock
+namespace IsUnionOfComponents
 
-variable (h : H.IsBlock G e)
+variable (h : H.IsUnionOfComponents G e)
 include h
 
-/-- Sinks can be detected inside the block. -/
+/-- Sinks can be detected inside the union. -/
 theorem isSink_iff (i : W) :
     @Quiver.IsSink V G.toQuiver (e i) ↔ @Quiver.IsSink W H.toQuiver i := by
   rw [G.isSink_iff, H.isSink_iff]
@@ -63,8 +64,8 @@ theorem isSink_iff (i : W) :
 
 variable [DecidableEq V] [DecidableEq W]
 
-/-- Reflection inside the block rotates the same labels in both graphs. -/
-theorem reflectAt (i : W) : (H.reflectAt i).IsBlock (G.reflectAt (e i)) e where
+/-- Reflection inside the union rotates the same labels in both graphs. -/
+theorem reflectAt (i : W) : (H.reflectAt i).IsUnionOfComponents (G.reflectAt (e i)) e where
   label j k := by simp [LabeledGraph.reflectAt, h.label]
   out j k hk := by
     have hn : k ≠ e i := fun he => hk ⟨i, he.symm⟩
@@ -74,9 +75,9 @@ theorem reflectAt (i : W) : (H.reflectAt i).IsBlock (G.reflectAt (e i)) e where
     simp [LabeledGraph.reflectAt, hn, h.out j k hk, h.inc j k hk]
 
 omit [DecidableEq W] in
-/-- Reflection outside the block leaves its labels unchanged. -/
+/-- Reflection outside the union leaves its labels unchanged. -/
 theorem reflectAt_of_notMem {v : V} (hv : v ∉ Set.range e) :
-    H.IsBlock (G.reflectAt v) e := by
+    H.IsUnionOfComponents (G.reflectAt v) e := by
   have hn (i : W) : e i ≠ v := fun he => hv ⟨i, he⟩
   constructor
   · intro i j
@@ -87,7 +88,7 @@ theorem reflectAt_of_notMem {v : V} (hv : v ∉ Set.range e) :
     simp [LabeledGraph.reflectAt, hn, h.out i j hj, h.inc i j hj]
 
 omit [DecidableEq V] [DecidableEq W] in
-/-- An admissible list inside a block lifts along its inclusion. -/
+/-- An admissible list inside a union of components lifts along its inclusion. -/
 theorem isSinkAdmissible_map (l : List W) (hl : Quiver.IsSinkAdmissible H.toQuiver l) :
     Quiver.IsSinkAdmissible G.toQuiver (l.map e) := by
   classical
@@ -99,7 +100,7 @@ theorem isSinkAdmissible_map (l : List W) (hl : Quiver.IsSinkAdmissible H.toQuiv
     exact ⟨(h.isSink_iff i).mpr hl.1, ih (h.reflectAt i) hl.2⟩
 
 omit [DecidableEq V] [DecidableEq W] in
-/-- Discarding all steps outside the block gives an admissible list. -/
+/-- Discarding all steps outside the union gives an admissible list. -/
 theorem isSinkAdmissible_filterMap (l : List V) (hl : Quiver.IsSinkAdmissible G.toQuiver l) :
     Quiver.IsSinkAdmissible H.toQuiver (l.filterMap (partialInv e)) := by
   classical
@@ -118,7 +119,7 @@ theorem isSinkAdmissible_filterMap (l : List V) (hl : Quiver.IsSinkAdmissible G.
 
 variable [Fintype W] [Fintype V] {R : Type*} [CommRing R]
 
-/-- Reflection inside the block commutes with extension by zero. -/
+/-- Reflection inside the union commutes with extension by zero. -/
 theorem reflection_extend (i : W) (x : W → R) :
     G.reflection (e i) (extend e x 0) = extend e (H.reflection i x) 0 := by
   funext v
@@ -137,7 +138,7 @@ theorem reflection_extend (i : W) (x : W → R) :
     rw [reflection_apply_of_ne _ hn, extend_apply' _ _ _ hv, extend_apply' _ _ _ hv]
 
 omit [DecidableEq W] [Fintype W] in
-/-- Reflection outside the block fixes vectors supported on it. -/
+/-- Reflection outside the union fixes vectors supported on it. -/
 theorem reflection_extend_of_notMem {v : V} (hv : v ∉ Set.range e) (x : W → R) :
     G.reflection v (extend e x 0) = extend e x 0 := by
   funext j
@@ -152,7 +153,7 @@ theorem reflection_extend_of_notMem {v : V} (hv : v ∉ Set.range e) (x : W → 
     simp [h.out _ v hv]
   · exact reflection_apply_of_ne _ hj _
 
-/-- The linear action on a block uses exactly the subsequence of steps in it. -/
+/-- The linear action on a union of components uses exactly the subsequence of steps in it. -/
 theorem reflectionList_extend (l : List V) (x : W → R) :
     G.reflectionList l (extend e x 0) =
       extend e (H.reflectionList (l.filterMap (partialInv e)) x) 0 := by
@@ -171,20 +172,16 @@ theorem reflectionList_extend (l : List V) (x : W → R) :
 theorem extend_mem_branchSystem {x : W → ℤ} (hx : x ∈ H.branchSystem) :
     extend e x 0 ∈ G.branchSystem := by
   obtain ⟨hx, l, hl, i, hi⟩ := H.mem_branchSystem_iff.mp hx
-  refine G.mem_branchSystem_iff.mpr ⟨?_, l.map e, h.isSinkAdmissible_map l hl, e i, ?_⟩
-  · intro v
-    by_cases hv : v ∈ Set.range e
-    · obtain ⟨j, rfl⟩ := hv
-      rw [e.injective.extend_apply]
-      exact hx j
-    · rw [extend_apply' _ _ _ hv]
-  · have hm : (l.map e).filterMap (partialInv e) = l := by
-      rw [List.filterMap_map,
-        show partialInv e ∘ e = some from funext (partialInv_left e.injective),
-        List.filterMap_some]
-    rw [h.reflectionList_extend, hm, hi, e.injective.extend_single]
+  refine G.mem_branchSystem_iff.mpr
+    ⟨extend_nonneg hx le_rfl, l.map e, h.isSinkAdmissible_map l hl, e i, ?_⟩
+  -- The filterMap rule needs an equality of functions, so expose the composite explicitly.
+  have hm : (l.map e).filterMap (partialInv e) = l := by
+    rw [List.filterMap_map,
+      show partialInv e ∘ e = some from funext (partialInv_left e.injective),
+      List.filterMap_some]
+  rw [h.reflectionList_extend, hm, hi, e.injective.extend_single]
 
-/-- A witness ending at a simple vector in the block comes from a branch there. -/
+/-- A witness ending at a simple vector in the union comes from a branch there. -/
 theorem exists_extend_of_reflectionList_eq_single {x : V → ℤ} (hx : 0 ≤ x)
     {l : List V} (hl : Quiver.IsSinkAdmissible G.toQuiver l) {i : W}
     (hi : G.reflectionList l x = Pi.single (e i) 1) :
@@ -200,19 +197,19 @@ theorem exists_extend_of_reflectionList_eq_single {x : V → ℤ} (hx : 0 ≤ x)
   rw [← e.injective.extend_apply y 0 j, he]
   exact hx (e j)
 
-end IsBlock
+end IsUnionOfComponents
 
 section Partition
 
 variable {ι : Type*} {U : ι → Type*} {B : ∀ i, LabeledGraph (U i)}
   {f : ∀ i, U i ↪ V} [Fintype V] [DecidableEq V]
   [∀ i, Fintype (U i)] [∀ i, DecidableEq (U i)]
-  (hb : ∀ i, (B i).IsBlock G (f i))
+  (hb : ∀ i, (B i).IsUnionOfComponents G (f i))
   (cover : ∀ v, ∃ i, v ∈ Set.range (f i))
 
 include hb cover
 
-/-- A cover by blocks suffices for the union formula. -/
+/-- A cover by unions of components suffices for the union formula. -/
 theorem branchSystem_eq_iUnion :
     G.branchSystem = ⋃ i, (fun x : U i → ℤ => extend (f i) x 0) '' (B i).branchSystem := by
   ext x
@@ -225,9 +222,9 @@ theorem branchSystem_eq_iUnion :
   · rintro ⟨i, y, hy, rfl⟩
     exact (hb i).extend_mem_branchSystem hy
 
-/-- Finiteness is local on any cover by blocks. Only one block per vertex is
-needed, so the cover itself need not be finite. -/
-theorem finite_branchSystem_iff :
+/-- Finiteness is local on any cover by unions of components. One member per vertex
+suffices, so the cover itself need not be finite. -/
+theorem finite_branchSystem_iff_forall :
     G.branchSystem.Finite ↔ ∀ i, (B i).branchSystem.Finite := by
   constructor
   · intro hg i
@@ -244,7 +241,7 @@ variable (sep : ∀ i j, i ≠ j → Disjoint (Set.range (f i)) (Set.range (f j)
 include sep
 
 /-- A partition of the graph induces the disjoint sum decomposition of its branches. -/
-noncomputable def branchSystemEquivSigma (hb : ∀ i, (B i).IsBlock G (f i))
+noncomputable def branchSystemEquivSigma (hb : ∀ i, (B i).IsUnionOfComponents G (f i))
     (cover : ∀ v, ∃ i, v ∈ Set.range (f i))
     (sep : ∀ i j, i ≠ j → Disjoint (Set.range (f i)) (Set.range (f j))) :
     G.branchSystem ≃ Σ i, (B i).branchSystem := by
@@ -269,7 +266,7 @@ noncomputable def branchSystemEquivSigma (hb : ∀ i, (B i).IsBlock G (f i))
     ((branchSystemEquivSigma hb cover sep).symm y).val = extend (f y.1) y.2.val 0 := by
   rfl
 
-/-- The branch count is additive over a finite partition into finite-type blocks. -/
+/-- The branch count adds over a partition into finite-type unions of components. -/
 theorem ncard_branchSystem_eq_sum [Fintype ι] (h : ∀ i, (B i).branchSystem.Finite) :
     G.branchSystem.ncard = ∑ i, (B i).branchSystem.ncard := by
   have : ∀ i, Finite (B i).branchSystem := fun i => (h i).to_subtype
@@ -289,8 +286,8 @@ theorem finite_and_ncard_branchSystem_of_rankOne_rankTwo
     {ι κ : Type*} [Fintype ι] [Fintype κ]
     (A : ι → LabeledGraph Unit) (a : ι → Unit ↪ V) (b : κ → Bool ↪ V)
     (s : κ → Bool) {w : κ → List ℕ} (hw : ∀ j, IsDimensionSequence (w j))
-    (ha : ∀ i, (A i).IsBlock G (a i))
-    (hb : ∀ j, (rankTwo (s j) (hw j)).IsBlock G (b j))
+    (ha : ∀ i, (A i).IsUnionOfComponents G (a i))
+    (hb : ∀ j, (rankTwo (s j) (hw j)).IsUnionOfComponents G (b j))
     (cover : ∀ v, (∃ i, v ∈ Set.range (a i)) ∨ ∃ j, v ∈ Set.range (b j))
     (sep : Pairwise (fun i j => Disjoint
       (Sum.elim (fun k => Set.range (a k)) (fun k => Set.range (b k)) i)
@@ -304,7 +301,7 @@ theorem finite_and_ncard_branchSystem_of_rankOne_rankTwo
     (fun _ => (inferInstance : Fintype Bool))
   let : ∀ i, DecidableEq (U i) := Sum.rec (fun _ => (inferInstance : DecidableEq Unit))
     (fun _ => (inferInstance : DecidableEq Bool))
-  have h : ∀ i, (B i).IsBlock G (f i) := Sum.rec ha hb
+  have h : ∀ i, (B i).IsUnionOfComponents G (f i) := Sum.rec ha hb
   have hc : ∀ v, ∃ i, v ∈ Set.range (f i) := by
     intro v
     rcases cover v with ⟨i, hi⟩ | ⟨j, hj⟩
@@ -317,7 +314,7 @@ theorem finite_and_ncard_branchSystem_of_rankOne_rankTwo
     rintro (i | j)
     · exact (branchSystem_eq_singleton (A i) ()).symm ▸ Set.finite_singleton _
     · exact finite_branchSystem_rankTwo (s j) (hw j)
-  refine ⟨(finite_branchSystem_iff h hc).mpr hf, ?_⟩
+  refine ⟨(finite_branchSystem_iff_forall h hc).mpr hf, ?_⟩
   rw [ncard_branchSystem_eq_sum h hc hd hf, Fintype.sum_sum_type]
   have hA (i : ι) : (B (.inl i)).branchSystem.ncard = 1 := by
     exact (branchSystem_eq_singleton (A i) ()).symm ▸ Set.ncard_singleton _
