@@ -36,6 +36,13 @@ is the product of its characteristic roots. So the volume of the Bowen balls of 
 growth rate `-∑ log ‖λ‖`, over the complex characteristic roots `λ` of `f` with `1 < ‖λ‖`
 (`MeasureTheory.Measure.expGrowthInf_measure_linearBowenBall`,
 `MeasureTheory.Measure.expGrowthSup_measure_linearBowenBall`).
+
+## References
+
+* R. Bowen, *Entropy for group endomorphisms and homogeneous spaces*, Trans. Amer. Math. Soc. 153
+  (1971), 401–414.
+* P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79, Springer,
+  1982, §8.4.
 -/
 
 public section

@@ -23,6 +23,13 @@ spanning numbers. No determinant or invertibility assumption is needed.
 
 For small radii the real and toral Bowen balls have the same volume
 (`TauCeti.exists_forall_volume_bowenBall_toralEndomorphism_eq_mulVec`).
+
+## References
+
+* R. Bowen, *Entropy for group endomorphisms and homogeneous spaces*, Trans. Amer. Math. Soc. 153
+  (1971), 401–414.
+* P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79, Springer,
+  1982, §8.4.
 -/
 
 public section

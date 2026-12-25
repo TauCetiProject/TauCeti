@@ -25,6 +25,13 @@ centered at the points of a dynamical cover fill the group, so its cardinality i
 reciprocal. Hence the topological entropy is given by the growth rates of the reciprocal
 probabilities
 (`MeasureTheory.Measure.coverEntropy_eq_iSup_expGrowthSup_inv_measure_dynEntourage_ball`).
+
+## References
+
+* R. Bowen, *Entropy for group endomorphisms and homogeneous spaces*, Trans. Amer. Math. Soc. 153
+  (1971), 401–414.
+* P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79, Springer,
+  1982, §8.4.
 -/
 
 public section
