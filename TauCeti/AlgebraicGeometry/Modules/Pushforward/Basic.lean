@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
 
 /-!
 # Pushforward and restriction of modules on schemes
@@ -20,6 +21,9 @@ open. This supplies the vanishing factors for products supported on disjoint ope
 
 For an isomorphism `c : P' ≅ P` of schemes whose inverse factors as `v ≫ m`, an isomorphism
 `c_* N' ≅ N` assembled from isomorphisms `N' ⟶ m_* K` and `K ⟶ v_* N` has a formula on sections.
+
+Pushforward along a morphism which is topologically inducing, for instance a preimmersion, is
+faithful, because the open subsets of the source are the preimages of open subsets of the target.
 
 These comparisons use Mathlib's module pushforward and restriction API.
 -/
@@ -45,6 +49,25 @@ theorem subsingleton_sections_pushforward_of_disjoint {X : Scheme.{u}} {U V : X.
   exact hempty ▸ Module.subsingleton Γ(U.toScheme, ⊥) _
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- Pushforward of module sheaves along a morphism which is inducing on the underlying topological
+spaces is faithful. -/
+theorem faithful_pushforward_of_isInducing {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (hf : Topology.IsInducing f) : (Scheme.Modules.pushforward f).Faithful where
+  map_injective {M N φ ψ} h := by
+    ext U : 1
+    obtain ⟨V, hV, hVU⟩ := hf.isOpen_iff.mp U.isOpen
+    obtain rfl : f ⁻¹ᵁ ⟨V, hV⟩ = U := TopologicalSpace.Opens.ext hVU
+    rw [← Scheme.Modules.pushforward_map_app, h, Scheme.Modules.pushforward_map_app]
+
+/-- Pushforward of module sheaves along a preimmersion is faithful. -/
+instance faithful_pushforward_of_isPreimmersion {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsPreimmersion f] : (Scheme.Modules.pushforward f).Faithful :=
+  f.faithful_pushforward_of_isInducing f.isEmbedding.isInducing
+
+end AlgebraicGeometry.Scheme.Hom
 
 namespace TauCeti.AlgebraicGeometry
 
