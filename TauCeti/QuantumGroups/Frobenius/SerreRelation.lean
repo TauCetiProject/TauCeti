@@ -99,15 +99,13 @@ private theorem sum_frobeniusOrder_eq_zero (hL : 0 < L)
     simpa using h1
   have h4 : (D.frobeniusOrder L i : ℤ) * c = D.frobeniusOrder L j * m := by exact_mod_cast hcm
   rw [hlen]
-  refine hp.sum_neg_one_pow_smul_mul_mul_eq_zero (D.frobeniusOrder_pos hL i) (fun a b => ?_)
-    fun n _ hn => ?_
-  · rw [hx, ← quantumBinomial_symm _ (Nat.le_add_right a b), Nat.add_sub_cancel_left]
-  · rw [← hy m hm n (hcm ▸ hn)]
-    refine sum_congr rfl fun s _ => ?_
-    rw [map_mul, map_pow, map_neg, map_one, algebraMap_T_eq_laurentParameter_zpow,
-      zpow_mul _ (D.symmetrizer i : ℤ), zpow_natCast _ (D.symmetrizer i), h4, hm]
-    congr 3
-    ring
+  refine hp.sum_neg_one_pow_smul_mul_mul_eq_zero (D.frobeniusOrder_pos hL i) hx fun n _ hn => ?_
+  rw [← hy m hm n (hcm ▸ hn)]
+  refine sum_congr rfl fun s _ => ?_
+  rw [map_mul, map_pow, map_neg, map_one, algebraMap_T_eq_laurentParameter_zpow,
+    zpow_mul _ (D.symmetrizer i : ℤ), zpow_natCast _ (D.symmetrizer i), h4, hm]
+  congr 3
+  ring
 
 /-- **The Serre relations of the modified datum** for the elements `Eᵢ^(ℓᵢ)` at a root of unity: for
 `i ≠ j`, if `ζ²` has order `L ≥ 1`. -/

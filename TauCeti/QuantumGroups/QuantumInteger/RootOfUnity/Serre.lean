@@ -93,7 +93,7 @@ private theorem sum_coeff (hq : IsPrimitiveRoot (q ^ 2) l) (hl : 0 < l) (s : ℕ
 
 /-- The relation for `n = N - b`, multiplied by `x b` on the right. -/
 private theorem sum_mul_apply_eq_zero (hq₀ : q ≠ 0) {x : ℕ → A}
-    (hx : ∀ m n, x m * x n = quantumBinomial q (m + n) n • x (m + n)) {y : A} {c N b : ℕ}
+    (hx : ∀ m n, x m * x n = quantumBinomial q (m + n) m • x (m + n)) {y : A} {c N b : ℕ}
     (hN' : N = l * c + l) (hb : b < l)
     (hy : ∑ s ∈ range (N - b + 1), ((-1 : K) ^ s * q ^ ((s : ℤ) * ((N - b : ℕ) - 1 - l * c))) •
       (x (N - b - s) * y * x s) = 0) :
@@ -106,8 +106,11 @@ private theorem sum_mul_apply_eq_zero (hq₀ : q ≠ 0) {x : ℕ → A}
   · refine sum_congr rfl fun u _ => ?_
     have hc : ((N - b : ℕ) : ℤ) - 1 - l * c = l - b - 1 := by
       rw [Nat.cast_sub (by omega), hN']; push_cast; ring
-    rw [smul_mul_assoc, mul_assoc _ (x u), hx, mul_smul_comm, smul_smul, smul_smul, hc,
-      add_comm u b, show N - b - u = N - (b + u) by omega]
+    have hub : x u * x b = quantumBinomial q (b + u) b • x (b + u) := by
+      rw [hx, add_comm u b, ← quantumBinomial_symm q (Nat.le_add_right b u),
+        Nat.add_sub_cancel_left]
+    rw [smul_mul_assoc, mul_assoc _ (x u), hub, mul_smul_comm, smul_smul, smul_smul, hc,
+      show N - b - u = N - (b + u) by omega]
     congr 1
     have hs : (-1 : K) ^ (b + u + b) = (-1) ^ u := by
       rw [show b + u + b = u + 2 * b by ring, pow_add, pow_mul]; simp
@@ -128,7 +131,7 @@ divided powers in `q`, and suppose that
 Then `∑ s ≤ c + 1, (-1)^s x(l(c + 1 - s)) y x(ls) = 0`. -/
 theorem _root_.IsPrimitiveRoot.sum_neg_one_pow_smul_mul_mul_eq_zero
     (hq : IsPrimitiveRoot (q ^ 2) l) (hl : 0 < l) {x : ℕ → A}
-    (hx : ∀ m n, x m * x n = quantumBinomial q (m + n) n • x (m + n)) {y : A} {c : ℕ}
+    (hx : ∀ m n, x m * x n = quantumBinomial q (m + n) m • x (m + n)) {y : A} {c : ℕ}
     (hy : ∀ n ≤ l * (c + 1), l * c < n → ∑ s ∈ range (n + 1),
       ((-1 : K) ^ s * q ^ ((s : ℤ) * (n - 1 - l * c))) • (x (n - s) * y * x s) = 0) :
     ∑ s ∈ range (c + 2), (-1 : K) ^ s • (x (l * (c + 1 - s)) * y * x (l * s)) = 0 := by
