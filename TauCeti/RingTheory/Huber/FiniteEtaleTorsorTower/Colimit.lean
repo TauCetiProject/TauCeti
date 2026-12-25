@@ -13,6 +13,7 @@ import TauCeti.RingTheory.Etale.Torsor.Tower.Colimit
 import TauCeti.RingTheory.Huber.DirectLimit
 import TauCeti.RingTheory.Huber.LocalizationTopology.Away
 import TauCeti.RingTheory.Huber.OpenIdeal
+import TauCeti.RingTheory.Huber.Pair.Uniform
 import TauCeti.Topology.Algebra.GroupAction.InvariantBasis
 
 /-!
@@ -240,48 +241,28 @@ theorem hasBasis_nhds_zero_colim {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) :
 /-- The subring `colim_i A_i°` is a ring of integral elements of `A_∞`. -/
 theorem isRingOfIntegralElements_colimPowerBounded :
     IsRingOfIntegralElements T.colimPowerBounded :=
-  have ⟨ϖ, hϖ, h⟩ := T.exists_hasBasis_awayNhd
+  have ⟨_, _, h⟩ := T.exists_hasBasis_awayNhd
   DirectLimit.isRingOfIntegralElements_ringOfDefinition_of_hasBasis
     (t := fun _ _ h ↦ (T.transition h).toRingHom) (φ := T.toColim)
-    (fun _ _ h a ↦ T.toColim_transition h a) (fun _ _ h ↦ T.continuous_transition h)
-    (fun i ↦ powerBoundedSubring (T.level i)) (fun _ ↦ isOpen_powerBoundedSubring _)
-    T.toColim_mem_of_mem_powerBoundedSubring
-    (hϖ.map (continuous_algebraMap A (T.level (Classical.arbitrary T.ι))))
-    (T.algebraMap_colim_apply _ ϖ) h T.exists_toColim T.exists_transition_eq_of_toColim_eq
-    T.exists_mem_powerBoundedSubring_toColim
+    (fun _ _ h a ↦ T.toColim_transition h a) (fun i ↦ powerBoundedSubring (T.level i))
+    T.toColim_mem_of_mem_powerBoundedSubring h T.exists_toColim
+    T.exists_transition_eq_of_toColim_eq T.exists_mem_powerBoundedSubring_toColim
     fun _ _ h _ ha ↦ T.transition_mem_powerBoundedSubring h ha
 
 /-- **`ϖ A_∞° ⊆ colim_i A_i°`** for every topologically nilpotent `ϖ ∈ A`. -/
 theorem algebraMap_mul_mem_colimPowerBounded {ϖ : A} (hϖ : IsTopologicallyNilpotent ϖ)
     {x : T.colim} (hx : IsPowerBounded x) :
     algebraMap A T.colim ϖ * x ∈ T.colimPowerBounded := by
-  obtain ⟨ϖ₀, hϖ₀, h⟩ := T.exists_hasBasis_awayNhd
-  let i := Classical.arbitrary T.ι
-  rw [T.algebraMap_colim_apply i]
-  exact DirectLimit.map_mul_mem_of_hasBasis
-    (t := fun _ _ h ↦ (T.transition h).toRingHom) (φ := T.toColim)
-    (fun _ _ h a ↦ T.toColim_transition h a) (fun _ _ h ↦ T.continuous_transition h)
-    (fun i ↦ powerBoundedSubring (T.level i)) (fun _ ↦ isOpen_powerBoundedSubring _)
-    T.toColim_mem_of_mem_powerBoundedSubring
-    (hϖ₀.map (continuous_algebraMap A (T.level i)))
-    (T.algebraMap_colim_apply i ϖ₀) h T.exists_toColim T.exists_transition_eq_of_toColim_eq
-    T.exists_mem_powerBoundedSubring_toColim
-    (fun _ _ h _ ha ↦ T.transition_mem_powerBoundedSubring h ha)
-    (hϖ.map (continuous_algebraMap A (T.level i))) hx
+  rw [mul_comm]
+  exact T.isRingOfIntegralElements_colimPowerBounded.mem_of_isTopologicallyNilpotent
+    (hx.isTopologicallyNilpotent_mul (hϖ.map (continuous_algebraMap A T.colim)))
 
 /-- **The colimit of a finite étale torsor tower over a Tate ring is uniform.** The base and the
 levels need not be uniform. -/
 instance isUniform_colim : IsUniform T.colim :=
-  have ⟨ϖ, hϖ, h⟩ := T.exists_hasBasis_awayNhd
-  DirectLimit.isUniform_of_hasBasis
-    (t := fun _ _ h ↦ (T.transition h).toRingHom) (φ := T.toColim)
-    (fun _ _ h a ↦ T.toColim_transition h a) (fun _ _ h ↦ T.continuous_transition h)
-    (fun i ↦ powerBoundedSubring (T.level i)) (fun _ ↦ isOpen_powerBoundedSubring _)
-    T.toColim_mem_of_mem_powerBoundedSubring
-    (hϖ.map (continuous_algebraMap A (T.level (Classical.arbitrary T.ι))))
-    (T.algebraMap_colim_apply _ ϖ) h T.exists_toColim T.exists_transition_eq_of_toColim_eq
-    T.exists_mem_powerBoundedSubring_toColim
-    fun _ _ h _ ha ↦ T.transition_mem_powerBoundedSubring h ha
+  have ⟨_, hu⟩ := IsTateRing.exists_isPseudoUniformizer (A := T.colim)
+  (T.isRingOfIntegralElements_colimPowerBounded.isUniform_iff_isBounded hu).mpr
+    T.isBounded_colimPowerBounded
 
 /-! ### The Huber pair of the colimit -/
 

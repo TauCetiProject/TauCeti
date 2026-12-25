@@ -248,50 +248,6 @@ theorem isTateRing_of_hasBasis [IsTopologicalRing L] (hcover : ∀ x : L, ∃ i 
   let := isLocalization_away hφt ht A₀ hA₀ hφA₀ hϖ hϖ' hcover
   exact TauCeti.Huber.isTateRing_of_hasBasis h
 
-section Uniform
-
-variable [NonarchimedeanRing L] (hcover : ∀ x : L, ∃ i a, φ i a = x)
-  (hker : ∀ i (a b : A i), φ i a = φ i b → ∃ j, ∃ h : i ≤ j, t i j h a = t i j h b)
-  (hL₀ : ∀ x ∈ L₀, ∃ i, ∃ a ∈ A₀ i, φ i a = x) [∀ i, IsIntegrallyClosedIn (A₀ i) (A i)]
-  (htA₀ : ∀ i j (h : i ≤ j), ∀ a ∈ A₀ i, t i j h a ∈ A₀ j)
-
-include hφt ht hA₀ hφA₀ hϖ hϖ' h hcover hker hL₀ htA₀ in
-/-- **The union of integrally closed subrings of the stages is a ring of integral elements.** If
-the `A₀ᵢ` are integrally closed in the `Aᵢ` and preserved by the transition maps, and `L₀` is the
-union of their images, then `L₀` is a ring of integral elements of `L` for the `ϖ'`-adic
-topology. -/
-theorem isRingOfIntegralElements_ringOfDefinition_of_hasBasis : IsRingOfIntegralElements L₀ :=
-  have := isTateRing_of_hasBasis hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover
-  { isOpen := isOpen_subring_of_hasBasis h
-    isIntegrallyClosedIn :=
-      TauCeti.DirectLimit.isIntegrallyClosedIn hφt hcover hker A₀ htA₀ hφA₀ hL₀
-    le_powerBoundedSubring := fun _ hx ↦
-      mem_powerBoundedSubring.mpr ((isBounded_subring_of_hasBasis h).isPowerBounded_of_mem hx) }
-
-include hφt ht hA₀ hφA₀ hϖ hϖ' h hcover hker hL₀ htA₀ in
-/-- **The colimit is uniform** when the `A₀ᵢ` are integrally closed in the `Aᵢ`, preserved by the
-transition maps, and `L₀` is the union of their images. The stages need not be uniform: for Tate
-stages one may take `A₀ᵢ = Aᵢ°`. -/
-theorem isUniform_of_hasBasis : IsUniform L :=
-  have := isTateRing_of_hasBasis hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover
-  have ⟨_, hu⟩ := IsTateRing.exists_isPseudoUniformizer (A := L)
-  ((isRingOfIntegralElements_ringOfDefinition_of_hasBasis hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover
-    hker hL₀ htA₀).isUniform_iff_isBounded hu).mpr (isBounded_subring_of_hasBasis h)
-
-include hφt ht hA₀ hφA₀ hϖ hϖ' h hcover hker hL₀ htA₀ in
-/-- **A topologically nilpotent element of a stage carries `L°` into `L₀`**, under the hypotheses
-of `isUniform_of_hasBasis`. In particular `ϖ' L° ⊆ L₀`. -/
-theorem map_mul_mem_of_hasBasis {i : ι} {c : A i} (hc : IsTopologicallyNilpotent c) {x : L}
-    (hx : IsPowerBounded x) : φ i c * x ∈ L₀ := by
-  have := isTateRing_of_hasBasis hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h hcover
-  refine (isRingOfIntegralElements_ringOfDefinition_of_hasBasis hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h
-    hcover hker hL₀ htA₀).mem_of_isTopologicallyNilpotent ?_
-  rw [mul_comm]
-  exact hx.isTopologicallyNilpotent_mul
-    (hc.map (continuous_of_hasBasis hφt ht A₀ hA₀ hφA₀ hϖ hϖ' h i))
-
-end Uniform
-
 section Bundled
 
 variable [IsTopologicalRing L] (hcover : ∀ x : L, ∃ i a, φ i a = x)
@@ -342,6 +298,48 @@ theorem pairHom_toRingHom (i : ι) [IsHuberRing (A i)] (S : Pair (A i)) (hS : S.
 end Bundled
 
 end Tate
+
+/-! ### Uniformity of the colimit
+
+Let `A₀ᵢ ⊆ Aᵢ` be integrally closed subrings preserved by the transition maps, `L₀ ⊆ L` the union
+of their images and `ϖ'ⁿ L₀` a basis of neighbourhoods of zero in `L`. Neither a topology on the
+`A₀ᵢ` nor continuity of the transition maps is needed here. -/
+
+section Uniform
+
+variable [NonarchimedeanRing L] (A₀ : ∀ i, Subring (A i)) [∀ i, IsIntegrallyClosedIn (A₀ i) (A i)]
+  {L₀ : Subring L} (hφA₀ : ∀ i, ∀ a ∈ A₀ i, φ i a ∈ L₀) {ϖ' : L₀}
+  (h : (𝓝 (0 : L)).HasBasis (fun _ : ℕ ↦ True) fun n ↦ (awayNhd ϖ' L n : Set L))
+  (hcover : ∀ x : L, ∃ i a, φ i a = x)
+  (hker : ∀ i (a b : A i), φ i a = φ i b → ∃ j, ∃ h : i ≤ j, t i j h a = t i j h b)
+  (hL₀ : ∀ x ∈ L₀, ∃ i, ∃ a ∈ A₀ i, φ i a = x)
+  (htA₀ : ∀ i j (h : i ≤ j), ∀ a ∈ A₀ i, t i j h a ∈ A₀ j)
+
+omit [∀ i, TopologicalSpace (A i)] in
+include hφt hφA₀ h hcover hker hL₀ htA₀ in
+/-- **The union of integrally closed subrings of the stages is a ring of integral elements.** If
+the `A₀ᵢ` are integrally closed in the `Aᵢ` and preserved by the transition maps, and `L₀` is the
+union of their images, then `L₀` is a ring of integral elements of `L` for the `ϖ'`-adic
+topology. -/
+theorem isRingOfIntegralElements_ringOfDefinition_of_hasBasis : IsRingOfIntegralElements L₀ :=
+  { isOpen := isOpen_subring_of_hasBasis h
+    isIntegrallyClosedIn :=
+      TauCeti.DirectLimit.isIntegrallyClosedIn hφt hcover hker A₀ htA₀ hφA₀ hL₀
+    le_powerBoundedSubring := fun _ hx ↦
+      mem_powerBoundedSubring.mpr ((isBounded_subring_of_hasBasis h).isPowerBounded_of_mem hx) }
+
+omit [∀ i, TopologicalSpace (A i)] in
+include hφt hφA₀ h hcover hker hL₀ htA₀ in
+/-- **The colimit is uniform** when the `A₀ᵢ` are integrally closed in the `Aᵢ`, preserved by the
+transition maps, `L₀` is the union of their images and `ϖ'` is a unit of `L`. The stages need not
+be uniform: for Tate stages one may take `A₀ᵢ = Aᵢ°`. -/
+theorem isUniform_of_hasBasis (hu : IsUnit (ϖ' : L)) : IsUniform L :=
+  have hϖ' : IsPseudoUniformizer (ϖ' : L) :=
+    isPseudoUniformizer_iff.mpr ⟨hu, isTopologicallyNilpotent_algebraMap_of_hasBasis h⟩
+  ((isRingOfIntegralElements_ringOfDefinition_of_hasBasis hφt A₀ hφA₀ h hcover hker hL₀
+    htA₀).isUniform_iff_isBounded hϖ').mpr (isBounded_subring_of_hasBasis h)
+
+end Uniform
 
 /-! ### Morphisms out of the colimit
 
