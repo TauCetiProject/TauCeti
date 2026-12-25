@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.ExtensionProperty
+public import TauCeti.Combinatorics.SimpleGraph.ExtensionProperty.Finite
 public import TauCeti.Combinatorics.SimpleGraph.Paley.Basic
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
@@ -85,7 +85,7 @@ theorem nonempty_embedding_paleyGraph (hF : Nat.card F % 4 = 1) {n : ℕ}
     (hn : n ^ 2 * 4 ^ (n - 1) < Nat.card F) {W : Type*} [Finite W] (H : SimpleGraph W)
     (hW : Nat.card W ≤ n + 1) :
     Nonempty (H ↪g paleyGraph F) :=
-  nonempty_embedding_of_card_le_succ (fun A B hAB hcard ↦
+  nonempty_embedding_of_card_le_succ ((hasExtensionPropertyUpTo_def _ _).mpr fun A B hAB hcard ↦
     (exists_adj_forall_of_card_le hF hn A B hAB hcard).imp fun _ hz ↦ hz.2) H hW
 
 end TauCeti
