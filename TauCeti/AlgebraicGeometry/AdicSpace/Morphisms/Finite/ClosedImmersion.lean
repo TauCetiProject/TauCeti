@@ -76,24 +76,16 @@ private theorem exists_isFinite_model_quotientComap {A : Type u} [CommRing A] [T
   obtain ⟨B, _, _, _, _, _, _, _, U, Q, hQ, C, _, _, _, _, _, _, _, W, R, hR, π, hπ, hsW,
       v, u, _, _, hvr, hur, hsq⟩ :=
     exists_quotientComap_rationalSubset_square S P hP J hsheaf (T := {1}) (s := 1) (by simp) hsA
-  have hv : Set.range v.base = Set.range (𝟙 (presentationLimitPreAdicSpace P S.plus
-      S.isRingOfIntegralElements.isPowerBounded_of_mem hP) : _ ⟶ _).base := by
-    rw [hvr]
-    ext z
-    simp only [spaBasicOpen_singleton_one, Opens.coe_top,
-      Set.mem_univ, id_toHom, AlgebraicGeometry.PresheafedSpace.id_base, TopCat.hom_id,
-      ContinuousMap.coe_id, Set.range_id, true_iff]
-    trivial
-  have hu : Set.range u.base = Set.range (𝟙 (presentationLimitPreAdicSpace (P.quotient J)
-      (S.quotient J).plus (S.quotient J).isRingOfIntegralElements.isPowerBounded_of_mem
-      (P.quotient_ringOfDefinition_le_quotient_plus hP J)) : _ ⟶ _).base := by
-    rw [hur]
-    ext z
-    simp only [Finset.image_singleton, map_one,
-      spaBasicOpen_singleton_one, Opens.coe_top,
-      Set.mem_univ, id_toHom, AlgebraicGeometry.PresheafedSpace.id_base, TopCat.hom_id,
-      ContinuousMap.coe_id, Set.range_id, true_iff]
-    trivial
+  -- A morphism onto the whole space has the same range as the identity.
+  have key : ∀ {X Y : PreAdicSpace.{u}} (w : X ⟶ Y), Set.range w.base = Set.univ →
+      Set.range w.base = Set.range (𝟙 Y : Y ⟶ Y).base := fun w hw ↦ by
+    rw [hw]
+    simp
+  have hv := key v <| (hvr.trans (congrArg SetLike.coe (spaBasicOpen_singleton_one _))).trans
+    TopologicalSpace.Opens.coe_top
+  rw [Finset.image_singleton, map_one] at hur
+  have hu := key u <| (hur.trans (congrArg SetLike.coe (spaBasicOpen_singleton_one _))).trans
+    TopologicalSpace.Opens.coe_top
   refine ⟨B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, U, Q, hQ, C, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, inferInstance, inferInstance, W, R, hR, π, hπ.isFinite, hsW,
