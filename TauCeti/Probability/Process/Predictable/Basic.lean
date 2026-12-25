@@ -54,6 +54,10 @@ conditions almost surely, has a predictable indistinguishable version, even when
 neither complete nor right-continuous. This does not assert literal predictability of the original
 process or everywhere left continuity of the selected version.
 
+On a complete filtration, a strongly adapted process with almost surely càdlàg paths is
+indistinguishable from a strongly adapted process all of whose paths are càdlàg, which can be chosen
+strongly predictable if the original process is.
+
 The time projection is measurable for the predictable sigma-algebra, so deterministic Borel
 time dependence can be combined with predictable processes. A predictably measurable function
 remains strongly predictable when extended by zero outside a measurable set of times.
@@ -621,6 +625,49 @@ theorem exists_isStronglyPredictable_indist_of_ae_continuous
   exact hω.congr (fun t ↦ (heqω t).symm)
 
 end MeasureTheory.StronglyAdapted
+
+section Cadlag
+
+variable {ι Ω E : Type*} {m : MeasurableSpace Ω} [TopologicalSpace ι] [TopologicalSpace E]
+  {P : Measure Ω} {X : ι → Ω → E}
+
+/-- On a complete filtration, the event that the path of a process is càdlàg is known at every time
+if it is almost sure, and the process set to `0` outside this event has càdlàg paths. -/
+private theorem exists_measurableSet_isCadlag_indicator [Preorder ι] {ℱ : Filtration ι m}
+    [ℱ.IsComplete P] [Zero E] (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) :
+    ∃ G : Set Ω, (∀ t, MeasurableSet[ℱ t] G) ∧ (∀ ω, IsCadlag fun t ↦ G.indicator (X t) ω) ∧
+      (fun t ↦ G.indicator (X t)) ≡ᵐ[P] X := by
+  refine ⟨{ω | IsCadlag (X · ω)},
+    fun t ↦ .of_compl (Filtration.IsComplete.measurableSet_of_null hc t), fun ω ↦ ?_,
+    hc.mono fun ω hω t ↦ indicator_of_mem hω _⟩
+  by_cases hω : IsCadlag (X · ω)
+  · simp [indicator, hω]
+  · simp [indicator, hω]
+
+/-- On a complete filtration, a strongly adapted process with almost surely càdlàg paths is
+indistinguishable from a strongly adapted process all of whose paths are càdlàg. -/
+theorem MeasureTheory.StronglyAdapted.exists_isCadlag_indist [Preorder ι] {ℱ : Filtration ι m}
+    [ℱ.IsComplete P] (hX : StronglyAdapted ℱ X) (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) :
+    ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧ Y ≡ᵐ[P] X := by
+  rcases isEmpty_or_nonempty E with hE | ⟨⟨e⟩⟩
+  · exact ⟨X, hX, fun ω ↦ (continuous_of_const fun _ _ ↦ Subsingleton.elim _ _).isCadlag, .rfl⟩
+  let : Zero E := ⟨e⟩
+  obtain ⟨G, hG, hGc, hGX⟩ := exists_measurableSet_isCadlag_indicator (ℱ := ℱ) hc
+  exact ⟨_, fun t ↦ (hX t).indicator (hG t), hGc, hGX⟩
+
+/-- On a complete filtration, a strongly predictable process with almost surely càdlàg paths is
+indistinguishable from a strongly predictable process all of whose paths are càdlàg. -/
+theorem MeasureTheory.IsStronglyPredictable.exists_isCadlag_indist [PartialOrder ι] [OrderBot ι]
+    {ℱ : Filtration ι m} [ℱ.IsComplete P] (hX : IsStronglyPredictable ℱ X)
+    (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) :
+    ∃ Y : ι → Ω → E, IsStronglyPredictable ℱ Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧ Y ≡ᵐ[P] X := by
+  rcases isEmpty_or_nonempty E with hE | ⟨⟨e⟩⟩
+  · exact ⟨X, hX, fun ω ↦ (continuous_of_const fun _ _ ↦ Subsingleton.elim _ _).isCadlag, .rfl⟩
+  let : Zero E := ⟨e⟩
+  obtain ⟨G, hG, hGc, hGX⟩ := exists_measurableSet_isCadlag_indicator (ℱ := ℱ) hc
+  exact ⟨_, hX.indicator_of_bot (hG ⊥), hGc, hGX⟩
+
+end Cadlag
 
 /-- A sample-space map measurable at every time is measurable on predictable
 sigma-algebras when time is left unchanged. -/

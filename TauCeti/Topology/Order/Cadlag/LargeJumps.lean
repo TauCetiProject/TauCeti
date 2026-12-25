@@ -11,7 +11,6 @@ public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightLim
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Order.Interval.Set.Subdivision
-import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
@@ -38,8 +37,9 @@ time, for every `ε > 0`.
   `TauCeti.eJumpSize_eq_edist_leftLim`: the jump size as a distance.
 * `TauCeti.eJumpSize_eq_zero_iff`: the jump size vanishes if and only if the values before `t`
   converge to the value at `t`.
-* `IsRightContinuous.continuousAt_iff_eJumpSize_eq_zero`,
-  `IsRightContinuous.continuous_iff_forall_eJumpSize_eq_zero`: on a densely ordered time set, a
+* `ContinuousWithinAt.continuousAt_iff_eJumpSize_eq_zero`: at a time that covers no point and at
+  which it is right-continuous, a path is continuous if and only if its jump size vanishes.
+* `IsRightContinuous.continuous_iff_forall_eJumpSize_eq_zero`: on a densely ordered time set, a
   right-continuous path is continuous if and only if all its jump sizes vanish.
 * `IsCadlag.finite_setOf_le_eJumpSize_inter_Iic`: finiteness of the large jumps.
 
@@ -85,17 +85,16 @@ theorem eJumpSize_of_isMin (ht : IsMin t) (f : ι → E) : eJumpSize f t = 0 := 
   have : IsEmpty (Iio t) := isEmpty_coe_sort.2 ht.Iio_eq
   rw [eJumpSize_def, filter_eq_bot_of_isEmpty atTop, limsup_bot, bot_eq_zero]
 
+/-- There is no jump at the least time. -/
+@[simp]
+theorem eJumpSize_bot [OrderBot ι] (f : ι → E) : eJumpSize f ⊥ = 0 :=
+  eJumpSize_of_isMin isMin_bot f
+
 /-- The jump size at `t` only depends on the values up to time `t`. -/
 theorem eJumpSize_congr (h : ∀ s ≤ t, f s = g s) : eJumpSize f t = eJumpSize g t := by
   simp only [eJumpSize_def, h t le_rfl, fun s : Iio t ↦ h s (le_of_lt s.property)]
 
 end Preorder
-
-/-- There is no jump at the least time. -/
-@[simp]
-theorem eJumpSize_bot {ι E : Type*} [PartialOrder ι] [OrderBot ι] [PseudoEMetricSpace E]
-    (f : ι → E) : eJumpSize f ⊥ = 0 :=
-  eJumpSize_of_isMin isMin_bot f
 
 section LinearOrder
 
@@ -165,26 +164,27 @@ end TauCeti
 
 open TauCeti
 
-namespace IsRightContinuous
+section Continuity
 
 variable {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
   [PseudoEMetricSpace E] {f : ι → E}
 
-/-- At a time that covers no point, a right-continuous path is continuous if and only if it has no
-jump. -/
-theorem continuousAt_iff_eJumpSize_eq_zero (hf : IsRightContinuous f) {t : ι}
-    (ht : ∀ s, ¬ s ⋖ t) : ContinuousAt f t ↔ eJumpSize f t = 0 := by
+/-- At a time that covers no point and at which it is right-continuous, a path is continuous if and
+only if it has no jump. -/
+theorem ContinuousWithinAt.continuousAt_iff_eJumpSize_eq_zero {t : ι}
+    (hf : ContinuousWithinAt f (Ioi t) t) (ht : ∀ s, ¬ s ⋖ t) :
+    ContinuousAt f t ↔ eJumpSize f t = 0 := by
   rw [continuousAt_iff_continuous_left'_right', eJumpSize_eq_zero_iff_continuousWithinAt ht,
-    and_iff_left (hf t)]
+    and_iff_left hf]
 
 /-- On a densely ordered time set, a right-continuous path is continuous if and only if it has no
 jump. -/
-theorem continuous_iff_forall_eJumpSize_eq_zero [DenselyOrdered ι] (hf : IsRightContinuous f) :
-    Continuous f ↔ ∀ t, eJumpSize f t = 0 :=
+theorem IsRightContinuous.continuous_iff_forall_eJumpSize_eq_zero [DenselyOrdered ι]
+    (hf : IsRightContinuous f) : Continuous f ↔ ∀ t, eJumpSize f t = 0 :=
   continuous_iff_continuousAt.trans <| forall_congr' fun _ ↦
-    hf.continuousAt_iff_eJumpSize_eq_zero fun _ ↦ not_covBy_of_denselyOrdered
+    (hf _).continuousAt_iff_eJumpSize_eq_zero fun _ ↦ not_covBy_of_denselyOrdered
 
-end IsRightContinuous
+end Continuity
 
 namespace IsCadlag
 

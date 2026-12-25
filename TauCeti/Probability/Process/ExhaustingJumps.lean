@@ -28,10 +28,10 @@ jump is `edist (X s ω) (X t ω)`, and it is the distance from the left limit to
 other times `t ≠ ⊥`. The statements therefore apply to the time set `ℕ`, where the jump set consists
 of the pairs `(n + 1, ω)` such that `X (n + 1) ω ≠ X n ω` (`TauCeti.jumpSet_nat`).
 
-The jump size is progressive for an adapted càdlàg process, and predictable for a predictable
-process with left limits. The sets of jumps of size at least `k⁻¹` have sections with finitely many
-points before any given time, so that the jump set is a thin set, and it is exhausted by the
-successive debuts of these sets.
+The jump size is progressive for a progressive process with left limits, in particular for an
+adapted càdlàg process, and predictable for a predictable process with left limits. The sets of
+jumps of size at least `k⁻¹` have sections with finitely many points before any given time, so that
+the jump set is a thin set, and it is exhausted by the successive debuts of these sets.
 
 As a consequence, a predictable càdlàg process has almost surely no jump as soon as it has almost
 surely no jump at every predictable time.
@@ -43,7 +43,8 @@ surely no jump at every predictable time.
 ## Main statements
 
 * `TauCeti.jumpSet_singleJump`: the jump set of a process with a single jump is part of a graph.
-* `MeasureTheory.StronglyAdapted.measurable_progressive_eJumpSize`,
+* `MeasureTheory.IsStronglyProgressive.measurable_progressive_eJumpSize`,
+  `MeasureTheory.StronglyAdapted.measurable_progressive_eJumpSize`,
   `MeasureTheory.IsStronglyPredictable.measurable_predictable_eJumpSize`: measurability of the jump
   size.
 * `MeasureTheory.StronglyAdapted.exists_isStoppingTime_iUnion_stochGraph_eq_jumpSet`,
@@ -194,14 +195,19 @@ private theorem StronglyAdapted.measurable_eJumpSize_of_forall_edist (hX : Stron
 
 variable [MeasurableSpace ι] [OpensMeasurableSpace ι]
 
+/-- The jump size of a strongly progressive process with left limits is progressive. -/
+theorem IsStronglyProgressive.measurable_progressive_eJumpSize (hX : IsStronglyProgressive ℱ X)
+    (hlim : ∀ ω t, ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
+    Measurable[ℱ.progressive] fun p : ι × Ω ↦ eJumpSize (X · p.2) p.1 :=
+  hX.stronglyAdapted.measurable_eJumpSize_of_forall_edist hlim fun _ hY ↦
+    ℱ.measurable_progressive_iff.2 fun t ↦ ((hY.isStronglyProgressive t).edist (hX t)).measurable
+
 /-- The jump size of a strongly adapted càdlàg process is progressive. -/
 theorem StronglyAdapted.measurable_progressive_eJumpSize (hX : StronglyAdapted ℱ X)
     (hc : ∀ ω, IsCadlag (X · ω)) :
-    Measurable[ℱ.progressive] fun p : ι × Ω ↦ eJumpSize (X · p.2) p.1 := by
-  have hprog := hX.isStronglyProgressive_of_isRightContinuous fun ω ↦ (hc ω).isRightContinuous
-  refine hX.measurable_eJumpSize_of_forall_edist (fun ω ↦ (hc ω).tendsto_nhdsLT) fun Y hY ↦ ?_
-  exact ℱ.measurable_progressive_iff.2 fun t ↦
-    ((hY.isStronglyProgressive t).edist (hprog t)).measurable
+    Measurable[ℱ.progressive] fun p : ι × Ω ↦ eJumpSize (X · p.2) p.1 :=
+  (hX.isStronglyProgressive_of_isRightContinuous fun ω ↦
+    (hc ω).isRightContinuous).measurable_progressive_eJumpSize fun ω ↦ (hc ω).tendsto_nhdsLT
 
 /-- The jump size of a strongly predictable process with left limits is predictable. -/
 theorem IsStronglyPredictable.measurable_predictable_eJumpSize (hX : IsStronglyPredictable ℱ X)
@@ -213,28 +219,6 @@ theorem IsStronglyPredictable.measurable_predictable_eJumpSize (hX : IsStronglyP
 end LinearOrder
 
 /-! ### Exhaustion of the jumps -/
-
-/-- On a complete filtration, a strongly adapted process with almost surely càdlàg paths is
-indistinguishable from a strongly adapted process with càdlàg paths, which is predictable if the
-process is. -/
-private theorem StronglyAdapted.exists_isCadlag_indist [LinearOrder ι] [OrderBot ι]
-    [TopologicalSpace ι] [PseudoEMetricSpace E] {ℱ : Filtration ι mΩ} {X : ι → Ω → E}
-    {P : Measure Ω} [ℱ.IsComplete P] (hX : StronglyAdapted ℱ X) (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) :
-    ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧
-      (IsStronglyPredictable ℱ X → IsStronglyPredictable ℱ Y) ∧ (∀ ω, IsCadlag (Y · ω)) ∧
-      ∀ᵐ ω ∂P, ∀ t, Y t ω = X t ω := by
-  rcases isEmpty_or_nonempty Ω with hΩ | ⟨⟨ω₀⟩⟩
-  · exact ⟨X, hX, id, hΩ.elim, .of_forall hΩ.elim⟩
-  let : Zero E := ⟨X ⊥ ω₀⟩
-  let G : Set Ω := {ω | IsCadlag (X · ω)}
-  have hG : MeasurableSet[ℱ ⊥] G := .of_compl (Filtration.IsComplete.measurableSet_of_null hc ⊥)
-  refine ⟨fun t ↦ G.indicator (X t), fun t ↦ (hX t).indicator (ℱ.mono bot_le _ hG),
-    fun h ↦ h.indicator_of_bot hG, fun ω ↦ ?_, hc.mono fun ω hω t ↦ indicator_of_mem hω _⟩
-  by_cases hω : ω ∈ G
-  · simp only [indicator_of_mem hω]
-    exact hω
-  · simp only [indicator_of_notMem hω]
-    exact continuous_const.isCadlag
 
 section Exhaustion
 
@@ -284,7 +268,7 @@ theorem StronglyAdapted.exists_isStoppingTime_ae_eJumpSize_ne_zero_iff [SFinite 
     ∃ T : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime ℱ (T n)) ∧
       Pairwise (Disjoint on fun n ↦ stochGraph (T n)) ∧
       ∀ᵐ ω ∂P, ∀ t, eJumpSize (X · ω) t ≠ 0 ↔ ∃ n, T n ω = t := by
-  obtain ⟨Y, hY, -, hYc, hYX⟩ := hX.exists_isCadlag_indist hc
+  obtain ⟨Y, hY, hYc, hYX⟩ := hX.exists_isCadlag_indist hc
   obtain ⟨T, hT, hdisj, hunion⟩ := hY.exists_isStoppingTime_iUnion_stochGraph_eq_jumpSet hYc P
   refine ⟨T, hT, hdisj, hYX.mono fun ω hω t ↦ ?_⟩
   simpa [hω, eq_comm] using (Set.ext_iff.1 hunion (t, ω)).symm
@@ -298,9 +282,8 @@ theorem IsStronglyPredictable.exists_isPredictableTime_ae_eJumpSize_ne_zero_iff 
     ∃ T : ℕ → Ω → WithTop ι, (∀ n, IsPredictableTime ℱ (T n)) ∧
       Pairwise (Disjoint on fun n ↦ stochGraph (T n)) ∧
       ∀ᵐ ω ∂P, ∀ t, eJumpSize (X · ω) t ≠ 0 ↔ ∃ n, T n ω = t := by
-  obtain ⟨Y, -, hY, hYc, hYX⟩ := hX.stronglyAdapted.exists_isCadlag_indist hc
-  obtain ⟨T, hT, hdisj, hunion⟩ :=
-    (hY hX).exists_isPredictableTime_iUnion_stochGraph_eq_jumpSet hYc P
+  obtain ⟨Y, hY, hYc, hYX⟩ := hX.exists_isCadlag_indist hc
+  obtain ⟨T, hT, hdisj, hunion⟩ := hY.exists_isPredictableTime_iUnion_stochGraph_eq_jumpSet hYc P
   refine ⟨T, hT, hdisj, hYX.mono fun ω hω t ↦ ?_⟩
   simpa [hω, eq_comm] using (Set.ext_iff.1 hunion (t, ω)).symm
 
@@ -354,7 +337,7 @@ private theorem ae_continuous_iff_of_ae_forall_eJumpSize_eq_zero_iff [DenselyOrd
   rw [eventually_congr (hc.mono fun ω hω ↦
     hω.isRightContinuous.continuous_iff_forall_eJumpSize_eq_zero), h]
   exact forall₂_congr fun τ _ ↦ eventually_congr <| hc.mono fun ω hω ↦ forall₂_congr fun t _ ↦
-    (hω.isRightContinuous.continuousAt_iff_eJumpSize_eq_zero
+    ((hω.isRightContinuous t).continuousAt_iff_eJumpSize_eq_zero
       fun _ ↦ not_covBy_of_denselyOrdered).symm
 
 /-- On a densely ordered time set, a strongly adapted process with almost surely càdlàg paths has
