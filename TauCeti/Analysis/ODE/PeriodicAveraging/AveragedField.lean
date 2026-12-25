@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.PeriodicAveraging.Mean
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Topology.Compactness.Normed
 
 /-!
@@ -37,8 +38,8 @@ original one:
 
 The Lipschitz bound is what `TauCeti.flowOfLipschitz` needs to build the global flow of the
 averaged field. None of these results uses periodicity of `f`. For a time-periodic field, the
-averaged field is also unchanged by a phase shift (`PeriodicAveraging.averagedField_comp_add_left`)
-and by time reversal (`PeriodicAveraging.averagedField_comp_neg`).
+averaged field is also unchanged by a phase shift (`Function.Periodic.averagedField_comp_add_left`)
+and by time reversal (`Function.Periodic.averagedField_comp_neg`).
 
 ## References
 
@@ -86,14 +87,18 @@ theorem averagedField_neg (P : ℝ) (f : ℝ → X → F) :
   funext fun x => mean_neg P fun t => f t x
 
 /-- Changing the initial phase of a time-periodic field preserves its averaged field. -/
-theorem averagedField_comp_add_left {P : ℝ} {f : ℝ → X → F} (hf : Function.Periodic f P) (α : ℝ) :
+theorem _root_.Function.Periodic.averagedField_comp_add_left {P : ℝ} {f : ℝ → X → F}
+    (hf : Function.Periodic f P) (α : ℝ) :
     averagedField P (fun t => f (α + t)) = averagedField P f :=
   funext fun x => (hf.comp (· x)).mean_comp_add_left α
 
 /-- Reversing time in a time-periodic field preserves its averaged field. -/
-theorem averagedField_comp_neg {P : ℝ} {f : ℝ → X → F} (hf : Function.Periodic f P) :
-    averagedField P (fun t => f (-t)) = averagedField P f :=
-  funext fun x => (hf.comp (· x)).mean_comp_neg
+theorem _root_.Function.Periodic.averagedField_comp_neg {P : ℝ} {f : ℝ → X → F}
+    (hf : Function.Periodic f P) :
+    averagedField P (fun t => f (-t)) = averagedField P f := by
+  funext x
+  have hx : Function.Periodic (fun t => f t x) P := hf.comp (· x)
+  rw [averagedField_eq_smul_integral, hx.intervalIntegral_comp_neg, averagedField_eq_smul_integral]
 
 /-- A uniform bound `M` on `‖f t x‖` over time bounds the averaged field at `x` by `M`. -/
 theorem norm_averagedField_le {P M : ℝ} {f : ℝ → X → F} {x : X} (hM : ∀ t, ‖f t x‖ ≤ M) :

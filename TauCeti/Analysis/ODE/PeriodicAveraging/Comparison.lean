@@ -19,8 +19,10 @@ import TauCeti.Analysis.ODE.Gronwall.Discrete
 Let `f : ℝ → E → E` be a jointly continuous field on a real Banach space, `P`-periodic in time,
 with `‖f‖ ≤ M` and a jointly continuous state derivative `Df` with `‖Df‖ ≤ L`. This file compares a
 solution `x` of the fast equation `x′ = f (α + t / ε) x` with a solution `z` of the averaged
-equation `z′ = averagedField P f z`: on every bounded time interval they stay within `O(ε)` of each
-other, with an explicit constant that depends on neither the phase `α` nor the initial value.
+equation `z′ = averagedField P f z`. If `x 0 = z 0`, then on every bounded time interval they stay
+within `O(ε)` of each other, with an explicit constant that depends on neither the phase `α` nor
+the initial value. An initial mismatch `‖x 0 - z 0‖ ≤ δ` adds at most `δ * exp (L * H)` for
+`|t| ≤ H`.
 
 The averaged solution is first moved to the corrected trajectory
 `t ↦ z t + ε • U (t / ε) (z t)`, where `U` is `PeriodicAveraging.corrector` of the phase-shifted
@@ -59,11 +61,6 @@ namespace TauCeti.PeriodicAveraging
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {P M : ℝ} {L : ℝ≥0} {f : ℝ → E → E} {Df : ℝ → E → E →L[ℝ] E}
 
-/-- The state derivative of a time-periodic field is time-periodic. -/
-private theorem periodic_of_hasFDerivAt (hp : Function.Periodic f P)
-    (hderiv : ∀ τ x, HasFDerivAt (f τ) (Df τ x) x) : Function.Periodic Df P := fun τ =>
-  funext fun x => (hp τ ▸ hderiv (τ + P) x).unique (hderiv τ x)
-
 /-- Let `z` solve the averaged equation `z′ = averagedField P f z`, and let `U` be the corrector of
 the field `f` started at the phase `α`. The corrected trajectory `t ↦ z t + ε • U (t / ε) (z t)`
 has velocity `f (α + t / ε) (z t) + ε • DU (t / ε) (z t) (averagedField P f (z t))`, where `DU` is
@@ -84,7 +81,7 @@ theorem hasDerivWithinAt_correctedTrajectory_corrector [CompleteSpace E]
     (continuous_averagedField hf) (continuous_corrector P hDfα) (fun τ x => ?_)
     (hasFDerivAt_corrector P (fun x τ => (hfα.uncurry_right x).intervalIntegrable 0 τ)
       (fun τ => hderiv (α + τ)) hDfα) hε hz
-  rw [← averagedField_comp_add_left hp α]
+  rw [← hp.averagedField_comp_add_left α]
   exact hasDerivAt_corrector P (hfα.uncurry_right x) τ
 
 /-- The corrected trajectory built from any curve `z` and the corrector of the field `f` started at
@@ -104,12 +101,14 @@ theorem norm_add_smul_sub_correctedTrajectory_corrector_le (hP : 0 < P)
     hf.comp (f := fun p : ℝ × E => (α + p.1, p.2)) (by fun_prop)
   have hDfα : Continuous (Function.uncurry fun τ => Df (α + τ)) :=
     hDf.comp (f := fun p : ℝ × E => (α + p.1, p.2)) (by fun_prop)
+  have hDp : Function.Periodic Df P := fun τ =>
+    funext fun x => (hp τ ▸ hderiv (τ + P) x).unique (hderiv τ x)
   refine (norm_add_smul_sub_correctedTrajectory_le (f := fun τ => f (α + τ))
     (fun τ => lipschitzWith_of_norm_hasFDerivAt_le (hderiv (α + τ)) (hL (α + τ)))
     (fun x => norm_averagedField_le (hM · x))
     (fun τ x => norm_corrector_le hP (hp.const_add α) ((hfα.uncurry_right x).intervalIntegrable 0 P)
       (fun s => hM (α + s) x) τ)
-    (fun τ x => norm_corrector_le hP ((periodic_of_hasFDerivAt hp hderiv).const_add α)
+    (fun τ x => norm_corrector_le hP (hDp.const_add α)
       ((hDfα.uncurry_right x).intervalIntegrable 0 P) (fun s => hL (α + s) x) τ)
     hε z t).trans_eq ?_
   ring
@@ -127,13 +126,15 @@ private theorem norm_sub_le_forward [CompleteSpace E] (hP : 0 < P)
       ∀ t ∈ Ico 0 T, HasDerivWithinAt y (v t (y t)) (Ici t) t := fun t ht =>
     (hy t (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht)
   have hint (x : E) := (hf.uncurry_right x).intervalIntegrable (μ := MeasureTheory.volume) 0
+  have hDp : Function.Periodic Df P := fun τ =>
+    funext fun x => (hp τ ▸ hderiv (τ + P) x).unique (hderiv τ x)
   have h := norm_sub_le_mul_add_gronwallBound_of_corrector hf (continuous_averagedField hf)
     (continuous_corrector P hDf) (fun τ x => hasDerivAt_corrector P (hf.uncurry_right x) τ)
     (hasFDerivAt_corrector P hint hderiv hDf) (corrector_zero P f)
     (fun τ => lipschitzWith_of_norm_hasFDerivAt_le (hderiv τ) (hL τ))
     (fun x => norm_averagedField_le (hM · x))
     (fun τ x => norm_corrector_le hP hp (hint x P) (hM · x) τ)
-    (fun τ x => norm_corrector_le hP (periodic_of_hasFDerivAt hp hderiv)
+    (fun τ x => norm_corrector_le hP hDp
       ((hDf.uncurry_right x).intervalIntegrable 0 P) (hL · x) τ)
     hε hx.continuousOn (hright hx) hz.continuousOn (hright hz) hδ t ht
   convert h using 2
@@ -165,7 +166,7 @@ theorem norm_sub_le_mul_add_gronwallBound_of_averagedField [CompleteSpace E] (hP
     refine norm_sub_le_forward hP hfα (hp.const_add α) (fun τ => hderiv (α + τ)) hDfα
       (fun τ => hM (α + τ)) (fun τ => hL (α + τ)) hε (hx.mono (Icc_subset_Icc_left h₀.1)) ?_ hδ
       ⟨ht₀, ht.2⟩
-    rw [averagedField_comp_add_left hp α]
+    rw [hp.averagedField_comp_add_left α]
     exact hz.mono (Icc_subset_Icc_left h₀.1)
   -- Backward in time, reverse both curves: they solve the equations of the field
   -- `τ ↦ -f (α - τ)`, which satisfies the same hypotheses and has averaged field
@@ -186,7 +187,7 @@ theorem norm_sub_le_mul_add_gronwallBound_of_averagedField [CompleteSpace E] (hP
   · convert (hx.comp_mul (-1)).mono hsub using 1
     funext s y
     simp [neg_div]
-  · rw [averagedField_neg, averagedField_comp_neg hpα, averagedField_comp_add_left hp α]
+  · rw [averagedField_neg, hpα.averagedField_comp_neg, hp.averagedField_comp_add_left α]
     convert (hz.comp_mul (-1)).mono hsub using 1
     funext s y
     simp
