@@ -20,12 +20,23 @@ In the nome `q = exp (π i τ)`, the normalized modular function `λ / 16` has e
 `q (E(q) E(q⁴)² / E(q²)³)⁸`, where `E(q) = ∏_{n ≥ 1} (1 - q^n)`. This is the
 complex image of the integral formal coordinate.
 
+The function `1 - λ` has the expansion `(E(q)² E(q⁴) / E(q²)³)⁸`, from its product formula
+(`TauCeti.ModularForm.one_sub_modularLambda_eq_tprod_div_tprod`). Comparing the two expansions of
+`1 - λ` near `q = 0` gives the identity `1 - 16 x = (E(q)² E(q⁴) / E(q²)³)⁸` of integral power
+series, where `x = λ / 16` is the integral formal coordinate
+(`TauCeti.ModularForm.one_sub_sixteen_mul_modularLambdaCoordinate`). Also `λ (1 - λ) / 16` has the
+integral expansion `x (1 - 16 x)`.
+
 ## Main results
 
 * `TauCeti.ModularForm.analyticAt_cuspFunction_modularLambda_div_sixteen`: the cusp function
   of `λ / 16` is analytic at zero.
 * `TauCeti.ModularForm.modularLambdaCoordinate_map_eq_qExpansion`: the width-two expansion
   is obtained by mapping the integral coordinate to `ℂ`.
+* `TauCeti.ModularForm.modularLambdaCoordinate_mul_one_sub_sixteen_mul_map_eq_qExpansion`: the
+  width-two expansion of `λ (1 - λ) / 16` is the image of the integral series `x (1 - 16 x)`.
+* `TauCeti.ModularForm.one_sub_sixteen_mul_modularLambdaCoordinate`: the integral product formula
+  `1 - 16 x = (E(q)² E(q⁴) / E(q²)³)⁸`.
 
 ## References
 
@@ -79,16 +90,17 @@ private theorem analyticAt_normalizedLambdaEuler : AnalyticAt ℂ normalizedLamb
   unfold normalizedLambdaEuler
   prove_lambda_euler_analytic
 
+/-- `λ / 16` is `normalizedLambdaEuler` evaluated at the width-two parameter `q = exp (π i τ)`. -/
+private theorem modularLambda_div_sixteen_eq_normalizedLambdaEuler (τ : ℍ) :
+    modularLambda τ / 16 = normalizedLambdaEuler (Function.Periodic.qParam 2 τ) := by
+  rw [modularLambda_div_sixteen_eq_euler τ.im_pos]
+  simp only [Periodic.exp_pi_mul_I_mul_eq_qParam_two, normalizedLambdaEuler,
+    Pi.mul_apply, Pi.pow_apply, Pi.inv_apply]
+
 private theorem cuspFunction_modularLambda_div_sixteen_eventuallyEq :
     UpperHalfPlane.cuspFunction 2 (fun τ : ℍ ↦ modularLambda τ / 16) =ᶠ[𝓝 0]
       normalizedLambdaEuler := by
-  have hfun : (fun τ : ℍ ↦ modularLambda τ / 16) =
-      fun τ : ℍ ↦ normalizedLambdaEuler (Function.Periodic.qParam 2 τ) := by
-    funext τ
-    rw [modularLambda_div_sixteen_eq_euler τ.im_pos]
-    simp only [Periodic.exp_pi_mul_I_mul_eq_qParam_two, normalizedLambdaEuler,
-      Pi.mul_apply, Pi.pow_apply, Pi.inv_apply]
-  rw [hfun]
+  simp only [modularLambda_div_sixteen_eq_normalizedLambdaEuler]
   exact TauCeti.UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq (by norm_num)
     analyticAt_normalizedLambdaEuler.continuousAt
 
@@ -97,13 +109,9 @@ theorem analyticAt_cuspFunction_modularLambda_div_sixteen :
     AnalyticAt ℂ (UpperHalfPlane.cuspFunction 2 (fun τ : ℍ ↦ modularLambda τ / 16)) 0 :=
   analyticAt_normalizedLambdaEuler.congr cuspFunction_modularLambda_div_sixteen_eventuallyEq.symm
 
-/-- The integral formal coordinate is the width-two `q`-expansion of `λ / 16`. -/
-theorem modularLambdaCoordinate_map_eq_qExpansion :
-    modularLambdaCoordinate.toPowerSeries.map (Int.castRingHom ℂ) =
-      UpperHalfPlane.qExpansion 2 (fun τ : ℍ ↦ modularLambda τ / 16) := by
-  rw [TauCeti.UpperHalfPlane.qExpansion_eq_taylorSeries
-    analyticAt_cuspFunction_modularLambda_div_sixteen,
-    taylorSeries_congr cuspFunction_modularLambda_div_sixteen_eventuallyEq]
+private theorem taylorSeries_normalizedLambdaEuler :
+    taylorSeries normalizedLambdaEuler 0 =
+      modularLambdaCoordinate.toPowerSeries.map (Int.castRingHom ℂ) := by
   have hId : AnalyticAt ℂ (fun q : ℂ ↦ q) 0 := analyticAt_id
   simp (disch := first | assumption | decide | prove_lambda_euler_analytic | (simp; done)) only
     [normalizedLambdaEuler, taylorSeries_mul, taylorSeries_pow, taylorSeries_inv, taylorSeries_id,
@@ -112,5 +120,130 @@ theorem modularLambdaCoordinate_map_eq_qExpansion :
   simp only [map_mul, map_pow, map_X, map_invOfUnit_ringHom, map_one, map_expand,
     map_pentagonalSeries]
   rw [invOfUnit_eq' _ _ (by simp)]
+
+/-- The integral formal coordinate is the width-two `q`-expansion of `λ / 16`. -/
+theorem modularLambdaCoordinate_map_eq_qExpansion :
+    modularLambdaCoordinate.toPowerSeries.map (Int.castRingHom ℂ) =
+      UpperHalfPlane.qExpansion 2 (fun τ : ℍ ↦ modularLambda τ / 16) := by
+  rw [TauCeti.UpperHalfPlane.qExpansion_eq_taylorSeries
+    analyticAt_cuspFunction_modularLambda_div_sixteen,
+    taylorSeries_congr cuspFunction_modularLambda_div_sixteen_eventuallyEq,
+    taylorSeries_normalizedLambdaEuler]
+
+/-- The integral series `x (1 - 16 x)`, with `x = λ / 16` the integral formal coordinate, is the
+width-two `q`-expansion of `λ (1 - λ) / 16`. -/
+theorem modularLambdaCoordinate_mul_one_sub_sixteen_mul_map_eq_qExpansion :
+    (modularLambdaCoordinate.toPowerSeries *
+        (1 - 16 * modularLambdaCoordinate.toPowerSeries)).map (Int.castRingHom ℂ) =
+      UpperHalfPlane.qExpansion 2
+        (fun τ : ℍ ↦ modularLambda τ * (1 - modularLambda τ) / 16) := by
+  have hsub : AnalyticAt ℂ ((fun _ : ℂ ↦ (1 : ℂ)) - (16 : ℂ) • normalizedLambdaEuler) 0 :=
+    analyticAt_const.sub analyticAt_normalizedLambdaEuler.const_smul
+  have hψ := analyticAt_normalizedLambdaEuler.mul hsub
+  have hfun : (fun τ : ℍ ↦ modularLambda τ * (1 - modularLambda τ) / 16) =
+      fun τ : ℍ ↦ (normalizedLambdaEuler * ((fun _ : ℂ ↦ (1 : ℂ)) -
+        (16 : ℂ) • normalizedLambdaEuler)) (Function.Periodic.qParam 2 τ) := by
+    funext τ
+    rw [Pi.mul_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+      ← modularLambda_div_sixteen_eq_normalizedLambdaEuler]
+    ring
+  have hev := TauCeti.UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq (h := 2) (by norm_num)
+    hψ.continuousAt
+  rw [hfun, TauCeti.UpperHalfPlane.qExpansion_eq_taylorSeries (hψ.congr hev.symm),
+    taylorSeries_congr hev, taylorSeries_mul analyticAt_normalizedLambdaEuler hsub,
+    taylorSeries_sub analyticAt_const analyticAt_normalizedLambdaEuler.const_smul,
+    taylorSeries_const, taylorSeries_const_smul _ analyticAt_normalizedLambdaEuler,
+    taylorSeries_normalizedLambdaEuler, map_mul, map_sub, map_one, map_mul, map_ofNat, map_one,
+    map_ofNat]
+
+/-! ### The product formula for `1 - λ` -/
+
+/-- `1 - λ = (E(q)² E(q⁴) / E(q²)³)⁸` with `q = exp (π i τ)`, from the product formula
+`1 - λ = (∏ (1 - q^{2n+1}) / ∏ (1 + q^{2n+1}))⁸`. -/
+private theorem one_sub_modularLambda_eq_euler {τ : ℂ} (hτ : 0 < τ.im) :
+    1 - modularLambda τ = (eulerFunction (cexp (Real.pi * I * τ)) ^ 2 *
+      eulerFunction (cexp (Real.pi * I * τ) ^ 4) *
+        (eulerFunction (cexp (Real.pi * I * τ) ^ 2))⁻¹ ^ 3) ^ 8 := by
+  rw [one_sub_modularLambda_eq_tprod_div_tprod hτ]
+  set q := cexp (Real.pi * I * τ)
+  have hq : ‖q‖ < 1 := TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ
+  have hq₂ := norm_pow_lt_one hq two_ne_zero
+  have hq₄ := norm_pow_lt_one hq₂ two_ne_zero
+  have hE₂ := eulerFunction_ne_zero hq₂
+  -- `E(q) = ∏ (1 - q^{2n+1}) E(q²)`
+  have hodd := tprod_one_sub_pow_eq_tprod_one_sub_pow_odd_mul hq
+  rw [← eulerFunction_eq_tprod hq, ← eulerFunction_eq_tprod hq₂] at hodd
+  -- `∏ (1 + qⁿ) = ∏ (1 + q^{2n+1}) ∏ (1 + q^{2n})`, with `∏ (1 + qⁿ) E(q) = E(q²)`
+  have hplus := tprod_one_add_pow_eq_tprod_one_add_pow_odd_mul hq
+  have hall := tprod_one_add_pow_mul_tprod_one_sub_pow hq
+  rw [← eulerFunction_eq_tprod hq, ← eulerFunction_eq_tprod hq₂] at hall
+  have heven := tprod_one_add_pow_mul_tprod_one_sub_pow hq₂
+  rw [← eulerFunction_eq_tprod hq₂, ← eulerFunction_eq_tprod hq₄, ← pow_mul] at heven
+  rw [hplus] at hall
+  generalize ∏' n : ℕ, (1 - q ^ (2 * n + 1)) = M at hodd ⊢
+  generalize ∏' n : ℕ, (1 + q ^ (2 * n + 1)) = O at hall ⊢
+  generalize ∏' n : ℕ, (1 + (q ^ 2) ^ (n + 1)) = P at hall heven
+  rw [show 2 * 2 = 4 by norm_num] at heven
+  have hOPM : O * P * M = 1 :=
+    mul_right_cancel₀ hE₂ (by linear_combination hall - O * P * hodd)
+  have hO : O ≠ 0 := left_ne_zero_of_mul (left_ne_zero_of_mul_eq_one hOPM)
+  have hprod : (M * eulerFunction (q ^ 2)) ^ 2 * (P * eulerFunction (q ^ 2)) *
+      (eulerFunction (q ^ 2))⁻¹ ^ 3 = M ^ 2 * P := by
+    field_simp
+  have hMO : M / O = M ^ 2 * P := by
+    rw [div_eq_iff hO]
+    linear_combination (-M) * hOPM
+  rw [hodd, ← heven, hprod, hMO]
+
+private def oneSubLambdaEuler : ℂ → ℂ :=
+  (eulerFunction ^ 2 * (fun q : ℂ ↦ eulerFunction (q ^ 4)) *
+    (fun q : ℂ ↦ eulerFunction (q ^ 2))⁻¹ ^ 3) ^ 8
+
+private theorem analyticAt_oneSubLambdaEuler : AnalyticAt ℂ oneSubLambdaEuler 0 := by
+  unfold oneSubLambdaEuler
+  prove_lambda_euler_analytic
+
+private theorem one_sub_modularLambda_eq_oneSubLambdaEuler (τ : ℍ) :
+    1 - modularLambda τ = oneSubLambdaEuler (Function.Periodic.qParam 2 τ) := by
+  rw [one_sub_modularLambda_eq_euler τ.im_pos]
+  simp only [Periodic.exp_pi_mul_I_mul_eq_qParam_two, oneSubLambdaEuler,
+    Pi.mul_apply, Pi.pow_apply, Pi.inv_apply]
+
+/-- Near the origin, the Euler product for `1 - λ` is `1 - 16 (λ / 16)`, both being cusp
+functions of `1 - λ`. -/
+private theorem oneSubLambdaEuler_eventuallyEq :
+    oneSubLambdaEuler =ᶠ[𝓝 0] (fun _ : ℂ ↦ (1 : ℂ)) - (16 : ℂ) • normalizedLambdaEuler := by
+  have hψ : AnalyticAt ℂ ((fun _ : ℂ ↦ (1 : ℂ)) - (16 : ℂ) • normalizedLambdaEuler) 0 :=
+    analyticAt_const.sub analyticAt_normalizedLambdaEuler.const_smul
+  have hfun : (fun τ : ℍ ↦ oneSubLambdaEuler (Function.Periodic.qParam 2 τ)) =
+      fun τ : ℍ ↦ ((fun _ : ℂ ↦ (1 : ℂ)) - (16 : ℂ) • normalizedLambdaEuler)
+        (Function.Periodic.qParam 2 τ) := by
+    funext τ
+    rw [← one_sub_modularLambda_eq_oneSubLambdaEuler, Pi.sub_apply, Pi.smul_apply,
+      ← modularLambda_div_sixteen_eq_normalizedLambdaEuler, smul_eq_mul]
+    ring
+  refine (TauCeti.UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq (h := 2) (by norm_num)
+    analyticAt_oneSubLambdaEuler.continuousAt).symm.trans ?_
+  rw [hfun]
+  exact TauCeti.UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq (by norm_num)
+    hψ.continuousAt
+
+/-- **The integral product formula for `1 - λ`**: the series `1 - 16 x`, where `x = λ / 16` is
+the integral formal coordinate, is `(E(q)² E(q⁴) / E(q²)³)⁸` in `ℤ⟦q⟧`. -/
+theorem one_sub_sixteen_mul_modularLambdaCoordinate :
+    1 - 16 * modularLambdaCoordinate.toPowerSeries =
+      ((pentagonalSeries ℤ) ^ 2 * (pentagonalSeries ℤ).expand 4 (by decide) *
+        ((pentagonalSeries ℤ).expand 2 two_ne_zero).invOfUnit 1 ^ 3) ^ 8 := by
+  apply PowerSeries.map_injective (Int.castRingHom ℂ) Int.cast_injective
+  have key := taylorSeries_congr oneSubLambdaEuler_eventuallyEq
+  rw [taylorSeries_sub analyticAt_const analyticAt_normalizedLambdaEuler.const_smul,
+    taylorSeries_const, taylorSeries_const_smul _ analyticAt_normalizedLambdaEuler,
+    taylorSeries_normalizedLambdaEuler] at key
+  simp (disch := first | assumption | decide | prove_lambda_euler_analytic | (simp; done)) only
+    [oneSubLambdaEuler, taylorSeries_mul, taylorSeries_pow, taylorSeries_inv,
+      taylorSeries_eulerFunction, taylorSeries_eulerFunction_comp_pow] at key
+  simp only [map_sub, map_one, map_mul, map_pow, map_ofNat, map_invOfUnit_ringHom, map_expand,
+    map_pentagonalSeries]
+  rw [invOfUnit_eq' _ _ (by simp), key, map_one, map_ofNat]
 
 end TauCeti.ModularForm
