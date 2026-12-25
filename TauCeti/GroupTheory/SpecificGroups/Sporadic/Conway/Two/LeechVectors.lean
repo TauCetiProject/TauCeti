@@ -58,6 +58,9 @@ neither equal nor opposite.
 ## Main declarations
 
 * `TauCeti.Sporadic.Co2.fixedVector`: the minimal vector `(2, 2, 0, …, 0)` of the Leech lattice.
+* `TauCeti.Sporadic.Co2.leechLattice_form_fixedVector_fixedVector`,
+  `TauCeti.Sporadic.Co2.coe_fixedVector_ne_zero`: it has inner product `4` with itself and is
+  not zero.
 * `TauCeti.Sporadic.Co2.leechIsometryA`, `TauCeti.Sporadic.Co2.leechIsometryB`: the two
   isometries.
 * `TauCeti.Sporadic.Co2.leechVector`: the `2300` vectors.
@@ -118,6 +121,15 @@ theorem fixedVector_mem_vectorsOfNorm : fixedVector ∈ leechLattice.vectorsOfNo
     rw [fixedVector]
     exact Subtype.ext hve.symm
   rwa [hfv]
+
+/-- The fixed vector `(2, 2, 0, …, 0)` has inner product `4` with itself. -/
+theorem leechLattice_form_fixedVector_fixedVector :
+    leechLattice.form (fixedVector : Fin 24 → ℚ) fixedVector = 4 :=
+  (leechLattice.norm_apply _).symm.trans (mem_vectorsOfNorm.mp fixedVector_mem_vectorsOfNorm)
+
+/-- The fixed vector `(2, 2, 0, …, 0)` is not zero. -/
+theorem coe_fixedVector_ne_zero : (fixedVector : Fin 24 → ℚ) ≠ 0 := fun h ↦ by
+  simpa [h] using leechLattice_form_fixedVector_fixedVector
 
 /-! ### Integer vectors as signed digits -/
 

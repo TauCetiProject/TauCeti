@@ -18,12 +18,32 @@ adjointable isometry `V` (`V* ∘ V = id`) is
 with orthogonal projection `V ∘ V*`
 (`TauCeti.AdjointableMap.starProjection_rangeSubmodule_of_adjoint_comp_self_eq_id`).
 
+An adjointable map agreeing with an orthogonal projection is a star projection
+(`TauCeti.CStarSubmodule.IsOrthogonallyComplemented.isStarProjection_of_forall_apply_eq`).
+
 ## References
 
 * E. Christopher Lance, *Hilbert C⋆-Modules: A Toolkit for Operator Algebraists*, Chapter 3.
 -/
 
 public section
+
+namespace TauCeti.CStarSubmodule.IsOrthogonallyComplemented
+
+variable {B E : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul B E] [CStarModule B E]
+
+/-- An adjointable map acting as the orthogonal projection is a star projection. -/
+theorem isStarProjection_of_forall_apply_eq {P : AdjointableMap B E E}
+    {M : CStarSubmodule B E} (hM : M.IsOrthogonallyComplemented)
+    (h : ∀ x, P x = hM.starProjection x) : IsStarProjection P := by
+  apply AdjointableMap.isStarProjection_iff_forall_inner.mpr
+  intro x y
+  rw [h, h, ← sub_eq_zero, ← CStarModule.inner_sub_right]
+  exact CStarSubmodule.inner_right_of_mem_orthogonal (hM.starProjection_apply_mem x)
+    (hM.sub_starProjection_mem_orthogonal y)
+
+end TauCeti.CStarSubmodule.IsOrthogonallyComplemented
 
 namespace TauCeti.AdjointableMap
 
