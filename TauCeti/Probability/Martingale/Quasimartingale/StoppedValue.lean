@@ -53,7 +53,7 @@ The supremum need not be measurable, and it is this measurable majorant whose in
 * `MeasureTheory.StronglyAdapted.integrable_and_integral_norm_stoppedValue_le`: the bound at all
   stopping times `ρ ≤ T`, for a second countable order topology on the times and paths almost surely
   right-continuous at `ρ`.
-* `MeasureTheory.StronglyAdapted.ae_iSup_enorm_stoppedProcess_le_and_lintegral_le`: under the same
+* `MeasureTheory.StronglyAdapted.ae_iSup_eNorm_stoppedProcess_le_and_lintegral_le`: under the same
   assumptions at `ρ ∧ T`, if `‖X_s‖ ≤ a` for `s < ρ`, the supremum over `[⊥, T]` of the norm of the
   process stopped at `ρ` is almost surely at most `a + ‖X_{ρ ∧ T}‖`, and the integral of this
   majorant is at most `a P(Ω) + E‖X_T‖ + C`.
@@ -245,7 +245,7 @@ before which `X` is almost surely bounded by `a`, such that almost every path of
 right-continuous at the time `ρ ∧ T`. The supremum over the times `s ≤ T` of the norm of `X` stopped
 at `ρ` is almost surely at most `a + ‖X_{ρ ∧ T}‖`, where `X_{ρ ∧ T}` is integrable, and the integral
 of this majorant is at most `a P(Ω) + E‖X_T‖ + C`. The supremum itself need not be measurable. -/
-theorem ae_iSup_enorm_stoppedProcess_le_and_lintegral_le
+theorem ae_iSup_eNorm_stoppedProcess_le_and_lintegral_le
     (hX : StronglyAdapted 𝓕 X) (hint : ∀ t ≤ T, Integrable (X t) P)
     (hC : ∀ V : SimpleProcess (F →L[ℝ] ℝ) 𝓕, (∀ s ω, ‖V s ω‖ ≤ 1) → ∫ ω, (V ●L X) T ω ∂P ≤ C)
     {ρ : Ω → WithTop ι} (hρ : IsStoppingTime 𝓕 ρ)
@@ -258,7 +258,7 @@ theorem ae_iSup_enorm_stoppedProcess_le_and_lintegral_le
         a * P univ + ENNReal.ofReal (∫ ω, ‖X T ω‖ ∂P + C) := by
   obtain ⟨hint', hle⟩ := hX.integrable_and_integral_norm_stoppedValue_le hint hC
     (hρ.min_const T) (ae_of_all _ fun ω ↦ min_le_right _ _) hrc
-  refine ⟨ha.mono fun ω hω ↦ iSup_enorm_stoppedProcess_le_add hω, hint', ?_⟩
+  refine ⟨ha.mono fun ω hω ↦ iSup_eNorm_stoppedProcess_le_add hω, hint', ?_⟩
   rw [lintegral_add_left measurable_const, lintegral_const,
     ← ofReal_integral_norm_eq_lintegral_eNorm hint']
   gcongr
