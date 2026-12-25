@@ -29,6 +29,10 @@ of letters is stated for the discrete topology on `α`.
   word.
 * `TauCeti.FreeGroup.InfiniteReducedWord.tendsto_nhds_iff`: a family of words converges exactly when
   each letter is eventually constant, with the value given by the limit.
+* `TauCeti.FreeGroup.InfiniteReducedWord.isClopen_setOf_apply_eq`,
+  `TauCeti.FreeGroup.InfiniteReducedWord.finite_image_apply_of_isCompact`: the words with a given
+  `n`-th letter form an open and closed set, and only finitely many letters occur in the `n`-th
+  place in a compact set.
 -/
 
 public section
@@ -89,6 +93,21 @@ protected theorem continuous_apply [TopologicalSpace α] (n : ℕ) :
     Continuous fun ξ : InfiniteReducedWord α ↦ ξ n :=
   continuous_iff_continuousAt.2 fun ξ ↦
     tendsto_const_nhds.congr' ((ξ.eventually_apply_eq n).mono fun _ h ↦ h.symm)
+
+/-- The infinite reduced words with a given `n`-th letter form an open and closed set. -/
+theorem isClopen_setOf_apply_eq (n : ℕ) (x : α × Bool) :
+    IsClopen {ξ : InfiniteReducedWord α | ξ n = x} :=
+  let : TopologicalSpace α := ⊥
+  have : DiscreteTopology α := ⟨rfl⟩
+  (isClopen_discrete {x}).preimage (InfiniteReducedWord.continuous_apply n)
+
+/-- Only finitely many letters occur in the `n`-th place in a compact set of infinite reduced
+words. -/
+theorem finite_image_apply_of_isCompact {K : Set (InfiniteReducedWord α)} (hK : IsCompact K)
+    (n : ℕ) : ((fun ξ : InfiniteReducedWord α ↦ ξ n) '' K).Finite :=
+  let : TopologicalSpace α := ⊥
+  have : DiscreteTopology α := ⟨rfl⟩
+  (hK.image (InfiniteReducedWord.continuous_apply n)).finite_of_discrete
 
 instance : MetrizableSpace (InfiniteReducedWord α) :=
   let : TopologicalSpace α := ⊥

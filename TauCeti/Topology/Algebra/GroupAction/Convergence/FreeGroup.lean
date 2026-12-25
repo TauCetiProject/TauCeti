@@ -56,13 +56,13 @@ private theorem exists_forall_exists_apply_ne {K : Set (Fin 3 → InfiniteReduce
   have hU : Monotone U := fun m m' hm t ht i j hij ↦
     (ht i j hij).imp fun n hn ↦ ⟨hn.1.trans_le hm, hn.2⟩
   have hUo (m : ℕ) : IsOpen (U m) := by
-    let : TopologicalSpace α := ⊥
-    have : DiscreteTopology α := ⟨rfl⟩
     simp only [U, ofPred_forall, ofPred_exists, ofPred_and]
     refine isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun j ↦
       isOpen_iInter_of_finite fun _ ↦ isOpen_iUnion fun n ↦ isOpen_const.inter ?_
-    exact isOpen_ne_fun ((InfiniteReducedWord.continuous_apply n).comp (continuous_apply i))
-      ((InfiniteReducedWord.continuous_apply n).comp (continuous_apply j))
+    refine isOpen_iff_eventually.2 fun t ht ↦ ?_
+    filter_upwards [(continuous_apply i).continuousAt.eventually ((t i).eventually_apply_eq n),
+      (continuous_apply j).continuousAt.eventually ((t j).eventually_apply_eq n)] with s hi hj
+    simpa only [mem_ofPred_eq, hi, hj] using ht
   refine hK.elim_directed_cover U hUo (fun t ht ↦ mem_iUnion.2 ?_) hU.directed_le
   have hex (i j : Fin 3) : ∃ m, i ≠ j → t i m ≠ t j m := by
     by_cases hij : i = j
@@ -77,13 +77,10 @@ private theorem exists_forall_exists_apply_ne {K : Set (Fin 3 → InfiniteReduce
 compact set. -/
 private theorem finite_setOf_exists_apply_eq {K : Set (Fin 3 → InfiniteReducedWord α)}
     (hK : IsCompact K) (m : ℕ) : {x | ∃ t ∈ K, ∃ i, ∃ n < m, t i n = x}.Finite := by
-  let : TopologicalSpace α := ⊥
-  have : DiscreteTopology α := ⟨rfl⟩
   refine (finite_iUnion fun i : Fin 3 ↦ (finite_Iio m).biUnion fun n _ ↦
-    (hK.image ((InfiniteReducedWord.continuous_apply n).comp
-      (continuous_apply i))).finite_of_discrete).subset ?_
+    finite_image_apply_of_isCompact (hK.image (continuous_apply i)) n).subset ?_
   rintro _ ⟨t, ht, i, n, hn, rfl⟩
-  exact mem_iUnion.2 ⟨i, mem_biUnion (mem_Iio.2 hn) ⟨t, ht, rfl⟩⟩
+  exact mem_iUnion.2 ⟨i, mem_biUnion (mem_Iio.2 hn) ⟨t i, ⟨t, ht, rfl⟩, rfl⟩⟩
 
 /-- Let `t` be a triple whose members are told apart by their first `m₁` letters and `s` one whose
 members are told apart by their first `m₂` letters. If `s` arises from `t` by multiplication by a
