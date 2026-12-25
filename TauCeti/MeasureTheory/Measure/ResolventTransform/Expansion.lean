@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
@@ -98,25 +99,43 @@ theorem hasSum_resolventTransform_of_ae_norm_le [IsFiniteMeasure μ] {z c : ℂ}
     (hμ : ∀ᵐ x : ℝ ∂μ, ‖(x : ℂ) - c‖ ≤ R) (hz : R < ‖z - c‖) :
     HasSum (fun n ↦ -(∫ x, ((x : ℂ) - c) ^ n ∂μ) * (z - c)⁻¹ ^ (n + 1))
       (resolventTransform μ z) := by
-  -- Dominate the terms by a geometric series with nonnegative ratio `max R 0 / |z - c|`.
-  set R' := max R 0
-  have hρ : R' * ‖z - c‖⁻¹ < 1 := by
-    rcases (norm_nonneg (z - c)).eq_or_lt with h | h
+  have hzc : 0 ≤ ‖z - c‖ := norm_nonneg _
+  have hratio : R * ‖z - c‖⁻¹ < 1 := by
+    rcases hzc.eq_or_lt with h | h
     · simp [← h]
     · rw [← div_eq_mul_inv, div_lt_one h]
-      exact max_lt hz h
-  simp_rw [← integral_neg, ← integral_mul_const, neg_mul]
-  rw [resolventTransform_apply]
-  refine hasSum_integral_of_dominated_convergence (fun n _ ↦ R' ^ n * ‖z - c‖⁻¹ ^ (n + 1))
-    (fun n ↦ by fun_prop) (fun n ↦ ?_) (ae_of_all _ fun _ ↦ ?_) (integrable_const _) ?_
-  · filter_upwards [hμ] with x hx
-    rw [norm_neg, norm_mul, norm_pow, norm_pow, norm_inv]
-    gcongr
-    exact hx.trans (le_max_left R 0)
-  · simpa only [pow_succ, mul_pow, ← mul_assoc] using
-      ((summable_geometric_of_lt_one (by positivity) hρ).mul_right ‖z - c‖⁻¹)
-  · filter_upwards [hμ] with x hx
-    exact Complex.hasSum_resolvent_real (hx.trans_lt hz)
+      exact hz
+  have hg : Integrable (fun _ : ℝ ↦ -(z - c)⁻¹) μ := integrable_const _
+  have hsum := hg.hasSum_integral_pow_smul
+    (q := fun x : ℝ ↦ ((x : ℂ) - c) * (z - c)⁻¹) (by fun_prop) hratio (by
+      filter_upwards [hμ] with x hx
+      rw [norm_mul, norm_inv]
+      exact mul_le_mul_of_nonneg_right hx (inv_nonneg.2 hzc))
+  have hlim : (∫ x : ℝ, (1 - ((x : ℂ) - c) * (z - c)⁻¹)⁻¹ • (-(z - c)⁻¹) ∂μ) =
+      resolventTransform μ z := by
+    rw [resolventTransform_apply]
+    refine integral_congr_ae ?_
+    filter_upwards [hμ] with x hx
+    have hlt : ‖(x : ℂ) - c‖ < ‖z - c‖ := hx.trans_lt hz
+    have hwc : z - c ≠ 0 := norm_pos_iff.1 ((norm_nonneg _).trans_lt hlt)
+    have hq : ((x : ℂ) - c) * (z - c)⁻¹ ≠ 1 := by
+      intro h
+      have := congrArg norm h
+      rw [norm_mul, norm_inv, norm_one, ← div_eq_mul_inv,
+        div_eq_one_iff_eq (norm_pos_iff.2 hwc).ne'] at this
+      exact hlt.ne this
+    have h1 : 1 - ((x : ℂ) - c) * (z - c)⁻¹ = (z - (x : ℂ)) * (z - c)⁻¹ := by
+      rw [sub_mul, one_mul, mul_comm ((x : ℂ) - c), mul_assoc, inv_mul_cancel₀ hwc, mul_one]
+      ring
+    rw [smul_eq_mul, h1, mul_inv, inv_inv, resolvent_real_eq_inv]
+    field_simp
+  rw [← hlim]
+  refine hsum.congr_fun fun n ↦ ?_
+  simp_rw [mul_pow, smul_eq_mul, pow_succ]
+  rw [← integral_neg, ← integral_mul_const]
+  congr 1
+  funext x
+  ring
 
 /-- **Decay of the resolvent transform at infinity.** If a finite measure `μ` on `ℝ` is
 concentrated on `[-r, r]`, then `m_μ(z) → 0` as `|z| → ∞`. -/
