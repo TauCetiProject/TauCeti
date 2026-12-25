@@ -554,34 +554,6 @@ theorem tendsto_pow_mul_pow_choose_two_div_factorial_atTop {a γ : ℝ} (ha : 0 
   rw [le_div_iff₀ (by positivity)]
   linarith
 
-open Filter Topology in
-/-- If `x' - σ x` is negligible with respect to `x' - ρ x`, then `x' / x → σ`. -/
-theorem eventually_ne_zero_and_tendsto_div_of_tendsto_sub_mul_div_sub_mul_zero
-    {ι 𝕜 : Type*} [NormedField 𝕜] {l : Filter ι} {x x' : ι → 𝕜} {ρ σ : 𝕜}
-    (hz : ∀ᶠ n in l, x' n - ρ * x n ≠ 0)
-    (h : Tendsto (fun n => (x' n - σ * x n) / (x' n - ρ * x n)) l (𝓝 0)) :
-    (∀ᶠ n in l, x n ≠ 0) ∧ Tendsto (fun n => x' n / x n) l (𝓝 σ) := by
-  have hx : ∀ᶠ n in l, x n ≠ 0 := by
-    filter_upwards [hz, h.eventually_ne zero_ne_one] with n hzn hn h0
-    rw [h0, mul_zero, mul_zero, sub_zero] at hn
-    rw [h0, mul_zero, sub_zero] at hzn
-    exact hn (div_self hzn)
-  refine ⟨hx, ?_⟩
-  have hlim := ((h.const_mul (σ - ρ)).div (tendsto_const_nhds.sub h)
-    (by simp : (1 : 𝕜) - 0 ≠ 0)).const_add σ
-  simp only [mul_zero, zero_div, add_zero] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [hx, hz, h.eventually_ne zero_ne_one] with n hn hzn hne
-  have hρσ : ρ ≠ σ := by
-    rintro rfl
-    exact hne (div_self hzn)
-  have hd : x' n - ρ * x n - (x' n - σ * x n) = (σ - ρ) * x n := by ring
-  have hσ : σ - ρ ≠ 0 := sub_ne_zero.2 hρσ.symm
-  simp only [Pi.div_apply]
-  rw [one_sub_div hzn, hd]
-  field_simp
-  ring
-
 end TauCeti
 
 end

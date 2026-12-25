@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Heun.LocalSolution
-import TauCeti.Analysis.SpecificLimits.PoincarePerron
+import TauCeti.Analysis.Asymptotics.DifferenceEquation.PoincarePerron
 
 /-!
 # The coefficient ratios and the radius of convergence of the local Heun function
@@ -52,7 +52,7 @@ variable {a q α β γ δ : ℂ}
 /-! ### The ratio of consecutive coefficients -/
 
 /-- The defining recurrence of `heunLocalCoeff` in Poincaré–Perron form. -/
-private theorem heunLocalCoeff_difference_eq_zero (j : ℕ) :
+private theorem heunLocalCoeff_recurrence (j : ℕ) :
     heunLocalCoeff a q α β γ δ (j + 2) +
       -((heunQ a α β γ δ (j + 1) + q) / heunR a γ (j + 1)) * heunLocalCoeff a q α β γ δ (j + 1) +
         heunP α β (j + 1) / heunR a γ (j + 1) * heunLocalCoeff a q α β γ δ j = 0 := by
@@ -84,9 +84,9 @@ finitely many are. -/
 theorem eventually_heunLocalCoeff_ne_zero (ha : ‖a‖ ≠ 1)
     (h : ∃ᶠ j in atTop, heunLocalCoeff a q α β γ δ j ≠ 0) :
     ∀ᶠ j in atTop, heunLocalCoeff a q α β γ δ j ≠ 0 :=
-  eventually_ne_zero_of_difference_eq_zero (by simpa [eq_comm] using ha)
+  eventually_ne_zero_of_recurrence (by simpa [eq_comm] using ha)
     (tendsto_neg_heunQ_add_div_heunR (ne_zero_of_frequently h)) tendsto_heunP_div_heunR_succ
-    (.of_forall heunLocalCoeff_difference_eq_zero) h
+    (.of_forall heunLocalCoeff_recurrence) h
 
 /-- **The ratio of consecutive terms** of `heunLocalCoeff` (Ronveaux, Part A, (3.3.9)).
 For `‖a‖ ≠ 1`, if infinitely many coefficients `cⱼ` are nonzero, then `cⱼ₊₁ / cⱼ` tends to `1` or to
@@ -97,9 +97,9 @@ theorem tendsto_heunLocalCoeff_succ_div (ha : ‖a‖ ≠ 1)
         atTop (𝓝 1) ∨
       Tendsto (fun j => heunLocalCoeff a q α β γ δ (j + 1) / heunLocalCoeff a q α β γ δ j)
         atTop (𝓝 a⁻¹) :=
-  tendsto_succ_div_of_difference_eq_zero (by simpa [eq_comm] using ha)
+  tendsto_succ_div_of_recurrence (by simpa [eq_comm] using ha)
     (tendsto_neg_heunQ_add_div_heunR (ne_zero_of_frequently h)) tendsto_heunP_div_heunR_succ
-    (.of_forall heunLocalCoeff_difference_eq_zero) h
+    (.of_forall heunLocalCoeff_recurrence) h
 
 /-! ### The radius of convergence -/
 

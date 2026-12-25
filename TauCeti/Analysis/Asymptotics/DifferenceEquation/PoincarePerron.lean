@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Field.Basic
 import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.SpecificLimits.GrowthComparison
-import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.Topology.Algebra.Field
 
 /-!
 # The Poincaré–Perron theorem for second-order recurrences
@@ -24,8 +24,8 @@ not eventually zero, then `x n ≠ 0` for large `n` and `x (n + 1) / x n` tends 
 
 ## Main results
 
-* `TauCeti.eventually_ne_zero_of_difference_eq_zero`: such a solution has no zeros for large `n`.
-* `TauCeti.tendsto_succ_div_of_difference_eq_zero`: the limit of the ratios is `ρ₁` or `ρ₂`.
+* `TauCeti.eventually_ne_zero_of_recurrence`: such a solution has no zeros for large `n`.
+* `TauCeti.tendsto_succ_div_of_recurrence`: the limit of the ratios is `ρ₁` or `ρ₂`.
 
 ## References
 
@@ -115,8 +115,8 @@ private theorem eventually_ne_zero_and_tendsto_succ_div (hρ : ‖ρ₁‖ < ‖
     exact hxn (hall n hn).1
   rcases tendsto_div_zero_or_tendsto_div_zero_of_growth_bounds
     (u := fun n => ‖x (n + 1) - ρ₂ * x n‖)
-    (v := fun n => ‖x (n + 1) - ρ₁ * x n‖) hρ (norm_nonneg _)
-    (fun _ => norm_nonneg _) (fun _ => norm_nonneg _) hpos
+    (v := fun n => ‖x (n + 1) - ρ₁ * x n‖) hρ
+    (.of_forall fun _ => norm_nonneg _) (.of_forall fun _ => norm_nonneg _) hpos
     (fun δ hδ => eventually_norm_component_bounds hρ' hf hg hx hδ) with ⟨hz, h⟩ | ⟨hz, h⟩
   · have := eventually_ne_zero_and_tendsto_div_of_tendsto_sub_mul_div_sub_mul_zero
       (hz.mono fun _ => norm_pos_iff.1)
@@ -130,7 +130,7 @@ private theorem eventually_ne_zero_and_tendsto_succ_div (hρ : ‖ρ₁‖ < ‖
 /-- A solution, for large `n`, of `x (n + 2) + f n * x (n + 1) + g n * x n = 0` with
 `f n → -(ρ₁ + ρ₂)`, `g n → ρ₁ ρ₂` and `‖ρ₁‖ ≠ ‖ρ₂‖` that has nonzero terms of arbitrarily large
 index has only nonzero terms from some index on. -/
-theorem eventually_ne_zero_of_difference_eq_zero (hρ : ‖ρ₁‖ ≠ ‖ρ₂‖)
+theorem eventually_ne_zero_of_recurrence (hρ : ‖ρ₁‖ ≠ ‖ρ₂‖)
     (hf : Tendsto f atTop (𝓝 (-(ρ₁ + ρ₂)))) (hg : Tendsto g atTop (𝓝 (ρ₁ * ρ₂)))
     (hx : ∀ᶠ n in atTop, x (n + 2) + f n * x (n + 1) + g n * x n = 0)
     (hne : ∃ᶠ n in atTop, x n ≠ 0) : ∀ᶠ n in atTop, x n ≠ 0 := by
@@ -143,7 +143,7 @@ theorem eventually_ne_zero_of_difference_eq_zero (hρ : ‖ρ₁‖ ≠ ‖ρ₂
 /-- **The Poincaré–Perron theorem** for second-order recurrences. Let `x` satisfy, for large `n`,
 `x (n + 2) + f n * x (n + 1) + g n * x n = 0` with `f n → -(ρ₁ + ρ₂)`, `g n → ρ₁ ρ₂` and
 `‖ρ₁‖ ≠ ‖ρ₂‖`. If `x` is not eventually zero, then `x (n + 1) / x n` tends to `ρ₁` or to `ρ₂`. -/
-theorem tendsto_succ_div_of_difference_eq_zero (hρ : ‖ρ₁‖ ≠ ‖ρ₂‖)
+theorem tendsto_succ_div_of_recurrence (hρ : ‖ρ₁‖ ≠ ‖ρ₂‖)
     (hf : Tendsto f atTop (𝓝 (-(ρ₁ + ρ₂)))) (hg : Tendsto g atTop (𝓝 (ρ₁ * ρ₂)))
     (hx : ∀ᶠ n in atTop, x (n + 2) + f n * x (n + 1) + g n * x n = 0)
     (hne : ∃ᶠ n in atTop, x n ≠ 0) :
