@@ -44,6 +44,9 @@ complexes with the maps which are weak homotopy equivalences.
   over a base after arbitrary base change by cancelling trivial fibrations.
 * `SSet.rlp_monomorphisms_iff_isWeakHomotopyEquivalence`: a Kan fibration with target a Kan
   complex is a trivial fibration exactly when it is a weak homotopy equivalence.
+* `SSet.rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp`: if a weak homotopy equivalence into a
+  Kan complex factors as a weak homotopy equivalence, such as an anodyne extension, followed by a
+  Kan fibration, then the latter is a trivial fibration.
 * `SSet.anodyneExtensions_iff_isWeakHomotopyEquivalence`: a monomorphism into a Kan complex is
   anodyne exactly when it is a weak homotopy equivalence.
 * `SSet.isWeakHomotopyEquivalence_fiber_map_of_section`: a section of a trivial fibration followed
@@ -120,6 +123,15 @@ theorem rlp_monomorphisms_iff_isWeakHomotopyEquivalence (p : X ⟶ Y) [Fibration
   rw [rlp_monomorphisms_iff_exists_homotopy_inverse,
     isWeakHomotopyEquivalence_iff_exists_homotopy_inverse]
 
+/-- If a weak homotopy equivalence `f` into a Kan complex factors as a weak homotopy
+equivalence `i`, such as an anodyne extension, followed by a Kan fibration `p`, then `p` has the
+right lifting property with respect to all monomorphisms: it is a trivial fibration. -/
+theorem rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp {A : SSet.{u}} {i : A ⟶ X} {p : X ⟶ Y}
+    {f : A ⟶ Y} [Fibration p] [KanComplex Y] [IsWeakHomotopyEquivalence f]
+    (hi : IsWeakHomotopyEquivalence i) (fac : i ≫ p = f) : (monomorphisms SSet.{u}).rlp p := by
+  have : IsWeakHomotopyEquivalence (i ≫ p) := by rwa [fac]
+  exact (rlp_monomorphisms_iff_isWeakHomotopyEquivalence p).2 (.of_precomp i p)
+
 /-- A monomorphism into a Kan complex is an anodyne extension exactly when it is a weak homotopy
 equivalence. -/
 theorem anodyneExtensions_iff_isWeakHomotopyEquivalence {A B : SSet.{u}} (i : A ⟶ B) [Mono i]
@@ -128,12 +140,8 @@ theorem anodyneExtensions_iff_isWeakHomotopyEquivalence {A B : SSet.{u}} (i : A 
   -- Factor `i` as an anodyne extension `j` followed by a Kan fibration `q`.
   let h := factorizationData anodyneExtensions (fibrations SSet.{u}) i
   have : Fibration h.p := (fibration_iff _).2 h.hp
-  have : KanComplex h.Z := isFibrant_of_fibration h.p
-  have := h.hi.isWeakHomotopyEquivalence
-  have : IsWeakHomotopyEquivalence (h.i ≫ h.p) := by rwa [h.fac]
-  have := IsWeakHomotopyEquivalence.of_precomp h.i h.p
   -- Then `q` is a trivial fibration, so `i` is a retract of `j`.
-  have := (rlp_monomorphisms_iff_isWeakHomotopyEquivalence h.p).2 this i
+  have := rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp h.hi.isWeakHomotopyEquivalence h.fac i
     (monomorphisms.infer_property i)
   exact MorphismProperty.of_retract (P := (fibrations SSet.{u}).llp)
     (RetractArrow.ofLeftLiftingProperty h.fac) h.hi

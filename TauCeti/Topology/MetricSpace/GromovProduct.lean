@@ -18,6 +18,11 @@ the bound for the base point is `(y | z)_x ≤ d(x, w) + (y | z)_w`. When `w` li
 `z`, that is when `(y | z)_w = 0`, it says that the Gromov product `(y | z)_x` is at most the
 distance from `x` to `w`.
 
+For any four points, `d(p, m) + (x | y)_m = (x | y)_p + (x | p)_m + (y | p)_m`. So `d(p, m)` is at
+most slightly larger than `(x | y)_p` as soon as the products `(x | p)_m` and `(y | p)_m` are nearly
+equal and one of them is small. Every preconnected set that contains `x` and `y` has a point `m` at
+which these two products are equal.
+
 ## References
 
 * C. Drutu and M. Kapovich, *Geometric Group Theory*, Chapter 11.
@@ -74,5 +79,39 @@ theorem abs_gromovProduct_sub_gromovProduct_le_dist_right (x y z z' : X) :
   rw [abs_sub_le_iff]
   grind [gromovProduct_eq, dist_comm, dist_triangle x z z', dist_triangle x z' z,
     dist_triangle y z z', dist_triangle y z' z]
+
+/-- If `m` lies between `x` and `y`, then the Gromov product `(x | y)_p` is at most `d(p, m)`. -/
+theorem gromovProduct_le_dist_of_dist_add_dist_eq {x y m : X}
+    (hm : dist x m + dist m y = dist x y) (p : X) : gromovProduct p x y ≤ dist p m := by
+  simpa only [gromovProduct_eq_zero_iff.2 hm, add_zero] using
+    gromovProduct_le_dist_add_gromovProduct p m x y
+
+/-- For any four points, `d(p, m) + (x | y)_m = (x | y)_p + (x | p)_m + (y | p)_m`. -/
+theorem dist_add_gromovProduct_eq (x y m p : X) :
+    dist p m + gromovProduct m x y =
+      gromovProduct p x y + gromovProduct m x p + gromovProduct m y p := by
+  grind [gromovProduct_eq, dist_comm]
+
+/-- If the products `(x | p)_m` and `(y | p)_m` differ by at most `ε` and the smaller one is at
+most `c`, then `d(p, m) ≤ (x | y)_p + 2c + ε`. -/
+theorem dist_le_gromovProduct_add_of_min_le {x y m p : X} {c ε : ℝ}
+    (hε : |gromovProduct m x p - gromovProduct m y p| ≤ ε)
+    (hc : min (gromovProduct m x p) (gromovProduct m y p) ≤ c) :
+    dist p m ≤ gromovProduct p x y + 2 * c + ε := by
+  grind [dist_add_gromovProduct_eq x y m p, gromovProduct_nonneg m x y, abs_le]
+
+/-- Let `s` be a preconnected set containing `x` and `y`. If at every point `m` of `s` one of the
+products `(x | p)_m` and `(y | p)_m` is at most `c`, then some point of `s` is at distance at most
+`(x | y)_p + 2c` from `p`. -/
+theorem _root_.IsPreconnected.exists_mem_dist_le_gromovProduct_add {s : Set X}
+    (hs : IsPreconnected s) {x y : X} (hx : x ∈ s) (hy : y ∈ s) (p : X) {c : ℝ}
+    (hc : ∀ m ∈ s, min (gromovProduct m x p) (gromovProduct m y p) ≤ c) :
+    ∃ m ∈ s, dist p m ≤ gromovProduct p x y + 2 * c := by
+  -- At a point `m` where `(x | p)_m = (y | p)_m`, both products are at most `c`.
+  obtain ⟨m, hm, heq⟩ := hs.intermediate_value₂ hx hy
+    (f := fun m ↦ gromovProduct m x p) (g := fun m ↦ gromovProduct m y p)
+    (by fun_prop) (by fun_prop) (by simp [gromovProduct_nonneg]) (by simp [gromovProduct_nonneg])
+  have hε := abs_nonpos_iff.2 (sub_eq_zero.2 heq)
+  exact ⟨m, hm, by simpa using dist_le_gromovProduct_add_of_min_le hε (hc m hm)⟩
 
 end Metric

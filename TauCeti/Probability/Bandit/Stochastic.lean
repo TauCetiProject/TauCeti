@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Probability.Bandit.HalvingSchedule
 public import TauCeti.Probability.Bandit.Policy
-public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.MeasureTheory.Measure.DiracProba
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Concentration.SubsetSelection
 
@@ -45,6 +46,8 @@ plays the arm `(ω t).1` and receives the reward `(ω t).2`.
   `TauCeti.Bandit.regret_le_regret_succ`, `TauCeti.Bandit.regret_eq_zero_iff`: under the same
   hypothesis, `0 ≤ regret ν π n ≤ n * max_a gap ν a`, the regret does not decrease in `n`, and it is
   `0` exactly when almost surely every round `t < n` plays an arm of gap `0`.
+* `TauCeti.Bandit.gap_eq_zero_of_subsingleton`, `TauCeti.Bandit.regret_eq_zero_of_subsingleton`:
+  with a single arm, its gap is `0` and, if its mean is finite, every policy has regret `0`.
 
 The conditional law of the reward of a round given the earlier rounds and its arm is
 `TauCeti.Bandit.condDistrib_reward_zero` for round `0` and `TauCeti.Bandit.condDistrib_reward_succ`
@@ -113,6 +116,11 @@ def mean (ν : ι → ProbabilityMeasure ℝ) (a : ι) : ℝ :=
 theorem mean_def (ν : ι → ProbabilityMeasure ℝ) (a : ι) : mean ν a = ∫ x, x ∂(ν a : Measure ℝ) :=
   (rfl)
 
+/-- The mean reward of an arm whose reward law is the point mass at `y a` is `y a`. -/
+@[simp]
+theorem mean_diracProba (y : ι → ℝ) (a : ι) : mean (fun b ↦ diracProba (y b)) a = y a := by
+  rw [mean_def, diracProba_toMeasure, integral_dirac]
+
 section Gap
 
 variable [Fintype ι] [Nonempty ι] (ν : ι → ProbabilityMeasure ℝ) (a : ι)
@@ -134,6 +142,11 @@ theorem gap_eq_zero_iff : gap ν a = 0 ↔ ∀ b, mean ν b ≤ mean ν a := by
   rw [gap_def, sub_eq_zero]
   exact ⟨fun h b ↦ (le_sup' _ (mem_univ b)).trans_eq h,
     fun h ↦ le_antisymm (sup'_le _ _ fun b _ ↦ h b) (le_sup' _ (mem_univ a))⟩
+
+/-- With a single arm, its gap is `0`, whatever its reward law. -/
+@[simp]
+theorem gap_eq_zero_of_subsingleton [Subsingleton ι] : gap ν a = 0 :=
+  (gap_eq_zero_iff ν a).2 fun b ↦ by rw [Subsingleton.elim b a]
 
 /-- Some arm has gap `0`. -/
 theorem exists_gap_eq_zero : ∃ a, gap ν a = 0 := by
@@ -166,6 +179,13 @@ theorem pullCount_zero : pullCount a 0 ω = 0 := by
 theorem pullCount_succ :
     pullCount a (t + 1) ω = pullCount a t ω + if (ω t).1 = a then 1 else 0 := by
   rw [pullCount_eq_phaseCount, pullCount_eq_phaseCount, phaseCount_succ (Nat.zero_le t)]
+
+variable (a ω) in
+/-- The pull count does not decrease from one round to a later one. -/
+theorem pullCount_mono : Monotone fun t ↦ pullCount a t ω :=
+  monotone_nat_of_le_succ fun t ↦ by
+    rw [pullCount_succ]
+    exact Nat.le_add_right _ _
 
 /-- The pull count is the number of rounds `s < t` that play the arm `a`. -/
 theorem pullCount_eq_sum : pullCount a t ω = ∑ s ∈ range t, if (ω s).1 = a then 1 else 0 := by
@@ -251,6 +271,20 @@ theorem _root_.MeasureTheory.Measure.integral_pullCount [MeasurableSpace ι]
     _ = ∑ t ∈ range n, μ.real ((fun ω ↦ (ω t).1) ⁻¹' {a}) := by
         rw [range_eq_Ico]
         exact sum_congr rfl fun t ht ↦ by rw [hS t ht]
+
+/-- Under a probability measure `μ` on trajectories with finitely many arms, the expected pull
+counts of all arms before round `n` add up to `n`. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.sum_integral_pullCount [Fintype ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] (μ : Measure (ℕ → ι × ℝ)) [IsProbabilityMeasure μ] (n : ℕ) :
+    ∑ a, ∫ ω, (pullCount a n ω : ℝ) ∂μ = n := by
+  simp_rw [Measure.integral_pullCount]
+  rw [sum_comm]
+  calc ∑ t ∈ range n, ∑ a, μ.real ((fun ω ↦ (ω t).1) ⁻¹' {a})
+      = ∑ _t ∈ range n, (1 : ℝ) :=
+        sum_congr rfl fun t _ ↦ sum_measureReal_preimage_singleton_eq_one fun a ↦
+          (measurableSet_singleton a).preimage (measurable_fst.comp (measurable_pi_apply t))
+    _ = n := by simp
 
 end Count
 
@@ -364,6 +398,11 @@ theorem regret_eq_zero_iff (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measur
   refine forall_congr' fun t ↦ ?_
   rw [mem_range, integral_eq_zero_iff_of_nonneg (fun ω ↦ gap_nonneg ν _) (integrable_gap_arm π t)]
   simp only [Filter.EventuallyEq, Pi.zero_apply]
+
+/-- With a single arm of finite mean, the regret of every policy is `0`. -/
+theorem regret_eq_zero_of_subsingleton [Subsingleton ι]
+    (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measure ℝ)) (n : ℕ) : regret ν π n = 0 :=
+  (regret_eq_zero_iff π hν n).2 fun _ _ ↦ ae_of_all _ fun _ ↦ gap_eq_zero_of_subsingleton ν _
 
 end Regret
 

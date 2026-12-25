@@ -52,7 +52,9 @@ in degree `n + 1` assume `n ≠ 0`.
 * `TauCeti.integral_eq_sum_ccWeight_mul`: the rule is exact on polynomials of degree at most `n`.
 * `TauCeti.ccWeight_eq_sum`: the explicit weights.
 * `TauCeti.ccWeight_pos`, `TauCeti.ccWeight_rev`: the weights are positive and symmetric.
-* `TauCeti.sum_ccWeight_mul_pow_of_odd`: for `n ≠ 0` the rule vanishes on odd monomials.
+* `TauCeti.sum_ccWeight_mul_of_odd`, `TauCeti.sum_ccWeight_mul_pow_of_odd`,
+  `TauCeti.sum_ccWeight_mul_eval_T_of_odd`: for `n ≠ 0` the rule vanishes on odd functions, in
+  particular on odd monomials and on the Chebyshev polynomials of odd degree.
 * `TauCeti.integral_eq_sum_ccWeight_mul_of_even`: for even `n ≠ 0` the rule is exact on
   polynomials of degree at most `n + 1`.
 * `TauCeti.ccWeight_pos_and_exact`: the four properties together, for `n ≥ 1`.
@@ -210,14 +212,26 @@ theorem ccWeight_rev (n : ℕ) (j : Fin (n + 1)) : ccWeight n j.rev = ccWeight n
         one_mul]
     · simp only [ite_eq_right hk, mul_zero]
 
-/-- For `n ≠ 0` the Clenshaw–Curtis rule gives `0` on every odd monomial `x^m`, since the nodes
+/-- For `n ≠ 0` the Clenshaw–Curtis rule gives `0` on every odd function `g`, since the nodes
 and weights are symmetric. -/
-theorem sum_ccWeight_mul_pow_of_odd {n m : ℕ} (hn : n ≠ 0) (hm : Odd m) :
-    ∑ j, ccWeight n j * ccNode n j ^ m = 0 := by
-  have h := Fintype.sum_equiv Fin.revPerm (fun j ↦ ccWeight n j * ccNode n j ^ m)
-    (fun j ↦ ccWeight n j.rev * ccNode n j.rev ^ m) fun j ↦ by simp
-  simp only [ccWeight_rev, ccNode_rev hn, hm.neg_pow, mul_neg, sum_neg_distrib] at h
+theorem sum_ccWeight_mul_of_odd {n : ℕ} (hn : n ≠ 0) {g : ℝ → ℝ} (hg : ∀ x, g (-x) = -g x) :
+    ∑ j, ccWeight n j * g (ccNode n j) = 0 := by
+  have h := Fintype.sum_equiv Fin.revPerm (fun j ↦ ccWeight n j * g (ccNode n j))
+    (fun j ↦ ccWeight n j.rev * g (ccNode n j.rev)) fun j ↦ by simp
+  simp only [ccWeight_rev, ccNode_rev hn, hg, mul_neg, sum_neg_distrib] at h
   linarith
+
+/-- For `n ≠ 0` the Clenshaw–Curtis rule gives `0` on every odd monomial `x^m`. -/
+theorem sum_ccWeight_mul_pow_of_odd {n m : ℕ} (hn : n ≠ 0) (hm : Odd m) :
+    ∑ j, ccWeight n j * ccNode n j ^ m = 0 :=
+  sum_ccWeight_mul_of_odd hn fun x ↦ hm.neg_pow x
+
+/-- For `n ≠ 0` the Clenshaw–Curtis rule gives `0` on every Chebyshev polynomial `T_k` of odd
+degree `k`. -/
+theorem sum_ccWeight_mul_eval_T_of_odd {n k : ℕ} (hn : n ≠ 0) (hk : Odd k) :
+    ∑ j, ccWeight n j * (Chebyshev.T ℝ k).eval (ccNode n j) = 0 :=
+  sum_ccWeight_mul_of_odd hn (g := fun x ↦ (Chebyshev.T ℝ k).eval x) fun x ↦ by
+    simp [Chebyshev.T_eval_neg, Int.negOnePow_odd _ (by exact_mod_cast hk.natCast)]
 
 /-- For even `n ≠ 0` the Clenshaw–Curtis rule with `n + 1` points integrates every polynomial of
 degree at most `n + 1` exactly. -/

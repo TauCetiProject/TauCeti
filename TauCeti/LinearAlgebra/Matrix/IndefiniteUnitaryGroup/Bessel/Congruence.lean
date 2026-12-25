@@ -28,6 +28,9 @@ The theorem `TauCeti.setOf_exists_mul_mem_besselCongruenceSubgroup_eq` describes
 with the Bessel subgroups `U` and `H`: if some `h₀ ∈ H` satisfies `h₀ y ∈ U K_𝒪(g)`, the set of
 all such `h` is the right coset `(H ∩ K_𝒪(g)) h₀`.
 
+For a star-stable subring and an invertible Gram matrix, an isometry with entries in the subring
+lies in `K_𝒪(1)` (`TauCeti.mem_besselCongruenceSubgroup_one_of_mem_matrix`).
+
 ## References
 
 The entry and coset arguments follow the Lean project grh-lean (https://github.com/lsernau/grh-lean,
@@ -193,6 +196,15 @@ theorem mem_besselCongruenceSubgroup_of_besselU_mul {𝒪 : Subring R} {g : Rˣ}
     rcases apply_eq_or_of_mem_besselH hu hh i j with e | e <;> rw [e]
     · simpa [Matrix.sub_apply] using h₃ i j
     · simp
+
+/-- An isometry with entries in `𝒪` lies in `K_𝒪(1)` when `𝒪` is stable under the involution and the
+Gram matrix is invertible: its inverse is integral too
+(`Matrix.inv_mem_matrix_of_mem_unitaryGroupOf`). -/
+theorem mem_besselCongruenceSubgroup_one_of_mem_matrix {𝒪 : Subring R}
+    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ : IsUnit (splitGram ϱ T)) {γ : unitaryGroupOf (splitGram ϱ T)}
+    (hγ : ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) ∈
+      𝒪.matrix) : γ ∈ besselCongruenceSubgroup ϱ T 𝒪 1 :=
+  mem_besselCongruenceSubgroup_one.2 ⟨hγ, inv_mem_matrix_of_mem_unitaryGroupOf hJ h𝒪 γ.property hγ⟩
 
 /-- **The `H`-part of an element of `U K_𝒪(g)` is determined up to `H ∩ K_𝒪(g)`.** If `h, h' ∈ H`,
 `u, u' ∈ U` and `y ∈ G_T` satisfy `u h y ∈ K_𝒪(g)` and `u' h' y ∈ K_𝒪(g)`, then
