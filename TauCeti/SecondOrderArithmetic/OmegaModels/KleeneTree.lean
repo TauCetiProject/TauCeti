@@ -14,7 +14,6 @@ import Mathlib.Data.Set.Finite.List
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Partrec.FiniteSet
-import TauCeti.Computability.SingleOracle.Universal
 
 /-!
 # Separating binary trees and the relativized Kleene tree
@@ -103,11 +102,6 @@ theorem mem_separatingTree_iff {X : Set ℕ} {c₀ c₁ : Code} {w : List Bool} 
         (i ∈ c₁.domStage (Code.setAnswers X) w.length → w[i]'hi = false) :=
   Iff.rfl
 
-private theorem exists_mem_domStage_setAnswers_iff {X : Set ℕ} {c : Code} {i : ℕ} :
-    (∃ s, i ∈ c.domStage (Code.setAnswers X) s) ↔ (Code.eval X.oracle c i).Dom := by
-  rw [← TauCeti.Enumeration.mem_stageLimit, Code.stageLimit_domStage_setAnswers]
-  rfl
-
 /-- An infinite binary sequence is a branch of `separatingTree X c₀ c₁` exactly when its `true`
 indices contain the halting domain of `c₀` and miss the halting domain of `c₁` relative to `X`. -/
 theorem isBranch_separatingTree_iff {X : Set ℕ} {c₀ c₁ : Code} {f : ℕ → Bool} :
@@ -123,19 +117,18 @@ theorem isBranch_separatingTree_iff {X : Set ℕ} {c₀ c₁ : Code} {f : ℕ �
             (Descriptive.Tree.initialSegment f m)[i]'hi = b) →
         ∀ i, (Code.eval X.oracle c i).Dom → f i = b := by
       intro c b h i hdom
-      obtain ⟨s, hs⟩ := exists_mem_domStage_setAnswers_iff.2 hdom
+      obtain ⟨s, hs⟩ := Code.exists_mem_domStage_setAnswers_iff.2 hdom
       have hlt : i < s := Finset.mem_range.1 (c.domStage_subset_range _ _ hs)
       have hi : i < (Descriptive.Tree.initialSegment f s).length := by simpa using hlt
       have hs' : i ∈ c.domStage (Code.setAnswers X)
           (Descriptive.Tree.initialSegment f s).length := by simpa using hs
-      simpa [Descriptive.Tree.initialSegment_def] using h s i hi hs'
+      exact (Descriptive.Tree.getElem_initialSegment f s hi).symm.trans (h s i hi hs')
     exact ⟨hdir c₀ true fun m i hi => (hbr m i hi).1,
            hdir c₁ false fun m i hi => (hbr m i hi).2⟩
   · rintro ⟨h₀, h₁⟩ m i hi
-    have hget : (Descriptive.Tree.initialSegment f m)[i]'hi = f i := by
-      simp [Descriptive.Tree.initialSegment_def]
-    exact ⟨fun hs => hget ▸ h₀ i (exists_mem_domStage_setAnswers_iff.1 ⟨_, hs⟩),
-           fun hs => hget ▸ h₁ i (exists_mem_domStage_setAnswers_iff.1 ⟨_, hs⟩)⟩
+    rw [Descriptive.Tree.getElem_initialSegment]
+    exact ⟨fun hs => h₀ i (Code.exists_mem_domStage_setAnswers_iff.1 ⟨_, hs⟩),
+           fun hs => h₁ i (Code.exists_mem_domStage_setAnswers_iff.1 ⟨_, hs⟩)⟩
 
 /-- `separatingTree X c₀ c₁` is infinite exactly when the halting domains of `c₀` and `c₁`
 relative to `X` are disjoint. -/
@@ -146,8 +139,8 @@ theorem infinite_separatingTree_iff {X : Set ℕ} {c₀ c₁ : Code} :
   constructor
   · intro hinf
     refine Set.disjoint_left.2 fun i h₀ h₁ => ?_
-    obtain ⟨s₀, hs₀⟩ := exists_mem_domStage_setAnswers_iff.2 h₀
-    obtain ⟨s₁, hs₁⟩ := exists_mem_domStage_setAnswers_iff.2 h₁
+    obtain ⟨s₀, hs₀⟩ := Code.exists_mem_domStage_setAnswers_iff.2 h₀
+    obtain ⟨s₁, hs₁⟩ := Code.exists_mem_domStage_setAnswers_iff.2 h₁
     have hlt₀ : i < s₀ := Finset.mem_range.1 (c₀.domStage_subset_range _ _ hs₀)
     set m := max s₀ s₁
     refine hinf ((List.finite_length_lt Bool m).subset fun w hw => ?_)
@@ -267,10 +260,8 @@ theorem exists_turingReducible_infinite_binaryTree_isBranch_iff_eval_ne (X : Set
       TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle ∧
       ∀ f : ℕ → Bool, Descriptive.Tree.IsBranch T f ↔
         ∀ c : Code, Code.eval X.oracle c c.encodeCode ≠ Part.some (f c.encodeCode).toNat := by
-  have hev : RecursiveIn {X.oracle} fun i : ℕ => Code.eval X.oracle (Code.ofNatCode i) i := by
-    rw [X.oracle_eq_indicator]
-    exact (Code.recursiveIn₂_eval (X.indicator 1)).comp
-      ((Code.ofNatCode_eq ▸ Primrec.ofNat Code).pair Primrec.id).computableIn
+  have hev : RecursiveIn {X.oracle} fun i : ℕ => Code.eval X.oracle (Code.ofNatCode i) i :=
+    Code.ofNatCode_eq ▸ RecursiveIn.iff_nat.2 X.recursiveIn_eval_diag
   have hfiber (b : ℕ) :
       IsSigma X 1 (· ∈ {i : ℕ | b ∈ Code.eval X.oracle (Code.ofNatCode i) i}) := by
     have hb : IsSigma X 1 (· ∈ ({b} : Set ℕ)) :=

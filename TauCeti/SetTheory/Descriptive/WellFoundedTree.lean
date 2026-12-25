@@ -76,6 +76,12 @@ theorem initialSegment_def (x : ℕ → A) (n : ℕ) :
 @[simp] lemma length_initialSegment (x : ℕ → A) (n : ℕ) : (initialSegment x n).length = n := by
   simp [initialSegment]
 
+/-- Indexing into an initial segment returns the corresponding coordinate of the sequence. -/
+@[simp]
+theorem getElem_initialSegment (x : ℕ → A) (n : ℕ) {i : ℕ} (h : i < (initialSegment x n).length) :
+    (initialSegment x n)[i] = x i := by
+  simp [initialSegment]
+
 /-- Passing from length `n` to length `n + 1` appends the next coordinate. -/
 lemma initialSegment_succ (x : ℕ → A) (n : ℕ) :
     initialSegment x (n + 1) = initialSegment x n ++ [x n] := by
