@@ -18,8 +18,9 @@ of the factor. So a product of Lie algebras with trivial radical has trivial rad
 For finitely many finite-dimensional factors over a field of characteristic zero with nondegenerate
 Killing forms (`LieAlgebra.IsKilling`), the product has nondegenerate Killing form too. This
 follows from Cartan's criterion, by applying `LieAlgebra.HasTrivialRadical.instIsKilling` explicitly
-to the instance of this file; instance search does not find it. The product of two Lie algebras,
-over any commutative ring, is `LieAlgebra.IsKilling.instProd`.
+to the instance of this file; instance search does not find it. For two Killing Lie algebras that
+are free of finite rank over a commutative ring, the product is Killing by
+`LieAlgebra.IsKilling.instProd`.
 
 ## Main results
 
