@@ -42,6 +42,8 @@ volume, without Steiner's formula:
 * `TauCeti.intrinsicVolume_closedBall`: `V_j(B^d) = (d choose j) ω_d / ω_(d - j)`;
 * `TauCeti.IsConvexValuation`, `TauCeti.IsMotionInvariant`: additivity on convex bodies and
   invariance under proper rigid motions;
+* `TauCeti.IsMotionInvariant.apply_vadd`: invariance under proper rigid motions includes
+  invariance under translations;
 * `TauCeti.isConvexValuation_intrinsicVolume`, `TauCeti.isMotionInvariant_intrinsicVolume`:
   every intrinsic volume is an additive, motion-invariant functional on convex bodies;
 * `TauCeti.intrinsicVolume_union_add_inter`: every `V_j` is additive,
@@ -304,6 +306,19 @@ theorem isMotionInvariant_def [SeminormedAddCommGroup E] [NormedSpace ℝ E] {φ
     IsMotionInvariant φ ↔ ∀ f : E ≃ᵃⁱ[ℝ] E, LinearMap.det (f.linear : E →ₗ[ℝ] E) = 1 →
       ∀ K, IsCompact K → Convex ℝ K → φ (f '' K) = φ K :=
   Iff.rfl
+
+/-- A functional invariant under proper rigid motions on convex bodies is invariant under
+translations: `φ (x +ᵥ K) = φ K` for every compact convex `K`. -/
+theorem IsMotionInvariant.apply_vadd [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {φ : Set E → ℝ} (hφ : IsMotionInvariant φ) (x : E) {K : Set E} (hK : IsCompact K)
+    (hKc : Convex ℝ K) : φ (x +ᵥ K) = φ K := by
+  have h : ((AffineIsometryEquiv.constVAdd ℝ E x).linear : E →ₗ[ℝ] E) = LinearMap.id :=
+    LinearMap.ext fun v ↦ by
+      simpa [AffineIsometryEquiv.linear_eq_linear_isometry] using
+        (AffineIsometryEquiv.constVAdd ℝ E x).map_vsub v 0
+  have := isMotionInvariant_def.1 hφ (AffineIsometryEquiv.constVAdd ℝ E x)
+    (by rw [h, LinearMap.det_id]) K hK hKc
+  rwa [AffineIsometryEquiv.coe_constVAdd, image_vadd] at this
 
 variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
