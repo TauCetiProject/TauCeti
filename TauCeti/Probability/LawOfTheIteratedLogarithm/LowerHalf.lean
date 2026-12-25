@@ -54,7 +54,10 @@ Upper and lower limits are taken in `EReal`, where an unbounded sequence has upp
 * `TauCeti.Probability.ae_liminf_sum_div_sqrt_two_mul_log_log_le_neg_of_identDistrib`: almost
   surely `liminf S n / a n ≤ -σ`;
 * `TauCeti.Probability.hartman_wintner`: **the Hartman–Wintner law of the iterated logarithm**,
-  almost surely `limsup S n / a n = σ` and `liminf S n / a n = -σ`.
+  almost surely `limsup S n / a n = σ` and `liminf S n / a n = -σ`;
+* `TauCeti.Probability.ae_limsup_sum_div_sqrt_eq_top_and_liminf_eq_bot_of_identDistrib`: if
+  `σ > 0`, then almost surely `limsup S n / √n = ⊤` and `liminf S n / √n = ⊥`, so the scale `√n` of
+  the central limit theorem does not bound the paths.
 
 ## References
 
@@ -451,5 +454,49 @@ theorem hartman_wintner (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (hX : Mem
     ae_liminf_sum_div_sqrt_two_mul_log_log_le_neg_of_identDistrib hident hX hmean hindep]
     with ω h₁ h₂ h₃ h₄
   exact ⟨le_antisymm h₁ h₂, le_antisymm h₄ h₃⟩
+
+/-- A real sequence whose upper limit on the scale `√(2 * n * log (log n))` is positive has upper
+limit `⊤` on the smaller scale `√n`. -/
+private theorem limsup_div_sqrt_eq_top_of_pos {S : ℕ → ℝ} {σ : ℝ} (hσ : 0 < σ)
+    (hS : (σ : EReal) ≤
+      limsup (fun n : ℕ ↦ ((S n / √(2 * n * log (log n)) : ℝ) : EReal)) atTop) :
+    limsup (fun n : ℕ ↦ ((S n / √n : ℝ) : EReal)) atTop = ⊤ := by
+  rw [EReal.eq_top_iff_forall_lt]
+  intro C
+  have hσ2 : ((σ / 2 : ℝ) : EReal) < σ := EReal.coe_lt_coe_iff.2 (half_lt_self hσ)
+  have hlog : Tendsto (fun n : ℕ ↦ log (log (n : ℝ))) atTop atTop :=
+    (tendsto_log_atTop.comp tendsto_log_atTop).comp tendsto_natCast_atTop_atTop
+  -- `S n / √n = S n / √(2 * n * log (log n)) * √(2 * log (log n))`, and the last factor diverges.
+  have hfac : Tendsto (fun n : ℕ ↦ σ / 2 * √(2 * log (log (n : ℝ)))) atTop atTop :=
+    (tendsto_sqrt_atTop.comp (hlog.const_mul_atTop two_pos)).const_mul_atTop (half_pos hσ)
+  refine (EReal.coe_lt_coe_iff.2 (lt_add_one C)).trans_le (le_limsup_of_frequently_le
+    (((frequently_lt_of_lt_limsup (by isBoundedDefault) (hσ2.trans_le hS)).and_eventually
+      ((hfac.eventually_ge_atTop (C + 1)).and (hlog.eventually_gt_atTop 0))).mono ?_))
+  rintro n ⟨hn, hC, hL⟩
+  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero fun h ↦ by simp [h] at hL)
+  rw [EReal.coe_lt_coe_iff] at hn
+  refine EReal.coe_le_coe_iff.2 (hC.trans ((mul_le_mul_of_nonneg_right hn.le
+    (sqrt_nonneg _)).trans_eq ?_))
+  rw [show 2 * (n : ℝ) * log (log n) = n * (2 * log (log n)) by ring, sqrt_mul hn0.le,
+    ← div_div, div_mul_cancel₀ _ (by positivity)]
+
+/-- **Partial sums are unbounded on the scale of the central limit theorem.** Let `X 0, X 1, …` be
+independent and identically distributed with `E[X 0] = 0` and `0 < E[X 0 ^ 2] < ∞`. Then almost
+surely the upper limit of `(∑ k < n, X k) / √n` is `⊤` and its lower limit is `⊥`, both taken in
+`EReal`, although these quotients converge in distribution. -/
+theorem ae_limsup_sum_div_sqrt_eq_top_and_liminf_eq_bot_of_identDistrib
+    (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (hX : MemLp (X 0) 2 P)
+    (hmean : ∫ ω, X 0 ω ∂P = 0) (hindep : iIndepFun X P) (hσ : 0 < ∫ ω, X 0 ω ^ 2 ∂P) :
+    ∀ᵐ ω ∂P,
+      limsup (fun n : ℕ ↦ (((∑ k ∈ range n, X k ω) / √n : ℝ) : EReal)) atTop = ⊤ ∧
+        liminf (fun n : ℕ ↦ (((∑ k ∈ range n, X k ω) / √n : ℝ) : EReal)) atTop = ⊥ := by
+  filter_upwards [hartman_wintner hident hX hmean hindep] with ω ⟨hsup, hinf⟩
+  refine ⟨limsup_div_sqrt_eq_top_of_pos (sqrt_pos.2 hσ) hsup.ge, ?_⟩
+  -- The lower limit is minus the upper limit for `-S`.
+  have h := limsup_div_sqrt_eq_top_of_pos (S := fun n ↦ -∑ k ∈ range n, X k ω) (sqrt_pos.2 hσ) (by
+    simp only [neg_div, EReal.coe_neg]
+    rw [← Pi.neg_def, EReal.limsup_neg, hinf, neg_neg])
+  simp only [neg_div, EReal.coe_neg] at h
+  rwa [← Pi.neg_def, EReal.limsup_neg, EReal.neg_eq_top_iff] at h
 
 end TauCeti.Probability
