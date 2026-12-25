@@ -17,8 +17,9 @@ it cannot replace a single port by a tensor product or by the empty word.
 
 `Renaming.toSubstitution` acts on raw terms by the existing substitution operation, so it also
 induces a strong monoidal functor on the free categories. `Renaming.toSubstitution_comp_eq_iff`
-characterizes restriction of a substitution along a renaming. `Renaming.subst_heq_of_comm`
-then reduces commutation of renaming and substitution on arbitrary terms to the generators.
+characterizes restriction of a substitution along a renaming.
+`Renaming.subst_toSubstitution_subst_heq_of_comm` then reduces commutation of renaming and
+substitution on arbitrary terms to the generators.
 -/
 
 public section
@@ -137,7 +138,8 @@ theorem toSubstitution_comp_eq_iff (τ : Substitution T U) (σ : Substitution S 
 
 /-- If `τ` sends renamed generators to the renamings by `s` of their replacements under `σ`,
 then renaming and substitution commute on every raw monoidal expression. -/
-theorem subst_heq_of_comm (s : Renaming U V) (σ : Substitution S U) (τ : Substitution T V)
+theorem subst_toSubstitution_subst_heq_of_comm (s : Renaming U V) (σ : Substitution S U)
+    (τ : Substitution T V)
     (ho : ∀ a, τ.obj (r.obj a) = projectObj s.toSubstitution.obj (σ.obj a).as)
     (hc : ∀ g, τ.coupon (r.coupon g) ≍ (σ.coupon g).subst s.toSubstitution)
     {X Y : FreeMonoidalCategory S.Obj} (f : FreeMonoidal.Hom X Y) :
