@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Operator.Basic
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.MeasureTheory.Function.HardySpace.AtomicNorm
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
@@ -37,9 +35,10 @@ most the sum of the norms of the remaining terms.
 * `TauCeti.AtomicHardySpace.inclusionCLM`: the inclusion `H¹_{q₁}(X) →L[𝕜] H¹_{q₂}(X)` for
   `1 ≤ q₂ ≤ q₁`, of norm at most `1`.
 * `TauCeti.AtomicHardySpace.integral_eq_zero`: elements have integral zero if `μ univ = ∞`.
-* `TauCeti.AtomicHardySpace.mk_mem_of_integral_eq_zero`, `const_mem`, `norm_const`: functions in
-  `L^q` with integral zero that vanish outside a ball belong to `H¹_q(X)`, and so do the constants
-  when `μ` is finite.
+* `MeasureTheory.MemLp.mk_mem_atomicHardySpace_of_integral_eq_zero`: functions in `L^q` with
+  integral zero that vanish outside a ball of finite measure belong to `H¹_q(X)`.
+* `TauCeti.AtomicHardySpace.const_mem`, `norm_const`: if `μ` is finite, the constants belong to
+  `H¹_q(X)`, and `c` has norm `‖c‖ * μ(X)`.
 
 ## References
 
@@ -81,7 +80,8 @@ theorem mem_atomicHardySpace_iff {f : X →ₘ[μ] 𝕜} :
 
 /-- The class of an almost everywhere strongly measurable function `f` belongs to `H¹_q(X)` if and
 only if `f` has finite atomic `(1, q)`-norm. -/
-theorem mk_mem_atomicHardySpace_iff {f : X → 𝕜} (hf : AEStronglyMeasurable f μ) :
+theorem _root_.MeasureTheory.AEStronglyMeasurable.mk_mem_atomicHardySpace_iff {f : X → 𝕜}
+    (hf : AEStronglyMeasurable f μ) :
     AEEqFun.mk f hf ∈ AtomicHardySpace 𝕜 q μ ↔ eAtomicNorm f q μ < ∞ := by
   rw [mem_atomicHardySpace_iff, eAtomicNorm_congr_ae (AEEqFun.coeFn_mk f hf)]
 
@@ -209,11 +209,11 @@ theorem integral_eq_zero (hμ : μ univ = ∞) (f : AtomicHardySpace 𝕜 q μ) 
 
 /-- If `f` belongs to `L^q(μ)`, vanishes almost everywhere outside a ball of finite measure and has
 integral zero, then its class belongs to `H¹_q(X)`. -/
-theorem mk_mem_of_integral_eq_zero {f : X → 𝕜} (hf : MemLp f q μ) {x : X} {r : ℝ}
-    (hμ : μ (ball x r) ≠ ∞) (hsupp : ∀ᵐ y ∂μ, y ∉ ball x r → f y = 0)
-    (hmean : ∫ y, f y ∂μ = 0) :
+theorem _root_.MeasureTheory.MemLp.mk_mem_atomicHardySpace_of_integral_eq_zero {f : X → 𝕜}
+    (hf : MemLp f q μ) {x : X} {r : ℝ} (hμ : μ (ball x r) ≠ ∞)
+    (hsupp : ∀ᵐ y ∂μ, y ∉ ball x r → f y = 0) (hmean : ∫ y, f y ∂μ = 0) :
     AEEqFun.mk f hf.aestronglyMeasurable ∈ AtomicHardySpace 𝕜 q μ := by
-  rw [mk_mem_atomicHardySpace_iff]
+  rw [hf.aestronglyMeasurable.mk_mem_atomicHardySpace_iff]
   exact (eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero hq.out hsupp
     hmean).trans_lt <| ENNReal.mul_lt_top
       (ENNReal.rpow_lt_top_of_nonneg (ENNReal.one_sub_one_div_toReal_nonneg hq.out) hμ)
@@ -222,7 +222,8 @@ theorem mk_mem_of_integral_eq_zero {f : X → 𝕜} (hf : MemLp f q μ) {x : X} 
 /-- If `μ` is finite, the class of every constant function belongs to `H¹_q(X)`. -/
 theorem const_mem [IsFiniteMeasure μ] (c : 𝕜) :
     AEEqFun.const X c ∈ AtomicHardySpace 𝕜 q μ := by
-  rw [AEEqFun.const, mk_mem_atomicHardySpace_iff, eAtomicNorm_const hq.out]
+  rw [AEEqFun.const, aestronglyMeasurable_const.mk_mem_atomicHardySpace_iff,
+    eAtomicNorm_const hq.out]
   exact ENNReal.mul_lt_top eNorm_lt_top (measure_lt_top μ univ)
 
 /-- If `μ` is finite, the constant `c` has norm `‖c‖ * μ(X)` in `H¹_q(X)`. -/

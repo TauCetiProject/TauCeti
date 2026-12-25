@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Function.HardySpace.Atom
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
 import TauCeti.Data.ENNReal.Inv
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 
 /-!
@@ -243,14 +242,14 @@ theorem eAtomicNorm_le_tsum_of_ae_hasSum {ι : Type*} [Countable ι] [Nonempty �
   obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_pos_sum_of_countable (ENNReal.coe_ne_zero.2 hε.ne') ι
   -- Represent each `F i` by atoms with coefficient sum at most `eAtomicNorm (F i) q μ + δ i`.
   have hlt (i : ι) : eAtomicNorm (F i) q μ < eAtomicNorm (F i) q μ + δ i :=
-    ENNReal.lt_add_right (ENNReal.ne_top_of_tsum_ne_top hfin.ne i)
+    ENNReal.lt_add_right (ne_top_of_tsum_ne_top hfin.ne i)
       (ENNReal.coe_ne_zero.2 (hδ i).ne')
   choose c a ha hsum hc using fun i ↦ eAtomicNorm_lt_iff.1 (hlt i)
   have hcost : ∑' p : ι × ℕ, ‖c p.1 p.2‖ₑ ≤ ∑' i, eAtomicNorm (F i) q μ + ε :=
     calc ∑' p : ι × ℕ, ‖c p.1 p.2‖ₑ = ∑' i, ∑' n, ‖c i n‖ₑ :=
-          ENNReal.tsum_prod (f := fun i n ↦ ‖c i n‖ₑ)
+          tsum_prod (f := fun i n ↦ ‖c i n‖ₑ)
       _ ≤ ∑' i, (eAtomicNorm (F i) q μ + δ i) := tsum_le_tsum fun i ↦ (hc i).le
-      _ ≤ ∑' i, eAtomicNorm (F i) q μ + ε := by rw [ENNReal.tsum_add]; gcongr
+      _ ≤ ∑' i, eAtomicNorm (F i) q μ + ε := by rw [tsum_add]; gcongr
   -- The double series converges absolutely almost everywhere, so its sum is that of the rows.
   have habs : ∀ᵐ x ∂μ, Summable fun p : ι × ℕ ↦ ‖c p.1 p.2 * a p.1 p.2 x‖ :=
     summable_norm_of_tsum_eLpNorm_ne_top le_rfl <|
@@ -288,8 +287,10 @@ theorem eAtomicNorm_const (hq : 1 ≤ q) (c : 𝕜) :
   · rcases eq_or_ne c 0 with rfl | hc
     · simp [hq]
     rcases eq_or_ne (μ univ) 0 with h0 | h0
-    · rw [Measure.measure_univ_eq_zero.1 h0, eAtomicNorm_congr_ae (g := 0) (by simp),
-        eAtomicNorm_zero hq]
+    · have hc0 : (fun _ : X ↦ c) =ᵐ[μ] 0 := by
+        rw [Measure.measure_univ_eq_zero.1 h0, ae_zero]
+        exact eventually_bot
+      rw [eAtomicNorm_congr_ae hc0, eAtomicNorm_zero hq]
       exact zero_le
     rcases eq_or_ne (μ univ) ∞ with htop | htop
     · simp [htop, hc]
@@ -304,7 +305,7 @@ theorem eAtomicNorm_const (hq : 1 ≤ q) (c : 𝕜) :
     calc eAtomicNorm (fun _ : X ↦ c) q μ
         = eAtomicNorm ((c * ((μ univ).toReal : 𝕜)) •
             fun _ : X ↦ (RCLike.ofReal (μ univ).toReal⁻¹ : 𝕜)) q μ := by
-          congr 1; ext; simp [mul_assoc, hm]
+          congr 1; ext; simp [hm]
       _ ≤ ‖c * ((μ univ).toReal : 𝕜)‖ₑ :=
           (eAtomicNorm_const_smul hq _).trans_le (mul_le_of_le_one_right' hatom.eAtomicNorm_le_one)
       _ = ‖c‖ₑ * μ univ := hcm
