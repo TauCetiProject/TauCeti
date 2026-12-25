@@ -199,7 +199,7 @@ open scoped _root_.Matrix
 private def dilation : CStarMatrix n n ℂ →+ CStarMatrix (n ⊕ n) (n ⊕ n) ℂ where
   toFun x := CStarMatrix.ofMatrix (Matrix.hermitianDilationCLM (CStarMatrix.ofMatrix.symm x))
   map_zero' := by simp
-  map_add' x y := by rw [CStarMatrix.ofMatrix_symm_add, map_add]; rfl
+  map_add' x y := by rw [CStarMatrix.ofMatrix_symm_add, map_add, CStarMatrix.of_add_of]
 
 private theorem dilation_apply (x : CStarMatrix n n ℂ) :
     dilation x =
