@@ -82,6 +82,9 @@ zero.
   `Polynomial.rootEnumeration f L ι` is a root enumeration whenever one exists, in particular when
   the image of `f` in `L` splits and has degree `Fintype.card ι`, or for a monic polynomial of
   degree `Fintype.card ι` in an algebraically closed field.
+* `Polynomial.Monic.roots_eq_map_rootEnumeration`, `Polynomial.Monic.injective_rootEnumeration`:
+  for a monic polynomial over an algebraically closed field the chosen family lists its roots, and
+  for a monic separable polynomial its entries are distinct.
 * `Polynomial.IsRootEnumeration.injective_iff_nodup_roots`: an enumeration is injective if and only
   if the mapped root multiset has no repetitions.
 * `Polynomial.IsRootEnumeration.injective_iff_separable`: over a base field, an enumeration in any
@@ -410,6 +413,21 @@ theorem IsRootEnumeration.injective_iff_separable {K L : Type*} [Field K] [CommR
   exact (hj.of_comp_iff x).symm.trans
     ((hx'.injective_iff_separable_map (natDegree_map_le.trans hdeg) (map_ne_zero hg)).trans
       (separable_map _))
+
+/-- In an algebraically closed field `E`, the roots of a monic polynomial `f ∈ E[X]` with
+`f.natDegree` equal to the size of `ι` are the entries of its chosen enumeration
+`f.rootEnumeration E ι`, with multiplicity. -/
+theorem Monic.roots_eq_map_rootEnumeration [IsAlgClosed E] {f : E[X]} (hf : f.Monic)
+    (hdeg : f.natDegree = Fintype.card ι) : f.roots = univ.val.map (f.rootEnumeration E ι) := by
+  simpa [isRootEnumeration_iff] using hf.isRootEnumeration_rootEnumeration (E := E) hdeg
+
+/-- The chosen enumeration of the roots of a monic separable polynomial `g` over a field `K`, in an
+algebraically closed field `E` and indexed by a finite type with `g.natDegree` elements, is
+injective: the roots are distinct. -/
+theorem Monic.injective_rootEnumeration {K : Type*} [Field K] [Algebra K E] [IsAlgClosed E]
+    {g : K[X]} (hg : g.Monic) (hsep : g.Separable) (hdeg : g.natDegree = Fintype.card ι) :
+    Function.Injective (g.rootEnumeration E ι) :=
+  ((hg.isRootEnumeration_rootEnumeration hdeg).injective_iff_separable hdeg.le hg.ne_zero).2 hsep
 
 end Field
 

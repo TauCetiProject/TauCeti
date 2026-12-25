@@ -8,10 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
-import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Quotient
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Reduced
 import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
+import TauCeti.RingTheory.AdjoinRoot.FaithfullyFlat
 
 /-!
 # `SLₙ → PGLₙ` is a central isogeny
@@ -147,11 +147,11 @@ private theorem comp_conjugationMap_eq_of_innerAut_eq {B : CommAlgCat.{u} R}
   rw [pointsMulEquiv_conjugationMap, MulEquiv.apply_symm_apply, hh, ← ofConv_toConv z,
     ProjectiveGeneralLinear.pointsMulEquiv_conjugationMap, toConv_ofConv]
 
-/-- Over a nontrivial value algebra and in positive rank, every point `z` of `GLₙ` has the same
-image in `PGLₙ` as a point of `SLₙ`, after adjoining an `n`-th root `s` of the inverse determinant
-of `z`: the matrix `s • z` has determinant one and the same inner automorphism as `z`. This
-extension is free of rank `n`, hence faithfully flat and finitely presented. -/
-private theorem exists_rescale_conjugationMap {B : CommAlgCat.{u} R} [Nontrivial B] (hn : n ≠ 0)
+/-- In positive rank, every point `z` of `GLₙ` has the same image in `PGLₙ` as a point of `SLₙ`,
+over a faithfully flat, finitely presented extension containing an `n`-th root `s` of the inverse
+determinant of `z`: the matrix `s • z` has determinant one and the same inner automorphism as
+`z`. -/
+private theorem exists_rescale_conjugationMap {B : CommAlgCat.{u} R} (hn : n ≠ 0)
     (z : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] B) :
     ∃ (C : CommAlgCat.{u} R) (ψ : B ⟶ C) (w : coordinateHopfAlgebra R n →ₐ[R] C),
       ψ.hom.toRingHom.FaithfullyFlat ∧ ψ.hom.toRingHom.FinitePresentation ∧
@@ -159,38 +159,33 @@ private theorem exists_rescale_conjugationMap {B : CommAlgCat.{u} R} [Nontrivial
           ψ.hom.comp (z.comp (ProjectiveGeneralLinear.conjugationMap n R).hom.toAlgHom) := by
   let g := GeneralLinear.pointsMulEquiv n (toConv z)
   let u : (↑B)ˣ := (Matrix.GeneralLinearGroup.det g)⁻¹
-  let p : Polynomial B := Polynomial.X ^ n - Polynomial.C (u : B)
-  have hp : p.Monic := Polynomial.monic_X_pow_sub_C _ hn
-  let ψ : B →ₐ[R] AdjoinRoot p := IsScalarTower.toAlgHom R B (AdjoinRoot p)
-  let s := AdjoinRoot.root p
-  have hs : s ^ n = ψ u := by
-    have := AdjoinRoot.eval₂_root p
-    rwa [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C, sub_eq_zero] at this
-  have hsu : IsUnit s := (isUnit_pow_iff hn).1 (hs ▸ (Units.isUnit _).map ψ)
-  let gψ := Matrix.GeneralLinearGroup.map (ψ : B →+* AdjoinRoot p) g
-  let h : Matrix.SpecialLinearGroup (Fin n) (AdjoinRoot p) :=
-    ⟨s • (gψ : Matrix (Fin n) (Fin n) (AdjoinRoot p)), by
-      rw [Matrix.det_smul, Fintype.card_fin, hs, ← Matrix.GeneralLinearGroup.val_det_apply,
+  obtain ⟨T, _, _, _, _, s, hs⟩ :=
+    exists_faithfullyFlat_finitePresentation_pow_eq (u : B) hn
+  have hsu : IsUnit s := (isUnit_pow_iff hn).mp (hs ▸ u.isUnit.map _)
+  let _ : Algebra R T := ((algebraMap B T).comp (algebraMap R B)).toAlgebra
+  have : IsScalarTower R B T := .of_algebraMap_eq fun _ ↦ rfl
+  let ψ : B →ₐ[R] T := IsScalarTower.toAlgHom R B T
+  let gψ := Matrix.GeneralLinearGroup.map (ψ : B →+* T) g
+  let h : Matrix.SpecialLinearGroup (Fin n) T :=
+    ⟨s • (gψ : Matrix (Fin n) (Fin n) T), by
+      rw [Matrix.det_smul, Fintype.card_fin, hs, ← IsScalarTower.coe_toAlgHom' R B T,
+        ← Matrix.GeneralLinearGroup.val_det_apply,
         Matrix.GeneralLinearGroup.map_det, Units.coe_map]
       simp only [MonoidHom.coe_ofClass, RingHom.coe_coe]
       rw [← map_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, map_one]⟩
-  have : Nonempty (Fin p.natDegree) :=
-    ⟨⟨0, by rw [Polynomial.natDegree_X_pow_sub_C]; exact Nat.pos_of_ne_zero hn⟩⟩
-  have : Module.FaithfullyFlat B (AdjoinRoot p) :=
-    .of_linearEquiv _ _ (AdjoinRoot.powerBasisAux' hp).repr
-  refine ⟨CommAlgCat.of R (AdjoinRoot p), CommAlgCat.ofHom ψ,
-    ((pointsMulEquiv (R := R) (A := CommAlgCat.of R (AdjoinRoot p)) n).symm h).ofConv,
-    RingHom.faithfullyFlat_algebraMap_iff.2 this,
+  refine ⟨CommAlgCat.of R T, CommAlgCat.ofHom ψ,
+    ((pointsMulEquiv (R := R) (A := CommAlgCat.of R T) n).symm h).ofConv,
+    RingHom.faithfullyFlat_algebraMap_iff.2 inferInstance,
     RingHom.finitePresentation_algebraMap.2 inferInstance, ?_⟩
   -- The scalar `s` is central and invertible, so `s • g` and `g` have the same inner automorphism.
-  let c : GL (Fin n) (AdjoinRoot p) := Units.map
-    (Matrix.scalar (Fin n) : AdjoinRoot p →+* Matrix (Fin n) (Fin n) (AdjoinRoot p)) hsu.unit
-  have hc : c ∈ Subgroup.center (GL (Fin n) (AdjoinRoot p)) :=
+  let c : GL (Fin n) T := Units.map
+    (Matrix.scalar (Fin n) : T →+* Matrix (Fin n) (Fin n) T) hsu.unit
+  have hc : c ∈ Subgroup.center (GL (Fin n) T) :=
     Matrix.GeneralLinearGroup.mem_center_iff_val_mem_range_scalar.2 ⟨s, rfl⟩
   have hgh : Matrix.SpecialLinearGroup.toGL h = c * gψ := Units.ext (by
     rw [Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
     simp [h, c, Matrix.smul_eq_diagonal_mul])
-  refine (comp_conjugationMap_eq_of_innerAut_eq n (B := CommAlgCat.of R (AdjoinRoot p))
+  refine (comp_conjugationMap_eq_of_innerAut_eq n (B := CommAlgCat.of R T)
     (ψ.comp z) h ?_).trans (AlgHom.comp_assoc ψ z _)
   rw [hgh, map_mul, (Matrix.GeneralLinearGroup.innerAut_eq_one_iff c).2 hc, one_mul,
     ← ofConv_toConv z, ← AlgHom.mapValue_apply, GeneralLinear.pointsMulEquiv_mapValue]
@@ -204,18 +199,11 @@ theorem exists_lift_conjugationMap (A : CommAlgCat.{u} R)
         z.comp (conjugationMap n R).hom.toAlgHom = φ.hom.comp y := by
   -- First lift the point to `GLₙ` Zariski-locally, then rescale the lift into `SLₙ`.
   obtain ⟨B, φ, z, hflat, hfp, hz⟩ := ProjectiveGeneralLinear.exists_lift_conjugationMap n A y
-  by_cases hM : Subsingleton (Matrix (Fin n) (Fin n) B)
-  · -- When the matrix algebra is trivial (`n = 0` or `B = 0`), so is every inner automorphism.
-    exact ⟨B, φ, ((pointsMulEquiv (R := R) (A := B) n).symm 1).ofConv, hflat, hfp,
-      (comp_conjugationMap_eq_of_innerAut_eq n z 1
+  obtain rfl | hn := eq_or_ne n 0
+  · -- In rank zero the matrix algebra is trivial, so every inner automorphism is too.
+    exact ⟨B, φ, ((pointsMulEquiv (R := R) (A := B) 0).symm 1).ofConv, hflat, hfp,
+      (comp_conjugationMap_eq_of_innerAut_eq 0 z 1
         (AlgEquiv.ext fun _ ↦ Subsingleton.elim _ _)).trans hz⟩
-  have hn : n ≠ 0 := by
-    rintro rfl
-    exact hM inferInstance
-  have : Nontrivial B := by
-    by_contra hB
-    rw [not_nontrivial_iff_subsingleton] at hB
-    exact hM inferInstance
   obtain ⟨C, ψ, w, hψflat, hψfp, hw⟩ := exists_rescale_conjugationMap n hn z
   refine ⟨C, φ ≫ ψ, w, RingHom.FaithfullyFlat.stableUnderComposition _ _ hflat hψflat,
     RingHom.FinitePresentation.comp hψfp hfp, ?_⟩

@@ -94,7 +94,6 @@ theorem eq_ker_compl₂_subtype_iff_forall_eq_zero_and_natCard_mul_eq_zmod [Fini
     (he : Function.Bijective e) (hN : ∀ y : N, n • y = 0) (U : AddSubgroup M) (H : AddSubgroup N) :
     U = (e.compl₂ H.subtype).ker ↔
       (∀ x ∈ U, ∀ y ∈ H, e x y = 0) ∧ Nat.card U * Nat.card H = Nat.card M := by
-  have : Finite (N →+ ZMod n) := Finite.of_injective _ DFunLike.coe_injective
   have : Finite M := Finite.of_injective e he.1
   have hle : U ≤ (e.compl₂ H.subtype).ker ↔ ∀ x ∈ U, ∀ y ∈ H, e x y = 0 := by
     simp only [IsMemLE.le_iff_mem_imp_mem, mem_ker_compl₂_subtype_iff]

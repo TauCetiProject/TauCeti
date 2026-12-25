@@ -34,6 +34,8 @@ the vanishing of the Cauchy integral of `F# / E` at `conj w`. Hermitian symmetry
 * `TauCeti.DeBrangesSpace.norm_kerFun_one_sq` and
   `TauCeti.DeBrangesSpace.isGreatest_norm_apply_sq`: the diagonal value `K_w(w)` is the square of
   the norm of evaluation at `w`.
+* `TauCeti.deBrangesKernel_ofReal_self` and `TauCeti.IsHermiteBiehler.re_deBrangesKernel_self_pos`:
+  the diagonal value `K_x(x)` at a real point `x`, and its positivity where `E(x) ≠ 0`.
 
 ## References
 
@@ -86,6 +88,20 @@ theorem deBrangesKernel_conj_self (hE : Differentiable ℂ E) (w : ℂ) :
       (HasDerivAt.mul_const (by simpa [Function.comp_def] using (hE w).hasDerivAt.conj_conj) _)
   rw [deBrangesKernel_def, dslope_same, h.deriv]
   ring
+
+/-- The diagonal of the de Branges kernel on the real line: `K(x, x) = -Im (E'(x) conj (E(x))) / π`.
+-/
+theorem deBrangesKernel_ofReal_self (hE : Differentiable ℂ E) (x : ℝ) :
+    deBrangesKernel E x x = (-(deriv E x * conj (E x)).im / π : ℝ) := by
+  have h := deBrangesKernel_conj_self hE x
+  rw [conj_ofReal] at h
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  have h1 := sub_conj (deriv E x * conj (E x))
+  rw [map_mul, conj_conj] at h1
+  rw [h]
+  push_cast at h1 ⊢
+  field_simp
+  linear_combination -h1
 
 /-- The de Branges kernel is Hermitian: `conj (K_z(w)) = K_w(z)`. -/
 theorem deBrangesKernel_conj_symm (hE : Differentiable ℂ E) (w z : ℂ) :
@@ -315,5 +331,27 @@ theorem IsHermiteBiehler.memDeBranges_deBrangesKernel (hE : IsHermiteBiehler E) 
   have : Fact (IsHermiteBiehler E) := ⟨hE⟩
   rw [← DeBrangesSpace.toFun_kerFun_one]
   exact DeBrangesSpace.memDeBranges_toFun _
+
+/-- The diagonal value `K(x, x)` of the de Branges kernel is positive at a real point where `E`
+does not vanish. -/
+theorem IsHermiteBiehler.re_deBrangesKernel_self_pos {x : ℝ} (hE : IsHermiteBiehler E)
+    (hx : E x ≠ 0) : 0 < (deBrangesKernel E x x).re := by
+  have : Fact (IsHermiteBiehler E) := ⟨hE⟩
+  -- The kernel function at `i` does not vanish at `x`.
+  have hne : (x : ℂ) ≠ conj I := fun h ↦ by simpa using congrArg im h
+  have hK : deBrangesKernel E I x ≠ 0 := by
+    rw [deBrangesKernel_of_ne hne]
+    refine div_ne_zero (fun h ↦ ?_) (mul_ne_zero two_pi_I_ne_zero (sub_ne_zero.2 hne.symm))
+    have h1 := congrArg norm (sub_eq_zero.1 h)
+    rw [conj_ofReal, norm_mul, norm_mul, RCLike.norm_conj, RCLike.norm_conj,
+      mul_right_inj' (norm_ne_zero_iff.2 hx)] at h1
+    exact (hE.norm_lt (z := I) (by simp)).ne' h1
+  have hk : RKHS.kerFun (DeBrangesSpace E) (x : ℂ) 1 ≠ 0 := fun h ↦ by
+    have h1 := DeBrangesSpace.toFun_kerFun_one (E := E) (x : ℂ)
+    rw [h] at h1
+    have h2 : deBrangesKernel E x I = 0 := by simpa using (congrFun h1 I).symm
+    exact hK (by rw [← deBrangesKernel_conj_symm hE.differentiable, h2, map_zero])
+  rw [← DeBrangesSpace.norm_kerFun_one_sq, ofReal_re]
+  exact pow_pos (norm_pos_iff.2 hk) 2
 
 end TauCeti

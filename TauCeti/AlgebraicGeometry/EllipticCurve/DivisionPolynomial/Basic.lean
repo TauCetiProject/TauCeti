@@ -52,10 +52,13 @@ a curve in characteristic-≠-2 normal form.
   `Ψ₂Sq` becomes `u⁻⁶ Ψ₂Sq(u²x + r)`.
 * `WeierstrassCurve.eval_variableChange_Ψ₃`: after a change of variables `C`, the polynomial
   `Ψ₃` becomes `u⁻⁸ Ψ₃(u²x + r)`.
+* `WeierstrassCurve.mem_rootSet_Ψ₃_of_smul_eq`: over a domain, a change of variables `C` fixing
+  `W` maps each root `x` of `Ψ₃` to the root `u⁻²(x - r)`.
 * `WeierstrassCurve.eval_baseChange_Ψ₂Sq`: the value of `Ψ₂Sq` at the image of `x` under base
   change is the image of `Ψ₂Sq(x)`.
 
-Everything here holds over an arbitrary commutative ring, with no ellipticity and no division. Of
+Everything here except `mem_rootSet_Ψ₃_of_smul_eq`, which needs a domain to speak of roots,
+holds over an arbitrary commutative ring, with no ellipticity and no division. Of
 the first three, the first has no hypothesis at all; the second is an equivalence of equations
 between ring elements; the third's hypothesis is Mathlib's `IsCharNeTwoNF` instance, which is a
 condition on the curve's coefficients rather than on a point. The first two are statements about
@@ -76,9 +79,11 @@ The change-of-variables formula for `Ψ₂Sq` is what the real period of a Weier
 an integral of `Ψ₂Sq(x)^(-1/2)`, needs in order to scale by `|u|` under a change of variables
 (`TauCeti/AlgebraicGeometry/EllipticCurve/RealPeriod/Basic.lean`). The one for `Ψ₃` transports the
 condition that a point has order `3` along a change of variables
-(`TauCeti/AlgebraicGeometry/EllipticCurve/LevelThreeNormalForm.lean`). The base-change evaluation
-of `Ψ₂Sq` computes, over the base, its value at a coordinate defined there
-(`DivisionPolynomial/Torsion/Discriminant.lean`, `QuadraticTwist/MarkedPoint.lean`).
+(`TauCeti/AlgebraicGeometry/EllipticCurve/LevelThreeNormalForm.lean`), and shows that the
+automorphisms of a curve permute the roots of `Ψ₃` (`mem_rootSet_Ψ₃_of_smul_eq`, used by
+`WeierstrassCurve.autGroupToPermRootSetΨ₃` in `TauCeti/AlgebraicGeometry/EllipticCurve/Aut.lean`).
+The base-change evaluation of `Ψ₂Sq` computes, over the base, its value at a coordinate defined
+there (`DivisionPolynomial/Torsion/Discriminant.lean`, `QuadraticTwist/MarkedPoint.lean`).
 
 Declarations here are stated in the root `WeierstrassCurve` namespace, not under `TauCeti`,
 because they extend Mathlib's own division-polynomial API and mention nothing of this
@@ -249,6 +254,21 @@ theorem eval_variableChange_Ψ₃ (C : VariableChange R) (x : R) :
   simp only [eval_Ψ₃, variableChange_b₂, variableChange_b₄, variableChange_b₆, variableChange_b₈,
     ← inv_pow, Units.val_pow_eq_pow_val]
   ring
+
+/-- **A change of variables fixing `W` permutes the roots of `Ψ₃`.** Over a domain, if
+`C • W = W` then `C` maps each root `x` of the `3`-division polynomial of `W` to the root
+`u⁻²(x - r)`: apply `eval_variableChange_Ψ₃` to `C⁻¹`, which also fixes `W`. -/
+theorem mem_rootSet_Ψ₃_of_smul_eq [IsDomain R] {C : VariableChange R} (hC : C • W = W) {x : R}
+    (hx : x ∈ W.Ψ₃.rootSet R) : ((C.u⁻¹ : Rˣ) : R) ^ 2 * (x - C.r) ∈ W.Ψ₃.rootSet R := by
+  rw [mem_rootSet, coe_aeval_eq_eval] at hx ⊢
+  refine ⟨hx.1, ?_⟩
+  have h := W.eval_variableChange_Ψ₃ C⁻¹ x
+  rw [inv_smul_eq_iff.mpr hC.symm, hx.2] at h
+  have hx' : ((C⁻¹.u : Rˣ) : R) ^ 2 * x + C⁻¹.r = ((C.u⁻¹ : Rˣ) : R) ^ 2 * (x - C.r) := by
+    simp only [VariableChange.inv_def]
+    ring
+  rw [hx'] at h
+  exact (IsUnit.mul_right_eq_zero (by simp)).mp h.symm
 
 /-- The value of `Ψ₂Sq` at the image of `x` commutes with base change. -/
 @[simp]

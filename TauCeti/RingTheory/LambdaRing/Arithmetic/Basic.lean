@@ -112,6 +112,11 @@ theorem map_adams_coaction (n : ℕ+) (a : A) :
     map (Λ.adams n) (Λ.coaction a) = frobeniusEnd n (Λ.coaction a) := by
   rw [adams, map_comp, RingHom.comp_apply, map_coaction_coaction, map_ghostComponent_comul]
 
+/-- `W(g)(s(ψ_n a)) = W(g ∘ ψ_n)(s(a))`, since `ψ_n` is compatible with the coaction. -/
+theorem map_coaction_adams (g : A →+* B) (n : ℕ+) (a : A) :
+    map g (Λ.coaction (Λ.adams n a)) = map (g.comp (Λ.adams n)) (Λ.coaction a) := by
+  rw [coaction_adams, ← map_adams_coaction, map_map]
+
 /-- The Adams operations multiply their indices. -/
 @[simp]
 theorem adams_adams (m n : ℕ+) (a : A) : Λ.adams m (Λ.adams n a) = Λ.adams (m * n) a := by
