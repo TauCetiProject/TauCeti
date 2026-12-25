@@ -25,6 +25,8 @@ through `pt` shows that `rightFun` is a chart of that level set at `pt`
 
 * `ImplicitFunctionData.levelSetChart`: on a level set of the left function of implicit-function
   data, the right function as an open partial homeomorphism whose source contains the base point.
+* `ImplicitFunctionData.exists_mem_nhds_injOn_implicitFunction` gives an injective local
+  parametrization of the central level by the right coordinate.
 * `HasStrictFDerivAt.exists_mem_nhds_injOn_implicitFunctionOfComplemented` and
   `HasStrictFDerivAt.exists_mem_nhds_injOn_implicitFunction` give injective local
   parametrizations of the central level by the kernel of the derivative.
@@ -100,6 +102,19 @@ theorem mem_levelSetChart_source : ⟨φ.pt, hc⟩ ∈ (φ.levelSetChart hc).sou
   rw [levelSetChart_source]
   exact φ.pt_mem_toOpenPartialHomeomorph_source
 
+open scoped Topology
+
+/-- Near the right coordinate of the base point, the implicit function parametrizes
+the level set of `φ.leftFun` through that point injectively. -/
+theorem exists_mem_nhds_injOn_implicitFunction :
+    ∃ t ∈ 𝓝 (φ.rightFun φ.pt), Set.InjOn (φ.implicitFunction (φ.leftFun φ.pt)) t ∧
+      ∀ y ∈ t, φ.leftFun (φ.implicitFunction (φ.leftFun φ.pt) y) = φ.leftFun φ.pt := by
+  obtain ⟨t, ht, h⟩ :=
+    (φ.rightFun_implicitFunction.and φ.leftFun_implicitFunction).curry_nhds.self_of_nhds.exists_mem
+  have hinv : Set.LeftInvOn φ.rightFun (φ.implicitFunction (φ.leftFun φ.pt)) t :=
+    fun y hy ↦ (h y hy).1
+  exact ⟨t, ht, hinv.injOn, fun y hy ↦ (h y hy).2⟩
+
 end ImplicitFunctionData
 
 namespace HasStrictFDerivAt
@@ -130,16 +145,8 @@ theorem exists_mem_nhds_injOn_implicitFunctionOfComplemented :
     ∃ t ∈ 𝓝 (0 : D.ker), InjOn (hd.implicitFunctionOfComplemented f D hr hker (f a)) t ∧
       ∀ y ∈ t, f (hd.implicitFunctionOfComplemented f D hr hker (f a) y) = f a := by
   rw [hd.implicitFunctionOfComplemented_def]
-  let φ := hd.implicitFunctionDataOfComplemented f D hr hker
-  have h := φ.prodFun_implicitFunction
-  have hpt : φ.prodFun φ.pt = (f a, 0) := by simp [φ, ImplicitFunctionData.prodFun_apply]
-  rw [hpt] at h
-  refine ⟨{y | φ.prodFun (φ.implicitFunction (f a) y) = (f a, y)},
-    h.curry_nhds.self_of_nhds, ?_, ?_⟩
-  · intro x hx y hy hxy
-    exact congrArg Prod.snd (hx.out.symm.trans ((congrArg φ.prodFun hxy).trans hy))
-  · intro y hy
-    simpa [φ, ImplicitFunctionData.prodFun_apply] using congrArg Prod.fst hy
+  simpa only [implicitFunctionDataOfComplemented, sub_self, map_zero] using
+    (hd.implicitFunctionDataOfComplemented f D hr hker).exists_mem_nhds_injOn_implicitFunction
 
 end Complemented
 
