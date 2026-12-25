@@ -47,9 +47,9 @@ basis of a block-diagonal family, and of a family that becomes block diagonal af
 and Cramer's rule for an endomorphism of a free module of finite rank. On a free module of rank
 one, every endomorphism is multiplication by its determinant.
 
-Over a field in which `-1` is not a square, such as `ℝ`, a vector space carrying an endomorphism
-`J` with `J * J = -1`, a complex structure, has even dimension, by comparing `det J ^ 2` with
-`det (-1)`.
+Over a field in which `c` is not a square, a vector space carrying an endomorphism `J` with
+`J * J = c • 1` has even dimension, by comparing `det J ^ 2` with `det (c • 1)`. For `c = -1`, for
+instance over `ℝ`, such a `J` is a complex structure.
 
 Finally, it records the Weinstein–Aronszajn identity `det (1 + X ∘ₗ Y) = det (1 + Y ∘ₗ X)` for
 linear maps `X` and `Y` between two free modules of finite rank, possibly of different ranks.
@@ -86,6 +86,8 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
   `c` has determinant `c ^ finrank R V`.
 * `LinearEquiv.det_ker_eq_bot_of_finrank_le_one`: the determinant kernel is trivial in
   dimension at most one.
+* `Module.End.even_finrank_of_mul_self_eq_smul_one`: a vector space with an endomorphism `J` such
+  that `J * J = c • 1`, for a scalar `c` that is not a square, has even dimension.
 * `Module.End.even_finrank_of_mul_self_eq_neg_one`: a vector space over a field in which `-1` is
   not a square, with an endomorphism squaring to `-1`, has even dimension.
 * `Module.Basis.det_comp_eq_mul`: `b'.det (f ∘ v) = b'.det (f ∘ b) * b.det v` for a linear map
@@ -564,22 +566,31 @@ end LinearEquiv
 
 namespace Module.End
 
+/-- **A square root of a nonsquare scalar forces even dimension.** If `c` is not a square in the
+field `K`, a `K`-vector space with an endomorphism `J` such that `J * J = c • 1` has even dimension,
+since `det J ^ 2 = c ^ finrank K V`. (An infinite-dimensional space has `finrank` zero.) -/
+theorem even_finrank_of_mul_self_eq_smul_one {K V : Type*} [Field K] [AddCommGroup V]
+    [Module K V] {c : K} (hc : ¬IsSquare c) {J : Module.End K V} (hJ : J * J = c • 1) :
+    Even (finrank K V) := by
+  have hdet : LinearMap.det J * LinearMap.det J = c ^ finrank K V := by
+    rw [← map_mul, hJ, LinearMap.det_smul, map_one, mul_one]
+  by_contra hodd
+  obtain ⟨m, hm⟩ := Nat.not_even_iff_odd.1 hodd
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    exact hc IsSquare.zero
+  refine hc ⟨LinearMap.det J / c ^ m, ?_⟩
+  rw [div_mul_div_comm, hdet, hm]
+  field_simp
+  ring
+
 /-- **A complex structure forces even dimension.** If `-1` is not a square in the field `K`, such
 as an ordered field, a `K`-vector space with an endomorphism `J` such that `J * J = -1` has even
-dimension, since `det J ^ 2 = det (-1) = (-1) ^ finrank K V`. (An infinite-dimensional space has
-`finrank` zero.) -/
+dimension. This is the case `c = -1` of `Module.End.even_finrank_of_mul_self_eq_smul_one`. -/
 theorem even_finrank_of_mul_self_eq_neg_one {K V : Type*} [Field K] [AddCommGroup V]
     [Module K V] (hK : ¬IsSquare (-1 : K)) {J : Module.End K V} (hJ : J * J = -1) :
-    Even (finrank K V) := by
-  by_cases hV : FiniteDimensional K V
-  · by_contra hodd
-    have hdet : LinearMap.det (-1 : Module.End K V) = (-1) ^ finrank K V := by
-      simpa using LinearMap.det_smul (-1 : K) (1 : Module.End K V)
-    have h : LinearMap.det J * LinearMap.det J = (-1) ^ finrank K V := by
-      rw [← map_mul, hJ, hdet]
-    exact hK ⟨LinearMap.det J, by rw [h, (Nat.not_even_iff_odd.1 hodd).neg_one_pow]⟩
-  · rw [finrank_of_not_finite hV]
-    exact Even.zero
+    Even (finrank K V) :=
+  even_finrank_of_mul_self_eq_smul_one hK (by rw [hJ, neg_one_smul])
 
 end Module.End
 
