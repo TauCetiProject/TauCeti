@@ -5,16 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.RingTheory.PowerBasis
 
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import TauCeti.Algebra.Polynomial.Module.AEval
-import TauCeti.LinearAlgebra.Charpoly.Pi
-import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
 
@@ -38,9 +33,6 @@ is a unit, since the constant coefficient of the characteristic polynomial is `�
 
 * `AdjoinRoot.charpoly_lmul_root`: multiplication by the adjoined root of a monic `f` has
   characteristic polynomial `f`.
-* `Module.AEval'.charpoly_eq_prod_of_linearEquiv`: if the `R[X]`-module defined by an endomorphism
-  is the product of the modules `R[X] ⧸ (q j)` with `q j` monic, then its characteristic polynomial
-  is the product of the `q j`.
 * `AdjoinRoot.isUnit_root_charpoly`: the adjoined root of the characteristic polynomial of an
   invertible matrix is a unit.
 -/
@@ -71,32 +63,3 @@ theorem isUnit_root_charpoly {n : Type*} [Fintype n] [DecidableEq n] {h : Matrix
   exact (Matrix.isUnit_iff_isUnit_det h).mp hh
 
 end AdjoinRoot
-
-/-- If `M`, as an `R[X]`-module through its endomorphism `g`, is the product of the modules
-`R[X] ⧸ (q j)` with `q j` monic, then the characteristic polynomial of `g` is the product of the
-`q j`. -/
-theorem Module.AEval'.charpoly_eq_prod_of_linearEquiv {R M ι : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M] [Fintype ι]
-    {g : Module.End R M} {q : ι → R[X]} (hq : ∀ j, (q j).Monic)
-    (φ : Module.AEval' g ≃ₗ[R[X]] ∀ j, R[X] ⧸ Ideal.span {q j}) : g.charpoly = ∏ j, q j := by
-  have (j : ι) : Module.Free R (R[X] ⧸ Ideal.span {q j}) := (hq j).free_quotient
-  have (j : ι) : Module.Finite R (R[X] ⧸ Ideal.span {q j}) := (hq j).finite_quotient
-  have : Module.Free R (Module.AEval' g) := .of_equiv (Module.AEval'.of g)
-  have : Module.Finite R (Module.AEval' g) := .equiv (Module.AEval'.of g)
-  -- Conjugating by `AEval'.of g` turns `g` into the action of `X`, which `φ` makes coordinatewise.
-  have hg : (Module.AEval'.of g).conj g = Algebra.lsmul R R (Module.AEval' g) (X : R[X]) := by
-    rw [← Module.AEval.conj_aeval_eq_lsmul g X, aeval_X]
-    -- The scalar action of `g` on `M` is by definition `g` itself.
-    rfl
-  rw [← LinearEquiv.charpoly_conj (Module.AEval'.of g), hg,
-    ← LinearEquiv.charpoly_conj (φ.restrictScalars R), φ.conj_lsmul_eq_piMap,
-    LinearMap.charpoly_piMap]
-  refine Finset.prod_congr rfl fun j _ ↦ ?_
-  have := (hq j).free_adjoinRoot
-  have := (hq j).finite_adjoinRoot
-  -- The action of `X` on `R[X] ⧸ (q j)` is multiplication by the class of `X`, which is by
-  -- definition the root of `AdjoinRoot (q j)`.
-  have hX : Algebra.lsmul R R (R[X] ⧸ Ideal.span {q j}) (X : R[X]) =
-      Algebra.lmul R (AdjoinRoot (q j)) (AdjoinRoot.root (q j)) :=
-    LinearMap.ext fun x ↦ Algebra.smul_def (X : R[X]) x
-  exact (congrArg LinearMap.charpoly hX).trans (AdjoinRoot.charpoly_lmul_root (hq j))

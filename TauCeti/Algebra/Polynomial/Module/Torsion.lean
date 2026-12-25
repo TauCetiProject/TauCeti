@@ -26,7 +26,7 @@ The `b`-torsion of `K[X] ⧸ (a)` has dimension `natDegree (gcd a b)`
 `f ^ i`-torsion of `K[X] ⧸ (p ^ e)` therefore has dimension `natDegree f * min i e` when `p = f`,
 and is zero otherwise (`Polynomial.finrank_torsionBy_quotient_span_pow`).
 
-For an endomorphism `g` of `V`, the kernel of `q(g)` corresponds to the `q`-torsion of the
+For an endomorphism `g` of `V`, the kernel of `q(g)` has the dimension of the `q`-torsion of the
 `K[X]`-module `Module.AEval' g` (`Module.End.finrank_ker_aeval_eq_finrank_torsionBy`, in
 `TauCeti.Algebra.Polynomial.Module.AEval`), so these formulas compute the dimensions of the kernels
 of polynomials in `g`.
@@ -49,30 +49,36 @@ theorem finrank_torsionBy_quotient_span_singleton [DecidableEq K] {a : K[X]} (ha
     (b : K[X]) :
     finrank K (Submodule.torsionBy K[X] (K[X] ⧸ Ideal.span {a}) b) =
       (EuclideanDomain.gcd a b).natDegree := by
-  let M := K[X] ⧸ Ideal.span {a}
-  have : FiniteDimensional K M := by
+  have : FiniteDimensional K (K[X] ⧸ Ideal.span {a}) := by
     have := (monic_normalize ha).finite_quotient
     rwa [Ideal.span_singleton_eq_span_singleton.2 (normalize_associated a)] at this
   -- The torsion is the kernel of multiplication by `b`, whose cokernel is `K[X] ⧸ (a, b)`.
-  let T : End K M := Algebra.lsmul K K M b
+  let T : End K (K[X] ⧸ Ideal.span {a}) := Algebra.lsmul K K _ b
+  have hker : LinearMap.ker T =
+      (Submodule.torsionBy K[X] (K[X] ⧸ Ideal.span {a}) b).restrictScalars K := by
+    ext x
+    simp only [T, LinearMap.mem_ker, Algebra.lsmul_apply, Submodule.restrictScalars_mem,
+      Submodule.mem_torsionBy_iff]
   let J := (Ideal.span {b}).map (Ideal.Quotient.mk (Ideal.span {a}))
   have hrange : LinearMap.range T = J.restrictScalars K := by
     ext x
     simp only [J, T, Ideal.map_span, Set.image_singleton, Submodule.restrictScalars_mem,
       Ideal.mem_span_singleton', LinearMap.mem_range]
     refine exists_congr fun y ↦ ?_
-    rw [Algebra.lsmul_coe, mul_comm]
-    -- Scalar multiplication by `b` on the quotient ring is multiplication by the class of `b`.
-    exact Iff.rfl
-  have hquot : finrank K (M ⧸ J.restrictScalars K) = (EuclideanDomain.gcd a b).natDegree := by
+    rw [Algebra.lsmul_apply]
+    exact Eq.congr_left ((Algebra.smul_def b y).trans (by
+      rw [Ideal.Quotient.algebraMap_eq, mul_comm]))
+  have hquot : finrank K ((K[X] ⧸ Ideal.span {a}) ⧸ J.restrictScalars K) =
+      (EuclideanDomain.gcd a b).natDegree := by
     rw [(Submodule.Quotient.restrictScalarsEquiv K J).finrank_eq,
       (DoubleQuot.quotQuotEquivQuotSupₐ K (Ideal.span {a})
         (Ideal.span {b})).toLinearEquiv.finrank_eq,
       ← Ideal.span_union, Set.singleton_union, ← EuclideanDomain.span_gcd,
       finrank_quotient_span_eq_natDegree]
-  rw [← hrange] at hquot
-  -- The kernel of `T` and the `b`-torsion have the same elements by definition.
-  exact T.finrank_quotient_range_eq_finrank_ker.symm.trans hquot
+  have htors := ((Submodule.restrictScalarsEquiv K K[X] (K[X] ⧸ Ideal.span {a})
+    (Submodule.torsionBy K[X] _ b)).restrictScalars K).finrank_eq
+  rw [← hker, ← T.finrank_quotient_range_eq_finrank_ker, hrange, hquot] at htors
+  exact htors.symm
 
 /-- For monic irreducible `p` and `f`, the `f ^ i`-torsion of `K[X] ⧸ (p ^ e)` has dimension
 `natDegree f * min i e` if `p = f`, and is zero otherwise. -/

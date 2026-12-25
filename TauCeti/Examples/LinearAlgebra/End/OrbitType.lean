@@ -24,21 +24,23 @@ import TauCeti.LinearAlgebra.End.OrbitType.Charpoly
 open Module Module.End Polynomial TauCeti.Polynomial
 
 example {K : Type*} [Field K] :
-    (orbitType (0 : End K (Fin 2 → K)) ⟨X, monic_X, irreducible_X⟩).2.parts = {1, 1} := by
-  rw [orbitType_parts_of_aeval_eq_zero _ (aeval_X _), natDegree_X, finrank_fin_fun, Nat.div_one]
+    (orbitType (0 : End K (Fin 2 → K)) (monicIrreducibleX K)).2.parts = {1, 1} := by
+  have h : aeval (0 : End K (Fin 2 → K)) (monicIrreducibleX K).val = 0 := by simp
+  rw [orbitType_parts_of_aeval_eq_zero _ h, val_monicIrreducibleX, natDegree_X, finrank_fin_fun,
+    Nat.div_one]
   rfl
 
 example {K : Type*} [Field K] (n : ℕ) :
-    (orbitType (1 : End K (Fin n → K)) ⟨X - C 1, monic_X_sub_C 1, irreducible_X_sub_C 1⟩).2.parts =
+    (orbitType (1 : End K (Fin n → K)) (monicIrreducibleXSubC 1)).2.parts =
       Multiset.replicate n 1 := by
   simpa using (eq_smul_one_iff_orbitType (1 : End K (Fin n → K)) 1).1 (one_smul K _).symm
 
 example {K : Type*} [Field K] :
     (orbitType (Algebra.lmul K (AdjoinRoot (X ^ 2 : K[X])) (AdjoinRoot.root _))
-      ⟨X, monic_X, irreducible_X⟩).2.parts = {2} := by
+      (monicIrreducibleX K)).2.parts = {2} := by
   classical
-  simpa using orbitType_lmul_root_parts (K := K) ⟨X, monic_X, irreducible_X⟩ two_pos
-    ⟨X, monic_X, irreducible_X⟩
+  have h := orbitType_lmul_root_parts (monicIrreducibleX K) two_pos (monicIrreducibleX K)
+  rwa [val_monicIrreducibleX, ite_eq_left rfl] at h
 
 example : (orbitType (Matrix.mulVecLin !![0, -1; 1, (0 : ℝ)])
     ⟨X ^ 2 + 1, by monicity!, irreducible_X_sq_add_one ℝ⟩).2.parts = {1} := by

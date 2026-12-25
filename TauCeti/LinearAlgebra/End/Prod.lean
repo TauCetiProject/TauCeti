@@ -29,6 +29,8 @@ bijective, it also identifies the two summands of the Fitting decomposition of a
 ## Main declarations
 
 * `Module.End.prodMap_pow`: a power of `f.prodMap g` is the product of the powers.
+* `Module.End.aeval_prodMap`: a polynomial in `f.prodMap g` is the product of the same polynomial in
+  `f` and in `g`.
 * `IsNilpotent.prodMap`: a product of nilpotent endomorphisms is nilpotent.
 * `Module.End.isNilpotent_prodMap_iff`: a product of endomorphisms is nilpotent exactly when both
   factors are.
@@ -187,8 +189,7 @@ theorem _root_.LinearEquiv.apply_mem_iInf_range_pow_conj_prodMap_iff {M : Type*}
 
 /-- Evaluating a polynomial at a componentwise product of endomorphisms is the componentwise
 product of the evaluations. -/
-theorem _root_.Module.End.aeval_prodMap (f : Module.End K V) (g : Module.End K W)
-    (p : K[X]) :
+theorem _root_.Module.End.aeval_prodMap (f : Module.End K V) (g : Module.End K W) (p : K[X]) :
     aeval (f.prodMap g) p = (aeval f p).prodMap (aeval g p) := by
   have h : aeval (f.prodMap g) =
       (LinearMap.prodMapAlgHom K V W).comp ((aeval f).prod (aeval g)) := by

@@ -11,10 +11,10 @@ public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.LinearAlgebra.End.OrbitType.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
+import TauCeti.LinearAlgebra.Charpoly.CyclicDecomposition
 import TauCeti.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Eigenspace.Split
-import TauCeti.RingTheory.AdjoinRoot.Charpoly
 
 /-!
 # Invariants of an endomorphism read off from its orbit type
@@ -31,11 +31,12 @@ No assumption is made on the field, so the statements cover endomorphisms withou
   (`Module.End.orbitType_fst_ne_zero_iff_dvd_charpoly`), and the dimension of `V` is
   `∑ natDegree f * |Φ(f)|` (`Module.End.finsum_natDegree_mul_orbitType_fst`).
 * `Module.End.minpoly_eq_finprod_orbitType`: the minimal polynomial is `∏ f ^ m(f)`, with `m(f)`
-  the largest part of `Φ(f)`.
+  the largest part of `Φ(f)`, and `0` if there are no parts.
 * `Module.End.aeval_eq_zero_iff_orbitType_pow_dvd`: the polynomials annihilating `g` are those
   divisible by `f ^ m` for all `f` and all parts `m` of `Φ(f)`.
 * `Module.End.isNilpotent_aeval_iff_orbitType`: `q(g)` is nilpotent exactly when `q` is divisible by
-  every `f` with `Φ(f)` nonempty.
+  every `f` with `Φ(f)` nonempty. For `p` monic irreducible, `p(g)` is nilpotent exactly when `Φ` is
+  supported at `p` (`Module.End.isNilpotent_aeval_monicIrreducible_iff_orbitType`).
 * `Module.End.isUnit_iff_orbitType_X`, `Module.End.isNilpotent_iff_orbitType`: `g` is invertible
   exactly when `Φ(X)` is empty, and nilpotent exactly when `Φ` is supported at `X`.
 * `Module.End.eq_smul_one_iff_orbitType`: `g` is the scalar `a` exactly when `Φ(X - a)` is
@@ -68,8 +69,8 @@ theorem orbitType_fst_eq_zero_iff (g : End K V) (f : MonicIrreducible K) :
 
 /-- An endomorphism is invertible exactly when its orbit type at `X` is empty. -/
 theorem isUnit_iff_orbitType_X (g : End K V) :
-    IsUnit g ↔ (orbitType g ⟨X, monic_X, irreducible_X⟩).1 = 0 := by
-  rw [orbitType_fst_eq_zero_iff, aeval_X]
+    IsUnit g ↔ (orbitType g (monicIrreducibleX K)).1 = 0 := by
+  rw [orbitType_fst_eq_zero_iff, val_monicIrreducibleX, aeval_X]
 
 /-- A polynomial `q` annihilates `g` exactly when, for every monic irreducible `f` and every part
 `m` of the orbit type of `g` at `f`, it is divisible by `f ^ m`. -/
@@ -85,12 +86,6 @@ theorem aeval_eq_zero_iff_orbitType_pow_dvd (g : End K V) (q : K[X]) :
   simp only [orbitType_parts_of_linearEquiv he φ, Submodule.mem_iInf, Ideal.annihilator_quotient,
     Ideal.mem_span_singleton, Multiset.mem_map, Finset.mem_val, mem_filter, mem_univ, true_and]
   exact ⟨fun hq f m ⟨j, hj, hm⟩ ↦ hj ▸ hm ▸ hq j, fun hq j ↦ hq (p j) _ ⟨j, rfl, rfl⟩⟩
-
-omit [FiniteDimensional K V] in
-/-- An orbit type with a part is a partition of a nonzero number. -/
-private theorem orbitType_fst_ne_zero_of_mem {g : End K V} {f : MonicIrreducible K} {m : ℕ}
-    (hm : m ∈ (orbitType g f).2.parts) : (orbitType g f).1 ≠ 0 :=
-  (((orbitType g f).2.parts_pos hm).trans_le (Nat.Partition.le_of_mem_parts hm)).ne'
 
 /-- If the orbit type of `g` at `f` is nonempty, then `f` divides every polynomial annihilating
 `g`. -/
@@ -119,8 +114,9 @@ theorem orbitType_parts_of_aeval_eq_zero (g : End K V) {f : MonicIrreducible K}
   exact Multiset.eq_replicate_card.2 fun m hm ↦
     g.eq_one_of_squarefree_of_aeval_eq_zero_of_mem_orbitType_parts f.property.2.squarefree hf hm
 
-/-- If `V`, as a `K[X]`-module through `g`, is the product of the modules `K[X] ⧸ (p j ^ e j)`, then
-the orbit type of `g` at `f` is a partition of the sum of the exponents `e j` with `p j = f`. -/
+/-- If `V`, as a `K[X]`-module through `g`, is the product of the modules `K[X] ⧸ (p j ^ e j)` with
+positive exponents, then the orbit type of `g` at `f` is a partition of the sum of the exponents
+`e j` with `p j = f`. -/
 theorem orbitType_fst_of_linearEquiv [DecidableEq (MonicIrreducible K)] {ι : Type*}
     [Fintype ι] {g : End K V} {p : ι → MonicIrreducible K} {e : ι → ℕ} (he : ∀ j, 0 < e j)
     (φ : AEval' g ≃ₗ[K[X]] ∀ j, K[X] ⧸ Ideal.span {(p j).val ^ e j})
@@ -203,18 +199,15 @@ theorem minpoly_eq_finprod_orbitType (g : End K V) :
       by_contra h
       simp [hS f h] at hm
     exact (pow_dvd_pow _ (Multiset.le_sup hm)).trans (dvd_prod_of_mem _ hf)
-  · have h := (g.aeval_eq_zero_iff_orbitType_pow_dvd _).1 (minpoly.aeval K g) f
-    generalize (orbitType g f).2.parts = s at h
-    induction s using Multiset.induction_on with
-    | empty => simp
-    | cons m s ih =>
-      rw [Multiset.sup_cons]
-      rcases max_choice m s.sup with hm | hm <;> rw [hm]
-      exacts [h m (Multiset.mem_cons_self _ _), ih fun k hk ↦ h k (Multiset.mem_cons_of_mem hk)]
+  · -- Every part, and hence the largest one, is at most the multiplicity of `f` in `minpoly K g`.
+    have hf := FiniteMultiplicity.of_not_isUnit f.property.2.not_isUnit
+      (minpoly.ne_zero (Algebra.IsIntegral.isIntegral g))
+    exact hf.pow_dvd_iff_le_multiplicity.2 <| Multiset.sup_le.2 fun m hm ↦
+      hf.pow_dvd_iff_le_multiplicity.1
+        ((g.aeval_eq_zero_iff_orbitType_pow_dvd _).1 (minpoly.aeval K g) f m hm)
 
 /-- For a polynomial `q`, the endomorphism `q(g)` is nilpotent exactly when `q` is divisible by
-every monic irreducible `f` at which the orbit type of `g` is nonempty. In particular, for `q` monic
-irreducible, `q(g)` is nilpotent exactly when the orbit types of `g` are empty away from `q`. -/
+every monic irreducible `f` at which the orbit type of `g` is nonempty. -/
 theorem isNilpotent_aeval_iff_orbitType (g : End K V) (q : K[X]) :
     IsNilpotent (aeval g q) ↔
       ∀ f : MonicIrreducible K, (orbitType g f).1 ≠ 0 → f.val ∣ q := by
@@ -229,43 +222,43 @@ theorem isNilpotent_aeval_iff_orbitType (g : End K V) (q : K[X]) :
     ((g.aeval_eq_zero_iff_orbitType_pow_dvd _).1 g.aeval_self_charpoly f m hm)
     g.charpoly_monic.ne_zero
   rw [natDegree_pow, g.charpoly_natDegree] at hd
-  exact (pow_dvd_pow_of_dvd (h f (orbitType_fst_ne_zero_of_mem hm)) m).trans
+  exact (pow_dvd_pow_of_dvd (h f (Nat.Partition.ne_zero_of_mem_parts hm)) m).trans
     (pow_dvd_pow q ((Nat.le_mul_of_pos_right m f.property.2.natDegree_pos).trans hd))
+
+/-- For a monic irreducible polynomial `p`, the endomorphism `p(g)` is nilpotent exactly when the
+orbit types of `g` are empty away from `p`. -/
+theorem isNilpotent_aeval_monicIrreducible_iff_orbitType (g : End K V) (p : MonicIrreducible K) :
+    IsNilpotent (aeval g p.val) ↔ ∀ f : MonicIrreducible K, f ≠ p → (orbitType g f).1 = 0 :=
+  (g.isNilpotent_aeval_iff_orbitType p.val).trans <| forall_congr' fun _ ↦
+    (imp_congr_right fun _ ↦ monicIrreducible_dvd_iff_eq).trans not_imp_comm
 
 /-- An endomorphism is nilpotent exactly when its orbit types are empty away from `X`. -/
 theorem isNilpotent_iff_orbitType (g : End K V) :
-    IsNilpotent g ↔ ∀ f : MonicIrreducible K, f.val ≠ X → (orbitType g f).1 = 0 := by
-  have h := g.isNilpotent_aeval_iff_orbitType X
-  rw [aeval_X] at h
-  refine h.trans (forall_congr' fun f ↦ not_imp_comm.trans (imp_congr_left (not_congr ?_)))
-  exact ⟨fun hd ↦ eq_of_monic_of_associated f.property.1 monic_X
-    (f.property.2.associated_of_dvd irreducible_X hd), fun hf ↦ hf.dvd⟩
+    IsNilpotent g ↔
+      ∀ f : MonicIrreducible K, f ≠ monicIrreducibleX K → (orbitType g f).1 = 0 := by
+  have h := g.isNilpotent_aeval_monicIrreducible_iff_orbitType (monicIrreducibleX K)
+  rwa [val_monicIrreducibleX, aeval_X] at h
 
 /-- An endomorphism of `V` is the scalar `a` exactly when its orbit type at `X - C a` has
 `finrank K V` parts, all equal to `1`. The other orbit types are then empty
 (`Module.End.orbitType_smul_one_fst_eq_zero`). -/
 theorem eq_smul_one_iff_orbitType (g : End K V) (a : K) :
-    g = a • 1 ↔ (orbitType g ⟨X - C a, monic_X_sub_C a, irreducible_X_sub_C a⟩).2.parts =
+    g = a • 1 ↔ (orbitType g (monicIrreducibleXSubC a)).2.parts =
       Multiset.replicate (finrank K V) 1 := by
-  have h : g = a • 1 ↔ aeval g (X - C a) = 0 := by
-    rw [map_sub, aeval_X, aeval_C, sub_eq_zero, Algebra.algebraMap_eq_smul_one]
-  rw [h]
-  let f : MonicIrreducible K := ⟨X - C a, monic_X_sub_C a, irreducible_X_sub_C a⟩
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · simpa [f] using orbitType_parts_of_aeval_eq_zero (f := f) g h
-  have hk := g.finrank_ker_aeval_eq_natDegree_mul_card_orbitType f
-  rw [h, natDegree_X_sub_C, one_mul, Multiset.card_replicate] at hk
-  exact LinearMap.ker_eq_top.1 (Submodule.eq_top_of_finrank_eq hk)
+  have ha : g = a • 1 ↔ aeval g (monicIrreducibleXSubC a).val = 0 := by
+    rw [val_monicIrreducibleXSubC, map_sub, aeval_X, aeval_C, sub_eq_zero,
+      Algebra.algebraMap_eq_smul_one]
+  refine ha.trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa using g.orbitType_parts_of_aeval_eq_zero h
+  · refine LinearMap.ker_eq_top.1 (Submodule.eq_top_of_finrank_eq ?_)
+    rw [finrank_ker_aeval_eq_natDegree_mul_card_orbitType, h, val_monicIrreducibleXSubC,
+      natDegree_X_sub_C, one_mul, Multiset.card_replicate]
 
 /-- The orbit types of the scalar endomorphism `a` are empty away from `X - C a`. -/
-theorem orbitType_smul_one_fst_eq_zero (a : K) {f : MonicIrreducible K} (hf : f.val ≠ X - C a) :
-    (orbitType (a • 1 : End K V) f).1 = 0 := by
-  by_contra h0
-  have hd : f.val ∣ X - C a :=
-    (isNilpotent_aeval_iff_orbitType (a • 1 : End K V) _).1
-      (by simp [Algebra.algebraMap_eq_smul_one]) f h0
-  exact hf (eq_of_monic_of_associated f.property.1 (monic_X_sub_C a)
-    (f.property.2.associated_of_dvd (irreducible_X_sub_C a) hd))
+theorem orbitType_smul_one_fst_eq_zero (a : K) {f : MonicIrreducible K}
+    (hf : f ≠ monicIrreducibleXSubC a) : (orbitType (a • 1 : End K V) f).1 = 0 :=
+  (isNilpotent_aeval_monicIrreducible_iff_orbitType (a • 1 : End K V) _).1
+    (by simp [Algebra.algebraMap_eq_smul_one]) f hf
 
 /-- An endomorphism is semisimple exactly when all parts of its orbit types are `1`. -/
 theorem isSemisimple_iff_orbitType (g : End K V) :
@@ -279,8 +272,7 @@ theorem isSemisimple_iff_orbitType (g : End K V) :
       fun f _ ↦ f.property.2.squarefree)
     ((g.aeval_eq_zero_iff_orbitType_pow_dvd _).2 fun f m hm ↦ ?_)
   rw [h f m hm, pow_one]
-  refine dvd_prod_of_mem _ ?_
-  simpa using orbitType_fst_ne_zero_of_mem hm
+  exact dvd_prod_of_mem _ (by simpa using Nat.Partition.ne_zero_of_mem_parts hm)
 
 /-- The space is spanned by eigenvectors of `g` exactly when the orbit types of `g` are supported on
 polynomials of degree one and all their parts are `1`. -/
@@ -294,7 +286,7 @@ theorem iSup_eigenspace_eq_top_iff_orbitType (g : End K V) :
     refine ⟨le_antisymm ?_ f.property.2.natDegree_pos, g.isSemisimple_iff_orbitType.1 hg f m hm⟩
     exact (hs.of_dvd (minpoly.ne_zero (Algebra.IsIntegral.isIntegral g))
       (g.dvd_of_aeval_eq_zero_of_orbitType_fst_ne_zero (minpoly.aeval K g)
-        (orbitType_fst_ne_zero_of_mem hm))).natDegree_le_one_of_irreducible f.property.2
+        (Nat.Partition.ne_zero_of_mem_parts hm))).natDegree_le_one_of_irreducible f.property.2
   · have hg := g.isSemisimple_iff_orbitType.2 fun f m hm ↦ (h f m hm).2
     refine hg.iSup_eigenspace_eq_top_of_splits ?_
     rw [minpoly_eq_finprod_orbitType]

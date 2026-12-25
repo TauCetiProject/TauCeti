@@ -30,7 +30,8 @@ characteristic polynomial of `g` need not split.
 
 The orbit type records the elementary divisors of the `K[X]`-module `Module.AEval' g`, on which `X`
 acts by `g`: the parts at `f` are the exponents of the factors `K[X] ⧸ (f ^ m)` in any decomposition
-of this module into cyclic primary modules.
+of this module into finitely many modules `K[X] ⧸ (p ^ e)` with `p` monic irreducible and `e`
+positive.
 
 ## Main definitions
 
@@ -45,8 +46,8 @@ of this module into cyclic primary modules.
 * `Module.End.countP_orbitType_parts`: the conjugate partition.
 * `Module.End.nonempty_linearEquiv_directSum_orbitType`: `AEval' g` is the direct sum of the modules
   `K[X] ⧸ (f ^ m)` over all `f` and all parts `m` at `f`.
-* `Module.End.orbitType_parts_of_linearEquiv`: any decomposition of `AEval' g` into modules
-  `K[X] ⧸ (p ^ e)` computes the orbit type.
+* `Module.End.orbitType_parts_of_linearEquiv`: any finite decomposition of `AEval' g` into modules
+  `K[X] ⧸ (p ^ e)` with `p` monic irreducible and `e` positive computes the orbit type.
 * `Module.End.orbitType_conj`, `Module.End.orbitType_prodMap_parts`: invariance under conjugation,
   and additivity for componentwise products.
 
@@ -234,8 +235,7 @@ theorem orbitType_lmul_root_parts [DecidableEq (MonicIrreducible K)] (p : MonicI
     {e : ℕ} (he : 0 < e) (f : MonicIrreducible K) :
     (orbitType (Algebra.lmul K (AdjoinRoot (p.val ^ e)) (AdjoinRoot.root _)) f).2.parts =
       if p = f then {e} else 0 := by
-  have : FiniteDimensional K (AdjoinRoot (p.val ^ e)) :=
-    (AdjoinRoot.powerBasis (pow_ne_zero _ p.property.1.ne_zero)).finite
+  have : FiniteDimensional K (AdjoinRoot (p.val ^ e)) := (p.property.1.pow e).finite_adjoinRoot
   -- `AdjoinRoot (p ^ e)` is by definition `K[X] ⧸ (p ^ e)`, with root the class of `X`.
   let φ : AEval' (Algebra.lmul K (AdjoinRoot (p.val ^ e)) (AdjoinRoot.root _)) ≃ₗ[K[X]]
       (K[X] ⧸ Ideal.span {p.val ^ e}) :=
@@ -289,9 +289,10 @@ end Invariance
 
 /-- The orbit type at `X` of a nilpotent endomorphism has the same parts as its Jordan partition. -/
 theorem orbitType_X_parts_of_isNilpotent {g : End K V} (hg : IsNilpotent g) :
-    (orbitType g ⟨X, monic_X, irreducible_X⟩).2.parts = (g.jordanPartition hg).parts := by
+    (orbitType g (monicIrreducibleX K)).2.parts = (g.jordanPartition hg).parts := by
   refine orbitType_parts_eq_of_finrank_ker _ _
     (Multiset.count_eq_zero.1 (Nat.Partition.count_parts_zero _)) fun i ↦ ?_
-  rw [aeval_X, natDegree_X, one_mul, finrank_ker_pow_eq_sum_jordanPartition g hg]
+  rw [val_monicIrreducibleX, aeval_X, natDegree_X, one_mul,
+    finrank_ker_pow_eq_sum_jordanPartition g hg]
 
 end Module.End

@@ -31,7 +31,8 @@ sums to at least `n` (`Nat.Partition.le_sum_pow_parts`). Two partitions, even of
 have the same parts exactly when their positive-part counts agree
 (`Nat.Partition.parts_eq_iff_count_succ`); zero never occurs as a part, so filtering the parts by
 positivity keeps them all (`Nat.Partition.filter_pos_parts`), a partition has no parts only when
-partitioning zero (`Nat.Partition.parts_eq_zero_iff`), it has at most one part only when it is the
+partitioning zero (`Nat.Partition.parts_eq_zero_iff`), so that any partition with a part is one of a
+nonzero number (`Nat.Partition.ne_zero_of_mem_parts`), it has at most one part only when it is the
 coarsest partition (`Nat.Partition.card_parts_le_one_iff`), and every part equals one only when it
 is the finest partition (`Nat.Partition.eq_ones_iff`). Unless a partition of `n` is the single
 part `(n)`, all of its parts are smaller than `n` (`Nat.Partition.lt_of_mem_parts`). Finally,
@@ -158,6 +159,11 @@ theorem parts_eq_zero_iff {n : ℕ} (p : n.Partition) : p.parts = 0 ↔ n = 0 :=
 /-- Every partition of a nonzero integer has at least one part. -/
 theorem parts_ne_zero {n : ℕ} (p : n.Partition) (hn : n ≠ 0) : p.parts ≠ 0 :=
   mt p.parts_eq_zero_iff.mp hn
+
+/-- A partition with at least one part is a partition of a nonzero number. -/
+theorem ne_zero_of_mem_parts {n m : ℕ} {p : n.Partition} (hm : m ∈ p.parts) : n ≠ 0 := by
+  rintro rfl
+  simp at hm
 
 /-- Zero has multiplicity zero in every partition. -/
 @[simp]
