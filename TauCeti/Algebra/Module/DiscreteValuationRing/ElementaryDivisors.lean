@@ -120,6 +120,8 @@ injection.
   `TauCeti.IsDiscreteValuationRing.card_elementaryDivisors` and
   `TauCeti.IsDiscreteValuationRing.natCard_eq_pow_sum_elementaryDivisors`: length, minimal number
   of generators and cardinality.
+* `TauCeti.IsDiscreteValuationRing.elementaryDivisors_eq_zero_of_not_isFiniteLength`: a module that
+  is not of finite length has no elementary divisors.
 * `TauCeti.IsDiscreteValuationRing.forall_mem_elementaryDivisors_le_one_iff`: the elementary
   divisors are all `1` exactly when `𝔪` kills the module.
 * `TauCeti.IsDiscreteValuationRing.spanFinrank_pow_maximalIdeal_smul_top`: for
@@ -500,6 +502,15 @@ theorem length_eq_sum_elementaryDivisors (hM : IsFiniteLength R M) :
     length R M = (elementaryDivisors R M).sum := by
   obtain ⟨n, e, he, ⟨f⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hM
   rw [f.length_eq, length_pi_quotient_pow_maximalIdeal, ← he, Finset.sum_eq_multiset_sum]
+
+/-- A module that is not of finite length has no elementary divisors, since every product
+`∏ i, R ⧸ 𝔪 ^ e i` has finite length. -/
+theorem elementaryDivisors_eq_zero_of_not_isFiniteLength (hM : ¬IsFiniteLength R M) :
+    elementaryDivisors R M = 0 := by
+  refine elementaryDivisors_eq_zero_of_not fun ⟨_, e, _, ⟨f⟩⟩ ↦
+    hM <| Module.length_ne_top_iff.1 ?_
+  rw [f.length_eq, length_pi_quotient_pow_maximalIdeal]
+  exact ENat.natCast_ne_top _
 
 /-- **The number of elementary divisors** of a module of finite length is its minimal number of
 generators, the dimension of `M ⧸ 𝔪 M` over the residue field. -/

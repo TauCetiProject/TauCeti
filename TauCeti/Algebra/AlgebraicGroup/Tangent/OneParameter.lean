@@ -249,6 +249,17 @@ theorem expPointAt_add {B : Type*} [CommRing B] [Algebra R B] (r s : B) :
   rw [← eval_expPointAddPolynomial, expPointAddPolynomial_eq_expPointMulPolynomial,
     eval_expPointMulPolynomial]
 
+/-- At a primitive element `t` of a bialgebra, the comultiplication of the exponential curve is the
+convolution product of its images in the two tensor factors. -/
+theorem mapValue_comulAlgHom_expPointAt {A : Type*} [CommRing A] [_root_.Bialgebra R A] {t : A}
+    (ht : Coalgebra.comul (R := R) t = t ⊗ₜ[R] 1 + 1 ⊗ₜ[R] t) :
+    AlgHom.mapValue (_root_.Bialgebra.comulAlgHom R A) (expPointAt d hd t) =
+      AlgHom.mapValue (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] A) (expPointAt d hd t) *
+        AlgHom.mapValue (Algebra.TensorProduct.includeRight : A →ₐ[R] A ⊗[R] A)
+          (expPointAt d hd t) := by
+  simp only [mapValue_expPointAt, ← expPointAt_add, _root_.Bialgebra.comulAlgHom_apply, ht,
+    Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply]
+
 /-- Evaluation of the polynomial exponential coordinate map respects addition in every
 commutative value algebra. -/
 theorem aeval_comp_expPointPolynomial_add {B : Type*} [CommRing B] [Algebra R B]
