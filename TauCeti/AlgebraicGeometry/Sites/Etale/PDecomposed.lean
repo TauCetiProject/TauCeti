@@ -92,26 +92,34 @@ theorem pullback (hf : IsPDecomposedEtaleCovering P f)
 
 end IsPDecomposedEtaleCovering
 
-/-- When no prime is allowed, the distinguished lifts induce residue field isomorphisms. -/
-@[simp]
-theorem isPDecomposedEtaleCovering_empty_iff :
-    IsPDecomposedEtaleCovering ∅ f ↔ IsNisnevichCovering f := by
+/-- When `P` contains no prime, the distinguished lifts induce residue field isomorphisms. -/
+theorem isPDecomposedEtaleCovering_iff_of_setOf_prime_inter_eq_empty
+    (hP : {q | q.Prime} ∩ P = ∅) :
+    IsPDecomposedEtaleCovering P f ↔ IsNisnevichCovering f := by
+  have key (n : ℕ) : IsPNumber P n ↔ n = 1 := by
+    rw [← isPNumber_inter_setOf_prime_iff, Set.inter_comm, hP, isPNumber_empty_iff]
   constructor
   · intro hf
     refine ⟨hf.etale, fun s ↦ ?_⟩
     obtain ⟨i, x, hx, hd⟩ := hf.exists_isPNumber s
     exact ⟨i, x, hx, (ConcreteCategory.isIso_iff_bijective _).mpr
-      (((f i).residueDegree_eq_one_iff x).mp (isPNumber_empty_iff.mp hd))⟩
+      (((f i).residueDegree_eq_one_iff x).mp ((key _).mp hd))⟩
   · intro hf
     refine ⟨hf.etale, fun s ↦ ?_⟩
     obtain ⟨i, x, hx, he⟩ := hf.exists_isIso s
-    exact ⟨i, x, hx, isPNumber_empty_iff.mpr (((f i).residueDegree_eq_one_iff x).mpr
+    exact ⟨i, x, hx, (key _).mpr (((f i).residueDegree_eq_one_iff x).mpr
       ((ConcreteCategory.isIso_iff_bijective _).mp he))⟩
 
-/-- With every prime allowed, joint surjectivity suffices for an étale family. -/
+/-- When no prime is allowed, the distinguished lifts induce residue field isomorphisms. -/
 @[simp]
-theorem isPDecomposedEtaleCovering_univ_iff :
-    IsPDecomposedEtaleCovering Set.univ f ↔
+theorem isPDecomposedEtaleCovering_empty_iff :
+    IsPDecomposedEtaleCovering ∅ f ↔ IsNisnevichCovering f :=
+  isPDecomposedEtaleCovering_iff_of_setOf_prime_inter_eq_empty (Set.inter_empty _)
+
+/-- When `P` contains every prime, joint surjectivity suffices for an étale family, since étale
+morphisms have finite residue field extensions. -/
+theorem isPDecomposedEtaleCovering_iff_of_setOf_prime_subset (hP : {q | q.Prime} ⊆ P) :
+    IsPDecomposedEtaleCovering P f ↔
       (∀ i, Etale (f i)) ∧ ∀ s : S, ∃ i, s ∈ Set.range (f i) := by
   constructor
   · intro hf
@@ -124,6 +132,13 @@ theorem isPDecomposedEtaleCovering_univ_iff :
     have := he i
     exact ⟨i, x, hx, isPNumber_iff.mpr
       ⟨((f i).residueDegree_pos_iff x).mpr ((f i).finite_residueField x),
-        fun _ _ _ ↦ Set.mem_univ _⟩⟩
+        fun _ hq _ ↦ hP hq⟩⟩
+
+/-- With every prime allowed, joint surjectivity suffices for an étale family. -/
+@[simp]
+theorem isPDecomposedEtaleCovering_univ_iff :
+    IsPDecomposedEtaleCovering Set.univ f ↔
+      (∀ i, Etale (f i)) ∧ ∀ s : S, ∃ i, s ∈ Set.range (f i) :=
+  isPDecomposedEtaleCovering_iff_of_setOf_prime_subset (Set.subset_univ _)
 
 end TauCeti.AlgebraicGeometry.Scheme
