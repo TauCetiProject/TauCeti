@@ -56,6 +56,10 @@ largest `s 0 + s 1` over its support.  These are the forms in which a plane curv
   curve equation `φ` as a polynomial in `X₁` over `R[X₀]`.
 * `Polynomial.Bivariate.aeval_map_eq_aeval_equivMvPolynomial`: the same, after mapping `p` to
   `K[Y]` for an `R[X]`-algebra `K`.
+* `Polynomial.Bivariate.coeff_equivMvPolynomial`: the coefficient of `X₀ ^ i X₁ ^ j` in the
+  polynomial in two variables corresponding to `p ∈ R[X][Y]` is the coefficient of `X ^ i` in the
+  coefficient of `Y ^ j` of `p`; so its degree in `X₁` is the degree of `p`
+  (`Polynomial.Bivariate.degreeOf_one_equivMvPolynomial`).
 * `Polynomial.Bivariate.monic_equivMvPolynomial_symm` and
   `Polynomial.Bivariate.natDegree_equivMvPolynomial_symm`: if `φ` has total degree at most `n` and
   the coefficient of `X₁ ^ n` is `1`, then `φ`, read as a polynomial in `X₁` over `R[X₀]`, is monic
@@ -482,6 +486,47 @@ theorem equivMvPolynomial_symm_monomial (s : Fin 2 →₀ ℕ) (c : R) :
     (equivMvPolynomial R).symm (MvPolynomial.monomial s c) = C (C c * X ^ s 0) * X ^ s 1 := by
   rw [MvPolynomial.monomial_eq]
   simp [Finsupp.prod_fintype, Fin.prod_univ_two, mul_assoc]
+
+/-- The coefficient of `X₀ ^ s 0 X₁ ^ s 1` in the polynomial in two variables corresponding to
+`p ∈ R[X][Y]` is the coefficient of `X ^ s 0` in the coefficient of `Y ^ s 1` of `p`. -/
+@[simp]
+theorem coeff_equivMvPolynomial (p : R[X][Y]) (s : Fin 2 →₀ ℕ) :
+    (equivMvPolynomial R p).coeff s = (p.coeff (s 1)).coeff (s 0) := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simp [hp, hq]
+  | monomial n a =>
+    induction a using Polynomial.induction_on' with
+    | add a b ha hb => simp_all [map_add]
+    | monomial m c =>
+      have h : equivMvPolynomial R (monomial n (monomial m c)) =
+          MvPolynomial.monomial (Finsupp.single 0 m + Finsupp.single 1 n) c := by
+        rw [← (equivMvPolynomial R).apply_symm_apply (MvPolynomial.monomial _ c)]
+        congr 1
+        simp [← C_mul_X_pow_eq_monomial]
+      rw [h, MvPolynomial.coeff_monomial]
+      split_ifs with hs
+      · subst hs
+        simp
+      · by_cases hn : n = s 1
+        · rw [← hn, coeff_monomial_same, coeff_monomial_of_ne]
+          rintro rfl
+          exact hs (Finsupp.ext fun i ↦ by fin_cases i <;> simp [hn])
+        · rw [coeff_monomial_of_ne _ (Ne.symm hn), coeff_zero]
+
+/-- The polynomial in two variables corresponding to `p ∈ R[X][Y]` has degree in `X₁` the degree
+of `p`. -/
+@[simp]
+theorem degreeOf_one_equivMvPolynomial (p : R[X][Y]) :
+    (equivMvPolynomial R p).degreeOf 1 = p.natDegree := by
+  refine le_antisymm (MvPolynomial.degreeOf_le_iff.2 fun s hs ↦ le_natDegree_of_ne_zero fun h ↦
+    MvPolynomial.mem_support_iff.1 hs (by rw [coeff_equivMvPolynomial, h, coeff_zero])) ?_
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  -- The leading coefficient of `p` has a nonzero leading coefficient.
+  let s : Fin 2 →₀ ℕ := .single 0 p.leadingCoeff.natDegree + .single 1 p.natDegree
+  have hs : s ∈ (equivMvPolynomial R p).support := by
+    simp [s, MvPolynomial.mem_support_iff, hp]
+  simpa [s] using MvPolynomial.monomial_le_degreeOf 1 hs
 
 /-- A polynomial in two variables of total degree at most `n` has degree at most `n` in `X₁`. -/
 theorem natDegree_equivMvPolynomial_symm_le {φ : MvPolynomial (Fin 2) R} {n : ℕ}
