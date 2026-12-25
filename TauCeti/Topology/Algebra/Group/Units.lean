@@ -49,6 +49,8 @@ file records consequences of that definition.
 * `Units.instContinuousInv`: inversion on `Mˣ` is continuous.
 * `Units.nhds_eq_comap_inf`: the neighbourhood filter of a unit.
 * `Units.mem_nhds_iff`: the resulting membership criterion for neighbourhoods of a unit.
+* `Units.isClosedEmbedding_val`: `Units.val` is a closed embedding for a compact Hausdorff monoid
+  with continuous multiplication.
 * `Units.instSigmaCompactSpace`: the units of a σ-compact monoid are σ-compact.
 * `Units.instSecondCountableTopology`: the units of a second-countable monoid are second
   countable.
@@ -113,6 +115,15 @@ theorem mem_nhds_iff {u : Mˣ} {s : Set Mˣ} :
     exact ⟨t, ht, t', ht', fun v hv hv' ↦ h ⟨hts hv, hts' hv'⟩⟩
   · rintro ⟨t, ht, t', ht', h⟩
     exact ⟨_, ⟨t, ht, subset_rfl⟩, _, ⟨t', ht', subset_rfl⟩, fun v hv ↦ h v hv.1 hv.2⟩
+
+/-- **The coercion from the units of a compact Hausdorff monoid is a closed embedding**: the units
+are compact, and a continuous injective map from a compact space to a Hausdorff space is a closed
+embedding. In particular the inverse of a unit is continuous in the unit. -/
+@[to_additive /-- **The coercion from the additive units of a compact Hausdorff additive monoid is
+a closed embedding.** -/]
+theorem isClosedEmbedding_val [CompactSpace M] [T2Space M] [ContinuousMul M] :
+    IsClosedEmbedding (val : Mˣ → M) :=
+  continuous_val.isClosedEmbedding val_injective
 
 /-- **The units of a σ-compact monoid are σ-compact.** In a `T₁` monoid with continuous
 multiplication, `u ↦ (u, u⁻¹)` is a closed embedding of `Mˣ` into the σ-compact space `M × M`. -/

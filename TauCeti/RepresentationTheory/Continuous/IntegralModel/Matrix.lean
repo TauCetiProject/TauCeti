@@ -126,16 +126,17 @@ namespace TauCeti.ContinuousRep
 
 open ValuativeRel
 
-variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [ContinuousInv Γ] [CompactSpace Γ]
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [CompactSpace Γ]
   {E V : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
-  [AddCommGroup V] [Module E V] [Module 𝒪[E] V] [IsScalarTower 𝒪[E] E V]
-  [TopologicalSpace V] [IsModuleTopology E V] [FiniteDimensional E V]
+  [AddCommGroup V] [Module E V] [TopologicalSpace V] [IsModuleTopology E V]
+  [FiniteDimensional E V]
 
 /-- **The matrix form of the stable-lattice theorem.** A jointly continuous representation `ρ` of
 a compact group `Γ` on a finite-dimensional vector space `V` over a nonarchimedean local field
 `E` is, in a suitable basis of `V`, a continuous homomorphism `Γ → GL_n(𝒪[E])` with
 `n = dim V`: the matrix of every `ρ g` has entries in `𝒪[E]`. The basis is a basis of a stable
-lattice. -/
+lattice. The inversion of `Γ` need not be continuous: `GL_n(𝒪[E])` has the topology of its matrix
+entries, as `𝒪[E]` is compact. -/
 theorem exists_basis_continuousMonoidHom_GL (ρ : ContinuousRep Γ E V) :
     ∃ (c : Basis (Fin (finrank E V)) E V) (φ : Γ →ₜ* GL (Fin (finrank E V)) 𝒪[E]),
       ∀ g, (φ g : Matrix _ _ 𝒪[E]).map (algebraMap 𝒪[E] E) = LinearMap.toMatrix c c (ρ g) := by
@@ -143,6 +144,9 @@ theorem exists_basis_continuousMonoidHom_GL (ρ : ContinuousRep Γ E V) :
   have := IsLattice.free E Λ.lattice
   let b := Module.finBasisOfFinrankEq 𝒪[E] Λ.lattice
     (IsFullLattice.finrank_eq (A := E) (M := Λ.lattice))
-  exact ⟨b.extendOfIsFullLattice E, ⟨Λ.toGL b, Λ.continuous_toGL b⟩, Λ.map_toGL_apply b⟩
+  have hb : Continuous (Λ.toGL b) := Units.isClosedEmbedding_val.continuous_iff.2 <| by
+    simpa only [Function.comp_def, GaloisLattice.IntegralModel.coe_toGL_apply] using
+      Λ.toContinuousRep.continuous_toMatrix b
+  exact ⟨b.extendOfIsFullLattice E, ⟨Λ.toGL b, hb⟩, Λ.map_toGL_apply b⟩
 
 end TauCeti.ContinuousRep
