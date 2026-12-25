@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Classified
 
-import TauCeti.AlgebraicGeometry.Scheme.SectionsTower
+import TauCeti.AlgebraicGeometry.Scheme.Sections.Tower
 import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 import TauCeti.RingTheory.TensorProduct.BaseChange.Kernel
 

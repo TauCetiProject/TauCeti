@@ -768,6 +768,15 @@ lemma unitHomEquivTop_symm_comp {N : X.Modules} (s : Γ(M, ⊤)) (p : M ⟶ N) :
     M.unitHomEquivTop.symm s ≫ p = N.unitHomEquivTop.symm (p.app ⊤ s) := by
   rw [Equiv.eq_symm_apply, unitHomEquivTop_comp, Equiv.apply_symm_apply]
 
+/-- Multiplying the source of the morphism `𝒪_X ⟶ M` of a global section `s` by a global function
+`r` gives the morphism of `r • s`. -/
+@[reassoc]
+lemma globalSectionsSmul_comp_unitHomEquivTop_symm (r : Γ(X, ⊤)) (s : Γ(M, ⊤)) :
+    globalSectionsSmul (show X.Modules from SheafOfModules.unit X.ringCatSheaf) r ≫
+        M.unitHomEquivTop.symm s = M.unitHomEquivTop.symm (r • s) := by
+  rw [← globalSectionsSmul_app_top_apply, ← unitHomEquivTop_symm_comp]
+  exact globalSectionsSmul_naturality _ r
+
 variable {M} in
 /-- If a map of module sheaves is surjective on global sections, every morphism from the
 structure sheaf to its target lifts through it. -/

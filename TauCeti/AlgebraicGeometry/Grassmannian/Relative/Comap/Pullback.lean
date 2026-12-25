@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap.Classified
 
-import TauCeti.AlgebraicGeometry.Scheme.SectionsTower
+import TauCeti.AlgebraicGeometry.Scheme.Sections.Tower
 
 /-!
 # The relative Grassmannian of a quotient of a pulled back sheaf

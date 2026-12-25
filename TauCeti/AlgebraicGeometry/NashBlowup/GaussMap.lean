@@ -20,9 +20,10 @@ family of functions whose differentials generate `Ω_{X/R}`. The main case is an
 
 Over the smooth locus of dimension `d` the quotient `𝒪_X^ι ⟶ Ω_{X/R}`, `e_j ↦ dx_j`, has rank `d`,
 so it is classified by the **Gauss map** `Φ` from the smooth locus to the Grassmannian of rank-`d`
-quotients of the free sheaf on `Spec R` with basis `ι` (`TauCeti.AlgebraicGeometry.gaussMap`). Over
-a field, `Φ` sends a point `p` to the quotient `k^ι ⟶ Ω_{X/k} ⊗ κ(p)`, which is dual to the
-inclusion of the tangent space at `p`.
+quotients of the free sheaf on `Spec R` with basis `ι` (`TauCeti.AlgebraicGeometry.gaussMap`). When
+`R = k` is a field, `Φ` sends a point `p` with residue field `κ(p)` to the quotient
+`κ(p)^ι ⟶ Ω_{X/k} ⊗ κ(p)`, `e_j ↦ dx_j`, which is dual to the inclusion into `κ(p)^ι` of the
+tangent space `Hom(Ω_{X/k} ⊗ κ(p), κ(p))`.
 
 The Nash blowup of `X` is the closure of the graph of the Gauss map in the product of `X` with the
 Grassmannian (`TauCeti.AlgebraicGeometry.nashBlowupIsoGraphClosure`), and the Nash cotangent bundle

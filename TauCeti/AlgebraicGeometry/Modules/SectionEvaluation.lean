@@ -78,13 +78,4 @@ lemma sectionEvaluation_comp {N : X.Modules} (s : ι → Γ(M, ⊤)) (p : M ⟶ 
           (unitHomEquivTop_comp M _ p)
     _ = p.app ⊤ (s i) := by rw [ιFree_sectionEvaluation, Equiv.apply_symm_apply]
 
-/-- Multiplying the source of the morphism `𝒪_X ⟶ M` of a global section `s` by a global function
-`r` gives the morphism of `r • s`. -/
-@[reassoc]
-lemma globalSectionsSmul_comp_unitHomEquivTop_symm (r : Γ(X, ⊤)) (s : Γ(M, ⊤)) :
-    globalSectionsSmul (show X.Modules from SheafOfModules.unit X.ringCatSheaf) r ≫
-        M.unitHomEquivTop.symm s = M.unitHomEquivTop.symm (r • s) := by
-  rw [← globalSectionsSmul_app_top_apply, ← unitHomEquivTop_symm_comp]
-  exact globalSectionsSmul_naturality _ r
-
 end AlgebraicGeometry.Scheme.Modules

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.NashBlowup.GaussMap
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Free
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Examples of Gauss maps
@@ -101,14 +102,11 @@ instance isClosedImmersion_line : IsClosedImmersion (line R) := by
       rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, AffineSpace.reindex_appTop_coord,
         line_appTop_coord]
       simp [lineCoord]
-  have : IsClosedImmersion (line R ≫ q) := by
-    rw [h]
-    infer_instance
   have : IsSeparated (q ≫ 𝔸(PUnit; Spec (.of R)) ↘ Spec (.of R)) := by
     rw [AffineSpace.reindex_over]
     infer_instance
   have : IsSeparated q := IsSeparated.of_comp _ (𝔸(PUnit; Spec (.of R)) ↘ Spec (.of R))
-  exact IsClosedImmersion.of_comp _ q
+  exact (line R).isClosedImmersion_of_comp_eq_id h
 
 /-- The quotient `(1, 2) : 𝒪² ⟶ 𝒪` of free sheaves on `Spec R`. -/
 def oneTwo : FiniteLocallyFreeSheaf.free (Spec (.of R)) (ULift.{u} (Fin 2)) ⟶
