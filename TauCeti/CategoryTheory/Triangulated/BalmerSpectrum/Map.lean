@@ -14,12 +14,14 @@ public import TauCeti.Topology.Spectral.SpectralMap
 The inverse image of a prime thick tensor ideal along a monoidal triangle functor `F : C ⥤ D` is a
 prime thick tensor ideal. This gives a map `Spc D → Spc C`, for which the preimage of the support of
 an object `X` is the support of `F.obj X`. It is a spectral map, and it is contravariantly
-functorial in `F`.
+functorial in `F`. If `F` is essentially surjective, it is a topological embedding.
 
 ## Main declarations
 
 * `TauCeti.Spc.comap`: the map of spectra given by a monoidal triangle functor;
-* `TauCeti.Spc.isSpectralMap_comap`: this map is spectral.
+* `TauCeti.Spc.isSpectralMap_comap`: this map is spectral;
+* `TauCeti.Spc.isEmbedding_comap`: this map is an embedding if the functor is essentially
+  surjective.
 
 ## References
 
@@ -32,6 +34,7 @@ public section
 namespace TauCeti.Spc
 
 open CategoryTheory Limits MonoidalCategory ObjectProperty Pretriangulated Set
+  Topology TopologicalSpace
 
 variable {C D E : Type*} [Category* C] [Category* D] [Category* E]
   [HasZeroObject C] [HasZeroObject D] [HasZeroObject E]
@@ -79,5 +82,18 @@ theorem isSpectralMap_comap : IsSpectralMap (comap F) :=
   isSpectralMap_of_isTopologicalBasis isTopologicalBasis_compl_supp (continuous_comap F) <| by
     rintro _ ⟨X, rfl⟩
     simpa using isCompact_compl_supp (F.obj X)
+
+/-- The map of Balmer spectra given by an essentially surjective monoidal triangle functor is a
+topological embedding. -/
+theorem isEmbedding_comap [F.EssSurj] : IsEmbedding (comap F) := by
+  have hF (P : Spc D) (Y : D) : P.asIdeal Y ↔ (comap F P).asIdeal (F.objPreimage Y) :=
+    (P.asIdeal.prop_iff_of_iso (F.objObjPreimageIso Y)).symm
+  refine ⟨⟨le_antisymm (continuous_comap F).le_induced ?_⟩, fun P Q h ↦ ?_⟩
+  · refine le_of_le_of_eq (le_generateFrom ?_) topologicalSpace_eq_generateFrom.symm
+    rintro _ ⟨Y, rfl⟩
+    refine ⟨(supp (F.objPreimage Y))ᶜ, isOpen_compl_supp _, ?_⟩
+    rw [preimage_compl, preimage_comap_supp, supp_congr (F.objObjPreimageIso Y)]
+  · ext Y
+    rw [hF, hF, h]
 
 end TauCeti.Spc

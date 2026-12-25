@@ -38,6 +38,7 @@ morphism to `L X`. In particular a localization of a category with a zero object
 ## Main results
 
 * `CategoryTheory.Functor.IsLocalization.of_exists_comp_iso_Q`: the recognition criterion.
+* `CategoryTheory.Functor.IsLocalization.of_le`: enlarging the class of inverted morphisms.
 * `CategoryTheory.Localization.isZero_obj`: a localization functor preserves zero objects.
 -/
 
@@ -65,6 +66,14 @@ theorem of_exists_comp_iso_Q (hL : W.IsInvertedBy L)
   obtain ⟨e₂⟩ : Nonempty (G ⋙ F ≅ 𝟭 D) := hR _ _ ⟨(Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight e F ≪≫ eqToIso hF ≪≫ (Functor.rightUnitor _).symm⟩
   exact ⟨hL, (CategoryTheory.Equivalence.mk F G e₁.symm e₂).isEquivalence_functor⟩
+
+/-- A localization functor for `W` that also inverts a larger class `W'` is a localization functor
+for `W'`. -/
+theorem of_le [L.IsLocalization W] {W' : MorphismProperty C} (h : W ≤ W')
+    (hL : W'.IsInvertedBy L) : L.IsLocalization W' :=
+  of_exists_comp_iso_Q L W' hL
+    ⟨Localization.lift W'.Q (fun _ _ f hf ↦ W'.Q_inverts f (h f hf)) L, ⟨Localization.fac _ _ _⟩⟩
+    fun _ _ ⟨e⟩ ↦ ⟨(Localization.fullyFaithfulWhiskeringLeft L W D).preimageIso e⟩
 
 end CategoryTheory.Functor.IsLocalization
 

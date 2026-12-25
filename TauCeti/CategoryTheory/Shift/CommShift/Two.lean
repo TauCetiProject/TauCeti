@@ -21,6 +21,10 @@ with integral shifts and the target is preadditive with additive shifts. With th
 the interchange equation in Mathlib's `Functor.CommShift₂Int`
 (`Functor.commShift_commShiftIso₁_hom_iff`). Thus one can check this equation after
 localization using `TauCeti.natTrans_commShift_of_whiskerLeft`.
+
+If a bifunctor to a preadditive category satisfies the signed interchange law, so does its
+composite with an additive functor commuting with shifts
+(`Functor.commShift₂IntCompWhiskeringRight`).
 -/
 
 public section
@@ -90,5 +94,45 @@ lemma commShift_commShiftIso₁_hom_iff (X : C) (m : ℤ)
   refine forall_congr' fun Y ↦ ?_
   simp [commShiftIso_comp_hom_app, shiftFunctorCommShift_commShiftIso_hom_app,
     ← shiftFunctorComm_symm E m n, shiftComm, mul_comm n m]
+
+section Postcomposition
+
+variable {C₁ C₂ : Type*} [Category* C₁] [Category* C₂] [HasShift C₁ ℤ] [HasShift C₂ ℤ]
+  [Preadditive D] [∀ n : ℤ, (shiftFunctor D n).Additive]
+  (G : C₁ ⥤ C₂ ⥤ D) [G.CommShift₂Int] (L : D ⥤ E) [L.CommShift ℤ] [L.Additive]
+
+/-- The composite of a bifunctor commuting with shifts in both variables, with the signed
+interchange law, and an additive functor commuting with shifts is again such a bifunctor. -/
+instance commShift₂IntCompWhiskeringRight :
+    (G ⋙ (whiskeringRight C₂ D E).obj L).CommShift₂Int where
+  commShiftObj X₁ := CommShift.comp (G.obj X₁) L
+  commShift_map f := inferInstanceAs (NatTrans.CommShift (whiskerRight (G.map f) L) ℤ)
+  commShiftFlipObj X₂ := CommShift.comp (G.flip.obj X₂) L
+  commShift_flip_map f := inferInstanceAs (NatTrans.CommShift (whiskerRight (G.flip.map f) L) ℤ)
+  comm X₁ X₂ m n := by
+    have h := congr_arg L.map (G.commShift₂_comm .int X₁ X₂ m n)
+    have h₁ := (L.commShiftIso n).hom.naturality (((G.flip.obj X₂).commShiftIso m).hom.app X₁)
+    have h₂ := (L.commShiftIso m).hom.naturality (((G.obj X₁).commShiftIso n).hom.app X₂)
+    have h₃ := L.map_shiftFunctorComm_hom_app ((G.obj X₁).obj X₂) n m
+    dsimp [commShiftIso] at h h₁ h₂ h₃ ⊢
+    simp only [L.map_comp, ← shiftFunctorComm_symm _ n m, Iso.symm_inv, h₃,
+      Category.assoc] at h ⊢
+    simp only [Functor.map_comp, Category.assoc, Category.id_comp, Functor.map_id]
+    rw [← reassoc_of% h₁, reassoc_of% h, ← reassoc_of% h₂]
+    simp
+
+lemma commShiftIso_comp_whiskeringRight_obj_hom_app (X₁ : C₁) (X₂ : C₂) (n : ℤ) :
+    (((G ⋙ (whiskeringRight C₂ D E).obj L).obj X₁).commShiftIso n).hom.app X₂ =
+      L.map (((G.obj X₁).commShiftIso n).hom.app X₂) ≫
+        (L.commShiftIso n).hom.app ((G.obj X₁).obj X₂) :=
+  commShiftIso_comp_hom_app (G.obj X₁) L n X₂
+
+lemma commShiftIso_comp_whiskeringRight_flip_obj_hom_app (X₁ : C₁) (X₂ : C₂) (n : ℤ) :
+    (((G ⋙ (whiskeringRight C₂ D E).obj L).flip.obj X₂).commShiftIso n).hom.app X₁ =
+      L.map (((G.flip.obj X₂).commShiftIso n).hom.app X₁) ≫
+        (L.commShiftIso n).hom.app ((G.obj X₁).obj X₂) :=
+  commShiftIso_comp_hom_app (G.flip.obj X₂) L n X₁
+
+end Postcomposition
 
 end CategoryTheory.Functor
