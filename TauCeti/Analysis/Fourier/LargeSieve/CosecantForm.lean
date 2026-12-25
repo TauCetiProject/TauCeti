@@ -223,9 +223,10 @@ private theorem sum_mul_inv_sin_sq_mul_inv_sin_sq_le [Fintype ι] {x δ : ι →
   rw [Finset.sum_erase _ (by simp), Finset.sum_erase _ (by simp)] at hmix
   have hcot (j k : ι) (hjk : j ≠ k) :
       2 / π * Real.cot (π * δ j / 2) ≤ 4 / π ^ 2 * (δ j)⁻¹ := by
-    have hd := le_half_of_mem_erase (Finset.mem_univ j)
+    have hd := le_half_of_forall_le_norm_unitAddCircle (Finset.mem_univ j)
       (Finset.mem_erase.mpr ⟨hjk.symm, Finset.mem_univ k⟩) fun j _ k _ h ↦ hsep j k h
-    simpa only [mul_inv, div_eq_mul_inv, mul_assoc] using two_div_pi_mul_cot_le (hδ j) (by linarith)
+    simpa only [mul_inv, div_eq_mul_inv, mul_assoc] using
+      Real.two_div_pi_mul_cot_le (hδ j) (by linarith)
   rw [← mul_sub, inv_pow]
   refine le_of_eq_of_le (Finset.sum_congr rfl fun i _ ↦ ?_) (hmix.trans ?_)
   · rw [inv_sin_pi_mul_sub_sq_eq, inv_sin_pi_mul_sub_sq_eq, div_eq_mul_inv, mul_inv]
@@ -333,8 +334,8 @@ private theorem sum_mul_norm_sum_inv_sin_mul_sq_le_nine_div_four [Fintype ι]
   classical
   have hδ₂ (i : ι) : δ i ≤ 1 / 2 := by
     obtain ⟨k, hk⟩ := exists_ne i
-    exact le_half_of_mem_erase (Finset.mem_univ i) (Finset.mem_erase.mpr ⟨hk, Finset.mem_univ k⟩)
-      fun j _ k _ h ↦ hsep j k h
+    exact le_half_of_forall_le_norm_unitAddCircle (Finset.mem_univ i)
+      (Finset.mem_erase.mpr ⟨hk, Finset.mem_univ k⟩) fun j _ k _ h ↦ hsep j k h
   have h₁ := sum_mul_norm_sum_inv_sin_mul_sq_le (x := fun i ↦ π * x i)
     (fun i j hij ↦ sin_pi_mul_sub_ne_zero hδ hsep hij) heig (fun r ↦ (hδ r).le)
   beta_reduce at h₁

@@ -29,10 +29,10 @@ row estimates of the weighted finite Hilbert inequality of Montgomery and Vaugha
 * `TauCeti.pi_mul_sum_erase_mul_le_integral`: the midpoint comparison of a weighted row of a
   convex function with its integral between the cuts.
 * `TauCeti.sum_erase_div_sin_sq_le_cot` and `TauCeti.sum_erase_div_sin_sq_le`: the squared
-  cosecant row, bounded by `(2 / π) cot (π δ / 2)` and by `4 / (π² δ)` (Lemma 2).
-* `TauCeti.two_div_pi_mul_cot_le`: the step `(2 / π) cot (π δ / 2) ≤ 4 / (π² δ)` between them.
-* `TauCeti.le_half_of_mem_erase`: under the separation hypothesis, a spacing is at most `1 / 2`
-  as soon as there is a second point.
+  cosecant row, bounded by `(2 / π) cot (π δ / 2)` and by `4 / (π² δ)` (Lemma 2); the step
+  between them is `Real.two_div_pi_mul_cot_le`.
+* `TauCeti.le_half_of_forall_le_norm_unitAddCircle`: under the separation hypothesis, a
+  spacing is at most `1 / 2` as soon as there is a second point.
 * `TauCeti.sum_erase_div_sin_pow_four_le`: the fourth-power row.
 * `TauCeti.sum_erase_erase_div_sin_sq_mul_sin_sq_le`: the mixed row of products of squared
   cosecants about two points (Lemma 5).
@@ -84,7 +84,7 @@ private theorem halfSpacing_intervals_fract {ι : Type*} [DecidableEq ι] {s : F
 
 /-- A spacing is at most `1 / 2` as soon as there is a second point, since every circular
 distance is. -/
-theorem le_half_of_mem_erase {ι : Type*} [DecidableEq ι] {s : Finset ι}
+theorem le_half_of_forall_le_norm_unitAddCircle {ι : Type*} [DecidableEq ι] {s : Finset ι}
     {x δ : ι → ℝ} {i k : ι} (hi : i ∈ s) (hk : k ∈ s.erase i)
     (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖) :
     δ i ≤ 1 / 2 :=
@@ -163,7 +163,7 @@ private theorem sum_erase_mul_le_two_div_pi_mul {ι : Type*} [DecidableEq ι] {s
       rw [neg_zero] at h0
       rw [heq, mul_one, cot_eq_cos_div_sin, cos_pi_div_two, zero_div]
       linarith
-  have hd := le_half_of_mem_erase hi hk hsep
+  have hd := le_half_of_forall_le_norm_unitAddCircle hi hk hsep
   rw [integral_cut_eq (a := π * δ i / 2) (by positivity) (by nlinarith [pi_pos]) hF
     (hint _ _)] at h
   calc
@@ -186,15 +186,6 @@ theorem sum_erase_div_sin_sq_le_cot {ι : Type*} [DecidableEq ι] {s : Finset ι
     (fun t ↦ by simp only [sin_pi_mul_fract_sq]) (fun _ ↦ rfl) (fun _ _ ↦ integral_inv_sin_sq) hi
     hδi hδi₁ hsep
 
-/-- At a cut radius `π δ / 2` with `0 < δ ≤ 2`, the cotangent bound `cot y ≤ 1 / y` gives
-`(2 / π) cot (π δ / 2) ≤ 4 / (π² δ)`. -/
-theorem two_div_pi_mul_cot_le {δ : ℝ} (hδ : 0 < δ) (hδ₂ : δ ≤ 2) :
-    2 / π * cot (π * δ / 2) ≤ 4 / (π ^ 2 * δ) := by
-  have hcot := cot_le_inv (by positivity : 0 ≤ π * δ / 2) (by nlinarith [pi_pos])
-  calc
-    _ ≤ 2 / π * (π * δ / 2)⁻¹ := by gcongr
-    _ = _ := by field_simp; ring
-
 /-- The sum of squared cosecants over `s.erase i` with weights `δ j` is at most
 `4 / (π² * δ i)`. Each `δ j` is a lower bound for all circular distances from `x j` to the
 other points. Only the reference spacing must be positive; negative weights contribute
@@ -207,7 +198,7 @@ theorem sum_erase_div_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
   rcases (s.erase i).eq_empty_or_nonempty with hempty | ⟨k, hk⟩
   · rw [hempty, Finset.sum_empty]
     positivity
-  have hd := le_half_of_mem_erase hi hk hsep
+  have hd := le_half_of_forall_le_norm_unitAddCircle hi hk hsep
   exact (sum_erase_div_sin_sq_le_cot hi hδi (by linarith) hsep).trans
     (two_div_pi_mul_cot_le hδi (by linarith))
 

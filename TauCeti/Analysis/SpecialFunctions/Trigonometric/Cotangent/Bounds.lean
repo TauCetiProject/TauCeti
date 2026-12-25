@@ -23,7 +23,8 @@ by a multiple of `log n`.
 In the other direction, `cot x ≤ 1/x` on `[0, π]` (`Real.cot_le_inv`), and the first two terms
 of the expansion are an upper bound on `(-π, π)`: `x cot x ≤ 1 - x²/3`
 (`Real.mul_cot_le_one_sub_sq_div_three`), because `(1 - x²/3) sin x - x cos x` increases on
-`[0, π]`. These bound the cut integrals of squared and fourth
+`[0, π]`. At a cut radius `π δ / 2`, the first gives `(2 / π) cot (π δ / 2) ≤ 4 / (π² δ)`
+(`Real.two_div_pi_mul_cot_le`). These bound the cut integrals of squared and fourth
 powers of cosecant, such as those in the weighted Hilbert inequality.
 -/
 
@@ -68,6 +69,15 @@ theorem cot_le_inv {x : ℝ} (hx₀ : 0 ≤ x) (hx : x ≤ π) : cot x ≤ x⁻�
     linarith
   · have hcos : cos x ≤ 0 := cos_nonpos_of_pi_div_two_le_of_le hx2 (by linarith [pi_pos])
     nlinarith
+
+/-- At a cut radius `π δ / 2` with `0 < δ ≤ 2`, the cotangent bound `cot y ≤ 1 / y` gives
+`(2 / π) cot (π δ / 2) ≤ 4 / (π² δ)`. -/
+theorem two_div_pi_mul_cot_le {δ : ℝ} (hδ : 0 < δ) (hδ₂ : δ ≤ 2) :
+    2 / π * cot (π * δ / 2) ≤ 4 / (π ^ 2 * δ) := by
+  have hcot := cot_le_inv (by positivity : 0 ≤ π * δ / 2) (by nlinarith [pi_pos])
+  calc
+    _ ≤ 2 / π * (π * δ / 2)⁻¹ := by gcongr
+    _ = _ := by field_simp; ring
 
 /-- The function `(1 - t²/3) sin t - t cos t` has derivative `t (sin t - t cos t) / 3`. -/
 private theorem hasDerivAt_one_sub_sq_div_three_mul_sin_sub_mul_cos (t : ℝ) :
