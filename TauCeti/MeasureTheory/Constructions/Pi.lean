@@ -919,7 +919,7 @@ theorem measurePreserving_pi_abs {α ι : Type*} [Fintype ι] [AddGroup α] [Lin
 /-- Changing the signs of some coordinates preserves a finite product of σ-finite measures
 invariant under negation. -/
 theorem measurePreserving_units_smul_pi {ι : Type*} [Fintype ι] {G : ι → Type*}
-    [∀ i, AddCommGroup (G i)] [∀ i, MeasurableSpace (G i)] [∀ i, MeasurableNeg (G i)]
+    [∀ i, AddGroup (G i)] [∀ i, MeasurableSpace (G i)] [∀ i, MeasurableNeg (G i)]
     (ν : ∀ i, Measure (G i)) [∀ i, SigmaFinite (ν i)] [∀ i, (ν i).IsNegInvariant]
     (ε : ι → ℤˣ) :
     MeasurePreserving (fun (z : ∀ i, G i) i ↦ ε i • z i) (Measure.pi ν) (Measure.pi ν) :=
@@ -930,11 +930,11 @@ theorem measurePreserving_units_smul_pi {ι : Type*} [Fintype ι] {G : ι → Ty
       simp [h]
     · convert Measure.measurePreserving_neg (ν i) using 1
       ext c
-      simp [h]
+      simp [h, Units.smul_def]
 
 /-- Changing the signs of the coordinates is jointly measurable in the signs and the point. -/
 theorem measurable_units_smul_pi {ι : Type*} {G : ι → Type*}
-    [∀ i, AddCommGroup (G i)] [∀ i, MeasurableSpace (G i)] [∀ i, MeasurableNeg (G i)] :
+    [∀ i, AddGroup (G i)] [∀ i, MeasurableSpace (G i)] [∀ i, MeasurableNeg (G i)] :
     Measurable fun z : (ι → ℤˣ) × (∀ i, G i) ↦ fun i ↦ z.1 i • z.2 i := by
   refine .of_eval fun i ↦ ?_
   -- In each coordinate there are only two signs, so the sign change is measurable.
@@ -942,7 +942,7 @@ theorem measurable_units_smul_pi {ι : Type*} {G : ι → Type*}
     measurable_from_prod_countable_right fun r ↦ by
       rcases Int.units_eq_one_or r with h | h
       · simpa [h] using measurable_id'
-      · simpa [h] using measurable_neg
+      · simpa [h, Units.smul_def] using measurable_neg
   exact h.comp (f := fun z : (ι → ℤˣ) × (∀ i, G i) ↦ (z.1 i, z.2 i))
     ((measurable_fst.eval (a := i)).prodMk (measurable_snd.eval (a := i)))
 
