@@ -290,17 +290,13 @@ theorem coefficient_smulLeft_ofReal {ψ : CoordinateSpace n → ℝ}
 @[simp]
 theorem smulLeft_add {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ) (a b : Symbol n V W m) :
     smulLeft hψ (a + b) = smulLeft hψ a + smulLeft hψ b :=
-  Symbol.ext (funext fun p ↦ by
-    rw [coefficient_smulLeft, coefficient_add, coefficient_add, Pi.add_apply, Pi.add_apply,
-      coefficient_smulLeft, coefficient_smulLeft, smul_add])
+  Symbol.ext (funext fun _ ↦ by simp)
 
 /-- Multiplying by a smooth function of the position is homogeneous in the symbol. -/
 @[simp]
 theorem smulLeft_smul {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ) (c : ℂ)
     (a : Symbol n V W m) : smulLeft hψ (c • a) = c • smulLeft hψ a :=
-  Symbol.ext (funext fun p ↦ by
-    rw [coefficient_smulLeft, coefficient_smul, coefficient_smul, Pi.smul_apply, Pi.smul_apply,
-      coefficient_smulLeft, smul_comm])
+  Symbol.ext (funext fun p ↦ by simp [smul_comm (ψ p.1) c])
 
 /-- Multiplying by a smooth function of the position commutes with raising the order. -/
 @[simp]

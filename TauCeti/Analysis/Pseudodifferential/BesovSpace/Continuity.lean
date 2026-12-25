@@ -46,8 +46,6 @@ and Banach–Steinhaus theorems on the Fréchet space of symbols
 * `TauCeti.Symbol.continuous_quantizeBesov`: `Op(a t)` is continuous in the operator norm.
 * `TauCeti.Symbol.exists_norm_quantizeLittleBesov_le_seminorm`,
   `TauCeti.Symbol.continuous_quantizeLittleBesov`: the same on the little Besov spaces.
-* `TauCeti.Symbol.quantizeLittleBesov_add`, `TauCeti.Symbol.quantizeLittleBesov_smul`: `Op(a)` on
-  the little Besov spaces is linear in the symbol.
 * `TauCeti.Symbol.exists_norm_le_seminorm_of_toDistr_eq_quantizeSobolev`: the estimate for
   matrix-valued symbols, on the elements of `B^s_{p,q}` that lie in some `H^t`.
 
@@ -156,36 +154,6 @@ theorem coe_quantizeLittleBesov (ha : a.HasCompactSpatialSupport) (s : ℝ)
     (T' := quantizeBesov ℂ φ p ∞ a ha.isUniform rfl ∘L
       (BesovSpace.littleBesov ℂ φ s p).subtypeL) fun f ↦ BesovSpace.ext ?_) u)
   simp [toDistr_quantizeBesov]
-
-/-- The operator `Op(a) : b^s_{p,∞} → b^{s-m}_{p,∞}` only depends on the coefficient of `a`. -/
-theorem quantizeLittleBesov_congr {b : Symbol n ℂ ℂ m} (ha : a.HasCompactSpatialSupport)
-    (hb : b.HasCompactSpatialSupport) (h : a.coefficient = b.coefficient) (s : ℝ) :
-    a.quantizeLittleBesov ha φ s p = b.quantizeLittleBesov hb φ s p :=
-  ContinuousLinearMap.ext fun u ↦ Subtype.ext <| by
-    simp [coe_quantizeLittleBesov, quantizeBesov_congr ha.isUniform hb.isUniform h]
-
-/-- The operator `Op(a) : b^s_{p,∞} → b^{s-m}_{p,∞}` is additive in the symbol. -/
-theorem quantizeLittleBesov_add {b : Symbol n ℂ ℂ m} (ha : a.HasCompactSpatialSupport)
-    (hb : b.HasCompactSpatialSupport) (s : ℝ) :
-    (a + b).quantizeLittleBesov (ha.add hb) φ s p =
-      a.quantizeLittleBesov ha φ s p + b.quantizeLittleBesov hb φ s p :=
-  ContinuousLinearMap.ext fun u ↦ Subtype.ext <| by
-    simp [coe_quantizeLittleBesov, quantizeBesov_add ha.isUniform hb.isUniform]
-
-/-- The operator `Op(a) : b^s_{p,∞} → b^{s-m}_{p,∞}` is homogeneous in the symbol. -/
-theorem quantizeLittleBesov_smul (ha : a.HasCompactSpatialSupport) (c : ℂ) (s : ℝ) :
-    (c • a).quantizeLittleBesov (ha.smul c) φ s p = c • a.quantizeLittleBesov ha φ s p :=
-  ContinuousLinearMap.ext fun u ↦ Subtype.ext <| by
-    simp [coe_quantizeLittleBesov, quantizeBesov_smul ha.isUniform]
-
-/-- The operator `Op(a) : b^s_{p,∞} → b^{s-m}_{p,∞}` takes differences of symbols to differences of
-operators. -/
-theorem quantizeLittleBesov_sub {b : Symbol n ℂ ℂ m} (ha : a.HasCompactSpatialSupport)
-    (hb : b.HasCompactSpatialSupport) (s : ℝ) :
-    (a - b).quantizeLittleBesov (ha.sub hb) φ s p =
-      a.quantizeLittleBesov ha φ s p - b.quantizeLittleBesov hb φ s p :=
-  ContinuousLinearMap.ext fun u ↦ Subtype.ext <| by
-    simp [coe_quantizeLittleBesov, quantizeBesov_sub ha.isUniform hb.isUniform]
 
 /-- The norm of `Op(a)` between little Besov spaces is at most its norm between Besov spaces. -/
 theorem norm_quantizeLittleBesov_le (ha : a.HasCompactSpatialSupport) (s : ℝ) :
