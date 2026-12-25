@@ -18,16 +18,16 @@ Let `K` be a first-quadrant bicomplex of modules with commuting differentials, t
 `z : ∀ i q, (K.X i).X q` over all bidegrees at once: the entry of the total differential at `(i, q)`
 depends only on the entries on the preceding diagonal, so a statement in total degree `m` concerns
 the diagonal `i + q = m` only. A *zigzag* is a cocycle of the total complex whose entries above a
-given row `t` vanish. It relates its entry in the bottom row to its entry in the row `t`.
+given row `t` vanish. When `t ≤ m`, its ends lie in rows `0` and `t`.
 
 Suppose that the horizontal cohomology modules of the rows of positive index form exact complexes in
 the vertical direction, and that the complexes `i ↦ Hᵗ(K.X i)` of vertical cohomology modules are
-exact outside one column `n`. Then, for `n + t = m`, every cocycle of degree `m` of the bottom row
-and every cocycle of degree `n` of the complex `i ↦ Hᵗ(K.X i)` is an end of a zigzag, and one end of
-a zigzag is a coboundary exactly when the other is. So zigzags relate the cohomology of the bottom
-row in degree `m` to the cohomology of `i ↦ Hᵗ(K.X i)` in degree `n`. This file proves these four
-statements on elements, each under the exactness it needs on one diagonal, and a lifting statement
-for short exact sequences of bicomplexes, from which the compatibility with connecting maps follows.
+exact outside one column `n`. For `n + t = m`, every degree-`m` cohomology class
+of the bottom row has a representative at the bottom of a zigzag. Every degree-`n` cocycle of
+`i ↦ Hᵗ(K.X i)` occurs at the top of a zigzag. One end is a coboundary exactly when the other is.
+Thus zigzags relate the cohomology of the bottom row in degree `m` to that of `i ↦ Hᵗ(K.X i)` in
+degree `n`. The four results use exactness on individual diagonals. For a short exact sequence of
+bicomplexes we also prove a lifting result when the top entry lifts to a vertical cocycle.
 
 Neither the rows nor the columns of `K` are assumed to be exact, and the vertical cohomology may be
 concentrated in any column. So these results are not consequences of the comparison theorems
@@ -44,12 +44,13 @@ on every row, and `HomologicalComplex₂.quasiIso_totalCoaugmentation`, which ne
 ## Main results
 
 * `HomologicalComplex₂.exists_mem_zigzag_of_bottom`, `HomologicalComplex₂.exists_mem_zigzag_of_top`:
-  existence of zigzags with a given end.
+  existence with the bottom end prescribed modulo horizontal coboundaries or the top end given.
 * `HomologicalComplex₂.exists_eq_totalD_of_mem_zigzag`,
   `HomologicalComplex₂.exists_eq_fromLeft_of_mem_zigzag`: a zigzag with one end a coboundary has the
   other end a coboundary.
 * `HomologicalComplex₂.exists_lift_of_mem_zigzag`: a zigzag of the quotient in a short exact
-  sequence of bicomplexes lifts to a family whose total differential is a zigzag of the subobject.
+  sequence of bicomplexes lifts to a family whose total differential is a zigzag of the subobject
+  provided the top entry lifts to a vertical cocycle.
 
 ## References
 
@@ -481,9 +482,9 @@ private lemma exists_eq_totalD_of_rowsSuccUp {m : ℕ}
     rw [h₀, ← hx q i (by lia) (by lia), rowsSuccUp_totalD _ _ _ _ fun _ ↦ rfl] at h
     simpa [smul_smul, hsq] using congrArg (((-1 : ℤ) ^ (i * q)) • ·) h
 
-/-- The zigzags from `(m, 0)` to `(m - t, t)`: the families whose entries on the diagonal
-`i + q = m` vanish above the row `t` and form a cocycle of the total complex. The ends of a zigzag
-are its entries at `(m, 0)` and `(m - t, t)`; the entries off the diagonal are irrelevant. -/
+/-- Zigzags are families that form a total cocycle on the diagonal `i + q = m` and vanish on
+that diagonal above row `t`. Entries off the diagonal are irrelevant. When `t ≤ m`, the ends are
+the entries at `(m, 0)` and `(m - t, t)`. -/
 def zigzag (m t : ℕ) : Submodule R (∀ i q, (K.X i).X q) where
   carrier := {z | (∀ i q, i + q = m → t < q → z i q = 0) ∧
     ∀ i q, i + q = m + 1 → K.totalD z i q = 0}
