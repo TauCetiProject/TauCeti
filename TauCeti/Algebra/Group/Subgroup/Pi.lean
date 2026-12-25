@@ -44,6 +44,7 @@ an element of the subgroup supported at that coordinate.
   then `Subgroup.pi Set.univ H = Subgroup.pi I H`.
 * `Subgroup.comap_pi_sup_zpowers`: adjoining an element can enlarge a single coordinate of
   a product subgroup pulled back along a homomorphism, even if the map is not surjective.
+* `Subgroup.pi_normal`: a product of normal subgroups is normal.
 * `Subgroup.pi_inf`, `Subgroup.pi_sup`: products of subgroups commute with intersections, and with
   joins when one family is normal.
 * `Subgroup.forall_exists_mul_inv_comp_mem_iff`: tuples of cosets of `P` pull back surjectively
@@ -105,6 +106,12 @@ end Card
 section PiMap
 
 variable {η : Type*} {f : η → Type*} [∀ i, Group (f i)]
+
+/-- A product of normal subgroups is normal. -/
+@[to_additive /-- A product of normal additive subgroups is normal. -/]
+instance pi_normal (I : Set η) (H : ∀ i, Subgroup (f i)) [hH : ∀ i, (H i).Normal] :
+    (pi I H).Normal :=
+  ⟨fun x hx y i hi ↦ (hH i).conj_mem (x i) (hx i hi) (y i)⟩
 
 /-- The product of the intersections of two families of subgroups is the intersection of their
 products. -/
