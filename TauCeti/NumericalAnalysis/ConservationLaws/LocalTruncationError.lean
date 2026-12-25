@@ -40,15 +40,17 @@ with an integer CFL number (`TauCeti.affine_of_hhlBeta_eq_zero`).
 
 ## Implementation notes
 
-The defect is a `C³` function of `Δx` vanishing at `0`, so by Taylor's theorem it suffices that its
-first two derivatives vanish at `Δx = 0`; the derivatives of the flux terms along the stencil
-come from `TauCeti.hasDerivAt_comp_pi_const_add_mul` and
-`TauCeti.hasDerivAt_fderiv_comp_pi_const_add_mul`. The first-order terms cancel by consistency and
-the equation. In the second-order terms, the time derivative `∂ₜ²u = ∂ₓ(f'(u)² ∂ₓu)` of a classical
+The sum of the defect and `(Δx² / 2) ∂ₓ(β(u) ∂ₓu)` is a `C³` function of `Δx` vanishing at `0`,
+so by Taylor's theorem it suffices that its first two derivatives vanish at `Δx = 0`; the
+derivatives of the flux terms along the stencil come from
+`TauCeti.hasDerivAt_comp_pi_const_add_mul` and `TauCeti.hasDerivAt_fderiv_comp_pi_const_add_mul`.
+The first-order terms cancel by consistency and the equation. The second-order terms include the
+term `∂ₓ(β(u) ∂ₓu)` coming from the `β` correction, written out in terms of the derivatives of `F`
+by `TauCeti.hhlBeta_eq_fderiv`. With the time derivative `∂ₜ²u = ∂ₓ(f'(u)² ∂ₓu)` of a classical
 solution (`TauCeti.deriv_deriv_time_eq_of_conservationLaw`) and the conservation form of `H`, which
 makes the second derivative of `H` at a constant state a difference of two second derivatives of
-`F` at the same point, leave only the antisymmetric part of the second derivative of `F`, which
-vanishes.
+`F` at the same point, all second-order terms cancel except the antisymmetric part of the second
+derivative of `F`, which vanishes.
 
 ## References
 
