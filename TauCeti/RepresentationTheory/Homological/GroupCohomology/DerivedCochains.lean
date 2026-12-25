@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
+import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
 
 /-!
 # Derived group cohomology
@@ -45,9 +46,7 @@ def derivedCochainsHomologyNatIso (n : ℕ) :
   Functor.isoWhiskerLeft
       (_root_.groupCohomology.cochainsFunctor k G ⋙ embeddingUpNat.extendFunctor _)
       (homologyFunctorFactors (ModuleCat.{u} k) (n : ℤ)) ≪≫
-    NatIso.ofComponents (fun A ↦
-      (_root_.groupCohomology.inhomogeneousCochains A).extendHomologyIso embeddingUpNat rfl)
-      fun φ ↦ HomologicalComplex.extendHomologyIso_hom_naturality
-        (_root_.groupCohomology.cochainsMap (MonoidHom.id G) φ) embeddingUpNat rfl
+    Functor.isoWhiskerLeft (_root_.groupCohomology.cochainsFunctor k G)
+      (embeddingUpNat.extendFunctorCompHomologyFunctorIso (ModuleCat.{u} k) rfl)
 
 end TauCeti.groupCohomology

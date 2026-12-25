@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.LinearHomComplex.ExtendDual
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Complex
 public import TauCeti.RepresentationTheory.Rep.Dual
 import TauCeti.LinearAlgebra.Eigenspace.ConjugatePow
+import TauCeti.LinearAlgebra.End.CyclicNorm
 
 /-!
 # Duality for the tame complex
@@ -115,19 +116,18 @@ theorem coprod_d₀_dualityMap (hF : (χ F : k) = q) (hτ : χ τ = 1) (n : Dual
     ((d₀ (ρ.dual.charTwist χ F) (ρ.dual.charTwist χ τ) n).1.coprod
       (d₀ (ρ.dual.charTwist χ F) (ρ.dual.charTwist χ τ) n).2) (dualityMap q (ρ F) (ρ τ) x) =
       n (d₁ q (ρ F) (ρ τ) x) := by
-  have hn (i : ℕ) (m : M) : ∑ j ∈ Finset.range i, n ((ρ τ ^ j) m) -
-      ∑ j ∈ Finset.range i, n (ρ τ ((ρ τ ^ j) m)) = n m - n ((ρ τ ^ i) m) := by
-    simpa using congrArg n (LinearMap.congr_fun (mul_neg_geom_sum (ρ τ) i) m)
+  have hn : ∑ i ∈ Finset.range q, n ((ρ τ ^ i) x.2) -
+      ∑ i ∈ Finset.range q, n (ρ τ ((ρ τ ^ i) x.2)) = n x.2 - n ((ρ τ ^ q) x.2) := by
+    simpa using congrArg n (End.one_sub_apply_sum_pow_apply (ρ τ) q x.2)
   have hsum : ∑ i ∈ Finset.range q, ∑ j ∈ Finset.range i, n ((ρ τ ^ j) x.1) -
       ∑ i ∈ Finset.range q, ∑ j ∈ Finset.range i, n (ρ τ ((ρ τ ^ j) x.1)) =
         q * n x.1 - ∑ i ∈ Finset.range q, n ((ρ τ ^ i) x.1) := by
-    rw [← Finset.sum_sub_distrib, Finset.sum_congr rfl fun i _ ↦ hn i x.1]
-    simp
+    simpa using congrArg n (End.one_sub_apply_sum_sum_pow_apply (ρ τ) q x.1)
   simp only [dualityMap_apply, d₀_apply, d₁_apply, charTwist_apply, hF, hτ, Units.val_one, one_smul,
     dual_apply, inv_self_apply, Module.Dual.transpose_apply, LinearMap.coprod_apply,
     LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.sum_apply, map_add,
     map_sub, map_neg, map_sum, smul_eq_mul, Finset.sum_sub_distrib]
-  linear_combination hsum + hn q x.2
+  linear_combination hsum + hn
 
 /-- Let `n` be a pair of linear forms on `M`. The differential `d₁ n` of the tame complex of the
 twisted dual, composed with `F τ`, is minus the linear form `n ∘ dualityMap ∘ d₀`. -/
@@ -151,15 +151,12 @@ theorem d₁_dual_apply (h : F * τ = τ ^ q * F) (hF : (χ F : k) = q) (hτ : �
       have := Finset.mem_range.1 hi
       lia
     rw [hi', pow_succ', map_mul, map_pow, mul_apply_eq_comp]
-  have hB : ∑ i ∈ Finset.range q, ∑ j ∈ Finset.range i, n.1 (ρ τ ((ρ τ ^ j) (ρ τ m))) -
-      ∑ i ∈ Finset.range q, ∑ j ∈ Finset.range i, n.1 (ρ τ ((ρ τ ^ j) m)) =
-        ∑ i ∈ Finset.range q, n.1 (ρ τ ((ρ τ ^ i) m)) - q * n.1 (ρ τ m) := by
-    have hi (i : ℕ) : ∑ j ∈ Finset.range i, n.1 (ρ τ ((ρ τ ^ j) (ρ τ m))) -
-        ∑ j ∈ Finset.range i, n.1 (ρ τ ((ρ τ ^ j) m)) = n.1 (ρ τ ((ρ τ ^ i) m)) - n.1 (ρ τ m) := by
-      simpa [mul_sub] using
-        congrArg (n.1 ∘ₗ ρ τ) (LinearMap.congr_fun (geom_sum_mul (ρ τ) i) m)
-    rw [← Finset.sum_sub_distrib, Finset.sum_congr rfl fun i _ ↦ hi i]
-    simp
+  have hcomm (i : ℕ) : (ρ τ ^ i) (ρ τ m) = ρ τ ((ρ τ ^ i) m) :=
+    LinearMap.congr_fun (Commute.pow_self (ρ τ) i).eq m
+  have hB : ∑ i ∈ Finset.range q, ∑ j ∈ Finset.range i, n.1 (ρ τ ((ρ τ ^ j) m)) -
+      ∑ i ∈ Finset.range q, ∑ j ∈ Finset.range i, n.1 (ρ τ ((ρ τ ^ j) (ρ τ m))) =
+        q * n.1 (ρ τ m) - ∑ i ∈ Finset.range q, n.1 (ρ τ ((ρ τ ^ i) m)) := by
+    simpa [hcomm] using congrArg n.1 (End.one_sub_apply_sum_sum_pow_apply (ρ τ) q (ρ τ m))
   have hF' : (ρ.dual.charTwist χ F) n.1 (ρ (F * τ) m) = q * n.1 (ρ τ m) := by
     simp [hF, Module.Dual.transpose_apply]
   rw [d₁_apply]
@@ -168,13 +165,13 @@ theorem d₁_dual_apply (h : F * τ = τ ^ q * F) (hF : (χ F : k) = q) (hτ : �
   simp only [map_mul, mul_apply_eq_comp, tsub_self, pow_zero, map_one, one_apply_eq_self, d₀_apply,
     dualityMap_apply, LinearMap.coprod_apply, map_sub, map_neg, map_add, map_sum,
     Finset.sum_sub_distrib]
-  linear_combination hB
+  linear_combination -hB
 
 end Representation
 
 section Complex
 
-variable {k Γ : Type u} [CommRing k] [Group Γ] {q : ℕ} {F τ : Γ} (h : F * τ = τ ^ q * F)
+variable {k : Type u} {Γ : Type v} [CommRing k] [Group Γ] {q : ℕ} {F τ : Γ} (h : F * τ = τ ^ q * F)
   {χ : Γ →* kˣ} (hF : (χ F : k) = q) (hτ : χ τ = 1) (A : Rep.{u} k Γ) [Module.Finite k A]
 
 /-- **The terms of the duality.** For `i + j = 2`, the term in degree `i` of the tame complex of the

@@ -26,8 +26,8 @@ action.
 ## Main declarations
 
 * `TauCeti.GraphOfGroups.baumslagSolitarRelatorHomUnitsEquiv`: the homomorphisms to the units.
-* `TauCeti.GraphOfGroups.exists_character_iff`: a character with `F ↦ q` and `τ ↦ 1` exists exactly
-  when `q` is a unit.
+* `TauCeti.GraphOfGroups.exists_baumslagSolitarRelator_character_iff`: a character with `F ↦ q` and
+  `τ ↦ 1` exists exactly when `q` is a unit.
 
 ## References
 
@@ -77,7 +77,7 @@ theorem baumslagSolitarRelatorHomUnitsEquiv_symm_apply_of_true (z : rootsOfUnity
 
 /-- For a group `Γ` with the presentation `⟨τ, F ∣ F * τ * F⁻¹ = τ ^ q⟩`, a character `χ` with
 `χ F = q` and `χ τ = 1` exists exactly when `q` is a unit. -/
-theorem exists_character_iff {k Γ : Type*} [CommSemiring k] [Group Γ]
+theorem exists_baumslagSolitarRelator_character_iff {k Γ : Type*} [CommSemiring k] [Group Γ]
     (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* Γ) :
     (∃ χ : Γ →* kˣ, (χ (e (.of true)) : k) = q ∧ χ (e (.of false)) = 1) ↔ IsUnit (q : k) := by
   refine ⟨fun ⟨χ, hF, _⟩ ↦ hF ▸ (χ _).isUnit, fun hq ↦ ?_⟩

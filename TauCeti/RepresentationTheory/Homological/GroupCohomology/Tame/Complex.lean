@@ -271,9 +271,8 @@ theorem linearYonedaObjIsoTameComplex_hom_naturality :
 theorem linearYonedaObjIsoTameComplex_inv_naturality :
     (linearYonedaObjIsoTameComplex e A).inv ≫
         (projectiveResolution k e).complex.linearYonedaObjMap k φ =
-      tameComplexMap (of_true_mul_of_false e) φ ≫ (linearYonedaObjIsoTameComplex e B).inv := by
-  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv,
-    linearYonedaObjIsoTameComplex_hom_naturality]
+      tameComplexMap (of_true_mul_of_false e) φ ≫ (linearYonedaObjIsoTameComplex e B).inv :=
+  (CommSq.horiz_inv (CommSq.mk (linearYonedaObjIsoTameComplex_hom_naturality e φ).symm)).w
 
 variable (A) in
 /-- The comparison of the tame complex with the inhomogeneous cochains: the identification with

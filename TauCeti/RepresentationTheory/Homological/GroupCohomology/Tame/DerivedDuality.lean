@@ -23,7 +23,8 @@ projective over `k`,
 * if `q` is a unit of `k`, then `RΓ(Γ, A)^∨ ≅ RΓ(Γ, A^∨(1))[2]`, naturally in `A`.
 
 Here `A^∨(1)` is the contragredient representation twisted by the character `χ` with `χ F = q` and
-`χ τ = 1`, which exists exactly when `q` is a unit (`TauCeti.GraphOfGroups.exists_character_iff`).
+`χ τ = 1`, which exists exactly when `q` is a unit
+(`TauCeti.GraphOfGroups.exists_baumslagSolitarRelator_character_iff`).
 This is the tame part of local Tate duality: if `q` is the order of the residue field of a local
 field, then `Γ` is a dense subgroup of the tame quotient of the Weil group, `F` is a lift of the
 arithmetic Frobenius, and `χ` is the cyclotomic character.
