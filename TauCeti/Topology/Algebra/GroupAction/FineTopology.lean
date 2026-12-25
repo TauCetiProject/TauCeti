@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.FilterBasis
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Metrizable.Basic
+import TauCeti.Topology.Compactness.SigmaCompact
 import TauCeti.Topology.Metrizable.Diagonal
 
 /-!
@@ -156,13 +157,8 @@ theorem exists_isCompact_subset_fixingSubgroup [T1Space X] [SigmaCompactSpace X]
     exact ⟨g, hg, x, hx, hgx⟩
   choose g hgC x hx hgx using hmove
   -- The points `(x n, g n • x n)` form a closed set missing the diagonal.
-  have hlf : LocallyFinite fun n ↦ ({x n} : Set X) := fun y ↦ by
-    obtain ⟨m, hm⟩ := e.exists_mem_nhds y
-    refine ⟨e m, hm, (finite_lt_nat m).subset ?_⟩
-    rintro n ⟨_, rfl, hn⟩
-    exact not_le.1 fun hmn ↦ hx n (e.subset hmn hn)
   have hclosed : IsClosed (⋃ n, {(x n, g n • x n)} : Set (X × X)) :=
-    ((hlf.preimage_continuous continuous_fst).subset fun n ↦ by
+    (((e.locallyFinite_singleton hx).preimage_continuous continuous_fst).subset fun n ↦ by
       simp).isClosed_iUnion fun n ↦ isClosed_singleton
   let N : Set G := {v | ∀ y, (y, v • y) ∈ (⋃ n, {(x n, g n • x n)} : Set (X × X))ᶜ}
   have hN : N ∈ 𝓝 (1 : G) := hasBasis_nhds_one_fineGroupTopology.mem_of_mem

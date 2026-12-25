@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 public import TauCeti.Geometry.Diffeomorphism.Inversion
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 
-import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Reparam
+import TauCeti.Geometry.Diffeomorphism.Diffeotopy.PathClass
 import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
@@ -279,14 +279,15 @@ theorem timeSlice_mem_compactIsotopyStabilizer {Φ : Diffeotopy J ∞ M} {K : Se
     (hΦ : ∀ t, Φ.timeSlice t ∈ diffeomorphStabilizer σ) (t : unitInterval) :
     Φ.timeSlice t ∈ compactIsotopyStabilizer σ := by
   let ρ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯ := ⟨fun s ↦ s * t, contMDiff_mul_right⟩
-  have hρ (s : unitInterval) : (Φ.reparam ρ).timeSlice s = Φ.timeSlice (s * t) :=
-    Diffeomorph.ext fun x ↦ by
-      rw [Diffeotopy.timeSlice_apply, Diffeotopy.timeSlice_apply,
-        Φ.reparam_apply_of_map_zero (zero_mul t)]
-      rfl
-  refine ⟨Φ.reparam ρ, ⟨K, hK, fun s x hx ↦ ?_⟩, fun s ↦ hρ s ▸ hΦ _, ?_⟩
-  · exact (Φ.reparam_apply_of_map_zero (zero_mul t) (s, x)).trans (hΦK (s * t) hx)
-  · rw [Diffeotopy.final_def, hρ, one_mul]
+  have h₀ : ρ 0 = 0 := zero_mul t
+  have h₁ : ρ 1 = t := one_mul t
+  refine ⟨Φ.reparam ρ, ⟨K, hK, Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.1 <|
+    Diffeotopy.reparam_mem_sliceSubgroup
+      (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.2 hΦK) ρ⟩,
+    Diffeotopy.mem_sliceSubgroup.1 <|
+      Diffeotopy.reparam_mem_sliceSubgroup (Diffeotopy.mem_sliceSubgroup.2 hΦ) ρ, ?_⟩
+  rw [Diffeotopy.final_reparam, h₀, h₁, Diffeotopy.timeSlice_zero]
+  exact Diffeomorph.ext fun _ ↦ rfl
 
 /-- An element of the compactly supported isotopy stabilizer of `σ` is the identity outside a
 compact set. -/

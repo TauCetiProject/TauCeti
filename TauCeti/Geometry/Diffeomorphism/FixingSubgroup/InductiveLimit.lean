@@ -37,20 +37,23 @@ The properties expected of an inductive limit topology hold.
   (`Diffeomorph.t2Space_compactSupportTopology`). Both follow by comparison with the weak
   Whitney group topology on all diffeomorphisms (`Diffeomorph.weakWhitneyGroupTopology`), for which
   the inclusion of `G` is continuous (`Diffeomorph.continuous_compactSupportTopology_subtypeVal`).
-  The inductive limit topology on the group `Diff_K(M)` itself is the weak Whitney topology
+  If all elements of `G` are the identity outside one compact set `K`, the inductive limit topology
+  is the weak Whitney topology
+  (`Diffeomorph.isEmbedding_compactSupportTopology_toContMDiffMap_of_le_fixingSubgroup`); in
+  particular this holds for the group `Diff_K(M)` itself
   (`Diffeomorph.compactSupportTopology_fixingSubgroup_compl`).
 * **Independence of the exhaustion.** The stages of any family of compact sets which is cofinal
   among the compact sets determine the topology
   (`Diffeomorph.continuous_compactSupportTopology_iff_of_cofinal`).
   For compact `M` it is the weak Whitney topology
   (`Diffeomorph.isEmbedding_compactSupportTopology_toContMDiffMap`).
-* **Compact families have common compact support.** Let `M` be σ-compact and let the elements of
-  `G` have compact support. A family of elements of `G` parametrized by a compact space is
-  continuous exactly when it is continuous for the weak Whitney topology *and* all its members are
-  the identity outside one compact set
-  (`Diffeomorph.continuous_compactSupportTopology_iff_exists_isCompact`). In particular the paths in
-  `G` are the weak Whitney paths of common compact support. This is what distinguishes the topology
-  from the weak Whitney topology, for which supports may escape to infinity along a path.
+* **Compact families have common compact support.** Let `M` be σ-compact. A family of compactly
+  supported elements of `G` parametrized by a compact space is continuous exactly when it is
+  continuous for the weak Whitney topology *and* all its members are the identity outside one
+  compact set (`Diffeomorph.continuous_compactSupportTopology_iff_exists_isCompact`). In particular
+  the paths of compactly supported elements of `G` are the weak Whitney paths of common compact
+  support. This is what distinguishes the topology from the weak Whitney topology, for which
+  supports may escape to infinity along a path.
 
 ## Main definitions
 
@@ -191,6 +194,16 @@ theorem continuous_compactSupportTopology_iff_of_cofinal {ι : Type*} {K : ι �
     ((isEmbedding_inclusion_fixingSubgroup (I := I) (n := n) hle).continuous.comp
       continuous_subtypeVal) fun f ↦ f.property)
 
+/-- A family of elements of `G` which are all the identity outside one compact set `K` is continuous
+for the inductive limit topology if it is continuous for the weak Whitney topology. -/
+theorem continuous_compactSupportTopology_of_forall_mem_fixingSubgroup {Y : Type*}
+    {_ : TopologicalSpace Y} {K : Set M} (hK : IsCompact K) {u : Y → G}
+    (hu : ∀ y, (u y : M ≃ₘ^n⟮I, I⟯ M) ∈ fixingSubgroup Kᶜ)
+    (h : Continuous fun y ↦ (u y : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) : Continuous u := by
+  -- The family factors through the stage at `K`.
+  exact (continuous_compactSupportStage G hK).comp (f := fun y ↦ ⟨⟨u y, hu y⟩, (u y).property⟩)
+    ((continuous_fixingSubgroup_iff.2 h).subtype_mk _)
+
 variable [LocallyCompactSpace E] [T2Space M]
 
 variable (G) in
@@ -240,11 +253,20 @@ for the inductive limit topology exactly when it is continuous for the weak Whit
 theorem continuous_compactSupportTopology_iff_of_forall_mem_fixingSubgroup {Y : Type*}
     [TopologicalSpace Y] {K : Set M} (hK : IsCompact K) {u : Y → G}
     (hu : ∀ y, (u y : M ≃ₘ^n⟮I, I⟯ M) ∈ fixingSubgroup Kᶜ) :
-    Continuous u ↔ Continuous fun y ↦ (u y : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap := by
-  refine ⟨fun h ↦ continuous_compactSupportTopology_toContMDiffMap.comp h, fun h ↦ ?_⟩
-  -- The family factors through the stage at `K`.
-  exact (continuous_compactSupportStage G hK).comp (f := fun y ↦ ⟨⟨u y, hu y⟩, (u y).property⟩)
-    ((continuous_fixingSubgroup_iff.2 h).subtype_mk _)
+    Continuous u ↔ Continuous fun y ↦ (u y : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap :=
+  ⟨continuous_compactSupportTopology_toContMDiffMap.comp,
+    continuous_compactSupportTopology_of_forall_mem_fixingSubgroup hK hu⟩
+
+/-- If all elements of `G` are the identity outside one compact set `K`, the inductive limit
+topology is the weak Whitney topology. -/
+theorem isEmbedding_compactSupportTopology_toContMDiffMap_of_le_fixingSubgroup {K : Set M}
+    (hK : IsCompact K) (hG : G ≤ fixingSubgroup Kᶜ) :
+    IsEmbedding fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap := by
+  refine ⟨⟨le_antisymm
+    (continuous_iff_le_induced.1 continuous_compactSupportTopology_toContMDiffMap)
+    (continuous_id_iff_le.1 ?_)⟩, toContMDiffMap_injective.comp Subtype.val_injective⟩
+  exact continuous_compactSupportTopology_of_forall_mem_fixingSubgroup hK (fun f ↦ hG f.property)
+    continuous_induced_dom
 
 /-- On the group `Diff_K(M)` of the diffeomorphisms which are the identity outside a compact set
 `K`, the inductive limit topology is the weak Whitney topology. So the two scoped instances
@@ -253,36 +275,26 @@ it, although not by definition. -/
 theorem compactSupportTopology_fixingSubgroup_compl {K : Set M} (hK : IsCompact K) :
     compactSupportTopology (fixingSubgroup (I := I) (n := n) Kᶜ) =
       fixingSubgroupWeakWhitneyTopology Kᶜ := by
-  refine le_antisymm ?_ (continuous_id_iff_le.1 ?_)
-  · rw [(isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := n) Kᶜ).eq_induced]
-    exact continuous_iff_le_induced.1 continuous_compactSupportTopology_toContMDiffMap
-  · exact (continuous_compactSupportTopology_iff_of_forall_mem_fixingSubgroup hK
-      fun f ↦ f.property).2 (isEmbedding_fixingSubgroup_toContMDiffMap Kᶜ).continuous
+  rw [(isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := n) Kᶜ).eq_induced]
+  exact (isEmbedding_compactSupportTopology_toContMDiffMap_of_le_fixingSubgroup hK
+    le_rfl).eq_induced (tX := _)
 
 variable (G) in
 /-- On a compact manifold the inductive limit topology is the weak Whitney topology. -/
 theorem isEmbedding_compactSupportTopology_toContMDiffMap [CompactSpace M] :
-    IsEmbedding fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap := by
-  -- The stage at `M` is all of `G`.
-  let e := (isEmbedding_compactSupportStage G isCompact_univ).toHomeomorphOfSurjective fun f ↦
-    mem_range_compactSupportStage.2 (by simp)
-  have he : (fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) =
-      (fun f ↦ (f.val.val : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) ∘ e.symm :=
-    funext fun f ↦ congrArg (fun g : G ↦ (g : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap)
-      (e.apply_symm_apply f).symm
-  rw [he]
-  exact ((isEmbedding_fixingSubgroup_toContMDiffMap univᶜ).comp .subtypeVal).comp
-    e.symm.isEmbedding
+    IsEmbedding fun f : G ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap :=
+  isEmbedding_compactSupportTopology_toContMDiffMap_of_le_fixingSubgroup isCompact_univ
+    fun f _ ↦ by simp
 
 /-! ### Compact families -/
 
 /-- **Compact sets for the inductive limit topology have common compact support.** Let `M` be
-σ-compact, and let every element of `G` be the identity outside a compact set. For a subset `C` of
-`G` which is compact for the inductive limit topology, there is a compact set outside which all
-elements of `C` are the identity. -/
+σ-compact, and let `C` be a subset of `G` which is compact for the inductive limit topology. If
+every element of `C` is the identity outside some compact set, then there is one compact set outside
+which all elements of `C` are the identity. -/
 theorem exists_isCompact_forall_mem_fixingSubgroup [SigmaCompactSpace M]
-    (hG : ∀ f ∈ G, ∃ K, IsCompact K ∧ f ∈ fixingSubgroup (I := I) (n := n) Kᶜ)
-    {C : Set G} (hC : IsCompact C) :
+    {C : Set G} (hC : IsCompact C)
+    (hsupp : ∀ f ∈ C, ∃ K, IsCompact K ∧ (f : M ≃ₘ^n⟮I, I⟯ M) ∈ fixingSubgroup Kᶜ) :
     ∃ K, IsCompact K ∧ ∀ f ∈ C, (f : M ≃ₘ^n⟮I, I⟯ M) ∈ fixingSubgroup Kᶜ := by
   have := I.locallyCompactSpace
   have := ChartedSpace.locallyCompactSpace H M
@@ -313,23 +325,25 @@ theorem exists_isCompact_forall_mem_fixingSubgroup [SigmaCompactSpace M]
   -- So `C`, its image under the identity, is compact for the fine topology.
   have hC' : @IsCompact G tf C := by simpa using himage (continuous_id_of_le hle)
   obtain ⟨K, hK, hCK⟩ := TauCeti.MulAction.exists_isCompact_subset_fixingSubgroup hC'
-    fun f _ ↦ by simpa only [hfix] using hG f f.property
+    fun f hf ↦ by simpa only [hfix] using hsupp f hf
   exact ⟨K, hK, fun f hf ↦ (hfix K f).1 (hCK hf)⟩
 
-/-- **Compact families for the inductive limit topology.** Let `M` be σ-compact, and let every
-element of `G` be the identity outside a compact set. A family of elements of `G` parametrized by a
-compact space is continuous for the inductive limit topology exactly when it is continuous for the
-weak Whitney topology and all its members are the identity outside one compact set. With the unit
-interval as the parameter space, this describes the paths in `G`. -/
+/-- **Compact families for the inductive limit topology.** Let `M` be σ-compact. A family of
+elements of `G`, each the identity outside some compact set, which is parametrized by a compact
+space is continuous for the inductive limit topology exactly when it is continuous for the weak
+Whitney topology and all its members are the identity outside one compact set. With the unit
+interval as the parameter space, this describes the paths of compactly supported elements of
+`G`. -/
 theorem continuous_compactSupportTopology_iff_exists_isCompact [SigmaCompactSpace M]
-    (hG : ∀ f ∈ G, ∃ K, IsCompact K ∧ f ∈ fixingSubgroup (I := I) (n := n) Kᶜ)
-    {Y : Type*} [TopologicalSpace Y] [CompactSpace Y] {u : Y → G} :
+    {Y : Type*} [TopologicalSpace Y] [CompactSpace Y] {u : Y → G}
+    (hu : ∀ y, ∃ K, IsCompact K ∧ (u y : M ≃ₘ^n⟮I, I⟯ M) ∈ fixingSubgroup Kᶜ) :
     Continuous u ↔ (∃ K, IsCompact K ∧ ∀ y, (u y : M ≃ₘ^n⟮I, I⟯ M) ∈ fixingSubgroup Kᶜ) ∧
       Continuous fun y ↦ (u y : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap := by
   refine ⟨fun h ↦ ⟨?_, continuous_compactSupportTopology_toContMDiffMap.comp h⟩, ?_⟩
-  · obtain ⟨K, hK, hKu⟩ := exists_isCompact_forall_mem_fixingSubgroup hG (isCompact_range h)
+  · obtain ⟨K, hK, hKu⟩ := exists_isCompact_forall_mem_fixingSubgroup (isCompact_range h)
+      (forall_mem_range.2 hu)
     exact ⟨K, hK, fun y ↦ hKu _ (mem_range_self y)⟩
   · rintro ⟨⟨K, hK, hKu⟩, h⟩
-    exact (continuous_compactSupportTopology_iff_of_forall_mem_fixingSubgroup hK hKu).2 h
+    exact continuous_compactSupportTopology_of_forall_mem_fixingSubgroup hK hKu h
 
 end Diffeomorph

@@ -50,10 +50,9 @@ namespace TauCeti
 
 namespace SmoothForm
 
-variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [LocallyCompactSpace E]
+variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {J : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold J ∞ M] [T2Space M] [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
-  {σ : SmoothForm J M F k}
+  [IsManifold J ∞ M] [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ} {σ : SmoothForm J M F k}
 
 /-- **`Symp_(c,0)` is path connected.** The endpoints of the compactly supported isotopies
 preserving a smooth form `σ` form a path connected group for the inductive limit topology: such an
@@ -66,9 +65,9 @@ theorem pathConnectedSpace_compactIsotopyStabilizer :
     let u : unitInterval → compactIsotopyStabilizer σ := fun t ↦
       ⟨Φ.timeSlice t, timeSlice_mem_compactIsotopyStabilizer hK hΦK hΦ t⟩
     have hu : Continuous u :=
-      (Diffeomorph.continuous_compactSupportTopology_iff_of_forall_mem_fixingSubgroup hK fun t ↦
-        Diffeomorph.mem_fixingSubgroup_of_forall fun x hx ↦ by
-          simpa only [u, Diffeotopy.timeSlice_apply, id_eq] using hΦK t hx).2
+      Diffeomorph.continuous_compactSupportTopology_of_forall_mem_fixingSubgroup hK
+        (fun t ↦ Diffeomorph.mem_fixingSubgroup_of_forall fun x hx ↦ by
+          simpa only [u, Diffeotopy.timeSlice_apply, id_eq] using hΦK t hx)
         (ContMDiff.continuous_manifoldWeakWhitney (I' := 𝓡∂ 1) <| by
           simpa only [u, Diffeomorph.coe_toContMDiffMap, Diffeotopy.timeSlice_apply,
             Prod.mk.eta] using Φ.contMDiff)
@@ -79,13 +78,14 @@ theorem pathConnectedSpace_compactIsotopyStabilizer :
 compactly supported `σ`-preserving isotopies, parametrized by a compact space, is continuous for the
 inductive limit topology exactly when it is continuous for the weak Whitney topology and all its
 members are the identity outside one compact set. -/
-theorem continuous_compactIsotopyStabilizer_iff_exists_isCompact [SigmaCompactSpace M] {Y : Type*}
-    [TopologicalSpace Y] [CompactSpace Y] {u : Y → compactIsotopyStabilizer σ} :
+theorem continuous_compactIsotopyStabilizer_iff_exists_isCompact [LocallyCompactSpace E]
+    [T2Space M] [SigmaCompactSpace M] {Y : Type*} [TopologicalSpace Y] [CompactSpace Y]
+    {u : Y → compactIsotopyStabilizer σ} :
     Continuous u ↔
       (∃ K, IsCompact K ∧ ∀ y, (u y : M ≃ₘ⟮J, J⟯ M) ∈ Diffeomorph.fixingSubgroup Kᶜ) ∧
         Continuous fun y ↦ (u y : M ≃ₘ⟮J, J⟯ M).toContMDiffMap :=
-  Diffeomorph.continuous_compactSupportTopology_iff_exists_isCompact fun _ ↦
-    exists_isCompact_mem_fixingSubgroup_of_mem_compactIsotopyStabilizer
+  Diffeomorph.continuous_compactSupportTopology_iff_exists_isCompact fun y ↦
+    exists_isCompact_mem_fixingSubgroup_of_mem_compactIsotopyStabilizer (u y).property
 
 end SmoothForm
 
