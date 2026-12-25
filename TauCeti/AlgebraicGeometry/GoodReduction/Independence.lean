@@ -151,8 +151,8 @@ be an abelian scheme over `S` with generic fibre `ι : Aη ⟶ A`, and `B` an ab
 with generic fibre `ι' : Bη ⟶ B`, such that `Bη` is the base change of `Aη` along `κ`, through
 `γ`. A closed subscheme `V(J)` of `Aη` has good reduction at `g t` in `A` exactly when its inverse
 image under `γ` has good reduction at `t` in `B`. Applied to `T = Spec 𝒪_{S,s}`, given a map of
-function fields `κ` and the dimension bound, this computes good reduction at `s` over the local
-ring at `s`. -/
+function fields `κ`, the dimension bound and `𝒪_{S,s}` noetherian (a discrete valuation ring or a
+field), this computes good reduction at `s` over the local ring at `s`. -/
 theorem hasGoodReductionAt_comap_iff
     (hS : ∀ s : S, ValuationRing (S.presheaf.stalk s)) (hT : topologicalKrullDim T ≤ 1)
     (A : AbelianScheme S) (B : AbelianScheme T) (g : T ⟶ S)
