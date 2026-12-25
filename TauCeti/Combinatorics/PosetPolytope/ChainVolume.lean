@@ -20,7 +20,7 @@ import TauCeti.Topology.Order.Lattice
 Stanley's transfer map `TauCeti.transfer` subtracts from the value `f x` a function of the values
 of `f` strictly below `x`. For finite `P` it is therefore a triangular shear of `ℝ^P`:
 
-* it is continuous (`TauCeti.continuous_transfer`), and so is its inverse for a finite partial
+* it is continuous (`TauCeti.continuous_posetTransfer`), and so is its inverse for a finite partial
   order (`TauCeti.continuous_inverseTransfer`);
 * on the nonnegative functions that are monotone along a fixed listing of `P`, in particular on
   each sorting cell of the unit cube, it is multiplication by an integer matrix of determinant one
@@ -55,7 +55,7 @@ variable {P : Type*}
 
 /-- The transfer map of a finite type is continuous. -/
 @[fun_prop]
-theorem continuous_transfer [Finite P] [LT P] : Continuous (transfer : (P → ℝ) → P → ℝ) :=
+theorem continuous_posetTransfer [Finite P] [LT P] : Continuous (transfer : (P → ℝ) → P → ℝ) :=
   continuous_pi fun x ↦ by
     simp_rw [transfer_apply, image_eq_range, ← Option.range_elim]
     exact (continuous_apply x).sub (continuous_ciSup_of_finite (Option.forall.2

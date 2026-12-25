@@ -15,6 +15,7 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 import all Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.BigOperators.Group.Finset.Equiv
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -635,12 +636,8 @@ theorem measurePreserving_update_sub {β : Type*} [MeasurableSpace β] [AddGroup
     {i j : ι} (hij : i ≠ j) :
     MeasurePreserving (fun x : ι → β => update x j (x j - x i))
       (Measure.pi fun _ => μ) (Measure.pi fun _ => μ) := by
-  have hneg : Measurable fun y : β ↦ -y := by
-    have : Measurable fun y : β ↦ 0 - y := by fun_prop
-    simpa using this
-  have : MeasurableAdd₂ β := ⟨by
-    have : Measurable fun p : β × β ↦ p.1 - -p.2 := measurable_fst.sub (hneg.comp measurable_snd)
-    simpa using this⟩
+  have : MeasurableAdd₂ β := measurableAdd₂_of_measurableSub₂
+  have hneg : Measurable fun y : β ↦ -y := by simpa using measurable_const_sub (0 : β)
   simpa only [sub_eq_add_neg] using measurePreserving_update_add_of_dependsOn (fun _ : ι ↦ μ) j
     (g := fun x ↦ -x i) (hneg.comp (measurable_pi_apply i))
     fun x y hxy ↦ congrArg Neg.neg (hxy i hij)
