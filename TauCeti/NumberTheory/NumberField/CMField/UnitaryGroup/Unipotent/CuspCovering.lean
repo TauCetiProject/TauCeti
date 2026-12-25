@@ -208,11 +208,9 @@ theorem exists_level_covered_cusp (K : OpenSubgroup (finiteAdelicUnitaryGroup E 
                 γ * u ∈ adelicUnitaryGroup.levelBox s δ J := by
   obtain ⟨M, hM, hMK⟩ :=
     (hasBasis_nhds_one_principalUnitaryLevel_natCast (E := E) (ι := ι)).mem_iff.1 K.mem_nhds_one
-  have hJo := isOpen_principalUnitaryLevel (E := E) (ι := ι) (N := Ideal.span {(M : 𝓞 E)})
-    (by simpa using hM)
-  exact ⟨_, hJo, (isCompact_integralAdelicUnitaryGroup E ι).of_isClosed_subset
-      (Subgroup.isClosed_of_isOpen _ hJo)
-      (principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι _), fun _ hk ↦ hMK hk,
+  have hJ := isUnitaryLevel_principalUnitaryLevel (E := E) (ι := ι)
+    (N := Ideal.span {(M : 𝓞 E)}) (by simpa using hM)
+  exact ⟨_, hJ.isOpen, hJ.isCompact, fun _ hk ↦ hMK hk,
     exists_covered_cusp_of_mul_firstMinimum_lt_one E ι hM⟩
 
 end TauCeti.FramedHermitianSpace

@@ -71,22 +71,6 @@ open adelicUnitaryGroup infiniteAdelicUnitaryGroup
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
-/-- The partial kernel of continuous `k` and `φ`, as a function of its first point, is
-measurable. -/
-theorem measurable_partialKernel [MeasurableSpace (adelicUnitaryGroup E s)]
-    [BorelSpace (adelicUnitaryGroup E s)] {k : infiniteAdelicUnitaryGroup E s → ℂ}
-    (hk : Continuous k) {φ : finiteAdelicUnitaryGroup E ι → ℂ} (hφ : Continuous φ)
-    (Z : Set (unitaryGroupOf V.gram)) (h : adelicUnitaryGroup E s) :
-    Measurable (V.partialKernel k φ Z · h) := by
-  have h_meas (γ : unitaryGroupOf V.gram) :
-      Measurable fun g ↦ V.kernelTerm k φ (Z.indicator 1) g γ h := by
-    simp only [kernelTerm_def]
-    have := continuous_infinitePart (E := E) s
-    have := continuous_finitePart (E := E) s
-    exact Continuous.measurable (by fun_prop)
-  simp only [partialKernel_def]
-  fun_prop
-
 section Form
 
 variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]

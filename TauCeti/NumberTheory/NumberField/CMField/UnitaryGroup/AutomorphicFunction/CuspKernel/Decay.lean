@@ -33,10 +33,11 @@ level. As a consequence, `R(e)F` is a form of type `e` for every automorphic `F`
 along which `e` is integrable.
 
 The proof runs through a cusp: an adelic matrix `a` whose infinite components have totally
-isotropic columns, with its adelic unipotent radical `N = adelicUnipotentRadical s a`. A function
-fixed by `R(e)` is orthogonal to the functions invariant under the real points of `N`
-(`IsIdempotentKernel.integral_mul_comp_mul_left_eq_zero_of_unipotentRadical`), so its mean along
-`N` vanishes, and it is bounded by its oscillation along `N`. If `N` is covered by a discrete
+isotropic columns, with its adelic unipotent radical `N = adelicUnipotentRadical s a`. The kernel
+`e` annihilates the bounded continuous functions invariant under the real points of `N`
+(`IsIdempotentKernel.integral_mul_comp_mul_left_eq_zero_of_unipotentRadical`). The mean along `N`
+of a function fixed by `R(e)` is such a function and is itself fixed by `e`, so it vanishes, and
+the function is bounded by its oscillation along `N`. If `N` is covered by a discrete
 subgroup `Λ` up to the box `levelBox s δ J`, the oscillation of `F` on that box is small: at most
 half of any bound of `F`, which halving improves to `(δ / δ₀) ^ j` times it. The covering of
 `Unipotent/CuspCovering.lean` gives, at every point of large height, such a cusp with `δ ^ n`
