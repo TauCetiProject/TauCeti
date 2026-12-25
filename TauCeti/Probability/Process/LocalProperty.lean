@@ -618,9 +618,7 @@ theorem isStable_ae_isRightContinuous
     {mΩ : MeasurableSpace Ω} [TopologicalSpace E] [Zero E]
     (ℱ : Filtration ι mΩ) (P : Measure Ω) :
     IsStable ℱ (fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) :=
-  isStable_ae_path continuous_const.isRightContinuous fun _ _ _ hf ↦
-    hf.comp_monotone (monotone_id.min monotone_const)
-      (continuous_id.min continuous_const).isRightContinuous
+  isStable_ae_path continuous_const.isRightContinuous fun _ u _ hf ↦ hf.comp_min_const u
 
 end MeasureTheory.Filtration
 

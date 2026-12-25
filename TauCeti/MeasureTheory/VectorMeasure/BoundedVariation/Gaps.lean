@@ -279,9 +279,8 @@ theorem restrict_Ioc_stieltjesMeasure_of_eq_comp_min (hf : BoundedVariationOn f 
     (hg : BoundedVariationOn g univ) (hf_rc : IsRightContinuous f) (h : ∀ x, g x = f (min x c)) :
     hg.stieltjesMeasure.restrict (Ioc a b) = hf.stieltjesMeasure.restrict (Ioc a (min b c)) := by
   have hg_rc : IsRightContinuous g := by
-    rw [show g = f ∘ (min · c) from funext h]
-    exact hf_rc.comp_monotone (monotone_id.min monotone_const)
-      (continuous_id.min continuous_const).isRightContinuous
+    rw [funext h]
+    exact hf_rc.comp_min_const c
   refine VectorMeasure.ext_of_Ioc (fun x y _ ↦ ?_) ?_
   · rw [VectorMeasure.restrict_apply _ measurableSet_Ioc measurableSet_Ioc,
       VectorMeasure.restrict_apply _ measurableSet_Ioc measurableSet_Ioc, Ioc_inter_Ioc,
