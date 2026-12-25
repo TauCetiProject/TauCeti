@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Padics.Complex.PreTilt.Basic
 
-import TauCeti.NumberTheory.Padics.Complex.FixedPoints
-
 /-!
 # Continuity of the Galois action on the tilt of `𝓞_ℂ_[p]`
 

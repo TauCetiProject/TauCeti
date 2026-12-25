@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 
 import TauCeti.FieldTheory.Galois.AxSen
 import TauCeti.NumberTheory.Padics.Complex.Basic
-import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
 # The Ax–Sen–Tate theorem
@@ -59,8 +58,6 @@ conjugates are close to them, hence by elements of `L`.
   for any `ℚ_p`-algebra homomorphism `γ : R →ₐ[ℚ_p] ℂ_p`, the image `γ r` of an element algebraic
   over `ℚ_p` is fixed by `Gal(PadicAlgCl p / ℚ_p)` near `1` (and for an algebraic `ℚ_p`-algebra,
   every `γ r` is fixed along any `comap j (𝓝 1)`).
-* `TauCeti.PadicComplexInt.eventually_smul_sub_mem_span`: for `c ≠ 0`, each element of `𝓞_ℂ_[p]`
-  is fixed modulo `c` by all `σ` near `1`.
 
 ## References
 
@@ -169,25 +166,3 @@ theorem eventually_comap_smul_algHom_apply {Γ R : Type*} [Ring R] [Algebra ℚ_
   (eventually_smul_algHom_apply γ (Algebra.IsAlgebraic.isAlgebraic r)).comap j
 
 end PadicComplex
-
-namespace TauCeti.PadicComplexInt
-
-variable {p : ℕ} [Fact p.Prime]
-
-/-- For `c ≠ 0`, each element `a` of `𝓞_ℂ_[p]` is fixed modulo `c` by all `σ` near `1`: by the
-continuity of the Galois action on `ℂ_p`, `‖σ a - a‖ < ‖c‖` for `σ` near `1`. -/
-theorem eventually_smul_sub_mem_span (a : 𝓞_ℂ_[p]) {c : 𝓞_ℂ_[p]} (hc : c ≠ 0) :
-    ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p), σ • a - a ∈ Ideal.span {c} := by
-  have hc0 : (c : ℂ_[p]) ≠ 0 := fun h ↦ hc (Subtype.ext h)
-  have hcont : Continuous fun σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p ↦ σ • (a : ℂ_[p]) :=
-    continuous_smul.comp (continuous_id.prodMk continuous_const)
-  have hlim := hcont.tendsto' 1 (a : ℂ_[p]) (by simp)
-  filter_upwards [hlim.eventually (Metric.ball_mem_nhds _ (norm_pos_iff.mpr hc0))] with σ hσ
-  rw [← pow_one (Ideal.span {c}),
-    (PadicComplexInt.integers_normedFieldValuation p).mem_span_singleton_pow_iff_norm_le, pow_one,
-    map_sub]
-  simpa only [Algebra.algebraMap_ofSubsemiring_apply, AddSubgroupClass.coe_sub, smul_eq_galoisEquiv,
-    galoisEquiv_apply_coe, dist_eq_norm] using
-    (Metric.mem_ball.mp hσ).le
-
-end TauCeti.PadicComplexInt
