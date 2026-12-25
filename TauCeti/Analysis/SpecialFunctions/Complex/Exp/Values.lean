@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # Values and powers of the complex exponential at rational multiples of `π i`
@@ -53,6 +54,8 @@ Weber's equation and its oscillatory form.
   `exp (a + w exp (∓2 π i / 3))` into `−exp (a − w / 2) cos (√3 w / 2 + 2 π / 3)`.
 * `Complex.exp_two_pi_mul_I_mul_natCast_div_two`: `exp (2 π i (a / 2)) = (-1) ^ a` for natural
   `a`.
+* `Complex.prod_exp_two_pi_mul_I_mul_natCast_div`: the `d`-th roots of unity multiply to
+  `∏_{0 ≤ b < d} exp (2 π i b / d) = (-1) ^ (d - 1)`.
 -/
 
 public section
@@ -260,5 +263,21 @@ theorem exp_two_pi_mul_I_mul_natCast_div_two (a : ℕ) :
   rw [← exp_pi_mul_I, ← exp_natCast_mul]
   congr 1
   ring
+
+/-- **The product of the `d`-th roots of unity**:
+`∏_{0 ≤ b < d} exp (2 π i b / d) = exp (π i (d - 1)) = (-1) ^ (d - 1)`. -/
+theorem prod_exp_two_pi_mul_I_mul_natCast_div (d : ℕ) :
+    ∏ b : Fin d, cexp (2 * π * I * (((b : ℕ) : ℂ) / d)) = (-1) ^ (d - 1) := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · simp
+  have hd' : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hd
+  have h2 : ((∑ i ∈ Finset.range d, i : ℕ) : ℂ) * 2 = d * (d - 1 : ℕ) := by
+    exact_mod_cast Finset.sum_range_id_mul_two d
+  rw [← exp_sum, ← Finset.mul_sum, ← Finset.sum_div, Fin.sum_univ_eq_sum_range (fun i ↦ (i : ℂ)) d,
+    ← exp_two_pi_mul_I_mul_natCast_div_two]
+  push_cast at h2
+  congr 2
+  field_simp
+  linear_combination h2
 
 end Complex

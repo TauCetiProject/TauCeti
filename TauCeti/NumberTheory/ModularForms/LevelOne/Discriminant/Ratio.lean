@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import TauCeti.Analysis.Complex.UpperHalfPlane.FixedDetMatrices
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.MatrixModule
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.NumberTheory.ModularForms.LevelOne.Invariant
 import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 
@@ -68,6 +69,10 @@ of the superlattice `n⁻¹ (ℤ (a τ + b) + ℤ (c τ + d))` of `ℤ τ + ℤ`
 noncomputable def discriminantRatio (A : FixedDetMatrix (Fin 2) ℤ n) (τ : ℍ) : ℂ :=
   n * (Δ ∣[(12 : ℤ)] toGLReal (NeZero.ne (n : ℤ)) A) τ / Δ τ
 
+/-- The defining slash form of the discriminant ratio: `φ_A(τ) = n (Δ ∣[12] A)(τ) / Δ(τ)`. -/
+theorem discriminantRatio_def (A : FixedDetMatrix (Fin 2) ℤ n) (τ : ℍ) :
+    discriminantRatio A τ = n * (Δ ∣[(12 : ℤ)] toGLReal (NeZero.ne (n : ℤ)) A) τ / Δ τ := (rfl)
+
 private theorem det_toGLReal_pos (A : FixedDetMatrix (Fin 2) ℤ n) :
     0 < (toGLReal (NeZero.ne (n : ℤ)) A).det.val := by
   rw [det_toGLReal]
@@ -125,17 +130,14 @@ theorem discriminantRatio_apply_smul (g : SL(2, ℤ)) (A : FixedDetMatrix (Fin 2
   -- action of `SL(2, ℤ)`
   have hΔ (h : SL(2, ℤ)) : Δ ∣[(12 : ℤ)] Matrix.SpecialLinearGroup.mapGL ℝ h = Δ :=
     _root_.ModularForm.discriminant_slash h
-  have hg : Δ τ = denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ (-12 : ℤ) *
-      Δ (Matrix.SpecialLinearGroup.mapGL ℝ g • τ) := by
-    have h := congrFun (hΔ g) τ
-    rw [_root_.ModularForm.slash_apply] at h
-    simpa [σ, Matrix.SpecialLinearGroup.mapGL_coe_matrix, mul_comm] using h.symm
+  have hg : Δ (Matrix.SpecialLinearGroup.mapGL ℝ g • τ) =
+      denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ (12 : ℤ) * Δ τ :=
+    SlashInvariantForm.slash_action_eqn'' CuspForm.discriminant (MonoidHom.mem_range.2 ⟨g, rfl⟩) τ
   have hd := denom_ne_zero (Matrix.SpecialLinearGroup.mapGL ℝ g) τ
-  have hsmul : Matrix.SpecialLinearGroup.mapGL ℝ g • τ = g • τ :=
-    (MulAction.compHom_smul_def _ _ _).symm
+  have hsmul : g • τ = Matrix.SpecialLinearGroup.mapGL ℝ g • τ := ModularGroup.sl_moeb g τ
   rw [discriminantRatio, discriminantRatio, toGLReal_repsRightMul, inv_inv, SlashAction.slash_mul,
     SlashAction.slash_mul, hΔ,
-    _root_.ModularForm.slash_apply _ (Matrix.SpecialLinearGroup.mapGL ℝ g), hg, hsmul]
+    _root_.ModularForm.slash_apply _ (Matrix.SpecialLinearGroup.mapGL ℝ g), hsmul, hg]
   simp [σ]
   field_simp
 
@@ -148,17 +150,6 @@ theorem discriminantRatio_of_smul_eq {A : FixedDetMatrix (Fin 2) ℤ n} {τ : �
     div_pow, div_eq_mul_inv, _root_.zpow_neg, zpow_ofNat]
 
 /-! ### The product over the representatives -/
-
-open scoped Classical in
-/-- Right multiplication by `g⁻¹` permutes the representatives `FixedDetMatrices.reps n`. -/
-private theorem image_repsRightMul_reps (g : SL(2, ℤ)) :
-    (reps (n : ℤ)).toFinset.image (repsRightMul (NeZero.ne (n : ℤ)) g) =
-      (reps (n : ℤ)).toFinset := by
-  refine Finset.eq_of_subset_of_card_le ?_ (Finset.card_image_of_injOn ?_).ge
-  · intro B hB
-    obtain ⟨A, -, rfl⟩ := Finset.mem_image.1 hB
-    exact Set.mem_toFinset.2 (repsRightMul_mem_reps _ g A)
-  · exact (repsRightMul_injOn _ g).mono fun A hA ↦ Set.mem_toFinset.1 hA
 
 /-- The product of the discriminant ratios over the representatives is `SL(2, ℤ)`-invariant. -/
 private theorem prod_discriminantRatio_reps_smul (g : SL(2, ℤ)) (τ : ℍ) :
@@ -220,30 +211,14 @@ private theorem discriminantRatio_eq_of_mem_reps {A : FixedDetMatrix (Fin 2) ℤ
   have h0 := Complex.exp_ne_zero (2 * π * I * τ)
   field_simp
 
-/-- A product over the representatives, as a product over the factor pairs `(a, d)` of `n` and
-the residues `0 ≤ b < d`, through `FixedDetMatrices.repsEquiv`. -/
-private theorem prod_reps_eq {M : Type*} [CommMonoid M] (f : FixedDetMatrix (Fin 2) ℤ n → M) :
-    ∏ A ∈ (reps (n : ℤ)).toFinset, f A =
-      ∏ x : Σ p : ↥(n : ℤ).natAbs.divisorsAntidiagonal, Fin p.val.2,
-        f ((repsEquiv (NeZero.ne (n : ℤ))).symm x) := by
-  rw [Finset.prod_subtype (reps (n : ℤ)).toFinset (fun _ ↦ Set.mem_toFinset) f]
-  exact ((repsEquiv (NeZero.ne (n : ℤ))).symm.prod_comp (fun A : reps (n : ℤ) ↦ f A)).symm
-
-/-- The representative of a factor pair `(a, d)` and a residue `b` is `(a b; 0 d)`. -/
-private theorem val_repsEquiv_symm (x : Σ p : ↥(n : ℤ).natAbs.divisorsAntidiagonal, Fin p.val.2) :
-    ((repsEquiv (NeZero.ne (n : ℤ))).symm x : FixedDetMatrix (Fin 2) ℤ n).val =
-      !![(x.1.val.1 : ℤ), (x.2 : ℕ); 0, (x.1.val.2 : ℤ)] := by
-  rw [coe_repsEquiv_symm_apply, Int.sign_eq_one_of_pos (by exact_mod_cast NeZero.pos n), one_mul]
-
 /-- The sum of `a / d - 1` over the representatives `(a b; 0 d)` vanishes: it is
 `∑_{a d = n} (a - d) = 0`. -/
 private theorem sum_reps_div_sub_one :
     ∑ A ∈ (reps (n : ℤ)).toFinset, ((A.val 0 0 : ℂ) / A.val 1 1 - 1) = 0 := by
-  rw [Finset.sum_subtype (reps (n : ℤ)).toFinset (fun _ ↦ Set.mem_toFinset),
-    ← (repsEquiv (NeZero.ne (n : ℤ))).symm.sum_comp, Fintype.sum_sigma]
-  simp only [val_repsEquiv_symm, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one, Int.cast_natCast,
-    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  rw [sum_toFinset_reps (NeZero.ne (n : ℤ)), Fintype.sum_sigma]
+  simp only [coe_repsEquiv_symm_apply_zero_zero, coe_repsEquiv_symm_apply_one_one,
+    Int.sign_natCast_of_ne_zero (NeZero.ne n), one_mul, Int.cast_natCast, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   have h (x : ↥(n : ℤ).natAbs.divisorsAntidiagonal) :
       ((x.val.2 : ℕ) : ℂ) * ((x.val.1 : ℂ) / x.val.2 - 1) = x.val.1 - x.val.2 := by
     have : (x.val.2 : ℂ) ≠ 0 :=
@@ -254,39 +229,24 @@ private theorem sum_reps_div_sub_one :
     Finset.sum_sub_distrib, Nat.sum_divisorsAntidiagonal (fun a _ ↦ (a : ℂ)),
     Nat.sum_divisorsAntidiagonal' (fun _ d ↦ (d : ℂ)), sub_self]
 
-/-- `∏_{0 ≤ b < d} e^{2 π i b / d} = (-1) ^ (d + 1)` for `d ≠ 0`. -/
-private theorem prod_exp_two_pi_I_div (d : ℕ) (hd : d ≠ 0) :
-    ∏ b : Fin d, cexp (2 * π * I * (((b : ℕ) : ℂ) / d)) = (-1) ^ (d + 1) := by
-  rw [← Complex.exp_sum]
-  have hd' : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hd
-  have hsum : ∑ b : Fin d, 2 * π * I * (((b : ℕ) : ℂ) / d) = ((d - 1 : ℕ) : ℂ) * (π * I) := by
-    rw [← Finset.mul_sum, ← Finset.sum_div, Fin.sum_univ_eq_sum_range (fun i ↦ (i : ℂ)) d]
-    have h2 : ((∑ i ∈ Finset.range d, i : ℕ) : ℂ) * 2 = d * (d - 1 : ℕ) := by
-      exact_mod_cast Finset.sum_range_id_mul_two d
-    rw [Nat.cast_sub (Nat.one_le_iff_ne_zero.2 hd)] at h2 ⊢
-    push_cast at h2 ⊢
-    have hsum' : ∑ i ∈ Finset.range d, (i : ℂ) = d * (d - 1) / 2 := by
-      rw [eq_div_iff two_ne_zero, h2]
-    rw [hsum']
-    field_simp
-  rw [hsum, Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd
-  simp [pow_succ]
-
 /-- The constant of the product formula, read on the factor pairs. -/
 private theorem prod_reps_pow_mul_exp :
     ∏ A ∈ (reps (n : ℤ)).toFinset,
         ((A.val 0 0 : ℂ) ^ 12 * cexp (2 * π * I * ((A.val 0 1 : ℂ) / A.val 1 1))) =
       ∏ x ∈ n.divisorsAntidiagonal, ((-1) ^ (x.2 + 1) * (x.1 : ℂ) ^ (12 * x.2)) := by
-  rw [prod_reps_eq, Fintype.prod_sigma]
-  simp only [val_repsEquiv_symm, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one, Int.cast_natCast]
+  rw [prod_toFinset_reps (NeZero.ne (n : ℤ)), Fintype.prod_sigma]
+  simp only [coe_repsEquiv_symm_apply_zero_zero, coe_repsEquiv_symm_apply_zero_one,
+    coe_repsEquiv_symm_apply_one_one, Int.sign_natCast_of_ne_zero (NeZero.ne n), one_mul,
+    Int.cast_natCast]
   rw [Finset.prod_coe_sort (n : ℤ).natAbs.divisorsAntidiagonal
     (fun x ↦ ∏ b : Fin x.2, ((x.1 : ℂ) ^ 12 * cexp (2 * π * I * (((b : ℕ) : ℂ) / x.2)))),
     Int.natAbs_natCast]
   refine Finset.prod_congr rfl fun x hx ↦ ?_
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_one_of_ne_zero
+    (Nat.right_ne_zero_of_mem_divisorsAntidiagonal hx)
   rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul,
-    prod_exp_two_pi_I_div _ (Nat.right_ne_zero_of_mem_divisorsAntidiagonal hx), mul_comm]
+    prod_exp_two_pi_mul_I_mul_natCast_div, mul_comm, hk, Nat.add_sub_cancel]
+  ring
 
 /-- **The product formula for the discriminant ratios**: over the upper-triangular
 representatives `(a b; 0 d)` of determinant `n`,
@@ -342,18 +302,19 @@ theorem prod_discriminantRatio_reps_prime {p : ℕ} [Fact p.Prime] (τ : ℍ) :
     hp.divisors, Finset.prod_pair hp.one_lt.ne, Nat.div_one, Nat.div_self hp.pos]
   simp
 
-open scoped Classical in
 /-- **The other ratios at a fixed point.** Let `A = (a b; c d)` have prime determinant `p` and fix
-`τ`, and let `α = c τ + d`. The representative `B` of the orbit `SL(2, ℤ) A` has the ratio
+`τ`, and let `α = c τ + d`. The representative `B = g A` of the orbit `SL(2, ℤ) A` has the ratio
 `φ_B = φ_A`, equal to `(p / α) ¹²` at `τ`, and the ratios of the `p` other representatives
 multiply to `(-1) ^ (p + 1) α ¹²` at `τ`. -/
 theorem exists_mem_reps_prod_erase_discriminantRatio_eq {p : ℕ} [Fact p.Prime]
-    {A : FixedDetMatrix (Fin 2) ℤ p} {τ : ℍ} (h : toGLReal (NeZero.ne (p : ℤ)) A • τ = τ) :
-    ∃ B ∈ (reps (p : ℤ)).toFinset, discriminantRatio B = discriminantRatio A ∧
+    [DecidableEq (FixedDetMatrix (Fin 2) ℤ p)] {A : FixedDetMatrix (Fin 2) ℤ p} {τ : ℍ}
+    (h : toGLReal (NeZero.ne (p : ℤ)) A • τ = τ) :
+    ∃ B ∈ (reps (p : ℤ)).toFinset, (∃ g : SL(2, ℤ), g • A = B) ∧
+      discriminantRatio B = discriminantRatio A ∧
       ∏ C ∈ (reps (p : ℤ)).toFinset.erase B, discriminantRatio C τ =
         (-1) ^ (p + 1) * denom (toGLReal (NeZero.ne (p : ℤ)) A) τ ^ 12 := by
   obtain ⟨g, hg⟩ := exists_smul_mem_reps (NeZero.ne (p : ℤ)) A
-  refine ⟨g • A, Set.mem_toFinset.2 hg, discriminantRatio_smul g A, ?_⟩
+  refine ⟨g • A, Set.mem_toFinset.2 hg, ⟨g, rfl⟩, discriminantRatio_smul g A, ?_⟩
   have hB := Finset.prod_erase_mul _ (fun C ↦ discriminantRatio C τ) (Set.mem_toFinset.2 hg)
   rw [prod_discriminantRatio_reps_prime, discriminantRatio_smul,
     discriminantRatio_of_smul_eq h] at hB
