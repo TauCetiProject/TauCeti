@@ -67,6 +67,8 @@ inequality on the cross term.
 * `Matrix.dotProduct_smul_transpose_mul_self_mulVec`: the quadratic form of `a • (Xᵀ * X)`
   is `a` times the sum of squares of the entries of `X *ᵥ v`.
 * `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
+* `Matrix.star_smul_add_smul_dotProduct_mulVec_smul_add_smul`: the four-term expansion of the
+  sesquilinear form `⟨u, v⟩ = star u ⬝ᵥ K *ᵥ v` at `u = a • x + b • y`, `v = a' • x' + b' • y'`.
 * `Matrix.conjTranspose_mul_mul_apply`: an entry of `Aᴴ * M * B` pairs columns of `A` and `B`
   through `M`.
 * `Matrix.conjTranspose_mul_mul_eq_iff_of_unique`: for a single column `X`, the Gram equation
@@ -151,6 +153,15 @@ theorem TauCeti.dotProduct_mem {n α S : Type*} [Fintype n] [Mul α] [AddCommMon
     (hw : ∀ i, w i ∈ s) : v ⬝ᵥ w ∈ s :=
   sum_mem fun i _ ↦ mul_mem (hv i) (hw i)
 
+/-- For a set closed under addition, multiplication and the involution, such as a star-stable
+subring, the sesquilinear form of a matrix with entries in the set takes values in it at vectors
+with coordinates in it. -/
+theorem Matrix.star_dotProduct_mulVec_mem {m n α S : Type*} [Fintype m] [Fintype n]
+    [NonUnitalNonAssocSemiring α] [Star α] [SetLike S α] [AddSubmonoidClass S α] [MulMemClass S α]
+    {s : S} (hs : ∀ x ∈ s, star x ∈ s) {J : Matrix m n α} (hJ : ∀ i j, J i j ∈ s) {v : m → α}
+    {w : n → α} (hv : ∀ i, v i ∈ s) (hw : ∀ i, w i ∈ s) : star v ⬝ᵥ J *ᵥ w ∈ s :=
+  TauCeti.dotProduct_mem (fun i ↦ hs _ (hv i)) fun i ↦ TauCeti.dotProduct_mem (hJ i) hw
+
 /-- **Scaling by a matrix and by its transpose transforms the dot product.** If `A` sends `x` to
 `a • x'` and `Aᵀ` sends `y'` to `b • y`, then `a * (x' ⬝ᵥ y') = b * (x ⬝ᵥ y)`. For the
 character-lattice matrix of a special isogeny, with `x = α_i`, `x' = α_{σ i}`, `y' = α_{σ j}^∨`,
@@ -181,6 +192,20 @@ theorem Matrix.star_smul_dotProduct_smul {n R : Type*} [Fintype n] [NonUnitalCom
     star (c • x) ⬝ᵥ (c • y) = c * star c * (star x ⬝ᵥ y) := by
   simp only [dotProduct, Finset.mul_sum, Pi.star_apply, Pi.smul_apply, smul_eq_mul, star_mul']
   exact Finset.sum_congr rfl fun i _ ↦ by ac_rfl
+
+/-- **Expansion of a sesquilinear form at linear combinations of two vectors**: for
+`⟨u, v⟩ = star u ⬝ᵥ K *ᵥ v`, the value `⟨a • x + b • y, a' • x' + b' • y'⟩` is the sum of
+`star a * a' * ⟨x, x'⟩`, `star a * b' * ⟨x, y'⟩`, `star b * a' * ⟨y, x'⟩` and
+`star b * b' * ⟨y, y'⟩`. -/
+theorem Matrix.star_smul_add_smul_dotProduct_mulVec_smul_add_smul {m n R : Type*} [Fintype m]
+    [Fintype n] [CommSemiring R] [StarRing R] (K : Matrix m n R) (a b a' b' : R) (x y : m → R)
+    (x' y' : n → R) :
+    star (a • x + b • y) ⬝ᵥ K *ᵥ (a' • x' + b' • y') =
+      star a * a' * (star x ⬝ᵥ K *ᵥ x') + star a * b' * (star x ⬝ᵥ K *ᵥ y') +
+      star b * a' * (star y ⬝ᵥ K *ᵥ x') + star b * b' * (star y ⬝ᵥ K *ᵥ y') := by
+  simp only [star_add, star_smul, add_dotProduct, smul_dotProduct, mulVec_add, mulVec_smul,
+    dotProduct_add, dotProduct_smul, smul_eq_mul]
+  ring
 
 /-- An entry of `Aᴴ * M * B` pairs the corresponding columns of `A` and `B` through `M`. -/
 theorem Matrix.conjTranspose_mul_mul_apply {k l m n R : Type*} [Fintype k] [Fintype l]

@@ -42,7 +42,7 @@ subcomodule is stable under the action of every base-valued special orthogonal m
 * J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
 
 The construction follows the corestriction and point-action interface of
-`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule`.
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule`.
 -/
 
 public section

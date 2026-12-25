@@ -17,6 +17,9 @@ scalar twist for equal-characteristic isocrystals and their difference equations
 `k` it and its inverse preserve the `X`-adic valuation
 (`TauCeti.LaurentSeries.valuation_coefficientFrobenius`,
 `TauCeti.LaurentSeries.valuation_coefficientFrobenius_symm`).
+
+It restricts to `k⟦X⟧` (`TauCeti.LaurentSeries.coefficientFrobenius_algebraMap`), where it lifts the
+`p^f`-power map of the residue field (`PowerSeries.residue_map_iterateFrobenius`).
 -/
 
 public section
@@ -101,6 +104,12 @@ theorem coefficientFrobenius_single (f : ℕ) (j : ℤ) (a : k) :
 theorem coefficientFrobenius_coe (f : ℕ) (x : k⟦X⟧) :
     coefficientFrobenius p f (x : k⸨X⸩) = (PowerSeries.map (iterateFrobenius k p f) x : k⸨X⸩) := by
   rw [coe_coefficientFrobenius, mapRingHom_apply, map_ofPowerSeries]
+
+/-- Coefficient Frobenius restricts to coefficientwise Frobenius along `k⟦X⟧ → k((X))`. -/
+theorem coefficientFrobenius_algebraMap (f : ℕ) (x : k⟦X⟧) :
+    coefficientFrobenius p f (algebraMap k⟦X⟧ k⸨X⸩ x) =
+      algebraMap k⟦X⟧ k⸨X⸩ (PowerSeries.map (iterateFrobenius k p f) x) := by
+  simpa only [LaurentSeries.coe_algebraMap] using coefficientFrobenius_coe p f x
 
 /-- The zeroth coefficient Frobenius is the identity. -/
 @[simp]

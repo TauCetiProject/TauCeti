@@ -17,6 +17,7 @@ public import Mathlib.RingTheory.Binomial
 import Mathlib.RingTheory.Polynomial.ScaleRoots
 public import TauCeti.Analysis.Polynomial.L1Norm
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.Nat.Choose.Bounds
@@ -102,6 +103,9 @@ Read at a single prime `p`, the denominator bound with `L = lcm(1, …, k)` says
   ultrametric seminormed ring with `‖1‖ = 1`: if `‖∑_l d_l ∏ i, Δ(w_{l i}; τ i)‖ ≤ ε` for
   `∑ i, τ i ≤ N` and `‖ℓ i‖ ≤ ϑ`, the system with the factors `(∑ i, w_{l i} ℓ i) ^ v` is bounded
   by `ϑ ^ v ε` for `∑ i, τ i + v ≤ N`.
+* `TauCeti.sum_algebraMap_prod_aeval_multichoose_mul_eq_zero_of_mul_add`: the vanishing of
+  `∑_l d_l ∏ i, Δ(a w_{l i} + c i; τ i)` for all `∑ i, τ i ≤ N`, with `a ≠ 0`, implies that of
+  `∑_l d_l ∏ i, Δ(w_{l i}; τ i)`.
 * `TauCeti.l1Norm_taylor_multichoose_X_add_one_le`: the coefficient length of `Δ(X + x; k)` is
   at most `(n + k + 1 choose k)` when `|x| ≤ n`.
 * `TauCeti.abs_eval_hasseDeriv_multichoose_X_add_one_pow_le`: the size bound.
@@ -382,8 +386,7 @@ theorem isUnit_leadingCoeff_bakerDeltaSequence (K : Type*) [Field K] [CharZero K
 
 section Transfer
 
-variable {F K : Type*} [Field F] [CharZero F] [CommRing K] [Algebra F K] {ι κ : Type*}
-  [Fintype ι]
+variable {F : Type*} [Field F] [CharZero F] {ι κ : Type*} [Fintype ι]
 
 /-- The value at `w` of the product `∏ i, Δ(q X i; τ i)` of Baker's binomial polynomials in
 separate variables is `∏ i, Δ(q w i; τ i)`. -/
@@ -407,6 +410,10 @@ theorem prod_aeval_X_bakerDeltaSequence_mem_restrictTotalDegree {q : ℤ} (hq : 
   exact Submodule.subset_span ⟨Finsupp.equivFunOnFinite.symm τ, by simp [Finsupp.degree_eq_sum],
     by simp⟩
 
+section Semiring
+
+variable {K : Type*} [Semiring K] [Algebra F K]
+
 /-- If `∑_l d_l ∏ i, Δ(w_{l i}; τ i)` vanishes for every `τ` of degree at most `N`, then
 `∑_l d_l R(w_l)` vanishes for every polynomial `R` of total degree at most `N`. -/
 private theorem sum_algebraMap_eval_mul_eq_zero {s : Finset κ} {w : κ → ι → F} {d : κ → K}
@@ -429,6 +436,47 @@ private theorem sum_algebraMap_eval_mul_eq_zero {s : Finset κ} {w : κ → ι �
     exact h τ (by simpa [Finsupp.degree_eq_sum] using hτ)
   rw [← hev]
   exact key hR
+
+/-- **Changing the arguments of Baker's binomial polynomials by an affine map.** Let `F` be a
+field of characteristic zero, `K` an `F`-algebra, `a ∈ F` nonzero and `c ∈ F ^ ι`. If
+
+`∑_l d_l ∏ i, Δ(a w_{l i} + c i; τ i) = 0`
+
+for every `τ` with `∑ i, τ i ≤ N`, then also `∑_l d_l ∏ i, Δ(w_{l i}; τ i) = 0` for every such
+`τ`: the polynomial `∏ i, Δ((X i - c i) / a; τ i)` has total degree at most `N`, and its value at
+`a w_l + c` is `∏ i, Δ(w_{l i}; τ i)`. In Yu's method this passes the vanishing of the auxiliary
+system through the refinement `λ = λ* + q λ'` of the exponents, where the arguments
+`b_n λ_i - b_i λ_n` become `q (b_n λ'_i - b_i λ'_n) + (b_n λ*_i - b_i λ*_n)`. -/
+theorem sum_algebraMap_prod_aeval_multichoose_mul_eq_zero_of_mul_add {s : Finset κ}
+    {w : κ → ι → F} {d : κ → K} {N : ℕ} {a : F} (ha : a ≠ 0) (c : ι → F)
+    (h : ∀ τ : ι → ℕ, ∑ i, τ i ≤ N → ∑ l ∈ s, algebraMap F K
+      (∏ i, aeval (a * w l i + c i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) * d l = 0)
+    {τ : ι → ℕ} (hτ : ∑ i, τ i ≤ N) :
+    ∑ l ∈ s, algebraMap F K (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) *
+      d l = 0 := by
+  classical
+  let g : ι → MvPolynomial ι F := fun i ↦
+    MvPolynomial.C a⁻¹ * (MvPolynomial.X i - MvPolynomial.C (c i))
+  have hg (i : ι) : (g i).totalDegree ≤ 1 :=
+    (MvPolynomial.totalDegree_mul _ _).trans <| by
+      rw [MvPolynomial.totalDegree_C, zero_add]
+      exact (MvPolynomial.totalDegree_sub_C_le _ _).trans (MvPolynomial.totalDegree_X i).le
+  have hR := MvPolynomial.restrictTotalDegree_mono ι F hτ <|
+    MvPolynomial.aeval_mem_restrictTotalDegree _ (fun i _ ↦ hg i)
+      (prod_aeval_X_bakerDeltaSequence_mem_restrictTotalDegree (F := F) one_ne_zero τ)
+  have h' := sum_algebraMap_eval_mul_eq_zero (w := fun l i ↦ a * w l i + c i) h hR
+  refine (sum_congr rfl fun l _ ↦ ?_).trans h'
+  have hw : (fun i ↦ MvPolynomial.eval (fun i ↦ a * w l i + c i) (g i)) = w l := funext fun i ↦ by
+    simp [g, inv_mul_cancel_left₀ ha]
+  rw [← MvPolynomial.aeval_eq_eval, MvPolynomial.comp_aeval_apply, MvPolynomial.aeval_eq_eval,
+    MvPolynomial.aeval_eq_eval, hw, eval_prod_aeval_X_bakerDeltaSequence]
+  simp
+
+end Semiring
+
+section CommRing
+
+variable {K : Type*} [CommRing K] [Algebra F K]
 
 /-- **Transfer of vanishing to the derivative system.** Let `F` be a field of characteristic zero
 and `K` an `F`-algebra, and for points `w_l ∈ F ^ ι` and `ℓ ∈ K ^ ι` put
@@ -481,6 +529,8 @@ theorem sum_algebraMap_prod_aeval_multichoose_mul_pow_mul_eq_zero {s : Finset κ
     (prod_aeval_X_bakerDeltaSequence_mem_restrictTotalDegree (F := F) one_ne_zero τ)
   have h := hpow v _ (by grw [hdeg]; exact hτv)
   simpa only [eval_prod_aeval_X_bakerDeltaSequence, Int.cast_one, one_mul] using h
+
+end CommRing
 
 end Transfer
 

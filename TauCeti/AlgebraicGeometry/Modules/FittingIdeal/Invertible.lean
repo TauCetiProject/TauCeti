@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Cokernel
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Image
 
 /-!
@@ -87,5 +88,14 @@ theorem imageIdealSheaf_twistedToUnit {X : Scheme.{u}} (L₁ L₂ : InvertibleSh
   rw [Scheme.Modules.Hom.imageIdealSheaf_eq_fittingIdeal_cokernel]
   exact (Scheme.Modules.fittingIdeal_congr _ (cokernelTwistedToUnitIso L₁ L₂ φ) 0).trans
     (Scheme.Modules.fittingIdeal_tensor_of_isInvertible (cokernel φ) (dual L₂).obj 0)
+
+/-- The zero ideal of a map of line bundles is invariant under isomorphisms of the map. -/
+theorem imageIdealSheaf_twistedToUnit_congr {Y : Scheme.{u}}
+    (A B A' B' : InvertibleSheaf Y) (a : A.obj ⟶ B.obj) (a' : A'.obj ⟶ B'.obj)
+    (s : A.obj ≅ A'.obj) (t : B.obj ≅ B'.obj) (h : a ≫ t.hom = s.hom ≫ a') :
+    (InvertibleSheaf.twistedToUnit A B a).imageIdealSheaf =
+      (InvertibleSheaf.twistedToUnit A' B' a').imageIdealSheaf := by
+  rw [InvertibleSheaf.imageIdealSheaf_twistedToUnit, InvertibleSheaf.imageIdealSheaf_twistedToUnit]
+  exact Scheme.Modules.fittingIdeal_cokernel_congr s t h 0
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import TauCeti.Analysis.InnerProductSpace.Isometry
 
 /-!
-# The real part of a complex inner product as a real-bilinear map
+# The real part of an inner product
 
 On a complex inner product space, the real part `Re ⟪x, y⟫` of the inner product is the real inner
 product of the underlying real inner product space (`InnerProductSpace.rclikeToReal`). This file
