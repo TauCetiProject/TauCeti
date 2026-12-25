@@ -164,6 +164,9 @@ theorem isNonsingularPairing_add_iff {b : BinaryBicone K₁ K₂} (hb : b.IsBili
   have h : J.pairingHomologyEquiv _ _ n ((homologyMap (J.pairingComplexMap b.fst b'.fst) n).hom c₁ +
       (homologyMap (J.pairingComplexMap b.snd b'.snd) n).hom c₂) =
         e.hom ≫ biprod.map f₁ f₂ ≫ e'.inv := by
+    rw [map_add, pairingHomologyEquiv_homologyMap_pairingComplexMap,
+      pairingHomologyEquiv_homologyMap_pairingComplexMap]
+    -- What remains is the expression of a map of biproducts as a sum over the two summands.
     simp [biprod.map_eq, e, e', f₁, f₂, F, F']
   rw [isNonsingularPairing_iff, isNonsingularPairing_iff, isNonsingularPairing_iff, h]
   exact key
@@ -340,7 +343,7 @@ theorem isPoincare_homologyπ_iff_bijective_zero (hK : ∀ i, i ≠ 0 → IsZero
   · have := ModuleCat.subsingleton_of_isZero (hK p hp)
     have := ModuleCat.subsingleton_of_isZero (hK q (by omega))
     have : Subsingleton (J.FormDual (K.X q)) := .of_zeroHomClass
-    exact ⟨Function.injective_of_subsingleton _, fun y ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+    exact Function.bijective_of_subsingleton' _
 
 /-! ### Symmetric Poincaré complexes -/
 
@@ -455,6 +458,12 @@ theorem orthogonalSum_form : (X.orthogonalSum Y).form =
       (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap biprod.inr)) n).hom Y.form :=
   rfl
 
+/-- The homotopy class of the duality map `DC ⟶ DDC⟦-n⟧` of a symmetric Poincaré complex `C` is an
+isomorphism in the homotopy category. -/
+instance isIso_pairingHomologyEquiv_form :
+    IsIso (J.pairingHomologyEquiv _ _ n (J.symmetricPairingHomologyForget _ n X.form)) :=
+  (isNonsingularPairing_iff _).1 ((isPoincare_iff _).1 X.isPoincare)
+
 /-- **Poincaré duality.** If the second action of `J` identifies `R` with `End_R(M)`, for instance
 if `J` is invertible, a symmetric Poincaré complex `C` of dimension `n` has a duality isomorphism
 `DC ≅ C⟦-n⟧` in the homotopy category. It is the inverse of the bidual map after the duality map
@@ -465,8 +474,6 @@ def dualityIso (h : Function.Bijective J.secondAction) :
       (HomotopyCategory.quotient _ _).obj
         ((X.complex.restriction embeddingUpIntDownInt)⟦-(n : ℤ)⟧) :=
   have := J.isIso_formDualComplexEval (K := X.complex) h
-  have : IsIso (J.pairingHomologyEquiv _ _ n (J.symmetricPairingHomologyForget _ n X.form)) :=
-    X.isPoincare
   have : IsIso ((HomotopyCategory.quotient _ _).map
       ((restrictionMap (J.formDualComplexEval X.complex) embeddingUpIntDownInt)⟦-(n : ℤ)⟧')) := by
     rw [← Embedding.restrictionFunctor_map]
@@ -482,8 +489,6 @@ theorem dualityIso_hom_comp (h : Function.Bijective J.secondAction) :
     (X.dualityIso h).hom ≫ (HomotopyCategory.quotient _ _).map
         ((restrictionMap (J.formDualComplexEval X.complex) embeddingUpIntDownInt)⟦-(n : ℤ)⟧') =
       J.pairingHomologyEquiv _ _ n (J.symmetricPairingHomologyForget _ n X.form) := by
-  have : IsIso (J.pairingHomologyEquiv _ _ n (J.symmetricPairingHomologyForget _ n X.form)) :=
-    X.isPoincare
   rw [dualityIso, Iso.trans_hom, Iso.symm_hom, asIso_inv, Category.assoc, IsIso.inv_hom_id,
     Category.comp_id]
   exact asIso_hom _

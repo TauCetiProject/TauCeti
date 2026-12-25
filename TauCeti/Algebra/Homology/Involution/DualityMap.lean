@@ -139,6 +139,7 @@ def pairingComplexIso : J.pairingComplex K L ≅
         embeddingDownIntUpInt :=
   Hom.isoOfComponents (fun n ↦ (J.pairingCochain K L n).toAddCommGrpIso) fun n m hnm ↦ by
     ext f
+    -- The differential of the regraded Hom complex is `δ (-n) (-m)` by definition.
     exact δ_pairingCochain hnm f
 
 /-- The components of the isomorphism `pairingComplexIso` send a pairing to its cochain. -/
@@ -163,6 +164,12 @@ private def pairingCocycle (n : ℤ) : (J.pairingComplex K L).cycles n →+
   map_zero' := by ext; simp
   map_add' _ _ := by ext; simp
 
+/-- The cochain underlying `pairingCocycle` is the cochain of the pairing. -/
+private lemma coe_pairingCocycle {n : ℤ} (z : (J.pairingComplex K L).cycles n) :
+    (pairingCocycle n z : Cochain _ _ _) =
+      J.pairingCochain K L n (((J.pairingComplex K L).iCycles n).hom z) :=
+  rfl
+
 variable (J K L) in
 /-- The **duality map** `K ⟶ DL⟦-n⟧` of a cycle of degree `n` in the complex of pairings of `K` with
 `L`, sending `x` of degree `p` to the functional `y ↦ f (x, y)` on `L_(-p-n)`. Both complexes are
@@ -179,9 +186,9 @@ theorem dualityMap_f {n : ℤ} (z : (J.pairingComplex K L).cycles n) (p : ℤ) :
     (J.dualityMap K L n z).f p =
       ModuleCat.ofHom (((J.pairingComplex K L).iCycles n).hom z (-p) (-(-(p + -n)))
         ⟨by omega⟩) := by
-  dsimp only [dualityMap, AddMonoidHom.comp_apply]
-  refine (Cochain.rightShift_v _ (-n) 0 (by omega) p p (by omega) (p + -n) rfl).trans ?_
-  refine (congrArg (· ≫ _) (pairingCochain_v _ p (p + -n) rfl)).trans ?_
+  rw [dualityMap, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    Cocycle.equivHomShift_symm_apply, Cocycle.homOf_f, Cocycle.rightShift_coe,
+    Cochain.rightShift_v _ _ _ _ _ _ _ (p + -n) rfl, coe_pairingCocycle, pairingCochain_v]
   simp [shiftFunctorObjXIso]
 
 variable (J K L) in
@@ -207,8 +214,8 @@ theorem pairingHomologyEquiv_homologyπ {n : ℤ} (z : (J.pairingComplex K L).cy
   let w := (H.restrictionDownIntUpIntCyclesIso n (-n) (by omega)).hom.hom ((cyclesMap E n).hom z)
   have hw : (H.iCycles (-n)).hom w = (pairingCocycle n z : Cochain _ _ _) := by
     simp only [w, H, E, ← AddCommGrpCat.comp_apply, Category.assoc, cyclesMap_i_assoc,
-      restrictionDownIntUpIntCyclesIso_hom_iCycles, pairingComplexIso_hom_f]
-    rfl -- by definition, `pairingCocycle n z` is the cochain of the pairing underlying `z`
+      restrictionDownIntUpIntCyclesIso_hom_iCycles, pairingComplexIso_hom_f, coe_pairingCocycle]
+    rfl -- the regrading isomorphism of the terms is the identity by definition
   have hc : (H.restrictionDownIntUpIntHomologyIso n (-n) (by omega)).hom.hom
       ((homologyMap E n).hom (((J.pairingComplex K L).homologyπ n).hom z)) =
         (H.homologyπ (-n)).hom w := by
@@ -217,8 +224,8 @@ theorem pairingHomologyEquiv_homologyπ {n : ℤ} (z : (J.pairingComplex K L).cy
   simp only [pairingHomologyEquiv, AddEquiv.trans_apply, Iso.addCommGroupIsoToAddEquiv_apply,
     Iso.trans_hom, homologyMapIso_hom, AddCommGrpCat.comp_apply]
   rw [hc, homologyAddEquiv_homologyπ w _ hw, CohomologyClass.homAddEquiv_apply,
-    CohomologyClass.toHom_mk, dualityMap, AddMonoidHom.comp_apply]
-  rfl -- the coercion of `Cocycle.equivHomShift.symm` to an additive map does not change its values
+    CohomologyClass.toHom_mk, dualityMap, AddMonoidHom.comp_apply,
+    AddEquiv.coe_toAddMonoidHom]
 
 /-- **Naturality of the duality map.** The duality map of the pullback of a pairing along
 `φ : K' ⟶ K` and `ψ : L' ⟶ L` is the composite of `φ`, the duality map and the dual of `ψ`. -/
