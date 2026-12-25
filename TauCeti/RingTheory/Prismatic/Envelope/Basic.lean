@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DeltaRing.CompleteEnvelope
 public import TauCeti.RingTheory.Prismatic.Hom
 public import TauCeti.RingTheory.Prismatic.Orientation
+import TauCeti.Algebra.Algebra.ULift
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Prismatic.ULift
 
@@ -112,15 +113,14 @@ theorem of_max {B : Type u} {C : Type v} [CommRing B] [CommRing C] [DeltaRing p 
   map_le := h.map_le
   existsUnique {T} _ _ R f hf hfJ := by
     have hup : IsDeltaMap p (algebraMap T (ULift.{w'} T)) := isDeltaMap_algebraMap_uLift
-    have hid : ((ULift.ringEquiv : ULift.{w'} T ≃+* T) : ULift.{w'} T →+* T).comp
-        (algebraMap T (ULift.{w'} T)) = RingHom.id T := RingHom.ext fun _ ↦ rfl
     obtain ⟨g, ⟨hg, hgf⟩, huniq⟩ := h.existsUnique (Prism.ulift.{w'} R) (hup.comp hf) (by
       rw [← Ideal.map_map, ulift_ideal]
       exact Ideal.map_mono hfJ)
     refine ⟨_, ⟨isDeltaMap_uLift_ringEquiv.comp hg, ?_⟩, fun g' ⟨hg', hgf'⟩ ↦ ?_⟩
-    · rw [RingHom.comp_assoc, hgf, ← RingHom.comp_assoc, hid, RingHom.id_comp]
-    · rw [← huniq _ ⟨hup.comp hg', by rw [RingHom.comp_assoc, hgf']⟩, ← RingHom.comp_assoc, hid,
-        RingHom.id_comp]
+    · rw [RingHom.comp_assoc, hgf, ← RingHom.comp_assoc, ULift.ringEquiv_comp_algebraMap,
+        Algebra.algebraMap_self, RingHom.id_comp]
+    · rw [← huniq _ ⟨hup.comp hg', by rw [RingHom.comp_assoc, hgf']⟩, ← RingHom.comp_assoc,
+        ULift.ringEquiv_comp_algebraMap, Algebra.algebraMap_self, RingHom.id_comp]
 
 section Lift
 
