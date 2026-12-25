@@ -7,13 +7,16 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Uniform
 public import TauCeti.Geometry.Euclidean.Voronoi.Tessellation
+import TauCeti.Analysis.Convex.Hull
 
 /-!
 # The Voronoi cells of the integers
 
 The integers form a closed discrete subset of `ℝ`, and the Voronoi cell of `n` is the interval
 `[n - 1/2, n + 1/2]`. These cells form a locally finite family, and the cells of `n` and `n + 1`
-meet in the midpoint `n + 1/2`, an exposed face of the cell of `n`.
+meet in the midpoint `n + 1/2`, an exposed face of the cell of `n`. Since the convex hull of the
+integers is `ℝ` (`TauCeti.convexHull_range_intCast`), the cells form a tessellation of `ℝ`, an
+instance of `TauCeti.isTessellation_voronoiTess`.
 
 ## References
 
@@ -68,5 +71,11 @@ theorem voronoiCellSet_inter_range_intCast (n : ℤ) :
       show (n : ℝ) + 1 - 1 / 2 = n + 1 / 2 by ring]
     exact Icc_inter_Icc_eq_singleton (by linarith) (by linarith)
   refine ⟨he, he ▸ isExposed_voronoiCellSet_inter (mem_range_self n) (mem_range_self (n + 1))⟩
+
+/-- The Voronoi cells `[n - 1/2, n + 1/2]` of the integers form a tessellation of `ℝ`. -/
+theorem isTessellation_voronoiTess_range_intCast :
+    IsTessellation (voronoiTess (range ((↑) : ℤ → ℝ))) :=
+  isTessellation_voronoiTess Real.isClosedEmbedding_intCast.isInducing.isDiscrete_range
+    Real.isClosed_range_intCast convexHull_range_intCast
 
 end TauCeti.Examples.VoronoiIntegers

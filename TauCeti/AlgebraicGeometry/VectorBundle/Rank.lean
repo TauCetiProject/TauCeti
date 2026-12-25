@@ -38,6 +38,9 @@ components.
   `FiniteLocallyFreeSheaf.rank_pullback_apply` and `FiniteLocallyFreeSheaf.rank_pullback`: the
   rank is invariant under isomorphism, is `|I|` for the free sheaf on `I`, and is preserved by
   pullback;
+* `AlgebraicGeometry.Scheme.Modules.rank_pullback_preimage_apply` and
+  `AlgebraicGeometry.Scheme.Modules.rank_pullback_preimage`: the rank of `g^* F` over `g⁻¹(U)`, for
+  a sheaf `F` that is finite locally free over an open `U`;
 * `FiniteLocallyFreeSheaf.forall_rank_eq_iff_forall_pullback_of_jointlySurjective`: a prescribed
   rank can be checked on a jointly surjective family;
 * `FiniteLocallyFreeSheaf.isZero_obj_iff_forall_rank_eq_zero`: the finite locally free sheaves
@@ -216,6 +219,33 @@ theorem rank_mk_pullback_obj_apply {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLoc
     rank ⟨_, h⟩ x = E.rank (f x) := by
   rw [rank_eq_of_iso (E := ⟨_, h⟩) (F := (pullback f).obj E) (eqToIso (pullback_obj_obj f E).symm),
     rank_pullback_apply]
+
+/-- If `F` is finite locally free over an open `U`, then the rank of `g^* F` at a point of `g⁻¹(U)`
+is the rank of `F` at its image in `U`. The left-hand side does not determine `hF`, so `simp` needs
+it as an argument: `simp [hF]`. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Modules.rank_pullback_preimage_apply {X' : Scheme.{u}}
+    (g : X' ⟶ X) (F : X.Modules) (U : X.Opens)
+    (hF : Scheme.Modules.isFiniteLocallyFree U ((Scheme.Modules.pullback U.ι).obj F))
+    (x : (g ⁻¹ᵁ U).toScheme) :
+    rank ⟨(Scheme.Modules.pullback (g ⁻¹ᵁ U).ι).obj ((Scheme.Modules.pullback g).obj F),
+        Scheme.Modules.isFiniteLocallyFree_pullback_preimage g F U hF⟩ x =
+      rank ⟨(Scheme.Modules.pullback U.ι).obj F, hF⟩ ((g ∣_ U) x) := by
+  rw [← rank_eq_of_iso
+      (E := ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback (g ∣_ U) hF⟩)
+      (F := ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback_preimage g F U hF⟩)
+      ((Scheme.Modules.pullbackCompIsoOfCommSq ⟨morphismRestrict_ι g U⟩).app F),
+    rank_mk_pullback_obj_apply (g ∣_ U) ⟨_, hF⟩]
+
+/-- If `F` is finite locally free of constant rank `r` over an open `U`, then so is `g^* F` over
+`g⁻¹(U)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.rank_pullback_preimage {X' : Scheme.{u}}
+    (g : X' ⟶ X) (F : X.Modules) (r : ℕ) (U : X.Opens)
+    (hF : Scheme.Modules.isFiniteLocallyFree U ((Scheme.Modules.pullback U.ι).obj F))
+    (hr : ∀ x, rank ⟨(Scheme.Modules.pullback U.ι).obj F, hF⟩ x = r) (x : (g ⁻¹ᵁ U).toScheme) :
+    rank ⟨(Scheme.Modules.pullback (g ⁻¹ᵁ U).ι).obj ((Scheme.Modules.pullback g).obj F),
+      Scheme.Modules.isFiniteLocallyFree_pullback_preimage g F U hF⟩ x = r := by
+  simp [hF, hr]
 
 /-- The rank of the pullback of a finite locally free sheaf `E` along `f : X ⟶ Y` is the rank of
 `E` composed with `f`. -/

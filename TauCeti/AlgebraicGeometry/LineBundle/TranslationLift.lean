@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
-public import TauCeti.AlgebraicGeometry.LineBundle.PairingKernel
+public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Kernel
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import TauCeti.LinearAlgebra.LinearMap.TransferProduct
 
 /-!

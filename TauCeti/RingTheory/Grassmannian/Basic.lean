@@ -98,6 +98,8 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
 * `IsBaseChange.grassmannianEquiv_map`: so is `IsBaseChange.grassmannianEquiv`, and
   `Module.Grassmannian.baseChangeEquiv_eq_grassmannianEquiv`: `baseChangeEquiv` is its case for
   the base change `m ↦ 1 ⊗ m`.
+* `IsBaseChange.grassmannianCongr_grassmannianEquiv`: `IsBaseChange.grassmannianEquiv` commutes
+  with transport along compatible linear equivalences of the modules and of their base changes.
 * `Module.Grassmannian.baseChangeEquiv_grassmannianCongr`: `baseChangeEquiv` commutes with
   transport along a linear equivalence.
 * `IsBaseChange.grassmannianEquiv_grassmannianEquiv`: `IsBaseChange.grassmannianEquiv` along two
@@ -525,6 +527,26 @@ theorem _root_.IsBaseChange.grassmannianEquiv_map (g : A →ₐ[R'] B) (N : G(k,
   | add x y hx hy => simp only [Function.comp_apply, map_add] at hx hy ⊢; rw [hx, hy]
   | tmul a m => simp
 
+/-- **Naturality of `IsBaseChange.grassmannianEquiv` in the module.** Let `f : M → M'` and
+`g : P → P'` be base changes along `R → R'`, and let `e : M ≃ₗ[R] P` and `e' : M' ≃ₗ[R'] P'` be
+compatible with them. Then transporting a point over an `R'`-algebra `A` along `e'` and then along
+`g` is transporting it along `f` and then along `e`. -/
+theorem _root_.IsBaseChange.grassmannianCongr_grassmannianEquiv {P P' : Type*} [AddCommGroup P]
+    [Module R P] [AddCommGroup P'] [Module R' P'] [Module R P'] [IsScalarTower R R' P']
+    {g : P →ₗ[R] P'} (hg : IsBaseChange R' g) (e : M ≃ₗ[R] P) (e' : M' ≃ₗ[R'] P')
+    (he : ∀ m, g (e m) = e' (f m)) (N : G(k, A ⊗[R'] M'; A)) :
+    (e.baseChange R A M P).grassmannianCongr (hf.grassmannianEquiv A N) =
+      hg.grassmannianEquiv A ((e'.baseChange R' A M' P').grassmannianCongr N) := by
+  ext : 1
+  simp only [LinearEquiv.toSubmodule_grassmannianCongr_apply,
+    IsBaseChange.toSubmodule_grassmannianEquiv, ← Submodule.map_comp]
+  congr 1
+  refine LinearMap.ext fun x ↦ ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_baseChange,
+    LinearMap.baseChange_eq_lTensor]
+  exact (hf.cancelBaseChange_lTensor hg A (φ := e.toLinearMap) (φ' := e'.toLinearMap)
+    (LinearMap.ext fun m ↦ (he m).symm) x).symm
+
 variable {R'' : Type*} [CommRing R''] [Algebra R' R''] [Algebra R R''] {M'' : Type*}
   [AddCommGroup M''] [Module R'' M''] [Module R' M''] [Module R M''] [IsScalarTower R' R'' M'']
   [IsScalarTower R R'' M''] [IsScalarTower R R' M''] {g : M' →ₗ[R'] M''} (hg : IsBaseChange R'' g)
@@ -593,12 +615,10 @@ theorem baseChangeEquiv_grassmannianCongr {M' : Type*} [AddCommGroup M'] [Module
     (e : M ≃ₗ[R] M') (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)) :
     baseChangeEquiv R' (((e.baseChange R R' M M').baseChange R' A _ _).grassmannianCongr N) =
       (e.baseChange R A M M').grassmannianCongr (baseChangeEquiv R' N) := by
-  ext : 1
-  simp only [toSubmodule_baseChangeEquiv, LinearEquiv.toSubmodule_grassmannianCongr_apply,
-    ← Submodule.map_comp]
-  congr 1
-  ext
-  simp
+  rw [baseChangeEquiv_eq_grassmannianEquiv, baseChangeEquiv_eq_grassmannianEquiv]
+  exact ((TensorProduct.isBaseChange R M R').grassmannianCongr_grassmannianEquiv
+    (TensorProduct.isBaseChange R M' R') e (e.baseChange R R' M M')
+    (fun m ↦ by simp only [TensorProduct.mk_apply, LinearEquiv.baseChange_tmul]) N).symm
 
 end BaseChangeEquiv
 
