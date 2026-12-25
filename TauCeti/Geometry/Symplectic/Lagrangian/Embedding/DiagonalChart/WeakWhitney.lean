@@ -112,15 +112,16 @@ are continuous near the identity and near the zero section
 supported section to the identity (`Diffeomorph.diagonalChartSymmFixing_zero`). The chart of a
 supported diffeomorphism takes values in `Set.SupportedSection` for the cotangent bundle and hence
 lies over the identity of `M` (`Set.supportedSection_proj`), agreeing eventually with
-`Diffeomorph.diagonalChart`
-(`Diffeomorph.eventually_coe_diagonalChartFixing`, `Diffeomorph.coe_diagonalChartFixing`,
-`Diffeomorph.diagonalChartFixing_eq_zero`), and the support-stage charts are inverse near the
+`Diffeomorph.diagonalChart` (`Diffeomorph.eventually_coe_diagonalChartFixing`,
+`Diffeomorph.coe_diagonalChartFixing`), and the support-stage charts are inverse near the
 identity and near the zero section
 (`Diffeomorph.eventually_diagonalChartSymmFixing_diagonalChartFixing`,
 `Diffeomorph.eventually_diagonalChartFixing_diagonalChartSymmFixing`). The inverse chart also has
-the value and non-member lemmas `Diffeomorph.coe_diagonalChartSymmFixing` and
-`Diffeomorph.diagonalChartSymmFixing_eq_one`, and the chart sends the identity to the zero
-supported section (`Diffeomorph.diagonalChartFixing_one`).
+the value lemma `Diffeomorph.coe_diagonalChartSymmFixing`, and the chart sends the identity to the
+zero supported section (`Diffeomorph.diagonalChartFixing_one`). When the diagonal chart is not
+supported in `K`, the chart takes the zero supported section
+(`Diffeomorph.diagonalChartFixing_eq_zero`), and when the inverse chart does not fix `Kᶜ`, the
+inverse chart takes the identity (`Diffeomorph.diagonalChartSymmFixing_eq_one`).
 
 ## Main results
 
