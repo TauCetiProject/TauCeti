@@ -49,6 +49,8 @@ polynomial of `F^a` has coefficients in `ℤ_p`.
   coordinate, as `V(W(k)) ^ (n + 1) ⊆ (p ^ n)`
   (`TauCeti.WittVector.ker_constantCoeff_pow_succ_le`).
 * `TauCeti.WittVector.frobeniusSubId`: the `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`.
+* `TauCeti.WittVector.frobeniusLinearEquiv`: for `k` perfect, the Frobenius of `W(k)` as a
+  `ℤ_[p]`-linear automorphism.
 * `TauCeti.WittVector.constantsMod`: the canonical finite constants `ℤ/p^n → W(k)/p^n`, with
   reduction formula `TauCeti.WittVector.constantsMod_toZModPow` and Frobenius invariance
   `TauCeti.WittVector.frobeniusMod_constantsMod`.
@@ -210,6 +212,27 @@ def frobeniusSubId (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] [CharP k p]
 theorem frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
     frobeniusSubId p k w = _root_.WittVector.frobenius w - w := by
   simp [frobeniusSubId]
+
+/-- The Witt-vector Frobenius of a perfect ring `k` of characteristic `p`, as a `ℤ_[p]`-linear
+automorphism of `W(k)`. -/
+def frobeniusLinearEquiv (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] [CharP k p]
+    [PerfectRing k p] [Algebra ℤ_[p] (_root_.WittVector p k)] :
+    _root_.WittVector p k ≃ₗ[ℤ_[p]] _root_.WittVector p k :=
+  (AlgEquiv.ofCommutes (_root_.WittVector.frobeniusEquiv p k) fun z ↦ by
+    rw [_root_.WittVector.frobeniusEquiv_apply, algebraMap_eq_padicConstants,
+      frobenius_padicConstants]).toLinearEquiv
+
+/-- `frobeniusLinearEquiv` is the Witt-vector Frobenius. -/
+@[simp]
+theorem frobeniusLinearEquiv_apply [PerfectRing k p] [Algebra ℤ_[p] (𝕎 k)] (x : 𝕎 k) :
+    frobeniusLinearEquiv p k x = _root_.WittVector.frobeniusEquiv p k x :=
+  (rfl)
+
+/-- The inverse of `frobeniusLinearEquiv` is the inverse of the Witt-vector Frobenius. -/
+@[simp]
+theorem frobeniusLinearEquiv_symm_apply [PerfectRing k p] [Algebra ℤ_[p] (𝕎 k)] (x : 𝕎 k) :
+    (frobeniusLinearEquiv p k).symm x = (_root_.WittVector.frobeniusEquiv p k).symm x :=
+  (rfl)
 
 section FiniteConstants
 

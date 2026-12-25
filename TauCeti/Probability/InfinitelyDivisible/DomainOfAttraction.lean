@@ -36,6 +36,9 @@ the stability relation for `k`.
 
 * `TauCeti.isInDomainOfAttraction_iff_tendsto_charFun`: the domain of attraction in terms of
   characteristic functions.
+* `ProbabilityTheory.iIndepFun.isInDomainOfAttraction_of_tendstoInDistribution`: if normalized
+  sums of independent variables with law `μ` converge in distribution to `ν`, then `μ` lies in the
+  domain of attraction of `ν`.
 * `TauCeti.IsStableLaw.isInDomainOfAttraction_self`: a stable law lies in its own domain of
   attraction.
 * `TauCeti.IsInDomainOfAttraction.isStableLaw`: a nondegenerate law that attracts some law is
@@ -90,14 +93,9 @@ theorem charFun_map_pi_sum_sub_div (μ : Measure ℝ) [SigmaFinite μ] (n : ℕ)
     charFun ((Measure.pi fun _ : Fin n ↦ μ).map fun x ↦ (∑ i, x i - b) / a) t =
       cexp (-(b / a * t) * I) * charFun μ (t / a) ^ n := by
   have hf : (fun x : Fin n → ℝ ↦ (∑ i, x i - b) / a) =
-      (fun s ↦ -(b / a) + a⁻¹ * s) ∘ fun x ↦ ∑ i, x i := by
-    ext x
-    simp only [Function.comp_apply]
-    ring
+      (fun s ↦ (s - b) / a) ∘ fun x ↦ ∑ i, x i := rfl
   rw [hf, ← Measure.map_map (by fun_prop) (by fun_prop), ← iidSumLaw_def,
-    Probability.charFun_map_affine, charFun_iidSumLaw, inv_mul_eq_div]
-  push_cast
-  ring_nf
+    Measure.charFun_map_sub_div, charFun_iidSumLaw]
 
 /-- **The domain of attraction through characteristic functions.** `μ` lies in the domain of
 attraction of `ν` exactly when, for some `a n > 0` and `b n`,
@@ -112,6 +110,30 @@ theorem isInDomainOfAttraction_iff_tendsto_charFun [IsProbabilityMeasure μ]
   rw [tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) aemeasurable_id,
     Measure.map_id]
   simp_rw [charFun_map_pi_sum_sub_div]
+
+/-- **The domain of attraction through random variables.** Let `X 0, X 1, …` be independent random
+variables with law `μ`, and let `a n > 0` for large `n`. If `(X 0 + ⋯ + X (n - 1) - b n) / a n`
+converges in distribution to `ν`, then `μ` lies in the domain of attraction of `ν`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.isInDomainOfAttraction_of_tendstoInDistribution
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {X : ℕ → Ω → ℝ} {a b : ℕ → ℝ}
+    (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) μ P) (ha : ∀ᶠ n in atTop, 0 < a n)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) :
+    IsInDomainOfAttraction μ ν := by
+  have hX (i : ℕ) : AEMeasurable (X i) P := (hlaw i).aemeasurable
+  -- The norming constants may be changed for finitely many `n`.
+  refine isInDomainOfAttraction_iff_tendsto_charFun.2 ⟨fun n ↦ if 0 < a n then a n else 1, b,
+    fun n ↦ by dsimp only; split_ifs <;> simp [*], fun t ↦ ?_⟩
+  rw [tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) aemeasurable_id,
+    Measure.map_id] at hconv
+  refine (hconv t).congr' (ha.mono fun n hn ↦ ?_)
+  have hpi : HasLaw (fun ω (i : Fin n) ↦ X i ω) (Measure.pi fun _ ↦ μ) P :=
+    (hindep.precomp Fin.val_injective).hasLaw_pi fun i ↦ hlaw i
+  simp only [ite_eq_left hn]
+  rw [← charFun_map_pi_sum_sub_div, ← hpi.map_eq,
+    AEMeasurable.map_map_of_aemeasurable (by fun_prop) hpi.aemeasurable]
+  simp only [Function.comp_def, Finset.sum_range]
 
 /-- **Self-attraction.** A stable law lies in its own domain of attraction: if the sum `S n` of
 `n` independent draws has the law of `a n X + b n`, then `(S n - b n) / a n` has the law of

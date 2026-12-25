@@ -38,6 +38,9 @@ Perron integral (`TauCeti.not_hasPerronIntegral_of_lt`).
   no continuity.
 * `TauCeti.perronLower_eq_neg_perronUpper_neg`: the lower Perron integral of `f` is the negative
   of the upper Perron integral of `-f`.
+* `TauCeti.perronUpper_neg`, `TauCeti.perronLower_neg`, `TauCeti.hasPerronIntegral_neg_iff`:
+  negation exchanges the upper and the lower Perron integral; `TauCeti.perronUpper_self`,
+  `TauCeti.perronLower_self`, `TauCeti.hasPerronIntegral_self_iff`: on `[a, a]` both are `0`.
 * `TauCeti.perronLower_le_perronUpper`: for `a ≤ b` the lower Perron integral is at most the
   upper one, so `f` has Perron integral `y` as soon as the upper Perron integral is at most `y`
   and the lower one at least `y`
@@ -257,11 +260,41 @@ theorem perronLower_le_perronUpper (hab : a ≤ b) : perronLower f a b ≤ perro
 /-- `f` has *Perron integral* `y` on `[a, b]`: its upper and lower Perron integrals both equal
 `y`. The integral is unoriented and only meaningful for `a ≤ b`: when `b < a` the upper Perron
 integral is `⊥`, so `HasPerronIntegral f a b y` holds for no `y`. -/
+@[mk_iff hasPerronIntegral_def]
 structure HasPerronIntegral (f : ℝ → ℝ) (a b y : ℝ) : Prop where
   /-- The upper Perron integral is `y`. -/
   perronUpper_eq : perronUpper f a b = y
   /-- The lower Perron integral is `y`. -/
   perronLower_eq : perronLower f a b = y
+
+/-- The upper Perron integral of `-f` is the negative of the lower Perron integral of `f`. -/
+@[simp]
+theorem perronUpper_neg (f : ℝ → ℝ) (a b : ℝ) : perronUpper (-f) a b = -perronLower f a b := by
+  rw [perronLower_eq_neg_perronUpper_neg, neg_neg]
+
+/-- The lower Perron integral of `-f` is the negative of the upper Perron integral of `f`. -/
+@[simp]
+theorem perronLower_neg (f : ℝ → ℝ) (a b : ℝ) : perronLower (-f) a b = -perronUpper f a b := by
+  rw [perronLower_eq_neg_perronUpper_neg, neg_neg]
+
+/-- `-f` has Perron integral `y` exactly when `f` has Perron integral `-y`. -/
+@[simp]
+theorem hasPerronIntegral_neg_iff :
+    HasPerronIntegral (-f) a b y ↔ HasPerronIntegral f a b (-y) := by
+  simp only [hasPerronIntegral_def, perronUpper_neg, perronLower_neg, EReal.coe_neg,
+    neg_eq_iff_eq_neg, and_comm]
+
+/-- On the degenerate interval `[a, a]` the upper Perron integral is `0`: every function is a
+major function there. -/
+@[simp]
+theorem perronUpper_self (f : ℝ → ℝ) (a : ℝ) : perronUpper f a a = 0 := by
+  simp [perronUpper_def, isPerronMajor_iff]
+
+/-- On the degenerate interval `[a, a]` the lower Perron integral is `0`: every function is a
+minor function there. -/
+@[simp]
+theorem perronLower_self (f : ℝ → ℝ) (a : ℝ) : perronLower f a a = 0 := by
+  rw [perronLower_eq_neg_perronUpper_neg, perronUpper_self, neg_zero]
 
 /-- The Perron integral is unique. -/
 theorem HasPerronIntegral.unique {y' : ℝ} (h : HasPerronIntegral f a b y)
@@ -279,6 +312,19 @@ theorem hasPerronIntegral_iff_perronUpper_le_and_le_perronLower (hab : a ≤ b) 
   refine ⟨fun h ↦ ⟨h.perronUpper_eq.le, h.perronLower_eq.ge⟩, fun ⟨hu, hl⟩ ↦ ?_⟩
   have := perronLower_le_perronUpper (f := f) hab
   exact ⟨le_antisymm hu (hl.trans this), le_antisymm (this.trans hu) hl⟩
+
+/-- For `a ≤ b`, a function that is both a major and a minor function of `f` on `[a, b]` gives the
+Perron integral of `f` as its increment. -/
+theorem IsPerronMajor.hasPerronIntegral (hab : a ≤ b) (hM : IsPerronMajor f F a b)
+    (hm : IsPerronMinor f F a b) : HasPerronIntegral f a b (F b - F a) :=
+  (hasPerronIntegral_iff_perronUpper_le_and_le_perronLower hab).2
+    ⟨hM.perronUpper_le, hm.le_perronLower⟩
+
+/-- Over the degenerate interval `[a, a]` every function has Perron integral `0`. -/
+@[simp]
+theorem hasPerronIntegral_self_iff : HasPerronIntegral f a a y ↔ y = 0 := by
+  rw [hasPerronIntegral_def, perronUpper_self, perronLower_self, and_self, eq_comm,
+    EReal.coe_eq_zero]
 
 /-- A function with derivative `f x` relative to `[a, b]` at every `x ∈ [a, b]` is a major function
 of `f` on `[a, b]`. -/
@@ -301,9 +347,8 @@ every `x ∈ [a, b]`, then `f` has Perron integral `F b - F a` on `[a, b]`. -/
 theorem hasPerronIntegral_of_hasDerivWithinAt (hab : a ≤ b)
     (hF : ∀ x ∈ Icc a b, HasDerivWithinAt F (f x) (Icc a b) x) :
     HasPerronIntegral f a b (F b - F a) :=
-  (hasPerronIntegral_iff_perronUpper_le_and_le_perronLower hab).2
-    ⟨(isPerronMajor_of_hasDerivWithinAt hF).perronUpper_le,
-      (isPerronMinor_of_hasDerivWithinAt hF).le_perronLower⟩
+  (isPerronMajor_of_hasDerivWithinAt hF).hasPerronIntegral hab
+    (isPerronMinor_of_hasDerivWithinAt hF)
 
 /-- A constant `c` has Perron integral `c * (b - a)` on `[a, b]`, with the major and minor function
 `x ↦ x * c`. -/

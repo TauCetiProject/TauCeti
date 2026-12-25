@@ -54,6 +54,8 @@ taking invariants under it.
   restriction preserves and reflects equivalence of representations.
 * `DistribMulActionHom.toIntertwiningMap`: an equivariant additive map of `G`-modules, as an
   intertwining map of the attached representations over `ℤ`.
+* `Representation.Equiv.ofEq`: equal representations on the same module are equivalent
+  via the identity map.
 * `Representation.Equiv.tprod`: the tensor product of two equivalences of representations.
 * `Representation.Equiv.prodCongr`: the product of two equivalences of representations.
 * `Representation.Equiv.prodComm`, `Representation.Equiv.prodAssoc`,
@@ -594,6 +596,44 @@ variable {A G V : Type*} [Semiring A] [Monoid G] [AddCommMonoid V] [Module A V]
 theorem refl_symm : (Equiv.refl ρ).symm = Equiv.refl ρ :=
   (rfl)
 
+/-- Equal representations on the same module are equivalent via the identity map. -/
+noncomputable def ofEq {ρ σ : Representation A G V} (h : ρ = σ) : Equiv ρ σ := by
+  cases h
+  exact Equiv.refl ρ
+
+/-- Equality transport acts as the identity on vectors. -/
+@[simp]
+theorem ofEq_apply {ρ σ : Representation A G V} (h : ρ = σ) (x : V) : ofEq h x = x := by
+  cases h
+  rfl
+
+/-- Transport along reflexive equality is the reflexive equivalence. -/
+@[simp]
+theorem ofEq_rfl : ofEq (rfl : ρ = ρ) = Equiv.refl ρ :=
+  (rfl)
+
+/-- The linear equivalence underlying equality transport is the identity. -/
+@[simp]
+theorem toLinearEquiv_ofEq {ρ σ : Representation A G V} (h : ρ = σ) :
+    (ofEq h).toLinearEquiv = LinearEquiv.refl A V := by
+  cases h
+  rfl
+
+/-- Reversing equality transport reverses the equality. -/
+@[simp]
+theorem ofEq_symm {ρ σ : Representation A G V} (h : ρ = σ) :
+    (ofEq h).symm = ofEq h.symm := by
+  cases h
+  rfl
+
+/-- Composing equality transports transports their composite equality. -/
+@[simp]
+theorem ofEq_trans {ρ σ τ : Representation A G V} (h : ρ = σ) (h' : σ = τ) :
+    (ofEq h).trans (ofEq h') = ofEq (h.trans h') := by
+  cases h
+  cases h'
+  rfl
+
 end Refl
 
 section Subsingleton
@@ -1007,6 +1047,14 @@ theorem dualDualEquiv_apply (ρ : Representation A G V) [Module.IsReflexive A V]
     (f : Module.Dual A V) : dualDualEquiv ρ v f = f v :=
   (rfl)
 
+/-- The inverse of the double dual identification sends `φ` to the vector at which every linear form
+`f` takes the value `φ f`. -/
+@[simp]
+theorem apply_dualDualEquiv_symm_apply (ρ : Representation A G V) [Module.IsReflexive A V]
+    (f : Module.Dual A V) (φ : Module.Dual A (Module.Dual A V)) :
+    f ((dualDualEquiv ρ).symm φ) = φ f :=
+  Module.apply_evalEquiv_symm_apply A V f φ
+
 end DualMap
 
 /-- **Equivariance may be tested on a generating set**: if `s` generates the group `G`, a linear
@@ -1087,16 +1135,14 @@ def ofClosureEqTop (f : V ≃ₗ[A] W) {s : Set G} (hs : Subgroup.closure s = �
   .mk f fun g => LinearMap.ext
     (((isIntertwiningMap_iff_of_closure_eq_top ρ σ hs f.toLinearMap).2 h).isIntertwining g)
 
-/-- The equivalence constructed from equivariance on generators acts by the given linear
-equivalence. -/
+/-- The representation equivalence `ofClosureEqTop` acts by the given linear equivalence. -/
 @[simp]
 theorem ofClosureEqTop_apply (f : V ≃ₗ[A] W) {s : Set G} (hs : Subgroup.closure s = ⊤)
     (h : ∀ g ∈ s, ∀ v, f (ρ g v) = σ g (f v)) (v : V) :
     ofClosureEqTop f hs h v = f v :=
   (rfl)
 
-/-- The inverse of the equivalence constructed from equivariance on generators acts by the inverse
-of the given linear equivalence. -/
+/-- The inverse of `ofClosureEqTop` acts by the inverse of the given linear equivalence. -/
 @[simp]
 theorem ofClosureEqTop_symm_apply (f : V ≃ₗ[A] W) {s : Set G} (hs : Subgroup.closure s = ⊤)
     (h : ∀ g ∈ s, ∀ v, f (ρ g v) = σ g (f v)) (w : W) :
