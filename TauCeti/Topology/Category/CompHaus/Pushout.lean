@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Bundle
 public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.RingTheory.LocalRing.Pullback
 public import Mathlib.Topology.Category.CompHaus.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
+public import TauCeti.RingTheory.MilnorSquare.PatchedModule
 public import TauCeti.RingTheory.Pullback
 public import TauCeti.Topology.ContinuousMap.Algebra
 public import TauCeti.Topology.ContinuousMap.Compact
@@ -52,6 +54,10 @@ correspond to modules over `C(X, A)` and `C(Y, A)` glued along `C(S, A)`.
   `Y`.
 * `CompHaus.continuousMap_pushout_ext`: continuous maps on `pushout i j` are determined by their
   restrictions to `X` and `Y`.
+* `CompHaus.exists_continuous_section_pushout`: continuous sections along the two legs that agree
+  over `S` glue to a continuous section over the pushout, for a family with Hausdorff total space.
+* `CompHaus.mem_patchedSubgroup_compRightRingHom_iff`: membership in the patched module
+  `RingHom.patchedSubgroup` of rings of functions, read pointwise on `S`.
 * `CompHaus.norm_continuousMap_pushout_eq_max`: for a seminormed additive group `E`, the supremum
   norm of `f : C(pushout i j, E)` is the maximum of the norms of its restrictions to `X` and `Y`.
   `CompHaus.norm_coe_continuousMapPushoutAlgEquiv_apply` restates this for the algebra isomorphism.
@@ -81,7 +87,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits
+open Bundle CategoryTheory Limits
 
 namespace CompHaus
 
@@ -182,6 +188,35 @@ theorem continuousMapPushoutDesc_inl (f : C(X, T)) (g : C(Y, T)) (h : ∀ s, f (
 theorem continuousMapPushoutDesc_inr (f : C(X, T)) (g : C(Y, T)) (h : ∀ s, f (i s) = g (j s))
     (y : Y) : continuousMapPushoutDesc i j f g h (pushout.inr i j y) = g y := by
   simp [continuousMapPushoutDesc, descCompact_inr]
+
+variable {i j} in
+/-- **Gluing sections over a pushout.** Let `E` be a family of types over the pushout of two maps of
+compact Hausdorff spaces, with a Hausdorff topology on its total space. Continuous families `a x`
+and `b y` of points of the fibres over the images of `x ∈ X` and `y ∈ Y` that agree over `S` come
+from a continuous section of `E`. For a fibre bundle with Hausdorff model fibre the total space is
+Hausdorff by `TauCeti.FiberBundle.t2Space_totalSpace`. -/
+theorem exists_continuous_section_pushout {F : Type*} {E : ↥(pushout i j : CompHaus.{u}) → Type*}
+    [TopologicalSpace (TotalSpace F E)] [T2Space (TotalSpace F E)]
+    {a : ∀ x, E (pushout.inl i j x)} {b : ∀ y, E (pushout.inr i j y)}
+    (ha : Continuous fun x ↦ TotalSpace.mk' F (pushout.inl i j x) (a x))
+    (hb : Continuous fun y ↦ TotalSpace.mk' F (pushout.inr i j y) (b y))
+    (hab : ∀ s, TotalSpace.mk' F (pushout.inl i j (i s)) (a (i s)) =
+      TotalSpace.mk' F (pushout.inr i j (j s)) (b (j s))) :
+    ∃ σ : ∀ m, E m, Continuous (fun m ↦ TotalSpace.mk' F m (σ m)) ∧
+      (∀ x, σ (pushout.inl i j x) = a x) ∧ ∀ y, σ (pushout.inr i j y) = b y := by
+  let H : C((pushout i j : CompHaus.{u}), TotalSpace F E) :=
+    continuousMapPushoutDesc i j ⟨_, ha⟩ ⟨_, hb⟩ hab
+  have hl (x : X) : H (pushout.inl i j x) = TotalSpace.mk' F _ (a x) :=
+    continuousMapPushoutDesc_inl i j _ _ hab x
+  have hr (y : Y) : H (pushout.inr i j y) = TotalSpace.mk' F _ (b y) :=
+    continuousMapPushoutDesc_inr i j _ _ hab y
+  have hσ (m : (pushout i j : CompHaus.{u})) : ∃ e : E m, TotalSpace.mk' F m e = H m := by
+    obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := pushout_jointly_surjective i j m
+    exacts [⟨a x, (hl x).symm⟩, ⟨b y, (hr y).symm⟩]
+  choose σ hσ using hσ
+  exact ⟨σ, H.continuous.congr fun m ↦ (hσ m).symm,
+    fun x ↦ TotalSpace.mk_inj.1 ((hσ _).trans (hl x)),
+    fun y ↦ TotalSpace.mk_inj.1 ((hσ _).trans (hr y))⟩
 
 end Glue
 
@@ -307,6 +342,20 @@ the two functions agree on `S`. -/
 theorem mem_pullback_compRightRingHom_iff {p : C(X, A) × C(Y, A)} :
     p ∈ (compRightRingHom A i).pullback (compRightRingHom A j) ↔ ∀ s, p.1 (i s) = p.2 (j s) := by
   simp [ContinuousMap.ext_iff]
+
+open Matrix in
+variable {i j A} in
+/-- A pair of vectors of functions on `X` and `Y` lies in the patched module of `u` exactly when
+`u(s)` carries the first vector at `i s` to the second at `j s`, for every `s ∈ S`. -/
+theorem mem_patchedSubgroup_compRightRingHom_iff {n : Type*} [Fintype n] [DecidableEq n]
+    {u : GL n C(S, A)} {p : (n → C(X, A)) × (n → C(Y, A))} :
+    p ∈ (compRightRingHom A i).patchedSubgroup (compRightRingHom A j) u ↔
+      ∀ s, (u : Matrix n n C(S, A)).map (FunLike.evalRingHom C(S, A) s) *ᵥ (fun k ↦ p.1 k (i s)) =
+        fun k ↦ p.2 k (j s) := by
+  simp only [RingHom.mem_patchedSubgroup, funext_iff, ContinuousMap.ext_iff, mulVec, dotProduct,
+    FunLike.coe_sum, Finset.sum_apply, mul_apply, Function.comp_apply,
+    compRightRingHom_apply_apply, map_apply, FunLike.evalRingHom_apply]
+  exact forall_comm
 
 /-- **The ring of functions on a pushout of compact Hausdorff spaces** is the fibre product
 `RingHom.pullback` of the restrictions `C(X, A) → C(S, A)` and `C(Y, A) → C(S, A)`. This is

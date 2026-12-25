@@ -44,8 +44,6 @@ Neither `i` nor `j` is assumed injective here. Existence of a bundle with clutch
 
 ## Main results
 
-* `TauCeti.exists_continuous_section_pushout`: continuous sections along the two legs that agree
-  over `S` glue to a continuous section over the pushout.
 * `TauCeti.ClutchingFrames.isQuotientMap_totalMap`: the total space is the quotient of the two
   trivial bundles.
 * `TauCeti.ClutchingFrames.exists_continuousLinearEquiv`: uniqueness of the clutched bundle.
@@ -70,41 +68,18 @@ universe v₁ v₂ v₃
 
 variable {X Y S : CompHaus.{v₁}} {i : S ⟶ X} {j : S ⟶ Y}
 
-/-- **Gluing sections over a pushout.** Let `E` be a family of types over the pushout of two maps of
-compact Hausdorff spaces, with a Hausdorff topology on its total space. Continuous families `a x`
-and `b y` of points of the fibres over the images of `x ∈ X` and `y ∈ Y` that agree over `S` come
-from a continuous section of `E`. For a fibre bundle with Hausdorff model fibre the total space is
-Hausdorff by `TauCeti.FiberBundle.t2Space_totalSpace`. -/
-theorem exists_continuous_section_pushout {F : Type*} {E : ↥(pushout i j) → Type*}
-    [TopologicalSpace (TotalSpace F E)] [T2Space (TotalSpace F E)]
-    {a : ∀ x, E (pushout.inl i j x)} {b : ∀ y, E (pushout.inr i j y)}
-    (ha : Continuous fun x ↦ TotalSpace.mk' F (pushout.inl i j x) (a x))
-    (hb : Continuous fun y ↦ TotalSpace.mk' F (pushout.inr i j y) (b y))
-    (hab : ∀ s, TotalSpace.mk' F (pushout.inl i j (i s)) (a (i s)) =
-      TotalSpace.mk' F (pushout.inr i j (j s)) (b (j s))) :
-    ∃ σ : ∀ m, E m, Continuous (fun m ↦ TotalSpace.mk' F m (σ m)) ∧
-      (∀ x, σ (pushout.inl i j x) = a x) ∧ ∀ y, σ (pushout.inr i j y) = b y := by
-  let H : C((pushout i j : CompHaus.{v₁}), TotalSpace F E) :=
-    continuousMapPushoutDesc i j ⟨_, ha⟩ ⟨_, hb⟩ hab
-  have hl (x : X) : H (pushout.inl i j x) = TotalSpace.mk' F _ (a x) :=
-    continuousMapPushoutDesc_inl i j _ _ hab x
-  have hr (y : Y) : H (pushout.inr i j y) = TotalSpace.mk' F _ (b y) :=
-    continuousMapPushoutDesc_inr i j _ _ hab y
-  have hσ (m : (pushout i j : CompHaus.{v₁})) : ∃ e : E m, TotalSpace.mk' F m e = H m := by
-    obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := pushout_jointly_surjective i j m
-    exacts [⟨a x, (hl x).symm⟩, ⟨b y, (hr y).symm⟩]
-  choose σ hσ using hσ
-  exact ⟨σ, H.continuous.congr fun m ↦ (hσ m).symm,
-    fun x ↦ TotalSpace.mk_inj.1 ((hσ _).trans (hl x)),
-    fun y ↦ TotalSpace.mk_inj.1 ((hσ _).trans (hr y))⟩
+variable {n : Type*} [Fintype n] [DecidableEq n]
 
-variable {𝕜 : Type v₂} [NontriviallyNormedField 𝕜] {n : Type*} [Fintype n] [DecidableEq n]
+section Frames
+
+variable {𝕜 : Type v₂} [CommRing 𝕜] [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜]
 
 variable (i j) in
 /-- **Clutching frames.** For a clutching function `u ∈ GLₙ(C(S, 𝕜))`, a presentation of the bundle
 `E` over `pushout i j` as the bundle glued from `X × 𝕜ⁿ` and `Y × 𝕜ⁿ` along `u`: continuous frames
 of `E` along the two legs such that the vector with coordinates `v` in the frame at `i s` is the
-vector with coordinates `u(s) v` in the frame at `j s`. -/
+vector with coordinates `u(s) v` in the frame at `j s`. The definition makes sense for a family `E`
+of topological modules over a commutative topological ring `𝕜`. -/
 @[ext]
 structure ClutchingFrames (u : GL n C(S, 𝕜)) (E : ↥(pushout i j) → Type v₃)
     [∀ m, AddCommGroup (E m)] [∀ m, Module 𝕜 (E m)] [∀ m, TopologicalSpace (E m)]
@@ -124,12 +99,9 @@ structure ClutchingFrames (u : GL n C(S, 𝕜)) (E : ↥(pushout i j) → Type v
 
 namespace ClutchingFrames
 
-variable {u : GL n C(S, 𝕜)} {E : ↥(pushout i j) → Type v₃}
-
-section Total
-
-variable [∀ m, AddCommGroup (E m)] [∀ m, Module 𝕜 (E m)] [∀ m, TopologicalSpace (E m)]
-    [TopologicalSpace (TotalSpace (n → 𝕜) E)] (a : ClutchingFrames i j u E)
+variable {u : GL n C(S, 𝕜)} {E : ↥(pushout i j) → Type v₃} [∀ m, AddCommGroup (E m)]
+  [∀ m, Module 𝕜 (E m)] [∀ m, TopologicalSpace (E m)] [TopologicalSpace (TotalSpace (n → 𝕜) E)]
+  (a : ClutchingFrames i j u E)
 
 /-- Two vectors over the image of `s ∈ S`, given by coordinates in the two frames, agree exactly
 when their coordinates correspond under `u(s)`. -/
@@ -162,22 +134,28 @@ theorem surjective_totalMap : Function.Surjective a.totalMap := by
   · exact ⟨.inl (x, (a.inl x).symm e), by simp⟩
   · exact ⟨.inr (y, (a.inr y).symm e), by simp⟩
 
+end ClutchingFrames
+
+end Frames
+
+namespace ClutchingFrames
+
+section VectorBundle
+
+variable {𝕜 : Type v₂} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {u : GL n C(S, 𝕜)}
+  {E : ↥(pushout i j) → Type v₃} [∀ m, AddCommGroup (E m)] [∀ m, Module 𝕜 (E m)]
+  [∀ m, TopologicalSpace (E m)] [TopologicalSpace (TotalSpace (n → 𝕜) E)]
+  [FiberBundle (n → 𝕜) E] [VectorBundle 𝕜 (n → 𝕜) E]
+
 /-- **The total space of a clutched bundle is a quotient**: it carries the quotient topology of the
 disjoint union of the two trivial bundles. -/
-theorem isQuotientMap_totalMap [CompleteSpace 𝕜] [FiberBundle (n → 𝕜) E]
-    [VectorBundle 𝕜 (n → 𝕜) E] : Topology.IsQuotientMap a.totalMap :=
+theorem isQuotientMap_totalMap (a : ClutchingFrames i j u E) :
+    Topology.IsQuotientMap a.totalMap :=
   (isClosedMap_sumElim.2 ⟨isClosedMap_of_continuous_frame a.continuous_inl,
     isClosedMap_of_continuous_frame a.continuous_inr⟩).isQuotientMap
       (a.continuous_inl.sumElim a.continuous_inr) a.surjective_totalMap
 
-end Total
-
-section Unique
-
-variable [CompleteSpace 𝕜] [∀ m, AddCommGroup (E m)] [∀ m, Module 𝕜 (E m)]
-  [∀ m, TopologicalSpace (E m)]
-  [TopologicalSpace (TotalSpace (n → 𝕜) E)] [FiberBundle (n → 𝕜) E] [VectorBundle 𝕜 (n → 𝕜) E]
-  {E' : ↥(pushout i j) → Type*} [∀ m, AddCommGroup (E' m)] [∀ m, Module 𝕜 (E' m)]
+variable {E' : ↥(pushout i j) → Type*} [∀ m, AddCommGroup (E' m)] [∀ m, Module 𝕜 (E' m)]
   [∀ m, TopologicalSpace (E' m)] [TopologicalSpace (TotalSpace (n → 𝕜) E')]
   [FiberBundle (n → 𝕜) E'] [VectorBundle 𝕜 (n → 𝕜) E']
 
@@ -219,7 +197,7 @@ theorem exists_continuousLinearEquiv (a : ClutchingFrames i j u E)
       rw [← hΦ, ContinuousLinearEquiv.coe_coe]
   exact ⟨Φ, hΦc, continuous_bundle_symm Φ hΦc, hΦl, hΦr⟩
 
-end Unique
+end VectorBundle
 
 end ClutchingFrames
 
