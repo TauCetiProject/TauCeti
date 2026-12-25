@@ -56,7 +56,7 @@ contain a primitive `pⁱ`-th root of unity for every `i`, even if `L` contains 
   `p`-power order to the `c`-th power has cyclotomic character `c`.
 * `TauCeti.cyclotomicCharacter_eq_neg_one`: an automorphism inverting every root of unity of
   `p`-power order has cyclotomic character `-1`.
-* `TauCeti.map_zmodEquivRootsOfUnity`: for a primitive `p ^ m`-th root of unity `ζ`, an
+* `IsPrimitiveRoot.map_zmodEquivRootsOfUnity`: for a primitive `p ^ m`-th root of unity `ζ`, an
   automorphism `σ` sends `ζ ^ x` to `ζ ^ (χ(σ) x)`, so the identification of `ℤ/p^m` with the
   `p ^ m`-th roots of unity is equivariant for the cyclotomic character `χ` modulo `p ^ m`.
 * `TauCeti.cyclotomicCharacterModPow`: the cyclotomic character modulo `p ^ n`, with its comparison
@@ -212,7 +212,8 @@ variable {p} in
 /-- **The cyclotomic character acts on `ℤ/p^m(1)`**: for a primitive `p ^ m`-th root of unity `ζ`,
 a ring automorphism `σ` sends `ζ ^ x` to `ζ ^ (χ(σ) x)`, where `χ` is the cyclotomic character
 modulo `p ^ m`. -/
-theorem map_zmodEquivRootsOfUnity [∀ i, HasEnoughRootsOfUnity A (p ^ i)] {m : ℕ} {ζ : Aˣ}
+theorem _root_.IsPrimitiveRoot.map_zmodEquivRootsOfUnity [∀ i, HasEnoughRootsOfUnity A (p ^ i)]
+    {m : ℕ} {ζ : Aˣ}
     (hζ : IsPrimitiveRoot ζ (p ^ m)) (σ : A ≃+* A) (x : ZMod (p ^ m)) :
     Units.map σ ((hζ.zmodEquivRootsOfUnity x).toMul : Aˣ) =
       ((hζ.zmodEquivRootsOfUnity
@@ -222,9 +223,8 @@ theorem map_zmodEquivRootsOfUnity [∀ i, HasEnoughRootsOfUnity A (p ^ i)] {m : 
     (PadicInt.toZModPow m (cyclotomicCharacter A p σ : ℤ_[p]))
   have hζA : IsPrimitiveRoot (ζ : A) (p ^ m) := IsPrimitiveRoot.coe_units_iff.mpr hζ
   have hσ : σ (ζ : A) = (ζ : A) ^ c := by
-    rw [cyclotomicCharacter.spec p σ _ hζA.pow_eq_one, ← hc, ZMod.val_natCast]
-    conv_rhs => rw [← Nat.mod_add_div c (p ^ m), pow_add, pow_mul, hζA.pow_eq_one, one_pow,
-      mul_one]
+    rw [cyclotomicCharacter.spec p σ _ hζA.pow_eq_one, ← hc, ZMod.val_natCast,
+      ← pow_eq_pow_mod c hζA.pow_eq_one]
   rw [← hc, ← Nat.cast_mul, IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_natCast,
     IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_natCast]
   ext

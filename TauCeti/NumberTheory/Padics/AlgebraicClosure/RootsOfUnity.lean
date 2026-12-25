@@ -298,12 +298,6 @@ theorem isPrimitiveRoot_primePowPrimitiveRoot (m : ℕ) :
   rw [primePowPrimitiveRoot, IsUnit.unit_spec]
   exact (HasEnoughRootsOfUnity.exists_isPrimitiveRoot (PadicAlgCl p) (p ^ m)).choose_spec
 
-/-- `primePowPrimitiveRoot p m` has order dividing `p ^ m`. -/
-theorem primePowPrimitiveRoot_pow (m : ℕ) : primePowPrimitiveRoot p m ^ (p ^ m) = 1 :=
-  Units.ext <| by
-    rw [Units.val_pow_eq_pow_val, Units.val_one]
-    exact (isPrimitiveRoot_primePowPrimitiveRoot m).pow_eq_one
-
 /-- `primePowPrimitiveRoot p m` is a primitive `p ^ m`-th root of unity in `(PadicAlgCl p)ˣ`. -/
 theorem isPrimitiveRoot_primePowPrimitiveRoot_units (m : ℕ) :
     IsPrimitiveRoot (primePowPrimitiveRoot p m) (p ^ m) :=
@@ -316,29 +310,41 @@ def zmodPowToUnits (m : ℕ) : ZMod (p ^ m) →+ Additive (PadicAlgCl p)ˣ :=
   (rootsOfUnity (p ^ m) (PadicAlgCl p)).subtype.toAdditive.comp
     (isPrimitiveRoot_primePowPrimitiveRoot_units m).zmodEquivRootsOfUnity.toAddMonoidHom
 
+/-- `zmodPowToUnits p m` is `IsPrimitiveRoot.zmodEquivRootsOfUnity` of `primePowPrimitiveRoot p m`
+followed by the inclusion of the roots of unity. -/
+theorem zmodPowToUnits_apply (m : ℕ) (x : ZMod (p ^ m)) :
+    (zmodPowToUnits p m x).toMul =
+      (((isPrimitiveRoot_primePowPrimitiveRoot_units m).zmodEquivRootsOfUnity x).toMul :
+        (PadicAlgCl p)ˣ) := by
+  simp [zmodPowToUnits]
+
 /-- `zmodPowToUnits` sends the class of `k : ℤ` to `ζ ^ k`. -/
 @[simp]
 theorem zmodPowToUnits_intCast (m : ℕ) (k : ℤ) :
-    (zmodPowToUnits p m k).toMul = primePowPrimitiveRoot p m ^ k :=
-  IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_intCast _ k
+    (zmodPowToUnits p m k).toMul = primePowPrimitiveRoot p m ^ k := by
+  rw [zmodPowToUnits_apply, IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_intCast]
 
 /-- `zmodPowToUnits` sends the class of `k : ℕ` to `ζ ^ k`. -/
 @[simp]
 theorem zmodPowToUnits_natCast (m k : ℕ) :
-    (zmodPowToUnits p m k).toMul = primePowPrimitiveRoot p m ^ k :=
-  IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_natCast _ k
+    (zmodPowToUnits p m k).toMul = primePowPrimitiveRoot p m ^ k := by
+  rw [zmodPowToUnits_apply, IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_natCast]
 
 /-- `zmodPowToUnits` is injective. -/
-theorem zmodPowToUnits_injective (m : ℕ) : Function.Injective (zmodPowToUnits p m) :=
-  (Additive.ofMul.injective.comp (Subtype.val_injective.comp Additive.toMul.injective)).comp
-    (isPrimitiveRoot_primePowPrimitiveRoot_units m).zmodEquivRootsOfUnity.injective
+theorem zmodPowToUnits_injective (m : ℕ) : Function.Injective (zmodPowToUnits p m) := by
+  intro x y h
+  have h' := congrArg Additive.toMul h
+  rw [zmodPowToUnits_apply, zmodPowToUnits_apply] at h'
+  exact (isPrimitiveRoot_primePowPrimitiveRoot_units m).zmodEquivRootsOfUnity.injective
+    (Additive.toMul.injective (Subtype.val_injective h'))
 
 /-- `zmodPowToUnits` is Galois equivariant: `σ` acts on `ℤ/p^m(1)` through the cyclotomic
 character. -/
 theorem map_zmodPowToUnits (σ : PadicAlgCl p ≃+* PadicAlgCl p) (m : ℕ) (x : ZMod (p ^ m)) :
     Units.map σ (zmodPowToUnits p m x).toMul =
       (zmodPowToUnits p m
-        (PadicInt.toZModPow m (cyclotomicCharacter (PadicAlgCl p) p σ : ℤ_[p]) * x)).toMul :=
-  TauCeti.map_zmodEquivRootsOfUnity (isPrimitiveRoot_primePowPrimitiveRoot_units m) σ x
+        (PadicInt.toZModPow m (cyclotomicCharacter (PadicAlgCl p) p σ : ℤ_[p]) * x)).toMul := by
+  rw [zmodPowToUnits_apply, zmodPowToUnits_apply]
+  exact (isPrimitiveRoot_primePowPrimitiveRoot_units m).map_zmodEquivRootsOfUnity σ x
 
 end TauCeti.PadicAlgCl

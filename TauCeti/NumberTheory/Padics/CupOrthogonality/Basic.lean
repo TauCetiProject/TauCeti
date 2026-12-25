@@ -261,11 +261,10 @@ theorem InClass.of_cyclotomicCharacter_zpow [Algebra.IsIntegral ℤ_[p] O]
   · have : Nontrivial O := γ.domain_nontrivial
     -- the values of `γ` are integral over `ℚ_[p]`, hence fixed near `1`
     have hfix (r : O) : ∀ᶠ g in comap j (𝓝 1), j g • γ r = γ r := by
-      obtain ⟨P, hPm, hP⟩ := Algebra.IsIntegral.isIntegral (R := ℤ_[p]) r
       have hcomp : (algebraMap ℚ_[p] ℂ_[p]).comp (algebraMap ℤ_[p] ℚ_[p]) =
           γ.comp (algebraMap ℤ_[p] O) := RingHom.ext fun a ↦ (hγ a).symm
-      have hint : IsIntegral ℚ_[p] (γ r) := ⟨P.map (algebraMap ℤ_[p] ℚ_[p]), hPm.map _, by
-        rw [Polynomial.eval₂_map, hcomp, ← Polynomial.hom_eval₂, hP, map_zero]⟩
+      have hint : IsIntegral ℚ_[p] (γ r) :=
+        (Algebra.IsIntegral.isIntegral (R := ℤ_[p]) r).map_of_comp_eq _ γ hcomp
       exact (PadicComplex.mem_range_coe_iff_eventually_smul_eq.mp
         (PadicComplex.mem_range_coe_of_isIntegral hint)).comap j
     have hJ := PadicComplex.hasHodgeTateJumps_of_cyclotomic hj hfix
@@ -377,12 +376,11 @@ theorem Pairing.exists_crysCocycle [Module.IsTorsionFree ℤ_[p] O] :
   refine ⟨c, (mem_crysCocycles_iff j _).mpr ⟨?_, fun g h ↦ ?_⟩, hc⟩
   · let := bMaxAction j
     have := smulCommClass_bMaxAction j
-    -- `p` is a unit of `B_max`, which is a `ℚ_[p]`-algebra
-    have hunit : IsUnit (algebraMap ℤ_[p] (BMax p) ((p ^ P.exponent : ℕ) : ℤ_[p])) := by
-      rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (BMax p)]
-      exact (IsUnit.mk0 _ ((map_ne_zero_iff _ (IsFractionRing.injective ℤ_[p] ℚ_[p])).mpr hp)).map _
-    refine Representation.mem_periodCocycles_of_smul_eq_coboundary _ hunit
-      (v := P.integralForm) (funext fun γ ↦ ?_)
+    -- `p ^ m` is nonzero in `ℚ_[p]`, and `p ^ m • c` is the coboundary of `ψ`
+    refine (Representation.smul_mem_periodCocycles_iff_of_ne_zero (K := ℚ_[p]) _
+      ((map_ne_zero_iff _ (IsFractionRing.injective ℤ_[p] ℚ_[p])).mpr hp)).mp ?_
+    convert Representation.coboundary_mem_periodCocycles _ P.integralForm using 1
+    funext γ
     rw [Pi.smul_apply, Representation.coboundary_apply, Representation.restrictScalars_apply,
       Nat.cast_smul_eq_nsmul, hc γ]
   · rw [← sub_eq_zero]
