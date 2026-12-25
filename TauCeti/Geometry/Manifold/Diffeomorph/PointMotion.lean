@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
-import TauCeti.Geometry.Manifold.Diffeomorph.Extend
+import TauCeti.Geometry.Manifold.Diffeomorph.Extend.Basic
+import TauCeti.Geometry.Manifold.Diffeomorph.Family
 import TauCeti.Geometry.Manifold.Diffeomorph.Perturbation
+import TauCeti.Geometry.Manifold.Diffeomorph.StronglyMonotone
 import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!
@@ -22,10 +25,18 @@ the identity outside the chart they form a family of diffeomorphisms of `M`, ind
 and depending jointly smoothly on `d` and the point of `M`, carrying `y` to
 `(extChartAt I y).symm (extChartAt I y y + d)` for small `d`, hence to every nearby point.
 
+In a finite-dimensional real inner product space the translations reach every point of a closed
+ball `‖a‖ ≤ ρ`, inside any larger ball: conjugated by a diffeomorphism which shrinks the closed
+ball (`TauCeti.exists_diffeomorph_eq_smul_of_norm_le`), short cut-off translations give a family
+`φ a`, depending smoothly on `a`, with `φ a a = 0` and `φ 0` the identity.
+
 ## Main results
 
 * `TauCeti.exists_contMDiff_family_apply_eq`: jointly smooth families of diffeomorphisms
   moving a point to every nearby point.
+* `TauCeti.exists_diffeomorph_family_apply_self_eq_zero`: a jointly smooth family of
+  diffeomorphisms of a finite-dimensional inner product space, supported in a ball, moving each
+  point of a smaller closed ball to `0`.
 
 ## References
 
@@ -38,6 +49,47 @@ open Set Metric Topology
 open scoped Manifold ContDiff
 
 namespace TauCeti
+
+section InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **Point motions inside a ball.** For `ρ < ρ'` there is a jointly smooth family of
+diffeomorphisms `φ a`, `a ∈ E`, equal to the identity off the ball of radius `ρ'`, with `φ a a = 0`
+for `‖a‖ ≤ ρ`, and with `φ 0` the identity: conjugates of short cut-off translations by a
+diffeomorphism which shrinks the ball of radius `ρ`. -/
+theorem exists_diffeomorph_family_apply_self_eq_zero {ρ ρ' : ℝ} (hρρ' : ρ < ρ') :
+    ∃ φ : E → E ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E, (ContDiff ℝ ∞ fun p : E × E ↦ φ p.1 p.2) ∧
+      (∀ a, ‖a‖ ≤ ρ → φ a a = 0) ∧ (∀ a x, ρ' ≤ ‖x‖ → φ a x = x) ∧ ∀ x, φ 0 x = x := by
+  rcases lt_or_ge ρ 0 with hρ | hρ
+  · -- The closed ball is empty.
+    exact ⟨fun _ ↦ .refl _ _ _, contDiff_snd,
+      fun a ha ↦ absurd ((norm_nonneg a).trans ha) hρ.not_ge, fun _ _ _ ↦ rfl, fun _ ↦ rfl⟩
+  obtain ⟨δ, hδ, τ, hτ, hτρ, hτ0, hτδ⟩ := exists_diffeomorph_family_apply_eq_add (0 : E)
+    (hρ.trans_lt hρρ') (n := ⊤) le_top
+  have hκ : 0 < min 1 (δ / (ρ + 1)) := by positivity
+  obtain ⟨S, hS, hSρ⟩ := exists_diffeomorph_eq_smul_of_norm_le (E := E) hρρ' hκ (min_le_left _ _)
+  set κ := min 1 (δ / (ρ + 1))
+  have hS0 : S.symm 0 = 0 := S.toEquiv.symm_apply_eq.2 (by simp [hS 0 (by simpa using hρ)])
+  have hSsymm (x : E) (hx : ρ' ≤ ‖x‖) : S.symm x = x := S.toEquiv.symm_apply_eq.2 (hSρ x hx).symm
+  have hτsymm {d x y : E} (h : τ d x = y) : (τ d).symm y = x := by rw [← h, (τ d).symm_apply_apply]
+  have hφ (a x : E) : (S.trans (τ (κ • a)).symm).trans S.symm x =
+      S.symm ((τ (κ • a)).symm (S x)) := by simp
+  refine ⟨fun a ↦ (S.trans (τ (κ • a)).symm).trans S.symm, ?_, fun a ha ↦ ?_, fun a x hx ↦ ?_,
+    fun x ↦ ?_⟩
+  · simp only [hφ]
+    exact S.symm.contMDiff.contDiff.comp ((Diffeomorph.contDiff_symm_family hτ (by simp)).comp
+      ((contDiff_const.smul contDiff_fst).prodMk (S.contMDiff.contDiff.comp contDiff_snd)))
+  · have hlt : ‖κ • a‖ < δ := by
+      rw [norm_smul, Real.norm_of_nonneg hκ.le]
+      calc κ * ‖a‖ ≤ δ / (ρ + 1) * ρ := by gcongr; exact min_le_right _ _
+        _ < δ := by rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]; nlinarith
+    rw [hφ, hS a ha, hτsymm (by simpa using hτδ _ hlt), hS0]
+  · rw [hφ, hSρ x hx, hτsymm (hτρ _ x (by simpa using hx)), hSsymm x hx]
+  · rw [hφ, smul_zero, hτ0]
+    simp
+
+end InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}

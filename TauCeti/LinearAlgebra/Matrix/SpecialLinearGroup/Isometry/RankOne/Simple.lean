@@ -8,10 +8,10 @@ module
 public import TauCeti.GroupTheory.DerivedCentralQuotient
 public import TauCeti.GroupTheory.TitsSystem.NormalSubgroup
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.RankOne.Bruhat
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.RankOne.OppositeRoot
 import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Ring.Hom
 import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Unitary.Commutator
@@ -67,11 +67,8 @@ nonzero `a ∈ K` satisfying `a ^ 2 ≠ σ a` (in particular, in characteristic 
 
 ## Main results
 
-* `TauCeti.UnitaryRankOne.coe_weyl_mul_upperRootHom_mul_weyl`: the matrix of `w u(a) w`.
 * `TauCeti.UnitaryRankOne.torusHom_mul_upperRootHom_mul_inv`: conjugation of a root
   element by `torusHom`.
-* `TauCeti.UnitaryRankOne.weyl_mul_torusHom_eq`: the rank-one identity expressing `w * torusHom(z)`
-  in `U * (w U w) * U` over a commutative ring whenever `z : Rˣ` satisfies `z + σ z = x * σ x`.
 * `TauCeti.UnitaryRankOne.normalClosure_unipotent_eq_top`: the conjugates of `U` generate `G`
   whenever `∃ d ≠ 0, d + σ d = 0`.
 * `TauCeti.UnitaryRankOne.normalCore_borel_eq_center`: the normal core of `B` is `Z(G)` whenever
@@ -102,23 +99,11 @@ open scoped commutatorElement
 
 namespace TauCeti.UnitaryRankOne
 
-/-! ### Rank-one matrix factorization over a commutative ring -/
+/-! ### Conjugation of root elements by the torus over a commutative ring -/
 
 section CommRing
 
 variable {R : Type*} [CommRing R] {σ : R →+* R}
-
-/-- Conjugating an upper-unitriangular root element by `weyl` gives the lower-unitriangular matrix
-with off-diagonal coordinates `-σ x`, `z`, and `-x`. -/
-theorem coe_weyl_mul_upperRootHom_mul_weyl (a : HeisenbergGroup.unitarySubgroup σ) :
-    (((weyl R σ * upperRootHom R σ a * weyl R σ : UnitaryRankOne.Group R σ) :
-        Matrix.SpecialLinearGroup (Fin 3) R) : Matrix (Fin 3) (Fin 3) R) =
-      !![1, 0, 0; -σ (a : HeisenbergGroup R).x, 1, 0;
-        (a : HeisenbergGroup R).z, -(a : HeisenbergGroup R).x, 1] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [coe_typeAGraphConjugator_two, HeisenbergGroup.toMatrix_apply, Matrix.mul_apply,
-      Fin.sum_univ_three]
 
 /-- Rescale a unitary root element `a` by a unit `t : Rˣ`, multiplying its first coordinate by
 `t ^ 2 * σ t⁻¹` and its central coordinate by `t * σ t`. This is the parameter-level action of
@@ -181,67 +166,6 @@ theorem torusHom_mul_upperRootHom_mul_inv (hσ : Function.Involutive σ) (t : R�
   · ring
   · linear_combination map_mul_eq_one σ t.mul_inv
 
-private theorem map_val_inv_add_map_map_val_inv (hσ : Function.Involutive σ) {x : R} {z : Rˣ}
-    (hz : (z : R) + σ (z : R) = x * σ x) :
-    σ ((z⁻¹ : Rˣ) : R) + σ (σ ((z⁻¹ : Rˣ) : R)) =
-      (x * σ x) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R)) := by
-  rw [hσ ((z⁻¹ : Rˣ) : R), add_comm, val_inv_add_map_val_inv σ z, hz]
-
-/-- Admissibility identity for the left unipotent factor `(x * σ z⁻¹, σ z⁻¹)` of
-`weyl * torusHom z`. -/
-theorem map_val_inv_add_map_eq_mul_map_val_inv (hσ : Function.Involutive σ) {x : R}
-    {z : Rˣ} (hz : (z : R) + σ (z : R) = x * σ x) :
-    σ ((z⁻¹ : Rˣ) : R) + σ (σ ((z⁻¹ : Rˣ) : R)) =
-      (x * σ ((z⁻¹ : Rˣ) : R)) * σ (x * σ ((z⁻¹ : Rˣ) : R)) := by
-  rw [map_val_inv_add_map_map_val_inv hσ hz, map_mul, hσ ((z⁻¹ : Rˣ) : R)]
-  ring
-
-/-- Admissibility identity for the right unipotent factor `(x * z⁻¹, σ z⁻¹)` of
-`weyl * torusHom z`. -/
-theorem map_val_inv_add_map_eq_mul_val_inv (hσ : Function.Involutive σ) {x : R}
-    {z : Rˣ} (hz : (z : R) + σ (z : R) = x * σ x) :
-    σ ((z⁻¹ : Rˣ) : R) + σ (σ ((z⁻¹ : Rˣ) : R)) =
-      (x * ((z⁻¹ : Rˣ) : R)) * σ (x * ((z⁻¹ : Rˣ) : R)) := by
-  rw [map_val_inv_add_map_map_val_inv hσ hz, map_mul]
-  ring
-
-/-- Every product `weyl * torusHom z` for root parameters `(x, z)` with `z : Rˣ` and
-`z + σ z = x * σ x` factors as a product of two upper-unitriangular root elements and one
-`weyl`-conjugated root element. -/
-theorem weyl_mul_torusHom_eq (hσ : Function.Involutive σ) {x : R} {z : Rˣ}
-    (hz : (z : R) + σ (z : R) = x * σ x) :
-    weyl R σ * torusHom R σ hσ z =
-      upperRootHom R σ (HeisenbergGroup.unitaryMk σ hσ (x * σ ((z⁻¹ : Rˣ) : R))
-          (σ ((z⁻¹ : Rˣ) : R)) (map_val_inv_add_map_eq_mul_map_val_inv hσ hz)) *
-        (weyl R σ * upperRootHom R σ (HeisenbergGroup.unitaryMk σ hσ x (z : R) hz) * weyl R σ) *
-        upperRootHom R σ (HeisenbergGroup.unitaryMk σ hσ (x * ((z⁻¹ : Rˣ) : R))
-          (σ ((z⁻¹ : Rˣ) : R)) (map_val_inv_add_map_eq_mul_val_inv hσ hz)) := by
-  symm
-  set L := weyl R σ * upperRootHom R σ (HeisenbergGroup.unitaryMk σ hσ x (z : R) hz) * weyl R σ
-  have hL : ((L : Matrix.SpecialLinearGroup (Fin 3) R) : Matrix (Fin 3) (Fin 3) R) =
-      !![1, 0, 0; -σ x, 1, 0; (z : R), -x, 1] := by
-    simpa [L] using coe_weyl_mul_upperRootHom_mul_weyl
-      (HeisenbergGroup.unitaryMk σ hσ x (z : R) hz)
-  apply Subtype.ext
-  apply Matrix.SpecialLinearGroup.ext
-  intro i j
-  simp only [Subgroup.coe_mul, Matrix.SpecialLinearGroup.coe_mul, hL, coe_upperRootHom,
-    HeisenbergGroup.coe_toSpecialLinear, coe_weyl, coe_typeAGraphConjugator_two, coe_torusHom,
-    HeisenbergGroup.coe_unitaryMk, Matrix.mul_apply, Fin.sum_univ_three]
-  fin_cases i <;> fin_cases j <;>
-    simp [HeisenbergGroup.toMatrix_apply, hσ ((z⁻¹ : Rˣ) : R)]
-  · linear_combination σ ((z⁻¹ : Rˣ) : R) * hz - map_mul_eq_one σ z.mul_inv
-  · linear_combination x * ((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R) * hz -
-      x * ((z⁻¹ : Rˣ) : R) * map_mul_eq_one σ z.mul_inv
-  · linear_combination σ ((z⁻¹ : Rˣ) : R) ^ 2 * hz -
-      σ ((z⁻¹ : Rˣ) : R) * map_mul_eq_one σ z.mul_inv
-  · linear_combination ((z⁻¹ : Rˣ) : R) * hz - z.mul_inv
-  · linear_combination σ x * ((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R) * hz -
-      σ x * ((z⁻¹ : Rˣ) : R) * map_mul_eq_one σ z.mul_inv -
-      σ x * σ ((z⁻¹ : Rˣ) : R) * z.mul_inv
-  · linear_combination x * z.mul_inv
-  · linear_combination σ ((z⁻¹ : Rˣ) : R) * hz - map_mul_eq_one σ z.mul_inv
-
 end CommRing
 
 /-! ### Normal generation by the unipotent subgroup -/
@@ -253,7 +177,7 @@ variable {K : Type*} [Field K] {σ : K →+* K}
 private theorem weyl_mul_torusHom_mem_normalClosure (hσ : Function.Involutive σ) {x : K} {z : Kˣ}
     (hz : (z : K) + σ (z : K) = x * σ x) :
     weyl K σ * torusHom K σ hσ z ∈ Subgroup.normalClosure (unipotent K σ : Set _) := by
-  rw [weyl_mul_torusHom_eq hσ hz]
+  rw [weyl_mul_torusHom_eq hσ hz, lowerRootHom_apply]
   refine mul_mem (mul_mem (Subgroup.subset_normalClosure (upperRootHom_mem_unipotent K σ _))
     ?_) (Subgroup.subset_normalClosure (upperRootHom_mem_unipotent K σ _))
   have hconj :=

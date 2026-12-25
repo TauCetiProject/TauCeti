@@ -239,6 +239,17 @@ theorem coe_lagrangeEquivW1p_eq_iff (v : M.lagrangeSpace k) (u : W1p volume M.do
   refine ⟨fun h => h ▸ M.value_lagrangeEquivW1p_ae v, fun h => ?_⟩
   exact W1p.ext_value_ae ((M.value_lagrangeEquivW1p_ae v).trans h.symm)
 
+/-- Lowering the exponent takes the Sobolev version of a Lagrange function to its Sobolev version at
+the lower exponent. -/
+@[simp]
+theorem ofExponentLEL_lagrangeEquivW1p {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (v : M.lagrangeSpace k) :
+    W1p.ofExponentLEL hpq (M.lagrangeEquivW1p k q v : W1p volume M.domainOpens q) =
+      M.lagrangeEquivW1p k p v := by
+  refine ((M.coe_lagrangeEquivW1p_eq_iff v _).2 ?_).symm
+  rw [W1p.ofExponentLEL_apply, W1p.coeFn_value_ofExponentLE]
+  exact M.value_lagrangeEquivW1p_ae v
+
 /-- The Sobolev version of a Lagrange function does not depend on the degree at which it is
 taken. -/
 theorem coe_lagrangeEquivW1p_of_le {l : ℕ} (hkl : k ≤ l) (v : M.lagrangeSpace k) :
@@ -258,6 +269,26 @@ theorem value_restrictL_ae_cellPolynomial (v : M.lagrangeSpace k)
       (SetLike.coe_subset_coe.mpr (M.cellOpen_le_domainOpens i)) hu) ?_)
   exact ((M.eqOn_cellPolynomial k v i).mono (M.cell i).cellOpen_subset_closedInterior).aeEq_restrict
     ((M.cell i).cellOpen).isOpen.measurableSet
+
+/-- The Sobolev version of a Lagrange function restricts to zero on an open cell if and only if
+the function vanishes on the closed cell. -/
+@[simp]
+theorem restrictL_lagrangeEquivW1p_eq_zero_iff {v : M.lagrangeSpace k} {i : Fin M.numCells} :
+    W1p.restrictL (M.cellOpen_le_domainOpens i)
+        (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p) = 0 ↔
+      EqOn v.val 0 (M.cell i).closedInterior := by
+  have hv := M.value_restrictL_ae_cellPolynomial v (M.value_lagrangeEquivW1p_ae (p := p) v) i
+  refine ⟨fun h ↦ ?_, fun h ↦ W1p.ext_value_ae (hv.trans (Filter.EventuallyEq.trans ?_
+    W1p.value_zero_ae.symm))⟩
+  · rw [h] at hv
+    have hq := eq_of_mem_polynomialsDegLE_of_ae_eq_isOpen (mu := volume)
+      (M.cellPolynomial k i v).property (zero_mem (polynomialsDegLE (Fin d) k))
+      (M.cell i).cellOpen.isOpen
+      ((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i))
+      (hv.symm.trans W1p.value_zero_ae)
+    exact (M.eqOn_cellPolynomial k v i).trans fun x _ ↦ congrFun hq x
+  · have hq := (M.cellPolynomial_eq_iff k v i 0).2 h
+    rw [hq, Submodule.coe_zero]
 
 /-- On each closed cell of a mesh, the value and weak gradient of a Sobolev Lagrange function
 on the open mesh domain agree almost everywhere with a polynomial of degree at most `k` and its
