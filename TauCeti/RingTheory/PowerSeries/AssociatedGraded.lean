@@ -35,9 +35,9 @@ private def gradedPieceCoeff (n : ℕ) :
   let J := Submodule.comap (I ^ n).subtype (I ^ (n + 1))
   QuotientAddGroup.lift J.toAddSubgroup
     ((coeff (R := R) n).toAddMonoidHom.comp (I ^ n).subtype.toAddMonoidHom) fun f hf ↦ by
-      have h : (f : R⟦X⟧) ∈ I ^ (n + 1) := hf
-      rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h
-      exact AddMonoidHom.mem_ker.mpr (X_pow_dvd_iff.mp h n (Nat.lt_succ_self n))
+      rw [Submodule.mem_toAddSubgroup, Submodule.mem_comap, Submodule.subtype_apply,
+        Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hf
+      exact AddMonoidHom.mem_ker.mpr (X_pow_dvd_iff.mp hf n (Nat.lt_succ_self n))
 
 private theorem gradedPieceCoeff_mk {n : ℕ} (f : ↥(Ideal.span {(X : R⟦X⟧)} ^ n)) :
     gradedPieceCoeff n (Submodule.Quotient.mk f) = coeff n (f : R⟦X⟧) :=

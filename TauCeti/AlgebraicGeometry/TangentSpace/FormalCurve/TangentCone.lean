@@ -14,8 +14,8 @@ public import TauCeti.RingTheory.LocalRing.TangentCone
 At a rational point `x` of a scheme `X` over a field `k`, the derivative of every pointed
 formal curve belongs to the reduced tangent cone. Its `k`-points are
 `IsLocalRing.tangentConePoints k (X.presheaf.stalk x)`, by
-`IsLocalRing.mem_tangentConePoints_iff_reduced`. We use the same dual of the cotangent
-space as `formalCurveSpan`.
+`IsLocalRing.mem_tangentConePoints_iff_exists_quotient_nilradical`.
+We use the same dual of the cotangent space as `formalCurveSpan`.
 
 Consequently these points must span the tangent space if formal curves do. In particular,
 a germ `a` in the maximal ideal `𝔪` with `a ^ n ∈ 𝔪 ^ (n + 1)` has differential annihilated

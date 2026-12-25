@@ -11,7 +11,6 @@ public import TauCeti.Examples.AlgebraicGeometry.TangentSpace.FormalCurve
 import Mathlib.AlgebraicGeometry.FunctionField
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.Algebra.Squarefree
-import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # A tangent cone obstruction on a reduced surface
@@ -19,8 +18,8 @@ import TauCeti.RingTheory.MvPolynomial.Ideal
 At the origin of `x² + xyz = 0`, the two components `x = 0` and `x + yz = 0` have a
 common tangent plane. The surface is reduced, but its tangent cone has a nonzero
 square-zero linear form. Its rational points are precisely the plane `x = 0`, and
-each is the derivative of a line. Thus the curve span has dimension two inside a
-three-dimensional tangent space, over any field.
+each is the derivative of a line. We also show that the surface is reducible and
+is not normal over any field.
 
 This continues the computation in `TauCeti.Examples.AlgebraicGeometry.TangentSpace.FormalCurve`.
 
@@ -70,18 +69,12 @@ private theorem surface_relation :
       coord (surface k) 2 = 0 := by
   simpa only [surface, map_add, map_mul, map_pow] using Ideal.Quotient.mk_singleton_self (surface k)
 
-/-- The differential of the first coordinate is nonzero in the cotangent space. -/
-@[simp]
-theorem surface_dx_ne_zero : d (coord _ 0) ≠ 0 := by
-  intro h
-  exact formalCurveSpan_surface_ne_top k ((Submodule.eq_top_iff').mpr fun v ↦
-    (mem_formalCurveSpan_surface_iff k).mpr (by rw [h, map_zero]))
-
-/-- Both factors vanish at the origin and have the same nonzero differential, so
-their germs are nonzero zero divisors. -/
+/-- The local ring of the surface at the origin is not a domain. The germs of
+`x` and `x + yz` are nonzero and their product is zero. -/
 theorem not_isDomain_stalk_surface : ¬ IsDomain ((S).presheaf.stalk o) := by
   intro h
   let g := StructureSheaf.toStalkAlgHom k (.of (HypersurfaceRing (surface k))) o
+  -- Both factors vanish at the origin and have the same nonzero differential.
   have hg {a} (ha : surfaceOrigin k a = 0) (hda : d a ≠ 0) : g a ≠ 0 := by
     intro hz
     apply hda
@@ -90,7 +83,8 @@ theorem not_isDomain_stalk_surface : ¬ IsDomain ((S).presheaf.stalk o) := by
     simp [ha, hz]
   have hmul : g (coord _ 0) * g (coord _ 0 + coord _ 1 * coord _ 2) = 0 := by
     rw [← map_mul, mul_add, ← pow_two, ← mul_assoc, surface_relation, map_zero]
-  refine mul_ne_zero (hg (by simp) (surface_dx_ne_zero k)) (hg ?_ ?_) hmul
+  refine mul_ne_zero (hg (by simp) (kernelPointDifferential_surface_coord_zero_ne_zero k))
+    (hg ?_ ?_) hmul
   · simp
   · simp [AlgHom.kernelPointDifferential_mul]
 
@@ -101,14 +95,14 @@ theorem not_irreducibleSpace_surface : ¬ IrreducibleSpace S := by
     (isIntegral_iff_irreducibleSpace_and_isReduced _).mpr ⟨h, isReduced_surface k⟩
   exact not_isDomain_stalk_surface k inferInstance
 
-/-- The surface fails normality at the origin. -/
+/-- The surface is not normal. -/
 theorem not_isNormalScheme_surface : ¬ IsNormalScheme S := by
   intro h
   exact not_isDomain_stalk_surface k inferInstance
 
 /-- The degree-one class of `x` has square zero in the tangent cone because `x² = -xyz`. -/
 @[simp]
-theorem ofCotangent_surface_dx_sq :
+theorem ofCotangent_kernelPointDifferential_surface_coord_zero_sq :
     Ideal.AssociatedGraded.ofCotangent (maximalIdeal ((S).presheaf.stalk o)) (d (coord _ 0)) ^ 2 =
       0 := by
   let g := StructureSheaf.toStalkAlgHom k (.of (HypersurfaceRing (surface k))) o
@@ -124,87 +118,14 @@ theorem ofCotangent_surface_dx_sq :
   rw [neg_mem_iff, Nat.mul_one, pow_succ, pow_two]
   exact Ideal.mul_mem_mul (Ideal.mul_mem_mul (hm 0) (hm 1)) (hm 2)
 
-/-- Every vector in the plane `x = 0` is realized by a line in the first component. -/
-private theorem exists_mem_formalCurveDerivatives_surface (b : Fin 2 → k) :
-    ∃ v ∈ formalCurveDerivatives k S o, ∀ i : Fin 2, v (d (coord _ i.succ)) = b i := by
-  let a : Fin 3 → PowerSeries k := ![0, PowerSeries.C (b 0) * PowerSeries.X,
-    PowerSeries.C (b 1) * PowerSeries.X]
-  have ha : MvPolynomial.aeval a (surface k) = 0 := by simp [surface, a]
-  have h : (PowerSeries.constantCoeffAlgHom k).comp (solution _ ha) = surfaceOrigin k :=
-    AlgHom.ext_of_adjoin_eq_top (Ideal.span {surface k}).adjoin_range_quotient_mk_X_eq_top <|
-      Set.forall_mem_range.mpr fun i ↦ by fin_cases i <;> simp [a, surfaceOrigin, origin]
-  obtain ⟨v, hv, he⟩ := exists_mem_formalCurveDerivatives_kernelPoint (ρ := surfaceOrigin k)
-    (solution _ ha) fun x ↦ by rw [← h, AlgHom.comp_apply, PowerSeries.constantCoeffAlgHom_apply]
-  refine ⟨v, hv, fun i ↦ ?_⟩
-  rw [he, solution_coord]
-  fin_cases i <;> simp [a]
-
-/-- On this surface every vector in the curve span is itself a derivative. -/
-theorem formalCurveDerivatives_surface_eq_formalCurveSpan :
-    formalCurveDerivatives k S o = (formalCurveSpan k S o : Set T) := by
-  refine Set.Subset.antisymm formalCurveDerivatives_subset_formalCurveSpan fun v hv ↦ ?_
-  obtain ⟨w, hw, h⟩ := exists_mem_formalCurveDerivatives_surface k
-    (fun i ↦ v (d (coord _ i.succ)))
-  have h0 := (mem_formalCurveSpan_surface_iff k).mp hv
-  have hw0 := (mem_formalCurveSpan_surface_iff k).mp
-    (formalCurveDerivatives_subset_formalCurveSpan hw)
-  have he : w = v := dual_ext_coord fun i ↦ Fin.cases (hw0.trans h0.symm) h i
-  rwa [← he]
-
 /-- The reduced tangent cone has exactly the points of the plane `x = 0`. -/
 @[simp]
 theorem mem_tangentConePoints_surface_iff {v : T} :
     v ∈ tangentConePoints k ((S).presheaf.stalk o) ↔ v (d (coord _ 0)) = 0 := by
   refine ⟨fun hv ↦ apply_eq_zero_of_mem_tangentConePoints_of_isNilpotent hv
-    ⟨2, ofCotangent_surface_dx_sq k⟩, fun hv ↦ ?_⟩
+    ⟨2, ofCotangent_kernelPointDifferential_surface_coord_zero_sq k⟩, fun hv ↦ ?_⟩
   apply formalCurveDerivatives_subset_tangentConePoints (X := S) (x := o)
   rw [formalCurveDerivatives_surface_eq_formalCurveSpan]
   exact (mem_formalCurveSpan_surface_iff k).mpr hv
-
-private noncomputable def surfaceTangentCoordinates : T →ₗ[k] Fin 3 → k :=
-  LinearMap.pi fun i ↦ Module.Dual.eval k _ (d (coord _ i))
-
-private theorem surfaceTangentCoordinates_injective :
-    Function.Injective (surfaceTangentCoordinates k) :=
-  fun _ _ h ↦ dual_ext_coord (congrFun h)
-
-/-- The tangent space at the origin has dimension three, but the curve span has
-dimension two. -/
-theorem finrank_tangent_and_formalCurveSpan_surface :
-    Module.finrank k T = 3 ∧ Module.finrank k (formalCurveSpan k S o) = 2 := by
-  have hp := surfaceTangentCoordinates_injective k
-  have := Module.Finite.of_injective _ hp
-  have hle : Module.finrank k T ≤ 3 := by
-    simpa using LinearMap.finrank_le_finrank_of_injective hp
-  let q : formalCurveSpan k S o →ₗ[k] Fin 2 → k :=
-    LinearMap.pi fun i ↦ (Module.Dual.eval k _ (d (coord _ i.succ))).comp
-      (formalCurveSpan k S o).subtype
-  have hq : Function.Surjective q := by
-    intro b
-    obtain ⟨v, hv, h⟩ := exists_mem_formalCurveDerivatives_surface k b
-    exact ⟨⟨v, formalCurveDerivatives_subset_formalCurveSpan hv⟩, funext h⟩
-  have hge : 2 ≤ Module.finrank k (formalCurveSpan k S o) := by
-    simpa using LinearMap.finrank_le_finrank_of_surjective hq
-  have hlt := Submodule.finrank_lt (formalCurveSpan_surface_ne_top k)
-  omega
-
-/-- The three coordinate differentials identify the tangent space at the origin with `k³`. -/
-noncomputable def surfaceTangentEquiv : T ≃ₗ[k] Fin 3 → k :=
-  have hp := surfaceTangentCoordinates_injective k
-  have := Module.Finite.of_injective _ hp
-  (surfaceTangentCoordinates k).linearEquivOfInjective hp
-    (by simp [(finrank_tangent_and_formalCurveSpan_surface k).1])
-
-/-- The coordinates of a tangent vector are its values on `dx`, `dy` and `dz`. -/
-@[simp]
-theorem surfaceTangentEquiv_apply (v : T) (i : Fin 3) :
-    surfaceTangentEquiv k v i = v (d (coord _ i)) := by
-  simp [surfaceTangentEquiv, surfaceTangentCoordinates]
-
-/-- In the coordinate identification the curve span is the plane `x = 0`. -/
-@[simp]
-theorem surfaceTangentEquiv_symm_mem_formalCurveSpan_iff (b : Fin 3 → k) :
-    (surfaceTangentEquiv k).symm b ∈ formalCurveSpan k S o ↔ b 0 = 0 := by
-  rw [mem_formalCurveSpan_surface_iff, ← surfaceTangentEquiv_apply, LinearEquiv.apply_symm_apply]
 
 end TauCeti.FormalCurveExamples
