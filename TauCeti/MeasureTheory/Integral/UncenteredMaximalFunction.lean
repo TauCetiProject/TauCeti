@@ -67,6 +67,8 @@ the value `1 / x`.
 * `TauCeti.lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero`: if `M_u f` vanishes at
   one point, then `‖f‖ₑ` has integral zero, provided the balls about that point have finite
   measure.
+* `TauCeti.ae_enorm_lt_top_of_uncenteredMaximalFunction_ne_top`: if `M_u f` is finite at one point,
+  then `‖f‖ₑ` is finite almost everywhere, under the same condition on the balls.
 * `TauCeti.uncenteredMaximalFunction_le_two_pow_mul_maximalFunction`: `M_u f ≤ 2ⁿ M f` for an
   additive Haar measure.
 * `TauCeti.ae_uncenteredMaximalFunction_lt_top_of_eLpNorm_ne_top`: `M_u f` is finite almost
@@ -292,6 +294,19 @@ theorem lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero {f : X → 
       (mem_ball_self (by positivity))) zero_le
   rw [setLAverage_eq, ENNReal.div_eq_zero_iff] at hav
   exact hav.resolve_right (hball _)
+
+/-- If the uncentred maximal function of `f` is finite at a single point, then `‖f‖ₑ` is finite
+almost everywhere, provided the balls about that point have finite measure: these balls exhaust the
+space, and the integral of `‖f‖ₑ` over each of them is finite. -/
+theorem ae_enorm_lt_top_of_uncenteredMaximalFunction_ne_top {f : X → F} {x₀ : X}
+    (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) μ) (hball : ∀ r, μ (ball x₀ r) ≠ ∞)
+    (hx₀ : uncenteredMaximalFunction μ f x₀ ≠ ∞) : ∀ᵐ x ∂μ, ‖f x‖ₑ < ∞ := by
+  rw [← Measure.restrict_univ (μ := μ), ← iUnion_ball_nat_succ x₀, ae_restrict_iUnion_iff]
+  refine fun n ↦ ae_lt_top' hf.restrict fun hint ↦ hx₀ ?_
+  have hav := setLAverage_le_uncenteredMaximalFunction μ f
+    (mem_ball_self (by positivity) : x₀ ∈ ball x₀ ((n : ℝ) + 1))
+  rw [setLAverage_eq, hint, ENNReal.top_div_of_ne_top (hball _)] at hav
+  exact top_le_iff.1 hav
 
 /-- The uncentred maximal function is subadditive. Only the norm of the first summand need be
 measurable. -/
