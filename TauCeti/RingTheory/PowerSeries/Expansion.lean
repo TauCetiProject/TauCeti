@@ -49,11 +49,8 @@ private theorem exists_expansion :
   apply exists_algHom_forall_jet_comp_eq
   intro n
   ext x
-  rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, principalJet_apply,
-    principalJet_apply, AlgEquiv.eq_symm_apply]
-  have eval := coe_jetEquivOfKer ε h ht (n + 1)
-  rw [coe_jetEquivOfKer, ← AdjoinRoot.factor_evalJet n.le_succ, ← eval]
-  simp
+  rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, principalJet_apply, principalJet_apply]
+  exact ε.algHomOfDvd_jetEquivOfKer_symm_mk h ht n.le_succ x
 
 /-- The unique `R`-algebra map to `R⟦X⟧` sending the regular generator `t` to `X`
 (`expansionOfKer_parameter`, `expansionOfKer_unique`). Its order-`n` jet is given by the
@@ -122,13 +119,12 @@ theorem expansionOfKer_unique (f : A →ₐ[R] R⟦X⟧) (hf : f t = X) :
   · exact hf.trans (expansionOfKer_parameter ε h ht).symm
   · exact dvd_of_eq (expansionOfKer_parameter ε h ht).symm
 
--- PowerSeries R is MvPowerSeries Unit R by definition, with X indexed by ()
--- and the same map on constants. This identifies both hypotheses below.
 private noncomputable def completionRingEquiv (h : RingHom.ker (ε : A →+* R) = Ideal.span {t})
     (ht : IsLeftRegular t) : AdicCompletion (Ideal.span {t}) A ≃+* R⟦X⟧ :=
   TauCeti.adicCompletionEquivMvPowerSeries (ι := Unit) (z := fun _ ↦ t)
     (T := (ε.expansionOfKer h ht).toRingHom) (c := algebraMap R A) (𝔪 := Ideal.span {t})
-    (ε.expansionOfKer h ht).comp_algebraMap (fun _ ↦ ε.expansionOfKer_parameter h ht)
+    ((ε.expansionOfKer h ht).comp_algebraMap.trans (RingHom.ext fun _ ↦ PowerSeries.C_apply))
+    (fun _ ↦ (ε.expansionOfKer_parameter h ht).trans PowerSeries.X_apply)
     (by rw [Set.range_const]) (by rw [← h]; exact ε.mk_ker_comp_algebraMap_surjective)
 
 private theorem completionRingEquiv_of (x : A) :
