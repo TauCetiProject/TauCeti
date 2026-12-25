@@ -246,6 +246,17 @@ theorem immersionSecondFundamentalFormAt_affine (p : F) (L : E →L[ℝ] F) (x :
   · exact (mdifferentiableAt_const (c := L w)).congr_of_eventuallyEq
       (Filter.Eventually.of_forall fun y ↦ hd y w)
 
+/-- A continuous linear map into a Euclidean space has vanishing second fundamental form. -/
+@[simp]
+theorem immersionSecondFundamentalFormAt_continuousLinearMap (L : E →L[ℝ] F) (x : E) :
+    immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F) L x = 0 := by
+  -- Write `L` as an affine map, for an arbitrary map in the place of `L`.
+  have key (f : E → F) (hf : f = fun y ↦ 0 + L y) :
+      immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F) f x = 0 := by
+    subst hf
+    exact immersionSecondFundamentalFormAt_affine 0 L x
+  exact key L (funext fun y ↦ (zero_add _).symm)
+
 variable [RiemannianBundle (fun y : E ↦ TangentSpace 𝓘(ℝ, E) y)]
 
 /-- Every shape operator of an affine map into a Euclidean space vanishes. -/

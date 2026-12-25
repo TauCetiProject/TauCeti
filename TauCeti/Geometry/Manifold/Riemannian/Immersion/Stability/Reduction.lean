@@ -30,6 +30,8 @@ converse needs no integrability. The weighted mass `W(ζ)` is `TauCeti.ambientTe
 * `CovariantDerivative.isAmbientStrictlyStableWith_of_weighted`: the reduction.
 * `CovariantDerivative.IsAmbientStrictlyStableWith.weighted`: strict stability with constant `κ`
   gives the weighted inequality with `λ = κ`.
+* `CovariantDerivative.IsAmbientStrictlyStable.ambientTestWeightMass_ne_top`: strict stability
+  gives finite weighted mass for every test.
 * `CovariantDerivative.isAmbientStrictlyStable_iff_weighted`: under gradient integrability and
   the integrated curvature bound, strict stability is equivalent to the weighted inequality for
   some `λ > 0`.
@@ -148,6 +150,19 @@ theorem IsAmbientStrictlyStableWith.weighted {w : C(N, ℝ≥0)} {κ : ℝ≥0}
   refine add_le_add_left (EReal.coe_ennreal_le_coe_ennreal_iff.2 ?_) _
   gcongr
   exact ambientTestWeightMass_le_ambientTestWeightedEnergy
+
+/-- For a strictly stable hypersurface every test has finite inverse-square weighted mass. A single
+test with infinite mass shows that a hypersurface is not strictly stable. -/
+theorem IsAmbientStrictlyStable.ambientTestWeightMass_ne_top {w : C(N, ℝ≥0)}
+    (hs : IsAmbientStrictlyStable (I := I) cov f μ w) (ζ : C^∞⟮J, N; ℝ⟯)
+    (hζ : HasCompactSupport ζ) : ambientTestWeightMass f μ w ζ ≠ ⊤ := by
+  obtain ⟨κ, hκ⟩ := (isAmbientStrictlyStable_def cov f μ w).1 hs
+  intro htop
+  have h := hκ.weighted cov ζ hζ
+  rw [htop, ENNReal.mul_top (by
+    exact_mod_cast ((isAmbientStrictlyStableWith_def cov f μ w κ).1 hκ).1.ne'), add_top,
+    EReal.coe_ennreal_top, EReal.top_add_coe] at h
+  exact EReal.coe_ne_top _ (top_le_iff.1 h)
 
 /-- **Simon's reduction.** If the gradient term of every test is integrable and the curvature
 term is controlled by the weight, `∫ |A|² ζ² + ∫ Ric(ν, ν) ζ² ≤ c₀ ∫ w⁻² ζ²`, then the hypersurface

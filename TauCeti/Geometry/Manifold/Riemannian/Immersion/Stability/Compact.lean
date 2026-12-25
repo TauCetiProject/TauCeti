@@ -1,0 +1,68 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Stability.Ambient
+
+/-!
+# Ambient stability in a compact manifold
+
+In a compact ambient manifold the constant function `1` is a compactly supported test. Its gradient
+vanishes, so stability forces `∫ (|A|² + Ric(ν, ν)) ≤ 0`
+(`CovariantDerivative.IsAmbientStable.energy_one_add_ricci_le_zero`). A hypersurface for which this
+integral is positive is not stable
+(`CovariantDerivative.not_isAmbientStable_of_integral_pos`).
+
+The tests here are restrictions of functions on the ambient manifold, so no normal field is chosen.
+This is why the criterion applies to one-sided hypersurfaces, for which the constant function is not
+the normal component of a variation.
+-/
+
+public section
+
+open Bundle MeasureTheory TauCeti TauCeti.Manifold
+open scoped ContDiff Manifold
+
+namespace CovariantDerivative
+
+variable {E H M V G N : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
+  [MeasurableSpace M]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] [TopologicalSpace G]
+  {J : ModelWithCorners ℝ V G} [TopologicalSpace N] [ChartedSpace G N]
+  [T2Space N] [IsManifold J ∞ N] [CompactSpace N]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  (cov : CovariantDerivative J V (TangentSpace J : N → Type _))
+  [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+  {f : M → N} {μ : Measure M}
+
+/-- In a compact ambient manifold, stability tested by the constant `1` gives
+`∫ |A|² + ∫ Ric(ν, ν) ≤ 0`. -/
+theorem IsAmbientStable.energy_one_add_ricci_le_zero (h : IsAmbientStable (I := I) cov f μ) :
+    (ambientTestSecondFundamentalEnergy (I := I) cov f μ (fun _ ↦ 1) : EReal) +
+      (↑(∫ x, cov.normalRicciTrace (I := I) f x ∂μ) : EReal) ≤ 0 := by
+  have h₁ := (isAmbientStable_iff_add_ricci cov).1 h
+    ⟨fun _ ↦ 1, contMDiff_const⟩ (.of_compactSpace _)
+  have hgrad : mgradient I ((fun _ : N ↦ (1 : ℝ)) ∘ f) = 0 := mgradient_const 1
+  simp only [ContMDiffMap.coeFn_mk, one_pow, mul_one, hgrad] at h₁
+  simpa using h₁
+
+/-- **An instability criterion.** In a compact ambient manifold, a hypersurface with integrable
+`|A|²` and `∫ |A|² + ∫ Ric(ν, ν) > 0` is not stable. -/
+theorem not_isAmbientStable_of_integral_pos
+    (hA : Integrable (immersionSecondFundamentalFormNormSq (I := I) cov f) μ)
+    (hpos : 0 < (∫ x, immersionSecondFundamentalFormNormSq (I := I) cov f x ∂μ) +
+      ∫ x, cov.normalRicciTrace (I := I) f x ∂μ) :
+    ¬ IsAmbientStable (I := I) cov f μ := by
+  intro h
+  have h₁ := h.energy_one_add_ricci_le_zero cov
+  rw [coe_ambientTestSecondFundamentalEnergy_eq_integral cov (by simpa using hA)] at h₁
+  simp only [one_pow, mul_one] at h₁
+  exact hpos.not_ge (by exact_mod_cast h₁)
+
+end CovariantDerivative
