@@ -121,7 +121,7 @@ theorem stabilizer_eq_stabilizer_asIdeal (w : HeightOneSpectrum R) :
 in `I`. -/
 theorem multiplicity_smul (σ : G) (w : HeightOneSpectrum R) (I : Ideal R) :
     multiplicity w.asIdeal (σ • I) = multiplicity (σ⁻¹ • w).asIdeal I := by
-  simpa using multiplicity_smul_right σ w.asIdeal I
+  simpa using TauCeti.multiplicity_smul_right σ w.asIdeal I
 
 variable {A : Type*} [CommRing A] [Algebra A R]
 

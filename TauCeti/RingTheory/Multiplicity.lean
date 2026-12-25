@@ -21,8 +21,8 @@ monoid by automorphisms can be moved from one argument of the multiplicity to th
 
 ## Main results
 
-* `emultiplicity_smul_right`, `multiplicity_smul_right`: the multiplicity of `a` in `σ • b` is the
-  multiplicity of `σ⁻¹ • a` in `b`.
+* `TauCeti.emultiplicity_smul_right`, `TauCeti.multiplicity_smul_right`: the multiplicity of `a` in
+  `σ • b` is the multiplicity of `σ⁻¹ • a` in `b`.
 * `Prime.pow_succ_dvd_of_pow_mul_add_one_dvd_pow`: for a prime `p`, if `p ^ (n * k + 1)` divides
   `x ^ n` then `p ^ (k + 1)` divides `x`.
 * `Prime.emultiplicity_map_eq_mul`: along a monoid map `f` for which `p ∣ f x` forces `b ∣ x`,
@@ -103,12 +103,12 @@ section MulDistribMulAction
 variable {G M : Type*} [Group G] [Monoid M] [MulDistribMulAction G M]
 
 /-- The multiplicity of `a` in `σ • b` is the multiplicity of `σ⁻¹ • a` in `b`. -/
-theorem emultiplicity_smul_right (σ : G) (a b : M) :
+theorem TauCeti.emultiplicity_smul_right (σ : G) (a b : M) :
     emultiplicity a (σ • b) = emultiplicity (σ⁻¹ • a) b := by
   simpa using emultiplicity_map_eq (MulDistribMulAction.toMulEquiv M σ) (a := σ⁻¹ • a) (b := b)
 
 /-- The multiplicity of `a` in `σ • b` is the multiplicity of `σ⁻¹ • a` in `b`. -/
-theorem multiplicity_smul_right (σ : G) (a b : M) :
+theorem TauCeti.multiplicity_smul_right (σ : G) (a b : M) :
     multiplicity a (σ • b) = multiplicity (σ⁻¹ • a) b :=
   multiplicity_eq_of_emultiplicity_eq (emultiplicity_smul_right σ a b)
 

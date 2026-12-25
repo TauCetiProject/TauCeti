@@ -42,6 +42,11 @@ When `A` and `B` act through all `R`-linear endomorphisms of finite projective m
 so does `A ⊗[R] B` on `M ⊗[R] N` (`TauCeti.BialgebraModule.tensorPairAction_surjective`). Over a
 commutative ring, the kernel is the sum of the tensor ideals of the factor-action kernels
 (`TauCeti.BialgebraModule.ker_tensorPairAction`).
+The actions of the legs `u₁₃ v₁₂` and `u₁₃ v₂₃` of `u v : A ⊗[R] A` on threefold tensor
+products are compared with pair actions after a flip
+(`TauCeti.BialgebraModule.assoc_comm_map_mul_map`,
+`TauCeti.BialgebraModule.assoc_symm_comm_map_mul_map`); these are the native forms of the hexagon
+identities of an R-matrix.
 
 Conversely to the factor actions above, commuting actions of a commutative ring `R` and a ring
 `A` on `M` give an action of `R ⊗[ℤ] A` on `M` by `R`-linear endomorphisms:
@@ -340,6 +345,70 @@ theorem tensorPairAction_map {f : A →ₗ[R] A'} {g : B →ₗ[R] B'}
     rw [TensorProduct.map_tmul, tensorPairAction_tmul_eq_map, tensorPairAction_tmul_eq_map, ha, hb]
 
 end PairAction
+
+section LegAction
+
+/-! The actions of the legs `u₁₃ v₁₂` and `u₁₃ v₂₃` of elements `u v : A ⊗[R] A` on threefold
+tensor products, in the form needed to compare them with pair actions on two factors after a
+flip. -/
+
+variable {R M N} {P : Type*} [AddCommMonoid P] [Module R P]
+variable [Semiring A] [Algebra R A]
+variable [Module A M] [IsScalarTower R A M] [Module A N] [IsScalarTower R A N]
+variable [Module A P] [IsScalarTower R A P]
+
+/-- The action of the legs `u₁₃ v₁₂` on `m ⊗ (n ⊗ p)`, rotated to `N ⊗ (P ⊗ M)`, is the flip
+after `v` on `m ⊗ n` followed by the flip after `u` on the factors coming from `m` and `p`. For two
+copies of an R-matrix this is the native form of the forward hexagon identity. -/
+theorem assoc_comm_map_mul_map (u v : A ⊗[R] A) (m : M) (n : N) (p : P) :
+    TensorProduct.assoc R N P M (TensorProduct.comm R M (N ⊗[R] P)
+      (TensorProduct.map ((LinearMap.toSpanSingleton A M m).restrictScalars R)
+        (TensorProduct.map ((LinearMap.toSpanSingleton A N n).restrictScalars R)
+          ((LinearMap.toSpanSingleton A P p).restrictScalars R))
+        (map (AlgHom.id R A) (includeRight : A →ₐ[R] A ⊗[R] A) u *
+          map (AlgHom.id R A) (includeLeft : A →ₐ[R] A ⊗[R] A) v))) =
+      ((TensorProduct.comm R M P).toLinearMap ∘ₗ tensorPairAction R M P u).lTensor N
+        (TensorProduct.assoc R N M P
+          (((TensorProduct.comm R M N).toLinearMap ∘ₗ tensorPairAction R M N v).rTensor P
+            ((m ⊗ₜ[R] n) ⊗ₜ[R] p))) := by
+  induction u using TensorProduct.inductionOn with
+  | add u u' hu hu' =>
+    simp only [map_add, add_mul, hu, hu', LinearMap.lTensor_add, LinearMap.comp_add,
+      LinearMap.add_apply]
+  | tmul a b =>
+    induction v using TensorProduct.inductionOn with
+    | add v v' hv hv' =>
+      simp only [map_add, mul_add, hv, hv', LinearMap.rTensor_add, LinearMap.comp_add,
+        LinearMap.add_apply]
+    | tmul c d => simp [mul_smul]
+
+/-- The action of the legs `u₁₃ v₂₃` on `(m ⊗ n) ⊗ p`, rotated to `(P ⊗ M) ⊗ N`, is the flip
+after `v` on `n ⊗ p` followed by the flip after `u` on the factors coming from `m` and `p`. For two
+copies of an R-matrix this is the native form of the reverse hexagon identity. -/
+theorem assoc_symm_comm_map_mul_map (u v : A ⊗[R] A) (m : M) (n : N) (p : P) :
+    (TensorProduct.assoc R P M N).symm (TensorProduct.comm R (M ⊗[R] N) P
+      (TensorProduct.map
+        (TensorProduct.map ((LinearMap.toSpanSingleton A M m).restrictScalars R)
+          ((LinearMap.toSpanSingleton A N n).restrictScalars R))
+        ((LinearMap.toSpanSingleton A P p).restrictScalars R)
+        (map (includeLeft : A →ₐ[R] A ⊗[R] A) (AlgHom.id R A) u *
+          map (includeRight : A →ₐ[R] A ⊗[R] A) (AlgHom.id R A) v))) =
+      ((TensorProduct.comm R M P).toLinearMap ∘ₗ tensorPairAction R M P u).rTensor N
+        ((TensorProduct.assoc R M P N).symm
+          (((TensorProduct.comm R N P).toLinearMap ∘ₗ tensorPairAction R N P v).lTensor M
+            (m ⊗ₜ[R] (n ⊗ₜ[R] p)))) := by
+  induction u using TensorProduct.inductionOn with
+  | add u u' hu hu' =>
+    simp only [map_add, add_mul, hu, hu', LinearMap.rTensor_add, LinearMap.comp_add,
+      LinearMap.add_apply]
+  | tmul a b =>
+    induction v using TensorProduct.inductionOn with
+    | add v v' hv hv' =>
+      simp only [map_add, mul_add, hv, hv', LinearMap.lTensor_add, LinearMap.comp_add,
+        LinearMap.add_apply]
+    | tmul c d => simp [mul_smul]
+
+end LegAction
 
 section Surjective
 
