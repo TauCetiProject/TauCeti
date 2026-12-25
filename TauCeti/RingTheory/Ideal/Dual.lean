@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
+import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
@@ -168,15 +169,8 @@ bounds the `r`-power torsion of `R ⧸ I ^ n` in terms of that of `R ⧸ I`. Thi
 `Ideal.pow_smul_mem_pow_smul_top_of_forall_smul_mem` for `M = R`. -/
 theorem pow_mul_mem_pow_of_forall_mul_mem [Module.Projective R I] {a c : R}
     (h : ∀ x, a * x ∈ I → c * x ∈ I) (n : ℕ) (hx : a * x ∈ I ^ n) : c ^ n * x ∈ I ^ n := by
-  have hI : LinearMap.tensorComponent (M := R) I.subtype =
-      I.subtype ∘ₗ (TensorProduct.lid R I).toLinearMap := by
-    ext a
-    simp
-  have hinj : Function.Injective (I.subtype.lTensor R) :=
-    tensorComponent_subtype_injective_iff.1 <| by
-      rw [hI, LinearMap.coe_comp]
-      exact I.injective_subtype.comp (TensorProduct.lid R I).injective
-  simpa using pow_smul_mem_pow_smul_top_of_forall_smul_mem hinj (by simpa using h) n
+  simpa using pow_smul_mem_pow_smul_top_of_forall_smul_mem (M := R)
+    (Module.Flat.lTensor_preserves_injective_linearMap _ I.injective_subtype) (by simpa using h) n
     (by simpa using hx)
 
 end Ideal

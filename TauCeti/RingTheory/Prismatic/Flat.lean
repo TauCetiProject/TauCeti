@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.RingTheory.Flat.CompletelyFlat
 public import TauCeti.RingTheory.Prismatic.Hom
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 
 /-!
 # Flat maps of prisms
@@ -29,6 +30,7 @@ every map of prisms whose ring homomorphism is bijective.
 
 ## Main results
 
+* `TauCeti.Prism.Hom.isDerivedComplete_module`: the target is derived `(p, I)`-complete over `A`.
 * `TauCeti.Prism.Hom.IsFaithfullyFlat.isFlat`: faithfully flat maps are flat.
 * `TauCeti.Prism.Hom.isFlat_of_flat`, `TauCeti.Prism.Hom.isFaithfullyFlat_of_faithfullyFlat`:
   flatness of the underlying ring homomorphism suffices.
@@ -55,6 +57,17 @@ variable {p : ℕ} [Fact p.Prime] {A B : Type u} [CommRing A] [CommRing B] [Delt
 /-- The target ring `B` of a map of prisms `f : (A, I) → (B, J)`, as an `A`-module through `f`. -/
 noncomputable abbrev module (f : Hom P Q) : ModuleCat.{u} A :=
   (ModuleCat.restrictScalars f.toRingHom).obj (ModuleCat.of B B)
+
+/-- The target of a map of prisms `(A, I) → (B, J)` is derived `(p, I)`-complete as an
+`A`-module. -/
+theorem isDerivedComplete_module (f : Hom P Q) :
+    IsDerivedComplete (Ideal.span {(p : A)} ⊔ P.ideal) f.module := by
+  let := f.toRingHom.toAlgebra
+  have h : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B := by
+    rw [RingHom.algebraMap_toAlgebra, f.map_ideal_eq]
+    exact Q.isDerivedComplete
+  exact ((isDerivedComplete_span_natCast_sup_map_iff p).1 h).of_linearEquiv
+    (ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := B) B).toLinearEquiv.symm
 
 /-- A map of prisms `f : (A, I) → (B, J)` is **flat** (Bhatt and Scholze, Definition 3.2 (3)) when
 `B` is a `(p, I)`-completely flat `A`-module through `f`. -/

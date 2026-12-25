@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import Mathlib.Algebra.GroupWithZero.Action.Regular
+import Mathlib.LinearAlgebra.Finsupp.Span
 import TauCeti.LinearAlgebra.Quotient.Map
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.BoundedTorsion
 import TauCeti.RingTheory.QuotSMulTop
@@ -116,22 +117,9 @@ derived `I`-complete, as the cokernel of a map `Mⁿ → M`. The ring need not b
 theorem quotient_smul_top {I J : Ideal R} (hM : IsDerivedComplete I M) (hJ : J.FG) :
     IsDerivedComplete I (M ⧸ J • (⊤ : Submodule R M)) := by
   obtain ⟨s, rfl⟩ := hJ
-  let g : (s → M) →ₗ[R] M := ∑ a : s, (a : R) • LinearMap.proj a
-  have hg : LinearMap.range g = Ideal.span (s : Set R) • (⊤ : Submodule R M) := by
-    refine le_antisymm ?_ (Submodule.smul_le.2 fun a ha x _ ↦ ?_)
-    · rintro _ ⟨y, rfl⟩
-      simp only [g, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.proj_apply]
-      exact Submodule.sum_mem _ fun a _ ↦
-        Submodule.smul_mem_smul (Ideal.subset_span a.property) Submodule.mem_top
-    · induction ha using Submodule.span_induction with
-      | mem a ha =>
-        classical
-        exact ⟨Pi.single ⟨a, ha⟩ x, by simp [g, Pi.single_apply, Finset.sum_ite_eq']⟩
-      | zero => simp
-      | add a b _ _ ha hb => rw [add_smul]; exact add_mem ha hb
-      | smul c a _ ha => rw [smul_assoc]; exact Submodule.smul_mem _ c ha
-  rw [← hg]
-  exact (IsDerivedComplete.pi fun _ ↦ hM).quotient_range hM g
+  rw [Submodule.span_smul_eq, Submodule.smul_top_eq_range_lsum]
+  exact ((IsDerivedComplete.pi fun _ ↦ hM).of_linearEquiv
+    (Finsupp.linearEquivFunOnFinite R M _).symm).quotient_range hM _
 
 /-- A finitely generated ideal `F` of a derived `(g)`-complete ring `R` is closed for the
 `g`-adic topology if `g` is a nonzerodivisor on `R ⧸ F`: `⋂_n (F + (g ^ n)) = F`. -/

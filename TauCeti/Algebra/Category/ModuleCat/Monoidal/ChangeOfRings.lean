@@ -21,7 +21,8 @@ symmetric braiding on module categories (`TauCeti.ModuleCat.restrictScalarsLaxBr
 For a morphism `f : A →+* P` and a `P`-module `M`, tensoring an extension of scalars with `M`
 over `P` is tensoring with `M` over `A`: `M ⊗[P] (P ⊗[A] X) ≅ M ⊗[A] X`, naturally in the
 `A`-module `X` (`ModuleCat.extendScalarsCompTensorLeftIso`). This computes `Tor` over `A` by a
-projective resolution over `P` after a flat extension of scalars. Specializing to
+projective resolution over `P` after a flat extension of scalars. With the factors swapped, it is
+natural in both modules (`ModuleCat.extendScalarsTensorIso`). Specializing to
 `M = 𝟙_ (ModuleCat P)` identifies extension followed by restriction of scalars with tensoring by
 `P` over `A` (`ModuleCat.extendScalarsCompRestrictScalarsIso`). When restriction of scalars along
 `f` is full, the counit `P ⊗[A] M₂ ⟶ M₂` is an isomorphism, so restriction of scalars preserves
@@ -103,6 +104,45 @@ theorem extendScalarsCompTensorLeftIso_inv_app_tmul (M : ModuleCat.{u} P) (X : M
         ((extendScalarsCompTensorLeftIso f M).inv.app X)
         (TensorProduct.tmul A (M := (restrictScalars f).obj M) (N := X) m x) =
       TensorProduct.tmul P (M := M) (N := (extendScalars f).obj X) m ((1 : P) ⊗ₜ[A, f] x) :=
+  (rfl)
+
+/-- The isomorphism `X ⊗[A] N ≅ (P ⊗[A] X) ⊗[P] N` for fixed `X` and `N`: the inverse of
+`extendScalarsCompTensorLeftIso`, with the factors swapped by the braidings. -/
+private noncomputable def tensorIsoExtendScalarsTensor (X : ModuleCat.{u} A) (N : ModuleCat.{u} P) :
+    X ⊗ (restrictScalars f).obj N ≅ (restrictScalars f).obj ((extendScalars f).obj X ⊗ N) :=
+  let e : (restrictScalars f).obj (N ⊗ (extendScalars f).obj X) ≅ (restrictScalars f).obj N ⊗ X :=
+    (extendScalarsCompTensorLeftIso f N).app X
+  β_ _ _ ≪≫ e.symm ≪≫ (restrictScalars f).mapIso (β_ _ _)
+
+/-- **Projection formula for extension of scalars**, natural in both modules. For `f : A →+* P`, an
+`A`-module `X` and a `P`-module `N`, there is an isomorphism `(P ⊗[A] X) ⊗[P] N ≅ X ⊗[A] N` of
+`A`-modules, sending `(s ⊗ x) ⊗ n` to `x ⊗ (s • n)`. It is `extendScalarsCompTensorLeftIso` with the
+factors swapped by the braidings. -/
+noncomputable def extendScalarsTensorIso :
+    (extendScalars.{u, u, u} f).prod (𝟭 (ModuleCat.{u} P)) ⋙ tensor _ ⋙ restrictScalars.{u} f ≅
+      (𝟭 (ModuleCat.{u} A)).prod (restrictScalars.{u} f) ⋙ tensor _ :=
+  (NatIso.ofComponents (fun X ↦ tensorIsoExtendScalarsTensor f X.1 X.2)
+    fun _ ↦ by apply MonoidalCategory.tensor_ext; intros; rfl).symm
+
+/-- The inverse of `extendScalarsTensorIso` sends `x ⊗ n` to `(1 ⊗ x) ⊗ n`. -/
+@[simp]
+theorem extendScalarsTensorIso_inv_app_tmul (X : ModuleCat.{u} A) (N : ModuleCat.{u} P) (x : X)
+    (n : (restrictScalars f).obj N) :
+    (Hom.hom : (X ⊗ (restrictScalars f).obj N ⟶
+        (restrictScalars f).obj ((extendScalars f).obj X ⊗ N)) → _)
+        ((extendScalarsTensorIso f).inv.app (X, N))
+        (TensorProduct.tmul A (M := X) (N := (restrictScalars f).obj N) x n) =
+      TensorProduct.tmul P (M := (extendScalars f).obj X) (N := N) ((1 : P) ⊗ₜ[A, f] x) n :=
+  (rfl)
+
+/-- The isomorphism `extendScalarsTensorIso` sends `(s ⊗ x) ⊗ n` to `x ⊗ (s • n)`. -/
+@[simp]
+theorem extendScalarsTensorIso_hom_app_tmul (X : ModuleCat.{u} A) (N : ModuleCat.{u} P) (s : P)
+    (x : X) (n : N) :
+    (Hom.hom : ((restrictScalars f).obj ((extendScalars f).obj X ⊗ N) ⟶
+        X ⊗ (restrictScalars f).obj N) → _) ((extendScalarsTensorIso f).hom.app (X, N))
+        (TensorProduct.tmul P (M := (extendScalars f).obj X) (N := N) (s ⊗ₜ[A, f] x) n) =
+      TensorProduct.tmul A (M := X) (N := (restrictScalars f).obj N) x (s • n) :=
   (rfl)
 
 /-- **Extension followed by restriction of scalars is tensoring with the target ring.** For

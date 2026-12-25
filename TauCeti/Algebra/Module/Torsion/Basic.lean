@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
+public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.GroupWithZero.Basic
 import Mathlib.Data.Int.GCD
 import TauCeti.Algebra.Module.Submodule.Saturation
@@ -152,6 +153,8 @@ submodule.
 * `Module.IsTorsion'.mono`: an `S`-torsion module is torsion for every larger submonoid.
 * `Module.isTorsion'_of_zero_mem`: every module is `S`-torsion when `0 ∈ S`.
 * `Module.IsTorsionBySet.ideal_smul_top`: if `J * I` kills `M`, then `J` kills `I • M`.
+* `Module.IsTorsionBySet.torsionBy_pow`, `Module.IsTorsionBySet.quotSMulTop`: if `I` kills `N`, then
+  `(r, I) ^ (k + 1)` kills the `r ^ k`-torsion of `N`, and `(r, I)` kills `N ⧸ r N`.
 * `Submodule.isTorsion'_quotient_iff`: elementwise characterization of `S`-torsion quotients.
 * `IsNilpotent.isTorsionBy_pow_nilpotencyClass`: a nilpotent scalar raised to its nilpotency
   class kills every module.
@@ -944,6 +947,32 @@ theorem IsTorsionBySet.ideal_smul_top {R M : Type*} [CommSemiring R] [AddCommMon
   rw [isTorsionBySet_iff_subset_annihilator, SetLike.coe_subset_coe] at h ⊢
   rw [← Submodule.annihilator_top, Submodule.le_annihilator_iff, Submodule.mul_smul] at h
   exact Submodule.le_annihilator_iff.2 h
+
+section SupSpanSingleton
+
+variable {R N : Type*} [CommRing R] [AddCommGroup N] [Module R N] {I : Ideal R}
+
+/-- In a module killed by `I`, the elements killed by `r ^ k` are killed by `(r, I) ^ (k + 1)`. -/
+theorem IsTorsionBySet.torsionBy_pow (hN : IsTorsionBySet R N I) (r : R) (k : ℕ) :
+    IsTorsionBySet R (Submodule.torsionBy R N (r ^ k))
+      ((Ideal.span {r} ⊔ I) ^ (k + 1) : Ideal R) := by
+  rw [isTorsionBySet_iff_subset_annihilator, SetLike.coe_subset_coe] at hN ⊢
+  refine Ideal.sup_pow_add_le_pow_sup_pow.trans (sup_le ?_ ?_)
+  · rw [Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem, mem_annihilator]
+    exact Submodule.smul_torsionBy _
+  · rw [pow_one]
+    exact fun a ha ↦ mem_annihilator.2 fun x ↦
+      Subtype.ext (mem_annihilator.1 (hN ha) (x : N))
+
+/-- If `N` is killed by `I`, then `N ⧸ r N` is killed by `(r, I)`. -/
+theorem IsTorsionBySet.quotSMulTop (hN : IsTorsionBySet R N I) (r : R) :
+    IsTorsionBySet R (QuotSMulTop r N) (Ideal.span {r} ⊔ I : Ideal R) := by
+  rw [isTorsionBySet_iff_subset_annihilator, SetLike.coe_subset_coe] at hN ⊢
+  refine sup_le ((Ideal.span_singleton_le_iff_mem _).2 (mem_annihilator.2 ?_)) (hN.trans ?_)
+  · exact isTorsionBy_quotient_element_smul N r
+  · exact LinearMap.annihilator_le_of_surjective _ (Submodule.mkQ_surjective _)
+
+end SupSpanSingleton
 
 end Module
 

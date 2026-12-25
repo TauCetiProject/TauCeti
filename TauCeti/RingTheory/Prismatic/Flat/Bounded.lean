@@ -23,8 +23,9 @@ has no `I ^ n`-torsion, and `M ⧸ I ^ n M` has bounded `p`-power torsion for ev
 Consequently `(p, I)`-completely (faithfully) flat and derived `(p, I)`-complete `δ`-algebras `B`
 over `A` are the same as (faithfully) flat maps of prisms `(A, I) → (B, J)`: the ideal is `J = I B`,
 the prism `(B, I B)` is bounded, and maps of `δ`-algebras are maps of prisms
-(Bhatt and Scholze, Lemma 3.7 (3)). The printed statements omit the hypothesis that `M` and `B` are
-derived `(p, I)`-complete, which their proofs use and without which they are false.
+(`TauCeti.Prism.Hom.ofComp`); see Bhatt and Scholze, Lemma 3.7 (3). The printed statements omit the
+hypothesis that `M` and `B` are derived `(p, I)`-complete, which their proofs use and without which
+they are false.
 
 ## Main results
 
@@ -38,8 +39,6 @@ derived `(p, I)`-complete, which their proofs use and without which they are fal
 * `TauCeti.Prism.IsBounded.exists_hom_isFlat_iff`,
   `TauCeti.Prism.IsBounded.exists_hom_isFaithfullyFlat_iff`: which `δ`-maps `A → B` underlie
   (faithfully) flat maps of prisms.
-* `TauCeti.Prism.toBaseChange`: the map `(A, I) → (B, I B)`.
-* `TauCeti.Prism.Hom.ofComp`: maps of `δ`-algebras over a prism are maps of prisms.
 
 ## References
 
@@ -125,22 +124,11 @@ end IsBounded
 
 /-! ### Flat maps of prisms -/
 
-variable {B C : Type u} [CommRing B] [DeltaRing p B] [CommRing C] [DeltaRing p C]
+variable {B : Type u} [CommRing B] [DeltaRing p B]
 
 namespace Hom
 
 variable {Q : Prism p B}
-
-/-- The target of a map of prisms `(A, I) → (B, J)` is derived `(p, I)`-complete as an
-`A`-module. -/
-theorem isDerivedComplete_module (f : Hom P Q) :
-    IsDerivedComplete (Ideal.span {(p : A)} ⊔ P.ideal) f.module := by
-  let := f.toRingHom.toAlgebra
-  have h : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B := by
-    rw [RingHom.algebraMap_toAlgebra, f.map_ideal_eq]
-    exact Q.isDerivedComplete
-  exact ((isDerivedComplete_span_natCast_sup_map_iff p).1 h).of_linearEquiv
-    (ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := B) B).toLinearEquiv.symm
 
 /-- The target of a flat map of prisms with bounded source `(A, I)` is classically
 `(p, I)`-adically complete as an `A`-module. -/
@@ -162,34 +150,6 @@ theorem IsFlat.isBounded {f : Hom P Q} (hf : f.IsFlat) (hP : P.IsBounded) : Q.Is
       map_natCast, RingHom.algebraMap_toAlgebra, f.map_ideal_eq]
   simpa using (hmem (k * 1)).1 (hk 1 m b ((hmem m).2 hb))
 
-/-- Two prisms on the same `δ`-ring receiving maps from `(A, I)` with the same underlying ring
-homomorphism are equal: their ideal is `I B`, by rigidity. -/
-theorem prism_eq_of_toRingHom_eq {Q' : Prism p B} (f : Hom P Q) (f' : Hom P Q')
-    (h : f.toRingHom = f'.toRingHom) : Q = Q' := by
-  ext1
-  rw [← f.map_ideal_eq, ← f'.map_ideal_eq, h]
-
-/-- **Maps of `δ`-algebras over a prism are maps of prisms.** Let `(A, I) → (B, J)` and
-`(A, I) → (C, K)` be maps of prisms. A `δ`-map `B → C` compatible with the maps from `A` carries `J`
-into `K`, since `J = I B`. -/
-def ofComp {R : Prism p C} (f : Hom P Q) (g : Hom P R) (h : B →+* C) (hh : IsDeltaMap p h)
-    (hc : h.comp f.toRingHom = g.toRingHom) : Hom Q R where
-  toRingHom := h
-  isDeltaMap := hh
-  map_ideal_le := by rw [← f.map_ideal_eq, Ideal.map_map, hc, g.map_ideal_eq]
-
-@[simp]
-theorem ofComp_toRingHom {R : Prism p C} (f : Hom P Q) (g : Hom P R) (h : B →+* C)
-    (hh : IsDeltaMap p h) (hc : h.comp f.toRingHom = g.toRingHom) :
-    (ofComp f g h hh hc).toRingHom = h :=
-  (rfl)
-
-@[simp]
-theorem ofComp_comp {R : Prism p C} (f : Hom P Q) (g : Hom P R) (h : B →+* C)
-    (hh : IsDeltaMap p h) (hc : h.comp f.toRingHom = g.toRingHom) :
-    (ofComp f g h hh hc).comp f = g :=
-  Hom.ext (by rw [comp_toRingHom, ofComp_toRingHom, hc])
-
 end Hom
 
 /-! ### Completely flat `δ`-algebras -/
@@ -197,21 +157,6 @@ end Hom
 section Algebra
 
 variable [Algebra A B] (hf : IsDeltaMap p (algebraMap A B))
-
-/-- The map of prisms `(A, I) → (B, I B)` to the extended prism. -/
-def toBaseChange (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B)
-    (ht : ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0) :
-    Hom P (P.baseChange hf hB ht) where
-  toRingHom := algebraMap A B
-  isDeltaMap := hf
-  map_ideal_le := (P.baseChange_ideal hf hB ht).ge
-
-@[simp]
-theorem toBaseChange_toRingHom
-    (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B)
-    (ht : ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0) :
-    (toBaseChange hf hB ht).toRingHom = algebraMap A B :=
-  (rfl)
 
 /-- The target of a map of prisms, as a module over the source, is the target algebra. -/
 private def moduleIso {Q : Prism p B} (f : Hom P Q) (h : f.toRingHom = algebraMap A B) :
