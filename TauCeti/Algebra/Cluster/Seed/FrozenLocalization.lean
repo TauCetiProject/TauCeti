@@ -73,7 +73,8 @@ theorem frozen_monomial_mul_mul_inv_mem_clusterAlgebra (s : Seed c row u B)
       ht.frozen_monomial_mul_monomial_mul_inv_eq_smul hb]
     exact Subalgebra.smul_mem _ (s.clusterMonomials_subset_clusterAlgebra S
       (monomial_mem_clusterMonomials ht hmut hfrozen)) _
-  exact hconj x ▸ Subalgebra.mem_comap.mp (hle hx)
+  rw [← hconj]
+  exact hle hx
 
 /-- Conjugation by the inverse of a monomial supported on frozen coordinates preserves the cluster
 algebra. -/
