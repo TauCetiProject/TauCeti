@@ -95,6 +95,49 @@ theorem val_contentHomogeneousFiberEquiv_mk
   exact val_contentQuotientKerEquiv_mk (Parameters.map_universalFiltered_project A)
     (HomogeneousCoefficients.project_surjective A) ν x
 
+local notation "𝔅" => FilteredCoefficients A
+local notation "H" => HomogeneousCoefficients A
+local notation "M" =>
+  IsIdempotentElem.Corner (isIdempotentElem_mkAlgHom_contentIdempotent
+    (P := Parameters.universalFiltered A) (n := n) (Λ := Λ) ν)
+local notation "N" =>
+  IsIdempotentElem.Corner (isIdempotentElem_mkAlgHom_contentIdempotent
+    (P := Parameters.universalHomogeneous A) (n := n) (Λ := Λ) ν)
+local notation "L" => (HomogeneousCoefficients.positiveIdeal A • (⊤ : Submodule 𝔅 M))
+
+/-- Homogeneous coefficient reduction on a fixed-content block, as a linear map over the
+homogeneous coefficient ring. -/
+def contentHomogeneousReduction : M →ₗ[H] N :=
+  (contentHomogeneousFiberEquiv A n Λ ν).toLinearMap.comp ((L).mkQ.restrictScalars H)
+
+/-- Reduction is the quotient map followed by the homogeneous fibre equivalence. -/
+theorem contentHomogeneousReduction_apply (x : M) :
+    contentHomogeneousReduction A n Λ ν x =
+      contentHomogeneousFiberEquiv A n Λ ν (Submodule.Quotient.mk x) :=
+  (rfl)
+
+/-- Reduction acts by specializing the coefficients of the ambient cyclotomic element. -/
+@[simp]
+theorem val_contentHomogeneousReduction (x : M) :
+    (contentHomogeneousReduction A n Λ ν x).val =
+      map (HomogeneousCoefficients.project A)
+        (Parameters.map_universalFiltered_project A) x.val :=
+  (congrArg Subtype.val (contentHomogeneousReduction_apply A n Λ ν x)).trans
+    (val_contentHomogeneousFiberEquiv_mk A n Λ ν x)
+
+/-- Homogeneous coefficient reduction maps the filtered block of content `ν` onto the
+homogeneous block of the same content. -/
+theorem contentHomogeneousReduction_surjective :
+    Function.Surjective (contentHomogeneousReduction A n Λ ν) :=
+  (contentHomogeneousFiberEquiv A n Λ ν).surjective.comp (L).mkQ_surjective
+
+/-- The kernel of reduction is exactly the positive coefficient ideal times the block. -/
+@[simp]
+theorem ker_contentHomogeneousReduction :
+    LinearMap.ker (contentHomogeneousReduction A n Λ ν) = (L).restrictScalars H := by
+  rw [contentHomogeneousReduction, LinearEquiv.ker_comp, LinearMap.ker_restrictScalars,
+    Submodule.ker_mkQ]
+
 /-- The inverse fibre comparison sends the compressed reduction of an ambient element
 to the class of its compression in the original block. -/
 @[simp]
