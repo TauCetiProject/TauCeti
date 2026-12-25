@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 
 /-!
 # Morphisms of algebraic spaces locally of finite type
@@ -171,8 +172,6 @@ theorem of_comp (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas 
     (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b)
     (hH : ∃ (W : Scheme.{u}) (c : yoneda.obj W ⟶ H), EtaleAtlas c) {f : F ⟶ G} {g : G ⟶ H}
     (hfg : LocallyOfFiniteTypeSpace (f ≫ g)) : LocallyOfFiniteTypeSpace f :=
-  have : HasOfPostcompProperty @LocallyOfFiniteType.{u} ⊤ :=
-    ⟨fun f g _ (_ : LocallyOfFiniteType (f ≫ g)) ↦ locallyOfFiniteType_of_comp f g⟩
   EtaleLocal.of_comp (Q := ⊤) hF hfg (.top hG hH g)
 
 end LocallyOfFiniteTypeSpace

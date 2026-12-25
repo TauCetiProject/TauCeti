@@ -81,7 +81,7 @@ namespace LocallyQuasiFiniteSpace
 
 /-- A morphism of algebraic spaces is locally quasi-finite exactly when it is locally of finite type
 and étale locally a morphism of schemes locally quasi-finite in the sense of Mathlib. -/
-theorem iff_etaleLocal_and {f : F ⟶ G} :
+theorem iff_locallyOfFiniteTypeSpace_and_etaleLocal {f : F ⟶ G} :
     LocallyQuasiFiniteSpace f ↔
       LocallyOfFiniteTypeSpace f ∧ EtaleLocal @LocallyQuasiFinite f :=
   locallyOfFiniteTypeSpace_def ▸ EtaleLocal.inf_iff
@@ -89,7 +89,7 @@ theorem iff_etaleLocal_and {f : F ⟶ G} :
 /-- Locally quasi-finite morphisms of algebraic spaces are locally of finite type. -/
 theorem locallyOfFiniteTypeSpace {f : F ⟶ G} (hf : LocallyQuasiFiniteSpace f) :
     LocallyOfFiniteTypeSpace f :=
-  (iff_etaleLocal_and.1 hf).1
+  (iff_locallyOfFiniteTypeSpace_and_etaleLocal.1 hf).1
 
 /-- Being locally quasi-finite may be tested on any étale chart: for a morphism `f : F ⟶ G` of
 algebraic spaces, it means that `h` is locally of finite type and locally quasi-finite for every
@@ -160,9 +160,9 @@ theorem pullback_snd {f : F ⟶ H} (hf : LocallyQuasiFiniteSpace f)
 /-- **Étale morphisms** of algebraic spaces are locally quasi-finite (Stacks, Lemma 67.39.5
 (03XU)). -/
 @[stacks 03XU]
-theorem of_etale {f : F ⟶ G} (hf : EtaleSpace f) : LocallyQuasiFiniteSpace f :=
+theorem of_etale {f : F ⟶ G} (hf : IsEtaleSpace f) : LocallyQuasiFiniteSpace f :=
   EtaleLocal.mono (fun _ _ _ (_ : Etale _) ↦ ⟨inferInstance, inferInstance⟩) _
-    (etaleSpace_def ▸ hf)
+    (isEtaleSpace_def ▸ hf)
 
 /-- **Monomorphisms locally of finite type** are locally quasi-finite. -/
 theorem of_mono {f : F ⟶ G} [Mono f] (hf : LocallyOfFiniteTypeSpace f) :

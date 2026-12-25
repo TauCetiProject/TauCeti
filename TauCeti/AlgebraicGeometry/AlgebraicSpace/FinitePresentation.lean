@@ -184,9 +184,6 @@ locally of finite presentation (Stacks, Lemma 67.28.9 (05WT)). -/
 theorem of_comp (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a)
     {f : F ⟶ G} {g : G ⟶ H} (hfg : LocallyOfFinitePresentationSpace (f ≫ g))
     (hg : LocallyOfFiniteTypeSpace g) : LocallyOfFinitePresentationSpace f :=
-  have : HasOfPostcompProperty @LocallyOfFinitePresentation.{u} @LocallyOfFiniteType :=
-    ⟨fun f g (_ : LocallyOfFiniteType g) (_ : LocallyOfFinitePresentation (f ≫ g)) ↦
-      locallyOfFinitePresentation_of_comp f g⟩
   EtaleLocal.of_comp (P := @LocallyOfFinitePresentation) (Q := @LocallyOfFiniteType) hF hfg
     (locallyOfFiniteTypeSpace_def ▸ hg)
 

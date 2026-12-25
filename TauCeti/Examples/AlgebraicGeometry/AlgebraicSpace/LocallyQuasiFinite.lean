@@ -28,7 +28,7 @@ universe u
 -- An étale atlas of an algebraic space is locally quasi-finite.
 example {F : SchemePresheaf.{u}} {U : Scheme.{u}} {a : yoneda.obj U ⟶ F} (ha : EtaleAtlas a) :
     LocallyQuasiFiniteSpace a :=
-  .of_etale (.of_presheaf ha.etale)
+  .of_etale (.of_etale ha.etale)
 
 -- Monomorphisms of schemes locally of finite type are locally quasi-finite.
 example {X Y : Scheme.{u}} (f : X ⟶ Y) [Mono f] [LocallyOfFiniteType f] :
