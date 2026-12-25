@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.AEStabilizer
-public import Mathlib.MeasureTheory.Measure.ContinuousPreimage
 public import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.MeasureTheory.Measure.SeparableMeasure
 public import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
+import TauCeti.MeasureTheory.Group.Action.Overlap
 
 /-!
 # Closure and normal cores of a.e. stabilizers
@@ -22,7 +22,7 @@ with `g • s =ᵐ[μ] s`, is a closed subgroup of `G`, whatever the measure of 
 Mathlib's `isClosed_setOfPred_preimage_ae_eq` (Yury Kudryashov) gives this when `μ s` is finite.
 Here `s` is instead tested against sets `E` of finite measure: moving the translation onto `E`
 gives `μ (g • s ∩ E) = μ (s ∩ (g • ·) ⁻¹' E)`, and `g ↦ (g • ·) ⁻¹' E` is continuous in measure
-(`tendsto_measure_symmDiff_preimage_nhds_zero`). So `g • s` and `s` meet every set of finite
+(`tendsto_measure_symmDiff_preimage_smul`). So `g • s` and `s` meet every set of finite
 measure in the same measure when `g` lies in the closure of the a.e. stabilizer, and σ-finiteness
 then makes them a.e. equal (`TauCeti.ae_eq_of_forall_measure_inter_eq`).
 
@@ -41,6 +41,12 @@ choose one direction that tests invariance of events under the group.
 
 ## Main results
 
+* `MeasureTheory.Measure.measure_symmDiff_preimage_mul_mul_smul_of_mem_aestabilizer` and
+  `MeasureTheory.Measure.measure_symmDiff_preimage_add_add_vadd_of_mem_addAestabilizer`
+  show that the measure of the symmetric difference is constant on double cosets.
+* `MeasureTheory.NullMeasurableSet.mem_aestabilizer_of_tendsto_mul_mul` and
+  `MeasureTheory.NullMeasurableSet.mem_addAestabilizer_of_tendsto_add_add` put a limit
+  of such double cosets in the a.e. stabilizer when the middle factors tend to the identity.
 * `TauCeti.measure_smul_inter_eq_of_mem_closure_aestabilizer` and
   `TauCeti.measure_vadd_inter_eq_of_mem_closure_aestabilizer` preserve measures of intersections
   with sets of finite measure for elements of the closure of the a.e. stabilizer.
@@ -94,10 +100,7 @@ theorem measure_smul_inter_eq_of_mem_closure_aestabilizer {s E : Set X} {g : G}
     · exact Or.inl ⟨hxs, hxB⟩
     · exact Or.inr (mem_symmDiff.2 (Or.inl ⟨hxA, hxB⟩))
   -- The preimages of `E` under the translations depend continuously on the translation.
-  let F : C(G, C(X, X)) := (⟨fun p : G × X ↦ p.1 • p.2, continuous_smul⟩ : C(G × X, X)).curry
-  have hF : Tendsto (fun h ↦ μ (((h • ·) ⁻¹' E) ∆ ((g • ·) ⁻¹' E))) (𝓝 g) (𝓝 0) :=
-    tendsto_measure_symmDiff_preimage_nhds_zero (f := F) (F.continuous.tendsto g)
-      (.of_forall fun h ↦ measurePreserving_smul h μ) (measurePreserving_smul g μ) hE hμE
+  have hF := hE.tendsto_measure_symmDiff_preimage_smul hμE (tendsto_id (x := 𝓝 g))
   -- For every `ε > 0` there is an element of the a.e. stabilizer moving `E` by less than `ε`.
   have approx (ε : ℝ≥0∞) (hε : 0 < ε) : ∃ h ∈ MulAction.aestabilizer G μ s,
       μ (((h • ·) ⁻¹' E) ∆ ((g • ·) ⁻¹' E)) < ε :=
@@ -151,6 +154,21 @@ theorem inv_mem_aestabilizer_iff {g : G} {A : Set X} :
     g⁻¹ ∈ aestabilizer G μ A ↔ (g • ·) ⁻¹' A =ᵐ[μ] A := by
   rw [mem_aestabilizer, preimage_smul]
 
+/-- Multiplication on either side by an element of the a.e. stabilizer of `A`
+preserves the measure of the symmetric difference of `A` and its preimage. -/
+@[to_additive measure_symmDiff_preimage_add_add_vadd_of_mem_addAestabilizer
+  /-- Addition on either side by an element of the additive a.e. stabilizer of `A`
+  preserves the measure of the symmetric difference of `A` and its preimage. -/]
+theorem _root_.MeasureTheory.Measure.measure_symmDiff_preimage_mul_mul_smul_of_mem_aestabilizer
+    (μ : Measure X) [SMulInvariantMeasure G X μ] {A : Set X} {u v : G}
+    (hu : u ∈ aestabilizer G μ A) (hv : v ∈ aestabilizer G μ A) (g : G) :
+    μ ((((u * g * v) • ·) ⁻¹' A) ∆ A) = μ (((g • ·) ⁻¹' A) ∆ A) := by
+  rw [preimage_smul, preimage_smul, mul_inv_rev, mul_inv_rev, mul_smul, mul_smul,
+    measure_inv_smul_symmDiff μ v]
+  have hu' : u⁻¹ • A =ᵐ[μ] A := mem_aestabilizer.mp (Subgroup.inv_mem _ hu)
+  exact measure_congr (ae_eq_set_symmDiff ((smul_set_ae_eq g⁻¹).mpr hu')
+    (mem_aestabilizer.mp hv))
+
 /-- For arbitrary sets `A` and `B`, each element of the join of the normal cores of their
 a.e. stabilizers moves `A` by at most `2 * μ (A ∆ B)` in symmetric difference. -/
 @[to_additive
@@ -175,8 +193,36 @@ theorem measure_symmDiff_preimage_smul_le_of_mem_sup_normalCore {A B : Set X} {g
     exact (measure_preimage_smul μ b _).le
   · rw [symmDiff_comm]
 
-variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [R1Space X]
+variable [TopologicalSpace G] [TopologicalSpace X] [R1Space X]
   [BorelSpace X] [ContinuousSMul G X] [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ]
+
+/-- Let `A` be a null measurable event of finite measure. Suppose `g i` tends to the
+identity and both outer factors eventually preserve `A` almost everywhere.
+If `u i * g i * v i` tends to `b`, then `b` preserves `A` almost everywhere. -/
+@[to_additive mem_addAestabilizer_of_tendsto_add_add
+  /-- Suppose `g i` tends to zero and the outer terms eventually preserve the null
+  measurable set `A` of finite measure almost everywhere. If `u i + g i + v i` tends
+  to `b`, then `b` preserves `A` almost everywhere. -/]
+theorem _root_.MeasureTheory.NullMeasurableSet.mem_aestabilizer_of_tendsto_mul_mul
+    {ι : Type*} {l : Filter ι} [l.NeBot] {g u v : ι → G} {b : G} {A : Set X}
+    (hA : NullMeasurableSet A μ) (hf : μ A ≠ ∞) (hg : Tendsto g l (𝓝 1))
+    (hu : ∀ᶠ i in l, u i ∈ aestabilizer G μ A) (hv : ∀ᶠ i in l, v i ∈ aestabilizer G μ A)
+    (ht : Tendsto (fun i ↦ u i * g i * v i) l (𝓝 b)) : b ∈ aestabilizer G μ A := by
+  have h₁ := hA.tendsto_measure_symmDiff_preimage_smul hf ht
+  have h₂ := hA.tendsto_measure_symmDiff_preimage_smul hf hg
+  simp only [one_smul, Set.preimage_id'] at h₂
+  have hsum := h₁.add h₂
+  rw [add_zero] at hsum
+  apply (Subgroup.inv_mem_iff _).mp
+  rw [inv_mem_aestabilizer_iff, ← measure_symmDiff_eq_zero_iff]
+  apply nonpos_iff_eq_zero.mp
+  apply ge_of_tendsto hsum
+  filter_upwards [hu, hv] with i hi hj
+  rw [← μ.measure_symmDiff_preimage_mul_mul_smul_of_mem_aestabilizer hi hj (g i),
+    symmDiff_comm _ ((b • ·) ⁻¹' A)]
+  exact measure_symmDiff_le _ _ _
+
+variable [IsTopologicalGroup G]
 
 /-- Let `A` be null measurable with `μ A < ∞` and let `B` be any set. Each element of the
 closure of the join of the normal cores of their a.e. stabilizers moves `A` by at most
@@ -192,11 +238,8 @@ theorem measure_symmDiff_preimage_smul_le_of_mem_topologicalClosure_sup_normalCo
     μ (((g • ·) ⁻¹' A) ∆ A) ≤ μ (A ∆ B) + μ (A ∆ B) := by
   let S : Set G := ↑((aestabilizer G μ A).normalCore ⊔ (aestabilizer G μ B).normalCore)
   have : (𝓝[S] g).NeBot := mem_closure_iff_nhdsWithin_neBot.mp hg
-  let F : C(G, C(X, X)) := (⟨fun p : G × X ↦ p.1 • p.2, continuous_smul⟩ : C(G × X, X)).curry
-  have hlim : Tendsto (fun b : G ↦ μ (((b • ·) ⁻¹' A) ∆ ((g • ·) ⁻¹' A))) (𝓝[S] g) (𝓝 0) :=
-    tendsto_measure_symmDiff_preimage_nhds_zero (F.continuous.continuousWithinAt)
-      (.of_forall fun b ↦ measurePreserving_smul b μ) (measurePreserving_smul g μ)
-      hA hfin
+  have hlim := hA.tendsto_measure_symmDiff_preimage_smul hfin
+    (tendsto_id'.mpr (nhdsWithin_le_nhds : 𝓝[S] g ≤ 𝓝 g))
   have hs := hlim.add (tendsto_const_nhds (x := μ (A ∆ B) + μ (A ∆ B)))
   rw [zero_add] at hs
   apply ge_of_tendsto hs
