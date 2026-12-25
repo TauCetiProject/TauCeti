@@ -60,7 +60,7 @@ along `f`. `CategoryTheory.Over.mapGrpPullbackCompOfEq` restates it for any `b` 
 Consequently, by `CategoryTheory.Over.mapGrp_map_pullback_comp_eq`, homomorphisms of group objects
 that agree after base change along `g` and then along `f` agree after base change along `f ≫ g`.
 For monoid objects the comparison `Over.pullbackCompIsoOfEq` is a homomorphism
-(`CategoryTheory.Over.isMonHom_pullbackCompIsoOfEq_hom_app`).
+(`CategoryTheory.Over.isMonHom_pullbackCompIsoOfEq_app_hom`).
 -/
 
 public section
@@ -427,11 +427,16 @@ theorem mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app
   rw [mapGrpPullbackCompOfEq_inv_app_hom_hom, Over.pullbackCompIsoOfEq_inv_app]
 
 /-- The comparison `Over.pullbackCompIsoOfEq` of an iterated base change of a monoid object with
-its direct base change is a homomorphism of monoid objects. -/
-theorem isMonHom_pullbackCompIsoOfEq_hom_app {X Y Z : C} {a : X ⟶ Y} {b : Y ⟶ Z} {d : X ⟶ Z}
-    (w : a ≫ b = d) (M : Over Z) [MonObj M] :
+its direct base change is a homomorphism of monoid objects.
+
+It is stated for the component `Iso.app`, the form in which the comparisons are used. Its priority
+is low because using it requires finding a `MonObj M` instance, which when there is none can
+exhaust instance search before other instances, such as `CategoryTheory.isMonHom_ofIso`, are
+tried. -/
+instance (priority := low) isMonHom_pullbackCompIsoOfEq_app_hom {X Y Z : C} {a : X ⟶ Y}
+    {b : Y ⟶ Z} {d : X ⟶ Z} (w : a ≫ b = d) (M : Over Z) [MonObj M] :
     IsMonHom (M := (Over.pullback a).obj ((Over.pullback b).obj M))
-      ((Over.pullbackCompIsoOfEq w).hom.app M) :=
+      ((Over.pullbackCompIsoOfEq w).app M).hom :=
   NatTrans.isMonHom_app (F := Over.pullback b ⋙ Over.pullback a) (G := Over.pullback d) (X := M)
     (hF := Functor.monObjObj (F := Over.pullback a) ((Over.pullback b).obj M))
     (one := η[M]) (mul := μ[M]) _ (by simp) (by simp) (by simp) (by simp)

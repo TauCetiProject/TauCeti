@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.Pullback.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact.Over
 public import TauCeti.CategoryTheory.Filtered.Basic
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
-public import TauCeti.CategoryTheory.Monoidal.Grp.OfMap
 public import TauCeti.CategoryTheory.Monoidal.Mod.OfMap
 public import TauCeti.CategoryTheory.MorphismProperty.Limits
 
@@ -20,11 +19,13 @@ public import TauCeti.CategoryTheory.MorphismProperty.Limits
 # Spreading out actions and torsors along cofiltered limits
 
 Let `S = lim Dⱼ` be the limit of a cofiltered diagram of quasi-compact quasi-separated schemes with
-affine transition maps, let `M` be a monoid scheme over a member `Dᵢ`, and let `X` be a scheme of
-finite presentation over `Dᵢ`. This file shows that an action of `M ×_{Dᵢ} S` on `X ×_{Dᵢ} S` over
-`S` is the base change of an action of `M ×_{Dᵢ} Dⱼ` on `X ×_{Dᵢ} Dⱼ` over some member `Dⱼ`, and
-that for a group scheme `G` flat and of finite presentation over `Dᵢ` a `G ×_{Dᵢ} S`-torsor for the
-fppf topology spreads out, with its action, to a `G ×_{Dᵢ} Dⱼ`-torsor over some member.
+affine transition maps, let `M` be a monoid scheme over a member `Dᵢ`, quasi-compact and
+quasi-separated over `Dᵢ`, and let `X` be a scheme of finite presentation over `Dᵢ`. This file shows
+that an action of `M ×_{Dᵢ} S` on `X ×_{Dᵢ} S` over `S` is the base change of an action of
+`M ×_{Dᵢ} Dⱼ` on `X ×_{Dᵢ} Dⱼ` over some member `Dⱼ`, and that for a group scheme `G` flat and of
+finite presentation over `Dᵢ` a `G ×_{Dᵢ} S`-torsor structure (for the fppf topology) on
+`X ×_{Dᵢ} S` spreads out, with its action, to a `G ×_{Dᵢ} Dⱼ`-torsor structure on `X ×_{Dᵢ} Dⱼ`
+for some member `Dⱼ`.
 
 Base change is the monoidal functor `Over.pullback`, and the base change to `S` of an object over
 `Dⱼ` is identified with the base change of the original object over `Dᵢ` by
@@ -120,7 +121,6 @@ private noncomputable abbrev descendedAction :
       (Over.pullback (D.map (h ≫ g))).obj X :=
     (Over.pullbackCompIsoOfEq (D.map_comp h g).symm).app X
   letI := (Over.pullback (D.map h)).modObjObjOfMap s e₁ e₂
-  haveI : IsMonHom eM.hom := Over.isMonHom_pullbackCompIsoOfEq_hom_app _ M
   .ofIso eM eX
 
 /-- The identification of the base change along `h ≫ g` with the iterated one is equivariant from
@@ -282,7 +282,6 @@ private theorem exists_isCompat {i : I} (M X : Over (D.obj i)) [MonObj M]
       (Over.pullback (c.π.app i)).obj M := (Over.pullbackCompIsoOfEq (c.w g)).app M
   let eX : (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj X) ≅
       (Over.pullback (c.π.app i)).obj X := (Over.pullbackCompIsoOfEq (c.w g)).app X
-  have : IsMonHom eM.hom := Over.isMonHom_pullbackCompIsoOfEq_hom_app (c.w g) M
   have : IsMonHom eM.symm.hom := inferInstanceAs (IsMonHom eM.inv)
   -- The given action, transported to the base change of `X ×_{Dᵢ} Dⱼ` to the cone point.
   let T : ModObj ((Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
@@ -361,10 +360,8 @@ private theorem exists_isIso_map_leftSMul {j : I} (M X : Over (D.obj j)) [MonObj
   have := quasiSeparatedSpace_of_quasiSeparated (X ⊗ X).hom
   have := locallyOfFinitePresentation_of_comp (ModObj.leftSMul M X).left (X ⊗ X).hom
     (hfg := by rw [Over.w]; infer_instance)
-  have : IsIso ((Over.forget _).map ((Over.pullback (c.π.app j)).map (ModObj.leftSMul M X))) :=
-    inferInstance
   obtain ⟨k, h, hh⟩ := hc.exists_isIso_overPullback (ModObj.leftSMul M X)
-  have : IsIso ((Over.forget _).map ((Over.pullback (D.map h)).map (ModObj.leftSMul M X))) := hh
+  rw [← Over.forget_map] at hh
   exact ⟨k, h, isIso_of_reflects_iso _ (Over.forget _)⟩
 
 include hc in
@@ -438,18 +435,17 @@ theorem exists_isTorsor_overPullback {i : I} (G : Grp (Over (D.obj i))) (X : Ove
     simpa only [Over.pullback_obj_hom] using TauCeti.GroupScheme.flat_of_isTorsor hX
   have : Surjective (pullback.snd X.hom (c.π.app i)) := by
     simpa only [Over.pullback_obj_hom] using TauCeti.GroupScheme.surjective_of_isTorsor hX
+  -- A property of the structure morphism stable under base change persists along `h`.
+  have hbc (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange] {j k : I} {g : j ⟶ i}
+      (h : k ⟶ j) (hP : P ((Over.pullback (D.map g)).obj X).hom) :
+      P ((Over.pullback (D.map (h ≫ g))).obj X).hom := by
+    simp only [Over.pullback_obj_hom] at hP ⊢
+    rw [D.map_comp]
+    exact MorphismProperty.pullback_snd_comp _ _ _ hP
   -- The structure morphism is flat and surjective at some member.
   have h₂ : ∃ (k : I) (g : k ⟶ i), Flat ((Over.pullback (D.map g)).obj X).hom ∧
       Surjective ((Over.pullback (D.map g)).obj X).hom := by
-    refine IsCofiltered.exists_and_of_stable
-      (fun h hP ↦ by
-        simp only [Over.pullback_obj_hom] at hP ⊢
-        rw [D.map_comp]
-        exact MorphismProperty.pullback_snd_comp (P := @Flat) _ _ _ hP)
-      (fun h hP ↦ by
-        simp only [Over.pullback_obj_hom] at hP ⊢
-        rw [D.map_comp]
-        exact MorphismProperty.pullback_snd_comp (P := @Surjective) _ _ _ hP) ?_ ?_
+    refine IsCofiltered.exists_and_of_stable (hbc @Flat) (hbc @Surjective) ?_ ?_
     · obtain ⟨j, a, ha⟩ := hc.exists_flat_pullback_snd X.hom
       exact ⟨j, a, by simpa only [Over.pullback_obj_hom] using ha⟩
     · obtain ⟨j, a, ha⟩ := hc.exists_surjective_pullback_snd X.hom
@@ -466,11 +462,7 @@ theorem exists_isTorsor_overPullback {i : I} (G : Grp (Over (D.obj i))) (X : Ove
       obtain ⟨A', hA', hiso'⟩ := exists_isCompat_precomp G.X X _ A hA h
       let := A
       exact ⟨A', hA', hiso' inferInstance⟩)
-    (fun h ⟨h₁, h₂⟩ ↦ by
-      simp only [Over.pullback_obj_hom] at h₁ h₂ ⊢
-      rw [D.map_comp]
-      exact ⟨MorphismProperty.pullback_snd_comp (P := @Flat) _ _ _ h₁,
-        MorphismProperty.pullback_snd_comp (P := @Surjective) _ _ _ h₂⟩)
+    (fun h ⟨h₁, h₂⟩ ↦ ⟨hbc @Flat h h₁, hbc @Surjective h h₂⟩)
     (hc.exists_isCompat_isIso_leftSMul G.X X hX.isIso_leftSMul) h₂
   -- The action found, restated on `((Over.pullback _).mapGrp.obj G).X` (the same object by
   -- `Functor.mapGrp_obj_X`), on which `isTorsor_of_isIso_leftSMul` and the statement expect it.

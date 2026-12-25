@@ -411,9 +411,6 @@ private theorem exists_grpObj_isMonHom_of_isMonHom_overPullback_map {i j k : I}
   let G' : GrpObj ((Over.pullback (D.map (h ≫ g))).obj X) := .ofIso (C.app X)
   refine ⟨G', ?_, ?_⟩
   · -- The base change of `f` along `h ≫ g` is that along `g` and `h`, up to the comparisons.
-    have : IsMonHom (M := (Over.pullback (D.map h)).obj ((Over.pullback (D.map g)).obj G))
-        (C.app G).hom :=
-      Over.isMonHom_pullbackCompIsoOfEq_hom_app _ G
     have e : (Over.pullback (D.map (h ≫ g))).map f =
         (C.app X).inv ≫ (Over.pullback (D.map h)).map ((Over.pullback (D.map g)).map f) ≫
           (C.app G).hom := by
@@ -444,10 +441,6 @@ theorem exists_grpObj_isMonHom_overPullback {i : I} {H G : Over (D.obj i)}
           ((Over.pullbackCompIsoOfEq (c.w g)).hom.app H) := by
   obtain ⟨j, g, T, hT⟩ := hc.exists_grpObj_overPullback H
   let C := Over.pullbackCompIsoOfEq (c.w g)
-  -- The comparison of the two base changes of `G` to `S` is a homomorphism.
-  have hCG : IsMonHom (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj G))
-      (C.app G).hom :=
-    Over.isMonHom_pullbackCompIsoOfEq_hom_app _ G
   -- So the base change to `S` of the base change of `f` to `Dⱼ` is a homomorphism.
   have : IsMonHom ((Over.pullback (c.π.app j)).map ((Over.pullback (D.map g)).map f)) := by
     have e : (Over.pullback (c.π.app j)).map ((Over.pullback (D.map g)).map f) =
