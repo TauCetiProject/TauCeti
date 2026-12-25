@@ -222,12 +222,6 @@ private theorem one_le_abstractSubrank_npowRec {a : R} (ha : le 1 a) (n : ℕ) :
     rw [hP.toClasses_npowRec, Nat.cast_one]
     exact one_le_pow₀ ha
 
-/-- A spectral point of a Strassen preorder is nonnegative. -/
-private theorem AsymptoticSpectrum.apply_nonneg {φ : R → ℝ} (hφ : φ ∈ asymptoticSpectrum le)
-    (a : R) : 0 ≤ φ a :=
-  AsymptoticSpectrum.nonneg hφ (hP.zero_add_equiv 0)
-    (hP.toClasses_le_toClasses.1 (by simpa using hP.zero_le _))
-
 /-- A spectral point is at most the rank. -/
 theorem AsymptoticSpectrum.apply_le_abstractRank {φ : R → ℝ} (hφ : φ ∈ asymptoticSpectrum le)
     (a : R) : φ a ≤ abstractRank le a := by
