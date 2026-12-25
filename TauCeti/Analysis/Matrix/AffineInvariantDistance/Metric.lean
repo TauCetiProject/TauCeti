@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
 # Metric inequalities on the positive definite cone
@@ -89,36 +90,47 @@ theorem frobenius_norm_deriv_cfc_log_le (γ : ℝ → Matrix n n 𝕜) {t : ℝ}
   simpa only [he, hD] using
     (hη t).frobenius_norm_le_frobenius_norm_cfc_mul_deriv_cfc_exp_mul hK
 
+/-- Congruence by an invertible matrix preserves the affine-invariant speed at a positive
+definite matrix, for any velocity matrix `V`. -/
+theorem PosDef.frobenius_norm_inv_sqrt_mul_conjTranspose_mul_mul_mul_inv_sqrt
+    (hA : A.PosDef) (hX : IsUnit X) (V : Matrix n n 𝕜) :
+    ‖(CFC.sqrt (Xᴴ * A * X))⁻¹ * (Xᴴ * V * X) * (CFC.sqrt (Xᴴ * A * X))⁻¹‖ =
+      ‖(CFC.sqrt A)⁻¹ * V * (CFC.sqrt A)⁻¹‖ := by
+  let P := Xᴴ * A * X
+  have hP : P.PosDef := hA.conjTranspose_mul_mul_same (mulVec_injective_of_isUnit hX)
+  have hstar := (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg A)).isHermitian.eq
+  -- The normalized factor is unitary since P is the Gram matrix of √A X.
+  let U := (CFC.sqrt P)⁻¹ * Xᴴ * CFC.sqrt A
+  have hU : U ∈ unitaryGroup n 𝕜 := by
+    rw [mem_unitaryGroup_iff, star_eq_conjTranspose]
+    simp only [U, conjTranspose_mul, hstar, conjTranspose_conjTranspose, Matrix.mul_assoc,
+      ← Matrix.mul_assoc (CFC.sqrt A) (CFC.sqrt A), CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
+    simpa only [P, Matrix.mul_assoc] using hP.inv_sqrt_mul_mul_conjTranspose_inv_sqrt
+  have hvel : (CFC.sqrt P)⁻¹ * (Xᴴ * V * X) * (CFC.sqrt P)⁻¹ =
+      U * ((CFC.sqrt A)⁻¹ * V * (CFC.sqrt A)⁻¹) * Uᴴ := by
+    simp only [U, conjTranspose_mul, hstar, conjTranspose_conjTranspose,
+      (isHermitian_inv_sqrt P).eq, Matrix.mul_assoc,
+      mul_nonsing_inv_cancel_left _ _ hA.isUnit_det_sqrt,
+      nonsing_inv_mul_cancel_left _ _ hA.isUnit_det_sqrt]
+  exact (congrArg norm hvel).trans (UnitaryGroup.frobenius_norm_conj ⟨U, hU⟩ _)
+
 /-- The curve `γ(t) = Xᴴ exp(tH) X` has constant affine-invariant speed `‖H‖` for
 Hermitian `H` and invertible `X`. -/
-theorem IsHermitian.frobenius_norm_inv_sqrt_mul_deriv_congr_exp_smul_mul_inv_sqrt
+theorem IsHermitian.frobenius_norm_inv_sqrt_mul_deriv_conjTranspose_mul_exp_smul_mul_mul_inv_sqrt
     (hH : H.IsHermitian) (hX : IsUnit X) (t : ℝ) :
     let γ := fun s : ℝ ↦ Xᴴ * NormedSpace.exp (s • H) * X
     ‖(CFC.sqrt (γ t))⁻¹ * deriv γ t * (CFC.sqrt (γ t))⁻¹‖ = ‖H‖ := by
   intro γ
   have hd : HasDerivAt γ (Xᴴ * (NormedSpace.exp (t • H) * H) * X) t :=
     ((hasDerivAt_exp_smul_const H t).const_mul Xᴴ).mul_const X
-  rw [hd.deriv]
-  let P := γ t
-  have hP : P.PosDef := (hH.smul (IsSelfAdjoint.all t)).posDef_exp.conjTranspose_mul_mul_same
-    (mulVec_injective_of_isUnit hX)
-  let E := NormedSpace.exp ((t / 2) • H)
-  have hE : Eᴴ = E := (hH.smul (IsSelfAdjoint.all (t / 2))).exp.eq
-  have hsq : E * E = NormedSpace.exp (t • H) := by
-    rw [← Matrix.exp_add_of_commute _ _ (Commute.refl _), ← add_smul, add_halves]
-  have hcomm : Commute H E := ((Commute.refl H).smul_right (t / 2)).exp_right
-  -- The normalized factor is unitary since P is the Gram matrix of E X.
-  let U := (CFC.sqrt P)⁻¹ * Xᴴ * E
-  have hU : U ∈ unitaryGroup n 𝕜 := by
-    rw [mem_unitaryGroup_iff, star_eq_conjTranspose]
-    simp only [U, conjTranspose_mul, hE, conjTranspose_conjTranspose, Matrix.mul_assoc,
-      ← Matrix.mul_assoc E E, hsq]
-    simpa only [P, γ, Matrix.mul_assoc] using hP.inv_sqrt_mul_mul_conjTranspose_inv_sqrt
-  have hvel : (CFC.sqrt P)⁻¹ * (Xᴴ * (NormedSpace.exp (t • H) * H) * X) * (CFC.sqrt P)⁻¹ =
-      U * H * Uᴴ := by
-    simp only [U, conjTranspose_mul, hE, conjTranspose_conjTranspose, (isHermitian_inv_sqrt P).eq,
-      Matrix.mul_assoc, ← Matrix.mul_assoc H E, hcomm.eq, ← Matrix.mul_assoc E E, hsq]
-  exact (congrArg norm hvel).trans (UnitaryGroup.frobenius_norm_conj ⟨U, hU⟩ H)
+  let P := NormedSpace.exp (t • H)
+  have hP : P.PosDef := (hH.smul (IsSelfAdjoint.all t)).posDef_exp
+  have hcomm : Commute (CFC.sqrt P) H := ((Commute.refl H).smul_right t).exp_right.symm.cfcSqrt
+  have hvel : P * H = CFC.sqrt P * (H * CFC.sqrt P) := by
+    rw [← hcomm.eq, ← Matrix.mul_assoc, CFC.sqrt_mul_sqrt_self P hP.posSemidef.nonneg]
+  rw [hd.deriv, hP.frobenius_norm_inv_sqrt_mul_conjTranspose_mul_mul_mul_inv_sqrt hX,
+    hvel, nonsing_inv_mul_cancel_left _ _ hP.isUnit_det_sqrt,
+    mul_nonsing_inv_cancel_right _ _ hP.isUnit_det_sqrt]
 
 /-- **Exponential metric increasing property**. The Frobenius distance of the logarithms of
 two positive definite matrices is at most their affine-invariant distance. -/
@@ -138,10 +150,9 @@ theorem frobenius_norm_cfc_log_sub_cfc_log_le_riemDist (hA : A.PosDef) (hB : B.P
     exact CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg
   have h₁ : γ 1 = B := by
     have he : exp H = X⁻¹ * B * X⁻¹ := (hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB).exp_cfc_log
-    have hleft : X * X⁻¹ = 1 := mul_nonsing_inv _ hA.isUnit_det_sqrt
-    have hright : X⁻¹ * X = 1 := nonsing_inv_mul _ hA.isUnit_det_sqrt
-    simp only [γ, one_smul, he, hstar, Matrix.mul_assoc, hright, Matrix.mul_one,
-      ← Matrix.mul_assoc X X⁻¹, hleft, Matrix.one_mul]
+    simp only [γ, one_smul, he, hstar]
+    rw [Matrix.mul_assoc X, nonsing_inv_mul_cancel_right X _ hA.isUnit_det_sqrt,
+      mul_nonsing_inv_cancel_left X _ hA.isUnit_det_sqrt]
   let η := fun s ↦ cfc Real.log (γ s)
   -- Smoothness of the logarithm is available in operator norm. Differentiability
   -- uses only the common matrix topology.
@@ -158,7 +169,7 @@ theorem frobenius_norm_cfc_log_sub_cfc_log_le_riemDist (hA : A.PosDef) (hB : B.P
     refine norm_image_sub_le_of_norm_deriv_le_segment_01' (f' := deriv η)
       (fun t _ ↦ (hη t).hasDerivAt.hasDerivWithinAt) fun t _ ↦ ?_
     exact (frobenius_norm_deriv_cfc_log_le γ (.of_forall hp)).trans_eq
-      (hH.frobenius_norm_inv_sqrt_mul_deriv_congr_exp_smul_mul_inv_sqrt hX t)
+      (hH.frobenius_norm_inv_sqrt_mul_deriv_conjTranspose_mul_exp_smul_mul_mul_inv_sqrt hX t)
   simpa only [η, h₁, h₀, riemDist_def, H, X] using hbound
 
 /-- **Separation** for the affine-invariant distance on positive definite matrices. -/
