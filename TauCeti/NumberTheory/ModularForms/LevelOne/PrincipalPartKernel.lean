@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 import Mathlib.NumberTheory.ModularForms.BoundedAtCusp
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 
 /-!
 # The kernel of the level-one principal map is the space of cusp forms
@@ -48,21 +47,6 @@ namespace TauCeti
 
 variable {k : ℤ}
 
-/-- A level-one weak form in the kernel of the principal map tends to `0` at `i∞`. -/
-private theorem tendsto_zero_of_mem_weakFormPrincipalMap_top_ker {f : weakFormCarrier ⊤ k}
-    (hker : f ∈ (weakFormPrincipalMap ⊤ k).ker) :
-    Tendsto (f : ℍ → ℂ) atImInfty (𝓝 0) := by
-  have hf : IsWeakForm ⊤ k f := (mem_weakFormCarrier_iff _ _ _).mp f.property
-  rw [mem_weakFormPrincipalMap_ker_iff, Subgroup.strictLevel_top, Nat.cast_one] at hker
-  obtain ⟨han, h0⟩ := hker
-  have hm : MeromorphicAt (cuspFunction 1 (f : ℍ → ℂ)) 0 := han.meromorphicAt
-  have hord : 0 ≤ (laurentQExpansion 1 (f : ℍ → ℂ)).orderTop :=
-    (analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg hm).mp han
-  have h := hf.tendsto_slash_atImInfty 1
-  simp only [SlashAction.slash_one, Subgroup.strictLevel_top, Nat.cast_one] at h
-  rw [laurentQExpansion_coeff_zero_of_analyticAt han, h0] at h
-  exact h hord
-
 /-- **The kernel of the level-one principal map is the space of cusp forms.** A weak form of
 weight `k` on `SL(2, ℤ)` has zero principal part, degree `0` included, exactly when it is the
 function of a cusp form of weight `k`. -/
@@ -71,7 +55,7 @@ theorem mem_weakFormPrincipalMap_top_ker_iff (f : weakFormCarrier ⊤ k) :
   have hf : IsWeakForm ⊤ k f := (mem_weakFormCarrier_iff _ _ _).mp f.property
   constructor
   · intro hker
-    have hlim := tendsto_zero_of_mem_weakFormPrincipalMap_top_ker hker
+    have hlim := tendsto_zero_of_mem_weakFormPrincipalMap_ker hker
     refine ⟨{ toFun := f
               slash_action_eq' := ?_
               holo' := hf.mdifferentiable
@@ -99,32 +83,22 @@ theorem weakFormPrincipalMap_top_injective_of_lt_twelve (hk : k < 12) :
   have hF0 : F = 0 :=
     rank_zero_iff_forall_zero.mp (CuspForm.rank_eq_zero_of_weight_lt_twelve hk) F
   apply Subtype.ext
-  rw [← hF, hF0]
-  rfl
+  rw [← hF, hF0, FunLike.coe_zero, Submodule.coe_zero]
 
 /-- **`Δ` lies in the kernel of the principal map in weight `12`.** -/
+@[simp]
 theorem weakFormPrincipalMap_top_discriminant :
     weakFormPrincipalMap ⊤ 12
       ⟨discriminant, (mem_weakFormCarrier_iff _ _ _).mpr isWeakForm_discriminant⟩ = 0 :=
-  (mem_weakFormPrincipalMap_top_ker_iff _).mpr ⟨CuspForm.discriminant, CuspForm.coe_discriminant⟩
-
-/-- The principal part of a constant is that constant, in degree `0`. -/
-theorem weakFormPrincipalMap_top_const (c : ℂ) :
-    weakFormPrincipalMap ⊤ 0 ⟨fun _ ↦ c, (mem_weakFormCarrier_iff _ _ _).mpr (isWeakForm_const c)⟩ =
-      Finsupp.single 0 c := by
-  ext n
-  rw [weakFormPrincipalMap_apply, laurentQExpansion_const, HahnSeries.C_apply]
-  rcases n with _ | n
-  · simp
-  · rw [HahnSeries.coeff_single_of_ne (by omega)]
-    simp
+  LinearMap.mem_ker.mp ((mem_weakFormPrincipalMap_top_ker_iff _).mpr
+    ⟨CuspForm.discriminant, CuspForm.coe_discriminant⟩)
 
 /-- **A level-one weak form of weight `0` with principal part `c`, in degree `0`, is the constant
 `c`.** -/
 theorem eq_const_of_weakFormPrincipalMap_eq (f : weakFormCarrier ⊤ 0) {c : ℂ}
     (hf : weakFormPrincipalMap ⊤ 0 f = Finsupp.single 0 c) : (f : ℍ → ℂ) = fun _ ↦ c := by
   have h := weakFormPrincipalMap_top_injective_of_lt_twelve (k := 0) (by norm_num)
-    (hf.trans (weakFormPrincipalMap_top_const c).symm)
+    (hf.trans (weakFormPrincipalMap_const ⊤ c).symm)
   rw [h]
 
 end TauCeti
