@@ -27,6 +27,8 @@ Worked values for the first-passage word `TauCeti.firstPassageWord` and for the 
 * Two trees have two vertices in total with probability `ν {0} ^ 2`, and never fewer than two.
 * Kemperman's formula needs `r ≤ n`: for `r = 1` and `n = 0` the truncated difference `0 - 1 = 0`
   makes the right side `1`, while the left side is `0`.
+* The height process reaches `1` before the walk first equals `-1` with probability `1 - ν {0}`,
+  the probability that the first tree has an edge.
 
 ## References
 
@@ -91,6 +93,22 @@ example (ν : Measure ℕ) [IsProbabilityMeasure ν] :
 example : bgwLaw (dirac 1) {T | ¬T.IsFinite} = 1 := by
   rw [bgwLaw_not_isFinite, infinitePi_dirac fun _ : ℕ ↦ 1]
   exact dirac_apply_of_mem fun n ↦ by simp [forestWalk_eq_sum]
+
+/-! ### The height of the first trees -/
+
+/-- The height process reaches `1` before the walk first equals `-1` exactly when the first tree has
+an edge, with probability `1 - ν {0}`. -/
+example (ν : Measure ℕ) [IsProbabilityMeasure ν] :
+    infinitePi (fun _ : ℕ ↦ ν) {x | ∃ k : ℕ,
+      k < Function.hittingAfter (forestWalk x) {-((1 : ℕ) : ℤ)} 0 ∧ 1 ≤ forestHeight x k} =
+        1 - ν {0} := by
+  have h : {F : Fin 1 → LocallyFiniteTree | ∃ i, (F i).generationSize 1 ≠ 0} =
+      {F | F 0 ∈ rootDegree ⁻¹' {0}ᶜ} := by
+    ext F
+    simp
+  rw [← bgwForestLaw_exists_generationSize_ne_zero, h, bgwForestLaw_one_preimage,
+    ← map_apply measurable_rootDegree (measurableSet_singleton 0).compl, map_rootDegree_bgwLaw,
+    prob_compl_eq_one_sub (measurableSet_singleton 0)]
 
 /-! ### Forests of two trees -/
 
