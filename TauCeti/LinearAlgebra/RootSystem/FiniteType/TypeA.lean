@@ -124,7 +124,7 @@ section RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] [CharZero R] [IsDomain R] [DecidableEq ι]
-  [P.IsRootSystem] [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] [Nonempty ι]
+  [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] [Nonempty ι]
 
 /-- **An irreducible root system whose Dynkin diagram is simply laced and has no branch node has
 Cartan type `Aₙ`**, for `n` the number of its simple roots. This is the type `Aₙ` half of the
@@ -134,7 +134,7 @@ theorem hasCartanType_A_of_isSimplyLaced_of_degree_le_two (b : P.Base)
     (hsl : b.cartanMatrix.IsSimplyLaced)
     (hdeg : ∀ i, (diagramGraph b.cartanMatrix).degree i ≤ 2) :
     HasCartanType P b (.A b.support.card) := by
-  obtain ⟨e, he⟩ := (isFiniteType_cartanMatrix b).exists_equiv_forall_eq_cartanMatrix_A
+  obtain ⟨e, he⟩ := b.isFiniteType_cartanMatrix.exists_equiv_forall_eq_cartanMatrix_A
     (connected_diagramGraph_cartanMatrix b) hsl hdeg
   rw [← Fintype.card_coe b.support, hasCartanType_iff]
   exact ⟨e, he⟩

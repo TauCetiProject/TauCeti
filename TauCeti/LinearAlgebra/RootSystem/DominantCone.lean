@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Chamber
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Bounded
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
@@ -12,7 +13,7 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 /-!
 # The weight cone below a weight is finite once it is stable under the simple reflections
 
-Fix a base `b` of a finite crystallographic root system `P` and a weight `lam`. The set of weights
+Fix a base `b` of a finite crystallographic root pairing `P` and a weight `lam`. The set of weights
 lying **below** `lam`, that is those `mu` with `lam - mu` in the positive root cone `Q⁺`, is
 infinite: it is a whole translated cone. This file proves that two further conditions cut it down
 to a finite set.
@@ -60,6 +61,8 @@ Finiteness is the corollary obtained by forgetting which translate was used.
 * `TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos`: **the only antidominant member of
   the positive root cone is zero**, the case `lam = 0` of the first statement applied to all the
   natural multiples of a member at once.
+* `TauCeti.eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone`: a dominant weight `y` with `-y`
+  in the positive root cone is `0`.
 
 ## The argument
 
@@ -93,9 +96,9 @@ universe u v w x
 variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
   [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] [CharZero R] [IsDomain R]
-  [P.IsRootSystem] [P.IsCrystallographic] (b : P.Base)
+  [P.IsCrystallographic] (b : P.Base)
 
-omit [Finite ι] [CharZero R] [IsDomain R] [P.IsRootSystem] in
+omit [Finite ι] [CharZero R] [IsDomain R] in
 /-- The value of a simple coroot on a natural combination of the simple roots, as an integer read
 off the Cartan matrix. -/
 private theorem coroot'_sum_nsmul_root (f : ι → ℕ) (i : ι) :
@@ -112,7 +115,7 @@ private theorem coroot'_sum_nsmul_root (f : ι → ℕ) (i : ι) :
   ring
 
 /-- **Only finitely many dominant weights lie below a given weight.** For a base `b` of a finite
-crystallographic root system and a weight `lam`, only finitely many `mu` satisfy both that
+crystallographic root pairing and a weight `lam`, only finitely many `mu` satisfy both that
 `lam - mu` is a nonnegative integer combination of the simple roots and that every simple coroot
 takes a natural value on `mu`.
 
@@ -146,7 +149,7 @@ theorem finite_setOf_dominant_sub_mem_posRootCone (lam : M) :
     simp only [hydef]
     push_cast
     ring
-  obtain ⟨d, hd, hpd⟩ := (isFiniteType_cartanMatrix b).transpose.exists_symmetrizer
+  obtain ⟨d, hd, hpd⟩ := b.isFiniteType_cartanMatrix.transpose.exists_symmetrizer
   refine Set.Finite.subset
     ((finite_setOf_forall_sum_mul_le d hd hpd y).image
       fun c : b.support → ℕ ↦ lam - ∑ j : b.support, c j • P.root j) ?_
@@ -170,7 +173,7 @@ theorem finite_setOf_dominant_sub_mem_posRootCone (lam : M) :
     rw [← hf]
     abel
 
-omit [Finite ι] [IsDomain R] [P.IsRootSystem] [P.IsCrystallographic] in
+omit [Finite ι] [IsDomain R] [P.IsCrystallographic] in
 /-- **A reflection-stable set containing the dominant members contains everything below `lam`.**
 The induction is on the height `∑ j, f j` of `lam - mu`: a member on which some simple coroot is
 negative is moved by that reflection strictly closer to `lam`. -/
@@ -234,7 +237,7 @@ private theorem mem_of_sub_eq_sum_nsmul_root_of_reflection_stable {lam : M} {S T
     have hback : P.reflection i (P.reflection i mu) = mu := P.reflection_same i mu
     exact hback ▸ hTrefl i _ hmem
 
-omit [Finite ι] [CharZero R] [IsDomain R] [P.IsRootSystem] [P.IsCrystallographic] in
+omit [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] in
 /-- **A member of a reflection-stable set of weights below a weight has a dominant Weyl
 translate in the set.** Let `S` be a set of weights with `lam - mu` in the positive root cone for
 every `mu ∈ S`, on which every simple coroot takes integer values, and which every simple
@@ -307,7 +310,7 @@ theorem finite_of_forall_reflection_mem_of_sub_mem_posRootCone {lam : M} {S : Se
     (hrefl : ∀ mu ∈ S, ∀ i ∈ b.support, P.reflection i mu ∈ S) :
     S.Finite := by
   classical
-  have : Finite P.weylGroup := RootPairing.finite_weylGroup P
+  have := P.finite_weylGroup_of_isCrystallographic
   refine Set.Finite.subset (Set.finite_iUnion fun w : P.weylGroup ↦
     (finite_setOf_dominant_sub_mem_posRootCone b lam).image fun x ↦ w⁻¹ • x)
     fun mu hmu ↦ Set.mem_iUnion.mpr ?_
@@ -324,8 +327,8 @@ zero.
 The pairings of a member of `Q⁺` with the simple coroots are Cartan integers
 (`TauCeti.exists_intCast_eq_coroot'_of_mem_posRootCone`), so nonpositivity makes every natural
 multiple of `-nu` a dominant weight below `0`. There are only finitely many of those by
-`TauCeti.finite_setOf_dominant_sub_mem_posRootCone`, while the multiples of a nonzero member of
-`Q⁺` are pairwise distinct because their heights are.
+`TauCeti.finite_setOf_dominant_sub_mem_posRootCone`, while the multiples of a nonzero weight
+are pairwise distinct because the weight space `M` is torsion-free.
 
 This is the statement that separates the dot orbit of `0` from the rest of the negative cone: it
 is what forces the Weyl denominator to be supported on that orbit alone. -/
@@ -345,11 +348,7 @@ theorem eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos [LinearOrder R]
     rw [hm, ← Int.cast_natCast (R := R) (-m).toNat, Int.toNat_of_nonneg (by omega)]
     push_cast
     ring
-  -- The height of `nu` is a positive natural number.
-  obtain ⟨k, hk⟩ := exists_natCast_eq_heightLinearMap_of_mem_posRootCone P b hnu
-  have hk0 : k ≠ 0 := fun hzero =>
-    hne (eq_zero_of_mem_posRootCone_of_heightLinearMap_eq_zero P b hnu (by rw [hk, hzero]; simp))
-  -- All natural multiples of `-nu` are dominant weights below `0`, and they are pairwise distinct.
+  -- All natural multiples of `-nu` are dominant weights below `0`.
   have hmem : ∀ j : ℕ, -(j • nu) ∈ {mu : M | (0 : M) - mu ∈ posRootCone P b ∧
       ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i mu = (n : R)} := by
     intro j
@@ -359,13 +358,27 @@ theorem eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos [LinearOrder R]
     rw [map_neg, map_nsmul, hn]
     push_cast
     ring
+  -- They are pairwise distinct: `M` is reflexive, hence torsion-free.
+  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
   have hinj : Function.Injective fun j : ℕ => -(j • nu) := by
     intro p q hpq
-    have hh := congrArg (heightLinearMap P b) hpq
-    simp only [map_neg, map_nsmul, hk, nsmul_eq_mul, neg_inj] at hh
-    exact_mod_cast mul_right_cancel₀ (Nat.cast_ne_zero.mpr hk0) hh
+    have hh : (p : R) • nu = (q : R) • nu := by
+      simpa only [neg_inj, Nat.cast_smul_eq_nsmul] using hpq
+    exact Nat.cast_injective (smul_left_injective R hne hh)
   exact Set.infinite_of_injective_forall_mem hinj hmem
     (finite_setOf_dominant_sub_mem_posRootCone b 0)
+
+omit [IsDomain R] [CharZero R] in
+variable (P) in
+/-- **A dominant weight in the negative of the positive root cone is zero**: if `y` is dominant and
+`-y` is a nonnegative integer combination of the simple roots, then `y = 0`. This is
+`TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos` for `-y`. -/
+theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [LinearOrder R]
+    [IsStrictOrderedRing R] {y : M} (hy : y ∈ RootPairing.dominantChamber P b)
+    (hcone : -y ∈ posRootCone P b) : y = 0 :=
+  neg_eq_zero.mp <| eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos b hcone fun i hi ↦ by
+    rw [map_neg]
+    exact neg_nonpos.mpr ((RootPairing.mem_dominantChamber P b y).mp hy i hi)
 
 end TauCeti
 
@@ -376,7 +389,7 @@ open TauCeti
 variable {ι : Type*} {R : Type*} {M : Type*} {N : Type*}
   [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   (P : RootPairing ι R M N) [Finite ι] [CharZero R] [IsDomain R]
-  [P.IsRootSystem] [P.IsCrystallographic] (b : P.Base)
+  [P.IsCrystallographic] (b : P.Base)
 
 /-- The **dominant integral weights below `lam`**: the weights `mu` with `lam - mu` in the positive
 root cone of `b`, on which every simple coroot takes a natural value. There are only finitely many

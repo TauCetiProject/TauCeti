@@ -210,8 +210,11 @@ open Finset RootPairing
 variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
   [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N}
-  [Finite ι] [CharZero R] [IsDomain R] [P.IsRootSystem] [P.IsCrystallographic]
-  {b : P.Base} [P.IsReduced] [Finite P.weylGroup] {f : AddMonoidAlgebra ℤ M} {lam : M}
+  [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic]
+  {b : P.Base} [P.IsReduced] {f : AddMonoidAlgebra ℤ M} {lam : M}
+
+-- The orbit sums in the expansion below need the Weyl group to be finite.
+attribute [local instance] RootPairing.finite_weylGroup_of_isCrystallographic
 
 /-- **The orbit-sum expansion of a Weyl-invariant element.** Let `f ∈ ℤ[M]` be Weyl-invariant,
 with every weight in its support lying below `lam` and integral on the simple coroots. Then `f`
