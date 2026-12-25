@@ -73,8 +73,6 @@ every edge contains every vertex.
   exactly when it induces a connected subgraph and no edge leaves it.
 * `SimpleGraph.exists_biUnion_supp_eq_iff`: a set of vertices is a union of supports of connected
   components exactly when no edge leaves it.
-* `SimpleGraph.nontrivial_supp_connectedComponentMk_iff`: the component of `v` has more than one
-  vertex exactly when `v` is incident to an edge.
 * `SimpleGraph.natCard_connectedComponent_bot`: the graph without edges has one component for
   each vertex.
 * `SimpleGraph.natCard_subtype_forall_adj_eq_and_forall_apply_eq`: given values at some vertices,
@@ -567,14 +565,6 @@ theorem exists_supp_eq_iff {V : Type*} {G : SimpleGraph V} {s : Set V} :
     · exact (ConnectedComponent.mem_supp_connectedComponentMk_iff.1 hw).imp_of_adj hadj hv
     · exact ConnectedComponent.mem_supp_connectedComponentMk_iff.2
         ((hconn.preconnected ⟨v, hv⟩ ⟨w, hw⟩).map (Embedding.induce s).toHom)
-
-/-- A vertex lies in the support exactly when its component has more than one vertex. -/
-theorem nontrivial_supp_connectedComponentMk_iff {V : Type*} {G : SimpleGraph V} {v : V} :
-    (G.connectedComponentMk v).supp.Nontrivial ↔ v ∈ G.support := by
-  refine ⟨fun h ↦ ?_, fun ⟨w, hvw⟩ ↦ ⟨v, rfl, w, ?_, hvw.ne⟩⟩
-  · obtain ⟨w, hw, hwv⟩ := h.exists_ne v
-    exact mem_support_of_reachable hwv.symm (ConnectedComponent.exact hw).symm
-  · exact (ConnectedComponent.connectedComponentMk_eq_of_adj hvw).symm
 
 /-- **Unions of connected components are the sets closed under adjacency.** -/
 theorem exists_biUnion_supp_eq_iff {V : Type*} {G : SimpleGraph V} {A : Set V} :
