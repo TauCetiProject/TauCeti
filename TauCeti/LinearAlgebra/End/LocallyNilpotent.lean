@@ -639,6 +639,24 @@ theorem wordRange_eq_bot_iff (d : ℕ) : wordRange f d = ⊥ ↔ wordKer f d = �
   simp only [wordRange_eq_span, Submodule.span_eq_bot, Submodule.eq_top_iff', mem_wordKer_iff]
   exact ⟨fun h x w hw ↦ h _ ⟨w, hw, x, rfl⟩, by rintro h _ ⟨w, hw, x, rfl⟩; exact h x w hw⟩
 
+/-- An additive map intertwining two families of endomorphisms maps `wordRange` into
+`wordRange`. -/
+theorem map_mem_wordRange {N : Type*} [AddCommMonoid N] [Module R N]
+    {f : ι → Module.End R M} {f' : ι → Module.End R N} {g : M →+ N}
+    (hg : ∀ i x, g (f i x) = f' i (g x)) {d : ℕ} {x : M} (hx : x ∈ wordRange f d) :
+    g x ∈ wordRange f' d := by
+  induction d generalizing x with
+  | zero => exact Submodule.mem_top
+  | succ d ih =>
+    rw [wordRange_succ] at hx ⊢
+    refine Submodule.iSup_induction (p := fun i ↦ (wordRange f d).map (f i))
+      (motive := fun y ↦ g y ∈ ⨆ i, (wordRange f' d).map (f' i)) hx
+      (fun i y hy ↦ ?_) (by simp)
+      (fun y z ihy ihz ↦ by rw [map_add]; exact Submodule.add_mem _ ihy ihz)
+    rcases hy with ⟨z, hz, rfl⟩
+    rw [hg]
+    exact Submodule.mem_iSup_of_mem i (Submodule.mem_map_of_mem (ih hz))
+
 end Module.End
 
 end Family

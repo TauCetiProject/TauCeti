@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Kaehler.DualDerivation
 import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Restricted.Basic
-import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # The `p`-curvature of a flat connection

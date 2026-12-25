@@ -199,26 +199,12 @@ theorem isNilpotentPCurvature_of_filtration {ν : ℕ} (F : ℕ → Submodule A 
 all covariant derivatives `c.evalDerivation E`). -/
 theorem evalDerivation_mem_pCurvatureFiltration (hc : c.IsFlat) (i : ℕ) (E : Derivation R A A)
     {m : M} (hm : m ∈ c.pCurvatureFiltration p i) :
-    c.evalDerivation E m ∈ c.pCurvatureFiltration p i := by
-  induction i generalizing m with
-  | zero => simp
-  | succ i ih =>
-    rw [pCurvatureFiltration_succ] at hm ⊢
-    refine Submodule.iSup_induction (p := fun D : Derivation R A A ↦
-      (c.pCurvatureFiltration p i).map (c.pCurvature p D)) (motive := fun x ↦
-        c.evalDerivation E x ∈ ⨆ D : Derivation R A A,
-          (c.pCurvatureFiltration p i).map (c.pCurvature p D)) hm
-      (fun D y hy ↦ ?_) (by simp) (fun x y ihx ihy ↦ ?_)
-    · rcases hy with ⟨z, hz, rfl⟩
-      have hcomm := hc.commute_evalDerivation_pCurvature p D E
-      have heq : c.evalDerivation E (c.pCurvature p D z) =
-          c.pCurvature p D (c.evalDerivation E z) := by
-        simpa only [mul_apply_eq_comp, LinearMap.restrictScalars_apply] using
-          LinearMap.congr_fun hcomm.eq z
-      rw [heq]
-      exact Submodule.mem_iSup_of_mem D (Submodule.mem_map_of_mem (ih hz))
-    · rw [map_add]
-      exact Submodule.add_mem _ ihx ihy
+    c.evalDerivation E m ∈ c.pCurvatureFiltration p i :=
+  Module.End.map_mem_wordRange (g := (c.evalDerivation E).toAddMonoidHom)
+    (fun D z ↦ by
+      simpa only [mul_apply_eq_comp, LinearMap.restrictScalars_apply,
+        LinearMap.toAddMonoidHom_coe] using
+        LinearMap.congr_fun (hc.commute_evalDerivation_pCurvature p D E).eq z) hm
 
 /-- **Katz's characterization of nilpotent connections** ([Kat70, Proposition 5.7]): for any flat
 connection `c`, `c` has nilpotent `p`-curvature of exponent `≤ ν` if and only if `M` admits a
