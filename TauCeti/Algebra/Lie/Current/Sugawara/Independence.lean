@@ -107,20 +107,14 @@ private theorem exists_coeff_mul_self_algebraicIndependent (K : Type u) [Field K
   have h0 : PowerSeries.constantCoeff h ≠ 0 := by
     simp [h, hr', map_eq_zero_iff φ hφ]
   have hu : IsUnit h := PowerSeries.isUnit_iff_constantCoeff.2 h0.isUnit
-  have h2 : IsUnit (2 : F) := by
-    have : (2 : F) = algebraMap K F 2 := (map_ofNat _ 2).symm
-    exact this ▸ (IsUnit.mk0 (2 : K) two_ne_zero).map _
-  obtain ⟨f, hf⟩ : IsSquare h := by
-    obtain ⟨u, hu⟩ := hu
-    rw [← hu]
-    refine IsSquare.map (Units.coeHom _) ((isSquare_powerSeries_unit_iff_constantCoeff h2 u).2 ?_)
-    obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (PowerSeries.constantCoeff h) two_pos
-    have hz0 : z ≠ 0 := by rintro rfl; exact h0 (by simpa using hz.symm)
-    exact ⟨Units.mk0 z hz0, Units.ext (by simpa [hu, pow_two] using hz.symm)⟩
+  have h2 : ((2 : ℕ) : F) ≠ 0 := by
+    rw [Nat.cast_ofNat, ← map_ofNat (algebraMap K F) 2]
+    exact (map_ne_zero _).2 two_ne_zero
+  obtain ⟨f, hf⟩ := PowerSeries.exists_pow_eq_of_isUnit h2 hu
   refine ⟨F, inferInstance, inferInstance, f, ?_⟩
   have : (fun p : ℕ ↦ algebraMap K F r * PowerSeries.coeff p (f * f)) = φ ∘ X := by
     ext p
-    rw [← hf, PowerSeries.coeff_mk, mul_inv_cancel_left₀ hr', Function.comp_apply]
+    rw [← pow_two, hf, PowerSeries.coeff_mk, mul_inv_cancel_left₀ hr', Function.comp_apply]
   rw [this]
   exact (algebraicIndependent_X ℕ K).map' hφ
 
@@ -150,11 +144,8 @@ private theorem exists_linearMap_mode {F : Type*} [CommRing F] [Algebra K F] (l 
   · intro x hx
     have hx' : trunc K L N (LieAlgebra.ofTwoCocycle.proj c x) = 0 :=
       trunc_eq_zero_of_mem_orderSubmodule K L (by simpa using hx)
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, LieHom.coe_toLinearMap, LinearMap.comp_apply,
-      LinearMap.comp_apply, hx', map_zero, map_zero]
+    simp [ψ₀, hx', -LieAlgebra.ofTwoCocycle.proj_apply]
   · intro x m
-    rw [Submodule.mkQ_apply, Submodule.liftQ_apply, LinearMap.comp_apply, LieHom.coe_toLinearMap,
-      LieAlgebra.ofTwoCocycle.proj_apply, mode, Equiv.symm_apply_apply]
     split_ifs with hm
     · have htrunc : LaurentSeries.trunc N (HahnSeries.single m (1 : K)) =
           AddMonoidAlgebra.basis ℤ K m := by
@@ -162,11 +153,10 @@ private theorem exists_linearMap_mode {F : Type*} [CommRing F] [Algebra K F] (l 
         simp only [LaurentSeries.coeff_trunc, HahnSeries.coeff_single, AddMonoidAlgebra.basis_apply,
           AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
         split_ifs <;> first | rfl | omega
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, trunc_tmul, htrunc, TensorProduct.map_tmul,
-        LinearMap.mul'_apply, Module.Basis.constr_basis, LinearMap.comp_apply,
-        Algebra.linearMap_apply]
-    · rw [LinearMap.comp_apply, LinearMap.comp_apply, trunc_eq_zero_of_mem_orderSubmodule K L
-        (single_tmul_mem_orderSubmodule K L (not_lt.1 hm) 1 x), map_zero, map_zero]
+      simp [ψ₀, mode, trunc_tmul, htrunc, Module.Basis.constr_basis, -AddMonoidAlgebra.basis_apply]
+    · have hzero := trunc_eq_zero_of_mem_orderSubmodule K L
+        (single_tmul_mem_orderSubmodule K L (not_lt.1 hm) 1 x)
+      simp [ψ₀, mode, hzero]
 
 /-- The normally ordered product of two modes in `U(ĝ)`, in PBW filtration degree two. -/
 private def modeProd (x y : L) (n m : ℤ) : pbwFiltration K E 2 :=
@@ -281,11 +271,8 @@ private theorem algebraicIndependent_symbol_sugawaraRepr [NeZero (2 : K)] [Nontr
         (pbwSymbol K E 2 (sugawaraRepr Φ hΦ hΦs n N)) := by
   -- choose `v` with `κ(v, v) ≠ 0`
   let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  obtain ⟨v, hv⟩ : ∃ v, killingForm K L v v ≠ 0 := by
-    obtain ⟨w, hw⟩ := exists_ne (0 : L)
-    refine LinearMap.BilinForm.exists_bilinForm_self_ne_zero (fun h ↦ hw ?_)
-      (LieModule.traceForm_isSymm K L L)
-    exact (LieAlgebra.IsKilling.killingForm_nondegenerate K L).1 w fun y ↦ by simp [h]
+  obtain ⟨v, hv⟩ := LinearMap.BilinForm.exists_bilinForm_self_ne_zero
+    (LieAlgebra.IsKilling.killingForm_nondegenerate K L).ne_zero (LieModule.traceForm_isSymm K L L)
   obtain ⟨F, _, _, f, hf⟩ := exists_coeff_mul_self_algebraicIndependent K hv
   obtain ⟨ψ, hψ⟩ := exists_algHom_symbol_sugawaraRepr Φ hΦ hΦs v f N
   refine .of_comp ψ ?_
@@ -370,10 +357,8 @@ omit [FiniteDimensional K L] in
 /-- At the critical level of a nontrivial Lie algebra with nondegenerate Killing form the
 characteristic is not two, since `κ_L = 2 a Φ`. -/
 private theorem neZero_two_of_smul_eq_killingForm [Nontrivial L]
-    (h : (2 * a) • Φ = killingForm K L) : NeZero (2 : K) := by
-  refine ⟨fun h2 ↦ ?_⟩
-  obtain ⟨w, hw⟩ := exists_ne (0 : L)
-  exact hw ((LieAlgebra.IsKilling.killingForm_nondegenerate K L).1 w fun y ↦ by simp [← h, h2])
+    (h : (2 * a) • Φ = killingForm K L) : NeZero (2 : K) :=
+  ⟨fun h2 ↦ (LieAlgebra.IsKilling.killingForm_nondegenerate K L).ne_zero (by simp [← h, h2])⟩
 
 /-- At the critical level the modes `S_{-j-2}` tend to zero in the center as `j → -∞`. -/
 private theorem exists_sugawaraMode_mem_of_mem_nhds (h : (2 * a) • Φ = killingForm K L)
@@ -474,7 +459,10 @@ theorem isClosedEmbedding_sugawaraCenterHom :
         LaurentCoordinateAlgebra.hasBasis_nhds_zero).2 fun N _ ↦ ⟨N, trivial, fun x hx ↦ ?_⟩
       exact LaurentCoordinateAlgebra.proj_eq_zero_of_le (Nat.le_mul_of_pos_left N two_pos)
         ((sugawaraCenterHom_mem_centerOrderIdeal_iff h).1 hx)
-  have : IsUniformAddGroup Z := inferInstanceAs (IsUniformAddGroup (Z).toSubring.toAddSubgroup)
+  -- the additive group of `Z` is here that of the subalgebra; the instance in
+  -- `TauCeti.Topology.Algebra.Algebra.Center` is for the commutative ring structure of the center,
+  -- which is not reducibly equal to it
+  have : IsUniformAddGroup Z := (Z).toSubring.toAddSubgroup.isUniformAddGroup
   exact ⟨⟨hind, sugawaraCenterHom_injective h⟩,
     (AddMonoidHom.isUniformInducing_of_isInducing hind).isComplete_range.isClosed⟩
 

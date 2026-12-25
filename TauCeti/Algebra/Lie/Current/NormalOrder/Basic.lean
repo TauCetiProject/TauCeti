@@ -248,10 +248,8 @@ theorem limπ_normalOrderedMode (n : ℤ) (x y : L) (N : ℕ) :
   have h := limπ_tsum_normalOrderedSummand (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) 0 n x y N
   rwa [max_eq_left (Nat.cast_nonneg N), ← normalOrderedMode_apply] at h
 
-/-- For `n ≥ 2 N - 1` the mode `:x y:_n` lies in the kernel of the projection `Û → U / I_N`: every
-summand `xₘ y_{n-m}` or `y_{n-m} xₘ` has a factor of order at least `N`, which may be moved to the
-right because the commutator `[xₘ, y_{n-m}]` is a multiple of a current of order `n ≥ N`, up to a
-central term which is absent since `n ≠ 0` whenever such a summand occurs. -/
+/-- For `n ≥ 2 N - 1` the mode `:x y:_n` lies in the kernel of the projection `Û → U / I_N`, at every
+level and central value. -/
 theorem normalOrderedMode_mem_completedOrderLeftIdeal {n : ℤ} {N : ℕ} (h : 2 * (N : ℤ) - 1 ≤ n)
     (x y : L) :
     normalOrderedMode Φ hΦ hΦs a n x y ∈ completedOrderLeftIdeal Φ hΦ hΦs a N := by
@@ -260,6 +258,8 @@ theorem normalOrderedMode_mem_completedOrderLeftIdeal {n : ℤ} {N : ℕ} (h : 2
   rw [mem_completedOrderLeftIdeal, limπ_normalOrderedMode, ModuleTower.quotientsπ_eq_zero_iff]
   refine Submodule.sum_mem _ fun m hm ↦ ?_
   rw [Finset.mem_Ico] at hm
+  -- both `y_{n-m}` and the commutator `[xₘ, y_{n-m}]`, a current of order `n`, have order at least
+  -- `N`; the central term of the commutator is absent since `n ≠ 0`
   rw [normalOrderedSummand_of_le (by omega),
     ← sub_sub_cancel (ι[x, m] * ι[y, n - m]) (ι[y, n - m] * ι[x, m]),
     envelopingι_single_tmul_mul_sub_mul, ite_eq_right (by omega), map_zero, add_zero]

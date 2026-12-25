@@ -26,8 +26,9 @@ The symbol then detects algebraic independence. Let `f : U(L) → A` be an algeb
 `I` a left ideal of `A` whose preimage lies in `J`. If central elements `z i` of `A` agree modulo
 `I` with elements of `U(L)` whose symbols are algebraically independent in `Sym (L / B)`, then no
 nonzero polynomial in the `z i` lies in `I`. The degrees of the symbols are arbitrary and may
-differ. The case in which `A` is a completion of a quotient of `U(L)` shows that central elements
-of a completed enveloping algebra are algebraically independent.
+differ. The case in which `A` is a completion of a quotient of `U(L)` applies to central elements of
+a completed enveloping algebra: they are algebraically independent if they have representatives
+whose symbols are.
 
 ## Main results
 
@@ -110,6 +111,17 @@ private theorem mem_sup_of_map_pbwSymbol_eq_zero {d : ℕ} (u : pbwFiltration K 
       · rw [pbwSymbol_mul_ι, hv, smul_eq_mul, DirectSum.coe_decompose_mul_of_right_mem_of_le _
           (ι_mem_homogeneousSubmodule K L b) (by simp), Nat.add_sub_cancel]
 
+/-- The product of the variables in the ordered word with exponents `α` is the monomial with
+exponents `α`. -/
+private theorem prod_map_X_sort_toMultiset {ι : Type*} [LinearOrder ι] (α : ι →₀ ℕ) :
+    ((α.toMultiset.sort (· ≤ ·)).map (MvPolynomial.X (R := K))).prod =
+      MvPolynomial.monomial α 1 := by
+  rw [← Multiset.prod_coe, ← Multiset.map_coe, Multiset.sort_eq]
+  induction α using Finsupp.induction_linear with
+  | zero => simp
+  | add α β hα hβ => simp [hα, hβ, MvPolynomial.monomial_mul_monomial]
+  | single i n => simp [Multiset.map_nsmul, Multiset.prod_nsmul, MvPolynomial.X_pow_eq_monomial]
+
 /-- For a family `v` in `L` lifting a basis of `L / B`, the ordered word in `v` with exponents `α`
 of degree `d` has as symbol in `Sym (L / B)` the monomial with exponents `α`. -/
 private theorem exists_pbwSymbol_eq_monomial {ι : Type*} [LinearOrder ι]
@@ -127,12 +139,8 @@ private theorem exists_pbwSymbol_eq_monomial {ι : Type*} [LinearOrder ι]
     rw [List.length_map, Multiset.length_sort, Finsupp.card_toMultiset_eq_degree, hα]
   refine ⟨⟨_, prod_map_ι_mem_pbwFiltration K L hlen.le⟩, fun _ ↦ ⟨(pbwMonomial_def ..).symm, ?_⟩⟩
   rw [pbwSymbol_prod_map_ι _ hlen, map_list_prod, map_list_prod]
-  simp only [List.map_map, Function.comp_def, SymmetricAlgebra.map_apply_ι, hv,
-    SymmetricAlgebra.equivMvPolynomial_ι_apply]
-  rw [← Multiset.prod_coe, ← Multiset.map_coe, Multiset.sort_eq, MvPolynomial.monomial_eq, map_one,
-    one_mul, Finsupp.toMultiset_map, Finsupp.prod_toMultiset, Finsupp.prod_mapDomain_index]
-  · exact fun _ ↦ pow_zero _
-  · exact fun _ _ _ ↦ pow_add _ _ _
+  simpa only [List.map_map, Function.comp_def, SymmetricAlgebra.map_apply_ι, hv,
+    SymmetricAlgebra.equivMvPolynomial_ι_apply] using prod_map_X_sort_toMultiset α
 
 /-- **The symbol in an induced module.** The symbol of an element `u` of filtration degree `d`
 vanishes in `Sym (L / B)` exactly when `u` lies, up to lower filtration degree, in the left ideal
@@ -156,10 +164,9 @@ theorem map_mkQ_pbwSymbol_eq_zero_iff {d : ℕ} (u : pbwFiltration K L d) :
   let e := SymmetricAlgebra.equivMvPolynomial b
   let p := e (SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L d u))
   have hp : p.IsHomogeneous d := by
-    rw [← MvPolynomial.mem_homogeneousSubmodule, ← map_homogeneousSubmodule_equivMvPolynomial K _ b]
-    have := (SymmetricAlgebra.gradedMap K B.toSubmodule.mkQ).map_mem
+    refine (SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff K _ b d _).2 ?_
+    simpa using (SymmetricAlgebra.gradedMap K B.toSubmodule.mkQ).map_mem
       (pbwSymbol_mem_homogeneousSubmodule u)
-    exact Submodule.mem_map_of_mem (by simpa using this)
   have hdeg (α) (hα : α ∈ p.support) : α.degree = d :=
     not_imp_comm.1 hp.coeff_eq_zero (MvPolynomial.mem_support_iff.1 hα)
   -- the ordered words in `v` with the same coefficients

@@ -56,26 +56,26 @@ section CommRing
 as a subalgebra, so the instances for subalgebras do not apply to it. The following instances are
 stated for the commutative ring structure. -/
 
-variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
 
 /-- The center of a topological ring is a topological commutative ring. -/
 instance [TopologicalSpace A] [IsTopologicalRing A] :
     @IsTopologicalRing (center R A) _ (CommRing.toNonUnitalCommRing
       (α := center R A)).toNonUnitalNonAssocCommRing.toNonUnitalNonAssocRing :=
-  inferInstanceAs (IsTopologicalRing (center R A).toSubring)
+  inferInstanceAs (IsTopologicalRing (Subring.center A))
 
 /-- The additive group of the center, as a commutative ring, is a uniform group if that of the ring
 is. -/
 instance [UniformSpace A] [IsUniformAddGroup A] :
     @IsUniformAddGroup (center R A) _
       (CommRing.toRing (α := center R A)).toAddCommGroup.toAddGroup :=
-  inferInstanceAs (IsUniformAddGroup (center R A).toSubring.toAddSubgroup)
+  inferInstanceAs (IsUniformAddGroup (Subring.center A).toAddSubgroup)
 
 /-- The center of a ring with a linear topology has a linear topology, as a commutative ring. -/
 instance [TopologicalSpace A] [IsLinearTopology A A] :
     @IsLinearTopology (center R A) (center R A) CommRing.toRing
       (CommRing.toRing (α := center R A)).toAddCommGroup Semiring.toModule _ :=
-  inferInstanceAs (IsLinearTopology (center R A).toSubring (center R A).toSubring)
+  inferInstanceAs (IsLinearTopology (Subring.center A) (Subring.center A))
 
 end CommRing
 
