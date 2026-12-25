@@ -82,7 +82,8 @@ second pages over the path components. -/
 private def isColimitCofanSecondPagePathComponent (hp : serreFibrations (_root_.TopCat.ofHom p))
     (pq : ℤ × ℤ) :
     IsColimit (Cofan.mk
-      (((serreSpectralSequence (univ : Set B) (_root_.TopCat.ofHom p) R).page 3).X pq)
+      (((serreSpectralSequence (univ : Set B) (_root_.TopCat.ofHom p)
+          (ModuleCat.of R R)).page 3).X pq)
       fun c ↦ ((serreSpectralSequenceSubcomplexMap R (_root_.TopCat.ofHom p)
         (CWComplex.pathComponentInSubcomplex univ (β.point c))).hom 3 (by lia)).f pq) :=
   isColimitMapCoconeCofanMkEquiv (SpectralSequence.pageFunctor _ _ 2 3 (by lia) ⋙
@@ -99,7 +100,8 @@ of `β c`, with coefficients in the local system of fibre homology `b ↦ H_q(p�
 def serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology
     (hp : serreFibrations (_root_.TopCat.ofHom p)) (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
     (ha : pq.1 + pq.2 = -(q + n)) :
-    ((serreSpectralSequence (univ : Set B) (_root_.TopCat.ofHom p) R).page 3).X pq ≅
+    ((serreSpectralSequence (univ : Set B) (_root_.TopCat.ofHom p)
+        (ModuleCat.of R R)).page 3).X pq ≅
       ∐ fun c : ZerothHomotopy B ↦
         TopPair.twistedHomology
           (complexBasePair (CWComplex.pathComponentInSubcomplex univ (β.point c) : Set B))
@@ -190,7 +192,8 @@ column `n` and every row `q`, whether or not `B` is path connected. -/
 theorem nonempty_serreSpectralSequenceSecondPageX_iso_twistedHomology
     (hp : serreFibrations (_root_.TopCat.ofHom p)) (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1)
     (ha : pq.1 + pq.2 = -(q + n)) :
-    Nonempty (((serreSpectralSequence (univ : Set B) (_root_.TopCat.ofHom p) R).page 3).X pq ≅
+    Nonempty (((serreSpectralSequence (univ : Set B) (_root_.TopCat.ofHom p)
+        (ModuleCat.of R R)).page 3).X pq ≅
       (complexBasePair (univ : Set B)).twistedHomology
         (serreFiberLocalSystemOn (B := _root_.TopCat.of B) univ R hp q) n) :=
   ⟨serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology R (PathComponentBasepoints.choose B) hp

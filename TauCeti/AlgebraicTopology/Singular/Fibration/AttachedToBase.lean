@@ -341,7 +341,7 @@ def preimageComplexBasePairSingularHomologyIsoSigma [RelCWComplex.FiniteDimensio
           (ModuleCat.of R R)).obj (_root_.TopCat.of (p ⁻¹' {map c.val.fst c.val.snd 0} : Set E)) :=
   (Cofan.isColimitOfEquiv _ (Cofan.isColimitRestrictOfIsInitial _
       (isColimitCofanSingularHomologyPreimageComplexBasePair hp R hD k) {c | c.fst ≤ k}
-      fun c hc ↦ (isZero_singularHomology_cellDiskPullbackPair hp R (ModuleCat.of R R) c.snd
+      fun c hc ↦ (isZero_singularHomology_cellDiskPullbackPair hp (ModuleCat.of R R) c.snd
         (not_le.1 hc)).isInitial)
     (Equiv.refl _)
     fun c ↦ (cellDiskPullbackPairSingularHomologyIsoSub hp (ModuleCat.of R R) c.val.snd

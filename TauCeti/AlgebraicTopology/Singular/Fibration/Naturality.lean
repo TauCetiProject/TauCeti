@@ -109,7 +109,7 @@ skeleta (`TauCeti.filteredSpaceSpectralSequenceMap`). No fibration hypothesis is
 it. -/
 abbrev serreSpectralSequenceMap (R : Type u) [Ring R] (hfg : f ≫ p' = p ≫ g)
     (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) :
-    serreSpectralSequence C p R ⟶ serreSpectralSequence C' p' R :=
+    serreSpectralSequence C p (ModuleCat.of R R) ⟶ serreSpectralSequence C' p' (ModuleCat.of R R) :=
   filteredSpaceSpectralSequenceMap (ModuleCat.of R R) (monotone_preimageSkeleton p)
     (monotone_preimageSkeleton p') f
     (mapsTo_preimageSkeleton_of_mapsTo_skeletonLT
@@ -126,7 +126,8 @@ subcomplex `S` of a relative CW complex `C ⊆ B`, the preimages under `p` of th
 in those of `C`, which induces a morphism from the Serre spectral sequence of `p` over `S` to the
 Serre spectral sequence of `p` over `C`. -/
 abbrev serreSpectralSequenceSubcomplexMap (R : Type u) [Ring R] (p : E ⟶ B) (S : Subcomplex C) :
-    serreSpectralSequence (S : Set B) p R ⟶ serreSpectralSequence C p R :=
+    serreSpectralSequence (S : Set B) p (ModuleCat.of R R) ⟶ serreSpectralSequence C p
+        (ModuleCat.of R R) :=
   serreSpectralSequenceMap (S : Set B) C R (f := 𝟙 E) (g := 𝟙 B) (by simp) fun n _ hx ↦
     skeletonLT_subcomplex_subset S n hx
 
@@ -142,7 +143,7 @@ variable (C) in
 with `f ≫ p' = p` induces a morphism from the Serre spectral sequence of `p` over `C` to that of
 `p'`: the morphism `TauCeti.TopCat.serreSpectralSequenceMap` over the identity of `B`. -/
 abbrev serreSpectralSequenceMapOver (R : Type u) [Ring R] (hf : f ≫ p' = p) :
-    serreSpectralSequence C p R ⟶ serreSpectralSequence C p' R :=
+    serreSpectralSequence C p (ModuleCat.of R R) ⟶ serreSpectralSequence C p' (ModuleCat.of R R) :=
   serreSpectralSequenceMap C C R (g := 𝟙 B) (hf.trans (Category.comp_id p).symm)
     fun _ ↦ by rw [TopCat.coe_id]; exact mapsTo_id _
 
@@ -245,8 +246,8 @@ centres of the cells. -/
 theorem serreSpectralSequenceFirstPageXIsoSigma_hom_naturality (hf : f ≫ p' = p) (k q : ℕ)
     (pq : ℤ × ℤ) (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ)) :
     ((serreSpectralSequenceMapOver C R hf).hom 2 le_rfl).f pq ≫
-        (serreSpectralSequenceFirstPageXIsoSigma C hp' R k q pq hb ha).hom =
-      (serreSpectralSequenceFirstPageXIsoSigma C hp R k q pq hb ha).hom ≫
+        (serreSpectralSequenceFirstPageXIsoSigma C hp' (ModuleCat.of R R) k q pq hb ha).hom =
+      (serreSpectralSequenceFirstPageXIsoSigma C hp (ModuleCat.of R R) k q pq hb ha).hom ≫
         Limits.Sigma.map fun j ↦ ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R)
           q).obj (ModuleCat.of R R)).map (f.preimageMap hf {map k j 0}) := by
   -- Read the morphism as the map of the pairs of preimages of skeleta, then use the naturality of

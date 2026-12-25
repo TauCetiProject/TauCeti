@@ -83,7 +83,7 @@ isomorphic to the cubical Serre spectral object, through the comparison of simpl
 singular chains. -/
 def serreSpectralObjectIsoCubical (C : Set B) {D : Set B} [RelCWComplex C D] (p : E ⟶ B)
     (R : Type u) [Ring R] :
-    serreSpectralObject C p R ≅ cubicalSerreSpectralObject C p R :=
+    serreSpectralObject C p (ModuleCat.of R R) ≅ cubicalSerreSpectralObject C p R :=
   chainFiltrationSpectralObjectIso (singularToCubical R) (monotone_preimageSkeleton (C := C) p)
 
 /-- The isomorphism `TauCeti.TopCat.serreSpectralObjectIsoCubical` is the morphism of spectral
@@ -117,7 +117,7 @@ isomorphism `TauCeti.TopCat.serreSpectralObjectPullbackAbutmentIso` with simplic
 homology, followed by the comparison `TauCeti.singularCubicalHomologyIso`. -/
 def serreSpectralObjectPullbackAbutmentIsoCubical {g : B' ⟶ B}
     (hg : g.hom.IsWeakHomotopyEquivalence) (n : ℕ) :
-    (serreSpectralObject C (_root_.TopCat.pullbackFst g p) R).abutment (-n) ≅
+    (serreSpectralObject C (_root_.TopCat.pullbackFst g p) (ModuleCat.of R R)).abutment (-n) ≅
       ((normalizedCubicalChainComplex R).obj E).homology n :=
   serreSpectralObjectPullbackAbutmentIso hp R C hg n ≪≫ singularCubicalHomologyIso R E n
 
@@ -154,7 +154,7 @@ the base change `B' ×_B E ⟶ B'` at `pq = (a, b)`, with `b = k - 1` and `a + b
 `p` over the images under `g` of the centres of the `k`-cells `j` of `C`. -/
 def serreSpectralSequencePullbackFirstPageXIsoSigmaCubical (g : B' ⟶ B) (k q : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ)) :
-    ((serreSpectralSequence C (_root_.TopCat.pullbackFst g p) R).page 2).X pq ≅
+    ((serreSpectralSequence C (_root_.TopCat.pullbackFst g p) (ModuleCat.of R R)).page 2).X pq ≅
       ∐ fun j : cell C k ↦
         ((normalizedCubicalChainComplex R).obj (p.fiber (g (map k j 0)))).homology q :=
   serreSpectralSequencePullbackFirstPageXIsoSigma hp R C g k q pq hb ha ≪≫

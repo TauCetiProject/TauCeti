@@ -934,16 +934,19 @@ variable (C) in
 /-- The homology of the first page at a point of the column `p = 0` is the cokernel of the
 transport differences along the `1`-cells. -/
 private def homologyIsoCokernel (q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = -1) (ha : pq.1 + pq.2 = -q) :
-    ((serreSpectralSequence C p R).page 2 le_rfl).homology pq ≅
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).homology pq ≅
       cokernel (oneCellTransportDifference C R hp q) :=
-  eqToIso (congrArg (fun pq ↦ ((serreSpectralSequence C p R).page 2 le_rfl).homology pq)
+  eqToIso (congrArg (fun pq ↦ ((serreSpectralSequence C p
+      (ModuleCat.of R R)).page 2 le_rfl).homology pq)
       (Prod.ext (by dsimp only; lia) (by dsimp only; lia) : pq = (-1 - (q : ℤ) + 2, 0 - 1))) ≪≫
-    ((serreSpectralSequence C p R).page 2 le_rfl).isoHomologyι _ (-1 - (q : ℤ) + 2 + 2, 0 - 1 - 1)
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).isoHomologyι _ (-1 - (q :
+        ℤ) + 2 + 2, 0 - 1 - 1)
       (ComplexShape.next_eq' _ (Prod.ext (by simp only [Prod.fst_add])
         (by simp only [Prod.snd_add]; lia)))
-      ((isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two R C _
+      ((isZero_serreSpectralSequence_page_two_X_of_snd_le_neg_two (ModuleCat.of R R) C _
         (by dsimp only; lia)).eq_of_tgt _ _) ≪≫
-    (((serreSpectralSequence C p R).page 2 le_rfl).opcyclesIsCokernel (-1 - (q : ℤ), 0) _
+    (((serreSpectralSequence C p (ModuleCat.of R R)).page 2 le_rfl).opcyclesIsCokernel (-1 -
+        (q : ℤ), 0) _
       (ComplexShape.prev_eq' _ (Prod.ext (by simp only [Prod.fst_add])
         (by simp only [Prod.snd_add]; lia)))).coconePointUniqueUpToIso (cokernelIsCokernel _) ≪≫
     cokernelIsoOfEq (filteredSpaceSpectralSequence_first_page_d_eq (ModuleCat.of R R)
@@ -971,8 +974,9 @@ the second page (numbered `3`) of the Serre spectral sequence, at `pq = (a, b)` 
 has the same image as the transport differences. -/
 def serreSpectralSequenceSecondPageXZeroIsoCokernel (q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = -1)
     (ha : pq.1 + pq.2 = -q) :
-    ((serreSpectralSequence C p R).page 3).X pq ≅ cokernel (oneCellTransportDifference C R hp q) :=
-  ((serreSpectralSequence C p R).iso 2 3 pq rfl le_rfl).symm ≪≫
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 3).X pq ≅ cokernel
+        (oneCellTransportDifference C R hp q) :=
+  ((serreSpectralSequence C p (ModuleCat.of R R)).iso 2 3 pq rfl le_rfl).symm ≪≫
     homologyIsoCokernel C R hp q pq hb ha
 
 /-- The first-page identification, read in a fixed pair, does not depend on how the upper stage
@@ -997,9 +1001,9 @@ variable (C) in
 differences. -/
 private lemma homologyπ_comp_homologyIsoCokernel_hom (q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = -1)
     (ha : pq.1 + pq.2 = -q) :
-    ((serreSpectralSequence C p R).page 2).homologyπ pq ≫
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2).homologyπ pq ≫
         (homologyIsoCokernel C R hp q pq hb ha).hom =
-      ((serreSpectralSequence C p R).page 2).iCycles pq ≫
+      ((serreSpectralSequence C p (ModuleCat.of R R)).page 2).iCycles pq ≫
         (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
           (monotone_preimageSkeleton p) pq pq.2 (pq.2 + 1) rfl rfl _ rfl q ha).hom ≫
         eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) q)
@@ -1034,10 +1038,10 @@ transport differences along the `1`-cells. -/
 @[reassoc]
 lemma homologyπ_comp_serreSpectralSequenceSecondPageXZeroIsoCokernel_hom (q : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = -1) (ha : pq.1 + pq.2 = -q) :
-    ((serreSpectralSequence C p R).page 2).homologyπ pq ≫
-        ((serreSpectralSequence C p R).iso 2 3 pq rfl le_rfl).hom ≫
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2).homologyπ pq ≫
+        ((serreSpectralSequence C p (ModuleCat.of R R)).iso 2 3 pq rfl le_rfl).hom ≫
         (serreSpectralSequenceSecondPageXZeroIsoCokernel C R hp q pq hb ha).hom =
-      ((serreSpectralSequence C p R).page 2).iCycles pq ≫
+      ((serreSpectralSequence C p (ModuleCat.of R R)).page 2).iCycles pq ≫
         (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
           (monotone_preimageSkeleton p) pq pq.2 (pq.2 + 1) rfl rfl _ rfl q ha).hom ≫
         eqToHom (congrArg (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) q)

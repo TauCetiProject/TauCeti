@@ -177,7 +177,8 @@ theorem isZero_pathLoopSerreSpectralSequence_page_X (hn : 1 ≤ n) (pq : ℤ × 
   by_cases hrow : 0 ≤ pq.1 + 2 * pq.2
   · let _ := sphereRelCWComplex h
     exact S.isZero_page_X_of_le le_rfl
-      (isZero_serreSpectralSequence_page_two_X (serreFibrations_spherePathLoopFibration x) R _ pq
+      (isZero_serreSpectralSequence_page_two_X (serreFibrations_spherePathLoopFibration x)
+          (ModuleCat.of R R) _ pq
         hrow) _ (by lia)
   by_cases hcol : pq.2 = -1 ∨ pq.2 = n - 1
   · -- In the two columns, the total degree `m` is positive, and `Hₘ(P; R) = 0`.

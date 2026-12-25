@@ -207,7 +207,7 @@ and `a + b = -(q + n)`, is the cellular chain group `Hn(Xⁿ, Xⁿ⁻¹; Hq(F))`
 local system of fibre homology. In the classical indexing this is `E¹_{n,q}`. -/
 def serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup (n q : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n : ℕ)) :
-    ((serreSpectralSequence C p R).page 2).X pq ≅
+    ((serreSpectralSequence C p (ModuleCat.of R R)).page 2).X pq ≅
       twistedCellularChainGroup.{u, u, u} C (serreFiberLocalSystemOn C R hp q) n :=
   filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R) (monotone_preimageSkeleton p) pq
       pq.2 (pq.2 + 1) rfl rfl _ rfl (q + n) ha ≪≫

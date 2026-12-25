@@ -100,7 +100,7 @@ sequence `TauCeti.TopCat.serreSpectralSequence` of the pullback `ΓB ×_B E ⟶ 
 approximation `TauCeti.sigmaCWApproximation B` of `B`, with coefficients in `R`. -/
 abbrev arbitraryBaseSerreSpectralSequence :=
   TauCeti.TopCat.serreSpectralSequence (univ : Set (TauCeti.sigmaCWApproximation B))
-    (TopCat.pullbackFst (TauCeti.sigmaCWApproximationMap B) p) R
+    (TopCat.pullbackFst (TauCeti.sigmaCWApproximationMap B) p) (ModuleCat.of R R)
 
 /-- **The spectral object of the Serre spectral sequence over an arbitrary base**: the spectral
 object `TauCeti.TopCat.serreSpectralObject` of the pullback of `p` to the CW approximation of `B`.
@@ -108,13 +108,13 @@ Its spectral sequence is `TopCat.Hom.arbitraryBaseSerreSpectralSequence`, and it
 degree `-n` is `Hₙ(E; R)` (`TauCeti.TopCat.arbitraryBaseSerreAbutmentIso`). -/
 abbrev arbitraryBaseSerreSpectralObject :=
   TauCeti.TopCat.serreSpectralObject (univ : Set (TauCeti.sigmaCWApproximation B))
-    (TopCat.pullbackFst (TauCeti.sigmaCWApproximationMap B) p) R
+    (TopCat.pullbackFst (TauCeti.sigmaCWApproximationMap B) p) (ModuleCat.of R R)
 
 /-- **The filtration of the abutment of the Serre spectral sequence over an arbitrary base starts at
 `0`**: its pieces `F_b Hₙ(E; R)` vanish for `b < 0`. -/
 theorem isZero_arbitraryBaseSerreSpectralObject_abutmentFiltration {b : ℤ} (hb : b < 0)
     (n : ℤ) : IsZero ((p.arbitraryBaseSerreSpectralObject R).abutmentFiltration b n) :=
-  TauCeti.TopCat.isZero_serreSpectralObject_abutmentFiltration _ R univ hb n
+  TauCeti.TopCat.isZero_serreSpectralObject_abutmentFiltration _ (ModuleCat.of R R) univ hb n
 
 end TopCat.Hom
 
@@ -138,7 +138,7 @@ of the base change `B' ×_B E ⟶ B'` is `Hₙ(E; R)`: it is `Hₙ(B' ×_B E; R)
 isomorphism induced by the projection `B' ×_B E ⟶ E`. -/
 def serreSpectralObjectPullbackAbutmentIso {g : B' ⟶ B} (hg : g.hom.IsWeakHomotopyEquivalence)
     (n : ℕ) :
-    (serreSpectralObject C (_root_.TopCat.pullbackFst g p) R).abutment (-n) ≅
+    (serreSpectralObject C (_root_.TopCat.pullbackFst g p) (ModuleCat.of R R)).abutment (-n) ≅
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) n).obj
         (ModuleCat.of R R)).obj E :=
   -- The projection `B' ×_B E ⟶ E` is a weak homotopy equivalence, since `g` is one.
@@ -171,11 +171,12 @@ running over the `k`-cells `j` of `C`. The terms are the homology of fibres of `
 images under `g` of the centres of the cells. -/
 def serreSpectralSequencePullbackFirstPageXIsoSigma (g : B' ⟶ B) (k q : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ)) :
-    ((serreSpectralSequence C (_root_.TopCat.pullbackFst g p) R).page 2).X pq ≅
+    ((serreSpectralSequence C (_root_.TopCat.pullbackFst g p) (ModuleCat.of R R)).page 2).X pq ≅
       ∐ fun j : cell C k ↦
         ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
           (ModuleCat.of R R)).obj (p.fiber (g (map k j 0))) :=
-  serreSpectralSequenceFirstPageXIsoSigma C (mem_serreFibrations_pullbackFst hp g) R k q pq hb
+  serreSpectralSequenceFirstPageXIsoSigma C (mem_serreFibrations_pullbackFst hp g)
+      (ModuleCat.of R R) k q pq hb
       ha ≪≫
     Sigma.mapIso fun j ↦ ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
       (ModuleCat.of R R)).mapIso (p.fiberPullbackFstIso g (map k j 0))
@@ -193,7 +194,8 @@ lemma ι_serreSpectralSequencePullbackFirstPageXIsoSigma_inv (g : B' ⟶ B) (k q
         Sigma.ι (fun j : cell C k ↦
           ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
             (ModuleCat.of R R)).obj ((_root_.TopCat.pullbackFst g p).fiber (map k j 0))) j ≫
-        (serreSpectralSequenceFirstPageXIsoSigma C (mem_serreFibrations_pullbackFst hp g) R k q
+        (serreSpectralSequenceFirstPageXIsoSigma C (mem_serreFibrations_pullbackFst hp g)
+            (ModuleCat.of R R) k q
           pq hb ha).inv := by
   rw [serreSpectralSequencePullbackFirstPageXIsoSigma, Iso.trans_inv, Sigma.ι_mapIso_inv_assoc,
     Functor.mapIso_inv]
@@ -205,7 +207,8 @@ base change over `χⱼ(0)` with the fibre of `p` over `g(χⱼ(0))`. -/
 lemma serreSpectralSequencePullbackFirstPageXIsoSigma_hom (g : B' ⟶ B) (k q : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ)) :
     (serreSpectralSequencePullbackFirstPageXIsoSigma hp R C g k q pq hb ha).hom =
-      (serreSpectralSequenceFirstPageXIsoSigma C (mem_serreFibrations_pullbackFst hp g) R k q
+      (serreSpectralSequenceFirstPageXIsoSigma C (mem_serreFibrations_pullbackFst hp g)
+          (ModuleCat.of R R) k q
           pq hb ha).hom ≫
         Limits.Sigma.map fun j ↦ ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R)
           q).obj (ModuleCat.of R R)).map (p.fiberPullbackFstIso g (map k j 0)).hom := by
@@ -269,7 +272,8 @@ lemma ι_arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma_inv (k q : ℕ) (p
             (ModuleCat.of R R)).obj
             ((_root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p).fiber (map k j 0))) j ≫
         (serreSpectralSequenceFirstPageXIsoSigma univ
-          (mem_serreFibrations_pullbackFst hp (sigmaCWApproximationMap B)) R k q pq hb ha).inv :=
+          (mem_serreFibrations_pullbackFst hp (sigmaCWApproximationMap B))
+              (ModuleCat.of R R) k q pq hb ha).inv :=
   ι_serreSpectralSequencePullbackFirstPageXIsoSigma_inv ..
 
 /-- The isomorphism `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma` is the
@@ -280,7 +284,8 @@ lemma arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma_hom (k q : ℕ) (pq :
     (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ)) :
     (arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma hp R k q pq hb ha).hom =
       (serreSpectralSequenceFirstPageXIsoSigma univ
-          (mem_serreFibrations_pullbackFst hp (sigmaCWApproximationMap B)) R k q pq hb ha).hom ≫
+          (mem_serreFibrations_pullbackFst hp (sigmaCWApproximationMap B))
+              (ModuleCat.of R R) k q pq hb ha).hom ≫
         Limits.Sigma.map fun j ↦ ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R)
           q).obj (ModuleCat.of R R)).map
             (p.fiberPullbackFstIso (sigmaCWApproximationMap B) (map k j 0)).hom :=
@@ -293,7 +298,7 @@ theorem isZero_arbitraryBaseSerreSpectralSequence_page_two_X (pq : ℤ × ℤ)
     (h : 0 ≤ pq.1 + 2 * pq.2) :
     IsZero (((p.arbitraryBaseSerreSpectralSequence R).page 2).X pq) :=
   isZero_serreSpectralSequence_page_two_X
-    (mem_serreFibrations_pullbackFst hp _) R univ pq h
+    (mem_serreFibrations_pullbackFst hp _) (ModuleCat.of R R) univ pq h
 
 /-- **The filtration of the abutment of the Serre spectral sequence over an arbitrary base reaches
 everything in finitely many steps.** In degree `n`, every piece `F_b Hₙ(E; R)` with `n ≤ b` of the
@@ -302,7 +307,7 @@ theorem isIso_arbitraryBaseSerreSpectralObject_abutmentFiltrationι (n : ℕ) {b
     (hb : n ≤ b) :
     IsIso ((p.arbitraryBaseSerreSpectralObject R).abutmentFiltrationι b (-n)) :=
   isIso_serreSpectralObject_abutmentFiltrationι
-    (mem_serreFibrations_pullbackFst hp _) R univ (subset_univ _) n hb
+    (mem_serreFibrations_pullbackFst hp _) (ModuleCat.of R R) univ (subset_univ _) n hb
 
 /-- **Strong convergence of the Serre spectral sequence over an arbitrary base.** Let `p : E ⟶ B`
 be a Serre fibration, with no hypothesis on `B`. On every page `r ≥ 2` with `b + 3 ≤ r` and
@@ -315,7 +320,7 @@ def arbitraryBaseSerreSpectralSequencePageXIsoGraded (r : ℤ) (hr : 2 ≤ r) (p
       cokernel ((p.arbitraryBaseSerreSpectralObject R).abutmentFiltrationMap pq.2
         (pq.1 + pq.2)) :=
   serreSpectralSequencePageXIsoGraded (mem_serreFibrations_pullbackFst hp _)
-    R (subset_univ _) r hr pq hra hrb
+    (ModuleCat.of R R) (subset_univ _) r hr pq hra hrb
 
 end TopCat
 

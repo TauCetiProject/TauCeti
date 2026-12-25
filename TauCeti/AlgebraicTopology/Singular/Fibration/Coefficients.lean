@@ -24,10 +24,10 @@ instance by maps of fibrations over a cellular map of the bases.
 
 For a Serre fibration the first page is described cell by cell. Through the identifications
 `E¹_{k,q} ≅ ⨁ⱼ Hq(p⁻¹(χⱼ(0)); M)` of
-`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoSigmaWithCoefficients`, the morphism acts on the
+`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoSigma`, the morphism acts on the
 summand of the `k`-cell `j` by the map `Hq(p⁻¹(χⱼ(0)); M) ⟶ Hq(p⁻¹(χⱼ(0)); N)` induced by `φ` on the
 homology of the fibre over the centre of the cell (the theorem
-`serreSpectralSequenceFirstPageXIsoSigmaWithCoefficients_hom_coefficient_naturality`).
+`serreSpectralSequenceFirstPageXIsoSigma_hom_coefficient_naturality`).
 
 So `φ` induces an isomorphism at the position `(k, q)` of the first page exactly when it induces
 isomorphisms on `Hq` of the fibres over the centres of the `k`-cells
@@ -50,7 +50,7 @@ are empty.
 
 ## Main results
 
-* `serreSpectralSequenceFirstPageXIsoSigmaWithCoefficients_hom_coefficient_naturality`: on the first
+* `serreSpectralSequenceFirstPageXIsoSigma_hom_coefficient_naturality`: on the first
   page, it is the sum of the maps induced on the homology of the fibres over the centres of the
   cells.
 * `TauCeti.TopCat.isIso_serreSpectralSequenceCoefficientMap_hom_two_f_iff`: a morphism of
@@ -89,7 +89,7 @@ variable (C p) in
 `TauCeti.filteredSpaceSpectralSequenceCoefficientMap` of the filtration of `E` by the preimages of
 the skeleta. -/
 abbrev serreSpectralSequenceCoefficientMap :
-    serreSpectralSequenceWithCoefficients C p M ⟶ serreSpectralSequenceWithCoefficients C p N :=
+    serreSpectralSequence C p M ⟶ serreSpectralSequence C p N :=
   filteredSpaceSpectralSequenceCoefficientMap (monotone_preimageSkeleton p) φ
 
 variable (C p) in
@@ -100,22 +100,22 @@ coefficients** `φ : M ⟶ N`. Its morphism of spectral sequences is
 is the map `Hₙ(E; M) ⟶ Hₙ(E; N)` induced by `φ`
 (`TauCeti.chainFiltrationAbutmentIso_hom_coefficient_naturality`). -/
 abbrev serreSpectralObjectCoefficientMap :
-    serreSpectralObjectWithCoefficients C p M ⟶ serreSpectralObjectWithCoefficients C p N :=
+    serreSpectralObject C p M ⟶ serreSpectralObject C p N :=
   filteredSpaceSpectralObjectCoefficientMap (monotone_preimageSkeleton p) φ
 
 /-- **The first page of the morphism of Serre spectral sequences induced by a morphism of
 coefficients.** For a Serre fibration `p`, the identifications `E¹_{k,q} ≅ ⨁ⱼ Hq(p⁻¹(χⱼ(0)); M)` of
-`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoSigmaWithCoefficients` intertwine the morphism
+`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoSigma` intertwine the morphism
 induced by `φ : M ⟶ N` with the sum, over the `k`-cells `j`, of the maps
 `Hq(p⁻¹(χⱼ(0)); M) ⟶ Hq(p⁻¹(χⱼ(0)); N)` induced by `φ` on the homology of the fibres over the
 centres of the cells. -/
 @[reassoc]
-theorem serreSpectralSequenceFirstPageXIsoSigmaWithCoefficients_hom_coefficient_naturality
+theorem serreSpectralSequenceFirstPageXIsoSigma_hom_coefficient_naturality
     (hp : serreFibrations p) (k q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = k - 1)
     (ha : pq.1 + pq.2 = -(q + k : ℕ)) :
     ((serreSpectralSequenceCoefficientMap C p φ).hom 2 le_rfl).f pq ≫
-        (serreSpectralSequenceFirstPageXIsoSigmaWithCoefficients C hp N k q pq hb ha).hom =
-      (serreSpectralSequenceFirstPageXIsoSigmaWithCoefficients C hp M k q pq hb ha).hom ≫
+        (serreSpectralSequenceFirstPageXIsoSigma C hp N k q pq hb ha).hom =
+      (serreSpectralSequenceFirstPageXIsoSigma C hp M k q pq hb ha).hom ≫
         Limits.Sigma.map fun j ↦
           ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).map φ).app
             (_root_.TopCat.of (p ⁻¹' {map k j 0} : Set E)) := by
@@ -130,8 +130,9 @@ theorem serreSpectralSequenceFirstPageXIsoSigmaWithCoefficients_hom_coefficient_
     (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C) (p := p) k pq.2 hb)
   have e₃ := preimageSkeletonPairSingularHomologyIsoSigma_hom_coefficient_naturality
     (C := C) hp φ k q
-  rw [serreSpectralSequenceFirstPageXIsoSigmaWithCoefficients_hom,
-    serreSpectralSequenceFirstPageXIsoSigmaWithCoefficients_hom, reassoc_of% e₁, reassoc_of% e₂, e₃]
+  rw [TopPair.singularHomologyCoefficientMap_def] at e₃
+  rw [serreSpectralSequenceFirstPageXIsoSigma_hom,
+    serreSpectralSequenceFirstPageXIsoSigma_hom, reassoc_of% e₁, reassoc_of% e₂, e₃]
   simp only [Category.assoc]
 
 /-- **A morphism of coefficients is an isomorphism at the position `(k, q)` of the first page
@@ -147,10 +148,10 @@ theorem isIso_serreSpectralSequenceCoefficientMap_hom_two_f_iff (hp : serreFibra
       ∀ j : cell C k,
         IsIso (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).map φ).app
           (_root_.TopCat.of (p ⁻¹' {map k j 0} : Set E))) := by
-  have e := serreSpectralSequenceFirstPageXIsoSigmaWithCoefficients_hom_coefficient_naturality
+  have e := serreSpectralSequenceFirstPageXIsoSigma_hom_coefficient_naturality
     (C := C) φ hp k q pq hb ha
   rw [← isIso_comp_right_iff _
-    (serreSpectralSequenceFirstPageXIsoSigmaWithCoefficients C hp N k q pq hb ha).hom, e,
+    (serreSpectralSequenceFirstPageXIsoSigma C hp N k q pq hb ha).hom, e,
     isIso_comp_left_iff]
   -- The sum of the maps on homology is the map on homology of the sum of the chain maps `f j`, and
   -- that sum is a quasi-isomorphism in degree `q` exactly when every `f j` is.
@@ -162,6 +163,7 @@ theorem isIso_serreSpectralSequenceCoefficientMap_hom_two_f_iff (hp : serreFibra
       isIso_comp_left_iff]
     exact (quasiIsoAt_iff_isIso_homologyMap _ q).symm.trans ((quasiIsoAt_sigmaMap_iff f).trans
       (forall_congr' fun j ↦ quasiIsoAt_iff_isIso_homologyMap (f j) q))
+  simp only [TauCeti.singularHomologyFunctor_map_app]
   exact key
 
 end TopCat

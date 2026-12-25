@@ -1003,6 +1003,7 @@ theorem chainFiltrationAbutmentIso_hom_coefficient_naturality (n : ℕ) :
       (chainFiltrationAbutmentIso ((singularChainComplexFunctor A).obj R) hX n).hom ≫
         ((singularHomologyFunctor A n).map φ).app Y := by
   rw [filteredSpaceSpectralObjectCoefficientMap, filteredSpaceCoefficientFiltrationMap]
+  rw [TauCeti.singularHomologyFunctor_map_app]
   exact spectralObjectMap_chainFiltrationMap_abutment_comp _ hX n
 
 /-- The identity of the coefficients induces the identity of the spectral sequence. -/

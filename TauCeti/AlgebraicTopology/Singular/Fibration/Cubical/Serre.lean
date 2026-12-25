@@ -114,7 +114,7 @@ Serre fibration `p`, the object at `pq = (a, b)` on the first page (numbered `2`
 theorem isZero_cubicalSerreSpectralSequence_page_two_X (pq : ℤ × ℤ)
     (h : 0 ≤ pq.1 + 2 * pq.2) :
     IsZero (((cubicalSerreSpectralSequence C p R).page 2).X pq) :=
-  (isZero_serreSpectralSequence_page_two_X hp R C pq h).of_iso
+  (isZero_serreSpectralSequence_page_two_X hp (ModuleCat.of R R) C pq h).of_iso
     (singularCubicalSpectralSequencePageXIso R (monotone_preimageSkeleton (C := C) p) 2 le_rfl
       pq).symm
 
@@ -129,7 +129,7 @@ def cubicalSerreSpectralSequenceFirstPageXIsoSigma (k q : ℕ) (pq : ℤ × ℤ)
       ∐ fun j : cell C k ↦ ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
         (ModuleCat.of R R)).obj (_root_.TopCat.of (p ⁻¹' {map k j 0} : Set E)) :=
   (singularCubicalSpectralSequencePageXIso R (monotone_preimageSkeleton (C := C) p) 2 le_rfl
-      pq).symm ≪≫ serreSpectralSequenceFirstPageXIsoSigma C hp R k q pq hb ha
+      pq).symm ≪≫ serreSpectralSequenceFirstPageXIsoSigma C hp (ModuleCat.of R R) k q pq hb ha
 
 variable (C) in
 /-- The first-page map first compares with simplicial chains and then takes the simplicial
@@ -138,7 +138,8 @@ lemma cubicalSerreSpectralSequenceFirstPageXIsoSigma_hom (k q : ℕ) (pq : ℤ �
     (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ)) :
     (cubicalSerreSpectralSequenceFirstPageXIsoSigma C R hp k q pq hb ha).hom =
       (singularCubicalSpectralSequencePageXIso R (monotone_preimageSkeleton (C := C) p) 2 le_rfl
-        pq).inv ≫ (serreSpectralSequenceFirstPageXIsoSigma C hp R k q pq hb ha).hom :=
+        pq).inv ≫ (serreSpectralSequenceFirstPageXIsoSigma C hp
+            (ModuleCat.of R R) k q pq hb ha).hom :=
   (rfl)
 
 end TopCat

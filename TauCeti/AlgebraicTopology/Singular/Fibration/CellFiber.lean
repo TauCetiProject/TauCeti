@@ -396,7 +396,6 @@ def cellDiskPullbackPairSingularHomologyIsoSub {m k : ℕ} (j : cell C m) (hmk :
       (Nat.sub_add_cancel hmk).symm) ≪≫
     cellDiskPullbackPairSingularHomologyIso hp M m (k - m) j
 
-variable (R) in
 /-- **The pullback over an `m`-cell has no relative homology below degree `m`.** -/
 theorem isZero_singularHomology_cellDiskPullbackPair {m k : ℕ}
     (j : cell C m) (hk : k < m) : IsZero ((cellDiskPullbackPair p C m j).singularHomology M k) :=
@@ -448,12 +447,12 @@ of the fibre over the centre of the cell. -/
 @[reassoc]
 lemma cellDiskPullbackPairSingularHomologyIso_hom_coefficient_naturality (n q : ℕ)
     (j : cell C n) :
-    HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor (ModuleCat.{u} R)).map φ).app
-          (TopPair.toSSetPair.obj (cellDiskPullbackPair p C n j))) (q + n) ≫
+    (cellDiskPullbackPair p C n j).singularHomologyCoefficientMap φ (q + n) ≫
         (cellDiskPullbackPairSingularHomologyIso hp N n q j).hom =
       (cellDiskPullbackPairSingularHomologyIso hp M n q j).hom ≫
         ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).map φ).app
           (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)) := by
+  rw [TopPair.singularHomologyCoefficientMap_def]
   -- The two factors of the identification, over the disk and between the two forms of the fibre
   -- over its centre, are natural in the coefficients.
   have h := singularHomologyPreimageSphereIso_hom_coefficient_naturality M φ
@@ -767,17 +766,18 @@ homology of the fibres over the centres of the `n`-cells. -/
 @[reassoc]
 theorem preimageSkeletonPairSingularHomologyIsoSigma_hom_coefficient_naturality
     {N : ModuleCat.{u} R} (φ : M ⟶ N) (n q : ℕ) :
-    HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor (ModuleCat.{u} R)).map φ).app
-          (TopPair.toSSetPair.obj (preimageSkeletonPair p C n))) (q + n) ≫
+    (preimageSkeletonPair p C n).singularHomologyCoefficientMap φ (q + n) ≫
         (preimageSkeletonPairSingularHomologyIsoSigma C hp N n q).hom =
       (preimageSkeletonPairSingularHomologyIsoSigma C hp M n q).hom ≫
         Limits.Sigma.map fun j ↦
           ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).map φ).app
             (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)) := by
+  rw [TopPair.singularHomologyCoefficientMap_def]
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
   refine Sigma.hom_ext _ _ fun j ↦ ?_
   -- On the summand of `j` this is the naturality of `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)` in the coefficients.
   have h := cellDiskPullbackPairSingularHomologyIso_hom_coefficient_naturality hp φ n q j
+  rw [TopPair.singularHomologyCoefficientMap_def] at h
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv] at h
   rw [ι_preimageSkeletonPairSingularHomologyIsoSigma_inv_assoc, Sigma.ι_map_assoc,
     ι_preimageSkeletonPairSingularHomologyIsoSigma_inv, ← reassoc_of% h]

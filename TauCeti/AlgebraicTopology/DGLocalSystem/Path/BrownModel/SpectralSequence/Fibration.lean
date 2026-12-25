@@ -97,7 +97,7 @@ def brownModelFibrationSerreSpectralSequenceIso {p : C(E, B)}
     (brownModel H R τ hC).cocycle.indexSpectralSequence
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
         (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h) ≅
-      TopCat.serreSpectralSequence C (TopCat.ofHom p) R :=
+      TopCat.serreSpectralSequence C (TopCat.ofHom p) (ModuleCat.of R R) :=
   haveI := TopCat.isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (C := C) R hp
   brownModelSerreSpectralSequenceIso τ hC p ≪≫
     filteredSpaceCubicalSpectralSequenceIso R _ ≪≫
@@ -140,7 +140,7 @@ def brownModelLiftingSerreSpectralSequenceIso {p : C(E, B)} {Φ : MooreLiftingFu
     (brownModel H R τ hC).cocycle.indexSpectralSequence
         (liftingLocalSystem (R := R) hΦ b).isDGRightModule
         (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h) ≅
-      TopCat.serreSpectralSequence C (TopCat.ofHom p) R :=
+      TopCat.serreSpectralSequence C (TopCat.ofHom p) (ModuleCat.of R R) :=
   letI := hΦ.mulAction b
   letI := hΦ.continuousSMul b
   haveI := (brownModel H R τ hC).cocycle.isIso_indexSpectralSequenceCoefficientMap _ _
@@ -182,7 +182,7 @@ def brownModelLiftingSerreSecondPageXIso {p : C(E, B)} {Φ : MooreLiftingFunctio
     (hΦ : Φ.IsTransitive) (i j : ℤ) :
     letI := hΦ.mulAction b
     letI := hΦ.continuousSMul b
-    ((TopCat.serreSpectralSequence C (TopCat.ofHom p) R).page 3).X (i, j) ≅
+    ((TopCat.serreSpectralSequence C (TopCat.ofHom p) (ModuleCat.of R R)).page 3).X (i, j) ≅
       (RowFiniteTwistingCocycle.indexCohomologyComplex
         (liftingLocalSystem (R := R) hΦ b).isDGRightModule
         (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h)
