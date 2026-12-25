@@ -82,18 +82,18 @@ variable {R : Type u} [CommRing R] {E : Type v} [AddCommGroup E] [Module R E]
   (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1)
 
 include hE in
-/-- The dual of a left module of finite length over `R` has finite length over `R`. -/
-theorem isFiniteLength_matlisDualObj {M : ModuleCat.{max v w} A} (hM : IsFiniteLength R M) :
-    IsFiniteLength R (matlisDualObj R E M) := by
-  rw [← Module.length_ne_top_iff] at hM ⊢
-  rwa [(matlisDualObjLinearEquiv R E M).length_eq, length_linearMap_of_forall_isMaximal hE]
+/-- The dual of a left module has finite length over `R` exactly when the module has. -/
+theorem isFiniteLength_matlisDualObj_iff {M : ModuleCat.{max v w} A} :
+    IsFiniteLength R (matlisDualObj R E M) ↔ IsFiniteLength R M := by
+  rw [← Module.length_ne_top_iff, ← Module.length_ne_top_iff,
+    (matlisDualObjLinearEquiv R E M).length_eq, length_linearMap_of_forall_isMaximal hE]
 
 include hE in
-/-- The dual of a right module of finite length over `R` has finite length over `R`. -/
-theorem isFiniteLength_matlisDualOpObj {N : ModuleCat.{max v w} Aᵐᵒᵖ} (hN : IsFiniteLength R N) :
-    IsFiniteLength R (matlisDualOpObj R E N) := by
-  rw [← Module.length_ne_top_iff] at hN ⊢
-  rwa [((matlisDualOpObjEquiv R E N).restrictScalars R).length_eq,
+/-- The dual of a right module has finite length over `R` exactly when the module has. -/
+theorem isFiniteLength_matlisDualOpObj_iff {N : ModuleCat.{max v w} Aᵐᵒᵖ} :
+    IsFiniteLength R (matlisDualOpObj R E N) ↔ IsFiniteLength R N := by
+  rw [← Module.length_ne_top_iff, ← Module.length_ne_top_iff,
+    ((matlisDualOpObjEquiv R E N).restrictScalars R).length_eq,
     (equivLinearMap R E N).length_eq, length_linearMap_of_forall_isMaximal hE]
 
 /-- **Matlis duality on classes of modules it exchanges.** If `P` and `Q` are classes of left and
@@ -168,9 +168,10 @@ noncomputable def matlisDuality :
   matlisDualityOn hE _ _ (fun M h ↦ (isFiniteLength_inverseImage_restrictScalars_iff M).mp h)
     (fun N h ↦ (isFiniteLength_inverseImage_restrictScalars_iff N).mp h)
     (fun M h ↦ (isFiniteLength_inverseImage_restrictScalars_iff _).mpr
-      (isFiniteLength_matlisDualObj hE ((isFiniteLength_inverseImage_restrictScalars_iff M).mp h)))
+      ((isFiniteLength_matlisDualObj_iff hE).mpr
+        ((isFiniteLength_inverseImage_restrictScalars_iff M).mp h)))
     (fun N h ↦ (isFiniteLength_inverseImage_restrictScalars_iff _).mpr
-      (isFiniteLength_matlisDualOpObj hE
+      ((isFiniteLength_matlisDualOpObj_iff hE).mpr
         ((isFiniteLength_inverseImage_restrictScalars_iff N).mp h)))
 
 /-- **Matlis duality for modules of finite length over a finite algebra.** For an `R`-algebra `A`
@@ -185,10 +186,10 @@ noncomputable def matlisDualityOfFinite [Module.Finite R A] :
     (fun M h ↦ (isFiniteLength_iff_of_finite R A M).mp ((isFiniteLength_iff M).mp h))
     (fun N h ↦ (isFiniteLength_iff_of_finite R Aᵐᵒᵖ N).mp ((isFiniteLength_iff N).mp h))
     (fun M h ↦ (isFiniteLength_iff _).mpr ((isFiniteLength_iff_of_finite R Aᵐᵒᵖ _).mpr
-      (isFiniteLength_matlisDualObj hE
+      ((isFiniteLength_matlisDualObj_iff hE).mpr
         ((isFiniteLength_iff_of_finite R A M).mp ((isFiniteLength_iff M).mp h)))))
     (fun N h ↦ (isFiniteLength_iff _).mpr ((isFiniteLength_iff_of_finite R A _).mpr
-      (isFiniteLength_matlisDualOpObj hE
+      ((isFiniteLength_matlisDualOpObj_iff hE).mpr
         ((isFiniteLength_iff_of_finite R Aᵐᵒᵖ N).mp ((isFiniteLength_iff N).mp h)))))
 
 section SpecialLemmas
@@ -319,10 +320,14 @@ theorem bijective_matlisDualMap (hM' : IsFiniteLength R M') :
     simpa using congrArg (fun k ↦ equivLinearMap R E M (k (matlisDualObjEquiv R E M' ψ)) x) hg
 
 include hE in
-/-- **Matlis duality reflects isomorphisms** of left modules of finite length over `R`. -/
-theorem nonempty_iso_matlisDualObj_iff (hM : IsFiniteLength R M) (hM' : IsFiniteLength R M') :
+/-- **Matlis duality reflects isomorphisms** of left modules, one of which has finite length over
+`R`. -/
+theorem nonempty_iso_matlisDualObj_iff (hM' : IsFiniteLength R M') :
     Nonempty (matlisDualObj R E M ≅ matlisDualObj R E M') ↔ Nonempty (M ≅ M') := by
   refine ⟨fun ⟨i⟩ ↦ ?_, fun ⟨i⟩ ↦ ⟨((matlisDual R E).mapIso i.op).symm⟩⟩
+  have hM : IsFiniteLength R M := (isFiniteLength_matlisDualObj_iff hE).mp
+    ((i.toLinearEquiv.restrictScalars R).symm.isFiniteLength
+      ((isFiniteLength_matlisDualObj_iff hE).mpr hM'))
   let P := (isFiniteLength.{max v w} R).inverseImage (restrictScalars.{max v w} (algebraMap R A))
   let X : P.FullSubcategory := ⟨M, (isFiniteLength_inverseImage_restrictScalars_iff M).mpr hM⟩
   let X' : P.FullSubcategory := ⟨M', (isFiniteLength_inverseImage_restrictScalars_iff M').mpr hM'⟩
@@ -403,10 +408,14 @@ theorem matlisDualOpHomLinearEquiv_apply
   (rfl)
 
 include hE in
-/-- **Matlis duality reflects isomorphisms** of right modules of finite length over `R`. -/
-theorem nonempty_iso_matlisDualOpObj_iff (hN : IsFiniteLength R N) (hN' : IsFiniteLength R N') :
+/-- **Matlis duality reflects isomorphisms** of right modules, one of which has finite length over
+`R`. -/
+theorem nonempty_iso_matlisDualOpObj_iff (hN' : IsFiniteLength R N') :
     Nonempty (matlisDualOpObj R E N ≅ matlisDualOpObj R E N') ↔ Nonempty (N ≅ N') := by
   refine ⟨fun ⟨i⟩ ↦ ?_, fun ⟨i⟩ ↦ ⟨((matlisDualOp R E).mapIso i.op).symm⟩⟩
+  have hN : IsFiniteLength R N := (isFiniteLength_matlisDualOpObj_iff hE).mp
+    ((i.toLinearEquiv.restrictScalars R).symm.isFiniteLength
+      ((isFiniteLength_matlisDualOpObj_iff hE).mpr hN'))
   let Q := (isFiniteLength.{max v w} R).inverseImage
     (restrictScalars.{max v w} (algebraMap R Aᵐᵒᵖ))
   let Y : Q.FullSubcategory := ⟨N, (isFiniteLength_inverseImage_restrictScalars_iff N).mpr hN⟩
