@@ -206,10 +206,10 @@ theorem TauCeti.circleGroupLieAlgebraEquiv_circleGroupLieAlgebraGenerator :
     TauCeti.circleGroupLieAlgebraEquiv TauCeti.circleGroupLieAlgebraGenerator = 1 :=
   TauCeti.circleGroupLieAlgebraEquiv.apply_symm_apply 1
 
-/-- The element of the Lie algebra of the circle with coordinate `1` is the generator. This takes
-priority over `TauCeti.circleGroupLieAlgebraEquiv_symm_apply`, so that `simp` keeps the generator
-rather than unfolding it to the velocity of `Circle.exp` at `0`. -/
-@[simp high]
+/-- The element of the Lie algebra of the circle with coordinate `1` is the generator. This is not
+a `simp` lemma: the `simp` normal form of this element is the velocity of `Circle.exp` at `0`
+(`TauCeti.circleGroupLieAlgebraEquiv_symm_apply`), the spelling on which the library states the
+generator lemmas read in `ℂ`. -/
 theorem TauCeti.circleGroupLieAlgebraEquiv_symm_one :
     TauCeti.circleGroupLieAlgebraEquiv.symm 1 = TauCeti.circleGroupLieAlgebraGenerator :=
   (rfl)
