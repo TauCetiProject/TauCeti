@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SierpinskiGasket.Energy
+public import TauCeti.Analysis.SierpinskiGasket.Energy.Basic
 
 /-!
 # The energy of a function on the Sierpiński gasket

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SierpinskiGasket.EnergyLimit
+public import TauCeti.Analysis.SierpinskiGasket.Energy.Limit
 
 /-!
 # The resistance between two points of the Sierpiński gasket
