@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scheme
-public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 import TauCeti.Algebra.Bialgebra.Primitive
-import TauCeti.RingTheory.Derivation.LocallyNilpotent
 
 /-!
 # The additive group is unipotent
@@ -61,8 +58,6 @@ some `d`, the `(d + 1)`-st power of the difference vanishes.
   `TauCeti.AdditiveGroup.geometricallyUnipotentPointsCommHopfAlgProperty_coordinateHopfAlgebra`.
 * `TauCeti.AdditiveGroup.unipotentCommHopfAlgProperty_coordinateHopfAlgebra`: **`𝔾ₐ` over a field
   is unipotent** in the comodule sense, every nonzero representation having a nonzero fixed vector.
-* `TauCeti.AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero`: the left-invariant vector
-  fields of a vector group are locally nilpotent, over every commutative ring.
 
 ## Implementation notes
 
@@ -510,23 +505,6 @@ theorem unipotentCommHopfAlgProperty_coordinateHopfAlgebra (k : Type u) [Field k
       (exists_ne_zero_coact_eq_tmul_one k hm)
 
 end AffineGroup
-
-section InvariantDerivation
-
-variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
-  (d : Derivation R (SymmetricAlgebra R M) (Bialgebra.CounitAlgebra R (SymmetricAlgebra R M) R))
-
-/-- **The left-invariant vector fields of a vector group are locally nilpotent**, over every
-commutative ring: they are constant on the linear coordinates. -/
-theorem exists_iterate_leftInvariantDerivation_eq_zero (h : SymmetricAlgebra R M) :
-    ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] h = 0 := by
-  refine (Bialgebra.leftInvariantDerivation d).exists_iterate_eq_zero_of_adjoin_eq_top
-    (SymmetricAlgebra.adjoin_range_ι (R := R) (M := M)) ?_ h
-  rintro _ ⟨x, rfl⟩
-  exact ⟨2, by rw [Function.iterate_succ_apply, Function.iterate_one, leftInvariantDerivation_ι,
-    Derivation.map_algebraMap]⟩
-
-end InvariantDerivation
 
 end AdditiveGroup
 

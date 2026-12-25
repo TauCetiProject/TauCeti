@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Basic
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Differential
@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Comodule
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 
 /-!
 # The nilpotent element of an Arthur homomorphism
@@ -270,7 +271,8 @@ theorem isNilpotent_comoduleDifferential_nilpotent (ψ : ArthurHom W H) (V : Typ
   rw [← hd, ← LinearMap.ext (Comodule.differential_corestrict V _ d)]
   open Comodule in
   exact isNilpotent_differential_of_finite_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
-    (AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero d)
+    fun p ↦ AdditiveGroup.leftInvariantDerivation_eq_pderiv d ▸
+      SymmetricAlgebra.exists_iterate_pderiv_eq_zero _ p
 
 /-- Over a domain of characteristic zero, the weight-`i` space of the cocharacter of `ψ` on a
 torsion-free representation is the `i`-eigenspace of the neutral element. -/
