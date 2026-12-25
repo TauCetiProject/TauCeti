@@ -480,13 +480,10 @@ theorem integral_log_abs_sub_add_eq_iff [IsFiniteMeasure μ]
   have hDs : D s = 0 := by
     simpa [(inv_pos.2 hs).ne'] using hs0
   have hv : 2 * s.toNNReal ≠ 0 := by simp [hs]
-  have hae' := (integral_eq_zero_iff_of_nonneg_ae (Eventually.of_forall fun t ↦ sq_nonneg _)
-    (TauCeti.integrable_norm_charFun_sub_sq μ ν _)).1 hDs
-  have hvol : charFun μ =ᵐ[volume] charFun ν := by
-    refine (gaussianReal_absolutelyContinuous' 0 hv).ae_le (hae'.mono fun t ht ↦ ?_)
-    simpa [sub_eq_zero] using ht
-  exact Measure.ext_of_charFun ((Continuous.ae_eq_iff_eq volume continuous_charFun
-    continuous_charFun).1 hvol)
+  have := (gaussianReal_absolutelyContinuous' 0 hv).isOpenPosMeasure
+  apply Measure.ext_of_integral_norm_charFun_sub_sq_eq_zero
+    (Λ := gaussianReal 0 (2 * s.toNNReal)) (r := 1) one_ne_zero
+  simpa only [one_smul] using hDs
 
 /-- **Strict concavity of the logarithmic self-energy.** Fix a mass `m`. The finite measures on
 `ℝ` of total mass `m` with null singletons and pair logarithm integrable against their square

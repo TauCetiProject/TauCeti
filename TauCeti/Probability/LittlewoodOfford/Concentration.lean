@@ -17,7 +17,6 @@ import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments
 import TauCeti.MeasureTheory.Constructions.Pi.Cond
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.GaussianSmoothing
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 
 /-!
 # Concentration probabilities of random walks

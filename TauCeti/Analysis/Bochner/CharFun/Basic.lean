@@ -40,8 +40,10 @@ and `ν` on a second-countable real inner product space, Fubini's theorem turns 
 `charFun Λ (x - y)` integrated against `μ ⊗ ν` into the `Λ`-integral of `φ_μ · conj φ_ν`
 (`TauCeti.integral_charFun_sub_prod`), so the energy of `μ - ν` for the real kernel
 `Re (charFun Λ (x - y))` is the `Λ`-integral of `‖φ_μ - φ_ν‖²`
-(`TauCeti.integral_norm_charFun_sub_sq_eq`). If a finite measure `P` dominates a
-measure `ν`, then `‖charFun P t‖ ≤ P(E) - ν(E) + ‖charFun ν t‖`
+(`TauCeti.integral_norm_charFun_sub_sq_eq`). On a complete normed space, zero energy at a
+nonzero scale determines the measure when `Λ` has full support
+(`MeasureTheory.Measure.ext_of_integral_norm_charFun_sub_sq_eq_zero`). If a finite measure `P`
+dominates a measure `ν`, then `‖charFun P t‖ ≤ P(E) - ν(E) + ‖charFun ν t‖`
 (`MeasureTheory.Measure.norm_charFun_le_of_le`).
 -/
 
@@ -278,6 +280,19 @@ theorem _root_.MeasureTheory.Measure.eq_of_map_add_const_eq (μ : Measure ℝ) [
   rw [hk0, Int.cast_zero, zero_mul] at hk'
   exact hbb (sub_eq_zero.1 ((mul_eq_zero.1 hk').resolve_right ht0.ne'))
 
+/-- The characteristic function of the law of `x - y` under `μ ⊗ ν` is
+`charFun μ t * conj (charFun ν t)`. For `ν = μ` it is the squared modulus of `charFun μ t`. -/
+theorem charFun_map_sub_prod {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableSub₂ E]
+    (μ ν : Measure E) [SFinite μ] [SFinite ν] (t : E) :
+    charFun ((μ.prod ν).map fun p ↦ p.1 - p.2) t = charFun μ t * conj (charFun ν t) := by
+  rw [← charFun_neg, charFun_apply,
+    integral_map measurable_sub.aemeasurable (by fun_prop : Continuous _).aestronglyMeasurable]
+  simp_rw [charFun_apply, ← integral_prod_mul, inner_sub_left, inner_neg_right, ← exp_add]
+  congr 1 with p
+  push_cast
+  ring_nf
+
 section Energy
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
@@ -302,23 +317,19 @@ This identity and the energy formula below are adapted from B. Braams, `lean-CKS
 theorem integral_charFun_sub_prod (Λ μ ν : Measure E) [IsFiniteMeasure Λ] [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] :
     ∫ z, charFun Λ (z.1 - z.2) ∂μ.prod ν = ∫ ξ, charFun μ ξ * conj (charFun ν ξ) ∂Λ := by
-  let e : E × E → E → ℂ := fun z ξ ↦ cexp (⟪z.1, ξ⟫ * I) * cexp (⟪z.2, -ξ⟫ * I)
-  have hpt (z : E × E) : charFun Λ (z.1 - z.2) = ∫ ξ, e z ξ ∂Λ := by
-    rw [charFun_apply]
-    refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
-    simp only [e, ← Complex.exp_add, inner_sub_right, inner_neg_right, real_inner_comm ξ]
-    push_cast
-    ring_nf
-  have hint : Integrable (Function.uncurry e) ((μ.prod ν).prod Λ) := by
-    refine (integrable_const (1 : ℝ)).mono' (Continuous.aestronglyMeasurable (by fun_prop))
-      (.of_forall fun p ↦ ?_)
-    simp [e, Function.uncurry, Complex.norm_exp]
-  simp_rw [hpt]
-  rw [integral_integral_swap hint]
-  refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
-  simp only [e]
-  rw [integral_prod_mul (fun x : E ↦ cexp (⟪x, ξ⟫ * I)) (fun y : E ↦ cexp (⟪y, -ξ⟫ * I)),
-    ← charFun_apply, ← charFun_apply, charFun_neg]
+  let ρ := (μ.prod ν).map fun p ↦ p.1 - p.2
+  have hflip : (-innerₗ E).flip = -innerₗ E := by
+    ext x y
+    simp [real_inner_comm]
+  have h := VectorFourier.integral_fourierIntegral_smul_eq_flip (L := -innerₗ E)
+    Real.continuous_probChar (by simpa using (continuous_inner (𝕜 := ℝ) (E := E)).neg)
+    (integrable_const (μ := Λ) (1 : ℂ)) (integrable_const (μ := ρ) (1 : ℂ))
+  rw [hflip] at h
+  have hswap : ∫ t, charFun Λ t ∂ρ = ∫ ξ, charFun ρ ξ ∂Λ := by
+    simpa [VectorFourier.fourierIntegral_probChar, charFun_apply] using h
+  rw [← integral_map measurable_sub.aemeasurable
+    continuous_charFun_of_opensMeasurableSpace.aestronglyMeasurable, hswap]
+  simp_rw [ρ, charFun_map_sub_prod]
 
 /-- **Kernel energy of a difference of measures.** For finite measures `Λ`, `μ` and `ν`, the
 `Λ`-integral of `‖φ_μ - φ_ν‖²` is the double integral of the real kernel
@@ -350,3 +361,20 @@ theorem integral_norm_charFun_sub_sq_eq (Λ μ ν : Measure E) [IsFiniteMeasure 
 end Energy
 
 end TauCeti
+
+/-- Finite measures agree if the squared distance between their characteristic functions
+at a nonzero scale integrates to zero against a finite measure of full support. -/
+theorem MeasureTheory.Measure.ext_of_integral_norm_charFun_sub_sq_eq_zero
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+    [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E]
+    {μ ν Λ : Measure E} [IsFiniteMeasure μ] [IsFiniteMeasure ν] [IsFiniteMeasure Λ]
+    [Λ.IsOpenPosMeasure] {r : ℝ} (hr : r ≠ 0)
+    (h : ∫ ξ, ‖charFun μ (r • ξ) - charFun ν (r • ξ)‖ ^ 2 ∂Λ = 0) : μ = ν := by
+  have hint := (TauCeti.integrable_norm_charFun_sub_sq μ ν (Λ.map (r • ·))).comp_measurable
+    (measurable_const_smul r)
+  have hae := (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _) hint).1 h
+  have heq : (fun ξ : E ↦ charFun μ (r • ξ)) = fun ξ ↦ charFun ν (r • ξ) :=
+    Measure.eq_of_ae_eq (hae.mono fun ξ hξ ↦ by simpa [sub_eq_zero] using hξ)
+      (by fun_prop) (by fun_prop)
+  refine Measure.ext_of_charFun (funext fun t ↦ ?_)
+  simpa [smul_inv_smul₀ hr] using congrFun heq (r⁻¹ • t)

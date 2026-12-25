@@ -239,21 +239,7 @@ theorem integral_norm_sub_rpow_add_eq_iff [IsFiniteMeasure μ] (hmass : μ univ 
   have hu : (0 : ℝ) < u := hu
   have hDu : gaussianEnergy μ ν u = 0 := by
     simpa [(rpow_pos_of_pos hu _).ne'] using hu0
-  -- At that `u`, the characteristic functions agree at `r • ξ` for almost every, hence (by
-  -- continuity and the full support of the standard Gaussian) every, `ξ`.
-  set r := √(2 * u ^ 2)
-  have hr : r ≠ 0 := by positivity
-  have hcont : Continuous fun ξ : E ↦ charFun μ (r • ξ) - charFun ν (r • ξ) :=
-    (continuous_charFun_of_opensMeasurableSpace.comp (continuous_const_smul r)).sub
-      (continuous_charFun_of_opensMeasurableSpace.comp (continuous_const_smul r))
-  have hint : Integrable (fun ξ ↦ ‖charFun μ (r • ξ) - charFun ν (r • ξ)‖ ^ 2) (stdGaussian E) :=
-    (integrable_norm_charFun_sub_sq μ ν _).comp_measurable (measurable_const_smul r)
-  have hae' : (fun ξ ↦ ‖charFun μ (r • ξ) - charFun ν (r • ξ)‖ ^ 2) =ᵐ[stdGaussian E] 0 :=
-    (integral_eq_zero_iff_of_nonneg (fun ξ ↦ sq_nonneg _) hint).1 hDu
-  have hall : (fun ξ ↦ ‖charFun μ (r • ξ) - charFun ν (r • ξ)‖ ^ 2) = 0 :=
-    (Continuous.ae_eq_iff_eq (stdGaussian E) (hcont.norm.pow 2) continuous_const).1 hae'
-  refine Measure.ext_of_charFun (funext fun t ↦ ?_)
-  have ht := congrFun hall (r⁻¹ • t)
-  simpa [smul_inv_smul₀ hr, sub_eq_zero] using ht
+  exact Measure.ext_of_integral_norm_charFun_sub_sq_eq_zero
+    (Λ := stdGaussian E) (r := √(2 * u ^ 2)) (by positivity) hDu
 
 end TauCeti

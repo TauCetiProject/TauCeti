@@ -15,7 +15,6 @@ import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ZeroFree
 import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Probability.Independence.ConvolutionPower

@@ -10,7 +10,6 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 
 /-!
 # The modulus of a characteristic function through the symmetrized law

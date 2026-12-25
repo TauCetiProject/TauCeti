@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import TauCeti.MeasureTheory.Measure.Prod
@@ -138,19 +138,6 @@ theorem measureReal_singleton_le_of_eventually_norm_charFun_le (ρ : Measure ℝ
       (((tendsto_inv_atTop_zero.mul_const R).const_sub 1).mul_const b)
   have hle := le_of_tendsto_of_tendsto (tendsto_average_cexp_mul_charFun ρ a).norm hlim hbound
   rwa [norm_real, Real.norm_of_nonneg measureReal_nonneg] at hle
-
-/-- The characteristic function of the law of `x - y` under `μ ⊗ ν` is
-`charFun μ t * conj (charFun ν t)`. For `ν = μ` it is the squared modulus of `charFun μ t`. -/
-theorem charFun_map_sub_prod {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableSub₂ E]
-    (μ ν : Measure E) [SFinite μ] [SFinite ν] (t : E) :
-    charFun ((μ.prod ν).map fun p ↦ p.1 - p.2) t = charFun μ t * conj (charFun ν t) := by
-  rw [← charFun_neg, charFun_apply,
-    integral_map measurable_sub.aemeasurable (by fun_prop : Continuous _).aestronglyMeasurable]
-  simp_rw [charFun_apply, ← integral_prod_mul, inner_sub_left, inner_neg_right, ← exp_add]
-  congr 1 with p
-  push_cast
-  ring_nf
 
 /-- **Bilinear Wiener lemma** on the line: for finite measures `μ` and `ν` on `ℝ`, the time
 averages `T⁻¹ ∫₀ᵀ charFun μ t * conj (charFun ν t) dt` converge, as `T → ∞`, to the common-atom

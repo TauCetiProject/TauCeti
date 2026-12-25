@@ -148,16 +148,12 @@ theorem mmd_sq_eq_integral_charFun [SecondCountableTopology E] (hk : Matrix.PosS
       (fun x ↦ by simp [hk', charFun_zero]) ρ
   -- Each iterated kernel integral is the integral of the real kernel against a product measure.
   have hprod (α β : Measure E) [IsFiniteMeasure α] [IsFiniteMeasure β] :
-      ∫ y, ∫ x, k x y ∂α ∂β = ∫ z, (charFun Λ' (z.1 - z.2)).re ∂β.prod α := by
-    have hre := (TauCeti.integrable_charFun_sub Λ' (β.prod α)).re
-    simp only [RCLike.re_to_complex] at hre
-    rw [integral_prod _ hre]
-    refine integral_congr_ae (.of_forall fun y ↦ integral_congr_ae (.of_forall fun x ↦ ?_))
-    simp only [hk', ← neg_sub x y, charFun_neg, conj_re]
+      ∫ y, ∫ x, k x y ∂α ∂β = ∫ z, (charFun Λ' (z.1 - z.2)).re ∂α.prod β := by
+    simp only [hk']
+    exact (integral_prod_symm _ (TauCeti.integrable_charFun_sub Λ' (α.prod β)).re).symm
   have hmap : ∫ q, ‖charFun μ ((2 * π) • q) - charFun ν ((2 * π) • q)‖ ^ 2 ∂Λ =
-      ∫ ξ, ‖charFun ν ξ - charFun μ ξ‖ ^ 2 ∂Λ' := by
+      ∫ ξ, ‖charFun μ ξ - charFun ν ξ‖ ^ 2 ∂Λ' := by
     rw [integral_map (measurable_const_smul _).aemeasurable (by fun_prop)]
-    simp_rw [norm_sub_rev (charFun μ _)]
   refine ⟨hint μ, hint ν, ?_⟩
   rw [mmd_def, hk.norm_kernelMeanEmbedding_sub_sq (hint μ) (hint ν), hprod, hprod, hprod, hmap,
     TauCeti.integral_norm_charFun_sub_sq_eq]
@@ -180,16 +176,7 @@ theorem isCharacteristic_of_isOpenPosMeasure [CompleteSpace E] [SecondCountableT
   intro μ ν _ _ _ _ h
   obtain ⟨-, -, hmmd⟩ := hk.mmd_sq_eq_integral_charFun Λ hΛ μ ν
   rw [mmd_def, h, sub_self, norm_zero, zero_pow two_ne_zero] at hmmd
-  have hint : Integrable (fun q ↦ ‖charFun μ ((2 * π) • q) - charFun ν ((2 * π) • q)‖ ^ 2) Λ :=
-    (TauCeti.integrable_norm_charFun_sub_sq μ ν (Λ.map ((2 * π) • ·))).comp_measurable
-      (measurable_const_smul _)
-  have hae := (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _) hint).1 hmmd.symm
-  have heq : (fun q : E ↦ charFun μ ((2 * π) • q)) = fun q ↦ charFun ν ((2 * π) • q) :=
-    Measure.eq_of_ae_eq (hae.mono fun q hq ↦ sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff
-      two_ne_zero |>.1 hq))) (by fun_prop) (by fun_prop)
-  refine Measure.ext_of_charFun (funext fun t ↦ ?_)
-  have ht := congrFun heq ((2 * π)⁻¹ • t)
-  rwa [smul_smul, mul_inv_cancel₀ Real.two_pi_pos.ne', one_smul] at ht
+  exact Measure.ext_of_integral_norm_charFun_sub_sq_eq_zero Real.two_pi_pos.ne' hmmd.symm
 
 /-- **Characteristic translation-invariant kernels.** On a nontrivial finite-dimensional real inner
 product space, a translation-invariant kernel with finite spectral measure `Λ` in the `2π` Fourier
