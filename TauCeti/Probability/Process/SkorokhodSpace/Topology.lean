@@ -22,7 +22,8 @@ topology with the J1 topology. Keeping them out of instance search lets applicat
 compatible metric without introducing competing global distance structures.
 
 The neighborhood and convergence characterizations use `j1EDist` directly, so they
-do not depend on a choice of compatible metric.
+do not depend on a choice of compatible metric. The constant path at a point depends continuously on
+the point (`TauCeti.Cadlag.continuous_const`).
 
 ## References
 
@@ -117,6 +118,13 @@ theorem tendsto_iff_j1EDist_tendsto_zero {ι : Type*} {l : Filter ι}
   let := j1PseudoEMetricSpace (E := E)
   simpa only [edist_j1PseudoEMetricSpace] using
     (tendsto_iff_edist_tendsto_0 (l := l) (f := f) (y := x))
+
+/-- The constant path at `e` depends J1-continuously on `e`. -/
+protected theorem continuous_const : Continuous (const : E → Cadlag E) :=
+  continuous_iff_continuousAt.2 fun e ↦ tendsto_iff_j1EDist_tendsto_zero.2 <|
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (tendsto_iff_edist_tendsto_0.1 tendsto_id) (fun _ ↦ zero_le) fun e' ↦
+        (j1EDist_const_const e' e).trans_le (min_le_right _ _)
 
 end PseudoEMetric
 

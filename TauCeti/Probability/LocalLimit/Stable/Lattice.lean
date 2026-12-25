@@ -10,8 +10,9 @@ public import TauCeti.Analysis.Bochner.CharFun.Inversion
 public import TauCeti.MeasureTheory.Measure.Dirac
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 import Mathlib.MeasureTheory.Function.Floor
-import TauCeti.MeasureTheory.Integral.Gamma
 import TauCeti.Probability.Distributions.Stable.Classification
+import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
+import TauCeti.Probability.LocalLimit.CharFun
 import TauCeti.Probability.LocalLimit.Norming
 import TauCeti.Probability.LocalLimit.RealLattice
 import TauCeti.Probability.LocalLimit.Stable.CharFun
@@ -43,9 +44,10 @@ Nondegeneracy of `ν` cannot be dropped. For the simple random walk `Sₙ / n �
 
 The general theorem `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendstoInDistribution` asks
 for `a n → ∞` and for an integrable bound of `‖φ(t / a n)‖ ^ n` on a window `|t| ≤ δ a n`, where `φ`
-is the characteristic function of `X 0`. The first holds because the law of `X 0` has a maximal
-span, so it is not a point mass. For the second, stability of `ν` gives the bound
-`exp (-C |t| ^ (α / 2))` for `1 ≤ |t| ≤ δ a n`, and `‖φ‖ ≤ 1` for `|t| ≤ 1`.
+is the characteristic function of `X 0`. The first is
+`ProbabilityTheory.iIndepFun.tendsto_norming_atTop`, as `ν` is not a point mass. For the second,
+`δ = π / d` is allowed: `‖φ(u)‖ < 1` for `0 < |u| < 2 π / d`, since `d` is the maximal span, and
+`ν` is stable, so `ProbabilityTheory.iIndepFun.exists_integrable_norm_charFun_pow_le` applies.
 
 Real summands whose law has maximal span `h` on a coset `x₀ + hℤ` are reduced to integer summands by
 the change of variable `X i = x₀ + h Y i`.
@@ -95,30 +97,22 @@ theorem _root_.ProbabilityTheory.iIndepFun.localLimit_stable_lattice {X : ℕ �
   have hindep' : iIndepFun (fun i ω ↦ (X i ω : ℝ)) P := hindep.comp _ fun _ ↦ hcast
   have hident' (i : ℕ) : IdentDistrib (fun ω ↦ (X i ω : ℝ)) (fun ω ↦ (X 0 ω : ℝ)) P P :=
     (hident i).comp hcast
-  have := (Measure.isProbabilityMeasure_map_iff (hident' 0).aemeasurable_fst).2 ‹_›
-  have hX : ¬ IsDegenerate (P.map fun ω ↦ (X 0 ω : ℝ)) := by
-    simpa only [AEMeasurable.map_map_of_aemeasurable hcast.aemeasurable (hident 0).aemeasurable_fst,
-      Function.comp_def] using hspan.not_isDegenerate_map_intCast
-  have hatTop : Tendsto a atTop atTop :=
-    (hindep'.tendsto_abs_norming_atTop hident' hX (ha.mono fun _ ↦ ne_of_gt) hconv).congr'
-      (ha.mono fun _ ↦ abs_of_pos)
-  obtain ⟨α, hα, hνα, -⟩ :=
+  obtain ⟨α, -, hνα, -⟩ :=
     hindep'.exists_eq_stableMeasure_of_tendstoInDistribution hident' ha hν hconv
-  obtain ⟨δ, hδ, C, hC, hbound⟩ :=
-    hindep'.exists_norm_charFun_pow_le_exp hident' hνα hconv one_half_lt_one
-  have hρ : 0 < 1 / 2 * α := by linarith [hα.1]
-  -- The factor `exp C` makes the bound at least `1` for `|t| ≤ 1`.
-  refine hindep.localLimit_lattice_of_tendstoInDistribution hident hspan hatTop hconv hδ
-    (G := fun t ↦ Real.exp C * Real.exp (-(C * |t| ^ (1 / 2 * α)))) (.const_mul ?_ _) ?_
-  · simpa using (integrable_abs_rpow_mul_exp_neg_mul_abs_rpow_iff (q := 0) hρ).2
-      ⟨by norm_num, hC⟩
+  have hd : 0 < (d : ℝ) := Nat.cast_pos.2 hspan.pos
+  have hX0 : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
+  have := (Measure.isProbabilityMeasure_map_iff hX0).2 inferInstance
+  -- As `d` is the maximal span, `‖φ(u)‖ < 1` for `0 < |u| ≤ π / d`.
+  obtain ⟨G, hG, hbound⟩ := hindep'.exists_integrable_norm_charFun_pow_le hident'
+    hνα.isStableLaw hconv (T := Real.pi / d) fun u hu0 hu ↦ by
+      have := hspan.norm_charFun_lt_one_of_abs_lt hu0 (hu.trans_lt (by
+        gcongr
+        linarith [Real.pi_pos]))
+      rwa [AEMeasurable.map_map_of_aemeasurable hcast.aemeasurable hX0] at this
+  refine hindep.localLimit_lattice_of_tendstoInDistribution hident hspan
+    (hindep'.tendsto_norming_atTop hident' ha hν hconv) hconv (div_pos Real.pi_pos hd) hG ?_
   filter_upwards [hbound, ha] with n hn han t ht
-  rcases le_total 1 |t| with h1 | h1
-  · exact (hn t h1 (by rwa [abs_of_pos han])).trans
-      (le_mul_of_one_le_left (Real.exp_pos _).le (Real.one_le_exp hC.le))
-  · refine (pow_le_one₀ (norm_nonneg _) (norm_charFun_le_one _)).trans ?_
-    rw [← Real.exp_add, Real.one_le_exp_iff]
-    linarith [mul_le_of_le_one_right hC.le (Real.rpow_le_one (abs_nonneg t) h1 hρ.le)]
+  exact hn t (by rwa [abs_of_pos han])
 
 /-- **The lattice local limit theorem for real summands in a stable domain of attraction.** Let
 `X 0, X 1, …` be independent identically distributed real random variables whose law is carried by

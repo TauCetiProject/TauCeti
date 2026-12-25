@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
 
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RingTheory.Ideal.Maps

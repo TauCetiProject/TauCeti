@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Data.Nat.Cast.SetInterval
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Submodule
 public import Mathlib.RingTheory.Nakayama
 public import TauCeti.Algebra.Module.GradedModule.Generated
-import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
+import TauCeti.Algebra.Module.GradedModule.Span
+public import TauCeti.LinearAlgebra.Graded.ExtendByZero
 
 /-!
 # Graded Nakayama and detection of generating degrees
@@ -50,31 +53,35 @@ generated.
 
 public section
 
+namespace TauCeti.Graded
+
+/-- For a naturally graded algebra, the action of its irrelevant ideal on a module, restricted
+to the base scalars, is the action of the positive pieces of the grading extended to integers. -/
+theorem restrictScalars_irrelevant_smul_top {R A M : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+    (𝒜 : ℕ → Submodule R A) [GradedAlgebra 𝒜] :
+    ((HomogeneousIdeal.irrelevant 𝒜).toIdeal • (⊤ : Submodule A M)).restrictScalars R =
+      (⨆ (d : ℤ) (_ : 0 < d), extendByZero 𝒜 d) • (⊤ : Submodule R M) := by
+  have hirrelevant : (HomogeneousIdeal.irrelevant 𝒜).toIdeal.toAddSubmonoid =
+      ⨆ (d : ℕ) (_ : 0 < d), (𝒜 d).toAddSubmonoid :=
+    HomogeneousIdeal.irrelevant_eq_iSup 𝒜
+  apply Submodule.toAddSubmonoid_injective
+  rw [Submodule.toAddSubmonoid_restrictScalars, Submodule.smul_toAddSubmonoid,
+    Submodule.smul_toAddSubmonoid]
+  congr 1
+  rw [hirrelevant, Submodule.iSup_toAddSubmonoid]
+  simp_rw [Submodule.iSup_toAddSubmonoid]
+  simp_rw [← Set.mem_Ioi]
+  rw [← Int.ofNat_zero, ← Nat.image_cast_int_Ioi, iSup_image]
+  simp only [extendByZero_natCast]
+
+end TauCeti.Graded
+
 namespace TauCeti.InternalGrading
 
 open _root_.DirectSum
 
 universe uk uA uM
-
-section Semiring
-
-variable {k : Type uk} [Semiring k] {A : Type uA} [Semiring A] [Module k A]
-  {M : Type uM} [AddCommMonoid M] [Module k M] [Module A M]
-  (𝒜 : ℤ → Submodule k A) [DirectSum.Decomposition 𝒜]
-  {G : InternalGrading k M ℤ} [SetLike.GradedSMul 𝒜 G.piece]
-
-/-- Over a nonnegatively graded scalar semiring, an internally graded module finitely generated
-over `A` has grading bounded below: all homogeneous pieces strictly below some degree vanish. -/
-theorem exists_piece_eq_bot_of_lt_of_moduleFinite [Module.Finite A M]
-    (h𝒜 : ∀ i < 0, 𝒜 i = ⊥) :
-    ∃ b : ℤ, ∀ p < b, G.piece p = ⊥ := by
-  obtain ⟨b, hb⟩ := GradedModule.exists_forall_lt_forall_mem_piece_eq_zero 𝒜 G.piece id
-    (fun i hi ↦ (Submodule.eq_bot_iff _).mp (h𝒜 i hi)) fun i j a ha x hx ↦ by
-      rw [id_eq, add_comm]
-      exact SetLike.GradedSMul.smul_mem ha hx
-  exact ⟨b, fun p hp ↦ (Submodule.eq_bot_iff _).mpr (hb p hp)⟩
-
-end Semiring
 
 variable {k : Type uk} [CommSemiring k] {A : Type uA} [Semiring A] [Algebra k A]
   {M : Type uM} [AddCommMonoid M] [Module k M] [Module A M] [IsScalarTower k A M]
@@ -264,6 +271,33 @@ theorem isGeneratedInDegree_iff_piece_le_positive_smul_top_of_moduleFinite [Modu
         (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M) := by
   obtain ⟨b, hb⟩ := exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 h𝒜 (G := G)
   exact isGeneratedInDegree_iff_piece_le_positive_smul_top 𝒜 h𝒜 b hb d
+
+end TauCeti.InternalGrading
+
+namespace TauCeti.InternalGrading
+
+/-- Homogeneous lifts of generators modulo the irrelevant ideal generate a bounded-below
+module over a naturally graded algebra. No finite-generation hypothesis is needed. -/
+theorem span_eq_top_of_span_quotient_irrelevant {k A M ι : Type*} [CommSemiring k]
+    [Ring A] [Algebra k A] [AddCommGroup M] [Module k M] [Module A M]
+    [IsScalarTower k A M] (G : InternalGrading k M ℤ)
+    (𝒜 : ℕ → Submodule k A) [GradedAlgebra 𝒜]
+    [SetLike.GradedSMul (Graded.extendByZero 𝒜) G.piece] (x : ι → M)
+    (hx : ∀ i, ∃ d, x i ∈ G.piece d) (b : ℤ) (hbelow : ∀ p < b, G.piece p = ⊥)
+    (hspan : Submodule.span A (Set.range fun i =>
+      ((HomogeneousIdeal.irrelevant 𝒜).toIdeal • (⊤ : Submodule A M)).mkQ (x i)) = ⊤) :
+    Submodule.span A (Set.range x) = ⊤ := by
+  let := Graded.gradedAlgebraExtendByZero 𝒜
+  have hsup : (HomogeneousIdeal.irrelevant 𝒜).toIdeal • (⊤ : Submodule A M) ⊔
+      Submodule.span A (Set.range x) = ⊤ := by
+    rwa [← Submodule.map_mkQ_eq_top, Submodule.map_span, ← Set.range_comp]
+  refine eq_top_of_piece_le_sup_positive_smul_top (Graded.extendByZero 𝒜) _
+    (isHomogeneous_span_of_gradedSMul (Graded.extendByZero 𝒜) _
+      (Set.forall_mem_range.mpr hx)) b hbelow ?_
+  intro p
+  rw [← Graded.restrictScalars_irrelevant_smul_top 𝒜, ← Submodule.restrictScalars_sup,
+    sup_comm, hsup, Submodule.restrictScalars_top]
+  exact le_top
 
 end TauCeti.InternalGrading
 

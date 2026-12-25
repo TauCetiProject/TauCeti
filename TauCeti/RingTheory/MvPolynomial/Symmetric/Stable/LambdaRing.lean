@@ -46,7 +46,7 @@ only depends on the components of `f` of degree at most `d`.
 Write `ψ_n` for the substitution of `xᵢⁿ` for `xᵢ`. It commutes with the λ-operations, since in
 every finite alphabet it sends monomials to monomials and fixes the coefficients. The Adams
 operations of `Λ_A` are `ψⁿ (a f) = ψⁿ(a) ψ_n(f)` for `a` in `A` and `f` with integer coefficients,
-and such products span `Λ_A`. Over the binomial structure on `ℤ` they are the `ψ_n`.
+and such products span `Λ_A`. Over a binomial ring with its binomial structure they are the `ψ_n`.
 
 ## Main definitions
 
@@ -84,8 +84,8 @@ and such products span `Λ_A`. Over the binomial structure on `ℤ` they are the
 * `TauCeti.PreLambdaStructure.symmetricFunction_adams_smul_map`: `ψⁿ (a f) = ψⁿ(a) ψ_n(f)`,
   `TauCeti.PreLambdaStructure.symmetricFunction_adams_smul_of_stablePsum`:
   `ψⁿ (a pₘ) = ψⁿ(a) p_(nm)`, and
-  `TauCeti.PreLambdaStructure.symmetricFunction_binomial_int_adams_apply`: over `ℤ` the Adams
-  operations are the `ψ_n`.
+  `TauCeti.PreLambdaStructure.symmetricFunction_binomial_adams_apply`: over a binomial ring the
+  Adams operations are the `ψ_n`.
 
 ## References
 
@@ -315,13 +315,17 @@ theorem symmetricFunction_adams_smul_of_stablePsum (n : ℕ) [NeZero n] (a : A) 
   simpa only [map_of, stableSymmetricMap_stablePsum, adams_of_stablePsum] using
     symmetricFunction_adams_smul_map (Λ := Λ) n a (DirectSum.of _ m (stablePsum ℤ hm))
 
-/-- **The Adams operations on the symmetric functions over `ℤ`** are the operations `ψ_n` of
-substituting `xᵢⁿ` for `xᵢ`, for `n ≥ 1`. -/
+/-- **The Adams operations on the symmetric functions over a binomial ring**, such as `ℤ` or a
+`ℚ`-algebra, are the operations `ψ_n` of substituting `xᵢⁿ` for `xᵢ`, for `n ≥ 1`: the Adams
+operations of the coefficients are the identity. -/
 @[simp]
-theorem symmetricFunction_binomial_int_adams_apply (n : ℕ) [NeZero n] (f : SymmetricFunction ℤ) :
-    (symmetricFunction (binomial ℤ)).adams n f = SymmetricFunction.adams ℤ n f := by
-  simpa [binomial_adams_apply (NeZero.ne n)] using
-    symmetricFunction_adams_smul_map (Λ := binomial ℤ) n 1 f
+theorem symmetricFunction_binomial_adams_apply [BinomialRing A] (n : ℕ) [NeZero n]
+    (f : SymmetricFunction A) :
+    (symmetricFunction (binomial A)).adams n f = SymmetricFunction.adams A n f := by
+  refine ext_specialization fun d => ?_
+  rw [← coe_symmetricFunctionSpecialization (binomial A), PreLambdaHom.map_adams,
+    coe_symmetricFunctionSpecialization, mvPolynomial_binomial_adams_apply (NeZero.ne n),
+    specialization_adams]
 
 variable (Λ) in
 /-- **The operation `ψ_n` commutes with the λ-operations** on the symmetric functions, for

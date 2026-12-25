@@ -171,6 +171,9 @@ for set and probability integrals.
 * `exists_mem_sub_div_lt_of_sub_lt_integral`: if `f ≤ M` on a probability space has integral
   within `δ` of `M`, then every set `B` of positive mass contains a point where `f` exceeds
   `M - δ / μ B`.
+* `mul_one_sub_le_integral_of_measureReal_le` is Markov's inequality in lower-tail form: a
+  nonnegative integrable function that is at most `t ≥ 0` with probability at most `q` has
+  integral at least `t * (1 - q)`.
 * `TauCeti.aestronglyMeasurable_of_integrableOn_sub_pow_smul`: recovers
   `AEStronglyMeasurable f (μ.restrict (Set.Ioi y))` from integrability of
   `t ↦ (t - y) ^ m • f t` on `(y, ∞)`.
@@ -861,6 +864,22 @@ theorem exists_mem_sub_div_lt_of_sub_lt_integral {Ω : Type*} [MeasurableSpace �
   have hxf : f x ≤ M - δ / μ.real B := hLsub hxL
   have hdiv : δ / μ.real L ≤ δ / μ.real B := div_le_div_of_nonneg_left hδ0 hpB hLB
   linarith
+
+/-- **Markov's inequality from a lower-tail bound.** On a probability space, if a nonnegative
+integrable `M` is at most `t ≥ 0` with probability at most `q`, then `t * (1 - q) ≤ ∫ M`. No
+measurability of `M` is needed. -/
+theorem mul_one_sub_le_integral_of_measureReal_le {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {M : Ω → ℝ} {t q : ℝ} (hM0 : 0 ≤ᵐ[μ] M)
+    (hint : Integrable M μ) (ht : 0 ≤ t) (hq : μ.real {x | M x ≤ t} ≤ q) :
+    t * (1 - q) ≤ ∫ x, M x ∂μ := by
+  -- Every point lies in `{M ≤ t}` or in `{t ≤ M}`, so the latter has probability at least `1 - q`.
+  have hge : 1 - q ≤ μ.real {x | t ≤ M x} := by
+    have h := measureReal_union_le (μ := μ) {x | M x ≤ t} {x | t ≤ M x}
+    rw [show {x | M x ≤ t} ∪ {x | t ≤ M x} = Set.univ from
+      Set.eq_univ_of_forall fun x ↦ le_total (M x) t, probReal_univ] at h
+    linarith
+  calc t * (1 - q) ≤ t * μ.real {x | t ≤ M x} := mul_le_mul_of_nonneg_left hge ht
+    _ ≤ ∫ x, M x ∂μ := mul_meas_ge_le_integral_of_nonneg hM0 hint t
 
 /-- The positive part of the integral of a real-valued function is at most the integral of its
 pointwise positive part. No integrability or pointwise sign assumption on `f` is needed. -/
