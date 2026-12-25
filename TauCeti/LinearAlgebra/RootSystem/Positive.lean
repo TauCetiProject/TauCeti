@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Height
 import TauCeti.Algebra.Group.Submonoid.GroupCompletion
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.LinearAlgebra.Span.AddMonoidHom
 
 /-!
 # Positive and negative roots
@@ -573,21 +574,9 @@ coroot**, since every coroot is an integer combination of the simple coroots. -/
 theorem _root_.RootPairing.exists_intCast_eq_coroot'_of_forall_mem_support {x : M}
     (hx : ∀ i ∈ b.support, ∃ m : ℤ, P.coroot' i x = (m : R)) (j : ι) :
     ∃ m : ℤ, P.coroot' j x = (m : R) := by
-  suffices ∀ n ∈ Submodule.span ℤ (P.coroot '' b.support), ∃ m : ℤ, P.toLinearMap.flip n x = m
-    from this _ (b.coroot_mem_span_int j)
-  intro n hn
-  induction hn using Submodule.span_induction with
-  | mem n hn =>
-    obtain ⟨i, hi, rfl⟩ := hn
-    exact hx i hi
-  | zero => exact ⟨0, by simp⟩
-  | add n n' _ _ hn hn' =>
-    obtain ⟨m, hm⟩ := hn
-    obtain ⟨m', hm'⟩ := hn'
-    exact ⟨m + m', by simp [hm, hm']⟩
-  | smul z n _ hn =>
-    obtain ⟨m, hm⟩ := hn
-    exact ⟨z * m, by simp [hm]⟩
+  simp only [RootPairing.coroot', LinearMap.flip_apply] at hx ⊢
+  exact Submodule.exists_intCast_eq_of_mem_span_int (forall_mem_image.mpr hx)
+    (b.coroot_mem_span_int j)
 
 omit [CharZero R] in
 /-- **Scalar proportionality of simple coroot pairings extends to all coroots**, since every
