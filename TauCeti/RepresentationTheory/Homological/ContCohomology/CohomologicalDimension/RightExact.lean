@@ -73,7 +73,8 @@ theorem subsingleton_continuousCohomology_succ_of_forall_coeffMap_proj_surjectiv
       (S : DiscreteShortExact G A B C),
       (∀ a : A, p • a = 0) → (∀ b : B, p • b = 0) → (∀ c : C, p • c = 0) →
       Function.Surjective
-        (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) n))
+        ((continuousCohomologyFunctor _ _ n).map
+          (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)))
     (M : Type u) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction G M] [ContinuousSMul G M] [Finite M] (hM : ∀ m : M, p • m = 0) :
     Subsingleton (continuousCohomology (n + 1) (ofDiscreteModule ℤ G M)) := by
@@ -91,7 +92,8 @@ theorem subsingleton_continuousCohomology_succ_of_forall_coeffMap_proj_surjectiv
   have hBp : ∀ f : DiscreteCoind G V.toSubgroup M, p • f = 0 := DiscreteCoind.nsmul_eq_zero hM
   -- the image of `x` in `Hⁿ⁺¹(G, Coind_V^G M)` is zero, being its restriction to `V` under
   -- Shapiro's lemma
-  have hιx : coeffMap (ofDiscreteModuleMap ι.toIntLinearMap hι) (n + 1) x = 0 := by
+  have hιx : (continuousCohomologyFunctor _ _ (n + 1)).map
+      (ofDiscreteModuleMap ι.toIntLinearMap hι) x = 0 := by
     refine (bijective_shapiroMap V.toSubgroup V.isClosed M (n + 1)).1 ?_
     rw [_root_.map_zero, ← ConcreteCategory.comp_apply, coeffMap_unit_comp_shapiroMap]
     exact hV
@@ -104,7 +106,7 @@ theorem subsingleton_continuousCohomology_succ_of_forall_coeffMap_proj_surjectiv
   -- right exactness lifts that class to `Hⁿ(G, Coind_V^G M)`, where the connecting map kills it
   obtain ⟨v, hv⟩ := h M (DiscreteCoind G V.toSubgroup M) (CoindQuotient G V.toSubgroup M)
     S hM hBp (S.nsmul_eq_zero_right hBp) w
-  rw [← hw, ← hv, ← ConcreteCategory.comp_apply, S.coeffMap_proj_comp_delta]
-  exact rfl
+  rw [← hw, ← hv, ← ConcreteCategory.comp_apply]
+  simp
 
 end TauCeti

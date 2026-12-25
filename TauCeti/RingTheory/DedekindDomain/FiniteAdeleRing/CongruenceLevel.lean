@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Instances.Matrix
 
@@ -42,6 +43,11 @@ the residue fields of `R` are finite, as images of subgroups of `GL_n(Ô)` (of `
 `K₀(N)` and `K₁(N)`) cut out by closed conditions on the entries (`NÔ` is closed in `Ô`). In that
 case every element of `GL_n(𝔸_f)` commensurates `K(N)`.
 
+For a family `w` of places with finite range, a matrix of `GL_n(Ô)` reduces to `1` in the residue
+field of every `w i` (`IsDedekindDomain.FiniteAdeleRing.integralGLResiduePi`) exactly when it lies
+in `K(N)` for the product `N` of the distinct places `w i`. In particular the matrices reducing to
+`1` at finitely many given places form an open subgroup of `GL_n(𝔸_f)`.
+
 ## Main declarations
 
 * `IsDedekindDomain.FiniteAdeleRing.principalLevel`, `level1`, `level0`: the levels `K(N)` of
@@ -59,14 +65,20 @@ case every element of `GL_n(𝔸_f)` commensurates `K(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.principalLevel_bot`: `K(0) = {1}`.
 * `IsDedekindDomain.FiniteAdeleRing.inverseTranspose_mem_principalLevel_iff`: `K(N)` is stable
   under the inverse transpose `g ↦ (gᵀ)⁻¹`.
+* `IsDedekindDomain.FiniteAdeleRing.integralGL_mem_normalizer_principalLevel` and
+  `conj_mem_principalLevel_iff`: `GL_n(Ô)` normalizes `K(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.map_algebraMap_mem_principalLevel`: the image of a matrix of
-  `GL₂(R)` congruent to `1` modulo `N` lies in `K(N)`; for `N ≠ ⊥`,
-  `map_algebraMap_mem_principalLevel_iff`, `map_algebraMap_mem_level1_iff` and
-  `map_algebraMap_mem_level0_iff` give the congruence conditions on the entries for the three
-  levels.
+  `GL₂(R)` congruent to `1` modulo `N` lies in `K(N)`; for `N ≠ ⊥`, or for
+  every `N` when `R` is not a field, `map_algebraMap_mem_principalLevel_iff`,
+  `map_algebraMap_mem_level1_iff` and `map_algebraMap_mem_level0_iff` give the congruence
+  conditions on the entries for the three levels.
 * `IsDedekindDomain.FiniteAdeleRing.upperRightHom_mem_level1`,
   `upperRightHom_mem_principalLevel_iff` and `upperRightHom_algebraMap_mem_principalLevel_iff`:
   the unipotent matrices `[[1, b], [0, 1]]` in `K₁(N)` and `K(N)`.
+* `IsDedekindDomain.FiniteAdeleRing.ker_integralGLResiduePi`,
+  `map_ker_integralGLResiduePi`: for finitely many distinct places, reduction to `1` at each of
+  them is congruence to `1` modulo their product, so these matrices form the principal level of
+  the product; `isOpen_map_ker_integralGLResiduePi`: they form an open subgroup of `GL_n(𝔸_f)`.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_principalLevel` (for `N ≠ ⊥`),
   `isCompact_principalLevel` (for every `N`) and their analogues for `K₀(N)` and `K₁(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.commensurator_principalLevel_eq_top`: with finite residue
@@ -79,6 +91,9 @@ case every element of `GL_n(𝔸_f)` commensurates `K(N)`.
 * The placewise criteria follow `New.Filling.mem_unitaryLevel_iff` in
   `grh/src/New/Spanning/MainTerm/FillingLevel.lean` of
   [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207).
+* The openness of the matrices reducing to `1` at finitely many places is the step "`K(M)` is open"
+  in the proof of `New.Filling.exists_besselU_approx` in
+  `grh/src/New/Spanning/Unfolding/BesselLevelStructure.lean` of the same revision.
 -/
 
 public section
@@ -132,6 +147,21 @@ theorem principalLevel_fin_two_eq_map_congruenceSubgroup (N : Ideal R) :
   rw [principalLevel_eq_map_ker, coe_pointsContinuousMulEquiv, ← Subgroup.map_map,
     ← map_congruenceSubgroup (R := R)]
 
+/-- `GL_n(Ô)` normalizes `K(N)`, the image of a normal subgroup of `GL_n(Ô)`. -/
+theorem integralGL_mem_normalizer_principalLevel (N : Ideal R) (k : GL ι (integralAdeles R K)) :
+    integralGL K ι k ∈ Subgroup.normalizer (principalLevel K ι N : Set (GL ι 𝔸ᶠ[R, K])) := by
+  rw [principalLevel_eq_map_ker]
+  refine Subgroup.le_normalizer_map _ (Subgroup.mem_map_of_mem _ ?_)
+  rw [Subgroup.normalizer_eq_top]
+  exact Subgroup.mem_top k
+
+/-- **`K(N)` is stable under conjugation by `GL_n(Ô)`.** -/
+theorem conj_mem_principalLevel_iff {N : Ideal R} (k : GL ι (integralAdeles R K))
+    {x : GL ι 𝔸ᶠ[R, K]} :
+    (integralGL K ι k)⁻¹ * x * integralGL K ι k ∈ principalLevel K ι N ↔
+      x ∈ principalLevel K ι N :=
+  (Subgroup.mem_normalizer_iff''.1 (integralGL_mem_normalizer_principalLevel K ι N k) x).symm
+
 /-- `K₁(N)` is the image of `K₁(NÔ) ≤ GL₂(Ô)`. -/
 theorem level1_def (N : Ideal R) :
     level1 K N = (GL2K1 (completedIdeal K N)).map (integralGL K (Fin 2)) :=
@@ -168,7 +198,7 @@ theorem inverseTranspose_mem_principalLevel_iff {N : Ideal R} {g : GL ι 𝔸ᶠ
     obtain ⟨h, hker, rfl⟩ := hg
     refine ⟨Matrix.GeneralLinearGroup.inverseTranspose h, ?_, ?_⟩
     · simp only [MonoidHom.mem_ker, Matrix.GeneralLinearGroup.map_eq_unitsMap,
-        Matrix.GeneralLinearGroup.map_inverseTranspose] at hker ⊢
+        RingHom.map_inverseTranspose] at hker ⊢
       rw [hker, map_one]
     · simp [integralGL_def, Matrix.GeneralLinearGroup.map_eq_unitsMap]
   exact ⟨fun hg ↦ Matrix.GeneralLinearGroup.inverseTranspose_inverseTranspose g ▸ key hg, key⟩
@@ -295,9 +325,10 @@ private theorem mk_map_algebraMap_apply (g : GL ι R) (i j : ι) :
       algebraMap R (integralAdeles R K) ((g : Matrix ι ι R) i j) :=
   Subtype.ext (by simp [Matrix.GeneralLinearGroup.map_apply])
 
-/-- For `N ≠ ⊥`, the diagonal image in `GL_n(𝔸_f)` of a matrix of `GL_n(R)` lies in the principal
-level `K(N)` exactly when the matrix is congruent to `1` modulo `N`. -/
-theorem map_algebraMap_mem_principalLevel_iff {N : Ideal R} (hN : N ≠ ⊥) {g : GL ι R} :
+/-- If `N ≠ ⊥` or `R` is not a field, the diagonal image in `GL_n(𝔸_f)` of a matrix of `GL_n(R)`
+lies in the principal level `K(N)` exactly when the matrix is congruent to `1` modulo `N`. -/
+theorem map_algebraMap_mem_principalLevel_iff {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R)
+    {g : GL ι R} :
     Matrix.GeneralLinearGroup.map (algebraMap R 𝔸ᶠ[R, K]) g ∈ principalLevel K ι N ↔
       ∀ i j, (g : Matrix ι ι R) i j - (1 : Matrix ι ι R) i j ∈ N := by
   refine ⟨fun hg i j ↦ ?_, map_algebraMap_mem_principalLevel⟩
@@ -308,9 +339,10 @@ theorem map_algebraMap_mem_principalLevel_iff {N : Ideal R} (hN : N ≠ ⊥) {g 
   · rw [← Matrix.map_one (algebraMap R (integralAdeles R K)) (map_zero _) (map_one _),
       Matrix.map_apply]
 
-/-- For `N ≠ ⊥`, the diagonal image in `GL₂(𝔸_f)` of `[[a, b], [c, d]] ∈ GL₂(R)` lies in `K₁(N)`
-exactly when `c ∈ N` and `d - 1 ∈ N`. -/
-theorem map_algebraMap_mem_level1_iff {N : Ideal R} (hN : N ≠ ⊥) {g : GL (Fin 2) R} :
+/-- If `N ≠ ⊥` or `R` is not a field, the diagonal image in `GL₂(𝔸_f)` of
+`[[a, b], [c, d]] ∈ GL₂(R)` lies in `K₁(N)` exactly when `c ∈ N` and `d - 1 ∈ N`. -/
+theorem map_algebraMap_mem_level1_iff {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R)
+    {g : GL (Fin 2) R} :
     Matrix.GeneralLinearGroup.map (algebraMap R 𝔸ᶠ[R, K]) g ∈ level1 K N ↔
       (g : Matrix (Fin 2) (Fin 2) R) 1 0 ∈ N ∧ (g : Matrix (Fin 2) (Fin 2) R) 1 1 - 1 ∈ N := by
   rw [mem_level1_iff, ← algebraMap_mem_completedIdeal_iff (K := K) hN,
@@ -321,9 +353,10 @@ theorem map_algebraMap_mem_level1_iff {N : Ideal R} (hN : N ≠ ⊥) {g : GL (Fi
   · rwa [mk_map_algebraMap_apply]
   · rwa [mk_map_algebraMap_apply]
 
-/-- For `N ≠ ⊥`, the diagonal image in `GL₂(𝔸_f)` of `[[a, b], [c, d]] ∈ GL₂(R)` lies in `K₀(N)`
-exactly when `c ∈ N`. -/
-theorem map_algebraMap_mem_level0_iff {N : Ideal R} (hN : N ≠ ⊥) {g : GL (Fin 2) R} :
+/-- If `N ≠ ⊥` or `R` is not a field, the diagonal image in `GL₂(𝔸_f)` of
+`[[a, b], [c, d]] ∈ GL₂(R)` lies in `K₀(N)` exactly when `c ∈ N`. -/
+theorem map_algebraMap_mem_level0_iff {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R)
+    {g : GL (Fin 2) R} :
     Matrix.GeneralLinearGroup.map (algebraMap R 𝔸ᶠ[R, K]) g ∈ level0 K N ↔
       (g : Matrix (Fin 2) (Fin 2) R) 1 0 ∈ N := by
   rw [mem_level0_iff, ← algebraMap_mem_completedIdeal_iff (K := K) hN]
@@ -380,6 +413,34 @@ theorem principalLevel_bot : principalLevel K ι (⊥ : Ideal R) = ⊥ := by
     (Matrix.GeneralLinearGroup.map_injective ((RingHom.injective_iff_ker_eq_bot _).mpr
       (Ideal.mk_ker.trans (completedIdeal_bot K)))), Subgroup.map_bot]
 
+/-- **Reduction at finitely many places.** For a family `w` of places with finite range, a matrix
+of `GL_n(Ô)` reduces to `1` at every `w i` exactly when it is congruent to `1` modulo `NÔ`, where
+`N` is the product of the distinct places `w i`. -/
+theorem ker_integralGLResiduePi {σ : Type*} (w : σ → HeightOneSpectrum R)
+    (hw : (Set.range w).Finite) :
+    (integralGLResiduePi K ι w).ker =
+      (Matrix.GeneralLinearGroup.map (n := ι)
+        (Ideal.Quotient.mk (completedIdeal K (∏ v ∈ hw.toFinset, v.asIdeal)))).ker := by
+  ext g
+  have h (i : σ) : integralGLResiduePi K ι w g i = 1 ↔ ∀ a b, IsLocalRing.residue _
+      (integralProj K (w i) ((g : Matrix ι ι _) a b - (1 : Matrix ι ι (integralAdeles R K)) a b)) =
+        0 := by
+    rw [integralGLResiduePi_apply, ← MonoidHom.comp_apply, ← Matrix.GeneralLinearGroup.map_comp,
+      ← MonoidHom.mem_ker, Matrix.GeneralLinearGroup.mem_ker_map_iff]
+    simp only [RingHom.mem_ker, RingHom.comp_apply, Matrix.sub_apply]
+  rw [Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff, MonoidHom.mem_ker, funext_iff]
+  simp only [Pi.one_apply, h, mem_completedIdeal_prod_asIdeal_iff, hw.mem_toFinset,
+    Set.forall_mem_range]
+  exact ⟨fun h j k i ↦ h i j k, fun h i j k ↦ h j k i⟩
+
+/-- For a family `w` of places with finite range, the matrices of `GL_n(Ô)` that reduce to `1` at
+every `w i` form the principal level `K(N)` of the product `N` of the distinct places `w i`. -/
+theorem map_ker_integralGLResiduePi {σ : Type*} (w : σ → HeightOneSpectrum R)
+    (hw : (Set.range w).Finite) :
+    (integralGLResiduePi K ι w).ker.map (integralGL K ι) =
+      principalLevel K ι (∏ v ∈ hw.toFinset, v.asIdeal) := by
+  rw [ker_integralGLResiduePi K ι w hw, principalLevel_eq_map_ker]
+
 variable {K ι}
 
 open Matrix.GeneralLinearGroup in
@@ -412,12 +473,13 @@ theorem upperRightHom_mem_principalLevel_iff {b : 𝔸ᶠ[R, K]} (hb : b ∈ int
   fin_cases i <;> fin_cases j <;> simp [h]
 
 open Matrix.GeneralLinearGroup in
-/-- For a nonzero ideal `N` and `r ∈ R`, the unipotent matrix `[[1, r], [0, 1]]` lies in `K(N)`
-exactly when `r ∈ N`. -/
-theorem upperRightHom_algebraMap_mem_principalLevel_iff {N : Ideal R} (hN₀ : N ≠ ⊥) {r : R} :
+/-- If `N ≠ ⊥` or `R` is not a field, then for `r ∈ R` the unipotent matrix `[[1, r], [0, 1]]`
+lies in `K(N)` exactly when `r ∈ N`. -/
+theorem upperRightHom_algebraMap_mem_principalLevel_iff {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R)
+    {r : R} :
     upperRightHom (algebraMap R 𝔸ᶠ[R, K] r) ∈ principalLevel K (Fin 2) N ↔ r ∈ N := by
   rw [upperRightHom_mem_principalLevel_iff ((integralAdeles R K).algebraMap_mem r)]
-  exact algebraMap_mem_completedIdeal_iff hN₀
+  exact algebraMap_mem_completedIdeal_iff hN
 
 variable (K ι)
 
@@ -441,6 +503,16 @@ theorem isOpen_level1 {N : Ideal R} (hN : N ≠ ⊥) :
 theorem isOpen_level0 {N : Ideal R} (hN : N ≠ ⊥) :
     IsOpen (level0 K N : Set (GL (Fin 2) 𝔸ᶠ[R, K])) :=
   Subgroup.isOpen_mono (level1_le_level0 K N) (isOpen_level1 K hN)
+
+/-- For a family `w` of places with finite range, the matrices of `GL_n(Ô)` that reduce to `1` at
+every `w i` form an open subgroup of `GL_n(𝔸_f)`. -/
+theorem isOpen_map_ker_integralGLResiduePi {σ : Type*} (w : σ → HeightOneSpectrum R)
+    (hw : (Set.range w).Finite) :
+    IsOpen ((integralGLResiduePi K ι w).ker.map (integralGL K ι) : Set (GL ι 𝔸ᶠ[R, K])) := by
+  rw [map_ker_integralGLResiduePi K ι w hw]
+  refine isOpen_principalLevel K ι ?_
+  rw [← Ideal.zero_eq_bot, Finset.prod_ne_zero_iff]
+  exact fun v _ ↦ by simpa [Ideal.zero_eq_bot] using v.ne_bot
 
 variable [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)]
 

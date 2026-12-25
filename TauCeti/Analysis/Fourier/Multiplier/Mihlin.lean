@@ -29,6 +29,8 @@ faces of the cubes, and its derivatives of positive order may also jump across t
 derivatives at regular points has Rademacher `p`-bound `C A` (`TauCeti.RadBound`, tested with
 Steinhaus phases), and `∑ A, C A ≤ B`. Each Rademacher test varies the single dyadic scale `k`
 with `ξ` fixed. The empty set of coordinates gives the symbol itself.
+For `0 < p` the Fourier-symbol condition is automatic: it follows from the order-zero member of a
+Mihlin family, because the regular set is open and has full measure.
 
 This is a piecewise, orbitwise variant of the Mihlin class in the operator-valued Mihlin
 multiplier theorem on UMD spaces of Hytönen, van Neerven, Veraar and Weis (Definition 5.5.9 there).
@@ -59,6 +61,12 @@ vanish at regular points and each dyadic orbit is a single operator.
 * `TauCeti.IsMihlinFamily`: a family of piecewise mixed coordinate derivatives with Rademacher
   bounds on dyadic orbits.
 * `TauCeti.MihlinBound`: the isotropic Mihlin bound of an operator-valued symbol.
+* `TauCeti.isOpen_mihlinRegularSet`, `TauCeti.ae_mem_mihlinRegularSet`: the regular set is open
+  and, in positive dimension, has full measure.
+* `TauCeti.IsMihlinFamily.isFourierSymbol`: for `0 < p`, the order-zero member of a Mihlin family
+  is a Fourier symbol.
+* `TauCeti.MihlinBound.of_isMihlinFamily`: a Mihlin bound from a Mihlin family and continuity on
+  the open Whitney cubes, for `0 < p`.
 * `TauCeti.MihlinBound.add`, `TauCeti.MihlinBound.smul`, `TauCeti.MihlinBound.comp`: closure
   under sums, complex multiples and pointwise composition.
 * `TauCeti.IsMihlinFamily.comp`: the mixed-derivative Leibniz family for operator composition.
@@ -100,6 +108,16 @@ theorem mem_mihlinRegularSet {cuts : ℤ → (ι → Fin 4) → ι → Finset �
         ∀ i, ξ i ∉ cuts k s i :=
   Iff.rfl
 
+/-- The points of an open Whitney cube with no coordinate on a cut of the cube are regular. -/
+theorem toLp_mem_mihlinRegularSet {cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ}
+    {k : ℤ} {s : ι → Fin 4} (hs : s ∈ dyadicWhitneyShapes) {x : ι → ℝ}
+    (hx : x ∈ univ.pi fun i ↦ Ioo ((dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
+      ((dyadicWhitneyPosition s i + 1) * 2 ^ k) \ (cuts k s i : Set ℝ)) :
+    WithLp.toLp 2 x ∈ mihlinRegularSet cuts :=
+  mem_mihlinRegularSet.2 ⟨k, s, hs, by
+    rw [interior_dyadicCube]
+    exact fun i hi ↦ (hx i hi).1, fun i ↦ by simpa using (hx i (mem_univ i)).2⟩
+
 /-- More cuts leave fewer regular points. -/
 theorem mihlinRegularSet_anti : Antitone (mihlinRegularSet (ι := ι)) := by
   rintro cuts cuts' h ξ ⟨k, s, hs, hξ, hcut⟩
@@ -118,6 +136,51 @@ theorem ne_zero_of_mem_mihlinRegularSet {cuts : ℤ → (ι → Fin 4) → ι �
   obtain ⟨i, -⟩ := mem_dyadicWhitneyShapes.mp hs
   intro hzero
   exact apply_ne_zero_of_mem_mihlinRegularSet hξ i (by simp [hzero])
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The points of one open Whitney cube none of whose coordinates is a cut of that cube form an
+open set. -/
+theorem isOpen_setOf_mem_interior_and_forall_notMem [Finite ι] (k : ℤ) (s : ι → Fin 4)
+    (cuts : ι → Finset ℝ) :
+    IsOpen {ξ : EuclideanSpace ℝ ι |
+      WithLp.ofLp ξ ∈ interior (dyadicCube k (dyadicWhitneyPosition s)) ∧ ∀ i, ξ i ∉ cuts i} := by
+  simp only [ofPred_and, ofPred_forall]
+  exact (isOpen_interior.preimage (PiLp.continuous_ofLp 2 _)).inter
+    (isOpen_iInter_of_finite fun i ↦ (cuts i).finite_toSet.isClosed.isOpen_compl.preimage
+      (f := fun ξ : EuclideanSpace ℝ ι ↦ ξ i) (PiLp.continuous_apply 2 _ i))
+
+/-- The regular set is open. -/
+theorem isOpen_mihlinRegularSet (cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ) :
+    IsOpen (mihlinRegularSet cuts) := by
+  rw [isOpen_iff_mem_nhds]
+  rintro ξ ⟨k, s, hs, hξ, hcut⟩
+  exact mem_of_superset ((isOpen_setOf_mem_interior_and_forall_notMem k s (cuts k s)).mem_nhds
+    ⟨hξ, hcut⟩) fun η hη ↦ ⟨k, s, hs, hη⟩
+
+/-- In positive dimension almost every frequency is regular: the faces of the Whitney cubes and
+the cuts lie on countably many coordinate hyperplanes. -/
+theorem ae_mem_mihlinRegularSet [Nonempty ι] (cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ) :
+    ∀ᵐ ξ : EuclideanSpace ℝ ι, ξ ∈ mihlinRegularSet cuts := by
+  have hgood : ∀ᵐ x : ι → ℝ, (∀ i (k n : ℤ), x i ≠ (n : ℝ) * 2 ^ k) ∧
+      ∀ k s i (c : cuts k s i), x i ≠ c := by
+    simp only [volume_pi]
+    exact (ae_all_iff.2 fun i ↦ ae_all_iff.2 fun k ↦ ae_all_iff.2 fun n ↦
+      Measure.ae_eval_ne _ i _).and (ae_all_iff.2 fun k ↦ ae_all_iff.2 fun s ↦
+        ae_all_iff.2 fun i ↦ ae_all_iff.2 fun c ↦ Measure.ae_eval_ne _ i _)
+  filter_upwards [(PiLp.volume_preserving_ofLp ι).quasiMeasurePreserving.ae hgood]
+    with ξ ⟨hdy, hcut⟩
+  obtain ⟨i₀⟩ := ‹Nonempty ι›
+  have hξ : WithLp.ofLp ξ ≠ 0 := fun h ↦ hdy i₀ 0 0 (by simp [h])
+  obtain ⟨⟨k, s⟩, ⟨hs, hmem⟩, -⟩ := existsUnique_mem_dyadicCube_whitneyPosition_nonzero hξ
+  refine ⟨k, s, hs, ?_, fun i hi ↦ hcut k s i ⟨_, hi⟩ rfl⟩
+  rw [interior_dyadicCube]
+  intro i _
+  obtain ⟨hl, hr⟩ := (mem_dyadicCube_whitneyPosition.mp hmem) i
+  have hne := hdy i k (dyadicWhitneyPosition s i)
+  simp only [dyadicWhitneyPosition_apply, Int.cast_sub, Int.cast_natCast, Int.cast_ofNat] at hne ⊢
+  constructor
+  · exact lt_of_le_of_ne (by linarith) (Ne.symm hne)
+  · linarith
 
 /-! ### Mihlin families -/
 
@@ -144,6 +207,28 @@ namespace IsMihlinFamily
 
 variable {p : ℝ} {cuts cuts' : ℤ → (ι → Fin 4) → ι → Finset ℝ}
   {D E : Finset ι → EuclideanSpace ℝ ι → X →L[ℂ] Y} {C C' : Finset ι → ℝ≥0}
+
+/-- On a dyadic orbit based at a point of supremum norm at least one, replacing the norm
+weight by the scale to the derivative order preserves the Rademacher bound. The scale index
+map may repeat or omit scales. -/
+theorem radBound_dilate {κ : Type*} (hp : 1 ≤ p) (hD : IsMihlinFamily p cuts D C)
+    (A : Finset ι) {ξ : EuclideanSpace ℝ ι} (hξ : 1 ≤ ‖WithLp.ofLp ξ‖) {k : κ → ℤ}
+    (hreg : ∀ j, (2 : ℝ) ^ k j • ξ ∈ mihlinRegularSet cuts) :
+    RadBound p (range fun j ↦ ((2 : ℝ) ^ k j) ^ A.card • D A ((2 : ℝ) ^ k j • ξ))
+      (C A) := by
+  have hn : ‖WithLp.ofLp ξ‖ ≠ 0 := by linarith
+  have hc : ((‖WithLp.ofLp ξ‖⁻¹ ^ A.card : ℝ) : ℂ) ∈ Metric.closedBall 0 1 := by
+    simp only [Metric.mem_closedBall, dist_zero_right, Complex.norm_real,
+      Real.norm_of_nonneg (by positivity : 0 ≤ ‖WithLp.ofLp ξ‖⁻¹ ^ A.card)]
+    exact pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ hξ)
+  refine ((hD.radBound A ξ).closedBall_smul hp).mono ?_ le_rfl
+  rintro _ ⟨j, rfl⟩
+  refine mem_smul.mpr ⟨_, hc, _, ⟨k j, hreg j, rfl⟩, ?_⟩
+  have hw : ‖WithLp.ofLp ((2 : ℝ) ^ k j • ξ)‖ = (2 : ℝ) ^ k j * ‖WithLp.ofLp ξ‖ := by
+    simp [norm_smul, Real.norm_of_nonneg (zpow_pos two_pos (k j)).le]
+  rw [hw, Complex.coe_smul, smul_smul]
+  congr 1
+  rw [mul_pow, mul_left_comm, ← mul_pow, inv_mul_cancel₀ hn, one_pow, mul_one]
 
 /-- A Mihlin family stays one for finer cuts and larger bounds. -/
 theorem mono (h : IsMihlinFamily p cuts D C) (hcuts : cuts ≤ cuts') (hC : C ≤ C') :
@@ -225,6 +310,38 @@ theorem smul (hm : MihlinBound p m B) (c : ℂ) : MihlinBound p (c • m) (‖c�
     mul_le_mul_of_nonneg_left hC zero_le
 
 end MihlinBound
+
+/-- The order-zero member of a Mihlin family is a Fourier symbol, for `0 < p`. -/
+theorem IsMihlinFamily.isFourierSymbol {p : ℝ} {cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ}
+    {D : Finset ι → EuclideanSpace ℝ ι → X →L[ℂ] Y} {C : Finset ι → ℝ≥0} (hp : 0 < p)
+    (hD : IsMihlinFamily p cuts D C) : IsFourierSymbol volume (D ∅) := by
+  -- In dimension zero the frequency space is a point. In positive dimension `D ∅` is bounded by
+  -- the order-zero Rademacher bound and continuous on the regular set, which is open and has
+  -- full measure.
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · have h0 (ξ : EuclideanSpace ℝ ι) : ξ = 0 := by
+      ext i
+      exact isEmptyElim i
+    rw [show D ∅ = fun _ ↦ D ∅ 0 from funext fun ξ ↦ by rw [h0 ξ]]
+    exact (D ∅ 0).isFourierSymbol_const volume
+  have hR := ae_mem_mihlinRegularSet (ι := ι) cuts
+  refine isFourierSymbol_iff.mpr ⟨⟨C ∅, hR.mono fun ξ hξ ↦
+    (hD.radBound ∅ ξ).norm_le hp ⟨0, by simpa using hξ, by simp⟩⟩, fun x ↦ ?_⟩
+  rw [← Measure.restrict_eq_self_of_ae_mem hR]
+  exact ((hD.continuousOn ∅).clm_apply continuousOn_const).aestronglyMeasurable
+    (isOpen_mihlinRegularSet cuts).measurableSet
+
+/-- For `0 < p`, a symbol continuous on each open Whitney cube which is the order-zero member of a
+Mihlin family has the Mihlin bound given by the sum of the Rademacher bounds of the family; the
+Fourier symbol condition is automatic (`TauCeti.IsMihlinFamily.isFourierSymbol`). -/
+theorem MihlinBound.of_isMihlinFamily {p : ℝ}
+    {cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ} {D : Finset ι → EuclideanSpace ℝ ι → X →L[ℂ] Y}
+    {C : Finset ι → ℝ≥0} {m : EuclideanSpace ℝ ι → X →L[ℂ] Y} {B : ℝ≥0} (hp : 0 < p)
+    (hm : ∀ k, ∀ s ∈ dyadicWhitneyShapes,
+      ContinuousOn m (WithLp.ofLp ⁻¹' interior (dyadicCube k (dyadicWhitneyPosition s))))
+    (hD : IsMihlinFamily p cuts D C) (hDm : D ∅ = m) (hC : ∑ A, C A ≤ B) :
+    MihlinBound p m B :=
+  ⟨hDm ▸ hD.isFourierSymbol hp, hm, cuts, D, C, hDm, hC, hD⟩
 
 /-! ### Pointwise operator composition -/
 
@@ -337,6 +454,20 @@ theorem MihlinBound.comp {m : EuclideanSpace ℝ ι → X →L[ℂ] Y}
       · intro _ _ _
         exact zero_le
     _ ≤ B₂ * B₁ := mul_le_mul' hK hC
+
+/-- Multiplication by the `a`-th power of a scalar symbol of Mihlin bound `K` multiplies
+an operator-valued Mihlin bound `B` by at most `K ^ a`. The scalar symbol acts on the output
+fibre, so no relation between the input and output spaces is required. -/
+theorem MihlinBound.pow_smul {m : EuclideanSpace ℝ ι → X →L[ℂ] Y}
+    {q : EuclideanSpace ℝ ι → ℂ} {B K : ℝ≥0} (hp : 1 ≤ p)
+    (hm : MihlinBound p m B)
+    (hq : MihlinBound p (fun ξ ↦ q ξ • ContinuousLinearMap.id ℂ Y) K) (a : ℕ) :
+    MihlinBound p (fun ξ ↦ q ξ ^ a • m ξ) (K ^ a * B) := by
+  induction a with
+  | zero => simpa only [pow_zero, one_smul, one_mul] using hm
+  | succ a ih =>
+    simpa only [ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp,
+      smul_smul, pow_succ', mul_assoc] using hq.comp hp ih
 
 end Composition
 

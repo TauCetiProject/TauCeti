@@ -318,6 +318,15 @@ theorem isLevelConsistent_iff_levelPathProduct_eq_one (k : ℕ) :
       (ν := fun j : D.active k => h.realCharacter (D.wall j).normal)
       (hcomm := D.commute_projection_of_affineSpan_eq k))
 
+/-- Every directed diagram is consistent at order zero, where the truncated group is trivial
+because every degree is positive. -/
+@[simp]
+theorem isLevelConsistent_zero : D.IsLevelConsistent 0 := fun _ _ _ _ =>
+  -- The tower object at order zero is the BCH group of the trivial truncation
+  -- (`PositiveDegrees.bchTower_obj`), so its logarithm is injective into a subsingleton.
+  (BCHGroup.log (L := d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) 0)).injective
+    (Subsingleton.elim _ _)
+
 /-- A directed diagram is consistent if it is consistent at every order. -/
 def IsConsistent : Prop := ∀ k, D.IsLevelConsistent k
 
@@ -438,6 +447,45 @@ theorem LevelTransportEquiv.trans {κ μ : Type*} {k : ℕ}
   have hright := (E.levelTransportEquiv_iff F k).mp hEF r ((qa.reverse.comp q).comp qb) hFa hFb
   simpa only [levelPathProduct_comp, levelPathProduct_reverse, hpa, hpb, hqa, hqb,
     inv_one, mul_one, one_mul] using hleft.trans hright
+
+section MapPathComparison
+
+variable {Γ' Λ' V' L' : Type*} [AddCommGroup Γ'] [DecidableEq Γ'] [AddCommGroup Λ']
+  [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
+  [NormedAddCommGroup V'] [NormedSpace ℝ V']
+  {ρ' : Γ' →+ Λ'} {ℳ : Γ' → Submodule R L'} {d' : PositiveDegrees Γ'}
+  [GradedLieAlgebra ℳ] [IsPositiveGrading d' ℳ]
+  {i' : Λ' →+ V'} {h' : Toric.IsIntegralLattice i'} {H' : DirectedWallSpaces ρ' ℳ}
+
+/-- Two consistent targets have equal transport if simultaneous shifts of matched endpoints
+into the images of two path maps preserve the products, and the mapped products agree. -/
+theorem levelTransportEquiv_of_mapPath {D : DirectedDiagram (d := d) h H ι}
+    {κ : Type*} {F : DirectedDiagram (d := d) h H κ} {a k : ℕ}
+    {D' : DirectedDiagram (d := d') h' H' ι} {F' : DirectedDiagram (d := d') h' H' κ}
+    (P : WallComplement (D.levelSupport a) ⥤q WallComplement (D'.levelSupport k))
+    (Q : WallComplement (F.levelSupport a) ⥤q WallComplement (F'.levelSupport k))
+    (hD : D'.IsLevelConsistent k) (hF : F'.IsLevelConsistent k)
+    (shift : ∀ (x : WallComplement (D'.levelSupport k)) (x' : WallComplement (F'.levelSupport k)),
+      x.val = x'.val → ∃ (u : WallComplement (D.levelSupport a))
+        (v : WallComplement (F.levelSupport a)) (p : AdmissiblePLPath x (P.obj u))
+        (q : AdmissiblePLPath x' (Q.obj v)), u.val = v.val ∧ D'.levelPathProduct k p = 1 ∧
+          F'.levelPathProduct k q = 1)
+    (agree : ∀ ⦃u v : WallComplement (D.levelSupport a)⦄
+      ⦃u' v' : WallComplement (F.levelSupport a)⦄ (p : AdmissiblePLPath u v)
+      (q : AdmissiblePLPath u' v'), u.val = u'.val → v.val = v'.val →
+        D'.levelPathProduct k (P.mapPath p) = F'.levelPathProduct k (Q.mapPath q)) :
+    D'.LevelTransportEquiv F' k := by
+  refine (D'.levelTransportEquiv_iff F' k).mpr fun x y x' y' p q hx hy => ?_
+  obtain ⟨ux, vx, px, qx, huvx, hpx, hqx⟩ := shift x x' hx
+  obtain ⟨uy, vy, py, qy, huvy, hpy, hqy⟩ := shift y y' hy
+  obtain ⟨rD⟩ := D.exists_levelPath a ux uy
+  obtain ⟨rF⟩ := F.exists_levelPath a vx vy
+  have h1 := hD.levelPathProduct_eq ((px.reverse.comp p).comp py) (P.mapPath rD)
+  have h2 := hF.levelPathProduct_eq ((qx.reverse.comp q).comp qy) (Q.mapPath rF)
+  simpa only [levelPathProduct_comp, levelPathProduct_reverse, hpx, hpy, hqx, hqy,
+    inv_one, mul_one, one_mul] using h1.trans ((agree rD rF huvx huvy).trans h2.symm)
+
+end MapPathComparison
 
 /-- Transport equivalence is transitive at every cutoff. -/
 theorem TransportEquiv.trans {κ μ : Type*}

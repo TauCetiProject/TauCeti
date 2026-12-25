@@ -128,6 +128,12 @@ theorem coe_finRotate_pow {n : ℕ} (k : ℕ) (c : Fin n) :
     rw [pow_succ', Equiv.Perm.mul_apply, finRotate_apply, val_add, ih, val_one',
       ← Nat.add_mod, ← add_assoc]
 
+/-- The `n`-th power of the cyclic permutation `finRotate n` is the identity. -/
+@[simp]
+theorem finRotate_pow_self (n : ℕ) : finRotate n ^ n = 1 :=
+  Equiv.ext fun c ↦ Fin.ext <| by
+    rw [coe_finRotate_pow, Nat.add_mod_right, Nat.mod_eq_of_lt c.isLt, Equiv.Perm.one_apply]
+
 /-- Iterating the cyclic rotation `finRotate n` `k` times adds `k` modulo `n`. -/
 theorem iterate_finRotate_apply {n : ℕ} (k : ℕ) (c : Fin n) :
     (finRotate n)^[k] c = ⟨(c + k) % n, Nat.mod_lt _ c.pos⟩ :=

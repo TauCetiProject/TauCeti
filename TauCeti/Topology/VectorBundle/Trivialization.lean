@@ -92,7 +92,9 @@ coordinate change from the first, is the fibrewise inverse of the first
 is convergence of base points and of fibre coordinates in any linear trivialization over the limit
 point (`Bundle.Trivialization.tendsto_mk_nhds_mk_iff`). Over the base set, pulling continuous
 linear maps on the model fibre back to a fibre through a linear trivialization is injective
-(`Bundle.Trivialization.injective_comp_continuousLinearMapAt`), and a linear map between the
+(`Bundle.Trivialization.injective_comp_continuousLinearMapAt`), composing with a linear
+trivialization preserves and reflects invertibility of linear maps into the fibre
+(`Bundle.Trivialization.isInvertible_continuousLinearMapAt_comp_iff`), and a linear map between the
 fibres of two vector bundles is determined by its readings in linear trivializations of both
 (`Bundle.Trivialization.linearMap_ext`); endomorphisms of a fibre that commute still commute
 when read in such a trivialization
@@ -147,6 +149,11 @@ trivialization over the whole base (`TauCeti.VectorBundle.sectionTrivialization`
 `(b, c) ↦ c • s b`. Conversely, a linear trivialization `e` over the whole base of a bundle with
 nontrivial model fibre gives the nowhere-vanishing continuous section `b ↦ e.symm b v₀` for any
 nonzero `v₀` (`Bundle.Trivialization.exists_continuous_forall_ne_zero_of_baseSet_eq_univ`).
+Over its base set, any linear trivialization gives in the same way a section which is continuous
+and nonzero at each point
+(`Bundle.Trivialization.exists_forall_mem_baseSet_continuousAt_and_ne_zero`), so a vector bundle
+with nontrivial model fibre has a section which is continuous and nonzero near any given point
+(`VectorBundle.exists_eventually_continuousAt_and_ne_zero`).
 So a vector bundle with model fibre `𝕜` has a linear trivialization over the whole base exactly
 when it has a continuous section that vanishes nowhere
 (`TauCeti.VectorBundle.exists_trivialization_baseSet_eq_univ_iff_exists_continuous_forall_ne_zero`).
@@ -292,6 +299,17 @@ theorem exists_continuous_forall_ne_zero_of_baseSet_eq_univ [Nontrivial F]
     (continuous_id.prodMk continuous_const) fun b ↦ ⟨hb b, Set.mem_univ _⟩,
     fun b ↦ (e.symm_apply_ne_zero_iff R (hb b)).2 hv₀⟩
 
+include R in
+/-- A linear trivialization gives a section which is continuous and nonzero at every point of its
+base set, as soon as the model fibre is nontrivial: `b ↦ e.symm b v₀` for a fixed nonzero `v₀`. -/
+theorem exists_forall_mem_baseSet_continuousAt_and_ne_zero [Nontrivial F] :
+    ∃ s : ∀ b, E b, ∀ b ∈ e.baseSet,
+      ContinuousAt (fun b ↦ TotalSpace.mk' F b (s b)) b ∧ s b ≠ 0 := by
+  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : F)
+  exact ⟨fun b ↦ e.symm b v₀, fun b hb ↦
+    ⟨(e.continuousAt_mk_symm hb v₀).comp (f := fun b ↦ (b, v₀)) (by fun_prop),
+      (e.symm_apply_ne_zero_iff R hb).2 hv₀⟩⟩
+
 variable {R} in
 /-- Over its base set, a linear trivialization commutes with scalar multiplication in the fibre. -/
 theorem snd_apply_mk_smul {b : B} (hb : b ∈ e.baseSet) (c : R) (v : E b) :
@@ -421,6 +439,14 @@ theorem injective_comp_continuousLinearMapAt {G : Type*} [NormedAddCommGroup G] 
   intro c c' h
   ext v
   simpa [e.continuousLinearMapAt_symmL hb] using DFunLike.congr_fun h (e.symmL 𝕜 b v)
+
+variable {𝕜} in
+/-- Over the base set of a linear trivialization `e`, composing a continuous linear map into the
+fibre over `b` with the fibre coordinate of `e` preserves and reflects invertibility. -/
+theorem isInvertible_continuousLinearMapAt_comp_iff {G : Type*} [TopologicalSpace G]
+    [AddCommMonoid G] [Module 𝕜 G] {b : B} (hb : b ∈ e.baseSet) {A : G →L[𝕜] E b} :
+    ((e.continuousLinearMapAt 𝕜 b).comp A).IsInvertible ↔ A.IsInvertible := by
+  rw [← e.coe_continuousLinearEquivAt_eq' hb, ContinuousLinearMap.isInvertible_equiv_comp]
 
 /-- **Linear maps between fibres are determined in frames.** For linear trivializations `e` of `E`
 and `e'` of `E'` whose base sets contain `b`, two linear maps `E_b → E'_b` are equal when they
@@ -998,6 +1024,19 @@ theorem exists_ne_zero_of_span_range_eq_top [Nontrivial F] {x : M} {ι : Type*}
   have : Nontrivial (V x) := (continuousLinearEquivAt 𝕜 F V x).toEquiv.nontrivial
   by_contra! hall
   exact top_ne_bot (hspan.symm.trans (Submodule.span_eq_bot.mpr (forall_mem_range.mpr hall)))
+
+variable (𝕜) in
+include 𝕜 in
+/-- A vector bundle with nontrivial model fibre has a section which is continuous and nonzero near
+any given point: the inverse of the trivialization at that point applied to a fixed nonzero vector
+(`Bundle.Trivialization.exists_forall_mem_baseSet_continuousAt_and_ne_zero`). -/
+theorem exists_eventually_continuousAt_and_ne_zero [Nontrivial F] (x₀ : M) :
+    ∃ s : ∀ x, V x, ∀ᶠ x in 𝓝 x₀,
+      ContinuousAt (fun x ↦ TotalSpace.mk' F x (s x)) x ∧ s x ≠ 0 := by
+  obtain ⟨s, hs⟩ :=
+    (trivializationAt F V x₀).exists_forall_mem_baseSet_continuousAt_and_ne_zero 𝕜
+  exact ⟨s, Filter.eventually_of_mem ((trivializationAt F V x₀).open_baseSet.mem_nhds
+    (FiberBundle.mem_baseSet_trivializationAt' x₀)) hs⟩
 
 end VectorBundle
 

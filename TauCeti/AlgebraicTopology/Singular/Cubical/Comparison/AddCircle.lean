@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Cubical
 public import TauCeti.AlgebraicTopology.Singular.AddCircle
+import TauCeti.Topology.Homotopy.GenLoop.Homeomorph
 
 /-!
 # The cubical class of the circuit of `ℝ / pℤ`

@@ -22,7 +22,8 @@ degree `p` to degree `s` implies injectivity from `p` to every `q` with `p ≤ q
 For complementary degrees `q` and `r - q` with `2 * q ≤ r`, `coe_powMul_lefschetz`
 gives the exponent `r - 2 * q`. Below the middle degree,
 `powMul_succ_injective_of_powMul_injective` gives injectivity of multiplication by `ℓ`
-from injectivity of the map to the complementary degree.
+from injectivity of the map to the complementary degree, and `powMul_injective_of_le_min`
+gives injectivity from degree `i` to every degree `n ≤ r` with `i ≤ min n (r - n)`.
 
 Suppose the scalars form a division ring and left multiplication commutes with scalars.
 Assume the power map from degree `a` to degree `b` is injective.
@@ -112,6 +113,18 @@ theorem powMul_succ_injective_of_powMul_injective {r : ℕ} (hq : 2 * q < r)
     (hl : Injective (powMul ℓ q (r - q) (by omega))) :
     Injective (powMul ℓ q (q + 1) (Nat.le_succ q)) :=
   powMul_injective_of_powMul_injective (Nat.le_succ q) (by omega) hl
+
+/-- Multiplication by `ℓ ^ (n - i)` from degree `i` to degree `n ≤ r` is injective for
+`i ≤ min n (r - n)` whenever, for `i < n`, the power map from degree `i` to the complementary
+degree `r - i` is injective. -/
+theorem powMul_injective_of_le_min {r n i : ℕ} (hn : n ≤ r) (hi : i ≤ min n (r - n))
+    (hl : i < n → Injective (powMul ℓ i (r - i) (by omega))) :
+    Injective (powMul ℓ i n (by omega)) := by
+  obtain ⟨hin, hir⟩ := le_min_iff.mp hi
+  rcases hin.lt_or_eq with hin | rfl
+  · exact powMul_injective_of_powMul_injective (s := r - i) hin.le (by omega) (hl hin)
+  · rw [powMul_refl]
+    exact injective_id
 
 end Semiring
 

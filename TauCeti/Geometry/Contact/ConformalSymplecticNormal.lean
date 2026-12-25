@@ -180,6 +180,27 @@ theorem map_subtype_orthogonalBilin_eq_leviOrthogonal :
       (distributionLeviForm D (f y))).map (D (f y)).subtype = leviOrthogonal J D f y :=
   (rfl)
 
+/-- The underlying tangent vector of a vector of the orthogonal, inside `D_(f y)`, of the tangent
+image for the Levi form lies in the Levi orthogonal. -/
+@[simp]
+theorem coe_mem_leviOrthogonal
+    (u : ((LinearMap.range (mfderiv J I f y).toLinearMap).comap (D (f y)).subtype).orthogonalBilin
+      (distributionLeviForm D (f y))) :
+    ((u : D (f y)) : TangentSpace I (f y)) ∈ leviOrthogonal J D f y :=
+  ⟨u, u.property, rfl⟩
+
+/-- A vector of `D_(f y)` lies in the orthogonal, inside `D_(f y)`, of the tangent image for the
+Levi form exactly when its underlying tangent vector lies in the Levi orthogonal. -/
+theorem mk_mem_orthogonalBilin_iff {v : TangentSpace I (f y)} (h : v ∈ D (f y)) :
+    (⟨v, h⟩ : D (f y)) ∈
+        ((LinearMap.range (mfderiv J I f y).toLinearMap).comap (D (f y)).subtype).orthogonalBilin
+          (distributionLeviForm D (f y)) ↔
+      v ∈ leviOrthogonal J D f y := by
+  rw [← map_subtype_orthogonalBilin_eq_leviOrthogonal, Submodule.mem_map]
+  refine ⟨fun hv ↦ ⟨_, hv, rfl⟩, ?_⟩
+  rintro ⟨u, hu, rfl⟩
+  exact hu
+
 /-- A vector lies in the Levi orthogonal of the tangent image exactly when it lies in `D` and the
 Levi form pairs every tangent image vector in `D` with it to zero. -/
 theorem mem_leviOrthogonal_iff {v : TangentSpace I (f y)} :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.ChromaticPolynomial.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Contract
 import TauCeti.Combinatorics.SimpleGraph.Coloring.DeletionContraction
@@ -24,6 +25,9 @@ deletion–contraction, `P_{C_{m+1}} = X (X - 1) ^ m - P_{C_m}`, and induction f
 
 * `TauCeti.cycleGraphIsoContract`: `C_m` is isomorphic to the contraction of the edge `{0, m}`
   of `C_{m+1}`, by `i ↦ i`.
+* `TauCeti.cycleGraphColoringEquiv`: for `m ≠ 1`, the proper colourings of `C_m` are the words
+  `w : Fin m → α` in which every letter differs from the next one, the last letter being followed
+  by the first.
 * `SimpleGraph.chromaticPolynomial_cycleGraph`: for `n ≥ 2`, the cycle graph `C_n` has chromatic
   polynomial `(X - 1) ^ n + (-1) ^ n (X - 1)`. For `n = 0, 1` the formula fails: there `C_n` has
   chromatic polynomial `1` and `X`.
@@ -74,6 +78,38 @@ in `Fin m`. -/
 theorem cycleGraphIsoContract_symm_apply (m : ℕ) (x : {x : Fin (m + 1) // x ≠ Fin.last m}) :
     (cycleGraphIsoContract m).symm x = x.val.castPred x.property :=
   finSuccAboveEquiv_symm_apply_last x
+
+/-- For `m ≠ 1`, the proper colourings of the cycle graph `C_m` with colours in `α` are the words
+`w : Fin m → α` in which every letter differs from the next one, `w i ≠ w (finRotate m i)`, the
+last letter being followed by the first. For `m = 1` this fails: `C_1` has no edges, while no word
+of length one has the property. -/
+def cycleGraphColoringEquiv (α : Type*) {m : ℕ} (hm : m ≠ 1) :
+    (cycleGraph m).Coloring α ≃ {w : Fin m → α // ∀ i, w i ≠ w (finRotate m i)} where
+  toFun C := ⟨C, fun i ↦ C.valid <| by
+    obtain _ | _ | n := m
+    · exact i.elim0
+    · exact absurd rfl hm
+    · simp [cycleGraph_adj]⟩
+  invFun w := Coloring.mk w.val fun {u v} h ↦ by
+    have := u.neZero
+    rcases eq_add_one_or_eq_add_one_of_cycleGraph_adj h with rfl | rfl
+    · simpa using w.property u
+    · simpa using (w.property v).symm
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The word of a colouring under `cycleGraphColoringEquiv` is the colouring itself. -/
+@[simp]
+theorem coe_cycleGraphColoringEquiv_apply (α : Type*) {m : ℕ} (hm : m ≠ 1)
+    (C : (cycleGraph m).Coloring α) : (cycleGraphColoringEquiv α hm C : Fin m → α) = C :=
+  (rfl)
+
+/-- The colouring of a word under `(cycleGraphColoringEquiv α hm).symm` is the word itself. -/
+@[simp]
+theorem coe_cycleGraphColoringEquiv_symm_apply (α : Type*) {m : ℕ} (hm : m ≠ 1)
+    (w : {w : Fin m → α // ∀ i, w i ≠ w (finRotate m i)}) :
+    ⇑((cycleGraphColoringEquiv α hm).symm w) = w.val :=
+  (rfl)
 
 end TauCeti
 

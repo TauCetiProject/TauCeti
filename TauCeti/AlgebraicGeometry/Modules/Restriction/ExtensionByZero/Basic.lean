@@ -23,7 +23,9 @@ adjoint of restriction. Its adjunction unit is invertible, so extending a module
 zero and then restricting to `U` recovers that module sheaf.
 At a point outside `U`, the stalk of an extension by zero is trivial
 (`Scheme.Modules.subsingleton_stalk_extendByZero`), while at a point of `U` the counit is
-invertible on stalks; hence the counit is a monomorphism.
+invertible on stalks; hence the counit is a monomorphism. A morphism out of `M` kills the counit
+`j_! (M|_U) ⟶ M` exactly when its restriction to `U` vanishes
+(`Scheme.Modules.extendByZeroAdjunction_counit_app_comp_eq_zero_iff`).
 
 For nested opens `U ≤ V`, `Scheme.Modules.restrictExtendByZeroMap` compares the extensions by
 zero of the restrictions to `U` and to `V`. It is compatible with the counits and with
@@ -141,6 +143,18 @@ lemma isIso_restrictFunctor_map_extendByZeroAdjunction_counit_app (h : U ≤ V) 
   have : (extendByZero V).Faithful :=
     (extendByZeroAdjunction V).fullyFaithfulLOfIsIsoUnit.faithful
   exact isIso_restrictFunctor_map_of_le _ h
+
+/-- A morphism `M ⟶ N` kills the extension by zero `j_! (M|_U) ⟶ M` exactly when its restriction
+to `U` vanishes. -/
+theorem extendByZeroAdjunction_counit_app_comp_eq_zero_iff {M N : X.Modules} (f : M ⟶ N) :
+    (extendByZeroAdjunction U).counit.app M ≫ f = 0 ↔ (restrictFunctor U.ι).map f = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have := isIso_restrictFunctor_map_extendByZeroAdjunction_counit_app (le_refl U) M
+    rw [← cancel_epi ((restrictFunctor U.ι).map ((extendByZeroAdjunction U).counit.app M)),
+      ← Functor.map_comp, h, Functor.map_zero, comp_zero]
+  · have hn := (extendByZeroAdjunction U).counit.naturality f
+    rw [Functor.id_map] at hn
+    rw [← hn, Functor.comp_map, h, Functor.map_zero, zero_comp]
 
 /-- At a point of the open, the counit of extension by zero is invertible on stalks. -/
 lemma isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app (M : X.Modules) {x : X}

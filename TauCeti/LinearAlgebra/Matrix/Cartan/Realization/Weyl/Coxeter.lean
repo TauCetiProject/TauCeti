@@ -256,10 +256,7 @@ theorem isRightDescent_weylCoxeterSystem_iff (hdiag : ∀ i, A i i = 2)
   obtain ⟨u, rfl⟩ : ∃ u, e u = w := ⟨e.symm w, e.apply_symm_apply w⟩
   have hdesc : (R.weylCoxeterSystem hdiag hoff hzero).IsRightDescent (e u) i ↔
       (coxeterMatrixOfGeneralizedCartanMatrix A).toCoxeterSystem.IsRightDescent u i := by
-    rw [CoxeterSystem.IsRightDescent, CoxeterSystem.IsRightDescent,
-      CoxeterMatrix.toCoxeterSystem_simple, R.weylCoxeterSystem_simple,
-      ← R.weylCoxeterEquiv_simple hdiag hoff hzero, ← map_mul, weylCoxeterSystem,
-      CoxeterSystem.length_map, CoxeterSystem.length_map]
+    rw [weylCoxeterSystem, CoxeterSystem.isRightDescent_map]
   exact hdesc.trans (R.isRightDescent_toCoxeterSystem_iff hdiag hoff hzero u i)
 
 /-- **Kac's Lemma 3.11 (right-ascent form).** Index `i` is not a right descent of `w` if and only

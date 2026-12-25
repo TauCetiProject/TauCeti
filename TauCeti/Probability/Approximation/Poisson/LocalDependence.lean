@@ -12,7 +12,7 @@ public import TauCeti.Probability.Distributions.PoissonBinomial.Basic
 import Mathlib.Probability.Independence.Integration
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Distributions.Poisson.Basic
-import TauCeti.Probability.Distributions.Poisson.Stein
+import TauCeti.Probability.Distributions.Poisson.Stein.Basic
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
 /-!

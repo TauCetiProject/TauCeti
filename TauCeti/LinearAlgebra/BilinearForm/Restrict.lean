@@ -18,6 +18,11 @@ exactly when no nonzero `x ∈ W` pairs to zero with every `v i`. Linearity redu
 all of `W` to pairing with the spanning family, and reflexivity makes the left-separating
 condition enough.
 
+For submodules `M ≤ S`, `dualMap_inclusion_restrict` computes the restriction to `M` of the
+character of a vector in `M`. If restriction of duals is injective,
+`comap_range_restrict_dualMap_inclusion` identifies the preimage of the restricted pairing
+image with the image of `M` under the pairing on `S`.
+
 ## Main results
 
 * `LinearMap.BilinForm.IsRefl.restrict_span_range_nondegenerate_iff`: for a reflexive `B`, the
@@ -63,5 +68,36 @@ theorem IsRefl.restrict_span_range_nondegenerate_iff {B : LinearMap.BilinForm R 
     refine ⟨hleft, fun y hy ↦ hleft y fun x ↦ ?_⟩
     simp only [restrict_apply, LinearMap.domRestrict_apply] at hy ⊢
     exact hB.eq_zero (hy x)
+
+open Module
+
+section Restriction
+
+/-- Restriction of the character of a vector agrees with the smaller pairing. -/
+@[simp↓] theorem dualMap_inclusion_restrict {R A : Type*} [CommSemiring R] [AddCommMonoid A]
+    [Module R A] (B : LinearMap.BilinForm R A) {M S : Submodule R A} (hMS : M ≤ S) (u : M) :
+    (Submodule.inclusion hMS).dualMap (B.restrict S (Submodule.inclusion hMS u)) =
+      B.restrict M u := by
+  ext v
+  simp only [LinearMap.dualMap_apply, LinearMap.BilinForm.restrict_apply,
+    LinearMap.domRestrict_apply, Submodule.coe_inclusion]
+
+variable {R A : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A]
+  (B : LinearMap.BilinForm R A) {M S : Submodule R A}
+
+/-- If restriction of duals from `S` to `M` is injective, the preimage of the pairing image
+of `M` is the image of `M` under the pairing on `S`. -/
+theorem comap_range_restrict_dualMap_inclusion
+    (hMS : M ≤ S) (hinj : Function.Injective (Submodule.inclusion hMS).dualMap) :
+    (B.restrict M).range.comap (Submodule.inclusion hMS).dualMap =
+      (M.submoduleOf S).map (B.restrict S) := by
+  have hcomp : (Submodule.inclusion hMS).dualMap.comp
+      (LinearMap.comp (B.restrict S) (Submodule.inclusion hMS)) = B.restrict M :=
+    LinearMap.ext fun u ↦ by
+      simpa only [LinearMap.comp_apply] using B.dualMap_inclusion_restrict hMS u
+  rw [← hcomp, LinearMap.range_comp, LinearMap.range_comp, Submodule.range_inclusion,
+    Submodule.comap_map_eq_of_injective hinj, Submodule.submoduleOf]
+
+end Restriction
 
 end LinearMap.BilinForm

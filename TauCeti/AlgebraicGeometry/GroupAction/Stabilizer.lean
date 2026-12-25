@@ -44,6 +44,13 @@ namespace TauCeti.SchemeAction
 
 universe u
 
+/-- Translation by a global group point preserves closed sections. -/
+instance isClosedImmersion_smul_left {S : Scheme.{u}} {G X : Over S}
+    [GrpObj G] [ModObj G X] (x : 𝟙_ (Over S) ⟶ X) [IsClosedImmersion x.left]
+    (g : 𝟙_ (Over S) ⟶ G) : IsClosedImmersion (g • x).left := by
+  have := (inferInstance : IsClosedImmersion (x.left ≫ (translation X g).hom.left))
+  simpa only [← Over.comp_left, comp_translation_hom, toUnit_unit, Category.id_comp] using this
+
 section Fibers
 
 variable {S : Scheme.{u}} (G : Over S) {X : Over S} [MonObj G] [ModObj G X]

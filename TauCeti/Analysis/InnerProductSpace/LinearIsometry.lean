@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -51,7 +52,9 @@ diffeomorphisms.
 * `TauCeti.prodEuclideanIsometry`: a linear isometry of the `L²` product `ℝ × E` onto the Euclidean
   space of dimension `dim E + 1`.
 * `LinearIsometry.orthogonalLeftInverse`: the contractive left inverse obtained by orthogonal
-  projection onto the range, without completeness of the ambient space.
+  projection onto the range, without completeness of the ambient space. Between
+  finite-dimensional spaces it is the adjoint (`LinearIsometry.adjoint_eq_orthogonalLeftInverse`,
+  `LinearIsometry.coe_adjoint_toLinearMap`).
 * `LinearIsometry.prodOrthogonalRangeEquiv`: the continuous linear equivalence
   `E × (range f)ᗮ ≃L[𝕜] F` given by `(u, w) ↦ f u + w`.
 * `LinearIsometry.orthogonalComplementSingletonMap`: the restriction of a linear isometry to a map
@@ -82,6 +85,8 @@ diffeomorphisms.
   orthonormal families is invariant under conjugation by a linear isometry equivalence.
 * `LinearIsometryEquiv.inner_map_left_eq_of_involutive`: an involutive linear isometry equivalence
   is self-adjoint.
+* `Submodule.exists_linearIsometryEquiv_prod_of_finrank_orthogonal_eq_one`: in codimension one,
+  a product isometry reads the signed normal coordinate and the orthogonal projection.
 * `ContDiff.linearIsometryEquiv_symm_apply`: the inverses along a smooth family of linear
   isometries of a finite-dimensional space form a smooth family.
 -/
@@ -182,6 +187,26 @@ theorem norm_orthogonalLeftInverse_apply_le (f : E →ₗᵢ[𝕜] F) (v : F) :
     ‖f.orthogonalLeftInverse v‖ ≤ ‖v‖ := by
   rw [orthogonalLeftInverse_apply, LinearIsometryEquiv.norm_map]
   exact (LinearMap.range f.toLinearMap).norm_orthogonalProjectionOnto_apply_le v
+
+/-- Between finite-dimensional spaces, the adjoint of a linear isometry is its orthogonal left
+inverse: the orthogonal projection onto its range followed by the inverse of the isometry. -/
+theorem adjoint_eq_orthogonalLeftInverse [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
+    (f : E →ₗᵢ[𝕜] F) :
+    LinearMap.adjoint f.toLinearMap = f.orthogonalLeftInverse.toLinearMap := by
+  refine LinearMap.ext fun y ↦ ext_inner_right 𝕜 fun x ↦ ?_
+  rw [LinearMap.adjoint_inner_left, ContinuousLinearMap.coe_coe, orthogonalLeftInverse_apply,
+    ← f.equivRange.inner_map_map, LinearIsometryEquiv.apply_symm_apply,
+    Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right, f.equivRange_apply_coe,
+    f.coe_toLinearMap]
+
+/-- Between finite-dimensional spaces, the adjoint of a linear isometry is the orthogonal
+projection onto its range followed by the inverse of the isometry, as a function. -/
+theorem coe_adjoint_toLinearMap [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
+    (f : E →ₗᵢ[𝕜] F) :
+    ⇑(LinearMap.adjoint f.toLinearMap) =
+      f.equivRange.symm ∘ (LinearMap.range f.toLinearMap).orthogonalProjectionOnto := by
+  rw [f.adjoint_eq_orthogonalLeftInverse, ContinuousLinearMap.coe_coe]
+  exact funext f.orthogonalLeftInverse_apply
 
 /-- A linear isometry `f : E →ₗᵢ[𝕜] F` out of a complete space identifies the product of `E` with
 the orthogonal complement of the range of `f` with `F`, by `(u, w) ↦ f u + w`. -/
@@ -488,6 +513,34 @@ theorem lineOrthogonalIsometry_symm_fst (e : E) (he : ‖e‖ = 1) (x : E) :
   generalize (lineOrthogonalIsometry e he).symm x = z
   obtain ⟨⟨t, y⟩⟩ := z
   rw [lineOrthogonalIsometry_apply, add_comm, inner_add_smul e he, WithLp.toLp_fst]
+
+/-- The second inverse coordinate is orthogonal projection onto the complement of the unit
+direction. -/
+@[simp]
+theorem lineOrthogonalIsometry_symm_snd (e : E) (he : ‖e‖ = 1) (x : E) :
+    ((lineOrthogonalIsometry e he).symm x).snd = (ℝ ∙ e)ᗮ.orthogonalProjectionOnto x := by
+  conv_rhs => rw [← (lineOrthogonalIsometry e he).apply_symm_apply x]
+  generalize (lineOrthogonalIsometry e he).symm x = z
+  obtain ⟨⟨t, y⟩⟩ := z
+  rw [lineOrthogonalIsometry_apply, add_comm, Submodule.orthogonalProjectionOnto_add_smul,
+    WithLp.toLp_snd]
+
+/-- In codimension one, a unit normal and a subspace give an isometric product decomposition.
+The first inverse coordinate is the inner product with the normal, and the second is orthogonal
+projection onto the subspace. -/
+theorem _root_.Submodule.exists_linearIsometryEquiv_prod_of_finrank_orthogonal_eq_one
+    (S : Submodule ℝ E) [S.HasOrthogonalProjection]
+    (hS : Module.finrank ℝ Sᗮ = 1) (ν : Sᗮ) (hν : ‖ν‖ = 1) :
+    ∃ e : WithLp 2 (ℝ × S) ≃ₗᵢ[ℝ] E,
+      ∀ z, (e.symm z).fst = ⟪(ν : E), z⟫ ∧ (e.symm z).snd = S.orthogonalProjectionOnto z := by
+  rw [← Submodule.norm_coe ν] at hν
+  obtain ⟨ν, hνS⟩ := ν
+  have hspan : Sᗮ = ℝ ∙ ν :=
+    eq_span_singleton_of_mem_of_finrank_eq_one hS hνS (norm_ne_zero_iff.mp (by simp [hν]))
+  have h : S = (ℝ ∙ ν)ᗮ := by rw [← hspan, S.orthogonal_orthogonal]
+  subst S
+  exact ⟨lineOrthogonalIsometry ν hν, fun z ↦
+    ⟨lineOrthogonalIsometry_symm_fst ν hν z, lineOrthogonalIsometry_symm_snd ν hν z⟩⟩
 
 /-- A unit vector in dimension `n + 1` admits orthogonal coordinates with Euclidean
 transverse factor and with height along the given vector as the last coordinate. -/
