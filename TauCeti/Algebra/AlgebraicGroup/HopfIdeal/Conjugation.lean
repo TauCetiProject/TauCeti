@@ -503,8 +503,8 @@ theorem mul_mul_inv_mem_conjugate_iff (I : HopfIdeal R H) (g x : WithConv (H →
     HopfAlgebra.pointConjugationBialgEquiv_toAlgHom,
     HopfAlgebra.comp_pointConjugationAlgHom_self] at h
 
-/-- H condition on rational points passes from a closed subgroup to its conjugate when
-conjugation carries the original point condition to the new one. -/
+/-- If conjugation by `g` takes `S` onto `T`, the rational points of `I.conjugate g`
+lie in `T` if and only if those of `I` lie in `S`. -/
 theorem quotientPointsSubgroup_conjugate_subset_iff
     {I : HopfIdeal R H} {S T : Set (WithConv (H →ₐ[R] R))} (g : WithConv (H →ₐ[R] R))
     (hST : ∀ x : WithConv (H →ₐ[R] R), g * x * g⁻¹ ∈ T ↔ x ∈ S) :

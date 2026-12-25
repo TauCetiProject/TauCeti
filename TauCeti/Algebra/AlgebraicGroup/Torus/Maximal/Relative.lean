@@ -58,17 +58,25 @@ theorem isMaximalTorusIn_iff :
   exact ⟨fun h ↦ ⟨h.1.1, h.1.2, fun _ hJ hS ↦ h.2 ⟨hJ, hS⟩⟩,
     fun h ↦ ⟨⟨h.1, h.2.1⟩, fun J hJ ↦ h.2.2 J hJ.1 hJ.2⟩⟩
 
+/-- The quotient defining a relatively maximal torus is a torus. -/
+theorem IsMaximalTorusIn.torus (h : IsMaximalTorusIn H S I) :
+    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I) :=
+  h.1.1
+
+/-- The rational points of a relatively maximal torus satisfy the given condition. -/
 theorem IsMaximalTorusIn.points_subset (h : IsMaximalTorusIn H S I) :
     ↑(quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) ⊆ S :=
   h.1.2
 
+/-- With no restriction on rational points, relative maximality is maximality among
+all tori of the ambient group. -/
 @[simp]
 theorem isMaximalTorusIn_univ_iff :
     IsMaximalTorusIn H Set.univ I ↔ IsMaximalTorus k H.obj I := by
   rw [isMaximalTorus_iff]
   constructor
   · intro h
-    exact ⟨h.1.1, fun J hJ hJI ↦ h.2 ⟨hJ, Set.subset_univ _⟩ hJI⟩
+    exact ⟨h.torus, fun J hJ hJI ↦ h.2 ⟨hJ, Set.subset_univ _⟩ hJI⟩
   · rintro ⟨hI, h⟩
     exact ⟨⟨hI, Set.subset_univ _⟩, fun _ hJ hJI ↦ h _ hJ.1 hJI⟩
 
@@ -77,7 +85,7 @@ if all its rational points satisfy that condition. -/
 theorem IsMaximalTorusIn.mono (h : IsMaximalTorusIn H T I) (hST : S ⊆ T)
     (hS : ↑(quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) ⊆ S) :
     IsMaximalTorusIn H S I :=
-  Minimal.mono h (fun _ hJ ↦ ⟨hJ.1, hJ.2.trans hST⟩) ⟨h.1.1, hS⟩
+  Minimal.mono h (fun _ hJ ↦ ⟨hJ.1, hJ.2.trans hST⟩) ⟨h.torus, hS⟩
 
 /-- An ambient maximal torus is maximal under any point condition it satisfies. -/
 theorem IsMaximalTorus.isMaximalTorusIn (h : IsMaximalTorus k H.obj I)
@@ -90,7 +98,7 @@ theorem IsMaximalTorusIn.conjugate (h : IsMaximalTorusIn H S I) (g : WithConv (H
     (hST : ∀ x : WithConv (H →ₐ[k] k), g * x * g⁻¹ ∈ T ↔ x ∈ S) :
     IsMaximalTorusIn H T (I.conjugate g) := by
   refine ⟨⟨(torusCommHopfAlgProperty k).prop_of_iso
-    (I.quotientConjugationIso (I.conjugate g) g rfl).symm h.1.1,
+    (I.quotientConjugationIso (I.conjugate g) g rfl).symm h.torus,
     (quotientPointsSubgroup_conjugate_subset_iff g hST).mpr h.points_subset⟩, ?_⟩
   intro J hJ hJI
   rw [conjugate_le_iff_le_conjugate_inv]

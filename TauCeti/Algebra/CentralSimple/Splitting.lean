@@ -23,6 +23,7 @@ import Mathlib.Data.Matrix.Composition
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.RingTheory.Finiteness.Descent
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.CentralSimple.Wedderburn
 import TauCeti.Algebra.Central.Quaternion
 
@@ -69,6 +70,8 @@ The dimension calculation `TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix` liv
 * `TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix` and
   `TauCeti.Algebra.IsSplittingField.nonempty_algEquiv_matrix_deg`: the dimension count and the
   identification of the matrix size with the degree, for any algebra admitting a splitting.
+* `TauCeti.Algebra.IsSplittingField.nonempty_algHom_end`: an algebra split by `L` acts
+  `L`-linearly on `L ^ deg K A`.
 * `TauCeti.Algebra.IsSplittingField.deg_dvd_finrank`: the degree of a division algebra
   divides the degree of every field splitting it.
 * `TauCeti.Algebra.isSplittingField_of_isSepClosed`: **a separably closed extension splits
@@ -221,6 +224,15 @@ theorem isSplittingField_iff_deg :
   ⟨IsSplittingField.nonempty_algEquiv_matrix_deg K A L,
     fun h ↦ (isSplittingField_iff K A L).2 ⟨deg K A, h⟩⟩
 
+variable {K A L} in
+/-- If `L` splits `A`, then `A` acts `L`-linearly on the space of column vectors of length
+`deg K A` over `L`: restrict the splitting `L ⊗[K] A ≃ₐ[L] Matrix (Fin n) (Fin n) L` to `A`. -/
+theorem IsSplittingField.nonempty_algHom_end (h : IsSplittingField K A L) :
+    Nonempty (A →ₐ[K] Module.End L (Fin (deg K A) → L)) := by
+  obtain ⟨e⟩ := h.nonempty_algEquiv_matrix_deg
+  exact ⟨(Matrix.toLinAlgEquiv'.toAlgHom.restrictScalars K).comp
+    ((e.toAlgHom.restrictScalars K).comp Algebra.TensorProduct.includeRight)⟩
+
 variable {K L} in
 /-- **The degree of a division algebra divides the degree of every field splitting it.**
 
@@ -234,11 +246,9 @@ theorem IsSplittingField.deg_dvd_finrank {D : Type*} [DivisionRing D] [Algebra K
   -- over `K` along the towers `K → D → V` and `K → L → V` gives `n ^ 2 ∣ finrank K L * n`.
   obtain ⟨e⟩ := h.nonempty_algEquiv_matrix_deg
   let V := Fin (deg K D) → L
-  let f : D →ₐ[K] Module.End L V :=
-    (Matrix.toLinAlgEquiv'.toAlgHom.restrictScalars K).comp
-      ((e.toAlgHom.restrictScalars K).comp Algebra.TensorProduct.includeRight)
+  let f : D →ₐ[K] Module.End L V := h.nonempty_algHom_end.some
   let _ : Module D V := Module.compHom V f.toRingHom
-  have : IsScalarTower K D V := ⟨fun c x v ↦ congrArg (· v) (map_smul f c x)⟩
+  have := f.isScalarTower_compHom (M := V)
   have hdvd := Module.finrank_dvd_finrank_right K D V
   rw [finrank_eq_sq_of_algEquiv_matrix K D L e, ← Module.finrank_mul_finrank K L V,
     Module.finrank_fin_fun, sq, mul_comm (Module.finrank K L)] at hdvd
