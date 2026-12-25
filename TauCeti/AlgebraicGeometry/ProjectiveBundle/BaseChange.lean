@@ -157,10 +157,8 @@ identification. -/
 def pullbackHomTwistingSheafHom (m : ℤ) :
     (Scheme.Modules.pullback (pullbackHom g F)).obj (twistingSheaf Y F.obj m).obj ⟶
       (twistingSheaf X ((QuasicoherentSheaf.pullback g).obj F).obj m).obj :=
-  (Scheme.Modules.pullbackComp (relativeProjPullbackIso g F).hom
-      (relativeProjPullbackHom ((gradedSymmetricAlgebra Y).obj F) g)).inv.app _ ≫
-    (Scheme.Modules.pullback (relativeProjPullbackIso g F).hom).map
-      (relativeProjPullbackTwistingSheafHom ((gradedSymmetricAlgebra Y).obj F) g m) ≫
+  (relativeProjPullbackTwistingSheafHom ((gradedSymmetricAlgebra Y).obj F) g m).pullbackOfEq
+      (pullbackHom_def g F).symm ≫
     (Scheme.Modules.pullbackCongr (relativeProjPullbackIso_hom g F)).hom.app _ ≫
     CommMon.relativeProjTwistingSheafMap
       (A := ((gradedSymmetricAlgebra X).obj ((QuasicoherentSheaf.pullback g).obj F)).obj)
@@ -174,20 +172,16 @@ identification `relativeProjPullbackIso`, followed by the comparison of twisting
 identification; `pullbackHom_def` transports the source. -/
 theorem pullbackHomTwistingSheafHom_def (m : ℤ) :
     pullbackHomTwistingSheafHom g F m =
-      (Scheme.Modules.pullbackCongr (pullbackHom_def g F)).hom.app _ ≫
-      (Scheme.Modules.pullbackComp (relativeProjPullbackIso g F).hom
-          (relativeProjPullbackHom ((gradedSymmetricAlgebra Y).obj F) g)).inv.app _ ≫
-        (Scheme.Modules.pullback (relativeProjPullbackIso g F).hom).map
-          (relativeProjPullbackTwistingSheafHom ((gradedSymmetricAlgebra Y).obj F) g m) ≫
+      (relativeProjPullbackTwistingSheafHom ((gradedSymmetricAlgebra Y).obj F) g m).pullbackOfEq
+          (pullbackHom_def g F).symm ≫
         (Scheme.Modules.pullbackCongr (relativeProjPullbackIso_hom g F)).hom.app _ ≫
         CommMon.relativeProjTwistingSheafMap
           (A := ((gradedSymmetricAlgebra X).obj ((QuasicoherentSheaf.pullback g).obj F)).obj)
           (B := ((GradedQuasicoherentAlgebra.pullback g).obj
             ((gradedSymmetricAlgebra Y).obj F)).obj)
           ((ObjectProperty.ι _).mapIso (pullbackGradedSymmetricAlgebraIso g F)).hom
-          (fun U _ ↦ CommMon.irrelevant_le_map_of_isIso _ U) m := by
-  rw [pullbackHomTwistingSheafHom]
-  exact (Category.id_comp _).symm
+          (fun U _ ↦ CommMon.irrelevant_le_map_of_isIso _ U) m :=
+  (rfl)
 
 /-- The comparison of twisting sheaves along `P(g^* F) ⟶ P(F)` is an isomorphism. -/
 instance isIso_pullbackHomTwistingSheafHom (m : ℤ) :
@@ -202,14 +196,9 @@ instance isIso_pullbackHomTwistingSheafHom (m : ℤ) :
       (fun U _ ↦ CommMon.irrelevant_le_map_of_isIso _ U) m) :=
     CommMon.isIso_relativeProjTwistingSheafMap_of_epi_one _ _ m
       (isGeneratedInDegreeOne_gradedSymmetricAlgebra _)
-  have e₃ : IsIso ((Scheme.Modules.pullback (relativeProjPullbackIso g F).hom).map
-      (relativeProjPullbackTwistingSheafHom ((gradedSymmetricAlgebra Y).obj F) g m)) :=
-    Functor.map_isIso _ _
   rw [pullbackHomTwistingSheafHom_def]
-  exact IsIso.comp_isIso' ((Scheme.Modules.pullbackCongr (pullbackHom_def g F)).app _).isIso_hom
-    (IsIso.comp_isIso' ((Scheme.Modules.pullbackComp _ _).app _).isIso_inv
-      (IsIso.comp_isIso' e₃
-        (IsIso.comp_isIso' ((Scheme.Modules.pullbackCongr _).app _).isIso_hom e₂)))
+  exact IsIso.comp_isIso' (Scheme.Modules.Hom.isIso_pullbackOfEq _ _)
+    (IsIso.comp_isIso' inferInstance e₂)
 
 /-- The canonical isomorphism `pullbackHom g F ^* 𝒪(m) ≅ 𝒪(m)` of the twisting sheaves of `P(F)`
 and `P(g^* F)`. -/
@@ -276,9 +265,8 @@ private theorem relativeProjTwistingSheafMap_app_pullbackSectionsLE (V : X.Affin
 `𝒪(1)`. -/
 private theorem universalQuotient_app_pullbackSectionsLE_comp {U : Y.Opens} {V : X.Opens}
     (hVU : V ≤ g ⁻¹ᵁ U) (s : Γ(F.obj, U)) :
-    ((Scheme.Modules.pullbackComp (projection X _) g).inv.app F.obj ≫
-      (Scheme.Modules.pullback (projection X _)).map
-        (eqToHom (QuasicoherentSheaf.pullback_obj_obj g F).symm) ≫
+    (Scheme.Modules.Hom.pullbackOfEq (h := projection X _) rfl
+        ((QuasicoherentSheaf.pullbackCompιIso g).inv.app F) ≫
       universalQuotient X ((QuasicoherentSheaf.pullback g).obj F).obj).app _
         ((projection X _ ≫ g).pullbackSectionsLE F.obj U _ ((projection X _).preimage_mono hVU) s) =
       (((gradedSymmetricAlgebra X).obj ((QuasicoherentSheaf.pullback g).obj
@@ -286,10 +274,10 @@ private theorem universalQuotient_app_pullbackSectionsLE_comp {U : Y.Opens} {V :
         ((gradedSymmetricAlgebraXOneIso ((QuasicoherentSheaf.pullback g).obj F)).inv.app V
           (Scheme.Modules.Hom.app (eqToHom (QuasicoherentSheaf.pullback_obj_obj g F).symm) V
             (g.pullbackSectionsLE F.obj U V hVU s))) := by
-  rw [← Category.assoc, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
-  refine (congrArg _ (Scheme.Hom.pullbackComp_inv_app_comp_map_app_pullbackSectionsLE g F.obj U
-    (projection X ((QuasicoherentSheaf.pullback g).obj F).obj) V hVU
-    (eqToHom (QuasicoherentSheaf.pullback_obj_obj g F).symm) le_rfl s)).trans ?_
+  rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+    QuasicoherentSheaf.pullbackCompιIso_inv_app]
+  refine (congrArg _ (Scheme.Modules.Hom.pullbackOfEq_app_pullbackSectionsLE rfl _ hVU
+    le_rfl s)).trans ?_
   refine (congrArg _ (Scheme.Hom.pullbackSectionsLE_self _ _ _ _)).trans ?_
   exact universalQuotient_app_pullbackSections X _ V _
 
@@ -327,31 +315,16 @@ theorem pullbackHomTwistingSheafHom_app_pullbackSectionsLE_relativeProjToTwistin
     rw [← Scheme.Hom.comp_preimage, relativeProjPullbackIso_hom_relativeProjToBase]
   -- `pullbackHom g F` is the identification `P(g^* F) ≅ Proj_X (g^* Sym F)` followed by the base
   -- change of relative `Proj`, along which the comparison sends `s / 1` to `g^* s / 1`
-  have hx : (pullbackHom g F).pullbackSectionsLE (twistingSheaf Y F.obj 1).obj
-      (projection Y F.obj ⁻¹ᵁ U) _ (projection_preimage_le_pullbackHom_preimage g F hVU)
+  have hP := ((relativeProjPullbackTwistingSheafHom ((gradedSymmetricAlgebra Y).obj F) g
+      1).pullbackOfEq_app_pullbackSectionsLE (pullbackHom_def g F).symm
+      (U := projection Y F.obj ⁻¹ᵁ U)
+      (relativeProjToBase_preimage_le_relativeProjPullbackHom_preimage _ g hVU) hW
       ((((gradedSymmetricAlgebra Y).obj F).obj.relativeProjToTwistingSheaf Nat.cast_one).app U
-        ((gradedSymmetricAlgebraXOneIso F).inv.app U s)) =
-      ((relativeProjPullbackIso g F).hom ≫
-        relativeProjPullbackHom ((gradedSymmetricAlgebra Y).obj F) g).pullbackSectionsLE
-          (((gradedSymmetricAlgebra Y).obj F).obj.relativeProjTwistingSheaf 1)
-          (projection Y F.obj ⁻¹ᵁ U) _
-          (hW.trans (Scheme.Hom.preimage_mono _
-            (relativeProjToBase_preimage_le_relativeProjPullbackHom_preimage _ g hVU)))
-      ((((gradedSymmetricAlgebra Y).obj F).obj.relativeProjToTwistingSheaf Nat.cast_one).app U
-        ((gradedSymmetricAlgebraXOneIso F).inv.app U s)) :=
-    Scheme.Hom.pullbackSectionsLE_congr _ _ _ _ _ (pullbackHom_def g F) _
-  have hP := (Scheme.Hom.pullbackComp_inv_app_comp_map_app_pullbackSectionsLE
-    (relativeProjPullbackHom ((gradedSymmetricAlgebra Y).obj F) g)
-    (((gradedSymmetricAlgebra Y).obj F).obj.relativeProjTwistingSheaf 1)
-    (projection Y F.obj ⁻¹ᵁ U) (relativeProjPullbackIso g F).hom _
-    (relativeProjToBase_preimage_le_relativeProjPullbackHom_preimage _ g hVU)
-    (relativeProjPullbackTwistingSheafHom ((gradedSymmetricAlgebra Y).obj F) g 1) hW
-    ((((gradedSymmetricAlgebra Y).obj F).obj.relativeProjToTwistingSheaf Nat.cast_one).app U
-      ((gradedSymmetricAlgebraXOneIso F).inv.app U s))).trans (congrArg _
+        ((gradedSymmetricAlgebraXOneIso F).inv.app U s))).trans (congrArg _
     (relativeProjPullbackTwistingSheafHom_app_pullbackSectionsLE_relativeProjToTwistingSheaf _ g
       1 Nat.cast_one (V := ⟨V, hV⟩) (U := ⟨U, hU⟩) hVU
       ((gradedSymmetricAlgebraXOneIso F).inv.app U s)))
-  rw [pullbackHomTwistingSheafHom_def, hx]
+  rw [pullbackHomTwistingSheafHom_def]
   refine (congrArg (fun z ↦
     ((Scheme.Modules.pullbackCongr (relativeProjPullbackIso_hom g F)).hom.app
       (((GradedQuasicoherentAlgebra.pullback g).obj
@@ -373,9 +346,8 @@ private theorem pullbackHom_pullback_universalQuotient_app {U : Y.Opens} (hU : I
     {V : X.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) (s : Γ(F.obj, U)) :
     (quotientOfMap F (pullbackHom_projection g F) ≫ pullbackHomTwistingSheafHom g F 1).app _
         ((projection X _ ≫ g).pullbackSectionsLE F.obj U _ ((projection X _).preimage_mono hVU) s) =
-      ((Scheme.Modules.pullbackComp (projection X _) g).inv.app F.obj ≫
-        (Scheme.Modules.pullback (projection X _)).map
-          (eqToHom (QuasicoherentSheaf.pullback_obj_obj g F).symm) ≫
+      (Scheme.Modules.Hom.pullbackOfEq (h := projection X _) rfl
+          ((QuasicoherentSheaf.pullbackCompιIso g).inv.app F) ≫
         universalQuotient X ((QuasicoherentSheaf.pullback g).obj F).obj).app _
           ((projection X _ ≫ g).pullbackSectionsLE F.obj U _ ((projection X _).preimage_mono hVU)
             s) := by
@@ -397,13 +369,11 @@ quotient.** Through the identifications of pullbacks along `P(g^* F) ⟶ P(F) �
 @[reassoc]
 theorem pullbackHom_pullback_universalQuotient :
     quotientOfMap F (pullbackHom_projection g F) ≫ pullbackHomTwistingSheafHom g F 1 =
-      (Scheme.Modules.pullbackComp (projection X _) g).inv.app F.obj ≫
-        (Scheme.Modules.pullback (projection X _)).map
+      Scheme.Modules.Hom.pullbackOfEq (h := projection X _) rfl
           ((QuasicoherentSheaf.pullbackCompιIso g).inv.app F) ≫
-          universalQuotient X ((QuasicoherentSheaf.pullback g).obj F).obj := by
-  rw [QuasicoherentSheaf.pullbackCompιIso_inv_app]
-  exact Scheme.Modules.pullback_comp_hom_ext_of_isAffineOpen (projection X _) g
-    fun U hU V hV hVU s ↦ pullbackHom_pullback_universalQuotient_app g F hU hV hVU s
+        universalQuotient X ((QuasicoherentSheaf.pullback g).obj F).obj :=
+  Scheme.Modules.pullback_comp_hom_ext_of_isAffineOpen (projection X _) g
+    fun _U hU _V hV hVU s ↦ pullbackHom_pullback_universalQuotient_app g F hU hV hVU s
 
 /-- The universal quotient commutes with base change under the canonical source and twist
 comparisons. -/
@@ -419,15 +389,16 @@ theorem pullbackHom_pullback_universalQuotient_comp_pullbackHomTwistingSheafIso_
         (Scheme.Modules.pullback π').map (eqToHom (QuasicoherentSheaf.pullback_obj_obj g F).symm) ≫
         universalQuotient X ((QuasicoherentSheaf.pullback g).obj F).obj := by
   intro π π' m
-  have h := pullbackHom_pullback_universalQuotient g F
-  rw [quotientOfMap_def, QuasicoherentSheaf.pullbackCompιIso_inv_app] at h
+  have h := (pullbackHom_pullback_universalQuotient g F).trans
+    (Scheme.Modules.Hom.pullbackOfEq_rfl_assoc _ _)
+  rw [quotientOfMap_eq_pullbackOfEq, QuasicoherentSheaf.pullbackCompιIso_inv_app] at h
+  replace h := (Scheme.Modules.Hom.pullbackOfEq_comp_eq_iff _ _ _ _).mp h
   have hc := Scheme.Modules.pullbackCompIsoOfCommSq_hom_app
     (⟨pullbackHom_projection g F⟩ : CommSq m π' π g) F.obj
-  rw [pullbackHomTwistingSheafIso_hom]
-  refine Eq.trans ?_ (congrArg (· ≫ _) hc).symm
-  simp only [Category.assoc] at h ⊢
-  exact (Iso.inv_comp_eq ((Scheme.Modules.pullbackComp m π).app F.obj)).mp
-    ((Iso.inv_comp_eq ((Scheme.Modules.pullbackCongr (pullbackHom_projection g F)).app F.obj)).mp h)
+  rw [pullbackHomTwistingSheafIso_hom, hc, Category.assoc, Category.assoc]
+  -- `rw [← Iso.app_inv]` does not match in `h`, where `F.obj` is in `SheafOfModules`, which is
+  -- `Scheme.Modules` only by unfolding.
+  exact (Iso.inv_comp_eq ((Scheme.Modules.pullbackComp m π).app F.obj)).mp h
 
 end TwistingSheaf
 

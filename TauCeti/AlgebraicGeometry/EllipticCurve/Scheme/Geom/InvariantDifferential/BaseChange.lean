@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Chart
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.InvariantDifferential.Basic
-public import TauCeti.AlgebraicGeometry.Sites.Big.BaseChangeHom
 import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.GeneratorGluing
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 
@@ -22,7 +21,7 @@ arbitrary morphism `f`.
 
 The isomorphism is characterised on charts. If a pointed Weierstrass chart `k` of `E'` is the base
 change of a chart `c` of `E`, it carries the pullback of the invariant differential `ω_c` to `ω_k`
-(`EllipticCurveGeom.baseChangeHom_invariantDifferentialLineBaseChangeIso_hom_app`), and it is the
+(`EllipticCurveGeom.pullbackOfEq_invariantDifferentialLineBaseChangeIso_hom_app`), and it is the
 only morphism that does so for a set of charts covering `S'`
 (`EllipticCurveGeom.eq_invariantDifferentialLineBaseChangeIso`). It exists because the charts of
 `E'` that are base changes of charts of `E` cover `S'`, and the change of variables between two of
@@ -40,7 +39,7 @@ change.
 
 ## Main results
 
-* `EllipticCurveGeom.baseChangeHom_invariantDifferentialLineBaseChangeIso_hom_app`:
+* `EllipticCurveGeom.pullbackOfEq_invariantDifferentialLineBaseChangeIso_hom_app`:
   its value on the invariant differentials of charts.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.hom_ext_pullback_invariantDifferentialLine`:
   morphisms out of `f^* ω_{E/S}` are determined, locally on `S'`, by their values on the pullbacks
@@ -125,22 +124,23 @@ private theorem ofArrows_chart_mem_fpqcTopology (h0 : E'.zero ≫ g = f ≫ E.ze
 private theorem existsUnique_iso (h0 : E'.zero ≫ g = f ≫ E.zero) :
     ∃! θ : (Scheme.Modules.pullback f).obj E.invariantDifferentialLine.obj ≅
         E'.invariantDifferentialLine.obj,
-      ∀ i : BaseChangeChart hg, (baseChangeHom θ.hom i.chart.baseMap).app ⊤ (pulledDifferential i) =
-        E'.chartDifferential i.chart := by
+      ∀ i : BaseChangeChart hg,
+        (θ.hom.pullbackOfEq (h := i.chart.baseMap) rfl).app ⊤ (pulledDifferential i) =
+          E'.chartDifferential i.chart := by
   have key := Descent.existsUnique_iso_app_eq_of_ofArrows_mem_fpqcTopology
     (M := (Scheme.Modules.pullback f).obj E.invariantDifferentialLine.obj)
     (N := E'.invariantDifferentialLine.obj) (fun i : BaseChangeChart hg ↦ i.chart.baseMap)
     (ofArrows_chart_mem_fpqcTopology h0)
-    (fun i ↦ (baseChangeHom (𝟙 _) i.chart.baseMap).app ⊤ (pulledDifferential i))
+    (fun i ↦ (Hom.pullbackOfEq (h := i.chart.baseMap) rfl (𝟙 _)).app ⊤ (pulledDifferential i))
     (fun i ↦ E'.chartDifferential i.chart) (fun i ↦ ?_)
     (fun i ↦ E'.isIso_unitHomEquivTop_symm_chartDifferential i.chart)
     fun i j ↦ ⟨_, ?_, E'.bigSectionsRestrictLE_chartDifferential _ _ _ _⟩
   · -- Evaluating a morphism on the generators is evaluating its base changes.
     refine (existsUnique_congr fun θ ↦ forall_congr' fun i ↦ ?_).mp key
-    rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, ← baseChangeHom_comp,
+    rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, Hom.pullbackOfEq_comp_map,
       Category.id_comp]
   · exact isIso_unitHomEquivTop_symm_app _ _ (isIso_unitHomEquivTop_symm_pulledDifferential i)
-  · rw [bigSectionsRestrictLE_baseChangeHom_app, bigSectionsRestrictLE_baseChangeHom_app,
+  · rw [bigSectionsRestrictLE_pullbackOfEq_app _ rfl rfl, bigSectionsRestrictLE_pullbackOfEq_app,
       bigSectionsRestrictLE_pulledDifferential i j _ _ pullback.condition rfl,
       Scheme.Modules.Hom.app_smul]
 
@@ -149,7 +149,7 @@ end Glue
 /-- **Base change of the invariant differential line.** If `E'` is the base change of `E` along an
 arbitrary morphism `f : S' ⟶ S`, by a cartesian square `hg` respecting the zero sections, this is
 the canonical isomorphism `f^* ω_{E/S} ≅ ω_{E'/S'}`. It is characterised by
-`baseChangeHom_invariantDifferentialLineBaseChangeIso_hom_app`: it carries the pullback of the
+`pullbackOfEq_invariantDifferentialLineBaseChangeIso_hom_app`: it carries the pullback of the
 invariant differential of a chart of `E` to the invariant differential of its base change. -/
 def invariantDifferentialLineBaseChangeIso (h0 : E'.zero ≫ g = f ≫ E.zero) :
     (Scheme.Modules.pullback f).obj E.invariantDifferentialLine.obj ≅
@@ -158,11 +158,11 @@ def invariantDifferentialLineBaseChangeIso (h0 : E'.zero ≫ g = f ≫ E.zero) :
 
 /-- If the chart `k` of `E'` is the base change of the chart `c` of `E`, the base change isomorphism
 `f^* ω_{E/S} ≅ ω_{E'/S'}` carries the pullback of the invariant differential `ω_c` to `ω_k`. -/
-theorem baseChangeHom_invariantDifferentialLineBaseChangeIso_hom_app
+theorem pullbackOfEq_invariantDifferentialLineBaseChangeIso_hom_app
     (h0 : E'.zero ≫ g = f ≫ E.zero) {k : PointedWeierstrassChart E'.structureMap E'.zero}
     {c : PointedWeierstrassChart E.structureMap E.zero} {h : k.base ⟶ c.base}
     (H : IsBaseChange hg k c h) :
-    (baseChangeHom (invariantDifferentialLineBaseChangeIso hg h0).hom k.baseMap).app ⊤
+    ((invariantDifferentialLineBaseChangeIso hg h0).hom.pullbackOfEq (h := k.baseMap) rfl).app ⊤
         (bigSectionsRestrictLE E.invariantDifferentialLine.obj h H.comp_baseMap ⊤ ⊤
           h.preimage_top.ge (E.chartDifferential c)) =
       E'.chartDifferential k :=
@@ -178,9 +178,9 @@ theorem hom_ext_pullback_invariantDifferentialLine {N : S'.Modules}
     (H : ∀ s : S', ∃ (V : Scheme.{u}) (j : V ⟶ S') (_ : IsOpenImmersion j)
       (c : PointedWeierstrassChart E.structureMap E.zero) (h : V ⟶ c.base)
       (w : h ≫ c.baseMap = j ≫ f), s ∈ Set.range j ∧
-        (baseChangeHom φ j).app ⊤ (bigSectionsRestrictLE E.invariantDifferentialLine.obj h
+        (φ.pullbackOfEq (h := j) rfl).app ⊤ (bigSectionsRestrictLE E.invariantDifferentialLine.obj h
           w ⊤ ⊤ h.preimage_top.ge (E.chartDifferential c)) =
-        (baseChangeHom ψ j).app ⊤ (bigSectionsRestrictLE E.invariantDifferentialLine.obj h
+        (ψ.pullbackOfEq (h := j) rfl).app ⊤ (bigSectionsRestrictLE E.invariantDifferentialLine.obj h
           w ⊤ ⊤ h.preimage_top.ge (E.chartDifferential c))) :
     φ = ψ := by
   choose V j hj c h w hs hφ using H
@@ -191,7 +191,7 @@ theorem hom_ext_pullback_invariantDifferentialLine {N : S'.Modules}
     (E.isIso_unitHomEquivTop_symm_chartDifferential (c s))
   have h := hom_ext_of_epi_unitHomEquivTop_symm _
     (IsIso.epi_of_iso (C := (V s).Modules) _) (hφ s)
-  rwa [baseChangeHom_def, baseChangeHom_def, cancel_epi] at h
+  rwa [Hom.pullbackOfEq_rfl, Hom.pullbackOfEq_rfl, cancel_epi] at h
 
 /-- **Uniqueness of the base change isomorphism.** A morphism `f^* ω_{E/S} ⟶ ω_{E'/S'}` which,
 around every point of `S'`, carries the pullback of the invariant differential `ω_c` to `ω_k` for
@@ -202,13 +202,14 @@ theorem eq_invariantDifferentialLineBaseChangeIso (h0 : E'.zero ≫ g = f ≫ E.
     (hθ : ∀ s : S', ∃ (k : PointedWeierstrassChart E'.structureMap E'.zero)
       (c : PointedWeierstrassChart E.structureMap E.zero) (h : k.base ⟶ c.base)
       (H : IsBaseChange hg k c h), s ∈ Set.range k.baseMap ∧
-        (baseChangeHom θ k.baseMap).app ⊤ (bigSectionsRestrictLE E.invariantDifferentialLine.obj h
-          H.comp_baseMap ⊤ ⊤ h.preimage_top.ge (E.chartDifferential c)) = E'.chartDifferential k) :
+        (θ.pullbackOfEq (h := k.baseMap) rfl).app ⊤
+          (bigSectionsRestrictLE E.invariantDifferentialLine.obj h H.comp_baseMap ⊤ ⊤
+            h.preimage_top.ge (E.chartDifferential c)) = E'.chartDifferential k) :
     θ = (invariantDifferentialLineBaseChangeIso hg h0).hom :=
   hom_ext_pullback_invariantDifferentialLine fun s ↦ by
     obtain ⟨k, c, h, H, hs, hk⟩ := hθ s
     exact ⟨k.base, k.baseMap, k.baseMap_open, c, h, H.comp_baseMap, hs, hk.trans
-      (baseChangeHom_invariantDifferentialLineBaseChangeIso_hom_app hg h0 H).symm⟩
+      (pullbackOfEq_invariantDifferentialLineBaseChangeIso_hom_app hg h0 H).symm⟩
 
 variable (E) in
 /-- The base change isomorphism for the identity square is the canonical isomorphism
@@ -222,7 +223,7 @@ theorem invariantDifferentialLineBaseChangeIso_id :
   obtain ⟨A⟩ := E.localModel
   obtain ⟨i, hi⟩ := A.covers s
   refine ⟨A.chart i, A.chart i, 𝟙 _, .refl _, hi, ?_⟩
-  rw [Iso.app_hom, baseChangeHom_pullbackId_hom_app, pullbackCongr_hom_app_bigSectionsRestrictLE,
+  rw [Iso.app_hom, Hom.pullbackOfEq_pullbackId_hom_app, pullbackCongr_hom_app_bigSectionsRestrictLE,
     bigSectionsRestrictLE_id]
   simp
 
@@ -233,9 +234,8 @@ theorem invariantDifferentialLineBaseChangeIso_comp {S'' : Scheme.{u}}
     {E'' : EllipticCurveGeom S''} {g' : E''.carrier ⟶ E'.carrier} {f' : S'' ⟶ S'}
     (hg' : IsPullback g' E''.structureMap E'.structureMap f') (h0 : E'.zero ≫ g = f ≫ E.zero)
     (h0' : E''.zero ≫ g' = f' ≫ E'.zero) :
-    (Scheme.Modules.pullbackComp f' f).inv.app E.invariantDifferentialLine.obj ≫
-        (Scheme.Modules.pullback f').map (invariantDifferentialLineBaseChangeIso hg h0).hom ≫
-          (invariantDifferentialLineBaseChangeIso hg' h0').hom =
+    (invariantDifferentialLineBaseChangeIso hg h0).hom.pullbackOfEq (h := f') rfl ≫
+        (invariantDifferentialLineBaseChangeIso hg' h0').hom =
       (invariantDifferentialLineBaseChangeIso (hg'.paste_horiz hg)
         (by rw [reassoc_of% h0', h0, Category.assoc])).hom := by
   refine eq_invariantDifferentialLineBaseChangeIso _ _ fun s ↦ ?_
@@ -245,15 +245,15 @@ theorem invariantDifferentialLineBaseChangeIso_comp {S'' : Scheme.{u}}
   obtain ⟨k, h, H, hk⟩ := (A.chart i).exists_isBaseChange hg h0 E'.zero_comp hi
   obtain ⟨l, h', H', hl⟩ := k.exists_isBaseChange hg' h0' E''.zero_comp hk
   refine ⟨l, A.chart i, h' ≫ h, H'.trans H, hl, ?_⟩
-  rw [baseChangeHom_pullbackComp_inv_app_comp, Scheme.Modules.Hom.comp_app,
-    Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    pullbackCongr_hom_app_bigSectionsRestrictLE]
-  have w : h' ≫ k.baseMap ≫ f = (l.baseMap ≫ f') ≫ f := by
-    rw [← Category.assoc, H'.comp_baseMap]
+  rw [Hom.pullbackOfEq_pullbackOfEq_comp rfl rfl rfl,
+    Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+  have w : h' ≫ k.baseMap ≫ f = l.baseMap ≫ f' ≫ f := by
+    rw [← Category.assoc, H'.comp_baseMap, Category.assoc]
   rw [← bigSectionsRestrictLE_comp _ h H.comp_baseMap h' w ⊤ ⊤ ⊤ h.preimage_top.ge
-      h'.preimage_top.ge, ← bigSectionsRestrictLE_baseChangeHom_app _ h' H'.comp_baseMap,
-    baseChangeHom_invariantDifferentialLineBaseChangeIso_hom_app hg h0 H,
-    baseChangeHom_invariantDifferentialLineBaseChangeIso_hom_app hg' h0' H']
+      h'.preimage_top.ge,
+    ← bigSectionsRestrictLE_pullbackOfEq_app _ rfl (Category.assoc _ _ _) h' H'.comp_baseMap,
+    pullbackOfEq_invariantDifferentialLineBaseChangeIso_hom_app hg h0 H,
+    pullbackOfEq_invariantDifferentialLineBaseChangeIso_hom_app hg' h0' H']
 
 end
 

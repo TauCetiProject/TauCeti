@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.OfEq
 
 /-!
 # Pullbacks of modules along a factored morphism
@@ -46,13 +46,13 @@ variable {X Y Z : Scheme.{u}} {f : X ⟶ Y} {c : Y ⟶ Z} {a : X ⟶ Z} (h : a =
 def pullbackObjIsoOfEqComp : (pullback a).obj M ≅ P :=
   (pullbackCongr h).app M ≪≫ (pullbackComp f c).symm.app M ≪≫ (pullback f).mapIso φ ≪≫ ψ
 
-/-- The morphism underlying `pullbackObjIsoOfEqComp` as a composite. -/
+/-- The morphism underlying `pullbackObjIsoOfEqComp h φ ψ` is the pullback of `φ` along `f`, as a
+morphism out of `a^* M`, followed by `ψ`. -/
 -- Not `simp`: it would unfold the isomorphism before its value on pulled-back sections applies.
 theorem pullbackObjIsoOfEqComp_hom :
-    (pullbackObjIsoOfEqComp h φ ψ).hom =
-      (pullbackCongr h).hom.app M ≫ (pullbackComp f c).inv.app M ≫
-        (pullback f).map φ.hom ≫ ψ.hom :=
-  (rfl)
+    (pullbackObjIsoOfEqComp h φ ψ).hom = φ.hom.pullbackOfEq h.symm ≫ ψ.hom := by
+  subst h
+  simp [pullbackObjIsoOfEqComp, Hom.pullbackOfEq_def]
 
 /-- On the pullback of a section `s` of `M` along `a = f ≫ c`, the isomorphism
 `pullbackObjIsoOfEqComp h φ ψ` pulls `s` back along `c`, applies `φ`, pulls back along `f` and
@@ -64,9 +64,10 @@ theorem pullbackObjIsoOfEqComp_hom_app_pullbackSections (W : Z.Opens) (s : Γ(M,
         (ψ.hom.app (f ⁻¹ᵁ c ⁻¹ᵁ W)
           (f.pullbackSections N (c ⁻¹ᵁ W)
             (φ.hom.app (c ⁻¹ᵁ W) (c.pullbackSections M W s)))) := by
-  have e : (pullbackCongr h).hom.app M = eqToHom (congrArg (fun k ↦ (pullback k).obj M) h) := by
+  have e : (pullbackCongr h.symm).inv.app M =
+      eqToHom (congrArg (fun k ↦ (pullback k).obj M) h) := by
     simp [pullbackCongr]
-  rw [pullbackObjIsoOfEqComp_hom, e]
+  rw [pullbackObjIsoOfEqComp_hom, Hom.pullbackOfEq_def, Category.assoc, Category.assoc, e]
   exact (eqToHom_comp_app_pullbackSections h M _ W s).trans
     (congrArg _ (pullbackComp_inv_comp_app_pullbackSections f c φ.hom ψ.hom W s))
 
@@ -79,8 +80,7 @@ theorem pullbackObjIsoOfEqComp_hom_app_pullbackSectionsLE (W : Z.Opens) (V' : Y.
         (a.pullbackSectionsLE M W V (h ▸ hV.trans (f.preimage_mono hV')) s) =
       ψ.hom.app V
         (f.pullbackSectionsLE N V' V hV (φ.hom.app V' (c.pullbackSectionsLE M W V' hV' s))) := by
-  simp only [pullbackObjIsoOfEqComp_hom, Hom.comp_app, ConcreteCategory.comp_apply]
-  rw [Scheme.Hom.pullbackSectionsLE_congr _ _ _ _ _ h,
-    Scheme.Hom.pullbackSectionsLE_comp c M W f V' hV' hV, Scheme.Hom.pullbackSectionsLE_naturality]
+  rw [pullbackObjIsoOfEqComp_hom, Hom.comp_app, ConcreteCategory.comp_apply,
+    φ.hom.pullbackOfEq_app_pullbackSectionsLE h.symm hV' hV s]
 
 end AlgebraicGeometry.Scheme.Modules

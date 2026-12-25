@@ -213,11 +213,8 @@ theorem grassmannianClassifiedQuotientπ_nashModificationMapQuotientIso_hom :
           (nashModificationι_grassmannianToBase _ _ _ _ _) ≫
         (nashModificationMapQuotientIso g F r U hF hr).hom =
       (pullbackComp _ g).hom.app F ≫
-        (pullbackCongr (nashModificationMap_nashModificationToBase g F r U hF hr).symm).hom.app F ≫
-        (pullbackComp (nashModificationMap g F r U hF hr)
-          (nashModificationToBase F r U hF hr)).inv.app F ≫
-        (pullback (nashModificationMap g F r U hF hr)).map
-          ((nashModificationToBase F r U hF hr).grassmannianClassifiedQuotientπ _ _) := by
+        ((nashModificationToBase F r U hF hr).grassmannianClassifiedQuotientπ _ _).pullbackOfEq
+          (nashModificationMap_nashModificationToBase g F r U hF hr) := by
   rw [nashModificationMapQuotientIso, Iso.trans_hom,
     Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom_assoc,
     nashModificationMapQuotientπ, Category.assoc, Iso.app_hom,

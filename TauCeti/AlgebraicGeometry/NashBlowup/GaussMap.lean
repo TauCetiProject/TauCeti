@@ -164,7 +164,7 @@ theorem nashBlowupIsoGraphClosure_hom_graphClosureSnd_toBase :
 /-- **The Nash cotangent bundle is the pullback of the universal quotient** of the Grassmannian
 along the isomorphism with the closure of the graph of the Gauss map, compatibly with the
 projections
-(`pullback_map_grassmannianUniversalQuotientπ_pullbackUniversalQuotientIsoNashCotangent_hom`). -/
+(`pullbackOfEq_grassmannianUniversalQuotientπ_pullbackUniversalQuotientIsoNashCotangent_hom`). -/
 def pullbackUniversalQuotientIsoNashCotangent :
     (Scheme.Modules.pullback ((nashBlowupIsoGraphClosure R x d).hom ≫
         graphClosureSnd _ _ _ _ _)).obj
@@ -178,19 +178,15 @@ def pullbackUniversalQuotientIsoNashCotangent :
 the composite of the pullback of `e_j ↦ dx_j` with the projection from `ν^* Ω_{X/R}` onto the Nash
 cotangent bundle. -/
 @[reassoc]
-theorem pullback_map_grassmannianUniversalQuotientπ_pullbackUniversalQuotientIsoNashCotangent_hom :
-    (Scheme.Modules.pullbackCongr
-          (nashBlowupIsoGraphClosure_hom_graphClosureSnd_toBase R x d).symm).hom.app _ ≫
-        (Scheme.Modules.pullbackComp ((nashBlowupIsoGraphClosure R x d).hom ≫
-          graphClosureSnd _ _ _ _ _) (Scheme.Modules.grassmannianToBase _ d)).inv.app _ ≫
-        (Scheme.Modules.pullback ((nashBlowupIsoGraphClosure R x d).hom ≫
-          graphClosureSnd _ _ _ _ _)).map (Scheme.Modules.grassmannianUniversalQuotientπ
-            (FiniteLocallyFreeSheaf.free (Spec (.of R)) ι).obj d) ≫
+theorem pullbackOfEq_grassmannianUniversalQuotientπ_pullbackUniversalQuotientIsoNashCotangent_hom :
+    (Scheme.Modules.grassmannianUniversalQuotientπ
+        (FiniteLocallyFreeSheaf.free (Spec (.of R)) ι).obj d).pullbackOfEq
+          (nashBlowupIsoGraphClosure_hom_graphClosureSnd_toBase R x d) ≫
         (pullbackUniversalQuotientIsoNashCotangent R x d).hom =
-      (Scheme.Modules.pullbackComp (nashBlowupHom R X d) (X ↘ Spec (.of R))).inv.app _ ≫
-        (Scheme.Modules.pullback (nashBlowupHom R X d)).map
-          (pullbackCoordinateDifferentials R x) ≫ nashCotangentπ R X d :=
-  Scheme.Modules.Hom.pullback_map_grassmannianUniversalQuotientπ_nashModificationQuotientIso_hom
+      (pullbackCoordinateDifferentials R x).pullbackOfEq rfl ≫ nashCotangentπ R X d := by
+  simp only [pullbackUniversalQuotientIsoNashCotangent, nashBlowupIsoGraphClosure]
+  exact
+    Scheme.Modules.Hom.pullbackOfEq_grassmannianUniversalQuotientπ_nashModificationQuotientIso_hom
     _ d _ _ _ (nashCotangentπ R X d) (rank_nashCotangent R X d)
     (grassmannianClassifyingHom_nashCotangentπ R X d)
 

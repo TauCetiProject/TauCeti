@@ -124,10 +124,11 @@ projection maps. -/
 @[reassoc (attr := simp)]
 theorem nashModificationQuotientπ_nashModificationQuotientIso_hom :
     nashModificationQuotientπ F r U hF hr ≫ (nashModificationQuotientIso F r U hF hr).hom =
-      (pullbackCongr (nashModificationι_grassmannianToBase F r U hF hr).symm).hom.app F ≫
-        (pullbackComp (nashModificationι F r U hF hr) (grassmannianToBase F r)).inv.app F ≫
-        (pullback (nashModificationι F r U hF hr)).map (grassmannianUniversalQuotientπ F r) :=
-  Scheme.Hom.grassmannianClassifiedQuotientπ_grassmannianUniversalQuotientPullbackIso_hom _ _
+      (grassmannianUniversalQuotientπ F r).pullbackOfEq
+        (nashModificationι_grassmannianToBase F r U hF hr) := by
+  rw [nashModificationQuotientπ, nashModificationQuotientIso]
+  exact
+    Scheme.Hom.grassmannianClassifiedQuotientπ_grassmannianUniversalQuotientPullbackIso_hom _ _
 
 section Lift
 
@@ -239,13 +240,10 @@ theorem comp_nashModificationQuotientPullbackIso_hom
     (l : Z ⟶ nashModification F r U hF hr)
     (hl : l ≫ nashModificationToBase F r U hF hr = g) :
     q ≫ (nashModificationQuotientPullbackIso F r U hF hr g q hq l hl).hom =
-      (pullbackCongr hl.symm).hom.app F ≫
-        (pullbackComp l (nashModificationToBase F r U hF hr)).inv.app F ≫
-        (pullback l).map (nashModificationQuotientπ F r U hF hr) := by
+      (nashModificationQuotientπ F r U hF hr).pullbackOfEq hl := by
   simp only [nashModificationQuotientPullbackIso, nashModificationQuotient,
     nashModificationQuotientπ, Iso.trans_hom, Iso.symm_hom]
-  rw [← Category.assoc, (q.grassmannianClassifiedQuotientIso hq).comp_inv_eq.mpr
-      (q.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIso_hom hq).symm]
+  rw [q.comp_grassmannianClassifiedQuotientIso_inv_assoc hq]
   exact Scheme.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientPullbackIso_hom
     _ _ _ _ _ _
 
@@ -257,9 +255,7 @@ theorem existsUnique_comp_nashModificationToBase_eq :
     ∃! l : Z ⟶ nashModification F r U hF hr,
       ∃ hl : l ≫ nashModificationToBase F r U hF hr = g,
         ∃ e : Q.obj ≅ (pullback l).obj (nashModificationQuotient F r U hF hr).obj,
-          q ≫ e.hom = (pullbackCongr hl.symm).hom.app F ≫
-            (pullbackComp l (nashModificationToBase F r U hF hr)).inv.app F ≫
-            (pullback l).map (nashModificationQuotientπ F r U hF hr) := by
+          q ≫ e.hom = (nashModificationQuotientπ F r U hF hr).pullbackOfEq hl := by
   let l := nashModificationLift F r U hF hr g q hq
   have hl := nashModificationLift_toBase F r U hF hr g q hq
   exact ⟨l, ⟨hl, nashModificationQuotientPullbackIso F r U hF hr g q hq l hl,
@@ -350,11 +346,8 @@ def nashModificationQuotientRestrictIso :
 @[simp]
 theorem nashModificationQuotientRestrictIso_hom :
     (nashModificationQuotientRestrictIso F r U hF hr).hom =
-      (pullbackCongr (toNashModification_nashModificationToBase F r U hF hr).symm).hom.app F ≫
-        (pullbackComp (toNashModification F r U hF hr)
-          (nashModificationToBase F r U hF hr)).inv.app F ≫
-        (pullback (toNashModification F r U hF hr)).map
-          (nashModificationQuotientπ F r U hF hr) := by
+      (nashModificationQuotientπ F r U hF hr).pullbackOfEq
+        (toNashModification_nashModificationToBase F r U hF hr) := by
   have : IsSchemeTheoreticallyDominant (U.ι ⁻¹ᵁ U).ι := by
     rw [U.ι_preimage_self, ← Scheme.topIso_hom]
     infer_instance
@@ -374,9 +367,7 @@ theorem existsUnique_comp_nashModificationToBase_eq_of_dense {Z : Scheme.{u}} [I
     ∃! l : Z ⟶ nashModification F r U hF hr,
       ∃ hl : l ≫ nashModificationToBase F r U hF hr = g,
         ∃ e : Q.obj ≅ (pullback l).obj (nashModificationQuotient F r U hF hr).obj,
-          q ≫ e.hom = (pullbackCongr hl.symm).hom.app F ≫
-            (pullbackComp l (nashModificationToBase F r U hF hr)).inv.app F ≫
-            (pullback l).map (nashModificationQuotientπ F r U hF hr) := by
+          q ≫ e.hom = (nashModificationQuotientπ F r U hF hr).pullbackOfEq hl := by
   have := Opens.isDominant_ι hD
   have := IsSchemeTheoreticallyDominant.of_isDominant (g ⁻¹ᵁ U).ι
   exact existsUnique_comp_nashModificationToBase_eq F r U hF hr g q hq

@@ -269,7 +269,7 @@ theorem isPullbackAlong_flagKernelData {T' : Scheme.{u}} (h : T' ⟶ T) {g : T �
   refine .of_ker_appₗ_eq (p := g.grassmannianClassifiedQuotientπ _ hi)
     (p' := (h ≫ g).grassmannianClassifiedQuotientπ _ hi') (by simp) (by simp)
     (grassmannianClassifiedQuotientPullbackIso h rfl _ hi hi' hπ).inv ?_
-  simp [Iso.comp_inv_eq]
+  simp [Iso.comp_inv_eq, Modules.Hom.pullbackOfEq_rfl]
 
 variable (g : T ⟶ X) (F : T ⟶ E.flagBundle q)
 

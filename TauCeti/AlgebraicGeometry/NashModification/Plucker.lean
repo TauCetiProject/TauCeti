@@ -223,26 +223,20 @@ theorem exteriorPowerFiniteLocallyFree_nashModificationPluckerQuotientIso_hom :
     (pullbackExteriorPowerComparison (nashModificationToBase F r U hF hr) r).app F ≫
         (nashModificationQuotientπ F r U hF hr).exteriorPowerFiniteLocallyFree r ≫
         (nashModificationPluckerQuotientIso F r U hF hr).hom =
-      (pullbackCongr
-          (nashModificationPluckerIso_hom_nashModificationToBase F r U hF hr).symm).hom.app
-          ((exteriorPower r).obj F) ≫
-        (pullbackComp (nashModificationPluckerIso F r U hF hr).hom
-          (nashModificationToBase ((exteriorPower r).obj F) 1 U _ _)).inv.app
-          ((exteriorPower r).obj F) ≫
-        (pullback (nashModificationPluckerIso F r U hF hr).hom).map
-          (nashModificationQuotientπ ((exteriorPower r).obj F) 1 U
-            (isFiniteLocallyFree_pullback_exteriorPower U.ι F r hF)
-            (rank_pullback_exteriorPower_eq_one U.ι F hF hr)) := by
+      (nashModificationQuotientπ ((exteriorPower r).obj F) 1 U
+        (isFiniteLocallyFree_pullback_exteriorPower U.ι F r hF)
+        (rank_pullback_exteriorPower_eq_one U.ι F hF hr)).pullbackOfEq
+          (nashModificationPluckerIso_hom_nashModificationToBase F r U hF hr) := by
   have h := (Iso.comp_inv_eq _).mpr
     (Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom
       (nashModificationExteriorPowerQuotientπ F r U hF hr) _ _
       (nashModificationι_grassmannianPlucker_grassmannianToBase F r U hF hr)
       (nashModificationι_grassmannianPlucker_eq_exteriorPower F r U hF hr)).symm
-  rw [← pullbackExteriorPowerIso_hom]
+  rw [← pullbackExteriorPowerIso_hom, nashModificationPluckerQuotientIso]
   refine ((reassoc_of% h) _).trans ?_
   rw [Iso.trans_hom,
     Scheme.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientPullbackIso_hom_assoc,
-    Functor.mapIso_hom, ← Functor.map_comp,
+    Functor.mapIso_hom, Hom.pullbackOfEq_comp_map,
     Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom]
 
 end

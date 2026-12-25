@@ -55,7 +55,9 @@ classified by the identity of `G(k, E)`, where `π : G(k, E) ⟶ X` is the struc
 The compatibility of the correspondence with base change in `T`, which identifies the quotient
 classified by `f : T ⟶ G(k, E)` with the pullback along `f` of the universal quotient and so makes
 `G(k, E)` represent the functor of quotients, is proved in
-`TauCeti.AlgebraicGeometry.Grassmannian.Relative.Functor`.
+`TauCeti.AlgebraicGeometry.Grassmannian.Relative.Functor`. The functor itself and its
+representation by `G(k, E)` are in
+`TauCeti.AlgebraicGeometry.Grassmannian.Relative.Representable`.
 
 ## Main definitions
 
@@ -98,9 +100,12 @@ classified by `f : T ⟶ G(k, E)` with the pullback along `f` of the universal q
   the kernel of the quotient classified by `f`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifyingHom_grassmannianClassifiedQuotientπ`
   and `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifiedQuotientIso`: for each
-  `g : T ⟶ X`, morphisms `T ⟶ G(k, E)` over `g` correspond bijectively to rank-`k` quotients of
-  `g^* E`; `AlgebraicGeometry.Scheme.Modules.Hom.eq_grassmannianClassifyingHom_iff`
-  characterises the classifying morphism by kernels.
+  `g : T ⟶ X`, morphisms `T ⟶ G(k, E)` over `g` correspond bijectively to finite locally free
+  rank-`k` quotients of `g^* E`, up to isomorphism;
+  `AlgebraicGeometry.Scheme.Modules.Hom.eq_grassmannianClassifyingHom_iff`
+  characterises the classifying morphism by kernels, and
+  `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifyingHom_eq_iff` says that two such
+  quotients have the same classifying morphism exactly when they are isomorphic under `g^* E`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianClassifyingHom_eq_iff_comp_eq_zero`: two
   quotients have the same classifying morphism exactly when the second vanishes on the kernel of
   the first.
@@ -602,6 +607,15 @@ theorem grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIso_hom :
   grassmannianSectionQuotientπ_grassmannianSectionQuotientIsoOfEq_hom _
     (q.grassmannianPullbackSection_grassmannianClassifyingHom hk).symm
 
+/-- The projection `q` followed by the inverse of `q.grassmannianClassifiedQuotientIso hk` is the
+projection onto the quotient classified by the morphism classifying `q`. -/
+@[reassoc (attr := simp)]
+theorem comp_grassmannianClassifiedQuotientIso_inv :
+    q ≫ (q.grassmannianClassifiedQuotientIso hk).inv =
+      g.grassmannianClassifiedQuotientπ (q.grassmannianClassifyingHom hk)
+        (q.grassmannianClassifyingHom_toBase hk) := by
+  rw [Iso.comp_inv_eq, grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIso_hom]
+
 /-- **The quotient classified by a morphism classifying `q` is the target of `q`.** For
 `f : T ⟶ G(k, E)` over `g` with `f = q.grassmannianClassifyingHom hk`, the quotient of `g^* E`
 classified by `f` is `Q`, compatibly with the projections from `g^* E`
@@ -653,6 +667,20 @@ theorem grassmannianClassifyingHom_eq_of_comp_eq (m : Q.obj ⟶ Q'.obj) (hm : q 
   rw [grassmannianClassifyingHom_def, grassmannianClassifyingHom_def]
   exact congrArg (· ≫ g.pullbackGrassmannianHom E k)
     (grassmannianSection_comp_iso q hk (asIso m) hk').symm
+
+/-- **Two quotients of `g^* E` have the same classifying morphism exactly when they are
+isomorphic**, by an isomorphism of their targets compatible with the projections from `g^* E`. -/
+theorem grassmannianClassifyingHom_eq_iff :
+    q.grassmannianClassifyingHom hk = q'.grassmannianClassifyingHom hk' ↔
+      ∃ e : Q.obj ≅ Q'.obj, q ≫ e.hom = q' := by
+  constructor
+  · intro h
+    exact ⟨(q.grassmannianClassifiedQuotientIso hk).symm ≪≫
+      q'.grassmannianClassifiedQuotientIsoOfEq hk' _ (q.grassmannianClassifyingHom_toBase hk) h, by
+        rw [Iso.trans_hom, Iso.symm_hom, comp_grassmannianClassifiedQuotientIso_inv_assoc,
+          grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom]⟩
+  · rintro ⟨e, he⟩
+    exact q.grassmannianClassifyingHom_eq_of_comp_eq hk q' hk' e.hom he
 
 variable {q}
 

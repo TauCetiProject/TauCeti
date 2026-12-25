@@ -117,44 +117,38 @@ theorem pullback_sectionOfQuotient_twistingSheaf (m : ℤ) :
 /-- The identification `sectionOfQuotientTwistIso` as a composite. -/
 theorem sectionOfQuotientTwistIso_hom :
     (sectionOfQuotientTwistIso L q).hom =
-      (pullbackCongr (sectionOfQuotient_def L q)).hom.app _ ≫
-      (pullbackComp (rankOne L).inv (mapOfEpi (G := ⟨L.obj, inferInstance⟩) q)).inv.app _ ≫
-        (pullback (rankOne L).inv).map (mapOfEpiTwistingSheafHom (G := ⟨L.obj, inferInstance⟩) q 1 ≫
-          inv (universalQuotient T L.obj)) ≫
+      (mapOfEpiTwistingSheafHom (G := ⟨L.obj, inferInstance⟩) q 1 ≫
+          inv (universalQuotient T L.obj)).pullbackOfEq (sectionOfQuotient_def L q).symm ≫
         (pullbackCompIsoId (rankOne_inv_projection L)).hom.app L.obj := by
   simp [sectionOfQuotientTwistIso, pullbackObjIsoOfEqComp_hom]
 
 /-- **The section attached to an invertible quotient classifies it.** Pulling back the tautological
 quotient `π^* F ⟶ 𝒪(1)` along the section of `P(F)` attached to `q : F ⟶ L` gives `q`, up to the
-identification `sectionOfQuotientTwistIso` of the pulled-back `𝒪(1)` with `L`. -/
+identification `sectionOfQuotientTwistIso` of the pulled-back `𝒪(1)` with `L` and the isomorphism
+`(𝟙 T)^* F ≅ F`. -/
 theorem pullback_universalQuotient_sectionOfQuotient :
-    (pullbackCompIsoId (sectionOfQuotient_projection L q)).inv.app F.obj ≫
-        (pullback (sectionOfQuotient L q)).map (universalQuotient T F.obj) ≫
-          (sectionOfQuotientTwistIso L q).hom = q := by
-  have hM : (pullbackComp (mapOfEpi (G := ⟨L.obj, inferInstance⟩) q)
-      (projection T F.obj)).inv.app F.obj ≫
-      (pullback (mapOfEpi (G := ⟨L.obj, inferInstance⟩) q)).map (universalQuotient T F.obj) ≫
-        mapOfEpiTwistingSheafHom (G := ⟨L.obj, inferInstance⟩) q 1 =
-      (pullbackCongr (mapOfEpi_projection (G := ⟨L.obj, inferInstance⟩) q)).hom.app F.obj ≫
-        (pullback (projection T L.obj)).map q ≫ universalQuotient T L.obj :=
-    mapOfEpi_pullback_universalQuotient (G := ⟨L.obj, inferInstance⟩) q
-  have h0 : (pullback (sectionOfQuotient L q)).map (universalQuotient T F.obj) ≫
-      (pullbackCongr (sectionOfQuotient_def L q)).hom.app (twistingSheaf T F.obj 1).obj =
-      (pullbackCongr (sectionOfQuotient_def L q)).hom.app
-          ((pullback (projection T F.obj)).obj F.obj) ≫
-        (pullback ((rankOne L).inv ≫ mapOfEpi (G := ⟨L.obj, inferInstance⟩) q)).map
-          (universalQuotient T F.obj) :=
-    (pullbackCongr _).hom.naturality _
-  have hs : ((rankOne L).inv ≫ mapOfEpi (G := ⟨L.obj, inferInstance⟩) q) ≫ projection T F.obj =
-      𝟙 T := by
-    rw [← sectionOfQuotient_def, sectionOfQuotient_projection]
-  rw [sectionOfQuotientTwistIso_hom, reassoc_of% h0,
-    reassoc_of% (pullbackCompIsoId_inv_app_pullbackCongr_hom_app (sectionOfQuotient_def L q)
-      (sectionOfQuotient_projection L q) hs F.obj)]
-  exact pullbackCompIsoId_inv_app_comp_pullback_map_eq
-    (mapOfEpi_projection (G := ⟨L.obj, inferInstance⟩) q)
-    (rankOne_inv_projection L) hs q (universalQuotient T F.obj)
-    (mapOfEpiTwistingSheafHom (G := ⟨L.obj, inferInstance⟩) q 1) (universalQuotient T L.obj) hM
+    (universalQuotient T F.obj).pullbackOfEq (sectionOfQuotient_projection L q) ≫
+        (sectionOfQuotientTwistIso L q).hom =
+      (pullbackId T).hom.app F.obj ≫ q := by
+  have hq : (universalQuotient T F.obj).pullbackOfEq
+        (mapOfEpi_projection (G := ⟨L.obj, inferInstance⟩) q) ≫
+      mapOfEpiTwistingSheafHom (G := ⟨L.obj, inferInstance⟩) q 1 ≫
+        inv (universalQuotient T L.obj) = (pullback (projection T L.obj)).map q := by
+    rw [← Category.assoc, IsIso.comp_inv_eq]
+    exact mapOfEpi_pullback_universalQuotient (G := ⟨L.obj, inferInstance⟩) q
+  have hr := rankOne_inv_projection L
+  rw [sectionOfQuotientTwistIso_hom]
+  -- `refine` replaces `rw`, which does not match the composition law here: `F.obj` is in
+  -- `SheafOfModules`, which is `Scheme.Modules` only by unfolding.
+  refine (Hom.pullbackOfEq_pullbackOfEq_comp_assoc
+    (mapOfEpi_projection (G := ⟨L.obj, inferInstance⟩) q) hr (sectionOfQuotient_def L q).symm
+    (universalQuotient T F.obj)
+    (mapOfEpiTwistingSheafHom (G := ⟨L.obj, inferInstance⟩) q 1 ≫ inv (universalQuotient T L.obj))
+    ((pullbackCompIsoId hr).hom.app L.obj)).symm.trans ?_
+  rw [hq, pullbackCompIsoId_hom_app]
+  refine (Hom.pullbackOfEq_pullback_map_assoc hr q _).trans ?_
+  -- `naturality` ends in `(𝟭 _).map q`, which is `q`. `rw` does not match `Functor.id_map` here.
+  exact (pullbackId T).hom.naturality q
 
 /-- The section attached to the identity of an invertible sheaf is the inverse of the rank-one
 comparison `P(L) ≅ T`. -/

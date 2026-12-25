@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.OfEq
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Pullback
 
@@ -248,15 +249,15 @@ private theorem relativeProjTwistingSheafMap_app_pullbackSections_xOne (U : S.Op
     (gradedSymmetricAlgebraXOneIso_inv_naturality (ObjectProperty.homMk q))
 
 /-- **The closed immersion `P(G) ⟶ P(F)` induced by an epimorphism `q : F ⟶ G` pulls the
-tautological quotient back to the tautological quotient precomposed with `q`.** Through the
-identifications of pullbacks along `P(G) ⟶ P(F) ⟶ S` and `P(G) ⟶ S`, the pullback of
-`π^* F ⟶ 𝒪(1)` followed by the comparison of twists `mapOfEpiTwistingSheafHom q 1` is
-`π^* q : π^* F ⟶ π^* G` followed by the tautological quotient of `P(G)`. -/
+tautological quotient back to the tautological quotient precomposed with `q`.** The pullback of
+`π^* F ⟶ 𝒪(1)`, as a morphism out of the pullback of `F` along `P(G) ⟶ S`, followed by the
+comparison of twists `mapOfEpiTwistingSheafHom q 1` is `π^* q : π^* F ⟶ π^* G` followed by the
+tautological quotient of `P(G)`. -/
 theorem mapOfEpi_pullback_universalQuotient :
-    (pullbackComp (mapOfEpi q) (projection S F.obj)).inv.app F.obj ≫
-        (pullback (mapOfEpi q)).map (universalQuotient S F.obj) ≫ mapOfEpiTwistingSheafHom q 1 =
-      (pullbackCongr (mapOfEpi_projection q)).hom.app F.obj ≫
-        (pullback (projection S G.obj)).map q ≫ universalQuotient S G.obj := by
+    (universalQuotient S F.obj).pullbackOfEq (mapOfEpi_projection q) ≫
+        mapOfEpiTwistingSheafHom q 1 =
+      (pullback (projection S G.obj)).map q ≫ universalQuotient S G.obj := by
+  refine (Hom.pullbackOfEq_comp_eq_iff _ _ _ _).mpr ?_
   refine pullback_hom_ext_of_isAffineOpen fun U hU s ↦ ?_
   refine (pullbackComp_inv_comp_app_pullbackSections (mapOfEpi q) (projection S F.obj)
     (universalQuotient S F.obj) (mapOfEpiTwistingSheafHom q 1) U s).trans ?_
