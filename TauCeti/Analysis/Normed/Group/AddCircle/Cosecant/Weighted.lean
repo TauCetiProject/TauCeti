@@ -176,7 +176,7 @@ theorem sum_erase_div_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
     positivity
   have hd := le_half_of_mem_erase hi hk hsep
   refine (sum_erase_div_sin_sq_le_cot hi hδi (by linarith) hsep).trans ?_
-  have hcot := cot_le_inv (by positivity : 0 < π * δ i / 2) (by nlinarith [pi_pos])
+  have hcot := cot_le_inv (by positivity : 0 ≤ π * δ i / 2) (by nlinarith [pi_pos])
   calc
     _ ≤ 2 / π * (π * δ i / 2)⁻¹ := by gcongr
     _ = _ := by field_simp; ring
@@ -226,12 +226,26 @@ private theorem mixed_kernel_fract (a b t : ℝ) :
   congr 2
   exact hper.sub_int_mul_eq _
 
+/-- The midpoint comparison on one gap: for `φ` convex and nonnegative on `[l, u]`, the points
+of `T ⊆ s.erase r` whose half-spacing intervals about `π fract (x j - x r)` lie in `[l, u]`
+contribute at most the integral of `φ` over `[l, u]`. -/
+private theorem sum_mul_le_integral_of_subset {ι : Type*} [DecidableEq ι] {s T : Finset ι}
+    {x δ : ι → ℝ} {r : ι} (hr : r ∈ s)
+    (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖)
+    (hT : T ⊆ s.erase r) {l u : ℝ} (hlu : l ≤ u) {φ : ℝ → ℝ} (hφ : ConvexOn ℝ (Icc l u) φ)
+    (hφ₀ : ∀ t, 0 ≤ φ t)
+    (hin : ∀ j ∈ T, l ≤ π * Int.fract (x j - x r) - π * δ j / 2 ∧
+      π * Int.fract (x j - x r) + π * δ j / 2 ≤ u) :
+    ∑ j ∈ T, π * δ j * φ (π * Int.fract (x j - x r)) ≤ ∫ t in l..u, φ t :=
+  hφ.sum_mul_le_intervalIntegral_midpoint hlu (fun t _ ↦ hφ₀ t) (fun _ _ _ ↦ hφ₀ _) hin
+    fun j hj k hk hjk ↦ (halfSpacing_intervals_fract hr hsep).2 j (hT hj) k (hT hk) hjk
+
 /-- The two-gap midpoint comparison for the mixed row sum: about `x r`, the other points split
 into those before and after `x m`, and each part is compared with the integral of the mixed
 kernel over its gap between the cuts. -/
 private theorem pi_mul_sum_erase_erase_le_integral_add_integral {ι : Type*} [DecidableEq ι]
     {s : Finset ι} {x δ : ι → ℝ} {r m : ι} (hr : r ∈ s) (hm : m ∈ s) (hrm : r ≠ m)
-    (hδ : ∀ j ∈ s, 0 < δ j)
+    (hδr : 0 < δ r) (hδm : 0 < δ m)
     (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖) :
     π * ∑ j ∈ (s.erase r).erase m,
         δ j / (sin (π * (x j - x r)) ^ 2 * sin (π * (x j - x m)) ^ 2) ≤
@@ -246,18 +260,12 @@ private theorem pi_mul_sum_erase_erase_le_integral_add_integral {ι : Type*} [De
   have hends' : ∀ j ∈ s.erase r,
       π * δ r / 2 ≤ y j - π * δ j / 2 ∧ y j + π * δ j / 2 ≤ π - π * δ r / 2 := hends
   have hm' : m ∈ s.erase r := Finset.mem_erase.mpr ⟨hrm.symm, hm⟩
-  have hb : 0 < π * δ r / 2 := by have := hδ r hr; positivity
-  have hc : 0 < π * δ m / 2 := by have := hδ m hm; positivity
+  have hb : 0 < π * δ r / 2 := by positivity
+  have hc : 0 < π * δ m / 2 := by positivity
   obtain ⟨hbA, hAb⟩ : π * δ r / 2 ≤ A - π * δ m / 2 ∧ A + π * δ m / 2 ≤ π - π * δ r / 2 :=
     hends m hm'
-  -- A point of `T` whose half-spacing interval lies in a gap where `φ` is convex.
-  have hpart (T : Finset ι) (hT : T ⊆ (s.erase r).erase m) {l u : ℝ} (hlu : l ≤ u)
-      (hφ : ConvexOn ℝ (Icc l u) φ)
-      (hin : ∀ j ∈ T, l ≤ y j - π * δ j / 2 ∧ y j + π * δ j / 2 ≤ u) :
-      ∑ j ∈ T, π * δ j * φ (y j) ≤ ∫ t in l..u, φ t :=
-    hφ.sum_mul_le_intervalIntegral_midpoint hlu (fun t _ ↦ by positivity)
-      (fun j _ _ ↦ by positivity) hin fun j hj k hk hjk ↦
-        hsep' j (Finset.mem_of_mem_erase (hT hj)) k (Finset.mem_of_mem_erase (hT hk)) hjk
+  have hT (p : ι → Prop) [DecidablePred p] : ((s.erase r).erase m).filter p ⊆ s.erase r :=
+    (Finset.filter_subset _ _).trans (Finset.erase_subset _ _)
   -- Each other point is at distance at least its own spacing and the spacing of `x m` from `A`.
   have hgap (j : ι) (hj : j ∈ (s.erase r).erase m) :
       π * δ j ≤ |y j - A| ∧ π * δ m ≤ |y j - A| :=
@@ -269,18 +277,19 @@ private theorem pi_mul_sum_erase_erase_le_integral_add_integral {ι : Type*} [De
     have := Int.fract_lt_one (x m - x r)
     dsimp only [A, y]
     nlinarith [pi_pos]
-  have hL := hpart _ (Finset.filter_subset (fun j ↦ y j < A) _)
+  have hL := sum_mul_le_integral_of_subset (φ := φ) hr hsep (hT fun j ↦ y j < A)
     (l := π * δ r / 2) (u := A - π * δ m / 2) (by linarith)
     ((convexOn_inv_sin_sq_mul_inv_sin_sub_sq_Ioo_left hAπ.le).subset
-      (Icc_subset_Ioo hb (by linarith)) (convex_Icc _ _)) fun j hj ↦ by
+      (Icc_subset_Ioo hb (by linarith)) (convex_Icc _ _)) (fun t ↦ by positivity) fun j hj ↦ by
     obtain ⟨hj, hlt⟩ := Finset.mem_filter.mp hj
     have h := hgap j hj
     rw [abs_of_neg (sub_neg.mpr hlt)] at h
     exact ⟨(hends' j (Finset.mem_of_mem_erase hj)).1, by linarith [h.1, h.2]⟩
-  have hR := hpart _ (Finset.filter_subset (fun j ↦ ¬ y j < A) _)
+  have hR := sum_mul_le_integral_of_subset (φ := φ) hr hsep (hT fun j ↦ ¬ y j < A)
     (l := A + π * δ m / 2) (u := π - π * δ r / 2) (by linarith)
     ((convexOn_inv_sin_sq_mul_inv_sin_sub_sq_Ioo_right hA₀).subset
-      (Icc_subset_Ioo (by linarith) (by linarith)) (convex_Icc _ _)) fun j hj ↦ by
+      (Icc_subset_Ioo (by linarith) (by linarith)) (convex_Icc _ _))
+    (fun t ↦ by positivity) fun j hj ↦ by
     obtain ⟨hj, hle⟩ := Finset.mem_filter.mp hj
     have h := hgap j hj
     rw [abs_of_nonneg (sub_nonneg.mpr (not_lt.mp hle))] at h
@@ -295,17 +304,17 @@ private theorem pi_mul_sum_erase_erase_le_integral_add_integral {ι : Type*} [De
 /-- The mixed row sum in the weighted Hilbert inequality. For distinct points `x r` and `x m`,
 the products of the squared cosecants at `x j - x r` and `x j - x m` over the other points,
 weighted by `δ j`, sum to at most `(2 / π) (cot (π δ r / 2) + cot (π δ m / 2))` divided by the
-squared sine at `x r - x m`. The spacings are positive lower bounds for the circular distances
-from each point to the others. This is the estimate of Montgomery and Vaughan,
-*Hilbert's inequality* (1974), Lemma 5. -/
+squared sine at `x r - x m`. Each `δ j` is a lower bound for all circular distances from `x j`
+to the other points, and only the spacings at `x r` and `x m` must be positive. This is the
+estimate of Montgomery and Vaughan, *Hilbert's inequality* (1974), Lemma 5. -/
 theorem sum_erase_erase_div_sin_sq_mul_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
     {x δ : ι → ℝ} {r m : ι} (hr : r ∈ s) (hm : m ∈ s) (hrm : r ≠ m)
-    (hδ : ∀ j ∈ s, 0 < δ j)
+    (hδr : 0 < δ r) (hδm : 0 < δ m)
     (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖) :
     ∑ j ∈ (s.erase r).erase m, δ j / (sin (π * (x j - x r)) ^ 2 * sin (π * (x j - x m)) ^ 2) ≤
       2 / π * (cot (π * δ r / 2) + cot (π * δ m / 2)) / sin (π * (x r - x m)) ^ 2 := by
-  have hb : 0 < π * δ r / 2 := by have := hδ r hr; positivity
-  have hc : 0 < π * δ m / 2 := by have := hδ m hm; positivity
+  have hb : 0 < π * δ r / 2 := by positivity
+  have hc : 0 < π * δ m / 2 := by positivity
   obtain ⟨hbA, hAb⟩ := (halfSpacing_intervals_fract hr hsep).1 m
     (Finset.mem_erase.mpr ⟨hrm.symm, hm⟩)
   have hint := integral_inv_sin_sq_mul_inv_sin_sub_sq_add_integral_le
@@ -314,7 +323,7 @@ theorem sum_erase_erase_div_sin_sq_mul_sin_sq_le {ι : Type*} [DecidableEq ι] {
   have hsinA : sin (π * Int.fract (x m - x r)) ^ 2 = sin (π * (x r - x m)) ^ 2 := by
     rw [sin_pi_mul_fract_sq, ← neg_sub, mul_neg, sin_neg, neg_sq]
   rw [hsinA] at hint
-  have htotal := (pi_mul_sum_erase_erase_le_integral_add_integral hr hm hrm hδ hsep).trans hint
+  have htotal := (pi_mul_sum_erase_erase_le_integral_add_integral hr hm hrm hδr hδm hsep).trans hint
   calc
     _ = π⁻¹ * (π * ∑ j ∈ (s.erase r).erase m,
         δ j / (sin (π * (x j - x r)) ^ 2 * sin (π * (x j - x m)) ^ 2)) := by

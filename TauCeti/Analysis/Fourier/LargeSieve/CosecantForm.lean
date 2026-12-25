@@ -118,12 +118,24 @@ private theorem sin_pi_mul_sub_ne_zero {x δ : ι → ℝ} (hδ : ∀ i, 0 < δ 
     rw [hx, UnitAddCircle.norm_eq, round_intCast, sub_self, abs_zero]
   linarith [hδ i, hsep i j hij]
 
-/-- The polynomial core of `diag_add_two_mul_fourth_le`, in terms of `q = a cot a` and
-`P = π²`: bound `q³` by `q`, then `q` by `1 - a² / 3`, and use that the resulting quadratic in
-`a²` increases on `[0, P / 16]`. -/
-private theorem poly_diag_add_two_mul_fourth_le {a q P : ℝ} (hq₀ : 0 ≤ q)
-    (hq₁ : q ≤ 1 - a ^ 2 / 3) (hP₁ : 9.869 < P) (hP₂ : P < 9.87) (hy : a ^ 2 ≤ P / 16) :
-    4 * P * q + 32 * a ^ 2 * q + 32 / 3 * q ^ 3 ≤ 7 / 4 * P ^ 2 - 8 * P - 32 := by
+/-- A spacing is at most `1 / 2` as soon as there is another point. -/
+private theorem le_half_of_ne {x δ : ι → ℝ}
+    (hsep : ∀ i j, i ≠ j → δ i ≤ ‖((x i - x j : ℝ) : UnitAddCircle)‖) {i j : ι} (hij : i ≠ j) :
+    δ i ≤ 1 / 2 :=
+  (hsep i j hij).trans <| (AddCircle.norm_le_half_period 1 one_ne_zero).trans_eq (by norm_num)
+
+/-- The polynomial core of `diag_add_two_mul_fourth_le`, in terms of `q = a cot a`: if
+`q ≤ 1 - a² / 3` then `4 π² q + 32 a² q + (32 / 3) q³ ≤ (7 / 4) π⁴ - 8 π² - 32`. For `q ≥ 0`,
+bound `q³` by `q` and then `q` by `1 - a² / 3`; the result is a quadratic in `a²`. -/
+private theorem poly_diag_add_two_mul_fourth_le {a q : ℝ} (hq₁ : q ≤ 1 - a ^ 2 / 3) :
+    4 * π ^ 2 * q + 32 * a ^ 2 * q + 32 / 3 * q ^ 3 ≤ 7 / 4 * (π ^ 2) ^ 2 - 8 * π ^ 2 - 32 := by
+  have hπ₁ := Real.pi_gt_d4
+  have hπ₂ := Real.pi_lt_d4
+  set P := π ^ 2
+  have hP₁ : 9.869 < P := by nlinarith
+  rcases lt_or_ge q 0 with hq₀ | hq₀
+  · nlinarith [mul_nonneg (sq_nonneg a) (neg_nonneg.mpr hq₀.le), pow_two_nonneg q,
+      mul_pos (neg_pos.mpr hq₀) (neg_pos.mpr hq₀)]
   have hq3 : q ^ 3 ≤ q := by
     have : q ≤ 1 := by nlinarith
     nlinarith [mul_nonneg hq₀ hq₀]
@@ -131,11 +143,7 @@ private theorem poly_diag_add_two_mul_fourth_le {a q P : ℝ} (hq₀ : 0 ≤ q)
       (1 - a ^ 2 / 3) * (4 * P + 32 * a ^ 2 + 32 / 3) := by
     nlinarith [mul_le_mul_of_nonneg_left hq₁
       (by positivity : (0 : ℝ) ≤ 4 * P + 32 * a ^ 2 + 32 / 3)]
-  have h2 : (1 - a ^ 2 / 3) * (4 * P + 32 * a ^ 2 + 32 / 3) ≤
-      (1 - P / 48) * (6 * P + 32 / 3) := by
-    nlinarith [mul_nonneg (sub_nonneg.mpr hy) (by nlinarith : (0 : ℝ) ≤
-      32 - 4 * P / 3 - 32 / 9 - 32 / 3 * (P / 16 + a ^ 2))]
-  nlinarith
+  nlinarith [sq_nonneg (a ^ 2 - 18 / 25)]
 
 /-- The numerical inequality behind the constant `3 / 2`: with the cut radius `a = π δ / 2`,
 the diagonal contribution `δ (2 / π) cot a` and twice the fourth-power contribution
@@ -152,12 +160,8 @@ private theorem diag_add_two_mul_fourth_le {δ : ℝ} (hδ : 0 < δ) (hδ₂ : �
   have ha₄ : a ≤ π / 4 := by nlinarith
   have hδa : δ = 2 * a / π := by field_simp; linarith
   set q := a * Real.cot a with hq_def
-  have hq₁ : q ≤ 1 - a ^ 2 / 3 := Real.mul_cot_le_one_sub_sq_div_three ha (by linarith)
-  have hq₀ : 0 ≤ q := by
-    refine mul_nonneg ha.le ?_
-    rw [Real.cot_eq_cos_div_sin]
-    exact div_nonneg (Real.cos_nonneg_of_mem_Icc ⟨by linarith, by linarith⟩)
-      (Real.sin_nonneg_of_nonneg_of_le_pi ha.le (by linarith))
+  have hq₁ : q ≤ 1 - a ^ 2 / 3 := Real.mul_cot_le_one_sub_sq_div_three
+    (abs_lt.mpr ⟨by linarith, by linarith⟩)
   have hlhs : δ * (2 / π * Real.cot a) +
       2 * δ ^ 3 * (2 / π * (Real.cot a + Real.cot a ^ 3 / 3)) =
       (4 * π ^ 2 * q + 32 * a ^ 2 * q + 32 / 3 * q ^ 3) / π ^ 4 := by
@@ -170,7 +174,7 @@ private theorem diag_add_two_mul_fourth_le {δ : ℝ} (hδ : 0 < δ) (hδ₂ : �
     ring
   rw [hlhs, hrhs, div_le_div_iff_of_pos_right (by positivity),
     show π ^ 4 = (π ^ 2) ^ 2 by ring]
-  exact poly_diag_add_two_mul_fourth_le hq₀ hq₁ (by nlinarith) (by nlinarith) (by nlinarith)
+  exact poly_diag_add_two_mul_fourth_le hq₁
 
 /-- The diagonal term of the weighted row sum, bounded by the sharp diagonal estimate
 `sum_erase_div_sin_sq_le_cot` at each point. -/
@@ -229,18 +233,19 @@ private theorem sum_mul_inv_sin_sq_mul_self_le [Fintype ι] {x δ : ι → ℝ} 
 /-- The off-diagonal terms of the expanded square: the mixed row sum, with the cotangents of
 the cut radii bounded by their reciprocals. -/
 private theorem sum_mul_inv_sin_sq_mul_inv_sin_sq_le [Fintype ι] {x δ : ι → ℝ}
-    (hδ : ∀ i, 0 < δ i) (hδ₂ : ∀ i, δ i ≤ 1 / 2)
+    (hδ : ∀ i, 0 < δ i)
     (hsep : ∀ i j, i ≠ j → δ i ≤ ‖((x i - x j : ℝ) : UnitAddCircle)‖) {r m : ι} (hrm : r ≠ m) :
     ∑ i, δ i * ((Real.sin (π * x r - π * x i))⁻¹ ^ 2 * (Real.sin (π * x m - π * x i))⁻¹ ^ 2) ≤
       4 / π ^ 2 * ((δ r)⁻¹ + (δ m)⁻¹) * (Real.sin (π * x r - π * x m))⁻¹ ^ 2 := by
   classical
   have hmix := sum_erase_erase_div_sin_sq_mul_sin_sq_le (Finset.mem_univ r) (Finset.mem_univ m)
-    hrm (fun j _ ↦ hδ j) fun j _ k _ hjk ↦ hsep j k hjk
+    hrm (hδ r) (hδ m) fun j _ k _ hjk ↦ hsep j k hjk
   rw [Finset.sum_erase _ (by simp), Finset.sum_erase _ (by simp)] at hmix
-  have hcot (j : ι) : 2 / π * Real.cot (π * δ j / 2) ≤ 4 / π ^ 2 * (δ j)⁻¹ := by
+  have hcot (j k : ι) (hjk : j ≠ k) :
+      2 / π * Real.cot (π * δ j / 2) ≤ 4 / π ^ 2 * (δ j)⁻¹ := by
     have hj := hδ j
-    have h := Real.cot_le_inv (by positivity : 0 < π * δ j / 2)
-      (by nlinarith [Real.pi_pos, hδ₂ j])
+    have h := Real.cot_le_inv (by positivity : 0 ≤ π * δ j / 2)
+      (by nlinarith [Real.pi_pos, le_half_of_ne hsep hjk])
     calc
       _ ≤ 2 / π * (π * δ j / 2)⁻¹ := by gcongr
       _ = _ := by field_simp; ring
@@ -249,7 +254,7 @@ private theorem sum_mul_inv_sin_sq_mul_inv_sin_sq_le [Fintype ι] {x δ : ι →
   · rw [inv_sin_pi_mul_sub_sq_eq, inv_sin_pi_mul_sub_sq_eq, div_eq_mul_inv, mul_inv]
   · rw [div_eq_mul_inv]
     refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-    linarith [hcot r, hcot m]
+    linarith [hcot r m hrm, hcot m r (Ne.symm hrm)]
 
 /-- One term of the expanded square in the Cauchy–Schwarz step. On the diagonal it is bounded
 by the fourth-power estimate and off the diagonal by the mixed estimate. -/
@@ -279,7 +284,7 @@ private theorem mul_sum_mul_inv_sin_sq_mul_inv_sin_sq_le [Fintype ι] [Decidable
       _ ≤ δ r * w r * (δ m * w m) *
           (4 / π ^ 2 * ((δ r)⁻¹ + (δ m)⁻¹) * (Real.sin (π * x r - π * x m))⁻¹ ^ 2) := by
         gcongr
-        exact sum_mul_inv_sin_sq_mul_inv_sin_sq_le hδ hδ₂ hsep hrm
+        exact sum_mul_inv_sin_sq_mul_inv_sin_sq_le hδ hsep hrm
       _ = _ := by field_simp
 
 /-- Cauchy–Schwarz with weights: if `∑ wᵢ² / δᵢ = 1` then `(∑ wᵢ bᵢ)² ≤ ∑ δᵢ bᵢ²`. -/
@@ -346,17 +351,21 @@ private theorem sq_sum_sum_le [Fintype ι] {x δ : ι → ℝ} (hδ : ∀ i, 0 <
 
 /-- The row bound for the weighted cosecant matrix at a normalized weighted imaginary
 eigenvector: `∑ δᵣ |∑ᵢ csc (π (xᵣ - xᵢ)) vᵢ|² ≤ 9 / 4`. -/
-private theorem sum_mul_norm_sum_inv_sin_mul_sq_le_nine_div_four [Fintype ι] [Nontrivial ι]
+private theorem sum_mul_norm_sum_inv_sin_mul_sq_le_nine_div_four [Fintype ι]
     {x δ : ι → ℝ} (hδ : ∀ i, 0 < δ i)
     (hsep : ∀ i j, i ≠ j → δ i ≤ ‖((x i - x j : ℝ) : UnitAddCircle)‖) {t : ℝ} {v : ι → ℂ}
     (hv : ∑ i, ‖v i‖ ^ 2 / δ i = 1)
     (heig : ∀ i, ∑ j, ((Real.sin (π * x i - π * x j))⁻¹ : ℝ) * v j =
       I * (↑(t / δ i) : ℂ) * v i) :
     ∑ i, δ i * ‖∑ j, ((Real.sin (π * x i - π * x j))⁻¹ : ℝ) * v j‖ ^ 2 ≤ 9 / 4 := by
+  rcases subsingleton_or_nontrivial ι with hι | hι
+  · have h0 (i : ι) : ∑ j, ((Real.sin (π * x i - π * x j))⁻¹ : ℝ) * v j = 0 :=
+      Finset.sum_eq_zero fun j _ ↦ by simp [Subsingleton.elim i j]
+    simp only [h0, norm_zero]
+    norm_num
   have hδ₂ (i : ι) : δ i ≤ 1 / 2 := by
     obtain ⟨k, hk⟩ := exists_ne i
-    exact (hsep i k hk.symm).trans <|
-      (AddCircle.norm_le_half_period 1 one_ne_zero).trans_eq (by norm_num)
+    exact le_half_of_ne hsep hk.symm
   have h₁ := sum_mul_norm_sum_inv_sin_mul_sq_le (x := fun i ↦ π * x i)
     (fun i j hij ↦ sin_pi_mul_sub_ne_zero hδ hsep hij) heig (fun r ↦ (hδ r).le)
   beta_reduce at h₁
@@ -395,14 +404,6 @@ theorem norm_sum_div_sin_le [Fintype ι] {x δ : ι → ℝ} (hδ : ∀ i, 0 < �
     (hsep : ∀ i j, i ≠ j → δ i ≤ ‖((x i - x j : ℝ) : UnitAddCircle)‖) (u : ι → ℂ) :
     ‖∑ i, ∑ j, u i * star (u j) / (Real.sin (π * (x i - x j)) : ℂ)‖ ≤
       3 / 2 * ∑ i, ‖u i‖ ^ 2 / δ i := by
-  classical
-  rcases subsingleton_or_nontrivial ι with hι | hι
-  · have h0 : ∑ i, ∑ j, u i * star (u j) / (Real.sin (π * (x i - x j)) : ℂ) = 0 :=
-      Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ by
-        simp [Subsingleton.elim i j]
-    rw [h0, norm_zero]
-    exact mul_nonneg (by norm_num) (Finset.sum_nonneg fun i _ ↦
-      div_nonneg (sq_nonneg _) (hδ i).le)
   have h := norm_sum_div_sin_le_of_weighted_row_bound (x := fun i ↦ π * x i) hδ
     (fun t v hv heig ↦ sum_mul_norm_sum_inv_sin_mul_sq_le_nine_div_four hδ hsep hv heig) u
   have hsqrt : Real.sqrt (9 / 4) = 3 / 2 := by
