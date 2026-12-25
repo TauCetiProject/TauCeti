@@ -44,6 +44,11 @@ cut-offs increase to the indicator of the ball.
 * `Euclidean.tendsto_setIntegral_zpow_mul_norm_sub_apply_sq`: when it is integrable there, the
   normal term over the ball is the limit of the normal terms over the annuli `{σ ≤ r < ρ}` as `σ`
   decreases to `0`.
+* `Euclidean.IsStationary.ae_apply_sub_eq_sub_of_zpow_mul_weight_real_ball_eq`: the case of
+  equality. If `V` is stationary, `closedBall x ρ ⊆ W` and the mass ratios at the radii `σ > 0` and
+  `ρ` are equal, then `y - x ∈ P` for `V`-almost every `(y, P)` with `σ ≤ |y - x| < ρ`.
+* `Euclidean.IsStationary.ae_apply_sub_eq_sub_of_forall_zpow_mul_weight_real_ball_eq`: if the mass
+  ratio is constant on `(0, ρ]`, this holds for `V`-almost every `(y, P)` with `|y - x| < ρ`.
 * `Euclidean.exp_mul_add_integral_le_of_firstVariationMass_le`: if `‖δV‖(B_t(x)) ≤ Λ ‖V‖(B_t(x))`
   for `σ < t < ρ`, then `e^{Λσ} σ⁻ᵏ ‖V‖(B_σ(x)) + ∫_{σ ≤ r < ρ} r⁻ᵏ⁻² |P^⊥(y - x)|² dV` is at most
   `e^{Λρ} ρ⁻ᵏ ‖V‖(B_ρ(x))`. The hypothesis holds when `|H_V| ≤ Λ` and `σ_V = 0` on the ball
@@ -470,6 +475,53 @@ theorem tendsto_setIntegral_zpow_mul_norm_sub_apply_sq
     (h.mono_set fun p hp ↦ hp.2)).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with s hs
   rw [id, restrict_restrict_annulus hs]
+
+/-- **Equality in the monotonicity formula at two radii.** If `V` is stationary, the closed ball of
+radius `ρ` about `x` lies in `W` and the mass ratios of `V` at the radii `σ` and `ρ` are equal, then
+`y - x` lies in the plane `P` for `V`-almost every `(y, P)` with `σ ≤ |y - x| < ρ`. -/
+theorem IsStationary.ae_apply_sub_eq_sub_of_zpow_mul_weight_real_ball_eq
+    [IsFiniteMeasureOnCompacts V] (hV : IsStationary V) (hσ : 0 < σ) (hρW : closedBall x ρ ⊆ W)
+    (h : σ ^ (-(k : ℤ)) * (weight V).real (ball x σ) =
+      ρ ^ (-(k : ℤ)) * (weight V).real (ball x ρ)) :
+    ∀ᵐ p ∂V, σ ≤ ‖(p.1 : E) - x‖ → ‖(p.1 : E) - x‖ < ρ →
+      (p.2 : E →L[ℝ] E) (p.1 - x) = p.1 - x := by
+  rcases lt_or_ge ρ σ with hσρ | hσρ
+  · exact ae_of_all _ fun p hp hpρ ↦ absurd (hp.trans_lt hpρ) hσρ.not_gt
+  have hr := (continuous_norm_fst_sub (W := W) (k := k) x).measurable
+  have hS : MeasurableSet {p : W × grassmannian ℝ E k |
+      σ ≤ ‖(p.1 : E) - x‖ ∧ ‖(p.1 : E) - x‖ < ρ} :=
+    (measurableSet_le measurable_const hr).inter (measurableSet_lt hr measurable_const)
+  -- The normal term over the annulus is the difference of the mass ratios, so it vanishes.
+  have hzero := hV.monotonicity_identity hσ hσρ hρW
+  rw [h, sub_self, eq_comm, setIntegral_eq_zero_iff_of_nonneg_ae
+    (ae_of_all _ fun p ↦ by positivity)
+    (Euclidean.integrableOn_zpow_mul_norm_sub_apply_sq hσ hρW),
+    EventuallyEq, ae_restrict_iff' hS] at hzero
+  filter_upwards [hzero] with p hp hpσ hpρ
+  have := (mul_eq_zero.1 (hp ⟨hpσ, hpρ⟩)).resolve_left (zpow_ne_zero _ (hσ.trans_le hpσ).ne')
+  exact (sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 this))).symm
+
+/-- **Equality in the monotonicity formula.** If `V` is stationary, the closed ball of radius `ρ`
+about `x` lies in `W` and the mass ratio `σ⁻ᵏ ‖V‖(B_σ(x))` is the same for all `0 < σ ≤ ρ`, then
+`y - x` lies in the plane `P` for `V`-almost every `(y, P)` with `|y - x| < ρ`. -/
+theorem IsStationary.ae_apply_sub_eq_sub_of_forall_zpow_mul_weight_real_ball_eq
+    [IsFiniteMeasureOnCompacts V] (hV : IsStationary V) (hρW : closedBall x ρ ⊆ W)
+    (h : ∀ σ ∈ Ioo 0 ρ, σ ^ (-(k : ℤ)) * (weight V).real (ball x σ) =
+      ρ ^ (-(k : ℤ)) * (weight V).real (ball x ρ)) :
+    ∀ᵐ p ∂V, ‖(p.1 : E) - x‖ < ρ → (p.2 : E →L[ℝ] E) (p.1 - x) = p.1 - x := by
+  -- The annuli with rational inner radii exhaust the punctured ball.
+  have hann : ∀ᵐ p ∂V, ∀ q : ℚ, (q : ℝ) ∈ Ioo 0 ρ → (q : ℝ) ≤ ‖(p.1 : E) - x‖ →
+      ‖(p.1 : E) - x‖ < ρ → (p.2 : E →L[ℝ] E) (p.1 - x) = p.1 - x := by
+    refine ae_all_iff.2 fun q ↦ ?_
+    by_cases hq : (q : ℝ) ∈ Ioo 0 ρ
+    · filter_upwards [hV.ae_apply_sub_eq_sub_of_zpow_mul_weight_real_ball_eq hq.1 hρW (h q hq)]
+        with p hp _ using hp
+    · exact ae_of_all _ fun p hq' ↦ absurd hq' hq
+  filter_upwards [hann] with p hp hpρ
+  rcases eq_or_ne ((p.1 : E) - x) 0 with hx | hx
+  · simp [hx]
+  · obtain ⟨q, hq0, hq⟩ := exists_rat_btwn (norm_pos_iff.2 hx)
+    exact hp q ⟨hq0, hq.trans hpρ⟩ hq.le hpρ
 
 /-! ### The monotonicity inequality with the normal term -/
 

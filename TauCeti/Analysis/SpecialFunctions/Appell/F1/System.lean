@@ -5,70 +5,109 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Appell.F1.PrincipalBranch
-import TauCeti.Analysis.Analytic.IteratedDeriv
-import TauCeti.Analysis.Calculus.ParametricFDeriv
+public import TauCeti.Analysis.SpecialFunctions.Appell.F1.Derivative
 import TauCeti.Analysis.Complex.DoublePowerSeries
 import TauCeti.Analysis.SpecialFunctions.Appell.Convergence
-import TauCeti.Analysis.SpecialFunctions.Appell.F1.Derivative
 
 /-!
 # The differential system of the Appell function `F₁`
 
 For all complex parameters, the principal branch `F = 𝐅₁(α; β, β′; γ; ·, ·)` of the regularized
-Appell function satisfies on `Complex.appellDomain1 = {1 - x ∈ slitPlane, 1 - y ∈ slitPlane}` the
-three second-order partial differential equations
+Appell function satisfies on its principal domain `Complex.appellDomain1` the three partial
+differential equations
 
 ```text
 x(1 − x) ∂ₓ²F + y(1 − x) ∂ₓ∂ᵧF + (γ − (α + β + 1)x) ∂ₓF − β y ∂ᵧF − α β F = 0,
 y(1 − y) ∂ᵧ²F + x(1 − y) ∂ₓ∂ᵧF + (γ − (α + β′ + 1)y) ∂ᵧF − β′ x ∂ₓF − α β′ F = 0,
-(x − y) ∂ₓ∂ᵧF − β′ ∂ₓF + β ∂ᵧF = 0.
+(x − y) ∂ₓ∂ᵧF − β′ ∂ₓF + β ∂ᵧF = 0
 ```
 
-The first two are DLMF 16.14.1. The third does not follow from them for all parameters
-(Matsumoto, Remark 3.5.5(1)). Off `appellDomain1` the principal branch is `0` by convention, and
-all the derivatives in the equations are `0` there too. So the theorems below need no hypothesis
-on `(x, y)`, but they have content on `appellDomain1` only. The equations are linear and
-homogeneous, so they hold for the classical `F₁ = Γ(γ) 𝐅₁` as well.
+The first two are DLMF 16.14.1; the third is in Matsumoto, Def. 3.5.1 and Table 3.1. Each
+equation is linear and homogeneous, so it holds for `F₁ = Γ(γ) 𝐅₁` as well. The third equation
+follows from the first two when `α + 1 − γ ≠ 0`, but not in general (Matsumoto,
+Remark 3.5.5(1)), so it is proved separately.
 
-With the Euler operators `ϑₓ = x ∂ₓ` and `ϑᵧ = y ∂ᵧ`, the first and the third equation read
-`(γ + ϑₓ + ϑᵧ) ∂ₓF = (β + ϑₓ)(α + ϑₓ + ϑᵧ) F` and `(β + ϑₓ) ∂ᵧF = (β′ + ϑᵧ) ∂ₓF`. On the bidisc
-`max(‖x‖, ‖y‖) < 1` both sides are double power series, and the equality of their coefficients is
-`Complex.appellF1Coeff_recurrence_left` and `Complex.appellF1Coeff_recurrence_mixed`. The left
-sides of the equations are analytic on `appellDomain1`, so the equations extend to it by the
-identity theorem. The second equation is the first one with the variables exchanged.
+With the Euler operators `ϑₓ = x ∂ₓ` and `ϑᵧ = y ∂ᵧ`, the first equation reads
+`(γ + ϑₓ + ϑᵧ) ∂ₓF = (α + ϑₓ + ϑᵧ)(β + ϑₓ) F` and the third `(β + ϑₓ) ∂ᵧF = (β′ + ϑᵧ) ∂ₓF`. On
+the bidisc `F` is a double power series, and the equality of the coefficients of both sides is the
+recurrence `(m + 1)(γ + m + n) c_{m+1,n} = (α + m + n)(β + m) c_{m,n}`
+(`Complex.appellF1Coeff_recurrence_left`), respectively
+`(n + 1)(β + m) c_{m,n+1} = (m + 1)(β′ + n) c_{m+1,n}`
+(`Complex.appellF1Coeff_recurrence_mixed`). The termwise Euler operators of
+`TauCeti.Analysis.Complex.DoublePowerSeries` (`Complex.eq_tsum_of_eq_affine_mul`) turn these
+into the equations on the bidisc. On `appellDomain1` the derivatives of `F` are shifted copies of
+`F` (`Complex.deriv_regularizedAppellF1_left`), so the left side of each equation is an analytic
+function on `appellDomain1` that vanishes on the simplex, hence everywhere by uniqueness of
+continuation (`Complex.IsAppellContinuation.eqOn_appellDomain1`). The second equation is the first
+after exchanging the variables (`Complex.regularizedAppellF1_swap`).
+
+The proof on the bidisc follows the pattern of
+`TauCeti.Analysis.SpecialFunctions.Appell.F4.System`. The first two equations, for the classical
+series on the bidisc, are also formalized in B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), directory `DLMF/GeneralizedHypergeometric/Appell/`.
 
 ## Main results
 
-* `Complex.deriv_deriv_regularizedAppellF1_comm`: `∂ₓ∂ᵧ𝐅₁ = ∂ᵧ∂ₓ𝐅₁`.
 * `Complex.regularizedAppellF1_pde_fst`, `Complex.regularizedAppellF1_pde_snd`,
-  `Complex.regularizedAppellF1_pde_mixed`: the system of `𝐅₁`.
+  `Complex.regularizedAppellF1_pde_mixed`: the system of `𝐅₁` on `appellDomain1`.
 * `Complex.appellF1_pde_fst`, `Complex.appellF1_pde_snd`, `Complex.appellF1_pde_mixed`: the system
-  of the classical `F₁`.
+  of `F₁` on `appellDomain1`.
+* `Complex.deriv_deriv_regularizedAppellF1_comm` and `Complex.deriv_deriv_appellF1_comm`
+  give equality of the mixed partial derivatives.
 
-The factored Euler equation and its expansion into the first PDE follow the proofs of
-`regularizedAppellF4_euler_fst` and `regularizedAppellF4_pde_fst` in
-`TauCeti.Analysis.SpecialFunctions.Appell.F4.System`.
+Outside `appellDomain1` the functions are zero by convention. Their first and second partial
+derivatives vanish there as well, so the equations hold for all arguments.
 
 ## References
 
 * NIST *Digital Library of Mathematical Functions*, 16.14.1, <https://dlmf.nist.gov/16.14.E1>.
 * K. Matsumoto, *Appell and Lauricella hypergeometric functions*, Chapter 3 of T. H. Koornwinder
   and J. V. Stokman (eds.), *Encyclopedia of Special Functions: The Askey–Bateman Project*,
-  Vol. II, Cambridge University Press, 2020, Def. 3.5.1, Table 3.1 and Remark 3.5.5, pp. 85–87.
-* K. Iwasaki, H. Kimura, S. Shimomura and M. Yoshida, *From Gauss to Painlevé: A Modern Theory of
-  Special Functions*, Vieweg, 1991, Prop. 9.1.2 and Cor. 9.1.3, pp. 247–249.
-* B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
-  `DLMF/GeneralizedHypergeometric/Appell/Series.lean` (`DLMF.Hypergeometric.appellF1_pde`), whose
-  route from the coefficient recurrence to the equations on the bidisc is followed here; there the
-  first two equations are proved for the classical series with a regular lower parameter.
+  Vol. II, Cambridge University Press, 2020, Def. 3.5.1 and Table 3.1, pp. 85–86, and
+  Remark 3.5.5, p. 87.
 -/
 
 public section
 
 namespace Complex
 
-/-! ### The function and its partial derivatives on the principal domain -/
+/-! ### Second derivatives -/
+
+/-- `∂ₓ²𝐅₁(α; β, β′; γ; x, y)` as a shifted `𝐅₁`. -/
+private theorem hasDerivAt_deriv_left_left (a b b' c : ℂ) {x y : ℂ}
+    (h : (x, y) ∈ appellDomain1) :
+    HasDerivAt (fun s => deriv (fun s' => regularizedAppellF1 a b b' c s' y) s)
+      (a * b * ((a + 1) * (b + 1) *
+        regularizedAppellF1 (a + 1 + 1) (b + 1 + 1) b' (c + 1 + 1) x y)) x := by
+  refine ((hasDerivAt_regularizedAppellF1_left (a + 1) (b + 1) b' (c + 1) h).const_mul
+    (a * b)).congr_of_eventuallyEq ?_
+  filter_upwards [(isOpen_appellDomain1.preimage
+    (by fun_prop : Continuous fun s : ℂ => (s, y))).mem_nhds h] with s hs
+  exact deriv_regularizedAppellF1_left a b b' c hs
+
+/-- `∂ₓ∂ᵧ𝐅₁(α; β, β′; γ; x, y)` as a shifted `𝐅₁`. -/
+private theorem hasDerivAt_deriv_right_left (a b b' c : ℂ) {x y : ℂ}
+    (h : (x, y) ∈ appellDomain1) :
+    HasDerivAt (fun s => deriv (fun t => regularizedAppellF1 a b b' c s t) y)
+      (a * b' * ((a + 1) * b *
+        regularizedAppellF1 (a + 1 + 1) (b + 1) (b' + 1) (c + 1 + 1) x y)) x := by
+  refine ((hasDerivAt_regularizedAppellF1_left (a + 1) b (b' + 1) (c + 1) h).const_mul
+    (a * b')).congr_of_eventuallyEq ?_
+  filter_upwards [(isOpen_appellDomain1.preimage
+    (by fun_prop : Continuous fun s : ℂ => (s, y))).mem_nhds h] with s hs
+  exact deriv_regularizedAppellF1_right a b b' c hs
+
+/-- `∂ᵧ∂ₓ𝐅₁(α; β, β′; γ; x, y)` as a shifted `𝐅₁`. -/
+private theorem hasDerivAt_deriv_left_right (a b b' c : ℂ) {x y : ℂ}
+    (h : (x, y) ∈ appellDomain1) :
+    HasDerivAt (fun t => deriv (fun s => regularizedAppellF1 a b b' c s t) x)
+      (a * b * ((a + 1) * b' *
+        regularizedAppellF1 (a + 1 + 1) (b + 1) (b' + 1) (c + 1 + 1) x y)) y := by
+  refine ((hasDerivAt_regularizedAppellF1_right (a + 1) (b + 1) b' (c + 1) h).const_mul
+    (a * b)).congr_of_eventuallyEq ?_
+  filter_upwards [(isOpen_appellDomain1.preimage
+    (by fun_prop : Continuous fun t : ℂ => (x, t))).mem_nhds h] with t ht
+  exact deriv_regularizedAppellF1_left a b b' c ht
 
 /-- Off `appellDomain1`, `∂ₓ𝐅₁ = 0`. -/
 private theorem deriv_left_eq_zero_of_notMem (a b b' c s t : ℂ) (h : (s, t) ∉ appellDomain1) :
@@ -92,105 +131,98 @@ theorem deriv_deriv_regularizedAppellF1_comm (a b b' c x y : ℂ) :
   swap
   · rw [deriv_fst_eq_zero_of_notMem_appellDomain1 (deriv_right_eq_zero_of_notMem a b b' c) x y h,
       deriv_snd_eq_zero_of_notMem_appellDomain1 (deriv_left_eq_zero_of_notMem a b b' c) x y h]
-  simpa only [fderiv_apply_one_eq_deriv] using TauCeti.fderiv_fderiv_slice_apply_comm
-    ((isAppellContinuation_regularizedAppellF1 a b b' c).analyticOnNhd _ h).contDiffAt 1 1
+  rw [(hasDerivAt_deriv_left_right a b b' c h).deriv,
+    (hasDerivAt_deriv_right_left a b b' c h).deriv]
+  ring
 
-/-! ### The power series on the bidisc -/
+/-! ### The equations on the bidisc -/
 
-/-- `∂ₓ𝐅₁ = ∑ (m + 1) c_{m+1,n} xᵐ yⁿ` on the bidisc. -/
-private theorem deriv_left_eq_tsum (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellBidisc) :
-    deriv (fun s => regularizedAppellF1 a b b' c s y) x = ∑' p : ℕ × ℕ,
-      ((p.1 + 1) * appellF1Coeff a b b' c (p.1 + 1) p.2) * x ^ p.1 * y ^ p.2 := by
-  rw [deriv_regularizedAppellF1_left a b b' c (appellBidisc_subset_appellDomain1 h),
-    regularizedAppellF1_eq_series _ _ _ _ h, regularizedAppellF1Series_def,
-    ← tsum_mul_left]
-  simp only [add_one_mul_appellF1Coeff_add_one_left, mul_assoc]
+/-- `𝐅₁` is the sum of its double power series on the bidisc. -/
+private theorem regularizedAppellF1_eq_tsum (a b b' c : ℂ) :
+    ∀ q ∈ appellBidisc, regularizedAppellF1 a b b' c q.1 q.2 =
+      ∑' p : ℕ × ℕ, appellF1Coeff a b b' c p.1 p.2 * q.1 ^ p.1 * q.2 ^ p.2 :=
+  fun q hq => (regularizedAppellF1_eq_series a b b' c hq).trans
+    (regularizedAppellF1Series_def a b b' c q.1 q.2)
 
-/-- `∂ᵧ𝐅₁ = ∑ (n + 1) c_{m,n+1} xᵐ yⁿ` on the bidisc. -/
-private theorem deriv_right_eq_tsum (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellBidisc) :
-    deriv (fun t => regularizedAppellF1 a b b' c x t) y = ∑' p : ℕ × ℕ,
-      ((p.2 + 1) * appellF1Coeff a b b' c p.1 (p.2 + 1)) * x ^ p.1 * y ^ p.2 := by
-  simp_rw [regularizedAppellF1_swap a b b' c x]
-  rw [deriv_left_eq_tsum a b' b c (mem_appellBidisc_swap h), tsum_mul_pow_mul_pow_swap]
-  simp only [Prod.fst_swap, Prod.snd_swap, appellF1Coeff_swap a b' b c]
+/-- On the bidisc, a multiple `k 𝐅₁` with shifted parameters is the sum of its double power series
+with coefficients `k c_{m,n}`. -/
+private theorem summable_and_eq_tsum_const_mul (k a b b' c : ℂ) :
+    (∀ q ∈ appellBidisc, Summable fun p : ℕ × ℕ =>
+      ‖k * appellF1Coeff a b b' c p.1 p.2 * q.1 ^ p.1 * q.2 ^ p.2‖) ∧
+    ∀ q ∈ appellBidisc, k * regularizedAppellF1 a b b' c q.1 q.2 =
+      ∑' p : ℕ × ℕ, k * appellF1Coeff a b b' c p.1 p.2 * q.1 ^ p.1 * q.2 ^ p.2 := by
+  refine ⟨summable_norm_of_eq_affine_mul isOpen_appellBidisc
+    (fun _ hq => summable_norm_appellF1Coeff a b b' c hq) (α := k) (β := 0) (γ := 0)
+    (fun _ => by ring), fun q hq => ?_⟩
+  rw [regularizedAppellF1_eq_tsum a b b' c q hq, ← tsum_mul_left]
+  simp only [mul_assoc]
 
-/-- The series of `∂ₓ𝐅₁` converges absolutely on the bidisc. -/
-private theorem summable_norm_deriv_left (a b b' c : ℂ) : ∀ q ∈ appellBidisc,
-    Summable fun p : ℕ × ℕ =>
-      ‖((p.1 + 1) * appellF1Coeff a b b' c (p.1 + 1) p.2) * q.1 ^ p.1 * q.2 ^ p.2‖ :=
-  summable_norm_of_eq_affine_mul isOpen_appellBidisc
-    (fun _ hq => summable_norm_appellF1Coeff (a + 1) (b + 1) b' (c + 1) hq)
-    (α := a * b) (β := 0) (γ := 0) fun p => by
-      rw [add_one_mul_appellF1Coeff_add_one_left]; ring
-
-/-- The series of `∂ᵧ𝐅₁` converges absolutely on the bidisc. -/
-private theorem summable_norm_deriv_right (a b b' c : ℂ) : ∀ q ∈ appellBidisc,
-    Summable fun p : ℕ × ℕ =>
-      ‖((p.2 + 1) * appellF1Coeff a b b' c p.1 (p.2 + 1)) * q.1 ^ p.1 * q.2 ^ p.2‖ :=
-  summable_norm_of_eq_affine_mul isOpen_appellBidisc
-    (fun _ hq => summable_norm_appellF1Coeff (a + 1) b (b' + 1) (c + 1) hq)
-    (α := a * b') (β := 0) (γ := 0) fun p => by
-      rw [add_one_mul_appellF1Coeff_add_one_right]; ring
-
-/-- The first equation of the system of `𝐅₁` in the factored form
-`(γ + ϑₓ + ϑᵧ) ∂ₓF = (β + ϑₓ) L` with `L = (α + ϑₓ + ϑᵧ) F`. On the bidisc it is a recurrence of the
-coefficients; it extends to `appellDomain1` by the identity theorem, and off `appellDomain1` every
-term is `0`. -/
-private theorem regularizedAppellF1_euler_fst (a b b' c x y : ℂ) :
+/-- The first equation of the system of `𝐅₁` on the bidisc, in the factored form
+`(γ + ϑₓ + ϑᵧ) ∂ₓF = (α + ϑₓ + ϑᵧ) L` with `L = (β + ϑₓ) F`. -/
+private theorem regularizedAppellF1_euler_fst (a b b' c : ℂ) {x y : ℂ}
+    (h : (x, y) ∈ appellBidisc) :
     let F := regularizedAppellF1 a b b' c
-    let L : ℂ → ℂ → ℂ := fun s t =>
-      a * F s t + s * deriv (fun s' => F s' t) s + t * deriv (fun t' => F s t') t
-    c * deriv (fun s => F s y) x + x * deriv (fun s => deriv (fun s' => F s' y) s) x +
-        y * deriv (fun t => deriv (fun s => F s t) x) y =
-      b * L x y + x * deriv (fun s => L s y) x := by
-  intro F L
-  have hL₀ (s t : ℂ) (h : (s, t) ∉ appellDomain1) : L s t = 0 := by
-    simp only [L, F, regularizedAppellF1_of_notMem_appellDomain1 h,
-      deriv_left_eq_zero_of_notMem a b b' c s t h, deriv_right_eq_zero_of_notMem a b b' c s t h,
-      mul_zero, add_zero]
-  by_cases h : (x, y) ∈ appellDomain1
-  swap
-  · simp only [F, deriv_left_eq_zero_of_notMem a b b' c x y h,
-      deriv_fst_eq_zero_of_notMem_appellDomain1 (deriv_left_eq_zero_of_notMem a b b' c) x y h,
-      deriv_snd_eq_zero_of_notMem_appellDomain1 (deriv_left_eq_zero_of_notMem a b b' c) x y h,
-      hL₀ x y h, deriv_fst_eq_zero_of_notMem_appellDomain1 hL₀ x y h, mul_zero, add_zero]
-  have hF := (isAppellContinuation_regularizedAppellF1 a b b' c).analyticOnNhd
-  rw [← sub_eq_zero]
-  refine IsAppellContinuation.eqOn_appellDomain1 (s := 0) (g := 0) (f := fun p =>
-    c * deriv (fun s => F s p.2) p.1 + p.1 * deriv (fun s => deriv (fun s' => F s' p.2) s) p.1 +
-      p.2 * deriv (fun t => deriv (fun s => F s t) p.1) p.2 -
-      (b * L p.1 p.2 + p.1 * deriv (fun s => L s p.2) p.1))
-    ⟨fun p hp => ?_, fun p hp => ?_⟩ ⟨analyticOnNhd_const, fun _ _ => rfl⟩ h
-  · have h₁ : AnalyticAt ℂ (fun q : ℂ × ℂ => q.1) p := analyticAt_fst
-    have h₂ : AnalyticAt ℂ (fun q : ℂ × ℂ => q.2) p := analyticAt_snd
-    have h₀ := hF p hp
-    have hx := h₀.deriv_fst
-    have hy := h₀.deriv_snd
-    have hxx := hx.deriv_fst
-    have hxy := hx.deriv_snd
-    have hL : AnalyticAt ℂ (fun q : ℂ × ℂ => L q.1 q.2) p := by simp only [L]; fun_prop
-    have hLx := hL.deriv_fst
-    fun_prop
-  obtain ⟨x, y⟩ := p
-  replace h := appellSimplex_subset_appellBidisc hp
-  dsimp only [Pi.zero_apply]
-  rw [sub_eq_zero]
+    let G : ℂ → ℂ → ℂ := fun s t => deriv (fun s' => F s' t) s
+    let L : ℂ → ℂ → ℂ := fun s t => b * F s t + s * G s t
+    c * G x y + x * deriv (fun s => G s y) x + y * deriv (fun t => G x t) y =
+      a * L x y + x * deriv (fun s => L s y) x + y * deriv (fun t => L x t) y := by
+  intro F G L
   have hD := isOpen_appellBidisc
   have hc : ∀ q ∈ appellBidisc, _ := fun _ hq => summable_norm_appellF1Coeff a b b' c hq
-  have hF : ∀ q ∈ appellBidisc, F q.1 q.2 = _ := fun q hq =>
-    (regularizedAppellF1_eq_series a b b' c hq).trans (regularizedAppellF1Series_def ..)
+  have hF := regularizedAppellF1_eq_tsum a b b' c
   have hL : ∀ q ∈ appellBidisc, L q.1 q.2 = _ := fun q hq =>
-    (Eq.trans (by simp only [L]; ring) (eq_tsum_of_eq_affine_mul hD hc hF
-      (α := a) (β := 1) (γ := 1) (fun _ => rfl) hq))
-  have hcL := summable_norm_of_eq_affine_mul hD hc (α := a) (β := 1) (γ := 1) (fun _ => rfl)
-  have h₁ := eq_tsum_of_eq_affine_mul hD (summable_norm_deriv_left a b b' c)
-    (f := fun s t => deriv (fun s' => F s' t) s) (fun _ hq => deriv_left_eq_tsum a b b' c hq)
-    (α := c) (β := 1) (γ := 1) (fun _ => rfl) h
-  have h₂ := eq_tsum_of_eq_affine_mul hD hcL hL (α := b) (β := 1) (γ := 0) (fun _ => rfl) h
+    (Eq.trans (by simp only [L, G]; ring) (eq_tsum_of_eq_affine_mul hD hc hF
+      (α := b) (β := 1) (γ := 0) (fun _ => rfl) hq))
+  have hcL := summable_norm_of_eq_affine_mul hD hc (α := b) (β := 1) (γ := 0) (fun _ => rfl)
+  obtain ⟨hcG, hG'⟩ := summable_and_eq_tsum_const_mul (a * b) (a + 1) (b + 1) b' (c + 1)
+  have hG : ∀ q ∈ appellBidisc, G q.1 q.2 = _ := fun q hq =>
+    (deriv_regularizedAppellF1_left a b b' c (appellBidisc_subset_appellDomain1 hq)).trans
+      (hG' q hq)
+  have h₁ := eq_tsum_of_eq_affine_mul hD hcG hG (α := c) (β := 1) (γ := 1) (fun _ => rfl) h
+  have h₂ := eq_tsum_of_eq_affine_mul hD hcL hL (α := a) (β := 1) (γ := 1) (fun _ => rfl) h
+  simp only [one_mul] at h₁ h₂
+  rw [h₁, h₂]
+  refine tsum_congr fun p => ?_
+  linear_combination x ^ p.1 * y ^ p.2 * (appellF1Coeff_recurrence_left a b b' c p.1 p.2 -
+    (c + p.1 + p.2) * add_one_mul_appellF1Coeff_add_one_left a b b' c p.1 p.2)
+
+/-- The third equation of the system of `𝐅₁` on the bidisc, in the factored form
+`(β + ϑₓ) ∂ᵧF = (β′ + ϑᵧ) ∂ₓF`. -/
+private theorem regularizedAppellF1_euler_mixed (a b b' c : ℂ) {x y : ℂ}
+    (h : (x, y) ∈ appellBidisc) :
+    let F := regularizedAppellF1 a b b' c
+    let G : ℂ → ℂ → ℂ := fun s t => deriv (fun s' => F s' t) s
+    let H : ℂ → ℂ → ℂ := fun s t => deriv (fun t' => F s t') t
+    b * H x y + x * deriv (fun s => H s y) x = b' * G x y + y * deriv (fun t => G x t) y := by
+  intro F G H
+  have hD := isOpen_appellBidisc
+  obtain ⟨hcG, hG'⟩ := summable_and_eq_tsum_const_mul (a * b) (a + 1) (b + 1) b' (c + 1)
+  have hG : ∀ q ∈ appellBidisc, G q.1 q.2 = _ := fun q hq =>
+    (deriv_regularizedAppellF1_left a b b' c (appellBidisc_subset_appellDomain1 hq)).trans
+      (hG' q hq)
+  obtain ⟨hcH, hH'⟩ := summable_and_eq_tsum_const_mul (a * b') (a + 1) b (b' + 1) (c + 1)
+  have hH : ∀ q ∈ appellBidisc, H q.1 q.2 = _ := fun q hq =>
+    (deriv_regularizedAppellF1_right a b b' c (appellBidisc_subset_appellDomain1 hq)).trans
+      (hH' q hq)
+  have h₁ := eq_tsum_of_eq_affine_mul hD hcH hH (α := b) (β := 1) (γ := 0) (fun _ => rfl) h
+  have h₂ := eq_tsum_of_eq_affine_mul hD hcG hG (α := b') (β := 0) (γ := 1) (fun _ => rfl) h
   simp only [one_mul, zero_mul, add_zero] at h₁ h₂
   rw [h₁, h₂]
   refine tsum_congr fun p => ?_
-  linear_combination x ^ p.1 * y ^ p.2 * appellF1Coeff_recurrence_left a b b' c p.1 p.2
+  have hl := add_one_mul_appellF1Coeff_add_one_left a b b' c p.1 p.2
+  have hr := add_one_mul_appellF1Coeff_add_one_right a b b' c p.1 p.2
+  linear_combination x ^ p.1 * y ^ p.2 * (appellF1Coeff_recurrence_mixed a b b' c p.1 p.2 -
+    (b + p.1) * hr + (b' + p.2) * hl)
+
+/-! ### Extension to the principal domain -/
+
+/-- A function analytic on `appellDomain1` that vanishes on the simplex vanishes on
+`appellDomain1`. -/
+private theorem eqOn_zero_appellDomain1 {f : ℂ × ℂ → ℂ} (hf : AnalyticOnNhd ℂ f appellDomain1)
+    (h : Set.EqOn f 0 appellSimplex) : Set.EqOn f 0 appellDomain1 :=
+  IsAppellContinuation.eqOn_appellDomain1 (s := 0) ⟨hf, h⟩ ⟨analyticOnNhd_const, fun _ _ => rfl⟩
+
+attribute [local fun_prop] analyticAt_fst analyticAt_snd
 
 /-! ### The system -/
 
@@ -211,16 +243,80 @@ theorem regularizedAppellF1_pde_fst (a b b' c x y : ℂ) :
       deriv_fst_eq_zero_of_notMem_appellDomain1 (deriv_right_eq_zero_of_notMem a b b' c) x y h,
       deriv_left_eq_zero_of_notMem a b b' c x y h, deriv_right_eq_zero_of_notMem a b b' c x y h,
       regularizedAppellF1_of_notMem_appellDomain1 h, mul_zero, sub_zero, add_zero]
-  have hF := (isAppellContinuation_regularizedAppellF1 a b b' c).analyticOnNhd
-  have hFx := (hF _ h).deriv_fst
-  have hx : HasDerivAt (fun s => F s y) _ x := (hF _ h).curry_left.differentiableAt.hasDerivAt
-  have hxx := hFx.curry_left.differentiableAt.hasDerivAt
-  have hyx := (hF _ h).deriv_snd.curry_left.differentiableAt.hasDerivAt
-  have hLx := ((hx.const_mul a).fun_add ((hasDerivAt_id' x).fun_mul hxx)).fun_add
-    (hyx.const_mul y)
-  have key := regularizedAppellF1_euler_fst a b b' c x y
-  dsimp only at key hLx ⊢
-  rw [hLx.deriv, ← deriv_deriv_regularizedAppellF1_comm a b b' c x y] at key
+  -- The left side, with the derivatives written as shifted copies of `F`.
+  let P : ℂ × ℂ → ℂ := fun q =>
+    q.1 * (1 - q.1) * (a * b * ((a + 1) * (b + 1) *
+        regularizedAppellF1 (a + 1 + 1) (b + 1 + 1) b' (c + 1 + 1) q.1 q.2)) +
+      q.2 * (1 - q.1) * (a * b' * ((a + 1) * b *
+        regularizedAppellF1 (a + 1 + 1) (b + 1) (b' + 1) (c + 1 + 1) q.1 q.2)) +
+      (c - (a + b + 1) * q.1) * (a * b * regularizedAppellF1 (a + 1) (b + 1) b' (c + 1) q.1 q.2) -
+      b * q.2 * (a * b' * regularizedAppellF1 (a + 1) b (b' + 1) (c + 1) q.1 q.2) -
+      a * b * F q.1 q.2
+  have hP : ∀ q ∈ appellDomain1,
+      q.1 * (1 - q.1) * deriv (fun s => deriv (fun s' => F s' q.2) s) q.1 +
+        q.2 * (1 - q.1) * deriv (fun s => deriv (fun t => F s t) q.2) q.1 +
+        (c - (a + b + 1) * q.1) * deriv (fun s => F s q.2) q.1 -
+        b * q.2 * deriv (fun t => F q.1 t) q.2 - a * b * F q.1 q.2 = P q := fun q hq => by
+    rw [(hasDerivAt_deriv_left_left a b b' c hq).deriv,
+      (hasDerivAt_deriv_right_left a b b' c hq).deriv,
+      deriv_regularizedAppellF1_left a b b' c hq, deriv_regularizedAppellF1_right a b b' c hq]
+  rw [hP (x, y) h]
+  refine eqOn_zero_appellDomain1 (f := P) (fun q hq => ?_) (fun q hq => ?_) h
+  · have := fun a b b' c => (isAppellContinuation_regularizedAppellF1 a b b' c).analyticOnNhd q hq
+    fun_prop
+  -- On the bidisc, the left side vanishes by the factored form.
+  have hq' := appellSimplex_subset_appellBidisc hq
+  have hq := appellBidisc_subset_appellDomain1 hq'
+  rw [← hP q hq]
+  have hxx := (hasDerivAt_deriv_left_left a b b' c hq).differentiableAt.hasDerivAt
+  have hyx := (hasDerivAt_deriv_left_right a b b' c hq).differentiableAt.hasDerivAt
+  have hx := (hasDerivAt_regularizedAppellF1_left a b b' c hq).differentiableAt.hasDerivAt
+  have hy := (hasDerivAt_regularizedAppellF1_right a b b' c hq).differentiableAt.hasDerivAt
+  have hLx := (hx.const_mul b).fun_add ((hasDerivAt_id' q.1).fun_mul hxx)
+  have hLy := (hy.const_mul b).fun_add (hyx.const_mul q.1)
+  have key := regularizedAppellF1_euler_fst a b b' c hq'
+  dsimp only at key
+  rw [hLx.deriv, hLy.deriv, ← deriv_deriv_regularizedAppellF1_comm a b b' c q.1 q.2] at key
+  simp only [Pi.zero_apply]
+  linear_combination key
+
+/-- The third equation of the system of `𝐅₁`, for all parameters:
+`(x − y) ∂ₓ∂ᵧF − β′ ∂ₓF + β ∂ᵧF = 0`. Off `appellDomain1` every term is `0` by convention. -/
+theorem regularizedAppellF1_pde_mixed (a b b' c x y : ℂ) :
+    let F := regularizedAppellF1 a b b' c
+    (x - y) * deriv (fun s => deriv (fun t => F s t) y) x - b' * deriv (fun s => F s y) x +
+        b * deriv (fun t => F x t) y = 0 := by
+  intro F
+  by_cases h : (x, y) ∈ appellDomain1
+  swap
+  · simp only [F,
+      deriv_fst_eq_zero_of_notMem_appellDomain1 (deriv_right_eq_zero_of_notMem a b b' c) x y h,
+      deriv_left_eq_zero_of_notMem a b b' c x y h, deriv_right_eq_zero_of_notMem a b b' c x y h,
+      mul_zero, sub_zero, add_zero]
+  -- The left side, with the derivatives written as shifted copies of `F`.
+  let P : ℂ × ℂ → ℂ := fun q =>
+    (q.1 - q.2) * (a * b' * ((a + 1) * b *
+        regularizedAppellF1 (a + 1 + 1) (b + 1) (b' + 1) (c + 1 + 1) q.1 q.2)) -
+      b' * (a * b * regularizedAppellF1 (a + 1) (b + 1) b' (c + 1) q.1 q.2) +
+      b * (a * b' * regularizedAppellF1 (a + 1) b (b' + 1) (c + 1) q.1 q.2)
+  have hP : ∀ q ∈ appellDomain1,
+      (q.1 - q.2) * deriv (fun s => deriv (fun t => F s t) q.2) q.1 -
+        b' * deriv (fun s => F s q.2) q.1 + b * deriv (fun t => F q.1 t) q.2 = P q :=
+    fun q hq => by
+      rw [(hasDerivAt_deriv_right_left a b b' c hq).deriv,
+        deriv_regularizedAppellF1_left a b b' c hq, deriv_regularizedAppellF1_right a b b' c hq]
+  rw [hP (x, y) h]
+  refine eqOn_zero_appellDomain1 (f := P) (fun q hq => ?_) (fun q hq => ?_) h
+  · have := fun a b b' c => (isAppellContinuation_regularizedAppellF1 a b b' c).analyticOnNhd q hq
+    fun_prop
+  -- On the bidisc, the left side vanishes by the factored form.
+  have hq' := appellSimplex_subset_appellBidisc hq
+  have hq := appellBidisc_subset_appellDomain1 hq'
+  rw [← hP q hq]
+  have key := regularizedAppellF1_euler_mixed a b b' c hq'
+  dsimp only at key
+  rw [← deriv_deriv_regularizedAppellF1_comm a b b' c q.1 q.2] at key
+  simp only [Pi.zero_apply]
   linear_combination key
 
 /-- The second equation of the system of `𝐅₁` (DLMF 16.14.1), for all parameters:
@@ -236,46 +332,6 @@ theorem regularizedAppellF1_pde_snd (a b b' c x y : ℂ) :
   have key := regularizedAppellF1_pde_fst a b' b c y x
   simp only [regularizedAppellF1_swap a b' b c] at key
   rwa [← deriv_deriv_regularizedAppellF1_comm a b b' c x y] at key
-
-/-- The third equation of the system of `𝐅₁`, for all parameters:
-`(x − y) ∂ₓ∂ᵧF − β′ ∂ₓF + β ∂ᵧF = 0`. Off `appellDomain1` every term is `0` by convention. -/
-theorem regularizedAppellF1_pde_mixed (a b b' c x y : ℂ) :
-    let F := regularizedAppellF1 a b b' c
-    (x - y) * deriv (fun s => deriv (fun t => F s t) y) x - b' * deriv (fun s => F s y) x +
-        b * deriv (fun t => F x t) y = 0 := by
-  intro F
-  by_cases h : (x, y) ∈ appellDomain1
-  swap
-  · simp only [F,
-      deriv_fst_eq_zero_of_notMem_appellDomain1 (deriv_right_eq_zero_of_notMem a b b' c) x y h,
-      deriv_left_eq_zero_of_notMem a b b' c x y h, deriv_right_eq_zero_of_notMem a b b' c x y h,
-      mul_zero, sub_zero, add_zero]
-  have hF := (isAppellContinuation_regularizedAppellF1 a b b' c).analyticOnNhd
-  refine IsAppellContinuation.eqOn_appellDomain1 (s := 0) (g := 0) (f := fun p =>
-    (p.1 - p.2) * deriv (fun s => deriv (fun t => F s t) p.2) p.1 -
-      b' * deriv (fun s => F s p.2) p.1 + b * deriv (fun t => F p.1 t) p.2)
-    ⟨fun p hp => ?_, fun p hp => ?_⟩ ⟨analyticOnNhd_const, fun _ _ => rfl⟩ h
-  · have h₁ : AnalyticAt ℂ (fun q : ℂ × ℂ => q.1) p := analyticAt_fst
-    have h₂ : AnalyticAt ℂ (fun q : ℂ × ℂ => q.2) p := analyticAt_snd
-    have hx := (hF p hp).deriv_fst
-    have hy := (hF p hp).deriv_snd
-    have hyx := hy.deriv_fst
-    fun_prop
-  · obtain ⟨x, y⟩ := p
-    replace hp := appellSimplex_subset_appellBidisc hp
-    -- `(β + ϑₓ) ∂ᵧF = (β′ + ϑᵧ) ∂ₓF`, compared coefficient by coefficient
-    have h₁ := eq_tsum_of_eq_affine_mul isOpen_appellBidisc (summable_norm_deriv_right a b b' c)
-      (f := fun s t => deriv (fun t' => F s t') t) (fun _ hq => deriv_right_eq_tsum a b b' c hq)
-      (α := b) (β := 1) (γ := 0) (fun _ => rfl) hp
-    have h₂ := eq_tsum_of_eq_affine_mul isOpen_appellBidisc (summable_norm_deriv_left a b b' c)
-      (f := fun s t => deriv (fun s' => F s' t) s) (fun _ hq => deriv_left_eq_tsum a b b' c hq)
-      (α := b') (β := 0) (γ := 1) (fun _ => rfl) hp
-    have key := h₁.trans (Eq.trans (tsum_congr fun p => by
-      linear_combination x ^ p.1 * y ^ p.2 * appellF1Coeff_recurrence_mixed a b b' c p.1 p.2)
-      h₂.symm)
-    dsimp only [Pi.zero_apply] at key ⊢
-    rw [← deriv_deriv_regularizedAppellF1_comm a b b' c x y] at key
-    linear_combination key
 
 /-! ### The classical `F₁` -/
 

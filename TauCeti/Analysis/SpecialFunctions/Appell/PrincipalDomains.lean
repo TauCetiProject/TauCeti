@@ -20,7 +20,8 @@ The principal branches of Appell's `F₁` and `F₃` live on the set where neith
 `1 - y` lies on `(-∞, 0]`, and that of `F₂` on the set where `1 - u x - v y` avoids `(-∞, 0]` for
 all `u, v ∈ [0, 1]`, the set on which the integrand of the Euler integral of `F₂` over the unit
 square has no singularity (DLMF 16.15.1–16.15.3; Matsumoto, §3.5). This file defines both sets
-and proves their basic topology.
+and proves their basic topology. It also shows that both partial derivatives of a function
+vanishing outside `appellDomain1` vanish there too.
 
 ## Main definitions
 
@@ -34,6 +35,9 @@ and proves their basic topology.
   connected. It is invariant under exchange of the variables (`Complex.mem_appellDomain1_swap`).
 * `Complex.appellBidisc_subset_appellDomain1`, `Complex.appellSimplex_subset_appellDomain1`:
   the bidisc `max(‖x‖, ‖y‖) < 1`, and hence the simplex `‖x‖ + ‖y‖ < 1`, lie in `appellDomain1`.
+* `Complex.frequently_notMem_appellDomain1` gives nearby points outside the domain along a
+  coordinate line. This yields `Complex.deriv_fst_eq_zero_of_notMem_appellDomain1` and
+  `Complex.deriv_snd_eq_zero_of_notMem_appellDomain1` for zero extensions.
 * `Complex.isOpen_appellDomain2`, `Complex.starConvex_appellDomain2`,
   `Complex.isConnected_appellDomain2`: `appellDomain2` is open, star-shaped about `0` and
   connected.

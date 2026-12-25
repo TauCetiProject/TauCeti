@@ -61,7 +61,8 @@ neither the sums of the double series nor their analytic continuations.
   rational in `m` and `n`, which is Horn's definition of a hypergeometric series in two
   variables.
 * `Complex.appellF1Coeff_recurrence_mixed`: the recurrence
-  `(n + 1)(β + m) c_{m,n+1} = (m + 1)(β′ + n) c_{m+1,n}` between neighbouring coefficients of `𝐅₁`.
+  `(n + 1)(β + m) c_{m,n+1} = (m + 1)(β′ + n) c_{m+1,n}` between the coefficients of `𝐅₁` shifted
+  in `n` and in `m`, for all parameters.
 * `Complex.add_one_mul_appellF1Coeff_add_one_left` and its analogues: the coefficient form of
   the derivative in `x`, for example `(m + 1) c_{m+1,n}(α; β, β′; γ) = α β c_{m,n}(α + 1; β + 1,
   β′; γ + 1)` for `𝐅₁`, and `Complex.add_one_mul_appellF1Coeff_add_one_right`: the derivative in
@@ -442,12 +443,12 @@ theorem appellF1Coeff_recurrence_right (a b b' c : ℂ) (m n : ℕ) :
   linear_combination h
 
 /-- The mixed recurrence of the coefficients of `𝐅₁`, for all parameters:
-`(n + 1)(β + m) c_{m,n+1} = (m + 1)(β′ + n) c_{m+1,n}`. Multiplied by `γ + m + n` it follows from
-the recurrences in `m` and in `n`; it holds also when that factor vanishes. -/
+`(n + 1)(β + m) c_{m,n+1} = (m + 1)(β′ + n) c_{m+1,n}`. Unlike the recurrences in `m` and in `n`,
+it involves neither `α` nor `γ`. -/
 theorem appellF1Coeff_recurrence_mixed (a b b' c : ℂ) (m n : ℕ) :
     (n + 1) * (b + m) * appellF1Coeff a b b' c m (n + 1) =
       (m + 1) * (b' + n) * appellF1Coeff a b b' c (m + 1) n := by
-  rw [appellF1Coeff_def, appellF1Coeff_def, ← add_assoc m n 1, Nat.add_right_comm m 1 n,
+  rw [appellF1Coeff_def, appellF1Coeff_def, ← Nat.add_assoc, Nat.add_right_comm m 1 n,
     ascPochhammer_succ_eval m b, ascPochhammer_succ_eval n b', Nat.factorial_succ,
     Nat.factorial_succ]
   push_cast
