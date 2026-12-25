@@ -68,6 +68,7 @@ uniqueness of collars that allows replacing a collar by a thinner one.
 * `TauCeti.SmoothCollar.range_shrink`: the image of the shrunk collar is the image of `∂M × [0, ε)`.
 * `TauCeti.SmoothCollar.shrink_one`: shrinking by `1` does nothing.
 * `TauCeti.SmoothCollar.shrink_shrink`: shrinking by `ε` and then by `δ` is shrinking by `ε δ`.
+* `TauCeti.SmoothCollar.shrinkBy_shrinkBy`: the same for shrinking by functions on the boundary.
 * `TauCeti.EuclideanHalfSpace.exists_diffeotopy_final_apply_eq_normalIioOpensScale`: a diffeotopy
   of `B × [0, 1)` along the depth segments whose final map multiplies the depth by `ε` up to
   depth `1 / 2`, fixing the zero slice and the depths from `3 / 4` on.
@@ -336,15 +337,38 @@ theorem shrinkBy_const {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
     c.shrinkBy contMDiff_const (fun _ ↦ hε) (fun _ ↦ hε1) = c.shrink hε hε1 :=
   ext fun p ↦ by rw [shrinkBy_apply, shrink_apply]
 
+section Comp
+
+variable {δ : ↥((𝓡∂ (n + 1)).boundary M) → ℝ} (hδs : ContMDiff (𝓡 n) 𝓘(ℝ) k δ)
+  (hδ : ∀ x, 0 < δ x) (hδ1 : ∀ x, δ x ≤ 1)
+
+/-- Shrinking a collar by a function `ε` and then by a function `δ` is shrinking it by `ε δ`. -/
+@[simp]
+theorem shrinkBy_shrinkBy :
+    (c.shrinkBy hεs hε hε1).shrinkBy hδs hδ hδ1 =
+      c.shrinkBy (hεs.mul hδs) (fun x ↦ mul_pos (hε x) (hδ x))
+        fun x ↦ (mul_le_of_le_one_left (hδ x).le (hε1 x)).trans (hδ1 x) :=
+  ext fun p ↦ by
+    simp only [shrinkBy_apply]
+    rw [← normalIioOpensScale_comp (hε p.1) (hε1 p.1) (hδ p.1) (hδ1 p.1), comp_apply]
+
+/-- Shrinking a collar by a constant `ε` and then by a function `δ` is shrinking it by `ε δ`. -/
+@[simp]
+theorem shrinkBy_shrink {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
+    (c.shrink hε hε1).shrinkBy hδs hδ hδ1 =
+      c.shrinkBy ((contMDiff_const (c := ε)).mul hδs) (fun x ↦ mul_pos hε (hδ x))
+        fun x ↦ (mul_le_of_le_one_left (hδ x).le hε1).trans (hδ1 x) := by
+  rw [← shrinkBy_const, shrinkBy_shrinkBy]
+
+end Comp
+
 /-- Shrinking a collar by a function `ε` and then by a constant `δ` is shrinking it by `ε δ`. -/
 @[simp]
 theorem shrink_shrinkBy {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     (c.shrinkBy hεs hε hε1).shrink hδ hδ1 =
       c.shrinkBy (hεs.mul (contMDiff_const (c := δ))) (fun x ↦ mul_pos (hε x) hδ)
-        fun x ↦ (mul_le_of_le_one_left hδ.le (hε1 x)).trans hδ1 :=
-  ext fun p ↦ by
-    simp only [shrink_apply, shrinkBy_apply]
-    rw [← normalIioOpensScale_comp (hε p.1) (hε1 p.1) hδ hδ1, comp_apply]
+        fun x ↦ (mul_le_of_le_one_left hδ.le (hε1 x)).trans hδ1 := by
+  rw [← shrinkBy_const, shrinkBy_shrinkBy]
 
 /-- A point of `∂M × [0, 1)` at depth less than `ε` over its base point comes from the shrunk
 collar, at a depth `ε⁻¹` times as large. -/

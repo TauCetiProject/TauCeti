@@ -8,11 +8,9 @@ module
 public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Order.Monotone.Union
+import TauCeti.Analysis.SpecialFunctions.ConcaveTruncation
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
@@ -34,8 +32,10 @@ The function is `t + a t (1 - t) - a (-t) (1 + t)`, where `a` is a smooth nondec
 `0` on `(-∞, r]` to `1` on `[R, ∞)`. It is odd, and on `[0, ∞)` it equals `1 - (1 - a t) (1 - t)`,
 which is nondecreasing as long as `R ≤ 1`.
 
-`TauCeti.exists_contDiff_clamp` gives a version whose derivative stays in `[0, 1]`: the primitive of
-a bump function is the identity on `[-a, a]` and bounded by `2 a`.
+`TauCeti.exists_contDiff_clamp` gives a version whose derivative stays in `[0, 1]`. It
+truncates the identity from above and then from below, by applying the smooth concave truncation
+`C = TauCeti.concaveTruncation a (2 a)` twice: `t ↦ -C (-C t)` is the identity on `[-a, a]` and
+bounded by `2 a`.
 -/
 
 public section
@@ -111,43 +111,28 @@ bounded by `2 a`, and has derivative between `0` and `1`. -/
 theorem exists_contDiff_clamp {a : ℝ} (ha : 0 < a) :
     ∃ ξ : ℝ → ℝ, ContDiff ℝ ∞ ξ ∧ (∀ t, |t| ≤ a → ξ t = t) ∧ (∀ t, |ξ t| ≤ 2 * a) ∧
       ∀ t, deriv ξ t ∈ Icc (0 : ℝ) 1 := by
-  let f : ContDiffBump (0 : ℝ) := ⟨a, 2 * a, ha, by linarith⟩
-  have hint (s t : ℝ) : IntervalIntegrable f MeasureTheory.volume s t :=
-    f.continuous.intervalIntegrable s t
-  have hzero {s t : ℝ} (h : ∀ x ∈ uIcc s t, 2 * a ≤ |x|) : ∫ x in s..t, f x = 0 := by
-    rw [intervalIntegral.integral_congr (g := fun _ ↦ 0) fun x hx ↦
-      f.zero_of_le_dist (by simpa [Real.dist_eq] using h x hx), intervalIntegral.integral_zero]
-  have hle (t : ℝ) : |∫ s in (0 : ℝ)..t, f s| ≤ |t| := by
-    simpa using intervalIntegral.norm_integral_le_of_norm_le_const (C := 1) (a := 0) (b := t)
-      fun s _ ↦ (Real.norm_of_nonneg (f.nonneg (x := s))).trans_le f.le_one
-  refine ⟨fun t ↦ ∫ s in (0 : ℝ)..t, f s, ?_, fun t ht ↦ ?_, fun t ↦ ?_,
-    fun t ↦ ?_⟩
-  · refine contDiff_infty_iff_deriv.2 ⟨fun t ↦
-      (f.continuous.integral_hasStrictDerivAt 0 t).hasDerivAt.differentiableAt, ?_⟩
-    rw [funext (f.continuous.deriv_integral f 0)]
-    exact f.contDiff
-  · have h : ∫ s in (0 : ℝ)..t, f s = ∫ _ in (0 : ℝ)..t, (1 : ℝ) :=
-      intervalIntegral.integral_congr fun s hs ↦ f.one_of_mem_closedBall <| by
-        have := abs_sub_left_of_mem_uIcc hs
-        rw [mem_closedBall_zero_iff, Real.norm_eq_abs]
-        simpa using this.trans (by simpa using ht)
-    simpa using h
-  · rcases le_or_gt |t| (2 * a) with ht | ht
-    · exact (hle t).trans ht
-    -- Beyond `± 2 a` the function is constant.
-    obtain ⟨b, hb, hbt⟩ : ∃ b, |b| = 2 * a ∧ ∀ x ∈ uIcc b t, 2 * a ≤ |x| := by
-      rcases lt_abs.1 ht with h | h
-      · refine ⟨2 * a, abs_of_pos (by linarith), fun x hx ↦ ?_⟩
-        rw [uIcc_of_le h.le] at hx
-        exact hx.1.trans (le_abs_self x)
-      · refine ⟨-(2 * a), by rw [abs_neg, abs_of_pos (by linarith)], fun x hx ↦ ?_⟩
-        rw [uIcc_of_ge (by linarith)] at hx
-        exact (le_neg_of_le_neg hx.2).trans (neg_le_abs x)
-    dsimp only
-    rw [← intervalIntegral.integral_add_adjacent_intervals (hint 0 b) (hint b t), hzero hbt,
-      add_zero, ← hb]
-    exact hle b
-  · rw [f.continuous.deriv_integral]
-    exact ⟨f.nonneg, f.le_one⟩
+  have hab : a < 2 * a := by linarith
+  set C := concaveTruncation a (2 * a) with hC
+  have hd (t : ℝ) : HasDerivAt (fun t ↦ -C (-C t)) (deriv C (-C t) * deriv C t) t := by
+    have h (s : ℝ) : HasDerivAt C (deriv C s) s :=
+      (differentiable_concaveTruncation a (2 * a) s).hasDerivAt
+    exact ((h (-C t)).comp t (h t).neg).neg.congr_deriv (by ring)
+  have hle (t : ℝ) : C t ≤ 2 * a := by
+    rcases le_total t (2 * a) with ht | ht
+    · exact (concaveTruncation_le_self hab.le t).trans ht
+    · rw [hC, concaveTruncation_of_right_le hab ht]
+      exact concaveTruncation_le_self hab.le _
+  refine ⟨fun t ↦ -C (-C t), by fun_prop, fun t ht ↦ ?_, fun t ↦ abs_le.2 ⟨?_, ?_⟩, fun t ↦ ?_⟩
+  · obtain ⟨h₁, h₂⟩ := abs_le.1 ht
+    simp only [hC, concaveTruncation_of_le_left hab.le h₂,
+      concaveTruncation_of_le_left hab.le (neg_le.1 h₁), neg_neg]
+  · exact neg_le_neg (hle _)
+  · have := (le_min (neg_le_neg (hle t)) (by linarith)).trans
+      (min_le_concaveTruncation a (2 * a) (-C t))
+    exact neg_le.1 this
+  · have h₀ := deriv_concaveTruncation_nonneg a (2 * a)
+    have h₁ := deriv_concaveTruncation_le_one a (2 * a)
+    rw [(hd t).deriv]
+    exact ⟨mul_nonneg (h₀ _) (h₀ _), (mul_le_of_le_one_left (h₀ _) (h₁ _)).trans (h₁ _)⟩
 
 end TauCeti

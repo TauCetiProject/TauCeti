@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import Mathlib.Geometry.Manifold.PartitionOfUnity
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # Smooth functions of a proper function below a given function
@@ -41,11 +40,8 @@ theorem exists_contDiff_forall_le_of_isCompact {B : Type*} [TopologicalSpace B] 
     (hw : ∀ c, IsCompact {x | w x ≤ c}) (hm : Continuous m) (hm0 : ∀ x, 0 < m x) :
     ∃ h : ℝ → ℝ, ContDiff ℝ ∞ h ∧ (∀ u, 0 < h u) ∧
       ∀ x u, w x ≤ u + 1 → h u ≤ m x ∧ |deriv h u| ≤ m x := by
-  have hbound (c : ℝ) : ∃ δ, 0 < δ ∧ ∀ x, w x ≤ c → δ ≤ m x := by
-    rcases {x | w x ≤ c}.eq_empty_or_nonempty with he | hne
-    · exact ⟨1, one_pos, fun x hx ↦ (eq_empty_iff_forall_notMem.1 he x hx).elim⟩
-    · obtain ⟨x₀, -, hx₀⟩ := (hw c).exists_isMinOn hne hm.continuousOn
-      exact ⟨m x₀, hm0 x₀, fun x hx ↦ hx₀ hx⟩
+  have hbound (c : ℝ) : ∃ δ, 0 < δ ∧ ∀ x, w x ≤ c → δ ≤ m x :=
+    (hw c).exists_forall_le' hm.continuousOn fun x _ ↦ hm0 x
   -- A smooth function below `m` on the sublevel sets, and its averages over unit intervals.
   obtain ⟨g, hg⟩ := exists_contMDiffMap_forall_mem_convex_of_local_const 𝓘(ℝ) (M := ℝ)
     (n := (⊤ : ℕ∞)) (t := fun u ↦ {c : ℝ | 0 < c ∧ ∀ x, w x ≤ u + 2 → c ≤ m x})
@@ -62,8 +58,7 @@ theorem exists_contDiff_forall_le_of_isCompact {B : Type*} [TopologicalSpace B] 
   let G (t : ℝ) : ℝ := ∫ s in (0 : ℝ)..t, g s
   have hGd (t : ℝ) : HasDerivAt G (g t) t :=
     (hgs.continuous.integral_hasStrictDerivAt 0 t).hasDerivAt
-  have hG : ContDiff ℝ ∞ G := contDiff_infty_iff_deriv.2
-    ⟨fun t ↦ (hGd t).differentiableAt, by rwa [funext fun t ↦ (hGd t).deriv]⟩
+  have hG : ContDiff ℝ ∞ G := by simpa using hgs.contDiff_add_one_integral (k := ⊤) 0
   have hGsub (u : ℝ) : G (u + 1) - G u = ∫ s in u..u + 1, g s :=
     intervalIntegral.integral_interval_sub_left (hint _ _) (hint _ _)
   refine ⟨fun u ↦ G (u + 1) - G u, (hG.comp (contDiff_id.add contDiff_const)).sub hG,
