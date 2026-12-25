@@ -20,7 +20,7 @@ import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 import TauCeti.MeasureTheory.Measure.ContinuousMap
 import TauCeti.Probability.Distributions.Gaussian.ContinuousMap
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 
 /-!
 # The standard Brownian bridge on continuous paths

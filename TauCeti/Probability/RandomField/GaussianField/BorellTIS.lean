@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Distributions.Gaussian.BorellTIS
 import TauCeti.Probability.Distributions.Gaussian.Cdf
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Topology.Order.Monotone.Convergence
