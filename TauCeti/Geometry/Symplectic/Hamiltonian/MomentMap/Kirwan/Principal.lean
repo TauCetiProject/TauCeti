@@ -13,11 +13,8 @@ import TauCeti.Geometry.Lie.Adjoint.Representation.InvariantNeighborhood
 import TauCeti.Geometry.Lie.Subgroup.Torus.OrbitType
 import TauCeti.Geometry.Lie.Subgroup.Torus.Stabilizer
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-import TauCeti.Geometry.Manifold.RegularValue.Factorization
-import TauCeti.Geometry.Manifold.Submersion.ConvexChart
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.PrincipalIsotropy
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Wall
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 
 /-!
 # Kirwan convexity near a principal point
@@ -117,29 +114,6 @@ private abbrev CrossSectionAt (h : σ.IsEquivariantMomentMap μ) (p : GroupLieAl
   {x : M // x ∈ h.kirillovOpens (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) ∧
     μ x ∈ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)).dualAnnihilator}
 
-include hD hT hB hsep hF ht hX in
-/-- **Near a point over the chamber, the cross-section is moved into the chamber by `G_p`.** Let
-`p` be a point of the closed Weyl chamber and `z` a point of the symplectic cross-section `Y_p`
-with `μ z = B p`. For `y` in `Y_p` near `z`, some `k` in the coadjoint stabilizer `G_p` of `B p`
-moves `y` to a point with value `B q`, for a point `q` of the chamber in the open star of `p`. -/
-private theorem eventually_exists_apply_smul_eq (h : σ.IsEquivariantMomentMap μ)
-    (hσ : σ.IsNondegenerate) {p : t} (hp : p ∈ closedChamber α X)
-    (z : CrossSectionAt h p)
-    (hz : μ z = B p) :
-    ∀ᶠ y : CrossSectionAt h p in 𝓝 z, ∃ k ∈ (coadjointRepresentation ℝ I G).stabilizer (B p),
-      ∃ q ∈ closedChamber α X, (∀ i, α i p ≠ 0 → α i q ≠ 0) ∧ μ (k • (y : M)) = B q := by
-  let : TopologicalSpace (Dual ℝ (GroupLieAlgebra I G)) := moduleTopology ℝ _
-  have : IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
-  have hopen := hD.isOpen_setOf_exists_mem_stabilizer_apply_smul_eq hT hB hsep hF ht hX p h (by
-    -- The charts of the balanced product `G ×_{G_p} Y_p` and of `G_p` are not instances: the local
-    -- diffeomorphism supplies them, as in `isOpenMap_liftRightTranslation_crossSection_range_ad`.
-    apply +allowSynthFailures IsLocalHomeomorph.isLocallyInjective
-    apply +allowSynthFailures IsLocalDiffeomorph.isLocalHomeomorph
-    exact h.isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad hσ hB hsep p
-      (EmbeddedLieSubgroupData.ofIsClosed (I := I)
-        (isClosed_stabilizer_coadjointRepresentation I (B p))) rfl)
-  exact hopen.mem_nhds ⟨1, one_mem _, p, hp, fun _ hi ↦ hi, by rwa [one_smul]⟩
-
 include hD hB hsep hF in
 omit [I.Boundaryless] [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M] in
 /-- The stabilizer of a point `y` lies in `G_p` as soon as some `k` in `G_p` moves `y` to a point
@@ -194,7 +168,8 @@ private theorem eventually_isotropy_eq (h : σ.IsEquivariantMomentMap μ)
     h.adjointContinuousLinearMap_mem_isotropy_of_mem_principalPoints
       (hσ.nondegenerate_bilinFormAt _) hzP
       (isConnected_stabilizer_coadjointRepresentation (I := I) _).isPreconnected (by rwa [hz]) hξ
-  filter_upwards [hD.eventually_exists_apply_smul_eq hT hB hsep hF ht hX h hσ hp z hz,
+  filter_upwards [hD.eventually_exists_mem_stabilizer_apply_smul_eq hT hB hsep hF ht hX p h hσ hp z
+      hz,
     continuous_subtypeVal.continuousAt.preimage_mem_nhds (hU.mem_nhds hzU)]
     with y ⟨k', hk', q, _, hpq, hkq⟩ hyU
   obtain ⟨⟨k, hk⟩, hkmin, hkle⟩ := hstab y hyU
@@ -366,53 +341,6 @@ private theorem adjointContinuousLinearMap_mem_comap_dualAnnihilator
       (isConnected_stabilizer_coadjointRepresentation (I := I) _).isPreconnected
       (by rw [hz]; exact inv_mem hk) hZ₂)
 
-omit [I.Boundaryless] [T2Space G] [CompactSpace G] [ConnectedSpace G] [T2Space M] in
-/-- **Linear images of the moment map of a cross-section.** Let `Y` be the symplectic cross-section
-of an equivariant moment map along a subspace `S` of `𝔤`, and let `z ∈ Y`. The differential at `z`
-of the restriction of `μ` to `Y` has as image the covectors annihilating `S` and the isotropy
-algebra of `z`
-(`TauCeti.SmoothTwoForm.IsMomentMap.range_differential_comp_mfderiv_coe_crossSection`). So if a
-linear map `L` from `𝔤*` maps these covectors onto a space `V`, then `f = L ∘ μ - c : Y → V` is
-open at `z` and has arbitrarily small convexity charts around `z`. -/
-private theorem crossSection_map_nhds_and_isConvexChart (h : σ.IsEquivariantMomentMap μ)
-    (hσ : σ.IsNondegenerate) {S : Submodule ℝ (GroupLieAlgebra I G)}
-    (z : {x : M // x ∈ h.kirillovOpens S ∧ μ x ∈ S.dualAnnihilator})
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-    (L : StrongDual ℝ E →L[ℝ] V) (c : V)
-    (hL : ∀ v, ∃ ν ∈ (S ⊔ ((InfinitesimalAction.fundamental I G I' M).isotropy
-      (z : M)).toSubmodule).dualAnnihilator, L (LinearMap.toContinuousLinearMap ν) = v) :
-    let f : {x : M // x ∈ h.kirillovOpens S ∧ μ x ∈ S.dualAnnihilator} → V :=
-      fun y ↦ L (LinearMap.toContinuousLinearMap (μ y)) - c
-    Continuous f ∧ map f (𝓝 z) = 𝓝 (f z) ∧ ∀ N ∈ 𝓝 z, ∃ W ⊆ N, z ∈ W ∧ IsConvexChart f W := by
-  intro f
-  have hreg := h.forall_surjective_dualRestrict_comp_differential_kirillovOpens (S := S) hσ
-  obtain ⟨n, hn⟩ : ∃ n, finrank ℝ E' - finrank ℝ S = n := ⟨_, rfl⟩
-  let := h.crossSectionChartedSpace hreg hn
-  have := h.isManifold_crossSection hreg hn
-  have hval := h.contMDiff_coe_crossSection hreg hn
-  have hμ := h.toIsMomentMap.contMDiff_toContinuousLinearMap
-  have hLc : ContMDiff 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, V) ∞ fun ν ↦ L ν - c :=
-    (L.contDiff.sub contDiff_const).contMDiff
-  have hf : ContMDiff 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, V) ∞ f := hLc.comp (hμ.comp hval)
-  have hsurj : Surjective (mfderiv 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, V) f z) := by
-    intro v
-    obtain ⟨ν, hν, rfl⟩ := hL v
-    obtain ⟨u, hu⟩ := (h.range_differential_comp_mfderiv_coe_crossSection hreg hn z
-      (hσ.nondegenerate_bilinFormAt _)).ge hν
-    refine ⟨u, ?_⟩
-    have hLd : HasMFDerivAt 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, V) (fun ν ↦ L ν - c)
-        (LinearMap.toContinuousLinearMap (μ z)) L :=
-      (L.hasFDerivAt.sub_const c).hasMFDerivAt
-    have hd := hLd.comp z ((hμ.mdifferentiableAt (by simp)).hasMFDerivAt.comp z
-      (hval.mdifferentiableAt (by simp)).hasMFDerivAt)
-    -- The chain rule, evaluated at `u`: `df_z u = L (dμ_z (dι_z u)) = L ν`.
-    exact congr($hd.mfderiv u).trans <| congrArg L <|
-      (h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply _ _).trans (congrArg _ hu)
-  refine ⟨hf.continuous, ?_, fun N hN ↦ ?_⟩
-  · exact (isRegularPoint_iff.mpr hsurj).map_nhds_eq hf.contMDiffAt (by simp)
-  · exact hf.contMDiffOn.exists_isConvexChart_subset_of_surjective_mfderiv isOpen_univ
-      (mem_univ z) (by simp) hsurj hN
-
 include hD hT hB hsep hF ht hX in
 /-- **The moment map of the cross-section is a submersion onto a subspace near a principal point.**
 Let `p` be a point of the closed Weyl chamber and `z` a principal point of the symplectic
@@ -451,7 +379,7 @@ private theorem exists_apply_eq_add (h : σ.IsEquivariantMomentMap μ)
     congrArg (fun ν ↦ P (β ν)) (e.symm_apply_apply ν)
   have hBβ (ν : Dual ℝ (GroupLieAlgebra I G)) : B (β ν) = ν :=
     (B.toDual (.ofSeparatingLeft hsep)).apply_symm_apply ν
-  obtain ⟨hf, hmap, hchart⟩ := crossSection_map_nhds_and_isConvexChart h hσ z L (P p)
+  obtain ⟨hf, hmap, hchart⟩ := h.crossSection_map_nhds_and_isConvexChart hσ z L (P p)
     fun a ↦ ⟨B a, a.property, (hL _).trans ((congrArg P (hβ _)).trans (hPA a))⟩
   refine ⟨A, hA, _, hf, ?_, ?_, hchart⟩
   · have hfz : L (e (μ z)) - P p = 0 :=
@@ -484,7 +412,8 @@ private theorem exists_isConvexChart_coe_crossSection (h : σ.IsEquivariantMomen
   obtain ⟨A, hA, f, hf, hmap, hμf, hchart⟩ :=
     hD.exists_apply_eq_add hT hB hsep hF ht hX h hσ hp z hz hzP
   obtain ⟨U, hUN, hzU, hU⟩ := hchart _
-    (hμf.and (hD.eventually_exists_apply_smul_eq hT hB hsep hF ht hX h hσ hp z hz))
+    (hμf.and (hD.eventually_exists_mem_stabilizer_apply_smul_eq hT hB hsep hF ht hX p h hσ hp z
+      hz))
   -- A convex neighbourhood `D` of `0` in `A`, inside `f '' U`, invariant under `G_p`.
   have hfU : f '' U ∈ 𝓝 (0 : A) := hmap ▸ image_mem_map (hU.isOpen.mem_nhds hzU)
   obtain ⟨O₀, hO₀, hO₀U⟩ := mem_nhds_induced _ _ _ |>.mp hfU
