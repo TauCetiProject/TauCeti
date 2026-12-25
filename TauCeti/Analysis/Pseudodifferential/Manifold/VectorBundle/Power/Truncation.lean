@@ -245,7 +245,7 @@ theorem exists_norm_sub_projection_apply_le
   have hΛs : 0 ≤ Λ ^ (-(s : ℝ)) := (Real.rpow_pos_of_pos hΛ _).le
   calc _ ≤ Λ ^ (-(s : ℝ)) * ‖(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
           b hψ hρψ P hm).posPow hA h s ⟨_, hx⟩‖ :=
-        LinearPMap.norm_sub_projection_apply_le hpos hker B hB hΛ s ⟨_, hx⟩
+        LinearPMap.norm_sub_projection_apply_le hker B hB hΛ s ⟨_, hx⟩
     _ ≤ Λ ^ (-(s : ℝ)) * (C * ‖x‖) := mul_le_mul_of_nonneg_left (hC x) hΛs
     _ = C * Λ ^ (-(s : ℝ)) * ‖x‖ := by ring
 

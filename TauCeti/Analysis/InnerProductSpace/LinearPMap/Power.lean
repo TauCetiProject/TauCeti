@@ -19,9 +19,9 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
+import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
-import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 
@@ -264,20 +264,21 @@ theorem negPow_natCast (n : ℕ) : A.negPow hA h n = A.greenOperator hA h ^ n :=
   rw [negPow_def, NNReal.coe_natCast]
   exact CFC.rpow_natCast _ n (greenOperator_nonneg hA h hpos)
 
-/-- On an eigenvector of `A` for the eigenvalue `λ > 0`, the negative power `A^{-s}` acts as
+/-- On an eigenvector of `A` for the eigenvalue `λ`, the negative power `A^{-s}` acts as
 multiplication by `λ ^ (-s)`. -/
-theorem negPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ} (hlam : 0 < lam)
+theorem negPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ}
     (hu : A u = (lam : ℂ) • (u : H)) :
     A.negPow hA h s u = ((lam ^ (-(s : ℝ)) : ℝ) : ℂ) • (u : H) := by
+  obtain hu0 | hu0 := eq_or_ne (u : H) 0
+  · simp [hu0]
+  have hlam := nonneg_of_apply_eq_smul hpos hu0 hu
   have hG := greenOperator_nonneg hA h hpos
   have hGu : A.greenOperator hA h u = ((lam⁻¹ : ℝ) : ℂ) • (u : H) := by
-    rw [A.greenOperator_apply_of_apply_eq_smul hA h u (by exact_mod_cast hlam.ne') hu,
-      Complex.ofReal_inv]
-  rw [negPow_def, CFC.rpow_eq_cfc_real hG]
-  refine ((A.isCompactOperator_greenOperator hA h).cfc_apply_of_apply_eq_smul
-    (fun x : ℝ ↦ x ^ (s : ℝ)) (inv_ne_zero hlam.ne') hGu
-    (Real.continuous_rpow_const s.val_nonneg).continuousOn hG.isSelfAdjoint).trans ?_
-  rw [Real.inv_rpow hlam.le, Real.rpow_neg hlam.le]
+    rw [A.greenOperator_apply_of_apply_eq_smul hA h u hu, Complex.ofReal_inv]
+  have hcfc : cfc (fun x : ℝ ↦ x ^ (s : ℝ)) (A.greenOperator hA h) u =
+      (((lam⁻¹) ^ (s : ℝ) : ℝ) : ℂ) • (u : H) := by
+    exact hG.isSelfAdjoint.cfc_apply_of_apply_eq_smul _ hGu (by fun_prop)
+  rw [negPow_def, CFC.rpow_eq_cfc_real hG, hcfc, Real.inv_rpow hlam, Real.rpow_neg hlam]
 
 /-- The negative powers of a strictly positive operator are injective. -/
 theorem negPow_injective (hker : A.ker = ⊥) (s : ℝ≥0) : Function.Injective (A.negPow hA h s) := by
@@ -320,14 +321,12 @@ theorem isCompactOperator_negPow {s : ℝ≥0} (hs : 0 < s) :
 
 /-- **The eigen-expansion of the negative powers.** If `b` is a Hilbert basis of eigenvectors of
 `A`, with `A (b k) = λ k b k`, then `A^{-s} f = ∑ λ k ^ (-s) ⟪b k, f⟫ b k`. -/
-theorem hasSum_negPow_apply (hker : A.ker = ⊥) (s : ℝ≥0) {κ : Type*} (b : HilbertBasis κ ℂ H)
+theorem hasSum_negPow_apply (s : ℝ≥0) {κ : Type*} (b : HilbertBasis κ ℂ H)
     {lam : κ → ℝ} (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : ℂ) • b k) (f : H) :
     HasSum (fun k ↦ ((lam k ^ (-(s : ℝ)) : ℝ) : ℂ) • b.repr f k • b k) (A.negPow hA h s f) := by
   refine ContinuousLinearMap.hasSum_smul_repr_of_apply_eq_smul _ b _ (fun k ↦ ?_) f
   obtain ⟨hk, hAk⟩ := hb k
-  have hb0 : b k ≠ 0 := b.orthonormal.ne_zero k
-  exact negPow_apply_of_apply_eq_smul hpos s ⟨b k, hk⟩
-    (pos_of_apply_eq_smul hpos hker (u := ⟨b k, hk⟩) hb0 hAk) hAk
+  exact negPow_apply_of_apply_eq_smul hpos s ⟨b k, hk⟩ hAk
 
 /-- **The ranges of the real powers from those of order at most one.** Let `Y r`, `r ≥ 0`, be
 subspaces of `H`, such as Sobolev spaces, such that the range of `A^{-θ}` is `Y θ` for `θ ≤ 1`, and
@@ -629,15 +628,18 @@ theorem posPow_add_one_apply_eq_apply_posPow (s : ℝ≥0) (u : (A.posPow hA h s
   obtain ⟨hu', hpow⟩ := posPow_add_apply_eq_posPow_apply_posPow hpos hker s 1 u (hA1.1 ▸ hu)
   exact ⟨hu', hpow.trans (hA1.2 (hg := hu))⟩
 
-/-- On an eigenvector of `A` for the eigenvalue `λ > 0`, the positive power `A^s` acts as
+/-- On an eigenvector of `A` for the eigenvalue `λ`, the positive power `A^s` acts as
 multiplication by `λ ^ s`. -/
-theorem posPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ} (hlam : 0 < lam)
+theorem posPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ}
     (hu : A u = (lam : ℂ) • (u : H)) :
     ∃ hu' : (u : H) ∈ (A.posPow hA h s).domain,
       A.posPow hA h s ⟨u, hu'⟩ = ((lam ^ (s : ℝ) : ℝ) : ℂ) • (u : H) := by
   -- `u = A^{-s} (λ^s u)`.
   have hneg : A.negPow hA h s (((lam ^ (s : ℝ) : ℝ) : ℂ) • (u : H)) = u := by
-    rw [ContinuousLinearMap.map_smul, negPow_apply_of_apply_eq_smul hpos s u hlam hu]
+    obtain hu0 | hu0 := eq_or_ne (u : H) 0
+    · simp [hu0]
+    have hlam := pos_of_apply_eq_smul hpos hker hu0 hu
+    rw [ContinuousLinearMap.map_smul, negPow_apply_of_apply_eq_smul hpos s u hu]
     simp [smul_smul, ← Real.rpow_add hlam]
   exact posPow_apply_of_negPow_apply_eq hpos hker hneg
 
