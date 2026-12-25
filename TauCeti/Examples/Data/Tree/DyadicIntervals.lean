@@ -40,9 +40,8 @@ theorem dyadicIntervals_node_nil_nil_nil :
   norm_num
 
 /-- The intervals `[0, 1/4]`, `[1/4, 3/4]`, `[3/4, 1]` are consecutive from `0` to `1`. -/
-theorem consecutive_quarters :
-    [((0 : ℝ), (1 / 4 : ℝ)), (1 / 4, 3 / 4), (3 / 4, 1)].map Prod.fst ++ [1] =
-      0 :: [((0 : ℝ), (1 / 4 : ℝ)), (1 / 4, 3 / 4), (3 / 4, 1)].map Prod.snd := by
+theorem isConsecutive_quarters :
+    [((0 : ℝ), (1 / 4 : ℝ)), (1 / 4, 3 / 4), (3 / 4, 1)].IsConsecutive 0 1 := by
   simp
 
 /-- The subdivision `[0, 1/4]`, `[1/4, 3/4]`, `[3/4, 1]` of `[0, 1]`, whose endpoints are dyadic,

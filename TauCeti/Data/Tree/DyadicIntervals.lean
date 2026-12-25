@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.Defs
 public import Mathlib.Data.Tree.Basic
 public import Mathlib.Order.Filter.AtTopBot.Basic
+public import TauCeti.Data.List.Consecutive
 public import TauCeti.Data.Real.Dyadic
 import Mathlib.Order.Filter.AtTopBot.Finset
 import Mathlib.Tactic.FieldSimp
@@ -33,12 +34,15 @@ such an element maps the intervals of one tree affinely onto the intervals of th
 ## Main definitions
 
 * `List.IsDyadicSubdivision L`: the list `L` of intervals, each given by the pair of its
-  endpoints, is a subdivision of `[0, 1]` into consecutive standard dyadic intervals.
+  endpoints, is a subdivision of `[0, 1]` into consecutive standard dyadic intervals
+  (`List.IsConsecutive L 0 1`), so listed from left to right.
 * `BinaryTree.dyadicIntervals T`: the intervals of the leaves of `T`, from left to right.
 * `BinaryTree.perfect n`: the perfect binary tree of height `n`, without labels.
 
 ## Main results
 
+* `List.IsDyadicSubdivision.pairwise_snd_le_fst`: the intervals of a dyadic subdivision are listed
+  from left to right.
 * `BinaryTree.length_dyadicIntervals`: a tree has as many intervals as leaves.
 * `BinaryTree.exists_eq_of_mem_dyadicIntervals`: every interval of a tree is
   `[a / 2 ^ n, (a + 1) / 2 ^ n]` with `a < 2 ^ n`.
@@ -48,9 +52,9 @@ such an element maps the intervals of one tree affinely onto the intervals of th
 * `List.isDyadicSubdivision_iff`, `List.IsDyadicSubdivision.existsUnique_dyadicIntervals_eq`:
   every dyadic subdivision of `[0, 1]` comes from a unique tree without labels.
 * `BinaryTree.dyadicIntervals_perfect`: the intervals of the perfect tree of height `n`.
-* `BinaryTree.eventually_forall_mem_endpoints_perfect`,
-  `BinaryTree.exists_forall_mem_endpoints`: every finite set of dyadic numbers in `[0, 1]`
-  consists of endpoints of the intervals of a tree.
+* `BinaryTree.eventually_forall_exists_mem_dyadicIntervals_perfect`,
+  `BinaryTree.exists_forall_exists_mem_dyadicIntervals`: every finite set of dyadic numbers in
+  `[0, 1]` consists of endpoints of the intervals of a tree.
 
 ## References
 
@@ -66,6 +70,11 @@ noncomputable section
 
 open Filter Set
 
+/-- The standard dyadic interval `[a / 2 ^ n, (a + 1) / 2 ^ n]` has positive length. -/
+private theorem div_two_pow_lt_add_one_div (a : ℝ) (n : ℕ) : a / 2 ^ n < (a + 1) / 2 ^ n := by
+  gcongr
+  linarith
+
 namespace List
 
 /-- A list `L` of pairs `(a, b)`, read as the intervals `[a, b]`, is a *dyadic subdivision* of
@@ -73,86 +82,44 @@ namespace List
 intervals are consecutive from `0` to `1` and each of them is a standard dyadic interval
 `[a / 2 ^ n, (a + 1) / 2 ^ n]`.
 
-Consecutiveness is the equation `[a₀, …, aₖ, 1] = [0, b₀, …, bₖ]` for
+Consecutiveness (`List.IsConsecutive L 0 1`) is the equation `[a₀, …, aₖ, 1] = [0, b₀, …, bₖ]` for
 `L = [(a₀, b₀), …, (aₖ, bₖ)]`: the first interval starts at `0`, each interval starts where the
 previous one ends, and the last one ends at `1`. Since standard dyadic intervals have positive
-length, the intervals are then listed from left to right. -/
+length, the intervals are then listed from left to right
+(`List.IsDyadicSubdivision.pairwise_snd_le_fst`). -/
 structure IsDyadicSubdivision (L : List (ℝ × ℝ)) : Prop where
   /-- The intervals are consecutive from `0` to `1`. -/
-  map_fst_append : L.map Prod.fst ++ [1] = 0 :: L.map Prod.snd
+  isConsecutive : L.IsConsecutive 0 1
   /-- Each interval is a standard dyadic interval. -/
   exists_eq : ∀ I ∈ L, ∃ (a : ℤ) (n : ℕ), I = ((a : ℝ) / 2 ^ n, ((a : ℝ) + 1) / 2 ^ n)
+
+namespace IsDyadicSubdivision
+
+variable {L : List (ℝ × ℝ)}
+
+/-- The intervals of a dyadic subdivision have positive length. -/
+theorem fst_lt_snd (hL : L.IsDyadicSubdivision) : ∀ I ∈ L, I.1 < I.2 := fun I hI ↦ by
+  obtain ⟨a, n, rfl⟩ := hL.exists_eq I hI
+  exact div_two_pow_lt_add_one_div _ n
+
+/-- The intervals of a dyadic subdivision lie in `[0, 1]`. -/
+theorem bounds (hL : L.IsDyadicSubdivision) : ∀ I ∈ L, 0 ≤ I.1 ∧ I.2 ≤ 1 :=
+  hL.isConsecutive.bounds fun I hI ↦ (hL.fst_lt_snd I hI).le
+
+/-- The intervals of a dyadic subdivision are listed from left to right: each one ends before
+every later one starts. -/
+theorem pairwise_snd_le_fst (hL : L.IsDyadicSubdivision) : L.Pairwise fun I J ↦ I.2 ≤ J.1 :=
+  hL.isConsecutive.pairwise_snd_le_fst fun I hI ↦ (hL.fst_lt_snd I hI).le
+
+/-- The left endpoints of the intervals of a dyadic subdivision are strictly increasing. -/
+theorem pairwise_fst_lt (hL : L.IsDyadicSubdivision) : (L.map Prod.fst).Pairwise (· < ·) :=
+  hL.isConsecutive.pairwise_fst_lt hL.fst_lt_snd
+
+end IsDyadicSubdivision
 
 end List
 
 namespace BinaryTree
-
-/-! ### Lists of consecutive intervals
-
-The equation `L.map Prod.fst ++ [v] = u :: L.map Prod.snd` says that the intervals of `L` are
-consecutive from `u` to `v`. -/
-
-section Consecutive
-
-variable {L A B : List (ℝ × ℝ)} {u v w : ℝ}
-
-private theorem consecutive_cons_iff {I : ℝ × ℝ} :
-    (I :: L).map Prod.fst ++ [v] = u :: (I :: L).map Prod.snd ↔
-      I.1 = u ∧ L.map Prod.fst ++ [v] = I.2 :: L.map Prod.snd := by
-  simp
-
-private theorem consecutive_append (hA : A.map Prod.fst ++ [w] = u :: A.map Prod.snd)
-    (hB : B.map Prod.fst ++ [v] = w :: B.map Prod.snd) :
-    (A ++ B).map Prod.fst ++ [v] = u :: (A ++ B).map Prod.snd := by
-  rw [List.map_append, List.append_assoc, hB, ← List.singleton_append, ← List.append_assoc, hA,
-    List.map_append, List.cons_append]
-
-private theorem consecutive_map (f : ℝ → ℝ) (h : L.map Prod.fst ++ [v] = u :: L.map Prod.snd) :
-    (L.map (Prod.map f f)).map Prod.fst ++ [f v] =
-      f u :: (L.map (Prod.map f f)).map Prod.snd := by
-  simpa [Function.comp_def] using congrArg (List.map f) h
-
-/-- Consecutive intervals of positive length from `u` to `v` lie in `[u, v]`. -/
-private theorem consecutive_bounds (hpos : ∀ I ∈ L, I.1 < I.2)
-    (h : L.map Prod.fst ++ [v] = u :: L.map Prod.snd) : ∀ I ∈ L, u ≤ I.1 ∧ I.2 ≤ v := by
-  induction L generalizing u with
-  | nil => simp
-  | cons I L ih =>
-    rw [consecutive_cons_iff] at h
-    have hL := ih (fun J hJ ↦ hpos J (List.mem_cons_of_mem I hJ)) h.2
-    have hIv : I.2 ≤ v := by
-      cases L with
-      | nil => exact (by simpa using h.2 : v = I.2).ge
-      | cons J L =>
-        have hJ := hL J List.mem_cons_self
-        linarith [hpos J (List.mem_cons_of_mem I List.mem_cons_self)]
-    have hI := hpos I List.mem_cons_self
-    rintro J (_ | ⟨_, hJ⟩)
-    · exact ⟨h.1.ge, hIv⟩
-    · exact ⟨by linarith [(hL J hJ).1], (hL J hJ).2⟩
-
-/-- Consecutive intervals from `u` to `v`, none of which contains `w ∈ [u, v]` in its interior,
-split into consecutive intervals from `u` to `w` followed by consecutive intervals from `w`
-to `v`. -/
-private theorem consecutive_split (huw : u ≤ w) (hwv : w ≤ v)
-    (hw : ∀ I ∈ L, ¬(I.1 < w ∧ w < I.2)) (h : L.map Prod.fst ++ [v] = u :: L.map Prod.snd) :
-    ∃ A B, L = A ++ B ∧ A.map Prod.fst ++ [w] = u :: A.map Prod.snd ∧
-      B.map Prod.fst ++ [v] = w :: B.map Prod.snd := by
-  induction L generalizing u with
-  | nil =>
-    obtain rfl : u = v := by simpa using h.symm
-    obtain rfl := le_antisymm huw hwv
-    exact ⟨[], [], rfl, rfl, rfl⟩
-  | cons I L ih =>
-    rw [consecutive_cons_iff] at h
-    rcases huw.eq_or_lt with rfl | huw
-    · exact ⟨[], I :: L, rfl, rfl, by rw [consecutive_cons_iff]; exact h⟩
-    · have hIw : I.2 ≤ w := not_lt.1 fun hwI ↦ hw I List.mem_cons_self ⟨h.1 ▸ huw, hwI⟩
-      obtain ⟨A, B, rfl, hA, hB⟩ :=
-        ih hIw (fun J hJ ↦ hw J (List.mem_cons_of_mem I hJ)) h.2
-      exact ⟨I :: A, B, rfl, by rw [consecutive_cons_iff]; exact ⟨h.1, hA⟩, hB⟩
-
-end Consecutive
 
 /-! ### The intervals of a binary tree -/
 
@@ -203,10 +170,6 @@ theorem exists_eq_of_mem_dyadicIntervals {T : BinaryTree α} {I : ℝ × ℝ}
       push_cast
       constructor <;> field_simp <;> ring
 
-private theorem div_two_pow_lt_add_one_div (a : ℝ) (n : ℕ) : a / 2 ^ n < (a + 1) / 2 ^ n := by
-  gcongr
-  linarith
-
 /-- The intervals of a binary tree have positive length. -/
 theorem fst_lt_snd_of_mem_dyadicIntervals {T : BinaryTree α} {I : ℝ × ℝ}
     (hI : I ∈ T.dyadicIntervals) : I.1 < I.2 := by
@@ -222,20 +185,21 @@ theorem mem_Icc_of_mem_dyadicIntervals {T : BinaryTree α} {I : ℝ × ℝ}
   refine ⟨⟨by positivity, ?_⟩, ⟨by positivity, ?_⟩⟩ <;>
     rw [div_le_one h2] <;> linarith
 
-private theorem consecutive_dyadicIntervals (T : BinaryTree α) :
-    T.dyadicIntervals.map Prod.fst ++ [1] = 0 :: T.dyadicIntervals.map Prod.snd := by
+private theorem isConsecutive_dyadicIntervals (T : BinaryTree α) :
+    T.dyadicIntervals.IsConsecutive 0 1 := by
   induction T with
   | nil => simp
   | node _ l r hl hr =>
     rw [dyadicIntervals_node]
-    refine consecutive_append (w := 1 / 2) ?_ ?_
-    · simpa using consecutive_map (· / 2) hl
-    · convert consecutive_map (fun x ↦ (x + 1) / 2) hr using 2 <;> norm_num
+    refine List.IsConsecutive.append (w := 1 / 2) ?_ ?_
+    · convert hl.map (· / 2) using 1
+      norm_num
+    · convert hr.map (fun x ↦ (x + 1) / 2) using 1 <;> norm_num
 
 /-- The intervals of a binary tree form a dyadic subdivision of `[0, 1]`. -/
 theorem isDyadicSubdivision_dyadicIntervals (T : BinaryTree α) :
     T.dyadicIntervals.IsDyadicSubdivision where
-  map_fst_append := consecutive_dyadicIntervals T
+  isConsecutive := isConsecutive_dyadicIntervals T
   exists_eq I hI := by
     obtain ⟨a, n, -, rfl⟩ := exists_eq_of_mem_dyadicIntervals hI
     exact ⟨a, n, by simp⟩
@@ -252,13 +216,10 @@ private theorem filter_dyadicIntervals_node (a : α) (l r : BinaryTree α) :
     linarith [(mem_Icc_of_mem_dyadicIntervals hI).2.2, fst_lt_snd_of_mem_dyadicIntervals hI]
   have hr : ∀ I ∈ r.dyadicIntervals, ¬(I.1 + 1) / 2 < 1 / 2 := fun I hI ↦ by
     linarith [(mem_Icc_of_mem_dyadicIntervals hI).1.1]
-  rw [dyadicIntervals_node, List.filter_append, List.filter_append, List.filter_eq_self.2,
-    List.filter_eq_nil_iff.2, List.filter_eq_nil_iff.2, List.filter_eq_self.2]
-  · simp
-  · simpa using hr
-  · simpa using hl
-  · simpa using hr
-  · simpa using hl
+  rw [dyadicIntervals_node, List.filter_append, List.filter_append,
+    List.filter_eq_self.2 (by simpa using hl), List.filter_eq_nil_iff.2 (by simpa using hr),
+    List.filter_eq_nil_iff.2 (by simpa using hl), List.filter_eq_self.2 (by simpa using hr)]
+  simp
 
 private theorem map_halve_injective :
     Function.Injective (List.map (Prod.map (fun x : ℝ ↦ x / 2) (fun x : ℝ ↦ x / 2))) := by
@@ -308,13 +269,11 @@ private theorem exists_eq_two_pow_succ {I J : ℝ × ℝ} {K : List (ℝ × ℝ)
     (hL : (I :: J :: K).IsDyadicSubdivision) :
     ∀ I' ∈ I :: J :: K,
       ∃ (a : ℤ) (n : ℕ), I' = ((a : ℝ) / 2 ^ (n + 1), ((a : ℝ) + 1) / 2 ^ (n + 1)) := by
-  have hpos : ∀ I' ∈ I :: J :: K, I'.1 < I'.2 := fun I' hI' ↦ by
-    obtain ⟨a, n, rfl⟩ := hL.exists_eq I' hI'
-    exact div_two_pow_lt_add_one_div _ n
-  have hcons := consecutive_cons_iff.1 hL.map_fst_append
-  have hbounds := consecutive_bounds hpos hL.map_fst_append
+  have hpos := hL.fst_lt_snd
+  have hcons := List.isConsecutive_cons.1 hL.isConsecutive
+  have hbounds := hL.bounds
   -- The second interval starts after `0`, and the first one ends before `1`.
-  have hJ := consecutive_bounds (fun I' hI' ↦ hpos I' (List.mem_cons_of_mem I hI')) hcons.2
+  have hJ := hcons.2.bounds fun I' hI' ↦ (hpos I' (List.mem_cons_of_mem I hI')).le
   have hI1 : I.2 < 1 := (hJ J List.mem_cons_self).1.trans_lt (hpos J (by simp)) |>.trans_le
     (hJ J List.mem_cons_self).2
   intro I' hI'
@@ -352,11 +311,11 @@ private theorem not_lt_half_lt (a : ℤ) (n : ℕ) :
 /-- Consecutive intervals from `0` to `1 / 2` of the form
 `[a / 2 ^ (n + 1), (a + 1) / 2 ^ (n + 1)]`, doubled, form a dyadic subdivision of `[0, 1]`. -/
 private theorem isDyadicSubdivision_map_two_mul {A : List (ℝ × ℝ)}
-    (hA : A.map Prod.fst ++ [1 / 2] = 0 :: A.map Prod.snd)
+    (hA : A.IsConsecutive 0 (1 / 2))
     (hform : ∀ I ∈ A,
       ∃ (a : ℤ) (n : ℕ), I = ((a : ℝ) / 2 ^ (n + 1), ((a : ℝ) + 1) / 2 ^ (n + 1))) :
     (A.map (Prod.map (2 * ·) (2 * ·))).IsDyadicSubdivision where
-  map_fst_append := by simpa using consecutive_map (2 * ·) hA
+  isConsecutive := by convert hA.map (2 * ·) using 1 <;> norm_num
   exists_eq := by
     simp only [List.mem_map]
     rintro _ ⟨I, hI, rfl⟩
@@ -369,11 +328,11 @@ private theorem isDyadicSubdivision_map_two_mul {A : List (ℝ × ℝ)}
 `[a / 2 ^ (n + 1), (a + 1) / 2 ^ (n + 1)]`, doubled and moved back by `1`, form a dyadic
 subdivision of `[0, 1]`. -/
 private theorem isDyadicSubdivision_map_two_mul_sub_one {B : List (ℝ × ℝ)}
-    (hB : B.map Prod.fst ++ [1] = 1 / 2 :: B.map Prod.snd)
+    (hB : B.IsConsecutive (1 / 2) 1)
     (hform : ∀ I ∈ B,
       ∃ (a : ℤ) (n : ℕ), I = ((a : ℝ) / 2 ^ (n + 1), ((a : ℝ) + 1) / 2 ^ (n + 1))) :
     (B.map (Prod.map (2 * · - 1) (2 * · - 1))).IsDyadicSubdivision where
-  map_fst_append := by convert consecutive_map (2 * · - 1) hB using 2 <;> norm_num
+  isConsecutive := by convert hB.map (2 * · - 1) using 1 <;> norm_num
   exists_eq := by
     simp only [List.mem_map]
     rintro _ ⟨I, hI, rfl⟩
@@ -381,7 +340,10 @@ private theorem isDyadicSubdivision_map_two_mul_sub_one {B : List (ℝ × ℝ)}
     refine ⟨a - 2 ^ n, n, ?_⟩
     simp only [Prod.map, Prod.mk.injEq, pow_succ]
     push_cast
-    constructor <;> field_simp; ring
+    constructor
+    · field_simp
+    · field_simp
+      ring
 
 /-- Every dyadic subdivision of `[0, 1]` comes from a binary tree. -/
 theorem _root_.List.IsDyadicSubdivision.exists_dyadicIntervals_eq {L : List (ℝ × ℝ)}
@@ -390,18 +352,16 @@ theorem _root_.List.IsDyadicSubdivision.exists_dyadicIntervals_eq {L : List (ℝ
   | _ m ih =>
   subst hlen
   match L, hL with
-  | [], hL => simpa using hL.map_fst_append
+  | [], hL => simpa using hL.isConsecutive
   | [I], hL =>
     refine ⟨nil, ?_⟩
-    obtain ⟨h0, h1⟩ := consecutive_cons_iff.1 hL.map_fst_append
-    simp only [List.map_nil, List.nil_append, List.cons.injEq, and_true] at h1
-    simp [← h0, h1]
+    obtain ⟨h0, h1⟩ := List.isConsecutive_cons.1 hL.isConsecutive
+    simp [← h0, ← List.isConsecutive_nil.1 h1]
   | I :: J :: K, hL =>
     have hform := exists_eq_two_pow_succ hL
     -- Split the subdivision at `1 / 2`.
-    obtain ⟨A, B, hAB, hA, hB⟩ := consecutive_split (w := 1 / 2) (by norm_num) (by norm_num)
-      (fun I' hI' ↦ by obtain ⟨a, n, rfl⟩ := hform I' hI'; exact not_lt_half_lt a n)
-      hL.map_fst_append
+    obtain ⟨A, B, hAB, hA, hB⟩ := hL.isConsecutive.exists_append (w := 1 / 2) (by norm_num)
+      (by norm_num) fun I' hI' ↦ by obtain ⟨a, n, rfl⟩ := hform I' hI'; exact not_lt_half_lt a n
     have hA0 : A ≠ [] := by rintro rfl; norm_num at hA
     have hB0 : B ≠ [] := by rintro rfl; norm_num at hB
     have hlenA : A.length < (I :: J :: K).length := by
@@ -445,6 +405,20 @@ theorem perfect_zero : perfect 0 = nil := by
 theorem perfect_succ (n : ℕ) : perfect (n + 1) = perfect n △ perfect n := by
   rw [perfect]
 
+/-- The perfect binary tree of height `n` has `2 ^ n` leaves. -/
+@[simp]
+theorem numLeaves_perfect (n : ℕ) : (perfect n).numLeaves = 2 ^ n := by
+  induction n with
+  | zero => simp [numLeaves]
+  | succ n ih => rw [perfect_succ, numLeaves, ih, pow_succ, mul_two]
+
+/-- The perfect binary tree of height `n` has height `n`. -/
+@[simp]
+theorem height_perfect (n : ℕ) : (perfect n).height = n := by
+  induction n with
+  | zero => simp [height]
+  | succ n ih => rw [perfect_succ, height, ih, max_self]
+
 /-- The intervals of the perfect tree of height `n` are the `[a / 2 ^ n, (a + 1) / 2 ^ n]`,
 `a < 2 ^ n`. -/
 theorem dyadicIntervals_perfect (n : ℕ) :
@@ -472,7 +446,8 @@ theorem exists_mem_dyadicIntervals_perfect {n k : ℕ} (hk : k ≤ 2 ^ n) :
 
 /-- A dyadic number in `[0, 1]` is an endpoint of an interval of the perfect tree of every large
 enough height. -/
-theorem eventually_mem_endpoints_perfect {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) (hd : x.IsDyadic) :
+theorem eventually_exists_mem_dyadicIntervals_perfect {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
+    (hd : x.IsDyadic) :
     ∀ᶠ n in atTop, ∃ I ∈ (perfect n).dyadicIntervals, I.1 = x ∨ I.2 = x := by
   obtain ⟨a, m, rfl⟩ := Real.isDyadic_iff.1 hd
   have h2 : (0 : ℝ) < 2 ^ m := by positivity
@@ -497,17 +472,18 @@ theorem eventually_mem_endpoints_perfect {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) 
 
 /-- Every finite set of dyadic numbers in `[0, 1]` consists of endpoints of the intervals of the
 perfect tree of every large enough height. -/
-theorem eventually_forall_mem_endpoints_perfect {S : Finset ℝ}
+theorem eventually_forall_exists_mem_dyadicIntervals_perfect {S : Finset ℝ}
     (hS : ∀ x ∈ S, x ∈ Icc (0 : ℝ) 1 ∧ x.IsDyadic) :
     ∀ᶠ n in atTop, ∀ x ∈ S, ∃ I ∈ (perfect n).dyadicIntervals, I.1 = x ∨ I.2 = x :=
-  (eventually_all_finset S).2 fun x hx ↦ eventually_mem_endpoints_perfect (hS x hx).1 (hS x hx).2
+  (eventually_all_finset S).2 fun x hx ↦
+    eventually_exists_mem_dyadicIntervals_perfect (hS x hx).1 (hS x hx).2
 
 /-- Every finite set of dyadic numbers in `[0, 1]` consists of endpoints of the intervals of a
 binary tree. -/
-theorem exists_forall_mem_endpoints {S : Finset ℝ}
+theorem exists_forall_exists_mem_dyadicIntervals {S : Finset ℝ}
     (hS : ∀ x ∈ S, x ∈ Icc (0 : ℝ) 1 ∧ x.IsDyadic) :
     ∃ T : BinaryTree Unit, ∀ x ∈ S, ∃ I ∈ T.dyadicIntervals, I.1 = x ∨ I.2 = x :=
-  let ⟨n, h⟩ := (eventually_forall_mem_endpoints_perfect hS).exists
+  let ⟨n, h⟩ := (eventually_forall_exists_mem_dyadicIntervals_perfect hS).exists
   ⟨perfect n, h⟩
 
 end BinaryTree
