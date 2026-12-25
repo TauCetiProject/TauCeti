@@ -74,8 +74,14 @@ specialization of that orbit zeta function is the fixed-point index zeta functio
 by the Lefschetz–Hopf theorem (`ContinuousMap.fixedPointIndexZeta_eq_lefschetzZeta`). Each statement
 in every period is the case `T = a` of its version below the cutoff.
 
-These are the counts at a block almost complex structure, with the labels of the orbit tori
-prescribed by their return maps.
+These are the counts at a block almost complex structure, for any weights that take on the orbit
+tori the values prescribed by their return maps. When the vertical restriction of the structure
+does not depend on `s` along the orbit tori, the count summed over a period below the cutoff is
+restated with the weights defined by the determinant signs of the twisted normal operators in
+`TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.TorusWeight`
+(`TauCeti.SmoothMappingTorus.`
+`finsum_configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_lefschetzZeta_of_le`); the
+other counts of this file are not restated with these weights.
 
 ## Main results
 
