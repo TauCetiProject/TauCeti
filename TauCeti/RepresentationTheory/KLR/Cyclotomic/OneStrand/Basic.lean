@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Basic
 public import TauCeti.RepresentationTheory.KLR.OneStrand
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
@@ -15,7 +15,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 On one strand, the cyclotomic quiver Hecke algebra of weight `Λ` is the product of the
 truncated polynomial rings `k[X] ⧸ (X ^ Λ c)` over all colours `c`. The idempotent `e(i)` goes
 to the indicator of the colour of `i`, and the dot goes to the class of `X` in every factor.
-Thus the block of a single colour `c` is `k[y] ⧸ (y ^ Λ c)`.
+`oneStrandContentEquiv` identifies the block of a single colour `c` with `k[y] ⧸ (y ^ Λ c)`.
 
 The equivalence `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.oneStrandEquiv` is induced by
 `TauCeti.KLR.QuiverHeckeAlgebra.oneStrandEquiv` and holds over every commutative ring and for
@@ -105,6 +105,66 @@ theorem oneStrandEquiv_mkAlgHom (a : QuiverHeckeAlgebra P 1) (c : I) :
     oneStrandEquiv P Λ (mkAlgHom a) c =
       Ideal.Quotient.mk _ (QuiverHeckeAlgebra.oneStrandEquiv P a c) :=
   toTruncated_mkAlgHom P Λ a c
+
+variable (c : I)
+
+local notation "blockIdem" =>
+  isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := 1) (Λ := Λ) (Finsupp.single c 1)
+
+private theorem oneStrandEquiv_corner_val_of_ne {j : I} (hj : j ≠ c)
+    (z : (blockIdem).Corner) :
+    oneStrandEquiv P Λ z.val j = 0 := by
+  have hz := congrArg (fun a ↦ oneStrandEquiv P Λ a j) ((blockIdem).mul_corner_val z)
+  simpa [map_mul, hj] using hz.symm
+
+/-- Evaluation at the colour of a one-strand block identifies it with its truncated
+polynomial factor. -/
+def oneStrandContentEquiv :
+    (blockIdem).Corner ≃ₐ[k] k[X] ⧸ Ideal.span {(X ^ Λ c : k[X])} := by
+  let f := (Pi.evalAlgHom k (fun i ↦ k[X] ⧸ Ideal.span {(X ^ Λ i : k[X])}) c).comp
+    (oneStrandEquiv P Λ).toAlgHom
+  have hf : f (mkAlgHom (contentIdempotent (n := 1) (Finsupp.single c 1))) = 1 := by
+    simp [f]
+  let g := (blockIdem).restrictCorner f hf
+  have hbij : Function.Bijective g := by
+    constructor
+    · intro x y hxy
+      apply Subtype.ext
+      apply (oneStrandEquiv P Λ).injective
+      funext j
+      by_cases hj : j = c
+      · subst j
+        simpa [g, f] using hxy
+      · rw [oneStrandEquiv_corner_val_of_ne P Λ c hj x,
+          oneStrandEquiv_corner_val_of_ne P Λ c hj y]
+    · intro p
+      let z := (oneStrandEquiv P Λ).symm (Pi.single c p)
+      refine ⟨(blockIdem).compressAlgHom k (isMulCentral_mkAlgHom_contentIdempotent _) z, ?_⟩
+      dsimp only [g]
+      rw [(blockIdem).restrictCorner_compressAlgHom]
+      simp [f, z]
+  exact AlgEquiv.ofBijective g hbij
+
+/-- On a block element the one-strand identification evaluates the corresponding component of
+the one-strand polynomial product. -/
+@[simp]
+theorem oneStrandContentEquiv_apply (x : (blockIdem).Corner) :
+    oneStrandContentEquiv P Λ c x = oneStrandEquiv P Λ x.val c := by
+  unfold oneStrandContentEquiv
+  exact (AlgEquiv.ofBijective_apply _ _ _).trans (IsIdempotentElem.restrictCorner_apply _ _ _ _)
+
+/-- The inverse one-strand identification embeds the truncated polynomial in its colour
+component of the product. -/
+@[simp]
+theorem oneStrandEquiv_val_oneStrandContentEquiv_symm
+    (p : k[X] ⧸ Ideal.span {(X ^ Λ c : k[X])}) :
+    oneStrandEquiv P Λ ((oneStrandContentEquiv P Λ c).symm p).val = Pi.single c p := by
+  let z := (oneStrandContentEquiv P Λ c).symm p
+  funext j
+  by_cases hj : j = c
+  · subst j
+    rw [Pi.single_eq_same, ← oneStrandContentEquiv_apply, AlgEquiv.apply_symm_apply]
+  · rw [oneStrandEquiv_corner_val_of_ne P Λ c hj z, Pi.single_eq_of_ne hj]
 
 end CyclotomicQuiverHeckeAlgebra
 
