@@ -68,29 +68,15 @@ instance isFiniteRelIndex_quotientPointsSubgroup_identityComponent (I : HopfIdea
         (CommAlgCat.of k k)).IsFiniteRelIndex
       (CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) := by
   let f := (CommHopfAlgCat.quotientPointsHom H.obj I (CommAlgCat.of k k)).hom
-  -- A point of `H ⧸ I` lies in its identity component exactly when its image lies in `N°`.
   have hcomap : (CommHopfAlgCat.quotientPointsSubgroup H.obj I.identityComponent
       (CommAlgCat.of k k)).comap f =
         CommHopfAlgCat.quotientPointsSubgroup (FiniteTypeCommHopfAlgCat.quotient H I).obj
           (HopfAlgebra.identityComponentHopfIdeal (k := k)
-            (H := FiniteTypeCommHopfAlgCat.quotient H I)) (CommAlgCat.of k k) := by
-    ext q
-    rw [Subgroup.mem_comap, CommHopfAlgCat.mem_quotientPointsSubgroup_iff,
-      CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-    refine ⟨fun h y hy ↦ ?_, fun h x hx ↦ ?_⟩
-    · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-      have hx := h x ((mem_identityComponent I x).mpr
-        (by rwa [CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk]))
-      rwa [CommHopfAlgCat.quotientPointsHom_apply_apply, Ideal.Quotient.mkₐ_eq_mk] at hx
-    · rw [CommHopfAlgCat.quotientPointsHom_apply_apply]
-      have hx' := (mem_identityComponent I x).mp hx
-      rw [CommHopfAlgCat.mkQuotient_apply] at hx'
-      exact h _ hx'
+            (H := FiniteTypeCommHopfAlgCat.quotient H I)) (CommAlgCat.of k k) :=
+    Subgroup.ext fun q ↦ I.quotientPointsHom_mem_quotientPointsSubgroup_identityComponent_iff q
   have hrange : CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k) = f.range :=
-    Subgroup.ext fun g ↦ (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ g).trans
-      (CommHopfAlgCat.mem_range_quotientPointsHom_iff _ _ _ g).symm
-  rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, hrange, MonoidHom.range_eq_map,
-    ← Subgroup.relIndex_comap, hcomap, Subgroup.relIndex_top_right]
+    rfl
+  rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, hrange, ← Subgroup.index_comap, hcomap]
   exact (FiniteTypeCommHopfAlgCat.finiteIndex_identityComponentPoints
     (FiniteTypeCommHopfAlgCat.quotient H I)).index_ne_zero
 

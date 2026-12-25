@@ -30,6 +30,9 @@ setwise stabilizer, over every field.
 
 ## Main declarations
 
+* `Submodule.mem_hopfIdealPointsSubgroup_stabilizerHopfIdeal_map_subtype_iff`: for any subspace
+  `W` of the forms of degree `d`, the rational points of the closed subgroup cut out by the
+  stabilizer Hopf ideal of `W` are the matrices whose representation on forms preserves `W`.
 * `Set.vanishingFormsStabilizerHopfIdeal`: the Hopf ideal of the stabilizer of the forms of a
   given degree vanishing on a subset of projective space.
 * `Set.mem_hopfIdealPointsSubgroup_vanishingFormsStabilizerHopfIdeal_iff`: its rational points
@@ -53,6 +56,40 @@ public section
 open MvPolynomial TauCeti TauCeti.GeneralLinear Matrix.GeneralLinearGroup
 
 attribute [local instance] MvPolynomial.gradedAlgebra
+
+namespace Submodule
+
+variable {K : Type*} [Field K] {n d : ℕ}
+
+/-- **The rational points of the stabilizer of a subspace of forms.** For a subspace `W` of the
+forms of degree `d`, an invertible matrix lies in the closed subgroup cut out by the stabilizer
+Hopf ideal of `W`, for the action of `GLₙ` by the substitution of standard vectors, exactly when
+its representation on forms of degree `d` preserves `W`. -/
+theorem mem_hopfIdealPointsSubgroup_stabilizerHopfIdeal_map_subtype_iff
+    (W : Submodule K (homogeneousSubmodule (Fin n) K d)) (g : GL (Fin n) K) :
+    letI := polynomialActionComodule K n
+    g ∈ hopfIdealPointsSubgroup n
+        ((W.map (homogeneousSubmodule (Fin n) K d).subtype).stabilizerHopfIdeal
+          (coordinateHopfAlgebra K n)) K ↔
+      W.map (polynomialRep (Fin n) K d g) = W := by
+  let _ := polynomialActionComodule K n
+  obtain ⟨q, rfl⟩ := (pointsMulEquiv (R := K) (A := K) n).surjective g
+  -- On forms of degree `d`, the substitution of standard vectors is `polynomialRep`.
+  have hcomp : (polynomialAction (pointsMulEquiv n q : Matrix (Fin n) (Fin n) K)).toLinearMap ∘ₗ
+      (homogeneousSubmodule (Fin n) K d).subtype =
+        (homogeneousSubmodule (Fin n) K d).subtype ∘ₗ
+          polynomialRep (Fin n) K d (pointsMulEquiv n q) :=
+    LinearMap.ext fun p ↦ (coe_polynomialRep_apply _ p).symm
+  have hrep : Comodule.basePointsRepresentation (H := coordinateHopfAlgebra K n)
+      (MvPolynomial (Fin n) K) q =
+        (polynomialAction (pointsMulEquiv n q : Matrix (Fin n) (Fin n) K)).toLinearMap :=
+    LinearMap.ext (basePointsRepresentation_polynomialActionComodule q)
+  rw [pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff,
+    Submodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff, hrep, ← Submodule.map_comp,
+    hcomp, Submodule.map_comp]
+  exact (Submodule.map_injective_of_injective (Submodule.injective_subtype _)).eq_iff
+
+end Submodule
 
 namespace Set
 
@@ -85,22 +122,8 @@ theorem mem_hopfIdealPointsSubgroup_vanishingFormsStabilizerHopfIdeal_iff
     (Z : Set (ProjectiveSpectrum (homogeneousSubmodule (Fin n) K))) (d : ℕ) (g : GL (Fin n) K) :
     g ∈ hopfIdealPointsSubgroup n (Z.vanishingFormsStabilizerHopfIdeal d) K ↔
       (Z.vanishingForms d).map (polynomialRep (Fin n) K d g) = Z.vanishingForms d := by
-  let _ := polynomialActionComodule K n
-  obtain ⟨q, rfl⟩ := (pointsMulEquiv (R := K) (A := K) n).surjective g
-  -- On forms of degree `d`, the substitution of standard vectors is `polynomialRep`.
-  have hcomp : (polynomialAction (pointsMulEquiv n q : Matrix (Fin n) (Fin n) K)).toLinearMap ∘ₗ
-      (homogeneousSubmodule (Fin n) K d).subtype =
-        (homogeneousSubmodule (Fin n) K d).subtype ∘ₗ
-          polynomialRep (Fin n) K d (pointsMulEquiv n q) :=
-    LinearMap.ext fun p ↦ (coe_polynomialRep_apply _ p).symm
-  have hrep : Comodule.basePointsRepresentation (H := coordinateHopfAlgebra K n)
-      (MvPolynomial (Fin n) K) q =
-        (polynomialAction (pointsMulEquiv n q : Matrix (Fin n) (Fin n) K)).toLinearMap :=
-    LinearMap.ext (basePointsRepresentation_polynomialActionComodule q)
-  rw [pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff, vanishingFormsStabilizerHopfIdeal_def,
-    Submodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff, hrep, ← Submodule.map_comp,
-    hcomp, Submodule.map_comp]
-  exact (Submodule.map_injective_of_injective (Submodule.injective_subtype _)).eq_iff
+  rw [vanishingFormsStabilizerHopfIdeal_def]
+  exact (Z.vanishingForms d).mem_hopfIdealPointsSubgroup_stabilizerHopfIdeal_map_subtype_iff g
 
 end Set
 

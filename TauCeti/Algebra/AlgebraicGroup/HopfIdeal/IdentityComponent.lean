@@ -71,6 +71,19 @@ theorem mem_identityComponent (I : HopfIdeal k H) (x : H) :
           (k := k) (H := FiniteTypeCommHopfAlgCat.quotient H I) :=
   by rw [identityComponent, mem_comapOfSurjective]
 
+/-- An `A`-point of the closed subgroup `N` cut out by `I` lies in `N°`, viewed in the ambient
+group, exactly when it lies in the identity component of `N`. -/
+theorem quotientPointsHom_mem_quotientPointsSubgroup_identityComponent_iff (I : HopfIdeal k H)
+    {A : CommAlgCat k}
+    (q : HopfAlgebra.points (R := k) (H := FiniteTypeCommHopfAlgCat.quotient H I) A) :
+    CommHopfAlgCat.quotientPointsHom H.obj I A q ∈
+        CommHopfAlgCat.quotientPointsSubgroup H.obj I.identityComponent A ↔
+      q ∈ CommHopfAlgCat.quotientPointsSubgroup (FiniteTypeCommHopfAlgCat.quotient H I).obj
+        (HopfAlgebra.identityComponentHopfIdeal
+          (k := k) (H := FiniteTypeCommHopfAlgCat.quotient H I)) A := by
+  rw [CommHopfAlgCat.coe_quotientPointsHom, identityComponent]
+  exact BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff _ _ _ _ q
+
 /-- The identity component of a closed subgroup is contained in that subgroup.
 The inequality is reversed on defining ideals. -/
 theorem le_identityComponent (I : HopfIdeal k H) : I ≤ I.identityComponent := by

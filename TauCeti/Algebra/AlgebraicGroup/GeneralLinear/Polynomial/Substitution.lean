@@ -33,7 +33,8 @@ The polynomial functions on the standard representation itself
 
 * `TauCeti.GeneralLinear.polynomialActionComodule`: the comodule of polynomials on which a point
   of `GLₙ` acts by the substitution of standard vectors.
-* `TauCeti.GeneralLinear.polynomialActionComodule_coact_X`: its coaction on the variables.
+* `TauCeti.GeneralLinear.polynomialActionComodule_coact`: its coaction, the algebra homomorphism
+  sending `X j` to `∑ i, X i ⊗ xᵢⱼ`.
 * `TauCeti.GeneralLinear.algebraTensorAlgEquiv_endOfPoint_polynomialActionComodule`: an
   algebra-valued point acts by the substitution of its matrix.
 * `TauCeti.GeneralLinear.basePointsRepresentation_polynomialActionComodule`: a rational point acts
@@ -72,18 +73,46 @@ noncomputable def polynomialActionComodule :
 
 variable {R n}
 
+/-- `polynomialActionComodule` is the polynomial comodule `TauCeti.Comodule.polynomial` of the
+dual of the standard basis, for the dual of the standard comodule. -/
+theorem polynomialActionComodule_def :
+    polynomialActionComodule R n =
+      letI := Comodule.dual R (coordinateHopfAlgebra R n) (Fin n → R)
+      Comodule.polynomial (coordinateHopfAlgebra R n) (Pi.basisFun R (Fin n)).dualBasis :=
+  (rfl)
+
+/-- The antipode of the matrix coefficients of the dual of the standard comodule, in the dual
+basis, is the generic matrix: this is why the action is not contragredient. -/
+private theorem antipode_matrixCoefficient_dualBasis (i j : Fin n) :
+    letI := Comodule.dual R (coordinateHopfAlgebra R n) (Fin n → R)
+    HopfAlgebra.antipode R (Comodule.matrixCoefficient (C := coordinateHopfAlgebra R n)
+        ((Pi.basisFun R (Fin n)).dualBasis.coord j) ((Pi.basisFun R (Fin n)).dualBasis i)) =
+      genericMatrix R n i j := by
+  let _ := Comodule.dual R (coordinateHopfAlgebra R n) (Fin n → R)
+  rw [← Comodule.coefficientMatrix_apply, Comodule.coefficientMatrix_dualBasis,
+    Matrix.transpose_apply, Matrix.map_apply, HopfAlgebra.antipode_antipode,
+    coefficientMatrix_basisFun]
+
+/-- The coaction of `polynomialActionComodule` is the algebra homomorphism sending the variable
+`X j` to `∑ i, X i ⊗ xᵢⱼ`, pairing the variables with the `j`-th column of the generic matrix. -/
+theorem polynomialActionComodule_coact :
+    letI := polynomialActionComodule R n
+    Comodule.coact (R := R) (C := coordinateHopfAlgebra R n) (M := MvPolynomial (Fin n) R) =
+      (aeval fun j ↦ ∑ i, X i ⊗ₜ[R] genericMatrix R n i j).toLinearMap := by
+  let _ := Comodule.dual R (coordinateHopfAlgebra R n) (Fin n → R)
+  rw [polynomialActionComodule_def, Comodule.polynomial_coact]
+  congr 1
+  refine MvPolynomial.algHom_ext fun j ↦ ?_
+  rw [Comodule.polynomialCoact_X, aeval_X]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [antipode_matrixCoefficient_dualBasis]
+
 /-- The coaction of `polynomialActionComodule` sends the variable `X j` to
 `∑ i, X i ⊗ xᵢⱼ`, pairing the variables with the `j`-th column of the generic matrix. -/
 theorem polynomialActionComodule_coact_X (j : Fin n) :
     letI := polynomialActionComodule R n
     Comodule.coact (R := R) (C := coordinateHopfAlgebra R n) (X j : MvPolynomial (Fin n) R) =
       ∑ i, X i ⊗ₜ[R] genericMatrix R n i j := by
-  let _ := Comodule.dual R (coordinateHopfAlgebra R n) (Fin n → R)
-  rw [polynomialActionComodule, Comodule.polynomial_coact_X]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← Comodule.coefficientMatrix_apply, Comodule.coefficientMatrix_dualBasis,
-    Matrix.transpose_apply, Matrix.map_apply, HopfAlgebra.antipode_antipode,
-    coefficientMatrix_basisFun]
+  rw [polynomialActionComodule_coact, AlgHom.toLinearMap_apply, aeval_X]
 
 variable {A : Type*} [CommRing A] [Algebra R A]
 
@@ -104,9 +133,7 @@ theorem algebraTensorAlgEquiv_endOfPoint_polynomialActionComodule
   refine congrArg (aeval · f) (funext fun j ↦ ?_)
   rw [Function.comp_apply, polynomialAction_X]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← Comodule.coefficientMatrix_apply, Comodule.coefficientMatrix_dualBasis,
-    Matrix.transpose_apply, Matrix.map_apply, HopfAlgebra.antipode_antipode,
-    coefficientMatrix_basisFun, pointsMulEquiv_apply, pointToGeneralLinear_apply,
+  rw [antipode_matrixCoefficient_dualBasis, pointsMulEquiv_apply, pointToGeneralLinear_apply,
     genericMatrix_apply]
 
 /-- **Rational points act on polynomials by the substitution of standard vectors.** -/
