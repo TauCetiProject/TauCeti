@@ -8,8 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.CoefficientGrading
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.HomogeneousFibre.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.HomogeneousFibre.Grading
-import TauCeti.Algebra.Module.GradedModule.HomogeneousPart
-import Mathlib.Algebra.Module.Projective
+import TauCeti.LinearAlgebra.Graded.Splitting
 
 /-!
 # Graded homogeneous reduction of cyclotomic content blocks
@@ -97,7 +96,8 @@ theorem val_contentHomogeneousReduction (x : M) :
   (congrArg Subtype.val (contentHomogeneousReduction_apply A n Λ ν x)).trans
     (val_contentHomogeneousFiberEquiv_mk A n Λ ν x)
 
-/-- The reduction map identifies the positive-ideal quotient with the homogeneous block. -/
+/-- Homogeneous coefficient reduction maps the filtered block of content `ν` onto the
+homogeneous block of the same content. -/
 theorem contentHomogeneousReduction_surjective :
     Function.Surjective (contentHomogeneousReduction A n Λ ν) :=
   (contentHomogeneousFiberEquiv A n Λ ν).surjective.comp (L).mkQ_surjective
@@ -147,18 +147,12 @@ theorem exists_homogeneous_section_contentHomogeneousReduction [Module.Projectiv
       (contentHomogeneousReduction A n Λ ν).comp s = LinearMap.id := by
   let : Fact (Parameters.universalHomogeneous A).IsHomogeneous :=
     ⟨Parameters.isHomogeneous_universalHomogeneous A⟩
-  let target : InternalGrading H N ℤ :=
-    ⟨G, DirectSum.Decomposition.isInternal G⟩
-  let f := contentHomogeneousReduction A n Λ ν
-  let source := contentHomogeneousCoefficientsGrading A n Λ ν
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property f LinearMap.id
-    (contentHomogeneousReduction_surjective A n Λ ν)
-  refine ⟨target.homogeneousPart source s 0,
-    target.isHomogeneous_homogeneousPart source s 0, ?_⟩
-  rw [target.comp_homogeneousPart source target s 0
-    (isHomogeneous_contentHomogeneousReduction A n Λ ν), add_zero, hs]
-  exact target.homogeneousPart_eq_self target LinearMap.id 0 (by
-    rw [LinearMap.isHomogeneous_def]
-    simpa only [add_zero, LinearMap.id_apply] using fun _ _ h ↦ h)
+  let target := InternalGrading.ofDecomposition G
+  have hf : LinearMap.IsHomogeneous (contentHomogeneousReduction A n Λ ν)
+      (contentHomogeneousCoefficientsGrading A n Λ ν).piece target.piece 0 := by
+    simpa only [target, InternalGrading.ofDecomposition_piece] using
+      isHomogeneous_contentHomogeneousReduction A n Λ ν
+  obtain ⟨s, hs, hdeg⟩ := hf.exists_rightInverse (contentHomogeneousReduction_surjective A n Λ ν)
+  exact ⟨s, by simpa only [target, InternalGrading.ofDecomposition_piece, neg_zero] using hdeg, hs⟩
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
