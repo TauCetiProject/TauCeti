@@ -69,26 +69,7 @@ open modelCategoryQuillen
 
 namespace KanComplex.π
 
-variable {X Y Z : SSet.{u}} {n : ℕ}
-
-/-- Two equal maps induce simultaneously bijective maps on homotopy classes, whatever names are
-given to their values at the base vertex. -/
-private lemma bijective_map_congr {φ ψ : X ⟶ Y} (e : φ = ψ) {x : X _⦋0⦌} {y y' : Y _⦋0⦌}
-    (hφ : φ.app _ x = y) (hψ : ψ.app _ x = y') :
-    Function.Bijective (π.map (n := n) φ hφ) ↔ Function.Bijective (π.map (n := n) ψ hψ) := by
-  subst e hφ hψ
-  rfl
-
-/-- The map induced by a composite is the composite of the induced maps. -/
-private lemma map_comp_eq (f : X ⟶ Y) (g : Y ⟶ Z) {x : X _⦋0⦌} {y : Y _⦋0⦌} {z : Z _⦋0⦌}
-    (hy : f.app _ x = y) (hz : g.app _ y = z) (hfg : (f ≫ g).app _ x = z) :
-    π.map (n := n) (f ≫ g) hfg = π.map g hz ∘ π.map f hy :=
-  funext fun a ↦ (map_map f hy g hz a).symm
-
-/-- The identity induces a bijection on homotopy classes. -/
-private lemma bijective_map_id (x : X _⦋0⦌) :
-    Function.Bijective (π.map (n := n) (𝟙 X) (x := x) (y := x) rfl) :=
-  ⟨fun a b h ↦ by rwa [map_id, map_id] at h, fun a ↦ ⟨a, map_id a⟩⟩
+variable {X Y : SSet.{u}} {n : ℕ}
 
 /-- Let `h ≫ r = g ≫ s.hom` for a trivial fibration `r` into a Kan complex and an isomorphism `s`.
 Then `g` induces a bijection on homotopy classes at a vertex exactly when `h` does. -/
@@ -102,7 +83,7 @@ private lemma bijective_map_iff_of_comp_eq {A B C D : SSet.{u}} [KanComplex D] (
       (equivOfIso (n := n) s (x := g.app _ a) rfl).bijective
   have hr' := bijective_map_of_rlp_monomorphisms (n := n) hr (h.app _ a) rfl
   rw [← Function.Bijective.of_comp_iff' hs, ← Function.Bijective.of_comp_iff' hr',
-    ← map_comp_eq g s.hom rfl rfl rfl, ← map_comp_eq h r rfl rfl rfl]
+    ← map_comp g rfl s.hom rfl rfl, ← map_comp h rfl r rfl rfl]
   exact bijective_map_congr w.symm _ _
 
 /-- **Homotopy invariance**: if `g₀` and `g₁` are homotopic maps into a Kan complex, then `g₀`
@@ -133,11 +114,12 @@ theorem bijective_map_of_isWeakHomotopyEquivalence [KanComplex X] [KanComplex Y]
   subst hy
   obtain ⟨g, ⟨H₁⟩, ⟨H₂⟩⟩ := (isWeakHomotopyEquivalence_iff_exists_homotopy_inverse f).1 ‹_›
   -- `f ≫ g` and `g ≫ f` induce bijections, being homotopic to identities.
-  have e₁ := (bijective_map_iff_of_homotopy (n := n) H₁ x rfl (y₁ := x) rfl).2 (bijective_map_id x)
+  have e₁ := (bijective_map_iff_of_homotopy (n := n) H₁ x rfl (y₁ := x) rfl).2
+    (map_id_eq ▸ Function.bijective_id)
   have e₂ := (bijective_map_iff_of_homotopy (n := n) H₂ (f.app _ x) rfl (y₁ := f.app _ x) rfl).2
-    (bijective_map_id (f.app _ x))
-  rw [map_comp_eq f g rfl rfl rfl] at e₁
-  rw [map_comp_eq g f rfl rfl rfl] at e₂
+    (map_id_eq ▸ Function.bijective_id)
+  rw [map_comp f rfl g rfl rfl] at e₁
+  rw [map_comp g rfl f rfl rfl] at e₂
   -- So `g` induces a bijection at `f x`, and then so does `f` at `x`.
   have hg : Function.Bijective (π.map (n := n) g (y := g.app _ (f.app _ x)) rfl) :=
     ⟨e₂.injective.of_comp, e₁.surjective.of_comp⟩
@@ -168,9 +150,9 @@ private lemma bijective_map_of_section [KanComplex X] [KanComplex Y] {T : SSet.{
   -- `i'` induces a bijection at `x`, as a section of the trivial fibration `a`.
   have hi' : Function.Bijective (π.map (n := n) i' hi't) := by
     rw [← Function.Bijective.of_comp_iff' (bijective_map_of_rlp_monomorphisms ha t hx),
-      ← map_comp_eq i' a hi't hx (by simp [hi't, hx])]
-    exact (bijective_map_congr sq.fac_right _ rfl).2 (bijective_map_id x)
-  rw [map_comp_eq i' b hi't rfl hbx] at e
+      ← map_comp i' hi't a hx (by simp [hi't, hx])]
+    exact (bijective_map_congr sq.fac_right _ rfl).2 (map_id_eq ▸ Function.bijective_id)
+  rw [map_comp i' hi't b rfl hbx] at e
   exact (Function.Bijective.of_comp_iff _ hi').1 e
 
 end KanComplex.π

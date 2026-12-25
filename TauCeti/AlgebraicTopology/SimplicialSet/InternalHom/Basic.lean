@@ -15,6 +15,7 @@ public import TauCeti.CategoryTheory.Monoidal.Closed.Curry
 public import TauCeti.CategoryTheory.Monoidal.Closed.InternalCurrying
 import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
 import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
+import TauCeti.CategoryTheory.Monoidal.Closed.Unit
 
 /-!
 # Simplices of internal homs and functors over a base
@@ -305,14 +306,7 @@ lemma sHomObj₀Iso_inv (X : SSet.{u}) :
   have h₁ : (unitIsoSelf X).inv ≫
       (pre (stdSimplex.isTerminalObj₀.uniqueUpToIso isTerminalTensorUnit).hom).app X =
       curry (snd (Δ[0] : SSet.{u}) X) := by
-    apply uncurry_injective
-    rw [uncurry_pre_app, uncurry_curry, uncurry_eq]
-    have hunit : 𝟙_ SSet.{u} ◁ (unitIsoSelf X).inv ≫ (ihom.ev (𝟙_ SSet.{u})).app X =
-        (λ_ X).hom :=
-      (conjugateEquiv_counit (Adjunction.id (C := SSet.{u}))
-        (ihom.adjunction (𝟙_ SSet.{u})) (leftUnitorNatIso SSet.{u}).hom X).trans
-        (Category.comp_id _)
-    rw [hunit, leftUnitor_hom, whiskerRight_snd]
+    rw [unitIsoSelf_inv, curry_pre_app, leftUnitor_hom, whiskerRight_snd]
   exact h₁
 
 /-- Evaluating the inverse of `sHomObj₀Iso` on an `m`-simplex `x` of `X` acts along `φ : m ⟶ k` by
