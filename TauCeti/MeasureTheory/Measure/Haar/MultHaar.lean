@@ -798,8 +798,8 @@ theorem lintegral_multHaar_le_of_forall_tsum_zpow_mul_le {b : ℝ} (hb : 1 < b) 
     _ ≤ ∑' j : ℤ, ∫⁻ t in Ico (b ^ j) (b ^ (j + 1)), f t ∂multHaar := lintegral_iUnion_le _ _
     _ = ∑' j : ℤ, ∫⁻ s in Ico 1 b, f (b ^ j * s) ∂multHaar := tsum_congr hscale
     _ ≤ ∫⁻ _ in Ico 1 b, K ∂multHaar :=
-        ENNReal.summable.tsum_le_of_sum_le fun S ↦ (hsum S).trans <|
-          setLIntegral_mono' measurableSet_Ico fun s hs ↦ (ENNReal.sum_le_tsum S).trans (hf s hs)
+        CompleteLattice.summable.tsum_le_of_sum_le fun S ↦ (hsum S).trans <|
+          setLIntegral_mono' measurableSet_Ico fun s hs ↦ (sum_le_tsum S).trans (hf s hs)
     _ = K * ENNReal.ofReal (Real.log b) := by
         rw [setLIntegral_const, multHaar_Ico one_pos hb.le, Real.log_one, sub_zero]
 
