@@ -378,12 +378,6 @@ theorem pointsPullback_fromSpecResidueField_eq_iff (P Q : 𝟙_ (Over S) ⟶ Ove
   rw [eq_comm, eq_pointsPullback_iff, pointsPullback_left_comp, eq_comm]
   exact ((left_apply_eq_iff_comp_eq P Q s).trans Over.OverMorphism.ext_iff).symm
 
-/-- **A point and its inverse have the same value at `s` exactly when twice the point vanishes at
-`s`.** -/
-theorem left_apply_eq_inv_left_apply_iff (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) (s : S) :
-    P.left s = P⁻¹.left s ↔ (P ^ 2).left s = E.zero s := by
-  simpa [hom_one_left] using GroupScheme.left_apply_eq_inv_left_apply_iff P s
-
 /-- If a point vanishes at `s`, so do its powers. -/
 theorem pow_left_apply_eq_zero_of_left_apply_eq_zero {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
     {s : S} (hP : P.left s = E.zero s) (n : ℕ) : (P ^ n).left s = E.zero s := by

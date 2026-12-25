@@ -6,7 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.Hilbert.Basic
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Support.Locus
+public import TauCeti.AlgebraicGeometry.IdealSheaf.SupportLocus
 
 public import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension

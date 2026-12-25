@@ -43,19 +43,24 @@ theorem ext_of_preconnectedSpace_of_formallyUnramified [PreconnectedSpace X] [No
   let f' : X' ⟶ Y' := Over.homMk f
   let g' : X' ⟶ Y' := Over.homMk g h.symm
   let q' : W' ⟶ X' := Over.homMk q
-  have : IsSeparated Y'.hom := ‹IsSeparated s›
-  have : FormallyUnramified Y'.hom := ‹FormallyUnramified s›
-  have : LocallyOfFiniteType Y'.hom := ‹LocallyOfFiniteType s›
-  have : PreconnectedSpace X'.left := ‹PreconnectedSpace X›
+  have : IsSeparated Y'.hom := by simpa only [Y', Over.mk_hom]
+  have : FormallyUnramified Y'.hom := by simpa only [Y', Over.mk_hom]
+  have : LocallyOfFiniteType Y'.hom := by simpa only [Y', Over.mk_hom]
+  have : PreconnectedSpace X'.left := by simpa only [X', Over.mk_left]
+  have hq' : q' ≫ f' = q' ≫ g' := by
+    ext1
+    simpa only [Over.comp_left, q', f', g', Over.homMk_left] using hq
+  have hι : (equalizer.ι f' g').left ≫ f = (equalizer.ι f' g').left ≫ g := by
+    simpa only [Over.comp_left, f', g', Over.homMk_left] using
+      congr(($(equalizer.condition f' g')).left)
   -- the equalizer is an open and closed subscheme of `X`, and it receives a morphism from `W`
   have hclopen : IsClopen (Set.range (equalizer.ι f' g').left) :=
     ⟨(equalizer.ι f' g').left.isClosedEmbedding.isClosed_range,
       (equalizer.ι f' g').left.isOpenEmbedding.isOpen_range⟩
   have hne : (Set.range (equalizer.ι f' g').left).Nonempty :=
-    ⟨_, (equalizer.lift q' (by ext1; exact hq) : W' ⟶ equalizer f' g').left
+    ⟨_, (equalizer.lift q' hq' : W' ⟶ equalizer f' g').left
       (Classical.arbitrary W), rfl⟩
   have : Surjective (equalizer.ι f' g').left := ⟨Set.range_eq_univ.1 (hclopen.eq_univ hne)⟩
-  exact ext_of_surjective_of_formallyUnramified s h (equalizer.ι f' g').left
-    (congrArg (fun k ↦ k.left) (equalizer.condition f' g'))
+  exact ext_of_surjective_of_formallyUnramified s h (equalizer.ι f' g').left hι
 
 end TauCeti.AlgebraicGeometry

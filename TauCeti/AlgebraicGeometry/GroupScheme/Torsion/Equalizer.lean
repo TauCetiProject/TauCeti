@@ -101,10 +101,13 @@ theorem eq_of_zpow_eq_one_of_comp_eq [IsSeparated G.hom] [Unramified (𝟙 G ^ n
   let s := pullback.snd ((𝟙 G ^ n).left) η[G].left
   have : IsSeparated ((𝟙 G ^ n).left ≫ G.hom) := by rwa [Over.w]
   have : IsSeparated (𝟙 G ^ n).left := .of_comp _ G.hom
+  -- the structure morphism of `G[n]` is, by definition, the second projection `s`
+  have hs : x.left ≫ s = y.left ≫ s := (Over.w x).trans (Over.w y).symm
+  have hq' : q ≫ x = q ≫ y := torsionPoint_hom_ext G (by simpa using hq)
   -- both points factor through `G[n]`, which is unramified and separated over `S`
   have hxy : x.left = y.left :=
-    ext_of_preconnectedSpace_of_formallyUnramified s ((Over.w x).trans (Over.w y).symm) q.left <|
-      congrArg CommaMorphism.left (torsionPoint_hom_ext G (by simpa using hq) : q ≫ x = q ≫ y)
+    ext_of_preconnectedSpace_of_formallyUnramified s hs q.left <| by
+      simpa only [Over.comp_left] using congr(($hq').left)
   rw [Over.OverMorphism.ext hxy]
 
 /-- **Torsion of coprime orders.** Let `G` be a separated group scheme over `S` on which
