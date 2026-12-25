@@ -12,7 +12,6 @@ public import TauCeti.Probability.Process.SimpleProcess.Density
 public import TauCeti.Probability.Process.SimpleProcess.Martingale
 public import TauCeti.Probability.Process.Stieltjes.Doleans
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.MeasureTheory.Function.Lp.SetLIntegral
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.SquareIntegrable.DoleansMeasure
 import TauCeti.Probability.Process.SimpleProcess.L2Bound
@@ -82,44 +81,9 @@ open scoped ENNReal InnerProductSpace TauCeti.SimpleProcess
 
 namespace TauCeti
 
-/-! ### Continuity of second moments -/
-
-/-- The second moment over an event of an increment of `X` is a continuous function of
-`X ∈ ℳ²(G)`. -/
-private theorem continuous_setLIntegral_eNorm_sub_sq {ι Ω G : Type*} [LinearOrder ι]
-    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} {𝓕 : Filtration ι mΩ} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    [CompleteSpace G] (s t : ι) (A : Set Ω) :
-    Continuous fun X : SquareIntegrable G P 𝓕 ↦ ∫⁻ ω in A, ‖X t ω - X s ω‖ₑ ^ 2 ∂P := by
-  have h (X : SquareIntegrable G P 𝓕) : ∫⁻ ω in A, ‖X t ω - X s ω‖ₑ ^ 2 ∂P =
-      ∫⁻ ω in A, ‖(SquareIntegrable.evalL2 G P 𝓕 t X - SquareIntegrable.evalL2 G P 𝓕 s X :
-        Lp G 2 P) ω‖ₑ ^ 2 ∂P := by
-    refine lintegral_congr_ae (ae_restrict_of_ae ?_)
-    filter_upwards [Lp.coeFn_sub (SquareIntegrable.evalL2 G P 𝓕 t X)
-      (SquareIntegrable.evalL2 G P 𝓕 s X), SquareIntegrable.coeFn_evalL2 t X,
-      SquareIntegrable.coeFn_evalL2 s X] with ω h ht hs
-    rw [h, Pi.sub_apply, ht, hs]
-  simp_rw [h]
-  exact (Lp.continuous_setLIntegral_eNorm_sq A).comp (by fun_prop)
-
-/-- The integral of `‖V‖²` over a predictable set is a continuous function of the predictable
-process `V ∈ L²(ν)`. -/
-private theorem continuous_setLIntegral_eNorm_sq_predictable {ι Ω E : Type*} [LinearOrder ι]
-    [OrderBot ι] [TopologicalSpace ι] [OrderClosedTopology ι] [MeasurableSpace ι]
-    [OpensMeasurableSpace ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
-    [NormedAddCommGroup E] {ν : Measure (ι × Ω)} {S : Set (ι × Ω)}
-    (hS : MeasurableSet[𝓕.predictable] S) :
-    Continuous fun V : L2Predictable E 𝓕 ν ↦ ∫⁻ q in S, ‖V q‖ₑ ^ 2 ∂ν := by
-  have h (V : L2Predictable E 𝓕 ν) : ∫⁻ q in S, ‖V q‖ₑ ^ 2 ∂ν =
-      ∫⁻ q in S, ‖V q‖ₑ ^ 2 ∂(ν.trim 𝓕.predictable_le_prod) := by
-    rw [restrict_trim _ _ hS, lintegral_trim]
-    exact (Lp.stronglyMeasurable V).eNorm.pow_const 2
-  simp_rw [h]
-  exact Lp.continuous_setLIntegral_eNorm_sq S
-
 section Dominating
 
-variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
   [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {M : ι → Ω → F}
@@ -130,7 +94,8 @@ namespace SimpleProcess
 
 section Banach
 
-variable [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] [SigmaFiniteFiltration P 𝓕]
+variable [OrderClosedTopology ι] [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+  [SigmaFiniteFiltration P 𝓕]
 
 /-- The elementary integral against a square-integrable martingale `M`, as a linear map from simple
 processes to the space `ℳ²(G)` of square-integrable martingales. -/
@@ -154,7 +119,7 @@ theorem coeFn_integralL2ₗ : integralL2ₗ B hM V ≡ᵐ[P] (V ●[B] M) := by
 
 end Banach
 
-variable [SecondCountableTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+variable [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
   [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G]
   [SigmaFiniteFiltration P 𝓕] {B : E →L[ℝ] F →L[ℝ] G}
   {ν : Measure (ι × Ω)} [IsFiniteMeasure ν]
@@ -212,7 +177,7 @@ end SimpleProcess
 
 open SimpleProcess
 
-variable [SecondCountableTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+variable [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
   [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G]
   [IsFiniteMeasure P] [𝓕.IsComplete P]
 
@@ -257,12 +222,9 @@ theorem stochasticIntegralL2_toL2Predictable (V : SimpleProcess E 𝓕) :
 
 /-- The operator norm of the isometric stochastic integral is at most `‖B‖`. -/
 theorem norm_stochasticIntegralL2_le : ‖stochasticIntegralL2 B hM ν‖ ≤ ‖B‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg B) fun V ↦ ?_
-  refine denseRange_toL2Predictable.induction_on
-    (p := fun V ↦ ‖stochasticIntegralL2 B hM ν V‖ ≤ ‖B‖ * ‖V‖) V
-    (isClosed_le (by fun_prop) (by fun_prop)) fun W ↦ ?_
-  rw [stochasticIntegralL2_toL2Predictable hM hν]
-  exact norm_integralL2ₗ_le hM hν W
+  rw [stochasticIntegralL2]
+  exact LinearMap.opNorm_extendOfNorm_le (f := integralL2ₗ B hM) (e := toL2Predictable E 𝓕 ν)
+    denseRange_toL2Predictable (norm_nonneg B) (norm_integralL2ₗ_le hM hν)
 
 /-- The isometric stochastic integral vanishes almost surely at the initial time. -/
 theorem stochasticIntegralL2_bot_ae_eq_zero (V : L2Predictable E 𝓕 ν) :
@@ -304,11 +266,9 @@ the predictable rectangles `(u, v] × A`, and if `ν` does not charge the initia
 stochastic integral preserves the norm: `sup_t ‖(∫ B(V, dM))_t‖_{L²} = ‖V‖_{L²(ν)}`. -/
 theorem norm_stochasticIntegralL2_apply (V : L2Predictable E 𝓕 ν) :
     ‖stochasticIntegralL2 B hM ν V‖ = ‖V‖ := by
-  refine denseRange_toL2Predictable.induction_on
-    (p := fun V ↦ ‖stochasticIntegralL2 B hM ν V‖ = ‖V‖) V
-    (isClosed_eq (by fun_prop) continuous_norm) fun W ↦ ?_
-  rw [stochasticIntegralL2_toL2Predictable hM fun u v huv A hA ↦ (hν u v huv A hA).ge,
-    norm_integralL2ₗ_eq hM hB hν₀ hν]
+  rw [stochasticIntegralL2, ← LinearMap.extendOfIsometry_apply (integralL2ₗ B hM)
+    denseRange_toL2Predictable (norm_integralL2ₗ_eq hM hB hν₀ hν)]
+  exact LinearIsometry.norm_map _ V
 
 end Eq
 
@@ -320,9 +280,10 @@ theorem inner_stochasticIntegralL2 {E : Type*} [NormedAddCommGroup E] [InnerProd
     (hB : ∀ e x, ‖B e x‖ = ‖e‖ * ‖x‖) (hν₀ : ν ({⊥} ×ˢ univ) = 0)
     (hν : ∀ u v, u ≤ v → ∀ A, MeasurableSet[𝓕 u] A →
       ν (Ioc u v ×ˢ A) = ∫⁻ ω in A, ‖M v ω - M u ω‖ₑ ^ 2 ∂P) (V W : L2Predictable E 𝓕 ν) :
-    ⟪stochasticIntegralL2 B hM ν V, stochasticIntegralL2 B hM ν W⟫_ℝ = ⟪V, W⟫_ℝ :=
-  LinearIsometry.inner_map_map ⟨(stochasticIntegralL2 B hM ν).toLinearMap,
-    norm_stochasticIntegralL2_apply hM hB hν₀ hν⟩ V W
+    ⟪stochasticIntegralL2 B hM ν V, stochasticIntegralL2 B hM ν W⟫_ℝ = ⟪V, W⟫_ℝ := by
+  simp_rw [stochasticIntegralL2, ← LinearMap.extendOfIsometry_apply (integralL2ₗ B hM)
+    denseRange_toL2Predictable (norm_integralL2ₗ_eq hM hB hν₀ hν)]
+  exact LinearIsometry.inner_map_map _ V W
 
 /-! ### Second moments of the increments -/
 
@@ -343,9 +304,9 @@ private theorem setLIntegral_eNorm_stochasticIntegralL2_sub_sq_rel (hM : IsSquar
     r (∫⁻ ω in A,
         ‖stochasticIntegralL2 B hM ν V t ω - stochasticIntegralL2 B hM ν V s ω‖ₑ ^ 2 ∂P)
       (c * ∫⁻ q in Ioc s t ×ˢ A, ‖V q‖ₑ ^ 2 ∂ν)) V ?_ fun W ↦ ?_
-  · exact hr.preimage (((continuous_setLIntegral_eNorm_sub_sq s t A).comp
+  · exact hr.preimage (((SquareIntegrable.continuous_setLIntegral_eNorm_sub_sq s t A).comp
       (stochasticIntegralL2 B hM ν).continuous).prodMk ((ENNReal.continuous_const_mul hc).comp
-        (continuous_setLIntegral_eNorm_sq_predictable
+        (L2Predictable.continuous_setLIntegral_eNorm_sq
           (measurableSet_predictable_Ioc_prod s t hA))))
   · have h₁ : ∫⁻ ω in A, ‖integralL2ₗ B hM W t ω - integralL2ₗ B hM W s ω‖ₑ ^ 2 ∂P =
         ∫⁻ ω in A, ‖(W ●[B] M) t ω - (W ●[B] M) s ω‖ₑ ^ 2 ∂P := by

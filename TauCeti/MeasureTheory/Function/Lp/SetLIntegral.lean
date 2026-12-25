@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Continuity of `∫⁻ x in S, ‖f x‖ₑ ^ p` on `Lᵖ`
@@ -43,9 +44,8 @@ theorem continuous_setLIntegral_eNorm_rpow {p : ℝ≥0∞} [hp_one : Fact (1 �
     rw [Lp.edist_toLp_toLp, Lp.edist_def, ENNReal.coe_one, one_mul]
     exact eLpNorm_mono_measure _ Measure.restrict_le_self
   have h (f : Lp E p μ) : ∫⁻ x in S, ‖f x‖ₑ ^ p.toReal ∂μ = ‖R f‖ₑ ^ p.toReal := by
-    rw [Lp.eNorm_toLp, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp
-      ((Lp.memLp f).restrict S).aestronglyMeasurable, ← ENNReal.rpow_mul,
-      one_div_mul_cancel (ENNReal.toReal_ne_zero.2 ⟨hp₀, hp⟩), ENNReal.rpow_one]
+    rw [Lp.eNorm_toLp, lintegral_rpow_enorm_eq_eLpNorm_rpow hp₀ hp
+      ((Lp.memLp f).restrict S).aestronglyMeasurable]
   simp_rw [h]
   exact (ENNReal.continuous_rpow_const (y := p.toReal)).comp hR.continuous.eNorm
 
