@@ -74,29 +74,50 @@ theorem dyadicBlockIndex_neg (x : ℝ) : dyadicBlockIndex (-x) = -dyadicBlockInd
     · simp [dyadicBlockIndex]
     · simp [dyadicBlockIndex, abs_neg, h, hx.not_gt, neg_lt_zero.mpr hx]
 
-/-- On a positive dyadic band the index is one plus its natural scale. The inner endpoint
-is included and the outer endpoint belongs to the next band. -/
-theorem dyadicBlockIndex_of_mem_Ico {n : ℕ} {x : ℝ}
-    (hx : x ∈ Ico ((2 : ℝ) ^ n) ((2 : ℝ) ^ (n + 1))) :
-    dyadicBlockIndex x = (n : ℤ) + 1 := by
-  have hx1 : 1 ≤ x := (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2)).trans hx.1
-  have hx0 : 0 < x := zero_lt_one.trans_le hx1
-  have hl : Int.log 2 x = n := by
-    apply le_antisymm
-    · have h := (Int.lt_zpow_iff_log_lt (by decide : 1 < 2) hx0).mp
-        (show x < (2 : ℝ) ^ ((n : ℤ) + 1) by
-          rw [← Nat.cast_add_one, zpow_natCast]
-          exact hx.2)
+/-- The positive index `n + 1` characterizes the dyadic band of natural scale `n`.
+The inner endpoint is included and the outer endpoint belongs to the next band. -/
+@[simp]
+theorem dyadicBlockIndex_eq_natCast_add_one_iff {n : ℕ} {x : ℝ} :
+    dyadicBlockIndex x = (n : ℤ) + 1 ↔ x ∈ Ico ((2 : ℝ) ^ n) (2 ^ (n + 1)) := by
+  constructor
+  · intro hx
+    have hx1 : 1 ≤ |x| := le_of_not_gt (fun h ↦ by
+      rw [dyadicBlockIndex_of_abs_lt_one h] at hx
+      omega)
+    have hlog : 0 ≤ Int.log 2 |x| :=
+      (Int.zpow_le_iff_le_log (by decide : 1 < 2) (zero_lt_one.trans_le hx1)).mp (by simpa)
+    have hx0 : 0 ≤ x := by
+      by_contra h
+      rw [dyadicBlockIndex_def, ite_eq_right (not_lt.mpr hx1), ite_eq_left (lt_of_not_ge h)] at hx
       omega
-    · exact (Int.zpow_le_iff_le_log (by decide : 1 < 2) hx0).mp (by simpa using hx.1)
-  simp [dyadicBlockIndex, abs_of_pos hx0, not_lt.mpr hx1, hx0.not_gt, hl]
+    rw [abs_of_nonneg hx0] at hx1
+    rw [dyadicBlockIndex_def, abs_of_nonneg hx0, ite_eq_right (not_lt.mpr hx1),
+      ite_eq_right (not_lt.mpr hx0)] at hx
+    have hl : Int.log 2 x = n := by omega
+    have hxpos : 0 < x := zero_lt_one.trans_le hx1
+    constructor
+    · simpa using (Int.zpow_le_iff_le_log (by decide : 1 < 2) hxpos).mpr hl.ge
+    · have h := (Int.lt_zpow_iff_log_lt (by decide : 1 < 2) hxpos).mpr
+        (show Int.log 2 x < (n : ℤ) + 1 by omega)
+      simpa only [← Nat.cast_add_one, zpow_natCast, Nat.cast_ofNat] using h
+  · intro hx
+    have hx1 : 1 ≤ x := (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2)).trans hx.1
+    have hx0 : 0 < x := zero_lt_one.trans_le hx1
+    have hl : Int.log 2 x = n := by
+      apply le_antisymm
+      · have h := (Int.lt_zpow_iff_log_lt (by decide : 1 < 2) hx0).mp
+          (show x < (2 : ℝ) ^ ((n : ℤ) + 1) by
+            rw [← Nat.cast_add_one, zpow_natCast]
+            exact hx.2)
+        omega
+      · exact (Int.zpow_le_iff_le_log (by decide : 1 < 2) hx0).mp (by simpa using hx.1)
+    simp [dyadicBlockIndex, abs_of_pos hx0, not_lt.mpr hx1, hx0.not_gt, hl]
 
-/-- Negative frequencies use the negative of the band index of their absolute value. -/
-theorem dyadicBlockIndex_of_neg_of_abs_mem_Ico {n : ℕ} {x : ℝ} (hx : x < 0)
-    (hband : |x| ∈ Ico ((2 : ℝ) ^ n) ((2 : ℝ) ^ (n + 1))) :
-    dyadicBlockIndex x = -((n : ℤ) + 1) := by
-  have h := dyadicBlockIndex_of_mem_Ico hband
-  rw [abs_of_neg hx, dyadicBlockIndex_neg] at h
+/-- The negative index `-(n + 1)` characterizes the reflection of the positive dyadic band. -/
+@[simp↓]
+theorem dyadicBlockIndex_eq_neg_natCast_add_one_iff {n : ℕ} {x : ℝ} :
+    dyadicBlockIndex x = -((n : ℤ) + 1) ↔ -x ∈ Ico ((2 : ℝ) ^ n) (2 ^ (n + 1)) := by
+  rw [← dyadicBlockIndex_eq_natCast_add_one_iff, dyadicBlockIndex_neg]
   omega
 
 /-- Sampling the real block index at integers gives the signed binary-logarithm convention
@@ -151,13 +172,14 @@ theorem dyadicBlockIndex_of_mem_interior_dyadicCube {k : ℤ} {s : Fin 1 → Fin
         simp only [dyadicWhitneyPosition_apply, hi] at h
         norm_num at h
         linarith
-      simp only [dyadicBlockIndex_of_neg_of_abs_mem_Ico hneg hb, hk, hi, he, ↓reduceIte]
+      rw [abs_of_neg hneg] at hb
+      simp only [dyadicBlockIndex_eq_neg_natCast_add_one_iff.mpr hb, hk, hi, he, ↓reduceIte]
     · have hpos : 0 < ξ 0 := by
         simp only [dyadicWhitneyPosition_apply, hi] at h
         norm_num at h
         linarith
       rw [abs_of_pos hpos] at hb
-      simp only [dyadicBlockIndex_of_mem_Ico hb, hk, hi, he, ↓reduceIte]
+      simp only [dyadicBlockIndex_eq_natCast_add_one_iff.mpr hb, hk, hi, he, ↓reduceIte]
       norm_num
 
 variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
