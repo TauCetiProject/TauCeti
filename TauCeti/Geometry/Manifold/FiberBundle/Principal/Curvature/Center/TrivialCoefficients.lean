@@ -31,7 +31,9 @@ cohomology with coefficients in `𝔷`.
   `dim H^k(B; 𝔷_P) = dim 𝔷 · dim H^k_dR(B)`
   (`TauCeti.PrincipalBundle.finrank_adCenterCohomology`).
 
-When some `Ad(g)` moves `𝔷`, the real classes only see the coinvariants of `𝔷`, and this fails.
+When some `Ad(g)` moves `𝔷`, the coordinates of the central part are not all `Ad`-invariant, so this
+construction does not apply. The flat bundle `𝔷_P` may then be nontrivial, and the dimension formula
+can fail.
 
 ## Main definitions
 
@@ -94,6 +96,32 @@ theorem adCenterDescend_apply_mfderiv (η : adTensorialForms G P IB IG k)
       Lie.toCenterSubmodule IG G ((η : SmoothForm (IB.prod IG) _ EG k).val x v) :=
   descendedPairing_apply_mfderiv (hL := Lie.toCenterSubmodule_adjointContinuousLinearMap hZ) x v
 
+/-- The form on the base of a tensorial form `η` is the unique form with pullback `p_𝔷 ∘ η` to the
+total space. -/
+theorem eq_adCenterDescend_iff {a : SmoothForm IB B (Lie.centerSubmodule IG G) k}
+    {η : adTensorialForms G P IB IG k} :
+    a = adCenterDescend P IB hZ k η ↔
+      SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a =
+        SmoothForm.mapCoeff (Lie.toCenterSubmodule IG G) (η : SmoothForm (IB.prod IG) _ EG k) :=
+  eq_descendedPairing_iff
+
+/-- The form on the base of a tensorial form `η` pulls back to `p_𝔷 ∘ η` on the total space. -/
+@[simp]
+theorem mpullback_proj_adCenterDescend (η : adTensorialForms G P IB IG k) :
+    SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
+        (adCenterDescend P IB hZ k η) =
+      SmoothForm.mapCoeff (Lie.toCenterSubmodule IG G) (η : SmoothForm (IB.prod IG) _ EG k) :=
+  (eq_adCenterDescend_iff hZ).1 rfl
+
+/-- If a tensorial form `η` is the exterior derivative `db` of a tensorial form `b` on the total
+space, then its form on the base is the exterior derivative of that of `b`. -/
+theorem adCenterDescend_eq_mextDerivₗ {b : adTensorialForms G P IB IG k}
+    {η : adTensorialForms G P IB IG (k + 1)}
+    (h : (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG (k + 1)) =
+      mextDerivₗ (IB.prod IG) k (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k)) :
+    adCenterDescend P IB hZ (k + 1) η = mextDerivₗ IB k (adCenterDescend P IB hZ k b) :=
+  descendedPairing_eq_mextDerivₗ h
+
 variable (P IB k) in
 /-- The **tensorial form with central values** of a `k`-form on the base with values in the centre
 `𝔷`, when the adjoint action fixes `𝔷`: the pullback along the bundle projection. -/
@@ -123,7 +151,7 @@ theorem coe_adCenterPullback
 theorem adCenterDescend_adCenterPullback
     (a : SmoothForm IB B (Lie.centerSubmodule IG G) k) :
     adCenterDescend P IB hZ k (adCenterPullback P IB hZ k a) = a := by
-  refine (eq_descendedPairing_iff.2 ?_).symm
+  refine ((eq_adCenterDescend_iff hZ).2 ?_).symm
   rw [coe_adCenterPullback, ← SmoothForm.mpullback_mapCoeff,
     SmoothForm.mapCoeff_mapCoeff_eq_mapCoeff (L'' := ContinuousLinearMap.id ℝ _)
       Lie.toCenterSubmodule_coe, SmoothForm.mapCoeff_id, LinearMap.id_apply]
@@ -134,8 +162,8 @@ theorem adCenterPullback_adCenterDescend (η : adTensorialForms G P IB IG k) :
     adCenterPullback P IB hZ k (adCenterDescend P IB hZ k η) =
       adCenterProjection G P IB IG k η := by
   refine Subtype.ext ?_
-  rw [coe_adCenterPullback, SmoothForm.mpullback_mapCoeff, adCenterDescend,
-    mpullback_proj_descendedPairing, coe_adCenterProjection]
+  rw [coe_adCenterPullback, SmoothForm.mpullback_mapCoeff, mpullback_proj_adCenterDescend,
+    coe_adCenterProjection]
   exact SmoothForm.mapCoeff_mapCoeff_eq_mapCoeff (F := EG) (G' := EG)
     Lie.coe_toCenterSubmodule _
 
@@ -194,8 +222,8 @@ theorem descendedPairing_centerCoord (i : ι) (η : adTensorialForms G P IB IG k
     descendedPairing (Lie.centerCoord_adjointContinuousLinearMap hZ z i) η =
       SmoothForm.componentsEquiv z (adCenterDescend P IB hZ k η) i := by
   refine (eq_descendedPairing_iff.2 ?_).symm
-  rw [SmoothForm.componentsEquiv_apply, SmoothForm.mpullback_mapCoeff, adCenterDescend,
-    mpullback_proj_descendedPairing, SmoothForm.mapCoeff_mapCoeff, Lie.centerCoord_def]
+  rw [SmoothForm.componentsEquiv_apply, SmoothForm.mpullback_mapCoeff,
+    mpullback_proj_adCenterDescend, SmoothForm.mapCoeff_mapCoeff, Lie.centerCoord_def]
 
 omit [Finite ι] in
 variable [Fintype ι] in
@@ -263,6 +291,31 @@ theorem adCenterCohomologyEquivPi_apply (c : adCenterCohomology G P IB IG k) (i 
       adCenterCohomology.descendedPairing (Lie.centerCoord_adjointContinuousLinearMap hZ z i) c :=
   (rfl)
 
+/-- The coordinates of the class of a closed central form `η` are the de Rham classes of the
+components of its form on the base with values in the centre. Not `@[simp]`: `simp` evaluates the
+coordinates with `TauCeti.PrincipalBundle.adCenterCohomologyEquivPi_apply`. -/
+theorem adCenterCohomologyEquivPi_mk {κ : Type*} [Fintype κ]
+    (z : Basis κ ℝ (Lie.centerSubmodule IG G))
+    (η : adCenterClosedForms G P IB IG k) :
+    adCenterCohomologyEquivPi P IB hZ k z (adCenterCohomology.mk G P IB IG k η) =
+      deRhamCohomology.mkComponents IB z k
+        ⟨_, adCenterDescend_mem_ker_mextDerivₗ hZ η.property⟩ :=
+  pi_descendedPairing_mk hZ z η
+
+/-- The class in `H^k(B; 𝔷_P)` with coordinates the de Rham classes of the components of a closed
+`𝔷`-valued form `a` on the base is the class of the pullback of `a`. -/
+@[simp]
+theorem adCenterCohomologyEquivPi_symm_mkComponents {κ : Type*} [Fintype κ]
+    (z : Basis κ ℝ (Lie.centerSubmodule IG G))
+    (a : LinearMap.ker (mextDerivₗ IB k :
+      SmoothForm IB B (Lie.centerSubmodule IG G) k →ₗ[ℝ] _)) :
+    (adCenterCohomologyEquivPi P IB hZ k z).symm (deRhamCohomology.mkComponents IB z k a) =
+      adCenterCohomology.mk G P IB IG k
+        ⟨_, adCenterPullback_mem_adCenterClosedForms hZ a.property⟩ := by
+  rw [LinearEquiv.symm_apply_eq, adCenterCohomologyEquivPi_mk]
+  congr 1
+  exact Subtype.ext (adCenterDescend_adCenterPullback hZ _).symm
+
 include hZ in
 variable (P IB k) in
 /-- **The dimension of `H^k(B; 𝔷_P)`** is `dim 𝔷 · dim H^k_dR(B)` when the adjoint action fixes the
@@ -273,5 +326,14 @@ theorem finrank_adCenterCohomology :
   rw [(adCenterCohomologyEquivPi P IB hZ k (Module.finBasis ℝ _)).finrank_eq, Module.finrank,
     rank_fun_eq_lift_mul, map_mul, Cardinal.toNat_natCast, Cardinal.toNat_lift, Fintype.card_fin,
     ← Module.finrank]
+
+include hZ in
+variable (P IB k) in
+/-- `H^k(B; 𝔷_P)` is nonzero when the adjoint action fixes the centre `𝔷` and both `𝔷` and
+`H^k_dR(B)` are nonzero. -/
+theorem nontrivial_adCenterCohomology [Nontrivial (Lie.centerSubmodule IG G)]
+    [Nontrivial (deRhamCohomology IB B k)] : Nontrivial (adCenterCohomology G P IB IG k) :=
+  have := (Module.finBasis ℝ (Lie.centerSubmodule IG G)).index_nonempty
+  (adCenterCohomologyEquivPi P IB hZ k (Module.finBasis ℝ _)).toEquiv.nontrivial
 
 end TauCeti.PrincipalBundle

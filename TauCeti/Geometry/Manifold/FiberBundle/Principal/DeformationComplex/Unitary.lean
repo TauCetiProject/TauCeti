@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Center
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Pushforward
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Center
 public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Betti
 import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
@@ -22,7 +22,7 @@ and `U(n)` is connected, so its adjoint action fixes the scalars. This file spec
 splitting of `TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Center` to
 `U(n)`.
 
-* **The first cohomology keeps a central part.**
+* **The first cohomology keeps a central part.** When `H¹_A(B; ad P)` is finite-dimensional,
   `dim H¹_A(B; ad P) = dim H¹_dR(B) + dim H¹_A(𝔰𝔲(n), P)`
   (`TauCeti.PrincipalBundle.finrank_adCohomologyOne_unitaryGroup`), so over a closed connected
   oriented surface of genus `g` the central part contributes `2g`
@@ -87,7 +87,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- **The first cohomology of a unitary bundle keeps the central part `H¹_dR(B)`**:
 `dim H¹_A(B; ad P) = dim H¹_dR(B) + dim H¹_A(𝔰𝔲(n), P)` for a connection form `A` on a principal
-`U(n)`-bundle, `n ≠ 0`. -/
+`U(n)`-bundle, `n ≠ 0`, when `H¹_A(B; ad P)` is finite-dimensional. -/
 theorem finrank_adCohomologyOne_unitaryGroup [Nonempty n]
     [FiniteDimensional ℝ (adCohomologyOne hβ hA)] :
     finrank ℝ (adCohomologyOne hβ hA) =
@@ -95,6 +95,20 @@ theorem finrank_adCohomologyOne_unitaryGroup [Nonempty n]
   rw [finrank_adCohomologyOne_eq_mul_add hβ hA fun g _ hX ↦
     Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_center g hX,
     finrank_centerSubmodule_unitaryGroup, one_mul]
+
+/-- **The linearised curvature of a unitary bundle over a closed oriented surface is not
+surjective**, for any connection form `A`: the closed central two-forms with nonzero integral are
+not covariant derivatives `d_A b`. -/
+theorem range_adCovariantExtDeriv_ne_top_unitaryGroup [Nonempty n] [FiniteDimensional ℝ EB]
+    [T2Space B] [CompactSpace B] [ConnectedSpace B] (o : Manifold.Orientation IB B (Fin 2)) :
+    LinearMap.range (adCovariantExtDeriv hβ hA) ≠ ⊤ :=
+  have : Nontrivial (Lie.centerSubmodule (Unitary.model (Matrix n n ℂ))
+      (Matrix.unitaryGroup n ℂ)) :=
+    Module.nontrivial_of_finrank_eq_succ finrank_centerSubmodule_unitaryGroup
+  have : Nontrivial (deRhamCohomology IB B 2) :=
+    Module.nontrivial_of_finrank_eq_succ (finrank_deRhamCohomology_top o)
+  range_adCovariantExtDeriv_ne_top_of_forall_adjoint hβ hA fun g _ hX ↦
+    Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_center g hX
 
 variable {Q : B → Type*} [TopologicalSpace (TotalSpace Circle Q)] [∀ b, TopologicalSpace (Q b)]
   [FiberBundle Circle Q] [∀ b, MulAction Circleᵐᵒᵖ (Q b)] [PrincipalBundle Circle Q]
@@ -147,7 +161,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
     (GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ)) 1}
 
 /-- **The first cohomology of a unitary bundle over a closed surface of genus `g`** keeps a central
-part of dimension `2g`, in every degree of the bundle:
+part of dimension `2g`, in every degree of the bundle: when `H¹_A(B; ad P)` is finite-dimensional,
 `dim H¹_A(B; ad P) = 2g + dim H¹_A(𝔰𝔲(n), P)`. The second summand consists of the classes which fix
 the determinant connection to first order. -/
 theorem finrank_adCohomologyOne_unitaryGroup_eq_two_mul_genus_add
@@ -158,22 +172,6 @@ theorem finrank_adCohomologyOne_unitaryGroup_eq_two_mul_genus_add
       2 * RiemannSurface.genus B + finrank ℝ (adDerivedCohomologyOne hβ hA) := by
   rw [finrank_adCohomologyOne_unitaryGroup hβ hA,
     o.finrank_deRhamCohomology_one_eq_two_mul_genus hn]
-
-/-- **The linearised curvature of a unitary bundle over a closed oriented surface is not
-surjective**, for any connection form `A`: the closed central two-forms with nonzero integral are
-not covariant derivatives `d_A b`. -/
-theorem range_adCovariantExtDeriv_ne_top_unitaryGroup
-    (o : Manifold.Orientation 𝓘(ℝ, EB) B (Fin 2)) (hA : IsConnectionForm A) :
-    LinearMap.range (adCovariantExtDeriv hβ hA) ≠ ⊤ := by
-  have h := finrank_deRhamCohomology_top o
-  have : Nontrivial (adCenterCohomology (Matrix.unitaryGroup n ℂ) P 𝓘(ℝ, EB)
-      (Unitary.model (Matrix n n ℂ)) 2) := by
-    refine Module.nontrivial_of_finrank_pos (R := ℝ) ?_
-    rw [finrank_adCenterCohomology P 𝓘(ℝ, EB) (fun g _ hX ↦
-      Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_center g hX) 2,
-      finrank_centerSubmodule_unitaryGroup, h]
-    exact one_pos
-  exact range_adCovariantExtDeriv_ne_top hβ hA
 
 end Surface
 

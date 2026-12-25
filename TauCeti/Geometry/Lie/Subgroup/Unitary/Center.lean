@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.CenterProjection
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Determinant
+import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.Algebra.Lie.Unitary.Killing
 import TauCeti.Geometry.Lie.MaurerCartan.Circle
 
@@ -54,11 +55,8 @@ private theorem exists_coe_unitaryLieAlgebraEquiv_eq_smul_one
     (hξ : ξ ∈ LieAlgebra.center ℝ
       (GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (unitary (Matrix n n ℂ)))) :
     ∃ c : ℂ, (unitaryLieAlgebraEquiv n ξ : Matrix n n ℂ) = c • 1 := by
-  have h : unitaryLieAlgebraEquiv n ξ ∈ LieAlgebra.center ℝ (unitaryLieAlgebra n) := by
-    rw [LieModule.mem_maxTrivSubmodule] at hξ ⊢
-    intro Y
-    rw [← (unitaryLieAlgebraEquiv n).apply_symm_apply Y, ← LieEquiv.map_lie, hξ, map_zero]
-  obtain ⟨t, ht⟩ := mem_center_unitaryLieAlgebra_iff.1 h
+  obtain ⟨t, ht⟩ :=
+    mem_center_unitaryLieAlgebra_iff.1 ((unitaryLieAlgebraEquiv n).apply_mem_center_iff.2 hξ)
   exact ⟨_, ht⟩
 
 /-- **The derived algebra of the Lie algebra of `U(n)`** consists of the elements with trace-free
@@ -67,13 +65,9 @@ theorem mem_derivedSeries_one_groupLieAlgebra_unitaryGroup_iff
     {ξ : GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (unitary (Matrix n n ℂ))} :
     ξ ∈ LieAlgebra.derivedSeries ℝ
         (GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (unitary (Matrix n n ℂ))) 1 ↔
-      trace (unitaryLieAlgebraEquiv n ξ : Matrix n n ℂ) = 0 := by
-  rw [← mem_derivedSeries_one_unitaryLieAlgebra_iff]
-  refine ⟨fun h ↦ LieIdeal.derivedSeries_map_le (f := (unitaryLieAlgebraEquiv n).toLieHom) 1
-    (LieIdeal.mem_map h), fun h ↦ ?_⟩
-  have h' := LieIdeal.derivedSeries_map_le (f := (unitaryLieAlgebraEquiv n).symm.toLieHom) 1
-    (LieIdeal.mem_map h)
-  rwa [LieEquiv.coe_toLieHom, LieEquiv.symm_apply_apply] at h'
+      trace (unitaryLieAlgebraEquiv n ξ : Matrix n n ℂ) = 0 :=
+  ((unitaryLieAlgebraEquiv n).apply_mem_derivedSeries_iff 1).symm.trans
+    mem_derivedSeries_one_unitaryLieAlgebra_iff
 
 /-- **The central part of a skew-Hermitian matrix** `X` in `𝔲(n) = 𝔷 ⊕ 𝔰𝔲(n)` is the scalar matrix
 `(tr X / n) · 1`. -/
@@ -106,14 +100,8 @@ theorem centerProjection_unitaryGroup_eq_zero_iff
   rw [Lie.centerProjection_apply_eq_zero_iff,
     mem_derivedSeries_one_groupLieAlgebra_unitaryGroup_iff,
     Matrix.UnitaryGroup.groupLieAlgebraWeight_ofClass_detCircleSmoothHom]
-  refine ⟨fun h ↦ by rw [h, Complex.zero_im], fun h ↦ Complex.ext ?_ h⟩
-  -- The trace of a skew-Hermitian matrix is imaginary.
-  have hs := congrArg (fun M ↦ (trace M).re)
-    (conjTranspose_coe_unitaryLieAlgebra (unitaryLieAlgebraEquiv n ξ))
-  simp only [trace_conjTranspose, trace_neg, Complex.neg_re, Complex.star_def,
-    Complex.conj_re] at hs
-  rw [Complex.zero_re]
-  linarith
+  exact ⟨fun h ↦ by rw [h, Complex.zero_im],
+    fun h ↦ Complex.ext (re_trace_coe_unitaryLieAlgebra _) h⟩
 
 /-- **The central part vanishes exactly when the differential of `det : U(n) → U(1)` does.** -/
 theorem centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap

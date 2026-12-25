@@ -85,6 +85,8 @@ form `A`, a tensorial two-form with central values.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCovariantExtDeriv`: `p_𝔷 ∘ d_A = d^𝔷 ∘ p_𝔷`.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCovariantDeriv`: `p_𝔷 ∘ d_A = d_A ∘ p_𝔷` on
   sections of the adjoint bundle.
+* `TauCeti.PrincipalBundle.exists_adCovariantDeriv_eq_of_adCenterProjection_eq_zero`: if `d_A ξ` has
+  values in the derived algebra, it is `d_A ζ` for a section `ζ` with values in the derived algebra.
 * `TauCeti.PrincipalBundle.coe_adCenterProjection_adCurvature`: `F^𝔷_A = d(p_𝔷 ∘ A)`.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCurvature_add`:
   `F^𝔷_(A + a) = F^𝔷_A + d^𝔷 a_𝔷`.
@@ -318,6 +320,19 @@ theorem adCenterProjection_adCovariantDeriv (hA : IsConnectionForm A)
   rw [coe_adCovariantDeriv_adCenterProjection, coe_adCenterProjection, coe_adCovariantDeriv,
     mapCoeff_gaugeCovariantDeriv_eq_mextDerivₗ (F := EG) β _ (centerProjection_bracket hβ),
     ← coe_adCenterProjection]
+
+omit [IB.Boundaryless] in
+/-- **Derived primitives.** If the covariant derivative `d_A ξ` of a section of `ad P` has values
+in the derived algebra, then it is the covariant derivative of the section `ξ - p_𝔷 ξ`, which has
+values in the derived algebra. -/
+theorem exists_adCovariantDeriv_eq_of_adCenterProjection_eq_zero
+    (hA : IsConnectionForm A) {ξ : adTensorialForms G P IB IG 0}
+    (h : adCenterProjection G P IB IG 1 (adCovariantDeriv hβ hA ξ) = 0) :
+    ∃ ζ : adTensorialForms G P IB IG 0, adCenterProjection G P IB IG 0 ζ = 0 ∧
+      adCovariantDeriv hβ hA ζ = adCovariantDeriv hβ hA ξ :=
+  ⟨ξ - adCenterProjection G P IB IG 0 ξ,
+    by rw [map_sub, adCenterProjection_adCenterProjection, sub_self],
+    by rw [map_sub, ← adCenterProjection_adCovariantDeriv, h, sub_zero]⟩
 
 /-- **The central curvature on the total space.** The central part of the curvature is the
 exterior derivative of the central part of the connection form, `F^𝔷_A = d(p_𝔷 ∘ A)`: the

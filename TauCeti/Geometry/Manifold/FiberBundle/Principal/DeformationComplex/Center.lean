@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.TrivialCoefficients
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.SecondCohomology.Basic
+public import TauCeti.LinearAlgebra.Projection
 
 /-!
 # The central part of the cohomology of a connection
@@ -32,10 +32,6 @@ central part off the cohomology of the deformation complex of `A`.
   with values in the derived algebra
   (`TauCeti.PrincipalBundle.exists_adCovariantDeriv_eq_of_adCenterProjection_eq_zero`), so
   `H¹_A(𝔨_ss, P)` is also the cohomology of the subcomplex of forms with values in `𝔨_ss`.
-* **Fixing the central part.** For a homomorphism `φ` whose differential has kernel `𝔨_ss`, such as
-  the determinant of `U(n)`, two connection forms have the same pushforward along `φ` exactly when
-  their difference has values in `𝔨_ss`
-  (`TauCeti.PrincipalBundle.pushforwardForm_eq_iff_adCenterProjection_sub_eq_zero`).
 * **The central part of the second cohomology.** The central part of `d_A b` is always exact, so
   the inclusion of the closed central two-forms induces an injection
   `H²(B; 𝔷_P) → H²_A(B; ad P)` (`TauCeti.PrincipalBundle.adCohomologyTwo.ofCenter`).
@@ -65,8 +61,9 @@ curvatures.
 * M. F. Atiyah and R. Bott, *The Yang–Mills equations over Riemann surfaces*, Philos. Trans.
   Roy. Soc. London Ser. A 308 (1983), 523–615, §6 (the splitting `𝔨 = 𝔷 ⊕ [𝔨, 𝔨]` and
   connections with central curvature).
-* J. Huebschmann, *Symplectic and Poisson structures of certain moduli spaces I*, Duke Math. J. 80
-  (1995), 737–756, §1.2 (the cohomology `H^*_A(Σ; ad P)`).
+* J. Huebschmann, *The singularities of Yang–Mills connections for bundles on a surface. I. The
+  local model*, Math. Z. 220 (1995), 595–609, arXiv:dg-ga/9411006, §1.2 (the cohomology
+  `H^*_A(Σ; ad P)` of a central connection).
 -/
 
 public section
@@ -74,8 +71,6 @@ public section
 noncomputable section
 
 open Bundle Function Manifold Module
-open MulOpposite (op)
-open TauCeti.ManifoldTotalSpace (fiberwiseMap)
 open scoped ContDiff Manifold
 
 namespace TauCeti.PrincipalBundle
@@ -95,50 +90,6 @@ variable {B G : Type*} {P : B → Type*}
   [IB.Boundaryless] [IG.Boundaryless]
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
-
-/-! ### Closed and exact central one-forms -/
-
-omit [IB.Boundaryless] in
-/-- The exact central one-forms are the covariant derivatives `d_A (p_𝔷 ξ)` of the sections of
-`ad P` with central values, for any connection form `A`. -/
-theorem mem_adCenterExactForms_iff_adCovariantDeriv {η : adTensorialForms G P IB IG 1} :
-    η ∈ adCenterExactForms G P IB IG 1 ↔
-      ∃ ξ : adTensorialForms G P IB IG 0,
-        adCovariantDeriv hβ hA (adCenterProjection G P IB IG 0 ξ) = η := by
-  simp only [mem_adCenterExactForms, Subtype.ext_iff,
-    coe_adCovariantDeriv_adCenterProjection hβ hA]
-
-/-- The closed central one-forms are the one-forms `b` with `d_A b = 0` and `p_𝔷 b = b`, for any
-connection form `A`. -/
-theorem mem_adCenterClosedForms_one_iff {b : adTensorialForms G P IB IG 1} :
-    b ∈ adCenterClosedForms G P IB IG 1 ↔
-      b ∈ LinearMap.ker (adCovariantExtDeriv hβ hA) ∧ adCenterProjection G P IB IG 1 b = b := by
-  rw [mem_adCenterClosedForms, and_comm, LinearMap.mem_ker]
-  refine and_congr_left fun hp ↦ ?_
-  have h := coe_adCovariantExtDeriv_adCenterProjection hβ hA b
-  rw [← coe_adCenterProjection, hp] at h
-  rw [← h, ZeroMemClass.coe_eq_zero]
-
-/-- The central part of a one-form `b` with `d_A b = 0` is a closed central one-form. -/
-theorem adCenterProjection_mem_adCenterClosedForms_one_of_mem_ker
-    {b : adTensorialForms G P IB IG 1} (hb : b ∈ LinearMap.ker (adCovariantExtDeriv hβ hA)) :
-    adCenterProjection G P IB IG 1 b ∈ adCenterClosedForms G P IB IG 1 :=
-  (mem_adCenterClosedForms_one_iff hβ hA).2
-    ⟨by rw [LinearMap.mem_ker, ← adCenterProjection_adCovariantExtDeriv, LinearMap.mem_ker.1 hb,
-      map_zero], adCenterProjection_adCenterProjection b⟩
-
-omit [IB.Boundaryless] in
-/-- **Derived primitives.** If the covariant derivative `d_A ξ` of a section of `ad P` has values
-in the derived algebra, then it is the covariant derivative of the section `ξ - p_𝔷 ξ`, which has
-values in the derived algebra. -/
-theorem exists_adCovariantDeriv_eq_of_adCenterProjection_eq_zero
-    {ξ : adTensorialForms G P IB IG 0}
-    (h : adCenterProjection G P IB IG 1 (adCovariantDeriv hβ hA ξ) = 0) :
-    ∃ ζ : adTensorialForms G P IB IG 0, adCenterProjection G P IB IG 0 ζ = 0 ∧
-      adCovariantDeriv hβ hA ζ = adCovariantDeriv hβ hA ξ :=
-  ⟨ξ - adCenterProjection G P IB IG 0 ξ,
-    by rw [map_sub, adCenterProjection_adCenterProjection, sub_self],
-    by rw [map_sub, ← adCenterProjection_adCovariantDeriv, h, sub_zero]⟩
 
 /-! ### The central part of the first cohomology -/
 
@@ -237,19 +188,6 @@ theorem mem_adDerivedCohomologyOne_iff {c : adCohomologyOne hβ hA} :
     rw [adCohomologyOne.centerClass_mk, adCenterCohomology.mk_eq_zero_iff]
     simp [hb]
 
-/-- A linear map `f` with a linear section `s` splits its source as the target times the kernel,
-by `x ↦ (f x, x - s (f x))`. Stated for arbitrary modules, so that the typeclass searches in the
-proof do not go through the quotient defining the first cohomology. -/
-private def prodKerEquiv {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
-    (f : V →ₗ[ℝ] W) (s : W →ₗ[ℝ] V) (h : ∀ w, f (s w) = w) : V ≃ₗ[ℝ] W × LinearMap.ker f :=
-  LinearEquiv.ofLinearMap
-    (f.prod ((LinearMap.id - s ∘ₗ f).codRestrict _ fun v ↦ by simp [h]))
-    (s.coprod (LinearMap.ker f).subtype)
-    (LinearMap.ext fun ⟨w, v, hv⟩ ↦ by
-      rw [LinearMap.mem_ker] at hv
-      refine Prod.ext ?_ (Subtype.ext ?_) <;> simp [h, hv])
-    (LinearMap.ext fun v ↦ by simp)
-
 /-- The **splitting of the first cohomology**
 `H¹_A(B; ad P) ≃ H¹(B; 𝔷_P) × H¹_A(𝔨_ss, P)` of a connection form `A` into its central and its
 derived part: a class `c` goes to its central part `z` and to `c - z`. The first factor does not
@@ -257,26 +195,26 @@ depend on `A`. -/
 def adCohomologyOneEquivProd :
     adCohomologyOne hβ hA ≃ₗ[ℝ]
       adCenterCohomology G P IB IG 1 × adDerivedCohomologyOne hβ hA :=
-  prodKerEquiv _ _ (adCohomologyOne.centerClass_ofCenter hβ hA)
+  LinearMap.equivProdKerOfRightInverse _ _ (adCohomologyOne.centerClass_ofCenter hβ hA)
 
 @[simp]
 theorem adCohomologyOneEquivProd_apply_fst (c : adCohomologyOne hβ hA) :
     (adCohomologyOneEquivProd hβ hA c).1 = adCohomologyOne.centerClass hβ hA c :=
-  (rfl)
+  LinearMap.equivProdKerOfRightInverse_apply_fst _ _ _ c
 
 @[simp]
 theorem coe_adCohomologyOneEquivProd_apply_snd (c : adCohomologyOne hβ hA) :
     ((adCohomologyOneEquivProd hβ hA c).2 : adCohomologyOne hβ hA) =
       c - adCohomologyOne.ofCenter hβ hA (adCohomologyOne.centerClass hβ hA c) :=
-  (rfl)
+  LinearMap.coe_equivProdKerOfRightInverse_apply_snd _ _ _ c
 
 @[simp]
 theorem adCohomologyOneEquivProd_symm_apply
     (x : adCenterCohomology G P IB IG 1 × adDerivedCohomologyOne hβ hA) :
     (adCohomologyOneEquivProd hβ hA).symm x = adCohomologyOne.ofCenter hβ hA x.1 + x.2 :=
-  (rfl)
+  LinearMap.equivProdKerOfRightInverse_symm_apply _ _ _ x
 
-/-- **The dimension of the first cohomology splits**:
+/-- **The dimension of the first cohomology splits** when `H¹_A(B; ad P)` is finite-dimensional:
 `dim H¹_A(B; ad P) = dim H¹(B; 𝔷_P) + dim H¹_A(𝔨_ss, P)`. -/
 theorem finrank_adCohomologyOne_eq_add [FiniteDimensional ℝ (adCohomologyOne hβ hA)] :
     finrank ℝ (adCohomologyOne hβ hA) =
@@ -287,8 +225,8 @@ theorem finrank_adCohomologyOne_eq_add [FiniteDimensional ℝ (adCohomologyOne h
 
 /-- **The dimension of the first cohomology when the adjoint action fixes the centre**, for instance
 for a connected structure group
-(`TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_center`):
-`dim H¹_A(B; ad P) = dim 𝔷 · dim H¹_dR(B) + dim H¹_A(𝔨_ss, P)`. -/
+(`TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_center`), and `H¹_A(B; ad P)` is
+finite-dimensional: `dim H¹_A(B; ad P) = dim 𝔷 · dim H¹_dR(B) + dim H¹_A(𝔨_ss, P)`. -/
 theorem finrank_adCohomologyOne_eq_mul_add
     (hZ : ∀ (g : G), ∀ X ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G),
       Lie.adjointContinuousLinearMap (I := IG) g X = X)
@@ -297,49 +235,6 @@ theorem finrank_adCohomologyOne_eq_mul_add
       finrank ℝ (Lie.centerSubmodule IG G) * finrank ℝ (deRhamCohomology IB B 1) +
         finrank ℝ (adDerivedCohomologyOne hβ hA) := by
   rw [finrank_adCohomologyOne_eq_add, finrank_adCenterCohomology P IB hZ 1]
-
-/-! ### Fixing the central part of a connection -/
-
-section Pushforward
-
-variable {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
-  {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners ℝ EH HH}
-  {H : Type*} [Group H] [TopologicalSpace H] [ChartedSpace HH H] [LieGroup IH ∞ H]
-  {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
-  [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
-  [ContMDiffFiberBundle ∞ H Q IB IH]
-  [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B] {f : ∀ b, P b → Q b}
-  {hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) f)}
-  {φ : G →* H}
-
-omit [IB.Boundaryless] [IG.Boundaryless] in
-/-- **Fixing the pushforward of a connection along a homomorphism which only sees the centre.** Let
-`φ : G → H` be a smooth homomorphism whose differential has kernel the derived algebra, such as the
-determinant of `U(n)`, and `f : P → Q` a smooth map of principal bundles which is equivariant along
-`φ`. Two connection forms `A` and `A'` on `P` have the same pushforward to `Q` exactly when the
-tensorial one-form `A - A'` has values in the derived algebra. -/
-theorem pushforwardForm_eq_iff_adCenterProjection_sub_eq_zero (hφ : ContMDiff IG IH ∞ φ)
-    (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
-    (hker : ∀ ξ : GroupLieAlgebra IG G,
-      φ.groupLieAlgebraMap IG IH ξ = 0 ↔ Lie.centerProjection IG G ξ = 0)
-    {A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA' : IsConnectionForm A') :
-    pushforwardForm IG IH f hf φ A = pushforwardForm IG IH f hf φ A' ↔
-      adCenterProjection G P IB IG 1
-        ⟨A - A', mem_adTensorialForms.2 (hA.isAdTensorialForm_sub hA')⟩ = 0 := by
-  rw [hA.pushforwardForm_eq_pushforwardForm_iff hφ hfφ hA', ← sub_eq_zero, ← map_sub]
-  -- The values of `dφ ∘ (A - A')`, read in the model spaces of the two groups.
-  have hval (x : ManifoldTotalSpace G P) (v : Fin 1 → TangentSpace (IB.prod IG) x) :
-      (SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) (A - A')).val x v =
-        φ.groupLieAlgebraMap IG IH ((A - A').val x v) := by
-    rw [SmoothForm.coe_mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH)]
-    exact RoughForm.mapCoeff_apply (F := EG) (G := EH) _ _ x v
-  simp only [Subtype.ext_iff, funext_iff, ContinuousAlternatingMap.ext_iff,
-    adCenterProjection_val_apply]
-  refine forall₂_congr fun x v ↦ ?_
-  rw [hval]
-  exact hker _
-
-end Pushforward
 
 /-! ### The central part of the second cohomology -/
 
@@ -381,5 +276,16 @@ theorem range_adCovariantExtDeriv_ne_top [Nontrivial (adCenterCohomology G P IB 
   obtain ⟨η, rfl⟩ := adCenterCohomology.mk_surjective 2 c
   rw [map_zero, adCohomologyTwo.ofCenter_mk, adCohomologyTwo.mk_eq_zero_iff]
   exact LinearMap.range_eq_top.1 h η
+
+/-- **The linearised curvature is never surjective when the adjoint action fixes a nonzero centre
+and `H²_dR(B) ≠ 0`**: then `H²(B; 𝔷_P) ≠ 0`
+(`TauCeti.PrincipalBundle.nontrivial_adCenterCohomology`). -/
+theorem range_adCovariantExtDeriv_ne_top_of_forall_adjoint
+    (hZ : ∀ (g : G), ∀ X ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G),
+      Lie.adjointContinuousLinearMap (I := IG) g X = X)
+    [Nontrivial (Lie.centerSubmodule IG G)] [Nontrivial (deRhamCohomology IB B 2)] :
+    LinearMap.range (adCovariantExtDeriv hβ hA) ≠ ⊤ :=
+  have := nontrivial_adCenterCohomology P IB hZ 2
+  range_adCovariantExtDeriv_ne_top hβ hA
 
 end TauCeti.PrincipalBundle
