@@ -1,0 +1,50 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
+
+/-!
+# Gcds as products of normalized factors
+
+Let `f` be a nonzero element of a unique factorization monoid with a normalized gcd whose
+normalization is multiplicative. If the normalized factors of `f` that divide `P` have no
+duplicates, then the gcd of `P` with `f` is their product. In particular, this holds for every
+`P` when `f` is squarefree.
+
+## Main results
+
+* `UniqueFactorizationMonoid.gcd_eq_prod_filter_normalizedFactors`: for `f ≠ 0`, `gcd P f` is the
+  product of the normalized factors of `f` that divide `P`, when these have no duplicates.
+-/
+
+public section
+
+namespace UniqueFactorizationMonoid
+
+variable {α : Type*} [CommMonoidWithZero α] [StrongNormalizedGCDMonoid α]
+  [UniqueFactorizationMonoid α]
+
+/-- If `f ≠ 0` and the normalized factors of `f` that divide `P` have no duplicates, then
+`gcd P f` is their product. -/
+theorem gcd_eq_prod_filter_normalizedFactors {f : α} (hf : f ≠ 0) (P : α)
+    [DecidablePred (· ∣ P)] (hnodup : ((normalizedFactors f).filter (· ∣ P)).Nodup) :
+    gcd P f = ((normalizedFactors f).filter (· ∣ P)).prod := by
+  nontriviality α
+  have hg : gcd P f ≠ 0 := fun h ↦ hf ((gcd_eq_zero_iff P f).mp h).2
+  have hle : normalizedFactors (gcd P f) ≤ (normalizedFactors f).filter (· ∣ P) :=
+    Multiset.le_filter.mpr
+      ⟨(dvd_iff_normalizedFactors_le_normalizedFactors hg hf).mp (gcd_dvd_right P f),
+        fun _ hp ↦ (dvd_of_mem_normalizedFactors hp).trans (gcd_dvd_left P f)⟩
+  -- Both multisets are duplicate-free, so it suffices to compare their members.
+  have hfac : normalizedFactors (gcd P f) = (normalizedFactors f).filter (· ∣ P) := by
+    refine ((Multiset.nodup_of_le hle hnodup).ext hnodup).mpr fun p ↦ ?_
+    rw [Multiset.mem_filter, mem_normalizedFactors_iff' hg, mem_normalizedFactors_iff' hf,
+      dvd_gcd_iff]
+    tauto
+  rw [← hfac, prod_normalizedFactors_eq hg, normalize_gcd]
+
+end UniqueFactorizationMonoid
