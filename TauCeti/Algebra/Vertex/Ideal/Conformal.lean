@@ -26,6 +26,7 @@ operator algebra has CFT-type quotients.
 
 * `TauCeti.VertexOperatorAlgebraAxioms.quotient`: the quotient vertex operator algebra `V / I`.
 * `TauCeti.VertexOperatorAlgebraAxioms.quotientProjection`: the projection `V → V / I`.
+* `TauCeti.VertexOperatorAlgebraAxioms.quotientLift`: the factorization through the quotient.
 * `TauCeti.CFTTypeVertexOperatorAlgebraAxioms.quotient`: the CFT-type quotient.
 
 ## Main results
@@ -34,6 +35,9 @@ operator algebra has CFT-type quotients.
   if it is stable under every mode of every state.
 * `TauCeti.VertexOperatorAlgebraAxioms.quotientProjection_apply_mem_grading`: the projection
   `V → V / I` preserves the gradings.
+* `TauCeti.VertexOperatorAlgebraAxioms.quotient_L_mk`: the Virasoro modes on classes.
+* `TauCeti.VertexOperatorAlgebraAxioms.le_ker_iff_existsUnique_comp_quotientProjection_eq`: the
+  universal property of the quotient VOA.
 * `TauCeti.VertexOperatorAlgebraAxioms.quotient_centralCharge`: the quotient by a proper ideal has
   the same central charge.
 -/
@@ -63,12 +67,6 @@ section Quotient
 
 variable (A : VertexOperatorAlgebraAxioms K V) (p : Submodule K V) (hp : A.IsIdeal p)
 
-/-- The modes of the quotient on classes: `[a]₍ₙ₎ [b] = [a₍ₙ₎ b]`. -/
-private theorem quotient_ncoeff_mk (a b : V) (n : ℤ) :
-    (((A.toFormalVertexAxioms.quotient p hp).field (Submodule.Quotient.mk a))[[n]])
-      (Submodule.Quotient.mk b) = Submodule.Quotient.mk (((A.field a)[[n]]) b) := by
-  simp [VertexOperator.ncoeff_quotient_mk_apply]
-
 open Classical in
 /-- **The quotient of a vertex operator algebra by an ideal**, with weight spaces the images of
 those of `V`, conformal vector the class of `ω` and the central charge of `V`, normalized to zero
@@ -84,7 +82,8 @@ def quotient : VertexOperatorAlgebraAxioms K (V ⧸ p) where
         fun d ↦ ?_
       rintro _ ⟨v, hv, rfl⟩
       refine Module.End.mem_eigenspace_iff.2 ?_
-      rw [Submodule.mkQ_apply, quotient_ncoeff_mk, A.ncoeff_one_field_conformalVector_apply hv,
+      rw [Submodule.mkQ_apply, FormalVertexAxioms.quotient_ncoeff_mk,
+        A.ncoeff_one_field_conformalVector_apply hv,
         Submodule.Quotient.mk_smul]
     · rw [← Submodule.map_iSup, A.isInternal_grading.submodule_iSup_eq_top, Submodule.map_top,
         Submodule.range_mkQ]
@@ -97,7 +96,7 @@ def quotient : VertexOperatorAlgebraAxioms K (V ⧸ p) where
     rintro d _ ⟨v, hv, rfl⟩
     rw [VertexOperator.hasWeight_def]
     rintro q n _ ⟨w, hw, rfl⟩
-    rw [Submodule.mkQ_apply, Submodule.mkQ_apply, quotient_ncoeff_mk]
+    rw [Submodule.mkQ_apply, Submodule.mkQ_apply, FormalVertexAxioms.quotient_ncoeff_mk]
     exact Submodule.mem_map_of_mem ((A.hasWeight_field hv).map_mem n hw)
   conformalVector := Submodule.Quotient.mk A.conformalVector
   conformalVector_mem_grading_two := Submodule.mem_map_of_mem A.conformalVector_mem_grading_two
@@ -108,11 +107,12 @@ def quotient : VertexOperatorAlgebraAxioms K (V ⧸ p) where
     · exact Subsingleton.elim _ _
     · refine p.quot_hom_ext _ _ fun x ↦ ?_
       have h := congrArg p.mkQ (LinearMap.congr_fun (A.virasoro m n) x)
-      by_cases hmn : m + n = 0 <;> simpa [hs, hmn, Ring.lie_def, quotient_ncoeff_mk] using h
+      by_cases hmn : m + n = 0 <;> simpa [hs, hmn, Ring.lie_def,
+        FormalVertexAxioms.quotient_ncoeff_mk] using h
   ncoeff_one_field_conformalVector_apply := by
     rintro d _ ⟨v, hv, rfl⟩
-    rw [Submodule.mkQ_apply, quotient_ncoeff_mk, A.ncoeff_one_field_conformalVector_apply hv,
-      Submodule.Quotient.mk_smul]
+    rw [Submodule.mkQ_apply, FormalVertexAxioms.quotient_ncoeff_mk,
+      A.ncoeff_one_field_conformalVector_apply hv, Submodule.Quotient.mk_smul]
   field_ncoeff_zero_field_conformalVector_apply v := by
     obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective p v
     refine VertexOperator.ext_ncoeff fun n ↦ p.quot_hom_ext _ _ fun x ↦ ?_
@@ -137,6 +137,15 @@ theorem quotient_grading (d : ℤ) : (A.quotient p hp).grading d = (A.grading d)
 theorem quotient_conformalVector :
     (A.quotient p hp).conformalVector = Submodule.Quotient.mk A.conformalVector := (rfl)
 
+/-- The Virasoro modes on classes are induced by the Virasoro modes of `V`. -/
+@[simp]
+theorem quotient_L_mk (n : ℤ) (v : V) :
+    (A.quotient p hp).L n (Submodule.Quotient.mk v) = Submodule.Quotient.mk (A.L n v) := by
+  rw [VertexOperatorAlgebraAxioms.L_def, quotient_conformalVector]
+  change (((A.quotient p hp).toFormalVertexAxioms.field
+    (Submodule.Quotient.mk A.conformalVector))[[n + 1]]) (Submodule.Quotient.mk v) = _
+  rw [quotient_toFormalVertexAxioms, FormalVertexAxioms.quotient_ncoeff_mk, ← A.L_def]
+
 /-- The quotient by a proper ideal has the central charge of `V`. -/
 theorem quotient_centralCharge (hp' : p ≠ ⊤) :
     (A.quotient p hp).centralCharge = A.centralCharge := by
@@ -146,6 +155,11 @@ theorem quotient_centralCharge (hp' : p ≠ ⊤) :
 /-- The projection `V → V / I`, as a morphism into the quotient vertex operator algebra. -/
 def quotientProjection : A.Hom (A.quotient p hp).toFormalVertexAxioms :=
   A.toFormalVertexAxioms.quotientProjection p hp
+
+/-- The projection has the canonical underlying linear quotient map. -/
+@[simp]
+theorem toLinearMap_quotientProjection : (A.quotientProjection p hp).toLinearMap = p.mkQ :=
+  A.toFormalVertexAxioms.toLinearMap_quotientProjection p hp
 
 /-- The projection is the canonical quotient map. -/
 @[simp]
@@ -161,6 +175,43 @@ theorem quotientProjection_apply_mem_grading {d : ℤ} {v : V} (hv : v ∈ A.gra
     A.quotientProjection p hp v ∈ (A.quotient p hp).grading d := by
   rw [coe_quotientProjection]
   exact Submodule.mem_map_of_mem hv
+
+variable {W : Type*} [AddCommGroup W] [Module K W] {B : FormalVertexAxioms K W}
+
+/-- Morphisms from the quotient vertex operator algebra agree if their compositions with the
+projection agree. -/
+theorem quotient_hom_ext {g h : (A.quotient p hp).Hom B}
+    (H : g.comp (A.quotientProjection p hp) = h.comp (A.quotientProjection p hp)) : g = h :=
+  p.formalVertexHom_qext hp H
+
+/-- A morphism vanishing on an ideal descends to the quotient vertex operator algebra. -/
+def quotientLift (f : A.Hom B) (hf : p ≤ LinearMap.ker f.toLinearMap) :
+    (A.quotient p hp).Hom B := f.quotientLift p hp hf
+
+/-- The descended morphism has the canonical underlying linear quotient lift. -/
+@[simp]
+theorem toLinearMap_quotientLift (f : A.Hom B) (hf : p ≤ LinearMap.ker f.toLinearMap) :
+    (A.quotientLift p hp f hf).toLinearMap = p.liftQ f.toLinearMap hf :=
+  f.toLinearMap_quotientLift p hp hf
+
+/-- The descended morphism acts by the canonical quotient lift. -/
+@[simp]
+theorem coe_quotientLift (f : A.Hom B) (hf : p ≤ LinearMap.ker f.toLinearMap) :
+    ⇑(A.quotientLift p hp f hf) = p.liftQ f.toLinearMap hf :=
+  f.coe_quotientLift p hp hf
+
+/-- Descending and composing with the projection recovers the original morphism. -/
+@[simp]
+theorem quotientLift_comp_quotientProjection (f : A.Hom B)
+    (hf : p ≤ LinearMap.ker f.toLinearMap) :
+    (A.quotientLift p hp f hf).comp (A.quotientProjection p hp) = f :=
+  f.quotientLift_comp_quotientProjection p hp hf
+
+/-- A morphism vanishes on an ideal exactly when it factors uniquely through the quotient VOA. -/
+theorem le_ker_iff_existsUnique_comp_quotientProjection_eq (f : A.Hom B) :
+    p ≤ LinearMap.ker f.toLinearMap ↔
+      ∃! g : (A.quotient p hp).Hom B, g.comp (A.quotientProjection p hp) = f :=
+  f.le_ker_iff_existsUnique_comp_quotientProjection_eq p hp
 
 end Quotient
 
