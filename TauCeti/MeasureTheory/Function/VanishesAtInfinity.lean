@@ -107,8 +107,8 @@ theorem VanishesAtInfinity.const_smul [SMulZeroClass 𝕜 F] [ContinuousConstSMu
 
 end Zero
 
-theorem VanishesAtInfinity.add [AddMonoid F] [ContinuousAdd F] (hf : VanishesAtInfinity f μ) (hg : VanishesAtInfinity g μ) :
-    VanishesAtInfinity (f + g) μ := by
+theorem VanishesAtInfinity.add [AddMonoid F] [ContinuousAdd F] (hf : VanishesAtInfinity f μ)
+    (hg : VanishesAtInfinity g μ) : VanishesAtInfinity (f + g) μ := by
   rw [vanishesAtInfinity_def] at hf hg ⊢
   simpa [Pi.add_def] using hf.add hg
 
