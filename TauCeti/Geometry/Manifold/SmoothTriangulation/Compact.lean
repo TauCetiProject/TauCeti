@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart.Step
-public import TauCeti.Topology.Triangulable.FiniteCWType
+public import TauCeti.Topology.Triangulable.Vertices
 import TauCeti.Analysis.Convex.SimplicialComplex.Neighborhood
 import TauCeti.Geometry.Manifold.ExtChartAt
 
@@ -31,9 +31,10 @@ triangulation of `M` (`TauCeti.exists_isSmoothTriangulation`).
 Passing to a fine edgewise subdivision, the triangulation can be chosen subordinate to any open
 cover of `M` (`TauCeti.exists_isSmoothTriangulation_forall_range_subset`). Forgetting smoothness,
 a compact Hausdorff `C¹` manifold without boundary is triangulable
-(`TauCeti.isTriangulable_of_isManifold`), so it has finite CW type
-(`TauCeti.finiteCWType_of_isManifold`): it is homotopy equivalent to a finite CW complex, so
-its Euler characteristic is defined.
+(`TauCeti.isTriangulable_of_isManifold`), so it has finite CW type by
+`TauCeti.IsTriangulable.finiteCWType`: it is homotopy equivalent to a finite CW complex, so its
+Euler characteristic is defined. For `C^∞` manifolds this conclusion is
+`TauCeti.FiniteCWType.of_isManifold`.
 
 ## Main results
 
@@ -45,8 +46,8 @@ its Euler characteristic is defined.
   triangulation by a complex on finitely many points of `M`.
 * `TauCeti.exists_isSmoothTriangulation_forall_range_subset`: such a triangulation may be chosen
   with every closed simplex mapped into a member of a prescribed open cover.
-* `TauCeti.isTriangulable_of_isManifold`, `TauCeti.finiteCWType_of_isManifold`: a compact
-  Hausdorff `C¹` manifold without boundary is triangulable and has finite CW type.
+* `TauCeti.isTriangulable_of_isManifold`: a compact Hausdorff `C¹` manifold without boundary is
+  triangulable.
 
 ## References
 
@@ -171,12 +172,5 @@ theorem isTriangulable_of_isManifold [I.Boundaryless] [CompactSpace M] [T2Space 
     [IsManifold I 1 M] : IsTriangulable.{v} M := by
   obtain ⟨V, K, f, -, -⟩ := exists_isSmoothTriangulation (I := I) (M := M) (n := 1) le_rfl
   exact IsTriangulable.lift_of_compactSpace ((isTriangulable_iff.{u} M).mpr ⟨V, K, ⟨f⟩⟩)
-
-variable (I) in
-/-- **Compact smooth manifolds have finite CW type.** A compact Hausdorff `C¹` manifold without
-boundary is homotopy equivalent to a finite CW complex. -/
-theorem finiteCWType_of_isManifold [I.Boundaryless] [CompactSpace M] [T2Space M]
-    [IsManifold I 1 M] : FiniteCWType M :=
-  (isTriangulable_of_isManifold (M := M) I : IsTriangulable.{u} M).finiteCWType
 
 end TauCeti
