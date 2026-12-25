@@ -35,7 +35,12 @@ a power of `𝔪` lies in `(x₁, …, x_d)`, a module `M` satisfies `(x₁, …
   the upper bound on the length suffices when the radical is the maximal ideal.
 * `TauCeti.IsSystemOfParameters.isLocalHom_of_map`: a ring homomorphism carrying a system of
   parameters to a system of parameters is local.
-* `TauCeti.IsSystemOfParameters.map_ringEquiv`: systems of parameters are transported along ring
+* `TauCeti.IsSystemOfParameters.map`: a homomorphism of local rings of the same dimension, under
+  which the maximal ideal of the source generates an ideal with radical the maximal ideal of the
+  target, maps systems of parameters to systems of parameters.
+* `TauCeti.IsSystemOfParameters.map_of_surjective` and
+  `TauCeti.IsSystemOfParameters.map_ringEquiv`: systems of parameters are transported along
+  surjections of local rings of the same dimension, such as quotient maps, and along ring
   isomorphisms.
 * `TauCeti.IsSystemOfParameters.quotient`: the images of the tail give a system of parameters in
   the quotient by the first entry.
@@ -151,17 +156,36 @@ theorem quotient [IsNoetherianRing R] {x : R} {xs : List R}
     exact ENat.WithBot.add_le_add_one_right_iff.mp hdim
   exact ⟨hlocal, of_length_le_of_radical_ofList_eq hlower hrad⟩
 
+/-- **Transport of systems of parameters.** Let `f : R → S` be a ring homomorphism of local rings
+such that the extension `𝔪_R S` of the maximal ideal of `R` has radical `𝔪_S`, and suppose that
+`R` and `S` have the same Krull dimension. Then `f` maps every system of parameters of `R` to a
+system of parameters of `S`. Neither ring needs to be Noetherian. -/
+theorem map {S : Type*} [CommRing S] [IsLocalRing S] (h : IsSystemOfParameters R xs)
+    {f : R →+* S} (hrad : ((maximalIdeal R).map f).radical = maximalIdeal S)
+    (hdim : ringKrullDim S = ringKrullDim R) : IsSystemOfParameters S (xs.map f) where
+  length_eq := by rw [List.length_map, h.length_eq, hdim]
+  radical_ofList_eq := by
+    rw [← map_ofList, ← hrad]
+    apply le_antisymm
+    · exact radical_mono (map_mono h.ofList_le_maximalIdeal)
+    -- `𝔪_R = √(x)`, so `𝔪_R S ⊆ √((x) S)`.
+    rw [← h.radical_ofList_eq]
+    exact (radical_mono (map_radical_le _)).trans (radical_idem _).le
+
+/-- A surjective homomorphism of local rings of the same Krull dimension, for instance the
+quotient map by an ideal `I` with `dim R ⧸ I = dim R`, maps systems of parameters to systems of
+parameters. -/
+theorem map_of_surjective {S : Type*} [CommRing S] [IsLocalRing S] (h : IsSystemOfParameters R xs)
+    {f : R →+* S} (hf : Function.Surjective f) (hdim : ringKrullDim S = ringKrullDim R) :
+    IsSystemOfParameters S (xs.map f) :=
+  h.map (by rw [map_maximalIdeal_of_surjective f hf, (maximalIdeal.isMaximal S).isPrime.radical])
+    hdim
+
 /-- The image of a system of parameters under an isomorphism of local rings is a system of
 parameters. -/
 theorem map_ringEquiv {S : Type*} [CommRing S] [IsLocalRing S] (e : R ≃+* S)
-    (h : IsSystemOfParameters R xs) : IsSystemOfParameters S (xs.map e) where
-  length_eq := by rw [List.length_map, h.length_eq, ringKrullDim_eq_of_ringEquiv e]
-  radical_ofList_eq := by
-    have hker : RingHom.ker (e : R →+* S) ≤ ofList xs := by
-      rw [RingHom.ker_coe_equiv]
-      exact bot_le
-    rw [← RingHom.coe_coe e, ← map_ofList, ← map_radical_of_surjective e.surjective hker,
-      h.radical_ofList_eq, map_maximalIdeal_of_surjective (e : R →+* S) e.surjective]
+    (h : IsSystemOfParameters R xs) : IsSystemOfParameters S (xs.map e) :=
+  h.map_of_surjective (f := (e : R →+* S)) e.surjective (ringKrullDim_eq_of_ringEquiv e).symm
 
 /-- A permutation of a system of parameters is a system of parameters. -/
 theorem perm (h : IsSystemOfParameters R xs) {ys : List R} (hp : xs.Perm ys) :
