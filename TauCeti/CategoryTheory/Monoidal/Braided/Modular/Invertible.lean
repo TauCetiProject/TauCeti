@@ -89,8 +89,7 @@ theorem sAlgHom_injective_iff_isUnit :
       (funext fun i ↦ ?_)
     have hi := DFunLike.congr_fun hjj' ((simpleBasis C).baseChange k i)
     simp only [sAlgHom_baseChange_simpleBasis] at hi
-    rw [Pi.smul_apply, Pi.smul_apply, Matrix.row_apply, Matrix.row_apply, sMatrix_comm j i,
-      sMatrix_comm j' i, smul_eq_mul, smul_eq_mul, inv_mul_eq_div, inv_mul_eq_div, hi]
+    simpa [Matrix.row_apply, sMatrix_comm j i, sMatrix_comm j' i, inv_mul_eq_div] using hi
 
 /-- **Exhaustive character comparison**: the S-matrix is invertible if and only if every
 `k`-algebra character of the fusion algebra `k ⊗[ℤ] SplitK0 C` is `χ_j` for exactly one simple
@@ -155,6 +154,13 @@ noncomputable def sAlgHomEquiv (hS : IsUnit (sMatrix k C)) :
 theorem sAlgHomEquiv_apply (hS : IsUnit (sMatrix k C)) (j : SimpleClasses C) :
     sAlgHomEquiv.{w} hS j = sAlgHom.{w} k C j :=
   Equiv.ofBijective_apply _ _ j
+
+/-- The inverse of the bijection `TauCeti.SplitK0.sAlgHomEquiv` sends a character `φ` to the
+simple class `j` with `χ_j = φ`. -/
+@[simp]
+theorem sAlgHom_sAlgHomEquiv_symm_apply (hS : IsUnit (sMatrix k C))
+    (φ : (k ⊗[ℤ] SplitK0.{w} C) →ₐ[k] k) : sAlgHom.{w} k C ((sAlgHomEquiv.{w} hS).symm φ) = φ :=
+  (sAlgHomEquiv_apply hS _).symm.trans ((sAlgHomEquiv hS).apply_symm_apply φ)
 
 end SplitK0
 
