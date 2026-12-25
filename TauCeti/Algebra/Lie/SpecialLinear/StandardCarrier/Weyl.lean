@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 public import TauCeti.Algebra.Lie.SpecialLinear.StandardCarrier.PointsFunctor
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.Weyl
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # Simple Weyl representatives in the type-`A` carrier
@@ -162,19 +163,14 @@ theorem simpleWeylPoint_mem_normalizer (i : Fin r) (A : Type v) [CommRing A] :
 
 private theorem exp_rep_rootGenerator (k : Fin r ⊕ Fin r) :
     IsNilpotent.exp (rep r (_root_.UniversalEnvelopingAlgebra.ι ℚ (rootGenerator r k))) =
-      1 + rep r (_root_.UniversalEnvelopingAlgebra.ι ℚ (rootGenerator r k)) := by
-  rw [IsNilpotent.exp_eq_sum (pow_two_rep_rootGenerator_eq_zero r k)]
-  simp [Finset.sum_range_succ]
+      1 + rep r (_root_.UniversalEnvelopingAlgebra.ι ℚ (rootGenerator r k)) :=
+  IsNilpotent.exp_eq_one_add_of_sq_eq_zero (pow_two_rep_rootGenerator_eq_zero r k)
 
 private theorem exp_neg_rep_rootGenerator (k : Fin r ⊕ Fin r) :
     IsNilpotent.exp (-rep r (_root_.UniversalEnvelopingAlgebra.ι ℚ (rootGenerator r k))) =
       1 - rep r (_root_.UniversalEnvelopingAlgebra.ι ℚ (rootGenerator r k)) := by
-  have hsq : (-rep r (_root_.UniversalEnvelopingAlgebra.ι ℚ (rootGenerator r k))) ^ 2 = 0 := by
-    refine LinearMap.ext fun v => ?_
-    rw [pow_two, mul_apply_eq_comp, LinearMap.neg_apply, LinearMap.neg_apply, map_neg, neg_neg,
-      rep_rootGenerator_rep_rootGenerator_eq_zero, LinearMap.zero_apply]
-  rw [IsNilpotent.exp_eq_sum hsq]
-  simp [Finset.sum_range_succ, sub_eq_add_neg]
+  rw [sub_eq_add_neg, IsNilpotent.exp_eq_one_add_of_sq_eq_zero
+    ((neg_sq _).trans (pow_two_rep_rootGenerator_eq_zero r k))]
 
 /-- The Weyl element at `i` sends `e_i` to `-e_{i+1}`, sends `e_{i+1}` to `e_i`, and fixes the
 other coordinate vectors. -/
