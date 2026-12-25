@@ -7,22 +7,17 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.PositiveWeightPolynomialContinuation.Matrix
 public import Mathlib.Analysis.Meromorphic.Basic
-public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Wronskian
-public import TauCeti.NumberTheory.ModularForms.QExpansion.PartialSum
 import Mathlib.Algebra.Group.ForwardDiff
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.GroupTheory.Index
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Algebra.Polynomial.Binomial
 import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.Analysis.Calculus.IteratedDeriv.Polynomial
-import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
 import TauCeti.NumberTheory.ModularForms.Basic
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Polynomial continuation of positive-weight modular forms
@@ -30,7 +25,7 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 Let `h` be a modular form of weight `k > 0` for a finite-index subgroup `Γ` of `SL(2, ℤ)`. The
 functions `τ ↦ τ ^ i h(τ)`, `0 ≤ i ≤ k`, span the space of weight-zero automorphy translates
 `h ∣[0] γ`, `γ ∈ Γ`, and transform under `γ` by the matrix of `Symᵏ γ`. This file develops the
-monodromy, the q-expansion, the differential equation and the Wronskian of this family:
+monodromy, the differential equation and the Wronskian of this family:
 
 * Monodromy. The continuation of `-1` is the central sign `(-1) ^ k`, the translation `Tʷ` is
   unipotent with nilpotent part of exact index `k + 1` when `w ≠ 0`, and so is every cusp
@@ -46,16 +41,9 @@ monodromy, the q-expansion, the differential equation and the Wronskian of this 
   Wronskian is `(∏ i!) h ^ (k + 1)`, so no
   differential expression of order at most `k` annihilates them all at a point where `h ≠ 0`,
   and on every connected open set avoiding the zeros of `h` they form a basis of solutions.
-* Q-expansion. For a modular form with a positive strict period, multiply
-  `ModularForm.hasSum_qExpansion` by the component factor to obtain its convergent series.
-  Multiply `ModularForm.tendstoLocallyUniformly_qExpansionPartialSum` by that factor to obtain
-  locally uniform partial sums. The component terms converge normally on compact subsets.
 * Zeros of `h`. For nonzero holomorphic `h`, at a zero of `h` the Wronskian vanishes
   (`derivWronskian_continuationFunction_eq_zero_iff`) while every component stays holomorphic
-  (`mdifferentiable_continuationFunction`); a punctured ball around the zero avoids the other
-  zeros (apply `TauCeti.UpperHalfPlane.exists_isOpen_zeros_inter` to the singleton
-  and use `Metric.isOpen_iff`), and on its connected open
-  subsets the components are a basis of solutions. This file does not show that the operator
+  (`mdifferentiable_continuationFunction`); on connected open subsets avoiding the zeros, the components are a basis of solutions. This file does not show that the operator
   coefficients actually have a pole at the zero.
 
 The Wronskian and minimality results need only finite-order regularity at the evaluation point;
@@ -65,8 +53,6 @@ half-plane or analyticity only on the nonzero domain, respectively. Linear
 independence and the dimension formula require only continuity and `h ≠ 0`; the local basis assumes
 nonvanishing on its connected open domain. The transformation law and translate-span inclusion
 use `SlashInvariantFormClass`; the span equality uses `ModularFormClass` and `[Γ.FiniteIndex]`.
-The q-expansion terms need only `FunLike`; convergence uses `ModularFormClass` at the GL subgroup
-and a positive width in `Γ.strictPeriods`, for any integer weight.
 
 ## Main results
 
@@ -76,8 +62,6 @@ and a positive width in `Γ.strictPeriods`, for any integer weight.
   unipotent iff `(-1) ^ k = 1`.
 * `linearIndependent_continuationFunction`, `finrank_continuationSpace`.
 * `automorphyTranslateSpace_eq_continuationSpace`.
-* `continuationQExpansionTerm`, `summable_norm_continuationQExpansionTerm`: the component terms
-  and their normal convergence on compact subsets.
 * `positiveWeightOperator_continuationFunction`, `derivWronskian_continuationFunction`,
   `eq_zero_of_sum_mul_iteratedDeriv_continuationFunction_eq_zero`.
 * `existsUnique_eqOn_sum_mul_continuationFunction_of_positiveWeightOperator_eq_zero`.
@@ -119,6 +103,13 @@ theorem continuationMatrix_neg_one (k : ℕ) :
     homogSubst_scalar _ ((natDegree_X_pow_le _).trans (Fin.is_le i)), coeff_C_mul_X_pow,
     Matrix.smul_apply, Matrix.one_apply]
   simp [Fin.ext_iff, eq_comm]
+
+/-- Negating a group element multiplies its continuation matrix by the central sign. -/
+@[simp]
+theorem continuationMatrix_neg (k : ℕ) (γ : SL(2, ℤ)) :
+    continuationMatrix k (-γ) = ((-1 : ℂ) ^ k) • continuationMatrix k γ := by
+  rw [← neg_one_mul γ, continuationMatrix_mul, continuationMatrix_neg_one,
+    Matrix.smul_mul, one_mul]
 
 /-- The continuation matrix of `Tʷ` is the coefficient matrix of the shifted monomials
 `(X + w) ^ i`. -/
@@ -385,51 +376,6 @@ theorem mdifferentiable_continuationFunction {h : ℍ → ℂ} (hh : MDiff h) (i
 
 end TauCeti.ModularForm.PositiveWeightPolynomialContinuation
 
-namespace ModularForm
-
-/-- One term `τ ^ i aₙ q(τ) ^ n` of the `q`-expansion of the component `τ ^ i h(τ)`, restricted
-to a set `K` of the upper half-plane. -/
-def continuationQExpansionTerm {F : Type*} [FunLike F ℍ ℂ] (width : ℝ)
-    (h : F) (i : ℕ) (K : Set ℍ) (n : ℕ) : C(K, ℂ) :=
-  ⟨fun τ ↦ (τ.val : ℂ) ^ i * ((qExpansion width h).coeff n *
-    Function.Periodic.qParam width τ.val ^ n), by fun_prop⟩
-
-/-- The defining formula of `continuationQExpansionTerm`. -/
-theorem continuationQExpansionTerm_apply {F : Type*} [FunLike F ℍ ℂ] (width : ℝ)
-    (h : F) (i : ℕ) (K : Set ℍ) (n : ℕ) (τ : K) :
-    continuationQExpansionTerm width h i K n τ =
-      (τ.val : ℂ) ^ i * ((qExpansion width h).coeff n * Function.Periodic.qParam width τ.val ^ n) :=
-  (rfl)
-
-/-- The `q`-expansion of the component `τ ^ i h(τ)` converges normally on every compact subset
-`K` of the upper half-plane: the supremum norms of its terms on `K` are summable. -/
-theorem summable_norm_continuationQExpansionTerm {F : Type*} [FunLike F ℍ ℂ]
-    {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} [ModularFormClass F Γ k]
-    (h : F) (width : ℝ) (hwidth : 0 < width)
-    (hΓ : width ∈ Γ.strictPeriods) (i : ℕ) (K : Set ℍ) [CompactSpace K] :
-    Summable (fun n ↦ ‖continuationQExpansionTerm width h i K n‖) := by
-  have : Fact (IsCusp OnePoint.infty Γ) := ⟨Γ.isCusp_of_mem_strictPeriods hwidth hΓ⟩
-  let q : C(K, ℂ) := ⟨fun τ ↦ Function.Periodic.qParam width τ.val, by fun_prop⟩
-  let poly : C(K, ℂ) := ⟨fun τ ↦ (τ.val : ℂ) ^ i, by fun_prop⟩
-  have hq : ‖q‖ < 1 := (q.norm_lt_iff zero_lt_one).mpr fun τ ↦
-    Function.Periodic.norm_qParam_lt_one hwidth τ.val.im_pos
-  have hr : (‖q‖₊ : ENNReal) < 1 := by exact_mod_cast hq
-  have hp : 1 ≤ (qExpansionFormalMultilinearSeries width h).radius :=
-    UpperHalfPlane.qExpansionFormalMultilinearSeries_radius h hwidth
-      (SlashInvariantFormClass.periodic_comp_ofComplex h hΓ)
-      (ModularFormClass.holo h) (ModularFormClass.bdd_at_infty h)
-  have hs : Summable (fun n ↦ ‖(qExpansion width h).coeff n‖ * ‖q‖ ^ n) := by
-    simpa only [UpperHalfPlane.qExpansionFormalMultilinearSeries_apply_norm, coe_nnNorm] using
-      (qExpansionFormalMultilinearSeries width h).summable_norm_mul_pow (hr.trans_le hp)
-  refine Summable.of_nonneg_of_le (fun n ↦ norm_nonneg _) (fun n ↦ ?_) (hs.mul_left ‖poly‖)
-  refine (ContinuousMap.norm_le _ (by positivity)).mpr fun τ ↦ ?_
-  rw [continuationQExpansionTerm_apply, norm_mul, norm_mul, norm_pow, norm_pow]
-  gcongr
-  · simpa only [poly, ContinuousMap.coe_mk, norm_pow] using poly.norm_coe_le_norm τ
-  · simpa only [q, ContinuousMap.coe_mk] using q.norm_coe_le_norm τ
-
-end ModularForm
-
 namespace TauCeti.ModularForm.PositiveWeightPolynomialContinuation
 
 open _root_.ModularForm
@@ -498,6 +444,23 @@ instance (k : ℕ) (h : ℍ → ℂ) : FiniteDimensional ℂ (continuationSpace 
 def automorphyTranslateSpace (Γ : Subgroup SL(2, ℤ)) (h : ℍ → ℂ) : Submodule ℂ (ℍ → ℂ) :=
   Submodule.span ℂ (Set.range fun γ : Γ ↦ h ∣[(0 : ℤ)] (γ : SL(2, ℤ)))
 
+/-- The automorphy translate space is the span of the weight-zero slash translates. -/
+theorem automorphyTranslateSpace_def (Γ : Subgroup SL(2, ℤ)) (h : ℍ → ℂ) :
+    automorphyTranslateSpace Γ h =
+      Submodule.span ℂ (Set.range fun γ : Γ ↦ h ∣[(0 : ℤ)] (γ : SL(2, ℤ))) :=
+  (rfl)
+
+/-- The automorphy translate space lies in a subspace exactly when every translate lies in it. -/
+theorem automorphyTranslateSpace_le_iff (Γ : Subgroup SL(2, ℤ)) (h : ℍ → ℂ)
+    (W : Submodule ℂ (ℍ → ℂ)) :
+    automorphyTranslateSpace Γ h ≤ W ↔ ∀ γ ∈ Γ, h ∣[(0 : ℤ)] γ ∈ W := by
+  rw [automorphyTranslateSpace_def, Submodule.span_le]
+  constructor
+  · intro hW γ hγ
+    exact hW ⟨⟨γ, hγ⟩, rfl⟩
+  · rintro hW _ ⟨γ, rfl⟩
+    exact hW γ γ.property
+
 /-- Every weight-zero slash translate by an element of `Γ` lies in the automorphy translate
 space. -/
 theorem slash_mem_automorphyTranslateSpace {Γ : Subgroup SL(2, ℤ)} (h : ℍ → ℂ) {γ : SL(2, ℤ)}
@@ -526,12 +489,12 @@ space. -/
 theorem automorphyTranslateSpace_le_continuationSpace {F : Type*} [FunLike F ℍ ℂ]
     {Γ : Subgroup SL(2, ℤ)} (k : ℕ) [SlashInvariantFormClass F Γ (k : ℤ)] (h : F) :
     automorphyTranslateSpace Γ h ≤ continuationSpace k h := by
-  rw [automorphyTranslateSpace, Submodule.span_le]
-  rintro _ ⟨γ, rfl⟩
+  rw [automorphyTranslateSpace_le_iff]
+  intro γ hγ
   refine mem_continuationSpace_iff.mpr ⟨fun j ↦ continuationMatrix k γ 0 j, ?_⟩
   funext τ
   simpa [TauCeti.ModularForm.SL_slash_zero] using
-    continuationFunction_smul_eq_sum k h γ.property (0 : Fin (k + 1)) τ
+    continuationFunction_smul_eq_sum k h hγ (0 : Fin (k + 1)) τ
 
 /-- The coefficient matrix of `(1 + a(r+1)X)^k`, indexed by `0 ≤ r ≤ k`. -/
 private def affinePowerCoefficientMatrix (k : ℕ) (a : ℂ) :
