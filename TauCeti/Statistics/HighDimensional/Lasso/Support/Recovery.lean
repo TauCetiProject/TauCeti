@@ -101,9 +101,8 @@ private theorem abs_inner_designCol_le
   set u := ((Xᵀ * X).submatrix (Subtype.val : S → ι) (Subtype.val : S → ι))⁻¹ *ᵥ
     (fun l : S ↦ ∑ i, X i l * X i j) with hu
   have hε : Kᗮ.starProjection r = Kᗮ.starProjection ε := by
-    have h := K.starProjection_add_starProjection_orthogonal (r - ε)
-    rw [K.starProjection_eq_self_iff.2 hr, add_eq_left, map_sub, sub_eq_zero] at h
-    exact h
+    rw [← sub_eq_zero, ← map_sub]
+    exact K.starProjection_orthogonal_apply_eq_zero hr
   have hspan : ⟪X.designCol j, K.starProjection r⟫ = ∑ k : S, ⟪X.designCol k, r⟫ * u k := by
     have hP : K.starProjection (X.designCol j) =
         toEuclideanLin (X.submatrix id (Subtype.val : S → ι)) (WithLp.toLp 2 u) := by
