@@ -32,53 +32,28 @@ open TauCeti ElectricalNetwork ElectricalNetworkFlow Finset
 
 /-! ### Complete graphs -/
 
-/-- The complete graph on `V` with unit conductances and no loops. -/
-noncomputable def complete (V : Type*) [DecidableEq V] : ElectricalNetwork V where
-  cond x y := if x = y then 0 else 1
-  symm x y := by simp only [eq_comm]
-  nonneg x y := by split_ifs <;> norm_num
-
 section Complete
 
-variable {V : Type*} [DecidableEq V]
+variable {V : Type*} [Fintype V] [DecidableEq V]
 
-/-- The conductances of the complete graph. -/
-theorem complete_cond (x y : V) : (complete V).cond x y = if x = y then 0 else 1 := (rfl)
-
-/-- The complete graph is preconnected. -/
-theorem preconnected_complete : (complete V).graph.Preconnected := fun x y => by
-  rcases eq_or_ne x y with rfl | hxy
-  · rfl
-  · exact ((complete V).graph_adj.2 ⟨hxy, by simp [complete_cond, hxy]⟩).reachable
-
-variable [Fintype V]
-
-/-- On `n` vertices, every vertex of the complete graph has weight `n - 1`. -/
-theorem weight_complete (x : V) : (complete V).weight x = Fintype.card V - 1 := by
-  have h (y : V) : (complete V).cond x y = 1 - if y = x then 1 else 0 := by
-    by_cases hyx : y = x
-    · simp [complete_cond, hyx]
-    · simp [complete_cond, hyx, Ne.symm hyx]
-  simp [weight_eq_sum, h, sum_sub_distrib]
-
-/-- On `n` vertices, two distinct vertices of the complete graph have effective resistance
-`2 / n`. -/
-theorem effResistance_complete {x y : V} (hxy : x ≠ y) :
-    (complete V).effResistance x y = 2 / Fintype.card V := by
-  have h : complete V = (⊤ : SimpleGraph V).unitNetwork := by
-    ext u v
-    simp [complete_cond, ite_not]
-  rw [h, SimpleGraph.effResistance_unitNetwork_top hxy]
+/-- On `n` vertices, every vertex of the complete graph with unit conductances has weight
+`n - 1`. -/
+theorem weight_unitNetwork_top (x : V) :
+    (⊤ : SimpleGraph V).unitNetwork.weight x = Fintype.card V - 1 := by
+  have : Nonempty V := ⟨x⟩
+  rw [SimpleGraph.weight_unitNetwork, SimpleGraph.complete_graph_degree,
+    Nat.cast_pred Fintype.card_pos]
 
 /-- **The lower bound is sharp on complete graphs**: for two distinct vertices of the complete
 graph with unit conductances, `(c(x) + c(x, y))⁻¹ + (c(y) + c(x, y))⁻¹ = R(x ↔ y)`, both sides
 being `2 / n` on `n` vertices. -/
-theorem inv_add_inv_eq_effResistance_complete {x y : V} (hxy : x ≠ y) :
-    ((complete V).weight x + (complete V).cond x y)⁻¹ +
-        ((complete V).weight y + (complete V).cond x y)⁻¹ =
-      (complete V).effResistance x y := by
-  rw [effResistance_complete hxy, weight_complete, weight_complete]
-  simp [complete_cond, hxy]
+theorem inv_add_inv_eq_effResistance_unitNetwork_top {x y : V} (hxy : x ≠ y) :
+    ((⊤ : SimpleGraph V).unitNetwork.weight x + (⊤ : SimpleGraph V).unitNetwork.cond x y)⁻¹ +
+        ((⊤ : SimpleGraph V).unitNetwork.weight y + (⊤ : SimpleGraph V).unitNetwork.cond x y)⁻¹ =
+      (⊤ : SimpleGraph V).unitNetwork.effResistance x y := by
+  rw [SimpleGraph.effResistance_unitNetwork_top hxy, weight_unitNetwork_top,
+    weight_unitNetwork_top]
+  simp [SimpleGraph.unitNetwork_cond, hxy]
   ring
 
 end Complete
