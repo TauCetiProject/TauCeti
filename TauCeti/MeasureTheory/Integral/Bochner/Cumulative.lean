@@ -7,12 +7,15 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
+public import Mathlib.Topology.Order.Cadlag
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Cumulative Bochner integrals on ordered spaces
 
 An integrable function has a bounded-variation cumulative integral. If the measure has no
-atoms at singletons, this cumulative integral is continuous. These statements apply in
+atoms at singletons, this cumulative integral is continuous. For an arbitrary measure, the integral
+over `(a, t]` is right-continuous in `t`. These statements apply in
 particular to nonnegative real time, without extending the integrand to negative times.
 -/
 
@@ -121,5 +124,56 @@ theorem IntegrableOn.eVariationOn_integral_Ioc_le {a b : ι}
     simp only [Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ioc_of_le ht]
   rw [← eVariationOn.congr heq]
   exact (eVariationOn.mono _ (subset_univ _)).trans hf.eVariationOn_integral_Iic_le
+
+/-- The total variation of an accumulated integral is bounded by the integral of the norm. Atoms are
+allowed, and both sides may be infinite. -/
+theorem eVariationOn_integral_Ioc_le_lintegral {a : ι}
+    (hf : ∀ b, AEStronglyMeasurable f (μ.restrict (Ioc a b))) :
+    eVariationOn (fun t => ∫ s in Ioc a t, f s ∂μ) univ ≤ ∫⁻ s in Ioi a, ‖f s‖ₑ ∂μ := by
+  rcases eq_or_ne (∫⁻ s in Ioi a, ‖f s‖ₑ ∂μ) ⊤ with h | h
+  · exact h ▸ le_top
+  have hle (b : ι) : ∫⁻ s in Ioc a b, ‖f s‖ₑ ∂μ ≤ ∫⁻ s in Ioi a, ‖f s‖ₑ ∂μ :=
+    lintegral_mono_set Ioc_subset_Ioi_self
+  have hint (b : ι) : IntegrableOn f (Ioc a b) μ := ⟨hf b, (hle b).trans_lt h.lt_top⟩
+  rw [eVariationOn.eq_biSup_inter_Icc]
+  refine iSup₂_le fun p _ ↦ (eVariationOn.mono _
+    (inter_subset_right.trans Icc_subset_Iic_self)).trans
+      ((hint p.2).eVariationOn_integral_Ioc_le.trans ?_)
+  rw [ofReal_integral_norm_eq_lintegral_eNorm (hint p.2)]
+  exact hle p.2
+
+omit [OrderTopology ι] in
+/-- The increment over `(s, t]` of an accumulated integral is the integral over `(s, t]`. -/
+theorem setIntegral_Ioc_sub_setIntegral_Ioc [OrderClosedTopology ι] {a s t : ι}
+    (hf : IntegrableOn f (Ioc a t) μ) (has : a ≤ s) (hst : s ≤ t) :
+    ∫ u in Ioc a t, f u ∂μ - ∫ u in Ioc a s, f u ∂μ = ∫ u in Ioc s t, f u ∂μ := by
+  rw [← Ioc_union_Ioc_eq_Ioc has hst] at hf ⊢
+  rw [setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc hf.left_of_union
+    hf.right_of_union, add_sub_cancel_left]
+
+/-- Local integrability on every finite horizon gives a right-continuous accumulated integral. The
+measure may have atoms, and no integrability on the whole space is required. -/
+theorem isRightContinuous_integral_Ioc [FirstCountableTopology ι] {a : ι}
+    (hf : ∀ b, IntegrableOn f (Ioc a b) μ) :
+    IsRightContinuous (fun t => ∫ s in Ioc a t, f s ∂μ) := by
+  intro t
+  by_cases ht : ∃ T, t < T
+  · obtain ⟨T, hT⟩ := ht
+    simp_rw [ContinuousWithinAt, ← integral_indicator measurableSet_Ioc]
+    refine tendsto_integral_filter_of_dominated_convergence
+      (fun s => ‖(Ioc a T).indicator f s‖) (Eventually.of_forall fun u =>
+        (aestronglyMeasurable_indicator_iff measurableSet_Ioc).2 (hf u).aestronglyMeasurable) ?_
+      ((hf T).integrable_indicator measurableSet_Ioc).norm (ae_of_all _ fun s => ?_)
+    · filter_upwards [Ioo_mem_nhdsGT hT] with u hu
+      exact ae_of_all _ fun s =>
+        norm_indicator_le_of_subset (Ioc_subset_Ioc_right hu.2.le) f s
+    · refine tendsto_const_nhds.congr' ?_
+      rcases le_or_gt s t with hs | hs
+      · filter_upwards [self_mem_nhdsWithin] with u hu
+        simp [indicator, hs, hs.trans (le_of_lt hu)]
+      · filter_upwards [Ioo_mem_nhdsGT hs] with u hu
+        simp [indicator, hs.not_ge, hu.2.not_ge]
+  · have hempty : Ioi t = ∅ := eq_empty_of_forall_notMem fun b hb ↦ ht ⟨b, hb⟩
+    simp [ContinuousWithinAt, hempty]
 
 end MeasureTheory

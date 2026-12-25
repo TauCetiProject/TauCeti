@@ -17,17 +17,15 @@ import TauCeti.Topology.Order.Cadlag
 Let `W` be a predictable process with nondecreasing right-continuous paths, and let `H` be a
 predictable process with values in a normed space. The integral process
 `t ↦ ∫ s in Ioc a t, H s ω ∂dW(ω)` is predictable, where `dW(ω)` is the Stieltjes measure of the
-path of `W`. The time index is a linear order with a bottom element which may have gaps, as `ℕ` has.
-The filtration need not be complete or right-continuous.
+path of `W`. The time index is a linear order with a bottom element, a second-countable order
+topology and compact closed intervals. It may have gaps, as `ℕ` has. The filtration need not be
+complete or right-continuous.
 
 Neither continuity of the paths nor integrability of `H` is assumed: at the points where `H · ω` is
 not integrable on `(a, t]`, the Bochner integral is `0`.
 
 ## Main statements
 
-* `MeasureTheory.Filtration.measurable_min_prodMk_predictable`: the map
-  `((t, ω), s) ↦ (min s t, ω)` is measurable for the predictable σ-algebras. Hence a predictable
-  process can be stopped at a second time variable.
 * `MeasureTheory.IsStronglyPredictable.measurable_restrict_stieltjesMeasureOfMono_Ioc`: for `W` as
   above, the restriction of `dW(ω)` to `(a, t]` depends on `(t, ω)` in a predictable way.
 * `MeasureTheory.IsStronglyPredictable.setIntegral_stieltjesMeasureOfMono`: the integral process is
@@ -46,37 +44,8 @@ open MeasureTheory ProbabilityTheory Set TauCeti
 namespace MeasureTheory
 
 variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
-  [MeasurableSpace ι] {𝓕 : Filtration ι mΩ}
-
-/-- The map `((t, ω), s) ↦ (min s t, ω)` is measurable to the predictable σ-algebra, when `(t, ω)`
-ranges over the predictable σ-algebra and `s` over the Borel σ-algebra. -/
-theorem Filtration.measurable_min_prodMk_predictable [OrderClosedTopology ι]
-    [OpensMeasurableSpace ι] (𝓕 : Filtration ι mΩ) :
-    Measurable[𝓕.predictable.prod inferInstance, 𝓕.predictable]
-      fun p : (ι × Ω) × ι ↦ (min p.2 p.1.1, p.1.2) := by
-  let : MeasurableSpace (ι × Ω) := 𝓕.predictable
-  rw [measurable_iff_comap_le, MeasurableSpace.comap_le_iff_le_map]
-  refine measurableSpace_le_predictable_of_measurableSet (fun A hA ↦ ?_) fun i A hA ↦ ?_
-  · rw [MeasurableSpace.map_def]
-    have h : (fun p : (ι × Ω) × ι ↦ (min p.2 p.1.1, p.1.2)) ⁻¹' ({⊥} ×ˢ A)
-        = (univ ×ˢ A) ×ˢ {⊥} ∪ ({⊥} ×ˢ A) ×ˢ univ := by
-      ext ⟨⟨t, ω⟩, s⟩
-      simp only [mem_preimage, mem_prod, mem_singleton_iff, min_eq_bot, mem_union, mem_univ]
-      tauto
-    rw [h]
-    exact ((measurableSet_predictable_univ_prod hA).prod (measurableSet_singleton ⊥)).union
-      ((measurableSet_predictable_singleton_bot_prod hA).prod .univ)
-  · rw [MeasurableSpace.map_def]
-    have h : (fun p : (ι × Ω) × ι ↦ (min p.2 p.1.1, p.1.2)) ⁻¹' (Ioi i ×ˢ A)
-        = (Ioi i ×ˢ A) ×ˢ Ioi i := by
-      ext ⟨⟨t, ω⟩, s⟩
-      simp only [mem_preimage, mem_prod, mem_Ioi, lt_min_iff]
-      tauto
-    rw [h]
-    exact (measurableSet_predictable_Ioi_prod hA).prod measurableSet_Ioi
-
-variable [OrderTopology ι] [BorelSpace ι] [SecondCountableTopology ι] [CompactIccSpace ι]
-  {W : ι → Ω → ℝ}
+  [OrderTopology ι] [SecondCountableTopology ι] [CompactIccSpace ι]
+  [MeasurableSpace ι] [BorelSpace ι] {𝓕 : Filtration ι mΩ} {W : ι → Ω → ℝ}
 
 /-- For a predictable process `W` with nondecreasing right-continuous paths, the restriction to
 `(a, t]` of the Stieltjes measure of the path `W · ω` is a predictable function of `(t, ω)`. -/

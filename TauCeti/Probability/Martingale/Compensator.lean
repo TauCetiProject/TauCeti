@@ -9,13 +9,13 @@ public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 public import TauCeti.Probability.Process.Stieltjes.Doleans
 public import TauCeti.Probability.Process.Variation
 import TauCeti.MeasureTheory.Function.BoundedVariation
+import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
 import TauCeti.MeasureTheory.VectorMeasure.Measurability
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Random
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Predictable.Stieltjes
-import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
-import TauCeti.Topology.MetricSpace.Pseudo.Defs
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Predictable compensators of processes of integrable variation in Banach spaces
@@ -28,11 +28,12 @@ nondecreasing right-continuous process such that `V - W` is a martingale, then t
 predictable process `g` with `‖g‖ ≤ 1` such that `A - A ⊥ - ∫ g dW` is a martingale.
 
 More generally `W` may be any predictable nondecreasing right-continuous process whose Doléans
-measure agrees with that of `V` on predictable sets. If `A` is itself predictable, one can take
-`W = V`.
+measure agrees with that of `V` on predictable sets. If the variation process `V` is itself
+predictable, one can take `W = V`.
 
-The time index is a linear order with a bottom element, which may have gaps, as `ℕ` has. The
-filtration need not be complete or right-continuous.
+The time index is a linear order with a bottom element, a second-countable order topology and
+compact closed intervals. It may have gaps, as `ℕ` has. The filtration is σ-finite for `P`, and need
+not be complete or right-continuous.
 
 ## Main statements
 
@@ -82,10 +83,7 @@ private lemma exists_randomVectorMeasure [CompleteSpace F] (hA : ∀ t, Strongly
         (∀ a b, a ≤ b → μ ω (Ioc a b) = A b ω - A a ω) ∧
         ∀ s, ‖μ ω s‖ₑ ≤ stieltjesMeasureOfMono (variationProcess A ⊥ · ω) s := by
   classical
-  have h_lim (ω : Ω) : (A · ω).rightLim = (A · ω) := funext fun a ↦ by
-    rcases eq_or_neBot (𝓝[>] a) with h | h
-    · exact rightLim_eq_of_eq_bot _ h
-    · exact rightLim_eq_of_tendsto (hA_rc ω a)
+  have h_lim (ω : Ω) : (A · ω).rightLim = (A · ω) := (hA_rc ω).rightLim_eq
   let μ (ω : Ω) : VectorMeasure ι F :=
     if h : BoundedVariationOn (A · ω) univ then h.stieltjesMeasure else 0
   have hμ {ω : Ω} (h : BoundedVariationOn (A · ω) univ) : μ ω = h.stieltjesMeasure := dite_eq_left h
@@ -136,66 +134,6 @@ private lemma doleansMeasureOfMono_variationProcess_univ [SFinite P]
     (fun ω ↦ (hA_bv ω).monotone_variationProcess ⊥)
     fun ω ↦ (hA_bv ω).isRightContinuous_variationProcess (hA_rc ω) ⊥]
   exact lintegral_congr fun ω ↦ (hA_bv ω).eVariationOn_variationProcess ⊥
-
-/-! ### Integrals of bounded functions against increasing paths -/
-
-section Path
-
-variable {w : ι → ℝ} {f : ι → F}
-
-omit [OrderBot ι] [CompactIccSpace ι] in
-private lemma integrableOn_Ioc_of_norm_le_one (hf : StronglyMeasurable f) (hf_le : ∀ s, ‖f s‖ ≤ 1)
-    (a b : ι) : IntegrableOn f (Ioc a b) (stieltjesMeasureOfMono w) :=
-  Measure.integrableOn_of_bounded (stieltjesMeasureOfMono_Ioc_ne_top w a b)
-    hf.aestronglyMeasurable (ae_of_all _ hf_le)
-
-variable [NormedSpace ℝ F]
-
-omit [CompactIccSpace ι] in
-private lemma setIntegral_Ioc_bot_sub (hf : StronglyMeasurable f) (hf_le : ∀ s, ‖f s‖ ≤ 1)
-    {s t : ι} (hst : s ≤ t) :
-    ∫ u in Ioc ⊥ t, f u ∂stieltjesMeasureOfMono w - ∫ u in Ioc ⊥ s, f u ∂stieltjesMeasureOfMono w
-      = ∫ u in Ioc s t, f u ∂stieltjesMeasureOfMono w := by
-  rw [← Ioc_union_Ioc_eq_Ioc bot_le hst, setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl)
-    measurableSet_Ioc (integrableOn_Ioc_of_norm_le_one hf hf_le _ _)
-    (integrableOn_Ioc_of_norm_le_one hf hf_le _ _), add_sub_cancel_left]
-
-/-- The increments of `∫ f dw`, for `‖f‖ ≤ 1`, are bounded by those of `w`. -/
-private lemma edist_setIntegral_Ioc_bot_le (hw : Monotone w) (hw_rc : IsRightContinuous w)
-    (hf : StronglyMeasurable f) (hf_le : ∀ s, ‖f s‖ ≤ 1) {s t : ι} (hst : s ≤ t) :
-    edist (∫ u in Ioc ⊥ s, f u ∂stieltjesMeasureOfMono w)
-      (∫ u in Ioc ⊥ t, f u ∂stieltjesMeasureOfMono w) ≤ ENNReal.ofReal (w t - w s) := by
-  rw [edist_comm, eDist_eq_eNorm_sub, setIntegral_Ioc_bot_sub hf hf_le hst,
-    ← hw.stieltjesMeasureOfMono_Ioc hw_rc]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
-  calc ∫⁻ u in Ioc s t, ‖f u‖ₑ ∂stieltjesMeasureOfMono w
-      ≤ ∫⁻ _ in Ioc s t, 1 ∂stieltjesMeasureOfMono w :=
-        lintegral_mono fun u ↦ by simpa [← ofReal_norm] using hf_le u
-    _ = stieltjesMeasureOfMono w (Ioc s t) := by simp
-
-/-- For `‖f‖ ≤ 1`, the function `∫ f dw` is right-continuous. -/
-private lemma isRightContinuous_setIntegral_Ioc_bot (hw : Monotone w)
-    (hw_rc : IsRightContinuous w) (hf : StronglyMeasurable f) (hf_le : ∀ s, ‖f s‖ ≤ 1) :
-    IsRightContinuous fun t ↦ ∫ u in Ioc ⊥ t, f u ∂stieltjesMeasureOfMono w := by
-  intro a
-  refine tendsto_iff_edist_tendsto_0.2 ?_
-  have h : Tendsto (fun t ↦ ENNReal.ofReal (w t - w a)) (𝓝[>] a) (𝓝 0) := by
-    simpa using ENNReal.tendsto_ofReal ((hw_rc a).tendsto.sub_const (w a))
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
-    (Eventually.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [self_mem_nhdsWithin] with t ht
-  rw [edist_comm]
-  exact edist_setIntegral_Ioc_bot_le hw hw_rc hf hf_le (le_of_lt ht)
-
-/-- For `‖f‖ ≤ 1`, the variation of `∫ f dw` is at most that of `w`. -/
-private lemma eVariationOn_setIntegral_Ioc_bot_le (hw : Monotone w) (hw_rc : IsRightContinuous w)
-    (hf : StronglyMeasurable f) (hf_le : ∀ s, ‖f s‖ ≤ 1) (u : Set ι) :
-    eVariationOn (fun t ↦ ∫ r in Ioc ⊥ t, f r ∂stieltjesMeasureOfMono w) u ≤ eVariationOn w u := by
-  refine eVariationOn.le_of_edist_le fun x _ y _ hxy ↦ ?_
-  rw [edist_comm (w x), Real.edist_eq_ofReal_sub_of_le (hw hxy)]
-  exact edist_setIntegral_Ioc_bot_le hw hw_rc hf hf_le hxy
-
-end Path
 
 /-! ### Compensators -/
 
@@ -294,8 +232,10 @@ theorem StronglyAdapted.exists_martingale_sub_setIntegral_stieltjesMeasureOfMono
         hW_rc ⊥).stronglyAdapted t)) fun t ↦ (hA_int' t).sub (hC_int t)).2 fun s t hst G hG ↦ ?_⟩
   -- on `G`, the expected increments of `A` and of `∫ g dW` agree
   have h_eq := hgA s t hst G hG
-  have h_sub (ω : Ω) := setIntegral_Ioc_bot_sub (w := (W · ω)) (f := fun u ↦ g (u, ω))
-    (hg_meas.comp_measurable measurable_prodMk_right) (fun u ↦ hg_le (u, ω)) hst
+  have h_sub (ω : Ω) := setIntegral_Ioc_sub_setIntegral_Ioc (f := fun u ↦ g (u, ω))
+    (Measure.integrableOn_of_bounded (stieltjesMeasureOfMono_Ioc_ne_top (W · ω) ⊥ t)
+      hg_pred.stronglyMeasurable_path.aestronglyMeasurable (ae_of_all _ fun u ↦ hg_le (u, ω)))
+    bot_le hst
   simp only [← h_sub] at h_eq
   rw [integral_sub (hC_int t).integrableOn (hC_int s).integrableOn] at h_eq
   have h_eq' : ∫ ω in G, (A t ω - A s ω) ∂P
@@ -341,16 +281,24 @@ theorem StronglyAdapted.exists_isStronglyPredictable_martingale_sub (hF : HasRNP
   obtain ⟨g, hg, hg_le, h_mart⟩ := hA.exists_martingale_sub_setIntegral_stieltjesMeasureOfMono hF
     hA_rc hA_bv hA_int hW hW_mono hW_rc hVW'
   have hg_path (ω : Ω) : StronglyMeasurable (g · ω) := hg.stronglyMeasurable_path
+  have hg_int (ω : Ω) (t : ι) : IntegrableOn (g · ω) (Ioc ⊥ t) (stieltjesMeasureOfMono (W · ω)) :=
+    Measure.integrableOn_of_bounded (stieltjesMeasureOfMono_Ioc_ne_top _ _ _)
+      (hg_path ω).aestronglyMeasurable (ae_of_all _ (hg_le · ω))
   refine ⟨_, hg.setIntegral_stieltjesMeasureOfMono hW hW_mono hW_rc ⊥, by ext; simp,
-    fun ω ↦ isRightContinuous_setIntegral_Ioc_bot (hW_mono ω) (hW_rc ω) (hg_path ω) (hg_le · ω),
-    fun ω a b ha hb ↦ ?_, ?_, h_mart⟩
-  · exact ne_top_of_le_ne_top (((hW_mono ω).monotoneOn univ).locallyBoundedVariationOn a b ha hb)
-      (eVariationOn_setIntegral_Ioc_bot_le (hW_mono ω) (hW_rc ω) (hg_path ω) (hg_le · ω) _)
-  · rw [← doleansMeasureOfMono_variationProcess_univ hA hA_rc hA_bv,
-      hVW' univ (@MeasurableSet.univ _ 𝓕.predictable),
-      Measure.doleansMeasureOfMono_univ_eq_lintegral_eVariationOn
-        (fun t ↦ ((hW.stronglyAdapted t).mono (𝓕.le t)).measurable) hW_mono hW_rc]
-    exact lintegral_mono fun ω ↦
-      eVariationOn_setIntegral_Ioc_bot_le (hW_mono ω) (hW_rc ω) (hg_path ω) (hg_le · ω) _
+    fun ω ↦ isRightContinuous_integral_Ioc (hg_int ω),
+    fun ω a b _ _ ↦ ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+      ((eVariationOn.mono _ (inter_subset_right.trans Icc_subset_Iic_self)).trans
+        (hg_int ω b).eVariationOn_integral_Ioc_le),
+    ?_, h_mart⟩
+  rw [← doleansMeasureOfMono_variationProcess_univ hA hA_rc hA_bv,
+    hVW' univ (@MeasurableSet.univ _ 𝓕.predictable),
+    Measure.doleansMeasureOfMono_univ_eq_lintegral_eVariationOn
+      (fun t ↦ ((hW.stronglyAdapted t).mono (𝓕.le t)).measurable) hW_mono hW_rc]
+  refine lintegral_mono fun ω ↦ (eVariationOn_integral_Ioc_le_lintegral
+    fun t ↦ (hg_int ω t).aestronglyMeasurable).trans ?_
+  -- the density is bounded by `1`, and the mass of the Stieltjes measure is the variation of `W`
+  rw [← (hW_mono ω).stieltjesMeasureOfMono_univ_eq_eVariationOn (hW_rc ω), ← lintegral_one]
+  exact (setLIntegral_le_lintegral _ _).trans
+    (lintegral_mono fun s ↦ by simpa [← ofReal_norm] using hg_le s ω)
 
 end MeasureTheory

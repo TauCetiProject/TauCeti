@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.VectorMeasure.AddContent
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Stieltjes vector measures on linear orders with gaps
@@ -249,17 +250,14 @@ element has mass `0` for both measures. -/
 theorem variation_stieltjesMeasure_of_isRightContinuous (hf : BoundedVariationOn f univ)
     (hf_rc : IsRightContinuous f) (x₀ : α) :
     hf.stieltjesMeasure.variation = stieltjesMeasureOfMono (variationOnFromTo f univ x₀) := by
-  have h_lim : f.rightLim = f := funext fun a ↦ by
-    rcases eq_or_neBot (𝓝[>] a) with h | h
-    · exact rightLim_eq_of_eq_bot f h
-    · exact rightLim_eq_of_tendsto (hf_rc a)
   have h_bot : hf.stieltjesMeasure.variation botSet = 0 := by
     rcases (botSet : Set α).eq_empty_or_nonempty with h | ⟨a, ha⟩
     · rw [h, measure_empty]
     · rw [botSet_eq_singleton_of_isBot ha, VectorMeasure.variation_apply_singleton,
-        hf.stieltjesMeasure_singleton_of_isBot ha, h_lim, sub_self, eNorm_zero]
+        hf.stieltjesMeasure_singleton_of_isBot ha, hf_rc.rightLim_eq, sub_self, eNorm_zero]
   have h := hf.variation_stieltjesMeasure_restrict_compl_botSet x₀
-  rwa [h_lim, Measure.restrict_eq_self_of_ae_mem (measure_eq_zero_iff_ae_notMem.1 h_bot)] at h
+  rwa [hf_rc.rightLim_eq,
+    Measure.restrict_eq_self_of_ae_mem (measure_eq_zero_iff_ae_notMem.1 h_bot)] at h
 
 /-- In a dense order, the Stieltjes vector measure of `f` is Mathlib's
 `BoundedVariationOn.vectorMeasure`. -/

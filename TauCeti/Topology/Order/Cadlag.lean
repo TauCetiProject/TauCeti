@@ -25,7 +25,8 @@ a time `s`, following the first one before `s` and the second one restarted at `
 (`IsCadlag.ite_lt_tsub`). Precomposition with a right-continuous monotone map
 also preserves right continuity (`IsRightContinuous.comp_monotone`), and a function whose increments
 are bounded by those of a right-continuous real function is right-continuous
-(`IsRightContinuous.of_dist_le_sub`). A function that agrees on every
+(`IsRightContinuous.of_dist_le_sub`). A right-continuous function is its own strict right limit
+(`IsRightContinuous.rightLim_eq`). A function that agrees on every
 lower ray `(-∞, b]` with some càdlàg function is càdlàg
 (`TauCeti.isCadlag_of_forall_exists_eqOn_Iic`). Every monotone right-continuous
 function into a conditionally complete linear order with the order topology is càdlàg
@@ -167,6 +168,12 @@ theorem IsRightContinuous.eventually_eq {X Y : Type*} [TopologicalSpace X] [Preo
     [TopologicalSpace Y] [DiscreteTopology Y] {f : X → Y} (hf : IsRightContinuous f) (a : X) :
     ∀ᶠ x in 𝓝[>] a, f x = f a :=
   TauCeti.isRightContinuous_iff_eventually_eq.1 hf a
+
+/-- A right-continuous function into a Hausdorff space is equal to its strict right limit. -/
+theorem IsRightContinuous.rightLim_eq {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [TopologicalSpace Y] [T2Space Y] {f : X → Y} (hf : IsRightContinuous f) :
+    f.rightLim = f :=
+  funext fun a ↦ (continuousWithinAt_Ioi_iff_Ici.1 (hf a)).rightLim_eq
 
 /-- Precomposing a right-continuous function with a right-continuous monotone time change preserves
 right continuity. -/

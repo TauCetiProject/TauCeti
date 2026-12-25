@@ -53,7 +53,9 @@ process or everywhere left continuity of the selected version.
 
 The time projection is measurable for the predictable sigma-algebra, so deterministic Borel
 time dependence can be combined with predictable processes. A predictably measurable function
-remains strongly predictable when extended by zero outside a measurable set of times.
+remains strongly predictable when extended by zero outside a measurable set of times. The map
+`((t, ω), s) ↦ (min s t, ω)` is measurable for the predictable sigma-algebras, so a predictable
+process can be stopped at a second time variable.
 
 ## References
 
@@ -611,6 +613,35 @@ theorem MeasureTheory.Filtration.predictable_le_prod {ι Ω : Type*} {m : Measur
   measurableSpace_le_predictable_of_measurableSet
     (fun _ hA => (measurableSet_singleton _).prod (ℱ.le _ _ hA))
     (fun _ _ hA => measurableSet_Ioi.prod (ℱ.le _ _ hA))
+
+/-- The map `((t, ω), s) ↦ (min s t, ω)` is measurable to the predictable σ-algebra, when `(t, ω)`
+ranges over the predictable σ-algebra and `s` over the Borel σ-algebra. Hence a predictable process
+can be stopped at a second time variable. -/
+theorem MeasureTheory.Filtration.measurable_min_prodMk_predictable {ι Ω : Type*}
+    {m : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
+    [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι] (ℱ : Filtration ι m) :
+    Measurable[ℱ.predictable.prod inferInstance, ℱ.predictable]
+      fun p : (ι × Ω) × ι ↦ (min p.2 p.1.1, p.1.2) := by
+  let : MeasurableSpace (ι × Ω) := ℱ.predictable
+  rw [measurable_iff_comap_le, MeasurableSpace.comap_le_iff_le_map]
+  refine measurableSpace_le_predictable_of_measurableSet (fun A hA ↦ ?_) fun i A hA ↦ ?_
+  · rw [MeasurableSpace.map_def]
+    have h : (fun p : (ι × Ω) × ι ↦ (min p.2 p.1.1, p.1.2)) ⁻¹' ({⊥} ×ˢ A)
+        = (univ ×ˢ A) ×ˢ {⊥} ∪ ({⊥} ×ˢ A) ×ˢ univ := by
+      ext ⟨⟨t, ω⟩, s⟩
+      simp only [mem_preimage, mem_prod, mem_singleton_iff, min_eq_bot, mem_union, mem_univ]
+      tauto
+    rw [h]
+    exact ((measurableSet_predictable_univ_prod hA).prod (measurableSet_singleton ⊥)).union
+      ((measurableSet_predictable_singleton_bot_prod hA).prod .univ)
+  · rw [MeasurableSpace.map_def]
+    have h : (fun p : (ι × Ω) × ι ↦ (min p.2 p.1.1, p.1.2)) ⁻¹' (Ioi i ×ˢ A)
+        = (Ioi i ×ˢ A) ×ˢ Ioi i := by
+      ext ⟨⟨t, ω⟩, s⟩
+      simp only [mem_preimage, mem_prod, mem_Ioi, lt_min_iff]
+      tauto
+    rw [h]
+    exact (measurableSet_predictable_Ioi_prod hA).prod measurableSet_Ioi
 
 /-- A strongly predictable process, as a function on `ι × Ω`, is strongly measurable for the
 predictable σ-algebra. -/
