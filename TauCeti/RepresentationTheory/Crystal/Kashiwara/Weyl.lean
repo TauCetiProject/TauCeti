@@ -47,33 +47,11 @@ namespace TauCeti
 namespace KashiwaraCrystal
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y} {B : Type*}
-  (c : KashiwaraCrystal D B) {i : ι} {n : ℕ} {x y : B}
-
-/-- Lowering `n` times subtracts `n` times the simple root from the weight. -/
-theorem wt_of_iterate_f_eq_some (h : Option.iterate (c.f i) n x = some y) :
-    c.wt y = c.wt x - n • D.root i := by
-  induction n generalizing x with
-  | zero => simp_all
-  | succ n ih =>
-    rw [Option.iterate_succ, Option.bind_eq_some_iff] at h
-    obtain ⟨z, hz, h⟩ := h
-    rw [ih h, c.wt_of_f_eq_some hz, succ_nsmul']
-    abel
-
-/-- Raising `n` times adds `n` times the simple root to the weight. -/
-theorem wt_of_iterate_e_eq_some (h : Option.iterate (c.e i) n x = some y) :
-    c.wt y = c.wt x + n • D.root i := by
-  induction n generalizing x with
-  | zero => simp_all
-  | succ n ih =>
-    rw [Option.iterate_succ, Option.bind_eq_some_iff] at h
-    obtain ⟨z, hz, h⟩ := h
-    rw [ih h, c.wt_of_e_eq_some hz, succ_nsmul']
-    abel
+  {c : KashiwaraCrystal D B}
 
 namespace IsSeminormal
 
-variable {c} (hc : c.IsSeminormal)
+variable (hc : c.IsSeminormal)
 include hc
 
 /-- The weights of a seminormal crystal are stable under the simple reflections. -/
@@ -85,19 +63,15 @@ theorem exists_wt_eq_reflection (i : ι) (x : B) : ∃ y, c.wt y = D.reflection 
   obtain ⟨n, hn | hn⟩ := (D.pairing (c.wt x) (D.coroot i)).eq_nat_or_neg
   · have h : (Option.iterate (c.f i) n x).isSome := by
       rw [hc.isSome_iterate_f_iff, hφ, hn]
-      revert hε
-      induction c.ε i x using WithBot.recBotCoe with
-      | bot => simp
-      | coe a => norm_cast; omega
+      exact le_add_of_nonneg_left hε
     obtain ⟨y, hy⟩ := Option.isSome_iff_exists.1 h
     exact ⟨y, by rw [c.wt_of_iterate_f_eq_some hy, hn, natCast_zsmul]⟩
   · have h : (Option.iterate (c.e i) n x).isSome := by
       rw [hφ, hn] at hφ₀
       rw [hc.isSome_iterate_e_iff]
-      revert hφ₀
-      induction c.ε i x using WithBot.recBotCoe with
-      | bot => simp
-      | coe a => norm_cast; omega
+      refine WithBot.le_of_add_le_add_right (WithBot.coe_ne_bot (a := -(n : ℤ)))
+        (le_of_eq_of_le ?_ hφ₀)
+      exact_mod_cast congrArg ((↑) : ℤ → WithBot ℤ) (add_neg_cancel (n : ℤ))
     obtain ⟨y, hy⟩ := Option.isSome_iff_exists.1 h
     exact ⟨y, by rw [c.wt_of_iterate_e_eq_some hy, hn, neg_smul, natCast_zsmul, sub_neg_eq_add]⟩
 

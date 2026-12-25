@@ -12,7 +12,9 @@ public import Mathlib.Probability.Kernel.RadonNikodym
 
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
 import Mathlib.Probability.Kernel.Composition.RadonNikodym
+import Mathlib.Probability.Kernel.Composition.WithDensity
 import TauCeti.InformationTheory.KullbackLeibler.Basic
+import TauCeti.InformationTheory.KullbackLeibler.Projection
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
@@ -42,6 +44,18 @@ is finite, it equals that term exactly when the conditional laws agree almost ev
 entropic optimal transport this is the step that reduces an entropy minimization over laws of
 paths, or of triples, to one over their endpoint couplings.
 
+Against a reference measure `μ ⊗ₘ η` with `η` a Markov kernel, the chain rule needs no hypothesis on
+the measurable spaces: the relative entropy of a finite measure `ρ` on `α × β` is that of its first
+marginal against `μ` plus its relative entropy against `ρ.fst ⊗ₘ η`. This is the Pythagorean
+identity for the relative-entropy projection of `μ ⊗ₘ η` onto the measures with first marginal
+`ρ.fst`, which is `ρ.fst ⊗ₘ η` when `ρ.fst ≪ μ`. When `β` is countably generated
+(or `α` is countable) and `ρ = ρ.fst ⊗ₘ κ` for a finite kernel `κ`, the second term is the average
+`∫⁻ a, klDiv (κ a) (η a) ∂ρ.fst` by `TauCeti.klDiv_compProd_right`; in general it is left as a
+relative entropy on the product. For a constant kernel the reference measure is a product
+`μ.prod μ'` with `μ'` a probability measure. Such products arise, for instance, as a posterior law
+times independent copies of a proposal law in importance-weighted variational inference, on latent
+spaces that need not be standard Borel.
+
 Relative entropy also tensorizes: for finite measures with `μ₂ univ = ν₂ univ`,
 `klDiv (μ₁.prod μ₂) (ν₁.prod ν₂) = μ₂ univ * klDiv μ₁ ν₁ + μ₁ univ * klDiv μ₂ ν₂`.
 For probability second factors the first coefficient is one. These identities need no
@@ -67,6 +81,10 @@ hypothesis on the measurable spaces.
   under `ρ ⊗ₘ post`, where `ρ` is the law of `(a, b)`, then for every Markov kernel `κ`,
   `klDiv (ρ ⊗ₘ post) (ρ ⊗ₘ Kernel.prodMkLeft _ κ)` is `klDiv (ρ.snd ⊗ₘ rev) (ρ.snd ⊗ₘ κ)` plus
   the same divergence with `κ = rev`, which does not depend on `κ`.
+* `TauCeti.klDiv_eq_klDiv_fst_add_klDiv_compProd`: the chain rule against a composition-product,
+  `klDiv ρ (μ ⊗ₘ η) = klDiv ρ.fst μ + klDiv ρ (ρ.fst ⊗ₘ η)`, on arbitrary measurable spaces.
+* `TauCeti.klDiv_eq_klDiv_fst_add_klDiv_prod`: its form for a product reference measure,
+  `klDiv ρ (μ.prod μ') = klDiv ρ.fst μ + klDiv ρ (ρ.fst.prod μ')`.
 * `TauCeti.klDiv_prod_prod_eq_add` and `TauCeti.klDiv_prod_prod`: tensorization of relative
   entropy over products.
 
@@ -127,6 +145,24 @@ namespace TauCeti
 
 variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ ν : Measure α}
   {κ η : Kernel α β}
+
+/-- **Chain rule** against a composition-product: for a finite measure `ρ` on `α × β`, a finite
+measure `μ` on `α` and a Markov kernel `η` from `α` to `β`,
+`klDiv ρ (μ ⊗ₘ η) = klDiv ρ.fst μ + klDiv ρ (ρ.fst ⊗ₘ η)`. Unlike
+`TauCeti.klDiv_eq_klDiv_fst_add_lintegral_condKernel`, this holds on arbitrary measurable spaces.
+It is the Pythagorean identity `TauCeti.klDiv_eq_klDiv_map_add_klDiv_fitLaw` for the first
+projection: when `ρ.fst ≪ μ`, fitting the first marginal of `μ ⊗ₘ η` to `ρ.fst` gives
+`ρ.fst ⊗ₘ η`. -/
+theorem klDiv_eq_klDiv_fst_add_klDiv_compProd {ρ : Measure (α × β)} [IsFiniteMeasure ρ]
+    [IsFiniteMeasure μ] [IsMarkovKernel η] :
+    klDiv ρ (μ ⊗ₘ η) = klDiv ρ.fst μ + klDiv ρ (ρ.fst ⊗ₘ η) := by
+  -- This is the Pythagorean identity for the projection of `μ ⊗ₘ η` onto the first marginal of `ρ`.
+  rw [klDiv_eq_klDiv_map_add_klDiv_fitLaw measurable_fst rfl, Measure.fitLaw_def, ← Measure.fst,
+    ← Measure.fst, Measure.fst_compProd]
+  by_cases h : ρ.fst ≪ μ
+  · rw [← Measure.withDensity_compProd (Measure.measurable_rnDeriv _ _),
+      Measure.withDensity_rnDeriv_eq _ _ h]
+  · simp [klDiv_of_not_ac h]
 
 section CompProd
 
@@ -253,8 +289,7 @@ theorem klDiv_compProd_prodMkLeft_eq_add (ρ : Measure (Ω × α)) [IsFiniteMeas
     rw [← Measure.klDiv_map_measurableEquiv _ _ e]
     conv_lhs => enter [2, 2, 1]; rw [← hρ]
     rw [Measure.map_map_swap_compProd_prodMkLeft, hXe]
-    conv_lhs => rw [← X.disintegrate X.condKernel, hX]
-    rw [klDiv_compProd_eq_add, ← hX, X.disintegrate X.condKernel]
+    rw [klDiv_eq_klDiv_fst_add_klDiv_compProd, hX]
   rw [key κ, key rev, klDiv_self, zero_add]
 
 end CondKernel
@@ -291,6 +326,16 @@ theorem _root_.MeasureTheory.Measure.klDiv_prod_right (ρ : Measure α) [IsFinit
   refine le_antisymm ?_ ?_
   · simpa [Measure.prod_swap] using klDiv_map_le (μ'.prod ρ) (ν'.prod ρ) measurable_swap
   · simpa [Measure.prod_swap] using klDiv_map_le (ρ.prod μ') (ρ.prod ν') measurable_swap
+
+/-- **Chain rule** against a product reference measure: for a finite measure `ρ` on `α × β`, a
+finite measure `μ` on `α` and a probability measure `μ'` on `β`,
+`klDiv ρ (μ.prod μ') = klDiv ρ.fst μ + klDiv ρ (ρ.fst.prod μ')`. This is
+`TauCeti.klDiv_eq_klDiv_fst_add_klDiv_compProd` for a constant kernel. -/
+theorem klDiv_eq_klDiv_fst_add_klDiv_prod {ρ : Measure (α × β)} [IsFiniteMeasure ρ]
+    [IsFiniteMeasure μ] [IsProbabilityMeasure μ'] :
+    klDiv ρ (μ.prod μ') = klDiv ρ.fst μ + klDiv ρ (ρ.fst.prod μ') := by
+  simpa only [Measure.compProd_const] using
+    klDiv_eq_klDiv_fst_add_klDiv_compProd (ρ := ρ) (μ := μ) (η := Kernel.const α μ')
 
 /-- **Tensorization** of relative entropy for finite measures whose second factors have the
 same mass. The common mass scales the relative entropy of the first factors. -/

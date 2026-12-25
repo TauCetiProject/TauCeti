@@ -12,12 +12,15 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 
 Instance search does not derive `CategoryTheory.MorphismProperty.RespectsIso` for Mathlib's
 `AlgebraicGeometry.Smooth` from its stability under base change, so it is registered here, as
-`TauCeti.AlgebraicGeometry.etale_respectsIso` is for étale morphisms.
+`TauCeti.AlgebraicGeometry.etale_respectsIso` is for étale morphisms. Mathlib has stability of
+smooth morphisms under composition as an instance, but not that they contain the identities.
 
 ## Main declarations
 
 * `TauCeti.smooth_respectsIso`: being smooth is invariant under isomorphisms
   of source and target.
+* `TauCeti.smooth_isMultiplicative`: smooth morphisms contain the identities and are stable under
+  composition.
 -/
 
 public section
@@ -28,5 +31,10 @@ namespace TauCeti
 instance smooth_respectsIso :
     CategoryTheory.MorphismProperty.RespectsIso @AlgebraicGeometry.Smooth :=
   CategoryTheory.MorphismProperty.IsStableUnderBaseChange.respectsIso
+
+/-- Identity morphisms are smooth, as are composites of smooth morphisms. -/
+instance smooth_isMultiplicative :
+    CategoryTheory.MorphismProperty.IsMultiplicative @AlgebraicGeometry.Smooth where
+  id_mem _ := inferInstance
 
 end TauCeti

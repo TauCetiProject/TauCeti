@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
 
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RingTheory.Ideal.Maps
@@ -27,6 +27,8 @@ standard charts form an atlas of dimension `d` (`TauCeti.FunctorOfPoints.HasAtla
 
 * `TauCeti.CommAlgCat.projSpace.presheaf k ι`: projective space indexed by `ι` as a presheaf on
   the affine site of `k`, with `presheaf_map_op` and `inductionOn_presheaf`.
+* `TauCeti.CommAlgCat.projSpace.app_map_eq_mk`: homogeneous coordinates of the points of a presheaf
+  mapping to projective space are natural in the `k`-algebra.
 * `TauCeti.CommAlgCat.projSpace.isSeparated`: projective space indexed by any `ι` is separated;
   the parallel for the functor on rings is `TauCeti.projSpace.exists_ideal_map_eq_map_iff_le_ker`.
 * `TauCeti.CommAlgCat.projSpace.affineChart k i`: the `i`-th standard chart, an étale chart of
@@ -71,6 +73,16 @@ theorem inductionOn_presheaf {ι : Type v} {A : _root_.CommAlgCat.{u} k}
     {motive : (presheaf k ι).obj (op (op A)) → Prop} (x : (presheaf k ι).obj (op (op A)))
     (h : ∀ (v : ι → A) (hv : Ideal.span (Set.range v) = ⊤), motive (mk v hv)) : motive x :=
   inductionOn x h
+
+variable {k} in
+/-- For a map `i : X ⟶ ℙ^ι`, the point `X(κ)(y)` of a point `y` with coordinates `w` has coordinates
+`κ ∘ w`. -/
+theorem app_map_eq_mk {ι : Type v} {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type (max v u)}
+    (i : X ⟶ presheaf k ι) {A B : _root_.CommAlgCat.{u} k} (κ : A ⟶ B) {y : X.obj (op (op A))}
+    {w : ι → A} (hw : Ideal.span (Set.range w) = ⊤) (hy : i.app _ y = mk w hw)
+    (hκw : Ideal.span (Set.range (κ.hom ∘ w)) = ⊤) :
+    i.app _ (X.map κ.op.op y) = mk (κ.hom ∘ w) hκw :=
+  (NatTrans.naturality_apply i _ y).trans ((congrArg _ hy).trans (map_mk κ w hw))
 
 /-- **Projective space is separated.** Two points `[v]` and `[w]` agree after `φ` exactly when `φ`
 kills the minors `vₐ w_b - wₐ v_b`. -/

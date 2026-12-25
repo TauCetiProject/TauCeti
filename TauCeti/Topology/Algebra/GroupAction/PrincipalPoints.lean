@@ -29,13 +29,17 @@ need no structure beyond continuity of the action.
 * **Openness.** The set of principal points is open
   (`TauCeti.MulAction.isOpen_principalPoints`): if the orbit type is constant on a neighbourhood
   of `x`, it is constant on a neighbourhood of every point of that neighbourhood.
+  In particular, an open set all of whose points have stabilizers conjugate to one subgroup
+  consists of principal points (`TauCeti.MulAction.subset_principalPoints_of_isOpen`).
 * **Invariance.** When `G` acts by homeomorphisms, `g • x` is principal exactly when `x` is
   (`TauCeti.MulAction.smul_mem_principalPoints_iff`).
 * **Constancy on connected sets.** The relation "`x` and `y` have conjugate stabilizers" is an
   equivalence relation whose classes are open in the set of principal points. So on a preconnected
   set of principal points all stabilizers are conjugate
   (`TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected`): the orbit type is constant on
-  each connected component of the set of principal points.
+  each connected component of the set of principal points. For an action by homeomorphisms the
+  quotient map is open, so it suffices that the *orbits* of the set form a preconnected subset of
+  the orbit space (`TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected_image`).
 
 ## Main definitions
 
@@ -44,9 +48,15 @@ need no structure beyond continuity of the action.
 ## Main results
 
 * `TauCeti.MulAction.isOpen_principalPoints`: the principal points form an open set.
+* `TauCeti.MulAction.subset_principalPoints_of_isOpen`: an open set of constant orbit type
+  consists of principal points.
 * `TauCeti.MulAction.smul_mem_principalPoints_iff`: it is invariant under the action.
+* `TauCeti.MulAction.mk_mem_image_principalPoints_iff`: an orbit is principal exactly when its
+  points are.
 * `TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected`: on a preconnected set of
   principal points all stabilizers are conjugate.
+* `TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected_image`: the same for a set of
+  principal points whose orbits form a preconnected subset of the orbit space.
 
 ## References
 
@@ -88,6 +98,17 @@ theorem isOpen_principalPoints : IsOpen (principalPoints G M) := by
   obtain ⟨h, hh⟩ := hy.self_of_nhds
   exact ⟨h⁻¹ * g, stabilizer_mul_smul_eq (stabilizer_inv_smul_eq hh) hg⟩
 
+/-- **Open sets of constant orbit type consist of principal points.** If every point of an open
+set `U` has a translate with stabilizer `H`, then every point of `U` is principal. -/
+theorem subset_principalPoints_of_isOpen {U : Set M} (hU : IsOpen U) {H : Subgroup G}
+    (h : ∀ y ∈ U, ∃ g : G, stabilizer G (g • y) = H) : U ⊆ principalPoints G M := by
+  intro y hy
+  obtain ⟨g, hg⟩ := h y hy
+  filter_upwards [hU.mem_nhds hy] with z hz
+  obtain ⟨g', hg'⟩ := h z hz
+  exact ⟨g⁻¹ * g', by rw [mul_smul, stabilizer_smul_eq_stabilizer_map_conj, hg', ← hg,
+    ← stabilizer_smul_eq_stabilizer_map_conj, inv_smul_smul]⟩
+
 /-- **The principal points are invariant under the action.** For an action by homeomorphisms, a
 translate `g • x` is a principal point exactly when `x` is. -/
 @[simp]
@@ -106,6 +127,16 @@ theorem smul_mem_principalPoints_iff [ContinuousConstSMul G M] (g : G) {x : M} :
   rw [mul_smul, mul_smul, stabilizer_smul_eq_stabilizer_map_conj g, hh,
     ← stabilizer_smul_eq_stabilizer_map_conj]
 
+/-- **Principal orbits.** For an action by homeomorphisms, the orbit of `x` is the orbit of a
+principal point exactly when `x` itself is a principal point. -/
+theorem mk_mem_image_principalPoints_iff [ContinuousConstSMul G M] {x : M} :
+    Quotient.mk (orbitRel G M) x ∈ Quotient.mk (orbitRel G M) '' principalPoints G M ↔
+      x ∈ principalPoints G M := by
+  refine ⟨?_, fun hx ↦ mem_image_of_mem _ hx⟩
+  rintro ⟨y, hy, hyx⟩
+  obtain ⟨g, rfl⟩ := orbitRel_apply.1 (Quotient.exact hyx)
+  exact (smul_mem_principalPoints_iff g).1 hy
+
 /-- **The orbit type is constant on connected sets of principal points.** If `s` is a preconnected
 set of principal points, then any two points `x, y ∈ s` have conjugate stabilizers: some
 translate `g • y` has stabilizer exactly `G_x`. -/
@@ -116,5 +147,35 @@ theorem exists_stabilizer_smul_eq_of_isPreconnected {s : Set M} (hs : IsPreconne
     (fun z hz ↦ ?_) (fun _ _ _ _ _ _ ⟨g, hg⟩ ⟨h, hh⟩ ↦ ⟨g * h, stabilizer_mul_smul_eq hg hh⟩)
     (fun _ _ _ _ ⟨g, hg⟩ ↦ ⟨g⁻¹, stabilizer_inv_smul_eq hg⟩) hx hy
   exact nhdsWithin_le_nhds (mem_principalPoints.mp (hsP hz))
+
+/-- **The orbit type is constant over connected sets of principal orbits.** For an action by
+homeomorphisms, if `s` is a set of principal points whose orbits form a preconnected subset of the
+orbit space, then any two points `x, y ∈ s` have conjugate stabilizers: some translate `g • y` has
+stabilizer exactly `G_x`. Unlike `TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected`,
+the set `s` itself need not be preconnected. -/
+theorem exists_stabilizer_smul_eq_of_isPreconnected_image [ContinuousConstSMul G M] {s : Set M}
+    (hs : IsPreconnected (Quotient.mk (orbitRel G M) '' s)) (hsP : s ⊆ principalPoints G M)
+    {x y : M} (hx : x ∈ s) (hy : y ∈ s) : ∃ g : G, stabilizer G (g • y) = stabilizer G x := by
+  -- Conjugacy of the stabilizers of points of `s`, read on their orbits.
+  let R : orbitRel.Quotient G M → orbitRel.Quotient G M → Prop := fun p q ↦
+    ∀ x' ∈ s, ∀ y' ∈ s, Quotient.mk _ x' = p → Quotient.mk _ y' = q →
+      ∃ g : G, stabilizer G (g • y') = stabilizer G x'
+  refine hs.induction₂ R ?_ ?_ ?_ (mem_image_of_mem _ hx) (mem_image_of_mem _ hy) x hx y hy rfl rfl
+  · -- Near the orbit of `x₀ ∈ s` every orbit has a point with stabilizer conjugate to `G_x₀`.
+    rintro _ ⟨x₀, hx₀, rfl⟩
+    filter_upwards [nhdsWithin_le_nhds
+      (isOpenMap_quotient_mk'_mul.image_mem_nhds (mem_principalPoints.1 (hsP hx₀)))]
+    rintro _ ⟨y₀, ⟨g₀, hg₀⟩, rfl⟩ x' - y' - hxx hyy
+    obtain ⟨a, rfl⟩ := orbitRel_apply.1 (Quotient.exact hxx)
+    obtain ⟨b, rfl⟩ := orbitRel_apply.1 (Quotient.exact hyy)
+    exact ⟨a * g₀ * b⁻¹, by rw [mul_smul, inv_smul_smul, mul_smul,
+      stabilizer_smul_eq_stabilizer_map_conj, hg₀, ← stabilizer_smul_eq_stabilizer_map_conj]⟩
+  · rintro p q r - ⟨z, hz, rfl⟩ - hpq hqr x' hx' y' hy' rfl rfl
+    obtain ⟨g, hg⟩ := hpq x' hx' z hz rfl rfl
+    obtain ⟨h, hh⟩ := hqr z hz y' hy' rfl rfl
+    exact ⟨g * h, stabilizer_mul_smul_eq hg hh⟩
+  · rintro p q - - hpq x' hx' y' hy' rfl rfl
+    obtain ⟨g, hg⟩ := hpq y' hy' x' hx' rfl rfl
+    exact ⟨g⁻¹, stabilizer_inv_smul_eq hg⟩
 
 end TauCeti.MulAction

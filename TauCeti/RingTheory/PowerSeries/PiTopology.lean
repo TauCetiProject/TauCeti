@@ -8,9 +8,11 @@ module
 public import Mathlib.RingTheory.MvPowerSeries.LinearTopology
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Evaluation
+public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
+import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
 # Infinite sums, products, and the `(X)`-adic topology on power series
@@ -35,10 +37,22 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
   maps of formal series.
 * `PowerSeries.WithPiTopology.continuous_derivative`: the formal derivative is continuous for the
   coefficientwise topology.
+* `PowerSeries.WithPiTopology.continuous_expand`: the substitution `X ↦ X ^ p` is continuous for
+  the coefficientwise topology.
+* `PowerSeries.WithPiTopology.continuous_rescale`: the rescaled series `f (a X)` depends
+  continuously on `a`, and `PowerSeries.WithPiTopology.continuous_coe_rescale`: continuously
+  on `f`.
 * `PowerSeries.WithPiTopology.hasProd_of_hasProd_bot`: a product converging for discrete
   coefficients converges for every coefficient topology.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
   coefficients for products whose factors approach `1` modulo increasing powers of `X`.
+* `PowerSeries.WithPiTopology.multipliable_one_add_of_tendsto_order_cofinite_nhds_top`: over a
+  commutative semiring, convergence of the product of the `1 + f i` when the orders of the `f i`
+  tend to infinity. `PowerSeries.WithPiTopology.multipliable_of_tendsto_order_sub_one` is the form
+  for factors `g i` with the orders of the `g i - 1` tending to infinity, over a commutative ring.
+* `PowerSeries.WithPiTopology.tendsto_prod_range_rescale_pow`: a series `F` with constant
+  coefficient one satisfying `F(X) = Z(r X) F(r X)`, where the powers of `r` tend to zero, is the
+  limit of the partial products of `∏_{i ≥ 1} Z(rⁱ X)`.
 * `PowerSeries.WithPiTopology.isAdic_span_X`: over a discrete commutative ring, the
   coefficientwise topology on `R⟦X⟧` is `(X)`-adic.
 * `PowerSeries.WithPiTopology.one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero`: the
@@ -134,6 +148,35 @@ theorem continuous_derivative {R : Type*} [CommSemiring R] [TopologicalSpace R]
   simpa only [coeff_derivative] using
     ((continuous_coeff R (n + 1)).mul_const _).tendsto f
 
+/-- The expansion `X ↦ X ^ p` is continuous for the coefficientwise topology, for every topology
+on the coefficients: each coefficient of `expand p hp f` is either a coefficient of `f` or `0`. -/
+@[fun_prop]
+theorem continuous_expand {R : Type*} [CommRing R] [TopologicalSpace R] (p : ℕ) (hp : p ≠ 0) :
+    Continuous (expand p hp : R⟦X⟧ → R⟦X⟧) := by
+  refine continuous_iff_continuousAt.mpr fun f ↦
+    (tendsto_iff_coeff_tendsto R _ _ _).mpr fun n ↦ ?_
+  simp only [coeff_expand]
+  split_ifs
+  · exact (continuous_coeff R _).tendsto f
+  · exact tendsto_const_nhds
+
+/-- The rescaled series `f (a X)` depends continuously on `a` for the coefficientwise topology,
+since its coefficients are `aⁿ` times those of `f`. -/
+@[fun_prop]
+theorem continuous_rescale {R : Type*} [CommSemiring R] [TopologicalSpace R]
+    [IsTopologicalSemiring R] (f : R⟦X⟧) : Continuous fun a : R ↦ rescale a f := by
+  refine continuous_iff_continuousAt.mpr fun a ↦
+    (tendsto_iff_coeff_tendsto R _ _ _).mpr fun n ↦ ?_
+  simpa only [coeff_rescale] using ((continuous_pow n).mul_const (coeff n f)).tendsto a
+
+/-- Rescaling `f ↦ f (a X)` is continuous for the coefficientwise topology. -/
+@[fun_prop]
+theorem continuous_coe_rescale {R : Type*} [CommSemiring R] [TopologicalSpace R]
+    [ContinuousMul R] (a : R) : Continuous (rescale a : R⟦X⟧ → R⟦X⟧) := by
+  refine continuous_iff_continuousAt.mpr fun f ↦
+    (tendsto_iff_coeff_tendsto R _ _ _).mpr fun n ↦ ?_
+  simpa only [coeff_rescale] using ((continuous_coeff R n).const_mul (a ^ n)).tendsto f
+
 /-- A product of power series that converges for discrete coefficients converges for every
 coefficient topology, since its coefficients are eventually constant. -/
 theorem hasProd_of_hasProd_bot {R ι : Type*} [CommSemiring R] [TopologicalSpace R]
@@ -163,6 +206,25 @@ theorem hasSum_of_hasSum_bot {R ι : Type*} [Semiring R] [TopologicalSpace R]
   rw [HasSum, tendsto_iff_coeff_tendsto]
   exact fun d ↦ (hc d).mono_right (pure_le_nhds _)
 
+/-- A family of power series `1 + f i` is multipliable for the coefficientwise topology if the order
+of `f i` tends to infinity along the cofinite filter. This is
+`multipliable_one_add_of_tendsto_order_atTop_nhds_top` for an index type without an order. -/
+theorem multipliable_one_add_of_tendsto_order_cofinite_nhds_top {R ι : Type*} [CommSemiring R]
+    [TopologicalSpace R] {f : ι → R⟦X⟧}
+    (h : Filter.Tendsto (fun i ↦ (f i).order) Filter.cofinite (𝓝 ⊤)) :
+    Multipliable (1 + f ·) := by
+  refine multipliable_one_add_of_summable_prod <|
+    (summable_iff_summable_coeff _).mpr fun n ↦ summable_of_hasFiniteSupport ?_
+  have hfin : {i | ¬(n : ℕ∞) < (f i).order}.Finite :=
+    Filter.eventually_cofinite.mp (ENat.tendsto_nhds_top_iff_natCast_lt.mp h n)
+  -- Only products of factors of order at most `n` contribute to the `n`-th coefficient.
+  refine hfin.toFinset.powerset.finite_toSet.subset fun s hs ↦ ?_
+  rw [mem_coe, mem_powerset]
+  intro i hi
+  rw [Set.Finite.mem_toFinset]
+  exact fun hn ↦ hs <| coeff_of_lt_order _ <| hn.trans_le <|
+    (single_le_sum (by simp) hi).trans (le_order_prod _ _)
+
 variable {R ι : Type*} [CommRing R] [TopologicalSpace R]
 
 /-- **Infinite products through finite cutoffs.** If, for each `n`, every factor `g i` with
@@ -176,6 +238,38 @@ theorem hasProd_of_X_pow_dvd_sub_one {g : ι → R⟦X⟧} (F : ℕ → Finset �
   refine fun n ↦ tendsto_atTop_of_eventually_const (i₀ := F n) fun s hs ↦ ?_
   rw [coeff_mk]
   exact coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one hs fun i hi ↦ hF n i (mem_sdiff.1 hi).2
+
+/-- A family of power series `g i` whose differences `g i - 1` have order tending to infinity along
+the cofinite filter is multipliable for the coefficientwise topology. Over a semiring, use
+`multipliable_one_add_of_tendsto_order_cofinite_nhds_top`. -/
+theorem multipliable_of_tendsto_order_sub_one {g : ι → R⟦X⟧}
+    (h : Filter.Tendsto (fun i ↦ (g i - 1).order) Filter.cofinite (𝓝 ⊤)) : Multipliable g := by
+  simpa using multipliable_one_add_of_tendsto_order_cofinite_nhds_top h
+
+/-- **Infinite products from a scaling equation.** If `F` has constant coefficient one and
+`F(X) = Z(r X) F(r X)`, where the powers of `r` tend to zero, then the partial products
+`∏_{1 ≤ i ≤ N} Z(rⁱ X)` tend to `F` coefficientwise. -/
+theorem tendsto_prod_range_rescale_pow [IsTopologicalRing R] {r : R} {F Z : R⟦X⟧}
+    (hr : Filter.Tendsto (r ^ ·) Filter.atTop (𝓝 0)) (hF : constantCoeff F = 1)
+    (h : F = rescale r Z * rescale r F) :
+    Filter.Tendsto (fun N : ℕ ↦ ∏ i ∈ range N, rescale (r ^ (i + 1)) Z) Filter.atTop (𝓝 F) := by
+  -- Iterating the equation, `F` is the `N`-th partial product times `F(rᴺ X)`.
+  have hprod (N : ℕ) : F = (∏ i ∈ range N, rescale (r ^ (i + 1)) Z) * rescale (r ^ N) F := by
+    induction N with
+    | zero => simp
+    | succ N ih =>
+      rw [prod_range_succ, mul_assoc, pow_succ', ← rescale_rescale, ← rescale_rescale, ← map_mul,
+        ← h, ← ih]
+  let G := F.invOfUnit 1
+  have hFG : F * G = 1 := F.mul_invOfUnit 1 (by simpa using hF)
+  have hG : constantCoeff G = 1 := by simpa [hF] using congrArg constantCoeff hFG
+  -- Its inverse factor `F(rᴺ X)⁻¹` tends to `1`.
+  have hlim : Filter.Tendsto (fun N : ℕ ↦ F * rescale (r ^ N) G) Filter.atTop (𝓝 F) := by
+    simpa [rescale_zero, hG] using
+      (((continuous_rescale G).tendsto 0).comp hr).const_mul F
+  refine hlim.congr fun N ↦ ?_
+  nth_rw 1 [hprod N]
+  rw [mul_assoc, ← map_mul, hFG, map_one, mul_one]
 
 /-- **The coefficientwise topology over a discrete ring is `(X)`-adic.** -/
 theorem isAdic_span_X [DiscreteTopology R] :

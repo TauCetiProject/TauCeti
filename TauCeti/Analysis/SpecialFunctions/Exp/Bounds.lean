@@ -29,7 +29,7 @@ Comparing a real power `y ^ ε` with an exponential level `exp (-t)` amounts to 
 with the rescaled level `exp (-(t / ε))`. Similarly, a two-sided logarithmic approximation
 `|log x - y| ≤ C` for `0 < x` is equivalent to the multiplicative bounds
 `exp (-C) * exp y ≤ x ≤ exp C * exp y`. For `σ ≥ 0` and `c > 0` the function `x ^ σ exp (-c x)`
-is bounded on `x ≥ 0`.
+is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x ≥ x₀` with `x₀ > 0`.
 
 ## Main results
 
@@ -77,6 +77,8 @@ is bounded on `x ≥ 0`.
   `|b exp (a + t b)| ≤ δ⁻¹ (exp (a + (t₀ + 2δ) b) + exp (a + (t₀ - 2δ) b))`.
 * `TauCeti.exists_rpow_mul_exp_neg_mul_le`: `x ^ σ exp (-c x)` is bounded on `x ≥ 0`, for `0 ≤ σ`,
   `0 < c`.
+* `TauCeti.exists_rpow_mul_exp_neg_mul_le_of_le`: `x ^ σ exp (-c x)` is bounded on `x ≥ x₀`, for
+  every real `σ` and `0 < c`, `0 < x₀`.
 * `TauCeti.abs_exp_sub_one_le_mul_exp_abs`: `|exp t - 1| ≤ |t| exp |t|` for every real `t`.
 * `TauCeti.exp_neg_mul_abs_sub_le_abs_exp_sub_exp`: `exp (-M) |a - b| ≤ |exp a - exp b|` for
   `a, b ≥ -M`.
@@ -85,6 +87,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.exists_forall_le_and_mul_sub_eq_mul_exp_sub_exp`: the same, for the values of two
   functions on a set, with the quotient chosen as a function.
 * `TauCeti.abs_exp_sub_one_le_mul_exp`: `|exp t - 1| ≤ a exp b` when `|t| ≤ a` and `|t| ≤ b`.
+* `TauCeti.abs_exp_mul_sub_exp_mul_le`: `|exp a u - exp b v| ≤ exp a (|u - v| + s exp D |v|)`
+  when `|a - b| ≤ s` and `|a - b| ≤ D`.
 * `TauCeti.exp_sub_one_sq_le_two_mul_sq_mul_cosh`: `(exp t - 1)² ≤ 2 t² cosh (2t)` for every real
   `t`.
 * `TauCeti.abs_exp_neg_le_one`: `|exp (-t)| ≤ 1` for `0 ≤ t`, and
@@ -530,6 +534,20 @@ theorem exists_rpow_mul_exp_neg_mul_le {σ c : ℝ} (hσ : 0 ≤ σ) (hc : 0 < c
     ∃ M, 0 ≤ M ∧ ∀ x, 0 ≤ x → x ^ σ * exp (-(c * x)) ≤ M :=
   ⟨(σ / (exp 1 * c)) ^ σ, by positivity, fun _ hx ↦ rpow_mul_exp_neg_mul_le hc hσ hx⟩
 
+/-- For `0 < c` and `0 < x₀`, the function `x ↦ x ^ σ exp (-c x)` is bounded on `x ≥ x₀`, for every
+real exponent `σ`. For `0 ≤ σ` it is bounded on `x ≥ 0`, by
+`TauCeti.exists_rpow_mul_exp_neg_mul_le`. -/
+theorem exists_rpow_mul_exp_neg_mul_le_of_le (σ : ℝ) {c x₀ : ℝ} (hc : 0 < c) (hx₀ : 0 < x₀) :
+    ∃ M, 0 ≤ M ∧ ∀ x, x₀ ≤ x → x ^ σ * exp (-(c * x)) ≤ M := by
+  rcases le_total 0 σ with hσ | hσ
+  · obtain ⟨M, hM₀, hM⟩ := exists_rpow_mul_exp_neg_mul_le hσ hc
+    exact ⟨M, hM₀, fun x hx ↦ hM x (hx₀.le.trans hx)⟩
+  · refine ⟨x₀ ^ σ, by positivity, fun x hx ↦ ?_⟩
+    have hx' : 0 < x := hx₀.trans_le hx
+    calc x ^ σ * exp (-(c * x)) ≤ x ^ σ :=
+          mul_le_of_le_one_right (by positivity) (exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))
+      _ ≤ x₀ ^ σ := rpow_le_rpow_of_nonpos hx₀ hx hσ
+
 /-- `|exp t - 1| ≤ |t| exp |t|` for every real `t`, a global form of the mean value inequality for
 the exponential. -/
 theorem abs_exp_sub_one_le_mul_exp_abs (t : ℝ) : |exp t - 1| ≤ |t| * exp |t| := by
@@ -598,6 +616,24 @@ theorem abs_exp_sub_one_le_mul_exp {t a b : ℝ} (hta : |t| ≤ a) (htb : |t| �
     |exp t - 1| ≤ a * exp b :=
   (abs_exp_sub_one_le_mul_exp_abs t).trans <|
     mul_le_mul hta (exp_le_exp.mpr htb) (exp_nonneg _) ((abs_nonneg t).trans hta)
+
+/-- Comparison of two weighted values: if `|a - b| ≤ s` and `|a - b| ≤ D`, then
+`|exp a * u - exp b * v| ≤ exp a * (|u - v| + s * exp D * |v|)`. As in
+`abs_exp_sub_one_le_mul_exp`, the linear error scale `s` is separate from the coarser uniform
+bound `D` inside the exponential factor. -/
+theorem abs_exp_mul_sub_exp_mul_le {a b u v s D : ℝ} (hs : |a - b| ≤ s) (hD : |a - b| ≤ D) :
+    |exp a * u - exp b * v| ≤ exp a * (|u - v| + s * exp D * |v|) := by
+  rw [abs_sub_comm] at hs hD
+  have key : exp a * u - exp b * v = exp a * ((u - v) - (exp (b - a) - 1) * v) := by
+    rw [exp_sub]
+    field_simp
+    ring
+  rw [key, abs_mul, abs_of_pos (exp_pos a)]
+  gcongr
+  refine (abs_sub _ _).trans ?_
+  rw [abs_mul]
+  gcongr
+  exact abs_exp_sub_one_le_mul_exp hs hD
 
 /-- `(exp t - 1)² ≤ 2 t² cosh (2t)` for every real `t`. The right-hand side is the power series
 `∑ 2 · 4ⁿ t ^ (2n + 2) / (2n)!`, so this bounds `(exp t - 1)²` by a series of even powers. -/

@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Basic
+public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import TauCeti.CategoryTheory.Abelian.SimpleDetection
 import TauCeti.Algebra.Module.LinearMap.Defs
 
 /-!
@@ -17,6 +20,10 @@ with the marked image. Such maps descend to the image in the ambient quotient,
 where injectivity permits extension to the whole quotient.
 In particular the quotient by the distinguished image is left orthogonal
 to the envelopes outside the strict lower set.
+
+Maps from quotients of projective covers outside the strict lower set factor through
+the socle. The comparison inclusion and the resulting weak support bound are in
+`TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Comparison`.
 
 ## References
 
@@ -32,6 +39,8 @@ open CategoryTheory
 namespace TauCeti.StratifiedAlgebras
 
 universe u v w
+
+section
 
 variable {R : Type u} [Ring R] {I : Type w} [LT I] {L E : I → ModuleCat.{v} R}
   (ι : ∀ j, L j ⟶ E j) (i : I)
@@ -131,5 +140,39 @@ theorem le_properCostandardSubmodule_iff
         LinearMap.range_le_ker_iff.mpr (ModuleCat.hom_ext_iff.mp hf)
       exact fun _ hy ↦ hker hy
     exact DFunLike.congr_fun he (⟨x, hx⟩ : p)
+
+end
+
+section ProjectiveSupport
+
+open CategoryTheory.Limits
+
+variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
+  {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i} {i j : I}
+
+/-- The cokernel of the socle inclusion in a proper costandard has strict lower
+support, tested on an individual projective cover. -/
+theorem hom_cokernel_properCostandardSocle_eq_zero [LT I] [Injective (E i)]
+    (hi : IsEssentialMono (ι i)) (hij : ¬ i < j)
+    (f : D.P i ⟶ cokernel (properCostandardSocle ι j)) : f = 0 := by
+  by_contra hf
+  obtain ⟨g, hg⟩ :=
+    ((D.cover i).isEssentialEpi.exists_ne_zero_iff_of_isEssentialMono hi).mp ⟨f, hf⟩
+  apply hg
+  apply (comp_eq_zero_iff_of_epi (cokernel.π (properCostandardSocle ι j))).mp
+  exact properCostandard_hom_eq_zero ι j hij _ ((cokernel.condition_assoc _ _).trans zero_comp)
+
+/-- Every map from a quotient of the covering projective at a label outside
+the strict lower set factors through the marked simple of the target. -/
+theorem exists_comp_properCostandardSocle [LT I] [Injective (E i)]
+    (hi : IsEssentialMono (ι i)) [Mono (ι j)] (hij : ¬ i < j)
+    {M : ModuleCat.{v} R} (π : D.P i ⟶ M) [Epi π] (f : M ⟶ properCostandard ι j) :
+    ∃ a : M ⟶ D.L j, a ≫ properCostandardSocle ι j = f := by
+  have hf : f ≫ cokernel.π (properCostandardSocle ι j) = 0 := by
+    apply (comp_eq_zero_iff_of_epi π).mp
+    exact hom_cokernel_properCostandardSocle_eq_zero hi hij _
+  exact ⟨Abelian.monoLift _ _ hf, Abelian.monoLift_comp _ _ hf⟩
+
+end ProjectiveSupport
 
 end TauCeti.StratifiedAlgebras

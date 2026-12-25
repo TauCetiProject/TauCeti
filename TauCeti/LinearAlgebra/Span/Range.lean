@@ -13,7 +13,14 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 
 For two families of the same finite size, one inclusion of spans suffices for equality
 if the smaller span comes from an independent family. For families in a submodule we
-also transport membership in a selected span to the ambient module.
+also transport membership in a selected span to the ambient module. A semilinear map whose range
+spans its target vanishes only when the target is zero
+(`LinearMap.eq_zero_iff_subsingleton_of_span_range_eq_top`).
+
+For a linear form `φ`, the vectors `φ y • x - φ x • y` lie in the kernel of `φ`
+(`LinearMap.apply_smul_sub_smul_eq_zero`). If `φ x` is a unit and the vectors `y i` span, then
+`x` together with the vectors `φ (y i) • x - φ x • y i` spans
+(`Submodule.span_range_cons_smul_sub_smul_eq_top`).
 -/
 
 public section
@@ -47,3 +54,33 @@ theorem Submodule.coe_mem_span_image_of_sub_smul_mem_span_image
     (x : M) ∈ span R ((fun j ↦ (u j : M)) '' s) := by
   have hx := (sub_mem_iff_left _ (smul_mem _ r (subset_span (Set.mem_image_of_mem u hi)))).mp h
   simpa only [Set.image_image, subtype_apply] using apply_mem_span_image_of_mem_span W.subtype hx
+
+/-- A semilinear map whose range spans its target vanishes exactly when the target is zero. -/
+theorem LinearMap.eq_zero_iff_subsingleton_of_span_range_eq_top {R R₂ M M₂ : Type*} [Semiring R]
+    [Semiring R₂] {σ : R →+* R₂} [AddCommMonoid M] [AddCommMonoid M₂] [Module R M]
+    [Module R₂ M₂] (f : M →ₛₗ[σ] M₂) (h : span R₂ (Set.range f) = ⊤) :
+    f = 0 ↔ Subsingleton M₂ := by
+  refine ⟨fun hf ↦ ?_, fun _ ↦ LinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
+  have hbot : span R₂ (Set.range f) = ⊥ :=
+    span_eq_bot.mpr fun _ ⟨m, hm⟩ ↦ hm ▸ congrArg (· m) hf
+  exact (Submodule.subsingleton_iff R₂).mp (subsingleton_iff_bot_eq_top.mp (hbot.symm.trans h))
+
+/-- For a linear form `φ`, the vector `φ y • x - φ x • y` lies in the kernel of `φ`. -/
+theorem LinearMap.apply_smul_sub_smul_eq_zero {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] (φ : M →ₗ[R] R) (x y : M) : φ (φ y • x - φ x • y) = 0 := by
+  rw [map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul, mul_comm, sub_self]
+
+/-- Let `φ` be a linear form and `φ x` a unit. If the vectors `y i` span the module, so do `x`
+and the vectors `φ (y i) • x - φ x • y i` of the kernel of `φ`. -/
+theorem Submodule.span_range_cons_smul_sub_smul_eq_top {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] {k : ℕ} (φ : M →ₗ[R] R) {x : M} {y : Fin k → M}
+    (hx : IsUnit (φ x)) (hy : span R (Set.range y) = ⊤) :
+    span R (Set.range (Fin.cons x fun i ↦ φ (y i) • x - φ x • y i : Fin (k + 1) → M)) = ⊤ := by
+  set S := span R (Set.range (Fin.cons x fun i ↦ φ (y i) • x - φ x • y i : Fin (k + 1) → M))
+  have h0 : x ∈ S := subset_span ⟨0, rfl⟩
+  refine eq_top_iff.2 (hy.symm.le.trans (span_le.2 ?_))
+  rintro _ ⟨i, rfl⟩
+  have hi : φ (y i) • x - φ x • y i ∈ S := subset_span ⟨i.succ, rfl⟩
+  have h := S.sub_mem (S.smul_mem (φ (y i)) h0) hi
+  rw [sub_sub_cancel] at h
+  exact (S.smul_mem_iff_of_isUnit hx).1 h

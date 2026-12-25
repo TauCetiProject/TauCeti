@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Antidiag.Pi
+public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Nat.Choose.Vandermonde
+import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 import TauCeti.Algebra.Order.Antidiag.Pi
 
 /-!
@@ -45,6 +47,11 @@ the falling factorials `(K i).descFactorial (k i)` sum to the falling factorial
   `antidiagonal m ×ˢ antidiagonal n` with fixed coordinatewise sum `(a, b)`.
 * `Nat.sum_range_neg_one_pow_mul_choose_mul_choose`: the alternating convolution
   `∑_j (-1)ʲ C(n, j) C(k + m - j, k) = C(k + m - n, m)` for `n ≤ k + m`, in any ring.
+* `Nat.sum_piAntidiag_fin_two_multinomial_sq`: for two parts,
+  `multinomial(m₀, m₁) = C(m₀ + m₁, m₀)`, so Vandermonde's identity `∑ₖ C(n, k)² = C(2n, n)`
+  says that the squares of the multinomial coefficients over the `m : Fin 2 → ℕ` with
+  `m₀ + m₁ = n` add up to `centralBinom n`. Combined with `Nat.multinomial_univ_comp_fst`, it
+  counts the closed paths of length `2n` in the plane `ℤ²` as `centralBinom n ^ 2`.
 -/
 
 public section
@@ -223,5 +230,19 @@ theorem sum_range_neg_one_pow_mul_choose_mul_choose {R : Type*} [Ring R] {k m n 
     · rw [Nat.choose_symm_of_eq_add (by omega : k + m - n = (k - n) + m)]
     · rw [Nat.choose_eq_zero_of_lt (by omega : k + m - n < m), Nat.cast_zero]
   exact_mod_cast congrArg (Int.cast : ℤ → R) hZ
+
+open Finset in
+/-- **Vandermonde's identity for two-part multinomial coefficients.** The squares of the
+multinomial coefficients `multinomial(m₀, m₁) = C(n, m₀)` over the `m : Fin 2 → ℕ` with
+`m₀ + m₁ = n` add up to the central binomial coefficient `C(2n, n)`. -/
+theorem sum_piAntidiag_fin_two_multinomial_sq (n : ℕ) :
+    ∑ m ∈ (univ : Finset (Fin 2)).piAntidiag n, multinomial univ m ^ 2 = n.centralBinom := by
+  rw [piAntidiag_univ_fin_eq_antidiagonalTuple, Nat.antidiagonalTuple_two, sum_map,
+    centralBinom_eq_two_mul_choose, ← sum_range_choose_sq,
+    ← Nat.sum_antidiagonal_eq_sum_range_succ (fun i _ ↦ n.choose i ^ 2)]
+  refine sum_congr rfl fun ⟨a, b⟩ hab ↦ ?_
+  simp only [mem_antidiagonal] at hab
+  rw [← hab, choose_symm_add, add_choose]
+  exact congrArg (· ^ 2) (multinomial_univ_two a b)
 
 end Nat
