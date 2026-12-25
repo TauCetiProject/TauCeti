@@ -105,6 +105,18 @@ theorem tailFn_eq_sub_massFunction (μ : Measure ℝ≥0) [IsFiniteMeasure μ] (
     tailFn μ x = μ.real univ - massFunction μ x := by
   rw [← massFunction_add_tailFn μ x, add_sub_cancel_left]
 
+/-- The zero measure has zero tail. -/
+@[simp]
+theorem tailFn_zero_measure (x : ℝ) : tailFn 0 x = 0 := by
+  simp [tailFn]
+
+/-- A point mass at `p` lies in `(x, ∞)` exactly for the thresholds `x < p`, so the endpoint is
+excluded. -/
+@[simp]
+theorem tailFn_dirac (p : ℝ≥0) (x : ℝ) :
+    tailFn (Measure.dirac p) x = if x < (p : ℝ) then 1 else 0 := by
+  simp [tailFn, Set.indicator_apply]
+
 /-- The tail function of a finite measure is at most its total mass. -/
 theorem tailFn_le_measureReal_univ (μ : Measure ℝ≥0) [IsFiniteMeasure μ] (x : ℝ) :
     tailFn μ x ≤ μ.real univ := by
