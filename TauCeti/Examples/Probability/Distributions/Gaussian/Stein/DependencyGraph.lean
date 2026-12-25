@@ -9,8 +9,10 @@ public import TauCeti.Probability.Distributions.Gaussian.Stein.DependencyGraph
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Rademacher.SecondMoment
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Moments.Variance
@@ -57,7 +59,7 @@ open scoped ENNReal NNReal
 
 public section
 
-namespace TauCeti.Examples.DependencyGraph
+namespace TauCeti.Examples.SteinDependencyGraph
 
 variable {Ω κ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ξ : Option κ → Ω → ℝ}
 
@@ -106,13 +108,6 @@ private theorem ae_abs_signPair (hlaw : ∀ k, HasLaw (ξ k) rademacherMeasure P
   unfold signPair
   split_ifs <;> simp [abs_mul, h₀, h₁]
 
-/-- The sign `ζ` is independent of the family `(ε a)ₐ`. -/
-private theorem indepFun_none_some (hξ : iIndepFun ξ P) (hm : ∀ k, AEMeasurable (ξ k) P) :
-    IndepFun (ξ none) (fun ω (c : κ) ↦ ξ (some c) ω) P :=
-  (hξ.indepFun_compl_singleton hm none).symm.comp (φ := id)
-    (ψ := fun (z : {k // k ≠ none} → ℝ) c ↦ z ⟨some c, Option.some_ne_none c⟩) measurable_id
-    (by fun_prop)
-
 section Independence
 
 variable [Countable κ]
@@ -130,7 +125,7 @@ private theorem iIndepFun_twist [DecidableEq κ] (hξ : iIndepFun ξ P)
   have hsym (c : κ) : SymmetricLaw ℝ (fun ω ↦ ξ (some c) ω) P :=
     symmetricLaw_real_iff.2 ⟨hm _, by rw [(hlaw _).map_eq]; infer_instance⟩
   have hU : IndepFun (fun ω c ↦ U c ω) (fun ω c ↦ ξ (some c) ω) P :=
-    (indepFun_none_some hξ hm).comp (φ := fun z c ↦ if c = a then z else 1) (ψ := id)
+    (hξ.indepFun_none_some hm).comp (φ := fun z c ↦ if c = a then z else 1) (ψ := id)
       (Measurable.of_eval fun c ↦ by split_ifs <;> fun_prop) measurable_id
   have hUm (c : κ) : AEMeasurable (U c) P := by
     by_cases hc : c = a
@@ -148,10 +143,13 @@ private theorem iIndepFun_twist [DecidableEq κ] (hξ : iIndepFun ξ P)
     exacts [(measurable_pi_apply a).comp measurable_fst,
       (measurable_pi_apply _).comp measurable_snd]
   refine hξ.of_identDistrib ?_
-  convert (hd.comp hF).symm using 1 <;> ext ω k <;> rcases k with _ | c
-  all_goals first
-    | by_cases hc : c = a <;> simp [F, U, hc]
-    | simp [F, U]
+  convert (hd.comp hF).symm using 1 <;> ext ω k
+  · rcases k with _ | c
+    · simp [F, U]
+    · by_cases hc : c = a <;> simp [F, U, hc]
+  · rcases k with _ | c
+    · simp [F, U]
+    · by_cases hc : c = a <;> simp [F, U, hc]
 
 /-- **Independence outside each neighbourhood.** Each member of `signPair ξ` is independent of
 the members outside its pair. -/
@@ -251,7 +249,7 @@ theorem integral_signPair (hξ : iIndepFun ξ P)
   obtain ⟨a, _ | _⟩ := i
   · simpa using (hlaw (some a)).integral_rademacherMeasure
   · have hind : IndepFun (ξ none) (ξ (some a)) P :=
-      (indepFun_none_some hξ fun k ↦ (hlaw k).aemeasurable).comp measurable_id
+      (hξ.indepFun_none_some fun k ↦ (hlaw k).aemeasurable).comp measurable_id
         (measurable_pi_apply a)
     simp only [signPair_true]
     rw [hind.integral_fun_mul_eq_mul_integral (hlaw none).aemeasurable.aestronglyMeasurable
@@ -265,13 +263,6 @@ theorem memLp_signPair (hlaw : ∀ k, HasLaw (ξ k) rademacherMeasure P) (i : κ
   exact .of_bound (aemeasurable_signPair (fun k ↦ (hlaw k).aemeasurable) i).aestronglyMeasurable
     1 ((ae_abs_signPair hlaw i).mono fun ω h ↦ by rw [Real.norm_eq_abs, h])
 
-/-- The sign `ζ` is independent of the sum `T = ∑ₐ ε a`. -/
-private theorem indepFun_none_sum [Fintype κ] (hξ : iIndepFun ξ P)
-    (hm : ∀ k, AEMeasurable (ξ k) P) :
-    IndepFun (ξ none) (fun ω ↦ ∑ a, ξ (some a) ω) P :=
-  (indepFun_none_some hξ hm).comp (φ := id) (ψ := fun z : κ → ℝ ↦ ∑ c, z c) measurable_id
-    (by fun_prop)
-
 /-- The sum `T = ∑ₐ ε a` of the independent signs is centred, with `E T² = m`. -/
 private theorem integral_sum_some [Fintype κ] (hξ : iIndepFun ξ P)
     (hlaw : ∀ k, HasLaw (ξ k) rademacherMeasure P) :
@@ -283,12 +274,9 @@ private theorem integral_sum_some [Fintype κ] (hξ : iIndepFun ξ P)
       ((hlaw (some a)).memLp_rademacherMeasure 1).integrable le_rfl]
     exact Finset.sum_eq_zero fun a _ ↦ (hlaw (some a)).integral_rademacherMeasure
   refine ⟨hmean, ?_⟩
-  have hε : iIndepFun (fun c ω ↦ ξ (some c) ω) P := hξ.precomp (Option.some_injective κ)
-  have hsum : (fun ω ↦ ∑ a, ξ (some a) ω) = ∑ a, ξ (some a) := by ext; simp
-  rw [← variance_of_integral_eq_zero (by fun_prop) hmean, hsum,
-    IndepFun.variance_sum (fun a _ ↦ (hlaw (some a)).memLp_rademacherMeasure 2)
-      fun a _ c _ hac ↦ hε.indepFun hac]
-  simp [fun a ↦ (hlaw (some a)).variance_rademacherMeasure]
+  simpa using integral_norm_sum_smul_sq_eq_sum_norm_sq (s := Finset.univ)
+    (fun a _ c _ hac ↦ hξ.indepFun ((Option.some_injective κ).ne hac)) (fun a _ ↦ hlaw (some a))
+    (fun _ ↦ (1 : ℝ))
 
 /-- **The variance.** `Var(∑ Xᵢ) = 2m`: the sum `(1 + ζ) T` with `T = ∑ₐ ε a` is centred, and
 `E (1 + ζ)² = 2`, `E T² = m`. -/
@@ -297,7 +285,10 @@ theorem variance_sum_signPair [Fintype κ] (hξ : iIndepFun ξ P)
     variance (fun ω ↦ ∑ i, signPair ξ i ω) P = √(2 * Fintype.card κ) ^ 2 := by
   have hm (k : Option κ) : AEMeasurable (ξ k) P := (hlaw k).aemeasurable
   obtain ⟨hT, hT2⟩ := integral_sum_some hξ hlaw
-  have hZT := indepFun_none_sum hξ hm
+  -- the sign `ζ` is independent of the sum `T = ∑ₐ ε a`
+  have hZT : IndepFun (ξ none) (fun ω ↦ ∑ a, ξ (some a) ω) P :=
+    (hξ.indepFun_none_some hm).comp (φ := id) (ψ := fun z : κ → ℝ ↦ ∑ c, z c) measurable_id
+      (by fun_prop)
   have hSm : AEMeasurable (fun ω ↦ ∑ i, signPair ξ i ω) P :=
     Finset.aemeasurable_fun_sum _ fun i _ ↦ aemeasurable_signPair hm i
   have hmean : ∫ ω, ∑ i, signPair ξ i ω ∂P = 0 := by
@@ -320,7 +311,10 @@ private theorem integral_abs_sum_signPair_le [Fintype κ] (hξ : iIndepFun ξ P)
   have := (hlaw none).isProbabilityMeasure
   have hm (k : Option κ) : AEMeasurable (ξ k) P := (hlaw k).aemeasurable
   obtain ⟨hT, hT2⟩ := integral_sum_some hξ hlaw
-  have hZT := indepFun_none_sum hξ hm
+  -- the sign `ζ` is independent of the sum `T = ∑ₐ ε a`
+  have hZT : IndepFun (ξ none) (fun ω ↦ ∑ a, ξ (some a) ω) P :=
+    (hξ.indepFun_none_some hm).comp (φ := id) (ψ := fun z : κ → ℝ ↦ ∑ c, z c) measurable_id
+      (by fun_prop)
   have hTL : MemLp (fun ω ↦ ∑ a, ξ (some a) ω) 2 P :=
     memLp_finsetSum _ fun a _ ↦ (hlaw (some a)).memLp_rademacherMeasure 2
   have hTvar : variance (fun ω ↦ ∑ a, ξ (some a) ω) P = Fintype.card κ := by
@@ -359,9 +353,9 @@ theorem ofReal_sub_le_wassersteinEDist_signPair [Nonempty κ] (hξ : iIndepFun �
   have hSint : Integrable (fun ω ↦ ∑ i, signPair ξ i ω) P :=
     integrable_finsetSum _ fun i _ ↦ (memLp_signPair hlaw i).integrable (by norm_num)
   -- weak duality with the `1`-Lipschitz function `-|x|`
-  have hlip : LipschitzWith 1 (fun x : ℝ ↦ -|x|) := LipschitzWith.of_dist_le_mul fun x y ↦ by
-    rw [Real.dist_eq, Real.dist_eq, NNReal.coe_one, one_mul, neg_sub_neg]
-    exact (abs_abs_sub_abs_le_abs_sub y x).trans_eq (abs_sub_comm y x)
+  have hlip : LipschitzWith 1 (fun x : ℝ ↦ -|x|) := by
+    simp_rw [← Real.norm_eq_abs]
+    exact lipschitzWith_one_norm.neg
   have hint : Integrable (fun x : ℝ ↦ -|x|) (P.map fun ω ↦ (∑ i, signPair ξ i ω) / s) :=
     (integrable_map_measure (by fun_prop) hW).2 ((hSint.div_const s).abs.neg)
   have hd := ofReal_integral_sub_integral_le_wassersteinEDist_one hlip hint
@@ -379,8 +373,10 @@ theorem ofReal_sub_le_wassersteinEDist_signPair [Nonempty κ] (hξ : iIndepFun �
 
 /-- **The dependency-graph bound fails.** For `m ≥ 6542` pairs, that is `2m ≥ 13084` members,
 the conclusion of `TauCeti.Probability.wassersteinEDist_le_of_isDependencyGraph` with `D = 2` and
-`s = √(2m)` is false: its right side `(4 + 8 √(2/π)) / s` is below `√(2/π) - 1/√2`. All its other
-hypotheses hold, with each member independent of the members outside its pair. -/
+`s = √(2m)` is false: its right side `(4 + 8 √(2/π)) / s` is below `√(2/π) - 1/√2`. Every
+hypothesis of that bound except `IsDependencyGraph` holds (`memLp_signPair`, `integral_signPair`,
+`variance_sum_signPair`, `card_pairNeighbourhood`); in its place, each member is independent of
+the members outside its pair (`indepFun_signPair_compl`). -/
 theorem not_wassersteinEDist_le_signPair (hξ : iIndepFun ξ P)
     (hlaw : ∀ k, HasLaw (ξ k) rademacherMeasure P) (hcard : 6542 ≤ Fintype.card κ) :
     ¬ wassersteinEDist 1 (P.map fun ω ↦ (∑ i, signPair ξ i ω) / √(2 * Fintype.card κ))
@@ -406,13 +402,12 @@ theorem not_wassersteinEDist_le_signPair (hξ : iIndepFun ξ P)
       fun ω h ↦ by rw [← Even.pow_abs ⟨2, rfl⟩, h, one_pow])]
     simp [hm_def, mul_comm]
   -- the right side is `(4 + 8 √(2/π)) / s`
-  have h32 : (2 : ℝ) ^ (3 / 2 : ℝ) = 2 * √2 := by
-    rw [show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num, rpow_add two_pos, rpow_one, sqrt_eq_rpow]
+  -- after writing `√(2m) = s`, `2m = s²` and `2 ^ (3/2) = 2 √2`, this is an identity of fractions
   have hrhs : (2 : ℝ) ^ 2 / s ^ 3 * (2 * m) + 4 * (2 : ℝ) ^ (3 / 2 : ℝ) / (√π * s ^ 2) *
       √(2 * m) = (4 + 8 * √(2 / π)) / s := by
-    rw [h32, ← hs_def, pow_succ, hs2, sqrt_div zero_le_two]
+    rw [rpow_three_div_two_eq_mul_sqrt, ← hs_def, ← hs2, sqrt_div zero_le_two]
     field_simp
-    linear_combination (4 * √2 * s ^ 2 - 4 * m * √π) * hs2
+    ring
   -- numerics: `s ≥ √13084 > 114.3853`, `√(2/π) ∈ (0.797884, 0.797885)`, `√2 > 1.41421356`
   have hs' : 114.3853 < s := lt_sqrt_of_sq_lt (by nlinarith)
   have ht := sqrt_two_div_pi_gt_d6
@@ -438,4 +433,4 @@ example [Fintype κ] : iIndepFun (fun (k : Option κ) (ω : Option κ → ℝ) �
   ⟨iIndepFun_pi fun _ ↦ aemeasurable_id,
     fun k ↦ (measurePreserving_eval (fun _ : Option κ ↦ rademacherMeasure) k).hasLaw⟩
 
-end TauCeti.Examples.DependencyGraph
+end TauCeti.Examples.SteinDependencyGraph
