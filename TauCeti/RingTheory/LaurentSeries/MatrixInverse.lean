@@ -8,7 +8,9 @@ module
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.Data.Subtype
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.LinearAlgebra.Matrix.Valuation.Dominant
 import TauCeti.RingTheory.LaurentSeries.Multiplication
 
 /-!
@@ -36,30 +38,26 @@ variable {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι]
 
 /-- A matrix congruent to the identity modulo positive powers reflects every
 lower order bound on a row vector. -/
-theorem le_orderTop_of_vecMul_sub_one {K : Type*} [Ring K] (A : Matrix ι ι K⸨X⸩)
+theorem le_orderTop_of_vecMul_sub_one (A : Matrix ι ι K⸨X⸩)
     (h : ∀ i j, (1 : WithTop ℤ) ≤ ((A - 1) i j).orderTop)
     (v : ι → K⸨X⸩) (c : ℤ)
     (hv : ∀ i, (c : WithTop ℤ) ≤ ((v ᵥ* A) i).orderTop) :
     ∀ i, (c : WithTop ℤ) ≤ (v i).orderTop := by
-  intro j
-  by_contra! hj
-  obtain ⟨i, _, hi⟩ := Finset.exists_min_image Finset.univ
-    (fun l ↦ (v l).orderTop) ⟨j, Finset.mem_univ _⟩
-  have hc := (hi j (Finset.mem_univ _)).trans_lt hj
-  have hn := orderTop_ne_top.mp (ne_top_of_lt hc)
-  have he : ((v i).order : WithTop ℤ) = (v i).orderTop := order_eq_orderTop_of_ne_zero hn
-  have hz : ((v ᵥ* (A - 1)) i).coeff (v i).order = 0 := by
-    rw [Matrix.vecMul, dotProduct, coeff_sum]
-    apply Finset.sum_eq_zero
-    intro l hl
-    apply coeff_eq_zero_of_lt_orderTop
-    refine lt_of_lt_of_le ?_ orderTop_add_le_mul
-    exact lt_of_lt_of_le (WithTop.coe_lt_coe.mpr (by omega : (v i).order < (v i).order + 1))
-      (by rw [WithTop.coe_add, WithTop.coe_one]
-          exact add_le_add (he.le.trans (hi l hl)) (h l i))
-  rw [Matrix.vecMul_sub, Matrix.vecMul_one, Pi.sub_apply, coeff_sub, sub_eq_zero,
-    coeff_eq_zero_of_lt_orderTop ((he.trans_lt hc).trans_le (hv i))] at hz
-  exact hn (coeff_order_eq_zero.mp hz.symm)
+  have bound (f : K⸨X⸩) (d : ℤ) :
+      (d : WithTop ℤ) ≤ f.orderTop ↔ Valued.v f ≤ WithZero.exp (-d) := by
+    rw [le_orderTop_iff_forall, _root_.LaurentSeries.valuation_le_iff_coeff_lt_eq_zero]
+    simp only [WithTop.coe_lt_coe]
+  have hu (i j : ι) : Valued.v ((A - 1)ᵀ i j) < Valued.v (1 : K⸨X⸩) := by
+    rw [map_one, Matrix.transpose_apply]
+    exact ((bound _ 1).mp (h j i)).trans_lt (by simp)
+  have hb (i : ι) :
+      Valued.v (1 * v i + ((A - 1)ᵀ *ᵥ v) i) ≤ WithZero.exp (-c) := by
+    rw [one_mul, Matrix.mulVec_transpose, Matrix.vecMul_sub, Matrix.vecMul_one,
+      Pi.sub_apply, add_sub_cancel]
+    exact (bound _ c).mp (hv i)
+  intro i
+  exact (bound _ c).mpr (by
+    simpa only [one_mul] using Valued.v.map_mul_le_of_map_mul_add_mulVec_le hu hb i)
 
 /-- A single approximate right inverse with lower bound `c` detects an exact one
 with the same bound, over any field. -/
@@ -92,21 +90,13 @@ theorem exists_inverse_iff_exists_approxInverse (G : Matrix ι ι K⸨X⸩) (c :
   rw [← mul_assoc, u.inv_val, one_mul]
   exact ht i j
 
-/-- Read a finite coefficient vector as zero outside its specified interval. -/
-def extendCoeff {R : Type*} [Zero R] {s : Finset ℤ} (f : s → R) (k : ℤ) : R :=
-  if h : k ∈ s then f ⟨k, h⟩ else 0
-
-@[simp]
-theorem extendCoeff_coe {R : Type*} [Zero R] {s : Finset ℤ} (f : s → R) (k : s) :
-    extendCoeff f k.val = f k := by
-  rw [extendCoeff, dite_eq_left k.property]
-
 /-- Finite linear equations for a right inverse with prescribed pole bound.
 The output includes degree zero even if `b + c` is positive. -/
 def IsInverseJet {R : Type*} [NonAssocSemiring R] (b c : ℤ) (F : Matrix ι ι (Finset.Icc b (-c) → R))
     (X : Matrix ι ι (Finset.Icc c (-b) → R)) : Prop :=
   ∀ i j, ∀ k ∈ Finset.Icc (min 0 (b + c)) 0,
-    (∑ l, ∑ r ∈ Finset.Icc b (k - c), extendCoeff (F i l) r * extendCoeff (X l j) (k - r)) =
+    (∑ l, ∑ r ∈ Finset.Icc b (k - c),
+      Function.extend Subtype.val (F i l) 0 r * Function.extend Subtype.val (X l j) 0 (k - r)) =
       ((1 : Matrix ι ι R⸨X⸩) i j).coeff k
 
 /-- The coefficients relevant to an inverse with lower bound `c`. -/
@@ -130,15 +120,15 @@ theorem isInverseJet_iff {K : Type*} [Ring K] {b c : ℤ} {G T : Matrix ι ι K�
   have he (i j : ι) (k : ℤ) (hk : k ≤ 0) :
       ((G * T) i j).coeff k =
         ∑ l, ∑ r ∈ Finset.Icc b (k - c),
-          extendCoeff (inverseJetCoeffs b c G i l) r *
-            extendCoeff (inverseJetCoeffs c b T l j) (k - r) := by
+          Function.extend Subtype.val (inverseJetCoeffs b c G i l) 0 r *
+            Function.extend Subtype.val (inverseJetCoeffs c b T l j) 0 (k - r) := by
     rw [Matrix.mul_apply, coeff_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [_root_.LaurentSeries.coeff_mul_eq_sum (hg i l) (ht l j)]
     refine Finset.sum_congr rfl fun r hr ↦ ?_
     obtain ⟨hl, hu⟩ := Finset.mem_Icc.mp hr
-    rw [extendCoeff, dite_eq_left (Finset.mem_Icc.mpr ⟨hl, by omega⟩),
-      extendCoeff, dite_eq_left (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)]
+    rw [Function.extend_val_apply (Finset.mem_Icc.mpr ⟨hl, by omega⟩),
+      Function.extend_val_apply (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)]
     rfl
   constructor
   · intro h i j
@@ -169,19 +159,19 @@ theorem exists_inverse_iff_exists_isInverseJet {b : ℤ} (c : ℤ) {G : Matrix �
   · rintro ⟨T, ht, he⟩
     exact ⟨_, (isInverseJet_iff hg ht).mpr he⟩
   rintro ⟨X, hx⟩
-  let T := X.map fun f ↦ ofSuppBddBelow (extendCoeff f)
-    ⟨c, fun k hk ↦ le_of_not_gt fun h ↦ hk (dite_eq_right (fun h' ↦
+  let T := X.map fun f ↦ ofSuppBddBelow (Function.extend Subtype.val f 0)
+    ⟨c, fun k hk ↦ le_of_not_gt fun h ↦ hk (Function.extend_val_apply' (fun h' ↦
       h.not_ge (Finset.mem_Icc.mp h').1))⟩
   have ht (i j : ι) : (c : WithTop ℤ) ≤ (T i j).orderTop := by
     rw [le_orderTop_iff_forall]
     intro k hk
-    change extendCoeff (X i j) k = 0
-    unfold extendCoeff
-    exact dite_eq_right (fun h ↦ (WithTop.coe_lt_coe.mp hk).not_ge (Finset.mem_Icc.mp h).1)
+    change Function.extend Subtype.val (X i j) 0 k = 0
+    exact Function.extend_val_apply'
+      (fun h ↦ (WithTop.coe_lt_coe.mp hk).not_ge (Finset.mem_Icc.mp h).1)
   have he : inverseJetCoeffs c b T = X := by
     ext i j k
-    change extendCoeff (X i j) k.val = X i j k
-    exact extendCoeff_coe _ _
+    change Function.extend Subtype.val (X i j) 0 k.val = X i j k
+    exact Subtype.val_injective.extend_apply _ _ _
   exact ⟨T, ht, (isInverseJet_iff hg ht).mp (by rwa [he])⟩
 
 /-- Finite criterion for invertibility with an entrywise order bound on the inverse. -/
