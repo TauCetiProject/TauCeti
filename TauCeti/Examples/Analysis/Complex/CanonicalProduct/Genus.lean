@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.CanonicalProduct.Genus
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Examples: the genus of a family of zeros
@@ -98,7 +99,7 @@ example : canonicalProductGenus (fun n : ℕ ↦ (2 : ℂ) ^ n) = 0 := by
 /-- The variable genera `p n = n` are admissible for the zeros `2 ^ n`, as for every sequence of
 zeros tending to infinity. -/
 example (R : ℝ) : Summable fun n : ℕ ↦ (R / ‖(2 : ℂ) ^ n‖) ^ (n + 1) := by
-  refine summable_div_norm_pow_succ_of_tendsto ?_ R
+  refine Tendsto.summable_div_pow_succ ?_ R
   simpa using tendsto_pow_atTop_atTop_of_one_lt (r := (2 : ℝ)) one_lt_two
 
 /-- With ratio at most `1 / 2`, the tail bound `2 ^ -(n + 1)` of the variable genera sums from

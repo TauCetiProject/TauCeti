@@ -32,7 +32,7 @@ have genus one, although the paired genus-zero factors `(1 - z / n) * (1 + z / n
 a convergent product.
 
 Without a constant genus, the escape of the zeros to infinity alone makes the variable genera
-`p n = n` admissible for a sequence (`Complex.summable_div_norm_pow_succ_of_tendsto`).
+`p n = n` admissible for a sequence: apply `Filter.Tendsto.summable_div_pow_succ` to `‖a n‖`.
 
 ## Main results
 
@@ -43,8 +43,6 @@ Without a constant genus, the escape of the zeros to infinity alone makes the va
 * `Complex.summable_norm_pow_inv_iff_summableLocallyUniformly`,
   `Complex.canonicalProductGenus_le_iff_summableLocallyUniformly`: equivalence with absolute
   locally uniform convergence of the primary-factor deviations.
-* `Complex.summable_div_norm_pow_succ_of_tendsto`: the variable genera `p n = n` are admissible
-  for every sequence tending to infinity.
 
 ## References
 
@@ -213,22 +211,5 @@ theorem canonicalProductGenus_le_iff_summableLocallyUniformly :
     canonicalProductGenus a ≤ p ↔
       SummableLocallyUniformly fun i z ↦ ‖weierstrassFactor p (z / a i) - 1‖ := by
   rw [canonicalProductGenus_le_iff, summable_norm_pow_inv_iff_summableLocallyUniformly]
-
-/-! ### Variable genera -/
-
-/-- For a sequence of zeros tending to infinity, the genera `p n = n` are admissible:
-`∑ n, (R / ‖a n‖) ^ (n + 1)` converges for every real `R`. -/
-theorem summable_div_norm_pow_succ_of_tendsto {a : ℕ → ℂ}
-    (ha : Tendsto (fun n ↦ ‖a n‖) atTop atTop) (R : ℝ) :
-    Summable fun n ↦ (R / ‖a n‖) ^ (n + 1) := by
-  -- Eventually `|R| / ‖a n‖ ≤ 1 / 2`, so the terms are eventually at most `2 ^ -(n + 1)`.
-  refine .of_norm_bounded_eventually
-    ((summable_nat_add_iff 1).mpr summable_geometric_two) ?_
-  filter_upwards [Nat.cofinite_eq_atTop ▸ ha.eventually_gt_atTop (2 * |R|)] with n hn
-  have hpos : 0 < ‖a n‖ := lt_of_le_of_lt (by positivity) hn
-  rw [norm_pow, Real.norm_eq_abs, abs_div, abs_norm]
-  refine pow_le_pow_left₀ (by positivity) ?_ _
-  rw [div_le_iff₀ hpos]
-  linarith
 
 end Complex
