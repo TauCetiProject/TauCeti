@@ -236,13 +236,11 @@ theorem residueDegree_SpecMap_algebraMap (K L : Type u) [Field K] [Field L] [Alg
       (Spec.map (CommRingCat.ofHom (algebraMap K L))).appTop).hom)
   rw [residueDegree_eq_finrank]
   -- `κ(x) ≅ L` through `Γ(Spec L) ≅ L`, compatibly with `K` by naturality of `Γ(Spec -) ≅ -`.
-  refine Algebra.finrank_eq_of_equiv_equiv (RingEquiv.refl K)
-    (Spec.residueFieldIsoOfField x).commRingCatIsoToRingEquiv ?_
-  rw [RingEquiv.toRingHom_eq_coe, RingEquiv.toRingHom_refl, RingHom.comp_id,
-    RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom,
-    Algebra.compHom_algebraMap_eq, Algebra.algebraMap_self, RingHom.id_comp,
-    ← CommRingCat.hom_comp, ← CommRingCat.hom_comp]
-  simp [Spec.residueFieldIsoOfField]
+  refine (Algebra.finrank_eq_of_equiv_equiv (RingEquiv.refl K)
+    (Spec.residueFieldIsoOfField x).symm.commRingCatIsoToRingEquiv ?_).symm
+  ext c
+  simp [RingHom.algebraMap_toAlgebra, Iso.commRingCatIsoToRingEquiv,
+    Spec.residueFieldIsoOfField_inv, ← Scheme.ΓSpecIso_inv_naturality]
 
 /-- The natural-number truncation of the length of `κ(x)` over `𝒪_{Y,y}` is the residue
 degree `[κ(x) : κ(y)]` (both truncations are `0` when the extension is infinite). -/

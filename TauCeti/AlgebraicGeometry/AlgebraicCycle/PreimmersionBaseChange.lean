@@ -39,9 +39,9 @@ defined.
   multiplicity at a generic point of a reduced fibre is one, by base change to the fibre.
 * `AlgebraicGeometry.AlgebraicCycle.pullback_single_of_isFiberGenericPoint`: hence the pullback of
   the cycle `[y]` is `[v]`, for `v` the generic point of an integral fibre over `y`.
-* `AlgebraicGeometry.AlgebraicCycle.pullback_single_of_isIntegral`: in particular, for an integral
-  scheme `X` over a field `K`, the pullback of the point cycle `[pt]` of `Spec K` is the
-  fundamental cycle `[X]`.
+* `AlgebraicGeometry.AlgebraicCycle.pullback_single_eq_single_genericPoint`: in particular, for
+  an integral scheme `X` over a field `K`, the pullback of the point cycle `[pt]` of `Spec K` is
+  the fundamental cycle `[X]`.
 -/
 
 public section
@@ -153,7 +153,7 @@ theorem pullback_single_of_isFiberGenericPoint {R : Type*} [Semiring R] {E X : S
 /-- **The pullback of the point cycle is the fundamental cycle.** For an integral scheme `X` over a
 field `K`, the pullback of `c [y]`, for the point `y` of `Spec K`, is `c [X]`, where `[X]` is the
 cycle of the generic point of `X`. -/
-theorem pullback_single_of_isIntegral {R : Type*} [Semiring R] {K : Type u} [Field K]
+theorem pullback_single_eq_single_genericPoint {R : Type*} [Semiring R] {K : Type u} [Field K]
     {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X] [DecidableEq X]
     [DecidableEq (Spec (.of K))] (p : X ⟶ Spec (.of K)) (y : Spec (.of K)) (c : R) :
     pullback p (Function.locallyFinsuppWithin.single y c) =

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.OverField
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
+import TauCeti.AlgebraicGeometry.Chow.PointCycle
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
@@ -70,26 +71,21 @@ noncomputable abbrev lineExtension : Spec (.of k'[X]) ⟶ Spec (.of k[X]) :=
   Spec.map (CommRingCat.ofHom (mapRingHom (algebraMap k k')))
 
 /-! All four schemes are `k`-schemes through Mathlib's `specOverSpec`, and so are the four
-morphisms of the square. -/
+morphisms of the square, by Mathlib's instance for `Spec.map` of a `k`-algebra map. -/
 
 local instance isOver_line : (line k).IsOver (Spec (.of k)) :=
-  ⟨by rw [specOverSpec_over, specOverSpec_over, Algebra.algebraMap_self, CommRingCat.ofHom_id,
-    Spec.map_id, Category.comp_id]⟩
+  inferInstanceAs ((Spec.map (CommRingCat.ofHom (Algebra.ofId k k[X]).toRingHom)).IsOver _)
 
 local instance isOver_line_extension : (line k').IsOver (Spec (.of k)) :=
-  ⟨by rw [specOverSpec_over, specOverSpec_over, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-    ← IsScalarTower.algebraMap_eq]⟩
+  inferInstanceAs
+    ((Spec.map (CommRingCat.ofHom (IsScalarTower.toAlgHom k k' k'[X]).toRingHom)).IsOver _)
 
 local instance isOver_extension : (extension k k').IsOver (Spec (.of k)) :=
-  ⟨by rw [specOverSpec_over, specOverSpec_over, Algebra.algebraMap_self, CommRingCat.ofHom_id,
-    Spec.map_id, Category.comp_id]⟩
+  inferInstanceAs ((Spec.map (CommRingCat.ofHom (Algebra.ofId k k').toRingHom)).IsOver _)
 
 local instance isOver_lineExtension : (lineExtension k k').IsOver (Spec (.of k)) :=
-  ⟨by
-    rw [specOverSpec_over, specOverSpec_over, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-    congr 2
-    ext c
-    simp⟩
+  inferInstanceAs
+    ((Spec.map (CommRingCat.ofHom (mapAlgHom (Algebra.ofId k k')).toRingHom)).IsOver _)
 
 local instance surjective_extension : Surjective (extension k k') :=
   ⟨fun _ ↦ ⟨IsLocalRing.closedPoint k', Subsingleton.elim _ _⟩⟩
@@ -147,9 +143,8 @@ theorem coe_cyclesPullback_cyclesMap_pointCycle :
       AlgebraicCycle (Spec (.of k[X])) ℤ) =
       Function.locallyFinsuppWithin.single (genericPoint (Spec (.of k[X])))
         (Module.finrank k k' : ℤ) := by
-  rw [coe_cyclesPullback, coe_cyclesMap, coe_pointCycle, AlgebraicCycle.map_height_single k,
-    Scheme.Hom.residueDegree_SpecMap_algebraMap, one_mul,
-    AlgebraicCycle.pullback_single_of_isIntegral]
+  rw [coe_cyclesPullback, cyclesMap_single, Scheme.Hom.residueDegree_SpecMap_algebraMap, one_mul,
+    AlgebraicCycle.pullback_single_eq_single_genericPoint]
 
 open scoped Classical in
 /-- **The other side of the base-change square**: `g'_* f'^* [pt] = [k' : k] [𝔸¹_k]`, for the base
@@ -161,7 +156,7 @@ theorem coe_cyclesMap_cyclesPullback_pointCycle :
       Function.locallyFinsuppWithin.single (genericPoint (Spec (.of k[X])))
         (Module.finrank k k' : ℤ) := by
   rw [coe_cyclesMap, coe_cyclesPullback, coe_pointCycle,
-    AlgebraicCycle.pullback_single_of_isIntegral, AlgebraicCycle.map_height_single k,
+    AlgebraicCycle.pullback_single_eq_single_genericPoint, AlgebraicCycle.map_height_single k,
     residueDegree_lineExtension_genericPoint, one_mul, Scheme.Hom.genericPoint_eq_of_isDominant]
 
 end TauCeti.AlgebraicGeometry.Chow.FlatPullbackBaseChangeExample
