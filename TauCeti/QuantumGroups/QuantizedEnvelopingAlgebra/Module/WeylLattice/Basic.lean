@@ -61,9 +61,9 @@ when there are no simple roots, `V_A(λ) = A v_λ` for every `K`
 a root of unity and `⟨μ, hᵢ⟩ = 0` for every `i`, a nonzero `U_A`-linear map `V_A(λ) → V_A(μ)` exists
 only for `λ = μ` (`eq_of_linearMap_weylLattice_ne_zero_of_coweight_eq_zero`).
 
-Freeness of `V_A(λ)` and its rank `dim V(λ)` in general finite type are not proved here: they need
-the upper bound on the fibre dimensions at every maximal ideal of `A`, for instance from global
-bases.
+Freeness of `V_A(λ)` in general finite type is not proved here: it needs the upper bound on the
+fibre dimensions at every maximal ideal of `A`, for instance from global bases. The ranks of the
+weight pieces are computed in `Module/WeylLattice/Rank.lean` (`finrank_weylLatticeGrading_piece`).
 
 ## References
 
