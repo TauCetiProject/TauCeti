@@ -128,6 +128,29 @@ public section
 open MeasureTheory Function Set
 open scoped ENNReal
 
+/-- An integrable nonnegative function majorizing one on a set bounds its real measure. -/
+theorem MeasureTheory.Integrable.measureReal_le_integral {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {s : Set α} {f : α → ℝ} (hf : Integrable f μ)
+    (h0 : ∀ᵐ x ∂μ, 0 ≤ f x) (h1 : ∀ x ∈ s, 1 ≤ f x) : μ.real s ≤ ∫ x, f x ∂μ :=
+  ENNReal.toReal_le_of_le_ofReal (integral_nonneg_of_ae h0) (hf.measure_le_integral h0 h1)
+
+/-- An almost-everywhere upper bound by an indicator bounds the integral by the real
+measure of the set. Only the set must have finite measure, and it need not be measurable. -/
+theorem MeasureTheory.integral_le_measureReal {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {s : Set α} {f : α → ℝ} (hs : μ s ≠ ∞)
+    (h : ∀ᵐ x ∂μ, f x ≤ s.indicator (1 : α → ℝ) x) : ∫ x, f x ∂μ ≤ μ.real s := by
+  let g (x : α) := min (f x) (s.indicator (1 : α → ℝ) x)
+  have heq : f =ᵐ[μ] g := h.mono fun _ hx ↦ (min_eq_left hx).symm
+  rw [integral_congr_ae heq]
+  apply (ENNReal.ofReal_le_iff_le_toReal hs).1
+  apply integral_le_measure
+  · intro x hx
+    simpa only [g, indicator_of_mem hx, Pi.one_apply] using
+      (min_le_right (f x) (s.indicator (1 : α → ℝ) x))
+  · intro x hx
+    simpa only [g, indicator_of_notMem hx] using
+      (min_le_right (f x) (s.indicator (1 : α → ℝ) x))
+
 namespace TauCeti
 
 /-- The parametric integral `s ↦ ∫ r, F s r` of a jointly continuous integrand which vanishes
