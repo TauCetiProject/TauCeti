@@ -9,7 +9,6 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Bore
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Functional
 import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
-import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IntegralForm
@@ -106,9 +105,7 @@ private theorem weightFunctional_simpleToralBinomial_mul
     (D.pairing μ (D.coroot i)) 0 (m := n)
     (by simpa using quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n)
   rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit, add_zero] at h
-  have hT : algebraMap ℤ[T;T⁻¹] K (T 1) = laurentParameterUnit K :=
-    (laurentParameter_def K).symm.trans (val_laurentParameterUnit K).symm
-  rw [Algebra.smul_def, integralToralValue_inr_inr, algebraMap_laurentEval_genericUnit_pow_eq _ hT,
+  rw [Algebra.smul_def, integralToralValue_inr_inr, algebraMap_laurentEval_T,
     simpleToralBinomial_def, toralBinomial_def, weightFunctional_laurentEval_mul_eq]
   refine congrArg (· * _) (Eq.trans ?_ h)
   congr 2
@@ -294,7 +291,7 @@ theorem specializedWeightFunctional_toralBinomial_mul (y : Y) (c : ℤ) (n : ℕ
 theorem specializedWeightFunctional_simpleToralBinomial_mul (i : ι) (n : ℕ)
     (u : IntegralFormBaseChange D k) :
     specializedWeightFunctional D μ k (specializedSimpleToralBinomial D k i n * u) =
-      algebraMap ℤ[T;T⁻¹] k (laurentEval (genericUnit ℤ ^ D.symmetrizer i)
+      algebraMap ℤ[T;T⁻¹] k (laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit)
         (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i)) n)) *
           specializedWeightFunctional D μ k u := by
   simpa only [specializedToral_inr_inr, specializedToralValue_inr_inr] using
@@ -388,7 +385,7 @@ theorem specializedNegativeBorelCharacter_toralBinomial (y : Y) (c : ℤ) (n : �
 theorem specializedNegativeBorelCharacter_simpleToralBinomial (i : ι) (n : ℕ) :
     specializedNegativeBorelCharacter D μ k ⟨specializedSimpleToralBinomial D k i n,
       specializedSimpleToralBinomial_mem_specializedNegativeBorel D k i n⟩ =
-        algebraMap ℤ[T;T⁻¹] k (laurentEval (genericUnit ℤ ^ D.symmetrizer i)
+        algebraMap ℤ[T;T⁻¹] k (laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit)
           (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i)) n)) := by
   simpa only [specializedToral_inr_inr, specializedToralValue_inr_inr] using
     specializedNegativeBorelCharacter_toral D μ k (.inr (.inr (i, n)))

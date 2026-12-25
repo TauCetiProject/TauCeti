@@ -377,6 +377,24 @@ theorem id_eq_diagBasis (X : TLCat R δ) :
     (𝟙 X : X ⟶ X) = diagBasis X X (PlanarMatching.nested X.as) :=
   hom_ext <| by simp
 
+/-- Composing a basis morphism with a transport of its top boundary transports the matching. -/
+@[simp]
+theorem diagBasis_comp_eqToHom (h : Y = Z)
+    (x : PlanarMatching (X.as + Y.as)) :
+    diagBasis X Y x ≫ eqToHom h =
+      diagBasis X Z (PlanarMatching.cast (congrArg (fun W : TLCat R δ => X.as + W.as) h) x) := by
+  subst h
+  simp
+
+/-- Composing a transport of the bottom boundary with a basis morphism transports the matching. -/
+@[simp]
+theorem eqToHom_comp_diagBasis (h : X = Y) (x : PlanarMatching (Y.as + Z.as)) :
+    eqToHom h ≫ diagBasis Y Z x =
+      diagBasis X Z
+        (PlanarMatching.cast (congrArg (fun W : TLCat R δ => W.as + Z.as) h.symm) x) := by
+  subst h
+  simp
+
 /-- Induction on morphisms of `TLCat R δ` along the diagram basis: a property of morphisms
 `X ⟶ Y` that holds on every basis morphism and is closed under `0`, addition and scalar
 multiplication holds for every morphism. -/

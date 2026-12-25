@@ -18,6 +18,8 @@ import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.LinearAlgebra.Submodule.Pi.Coordinate
 import TauCeti.Logic.Equiv.Set
 
+public import TauCeti.Data.Matrix.Basic
+
 /-!
 # Supports, splittings, determinants and coordinate separation for dependent products
 
@@ -937,7 +939,7 @@ indexed by `Σ i, κ i × μ i`, as an `R`-linear equivalence. -/
 public def piMatrixLinearEquiv :
     ((i : ι) → Matrix (κ i) (μ i) α) ≃ₗ[R] ((p : Σ i, κ i × μ i) → α) :=
   (LinearEquiv.piCongrRight fun i ↦
-      (Matrix.ofLinearEquiv R).symm.trans (LinearEquiv.curry R α (κ i) (μ i)).symm).trans
+      (TauCeti.curryMatrixLinearEquiv R (κ i) (μ i)).symm).trans
     (LinearEquiv.piCurry R fun (_ : ι) (_ : κ _ × μ _) ↦ α).symm
 
 @[simp]

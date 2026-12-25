@@ -7,8 +7,8 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
-
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
+import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # The specialized integral form
@@ -33,6 +33,7 @@ before they are specialized.
 * `specializedToral`: the family of all toral generators of `U_R`, indexed by `ToralIndex`.
 * `integralToralValue`, `specializedToralValue`: the values at the toral generators attached
   to a weight, in `A` and in `R`.
+* `specializedBaseChangeEquiv D R S`: the isomorphism `S ⊗_R U_R ≃ U_S` for an `R`-algebra `S`.
 
 ## Main results
 
@@ -388,7 +389,7 @@ omit [DecidableEq ι]
 noncomputable def integralToralValue (μ : X) : ToralIndex ι Y → ℤ[T;T⁻¹] :=
   Sum.elim (fun y => T (D.pairing μ y))
     (Sum.elim (fun p => signedLaurentQuantumBinomial (D.pairing μ p.1 + p.2.1) p.2.2)
-      fun p => laurentEval (genericUnit ℤ ^ D.symmetrizer p.1)
+      fun p => laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer p.1)).unit)
         (signedLaurentQuantumBinomial (D.pairing μ (D.coroot p.1)) p.2))
 
 @[simp] theorem integralToralValue_inl (μ : X) (y : Y) :
@@ -402,7 +403,7 @@ noncomputable def integralToralValue (μ : X) : ToralIndex ι Y → ℤ[T;T⁻¹
 
 @[simp] theorem integralToralValue_inr_inr (μ : X) (i : ι) (n : ℕ) :
     integralToralValue D μ (.inr (.inr (i, n))) =
-      laurentEval (genericUnit ℤ ^ D.symmetrizer i)
+      laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit)
         (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i)) n) :=
   (rfl)
 
@@ -426,7 +427,7 @@ theorem specializedToralValue_def (μ : X) (a : ToralIndex ι Y) :
 
 @[simp] theorem specializedToralValue_inr_inr (μ : X) (i : ι) (n : ℕ) :
     specializedToralValue D R μ (.inr (.inr (i, n))) =
-      algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ D.symmetrizer i)
+      algebraMap ℤ[T;T⁻¹] R (laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit)
         (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i)) n)) :=
   (rfl)
 
@@ -446,7 +447,10 @@ theorem specializedToralValue_eq_laurentEval (μ : X) {q : Rˣ}
   rcases a with y | ⟨y, c, n⟩ | ⟨i, n⟩
   · exact (algebraMap_eq_laurentEval _ hT _).trans (laurentEval_T _ _)
   · exact algebraMap_eq_laurentEval _ hT _
-  · exact algebraMap_laurentEval_genericUnit_pow_eq _ hT _ _
+  · refine (RingHom.map_laurentEval _ _ _).trans
+      (congrArg (fun u => laurentEval (R := ℤ) u _) (Units.ext ?_))
+    rw [Units.coe_map, Units.val_pow_eq_pow_val, ← hT]
+    simp [← map_pow]
 
 /-- The values at the toral generators attached to the weight `μ` over a field, in terms of the
 image `laurentParameter K` of `v`. -/
@@ -462,6 +466,75 @@ theorem specializedToralValue_eq (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
   simp only [Units.val_zpow_eq_zpow_val, val_laurentParameterUnit]
 
 end ToralValue
+
+/-! ### Change of the coefficient ring -/
+
+section Map
+
+variable (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra R S] [IsScalarTower ℤ[T;T⁻¹] R S]
+
+/-- The homomorphism `U_R → U_S`, `r ⊗ x ↦ r ⊗ x`, for an `R`-algebra `S`. -/
+noncomputable def specializedMap : IntegralFormBaseChange D R →ₐ[R] IntegralFormBaseChange D S :=
+  Algebra.TensorProduct.map (Algebra.ofId R S) (AlgHom.id ℤ[T;T⁻¹] _)
+
+variable {D R}
+
+@[simp]
+theorem specializedMap_tmul (r : R) (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
+    specializedMap D R S (r ⊗ₜ x) = algebraMap R S r ⊗ₜ x := by
+  simp [specializedMap, Algebra.ofId_apply]
+
+@[simp]
+theorem specializedMap_specializedK (y : Y) :
+    specializedMap D R S (specializedK D R y) = specializedK D S y := by
+  simp [specializedK_def]
+
+@[simp]
+theorem specializedMap_specializedToralBinomial (y : Y) (c : ℤ) (n : ℕ) :
+    specializedMap D R S (specializedToralBinomial D R y c n) =
+      specializedToralBinomial D S y c n := by
+  simp [specializedToralBinomial_def]
+
+@[simp]
+theorem specializedMap_specializedSimpleToralBinomial (i : ι) (n : ℕ) :
+    specializedMap D R S (specializedSimpleToralBinomial D R i n) =
+      specializedSimpleToralBinomial D S i n := by
+  simp [specializedSimpleToralBinomial_def]
+
+@[simp]
+theorem specializedMap_specializedDividedE (i : ι) (n : ℕ) :
+    specializedMap D R S (specializedDividedE D R i n) = specializedDividedE D S i n := by
+  simp [specializedDividedE_def]
+
+@[simp]
+theorem specializedMap_specializedDividedF (i : ι) (n : ℕ) :
+    specializedMap D R S (specializedDividedF D R i n) = specializedDividedF D S i n := by
+  simp [specializedDividedF_def]
+
+variable (D R) in
+/-- The specializations are compatible with extension of scalars: `S ⊗_R U_R ≃ U_S`,
+`s ⊗ u ↦ s u`, for an `R`-algebra `S`. -/
+noncomputable def specializedBaseChangeEquiv :
+    S ⊗[R] IntegralFormBaseChange D R ≃ₐ[S] IntegralFormBaseChange D S :=
+  TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv ℤ[T;T⁻¹] R
+    (integralForm D (FractionRing ℤ[T;T⁻¹])) S
+
+@[simp]
+theorem specializedBaseChangeEquiv_tmul (s : S) (u : IntegralFormBaseChange D R) :
+    specializedBaseChangeEquiv D R S (s ⊗ₜ u) = s • specializedMap D R S u := by
+  induction u using TensorProduct.inductionOn with
+  | tmul r x =>
+    rw [specializedMap_tmul, smul_tmul', smul_eq_mul, mul_comm, ← Algebra.smul_def]
+    exact TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv_tmul ..
+  | add u u' h h' => rw [tmul_add, map_add, h, h', map_add, smul_add]
+
+/-- The inverse of `S ⊗_R U_R ≃ U_S` sends the image of `u ∈ U_R` in `U_S` to `1 ⊗ u`. -/
+@[simp]
+theorem specializedBaseChangeEquiv_symm_specializedMap (u : IntegralFormBaseChange D R) :
+    (specializedBaseChangeEquiv D R S).symm (specializedMap D R S u) = 1 ⊗ₜ u := by
+  rw [AlgEquiv.symm_apply_eq, specializedBaseChangeEquiv_tmul, one_smul]
+
+end Map
 
 end QuantizedEnvelopingAlgebra
 
