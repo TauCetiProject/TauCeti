@@ -234,6 +234,13 @@ theorem hazewinkelIntegralFormalGroup_hazewinkelLift_comp_X
     hazewinkelIntegralFormalGroup p (hazewinkelLift p hunit F ∘ MvPolynomial.X) = F.val := by
   rw [← coe_hazewinkelLift_symm p hunit, Equiv.symm_apply_apply]
 
+/-- The base change of the universal `p`-typical law along the classifying map of `F` is `F`. -/
+theorem map_universalHazewinkelIntegralFormalGroup_hazewinkelLift
+    (F : {F : FormalGroup R // ∃ (_ : F.IsComm), F.IsPTypical p}) :
+    (universalHazewinkelIntegralFormalGroup p).map (hazewinkelLift p hunit F) = F.val := by
+  rw [map_universalHazewinkelIntegralFormalGroup,
+    hazewinkelIntegralFormalGroup_hazewinkelLift_comp_X]
+
 /-- Hazewinkel's law at `v` is classified by evaluation at `v`. -/
 @[simp]
 theorem hazewinkelLift_hazewinkelIntegralFormalGroup (v : ℕ+ → R) :

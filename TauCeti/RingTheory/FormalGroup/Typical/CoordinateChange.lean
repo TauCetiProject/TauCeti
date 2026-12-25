@@ -33,8 +33,8 @@ transport of the universal `p`-typical law along the universal coordinate `φ_t`
 (`TauCeti.map_typicalRightUnit`). The right unit is defined integrally: the transported law is
 `p`-typical over `VT` itself, and it is Hazewinkel's law because `VT` embeds in a `ℚ`-algebra.
 The **counit** `ε = TauCeti.typicalCounit` sends every `tᵢ` to `0` and is a retraction of both
-units. These are the units and counit of `(V, VT)`, which becomes a Hopf algebroid once its
-coproduct is added; its localisation at `p` is `(BP_*, BP_*BP)` in topology.
+units. These are the units and counit of Ravenel's Hopf algebroid `(V, VT)` (Theorem A2.1.27); its
+localisation at `p` is `(BP_*, BP_*BP)` in topology.
 
 Over a `ℚ`-algebra the right unit is computed on Hazewinkel's logarithm coefficients `ℓₙ`
 (`TauCeti.hazewinkelLogCoeff`) by `η_R(ℓₙ) = ∑_{0 ≤ i ≤ n} ℓᵢ t_(n - i) ^ (p ^ i)`
@@ -431,10 +431,7 @@ theorem typicalCoordinateChangeLift_symm_apply_fst
     (f : MvPolynomial ℕ+ (MvPolynomial ℕ+ ℤ) →+* R) :
     ((typicalCoordinateChangeLift p hunit).symm f).1 =
       (hazewinkelLift p hunit).symm (f.comp C) := by
-  simp only [typicalCoordinateChangeLift, Equiv.symm_trans, Equiv.prodCongr_symm,
-    Equiv.trans_apply, Equiv.prodCongr_apply, Equiv.sigmaEquivProd_symm_apply, Prod.map_fst,
-    Prod.map_snd, FormalCoordinate.strictLift_symm_apply_fst, Equiv.sigmaCongrRight_symm,
-    Equiv.sigmaCongrRight_apply]
+  simp [typicalCoordinateChangeLift, Equiv.sigmaCongrRight_symm]
 
 /-- The strict coordinate classified by `f : V[t₁, t₂, …] →+* R` is `φ_(f t)` for the law
 classified by `f ∘ η_L`. -/
@@ -465,19 +462,17 @@ theorem typicalCoordinateChangeLift_comp_typicalRightUnit
         ∃ (_ : (φ • F.val).IsComm), (φ • F.val).IsPTypical p}) :
     (typicalCoordinateChangeLift p hunit q).comp (typicalRightUnit p) =
       hazewinkelLift p hunit ⟨q.2.val • q.1.val, q.2.property.2⟩ := by
-  have hU (F : {F : FormalGroup R // ∃ (_ : F.IsComm), F.IsPTypical p}) :
-      (universalHazewinkelIntegralFormalGroup p).map (hazewinkelLift p hunit F) = F.val := by
-    rw [map_universalHazewinkelIntegralFormalGroup,
-      hazewinkelIntegralFormalGroup_hazewinkelLift_comp_X]
   have hF : (universalHazewinkelIntegralFormalGroup p).map
       ((typicalCoordinateChangeLift p hunit q).comp C) = q.1.val := by
-    rw [typicalCoordinateChangeLift_comp_C, hU]
+    rw [typicalCoordinateChangeLift_comp_C,
+      map_universalHazewinkelIntegralFormalGroup_hazewinkelLift]
   have ht : ⇑(typicalCoordinateChangeLift p hunit q) ∘ X =
       fun i : ℕ+ ↦ (q.2.val⁻¹.toCurve q.1.val).pTypicalCoeff hp.out.ne_zero i :=
     funext (typicalCoordinateChangeLift_X p hunit q)
   have := q.1.property.fst
   refine ringHom_ext_universalHazewinkelIntegralFormalGroup (p := p) ?_
-  rw [map_comp_typicalRightUnit, hU, pTypicalStrictCoordinate_congr _ hF, ht, hF,
+  rw [map_comp_typicalRightUnit, map_universalHazewinkelIntegralFormalGroup_hazewinkelLift,
+    pTypicalStrictCoordinate_congr _ hF, ht, hF,
     pTypicalStrictCoordinate_pTypicalCoeff _ q.1.property.snd hp.out hunit q.2.property.1
       q.2.property.2.snd]
 
