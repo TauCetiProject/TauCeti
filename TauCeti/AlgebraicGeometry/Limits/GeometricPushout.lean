@@ -118,10 +118,10 @@ theorem of_isos_over (h : IsGeometricPushout i j f g)
       (asIso b.base).symm (Iso.refl _) ?_ ?_ (by simp) (by simp)
     · simp only [Iso.symm_hom, asIso_inv]
       rw [IsIso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq]
-      exact congrArg (fun m : W' ⟶ X ↦ m.base) hi.symm
+      exact Scheme.Hom.base_comp_base_eq_base_comp_base hi.symm
     · simp only [Iso.symm_hom, asIso_inv]
       rw [IsIso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq]
-      exact congrArg (fun m : W' ⟶ Y ↦ m.base) hj.symm
+      exact Scheme.Hom.base_comp_base_eq_base_comp_base hj.symm
   isPullback_app U := by
     let A := asIso (a.app (f ⁻¹ᵁ U))
     let B := asIso (b.app (g ⁻¹ᵁ U))
