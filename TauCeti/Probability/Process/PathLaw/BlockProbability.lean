@@ -76,8 +76,9 @@ theorem ProbabilityTheory.IdentDistrib.blockProbability_eq {Ω' : Type*} [Measur
   simp only [Measure.blockProbability_def, measureReal_def,
     h.measure_preimage_eq (measurableSet_singleton _)]
 
-/-- Under the product of a σ-finite one-letter law, a finite set of words has mass
-equal to the sum of its product weights. -/
+/-- For an almost everywhere measurable label with a σ-finite law on an alphabet with measurable
+singletons, the product of `n` copies of the law gives a finite set of words mass equal to the
+sum of its product weights. -/
 theorem AEMeasurable.measureReal_pi_eq_sum_blockProbability [SigmaFinite (μ.map X₀)]
     (hX₀ : AEMeasurable X₀ μ) (s : Finset (Fin n → ι)) :
     (Measure.pi fun _ : Fin n ↦ μ.map X₀).real s =
@@ -86,8 +87,9 @@ theorem AEMeasurable.measureReal_pi_eq_sum_blockProbability [SigmaFinite (μ.map
   simp only [Measure.blockProbability_def, measureReal_def, Measure.pi_singleton,
     ENNReal.toReal_prod, Measure.map_apply_of_aemeasurable hX₀ (measurableSet_singleton _)]
 
-/-- If the first `n` letters are independent and each has the distribution of `X₀`, the
-probability of a finite set of blocks is the sum of the corresponding word probabilities.
+/-- On an alphabet with measurable singletons, if the first `n` letters are independent and each
+has the distribution of `X₀`, the probability of a finite set of blocks is the sum of the
+corresponding product weights.
 The reference label can live on another space, for instance when realizing its law on
 a product space. -/
 theorem ProbabilityTheory.iIndepFun.measureReal_preimage_blockLabel

@@ -7,10 +7,10 @@ module
 
 public import TauCeti.InformationTheory.LabelEntropy
 public import TauCeti.Probability.Process.PathLaw.BlockProbability
-import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.Probability.StrongLaw
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
+import TauCeti.MeasureTheory.Integral.Indicator
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Independence.IdenticallyDistributed
 
@@ -142,8 +142,9 @@ theorem _root_.ProbabilityTheory.IdentDistrib.typicalSet_eq {Ω' : Type*} [Measu
   ext x
   simp only [mem_typicalSet_iff, h.blockProbability_eq, h.labelEntropy_eq]
 
-/-- Under a measure of total mass at most one, an almost everywhere measurable label
-has at most `exp (n * (H + ε))` typical words at every length and real tolerance. -/
+/-- Under a measure of total mass at most one, an almost everywhere measurable label on a
+finite alphabet with measurable singletons has at most `exp (n * (H + ε))` typical words at
+every length and real tolerance. -/
 theorem _root_.AEMeasurable.card_typicalSet_le
     (hX₀ : AEMeasurable X₀ μ) (hμ : μ Set.univ ≤ 1) (ε : ℝ) (n : ℕ) :
     (#(typicalSet μ X₀ ε n) : ℝ) ≤ exp (n * (labelEntropy μ X₀ + ε)) := by
@@ -161,8 +162,9 @@ theorem _root_.AEMeasurable.card_typicalSet_le
   exact Finset.prod_le_one fun _ _ ↦ by
     rwa [Measure.map_apply_of_aemeasurable hX₀ MeasurableSet.univ, Set.preimage_univ]
 
-/-- For an almost everywhere measurable label under a zero or probability measure, at most
-`exp (n * (H + ε))` words are typical at length `n`, for every real `ε`. -/
+/-- For an almost everywhere measurable label on a finite alphabet with measurable singletons,
+under a zero or probability measure, at most `exp (n * (H + ε))` words are typical at length
+`n`, for every real `ε`. -/
 theorem card_typicalSet_le [IsZeroOrProbabilityMeasure μ]
     (hX₀ : AEMeasurable X₀ μ) (ε : ℝ) (n : ℕ) :
     (#(typicalSet μ X₀ ε n) : ℝ) ≤ exp (n * (labelEntropy μ X₀ + ε)) :=
@@ -192,27 +194,27 @@ theorem tendsto_measureReal_typicalSet [IsProbabilityMeasure μ] {X : ℕ → Ω
     rw [integral_comp_eq_sum_measureReal_preimage_singleton h₀ I]
     simp only [I, labelEntropy_def, negMulLog_def, smul_eq_mul, mul_neg, neg_mul]
   rw [hH] at hlln
-  -- Almost every path has typical prefixes at all sufficiently large lengths. The events are only
-  -- null measurable, so pass to measurable sets that agree with them almost everywhere.
-  have hlim := tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure atTop
-    MeasurableSet.univ (fun n ↦ measurableSet_toMeasurable μ (A n)) (by
-      filter_upwards [hlln, ae_all_iff.mpr hne,
-        ae_all_iff.mpr fun n ↦ (hm n).toMeasurable_ae_eq.mem_iff] with ω hω hpos hA
+  -- Almost every path has typical prefixes at all sufficiently large lengths.
+  have hlim := tendsto_measure_preimage_of_ae_eventually_eq (F := fun n ω ↦ ω ∈ A n)
+    (g := fun _ ↦ True) (fun n ↦ (hm n).mem) (by
+      filter_upwards [hlln, ae_all_iff.mpr hne] with ω hω hpos
       filter_upwards [eventually_gt_atTop 0, hω.eventually (Metric.ball_mem_nhds _ hε)]
         with n hn havg
       rw [Real.dist_eq, ← Fin.sum_univ_eq_sum_range (fun i ↦ I (X i ω)), smul_eq_mul] at havg
-      simp only [hA, A, Set.mem_preimage, mem_coe, Set.mem_univ, iff_true,
+      simp only [A, Set.mem_preimage, mem_coe, eq_iff_iff, iff_true,
         mem_typicalSet_iff_pos_and_abs_le hn, Measure.blockProbability_pos_iff, blockLabel_apply]
       refine ⟨fun i ↦ hpos i, ?_⟩
       simp only [Measure.blockProbability_def, blockLabel_apply]
       rw [log_prod (fun (i : Fin n) _ ↦ hpos i), div_eq_inv_mul]
-      simpa only [I, sum_neg_distrib] using havg.le)
-  simp only [measure_toMeasurable, measure_univ] at hlim
+      simpa only [I, sum_neg_distrib] using havg.le) (measurableSet_singleton True)
+  simp only [Set.preimage_singleton_true, Set.ofPred_mem_eq, Set.ofPred_true, measure_univ] at hlim
   simpa only [Function.comp_def, ← measureReal_def, A, ENNReal.toReal_one] using
     (ENNReal.tendsto_toReal ENNReal.one_ne_top).comp hlim
 
-/-- The typical words carry asymptotically all of the product mass of a finite
-probability law, for every positive tolerance. -/
+/-- The typical words carry asymptotically all of the product mass: for an almost everywhere
+measurable label on a finite alphabet with measurable singletons, under a probability measure,
+the sum of the product weights of the typical words of length `n` tends to one for every
+positive tolerance. -/
 theorem _root_.AEMeasurable.tendsto_sum_blockProbability_typicalSet [IsProbabilityMeasure μ]
     (hX₀ : AEMeasurable X₀ μ) (hε : 0 < ε) :
     Tendsto (fun n ↦ ∑ x ∈ typicalSet μ X₀ ε n, μ.blockProbability X₀ x) atTop (𝓝 1) := by
@@ -226,7 +228,8 @@ theorem _root_.AEMeasurable.tendsto_sum_blockProbability_typicalSet [IsProbabili
     fun n ↦ iIndepFun.measureReal_preimage_blockLabel (X := X) (n := n)
     (hiid.iIndepFun.precomp Fin.val_injective) (fun i ↦ hid i.val)] using h
 
-/-- For a finite alphabet and positive tolerance, the number of typical words is
+/-- For an almost everywhere measurable label on a finite alphabet with measurable singletons,
+under a probability measure, and any positive tolerance, the number of typical words is
 eventually at least `(1 - δ) * exp (n * (H - ε))`. The law of a single label suffices,
 and the bound holds for every fixed real `δ`. -/
 theorem eventually_card_typicalSet_ge [IsProbabilityMeasure μ]
