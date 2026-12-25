@@ -275,15 +275,7 @@ theorem existsUnique_extend_iff_strictHenselization {H H' : FiniteTypeCommHopfAl
       ∀ g ∈ 𝒢.pointsIn (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L).range,
         BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom φ) g ∈
           𝒢'.pointsIn (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L).range := by
-  have : IsLocalHom (algebraMap O Ω) := by
-    rw [IsScalarTower.algebraMap_eq O (ResidueField O) Ω]
-    infer_instance
   have : FaithfulSMul O L := .trans O K L
-  have hinj : Function.Injective
-      (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L) := by
-    simpa only [IsScalarTower.coe_toAlgHom'] using StrictHenselization.algebraMap_injective O Ω L
-  have := AlgHom.isStrictlyHenselianLocalRing_range _ hinj
-  have := AlgHom.isLocalHom_algebraMap_range _ hinj
   exact existsUnique_extend_iff _ 𝒢 𝒢' φ
 
 /-- **A smooth model over a discrete valuation ring is determined by its points over the strict
@@ -295,15 +287,7 @@ theorem nonempty_iso_iff_pointsIn_strictHenselization_eq {H : FiniteTypeCommHopf
     Nonempty (𝒢.toCostructuredArrow ≅ 𝒢'.toCostructuredArrow) ↔
       𝒢.pointsIn (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L).range =
         𝒢'.pointsIn (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L).range := by
-  have : IsLocalHom (algebraMap O Ω) := by
-    rw [IsScalarTower.algebraMap_eq O (ResidueField O) Ω]
-    infer_instance
   have : FaithfulSMul O L := .trans O K L
-  have hinj : Function.Injective
-      (IsScalarTower.toAlgHom O (StrictHenselization.algebra O Ω) L) := by
-    simpa only [IsScalarTower.coe_toAlgHom'] using StrictHenselization.algebraMap_injective O Ω L
-  have := AlgHom.isStrictlyHenselianLocalRing_range _ hinj
-  have := AlgHom.isLocalHom_algebraMap_range _ hinj
   exact nonempty_iso_iff_pointsIn_eq _
 
 end StrictHenselization

@@ -7,8 +7,10 @@ module
 
 public import TauCeti.RingTheory.RegularLocalRing.StrictHenselization
 public import TauCeti.RingTheory.RegularLocalRing.Basic
+public import TauCeti.RingTheory.StrictHenselization.ResidueField
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Flat
+import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
 
 /-!
 # Strict henselizations of discrete valuation rings
@@ -32,6 +34,10 @@ valuation ring underlying the strictly henselian trait, with no completion invol
   in this extension.
 * `TauCeti.StrictHenselization.algebraMap_injective`: the map from this extension to an algebra
   `S` is injective when `R → S` is.
+* `TauCeti.StrictHenselization.isStrictlyHenselianLocalRing_range_toAlgHom`,
+  `TauCeti.StrictHenselization.isLocalHom_algebraMap_range_toAlgHom`: when `R → S` is injective,
+  the image in `S` of the strict henselization of `R` is strictly henselian, and the map from `R`
+  to it is local.
 
 ## References
 
@@ -74,5 +80,39 @@ theorem algebraMap_injective (S : Type*) [Semiring S] [Algebra R S] [Algebra (al
   rw [← IsScalarTower.algebraMap_apply,
     IsNilpotent.map_iff (FaithfulSMul.algebraMap_injective R S), isNilpotent_iff_eq_zero]
   exact hπ.ne_zero
+
+section Range
+
+open _root_.IsLocalRing
+
+omit [IsLocalHom (algebraMap R Ω)]
+
+variable [Algebra (ResidueField R) Ω] [IsScalarTower R (ResidueField R) Ω]
+
+/-- Let `S` be an algebra over the strict henselization of a discrete valuation ring `R`, at a
+separable closure `Ω` of its residue field. If `R → S` is injective, the image of the strict
+henselization in `S` is strictly henselian. -/
+instance isStrictlyHenselianLocalRing_range_toAlgHom [IsSepClosure (ResidueField R) Ω]
+    (S : Type*) [CommRing S] [Algebra R S] [Algebra (algebra R Ω) S]
+    [IsScalarTower R (algebra R Ω) S] [FaithfulSMul R S] :
+    IsStrictlyHenselianLocalRing (IsScalarTower.toAlgHom R (algebra R Ω) S).range :=
+  have : IsLocalHom (algebraMap R Ω) :=
+    IsScalarTower.algebraMap_eq R (ResidueField R) Ω ▸ inferInstance
+  AlgHom.isStrictlyHenselianLocalRing_range _ <| by
+    simpa only [IsScalarTower.coe_toAlgHom'] using algebraMap_injective R Ω S
+
+/-- Let `S` be an algebra over the pointed étale colimit of a discrete valuation ring `R` at an
+extension `Ω` of its residue field, for instance over the strict henselization of `R`. If `R → S`
+is injective, the map from `R` to the image of the colimit in `S` reflects units. -/
+instance isLocalHom_algebraMap_range_toAlgHom
+    (S : Type*) [Semiring S] [Algebra R S] [Algebra (algebra R Ω) S]
+    [IsScalarTower R (algebra R Ω) S] [FaithfulSMul R S] :
+    IsLocalHom (algebraMap R (IsScalarTower.toAlgHom R (algebra R Ω) S).range) :=
+  have : IsLocalHom (algebraMap R Ω) :=
+    IsScalarTower.algebraMap_eq R (ResidueField R) Ω ▸ inferInstance
+  AlgHom.isLocalHom_algebraMap_range _ <| by
+    simpa only [IsScalarTower.coe_toAlgHom'] using algebraMap_injective R Ω S
+
+end Range
 
 end TauCeti.StrictHenselization

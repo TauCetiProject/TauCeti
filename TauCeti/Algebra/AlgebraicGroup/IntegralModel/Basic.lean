@@ -152,12 +152,18 @@ henselization `B` of `O`, this is the subgroup `𝒢(O^sh) ≤ G(K^sh)`. -/
 noncomputable def pointsIn : Subgroup (WithConv (H →ₐ[K] L)) :=
   (pointsMap (_root_.CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso)) B).range
 
+/-- Unfolding lemma for `SmoothModel.pointsIn`. -/
+theorem pointsIn_def :
+    𝒢.pointsIn B = (pointsMap (_root_.CommHopfAlgCat.ofIso
+      ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso)) B).range :=
+  (rfl)
+
 /-- A point `g` of `G(L)` lies in `𝒢(B)` exactly when it takes values in `B` on the image of every
 `a ∈ O[𝒢]` in `H`. -/
 theorem mem_pointsIn_iff {g : WithConv (H →ₐ[K] L)} :
     g ∈ 𝒢.pointsIn B ↔ ∀ a : 𝒢.coord,
       g (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a)) ∈ B := by
-  rw [pointsIn, MonoidHom.mem_range, ← MonoidHom.mem_mrange, mem_mrange_pointsMap_iff,
+  rw [pointsIn_def, MonoidHom.mem_range, ← MonoidHom.mem_mrange, mem_mrange_pointsMap_iff,
     ← FiniteTypeCommHopfAlgCat.toBialgHom_ofIso_ι_mapIso, BialgEquiv.coe_toBialgHom]
 
 /-- When `O → K` is injective, the integral points of a smooth model are its points with values in
