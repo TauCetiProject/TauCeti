@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.DoubleCoset
+public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.GroupTheory.DoubleCoset.RightCoset
 -- the swap `diag(π, 1) ↦ diag(1, π)` is used only inside the proofs
@@ -31,6 +32,11 @@ pairwise disjoint when the residues of `α` are distinct and `ϖ` is not a unit
 with residue field of `q` elements. The analogous decomposition of the `U_v` double coset at the
 levels `K₀(ϖᵗ)` and `K₁(ϖᵗ)`, `t ≥ 1`, has `q` cosets and is in
 `TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Congruence/Level/DoubleCoset.lean`.
+
+Inverting these right cosets and translating by the central `π` gives the decomposition of the same
+double coset into left cosets `x U`, the ones over which `T_v` sums on `U`-invariant vectors: the
+cosets `!![1, 0; α i, π] U` and `diag(π, 1) U` are distinct and fill `U diag(π, 1) U` when the
+residues of the `α i` enumerate `R ⧸ ϖ` without repetition (`TauCeti.isCosetSystem_diagGL`).
 
 ## References
 
@@ -153,5 +159,66 @@ theorem disjoint_rightCoset_lowerTriRep_rightCoset_diagGL (hπ : algebraMap R K 
   rw [diagGL_mul_map_mul_inv_mem_integralGL_iff hπ, coe_mul_permutationGL_apply,
     Equiv.swap_apply_left, ← one_mul (transvectionUnit _ _), coe_mul_transvectionUnit_apply] at h'
   exact isUnit_iff_dvd_one.mpr (by simpa using h')
+
+/-- **A coset system of the `T_v` double coset.** If `ϖ R` is a maximal ideal and the residues
+modulo `ϖ` of the `α i` enumerate `R ⧸ ϖ` without repetition, then for `U` the image of `GL₂(R)`
+in `GL₂(K)` the left cosets `!![1, 0; α i, π] U` and `diag(π, 1) U` are distinct and their union
+is `U diag(π, 1) U`. These are the cosets `x U` over which the operator `T_v` sums on
+`U`-invariant vectors, `w ↦ ∑ ρ(x) w`. They are the inverses of the right cosets
+`U !![π, 0; -α i, 1]` and `U diag(1, π)`, translated by the central `π`. -/
+theorem isCosetSystem_diagGL [(Ideal.span {ϖ}).IsMaximal] (hπ : algebraMap R K ϖ = π)
+    (hα : Bijective fun i ↦ Ideal.Quotient.mk (Ideal.span {ϖ}) (α i)) :
+    (HeckeRing.GLn.integralGL R K (Fin 2)).IsCosetSystem (HeckeRing.GLn.integralGL R K (Fin 2))
+      (GeneralLinearGroup.diagonal ![π, 1]) fun o : Option ι ↦
+        o.elim (GeneralLinearGroup.diagonal ![π, 1]) fun i ↦
+          GeneralLinearGroup.map (algebraMap R K)
+              (transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) (α i)) *
+            GeneralLinearGroup.diagonal ![1, π] := by
+  set U := HeckeRing.GLn.integralGL R K (Fin 2)
+  have hϖ : ¬IsUnit ϖ := fun h ↦
+    ‹(Ideal.span {ϖ}).IsMaximal›.ne_top (Ideal.span_singleton_eq_top.2 h)
+  -- the right cosets `U !![π, 0; -α i, 1]` and `U diag(1, π)`, indexed by `Option ι`
+  set y : Option ι → GL (Fin 2) K := fun o ↦
+    o.elim (GeneralLinearGroup.diagonal ![1, π]) fun i ↦ lowerTriRep π (-α i)
+  have hneg : Bijective fun i ↦ Ideal.Quotient.mk (Ideal.span {ϖ}) (-α i) := by
+    simpa only [map_neg, comp_def, Equiv.neg_apply] using
+      (Equiv.neg (R ⧸ Ideal.span {ϖ})).bijective.comp hα
+  have hcover : doubleCoset (GeneralLinearGroup.diagonal ![π, 1]) (U : Set (GL (Fin 2) K)) U =
+      ⋃ o, op (y o) • (U : Set (GL (Fin 2) K)) := by
+    rw [doubleCoset_diagGL_eq_iUnion_rightCoset_lowerTriRep_union_rightCoset hπ hneg.2,
+      Set.iUnion_option, Set.union_comm]
+    simp only [y, U, Option.elim_none, Option.elim_some]
+  have hdisj : Pairwise (Disjoint on fun o ↦ op (y o) • (U : Set (GL (Fin 2) K))) := by
+    rintro (_ | i) (_ | j) hij
+    · exact (hij rfl).elim
+    · exact (disjoint_rightCoset_lowerTriRep_rightCoset_diagGL hπ hϖ _).symm
+    · exact disjoint_rightCoset_lowerTriRep_rightCoset_diagGL hπ hϖ _
+    · exact pairwise_disjoint_rightCoset_lowerTriRep hπ hneg.1 fun h ↦ hij (congrArg some h)
+  have hinj : Injective fun o ↦ op (y o) • (U : Set (GL (Fin 2) K)) := fun o o' h ↦ by
+    by_contra hne
+    have hmem : y o ∈ op (y o) • (U : Set (GL (Fin 2) K)) := mem_own_rightCoset U.toSubmonoid _
+    exact Set.disjoint_left.mp (hdisj hne) hmem (h ▸ hmem)
+  have hscalar : GeneralLinearGroup.scalar (Fin 2) π * (GeneralLinearGroup.diagonal ![π, 1])⁻¹ =
+      GeneralLinearGroup.diagonal ![1, π] := (scalar_mul_inv_diagGL _ _).trans <|
+    congrArg _ <| funext <| Fin.forall_fin_two.2 ⟨by simp, by simp⟩
+  -- inverted, these are left cosets of `U diag(π, 1)⁻¹ U`; translate them by the central `π`
+  have h := (Subgroup.isCosetSystem_inv_of_rightCosets hcover hinj).mul_left_of_mem_normalizer
+    (c := GeneralLinearGroup.scalar (Fin 2) π) (Subgroup.mem_normalizer_iff.mpr fun κ ↦ by
+      rw [GeneralLinearGroup.scalar_commute, mul_inv_cancel_right])
+  -- `diag(1, π)` is conjugate to `diag(π, 1)` by the permutation matrix `s ∈ U` of the swap
+  have hs : GeneralLinearGroup.map (algebraMap R K)
+      (permutationGL (Equiv.swap (0 : Fin 2) 1)) ∈ U := MonoidHom.mem_range.mpr ⟨_, rfl⟩
+  rw [hscalar, Subgroup.isCosetSystem_congr_of_mem
+    (mem_doubleCoset.mpr ⟨_, hs, _, U.inv_mem hs, diagGL_one_pi_eq (R := R) π⟩)] at h
+  convert h using 2 with o
+  cases o with
+  | none =>
+    simp only [y, Option.elim_none]
+    rw [← hscalar, _root_.mul_inv_rev, inv_inv, GeneralLinearGroup.scalar_commute,
+      inv_mul_cancel_right]
+  | some i =>
+    simp only [y, Option.elim_some]
+    rw [lowerTriRep_def, _root_.mul_inv_rev, ← map_inv, transvectionUnit_inv,
+      neg_neg, ← mul_assoc, GeneralLinearGroup.scalar_commute, mul_assoc, hscalar]
 
 end TauCeti
