@@ -97,13 +97,6 @@ theorem lipschitzWith_normalizedResolventTrace_add_smul_gaussianEnsemble (β n :
   have hH (x : EuclideanSpace ℝ (Fin n × Fin n)) :
       (D + s • gaussianEnsemble β n x.ofLp).IsHermitian :=
     hD.add ((isHermitian_gaussianEnsemble β n x.ofLp).smul (IsSelfAdjoint.all _))
-  -- `lipschitzWith_gaussianEnsemble` is stated for the Frobenius norm, which dominates the
-  -- operator norm.
-  have hFrob : (open scoped Matrix.Norms.Frobenius in
-      ‖gaussianEnsemble β n y.ofLp - gaussianEnsemble β n x.ofLp‖) ≤
-        (NNReal.sqrt 2 / NNReal.sqrt n : ℝ≥0) * ‖y - x‖ := by
-    open scoped Matrix.Norms.Frobenius in
-    exact lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) y x
   rw [normalizedResolventTrace_eq_normalizedTraceCLM,
     normalizedResolventTrace_eq_normalizedTraceCLM, ← map_sub]
   refine (norm_normalizedTraceCLM_apply_le _).trans
@@ -113,7 +106,7 @@ theorem lipschitzWith_normalizedResolventTrace_add_smul_gaussianEnsemble (β n :
       ≤ |z.im|⁻¹ * (‖s‖ * ((NNReal.sqrt 2 / NNReal.sqrt n : ℝ≥0) * ‖x - y‖)) * |z.im|⁻¹ := by
         gcongr
         rw [norm_sub_rev x y]
-        exact (l2_opNorm_le_frobenius_norm _).trans hFrob
+        exact l2_opNorm_gaussianEnsemble_sub_le β n y x
     _ = _ := by
         push_cast
         simp only [Real.norm_eq_abs]
