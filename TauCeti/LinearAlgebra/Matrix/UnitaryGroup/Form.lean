@@ -81,7 +81,7 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
   back to `B` (`star x * A * x = B`) maps `unitaryGroupOf A` into `unitaryGroupOf B`, and
   `Matrix.star_mul_mul_mul_eq_of_mem_unitaryGroupOf`: such an `x` still pulls `A` back to `B` after
   right multiplication by `unitaryGroupOf B`.
-* `Matrix.mem_unitaryGroupOf_star_mul_mul_iff_of_mul_eq_mul`: for invertible `P` with
+* `Matrix.mem_unitaryGroupOf_star_inv_mul_mul_inv_iff_of_mul_eq_mul`: for invertible `P` with
   `P g = g' P`, `g'` preserves the transported form `star P⁻¹ * A * P⁻¹` exactly when `g` preserves
   `A`. Positivity of the transported form is Mathlib's
   `Matrix.IsUnit.posDef_star_left_conjugate_iff`.
@@ -288,7 +288,7 @@ theorem inv_mul_mul_mem_unitaryGroupOf {B : Matrix n n R} {x : GL n R}
 /-- **The transported form in new coordinates.** Let `P` be invertible with `P g = g' P`, so that
 `g' = P g P⁻¹` is `g` written in the coordinates `x' = P x`. Then `g'` preserves the transported
 form, of Gram matrix `star P⁻¹ * A * P⁻¹`, exactly when `g` preserves the form of `A`. -/
-theorem mem_unitaryGroupOf_star_mul_mul_iff_of_mul_eq_mul {P g g' : GL n R}
+theorem mem_unitaryGroupOf_star_inv_mul_mul_inv_iff_of_mul_eq_mul {P g g' : GL n R}
     (h : (P : Matrix n n R) * g = g' * P) :
     g' ∈ unitaryGroupOf
         (star ((P⁻¹ : GL n R) : Matrix n n R) * A * ((P⁻¹ : GL n R) : Matrix n n R)) ↔
