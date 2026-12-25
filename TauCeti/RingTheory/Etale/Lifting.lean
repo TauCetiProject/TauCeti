@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Extension.Basic
 import Mathlib.RingTheory.Etale.Field
+import Mathlib.RingTheory.Noetherian.Nilpotent
 
 /-!
 # Unique lifting for formally étale algebras
@@ -25,6 +26,9 @@ localization and to squared-kernel thickenings `R ⧸ (ker θ)² →ₐ[A] B` (`
   nilpotent kernel.
 * `Algebra.FormallyEtale.existsUnique_lift_of_isSeparable`: specialization to a separable field
   extension `K / F` over a localization `F` of `A` (such as `ℤ_p → ℚ_p → ℚ_p^alg`).
+* `Algebra.FormallyEtale.map_mem_of_forall_exists_isNilpotent_sub`: a ring homomorphism from a
+  formally étale algebra of finite type that takes values in a subring up to nilpotents, and carries
+  the base ring into it, takes values in the subring.
 * `AlgHom.existsUnique_lift_kerSquareLift`: unique lifting along `θ.kerSquareLift` for any
   surjective `θ : R →ₐ[A] B`.
 -/
@@ -62,6 +66,47 @@ theorem existsUnique_lift_of_isSeparable
   have : Algebra.FormallyEtale F K := .of_isSeparable F K
   have : Algebra.FormallyEtale A K := .comp A F K
   exact existsUnique_lift_of_surjective π hπ hI s
+
+/-- **Étale algebras do not see nilpotent corrections.** Let `T` be a formally étale `S`-algebra of
+finite type and `f : T →+* A` a ring homomorphism that carries `S` into a subring `B`. If every
+value of `f` differs from an element of `B` by a nilpotent, then every value of `f` lies in `B`. -/
+theorem map_mem_of_forall_exists_isNilpotent_sub
+    {S T A : Type*} [CommRing S] [CommRing T] [Algebra S T] [Algebra.FormallyEtale S T]
+    [Algebra.FiniteType S T] [CommRing A] (f : T →+* A) (B : Subring A)
+    (hS : ∀ s, f (algebraMap S T s) ∈ B) (hT : ∀ t, ∃ b ∈ B, IsNilpotent (f t - b)) (t : T) :
+    f t ∈ B := by
+  let _ : Algebra S A := (f.comp (algebraMap S T)).toAlgebra
+  let B' : Subalgebra S A := { B with algebraMap_mem' := hS }
+  let f' : T →ₐ[S] A := { f with commutes' := fun _ ↦ rfl }
+  obtain ⟨G, hG⟩ := Algebra.FiniteType.out (R := S) (A := T)
+  choose b hb hn using hT
+  -- The corrections at finitely many generators span a nilpotent ideal `N`.
+  let N : Ideal A := Ideal.span ((fun t ↦ f t - b t) '' G)
+  have hN : IsNilpotent N :=
+    (Ideal.FG.isNilpotent_iff_le_nilradical (Submodule.fg_span (G.finite_toSet.image _))).2
+      (Ideal.span_le.2 <| Set.forall_mem_image.2 fun t _ ↦ hn t)
+  -- Modulo `N` the map `f` takes values in the image of `B`, so it lifts to `B`.
+  let q : A →ₐ[S] A ⧸ N := Ideal.Quotient.mkₐ S N
+  let π : B' →ₐ[S] A ⧸ N := q.comp B'.val
+  have hmem : ∀ t, q (f' t) ∈ π.range := by
+    suffices (⊤ : Subalgebra S T) ≤ π.range.comap (q.comp f') from fun t ↦ this trivial
+    rw [← hG]
+    refine Algebra.adjoin_le fun t ht ↦ ⟨⟨b t, hb t⟩, Eq.symm ?_⟩
+    exact Ideal.Quotient.eq.2 (Ideal.subset_span ⟨t, ht, rfl⟩)
+  have hker : IsNilpotent (RingHom.ker (π.rangeRestrict : B' →+* π.range)) := by
+    obtain ⟨n, hn⟩ := hN
+    refine ⟨n, le_bot_iff.1 fun x hx ↦ Subtype.ext ?_⟩
+    have hle : RingHom.ker (π.rangeRestrict : B' →+* π.range) ≤
+        N.comap (B'.val : B' →+* A) := fun _ hx ↦
+      (Ideal.Quotient.eq_zero_iff_mem (I := N)).1 (congrArg Subtype.val hx)
+    simpa [hn] using (Ideal.le_comap_pow _ n) (Ideal.pow_right_mono hle n hx)
+  obtain ⟨ρ, hρ, -⟩ := existsUnique_lift_of_surjective π.rangeRestrict
+    π.rangeRestrict_surjective hker ((q.comp f').codRestrict π.range hmem)
+  -- The lift agrees with `f` modulo `N`, hence is `f`.
+  have h : f' = B'.val.comp ρ :=
+    Algebra.FormallyUnramified.ext' (Ideal.Quotient.mk N) (by rwa [Ideal.mk_ker]) _ _ fun t ↦
+      (congrArg Subtype.val (AlgHom.congr_fun hρ t)).symm
+  exact (AlgHom.congr_fun h t).symm ▸ (ρ t).property
 
 end Algebra.FormallyEtale
 
