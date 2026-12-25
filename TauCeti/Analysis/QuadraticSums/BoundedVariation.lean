@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # Bounded variation and quadratic increment sums
@@ -25,8 +26,8 @@ The metric-valued estimate uses only uniform continuity of one path, not continu
 bounded-variation path. On a compact interval, continuous paths are uniformly continuous.
 The real quadratic-sum comparison requires both paths to be uniformly continuous.
 
-The variation bound is Mathlib's `eVariationOn.sum_le_of_monotoneOn_Iic`, converted to real
-values only after finiteness has been established.
+The variation bound is `BoundedVariationOn.sum_dist_le`, the real form of Mathlib's
+`eVariationOn.sum_le_of_monotoneOn_Iic`.
 
 ## References
 
@@ -51,17 +52,13 @@ theorem sum_dist_mul_dist_le (hg : BoundedVariationOn g s) {n : ℕ} {u : ℕ �
     (hf : ∀ i < n, dist (f (u (i + 1))) (f (u i)) ≤ ε) :
     ∑ i ∈ Finset.range n, dist (f (u (i + 1))) (f (u i)) *
       dist (g (u (i + 1))) (g (u i)) ≤ ε * (eVariationOn g s).toReal := by
-  have hvar := ENNReal.toReal_mono hg
-    (eVariationOn.sum_le_of_monotoneOn_Iic (f := g) hu hus)
-  rw [ENNReal.toReal_sum (fun _ _ ↦ edist_ne_top _ _)] at hvar
-  simp only [← dist_edist] at hvar
   calc
     _ ≤ ∑ i ∈ Finset.range n, ε * dist (g (u (i + 1))) (g (u i)) :=
       Finset.sum_le_sum fun i hi ↦
         mul_le_mul_of_nonneg_right (hf i (Finset.mem_range.mp hi)) dist_nonneg
     _ = ε * ∑ i ∈ Finset.range n, dist (g (u (i + 1))) (g (u i)) :=
       (Finset.mul_sum _ _ _).symm
-    _ ≤ _ := mul_le_mul_of_nonneg_left hvar hε
+    _ ≤ _ := mul_le_mul_of_nonneg_left (hg.sum_dist_le hu hus) hε
 
 end BoundedVariationOn
 
