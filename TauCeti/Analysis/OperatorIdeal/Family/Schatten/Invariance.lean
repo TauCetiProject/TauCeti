@@ -188,6 +188,11 @@ theorem schattenGauge_linearIsometryEquiv_comp_comp_symm (U : F ≃ₗᵢ[𝕜] 
   rw [← LinearIsometryEquiv.adjoint_eq_symm]
   exact schattenGauge_linearIsometry_comp_comp_adjoint p U.toLinearIsometry X W.toLinearIsometry
 
+/-- The extended Schatten `∞`-gauge of a finite-rank operator is its operator norm. -/
+theorem schattenGauge_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.rank ≤ k) :
+    schattenGauge ∞ X = ‖X‖ₑ :=
+  schattenGauge_top_of_isCompactOperator (isCompactOperator_of_rank_le hX)
+
 /-- **Finite-rank operators lie in every Schatten class.** -/
 theorem schattenGauge_lt_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.rank ≤ k) :
     schattenGauge p X < ∞ := by
