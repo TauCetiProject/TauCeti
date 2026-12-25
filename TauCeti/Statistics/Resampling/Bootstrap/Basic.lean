@@ -150,10 +150,8 @@ theorem memLp_bootstrapKernel [MeasurableSingletonClass E] {G : Type*} [NormedAd
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   have : NeZero n := ⟨hn.ne'⟩
-  rw [bootstrapKernel_eq_empiricalMeasureOfFintype, empiricalMeasureOfFintype_toMeasure]
-  exact Finset.sum_induction _ (fun ν : Measure (Fin m → E) ↦ MemLp F p ν)
-    (fun _ _ ↦ MemLp.add_measure) memLp_measure_zero
-    fun k _ ↦ (memLp_dirac eNorm_lt_top).smul_measure (by simp [NeZero.ne n])
+  rw [bootstrapKernel_eq_empiricalMeasureOfFintype]
+  exact memLp_empiricalMeasureOfFintype _ F p
 
 /-- For a sample `x` of size `n ≠ 0`, the `m` draws of the resample are independent and identically
 distributed, with the empirical measure of `x` as their common law. -/

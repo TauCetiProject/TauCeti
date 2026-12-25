@@ -22,8 +22,6 @@ on the square root scale. If the means also converge, the limiting variance is n
 
 * `TauCeti.tendsto_sqrt_partialSups_sq_div`: if the averages of the squares converge, the running
   maxima of the squares are `o(n)`.
-* `TauCeti.abs_inv_sqrt_mul_le_sqrt_div`: the pointwise bound `|t| / √s ≤ √(B / s)` for `t² ≤ B`
-  that turns this into a bound on the normalized terms.
 * `TauCeti.eventually_abs_inv_sqrt_mul_sub_finiteMean_lt`: the normalized deviations from the
   running mean tend to `0` uniformly.
 * `TauCeti.sub_sq_nonneg_of_tendsto_finiteMean`: the limiting variance is nonnegative.
@@ -37,17 +35,6 @@ open scoped Topology
 namespace TauCeti
 
 variable {x : ℕ → ℝ} {a b : ℝ}
-
-/-- A real number whose square is at most `B` is at most `√(B / s)` in absolute value after
-division by `√s`. For `s ≤ 0` the left side is `0`. -/
-theorem abs_inv_sqrt_mul_le_sqrt_div {s t B : ℝ} (h : t ^ 2 ≤ B) :
-    |(√s)⁻¹ * t| ≤ √(B / s) := by
-  rcases le_or_gt s 0 with hs | hs
-  · simp [Real.sqrt_eq_zero'.2 hs]
-  replace hs := hs.le
-  refine Real.abs_le_sqrt ?_
-  rw [Real.inv_sqrt_mul_sq hs]
-  exact div_le_div_of_nonneg_right h hs
 
 /-- If the averages of the squares of a real sequence converge, then the running maxima of the
 squares are `o(n)`: `√(max_{i ≤ n} x i ^ 2 / n) → 0`. -/
@@ -74,8 +61,8 @@ theorem eventually_abs_inv_sqrt_mul_sub_finiteMean_lt
   filter_upwards [hlim.eventually_lt_const hε] with n hn i
   rw [mul_sub]
   refine ((abs_sub _ _).trans (add_le_add ?_ ?_)).trans_lt hn
-  · exact abs_inv_sqrt_mul_le_sqrt_div (le_partialSups_of_le (fun j ↦ x j ^ 2) i.is_lt.le)
-  · exact abs_inv_sqrt_mul_le_sqrt_div (sq_finiteMean_le _)
+  · exact Real.abs_inv_sqrt_mul_le_sqrt_div (le_partialSups_of_le (fun j ↦ x j ^ 2) i.is_lt.le)
+  · exact Real.abs_inv_sqrt_mul_le_sqrt_div (sq_finiteMean_le _)
 
 /-- The limit of the averages of the squares is at least the square of the limit of the
 averages. -/

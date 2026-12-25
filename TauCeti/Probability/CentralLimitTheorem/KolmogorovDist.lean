@@ -10,6 +10,7 @@ public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Probability.Cdf.KolmogorovDist
 import TauCeti.Probability.Cdf.Polya
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Moments.Sample.Studentized
 
 /-!
@@ -58,9 +59,8 @@ theorem tendsto_kolmogorovDist_sqrt_mul_finiteMean_sub {Z : ℕ → Ω → ℝ} 
   have := hind.isProbabilityMeasure
   by_cases hv : Var[Z 0; μ] = 0
   · -- The variables are almost surely equal to their mean, so for `n ≠ 0` both laws are `δ₀`.
-    have hae : ∀ᵐ ω ∂μ, ∀ i, Z i ω = μ[Z 0] := ae_all_iff.2 fun i ↦
-      (hident i).symm.ae_snd (p := fun t ↦ t = μ[Z 0]) (measurableSet_singleton _)
-        (ae_eq_integral_of_variance_eq_zero hZ hv)
+    have hae := Probability.ae_forall_eq_of_identDistrib hident
+      (ae_eq_integral_of_variance_eq_zero hZ hv)
     refine tendsto_const_nhds.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
     have h0 : (fun ω ↦ √n * (finiteMean ℝ (fun i : Fin n ↦ Z i ω) - μ[Z 0])) =ᵐ[μ]
         fun _ ↦ 0 := by

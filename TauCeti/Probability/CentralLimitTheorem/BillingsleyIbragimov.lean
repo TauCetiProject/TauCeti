@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import TauCeti.Probability.CentralLimitTheorem.McLeish
 public import TauCeti.Probability.Process.PathLaw.Basic
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecificLimits.Cesaro.FiniteMean
 import TauCeti.MeasureTheory.Order.Lattice
 import TauCeti.Probability.Ergodic.PointwiseErgodic
@@ -75,7 +76,7 @@ private lemma sup_nnnorm_inv_sqrt_mul_le {x : ℕ → ℝ} {n : ℕ} {B : ℝ}
     Finset.sup_le fun j hj ↦ by
       rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ (Real.sqrt_nonneg _),
         Real.norm_eq_abs]
-      exact abs_inv_sqrt_mul_le_sqrt_div (hB j (mem_range.1 hj))
+      exact Real.abs_inv_sqrt_mul_le_sqrt_div (hB j (mem_range.1 hj))
   exact (NNReal.coe_le_coe.2 hsup).trans_eq (Real.coe_toNNReal _ (Real.sqrt_nonneg _))
 
 /-- The square of the maximum of `|x j| / √n` over `j < n` is at most the average

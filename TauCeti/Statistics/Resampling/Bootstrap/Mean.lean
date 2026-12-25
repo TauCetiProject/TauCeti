@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecificLimits.Cesaro.FiniteMean
 import TauCeti.Probability.Cdf.Polya
 import TauCeti.Probability.CentralLimitTheorem.KolmogorovDist
 import TauCeti.Probability.CentralLimitTheorem.Lindeberg
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.StrongLaw
 
 /-!
@@ -173,10 +174,11 @@ Dirac mass at `0`. -/
 private theorem bootstrapLaw_mean_const {n : ℕ} (hn : n ≠ 0) (c : ℝ) :
     bootstrapLaw n n (fun x y ↦ √n * (finiteMean ℝ y - finiteMean ℝ x)) (fun _ ↦ c) =
       Measure.dirac 0 := by
-  have hn' : (n : ENNReal) ^ n ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.2 hn)
-  rw [bootstrapLaw_eq_sum_dirac hn]
-  simp [Function.comp_def, ← Nat.cast_smul_eq_nsmul ENNReal, smul_smul,
-    ENNReal.inv_mul_cancel hn' (ENNReal.pow_ne_top (ENNReal.natCast_ne_top n))]
+  have : NeZero n := ⟨hn⟩
+  have h := sampleWithReplacement_dirac_const (ι := Fin n) (κ := Fin n) c
+  rw [sampleWithReplacement_dirac] at h
+  rw [bootstrapLaw_def, bootstrapKernel_eq_map_uniformOn]
+  simp [Function.comp_def, h, Measure.map_dirac]
 
 section AlmostSure
 
@@ -198,8 +200,7 @@ theorem ae_tendsto_kolmogorovDist_bootstrapLaw_mean {μ : Measure Ω} {X : ℕ �
       ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ kolmogorovDist
         (bootstrapLaw n n (fun x y ↦ √n * (finiteMean ℝ y - finiteMean ℝ x)) fun i ↦ X i ω)
         (gaussianReal 0 Var[X 0; μ].toNNReal)) atTop (𝓝 0) := by
-    filter_upwards [ae_all_iff.2 fun i ↦
-      (hident i).symm.ae_snd (p := (· = c)) (measurableSet_singleton c) hc] with ω hω
+    filter_upwards [ae_forall_eq_of_identDistrib hident hc] with ω hω
     refine tendsto_const_nhds.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
     simp only [hω, bootstrapLaw_mean_const hn, hv, Real.toNNReal_zero, gaussianReal_zero_var,
       kolmogorovDist_self]

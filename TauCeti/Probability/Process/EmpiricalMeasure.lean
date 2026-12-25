@@ -465,6 +465,16 @@ theorem aemeasurable_empiricalMeasureOfFintype [MeasurableSingletonClass α] {β
   rw [empiricalMeasureOfFintype_toMeasure, ← Measure.sum_fintype]
   exact aemeasurable_sum_measure_iff.2 fun _ ↦ aemeasurable_dirac.smul_measure _
 
+/-- When singletons are measurable, every function belongs to every `Lᵖ` space for the
+empirical probability measure of a finite family. -/
+theorem memLp_empiricalMeasureOfFintype [MeasurableSingletonClass α] [NormedAddCommGroup E]
+    (x : κ → α) (f : α → E) (p : ℝ≥0∞) :
+    MemLp f p (empiricalMeasureOfFintype x : Measure α) := by
+  rw [empiricalMeasureOfFintype_toMeasure]
+  exact Finset.sum_induction _ (fun ν : Measure α ↦ MemLp f p ν)
+    (fun _ _ ↦ MemLp.add_measure) memLp_measure_zero
+    fun _ _ ↦ (memLp_dirac eNorm_lt_top).smul_measure (by simp)
+
 /-- When singletons are measurable, pushing a finite empirical population forward along any map,
 measurable or not, gives the empirical measure of the image population. -/
 theorem map_empiricalMeasureOfFintype_of_measurableSingletonClass [MeasurableSingletonClass α]

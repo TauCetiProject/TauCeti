@@ -91,6 +91,7 @@ original number; this builds unit parameters from positive reals.
   `T - s²` for `s ∈ (0, √τ)`.
 * `Real.inv_sqrt_mul_sq`, `Real.div_sqrt_sq`: `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a` and
   `(x / √a) ^ 2 = x ^ 2 / a` for `0 ≤ a`.
+* `Real.abs_inv_sqrt_mul_le_sqrt_div`: `|t| / √s ≤ √(B / s)` for `t² ≤ B`.
 * `Real.div_sqrt_abs`: `x / √|x| = sign(x) * √|x|`, including at zero.
 * `Real.div_sqrt_abs_sq`, `Real.div_sqrt_abs_mul_inv_sqrt_abs`:
   `(x / √|x|)² = |x|` and `(x / √|x|) * (√|x|)⁻¹ = sign(x)`.
@@ -288,6 +289,17 @@ theorem max_sqrt_mul_sq_lt_abs_sq_sub {a r t : ℝ} (ha : 0 ≤ a) (ht : 0 ≤ t
 @[simp]
 theorem inv_sqrt_mul_sq {a : ℝ} (ha : 0 ≤ a) (x : ℝ) : ((√a)⁻¹ * x) ^ 2 = x ^ 2 / a := by
   rw [mul_pow, inv_pow, sq_sqrt ha, inv_mul_eq_div]
+
+/-- A real number whose square is at most `B` is at most `√(B / s)` in absolute value after
+division by `√s`. For `s ≤ 0` the left side is `0`. -/
+theorem abs_inv_sqrt_mul_le_sqrt_div {s t B : ℝ} (h : t ^ 2 ≤ B) :
+    |(√s)⁻¹ * t| ≤ √(B / s) := by
+  rcases le_or_gt s 0 with hs | hs
+  · simp [Real.sqrt_eq_zero'.2 hs]
+  replace hs := hs.le
+  refine Real.abs_le_sqrt ?_
+  rw [Real.inv_sqrt_mul_sq hs]
+  exact div_le_div_of_nonneg_right h hs
 
 /-- Dividing by `√a` and squaring divides the square by `a`. -/
 theorem div_sqrt_sq {a : ℝ} (ha : 0 ≤ a) (x : ℝ) : (x / √a) ^ 2 = x ^ 2 / a := by
