@@ -8,9 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Polar.Perturbation
 public import TauCeti.Analysis.Matrix.Polar.Stiefel.Basic
 
-import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.LinearAlgebra.Matrix.Gram.Stiefel
-
 /-!
 # Perturbation of the square Stiefel polar retraction
 
@@ -53,15 +50,13 @@ theorem map_toEuclideanLin_polarFactor_add_sub_polarFactor_add_le_of_tangent
     have : IsEmpty n := Fintype.card_eq_zero_iff.mp hn
     rw [Subsingleton.elim ((X + Z₁).polarFactor - (X + Z₂).polarFactor) 0, map_zero, map_zero]
     exact apply_nonneg N _
-  have hinj {Z : Matrix m n ℝ} (hZ : Xᵀ * Z + Zᵀ * X = 0) :=
-    (injective_toEuclideanLin_iff _).2 (X.add_mulVec_injective_of_tangent hX hZ)
   have hσ {Z : Matrix m n ℝ} (hZ : Xᵀ * Z + Zᵀ * X = 0) :
       1 ≤ (toEuclideanLin (X + Z)).singularValues
         (finrank ℝ (EuclideanSpace ℝ n) - 1) :=
     X.one_le_singularValues_toEuclideanLin_add_of_tangent hX hZ
       (by rw [finrank_euclideanSpace]; omega)
-  have h := N.mul_map_polarFactor_sub_le_of_finrank_eq (hinj hZ₁) (hinj hZ₂)
-    (by rw [finrank_euclideanSpace, finrank_euclideanSpace, hmn])
+  have h := N.mul_map_polarFactor_sub_le_of_finrank_eq (toEuclideanLin (X + Z₁))
+    (toEuclideanLin (X + Z₂)) (by rw [finrank_euclideanSpace, finrank_euclideanSpace, hmn])
   rw [← map_sub, add_sub_add_left_eq_sub, ← toEuclideanLin_polarFactor,
     ← toEuclideanLin_polarFactor, ← map_sub] at h
   nlinarith [hσ hZ₁, hσ hZ₂, apply_nonneg N (toEuclideanLin
