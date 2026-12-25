@@ -20,8 +20,11 @@ import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Scheme.Normal
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
 
@@ -71,8 +74,6 @@ ring since `W` is normal; a sequence separating them factors through `p`
 
 ## Main definitions and results
 
-* `TauCeti.Model.toBase_eq_closedPoint_of_isClosed`: a closed point of a proper model lies in
-  its special fibre.
 * `TauCeti.Model.exists_isNormalizedBlowupSequence_lift_not_isClosed`: normalized blowups at the
   successive centres of a divisorial valuation make its centre non-closed.
 * `TauCeti.Model.exists_isNormalizedBlowupSequence_forall_lift_not_isClosed`: one sequence of
@@ -111,16 +112,6 @@ variable {R K : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 variable [Field K] [Algebra R K] [IsFractionRing R K]
 variable {C : Scheme.{u}} {toK : C ⟶ Spec (.of K)}
 variable (M : Model R K C toK)
-
-/-- **Closed points of a proper model lie in its special fibre.** The structure morphism of a
-proper model is a closed map, and the only closed point of the spectrum of a discrete valuation
-ring is its closed point. -/
-theorem toBase_eq_closedPoint_of_isClosed [M.IsProper] {x : M.total} (hx : IsClosed {x}) :
-    M.toBase x = closedPoint R := by
-  have h := M.toBase.isClosedMap {x} hx
-  rw [Set.image_singleton] at h
-  exact PrimeSpectrum.ext
-    (IsLocalRing.eq_maximalIdeal ((PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mp h))
 
 variable [SmoothOfRelativeDimension 1 toK]
 variable {V : CommRingCat.{u}} [IsDomain V] [IsDiscreteValuationRing V]
@@ -161,11 +152,8 @@ private theorem exists_lift_normalizedBlowupHom [M.IsProper] (s : Spec V ⟶ M.t
     Scheme.IdealSheafData.exists_addVal_lt_of_comp_blowupToBase _ rfl s' hxs hab hb hu
   subst hs'
   -- Pull `a'` and `b'` back along the normalization morphism.
-  have hψ (w) : (Scheme.stalkClosedPointTo (t ≫ Scheme.Hom.fromNormalization _)).hom w =
-      (Scheme.stalkClosedPointTo t).hom
-        ((Scheme.Hom.stalkMap (Scheme.Hom.fromNormalization _) (t (closedPoint V))).hom w) :=
-    congr($(Scheme.stalkClosedPointTo_comp t _).hom w)
-  exact ⟨_, _, (hψ a').symm.trans (hab'.trans (by rw [hψ b'])), hψ b' ▸ hb', hψ a' ▸ hlt⟩
+  obtain ⟨hab'', hb''⟩ := Scheme.stalkClosedPointTo_stalkMap_eq_mul_and_ne_zero t _ hab' hb'
+  exact ⟨_, _, hab'', hb'', Scheme.stalkClosedPointTo_comp_apply t _ a' ▸ hlt⟩
 
 /-- **A divisorial valuation is reached by normalized blowups** (Zariski). Let `M` be a proper
 model of a smooth curve, `V` a discrete valuation ring, and `s : Spec V ⟶ X` a dominant morphism
@@ -208,7 +196,7 @@ theorem exists_isNormalizedBlowupSequence_lift_not_isClosed [M.IsProper] (s : Sp
     by_cases hz : IsClosed {t (closedPoint V)}
     · -- The new centre is closed: continue with the smaller valuation.
       subst ht
-      have hu'' := Scheme.Hom.eval₂_residueField_map_eq_zero_imp _ t hz hu
+      have hu'' := Scheme.Hom.eval₂_residueField_map_eq_zero_imp_eq_zero_of_isClosed _ t hz hu
       obtain ⟨-, ha', hb''⟩ := isUnit_and_not_isUnit_of_transcendental _ hab' hu''
       obtain ⟨N, f, t', hf, ht', htc⟩ := ih (M.normalizedBlowup x hx) t hab' hb'0 hu'' ha' hb''
         ((ENat.lt_add_one_iff (ENat.natCast_ne_top n)).mp (by exact_mod_cast hlt.trans_le hn))
@@ -238,14 +226,9 @@ private theorem exists_isNormalizedBlowupSequence_lift_not_isClosed_of_comp [M.I
   swap
   · exact ⟨N, 𝟙 N, t, .id, by simp, hc⟩
   -- The ratio `u` of images of `a` and `b` is one of images of their pullbacks to `N`.
-  have hφ (w) : (Scheme.stalkClosedPointTo (t ≫ f.hom)).hom w =
-      (Scheme.stalkClosedPointTo t).hom ((f.hom.stalkMap (t (closedPoint V))).hom w) :=
-    congr($(Scheme.stalkClosedPointTo_comp t f.hom).hom w)
-  exact N.exists_isNormalizedBlowupSequence_lift_not_isClosed t
-    (a := (f.hom.stalkMap (t (closedPoint V))).hom a)
-    (b := (f.hom.stalkMap (t (closedPoint V))).hom b)
-    ((hφ a).symm.trans (hab.trans (by rw [hφ b]))) (hφ b ▸ hb)
-    (Scheme.Hom.eval₂_residueField_map_eq_zero_imp f.hom t hc hu)
+  obtain ⟨hab', hb'⟩ := Scheme.stalkClosedPointTo_stalkMap_eq_mul_and_ne_zero t f.hom hab hb
+  exact N.exists_isNormalizedBlowupSequence_lift_not_isClosed t hab' hb'
+    (Scheme.Hom.eval₂_residueField_map_eq_zero_imp_eq_zero_of_isClosed f.hom t hc hu)
 
 /-- **Finitely many divisorial valuations are reached by one sequence of normalized blowups.**
 Let `M` be a proper model of a smooth curve and, for `i` in a finite type `ι`, let `V i` be a
@@ -323,7 +306,7 @@ theorem exists_isNormalizedBlowupSequence_comp_eq [M.IsProper] [IsIntegral M.tot
   have : IsNoetherian W := isNoetherian_of_finiteType p
   -- The points of codimension one over the centre of `p` are finitely many. The non-closed ones
   -- are the generic points of contracted curves.
-  have hSfin := p.finite_setOf_mem_centre_coheight_eq_one
+  have hSfin := p.finite_setOf_mem_preimage_centre_coheight_eq_one
   let S := {η ∈ p ⁻¹' p.centre | coheight η = 1 ∧ ¬ IsClosed ({η} : Set W)}
   have : Finite S := (hSfin.subset fun η (hη : η ∈ S) ↦ ⟨hη.1, hη.2.1⟩).to_subtype
   have (η : S) : IsDiscreteValuationRing (W.presheaf.stalk η.val) :=
@@ -331,15 +314,11 @@ theorem exists_isNormalizedBlowupSequence_comp_eq [M.IsProper] [IsIntegral M.tot
   -- One sequence of normalized blowups separates the generic points of the contracted curves.
   obtain ⟨N, f, hf, hlift⟩ := M.exists_isNormalizedBlowupSequence_forall_lift_not_isClosed
     (V := fun η : S ↦ W.presheaf.stalk η.val) (fun η ↦ W.fromSpecStalk η.val ≫ p) fun η ↦ by
-      -- A point of the closure of `η` which is closed lies over the same closed point of `X`,
-      -- so `κ(η)` contains an element transcendental over `κ(p η)`.
-      obtain ⟨y, hy, hycl⟩ := isClosed_closure.exists_closed_singleton
-        ⟨η.val, subset_closure (Set.mem_singleton η.val)⟩
-      have hyη := specializes_iff_mem_closure.mpr hy
-      have hfy : p y = p η.val := (hyη.map p.continuous).mem_closed
-        (p.centre_subset_closedPoints hX η.property.1) rfl
-      obtain ⟨_, hw⟩ := p.exists_transcendental_of_specializes hyη
-        (fun h ↦ η.property.2.2 (h ▸ hycl)) hfy
+      -- `η` specializes to another point over the same closed point of `X`, so `κ(η)` contains an
+      -- element transcendental over `κ(p η)`.
+      obtain ⟨y, hyη, hne, hfy⟩ :=
+        p.exists_specializes_ne_of_mem_preimage_centre hX η.property.1 η.property.2.2
+      obtain ⟨_, hw⟩ := p.exists_transcendental_of_specializes hyη hne hfy
       exact p.exists_ratio_of_transcendental η.val hw
   -- That sequence factors through `p`.
   have := hf.isProper

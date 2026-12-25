@@ -69,8 +69,11 @@ away from finitely many closed points, at each of which one shows it factors thr
   it is finite.
 * `AlgebraicGeometry.Scheme.Hom.ringKrullDim_stalk_eq_two_of_mem_centre`: the local ring at
   each centre point of a normal surface has dimension two.
-* `AlgebraicGeometry.Scheme.Hom.finite_setOf_mem_centre_coheight_eq_one`: from an irreducible
-  Noetherian source, only finitely many points of codimension one lie over the centre.
+* `AlgebraicGeometry.Scheme.Hom.exists_specializes_ne_of_mem_preimage_centre`: over a normal
+  surface, a point over the centre that is not closed specializes to a different point of its
+  fibre.
+* `AlgebraicGeometry.Scheme.Hom.finite_setOf_mem_preimage_centre_coheight_eq_one`: from an
+  irreducible Noetherian source, only finitely many points of codimension one lie over the centre.
 
 ## References
 
@@ -226,6 +229,21 @@ finitely many closed points. -/
 theorem finite_centre [IsNoetherian Y] (hY : topologicalKrullDim Y ≤ 2) : f.centre.Finite :=
   f.isClosed_centre.finite_of_subset_closedPoints (f.centre_subset_closedPoints hY)
 
+/-- **A point over the centre of a modification of a normal surface specializes within its
+fibre.** For a modification with reduced quasi-compact source onto a normal, locally Noetherian,
+integral scheme of dimension at most two, a point `x` over the centre which is not closed
+specializes to a different point `x'` over the same point: a closed point of the closure of `x`,
+which lies over `f x` since the centre consists of closed points. Such `x` is, for instance, the
+generic point of a curve contracted by `f`. -/
+theorem exists_specializes_ne_of_mem_preimage_centre [CompactSpace X] [IsLocallyNoetherian Y]
+    (hY : topologicalKrullDim Y ≤ 2) {x : X} (hx : x ∈ f ⁻¹' f.centre)
+    (hcl : ¬ IsClosed ({x} : Set X)) : ∃ x', x ⤳ x' ∧ x ≠ x' ∧ f x' = f x := by
+  obtain ⟨x', hx', hx'cl⟩ := isClosed_closure.exists_closed_singleton
+    ⟨x, subset_closure (Set.mem_singleton x)⟩
+  have h := specializes_iff_mem_closure.mpr hx'
+  exact ⟨x', h, fun he ↦ hcl (he ▸ hx'cl),
+    (h.map f.continuous).mem_closed (f.centre_subset_closedPoints hY hx) rfl⟩
+
 end Normal
 
 end AlgebraicGeometry.Scheme.Hom
@@ -250,8 +268,8 @@ modification `f : X ⟶ Y` from an irreducible scheme with Noetherian underlying
 codimension one of `X` over the centre of `f` are finitely many: they lie outside the preimage of
 the iso locus, a nonempty open since it contains the generic point. Over a normal surface these are
 the generic points of the curves contracted by `f`, together with finitely many closed points. -/
-theorem Scheme.Hom.finite_setOf_mem_centre_coheight_eq_one {X Y : Scheme.{u}} [IrreducibleSpace X]
-    [NoetherianSpace X] (f : X ⟶ Y) [IsModification f] :
+theorem Scheme.Hom.finite_setOf_mem_preimage_centre_coheight_eq_one {X Y : Scheme.{u}}
+    [IrreducibleSpace X] [NoetherianSpace X] (f : X ⟶ Y) [IsModification f] :
     {x ∈ f ⁻¹' f.centre | coheight x = 1}.Finite := by
   have := f.irreducibleSpace_of_isDominant
   have : Nonempty f.isoLocus := (IsModification.dense_isoLocus f).nonempty.to_subtype
