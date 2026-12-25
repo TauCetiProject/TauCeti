@@ -56,6 +56,8 @@ contain.
   `U_(j + 1) / U_j` as a scalar.
 * `TauCeti.eberlein`: the Eberlein values, with their values for the classes `0`, `1` and `k`
   and for `j = 0`.
+* `TauCeti.eberlein_one_strictAnti`: the Eberlein values of class `1` are strictly decreasing in
+  the layer index, so they are distinct.
 * `TauCeti.adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec`: that scalar on
   `U_(j + 1) / U_j` is `eberlein n k i (j + 1)`.
 
@@ -358,6 +360,12 @@ theorem eberlein_one_left (n k j : ℕ) :
   simp only [Nat.choose_zero_right, Nat.choose_one_right, Nat.sub_zero, Nat.sub_self]
   push_cast
   ring
+
+/-- The Eberlein values of class `1` strictly decrease as the layer index grows. -/
+theorem eberlein_one_strictAnti (n k : ℕ) : StrictAnti (eberlein n k 1) := fun j l hjl => by
+  rw [eberlein_one_left, eberlein_one_left]
+  have h : ((k - l : ℕ) : ℤ) * (n - k - l : ℕ) ≤ (k - j : ℕ) * (n - k - j : ℕ) := by gcongr
+  linarith [Nat.cast_lt (α := ℤ).2 hjl]
 
 /-- The Eberlein values of class `k`, the Kneser graph: `(-1)^j C(n - k - j, k - j)`. -/
 theorem eberlein_self {n k j : ℕ} (hj : j ≤ k) :
