@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Character
 public import TauCeti.Geometry.Lie.Tangent.Bracket
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Circle
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Naturality
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Determinant
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
@@ -17,11 +18,12 @@ public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
 
 Let `s` be a smooth `Spinᶜ(n)` structure on a Riemannian vector bundle `E → B`, `A` a connection
 form on the orthonormal frame bundle of `E`, `A'` one on the determinant circle bundle of `s`, and
-`ω` the `Spinᶜ` connection form they determine (`TauCeti.SpinCStructure.connectionForm`). Under
-`spinᶜ(n) ≃ o(n) × u(1)` the second component of the curvature of `ω` is the pullback of the
-curvature of `A'` (`TauCeti.SpinCStructure.mapCoeff_snd_comp_gaugeCurvature_connectionForm`), and it
-is read off by the differential of the determinant character `det : Spinᶜ(n) → U(1)`. So the
-central curvature form of `ω` for the real weight `ξ ↦ Im (ι_* (d det ξ))` of `det` is the curvature
+`ω` the `Spinᶜ` connection form they determine (`TauCeti.SpinCStructure.connectionForm`). Along the
+canonical map `ι : p ↦ [p, 1]` to the determinant circle bundle, `ι^* A' = d det ∘ ω`
+(`TauCeti.SpinCStructure.mpullback_fiberwiseMap_inl_eq_mapCoeff_connectionForm`), where
+`det : Spinᶜ(n) → U(1)` is the determinant character. By naturality of central curvature forms
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_curvaturePairing_of_mapCoeff_eq`), the central
+curvature form of `ω` for the real weight `ξ ↦ Im (ι_* (d det ξ))` of `det` is the curvature
 two-form `F` of the determinant connection, `F_A = i F`
 (`TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature`,
 `TauCeti.SpinCStructure.curvaturePairing_connectionForm_det`).
@@ -112,8 +114,8 @@ variable [IsManifold IB ∞ B] [NormedAddCommGroup F] [NormedSpace ℝ F] [Finit
 /-- **The determinant part of the curvature of a `Spinᶜ` connection.** The central curvature form
 of the `Spinᶜ` connection form `ω` of `A` and `A'`, for the real weight `ξ ↦ Im (ι_* (d det ξ))` of
 the determinant character `det : Spinᶜ(n) → U(1)`, is the curvature two-form `F` of the connection
-`A'` on the determinant circle bundle, `F_A = i F`, for the identification `Im ∘ ι_*` of the Lie
-algebra of the circle with `ℝ` (`TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature`). -/
+`A'` on the determinant circle bundle, `F_A = i F`, for the weight `Im ∘ ι_*` of the identity
+character of the circle (`TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature`). -/
 theorem curvaturePairing_connectionForm_det
     (hβK : ∀ a b : GroupLieAlgebra IC(n) (spinCGroup (realCliffordForm n 0) hQ), βK a b = ⁅a, b⁆)
     (hA : IsConnectionForm A) (hA' : IsConnectionForm A') :
@@ -121,31 +123,26 @@ theorem curvaturePairing_connectionForm_det
         ((detContinuousMonoidHom (realCliffordForm n 0)
           hQ).groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IC(n))) =
       hA'.circleCurvature := by
-  have hf := (contMDiff_fiberwiseMap_spinCToProdDetCircle_iff n hQ s.frameFiber).2 hs
-  have hβ' := GroupLieAlgebra.bracketCLM_apply (𝓡 1) Circle
-  rw [eq_comm, IsConnectionForm.eq_curvaturePairing_iff]
-  -- The weight of `det` is `Im ∘ ι_*` applied to the second component of `spinᶜ(n) ≃ o(n) × u(1)`.
-  have hw (ξ : realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) :
-      LinearMap.toContinuousLinearMap imCircleLieAlgebra
-        ((ContinuousLinearMap.snd ℝ _ _).comp
-          (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ).toContinuousLinearMap ξ) =
-        (detContinuousMonoidHom (realCliffordForm n 0) hQ).groupLieAlgebraWeight IC(n) ξ :=
-    -- The left side is `Im ∘ ι_*` of `(e ξ).2`, read in the model space `ℝ¹` of the circle, which
-    -- is its Lie algebra by definition.
-    (groupLieAlgebraWeight_detContinuousMonoidHom_apply n hQ ξ).symm
-  have h := congrArg (SmoothForm.mapCoeff (F := EuclideanSpace ℝ (Fin 1))
-      (LinearMap.toContinuousLinearMap imCircleLieAlgebra))
-    (s.mapCoeff_snd_comp_gaugeCurvature_connectionForm hs A A' hβK hβ')
-  rw [← SmoothForm.mpullback_mapCoeff, ← SmoothForm.mpullback_mapCoeff] at h
-  -- Chained as terms: the model spaces are the Lie algebras only up to unfolding.
-  refine Eq.trans ?_ ((congrArg (fun φ ↦ SmoothForm.mpullback _ hf
-    (SmoothForm.mpullback _ FiberProd.contMDiff_fiberwiseMap_snd φ))
-      hA'.mpullback_proj_circleCurvature).trans
-        (h.symm.trans (SmoothForm.mapCoeff_mapCoeff_eq_mapCoeff hw _)))
-  rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
-  refine SmoothForm.mpullback_congr _ _ (funext fun y ↦ ?_) _
-  simp only [ManifoldTotalSpace.proj, Function.comp_apply,
-    ManifoldTotalSpace.homeomorph_symm_fiberwiseMap]
+  -- Naturality along `ι : p ↦ [p, 1]`, which satisfies `ι^* A' = d det ∘ ω`.
+  rw [IsConnectionForm.circleCurvature_def]
+  refine (IsConnectionForm.mpullback_curvaturePairing_of_mapCoeff_eq _ hA'
+    (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle n hQ) contMDiff_id (fun x ↦ ?_)
+      ?_).symm.trans (LinearMap.congr_fun SmoothForm.mpullback_id _)
+  · exact congrArg TotalSpace.proj (ManifoldTotalSpace.homeomorph_symm_fiberwiseMap _ x)
+  · -- The weight of the identity character after `d det` is the weight of `det`.
+    have hL : (ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1) ∘L
+        (det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC(n) (𝓡 1) =
+          (detContinuousMonoidHom (realCliffordForm n 0) hQ).groupLieAlgebraWeight IC(n) :=
+      -- Both sides are `Im ∘ ι_*` of `(e ξ).2` under `spinᶜ(n) ≃ o(n) × u(1)`; chained as
+      -- terms, since `ℝ¹` is the Lie algebra of the circle only up to unfolding.
+      ContinuousLinearMap.ext fun ξ ↦
+        (ContinuousMonoidHom.groupLieAlgebraWeight_id_apply _).trans <|
+          (congrArg imCircleLieAlgebra (groupLieAlgebraMap_det_apply n hQ ξ)).trans
+            (groupLieAlgebraWeight_detContinuousMonoidHom_apply n hQ ξ).symm
+    rw [SmoothForm.mpullback_mapCoeff,
+      s.mpullback_fiberwiseMap_inl_eq_mapCoeff_connectionForm hs A A']
+    exact (SmoothForm.mapCoeff_mapCoeff _ _ _).trans
+      (congrArg (fun L ↦ SmoothForm.mapCoeff L (s.connectionForm hs A A')) hL)
 
 end Determinant
 
