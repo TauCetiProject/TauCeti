@@ -20,7 +20,8 @@ In particular an edge is an equivalence exactly when its class in the generators
 homotopy category is invertible. This is the form needed when using comparison functors out
 of that homotopy category, for example for the differential graded nerve. The class of an
 equivalence is invertible in any simplicial set
-(`SSet.Edge.IsEquivalence.isIso_homotopyCategoryHomMk`).
+(`SSet.Edge.IsEquivalence.isIso_homotopyCategoryHomMk`). In a quasicategory, edges with the same
+class are equivalences together (`SSet.Edge.isEquivalence_iff_of_homMk_eq`).
 
 The comparison also describes the generators-and-relations homotopy category of a quasicategory
 directly: every morphism between two vertices is the class of an edge
@@ -238,6 +239,14 @@ lemma isEquivalence_iff_isIso_homotopyCategoryHomMk (e : X.Edge x y) :
     Truncated.HomotopyCategory₂.toHomotopyCategory_map_homMk]
   simp [HomotopyCategory.homMk]
 
+/-- Being an equivalence of a quasicategory depends only on the class of an edge in the homotopy
+category. -/
+lemma isEquivalence_iff_of_homMk_eq {e e' : X.Edge x y}
+    (h : HomotopyCategory.homMk e = HomotopyCategory.homMk e') :
+    e.IsEquivalence ↔ e'.IsEquivalence := by
+  rw [isEquivalence_iff_isIso_homotopyCategoryHomMk, h,
+    isEquivalence_iff_isIso_homotopyCategoryHomMk]
+
 end SSet.Edge
 
 namespace SSet.HomotopyCategory
@@ -355,6 +364,19 @@ lemma congr_eqToHom_comp_homMk_comp_eqToHom {V : SSet.{u}} {a b : V.HomotopyCate
   obtain rfl : y = y' := by rw [← e.tgt_eq, ← e'.tgt_eq, h]
   obtain rfl : e = e' := by cases e; cases e'; cases h; rfl
   rfl
+
+/-- Homotopic edges stay homotopic after their endpoints are transported along equalities. -/
+lemma homMk_ofEq_congr {X : SSet.{u}} {x y x' y' : X _⦋0⦌} {e e' : Edge x y}
+    (h : homMk e = homMk e') (hx : x = x') (hy : y = y') :
+    homMk (e.ofEq hx hy) = homMk (e'.ofEq hx hy) := by
+  subst hx hy
+  exact h
+
+/-- A map of simplicial sets sends edges with the same class to edges with the same class. -/
+lemma homMk_map_congr {X Y : SSet.{u}} (f : X ⟶ Y) {x y : X _⦋0⦌} {e e' : Edge x y}
+    (h : homMk e = homMk e') : homMk (e.map f) = homMk (e'.map f) :=
+  (mapHomotopyCategory_map_homMk f e).symm.trans
+    ((congrArg (mapHomotopyCategory f).map h).trans (mapHomotopyCategory_map_homMk f e'))
 
 /-- Two edges out of `x` with the same `1`-simplex agree in the homotopy category up to an
 isomorphism of their targets. It serves to compare edges whose targets are equal, but not by
