@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.RingTheory.MvPolynomial.RaviartThomas
-public import Mathlib.LinearAlgebra.Trace
-import TauCeti.Analysis.Calculus.FDeriv.Smul
 
 /-!
 # Normal traces of Raviart–Thomas fields
@@ -26,10 +24,9 @@ pp. 163–164). For `v = p + x q` with `p ∈ P_k^d` and `q` homogeneous of degr
 
 ## Main results
 
-* `TauCeti.normalComp_eq_inner` and `TauCeti.trace_fderiv_toLp_polynomialEvalₗ`: evaluated as a
-  vector field on `EuclideanSpace ℝ ι`, a real polynomial field has normal component
-  `normalComp v n` and divergence `tr (Dv)` given by the formal divergence `polyDivergence v`.
-  These identify the polynomial side of Green's formula on a cell.
+* `TauCeti.normalComp_eq_inner`: evaluated as a vector field on `EuclideanSpace ℝ ι`, a real
+  polynomial field has normal component `normalComp v n`. This identifies the facet terms of
+  Green's formula on a cell.
 * `TauCeti.exists_normalComp_eq_of_mem_raviartThomas`: the normal component of a real field of
   `RT_k` on the hyperplane `⟪n, x⟫ = c` of `EuclideanSpace ℝ ι` is a polynomial function of
   total degree at most `k`.
@@ -100,27 +97,6 @@ theorem normalComp_eq_inner (v : ι → MvPolynomial ι ℝ) (n x : EuclideanSpa
     normalComp v n x = ⟪WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v l) x, n⟫_ℝ := by
   rw [normalComp_def, PiLp.inner_apply]
   exact Finset.sum_congr rfl fun l _ ↦ by simp
-
-/-- Evaluated as a vector field on `EuclideanSpace ℝ ι`, a real polynomial field has divergence
-`tr (Dv)` equal to the evaluation of its formal divergence. -/
-theorem trace_fderiv_toLp_polynomialEvalₗ (v : ι → MvPolynomial ι ℝ) (x : EuclideanSpace ℝ ι) :
-    LinearMap.trace ℝ (EuclideanSpace ℝ ι)
-        (fderiv ℝ (fun y ↦ WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v l) y) x :
-          EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι) =
-      polynomialEvalₗ ι (polyDivergence v) x := by
-  classical
-  -- Expand the field in the standard basis, one constant direction per component.
-  have hv : (fun y ↦ WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v l) y) =
-      fun y ↦ ∑ l, polynomialEvalₗ ι (v l) y • EuclideanSpace.single l (1 : ℝ) := by
-    funext y
-    ext i
-    simp [Pi.single_apply]
-  have hd (l : ι) : DifferentiableAt ℝ (polynomialEvalₗ ι (v l)) x :=
-    ((v l).contDiff_polynomialEvalₗ (n := 1)).differentiable one_ne_zero x
-  rw [hv, fderiv_fun_sum fun l _ ↦ (hd l).smul_const _, ContinuousLinearMap.toLinearMap_sum,
-    map_sum, polyDivergence_apply, map_sum, Finset.sum_apply]
-  exact Finset.sum_congr rfl fun l _ ↦ by
-    rw [trace_fderiv_smul_const (hd l), MvPolynomial.fderiv_polynomialEvalₗ_single]
 
 /-- **Normal traces of Raviart–Thomas fields** (Ern and Guermond, Lemma 14.7): on every affine
 hyperplane `⟪n, x⟫ = c` of `EuclideanSpace ℝ ι`, the normal component `normalComp v n` of a field

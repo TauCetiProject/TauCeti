@@ -19,6 +19,7 @@ import TauCeti.Geometry.Euclidean.Volume.Simplex
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.MeasureTheory.Integral.Simplex
 import TauCeti.MeasureTheory.Measure.Hausdorff
+import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
 # The divergence theorem on a simplex
@@ -233,13 +234,12 @@ theorem setIntegral_trace_fderiv_mul_eq_sum_sub [FiniteDimensional ℝ F] {d : �
         ∫ x in K.closedInterior, fderiv ℝ φ x (u x) := by
   have hK := K.isCompact_closedInterior
   -- Both terms of the Leibniz rule are continuous on the closed simplex, hence integrable.
-  have htr : Continuous fun A : F →L[ℝ] F ↦ LinearMap.trace ℝ F (A : F →ₗ[ℝ] F) :=
-    LinearMap.continuous_of_finiteDimensional (LinearMap.trace ℝ F ∘ₗ ContinuousLinearMap.coeLM ℝ)
   have h₁ : IntegrableOn (fun x ↦ φ x * LinearMap.trace ℝ F (fderiv ℝ u x : F →ₗ[ℝ] F))
       K.closedInterior := by
     refine ContinuousOn.integrableOn_compact hK fun x hx ↦ ContinuousAt.continuousWithinAt ?_
     exact (hφ x hx).continuousAt.mul
-      (htr.continuousAt.comp ((hu x hx).fderiv_right (m := 0) le_rfl).continuousAt)
+      (TauCeti.continuous_trace.continuousAt.comp
+        ((hu x hx).fderiv_right (m := 0) le_rfl).continuousAt)
   have h₂ : IntegrableOn (fun x ↦ fderiv ℝ φ x (u x)) K.closedInterior := by
     refine ContinuousOn.integrableOn_compact hK fun x hx ↦ ContinuousAt.continuousWithinAt ?_
     exact ((hφ x hx).fderiv_right (m := 0) le_rfl).continuousAt.clm_apply (hu x hx).continuousAt
