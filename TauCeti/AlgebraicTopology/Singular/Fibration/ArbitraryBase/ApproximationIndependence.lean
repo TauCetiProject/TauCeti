@@ -108,7 +108,8 @@ square of CW complexes.** Let `f` be a map from `p` to a Serre fibration `p'` ov
 let `γ : X ⟶ B` and `γ' : Y ⟶ B'` be maps from CW complexes. A cellular map `ψ : X ⟶ Y` and a
 homotopy `K` from `γ ≫ g` to `ψ ≫ γ'` induce this morphism from the spectral object of the pullback
 of `p` along `γ` to that of the pullback of `p'` along `γ'`, both filtered by the preimages of the
-skeleta. On the abutments it is the map in homology induced by `f`
+skeleta. When `γ` and `γ'` are weak homotopy equivalences, the map on abutments is the map in
+homology induced by `f`
 (`TauCeti.TopCat.serreSpectralObjectPullbackAbutmentIso_hom_naturality_of_homotopy`). -/
 def serreSpectralObjectMapOfHomotopy :
     serreSpectralObject (univ : Set X) (_root_.TopCat.pullbackFst γ p) R ⟶

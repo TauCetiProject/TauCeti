@@ -44,7 +44,7 @@ universe u v
 
 namespace ContinuousMap.IsWeakHomotopyEquivalence
 
-variable {X Y : Type u} [TopologicalSpace X] [T2Space X] [TopologicalSpace Y] [T2Space Y]
+variable {X : Type u} {Y : Type v} [TopologicalSpace X] [T2Space X] [TopologicalSpace Y] [T2Space Y]
   [CWComplex (univ : Set X)] [CWComplex (univ : Set Y)]
 
 /-- **Cellular homotopy inverses.** A weak homotopy equivalence `g : X → Y` of CW complexes which
@@ -60,8 +60,11 @@ theorem exists_homotopyInverse_mapsTo_skeletonLT {g : C(X, Y)} (hg : g.IsWeakHom
         H (t, y) ∈ skeletonLT (univ : Set Y) ((n + 1 : ℕ) : ℕ∞)) ∧
       ∀ (n : ℕ) t x, x ∈ skeletonLT (univ : Set X) n →
         K (t, x) ∈ skeletonLT (univ : Set X) ((n + 1 : ℕ) : ℕ∞) := by
-  have hsucc {Z : Type u} [TopologicalSpace Z] [T2Space Z] [CWComplex (univ : Set Z)] (n : ℕ) :
-      (skeletonLT (univ : Set Z) n : Set Z) ⊆ skeletonLT (univ : Set Z) ((n + 1 : ℕ) : ℕ∞) :=
+  have hsuccX (n : ℕ) :
+      (skeletonLT (univ : Set X) n : Set X) ⊆ skeletonLT (univ : Set X) ((n + 1 : ℕ) : ℕ∞) :=
+    skeletonLT_mono (by exact_mod_cast n.le_succ)
+  have hsuccY (n : ℕ) :
+      (skeletonLT (univ : Set Y) n : Set Y) ⊆ skeletonLT (univ : Set Y) ((n + 1 : ℕ) : ℕ∞) :=
     skeletonLT_mono (by exact_mod_cast n.le_succ)
   have hr := hg.homotopyEquiv.right_inv
   have hl := hg.homotopyEquiv.left_inv
@@ -72,9 +75,9 @@ theorem exists_homotopyInverse_mapsTo_skeletonLT {g : C(X, Y)} (hg : g.IsWeakHom
   have hkg : (k.comp g).Homotopic (ContinuousMap.id X) :=
     (hkk.symm.comp (Homotopic.refl g)).trans hl
   obtain ⟨H, hH⟩ := exists_homotopy_mapsTo_skeletonLT_succ_univ
-    (g₀ := g.comp k) (fun n _ hx ↦ hsucc n (hgc n (hk n hx))) (fun n _ hx ↦ hsucc n hx) hgk
+    (g₀ := g.comp k) (fun n _ hx ↦ hsuccY n (hgc n (hk n hx))) (fun n _ hx ↦ hsuccY n hx) hgk
   obtain ⟨K, hK⟩ := exists_homotopy_mapsTo_skeletonLT_succ_univ
-    (g₀ := k.comp g) (fun n _ hx ↦ hsucc n (hk n (hgc n hx))) (fun n _ hx ↦ hsucc n hx) hkg
+    (g₀ := k.comp g) (fun n _ hx ↦ hsuccX n (hk n (hgc n hx))) (fun n _ hx ↦ hsuccX n hx) hkg
   exact ⟨k, H, K, hk, hH, hK⟩
 
 /-- **Cellular lifts through a weak homotopy equivalence.** If `γ' : Y → B` is a weak homotopy

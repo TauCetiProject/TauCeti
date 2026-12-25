@@ -138,16 +138,21 @@ theorem exists_isCellular_homotopic {C : Set X} [CWComplex C] {C' : Set Y} [CWCo
 /-- **The cellular approximation theorem for maps between spaces which are CW complexes.** Every
 map `f : X → Y` is homotopic to a map carrying each skeleton of `X` into the skeleton of `Y` of the
 same dimension. -/
-theorem exists_homotopic_mapsTo_skeletonLT_univ [CWComplex (univ : Set X)]
+theorem exists_homotopic_mapsTo_skeletonLT_univ {X : Type u} {Y : Type v}
+    [TopologicalSpace X] [T2Space X] [TopologicalSpace Y] [T2Space Y]
+    [CWComplex (univ : Set X)]
     [CWComplex (univ : Set Y)] (f : C(X, Y)) :
     ∃ g : C(X, Y), (∀ n : ℕ, MapsTo g (skeletonLT (univ : Set X) n) (skeletonLT (univ : Set Y) n)) ∧
       f.Homotopic g := by
   let e : C(X, (univ : Set X)) := ⟨fun x ↦ ⟨x, mem_univ x⟩, by fun_prop⟩
   let e' : C((univ : Set Y), Y) := ContinuousMap.subtypeVal univ
-  obtain ⟨g, hg, hfg⟩ := exists_isCellular_homotopic (C := (univ : Set X)) (C' := (univ : Set Y))
-    (TopCat.ofHom (f.restrictPreimage univ))
-  exact ⟨e'.comp (g.hom.comp e), fun n x hx ↦ @hg n ⟨x, mem_univ x⟩ hx,
-    (ContinuousMap.Homotopic.refl e').comp (hfg.comp (.refl e))⟩
+  obtain ⟨g, hg, hfg⟩ := exists_homotopicRel_forall_mapsTo_skeletonLT
+    (C := (univ : Set X)) (D := ∅)
+    (fun n ↦ {y : (univ : Set Y) | (y : Y) ∈ skeletonLT (univ : Set Y) n})
+    (fun n g hg ↦ exists_homotopicRel_mapsTo_skeletonLT_succ n g hg)
+    (f.restrictPreimage univ) (fun _ hx ↦ False.elim hx)
+  exact ⟨e'.comp (g.comp e), fun n x hx ↦ @hg n ⟨x, mem_univ x⟩ hx,
+    (ContinuousMap.Homotopic.refl e').comp (hfg.homotopic.comp (.refl e))⟩
 
 section Homotopies
 

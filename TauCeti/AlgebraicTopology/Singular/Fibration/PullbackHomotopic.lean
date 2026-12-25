@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
+public import TauCeti.Topology.Category.TopCat.Pullback
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 public import TauCeti.Topology.Homotopy.SerreFibration.Basic
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.ShiftedFactorization
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.WeakHomotopyEquivalence
-import TauCeti.Topology.Category.TopCat.Pullback
-import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
+import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence.Prod
 import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
 import TauCeti.Topology.UnitInterval.Contractible
 
@@ -24,10 +24,10 @@ along `g₀` and `g₁` by the preimages of the `S q`. This file compares the sp
 these filtered spaces, for singular homology with coefficients in any module in the universe of the
 spaces, and uses the comparison to study pullbacks of `p'` along homotopy equivalences.
 
-A homotopy `H : I × X → B'` from `g₀` to `g₁` gives an isomorphism between the two spectral objects
+A homotopy `H` from `g₀` to `g₁` gives an isomorphism between the two spectral objects
 (`TauCeti.TopCat.pullbackSpectralObjectIsoOfHomotopy`), hence between the spectral sequences on
 every page. It is obtained from the pullback `P` of `p'` along `H`, filtered by the preimages of the
-`I × S q`: the inclusions `E₀ ⟶ P ⟵ E₁` over the two ends of the cylinder are weak homotopy
+`S q × I`: the inclusions `E₀ ⟶ P ⟵ E₁` over the two ends of the cylinder are weak homotopy
 equivalences on every piece of the filtrations. No fibre homotopy equivalence between `E₀` and `E₁`
 is constructed; for Serre fibrations there need not be one, since they lift homotopies only from CW
 complexes, and the total spaces are arbitrary.
@@ -77,109 +77,84 @@ section Homotopy
 variable {A : Type w} [Ring A] (M : ModuleCat.{u} A) {E₀ E₁ E' X B' : _root_.TopCat.{u}}
   {p₀ : E₀ ⟶ X} {p₁ : E₁ ⟶ X} {p' : E' ⟶ B'} {f₀ : E₀ ⟶ E'} {f₁ : E₁ ⟶ E'} {g₀ g₁ g : X ⟶ B'}
 
-/-- The inclusion `x ↦ (t, x)` of `X` as the slice of the cylinder `I × X` at the time `t`. -/
-private def slice (X : _root_.TopCat.{u}) (t : I) : X ⟶ _root_.TopCat.of (I × X) :=
-  _root_.TopCat.ofHom ⟨fun x ↦ (t, x), by fun_prop⟩
-
-/-- The slice of the cylinder on a subset `S` at the time `t` is weakly equivalent to it. -/
-private lemma isWeakHomotopyEquivalence_restrict_slice (S : Set X) (t : I)
-    (hS : MapsTo (slice X t) S (Prod.snd ⁻¹' S : Set (I × X))) :
-    (⟨hS.restrict, (slice X t).hom.continuous.restrict hS⟩ :
-      C(S, (Prod.snd ⁻¹' S : Set (I × X)))).IsWeakHomotopyEquivalence := by
-  -- The slice is the inclusion of `S` into `S × I` at `t`, and the interval is contractible.
-  let e : S × I ≃ₜ (Prod.snd ⁻¹' S : Set (I × X)) :=
-    { toFun := fun z ↦ ⟨(z.2, z.1.val), z.1.property⟩
-      invFun := fun z ↦ (⟨z.val.2, z.property⟩, z.val.1)
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
-  have he : (⟨hS.restrict, (slice X t).hom.continuous.restrict hS⟩ :
-      C(S, (Prod.snd ⁻¹' S : Set (I × X)))) =
-        e.toContinuousMap.comp (ContinuousMap.HomotopyEquiv.prodContractibleAt S t).toFun :=
-    ContinuousMap.ext fun x ↦
-      (congrArg e (ContinuousMap.HomotopyEquiv.prodContractibleAt_apply t x)).symm
-  rw [he]
-  exact e.isWeakHomotopyEquivalence.comp
-    (ContinuousMap.HomotopyEquiv.prodContractibleAt S t).isWeakHomotopyEquivalence
+open CartesianMonoidalCategory (lift)
 
 variable (H : _root_.TopCat.Homotopy g₀ g₁)
 
-/-- A homotopy as a map out of the cylinder. -/
-private def cylinderMap : _root_.TopCat.of (I × X) ⟶ B' :=
-  _root_.TopCat.ofHom H.toContinuousMap
-
-/-- The inclusion `e ↦ ((t, p e), f e)` of a pullback of `p'` along the slice of `H` at the time
+/-- The inclusion `e ↦ ((p e, t), f e)` of a pullback of `p'` along the slice of `H` at the time
 `t` into the pullback of `p'` along `H`. -/
-private def pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
-    (sq : IsPullback f p p' g) (t : I) (ht : slice X t ≫ cylinderMap H = g) :
-    E ⟶ _root_.TopCat.of {z : (I × X) × E' // cylinderMap H z.1 = p' z.2} :=
-  _root_.TopCat.ofHom ⟨fun e ↦ ⟨((t, p e), f e), by
+def pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
+    E ⟶ _root_.TopCat.of {z : (X × _root_.TopCat.I.{u}) × E' // H.h z.1 = p' z.2} :=
+  _root_.TopCat.ofHom ⟨fun e ↦ ⟨((p e, t), f e), by
     have h₁ := ConcreteCategory.congr_hom ht (p e)
     have h₂ := ConcreteCategory.congr_hom sq.w e
     exact h₁.trans h₂.symm⟩, by fun_prop⟩
 
 /-- The inclusion of a slice is the base change of the inclusion of the slice of the cylinder. -/
 private lemma isPullback_pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
-    (sq : IsPullback f p p' g) (t : I) (ht : slice X t ≫ cylinderMap H = g) :
-    IsPullback (pullbackSlice H sq t ht) p (_root_.TopCat.pullbackFst (cylinderMap H) p')
-      (slice X t) := by
-  refine .of_right (h₁₂ := _root_.TopCat.pullbackSnd (cylinderMap H) p') (h₂₂ := cylinderMap H)
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
+    IsPullback (pullbackSlice H sq t ht) p (_root_.TopCat.pullbackFst H.h p')
+      (lift (𝟙 X) (_root_.TopCat.const t)) := by
+  refine .of_right (h₁₂ := _root_.TopCat.pullbackSnd H.h p') (h₂₂ := H.h)
     (v₁₃ := p') ?_ (by ext x <;> rfl) (_root_.TopCat.isPullback_pullbackSnd_pullbackFst _ _)
   rw [ht]
   exact sq
 
-private lemma slice_zero_comp_cylinderMap : slice X 0 ≫ cylinderMap H = g₀ := by
-  ext x
-  exact H.apply_zero x
-
-private lemma slice_one_comp_cylinderMap : slice X 1 ≫ cylinderMap H = g₁ := by
-  ext x
-  exact H.apply_one x
-
 /-- The inclusion of a slice, followed by the projection to `E'`, is the map to `E'`. -/
-private lemma pullbackSlice_comp_pullbackSnd {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
-    (sq : IsPullback f p p' g) (t : I) (ht : slice X t ≫ cylinderMap H = g) :
-    pullbackSlice H sq t ht ≫ _root_.TopCat.pullbackSnd (cylinderMap H) p' = f :=
+@[simp, reassoc]
+lemma pullbackSlice_comp_pullbackSnd {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
+    pullbackSlice H sq t ht ≫ _root_.TopCat.pullbackSnd H.h p' = f :=
   (rfl)
 
 variable {S : ℤ → Set X} (hS : Monotone S)
 
 /-- The filtration of the pullback along a homotopy by the preimages of the cylinders on the
 `S q`. -/
-private abbrev cylinderPreimage (p' : E' ⟶ B') (S : ℤ → Set X) (q : ℤ) :
-    Set (_root_.TopCat.of {z : (I × X) × E' // cylinderMap H z.1 = p' z.2}) :=
-  _root_.TopCat.pullbackFst (cylinderMap H) p' ⁻¹' (Prod.snd ⁻¹' S q)
+abbrev cylinderPreimage (p' : E' ⟶ B') (S : ℤ → Set X) (q : ℤ) :
+    Set (_root_.TopCat.of {z : (X × _root_.TopCat.I.{u}) × E' // H.h z.1 = p' z.2}) :=
+  _root_.TopCat.pullbackFst H.h p' ⁻¹' (Prod.fst ⁻¹' S q)
 
 include hS in
-private lemma monotone_cylinderPreimage : Monotone (cylinderPreimage H p' S) :=
+/-- The pullback filtration increases with the filtration of the base. -/
+lemma monotone_cylinderPreimage : Monotone (cylinderPreimage H p' S) :=
   Set.monotone_preimage.comp (Set.monotone_preimage.comp hS)
 
-private lemma isWeakHomotopyEquivalence_pullbackSlice (hp' : serreFibrations p')
+/-- Base change along a Serre fibration preserves the weak equivalence of a cylinder slice. -/
+lemma isWeakHomotopyEquivalence_pullbackSlice (hp' : serreFibrations p')
     {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
-    (sq : IsPullback f p p' g) (t : I) (ht : slice X t ≫ cylinderMap H = g) :
-    (pullbackSlice H sq t ht).hom.IsWeakHomotopyEquivalence :=
-  (isPullback_pullbackSlice H sq t ht).isWeakHomotopyEquivalence_of_serreFibrations
-    (mem_serreFibrations_pullbackFst hp' (cylinderMap H))
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
+    (pullbackSlice H sq t ht).hom.IsWeakHomotopyEquivalence := by
+  let : ContractibleSpace _root_.TopCat.I.{u} := _root_.TopCat.I.homeomorph.contractibleSpace
+  exact (isPullback_pullbackSlice H sq t ht).isWeakHomotopyEquivalence_of_serreFibrations
+    (mem_serreFibrations_pullbackFst hp' H.h)
     (((Homeomorph.Set.univ _).isWeakHomotopyEquivalence.comp
-      (isWeakHomotopyEquivalence_restrict_slice univ t fun _ hx ↦ hx)).comp
+      (ContinuousMap.isWeakHomotopyEquivalence_restrict_prodMk (Set.univ : Set X) t)).comp
         (Homeomorph.Set.univ X).symm.isWeakHomotopyEquivalence)
 
 /-- The inclusion of a slice into the pullback along a homotopy preserves the filtrations. -/
-private lemma mapsTo_pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
-    (sq : IsPullback f p p' g) (t : I) (ht : slice X t ≫ cylinderMap H = g) (q : ℤ) :
+lemma mapsTo_pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) (q : ℤ) :
     MapsTo (pullbackSlice H sq t ht) (p ⁻¹' S q) (cylinderPreimage H p' S q) :=
   fun _ hx ↦ hx
 
 private lemma isWeakHomotopyEquivalence_restrict_pullbackSlice (hp' : serreFibrations p')
     {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
-    (sq : IsPullback f p p' g) (t : I) (ht : slice X t ≫ cylinderMap H = g) (q : ℤ) :
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) (q : ℤ) :
     (⟨(mapsTo_pullbackSlice (S := S) H sq t ht q).restrict,
       (pullbackSlice H sq t ht).hom.continuous.restrict (mapsTo_pullbackSlice H sq t ht q)⟩ :
-        C(p ⁻¹' S q, cylinderPreimage H p' S q)).IsWeakHomotopyEquivalence :=
-  (isPullback_pullbackSlice H sq t ht).isWeakHomotopyEquivalence_restrict_preimage
-    (mem_serreFibrations_pullbackFst hp' (cylinderMap H)) (fun _ hx ↦ hx)
-    (isWeakHomotopyEquivalence_restrict_slice (S q) t _)
+        C(p ⁻¹' S q, cylinderPreimage H p' S q)).IsWeakHomotopyEquivalence := by
+  let : ContractibleSpace _root_.TopCat.I.{u} := _root_.TopCat.I.homeomorph.contractibleSpace
+  exact (isPullback_pullbackSlice H sq t ht).isWeakHomotopyEquivalence_restrict_preimage
+    (mem_serreFibrations_pullbackFst hp' H.h) (fun _ hx ↦ hx)
+    (ContinuousMap.isWeakHomotopyEquivalence_restrict_prodMk (S q) t)
 
 variable (hp' : serreFibrations p') (sq₀ : IsPullback f₀ p₀ p' g₀) (sq₁ : IsPullback f₁ p₁ p' g₁)
 
@@ -188,37 +163,53 @@ Let `p' : E' ⟶ B'` be a Serre fibration and `H` a homotopy between maps `g₀ 
 `p₀ : E₀ ⟶ X` and `p₁ : E₁ ⟶ X` be pullbacks of `p'` along `g₀` and `g₁`. For every increasing
 family `S` of subsets of `X`, this is an isomorphism between the spectral objects of `E₀` and `E₁`
 filtered by the preimages of the `S q`. It is induced by the inclusions of `E₀` and `E₁` into the
-pullback of `p'` along `H : I × X → B'`, which are weak homotopy equivalences on every piece of the
+pullback of `p'` along `H.h`, which are weak homotopy equivalences on every piece of the
 filtrations. -/
 def pullbackSpectralObjectIsoOfHomotopy :
     filteredSpaceSpectralObject M ((Set.monotone_preimage (f := p₀)).comp hS) ≅
       filteredSpaceSpectralObject M ((Set.monotone_preimage (f := p₁)).comp hS) :=
   have := isIso_spectralObjectMap_chainFiltrationMap_of_isWeakHomotopyEquivalence M
     (Set.monotone_preimage.comp hS) (monotone_cylinderPreimage H hS) (mapsTo_pullbackSlice H _ _ _)
-    (isWeakHomotopyEquivalence_pullbackSlice H hp' sq₀ 0 (slice_zero_comp_cylinderMap H))
+    (isWeakHomotopyEquivalence_pullbackSlice H hp' sq₀ 0 H.ι₀_h)
     (isWeakHomotopyEquivalence_restrict_pullbackSlice H hp' sq₀ 0 _)
   have := isIso_spectralObjectMap_chainFiltrationMap_of_isWeakHomotopyEquivalence M
     (Set.monotone_preimage.comp hS) (monotone_cylinderPreimage H hS) (mapsTo_pullbackSlice H _ _ _)
-    (isWeakHomotopyEquivalence_pullbackSlice H hp' sq₁ 1 (slice_one_comp_cylinderMap H))
+    (isWeakHomotopyEquivalence_pullbackSlice H hp' sq₁ 1 H.ι₁_h)
     (isWeakHomotopyEquivalence_restrict_pullbackSlice H hp' sq₁ 1 _)
   asIso (CochainComplex.spectralObjectMap (chainFiltrationMap
       (𝟙 ((singularChainComplexFunctor (ModuleCat.{u} A)).obj M)) _ (monotone_cylinderPreimage H hS)
-      (pullbackSlice H sq₀ 0 (slice_zero_comp_cylinderMap H)) (mapsTo_pullbackSlice H _ _ _))) ≪≫
+      (pullbackSlice H sq₀ 0 H.ι₀_h) (mapsTo_pullbackSlice H _ _ _))) ≪≫
     (asIso (CochainComplex.spectralObjectMap (chainFiltrationMap
       (𝟙 ((singularChainComplexFunctor (ModuleCat.{u} A)).obj M)) _ (monotone_cylinderPreimage H hS)
-      (pullbackSlice H sq₁ 1 (slice_one_comp_cylinderMap H)) (mapsTo_pullbackSlice H _ _ _)))).symm
+      (pullbackSlice H sq₁ 1 H.ι₁_h) (mapsTo_pullbackSlice H _ _ _)))).symm
 
 /-- The isomorphism of the pullbacks along `g₀` and `g₁`, followed by the map to the pullback along
 `H`, is the map from the pullback along `g₀`. -/
-private lemma pullbackSpectralObjectIsoOfHomotopy_hom_comp_slice :
+@[reassoc]
+lemma pullbackSpectralObjectIsoOfHomotopy_hom_comp_slice :
     (pullbackSpectralObjectIsoOfHomotopy M H hS hp' sq₀ sq₁).hom ≫
         CochainComplex.spectralObjectMap (chainFiltrationMap
           (𝟙 ((singularChainComplexFunctor (ModuleCat.{u} A)).obj M))
           (Set.monotone_preimage.comp hS) (monotone_cylinderPreimage H hS)
-          (pullbackSlice H sq₁ 1 (slice_one_comp_cylinderMap H)) (mapsTo_pullbackSlice H _ _ _)) =
+          (pullbackSlice H sq₁ 1 H.ι₁_h) (mapsTo_pullbackSlice H _ _ _)) =
       CochainComplex.spectralObjectMap (chainFiltrationMap
         (𝟙 ((singularChainComplexFunctor (ModuleCat.{u} A)).obj M)) (Set.monotone_preimage.comp hS)
-        (monotone_cylinderPreimage H hS) (pullbackSlice H sq₀ 0 (slice_zero_comp_cylinderMap H))
+        (monotone_cylinderPreimage H hS) (pullbackSlice H sq₀ 0 H.ι₀_h)
+        (mapsTo_pullbackSlice H _ _ _)) := by
+  simp [pullbackSpectralObjectIsoOfHomotopy]
+
+/-- The inverse comparison, followed by the map to the pullback along
+`H`, is the map from the pullback along `g₁`. -/
+@[reassoc]
+lemma pullbackSpectralObjectIsoOfHomotopy_inv_comp_slice :
+    (pullbackSpectralObjectIsoOfHomotopy M H hS hp' sq₀ sq₁).inv ≫
+        CochainComplex.spectralObjectMap (chainFiltrationMap
+          (𝟙 ((singularChainComplexFunctor (ModuleCat.{u} A)).obj M))
+          (Set.monotone_preimage.comp hS) (monotone_cylinderPreimage H hS)
+          (pullbackSlice H sq₀ 0 H.ι₀_h) (mapsTo_pullbackSlice H _ _ _)) =
+      CochainComplex.spectralObjectMap (chainFiltrationMap
+        (𝟙 ((singularChainComplexFunctor (ModuleCat.{u} A)).obj M)) (Set.monotone_preimage.comp hS)
+        (monotone_cylinderPreimage H hS) (pullbackSlice H sq₁ 1 H.ι₁_h)
         (mapsTo_pullbackSlice H _ _ _)) := by
   simp [pullbackSpectralObjectIsoOfHomotopy]
 
@@ -244,18 +235,18 @@ theorem pullbackSpectralObjectIsoOfHomotopy_hom_comp {S' : ℤ → Set B'} (hS' 
   rw [Abelian.SpectralObject.spectralSequenceMap_comp, SpectralSequence.comp_hom,
     ← filteredSpaceSpectralSequenceMap_def, ← filteredSpaceSpectralSequenceMap_def] at hφ
   refine comp_filteredSpaceSpectralSequenceMap_hom_eq M _ _ (monotone_cylinderPreimage H hS) _
-    (mapsTo_pullbackSlice H sq₀ 0 (slice_zero_comp_cylinderMap H))
-    (mapsTo_pullbackSlice H sq₁ 1 (slice_one_comp_cylinderMap H)) hf₀ hf₁
+    (mapsTo_pullbackSlice H sq₀ 0 H.ι₀_h)
+    (mapsTo_pullbackSlice H sq₁ 1 H.ι₁_h) hf₀ hf₁
     (fun q ↦ quasiIso_chainFiltrationMap_app_of_isWeakHomotopyEquivalence M _ _ _
       (isWeakHomotopyEquivalence_pullbackSlice H hp' sq₁ 1 _)
       (isWeakHomotopyEquivalence_restrict_pullbackSlice H hp' sq₁ 1 _) q)
-    (c := _root_.TopCat.pullbackSnd (cylinderMap H) p')
+    (c := _root_.TopCat.pullbackSnd H.h p')
     (pullbackSlice_comp_pullbackSnd H sq₀ 0 _) (pullbackSlice_comp_pullbackSnd H sq₁ 1 _) s
     (fun q z hz ↦ ?_) r hr hsr _ hφ
   -- The projection of the pullback along `H` to `E'` raises the filtrations by `s`.
   exact TopCat.Hom.mapsTo_preimage_of_comp_eq_comp _
-    (_root_.TopCat.isPullback_pullbackSnd_pullbackFst (cylinderMap H) p').w
-    (fun x hx ↦ hH q x.1 x.2 hx) hz
+    (_root_.TopCat.isPullback_pullbackSnd_pullbackFst H.h p').w
+    (fun x hx ↦ hH q (_root_.TopCat.I.homeomorph x.2) x.1 hx) hz
 
 /-- **The comparison of the pullbacks along homotopic maps on the abutments.** Under the
 identifications of the abutments in degree `-n` with the singular homology of `E₀` and `E₁`, the
@@ -272,24 +263,24 @@ theorem chainFiltrationAbutmentIso_hom_naturality_of_homotopy (n : ℕ) :
         HomologicalComplex.homologyMap
           (((singularChainComplexFunctor (ModuleCat.{u} A)).obj M).map f₀) n := by
   let F := (singularChainComplexFunctor (ModuleCat.{u} A)).obj M
-  let c := _root_.TopCat.pullbackSnd (cylinderMap H) p'
+  let c := _root_.TopCat.pullbackSnd H.h p'
   have e₀ := chainFiltrationAbutmentIso_hom_naturality (𝟙 F) (Set.monotone_preimage.comp hS)
     (monotone_cylinderPreimage H hS) _
-    (mapsTo_pullbackSlice H sq₀ 0 (slice_zero_comp_cylinderMap H)) n
+    (mapsTo_pullbackSlice H sq₀ 0 H.ι₀_h) n
   have e₁ := chainFiltrationAbutmentIso_hom_naturality (𝟙 F) (Set.monotone_preimage.comp hS)
     (monotone_cylinderPreimage H hS) _
-    (mapsTo_pullbackSlice H sq₁ 1 (slice_one_comp_cylinderMap H)) n
+    (mapsTo_pullbackSlice H sq₁ 1 H.ι₁_h) n
   rw [NatTrans.id_app, Category.comp_id] at e₀ e₁
   -- Factor `f₀` and `f₁` through the pullback along `H`.
   have hf₀ : HomologicalComplex.homologyMap (F.map f₀) n = HomologicalComplex.homologyMap
-      (F.map (pullbackSlice H sq₀ 0 (slice_zero_comp_cylinderMap H))) n ≫
+      (F.map (pullbackSlice H sq₀ 0 H.ι₀_h)) n ≫
         HomologicalComplex.homologyMap (F.map c) n := by
-    rw [← HomologicalComplex.homologyMap_comp, ← F.map_comp, pullbackSlice_comp_pullbackSnd]
+    erw [← HomologicalComplex.homologyMap_comp, ← F.map_comp, pullbackSlice_comp_pullbackSnd]
   have hf₁ : HomologicalComplex.homologyMap (F.map f₁) n = HomologicalComplex.homologyMap
-      (F.map (pullbackSlice H sq₁ 1 (slice_one_comp_cylinderMap H))) n ≫
+      (F.map (pullbackSlice H sq₁ 1 H.ι₁_h)) n ≫
         HomologicalComplex.homologyMap (F.map c) n := by
-    rw [← HomologicalComplex.homologyMap_comp, ← F.map_comp, pullbackSlice_comp_pullbackSnd]
-  rw [hf₀, hf₁, ← reassoc_of% e₀, ← reassoc_of% e₁,
+    erw [← HomologicalComplex.homologyMap_comp, ← F.map_comp, pullbackSlice_comp_pullbackSnd]
+  erw [hf₀, hf₁, ← reassoc_of% e₀, ← reassoc_of% e₁,
     ← pullbackSpectralObjectIsoOfHomotopy_hom_comp_slice M H hS hp' sq₀ sq₁]
   rw [Abelian.SpectralObject.comp_hom, NatTrans.comp_app, Category.assoc]
 
