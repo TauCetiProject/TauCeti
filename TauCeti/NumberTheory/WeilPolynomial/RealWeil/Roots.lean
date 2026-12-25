@@ -164,8 +164,8 @@ theorem map_add_div_aroots (hP : IsWeilSymmetric q g P) {K : Type*} [Field K]
   have hmap := hP.map_algebraMap_eq_weilLift hq0 K
   rw [aroots_def, aroots_def, hmap]
   refine map_add_div_roots_weilLift hq ?_ (hmap ▸ hs)
-  refine le_antisymm (natDegree_map_le.trans (natDegree_realWeilPolynomial_le q g P))
-    (le_natDegree_of_ne_zero ?_)
+  refine natDegree_eq_of_le_of_coeff_ne_zero
+    (natDegree_map_le.trans (natDegree_realWeilPolynomial_le q g P)) ?_
   rwa [coeff_map, coeff_realWeilPolynomial_self, ← hP.natDegree_eq, coeff_natDegree,
     eq_intCast]
 

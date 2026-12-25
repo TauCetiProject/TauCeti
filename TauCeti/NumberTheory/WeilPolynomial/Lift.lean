@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Algebra.Polynomial.Homogenize
 public import Mathlib.Algebra.Polynomial.Monic
 import Mathlib.Algebra.Polynomial.BigOperators
 
@@ -24,6 +25,8 @@ symmetric polynomial `P` to its real Weil polynomial `TauCeti.realWeilPolynomial
 
 ## Main statements
 
+* `TauCeti.weilLift_eq_aeval_homogenize`: the Weil lift is `h.homogenize g` evaluated at
+  `(X ^ 2 + q, X)`.
 * `TauCeti.aeval_weilLift`: if `deg h ≤ g` and `x * y = q`, then the value of the Weil lift at `x`
   is `x ^ g * h(x + y)`; `TauCeti.eval_weilLift` is the form for `x`, `y` in the coefficient ring.
 * `TauCeti.weilLift_C`, `TauCeti.weilLift_one`, `TauCeti.weilLift_add`, `TauCeti.weilLift_C_mul`,
@@ -66,10 +69,19 @@ theorem weilLift_def (q : R) (g : ℕ) (h : R[X]) :
     weilLift q g h = ∑ i ∈ range (g + 1), C (h.coeff i) * (X ^ 2 + C q) ^ i * X ^ (g - i) := by
   rw [weilLift]
 
+/-- **The Weil lift is the homogenization** of `h` in degree `g`, evaluated at `(X ^ 2 + q, X)`. -/
+theorem weilLift_eq_aeval_homogenize (q : R) (g : ℕ) (h : R[X]) :
+    weilLift q g h = MvPolynomial.aeval ![X ^ 2 + C q, X] (h.homogenize g) := by
+  rw [weilLift_def, homogenize, map_sum, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
+    Fin.prod_univ_two]
+  simp [Polynomial.algebraMap_eq, mul_assoc]
+
 /-- The Weil lift of the zero polynomial is zero. -/
 @[simp]
 theorem weilLift_zero (q : R) (g : ℕ) : weilLift q g 0 = 0 := by
-  simp [weilLift_def]
+  simp [weilLift_eq_aeval_homogenize]
 
 /-- For `q = 0` and `deg h ≤ g`, the Weil lift is `X ^ g * h`. -/
 theorem weilLift_zero_left {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) :
@@ -86,28 +98,27 @@ theorem weilLift_zero_left {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) :
 @[simp]
 theorem weilLift_add (q : R) (g : ℕ) (h₁ h₂ : R[X]) :
     weilLift q g (h₁ + h₂) = weilLift q g h₁ + weilLift q g h₂ := by
-  simp only [weilLift_def, coeff_add, map_add, add_mul, sum_add_distrib]
+  simp only [weilLift_eq_aeval_homogenize, homogenize_add, map_add]
 
 /-- A constant factor of `h` is a constant factor of its Weil lift. -/
 @[simp]
 theorem weilLift_C_mul (q : R) (g : ℕ) (c : R) (h : R[X]) :
     weilLift q g (C c * h) = C c * weilLift q g h := by
-  simp only [weilLift_def, coeff_C_mul, map_mul, mul_sum, mul_assoc]
+  simp only [weilLift_eq_aeval_homogenize, homogenize_C_mul, map_mul, MvPolynomial.aeval_C,
+    Polynomial.algebraMap_eq]
 
 /-- The Weil lift of a finite sum is the sum of the Weil lifts. -/
 @[simp]
 theorem weilLift_sum {ι : Type*} (q : R) (g : ℕ) (s : Finset ι) (h : ι → R[X]) :
     weilLift q g (∑ j ∈ s, h j) = ∑ j ∈ s, weilLift q g (h j) := by
-  simp only [weilLift_def, finsetSum_coeff, map_sum, sum_mul]
-  exact sum_comm
+  simp only [weilLift_eq_aeval_homogenize, homogenize_finsetSum, map_sum]
 
 /-- The Weil lift of a monomial `a T ^ i` with `i ≤ g` is `a (X ^ 2 + q) ^ i X ^ (g - i)`. -/
 theorem weilLift_monomial (q : R) {g i : ℕ} (hi : i ≤ g) (a : R) :
     weilLift q g (monomial i a) = C a * (X ^ 2 + C q) ^ i * X ^ (g - i) := by
-  rw [weilLift_def, sum_eq_single_of_mem i (mem_range.2 (Nat.lt_succ_of_le hi))]
-  · rw [coeff_monomial_same]
-  · intro j _ hj
-    rw [coeff_monomial_of_ne a hj, map_zero, zero_mul, zero_mul]
+  rw [← C_mul_X_pow_eq_monomial, weilLift_C_mul, weilLift_eq_aeval_homogenize,
+    homogenize_X_pow hi]
+  simp [mul_assoc]
 
 /-- The Weil lift of a constant `a` is `a X ^ g`. -/
 @[simp]
@@ -124,15 +135,7 @@ theorem weilLift_one (q : R) (g : ℕ) : weilLift q g 1 = X ^ g := by
 theorem weilLift_mul (q : R) {g₁ g₂ : ℕ} {h₁ h₂ : R[X]} (hg₁ : h₁.natDegree ≤ g₁)
     (hg₂ : h₂.natDegree ≤ g₂) :
     weilLift q (g₁ + g₂) (h₁ * h₂) = weilLift q g₁ h₁ * weilLift q g₂ h₂ := by
-  rw [h₁.as_sum_range' _ (Nat.lt_succ_of_le hg₁), h₂.as_sum_range' _ (Nat.lt_succ_of_le hg₂)]
-  simp only [sum_mul_sum, weilLift_sum]
-  refine sum_congr rfl fun i hi ↦ sum_congr rfl fun j hj ↦ ?_
-  have hi : i ≤ g₁ := Nat.lt_succ_iff.1 (mem_range.1 hi)
-  have hj : j ≤ g₂ := Nat.lt_succ_iff.1 (mem_range.1 hj)
-  rw [monomial_mul_monomial, weilLift_monomial q (Nat.add_le_add hi hj),
-    weilLift_monomial q hi, weilLift_monomial q hj, ← tsub_add_tsub_comm hi hj, map_mul,
-    pow_add, pow_add]
-  ring
+  simp only [weilLift_eq_aeval_homogenize, homogenize_mul h₁ h₂ hg₁ hg₂, map_mul]
 
 /-- The Weil lift commutes with a ring homomorphism applied to `q` and to the coefficients. -/
 theorem map_weilLift {S : Type*} [CommSemiring S] (f : R →+* S) (q : R) (g : ℕ) (h : R[X]) :
@@ -230,7 +233,7 @@ theorem weilLift_ne_zero (q : R) {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) (
 /-- For a nonzero `h` with `deg h ≤ g`, the Weil lift has degree `g + deg h`. -/
 theorem natDegree_weilLift (q : R) {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) (h0 : h ≠ 0) :
     (weilLift q g h).natDegree = g + h.natDegree :=
-  le_antisymm (natDegree_weilLift_le q g h) <| le_natDegree_of_ne_zero <| by
+  natDegree_eq_of_le_of_coeff_ne_zero (natDegree_weilLift_le q g h) <| by
     rw [coeff_weilLift_add_natDegree q hg]
     exact leadingCoeff_ne_zero.2 h0
 
