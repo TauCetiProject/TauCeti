@@ -80,8 +80,8 @@ so their total degrees are bounded.
   total degree at most `d` times the size of the matrix.
 * `MvPolynomial.totalDegree_adjugate_apply_le`: the entries of the adjugate of such a matrix have
   total degree at most `d` times one less than the size of the matrix.
-* `MvPolynomial.totalDegree_cross_le`: if the components of `u` and `v` have total degree at most
-  `a` and `b`, then those of `u ⨯₃ v` have total degree at most `a + b`.
+* `MvPolynomial.totalDegree_cross_apply_le`: if the components of `u` and `v` have total degree at
+  most `a` and `b`, then those of `u ⨯₃ v` have total degree at most `a + b`.
 * `MvPolynomial.totalDegree_X_sub_X`: the difference of two distinct variables has total degree `1`.
 * `Associated.totalDegree_eq`: associated polynomials have the same total degree.
 * `MvPolynomial.totalDegree_multiset_prod_of_ne_zero`: the total degree of a product of nonzero
@@ -260,8 +260,8 @@ theorem totalDegree_adjugate_apply_le {R σ ι : Type*} [CommRing R] [Fintype ι
 open Matrix in
 /-- The components of the cross product of vectors of polynomials of total degree at most `a` and
 `b` have total degree at most `a + b`. -/
-theorem totalDegree_cross_le {σ R : Type*} [CommRing R] {u v : Fin 3 → MvPolynomial σ R} {a b : ℕ}
-    (hu : ∀ i, (u i).totalDegree ≤ a) (hv : ∀ i, (v i).totalDegree ≤ b) (i : Fin 3) :
+theorem totalDegree_cross_apply_le {σ R : Type*} [CommRing R] {u v : Fin 3 → MvPolynomial σ R}
+    {a b : ℕ} (hu : ∀ i, (u i).totalDegree ≤ a) (hv : ∀ i, (v i).totalDegree ≤ b) (i : Fin 3) :
     ((u ⨯₃ v) i).totalDegree ≤ a + b := by
   have key (j k : Fin 3) : (u j * v k - u k * v j).totalDegree ≤ a + b :=
     (totalDegree_sub _ _).trans (max_le

@@ -39,7 +39,7 @@ length whose cross product has zero square are equal or opposite.
 
 * `TauCeti.exists_eq_units_smul_of_crossProduct_eq_zero`: if `v ⨯₃ w = 0` and `v` and `w` each
   have a unit coordinate, then `v = u • w` for a unit `u`.
-* `RingHom.comp_cross`: ring homomorphisms commute with the cross product.
+* `RingHom.map_cross`: ring homomorphisms commute with the cross product.
 * `TauCeti.cross_cross_cross_eq_smul`: `(u ⨯₃ w) ⨯₃ (v ⨯₃ w) = (u ⬝ᵥ v ⨯₃ w) • w`.
 * `TauCeti.cross_cross_cross_left_eq_neg_smul`: `u ⨯₃ (u ⨯₃ (u ⨯₃ x)) = -((u ⬝ᵥ u) • u ⨯₃ x)`.
 * `TauCeti.dotProduct_cross_eq_neg`: `x ⬝ᵥ (u ⨯₃ y) = -(u ⬝ᵥ (x ⨯₃ y))`.
@@ -91,7 +91,7 @@ theorem exists_eq_units_smul_of_crossProduct_eq_zero {v w : Fin 3 → R} (h : v 
   exact ⟨(isUnit_of_mul_isUnit_left (congrFun hu k ▸ hv)).unit, hu⟩
 
 /-- Ring homomorphisms, applied coordinatewise, commute with the cross product. -/
-theorem _root_.RingHom.comp_cross {S : Type*} [CommRing S] (f : R →+* S) (v w : Fin 3 → R) :
+theorem _root_.RingHom.map_cross {S : Type*} [CommRing S] (f : R →+* S) (v w : Fin 3 → R) :
     f ∘ (v ⨯₃ w) = (f ∘ v) ⨯₃ (f ∘ w) := by
   ext i
   fin_cases i <;> simp [cross_apply]
