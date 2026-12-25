@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.FiniteType
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.RingTheory.LaurentSeries.Basic
 import Mathlib.RingTheory.AdicCompletion.Completeness
@@ -22,13 +22,12 @@ import TauCeti.RingTheory.Unramified.Epi
 
 Let `R` be a commutative ring, not necessarily reduced, and let `T` be a finite, formally unramified
 `S`-algebra, for instance a finite étale one or a quotient of `S`. A ring homomorphism
-`f : T → R⸨X⸩` that carries `S` into `R⟦X⟧` carries `T` into `R⟦X⟧`. The theorem states finiteness
-in the equivalent form that `T` is integral and of finite type.
+`f : T → R⸨X⸩` that carries `S` into `R⟦X⟧` carries `T` into `R⟦X⟧`.
 
 If `R` is a domain this only needs integrality, because the power series over a field are integrally
 closed. In general an integral element of `R⸨X⸩` is a power series up to a nilpotent. So the values
-of `f` are power series up to nilpotents, and hence power series, because an unramified algebra of
-finite type whose elements are scalars up to nilpotents is a quotient of its base ring
+of `f` are power series up to nilpotents, and hence power series, because a finite unramified
+algebra whose elements are scalars up to nilpotents is a quotient of its base ring
 (`RingHom.map_mem_of_formallyUnramified_of_forall_exists_isNilpotent_sub`). Finiteness of `T` alone
 does not suffice: if `R` has characteristic two and `ε ≠ 0` satisfies `ε ^ 2 = 0`, then `1 + ε X⁻¹`
 is a root of `Y ^ 2 - 1`, but it is not a power series.
@@ -53,11 +52,11 @@ namespace RingHom
 
 variable {S T R : Type*} [CommRing S] [CommRing T] [Algebra S T] [CommRing R]
 
-/-- Let `T` be an integral, formally unramified `S`-algebra of finite type. A ring homomorphism from
-`T` to the Laurent series over any commutative ring that takes power series values on `S` takes
-power series values on `T`. -/
+/-- Let `T` be a finite, formally unramified `S`-algebra. A ring homomorphism from `T` to the
+Laurent series over any commutative ring that takes power series values on `S` takes power series
+values on `T`. -/
 theorem map_mem_range_ofPowerSeries_of_formallyUnramified [Algebra.FormallyUnramified S T]
-    [Algebra.FiniteType S T] [Algebra.IsIntegral S T] (f : T →+* R⸨X⸩)
+    [Module.Finite S T] (f : T →+* R⸨X⸩)
     (hf : ∀ s, f (algebraMap S T s) ∈ (HahnSeries.ofPowerSeries ℤ R).range) (t : T) :
     f t ∈ (HahnSeries.ofPowerSeries ℤ R).range := by
   refine f.map_mem_of_formallyUnramified_of_forall_exists_isNilpotent_sub _ hf (fun t ↦ ?_) t

@@ -111,6 +111,15 @@ theorem formallyUnramified_of_convPow_id_eq_one {n : ℕ} (hu : IsUnit (n : R))
 
 variable [Coalgebra.IsCocomm R A]
 
+/-- A finite flat commutative group scheme of constant rank invertible in the base ring is étale. It
+is finitely presented because its rank is constant. -/
+theorem algebraEtale_of_isUnit_rankAtStalk [Module.Finite R A] [Module.Flat R A] {n : ℕ}
+    (hu : IsUnit (n : R)) (hn : ∀ p, Module.rankAtStalk (R := R) A p = n) : Algebra.Etale R A :=
+  have := Module.FinitePresentation.of_finite_of_flat_of_rankAtStalk_constant n fun _ _ ↦ hn _
+  have := formallyUnramified_of_convPow_id_eq_one hu
+    (AlgHom.convPow_eq_one_of_rankAtStalk hn (toConv (_root_.AlgHom.id R A)))
+  .of_formallyUnramified_of_flat
+
 /-- A free commutative group scheme whose rank is invertible in the base ring is étale. The rank of
 an infinite free module is zero by convention, so finiteness follows from the hypothesis. -/
 theorem algebraEtale_of_isUnit_finrank [Module.Free R A]
@@ -120,18 +129,7 @@ theorem algebraEtale_of_isUnit_finrank [Module.Free R A]
     · have := Module.subsingleton R A
       infer_instance
     exact Module.finite_of_finrank_pos (Nat.pos_of_ne_zero fun h ↦ by simp [h] at hu)
-  have := formallyUnramified_of_convPow_id_eq_one hu
-    (AlgHom.convPow_finrank_eq_one (toConv (_root_.AlgHom.id R A)))
-  have := Module.finitePresentation_of_projective R A
-  exact .of_formallyUnramified_of_flat
-
-/-- A finite flat commutative group scheme of constant rank invertible in the base ring is étale. It
-is finitely presented because its rank is constant. -/
-theorem algebraEtale_of_isUnit_rankAtStalk [Module.Finite R A] [Module.Flat R A] {n : ℕ}
-    (hu : IsUnit (n : R)) (hn : ∀ p, Module.rankAtStalk (R := R) A p = n) : Algebra.Etale R A :=
-  have := Module.FinitePresentation.of_finite_of_flat_of_rankAtStalk_constant n fun _ _ ↦ hn _
-  have := formallyUnramified_of_convPow_id_eq_one hu
-    (AlgHom.convPow_eq_one_of_rankAtStalk hn (toConv (_root_.AlgHom.id R A)))
-  .of_formallyUnramified_of_flat
+  exact algebraEtale_of_isUnit_rankAtStalk hu fun p ↦ by
+    rw [Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id]
 
 end TauCeti.HopfAlgebra

@@ -113,6 +113,8 @@ theorem loopGroupFunctor_map_app_eq_one_iff_exists_mapValue_eq
         AlgHom.mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) z = g := by
   have hone : ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g = 1 ↔
       ∀ h, g.ofConv (φ.hom h) = HahnSeries.C (algebraMap k R (Coalgebra.counit h)) := by
+    -- `rw` cannot rewrite here either: the group `(loopGroup k H).obj R` and its unit are the group
+    -- of points `WithConv (H →ₐ[k] R⸨X⸩)` and the convolution unit only after unfolding.
     refine (WithConv.ofConv_injective (A := H →ₐ[k] R⸨X⸩)).eq_iff.symm.trans
       (AlgHom.ext_iff.trans (forall_congr' fun h ↦ ?_))
     rw [φ.ofConv_loopGroupFunctor_map_app_apply, ← HahnSeries.algebraMap_apply]
@@ -122,7 +124,7 @@ theorem loopGroupFunctor_map_app_eq_one_iff_exists_mapValue_eq
   · intro hg
     let _ := φ.hom.toAlgHom.toRingHom.toAlgebra
     have : Algebra.FormallyUnramified H K := hφ
-    have hc := CommAlgCat.toAlgHom_laurentSeries_injective k R
+    have hc := HahnSeries.toAlgHom_injective (Γ := ℤ) k R
     obtain ⟨z, rfl⟩ := (AlgHom.mem_mrange_mapValue_iff hc).2 fun h ↦ by
       -- Here `algebraMap H K s` is `φ.hom s` by definition of the algebra structure.
       obtain ⟨r, hr⟩ := RingHom.map_mem_range_C_of_formallyUnramified (S := H)

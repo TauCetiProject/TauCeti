@@ -427,6 +427,8 @@ theorem ofConv_loopGroupFunctor_map_app_apply {k : Type u} [CommRing k] {H K : C
     WithConv.ofConv (A := H →ₐ[k] R⸨X⸩)
         (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g) h =
       g.ofConv (φ.hom h) :=
+  -- `rw` cannot rewrite here: the group `(loopGroup k H).obj R` is the group of points
+  -- `WithConv (H →ₐ[k] R⸨X⸩)` only after unfolding. The function below gives the type explicitly.
   (congrArg (fun p : WithConv (H →ₐ[k] R⸨X⸩) ↦ p.ofConv h)
     (TauCeti.CommHopfAlgCat.loopGroupFunctor_map_app_apply k φ.op R g)).trans <|
     BialgHom.mapDomain_apply_apply _ _ _

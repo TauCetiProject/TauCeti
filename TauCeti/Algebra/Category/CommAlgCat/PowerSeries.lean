@@ -33,9 +33,6 @@ select it with `attribute [local instance 1100] HahnSeries.instAlgebra`.
 * `CommAlgCat.laurentSeries k`: the functor `R ↦ R⸨X⸩` on commutative `k`-algebras.
 * `CommAlgCat.ofPowerSeries k`: the natural inclusion `R⟦X⟧ → R⸨X⸩`, injective at every `R`
   (`CommAlgCat.ofPowerSeries_app_injective`).
-
-The inclusion `R → R⸨X⸩` of the constants is injective too
-(`CommAlgCat.toAlgHom_laurentSeries_injective`).
 -/
 
 public section
@@ -102,11 +99,5 @@ lemma ofPowerSeries_app_hom (R : CommAlgCat.{w} k) :
 lemma ofPowerSeries_app_injective (R : CommAlgCat.{w} k) :
     Function.Injective ((ofPowerSeries k).app R).hom :=
   HahnSeries.ofPowerSeries_injective
-
-/-- Constants embed into Laurent series. -/
-lemma toAlgHom_laurentSeries_injective (R : CommAlgCat.{w} k) :
-    Function.Injective (IsScalarTower.toAlgHom k R (LaurentSeries R)) := by
-  rw [IsScalarTower.coe_toAlgHom', ← HahnSeries.C_eq_algebraMap]
-  exact HahnSeries.C_injective
 
 end CommAlgCat
