@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.Order.Disjointed
 import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
@@ -27,7 +28,10 @@ Each interval is a difference of two of the rays `[[ρ, ∞[[ = {ρ ≤ t}` and 
 (`MeasureTheory.stochIco_eq_diff` and its siblings), which reduces measurability questions to the
 rays. The projection on `Ω` of the graph of `τ`, possibly intersected with a set `B ⊆ ι × Ω`, is
 the event that `τ` is finite (and that `(τ ω, ω) ∈ B`); the graph of the restriction of `τ` to an
-event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`.
+event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`. In particular the graphs
+of a sequence of random times can be made disjoint, without changing their union, by restricting
+each time to the event that it differs from the previous ones
+(`MeasureTheory.stochGraph_piecewise_top_eq_disjointed`).
 
 For stopping times `σ` and `τ` on a raw filtration, the stochastic intervals `(σ,τ]`
 and `[0,τ]` are predictable. An event known at `σ` can also be imposed on `(σ,τ]`.
@@ -162,6 +166,12 @@ theorem stochGraph_const (t : ι) :
   ext p
   simp
 
+/-- The graph of the infinite time is empty. -/
+@[simp]
+theorem stochGraph_top : stochGraph (fun _ : Ω ↦ (⊤ : WithTop ι)) = ∅ := by
+  ext p
+  simp
+
 /-- The graph of a random time is the closed stochastic interval from that time to itself. -/
 theorem stochGraph_eq_stochIcc [PartialOrder ι] (σ : Ω → WithTop ι) :
     stochGraph σ = stochIcc σ σ := by
@@ -206,6 +216,18 @@ theorem stochGraph_piecewise_top (τ : Ω → WithTop ι) (A : Set Ω) [Decidabl
     stochGraph (A.piecewise τ fun _ ↦ ⊤) = stochGraph τ ∩ univ ×ˢ A := by
   ext p
   by_cases hp : p.2 ∈ A <;> simp [hp]
+
+/-- Restrict the `k`-th random time of a family to the event that it differs from all the previous
+ones. The graphs of these restrictions are the graphs of the family made disjoint. -/
+theorem stochGraph_piecewise_top_eq_disjointed {κ : Type*} [Preorder κ] [LocallyFiniteOrderBot κ]
+    (σ : κ → Ω → WithTop ι) (k : κ) [DecidablePred (· ∈ {ω | ∀ j < k, σ j ω ≠ σ k ω})] :
+    stochGraph ({ω | ∀ j < k, σ j ω ≠ σ k ω}.piecewise (σ k) fun _ ↦ ⊤) =
+      disjointed (fun j ↦ stochGraph (σ j)) k := by
+  rw [stochGraph_piecewise_top, disjointed_eq_inter_compl]
+  ext p
+  simp only [mem_inter_iff, mem_stochGraph, mem_prod, mem_univ, true_and, mem_ofPred_eq,
+    mem_iInter, mem_compl_iff]
+  exact and_congr_right fun hp ↦ forall₂_congr fun j _ ↦ by rw [hp, ne_comm]
 
 end Graph
 
