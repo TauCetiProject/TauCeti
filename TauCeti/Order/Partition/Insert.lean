@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Order.Partition.Finpartition
-import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import TauCeti.Order.Partition.MarkedPart
 
 /-!
@@ -22,7 +21,7 @@ polynomials.
 
 ## Main results
 
-* `Finpartition.sum_insert_eq_sum_powerset`: for `a ∉ s` and any function `f` of the set of
+* `Finset.sum_finpartition_insert_eq_sum_powerset`: for `a ∉ s` and any function `f` of the set of
   blocks, `∑_Q f Q.parts = ∑_{u ⊆ s} ∑_{P ∈ Π(u)} f (insert (insert a (s \ u)) P.parts)`.
 
 The decomposition is adapted from B. Braams, `lean-COMB`, `COMB/Bell/Finpartition.lean`
@@ -46,8 +45,8 @@ theorem insert_sdiff_notMem_parts (ha : a ∉ s) (hu : u ⊆ s) (P : Finpartitio
 of blocks, the sum of `f Q.parts` over the partitions `Q` of `insert a s` is the sum, over the
 subsets `u ⊆ s` and the partitions `P` of `u`, of `f` at the blocks of `P` together with the block
 `insert a (s \ u)` containing `a`. -/
-theorem sum_insert_eq_sum_powerset {M : Type*} [AddCommMonoid M] (ha : a ∉ s)
-    (f : Finset (Finset α) → M) :
+theorem _root_.Finset.sum_finpartition_insert_eq_sum_powerset {M : Type*} [AddCommMonoid M]
+    (ha : a ∉ s) (f : Finset (Finset α) → M) :
     ∑ Q : Finpartition (insert a s), f Q.parts =
       ∑ u ∈ s.powerset, ∑ P : Finpartition u, f (insert (insert a (s \ u)) P.parts) := by
   -- mark the block of `a`, the only block of `Q` that contains `a`

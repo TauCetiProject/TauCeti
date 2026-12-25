@@ -11,9 +11,7 @@ public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Order.Partition.Finpartition
 import TauCeti.Order.Partition.Insert
-import TauCeti.Order.Partition.Surjection
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
-import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Partial and complete Bell polynomials and the Faa di Bruno formula
@@ -41,7 +39,8 @@ every commutative ring this gives the formal Faa di Bruno formula for the compos
   `MvPolynomial.partialBell_one_right`, `MvPolynomial.partialBell_self`: the boundary values,
   `B_{n,1} = xₙ` for `n ≥ 1` and `B_{n,n} = x₁ⁿ`.
 * `MvPolynomial.vars_partialBell`: `B_{n,k}` involves only `x₁, …, x_{n-k+1}`.
-* `MvPolynomial.map_partialBell`: `B_{n,k}` commutes with changes of coefficients.
+* `MvPolynomial.map_partialBell`, `MvPolynomial.map_completeBell`: `B_{n,k}` and `Yₙ` commute
+  with changes of coefficients.
 * `MvPolynomial.isHomogeneous_partialBell`, `MvPolynomial.isWeightedHomogeneous_partialBell`:
   `B_{n,k}` is homogeneous of degree `k`, and of weight `n` when `xᵢ` has weight `i`.
 * `MvPolynomial.eval_partialBell_mul_pow`:
@@ -219,7 +218,7 @@ theorem partialBell_succ_succ (n k : ℕ) :
   have hrel := sum_finpartition_prod_X_eq_partialBell R (insert n (range n)) (k + 1)
   rw [card_insert_of_notMem ha, card_range] at hrel
   rw [← hrel, sum_filter]
-  refine (Finpartition.sum_insert_eq_sum_powerset ha
+  refine (sum_finpartition_insert_eq_sum_powerset ha
     (fun T ↦ if #T = k + 1 then ∏ B ∈ T, (X #B : MvPolynomial ℕ R) else 0)).trans ?_
   -- The partitions whose block through `n` is `insert n (range n \ u)`.
   have hu : ∀ u ∈ (range n).powerset, ∑ P : Finpartition u,
@@ -253,6 +252,13 @@ theorem eval_completeBell (c : ℕ → R) (n : ℕ) :
 /-- `Y₀ = 1`. -/
 @[simp]
 theorem completeBell_zero : completeBell R 0 = 1 := by
+  simp [completeBell_def]
+
+/-- The complete Bell polynomial `Yₙ` commutes with changes of coefficients: `map f` sends `Yₙ`
+over `R` to `Yₙ` over `S`. -/
+@[simp]
+theorem map_completeBell {S : Type*} [CommSemiring S] (f : R →+* S) (n : ℕ) :
+    map f (completeBell R n) = completeBell S n := by
   simp [completeBell_def]
 
 /-- **The recurrence of the complete Bell polynomials** (Charalambides, Theorem 11.2(a), (11.10),
@@ -327,8 +333,7 @@ theorem factorial_mul_coeff_subst {R : Type*} [CommRing R] (f : R⟦X⟧) {g : R
       ∑ k ∈ range (n + 1), (k.factorial : R) * coeff k f *
         MvPolynomial.eval (fun m ↦ (m.factorial : R) * coeff m g)
           (MvPolynomial.partialBell R n k) := by
-  rw [coeff_subst_eq_sum_range f hg, mul_sum]
-  refine sum_congr rfl fun k _ ↦ ?_
-  rw [smul_eq_mul, mul_left_comm, factorial_mul_coeff_pow hg, mul_left_comm, mul_assoc]
+  simp only [MvPolynomial.eval_partialBell]
+  exact factorial_mul_coeff_subst_eq_sum_finpartition f hg n
 
 end PowerSeries

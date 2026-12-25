@@ -63,8 +63,10 @@ the order hierarchy:
   `Prod.fst` (`Finpartition.ofSetoid_ker_fst_parts`). Pullback along an injective map preserves
   part sizes (`Finpartition.map_card_parts_comap`), so a sum or product over the partitions of a
   finset of a function of the part sizes depends only on its size
-  (`Finset.sum_finpartition_eq_of_card_eq`, `Finset.prod_finpartition_eq_of_card_eq`). Such a sum
-  or product can be grouped by the number of parts
+  (`Finset.sum_finpartition_eq_of_card_eq`, `Finset.prod_finpartition_eq_of_card_eq`); in
+  particular a sum of block products over the partitions into `k` parts can be taken over
+  `Fin #s` (`Finset.sum_finpartition_prod_eq_sum_finpartition_fin`). A sum or product over all
+  partitions can be grouped by the number of parts
   (`Finset.sum_finpartition_eq_sum_range_card_parts`,
   `Finset.prod_finpartition_eq_prod_range_card_parts`).
 -/
@@ -1350,6 +1352,17 @@ theorem _root_.Finset.prod_finpartition_eq_of_card_eq {M : Type*} [CommMonoid M]
     ∏ P : Finpartition s, φ (P.parts.val.map card) =
       ∏ P : Finpartition t, φ (P.parts.val.map card) := by
   rw [prod_finpartition_eq_prod_finpartition_fin s, prod_finpartition_eq_prod_finpartition_fin t, h]
+
+/-- Relabelling a finite set as `Fin #s` preserves the sum of block products over partitions
+with exactly `k` blocks, since each factor depends only on the size of its block. -/
+theorem _root_.Finset.sum_finpartition_prod_eq_sum_finpartition_fin {R : Type*} [CommSemiring R]
+    (s : Finset α) (c : ℕ → R) (k : ℕ) :
+    ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B =
+      ∑ P : Finpartition (univ : Finset (Fin #s)) with #P.parts = k, ∏ B ∈ P.parts, c #B := by
+  have h := sum_finpartition_eq_of_card_eq (s := s) (t := (univ : Finset (Fin #s))) (by simp)
+    fun m => if m.card = k then (m.map c).prod else 0
+  simpa only [Multiset.card_map, card_val, Multiset.map_map, Function.comp_def,
+    ← prod_eq_multiset_prod, ← sum_filter] using h
 
 /-- A product over the finite partitions of `s`, grouped by the number of parts, which is at most
 `#s`. -/

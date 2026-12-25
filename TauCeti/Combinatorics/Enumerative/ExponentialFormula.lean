@@ -80,6 +80,9 @@ finite set depends only on its size (`Finset.sum_finpartition_prod_eq_blockProdu
   sum over the maps `f : Fin n → ι` of `∏ᵢ mᵢ! [X^mᵢ] gᵢ` with `mᵢ = #(f⁻¹ {i})`.
 * `PowerSeries.factorial_mul_coeff_pow_eq_sum_finpartition`: if `g(0) = 0`, then `n! [Xⁿ] gᵏ`
   is `k!` times the sum, over the partitions of `Fin n` into `k` blocks, of `∏_B #B! [X^#B] g`.
+* `PowerSeries.factorial_mul_coeff_subst_eq_sum_finpartition`: over any commutative ring, if
+  `g(0) = 0`, then `n! [Xⁿ] f(g)` is the sum over `k ≤ n` of `k! [Xᵏ] f` times the sum, over the
+  partitions of `Fin n` into `k` blocks, of `∏_B #B! [X^#B] g`.
 * `TauCeti.factorial_mul_coeff_prod_egf`: `n! [Xⁿ] ∏ᵢ egf (cᵢ)` is the sum over the maps
   `f : Fin n → ι` of `∏ᵢ cᵢ #(f⁻¹ {i})`.
 * `TauCeti.factorial_mul_coeff_egf_pow`: if `c 0 = 0`, then `n! [Xⁿ] (egf c)^k` is `k!` times the
@@ -383,18 +386,6 @@ theorem factorial_mul_coeff_egf_pow (c : ℕ → R) (hc : c 0 = 0) (n k : ℕ) :
   simpa only [factorial_mul_coeff_egf] using
     PowerSeries.factorial_mul_coeff_pow_eq_sum_finpartition hc' n k
 
-omit [Algebra ℚ R] in
-/-- Relabelling a finite set as `Fin #s` preserves the sum of block products over partitions
-with exactly `k` blocks, since each factor depends only on the size of its block. -/
-theorem _root_.Finset.sum_finpartition_prod_eq_sum_finpartition_fin {α : Type*} [DecidableEq α]
-    (s : Finset α) (c : ℕ → R) (k : ℕ) :
-    ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B =
-      ∑ P : Finpartition (univ : Finset (Fin #s)) with #P.parts = k, ∏ B ∈ P.parts, c #B := by
-  have h := sum_finpartition_eq_of_card_eq (s := s) (t := (univ : Finset (Fin #s))) (by simp)
-    fun m => if Multiset.card m = k then (m.map c).prod else 0
-  simpa only [Multiset.card_map, card_val, Multiset.map_map, Function.comp_def,
-    ← prod_eq_multiset_prod, ← sum_filter] using h
-
 /-- **The exponential formula with `k` blocks, on a finite set.** If `c 0 = 0`, then for every
 finite set `s`, `(#s)!` times the coefficient of `X^#s` in `(egf c)^k` is `k!` times the sum,
 over the partitions `P` of `s` into exactly `k` blocks, of `∏ B ∈ P.parts, c #B`. -/
@@ -460,6 +451,21 @@ theorem comp_blockProductSum [CommSemiring R] {F S : Type*} [CommSemiring S] [Fu
     f ∘ blockProductSum c = blockProductSum (f ∘ c) :=
   funext (map_blockProductSum f c)
 
+/-- **Composites of power series, by set partitions.** If `g(0) = 0`, then `n!` times the
+coefficient of `Xⁿ` in the composite `f(g)` is the sum over `k ≤ n` of `k! [Xᵏ] f` times the sum,
+over the partitions `P` of `Fin n` into exactly `k` blocks, of `∏ B ∈ P.parts, gₘ` with `m = #B`
+and `gₘ = m! [Xᵐ] g`. -/
+theorem _root_.PowerSeries.factorial_mul_coeff_subst_eq_sum_finpartition [CommRing R]
+    (f : R⟦X⟧) {g : R⟦X⟧} (hg : constantCoeff g = 0) (n : ℕ) :
+    (n ! : R) * coeff n (f.subst g) =
+      ∑ k ∈ range (n + 1), (k ! : R) * coeff k f *
+        ∑ P : Finpartition (univ : Finset (Fin n)) with #P.parts = k,
+          ∏ B ∈ P.parts, ((#B)! : R) * coeff #B g := by
+  rw [coeff_subst_eq_sum_range f hg, mul_sum]
+  refine sum_congr rfl fun k _ => ?_
+  rw [smul_eq_mul, mul_left_comm, PowerSeries.factorial_mul_coeff_pow_eq_sum_finpartition hg,
+    mul_left_comm, mul_assoc]
+
 /-- **The compositional formula on a finite set.** If `g 0 = 0`, then for every finite set `s` the
 sum, over the partitions `P` of `s`, of `f #P.parts * ∏ B ∈ P.parts, g #B` is `(#s)!` times the
 coefficient of `X^#s` in the composite `(egf f)(egf g)`. -/
@@ -467,21 +473,12 @@ theorem _root_.Finset.sum_finpartition_mul_prod_eq_factorial_mul_coeff_subst [Co
     [Algebra ℚ R] {α : Type*} [DecidableEq α] (s : Finset α) (f g : ℕ → R) (hg : g 0 = 0) :
     ∑ P : Finpartition s, f #P.parts * ∏ B ∈ P.parts, g #B =
       (#s)! * coeff #s ((egf f).subst (egf g)) := by
-  rw [sum_finpartition_eq_sum_range_card_parts, coeff_subst_eq_sum_range _ (by simp [hg]), mul_sum]
+  rw [PowerSeries.factorial_mul_coeff_subst_eq_sum_finpartition _ (by simp [hg]),
+    sum_finpartition_eq_sum_range_card_parts]
   refine sum_congr rfl fun k _ => ?_
-  calc ∑ P : Finpartition s with #P.parts = k, f #P.parts * ∏ B ∈ P.parts, g #B
-      = f k * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, g #B := by
-        rw [mul_sum]
-        exact sum_congr rfl fun P hP => by rw [(mem_filter.1 hP).2]
-    _ = algebraMap ℚ R (1 / k !) * k ! *
-          (f k * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, g #B) := by
-        rw [Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
-    _ = algebraMap ℚ R (1 / k !) * f k * ((#s)! * coeff #s (egf g ^ k)) := by
-        rw [factorial_card_mul_coeff_egf_pow s g hg]
-        ring
-    _ = (#s)! * (coeff k (egf f) • coeff #s (egf g ^ k)) := by
-        rw [coeff_egf, smul_eq_mul]
-        ring
+  simp only [factorial_mul_coeff_egf]
+  rw [← sum_finpartition_prod_eq_sum_finpartition_fin, mul_sum]
+  exact sum_congr rfl fun P hP => by rw [(mem_filter.1 hP).2]
 
 /-- **The compositional formula** (Stanley, *Enumerative Combinatorics*, vol. 2, Theorem 5.1.4). If
 `g 0 = 0`, the exponential generating function of the sums, over the set partitions `P` of `Fin n`,
