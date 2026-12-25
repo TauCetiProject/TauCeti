@@ -214,6 +214,12 @@ theorem root'_corootComponentProj (j : C.supp) (y : N) :
   rw [root', componentPairing_toLinearMap_apply, toLinearMap_corootComponentProj,
     coe_componentPairing_root]
 
+/-- The value of a root of `C` on the projection of a coweight to `C`, in simp normal form. -/
+@[simp]
+theorem toLinearMap_root_corootComponentProj (j : C.supp) (y : N) :
+    P.toLinearMap (P.root j) (P.corootComponentProj C y : N) = P.root' j y := by
+  rw [root', ← coe_componentPairing_root, toLinearMap_corootComponentProj]
+
 variable {P C} in
 /-- **The projection of a coweight to a component is determined by the values of the roots of the
 component.** -/

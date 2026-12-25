@@ -226,10 +226,12 @@ theorem simpleFactorProj_surjective : Surjective (P.simpleFactorProj C) :=
 
 /-- The pairing of a weight with a coweight in the coroot span of a simple factor depends only on
 the projection of the weight to that factor. -/
-theorem simpleFactorPairing_toLinearMap_simpleFactorProj (x : M)
+@[simp]
+theorem toLinearMap_simpleFactorProj (x : M)
     (y : (P.restrictScalars' K).corootComponentSpace C) :
-    (P.simpleFactorPairing C).toLinearMap (P.simpleFactorProj C x) y =
+    P.toLinearMap (P.simpleFactorProj C x : P.rootSpan K) (y : P.corootSpan K) =
       P.toLinearMap x (y : P.corootSpan K) := by
+  rw [← simpleFactorPairing_toLinearMap_apply]
   suffices h : (P.simpleFactorPairing C).toLinearMap (P.simpleFactorProj C x) =
       P.toLinearMap x ∘ₗ (P.corootSpan K).subtype ∘ₗ
         ((P.restrictScalars' K).corootComponentSpace C).subtype from LinearMap.congr_fun h y
@@ -238,14 +240,21 @@ theorem simpleFactorPairing_toLinearMap_simpleFactorProj (x : M)
   simpa only [LinearMap.comp_apply, Submodule.subtype_apply, coe_simpleFactorPairing_coroot,
     coroot', LinearMap.flip_apply] using P.coroot'_simpleFactorProj C i x
 
+/-- The value of a coroot of `C` on the projection of a weight to `C`, in simp normal form. -/
+@[simp]
+theorem toLinearMap_simpleFactorProj_coroot (x : M) (i : C.supp) :
+    P.toLinearMap (P.simpleFactorProj C x : P.rootSpan K) (P.coroot i) =
+      P.toLinearMap x (P.coroot i) := by
+  rw [← coe_simpleFactorPairing_coroot, toLinearMap_simpleFactorProj]
+
 variable {C} in
 /-- The root span of a simple factor is orthogonal to the coroot spans of the others. -/
 theorem toLinearMap_eq_zero_of_simpleFactor_ne {D : P.SimpleFactor} (h : C ≠ D)
     (x : (P.restrictScalars' K).componentSpace C)
     (y : (P.restrictScalars' K).corootComponentSpace D) :
     P.toLinearMap (x : P.rootSpan K) (y : P.corootSpan K) = 0 := by
-  rw [← simpleFactorPairing_toLinearMap_simpleFactorProj, P.simpleFactorProj_coe_of_ne h, map_zero,
-    LinearMap.zero_apply]
+  rw [← toLinearMap_simpleFactorProj, P.simpleFactorProj_coe_of_ne h, Submodule.coe_zero,
+    Submodule.coe_zero, map_zero, LinearMap.zero_apply]
 
 /-! ### The projection of coweights to a simple factor -/
 
@@ -258,7 +267,7 @@ noncomputable def simpleFactorCorootProj :
 
 /-- The projection of `y` to `C` is the projection to the component `C` of any `z` in the coroot
 span that is equal to the projection of `y` to the coroot span. -/
-private theorem simpleFactorCorootProj_eq_corootComponentProj {y : N} {z : P.corootSpan K}
+theorem simpleFactorCorootProj_eq_corootComponentProj {y : N} {z : P.corootSpan K}
     (h : (P.flip.rootSpanProj y : N) = z) :
     P.simpleFactorCorootProj C y = (P.restrictScalars' K).corootComponentProj C z := by
   rw [simpleFactorCorootProj, LinearMap.comp_apply, LinearMap.comp_apply,
@@ -322,23 +331,33 @@ theorem simpleFactorCorootProj_of_mem_corootKer {y : N} (hy : y ∈ P.flip.coroo
 
 /-- The pairing of a coweight with a weight in the root span of a simple factor depends only on
 the projection of the coweight to that factor. -/
-theorem simpleFactorPairing_toLinearMap_simpleFactorCorootProj
+@[simp]
+theorem toLinearMap_simpleFactorCorootProj
     (x : (P.restrictScalars' K).componentSpace C) (y : N) :
-    (P.simpleFactorPairing C).toLinearMap x (P.simpleFactorCorootProj C y) =
+    P.toLinearMap (x : P.rootSpan K) (P.simpleFactorCorootProj C y : P.corootSpan K) =
       P.toLinearMap (x : P.rootSpan K) y := by
   obtain ⟨z, hz⟩ := P.exists_coe_flip_rootSpanProj_eq y
   have h : P.toLinearMap (x : P.rootSpan K) (y - P.flip.rootSpanProj y) = 0 :=
     toLinearMap_apply_eq_zero_of_mem_rootSpan (P.flip.sub_coe_rootSpanProj_mem_corootKer y)
       (x : P.rootSpan K).property
   rw [map_sub, sub_eq_zero, hz] at h
-  rw [h, P.simpleFactorCorootProj_eq_corootComponentProj C hz, simpleFactorPairing_def,
+  rw [h, ← simpleFactorPairing_toLinearMap_apply,
+    P.simpleFactorCorootProj_eq_corootComponentProj C hz, simpleFactorPairing_def,
     componentPairing_toLinearMap_apply, toLinearMap_corootComponentProj]
   exact P.restrictScalars_toLinearMap_apply_apply K _ _
 
 /-- **The roots of `C` take the same values on a coweight and on its projection.** -/
 theorem root'_simpleFactorCorootProj (i : C.supp) (y : N) :
     (P.simpleFactorPairing C).root' i (P.simpleFactorCorootProj C y) = P.root' i y := by
-  rw [root', simpleFactorPairing_toLinearMap_simpleFactorCorootProj, coe_simpleFactorPairing_root]
+  rw [root', simpleFactorPairing_toLinearMap_apply, toLinearMap_simpleFactorCorootProj,
+    coe_simpleFactorPairing_root]
+
+/-- The value of a root of `C` on the projection of a coweight to `C`, in simp normal form. -/
+@[simp]
+theorem toLinearMap_root_simpleFactorCorootProj (i : C.supp) (y : N) :
+    P.toLinearMap (P.root i) (P.simpleFactorCorootProj C y : P.corootSpan K) =
+      P.root' i y := by
+  rw [root', ← coe_simpleFactorPairing_root, toLinearMap_simpleFactorCorootProj]
 
 /-- **The projection of a coweight to a simple factor is determined by its root values**: it is the
 only vector in the span of the coroots of `C` on which the roots of `C` take the same values as on

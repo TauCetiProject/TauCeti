@@ -148,6 +148,7 @@ theorem toLinearMap_eq_add_sum_simpleFactorPairing [Fintype P.SimpleFactor] (x :
   rw [coe_simpleFactorCorootDecomposition_apply_fst, map_sub, hx, sub_zero,
     coe_simpleFactorDecomposition_apply_fst, map_sub, LinearMap.sub_apply,
     ← sum_coe_simpleFactorProj, map_sum, LinearMap.sum_apply]
-  simp only [simpleFactorPairing_toLinearMap_simpleFactorCorootProj, sub_add_cancel]
+  simp only [simpleFactorPairing_toLinearMap_apply, toLinearMap_simpleFactorCorootProj,
+    sub_add_cancel]
 
 end RootPairing
