@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.BetaNumbers
 import TauCeti.Combinatorics.Young.OfRowLens
+import TauCeti.Data.Fin.StrictAnti
 
 /-!
 # Adding a staircase to the first rows of a Young diagram
@@ -79,14 +80,12 @@ theorem mem_range_addStaircase_iff :
   · have hstep (i : ℕ) (hi : i + 1 < r) : μ.rowLen (i + 1) < μ.rowLen i :=
       h (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr hi) i.lt_succ_self
     -- The rows inside the staircase are long enough for it to be removed.
-    have hle (k : ℕ) : ∀ i, r - 1 - i = k → r - 1 - i ≤ μ.rowLen i := by
-      induction k with
-      | zero => omega
-      | succ k ih =>
-        intro i hi
-        have := ih (i + 1) (by omega)
-        have := hstep i (by omega)
-        omega
+    have hle (i : ℕ) : r - 1 - i ≤ μ.rowLen i := by
+      rcases lt_or_ge i r with hi | hi
+      · have hη : StrictAnti fun j : Fin r ↦ μ.rowLen j := fun a b hab ↦ h a.isLt b.isLt hab
+        exact (Nat.le_add_left _ _).trans
+          (hη.add_sub_le_nat (i := ⟨i, hi⟩) (j := ⟨r - 1, by omega⟩) (Nat.le_sub_one_of_lt hi))
+      · omega
     obtain ⟨ν, hν⟩ := exists_rowLen_eq (g := fun i ↦ μ.rowLen i - (r - 1 - i)) (n := μ.colLen 0)
       (antitone_nat_of_succ_le fun i ↦ by
         have := μ.rowLen_anti i (i + 1) i.le_succ
@@ -97,6 +96,6 @@ theorem mem_range_addStaircase_iff :
       (by rw [rowLen_eq_zero_iff.mpr le_rfl, Nat.zero_sub])
     refine ⟨ν, rowLen_injective (funext fun i ↦ ?_)⟩
     rw [rowLen_addStaircase, betaNumber_def, hν]
-    exact Nat.sub_add_cancel (hle _ i rfl)
+    exact Nat.sub_add_cancel (hle i)
 
 end YoungDiagram

@@ -14,6 +14,7 @@ public import TauCeti.Combinatorics.Young.Staircase
 import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.Combinatorics.Young.Partitions
+import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # Double partitions, V-partitions and Stanley's sieve
@@ -346,9 +347,6 @@ theorem ncard_strictVPartitions_add_ncard_strictVPartitions_succ (i n : ℕ) :
   ext p
   simp
 
-private theorem choose_two_succ (i : ℕ) : (i + 1).choose 2 = i + i.choose 2 := by
-  rw [Nat.choose_succ_succ' i 1, Nat.choose_one_right]
-
 /-- A V-partition whose root and first `i` left rows strictly decrease has size at least the
 triangular number `(i + 1).choose 2`. -/
 theorem strictVPartitions_eq_empty (h : n < (i + 1).choose 2) : strictVPartitions i n = ∅ := by
@@ -361,11 +359,11 @@ theorem strictVPartitions_eq_empty (h : n < (i + 1).choose 2) : strictVPartition
     have hrow : i < v.1 := by
       refine lt_of_le_of_lt ?_ (h0 i.succ_pos)
       simp [← hμ, YoungDiagram.betaNumber_def]
-    rw [choose_two_succ (i + 1)] at h
+    rw [Nat.succ_choose_two (i + 1)] at h
     omega
 
 private theorem le_choose_two_succ (i : ℕ) : i ≤ (i + 1).choose 2 :=
-  choose_two_succ i ▸ Nat.le_add_right _ _
+  Nat.succ_choose_two i ▸ Nat.le_add_left _ _
 
 /-- The partial sieve: `N` steps leave an error term counting V-partitions with `N` descents. -/
 private theorem ncard_vPartitions_eq_sum_add (n N : ℕ) :
@@ -488,7 +486,7 @@ theorem coeff_triangularSignSeries_eq_sum [Ring R] {m N : ℕ} (h : m < N) :
 theorem coeff_triangularSignSeries_choose_two [Ring R] (i : ℕ) :
     coeff ((i + 1).choose 2) (triangularSignSeries R) = (-1) ^ i := by
   have hmono : StrictMono fun j : ℕ ↦ (j + 1).choose 2 := strictMono_nat_of_lt_succ fun j ↦ by
-    simp [choose_two_succ (j + 1)]
+    simp [Nat.succ_choose_two (j + 1)]
   rw [coeff_triangularSignSeries_eq_sum (Nat.lt_succ_self _),
     sum_eq_single_of_mem i (by simpa [Nat.lt_succ_iff] using le_choose_two_succ i)]
   intro j hj hji
