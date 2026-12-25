@@ -53,6 +53,8 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
   of a base-valued point.
 * `TauCeti.Comodule.mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation`: a base-valued point
   preserves a submodule exactly when it preserves its scalar extension along the identity.
+* `TauCeti.Comodule.isNilpotent_endOfPoint_sub_one_iff`: a base-valued point acts unipotently on
+  `R ⊗[R] M` exactly when it acts unipotently on `M`.
 * `TauCeti.Comodule.basePointsRepresentation_eq_convolutionAction`: the same action, read in the
   convolution algebra of linear functionals on `H`.
 * `TauCeti.Comodule.basePointsRepresentation_apply_of_mem_weightSpace`: base-valued points act on
@@ -273,6 +275,25 @@ theorem basePointsRepresentation_corestrict (φ : H₁ →ₐc[R] H₂)
 end Corestrict
 
 end BasePointsRepresentation
+
+section BasePointsUnipotent
+
+variable {R : Type u} {H : Type v} {M : Type w}
+variable [CommRing R] [Semiring H] [HopfAlgebra R H]
+variable [AddCommGroup M] [Module R M] [Comodule R H M]
+
+/-- A base-valued point acts unipotently on the scalar extension `R ⊗ M` exactly when it acts
+unipotently on `M`. -/
+theorem isNilpotent_endOfPoint_sub_one_iff (g : WithConv (H →ₐ[R] R)) :
+    IsNilpotent (endOfPoint M g.ofConv - 1) ↔
+      IsNilpotent (basePointsRepresentation (H := H) M g - 1) := by
+  let e := (TensorProduct.lid R M).conjRingEquiv
+  have h : basePointsRepresentation (H := H) M g = e (endOfPoint M g.ofConv) :=
+    LinearMap.ext fun m ↦ by
+      rw [LinearEquiv.conjRingEquiv_apply_apply, lid_endOfPoint, LinearEquiv.apply_symm_apply]
+  rw [h, ← map_one e, ← map_sub e, IsNilpotent.map_iff e.injective]
+
+end BasePointsUnipotent
 
 section BasePointsFixed
 
