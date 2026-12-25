@@ -156,6 +156,7 @@ theorem hasSum_psiTransform [IsFiniteMeasure μ] (hμ : ∀ᵐ x ∂μ, |x| ≤ 
   rw [← hterm]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp only [smul_eq_mul, pow_succ']
+  ring
 
 /-- **The ψ-transform is analytic.** For a finite measure `μ` concentrated on `[-r, r]`, the
 ψ-transform is analytic on the disc `r |z| < 1`, with the reduced moment series

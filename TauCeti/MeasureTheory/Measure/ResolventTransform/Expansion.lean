@@ -119,10 +119,16 @@ theorem hasSum_resolventTransform_of_ae_norm_le [IsFiniteMeasure μ] {z c : ℂ}
     have hlt : ‖(x : ℂ) - c‖ < ‖z - c‖ := hx.trans_lt hz
     have hwc : z - c ≠ 0 := norm_pos_iff.1 ((norm_nonneg _).trans_lt hlt)
     have h1 : 1 - ((x : ℂ) - c) * (z - c)⁻¹ = (z - (x : ℂ)) * (z - c)⁻¹ := by
-      rw [sub_mul, mul_comm ((x : ℂ) - c), mul_assoc, inv_mul_cancel₀ hwc, mul_one]
+      rw [sub_mul]
       ring
+    have hxz : (x : ℂ) - z ≠ 0 := by
+      rw [← neg_sub z, neg_ne_zero]
+      intro h
+      have hzx : z - c = (x : ℂ) - c := by rw [← h]; ring
+      exact hlt.ne (by rw [← hzx])
     rw [smul_eq_mul, h1, mul_inv, inv_inv, resolvent_real_eq_inv, ← one_div, ← one_div,
       ← neg_sub (x : ℂ) z, div_neg]
+    field_simp
   rw [← hlim]
   refine hsum.congr_fun fun n ↦ ?_
   simp_rw [mul_pow, smul_eq_mul, pow_succ]

@@ -112,9 +112,11 @@ theorem hasSum_circleIntegral_geometric_inv_sub {f : ℂ → E} {c w : ℂ} {r :
       (hf.smul (w - c)⁻¹).continuousOn_smul (by
         rw [funext (deriv_circleMap c r)]
         fun_prop)
-    simpa only [uIoc_of_le Real.two_pi_pos.le] using h.def'
+    rw [intervalIntegrable_iff, uIoc_of_le Real.two_pi_pos.le] at h
+    exact h
   have hsum := hg.hasSum_integral_pow_smul
-    (q := fun θ ↦ (circleMap c r θ - c) / (w - c)) (by fun_prop) hrw (ae_of_all _ fun θ ↦ by
+    (q := fun θ ↦ (circleMap c r θ - c) / (w - c)) (by fun_prop) hrw
+    (MeasureTheory.ae_of_all _ fun θ ↦ by
       rw [norm_div, circleMap_sub_center, norm_circleMap_zero, abs_of_pos hr])
   have hlim (θ : ℝ) : (1 - (circleMap c r θ - c) / (w - c))⁻¹ * (w - c)⁻¹ =
       (w - circleMap c r θ)⁻¹ := by
@@ -126,9 +128,9 @@ theorem hasSum_circleIntegral_geometric_inv_sub {f : ℂ → E} {c w : ℂ} {r :
   simp_rw [intervalIntegral.integral_of_le Real.two_pi_pos.le]
   convert hsum using 1
   · funext n
-    refine integral_congr_ae (ae_of_all _ fun θ ↦ ?_)
+    refine MeasureTheory.integral_congr_ae (MeasureTheory.ae_of_all _ fun θ ↦ ?_)
     exact smul_comm _ _ _
-  · refine integral_congr_ae (ae_of_all _ fun θ ↦ ?_)
+  · refine MeasureTheory.integral_congr_ae (MeasureTheory.ae_of_all _ fun θ ↦ ?_)
     dsimp only [g]
     rw [smul_comm (deriv (circleMap c r) θ), smul_smul, hlim]
 
