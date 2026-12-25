@@ -319,17 +319,11 @@ if the subdifferential `subdifferential (innerₗ E) f x` is `{y}`. -/
 theorem hasGradientAt_toReal_iff_subdifferential_eq_singleton {x y : E}
     (hx : x ∈ interior {x | f x ≠ ⊤}) :
     HasGradientAt (fun x' => (f x').toReal) y x ↔ subdifferential (innerₗ E) f x = {y} := by
-  constructor
-  · intro h
-    have hmem := gradient_toReal_mem_subdifferential hf hbot (interior_subset hx) h.differentiableAt
-    rw [h.gradient] at hmem
-    exact ((differentiableAt_toReal_iff_subsingleton_subdifferential hf hbot hx).1
-      h.differentiableAt).eq_singleton_of_mem hmem
-  · intro h
-    have hsub : (subdifferential (innerₗ E) f x).Subsingleton := h ▸ subsingleton_singleton
-    exact hasGradientAt_toReal_of_mem_subdifferential (h ▸ mem_singleton y)
-      (mem_interior_iff_mem_nhds.1 hx)
-      ((differentiableAt_toReal_iff_subsingleton_subdifferential hf hbot hx).2 hsub)
+  have hdom := mem_interior_iff_mem_nhds.1 hx
+  refine ⟨subdifferential_eq_singleton_of_hasGradientAt hf hbot hdom, fun h => ?_⟩
+  have hsub : (subdifferential (innerₗ E) f x).Subsingleton := h ▸ subsingleton_singleton
+  exact hasGradientAt_toReal_of_mem_subdifferential (h ▸ mem_singleton y) hdom
+    ((differentiableAt_toReal_iff_subsingleton_subdifferential hf hbot hx).2 hsub)
 
 /-- **Differentiability is a singleton subdifferential.** Let `f : E → EReal` have convex real
 epigraph and never take the value `⊥` on a finite-dimensional real inner product space `E`. At an

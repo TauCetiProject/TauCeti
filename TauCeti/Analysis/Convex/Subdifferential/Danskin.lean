@@ -368,10 +368,8 @@ theorem hasGradientAt_iSup (hK : IsCompact K) (hne : K.Nonempty)
       exact forall_mem_image.2 fun t ht ↦ (hg t ht.1 ht.2).gradient
     rw [hK.subdifferential_iSup_eq_convexHull hne hconv hφ
       fun t ht hact ↦ (hg t ht hact).differentiableAt, himg, convexHull_singleton]
-  have hdiff := (differentiableAt_toReal_iff_subsingleton_subdifferential hf.convex_epigraph_coe
-    (fun _ ↦ EReal.coe_ne_bot _) (x := x) (by simp)).2 (hsub ▸ subsingleton_singleton)
-  simpa only [EReal.toReal_coe] using hasGradientAt_toReal_of_mem_subdifferential
-    (hsub ▸ mem_singleton g) (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _) hdiff
+  simpa only [EReal.toReal_coe] using (hasGradientAt_toReal_iff_subdifferential_eq_singleton
+    hf.convex_epigraph_coe (fun _ ↦ EReal.coe_ne_bot _) (by simp)).2 hsub
 
 end InnerProduct
 
