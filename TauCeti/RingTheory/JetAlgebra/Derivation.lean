@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Derivation.Lie
 public import TauCeti.RingTheory.JetAlgebra.Basic
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
+import TauCeti.RingTheory.Derivation.TwistedLeibniz
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
@@ -200,13 +201,13 @@ arc algebras intertwines `D[f]` and `D'[f]`. -/
 theorem map_derivation {A' : Type*} [CommRing A'] [Algebra R A'] {φ : A →ₐ[R] A'}
     {D : Derivation R A A} {D' : Derivation R A' A'} (h : ∀ a, φ (D a) = D' (φ a)) (f : R⟦X⟧)
     (G : ArcAlgebra R A) : map φ (derivation f D G) = derivation f D' (map φ G) := by
-  have hG : G ∈ Algebra.adjoin R (Set.range fun p : A × ℕ ↦ jetCoord R ⊤ p.1 p.2) :=
-    adjoin_range_jetCoord (R := R) (A := A) (n := ⊤) ▸ Algebra.mem_top
-  induction hG using Algebra.adjoin_induction with
-  | mem _ hx => obtain ⟨p, rfl⟩ := hx; simp [derivation_jetCoord, h]
-  | algebraMap r => simp
-  | add x y _ _ hx hy => simp [hx, hy]
-  | mul x y _ _ hx hy => simp [hx, hy]
+  -- Both sides are linear in `G`, satisfy the Leibniz rule over `map φ`, and agree on generators.
+  have key : (map φ).toLinearMap ∘ₗ (derivation f D).toLinearMap =
+      (derivation f D').toLinearMap ∘ₗ (map φ).toLinearMap :=
+    eq_of_twistedLeibniz_of_adjoin_eq_top (map φ) (map φ) (by simp [mul_comm])
+      (by simp [mul_comm]) adjoin_range_jetCoord
+      (Set.forall_mem_range.2 fun p ↦ by simp [derivation_jetCoord, h])
+  exact LinearMap.congr_fun key G
 
 /-- **Local finiteness**: an element of the arc algebra involves finitely many jet coordinates, so
 it is killed by `D[f]` for every power series `f` of sufficiently high order. -/

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import TauCeti.LinearAlgebra.Matrix.Trace.Duality
 import Mathlib.Algebra.GroupWithZero.Regular
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 
@@ -105,19 +106,14 @@ variable (R : Type*) {n B : Type*} [CommRing R] [Fintype n] [DecidableEq n] [Com
   [Algebra R B]
 
 /-- The linear function `z ↦ tr (Y z)` on `sl n R`, with values in an `R`-algebra `B`, attached to a
-matrix `Y` over `B`. -/
-def tracePairing : Matrix n n B →ₗ[B] sl n R →ₗ[R] B where
-  toFun Y :=
-    { toFun z := (Y * (z : Matrix n n R).map (algebraMap R B)).trace
-      map_add' z w := by simp [Matrix.map_add, mul_add]
-      map_smul' r z := by
-        simp [Matrix.map_smul' _ _ _ (map_mul (algebraMap R B)), Algebra.smul_def r (trace _)] }
-  map_add' Y Z := by ext z; simp [add_mul]
-  map_smul' b Y := by ext z; simp
+matrix `Y` over `B`: the restriction of `Matrix.tracePairing` to trace-zero matrices. -/
+def tracePairing : Matrix n n B →ₗ[B] sl n R →ₗ[R] B :=
+  LinearMap.lcomp B B ((sl n R).incl : sl n R →ₗ[R] Matrix n n R) ∘ₗ Matrix.tracePairing R
 
 @[simp]
 theorem tracePairing_apply (Y : Matrix n n B) (z : sl n R) :
-    tracePairing R Y z = (Y * (z : Matrix n n R).map (algebraMap R B)).trace := (rfl)
+    tracePairing R Y z = (Y * (z : Matrix n n R).map (algebraMap R B)).trace := by
+  simp [tracePairing]
 
 /-- On trace-zero matrices over `R`, the pairing is the trace form. -/
 theorem tracePairing_coe (X : sl n R) : tracePairing R (X : Matrix n n R) = traceForm R n X := by
@@ -136,18 +132,10 @@ theorem tracePairing_slProjection [Invertible (Fintype.card n : R)] {Y : Matrix 
 /-- Every linear function on `sl n R` with values in `B` is the pairing with a trace-zero matrix. -/
 theorem exists_trace_eq_zero_and_tracePairing_eq [Invertible (Fintype.card n : R)]
     (ψ : sl n R →ₗ[R] B) : ∃ Y : Matrix n n B, Y.trace = 0 ∧ tracePairing R Y = ψ := by
-  refine ⟨of fun i j ↦ ψ (slProjection R n (Matrix.single j i 1)), ?_, ?_⟩
-  · simp only [trace, diag_apply, of_apply, ← map_sum, sum_single_one, slProjection_one,
-      map_zero]
-  · ext z : 1
-    have hz : z = ∑ a, ∑ b, z.val a b • slProjection R n (Matrix.single a b 1) := by
-      conv_lhs => rw [← slProjection_coe z, matrix_eq_sum_single z.val]
-      simp [map_sum, ← map_smul, smul_single]
-    conv_rhs => rw [hz]
-    simp only [map_sum, map_smul, Algebra.smul_def, tracePairing_apply, trace, diag_apply,
-      Matrix.mul_apply, of_apply, map_apply]
-    rw [Finset.sum_comm]
-    simp only [mul_comm]
+  -- Extend `ψ` to all matrices by the projection to the trace-zero part.
+  obtain ⟨Y, hY, -⟩ := (ψ ∘ₗ (slProjection R n).toLinearMap).existsUnique_tracePairing_eq
+  refine ⟨Y, by simpa using LinearMap.congr_fun hY 1, LinearMap.ext fun z ↦ ?_⟩
+  simpa using LinearMap.congr_fun hY z
 
 /-- The pairing with a commutator `C * A - A * C` is the pairing with `C` precomposed with the
 bracket by `A`: `tr ((C * A - A * C) * z) = tr (C * ⁅A, z⁆)`. -/

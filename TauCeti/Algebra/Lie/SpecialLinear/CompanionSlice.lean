@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.SpecialLinear.GenericMatrix
 public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Slice
 import Mathlib.Algebra.MvPolynomial.PDeriv
-import TauCeti.Algebra.Lie.SpecialLinear.TraceForm
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 
 /-!
@@ -30,12 +29,10 @@ slice.
 
 * `TauCeti.slCompanion`: the general companion matrix with trace zero.
 * `TauCeti.slCompanionSlice`: restriction of functions to the companion matrices of trace zero.
-* `TauCeti.slCharpolyCoeffHom`: the map from a polynomial ring to `S(sl_n)` with values the
-  coefficients of the characteristic polynomial.
 
 ## Main results
 
-* `TauCeti.bijective_slCompanionSlice_comp_slCharpolyCoeffHom`: the coefficients of the
+* `TauCeti.bijective_slCompanionSlice_comp_aeval_charpoly_coeff`: the coefficients of the
   characteristic polynomial parametrize the slice.
 * `TauCeti.sliceTangentSpan_slCompanionSlice_eq_top`: the companion matrices with trace
   zero are transversal to the adjoint orbits.
@@ -50,7 +47,8 @@ public section
 
 noncomputable section
 
-open Finset LieAlgebra.SpecialLinear Matrix
+open Finset LieAlgebra.SpecialLinear
+open Matrix hiding tracePairing tracePairing_apply
 open scoped Polynomial
 
 namespace TauCeti
@@ -99,33 +97,7 @@ variable [Invertible (Fintype.card (Fin (m + 1)) : R)]
 @[simp]
 theorem map_genericSlMatrix_slCompanionSlice :
     (genericSlMatrix R (Fin (m + 1))).map (slCompanionSlice R m) = slCompanion R m := by
-  ext i j : 1
-  rw [map_apply, genericSlMatrix_apply, slCompanionSlice, SymmetricAlgebra.lift_ι_apply,
-    tracePairing_slProjection (trace_slCompanion R m)]
-  simp [trace_mul_single]
-
-/-- The algebra map from the polynomial ring in `m` variables to `S(sl_(m+1))` sending `Xᵢ` to the
-`i`-th coefficient of the characteristic polynomial of the generic trace-zero matrix. The
-coefficient for `i = m`, which is the negative of the trace, is zero and omitted. -/
-def slCharpolyCoeffHom :
-    MvPolynomial (Fin m) R →ₐ[R] SymmetricAlgebra R (sl (Fin (m + 1)) R) :=
-  MvPolynomial.aeval fun i ↦ (genericSlMatrix R (Fin (m + 1))).charpoly.coeff i
-
-@[simp]
-theorem slCharpolyCoeffHom_X (i : Fin m) :
-    slCharpolyCoeffHom R m (.X i) = (genericSlMatrix R (Fin (m + 1))).charpoly.coeff i := by
-  simp [slCharpolyCoeffHom]
-
-/-- Polynomials in the coefficients of the characteristic polynomial are invariant. -/
-theorem slCharpolyCoeffHom_mem_lieInvariants (P : MvPolynomial (Fin m) R) :
-    slCharpolyCoeffHom R m P ∈
-      SymmetricAlgebra.lieInvariants R (sl (Fin (m + 1)) R) (sl (Fin (m + 1)) R) := by
-  have h : (slCharpolyCoeffHom R m).range ≤
-      SymmetricAlgebra.lieInvariants R (sl (Fin (m + 1)) R) (sl (Fin (m + 1)) R) := by
-    rw [slCharpolyCoeffHom, ← Algebra.adjoin_range_eq_range_aeval, Algebra.adjoin_le_iff]
-    rintro _ ⟨i, rfl⟩
-    exact charpoly_coeff_genericSlMatrix_mem_lieInvariants i
-  exact h (AlgHom.mem_range_self _ P)
+  rw [slCompanionSlice, map_genericSlMatrix_lift_tracePairing (trace_slCompanion R m)]
 
 /-- On the slice, the `i`-th coefficient of the characteristic polynomial restricts to `-Xᵢ`. -/
 @[simp]
@@ -138,16 +110,18 @@ theorem slCompanionSlice_charpoly_coeff_genericSlMatrix (i : Fin m) :
   rw [← h]
   simp [Polynomial.coeff_X_pow, (i.isLt.trans (Nat.lt_succ_self m)).ne, Fin.val_inj]
 
-/-- The slice is parametrized by the coefficients of the characteristic polynomial. -/
-theorem bijective_slCompanionSlice_comp_slCharpolyCoeffHom :
-    Function.Bijective ((slCompanionSlice R m).comp (slCharpolyCoeffHom R m)) := by
+/-- The slice is parametrized by the coefficients of the characteristic polynomial. The coefficient
+for `i = m`, which is the negative of the trace, is zero and omitted. -/
+theorem bijective_slCompanionSlice_comp_aeval_charpoly_coeff :
+    Function.Bijective ((slCompanionSlice R m).comp
+      (MvPolynomial.aeval fun i : Fin m ↦ (genericSlMatrix R (Fin (m + 1))).charpoly.coeff i)) := by
   -- The composite is the involution `Xᵢ ↦ -Xᵢ`.
-  refine Function.Involutive.bijective fun P ↦ ?_
-  have h : ((slCompanionSlice R m).comp (slCharpolyCoeffHom R m)).comp
-      ((slCompanionSlice R m).comp (slCharpolyCoeffHom R m)) = AlgHom.id R _ := by
+  set f := (slCompanionSlice R m).comp
+    (MvPolynomial.aeval fun i : Fin m ↦ (genericSlMatrix R (Fin (m + 1))).charpoly.coeff i) with hf
+  have h : f.comp f = AlgHom.id R _ := by
     ext i : 1
-    simp
-  exact DFunLike.congr_fun h P
+    simp [hf]
+  exact Function.Involutive.bijective (DFunLike.congr_fun h)
 
 local notation "adDer" =>
   SymmetricAlgebra.lieModuleDerivation R (sl (Fin (m + 1)) R) (sl (Fin (m + 1)) R)

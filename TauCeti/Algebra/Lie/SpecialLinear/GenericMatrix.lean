@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.Basic
+public import TauCeti.Algebra.Lie.SpecialLinear.TraceForm
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
-import TauCeti.Algebra.Lie.SpecialLinear.TraceForm
 import TauCeti.Algebra.Lie.TracePowerPolynomial
 
 /-!
@@ -28,6 +28,8 @@ polynomial are invariant under the adjoint action.
 ## Main results
 
 * `TauCeti.genericSlMatrix_apply`: the entries are the trace-zero parts of the matrix units.
+* `TauCeti.map_genericSlMatrix_lift_tracePairing`: evaluated at a trace-zero matrix `Y`, the generic
+  trace-zero matrix is `Y`.
 * `TauCeti.charpoly_coeff_genericSlMatrix_mem_lieInvariants`: the coefficients of the
   characteristic polynomial are invariant.
 -/
@@ -36,7 +38,8 @@ public section
 
 noncomputable section
 
-open LieAlgebra.SpecialLinear Matrix
+open LieAlgebra.SpecialLinear
+open Matrix hiding tracePairing tracePairing_apply
 
 namespace TauCeti
 
@@ -67,6 +70,17 @@ theorem genericSlMatrix_apply (i j : n) :
 theorem trace_genericSlMatrix : (genericSlMatrix R n).trace = 0 := by
   simp only [trace, diag_apply, genericSlMatrix_apply, ← map_sum, sum_single_one,
     slProjection_one, map_zero]
+
+/-- **Evaluation of the generic trace-zero matrix.** The algebra map `S(sl_n) → B` attached to a
+trace-zero matrix `Y` over `B`, viewed as the linear function `z ↦ tr (Y z)` on `sl_n`, sends the
+generic trace-zero matrix to `Y`. -/
+@[simp]
+theorem map_genericSlMatrix_lift_tracePairing {B : Type*} [CommRing B] [Algebra R B]
+    {Y : Matrix n n B} (hY : Y.trace = 0) :
+    (genericSlMatrix R n).map (SymmetricAlgebra.lift (tracePairing R Y)) = Y := by
+  ext i j : 1
+  rw [map_apply, genericSlMatrix_apply, SymmetricAlgebra.lift_ι_apply, tracePairing_slProjection hY]
+  simp [trace_mul_single]
 
 /-- **The coefficients of the characteristic polynomial are invariant** under the adjoint action. -/
 theorem charpoly_coeff_genericSlMatrix_mem_lieInvariants (i : ℕ) :

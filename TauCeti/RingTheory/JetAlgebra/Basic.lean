@@ -337,7 +337,8 @@ coordinates. -/
 theorem derivation_ext {N : Type*} [AddCommMonoid N] [Module R N]
     [Module (HasseSchmidtAlgebra R A n) N] {E₁ E₂ : Derivation R (HasseSchmidtAlgebra R A n) N}
     (h : ∀ a k, E₁ (jetCoord R n a k) = E₂ (jetCoord R n a k)) : E₁ = E₂ :=
-  Derivation.ext_of_adjoin_eq_top _ adjoin_range_jetCoord <| Set.forall_mem_range.2 fun p ↦ h p.1 p.2
+  Derivation.ext_of_adjoin_eq_top _ adjoin_range_jetCoord <|
+    Set.forall_mem_range.2 fun p ↦ h p.1 p.2
 
 /-! ### Functoriality -/
 
@@ -383,6 +384,15 @@ theorem map_injective_of_leftInverse {φ : A →ₐ[R] A'} {s : A' →ₐ[R] A}
     (h : Function.LeftInverse s φ) : Function.Injective (map (n := n) φ) := by
   have hs : (map (n := n) s).comp (map φ) = AlgHom.id R _ := by ext; simp [h _]
   exact Function.LeftInverse.injective (DFunLike.congr_fun hs)
+
+/-- If a composite `A → A' → B` of algebra maps is bijective, then `A → A'` induces an injective map
+of algebras of Hasse–Schmidt derivations. -/
+theorem map_injective_of_bijective_comp {B : Type*} [CommSemiring B] [Algebra R B]
+    {φ : A →ₐ[R] A'} {s : A' →ₐ[R] B} (h : Function.Bijective (s.comp φ)) :
+    Function.Injective (map (n := n) φ) :=
+  -- `φ` is the inclusion of a retract: the retraction is `s` followed by the inverse of `s ∘ φ`.
+  map_injective_of_leftInverse (s := (AlgEquiv.ofBijective _ h).symm.toAlgHom.comp s)
+    (AlgEquiv.ofBijective _ h).symm_apply_apply
 
 variable (n) in
 /-- The `R`-algebra equivalence of algebras of Hasse–Schmidt derivations induced by an equivalence
