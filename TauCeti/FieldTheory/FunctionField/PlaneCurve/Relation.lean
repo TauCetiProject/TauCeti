@@ -65,15 +65,15 @@ theorem exists_aeval_eq_zero_degreeOf_le {x y : F} (hx : Transcendental k x)
   have hmem : (UniqueFactorizationMonoid.factors p).prod ∈ I := by
     obtain ⟨u, hu⟩ := UniqueFactorizationMonoid.factors_prod hp
     rw [← mul_one (UniqueFactorizationMonoid.factors p).prod, ← u.mul_inv, ← mul_assoc, hu]
-    exact I.mul_mem_right _ hpxy
+    exact I.mul_mem_right _ (RingHom.mem_ker.2 hpxy)
   obtain ⟨P, hPf, hPI⟩ :=
     (Ideal.IsPrime.multiset_prod_mem_iff_exists_mem (RingHom.ker_isPrime _) _).1 hmem
   have hP := UniqueFactorizationMonoid.irreducible_of_factor P hPf
-  have hPxy : aeval ![x, y] P = 0 := hPI
+  have hPxy : aeval ![x, y] P = 0 := RingHom.mem_ker.1 hPI
   -- `P` generates all relations, so it divides `q`.
   have hPq : P ∣ q := Ideal.mem_span_singleton.1 <| by
     rw [← ker_aeval_eq_span_singleton_of_irreducible hP hx hPxy]
-    exact hqxy
+    exact RingHom.mem_ker.2 hqxy
   -- A divisor of a nonzero polynomial has at most its degree in each variable.
   have hdeg {r : MvPolynomial (Fin 2) k} (hr : r ≠ 0) (hPr : P ∣ r) (i : Fin 2) :
       P.degreeOf i ≤ r.degreeOf i := by

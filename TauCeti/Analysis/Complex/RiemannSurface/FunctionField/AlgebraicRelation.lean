@@ -28,9 +28,7 @@ degree in `Y` is at most `deg f`; for constant `f = c` the polynomial `X - c` wi
 (`TauCeti.RiemannSurface.MeromorphicFunction.exists_aevalAeval_eq_zero_natDegree_le_degree`).
 
 A meromorphic function on a connected Riemann surface taking two distinct values is transcendental
-over `ℂ`: a root of a nonzero polynomial would take values in the finite set of its roots together
-with `∞`, hence be constant
-(`TauCeti.RiemannSurface.MeromorphicFunction.transcendental_of_exists_apply_ne`). When both
+over `ℂ` (`TauCeti.RiemannSurface.MeromorphicFunction.transcendental_of_exists_apply_ne`). When both
 `f` and `g` take two distinct values, there are two relations, read as polynomials in two
 variables: one of degree at most `deg f` in `g`, and, exchanging the roles of `f` and `g`, one of
 degree at most `deg g` in `f`. A common irreducible factor of the two is again a relation
@@ -44,8 +42,6 @@ two elliptic functions.
 
 ## Main results
 
-* `TauCeti.RiemannSurface.MeromorphicFunction.transcendental_of_exists_apply_ne`: a nonconstant
-  meromorphic function on a connected Riemann surface is transcendental over `ℂ`.
 * `TauCeti.RiemannSurface.MeromorphicFunction.exists_aevalAeval_eq_zero_natDegree_le_degree`:
   `g` satisfies a nonzero relation `P(f, g) = 0` of degree at most `deg f` in `g`.
 * `TauCeti.RiemannSurface.MeromorphicFunction.exists_aeval_eq_zero_degreeOf_le_degree`: if `f` or
@@ -69,26 +65,6 @@ namespace TauCeti.RiemannSurface.MeromorphicFunction
 
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
   [ConnectedSpace X] [CompactSpace X] [T2Space X] {f g : MeromorphicFunction X}
-
-omit [CompactSpace X] [T2Space X] in
-/-- **A nonconstant meromorphic function is transcendental.** A meromorphic function on a
-connected Riemann surface which takes two distinct values is not a root of a nonzero polynomial
-over `ℂ`: otherwise it would take values in the finite set of roots together with `∞`, hence be
-constant. -/
-theorem transcendental_of_exists_apply_ne (hf : ∃ x₁ x₂, f x₁ ≠ f x₂) : Transcendental ℂ f := by
-  obtain ⟨x₁, x₂, hne⟩ := hf
-  refine fun ⟨p, hp, hpf⟩ ↦ hne ?_
-  let T : Set (OnePoint ℂ) := insert ∞ ((↑) '' (p.roots.toFinset : Set ℂ))
-  have hT : T.Finite := (p.roots.toFinset.finite_toSet.image _).insert ∞
-  have hmaps : MapsTo f univ T := fun x _ ↦ by
-    induction h : f x using OnePoint.rec with
-    | infty => exact mem_insert ∞ _
-    | coe c =>
-      have h' := congrArg (fun φ : MeromorphicFunction X ↦ φ x) hpf
-      simp only [aeval_apply_of_eq_coe h, coe_zero, OnePoint.coe_eq_coe] at h'
-      exact mem_insert_of_mem _ ⟨c, by simpa [Polynomial.mem_roots hp] using h', rfl⟩
-  exact isPreconnected_univ.constant_of_mapsTo hT.isDiscrete f.continuous.continuousOn hmaps
-    (mem_univ x₁) (mem_univ x₂)
 
 /-- **A relation of degree `deg f` in `g`.** Any two meromorphic functions `f`, `g` on a compact
 connected Riemann surface satisfy a nonzero bivariate relation `P(f, g) = 0` whose degree in `g` is
@@ -137,8 +113,7 @@ private theorem exists_aeval_eq_zero_of_eq_algebraMap (hf : ∃ x₁ x₂, f x�
     ∃ P : MvPolynomial (Fin 2) ℂ, P ≠ 0 ∧ MvPolynomial.aeval ![f, g] P = 0 ∧
       P.degreeOf 1 ≤ RiemannSurface.degree f ∧ P.degreeOf 0 ≤ RiemannSurface.degree g := by
   let β := FiniteHolomorphicMap.ofMDifferentiable f.mdifferentiable hf
-  obtain ⟨x, -⟩ := id hf
-  have hβ := (localMultiplicity_pos β x).trans_le (localMultiplicity_le_degree β x)
+  have hβ := degree_pos β
   rw [FiniteHolomorphicMap.coe_ofMDifferentiable] at hβ
   refine ⟨MvPolynomial.X 1 - MvPolynomial.C c, fun h ↦ ?_, by simp [← hg], ?_, ?_⟩
   · simpa using congrArg (MvPolynomial.eval fun _ ↦ c + 1) h
@@ -156,7 +131,7 @@ private theorem exists_aeval_eq_zero_degreeOf_one_le_degree (f g : MeromorphicFu
       P.degreeOf 1 ≤ RiemannSurface.degree f := by
   obtain ⟨p, hp, hpfg, hpdeg⟩ := exists_aevalAeval_eq_zero_natDegree_le_degree f g
   refine ⟨Bivariate.equivMvPolynomial ℂ p, by simpa using hp, ?_,
-    (Bivariate.degreeOf_one_equivMvPolynomial_le p).trans hpdeg⟩
+    (Bivariate.degreeOf_one_equivMvPolynomial p).le.trans hpdeg⟩
   rw [← Bivariate.aevalAeval_comp_equivMvPolynomial_symm, AlgHom.comp_apply,
     AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply, hpfg]
 
