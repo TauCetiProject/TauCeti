@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Multilinear.Curry
-public import Mathlib.Analysis.Normed.Operator.Mul
 
 /-!
 # Pairing two continuous multilinear maps

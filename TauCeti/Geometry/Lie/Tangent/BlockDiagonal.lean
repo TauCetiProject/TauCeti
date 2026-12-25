@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Lie.Tangent.Differential
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # Differentials of block-diagonal maps on a product of groups
@@ -47,27 +49,13 @@ theorem mvfderiv_groupLieAlgebraMap_prod (φ : G₁ × G₂ →* G)
     (hj : ∀ g, ρ (φ g) = j (ρ₁ g.1, ρ₂ g.2)) (X : E₁ × E₂) :
     mvfderiv I ρ 1 (φ.groupLieAlgebraMap (I₁.prod I₂) I X) =
       j (mvfderiv I₁ ρ₁ 1 X.1, mvfderiv I₂ ρ₂ 1 X.2) := by
-  have h₁ : HasMFDerivAt (I₁.prod I₂) 𝓘(𝕜, V₁) (fun g : G₁ × G₂ ↦ ρ₁ g.1) 1
-      ((mfderiv I₁ 𝓘(𝕜, V₁) ρ₁ 1).comp (ContinuousLinearMap.fst 𝕜 E₁ E₂)) :=
-    HasMFDerivAt.comp (1 : G₁ × G₂) hρ₁.hasMFDerivAt (hasMFDerivAt_fst (1 : G₁ × G₂))
-  have h₂ : HasMFDerivAt (I₁.prod I₂) 𝓘(𝕜, V₂) (fun g : G₁ × G₂ ↦ ρ₂ g.2) 1
-      ((mfderiv I₂ 𝓘(𝕜, V₂) ρ₂ 1).comp (ContinuousLinearMap.snd 𝕜 E₁ E₂)) :=
-    HasMFDerivAt.comp (1 : G₁ × G₂) hρ₂.hasMFDerivAt (hasMFDerivAt_snd (1 : G₁ × G₂))
-  have hr := ((j.comp (.inl 𝕜 V₁ V₂)).hasMFDerivAt.comp (1 : G₁ × G₂) h₁).add
-    ((j.comp (.inr 𝕜 V₁ V₂)).hasMFDerivAt.comp (1 : G₁ × G₂) h₂)
-  have hl : HasMFDerivAt (I₁.prod I₂) 𝓘(𝕜, V) (ρ ∘ φ) 1
-      ((mfderiv I 𝓘(𝕜, V) ρ 1).comp (mfderiv (I₁.prod I₂) I φ 1)) := by
-    have hρ' : HasMFDerivAt I 𝓘(𝕜, V) ρ (φ 1) (mfderiv I 𝓘(𝕜, V) ρ 1) := by
-      rw [map_one φ]
-      exact hρ.hasMFDerivAt
-    exact hρ'.comp 1 hφ.hasMFDerivAt
-  have hsplit (a : V₁) (b : V₂) : j (a, 0) + j (0, b) = j (a, b) := by
-    rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
-  have h : (ρ ∘ φ : G₁ × G₂ → V) = fun g ↦ j (ρ₁ g.1, 0) + j (0, ρ₂ g.2) :=
-    funext fun g ↦ (hj g).trans (hsplit _ _).symm
-  rw [h] at hl
-  refine (congrArg (mvfderiv I ρ 1) (φ.groupLieAlgebraMap_apply (I₁.prod I₂) X)).trans ?_
-  -- The tangent spaces of the normed spaces are the spaces themselves by definition.
-  exact (DFunLike.congr_fun (hasMFDerivAt_unique hl hr) X).trans (hsplit _ _)
+  have hr₁ : MDifferentiableAt (I₁.prod I₂) 𝓘(𝕜, V₁) (ρ₁ ∘ Prod.fst) (1 : G₁ × G₂) :=
+    MDifferentiableAt.comp (1 : G₁ × G₂) hρ₁ mdifferentiableAt_fst
+  have hr₂ : MDifferentiableAt (I₁.prod I₂) 𝓘(𝕜, V₂) (ρ₂ ∘ Prod.snd) (1 : G₁ × G₂) :=
+    MDifferentiableAt.comp (1 : G₁ × G₂) hρ₂ mdifferentiableAt_snd
+  have h : ρ ∘ φ = j ∘ fun g ↦ ((ρ₁ ∘ Prod.fst) g, (ρ₂ ∘ Prod.snd) g) := funext hj
+  rw [groupLieAlgebraMap_apply, ← mvfderiv_comp_apply_of_eq 1 hρ hφ (map_one φ) X, h,
+    j.mvfderiv_comp_apply (hr₁.prodMk_space hr₂), hr₁.mvfderiv_prodMk_apply hr₂,
+    TauCeti.mvfderiv_comp_fst_apply, TauCeti.mvfderiv_comp_snd_apply, Prod.fst_one, Prod.snd_one]
 
 end MonoidHom
