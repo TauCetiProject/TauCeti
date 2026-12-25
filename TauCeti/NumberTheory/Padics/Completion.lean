@@ -23,6 +23,10 @@ Open the scope `TauCeti.PadicCompletion` to use the adic module topology and the
 of the p-adic integers via `PadicInt.adicCompletionRingEquiv`. The continuity criterion
 `TauCeti.PadicCompletion.continuous_iff` tests local constancy of each reduction, independently
 of any topology on the original group.
+
+The completion vanishes exactly when multiplication by `p` is surjective
+(`subsingleton_iff_surjective_nsmul`). Finitely generated groups have finite reductions
+(`finite_quotient_span_pow_smul_top`), as needed for character biduality.
 -/
 
 public section
@@ -50,6 +54,13 @@ theorem subsingleton_iff_surjective_nsmul :
   rw [AdicCompletion.subsingleton_iff, Submodule.ideal_span_singleton_smul]
   simp [Submodule.eq_top_iff', Submodule.mem_smul_pointwise_iff_exists, Function.Surjective]
 
+/-- Every reduction of a group divisible by `p` is trivial. -/
+theorem subsingleton_quotient_span_pow_smul_top_of_surjective_nsmul
+    (h : Function.Surjective (fun x : A ↦ p • x)) (n : ℕ) :
+    Subsingleton (A ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ A)) := by
+  have := subsingleton_iff_surjective_nsmul.mpr h
+  exact (eval_surjective (Ideal.span {(p : ℤ)}) A n).subsingleton
+
 /-- In particular the completion kills groups of finite order prime to `p`. -/
 theorem subsingleton_of_coprime (h : (Nat.card A).Coprime p) :
     Subsingleton (PadicCompletion p A) :=
@@ -59,8 +70,8 @@ end
 
 /-- Every reduction of a finitely generated group modulo a power of a nonzero
 integer is finite. -/
-theorem finite_reduction (p : ℕ) [NeZero p] (A : Type*) [AddCommGroup A] [Module.Finite ℤ A]
-    (n : ℕ) : Finite (A ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ A)) := by
+theorem finite_quotient_span_pow_smul_top (p : ℕ) [NeZero p] (A : Type*) [AddCommGroup A]
+    [Module.Finite ℤ A] (n : ℕ) : Finite (A ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ A)) := by
   have : Finite (ℤ ⧸ Ideal.span {(p : ℤ)} ^ n) :=
     Finite.of_equiv _ (Int.quotientSpanNatPowEquivZMod p n).symm.toEquiv
   exact Submodule.finite_quotient_smul _ (Module.Finite.fg_top (R := ℤ) (M := A))

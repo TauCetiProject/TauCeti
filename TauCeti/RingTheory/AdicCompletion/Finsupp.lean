@@ -9,10 +9,10 @@ public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 import Mathlib.LinearAlgebra.Finsupp.LSum
 
 /-!
-# Failure of the tensor comparison in countable rank
+# Failure of the tensor comparison in infinite rank
 
 Over a domain, completion at a nonzero nonunit `r` adds a vector with coordinates
-`r ^ i` to the countably generated free module. Every vector in the image of the
+`r ^ i` along a countable subset of any infinite basis. Every vector in the image of the
 algebraic tensor product still has finite support.
 -/
 
@@ -39,25 +39,29 @@ theorem eventually_map_evalLinearMap_ofTensorProduct_eq_zero (I : Ideal R) {ι :
     filter_upwards [hx, hy] with i hi hj
     rw [map_add, map_add, hi, hj, add_zero]
 
-/-- The tensor comparison fails to be surjective for the countable free module
+/-- The tensor comparison fails to be surjective for a free module of infinite rank
 at any nonzero proper principal ideal of a domain. -/
-theorem not_surjective_ofTensorProduct_finsupp [IsDomain R] {r : R}
-    (hr : r ≠ 0) (hu : ¬ IsUnit r) :
-    ¬ Function.Surjective (ofTensorProduct (Ideal.span {r}) (ℕ →₀ R)) := by
+theorem not_surjective_ofTensorProduct_finsupp [IsDomain R] {ι : Type*} [Infinite ι]
+    {r : R} (hr : r ≠ 0) (hu : ¬ IsUnit r) :
+    ¬ Function.Surjective (ofTensorProduct (Ideal.span {r}) (ι →₀ R)) := by
+  classical
+  let e := Infinite.natEmbedding ι
   let I := Ideal.span {r}
-  let s := AdicCauchySequence.mk I (ℕ →₀ R)
-    (fun n ↦ ∑ i ∈ Finset.range n, Finsupp.single i (r ^ i)) fun n ↦ by
+  let s := AdicCauchySequence.mk I (ι →₀ R)
+    (fun n ↦ ∑ i ∈ Finset.range n, Finsupp.single (e i) (r ^ i)) fun n ↦ by
       rw [SModEq.sub_mem, Finset.sum_range_succ, ← neg_mem_iff, neg_sub, add_sub_cancel_left]
       simpa using smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self r) n)
-        (mem_top : Finsupp.single n (1 : R) ∈ (⊤ : Submodule R (ℕ →₀ R)))
+        (mem_top : Finsupp.single (e n) (1 : R) ∈ (⊤ : Submodule R (ι →₀ R)))
   intro h
   obtain ⟨t, ht⟩ := h (mk I _ s)
-  obtain ⟨i, hi⟩ := (eventually_map_evalLinearMap_ofTensorProduct_eq_zero I t).exists
+  obtain ⟨i, hi⟩ := (e.injective.tendsto_cofinite.eventually
+    (eventually_map_evalLinearMap_ofTensorProduct_eq_zero I t)).exists
   rw [ht, map_mk] at hi
   have he := congrArg (fun x : AdicCompletion I R ↦ x.val (i + 1)) hi
   simp only [s, mk_apply_coe, AdicCauchySequence.map_apply_coe, AdicCauchySequence.mk_coe,
     FunLike.evalLinearMap_apply, val_zero_apply, mkQ_apply, Submodule.Quotient.mk_eq_zero] at he
-  have hd : r ^ i ∈ Ideal.span {r} ^ (i + 1) := by simpa [I, Finsupp.single_apply] using he
+  have hd : r ^ i ∈ Ideal.span {r} ^ (i + 1) := by
+    simpa [I, Finsupp.single_apply, e.injective.eq_iff] using he
   rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton, pow_dvd_pow_iff hr hu] at hd
   exact Nat.not_succ_le_self _ hd
 

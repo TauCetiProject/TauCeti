@@ -40,25 +40,23 @@ example : Subsingleton (PadicCompletion p ℚ) :=
 
 local notation "D" => ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])
 
-/-- Every reduction of the Prüfer group is trivial. -/
-theorem subsingleton_padicQuotient_mod (n : ℕ) :
-    Subsingleton (D ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ D)) := by
-  rw [Submodule.Quotient.subsingleton_iff, Ideal.span_singleton_pow,
-    Submodule.ideal_span_singleton_smul, Submodule.eq_top_iff']
-  intro x
-  obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-  obtain ⟨b, hb⟩ := IsDivisibleBy.exists_div a (pow_ne_zero n (Fact.out : p.Prime).ne_zero)
-  refine (Submodule.mem_smul_pointwise_iff_exists ..).mpr ⟨Submodule.Quotient.mk b,
-    Submodule.mem_top, ?_⟩
-  rw [← Int.natCast_pow, natCast_zsmul, ← Submodule.Quotient.mk_smul, hb]
+private theorem surjective_nsmul_padicQuotient : Function.Surjective (fun x : D ↦ p • x) := by
+  let : IsDivisibleBy D ℕ :=
+    QuotientAddGroup.isDivisibleBy (1 : Submodule ℤ_[p] ℚ_[p]).toAddSubgroup
+  exact fun x ↦ IsDivisibleBy.exists_div x (Fact.out : p.Prime).ne_zero
 
 /-- The Prüfer group has zero completion. -/
-theorem subsingleton_padicQuotient : Subsingleton (PadicCompletion p D) := by
-  have := subsingleton_padicQuotient_mod p 1
-  rw [pow_one, Submodule.Quotient.subsingleton_iff] at this
-  exact AdicCompletion.subsingleton_iff.mpr this
+theorem subsingleton_padicQuotient : Subsingleton (PadicCompletion p D) :=
+  subsingleton_iff_surjective_nsmul.mpr (surjective_nsmul_padicQuotient p)
 
-/-- Evaluation on the identity character detects a nonzero point of the Prüfer group. -/
+/-- Every reduction of the Prüfer group is trivial. -/
+theorem subsingleton_padicQuotient_quotient_span_pow_smul_top (n : ℕ) :
+    Subsingleton (D ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ D)) :=
+  subsingleton_quotient_span_pow_smul_top_of_surjective_nsmul
+    (surjective_nsmul_padicQuotient p) n
+
+/-- The `ℚ_p/ℤ_p`-valued character double dual of the Prüfer group is nonzero,
+although its completion vanishes (`subsingleton_padicQuotient`). -/
 theorem nontrivial_padicQuotient_bidual : Nontrivial ((D →+ D) →+ D) := by
   let e := ratCirclePrimaryEquivPadicQuotient p
   let x := e (ZMod.toRatCirclePrimaryComponent p 1)
