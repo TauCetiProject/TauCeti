@@ -1,0 +1,192 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.Martingale.SquareIntegrable.Space
+import Mathlib.Analysis.Normed.Group.Completeness
+import Mathlib.Analysis.Normed.Group.FunctionSeries
+import TauCeti.MeasureTheory.Function.Lp.Complete
+import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Probability.Martingale.LpLimit
+import TauCeti.Topology.Order.Cadlag.UniformLimit
+
+/-!
+# Completeness of the space of square-integrable martingales
+
+The space `ℳ²(E)` of square-integrable martingales with values in a Banach space `E` is complete,
+for a finite measure and a filtration containing the null sets. With the inner product of
+`TauCeti.Probability.Martingale.SquareIntegrable.InnerProduct`, it is a Hilbert space when `E` is.
+
+The point is that the limit of a Cauchy sequence has càdlàg paths. By Doob's inequality, a series
+which converges absolutely in `ℳ²(E)` converges almost surely, uniformly in time. The same argument
+shows that a sequence converging in `ℳ²(E)` has a subsequence whose paths converge almost surely,
+uniformly in time. Properties of paths which pass to uniform limits therefore define closed subsets
+of `ℳ²(E)`, for instance the continuity of paths.
+
+## Main statements
+
+* `TauCeti.SquareIntegrable.ae_tsum_iSup_eNorm_lt_top`: if `∑ ‖Z n‖ < ∞` in `ℳ²(E)`, then almost
+  surely `∑ sup_t ‖Z n t‖ < ∞`.
+* `Filter.Tendsto.exists_subseq_ae_tendstoUniformly`: a convergent sequence of `ℳ²(E)` has a
+  subsequence whose paths converge almost surely uniformly in time.
+* `TauCeti.SquareIntegrable.isClosed_setOf_ae`: a property of paths which passes to uniform limits
+  defines a closed subset of `ℳ²(E)`.
+* `TauCeti.SquareIntegrable.instCompleteSpace`: `ℳ²(E)` is complete.
+
+## References
+
+* M. Métivier, *Semimartingales: a Course on Stochastic Processes*, de Gruyter, 1982, §17.
+* S.-W. He, J.-G. Wang, J.-A. Yan, *Semimartingale Theory and Stochastic Calculus*, Science Press
+  and CRC Press, 1992, Chapter VI.
+-/
+
+public section
+
+open Filter Finset MeasureTheory ProbabilityTheory Topology
+open scoped ENNReal
+
+namespace TauCeti.SquareIntegrable
+
+variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
+  [IsFiniteMeasure P] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- If a countable family of square-integrable martingales has summable norms in `ℳ²(E)`, then
+almost surely the suprema over time of their paths are summable. -/
+theorem ae_tsum_iSup_eNorm_lt_top {κ : Type*} [Countable κ] {Z : κ → SquareIntegrable E P 𝓕}
+    (hZ : ∑' n, ‖Z n‖ₑ ≠ ∞) : ∀ᵐ ω ∂P, ∑' n, ⨆ t, ‖Z n t ω‖ₑ < ∞ :=
+  ae_tsum_lt_top_of_eLpNorm_le one_le_two (b := fun n ↦ 2 * ‖Z n‖ₑ)
+    (by rw [ENNReal.tsum_mul_left]; exact ENNReal.mul_ne_top ENNReal.ofNat_ne_top hZ)
+    fun n ↦ (Z n).eLpNorm_iSup_eNorm_le
+
+/-- A sequence of square-integrable martingales whose distances to `Y` in `ℳ²(E)` are summable
+converges to `Y` almost surely, uniformly in time. -/
+theorem ae_tendstoUniformly_of_tsum_ne_top {X : ℕ → SquareIntegrable E P 𝓕}
+    {Y : SquareIntegrable E P 𝓕} (h : ∑' n, ‖X n - Y‖ₑ ≠ ∞) :
+    ∀ᵐ ω ∂P, TendstoUniformly (fun n t ↦ X n t ω) (Y · ω) atTop := by
+  filter_upwards [ae_tsum_iSup_eNorm_lt_top h, ae_all_iff.2 fun n ↦ coeFn_sub (X n) Y]
+    with ω hω hsub
+  refine EMetric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
+  filter_upwards [(ENNReal.tendsto_atTop_zero_of_tsum_ne_top hω.ne).eventually_lt_const hε]
+    with n hn t
+  refine lt_of_le_of_lt ?_ hn
+  rw [edist_comm, eDist_eq_eNorm_sub]
+  simpa [hsub n t] using le_iSup (fun t ↦ ‖(X n - Y) t ω‖ₑ) t
+
+/-- A convergent sequence of `ℳ²(E)` has a subsequence whose paths converge almost surely, uniformly
+in time. -/
+theorem _root_.Filter.Tendsto.exists_subseq_ae_tendstoUniformly
+    {X : ℕ → SquareIntegrable E P 𝓕} {Y : SquareIntegrable E P 𝓕} (h : Tendsto X atTop (𝓝 Y)) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      ∀ᵐ ω ∂P, TendstoUniformly (fun n t ↦ X (φ n) t ω) (Y · ω) atTop := by
+  obtain ⟨φ, hφ, hφX⟩ := extraction_forall_of_eventually' (P := fun n k ↦ ‖X k - Y‖ₑ < 2⁻¹ ^ n)
+    fun n ↦ eventually_atTop.1 <|
+      (tendsto_iff_eNorm_sub_tendsto_zero.1 h).eventually_lt_const
+        (ENNReal.pow_pos (ENNReal.inv_pos.2 ENNReal.ofNat_ne_top) n)
+  exact ⟨φ, hφ, ae_tendstoUniformly_of_tsum_ne_top <|
+    ((tsum_le_tsum fun n ↦ (hφX n).le).trans_lt
+      (tsum_geometric_lt_top.2 (ENNReal.inv_lt_one.2 ENNReal.one_lt_two))).ne⟩
+
+/-- If a property `p` of paths passes to uniform limits of sequences, then the square-integrable
+martingales whose paths almost surely satisfy `p` form a closed subset of `ℳ²(E)`. -/
+theorem isClosed_setOf_ae {p : (ι → E) → Prop}
+    (hp : ∀ (f : ℕ → ι → E) (g : ι → E), (∀ n, p (f n)) → TendstoUniformly f g atTop → p g) :
+    IsClosed {X : SquareIntegrable E P 𝓕 | ∀ᵐ ω ∂P, p (X · ω)} := by
+  refine IsSeqClosed.isClosed fun X Y hX hXY ↦ ?_
+  obtain ⟨φ, -, hφ⟩ := hXY.exists_subseq_ae_tendstoUniformly
+  filter_upwards [hφ, ae_all_iff.2 fun n ↦ hX (φ n)] with ω hω hpω
+  exact hp _ _ hpω hω
+
+/-- The square-integrable martingales with almost surely continuous paths form a closed subset of
+`ℳ²(E)`. -/
+theorem isClosed_setOf_ae_continuous :
+    IsClosed {X : SquareIntegrable E P 𝓕 | ∀ᵐ ω ∂P, Continuous (X · ω)} :=
+  isClosed_setOf_ae fun _ _ hf h ↦ h.continuous (.of_forall hf)
+
+/-! ### Completeness -/
+
+/-- If `∑ ‖Z n‖ < ∞` in `ℳ²(E)`, there is an adapted process with càdlàg paths to which the partial
+sums converge almost surely, at every time. -/
+private theorem exists_stronglyAdapted_isCadlag_hasSum [𝓕.IsComplete P]
+    {Z : ℕ → SquareIntegrable E P 𝓕} (hZ : ∑' n, ‖Z n‖ₑ ≠ ∞) :
+    ∃ Y : ι → Ω → E, StronglyAdapted 𝓕 Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧
+      ∀ᵐ ω ∂P, ∀ t, HasSum (fun n ↦ Z n t ω) (Y t ω) := by
+  classical
+  let N : Set Ω := {ω | ¬ ∑' n, ⨆ t, ‖Z n t ω‖ₑ < ∞}
+  have hN : P N = 0 := ae_iff.1 (ae_tsum_iSup_eNorm_lt_top hZ)
+  -- The null set `N` belongs to every `𝓕 t`, and the process is set to `0` there.
+  -- Off `N`, the series converges uniformly in time by the Weierstrass criterion.
+  have hsum {ω : Ω} (hω : ω ∉ N) : Summable fun n ↦ (⨆ t, ‖Z n t ω‖ₑ).toReal :=
+    ENNReal.summable_toReal (not_not.1 hω).ne
+  have hle {ω : Ω} (hω : ω ∉ N) (n : ℕ) (t : ι) : ‖Z n t ω‖ ≤ (⨆ t, ‖Z n t ω‖ₑ).toReal := by
+    rw [← toReal_eNorm]
+    exact ENNReal.toReal_mono (ne_top_of_tsum_ne_top (not_not.1 hω).ne n)
+      (le_iSup (fun t ↦ ‖Z n t ω‖ₑ) t)
+  refine ⟨fun t ω ↦ if ω ∈ N then 0 else ∑' n, Z n t ω, fun t ↦ ?_, fun ω ↦ ?_, ?_⟩
+  · have hNt : MeasurableSet[𝓕 t] N := Filtration.IsComplete.measurableSet_of_null hN t
+    let := 𝓕 t -- measurability is for `𝓕 t`, not for the ambient σ-algebra
+    exact stronglyMeasurable_zero.ite hNt <| StronglyMeasurable.tsum fun n ↦
+      (Z n).isSquareIntegrable.martingale.stronglyAdapted t
+  · by_cases hω : ω ∈ N
+    · simp [hω]
+    · simp only [hω, ite_false]
+      refine (tendstoUniformly_tsum_nat (hsum hω) (hle hω)).tendstoLocallyUniformly.isCadlag
+        (.of_forall fun k ↦ ?_)
+      simp only [← Finset.sum_fn]
+      exact Finset.sum_induction _ IsCadlag (fun _ _ ↦ .add) .const
+        fun n _ ↦ (Z n).isSquareIntegrable.isCadlag ω
+  · filter_upwards [measure_eq_zero_iff_ae_notMem.1 hN] with ω hω t
+    simpa [hω] using ((hsum hω).of_norm_bounded (hle hω · t)).hasSum
+
+/-- If `∑ ‖Z n‖ < ∞` in `ℳ²(E)`, and if the partial sums converge almost surely, at every time, to
+some adapted process with càdlàg paths, then they have a limit in `ℳ²(E)`. -/
+private theorem exists_tendsto_of_ae_hasSum {Z : ℕ → SquareIntegrable E P 𝓕}
+    (hZ : Summable (‖Z ·‖)) {Y : ι → Ω → E} (hYa : StronglyAdapted 𝓕 Y)
+    (hYc : ∀ ω, IsCadlag (Y · ω)) (hY : ∀ᵐ ω ∂P, ∀ t, HasSum (fun n ↦ Z n t ω) (Y t ω)) :
+    ∃ X : SquareIntegrable E P 𝓕, Tendsto (fun k ↦ ∑ n ∈ range k, Z n) atTop (𝓝 X) := by
+  -- At each time `t`, the series converges in `L²` to `Y t`, with a tail bound uniform in `t`.
+  have hle (t : ι) (n : ℕ) : ‖evalL2 E P 𝓕 t (Z n)‖ ≤ ‖Z n‖ := norm_evalL2_apply_le t (Z n)
+  have hv (t : ι) : Summable fun n ↦ evalL2 E P 𝓕 t (Z n) := .of_norm_bounded hZ (hle t)
+  have hvY (t : ι) : ∑' n, evalL2 E P 𝓕 t (Z n) =ᵐ[P] Y t :=
+    Lp.ae_eq_of_hasSum_of_ae_hasSum (hv t).hasSum <| by
+      filter_upwards [hY, ae_all_iff.2 fun n ↦ coeFn_evalL2 t (Z n)] with ω hω hω'
+      simpa only [hω'] using hω t
+  have htail (t : ι) (k : ℕ) : ‖evalL2 E P 𝓕 t (∑ n ∈ range k, Z n) -
+      ∑' n, evalL2 E P 𝓕 t (Z n)‖ ≤ ∑' n, ‖Z (n + k)‖ := by
+    rw [← (hv t).sum_add_tsum_nat_add k, map_sum, sub_add_cancel_left, norm_neg]
+    exact tsum_of_norm_bounded ((summable_nat_add_iff k).2 hZ).hasSum fun n ↦ hle t _
+  have hlim : Tendsto (fun k ↦ ∑' n, ‖Z (n + k)‖) atTop (𝓝 0) :=
+    tendsto_sum_nat_add (‖Z ·‖)
+  -- Hence `Y` is a martingale bounded in `L²`.
+  have hYm : Martingale Y 𝓕 P := by
+    refine martingale_of_tendsto_eLpNorm_one
+      (fun k ↦ (∑ n ∈ range k, Z n).isSquareIntegrable.martingale) hYa fun t ↦
+        MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two ?_
+    refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 <| tendsto_iff_norm_sub_tendsto_zero.2 <|
+      squeeze_zero (fun _ ↦ norm_nonneg _) (htail t) hlim).congr fun k ↦ ?_
+    exact eLpNorm_congr_ae ((coeFn_evalL2 t _).sub (hvY t))
+  have hYs : IsSquareIntegrable Y 𝓕 P :=
+    hYm.isSquareIntegrable_of_eLpNorm_le hYc (C := ENNReal.ofReal (∑' n, ‖Z n‖))
+      ENNReal.ofReal_ne_top fun t ↦ by
+        rw [← eLpNorm_congr_ae (hvY t), ← Lp.eNorm_def, ← ofReal_norm]
+        exact ENNReal.ofReal_le_ofReal (tsum_of_norm_bounded hZ.hasSum (hle t))
+  refine ⟨mk Y hYs.isAESquareIntegrable, tendsto_iff_norm_sub_tendsto_zero.2 <|
+    squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) hlim⟩
+  refine (norm_le_iff (tsum_nonneg fun _ ↦ norm_nonneg _)).2 fun t ↦ ?_
+  rw [map_sub, evalL2_mk, ← Lp.ext ((hvY t).trans (hYs.memLp_two t).coeFn_toLp.symm)]
+  exact htail t k
+
+/-- **The space of square-integrable martingales is complete.** The values lie in a Banach space,
+the measure is finite, the filtration contains the null sets, and the times form a second-countable
+linear order with its order topology. -/
+instance instCompleteSpace [𝓕.IsComplete P] : CompleteSpace (SquareIntegrable E P 𝓕) :=
+  NormedAddCommGroup.completeSpace_of_summable_imp_tendsto fun _ hZ ↦
+    let ⟨_, hYa, hYc, hY⟩ :=
+      exists_stronglyAdapted_isCadlag_hasSum (tsum_eNorm_ne_top_iff_summable_norm.2 hZ)
+    exists_tendsto_of_ae_hasSum hZ hYa hYc hY
+
+end TauCeti.SquareIntegrable

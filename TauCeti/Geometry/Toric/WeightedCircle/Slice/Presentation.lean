@@ -197,7 +197,7 @@ theorem natCard_aut_inducedCategory {X : Type*}
         ((isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)))
       fun x ↦ ActionCategory.objEquiv _ _ (s x)) x) =
       Nat.card (MulAction.stabilizer Circle (levelHomeomorph a b ε (s x))) := by
-  rw [← Nat.card_congr (ActionCategory.stabilizerMulEquivAutInducedCategory _ s x).toEquiv,
+  rw [ActionCategory.natCard_aut_inducedCategory,
     natCard_stabilizer_levelSubMulAction]
 
 /-- **Off the axes the isotropy has order `gcd(a, b)`.** For an object `x` of the pullback of
@@ -252,7 +252,7 @@ theorem natCard_aut_inducedCategory_of_eq (hab : a = b) (hε : 0 < ε) {X : Type
         ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
         ((isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)))
       fun x ↦ ActionCategory.objEquiv _ _ (s x)) x) = a := by
-  rw [← Nat.card_congr (ActionCategory.stabilizerMulEquivAutInducedCategory _ s x).toEquiv]
+  rw [ActionCategory.natCard_aut_inducedCategory]
   exact natCard_stabilizer_levelSubMulAction_of_eq hab hε (s x)
 
 end TauCeti.Toric.WeightedPlane

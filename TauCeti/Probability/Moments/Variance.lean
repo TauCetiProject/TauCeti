@@ -69,6 +69,8 @@ deviation `√Var[X]`.
 * `MeasureTheory.MemLp.integrable_norm_sub_sq_prod`: for `f ∈ L²(μ)` and a finite measure `μ`,
   the function `(x, y) ↦ ‖f x - f y‖²` is integrable for `μ ⊗ μ`.
 * `TauCeti.integral_norm_sub_sq_prod`: the identity above.
+* `MeasureTheory.MemLp.integral_norm_sub_toReal_eLpNorm_one_sq`: the variance of the norm
+  as the difference of squared `L²` and `L¹` norms.
 * `MeasureTheory.MemLp.tendsto_integral_norm_sub_integral_sq_cond`: for events `A i` of masses
   tending to one, the variances of `f` under the conditional measures `μ[|A i]` tend to its
   variance.
@@ -149,6 +151,19 @@ public section
 
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal RealInnerProductSpace Topology
+
+/-- The variance of the norm of a square-integrable function on a probability space is the
+squared `L²` norm minus the squared `L¹` norm. -/
+theorem MeasureTheory.MemLp.integral_norm_sub_toReal_eLpNorm_one_sq
+    {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {f : Ω → E} (hf : MemLp f 2 μ) :
+    ∫ ω, (‖f ω‖ - (eLpNorm f 1 μ).toReal) ^ 2 ∂μ =
+      (eLpNorm f 2 μ).toReal ^ 2 - (eLpNorm f 1 μ).toReal ^ 2 := by
+  have h₁ : (eLpNorm f 1 μ).toReal = ∫ ω, ‖f ω‖ ∂μ := by
+    rw [toReal_eLpNorm, lpNorm_one_eq_integral_norm hf.aestronglyMeasurable]
+  rw [h₁, ← variance_eq_integral hf.norm.aemeasurable, variance_eq_sub hf.norm,
+    ← integral_norm_sq_eq_toReal_eLpNorm_sq hf.aestronglyMeasurable]
+  simp only [Pi.pow_apply]
 
 namespace MeasureTheory.AEStronglyMeasurable
 
