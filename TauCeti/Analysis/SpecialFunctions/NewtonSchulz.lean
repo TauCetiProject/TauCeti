@@ -28,11 +28,14 @@ stays in an explicit band around it.
 
 * The **cubic** Newton–Schulz map `g(t) = (3t - t³)/2`, with coefficients `cubicCoeffs`. Its
   defect from `1` factors as `1 - g(t) = (1 - t)² (2 + t) / 2`. Every orbit starting in
-  `(0, √3)` converges to `1`; on `(0, 1]` the orbit is nondecreasing, and `(1, √3)` is mapped
-  into `(0, 1)`. Writing `eₖ = 1 - g^[k] s`, the error satisfies `eₖ₊₁ = eₖ² (3 - eₖ) / 2`, so
-  the convergence is quadratic: the errors satisfy `0 ≤ eₖ₊₁ ≤ (3/2) eₖ²` for `s ∈ [0, 1]`, and
-  they tend to `0` for `s ∈ (0, 1]`; the orbit from `0` stays at `0`. The endpoint
-  `√3` is mapped to `0`, which is fixed.
+  `(0, √3)` converges to `1`; on `(0, 1]` the orbit is nondecreasing, `(1, √3)` is mapped
+  into `(0, 1)`, `(0, √3)` into `(0, 1]` and `[0, √3]` into `[0, 1]`. Writing
+  `eₖ = 1 - g^[k] s`, the error satisfies `eₖ₊₁ = eₖ² (3 - eₖ) / 2`, so the convergence is
+  quadratic: the errors satisfy `0 ≤ eₖ₊₁ ≤ (3/2) eₖ²` for `s ∈ [0, 1]`, and they tend to `0`
+  for `s ∈ (0, 1]`; the orbit from `0` stays at `0`. The endpoint `√3` is mapped to `0`, which
+  is fixed. For `t ∈ [1, √3]` the error after at least one step is at most `(3/8) (t² - 1)²`.
+  The map sends `[-2, 2]` into `[-1, 1]`, so every orbit from `[-2, 2]` stays in `[-1, 1]` after
+  at least one step.
 * The **quintic** Newton–Schulz map `q(t) = (15t - 10t³ + 3t⁵)/8`, with coefficients
   `quinticCoeffs`. Here `1 - q(t) = (1 - t)³ (3t² + 9t + 8) / 8` and
   `q'(t) = 15 (1 - t²)² / 8`, so `q` is tangent to `1` to second order at `1`. Every orbit
@@ -65,6 +68,10 @@ convergence, the failure of Muon's quintic to converge to `1` and a five-step bo
   `TauCeti.tendsto_cubic_iterate_of_mem_Ioc` is the case `s ∈ (0, 1]`.
 * `TauCeti.one_sub_cubic_iterate_succ_le`: the quadratic error bound `0 ≤ eₖ₊₁ ≤ (3/2) eₖ²` of
   the cubic for `s ∈ [0, 1]`.
+* `TauCeti.abs_cubic_iterate_le_one`: after at least one step, the cubic orbit of `t` with
+  `|t| ≤ 2` stays in `[-1, 1]`.
+* `TauCeti.abs_cubic_iterate_sub_one_le`: after at least one step, the cubic orbit of
+  `t ∈ [1, √3]` is within `(3/8) (t² - 1)²` of `1`.
 * `TauCeti.tendsto_quintic_iterate`: the quintic orbit of every `s ∈ (0, 1]` converges to `1`.
 * `TauCeti.one_sub_oddScalar_quinticCoeffs_le`: the bound `1 - q(t) ≤ (5/2) (1 - t)³`.
 * `TauCeti.not_tendsto_muon_iterate`: no orbit of Muon's quintic converges to `1`.
@@ -163,12 +170,21 @@ theorem le_oddScalar_cubicCoeffs {t : ℝ} (ht : t ∈ Icc 0 1) : t ≤ oddScala
   rw [oddScalar_cubicCoeffs]
   nlinarith [mul_nonneg ht.1 (mul_nonneg (sub_nonneg.2 ht.2) (by linarith [ht.1] : 0 ≤ 1 + t))]
 
+/-- The cubic Newton–Schulz map sends `[0, √3]` into `[0, 1]`. -/
+theorem mapsTo_oddScalar_cubicCoeffs_Icc_sqrt_three :
+    MapsTo (oddScalar cubicCoeffs) (Icc 0 √3) (Icc 0 1) := fun t ht ↦ by
+  have h3 : t ^ 2 ≤ 3 := (Real.le_sqrt ht.1 (by norm_num)).1 ht.2
+  have h1 := one_sub_oddScalar_cubicCoeffs t
+  rw [oddScalar_cubicCoeffs] at h1 ⊢
+  constructor
+  · nlinarith [mul_nonneg ht.1 (by linarith : (0 : ℝ) ≤ 3 - t ^ 2)]
+  · nlinarith [mul_nonneg (sq_nonneg (1 - t)) (by linarith [ht.1] : (0 : ℝ) ≤ 2 + t)]
+
 /-- The cubic Newton–Schulz map preserves `[0, 1]`. -/
 theorem mapsTo_oddScalar_cubicCoeffs_Icc :
-    MapsTo (oddScalar cubicCoeffs) (Icc 0 1) (Icc 0 1) := fun t ht ↦ by
-  refine ⟨ht.1.trans (le_oddScalar_cubicCoeffs ht), ?_⟩
-  have := one_sub_oddScalar_cubicCoeffs t
-  nlinarith [mul_nonneg (sq_nonneg (1 - t)) (by linarith [ht.1] : 0 ≤ 2 + t)]
+    MapsTo (oddScalar cubicCoeffs) (Icc 0 1) (Icc 0 1) :=
+  mapsTo_oddScalar_cubicCoeffs_Icc_sqrt_three.mono_left
+    (Icc_subset_Icc_right (Real.one_le_sqrt.2 (by norm_num)))
 
 /-- The cubic Newton–Schulz map sends `(1, √3)` into `(0, 1)`. -/
 theorem mapsTo_oddScalar_cubicCoeffs_Ioo :
@@ -180,6 +196,14 @@ theorem mapsTo_oddScalar_cubicCoeffs_Ioo :
   · nlinarith [mul_pos (by linarith [ht.1] : (0 : ℝ) < t) (by linarith : (0 : ℝ) < 3 - t ^ 2)]
   · nlinarith [mul_pos (pow_pos (by linarith [ht.1] : (0 : ℝ) < t - 1) 2)
       (by linarith [ht.1] : (0 : ℝ) < 2 + t)]
+
+/-- The cubic Newton–Schulz map sends `(0, √3)` into `(0, 1]`. -/
+theorem mapsTo_oddScalar_cubicCoeffs_Ioo_sqrt_three :
+    MapsTo (oddScalar cubicCoeffs) (Ioo 0 √3) (Ioc 0 1) := fun t ht ↦ by
+  rcases le_or_gt t 1 with h | h
+  · exact ⟨ht.1.trans_le (le_oddScalar_cubicCoeffs ⟨ht.1.le, h⟩),
+      (mapsTo_oddScalar_cubicCoeffs_Icc ⟨ht.1.le, h⟩).2⟩
+  · exact Ioo_subset_Ioc_self (mapsTo_oddScalar_cubicCoeffs_Ioo ⟨h, ht.2⟩)
 
 /-- The cubic Newton–Schulz map sends `√3` to `0`. -/
 theorem oddScalar_cubicCoeffs_sqrt_three : oddScalar cubicCoeffs √3 = 0 := by
@@ -243,6 +267,61 @@ theorem tendsto_cubic_iterate {s : ℝ} (hs : s ∈ Ioo 0 √3) :
     rw [← tendsto_add_atTop_iff_nat 1]
     simpa only [Function.iterate_succ_apply] using
       tendsto_cubic_iterate_of_mem_Ioc ⟨hmem.1, hmem.2.le⟩
+
+/-- The cubic orbit of every point of `(0, √3)` stays positive. -/
+theorem cubic_iterate_pos {t : ℝ} (ht : t ∈ Ioo 0 √3) (k : ℕ) :
+    0 < (oddScalar cubicCoeffs)^[k] t := by
+  have h1 : (1 : ℝ) < √3 := Real.lt_sqrt_of_sq_lt (by norm_num)
+  exact ((mapsTo_oddScalar_cubicCoeffs_Ioo_sqrt_three.mono_right
+    (Ioc_subset_Ioo_right h1)).iterate k ht).1
+
+/-- After at least one step, the cubic orbit of a point `t ∈ [0, √3]` lies between the first
+iterate `g(t)` and `1`. -/
+theorem cubic_iterate_mem_Icc {t : ℝ} (ht : t ∈ Icc 0 √3) {k : ℕ} (hk : k ≠ 0) :
+    (oddScalar cubicCoeffs)^[k] t ∈ Icc (oddScalar cubicCoeffs t) 1 := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  have hs := mapsTo_oddScalar_cubicCoeffs_Icc_sqrt_three ht
+  rw [Function.iterate_succ_apply]
+  exact ⟨monotone_cubic_iterate hs (Nat.zero_le j),
+    (mapsTo_oddScalar_cubicCoeffs_Icc.iterate j hs).2⟩
+
+/-- The cubic Newton–Schulz map sends `[-2, 2]` into `[-1, 1]`. -/
+theorem mapsTo_oddScalar_cubicCoeffs_Icc_two :
+    MapsTo (oddScalar cubicCoeffs) (Icc (-2) 2) (Icc (-1) 1) := fun t ht ↦ by
+  rw [oddScalar_cubicCoeffs]
+  constructor
+  · nlinarith [mul_nonneg (sq_nonneg (t + 1)) (by linarith [ht.2] : (0 : ℝ) ≤ 2 - t)]
+  · nlinarith [mul_nonneg (sq_nonneg (t - 1)) (by linarith [ht.1] : (0 : ℝ) ≤ 2 + t)]
+
+/-- After at least one step, the cubic orbit of a point `t` with `|t| ≤ 2` stays in `[-1, 1]`. -/
+theorem abs_cubic_iterate_le_one {t : ℝ} (ht : |t| ≤ 2) {k : ℕ} (hk : k ≠ 0) :
+    |(oddScalar cubicCoeffs)^[k] t| ≤ 1 := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  have h := (mapsTo_oddScalar_cubicCoeffs_Icc_two.mono_left
+    (Icc_subset_Icc (by norm_num) (by norm_num))).iterate j
+    (mapsTo_oddScalar_cubicCoeffs_Icc_two (abs_le.1 ht))
+  rw [Function.iterate_succ_apply]
+  exact abs_le.2 h
+
+/-- For `t ≥ 1` the defect of the cubic Newton–Schulz map from `1` is at most
+`(3/8) (t² - 1)²`. At `t = √(1 + s²)` this is `(3/8) s⁴`. The constant `3/8` is sharp as
+`t → 1`. -/
+theorem one_sub_oddScalar_cubicCoeffs_le_mul_sq_sub_one_sq {t : ℝ} (ht : 1 ≤ t) :
+    1 - oddScalar cubicCoeffs t ≤ 3 / 8 * (t ^ 2 - 1) ^ 2 := by
+  have key : (2 + t) / 2 ≤ 3 / 8 * (t + 1) ^ 2 := by
+    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ 3 * t + 5) (sub_nonneg.2 ht)]
+  rw [one_sub_oddScalar_cubicCoeffs]
+  calc (1 - t) ^ 2 * (2 + t) / 2 = (1 - t) ^ 2 * ((2 + t) / 2) := by ring
+    _ ≤ (1 - t) ^ 2 * (3 / 8 * (t + 1) ^ 2) := by gcongr
+    _ = 3 / 8 * (t ^ 2 - 1) ^ 2 := by ring
+
+/-- After at least one step, the cubic orbit of `t ∈ [1, √3]` is within
+`(3/8) (t² - 1)²` of `1`. -/
+theorem abs_cubic_iterate_sub_one_le {t : ℝ} (ht : t ∈ Icc 1 √3) {k : ℕ} (hk : k ≠ 0) :
+    |(oddScalar cubicCoeffs)^[k] t - 1| ≤ 3 / 8 * (t ^ 2 - 1) ^ 2 := by
+  have hk' := cubic_iterate_mem_Icc ⟨zero_le_one.trans ht.1, ht.2⟩ hk
+  rw [abs_of_nonpos (by linarith [hk'.2]), neg_sub]
+  exact (sub_le_sub_left hk'.1 1).trans (one_sub_oddScalar_cubicCoeffs_le_mul_sq_sub_one_sq ht.1)
 
 /-! ### The quintic Newton–Schulz map -/
 
