@@ -29,7 +29,9 @@ The composition of a point with the power map is the underlying morphism of its 
 (`CategoryTheory.Over.Hom.left_comp_zpow_left`).
 
 Left whiskering in `Over S` is base change of the right factor along the second product
-projection, as expressed by `CategoryTheory.Over.isPullback_whiskerLeft`.
+projection, as expressed by `CategoryTheory.Over.isPullback_whiskerLeft`, and each product
+projection is a base change of the structure map of the other factor
+(`CategoryTheory.Over.isPullback_snd_left_fst_left`).
 
 This file also records `CategoryTheory.Over.exists_pullback_snd_comp_eq_of_pullback`: if
 the base change of `f : X ⊗ Y ⟶ Z` in `Over S` along `y ≫ Y.hom` factors through the second
@@ -129,6 +131,12 @@ theorem isPullback_whiskerRight {X Y : Over S} (g : X ⟶ Y) (Z : Over S) :
       (pullback.fst Y.hom Z.hom) := by
   simpa only [Over.forget_map, Over.fst_left] using
     (TauCeti.isPullback_fst_whiskerRight g Z).map (Over.forget S)
+
+/-- The second projection of a product in the slice is a base change of the structure map of the
+first factor, and the first projection is a base change of the structure map of the second. -/
+theorem isPullback_snd_left_fst_left (G H : Over S) :
+    IsPullback (snd G H).left (fst G H).left H.hom G.hom := by
+  simpa only [Over.fst_left, Over.snd_left] using (IsPullback.of_hasPullback G.hom H.hom).flip
 
 /-- The pullback of two sections `a` and `b` over the same base has equal projections to that base,
 so the map it induces to `pullback D.hom D'.hom` is the first projection followed by the pairing
