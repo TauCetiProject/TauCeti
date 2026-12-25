@@ -19,8 +19,8 @@ set `s` to injectivity of `Sym2.map` on the set `s.sym2` of unordered pairs with
 (`Set.InjOn.sym2Map`), and shows that maps with disjoint ranges induce maps of unordered pairs with
 disjoint ranges (`Sym2.disjoint_range_map`). The number of entries of a pair equal to a point only
 depends on the unordered pair (`Sym2.card_filter_eq_of_mk_eq`). The pairs `s(a, b)` with a fixed
-entry `a` determine `b` (`Sym2.mk_right_injective`), and are not diagonal when `b ≠ a`
-(`Sym2.coe_image_mk_right_subset_compl_diagSet`). Finally, `Set.pairPartner P a`
+entry `a` are not diagonal when `b ≠ a` (`Sym2.coe_image_mk_right_subset_compl_diagSet`).
+Finally, `Set.pairPartner P a`
 chooses a partner of `a` for a set `P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a`
 itself if there is none.
 -/
@@ -101,11 +101,6 @@ theorem other_eq_other_iff {v : α} {z z' : Sym2 α} (hz : v ∈ z) (hz' : v ∈
     rw [(Sym2.other_spec hz).symm, (Sym2.other_spec hz').symm, h]
   · rintro rfl
     rfl
-
-/-- The unordered pairs with a fixed entry `a` determine their other entry. This is the analogue
-of `Prod.mk_right_injective`. -/
-theorem mk_right_injective (a : α) : Function.Injective fun b : α ↦ s(a, b) :=
-  fun _ _ h ↦ congr_right.1 h
 
 /-- The pairs joining a point `a` to the elements of a finite set not containing `a` are not
 diagonal. -/

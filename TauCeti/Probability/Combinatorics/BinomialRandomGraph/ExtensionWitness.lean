@@ -147,7 +147,7 @@ theorem binomialRandom_setOf_isExtensionWitness {s t : Finset V} (hst : Disjoint
     G(V, p) {G | G.IsExtensionWitness s t x} =
       (toNNReal p : ENNReal) ^ #s * (toNNReal (σ p) : ENNReal) ^ #t := by
   classical
-  have hinj := Sym2.mk_right_injective x
+  have hinj : Function.Injective (s(x, ·)) := (Sym2.mkEmbedding x).injective
   have hevent : {G : SimpleGraph V | G.IsExtensionWitness s t x} =
       {G | (s.image (s(x, ·)) : Set (Sym2 V)) ⊆ G.edgeSet ∧
         Disjoint (t.image (s(x, ·)) : Set (Sym2 V)) G.edgeSet} := by

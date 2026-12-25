@@ -95,8 +95,8 @@ private theorem coe_pairIn_subset_compl_diagSet (huS : u ∉ S) (hwT : w ∉ T) 
 
 private theorem mk_notMem_pairIn (hwS : w ∉ S) (huT : u ∉ T) : s(u, w) ∉ pairIn u w S T := by
   rw [pairIn, Finset.mem_union, not_or]
-  exact ⟨(Sym2.mk_right_injective u).mem_finset_image.not.2 hwS,
-    Sym2.eq_swap ▸ (Sym2.mk_right_injective w).mem_finset_image.not.2 huT⟩
+  exact ⟨(Sym2.mkEmbedding u).injective.mem_finset_image.not.2 hwS,
+    Sym2.eq_swap ▸ (Sym2.mkEmbedding w).injective.mem_finset_image.not.2 huT⟩
 
 private theorem coe_pairIn_subset_edgeSet {G : SimpleGraph V} :
     (pairIn u w S T : Set (Sym2 V)) ⊆ G.edgeSet ↔ (∀ x ∈ S, G.Adj u x) ∧ ∀ x ∈ T, G.Adj w x := by
@@ -105,8 +105,8 @@ private theorem coe_pairIn_subset_edgeSet {G : SimpleGraph V} :
 
 private theorem card_pairIn (huw : u ≠ w) (hwS : w ∉ S) : #(pairIn u w S T) = #S + #T := by
   rw [pairIn, Finset.card_union_of_disjoint (disjoint_image_mk_image_mk huw hwS),
-    Finset.card_image_of_injective _ (Sym2.mk_right_injective u),
-    Finset.card_image_of_injective _ (Sym2.mk_right_injective w)]
+    Finset.card_image_of_injective (f := (s(u, ·))) _ (Sym2.mkEmbedding u).injective,
+    Finset.card_image_of_injective (f := (s(w, ·))) _ (Sym2.mkEmbedding w).injective]
 
 variable [Fintype V]
 
@@ -162,21 +162,21 @@ private theorem disjoint_pairIn_pairOut (huw : u ≠ w) (hwS : w ∉ S) (huT : u
   have hT : Disjoint T (Finset.univ \ insert w (insert u T)) :=
     Finset.disjoint_sdiff.mono_right (Finset.sdiff_subset_sdiff le_rfl
       ((Finset.subset_insert u T).trans (Finset.subset_insert w _)))
-  exact ⟨⟨(Finset.disjoint_image (Sym2.mk_right_injective u)).2 hS,
+  exact ⟨⟨(Finset.disjoint_image (Sym2.mkEmbedding u).injective).2 hS,
     disjoint_image_mk_image_mk huw hwS⟩, disjoint_image_mk_image_mk huw.symm huT,
-    (Finset.disjoint_image (Sym2.mk_right_injective w)).2 hT⟩
+    (Finset.disjoint_image (Sym2.mkEmbedding w).injective).2 hT⟩
 
 private theorem mk_notMem_pairOut : s(u, w) ∉ pairOut u w S T := by
   rw [pairOut, Finset.mem_union, not_or]
-  exact ⟨(Sym2.mk_right_injective u).mem_finset_image.not.2 (by simp),
-    Sym2.eq_swap ▸ (Sym2.mk_right_injective w).mem_finset_image.not.2 (by simp)⟩
+  exact ⟨(Sym2.mkEmbedding u).injective.mem_finset_image.not.2 (by simp),
+    Sym2.eq_swap ▸ (Sym2.mkEmbedding w).injective.mem_finset_image.not.2 (by simp)⟩
 
 private theorem card_pairOut (huw : u ≠ w) (huS : u ∉ S) (hwS : w ∉ S) (huT : u ∉ T)
     (hwT : w ∉ T) :
     #(pairOut u w S T) = Fintype.card V - 2 - #S + (Fintype.card V - 2 - #T) := by
   rw [pairOut, Finset.card_union_of_disjoint (disjoint_image_mk_image_mk huw (by simp)),
-    Finset.card_image_of_injective _ (Sym2.mk_right_injective u),
-    Finset.card_image_of_injective _ (Sym2.mk_right_injective w),
+    Finset.card_image_of_injective (f := (s(u, ·))) _ (Sym2.mkEmbedding u).injective,
+    Finset.card_image_of_injective (f := (s(w, ·))) _ (Sym2.mkEmbedding w).injective,
     Finset.card_sdiff_of_subset (Finset.subset_univ _),
     Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ,
     Finset.card_insert_of_notMem (by simp [huw, huS]), Finset.card_insert_of_notMem hwS,
