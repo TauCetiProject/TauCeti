@@ -184,7 +184,8 @@ theorem hasEffectiveBoundedCoefficient_of_ne_zero
     D.exists_uniform_strict_exponent_cutoff F.effectiveCoefficientBound
   have hcoeff' : ∀ i n, F.coeff i n ≠ 0 → C ≤ D.exponent i n :=
     fun i n hin ↦ (hcoeffC i n (hcoeff i n hin)).le
-  obtain ⟨m, G, hG⟩ := F.exists_modularForm_coe_eq_modularWronskian_scalarCoordinate_pow_mul_discriminant_pow
+  obtain ⟨m, G, hG⟩ :=
+    F.exists_modularForm_coe_eq_modularWronskian_scalarCoordinate_pow_mul_discriminant_pow
   have hW := modularWronskian_ne_zero F.scalarCoordinate_mdifferentiable
     F.scalarCoordinate_linearIndependent k
   have hGne : G ≠ 0 := by
@@ -220,7 +221,8 @@ theorem eq_of_window_eq (F G : HolomorphicWeakVectorForm D k) (hwindow : F.windo
   by_contra hne
   have hsub : F - G ≠ 0 := sub_ne_zero.mpr hne
   obtain ⟨i, n, hcoeff, hle⟩ :=
-    (F - G).hasEffectiveBoundedCoefficient_iff.mp ((F - G).hasEffectiveBoundedCoefficient_of_ne_zero hsub)
+    (F - G).hasEffectiveBoundedCoefficient_iff.mp
+      ((F - G).hasEffectiveBoundedCoefficient_of_ne_zero hsub)
   have hmem := (F - G).coeff_mem_window_of_effectiveBound hcoeff hle
   have heq := (F.window_eq_iff G).mp hwindow i n hmem
   exact hcoeff (by simp only [coeff_sub, Pi.sub_apply, heq, sub_self])
