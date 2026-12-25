@@ -18,8 +18,8 @@ reduced norm over a number field.
 
 ## Main results
 
-* `Units.range_units_map_normFormMonoidHom_eq_top_of_isNonarchimedeanLocalField`: every nonzero
-  element of `K` is the norm of a unit of `ℍ[K,a,b]`.
+* `range_units_map_normFormMonoidHom_eq_top_of_isNonarchimedeanLocalField`, in the namespace
+  `TauCeti.QuaternionAlgebra`: every nonzero element of `K` is the norm of a unit of `ℍ[K,a,b]`.
 
 ## References
 
@@ -28,20 +28,21 @@ reduced norm over a number field.
 
 public section
 
-namespace Units
+namespace TauCeti.QuaternionAlgebra
 
 /-- Over a nonarchimedean local field in which `2` is invertible, every nonzero element is the norm
 of a unit of `ℍ[K,a,b]`, whether the algebra is split or not. -/
+@[simp]
 theorem range_units_map_normFormMonoidHom_eq_top_of_isNonarchimedeanLocalField {K : Type*} [Field K]
     [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Invertible (2 : K)]
     (a b : Kˣ) :
-    (Units.map (QuaternionAlgebra.normFormMonoidHom (a : K) 0 (b : K))).range = ⊤ := by
+    (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom (a : K) 0 (b : K))).range = ⊤ := by
   refine eq_top_iff.mpr fun u _ ↦ ?_
   rw [_root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff,
     ← QuadraticMap.represents_iff, ← QuadraticMap.mem_unitValueSet]
-  exact QuadraticForm.mem_unitValueSet_of_four_le_finrank _
+  exact _root_.QuadraticForm.mem_unitValueSet_of_four_le_finrank _
     ((_root_.QuaternionAlgebra.nondegenerate_normForm_iff _ _).mpr
       ⟨a.isUnit.isRegular, b.isUnit.isRegular⟩)
-    (QuaternionAlgebra.finrank_eq_four _ _ _).ge u
+    (_root_.QuaternionAlgebra.finrank_eq_four _ _ _).ge u
 
-end Units
+end TauCeti.QuaternionAlgebra

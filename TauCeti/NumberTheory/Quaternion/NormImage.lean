@@ -36,7 +36,7 @@ scalar then leaves only the conditions at the real places.
   which `ℍ[F,a,b]` is ramified.
 * `TauCeti.QuaternionNorms.nrd_image`: the same in terms of the real embeddings of `F` and the signs
   of `a` and `b`.
-* `Units.range_units_map_normFormMonoidHom_atFinitePlace_eq_top`,
+* `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_atFinitePlace_eq_top`,
   `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_atRealPlace_eq_top`,
   `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_atRealPlace_eq_posSubgroup`: the
   image at a finite place, at an unramified real place and at a ramified real place.
@@ -80,14 +80,15 @@ theorem range_units_map_normFormMonoidHom_atRealPlace_eq_posSubgroup
     (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom
       (embedding_of_isReal w.property (a : F)) 0
       (embedding_of_isReal w.property (b : F)))).range = Units.posSubgroup ℝ :=
-  range_units_map_normFormMonoidHom_eq_posSubgroup_of_neg (isRamifiedAtReal_iff.mp hw).1
-    (isRamifiedAtReal_iff.mp hw).2
+  range_units_map_normFormMonoidHom_eq_posSubgroup_of_nonpos
+    (isRamifiedAtReal_iff.mp hw).1.le (isRamifiedAtReal_iff.mp hw).2.le
 
 variable [NumberField F]
 
 /-- At every finite place `v`, ramified or not, every nonzero element of the completion `F_v` is the
 norm of a unit of `ℍ[F_v,a,b]`. -/
-theorem _root_.Units.range_units_map_normFormMonoidHom_atFinitePlace_eq_top (a b : Fˣ)
+@[simp]
+theorem range_units_map_normFormMonoidHom_atFinitePlace_eq_top (a b : Fˣ)
     (v : HeightOneSpectrum (𝓞 F)) :
     (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom
       (algebraMap F (v.adicCompletion F) (a : F)) 0
@@ -95,7 +96,7 @@ theorem _root_.Units.range_units_map_normFormMonoidHom_atFinitePlace_eq_top (a b
   let : Invertible (2 : v.adicCompletion F) := invertibleOfNonzero two_ne_zero
   let : Finite (𝓞 F ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
   rw [← v.unitAtFinitePlace_apply a, ← v.unitAtFinitePlace_apply b]
-  exact Units.range_units_map_normFormMonoidHom_eq_top_of_isNonarchimedeanLocalField _ _
+  exact range_units_map_normFormMonoidHom_eq_top_of_isNonarchimedeanLocalField _ _
 
 /-- **The norm theorem of Hasse, Schilling and Maass** for quaternion algebras. A nonzero element
 `c` of a number field `F` is the reduced norm of a unit of `ℍ[F,a,b]` if and only if `c` is positive
@@ -111,7 +112,6 @@ theorem mem_range_units_map_normFormMonoidHom_iff_forall_pos_of_isRamifiedAtReal
     refine map_normForm_pos_of_neg _ ha hb ?_
     rintro rfl
     exact c.ne_zero (by simpa using hx.symm)
-  let : Invertible (2 : F) := invertibleOfNonzero two_ne_zero
   -- By the Hasse–Minkowski theorem it is enough to represent `c` at the finite and real places.
   rw [← QuadraticMap.represents_iff, _root_.QuadraticForm.represents_iff_locallyRepresentsScalar,
     _root_.QuadraticForm.locallyRepresentsScalar_iff]
@@ -120,21 +120,18 @@ theorem mem_range_units_map_normFormMonoidHom_iff_forall_pos_of_isRamifiedAtReal
     refine (equivalent_atFinitePlace_normForm (a : F) b v).symm.isRepresentedBy.represents ?_
     rw [← v.unitAtFinitePlace_apply c, QuadraticMap.represents_iff]
     refine (_root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff _ _ _).mp ?_
-    rw [_root_.Units.range_units_map_normFormMonoidHom_atFinitePlace_eq_top a b v]
+    rw [range_units_map_normFormMonoidHom_atFinitePlace_eq_top a b v]
     exact Subgroup.mem_top _
   · -- The localized form is the norm form over `ℝ`, where the image of the norm is known.
     refine (equivalent_atRealPlace_normForm (a : F) b w).symm.isRepresentedBy.represents ?_
-    have hc : Units.map (embedding_of_isReal w.property).toMonoidHom c ∈
-        (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom
-          (embedding_of_isReal w.property (a : F)) 0
-          (embedding_of_isReal w.property (b : F)))).range := by
-      by_cases hw : IsRamifiedAtReal a b w
-      · rw [range_units_map_normFormMonoidHom_atRealPlace_eq_posSubgroup hw, Units.mem_posSubgroup]
-        exact h w hw
-      · rw [range_units_map_normFormMonoidHom_atRealPlace_eq_top hw]
-        exact Subgroup.mem_top _
-    rw [QuadraticMap.represents_iff]
-    exact (_root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff _ _ _).mp hc
+    rw [← unitAtRealPlace_apply w c, QuadraticMap.represents_iff]
+    refine (_root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff _ _ _).mp ?_
+    by_cases hw : IsRamifiedAtReal a b w
+    · rw [range_units_map_normFormMonoidHom_atRealPlace_eq_posSubgroup hw, Units.mem_posSubgroup,
+        unitAtRealPlace_apply]
+      exact h w hw
+    · rw [range_units_map_normFormMonoidHom_atRealPlace_eq_top hw]
+      exact Subgroup.mem_top _
 
 end TauCeti.QuaternionAlgebra
 

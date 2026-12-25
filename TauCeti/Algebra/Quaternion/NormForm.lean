@@ -183,12 +183,16 @@ theorem _root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_i
     u ∈ (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃)).range ↔
       (u : R) ∈ Set.range (_root_.QuaternionAlgebra.normForm c₁ c₂ c₃) := by
   have : IsLocalHom (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃) :=
-    ⟨fun x ↦ (_root_.QuaternionAlgebra.isUnit_iff_normForm_isUnit c₁ c₂ c₃ x).mpr⟩
-  exact (TauCeti.mem_range_iff_exists_units_map_eq
-    (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃) u).symm
+    ⟨fun x hx ↦ (_root_.QuaternionAlgebra.isUnit_iff_normForm_isUnit c₁ c₂ c₃ x).mpr
+      (by rwa [_root_.QuaternionAlgebra.normFormMonoidHom_apply] at hx)⟩
+  simpa only [MonoidHom.mem_range, Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass,
+    Set.mem_range, _root_.QuaternionAlgebra.normFormMonoidHom_apply] using
+    (TauCeti.mem_range_iff_exists_units_map_eq
+      (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃) u).symm
 
 /-- Over an algebraically closed field every nonzero element is the norm of a unit of a quaternion
 algebra. -/
+@[simp]
 theorem _root_.TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed
     {K : Type*} [Field K] [IsAlgClosed K] (c₁ c₂ c₃ : K) :
     (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃)).range = ⊤ := by
