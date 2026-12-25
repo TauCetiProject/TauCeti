@@ -35,8 +35,11 @@ motion is strictly separated for a short time.
 
 ## Main results
 
-* `TauCeti.HardSphere.exists_isTrajectory_Ici_of_not_breaksDown`: if the dynamics does not break
-  down after `Z`, then a trajectory on `[0, ∞)` starts at `Z`.
+* `TauCeti.HardSphere.IsTrajectory.not_breaksDown`: the dynamics does not break down along a
+  trajectory on `[0, ∞)`.
+* `TauCeti.HardSphere.exists_isTrajectory_Ici_iff`: a trajectory on `[0, ∞)` starts at `Z` if and
+  only if the contacts of `Z` form a matching and are outgoing and the dynamics does not break down
+  after `Z`.
 * `TauCeti.HardSphere.mem_goodSet_iff_not_breaksDown`: the description of the good set.
 
 ## References
@@ -112,27 +115,32 @@ theorem breaksDown_iff : BreaksDown d ε Z ↔
         ∃ W, Tendsto γ (𝓝[<] T) (𝓝 W) ∧ (¬ IsContactMatching ε W ∨
           ∃ i j, s(i, j) ∈ contactPairs ε W ∧ normalVelocity d ε W i j = 0)) := Iff.rfl
 
-/-- The dynamics does not break down after a good configuration. -/
-theorem not_breaksDown_of_mem_goodSet (hZ : Z ∈ goodSet ε N) : ¬ BreaksDown d ε Z := by
+/-- The dynamics does not break down along a trajectory on `[0, ∞)`. -/
+theorem IsTrajectory.not_breaksDown {γ : ℝ → Fin N → X × EuclideanSpace ℝ (Fin d)}
+    (hγ : IsTrajectory d ε (Ici 0) γ) : ¬ BreaksDown d ε (γ 0) := by
   rintro ⟨T, hT, Γ, h0, hΓ, h⟩
-  obtain ⟨γ, hγ, hγ0⟩ := mem_goodSet_iff.1 hZ
   have heq : ∀ t ∈ Ico 0 T, Γ t = γ t := fun t ht ↦
-    (hΓ t ht.2).eqOn ordConnected_Icc (hγ.mono (subset_univ _)) ⟨le_rfl, ht.1⟩ (h0.trans hγ0.symm)
-      ⟨ht.1, le_rfl⟩
+    (hΓ t ht.2).eqOn ordConnected_Icc (hγ.mono Icc_subset_Ici_self) ⟨le_rfl, ht.1⟩ h0 ⟨ht.1, le_rfl⟩
   rcases h with h | ⟨W, hW, h⟩
-  · refine h ((hγ.finite_contactTimes_inter_Icc ordConnected_univ 0 T).subset fun t ht ↦ ?_)
-    exact ⟨⟨mem_univ t, heq t ht.1 ▸ ht.2⟩, Ico_subset_Icc_self ht.1⟩
+  · refine h ((hγ.finite_contactTimes_inter_Icc ordConnected_Ici 0 T).subset fun t ht ↦ ?_)
+    exact ⟨⟨ht.1.1, heq t ht.1 ▸ ht.2⟩, Ico_subset_Icc_self ht.1⟩
   · have hlim : Tendsto γ (𝓝[<] T) (𝓝 (contactScatter d ε (γ T))) := by
-      simpa only [univ_inter] using hγ.tendsto_contactScatter T (mem_univ T)
+      refine (hγ.tendsto_contactScatter T hT.le).mono_left (nhdsWithin_le_of_mem ?_)
+      exact mem_of_superset (Ioo_mem_nhdsLT hT) fun t ht ↦ ⟨ht.1.le, ht.2⟩
     have hWT : W = contactScatter d ε (γ T) := tendsto_nhds_unique hW <| hlim.congr' <| by
       filter_upwards [Ioo_mem_nhdsLT hT] with t ht using (heq t (Ioo_subset_Ico_self ht)).symm
     have hpos (i : Fin N) : (W i).1 = (γ T i).1 := hWT ▸ contactScatter_fst ε _ i
-    have hM := hγ.isContactMatching T (mem_univ T)
+    have hM := hγ.isContactMatching T hT.le
     rcases h with h | ⟨i, j, hij, hv⟩
     · exact h ((isContactMatching_congr hpos).2 hM)
     · rw [contactPairs_congr hpos] at hij
       rw [hWT, normalVelocity_contactScatter hM hij, neg_eq_zero] at hv
-      exact (hγ.normalVelocity_pos T (mem_univ T) i j hij).ne' hv
+      exact (hγ.normalVelocity_pos T hT.le i j hij).ne' hv
+
+/-- The dynamics does not break down after a good configuration. -/
+theorem not_breaksDown_of_mem_goodSet (hZ : Z ∈ goodSet ε N) : ¬ BreaksDown d ε Z := by
+  obtain ⟨γ, hγ, rfl⟩ := mem_goodSet_iff.1 hZ
+  exact (hγ.mono (subset_univ _)).not_breaksDown
 
 /-- If trajectories on all intervals `[0, b]` with `b < T` start at `Z`, then they are restrictions
 of one path. -/
@@ -225,16 +233,21 @@ private theorem exists_isTrajectory_Icc_of_not_breaksDown (hZ : Z ∈ hardCoreSe
       hmono ha hca.le
   exact (le_csSup hbdd heA).not_gt he
 
-/-- **Trajectories for all positive times**: if the contact pairs of a weakly separated
-configuration `Z` form a matching and are outgoing, and the dynamics does not break down after `Z`,
-then a trajectory on `[0, ∞)` starts at `Z`. -/
-theorem exists_isTrajectory_Ici_of_not_breaksDown (hZ : Z ∈ hardCoreSet ε N)
-    (hM : IsContactMatching ε Z)
-    (hout : ∀ i j, s(i, j) ∈ contactPairs ε Z → 0 < normalVelocity d ε Z i j)
-    (h : ¬ BreaksDown d ε Z) : ∃ γ, IsTrajectory d ε (Ici 0) γ ∧ γ 0 = Z := by
-  refine exists_isTrajectory_of_forall_Icc ordConnected_Ici self_mem_Ici fun a b _ _ ↦ ?_
-  obtain ⟨γ, hγ, hγ0⟩ := exists_isTrajectory_Icc_of_not_breaksDown hZ hM hout h b
-  exact ⟨γ, hγ.mono fun t ht ↦ ⟨ht.1, ht.2.2⟩, hγ0⟩
+/-- **Trajectories for all positive times**: a trajectory on `[0, ∞)` starts at `Z` if and only if
+`Z` lies in the closed hard-core set, its contact pairs form a matching and are outgoing, and the
+dynamics does not break down after `Z`. -/
+theorem exists_isTrajectory_Ici_iff : (∃ γ, IsTrajectory d ε (Ici 0) γ ∧ γ 0 = Z) ↔
+    Z ∈ hardCoreSet ε N ∧ IsContactMatching ε Z ∧
+      (∀ i j, s(i, j) ∈ contactPairs ε Z → 0 < normalVelocity d ε Z i j) ∧
+      ¬ BreaksDown d ε Z := by
+  constructor
+  · rintro ⟨γ, hγ, rfl⟩
+    exact ⟨hγ.mem_hardCoreSet 0 self_mem_Ici, hγ.isContactMatching 0 self_mem_Ici,
+      hγ.normalVelocity_pos 0 self_mem_Ici, hγ.not_breaksDown⟩
+  · rintro ⟨hZ, hM, hout, h⟩
+    refine exists_isTrajectory_of_forall_Icc ordConnected_Ici self_mem_Ici fun a b _ _ ↦ ?_
+    obtain ⟨γ, hγ, hγ0⟩ := exists_isTrajectory_Icc_of_not_breaksDown hZ hM hout h b
+    exact ⟨γ, hγ.mono fun t ht ↦ ⟨ht.1, ht.2.2⟩, hγ0⟩
 
 /-- **Which configurations are good**: a configuration is good if and only if it lies in the closed
 hard-core set, its contact pairs form a matching and are outgoing, and the dynamics breaks down

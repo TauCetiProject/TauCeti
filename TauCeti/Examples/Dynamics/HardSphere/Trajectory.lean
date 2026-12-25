@@ -75,10 +75,6 @@ private theorem contactPairs_headOn_one (he : ‖e‖ = 1) :
     rw [mk_mem_contactPairs, mem_singleton_iff, headOn_one]
     fin_cases i <;> fin_cases j <;> simp [dist_eq_norm, Sym2.eq_swap, he]
 
-private theorem isContactMatching_headOn_one (he : ‖e‖ = 1) :
-    IsContactMatching 1 (headOn e 1) :=
-  isContactMatching_of_subsingleton (contactPairs_headOn_one he ▸ subsingleton_singleton)
-
 private theorem normalVelocity_headOn_one (he : ‖e‖ = 1) :
     normalVelocity d 1 (headOn e 1) 0 1 = 1 := by
   simp [normalVelocity_def, headOn_one, he]
@@ -87,7 +83,7 @@ private theorem normalVelocity_headOn_one (he : ‖e‖ = 1) :
 the spheres before the collision. -/
 theorem contactScatter_headOn_one (he : ‖e‖ = 1) :
     contactScatter d 1 (headOn e 1) = ![(e, -e), (0, 0)] := by
-  have h := contactScatter_pair (d := d) (isContactMatching_headOn_one he)
+  have h := contactScatter_pair (d := d) (isContactMatching_fin_two 1 (headOn e 1))
     (i := 0) (j := 1) (by rw [contactPairs_headOn_one he]; exact mem_singleton _)
   have hν : contactNormal d 1 (headOn e 1 0).1 (headOn e 1 1).1 = e := by simp [headOn_one]
   rw [hν, scatter_apply] at h
@@ -100,11 +96,11 @@ theorem contactScatter_headOn_one (he : ‖e‖ = 1) :
 /-- **Check: the head-on collision is a trajectory on `ℝ`.** -/
 theorem isTrajectory_headOn (he : ‖e‖ = 1) : IsTrajectory d 1 univ (headOn e) := by
   have hW : headOn e 1 ∈ hardCoreSet 1 2 := by
-    rw [mem_hardCoreSet_iff_norm, headOn_one]
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all
+    rw [mem_hardCoreSet_two_iff, headOn_one]
+    simp [he]
   have h := isTrajectory_freeFlow_ite (J := univ) (d := d) (ε := 1) hW
-    (isContactMatching_headOn_one he) (fun i j hij ↦ ?_) (fun t _ ht ↦ ?_) (fun t _ ht ↦ ?_)
+    (isContactMatching_fin_two 1 (headOn e 1)) (fun i j hij ↦ ?_) (fun t _ ht ↦ ?_)
+    (fun t _ ht ↦ ?_)
   · have h' := h.comp_add_right (-1)
     rw [preimage_univ] at h'
     convert h' using 1

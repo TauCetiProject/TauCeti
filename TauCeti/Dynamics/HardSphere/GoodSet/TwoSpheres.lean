@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.HardSphere.GoodSet.Breakdown
 public import TauCeti.Dynamics.HardSphere.TwoBody.Collision.Time
 import Mathlib.Tactic.FinCases
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Dynamics.HardSphere.Configurations.Contact.SignedScatter
 import TauCeti.Dynamics.HardSphere.FreeFlow.Euclidean
 import TauCeti.Dynamics.HardSphere.Trajectory.SingleCollision
@@ -41,18 +42,6 @@ open _root_.HardSphere FlatPositionSpace
 
 variable {d : ℕ} {ε : ℝ} {Z W : Fin 2 → EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)}
 
-private theorem fst_sub_freeFlow (t : ℝ) :
-    (freeFlow d (EuclideanSpace ℝ (Fin d)) 2 t Z 0).1 -
-      (freeFlow d (EuclideanSpace ℝ (Fin d)) 2 t Z 1).1 =
-        (Z 0).1 - (Z 1).1 + t • ((Z 0).2 - (Z 1).2) := by
-  simp only [freeFlow_euclidean_apply]
-  module
-
-private theorem freeFlow_mem_openHardCoreSet_iff (t : ℝ) :
-    freeFlow d (EuclideanSpace ℝ (Fin d)) 2 t Z ∈ openHardCoreSet ε 2 ↔
-      ε < ‖(Z 0).1 - (Z 1).1 + t • ((Z 0).2 - (Z 1).2)‖ := by
-  rw [mem_openHardCoreSet_two_iff, fst_sub_freeFlow]
-
 /-- Two spheres with an outgoing contact follow the trajectory with this collision at time `0`. -/
 private theorem isTrajectory_of_outgoing (hε : 0 < ε) (hW : ‖(W 0).1 - (W 1).1‖ = ε)
     (hout : 0 < inner ℝ ((W 0).1 - (W 1).1) ((W 0).2 - (W 1).2)) :
@@ -63,12 +52,6 @@ private theorem isTrajectory_of_outgoing (hε : 0 < ε) (hW : ‖(W 0).1 - (W 1)
   have hn : 0 < normalVelocity d ε W 0 1 := by
     rw [normalVelocity_euclidean]
     positivity
-  -- A state in contact moves freely without contact at the times with the sign of `⟪a, v⟫`.
-  have key {a v : EuclideanSpace ℝ (Fin d)} (ha : ‖a‖ = ε) {t : ℝ} (ht : 0 < t * inner ℝ a v) :
-      ε < ‖a + t • v‖ := by
-    refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
-    rw [norm_add_smul_sq_real_inner, ha]
-    nlinarith [mul_nonneg (sq_nonneg t) (sq_nonneg ‖v‖)]
   refine isTrajectory_freeFlow_ite (mem_hardCoreSet_two_iff.2 hW.ge)
     (isContactMatching_fin_two ε W) (fun i j hij ↦ ?_) (fun t _ ht ↦ ?_) fun t _ ht ↦ ?_
   · have hne := (mk_mem_contactPairs.1 hij).1
@@ -76,12 +59,13 @@ private theorem isTrajectory_of_outgoing (hε : 0 < ε) (hW : ‖(W 0).1 - (W 1)
     exacts [absurd rfl hne, hn, normalVelocity_swap (d := d) ε W 0 1 ▸ hn, absurd rfl hne]
   · have hn' := normalVelocity_contactScatter (d := d) (isContactMatching_fin_two ε W) hmem
     rw [normalVelocity_euclidean, normalVelocity_euclidean] at hn'
-    rw [freeFlow_mem_openHardCoreSet_iff]
+    rw [freeFlow_mem_openHardCoreSet_two_iff]
     simp only [contactScatter_fst] at hn' ⊢
-    refine key hW (mul_pos_of_neg_of_neg ht ?_)
+    refine hW.symm.trans_lt (norm_lt_norm_add_smul_of_mul_inner_pos (mul_pos_of_neg_of_neg ht ?_))
     have : 0 < ε⁻¹ := inv_pos.2 hε
     nlinarith
-  · exact (freeFlow_mem_openHardCoreSet_iff t).2 (key hW (mul_pos ht hout))
+  · exact (freeFlow_mem_openHardCoreSet_two_iff t).2
+      (hW.symm.trans_lt (norm_lt_norm_add_smul_of_mul_inner_pos (mul_pos ht hout)))
 
 /-- **A grazing contact in the future.** The dynamics of two spheres of diameter `ε ≥ 0` in
 Euclidean space breaks down if the reduced discriminant of their relative motion vanishes and the
@@ -98,7 +82,7 @@ theorem breaksDown_of_collisionDiscriminant_eq_zero (hε : 0 ≤ ε)
   have hnorm : ‖a + T • u‖ = ε := by
     rw [← collisionPoint_def, norm_collisionPoint hε hu hD.ge]
   refine breaksDown_iff.2 ⟨T, hT, fun t ↦ freeFlow d _ 2 t Z, by simp, fun b hb ↦
-    isTrajectory_freeFlow fun t ht ↦ (freeFlow_mem_openHardCoreSet_iff t).2 ?_,
+    isTrajectory_freeFlow fun t ht ↦ (freeFlow_mem_openHardCoreSet_two_iff t).2 ?_,
     .inr ⟨_, ((freeFlow d (EuclideanSpace ℝ (Fin d)) 2).continuous continuous_id
       continuous_const).tendsto T |>.mono_left nhdsWithin_le_nhds, .inr ⟨0, 1, ?_, ?_⟩⟩⟩
   · refine lt_norm_add_smul_of_collisionDiscriminant_lt ?_
@@ -106,8 +90,10 @@ theorem breaksDown_of_collisionDiscriminant_eq_zero (hε : 0 ≤ ε)
     exact sq_pos_iff.2 fun h ↦ (ht.2.trans_lt hb).ne
       ((strictMono_inner_add_smul_self_right a (norm_ne_zero_iff.2 hu)).injective
         (h.trans hin.symm))
-  · exact mk_mem_contactPairs.2 ⟨by decide, by rw [dist_eq_norm, id, fst_sub_freeFlow, hnorm]⟩
-  · rw [normalVelocity_euclidean, id, fst_sub_freeFlow, freeFlow_snd, freeFlow_snd, hin, mul_zero]
+  · exact mk_mem_contactPairs.2 ⟨by decide, by
+      rw [dist_eq_norm, id, freeFlow_euclidean_fst_sub, hnorm]⟩
+  · rw [normalVelocity_euclidean, id, freeFlow_euclidean_fst_sub, freeFlow_snd, freeFlow_snd, hin,
+      mul_zero]
 
 /-- The reversal of two spheres that are not in contact negates the velocities. -/
 private theorem reversal_two (ha : ε ≤ ‖(Z 0).1 - (Z 1).1‖) (h : ‖(Z 0).1 - (Z 1).1‖ ≠ ε) :
@@ -136,7 +122,7 @@ private theorem mem_goodSet_two_of_inner_pos (hε : 0 ≤ ε) (ha : ε ≤ ‖(Z
   have hT : 0 ≤ T := collisionTime_nonneg hε ha (by rw [inner_neg_right]; linarith)
   set W := freeFlow d (EuclideanSpace ℝ (Fin d)) 2 (-T) Z
   have hWa : (W 0).1 - (W 1).1 = collisionPoint ε a (-u) := by
-    rw [fst_sub_freeFlow, collisionPoint_def, smul_neg, neg_smul]
+    rw [freeFlow_euclidean_fst_sub, collisionPoint_def, smul_neg, neg_smul]
   have hWu : (W 0).2 - (W 1).2 = u := by rw [freeFlow_snd, freeFlow_snd]
   have hγ := isTrajectory_of_outgoing (W := W) hε'
     (by rw [hWa, norm_collisionPoint hε hu hD'.le]) (by
@@ -196,7 +182,7 @@ private theorem mem_goodSet_two (hε : 0 ≤ ε) (ha : ε ≤ ‖(Z 0).1 - (Z 1)
     Z ∈ goodSet ε 2 := by
   have hfree (h : ∀ t : ℝ, ε < ‖(Z 0).1 - (Z 1).1 + t • ((Z 0).2 - (Z 1).2)‖) :
       Z ∈ goodSet ε 2 := mem_goodSet_iff.2 ⟨_, isTrajectory_freeFlow fun t _ ↦
-        (freeFlow_mem_openHardCoreSet_iff t).2 (h t), Flow.map_zero_apply _ Z⟩
+        (freeFlow_mem_openHardCoreSet_two_iff t).2 (h t), Flow.map_zero_apply _ Z⟩
   by_cases hu : (Z 0).2 - (Z 1).2 = 0
   · refine hfree fun t ↦ ?_
     rw [hu, smul_zero, add_zero]

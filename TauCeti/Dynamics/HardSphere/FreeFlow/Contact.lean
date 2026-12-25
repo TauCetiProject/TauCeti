@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.HardSphere.Configurations.SignedContact
 public import TauCeti.Dynamics.HardSphere.FreeFlow.Basic
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 
 /-!
 # Free motion of hard spheres near a contact
@@ -75,9 +76,7 @@ theorem eventually_lt_dist_freeFlow {i j : Fin N} (hij : s(i, j) ∈ contactPair
   have hau : 0 < ⟪u, a⟫ := pos_of_mul_pos_right (hn ▸ hv) (inv_nonneg.2 hε.le)
   filter_upwards [mem_nhdsWithin_of_mem_nhds h, self_mem_nhdsWithin] with t ht (h0 : 0 < t)
   rw [ht, ← ha]
-  refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
-  rw [norm_add_sq_real, inner_smul_right, real_inner_comm, norm_smul]
-  nlinarith [mul_pos h0 hau, sq_nonneg (‖t‖ * ‖u‖)]
+  exact norm_lt_norm_add_smul_of_mul_inner_pos (mul_pos h0 (real_inner_comm a u ▸ hau))
 
 /-- An outgoing pair in contact overlaps just before time `0`. -/
 theorem eventually_dist_freeFlow_lt {i j : Fin N} (hij : s(i, j) ∈ contactPairs ε W)
@@ -92,8 +91,7 @@ theorem eventually_dist_freeFlow_lt {i j : Fin N} (hij : s(i, j) ∈ contactPair
     self_mem_nhdsWithin] with t ht hpos (h0 : t < 0)
   rw [ht, ← ha]
   refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
-  rw [norm_add_sq_real, inner_smul_right, real_inner_comm, norm_smul, mul_pow, Real.norm_eq_abs,
-    sq_abs]
+  rw [norm_add_smul_sq_real_inner, real_inner_comm]
   nlinarith [mul_pos_of_neg_of_neg h0 (neg_neg_of_pos hpos)]
 
 /-- **Separation after outgoing contacts**: if all contact pairs of a weakly separated configuration

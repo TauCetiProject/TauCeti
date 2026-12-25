@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Dynamics.HardSphere.GoodSet.Breakdown
 public import TauCeti.Examples.Dynamics.HardSphere.Contact.Basic
+import TauCeti.Dynamics.HardSphere.FreeFlow.Euclidean
 import TauCeti.Dynamics.HardSphere.GoodSet.TwoSpheres
-import TauCeti.Dynamics.HardSphere.Trajectory.SingleCollision
 
 /-!
 # Examples: good and bad configurations of hard spheres
@@ -86,7 +86,7 @@ theorem breaksDown_reversal_pastGrazing : BreaksDown 2 1 (reversal 2 1 pastGrazi
 /-- The motion of `pastGrazing` at the times `t ≥ 0` is free, without contact. -/
 theorem isTrajectory_pastGrazing :
     IsTrajectory 2 1 (Ici 0) fun t ↦ freeFlow 2 (EuclideanSpace ℝ (Fin 2)) 2 t pastGrazing := by
-  refine isTrajectory_freeFlow fun t ht ↦ mem_openHardCoreSet_two_iff.2 ?_
+  refine isTrajectory_freeFlow fun t ht ↦ (freeFlow_mem_openHardCoreSet_two_iff t).2 ?_
   refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
   have ht : 0 ≤ t := ht
   rw [EuclideanSpace.norm_sq_eq]
