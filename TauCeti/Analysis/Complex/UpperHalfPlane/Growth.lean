@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.Modular
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
 /-!
 # Growth bounds on the upper half-plane
@@ -64,49 +65,27 @@ in the standard half-open period strip. -/
 theorem exists_re_mem_Ico_im_eq_of_periodic {α : Type*} {f : ℍ → α} {w : ℝ}
     (hw : 0 < w) (hper : Periodic (f ∘ ofComplex) w) (τ : ℍ) :
     ∃ τ' : ℍ, τ'.re ∈ Ico 0 w ∧ τ'.im = τ.im ∧ f τ = f τ' := by
-  let φ : ℝ → α := fun x ↦ f (ofComplex ((x : ℂ) + τ.im * Complex.I))
-  have hφ : Periodic φ w := fun x ↦ by
-    simp only [φ]
-    rw [show (((x + w : ℝ) : ℂ) + τ.im * Complex.I) =
-      ((x : ℂ) + τ.im * Complex.I) + w by push_cast; ring]
-    exact hper ((x : ℂ) + τ.im * Complex.I)
-  obtain ⟨x, hx, hxval⟩ := hφ.exists_mem_Ico₀ hw τ.re
-  have hzpos : 0 < (((x : ℂ) + τ.im * Complex.I).im) := by simpa using τ.im_pos
-  let τ' : ℍ := ⟨(x : ℂ) + τ.im * Complex.I, hzpos⟩
-  have hself : ofComplex ((τ.re : ℂ) + τ.im * Complex.I) = τ := by
-    rw [UpperHalfPlane.re_add_im, ofComplex_apply]
-  have hrep : ofComplex ((x : ℂ) + τ.im * Complex.I) = τ' := by
-    rw [ofComplex_apply_of_im_pos hzpos]
-  refine ⟨τ', by simpa [τ'] using hx, by simp [τ'], ?_⟩
-  simpa only [φ, hself, hrep] using hxval
+  have htranslate := periodic_comp_ofComplex_iff.mp hper
+  have hperiodic : Periodic (fun x : ℝ ↦ f (x +ᵥ τ)) w := fun x ↦ by
+    simpa only [add_comm x w, add_vadd] using htranslate (x +ᵥ τ)
+  obtain ⟨x, hx, hval⟩ := hperiodic.exists_mem_Ico hw 0 (-τ.re)
+  refine ⟨x +ᵥ τ, ?_, vadd_im x τ, by simpa only [zero_vadd] using hval⟩
+  rw [vadd_re]
+  exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
 
-/-- An exponential bound of rate `C` on the standard width-`w` strip above some height. -/
-def IsExpBoundedOnStrip {E : Type*} [Norm E] (w : ℝ) (f : ℍ → E) (C : ℝ) : Prop :=
-  ∃ A Y : ℝ, ∀ τ : ℍ, Y ≤ τ.im → τ.re ∈ Ico 0 w →
-    ‖f τ‖ ≤ A * Real.exp (C * τ.im)
-
-/-- Characterization of a strip bound by its constant and starting height. -/
-theorem isExpBoundedOnStrip_iff {E : Type*} [Norm E] {w C : ℝ} {f : ℍ → E} :
-    IsExpBoundedOnStrip w f C ↔
-      ∃ A Y : ℝ, ∀ τ : ℍ, Y ≤ τ.im → τ.re ∈ Ico 0 w →
-        ‖f τ‖ ≤ A * Real.exp (C * τ.im) := Iff.rfl
-
-/-- A bound on one period strip gives a global exponential bound at `i∞` for a periodic function. -/
-theorem isBigO_exp_of_isExpBoundedOnStrip {E : Type*} [Norm E]
-    {f : ℍ → E} {w C : ℝ} (hw : 0 < w)
-    (hper : Periodic (f ∘ ofComplex) w)
-    (hbound : IsExpBoundedOnStrip w f C) :
+/-- A periodic function with an exponential bound on one period strip has the same growth rate
+globally at `i∞`. -/
+theorem isBigO_exp_of_isBigO_exp_strip {E : Type*} [Norm E] {f : ℍ → E} {w C : ℝ}
+    (hw : 0 < w) (hper : Periodic (f ∘ ofComplex) w)
+    (hbound : f =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Ico 0 w}]
+      fun τ ↦ Real.exp (C * τ.im)) :
     f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-  rcases hbound with ⟨A, Y, hbound⟩
-  refine IsBigO.of_bound |A| ((atImInfty_mem _).mpr ⟨Y, fun τ hτ ↦ ?_⟩)
+  obtain ⟨A, hA⟩ := hbound.bound
+  obtain ⟨Y, hY⟩ := (atImInfty_mem _).mp (eventually_inf_principal.mp hA)
+  refine IsBigO.of_bound A ((atImInfty_mem _).mpr ⟨Y, fun τ hτ ↦ ?_⟩)
   obtain ⟨τ', hre, him, heq⟩ := exists_re_mem_Ico_im_eq_of_periodic hw hper τ
-  calc
-    ‖f τ‖ = ‖f τ'‖ := congrArg norm heq
-    _ ≤ A * Real.exp (C * τ'.im) := hbound τ' (by simpa [him] using hτ) hre
-    _ ≤ |A| * Real.exp (C * τ'.im) := by
-      exact mul_le_mul_of_nonneg_right (le_abs_self A) (Real.exp_pos _).le
-    _ = |A| * ‖Real.exp (C * τ.im)‖ := by
-      rw [him, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+  simp only [mem_ofPred_eq, heq, ← him]
+  exact hY τ' (him ▸ hτ) hre
 
 /-- At `i∞`, `1 = O(Im z)`. -/
 theorem isBigO_one_im : (fun _ : ℍ ↦ (1 : ℝ)) =O[atImInfty] fun z ↦ z.im := by

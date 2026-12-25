@@ -40,7 +40,7 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
 
 public section
 
-open UpperHalfPlane Complex Real Function Filter
+open Asymptotics UpperHalfPlane Complex Real Function Filter Set
 open scoped Manifold
 
 namespace TauCeti.UpperHalfPlane
@@ -79,51 +79,36 @@ theorem mdifferentiableAt_exponentGauge (h : ℝ) (r : ℂ) {f : ℍ → ℂ} {�
 
 /-- On the standard strip, the exponent gauge changes an exponential growth rate `C` to
 `C + 2π Re(r) / w`. -/
-theorem IsExpBoundedOnStrip.exponentGauge {w C : ℝ} (r : ℂ)
-    {f : ℍ → ℂ} (hbound : IsExpBoundedOnStrip w f C) :
-    IsExpBoundedOnStrip w (exponentGauge w r f) (C + 2 * Real.pi * r.re / w) := by
-  obtain ⟨A, Y, hbound⟩ := UpperHalfPlane.isExpBoundedOnStrip_iff.mp hbound
-  refine UpperHalfPlane.isExpBoundedOnStrip_iff.mpr
-    ⟨|A| * Real.exp (2 * Real.pi * |r.im|), Y, fun τ hY hτ ↦ ?_⟩
-  have hw : 0 < w := hτ.1.trans_lt hτ.2
-  have hx0 : 0 ≤ τ.re := hτ.1
-  have hx1 : τ.re / w ≤ 1 := (div_le_one hw).2 hτ.2.le
-  have hxdiv : 0 ≤ τ.re / w := div_nonneg hx0 hw.le
-  have him : r.im * (τ.re / w) ≤ |r.im| := by
-    calc
-      r.im * (τ.re / w) ≤
-          |r.im| * (τ.re / w) :=
-        mul_le_mul_of_nonneg_right (le_abs_self _) hxdiv
-      _ ≤ |r.im| := by nlinarith [abs_nonneg r.im]
-  have hre : (-(2 * (Real.pi : ℂ) * Complex.I * r * (τ : ℂ) / w)).re =
-      2 * Real.pi * (r.re * τ.im / w +
-        r.im * (τ.re / w)) := by
-    simp only [Complex.neg_re, Complex.div_ofReal_re, Complex.mul_re, Complex.mul_im,
-      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-      mul_zero, sub_zero, add_zero, zero_add, mul_one]
-    norm_num
-    ring
-  rw [UpperHalfPlane.exponentGauge_apply, norm_mul, Complex.norm_exp, hre]
-  calc
-    Real.exp (2 * Real.pi * (r.re * τ.im / w +
-        r.im * (τ.re / w))) * ‖f τ‖ ≤
-        Real.exp (2 * Real.pi * (r.re * τ.im / w +
-          |r.im|)) * (|A| * Real.exp (C * τ.im)) := by
-      gcongr
-      exact (hbound τ hY hτ).trans
-        (mul_le_mul_of_nonneg_right (le_abs_self A) (Real.exp_pos _).le)
-    _ = |A| * Real.exp (2 * Real.pi * (r.re * τ.im / w +
-        |r.im|) + C * τ.im) := by
-      rw [Real.exp_add]
+theorem isBigO_exponentGauge_strip {w C : ℝ} (r : ℂ) {f : ℍ → ℂ}
+    (hf : f =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Ico 0 w}] fun τ ↦ Real.exp (C * τ.im)) :
+    exponentGauge w r f =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Ico 0 w}]
+      fun τ ↦ Real.exp ((C + 2 * π * r.re / w) * τ.im) := by
+  have hexp : (fun τ : ℍ ↦ Complex.exp (-(2 * π * I * r * (τ : ℂ) / w))) =O[
+      atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Ico 0 w}] fun τ ↦ Real.exp ((2 * π * r.re / w) * τ.im) := by
+    refine IsBigO.of_bound (Real.exp (2 * π * |r.im|)) ?_
+    filter_upwards [mem_inf_of_right (mem_principal_self {τ : ℍ | τ.re ∈ Ico 0 w})]
+      with τ hτ
+    have hw : 0 < w := hτ.1.trans_lt hτ.2
+    have hx0 := div_nonneg hτ.1 hw.le
+    have hx1 := (div_le_one hw).mpr hτ.2.le
+    have him : r.im * (τ.re / w) ≤ |r.im| :=
+      (mul_le_mul_of_nonneg_right (le_abs_self r.im) hx0).trans
+        (mul_le_of_le_one_right (abs_nonneg _) hx1)
+    have hre : (-(2 * (π : ℂ) * I * r * (τ : ℂ) / w)).re =
+        2 * π * (r.im * (τ.re / w)) + 2 * π * r.re / w * τ.im := by
+      simp only [Complex.neg_re, Complex.div_ofReal_re, Complex.mul_re, Complex.mul_im,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
+        mul_zero, sub_zero, add_zero, zero_add, mul_one]
+      norm_num
       ring
-    _ = |A| * Real.exp (2 * Real.pi * |r.im| +
-        (C + 2 * Real.pi * r.re / w) * τ.im) := by
-      congr 2
-      ring
-    _ = (|A| * Real.exp (2 * Real.pi * |r.im|)) *
-        Real.exp ((C + 2 * Real.pi * r.re / w) * τ.im) := by
-      rw [Real.exp_add]
-      ring
+    rw [Complex.norm_exp, Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add, Real.exp_le_exp,
+      hre]
+    exact add_le_add (mul_le_mul_of_nonneg_left him (by positivity : 0 ≤ 2 * π)) le_rfl
+  refine ((hexp.mul hf).congr_left fun τ ↦ (exponentGauge_apply w r f τ).symm).congr_right ?_
+  intro τ
+  rw [← Real.exp_add]
+  congr 1
+  ring
 
 /-- A lower-supported shifted series representing a function at sufficiently large heights
 has the Laurent coefficients of its exponent gauge. -/

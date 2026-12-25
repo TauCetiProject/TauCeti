@@ -38,6 +38,7 @@ exponential-growth hypothesis used here to obtain finite lower support is an add
 ## Main declarations
 
 * `TauCeti.SemisimpleCuspData`: semisimple monodromy with normalized complex shifts.
+* `TauCeti.SemisimpleCuspData.shift_eq_iff`: the normalized shift is determined by its eigenvalue.
 * `TauCeti.SemisimpleCuspData.gauge_periodic`: the actual monodromy cancellation.
 * `TauCeti.SemisimpleCuspData.meromorphicAt_cuspFunction_gauge`: meromorphy at zero from
   the translation law, eventual component holomorphy, and exponential gauge growth.
@@ -46,7 +47,7 @@ exponential-growth hypothesis used here to obtain finite lower support is an add
   shifted series representing the component eventually has these coefficients.
 * `TauCeti.SemisimpleCuspData.eventually_hasSum_coeff`: Laurent convergence under the same
   translation, holomorphy, and growth hypotheses.
-* `TauCeti.SemisimpleCuspData.eventually_hasSum_component_of_isExpBoundedOnStrip_component`:
+* `TauCeti.SemisimpleCuspData.eventually_hasSum_component_of_isBigO_exp_strip_component`:
   the shifted expansion under the translation law, eventual component holomorphy,
   and exponential growth of the component on one standard period strip.
 * `TauCeti.SemisimpleCuspData.exists_coeff_eq_zero_of_lt`: a common finite lower support bound for
@@ -80,6 +81,20 @@ structure SemisimpleCuspData (ι V : Type*) [AddCommGroup V] [Module ℂ V] wher
 namespace SemisimpleCuspData
 
 variable {ι V : Type*} [AddCommGroup V] [Module ℂ V] (D : SemisimpleCuspData ι V)
+
+/-- A normalized candidate equals the stored shift exactly when it gives the same eigenvalue. -/
+theorem shift_eq_iff (j : ι) {s : ℂ} (h₀ : 0 ≤ s.re) (h₁ : s.re < 1) :
+    D.shift j = s ↔ Complex.exp (2 * Real.pi * Complex.I * D.shift j) =
+      Complex.exp (2 * Real.pi * Complex.I * s) :=
+  ⟨congrArg (fun z : ℂ ↦ Complex.exp (2 * Real.pi * Complex.I * z)),
+    Complex.injOn_exp_two_pi_mul_I_mul
+    ⟨D.shift_re_nonneg j, D.shift_re_lt_one j⟩ ⟨h₀, h₁⟩⟩
+
+/-- The monodromy eigenvalue is one exactly when its normalized shift is zero. -/
+@[simp] theorem exp_shift_eq_one_iff (j : ι) :
+    Complex.exp (2 * Real.pi * Complex.I * D.shift j) = 1 ↔ D.shift j = 0 := by
+  simpa only [Complex.zero_re, mul_zero, Complex.exp_zero] using
+    (D.shift_eq_iff (s := 0) j (by simp) (by simp)).symm
 
 /-- The `j`-th component after applying the chosen eigenbasis. -/
 def component (F : ℍ → V) (j : ι) (τ : ℍ) : ℂ := D.eigenbasis (F τ) j
@@ -122,15 +137,15 @@ theorem meromorphicAt_cuspFunction_gauge {F : ℍ → V} (hmon : D.HasMonodromy 
 
 /-- Under the cusp translation law, eventual holomorphy of the component and an exponential
 bound on its gauge on the standard strip give meromorphy at zero after cusp descent. -/
-theorem meromorphicAt_cuspFunction_gauge_of_isExpBoundedOnStrip {F : ℍ → V}
+theorem meromorphicAt_cuspFunction_gauge_of_isBigO_exp_strip {F : ℍ → V}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) {C : ℝ}
-    (hgrowth : UpperHalfPlane.IsExpBoundedOnStrip D.width
-      (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j)) C) :
+    (hgrowth : UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) =O[atImInfty ⊓
+      𝓟 {τ : ℍ | τ.re ∈ Ico 0 D.width}] fun τ ↦ Real.exp (C * τ.im)) :
     MeromorphicAt (cuspFunction D.width
       (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))) 0 :=
   D.meromorphicAt_cuspFunction_gauge hmon j hhol
-    (UpperHalfPlane.isBigO_exp_of_isExpBoundedOnStrip D.width_pos
+    (UpperHalfPlane.isBigO_exp_of_isBigO_exp_strip D.width_pos
       (D.gauge_periodic hmon j) hgrowth)
 
 /-- The coefficient at integer index `n` of the canonical scalar Laurent series of the gauge.
@@ -190,34 +205,35 @@ theorem coeff_unique_of_eventually_hasSum_component {F : ℍ → V} (j : ι)
 
 /-- Under the cusp translation law, eventual holomorphy of the component and an exponential
 bound on its gauge on the standard strip give the shifted expansion sufficiently high. -/
-theorem eventually_hasSum_component_of_isExpBoundedOnStrip_gauge {F : ℍ → V}
+theorem eventually_hasSum_component_of_isBigO_exp_strip_gauge {F : ℍ → V}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ)
     (hgrowth : ∃ C : ℝ,
-      UpperHalfPlane.IsExpBoundedOnStrip D.width
-        (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j)) C) :
+      UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) =O[atImInfty ⊓
+        𝓟 {τ : ℍ | τ.re ∈ Ico 0 D.width}] fun τ ↦ Real.exp (C * τ.im)) :
     ∀ᶠ τ : ℍ in atImInfty, HasSum
       (fun n : ℤ ↦ Complex.exp (2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width) *
         (D.coeff F j n * Function.Periodic.qParam D.width τ ^ n))
       (D.component F j τ) := by
   obtain ⟨C, hC⟩ := hgrowth
   exact D.eventually_hasSum_component hmon j hhol
-    ⟨C, UpperHalfPlane.isBigO_exp_of_isExpBoundedOnStrip D.width_pos
+    ⟨C, UpperHalfPlane.isBigO_exp_of_isBigO_exp_strip D.width_pos
       (D.gauge_periodic hmon j) hC⟩
 
 /-- Under the cusp translation law, eventual holomorphy and an exponential bound on the
 component on the standard strip give its shifted expansion sufficiently high. -/
-theorem eventually_hasSum_component_of_isExpBoundedOnStrip_component {F : ℍ → V}
+theorem eventually_hasSum_component_of_isBigO_exp_strip_component {F : ℍ → V}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) {C : ℝ}
-    (hgrowth : UpperHalfPlane.IsExpBoundedOnStrip D.width (D.component F j) C) :
+    (hgrowth : D.component F j =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Ico 0 D.width}]
+      fun τ ↦ Real.exp (C * τ.im)) :
     ∀ᶠ τ : ℍ in atImInfty, HasSum
       (fun n : ℤ ↦ Complex.exp (2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width) *
         (D.coeff F j n * Function.Periodic.qParam D.width τ ^ n))
       (D.component F j τ) :=
-  D.eventually_hasSum_component_of_isExpBoundedOnStrip_gauge hmon j hhol
+  D.eventually_hasSum_component_of_isBigO_exp_strip_gauge hmon j hhol
     ⟨C + 2 * Real.pi * (D.shift j).re / D.width,
-      hgrowth.exponentGauge (D.shift j)⟩
+      UpperHalfPlane.isBigO_exponentGauge_strip (D.shift j) hgrowth⟩
 
 /-- A uniform explicit lower support bound for all components.  The sum-of-absolute-orders choice
 is deliberately canonical and also works when the index type is empty. -/
