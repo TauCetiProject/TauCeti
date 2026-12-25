@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.NumericalAnalysis.ConservationLaws.ConservativeScheme
 public import TauCeti.NumericalAnalysis.ConservationLaws.LinearScheme
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -158,6 +160,12 @@ theorem IsConsistentFlux.hasDerivAt {ι : Type*} [Finite ι] {F : (ι → ℝ) �
   have heq : (F ∘ fun t ↦ fun _ ↦ t) = f := funext (isConsistentFlux_iff.1 hcons)
   rwa [heq] at h
 
+/-- If a numerical flux `F` consistent with `f` is of class `C^n`, then so is `f`. -/
+theorem IsConsistentFlux.contDiff {ι : Type*} [Fintype ι] {F : (ι → ℝ) → ℝ}
+    (hcons : IsConsistentFlux F f) {n : WithTop ℕ∞} (hF : ContDiff ℝ n F) : ContDiff ℝ n f := by
+  have heq : (fun v ↦ F fun _ : ι ↦ v) = f := funext (isConsistentFlux_iff.1 hcons)
+  exact heq ▸ hF.comp (contDiff_pi.2 fun _ ↦ contDiff_id)
+
 /-- At a constant state, the partial derivatives of the scheme map sum to `1`. -/
 theorem sum_fderiv_schemeMap_const {u : ℝ} (hF : DifferentiableAt ℝ F fun _ ↦ u) :
     ∑ i, fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i 1) = 1 := by
@@ -187,6 +195,30 @@ theorem sum_offset_mul_fderiv_schemeMap_const (hcons : IsConsistentFlux F f) {u 
     funext i
     ring
   rw [hone]
+  ring
+
+/-- At a constant state `u` at which the flux `F` is differentiable, the Harten–Hyman–Lax
+coefficient is `β(u) = -μ DF(u, …, u) (2 (i - p) - 1)ᵢ - μ² f'(u)²`. -/
+theorem hhlBeta_eq_fderiv {u : ℝ} (hF : DifferentiableAt ℝ F fun _ ↦ u) :
+    hhlBeta p q F μ f u =
+      -(μ * fderiv ℝ F (fun _ ↦ u) fun i ↦ 2 * ((i : ℝ) - p) - 1) - μ ^ 2 * deriv f u ^ 2 := by
+  -- The sum is the derivative applied to the vector of squared offsets.
+  have h : ∀ i : Fin (p + q + 2), ((i : ℝ) - (p + 1)) ^ 2 *
+      fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i 1) =
+        fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i (((i : ℝ) - (p + 1)) ^ 2)) :=
+    fun i ↦ by rw [← smul_eq_mul, ← map_smul, ← Pi.single_smul', smul_eq_mul, mul_one]
+  rw [hhlBeta_def, Finset.sum_congr rfl fun i _ ↦ h i, ← map_sum,
+    Finset.univ_sum_single (fun i : Fin (p + q + 2) ↦ ((i : ℝ) - (p + 1)) ^ 2),
+    fderiv_schemeMap_const_apply hF]
+  simp only [Fin.val_succ, Fin.val_castSucc]
+  push_cast
+  -- the squared offsets of the two flux arguments differ by `2 (i - p) - 1` in slot `i`
+  have hdiff : (fun i : Fin (p + q + 1) ↦
+      (((i : ℕ) : ℝ) + 1 - (p + 1)) ^ 2 - (((i : ℕ) : ℝ) - (p + 1)) ^ 2) =
+        fun i : Fin (p + q + 1) ↦ 2 * (((i : ℕ) : ℝ) - p) - 1 := by
+    funext i
+    ring
+  rw [hdiff]
   ring
 
 /-- **Harten–Hyman–Lax, the coefficient.** Let `F` be a numerical flux consistent with `f`,
