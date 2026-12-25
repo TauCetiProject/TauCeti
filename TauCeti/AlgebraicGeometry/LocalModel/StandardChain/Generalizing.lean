@@ -16,6 +16,7 @@ import TauCeti.Data.ZMod.Basic
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.LinearAlgebra.Matrix.WeightSupport.Cyclic.Block
 import TauCeti.LinearAlgebra.Matrix.WeightSupport.Cyclic.Lift
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.RingTheory.LocalRing.Localization
 import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.Topology.Sober
@@ -128,15 +129,13 @@ private theorem chainColumn_cyclicBlockMatrix (hs : ∀ i k, k ∈ standardChain
     (hU : ∀ i k, algebraMap O A (standardChainDiag π a i k) • U i k = C i *ᵥ U (finRotate r i) k)
     (i : Fin r) (k : Fin h) :
     chainColumn (cyclicBlockMatrix C) s (fun k p ↦ U p.1 k p.2) i k = U i k := by
-  induction hn : (Grid.cIco i (s k)).card generalizing i with
-  | zero =>
+  induction i using Fin.finRotate_induction (s k) with
+  | self =>
     ext x
-    rw [chainColumn, hn, pow_zero, one_mulVec]
-  | succ n ih =>
-    have hik : i ≠ s k := by rintro rfl; simp at hn
-    have hi := ih _ (Nat.succ_injective ((Grid.card_cIco_finRotate_add_one hik).trans hn))
+    rw [chainColumn, Grid.cIco_self, Finset.card_empty, pow_zero, one_mulVec]
+  | step i hik ih =>
     have h1 := hU i k
-    rw [standardChainDiag_of_notMem π (mt (hs i k).1 hik), map_one, one_smul, ← hi,
+    rw [standardChainDiag_of_notMem π (mt (hs i k).1 hik), map_one, one_smul, ← ih,
       ← cyclicBlockMatrix_block C i] at h1
     ext x
     rw [h1, mulVec_chainColumn (cyclicBlockMatrix_mem_weightSubmodule C),

@@ -375,7 +375,9 @@ instance isIso_standardChainScheme_zero_hom (q : ℕ) (a : Fin 0 → Fin h) :
     ⟨fun f g hfg ↦ transitionScheme_hom_ext hfg finZeroElim, fun y ↦ ?_⟩
   obtain ⟨φ, rfl⟩ := Spec.map_surjective y
   let : Algebra R A := φ.hom.toAlgebra
-  exact ⟨_, Over.w (transitionSchemeHomEquiv.symm ⟨finZeroElim, finZeroElim⟩ :
-    Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ standardChainScheme R π q a)⟩
+  let g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ standardChainScheme R π q a :=
+    transitionSchemeHomEquiv.symm ⟨finZeroElim, finZeroElim⟩
+  refine ⟨g.left, ?_⟩
+  simp only [Over.w, Over.mk_hom, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
 
 end TauCeti.AlgebraicGeometry

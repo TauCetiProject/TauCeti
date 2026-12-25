@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.Logic.Equiv.Fin.Rotate
+import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable.Regular
 
 /-!
 # Semistable charts of the standard chain incidence scheme in quotient rank one
@@ -76,10 +77,20 @@ change the point.
 
 ## References
 
-* M. Rapoport, Th. Zink, *On the Drinfeld moduli problem of p-divisible groups*, Camb. J. Math. 5
-  (2017), for the role of the rank-one case in the Drinfeld moduli problem.
 * U. Görtz, *On the flatness of models of certain Shimura varieties of PEL-type*, Math. Ann. 321
-  (2001), §4, for the coordinate description of the chain.
+  (2001), §4.4, for the charts, with the numbering of
+  [arXiv:math/9912064](https://arxiv.org/abs/math/9912064). They are the open subschemes
+  `U((t_i)_i)` of Theorem 4.4.7 for quotients of rank one, where Condition 4.4.2 on the families
+  `(t_i)` corresponds to that of a pivot family. The equation `∏ c_i = π` of the Drinfeld case is in
+  the first remark after Proposition 4.4.8.
+* G. Pappas, M. Rapoport, B. Smithling, *Local models of Shimura varieties, I. Geometry and
+  combinatorics*, Theorem 2.1.1, [arXiv:1011.5551](https://arxiv.org/abs/1011.5551), for the
+  semistable reduction of the local model for the coweight `(1, 0, …, 0)` and an arbitrary periodic
+  lattice chain.
+* M. Rapoport, Th. Zink, *On the Drinfeld moduli problem of p-divisible groups*, Camb. J. Math. 5
+  (2017), Corollary 5.2 and Remark 5.3 of [arXiv:1408.4071v2](https://arxiv.org/abs/1408.4071v2),
+  for the local rings of the special fibre in the Drinfeld case and the comparison of the Drinfeld
+  model with the standard local model.
 -/
 
 public section
@@ -194,7 +205,7 @@ theorem standardChainChartEntry_of_notMem {k : Fin h} (hk : k ∉ Set.range κ) 
 
 /-- The entry at a pivot is `1`. -/
 @[simp]
-theorem standardChainChartEntry_apply (i : Fin r) : standardChainChartEntry π s κ (κ i) = 1 :=
+theorem standardChainChartEntry_pivot (i : Fin r) : standardChainChartEntry π s κ (κ i) = 1 :=
   dite_eq_left (Set.mem_range_self i)
 
 /-- The universal normalized rows over the chart ring, with coordinates
@@ -203,7 +214,7 @@ noncomputable def standardChainChartRow : Fin r → Fin h → StandardChainChart
   standardChainRow s (standardChainChartCoeff π s κ) (standardChainChartEntry π s κ)
 
 /-- The universal normalized rows in terms of the coordinates. -/
-theorem standardChainChartRow_eq : standardChainChartRow π s κ =
+theorem standardChainChartRow_def : standardChainChartRow π s κ =
     standardChainRow s (standardChainChartCoeff π s κ) (standardChainChartEntry π s κ) :=
   (rfl)
 
@@ -213,11 +224,10 @@ theorem prod_standardChainChartCoeff :
   rw [← Fintype.prod_subtype_mul_prod_subtype (fun i ↦ s (κ i) = i),
     Fintype.prod_eq_one (fun i : {i // ¬ s (κ i) = i} ↦ standardChainChartCoeff π s κ i) fun i ↦
       standardChainChartCoeff_of_ne π i.property, mul_one,
-    Fintype.prod_congr _ _ fun i : {i // s (κ i) = i} ↦ standardChainChartCoeff_of_eq π i.property,
-    ← map_prod, ← map_prod, ← map_prod, PolystableBlock.mk_prod_X,
-    ← (standardChainChartRingEquiv π s κ).symm.commutes, _root_.MvPolynomial.algebraMap_apply,
-    ← Ideal.Quotient.mk_algebraMap, _root_.MvPolynomial.algebraMap_apply,
-    Algebra.algebraMap_self_apply]
+    Fintype.prod_congr _ _ fun i : {i // s (κ i) = i} ↦ standardChainChartCoeff_of_eq π i.property]
+  simp only [← map_prod]
+  rw [PolystableBlock.mk_prod_X, AlgEquiv.symm_apply_eq, AlgEquiv.commutes]
+  simp [_root_.MvPolynomial.algebraMap_apply, ← Ideal.Quotient.mk_algebraMap]
 
 variable {s κ}
 
@@ -225,7 +235,7 @@ variable {s κ}
 @[simp]
 theorem standardChainChartRow_pivot (hκ : IsStandardChainPivot s κ) (i : Fin r) :
     standardChainChartRow π s κ i (κ i) = 1 := by
-  rw [standardChainChartRow, standardChainRow_apply, standardChainChartEntry_apply, mul_one]
+  rw [standardChainChartRow, standardChainRow_apply, standardChainChartEntry_pivot, mul_one]
   refine Finset.prod_eq_one fun t ht ↦ standardChainChartCoeff_of_ne π fun h ↦ ?_
   rw [hκ.apply_eq_of_mem_cIco ht] at h
   exact Grid.right_notMem_cIco _ _ (h.symm ▸ ht)
@@ -240,6 +250,7 @@ theorem algebraMap_standardChainDiag_mul_standardChainChartRow
   algebraMap_standardChainDiag_mul_standardChainRow π hs (prod_standardChainChartCoeff π s κ) _ i k
 
 /-- A homomorphism out of the chart ring is determined by the images of the universal rows. -/
+@[ext]
 theorem StandardChainChartRing.algHom_ext {f g : StandardChainChartRing π s κ →ₐ[O] A}
     (hfg : ∀ i k, f (standardChainChartRow π s κ i k) = g (standardChainChartRow π s κ i k)) :
     f = g := by
@@ -258,7 +269,7 @@ theorem StandardChainChartRing.algHom_ext {f g : StandardChainChartRing π s κ 
         · exact hit ▸ hself t
         · have := mul_standardChainRow_finRotate s (standardChainChartCoeff π s κ)
             (standardChainChartEntry π s κ) i (κ t)
-          rwa [← standardChainChartRow_eq, ht, standardChainChartCoeff_of_ne π hi,
+          rwa [← standardChainChartRow_def, ht, standardChainChartCoeff_of_ne π hi,
             ite_eq_right hit, one_mul, one_mul, eq_comm] at this
   -- so the `i`th transition expresses `c_i` in terms of `π` and the `i`th row
   have hc (i : Fin r) :
@@ -266,7 +277,7 @@ theorem StandardChainChartRing.algHom_ext {f g : StandardChainChartRing π s κ 
     obtain ⟨t, ht⟩ := hone (finRotate r i)
     have := mul_standardChainRow_finRotate s (standardChainChartCoeff π s κ)
       (standardChainChartEntry π s κ) i (κ t)
-    rw [← standardChainChartRow_eq, ht, mul_one, prod_standardChainChartCoeff] at this
+    rw [← standardChainChartRow_def, ht, mul_one, prod_standardChainChartCoeff] at this
     rw [this, map_mul, map_mul, hfg]
     split_ifs <;> simp
   have hy (k : Fin h) :
@@ -321,7 +332,7 @@ theorem exists_algHom_standardChainChartRow_eq [NeZero r]
     · obtain ⟨i, rfl⟩ := hk
       have := hUκ (s (κ i))
       rw [hκ.apply_step] at this
-      rw [standardChainChartEntry_apply, this, map_one]
+      rw [standardChainChartEntry_pivot, this, map_one]
     · simp [standardChainChartEntry_of_notMem π s hk, f]
   refine ⟨f, fun i k ↦ ?_⟩
   rw [hrow, standardChainChartRow, standardChainRow_apply, standardChainRow_apply, map_mul,
@@ -370,6 +381,17 @@ noncomputable def standardChainPivotOpen : (standardChainScheme O π 1 a).left.O
     (standardChainTransition O π a) i ⁻¹ᵁ
       (chartι O fun _ : Fin 1 ↦ (Pi.single (κ i) 1 : Fin h → O)).opensRange
 
+/-- A point lies in the open subscheme attached to `κ` exactly when its `i`th projection lies in the
+chart of the Grassmannian at the basis vector `κ i`, for every `i`. -/
+@[simp]
+theorem mem_standardChainPivotOpen_iff {x : (standardChainScheme O π 1 a).left} :
+    x ∈ standardChainPivotOpen π a κ ↔
+      ∀ i, transitionSchemeπ O (Fin h → O) (fun _ ↦ 1) (finRotate r) id
+        (standardChainTransition O π a) i x ∈
+          (chartι O fun _ : Fin 1 ↦ (Pi.single (κ i) 1 : Fin h → O)).opensRange := by
+  rw [standardChainPivotOpen, ← SetLike.mem_coe, TopologicalSpace.Opens.coe_iInf, Set.mem_iInter]
+  simp only [SetLike.mem_coe, Scheme.Hom.mem_preimage]
+
 /-- A morphism lands in the open subscheme attached to `κ` exactly when its `i`th projection lands
 in the chart of the Grassmannian at the basis vector `κ i`, for every `i`. -/
 theorem range_subset_standardChainPivotOpen_iff {T : Scheme.{u}}
@@ -378,8 +400,8 @@ theorem range_subset_standardChainPivotOpen_iff {T : Scheme.{u}}
       ∀ i, Set.range (g ≫ transitionSchemeπ O (Fin h → O) (fun _ ↦ 1) (finRotate r) id
         (standardChainTransition O π a) i) ⊆
           Set.range (chartι O fun _ : Fin 1 ↦ (Pi.single (κ i) 1 : Fin h → O)) := by
-  simp only [Set.range_subset_iff, standardChainPivotOpen, TopologicalSpace.Opens.coe_iInf,
-    Set.mem_iInter, Scheme.Hom.comp_apply]
+  simp only [Set.range_subset_iff, SetLike.mem_coe, mem_standardChainPivotOpen_iff,
+    Scheme.Hom.comp_apply, Scheme.Hom.mem_opensRange, Set.mem_range]
   exact forall_comm
 
 private theorem isOpenImmersion_and_range_standardChainChart_left [NeZero r]
@@ -556,8 +578,9 @@ theorem StandardChainChartRing.isRegularRing [NeZero r] {s : Fin h → Fin r} {�
     (hκ : IsStandardChainPivot s κ) : IsRegularRing (StandardChainChartRing π s κ) := by
   have : Nonempty {i : Fin r // s (κ i) = i} := ⟨s (κ 0), by rw [hκ.apply_step]⟩
   have := PolystableBlock.isRegularRing (σ := {i : Fin r // s (κ i) = i}) hπ
-  exact inferInstanceAs (IsRegularRing (MvPolynomial {k : Fin h // k ∉ Set.range κ}
-    (PolystableBlock O {i : Fin r // s (κ i) = i} π)))
+  exact IsRegularRing.of_ringEquiv (R := MvPolynomial {k : Fin h // k ∉ Set.range κ}
+    (PolystableBlock O {i : Fin r // s (κ i) = i} π))
+      (standardChainChartRingEquiv π s κ).symm.toRingEquiv
 
 /-- **Regularity in quotient rank one.** If `O` and `O ⧸ (π)` are regular and `π` is a
 nonzerodivisor, then the incidence scheme of a standard periodic lattice chain in quotient rank one

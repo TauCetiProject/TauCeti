@@ -38,7 +38,9 @@ reduced, so the criterion for normality over a discrete valuation ring applies.
 ## References
 
 * M. Rapoport, Th. Zink, *On the Drinfeld moduli problem of p-divisible groups*, Camb. J. Math. 5
-  (2017), for the role of the rank-one case in the Drinfeld moduli problem.
+  (2017), Corollary 5.6 of [arXiv:1408.4071v2](https://arxiv.org/abs/1408.4071v2), for the normality
+  of the Drinfeld model. The proof there, from flatness, normality of the generic fibre and
+  reducedness of the special fibre, is the one used here over `S`.
 -/
 
 public section

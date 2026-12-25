@@ -301,7 +301,8 @@ theorem smooth_pullback_snd_standardChainScheme_hom {r : ℕ} (a : Fin r → Fin
       (standardChainProjection R π a q)
     have : IsIso e := isIso_pullback_map_standardChainProjection π a hπ q
     have he : e.left ≫ pullback.snd (Module.Grassmannian.toSpec R (Fin h → R) q) _ =
-      pullback.snd (standardChainScheme R π q a).hom _ := Over.w e
+        pullback.snd (standardChainScheme R π q a).hom _ := by
+      simpa only [Over.pullback_obj_hom, Over.mk_hom] using Over.w e
     rw [← he]
     infer_instance
 
