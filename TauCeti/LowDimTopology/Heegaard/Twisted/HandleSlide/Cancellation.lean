@@ -230,7 +230,7 @@ theorem WeaklyAdmissible.bijective_blockEliminationPivot_twisted_oppositeHandleS
   obtain ⟨s, _, hs⟩ := hW'.exists_isStrictOrder_handleSlideSourceGenerators h
   exact bijective_blockEliminationPivot_twistedHatDifferential_image
     (H.oppositeHandleSlideGeneratorEquiv h)
-    (hatDomains_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv h (Sum.elim χ 1))
+    (H.hatDomains_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv h (Sum.elim χ 1))
     (handleSlideSwapEquiv h) (hW'.exists_hatDomains_handleSlideSwapEquiv_eq_singleton χ) (hs _)
 
 /-- When `R` contains a basepoint, the twisted coefficients from old generators to new ones vanish
