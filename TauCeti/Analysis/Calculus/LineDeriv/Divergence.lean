@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Topology.Algebra.Module.Trace
@@ -140,14 +141,9 @@ theorem integral_trace_fderiv_eq_zero_of_hasCompactSupport {F : E → E}
     have hGtr (y : Fin (m + 1) → ℝ) :
         (∑ i : Fin (m + 1), fderiv ℝ G y (Pi.single i 1) i) =
           LinearMap.trace ℝ E (fderiv ℝ F (e.symm y) : E →ₗ[ℝ] E) := by
-      have hfderiv : fderiv ℝ G y = e.toContinuousLinearMap.comp
-          ((fderiv ℝ F (e.symm y)).comp e.symm.toContinuousLinearMap) := by
-        simpa [G, Function.comp_def] using
-          (e.hasFDerivAt.comp y ((hF (e.symm y)).hasFDerivAt.comp y e.symm.hasFDerivAt)).fderiv
       have htr : LinearMap.trace ℝ (Fin (m + 1) → ℝ) (fderiv ℝ G y : _ →ₗ[ℝ] _) =
           LinearMap.trace ℝ E (fderiv ℝ F (e.symm y) : E →ₗ[ℝ] E) := by
-        rw [hfderiv]
-        exact LinearMap.trace_conj' (fderiv ℝ F (e.symm y) : E →ₗ[ℝ] E) e.toLinearEquiv
+        simpa [G] using e.trace_fderiv_comp_comp_symm_sub F 0 (e.symm y)
       rw [← htr, LinearMap.trace_eq_matrix_trace ℝ (Pi.basisFun ℝ (Fin (m + 1)))]
       simp [Matrix.trace]
     have hme : MeasurableEmbedding e.symm := e.symm.toHomeomorph.measurableEmbedding

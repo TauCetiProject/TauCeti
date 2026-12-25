@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.Exp
 import TauCeti.Analysis.Calculus.LineDeriv.Divergence
+import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
@@ -212,7 +213,7 @@ theorem toReal_relativeFisherInformation (hh : IsClassicalFokkerPlanckFlow V h I
     ((gibbsMeasure V).relativeFisherInformation (h t)).toReal =
       ∫ x, ‖∇ (h t) x‖ ^ 2 / h t x ∂gibbsMeasure V :=
   Measure.toReal_relativeFisherInformation _ (.of_forall fun x ↦ (hh.pos t ht x).le)
-    (hh.integrable_fisher t ht)
+    (hh.integrable_fisher t ht).aestronglyMeasurable
 
 end IsClassicalFokkerPlanckFlow
 
@@ -413,8 +414,9 @@ private theorem laplacian_sub_inner_gaussianTranslate (κ : ℝ) (a : E) (t : �
 omit [FiniteDimensional ℝ E] in
 /-- Uniform bound `|α ⟪u, x⟫ - β ‖u‖²| ≤ (α M + β M²) (1 + ‖x‖)` when `‖u‖ ≤ M` and `0 ≤ α, β`. -/
 private theorem abs_mul_inner_sub_mul_norm_sq_le {α β M : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β)
-    (hM : 0 ≤ M) {u : E} (hu : ‖u‖ ≤ M) (x : E) :
+    {u : E} (hu : ‖u‖ ≤ M) (x : E) :
     |α * ⟪u, x⟫ - β * ‖u‖ ^ 2| ≤ (α * M + β * M ^ 2) * (1 + ‖x‖) := by
+  have hM : 0 ≤ M := (norm_nonneg u).trans hu
   have h1 : |α * ⟪u, x⟫| ≤ α * M * ‖x‖ := by
     rw [abs_mul, abs_of_nonneg hα, mul_assoc]
     exact mul_le_mul_of_nonneg_left
@@ -430,7 +432,7 @@ private theorem abs_mul_inner_sub_mul_norm_sq_le {α β M : ℝ} (hα : 0 ≤ α
 omit [FiniteDimensional ℝ E] in
 /-- Pointwise bounds on the Gaussian translate density, its logarithm, and `|log h + 1|` when
 `‖e^{-κ s} a‖ ≤ M`. -/
-private theorem gaussianTranslate_bounds {κ M : ℝ} (hκ : 0 < κ) (hM : 0 ≤ M) {a : E} {s : ℝ}
+private theorem gaussianTranslate_bounds {κ M : ℝ} (hκ : 0 < κ) {a : E} {s : ℝ}
     (hs : ‖Real.exp (-κ * s) • a‖ ≤ M) (x : E) :
     let h := Real.exp (κ * ⟪Real.exp (-κ * s) • a, x⟫ - (κ / 2) * ‖Real.exp (-κ * s) • a‖ ^ 2)
     h ≤ Real.exp (κ * M ^ 2) * Real.exp ((κ / 4) * ‖x‖ ^ 2) ∧
@@ -440,7 +442,7 @@ private theorem gaussianTranslate_bounds {κ M : ℝ} (hκ : 0 < κ) (hM : 0 ≤
   have hlog : |Real.log h| ≤ (κ * M + (κ / 2) * M ^ 2) * (1 + ‖x‖) := by
     dsimp only [h]
     rw [Real.log_exp]
-    exact abs_mul_inner_sub_mul_norm_sq_le hκ.le (by positivity) hM hs x
+    exact abs_mul_inner_sub_mul_norm_sq_le hκ.le (by positivity) hs x
   refine ⟨?_, hlog, ?_⟩
   · dsimp only [h]
     rw [← Real.exp_add]
@@ -451,12 +453,6 @@ private theorem gaussianTranslate_bounds {κ M : ℝ} (hκ : 0 < κ) (hM : 0 ≤
   · refine (abs_add_le _ _).trans ?_
     rw [abs_one]
     linarith [hlog, norm_nonneg x]
-
-omit [FiniteDimensional ℝ E] in
-/-- The quadratic potential `x ↦ (κ / 2) * ‖x‖ ^ 2` is `κ`-strongly convex on `univ`. -/
-private theorem strongConvexOn_half_mul_norm_sq (κ : ℝ) :
-    StrongConvexOn univ κ fun x : E ↦ (κ / 2) * ‖x‖ ^ 2 :=
-  strongConvexOn_iff_convex.2 (by simpa using convexOn_const (0 : ℝ) convex_univ)
 
 variable [MeasureSpace E]
 
@@ -482,12 +478,11 @@ private theorem dominated_gaussianTranslate {κ : ℝ} (hκ : 0 < κ) (a : E) (t
       |(Δ (h s) x - ⟪∇ V x, ∇ (h s) x⟫) * (Real.log (h s x) + 1)| ≤ g x := by
   intro V h
   let M : ℝ := Real.exp (κ * (|t| + 1)) * ‖a‖
-  have hM : 0 ≤ M := by positivity
   let C : ℝ := Real.exp (κ * M ^ 2) * (κ ^ 2 * M + κ ^ 2 * M ^ 2) *
     (κ * M + (κ / 2) * M ^ 2 + 1)
   let g : E → ℝ := fun x ↦ C * ((1 + ‖x‖) ^ 2 * Real.exp ((κ / 4) * ‖x‖ ^ 2))
   have hg_int : Integrable g (gibbsMeasure V) :=
-    ((strongConvexOn_half_mul_norm_sq κ)
+    ((convex_univ.strongConvexOn_div_two_mul_norm_sq κ)
       |>.integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure
       (by linarith) 2).const_mul C
   refine ⟨g, hg_int, ?_⟩
@@ -498,12 +493,12 @@ private theorem dominated_gaussianTranslate {κ : ℝ} (hκ : 0 < κ) (a : E) (t
     have hdist : |s - t| < 1 := by simpa [Real.dist_eq] using Metric.mem_ball.1 hs
     nlinarith [abs_lt.1 hdist, neg_le_abs t]
   rw [laplacian_sub_inner_gaussianTranslate κ a s x, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
-  obtain ⟨hhb, -, hlogb⟩ := gaussianTranslate_bounds hκ hM hMs x
+  obtain ⟨hhb, -, hlogb⟩ := gaussianTranslate_bounds hκ hMs x
   have hcoeff :
       |κ ^ 2 * ‖Real.exp (-κ * s) • a‖ ^ 2 - κ ^ 2 * ⟪Real.exp (-κ * s) • a, x⟫| ≤
         (κ ^ 2 * M + κ ^ 2 * M ^ 2) * (1 + ‖x‖) := by
     rw [abs_sub_comm]
-    exact abs_mul_inner_sub_mul_norm_sq_le (sq_nonneg κ) (sq_nonneg κ) hM hMs x
+    exact abs_mul_inner_sub_mul_norm_sq_le (sq_nonneg κ) (sq_nonneg κ) hMs x
   calc |κ ^ 2 * ‖Real.exp (-κ * s) • a‖ ^ 2 - κ ^ 2 * ⟪Real.exp (-κ * s) • a, x⟫| *
         h s x * |Real.log (h s x) + 1|
       ≤ ((κ ^ 2 * M + κ ^ 2 * M ^ 2) * (1 + ‖x‖)) *
@@ -520,14 +515,14 @@ private theorem integrable_gaussianTranslate_mul_log {κ : ℝ} (hκ : 0 < κ) (
     Integrable (fun x ↦ h x * Real.log (h x)) (gibbsMeasure fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) := by
   intro h
   set M := ‖Real.exp (-κ * t) • a‖
-  refine (((strongConvexOn_half_mul_norm_sq κ)
+  refine (((convex_univ.strongConvexOn_div_two_mul_norm_sq κ)
     |>.integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure (c := κ / 4)
     (by linarith) 1).const_mul
     (Real.exp (κ * M ^ 2) * (κ * M + (κ / 2) * M ^ 2))).mono'
     (Real.continuous_mul_log.comp (by fun_prop : Continuous h)).aestronglyMeasurable
     (.of_forall fun x ↦ ?_)
   rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _), pow_one]
-  obtain ⟨h1, h2, -⟩ := gaussianTranslate_bounds hκ (norm_nonneg _) (a := a) (s := t) le_rfl x
+  obtain ⟨h1, h2, -⟩ := gaussianTranslate_bounds hκ (a := a) (s := t) le_rfl x
   calc h x * |Real.log (h x)|
       ≤ (Real.exp (κ * M ^ 2) * Real.exp ((κ / 4) * ‖x‖ ^ 2)) *
           ((κ * M + (κ / 2) * M ^ 2) * (1 + ‖x‖)) :=
@@ -543,7 +538,7 @@ private theorem integrable_gaussianTranslate_flux {κ : ℝ} (hκ : 0 < κ) (a :
       (gibbsMeasure fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) := by
   intro h
   set M := ‖Real.exp (-κ * t) • a‖
-  refine (((strongConvexOn_half_mul_norm_sq κ)
+  refine (((convex_univ.strongConvexOn_div_two_mul_norm_sq κ)
     |>.integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure (c := κ / 4)
     (by linarith) 1).const_mul
     (Real.exp (κ * M ^ 2) * (κ * M) * (κ * M + (κ / 2) * M ^ 2 + 1))).mono' ?_
@@ -556,7 +551,7 @@ private theorem integrable_gaussianTranslate_flux {κ : ℝ} (hκ : 0 < κ) (a :
   · rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (norm_nonneg _) (abs_nonneg _)),
       gradient_gaussianTranslate, norm_smul, Real.norm_eq_abs,
       abs_of_pos (mul_pos (Real.exp_pos _) hκ), pow_one]
-    obtain ⟨h1, -, hlog⟩ := gaussianTranslate_bounds hκ (norm_nonneg _) (a := a) (s := t) le_rfl x
+    obtain ⟨h1, -, hlog⟩ := gaussianTranslate_bounds hκ (a := a) (s := t) le_rfl x
     calc h x * κ * M * |Real.log (h x) + 1|
         ≤ (Real.exp (κ * M ^ 2) * Real.exp ((κ / 4) * ‖x‖ ^ 2) * κ * M) *
             ((κ * M + (κ / 2) * M ^ 2 + 1) * (1 + ‖x‖)) :=
@@ -572,8 +567,8 @@ private theorem integrable_gaussianTranslate_fisher {κ : ℝ} (hκ : 0 < κ) (a
     Integrable (fun x ↦ ‖∇ h x‖ ^ 2 / h x) (gibbsMeasure fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) := by
   intro h
   set M := ‖Real.exp (-κ * t) • a‖
-  refine (((strongConvexOn_half_mul_norm_sq κ).integrable_exp_mul_sq_norm_gibbsMeasure
-    (c := κ / 4) (by linarith)).const_mul
+  refine (((convex_univ.strongConvexOn_div_two_mul_norm_sq κ)
+    |>.integrable_exp_mul_sq_norm_gibbsMeasure (c := κ / 4) (by linarith)).const_mul
     (Real.exp (κ * M ^ 2) * (κ * M) ^ 2)).mono' ?_ (.of_forall fun x ↦ ?_)
   · have hcont : (fun x : E ↦ ‖∇ h x‖ ^ 2 / h x) =
         fun x : E ↦ ‖(h x * κ) • (Real.exp (-κ * t) • a)‖ ^ 2 / h x :=
@@ -588,7 +583,7 @@ private theorem integrable_gaussianTranslate_fisher {κ : ℝ} (hκ : 0 < κ) (a
       have hpos : h x ≠ 0 := (Real.exp_pos _).ne'
       field_simp
     rw [hsimp]
-    have h1 := (gaussianTranslate_bounds hκ (norm_nonneg _) (a := a) (s := t) le_rfl x).1
+    have h1 := (gaussianTranslate_bounds hκ (a := a) (s := t) le_rfl x).1
     calc h x * (κ * M) ^ 2
         ≤ Real.exp (κ * M ^ 2) * Real.exp ((κ / 4) * ‖x‖ ^ 2) * (κ * M) ^ 2 :=
           mul_le_mul_of_nonneg_right h1 (sq_nonneg _)
@@ -606,7 +601,8 @@ theorem isClassicalFokkerPlanckFlow_gaussianTranslate {κ : ℝ} (hκ : 0 < κ) 
   let h : ℝ → E → ℝ := fun t x ↦
     Real.exp (κ * ⟪Real.exp (-κ * t) • a, x⟫ - (κ / 2) * ‖Real.exp (-κ * t) • a‖ ^ 2)
   have hZpos : 0 < ∫ y, Real.exp (-V y) :=
-    integral_exp_pos ((strongConvexOn_half_mul_norm_sq κ).integrable_exp_neg hκ volume)
+    integral_exp_pos ((convex_univ.strongConvexOn_div_two_mul_norm_sq κ).integrable_exp_neg hκ
+      volume)
   refine ⟨isOpen_univ, ?_, fun _ _ _ ↦ Real.exp_pos _, fun t _ ↦ ?_, fun t _ x ↦ ?_,
     fun t _ ↦ integrable_gaussianTranslate_mul_log hκ a t,
     fun t _ ↦ integrable_gaussianTranslate_flux hκ a t,

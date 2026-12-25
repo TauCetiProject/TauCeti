@@ -43,10 +43,11 @@ densities; at a point where `h = 0` the integrand is `0` by the convention `a / 
 ## Main results
 
 * `MeasureTheory.Measure.relativeFisherInformation_eq_ofReal_integral`,
-  `MeasureTheory.Measure.relativeFisherInformation_ne_top`,
-  `MeasureTheory.Measure.toReal_relativeFisherInformation`: when `‖∇h‖² / h` is `μ`-integrable,
+  `MeasureTheory.Measure.relativeFisherInformation_ne_top`: when `‖∇h‖² / h` is `μ`-integrable,
   the relative Fisher information is finite and, for `0 ≤ᵐ[μ] h`, equals
   `ENNReal.ofReal (∫ ‖∇h‖² / h dμ)`.
+* `MeasureTheory.Measure.toReal_relativeFisherInformation`: for `0 ≤ᵐ[μ] h` with a.e. strongly
+  measurable `‖∇h‖² / h`, `(μ.relativeFisherInformation h).toReal = ∫ ‖∇h‖² / h dμ`.
 * `MeasureTheory.Measure.relativeFisherInformation_eq_lintegral_gradient_log`: for a
   differentiable `h`, the score form `I(h μ ‖ μ) = ∫⁻ ‖∇ log h‖² d(h μ)`.
 * `MeasureTheory.Measure.relativeFisherInformation_sq`: for `f` differentiable and nonzero
@@ -113,14 +114,14 @@ theorem relativeFisherInformation_ne_top (μ : Measure F) {h : F → ℝ}
     μ.relativeFisherInformation h ≠ ∞ :=
   ((lintegral_mono fun _ ↦ Real.ofReal_le_eNorm _).trans_lt hi.2).ne
 
-/-- For an a.e. nonnegative function `h` with `μ`-integrable `‖∇h‖² / h`, the real-valued
-relative Fisher information equals `∫ ‖∇h‖² / h dμ`. -/
+/-- For an a.e. nonnegative function `h` with a.e. strongly measurable `‖∇h‖² / h`, the
+real-valued relative Fisher information equals `∫ ‖∇h‖² / h dμ`. -/
 theorem toReal_relativeFisherInformation (μ : Measure F) {h : F → ℝ}
-    (hh : 0 ≤ᵐ[μ] h) (hi : Integrable (fun x ↦ ‖∇ h x‖ ^ 2 / h x) μ) :
+    (hh : 0 ≤ᵐ[μ] h) (hm : AEStronglyMeasurable (fun x ↦ ‖∇ h x‖ ^ 2 / h x) μ) :
     (μ.relativeFisherInformation h).toReal = ∫ x, ‖∇ h x‖ ^ 2 / h x ∂μ := by
-  rw [relativeFisherInformation_eq_ofReal_integral μ hh hi,
-    ENNReal.toReal_ofReal (integral_nonneg_of_ae (hh.mono fun _ hx ↦
-      div_nonneg (sq_nonneg _) hx))]
+  rw [relativeFisherInformation_def]
+  exact (integral_eq_lintegral_of_nonneg_ae
+    (hh.mono fun _ hx ↦ div_nonneg (sq_nonneg _) hx) hm).symm
 
 /-- **The score form of the relative Fisher information.** For a differentiable `h`, the relative
 Fisher information is the second moment of the relative score `∇ log h` against `h μ`:
