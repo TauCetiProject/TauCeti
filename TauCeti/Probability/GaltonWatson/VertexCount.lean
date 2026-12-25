@@ -32,7 +32,8 @@ and when `ν {0} ≠ 0` all large `n ≡ 1 (mod d)` occur.
 * `MeasureTheory.Measure.natCast_mul_bgwLaw_vertexCount`: **Kemperman's formula**
   `n P(|T| = n) = P(ξ₁ + ⋯ + ξₙ = n - 1)` for `n ≥ 1` and independent `ξᵢ` of law `ν`;
   `MeasureTheory.Measure.natCast_mul_bgwLaw_vertexCount_eq_sum` writes the right side as a finite
-  sum.
+  sum, and `MeasureTheory.Measure.natCast_mul_measureReal_bgwLaw_vertexCount` is the formula for
+  real-valued probabilities.
 * `MeasureTheory.Measure.bgwLaw_vertexCount_of_forall_two_le`: `P(|T| = n) = ν {0} ν {1}ⁿ⁻¹` for
   `n ≥ 1` when `ν` charges no `k ≥ 2`.
 * `MeasureTheory.Measure.bgwLaw_geometricMeasure_vertexCount`: with geometric offspring of
@@ -136,6 +137,15 @@ theorem natCast_mul_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure 
   ext x
   simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
   omega
+
+/-- **Kemperman's formula**, for real-valued probabilities: for `n ≥ 1`, `n P(|T| = n)` is the
+probability that `n` independent offspring numbers add up to `n - 1`. -/
+theorem natCast_mul_measureReal_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure ν] {n : ℕ}
+    (hn : 1 ≤ n) :
+    n * (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = n} =
+      (ν.convolutionPower n).real {n - 1} := by
+  rw [measureReal_def, measureReal_def, ← natCast_mul_bgwLaw_vertexCount ν hn, ENNReal.toReal_mul,
+    ENNReal.toReal_natCast]
 
 /-- **Kemperman's formula**, as a finite sum: for `n ≥ 1`, `n` times the probability that the BGW
 tree has `n` vertices is the sum of `∏ i, ν {x i}` over the words `x` of `n` numbers adding up to

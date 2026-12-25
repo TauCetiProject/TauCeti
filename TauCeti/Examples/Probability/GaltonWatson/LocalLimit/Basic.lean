@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
-public import TauCeti.Probability.GaltonWatson.LocalLimit
+public import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 public import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Topology.UnitInterval.Half
@@ -22,6 +22,8 @@ Worked cases of `MeasureTheory.Measure.tendsto_bgwLaw_vertexCount`, which gives 
   `P(|T| = n) = catalan (n - 1) / 2^(2n - 1)`, this is the asymptotics of the Catalan numbers.
 * Offspring law `½ δ₀ + ½ δ₂`: the variance is `1`, the span is `2`, and the limit is `2 / √(2π)`.
   Without the factor `d` it would be half of that.
+* Offspring law `19/24 δ₀ + 1/8 δ₄ + 1/12 δ₆`: the span is `2`, but `P(|T| = 3) = 0`, so that the
+  asymptotics hold only for large `n`.
 * Offspring law `δ₁`: the tree is infinite and the limit is `0`.
 * Infinite variance: the limit is `0`.
 
@@ -35,7 +37,7 @@ public section
 
 open MeasureTheory Measure ProbabilityTheory Filter TauCeti TauCeti.Probability
 open unitInterval (half half_ne_zero)
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace TauCeti.Examples.GaltonWatsonLocalLimit
 
@@ -101,6 +103,52 @@ example :
       atTop (𝓝 (2 / √(2 * Real.pi))) := by
   have h := tendsto_bgwLaw_vertexCount binary offspringMean_binary
   simpa only [offspringSpan_binary, variance_binary, mul_one, Nat.cast_ofNat] using h
+
+/-! ### Small sizes -/
+
+/-- The law `19/24 δ₀ + 1/8 δ₄ + 1/12 δ₆`. -/
+noncomputable def zeroFourSix : Measure ℕ :=
+  (19 / 24 : ℝ≥0∞) • dirac 0 + (1 / 8 : ℝ≥0∞) • dirac 4 + (1 / 12 : ℝ≥0∞) • dirac 6
+
+theorem zeroFourSix_apply (s : Set ℕ) : zeroFourSix s =
+    19 / 24 * s.indicator 1 0 + 1 / 8 * s.indicator 1 4 + 1 / 12 * s.indicator 1 6 := by
+  simp [zeroFourSix]
+
+instance : IsProbabilityMeasure zeroFourSix where
+  measure_univ := by
+    rw [zeroFourSix_apply, ← ENNReal.toReal_eq_one_iff]
+    simp [ENNReal.toReal_add]
+    norm_num
+
+theorem zeroFourSix_singleton_ne_zero_iff {k : ℕ} :
+    zeroFourSix {k} ≠ 0 ↔ k = 0 ∨ k = 4 ∨ k = 6 := by
+  by_cases h0 : k = 0 <;> by_cases h4 : k = 4 <;> by_cases h6 : k = 6 <;>
+    simp_all [zeroFourSix_apply, eq_comm (b := k)]
+
+theorem offspringMean_zeroFourSix : zeroFourSix.offspringMean = 1 := by
+  rw [offspringMean_def, zeroFourSix, ← ENNReal.toReal_eq_one_iff]
+  simp [ENNReal.toReal_add, ENNReal.mul_eq_top]
+  norm_num
+
+theorem offspringSpan_zeroFourSix : zeroFourSix.offspringSpan = 2 := by
+  refine Nat.dvd_antisymm ?_ (dvd_offspringSpan_iff.2 fun k hk ↦ ?_)
+  · have h4 := offspringSpan_dvd (zeroFourSix_singleton_ne_zero_iff.2 (.inr (.inl rfl)))
+    have h6 := offspringSpan_dvd (zeroFourSix_singleton_ne_zero_iff.2 (.inr (.inr rfl)))
+    simpa using Nat.dvd_sub h6 h4
+  · rcases zeroFourSix_singleton_ne_zero_iff.1 hk with rfl | rfl | rfl <;> decide
+
+/-- The congruence `n ≡ 1 (mod d)` is not sufficient for small sizes: the critical law
+`19/24 δ₀ + 1/8 δ₄ + 1/12 δ₆` has span `2`, yet `P(|T| = 3) = 0`, since three elements of
+`{0, 4, 6}` never add up to `2`. -/
+example : bgwLaw zeroFourSix {T : LocallyFiniteTree | T.vertexCount = (3 : ℕ)} = 0 := by
+  by_contra h
+  obtain ⟨x, hx, hpos⟩ := (bgwLaw_vertexCount_ne_zero_iff _).1 h
+  simp only [zeroFourSix_singleton_ne_zero_iff] at hpos
+  rw [Fin.sum_univ_three] at hx
+  have := hpos 0
+  have := hpos 1
+  have := hpos 2
+  omega
 
 /-! ### Laws of zero real variance -/
 
