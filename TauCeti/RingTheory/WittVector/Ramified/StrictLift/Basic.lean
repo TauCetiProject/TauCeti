@@ -105,6 +105,12 @@ theorem apply_eq_zero_iff (hρ : IsStrictLift π ρ) {s : S} : ρ s = 0 ↔ alge
 theorem algebraMap_eq_zero (hρ : IsStrictLift π ρ) : algebraMap O A π = 0 := by
   rw [← ρ.commutes, hρ.apply_eq_zero_iff]
 
+/-- The element `π` vanishes in every algebra receiving an `O`-algebra map from an algebra which has
+a strict lift along `π`. -/
+theorem algebraMap_eq_zero_of_algHom (hρ : IsStrictLift π ρ) (ψ : A →ₐ[O] B) :
+    algebraMap O B π = 0 := by
+  rw [← ψ.commutes, hρ.algebraMap_eq_zero, map_zero]
+
 /-- Strictness of a lift is preserved by an isomorphism of the residue algebras. -/
 theorem algEquiv_comp (hρ : IsStrictLift π ρ) (e : A ≃ₐ[O] B) :
     IsStrictLift π ((e : A →ₐ[O] B).comp ρ) where
@@ -344,21 +350,24 @@ private theorem exists_comp_eq_of_ker_pow_eq_bot (hρ : IsStrictLift π ρ) {τ 
     (hτ : Function.Surjective τ) {n : ℕ} (hn : RingHom.ker (τ : R →+* B) ^ n = ⊥) (ψ : A →ₐ[O] B) :
     ∃ g : S →ₐ[O] R, τ.comp g = ψ.comp ρ := by
   have hle : Ideal.span {algebraMap O R π} ≤ RingHom.ker (τ : R →+* B) := by
-    simp [RingHom.mem_ker, ← ψ.commutes, hρ.algebraMap_eq_zero]
+    simp [RingHom.mem_ker, hρ.algebraMap_eq_zero_of_algHom ψ]
   have : IsAdicComplete (Ideal.span {algebraMap O R π}) R :=
     .of_pow_le_of_pow_le (I := ⊥) (k := n) (l := 1) ((Ideal.pow_right_mono hle n).trans hn.le)
       (by simp)
   have hmax : maximalIdeal O = Ideal.span {π} := Fact.out
+  have hle' : ∀ a ∈ Ideal.span {algebraMap O R π}, τ a = 0 := fun a ha ↦ by simpa using hle ha
+  have hmk (r : R) : Ideal.Quotient.liftₐ _ τ hle' (Ideal.Quotient.mk _ r) = τ r := by
+    rw [← Ideal.Quotient.mkₐ_eq_mk O, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
   -- `τ` factors through `R ⧸ π`, and `ψ` lifts to a map `φ : A → R ⧸ π` since `A` is perfect.
   have := hρ.perfectRing
   obtain ⟨φ, hφ, -⟩ := Algebra.FormallyEtale.existsUnique_lift_of_perfectRing
     (B := R ⧸ Ideal.span {algebraMap O R π})
     (by simpa [hmax, Ideal.span_singleton_le_iff_mem] using hρ.algebraMap_eq_zero)
     (by simp [hmax, RingHom.mem_ker, ← Ideal.Quotient.mk_algebraMap])
-    (Ideal.Quotient.liftₐ _ τ hle) (Ideal.Quotient.lift_surjective_of_surjective _ hle hτ)
-    ⟨n, Ideal.ker_liftₐ_pow_eq_bot hle (by simp [hn])⟩ ψ
-  exact ⟨hρ.lift φ, AlgHom.ext fun s ↦
-    (congr_arg (Ideal.Quotient.liftₐ _ τ hle) (hρ.mk_lift φ s)).trans (DFunLike.congr_fun hφ _)⟩
+    (Ideal.Quotient.liftₐ _ τ hle') (.of_comp (g := Ideal.Quotient.mk _) (by simpa [hmk] using! hτ))
+    ⟨n, Ideal.ker_liftₐ_pow_eq_bot hle' (by simp [hn])⟩ ψ
+  refine ⟨hρ.lift φ, AlgHom.ext fun s ↦ ?_⟩
+  rw [AlgHom.comp_apply, ← hmk, hρ.mk_lift, ← AlgHom.comp_apply, hφ, AlgHom.comp_apply]
 
 /-- **Functoriality of strict lifts.** Let `S` be a strict lift of `A`, and let `τ : R → B` be a
 surjective `O`-algebra map such that `R` is complete for the topology defined by `ker τ`. Every
@@ -369,16 +378,18 @@ strict lift over a ramified extension of `O`. -/
 theorem existsUnique_comp_eq (hρ : IsStrictLift π ρ) {τ : R →ₐ[O] B} (hτ : Function.Surjective τ)
     [IsAdicComplete (RingHom.ker (τ : R →+* B)) R] (ψ : A →ₐ[O] B) :
     ∃! g : S →ₐ[O] R, τ.comp g = ψ.comp ρ := by
-  have hπB : algebraMap O B π = 0 := by rw [← ψ.commutes, hρ.algebraMap_eq_zero, map_zero]
+  have hπB : algebraMap O B π = 0 := hρ.algebraMap_eq_zero_of_algHom ψ
   let J := RingHom.ker (τ : R →+* B)
   -- Lift `ψ ∘ ρ` along the maps `τ' n : R ⧸ J ^ (n + 1) → B`, whose kernels are nilpotent.
-  have hJ (n : ℕ) : J ^ (n + 1) ≤ J := Ideal.pow_le_self n.succ_ne_zero
+  have hJ (n : ℕ) : ∀ a ∈ J ^ (n + 1), τ a = 0 := fun a ha ↦ by
+    simpa [J] using Ideal.pow_le_self n.succ_ne_zero ha
   let τ' (n : ℕ) : R ⧸ J ^ (n + 1) →ₐ[O] B := Ideal.Quotient.liftₐ _ τ (hJ n)
-  have hτ' (n : ℕ) (r : R) : τ' n (Ideal.Quotient.mk _ r) = τ r := Ideal.Quotient.lift_mk ..
+  have hτ' (n : ℕ) (r : R) : τ' n (Ideal.Quotient.mk _ r) = τ r := by
+    rw [← Ideal.Quotient.mkₐ_eq_mk O, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
   have hnil (n : ℕ) : RingHom.ker (τ' n : R ⧸ J ^ (n + 1) →+* B) ^ (n + 1) = ⊥ :=
     Ideal.ker_liftₐ_pow_eq_bot (hJ n) le_rfl
   choose g hg using fun n ↦ hρ.exists_comp_eq_of_ker_pow_eq_bot
-    (Ideal.Quotient.lift_surjective_of_surjective _ (hJ n) hτ) (hnil n) ψ
+    (τ := τ' n) (.of_comp (g := Ideal.Quotient.mk _) (by simpa [hτ'] using! hτ)) (hnil n) ψ
   have hcompat {m n : ℕ} (h : m ≤ n) : (Ideal.Quotient.factorₐ O
       (Ideal.pow_le_pow_right (I := J) (Nat.succ_le_succ h))).comp (g n) = g m := by
     have : IsHausdorff (RingHom.ker (τ' m : R ⧸ J ^ (m + 1) →+* B)) (R ⧸ J ^ (m + 1)) :=

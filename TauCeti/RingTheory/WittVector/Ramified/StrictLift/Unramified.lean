@@ -21,8 +21,10 @@ an unramified extension of rings of integers of nonarchimedean local fields. The
 lift over `O` and over `O'` then agree
 (`TauCeti.IsStrictLift.restrictScalars_iff_of_natCard_eq_pow`): completeness, regularity and the
 kernel only involve `π`, and `a ↦ a ^ (q ^ f)` is bijective exactly when `a ↦ a ^ q` is. So the
-canonical map `W_π(A) → W_π(A)` between the ramified Witt vectors over `O` and over `O'` is an
-isomorphism, for every perfect `O'`-algebra `A` (`TauCeti.IsStrictLift.map_bijective`).
+canonical map between strict lifts over `O` and over `O'` of the same algebra is an isomorphism
+(`TauCeti.IsStrictLift.map_bijective`). If an `O'`-algebra `A` has a strict lift, this applies to
+the rings of ramified Witt vectors of `A` over `O` and over `O'`, which are then strict lifts
+(`TauCeti.IsStrictLift.isStrictLift_ghostComponent_zero`).
 
 Unramified extensions are themselves strict lifts: a strict lift `U` over `O` of a finite extension
 `k'` of the residue field of `O` is a local ring with maximal ideal `(π)` and residue field `k'`

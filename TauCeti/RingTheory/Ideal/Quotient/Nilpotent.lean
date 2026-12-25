@@ -82,12 +82,12 @@ theorem _root_.Ideal.map_mk_pow_le_nilradical (I : Ideal R) (n : ℕ) :
 /-- Let `I` be an ideal between `(ker τ) ^ n` and `ker τ`. The map `R ⧸ I → B` induced by `τ` has a
 nilpotent kernel, with `n`-th power zero. -/
 theorem _root_.Ideal.ker_liftₐ_pow_eq_bot {O B : Type*} [CommSemiring O] [Algebra O R] [Semiring B]
-    [Algebra O B] {τ : R →ₐ[O] B} {I : Ideal R} (h : I ≤ RingHom.ker (τ : R →+* B)) {n : ℕ}
+    [Algebra O B] {τ : R →ₐ[O] B} {I : Ideal R} (h : ∀ a ∈ I, τ a = 0) {n : ℕ}
     (hn : RingHom.ker (τ : R →+* B) ^ n ≤ I) :
     RingHom.ker (Ideal.Quotient.liftₐ I τ h : R ⧸ I →+* B) ^ n = ⊥ := by
   have : (Ideal.Quotient.liftₐ I τ h : R ⧸ I →+* B) = Ideal.Quotient.lift I (τ : R →+* B) h :=
     RingHom.ext fun _ ↦ Ideal.Quotient.liftₐ_apply ..
-  rw [this, Ideal.ker_quotient_lift _ h, ← Ideal.map_pow, Ideal.map_mk_eq_bot_of_le hn]
+  rw [this, Ideal.ker_quotient_lift (τ : R →+* B) h, ← Ideal.map_pow, Ideal.map_mk_eq_bot_of_le hn]
 
 end CommRing
 

@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.Etale.Field
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
 
@@ -25,9 +26,9 @@ with nilpotent kernel, together with specializations to separable field extensio
 localization and to squared-kernel thickenings `R ⧸ (ker θ)² →ₐ[A] B` (`AlgHom.kerSquareLift`).
 
 A perfect algebra `A` over a perfect ring of characteristic `p` is formally étale. If `J` is a
-square-zero ideal of `B`, the Frobenius of `B` kills `J`, so it factors through a map `B ⧸ J → B`;
-composing with the inverse Frobenius of `A` lifts every map `A → B ⧸ J`. In particular maps from a
-perfect algebra over a finite field lift uniquely along surjections with nilpotent kernel.
+square-zero ideal of `B`, the Frobenius of `B` kills `J`, so ring maps from perfect rings lift
+uniquely along `B → B ⧸ J` (`Ideal.bijective_mk_comp_ringHom`). In particular maps from a perfect
+algebra over a finite field lift uniquely along surjections with nilpotent kernel.
 
 ## Main results
 
@@ -91,29 +92,31 @@ theorem of_perfectRing (R A : Type*) (p : ℕ) [hp : Fact p.Prime] [CommRing R] 
       fun _ ↦ ⟨default, AlgHom.ext fun _ ↦ Subsingleton.elim _ _⟩⟩
   | inr _ =>
     have : CharP B p := TauCeti.charP_of_ringHom_of_prime (algebraMap R B) p
-    -- The Frobenius of `B` kills `J`, so it factors through `B ⧸ J`.
-    have hker (x : B) (hx : x ∈ J) : frobenius B p x = 0 := by
+    have hp0 : (p : B) = 0 := CharP.cast_eq_zero B p
+    -- The Frobenius of `B` kills `J`, so ring maps from perfect rings lift uniquely along
+    -- `B → B ⧸ J`.
+    have hker (x : B) (hx : x ∈ J) : x ^ p = 0 := by
       have h : x ^ 2 ∈ J ^ 2 := Ideal.pow_mem_pow hx 2
       rw [hJ, Ideal.mem_bot] at h
       exact pow_eq_zero_of_le hp.out.two_le h
-    let F : B ⧸ J →+* B := Ideal.Quotient.lift J (frobenius B p) hker
-    have hF (x : B) : F (Ideal.Quotient.mk J x) = x ^ p := Ideal.Quotient.lift_mk ..
-    refine ⟨fun f g hfg ↦ AlgHom.ext fun a ↦ ?_, fun ψ ↦ ?_⟩
-    · obtain ⟨b, rfl⟩ := (PerfectRing.bijective_frobenius (p := p)).surjective a
-      simpa [hF] using congrArg F (DFunLike.congr_fun hfg b)
-    · have : Nontrivial (B ⧸ J) := Ideal.Quotient.nontrivial_iff.2 <| by
-        rintro rfl
-        simp [Ideal.top_pow] at hJ
-      have : Nontrivial A := ψ.toRingHom.domain_nontrivial
-      have : CharP A p := TauCeti.charP_of_ringHom_of_prime (algebraMap R A) p
-      let g : A →+* B := F.comp ((ψ : A →+* B ⧸ J).comp (frobeniusEquiv A p).symm)
-      have hg (a : A) : g (a ^ p) = F (ψ a) := by simp [g, ← frobenius_def]
-      refine ⟨{ g with commutes' := fun r ↦ ?_ }, AlgHom.ext fun a ↦ ?_⟩
-      · obtain ⟨s, rfl⟩ := (PerfectRing.bijective_frobenius (p := p)).surjective r
-        simpa [hF, ← Ideal.Quotient.mk_algebraMap] using hg (algebraMap R A s)
-      · obtain ⟨b, rfl⟩ := (PerfectRing.bijective_frobenius (p := p)).surjective a
-        obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (ψ b)
-        simp [hg, ← hx, hF]
+    have : Nontrivial (B ⧸ J) := Ideal.Quotient.nontrivial_iff.2 <| by
+      rintro rfl
+      simp [Ideal.top_pow] at hJ
+    have hA (ψ : A →ₐ[R] B ⧸ J) : CharP A p :=
+      have : Nontrivial A := (ψ : A →+* B ⧸ J).domain_nontrivial
+      TauCeti.charP_of_ringHom_of_prime (algebraMap R A) p
+    refine ⟨fun f g hfg ↦ ?_, fun ψ ↦ ?_⟩
+    · have := hA ((Ideal.Quotient.mkₐ R J).comp f)
+      exact AlgHom.toRingHom_injective <| (Ideal.bijective_mk_comp_ringHom hp0 hker).1 <|
+        RingHom.ext fun a ↦ by simpa using DFunLike.congr_fun hfg a
+    · have := hA ψ
+      obtain ⟨g, hg⟩ := (Ideal.bijective_mk_comp_ringHom hp0 hker).2 (ψ : A →+* B ⧸ J)
+      -- The lift is `R`-linear, since `R` is perfect too.
+      have hR : g.comp (algebraMap R A) = algebraMap R B :=
+        (Ideal.bijective_mk_comp_ringHom hp0 hker).1 <| RingHom.ext fun r ↦ by
+          simpa using DFunLike.congr_fun hg (algebraMap R A r)
+      exact ⟨{ g with commutes' := DFunLike.congr_fun hR },
+        AlgHom.ext fun a ↦ by simpa using DFunLike.congr_fun hg a⟩
 
 open IsLocalRing TauCeti in
 /-- **Lifting maps out of a perfect algebra.** Let `O` be a local ring with finite residue field
@@ -150,6 +153,8 @@ theorem existsUnique_lift_of_perfectRing {O A B C : Type*} [CommRing O] [IsLocal
   have := of_perfectRing (ResidueField O) A p
   obtain ⟨φ, hφ, huniq⟩ := existsUnique_lift_of_surjective (π.extendScalarsOfSurjective hO) hπ hI
     (s.extendScalarsOfSurjective hO)
+  -- Extending and restricting scalars does not change the underlying functions, so the values below
+  -- agree by definition.
   exact ⟨φ.restrictScalars O, AlgHom.ext fun a ↦ DFunLike.congr_fun hφ a, fun ψ hψ ↦
     AlgHom.ext fun a ↦ DFunLike.congr_fun (huniq (ψ.extendScalarsOfSurjective hO)
       (AlgHom.ext fun b ↦ DFunLike.congr_fun hψ b)) a⟩
