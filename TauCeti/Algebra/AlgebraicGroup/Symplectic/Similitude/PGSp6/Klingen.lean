@@ -8,13 +8,12 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.PGSp6.Jordan
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Antidiagonal
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Data.Set.BoolIndicator
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Basic
 
 /-!
 # The parabolic `P₁` of `PGSp₆` and its Levi coordinate `GSp₄`
@@ -97,8 +96,8 @@ private theorem mul_JAntidiag_two_mul_transpose_apply {m : Type*} (g : Matrix m 
       (g a 0 * g b 3 - g a 3 * g b 0) + (g a 1 * g b 2 - g a 2 * g b 1) := by
   rw [mul_mul_apply, transpose_transpose, ← toBilin'_apply']
   refine (toBilin'_JAntidiag_apply (m := 2) (g a) (g b)).trans ?_
-  rw [Fin.sum_univ_two]
-  rfl
+  simp [Fin.sum_univ_two, Fin.rev]
+  ring
 
 /-- The columns `e₂, …, e₅` of a matrix with six columns. -/
 private abbrev midCols {m : Type*} (h : Matrix m (Fin 6) R) : Matrix m (Fin 4) R :=
@@ -113,8 +112,8 @@ private theorem mul_JAntidiag_three_mul_transpose_apply (h : Matrix (Fin 6) (Fin
   rw [mul_JAntidiag_two_mul_transpose_apply, mul_mul_apply, transpose_transpose,
     ← toBilin'_apply']
   refine (toBilin'_JAntidiag_apply (m := 3) (h a) (h b)).trans ?_
-  rw [Fin.sum_univ_three, add_assoc]
-  rfl
+  simp [Fin.sum_univ_three, Fin.rev]
+  ring
 
 /-- The form `e` restricts to `JAntidiag 2` on `⟨e₂, …, e₅⟩`. -/
 private theorem JAntidiag_three_castSucc_succ (a b : Fin 4) :
@@ -146,32 +145,21 @@ theorem mem_oppositeIsotropicLine_iff {v : Fin 6 → R} :
     v ∈ oppositeIsotropicLine R ↔ ∀ i, i ≠ 5 → v i = 0 := by
   simp [oppositeIsotropicLine, Submodule.mem_pi]
 
-/-- An invertible matrix stabilizes the line spanned by the basis vector `e_a` exactly when its
-`a`-th column vanishes off the diagonal. -/
-private theorem mem_stabilizer_pi_ne_iff {g : GL (Fin 6) R} {a : Fin 6} :
-    g ∈ MulAction.stabilizer (GL (Fin 6) R)
-        (Submodule.pi {i | i ≠ a} fun _ ↦ (⊥ : Submodule R R)) ↔
-      ∀ i, i ≠ a → (g : Matrix (Fin 6) (Fin 6) R) i a = 0 := by
-  rw [← parahoricSubgroup_eq_stabilizer_pi (I := ⊥), mem_parahoricSubgroup]
-  refine ⟨fun h i hi ↦ ?_, fun h i j hij ↦ ?_⟩
-  · exact Ideal.mem_bot.mp (h i a (decide_notMem_lt_decide_notMem_iff.mpr ⟨hi, fun ha ↦ ha rfl⟩))
-  · obtain ⟨hi, hj⟩ := decide_notMem_lt_decide_notMem_iff.mp hij
-    obtain rfl : j = a := not_not.mp hj
-    exact Ideal.mem_bot.mpr (h i hi)
-
 /-- An invertible matrix stabilizes the standard isotropic line exactly when its first column
 vanishes off the diagonal. -/
 theorem mem_stabilizer_standardIsotropicLine_iff {g : GL (Fin 6) R} :
     g ∈ MulAction.stabilizer (GL (Fin 6) R) (standardIsotropicLine R) ↔
-      ∀ i, i ≠ 0 → (g : Matrix (Fin 6) (Fin 6) R) i 0 = 0 :=
-  mem_stabilizer_pi_ne_iff
+      ∀ i, i ≠ 0 → (g : Matrix (Fin 6) (Fin 6) R) i 0 = 0 := by
+  rw [standardIsotropicLine]
+  simpa using GeneralLinearGroup.mem_stabilizer_pi_iff (g := g) (s := {i | i ≠ 0}) (I := ⊥)
 
 /-- An invertible matrix stabilizes the opposite isotropic line exactly when its last column
 vanishes off the diagonal. -/
 theorem mem_stabilizer_oppositeIsotropicLine_iff {g : GL (Fin 6) R} :
     g ∈ MulAction.stabilizer (GL (Fin 6) R) (oppositeIsotropicLine R) ↔
-      ∀ i, i ≠ 5 → (g : Matrix (Fin 6) (Fin 6) R) i 5 = 0 :=
-  mem_stabilizer_pi_ne_iff
+      ∀ i, i ≠ 5 → (g : Matrix (Fin 6) (Fin 6) R) i 5 = 0 := by
+  rw [oppositeIsotropicLine]
+  simpa using GeneralLinearGroup.mem_stabilizer_pi_iff (g := g) (s := {i | i ≠ 5}) (I := ⊥)
 
 variable (R) in
 /-- **The Klingen parabolic** `P₁` of the similitude group `GSp₆` of `e`: the similitudes
@@ -230,44 +218,15 @@ theorem coe_klingenCharacter (p : klingenParabolic R) :
 
 /-! ### Rows of the elements of `P₁` and `M₁` -/
 
-/-- **Similitudes of `e` preserve orthogonality**, transported along `TauCeti.antidiagEquiv` from
-`TauCeti.GSp.apply_swap_eq_zero_of_forall_apply_eq_zero`: if `h` maps `e_a` to a multiple of `e_b`,
-then the row of `h` with index `b.swap` vanishes outside the column `a.swap`. -/
-private theorem apply_antidiagEquiv_swap_eq_zero {p : GL (Fin 6) R × Rˣ}
-    (hp : p ∈ ConstantFormSimilitude.pointsSubgroup R 6 (JAntidiag 3 R) R) {a b : Fin 3 ⊕ Fin 3}
-    (hM : ∀ k, k ≠ b →
-      (p.1 : Matrix (Fin 6) (Fin 6) R) (antidiagEquiv 3 k) (antidiagEquiv 3 a) = 0)
-    {e : Fin 3 ⊕ Fin 3} (he : e ≠ a.swap) :
-    (p.1 : Matrix (Fin 6) (Fin 6) R) (antidiagEquiv 3 b.swap) (antidiagEquiv 3 e) = 0 := by
-  set E := antidiagEquiv 3
-  set h := (p.1 : Matrix (Fin 6) (Fin 6) R)
-  -- in Mathlib's coordinates, `e` becomes `-Matrix.J` and `h` a similitude of `Matrix.J`
-  have hJ : h.submatrix E E * J (Fin 3) R * (h.submatrix E E)ᵀ = (p.2 : R) • J (Fin 3) R := by
-    have key : h.submatrix E E * -J (Fin 3) R * (h.submatrix E E)ᵀ =
-        (h * JAntidiag 3 R * hᵀ).submatrix E E := by
-      rw [← JAntidiag_submatrix_antidiagEquiv, transpose_submatrix, submatrix_mul_equiv,
-        submatrix_mul_equiv]
-    have hs : ((p.2 : R) • JAntidiag 3 R).submatrix E E =
-        (p.2 : R) • (JAntidiag 3 R).submatrix E E :=
-      (rfl)
-    rwa [mem_pointsSubgroup_JAntidiag_three_iff.mp hp, hs, JAntidiag_submatrix_antidiagEquiv,
-      Matrix.mul_neg, Matrix.neg_mul, smul_neg, neg_inj] at key
-  simpa using GSp.apply_swap_eq_zero_of_forall_apply_eq_zero (M := GSp.ofMatrix _ p.2 hJ)
-    (b := b) (by simpa using hM) he
-
 /-- **The Klingen parabolic stabilizes the hyperplane `⟨e₁, …, e₅⟩`**, the orthogonal of `⟨e₁⟩`
 for `e`: the last row of an element of `P₁` vanishes off the diagonal. -/
 theorem apply_five_eq_zero_of_mem_klingenParabolic {p : GL (Fin 6) R × Rˣ}
     (hp : p ∈ klingenParabolic R) {j : Fin 6} (hj : j ≠ 5) :
     (p.1 : Matrix (Fin 6) (Fin 6) R) 5 j = 0 := by
   obtain ⟨hsim, hcol⟩ := mem_klingenParabolic_iff.mp hp
-  -- `e₁` and `e₆` are the basis vectors `inl 0` and `inr 0` of Mathlib's coordinates
-  have h0 : antidiagEquiv 3 (.inl 0) = 0 := by rw [antidiagEquiv_inl]; rfl
-  have h5 : antidiagEquiv 3 (.inr 0) = 5 := by rw [antidiagEquiv_inr]; rfl
-  have H := apply_antidiagEquiv_swap_eq_zero hsim (a := .inl 0) (b := .inl 0)
-    (fun k hk ↦ h0 ▸ hcol _ (h0 ▸ (antidiagEquiv 3).injective.ne hk))
-    (e := (antidiagEquiv 3).symm j) (by rwa [Ne, Equiv.symm_apply_eq, Sum.swap_inl, h5])
-  rwa [Sum.swap_inl, h5, Equiv.apply_symm_apply] at H
+  -- the row index `5` is `Fin.rev 0`
+  exact ConstantFormSimilitude.apply_rev_eq_zero_of_forall_apply_eq_zero (m := 3) hsim
+    (a := 0) (b := 0) hcol hj
 
 /-- **An element of `P₁` acts on `e₆` modulo `⟨e₁, …, e₅⟩` by `r / t`**: if `(h, r)` acts on `e₁`
 by `t`, then `t h₆₆ = r`. -/
@@ -286,13 +245,9 @@ theorem apply_zero_eq_zero_of_mem_klingenLevi {p : GL (Fin 6) R × Rˣ}
     (hp : p ∈ klingenLevi R) {j : Fin 6} (hj : j ≠ 0) :
     (p.1 : Matrix (Fin 6) (Fin 6) R) 0 j = 0 := by
   obtain ⟨hsim, -, hcol⟩ := mem_klingenLevi_iff.mp hp
-  -- `e₁` and `e₆` are the basis vectors `inl 0` and `inr 0` of Mathlib's coordinates
-  have h0 : antidiagEquiv 3 (.inl 0) = 0 := by rw [antidiagEquiv_inl]; rfl
-  have h5 : antidiagEquiv 3 (.inr 0) = 5 := by rw [antidiagEquiv_inr]; rfl
-  have H := apply_antidiagEquiv_swap_eq_zero hsim (a := .inr 0) (b := .inr 0)
-    (fun k hk ↦ h5 ▸ hcol _ (h5 ▸ (antidiagEquiv 3).injective.ne hk))
-    (e := (antidiagEquiv 3).symm j) (by rwa [Ne, Equiv.symm_apply_eq, Sum.swap_inr, h0])
-  rwa [Sum.swap_inr, h0, Equiv.apply_symm_apply] at H
+  -- the row index `0` is `Fin.rev 5`
+  exact ConstantFormSimilitude.apply_rev_eq_zero_of_forall_apply_eq_zero (m := 3) hsim
+    (a := 5) (b := 5) hcol hj
 
 /-! ### The Levi coordinate -/
 
@@ -422,16 +377,24 @@ private def leviIndexEquiv : Fin 2 ⊕ Fin 4 ≃ Fin 6 where
   left_inv := by decide
   right_inv := by decide
 
-/-- The reindexing `leviIndexEquiv` sends `e₁, …, e₆` to `inl 0, inr 0, …, inr 3, inl 1`. -/
-private theorem leviIndexEquiv_symm_apply :
-    leviIndexEquiv.symm 0 = .inl 0 ∧ leviIndexEquiv.symm 1 = .inr 0 ∧
-      leviIndexEquiv.symm 2 = .inr 1 ∧ leviIndexEquiv.symm 3 = .inr 2 ∧
-      leviIndexEquiv.symm 4 = .inr 3 ∧ leviIndexEquiv.symm 5 = .inl 1 :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+private theorem leviIndexEquiv_symm_zero : leviIndexEquiv.symm 0 = .inl 0 :=
+  leviIndexEquiv.symm_apply_eq.mpr (rfl)
+
+private theorem leviIndexEquiv_symm_five : leviIndexEquiv.symm 5 = .inl 1 :=
+  leviIndexEquiv.symm_apply_eq.mpr (rfl)
 
 private theorem leviIndexEquiv_symm_castSucc_succ (k : Fin 4) :
     leviIndexEquiv.symm k.castSucc.succ = .inr k :=
   leviIndexEquiv.symm_apply_eq.mpr (rfl)
+
+/-- The form `e` is the orthogonal sum of the hyperbolic plane `JAntidiag 1` on `⟨e₁, e₆⟩` and the
+form `JAntidiag 2` on `⟨e₂, …, e₅⟩`. -/
+private theorem JAntidiag_three_eq_fromBlocks :
+    JAntidiag 3 R = (fromBlocks (JAntidiag 1 R) 0 0 (JAntidiag 2 R)).submatrix
+      leviIndexEquiv.symm leviIndexEquiv.symm := by
+  rw [← jordanDiagonal_one_one_one, jordanDiagonal_def, JAntidiag_one, JAntidiag_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [leviIndexEquiv]
 
 /-- A section of the Levi coordinate: the similitude `(g, μ)` of `JAntidiag 2` goes to the block
 diagonal similitude `(diag(μ, g, 1), μ)` of `e`. -/
@@ -439,11 +402,36 @@ private def leviSection (q : GL (Fin 4) R × Rˣ) : GL (Fin 6) R × Rˣ :=
   (leviIndexEquiv.reindexGL R
     (fromBlocksGL (Matrix.GeneralLinearGroup.diagonal ![q.2, 1], q.1)), q.2)
 
-private theorem leviSection_apply (q : GL (Fin 4) R × Rˣ) (i j : Fin 6) :
-    ((leviSection q).1 : Matrix (Fin 6) (Fin 6) R) i j =
-      fromBlocks (diagonal fun k ↦ ((![q.2, 1] : Fin 2 → Rˣ) k : R)) 0 0
-        (q.1 : Matrix (Fin 4) (Fin 4) R) (leviIndexEquiv.symm i) (leviIndexEquiv.symm j) := by
-  simp [leviSection, coe_fromBlocksGL]
+private theorem coe_leviSection_fst (q : GL (Fin 4) R × Rˣ) :
+    ((leviSection q).1 : Matrix (Fin 6) (Fin 6) R) =
+      (fromBlocks (diagonal ![(q.2 : R), 1]) 0 0 (q.1 : Matrix (Fin 4) (Fin 4) R)).submatrix
+        leviIndexEquiv.symm leviIndexEquiv.symm := by
+  have hd : (fun k ↦ ((![q.2, 1] : Fin 2 → Rˣ) k : R)) = ![(q.2 : R), 1] := by
+    ext k
+    fin_cases k <;> simp
+  simp [leviSection, coe_fromBlocksGL, hd]
+
+private theorem leviSection_zero_zero (q : GL (Fin 4) R × Rˣ) :
+    ((leviSection q).1 : Matrix (Fin 6) (Fin 6) R) 0 0 = q.2 := by
+  simp [coe_leviSection_fst, leviIndexEquiv_symm_zero]
+
+private theorem leviSection_castSucc_succ (q : GL (Fin 4) R × Rˣ) (a b : Fin 4) :
+    ((leviSection q).1 : Matrix (Fin 6) (Fin 6) R) a.castSucc.succ b.castSucc.succ =
+      (q.1 : Matrix (Fin 4) (Fin 4) R) a b := by
+  rw [coe_leviSection_fst, submatrix_apply, leviIndexEquiv_symm_castSucc_succ,
+    leviIndexEquiv_symm_castSucc_succ, fromBlocks_apply₂₂]
+
+/-- The columns of `leviSection q` through `e₁` and `e₆` vanish off the diagonal. -/
+private theorem leviSection_apply_eq_zero (q : GL (Fin 4) R × Rˣ) {k : Fin 2} {i j : Fin 6}
+    (hj : leviIndexEquiv.symm j = .inl k) (hi : i ≠ j) :
+    ((leviSection q).1 : Matrix (Fin 6) (Fin 6) R) i j = 0 := by
+  have hij := leviIndexEquiv.symm.injective.ne hi
+  rw [coe_leviSection_fst, submatrix_apply]
+  rw [hj] at hij ⊢
+  generalize leviIndexEquiv.symm i = x at hij ⊢
+  rcases x with l | l
+  · rw [fromBlocks_apply₁₁, diagonal_apply_ne _ (ne_of_apply_ne Sum.inl hij)]
+  · rw [fromBlocks_apply₂₁, Matrix.zero_apply]
 
 private theorem leviSection_snd (q : GL (Fin 4) R × Rˣ) : (leviSection q).2 = q.2 :=
   (rfl)
@@ -455,41 +443,19 @@ private theorem leviSection_mem (q : ConstantFormSimilitude.pointsSubgroup R 4 (
     have H := q.property
     rw [ConstantFormSimilitude.mem_pointsSubgroup_iff] at H
     simpa using H
-  obtain ⟨e0, e1, e2, e3, e4, e5⟩ := leviIndexEquiv_symm_apply
-  refine mem_klingenLevi_iff.mpr ⟨?_, fun i hi ↦ ?_, fun i hi ↦ ?_⟩
-  · rw [mem_pointsSubgroup_JAntidiag_three_iff]
-    ext a b
-    rw [mul_JAntidiag_three_mul_transpose_apply, mul_JAntidiag_two_mul_transpose_apply,
-      Matrix.smul_apply, smul_eq_mul, leviSection_snd]
-    rcases fin_six_cases a with rfl | ⟨a, rfl⟩ | rfl <;>
-      rcases fin_six_cases b with rfl | ⟨b, rfl⟩ | rfl
-    · simp [leviSection_apply, e0, e1, e2, e3, e4, e5, ← jordanDiagonal_one_one_one]
-    · fin_cases b <;> simp [leviSection_apply, e0, e1, e2, e3, e4, e5, ← jordanDiagonal_one_one_one,
-        jordanDiagonal_def]
-    · simp [leviSection_apply, e0, e1, e2, e3, e4, e5, ← jordanDiagonal_one_one_one,
-        jordanDiagonal_def]
-    · fin_cases a <;> simp [leviSection_apply, e0, e1, e2, e3, e4, e5, ← jordanDiagonal_one_one_one,
-        jordanDiagonal_def]
-    · -- on `⟨e₂, …, e₅⟩` this is the similitude condition on `g`
-      have Hab := congrFun (congrFun H a) b
-      rw [mul_JAntidiag_two_mul_transpose_apply, Matrix.smul_apply, smul_eq_mul] at Hab
-      rw [JAntidiag_three_castSucc_succ, ← Hab]
-      simp [leviSection_apply, leviIndexEquiv_symm_castSucc_succ, e0, e1, e2, e3, e4, e5]
-    · fin_cases a <;> simp [leviSection_apply, e0, e1, e2, e3, e4, e5, ← jordanDiagonal_one_one_one,
-        jordanDiagonal_def]
-    · simp [leviSection_apply, e0, e1, e2, e3, e4, e5, ← jordanDiagonal_one_one_one,
-        jordanDiagonal_def]
-    · fin_cases b <;> simp [leviSection_apply, e0, e1, e2, e3, e4, e5, ← jordanDiagonal_one_one_one,
-        jordanDiagonal_def]
-    · simp [leviSection_apply, e0, e1, e2, e3, e4, e5, ← jordanDiagonal_one_one_one]
-  · rcases fin_six_cases i with rfl | ⟨k, rfl⟩ | rfl
-    · exact absurd rfl hi
-    · simp [leviSection_apply, e0, leviIndexEquiv_symm_castSucc_succ]
-    · simp [leviSection_apply, e0, e5]
-  · rcases fin_six_cases i with rfl | ⟨k, rfl⟩ | rfl
-    · simp [leviSection_apply, e0, e5]
-    · simp [leviSection_apply, e5, leviIndexEquiv_symm_castSucc_succ]
-    · exact absurd rfl hi
+  -- on the hyperbolic plane `⟨e₁, e₆⟩`, `diag(μ, 1)` is a similitude with multiplier `μ`
+  have H1 : diagonal ![(q.val.2 : R), 1] * JAntidiag 1 R * (diagonal ![(q.val.2 : R), 1])ᵀ =
+      (q.val.2 : R) • JAntidiag 1 R :=
+    diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff.mpr (fun i ↦ by fin_cases i; exact mul_one _)
+  refine mem_klingenLevi_iff.mpr ⟨?_,
+    fun i ↦ leviSection_apply_eq_zero _ leviIndexEquiv_symm_zero,
+    fun i ↦ leviSection_apply_eq_zero _ leviIndexEquiv_symm_five⟩
+  rw [mem_pointsSubgroup_JAntidiag_three_iff, leviSection_snd, coe_leviSection_fst,
+    JAntidiag_three_eq_fromBlocks, transpose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
+    fromBlocks_transpose, fromBlocks_multiply, fromBlocks_multiply]
+  simp only [Matrix.mul_zero, Matrix.zero_mul, transpose_zero, add_zero, zero_add, H1, H]
+  refine Eq.trans ?_ (congrFun₂ (submatrix_smul (q.val.2 : R) _) _ _)
+  rw [fromBlocks_smul, smul_zero, smul_zero]
 
 variable (R) in
 /-- **The Levi coordinate** `M₁ → GSp₄`: the restriction of `TauCeti.PGSp6.klingenCoord` to the
@@ -509,15 +475,12 @@ theorem klingenLeviCoord_apply (p : klingenLevi R) :
 `x₁₂, x₁₃, x₁₄, x₁₅` of an element of the Klingen Levi subgroup. -/
 theorem klingenLeviCoord_surjective : Function.Surjective (klingenLeviCoord R) := by
   intro q
-  obtain ⟨e0, -⟩ := leviIndexEquiv_symm_apply
-  have ht : (leviSection q.val).1 0 0 = (q.val.2 : R) := by
-    simp [leviSection_apply, e0]
+  have ht := leviSection_zero_zero q.val
   refine ⟨⟨leviSection q.val, leviSection_mem q⟩, Subtype.ext (Prod.ext (Units.ext ?_) ?_)⟩
   · ext a b
     simp only [klingenLeviCoord_apply, coe_klingenCoord_fst, Subgroup.coe_inclusion, ht,
       leviSection_snd, Matrix.smul_apply, submatrix_apply, smul_eq_mul]
-    rw [leviSection_apply, leviIndexEquiv_symm_castSucc_succ, leviIndexEquiv_symm_castSucc_succ,
-      fromBlocks_apply₂₂, Units.inv_mul, one_mul]
+    rw [leviSection_castSucc_succ, Units.inv_mul, one_mul]
   · refine Units.ext ?_
     simp only [klingenLeviCoord_apply, klingenCoord_snd, Units.val_mul, Units.val_pow_eq_pow_val,
       coe_klingenCharacter, Subgroup.coe_inclusion, ht, leviSection_snd]
