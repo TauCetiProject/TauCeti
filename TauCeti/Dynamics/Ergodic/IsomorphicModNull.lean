@@ -41,6 +41,8 @@ isomorphic mod 0 in the sense of `IsIsomorphicModNull`.
   relation.
 * `TauCeti.IsomorphismModNull.ofMeasurableEquiv`: a measure-preserving conjugacy `X ≃ᵐ Y` is an
   isomorphism mod 0.
+* `TauCeti.IsIsomorphicModNull.of_ae_eq`: a quasi-measure-preserving map and a map almost everywhere
+  equal to it give isomorphic systems.
 * `TauCeti.IsomorphismModNull.toMeasurableEquiv`: the measurable equivalence `X₀ ≃ᵐ Y₀` of the
   conull invariant sets, which preserves the restricted measures
   (`IsomorphismModNull.measurePreserving_toMeasurableEquiv`) and conjugates the restricted systems
@@ -503,6 +505,13 @@ mod 0. -/
 theorem of_measurableEquiv (e : X ≃ᵐ Y) (he : MeasurePreserving e μ ν) (h : Semiconj e T S) :
     IsIsomorphicModNull T μ S ν :=
   (IsomorphismModNull.ofMeasurableEquiv e he h).isIsomorphicModNull
+
+/-- A quasi-measure-preserving map `T` and a map almost everywhere equal to it give systems that are
+isomorphic mod 0. -/
+theorem of_ae_eq {T' : X → X} (hT : QuasiMeasurePreserving T μ μ) (h : T =ᵐ[μ] T') :
+    IsIsomorphicModNull T μ T' μ :=
+  (isIsomorphicModNull_iff_exists_ae hT).2 ⟨.refl μ, by
+    simpa only [Mod0MeasureIso.refl_toFun, id_comp, comp_id] using h⟩
 
 /-- Pre-ergodicity is invariant under isomorphism mod 0. -/
 theorem preErgodic_iff (h : IsIsomorphicModNull T μ S ν) : PreErgodic T μ ↔ PreErgodic S ν :=
