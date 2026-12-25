@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.GroupTheory.IsPerfect
+public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.GroupAction.AlgHom
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.FieldTheory.Galois.Basic
@@ -90,6 +91,11 @@ restriction, and conjugation transport properties.
 * `AlgEquiv.mem_range_restrictScalarsHom_iff_restrictNormal_eq_one` and
   `AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom`: the restriction kernel is
   the image of restriction of scalars.
+* `AlgEquiv.restrictScalarsHom_algAutCongr`: for a normal intermediate field, conjugation by an
+  automorphism `c` of the top field restricts to conjugation by `c`.
+* `AlgEquiv.isOpen_range_restrictScalarsHom`, `AlgEquiv.isOpenEmbedding_restrictScalarsHom`: in a
+  tower `K ⊆ L ⊆ M` with `L/K` finite, the image of `Gal(M/L)` in `Gal(M/K)` is open and
+  restriction of scalars is an open embedding.
 * `AlgEquiv.index_range_restrictScalarsHom`: in a tower `K ⊆ L ⊆ M` with `M/K` normal and `L/K`
   separable, `Subgroup.index` of the image of `Gal(M/L)` in `Gal(M/K)` equals `Module.finrank K L`
   (both return `0` when `L/K` is infinite).
@@ -115,6 +121,12 @@ restriction, and conjugation transport properties.
   extension of `K`.
 * `IntermediateField.subsingleton_algEquiv_of_eq_bot`: an intermediate field equal to the base
   field has only the trivial automorphism.
+
+`AlgEquiv.isOpenEmbedding_restrictScalarsHom` is adapted from `New.Selmer.isOpenEmbedding_toGalPlus`
+in `src/New/Congruences/FirstOrder/KummerMaps.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), where the tower is that of a CM field over its
+maximal real subfield inside the algebraic closure of `ℚ`.
 -/
 
 public section
@@ -599,6 +611,20 @@ theorem AlgEquiv.index_range_restrictScalarsHom [Normal K M] [Algebra.IsSeparabl
       Module.finrank K L := by
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.index_embeddingSubgroup]
 
+/-- In a tower `K ⊆ L ⊆ M` with `L/K` finite, the image of `Gal(M/L)` in `Gal(M/K)` is open. -/
+theorem AlgEquiv.isOpen_range_restrictScalarsHom [FiniteDimensional K L] :
+    IsOpen ((AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range : Set Gal(M/K)) := by
+  rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup,
+    ← TauCeti.stabilizer_toAlgHom_eq_embeddingSubgroup]
+  exact AlgHom.stabilizer_isOpen _
+
+/-- In a tower `K ⊆ L ⊆ M` with `L/K` finite, restriction of scalars is an open embedding of
+`Gal(M/L)` in `Gal(M/K)`; `M` may be transcendental over `L`. -/
+theorem AlgEquiv.isOpenEmbedding_restrictScalarsHom [FiniteDimensional K L] :
+    Topology.IsOpenEmbedding (AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)) :=
+  ⟨isEmbedding_restrictScalarsHom K L M, by
+    simpa [← MonoidHom.coe_range] using isOpen_range_restrictScalarsHom K L M⟩
+
 variable [Normal K L]
 
 /-- **`σ` restricts to the identity on `L` exactly when it fixes `L` pointwise.** Mathlib's
@@ -631,6 +657,17 @@ theorem AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom :
       (AlgEquiv.restrictNormalHom (F := K) (K₁ := M) L).ker := by
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.embeddingSubgroup_def,
     AlgEquiv.ker_restrictNormalHom]
+
+variable {K L M} in
+/-- **Conjugation on `Gal(M/L)` restricts to conjugation in `Gal(M/K)`**, for `L/K` normal: the
+conjugate of `τ` by `c ∈ Gal(M/K)`, that is `RingEquiv.algAutCongr` along `c` and its restriction to
+`L`, restricts to `c τ c⁻¹`. -/
+theorem AlgEquiv.restrictScalarsHom_algAutCongr (c : Gal(M/K)) (τ : Gal(M/L)) :
+    restrictScalarsHom K ((c.restrictNormal L).toRingEquiv.algAutCongr c.toRingEquiv
+        (fun x ↦ (c.restrictNormal_commutes L x).symm) τ) =
+      c * restrictScalarsHom K τ * c⁻¹ := by
+  ext x
+  simp [RingEquiv.algAutCongr_apply]
 
 /-- Multiplying by an automorphism of `M/L` does not change the restriction to `L`. -/
 @[simp]

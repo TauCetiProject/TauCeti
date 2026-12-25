@@ -10,7 +10,7 @@ public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
-public import TauCeti.Combinatorics.Tree.Plane.Address
+public import TauCeti.Combinatorics.Tree.Plane.DepthFirstWalk
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
@@ -45,6 +45,7 @@ labelled trees satisfying this positivity condition (`TauCeti.wellLabelledTreeEq
   well-labellings of a plane tree.
 * `TauCeti.LabelledTree n`, `TauCeti.WellLabelledTree n`: labelled and well-labelled trees with
   `n` edges.
+* `TauCeti.PlaneTree.contourLabel t ℓ`: the labels read along the depth-first walk around `t`.
 * `TauCeti.PlaneTree.sumIncrements t δ`: the label function whose increments are `δ`.
 * `TauCeti.PlaneTree.labellingEquivIncrements t`: labellings of `t` as increments in `{-1, 0, 1}`
   on its nonroot vertices.
@@ -55,6 +56,10 @@ labelled trees satisfying this positivity condition (`TauCeti.wellLabelledTreeEq
 
 * `TauCeti.PlaneTree.exists_labelling_equiv_increments`: labellings of a fixed tree correspond to
   increments in `{-1, 0, 1}` on its nonroot vertices.
+* `TauCeti.PlaneTree.isLabelling_iff_contourLabel`: labellings in terms of the labels read along the
+  depth-first walk, which change by at most `1` at each step.
+* `TauCeti.PlaneTree.IsLabelling.forall_contourLabel_eq_iff`: a labelling is determined by these
+  labels.
 * `TauCeti.PlaneTree.natCard_labelling`, `TauCeti.natCard_labelledTree`: the counts of labellings
   of a tree and of labelled trees with `n` edges.
 * `TauCeti.PlaneTree.isWellLabelling_ite_mem_vertices`: the constant label `1` on the vertices is a
@@ -63,7 +68,8 @@ labelled trees satisfying this positivity condition (`TauCeti.wellLabelledTreeEq
 ## References
 
 * J.-F. Le Gall and G. Miermont, *Scaling limits of random trees and planar maps*, Clay Math.
-  Proc. 15 (2012), proof of Corollary 5.6, p. 34.
+  Proc. 15 (2012), §5.4.2, p. 31, for the labels read along the contour, and proof of
+  Corollary 5.6, p. 34.
 * P. Chassaing and G. Schaeffer, *Random planar lattices and integrated superBrownian excursion*,
   Probab. Theory Related Fields 128 (2004), §3.1, p. 7.
 -/
@@ -127,6 +133,67 @@ theorem abs_sub_dropLast_le_one (h : t.IsLabelling ℓ) {u : List ℕ} (hu : u �
   abs_sub_dropLast_le_one_of_edge h.2.1 hu
 
 end IsLabelling
+
+/-! ### Labels along the depth-first walk -/
+
+/-- The label read by the depth-first walk around a plane tree `t` at the step `i`: the label of the
+address `t.contourAddr i`. After the end of the walk it is the label of the root. -/
+def contourLabel (t : PlaneTree α) (ℓ : List ℕ → ℤ) (i : ℕ) : ℤ := ℓ (t.contourAddr i)
+
+/-- The label read at the step `i` is the label of the address visited at the step `i`. -/
+theorem contourLabel_def (t : PlaneTree α) (ℓ : List ℕ → ℤ) (i : ℕ) :
+    t.contourLabel ℓ i = ℓ (t.contourAddr i) := (rfl)
+
+/-- The first label read by the walk is that of the root. -/
+@[simp]
+theorem contourLabel_zero (t : PlaneTree α) (ℓ : List ℕ → ℤ) : t.contourLabel ℓ 0 = ℓ [] := by
+  rw [contourLabel_def, contourAddr_zero]
+
+/-- After the end of the walk, the label read is that of the root. -/
+theorem contourLabel_eq_apply_nil_of_le (t : PlaneTree α) (ℓ : List ℕ → ℤ) {i : ℕ}
+    (hi : 2 * (t.size - 1) ≤ i) : t.contourLabel ℓ i = ℓ [] := by
+  rw [contourLabel_def, t.contourAddr_eq_nil_of_le hi]
+
+/-- Consecutive labels read by the walk around a labelled tree differ by at most `1`. This also
+holds after the end of the walk, where all labels are that of the root. -/
+theorem IsLabelling.abs_contourLabel_add_one_sub_le_one {t : PlaneTree α} {ℓ : List ℕ → ℤ}
+    (h : t.IsLabelling ℓ) (i : ℕ) : |t.contourLabel ℓ (i + 1) - t.contourLabel ℓ i| ≤ 1 := by
+  by_cases hi : i < 2 * (t.size - 1)
+  · rw [contourLabel_def, contourLabel_def]
+    obtain ⟨j, hj⟩ | ⟨j, hj⟩ := t.contourAddr_add_one hi
+    · rw [hj]
+      exact h.abs_sub_le_one (hj ▸ contourAddr_mem_vertices t (i + 1))
+    · rw [hj, abs_sub_comm]
+      exact h.abs_sub_le_one (hj ▸ contourAddr_mem_vertices t i)
+  · simp [t.contourLabel_eq_apply_nil_of_le ℓ (i := i) (by omega),
+      t.contourLabel_eq_apply_nil_of_le ℓ (i := i + 1) (by omega)]
+
+/-- **Labellings read along the depth-first walk.** A label function is a labelling iff the root has
+label `0`, the label read by the walk changes by at most `1` at each step, and the function vanishes
+off the vertices. -/
+theorem isLabelling_iff_contourLabel {t : PlaneTree α} {ℓ : List ℕ → ℤ} :
+    t.IsLabelling ℓ ↔ ℓ [] = 0 ∧
+      (∀ i < 2 * (t.size - 1), |t.contourLabel ℓ (i + 1) - t.contourLabel ℓ i| ≤ 1) ∧
+        ∀ u ∉ t.vertices, ℓ u = 0 := by
+  refine ⟨fun h ↦ ⟨h.apply_nil, fun i _ ↦ h.abs_contourLabel_add_one_sub_le_one i,
+    fun _ ↦ h.apply_eq_zero_of_notMem⟩, fun ⟨h₀, h, hoff⟩ ↦ ⟨h₀, fun u _ j hj ↦ ?_, hoff⟩⟩
+  obtain ⟨i, hi, hi₁, hi₂⟩ :=
+    exists_contourAddr_eq_dropLast_and_contourAddr_add_one_eq hj (by simp)
+  simpa [contourLabel_def, hi₁, hi₂] using h i hi
+
+/-- **A labelling is determined by the labels read along the depth-first walk**: two labellings of a
+plane tree are equal iff the same labels are read at the `2 * (t.size - 1)` steps of the walk. -/
+theorem IsLabelling.forall_contourLabel_eq_iff {t : PlaneTree α} {ℓ ℓ' : List ℕ → ℤ}
+    (h : t.IsLabelling ℓ) (h' : t.IsLabelling ℓ') :
+    (∀ i < 2 * (t.size - 1), t.contourLabel ℓ i = t.contourLabel ℓ' i) ↔ ℓ = ℓ' := by
+  refine ⟨fun hw ↦ funext fun u ↦ ?_, fun hw _ _ ↦ hw ▸ rfl⟩
+  by_cases hu : u ∈ t.vertices
+  · by_cases hi : t.contourAddresses.idxOf u < 2 * (t.size - 1)
+    · simpa only [contourLabel_def, contourAddr_idxOf hu] using hw _ hi
+    · -- The walk is back at the root.
+      rw [← contourAddr_idxOf hu, t.contourAddr_eq_nil_of_le (not_lt.1 hi), h.apply_nil,
+        h'.apply_nil]
+  · rw [h.apply_eq_zero_of_notMem hu, h'.apply_eq_zero_of_notMem hu]
 
 variable (t : PlaneTree α)
 

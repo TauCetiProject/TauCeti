@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Binomial
 
 import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 import Mathlib.Tactic
+import TauCeti.Algebra.Polynomial.Laurent.Units
 
 /-!
 # Signed symmetric Laurent Gaussian coefficients
@@ -40,6 +41,8 @@ domain `ℤ[v, v⁻¹]`.
   the symmetry `[n choose n - r]_v = [n choose r]_v` for `r ≤ n`.
 * `TauCeti.laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial`:
   `[n choose r]_v [r]_v! [n - r]_v! = [n]_v!` for `r ≤ n`.
+* `TauCeti.laurentQuantumBinomial_mul_laurentQuantumBinomial_sub`:
+  `[n choose s]_v [n - s choose r]_v = [r + s choose r]_v [n choose r + s]_v`.
 * `TauCeti.signedLaurentQuantumBinomial_mul_laurentQuantumFactorial`: the product formula
   `[m choose r]_v [r]_v! = [m]_v [m-1]_v ⋯ [m-r+1]_v`, which determines `[m choose r]_v`.
 * `TauCeti.signedLaurentQuantumBinomial_neg`: the reflection
@@ -48,6 +51,11 @@ domain `ℤ[v, v⁻¹]`.
   `[m + 1 choose r + 1]_v [r + 1]_v = [m + 1]_v [m choose r]_v` for every integer upper argument.
 * `TauCeti.signedLaurentQuantumBinomial_succ_succ`: the Pascal rule for every integer upper
   argument.
+* `TauCeti.laurentQuantumBinomial_mul_right`:
+  `[m n choose n]_v = [m]_(v^n) [m n - 1 choose n - 1]_v` for `n ≠ 0`.
+* `TauCeti.algebraMap_laurentEval_prod_laurentQuantumBinomial_eq_zero`: for `m, n ≠ 0`, the
+  product `∏_{j < m} [(j + 1) n choose n]` in the parameter `v^d` is zero in an algebra over
+  `ℤ[v, v⁻¹]` in which `[m]` in the parameter `v^(d n)` is zero.
 
 The normalization and negative-upper-argument convention are those of G. Lusztig,
 *Introduction to Quantum Groups*, Chapters 1 and 34. The symmetric normalization, with
@@ -205,6 +213,31 @@ theorem laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFac
   simpa [laurentEval_laurentQuantumFactorial hu] using
     quantumBinomial_mul_quantumFactorial_mul_quantumFactorial (u : K) h
 
+/-- The product of Gaussian binomials that governs products of divided powers:
+`[n choose s] [n - s choose r] = [r + s choose r] [n choose r + s]`. -/
+theorem laurentQuantumBinomial_mul_laurentQuantumBinomial_sub (n r s : ℕ) :
+    laurentQuantumBinomial n s * laurentQuantumBinomial (n - s) r =
+      laurentQuantumBinomial (r + s) r * laurentQuantumBinomial n (r + s) := by
+  rcases lt_or_ge n (r + s) with h | h
+  · rw [laurentQuantumBinomial_eq_zero_of_lt h, mul_zero]
+    rcases lt_or_ge n s with hs | hs
+    · rw [laurentQuantumBinomial_eq_zero_of_lt hs, zero_mul]
+    · rw [laurentQuantumBinomial_eq_zero_of_lt (by omega : n - s < r), mul_zero]
+  have h₁ := laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial
+    (show s ≤ n by omega)
+  have h₂ := laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial
+    (show r ≤ n - s by omega)
+  have h₃ := laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial
+    (show r ≤ r + s by omega)
+  have h₄ := laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial h
+  rw [Nat.add_sub_cancel_left] at h₃
+  rw [show n - s - r = n - (r + s) by omega] at h₂
+  have h0 := mul_ne_zero (mul_ne_zero (laurentQuantumFactorial_ne_zero r)
+    (laurentQuantumFactorial_ne_zero s)) (laurentQuantumFactorial_ne_zero (n - (r + s)))
+  refine mul_right_cancel₀ h0 ?_
+  linear_combination laurentQuantumBinomial n s * laurentQuantumFactorial s * h₂ + h₁ - h₄ -
+    laurentQuantumBinomial n (r + s) * laurentQuantumFactorial (n - (r + s)) * h₃
+
 /-- The Laurent Gaussian with signed upper argument. For `a > 0`, its value at `-a`
 is `(-1)^r [a+r-1 choose r]_v`. -/
 def signedLaurentQuantumBinomial : ℤ → ℕ → ℤ[T;T⁻¹]
@@ -356,6 +389,50 @@ theorem signedLaurentQuantumBinomial_succ_succ (m : ℤ) (r : ℕ) :
 theorem invert_signedLaurentQuantumBinomial (m : ℤ) (r : ℕ) :
     invert (signedLaurentQuantumBinomial m r) = signedLaurentQuantumBinomial m r := by
   cases m <;> simp [signedLaurentQuantumBinomial]
+
+/-- `[m n choose n]_v = [m]_(v^n) [m n - 1 choose n - 1]_v` for `n ≠ 0`. -/
+theorem laurentQuantumBinomial_mul_right (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
+    laurentQuantumBinomial (m * n) n =
+      laurentEval (genericUnit ℤ ^ n) (laurentQuantumInteger m) *
+        laurentQuantumBinomial (m * n - 1) (n - 1) := by
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  rcases m with _ | m
+  · simp
+  obtain ⟨N, hN⟩ : ∃ N, (m + 1) * (r + 1) = N + 1 := ⟨m * (r + 1) + r, by ring⟩
+  refine mul_right_cancel₀ (laurentQuantumInteger_ne_zero (n := r + 1) (by omega)) ?_
+  have h : laurentQuantumInteger ((N + 1 : ℕ) : ℤ) =
+      laurentEval (genericUnit ℤ ^ (r + 1)) (laurentQuantumInteger (m + 1 : ℕ)) *
+        laurentQuantumInteger (r + 1 : ℕ) := by
+    rw [← hN, mul_comm (m + 1), Nat.cast_mul, mul_comm _ (laurentQuantumInteger (r + 1 : ℕ)),
+      ← zpow_natCast (genericUnit ℤ) (r + 1)]
+    -- The `ℤ`-algebra structures of `ℤ[v, v⁻¹]` as a ring and as a Laurent polynomial ring over `ℤ`
+    -- agree by definition, but `simp` does not identify them.
+    exact (LaurentPolynomial.laurentEval_genericUnit_apply _).symm.trans
+      (((genericUnit ℤ).laurentEval_laurentQuantumInteger_mul (r + 1 : ℕ) (m + 1 : ℕ)).trans
+        (congrArg (· * _) (LaurentPolynomial.laurentEval_genericUnit_apply _)))
+  push_cast at h
+  rw [Nat.succ_eq_add_one, hN, laurentQuantumBinomial_succ_succ_mul, h, Nat.add_sub_cancel,
+    Nat.add_sub_cancel]
+  push_cast
+  ring
+
+/-- **Vanishing of a Gaussian multinomial coefficient with equal blocks.** The product
+`∏_{j < m} [(j + 1) n choose n]` in the parameter `v^d` is zero in an algebra `R` over `ℤ[v, v⁻¹]`
+if the quantum integer `[m]` in the parameter `v^(d n)` is zero in `R`, for `m, n ≠ 0`. -/
+theorem algebraMap_laurentEval_prod_laurentQuantumBinomial_eq_zero {R : Type*} [Semiring R]
+    [Algebra ℤ[T;T⁻¹] R] (d : ℕ) {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
+    (h : algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ (d * n))
+      (laurentQuantumInteger m)) = 0) :
+    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d)
+      (∏ j ∈ range m, laurentQuantumBinomial ((j + 1) * n) n)) = 0 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+  have h' : algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d)
+      (laurentEval (genericUnit ℤ ^ n) (laurentQuantumInteger (m + 1 : ℕ)))) = 0 := by
+    refine (congrArg _ ((genericUnit ℤ ^ d).laurentEval_laurentEval_genericUnit_pow n _)).trans ?_
+    rw [← pow_mul]
+    exact h
+  rw [Nat.succ_eq_add_one, prod_range_succ, laurentQuantumBinomial_mul_right _ hn, map_mul, map_mul,
+    map_mul, map_mul, h', zero_mul, mul_zero]
 
 /-- The signed Laurent Gaussian specializes at `1` to the integer-valued binomial
 coefficient, also for negative upper arguments. -/

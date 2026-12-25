@@ -33,7 +33,8 @@ The same criterion shows that a pulled-back bundle map is an isomorphism exactly
 map is bijective on the fibres over the image (`TauCeti.FiniteRankAtlas.isIso_pullbackMap_iff`,
 `TauCeti.FiniteRankAtlas.pullbackIsoOfBijective`). Two isomorphisms `σ₀ σ₁ : A ≅ D` of atlases over
 `X` are *homotopic through isomorphisms* (`CategoryTheory.Iso.FiniteRankAtlasHomotopic`) when they
-are the ends of an isomorphism between the pullbacks of `A` and `D` to `X × [0, 1]`.
+are the ends of an isomorphism between the pullbacks of `A` and `D` to `X × [0, 1]`. Pullback along
+a continuous map preserves this relation (`CategoryTheory.Iso.FiniteRankAtlasHomotopic.pullback`).
 
 ## References
 
@@ -103,6 +104,21 @@ theorem FiniteRankAtlasHomotopic.refl (σ : A ≅ D) : σ.FiniteRankAtlasHomotop
   ⟨(FiniteRankAtlas.pullbackFunctor 𝕜 ContinuousMap.fst).mapIso σ, fun x ↦
     ⟨FiniteRankAtlas.fiberMap_pullbackMap _ σ.hom (x, 0),
       FiniteRankAtlas.fiberMap_pullbackMap _ σ.hom (x, 1)⟩⟩
+
+/-- Pulling back along a continuous map preserves homotopies through isomorphisms. -/
+theorem FiniteRankAtlasHomotopic.pullback {σ₀ σ₁ : A ≅ D} (h : σ₀.FiniteRankAtlasHomotopic σ₁)
+    {X' : Type*} [TopologicalSpace X'] (f : C(X', X)) :
+    ((FiniteRankAtlas.pullbackFunctor 𝕜 f).mapIso σ₀).FiniteRankAtlasHomotopic
+      ((FiniteRankAtlas.pullbackFunctor 𝕜 f).mapIso σ₁) := by
+  obtain ⟨σ, hσ⟩ := h
+  -- Pulling `σ` back along `f × id` gives an isomorphism between the pullbacks along
+  -- `f ∘ fst`, which are literally the iterated pullbacks (`FiniteRankAtlas.pullback_comp`).
+  refine ⟨(FiniteRankAtlas.pullbackFunctor 𝕜 (f.prodMap (.id unitInterval))).mapIso σ,
+    fun x ↦ ⟨?_, ?_⟩⟩
+  · exact (FiniteRankAtlas.fiberMap_pullbackMap _ σ.hom (x, 0)).trans <|
+      (hσ (f x)).1.trans (FiniteRankAtlas.fiberMap_pullbackMap f σ₀.hom x).symm
+  · exact (FiniteRankAtlas.fiberMap_pullbackMap _ σ.hom (x, 1)).trans <|
+      (hσ (f x)).2.trans (FiniteRankAtlas.fiberMap_pullbackMap f σ₁.hom x).symm
 
 end CategoryTheory.Iso
 

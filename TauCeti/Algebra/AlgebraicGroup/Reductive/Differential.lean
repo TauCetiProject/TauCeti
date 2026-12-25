@@ -62,9 +62,8 @@ theorem iSup_eigenspace_differential_eq_top_of_mem_center
       ((HopfIdeal.IsNormal.mem_lieIdeal_iff
         (FiniteTypeCommHopfAlgCat.isNormal_solvableRadicalDefiningIdeal H) d).mp hdR)
   let e := I.quotientLieEquiv (B := k)
-  have he : I.quotientLieHom (e.symm ⟨d, hI⟩) = d := by
-    rw [← I.quotientLieEquiv_apply_coe]
-    exact congrArg Subtype.val (e.apply_symm_apply ⟨d, hI⟩)
+  have he : I.quotientLieHom (e.symm ⟨d, hI⟩) = d :=
+    I.quotientLieHom_quotientLieEquiv_symm _
   have h := hH.torus_solvableRadical.iSup_eigenspace_differential_eq_top V
     (Bialgebra.Quotient.mkBialgHom I.toIdeal) (e.symm ⟨d, hI⟩)
   rwa [← I.quotientLieHom_apply, he] at h

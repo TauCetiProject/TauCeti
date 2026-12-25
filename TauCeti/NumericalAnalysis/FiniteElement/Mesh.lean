@@ -37,7 +37,9 @@ We define the mesh domain, its interior, the mesh size, facet adjacency, connect
 shape regularity and quasi-uniformity. The frontier of a positive-dimensional mesh is covered
 by closed facets contained in the frontier. In positive dimension the closed cells overlap only on
 null sets, so the cell decomposition gives an additive formula for integrals over the domain;
-this fails in dimension zero, where repeated cells would be counted more than once.
+this fails in dimension zero, where repeated cells would be counted more than once. A point of an
+open simplex lies in no other closed cell
+(`TauCeti.SimplicialMesh.eq_of_mem_interior_of_mem_closedInterior`).
 
 ## References
 
@@ -138,6 +140,12 @@ theorem closedInterior_subset_domain (i : Fin M.numCells) :
   rw [domain]
   exact subset_iUnion (fun j : Fin M.numCells => (M.cell j).closedInterior) i
 
+/-- A closed cell meets itself, so it belongs to its own patch of neighbouring cells. -/
+theorem nonempty_closedInterior_inter_self (i : Fin M.numCells) :
+    ((M.cell i).closedInterior ∩ (M.cell i).closedInterior).Nonempty := by
+  rw [inter_self]
+  exact (M.cell i).nonempty_closedInterior
+
 theorem isCompact_domain : IsCompact M.domain := by
   rw [domain]
   exact isCompact_iUnion fun i => (M.cell i).isCompact_closedInterior
@@ -169,6 +177,13 @@ theorem interior_closedInterior_subset_domainOpens (i : Fin M.numCells) :
     interior (M.cell i).closedInterior ⊆ M.domainOpens := by
   rw [coe_domainOpens]
   exact interior_mono (M.closedInterior_subset_domain i)
+
+/-- The open mesh domain has finite measure for every measure finite on compact sets, in particular
+for Lebesgue measure. -/
+instance isFiniteMeasure_restrict_domainOpens {μ : Measure (EuclideanSpace ℝ (Fin d))}
+    [IsFiniteMeasureOnCompacts μ] : IsFiniteMeasure (μ.restrict M.domainOpens) :=
+  isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top M.isCompact_domain.measure_lt_top.ne
+    (measure_mono M.domainOpens_subset_domain))
 
 /-- The open cell of each cell of a mesh lies in the open mesh domain. -/
 theorem cellOpen_le_domainOpens (i : Fin M.numCells) : (M.cell i).cellOpen ≤ M.domainOpens := by
@@ -370,6 +385,22 @@ theorem disjoint_interior_closedInterior {i j : Fin M.numCells} (h : i ≠ j) :
   rw [(M.cell i).interior_closedInterior (M.affineSpan_cell_eq_top i),
     (M.cell j).interior_closedInterior (M.affineSpan_cell_eq_top j)]
   exact M.disjoint_interior h
+
+omit [NeZero d] in
+/-- A cell containing a point in its open simplex is the only cell whose closed simplex contains
+that point. -/
+theorem eq_of_mem_interior_of_mem_closedInterior {M : SimplicialMesh d}
+    {x : EuclideanSpace ℝ (Fin d)} {i j : Fin M.numCells} (hi : x ∈ (M.cell i).interior)
+    (hj : x ∈ (M.cell j).closedInterior) : i = j := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · simp at hi
+  have : NeZero d := ⟨hd⟩
+  by_contra hij
+  rw [← (M.cell i).interior_closedInterior (M.affineSpan_cell_eq_top i)] at hi
+  rw [← (M.cell j).closure_cellOpen ((M.cell j).cellOpen_nonempty (M.affineSpan_cell_eq_top j)),
+    Affine.Simplex.coe_cellOpen] at hj
+  exact disjoint_left.1 ((M.disjoint_interior_closedInterior hij).closure_right isOpen_interior)
+    hi hj
 
 /-- Distinct closed cells overlap only on a null set for Lebesgue measure. -/
 theorem pairwise_aedisjoint_closedInterior :

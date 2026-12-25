@@ -33,10 +33,10 @@ matrices of suitable `g` is
   characteristic zero is `((μ.rowLen 0)! / α!) • rename (fun i ↦ (e i, 0)) (monomial α 1)` and
   which is fixed by `schurMatrix μ g` over every commutative ring whenever the columns `e` of `g`
   agree with the identity matrix.
-* `exists_int_sum_prodGramMatrix_mulVec_eq_smul_monomial_of_colLen_le_one` (in
-  `TauCeti.DualWeylModule`): multi-place product analogue producing an integer vector `v` whose
-  `prodGramMatrix` expansion, in the variables `Σ τ, Fin N × Fin 1`, over every field of
-  characteristic zero yields the product of the placewise scaled, renamed monomials
+* `TauCeti.DualWeylModule.exists_int_prodGramPoly_eq_smul_monomial_of_colLen_le_one`:
+  multi-place product analogue producing an integer vector `v` whose `prodGramPoly`, in the
+  variables `Σ τ, Fin N × Fin 1`, over every field of characteristic zero is the product of the
+  placewise scaled, renamed monomials
   `((∏ τ, ((μ τ).rowLen 0)!) / ∏ τ, (α τ)!) • ∏ τ, rename (fun i ↦ ⟨τ, e i, 0⟩) (monomial (α τ) 1)`,
   and which is fixed by `prodSchurMatrix μ g` over every commutative ring whenever the columns `e`
   of each `g τ` agree with the identity matrix.
@@ -140,21 +140,18 @@ theorem exists_int_gramPoly_eq_smul_monomial_of_colLen_le_one {N r : ℕ}
 /-- **Multi-place one-row integral monomial vector.** Let `Φ` be a finite type of places, `μ` a
 family of one-row Young diagrams (`(μ τ).colLen 0 ≤ 1`), `e : Fin r ↪ Fin N` a row embedding, and
 `α : Φ → (Fin r →₀ ℕ)` exponents of degree `(μ τ).rowLen 0` at each `τ`. Then there is an integer
-vector `v : (∀ τ, BoundedSSYT N (μ τ)) → ℤ` whose `prodGramMatrix` expansion over every field `K`
+vector `v : (∀ τ, BoundedSSYT N (μ τ)) → ℤ` whose `prodGramPoly` over every field `K`
 of characteristic zero equals
 `((∏ τ, ((μ τ).rowLen 0)!) / ∏ τ, (α τ)!) • ∏ τ, rename (fun i ↦ ⟨τ, e i, 0⟩) (monomial (α τ) 1)`,
 and which is fixed by `prodSchurMatrix μ g` over every commutative ring `R` whenever the columns
 `e` of each `g τ` agree with the identity matrix. -/
-theorem exists_int_sum_prodGramMatrix_mulVec_eq_smul_monomial_of_colLen_le_one {Φ : Type*}
+theorem exists_int_prodGramPoly_eq_smul_monomial_of_colLen_le_one {Φ : Type*}
     [Fintype Φ] [DecidableEq Φ] {N r : ℕ} {μ : Φ → YoungDiagram} (hrow : ∀ τ, (μ τ).colLen 0 ≤ 1)
     (e : Fin r ↪ Fin N) {α : Φ → (Fin r →₀ ℕ)}
     (hα : ∀ τ, ∑ i : Fin r, α τ i = (μ τ).rowLen 0) :
     ∃ v : (∀ τ : Φ, BoundedSSYT N (μ τ)) → ℤ,
       (∀ (K : Type*) [Field K] [CharZero K],
-        ∑ T : ∀ τ : Φ, BoundedSSYT N (μ τ),
-          (prodGramMatrix K (fun _ ↦ N) μ *ᵥ (fun U ↦ (v U : K))) T •
-            (∏ τ : Φ, MvPolynomial.rename (Sigma.mk τ)
-              (bideterminant K (μ τ) (hrow τ) (ssytFilling (T τ)))) =
+        prodGramPoly K (fun _ ↦ N) μ hrow (fun U ↦ (v U : K)) =
           ((∏ τ : Φ, ((μ τ).rowLen 0)! : K) / ∏ τ : Φ, (α τ).prod fun _ k ↦ (k ! : K)) •
             ∏ τ : Φ, MvPolynomial.rename
               (fun i : Fin r ↦ (⟨τ, e i, 0⟩ : Σ _ : Φ, Fin N × Fin 1))
@@ -167,15 +164,7 @@ theorem exists_int_sum_prodGramMatrix_mulVec_eq_smul_monomial_of_colLen_le_one {
   refine ⟨fun T ↦ ∏ τ : Φ, w τ (T τ), fun K _ _ ↦ ?_, fun {R _ g} hg ↦ ?_⟩
   · have hcast : (fun U : ∀ τ : Φ, BoundedSSYT N (μ τ) ↦ ((∏ τ, w τ (U τ) : ℤ) : K)) =
         fun U ↦ ∏ τ, (w τ (U τ) : K) := funext fun U ↦ by simp
-    rw [hcast, prodGramMatrix_def, kroneckerPi_mulVec_prod _ fun τ U ↦ (w τ U : K)]
-    have hprod : (∏ τ : Φ, MvPolynomial.rename (Sigma.mk τ)
-        (gramPoly K N (μ τ) (hrow τ) (fun T ↦ (w τ T : K)))) =
-        ∑ T : ∀ τ : Φ, BoundedSSYT N (μ τ),
-          (∏ τ : Φ, (gramMatrix K N (μ τ) *ᵥ fun U ↦ (w τ U : K)) (T τ)) •
-            ∏ τ : Φ, MvPolynomial.rename (Sigma.mk τ)
-              (bideterminant K (μ τ) (hrow τ) (ssytFilling (T τ))) := by
-      simp only [gramPoly_apply, map_sum, map_smul, Fintype.prod_sum, Finset.prod_smul]
-    rw [← hprod, Finset.prod_congr rfl fun τ _ ↦ by
+    rw [hcast, prodGramPoly_prod _ _ fun τ U ↦ (w τ U : K), Finset.prod_congr rfl fun τ _ ↦ by
       rw [hw_poly τ K, map_smul, MvPolynomial.rename_rename]]
     simp only [Finset.prod_smul, Finset.prod_div_distrib, Function.comp_def]
   · have hcast : (fun T : ∀ τ : Φ, BoundedSSYT N (μ τ) ↦ ((∏ τ, w τ (T τ) : ℤ) : R)) =

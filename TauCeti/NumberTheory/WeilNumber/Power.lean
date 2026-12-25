@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.WeilNumber.WeightDecomposition
+public import TauCeti.NumberTheory.WeilNumber.Weight.Decomposition
 
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 
@@ -83,7 +83,7 @@ theorem weightPart_pow (hr : r ≠ 0) (hq : 0 ≤ q) :
     -- relative to `q` because its `r`-th power is pure of weight `n` relative to `q ^ r`.
     have hc : (F ^ r) ∘ₗ F = F ∘ₗ (F ^ r) := by
       rw [← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, pow_mul_comm']
-    have hU := Submodule.map_le_iff_le_comap.1 (map_weightPart_le (q := q ^ r) (n := n) F hc)
+    have hU := Submodule.map_le_iff_le_comap.1 (F.map_weightPart_le (q := q ^ r) (n := n) hc)
     refine le_weightPart_of_isPure hU ((isPure_pow_iff hr hq).1 ?_)
     rw [Module.End.pow_restrict]
     exact isPure_restrict_weightPart
