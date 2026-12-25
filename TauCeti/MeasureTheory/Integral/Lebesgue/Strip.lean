@@ -34,9 +34,10 @@ the correction term is typically the integral over `[-n, n] × T` of a function 
 the strip, and then `L` is the integral of `g` over the strip
 (`TauCeti.tendsto_setIntegral_Icc_neg_prod`,
 `TauCeti.setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral`).
-Likewise the half-strip `[b, ∞) × T` is exhausted by the rectangles `[b, b + n] × T`: if the
-integral over `[b, b + n] × T` is `ENNReal.ofReal (F(b + n) - F(b))` and `F` tends to `L` at `∞`,
-then the integral over the half-strip is `ENNReal.ofReal (L - F(b))`
+Likewise the half-strip `[b, ∞) × T` is exhausted by the increasing rectangles `[b, b + n] × T`
+(`TauCeti.monotone_Icc_add_prod`, `TauCeti.iUnion_Icc_add_prod`): if the integral over
+`[b, b + n] × T` is `ENNReal.ofReal (F(b + n) - F(b))` and `F` tends to `L` at `∞`, then the
+integral over the half-strip is `ENNReal.ofReal (L - F(b))`
 (`TauCeti.setLIntegral_Ici_prod_eq_ofReal_of_tendsto`), and symmetrically for the half-strip
 `(-∞, b] × T` and a limit of `F` at `-∞` (`TauCeti.setLIntegral_Iic_prod_eq_ofReal_of_tendsto`).
 
@@ -100,6 +101,18 @@ theorem iUnion_Icc_neg_prod {β : Type*} (T : Set β) :
   refine (iUnion_subset fun n ↦ prod_mono (subset_univ _) le_rfl).antisymm fun z hz ↦ ?_
   obtain ⟨n, hn⟩ := exists_nat_ge |z.1|
   exact mem_iUnion.mpr ⟨n, ⟨abs_le.mp hn, hz.2⟩⟩
+
+/-- The rectangles `[b, b + n] × T` increase with `n`. -/
+theorem monotone_Icc_add_prod {β : Type*} (b : ℝ) (T : Set β) :
+    Monotone fun n : ℕ ↦ Icc b (b + n) ×ˢ T := fun _ _ hmn ↦
+  prod_mono (Icc_subset_Icc le_rfl (by simpa using hmn)) le_rfl
+
+/-- The rectangles `[b, b + n] × T` exhaust the half-strip `[b, ∞) × T`. -/
+theorem iUnion_Icc_add_prod {β : Type*} (b : ℝ) (T : Set β) :
+    ⋃ n : ℕ, Icc b (b + n) ×ˢ T = Ici b ×ˢ T := by
+  refine (iUnion_subset fun n ↦ Set.prod_mono Icc_subset_Ici_self le_rfl).antisymm fun z hz ↦ ?_
+  obtain ⟨n, hn⟩ := exists_nat_ge (z.1 - b)
+  exact mem_iUnion.2 ⟨n, ⟨hz.1, by linarith⟩, hz.2⟩
 
 /-- The lower Lebesgue integrals of an `ℝ≥0∞`-valued function `f` over the rectangles
 `[-n, n] × T` converge to its lower Lebesgue integral over the strip `ℝ × T`. -/
@@ -175,18 +188,11 @@ theorem setLIntegral_Ici_prod_eq_ofReal_of_tendsto {β : Type*} [MeasurableSpace
     (hE : ∀ n : ℕ, ∫⁻ z in Icc b (b + n) ×ˢ T, f z ∂μ = ENNReal.ofReal (F (b + n) - F b))
     (htop : Tendsto F atTop (𝓝 L)) :
     ∫⁻ z in Ici b ×ˢ T, f z ∂μ = ENNReal.ofReal (L - F b) := by
-  set R : ℕ → Set (ℝ × β) := fun n ↦ Icc b (b + n) ×ˢ T
-  have hmono : Monotone R := fun m n hmn ↦
-    prod_mono (Icc_subset_Icc le_rfl (by simpa using hmn)) le_rfl
-  have hunion : ⋃ n, R n = Ici b ×ˢ T := by
-    refine (iUnion_subset fun n ↦ Set.prod_mono Icc_subset_Ici_self le_rfl).antisymm fun z hz ↦ ?_
-    obtain ⟨n, hn⟩ := exists_nat_ge (z.1 - b)
-    exact mem_iUnion.2 ⟨n, ⟨hz.1, by linarith⟩, hz.2⟩
   -- The integrals over the rectangles increase to the integral over the half-strip.
-  have hlim := tendsto_setLIntegral_of_monotone (μ := μ) (f := f) hmono
-  rw [hunion] at hlim
+  have hlim := tendsto_setLIntegral_of_monotone (μ := μ) (f := f) (monotone_Icc_add_prod b T)
+  rw [iUnion_Icc_add_prod] at hlim
   refine tendsto_nhds_unique hlim ?_
-  simp only [R, hE]
+  simp only [hE]
   exact (ENNReal.continuous_ofReal.tendsto _).comp
     ((htop.comp (tendsto_atTop_add_const_left _ b tendsto_natCast_atTop_atTop)).sub_const _)
 
