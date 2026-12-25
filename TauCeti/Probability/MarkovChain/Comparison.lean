@@ -21,7 +21,10 @@ Repeated passages are counted with multiplicity. Singleton paths have length zer
 
 `dirichletForm_le_of_edgeLoad_le` bounds the target Dirichlet form by `B` times the source
 form when an admissible flow has load at most `B` times each positive source conductance
-between distinct states.
+between distinct states. The direct paths `directPaths` route every transition between distinct
+states along itself; their load on a pair of distinct states is its target conductance, so a
+bound `Q'(x, y) ≤ β Q(x, y)` between the conductances gives `E' ≤ β E`
+(`dirichletForm_le_of_conductance_le`).
 
 On a finite space with measurable singletons, suppose a probability measure `π` charges
 two distinct states. When both measures are `π` and the target kernel redraws from `π`,
@@ -159,6 +162,28 @@ theorem IsPathFlow.single {κ κ' : Kernel S S} {π π' : Measure S}
     exact ⟨hpaths x y hxy, by simp⟩
   · simp
 
+/-- The flow that routes every transition between distinct states along itself, and every state
+to itself through the one-point path. -/
+noncomputable def directPaths [DecidableEq S] (x y : S) : List S →₀ ℝ :=
+  Finsupp.single (if x = y then [x] else [x, y]) 1
+
+omit [MeasurableSpace S] in
+/-- The direct paths route `(x, y)` through `[x]` if `x = y` and through `[x, y]` otherwise. -/
+theorem directPaths_def [DecidableEq S] :
+    (directPaths : S → S → List S →₀ ℝ) =
+      fun x y => Finsupp.single (if x = y then [x] else [x, y]) 1 := (rfl)
+
+/-- Direct paths form a flow as soon as every charged transition of the target chain between
+distinct states is an edge of the source chain. -/
+theorem isPathFlow_directPaths [DecidableEq S] {κ κ' : Kernel S S} {π π' : Measure S}
+    (h : ∀ x y, x ≠ y → 0 < π'.real {x} * (κ' x).real {y} → 0 < π.real {x} * (κ x).real {y}) :
+    IsPathFlow κ π κ' π' directPaths := by
+  refine IsPathFlow.single _ fun x y hxy => ?_
+  split_ifs with hne
+  · subst hne
+    exact IsChainPath.singleton κ π x
+  · exact (isChainPath_cons_cons κ π x y x y []).2 ⟨rfl, h x y hne hxy, IsChainPath.singleton κ π y⟩
+
 /-- The directed-edge load weights every contribution by the target conductance and flow weight,
 and multiplies the number of traversals by the path length. Repeated passages count separately;
 the source kernel is not needed. -/
@@ -270,6 +295,21 @@ theorem IsPathFlow.edgeLoad_eq_zero_of_conductance_eq_zero
   edgeLoad_eq_zero_of_isChain_of_conductance_eq_zero
     (fun _ _ hxy _ hl => (hν.isChainPath hxy hl).isChain) hzw
 
+/-- The load of the direct paths on a pair of distinct states is the target weight of that
+pair. -/
+theorem edgeLoad_directPaths [DecidableEq S] (κ' : Kernel S S) (π' : Measure S)
+    {z w : S} (hzw : z ≠ w) :
+    edgeLoad κ' π' directPaths z w = π'.real {z} * (κ' z).real {w} := by
+  rw [directPaths_def, edgeLoad_single, Finset.sum_eq_single z, Finset.sum_eq_single w]
+  · simp [hzw, List.consecutivePairs]
+  · intro y _ hy
+    by_cases hzy : z = y <;> simp [hzy, hy, List.consecutivePairs]
+  · simp
+  · intro x _ hx
+    refine Finset.sum_eq_zero fun y _ => ?_
+    by_cases hxy : x = y <;> simp [hxy, hx, List.consecutivePairs]
+  · simp
+
 private theorem sum_path_energy_eq (κ' : Kernel S S) (π' : Measure S)
     (ν : S → S → List S →₀ ℝ) (f : S → ℝ) :
     (∑ x, ∑ y, π'.real {x} * (κ' x).real {y} *
@@ -359,6 +399,20 @@ theorem dirichletForm_le_of_edgeLoad_le {κ κ' : Kernel S S} {π π' : Measure 
   have h := hroute.trans hload
   rw [henergy κ' π', henergy κ π] at h
   linarith
+
+/-- **Comparison along direct paths.** If `Q'(x, y) ≤ β Q(x, y)` for all distinct `x` and `y`,
+then routing every transition along itself gives `E' ≤ β E`. For one measure and `β = 1` this is
+`dirichletForm_le_of_offDiag_le`. -/
+theorem dirichletForm_le_of_conductance_le {κ κ' : Kernel S S} {π π' : Measure S} {β : ℝ}
+    (h : ∀ x y, x ≠ y → π'.real {x} * (κ' x).real {y} ≤ β * (π.real {x} * (κ x).real {y}))
+    (f : S → ℝ) : κ'.dirichletForm π' f ≤ β * κ.dirichletForm π f := by
+  classical
+  refine dirichletForm_le_of_edgeLoad_le (isPathFlow_directPaths fun x y hxy hpos => ?_)
+    (fun z w hzw _ => (edgeLoad_directPaths κ' π' hzw).trans_le (h z w hzw)) f
+  refine (mul_nonneg measureReal_nonneg measureReal_nonneg).lt_of_ne fun h0 => ?_
+  have := h x y hxy
+  rw [← h0, mul_zero] at this
+  exact this.not_gt hpos
 
 /-- **Canonical paths.** Let `π` be a probability measure on a finite space with measurable
 singletons that gives positive mass to two distinct states. If a flow routes pairs of

@@ -92,6 +92,9 @@ reversible chain and Cheeger's inequality.
   whose rows are `π` is the variance under `π`.
 * `ProbabilityTheory.Kernel.dirichletForm_bool`: the Dirichlet form of a kernel on `Bool`.
 * `ProbabilityTheory.Kernel.spectralGap_lazyKernel`: the lazy chain has spectral gap `γ / 2`.
+* `ProbabilityTheory.Kernel.spectralGap_eq_of_dirichletForm_eq_mul_variance`: a Dirichlet form
+  equal to `c` times the variance gives the spectral gap `c`.
+* `ProbabilityTheory.Kernel.spectralGap_bool`: the spectral gap of a kernel on `Bool`.
 * `ProbabilityTheory.Kernel.spectralGap_le_of_dirichletForm_le`: the comparison theorem.
 * `ProbabilityTheory.Kernel.Invariant.variance_eq_zero_of_dirichletForm_eq_zero` and
   `ProbabilityTheory.Kernel.Invariant.spectralGap_pos`: for a stationary probability `π` with
@@ -279,11 +282,8 @@ theorem dirichletForm_lazyKernel [MeasurableSingletonClass S] :
   refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
   by_cases hxy : x = y
   · simp [hxy]
-  · have h : (lazyKernel κ x).real {y} = 2⁻¹ * (κ x).real {y} := by
-      rw [measureReal_def, lazyKernel_apply_of_notMem κ (measurableSet_singleton y)
-        (Set.notMem_singleton_iff.2 hxy), ENNReal.toReal_mul, measureReal_def]
-      simp
-    rw [h]
+  · rw [lazyKernel_real_apply_of_notMem κ (measurableSet_singleton y)
+      (Set.notMem_singleton_iff.2 hxy)]
     ring
 
 end DirichletForm
@@ -743,6 +743,34 @@ theorem spectralGap_lazyKernel [MeasurableSingletonClass S] :
     ring
   rw [spectralGap_def, himage, Real.sInf_smul_of_nonneg (by norm_num), smul_eq_mul,
     ← spectralGap_def, inv_mul_eq_div]
+
+/-- If the Dirichlet form is `c` times the variance for every function, and some function has
+nonzero variance, then the spectral gap is `c`. -/
+theorem spectralGap_eq_of_dirichletForm_eq_mul_variance {c : ℝ}
+    (h : ∃ f : S → ℝ, Var[f; π] ≠ 0) (hE : ∀ f, κ.dirichletForm π f = c * Var[f; π]) :
+    κ.spectralGap π = c := by
+  obtain ⟨f, hf⟩ := h
+  refine le_antisymm ?_ (le_spectralGap ⟨f, hf⟩ fun g hg => ?_)
+  · simpa [hE f, hf] using spectralGap_le_dirichletForm_div_variance (κ := κ) hf
+  · rw [hE, mul_div_cancel_right₀ _ hg]
+
+/-- The spectral gap of a kernel on `Bool` under a probability measure `π` is
+`(π₀ κ(false, true) + π₁ κ(true, false)) / (2 π₀ π₁)`, where `π₀ = π {false}` and
+`π₁ = π {true}`. When `π` is a point mass, both sides are the junk value `0`. -/
+theorem spectralGap_bool (κ : Kernel Bool Bool) (π : Measure Bool) [IsProbabilityMeasure π] :
+    κ.spectralGap π =
+      (π.real {false} * (κ false).real {true} + π.real {true} * (κ true).real {false}) /
+        (2 * (π.real {false} * π.real {true})) := by
+  rcases eq_or_ne (π.real {false} * π.real {true}) 0 with hp | hp
+  · rw [hp, mul_zero, div_zero]
+    exact spectralGap_eq_zero_of_forall_variance_eq_zero fun f => by
+      rw [Measure.variance_bool, hp, zero_mul]
+  · refine spectralGap_eq_of_dirichletForm_eq_mul_variance
+      ⟨fun b => if b then 1 else 0, by simpa [Measure.variance_bool] using hp⟩ fun f => ?_
+    rw [dirichletForm_bool, Measure.variance_bool]
+    field_simp
+    rw [eq_div_iff hp]
+    ring
 
 /-- **Comparison of spectral gaps.** Let `π` be invariant for the Markov kernel `κ`, and let `π'`
 be a probability measure with `π` absolutely continuous with respect to `π'`.
