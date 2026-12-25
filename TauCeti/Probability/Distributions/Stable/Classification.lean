@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Triplet
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction
+public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NatScaling
 import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.Distributions.Stable.PDF

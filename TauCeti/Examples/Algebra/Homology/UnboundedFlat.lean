@@ -17,7 +17,8 @@ import Mathlib.RingTheory.Flat.Basic
 The complex with `ℤ/4` in every integer degree and differential multiplication by `2`
 is acyclic. Nevertheless, tensoring it with the discrete module `ℤ/2` produces a complex
 with `ℤ/2` in every degree and zero differential. Thus even an acyclic complex of finite
-free modules need not be K-flat when it is unbounded.
+free modules need not be K-flat when it is unbounded. The same calculation shows that the module
+`ℤ/2` in degree zero is not K-flat over `ℤ/4`.
 
 We use `TauCeti.alternatingMulRightComplex` for the complex, and the existing single-row
 tensor comparison to calculate its tensor with the discrete residue module. K-flat
@@ -109,6 +110,13 @@ theorem not_exactAt_residueTensor (i : ℤ) : ¬ residueTensor.ExactAt i := by
 def tensorResidueIso :
     (single _ (.up ℤ) 0).obj residue ⊗ complex ≅ residueTensor :=
   ((curriedTensor (ModuleCat (ZMod 4))).mapBifunctorSingleRowZeroNatIso residue).app complex
+
+/-- The residue module `ℤ/2`, placed in degree zero, is not K-flat over `ℤ/4`: tensoring it with
+the acyclic complex `TauCeti.UnboundedFlat.complex` does not give an acyclic complex. -/
+theorem not_isKFlat_single_residue :
+    ¬ CochainComplex.IsKFlat ((single (ModuleCat (ZMod 4)) (.up ℤ) 0).obj residue) := fun hK ↦
+  not_exactAt_residueTensor 0
+    (ExactAt.of_iso (hK.acyclic_tensor complex acyclic_complex 0) tensorResidueIso)
 
 /-- Termwise freeness of this unbounded acyclic complex does not imply K-flatness. -/
 theorem not_isKFlat_complex : ¬ complex.IsKFlat := by

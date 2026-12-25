@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.LocallyConstant.Compact
+public import TauCeti.Topology.Algebra.Group.Neighborhood
 
 /-!
 # The Weil topology on the local Weil group
@@ -38,6 +40,8 @@ topologies; the description used here needs no choice.
 
 * `TauCeti.ClassFieldTheory.isOpenEmbedding_inertiaToWeil`: `I_K`, with its profinite topology,
   is an open topological subgroup of `W_K` via the inclusion `inertiaToWeil K : I_K →* W_K`.
+* `TauCeti.ClassFieldTheory.exists_openSubgroup_forall_iff_inertia`: a property holds on an open
+  subgroup of `W_K` exactly when it holds on an open subgroup of `I_K`.
 * `TauCeti.ClassFieldTheory.weilTopology_unique`: the Weil topology is the only group topology on
   `W_K` with this property.
 * `TauCeti.ClassFieldTheory.continuous_weilToAbsolute`,
@@ -140,21 +144,22 @@ theorem isOpenEmbedding_inertiaToWeil : IsOpenEmbedding (inertiaToWeil K) := by
   · rw [← MonoidHom.coe_range, range_inertiaToWeil]
     exact isOpen_inertia_weil K
 
-/-- **The characterization of the Weil topology, second half: uniqueness.** Any group topology on
-`W_K` in which `I_K`, with its profinite topology, includes as an open embedding is the Weil
-topology. -/
+/-- **It is enough to test on inertia.** A property holds on an open subgroup of the Weil group if
+and only if it holds on an open subgroup of inertia, because inertia is open in the Weil group. -/
+theorem exists_openSubgroup_forall_iff_inertia {p : WeilGroup K → Prop} :
+    (∃ U : OpenSubgroup (WeilGroup K), ∀ w ∈ U, p w) ↔
+      ∃ U : OpenSubgroup (inertiaSubgroup K), ∀ σ ∈ U, p (inertiaToWeil K σ) :=
+  (inertiaToWeil K).exists_openSubgroup_forall_iff (isOpenEmbedding_inertiaToWeil K).continuous
+    (isOpenEmbedding_inertiaToWeil K).isOpenMap
+
+/-- **The characterization of the Weil topology, second half: uniqueness.** The Weil topology
+is the only topology on `W_K` with continuous left translations, and so the only group topology, in
+which `I_K`, with its profinite topology, includes as an open embedding. -/
 theorem weilTopology_unique (t : TopologicalSpace (WeilGroup K))
-    (ht : @IsTopologicalGroup (WeilGroup K) t _)
+    (ht : @ContinuousConstSMul (WeilGroup K) (WeilGroup K) t _)
     (hopen : @IsOpenEmbedding _ _ _ t (inertiaToWeil K)) :
-    t = instTopologicalSpaceWeilGroup K := by
-  refine ht.ext (instIsTopologicalGroupWeilGroup K) ?_
-  -- In both topologies, the neighbourhoods of `1` are the images of those of `1` in `I_K`. The
-  -- instance arguments are explicit because `t` is a local instance here.
-  have h := @IsOpenEmbedding.map_nhds_eq _ _ _ _ t hopen 1
-  have h' := @IsOpenEmbedding.map_nhds_eq _ _ _ _ (instTopologicalSpaceWeilGroup K)
-    (isOpenEmbedding_inertiaToWeil K) 1
-  rw [map_one] at h h'
-  exact h.symm.trans h'
+    t = instTopologicalSpaceWeilGroup K :=
+  hopen.topology_unique_of_continuousConstSMul ht inferInstance (isOpenEmbedding_inertiaToWeil K)
 
 /-! ### Local compactness and noncompactness -/
 

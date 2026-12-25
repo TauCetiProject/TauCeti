@@ -12,7 +12,7 @@ import Mathlib.Algebra.GroupWithZero.Indicator
 import Mathlib.Data.ENat.BigOperators
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 import TauCeti.RingTheory.Localization.FiniteDimensional
-import TauCeti.RingTheory.OrderOfVanishing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 
 /-!
 # The order of a norm
