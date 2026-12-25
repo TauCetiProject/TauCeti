@@ -13,7 +13,6 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Polynomial.MahlerMeasure
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.BrinKatok
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Goodwyn
-import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.Dynamics.TopologicalEntropy.ToralEndomorphism.Spectral
 import TauCeti.InformationTheory.ConditionalLabelEntropy.ExtendedLog
 import TauCeti.Order.CompleteLattice.Basic
@@ -58,32 +57,6 @@ namespace TauCeti
 open Dynamics ExpGrowth Filter MeasureTheory Polynomial Set
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- For all small radii, the volumes of the Bowen balls of a toral endomorphism about any point have
-exponential lower and upper growth rate `-∑ log ‖λ‖`. -/
-private theorem exists_forall_expGrowth_volume_bowenBall_toralEndomorphism (A : Matrix ι ι ℤ)
-    (x : UnitAddTorus ι) :
-    ∃ r₀ > 0, ∀ r > 0, r ≤ r₀ →
-      expGrowthInf (fun n ↦ volume {y | ∀ k < n, dist ((toralEndomorphism A)^[k] x)
-        ((toralEndomorphism A)^[k] y) < r}) =
-          ((-(((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum : ℝ) :
-            EReal) ∧
-      expGrowthSup (fun n ↦ volume {y | ∀ k < n, dist ((toralEndomorphism A)^[k] x)
-        ((toralEndomorphism A)^[k] y) < r}) =
-          ((-(((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum : ℝ) :
-            EReal) := by
-  obtain ⟨r₀, hr₀, h⟩ := exists_forall_volume_bowenBall_toralEndomorphism_eq_mulVec A
-  refine ⟨r₀, hr₀, fun r hr hrr₀ ↦ ?_⟩
-  have heq : (fun n ↦ volume {y | ∀ k < n, dist ((toralEndomorphism A)^[k] x)
-      ((toralEndomorphism A)^[k] y) < r}) =ᶠ[atTop] fun n ↦ volume ((dynEntourage
-        (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)
-        {p | dist p.1 p.2 < r} n).ball 0) := by
-    filter_upwards [eventually_gt_atTop 0] with n hn
-    rw [← h r hrr₀ n hn, ← ball_dynEntourage_eq_setOf_forall_dist_lt]
-    exact Measure.measure_dynEntourage_dist_lt_ball volume
-      (toralEndomorphism A).toAddMonoidHom r n x
-  rw [expGrowthInf_congr heq, expGrowthSup_congr heq]
-  exact ⟨expGrowthInf_volume_bowenBall_mulVec A hr, expGrowthSup_volume_bowenBall_mulVec A hr⟩
 
 /-- **Lower local entropy of toral endomorphisms.** At every point of the torus, the lower local
 entropy of `volume` for the toral endomorphism of an integer matrix `A` is `∑ log ‖λ‖`, over the
