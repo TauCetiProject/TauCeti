@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Annulus.Exp.Chart
+public import TauCeti.Analysis.Complex.Periodic.StripExp.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Convex.SimplyConnected
 
@@ -117,12 +118,11 @@ theorem exists_lift_stripExp (hn : 1 ≤ n) {k : ℝ → ℂ ≃ₘ^n⟮𝓘(ℝ
       (k t).contMDiff.contDiff.differentiable hn0 _
     have hki : (fderiv ℝ (k t) (stripExp p)).IsInvertible := by
       simpa [mfderiv_eq_fderiv] using (k t).isInvertible_mfderiv hn0 (x := stripExp p)
-    have h := congrArg (fun F ↦ fderiv ℝ F p) (funext (hK t) : stripExp ∘ K t = k t ∘ stripExp)
-    simp only [fderiv_comp p (hP _) hKt, fderiv_comp p hkt (hP p)] at h
-    obtain ⟨e, he⟩ := isInvertible_fderiv_stripExp (K t p)
-    rw [← he] at h
-    rw [← ContinuousLinearMap.isInvertible_equiv_comp (e := e), h]
-    exact hki.comp (isInvertible_fderiv_stripExp p)
+    exact hKt.hasFDerivAt.hasFDerivWithinAt.isInvertible_of_eqOn_comp
+      (hP _).hasFDerivAt.hasFDerivWithinAt
+      (hkt.hasFDerivAt.comp p (hP p).hasFDerivAt).hasFDerivWithinAt (mapsTo_univ _ _)
+      (fun q _ ↦ hK t q) uniqueDiffWithinAt_univ (mem_univ p)
+      (hki.comp (isInvertible_fderiv_stripExp p)) rfl
   · exact congrFun (eq_of_stripExp_comp_eq (x₀ := (0 : ℝ)) (hpath p) continuous_const
       (fun t ↦ (hK t p).trans (hp t)) (hK0 p)) t
 

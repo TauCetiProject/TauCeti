@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # The exponential covering of the punctured plane by the strip
@@ -87,15 +90,15 @@ theorem norm_stripExp_inj {p q : ℝ × ℝ} : ‖stripExp p‖ = ‖stripExp q�
   rw [norm_stripExp, norm_stripExp, Real.exp_eq_exp, neg_inj,
     mul_right_inj' (by positivity : 2 * π ≠ 0)]
 
-/-- The exponential covering maps the half-plane `b ≤ y` onto the punctured disc of radius
-`exp (-2 π b)`. -/
+/-- The point `stripExp p` has norm at most `exp (-2 π b)` exactly when the height of `p` is at
+least `b`. -/
 theorem norm_stripExp_le_exp_iff {p : ℝ × ℝ} {b : ℝ} :
     ‖stripExp p‖ ≤ Real.exp (-(2 * π * b)) ↔ b ≤ p.2 := by
   rw [stripExp_def]
   exact Periodic.norm_exp_two_pi_mul_I_mul_le_iff.trans (by simp)
 
-/-- The exponential covering maps the half-plane `y ≤ b` onto the complement of the open disc of
-radius `exp (-2 π b)`. -/
+/-- The point `stripExp p` has norm at least `exp (-2 π b)` exactly when the height of `p` is at
+most `b`. -/
 theorem exp_le_norm_stripExp_iff {p : ℝ × ℝ} {b : ℝ} :
     Real.exp (-(2 * π * b)) ≤ ‖stripExp p‖ ↔ p.2 ≤ b := by
   rw [norm_stripExp, Real.exp_le_exp, neg_le_neg_iff,
@@ -115,10 +118,8 @@ theorem contDiff_stripExp {n : WithTop ℕ∞} : ContDiff ℝ n stripExp :=
 /-- Two points have the same image if and only if they differ by a deck translation. -/
 theorem stripExp_eq_iff {p q : ℝ × ℝ} :
     stripExp p = stripExp q ↔ ∃ k : ℤ, p = q + ((k : ℝ), 0) := by
-  rw [stripExp_def, stripExp_def, exp_eq_exp_iff_exists_int]
+  rw [stripExp_def, stripExp_def, exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff]
   refine exists_congr fun k ↦ ?_
-  rw [show (2 * π * I * (q.1 + q.2 * I) + k * (2 * π * I) : ℂ) =
-    2 * π * I * ((q.1 + k) + q.2 * I) by ring, mul_right_inj' two_pi_I_ne_zero]
   simp [Complex.ext_iff, Prod.ext_iff]
 
 /-- The exponential covering is invariant under the deck translations. -/
@@ -150,8 +151,8 @@ theorem isInvertible_fderiv_stripExp (p : ℝ × ℝ) : (fderiv ℝ stripExp p).
   -- The complex derivative is multiplication by a nonzero number.
   have hc : Periodic.qParam 1 (equivRealProdCLM.symm p) * (2 * π * I / (1 : ℝ)) ≠ 0 :=
     mul_ne_zero (Periodic.qParam_ne_zero _) (by simp [Real.pi_ne_zero])
-  generalize Periodic.qParam 1 (equivRealProdCLM.symm p) * (2 * π * I / (1 : ℝ)) = c at hc ⊢
-  exact ⟨ContinuousLinearEquiv.smulLeft (Units.mk0 c hc), by ext z; simp [Units.smul_def]⟩
+  exact ContinuousLinearMap.isInvertible_iff_isUnit.2
+    (ContinuousLinearMap.isUnit_smul_id_of_ne_zero hc)
 
 /-- The exponential covering is a local diffeomorphism. -/
 theorem isLocalDiffeomorph_stripExp {n : WithTop ℕ∞} (hn : 1 ≤ n) :
@@ -193,14 +194,10 @@ private theorem contDiff_stripExpDescent {n : WithTop ℕ∞} (hn : 1 ≤ n) {g 
     exact stripExpDescent_eq_self hg hb (by simpa using hw)
   -- Elsewhere it is `g` read through a local inverse of the exponential covering.
   obtain ⟨p, rfl⟩ := exists_stripExp_eq hw
-  have h := isLocalDiffeomorph_stripExp hn p
-  have hinv : ContDiffAt ℝ n h.localInverse (stripExp p) :=
-    h.contMDiffAt_localInverse.contDiffAt
-  refine ((contDiff_stripExp.comp hgc).contDiffAt.comp _ hinv).congr_of_eventuallyEq ?_
-  filter_upwards [h.localInverse_eventuallyEq_right] with w hw
-  have hw' : stripExp (h.localInverse w) = w := hw
-  conv_lhs => rw [← hw', stripExpDescent_stripExp hg]
-  rfl
+  have h : stripExpDescent g ∘ stripExp = stripExp ∘ g := funext (stripExpDescent_stripExp hg)
+  refine (((isLocalDiffeomorph_stripExp hn p).contMDiffAt_comp_iff le_rfl).1 ?_).contDiffAt
+  rw [h]
+  exact (contDiff_stripExp.comp hgc).contMDiff.contMDiffAt
 
 /-- **Descending a deck-equivariant diffeomorphism to the plane.** Let `g` be a `C^n`
 diffeomorphism of `ℝ × ℝ`, `1 ≤ n`, commuting with the deck translations `(x, y) ↦ (x + k, y)` and

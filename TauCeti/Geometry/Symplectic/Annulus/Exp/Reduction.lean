@@ -11,11 +11,11 @@ public import TauCeti.Geometry.Symplectic.Annulus.PoincareBirkhoffLift
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Complex.Periodic.StripExp.Basic
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Stage
 import TauCeti.Geometry.Symplectic.Annulus.Collar.Reduction
-import TauCeti.Geometry.Symplectic.Annulus.PlaneIsotopy
-import TauCeti.Geometry.Symplectic.Annulus.Exp.Chart
 import TauCeti.Geometry.Symplectic.Annulus.Exp.Isotopy
+import TauCeti.Geometry.Symplectic.Annulus.PlaneIsotopy
 
 /-!
 # Reducing the isotopy problem for the closed annulus to the plane
@@ -100,7 +100,7 @@ theorem exists_isotopy_strip_diffeomorph_plane (hn : 1 ≤ n)
     (contDiff_stripBoundaryInterpolation b₀ b₁ hb₀c hb₁c).of_le le_self_add
   have hBt (t : ℝ) : ContDiff ℝ n (stripBoundaryInterpolation b₀ b₁ t) :=
     hB.comp (contDiff_const.prodMk contDiff_id)
-  obtain ⟨g, hgS, hg, hgdeck⟩ := (hHS 1 m1).exists_diffeomorph_eqOn hn (hHt 1) hδ hH1
+  obtain ⟨g, hgS, hg, hgdeck⟩ := (hHS 1 m1).exists_diffeomorph_eqOn hn (hHt 1).contDiffOn hδ hH1
   have hgc : ContDiff ℝ n g := g.contMDiff.contDiff
   -- The difference `g - H 1` vanishes on the strip.
   have hC (t : ℝ) (p : ℝ × ℝ) (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) :
@@ -113,15 +113,14 @@ theorem exists_isotopy_strip_diffeomorph_plane (hn : 1 ≤ n)
       ((hgc.comp contDiff_snd).sub ((hHt 1).comp contDiff_snd))
   · exact (hC 1 p hp).trans (by rw [sub_self, hH0 p hp])
   · have ht' : 1 - t ∈ Icc (0 : ℝ) 1 := ⟨sub_nonneg.2 ht.2, sub_le_self 1 ht.1⟩
-    have hBS := IsStripDiffeomorph.stripBoundaryInterpolation (hb₀c.differentiable (by simp))
-      (hb₁c.differentiable (by simp))
+    have hBS := IsStripDiffeomorph.stripBoundaryInterpolation
       (fun x ↦ deriv_pos_of_forall_apply_mk_eq b₀.monotone (hinv _ ⟨mem_univ x, m0⟩) hb₀)
       (fun x ↦ deriv_pos_of_forall_apply_mk_eq b₁.monotone (hinv _ ⟨mem_univ x, m1⟩) hb₁) ht
-    have hBd := (hBt t).differentiable hn0
-    have hHd := (hHt (1 - t)).differentiable hn0
-    have hBH := hBS.comp (hHS _ ht') hBd hHd
-    refine hBH.congr (hBd.comp hHd) ((hBd.comp hHd).add
-      ((hgc.differentiable hn0).sub ((hHt 1).differentiable hn0))) (fun p k ↦ ?_) (hC t)
+    have hBH := hBS.comp (hHS _ ht')
+    have hd : ContDiff ℝ n fun p ↦
+        stripBoundaryInterpolation b₀ b₁ t (H (1 - t) p) + (g p - H 1 p) :=
+      ((hBt t).comp (hHt (1 - t))).add (hgc.sub (hHt 1))
+    refine hBH.congr (fun p _ ↦ hd.differentiable hn0 p) (fun p k ↦ ?_) (hC t)
     have h := hBH.add_int p k
     simp only [comp_apply] at h
     beta_reduce

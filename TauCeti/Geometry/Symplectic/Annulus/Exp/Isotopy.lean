@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Annulus.Exp.Chart
+public import TauCeti.Analysis.Complex.Periodic.StripExp.Basic
 public import TauCeti.Geometry.Symplectic.Annulus.Strip.Diffeomorph
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.Complex.Periodic.StripExp.Lift
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Stage
-import TauCeti.Geometry.Symplectic.Annulus.Exp.Lift
 
 /-!
 # From isotopies of the plane to isotopies of the closed strip
@@ -106,7 +106,6 @@ theorem exists_isotopy_strip_of_isotopy_plane (hn : 1 ≤ n) {g : ℝ × ℝ →
       ∀ t, IsStripDiffeomorph (F t) := by
   obtain ⟨K, hKc, hK0, hK1, hdeck, hbij, hinv, a, ha, b, hb, hout⟩ :=
     exists_lift_isotopy_eq hn hgc hg hk hk0 hk1 hr hε hkε
-  have hn0 : (n : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hn).ne'
   have hKt (t : ℝ) : ContDiff ℝ n (K t) := hKc.comp (contDiff_const.prodMk contDiff_id)
   have hgK : ContDiff ℝ n g := hK1 ▸ hKt 1
   have hc : 0 < b - a := by linarith
@@ -118,7 +117,7 @@ theorem exists_isotopy_strip_of_isotopy_plane (hn : 1 ≤ n) {g : ℝ × ℝ →
     add_pos_of_pos_of_nonneg one_pos (mul_nonneg (hσ s) (by linarith))
   have hgS (a c : ℝ) (hc : 0 < c) (ha : a ≤ 0) (hac : 1 ≤ a + c) :
       IsStripDiffeomorph (heightConj a c g) :=
-    .heightConj (hgK.differentiable hn0) (hK1 ▸ hdeck 1) (hK1 ▸ hbij 1) (hK1 ▸ hinv 1) hc
+    .heightConj (hK1 ▸ hdeck 1) (hK1 ▸ hbij 1) (hK1 ▸ hinv 1) hc
       fun p hp ↦ by rw [hg p fun h ↦ hp ⟨ha.trans_lt h.1, h.2.trans_le hac⟩]
   obtain ⟨F, hFc, hF0, hF1, hF⟩ := exists_contDiff_join_three (Q := IsStripDiffeomorph)
     (A := fun s ↦ heightConj a (b - a) (K s))
@@ -129,7 +128,7 @@ theorem exists_isotopy_strip_of_isotopy_plane (hn : 1 ≤ n) {g : ℝ × ℝ →
       (contDiff_const.add (hσc.mul contDiff_const)) (fun s ↦ (hcs s).ne') (hgK.comp contDiff_snd))
     (hgK.comp contDiff_snd) (by simp [hK1, Real.smoothTransition.zero_of_nonpos])
     (by simp [Real.smoothTransition.one_of_one_le])
-    (fun s _ ↦ .heightConj ((hKt s).differentiable hn0) (hdeck s) (hbij s) (hinv s) hc
+    (fun s _ ↦ .heightConj (hdeck s) (hbij s) (hinv s) hc
       (by simpa using hout s))
     (fun s _ ↦ hgS _ _ (hcs s) (mul_nonpos_of_nonneg_of_nonpos (hσ s) ha)
       (by nlinarith [mul_nonneg (hσ s) (sub_nonneg.2 hb)]))
