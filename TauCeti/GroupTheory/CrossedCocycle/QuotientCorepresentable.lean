@@ -124,15 +124,6 @@ private theorem exists_comap_eq_homEquiv {R : CommAlgCat.{a} k}
       AlgHom.comp_apply, CommAlgCat.hom_ofHom,
     Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr hx, map_zero]
 
-include hμ in
-/-- Restriction of crossed cocycles along a surjection is injective. -/
-private theorem comap_injective {R : CommAlgCat.{a} k} :
-    Function.Injective fun c : CrossedCocycle (φ R) ↦ c.comap μ := fun c c' h ↦ by
-  refine CrossedCocycle.ext fun γ ↦ ?_
-  obtain ⟨δ, rfl⟩ := hμ γ
-  rw [← CrossedCocycle.comap_apply c μ δ, ← CrossedCocycle.comap_apply c' μ δ]
-  exact DFunLike.congr_fun h δ
-
 /-- The homomorphism out of the quotient that classifies a crossed cocycle of `Γ`. -/
 private noncomputable def classifyQuotient {R : CommAlgCat.{a} k} (c : CrossedCocycle (φ R)) :
     CommAlgCat.of k (D ⧸ relationIdeal φ hφ μ E) ⟶ R :=
@@ -168,12 +159,12 @@ noncomputable def corepresentableByQuotient :
         refine CommAlgCat.hom_ext (Ideal.Quotient.algHom_ext k ?_)
         exact congrArg CommAlgCat.Hom.hom h
       right_inv c := by
-        refine comap_injective φ hμ ?_
+        refine CrossedCocycle.comap_injective hμ ?_
         refine (exists_comap_eq_homEquiv φ hφ E hμ _).choose_spec.trans ?_
         exact (congrArg E.homEquiv (mk_classifyQuotient φ hφ E c)).trans
           (E.homEquiv.apply_symm_apply _) }
   homEquiv_comp {R S} b g := by
-    refine comap_injective φ hμ ?_
+    refine CrossedCocycle.comap_injective hμ ?_
     refine (exists_comap_eq_homEquiv φ hφ E hμ _).choose_spec.trans ?_
     rw [← Category.assoc]
     refine (E.homEquiv_comp _ _).trans ?_

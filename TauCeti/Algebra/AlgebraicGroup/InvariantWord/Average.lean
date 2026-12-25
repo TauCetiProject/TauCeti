@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Basic
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.HopfAlgebra.Cointegral.Basic
 import TauCeti.Algebra.HopfAlgebra.Cointegral.Translation
+import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Averages of natural functions under an affine group

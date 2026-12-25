@@ -295,6 +295,8 @@ private theorem averageClass_eq_zero {d : D} (hd : d ∈ relationIdeal (fun R �
   | mem x hx =>
     obtain ⟨δ, hδ, h, rfl⟩ := hx
     intro d'
+    -- The generator of the ideal is written with `E.homEquiv (𝟙 D)`, which is `universal`,
+    -- so its coordinate at `δ` and `h` is `coordinate` by definition.
     change averageClass φ hφ q E hl
       (d' * (coordinate φ hφ E δ h - algebraMap k D (Coalgebra.counit h))) = 0
     have h1 : coordinate φ hφ E 1 h = algebraMap k D (Coalgebra.counit h) := by
@@ -371,9 +373,7 @@ private theorem surjective_of_surjective (hμ : Function.Surjective μ) (hl1 : l
       (corepresentableByQuotient_homEquiv_symm_comp
         (fun R ↦ (φ R).comp q) (fun ⦃_ _⦄ b γ x ↦ hφ b (q γ) x) E hμ c₁).trans
         (congrArg E.homEquiv.symm hc₂)
-    have hg : change φ hφ q g c = c₁ :=
-      (crossedCocycleFunctor_map φ hφ q g c).symm.trans
-        ((Eq'.homEquiv_eq g).symm.trans (Eq'.homEquiv.apply_symm_apply c₁))
+    have hg : change φ hφ q g c = c₁ := change_universal φ hφ Eq' c₁
     have hdg : toFunction φ hφ E d R c₂ = g.hom (F.val _ c) := by
       simp only [toFunction_apply, ← hmk, CommAlgCat.hom_comp, AlgHom.comp_apply,
         CommAlgCat.hom_ofHom, Ideal.Quotient.mkₐ_eq_mk, hd]

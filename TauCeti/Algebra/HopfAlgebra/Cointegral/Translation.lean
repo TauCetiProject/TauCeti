@@ -21,8 +21,6 @@ points of `G` with values in each algebra.
 
 ## Main results
 
-* `LinearMap.tensorComponent_map_algHom_id`: contraction of the right factor commutes with an
-  algebra map on the left factor.
 * `TauCeti.IsLeftCointegral.tensorComponent_translationAlgEquiv`: the contraction with a left
   cointegral is invariant under left translation.
 
@@ -34,16 +32,6 @@ points of `G` with values in each algebra.
 public section
 
 open scoped TensorProduct
-
-/-- Contracting the right factor with a functional commutes with applying an algebra map to the
-left factor. -/
-theorem LinearMap.tensorComponent_map_algHom_id {R A A' C : Type*} [CommSemiring R] [Semiring A]
-    [Algebra R A] [Semiring A'] [Algebra R A'] [Semiring C] [Algebra R C] (φ : Module.Dual R C)
-    (f : A →ₐ[R] A') (y : A ⊗[R] C) :
-    LinearMap.tensorComponent φ (Algebra.TensorProduct.map f (AlgHom.id R C) y) =
-      f (LinearMap.tensorComponent φ y) := by
-  rw [Algebra.TensorProduct.map_apply_eq_map, LinearMap.tensorComponent_map]
-  simp
 
 namespace TauCeti
 
