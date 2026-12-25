@@ -85,7 +85,7 @@ private theorem bijective_capOn_of_starConvex [ContractibleSpace U] {j : C(U, F)
   -- `hKy` is about `j '' K`, the coercion of `K.map j _` by definition (`Compacts.coe_map`).
   have hF := bijective_singularCapWith_of_starConvex e hd L
     (K.map j j.continuous).isCompact.isBounded hKy huK
-      (hμ.span_localHomologyRestriction_localHomologyMap_eq_top hj hu hjK huK) p q h
+      (hμ.span_localHomologyRestriction_localHomologyMap_eq_top hj hjK huK) p q h
   simp only [localHomologyMap_def] at hF
   rw [capOn_def]
   -- `j_*` is bijective on the homology of the contractible spaces `U` and `F`. The `exact` checks

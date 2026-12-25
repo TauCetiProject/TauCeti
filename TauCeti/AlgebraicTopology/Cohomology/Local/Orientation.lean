@@ -15,9 +15,8 @@ A local homology orientation determines an integral local cohomology generator: 
 class whose Kronecker pairing with that orientation is one. More generally, evaluation on the
 orientation identifies top-degree local cohomology with any coefficient module. This
 identification uses the relative universal coefficient theorem and imposes no injectivity or
-freeness assumption on that module. It reuses
-`TopPair.singularKronecker_bijective_of_projective_homology` and
-`TauCeti.singularHomologyComplSingletonFinrankIso`.
+freeness assumption on that module. It is the integral case of
+`TauCeti.bijective_singularKronecker_apply_of_span_eq_top`.
 
 `TauCeti.LocalOrientation.cohomologyClass` is characterized by its pairing, independently of the
 chart used to construct it. Reversing the orientation negates the class. Pullback along a map of

@@ -20,8 +20,9 @@ define the duality map `Hᵖ_c(M) ⟶ H_{n-p}(M)` by capping with `μ_K` on the 
 `K`. There are two sources of such families.
 
 * An absolute class `μ ∈ Hₙ(M; N)` has an image in `Hₙ(M, M ∖ K; N)` for every compact `K`
-  (`TauCeti.RelativeClassFamily.ofHomology`). For a noncompact manifold no absolute class is a
-  fundamental class, but for a compact one the family recovers `μ`, as its value along all of `M`.
+  (`TauCeti.RelativeClassFamily.ofHomology`). For a noncompact `n`-manifold and nonzero
+  coefficients, no class of `Hₙ(M; N)` is a fundamental class, but for a compact manifold the family
+  recovers `μ`, as its value along all of `M`.
 * An orientation of a manifold has a fundamental class along every compact set
   (`TauCeti.HomologicalOrientation.relativeClassFamily`).
 
@@ -341,13 +342,15 @@ theorem IsGenerating.comap [T2Space M] {μ : RelativeClassFamily N M n} (hμ : �
   exact hμ (f x)
 
 /-- An open embedding `j : U → F` carries the class of a generating family along a compact `K` to a
-class that restricts to a generator of the local homology at `j u`, for `u ∈ K`. -/
+class that restricts to a generator of the local homology at every point `j u` of a set `T` with
+`j ⁻¹' T ⊆ K`. -/
 theorem IsGenerating.span_localHomologyRestriction_localHomologyMap_eq_top {F : Type w}
     [TopologicalSpace F] [T1Space F] {μ : RelativeClassFamily N U n} (hμ : μ.IsGenerating)
-    {j : C(U, F)} (hj : IsOpenEmbedding j) {K : Compacts U} {T : Set F} {u : U} (hu : u ∈ K)
+    {j : C(U, F)} (hj : IsOpenEmbedding j) {K : Compacts U} {T : Set F} {u : U}
     (hT : j ⁻¹' T ⊆ K) (huT : j u ∈ T) :
     Submodule.span Λ {(localHomologyRestriction N (singleton_subset_iff.2 huT) n
       (localHomologyMap N j hT n (μ K)))} = ⊤ := by
+  have hu : u ∈ K := hT huT
   have hx : j ⁻¹' {j u} ⊆ {u} := fun v hv ↦ hj.injective hv
   have := isIso_localHomologyMap_singleton_of_isOpenEmbedding N j hj (a := u) rfl hx n
   let E := (asIso (localHomologyMap (A := ModuleCat.{w} Λ) N j hx n)).toLinearEquiv
