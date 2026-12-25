@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 
 /-!
 # Parametrized surfaces of revolution
@@ -84,10 +85,8 @@ theorem image_parametrization_eq_horizontal_of_height_eq_const {f g : ℝ → �
   constructor
   · rintro ⟨⟨u, v⟩, ⟨_, hv⟩, rfl⟩
     refine ⟨(parametrization_apply_two f g (u, v)).trans (hg v hv), v, hv, ?_⟩
-    have hsq : (f v * Real.cos u) ^ 2 + (f v * Real.sin u) ^ 2 = f v ^ 2 := by
-      linear_combination f v ^ 2 * Real.cos_sq_add_sin_sq u
-    simpa only [parametrization_apply_zero, parametrization_apply_one, hsq] using
-      (Real.sqrt_sq (hr v hv)).symm
+    simpa only [parametrization_apply_zero, parametrization_apply_one,
+      Real.mul_cos_sq_add_mul_sin_sq] using (Real.sqrt_sq (hr v hv)).symm
   · rintro ⟨hp, v, hv, hradius⟩
     let z : ℂ := ⟨p 0, p 1⟩
     have hnorm : ‖z‖ = f v := by

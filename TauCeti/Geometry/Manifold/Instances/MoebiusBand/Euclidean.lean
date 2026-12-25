@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.SpecialFunctions.Artanh
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Topology.Order.IntermediateValue
@@ -107,18 +108,21 @@ theorem coreTangent_def (t : ℝ) :
 theorem stripMap_def (t s : ℝ) : stripMap t s = coreCircle t + s • coreWidth t := (rfl)
 
 /-- The first coordinate of the strip. -/
+@[simp]
 theorem stripMap_apply_zero (t s : ℝ) :
     stripMap t s 0 = (2 + s * Real.cos (π * t)) * Real.cos (2 * π * t) := by
   simp [stripMap, coreCircle, coreWidth]
   ring
 
 /-- The second coordinate of the strip. -/
+@[simp]
 theorem stripMap_apply_one (t s : ℝ) :
     stripMap t s 1 = (2 + s * Real.cos (π * t)) * Real.sin (2 * π * t) := by
   simp [stripMap, coreCircle, coreWidth]
   ring
 
 /-- The third coordinate of the strip. -/
+@[simp]
 theorem stripMap_apply_two (t s : ℝ) : stripMap t s 2 = s * Real.sin (π * t) := by
   simp [stripMap, coreCircle, coreWidth]
 
@@ -140,6 +144,11 @@ theorem contDiff_stripMap {n : ℕ∞ω} : ContDiff ℝ n (fun p : ℝ × ℝ �
   simp only [coreNormal, PiLp.toLp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, Real.norm_eq_abs, sq_abs]
   nlinarith [Real.sin_sq_add_cos_sq (π * t), Real.sin_sq_add_cos_sq (2 * π * t)]
+
+/-- The tangent of the core circle is a unit vector. -/
+@[simp] theorem norm_coreTangent (t : ℝ) : ‖coreTangent t‖ = 1 := by
+  rw [EuclideanSpace.norm_eq, Real.sqrt_eq_one, Fin.sum_univ_three]
+  simp [coreTangent]
 
 /-- The derivative of `s ↦ f(t, s)` is the width direction. -/
 theorem hasDerivAt_stripMap_right (t s : ℝ) :
@@ -177,14 +186,36 @@ theorem hasDerivAt_stripMap_zero (t : ℝ) :
   simp [coreNormal, coreTangent, Fin.sum_univ_three, PiLp.inner_apply]
   ring
 
-/-- A turn around the core reverses the transverse coordinate: `f(t + 1, s) = f(t, -s)`. -/
-theorem stripMap_add_one (t s : ℝ) : stripMap (t + 1) s = stripMap t (-s) := by
-  simp only [stripMap, coreCircle, coreWidth, mul_add_one, Real.cos_add_pi, Real.sin_add_pi,
+/-- The tangent of the core circle is orthogonal to the width direction. -/
+@[simp] theorem inner_coreTangent_coreWidth (t : ℝ) : ⟪coreTangent t, coreWidth t⟫_ℝ = 0 := by
+  simp [coreTangent, coreWidth, Fin.sum_univ_three, PiLp.inner_apply]
+  ring
+
+/-- The core circle closes up after one turn. -/
+@[simp]
+theorem coreCircle_add_one (t : ℝ) : coreCircle (t + 1) = coreCircle t := by
+  simp [coreCircle, mul_add_one]
+
+/-- The width direction reverses after one turn. -/
+@[simp]
+theorem coreWidth_add_one (t : ℝ) : coreWidth (t + 1) = -coreWidth t := by
+  simp only [coreWidth, mul_add_one, Real.cos_add_pi, Real.sin_add_pi,
     Real.cos_add_two_pi, Real.sin_add_two_pi]
   ext i
   fin_cases i <;> simp
 
+/-- The tangent of the core circle closes up after one turn. -/
+@[simp]
+theorem coreTangent_add_one (t : ℝ) : coreTangent (t + 1) = coreTangent t := by
+  simp [coreTangent, mul_add_one]
+
+/-- A turn around the core reverses the transverse coordinate: `f(t + 1, s) = f(t, -s)`. -/
+@[simp]
+theorem stripMap_add_one (t s : ℝ) : stripMap (t + 1) s = stripMap t (-s) := by
+  simp [stripMap]
+
 /-- The normal along the core reverses after one turn: `N(t + 1) = -N(t)`. -/
+@[simp]
 theorem coreNormal_add_one (t : ℝ) : coreNormal (t + 1) = -coreNormal t := by
   simp only [coreNormal, mul_add_one, Real.cos_add_pi, Real.sin_add_pi,
     Real.cos_add_two_pi, Real.sin_add_two_pi]
@@ -204,18 +235,14 @@ private theorem two_add_mul_cos_pos {t s : ℝ} (hs : |s| ≤ 1) : 0 < 2 + s * R
     abs_mul_le_of_abs_le_one hs (Real.abs_cos_le_one _)
   linarith [neg_abs_le (s * Real.cos (π * t))]
 
-private theorem sq_eq_mul_cos_sq_add_mul_sin_sq (a θ : ℝ) :
-    a ^ 2 = (a * Real.cos θ) ^ 2 + (a * Real.sin θ) ^ 2 := by
-  rw [mul_pow, mul_pow, ← mul_add, Real.cos_sq_add_sin_sq, mul_one]
-
 private theorem radial_eq_of_stripMap_eq {t u s v : ℝ} (hs : |s| ≤ 1) (hv : |v| ≤ 1)
     (h : stripMap t s = stripMap u v) : 2 + s * Real.cos (π * t) = 2 + v * Real.cos (π * u) := by
   have h0 := congrArg (· 0) h
   have h1 := congrArg (· 1) h
   simp only [stripMap_apply_zero, stripMap_apply_one] at h0 h1
   refine (pow_left_inj₀ (two_add_mul_cos_pos hs).le (two_add_mul_cos_pos hv).le two_ne_zero).1 ?_
-  rw [sq_eq_mul_cos_sq_add_mul_sin_sq _ (2 * π * t),
-    sq_eq_mul_cos_sq_add_mul_sin_sq (2 + v * Real.cos (π * u)) (2 * π * u), h0, h1]
+  rw [← Real.mul_cos_sq_add_mul_sin_sq _ (2 * π * t),
+    ← Real.mul_cos_sq_add_mul_sin_sq (2 + v * Real.cos (π * u)) (2 * π * u), h0, h1]
 
 private theorem exists_intCast_of_stripMap_eq {t u s v : ℝ} (hs : |s| ≤ 1) (hv : |v| ≤ 1)
     (h : stripMap t s = stripMap u v) : ∃ k : ℤ, t = u + k := by
@@ -229,7 +256,7 @@ private theorem exists_intCast_of_stripMap_eq {t u s v : ℝ} (hs : |s| ≤ 1) (
 private theorem stripMap_tanh_add_one (t s : ℝ) :
     stripMap (t + 1) (Real.tanh s) =
       stripMap t (Real.tanh ((ContinuousLinearEquiv.neg ℝ : ℝ ≃L[ℝ] ℝ).toDiffeomorph s)) := by
-  simp [stripMap_add_one, Real.tanh_neg]
+  simp [Real.tanh_neg]
 
 /-- The open Möbius band in `ℝ³`: the map `[t, s] ↦ f(t, tanh s)`, where `tanh` identifies the
 fibre `ℝ` with `(-1, 1)`. -/
@@ -323,7 +350,7 @@ theorem stripMap_one_notMem_range_toEuclidean (t : ℝ) : stripMap t 1 ∉ range
   have hsin := congrArg (· (2 : Fin 3)) hz
   simp only [stripMap_apply_two, one_mul] at hsin
   have hsq : Real.tanh v ^ 2 = 1 := by
-    rw [sq_eq_mul_cos_sq_add_mul_sin_sq _ (π * u), hcos, hsin, Real.cos_sq_add_sin_sq]
+    rw [← Real.mul_cos_sq_add_mul_sin_sq _ (π * u), hcos, hsin, Real.cos_sq_add_sin_sq]
   exact (Real.tanh_sq_lt_one v).ne hsq
 
 /-- The edge point `(3, 0, 0)` lies outside the image of the open Möbius band. -/

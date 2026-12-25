@@ -16,6 +16,7 @@ import TauCeti.Analysis.PDE.Vortex.Gauge.Symbol
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
@@ -342,11 +343,9 @@ private theorem half_mul_le_of_norm_le {m c₀ a W A e t g₁ g₂ : ℝ} (hm₀
     have := pow_le_pow_left₀ hg₁ h₁' 2
     have := pow_le_pow_left₀ hg₂ h₂' 2
     linarith
-  have hcs : W ^ 2 = (W * Real.cos t) ^ 2 + (W * Real.sin t) ^ 2 := by
-    rw [mul_pow, mul_pow, ← mul_add, Real.cos_sq_add_sin_sq, mul_one]
   have hm₁ := mul_le_mul_of_nonneg_right hm₀ (sq_nonneg (W * Real.cos t))
   have hm₂ := mul_le_mul_of_nonneg_right hma (sq_nonneg (W * Real.sin t))
-  rw [hcs] at hg ⊢
+  rw [← Real.mul_cos_sq_add_mul_sin_sq W t] at hg ⊢
   linarith
 
 /-- Integrating a pointwise margin: if `W² = v₁² + v₂²`, `v₂` is supported where the exterior
@@ -510,7 +509,7 @@ theorem exists_pos_forall_mul_integral_sq_mul_norm_sq_le_integral_sq_mul_inner_g
     (v₁ := fun t ↦ V t * Real.cos (θ t)) (v₂ := fun t ↦ V t * Real.sin (θ t))
     (hV.mul (Real.contDiff_cos.comp (hθ.of_le (by simp))))
     (hV.mul (Real.contDiff_sin.comp (hθ.of_le (by simp)))) hV.continuous
-    (fun z ↦ by simp only [mul_pow]; rw [← mul_add, Real.cos_sq_add_sin_sq, mul_one])
+    (fun z ↦ (Real.mul_cos_sq_add_mul_sin_sq (V z) (θ z)).symm)
     (fun z hz ↦ ?_)
     (min_mul_sq_le_sub_norm_fderiv_sq (hV.differentiable (by simp)) (hθ.differentiable (by simp))
       hV₀ (fun z ↦ norm_fderiv_sq_le_of_norm_fderiv_le
@@ -707,7 +706,7 @@ theorem exists_pos_forall_mul_integral_sq_mul_norm_sq_le_gaugeFixedOperator_of_s
     (hgap x D hx hsol hframe hD) (by simp only [a]; linarith) (v₁ := fun t ↦ V t * Real.cos (θ t))
     (v₂ := fun t ↦ V t * Real.sin (θ t)) (hV.mul (Real.contDiff_cos.comp hθ))
     (hV.mul (Real.contDiff_sin.comp hθ)) hV.continuous
-    (fun z ↦ by simp only [mul_pow]; rw [← mul_add, Real.cos_sq_add_sin_sq, mul_one])
+    (fun z ↦ (Real.mul_cos_sq_add_mul_sin_sq (V z) (θ z)).symm)
     (fun z hz ↦ le_mass_of_lt_abs_softMinDist_sub hx hsol hframe hD (C := C) (b := b)
       (by simp only [C]; linarith) (by simp only [a]; linarith)
       (lt_of_not_ge fun h ↦ hz (by simp [θ, hθ₀R (Φ z - s₀) h])))

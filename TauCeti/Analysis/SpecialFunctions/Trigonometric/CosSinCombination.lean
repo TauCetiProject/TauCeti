@@ -15,6 +15,9 @@ derivatives `G(t) = b cos t - a sin t`. Their cross difference at two times depe
 time difference: `F(u) G(v) - G(u) F(v) = (a² + b²) sin (u - v)`
 (`Real.mul_sub_mul_eq_mul_sin_sub`). This is the trigonometric form of the Christoffel–Darboux
 numerator, which produces the sine kernel in bulk scaling limits.
+
+A point `(a cos θ, a sin θ)` in polar coordinates has squared radius `a²`
+(`Real.mul_cos_sq_add_mul_sin_sq`).
 -/
 
 public section
@@ -29,5 +32,10 @@ theorem mul_sub_mul_eq_mul_sin_sub (a b u v : ℝ) :
       (b * cos u - a * sin u) * (a * cos v + b * sin v) = (a ^ 2 + b ^ 2) * sin (u - v) := by
   rw [sin_sub]
   ring
+
+/-- The squared radius in polar coordinates: `(a cos θ)² + (a sin θ)² = a²`. -/
+@[simp]
+theorem mul_cos_sq_add_mul_sin_sq (a θ : ℝ) : (a * cos θ) ^ 2 + (a * sin θ) ^ 2 = a ^ 2 := by
+  rw [mul_pow, mul_pow, ← mul_add, cos_sq_add_sin_sq, mul_one]
 
 end Real
