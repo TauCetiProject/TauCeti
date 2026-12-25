@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.LeadingMinor.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
@@ -48,7 +49,7 @@ open MvPolynomial Matrix Finset
 
 namespace DualWeylModule
 
-variable {N : ℕ} {μ : YoungDiagram}
+variable {N : ℕ}
 
 /-- Let `u` be the identity matrix with its last row replaced by ones. If the leading principal
 minors of `z` and the minors obtained from them by replacing their last row with the last row of `z`
@@ -73,11 +74,9 @@ private theorem exists_eq_blockSucc_mul_mul {𝕜 : Type*} [Field 𝕜]
     let e : {j // j ≤ c} → Fin (N + 1) := Subtype.val
     let r : {j // j ≤ c} → Fin (N + 1) := fun j ↦ if j.val < c then j.val else Fin.last N
     have hmul : z.submatrix r e = l.submatrix r e * U.submatrix e e := by
-      ext a d
-      rw [h, submatrix_apply, Matrix.mul_apply, Matrix.mul_apply,
-        ← Fintype.sum_subtype_add_sum_subtype (· ≤ c)]
-      refine (add_eq_left.2 (sum_eq_zero fun k _ ↦ ?_))
-      rw [hU.blockTriangular (d.property.trans_lt (not_le.1 k.property)), mul_zero]
+      rw [h]
+      exact submatrix_mul_of_injective_right l U r e e Subtype.val_injective fun j k hj ↦
+        ⟨⟨j, (le_of_not_gt fun hlt ↦ hj (hU.blockTriangular hlt)).trans k.property⟩, rfl⟩
     change (z.submatrix r e).det = 0
     rw [hmul, det_mul, det_eq_zero_of_column_eq_zero ⟨c, le_rfl⟩ fun a ↦ ?_, zero_mul]
     by_cases ha : a.val < c
@@ -106,7 +105,7 @@ private theorem exists_eq_blockSucc_mul_mul {𝕜 : Type*} [Field 𝕜]
 
 /-- Outside the zero locus of some nonzero polynomial, a matrix satisfies the hypotheses of
 `exists_eq_blockSucc_mul_mul`. -/
-private theorem exists_polynomial_minors_ne_zero (𝕜 : Type*) [Field 𝕜] (N : ℕ) :
+private theorem exists_polynomial_minors_ne_zero (𝕜 : Type*) [CommRing 𝕜] [IsDomain 𝕜] (N : ℕ) :
     ∃ P : MvPolynomial (Fin (N + 1) × Fin (N + 1)) 𝕜, P ≠ 0 ∧
       ∀ z : Matrix (Fin (N + 1)) (Fin (N + 1)) 𝕜, eval (fun p ↦ z p.1 p.2) P ≠ 0 →
         (∀ c, (z.toBlock (· ≤ c) (· ≤ c)).det ≠ 0) ∧
@@ -129,7 +128,8 @@ private theorem exists_polynomial_minors_ne_zero (𝕜 : Type*) [Field 𝕜] (N 
 /-- Over any infinite field `𝕜`, there exists a vector `v : BoundedSSYT (N + 1) μ → 𝕜` whose
 translates `schurMatrix μ (blockSucc g) *ᵥ v` for invertible lower triangular `g : GL (Fin N) 𝕜`
 span the entire coordinate space. -/
-theorem exists_cyclic_lowerTriangular {𝕜 : Type*} [Field 𝕜] [Infinite 𝕜] :
+theorem exists_cyclic_lowerTriangular (𝕜 : Type*) [Field 𝕜] [Infinite 𝕜] (N : ℕ)
+    (μ : YoungDiagram) :
     ∃ v : BoundedSSYT (N + 1) μ → 𝕜,
       Submodule.span 𝕜 (Set.range fun g :
         {g : GL (Fin N) 𝕜 // (g : Matrix (Fin N) (Fin N) 𝕜)ᵀ.BlockTriangular id} ↦
@@ -147,9 +147,7 @@ theorem exists_cyclic_lowerTriangular {𝕜 : Type*} [Field 𝕜] [Infinite 𝕜
   obtain ⟨h₀, h₁⟩ := hdet (Matrix.of fun a b ↦ x (a, b)) hx
   obtain ⟨g, B, hg, hB, h⟩ := exists_eq_blockSucc_mul_mul _ h₀ h₁
   simp only [h]
-  rw [← Matrix.mul_one (_ * _ * B), ← schurMatrix_mulVec_evalVector, schurMatrix_mul,
-    ← mulVec_mulVec, schurMatrix_mulVec_evalVector_one_of_blockTriangular μ hμ hB, mulVec_smul,
-    schurMatrix_mulVec_evalVector, Matrix.mul_one, ← schurMatrix_mulVec_evalVector]
+  rw [evalVector_mul_of_isUpperTriangular μ hμ _ hB, ← schurMatrix_mulVec_evalVector]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨g, hg⟩, rfl⟩)
 
 end DualWeylModule
