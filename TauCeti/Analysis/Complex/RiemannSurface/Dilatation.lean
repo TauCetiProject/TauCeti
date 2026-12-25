@@ -139,18 +139,11 @@ theorem pointwiseDilatation_eq_innerDistortion {x : X}
       (complexManifoldOrientation ℂ Y) f x) :
     f.pointwiseDilatation x = Complex.orientation.innerDistortion Complex.orientation
       (show ℂ →L[ℝ] ℂ from mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x).toLinearMap := by
-  let D : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x
-  let A := D.toLinearMap
-  have hdet : 0 < A.det := isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.mp hf
-  have hlt := LinearMap.norm_conjCoeff_lt_norm_complexCoeff hdet
-  calc
-    f.pointwiseDilatation x = ‖A.toContinuousLinearMap‖ / A.minimalStretch := by
-      rw [LinearMap.toContinuousLinearMap_coe]
-      exact f.pointwiseDilatation_eq_norm_div_minimalStretch hf
-    _ = Complex.orientation.innerDistortion Complex.orientation A := by
-      rw [A.eq_wirtingerPartsCLM, LinearMap.toContinuousLinearMap_coe, norm_wirtingerPartsCLM,
-        minimalStretch_wirtingerPartsCLM, abs_of_pos (sub_pos.mpr hlt),
-        Complex.orientation.innerDistortion_wirtingerPartsCLM_of_lt hlt]
+  rw [f.pointwiseDilatation_eq_norm_div_minimalStretch hf,
+    Complex.orientation.innerDistortion_eq_norm_div_minimalStretch_of_fin_two
+      Complex.orientation ?_, LinearMap.toContinuousLinearMap_coe]
+  rw [Orientation.orientedJacobian_self]
+  exact isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.mp hf
 
 /-- The pointwise dilatation at an orientation-preserving point is at least one. -/
 theorem one_le_pointwiseDilatation {x : X}
@@ -168,20 +161,11 @@ theorem pointwiseDilatation_eq_one_iff {x : X}
     (hf : (complexManifoldOrientation ℂ X).IsOrientationPreservingAt
       (complexManifoldOrientation ℂ Y) f x) :
     f.pointwiseDilatation x = 1 ↔ (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x).toLinearMap.conjCoeff = 0 := by
-  let A : ℂ →ₗ[ℝ] ℂ := (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x).toLinearMap
-  have hJ : 0 < Complex.orientation.orientedJacobian Complex.orientation A := by
-    rw [Orientation.orientedJacobian_self]
-    exact isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.mp hf
   rw [f.pointwiseDilatation_eq_innerDistortion hf]
-  -- For the real self-model, the tangent fibres are definitionally ℂ, so both the inner
-  -- distortion and the conjugate coefficient use the same linear map A.
-  change Complex.orientation.innerDistortion Complex.orientation A = 1 ↔ A.conjCoeff = 0
-  rw [Complex.orientation.innerDistortion_eq_one_iff_outerDistortion_eq_one, le_antisymm_iff,
-    and_iff_left (Complex.orientation.one_le_outerDistortion Complex.orientation hJ)]
-  simpa only [← A.eq_wirtingerPartsCLM, add_zero, sub_zero, div_one, ENNReal.ofReal_one, zero_mul,
-    norm_le_zero_iff] using
-    Complex.orientation.outerDistortion_wirtingerPartsCLM_le_iff (k := 0) zero_lt_one
-      A.complexCoeff A.conjCoeff
+  apply Complex.orientation.innerDistortion_eq_one_iff_conjCoeff_eq_zero
+  apply Complex.orientation.ne_zero_of_orientedJacobian_ne_zero Complex.orientation two_pos
+  rw [Orientation.orientedJacobian_self]
+  exact (isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.mp hf).ne'
 
 /-- At a differentiable point, any pair of holomorphic charts computes the same norm of the
 coefficient ratio of the real derivative. -/
