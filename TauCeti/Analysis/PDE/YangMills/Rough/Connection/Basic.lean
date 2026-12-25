@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Basic
 public import TauCeti.Analysis.PDE.YangMills.Rough.GaugeAction
+import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 import TauCeti.MeasureTheory.Function.Gluing.OpenCover
 
 /-!
@@ -33,7 +34,7 @@ in `L^{d/2}_loc(X)`. Here `|F|² = ∑_{j<k} |F_{jk}|²`, that is half the Hilbe
 * `TauCeti.CompactMatrixStructureGroup.ConnectionOn.ae_curvature_eq`: `F i = Ad(O i j) (F j)`.
 * `TauCeti.CompactMatrixStructureGroup.ConnectionOn.curvatureNorm`: the function `|F|` on `X`, with
   its characterization `ae_curvatureNorm_eq` and `ae_eq_curvatureNorm`, and
-  `memLpLoc_curvatureNorm`.
+  `ae_curvatureNorm_nonneg` and `memLpLoc_curvatureNorm`.
 * `TauCeti.CompactMatrixStructureGroup.ConnectionOn.refine`,
   `TauCeti.CompactMatrixStructureGroup.ConnectionOn.restrict`: refinement and restriction.
 * `TauCeti.CompactMatrixStructureGroup.ConnectionOn.ofContDiffOn`: smooth connections on smooth
@@ -88,11 +89,9 @@ def refine (D : S.ConnectionOn P) {κ : Type w'} (r : κ → P.ι) (W : κ → O
   isGaugeTransformOn k l := (D.isGaugeTransformOn (r k) (r l)).mono (inf_le_inf (hW k) (hW l))
 
 /-- **Restriction** of a rough connection to a smaller open set. -/
-@[expose, simps]
-def restrict (D : S.ConnectionOn P) (hY : Y ≤ X) : S.ConnectionOn (P.restrict hY) where
-  potential := D.potential
-  isRoughPotential i := (D.isRoughPotential i).mono inf_le_left
-  isGaugeTransformOn i j := (D.isGaugeTransformOn i j).mono (inf_le_inf inf_le_left inf_le_left)
+@[expose, simps! potential]
+def restrict (D : S.ConnectionOn P) (hY : Y ≤ X) : S.ConnectionOn (P.restrict hY) :=
+  D.refine id (fun i => P.cover i ⊓ Y) (fun _ => inf_le_left) (P.restrict hY).iSup_cover
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
 
@@ -115,9 +114,9 @@ def ofContDiffOn (hO : ∀ i j, ContDiffOn ℝ 1 (P.transition i j) (P.cover i �
   potential := A
   isRoughPotential i := (hA i).isRoughPotential
   isGaugeTransformOn i j := by
-    refine isGaugeTransformOn_iff.2 ⟨_, (hO i j).hasWeakFDerivOn_fderiv, ?_⟩
+    refine ((hO i j).isGaugeTransformOn_iff (B := fun x => S.toMatrixCLM ∘L A j x) (by simp)).2 ?_
     refine ae_restrict_of_forall_mem (Opens.isOpen _).measurableSet fun x hx v => ?_
-    rw [hgauge i j x hx.1 hx.2, rightMaurerCartan_apply, Matrix.nonsing_inv_eq_ringInverse]
+    simpa [gaugeAction_apply] using hgauge i j x hx.1 hx.2 v
 
 end Smooth
 
@@ -168,9 +167,18 @@ theorem ae_curvatureNorm_eq (hd : 3 ≤ finrank ℝ E) {i : P.ι}
       D.curvatureNorm hd x = √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy) :=
   (D.exists_curvatureNorm hd).choose_spec i F hF
 
-/-- **Uniqueness of `|F|`.** Let `(W k)` be an open cover of `X`, each `W k` contained in the member
+/-- The curvature norm `|F|` is nonnegative almost everywhere on `X`. -/
+theorem ae_curvatureNorm_nonneg (hd : 3 ≤ finrank ℝ E) :
+    ∀ᵐ x ∂μ, x ∈ X → 0 ≤ D.curvatureNorm hd x := by
+  suffices h : ∀ᵐ x ∂μ, x ∈ ⨆ i, P.cover i → 0 ≤ D.curvatureNorm hd x by
+    rwa [P.iSup_cover] at h
+  refine ae_mem_iSup_iff.2 fun i => ?_
+  obtain ⟨F, hF⟩ := (D.isRoughPotential i).exists_hasCurvatureOn
+  exact (D.ae_curvatureNorm_eq hd hF).mono fun x hx hi => hx hi ▸ Real.sqrt_nonneg _
+
+/-- **Uniqueness of `|F|`.** Let `(W k)` be open sets with union `Y`, each contained in the member
 `r k` of the cover of `P`. A function which on every `W k` is almost everywhere the size of a
-curvature of the potential `A (r k)` is almost everywhere `|F|` on `X`. -/
+curvature of the potential `A (r k)` is almost everywhere `|F|` on `Y`, in dimension `d ≥ 3`. -/
 theorem ae_eq_curvatureNorm (hd : 3 ≤ finrank ℝ E) {κ : Type*} {r : κ → P.ι} {W : κ → Opens E}
     (hW : ∀ k, W k ≤ P.cover (r k)) (hY : ⨆ k, W k = Y) {φ : E → ℝ}
     {F : κ → E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}

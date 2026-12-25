@@ -7,15 +7,16 @@ module
 
 public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import Mathlib.Topology.Sets.Opens
-import Mathlib.Topology.Bases
+public import Mathlib.Topology.Compactness.Lindelof
 
 /-!
 # Functions given almost everywhere on the members of an open cover
 
-In a second-countable space, let `(V i)` be a family of open sets, possibly uncountable. A property
-holds almost everywhere on the union of the `V i` exactly when it holds almost everywhere on each of
-them. Functions `w i` on the `V i` which agree almost everywhere on the overlaps come from a single
-function. Neither statement asks for any measurability, of the functions or of the open sets.
+In a hereditarily Lindelöf space, for instance a second-countable one, let `(V i)` be a family of
+open sets, possibly uncountable. A property holds almost everywhere on the union of the `V i`
+exactly when it holds almost everywhere on each of them. Functions `w i` on the `V i` which agree
+almost everywhere on the overlaps come from a single function. Neither statement asks for any
+measurability, of the functions or of the open sets.
 
 Statements "almost everywhere on `V`" are written `∀ᵐ x ∂μ, x ∈ V → p x`. When the open sets are
 measurable, `MeasureTheory.ae_restrict_iff'` translates between this form and the restricted
@@ -33,31 +34,31 @@ namespace TauCeti
 
 open MeasureTheory TopologicalSpace
 
-variable {X ι : Type*} [TopologicalSpace X] [SecondCountableTopology X]
+variable {X ι : Type*} [TopologicalSpace X] [HereditarilyLindelofSpace X]
   [MeasurableSpace X] {μ : Measure X}
 
-/-- In a second-countable space, a property holds almost everywhere on the union of a family of open
-sets, possibly uncountable, exactly when it holds almost everywhere on each of them. -/
+/-- In a hereditarily Lindelöf space, a property holds almost everywhere on the union of a family of
+open sets, possibly uncountable, exactly when it holds almost everywhere on each of them. -/
 theorem ae_mem_iSup_iff {V : ι → Opens X} {p : X → Prop} :
     (∀ᵐ x ∂μ, x ∈ ⨆ i, V i → p x) ↔ ∀ i, ∀ᵐ x ∂μ, x ∈ V i → p x := by
   refine ⟨fun h i => h.mono fun x hx hxi => hx (Opens.mem_iSup.2 ⟨i, hxi⟩), fun h => ?_⟩
-  obtain ⟨T, hTc, hT⟩ := isOpen_iUnion_countable (fun i => (V i : Set X)) fun i => (V i).isOpen
+  obtain ⟨T, hTc, hT⟩ := eq_open_union_countable (fun i => (V i : Set X)) fun i => (V i).isOpen
   have := hTc.to_subtype
   filter_upwards [ae_all_iff.2 fun i : T => h i] with x hx hxV
   rw [← SetLike.mem_coe, Opens.coe_iSup, ← hT] at hxV
   obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.1 hxV
   exact hx ⟨i, hi⟩ hxi
 
-/-- **Gluing along an open cover.** In a second-countable space, let the functions `w i` agree
-almost everywhere on the overlaps `V i ∩ V j` of a family of open sets, possibly uncountable. Then a
-single function agrees almost everywhere on each `V i` with `w i`. The functions may be dependent,
-such as sections of a bundle. -/
+/-- **Gluing along an open cover.** In a hereditarily Lindelöf space, let the functions `w i`
+agree almost everywhere on the overlaps `V i ∩ V j` of a family of open sets, possibly uncountable.
+Then a single function agrees almost everywhere on each `V i` with `w i`. The functions may be
+dependent, such as sections of a bundle. -/
 theorem exists_forall_ae_mem_eq {Y : X → Type*} [∀ x, Nonempty (Y x)] (V : ι → Opens X)
     (w : ι → ∀ x, Y x)
     (h : ∀ i j, ∀ᵐ x ∂μ, x ∈ V i → x ∈ V j → w i x = w j x) :
     ∃ w' : ∀ x, Y x, ∀ i, ∀ᵐ x ∂μ, x ∈ V i → w' x = w i x := by
   classical
-  obtain ⟨T, hTc, hT⟩ := isOpen_iUnion_countable (fun i => (V i : Set X)) fun i => (V i).isOpen
+  obtain ⟨T, hTc, hT⟩ := eq_open_union_countable (fun i => (V i : Set X)) fun i => (V i).isOpen
   have := hTc.to_subtype
   -- At `x`, take the value of some `w i` with `i` in the countable subcover `T` and `x ∈ V i`.
   refine ⟨fun x => if hx : ∃ i : T, x ∈ V i then w hx.choose x else Classical.arbitrary (Y x),

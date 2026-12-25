@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Equivalence
 public import TauCeti.MeasureTheory.Measure.Haar.SmulAdd
+import TauCeti.Analysis.PDE.YangMills.SobolevGauge.ChangeOfVariables
 
 /-!
 # Translations and dilations of rough principal bundles
@@ -41,12 +42,6 @@ namespace RoughBundle
 
 universe w₁ w₂ w
 
-private theorem memWkpLoc_rescale {O : E → Matrix n n 𝕜} {p : ENNReal}
-    (h : G.MemWkpLoc 2 p X O μ) {c : ℝ} (hc : c ≠ 0) (b : E) :
-    G.MemWkpLoc 2 p (Opens.comap (TauCeti.smulAddMap c b) X) (fun x => O (c • x + b)) μ :=
-  (h.comp_add_right (Ω' := Opens.comap (TauCeti.smulAddMap 1 b) X)
-    fun x hx => by simpa using hx).comp_smul hc fun x hx => by simpa using hx
-
 /-- The **pullback of a rough bundle** along `x ↦ c x + b`, for `c ≠ 0`. -/
 @[expose, simps]
 def rescale (P : RoughBundle.{w} G X μ) {c : ℝ} (hc : c ≠ 0) (b : E) :
@@ -55,11 +50,12 @@ def rescale (P : RoughBundle.{w} G X μ) {c : ℝ} (hc : c ≠ 0) (b : E) :
   cover i := Opens.comap (TauCeti.smulAddMap c b) (P.cover i)
   iSup_cover := by rw [← map_iSup, P.iSup_cover]
   transition i j x := P.transition i j (c • x + b)
-  memWkpLoc_transition i j := by exact memWkpLoc_rescale (P.memWkpLoc_transition i j) hc b
+  memWkpLoc_transition i j := by
+    exact (P.memWkpLoc_transition i j).comp_smul_add hc b fun _ hx => by simpa using hx
   ae_transition_self i := by
-    simpa using (TauCeti.quasiMeasurePreserving_smulAddMap μ hc b).ae (P.ae_transition_self i)
+    simpa using (μ.quasiMeasurePreserving_smulAddMap hc b).ae (P.ae_transition_self i)
   ae_transition_mul i j k := by
-    simpa using (TauCeti.quasiMeasurePreserving_smulAddMap μ hc b).ae (P.ae_transition_mul i j k)
+    simpa using (μ.quasiMeasurePreserving_smulAddMap hc b).ae (P.ae_transition_mul i j k)
 
 /-- The members of the cover of the pullback along `x ↦ c x + b` are the preimages. -/
 theorem mem_cover_rescale (P : RoughBundle.{w} G X μ) {c : ℝ} (hc : c ≠ 0) (b : E) {i : P.ι}
@@ -80,9 +76,10 @@ def Isomorphism.rescale (f : Isomorphism.{w₁, w₂, w} P Q) {c : ℝ} (hc : c 
   cover_le_left k := Opens.comap_mono _ (f.cover_le_left k)
   cover_le_right k := Opens.comap_mono _ (f.cover_le_right k)
   gauge k x := f.gauge k (c • x + b)
-  memWkpLoc_gauge k := by exact memWkpLoc_rescale (f.memWkpLoc_gauge k) hc b
+  memWkpLoc_gauge k := by
+    exact (f.memWkpLoc_gauge k).comp_smul_add hc b fun _ hx => by simpa using hx
   ae_gauge_mul k m := by
-    simpa using (TauCeti.quasiMeasurePreserving_smulAddMap μ hc b).ae (f.ae_gauge_mul k m)
+    simpa using (μ.quasiMeasurePreserving_smulAddMap hc b).ae (f.ae_gauge_mul k m)
 
 /-- The members of the common refinement of the pullback along `x ↦ c x + b` are the preimages. -/
 theorem Isomorphism.mem_cover_rescale (f : Isomorphism.{w₁, w₂, w} P Q) {c : ℝ} (hc : c ≠ 0)

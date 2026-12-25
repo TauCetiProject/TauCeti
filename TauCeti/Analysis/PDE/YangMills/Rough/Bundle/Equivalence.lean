@@ -21,21 +21,22 @@ is given on a common refinement `(W k)` of the two covers, `W k ⊆ U (l k) ∩ 
 
 `P` and `Q` are equivalent if there is an isomorphism between them.
 
-An isomorphism over any common refinement determines maps `T i a` on all the `U i ∩ V a`, with
-`T i a * O i j = O' a b * T j b`, by gluing the maps `O' a (r k) * T k * O (l k) i` along the `W k`
+In dimension `d ≥ 3`, where `G^{2,d/2}_loc` is closed under products, an isomorphism over any common
+refinement determines maps `T i a` on all the `U i ∩ V a`, with `T i a * O i j = O' a b * T j b`, by
+gluing the maps `O' a (r k) * T k * O (l k) i` along the `W k`
 (`ClosedSubgroup.RoughBundle.Isomorphism.exists_isIntertwiner`). So the refinement can always be
 taken to be the one by the `U i ∩ V a`, and the size of its index type does not matter. This is what
 makes the relation transitive across bundles whose covers are indexed in different universes.
 
-In dimension `d ≥ 3` equivalence is an equivalence relation, since `G^{2,d/2}_loc` is then closed
-under products, and it is compatible with refinement and restriction.
+Hence, in dimension `d ≥ 3`, equivalence is an equivalence relation, compatible with refinement. In
+every dimension it is reflexive, symmetric and compatible with restriction.
 
 ## Main declarations
 
 * `ClosedSubgroup.RoughBundle.Isomorphism`: isomorphisms over a common refinement, with
   `refl`, `symm`, `trans`, `refine` and `restrict`.
 * `ClosedSubgroup.RoughBundle.IsIntertwiner`: families `T i a` on the `U i ∩ V a` intertwining the
-  cocycles.
+  cocycles, with `ClosedSubgroup.RoughBundle.isIntertwiner_trivial_iff`.
 * `ClosedSubgroup.RoughBundle.IsEquivalent`: equivalence of rough bundles, with
   `ClosedSubgroup.RoughBundle.isEquivalent_iff_exists_isIntertwiner` and
   `ClosedSubgroup.RoughBundle.equivalence_isEquivalent`.
@@ -108,8 +109,9 @@ structure IsIntertwiner (P : RoughBundle.{w₁} G X μ) (Q : RoughBundle.{w₂} 
       T i a x * P.transition i j x = Q.transition a b x * T j b x
 
 /-- `P.IsEquivalent Q` says that the rough bundles `P` and `Q` on `X` are **equivalent**: there is
-an isomorphism between them over a common refinement of their covers. The refinement may be indexed
-in any universe (`ClosedSubgroup.RoughBundle.Isomorphism.isEquivalent`). -/
+an isomorphism between them over a common refinement of their covers. In dimension `d ≥ 3` the
+refinement may be indexed in any universe
+(`ClosedSubgroup.RoughBundle.Isomorphism.isEquivalent`). -/
 def IsEquivalent (P : RoughBundle.{w₁} G X μ) (Q : RoughBundle.{w₂} G X μ) : Prop :=
   Nonempty (Isomorphism.{w₁, w₂, max w₁ w₂} P Q)
 
@@ -137,6 +139,26 @@ def IsIntertwiner.toIsomorphism {T : P.ι → Q.ι → E → Matrix n n 𝕜} (h
     hx hp.1 hq.1 hp.2 hq.2
 
 namespace Isomorphism
+
+section Cover
+
+variable (f : Isomorphism.{w₁, w₂, w} P Q) (i : P.ι) (a : Q.ι) (k : f.κ)
+
+/-- The `U i ∩ V a ∩ W k` cover `U i ∩ V a`. -/
+theorem iSup_inf_cover : ⨆ k, P.cover i ⊓ Q.cover a ⊓ f.cover k = P.cover i ⊓ Q.cover a := by
+  rw [← inf_iSup_eq, f.iSup_cover, inf_eq_left.2 (inf_le_left.trans (P.cover_le i))]
+
+/-- `U i ∩ V a ∩ W k` lies in the overlap `U (l k) ∩ U i` of members of the cover of `P`. -/
+theorem inf_cover_le_left :
+    P.cover i ⊓ Q.cover a ⊓ f.cover k ≤ P.cover (f.left k) ⊓ P.cover i :=
+  le_inf (inf_le_right.trans (f.cover_le_left k)) (inf_le_left.trans inf_le_left)
+
+/-- `U i ∩ V a ∩ W k` lies in the overlap `V a ∩ V (r k)` of members of the cover of `Q`. -/
+theorem inf_cover_le_right :
+    P.cover i ⊓ Q.cover a ⊓ f.cover k ≤ Q.cover a ⊓ Q.cover (f.right k) :=
+  le_inf (inf_le_left.trans inf_le_right) (inf_le_right.trans (f.cover_le_right k))
+
+end Cover
 
 /-- The maps `T k` have invertible values almost everywhere. -/
 theorem ae_isUnit_det_gauge [OpensMeasurableSpace E] (f : Isomorphism.{w₁, w₂, w} P Q) (k : f.κ) :
@@ -294,14 +316,10 @@ theorem exists_isIntertwiner (f : Isomorphism.{w₁, w₂, w} P Q) (hd : 3 ≤ f
   choose T hT using hglue
   refine ⟨T, ⟨fun i a => ?_, fun i j a b => ?_⟩, fun i a k => (hT i a k).mono
     fun x hx hi ha hk => hx ⟨⟨hi, ha⟩, hk⟩⟩
-  · have hcov : ⨆ k, P.cover i ⊓ Q.cover a ⊓ f.cover k = P.cover i ⊓ Q.cover a := by
-      rw [← inf_iSup_eq, f.iSup_cover, inf_eq_left.2 (inf_le_left.trans (P.cover_le i))]
-    rw [← hcov, memWkpLoc_iSup_iff]
+  · rw [← f.iSup_inf_cover i a, memWkpLoc_iSup_iff]
     intro k
-    have hQ := (Q.memWkpLoc_transition a (f.right k)).mono (Ω' := P.cover i ⊓ Q.cover a ⊓ f.cover k)
-      (le_inf (inf_le_left.trans inf_le_right) (inf_le_right.trans (f.cover_le_right k)))
-    have hP := (P.memWkpLoc_transition (f.left k) i).mono (Ω' := P.cover i ⊓ Q.cover a ⊓ f.cover k)
-      (le_inf (inf_le_right.trans (f.cover_le_left k)) (inf_le_left.trans inf_le_left))
+    have hQ := (Q.memWkpLoc_transition a (f.right k)).mono (f.inf_cover_le_right i a k)
+    have hP := (P.memWkpLoc_transition (f.left k) i).mono (f.inf_cover_le_left i a k)
     refine ((hQ.mul_of_finrank ((f.memWkpLoc_gauge k).mono inf_le_right) hd).mul_of_finrank
       hP hd).congr_ae ((ae_restrict_iff' (Opens.isOpen _).measurableSet).2 ?_)
     exact (hT i a k).mono fun x hx h => (hx h).symm
@@ -316,7 +334,8 @@ theorem exists_isIntertwiner (f : Isomorphism.{w₁, w₂, w} P Q) (hd : 3 ≤ f
     filter_upwards [h] with x hx hi
     exact hx (f.iSup_cover.symm ▸ P.cover_le i hi) hi
 
-/-- Bundles with an isomorphism over a common refinement indexed in any universe are equivalent. -/
+/-- In dimension `d ≥ 3`, bundles with an isomorphism over a common refinement indexed in any
+universe are equivalent. -/
 theorem isEquivalent (f : Isomorphism.{w₁, w₂, w} P Q) (hd : 3 ≤ finrank ℝ E) :
     P.IsEquivalent Q :=
   let ⟨_, hT, _⟩ := f.exists_isIntertwiner hd
@@ -324,8 +343,8 @@ theorem isEquivalent (f : Isomorphism.{w₁, w₂, w} P Q) (hd : 3 ≤ finrank �
 
 end Isomorphism
 
-/-- Rough bundles are equivalent exactly when there are intertwining maps on all the intersections
-`U i ∩ V a` of their covers. -/
+/-- In dimension `d ≥ 3`, rough bundles are equivalent exactly when there are intertwining maps on
+all the intersections `U i ∩ V a` of their covers. -/
 theorem isEquivalent_iff_exists_isIntertwiner (hd : 3 ≤ finrank ℝ E) :
     P.IsEquivalent Q ↔ ∃ T, P.IsIntertwiner Q T :=
   ⟨fun ⟨f⟩ => let ⟨T, hT, _⟩ := f.exists_isIntertwiner hd; ⟨T, hT⟩,
@@ -351,7 +370,8 @@ theorem equivalence_isEquivalent (hd : 3 ≤ finrank ℝ E) :
     Equivalence (IsEquivalent (G := G) (X := X) (μ := μ) : RoughBundle.{w₁} G X μ → _ → Prop) :=
   ⟨.refl, .symm, fun h h' => h.trans h' hd⟩
 
-/-- A rough bundle is equivalent to the same bundle on a refinement of its cover. -/
+/-- In dimension `d ≥ 3`, a rough bundle is equivalent to the same bundle on a refinement of its
+cover. -/
 theorem isEquivalent_refine (hd : 3 ≤ finrank ℝ E) (P : RoughBundle.{w₁} G X μ) {κ : Type w}
     (r : κ → P.ι) (W : κ → Opens E) (hW : ∀ k, W k ≤ P.cover (r k)) (hX : ⨆ k, W k = X) :
     P.IsEquivalent (P.refine r W hW hX) :=
@@ -365,24 +385,29 @@ theorem isIntertwiner_trivial {O : E → Matrix n n 𝕜}
   ⟨fun _ _ => hO.mono inf_le_left,
     fun (_ _ _ _ : PUnit) => .of_forall fun _ _ _ _ _ => by simp⟩
 
-/-- **Global gauges.** A rough bundle is equivalent to the trivial one exactly when its cocycle is a
-coboundary: there are `T i ∈ G^{2,d/2}_loc(U i)` with `T i * O i j = T j` almost everywhere on
-`U i ∩ U j`. -/
+/-- Maps `T i` on the members `U i` of the cover of `P` intertwine its cocycle with the trivial one
+exactly when `T i ∈ G^{2,d/2}_loc(U i)` and `T i * O i j = T j` almost everywhere on `U i ∩ U j`. -/
+theorem isIntertwiner_trivial_iff {T : P.ι → E → Matrix n n 𝕜} :
+    P.IsIntertwiner (RoughBundle.trivial.{w₂} G X μ) (fun i _ => T i) ↔
+      (∀ i, G.MemWkpLoc 2 (finrank ℝ E / 2) (P.cover i) (T i) μ) ∧
+      ∀ i j, ∀ᵐ x ∂μ, x ∈ P.cover i → x ∈ P.cover j → T i x * P.transition i j x = T j x := by
+  refine ⟨fun hT => ⟨fun i => ?_, fun i j => ?_⟩, fun ⟨hT, hmul⟩ =>
+    ⟨fun i _ => (hT i).mono inf_le_left, fun i j (_ _ : PUnit) => ?_⟩⟩
+  · simpa [inf_eq_left.2 (P.cover_le i)] using hT.memWkpLoc i PUnit.unit
+  · filter_upwards [hT.ae_mul_transition i j PUnit.unit PUnit.unit] with x hx hi hj
+    simpa using hx hi hj (P.cover_le i hi) (P.cover_le i hi)
+  · filter_upwards [hmul i j] with x hx hi hj _ _
+    simpa using hx hi hj
+
+/-- **Global gauges.** In dimension `d ≥ 3`, a rough bundle is equivalent to the trivial one
+exactly when its cocycle is a coboundary: there are `T i ∈ G^{2,d/2}_loc(U i)` with
+`T i * O i j = T j` almost everywhere on `U i ∩ U j`. -/
 theorem isEquivalent_trivial_iff (hd : 3 ≤ finrank ℝ E) :
     P.IsEquivalent (RoughBundle.trivial.{w₂} G X μ) ↔ ∃ T : P.ι → E → Matrix n n 𝕜,
       (∀ i, G.MemWkpLoc 2 (finrank ℝ E / 2) (P.cover i) (T i) μ) ∧
       ∀ i j, ∀ᵐ x ∂μ, x ∈ P.cover i → x ∈ P.cover j → T i x * P.transition i j x = T j x := by
   rw [isEquivalent_iff_exists_isIntertwiner hd]
-  constructor
-  · rintro ⟨T, hT⟩
-    refine ⟨fun i => T i PUnit.unit, fun i => ?_, fun i j => ?_⟩
-    · simpa [inf_eq_left.2 (P.cover_le i)] using hT.memWkpLoc i PUnit.unit
-    · filter_upwards [hT.ae_mul_transition i j PUnit.unit PUnit.unit] with x hx hi hj
-      simpa using hx hi hj (P.cover_le i hi) (P.cover_le i hi)
-  · rintro ⟨T, hT, hmul⟩
-    refine ⟨fun i _ => T i, fun i _ => (hT i).mono inf_le_left,
-      fun i j (_ _ : PUnit) => ?_⟩
-    filter_upwards [hmul i j] with x hx hi hj _ _
-    simpa using hx hi hj
+  exact ⟨fun ⟨T, hT⟩ => ⟨fun i => T i PUnit.unit, isIntertwiner_trivial_iff.1 hT⟩,
+    fun ⟨T, hT⟩ => ⟨fun i _ => T i, isIntertwiner_trivial_iff.2 hT⟩⟩
 
 end ClosedSubgroup.RoughBundle

@@ -55,19 +55,6 @@ variable {n E : Type*} [Fintype n] [DecidableEq n] {S : CompactMatrixStructureGr
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
   [BorelSpace E] {X : Opens E} {μ : Measure E} [μ.IsAddHaarMeasure]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The translation part of `x ↦ c x + b` maps `{x | x + b ∈ Ω}` into `Ω`. -/
-private theorem mapsTo_add_rescale (Ω : Opens E) (b : E) :
-    MapsTo (· + b) (Opens.comap (smulAddMap 1 b) Ω : Set E) Ω :=
-  fun x hx => by simpa using hx
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- If `x ↦ c x + b` maps `Ω'` into `Ω`, its dilation part maps `Ω'` into `{x | x + b ∈ Ω}`. -/
-private theorem mapsTo_smul_rescale {Ω Ω' : Opens E} {c : ℝ} {b : E}
-    (h : ∀ x ∈ Ω', c • x + b ∈ Ω) :
-    MapsTo (c • ·) (Ω' : Set E) (Opens.comap (smulAddMap 1 b) Ω) :=
-  fun x hx => by simpa using h x hx
-
 namespace ConnectionOn
 
 /-- The **pullback of a rough connection** along `x ↦ c x + b`, for `c ≠ 0`, with local potentials
@@ -77,12 +64,14 @@ def rescale {P : RoughBundle.{w} S.group X μ} (D : S.ConnectionOn P) {c : ℝ} 
     S.ConnectionOn (P.rescale hc b) where
   potential i x := c • D.potential i (c • x + b)
   isRoughPotential i := by
-    exact ((D.isRoughPotential i).comp_add_right (mapsTo_add_rescale _ b)).dilate
-      (mapsTo_smul_rescale fun _ => (P.mem_cover_rescale hc b).1)
+    exact ((D.isRoughPotential i).comp_add_right
+      (mapsTo_add_right_comap_smulAddMap_one ℝ _ b)).dilate
+        (mapsTo_smul_comap_smulAddMap_one fun _ => (P.mem_cover_rescale hc b).1)
   isGaugeTransformOn i j := by
-    exact ((D.isGaugeTransformOn i j).comp_add_right (mapsTo_add_rescale _ b)).dilate hc
-      (mapsTo_smul_rescale fun _ hx =>
-        ⟨(P.mem_cover_rescale hc b).1 hx.1, (P.mem_cover_rescale hc b).1 hx.2⟩)
+    exact ((D.isGaugeTransformOn i j).comp_add_right
+      (mapsTo_add_right_comap_smulAddMap_one ℝ _ b)).dilate hc
+        (mapsTo_smul_comap_smulAddMap_one fun _ hx =>
+          ⟨(P.mem_cover_rescale hc b).1 hx.1, (P.mem_cover_rescale hc b).1 hx.2⟩)
 
 variable {P : RoughBundle.{w₁} S.group X μ} {Q : RoughBundle.{w₂} S.group X μ}
   {D : S.ConnectionOn P} {D' : S.ConnectionOn Q}
@@ -92,8 +81,8 @@ theorem IsTransport.rescale {f : RoughBundle.Isomorphism.{w₁, w₂, w} P Q}
     (h : D.IsTransport f D') {c : ℝ} (hc : c ≠ 0) (b : E) :
     (D.rescale hc b).IsTransport (f.rescale hc b) (D'.rescale hc b) :=
   isTransport_iff.2 fun k => ((isTransport_iff.1 h k).comp_add_right
-    (mapsTo_add_rescale _ b)).dilate hc <|
-      mapsTo_smul_rescale fun _ => (f.mem_cover_rescale hc b).1
+    (mapsTo_add_right_comap_smulAddMap_one ℝ _ b)).dilate hc <|
+      mapsTo_smul_comap_smulAddMap_one fun _ => (f.mem_cover_rescale hc b).1
 
 variable (D) (hd : 3 ≤ finrank ℝ E) {c : ℝ} (hc : c ≠ 0) (b : E)
 
@@ -105,16 +94,14 @@ theorem ae_curvatureNorm_rescale : ∀ᵐ x ∂μ, x ∈ Opens.comap (smulAddMap
   have key := (D.rescale hc b).ae_eq_curvatureNorm hd (r := id) (fun _ => le_rfl)
     (P.rescale hc b).iSup_cover (φ := fun x => c ^ 2 * D.curvatureNorm hd (c • x + b))
     (F := fun i x => c ^ 2 • F i (c • x + b))
-    (fun i => ((hF i).comp_add_right (mapsTo_add_rescale _ b)).dilate
-      (mapsTo_smul_rescale fun _ => (P.mem_cover_rescale hc b).1))
+    (fun i => ((hF i).comp_add_right (mapsTo_add_right_comap_smulAddMap_one ℝ _ b)).dilate
+      (mapsTo_smul_comap_smulAddMap_one fun _ => (P.mem_cover_rescale hc b).1))
     fun i => by
-      filter_upwards [(quasiMeasurePreserving_smulAddMap μ hc b).ae
+      filter_upwards [(μ.quasiMeasurePreserving_smulAddMap hc b).ae
         (D.ae_curvatureNorm_eq hd (hF i))] with x hx hi
       rw [smulAddMap_apply] at hx
       rw [hx ((P.mem_cover_rescale hc b).1 hi),
-        ContinuousLinearMap.bilinearHilbertSchmidtEnergy_smul, mul_left_comm,
-        Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _), norm_pow, Real.norm_eq_abs,
-        sq_abs]
+        ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_sq_smul, smul_eq_mul]
   exact key.mono fun x hx h => (hx h).symm
 
 /-- **Scaling of the `L^q` norms of the curvature**: the pullback along `x ↦ c x + b` multiplies
@@ -128,10 +115,10 @@ theorem eLpNorm_curvatureNorm_rescale (q : ℝ≥0∞) :
     simp
   have hae := (ae_restrict_iff' (Opens.comap (smulAddMap c b) X).isOpen.measurableSet).2
     (D.ae_curvatureNorm_rescale hd hc b)
-  rw [eLpNorm_congr_ae hae]
-  change eLpNorm (c ^ 2 • fun x => D.curvatureNorm hd (c • x + b)) q _ = _
-  rw [eLpNorm_const_smul, hset, Measure.eLpNorm_comp_smul_restrict_preimage μ
-    (fun x => D.curvatureNorm hd (x + b)) hc q,
+  have hsmul : (fun x => c ^ 2 * D.curvatureNorm hd (c • x + b)) =
+      c ^ 2 • fun x => D.curvatureNorm hd (c • x + b) := funext fun _ => (smul_eq_mul _ _).symm
+  rw [eLpNorm_congr_ae hae, hsmul, eLpNorm_const_smul, hset,
+    Measure.eLpNorm_comp_smul_restrict_preimage μ (fun x => D.curvatureNorm hd (x + b)) hc q,
     eLpNorm_comp_add_right_restrict_preimage, ← mul_assoc]
   congr 1
   rw [Real.eNorm_eq_ofReal_abs, abs_pow, ← ENNReal.ofReal_mul (by positivity),

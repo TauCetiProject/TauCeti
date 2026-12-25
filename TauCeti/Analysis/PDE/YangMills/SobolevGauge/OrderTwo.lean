@@ -9,10 +9,7 @@ public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Group
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.GraphStep.Local
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Bilinear
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
-import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
-import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 
 /-!
 # Gauge transformations of the critical class of order two
@@ -37,8 +34,6 @@ almost everywhere (`ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieA
 
 * `ClosedSubgroup.memWkpLoc_two_iff`: `G^{2,p}_loc` consists of the elements of `G^{1,p}_loc` with
   derivative in `W^{1,p}_loc`.
-* `ClosedSubgroup.MemWkpLoc.comp_add_right`, `ClosedSubgroup.MemWkpLoc.comp_smul`: translations and
-  dilations act on `G^{2,p}_loc`.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_weakDeriv`, `ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`:
   the derivative is in `W^{1,p}_loc`, and `G^{2,d/2}_loc ⊆ G^{1,d}_loc`.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_bilin`, `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin`:
@@ -89,32 +84,6 @@ theorem memWkpLoc_two_iff {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) :
     memWkpLoc_iff.2 ⟨fun W hW hWΩ => ?_, h.ae_mem⟩⟩
   exact (hD.mono (subset_closure.trans hWΩ)).memWkp_succ (k := 1) (h.memWkp hW hWΩ).memLp
     (hD₁.memWkp_one hW hWΩ)
-
-section ChangeOfVariables
-
-variable [μ.IsAddHaarMeasure] {Ω' : Opens E}
-
-/-- **Translations in `G^{2,p}_loc`.** If `O ∈ G^{2,p}_loc(Ω)`, then `x ↦ O (x + b)` lies in
-`G^{2,p}_loc` on every open set mapped into `Ω` by `x ↦ x + b`. -/
-theorem MemWkpLoc.comp_add_right (h : G.MemWkpLoc 2 p Ω O μ) {b : E}
-    (hΩ : MapsTo (· + b) (Ω' : Set E) Ω) : G.MemWkpLoc 2 p Ω' (fun x => O (x + b)) μ := by
-  obtain ⟨D, hD, -⟩ := (h.memW1pLoc one_le_two).exists_hasWeakFDerivOn
-  exact (memWkpLoc_two_iff (hD.comp_add_right hΩ)).2 ⟨memWkpLoc_one_iff.2
-    ⟨(h.memW1pLoc one_le_two).comp_add_right hΩ,
-      ((quasiMeasurePreserving_add_right μ b).restrict hΩ).ae h.ae_mem⟩,
-    (h.memW1pLoc_weakDeriv hD).comp_add_right hΩ⟩
-
-/-- **Dilations in `G^{2,p}_loc`.** If `O ∈ G^{2,p}_loc(Ω)` and `c ≠ 0`, then `x ↦ O (c x)` lies in
-`G^{2,p}_loc` on every open set mapped into `Ω` by `x ↦ c x`. -/
-theorem MemWkpLoc.comp_smul (h : G.MemWkpLoc 2 p Ω O μ) {c : ℝ} (hc : c ≠ 0)
-    (hΩ : MapsTo (c • ·) (Ω' : Set E) Ω) : G.MemWkpLoc 2 p Ω' (fun x => O (c • x)) μ := by
-  obtain ⟨D, hD, -⟩ := (h.memW1pLoc one_le_two).exists_hasWeakFDerivOn
-  exact (memWkpLoc_two_iff (hD.comp_smul hc hΩ)).2 ⟨memWkpLoc_one_iff.2
-    ⟨(h.memW1pLoc one_le_two).comp_smul hc hΩ,
-      ((Measure.quasiMeasurePreserving_smul μ hc).restrict hΩ).ae h.ae_mem⟩,
-    ((h.memW1pLoc_weakDeriv hD).comp_smul hc hΩ).const_smul c⟩
-
-end ChangeOfVariables
 
 end NormedSpace
 
@@ -172,7 +141,7 @@ theorem MemWkpLoc.mul_of_finrank (h₁ : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O�
     G.MemWkpLoc 2 (finrank ℝ E / 2) Ω (O₁ * O₂) μ := by
   have h₁' := h₁.memWkpLoc_one_finrank
   have h₂' := h₂.memWkpLoc_one_finrank
-  have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := by exact_mod_cast (by omega : 1 < finrank ℝ E)
+  have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := Nat.one_lt_cast.2 (by omega)
   obtain ⟨D₁, hD₁, -⟩ := (h₁'.memW1pLoc le_rfl).exists_hasWeakFDerivOn
   obtain ⟨D₂, hD₂, -⟩ := (h₂'.memW1pLoc le_rfl).exists_hasWeakFDerivOn
   have hmul := h₁'.mul h₂' hd1
@@ -180,11 +149,8 @@ theorem MemWkpLoc.mul_of_finrank (h₁ : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O�
   have hD := (h₂'.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompL E).flip
     (h₁.memW1pLoc_weakDeriv hD₁)).add (h₁'.memW1pLoc_bilin hd
       ((ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).precompR E) (h₂.memW1pLoc_weakDeriv hD₂))
-  refine memWkpLoc_iff.2 ⟨fun W hW hWΩ => ?_, hmul.ae_mem⟩
-  exact ((h₁'.hasWeakFDerivOn_mul h₂' hd1 hD₁ hD₂).mono
-    (subset_closure.trans hWΩ)).memWkp_succ (k := 1)
-    (((hmul.memW1pLoc le_rfl).mono_exponent ENNReal.half_le_self).memWkp_one hW hWΩ).memLp
-    (hD.memWkp_one hW hWΩ)
+  exact (memWkpLoc_two_iff (h₁'.hasWeakFDerivOn_mul h₂' hd1 hD₁ hD₂)).2 ⟨memWkpLoc_one_iff.2
+    ⟨(hmul.memW1pLoc le_rfl).mono_exponent ENNReal.half_le_self, hmul.ae_mem⟩, hD⟩
 
 /-! ### The Maurer–Cartan form and the adjoint action -/
 
@@ -220,7 +186,7 @@ theorem MemWkpLoc.ae_weakDeriv_conj (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ)
     (hD' : TauCeti.HasWeakFDerivOn μ Ω (fun x => O x * B x * (O x)⁻¹) D') :
     ∀ᵐ x ∂μ.restrict Ω, ∀ v, D' x v = O x * DB x v * (O x)⁻¹ +
       (D x v * (O x)⁻¹ * (O x * B x * (O x)⁻¹) - O x * B x * (O x)⁻¹ * (D x v * (O x)⁻¹)) := by
-  have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := by exact_mod_cast (by omega : 1 < finrank ℝ E)
+  have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := Nat.one_lt_cast.2 (by omega)
   have hOB := h.hasWeakFDerivOn_bilin hd (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hD hDB hB
   have key := h.inv.hasWeakFDerivOn_bilin hd (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).flip
     (h.hasWeakFDerivOn_inv hd1 hD) hOB

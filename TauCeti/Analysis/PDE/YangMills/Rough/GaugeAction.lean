@@ -287,7 +287,7 @@ private theorem exists_hasWeakFDerivOn_matrixGaugeTransform
       ∃ DM, HasWeakFDerivOn μ Ω (matrixGaugeTransform O A D) DM ∧ ∀ x v w, DM x v w =
         (D x v * (A x w : Matrix n n ℂ) + O x * (DA x v w : Matrix n n ℂ) - D₂ x v w) * (O x)⁻¹ -
           (O x * (A x w : Matrix n n ℂ) - D x w) * ((O x)⁻¹ * D x v * (O x)⁻¹) := by
-  have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := by exact_mod_cast (by omega : 1 < finrank ℝ E)
+  have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := Nat.one_lt_cast.2 (by omega)
   have hO₁ := hO.memWkpLoc_one_finrank
   have hΦA := MemW1pLoc.clm_comp (isRoughPotential_iff.1 hA)
     (ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra _ S.toMatrixCLM)
@@ -333,10 +333,6 @@ theorem isRoughPotential (h : S.IsGaugeTransformOn Ω O A A' μ)
   ext1 v
   rw [← hx, compL_apply, comp_apply, comp_apply, toMatrixCLM_apply, ofMatrixCLM_coe]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem one_lt_finrank_ennreal (hd : 3 ≤ finrank ℝ E) : (1 : ℝ≥0∞) < finrank ℝ E := by
-  exact_mod_cast (by omega : 1 < finrank ℝ E)
-
 /-- **Composition of critical gauge transformations**: `O₁·(O₂·A) = (O₁O₂)·A`, for
 `O₁, O₂ ∈ G^{2,d/2}_loc(Ω)` in dimension `d ≥ 3`. -/
 theorem mul_of_finrank {O₁ O₂ : E → Matrix n n ℂ} {A'' : E → E →L[ℝ] S.NormedLieAlgebra}
@@ -344,14 +340,14 @@ theorem mul_of_finrank {O₁ O₂ : E → Matrix n n ℂ} {A'' : E → E →L[�
     (hO₁ : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O₁ μ)
     (hO₂ : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O₂ μ) (hd : 3 ≤ finrank ℝ E) :
     S.IsGaugeTransformOn Ω (O₁ * O₂) A A'' μ :=
-  h₁.mul h₂ hO₁.memWkpLoc_one_finrank hO₂.memWkpLoc_one_finrank (one_lt_finrank_ennreal hd)
+  h₁.mul h₂ hO₁.memWkpLoc_one_finrank hO₂.memWkpLoc_one_finrank (Nat.one_lt_cast.2 (by omega))
 
 /-- **Inverse critical gauge transformations**: if `A' = O·A` then `A = O⁻¹·A'`, for
 `O ∈ G^{2,d/2}_loc(Ω)` in dimension `d ≥ 3`. -/
 theorem inv_of_finrank (h : S.IsGaugeTransformOn Ω O A A' μ)
     (hO : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) (hd : 3 ≤ finrank ℝ E) :
     S.IsGaugeTransformOn Ω O⁻¹ A' A μ :=
-  h.inv hO.memWkpLoc_one_finrank (one_lt_finrank_ennreal hd)
+  h.inv hO.memWkpLoc_one_finrank (Nat.one_lt_cast.2 (by omega))
 
 /-- **The curvature is gauge covariant.** In dimension `d ≥ 3`, let `A` be a rough potential, let
 `O ∈ G^{2,d/2}_loc(Ω)`, and let `A' = O·A`. Then the curvatures `F` of `A` and `F'` of `A'` satisfy

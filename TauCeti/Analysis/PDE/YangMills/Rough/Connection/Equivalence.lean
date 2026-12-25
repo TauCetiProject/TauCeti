@@ -32,12 +32,14 @@ gauge transformation in `G^{2,d/2}_loc(X)`.
 ## Main declarations
 
 * `TauCeti.CompactMatrixStructureGroup.ConnectionOn.IsTransport`: transport along an isomorphism,
-  with `exists_isTransport`, `IsTransport.ae_potential_eq` and `IsTransport.ae_curvatureNorm_eq`.
+  with `exists_isTransport`, `IsTransport.ae_potential_eq`, `IsTransport.congr_ae` and
+  `IsTransport.ae_curvatureNorm_eq`.
 * `TauCeti.CompactMatrixStructureGroup.RoughConnection`: the class `A^{1,d/2}_loc(X)`.
 * `TauCeti.CompactMatrixStructureGroup.RoughConnection.IsEquivalent`: equivalence of rough
   connections, with `equivalence_isEquivalent` and `IsEquivalent.ae_curvatureNorm_eq`.
 * `TauCeti.CompactMatrixStructureGroup.RoughConnection.ofPotential`: global potentials, with
-  `isEquivalent_ofPotential_iff`.
+  `isEquivalent_ofPotential_iff`; `isEquivalent_ofPotential_iff_exists` says when a rough connection
+  has the global potential `A`, and `isEquivalent_bundle_trivial_iff` when it has one.
 
 ## References
 
@@ -92,6 +94,17 @@ theorem isTransport_toIsomorphism_iff {T : P.ι → Q.ι → E → Matrix n n �
         (D'.potential a) μ :=
   ⟨fun h i a => h (i, a), fun h p => h p.1 p.2⟩
 
+/-- **Transports only depend on the almost-everywhere class of the potentials.** If `D'` is a
+transport of `D` and the potentials of `D₁` agree with those of `D'` almost everywhere, then `D₁` is
+a transport of `D`. The converse, in dimension `d ≥ 3`, is
+`TauCeti.CompactMatrixStructureGroup.ConnectionOn.IsTransport.ae_potential_eq`. -/
+theorem IsTransport.congr_ae [OpensMeasurableSpace E]
+    {f : RoughBundle.Isomorphism.{w₁, w₂, w} P Q} (h : D.IsTransport f D')
+    (hD : ∀ a, ∀ᵐ x ∂μ, x ∈ Q.cover a → D'.potential a x = D₁.potential a x) :
+    D.IsTransport f D₁ :=
+  fun k => (h k).congr_ae .rfl .rfl <| (ae_restrict_iff' (f.cover k).isOpen.measurableSet).2 <|
+    (hD (f.right k)).mono fun _ hx hk => hx (f.cover_le_right k hk)
+
 /-- Transports restrict to smaller open sets. -/
 theorem IsTransport.restrict {f : RoughBundle.Isomorphism.{w₁, w₂, w} P Q}
     (h : D.IsTransport f D') (hY : Y ≤ X) :
@@ -111,12 +124,12 @@ theorem isTransport_refine (D : S.ConnectionOn P) {κ : Type w} (r : κ → P.ι
   fun _ => isGaugeTransformOn_one
 
 /-- If `D'` is the transport of `D` along `f`, then `D` is the transport of `D'` along the inverse
-of `f`. -/
+of `f`, in dimension `d ≥ 3`. -/
 theorem IsTransport.symm {f : RoughBundle.Isomorphism.{w₁, w₂, w} P Q}
     (h : D.IsTransport f D') (hd : 3 ≤ finrank ℝ E) : D'.IsTransport f.symm D :=
   fun k => (h k).inv_of_finrank (f.memWkpLoc_gauge k) hd
 
-/-- Transports compose. -/
+/-- Transports compose, in dimension `d ≥ 3`. -/
 theorem IsTransport.trans {f : RoughBundle.Isomorphism.{w₁, w₂, w} P Q}
     {g : RoughBundle.Isomorphism.{w₂, w₃, w₄} Q R} (h : D.IsTransport f D')
     (h' : D'.IsTransport g D'') (hd : 3 ≤ finrank ℝ E) : D.IsTransport (f.trans g hd) D'' := by
@@ -129,8 +142,8 @@ theorem IsTransport.trans {f : RoughBundle.Isomorphism.{w₁, w₂, w} P Q}
     hd).mul_of_finrank ((h p.1).mono inf_le_left) (hg.mul_of_finrank hQ hd)
       ((f.memWkpLoc_gauge p.1).mono inf_le_left) hd
 
-/-- Transport along `f` is the same as transport along the intertwining maps `T i a` determined by
-`f` on the intersections `U i ∩ V a` of the two covers
+/-- In dimension `d ≥ 3`, transport along `f` is the same as transport along the intertwining maps
+`T i a` determined by `f` on the intersections `U i ∩ V a` of the two covers
 (`ClosedSubgroup.RoughBundle.Isomorphism.exists_isIntertwiner`). -/
 theorem isTransport_iff_toIsomorphism {f : RoughBundle.Isomorphism.{w₁, w₂, w} P Q}
     {T : P.ι → Q.ι → E → Matrix n n ℂ} (hT : P.IsIntertwiner Q T) (hd : 3 ≤ finrank ℝ E)
@@ -140,14 +153,10 @@ theorem isTransport_iff_toIsomorphism {f : RoughBundle.Isomorphism.{w₁, w₂, 
   rw [isTransport_toIsomorphism_iff]
   constructor
   · intro h i a
-    have hcov : ⨆ k, P.cover i ⊓ Q.cover a ⊓ f.cover k = P.cover i ⊓ Q.cover a := by
-      rw [← inf_iSup_eq, f.iSup_cover, inf_eq_left.2 (inf_le_left.trans (P.cover_le i))]
-    rw [← hcov, isGaugeTransformOn_iSup_iff]
+    rw [← f.iSup_inf_cover i a, isGaugeTransformOn_iSup_iff]
     intro k
-    have hQ : P.cover i ⊓ Q.cover a ⊓ f.cover k ≤ Q.cover a ⊓ Q.cover (f.right k) :=
-      le_inf (inf_le_left.trans inf_le_right) (inf_le_right.trans (f.cover_le_right k))
-    have hP : P.cover i ⊓ Q.cover a ⊓ f.cover k ≤ P.cover (f.left k) ⊓ P.cover i :=
-      le_inf (inf_le_right.trans (f.cover_le_left k)) (inf_le_left.trans inf_le_left)
+    have hQ := f.inf_cover_le_right i a k
+    have hP := f.inf_cover_le_left i a k
     have hQO := (Q.memWkpLoc_transition a (f.right k)).mono hQ
     have hfO := (f.memWkpLoc_gauge k).mono (inf_le_right : P.cover i ⊓ Q.cover a ⊓ _ ≤ _)
     refine ((((D'.isGaugeTransformOn _ _).mono hQ).mul_of_finrank ((h k).mono inf_le_right) hQO hfO
@@ -270,8 +279,8 @@ structure RoughConnection where
 namespace RoughConnection
 
 /-- Two rough connections on `X` are **equivalent** when one is a transport of the other along an
-isomorphism of their bundles. The common refinement may be indexed in any universe
-(`TauCeti.CompactMatrixStructureGroup.ConnectionOn.IsTransport.isEquivalent`). -/
+isomorphism of their bundles. In dimension `d ≥ 3` the common refinement may be indexed in any
+universe (`TauCeti.CompactMatrixStructureGroup.ConnectionOn.IsTransport.isEquivalent`). -/
 def IsEquivalent (D : S.RoughConnection X μ) (D' : S.RoughConnection X μ) : Prop :=
   ∃ f : RoughBundle.Isomorphism.{w₁, w₂, max w₁ w₂} D.bundle D'.bundle,
     D.connection.IsTransport f D'.connection
@@ -305,16 +314,17 @@ theorem IsEquivalent.restrict (h : D.IsEquivalent D') (hY : Y ≤ X) :
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
 
-/-- A transport along an isomorphism over a common refinement indexed in any universe is an
-equivalence of rough connections. -/
+/-- In dimension `d ≥ 3`, a transport along an isomorphism over a common refinement indexed in any
+universe is an equivalence of rough connections. -/
 theorem _root_.TauCeti.CompactMatrixStructureGroup.ConnectionOn.IsTransport.isEquivalent
     {f : RoughBundle.Isomorphism.{w₁, w₂, w} D.bundle D'.bundle}
     (h : D.connection.IsTransport f D'.connection) (hd : 3 ≤ finrank ℝ E) : D.IsEquivalent D' :=
   let ⟨_, hT, hfT⟩ := f.exists_isIntertwiner hd
   ⟨hT.toIsomorphism, (ConnectionOn.isTransport_iff_toIsomorphism hT hd hfT).1 h⟩
 
-/-- Rough connections are equivalent exactly when they are related by gauge transformations `T i a`
-on all the intersections `U i ∩ V a` of the two covers, which intertwine the transition maps. -/
+/-- In dimension `d ≥ 3`, rough connections are equivalent exactly when they are related by gauge
+transformations `T i a` on all the intersections `U i ∩ V a` of the two covers, which intertwine the
+transition maps. -/
 theorem isEquivalent_iff_exists_isIntertwiner (hd : 3 ≤ finrank ℝ E) :
     D.IsEquivalent D' ↔ ∃ T, D.bundle.IsIntertwiner D'.bundle T ∧
       ∀ i a, S.IsGaugeTransformOn (D.bundle.cover i ⊓ D'.bundle.cover a) (T i a)
@@ -331,6 +341,13 @@ theorem isEquivalent_iff_exists_isIntertwiner (hd : 3 ≤ finrank ℝ E) :
 @[refl]
 theorem IsEquivalent.refl (D : RoughConnection.{w₁} S X μ) : D.IsEquivalent D :=
   ⟨.refl _, D.connection.isTransport_refl⟩
+
+/-- Two connections on the same bundle whose potentials agree almost everywhere are equivalent. -/
+theorem isEquivalent_of_ae_potential_eq {P : RoughBundle.{w₁} S.group X μ}
+    {D D₁ : S.ConnectionOn P}
+    (h : ∀ i, ∀ᵐ x ∂μ, x ∈ P.cover i → D.potential i x = D₁.potential i x) :
+    (⟨P, D⟩ : RoughConnection.{w₁} S X μ).IsEquivalent ⟨P, D₁⟩ :=
+  ⟨.refl P, D.isTransport_refl.congr_ae h⟩
 
 /-- Equivalence of rough connections is symmetric, in dimension `d ≥ 3`. -/
 theorem IsEquivalent.symm (h : D.IsEquivalent D') (hd : 3 ≤ finrank ℝ E) : D'.IsEquivalent D :=
@@ -377,6 +394,40 @@ theorem ae_curvatureNorm_ofPotential (hA : S.IsRoughPotential X A μ) (hd : 3 �
     ∀ᵐ x ∂μ, x ∈ X → (ofPotential.{w} hA).connection.curvatureNorm hd x =
       √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy) :=
   (ofPotential.{w} hA).connection.ae_curvatureNorm_eq hd (i := PUnit.unit) hF
+
+/-- **Rough connections with a given global potential.** In dimension `d ≥ 3`, a rough connection
+with transition maps `O i j` and local potentials `A i` is equivalent to the one of the global
+potential `A` exactly when there are `T i ∈ G^{2,d/2}_loc(U i)` with `T i * O i j = T j` almost
+everywhere on `U i ∩ U j` and `A = T i · A i` on every `U i`. -/
+theorem isEquivalent_ofPotential_iff_exists (hA : S.IsRoughPotential X A μ)
+    (hd : 3 ≤ finrank ℝ E) :
+    D.IsEquivalent (ofPotential.{w₂} hA) ↔ ∃ T : D.bundle.ι → E → Matrix n n ℂ,
+      (∀ i, S.group.MemWkpLoc 2 (finrank ℝ E / 2) (D.bundle.cover i) (T i) μ) ∧
+      (∀ i j, ∀ᵐ x ∂μ, x ∈ D.bundle.cover i → x ∈ D.bundle.cover j →
+        T i x * D.bundle.transition i j x = T j x) ∧
+      ∀ i, S.IsGaugeTransformOn (D.bundle.cover i) (T i) (D.connection.potential i) A μ := by
+  rw [isEquivalent_iff_exists_isIntertwiner hd]
+  constructor
+  · rintro ⟨T, hT, h⟩
+    obtain ⟨hT₁, hT₂⟩ :=
+      (RoughBundle.isIntertwiner_trivial_iff (T := fun i => T i PUnit.unit)).1 hT
+    exact ⟨fun i => T i PUnit.unit, hT₁, hT₂, fun i =>
+      (h i PUnit.unit).mono (le_inf le_rfl (D.bundle.cover_le i))⟩
+  · rintro ⟨T, hT₁, hT₂, h⟩
+    exact ⟨fun i _ => T i, RoughBundle.isIntertwiner_trivial_iff.2 ⟨hT₁, hT₂⟩,
+      fun i _ => (h i).mono inf_le_left⟩
+
+/-- **Global potentials exist exactly on trivial bundles.** In dimension `d ≥ 3`, the bundle of a
+rough connection is equivalent to the trivial one exactly when the connection is equivalent to the
+one of a global potential of class `W^{1,d/2}_loc(X)`. -/
+theorem isEquivalent_bundle_trivial_iff (hd : 3 ≤ finrank ℝ E) :
+    D.bundle.IsEquivalent (RoughBundle.trivial.{w₂} S.group X μ) ↔
+      ∃ (A : E → E →L[ℝ] S.NormedLieAlgebra) (hA : S.IsRoughPotential X A μ),
+        D.IsEquivalent (ofPotential.{w₂} hA) := by
+  refine ⟨fun h => ?_, fun ⟨_, _, h⟩ => h.isEquivalent_bundle⟩
+  obtain ⟨f⟩ := RoughBundle.isEquivalent_iff_nonempty_isomorphism.1 h
+  obtain ⟨D', hD'⟩ := D.connection.exists_isTransport f hd
+  exact ⟨D'.potential PUnit.unit, D'.isRoughPotential PUnit.unit, f, hD'⟩
 
 /-- **Equivalence of global potentials is gauge equivalence**: in dimension `d ≥ 3`, two potentials
 of class `W^{1,d/2}_loc` on `X` define equivalent rough connections exactly when `A' = O · A` for a
