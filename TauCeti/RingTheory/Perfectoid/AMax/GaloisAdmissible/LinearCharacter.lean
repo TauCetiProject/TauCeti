@@ -147,19 +147,6 @@ section Character
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
   {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} {ν : Γ →* (PadicAlgCl ℓ)ˣ}
 
-omit [TopologicalSpace Γ] in
-/-- With the action of `Γ` on `B_max` through `j`, `g` acts by `frobGal ℓ 0 (j g)`. -/
-theorem toAlgHom_bMaxAction (g : Γ) :
-    letI := bMaxAction j
-    haveI := smulCommClass_bMaxAction j
-    MulSemiringAction.toAlgHom ℤ_[ℓ] (BMax ℓ) g = frobGal ℓ 0 (j g) := by
-  let := bMaxAction j
-  have := smulCommClass_bMaxAction j
-  refine AlgHom.ext fun x ↦ ?_
-  rw [MulSemiringAction.toAlgHom_apply, bMaxAction_smul_def, frobGal_apply, pow_zero]
-  -- `φ ^ 0` is the identity, `1 * σ = σ` as algebra maps.
-  rfl
-
 /-- If `z` is a unit of `B_max ⊗ ℚ_ℓᵃˡᵍ` on which every `g` near `1` acts as `1 ⊗ ν g⁻¹`, every
 `(1 ⊗ x) * z` is a potential period of the line of `ν`. -/
 theorem one_tmul_mul_mem_potentialPeriods (hj : IsOpenEmbedding j)

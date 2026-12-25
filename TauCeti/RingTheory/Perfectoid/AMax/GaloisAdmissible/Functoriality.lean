@@ -48,27 +48,11 @@ section Equiv
 
 variable (e : V ≃ₗ[ℤ_[ℓ]] W)
 
-private theorem baseChange_surjective :
-    Function.Surjective ((e : V →ₗ[ℤ_[ℓ]] W).baseChange (BMax ℓ)) := fun x ↦
-  ⟨(e.symm : W →ₗ[ℤ_[ℓ]] V).baseChange (BMax ℓ) x, by
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
-    simp⟩
-
 variable (he : ∀ g v, e (ρ g v) = ρ' g (e v))
 include he
 
 private theorem symm_apply_comm (g : Γ) (w : W) : e.symm (ρ' g w) = ρ g (e.symm w) := by
   rw [LinearEquiv.symm_apply_eq, he, LinearEquiv.apply_symm_apply]
-
-private theorem baseChange_map_frobGal_apply' (s : Γ) (n : ℕ) (d : BMax ℓ ⊗[ℤ_[ℓ]] V) :
-    (e : V →ₗ[ℤ_[ℓ]] W).baseChange (BMax ℓ)
-        (TensorProduct.map (frobGal ℓ n (j s)).toLinearMap (ρ s) d) =
-      TensorProduct.map (frobGal ℓ n (j s)).toLinearMap (ρ' s)
-        ((e : V →ₗ[ℤ_[ℓ]] W).baseChange (BMax ℓ) d) := by
-  induction d using TensorProduct.inductionOn with
-  | tmul b v => simp only [TensorProduct.map_tmul, LinearMap.baseChange_tmul,
-      LinearEquiv.coe_toLinearMap, he]
-  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- An equivariant linear equivalence preserves potential `B_max`-admissibility. -/
 theorem IsPotentiallyMaxAdmissible.of_linearEquiv (h : IsPotentiallyMaxAdmissible j ρ) :
@@ -76,7 +60,7 @@ theorem IsPotentiallyMaxAdmissible.of_linearEquiv (h : IsPotentiallyMaxAdmissibl
   -- `IsPotentiallyMaxAdmissible` unfolds to the span of the potential periods
   replace h := isPotentiallyMaxAdmissible_iff_span_eq_top.1 h
   refine isPotentiallyMaxAdmissible_iff_span_eq_top.2 (eq_top_iff.2 fun x _ ↦ ?_)
-  obtain ⟨y, rfl⟩ := baseChange_surjective e x
+  obtain ⟨y, rfl⟩ := (e.baseChange ℤ_[ℓ] (BMax ℓ) V W).surjective x
   have hy : y ∈ Submodule.span (BMax ℓ) (potentialPeriods j ρ : Set _) := h ▸ trivial
   have := Submodule.mem_map_of_mem (f := (e : V →ₗ[ℤ_[ℓ]] W).baseChange (BMax ℓ)) hy
   rw [Submodule.map_span] at this
@@ -88,14 +72,14 @@ theorem IsPotentiallyMaxAdmissible.of_linearEquiv (h : IsPotentiallyMaxAdmissibl
 theorem IsMaxAdmissible.of_linearEquiv (h : IsMaxAdmissible j ρ) : IsMaxAdmissible j ρ' := by
   rw [isMaxAdmissible_iff_span_eq_top] at h ⊢
   refine eq_top_iff.2 fun x _ ↦ ?_
-  obtain ⟨y, rfl⟩ := baseChange_surjective e x
+  obtain ⟨y, rfl⟩ := (e.baseChange ℤ_[ℓ] (BMax ℓ) V W).surjective x
   have hy : y ∈ Submodule.span (BMax ℓ) {x : BMax ℓ ⊗[ℤ_[ℓ]] V |
       ∀ g, TensorProduct.map (frobGal ℓ 0 (j g)).toLinearMap (ρ g) x = x} := h ▸ trivial
   have := Submodule.mem_map_of_mem (f := (e : V →ₗ[ℤ_[ℓ]] W).baseChange (BMax ℓ)) hy
   rw [Submodule.map_span] at this
   exact Submodule.span_mono (by
     rintro _ ⟨d, hd, rfl⟩ g
-    rw [← baseChange_map_frobGal_apply' e he, hd g]) this
+    rw [← baseChange_map_frobGal_apply (f := (e : V →ₗ[ℤ_[ℓ]] W)) (he g), hd g]) this
 
 /-- An equivariant linear equivalence carries a linear Frobenius to its conjugate. -/
 theorem IsLinearFrob.of_linearEquiv {s : Γ} {m : ℕ}
@@ -106,7 +90,7 @@ theorem IsLinearFrob.of_linearEquiv {s : Γ} {m : ℕ}
   have hd' := baseChange_mem_potentialPeriods (f := (e.symm : W →ₗ[ℤ_[ℓ]] V))
     (.of_forall fun g w ↦ symm_apply_comm e he g w) hd
   rw [LinearMap.comp_apply, LinearMap.comp_apply, isLinearFrob_iff.1 hβ _ hd',
-    baseChange_map_frobGal_apply' e he,
+    baseChange_map_frobGal_apply (f := (e : V →ₗ[ℤ_[ℓ]] W)) (he s),
     ← LinearMap.comp_apply ((e : V →ₗ[ℤ_[ℓ]] W).baseChange (BMax ℓ)),
     ← LinearMap.baseChange_comp]
   simp
@@ -127,18 +111,9 @@ theorem IsKilledBy.of_linearEquiv {s : Γ} {m : ℕ} {P : R[X]} (h : IsKilledBy 
   have he' : ∀ g v, e' (ρ g v) = ρ' g (e' v) := he
   obtain ⟨hpot, β, hβ, hP⟩ := isKilledBy_iff_exists.1 h
   refine isKilledBy_iff_exists.2 ⟨hpot.of_linearEquiv e' he', _, hβ.of_linearEquiv e' he', ?_⟩
-  let f : BMax ℓ ⊗[ℤ_[ℓ]] V →ₗ[BMax ℓ] BMax ℓ ⊗[ℤ_[ℓ]] W :=
-    (e' : V →ₗ[ℤ_[ℓ]] W).baseChange (BMax ℓ)
-  let f' : BMax ℓ ⊗[ℤ_[ℓ]] W →ₗ[BMax ℓ] BMax ℓ ⊗[ℤ_[ℓ]] V :=
-    (e'.symm : W →ₗ[ℤ_[ℓ]] V).baseChange (BMax ℓ)
-  let E : (BMax ℓ ⊗[ℤ_[ℓ]] V) ≃ₗ[BMax ℓ] (BMax ℓ ⊗[ℤ_[ℓ]] W) :=
-    LinearEquiv.ofLinearMap f f' (by
-      rw [← LinearMap.baseChange_comp, LinearEquiv.comp_coe, LinearEquiv.symm_trans_self,
-        LinearEquiv.refl_toLinearMap, LinearMap.baseChange_id])
-      (by rw [← LinearMap.baseChange_comp, LinearEquiv.comp_coe, LinearEquiv.self_trans_symm,
-        LinearEquiv.refl_toLinearMap, LinearMap.baseChange_id])
+  let E := e'.baseChange ℤ_[ℓ] (BMax ℓ) V W
   have hconj (γ : Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V)) (x : BMax ℓ ⊗[ℤ_[ℓ]] W) :
-      LinearEquiv.conjRingEquiv E γ x = f (γ (f' x)) := rfl
+      LinearEquiv.conjRingEquiv E γ x = E (γ (E.symm x)) := rfl
   let φ : Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V) →+* Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] W) :=
     (LinearEquiv.conjRingEquiv E).toRingHom
   have hcoeff : φ.comp (baseChangeToModuleEnd ℤ_[ℓ] (BMax ℓ) R V) =
@@ -148,8 +123,8 @@ theorem IsKilledBy.of_linearEquiv {s : Γ} {m : ℕ} {P : R[X]} (h : IsKilledBy 
     | tmul b w =>
       rw [RingHom.comp_apply]
       change LinearEquiv.conjRingEquiv E _ _ = _
-      simp only [hconj, f, f', LinearMap.baseChange_tmul, baseChangeToModuleEnd_apply,
-        DistribSMul.toLinearMap_apply]
+      simp only [hconj, E, LinearEquiv.baseChange_symm_tmul, LinearEquiv.baseChange_tmul,
+        baseChangeToModuleEnd_apply, DistribSMul.toLinearMap_apply, LinearMap.baseChange_tmul]
       congr 1
       change e (a • e.symm w) = a • w
       rw [map_smul, LinearEquiv.apply_symm_apply]
