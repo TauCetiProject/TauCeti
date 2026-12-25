@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.GradedFinite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Finite
+public import TauCeti.RingTheory.Idempotents.Corner.Projective
 import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Projective
 
 /-!
@@ -14,8 +15,10 @@ import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Projective
 
 The cyclotomic algebra on finitely many colours and each of its content blocks are finite
 projective over the coefficient ring. This follows by restricting scalars along the
-successive initial-block actions, starting with the ground ring on zero strands. For
-homogeneous parameters, each homogeneous piece of the algebra and of each block is projective.
+successive initial-block actions, starting with the ground ring on zero strands. The content
+blocks are idempotent corners, so their projectivity is the general instance
+`IsIdempotentElem.projective_corner`. For homogeneous parameters, each homogeneous piece of
+the algebra and of each block is projective.
 
 ## References
 
@@ -43,14 +46,6 @@ instance instProjectiveCoefficients (n : ℕ) :
       Module.Projective.of_equiv' (MulOpposite.opLinearEquiv k)
     let := projective_initialBlockModule P Λ n
     exact Module.Projective.trans k (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ _
-
-/-- A fixed-content cyclotomic block is projective over the coefficient ring. -/
-instance instProjectiveContent {n : ℕ} (ν : I →₀ ℕ) :
-    Module.Projective k
-      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner :=
-  let h := isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν
-  Module.Projective.of_split h.cornerValLinearMap h.compressLinearMap
-    h.compressLinearMap_comp_cornerValLinearMap
 
 /-- For homogeneous parameters, each degree of the cyclotomic algebra is projective over the
 coefficient ring. -/
