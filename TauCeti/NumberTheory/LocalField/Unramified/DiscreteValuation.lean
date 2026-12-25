@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.RingTheory.Henselian.Basic
+public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 public import TauCeti.Topology.Algebra.ValuativeRel.Completion
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
@@ -39,6 +40,8 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
   `Irreducible.algebraMap_breve_ne_zero`, `Irreducible.not_isSquare_algebraMap_breve`: uniformizers
   of `E` remain uniformizers of `Breve E`, so they are nonzero there, and are not squares in
   `Breve E`.
+* `TauCeti.MaxUnramifiedCompletion.discreteNormalization_algebraMap_of_irreducible`: a uniformizer
+  of `E` has normalized valuation `exp (-1)` in `Breve E`.
 * `Irreducible.isLocalizationAway_breve`: inverting a uniformizer of `E` in `𝒪[Breve E]` gives
   `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.isClosedEmbedding_algebraMap`: `algebraMap E (Breve E)` is a
@@ -178,6 +181,18 @@ theorem isUniformizer_algebraMap_iff {π : Eˣ} :
 theorem isUniformizer_algebraMap {π : Eˣ} (hπ : IsUniformizer E π) :
     (valuation (Breve E)).IsUniformizer (algebraMap E (Breve E) (π : E)) :=
   isUniformizer_algebraMap_iff.2 hπ
+
+/-- A uniformizer of `E` has normalized valuation `exp (-1)` in `Breve E`. -/
+theorem discreteNormalization_algebraMap_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
+    (valuation (Breve E)).discreteNormalization (algebraMap E (Breve E) π) = WithZero.exp (-1) := by
+  have h := (irreducible_algebraMap_integer_breve_iff.2 hπ).isUniformizer_valuation (K := Breve E)
+  rw [Valuation.HasExtension.val_algebraMap] at h
+  exact h.discreteNormalization_eq_exp_neg_one
+
+/-- A uniformizer of `E` does not have normalized valuation `1` in `Breve E`. -/
+theorem discreteNormalization_algebraMap_ne_one_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
+    (valuation (Breve E)).discreteNormalization (algebraMap E (Breve E) π) ≠ 1 := by
+  simp [discreteNormalization_algebraMap_of_irreducible hπ, ← WithZero.exp_zero]
 
 variable (E) in
 /-- The canonical map `E → E^{ur}` is a topological embedding. -/
