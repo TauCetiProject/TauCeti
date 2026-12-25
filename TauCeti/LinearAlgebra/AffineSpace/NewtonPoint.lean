@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Dynamics.PeriodicPts.MulHom
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -414,9 +415,7 @@ theorem newtonPoint_constVAddHom_add {y z : N} (hy : y ∈ periodicPts τ) (hz :
   have hmn := (Nat.mul_pos hm hn).ne'
   replace hy := hy.mul_const n
   replace hz := hz.const_mul m
-  have hyz : IsPeriodicPt τ (m * n) (y + z) := by
-    rw [IsPeriodicPt, IsFixedPt, iterate_map_add, hy.eq, hz.eq]
-  rw [newtonPoint_constVAddHom hmn hyz, newtonPoint_constVAddHom hmn hy,
+  rw [newtonPoint_constVAddHom hmn (isPeriodicPt_add hy hz), newtonPoint_constVAddHom hmn hy,
     newtonPoint_constVAddHom hmn hz, ← tmul_add, ← Finset.sum_add_distrib]
   simp only [iterate_map_add]
 
