@@ -128,22 +128,14 @@ theorem toMonoidHom_apply (ψ : ArthurHom W H) (x : W × SL(2, k)) :
 
 /-! ### Conjugation -/
 
-/-- The points of `G` act on Arthur homomorphisms by conjugation. -/
-noncomputable instance : MulAction (WithConv (H →ₐ[k] k)) (ArthurHom W H) where
+/-- The points of `G` conjugate Arthur homomorphisms. -/
+noncomputable instance : SMul (WithConv (H →ₐ[k] k)) (ArthurHom W H) where
   smul g ψ :=
     { weil := (MulAut.conj g).toMonoidHom.comp ψ.weil
       sl2 := g • ψ.sl2
       weil_smul_sl2 := fun w ↦ by
         rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, mul_smul, mul_smul,
           inv_smul_smul, ψ.weil_smul_sl2 w] }
-  one_smul ψ := by
-    ext1
-    · exact MonoidHom.ext fun w ↦ by simp [HSMul.hSMul]
-    · exact one_smul _ ψ.sl2
-  mul_smul g h ψ := by
-    ext1
-    · exact MonoidHom.ext fun w ↦ by simp [HSMul.hSMul]
-    · exact mul_smul g h ψ.sl2
 
 /-- Conjugation on the restriction to `W`. -/
 @[simp]
@@ -155,6 +147,17 @@ theorem weil_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) (w : W) :
 @[simp]
 theorem sl2_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) : (g • ψ).sl2 = g • ψ.sl2 :=
   (rfl)
+
+/-- The points of `G` act on Arthur homomorphisms by conjugation. -/
+noncomputable instance : MulAction (WithConv (H →ₐ[k] k)) (ArthurHom W H) where
+  one_smul ψ := by
+    ext1
+    · exact MonoidHom.ext fun w ↦ by simp
+    · rw [sl2_smul, one_smul]
+  mul_smul g h ψ := by
+    ext1
+    · exact MonoidHom.ext fun w ↦ by simp [mul_assoc]
+    · rw [sl2_smul, sl2_smul, sl2_smul, mul_smul]
 
 /-- Conjugation on the values at points of `SL₂`. -/
 @[simp]
@@ -214,11 +217,13 @@ theorem map_smul (f : H' ⟶ H) (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W
   · exact CommHopfAlgCat.Hom.comp_smul f g ψ.sl2
 
 /-- The values of a composite at points of `SL₂`. -/
+@[simp]
 theorem sl2Points_map (f : H' ⟶ H) (ψ : ArthurHom W H) (s : SL(2, k)) :
     (ψ.map f).sl2Points s = BialgHom.mapDomain f.hom (ψ.sl2Points s) := by
   simp [sl2Points_apply, AlgHom.comp_assoc]
 
 /-- The values of a composite on `W × SL₂(k)`. -/
+@[simp]
 theorem toMonoidHom_map (f : H' ⟶ H) (ψ : ArthurHom W H) :
     (ψ.map f).toMonoidHom = (BialgHom.mapDomain f.hom).comp ψ.toMonoidHom :=
   MonoidHom.ext fun x ↦ by
@@ -252,6 +257,7 @@ theorem sl2Points_comp : (ψ.comp f).sl2Points = ψ.sl2Points :=
   MonoidHom.ext fun s ↦ by simp [sl2Points_apply]
 
 /-- The values of a restriction on `W' × SL₂(k)`. -/
+@[simp]
 theorem toMonoidHom_comp :
     (ψ.comp f).toMonoidHom = ψ.toMonoidHom.comp (f.prodMap (MonoidHom.id _)) :=
   MonoidHom.ext fun x ↦ by simp [toMonoidHom_apply]
@@ -259,7 +265,21 @@ theorem toMonoidHom_comp :
 /-- Restriction along `W' → W` commutes with conjugation. -/
 @[simp]
 theorem smul_comp (g : WithConv (H →ₐ[k] k)) : (g • ψ).comp f = g • ψ.comp f :=
-  (rfl)
+  ArthurHom.ext (MonoidHom.ext fun w ↦ by simp) (by simp)
+
+/-- Restriction along the identity changes nothing. -/
+@[simp]
+theorem comp_id : ψ.comp (MonoidHom.id W) = ψ :=
+  ArthurHom.ext (by simp) (by simp)
+
+/-- Successive restrictions are restrictions along the composite. -/
+theorem comp_comp {W'' : Type*} [Monoid W''] (g : W'' →* W') :
+    (ψ.comp f).comp g = ψ.comp (f.comp g) :=
+  ArthurHom.ext (by simp [MonoidHom.comp_assoc]) (by simp)
+
+/-- Restriction along `W' → W` commutes with composition with a homomorphism of affine groups. -/
+theorem map_comp (g : H' ⟶ H) : (ψ.comp f).map g = (ψ.map g).comp f :=
+  ArthurHom.ext (by simp [MonoidHom.comp_assoc]) (by simp)
 
 end Comp
 
@@ -301,6 +321,19 @@ theorem smul_ofWeil (g : WithConv (H →ₐ[k] k)) :
   ArthurHom.ext (MonoidHom.ext fun w ↦ by simp)
     (CommHopfAlgCat.smul_hom_unit_comp_counit (L := SpecialLinear.coordinateHopfAlgebra k 2) g)
 
+/-- Composition with a homomorphism of affine groups on the Arthur homomorphism of `φ`. -/
+@[simp]
+theorem map_ofWeil (f : H' ⟶ H) :
+    (ofWeil φ).map f = ofWeil ((BialgHom.mapDomain f.hom).comp φ) := by
+  refine ArthurHom.ext (by simp) (CommHopfAlgCat.hom_ext <| BialgHom.ext fun x ↦ ?_)
+  simp [sl2_ofWeil]
+
+/-- Restriction along `f : W' → W` of the Arthur homomorphism of `φ`. -/
+@[simp]
+theorem ofWeil_comp {W' : Type*} [Monoid W'] (f : W' →* W) :
+    (ofWeil φ).comp f = ofWeil (φ.comp f) :=
+  ArthurHom.ext (by simp) (by simp [sl2_ofWeil])
+
 end OfWeil
 
 /-! ### Homomorphisms trivial on `W` -/
@@ -325,6 +358,21 @@ theorem weil_ofSl2 : (ofSl2 W s).weil = 1 :=
 @[simp]
 theorem sl2_ofSl2 : (ofSl2 W s).sl2 = s :=
   (rfl)
+
+/-- The values at points of `SL₂` of the Arthur homomorphism of `s` are those of `s`. -/
+@[simp]
+theorem sl2Points_ofSl2 (x : SL(2, k)) : (ofSl2 W s).sl2Points x =
+    BialgHom.mapDomain s.hom ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm x) := by
+  rw [sl2Points_apply, sl2_ofSl2]
+
+/-- Conjugating the Arthur homomorphism of `s` conjugates `s`. -/
+theorem smul_ofSl2 (g : WithConv (H →ₐ[k] k)) : g • ofSl2 W s = ofSl2 W (g • s) :=
+  ArthurHom.ext (MonoidHom.ext fun w ↦ by simp) (by simp)
+
+/-- Restriction along `f : W' → W` of the Arthur homomorphism of `s`. -/
+@[simp]
+theorem ofSl2_comp {W' : Type*} [Monoid W'] (f : W' →* W) : (ofSl2 W s).comp f = ofSl2 W' s :=
+  ArthurHom.ext (by simp) (by simp)
 
 /-- Composition with a homomorphism of affine groups on the Arthur homomorphism of `s`. -/
 @[simp]
@@ -355,39 +403,44 @@ theorem pointsHom_cocharacter (ψ : ArthurHom W H) (u : kˣ) :
   rw [sl2Points_apply, ← h, MulEquiv.symm_apply_apply]
   simp [cocharacter_def, pointsHom_apply, AlgHom.comp_assoc]
 
-/-- Conjugating a homomorphism from `SL₂` conjugates its restriction to the diagonal torus. -/
-private theorem comp_hom_smul (g : WithConv (H →ₐ[k] k))
-    (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) :
-    (SpecialLinear.simpleCorootCocharacter 1 k 0).comp (g • s).hom =
-      ((SpecialLinear.simpleCorootCocharacter 1 k 0).comp s.hom).conjCocharacter g := by
-  ext x
-  rw [BialgHom.conjCocharacter_apply, CommHopfAlgCat.smul_hom_def, CommHopfAlgCat.hom_comp,
-    CommHopfAlgCat.innerConjugationIso_hom_hom, ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
-  simp [-HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
-
 /-- Conjugation of an Arthur homomorphism conjugates its cocharacter. -/
 @[simp]
 theorem cocharacter_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) :
     (g • ψ).cocharacter = ψ.cocharacter.conjCocharacter g := by
-  rw [cocharacter_def, cocharacter_def, sl2_smul, comp_hom_smul]
+  rw [cocharacter_def, cocharacter_def, sl2_smul, BialgHom.comp_hom_smul]
 
 /-- The cocharacter of the composite with a homomorphism of affine groups. -/
 @[simp]
 theorem cocharacter_map (f : H' ⟶ H) (ψ : ArthurHom W H) :
-    (ψ.map f).cocharacter = ψ.cocharacter.comp f.hom :=
-  (rfl)
+    (ψ.map f).cocharacter = ψ.cocharacter.comp f.hom := by
+  rw [cocharacter_def, cocharacter_def, sl2_map, CommHopfAlgCat.hom_comp, BialgHom.comp_assoc]
 
 /-- Restriction along `W' → W` does not change the cocharacter. -/
 @[simp]
 theorem cocharacter_comp {W' : Type*} [Monoid W'] (ψ : ArthurHom W H) (f : W' →* W) :
-    (ψ.comp f).cocharacter = ψ.cocharacter :=
-  (rfl)
+    (ψ.comp f).cocharacter = ψ.cocharacter := by
+  rw [cocharacter_def, cocharacter_def, sl2_comp]
+
+/-- The cocharacter of an Arthur homomorphism trivial on `SL₂` is trivial. -/
+@[simp]
+theorem cocharacter_ofWeil (φ : W →* WithConv (H →ₐ[k] k)) :
+    (ofWeil φ).cocharacter = (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H) := by
+  refine BialgHom.ext fun x ↦ ?_
+  rw [cocharacter_def, sl2_ofWeil, CommHopfAlgCat.hom_ofHom, BialgHom.comp_apply,
+    BialgHom.comp_apply, BialgHom.comp_apply, Bialgebra.unitBialgHom_apply,
+    Bialgebra.unitBialgHom_apply, AlgHomClass.commutes]
+
+/-- The cocharacter of the Arthur homomorphism of `s : SL₂ → G` is the restriction of `s`. -/
+@[simp]
+theorem cocharacter_ofSl2 (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) :
+    (ofSl2 W s).cocharacter = (SpecialLinear.simpleCorootCocharacter 1 k 0).comp s.hom := by
+  rw [cocharacter_def, sl2_ofSl2]
 
 /-- The image of `W` centralizes the cocharacter. -/
 @[simp]
 theorem conjCocharacter_weil_cocharacter (ψ : ArthurHom W H) (w : W) :
     ψ.cocharacter.conjCocharacter (ψ.weil w) = ψ.cocharacter := by
-  rw [cocharacter_def, ← comp_hom_smul, ψ.weil_smul_sl2]
+  rw [cocharacter_def, ← BialgHom.comp_hom_smul, ψ.weil_smul_sl2]
 
 /-! ### The associated Langlands homomorphism -/
 
@@ -415,6 +468,7 @@ theorem langlandsHom_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) (�
   rw [langlandsHom_apply_eq_toMonoidHom, toMonoidHom_smul, langlandsHom_apply_eq_toMonoidHom]
 
 /-- The Langlands homomorphism is natural in the affine group. -/
+@[simp]
 theorem langlandsHom_map (f : H' ⟶ H) (ψ : ArthurHom W H) (χ : W →* kˣ) :
     (ψ.map f).langlandsHom χ = (BialgHom.mapDomain f.hom).comp (ψ.langlandsHom χ) :=
   MonoidHom.ext fun w ↦ by
@@ -422,6 +476,7 @@ theorem langlandsHom_map (f : H' ⟶ H) (ψ : ArthurHom W H) (χ : W →* kˣ) :
       MonoidHom.comp_apply, langlandsHom_apply_eq_toMonoidHom]
 
 /-- The Langlands homomorphism is compatible with restriction along `W' → W`. -/
+@[simp]
 theorem langlandsHom_comp {W' : Type*} [Monoid W'] (ψ : ArthurHom W H) (f : W' →* W)
     (χ : W →* kˣ) : (ψ.comp f).langlandsHom (χ.comp f) = (ψ.langlandsHom χ).comp f :=
   MonoidHom.ext fun w ↦ by simp [langlandsHom_apply]
@@ -431,7 +486,16 @@ theorem langlandsHom_comp {W' : Type*} [Monoid W'] (ψ : ArthurHom W H) (f : W' 
 @[simp]
 theorem langlandsHom_ofWeil (φ : W →* WithConv (H →ₐ[k] k)) (χ : W →* kˣ) :
     (ofWeil φ).langlandsHom χ = φ :=
-  MonoidHom.ext fun w ↦ by simp [langlandsHom_apply, pointsHom_cocharacter]
+  MonoidHom.ext fun w ↦ by rw [langlandsHom_apply, pointsHom_cocharacter]; simp
+
+/-- For the Arthur homomorphism of `s : SL₂ → G`, the value of the Langlands homomorphism at `w` is
+`s(diag(χ w, (χ w)⁻¹))`. -/
+@[simp]
+theorem langlandsHom_ofSl2 (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) (χ : W →* kˣ) (w : W) :
+    (ofSl2 W s).langlandsHom χ w =
+      BialgHom.mapDomain s.hom ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm
+        (Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (χ w))) := by
+  rw [langlandsHom_apply, pointsHom_cocharacter, sl2Points_ofSl2, weil_ofSl2, one_apply, one_mul]
 
 section Field
 

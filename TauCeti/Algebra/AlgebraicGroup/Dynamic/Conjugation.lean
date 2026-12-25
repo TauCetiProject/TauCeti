@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
@@ -43,6 +44,8 @@ over a commutative base ring.
 
 * `BialgHom.conjCocharacter`: the conjugate of a cocharacter by a rational point. It is the
   cocharacter itself exactly for the points of `Z(λ)` (`BialgHom.conjCocharacter_eq_self_iff`).
+  Conjugating a homomorphism of affine groups conjugates its composites with cocharacters
+  (`BialgHom.comp_hom_smul`).
 * `BialgHom.genericPoint_conjCocharacter_mul_inv`: the ratio `(gλg⁻¹)(T) λ(T)⁻¹` of generic
   points. It extends over the origin for `g` in `P(λ)`
   (`BialgHom.ofPolyPoint_constPolyPoint_mul_extend_inv`).
@@ -90,6 +93,8 @@ open scoped TensorProduct
 
 namespace BialgHom
 
+universe u
+
 /-! ### Conjugate cocharacters -/
 
 section Points
@@ -124,6 +129,15 @@ theorem conjCocharacter_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
   ext h : 1
   rw [conjCocharacter_apply, conjCocharacter_apply, conjCocharacter_apply,
     HopfAlgebra.pointConjugationAlgHom_mul, AlgHom.comp_apply]
+
+/-- Conjugating a homomorphism `s : L → H` of affine groups by a rational point conjugates the
+cocharacter `s ∘ l` of `H`, for every cocharacter `l` of `L`. -/
+theorem comp_hom_smul {R : Type u} [CommRing R] {H L : CommHopfAlgCat.{u} R}
+    (l : L →ₐc[R] LaurentPolynomial R)
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) (s : H ⟶ L) :
+    l.comp (g • s).hom = (l.comp s.hom).conjCocharacter g := by
+  rw [CommHopfAlgCat.smul_hom_def, CommHopfAlgCat.hom_comp,
+    CommHopfAlgCat.innerConjugationIso_hom_hom, conjCocharacter, comp_assoc]
 
 /-- The conjugate cocharacter sends a unit `t` to `g λ(t) g⁻¹`. -/
 theorem pointsHom_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
@@ -425,7 +439,7 @@ end Points
 
 section HopfIdeal
 
-universe u v
+universe v
 
 variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
 

@@ -7,6 +7,7 @@ module
 
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
 
 /-!
@@ -36,6 +37,8 @@ and the linear equivalence allows a noncommutative coefficient semiring `B`.
 * `TauCeti.AdditiveGroup.gaTangentLinearEquiv`: the tangent module of `𝔾ₐ` is the coefficient
   algebra `B`.
 * `TauCeti.AdditiveGroup.tangent_bracket_eq_zero`: the tangent Lie bracket is zero.
+* `TauCeti.AdditiveGroup.leftInvariantDerivation_ι`: a left-invariant derivation is constant on
+  the linear coordinates.
 -/
 
 public section
@@ -163,6 +166,25 @@ theorem tangent_bracket_eq_zero
   trivial_lie_zero _ _ d e
 
 end Lie
+
+section InvariantDerivation
+
+variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
+  (d : Derivation R (SymmetricAlgebra R M) (Bialgebra.CounitAlgebra R (SymmetricAlgebra R M) R))
+
+/-- The left-invariant derivation of a tangent vector `d` of a vector group takes the constant value
+`d x` on a linear coordinate `x`. -/
+@[simp]
+theorem leftInvariantDerivation_ι (x : M) :
+    Bialgebra.leftInvariantDerivation d (SymmetricAlgebra.ι R M x) =
+      algebraMap R _
+        (Bialgebra.CounitAlgebra.algEquivSelf R _ R (d (SymmetricAlgebra.ι R M x))) := by
+  rw [Bialgebra.leftInvariantDerivation_apply, SymmetricAlgebra.comul_ι, map_add,
+    LinearMap.tensorComponent_tmul, LinearMap.tensorComponent_tmul, LinearMap.comp_apply,
+    LinearMap.comp_apply, Derivation.coeFn_coe, Derivation.map_one_eq_zero, map_zero, zero_smul,
+    zero_add, Algebra.algebraMap_eq_smul_one, AlgEquiv.toLinearMap_apply]
+
+end InvariantDerivation
 
 end AdditiveGroup
 

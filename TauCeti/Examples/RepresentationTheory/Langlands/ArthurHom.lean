@@ -43,20 +43,16 @@ example (χ : W →* kˣ) (w : W) :
     SpecialLinear.pointsMulEquiv (R := k) (A := k) 2
       ((ArthurHom.ofSl2 W (𝟙 (SpecialLinear.coordinateHopfAlgebra k 2))).langlandsHom χ w) =
         Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (χ w) := by
-  rw [ArthurHom.langlandsHom_apply_eq_toMonoidHom, ArthurHom.toMonoidHom_apply,
-    ArthurHom.sl2Points_apply, ArthurHom.weil_ofSl2, one_apply, one_mul, ArthurHom.sl2_ofSl2,
-    CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply,
-    MulEquiv.apply_symm_apply]
+  rw [ArthurHom.langlandsHom_ofSl2, CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_id,
+    MonoidHom.id_apply, MulEquiv.apply_symm_apply]
 
 /-- The Langlands homomorphism of `SL₂ → PGL₂`. -/
 example (χ : W →* kˣ) (w : W) :
     (ArthurHom.ofSl2 W (SpecialLinear.conjugationMap 2 k)).langlandsHom χ w =
       BialgHom.mapDomain (SpecialLinear.conjugationMap 2 k).hom
         ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm
-          (Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (χ w))) := by
-  rw [ArthurHom.langlandsHom_apply_eq_toMonoidHom, ArthurHom.toMonoidHom_apply,
-    ArthurHom.sl2Points_apply, ArthurHom.weil_ofSl2, one_apply, one_mul,
-    ArthurHom.sl2_ofSl2]
+          (Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (χ w))) :=
+  ArthurHom.langlandsHom_ofSl2 _ χ w
 
 attribute [local instance] SpecialLinear.standardComodule in
 /-- The standard basis vectors have weights `1` and `-1` for the identity of `SL₂`. -/
@@ -68,8 +64,7 @@ example : (Pi.single 0 1 : Fin 2 → k) ∈
         ).cocharacter.cocharacterWeightSpace (Fin 2 → k) (-1) := by
   have hl : (ArthurHom.ofSl2 W (𝟙 (SpecialLinear.coordinateHopfAlgebra k 2))).cocharacter =
       SpecialLinear.simpleCorootCocharacter 1 k 0 := by
-    rw [ArthurHom.cocharacter_def, ArthurHom.sl2_ofSl2, CommHopfAlgCat.hom_id_eq_bialgHom_id,
-      BialgHom.comp_id]
+    rw [ArthurHom.cocharacter_ofSl2, CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.comp_id]
   -- The generic point of the coroot is the matrix `diag(T, T⁻¹)`.
   have hT : SpecialLinear.pointsMulEquiv (R := k) (A := LaurentPolynomial k) 2
       (toConv (SpecialLinear.simpleCorootCocharacter 1 k 0).toAlgHom) =
@@ -102,9 +97,8 @@ example :
     ψ.weil = ψ'.weil ∧ ψ.nilpotent ≠ ψ'.nilpotent := by
   intro ψ ψ'
   refine ⟨by rw [ArthurHom.weil_ofSl2, ArthurHom.weil_ofWeil], ?_⟩
-  rw [ArthurHom.nilpotent_ofWeil, ArthurHom.nilpotent_def, ArthurHom.differential_apply,
-    ArthurHom.sl2_ofSl2, CommHopfAlgCat.hom_id_eq_bialgHom_id, derivationComp_id,
-    LinearMap.id_apply]
+  rw [ArthurHom.nilpotent_ofWeil, ArthurHom.nilpotent_ofSl2, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+    derivationComp_id, LinearMap.id_apply]
   exact ((LieEquiv.symm _).injective.ne_iff' (map_zero _)).mpr
     (isSl2Triple_single (R := k) (zero_ne_one : (0 : Fin 2) ≠ 1)).e_ne_zero
 

@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Semisimple
-import TauCeti.LinearAlgebra.Semisimple
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 
 /-!
 # Points of the multiplicative group are semisimple
@@ -50,19 +49,19 @@ end MultiplicativeGroup
 /-- The product of a semisimple point and a commuting value of a cocharacter is semisimple. Unlike
 `TauCeti.HopfAlgebra.IsSemisimplePoint.mul_of_commute` this does not need a perfect field, because
 the values of a cocharacter are diagonalizable in every representation. -/
-theorem HopfAlgebra.IsSemisimplePoint.mul_pointsHom {k : Type u} {H : Type x} [Field k]
-    [CommRing H] [_root_.HopfAlgebra k H] {g : WithConv (H →ₐ[k] k)} (hg : IsSemisimplePoint g)
-    (l : H →ₐc[k] LaurentPolynomial k) (u : kˣ) (h : Commute g (Cocharacter.pointsHom k l u)) :
-    IsSemisimplePoint (g * Cocharacter.pointsHom k l u) := by
-  rw [isSemisimplePoint_def] at hg ⊢
-  intro M
-  have hM := hg M
-  rw [isSemisimple_pointsAction_iff_basePointsRepresentation] at hM ⊢
-  rw [map_mul]
-  refine hM.mul_of_commute_of_iSup_eigenspace_eq_top (h.map _) (eq_top_iff.2 ?_)
-  rw [← l.iSup_cocharacterWeightSpace_eq_top M]
-  exact iSup_le fun i ↦ le_iSup_of_le ((u ^ i : kˣ) : k) fun v hv ↦
-    Module.End.mem_eigenspace_iff.mpr <|
-      l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace u hv
+theorem HopfAlgebra.IsSemisimplePoint.mul_pointsHom {R : Type u} {H : Type*} {K : Type x}
+    [CommSemiring R] [Semiring H] [_root_.HopfAlgebra R H] [Field K] [Algebra R K]
+    {g : WithConv (H →ₐ[R] K)} (hg : IsSemisimplePoint g) (l : H →ₐc[R] LaurentPolynomial R)
+    (u : Kˣ) (h : Commute g (Cocharacter.pointsHom K l u)) :
+    IsSemisimplePoint (g * Cocharacter.pointsHom K l u) := by
+  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
+  have hu : Cocharacter.pointsHom K l u = BialgHom.mapDomain (e.toBialgHom.comp l)
+      (BialgHom.mapDomain e.symm.toBialgHom (toConv (laurentEval (R := R) u))) := by
+    rw [Cocharacter.pointsHom_apply]
+    apply WithConv.ext
+    ext x
+    simp
+  rw [hu] at h ⊢
+  exact hg.mul_mapDomain_monoidAlgebra _ _ h
 
 end TauCeti

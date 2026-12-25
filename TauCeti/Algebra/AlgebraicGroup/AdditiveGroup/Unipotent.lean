@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scheme
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
@@ -59,7 +60,6 @@ some `d`, the `(d + 1)`-st power of the difference vanishes.
   `TauCeti.AdditiveGroup.geometricallyUnipotentPointsCommHopfAlgProperty_coordinateHopfAlgebra`.
 * `TauCeti.AdditiveGroup.unipotentCommHopfAlgProperty_coordinateHopfAlgebra`: **`𝔾ₐ` over a field
   is unipotent** in the comodule sense, every nonzero representation having a nonzero fixed vector.
-
 * `TauCeti.AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero`: the left-invariant vector
   fields of a vector group are locally nilpotent, over every commutative ring.
 
@@ -499,18 +499,6 @@ section InvariantDerivation
 
 variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
   (d : Derivation R (SymmetricAlgebra R M) (Bialgebra.CounitAlgebra R (SymmetricAlgebra R M) R))
-
-/-- The left-invariant derivation of a tangent vector `d` of a vector group takes the constant value
-`d x` on a linear coordinate `x`. -/
-@[simp]
-theorem leftInvariantDerivation_ι (x : M) :
-    Bialgebra.leftInvariantDerivation d (SymmetricAlgebra.ι R M x) =
-      algebraMap R _
-        (Bialgebra.CounitAlgebra.algEquivSelf R _ R (d (SymmetricAlgebra.ι R M x))) := by
-  rw [Bialgebra.leftInvariantDerivation_apply, SymmetricAlgebra.comul_ι, map_add,
-    LinearMap.tensorComponent_tmul, LinearMap.tensorComponent_tmul, LinearMap.comp_apply,
-    LinearMap.comp_apply, Derivation.coeFn_coe, Derivation.map_one_eq_zero, map_zero, zero_smul,
-    zero_add, Algebra.algebraMap_eq_smul_one, AlgEquiv.toLinearMap_apply]
 
 /-- **The left-invariant vector fields of a vector group are locally nilpotent**, over every
 commutative ring: they are constant on the linear coordinates. -/

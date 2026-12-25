@@ -26,7 +26,10 @@ algebras acts coordinatewise, so its characteristic polynomial is the product of
 multiplication by the coordinates.
 
 Likewise, if an endomorphism preserves every summand of an internal direct sum decomposition, then
-its characteristic polynomial is the product of those of its restrictions to the summands.
+its characteristic polynomial is the product of those of its restrictions to the summands. The
+statements and proofs for direct sums are adapted from `LinearMap.trace_eq_sum_trace_restrict` and
+`LinearMap.trace_eq_sum_trace_restrict'` in Mathlib's `Mathlib.Algebra.DirectSum.LinearMap`, by
+Oliver Nash.
 
 ## Main results
 

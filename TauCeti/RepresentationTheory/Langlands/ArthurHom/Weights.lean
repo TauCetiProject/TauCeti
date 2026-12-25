@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
+import TauCeti.Data.Multiset.Replicate
 import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.NumberTheory.WeilNumber.Twist
@@ -20,9 +21,10 @@ import TauCeti.NumberTheory.WeilNumber.Twist
 Let `ψ` be an Arthur homomorphism with values in an affine group `G` over a field `k`, and let `V`
 be a finite-dimensional representation of `G`. The cocharacter `u ↦ ψ(diag(u, u⁻¹))` decomposes `V`
 into weight spaces `V_i`, for integers `i`. In characteristic zero `V_i` is the `i`-eigenspace of
-the neutral element of `ψ` (`TauCeti.Langlands.ArthurHom.cocharacterWeightSpace_cocharacter`). The
-image of `W` preserves each `V_i`, and on it the Langlands homomorphism `ψ(w, diag(χ w, (χ w)⁻¹))`
-acts as `(χ w) ^ i` times `ψ(w)`.
+the neutral element of `ψ`
+(`TauCeti.Langlands.ArthurHom.cocharacterWeightSpace_cocharacter_eq_eigenspace`). The image of `W`
+preserves each `V_i`, and on it the Langlands homomorphism `ψ(w, diag(χ w, (χ w)⁻¹))` acts as
+`(χ w) ^ i` times `ψ(w)`.
 
 Suppose that `ι (χ w)` has absolute value `q ^ (1/2)` for an embedding `ι` into `ℂ` and that the
 eigenvalues of `ψ(w)` on `V` have absolute value one under `ι`, which holds if the integral powers
@@ -137,18 +139,11 @@ private theorem map_aroots_charpoly_basePointsRepresentation_langlandsHom {Ω : 
       simp only [Submodule.finrank_eq_zero.mpr hb, Multiset.replicate_zero]
     simpa using hb
 
-/-- If `c` is injective, then `c i` occurs `dim V_i` times in the multiset in which every `c j` is
-repeated `dim V_j` times. -/
-private theorem count_finsum_replicate {B : Type*} [DecidableEq B] {c : ℤ → B}
-    (hc : Function.Injective c) (i : ℤ) :
-    (∑ᶠ j, Multiset.replicate (finrank k (ψ.cocharacter.cocharacterWeightSpace V j)) (c j)).count
-      (c i) = finrank k (ψ.cocharacter.cocharacterWeightSpace V i) := by
-  rw [← Multiset.coe_countAddMonoidHom, AddMonoidHom.map_finsum, finsum_eq_single _ i]
-  · simp
-  · intro j hj
-    simp [Multiset.count_replicate, hc.ne hj]
-  · refine (ψ.cocharacter.finite_setOf_cocharacterWeightSpace_ne_bot V).subset fun j hj hb ↦ hj ?_
-    simp only [Submodule.finrank_eq_zero.mpr hb, Multiset.replicate_zero]
+/-- Only finitely many weight spaces of the cocharacter of `ψ` have nonzero dimension. -/
+private theorem finite_support_finrank_cocharacterWeightSpace :
+    (Function.support fun i ↦ finrank k (ψ.cocharacter.cocharacterWeightSpace V i)).Finite :=
+  (ψ.cocharacter.finite_setOf_cocharacterWeightSpace_ne_bot V).subset fun _ hi hb ↦
+    hi (Submodule.finrank_eq_zero.mpr hb)
 
 section Iota
 
@@ -189,7 +184,8 @@ theorem count_map_iotaWeight_aroots_charpoly_langlandsHom
       (ψ.langlandsHom χ w)).charpoly.aroots Ω).map (iotaWeight ι q)).count (i : ℝ) =
       finrank k (ψ.cocharacter.cocharacterWeightSpace V i) := by
   rw [ψ.map_iotaWeight_aroots_charpoly_langlandsHom χ w V hχ hw]
-  exact ψ.count_finsum_replicate V Int.cast_injective i
+  exact Multiset.count_finsum_replicate Int.cast_injective
+    (ψ.finite_support_finrank_cocharacterWeightSpace V) i
 
 end Iota
 
@@ -240,7 +236,8 @@ theorem finrank_weightPart_basePointsRepresentation_langlandsHom (hχ : IsWeilNu
       finrank k (ψ.cocharacter.cocharacterWeightSpace V i) := by
   rw [← count_weightMultiset (ψ.isMixed_basePointsRepresentation_langlandsHom χ w V hχ hw),
     ψ.weightMultiset_basePointsRepresentation_langlandsHom χ w V hχ hw]
-  exact ψ.count_finsum_replicate V Function.injective_id i
+  exact Multiset.count_finsum_replicate Function.injective_id
+    (ψ.finite_support_finrank_cocharacterWeightSpace V) i
 
 end Arithmetic
 

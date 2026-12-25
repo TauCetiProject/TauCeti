@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Comodule
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 
@@ -42,16 +43,16 @@ to `φ`.
 ## Main results
 
 * `TauCeti.Langlands.ArthurHom.nilpotent_smul`,
-  `TauCeti.Langlands.ArthurHom.adDerivationLieEquiv_weil_differential`: equivariance, and
+  `TauCeti.Langlands.ArthurHom.adDerivationLieEquiv_weil_nilpotent`: equivariance, and
   invariance under the image of `W`.
-* `TauCeti.Langlands.ArthurHom.isNilpotent_differential_nilpotent`: `N_ψ` acts nilpotently on
-  finitely generated representations.
+* `TauCeti.Langlands.ArthurHom.isNilpotent_comoduleDifferential_nilpotent`: `N_ψ` acts
+  nilpotently on finitely generated representations.
 * `TauCeti.Langlands.ArthurHom.nilpotent_eq_zero_iff`: `N_ψ = 0` exactly when `ψ` is trivial on
   `SL₂`.
 * `TauCeti.Langlands.ArthurHom.ext_differential`: `ψ` is determined by its restriction to `W` and
   its differential.
-* `TauCeti.Langlands.ArthurHom.cocharacterWeightSpace_cocharacter`: the weight spaces of the
-  cocharacter of `ψ` are the eigenspaces of the neutral element.
+* `TauCeti.Langlands.ArthurHom.cocharacterWeightSpace_cocharacter_eq_eigenspace`: the weight spaces
+  of the cocharacter of `ψ` are the eigenspaces of the neutral element.
 
 ## References
 
@@ -85,19 +86,6 @@ theorem differential_apply (ψ : ArthurHom W H) (A : SpecialLinear.sl (Fin 2) k)
       ((SpecialLinear.tangentLieEquivSl (R := k) (B := k) 2).symm A) := by
   rw [differential, LieHom.comp_apply, LieEquiv.coe_toLieHom, derivationCompLieHom_apply]
 
-/-- Conjugating a homomorphism from `SL₂` changes its differential by the adjoint action. -/
-private theorem derivationComp_hom_smul (g : WithConv (H →ₐ[k] k))
-    (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2)
-    (d : Derivation k (SpecialLinear.coordinateHopfAlgebra k 2)
-      (Bialgebra.CounitAlgebra k (SpecialLinear.coordinateHopfAlgebra k 2) k)) :
-    derivationComp (B := k) (g • s).hom d =
-      Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k g)
-        (derivationComp (B := k) s.hom d) := by
-  rw [CommHopfAlgCat.smul_hom_def, CommHopfAlgCat.hom_comp,
-    CommHopfAlgCat.innerConjugationIso_hom_hom, derivationComp_comp, LinearMap.comp_apply,
-    derivationComp_pointConjugationBialgEquiv, Derivation.mapValue_ofId_eq_pointInCounitAlgebra,
-    Derivation.adDerivationLieEquiv_apply]
-
 /-- Conjugation by `g` changes the differential by `Ad(g)`. -/
 @[simp]
 theorem differential_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H)
@@ -105,14 +93,16 @@ theorem differential_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H)
     (g • ψ).differential A =
       Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k g)
         (ψ.differential A) := by
-  rw [differential_apply, differential_apply, sl2_smul, derivationComp_hom_smul]
+  rw [differential_apply, differential_apply, sl2_smul, CommHopfAlgCat.Hom.derivationComp_smul,
+    Derivation.mapValue_ofId_eq_pointInCounitAlgebra]
 
 /-- The image of `W` fixes the image of the differential. -/
 theorem adDerivationLieEquiv_weil_differential (ψ : ArthurHom W H) (w : W)
     (A : SpecialLinear.sl (Fin 2) k) :
     Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k (ψ.weil w))
       (ψ.differential A) = ψ.differential A := by
-  rw [differential_apply, ← derivationComp_hom_smul, ψ.weil_smul_sl2]
+  rw [differential_apply, ← Derivation.mapValue_ofId_eq_pointInCounitAlgebra,
+    ← CommHopfAlgCat.Hom.derivationComp_smul, ψ.weil_smul_sl2]
 
 /-- The differential of the composite with a homomorphism of affine groups. -/
 @[simp]
@@ -131,11 +121,17 @@ theorem differential_comp {W' : Type*} [Monoid W'] (ψ : ArthurHom W H) (f : W' 
 @[simp]
 theorem differential_ofWeil (φ : W →* WithConv (H →ₐ[k] k)) :
     (ofWeil φ).differential = 0 := by
-  refine LieHom.ext fun A ↦ Derivation.ext fun x ↦ ?_
-  rw [differential_apply, sl2_ofWeil]
-  simp [derivationComp_apply, Bialgebra.unitBialgHom]
-  -- What remains compares the zero of two copies of `k` that differ only in their module structure.
-  rfl
+  refine LieHom.ext fun A ↦ ?_
+  rw [differential_apply, sl2_ofWeil, CommHopfAlgCat.hom_ofHom,
+    derivationComp_unitBialgHom_comp_counitBialgHom, LinearMap.zero_apply, zero_apply]
+
+/-- The differential of the Arthur homomorphism of `s : SL₂ → G` is the differential of `s`. -/
+@[simp]
+theorem differential_ofSl2 (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2)
+    (A : SpecialLinear.sl (Fin 2) k) :
+    (ofSl2 W s).differential A = derivationComp (B := k) s.hom
+      ((SpecialLinear.tangentLieEquivSl (R := k) (B := k) 2).symm A) := by
+  rw [differential_apply, sl2_ofSl2]
 
 /-- The *nilpotent element* `N_ψ` of an Arthur homomorphism: the image in `Lie(G)` of the raising
 matrix of `sl₂`. -/
@@ -179,6 +175,18 @@ theorem neutral_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) :
       ψ.neutral :=
   ψ.differential_smul g _
 
+/-- The image of `W` fixes `N_ψ`. -/
+theorem adDerivationLieEquiv_weil_nilpotent (ψ : ArthurHom W H) (w : W) :
+    Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k (ψ.weil w)) ψ.nilpotent =
+      ψ.nilpotent :=
+  ψ.adDerivationLieEquiv_weil_differential w _
+
+/-- The image of `W` fixes the neutral element. -/
+theorem adDerivationLieEquiv_weil_neutral (ψ : ArthurHom W H) (w : W) :
+    Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k (ψ.weil w)) ψ.neutral =
+      ψ.neutral :=
+  ψ.adDerivationLieEquiv_weil_differential w _
+
 /-- The nilpotent element of the composite with a homomorphism of affine groups. -/
 @[simp]
 theorem nilpotent_map (f : H' ⟶ H) (ψ : ArthurHom W H) :
@@ -213,8 +221,26 @@ theorem nilpotent_ofWeil (φ : W →* WithConv (H →ₐ[k] k)) : (ofWeil φ).ni
 theorem neutral_ofWeil (φ : W →* WithConv (H →ₐ[k] k)) : (ofWeil φ).neutral = 0 := by
   rw [neutral_def, differential_ofWeil, zero_apply]
 
+/-- The nilpotent element of the Arthur homomorphism of `s : SL₂ → G` is the image of the raising
+matrix under the differential of `s`. -/
+@[simp]
+theorem nilpotent_ofSl2 (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) :
+    (ofSl2 W s).nilpotent = derivationComp (B := k) s.hom
+      ((SpecialLinear.tangentLieEquivSl (R := k) (B := k) 2).symm
+        (SpecialLinear.single 0 1 zero_ne_one 1)) := by
+  rw [nilpotent_def, differential_ofSl2]
+
+/-- The neutral element of the Arthur homomorphism of `s : SL₂ → G` is the image of `diag(1, -1)`
+under the differential of `s`. -/
+@[simp]
+theorem neutral_ofSl2 (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) :
+    (ofSl2 W s).neutral = derivationComp (B := k) s.hom
+      ((SpecialLinear.tangentLieEquivSl (R := k) (B := k) 2).symm
+        (SpecialLinear.singleSubSingle 0 1 1)) := by
+  rw [neutral_def, differential_ofSl2]
+
 /-- The neutral element is the differential of the cocharacter at the unit tangent vector. -/
-theorem derivationComp_cocharacter (ψ : ArthurHom W H) :
+theorem derivationComp_cocharacter_unit (ψ : ArthurHom W H) :
     derivationComp (B := k) ψ.cocharacter
       ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) = ψ.neutral := by
   rw [cocharacter_def, derivationComp_comp, LinearMap.comp_apply, neutral_def, differential_apply]
@@ -225,7 +251,7 @@ theorem derivationComp_cocharacter (ψ : ArthurHom W H) :
 
 /-- The nilpotent element acts nilpotently on every representation on a finitely generated module,
 over any commutative ring. -/
-theorem isNilpotent_differential_nilpotent (ψ : ArthurHom W H) (V : Type*) [AddCommGroup V]
+theorem isNilpotent_comoduleDifferential_nilpotent (ψ : ArthurHom W H) (V : Type*) [AddCommGroup V]
     [Module k V] [Comodule k H V] [Module.Finite k V] :
     IsNilpotent (Comodule.differential (R := k) (H := H) (M := V) ψ.nilpotent) := by
   -- `N_ψ` is the image of a tangent vector `d` of `𝔾ₐ` under `𝔾ₐ → SL₂ → G`, where the first map is
@@ -246,11 +272,12 @@ theorem isNilpotent_differential_nilpotent (ψ : ArthurHom W H) (V : Type*) [Add
 
 /-- Over a domain of characteristic zero, the weight-`i` space of the cocharacter of `ψ` on a
 torsion-free representation is the `i`-eigenspace of the neutral element. -/
-theorem cocharacterWeightSpace_cocharacter [IsDomain k] [CharZero k] (ψ : ArthurHom W H)
-    (V : Type*) [AddCommGroup V] [Module k V] [Module.IsTorsionFree k V] [Comodule k H V] (i : ℤ) :
+theorem cocharacterWeightSpace_cocharacter_eq_eigenspace [IsDomain k] [CharZero k]
+    (ψ : ArthurHom W H) (V : Type*) [AddCommGroup V] [Module k V] [Module.IsTorsionFree k V]
+    [Comodule k H V] (i : ℤ) :
     ψ.cocharacter.cocharacterWeightSpace V i =
       Module.End.eigenspace (Comodule.differential (R := k) (H := H) (M := V) ψ.neutral) i := by
-  rw [ψ.cocharacter.cocharacterWeightSpace_eq_eigenspace V i, ψ.derivationComp_cocharacter]
+  rw [ψ.cocharacter.cocharacterWeightSpace_eq_eigenspace V i, ψ.derivationComp_cocharacter_unit]
 
 end CommRing
 
@@ -303,7 +330,8 @@ noncomputable def ofSl2Triple (φ : W →* WithConv (H →ₐ[k] k)) (t : IsSl2T
           t.isSl2TripleOrZero.toLieHom k := by
       ext1 <;> simp [he, hf]
     refine t.eq_sl2CoordinateMap_iff.mpr (LieHom.ext fun d ↦ ?_)
-    rw [derivationCompLieHom_apply, derivationComp_hom_smul, t.derivationComp_sl2CoordinateMap,
+    rw [derivationCompLieHom_apply, CommHopfAlgCat.Hom.derivationComp_smul,
+      Derivation.mapValue_ofId_eq_pointInCounitAlgebra, t.derivationComp_sl2CoordinateMap,
       LieHom.comp_apply, LieEquiv.coe_toLieHom]
     exact LieHom.congr_fun ht _
 
