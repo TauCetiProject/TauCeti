@@ -67,35 +67,16 @@ segment from `x` to `y`. -/
 theorem _root_.TauCeti.IsGeodesicSegment.gromovProduct_le_dist (hγ : IsGeodesicSegment γ x y)
     (p : X) (hz : z ∈ γ '' Icc 0 1) : gromovProduct p x y ≤ dist p z := by
   obtain ⟨t, ht, rfl⟩ := hz
-  have h₀ : gromovProduct (γ t) x y = 0 :=
-    gromovProduct_eq_zero_iff.2 (by
-      rw [hγ.dist_source_apply ht, hγ.dist_apply_target ht]
-      ring)
-  simpa only [h₀, add_zero] using gromovProduct_le_dist_add_gromovProduct p (γ t) x y
+  exact gromovProduct_le_dist_of_dist_add_dist_eq (hγ.dist_add_dist_eq ht) p
 
 /-- In a `δ`-hyperbolic space, every geodesic segment from `x` to `y` contains a point at distance
 at most `(x | y)_p + 2δ` from `p`. -/
 theorem IsHyperbolicWith.exists_mem_image_dist_le (h : IsHyperbolicWith X δ)
     (hγ : IsGeodesicSegment γ x y) (p : X) :
-    ∃ m ∈ γ '' Icc 0 1, dist p m ≤ gromovProduct p x y + 2 * δ := by
-  -- At the point `m` where `(x | m)_p = (m | y)_p`, Gromov's inequality bounds both products.
-  obtain ⟨t, ht, heq⟩ := isPreconnected_Icc.intermediate_value₂ (right_mem_Icc.2 zero_le_one)
-    (left_mem_Icc.2 zero_le_one)
-    (continuousOn_const.gromovProduct continuousOn_const hγ.continuousOn)
-    (continuousOn_const.gromovProduct hγ.continuousOn continuousOn_const)
-    (show gromovProduct p x (γ 1) ≤ gromovProduct p (γ 1) y by
-      rw [hγ.target, gromovProduct_self]
-      exact gromovProduct_le_dist_right p x y)
-    (show gromovProduct p (γ 0) y ≤ gromovProduct p x (γ 0) by
-      rw [hγ.source, gromovProduct_self]
-      exact gromovProduct_le_dist_left p x y)
-  refine ⟨γ t, mem_image_of_mem γ ht, ?_⟩
-  have h₁ := h.min_gromovProduct_sub_le x (γ t) y p
-  rw [heq, min_self] at h₁
-  have h₂ := hγ.dist_source_apply ht
-  have h₃ := hγ.dist_apply_target ht
-  simp only [gromovProduct_eq] at h₁ heq ⊢
-  linarith
+    ∃ m ∈ γ '' Icc 0 1, dist p m ≤ gromovProduct p x y + 2 * δ :=
+  (isPreconnected_Icc.image γ hγ.continuousOn).exists_mem_dist_le_gromovProduct_add
+    ⟨0, by simp, hγ.source⟩ ⟨1, by simp, hγ.target⟩ p <| forall_mem_image.2 fun _ ht ↦
+      h.min_gromovProduct_le_of_dist_add_dist_eq (hγ.dist_add_dist_eq ht) p
 
 /-! ### Slim triangles -/
 
@@ -156,31 +137,13 @@ contains a point at distance at most `(x | y)_p + 2δ` from `p`. -/
 theorem IsRipsHyperbolicWith.exists_mem_image_dist_le [IsGeodesicSpace X]
     (h : IsRipsHyperbolicWith X δ) (hδ : 0 ≤ δ) (hγ : IsGeodesicSegment γ x y) (p : X) :
     ∃ m ∈ γ '' Icc 0 1, dist p m ≤ gromovProduct p x y + 2 * δ := by
-  -- At the point `m` where `(x | p)_m = (y | p)_m`, slimness bounds both products by `δ`.
-  obtain ⟨t, ht, heq⟩ := isPreconnected_Icc.intermediate_value₂ (left_mem_Icc.2 zero_le_one)
-    (right_mem_Icc.2 zero_le_one)
-    (hγ.continuousOn.gromovProduct continuousOn_const continuousOn_const)
-    (hγ.continuousOn.gromovProduct continuousOn_const continuousOn_const)
-    (show gromovProduct (γ 0) x p ≤ gromovProduct (γ 0) y p by
-      rw [hγ.source, gromovProduct_self_left]
-      exact gromovProduct_nonneg x y p)
-    (show gromovProduct (γ 1) y p ≤ gromovProduct (γ 1) x p by
-      rw [hγ.target, gromovProduct_self_left]
-      exact gromovProduct_nonneg y x p)
-  refine ⟨γ t, mem_image_of_mem γ ht, ?_⟩
   obtain ⟨σ, hσ⟩ := IsGeodesicSpace.exists_isGeodesicSegment y p
   obtain ⟨τ, hτ⟩ := IsGeodesicSpace.exists_isGeodesicSegment x p
-  have hle : gromovProduct (γ t) x p ≤ δ := by
-    obtain ⟨q, hq | hq, hqδ⟩ :=
-      h.exists_dist_le hδ hγ (.inl hσ) (.inr hτ) (mem_image_of_mem γ ht)
-    · exact heq.trans_le ((hσ.gromovProduct_le_dist _ hq).trans hqδ)
-    · exact (hτ.gromovProduct_le_dist _ hq).trans hqδ
-  have hle' := heq ▸ hle
-  have h₂ := hγ.dist_source_apply ht
-  have h₃ := hγ.dist_apply_target ht
-  simp only [gromovProduct_eq, dist_comm (γ t) x, dist_comm (γ t) p, dist_comm x p,
-    dist_comm y p] at hle hle' ⊢
-  linarith
+  refine (isPreconnected_Icc.image γ hγ.continuousOn).exists_mem_dist_le_gromovProduct_add
+    ⟨0, by simp, hγ.source⟩ ⟨1, by simp, hγ.target⟩ p fun m hm ↦ min_le_iff.2 ?_
+  obtain ⟨q, hq | hq, hqδ⟩ := h.exists_dist_le hδ hγ (.inl hσ) (.inr hτ) hm
+  · exact .inr ((hσ.gromovProduct_le_dist m hq).trans hqδ)
+  · exact .inl ((hτ.gromovProduct_le_dist m hq).trans hqδ)
 
 /-! ### Comparison of the two notions -/
 

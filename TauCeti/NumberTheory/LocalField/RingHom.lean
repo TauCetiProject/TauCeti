@@ -8,21 +8,23 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
-import Mathlib.Topology.Algebra.Group.Neighborhood
-import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
+import TauCeti.NumberTheory.LocalField.Henselian
+import TauCeti.RingTheory.Valuation.ValuativeRel.Henselian
 import TauCeti.NumberTheory.LocalField.Unramified.Basic
 
 /-!
 # Ring homomorphisms of nonarchimedean local fields are continuous
 
-A ring homomorphism into a local field sends principal units to integral units. Indeed
-a principal unit has roots of arbitrarily large orders prime to the residue characteristic.
-In the target the normalized valuation of its image is therefore zero.
+The image of the source field cannot lie in the valuation ring of the target,
+since reduction would then embed an infinite field in a finite one. The pulled-back
+valuation is thus nontrivial. By the Henselian comparison theorem
+`RingHom.isEquiv_comap_valuation_iff_isNontrivial`, it is equivalent to the source
+valuation. This comparison uses `RingHom.valuation_map_le_one_of_valuation_lt_one`
+for principal units.
 
-The image of the field cannot lie in the valuation ring, as reduction would then embed
-an infinite field into a finite one. This supplies an element whose image has positive
-additive valuation. Scaling by its powers proves continuity at zero in either characteristic.
-In particular a ring isomorphism preserves the normalized valuation.
+Powers of an element with small image give the coinitiality needed for
+`TauCeti.continuous_algebraMap_of_coinitial`. In particular a ring isomorphism
+preserves the normalized valuation.
 
 For the argument using roots of principal units for automorphisms, see Neukirch, Schmidt
 and Wingberg, _Cohomology of Number Fields_, 2nd ed., footnote to (12.2.7).
@@ -46,58 +48,31 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L]
 
-private theorem valuation_map_le_one_of_lt_one (f : K →+* L) {x : K}
-    (hx : valuation K x < 1) : valuation L (f x) ≤ 1 := by
-  have hx' : 1 + x ≠ 0 := by
-    rw [← (valuation K).ne_zero_iff, Valuation.map_one_add_of_lt _ hx]
-    exact one_ne_zero
-  let a := Units.mk0 _ hx'
-  have ha : a ∈ unitFiltration K 1 := by
-    rw [unitFiltration_one, ValuationSubring.mem_principalUnitGroup_iff,
-      ← (Valuation.isEquiv_valuation_valuationSubring (valuation K)).lt_one_iff_lt_one]
-    simpa [a] using hx
-  have hval : valuation L (f (1 + x)) = 1 := by
-    let p := ringChar 𝓀[K]
-    have hp : p.Prime := CharP.prime_ringChar 𝓀[K]
-    refine valuation_eq_one_of_forall_exists_pow_eq (a := Units.map (f : K →* L) a)
-      fun N ↦ ⟨p * N + 1, ?_, ?_⟩
-    · nlinarith [hp.one_lt]
-    · have hn : IsUnit ((p * N + 1 : ℕ) : 𝒪[K]) := by
-        rw [IsLocalRing.isUnit_natCast_iff_not_dvd, Nat.dvd_add_right (dvd_mul_right p N)]
-        exact hp.not_dvd_one
-      obtain ⟨b, hb⟩ :=
-        (powMonoidHom_unitFiltration_succ_bijective_of_isUnit hn 0).2 ⟨a, ha⟩
-      exact ⟨Units.map (f : K →* L) b.val, by rw [← map_pow, show b.val ^ (p * N + 1) = a from
-        congrArg Subtype.val hb]⟩
-  rw [show f x = f (1 + x) - 1 by simp]
-  exact Valuation.map_sub_le _ hval.le (by simp)
-
 /-- Every ring homomorphism of nonarchimedean local fields is continuous. Neither a common
 base field nor a choice of uniformizer is required. -/
 theorem continuous_of_isNonarchimedeanLocalField (f : K →+* L) : Continuous f := by
-  refine continuous_of_continuousAt_zero f ?_
-  rw [ContinuousAt, map_zero]
-  refine ((IsValuativeTopology.hasBasis_nhds_zero K).tendsto_iff
-    (IsValuativeTopology.hasBasis_nhds_zero L)).mpr fun γ _ ↦ ?_
   have : Infinite Kˣ := Infinite.of_surjective _ (normalizedValuation_surjective (K := K))
   have : Infinite K := Infinite.of_injective _ Units.val_injective
   obtain ⟨a, ha⟩ := f.exists_one_lt_valuation_map
-  have ha' : a ≠ 0 := by
-    rintro rfl
-    simp at ha
+  have hnt : ((valuation L).comap f).IsNontrivial :=
+    ⟨a, (zero_lt_one.trans ha).ne', ha.ne'⟩
+  have heq := f.isEquiv_comap_valuation_iff_isNontrivial.2 hnt
+  let := f.toAlgebra
+  have : ValuativeExtension K L :=
+    ⟨fun {x y} ↦ (valuation L).vle_iff_le.trans
+      ((heq x y).trans (valuation K).vle_iff_le.symm)⟩
+  refine continuous_algebraMap_of_coinitial K L fun y hy ↦ ?_
   have h : valuation L (f a⁻¹) < 1 := by
     rw [map_inv₀, map_inv₀]
     exact inv_lt_one_of_one_lt₀ ha
-  obtain ⟨n, hn⟩ := exists_pow_lt₀ h γ
-  let b := a⁻¹ ^ n
-  have hb : b ≠ 0 := pow_ne_zero _ (inv_ne_zero ha')
-  refine ⟨Units.mk0 _ ((valuation K).ne_zero_iff.mpr hb), trivial, fun x hx ↦ ?_⟩
-  have hx' : valuation K (x / b) < 1 := by
-    rw [map_div₀, div_lt_one₀ (pos_iff_ne_zero.mpr ((valuation K).ne_zero_iff.mpr hb))]
-    exact hx
-  have hb' : valuation L (f b) < γ := by rwa [show b = a⁻¹ ^ n from rfl, map_pow, map_pow]
-  rw [Set.mem_ofPred_eq, ← div_mul_cancel₀ x hb, map_mul, map_mul]
-  exact (mul_le_of_le_one_left zero_le (f.valuation_map_le_one_of_lt_one hx')).trans_lt hb'
+  obtain ⟨n, hn⟩ := exists_pow_lt₀ h (Units.mk0 _ ((valuation L).ne_zero_iff.mpr hy))
+  have ha' : a ≠ 0 := by
+    rintro rfl
+    simp at ha
+  refine ⟨a⁻¹ ^ n, pow_ne_zero _ (inv_ne_zero ha'), (valuation L).vle_iff_le.mpr ?_⟩
+  change valuation L (f (a⁻¹ ^ n)) ≤ valuation L y
+  rw [map_pow, map_pow]
+  exact hn.le
 
 /-- An abstract ring isomorphism preserves the normalized valuation. Its induced map on
 units is surjective, hence its ramification index is one. -/

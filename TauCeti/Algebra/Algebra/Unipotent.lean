@@ -29,6 +29,11 @@ def conjLinear : Aˣ →* Module.End R A :=
 
 @[simp] theorem conjLinear_apply (a : Aˣ) (v : A) : conjLinear R a v = a.val * v * a.inv := (rfl)
 
+/-- Linear conjugation agrees with the action of the conjugation group. -/
+theorem conjLinear_eq_smul (a : Aˣ) (v : A) :
+    conjLinear R a v = ConjAct.toConjAct a • v := by
+  rw [conjLinear_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, Units.inv_eq_val_inv]
+
 /-- Conjugation by a unipotent unit acts unipotently on the algebra. -/
 theorem isNilpotent_conjLinear_sub_one {A : Type*} [Ring A] [Algebra R A] {a : Aˣ}
     (ha : IsNilpotent (a.val - 1)) :
