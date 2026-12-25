@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Module.GradedModule.Basis
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Grading
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.OneStrand.Basic
-import Mathlib.RingTheory.AdjoinRoot
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Graded ranks of one-strand cyclotomic blocks
@@ -96,35 +96,23 @@ theorem oneStrandEquiv_val_oneStrandContentEquiv_symm
     rw [Pi.single_eq_same, ← oneStrandContentEquiv_apply, AlgEquiv.apply_symm_apply]
   · rw [oneStrandEquiv_corner_val_of_ne P Λ c hj z, Pi.single_eq_of_ne hj]
 
-omit [Fintype I] [DecidableEq I] in
-private def oneStrandTruncatedBasis [Nontrivial k] :
-    Module.Basis (Fin (Λ c)) k (k[X] ⧸ Ideal.span {(X ^ Λ c : k[X])}) :=
-  (AdjoinRoot.powerBasis' (monic_X_pow (Λ c) : (X ^ Λ c : k[X]).Monic)).basis.reindex
-    (finCongr (by rw [AdjoinRoot.powerBasis'_dim, natDegree_X_pow]))
-
-omit [Fintype I] [DecidableEq I] in
-private theorem oneStrandTruncatedBasis_apply [Nontrivial k] (a : Fin (Λ c)) :
-    oneStrandTruncatedBasis (k := k) Λ c a =
-      (Ideal.Quotient.mk (Ideal.span {(X ^ Λ c : k[X])}) X) ^ (a : ℕ) := by
-  let b := AdjoinRoot.powerBasis' (monic_X_pow (Λ c) : (X ^ Λ c : k[X]).Monic)
-  have hd : b.dim = Λ c := by
-    simpa only [b, AdjoinRoot.powerBasis'_dim] using natDegree_X_pow (R := k) (Λ c)
-  exact (Module.Basis.reindex_apply b.basis (finCongr hd) a).trans
-    (b.basis_eq_pow ((finCongr hd).symm a))
-
 /-- Bounded powers of the dot form a basis of the one-strand block. -/
 def oneStrandContentBasis [Nontrivial k] :
     Module.Basis (Fin (Λ c)) k (blockIdem).Corner :=
-  (oneStrandTruncatedBasis Λ c).map (oneStrandContentEquiv P Λ c).symm.toLinearEquiv
+  (AdjoinRoot.rootPowBasis (monic_X_pow (Λ c)) (natDegree_X_pow (Λ c))).map
+    (oneStrandContentEquiv P Λ c).symm.toLinearEquiv
 
 /-- The basis vector of index `a` is the `a`-th power of the dot on the colour idempotent. -/
 @[simp]
 theorem val_oneStrandContentBasis_apply [Nontrivial k] (a : Fin (Λ c)) :
     (oneStrandContentBasis P Λ c a).val =
       mkAlgHom (y (P := P) (0 : Fin 1) ^ (a : ℕ) * e (fun _ ↦ c)) := by
+  have hb : oneStrandContentBasis P Λ c a = (oneStrandContentEquiv P Λ c).symm
+      (Ideal.Quotient.mk (Ideal.span {(X ^ Λ c : k[X])}) X ^ (a : ℕ)) :=
+    (Module.Basis.map_apply _ _ a).trans
+      (congrArg (oneStrandContentEquiv P Λ c).symm (AdjoinRoot.rootPowBasis_apply _ _ a))
   apply (oneStrandEquiv P Λ).injective
-  rw [oneStrandContentBasis, Module.Basis.map_apply, AlgEquiv.toLinearEquiv_apply,
-    oneStrandEquiv_val_oneStrandContentEquiv_symm, oneStrandTruncatedBasis_apply]
+  rw [hb, oneStrandEquiv_val_oneStrandContentEquiv_symm]
   funext j
   by_cases hj : j = c
   · subst j
@@ -181,10 +169,13 @@ theorem gradedDimension_oneStrandContentGradedPiece
     (h : HasFiniteLaurentSupport K
       (fun p ↦ contentGradedPiece Q Λ (n := 1) (Finsupp.single c 1) p)) :
     gradedDimension K _ h = ∑ a : Fin (Λ c), T ((a : ℕ) • (2 * A.symmetrizer c : ℤ)) := by
-  ext p
-  rw [coeff_gradedDimension, finrank_oneStrandContentGradedPiece]
-  classical
-  simp [LaurentPolynomial.T_apply, Nat.card_eq_fintype_card, Fintype.card_subtype, eq_comm]
+  let G := InternalGrading.ofDecomposition
+    (contentGradedPiece Q Λ (n := 1) (Finsupp.single c 1))
+  have hg : G.piece = _ := InternalGrading.ofDecomposition_piece _
+  have hd := G.gradedDimension_eq_sum_basis (oneStrandContentBasis Q Λ c)
+    (fun a ↦ (a : ℕ) • (2 * A.symmetrizer c : ℤ))
+  rw [hg] at hd
+  exact hd (oneStrandContentBasis_mem_contentGradedPiece Q Λ c) h
 
 /-- Shifting the one-strand block by the normalized restriction shift at the highest weight
 gives graded dimension [Λ c] evaluated at T raised to the symmetrizer of c. -/
