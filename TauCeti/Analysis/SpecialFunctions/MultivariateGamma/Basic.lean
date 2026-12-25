@@ -39,6 +39,8 @@ inherit.
 * `TauCeti.multivariateGamma_eq_prod` — `Γ_p(a)` as a product of one factor
   `π ^ (i / 2) * Γ(a - i / 2)` per row;
 * `TauCeti.multivariateGamma_one` — dimension one recovers `Real.Gamma`;
+* `TauCeti.multivariateGamma_add_half_mul_Gamma` — a half step in the shape parameter
+  telescopes, `Γ_p(a + 1 / 2) * Γ(a - (p - 1) / 2) = Γ(a + 1 / 2) * Γ_p(a)`;
 * `TauCeti.multivariateGamma_pos` — positivity on the classical range `(p - 1) / 2 < a`;
 * `TauCeti.multivariateGamma_eq_zero_iff` — the vanishing locus outside that range;
 * `TauCeti.measurable_multivariateGamma` — measurability in the parameter, as the parameter
@@ -151,6 +153,23 @@ theorem multivariateGamma_div_multivariateGamma (p : ℕ) (a b : ℝ) :
       ∏ i : Fin p, Real.Gamma (a - (i.val : ℝ) / 2) / Real.Gamma (b - (i.val : ℝ) / 2) := by
   rw [multivariateGamma_def, multivariateGamma_def,
     mul_div_mul_left _ _ (rpow_pos_of_pos pi_pos _).ne', Finset.prod_div_distrib]
+
+/-- **A half step in the shape parameter telescopes.** Shifting `a` by `1 / 2` moves every Gamma
+factor of `Γ_p` onto its neighbour, so only the two extreme factors survive:
+`Γ_p(a + 1 / 2) * Γ(a - (p - 1) / 2) = Γ(a + 1 / 2) * Γ_p(a)`. Stated as a product, it needs no
+hypothesis on `a`, poles included. -/
+theorem multivariateGamma_add_half_mul_Gamma (p : ℕ) (a : ℝ) :
+    multivariateGamma p (a + 1 / 2) * Real.Gamma (a - ((p : ℝ) - 1) / 2) =
+      Real.Gamma (a + 1 / 2) * multivariateGamma p a := by
+  induction p with
+  | zero =>
+    rw [multivariateGamma_zero, multivariateGamma_zero]
+    norm_num
+  | succ p ih =>
+    have h₁ : a + 1 / 2 - (p : ℝ) / 2 = a - ((p : ℝ) - 1) / 2 := by ring
+    have h₂ : a - (((p + 1 : ℕ) : ℝ) - 1) / 2 = a - (p : ℝ) / 2 := by push_cast; ring
+    rw [multivariateGamma_succ, multivariateGamma_succ, h₁, h₂]
+    linear_combination π ^ ((p : ℝ) / 2) * Real.Gamma (a - (p : ℝ) / 2) * ih
 
 /-- `Γ_p` is Borel measurable in its shape parameter, including at the poles of its factors. The
 Wishart laws need this to be measurable in their degree parameter. -/
