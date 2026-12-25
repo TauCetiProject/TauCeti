@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupAction.LocallyClosed
 public import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.LocallyClosed
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Uniqueness
 
 /-!
 # Scheme models of locally closed orbits
@@ -130,6 +131,12 @@ instance : CompactSpace (orbitScheme G x) :=
 acted-on scheme is required. -/
 instance [IsReduced G.left] : IsReduced (orbitScheme G x) :=
   IsSchemeTheoreticallyDominant.isReduced (toOrbit G x)
+
+/-- The canonical map from the group to the orbit scheme of `x` is an isomorphism if and only if the
+orbit morphism of `x` is an immersion. -/
+theorem isIso_toOrbit_iff : IsIso (toOrbit G x) ↔ IsImmersion (orbitMap G x).left := by
+  rw [toOrbit_def]
+  exact (orbitMap G x).left.isIso_toLocallyClosedImage_iff _
 
 private theorem exists_orbitTranslationHom (g : 𝟙_ (Over (Spec (.of k))) ⟶ G) :
     ∃! l : orbitScheme G x ⟶ orbitScheme G x,

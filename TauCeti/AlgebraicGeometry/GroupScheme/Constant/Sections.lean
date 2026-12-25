@@ -12,8 +12,9 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Sections
 public import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.SectionAction
+import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Sections of constant group schemes, and monoid schemes which are disjoint unions of sections
@@ -46,7 +47,9 @@ sections of `H` indexed by `A` (`TauCeti.GroupScheme.IsSplitBy.desc`, `IsSplitBy
 `A →* H(S)` (`TauCeti.GroupScheme.IsSplitBy.isMonHom_iff`). If moreover `A` is a group and `H` is
 unramified, a homomorphism `G ⟶ H` is an open immersion when the resulting homomorphism
 `A →* H(S)` is injective on every fibre
-(`TauCeti.GroupScheme.IsSplitBy.isOpenImmersion_left_of_unramified`).
+(`TauCeti.GroupScheme.IsSplitBy.isOpenImmersion_left_of_unramified`). For every scheme `T` over `S`,
+morphisms out of `G ×_S T` are likewise the families of morphisms out of `T` indexed by `A`
+(`TauCeti.GroupScheme.IsSplitBy.sectionsCover`).
 
 The laws on sections are written multiplicatively, and `G(S)` is the monoid of morphisms
 `𝟙_ (Over S) ⟶ G`.
@@ -67,6 +70,8 @@ The laws on sections are written multiplicatively, and `G(S)` is the monoid of m
   identity section only for `a = 1`, the sections `φ a` are distinct at every point of `S`.
 * `TauCeti.GroupScheme.isSplitBy_of_unramified`: the criterion for unramified monoid schemes.
 * `TauCeti.GroupScheme.IsSplitBy.isMonHom_iff`: homomorphisms are detected on the sections `φ a`.
+* `TauCeti.GroupScheme.IsSplitBy.sectionsCover`: morphisms `G ×_S T ⟶ X` are families of morphisms
+  `T ⟶ X` indexed by `A`.
 * `TauCeti.GroupScheme.IsSplitBy.isOpenImmersion_left_of_unramified`: homomorphisms to unramified
   monoid schemes which are injective on the fibres of the sections are open immersions.
 
@@ -261,26 +266,35 @@ theorem hom_ext {f g : G ⟶ H} (hfg : ∀ a, φ a ≫ f = φ a ≫ g) : f = g :
   exact Sigma.hom_ext _ _ fun a ↦ by
     simpa only [Sigma.ι_comp_desc_assoc, Over.comp_left] using congrArg (·.left) (hfg a)
 
+/-- Every point of a monoid scheme split by `φ` lies on one of the sections `φ a`. -/
+theorem exists_left_apply_eq (z : G.left) : ∃ (a : A) (s : S), (φ a).left s = z := by
+  have := h.isIso
+  obtain ⟨y, rfl⟩ := (Sigma.desc fun a ↦ (φ a).left).surjective z
+  obtain ⟨a, s, rfl⟩ := AlgebraicGeometry.sigmaι_jointly_surjective _ y
+  exact ⟨a, s, by rw [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc]⟩
+
+/-- **The sections of a split monoid scheme cover it as seen from every scheme `X`**: a morphism
+`G ×_S T ⟶ X` over `S` is the same as a family of morphisms `T ⟶ X` indexed by `A`. If `G` is a
+group scheme, its actions on `X` are therefore the homomorphisms `A →* Aut X`, by
+`TauCeti.ModObj.equivMonoidHomAut`. -/
+theorem sectionsCover (X : Over S) : ModObj.SectionsCover φ X := by
+  refine ModObj.sectionsCover_iff.mpr fun T ↦ ?_
+  have := h.isIso
+  -- `G ×_S T` is the disjoint union of the copies of `T` at the sections `φ a`.
+  obtain ⟨hc⟩ := nonempty_isColimit_cofanMk_of_isPullback (f := fun a ↦ (φ a).left) fun a ↦
+    (ModObj.isPullback_constLift (φ a) T).map (Over.forget S)
+  have hT : IsColimit (Cofan.mk (G ⊗ T) fun a ↦ ModObj.constLift (φ a) T) :=
+    isColimitOfReflects (Over.forget S) ((isColimitMapCoconeCofanMkEquiv _ _ _).symm hc)
+  exact ⟨fun _ _ hfg ↦ Cofan.IsColimit.hom_ext hT _ _ (congrFun hfg),
+    fun y ↦ ⟨Cofan.IsColimit.desc hT y, funext (Cofan.IsColimit.fac hT y)⟩⟩
+
 /-- Morphisms out of the square of a monoid scheme split by `φ` agree if they agree on the pairs of
 sections `(φ a, φ b)`. -/
 theorem tensor_hom_ext {f g : G ⊗ G ⟶ H}
     (hfg : ∀ a b, lift (φ a) (φ b) ≫ f = lift (φ a) (φ b) ≫ g) : f = g := by
-  have := h.isIso
-  -- the sections `φ a` form an open cover of `G`, so the pairs `(φ a, φ b)` cover `G ×_S G`
-  let 𝒰 : G.left.OpenCover := ((sigmaOpenCover fun _ : A ↦ (𝟙_ (Over S)).left).pushforwardIso
-    (Sigma.desc fun a ↦ (φ a).left)).copy A (fun _ ↦ (𝟙_ (Over S)).left) (fun a ↦ (φ a).left)
-      (Equiv.refl _) (fun _ ↦ Iso.refl _) fun a ↦
-        ((Category.id_comp _).trans (Sigma.ι_comp_desc (fun a ↦ (φ a).left) a)).symm
-  ext1
-  refine Scheme.Cover.hom_ext (Scheme.Pullback.openCoverOfLeftRight 𝒰 𝒰 G.hom G.hom) _ _
-    fun ⟨a, b⟩ ↦ ?_
-  have key (h : G ⊗ G ⟶ H) :
-      (Scheme.Pullback.openCoverOfLeftRight 𝒰 𝒰 G.hom G.hom).f (a, b) ≫ h.left =
-        pullback.fst _ _ ≫ (lift (φ a) (φ b) ≫ h).left := by
-    rw [Over.comp_left]
-    -- by definition of `𝒰`, the chart at `(a, b)` is the map of pullbacks given by `φ a` and `φ b`
-    exact Over.pullback_map_eq_fst_comp_lift_left_assoc (φ a) (φ b) h.left
-  rw [key, key, hfg a b]
+  refine (h.sectionsCover H).hom_ext fun a ↦ h.hom_ext fun b ↦ ?_
+  have hab : φ b ≫ ModObj.constLift (φ a) G = lift (φ a) (φ b) := by ext <;> simp
+  rw [← Category.assoc, ← Category.assoc, hab, hfg]
 
 /-- The morphism out of a monoid scheme split by `φ` which takes the value `y a` on the section
 `φ a`. -/

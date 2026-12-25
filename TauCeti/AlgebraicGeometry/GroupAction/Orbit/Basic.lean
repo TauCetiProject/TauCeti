@@ -38,8 +38,12 @@ Over a field, two geometric orbits of rational points that meet are equal
 The orbit morphism is locally of finite type when `G` is (`locallyOfFiniteType_orbitMap`). The
 other statements need no finite-type, smoothness, reducedness or connectedness assumption.
 These statements supply the invariant sets on which local closedness and
-orbit-dimension arguments can be made with additional geometric hypotheses;
-no subscheme structure or comparison with rational-point orbits is asserted here.
+orbit-dimension arguments can be made with additional geometric hypotheses.
+If every point of `G` lies on one of a family of sections, as for a constant group
+scheme, the orbit of `x` is the union of the translates of `x` by these sections
+(`orbit_eq_iUnion`); if `G` has only one point, the orbit is the image of `x`
+(`orbit_eq_range_of_subsingleton`). No subscheme structure on the orbit, and no other
+comparison with rational-point orbits, is asserted here.
 
 The morphism identities come from `TauCeti.orbitMap` and
 `TauCeti.translation`, using Mathlib's native internal actions.
@@ -98,6 +102,27 @@ theorem smul_left_apply_mem_orbit (x : 𝟙_ (Over S) ⟶ X) (g : 𝟙_ (Over S)
 theorem left_apply_mem_orbit (x : 𝟙_ (Over S) ⟶ X) (a : (𝟙_ (Over S)).left) :
     x.left a ∈ orbit G x := by
   simpa using smul_left_apply_mem_orbit G x 1 a
+
+/-- If every point of the acting monoid scheme lies on one of the sections `s i`, for instance if it
+is a constant group scheme, then the geometric orbit of `x` is the union of the translates
+`s i • x`. -/
+theorem orbit_eq_iUnion {I : Type*} (s : I → (𝟙_ (Over S) ⟶ G))
+    (hs : ∀ g : G.left, ∃ (i : I) (a : S), (s i).left a = g) (x : 𝟙_ (Over S) ⟶ X) :
+    orbit G x = ⋃ i, Set.range (s i • x).left := by
+  refine Set.Subset.antisymm ?_ (Set.iUnion_subset fun i ↦ Set.range_subset_iff.mpr fun a ↦
+    smul_left_apply_mem_orbit G x (s i) a)
+  rintro _ ⟨g, rfl⟩
+  obtain ⟨i, a, rfl⟩ := hs g
+  exact Set.mem_iUnion.mpr
+    ⟨i, a, by rw [← left_comp_orbitMap_left]; exact Scheme.Hom.comp_apply _ _ _⟩
+
+/-- If the acting monoid scheme has only one point, for instance if it is an infinitesimal group
+scheme over a field, then the orbit of every section is its image, although the section need not be
+fixed. -/
+theorem orbit_eq_range_of_subsingleton [Subsingleton G.left] (x : 𝟙_ (Over S) ⟶ X) :
+    orbit G x = Set.range x.left := by
+  rw [orbit_eq_iUnion G (fun _ : Unit ↦ 1) (fun g ↦ ⟨(), G.hom g, Subsingleton.elim _ _⟩) x,
+    Set.iUnion_const, one_smul]
 
 /-- The closure of the full geometric orbit image. -/
 def orbitClosure (x : 𝟙_ (Over S) ⟶ X) : Set X.left := closure (orbit G x)
