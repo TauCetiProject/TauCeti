@@ -102,7 +102,7 @@ end Module
 
 section Complement
 
-variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
+variable {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
 
 /-- Subtracting from a series its truncation below `a` leaves a series in `U_a(V)`. -/
 theorem sub_truncLT_mem_lattice (a : ℤ) (f : HahnSeries ℤ V) :

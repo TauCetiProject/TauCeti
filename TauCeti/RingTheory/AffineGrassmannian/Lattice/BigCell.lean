@@ -20,7 +20,7 @@ Let `A` be a commutative ring and `ι` a finite type. The *negative loop group*
 `X⁻¹ A[X⁻¹]` (`TauCeti.LaurentSeries.principalPartSubmodule A A 0`). Equivalently, `g` and `g⁻¹`
 have entries in `A[X⁻¹]` and `g` reduces to `1` at `X⁻¹ = 0`, so that `L⁻⁻GL_ι(A)` is the kernel of
 `GL_ι(A[X⁻¹]) → GL_ι(A)`. Its only element with entries in `A⟦X⟧` is `1`
-(`TauCeti.LaurentSeries.negativeLoopSubgroup_inf_range_map`).
+(`TauCeti.LaurentSeries.negativeLoopSubgroup_inf_range_map_eq_bot`).
 
 The *big cell* (`TauCeti.ProjectiveLattice.bigCell A ι`) is the set of lattices `Λ ⊆ A⸨X⸩^ι`
 (finite projective `A⟦X⟧`-lattices, the `A`-points of the loop Grassmannian of `GL_ι`) that are
@@ -141,7 +141,7 @@ theorem isCompl_piLattice_piPrincipalPartSubmodule (a : ℤ) :
 variable [Fintype ι] [DecidableEq ι]
 
 /-- The only element of the negative loop group with entries in `A⟦X⟧` is `1`. -/
-theorem negativeLoopSubgroup_inf_range_map :
+theorem negativeLoopSubgroup_inf_range_map_eq_bot :
     negativeLoopSubgroup A ι ⊓ (Matrix.GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩)).range =
       ⊥ := by
   refine eq_bot_iff.mpr fun g ⟨hg, ⟨g', hg'⟩⟩ ↦ Subgroup.mem_bot.mpr <| Units.ext <| Matrix.ext
@@ -411,7 +411,7 @@ theorem smul_standard_injOn :
       (Matrix.GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩)).range :=
     ⟨(negativeLoopSubgroup A ι).mul_mem ((negativeLoopSubgroup A ι).inv_mem hg) hg',
       smul_standard_eq_smul_standard_iff.mp h⟩
-  rwa [negativeLoopSubgroup_inf_range_map, Subgroup.mem_bot, inv_mul_eq_one] at h'
+  rwa [negativeLoopSubgroup_inf_range_map_eq_bot, Subgroup.mem_bot, inv_mul_eq_one] at h'
 
 variable (A ι) in
 /-- The bijection `g ↦ g A⟦X⟧^ι` from the negative loop group onto the big cell. -/
