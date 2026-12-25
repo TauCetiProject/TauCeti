@@ -70,11 +70,11 @@ open scoped Topology
 
 namespace Complex
 
-/-- The closed form `(x - z)⁻¹ = (1 - (x - c) (z - c)⁻¹)⁻¹ (-(z - c)⁻¹)` of the real resolvent
+/-- The closed form `(x - z)⁻¹ = -(z - c)⁻¹ (1 - (x - c) (z - c)⁻¹)⁻¹` of the real resolvent
 kernel about a centre `c` with `|x - c| < |z - c|`. -/
 private theorem resolvent_real_eq_inv_one_sub_mul {z c : ℂ} {x : ℝ}
     (h : ‖(x : ℂ) - c‖ < ‖z - c‖) :
-    resolvent z x = (1 - ((x : ℂ) - c) * (z - c)⁻¹)⁻¹ * -(z - c)⁻¹ := by
+    resolvent z x = -(z - c)⁻¹ * (1 - ((x : ℂ) - c) * (z - c)⁻¹)⁻¹ := by
   have hw : z - c ≠ 0 := norm_pos_iff.1 ((norm_nonneg _).trans_lt h)
   have hx : (x : ℂ) - z = -((z - c) * (1 - ((x : ℂ) - c) * (z - c)⁻¹)) := by
     rw [mul_sub, mul_one, mul_left_comm, mul_inv_cancel₀ hw, mul_one]
