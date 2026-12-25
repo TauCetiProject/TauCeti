@@ -56,6 +56,13 @@ a vector-valued `∫ f dN` follows from that of `∫ ‖f‖ dN`.
 
 * G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University Press, 2018,
   Theorem 4.1 (the Mecke equation) and Lemma 12.2 (the covariance).
+* The real-valued case of `IsPoissonRandomMeasure.memLp_two_integral`,
+  `IsPoissonRandomMeasure.covariance_integral` and `IsPoissonRandomMeasure.variance_integral`, for
+  a σ-finite intensity and a measurable integrand, is formalized under the same names in PaperLib,
+  file `PaperLib/Probability/StochasticGeometry/CampbellMecke/Covariance.lean` of
+  `google-deepmind/formal-papers` at commit `73c76b4ba5589d4214cc55baeacc7d3984d29c86`, released
+  under the Apache 2.0 license. The proofs here are different: they use the Mecke equation on the
+  set where the integrands do not vanish, and need no σ-finiteness.
 -/
 
 public section
@@ -193,23 +200,34 @@ private theorem IsPoissonRandomMeasure.lintegral_lintegral_ofReal_mul
     ← ENNReal.ofReal_add (integral_nonneg fun x ↦ mul_nonneg (hf0 x) (hg0 x))
       (mul_nonneg (integral_nonneg hf0) (integral_nonneg hg0))]
 
+/-- For nonnegative measurable `f` and `g`, the product `∫ f dμ · ∫ g dμ` of Bochner integrals is
+the real part of the product of the lower integrals of `ENNReal.ofReal ∘ f` and
+`ENNReal.ofReal ∘ g`. -/
+private theorem integral_mul_integral_eq_toReal {μ : Measure X} (hf : Measurable f)
+    (hf0 : 0 ≤ f) (hg : Measurable g) (hg0 : 0 ≤ g) :
+    (∫ x, f x ∂μ) * ∫ x, g x ∂μ =
+      ((∫⁻ x, ENNReal.ofReal (f x) ∂μ) * ∫⁻ x, ENNReal.ofReal (g x) ∂μ).toReal := by
+  rw [integral_eq_lintegral_of_nonneg_ae (.of_forall hf0) hf.aestronglyMeasurable,
+    integral_eq_lintegral_of_nonneg_ae (.of_forall hg0) hg.aestronglyMeasurable,
+    ENNReal.toReal_mul]
+
+/-- The product of the lower integrals of `ENNReal.ofReal ∘ f` and `ENNReal.ofReal ∘ g` against a
+Poisson random measure is almost everywhere measurable. -/
+private theorem IsPoissonRandomMeasure.aemeasurable_lintegral_mul_lintegral
+    (h : IsPoissonRandomMeasure P N Λ) (hf : Measurable f) (hg : Measurable g) :
+    AEMeasurable (fun ω ↦
+      (∫⁻ x, ENNReal.ofReal (f x) ∂N ω) * ∫⁻ x, ENNReal.ofReal (g x) ∂N ω) P :=
+  (((Measure.measurable_lintegral hf.ennreal_ofReal).comp h.measurable).mul
+    ((Measure.measurable_lintegral hg.ennreal_ofReal).comp h.measurable)).aemeasurable
+
 /-- The integrability of `∫ f dN · ∫ g dN` for nonnegative measurable integrands. -/
 private theorem IsPoissonRandomMeasure.integrable_integral_mul_integral_of_nonneg
     (h : IsPoissonRandomMeasure P N Λ) (hf : Measurable f) (hf0 : 0 ≤ f) (hf₁ : Integrable f Λ)
     (hg : Measurable g) (hg0 : 0 ≤ g) (hg₁ : Integrable g Λ)
     (hfg : Integrable (fun x ↦ f x * g x) Λ) :
     Integrable (fun ω ↦ (∫ x, f x ∂N ω) * ∫ x, g x ∂N ω) P := by
-  set A : Ω → ℝ≥0∞ := fun ω ↦ ∫⁻ x, ENNReal.ofReal (f x) ∂N ω
-  set B : Ω → ℝ≥0∞ := fun ω ↦ ∫⁻ x, ENNReal.ofReal (g x) ∂N ω
-  have hA : Measurable A := (Measure.measurable_lintegral hf.ennreal_ofReal).comp h.measurable
-  have hB : Measurable B := (Measure.measurable_lintegral hg.ennreal_ofReal).comp h.measurable
-  have hFG : (fun ω ↦ (∫ x, f x ∂N ω) * ∫ x, g x ∂N ω) = fun ω ↦ (A ω * B ω).toReal :=
-    funext fun ω ↦ by
-      rw [integral_eq_lintegral_of_nonneg_ae (.of_forall hf0) hf.aestronglyMeasurable,
-        integral_eq_lintegral_of_nonneg_ae (.of_forall hg0) hg.aestronglyMeasurable,
-        ENNReal.toReal_mul]
-  rw [hFG]
-  refine integrable_toReal_of_lintegral_ne_top (hA.mul hB).aemeasurable ?_
+  rw [funext fun ω ↦ integral_mul_integral_eq_toReal (μ := N ω) hf hf0 hg hg0]
+  refine integrable_toReal_of_lintegral_ne_top (h.aemeasurable_lintegral_mul_lintegral hf hg) ?_
   rw [h.lintegral_lintegral_ofReal_mul hf hf0 hf₁ hg hg0 hg₁ hfg]
   exact ENNReal.ofReal_ne_top
 
@@ -228,16 +246,8 @@ private theorem IsPoissonRandomMeasure.integral_integral_mul_integral_of_nonneg
     (hfg : Integrable (fun x ↦ f x * g x) Λ) :
     ∫ ω, (∫ x, f x ∂N ω) * ∫ x, g x ∂N ω ∂P =
       ∫ x, f x * g x ∂Λ + (∫ x, f x ∂Λ) * ∫ x, g x ∂Λ := by
-  set A : Ω → ℝ≥0∞ := fun ω ↦ ∫⁻ x, ENNReal.ofReal (f x) ∂N ω
-  set B : Ω → ℝ≥0∞ := fun ω ↦ ∫⁻ x, ENNReal.ofReal (g x) ∂N ω
-  have hA : Measurable A := (Measure.measurable_lintegral hf.ennreal_ofReal).comp h.measurable
-  have hB : Measurable B := (Measure.measurable_lintegral hg.ennreal_ofReal).comp h.measurable
-  have hFG : (fun ω ↦ (∫ x, f x ∂N ω) * ∫ x, g x ∂N ω) = fun ω ↦ (A ω * B ω).toReal :=
-    funext fun ω ↦ by
-      rw [integral_eq_lintegral_of_nonneg_ae (.of_forall hf0) hf.aestronglyMeasurable,
-        integral_eq_lintegral_of_nonneg_ae (.of_forall hg0) hg.aestronglyMeasurable,
-        ENNReal.toReal_mul]
-  rw [hFG, integral_toReal (f := fun ω ↦ A ω * B ω) (hA.mul hB).aemeasurable
+  rw [funext fun ω ↦ integral_mul_integral_eq_toReal (μ := N ω) hf hf0 hg hg0,
+    integral_toReal (h.aemeasurable_lintegral_mul_lintegral hf hg)
     (by filter_upwards [h.ae_integrable hf₁, h.ae_integrable hg₁] with ω hfω hgω using
       ENNReal.mul_lt_top hfω.lintegral_lt_top hgω.lintegral_lt_top),
     h.lintegral_lintegral_ofReal_mul hf hf0 hf₁ hg hg0 hg₁ hfg,
@@ -277,14 +287,15 @@ private theorem IsPoissonRandomMeasure.integral_integral_mul_integral_of_measura
   have hnp' := hdom (hneg hf) (hpos hg) (fun x ↦ hle' (f x)) fun x ↦ hle (g x)
   have hnn' := hdom (hneg hf) (hneg hg) (fun x ↦ hle' (f x)) fun x ↦ hle' (g x)
   -- The four products of positive and negative parts.
-  have hpp := h.integral_integral_mul_integral_of_nonneg (hpos hf) (h0 f) hf₁.pos_part
-    (hpos hg) (h0 g) hg₁.pos_part hpp'
-  have hpn := h.integral_integral_mul_integral_of_nonneg (hpos hf) (h0 f) hf₁.pos_part
-    (hneg hg) (h0' g) hg₁.neg_part hpn'
-  have hnp := h.integral_integral_mul_integral_of_nonneg (hneg hf) (h0' f) hf₁.neg_part
-    (hpos hg) (h0 g) hg₁.pos_part hnp'
-  have hnn := h.integral_integral_mul_integral_of_nonneg (hneg hf) (h0' f) hf₁.neg_part
-    (hneg hg) (h0' g) hg₁.neg_part hnn'
+  have hboth {u v : X → ℝ} (hu : Measurable u) (hu0 : 0 ≤ u) (hu₁ : Integrable u Λ)
+      (hv : Measurable v) (hv0 : 0 ≤ v) (hv₁ : Integrable v Λ)
+      (huv : Integrable (fun x ↦ u x * v x) Λ) :=
+    And.intro (h.integrable_integral_mul_integral_of_nonneg hu hu0 hu₁ hv hv0 hv₁ huv)
+      (h.integral_integral_mul_integral_of_nonneg hu hu0 hu₁ hv hv0 hv₁ huv)
+  obtain ⟨ipp, hpp⟩ := hboth (hpos hf) (h0 f) hf₁.pos_part (hpos hg) (h0 g) hg₁.pos_part hpp'
+  obtain ⟨ipn, hpn⟩ := hboth (hpos hf) (h0 f) hf₁.pos_part (hneg hg) (h0' g) hg₁.neg_part hpn'
+  obtain ⟨inp, hnp⟩ := hboth (hneg hf) (h0' f) hf₁.neg_part (hpos hg) (h0 g) hg₁.pos_part hnp'
+  obtain ⟨inn, hnn⟩ := hboth (hneg hf) (h0' f) hf₁.neg_part (hneg hg) (h0' g) hg₁.neg_part hnn'
   have hFG : ∫ ω, (∫ x, f x ∂N ω) * ∫ x, g x ∂N ω ∂P =
       ∫ ω, (∫ x, max (f x) 0 ∂N ω - ∫ x, max (-f x) 0 ∂N ω) *
         (∫ x, max (g x) 0 ∂N ω - ∫ x, max (-g x) 0 ∂N ω) ∂P :=
@@ -295,16 +306,8 @@ private theorem IsPoissonRandomMeasure.integral_integral_mul_integral_of_measura
   have hΛ {u : X → ℝ} (hu : Integrable u Λ) :
       ∫ x, u x ∂Λ = ∫ x, max (u x) 0 ∂Λ - ∫ x, max (-u x) 0 ∂Λ := by
     simpa only [Real.coe_toNNReal'] using integral_eq_integral_pos_part_sub_integral_neg_part hu
-  rw [hFG, integral_sub_mul_sub
-      (h.integrable_integral_mul_integral_of_nonneg (hpos hf) (h0 f) hf₁.pos_part
-        (hpos hg) (h0 g) hg₁.pos_part hpp')
-      (h.integrable_integral_mul_integral_of_nonneg (hpos hf) (h0 f) hf₁.pos_part
-        (hneg hg) (h0' g) hg₁.neg_part hpn')
-      (h.integrable_integral_mul_integral_of_nonneg (hneg hf) (h0' f) hf₁.neg_part
-        (hpos hg) (h0 g) hg₁.pos_part hnp')
-      (h.integrable_integral_mul_integral_of_nonneg (hneg hf) (h0' f) hf₁.neg_part
-        (hneg hg) (h0' g) hg₁.neg_part hnn'),
-    hpp, hpn, hnp, hnn, hfg', integral_sub_mul_sub hpp' hpn' hnp' hnn', hΛ hf₁, hΛ hg₁]
+  rw [hFG, integral_sub_mul_sub ipp ipn inp inn, hpp, hpn, hnp, hnn, hfg',
+    integral_sub_mul_sub hpp' hpn' hnp' hnn', hΛ hf₁, hΛ hg₁]
   ring
 
 /-- For `f` integrable and square integrable against the intensity `Λ` of a Poisson random
