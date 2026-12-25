@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Module.CoordinateStein
+public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Constants
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Stein
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 
@@ -19,7 +21,9 @@ and complex scalars. No basis or spanning assumption is needed on the family.
 The relative conditional-expectation formulation allows infinite measures and
 coefficients in any finite `Lᵖ`, `p ≥ 1`. On probability spaces it gives the coordinate
 Stein estimate from `L∞` to `L¹`. Applying it to distinct coordinates of a
-1-unconditional family, in any prescribed order, bounds every coordinate Stein test.
+1-unconditional family, in any prescribed order, bounds every coordinate Stein test, so the
+coordinate Stein constant `TauCeti.coordinateSteinConstant` of such a family is at most the
+optimal upper randomized constant `TauCeti.UMD.betaRandom E true p`.
 
 The randomized estimate is
 `TauCeti.UMD.RandomBound.rademacherELpNorm_le_of_isRelativeCondExp`.
@@ -43,8 +47,11 @@ namespace TauCeti.UMD
 variable {𝕜 E Ω : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] [CompleteSpace E]
-  {m : MeasurableSpace Ω} {μ : Measure Ω} {F : Filtration ℕ m}
-  {p : ℝ≥0∞} {C : ℝ≥0} {n : ℕ} (x : Fin n → E)
+  {p : ℝ≥0∞} {C : ℝ≥0}
+
+section FiniteFamily
+
+variable {m : MeasurableSpace Ω} {μ : Measure Ω} {F : Filtration ℕ m} {n : ℕ} (x : Fin n → E)
   (hx : ∀ (c : Fin n → 𝕜) (ε : Fin n → ℤˣ),
     ‖∑ i, ε i • c i • x i‖ = ‖∑ i, c i • x i‖)
 
@@ -108,5 +115,42 @@ theorem RandomBound.eLpNorm_one_sum_condExp_smul_le_eLpNorm_top
     ((hC.eLpNorm_sum_condExp_smul_le x hx hp hp_top
       (fun i ↦ (ha i).mono_exponent le_top)).trans
         (mul_le_mul' le_rfl (eLpNorm_le_eLpNorm_of_exponent_le le_top)))
+
+end FiniteFamily
+
+section CoordinateStein
+
+variable {ι : Type*} {x : ι → E}
+
+/-- An upper randomized UMD bound at any finite exponent at least one is a coordinate Stein
+bound for every family whose finite scalar combinations have sign-invariant norms. -/
+theorem RandomBound.coordinateSteinBound
+    (hx : ∀ (s : Finset ι) (c : ι → 𝕜) (ε : ι → ℤˣ),
+      ‖∑ k ∈ s, ε k • c k • x k‖ = ‖∑ k ∈ s, c k • x k‖)
+    (hC : RandomBound E true p C) (hp : 1 ≤ p) (hp_top : p ≠ ∞) :
+    CoordinateSteinBound 𝕜 x C := by
+  rw [coordinateSteinBound_iff]
+  intro N μ _ F n i a
+  refine hC.eLpNorm_one_sum_condExp_smul_le_eLpNorm_top (fun j ↦ x (i j)) (fun c ε ↦ ?_)
+    hp hp_top fun _ ↦ .of_discrete
+  -- Extend the coefficients and signs from the selected indices to the whole family.
+  have h := hx (Finset.univ.map i) (Function.extend i c 0) (Function.extend i ε 1)
+  simpa only [Finset.sum_map, i.injective.extend_apply] using h
+
+/-- The coordinate Stein constant of a family whose finite scalar combinations have
+sign-invariant norms is at most the optimal upper randomized UMD constant, at any finite
+exponent at least one. -/
+theorem coordinateSteinConstant_le_betaRandom
+    (hx : ∀ (s : Finset ι) (c : ι → 𝕜) (ε : ι → ℤˣ),
+      ‖∑ k ∈ s, ε k • c k • x k‖ = ‖∑ k ∈ s, c k • x k‖)
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) :
+    coordinateSteinConstant 𝕜 x ≤ betaRandom E true p := by
+  rcases eq_or_ne (betaRandom E true p) ∞ with h | h
+  · exact h ▸ le_top
+  have hb := ((randomBound_betaRandom_toNNReal h).coordinateSteinBound hx hp hp_top)
+  rw [← ENNReal.coe_toNNReal h]
+  exact hb.coordinateSteinConstant_le
+
+end CoordinateStein
 
 end TauCeti.UMD
