@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.PointProcess.Poisson.Construction
 public import TauCeti.Probability.PointProcess.Poisson.Superposition.Basic
 public import TauCeti.Probability.StochasticOrder.UpperSets
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.Probability.PointProcess.Poisson.Acceptance
 
 /-!
@@ -58,15 +59,13 @@ event of configurations that persists when points are added is at least as likel
 intensity. -/
 theorem stochasticLE_poissonLaw_of_le {Λ Λ' : Measure X} [SigmaFinite Λ] [SigmaFinite Λ']
     (h : Λ ≤ Λ') : StochasticLE Λ.poissonLaw Λ'.poissonLaw := by
-  -- Both intensities have densities with respect to `Λ'`, namely `dΛ/dΛ' ≤ 1` and `1`.
-  have hΛ : Λ'.withDensity (Λ.rnDeriv Λ' ⊓ 1) = Λ := by
-    conv_rhs => rw [← withDensity_rnDeriv_eq Λ Λ' h.absolutelyContinuous]
-    refine withDensity_congr_ae ?_
-    filter_upwards [rnDeriv_le_one_of_le h] with x hx using inf_eq_left.2 hx
+  -- Both intensities have densities with respect to `Λ'`, namely some `f ≤ 1` and `1`.
+  obtain ⟨f, hf, -, hf1, hΛ⟩ :=
+    exists_eq_withDensity_of_le_smul (μ := Λ) (ν := Λ') (M := 1) zero_le_one (by simpa using h)
   obtain ⟨N₁, N₂, hN₁, hN₂, hle⟩ :=
     (isPoissonRandomMeasure_poissonLaw (Λ'.prod nnvolume)).exists_monotone_coupling
-      ((measurable_rnDeriv Λ Λ').inf measurable_one) measurable_one inf_le_right
-  rw [hΛ] at hN₁
+      hf.ennreal_ofReal measurable_one fun x ↦ ENNReal.ofReal_le_one.2 (hf1 x)
+  rw [← hΛ] at hN₁
   rw [withDensity_one] at hN₂
   rw [← hN₁.hasLaw_poissonLaw.map_eq, ← hN₂.hasLaw_poissonLaw.map_eq]
   exact stochasticLE_map_of_ae_le hN₁.hasLaw_poissonLaw.aemeasurable
