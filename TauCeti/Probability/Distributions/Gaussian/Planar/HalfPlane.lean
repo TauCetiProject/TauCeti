@@ -25,7 +25,7 @@ namespace TauCeti.Probability
 
 /-- The half-plane `b * x + y ≤ s` has mass `Φ(s / √(1 + b²))` under the product of two
 standard Gaussians, for every real slope `b` and intercept `s`. -/
-theorem measureReal_prod_gaussianReal_halfplane (b s : ℝ) :
+theorem measureReal_prod_gaussianReal_halfPlane (b s : ℝ) :
     ((gaussianReal 0 1).prod (gaussianReal 0 1)).real
         {z : ℝ × ℝ | b * z.1 + z.2 ≤ s} =
       cdf (gaussianReal 0 1) (s / √(1 + b ^ 2)) := by

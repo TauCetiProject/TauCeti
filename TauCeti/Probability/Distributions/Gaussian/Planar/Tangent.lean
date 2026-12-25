@@ -41,7 +41,7 @@ namespace TauCeti.Probability
 Gaussian mass at most `2 * Φ(u) - Φ(s)`, where `s` is the vertical intercept and
 `u = s / √(1 + k²)` is the signed Euclidean distance of its boundary from the origin.
 The set need not be measurable, convex, or closed. -/
-theorem measureReal_prod_gaussianReal_le_of_reflection_and_halfplane
+theorem measureReal_prod_gaussianReal_le_of_reflection_of_halfPlane
     {A : Set (ℝ × ℝ)} (hA : ∀ z ∈ A, (-z.1, z.2) ∈ A) {k s : ℝ}
     (hline : ∀ z ∈ A, k * z.1 + z.2 ≤ s) :
     ((gaussianReal 0 1).prod (gaussianReal 0 1)).real A ≤
@@ -63,7 +63,7 @@ theorem measureReal_prod_gaussianReal_le_of_reflection_and_halfplane
   rw [hsnd] at hlow
   have hupper : μ.real A ≤ μ.real (H ∩ H') := measureReal_mono fun z hz ↦
     ⟨hline z hz, by simpa only [H', mem_ofPred_eq, neg_mul, mul_neg] using hline _ (hA z hz)⟩
-  simp only [H, H', μ, measureReal_prod_gaussianReal_halfplane, neg_sq] at hmass
+  simp only [H, H', μ, measureReal_prod_gaussianReal_halfPlane, neg_sq] at hmass
   linarith
 
 end TauCeti.Probability
@@ -88,7 +88,7 @@ theorem measureReal_prod_gaussianReal_hypograph_le
     simpa only [ContinuousLinearMap.toSpanSingleton_apply,
       smul_eq_mul, mul_comm] using hf.le_add_of_hasFDerivWithinAt hx ht hd.hasFDerivWithinAt
   simpa only [neg_sq] using
-    (measureReal_prod_gaussianReal_le_of_reflection_and_halfplane
+    (measureReal_prod_gaussianReal_le_of_reflection_of_halfPlane
       (A := {z : ℝ × ℝ | z.1 ∈ D ∧ z.2 ≤ f z.1})
       (k := -m) (s := f x - m * x)
       (fun z hz ↦ ⟨hD z.1 hz.1, by simpa only [heven z.1 hz.1] using hz.2⟩)
