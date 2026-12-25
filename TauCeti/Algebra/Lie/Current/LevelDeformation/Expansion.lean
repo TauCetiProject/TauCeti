@@ -70,6 +70,9 @@ local notation "s" => levelSection Φ hΦ hΦs a b
 
 /-! ### Division by the parameter -/
 
+/-- Left regularity of `ℏ` as injectivity of the linear map `LinearMap.mulLeft K ℏ`. The two are
+equal only by unfolding, and `LinearMap.codRestrictOfInjective_comp_apply` rewrites only with a
+proof of the second form. -/
 private theorem mulLeft_levelParameter_injective :
     Function.Injective (LinearMap.mulLeft K ℏ) := fun x y hxy ↦ by
   rw [LinearMap.mulLeft_apply, LinearMap.mulLeft_apply] at hxy
