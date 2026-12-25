@@ -150,9 +150,11 @@ theorem abs_integral_sum_sub_le_of_poisson
     refine (congrArg₂ (· + ·) ((integral_finsetSum _ fun j _ ↦ (hint g _).sub (hint _ _)).trans
       (Finset.sum_eq_zero fun j _ ↦ hinc (B + j))) (integral_sub (hint g _) (hint g _))).trans ?_
     rw [zero_add, add_zero]
-  have hB := abs_integral_comp_eval_markovChainLaw_sub_integral_le (κ := κ) (π := π) (ν := ν) hc B
-  have hn := (abs_integral_comp_eval_markovChainLaw_sub_integral_le (κ := κ) (π := π) (ν := ν) hc
-    (B + n)).trans (mul_le_mul_of_nonneg_left (tvToStationary_antitone (B.le_add_right n)) hc0)
+  have hB := abs_integral_comp_eval_markovChainLaw_sub_integral_le (κ := κ) (π := π) (ν := ν)
+    (measurable_of_finite g) hc B
+  have hn := (abs_integral_comp_eval_markovChainLaw_sub_integral_le (κ := κ) (π := π) (ν := ν)
+    (measurable_of_finite g) hc (B + n)).trans
+      (mul_le_mul_of_nonneg_left (tvToStationary_antitone (B.le_add_right n)) hc0)
   rw [hmean, abs_le]
   rw [abs_le] at hB hn
   constructor <;> linarith
@@ -185,9 +187,10 @@ theorem integral_sum_sub_sq_le_of_poisson
     have hV (x : S) : Var[g; κ x] ≤ (c / 2) ^ 2 :=
       TauCeti.variance_le_sq_of_abs_sub_le (measurable_of_finite g).aemeasurable hc
     have h := (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le
-      (μ := (κ ^ (B + j) : Kernel S S) ∘ₘ ν) (ν := π) (by simp) fun x y ↦
-        abs_sub_le_of_nonneg_of_le (variance_nonneg g (κ x)) (hV x) (variance_nonneg _ _)
-          (hV y)).trans
+      (μ := (κ ^ (B + j) : Kernel S S) ∘ₘ ν) (ν := π) (by simp)
+      (measurable_of_finite _).aestronglyMeasurable (measurable_of_finite _).aestronglyMeasurable
+      fun x y ↦ abs_sub_le_of_nonneg_of_le (variance_nonneg g (κ x)) (hV x) (variance_nonneg _ _)
+        (hV y)).trans
       (mul_le_mul_of_nonneg_left (κ.tvDist_pow_comp_div_two_le_tvToStationary ν) (sq_nonneg _))
     linarith [(abs_le.1 h).2]
   -- The boundary term `R` is bounded by `c`, so Minkowski's inequality adds `c` to the `L²` norm.

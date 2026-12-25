@@ -34,9 +34,8 @@ mass is the excess of the larger one.
   mass and a real function with values in `[a, b]`, the integrals differ by at most
   `(b - a) * (tvDist μ ν / 2)`, the length of the interval times the total variation distance in
   the probabilists' normalization `tvDist μ ν / 2`;
-* `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le`: on a finite
-  space with measurable singletons, the same bound with `b - a` replaced by any bound `c` on the
-  oscillation `|g x - g y|`;
+* `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le`: the same
+  bound with `b - a` replaced by any bound `c` on the oscillation `|g x - g y|`;
 * `MeasureTheory.FiniteMeasure.tendsto_of_tendsto_tvDist` and
   `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_tvDist`: convergence in total variation
   implies weak convergence of finite and probability measures.
@@ -120,25 +119,23 @@ theorem abs_integral_sub_integral_le_mul_tvDist_div_two [IsFiniteMeasure μ]
   calc |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ (b - a) / 2 * tvDist μ ν := hb
     _ = (b - a) * (tvDist μ ν / 2) := by ring
 
-/-- **Total variation controls means of functions of bounded oscillation.** On a finite space
-with measurable singletons, if `|g x - g y| ≤ c` for all points, the integrals of `g` against a
-finite measure `μ` and a measure `ν` of the same total mass (e.g. two probability measures) differ
-by at most `c * (tvDist μ ν / 2)`. -/
-theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le [Finite α]
-    [MeasurableSingletonClass α] [IsFiniteMeasure μ] (h : μ univ = ν univ) {g : α → ℝ} {c : ℝ}
-    (hg : ∀ x y, |g x - g y| ≤ c) : |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) := by
-  rcases isEmpty_or_nonempty α with hα | hα
+/-- **Total variation controls means of functions of bounded oscillation.** If `|g x - g y| ≤ c`
+for all points, the integrals of `g` against a finite measure `μ` and a measure `ν` of the same
+total mass (e.g. two probability measures) differ by at most `c * (tvDist μ ν / 2)`. -/
+theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le [IsFiniteMeasure μ]
+    (h : μ univ = ν univ) {g : α → ℝ} {c : ℝ} (hgμ : AEStronglyMeasurable g μ)
+    (hgν : AEStronglyMeasurable g ν) (hg : ∀ x y, |g x - g y| ≤ c) :
+    |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) := by
+  rcases isEmpty_or_nonempty α with hα | ⟨⟨x₀⟩⟩
   · simp [Subsingleton.elim μ 0, Subsingleton.elim ν 0]
-  have := Fintype.ofFinite α
-  obtain ⟨x₀, -, hx₀⟩ := Finset.exists_min_image Finset.univ g Finset.univ_nonempty
-  obtain ⟨x₁, -, hx₁⟩ := Finset.exists_max_image Finset.univ g Finset.univ_nonempty
-  have hmem (y : α) : g y ∈ Icc (g x₀) (g x₁) :=
-    ⟨hx₀ y (Finset.mem_univ y), hx₁ y (Finset.mem_univ y)⟩
-  refine (abs_integral_sub_integral_le_mul_tvDist_div_two h
-    Measurable.of_discrete.aestronglyMeasurable Measurable.of_discrete.aestronglyMeasurable
-    (.of_forall hmem) (.of_forall hmem)).trans ?_
-  exact mul_le_mul_of_nonneg_right ((le_abs_self _).trans (hg x₁ x₀))
-    (div_nonneg tvDist_nonneg zero_le_two)
+  have hbdd : BddBelow (range g) :=
+    ⟨g x₀ - c, forall_mem_range.mpr fun x ↦ sub_le_comm.mp (abs_le.mp (hg x₀ x)).2⟩
+  have hmem (x : α) : g x ∈ Icc (⨅ y, g y) ((⨅ y, g y) + c) :=
+    ⟨ciInf_le hbdd x, sub_le_iff_le_add.mp <|
+      have : Nonempty α := ⟨x₀⟩
+      le_ciInf fun y ↦ sub_le_comm.mp (abs_le.mp (hg x y)).2⟩
+  simpa only [add_sub_cancel_left] using abs_integral_sub_integral_le_mul_tvDist_div_two h hgμ hgν
+    (.of_forall hmem) (.of_forall hmem)
 
 /-- Convergence in total variation implies weak convergence of finite measures. -/
 theorem FiniteMeasure.tendsto_of_tendsto_tvDist {α ι : Type*} [MeasurableSpace α]
