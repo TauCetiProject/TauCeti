@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LaurentSeries.Module.Completion
+public import TauCeti.RingTheory.LaurentSeries.Module.CoefficientWindow
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 Dilation by a unit acts on degree `i` by its `i`-th power, including negative degrees.
 This action is semilinear over Laurent series and commutes with coefficient extension
-on finite windows and on the resulting inverse limit.
+on finite windows. The inverse limit comparison is in the completion file.
 -/
 
 public noncomputable section
@@ -30,7 +30,7 @@ variable {R : Type*} [CommSemiring R] (V : Type*) [AddCommMonoid V] [Module R V]
 
 private def rescaleLinear (q : Rˣ) : Module.End R (HahnModule ℤ R V) :=
   (ofLinearEquiv R).toLinearMap ∘ₗ
-    HahnSeries.twistLinear (Units.coeHom R |>.comp (zpowersHom Rˣ q)) ∘ₗ
+    HahnSeries.twistLinearMap (Units.coeHom R |>.comp (zpowersHom Rˣ q)) ∘ₗ
       (ofLinearEquiv R).symm.toLinearMap
 
 private theorem rescaleLinear_inv (q : Rˣ) (x : HahnModule ℤ R V) :
@@ -40,7 +40,7 @@ private theorem rescaleLinear_inv (q : Rˣ) (x : HahnModule ℤ R V) :
   simp [rescaleLinear, ← mul_smul, ← Units.val_mul]
 
 /-- Dilation of the parameter on a Laurent series with coefficients in a module. -/
-def rescale (q : Rˣ) : HahnModule ℤ R V ≃ₗ[R] HahnModule ℤ R V where
+private def rescaleEquiv (q : Rˣ) : HahnModule ℤ R V ≃ₗ[R] HahnModule ℤ R V where
   __ := rescaleLinear V q
   invFun := rescaleLinear V q⁻¹
   left_inv := rescaleLinear_inv V q
@@ -48,6 +48,22 @@ def rescale (q : Rˣ) : HahnModule ℤ R V ≃ₗ[R] HahnModule ℤ R V where
     have h := rescaleLinear_inv V q⁻¹ x
     rw [inv_inv] at h
     exact h
+
+/-- Dilation as a multiplicative family of linear automorphisms. -/
+def rescale : Rˣ →* (HahnModule ℤ R V ≃ₗ[R] HahnModule ℤ R V) where
+  toFun := rescaleEquiv V
+  map_one' := by
+    apply LinearEquiv.ext
+    intro x
+    apply HahnModule.ext
+    funext i
+    simp [rescaleEquiv, rescaleLinear]
+  map_mul' q r := by
+    apply LinearEquiv.ext
+    intro x
+    apply HahnModule.ext
+    funext i
+    simp [rescaleEquiv, rescaleLinear, mul_zpow, mul_smul]
 
 @[simp]
 theorem rescale_symm (q : Rˣ) : (rescale V q).symm = rescale V q⁻¹ := by
@@ -59,14 +75,14 @@ variable {V}
 @[simp]
 theorem coeff_rescale (q : Rˣ) (x : HahnModule ℤ R V) (i : ℤ) :
     ((of R).symm (rescale V q x)).coeff i = (↑(q ^ i) : R) • ((of R).symm x).coeff i := by
-  simp [rescale, rescaleLinear]
+  simp [rescale, rescaleEquiv, rescaleLinear]
 
 /-- Dilation of a Laurent monomial multiplies its coefficient by the matching power. -/
 @[simp]
 theorem rescale_single (q : Rˣ) (n : ℤ) (v : V) :
     rescale V q (of R (HahnSeries.single n v)) =
       of R (HahnSeries.single n ((↑(q ^ n) : R) • v)) := by
-  simp [rescale, rescaleLinear]
+  simp [rescale, rescaleEquiv, rescaleLinear]
 
 @[simp]
 theorem support_rescale (q : Rˣ) (x : HahnModule ℤ R V) :
@@ -89,21 +105,6 @@ theorem rescale_smul (q : Rˣ) (p : R⸨X⸩) (x : HahnModule ℤ R V) :
   have he : ij.1 + ij.2 = i := hij.2.2
   rw [TauCeti.LaurentSeries.coeff_rescale, coeff_rescale, ← he, zpow_add, Units.val_mul,
     mul_smul, mul_smul, smul_comm (↑(q ^ ij.2) : R)]
-
-@[simp]
-theorem rescale_one (x : HahnModule ℤ R V) : rescale V (1 : Rˣ) x = x := by
-  have h : (Units.coeHom R).comp (zpowersHom Rˣ 1) = 1 := by
-    ext
-    simp
-  simp [rescale, rescaleLinear, h]
-
-theorem rescale_mul (q r : Rˣ) (x : HahnModule ℤ R V) :
-    rescale V (q * r) x = rescale V q (rescale V r x) := by
-  have h : (Units.coeHom R).comp (zpowersHom Rˣ (q * r)) =
-      (Units.coeHom R).comp (zpowersHom Rˣ q) * (Units.coeHom R).comp (zpowersHom Rˣ r) := by
-    ext
-    simp
-  simp [rescale, rescaleLinear, h, HahnSeries.twistLinear_mul]
 
 @[simp]
 theorem rescale_mem_lattice_iff (q : Rˣ) (x : HahnModule ℤ R V) (a : ℤ) :
@@ -147,13 +148,17 @@ theorem latticeRescale_one (a : ℤ) :
     latticeRescale V (1 : Rˣ) a = LinearEquiv.refl R _ := by
   apply LinearEquiv.ext
   intro x
-  exact Subtype.ext (rescale_one x.val)
+  apply Subtype.ext
+  rw [latticeRescale_apply, map_one]
+  rfl
 
 theorem latticeRescale_mul (q r : Rˣ) (a : ℤ) :
     latticeRescale V (q * r) a = (latticeRescale V r a).trans (latticeRescale V q a) := by
   apply LinearEquiv.ext
   intro x
-  exact Subtype.ext (rescale_mul q r x.val)
+  apply Subtype.ext
+  rw [latticeRescale_apply, map_mul]
+  rfl
 
 /-- Dilation on a lattice is semilinear over the power series ring with respect to
 `PowerSeries.rescale q`. -/
@@ -283,29 +288,6 @@ theorem latticeQuotientBaseChange_rescale (q : Sˣ) (a b : ℤ)
       latticeQuotientRescale (A ⊗[S] W) (Units.map (algebraMap S A) q) a b
         (latticeQuotientBaseChange S W A a b x) :=
   LinearMap.congr_fun (latticeQuotientBaseChange_comp_rescale W A q a b) x
-
-/-- Dilation on the new lattice acts by the scalar extensions of the finite dilations
-on every component of the inverse limit. -/
-theorem jetLimitπ_toBaseChangeJetLimit_rescale (q : Sˣ) (a : ℤ)
-    (x : powerSeriesLattice A (A ⊗[S] W) a) (n : ℕ) :
-    jetLimitπ S W A a n (toBaseChangeJetLimit S W A a
-      (latticeRescale (A ⊗[S] W) (Units.map (algebraMap S A) q) a x)) =
-    (latticeQuotientRescale W q a (a + n)).toLinearMap.baseChange A
-      (jetLimitπ S W A a n (toBaseChangeJetLimit S W A a x)) := by
-  apply (latticeQuotientBaseChange S W A a (a + n)).injective
-  refine (latticeQuotientBaseChange_jetLimitπ_toBaseChangeJetLimit S W A a _ n).trans (Eq.trans ?_
-    (latticeQuotientBaseChange_rescale W A q a (a + n) _).symm)
-  rw [latticeQuotientBaseChange_jetLimitπ_toBaseChangeJetLimit, latticeJet_rescale]
-
-/-- On a localized lattice element dilation acts on both the Laurent scalar and
-the numerator by the same substitution. -/
-theorem rescale_localizedCompletionEquiv_tmul_of (q : Sˣ) (a : ℤ) (p : S⸨X⸩)
-    (x : powerSeriesLattice S W a) :
-    rescale W q (localizedCompletionEquiv S W a (p ⊗ₜ[S⟦X⟧] AdicCompletion.of _ _ x)) =
-      localizedCompletionEquiv S W a
-        (LaurentSeries.rescale q p ⊗ₜ[S⟦X⟧] AdicCompletion.of _ _ (latticeRescale W q a x)) := by
-  rw [localizedCompletionEquiv_tmul_of, localizedCompletionEquiv_tmul_of, rescale_smul,
-    latticeRescale_apply]
 
 variable {U : Type*} [AddCommGroup U] [Module S U] {W}
 

@@ -27,7 +27,7 @@ gives the coefficientwise Galois action on Puiseux series, `t ^ (k / n) ↦ ζ�
 
 ## Main definitions
 
-* `HahnSeries.twistLinear χ` is the `R`-linear endomorphism of `HahnSeries Γ V` multiplying the
+* `HahnSeries.twistLinearMap χ` is the `R`-linear endomorphism of `HahnSeries Γ V` multiplying the
   coefficient of degree `g` by `χ (.ofAdd g)` for any `R`-module `V`.
 * `HahnSeries.twist χ`: the `R`-algebra endomorphism of `HahnSeries Γ A` multiplying the
   coefficient of `t ^ g` by `χ g`.
@@ -57,7 +57,7 @@ variable {Γ R A : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [CommSemiring R] 
 variable {V : Type*} [AddCommMonoid V] [Module R V]
 
 /-- The linear endomorphism multiplying the coefficient of `t ^ g` by `χ g`. -/
-noncomputable def twistLinear (χ : Multiplicative Γ →* R) :
+noncomputable def twistLinearMap (χ : Multiplicative Γ →* R) :
     HahnSeries Γ V →ₗ[R] HahnSeries Γ V where
   toFun x := {
     coeff := fun g ↦ χ (.ofAdd g) • x.coeff g
@@ -72,36 +72,36 @@ noncomputable def twistLinear (χ : Multiplicative Γ →* R) :
 
 /-- Twisting multiplies the coefficient of degree `g` by `χ (.ofAdd g)`. -/
 @[simp]
-theorem coeff_twistLinear (χ : Multiplicative Γ →* R) (x : HahnSeries Γ V) (g : Γ) :
-    (twistLinear χ x).coeff g = χ (.ofAdd g) • x.coeff g := by rfl
+theorem coeff_twistLinearMap (χ : Multiplicative Γ →* R) (x : HahnSeries Γ V) (g : Γ) :
+    (twistLinearMap χ x).coeff g = χ (.ofAdd g) • x.coeff g := by rfl
 
 /-- A linear twist does not enlarge the support. -/
-theorem support_twistLinear_subset (χ : Multiplicative Γ →* R) (x : HahnSeries Γ V) :
-    (twistLinear χ x).support ⊆ x.support := fun g hg ↦
-  (mem_support x g).2 fun h ↦ (mem_support _ g).1 hg (by rw [coeff_twistLinear, h, smul_zero])
+theorem support_twistLinearMap_subset (χ : Multiplicative Γ →* R) (x : HahnSeries Γ V) :
+    (twistLinearMap χ x).support ⊆ x.support := fun g hg ↦
+  (mem_support x g).2 fun h ↦ (mem_support _ g).1 hg (by rw [coeff_twistLinearMap, h, smul_zero])
 
 /-- Twisting a monomial of degree `g` multiplies its coefficient by the character at `g`. -/
 @[simp]
-theorem twistLinear_single (χ : Multiplicative Γ →* R) (g : Γ) (a : V) :
-    twistLinear χ (single g a) = single g (χ (.ofAdd g) • a) := by
+theorem twistLinearMap_single (χ : Multiplicative Γ →* R) (g : Γ) (a : V) :
+    twistLinearMap χ (single g a) = single g (χ (.ofAdd g) • a) := by
   classical
   ext h
-  rw [coeff_twistLinear, coeff_single, coeff_single, ← Pi.single_apply, ← Pi.single_apply]
+  rw [coeff_twistLinearMap, coeff_single, coeff_single, ← Pi.single_apply, ← Pi.single_apply]
   exact Pi.apply_single (fun i (b : V) ↦ χ (.ofAdd i) • b) (fun _ ↦ smul_zero _) g a h
 
 /-- The trivial character acts as the identity on module-valued series. -/
 @[simp]
-theorem twistLinear_one :
-    twistLinear (1 : Multiplicative Γ →* R) = LinearMap.id (M := HahnSeries Γ V) := by
+theorem twistLinearMap_one :
+    twistLinearMap (1 : Multiplicative Γ →* R) = LinearMap.id (M := HahnSeries Γ V) := by
   ext x g
   simp
 
 /-- A product of characters acts by the composite of the two linear twists. -/
-theorem twistLinear_mul (χ ψ : Multiplicative Γ →* R) :
-    (twistLinear (χ * ψ) : Module.End R (HahnSeries Γ V)) =
-      (twistLinear χ).comp (twistLinear ψ) := by
+theorem twistLinearMap_mul (χ ψ : Multiplicative Γ →* R) :
+    (twistLinearMap (χ * ψ) : Module.End R (HahnSeries Γ V)) =
+      (twistLinearMap χ).comp (twistLinearMap ψ) := by
   ext x g
-  rw [coeff_twistLinear, LinearMap.comp_apply, coeff_twistLinear, coeff_twistLinear,
+  rw [coeff_twistLinearMap, LinearMap.comp_apply, coeff_twistLinearMap, coeff_twistLinearMap,
     mul_apply, mul_smul]
 
 variable [IsOrderedCancelAddMonoid Γ]
@@ -109,33 +109,33 @@ variable [IsOrderedCancelAddMonoid Γ]
 /-- The **twist** of Hahn series by a character `χ` of the exponent monoid: the `R`-algebra
 endomorphism multiplying the coefficient of `t ^ g` by `χ g`. -/
 noncomputable def twist (χ : Multiplicative Γ →* R) : HahnSeries Γ A →ₐ[R] HahnSeries Γ A where
-  toFun := twistLinear χ
+  toFun := twistLinearMap χ
   map_one' := by
-    rw [← single_zero_one, twistLinear_single, ofAdd_zero, map_one, one_smul]
+    rw [← single_zero_one, twistLinearMap_single, ofAdd_zero, map_one, one_smul]
   map_mul' x y := by
     ext a
     -- Sum both products over the antidiagonal of the untwisted supports: the extra pairs have a
     -- vanishing twisted coefficient.
     have hsub := antidiagonal_mono_right (hs := x.isPWO_support) (a := a)
-      (support_twistLinear_subset χ y) (hu := (twistLinear χ y).isPWO_support)
+      (support_twistLinearMap_subset χ y) (hu := (twistLinearMap χ y).isPWO_support)
       (ht := y.isPWO_support)
-    rw [coeff_twistLinear, coeff_mul,
-      coeff_mul_left' x.isPWO_support (support_twistLinear_subset χ x),
+    rw [coeff_twistLinearMap, coeff_mul,
+      coeff_mul_left' x.isPWO_support (support_twistLinearMap_subset χ x),
       smul_sum, sum_subset hsub fun ij hij hij' ↦ ?_]
     · refine sum_congr rfl fun ij hij ↦ ?_
-      rw [coeff_twistLinear, coeff_twistLinear, ← (mem_antidiagonal.1 hij).2.2, ofAdd_add, map_mul,
-        smul_mul_smul_comm]
+      rw [coeff_twistLinearMap, coeff_twistLinearMap, ← (mem_antidiagonal.1 hij).2.2,
+        ofAdd_add, map_mul, smul_mul_smul_comm]
     · simp only [Finset.mem_antidiagonal, mem_support, ne_eq, not_and] at hij hij'
       rw [not_not.1 fun h ↦ hij' hij.1 h hij.2.2, mul_zero]
-  map_zero' := (twistLinear χ).map_zero
-  map_add' := (twistLinear χ).map_add
+  map_zero' := (twistLinearMap χ).map_zero
+  map_add' := (twistLinearMap χ).map_add
   commutes' r := by
-    rw [algebraMap_apply, C_apply, twistLinear_single, ofAdd_zero, map_one, one_smul]
+    rw [algebraMap_apply, C_apply, twistLinearMap_single, ofAdd_zero, map_one, one_smul]
 
 /-- The underlying linear map of the algebra twist is the module twist. -/
 @[simp]
 theorem twist_toLinearMap (χ : Multiplicative Γ →* R) :
-    (twist χ : HahnSeries Γ A →ₐ[R] HahnSeries Γ A).toLinearMap = twistLinear χ := by
+    (twist χ : HahnSeries Γ A →ₐ[R] HahnSeries Γ A).toLinearMap = twistLinearMap χ := by
   ext x g
   rfl
 
@@ -143,18 +143,18 @@ theorem twist_toLinearMap (χ : Multiplicative Γ →* R) :
 @[simp]
 theorem coeff_twist (χ : Multiplicative Γ →* R) (x : HahnSeries Γ A) (g : Γ) :
     (twist χ x).coeff g = χ (.ofAdd g) • x.coeff g :=
-  coeff_twistLinear χ x g
+  coeff_twistLinearMap χ x g
 
 /-- Twisting does not enlarge the support. -/
 theorem support_twist_subset (χ : Multiplicative Γ →* R) (x : HahnSeries Γ A) :
     (twist χ x).support ⊆ x.support :=
-  support_twistLinear_subset χ x
+  support_twistLinearMap_subset χ x
 
 /-- The twist of the monomial `a t ^ g` by `χ` is `χ g a t ^ g`. -/
 @[simp]
 theorem twist_single (χ : Multiplicative Γ →* R) (g : Γ) (a : A) :
     twist χ (single g a) = single g (χ (.ofAdd g) • a) :=
-  twistLinear_single χ g a
+  twistLinearMap_single χ g a
 
 /-- Twisting by the trivial character is the identity. -/
 @[simp]
