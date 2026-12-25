@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -22,13 +23,16 @@ integrable on a compact interval, including when the base crosses the branch cut
 
 For `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`, the weight `t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ e`
 times a function continuous on `[0, 1]` is integrable on `[0, 1]`, by comparison with the Beta
-integral.
+integral. For real `a > 1`, `Re δ > 0` and `Re ε > 0`, the weight
+`t ^ p (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)` times a function continuous on `[1, a]` is integrable on
+`[1, a]`, where the base `1 - t` lies on the branch cut: its norm is dominated by a multiple of
+`|t - 1| ^ (Re δ - 1) |t - a| ^ (Re ε - 1)`.
 -/
 
 public section
 
 open Complex MeasureTheory Set
-open scoped Interval
+open scoped Interval Real
 
 namespace TauCeti
 
@@ -82,5 +86,50 @@ theorem intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul {
       rw [uIcc_of_le zero_le_one]
       exact ContinuousOn.mul (f := fun t : ℝ ↦ (a - t) ^ e) (fun t ht ↦
         (Complex.continuousAt_const_sub_ofReal_cpow_const (ha t ht) _).continuousWithinAt) hg)
+
+/-- For real `a > 1`, `Re δ > 0` and `Re ε > 0`, the weight
+`t ^ p (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)` times a function continuous on `[1, a]` is integrable on
+`[1, a]`, for every exponent `p`: its norm is at most a multiple of
+`|t - 1| ^ (Re δ - 1) |t - a| ^ (Re ε - 1)`. -/
+theorem intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_one_a {a : ℝ}
+    {δ ε : ℂ} (ha : 1 < a) (hδ : 0 < δ.re) (hε : 0 < ε.re) (p : ℂ) {g : ℝ → ℂ}
+    (hg : ContinuousOn g (Icc 1 a)) :
+    IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) ^ p * (1 - t) ^ (δ - 1) * ((a : ℂ) - t) ^ (ε - 1) *
+      g t) volume 1 a := by
+  have hpg : ContinuousOn (fun t : ℝ ↦ (t : ℂ) ^ p * g t) (uIcc 1 a) := by
+    rw [uIcc_of_le ha.le]
+    exact ContinuousOn.mul (fun t ht ↦ (continuous_ofReal.continuousAt.cpow continuousAt_const
+      (ofReal_mem_slitPlane.2 (zero_lt_one.trans_le ht.1))).continuousWithinAt) hg
+  -- The dominating function `|t - 1| ^ (Re δ - 1) |t - a| ^ (Re ε - 1) C ‖t ^ p g t‖`.
+  have hdom := (intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow (p := 1) (q := a)
+    (by simp only [sub_re, one_re]; linarith : -1 < (δ - 1).re)
+    (by simp only [sub_re, one_re]; linarith : -1 < (ε - 1).re)).mul_continuousOn
+    (continuousOn_const (c := Real.exp (π * |(δ - 1).im|) * Real.exp (π * |(ε - 1).im|))
+      |>.mul hpg.norm)
+  refine hdom.mono_fun' ?_ (Filter.Eventually.of_forall fun t ↦ ?_)
+  · have hm : AEStronglyMeasurable (fun t : ℝ ↦ (1 - (t : ℂ)) ^ (δ - 1) * ((a : ℂ) - t) ^ (ε - 1))
+        (volume.restrict (Ι 1 a)) :=
+      (((measurable_const.sub measurable_ofReal).pow_const _).mul
+        ((measurable_const.sub measurable_ofReal).pow_const _)).aestronglyMeasurable
+    refine (hm.mul ((hpg.mono uIoc_subset_uIcc).aestronglyMeasurable measurableSet_uIoc)).congr
+      (Filter.Eventually.of_forall fun t ↦ ?_)
+    simp only [Pi.mul_apply]
+    ring
+  · have h1 : ‖(1 : ℂ) - t‖ = |t - 1| := by
+      rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs, abs_sub_comm]
+    have h2 : ‖(a : ℂ) - t‖ = |t - a| := by
+      rw [← ofReal_sub, norm_real, Real.norm_eq_abs, abs_sub_comm]
+    have hb₁ := norm_cpow_le_mul_exp (1 - (t : ℂ)) (δ - 1)
+    have hb₂ := norm_cpow_le_mul_exp ((a : ℂ) - t) (ε - 1)
+    rw [h1] at hb₁
+    rw [h2] at hb₂
+    simp only [norm_mul, Pi.mul_apply]
+    calc ‖(t : ℂ) ^ p‖ * ‖(1 - (t : ℂ)) ^ (δ - 1)‖ * ‖((a : ℂ) - t) ^ (ε - 1)‖ * ‖g t‖
+        = ‖(1 - (t : ℂ)) ^ (δ - 1)‖ * ‖((a : ℂ) - t) ^ (ε - 1)‖ * (‖(t : ℂ) ^ p‖ * ‖g t‖) := by
+          ring
+      _ ≤ (|t - 1| ^ (δ - 1).re * Real.exp (π * |(δ - 1).im|)) *
+            (|t - a| ^ (ε - 1).re * Real.exp (π * |(ε - 1).im|)) *
+            (‖(t : ℂ) ^ p‖ * ‖g t‖) := by gcongr
+      _ = _ := by ring
 
 end TauCeti

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Heun.Orthogonality
 public import TauCeti.Analysis.SpecialFunctions.Heun.Polynomial
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Iterated
 
 /-!
 # Double orthogonality of Heun polynomials
@@ -54,37 +56,6 @@ namespace TauCeti
 
 variable {a γ δ ε : ℝ} {q₁ q₂ : ℂ}
 
-/-- The double integral `∫ᵤᵛ ∫ᵤ'ᵛ' (t - s) ρ(s) ρ(t) h(s) h(t) dt ds`, for `ρ` integrable on both
-segments and `h` continuous, is the determinant `I₀ J₁ - I₁ J₀` of the moments
-`I_k = ∫ᵤᵛ sᵏ ρ h` and `J_k = ∫ᵤ'ᵛ' tᵏ ρ h`. -/
-private theorem integral_integral_sub_mul_mul {ρ : ℝ → ℝ} {h : ℝ → ℂ} {u v u' v' : ℝ}
-    (hρ : IntervalIntegrable ρ volume u v) (hρ' : IntervalIntegrable ρ volume u' v')
-    (hh : Continuous h) :
-    ∫ s in u..v, ∫ t in u'..v', (((t - s) * ρ s * ρ t : ℝ) : ℂ) * (h s * h t) =
-      (∫ s in u..v, (ρ s : ℂ) * h s) * (∫ t in u'..v', (t : ℂ) * (ρ t : ℂ) * h t) -
-        (∫ s in u..v, (s : ℂ) * (ρ s : ℂ) * h s) * ∫ t in u'..v', (ρ t : ℂ) * h t := by
-  have hint {x y : ℝ} (hρi : IntervalIntegrable ρ volume x y) :
-      IntervalIntegrable (fun t : ℝ ↦ (ρ t : ℂ) * h t) volume x y ∧
-        IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) * (ρ t : ℂ) * h t) volume x y := by
-    have hρi' : IntervalIntegrable (fun t : ℝ ↦ (ρ t : ℂ)) volume x y :=
-      ⟨hρi.1.ofReal, hρi.2.ofReal⟩
-    exact ⟨hρi'.mul_continuousOn hh.continuousOn,
-      (hρi'.mul_continuousOn (continuous_ofReal.mul hh).continuousOn).congr
-        fun t _ ↦ by simp only [Pi.mul_apply]; ring⟩
-  obtain ⟨hI₀, hI₁⟩ := hint hρ
-  obtain ⟨hJ₀, hJ₁⟩ := hint hρ'
-  have hinner (s : ℝ) : ∫ t in u'..v', (((t - s) * ρ s * ρ t : ℝ) : ℂ) * (h s * h t) =
-      ((ρ s : ℂ) * h s) * (∫ t in u'..v', (t : ℂ) * (ρ t : ℂ) * h t) -
-        ((s : ℂ) * (ρ s : ℂ) * h s) * ∫ t in u'..v', (ρ t : ℂ) * h t := by
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
-      ← intervalIntegral.integral_sub (hJ₁.const_mul _) (hJ₀.const_mul _)]
-    refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    push_cast
-    ring
-  simp_rw [hinner]
-  rw [intervalIntegral.integral_sub (hI₀.mul_const _) (hI₁.mul_const _),
-    intervalIntegral.integral_mul_const, intervalIntegral.integral_mul_const]
-
 /-- For `γ, δ, ε > 0` and `(n₁, q₁) ≠ (n₂, q₂)`, the vector `(q₁ - q₂, α₁β₁ - α₂β₂)` with
 `α_k β_k = -n_k (γ + δ + ε + n_k - 1)` is nonzero:
 `α₁β₁ - α₂β₂ = -(n₁ - n₂)(n₁ + n₂ + γ + δ + ε - 1)` vanishes only for `n₁ = n₂`. -/
@@ -119,48 +90,49 @@ theorem heunPoly_double_orthogonal (ha : 1 < a) (hγ : 0 < γ) (hδ : 0 < δ) (h
     ∫ s in (0 : ℝ)..1, ∫ t in (1 : ℝ)..a,
       ((t - s) * ρ s * ρ t : ℝ) * (w₁ s * w₁ t * w₂ s * w₂ t) = 0 := by
   intro ρ w₁ w₂
-  have ha0 : (a : ℂ) ≠ 0 := ofReal_ne_zero.2 (zero_lt_one.trans ha).ne'
   have hγn (n : ℕ) : ∀ j ≤ n, (γ : ℂ) ≠ -(j : ℂ) := fun j _ ↦
     ne_neg_natCast_of_re_pos (by simpa using hγ) j
-  have hεn (n : ℕ) : heunEps (-n) (γ + δ + ε + n - 1) γ δ = ε := by
-    rw [heunEps]
-    ring
+  have hεn (n : ℕ) : heunEps (-n) (γ + δ + ε + n - 1) γ δ = ε := by rw [heunEps]; ring
   -- Both Heun polynomials are entire and solve their equations off `0`, `1` and `a`.
   have hw₁ := differentiable_heunLocal_of_eval_charpoly_eq_zero (hγn n₁) (Or.inl rfl) h₁
   have hw₂ := differentiable_heunLocal_of_eval_charpoly_eq_zero (hγn n₂) (Or.inl rfl) h₂
-  have hsol {U : Set ℂ} (hU : U ⊆ ({0, 1, (a : ℂ)}ᶜ : Set ℂ)) :
-      IsHeunSolutionOn a q₁ (-n₁) (γ + δ + ε + n₁ - 1) γ δ w₁ U ∧
-        IsHeunSolutionOn a q₂ (-n₂) (γ + δ + ε + n₂ - 1) γ δ w₂ U :=
-    ⟨isHeunSolutionOn_heunLocal_of_eval_charpoly_eq_zero ha0 (hγn n₁) (Or.inl rfl) h₁
-        (fun h ↦ hU h (by simp)) (fun h ↦ hU h (by simp)) (fun h ↦ hU h (by simp)),
-      isHeunSolutionOn_heunLocal_of_eval_charpoly_eq_zero ha0 (hγn n₂) (Or.inl rfl) h₂
-        (fun h ↦ hU h (by simp)) (fun h ↦ hU h (by simp)) (fun h ↦ hU h (by simp))⟩
+  have hsol {U : Set ℂ} (hU : U ⊆ ({0, 1, (a : ℂ)}ᶜ : Set ℂ)) {n : ℕ} {q : ℂ}
+      (h : (heunPolyMatrix a (-n) (γ + δ + ε + n - 1) γ δ n).charpoly.eval q = 0) :=
+    isHeunSolutionOn_heunLocal_of_eval_charpoly_eq_zero (ofReal_ne_zero.2 (by linarith)) (hγn n)
+      (Or.inl rfl) h (fun h ↦ hU h (by simp)) (fun h ↦ hU h (by simp)) (fun h ↦ hU h (by simp))
   have ha₀₁ : a ∉ Icc (0 : ℝ) 1 := fun h ↦ by linarith [h.2]
   have hs₀ := ofReal_image_Ioo_zero_one_subset_compl (a := a) fun t ht h ↦
     ha₀₁ (ofReal_injective h ▸ ht)
   have hs₁ := ofReal_image_Ioo_one_subset_compl (a := a)
   -- The relations `c I₀ = d I₁` on `[0, 1]` and `c J₀ = d J₁` on `[1, a]`.
   have hI := heun_sub_mul_integral_zero_one ha₀₁ hγ hδ (hεn n₁) (hεn n₂)
-    (fun t _ ↦ hw₁.analyticAt _) (fun t _ ↦ hw₂.analyticAt _) (hsol hs₀).1 (hsol hs₀).2
+    (fun t _ ↦ hw₁.analyticAt _) (fun t _ ↦ hw₂.analyticAt _) (hsol hs₀ h₁) (hsol hs₀ h₂)
   have hJ := heun_sub_mul_integral_one_a ha hδ hε (hεn n₁) (hεn n₂)
-    (fun t _ ↦ hw₁.analyticAt _) (fun t _ ↦ hw₂.analyticAt _) (hsol hs₁).1 (hsol hs₁).2
+    (fun t _ ↦ hw₁.analyticAt _) (fun t _ ↦ hw₂.analyticAt _) (hsol hs₁ h₁) (hsol hs₁ h₂)
   -- The double integral is the determinant `I₀ J₁ - I₁ J₀`.
-  simp_rw [show ∀ s t : ℝ, w₁ s * w₁ t * w₂ s * w₂ t = (w₁ s * w₂ s) * (w₁ t * w₂ t) from
-    fun _ _ ↦ by ring]
-  rw [integral_integral_sub_mul_mul (ρ := ρ) (h := fun t : ℝ ↦ w₁ t * w₂ t)
-    (intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_zero_one ha₀₁ hγ hδ)
-    (intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_one_a ha hδ hε)
-    ((hw₁.continuous.comp continuous_ofReal).mul (hw₂.continuous.comp continuous_ofReal))]
+  have hint {x y : ℝ} (hρ : IntervalIntegrable ρ volume x y) {k : ℝ → ℂ} (hk : Continuous k) :
+      IntervalIntegrable (fun t ↦ (ρ t : ℂ) * k t) volume x y :=
+    IntervalIntegrable.mul_continuousOn ⟨hρ.1.ofReal, hρ.2.ofReal⟩ hk.continuousOn
+  have hw : Continuous fun t : ℝ ↦ w₁ t * w₂ t := (hw₁.mul hw₂).continuous.comp continuous_ofReal
+  have hρ₀ : IntervalIntegrable ρ volume 0 1 :=
+    intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_zero_one ha₀₁ hγ hδ
+  have hρ₁ : IntervalIntegrable ρ volume 1 a :=
+    intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_one_a ha hδ hε
+  have hdet := integral_integral_sub_mul_mul (hint hρ₀ hw)
+    ((hint hρ₀ (continuous_ofReal.mul hw)).congr fun _ _ ↦ mul_left_comm _ _ _) (hint hρ₁ hw)
+    ((hint hρ₁ (continuous_ofReal.mul hw)).congr fun _ _ ↦ mul_left_comm _ _ _)
+  simp_rw [RCLike.ofReal_eq_complex_ofReal] at hdet
+  simp_rw [show ∀ s t : ℝ, (((t - s) * ρ s * ρ t : ℝ) : ℂ) * (w₁ s * w₁ t * w₂ s * w₂ t) =
+    ((t : ℂ) - s) * ((ρ s : ℂ) * (w₁ s * w₂ s)) * ((ρ t : ℂ) * (w₁ t * w₂ t)) from
+    fun _ _ ↦ by push_cast; ring, hdet]
   simp_rw [← mul_assoc]
-  -- `(I₀, I₁)` and `(J₀, J₁)` are both orthogonal to `(c, -d)` with
-  -- `(c, d) = (q₁ - q₂, α₁β₁ - α₂β₂)`, so the determinant `I₀ J₁ - I₁ J₀` vanishes.
+  -- `(I₀, I₁)`, `(J₀, J₁)` are orthogonal to `(c, -d) ≠ 0`, so `I₀ J₁ - I₁ J₀ = 0`.
   rw [← Matrix.det_fin_two_of]
   refine Matrix.exists_mulVec_eq_zero_iff.1 ⟨![q₁ - q₂, -(-(n₁ : ℂ) * (γ + δ + ε + n₁ - 1) -
     -(n₂ : ℂ) * (γ + δ + ε + n₂ - 1))], fun h0 ↦ ?_, ?_⟩
-  · have hc := congrFun h0 0
-    have hd := congrFun h0 1
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Pi.zero_apply, neg_eq_zero] at hc hd
-    exact (sub_ne_zero_or_neg_mul_sub_neg_mul_ne_zero hγ hδ hε hne).elim (· hc) (· hd)
+  · simp only [funext_iff, Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Pi.zero_apply, neg_eq_zero] at h0
+    exact (sub_ne_zero_or_neg_mul_sub_neg_mul_ne_zero hγ hδ hε hne).elim (· h0.1) (· h0.2)
   · ext i
     fin_cases i <;> simp only [Matrix.mulVec, dotProduct, Fin.zero_eta, Fin.mk_one, Fin.isValue,
       Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_fin_one, Matrix.cons_val_zero,
