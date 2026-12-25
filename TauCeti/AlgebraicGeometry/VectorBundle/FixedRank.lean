@@ -239,13 +239,9 @@ instance uniqueHomOfIsEmpty [IsEmpty X] (E F : FixedRank X r) : Unique (E ⟶ F)
 
 variable (r) in
 /-- The pullback of the standard free sheaf of rank `r` is the standard free sheaf of rank `r`. On
-underlying modules it is Mathlib's `SheafOfModules.pullbackObjFreeIso`. -/
+underlying finite locally free sheaves it is `FiniteLocallyFreeSheaf.pullbackFreeIso`. -/
 def pullbackFreeIso {Y : Scheme.{u}} (f : X ⟶ Y) : (pullback f).obj (free Y r) ≅ free X r :=
-  -- `FiniteLocallyFreeSheaf.pullbackFreeIso` is the same isomorphism, but its body is not exposed,
-  -- so the lemmas below could not be proved from it.
-  ObjectProperty.isoMk _ (ObjectProperty.isoMk _
-    (eqToIso (by rw [pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj]; rfl) ≪≫
-      SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom (ULift.{u} (Fin r))))
+  ObjectProperty.isoMk _ (FiniteLocallyFreeSheaf.pullbackFreeIso f (ULift.{u} (Fin r)))
 
 variable (r) in
 /-- On underlying modules, `pullbackFreeIso r f` is Mathlib's identification of the pullback of a
@@ -255,7 +251,7 @@ theorem pullbackFreeIso_hom_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) :
     (pullbackFreeIso r f).hom.hom.hom =
       eqToHom (by rw [pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj]; rfl) ≫
         (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom (ULift.{u} (Fin r))).hom :=
-  (rfl)
+  FiniteLocallyFreeSheaf.pullbackFreeIso_hom_hom f _
 
 variable (r) in
 /-- On underlying modules, the inverse of `pullbackFreeIso r f` is the inverse of Mathlib's
@@ -265,7 +261,7 @@ theorem pullbackFreeIso_inv_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) :
     (pullbackFreeIso r f).inv.hom.hom =
       (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom (ULift.{u} (Fin r))).inv ≫
         eqToHom (by rw [pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj]; rfl) :=
-  (rfl)
+  FiniteLocallyFreeSheaf.pullbackFreeIso_inv_hom f _
 
 /-- If the pullback of `E` along `g` is trivial, then so is its pullback along any `f ≫ g`. -/
 theorem nonempty_pullback_comp_iso_free {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
