@@ -396,8 +396,8 @@ variable (F : FormalGroup R) [F.IsComm] {p : ℕ}
 /-- The formal-group sum `∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)` of monomials in the degrees `p ^ i`, for
 `1 < p`: the unique curve agreeing with `∑^F_{i < n} tᵢ X ^ (p ^ i)` below degree `p ^ n` for every
 `n` (`FormalGroup.coeff_pTypicalSumCurve`, `FormalGroup.eq_pTypicalSumCurve_iff`). Its `p`-typical
-expansion coefficients are `t`; on a `p`-typical law it is `p`-typical, and when every prime
-`q ≠ p` is invertible every `p`-typical curve is of this form. -/
+expansion coefficients are `t`; for prime `p`, on a `p`-typical law it is `p`-typical, and when
+every prime `q ≠ p` is invertible every `p`-typical curve is of this form. -/
 noncomputable def pTypicalSumCurve (hp : 1 < p) (t : ℕ → R) : F.Curve :=
   F.expansionSumAlong (d := (p ^ ·)) (fun j ↦ pow_ne_zero j (Nat.ne_zero_of_lt hp)) t
 

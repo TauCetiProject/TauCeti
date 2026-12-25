@@ -33,8 +33,8 @@ transport of the universal `p`-typical law along the universal coordinate `φ_t`
 (`TauCeti.map_typicalRightUnit`). The right unit is defined integrally: the transported law is
 `p`-typical over `VT` itself, and it is Hazewinkel's law because `VT` embeds in a `ℚ`-algebra.
 The **counit** `ε = TauCeti.typicalCounit` sends every `tᵢ` to `0` and is a retraction of both
-units. These are the unit and counit maps of the Hopf algebroid `(V, VT)`, which is
-`(BP_*, BP_*BP)` in topology.
+units. These are the units and counit of `(V, VT)`, which becomes a Hopf algebroid once its
+coproduct is added; its localisation at `p` is `(BP_*, BP_*BP)` in topology.
 
 Over a `ℚ`-algebra the right unit is computed on Hazewinkel's logarithm coefficients `ℓₙ`
 (`TauCeti.hazewinkelLogCoeff`) by `η_R(ℓₙ) = ∑_{0 ≤ i ≤ n} ℓᵢ t_(n - i) ^ (p ^ i)`
@@ -88,14 +88,16 @@ variable {R S : Type*} [CommRing R] [CommRing S] (F : FormalGroup R) [F.IsComm] 
 
 /-- **The strict coordinate of a `p`-typical expansion**: for `t = (t₁, t₂, …)`, the strict formal
 coordinate `φ_t` whose inverse is the formal-group sum `φ_t⁻¹(X) = ∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)` with
-`t₀ = 1`. On a `p`-typical law `F`, the strict isomorphism `φ_t : F → φ_t • F` has `p`-typical
-target, and when every prime `q ≠ p` is invertible these are all such strict isomorphisms. -/
+`t₀ = 1`. For prime `p` and a `p`-typical law `F`, the strict isomorphism `φ_t : F → φ_t • F` has
+`p`-typical target, and when every prime `q ≠ p` is invertible these are all such strict
+isomorphisms. -/
 def pTypicalStrictCoordinate (hp : 1 < p) (t : ℕ+ → R) : TauCeti.FormalCoordinate R :=
   (⟨(F.pTypicalSumCurve hp fun n ↦ if n = 0 then 1 else t n.toPNat').toPowerSeries,
     Curve.constantCoeff_toPowerSeries _, by simp⟩ : TauCeti.FormalCoordinate R)⁻¹
 
 /-- The inverse of `φ_t`, as a curve on `F`, is the formal-group sum
 `∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)` with `t₀ = 1`. -/
+@[simp]
 theorem inv_pTypicalStrictCoordinate_toCurve (hp : 1 < p) (t : ℕ+ → R) :
     (F.pTypicalStrictCoordinate hp t)⁻¹.toCurve F =
       F.pTypicalSumCurve hp fun n ↦ if n = 0 then 1 else t n.toPNat' := by
@@ -103,7 +105,6 @@ theorem inv_pTypicalStrictCoordinate_toCurve (hp : 1 < p) (t : ℕ+ → R) :
   rw [TauCeti.FormalCoordinate.toPowerSeries_toCurve, pTypicalStrictCoordinate, inv_inv]
 
 /-- The `p`-typical expansion coefficients of `φ_t⁻¹` on `F` are `t₀ = 1` and `t₁, t₂, …`. -/
-@[simp]
 theorem pTypicalCoeff_inv_pTypicalStrictCoordinate_toCurve (hp : 1 < p) (t : ℕ+ → R) (n : ℕ) :
     ((F.pTypicalStrictCoordinate hp t)⁻¹.toCurve F).pTypicalCoeff (Nat.ne_zero_of_lt hp) n =
       if n = 0 then 1 else t n.toPNat' := by
@@ -247,6 +248,21 @@ theorem pTypicalStrictCoordinateEquiv_symm_apply (hF : F.IsPTypical p) (hp : p.P
       (φ.val⁻¹.toCurve F).pTypicalCoeff hp.ne_zero i :=
   (rfl)
 
+/-- A strict coordinate `φ` transporting a `p`-typical law `F` to a `p`-typical law is `φ_t` for
+`t` the `p`-typical expansion coefficients of `φ⁻¹` on `F`, when every prime `q ≠ p` is
+invertible. -/
+theorem pTypicalStrictCoordinate_pTypicalCoeff (hF : F.IsPTypical p) (hp : p.Prime)
+    (hunit : ∀ q : ℕ, q.Prime → q ≠ p → IsUnit (q : R)) {φ : TauCeti.FormalCoordinate R}
+    (hstrict : TauCeti.FormalCoordinate.linearCoeff φ = 1) (hφ : (φ • F).IsPTypical p) :
+    F.pTypicalStrictCoordinate hp.one_lt (fun i : ℕ+ ↦ (φ⁻¹.toCurve F).pTypicalCoeff hp.ne_zero i) =
+      φ := by
+  have h := congrArg Subtype.val
+    ((F.pTypicalStrictCoordinateEquiv hF hp hunit).apply_symm_apply ⟨φ, hstrict, hφ⟩)
+  have ht : (F.pTypicalStrictCoordinateEquiv hF hp hunit).symm ⟨φ, hstrict, hφ⟩ =
+      fun i : ℕ+ ↦ (φ⁻¹.toCurve F).pTypicalCoeff hp.ne_zero i :=
+    funext (F.pTypicalStrictCoordinateEquiv_symm_apply hF hp hunit _)
+  rwa [ht, coe_pTypicalStrictCoordinateEquiv] at h
+
 end FormalGroup
 
 open MvPolynomial FormalGroup
@@ -275,9 +291,9 @@ private theorem exists_hazewinkelIntegralFormalGroup_eq :
     |>.exists_eq_hazewinkelIntegralFormalGroup_of_injective injective_map_map_intCastRingHom
   exact ⟨w, hw.symm⟩
 
-/-- The **right unit** `η_R : V →+* V[t₁, t₂, …]` of the Hopf algebroid `(V, VT)`, for
-`V = ℤ[v₁, v₂, …]`: the homomorphism classifying the transport of the universal `p`-typical law
-along the universal strict coordinate `φ_t`, `φ_t⁻¹(X) = ∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)`. -/
+/-- The **right unit** `η_R : V →+* V[t₁, t₂, …]` of `(V, VT)`, for `V = ℤ[v₁, v₂, …]`: the
+homomorphism classifying the transport of the universal `p`-typical law along the universal strict
+coordinate `φ_t`, `φ_t⁻¹(X) = ∑^F_{i ≥ 0} tᵢ X ^ (p ^ i)`. -/
 def typicalRightUnit : MvPolynomial ℕ+ ℤ →+* MvPolynomial ℕ+ (MvPolynomial ℕ+ ℤ) :=
   eval₂Hom (Int.castRingHom _) (exists_hazewinkelIntegralFormalGroup_eq p).choose
 
@@ -360,22 +376,21 @@ def typicalCoordinateChangeLift (hunit : ∀ q : ℕ, q.Prime → q ≠ p → Is
       (MvPolynomial ℕ+ (MvPolynomial ℕ+ ℤ) →+* R) :=
   (Equiv.sigmaCongrRight (typicalCoordinateChangeFiberEquiv p hunit)).trans <|
     (Equiv.sigmaEquivProd _ _).trans <|
-    ((hazewinkelLift p hunit).prodCongr (Equiv.refl _)).trans
-    { toFun q := eval₂Hom q.1 q.2
-      invFun f := (f.comp C, f ∘ X)
-      left_inv _ := Prod.ext (RingHom.ext (eval₂Hom_C _ _)) (funext (eval₂Hom_X' _ _))
-      right_inv _ := ringHom_ext (fun r ↦ eval₂Hom_C _ _ r) (eval₂Hom_X' _ _) }
+    ((hazewinkelLift p hunit).prodCongr FormalCoordinate.strictCoeffsEquiv).trans
+    FormalCoordinate.strictLift
 
 variable (hunit : ∀ q : ℕ, q.Prime → q ≠ p → IsUnit (q : R))
 
-/-- The homomorphism classifying `(F, φ)` is evaluation at the classifying map of `F` and at the
-`p`-typical expansion coefficients of `φ⁻¹` on `F`. -/
+/-- The homomorphism classifying `(F, φ)` is the homomorphism out of `V[t₁, t₂, …]` attached by
+`FormalCoordinate.strictLift` to the classifying map of `F` and to the strict coordinate whose
+coefficients are the `p`-typical expansion coefficients of `φ⁻¹` on `F`. -/
 theorem typicalCoordinateChangeLift_apply
     (q : (F : {F : FormalGroup R // ∃ (_ : F.IsComm), F.IsPTypical p}) ×
       {φ : FormalCoordinate R // FormalCoordinate.linearCoeff φ = 1 ∧
         ∃ (_ : (φ • F.val).IsComm), (φ • F.val).IsPTypical p}) :
-    typicalCoordinateChangeLift p hunit q = eval₂Hom (hazewinkelLift p hunit q.1)
-      fun i : ℕ+ ↦ (q.2.val⁻¹.toCurve q.1.val).pTypicalCoeff hp.out.ne_zero i :=
+    typicalCoordinateChangeLift p hunit q = FormalCoordinate.strictLift
+      (hazewinkelLift p hunit q.1, FormalCoordinate.strictCoeffsEquiv
+        fun i : ℕ+ ↦ (q.2.val⁻¹.toCurve q.1.val).pTypicalCoeff hp.out.ne_zero i) :=
   (rfl)
 
 /-- The homomorphism classifying `(F, φ)` restricts along `η_L = C` to the homomorphism classifying
@@ -386,8 +401,17 @@ theorem typicalCoordinateChangeLift_comp_C
       {φ : FormalCoordinate R // FormalCoordinate.linearCoeff φ = 1 ∧
         ∃ (_ : (φ • F.val).IsComm), (φ • F.val).IsPTypical p}) :
     (typicalCoordinateChangeLift p hunit q).comp C = hazewinkelLift p hunit q.1 := by
-  rw [typicalCoordinateChangeLift_apply]
-  exact RingHom.ext (eval₂Hom_C _ _)
+  rw [typicalCoordinateChangeLift_apply, FormalCoordinate.strictLift_comp_C]
+
+/-- The homomorphism classifying `(F, φ)` agrees on constants with the homomorphism classifying the
+source `F`. -/
+@[simp]
+theorem typicalCoordinateChangeLift_C
+    (q : (F : {F : FormalGroup R // ∃ (_ : F.IsComm), F.IsPTypical p}) ×
+      {φ : FormalCoordinate R // FormalCoordinate.linearCoeff φ = 1 ∧
+        ∃ (_ : (φ • F.val).IsComm), (φ • F.val).IsPTypical p}) (r : MvPolynomial ℕ+ ℤ) :
+    typicalCoordinateChangeLift p hunit q (C r) = hazewinkelLift p hunit q.1 r := by
+  rw [typicalCoordinateChangeLift_apply, FormalCoordinate.strictLift_C]
 
 /-- The homomorphism classifying `(F, φ)` sends `tᵢ` to the `i`-th `p`-typical expansion
 coefficient of `φ⁻¹` on `F`. -/
@@ -398,28 +422,43 @@ theorem typicalCoordinateChangeLift_X
         ∃ (_ : (φ • F.val).IsComm), (φ • F.val).IsPTypical p}) (i : ℕ+) :
     typicalCoordinateChangeLift p hunit q (X i) =
       (q.2.val⁻¹.toCurve q.1.val).pTypicalCoeff hp.out.ne_zero i := by
-  rw [typicalCoordinateChangeLift_apply]
-  exact eval₂Hom_X' _ _ i
+  rw [typicalCoordinateChangeLift_apply, FormalCoordinate.strictLift_X,
+    FormalCoordinate.coe_strictCoeffsEquiv_apply, FormalCoordinate.coeff_succ_ofStrictCoeffs]
 
 /-- The source law classified by `f : V[t₁, t₂, …] →+* R` is the law classified by `f ∘ η_L`. -/
 @[simp]
 theorem typicalCoordinateChangeLift_symm_apply_fst
     (f : MvPolynomial ℕ+ (MvPolynomial ℕ+ ℤ) →+* R) :
-    ((typicalCoordinateChangeLift p hunit).symm f).1 = (hazewinkelLift p hunit).symm (f.comp C) :=
-  (rfl)
+    ((typicalCoordinateChangeLift p hunit).symm f).1 =
+      (hazewinkelLift p hunit).symm (f.comp C) := by
+  simp only [typicalCoordinateChangeLift, Equiv.symm_trans, Equiv.prodCongr_symm,
+    Equiv.trans_apply, Equiv.prodCongr_apply, Equiv.sigmaEquivProd_symm_apply, Prod.map_fst,
+    Prod.map_snd, FormalCoordinate.strictLift_symm_apply_fst, Equiv.sigmaCongrRight_symm,
+    Equiv.sigmaCongrRight_apply]
 
 /-- The strict coordinate classified by `f : V[t₁, t₂, …] →+* R` is `φ_(f t)` for the law
 classified by `f ∘ η_L`. -/
+@[simp]
 theorem coe_typicalCoordinateChangeLift_symm_apply_snd
     (f : MvPolynomial ℕ+ (MvPolynomial ℕ+ ℤ) →+* R) :
     ((typicalCoordinateChangeLift p hunit).symm f).2.val =
       (hazewinkelIntegralFormalGroup p (f.comp C ∘ X)).pTypicalStrictCoordinate hp.out.one_lt
         (f ∘ X) := by
-  have := ((hazewinkelLift p hunit).symm (f.comp C)).property.fst
-  exact pTypicalStrictCoordinate_congr _ (coe_hazewinkelLift_symm p hunit _) _ _
+  set q := (typicalCoordinateChangeLift p hunit).symm f with hq
+  have := q.1.property.fst
+  have hF : q.1.val = hazewinkelIntegralFormalGroup p (f.comp C ∘ X) := by
+    rw [hq, typicalCoordinateChangeLift_symm_apply_fst, coe_hazewinkelLift_symm]
+  -- `f` classifies `q`, so it sends `tᵢ` to the expansion coefficients of `φ⁻¹`
+  have ht : ⇑f ∘ X = fun i : ℕ+ ↦ (q.2.val⁻¹.toCurve q.1.val).pTypicalCoeff hp.out.ne_zero i :=
+    funext fun i ↦ by
+      rw [Function.comp_apply, ← typicalCoordinateChangeLift_X p hunit q, hq,
+        Equiv.apply_symm_apply]
+  rw [ht, ← pTypicalStrictCoordinate_congr _ hF, pTypicalStrictCoordinate_pTypicalCoeff _
+    q.1.property.snd hp.out hunit q.2.property.1 q.2.property.2.snd]
 
 /-- **The right unit classifies the target of the classified strict isomorphism**: the
 homomorphism classifying `(F, φ)` restricts along `η_R` to the homomorphism classifying `φ • F`. -/
+@[simp]
 theorem typicalCoordinateChangeLift_comp_typicalRightUnit
     (q : (F : {F : FormalGroup R // ∃ (_ : F.IsComm), F.IsPTypical p}) ×
       {φ : FormalCoordinate R // FormalCoordinate.linearCoeff φ = 1 ∧
@@ -438,11 +477,9 @@ theorem typicalCoordinateChangeLift_comp_typicalRightUnit
     funext (typicalCoordinateChangeLift_X p hunit q)
   have := q.1.property.fst
   refine ringHom_ext_universalHazewinkelIntegralFormalGroup (p := p) ?_
-  rw [map_comp_typicalRightUnit, hU, pTypicalStrictCoordinate_congr _ hF, ht, hF]
-  -- the strict coordinate attached to the expansion coefficients of `φ⁻¹` is `φ`
-  exact congrArg (· • q.1.val) (congrArg Subtype.val
-    ((q.1.val.pTypicalStrictCoordinateEquiv q.1.property.snd hp.out hunit).apply_symm_apply
-      ⟨q.2.val, q.2.property.1, q.2.property.2.snd⟩))
+  rw [map_comp_typicalRightUnit, hU, pTypicalStrictCoordinate_congr _ hF, ht, hF,
+    pTypicalStrictCoordinate_pTypicalCoeff _ q.1.property.snd hp.out hunit q.2.property.1
+      q.2.property.2.snd]
 
 /-! ### The right unit on the logarithm -/
 
