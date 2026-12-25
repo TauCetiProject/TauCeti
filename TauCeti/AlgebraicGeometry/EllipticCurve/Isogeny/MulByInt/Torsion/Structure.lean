@@ -102,13 +102,13 @@ theorem finrank_torsionBy [DecidableEq K] (W : WeierstrassCurve K) [W.IsElliptic
   obtain ⟨b⟩ := W.nonempty_basis_torsionBy N hN
   rw [Module.finrank_eq_card_basis b, Fintype.card_fin]
 
-/-- **`E[N]` is a finite `ZMod N`-module** over any field in which `N` is nonzero, since it is a
-finite group (`WeierstrassCurve.finite_torsionBy`). -/
+/-- **`E[N]` is a finite `ZMod N`-module** for every `N ≠ 0`, over any field, since it is a finite
+group (`WeierstrassCurve.finite_torsionBy`). -/
 instance moduleFinite_torsionBy {F : Type*} [Field F] [DecidableEq F] (W : WeierstrassCurve F)
-    [W.IsElliptic] (N : ℕ) [NeZero (N : F)] :
+    [W.IsElliptic] (N : ℕ) [NeZero N] :
     Module.Finite (ZMod N) (AddSubgroup.torsionBy W.toAffine.Point (N : ℤ)) :=
   have : Finite (AddSubgroup.torsionBy W.toAffine.Point (N : ℤ)) :=
-    W.finite_torsionBy (Int.natCast_ne_zero.2 (NeZero.of_neZero_natCast F).out)
+    W.finite_torsionBy (Int.natCast_ne_zero.2 (NeZero.ne N))
   .of_finite
 
 end WeierstrassCurve
