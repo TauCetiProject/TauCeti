@@ -37,6 +37,8 @@ equivariant map.
   of a natural function is a natural invariant function.
 * `TauCeti.InvariantWordAlgebra.average_eq_self`: for `λ 1 = 1`, a natural invariant function is its
   own average.
+* `TauCeti.InvariantWordAlgebra.average_mul_of_mem_naturalInvariants`: the average is linear over
+  the natural invariant functions.
 * `TauCeti.InvariantWordAlgebra.average_comp`: the average commutes with the pullback along a
   natural equivariant map.
 
@@ -173,6 +175,21 @@ theorem average_eq_self {l : Module.Dual k H} (hl : l 1 = 1)
   have hx : f _ (m (incl H R) x) = f R x ⊗ₜ[k] (1 : H) := by
     rw [← (mem_naturalInvariants.mp hf).1, incl_apply]
   rw [average_eq, (mem_naturalInvariants.mp hf).2, hx, LinearMap.tensorComponent_tmul, hl, one_smul]
+
+/-- The average is linear over the natural invariant functions (the Reynolds identity). -/
+theorem average_mul_of_mem_naturalInvariants (l : Module.Dual k H)
+    {h : ∀ R : CommAlgCat.{a} k, X R → R}
+    (hh : h ∈ naturalInvariants m
+      fun R (g : (pointsFunctor (R := k) (H := H)).obj R) x ↦ g • x)
+    (f : ∀ R : CommAlgCat.{a} k, X R → R) :
+    average m l (h * f) = h * average m l f := by
+  funext R x
+  have hx : h _ (m (incl H R) x) = algebraMap R (R ⊗[k] H) (h R x) := by
+    rw [← (mem_naturalInvariants.mp hh).1, incl_apply, Algebra.TensorProduct.algebraMap_apply,
+      Algebra.algebraMap_self_apply]
+  simp only [Pi.mul_apply, average_eq]
+  rw [(mem_naturalInvariants.mp hh).2, hx, ← Algebra.smul_def]
+  simp only [LinearMap.tensorComponent_eq_liftBaseChange, map_smul, smul_eq_mul]
 
 /-- The average commutes with the pullback along a natural equivariant map. -/
 theorem average_comp (l : Module.Dual k H) {Y : CommAlgCat.{a} k → Type*}
