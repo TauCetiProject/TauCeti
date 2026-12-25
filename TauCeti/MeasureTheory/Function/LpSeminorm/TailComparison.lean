@@ -13,10 +13,11 @@ import TauCeti.MeasureTheory.Integral.LayerCake.Threshold
 
 If the tails of `f` are dominated by `C` times the tails of `g`, that is
 `μ {t < ‖f‖} ≤ C ν {t < ‖g‖}` for every `t ≥ 0`, then `‖f‖ₚ ≤ C ^ (1 / p) ‖g‖ₚ` for every
-exponent `p`, where `1 / p` is read as `p.toReal⁻¹`. For `0 < p < ∞` this integrates the tails
-against `p tᵖ⁻¹` (the layer-cake formula `lintegral_rpow_eq_lintegral_meas_lt_mul`). For `p = ∞`
-the factor is `1`, and the bound follows from the tail comparison at the essential supremum of
-`g`. The two functions may live on different measure spaces and take values in different spaces.
+exponent `p`, where `1 / p` is read as `p.toReal⁻¹`. For `0 < p < ∞` this is the case `a = 0`,
+`t₀ = 0` of `TauCeti.lintegral_rpow_le_add_of_measure_lt_le_rpow_mul`, which integrates the tails.
+For `p = ∞` the factor is `1`, and the bound follows from the tail comparison at the essential
+supremum of `g`. The two functions may live on different measure spaces and take values in different
+spaces.
 -/
 
 public section
