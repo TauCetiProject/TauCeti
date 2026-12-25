@@ -48,8 +48,6 @@ import TauCeti.Data.Nat.Periodic.Basic
   `x ^ (-(s * a)) = (x ^ (-a)) ^ s` for `s : ℕ` and `a : ℤ`.
 * `TauCeti.pow_mul_mul_pow_mul_eq`: the carry of `Nat.add_eq_mod_add_carry`, read in the
   powers of an `n`-th root of `a`.
-* `TauCeti.pow_eq_pow_div_mul_pow_mod_of_pow_eq`: if `a ^ n = b`, then
-  `a ^ m = b ^ (m / n) * a ^ (m % n)`.
 * `TauCeti.pow_two_pow_of_odd` and `TauCeti.nsmul_two_nsmul_of_odd`: for odd `n`, raising to the
   power `(n + 1) / 2` inverts squaring on elements killed by `n`.
 * `TauCeti.directed_dvd_pow`: the powers of an element form a directed family for divisibility.
@@ -163,12 +161,6 @@ theorem pow_mul_mul_pow_mul_eq {α a : M} {n : ℕ} (hα : α ^ n = a) {m d p q 
     α ^ (m * p) * α ^ (m * q) = α ^ ((m * p + m * q) % n) * if d ≤ p + q then a else 1 := by
   rw [← pow_add, Nat.add_eq_mod_add_carry hmd hp hq, pow_add, pow_mul, hα]
   split_ifs <;> simp
-
-/-- **Euclidean reduction of exponents.** If `a ^ n = b`, then `a ^ m = b ^ (m / n) * a ^ (m % n)`
-for every `m`. For `n = 0` both sides are `a ^ m`. -/
-theorem pow_eq_pow_div_mul_pow_mod_of_pow_eq {b : M} {n : ℕ} (h : a ^ n = b) (m : ℕ) :
-    a ^ m = b ^ (m / n) * a ^ (m % n) := by
-  rw [← h, ← pow_mul, ← pow_add, Nat.div_add_mod]
 
 /-- Two involutions satisfying the length-three braid relation have product of cube one. -/
 theorem mul_pow_three_eq_one_of_braid {G : Type*} [Monoid G] {a b : G}

@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.CrossedProduct.Noncommutative.Cyclic.Basic
 public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.RingTheory.AdjoinRoot.Basic
-import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Frobenius polynomial blocks as modules over cyclic crossed products
@@ -105,9 +104,13 @@ noncomputable def cyclicBlockLift :
       SemiconjBy Φ (_root_.Algebra.lsmul F F V l) (_root_.Algebra.lsmul F F V (τ l)) :=
     LinearMap.ext (hsmul l)
   have hl (l : L) : Commute (_root_.Algebra.lsmul F F V l) (Φ ^ n) := by
-    have h := SemiconjBy.pow_left_iterate hΦ n l
-    rw [← AlgEquiv.coe_pow, hτ, AlgEquiv.one_apply] at h
-    exact h.symm
+    -- Scalar multiplication `(l, v) ↦ l v` intertwines `τ × Φ` with `Φ`, and `τ^n = 1`.
+    have h : Function.Semiconj (fun p : L × V ↦ p.1 • p.2) (Prod.map τ Φ) Φ :=
+      fun p ↦ (hsmul p.1 p.2).symm
+    refine LinearMap.ext fun v ↦ ?_
+    simpa only [mul_apply_eq_comp, _root_.Algebra.lsmul_coe, Prod.map_iterate, Prod.map_apply,
+      ← AlgEquiv.coe_pow, hτ, AlgEquiv.one_apply, ← FunLike.coe_pow_eq_iterate] using
+      h.iterate_right n (l, v)
   have hρ {a : Module.End F V} (ha : Commute a (Φ ^ n)) (x : AdjoinRoot m) : Commute a (ρ x) := by
     induction x using AdjoinRoot.induction_on with
     | ih p =>

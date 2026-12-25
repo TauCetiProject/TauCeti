@@ -18,10 +18,6 @@ iterating gives `F ^ k * T ^ q ^ k = T * F ^ k`. In a group with `F = φ⁻¹` t
 consequence `φ ^ k τ φ⁻ᵏ = τ ^ q ^ k` of the relation `φ τ φ⁻¹ = τ ^ q` between a Frobenius
 element and a tame inertia generator.
 
-If `u * f s = f (σ s) * u` for all `s`, for example for a family `f` of operators that `u` moves
-along a map `σ` of the indices, then `u ^ i * f s = f (σ^[i] s) * u ^ i`
-(`SemiconjBy.pow_left_iterate`).
-
 For endomorphism-like maps whose multiplication is composition (`IsMulApplyEqComp`), a
 semiconjugation `g * A = B * g` acts pointwise as `g (A v) = B (g v)` (`SemiconjBy.apply_apply`,
 with the `Commute` specialization `Commute.apply_apply`). When the maps also preserve `0`
@@ -32,8 +28,6 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
 * `Commute.of_mul_eq`: if `a * b = c` and `b * a = c` in a semigroup, then `Commute a c`.
 * `SemiconjBy.pow_left_pow_pow`: if `F` semiconjugates `T ^ q` to `T`, then `F ^ k`
   semiconjugates `T ^ q ^ k` to `T`.
-* `SemiconjBy.pow_left_iterate`: if `u` semiconjugates `f s` to `f (σ s)` for all `s`, then
-  `u ^ i` semiconjugates `f s` to `f (σ^[i] s)`.
 * `MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow`: if `u (φ τ φ⁻¹) = u τ ^ q` for a monoid
   hom `u` out of a group, then `u φ⁻¹` semiconjugates `u τ ^ q` to `u τ`.
 * `SemiconjBy.apply_apply`, `Commute.apply_apply`: pointwise form `g (A v) = B (g v)` (resp.
@@ -57,17 +51,6 @@ theorem SemiconjBy.pow_left_pow_pow {M : Type*} [Monoid M] {T F : M} {q : ℕ}
   | succ k ih =>
     rw [pow_succ' F, Nat.pow_succ, pow_mul]
     exact h.mul_left (ih.pow_right q)
-
-/-- **Iterated semiconjugation along a map of indices.** If `u * f s = f (σ s) * u` for all `s`,
-then `u ^ i * f s = f (σ^[i] s) * u ^ i` for all `i` and `s`. -/
-theorem SemiconjBy.pow_left_iterate {α M : Type*} [Monoid M] {u : M} {f : α → M} {σ : α → α}
-    (h : ∀ s, SemiconjBy u (f s) (f (σ s))) (i : ℕ) (s : α) :
-    SemiconjBy (u ^ i) (f s) (f (σ^[i] s)) := by
-  induction i with
-  | zero => simp
-  | succ i ih =>
-    rw [pow_succ', Function.iterate_succ_apply']
-    exact (h _).mul_left ih
 
 /-- If a monoid hom `u` out of a group satisfies `u (φ τ φ⁻¹) = u τ ^ q`, then `u φ⁻¹`
 semiconjugates `u τ ^ q` to `u τ`, that is `u φ⁻¹ * u τ ^ q = u τ * u φ⁻¹`. Combined with

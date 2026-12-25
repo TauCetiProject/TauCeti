@@ -9,8 +9,6 @@ import TauCeti.Data.ZMod.FinEquiv
 public import TauCeti.Algebra.CrossedProduct.Noncommutative.Basic
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Complex.Module
-import TauCeti.Algebra.Group.Pow
-import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Data.Nat.Carry
 
 /-!
@@ -52,11 +50,12 @@ variable {k : Type u} {S : Type v} [CommSemiring k] [Semiring S] [_root_.Algebra
 private theorem pow_apply_mul_pow_div {σ : S ≃ₐ[k] S} {n : ℕ} {b : S}
     (hσ : ∀ s, (σ ^ n) s * b = b * s) (i : ℕ) (s : S) :
     (σ ^ i) s * b ^ (i / n) = b ^ (i / n) * (σ ^ (i % n)) s := by
-  -- `b` semiconjugates `s` to `σ^n(s)`, so `b^(i / n)` semiconjugates `s` to `σ^(n (i / n))(s)`.
-  have h := SemiconjBy.pow_left_iterate (f := id) (σ := ⇑(σ ^ n)) (fun x ↦ (hσ x).symm) (i / n)
-    ((σ ^ (i % n)) s)
-  rw [← AlgEquiv.coe_pow, ← pow_mul] at h
-  simpa only [id_eq, ← AlgEquiv.mul_apply, ← pow_add, Nat.div_add_mod] using h.eq.symm
+  -- The product `(x, y) ↦ x y` intertwines `(x, y) ↦ (σ^n(x), b y)` with multiplication by `b`.
+  have h : Function.Semiconj (fun p : S × S ↦ p.1 * p.2) (Prod.map ⇑(σ ^ n) (b * ·)) (b * ·) :=
+    fun p ↦ by simp only [Prod.map_fst, Prod.map_snd, ← mul_assoc, hσ]
+  have h' := h.iterate_right (i / n) ((σ ^ (i % n)) s, 1)
+  simpa only [Prod.map_iterate, Prod.map_apply, mul_left_iterate, mul_one, ← AlgEquiv.coe_pow,
+    ← pow_mul, ← AlgEquiv.mul_apply, ← pow_add, Nat.div_add_mod] using h'
 
 variable (σ : S ≃ₐ[k] S) (n : ℕ) [NeZero n] (b : Sˣ) (hb : σ b = b)
   (hσ : ∀ s, (σ ^ n) s * b = b * s)
@@ -125,25 +124,19 @@ theorem cyclicGen_pow_card :
   rw [cyclicGen_pow, Nat.div_self (NeZero.pos n), pow_one, ZMod.natCast_self, ofAdd_zero,
     Algebra.basis_one, mul_one]
 
-/-- `U s = σ(s) U`, when `σ b = b`, `σ^n(s) b = b s` and `n ≠ 0`. -/
-@[simp]
-theorem cyclicGen_mul_inc (s : S) :
-    cyclicGen σ n b hb hσ * Algebra.inc _ s = Algebra.inc _ (σ s) * cyclicGen σ n b hb hσ := by
-  have h : (b : S) ^ (1 / n) * (σ ^ (1 % n)) s = σ s * (b : S) ^ (1 / n) := by
-    rw [← pow_apply_mul_pow_div hσ, pow_one]
-  rw [cyclicGen_def, mul_assoc, Algebra.basis_mul_inc, cyclic_action, toAdd_ofAdd]
-  rw [ZMod.val_one_eq_one_mod, ← mul_assoc, ← map_mul, h, map_mul, mul_assoc]
-
 /-- `U^i s = σ^i(s) U^i` for every `i`, when `σ b = b`, `σ^n(s) b = b s` and `n ≠ 0`. -/
 @[simp]
 theorem cyclicGen_pow_mul_inc (i : ℕ) (s : S) :
     cyclicGen σ n b hb hσ ^ i * Algebra.inc _ s =
       Algebra.inc _ ((σ ^ i) s) * cyclicGen σ n b hb hσ ^ i := by
-  have h := SemiconjBy.pow_left_iterate (u := cyclicGen σ n b hb hσ)
-    (f := fun s ↦ Algebra.inc (cyclic σ n b hb hσ) s) (σ := σ)
-    (cyclicGen_mul_inc σ n b hb hσ) i s
-  rw [← AlgEquiv.coe_pow] at h
-  exact h.eq
+  rw [cyclicGen_pow, mul_assoc, Algebra.basis_mul_inc, cyclic_action, toAdd_ofAdd,
+    ZMod.val_natCast, ← mul_assoc, ← map_mul, ← pow_apply_mul_pow_div hσ, map_mul, mul_assoc]
+
+/-- `U s = σ(s) U`, when `σ b = b`, `σ^n(s) b = b s` and `n ≠ 0`. -/
+@[simp]
+theorem cyclicGen_mul_inc (s : S) :
+    cyclicGen σ n b hb hσ * Algebra.inc _ s = Algebra.inc _ (σ s) * cyclicGen σ n b hb hσ := by
+  simpa only [pow_one] using cyclicGen_pow_mul_inc σ n b hb hσ 1 s
 
 /-- `U` is a unit, when `σ b = b`, `σ^n(s) b = b s` and `n ≠ 0`. -/
 theorem isUnit_cyclicGen : IsUnit (cyclicGen σ n b hb hσ) :=
@@ -190,8 +183,8 @@ private theorem lift_apply_cyclicGen {f : S →ₐ[k] R} {u : R} (hn : u ^ n = f
       ⟨(f, fun g ↦ u ^ g.toAdd.val), h⟩ (cyclicGen σ n b hb hσ) = u := by
   rw [cyclicGen_def, map_mul, Algebra.lift_inc, Algebra.lift_basis]
   dsimp only
-  rw [toAdd_ofAdd, ZMod.val_one_eq_one_mod, map_pow, ← pow_eq_pow_div_mul_pow_mod_of_pow_eq hn,
-    pow_one]
+  rw [toAdd_ofAdd, ZMod.val_one_eq_one_mod, map_pow, ← hn, ← pow_mul, ← pow_add,
+    Nat.div_add_mod, pow_one]
 
 /-- The **universal property of the cyclic algebra**, for `σ b = b`, `σ^n(s) b = b s` and
 `n ≠ 0`: algebra maps out of it correspond to pairs of an algebra map `f` out of `S` and an
@@ -202,12 +195,17 @@ noncomputable def cyclicLift :
   toFun fu := Algebra.lift ⟨(fu.val.1, fun g ↦ fu.val.2 ^ g.toAdd.val),
     fun g s ↦ by
       rw [cyclic_action, AlgEquiv.coe_pow]
-      exact (SemiconjBy.pow_left_iterate (f := fu.val.1) (σ := σ) fu.property.1 _ s).eq,
+      -- `(x, y) ↦ f(x) y` intertwines `(x, y) ↦ (σ(x), u y)` with multiplication by `u`.
+      have h : Function.Semiconj (fun p : S × R ↦ fu.val.1 p.1 * p.2)
+          (Prod.map σ (fu.val.2 * ·)) (fu.val.2 * ·) :=
+        fun p ↦ by simp only [Prod.map_fst, Prod.map_snd, ← mul_assoc, fu.property.1]
+      simpa only [Prod.map_iterate, Prod.map_apply, mul_left_iterate, mul_one] using
+        (h.iterate_right g.toAdd.val (s, 1)).symm,
     fun g h ↦ by
       rw [← pow_add]
       dsimp only
-      rw [cyclic_factor, toAdd_mul, ZMod.val_add, Units.val_pow_eq_pow_val, map_pow]
-      exact pow_eq_pow_div_mul_pow_mod_of_pow_eq fu.property.2 _,
+      rw [cyclic_factor, toAdd_mul, ZMod.val_add, Units.val_pow_eq_pow_val, map_pow,
+        ← fu.property.2, ← pow_mul, ← pow_add, Nat.div_add_mod],
     by simp⟩
   invFun F := ⟨(F.comp (Algebra.inc _), F (cyclicGen σ n b hb hσ)),
     fun s ↦ by simp only [AlgHom.comp_apply, ← map_mul, cyclicGen_mul_inc],
