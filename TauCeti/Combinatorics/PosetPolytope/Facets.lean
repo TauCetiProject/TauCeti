@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.PosetPolytope.Basic
 public import Mathlib.Analysis.Convex.Exposed
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Analysis.Convex.Polyhedron.Boundary
 import TauCeti.Analysis.Convex.Polyhedron.Facet
 import TauCeti.Topology.Algebra.Affine.Span
 import Mathlib.Order.Interval.Finset.Basic

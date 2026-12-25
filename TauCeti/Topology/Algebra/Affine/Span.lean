@@ -21,8 +21,9 @@ the closure of a set with finite-dimensional vector span lies in its affine span
 A set with nonempty interior has full affine span
 (`TauCeti.affineSpan_eq_top_of_interior_nonempty`), because small multiples of every vector stay in
 the set when based at an interior point. This needs neither completeness, nor separation, nor
-finite dimension. It extends Mathlib's `IsOpen.affineSpan_eq_top` and
-`affineSpan_eq_top_of_nonempty_interior`, which are stated for real normed spaces.
+finite dimension. It extends Mathlib's `IsOpen.affineSpan_eq_top`, which is stated for open sets in
+real normed spaces. In a real normed space, Mathlib's `affineSpan_eq_top_of_nonempty_interior` needs
+only that the convex hull of the set has nonempty interior.
 
 ## Main results
 

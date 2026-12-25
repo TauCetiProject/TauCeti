@@ -41,9 +41,7 @@ others, the facets are exactly the active faces of the single rows
 faces (`TauCeti.active_injective_of_exterior_witness`). When the affine span is the whole space, the
 presentation need not mention it, and the facets are the nonempty exposed faces of codimension one
 in the ambient space (`TauCeti.setOf_isExposed_finrank_add_one_eq_range_of_affineSpan_eq_top`,
-`TauCeti.active_injective_of_exterior_witness_of_affineSpan_eq_top`). A point satisfying all rows
-strictly is an interior point (`TauCeti.mem_interior_setOf_forall_nonpos`), which is a convenient
-way to see that the affine span is the whole space.
+`TauCeti.active_injective_of_exterior_witness_of_affineSpan_eq_top`).
 
 Near a relative interior point of a facet, the polyhedron agrees locally in its affine span
 with a single closed half-space. This local description is adapted from
@@ -181,15 +179,6 @@ theorem active_injective_of_exterior_witness_of_affineSpan_eq_top [Finite ι]
   active_injective_of_exterior_witness g (by simpa [hspan] using hf) (by simpa [hspan] using hw)
 
 variable [TopologicalSpace V]
-
-/-- A point satisfying finitely many continuous affine inequalities strictly is an interior point of
-their solution set. -/
-theorem mem_interior_setOf_forall_nonpos [Finite ι] (g : ι → (V →ᴬ[ℝ] ℝ)) {q : V}
-    (hq : ∀ j, g j q < 0) : q ∈ interior {x | ∀ j, g j x ≤ 0} := by
-  refine mem_interior_iff_mem_nhds.2 ?_
-  filter_upwards [Filter.eventually_all.2 fun j =>
-    (g j).continuous.continuousAt.eventually_lt continuousAt_const (hq j)] with x hx j
-  exact (hx j).le
 
 /-- A finite subfamily `S` of `f` still presents `P` within its affine span. Each `j ∈ S`
 has an exposed active face and a witness `p ∈ P` where `f j p = 0` and every other selected row
