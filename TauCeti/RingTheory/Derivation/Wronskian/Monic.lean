@@ -32,7 +32,6 @@ theorem monicDifferentialIter_det (δ : Derivation R A A) (a : ℕ → A)
   simpa only [monicDifferentialCoeff_diag, Finset.prod_const_one, one_mul] using
     det_eq_prod_mul_wronskian_of_triangular_expansion δ x
       (monicDifferentialIter δ a) (monicDifferentialCoeff δ a)
-      (fun _ _ h ↦ monicDifferentialCoeff_of_lt δ a h)
-      (monicDifferentialIter_eq_sum δ a)
+      (fun i j ↦ monicDifferentialIter_eq_sum δ a i.val (x j))
 
 end Derivation

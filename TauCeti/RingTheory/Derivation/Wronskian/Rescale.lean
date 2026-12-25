@@ -37,15 +37,10 @@ variable {k R : Type*} [CommSemiring k] [CommRing R] [Algebra k R]
 @[simp]
 theorem wronskian_smul (D : Derivation k R R) (a : R) {n : ℕ} (f : Fin n → R) :
     (a • D).wronskian f = a ^ (n * (n - 1) / 2) * D.wronskian f := by
-  let c : ℕ → ℕ → R := smulIterCoeff D a
-  have hc : ∀ i j, i < j → c i j = 0 := fun _ _ hij ↦ smulIterCoeff_eq_zero_of_lt D a hij
-  have hdiag : ∀ i, c i i = a ^ i := smulIterCoeff_self D a
-  have hiter : ∀ i z, ((a • D : Derivation k R R) : R → R)^[i] z =
-      ∑ j ∈ Finset.range (i + 1), c i j * (D : R → R)^[j] z :=
-    fun i z ↦ iterate_smul_apply_eq_sum D a z i
   rw [wronskian_def,
-    det_eq_prod_mul_wronskian_of_triangular_expansion D f _ c hc hiter]
-  simp only [hdiag]
+    det_eq_prod_mul_wronskian_of_triangular_expansion D f _ (smulIterCoeff D a)
+      (fun i j ↦ iterate_smul_apply_eq_sum D a (f j) i.val)]
+  simp only [smulIterCoeff_self]
   rw [Finset.prod_pow_eq_pow_sum, Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i) n,
     Finset.sum_range_id]
 
