@@ -131,6 +131,9 @@ theorem setIntegral_inner_gradient_add_setIntegral_laplacian_eq_sum_facetTrace
   have hd' := Wkp.denseRange_restrictL_ofTestFunctionₗ_top_of_convex
     (mu := volume) hq 1 K.convex_cellOpen
   rw [Wkp.restrictL_one, Wkp.ofTestFunctionₗ_one] at hd'
+  -- The pairing takes a real bilinear map, while innerSL is stated for sesquilinear maps.
+  have hinner (a b : E) : (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) a b = ⟪a, b⟫ :=
+    innerSL_apply_apply ℝ a b
   -- The two restrictions can be approximated independently.
   have heq : L = R := by
     refine (hd.prodMap hd').equalizer (by unfold L; fun_prop) (by unfold R; fun_prop) ?_
@@ -138,13 +141,57 @@ theorem setIntegral_inner_gradient_add_setIntegral_laplacian_eq_sum_facetTrace
     have h := K.green_ofTestFunction hE hp hq hn φ ψ
     dsimp only at h
     rw [← Wkp.firstOrderL_apply, ← Wkp.valueL_apply] at h
-    simp only [L, R, ContinuousLinearMap.lpPairing_eq_integral]
-    -- The real inner-product and multiplication maps act by the corresponding operations.
+    simp only [L, R, ContinuousLinearMap.lpPairing_eq_integral, hinner,
+      ContinuousLinearMap.mul_apply']
     exact h
   rw [← Wkp.firstOrderL_apply, ← Wkp.valueL_apply]
   have h := congrFun heq (u, v)
-  simp only [L, R, ContinuousLinearMap.lpPairing_eq_integral] at h
+  simp only [L, R, ContinuousLinearMap.lpPairing_eq_integral, hinner,
+    ContinuousLinearMap.mul_apply'] at h
   exact h
+
+/-- **Cellwise consistency for Poisson's equation with Sobolev tests.** If `u ∈ W^{2,p}(Ω)`
+solves `-Δu = f` distributionally, then the gradient pairing minus the outward flux equals
+the load on the open cell for every `W^{1,q}` test, with finite conjugate exponents `p, q`.
+Both the normal derivative and the test are traced from inside the cell. -/
+theorem setIntegral_cellOpen_inner_gradient_sub_sum_facetTrace_of_poisson
+    (hn : 2 ≤ n + 1) [p.HolderConjugate q] {Ω : Opens E} (hK : K.cellOpen ≤ Ω)
+    (u : Wkp volume Ω p 2) {f : E → ℝ} (hf : LocallyIntegrableOn f Ω volume)
+    (hu : ∀ φ : 𝓓(Ω, ℝ), -∫ x in Ω, Δ (φ : E → ℝ) x * Wkp.value 2 u x =
+      ∫ x in Ω, f x * φ x)
+    (v : W1p volume K.cellOpen q) :
+    (∫ x in K.cellOpen, ⟪W1p.gradient (Wkp.firstOrder 1 u) x, W1p.gradient v x⟫) -
+        (∑ i, ∫ x in (K.faceOpposite i).closedInterior,
+          K.facetTrace hE hp i (Wkp.lineDerivL (K.facetNormal i) 1 (Wkp.restrictL hK 2 u)) x *
+            K.facetTrace hE hq i v x ∂μHE[n]) =
+      ∫ x in K.cellOpen, f x * W1p.value v x := by
+  -- The trace of the global weak Hessian represents the distributional Laplacian.
+  have htr := (Wkp.forall_integral_laplacian_smul_value_eq_iff u hf.neg).1 (by
+    intro φ
+    simp_rw [← TestFunction.laplacianCLM_apply φ]
+    rw [← setIntegral_smul_eq_integral_smul, ← setIntegral_smul_eq_integral_smul (w := -f)]
+    simp only [TestFunction.laplacianCLM_apply, smul_eq_mul, Pi.neg_apply, neg_mul,
+      integral_neg, mul_comm (φ _)]
+    exact neg_eq_iff_eq_neg.mp (hu φ))
+  have hΔ : Wkp.value 0 (Wkp.laplacianL 0 (Wkp.restrictL hK 2 u))
+      =ᵐ[volume.restrict K.cellOpen] -f := by
+    refine (Wkp.value_laplacianL_zero_ae_eq_trace _).trans ?_
+    filter_upwards [Wkp.iteratedGradient_restrictL_ae hK 1 u,
+      ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hK) htr] with x hx hy
+    rw [hx, hy]
+  have h := K.setIntegral_inner_gradient_add_setIntegral_laplacian_eq_sum_facetTrace
+    hE hp hq hn (Wkp.restrictL hK 2 u) v
+  -- Move the load to the left so that the volume terms match Green's identity.
+  rw [sub_eq_iff_eq_add', ← sub_eq_iff_eq_add, sub_eq_add_neg, ← integral_neg]
+  refine Eq.trans ?_ h
+  congr 1
+  · rw [Wkp.firstOrder_one, Wkp.firstOrder_one, Wkp.lowerOrder_restrictL, Wkp.restrictL_one]
+    refine integral_congr_ae ?_
+    filter_upwards [W1p.gradient_restrictL_ae hK (Wkp.lowerOrder 1 u)] with x hx
+    exact congrArg (fun a ↦ ⟪a, W1p.gradient v x⟫) hx.symm
+  · refine integral_congr_ae ?_
+    filter_upwards [hΔ] with x hx
+    rw [hx, Pi.neg_apply, neg_mul]
 
 /-- **Cellwise consistency for Poisson's equation.** Let `u ∈ W^{2,p}(Ω)` with `1 < p < ∞`
 solve `-Δu = f` distributionally on an open set containing the open cell. Then the gradient
@@ -163,20 +210,6 @@ theorem setIntegral_inner_gradient_sub_sum_facetTrace_of_poisson (hn : 2 ≤ n +
           K.facetTrace hE hp i
             (Wkp.lineDerivL (K.facetNormal i) 1 (Wkp.restrictL hK 2 u)) x * v x ∂μHE[n]) =
       ∫ x in K.closedInterior, f x * v x := by
-  -- The trace of the global weak Hessian represents the distributional Laplacian.
-  have htr := (Wkp.forall_integral_laplacian_smul_value_eq_iff u hf.neg).1 (by
-    intro φ
-    simp_rw [← TestFunction.laplacianCLM_apply φ]
-    rw [← setIntegral_smul_eq_integral_smul, ← setIntegral_smul_eq_integral_smul (w := -f)]
-    simp only [TestFunction.laplacianCLM_apply, smul_eq_mul, Pi.neg_apply, neg_mul,
-      integral_neg, mul_comm (φ _)]
-    exact neg_eq_iff_eq_neg.mp (hu φ))
-  have hΔ : Wkp.value 0 (Wkp.laplacianL 0 (Wkp.restrictL hK 2 u))
-      =ᵐ[volume.restrict K.cellOpen] -f := by
-    refine (Wkp.value_laplacianL_zero_ae_eq_trace _).trans ?_
-    filter_upwards [Wkp.iteratedGradient_restrictL_ae hK 1 u,
-      ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hK) htr] with x hx hy
-    rw [hx, hy]
   -- Realize the test in the conjugate Sobolev space on the cell.
   let : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   obtain ⟨U, hU, hKU, hvU⟩ := exists_isOpen_superset_contDiffOn (by simp) hv
@@ -187,25 +220,22 @@ theorem setIntegral_inner_gradient_sub_sum_facetTrace_of_poisson (hn : 2 ≤ n +
     hvU.continuousOn.mono ((closure_minimal K.cellOpen_subset_closedInterior
       K.isCompact_closedInterior.isClosed).trans hKU)
   have hq := ENNReal.conjExponent_ne_top hp₁
-  have h := K.setIntegral_inner_gradient_add_setIntegral_laplacian_eq_sum_facetTrace
-    hE hp hq hn (Wkp.restrictL hK 2 u) w
+  have h := K.setIntegral_cellOpen_inner_gradient_sub_sum_facetTrace_of_poisson
+    hE hp hq hn hK u hf hu w
   have hcell : (K.cellOpen : Set E) =ᵐ[volume] K.closedInterior := by
     rw [K.coe_cellOpen_eq_interior (K.affineSpan_eq_top hE)]
     exact K.interior_ae_eq_closedInterior
   simp only [← setIntegral_congr_set hcell]
-  -- Move the load to the left so that the volume terms match Green's identity.
-  rw [sub_eq_iff_eq_add', ← sub_eq_iff_eq_add, sub_eq_add_neg, ← integral_neg]
   refine Eq.trans ?_ (h.trans ?_)
   · congr 1
-    · rw [Wkp.firstOrder_one, Wkp.firstOrder_one, Wkp.lowerOrder_restrictL, Wkp.restrictL_one]
-      refine integral_congr_ae ?_
-      filter_upwards [W1p.gradient_restrictL_ae hK (Wkp.lowerOrder 1 u), hgw] with x hx hy
-      exact (congrArg₂ (inner ℝ) hx hy).symm
     · refine integral_congr_ae ?_
-      filter_upwards [hΔ, hw] with x hx hy
-      rw [hx, hy, Pi.neg_apply, neg_mul]
-  · refine Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ?_
-    filter_upwards [K.facetTrace_ae_eq_of_continuousOn hE hq i hc hw] with x hx
+      filter_upwards [hgw] with x hx
+      rw [hx]
+    · refine Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ?_
+      filter_upwards [K.facetTrace_ae_eq_of_continuousOn hE hq i hc hw] with x hx
+      rw [hx]
+  · refine integral_congr_ae ?_
+    filter_upwards [hw] with x hx
     rw [hx]
 
 end Affine.Simplex
