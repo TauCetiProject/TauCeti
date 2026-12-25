@@ -5,27 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Derivative
+public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.RepresentationTheory.SU2.MatrixElement.Infinitesimal
 
 /-!
 # The generating function and the differential equation of Wigner's small `d`-functions
 
 For Wigner's small `d`-functions `d^j_{m'm}(β)` (`TauCeti.SU2.wignerSmallD`, with `j = d / 2`,
-`m' = i - j`, `m = k - j`) this file proves the generating function of a column, an algebraic
-three-term relation in the column index, and the second-order differential equation in `β`.
+`m' = i - j`, `m = k - j`) this file proves the generating function of a column, the first-order
+recurrence and an algebraic three-term relation in the column index, and the second-order
+differential equation in `β`.
 
 The generating function is the value at `(w, 1)` of the binary form whose rescaled coefficients
 are the matrix elements of one column (`TauCeti.SU2.matrixElement_eq_coeff_linearSubst`). Comparing
-the coefficients of the Euler derivative `w ∂_w` gives the three-term relation. Combining this
-relation with the first-order recurrence (`TauCeti.SU2.hasDerivAt_wignerSmallD`) in columns
-`k` and `k + 1` gives the differential equation.
+the coefficients of the Euler derivative `w ∂_w` gives the three-term relation. The first-order
+recurrence is the matrix equation `D' = D (i J_y)` along `exp(iβJ_y)`
+(`TauCeti.SU2.hasDerivAt_matrixElement_eulerMiddle_sum_mul_lieMatrixY`), read entrywise. The two
+relations in the columns `k` and `k + 1` give the differential equation.
 
 ## Main results
 
 * `TauCeti.SU2.wignerSmallD_generatingFunction`: the generating function of a column,
   `(w cos(β/2) - sin(β/2))^k (w sin(β/2) + cos(β/2))^{d-k} / √(k!(d-k)!)
   = Σ_i w^i d_{ik}(β) / √(i!(d-i)!)`.
+* `TauCeti.SU2.hasDerivAt_wignerSmallD`: the first-order recurrence
+  `d'_{m'm} = ½ (√((j-m)(j+m+1)) d_{m',m+1} - √((j+m)(j-m+1)) d_{m',m-1})`.
 * `TauCeti.SU2.magneticWeight_sub_mul_cos_mul_wignerSmallD`: the three-term relation
   `(m' - m cos β) d_{m'm} = (sin β / 2) (√((j-m)(j+m+1)) d_{m',m+1} + √((j+m)(j-m+1)) d_{m',m-1})`.
 * `TauCeti.SU2.wignerSmallD_ode`: where `sin β ≠ 0`,
@@ -74,12 +81,7 @@ theorem wignerSmallD_generatingFunction (d k : ℕ) (hk : k ≤ d) (β : ℝ) (w
   have heval : MvPolynomial.aeval ![w, 1] p =
       (w * Real.cos (β / 2) - Real.sin (β / 2)) ^ k *
         (w * Real.sin (β / 2) + Real.cos (β / 2)) ^ (d - k) := by
-    simp only [p, map_mul, map_pow, MvPolynomial.linearSubst_X, Fin.sum_univ_two, map_add,
-      MvPolynomial.aeval_C, MvPolynomial.aeval_X, coe_eulerMiddle]
-    simp only [Algebra.algebraMap_self, Complex.ofReal_cos, Complex.ofReal_div,
-      Complex.ofReal_ofNat, Complex.ofReal_sin, Fin.isValue, Matrix.transpose_apply,
-      Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_fin_one,
-      RingHom.id_apply, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.cons_val_one, mul_one]
+    simp [p, MvPolynomial.linearSubst_X, Fin.sum_univ_two, coe_eulerMiddle]
     ring
   rw [← heval, hp.aeval_vecCons_eq_sum_range, sum_div]
   simp only [Algebra.algebraMap_self, RingHom.id_apply, one_pow, mul_one]
@@ -92,6 +94,52 @@ theorem wignerSmallD_generatingFunction (d k : ℕ) (hk : k ≤ d) (β : ℝ) (w
   rw [h, Complex.ofReal_div,
     eq_div_iff (ofReal_sqrt_factorial_mul_factorial_ne_zero i (d - i))]
   ring
+
+/-! ### The first-order recurrence -/
+
+/-- **The first-order recurrence in the column index** [Vilenkin–Klimyk, §6.7.2]. For every
+real `β`, every row `i` and every column `k ≤ d`,
+`d/dβ d_{m'm} = ½ (√((j-m)(j+m+1)) d_{m',m+1} - √((j+m)(j-m+1)) d_{m',m-1})`; with `m = k - j`
+the neighbours are the columns `k + 1` and `k - 1`, and the coefficients vanish at the ends
+`k = d` and `k = 0`. -/
+theorem hasDerivAt_wignerSmallD (d i k : ℕ) (hk : k ≤ d) (β : ℝ) :
+    HasDerivAt (wignerSmallD d i k)
+      (1 / 2 * (Real.sqrt ((d - k : ℕ) * (k + 1)) * wignerSmallD d i (k + 1) β -
+        Real.sqrt (k * (d - k + 1 : ℕ)) * wignerSmallD d i (k - 1) β)) β := by
+  rcases lt_or_ge d i with hi | hi
+  · -- below the last row all the functions vanish identically
+    have h₀ (k' : ℕ) : wignerSmallD d i k' = fun _ ↦ 0 :=
+      funext fun x ↦ wignerSmallD_eq_zero_of_lt_left hi k' x
+    simpa [h₀] using hasDerivAt_const β (0 : ℝ)
+  -- the entry `(i, k)` of `D' = D (i J_y)` along `eulerMiddle`
+  have h := hasDerivAt_matrixElement_eulerMiddle_sum_mul_lieMatrixY d
+    ⟨i, Nat.lt_succ_of_le hi⟩ ⟨k, Nat.lt_succ_of_le hk⟩ β
+  simp only [matrixElement_eulerMiddle] at h
+  refine (Complex.reCLM.hasFDerivAt.comp_hasDerivAt β h).congr_deriv ?_
+  -- only the neighbouring columns `μ = k - 1` and `μ = k + 1` contribute
+  have hterm (μ : Fin (d + 1)) : ((wignerSmallD d i μ β : ℂ) *
+      lieMatrixY d μ ⟨k, Nat.lt_succ_of_le hk⟩).re =
+      (if (μ : ℕ) = k + 1 then 1 / 2 * Real.sqrt ((d - k : ℕ) * ((k : ℝ) + 1)) *
+          wignerSmallD d i μ β else 0) -
+        (if (μ : ℕ) + 1 = k then 1 / 2 * Real.sqrt ((k : ℝ) * (d - k + 1 : ℕ)) *
+          wignerSmallD d i μ β else 0) := by
+    simp only [lieMatrixY_apply, Complex.re_ofReal_mul]
+    split_ifs <;> first | omega | (simp; ring) | simp
+  rw [Complex.reCLM_apply, Complex.re_sum, sum_congr rfl fun μ _ ↦ hterm μ,
+    Fin.sum_univ_eq_sum_range (fun μ ↦ (if μ = k + 1 then
+        1 / 2 * Real.sqrt ((d - k : ℕ) * ((k : ℝ) + 1)) * wignerSmallD d i μ β else 0) -
+      (if μ + 1 = k then 1 / 2 * Real.sqrt ((k : ℝ) * (d - k + 1 : ℕ)) *
+        wignerSmallD d i μ β else 0)), sum_sub_distrib, sum_ite_eq', mul_sub]
+  congr 1
+  · split_ifs with h
+    · ring
+    · rw [show d - k = 0 by rw [mem_range] at h; omega, Nat.cast_zero, zero_mul, Real.sqrt_zero,
+        zero_mul, mul_zero]
+  · rcases k with - | k
+    · simp
+    · simp only [Nat.add_right_cancel_iff, sum_ite_eq', mem_range, add_tsub_cancel_right]
+      rw [ite_eq_left (by omega)]
+      ring
 
 /-! ### The algebraic three-term relation -/
 
@@ -234,14 +282,8 @@ theorem magneticWeight_sub_mul_cos_mul_wignerSmallD (d i k : ℕ) (hk : k ≤ d)
         Real.sqrt (k * (d - k + 1 : ℕ)) * wignerSmallD d i (k - 1) β) := by
   -- compare the coefficients of `w ^ i` in `X_mul_derivative_columnPoly`
   have h := congrArg (fun p : Polynomial ℂ ↦ p.coeff i) (X_mul_derivative_columnPoly hk β)
-  have hX : (Polynomial.X * Polynomial.derivative (columnPoly d k β)).coeff i =
-      i * (columnPoly d k β).coeff i := by
-    rcases i with - | i
-    · simp
-    · rw [Polynomial.coeff_X_mul, Polynomial.coeff_derivative]
-      push_cast
-      ring
-  simp only [hX, Polynomial.coeff_add, Polynomial.coeff_C_mul, coeff_columnPoly] at h
+  simp only [Polynomial.coeff_X_mul_derivative, Polynomial.coeff_add, Polynomial.coeff_C_mul,
+    coeff_columnPoly] at h
   -- the half-angle forms of `cos β` and `sin β`
   have hcos : Real.cos β = 2 * Real.cos (β / 2) ^ 2 - 1 := by
     rw [← Real.cos_two_mul, mul_div_cancel₀ β two_ne_zero]
