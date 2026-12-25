@@ -39,6 +39,8 @@ continuous `𝕜`-linear map vanishing on `f (z₀ + t • d)` for `t ∈ I` van
 * `ContDiffOn.iteratedDerivWithin_eq_of_subset`: for a function smooth on a uniquely
   differentiable set `t`, the iterated derivatives within a uniquely differentiable subset `s ⊆ t`
   agree with those within `t` on `s`.
+* `UniqueDiffOn.iteratedDeriv_eq_of_eqOn`: functions that are `C^k` at a point of a uniquely
+  differentiable set and agree on the set have the same `k`-th derivative at that point.
 * `ContDiffOn.hasDerivWithinAt_pow_smul_iteratedDerivWithin_add_smul`: one-step `𝕜`-derivative of
   `t ↦ d ^ k • iteratedDerivWithin k f s (z₀ + t • d)` along a line inside `s`.
 * `ContDiffOn.iteratedDerivWithin_comp_add_smul` and `ContDiffOn.iteratedDeriv_comp_add_smul`:
@@ -112,6 +114,14 @@ theorem ContDiffOn.iteratedDerivWithin_eq_of_isOpen (hg : ContDiffOn 𝕜 n g s)
     iteratedDerivWithin k g t x = iteratedDerivWithin k g s x := by
   rw [iteratedDerivWithin_eq_iteratedDeriv ht ((hg.contDiffAt (hs.mem_nhds hxs)).of_le hk) hxt,
     iteratedDerivWithin_of_isOpen hs hxs]
+
+/-- Two functions that are `C^k` at a point `x` of a uniquely differentiable set `s` and agree on
+`s` have the same `k`-th derivative at `x`, also if `x` is a boundary point of `s`. -/
+theorem UniqueDiffOn.iteratedDeriv_eq_of_eqOn {f : 𝕜 → E} (hs : UniqueDiffOn 𝕜 s)
+    (hf : ContDiffAt 𝕜 k f x) (hg : ContDiffAt 𝕜 k g x) (h : EqOn f g s) (hx : x ∈ s) :
+    iteratedDeriv k f x = iteratedDeriv k g x := by
+  rw [← iteratedDerivWithin_eq_iteratedDeriv hs hf hx, iteratedDerivWithin_congr h hx,
+    iteratedDerivWithin_eq_iteratedDeriv hs hg hx]
 
 end Interior
 
