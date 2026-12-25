@@ -29,10 +29,10 @@ ordinary generating function is given by Pólya's formulas (Flajolet–Sedgewick
 
 A multiset of objects of size at most `d` is its multiplicity function, so the multisets of
 total size `d` are the points of a weighted antidiagonal (`Finset.weightedFinsuppAntidiag`), which
-`PowerSeries.coeff_prod_expand` counts as the coefficient of `x^d` in `∏_a (1 - x^{|a|})⁻¹`.
-Grouping the objects by size gives the product form; the factors of size above `d` do not change
-the coefficient of `x^d` (`PowerSeries.coeff_prod_expand_of_subset`). The counting is done over `ℤ`
-and transferred to every semiring through `ℕ`. The Euler transform
+`PowerSeries.hasProd_expand_invOneSubPow_zpow_natCard_fiber` counts by grouping objects by size.
+The factors of size above `d` do not change the coefficient of `x^d`
+(`PowerSeries.coeff_prod_expand_of_subset`). The counting is done over `ℤ` and transferred
+to every semiring through `ℕ`. The Euler transform
 `PowerSeries.subst_exp_eq_map_of_hasProd` takes the product form over `ℤ` to the exponential
 form over `ℚ`. We then map this identity to every commutative `ℚ`-algebra.
 
@@ -111,32 +111,28 @@ private noncomputable def msetSizeEquiv (hA : A.FiniteSizes) (h0 : A.count 0 = 0
     exact Multiset.le_sum_of_mem (Multiset.mem_map_of_mem _ (Multiset.mem_toFinset.1 ha))
   exact ⟨hT, (hsum hT).symm.trans hM⟩
 
-/-- For a class with finite sizes and no object of size `0`, the number of multisets of total
-size `d` is the coefficient of `x^d` in `∏_{n < d} (1 - x^(n + 1))^{-A (n + 1)}`, over `ℤ`. -/
-private theorem finite_and_count_mset (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (d : ℕ) :
-    Finite {M : A.mset.Carrier // A.mset.size M = d} ∧
-      (A.mset.count d : ℤ) = coeff d (∏ n ∈ range d,
-        expand (n + 1) n.succ_ne_zero (invOneSubPow ℤ (A.count (n + 1)) : ℤ⟦X⟧)) := by
-  refine ⟨Finite.of_equiv _ (msetSizeEquiv hA h0 d).symm, ?_⟩
-  -- The factor `(1 - x^|a|)⁻¹` of an object `a` depends only on its size.
-  let g : ℕ → ℤ⟦X⟧ := fun k => PowerSeries.mk fun j => if k ∣ j then 1 else 0
-  have hg (a : A.Carrier) :
-      expand (sizePNat hA h0 a) (sizePNat hA h0 a).ne_zero (invOneSubPow ℤ 1 : ℤ⟦X⟧) =
-        g (A.size a) := by
-    have hs : (sizePNat hA h0 a : ℕ) = A.size a := PNat.mk_coe _ _
-    rw [expand_invOneSubPow_one_eq_mk, ← hs]
-  have hgn (n : ℕ) : g (n + 1) ^ A.count (n + 1) =
-      expand (n + 1) n.succ_ne_zero (invOneSubPow ℤ (A.count (n + 1)) : ℤ⟦X⟧) := by
-    rw [← invOneSubPow_one_pow, Units.val_pow_eq_pow_val, map_pow, expand_invOneSubPow_one_eq_mk]
-  rw [count_def, Nat.card_congr (msetSizeEquiv hA h0 d), Nat.card_eq_finsetCard,
-    ← prod_congr rfl fun n _ => hgn n, ← hA.prod_size_le_eq_prod_range h0 g d,
-    ← prod_congr rfl fun a _ => hg a, coeff_prod_expand]
-  simp
+/-- The Euler product over `ℤ`, grouped by the positive sizes of the objects. -/
+private theorem hasProd_mset_int (hA : A.FiniteSizes) (h0 : A.count 0 = 0) :
+    HasProd (fun r : ℕ+ =>
+      expand r r.ne_zero (↑(invOneSubPow ℤ 1 ^ (A.count r : ℤ)) : ℤ⟦X⟧)) (A.mset.ogf ℤ) := by
+  have hcount (r : ℕ+) : Nat.card (sizePNat hA h0 ⁻¹' {r}) = A.count r := by
+    rw [count_def]
+    refine Nat.card_congr (Equiv.subtypeEquivRight fun a => ?_)
+    exact PNat.coe_injective.eq_iff.symm
+  have h := hasProd_expand_invOneSubPow_zpow_natCard_fiber (R := ℤ) (m := sizePNat hA h0)
+    hA.finite_setOf_size_le
+  simp_rw [hcount] at h
+  convert h using 1
+  ext d
+  rw [coeff_ogf, coeff_mk, count_def, Nat.card_congr (msetSizeEquiv hA h0 d),
+    Nat.card_eq_finsetCard]
+  -- The two finite sets agree because the value of `sizePNat hA h0 a` is `A.size a`.
+  rfl
 
 /-- If `A` has finite sizes and no object of size `0`, then `MSET(A)` has finitely many objects of
 each size. -/
 theorem FiniteSizes.mset (hA : A.FiniteSizes) (h0 : A.count 0 = 0) : A.mset.FiniteSizes :=
-  (finiteSizes_iff _).2 fun d => (finite_and_count_mset hA h0 d).1
+  (finiteSizes_iff _).2 fun d => Finite.of_equiv _ (msetSizeEquiv hA h0 d).symm
 
 /-- For a class with finite sizes and no object of size `0`, the coefficient of `x^d` in
 `∏_{n ∈ s} (1 - x^(n + 1))^{-A (n + 1)}`, over `ℤ`, is the number of multisets of total size `d` as
@@ -146,7 +142,11 @@ private theorem coeff_prod_expand_eq_count_mset (hA : A.FiniteSizes) (h0 : A.cou
     coeff d (∏ n ∈ s,
       expand (n + 1) n.succ_ne_zero (invOneSubPow ℤ (A.count (n + 1)) : ℤ⟦X⟧)) =
         A.mset.count d := by
-  rw [(finite_and_count_mset hA h0 d).2]
+  have h := (hasProd_expand_invOneSubPow_zpow_iff (e := fun n => (A.count n : ℤ))).mp
+    (hasProd_mset_int hA h0) d
+  have hd := X_pow_dvd_iff.mp h d (Nat.lt_succ_self d)
+  simp only [map_sub, coeff_ogf, zpow_natCast, invOneSubPow_one_pow, sub_eq_zero] at hd
+  rw [hd]
   -- The factor of index `n` is expanded by `n + 1 = n.succPNat`.
   exact coeff_prod_expand_of_subset (m := Nat.succPNat)
     (f := fun n => (invOneSubPow ℤ (A.count (n + 1)) : ℤ⟦X⟧)) hs
@@ -161,7 +161,7 @@ theorem count_mset (R : Type*) [CommSemiring R] (hA : A.FiniteSizes) (h0 : A.cou
     {d : ℕ} {s : Finset ℕ} (hs : range d ⊆ s) :
     (A.mset.count d : R) = coeff d (∏ n ∈ s, PowerSeries.mk fun m =>
       if (n + 1) ∣ m then (Nat.multichoose (A.count (n + 1)) (m / (n + 1)) : R) else 0) := by
-  rw [← natCast_coeff_prod_mk_multichoose]
+  rw [← natCast_coeff_prod_mk_multichoose R s (fun n => n + 1) (fun n => A.count (n + 1))]
   -- The count over `ℕ` is the count over `ℤ`, where the factors are `(1 - x^(n + 1))^{-A (n + 1)}`.
   congr 1
   refine Nat.cast_injective (R := ℤ) ?_
@@ -190,19 +190,9 @@ commutative `ℚ`-algebra. -/
 theorem ogf_mset (R : Type*) [CommRing R] [Algebra ℚ R] (hA : A.FiniteSizes)
     (h0 : A.count 0 = 0) :
     A.mset.ogf R = (PowerSeries.exp R).subst (PowerSeries.polyaExponent (A.ogf R)) := by
-  -- The product form over `ℤ`, indexed by the positive integers.
-  have hZ : HasProd (fun r : ℕ+ =>
-      expand r r.ne_zero (↑(invOneSubPow ℤ 1 ^ (A.count r : ℤ)) : ℤ⟦X⟧)) (A.mset.ogf ℤ) := by
-    refine (Equiv.pnatEquivNat.hasProd_iff.2 (hasProd_ogf_mset ℤ hA h0).2).congr_fun
-      fun r => ?_
-    obtain ⟨n, rfl⟩ : ∃ n, r = n.succPNat := ⟨r.natPred, r.succPNat_natPred.symm⟩
-    simp only [Function.comp_apply, Equiv.pnatEquivNat_apply, Nat.natPred_succPNat,
-      Nat.succPNat_coe, Nat.succ_eq_add_one]
-    rw [zpow_natCast, invOneSubPow_one_pow]
-    exact expand_invOneSubPow_eq_mk ℤ (n + 1) n.succ_ne_zero (A.count (n + 1))
   -- The Euler transform identifies the exponential over `ℚ`.
   have hQ := subst_exp_eq_map_of_hasProd (e := fun n => (A.count n : ℤ))
-    (N := fun n => ∑ d ∈ n.divisors, (d : ℤ) * A.count d) hZ fun _ _ => rfl
+    (N := fun n => ∑ d ∈ n.divisors, (d : ℤ) * A.count d) (hasProd_mset_int hA h0) fun _ _ => rfl
   have hP : polyaExponent (A.ogf ℚ) = PowerSeries.mk fun n => (n : ℚ)⁻¹ •
       ((∑ d ∈ n.divisors, (d : ℤ) * A.count d : ℤ) : ℚ) := by
     ext n

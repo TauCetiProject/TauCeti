@@ -63,11 +63,13 @@ theorem dilationSum_def (w : ℕ → R) (f : R⟦X⟧) :
     dilationSum w f = mk fun n => ∑ k ∈ n.divisors, w k * coeff (n / k) f :=
   (rfl)
 
+/-- The `n`-th coefficient of the dilation sum is `∑_{k ∣ n} w(k) [x^{n/k}] f`. -/
 @[simp]
 theorem coeff_dilationSum (w : ℕ → R) (f : R⟦X⟧) (n : ℕ) :
     coeff n (dilationSum w f) = ∑ k ∈ n.divisors, w k * coeff (n / k) f := by
   rw [dilationSum_def, coeff_mk]
 
+/-- The constant coefficient of a dilation sum is zero for every `f`. -/
 @[simp]
 theorem constantCoeff_dilationSum (w : ℕ → R) (f : R⟦X⟧) : constantCoeff (dilationSum w f) = 0 := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_dilationSum, Nat.divisors_zero, sum_empty]

@@ -26,6 +26,8 @@ Hilbert series of a polynomial ring in `d` variables.
   `(1 - Xᵏ)⁻ᵈ` is `∑ⱼ (d multichoose j) Xᵏʲ`.
 * `PowerSeries.map_mk_ite_dvd_multichoose`: ring homomorphisms preserve `∑ⱼ (d multichoose j) Xᵏʲ`,
   over any semiring.
+* `PowerSeries.natCast_coeff_prod_mk_multichoose`: coefficients of finite products of these
+  series are casts of the corresponding natural numbers.
 -/
 
 public section
@@ -88,11 +90,6 @@ theorem expand_invOneSubPow_eq_mk (R : Type*) [CommRing R] (k : ℕ) (hk : k ≠
   ext m
   rw [coeff_expand_invOneSubPow, coeff_mk]
 
-/-- The series `(1 - Xᵏ)⁻¹` is `∑ⱼ Xᵏʲ`. -/
-theorem expand_invOneSubPow_one_eq_mk (R : Type*) [CommRing R] (k : ℕ) (hk : k ≠ 0) :
-    expand k hk (invOneSubPow R 1 : R⟦X⟧) = mk fun m ↦ if k ∣ m then 1 else 0 := by
-  simp [expand_invOneSubPow_eq_mk]
-
 /-- Mapping coefficients along a ring homomorphism preserves `∑ⱼ (d multichoose j) Xᵏʲ`. Over a
 commutative ring this series is `(1 - Xᵏ)⁻ᵈ`, by `PowerSeries.expand_invOneSubPow_eq_mk`. -/
 theorem map_mk_ite_dvd_multichoose {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
@@ -101,14 +98,16 @@ theorem map_mk_ite_dvd_multichoose {R S : Type*} [Semiring R] [Semiring S] (f : 
   ext m
   simp [apply_ite f]
 
-/-- The coefficients of `∏_{n ∈ s} ∑_j multichoose(c n, j) x^((n + 1) j)` over a commutative
-semiring are the casts of those over `ℕ`. -/
-theorem natCast_coeff_prod_mk_multichoose (R : Type*) [CommSemiring R] (c : ℕ → ℕ)
-    (s : Finset ℕ) (d : ℕ) :
-    ((coeff d (∏ n ∈ s, PowerSeries.mk fun m =>
-        if (n + 1) ∣ m then Nat.multichoose (c n) (m / (n + 1)) else 0) : ℕ) : R) =
-      coeff d (∏ n ∈ s, PowerSeries.mk fun m =>
-        if (n + 1) ∣ m then (Nat.multichoose (c n) (m / (n + 1)) : R) else 0) := by
+/-- For positive steps `k i`, the coefficients of
+`∏_{i ∈ s} ∑_j multichoose(c i, j) x^((k i) j)` over a commutative
+semiring are the casts of those over `ℕ`. The divisibility formula below also allows zero
+steps, for which the corresponding factor is the constant series `1`. -/
+theorem natCast_coeff_prod_mk_multichoose (R : Type*) [CommSemiring R] {ι : Type*}
+    (s : Finset ι) (k c : ι → ℕ) (d : ℕ) :
+    ((coeff d (∏ i ∈ s, PowerSeries.mk fun m =>
+        if k i ∣ m then Nat.multichoose (c i) (m / k i) else 0) : ℕ) : R) =
+      coeff d (∏ i ∈ s, PowerSeries.mk fun m =>
+        if k i ∣ m then (Nat.multichoose (c i) (m / k i) : R) else 0) := by
   simp only [← map_mk_ite_dvd_multichoose (Nat.castRingHom R), ← map_prod, coeff_map,
     eq_natCast, Nat.cast_id]
 
