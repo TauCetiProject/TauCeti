@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Types.Coyoneda
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import TauCeti.Algebra.DirectSum.Ring
 public import TauCeti.CategoryTheory.Monoidal.Functor.Discrete
-public import TauCeti.CategoryTheory.Monoidal.Scalar
+public import TauCeti.CategoryTheory.Monoidal.Scalar.Center
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 
 /-!
@@ -53,7 +54,7 @@ zero.
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory MonoidalCategory Opposite
 open scoped DirectSum
 
 namespace TauCeti
@@ -101,21 +102,24 @@ lemma homMul_eq_comp_whiskerRight {m n k : M} (h : m + n = k) (f : 𝟙_ C ⟶ �
     homMul φ h f g = g ≫ (λ_ _).inv ≫ f ▷ φ.obj ⟨n⟩ ≫ φ.discreteμ h := by
   rw [homMul_def, tensorHom_def', Category.assoc, leftUnitor_inv_naturality_assoc]
 
+/-- The product is the structure map of the composite of `φ` with Mathlib's lax monoidal functor
+`(𝟙_ C ⟶ -)` to types. -/
+lemma homMul_eq_discreteμ_coyoneda {m n k : M} (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩)
+    (g : 𝟙_ C ⟶ φ.obj ⟨n⟩) :
+    homMul φ h f g = (φ ⋙ coyoneda.obj (op (𝟙_ C))).discreteμ h (f, g) := by
+  rw [homMul_def, Functor.discreteμ_comp]
+  -- The structure maps of `(𝟙_ C ⟶ -)` are `(f, g) ↦ (λ_ (𝟙_ C)).inv ≫ (f ⊗ₘ g)` by definition;
+  -- Mathlib has no lemma for them.
+  exact (Category.assoc _ _ _).symm
+
 /-- The product of homogeneous elements is associative, for arbitrary names `mn`, `np` and `k` of the
 intermediate and total degrees. -/
 lemma homMul_assoc {m n p mn np k : M} (hmn : m + n = mn) (hnp : n + p = np) (h : mn + p = k)
     (h' : m + np = k) (a : 𝟙_ C ⟶ φ.obj ⟨m⟩) (b : 𝟙_ C ⟶ φ.obj ⟨n⟩) (c : 𝟙_ C ⟶ φ.obj ⟨p⟩) :
     homMul φ h (homMul φ hmn a b) c = homMul φ h' a (homMul φ hnp b c) := by
-  have h₁ : homMul φ h (homMul φ hmn a b) c = (λ_ (𝟙_ C)).inv ≫ (λ_ (𝟙_ C)).inv ▷ 𝟙_ C ≫
-      ((a ⊗ₘ b) ⊗ₘ c) ≫ φ.discreteμ hmn ▷ φ.obj ⟨p⟩ ≫ φ.discreteμ h := by
-    simp only [homMul_def, ← tensorHom_id, tensorHom_comp_tensorHom_assoc, Category.id_comp,
-      Category.comp_id]
-  have h₂ : homMul φ h' a (homMul φ hnp b c) = (λ_ (𝟙_ C)).inv ≫ 𝟙_ C ◁ (λ_ (𝟙_ C)).inv ≫
-      (a ⊗ₘ (b ⊗ₘ c)) ≫ φ.obj ⟨m⟩ ◁ φ.discreteμ hnp ≫ φ.discreteμ h' := by
-    simp only [homMul_def, ← id_tensorHom, tensorHom_comp_tensorHom_assoc, Category.id_comp,
-      Category.comp_id]
-  rw [h₁, h₂, φ.discreteμ_associativity hmn hnp h h', associator_naturality_assoc]
-  monoidal
+  simp only [homMul_eq_discreteμ_coyoneda]
+  exact congr(ConcreteCategory.hom $((φ ⋙ coyoneda.obj (op (𝟙_ C))).discreteμ_associativity
+    hmn hnp h h') (((a, b), c) : ((𝟙_ C ⟶ φ.obj ⟨m⟩) × (𝟙_ C ⟶ φ.obj ⟨n⟩)) × (𝟙_ C ⟶ φ.obj ⟨p⟩)))
 
 /-- Multiplying on the left by a scalar in degree zero is composition with the scalar. -/
 @[simp]
@@ -257,6 +261,14 @@ lemma commute_scalarRingHom (r : End (𝟙_ C)) (x : GradedCentralRing φ) :
   | of m f => exact (scalarRingHom_mul_of φ r f).trans (of_mul_scalarRingHom φ r f).symm
   | add x y hx hy => exact hx.add_right hy
 
+/-- If `C` is an `R`-linear category, the structure map of the graded central ring sends `r` to the
+scalar `r • 𝟙`. -/
+lemma algebraMap_apply (R : Type*) [CommSemiring R] [Linear R C] (r : R) :
+    algebraMap R (GradedCentralRing φ) r = scalarRingHom φ (.of (r • 𝟙 (𝟙_ C))) := by
+  rw [scalarRingHom_apply, Linear.smul_comp, Category.id_comp]
+  -- The structure map of `gAlgebra` is `r ↦ r • φ.discreteε` by definition.
+  exact DirectSum.algebraMap_apply R (fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) r
+
 /-! ### The grading -/
 
 /-- The grading of the graded central ring: the homogeneous elements of degree `m` are the
@@ -280,9 +292,8 @@ noncomputable def gradeZeroRingEquiv : End (𝟙_ C) ≃+* grading φ 0 :=
     ((scalarRingHom φ).codRestrict (SetLike.GradeZero.subring (grading φ))
       fun r ↦ DirectSum.of_mem_summand (M := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) 0
         (r.asHom ≫ φ.discreteε)) <| by
-    refine ⟨fun r s h ↦ ?_, ?_⟩
-    · have h : of φ 0 (r.asHom ≫ φ.discreteε) = of φ 0 (s.asHom ≫ φ.discreteε) :=
-        congrArg Subtype.val h
+    refine ⟨RingHom.injective_codRestrict.2 fun r s h ↦ ?_, ?_⟩
+    · rw [scalarRingHom_apply, scalarRingHom_apply] at h
       exact End.ext ((cancel_mono _).1 (DirectSum.of_injective
         (β := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) _ h))
     · rintro ⟨x, hx⟩
@@ -315,7 +326,7 @@ def map : GradedRingHom (grading φ) (grading (φ ⋙ F)) where
         (of_mul_of' (φ ⋙ F) rfl _ _).symm)
   map_mem hx := by
     obtain ⟨f, rfl⟩ := DirectSum.mem_summand.1 hx
-    refine (congrArg (· ∈ grading (φ ⋙ F) _) (DirectSum.toSemiring_of _ _ _ _ _)).mpr ?_
+    simp only [DirectSum.toSemiring_of]
     exact DirectSum.of_mem_summand (M := fun m : M ↦ (𝟙_ D ⟶ (φ ⋙ F).obj ⟨m⟩)) _ _
 
 /-- The value of `TauCeti.GradedCentralRing.map` on a homogeneous element. -/
@@ -323,6 +334,13 @@ def map : GradedRingHom (grading φ) (grading (φ ⋙ F)) where
 lemma map_of {m : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) :
     map F φ (of φ m f) = of (φ ⋙ F) m (Functor.LaxMonoidal.ε F ≫ F.map f) := by
   simp [map]
+
+/-- For a monoidal functor `F`, the map between graded central rings extends the ring homomorphism
+`F.mapEndTensorUnit` between the central rings. -/
+@[simp]
+lemma map_scalarRingHom (F : C ⥤ D) [F.Monoidal] [F.Additive] (r : End (𝟙_ C)) :
+    map F φ (scalarRingHom φ r) = scalarRingHom (φ ⋙ F) (F.mapEndTensorUnit r) := by
+  simp [scalarRingHom_apply]
 
 end Map
 

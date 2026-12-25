@@ -113,7 +113,8 @@ theorem leftUnitor_inv_scalar_whiskerRight_leftUnitor_hom [BraidedCategory C]
 
 /-- The action of the scalars on an object `X` from the right, as a monoid homomorphism: `r` acts as
 `X ≅ X ⊗ 𝟙_ C ⟶ X ⊗ 𝟙_ C ≅ X`. In a preadditive category in which tensoring is additive, this is
-the component at `X` of `TauCeti.scalarRightRingHom`. -/
+the component at `X` of `TauCeti.scalarRightRingHom`
+(`CategoryTheory.End.scalarRightRingHom_app_eq_scalarRightHom`). -/
 def scalarRightHom (X : C) : End (𝟙_ C) →* End X where
   toFun r := .of ((ρ_ X).inv ≫ X ◁ r.asHom ≫ (ρ_ X).hom)
   map_one' := by ext; simp
@@ -136,14 +137,14 @@ theorem scalarRightHom_naturality (r : End (𝟙_ C)) {X Y : C} (f : X ⟶ Y) :
   rw [← rightUnitor_naturality, whisker_exchange_assoc, rightUnitor_inv_naturality_assoc]
 
 /-- A scalar acts on a tensor product through its action on the right factor. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem whiskerLeft_scalarRightHom (r : End (𝟙_ C)) (X Y : C) :
     X ◁ (scalarRightHom Y r).asHom = (scalarRightHom (X ⊗ Y) r).asHom := by
   simp [scalarRightHom_apply_asHom]
 
 /-- In a braided category, a scalar acts on a tensor product through its action on the left
 factor. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem scalarRightHom_whiskerRight [BraidedCategory C] (r : End (𝟙_ C)) (X Y : C) :
     (scalarRightHom X r).asHom ▷ Y = (scalarRightHom (X ⊗ Y) r).asHom := by
   rw [← cancel_mono (β_ X Y).hom, BraidedCategory.braiding_naturality_left,

@@ -27,7 +27,7 @@ _inverse_ of the sign: here it is `q⁻¹` for `m = (1, 0)` and `n = (0, 1)`.
 * `TauCeti.Examples.quantumTorusFamily q`: the family, with a `Monoidal` instance;
 * `TauCeti.Examples.braidingSign_quantumTorusFamily`: its sign function is
   `q ^ (m.1 * n.2 - m.2 * n.1)`;
-* `TauCeti.Examples.quantumTorusFamily_commutation`: the relation `x * y = q * (y * x)`.
+* `TauCeti.Examples.of_mul_of_quantumTorusFamily`: the relation `x * y = q * (y * x)`.
 -/
 
 public section
@@ -44,7 +44,6 @@ automorphism `q` of the unit. -/
 def quantumTorusFamily (_q : Aut (𝟙_ C)) : Discrete (ℤ × ℤ) ⥤ C := (Functor.const _).obj (𝟙_ C)
 
 /-- The structure maps of the family are the unitor followed by `q ^ (m.1 * n.2)`. -/
-@[expose]
 def quantumTorusFamilyCore (q : Aut (𝟙_ C)) : (quantumTorusFamily q).CoreMonoidal where
   εIso := Iso.refl _
   μIso m n := λ_ (𝟙_ C) ≪≫ (q ^ (m.as.1 * n.as.2)).asIso
@@ -68,6 +67,13 @@ def quantumTorusFamilyCore (q : Aut (𝟙_ C)) : (quantumTorusFamily q).CoreMono
 
 instance (q : Aut (𝟙_ C)) : (quantumTorusFamily q).Monoidal :=
   (quantumTorusFamilyCore q).toMonoidal
+
+/-- The unit map of the family is the identity. -/
+theorem discreteε_quantumTorusFamily (q : Aut (𝟙_ C)) :
+    (quantumTorusFamily q).discreteε = 𝟙 (𝟙_ C) := by
+  rw [Functor.discreteε_def, Functor.CoreMonoidal.toMonoidal_toLaxMonoidal,
+    Functor.CoreMonoidal.toLaxMonoidal_ε]
+  simp [quantumTorusFamilyCore, quantumTorusFamily]
 
 /-- The structure map `φ m ⊗ φ n ⟶ φ k` of the family is the unitor followed by
 `q ^ (m.1 * n.2)`. -/
@@ -104,13 +110,13 @@ variable [Preadditive C]
 
 /-- The relation `x * y = q * (y * x)` of the quantum torus, for the elements `x` of degree `(1, 0)`
 and `y` of degree `(0, 1)` given by the identity of the unit. -/
-theorem quantumTorusFamily_commutation :
+theorem of_mul_of_quantumTorusFamily :
     let x := GradedCentralRing.of (quantumTorusFamily q) (1, 0) (𝟙 (𝟙_ C))
     let y := GradedCentralRing.of (quantumTorusFamily q) (0, 1) (𝟙 (𝟙_ C))
     x * y = GradedCentralRing.scalarRingHom (quantumTorusFamily q) (Aut.toEnd q) * (y * x) := by
   intro _ _
   simpa [braidingSign_quantumTorusFamily] using
-    GradedCentralRing.of_mul_of_eq_sign (quantumTorusFamily q) (m := (1, 0)) (n := (0, 1))
+    GradedCentralRing.of_mul_of_eq_sign_mul (quantumTorusFamily q) (m := (1, 0)) (n := (0, 1))
       (𝟙 (𝟙_ C)) (𝟙 (𝟙_ C))
 
 end Braided

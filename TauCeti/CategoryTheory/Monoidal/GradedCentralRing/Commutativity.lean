@@ -42,7 +42,7 @@ The two agree when the sign is `1` or `-1`, but not in general:
   `TauCeti.GradedCentralRing.braidingSign_mul_swap`: it is a sign function;
 * `TauCeti.GradedCentralRing.coe_braidingSign_self`: the sign of a degree with itself is the scalar
   of the self-braiding;
-* `TauCeti.GradedCentralRing.of_mul_of_eq_sign`: homogeneous elements commute up to the sign;
+* `TauCeti.GradedCentralRing.of_mul_of_eq_sign_mul`: homogeneous elements commute up to the sign;
 * `TauCeti.GradedCentralRing.isEpsilonCommutative_grading`: the graded central ring is
   `ε`-commutative, and `TauCeti.GradedCentralRing.isEpsilonCommutative_grading_int` for `M = ℤ`.
 
@@ -76,6 +76,16 @@ noncomputable def braidingSign (m n : M) : (End (𝟙_ C))ˣ :=
       (φ.discreteμIso (add_comm n m)).symm ≪≫ (β_ (φ.obj ⟨m⟩) (φ.obj ⟨n⟩)).symm ≪≫
         φ.discreteμIso rfl
 
+/-- The sign acts on `φ (m + n)` as the automorphism
+`φ (m + n) ≅ φ n ⊗ φ m ≅ φ m ⊗ φ n ≅ φ (m + n)` of its definition. -/
+private theorem scalarRightHom_braidingSign (m n : M) :
+    (scalarRightHom (φ.obj ⟨m + n⟩) (braidingSign φ m n)).asHom =
+      (φ.discreteμIso (add_comm n m)).inv ≫ (β_ (φ.obj ⟨m⟩) (φ.obj ⟨n⟩)).inv ≫
+        φ.discreteμ rfl := by
+  rw [← endTensorUnitMulEquiv_apply, ← Units.coe_mapEquiv, braidingSign,
+    MulEquiv.apply_symm_apply]
+  simp
+
 /-- The defining property of the sign: the structure map `φ m ⊗ φ n ⟶ φ k` is the braiding followed
 by the structure map `φ n ⊗ φ m ⟶ φ k` and the action of the sign. -/
 @[reassoc]
@@ -83,12 +93,7 @@ theorem braiding_comp_discreteμ_comp_braidingSign {m n k : M} (h : m + n = k) (
     (β_ (φ.obj ⟨m⟩) (φ.obj ⟨n⟩)).hom ≫ φ.discreteμ h' ≫
       (scalarRightHom (φ.obj ⟨k⟩) (braidingSign φ m n)).asHom = φ.discreteμ h := by
   subst h
-  have key : (endTensorUnitMulEquiv (φ.obj ⟨m + n⟩) (braidingSign φ m n)).asHom =
-      (φ.discreteμIso h').inv ≫ (β_ (φ.obj ⟨m⟩) (φ.obj ⟨n⟩)).inv ≫ φ.discreteμ rfl :=
-    (congrArg (fun u : (End (φ.obj ⟨m + n⟩))ˣ ↦ (u : End (φ.obj ⟨m + n⟩)).asHom)
-      (show Units.mapEquiv (endTensorUnitMulEquiv (φ.obj ⟨m + n⟩)) (braidingSign φ m n) = _ from
-        MulEquiv.apply_symm_apply _ _)).trans (by simp [Aut.unitsEndEquivAut])
-  rw [← endTensorUnitMulEquiv_apply, key, ← φ.discreteμIso_hom h', Iso.hom_inv_id_assoc,
+  rw [scalarRightHom_braidingSign, ← φ.discreteμIso_hom h', Iso.hom_inv_id_assoc,
     Iso.hom_inv_id_assoc]
 
 /-- `braidingSign φ m n` is the only scalar that relates the two structure maps. -/
@@ -156,7 +161,9 @@ private theorem eq_one_of_discreteμ_comp {m n k : M} (h : m + n = k) {r : End (
     (hr : φ.discreteμ h ≫ (scalarRightHom (φ.obj ⟨k⟩) r).asHom = φ.discreteμ h) :
     r = 1 :=
   (EmbeddingLike.map_eq_one_iff (f := endTensorUnitMulEquiv (φ.obj ⟨k⟩))).1 <|
-    End.ext <| by rw [endTensorUnitMulEquiv_apply, ← cancel_epi (φ.discreteμ h), hr, End.one_asHom, Category.comp_id]
+    End.ext <| by
+      rw [endTensorUnitMulEquiv_apply, ← cancel_epi (φ.discreteμ h), hr, End.one_asHom,
+        Category.comp_id]
 
 /-- The sign of the degree zero with any degree is trivial. -/
 @[simp]
@@ -260,7 +267,7 @@ theorem homMul_eq_braidingSign_comp {m n k : M} (h : m + n = k) (h' : n + m = k)
   simp
 
 /-- Homogeneous elements commute up to the sign function. -/
-theorem of_mul_of_eq_sign [DecidableEq M] {m n : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩)
+theorem of_mul_of_eq_sign_mul [DecidableEq M] {m n : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩)
     (g : 𝟙_ C ⟶ φ.obj ⟨n⟩) :
     of φ m f * of φ n g = scalarRingHom φ (braidingSign φ m n) * (of φ n g * of φ m f) := by
   rw [of_mul_of' φ rfl f g, of_mul_of' φ (add_comm n m) g f, scalarRingHom_mul_of,
@@ -282,7 +289,7 @@ instance isEpsilonCommutative_grading [DecidableEq M] (φ : Discrete M ⥤ C) [�
     obtain ⟨f, rfl⟩ := DirectSum.mem_summand.1 hr
     obtain ⟨g, rfl⟩ := DirectSum.mem_summand.1 hs
     rw [Units.coe_map, MonoidHom.coe_ofClass, coe_gradeZeroRingEquiv]
-    exact of_mul_of_eq_sign φ f g
+    exact of_mul_of_eq_sign_mul φ f g
 
 /-- For a family indexed by the integers, the sign function of the graded central ring is
 `u ^ (m * n)`, where `u` is the image in degree zero of the scalar by which the self-braiding of

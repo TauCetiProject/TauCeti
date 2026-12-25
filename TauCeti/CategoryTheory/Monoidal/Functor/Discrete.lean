@@ -21,8 +21,7 @@ occurs in them.
 
 * `CategoryTheory.Functor.discreteε`: the map `𝟙_ C ⟶ φ 0`;
 * `CategoryTheory.Functor.discreteμ`: the map `φ m ⊗ φ n ⟶ φ k` for `m + n = k`;
-* `CategoryTheory.Functor.discreteεIso` and `CategoryTheory.Functor.discreteμIso`: these maps are
-  isomorphisms if `φ` is monoidal.
+* `CategoryTheory.Functor.discreteμIso`: this map is an isomorphism if `φ` is monoidal.
 -/
 
 public section
@@ -38,7 +37,9 @@ section Lax
 
 variable [φ.LaxMonoidal]
 
-/-- The unit map `𝟙_ C ⟶ φ 0` of a lax monoidal functor `φ` out of a discrete monoidal category. -/
+/-- The unit map `𝟙_ C ⟶ φ 0` of a lax monoidal functor `φ` out of a discrete monoidal category.
+This is Mathlib's `ε φ` with the target written as `φ.obj ⟨0⟩` instead of `φ.obj (𝟙_ (Discrete M))`,
+the form in which the objects occur in the type of `CategoryTheory.Functor.discreteμ`. -/
 def discreteε : 𝟙_ C ⟶ φ.obj ⟨0⟩ := ε φ
 
 /-- The structure map `φ m ⊗ φ n ⟶ φ k` of a lax monoidal functor `φ` out of a discrete monoidal
@@ -78,12 +79,14 @@ lemma discreteμ_associativity {m n p mn np k : M} (hmn : m + n = mn) (hnp : n +
 @[reassoc]
 lemma discreteε_whiskerRight_comp_discreteμ (m : M) :
     φ.discreteε ▷ φ.obj ⟨m⟩ ≫ φ.discreteμ (zero_add m) = (λ_ _).hom :=
+  -- The unit of `Discrete M` is `0`, and its left unitor is given by `zero_add`, by definition.
   (left_unitality φ ⟨m⟩).symm
 
 /-- The right unit law of the structure maps. -/
 @[reassoc]
 lemma whiskerLeft_discreteε_comp_discreteμ (m : M) :
     φ.obj ⟨m⟩ ◁ φ.discreteε ≫ φ.discreteμ (add_zero m) = (ρ_ _).hom :=
+  -- The unit of `Discrete M` is `0`, and its right unitor is given by `add_zero`, by definition.
   (right_unitality φ ⟨m⟩).symm
 
 variable (F : C ⥤ D) [F.LaxMonoidal]
@@ -102,12 +105,6 @@ end Lax
 
 variable [φ.Monoidal]
 
-/-- The isomorphism `𝟙_ C ≅ φ 0` for a monoidal functor `φ` out of a discrete monoidal category. -/
-def discreteεIso : 𝟙_ C ≅ φ.obj ⟨0⟩ := Monoidal.εIso φ
-
-@[simp]
-lemma discreteεIso_hom : φ.discreteεIso.hom = φ.discreteε := (rfl)
-
 /-- The isomorphism `φ m ⊗ φ n ≅ φ k` for a monoidal functor `φ` out of a discrete monoidal
 category and `m + n = k`. -/
 def discreteμIso {m n k : M} (h : m + n = k) : φ.obj ⟨m⟩ ⊗ φ.obj ⟨n⟩ ≅ φ.obj ⟨k⟩ :=
@@ -117,7 +114,7 @@ def discreteμIso {m n k : M} (h : m + n = k) : φ.obj ⟨m⟩ ⊗ φ.obj ⟨n�
 lemma discreteμIso_hom {m n k : M} (h : m + n = k) :
     (φ.discreteμIso h).hom = φ.discreteμ h := (rfl)
 
-instance : IsIso φ.discreteε := inferInstanceAs (IsIso φ.discreteεIso.hom)
+instance : IsIso φ.discreteε := inferInstanceAs (IsIso (ε φ))
 
 instance {m n k : M} (h : m + n = k) : IsIso (φ.discreteμ h) :=
   inferInstanceAs (IsIso (φ.discreteμIso h).hom)

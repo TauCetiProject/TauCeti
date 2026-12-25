@@ -330,7 +330,8 @@ noncomputable def endTensorUnitMulEquiv (X : C) [IsInvertible X] : End (𝟙_ C)
   ((Functor.FullyFaithful.ofFullyFaithful (tensorLeft X)).mulEquivEnd (𝟙_ C)).trans (ρ_ X).conj
 
 /-- The isomorphism `CategoryTheory.MonoidalCategory.endTensorUnitMulEquiv` is the action of the
-scalars. -/
+scalars. The priority is low, so that `simp` cancels the isomorphism with its inverse first. -/
+@[simp low]
 theorem endTensorUnitMulEquiv_apply (X : C) [IsInvertible X] (r : End (𝟙_ C)) :
     endTensorUnitMulEquiv X r = TauCeti.scalarRightHom X r := by
   ext
