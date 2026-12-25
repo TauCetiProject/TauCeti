@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.CyclicCover.AffineChart
 public import TauCeti.AlgebraicGeometry.CyclicCover.Point
 public import TauCeti.FieldTheory.FunctionField.Divisor.Transport
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Degree-zero divisor classes on a cyclic cover
@@ -53,6 +54,14 @@ theorem pointPlace_def (h : b ^ n = f.eval a) :
     pointPlace h = Place.ofPrime K 𝓕 (R := 𝓡)
       ⟨pointIdeal h, inferInstance, pointIdeal_ne_bot h⟩ := (rfl)
 
+/-- Two affine rational points give the same place exactly when both coordinates agree. -/
+@[simp]
+theorem pointPlace_inj (h : b ^ n = f.eval a) {a' b' : K} (h' : b' ^ n = f.eval a') :
+    pointPlace h = pointPlace h' ↔ a = a' ∧ b = b' := by
+  rw [pointPlace_def, pointPlace_def, (Place.ofPrime_injective K 𝓕).eq_iff,
+    HeightOneSpectrum.ext_iff]
+  exact pointIdeal_inj h h'
+
 /-- An affine rational point gives a place of degree one. -/
 @[simp]
 theorem degree_pointPlace (h : b ^ n = f.eval a) : (pointPlace h).degree = 1 := by
@@ -78,6 +87,12 @@ theorem equivOfRingEquiv_symm_pointPlace (σ : 𝓡 ≃ₐ[K[X]] 𝓡)
   rw [← comap_pointIdeal h σ hσ h', Ideal.map_comap_eq_self_of_equiv]
 
 variable [NeZero n]
+
+/-- The place of an affine rational point does not lie above infinity. -/
+theorem restrict_pointPlace_ne_infty (h : b ^ n = f.eval a) :
+    (pointPlace h).restrict K (RatFunc K) ≠ Place.infty K := by
+  rw [← forall_algebraMap_mem_integers_iff, pointPlace_def]
+  exact Place.algebraMap_mem_integers_ofPrime _ _ _
 
 /-- Restriction away from infinity identifies degree-zero divisor classes on
 `y ^ n = f(x)` with ideal classes of its affine coordinate ring. -/
@@ -105,18 +120,9 @@ theorem coe_degreeZeroClassGroupEquiv_symm_classGroupMk (hc : n.Coprime f.natDeg
     ((degreeZeroClassGroupEquiv hc).symm (Additive.ofMul v.classGroupMk)).val =
       (Place.orderSystem isFunctionField_fractionRing).divisorClass
         (ofPoint (Place.ofPrime K 𝓕 v) - (Place.ofPrime K 𝓕 v).degree • ofPoint P) := by
-  obtain ⟨Q, _, hdeg, hQ⟩ := existsUnique_restrict_eq_infty (K := K) hc
-  obtain rfl := hQ P hP
-  have hzero : Divisor.degreeClass isFunctionField_fractionRing
-      ((Place.orderSystem isFunctionField_fractionRing).divisorClass
-        (ofPoint (Place.ofPrime K 𝓕 v) - (Place.ofPrime K 𝓕 v).degree • ofPoint P)) = 0 := by
-    simp [hdeg]
-  suffices (degreeZeroClassGroupEquiv hc).symm (Additive.ofMul v.classGroupMk) =
-      ⟨_, AddMonoidHom.mem_ker.mpr hzero⟩ from congrArg Subtype.val this
-  rw [AddEquiv.symm_apply_eq, degreeZeroClassGroupEquiv_apply, Subtype.coe_mk]
-  simp only [map_sub, map_nsmul, Divisor.classGroupHom_divisorClass_ofPoint_ofPrime,
-    Divisor.classGroupHom_divisorClass_ofPoint_of_eq_singleton 𝓡 _
-      (setOf_exists_notMem_integers_eq_singleton hc hP), smul_zero, sub_zero]
+  have h := (existsUnique_restrict_eq_infty (K := K) hc).choose_spec
+  rw [h.2.2 P hP, degreeZeroClassGroupEquiv]
+  exact Divisor.coe_degreeZeroClassGroupEquiv_symm_classGroupMk _ _ _ _ v
 
 /-- The inverse equivalence sends the ideal class of an affine rational point
 to its class based at infinity. -/
@@ -134,7 +140,8 @@ theorem coe_degreeZeroClassGroupEquiv_symm_mk0_pointIdeal (hc : n.Coprime f.natD
 
 /-- If `σ` is the pullback on functions, pushing degree-zero classes forward along
 the point map corresponds to applying the inverse of `σ` on ideal classes. -/
-theorem degreeZeroClassGroupEquiv_symm_transport (hc : n.Coprime f.natDegree)
+theorem degreeZeroClassGroupEquiv_degreeZeroClassGroupEquivOfRingEquiv_symm
+    (hc : n.Coprime f.natDegree)
     (σ : 𝓡 ≃ₐ[K] 𝓡)
     (c : (Divisor.degreeClass (isFunctionField_fractionRing (K := K) (n := n) (f := f))).ker) :
     let τ : 𝓕 ≃ₐ[K] 𝓕 := IsFractionRing.algEquivOfAlgEquiv σ
@@ -143,12 +150,12 @@ theorem degreeZeroClassGroupEquiv_symm_transport (hc : n.Coprime f.natDegree)
         τ.commutes isFunctionField_fractionRing isFunctionField_fractionRing).symm c) =
       (ClassGroup.mulEquiv σ.toRingEquiv).toAdditive.symm (degreeZeroClassGroupEquiv hc c) := by
   intro τ
-  rw [AddEquiv.eq_symm_apply, degreeZeroClassGroupEquiv_apply, degreeZeroClassGroupEquiv_apply,
-    ← Divisor.classGroupHom_classGroupEquivOfRingEquiv (RingEquiv.refl K) τ.toRingEquiv
-      τ.commutes σ.toRingEquiv (IsFractionRing.algEquivOfAlgEquiv_algebraMap σ)
-      isFunctionField_fractionRing isFunctionField_fractionRing]
-  apply congrArg (Divisor.classGroupHom 𝓡 isFunctionField_fractionRing)
-  rw [← AddEquiv.eq_symm_apply]
-  exact Divisor.coe_degreeZeroClassGroupEquivOfRingEquiv_symm_apply _ _ _ _ _ _
+  have h := (existsUnique_restrict_eq_infty (K := K) hc).choose_spec
+  have hP := setOf_exists_notMem_integers_eq_singleton hc h.1
+  rw [AddEquiv.eq_symm_apply, degreeZeroClassGroupEquiv,
+    ← Divisor.degreeZeroClassGroupEquiv_degreeZeroClassGroupEquivOfRingEquiv
+      (RingEquiv.refl K) τ.toRingEquiv τ.commutes σ.toRingEquiv
+      (IsFractionRing.algEquivOfAlgEquiv_algebraMap σ) isFunctionField_fractionRing
+      isFunctionField_fractionRing hP h.2.1 hP h.2.1, AddEquiv.apply_symm_apply]
 
 end TauCeti.CyclicCover

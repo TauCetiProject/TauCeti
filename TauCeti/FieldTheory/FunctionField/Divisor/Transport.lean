@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Divisor.AffineModel
 public import TauCeti.FieldTheory.FunctionField.Divisor.Equiv
 public import Mathlib.RingTheory.ClassGroup.ExtendedHom
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Transport of divisor classes on affine models
@@ -37,18 +37,6 @@ variable {k k' F F' R R' : Type*} [Field k] [Field k'] [Field F] [Field F']
   (e : R ≃+* R') (he : ∀ r, τ (algebraMap R F r) = algebraMap R' F' (e r))
 
 include he
-
-/-- An isomorphism of affine models transports the adic place of a prime to that of
-the image prime. -/
-theorem Place.equivOfRingEquiv_ofPrime (v : HeightOneSpectrum R) :
-    Place.equivOfRingEquiv σ τ h (Place.ofPrime k F v) =
-      Place.ofPrime k' F' (HeightOneSpectrum.equivOfRingEquiv e v) := by
-  apply Place.ext
-  ext z
-  obtain ⟨z, rfl⟩ := τ.surjective z
-  rw [Place.valuation_equivOfRingEquiv, RingEquiv.symm_apply_apply, Place.valuation_ofPrime,
-    Place.valuation_ofPrime, HeightOneSpectrum.valuation_ringEquiv e he
-      (HeightOneSpectrum.asIdeal_equivOfRingEquiv e v)]
 
 namespace Divisor
 
@@ -83,6 +71,20 @@ theorem classGroupHom_classGroupEquivOfRingEquiv (hF : IsFunctionField k F)
           RingEquiv.symm_apply_apply, ← Place.mem_integers_iff]
       rw [classGroupHom_divisorClass_ofPoint_of_exists_notMem_integers hF' ⟨_, hr'⟩,
         classGroupHom_divisorClass_ofPoint_of_exists_notMem_integers hF ⟨_, hr⟩, map_zero]
+
+/-- On affine models with a single rational place at infinity, the degree-zero
+equivalence commutes with transport of divisor and ideal classes. -/
+theorem degreeZeroClassGroupEquiv_degreeZeroClassGroupEquivOfRingEquiv
+    (hF : IsFunctionField k F) (hF' : IsFunctionField k' F') {P : Place k F} {P' : Place k' F'}
+    (hP : {Q : Place k F | ∃ r : R, algebraMap R F r ∉ Q.integers} = {P}) (hdeg : P.degree = 1)
+    (hP' : {Q : Place k' F' | ∃ r : R', algebraMap R' F' r ∉ Q.integers} = {P'})
+    (hdeg' : P'.degree = 1) (c : (degreeClass hF).ker) :
+    degreeZeroClassGroupEquiv R' hF' hP' hdeg'
+      (degreeZeroClassGroupEquivOfRingEquiv σ τ h hF hF' c) =
+      (ClassGroup.mulEquiv e).toAdditive (degreeZeroClassGroupEquiv R hF hP hdeg c) := by
+  rw [degreeZeroClassGroupEquiv_apply, degreeZeroClassGroupEquiv_apply,
+    coe_degreeZeroClassGroupEquivOfRingEquiv_apply,
+    classGroupHom_classGroupEquivOfRingEquiv σ τ h e he]
 
 end Divisor
 

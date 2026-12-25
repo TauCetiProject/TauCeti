@@ -78,6 +78,21 @@ theorem of_mem_pointIdeal_iff (g : K[X]) :
 theorem root_mem_pointIdeal_iff : root _ ∈ pointIdeal h ↔ b = 0 := by
   rw [← mk_X, mk_mem_pointIdeal_iff, evalEval_X]
 
+/-- The point ideal determines both coordinates of the rational point. -/
+@[simp]
+theorem pointIdeal_inj {a' b' : K} (h' : b' ^ n = f.eval a') :
+    pointIdeal h = pointIdeal h' ↔ a = a' ∧ b = b' := by
+  constructor
+  · intro he
+    have hx : of _ (X - C a') ∈ pointIdeal h := by
+      rw [he, of_mem_pointIdeal_iff, eval_sub, eval_X, eval_C, sub_self]
+    have hy : mk _ (X - C (C b')) ∈ pointIdeal h := by
+      rw [he, mk_mem_pointIdeal_iff, evalEval_sub, evalEval_X, evalEval_C, eval_C, sub_self]
+    rw [mk_mem_pointIdeal_iff, evalEval_sub, evalEval_X, evalEval_C, eval_C, sub_eq_zero] at hy
+    exact ⟨by simpa [sub_eq_zero] using hx, hy⟩
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
 /-- The ideal of a rational point is maximal. -/
 instance isMaximal_pointIdeal : (pointIdeal h).IsMaximal := by
   rw [pointIdeal_def]
