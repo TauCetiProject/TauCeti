@@ -156,6 +156,27 @@ theorem reduceMap_completionHomEquiv_symm_apply (hI : I.FG) (C : Type*) [CommRin
     (L.completionMarking hI).reduceMap AlgEquiv.refl ((L.completionHomEquiv hI C).symm φ) = φ := by
   rw [← completionHomEquiv_apply, Equiv.apply_symm_apply]
 
+/-- The base change of the lift of `φ` acts by `φ` on elements of the special fibre
+identified through the inverse completion marking. -/
+@[simp]
+theorem lTensor_completionHomEquiv_symm (hI : I.FG) {C : Type*} [CommRing C]
+    [Algebra B C] [IsAdicComplete (I.map (algebraMap B C)) C]
+    (φ : D →ₐ[B ⧸ I] (B ⧸ I) ⊗[B] C) (d : D) :
+    Algebra.TensorProduct.lTensor (S := B ⧸ I) (B ⧸ I)
+      ((L.completionHomEquiv hI C).symm φ) ((L.completionMarking hI).symm d) = φ d := by
+  simpa only [AlgEquiv.reduceMap_apply, AlgEquiv.coe_refl, id_eq] using
+    DFunLike.congr_fun (L.reduceMap_completionHomEquiv_symm_apply hI C φ) d
+
+/-- On pure tensors, the reduction of the lift of `φ` is the completion marking followed by `φ`. -/
+@[simp]
+theorem tmul_completionHomEquiv_symm_apply (hI : I.FG) {C : Type*} [CommRing C]
+    [Algebra B C] [IsAdicComplete (I.map (algebraMap B C)) C]
+    (φ : D →ₐ[B ⧸ I] (B ⧸ I) ⊗[B] C) (b : B ⧸ I) (x : L.completion) :
+    b ⊗ₜ[B] (L.completionHomEquiv hI C).symm φ x = φ (L.completionMarking hI (b ⊗ₜ x)) := by
+  simpa only [AlgEquiv.symm_apply_apply, Algebra.TensorProduct.lTensor,
+    Algebra.TensorProduct.map_tmul, AlgHom.id_apply] using
+    L.lTensor_completionHomEquiv_symm hI φ (L.completionMarking hI (b ⊗ₜ x))
+
 /-- `completionHomEquiv` is natural in the complete target. -/
 theorem completionHomEquiv_comp (hI : I.FG) {C C' : Type*} [CommRing C] [Algebra B C]
     [IsAdicComplete (I.map (algebraMap B C)) C] [CommRing C'] [Algebra B C']
