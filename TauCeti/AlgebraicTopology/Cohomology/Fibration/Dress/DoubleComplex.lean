@@ -24,9 +24,9 @@ The proof exchanges the two directions. The singular `t`-simplices of the space 
 `s`-simplices are the singular `s`-simplices of the space `fiberwiseSimplices p t` of maps from `Δᵗ`
 to the fibres of `p` (`TopCat.Hom.simplexLiftsEquivFiberwiseSimplices`), so the row `t` of the
 double complex is the singular cochain complex of this space
-(`TopCat.Hom.simplexLiftsDoubleComplexIso`). As `Δᵗ` is contractible, the inclusion of `E` in it as
-the constant simplices is a homotopy equivalence. So every row computes the cohomology of `E`, and
-the simplicial structure maps relate the rows by quasi-isomorphisms, whence the total complex
+(`TopCat.Hom.simplexLiftsDoubleComplexIsoFlip`). As `Δᵗ` is contractible, the inclusion of `E` in
+it as the constant simplices is a homotopy equivalence. So every row computes the cohomology of `E`,
+and the simplicial structure maps relate the rows by quasi-isomorphisms, whence the total complex
 computes the cohomology of `E` too.
 
 The total complexes of first-quadrant bicomplexes and their spectral sequences are developed for
@@ -39,7 +39,7 @@ complex.
 
 * `TopCat.Hom.simplexLiftsDoubleComplex`: the double complex, with columns the opposites of the
   singular cochain complexes of the terms of the simplicial space of lifts.
-* `TopCat.Hom.simplexLiftsDoubleComplexIso`: the description of its rows.
+* `TopCat.Hom.simplexLiftsDoubleComplexIsoFlip`: the description of its rows.
 * `TopCat.Hom.simplexLiftsTotalι`: the map from the opposite of the singular cochain complex of `E`
   to the total complex. On cochains, it restricts a cochain of the total complex to the simplices of
   bidegree `(n, 0)` which are constant at a lift, and so at a singular `n`-simplex of `E`
@@ -118,7 +118,7 @@ private lemma cochainsOp_map_comp_sum {S S' T T' : Type w} {n : ℕ} (a : S ⟶ 
 /-- **The rows of Dress's double complex.** The exchange of variables identifies the row `t` of the
 double complex with the opposite of the singular cochain complex of the space of `t`-simplices in
 the fibres of `p`, compatibly with the simplicial structure. -/
-def simplexLiftsDoubleComplexIso :
+def simplexLiftsDoubleComplexIsoFlip :
     p.simplexLiftsDoubleComplex R k M ≅
       HomologicalComplex₂.flip ((alternatingFaceMapComplex _).obj
         (p.fiberwiseSimplices ⋙ singularCochainComplexOpFunctor R k M)) :=
@@ -148,16 +148,16 @@ def simplexLiftsDoubleComplexIso :
 /-- In bidegree `(s, t)` the identification of the rows of Dress's double complex is induced by the
 exchange of variables. -/
 @[simp]
-lemma simplexLiftsDoubleComplexIso_hom_f_f (s t : ℕ) :
-    ((p.simplexLiftsDoubleComplexIso R k M).hom.f s).f t =
+lemma simplexLiftsDoubleComplexIsoFlip_hom_f_f (s t : ℕ) :
+    ((p.simplexLiftsDoubleComplexIsoFlip R k M).hom.f s).f t =
       (cochainsOp R k M).map (p.simplexLiftsEquivFiberwiseSimplices (op ⦋s⦌) (op ⦋t⦌)).toIso.hom :=
   SimplicialObject.alternatingFaceMapComplexIsoFlip_hom_f_f _ _ _ _ _ s t
 
 /-- In bidegree `(s, t)` the inverse of the identification of the rows of Dress's double complex is
 induced by the inverse of the exchange of variables. -/
 @[simp]
-lemma simplexLiftsDoubleComplexIso_inv_f_f (s t : ℕ) :
-    ((p.simplexLiftsDoubleComplexIso R k M).inv.f s).f t =
+lemma simplexLiftsDoubleComplexIsoFlip_inv_f_f (s t : ℕ) :
+    ((p.simplexLiftsDoubleComplexIsoFlip R k M).inv.f s).f t =
       (cochainsOp R k M).map (p.simplexLiftsEquivFiberwiseSimplices (op ⦋s⦌) (op ⦋t⦌)).toIso.inv :=
   SimplicialObject.alternatingFaceMapComplexIsoFlip_inv_f_f _ _ _ _ _ s t
 
@@ -190,7 +190,8 @@ def simplexLiftsTotalι :
     (E.singularCochainComplex R k M).op ⟶
       (p.simplexLiftsDoubleComplex R k M).total (ComplexShape.down ℕ) :=
   SimplicialObject.constTotalι (p.singularCochainComplexOpConstFiberwiseSimplices R k M) ≫
-    HomologicalComplex₂.total.map (p.simplexLiftsDoubleComplexIso R k M).inv (ComplexShape.down ℕ)
+    HomologicalComplex₂.total.map (p.simplexLiftsDoubleComplexIsoFlip R k M).inv
+      (ComplexShape.down ℕ)
 
 /-- In degree `n`, the map to the total complex is the map of cochains induced by the map sending a
 singular `n`-simplex `σ` of `E` to the singular `0`-simplex at `σ`, a lift of the `n`-simplex
@@ -206,7 +207,7 @@ lemma simplexLiftsTotalι_f (n : ℕ) :
     ext σ
     exact (Equiv.symm_apply_eq _).2 (p.simplexLiftsEquivFiberwiseSimplices_constLift σ).symm
   rw [simplexLiftsTotalι, HomologicalComplex.comp_f, SimplicialObject.constTotalι_f,
-    Category.assoc, HomologicalComplex₂.ιTotal_map, simplexLiftsDoubleComplexIso_inv_f_f,
+    Category.assoc, HomologicalComplex₂.ιTotal_map, simplexLiftsDoubleComplexIsoFlip_inv_f_f,
     singularCochainComplexOpConstFiberwiseSimplices_app, singularCochainComplexOpFunctor_map_f, ← h,
     Functor.map_comp]
   -- the terms of the complexes are values of `cochainsOp` by definition, so the associativity is
@@ -222,10 +223,12 @@ instance quasiIso_simplexLiftsTotalι : QuasiIso (p.simplexLiftsTotalι R k M) :
     SimplicialObject.quasiIso_constTotalι _ fun n ↦ by
       have := ContinuousMap.HomotopyEquiv.quasiIso_singularCochainComplexOpFunctor_map R k M
         (p.fiberwiseConstHomotopyEquiv (SimplexCategory.toTopInitialVertex.{w} ⦋n⦌))
-      rwa [fiberwiseConstHomotopyEquiv_toFun] at this
-  have : IsIso (HomologicalComplex₂.total.map (p.simplexLiftsDoubleComplexIso R k M).inv
+      rw [fiberwiseConstHomotopyEquiv_toFun, TopCat.ofHom_hom] at this
+      rw [singularCochainComplexOpConstFiberwiseSimplices_app, constFiberwiseSimplices_app]
+      exact this
+  have : IsIso (HomologicalComplex₂.total.map (p.simplexLiftsDoubleComplexIsoFlip R k M).inv
       (ComplexShape.down ℕ)) :=
-    (HomologicalComplex₂.total.mapIso (p.simplexLiftsDoubleComplexIso R k M) _).isIso_inv
+    (HomologicalComplex₂.total.mapIso (p.simplexLiftsDoubleComplexIsoFlip R k M) _).isIso_inv
   rw [simplexLiftsTotalι, quasiIso_iff_comp_right]
   exact h
 

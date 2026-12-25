@@ -54,7 +54,7 @@ is Mathlib's `ContinuousMap.continuous_comp'`. When `f` only runs through a cont
 on `X`, `Y` or `Z` is needed (`ContinuousMap.continuous_comp_curry`).
 
 Exchanging the two variables of a map `X → C(Y, Z)` gives a map `Y → C(X, Z)`, continuous when `Y`
-is locally compact (`ContinuousMap.currySwap`).
+is locally compact (`ContinuousMap.flip`).
 -/
 
 public section
@@ -145,12 +145,12 @@ theorem continuous_comp_curry {A : Type*} [TopologicalSpace A] [LocallyCompactSp
 /-- **The exchange of the two variables** of a map `f : X → C(Y, Z)`: the map `Y → C(X, Z)` sending
 `y` to `x ↦ f x y`. It is continuous for the compact-open topology when `Y` is locally compact. -/
 @[expose]
-def currySwap [LocallyCompactSpace Y] (f : C(X, C(Y, Z))) : C(Y, C(X, Z)) :=
+def flip [LocallyCompactSpace Y] (f : C(X, C(Y, Z))) : C(Y, C(X, Z)) :=
   (f.uncurry.comp prodSwap).curry
 
 @[simp]
-lemma currySwap_apply_apply [LocallyCompactSpace Y] (f : C(X, C(Y, Z))) (y : Y) (x : X) :
-    f.currySwap y x = f x y :=
+lemma flip_apply_apply [LocallyCompactSpace Y] (f : C(X, C(Y, Z))) (y : Y) (x : X) :
+    f.flip y x = f x y :=
   (rfl)
 
 /-! ### Convergence in the compact-open topology -/

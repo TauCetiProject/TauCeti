@@ -140,7 +140,6 @@ lemma simplexLiftsι_comp_map {m n : SimplexCategoryᵒᵖ} (α : m ⟶ n)
 
 /-- A singular simplex `σ` of `E` is a lift of the singular simplex `p ∘ σ` of `B`, that is, a point
 of the simplicial space of lifts. This is the corresponding singular `0`-simplex. -/
-@[expose]
 def constLift {s : SimplexCategoryᵒᵖ} (σ : (TopCat.toSSet.obj E).obj s) :
     (TopCat.toSSet.obj (p.simplexLifts.obj s)).obj (op ⦋0⦌) :=
   TopCat.toSSetObj₀Equiv.symm ⟨(TopCat.toSSet.map p).app s σ, ⟨TopCat.simplexMap σ, rfl⟩⟩

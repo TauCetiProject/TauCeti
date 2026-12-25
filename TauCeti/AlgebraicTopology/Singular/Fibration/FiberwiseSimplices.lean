@@ -106,12 +106,12 @@ def simplexLiftsEquivFiberwiseSimplices (s t : SimplexCategoryᵒᵖ) :
     (TopCat.toSSet.obj (p.simplexLifts.obj s)).obj t ≃
       (TopCat.toSSet.obj (p.fiberwiseSimplices.obj t)).obj s where
   toFun σ :=
-    let w := ((p.underlyingLift s).comp (TopCat.simplexMap σ)).currySwap
+    let w := ((p.underlyingLift s).comp (TopCat.simplexMap σ)).flip
     ULift.up (TopCat.ofHom ⟨fun y ↦ ⟨w y, fun x x' ↦
       p.apply_simplexMap_simplexLifts (TopCat.simplexMap σ) x x' y⟩, w.continuous.subtype_mk _⟩)
   invFun τ :=
     let v := SimplexCategory.toTopInitialVertex.{u} t.unop
-    let w := ContinuousMap.currySwap ⟨fun y ↦ (TopCat.simplexMap τ y).val,
+    let w := ContinuousMap.flip ⟨fun y ↦ (TopCat.simplexMap τ y).val,
       continuous_subtypeVal.comp (TopCat.simplexMap τ).continuous⟩
     -- the simplex of the base which is lifted, read off at the initial vertex of `Δᵗ`
     let b : (TopCat.toSSet.obj B).obj s := ULift.up (TopCat.ofHom (p.hom.comp (w v)))
@@ -196,8 +196,14 @@ composite of `σ` with the inclusion of `E` as the constant simplices. -/
 lemma simplexLiftsEquivFiberwiseSimplices_constLift {s : SimplexCategoryᵒᵖ}
     (σ : (TopCat.toSSet.obj E).obj s) :
     p.simplexLiftsEquivFiberwiseSimplices s (op ⦋0⦌) (p.constLift σ) =
-      (TopCat.toSSet.map (p.constFiberwiseSimplices.app (op ⦋0⦌))).app s σ :=
-  TopCat.simplexMap_injective <| ContinuousMap.ext fun y ↦ Subtype.ext
-    (p.coe_fiberwiseConst_apply _ (TopCat.simplexMap σ y)).symm
+      (TopCat.toSSet.map (p.constFiberwiseSimplices.app (op ⦋0⦌))).app s σ := by
+  refine TopCat.simplexMap_injective <| ContinuousMap.ext fun y ↦ Subtype.ext <|
+    ContinuousMap.ext fun x ↦ ?_
+  rw [simplexLiftsEquivFiberwiseSimplices_apply, coe_simplexMap_constLift, TopCat.simplexMap_app,
+    ContinuousMap.comp_apply, constFiberwiseSimplices_app]
+  -- `fiberwiseConst` is typed here by the terms of the constant simplicial object, which are `E`
+  -- only by unfolding `SimplicialObject.const`, so `rw [coe_fiberwiseConst_apply]` finds no
+  -- type-correct motive and the lemma is applied as a term
+  exact DFunLike.congr_fun (p.coe_fiberwiseConst_apply _ (TopCat.simplexMap σ y)).symm x
 
 end TopCat.Hom

@@ -125,6 +125,11 @@ def fiberwiseConstHomotopyEquiv [ContractibleSpace K] (v : K) :
   right_inv := by
     obtain ⟨F⟩ := ContinuousMap.homotopic_of_contractibleSpace (ContinuousMap.const K v)
       (ContinuousMap.id K)
+    -- Evaluating `τ` at `v` and then taking the constant map is precomposing `τ` with the
+    -- constant map at `v`, and `fiberwisePrecomp (𝟙 K)` is the identity. Both hold by definition:
+    -- the first by eta for `Subtype` and `ContinuousMap`, the second is `fiberwisePrecomp_id`,
+    -- proved by `rfl`. So the precomposition homotopy is a homotopy from `toFun.comp invFun` to
+    -- the identity.
     exact ⟨p.fiberwisePrecompHomotopy (φ := TopCat.ofHom (ContinuousMap.const K v)) (ψ := 𝟙 K) F⟩
 
 /-- The map underlying the homotopy equivalence is the inclusion of the constant maps. -/

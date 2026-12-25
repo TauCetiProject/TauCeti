@@ -60,9 +60,8 @@ lemma alternatingFaceMapComplex_obj_d_f {C : Type*} [Category* C] [Preadditive C
     {c : ComplexShape ι} (Y : SimplicialObject (HomologicalComplex C c)) (p : ℕ) (q : ι) :
     (((alternatingFaceMapComplex (HomologicalComplex C c)).obj Y).d (p + 1) p).f q =
       ∑ i : Fin (p + 2), (-1 : ℤ) ^ (i : ℕ) • (Y.δ i).f q := by
-  rw [alternatingFaceMapComplex_obj_d, AlternatingFaceMapComplex.objD, HomologicalComplex.sum_f]
-  -- the component of an integer multiple is the integer multiple of the component, by definition
-  exact Finset.sum_congr rfl fun i _ ↦ rfl
+  rw [alternatingFaceMapComplex_obj_d, AlternatingFaceMapComplex.objD]
+  simp only [HomologicalComplex.sum_f, HomologicalComplex.zsmul_f_apply]
 
 /-- An isomorphism between the bicomplex of a simplicial chain complex `Y`, with columns `Y _⦋s⦌`,
 and that of a simplicial chain complex `Z` with the directions exchanged, with rows `Z _⦋t⦌`. It is
