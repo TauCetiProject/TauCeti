@@ -43,7 +43,7 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 section Spanning
 
-variable [FiniteDimensional K D] (h : (⨆ r : K, F.eigenspace r) = ⊤)
+variable [FiniteDimensional K D] (h : D ≤ ⨆ r : K, F.eigenspace r)
 
 include h
 
@@ -79,7 +79,8 @@ theorem det_restrict_eq_mul_eigenPart [LinearOrder K] (hd : ∀ x ∈ D, F x ∈
     exact restrict_eq_one_of_forall_apply_eq (le_eigenspace_one_iff.mp hl)
   rw [det_restrict_eq_mul_of_partition h hd (· < 1) (1 ≤ ·) (fun _ hh ↦ hh.not_ge)
       (fun _ ↦ lt_or_ge _ _),
-    det_restrict_eq_mul_of_partition h hw (· ≤ 1) (1 < ·) (fun _ hh ↦ hh.not_gt)
+    det_restrict_eq_mul_of_partition ((F.eigenPart_le D _).trans h) hw (· ≤ 1) (1 < ·)
+      (fun _ hh ↦ hh.not_gt)
       (fun _ ↦ le_or_gt _ _),
     hf, map_one, one_mul]
   exact congrArg (_ * ·) (det_restrict_congr (eigenPart_mem_invtSubmodule hw (1 < ·))
@@ -129,7 +130,7 @@ theorem det_restrict_pos [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensio
     exact one_pos
   | @insert r t _ ih =>
     intro hp U hu hz
-    rw [det_restrict_eq_mul_of_partition h hu (· = r) (· ≠ r)
+    rw [det_restrict_eq_mul_of_partition (le_top.trans h.ge) hu (· = r) (· ≠ r)
       (fun _ h ↦ not_not.mpr h) (fun _ ↦ eq_or_ne _ _),
       restrict_eigenPart_eq_smul_one (F := F) (D := U) (r := r)
         (eigenPart_mem_invtSubmodule hu _), LinearMap.det_smul, map_one, mul_one]

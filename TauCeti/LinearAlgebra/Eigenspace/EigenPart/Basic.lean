@@ -141,7 +141,7 @@ theorem le_of_forall_mem_eigenspace (h : D ≤ ⨆ r : K, F.eigenspace r)
   rw [hsplit]
   exact iSup_le fun r x hx ↦ he r x hx.1 hx.2
 
-variable (h : (⨆ r : K, F.eigenspace r) = ⊤)
+variable (h : D ≤ ⨆ r : K, F.eigenspace r)
 
 include h
 
@@ -149,7 +149,7 @@ include h
 theorem eigenPart_sup_eigenPart_eq (hd : ∀ x ∈ D, F x ∈ D) {p q : K → Prop}
     (hc : ∀ r, p r ∨ q r) : F.eigenPart D p ⊔ F.eigenPart D q = D := by
   refine le_antisymm (sup_le inf_le_left inf_le_left)
-    (le_of_forall_mem_eigenspace (le_top.trans h.ge) hd ?_)
+    (le_of_forall_mem_eigenspace h hd ?_)
   intro r x hx he
   rcases hc r with hr | hr
   · exact Submodule.mem_sup_left (mem_eigenPart_of_mem_eigenspace hx he hr)
