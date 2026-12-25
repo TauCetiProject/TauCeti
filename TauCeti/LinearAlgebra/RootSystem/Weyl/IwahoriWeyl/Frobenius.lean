@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
-import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Displacement
 import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.BaseChange
 

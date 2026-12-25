@@ -25,6 +25,8 @@ If such a transformation translates some point by `ν`, and its linear part fixe
 stabilizer of `ν` in `W` for which `y ↦ u g y + a` has a fixed point for every
 `a ∈ (1 - g) V + V_J`: one takes `u` such that `u g` has no nonzero fixed vector in `V_J`.
 
+The first statement holds more generally over any ordered domain of characteristic zero.
+
 ## Main results
 
 * `RootPairing.Base.sub_mem_displacementSubgroup_of_smul_smul_add_eq`: the condition on `a`.
@@ -41,13 +43,15 @@ open Function Set Submodule TauCeti
 
 namespace RootPairing.Base
 
-variable {ι K M N : Type*} [Finite ι] [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-  [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] {P : RootPairing ι K M N}
-  [P.IsCrystallographic] {b : P.Base} {g : P.Aut} {ν : M}
+section Domain
+
+variable {ι R M N : Type*} [Finite ι] [CommRing R] [IsDomain R] [CharZero R] [PartialOrder R]
+  [IsOrderedAddMonoid R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {P : RootPairing ι R M N} [P.IsCrystallographic] {b : P.Base} {g : P.Aut} {ν : M}
 
 /-- Let `g` be a based automorphism and `ν` dominant. If the affine transformation
 `y ↦ u g y + a`, with `u` in the Weyl group, translates some `y` by `ν` and its linear part fixes
-`ν`, then `g` fixes `ν` and `a - ν` lies in `ℤΦ + (1 - g) V + ∑ K αⱼ`, for the simple roots `αⱼ`
+`ν`, then `g` fixes `ν` and `a - ν` lies in `ℤΦ + (1 - g) V + ∑ R αⱼ`, for the simple roots `αⱼ`
 orthogonal to `ν`. -/
 theorem sub_mem_displacementSubgroup_of_smul_smul_add_eq (hg : g ∈ b.basedAut)
     (hν : ν ∈ dominantChamber P b) {u : P.weylGroup} (hu : u • g • ν = ν) {a y : M}
@@ -67,6 +71,12 @@ theorem sub_mem_displacementSubgroup_of_smul_smul_add_eq (hg : g ∈ b.basedAut)
     rw [sub_sub_sub_cancel_right, sub_eq_sub_iff_add_eq_add, add_comm, hy]
   rw [h]
   exact sub_mem (sub_smul_mem_displacementSubgroup y) (mem_displacementSubgroup_of_mem_span hmem)
+
+end Domain
+
+variable {ι K M N : Type*} [Finite ι] [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+  [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] {P : RootPairing ι K M N}
+  [P.IsCrystallographic] {b : P.Base} {g : P.Aut} {ν : M}
 
 /-- Let the based automorphism `g` fix the dominant vector `ν`, and let `V_J` be the span of the
 simple roots orthogonal to `ν`. There is an element `u` of the stabilizer of `ν` in the Weyl group
