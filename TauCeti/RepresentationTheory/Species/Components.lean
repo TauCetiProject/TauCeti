@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Species.RankTwo.Graph
 import TauCeti.Algebra.BigOperators.GroupWithZero.Action
+import TauCeti.Logic.Function.PartialInv
 
 /-!
 # Branch systems of disconnected labeled graphs
@@ -41,11 +42,6 @@ structure IsBlock (H : LabeledGraph W) (G : LabeledGraph V) (e : W ↪ V) : Prop
   out (i : W) (j : V) : j ∉ Set.range e → G.label (e i) j = [0, 0]
   /-- No arrow enters the block. -/
   inc (i : W) (j : V) : j ∉ Set.range e → G.label j (e i) = [0, 0]
-
-private theorem partialInv_eq_none {v : V} (hv : v ∉ Set.range e) :
-    partialInv e v = none := by
-  rw [Set.mem_range] at hv
-  simp [partialInv, hv]
 
 namespace IsBlock
 
@@ -116,7 +112,7 @@ theorem isSinkAdmissible_filterMap (l : List V) (hl : Quiver.IsSinkAdmissible G.
       rw [List.filterMap_cons, partialInv_left e.injective]
       exact Quiver.isSinkAdmissible_cons.mpr
         ⟨(h.isSink_iff i).mp hl.1, by rw [← toQuiver_reflectAt]; exact ih (h.reflectAt i) hl.2⟩
-    · have hp := partialInv_eq_none hv
+    · have hp := partialInv_eq_none.mpr hv
       rw [List.filterMap_cons, hp]
       exact ih (h.reflectAt_of_notMem hv) hl.2
 
@@ -167,7 +163,7 @@ theorem reflectionList_extend (l : List V) (x : W → R) :
     · obtain ⟨i, rfl⟩ := hv
       simp only [List.filterMap_cons, partialInv_left e.injective, reflectionList_cons,
         LinearEquiv.trans_apply, h.reflection_extend, ih (h.reflectAt i)]
-    · have hp := partialInv_eq_none hv
+    · have hp := partialInv_eq_none.mpr hv
       simp only [List.filterMap_cons, hp, reflectionList_cons, LinearEquiv.trans_apply,
         h.reflection_extend_of_notMem hv, ih (h.reflectAt_of_notMem hv)]
 
