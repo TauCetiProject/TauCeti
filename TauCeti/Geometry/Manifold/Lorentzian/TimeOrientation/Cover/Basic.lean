@@ -247,8 +247,8 @@ theorem eq_or_eq_neg_of_proj_eq {p q : TimeOrientationCover g} (h : p.proj = q.p
   obtain ⟨x, C, v, hv, rfl⟩ := p
   obtain ⟨y, C', w, hw, rfl⟩ := q
   obtain rfl : x = y := h
-  rw [neg_mk _ ⟨-w, hw.neg, (LinearMap.BilinForm.timeCone_neg _ _).symm⟩, mk_eq_mk_iff, mk_eq_mk_iff,
-    ← LinearMap.BilinForm.timeCone_neg]
+  rw [neg_mk _ ⟨-w, hw.neg, (LinearMap.BilinForm.timeCone_neg _ _).symm⟩, mk_eq_mk_iff,
+    mk_eq_mk_iff, ← LinearMap.BilinForm.timeCone_neg]
   exact (g.isLorentzian x).timeCone_eq_or_eq_neg hv.isCausal hw.isCausal
 
 /-- The fibre of the cover through a point consists of the point and its opposite. -/
