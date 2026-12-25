@@ -159,25 +159,38 @@ section ofHomotopy
 variable (h : s.M ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ t.M)
   (H : s.toContinuousMap.Homotopy (t.toContinuousMap.comp ⟨h, h.continuous⟩))
 
-/-- The manifold underlying `ofHomotopy h H` is the cylinder `s.M × [0, 1]`. -/
-def ofHomotopyHomeomorph : (ofHomotopy h H).W ≃ₜ s.M × Icc (0 : ℝ) 1 := .refl _
+/-- The manifold underlying `ofHomotopy h H` is diffeomorphic to `s.M × [0, 1]`. -/
+def ofHomotopyCylinderDiffeomorph : (ofHomotopy h H).W
+    ≃ₘ^∞⟮𝓡∂ (n + 1), (𝓡 n).prod (𝓡∂ 1)⟯ s.M × Icc (0 : ℝ) 1 :=
+  (𝓡 n).prodIccBandDiffeomorph s.M finrank_euclideanSpace_fin 0 1
+
+/-- The diffeomorphism of `(ofHomotopy h H).W` with the cylinder is the identity on points. -/
+private theorem ofHomotopyCylinderDiffeomorph_apply (p : (ofHomotopy h H).W) :
+    ofHomotopyCylinderDiffeomorph h H p = p :=
+  congrFun ((𝓡 n).coe_prodIccBandDiffeomorph s.M (n := n) (k := ∞)
+    finrank_euclideanSpace_fin 0 1) p
 
 /-- The map of the cylinder is the homotopy. -/
 @[simp] theorem ofHomotopy_F_apply (p : (ofHomotopy h H).W) :
     (ofHomotopy h H).F p =
-      H ((ofHomotopyHomeomorph h H p).2, (ofHomotopyHomeomorph h H p).1) := rfl
+      H ((ofHomotopyCylinderDiffeomorph h H p).2, (ofHomotopyCylinderDiffeomorph h H p).1) := by
+  rw [ofHomotopyCylinderDiffeomorph_apply]
+  rfl
 
 /-- The first end of the cylinder is `s.M × {0}`. -/
-@[simp] theorem ofHomotopyHomeomorph_boundaryDiffeomorph_inl (x : s.M) :
-    ofHomotopyHomeomorph h H ((ofHomotopy h H).boundaryDiffeomorph (.inl x)) = (x, 0) :=
-  congrArg Subtype.val ((𝓡 n).prodIccBandBoundaryDiffeomorph_inl s.M (n := n) (k := ∞)
-    finrank_euclideanSpace_fin 0 1 x)
+@[simp] theorem ofHomotopyCylinderDiffeomorph_boundaryDiffeomorph_inl (x : s.M) :
+    ofHomotopyCylinderDiffeomorph h H ((ofHomotopy h H).boundaryDiffeomorph (.inl x)) = (x, 0) :=
+  (ofHomotopyCylinderDiffeomorph_apply h H _).trans <|
+    congrArg Subtype.val ((𝓡 n).prodIccBandBoundaryDiffeomorph_inl s.M (n := n) (k := ∞)
+      finrank_euclideanSpace_fin 0 1 x)
 
 /-- The second end of the cylinder is `s.M × {1}`, identified with `t.M` by the inverse of `h`. -/
-@[simp] theorem ofHomotopyHomeomorph_boundaryDiffeomorph_inr (y : t.M) :
-    ofHomotopyHomeomorph h H ((ofHomotopy h H).boundaryDiffeomorph (.inr y)) = (h.symm y, 1) :=
-  congrArg Subtype.val ((𝓡 n).prodIccBandBoundaryDiffeomorph_inr s.M (n := n) (k := ∞)
-    finrank_euclideanSpace_fin 0 1 (h.symm y))
+@[simp] theorem ofHomotopyCylinderDiffeomorph_boundaryDiffeomorph_inr (y : t.M) :
+    ofHomotopyCylinderDiffeomorph h H ((ofHomotopy h H).boundaryDiffeomorph (.inr y)) =
+      (h.symm y, 1) :=
+  (ofHomotopyCylinderDiffeomorph_apply h H _).trans <|
+    congrArg Subtype.val ((𝓡 n).prodIccBandBoundaryDiffeomorph_inr s.M (n := n) (k := ∞)
+      finrank_euclideanSpace_fin 0 1 (h.symm y))
 
 end ofHomotopy
 
@@ -190,20 +203,24 @@ section ofDiffeomorph
 
 variable (h : s.M ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ t.M) (hf : ∀ x, t.f (h x) = s.f x)
 
-/-- The manifold underlying `ofDiffeomorph h hf` is the cylinder `s.M × [0, 1]`. -/
-def ofDiffeomorphHomeomorph : (ofDiffeomorph h hf).W ≃ₜ s.M × Icc (0 : ℝ) 1 := .refl _
+/-- The manifold underlying `ofDiffeomorph h hf` is diffeomorphic to `s.M × [0, 1]`. -/
+def ofDiffeomorphCylinderDiffeomorph : (ofDiffeomorph h hf).W
+    ≃ₘ^∞⟮𝓡∂ (n + 1), (𝓡 n).prod (𝓡∂ 1)⟯ s.M × Icc (0 : ℝ) 1 :=
+  ofHomotopyCylinderDiffeomorph h _
 
 @[simp] theorem ofDiffeomorph_F_apply (p : (ofDiffeomorph h hf).W) :
-    (ofDiffeomorph h hf).F p = s.f (ofDiffeomorphHomeomorph h hf p).1 := rfl
+    (ofDiffeomorph h hf).F p = s.f (ofDiffeomorphCylinderDiffeomorph h hf p).1 :=
+  ofHomotopy_F_apply h _ p
 
-@[simp] theorem ofDiffeomorphHomeomorph_boundaryDiffeomorph_inl (x : s.M) :
-    ofDiffeomorphHomeomorph h hf ((ofDiffeomorph h hf).boundaryDiffeomorph (.inl x)) = (x, 0) :=
-  ofHomotopyHomeomorph_boundaryDiffeomorph_inl h _ x
+@[simp] theorem ofDiffeomorphCylinderDiffeomorph_boundaryDiffeomorph_inl (x : s.M) :
+    ofDiffeomorphCylinderDiffeomorph h hf ((ofDiffeomorph h hf).boundaryDiffeomorph (.inl x)) =
+      (x, 0) :=
+  ofHomotopyCylinderDiffeomorph_boundaryDiffeomorph_inl h _ x
 
-@[simp] theorem ofDiffeomorphHomeomorph_boundaryDiffeomorph_inr (y : t.M) :
-    ofDiffeomorphHomeomorph h hf ((ofDiffeomorph h hf).boundaryDiffeomorph (.inr y)) =
+@[simp] theorem ofDiffeomorphCylinderDiffeomorph_boundaryDiffeomorph_inr (y : t.M) :
+    ofDiffeomorphCylinderDiffeomorph h hf ((ofDiffeomorph h hf).boundaryDiffeomorph (.inr y)) =
       (h.symm y, 1) :=
-  ofHomotopyHomeomorph_boundaryDiffeomorph_inr h _ y
+  ofHomotopyCylinderDiffeomorph_boundaryDiffeomorph_inr h _ y
 
 end ofDiffeomorph
 
@@ -216,20 +233,26 @@ section ofMapHomotopy
 
 variable {g₀ g₁ : C(X, Y)} (H : g₀.Homotopy g₁) (s : BordismCycle.{u} n X)
 
-/-- The manifold underlying `ofMapHomotopy H s` is the cylinder `s.M × [0, 1]`. -/
-def ofMapHomotopyHomeomorph : (ofMapHomotopy H s).W ≃ₜ s.M × Icc (0 : ℝ) 1 := .refl _
+/-- The manifold underlying `ofMapHomotopy H s` is diffeomorphic to `s.M × [0, 1]`. -/
+def ofMapHomotopyCylinderDiffeomorph : (ofMapHomotopy H s).W
+    ≃ₘ^∞⟮𝓡∂ (n + 1), (𝓡 n).prod (𝓡∂ 1)⟯ s.M × Icc (0 : ℝ) 1 :=
+  ofHomotopyCylinderDiffeomorph (s := s.map g₀) (t := s.map g₁) _ _
 
 @[simp] theorem ofMapHomotopy_F_apply (p : (ofMapHomotopy H s).W) :
     (ofMapHomotopy H s).F p =
-      H ((ofMapHomotopyHomeomorph H s p).2, s.f (ofMapHomotopyHomeomorph H s p).1) := rfl
+      H ((ofMapHomotopyCylinderDiffeomorph H s p).2,
+        s.f (ofMapHomotopyCylinderDiffeomorph H s p).1) :=
+  ofHomotopy_F_apply (s := s.map g₀) (t := s.map g₁) _ _ p
 
-@[simp] theorem ofMapHomotopyHomeomorph_boundaryDiffeomorph_inl (x : s.M) :
-    ofMapHomotopyHomeomorph H s ((ofMapHomotopy H s).boundaryDiffeomorph (.inl x)) = (x, 0) :=
-  ofHomotopyHomeomorph_boundaryDiffeomorph_inl (s := s.map g₀) (t := s.map g₁) _ _ x
+@[simp] theorem ofMapHomotopyCylinderDiffeomorph_boundaryDiffeomorph_inl (x : s.M) :
+    ofMapHomotopyCylinderDiffeomorph H s ((ofMapHomotopy H s).boundaryDiffeomorph (.inl x)) =
+      (x, 0) :=
+  ofHomotopyCylinderDiffeomorph_boundaryDiffeomorph_inl (s := s.map g₀) (t := s.map g₁) _ _ x
 
-@[simp] theorem ofMapHomotopyHomeomorph_boundaryDiffeomorph_inr (x : s.M) :
-    ofMapHomotopyHomeomorph H s ((ofMapHomotopy H s).boundaryDiffeomorph (.inr x)) = (x, 1) :=
-  ofHomotopyHomeomorph_boundaryDiffeomorph_inr (s := s.map g₀) (t := s.map g₁) _ _ x
+@[simp] theorem ofMapHomotopyCylinderDiffeomorph_boundaryDiffeomorph_inr (x : s.M) :
+    ofMapHomotopyCylinderDiffeomorph H s ((ofMapHomotopy H s).boundaryDiffeomorph (.inr x)) =
+      (x, 1) :=
+  ofHomotopyCylinderDiffeomorph_boundaryDiffeomorph_inr (s := s.map g₀) (t := s.map g₁) _ _ x
 
 end ofMapHomotopy
 
@@ -238,18 +261,22 @@ variable (s) in
 def refl : Bordism s s := ofDiffeomorph (.refl _ _ _) fun _ ↦ rfl
 
 variable (s) in
-/-- The manifold underlying `refl s` is the cylinder `s.M × [0, 1]`. -/
-def reflHomeomorph : (refl s).W ≃ₜ s.M × Icc (0 : ℝ) 1 := .refl _
+/-- The manifold underlying `refl s` is diffeomorphic to `s.M × [0, 1]`. -/
+def reflCylinderDiffeomorph : (refl s).W
+    ≃ₘ^∞⟮𝓡∂ (n + 1), (𝓡 n).prod (𝓡∂ 1)⟯ s.M × Icc (0 : ℝ) 1 :=
+  ofDiffeomorphCylinderDiffeomorph _ _
 
-@[simp] theorem refl_F_apply (p : (refl s).W) : (refl s).F p = s.f (reflHomeomorph s p).1 := rfl
+@[simp] theorem refl_F_apply (p : (refl s).W) :
+    (refl s).F p = s.f (reflCylinderDiffeomorph s p).1 :=
+  ofDiffeomorph_F_apply _ _ p
 
-@[simp] theorem reflHomeomorph_boundaryDiffeomorph_inl (x : s.M) :
-    reflHomeomorph s ((refl s).boundaryDiffeomorph (.inl x)) = (x, 0) :=
-  ofDiffeomorphHomeomorph_boundaryDiffeomorph_inl _ _ x
+@[simp] theorem reflCylinderDiffeomorph_boundaryDiffeomorph_inl (x : s.M) :
+    reflCylinderDiffeomorph s ((refl s).boundaryDiffeomorph (.inl x)) = (x, 0) :=
+  ofDiffeomorphCylinderDiffeomorph_boundaryDiffeomorph_inl _ _ x
 
-@[simp] theorem reflHomeomorph_boundaryDiffeomorph_inr (x : s.M) :
-    reflHomeomorph s ((refl s).boundaryDiffeomorph (.inr x)) = (x, 1) :=
-  ofDiffeomorphHomeomorph_boundaryDiffeomorph_inr _ _ x
+@[simp] theorem reflCylinderDiffeomorph_boundaryDiffeomorph_inr (x : s.M) :
+    reflCylinderDiffeomorph s ((refl s).boundaryDiffeomorph (.inr x)) = (x, 1) :=
+  ofDiffeomorphCylinderDiffeomorph_boundaryDiffeomorph_inr _ _ x
 
 /-- A bordism read backwards. -/
 def symm (B : Bordism s t) : Bordism t s where
