@@ -25,7 +25,9 @@ every point of `B` it has gradient `gradf A` for the Frobenius inner product, th
 in the Frobenius norm. The ball `B` contains every matrix with orthonormal columns. The structure
 can equally be built from `fderiv` (`TauCeti.SmoothOnOpBall.of_fderiv`), and it gives back
 differentiability and the formula for `fderiv` (`TauCeti.SmoothOnOpBall.differentiableAt`,
-`TauCeti.SmoothOnOpBall.fderiv_apply`).
+`TauCeti.SmoothOnOpBall.fderiv_apply`). Its constants are nonnegative
+(`TauCeti.SmoothOnOpBall.norm_bound_nonneg`, and `TauCeti.SmoothOnOpBall.lipschitz_nonneg` when
+there is a row and a column).
 
 For such a cost, a matrix `X` with orthonormal columns and a tangent step `Z` at `X`
 (`Xᵀ Z + Zᵀ X = 0`), with `R` the polar factor of `X + Z`,
@@ -86,9 +88,8 @@ theorem convex_opUnitBall : Convex ℝ (opUnitBall m n) := by
 theorem mem_opUnitBall_of_transpose_mul_self_eq_one {X : Matrix m n ℝ} (hX : Xᵀ * X = 1) :
     X ∈ opUnitBall m n := by
   have hX' : Xᴴ * X = 1 := by rwa [conjTranspose_eq_transpose_of_trivial]
-  refine mem_opUnitBall.2 (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_)
-  rw [LinearMap.coe_toContinuousLinearMap', ← coe_toEuclideanLinearIsometry hX',
-    LinearIsometry.norm_map, one_mul]
+  rw [mem_opUnitBall, ← toEuclideanLinearIsometry_toLinearMap hX']
+  exact (toEuclideanLinearIsometry hX').norm_toContinuousLinearMap_le
 
 /-- A cost `f` on real matrices is smooth on the operator-norm unit ball with constants `L` and
 `G`: at every point `A` of the ball it has gradient `gradf A` for the Frobenius inner product, so
@@ -151,12 +152,37 @@ theorem differentiableAt (hf : SmoothOnOpBall f gradf L G) {A : Matrix m n ℝ}
 theorem fderiv_apply (hf : SmoothOnOpBall f gradf L G) {A : Matrix m n ℝ}
     (hA : A ∈ opUnitBall m n) (Z : Matrix m n ℝ) :
     fderiv ℝ f A Z = ((gradf A)ᵀ * Z).trace := by
-  have h := DFunLike.congr_fun (hf.hasGradientAt A hA).hasFDerivAt.fderiv Z
-  rw [InnerProductSpace.toDual_apply_apply, frobenius_inner_eq_trace_conjTranspose_mul,
-    conjTranspose_eq_transpose_of_trivial] at h
+  have h := (hf.hasGradientAt A hA).fderiv_apply (y := Z)
+  rw [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_eq_transpose_of_trivial] at h
   -- `h` is stated for the Frobenius topology and the goal for the product topology on matrices,
   -- which agree by `rfl` (`Matrix.frobeniusTopologicalSpace_eq`).
   exact h
+
+/-- The gradient bound `G` of a cost smooth on the operator-norm unit ball is nonnegative. -/
+theorem norm_bound_nonneg (hf : SmoothOnOpBall f gradf L G) : 0 ≤ G :=
+  (norm_nonneg _).trans (hf.norm_le 0 zero_mem_opUnitBall)
+
+/-- The Lipschitz constant `L` of a cost smooth on the operator-norm unit ball is nonnegative as
+soon as there is a nonzero matrix `A`. -/
+theorem lipschitz_nonneg_of_ne_zero (hf : SmoothOnOpBall f gradf L G) {A : Matrix m n ℝ}
+    (hA₀ : A ≠ 0) : 0 ≤ L := by
+  -- `A`, scaled to operator norm `1`, is a nonzero matrix in the ball
+  set c := ‖(toEuclideanLin A).toContinuousLinearMap‖
+  have hc : 0 < c := norm_pos_iff.2
+    (LinearMap.toContinuousLinearMap.map_ne_zero_iff.2 (toEuclideanLin.map_ne_zero_iff.2 hA₀))
+  have hB : c⁻¹ • A ∈ opUnitBall m n := by
+    rw [mem_opUnitBall, map_smul, map_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hc.le),
+      inv_mul_cancel₀ hc.ne']
+  have h := (norm_nonneg _).trans (hf.lipschitz _ hB 0 zero_mem_opUnitBall)
+  rw [sub_zero] at h
+  exact nonneg_of_mul_nonneg_left h (norm_pos_iff.2 (smul_ne_zero (inv_ne_zero hc.ne') hA₀))
+
+/-- The Lipschitz constant `L` of a cost smooth on the operator-norm unit ball is nonnegative when
+there is at least one row and one column. -/
+theorem lipschitz_nonneg [Nonempty m] [Nonempty n] (hf : SmoothOnOpBall f gradf L G) : 0 ≤ L :=
+  -- the all-ones matrix is nonzero
+  hf.lipschitz_nonneg_of_ne_zero (A := Matrix.of fun _ _ ↦ 1) fun h ↦
+    one_ne_zero (congrFun (congrFun h (Classical.arbitrary m)) (Classical.arbitrary n))
 
 /-- **The pullback constant of the polar retraction.** If `f` is smooth on the operator-norm
 unit ball with constants `L` and `G`, `X` has orthonormal columns and `Z` is tangent at `X`, then
@@ -171,20 +197,19 @@ theorem apply_polarFactor_add_le_of_tangent (hf : SmoothOnOpBall f gradf L G)
     exact convex_opUnitBall.segment_subset hXB (mem_opUnitBall_of_transpose_mul_self_eq_one
       (X.transpose_polarFactor_add_mul_self_eq_one_of_tangent hX hZ))
   -- the descent lemma on the segment from `X` to `R`
-  have hdesc := le_add_fderiv_add_of_lipschitz (f := f) (L := L)
-    (fun y hy ↦ (hf.hasGradientAt y (hseg hy)).differentiableAt)
+  have hdesc := le_add_apply_add_of_norm_sub_le (f := f) (L := L)
+    (D := fun y ↦ InnerProductSpace.toDual ℝ _ (gradf y))
+    (fun y hy ↦ (hf.hasGradientAt y (hseg hy)).hasFDerivAt.hasFDerivWithinAt)
     (fun y hy ↦ by
-      rw [(hf.hasGradientAt y (hseg hy)).hasFDerivAt.fderiv,
-        (hf.hasGradientAt X hXB).hasFDerivAt.fderiv, ← map_sub, LinearIsometryEquiv.norm_map]
+      rw [← map_sub, LinearIsometryEquiv.norm_map]
       exact hf.lipschitz y (hseg hy) X hXB)
-  rw [add_sub_cancel, (hf.hasGradientAt X hXB).hasFDerivAt.fderiv,
-    InnerProductSpace.toDual_apply_apply] at hdesc
+  rw [add_sub_cancel, InnerProductSpace.toDual_apply_apply] at hdesc
   -- the first-order term: the pairing with `Z`, plus the pairing with the quadratic remainder
   have hsplit : inner ℝ (gradf X) (R - X) =
       ((gradf X)ᵀ * Z).trace + inner ℝ (gradf X) (R - X - Z) := by
     rw [← conjTranspose_eq_transpose_of_trivial, ← frobenius_inner_eq_trace_conjTranspose_mul,
       ← inner_add_right, add_sub_cancel]
-  have hG : 0 ≤ G := (norm_nonneg _).trans (hf.norm_le X hXB)
+  have hG : 0 ≤ G := hf.norm_bound_nonneg
   have hrem : inner ℝ (gradf X) (R - X - Z) ≤ G * (‖Z‖ ^ 2 / 2) :=
     (real_inner_le_norm _ _).trans (mul_le_mul (hf.norm_le X hXB)
       (X.frobenius_norm_polarFactor_add_sub_sub_le_of_tangent hX hZ) (norm_nonneg _) hG)
@@ -200,9 +225,7 @@ theorem apply_polarFactor_add_le_of_tangent (hf : SmoothOnOpBall f gradf L G)
         rintro rfl
         rw [norm_zero, zero_pow two_ne_zero] at hcard
         exact hpos.ne (by exact_mod_cast hcard)
-      have hLX := (norm_nonneg _).trans (hf.lipschitz X hXB 0 zero_mem_opUnitBall)
-      rw [sub_zero] at hLX
-      have hL : 0 ≤ L := nonneg_of_mul_nonneg_left hLX (norm_pos_iff.2 hX₀)
+      have hL : 0 ≤ L := hf.lipschitz_nonneg_of_ne_zero hX₀
       gcongr
       exact X.frobenius_norm_polarFactor_add_sub_le_of_tangent hX hZ
   linarith
