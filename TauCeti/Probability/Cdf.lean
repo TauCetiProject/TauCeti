@@ -356,7 +356,8 @@ theorem cdf_ofReal_smul_add_ofReal_smul {ε : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 
     cdf (ENNReal.ofReal (1 - ε) • F + ENNReal.ofReal ε • H) x =
       (1 - ε) * cdf F x + ε * cdf H x := by
   have := TauCeti.MeasureTheory.isProbabilityMeasure_ofReal_smul_add_ofReal_smul h0 h1 F H
-  simp only [cdf_eq_real, TauCeti.MeasureTheory.measureReal_ofReal_smul_add_ofReal_smul_apply h0 h1]
+  simp only [cdf_eq_real,
+    TauCeti.MeasureTheory.measureReal_ofReal_smul_add_ofReal_smul_apply h0 h1 F H]
 
 /-- Below the level `1` some point has cumulative mass at least the level, because the cumulative
 distribution function tends to `1` at `+∞`. -/

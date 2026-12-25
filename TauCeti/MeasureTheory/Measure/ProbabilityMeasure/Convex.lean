@@ -75,14 +75,15 @@ theorem isProbabilityMeasure_ofReal_smul_add_ofReal_smul {ε : ℝ} (h0 : 0 ≤ 
   isProbabilityMeasure_smul_add_smul
     (by rw [TauCeti.ofReal_sub_add_ofReal h0 h1, ENNReal.ofReal_one]) μ ν
 
-/-- The real mass of a set under the contamination `(1 - ε) μ + ε ν` of a finite measure `μ` by a
-finite measure `ν`, for `0 ≤ ε ≤ 1`, is `(1 - ε) μ(s) + ε ν(s)`. -/
+/-- For `0 ≤ ε ≤ 1` and a set `s` of finite `μ`- and `ν`-measure, the real mass of `s` under the
+contamination `(1 - ε) μ + ε ν` of `μ` by `ν` is `(1 - ε) μ(s) + ε ν(s)`. -/
 theorem measureReal_ofReal_smul_add_ofReal_smul_apply {ε : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1)
-    (μ ν : Measure α) [IsFiniteMeasure μ] [IsFiniteMeasure ν] (s : Set α) :
+    (μ ν : Measure α) (s : Set α) (hμ : μ s ≠ ∞ := by finiteness)
+    (hν : ν s ≠ ∞ := by finiteness) :
     (ENNReal.ofReal (1 - ε) • μ + ENNReal.ofReal ε • ν).real s =
       (1 - ε) * μ.real s + ε * ν.real s := by
-  rw [measureReal_smul_add_smul_apply, ENNReal.toReal_ofReal (sub_nonneg.2 h1),
-    ENNReal.toReal_ofReal h0]
+  rw [measureReal_smul_add_smul_apply (hμ := hμ) (hν := hν),
+    ENNReal.toReal_ofReal (sub_nonneg.2 h1), ENNReal.toReal_ofReal h0]
 
 /-- **Uniform finite mixtures.** In a set `C` of probability measures closed under binary
 mixtures `a • P + (1 - a) • Q`, `0 ≤ a ≤ 1`, the uniform mixture `(#s)⁻¹ • ∑ i ∈ s, Q i` of finitely

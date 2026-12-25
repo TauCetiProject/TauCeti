@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Quantile.Median
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 import TauCeti.Probability.Cdf
+import TauCeti.Probability.Distributions.AtomMixture
 
 /-!
 # The bias of medians and quantiles under contamination
@@ -81,7 +82,7 @@ theorem upperQuantile_contamination_le_upperQuantile (F H : Measure ℝ) [IsProb
   set G := ENNReal.ofReal (1 - ε) • F + ENNReal.ofReal ε • H with hGdef
   rw [le_upperQuantile_iff F (div_pos ht0 hε) ((div_lt_one hε).2 ht), le_div_iff₀ hε]
   have h := measureReal_Iio_upperQuantile_le G ht0
-  rw [hGdef, measureReal_ofReal_smul_add_ofReal_smul_apply h0 (by linarith), ← hGdef] at h
+  rw [hGdef, measureReal_ofReal_smul_add_ofReal_smul_apply h0 (by linarith) F H, ← hGdef] at h
   linarith [mul_nonneg h0 (measureReal_nonneg (μ := H) (s := Iio (G.upperQuantile t)))]
 
 /-- **The lower bound is attained**: for `0 ≤ ε < t`, contaminating `F` with a point mass at `y`,
@@ -92,20 +93,11 @@ theorem quantile_contamination_dirac (F : Measure ℝ) [IsProbabilityMeasure F] 
     (hεt : ε < t) (hy : y ≤ F.quantile ((t - ε) / (1 - ε))) :
     (ENNReal.ofReal (1 - ε) • F + ENNReal.ofReal ε • dirac y).quantile t =
       F.quantile ((t - ε) / (1 - ε)) := by
-  rcases le_or_gt 1 ε with h1 | h1
-  · rw [quantile_of_one_lt _ (h1.trans_lt hεt),
+  rcases lt_or_ge 1 ε with h1 | h1
+  · rw [quantile_of_one_lt _ (h1.trans hεt),
       quantile_of_nonpos F (div_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith))]
-  have hε : 0 < 1 - ε := by linarith
-  refine quantile_eq_of_le_cdf_iff _ _ fun x => ?_
-  rw [cdf_ofReal_smul_add_ofReal_smul h0 h1.le F _, div_le_iff₀ hε]
-  refine ⟨fun h => ?_, fun h => ?_⟩
-  · linarith [mul_le_of_le_one_right h0 (cdf_le_one (dirac y) x)]
-  · have hx : y ≤ x := by
-      rw [← div_le_iff₀ hε] at h
-      exact hy.trans ((quantile_le_iff_of_nonempty F (div_pos (by linarith) hε) ⟨x, h⟩).2 h)
-    have hd : cdf (dirac y) x = 1 := by simp [cdf_eq_real, measureReal_def, hx]
-    rw [hd]
-    linarith
+  · rw [add_comm, ← atomMixture_def F y ⟨ε, h0, h1⟩]
+    exact quantile_atomMixture_of_le_quantile hεt hy
 
 /-- **The upper bound is attained**: for `0 ≤ ε < 1` and `t < 1 - ε`, contaminating `F` with a
 point mass at `y`, not to the left of the upper quantile of `F` at level `t / (1 - ε)`, gives a law
@@ -115,26 +107,9 @@ theorem upperQuantile_contamination_dirac (F : Measure ℝ) [IsProbabilityMeasur
     (h1 : ε < 1) (ht : t < 1 - ε) (hy : F.upperQuantile (t / (1 - ε)) ≤ y) :
     (ENNReal.ofReal (1 - ε) • F + ENNReal.ofReal ε • dirac y).upperQuantile t =
       F.upperQuantile (t / (1 - ε)) := by
-  have hε : 0 < 1 - ε := by linarith
-  rw [upperQuantile_def] at hy
-  rw [upperQuantile_def, upperQuantile_def]
-  set S := {x | t / (1 - ε) < cdf F x} with hS
-  have hne : S.Nonempty := nonempty_setOf_lt_cdf F ((div_lt_one hε).2 ht)
-  have hsub : S ⊆ {x | t < cdf (ENNReal.ofReal (1 - ε) • F + ENNReal.ofReal ε • dirac y) x} := by
-    intro x hx
-    rw [hS, mem_ofPred_eq, div_lt_iff₀ hε] at hx
-    rw [mem_ofPred_eq, cdf_ofReal_smul_add_ofReal_smul h0 h1.le F _]
-    linarith [mul_nonneg h0 (cdf_nonneg (dirac y) x)]
-  by_cases hb : BddBelow S
-  · have hle : ∀ x, t < cdf (ENNReal.ofReal (1 - ε) • F + ENNReal.ofReal ε • dirac y) x →
-        sInf S ≤ x := fun x hx => by
-      rcases le_or_gt y x with hyx | hyx
-      · exact hy.trans hyx
-      · have hd : cdf (dirac y) x = 0 := by simp [cdf_eq_real, measureReal_def, hyx]
-        rw [cdf_ofReal_smul_add_ofReal_smul h0 h1.le F _, hd, mul_zero, add_zero] at hx
-        exact csInf_le hb (by rwa [hS, mem_ofPred_eq, div_lt_iff₀ hε, mul_comm])
-    exact le_antisymm (csInf_le_csInf ⟨_, hle⟩ hne hsub) (le_csInf (hne.mono hsub) hle)
-  · rw [Real.sInf_of_not_bddBelow hb, Real.sInf_of_not_bddBelow fun h => hb (h.mono hsub)]
+  rw [add_comm, ← atomMixture_def F y ⟨ε, h0, h1.le⟩]
+  exact upperQuantile_atomMixture_of_upperQuantile_le
+    (unitInterval.lt_one_iff_ne_one.1 (Subtype.mk_lt_mk.2 h1)) ht hy
 
 /-! ### Medians -/
 
