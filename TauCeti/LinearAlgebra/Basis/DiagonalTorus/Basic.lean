@@ -72,6 +72,8 @@ field distinct weights stay distinct (`TauCeti.weightChar_injective`).
   fields that are `ℚ`-algebras, and `TauCeti.exists_torusCharacter_ne` reads it pointwise.
 * `TauCeti.eq_of_span_eq_top_of_torusCharacter_eq`: dually, weights generating the whole character
   lattice separate the points of the torus, over any coefficient ring.
+* `TauCeti.apply_mem_of_span_eq_top_of_torusCharacter_mem`: if such weights take values in a
+  subgroup of the units at a point of the torus, the coordinates of the point lie in it.
 * `TauCeti.basisDiagonalHom_injective` and `TauCeti.basisWeightTorus_injective`: a diagonal
   automorphism determines its scaling units, so spanning weights make the represented weight torus
   a monomorphism.
@@ -488,6 +490,23 @@ theorem torusCharacterHom_injective {wt : ι → κ → ℤ}
     (hwt : Submodule.span ℤ (Set.range wt) = ⊤) :
     Function.Injective (torusCharacterHom (R := R) wt) := fun _ _ hst =>
   eq_of_span_eq_top_of_torusCharacter_eq hwt fun i => congrFun hst i
+
+/-- **Spanning weights detect membership of the coordinates in a subgroup.** If a family of
+characters generates the whole character lattice `κ → ℤ` and each of them takes a value in the
+subgroup `H` of the units at the point `s`, then every coordinate of `s` lies in `H`. -/
+theorem apply_mem_of_span_eq_top_of_torusCharacter_mem {wt : ι → κ → ℤ}
+    (hwt : Submodule.span ℤ (Set.range wt) = ⊤) {H : Subgroup Rˣ} {s : κ → Rˣ}
+    (h : ∀ i, torusCharacter s (wt i) ∈ H) (c : κ) : s c ∈ H := by
+  classical
+  have key : ∀ μ : κ → ℤ, torusCharacter s μ ∈ H := by
+    intro μ
+    have hμ : μ ∈ Submodule.span ℤ (Set.range wt) := by rw [hwt]; exact Submodule.mem_top
+    induction hμ using Submodule.span_induction with
+    | mem _ hx => obtain ⟨i, rfl⟩ := hx; exact h i
+    | zero => rw [torusCharacter_zero]; exact one_mem H
+    | add x y _ _ hx hy => rw [torusCharacter_add]; exact mul_mem hx hy
+    | smul a x _ hx => rw [torusCharacter_zsmul]; exact zpow_mem hx a
+  simpa only [torusCharacter_single, zpow_one] using key (Pi.single c 1)
 
 end TorusCharacter
 

@@ -17,7 +17,8 @@ standard smooth over `ℤ` of relative dimension the number of roots plus the ra
 weight-block open `Ω` of the group scheme of a Chevalley datum is isomorphic to `U⁻ × T × U` over
 `ℤ` (`TauCeti.DynkinType.ChevalleyDatum.bigCellParametrization_bijective`), the same holds for `Ω`.
 In particular the group scheme is smooth over `ℤ` along the open subscheme `Ω`, which contains the
-identity section; its smoothness away from the translates of `Ω` is not asserted.
+identity section. Smoothness of the group scheme outside `Ω`, including along the translates of
+`Ω`, is not proved here.
 
 ## Main results
 
@@ -65,7 +66,7 @@ instance smoothOfRelativeDimension_blockBigCellι_comp_groupScheme_X_hom :
   apply RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso
   -- The structure map of `Ω` is that of `U⁻ × T × U` followed by the inverse pullback.
   have h := (RingHom.IsStandardSmoothOfRelativeDimension.equiv
-    D.bigCellParametrizationEquiv.symm).comp
+    D.bigCellParametrizationEquiv.symm.toRingEquiv).comp
       ((RingHom.isStandardSmoothOfRelativeDimension_algebraMap (R := ℤ) _).mpr
         (BigCellCoordinateRing.isStandardSmoothOfRelativeDimension t))
   rw [zero_add] at h

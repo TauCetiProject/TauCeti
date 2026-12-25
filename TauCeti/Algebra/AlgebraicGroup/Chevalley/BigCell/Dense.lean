@@ -42,9 +42,9 @@ the generators, so `J ≤ I` by maximality of `I`; the reverse inclusion holds b
 point is a point of `G_D`. Specializing the coordinates shows that every root subgroup and the
 torus kill `J`. For the Hopf conditions, a point `g` of `G_D` over a field whose leading
 weight-block minors are units lies in the big cell over that field
-(`ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp`), so it is a
-specialization of the generic point and kills `J`. This applies to the inverse of the generic
-point, and to the product of two independent generic points, over the fraction fields of the
+(`mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp_of_mem_extendedElementarySubgroup`),
+so it is a specialization of the generic point and kills `J`. This applies to the inverse of the
+generic point, and to the product of two independent generic points, over the fraction fields of the
 coordinate rings where they live: their minors specialize to those of the identity matrix, so they
 are nonzero. The product of two independent generic points tests the comultiplication
 (`TauCeti.HopfIdeal.comul_mem_of_convMul_comp_eq_zero`), because `(O(GLₙ) ⧸ J) ⊗ (O(GLₙ) ⧸ J)`
@@ -539,8 +539,10 @@ private theorem eval_eq_zero_of_field {K : Type} [Field K] [Algebra ℤ K] {g : 
           (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det ≠ 0)
     {x : GeneralLinear.coordinateHopfAlgebra ℤ D.dim} (hx : x ∈ D.genericKer) :
     D.eval g x = 0 := by
-  obtain ⟨y, rfl⟩ := (D.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp K hg).mpr
-    fun b => isUnit_iff_ne_zero.mpr (hminor b)
+  have h :=
+    mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp_of_mem_extendedElementarySubgroup
+      D K hg
+  obtain ⟨y, rfl⟩ := h.mpr fun b => isUnit_iff_ne_zero.mpr (hminor b)
   obtain ⟨a, hf⟩ := D.exists_map_genericBigCellPoint_eq_bigCellMul y
   rw [← hf]
   exact D.eval_map_genericBigCellPoint_eq_zero _ hx
