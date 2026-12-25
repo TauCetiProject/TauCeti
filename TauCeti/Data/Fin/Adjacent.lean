@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Fin.Basic
+public import Mathlib.Order.SuccPred.Fin
 
 /-!
 # Adjacent positions of `Fin n`
@@ -20,6 +20,8 @@ covers `n = 0`.
 
 * `Fin.forall_adjacent_iff`: a statement about all adjacent pairs of positions of `Fin n` is a
   statement about all `i : Fin (n - 1)`.
+* `Fin.forall_not_isMax_iff`: a statement about all `j : Fin (n + 1)` which are not maximal and
+  their successors is a statement about all `j : Fin n`.
 * `Fin.monotone_iff_forall_adjacent`: a tuple is monotone exactly when it weakly increases between
   adjacent positions.
 -/
@@ -39,6 +41,15 @@ theorem forall_adjacent_iff {p : Fin n → Fin n → Prop} :
   obtain ⟨m, hm⟩ := t'
   obtain rfl : m = t + 1 := ht
   exact h ⟨t, by omega⟩
+
+/-- A statement about the positions `j` of `Fin (n + 1)` which are not maximal and their successors
+`Order.succ j` is a statement about all `j : Fin n`, read as the pair `j.castSucc`, `j.succ`. -/
+theorem forall_not_isMax_iff {p : Fin (n + 1) → Fin (n + 1) → Prop} :
+    (∀ ⦃j⦄, ¬IsMax j → p j (Order.succ j)) ↔ ∀ j : Fin n, p j.castSucc j.succ := by
+  refine ⟨fun h j ↦ ?_, fun h j hj ↦ ?_⟩
+  · simpa only [orderSucc_castSucc] using h (not_isMax_of_lt j.castSucc_lt_last)
+  · obtain ⟨j, rfl⟩ := eq_castSucc_of_ne_last (x := j) (by rintro rfl; exact hj isMax_top)
+    simpa only [orderSucc_castSucc] using h j
 
 /-- A tuple `u : Fin n → α` is monotone exactly when it weakly increases between adjacent
 positions. -/

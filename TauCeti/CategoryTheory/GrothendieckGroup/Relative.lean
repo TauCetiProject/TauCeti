@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import TauCeti.CategoryTheory.GrothendieckGroup.Split
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.EssentiallySmall
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Preadditive
 public import TauCeti.CategoryTheory.Preadditive.UnipotentCommutator
 
-import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
+import TauCeti.Algebra.Homology.ShortComplex.Splitting
 
 /-!
 # The relative Grothendieck group of a functor
@@ -48,9 +50,11 @@ its off-diagonal block. That block need not come from a morphism of `C`: the uni
 automorphism it defines becomes a commutator after adding a summand
 (`CategoryTheory.Biprod.unipotentLower_biprod_eq_commutatorElement`), and commutators have trivial
 class because the automorphisms of a fixed `T P` contribute additively
-(`TauCeti.RelativeK0.of_trans_commutatorElement_trans`). This is the additivity that Weibel's
-presentation of `K₀(T)` imposes along short exact sequences of triples, for those sequences which
-split, as all short exact sequences of finitely generated projective modules do.
+(`TauCeti.RelativeK0.of_trans_commutatorElement_trans`). Hence the class map is additive on every
+short complex of triples whose two components split (`TauCeti.RelativeK0.of_eq_add_of_splitting`),
+as all short exact sequences of finitely generated projective modules do. Weibel's presentation of
+`K₀(T)`, which imposes additivity along short exact sequences of triples, is compared with this one
+in `TauCeti/CategoryTheory/GrothendieckGroup/Relative/Conflation.lean`.
 
 ## Main definitions
 
@@ -69,7 +73,9 @@ split, as all short exact sequences of finitely generated projective modules do.
 * `TauCeti.RelativeK0.toSplitK0`: the difference map `K₀(T) → K₀(C)`.
 * `TauCeti.RelativeK0.tripleMap` and `TauCeti.RelativeK0.map`: the functor of triples and the
   homomorphism `K₀(T) → K₀(T')` induced by functors `F : C ⥤ C'`, `G : D ⥤ D'` and a natural
-  isomorphism `T ⋙ G ≅ F ⋙ T'`.
+  isomorphism `T ⋙ G ≅ F ⋙ T'`. The isomorphisms `TauCeti.RelativeK0.tripleMapId`,
+  `TauCeti.RelativeK0.tripleMapComp` and `TauCeti.RelativeK0.tripleMapCongr` give the functoriality
+  of `tripleMap` in the square.
 * `TauCeti.RelativeK0.toSplitK0EquivOfIsZero`: when every object of `D` is zero, the difference
   map is an isomorphism `K₀(T) ≃+ K₀(C)`, with inverse `[P] ↦ [(P, 0, 0)]`.
 
@@ -89,7 +95,9 @@ split, as all short exact sequences of finitely generated projective modules do.
   trivial class.
 * `TauCeti.RelativeK0.of_eq_add_of_inl_comp_eq_of_comp_snd_eq`: the relation for triangular
   isomorphisms, with the unipotent case
-  `TauCeti.RelativeK0.of_eq_zero_of_inl_comp_eq_of_comp_snd_eq`.
+  `TauCeti.RelativeK0.of_eq_zero_of_inl_comp_eq_of_comp_snd_eq`, and
+  `TauCeti.RelativeK0.of_eq_add_of_splitting` its form for short complexes of triples with split
+  components.
 * `TauCeti.RelativeK0.lift`: the universal property.
 * `TauCeti.RelativeK0.splitK0Map_comp_toSplitK0_eq_zero`: the composite `K₀(T) → K₀(C) → K₀(D)`
   vanishes.
@@ -150,6 +158,11 @@ lemma tripleBiprod_fst (x y : T ⊡ T) : (tripleBiprod T x y).fst = (x.fst ⊞ y
 
 @[simp]
 lemma tripleBiprod_snd (x y : T ⊡ T) : (tripleBiprod T x y).snd = (x.snd ⊞ y.snd) := (rfl)
+
+/-- The direct sum of two triples is the point of their componentwise binary bicone, whose
+inclusions and projections are therefore morphisms of triples into and out of it. -/
+lemma tripleBiprod_eq_binaryBicone_pt [PreservesBinaryBiproducts T] (x y : T ⊡ T) :
+    tripleBiprod T x y = (binaryBicone x y).pt := (rfl)
 
 /-- The first component of the isomorphism of a direct sum of triples. -/
 @[reassoc (attr := simp)]
@@ -483,6 +496,17 @@ lemma transRelation_def {P Q S : C} (α : T.obj P ≅ T.obj Q) (β : T.obj Q ≅
     transRelation T α β = freeOf (⟨P, S, α ≪≫ β⟩ : T ⊡ T) - freeOf (⟨P, Q, α⟩ : T ⊡ T) -
       freeOf (⟨Q, S, β⟩ : T ⊡ T) := (rfl)
 
+omit [HasZeroMorphisms C] [HasBinaryBiproducts C] [HasZeroMorphisms D] [T.PreservesZeroMorphisms]
+  [PreservesBiproductsOfShape WalkingPair T] in
+/-- A homomorphism annihilates a composition relation exactly when it is additive on that
+composite. -/
+lemma map_transRelation_eq_zero_iff {G : Type*} [AddCommGroup G]
+    (f : FreeAddCommGroup (ObjectCode (T ⊡ T)) →+ G) {P Q S : C} (α : T.obj P ≅ T.obj Q)
+    (β : T.obj Q ≅ T.obj S) :
+    f (transRelation T α β) = 0 ↔ f (freeOf (⟨P, S, α ≪≫ β⟩ : T ⊡ T)) =
+      f (freeOf (⟨P, Q, α⟩ : T ⊡ T)) + f (freeOf (⟨Q, S, β⟩ : T ⊡ T)) := by
+  rw [transRelation_def, sub_sub, map_sub, map_add, sub_eq_zero]
+
 /-- The family of direct-sum and composition relations presenting the relative group. -/
 def relations : Set (FreeAddCommGroup (ObjectCode (T ⊡ T))) :=
   {r | (∃ x y : T ⊡ T, r = biprodRelation T x y) ∨
@@ -538,11 +562,9 @@ theorem of_tripleBiprod (x y : T ⊡ T) :
 /-- The composition relation: `(P, β ∘ α, S) = (P, α, Q) + (Q, β, S)`. -/
 theorem of_trans {P Q S : C} (α : T.obj P ≅ T.obj Q) (β : T.obj Q ≅ T.obj S) :
     (of ⟨P, S, α ≪≫ β⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ + of ⟨Q, S, β⟩ := by
-  have h : (PresentedK0.mk (transRelation T α β) : PresentedK0 (relations T)) = 0 :=
-    PresentedK0.mk_eq_zero_of_mem (transRelation_mem_relations T α β)
-  rw [transRelation_def, map_sub, map_sub, PresentedK0.mk_freeOf, PresentedK0.mk_freeOf,
-    PresentedK0.mk_freeOf, sub_sub, sub_eq_zero] at h
-  exact h
+  have h := (map_transRelation_eq_zero_iff T (PresentedK0.mk (rels := relations T)) α β).1
+    (PresentedK0.mk_eq_zero_of_mem (transRelation_mem_relations T α β))
+  rwa [PresentedK0.mk_freeOf, PresentedK0.mk_freeOf, PresentedK0.mk_freeOf] at h
 
 /-- The class of an identity triple `(P, id, P)` vanishes. -/
 @[simp]
@@ -661,8 +683,8 @@ private noncomputable def AdditiveInvariant.toPresented (a : AdditiveInvariant T
     · rw [biprodRelation_def, map_sub, map_sub, freeLift_freeOf a.map_iso,
         freeLift_freeOf a.map_iso, freeLift_freeOf a.map_iso, a.map_tripleBiprod]
       abel
-    · rw [transRelation_def, map_sub, map_sub, freeLift_freeOf a.map_iso,
-        freeLift_freeOf a.map_iso, freeLift_freeOf a.map_iso, a.map_trans, sub_sub, sub_self]
+    · rw [map_transRelation_eq_zero_iff, freeLift_freeOf a.map_iso, freeLift_freeOf a.map_iso,
+        freeLift_freeOf a.map_iso, a.map_trans]
 
 /-- The universal property of the relative group: additive invariants with values in `G`
 correspond bijectively to additive homomorphisms `RelativeK0 T →+ G`. -/
@@ -918,6 +940,45 @@ end RelativeK0
 
 end Triangular
 
+section Splitting
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C]
+  {D : Type u'} [Category.{v'} D] [Preadditive D] [HasBinaryBiproducts D]
+  {T : C ⥤ D} [T.PreservesZeroMorphisms] [PreservesBiproductsOfShape WalkingPair T]
+  [EssentiallySmall.{w} C] [LocallySmall.{w} D]
+
+namespace RelativeK0
+
+/-- **Additivity of the relative group on split short exact sequences of triples**: if a short
+complex of triples has split components, the class of its middle term is the sum of the classes of
+its outer terms. The two splittings need not be compatible with the isomorphisms of the triples. -/
+theorem of_eq_add_of_splitting {S : ShortComplex (T ⊡ T)}
+    (s₁ : (S.map (π₁ T T)).Splitting) (s₂ : (S.map (π₂ T T)).Splitting) :
+    (of S.X₂ : RelativeK0 T) = of S.X₁ + of S.X₃ := by
+  let i₁ : S.X₂.fst ≅ S.X₁.fst ⊞ S.X₃.fst := s₁.isoBinaryBiproduct
+  let i₂ : S.X₂.snd ≅ S.X₁.snd ⊞ S.X₃.snd := s₂.isoBinaryBiproduct
+  -- Transport the isomorphism of the middle triple to the biproducts, where it is triangular.
+  let γ := (T.mapIso i₁).symm ≪≫ S.X₂.iso ≪≫ T.mapIso i₂
+  have e : S.X₂ ≅ ⟨S.X₁.fst ⊞ S.X₃.fst, S.X₁.snd ⊞ S.X₃.snd, γ⟩ := mkIso i₁ i₂ (by simp [γ])
+  have hg {S : ShortComplex C} (s : S.Splitting) :
+      s.isoBinaryBiproduct.hom ≫ biprod.snd = S.g := by simp
+  -- The maps of `S.map (π₁ T T)` and `S.map (π₂ T T)` are the components of those of `S`.
+  have h₁ : biprod.inl ≫ i₁.inv = S.f.fst :=
+    i₁.comp_inv_eq.2 s₁.f_isoBinaryBiproduct_hom.symm
+  have h₂ : S.f.snd ≫ i₂.hom = biprod.inl := s₂.f_isoBinaryBiproduct_hom
+  have h₃ : i₂.hom ≫ biprod.snd = S.g.snd := hg s₂
+  have h₄ : i₁.inv ≫ S.g.fst = biprod.snd := i₁.inv_comp_eq.2 (hg s₁).symm
+  rw [of_congr e]
+  refine of_eq_add_of_inl_comp_eq_of_comp_snd_eq (α₁ := S.X₁.iso) (α₂ := S.X₃.iso) ?_ ?_
+  · simp only [γ, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, Functor.mapIso_hom,
+      ← T.map_comp_assoc, h₁, S.f.w_assoc, ← T.map_comp, h₂]
+  · simp only [γ, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, Functor.mapIso_hom,
+      Category.assoc, ← T.map_comp, h₃, ← S.g.w, ← T.map_comp_assoc, h₄]
+
+end RelativeK0
+
+end Splitting
+
 section TripleMap
 
 variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
@@ -943,6 +1004,125 @@ def tripleMap : T ⊡ T ⥤ T' ⊡ T' where
         dsimp at h₁ h₂ ⊢
         rw [reassoc_of% h₁, ← G.map_comp_assoc, f.w, G.map_comp_assoc, h₂]
         simp only [Category.assoc] }
+
+/-- The functor of triples induced by a commuting square carries a composite triple
+`(P, β ∘ α, S)` to the composite of the images of `(P, α, Q)` and `(Q, β, S)`. -/
+lemma tripleMap_obj_trans {P Q S : C} (α : T.obj P ≅ T.obj Q) (β : T.obj Q ≅ T.obj S) :
+    (tripleMap F G e).obj ⟨P, S, α ≪≫ β⟩ = ⟨F.obj P, F.obj S,
+      ((tripleMap F G e).obj ⟨P, Q, α⟩).iso ≪≫ ((tripleMap F G e).obj ⟨Q, S, β⟩).iso⟩ := by
+  refine congrArg (CategoricalPullback.mk (F := T') (G := T') (F.obj P) (F.obj S)) ?_
+  ext
+  dsimp only [tripleMap]
+  simp
+
+instance [HasZeroMorphisms C] [HasZeroMorphisms D] [T.PreservesZeroMorphisms]
+    [HasZeroMorphisms C'] [HasZeroMorphisms D'] [T'.PreservesZeroMorphisms]
+    [F.PreservesZeroMorphisms] : (tripleMap F G e).PreservesZeroMorphisms where
+  -- The components of `(tripleMap F G e).map 0` are `F.map 0`, by `tripleMap_map_fst` and
+  -- `tripleMap_map_snd`.
+  map_zero _ _ := CategoricalPullback.hom_ext (F.map_zero _ _) (F.map_zero _ _)
+
+variable (T) in
+/-- The identity square, with the unitors `T ⋙ 𝟭 D ≅ T ≅ 𝟭 C ⋙ T`, induces the identity functor
+on triples. -/
+def tripleMapId : tripleMap (𝟭 C) (𝟭 D) (T.rightUnitor ≪≫ T.leftUnitor.symm) ≅ 𝟭 (T ⊡ T) :=
+  -- The projections of `tripleMap F G e` are `π₁ T T ⋙ F` and `π₂ T T ⋙ F` by definition.
+  mkNatIso (π₁ T T).rightUnitor (π₂ T T).rightUnitor (by
+    ext
+    dsimp [tripleMap]
+    dsimp only [π₁, π₂, Functor.whiskerRight, Functor.rightUnitor]
+    simp)
+
+@[simp]
+lemma tripleMapId_hom_app_fst (x : T ⊡ T) :
+    ((tripleMapId T).hom.app x).fst = 𝟙 x.fst := (rfl)
+
+@[simp]
+lemma tripleMapId_hom_app_snd (x : T ⊡ T) :
+    ((tripleMapId T).hom.app x).snd = 𝟙 x.snd := (rfl)
+
+@[simp]
+lemma tripleMapId_inv_app_fst (x : T ⊡ T) :
+    ((tripleMapId T).inv.app x).fst = 𝟙 x.fst := (rfl)
+
+@[simp]
+lemma tripleMapId_inv_app_snd (x : T ⊡ T) :
+    ((tripleMapId T).inv.app x).snd = 𝟙 x.snd := (rfl)
+
+section Comp
+
+variable {C'' : Type u₅} [Category.{v₅} C''] {D'' : Type u₆} [Category.{v₆} D'']
+  {T'' : C'' ⥤ D''} (F' : C' ⥤ C'') (G' : D' ⥤ D'') (e' : T' ⋙ G' ≅ F' ⋙ T'')
+
+/-- The functor of triples induced by the vertically pasted square of `(F, G, e)` and
+`(F', G', e')`, whose isomorphism is that of Mathlib's `CategoryTheory.CatCommSq.vComp`, is the
+composite of the two functors of triples. -/
+def tripleMapComp :
+    tripleMap (F ⋙ F') (G ⋙ G') ((Functor.associator _ _ _).symm ≪≫
+      Functor.isoWhiskerRight e G' ≪≫ Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft F e' ≪≫
+        (Functor.associator _ _ _).symm) ≅ tripleMap F G e ⋙ tripleMap F' G' e' :=
+  -- The projections of `tripleMap F G e` are `π₁ T T ⋙ F` and `π₂ T T ⋙ F` by definition.
+  mkNatIso ((π₁ T T).associator F F').symm ((π₂ T T).associator F F').symm (by
+    ext
+    dsimp [tripleMap]
+    dsimp only [π₁, π₂, Functor.whiskerRight, Functor.associator]
+    simp)
+
+@[simp]
+lemma tripleMapComp_hom_app_fst (x : T ⊡ T) :
+    ((tripleMapComp F G e F' G' e').hom.app x).fst = 𝟙 (F'.obj (F.obj x.fst)) := (rfl)
+
+@[simp]
+lemma tripleMapComp_hom_app_snd (x : T ⊡ T) :
+    ((tripleMapComp F G e F' G' e').hom.app x).snd = 𝟙 (F'.obj (F.obj x.snd)) := (rfl)
+
+@[simp]
+lemma tripleMapComp_inv_app_fst (x : T ⊡ T) :
+    ((tripleMapComp F G e F' G' e').inv.app x).fst = 𝟙 (F'.obj (F.obj x.fst)) := (rfl)
+
+@[simp]
+lemma tripleMapComp_inv_app_snd (x : T ⊡ T) :
+    ((tripleMapComp F G e F' G' e').inv.app x).snd = 𝟙 (F'.obj (F.obj x.snd)) := (rfl)
+
+end Comp
+
+section Congr
+
+variable {F G e} {F' : C ⥤ C'} {G' : D ⥤ D'} {e' : T ⋙ G' ≅ F' ⋙ T'} (φ : F ≅ F')
+  (ψ : G ≅ G') (h : ∀ X, e.hom.app X ≫ T'.map (φ.hom.app X) = ψ.hom.app (T.obj X) ≫ e'.hom.app X)
+
+/-- Isomorphic squares induce isomorphic functors on triples: natural isomorphisms `φ : F ≅ F'`
+and `ψ : G ≅ G'` which carry `e : T ⋙ G ≅ F ⋙ T'` to `e' : T ⋙ G' ≅ F' ⋙ T'` give an isomorphism
+whose component at `(P, α, Q)` is `(φ_P, φ_Q)`. -/
+def tripleMapCongr : tripleMap F G e ≅ tripleMap F' G' e' :=
+  -- The projections of `tripleMap F G e` are `π₁ T T ⋙ F` and `π₂ T T ⋙ F` by definition.
+  mkNatIso (Functor.isoWhiskerLeft (π₁ T T) φ) (Functor.isoWhiskerLeft (π₂ T T) φ) (by
+    ext x
+    have hP : T'.map (φ.hom.app x.fst) ≫ e'.inv.app x.fst =
+        e.inv.app x.fst ≫ ψ.hom.app (T.obj x.fst) := by
+      rw [← cancel_epi (e.hom.app x.fst), reassoc_of% h x.fst]
+      simp
+    dsimp [tripleMap]
+    dsimp only [π₁, π₂, Functor.whiskerRight, Functor.whiskerLeft]
+    simp [reassoc_of% hP, h x.snd])
+
+@[simp]
+lemma tripleMapCongr_hom_app_fst (x : T ⊡ T) :
+    ((tripleMapCongr φ ψ h).hom.app x).fst = φ.hom.app x.fst := (rfl)
+
+@[simp]
+lemma tripleMapCongr_hom_app_snd (x : T ⊡ T) :
+    ((tripleMapCongr φ ψ h).hom.app x).snd = φ.hom.app x.snd := (rfl)
+
+@[simp]
+lemma tripleMapCongr_inv_app_fst (x : T ⊡ T) :
+    ((tripleMapCongr φ ψ h).inv.app x).fst = φ.inv.app x.fst := (rfl)
+
+@[simp]
+lemma tripleMapCongr_inv_app_snd (x : T ⊡ T) :
+    ((tripleMapCongr φ ψ h).inv.app x).snd = φ.inv.app x.snd := (rfl)
+
+end Congr
 
 end RelativeK0
 
@@ -993,13 +1173,8 @@ private lemma freeMap_relations_mem_closure :
   · rw [biprodRelation_def, map_sub, map_sub, freeMap_freeOf, freeMap_freeOf, freeMap_freeOf,
       freeOf_congr (tripleMapTripleBiprodIso F G e x y)]
     exact AddSubgroup.subset_closure (biprodRelation_mem_relations _ _ _)
-  · have h : (tripleMap F G e).obj ⟨P, S, α ≪≫ β⟩ = ⟨F.obj P, F.obj S,
-        ((tripleMap F G e).obj ⟨P, Q, α⟩).iso ≪≫ ((tripleMap F G e).obj ⟨Q, S, β⟩).iso⟩ := by
-      refine congrArg (CategoricalPullback.mk (F := T') (G := T') (F.obj P) (F.obj S)) ?_
-      ext
-      dsimp only [tripleMap]
-      simp
-    rw [transRelation_def, map_sub, map_sub, freeMap_freeOf, freeMap_freeOf, freeMap_freeOf, h]
+  · rw [transRelation_def, map_sub, map_sub, freeMap_freeOf, freeMap_freeOf, freeMap_freeOf,
+      tripleMap_obj_trans]
     exact AddSubgroup.subset_closure (transRelation_mem_relations _ _ _)
 
 /-- The homomorphism `K₀(T) → K₀(T')` induced by functors `F : C ⥤ C'` and `G : D ⥤ D'` and a
@@ -1036,9 +1211,7 @@ lemma toSplitK0_map (z : RelativeK0 T) :
 @[simp]
 theorem map_id : map (𝟭 C) (𝟭 D) (T.rightUnitor ≪≫ T.leftUnitor.symm) =
     AddMonoidHom.id (RelativeK0 T) :=
-  hom_ext fun x ↦ by
-    rw [map_of, AddMonoidHom.id_apply]
-    exact of_congr (mkIso (Iso.refl _) (Iso.refl _) (by dsimp only [tripleMap]; simp))
+  hom_ext fun x ↦ (map_of _ _ _ x).trans (of_congr ((tripleMapId T).app x))
 
 /-- **Isomorphic squares induce the same map.** If natural isomorphisms `φ : F ≅ F'` and
 `ψ : G ≅ G'` carry `e : T ⋙ G ≅ F ⋙ T'` to `e' : T ⋙ G' ≅ F' ⋙ T'`, that is,
@@ -1048,15 +1221,9 @@ theorem map_congr {F' : C ⥤ C'} {G' : D ⥤ D'} (e' : T ⋙ G' ≅ F' ⋙ T')
     (ψ : G ≅ G')
     (h : ∀ X, e.hom.app X ≫ T'.map (φ.hom.app X) = ψ.hom.app (T.obj X) ≫ e'.hom.app X) :
     map F G e = map F' G' e' :=
-  hom_ext fun ⟨P, Q, α⟩ ↦ by
-    rw [map_of_mk, map_of_mk]
-    -- The components of `φ` at the two ends form an isomorphism of the image triples.
-    refine of_congr (mkIso (φ.app P) (φ.app Q) ?_)
-    have hP : T'.map (φ.hom.app P) ≫ e'.inv.app P = e.inv.app P ≫ ψ.hom.app (T.obj P) := by
-      rw [← cancel_epi (e.hom.app P), reassoc_of% h P]
-      simp
-    simp only [Iso.trans_hom, Iso.symm_hom, Iso.app_hom, Iso.app_inv, Functor.mapIso_hom,
-      Category.assoc, reassoc_of% hP, h Q, ψ.hom.naturality_assoc]
+  hom_ext fun x ↦ by
+    rw [map_of, map_of]
+    exact of_congr ((tripleMapCongr φ ψ h).app x)
 
 end RelativeK0
 
@@ -1091,7 +1258,7 @@ theorem map_comp :
       (map F' G' e').comp (map F G e) :=
   hom_ext fun x ↦ by
     rw [AddMonoidHom.comp_apply, map_of, map_of, map_of]
-    exact of_congr (mkIso (Iso.refl _) (Iso.refl _) (by dsimp only [tripleMap]; simp))
+    exact of_congr ((tripleMapComp F G e F' G' e').app x)
 
 end RelativeK0
 

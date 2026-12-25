@@ -54,6 +54,8 @@ of sections.
   the pure tensor under the sheafification unit.
 * `AlgebraicGeometry.Scheme.Modules.tensorStalkEquiv_germ_tmulRight`: the germ of `s ⊗ t`
   corresponds to `s_x ⊗ t_x`.
+* `AlgebraicGeometry.Scheme.Modules.stalk_tensor_induction`: the germs of pure tensors of sections
+  over a basis of opens generate the stalks of `M ⊗ N`.
 * `AlgebraicGeometry.Scheme.Modules.bijective_tmulRight` and
   `AlgebraicGeometry.Scheme.Modules.bijective_tmulRight_tensorPowSection`: `t ↦ t ⊗ eⁿ` is bijective
   when `e` is a basis of `L` over `U`.
@@ -153,6 +155,34 @@ theorem tensorStalkEquiv_germ_tmulRight {N : X.Modules} {U : X.Opens}
   rw [tmulRight_apply]
   exact TauCeti.SheafOfModules.tensorStalkEquivMonoidal_germ X.sheaf F N x U hx s t
 
+/-- **Induction on the stalk of a tensor product.** The stalk of `M ⊗ N` at `x` is generated under
+addition by the germs of the pure tensors `m ⊗ n` of sections over the members of a basis of opens
+that contain `x` and lie in a given neighbourhood `V` of `x`. -/
+@[elab_as_elim]
+theorem stalk_tensor_induction {M N : X.Modules} {ι : Type*} {B : ι → X.Opens}
+    (hB : Opens.IsBasis (Set.range B)) {x : X} {V : X.Opens} (hxV : x ∈ V)
+    {motive : (M ⊗ N).presheaf.stalk x → Prop}
+    (tmul : ∀ (i : ι) (hx : x ∈ B i), B i ≤ V → ∀ (m : Γ(M, B i)) (n : Γ(N, B i)),
+      motive ((M ⊗ N).presheaf.germ (B i) x hx (tmulRight M n m)))
+    (add : ∀ a b, motive a → motive b → motive (a + b))
+    (z : (M ⊗ N).presheaf.stalk x) : motive z := by
+  let e := TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf M N x
+  obtain ⟨w, rfl⟩ := e.symm.surjective z
+  induction w using TensorProduct.inductionOn with
+  | tmul a b =>
+    obtain ⟨U₁, hx₁, m, rfl⟩ := M.presheaf.exists_germ_eq a
+    obtain ⟨U₂, hx₂, n, rfl⟩ := N.presheaf.exists_germ_eq b
+    obtain ⟨_, ⟨i, rfl⟩, hx, hle⟩ := Opens.isBasis_iff_nbhd.mp hB
+      (show x ∈ V ⊓ (U₁ ⊓ U₂) from ⟨hxV, hx₁, hx₂⟩)
+    obtain ⟨hV, h₁, h₂⟩ : B i ≤ V ∧ B i ≤ U₁ ∧ B i ≤ U₂ := by simpa only [le_inf_iff] using hle
+    have h := tmul i hx hV (M.presheaf.map (homOfLE h₁).op m) (N.presheaf.map (homOfLE h₂).op n)
+    rw [← TopCat.Presheaf.germ_res_apply M.presheaf (homOfLE h₁) x hx m,
+      ← TopCat.Presheaf.germ_res_apply N.presheaf (homOfLE h₂) x hx n]
+    rw [tmulRight_apply] at h
+    exact (congrArg motive (TauCeti.SheafOfModules.tensorStalkEquivMonoidal_symm_tmul_germ
+      X.sheaf M N x (B i) hx _ _)).mpr h
+  | add a b ha hb => rw [map_add]; exact add _ _ ha hb
+
 /-- Tensoring with `e` is linear in `e`. -/
 @[simp]
 theorem tmulRight_smul {U : X.Opens} (r : Γ(X, U)) (e : Γ(L, U)) (t : Γ(F, U)) :
@@ -203,6 +233,15 @@ theorem whiskerRight_app_tmulRight {F' : X.Modules} (g : F ⟶ F') {U : X.Opens}
   -- As in `whiskerLeft_app_tmulRight`, `h` is the claim with `tmulRight` unfolded.
   exact h.symm
 
+/-- Morphisms `a : F ⟶ F'` and `b : L ⟶ L'` act on `t ⊗ e` factorwise:
+`(a ⊗ₘ b) (t ⊗ e) = a t ⊗ b e`. -/
+@[simp]
+theorem tensorHom_app_tmulRight {F' L' : X.Modules} (a : F ⟶ F') (b : L ⟶ L') {U : X.Opens}
+    (e : Γ(L, U)) (t : Γ(F, U)) :
+    (a ⊗ₘ b).app U (tmulRight F e t) = tmulRight F' (b.app U e) (a.app U t) := by
+  rw [MonoidalCategory.tensorHom_def, Hom.comp_app, ConcreteCategory.comp_apply,
+    whiskerRight_app_tmulRight, whiskerLeft_app_tmulRight]
+
 /-- The right unitor `F ⊗ 𝒪_X ≅ F` sends `t ⊗ r` to `r • t`. -/
 theorem rightUnitor_hom_app_tmulRight {U : X.Opens} (r : Γ(X, U)) (t : Γ(F, U)) :
     (ρ_ F).hom.app U (tmulRight F (L := 𝟙_ X.Modules) r t) = r • t := by
@@ -246,6 +285,14 @@ theorem associator_hom_app_tmulRight {G : X.Modules} {U : X.Opens} (e' : Γ(G, U
   -- The associator and whiskerings of `ModuleCat` act on pure tensors as expected, and the
   -- sections functor applies `Hom.app`, so `h` is the claim with `tmulRight` unfolded.
   exact h
+
+/-- The inverse associator `F ⊗ (L ⊗ G) ≅ (F ⊗ L) ⊗ G` sends `t ⊗ (e ⊗ e')` to `(t ⊗ e) ⊗ e'`. -/
+@[simp]
+theorem associator_inv_app_tmulRight {G : X.Modules} {U : X.Opens} (e' : Γ(G, U))
+    (e : Γ(L, U)) (t : Γ(F, U)) :
+    (α_ F L G).inv.app U (tmulRight F (tmulRight L e' e) t) =
+      tmulRight (F ⊗ L) e' (tmulRight F e t) := by
+  rw [← associator_hom_app_tmulRight, Iso.modules_hom_inv_id_app_apply]
 
 /-- Restriction to an open subscheme commutes with tensoring sections: the tensor map
 `F|_Y ⊗ L|_Y ⟶ (F ⊗ L)|_Y` of the restriction along an open immersion `j : Y ⟶ X` sends `t ⊗ e`

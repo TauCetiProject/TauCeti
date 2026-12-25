@@ -23,7 +23,8 @@ handlebodies. So
 
 (`TauCeti.HeegaardSplitting.firstHomologyEquiv`). This is the homological form of the
 presentation of `M` by a Heegaard diagram: `K₁` and `K₂` are spanned by the classes of the `α`
-and of the `β` curves (an identification made here in genus one), and it computes `H₁(M)` as
+and of the `β` curves (an identification made here for solid tori, and in every genus in
+`TauCeti.LowDimTopology.Heegaard.AttachingCurve`), and it computes `H₁(M)` as
 `H₁(Σ) ⧸ ⟨[α_i], [β_j]⟩`.
 
 The statement is the abelianization of the presentation of `π₁(M, x)` as the quotient of

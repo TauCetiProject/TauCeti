@@ -7,33 +7,46 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Basic
+import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
 # Monodromy filtrations from a grading
 
-Let `N` be an endomorphism of a finite-dimensional vector space `V`, and let
-`V = ⨁ₖ Vₖ` be an internal direct sum indexed by `ℤ` such that `N` lowers the grading by two,
-`N (Vₖ) ⊆ Vₖ₋₂`. If, for every `j ≥ 0`, the power `N ^ j` maps `V_{c + j}` isomorphically onto
-`V_{c - j}`, then the filtration by degrees `≤ a`,
+Let `N` be an endomorphism of a finitely generated module `V`, for instance a finite-dimensional
+vector space, and let `V = ⨁ₖ Vₖ` be an internal direct sum indexed by `ℤ` such that `N` lowers the
+grading by two, `N (Vₖ) ⊆ Vₖ₋₂`. If, for every `j ≥ 0`, the power `N ^ j` maps `V_{c + j}`
+isomorphically onto `V_{c - j}`, then the filtration by degrees `≤ a`,
 
 `F a = ⨆_{k ≤ a} Vₖ`,
 
-is the monodromy filtration of `N` centred at `c`. Hence the monodromy filtration of `N`,
-centred at `0`, is `a ↦ ⨆_{k ≤ c + a} Vₖ`.
+is the monodromy filtration of `N` centred at `c`.
 
 This is how the monodromy filtration is computed in practice: for a Weil–Deligne representation
-`(r, N)` with a geometric Frobenius `Φ`, the relation `Φ N Φ⁻¹ = q⁻¹ N` makes `N` lower the
-weights of the eigenvalues of `Φ` by `2`. When `N ^ j` identifies the parts of weight `c + j` and
-`c - j`, the weight decomposition of `Φ` is such a grading, and `Φ` is pure of weight `c` on the
-graded pieces of the monodromy filtration of `N`; when this holds at every geometric Frobenius
-lift, `(r, N)` is pure of weight `c` (Deligne, *La conjecture de Weil. II*, §1.6).
+`(r, N)` with a geometric Frobenius `Φ`, the relation `Φ N Φ⁻¹ = q⁻¹ N` makes `N` lower the weights
+of the eigenvalues of `Φ` by `2`. When the weight parts of `Φ` span `V` and `N ^ j` identifies the
+parts of weight `c + j` and `c - j`, the weight decomposition of `Φ` is such a grading, and `Φ` is
+pure of weight `c` on the graded pieces of the monodromy filtration of `N`; when this holds at every
+geometric Frobenius lift, `(r, N)` is pure of weight `c` (Deligne, *La conjecture de Weil. II*,
+§1.6).
+
+## Main definitions
+
+* `Module.End.IsMonodromyGrading N c G`: the family `G` is a grading of `V` lowered by two by `N`,
+  such that `N ^ j` maps `G (c + j)` isomorphically onto `G (c - j)` for every `j ≥ 0`.
 
 ## Main results
 
-* `Module.End.isMonodromyFiltration_biSup_le`: the filtration of a grading by degrees `≤ a` is a
-  monodromy filtration centred at `c`.
-* `Module.End.monodromyFiltration_eq_biSup_le`: the monodromy filtration in degree `a` is the sum
-  of the graded pieces of degree at most `c + a`.
+* `Module.End.IsMonodromyGrading.finite_ne_bot`: a monodromy grading of a finitely generated module
+  has only finitely many nonzero pieces.
+* `Module.End.IsMonodromyGrading.isMonodromyFiltration`: the filtration of a monodromy grading by
+  degrees `≤ a` is a monodromy filtration centred at `c`.
+* `Module.End.IsMonodromyGrading.monodromyFiltration_eq_biSup_le`: the kernel-image filtration in
+  degree `a` is the sum of the pieces of degree at most `c + a`.
+* `Module.End.IsMonodromyGrading.eq_bot_iff_of_add_eq` and
+  `Module.End.IsMonodromyGrading.eq_bot_of_le`: the degrees of the nonzero pieces are symmetric
+  about the centre and form unbroken strings with step two.
+* `Module.End.IsMonodromyGrading.eq_of_isMonodromyGrading`: a grading of a nonzero space has at most
+  one centre, even for two different endomorphisms.
 
 ## References
 
@@ -46,28 +59,42 @@ open Submodule
 
 namespace Module.End
 
-variable {K V : Type*} [AddCommGroup V] {c : ℤ}
+variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V] {N : Module.End R V} {c : ℤ}
+  {G : ℤ → Submodule R V}
 
-section DivisionRing
+/-- A **monodromy grading** of an endomorphism `N`, centred at `c`: an internal direct sum
+decomposition `V = ⨁ₖ G k` indexed by `ℤ` which `N` lowers by two, `N (G k) ⊆ G (k - 2)`, such that
+for every `j ≥ 0` the power `N ^ j` maps `G (c + j)` isomorphically onto `G (c - j)`. For a pure
+Weil–Deligne representation of weight `c`, the weight decomposition of a geometric Frobenius is such
+a grading. -/
+structure IsMonodromyGrading (N : Module.End R V) (c : ℤ) (G : ℤ → Submodule R V) : Prop where
+  /-- The pieces decompose the space. -/
+  isInternal : DirectSum.IsInternal G
+  /-- The endomorphism lowers the degree by two. -/
+  map_le : ∀ k, (G k).map N ≤ G (k - 2)
+  /-- The power `N ^ j` maps `G (c + j)` onto `G (c - j)`. -/
+  le_map_pow : ∀ j : ℕ, G (c - j) ≤ (G (c + j)).map (N ^ j)
+  /-- The power `N ^ j` is injective on `G (c + j)`. -/
+  disjoint_ker_pow : ∀ j : ℕ, Disjoint (G (c + j)) (LinearMap.ker (N ^ j))
 
-variable [DivisionRing K] [Module K V] {N : Module.End K V} {G : ℤ → Submodule K V}
+/-- A monodromy grading of a finitely generated module has only finitely many nonzero pieces. -/
+theorem IsMonodromyGrading.finite_ne_bot [Module.Finite R V] (h : N.IsMonodromyGrading c G) :
+    {k | G k ≠ ⊥}.Finite :=
+  h.isInternal.submodule_iSupIndep.finite_ne_bot_of_fg
+    (h.isInternal.submodule_iSup_eq_top ▸ Module.Finite.fg_top)
 
-/-- **The monodromy filtration of a grading.** Let `V = ⨁ₖ Vₖ` be a finite internal direct sum
-indexed by `ℤ`, with `N (Vₖ) ⊆ Vₖ₋₂`, such that for every `j ≥ 0` the power `N ^ j` maps
-`V_{c + j}` onto `V_{c - j}` and is injective on `V_{c + j}`. Then the filtration by degrees,
-`a ↦ ⨆_{k ≤ a} Vₖ`, is the monodromy filtration of `N` centred at `c`. -/
-theorem isMonodromyFiltration_biSup_le [FiniteDimensional K V] (hG : DirectSum.IsInternal G)
-    (hmap : ∀ k, (G k).map N ≤ G (k - 2)) (hsurj : ∀ j : ℕ, G (c - j) ≤ (G (c + j)).map (N ^ j))
-    (hinj : ∀ j : ℕ, Disjoint (G (c + j)) (LinearMap.ker (N ^ j))) :
-    N.IsMonodromyFiltration c fun a ↦ ⨆ k ≤ a, G k := by
+/-- **The monodromy filtration of a grading.** Let `G` be a monodromy grading, centred at `c`, of an
+endomorphism `N` of a finitely generated module. Then the filtration by degrees,
+`a ↦ ⨆_{k ≤ a} G k`, is the monodromy filtration of `N` centred at `c`. -/
+theorem IsMonodromyGrading.isMonodromyFiltration [Module.Finite R V]
+    (h : N.IsMonodromyGrading c G) : N.IsMonodromyFiltration c fun a ↦ ⨆ k ≤ a, G k := by
+  -- Only finitely many pieces are nonzero, so the filtration is bounded.
+  have hfin := h.finite_ne_bot
+  obtain ⟨hG, hmap, hsurj, hinj⟩ := h
   have hind := hG.submodule_iSupIndep
   have hsplit (a : ℤ) : ⨆ k ≤ a, G k = G a ⊔ ⨆ k ≤ a - 1, G k := by
     rw [biSup_le_eq_sup, sup_comm]
     simp only [← Int.le_sub_one_iff]
-  -- Only finitely many pieces are nonzero, so the filtration is bounded.
-  have hfin : {k | G k ≠ ⊥}.Finite := by
-    have := hind.fintypeNeBotOfFiniteDimensional
-    exact Set.toFinite _
   obtain ⟨m, hm⟩ := hfin.bddBelow
   obtain ⟨M, hM⟩ := hfin.bddAbove
   -- The filtration is lowered by two steps by `N`, hence by `2 j` steps by `N ^ j`.
@@ -110,19 +137,76 @@ theorem isMonodromyFiltration_biSup_le [FiniteDimensional K V] (hG : DirectSum.I
     obtain rfl : y = 0 := (disjoint_iff_inf_le.1 (hinj r)) ⟨hy, hy0⟩
     rwa [zero_add]
 
-end DivisionRing
+/-- **The monodromy filtration of a grading**, in degree `a`. For a monodromy grading `G`, centred
+at `c`, of an endomorphism `N` of a finitely generated module, the monodromy filtration of `N`,
+centred at `0`, is the sum of the pieces of degree at most `c + a`. -/
+theorem IsMonodromyGrading.monodromyFiltration_eq_biSup_le [Module.Finite R V]
+    (h : N.IsMonodromyGrading c G) (a : ℤ) : N.monodromyFiltration a = ⨆ k ≤ c + a, G k :=
+  h.isMonodromyFiltration.monodromyFiltration_eq a
 
-variable [Field K] [Module K V] {N : Module.End K V} {G : ℤ → Submodule K V}
+/-- The piece of degree `c - j` of a monodromy grading is the image of the piece of degree `c + j`
+under `N ^ j`. -/
+theorem IsMonodromyGrading.map_pow_eq (h : N.IsMonodromyGrading c G) (j : ℕ) :
+    (G (c + j)).map (N ^ j) = G (c - j) := by
+  refine le_antisymm ((map_pow_le_of_map_le h.map_le j _).trans_eq ?_) (h.le_map_pow j)
+  congr 1
+  ring
 
-/-- **The monodromy filtration of a grading**, in degree `a`. Under the hypotheses of
-`Module.End.isMonodromyFiltration_biSup_le`, the monodromy filtration of `N`, centred at `0`, is
-the sum of the pieces of degree at most `c + a`. -/
-theorem monodromyFiltration_eq_biSup_le [FiniteDimensional K V] (hG : DirectSum.IsInternal G)
-    (hmap : ∀ k, (G k).map N ≤ G (k - 2)) (hsurj : ∀ j : ℕ, G (c - j) ≤ (G (c + j)).map (N ^ j))
-    (hinj : ∀ j : ℕ, Disjoint (G (c + j)) (LinearMap.ker (N ^ j))) (a : ℤ) :
-    N.monodromyFiltration a = ⨆ k ≤ c + a, G k := by
-  have hF := isMonodromyFiltration_biSup_le hG hmap hsurj hinj
-  have := congrFun (hF.unique (isMonodromyFiltration_monodromyFiltration hF.isNilpotent c)) (c + a)
-  rw [this, add_sub_cancel_left]
+/-- The powers `N ^ a` with `a ≤ r` are injective on the piece of degree `c + r`. -/
+theorem IsMonodromyGrading.eq_zero_of_pow_apply_eq_zero (h : N.IsMonodromyGrading c G) {r a : ℕ}
+    (ha : a ≤ r) {x : V} (hx : x ∈ G (c + r)) (hNx : (N ^ a) x = 0) : x = 0 :=
+  disjoint_def.1 (h.disjoint_ker_pow r) x hx (LinearMap.mem_ker.2 (pow_map_zero_of_le ha hNx))
+
+/-- The powers `N ^ a` with `a ≤ r` are injective on the piece of degree `c + r`, as a statement
+about `Set.InjOn`. -/
+theorem IsMonodromyGrading.injOn_pow (h : N.IsMonodromyGrading c G) {r a : ℕ} (ha : a ≤ r) :
+    Set.InjOn (N ^ a) (G (c + r)) :=
+  LinearMap.disjoint_ker_iff_injOn.1 <| disjoint_def.2 fun _ hx hNx ↦
+    h.eq_zero_of_pow_apply_eq_zero ha hx (LinearMap.mem_ker.1 hNx)
+
+/-- The support of a monodromy grading centred at `c` is symmetric about `c`. -/
+theorem IsMonodromyGrading.eq_bot_iff_of_add_eq (h : N.IsMonodromyGrading c G) {k l : ℤ}
+    (hkl : k + l = 2 * c) : G k = ⊥ ↔ G l = ⊥ := by
+  have key (j : ℕ) : G (c + j) = ⊥ ↔ G (c - j) = ⊥ := by
+    rw [← h.map_pow_eq, ← LinearMap.le_ker_iff_map]
+    exact ⟨fun h0 ↦ h0 ▸ bot_le, (h.disjoint_ker_pow j).eq_bot_of_le⟩
+  rcases le_total c k with hk | hk <;> obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 hk)
+  · rw [show k = c + j by omega, show l = c - j by omega, key]
+  · rw [show k = c - j by omega, show l = c + j by omega, key]
+
+/-- The support of a monodromy grading centred at `c` consists of unbroken strings: if the piece of
+degree `c + r - 2 a` vanishes for some `a ≤ r`, so does the piece of degree `c + r`, because `N ^ a`
+maps the latter injectively into the former. -/
+theorem IsMonodromyGrading.eq_bot_of_le (h : N.IsMonodromyGrading c G) {r a : ℕ} (ha : a ≤ r)
+    (hbot : G (c + r - 2 * a) = ⊥) : G (c + r) = ⊥ := by
+  refine (Submodule.eq_bot_iff _).2 fun x hx ↦ h.eq_zero_of_pow_apply_eq_zero ha hx ?_
+  simpa [hbot] using map_pow_le_of_map_le h.map_le a _ (mem_map_of_mem hx)
+
+/-- The inequality between the centres of two monodromy gradings with the same pieces: the
+reflections in the two centres compose to a translation, which moves the largest degree of a nonzero
+piece to the degree of a nonzero piece. -/
+private theorem IsMonodromyGrading.le_of_isMonodromyGrading [Module.Finite R V] [Nontrivial V]
+    {N' : Module.End R V} {c' : ℤ} (h : N.IsMonodromyGrading c G)
+    (h' : N'.IsMonodromyGrading c' G) : c' ≤ c := by
+  have hne : {k | G k ≠ ⊥}.Nonempty := by
+    by_contra! hempty
+    refine top_ne_bot (α := Submodule R V) ?_
+    rw [← h.isInternal.submodule_iSup_eq_top, iSup_eq_bot]
+    exact fun k ↦ not_not.1 (Set.eq_empty_iff_forall_notMem.1 hempty k)
+  obtain ⟨M, hM⟩ := h.finite_ne_bot.exists_maximal hne
+  have hM' : G (2 * c' - (2 * c - M)) ≠ ⊥ :=
+    (h'.eq_bot_iff_of_add_eq (add_sub_cancel _ _)).not.1
+      ((h.eq_bot_iff_of_add_eq (add_sub_cancel _ _)).not.1 hM.prop)
+  by_contra! hlt
+  have := hM.le_of_ge hM' (by omega)
+  omega
+
+/-- **The centre of a monodromy grading is determined by its pieces**: if a grading of a nonzero
+finitely generated module is a monodromy grading of `N` centred at `c` and of `N'` centred at `c'`,
+then `c = c'`. -/
+theorem IsMonodromyGrading.eq_of_isMonodromyGrading [Module.Finite R V] [Nontrivial V]
+    {N' : Module.End R V} {c' : ℤ} (h : N.IsMonodromyGrading c G)
+    (h' : N'.IsMonodromyGrading c' G) : c = c' :=
+  (h'.le_of_isMonodromyGrading h).antisymm (h.le_of_isMonodromyGrading h')
 
 end Module.End

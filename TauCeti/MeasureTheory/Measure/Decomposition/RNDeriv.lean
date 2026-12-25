@@ -37,7 +37,9 @@ the two densities is integrable, being dominated by their arithmetic mean, and s
 difference `(√(dμ/dκ) - √(dν/dκ))²` of their square roots.
 
 A measure dominated by a multiple of a σ-finite measure, `μ ≤ c • ν`, has density at most `c`:
-`dμ/dν ≤ c` holds `ν`-almost everywhere. For `c = ENNReal.ofReal M` this gives a measurable
+`dμ/dν ≤ c` holds `ν`-almost everywhere; if moreover `μ ≪ ν` and `μ` has a Lebesgue
+decomposition with respect to `ν`, the converse holds, so the `L^∞(ν)` norm of `dμ/dν` is the
+least such `c`. For `c = ENNReal.ofReal M` this gives a measurable
 real density `f` with `0 ≤ f ≤ M` everywhere and `μ = f ν`.
 
 A measure `μ` is absolutely continuous with respect to `ν` exactly when the reverse density
@@ -66,6 +68,8 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
 * `MeasureTheory.Measure.integrable_sq_sqrt_toReal_rnDeriv_sub`: `(√(dμ/dκ) - √(dν/dκ))²` is
   `κ`-integrable for finite `μ` and `ν`.
 * `MeasureTheory.Measure.rnDeriv_le_of_le_smul`: `dμ/dν ≤ c` almost everywhere if `μ ≤ c • ν`.
+* `MeasureTheory.Measure.eLpNorm_rnDeriv_top_le_iff`: for σ-finite `ν` and `μ ≪ ν` admitting a
+  Lebesgue decomposition with respect to `ν`, `‖dμ/dν‖_∞ ≤ c` if and only if `μ ≤ c • ν`.
 * `MeasureTheory.Measure.rnDeriv_le_rnDeriv_of_le`: `dμ₁/dν ≤ dμ₂/dν` almost everywhere if
   `μ₁ ≤ μ₂`.
 * `MeasureTheory.Measure.rnDeriv_le_inv_of_smul_le`: `dμ/dν ≤ c⁻¹` almost everywhere if
@@ -157,6 +161,18 @@ theorem rnDeriv_le_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {c : ℝ≥0
   refine ae_le_of_forall_setLIntegral_le_of_sigmaFinite (μ.measurable_rnDeriv ν) fun s _ _ ↦ ?_
   rw [setLIntegral_const, ← smul_eq_mul, ← smul_apply]
   exact (setLIntegral_rnDeriv_le s).trans (h s)
+
+/-- **The essential supremum of a density is the least domination constant.** For `ν` σ-finite
+and `μ ≪ ν` admitting a Lebesgue decomposition with respect to `ν`, the `L^∞(ν)` norm of the
+Radon–Nikodym derivative `dμ/dν` is at most `c` exactly when `μ ≤ c • ν`. -/
+theorem eLpNorm_rnDeriv_top_le_iff {μ ν : Measure α} [SigmaFinite ν] [μ.HaveLebesgueDecomposition ν]
+    (h : μ ≪ ν) {c : ℝ≥0∞} : eLpNorm (μ.rnDeriv ν) ∞ ν ≤ c ↔ μ ≤ c • ν := by
+  rw [eLpNorm_exponent_top (μ.measurable_rnDeriv ν).aestronglyMeasurable]
+  simp only [eLpNormEssSup_eq_essSup_eNorm, eNorm_eq_self]
+  refine ⟨fun hc ↦ ?_, fun hle ↦ ?_⟩
+  · rw [← withDensity_rnDeriv_eq μ ν h, ← withDensity_const]
+    exact withDensity_mono ((ENNReal.ae_le_essSup _).mono fun x hx ↦ hx.trans hc)
+  · exact essSup_le_of_ae_le c (rnDeriv_le_of_le_smul hle)
 
 /-- The Radon-Nikodym derivative is monotone in the measure: if `μ₁ ≤ μ₂` for σ-finite `μ₂`
 and `ν`, then `dμ₁/dν ≤ dμ₂/dν` holds `ν`-almost everywhere. -/
