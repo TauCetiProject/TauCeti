@@ -45,26 +45,28 @@ theorem isDPDerivation_def {θ : Derivation A B M} :
   Iff.rfl
 
 variable {δ} in
-/-- A divided power derivation satisfies `θ (δ_(n+1) x) = δ_n x • θ x` for `x ∈ J`. -/
+/-- A divided power derivation satisfies `θ (δ_(n+1) x) = δ_n x • θ x` for all `x` and `n`. -/
 theorem IsDPDerivation.map_dpow_succ {θ : Derivation A B M} (hθ : δ.IsDPDerivation θ)
-    {x : B} (hx : x ∈ J) (n : ℕ) : θ (δ.dpow (n + 1) x) = δ.dpow n x • θ x :=
-  hθ hx n
+    (x : B) (n : ℕ) : θ (δ.dpow (n + 1) x) = δ.dpow n x • θ x := by
+  by_cases hx : x ∈ J
+  · exact hθ hx n
+  · simp [δ.dpow_null hx]
 
 variable {δ} in
 /-- A linear map carries divided power derivations to divided power derivations. -/
 theorem IsDPDerivation.compDer {N : Type*} [AddCommMonoid N] [Module A N] [Module B N]
     [IsScalarTower A B M] [IsScalarTower A B N] {θ : Derivation A B M} (hθ : δ.IsDPDerivation θ)
     (f : M →ₗ[B] N) : δ.IsDPDerivation (f.compDer θ) :=
-  fun _ hx n ↦ by simp [hθ.map_dpow_succ hx n]
+  fun x _ n ↦ by simp [hθ.map_dpow_succ x n]
 
 variable (A M) in
 /-- The `B`-submodule of `Derivation A B M` consisting of divided power derivations. -/
 def dpDerivation [IsScalarTower A B M] : Submodule B (Derivation A B M) where
   carrier := {θ | δ.IsDPDerivation θ}
-  add_mem' h₁ h₂ _ hx n := by simp [h₁.map_dpow_succ hx n, h₂.map_dpow_succ hx n]
+  add_mem' h₁ h₂ x _ n := by simp [h₁.map_dpow_succ x n, h₂.map_dpow_succ x n]
   zero_mem' _ _ _ := by simp
-  smul_mem' b _ hθ _ hx n := by
-    rw [smul_apply, smul_apply, hθ.map_dpow_succ hx n, smul_comm]
+  smul_mem' b _ hθ x _ n := by
+    rw [smul_apply, smul_apply, hθ.map_dpow_succ x n, smul_comm]
 
 variable {δ} in
 @[simp]
@@ -105,10 +107,6 @@ def kaehlerD : Derivation A B (δ.DPKaehlerDifferential A) :=
 theorem kaehlerD_apply (b : B) :
     δ.kaehlerD A b = Submodule.Quotient.mk (KaehlerDifferential.D A B b) := (rfl)
 
-/-- The quotient map `Ω[B⁄A] → Ω¹_PD(B/A)` sends `D b` to `kaehlerD b`. -/
-theorem mkQ_D (b : B) :
-    (δ.kaehlerRelations A).mkQ (KaehlerDifferential.D A B b) = δ.kaehlerD A b := (rfl)
-
 variable (A) in
 /-- The derivation into the divided power differentials is a divided power derivation. -/
 theorem isDPDerivation_kaehlerD : δ.IsDPDerivation (δ.kaehlerD A) := by
@@ -119,9 +117,9 @@ theorem isDPDerivation_kaehlerD : δ.IsDPDerivation (δ.kaehlerD A) := by
 
 /-- The divided power derivation identity for `kaehlerD`: `d(δ_(n+1) x) = δ_n x • dx`. -/
 @[simp]
-theorem kaehlerD_dpow_succ {x : B} (hx : x ∈ J) (n : ℕ) :
+theorem kaehlerD_dpow_succ (x : B) (n : ℕ) :
     δ.kaehlerD A (δ.dpow (n + 1) x) = δ.dpow n x • δ.kaehlerD A x :=
-  (δ.isDPDerivation_kaehlerD A).map_dpow_succ hx n
+  (δ.isDPDerivation_kaehlerD A).map_dpow_succ x n
 
 variable {δ} in
 /-- Linear maps out of the divided power differentials agree if they agree on differentials. -/
@@ -131,7 +129,7 @@ theorem kaehlerLinearMap_ext {M : Type*} [AddCommGroup M] [Module B M]
     (h : ∀ b, f (δ.kaehlerD A b) = g (δ.kaehlerD A b)) : f = g := by
   refine Submodule.linearMap_qext (δ.kaehlerRelations A)
     (LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation A B) fun b ↦ ?_)
-  simpa only [LinearMap.comp_apply, mkQ_D] using h b
+  simpa only [LinearMap.comp_apply, Submodule.mkQ_apply, ← kaehlerD_apply] using h b
 
 variable {M : Type*} [AddCommGroup M] [Module A M] [Module B M] [IsScalarTower A B M]
 
@@ -141,8 +139,8 @@ def IsDPDerivation.lift {θ : Derivation A B M} (hθ : δ.IsDPDerivation θ) :
     δ.DPKaehlerDifferential A →ₗ[B] M :=
   (δ.kaehlerRelations A).liftQ θ.liftKaehlerDifferential <| by
     rw [kaehlerRelations_def, Submodule.span_le]
-    rintro _ ⟨x, hx, n, rfl⟩
-    simp [hθ.map_dpow_succ hx n]
+    rintro _ ⟨x, _, n, rfl⟩
+    simp [hθ.map_dpow_succ x n]
 
 variable {δ} in
 /-- The induced linear map recovers the divided power derivation. -/
