@@ -24,9 +24,13 @@ length. Counting how often each cell is recorded gives a function `a` on the cel
 `|π| = ∑ u, a u * h u`, where `h u` is the hook length of `u`. This is the size identity behind
 the product formula for the generating function of reverse plane partitions by size.
 
+The path from `(i, j)` is also described column by column: its cells in the column `j + n` are those
+in the rows from `hgRow π i j (n + 1)` to `hgRow π i j n`.
+
 ## Main definitions
 
 * `TauCeti.ReversePlanePartition.hgPath`: the path from a given cell.
+* `TauCeti.ReversePlanePartition.hgRow`: the row in which a path enters a given column.
 * `TauCeti.ReversePlanePartition.hgCell`, `TauCeti.ReversePlanePartition.hgStep`: the cell recorded
   by one step, and the reverse plane partition it leaves.
 * `TauCeti.ReversePlanePartition.hgRecord`: the list of recorded cells.
@@ -34,9 +38,14 @@ the product formula for the generating function of reverse plane partitions by s
 
 ## Main results
 
+* `TauCeti.ReversePlanePartition.eq_or_mem_of_mem_hgPath`: every cell of a path is its start or is
+  reached from another of its cells by the rule above.
+* `TauCeti.ReversePlanePartition.mem_hgPath_iff_hgRow`: the cells of a path in each column.
 * `TauCeti.ReversePlanePartition.length_hgStartPath`: the path of a step has as many cells as the
   hook of the recorded cell.
 * `TauCeti.ReversePlanePartition.size_hgStep_add`: a step lowers the size by that hook length.
+* `TauCeti.ReversePlanePartition.hgRow_hgStep_le`: when two successive steps start in the same
+  column, the second path runs weakly above the first.
 * `TauCeti.ReversePlanePartition.pairwise_hgRecord`: the cells are recorded with weakly increasing
   column and, within a column, weakly decreasing row.
 * `TauCeti.ReversePlanePartition.size_eq_sum_hillmanGrassl`: the size identity.
@@ -302,6 +311,260 @@ theorem hgEndRow_le_hgEndRow {ρ : ReversePlanePartition μ}
     rw [hgEndRow_of_right_notMem he hm]
     exact (ρ.hgEndRow_le k j).trans hk
 
+/-- No cell of a path lies above the row where the path ends. -/
+theorem hgEndRow_le_of_mem_hgPath (h : (k, l) ∈ π.hgPath i j) : π.hgEndRow i j ≤ k := by
+  induction i, j using hgPath_induction π with
+  | up i j he ih =>
+    have := π.hgEndRow_le i j
+    grind [hgPath_succ_of_eq, hgEndRow_succ_of_eq]
+  | right i j he hm ih =>
+    have := π.hgEndRow_le i (j + 1)
+    grind [hgPath_of_right_mem, hgEndRow_of_right_mem]
+  | stop i j he hm => grind [hgPath_of_right_notMem, hgEndRow_of_right_notMem]
+
+/-- A path contains, with any cell from which it cannot move up, the cell to the right if that is a
+cell of `μ`. -/
+theorem right_mem_hgPath (h : (k, l) ∈ π.hgPath i j) (hn : 0 < k → π (k - 1) l ≠ π k l)
+    (hm : (k, l + 1) ∈ μ) : (k, l + 1) ∈ π.hgPath i j := by
+  induction i, j using hgPath_induction π with
+  | up i j he ih => grind [hgPath_succ_of_eq]
+  | right i j he hm' ih => grind [hgPath_of_right_mem, mem_hgPath_self]
+  | stop i j he hm' => grind [hgPath_of_right_notMem]
+
+/-- Every cell of a path is its start, or is reached from another cell of the path by a move up
+between equal entries or by a move right when no move up is possible. -/
+theorem eq_or_mem_of_mem_hgPath (h : (k, l) ∈ π.hgPath i j) :
+    (k, l) = (i, j) ∨ ((k + 1, l) ∈ π.hgPath i j ∧ π k l = π (k + 1) l) ∨
+      ∃ m, l = m + 1 ∧ (k, m) ∈ π.hgPath i j ∧ (0 < k → π (k - 1) m ≠ π k m) := by
+  induction i, j using hgPath_induction π with
+  | up i j he ih =>
+    rw [hgPath_succ_of_eq he] at h ⊢
+    obtain h | h := List.mem_cons.mp h
+    · exact .inl h
+    · obtain h | ⟨h, h'⟩ | ⟨m, hl, h, h'⟩ := ih h
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+        exact .inr (.inl ⟨List.mem_cons_self, he⟩)
+      · exact .inr (.inl ⟨List.mem_cons_of_mem _ h, h'⟩)
+      · exact .inr (.inr ⟨m, hl, List.mem_cons_of_mem _ h, h'⟩)
+  | right i j he hm ih =>
+    rw [hgPath_of_right_mem he hm] at h ⊢
+    obtain h | h := List.mem_cons.mp h
+    · exact .inl h
+    · obtain h | ⟨h, h'⟩ | ⟨m, hl, h, h'⟩ := ih h
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+        exact .inr (.inr ⟨j, rfl, List.mem_cons_self, he⟩)
+      · exact .inr (.inl ⟨List.mem_cons_of_mem _ h, h'⟩)
+      · exact .inr (.inr ⟨m, hl, List.mem_cons_of_mem _ h, h'⟩)
+  | stop i j he hm =>
+    rw [hgPath_of_right_notMem he hm] at h
+    exact .inl (List.mem_singleton.mp h)
+
+/-! ### Paths by columns -/
+
+section Columns
+
+variable {n m : ℕ}
+
+variable (π) in
+/-- The highest row whose entry in column `j` equals the entry at the cell `(i, j)` of the diagram.
+It is `i` if `(i, j)` is not a cell. -/
+def blockTop (i j : ℕ) : ℕ :=
+  if (i, j) ∈ μ then Nat.find (p := fun k => π k j = π i j) ⟨i, rfl⟩ else i
+
+theorem blockTop_of_notMem (h : (i, j) ∉ μ) : π.blockTop i j = i := ite_eq_right h
+
+theorem blockTop_le_of_eq (hm : (i, j) ∈ μ) (h : π k j = π i j) : π.blockTop i j ≤ k := by
+  rw [blockTop, ite_eq_left hm]
+  exact Nat.find_min' _ h
+
+theorem blockTop_le (π : ReversePlanePartition μ) (i j : ℕ) : π.blockTop i j ≤ i := by
+  by_cases h : (i, j) ∈ μ
+  · exact blockTop_le_of_eq h rfl
+  · exact (blockTop_of_notMem h).le
+
+@[simp] theorem apply_blockTop (π : ReversePlanePartition μ) (i j : ℕ) :
+    π (π.blockTop i j) j = π i j := by
+  by_cases h : (i, j) ∈ μ
+  · rw [blockTop, ite_eq_left h]
+    exact Nat.find_spec (p := fun k => π k j = π i j) ⟨i, rfl⟩
+  · rw [blockTop_of_notMem h]
+
+/-- The entries from the top of the block down to the cell are all equal. -/
+theorem apply_eq_of_blockTop_le (h : π.blockTop i j ≤ k) (hk : k ≤ i) : π k j = π i j := by
+  by_cases hm : (i, j) ∈ μ
+  · exact (π.col_weak hk hm).antisymm <|
+      (π.apply_blockTop i j).symm.trans_le (π.col_weak h (μ.up_left_mem hk le_rfl hm))
+  · rw [hk.antisymm (blockTop_of_notMem hm ▸ h)]
+
+/-- Above the top of the block the entries are strictly smaller. -/
+theorem apply_lt_of_lt_blockTop (hm : (i, j) ∈ μ) (h : k < π.blockTop i j) : π k j < π i j :=
+  (π.col_weak (h.le.trans (π.blockTop_le i j)) hm).lt_of_ne
+    fun he => h.not_ge (blockTop_le_of_eq hm he)
+
+/-- A cell from which no move up is possible is the top of its block. -/
+theorem blockTop_eq_self (h : 0 < i → π (i - 1) j ≠ π i j) : π.blockTop i j = i := by
+  refine (π.blockTop_le i j).antisymm (not_lt.mp fun hlt => ?_)
+  exact h (Nat.zero_lt_of_lt hlt) (apply_eq_of_blockTop_le (Nat.le_sub_one_of_lt hlt) (i.sub_le 1))
+
+theorem blockTop_succ_of_eq (hm : (i + 1, j) ∈ μ) (h : π i j = π (i + 1) j) :
+    π.blockTop (i + 1) j = π.blockTop i j :=
+  (blockTop_le_of_eq hm ((π.apply_blockTop i j).trans h)).antisymm <|
+    blockTop_le_of_eq (μ.up_left_mem i.le_succ le_rfl hm) ((π.apply_blockTop _ j).trans h.symm)
+
+/-- A path climbs to the top of the block of its start, and continues from the cell to the right of
+that one if this is a cell of `μ`. -/
+theorem mem_hgPath_iff_blockTop (hm : (i, j) ∈ μ) : (k, l) ∈ π.hgPath i j ↔
+    l = j ∧ π.blockTop i j ≤ k ∧ k ≤ i ∨
+      (π.blockTop i j, j + 1) ∈ μ ∧ (k, l) ∈ π.hgPath (π.blockTop i j) (j + 1) := by
+  induction i, j using hgPath_induction π with
+  | up i j he ih =>
+    have := π.blockTop_le i j
+    rw [hgPath_succ_of_eq he, List.mem_cons, ih (μ.up_left_mem i.le_succ le_rfl hm),
+      blockTop_succ_of_eq hm he, Prod.mk.injEq]
+    grind
+  | right i j he hm' _ =>
+    rw [hgPath_of_right_mem he hm', List.mem_cons, blockTop_eq_self he, Prod.mk.injEq]
+    grind
+  | stop i j he hm' =>
+    rw [hgPath_of_right_notMem he hm', List.mem_singleton, blockTop_eq_self he, Prod.mk.injEq]
+    grind
+
+variable (π) in
+/-- The row in which the path from `(i, j)` enters the column `j + n`. To the right of the path it
+is the row where the path ends. -/
+def hgRow (i j : ℕ) : ℕ → ℕ
+  | 0 => i
+  | n + 1 => π.blockTop (hgRow i j n) (j + n)
+
+@[simp] theorem hgRow_zero (π : ReversePlanePartition μ) (i j : ℕ) : π.hgRow i j 0 = i := (rfl)
+
+/-- In each column a path climbs to the top of the block of equal entries. -/
+theorem hgRow_succ (π : ReversePlanePartition μ) (i j n : ℕ) :
+    π.hgRow i j (n + 1) = π.blockTop (π.hgRow i j n) (j + n) := (rfl)
+
+/-- The rows of a path after its first column are those of the path from the next column. -/
+theorem hgRow_succ' (π : ReversePlanePartition μ) (i j n : ℕ) :
+    π.hgRow i j (n + 1) = π.hgRow (π.blockTop i j) (j + 1) n := by
+  induction n with
+  | zero => simp [hgRow_succ]
+  | succ n ih => rw [hgRow_succ, ih, hgRow_succ, Nat.add_right_comm, Nat.add_assoc]
+
+theorem hgRow_antitone (π : ReversePlanePartition μ) (i j : ℕ) : Antitone (π.hgRow i j) :=
+  antitone_nat_of_succ_le fun _ => π.blockTop_le _ _
+
+/-- Once it has left the diagram, the row of a path stays the same. -/
+theorem hgRow_eq_of_notMem (hnm : n ≤ m) (h : (π.hgRow i j n, j + n) ∉ μ) :
+    π.hgRow i j m = π.hgRow i j n := by
+  induction m, hnm using Nat.le_induction with
+  | base => rfl
+  | succ m hm ih =>
+    rw [hgRow_succ, ih, blockTop_of_notMem]
+    exact fun hm' => h (μ.up_left_mem le_rfl (Nat.add_le_add_left hm j) hm')
+
+/-- If a path enters a column inside the diagram, it does so in its earlier columns too. -/
+theorem hgRow_mem_of_le (hnm : n ≤ m) (h : (π.hgRow i j m, j + m) ∈ μ) :
+    (π.hgRow i j n, j + n) ∈ μ := by
+  by_contra hn
+  exact hn (μ.up_left_mem le_rfl (Nat.add_le_add_left hnm j) (hgRow_eq_of_notMem hnm hn ▸ h))
+
+/-- The cells of a path in the column `j + n` are those in the rows from `π.hgRow i j (n + 1)` to
+`π.hgRow i j n`. -/
+theorem mem_hgPath_iff_hgRow (hm : (i, j) ∈ μ) : (k, j + n) ∈ π.hgPath i j ↔
+    (k, j + n) ∈ μ ∧ π.hgRow i j (n + 1) ≤ k ∧ k ≤ π.hgRow i j n := by
+  induction n generalizing i j with
+  | zero =>
+    have := fun h => (le_of_mem_hgPath (π := π) (i := π.blockTop i j) (j := j + 1) (k := k)
+      (l := j) h).2
+    have := fun h : k ≤ i => μ.up_left_mem h le_rfl hm
+    simp only [mem_hgPath_iff_blockTop hm, hgRow_succ, hgRow_zero, add_zero]
+    grind
+  | succ n ih =>
+    rw [mem_hgPath_iff_blockTop hm, π.hgRow_succ' i j (n + 1), π.hgRow_succ' i j n,
+      show j + (n + 1) = j + 1 + n by omega]
+    by_cases hm' : (π.blockTop i j, j + 1) ∈ μ
+    · simp [ih hm', hm', show j + 1 + n ≠ j by omega]
+    · refine iff_of_false (by grind) fun ⟨h, h₁, h₂⟩ => hm' ?_
+      rw [hgRow_eq_of_notMem (Nat.zero_le _) (by simpa using hm'), hgRow_zero] at h₁
+      exact μ.up_left_mem h₁ (Nat.le_add_right _ _) h
+
+/-- A path meeting a column enters it inside the diagram. -/
+theorem hgRow_mem_of_mem_hgPath (hm : (i, j) ∈ μ) (h : (k, j + n) ∈ π.hgPath i j) :
+    (π.hgRow i j n, j + n) ∈ μ := by
+  obtain ⟨hk, h₁, h₂⟩ := (mem_hgPath_iff_hgRow hm).mp h
+  by_contra hn
+  rw [hgRow_succ, blockTop_of_notMem hn] at h₁
+  exact hn (h₂.antisymm h₁ ▸ hk)
+
+/-- The entries on a path are constant in each column. -/
+theorem apply_eq_apply_hgRow (hm : (i, j) ∈ μ) (h : (k, j + n) ∈ π.hgPath i j) :
+    π k (j + n) = π (π.hgRow i j n) (j + n) :=
+  have ⟨_, h₁, h₂⟩ := (mem_hgPath_iff_hgRow hm).mp h
+  apply_eq_of_blockTop_le (π.hgRow_succ i j n ▸ h₁) h₂
+
+/-- In each column the entries above a path are strictly smaller than those on it. -/
+theorem apply_lt_of_lt_hgRow_succ (hm : (π.hgRow i j n, j + n) ∈ μ)
+    (hk : k < π.hgRow i j (n + 1)) : π k (j + n) < π (π.hgRow i j n) (j + n) :=
+  apply_lt_of_lt_blockTop hm (π.hgRow_succ i j n ▸ hk)
+
+/-- The entries increase weakly along a path. -/
+theorem apply_hgRow_le_apply_hgRow (hnm : n ≤ m) (h : (π.hgRow i j m, j + m) ∈ μ) :
+    π (π.hgRow i j n) (j + n) ≤ π (π.hgRow i j m) (j + m) := by
+  induction m, hnm using Nat.le_induction with
+  | base => exact le_rfl
+  | succ m _ ih =>
+    refine (ih (hgRow_mem_of_le m.le_succ h)).trans ?_
+    rw [← apply_blockTop, ← hgRow_succ]
+    exact π.row_weak (Nat.le_succ _) h
+
+/-- The row where a path ends is the row it has to the right of the diagram. -/
+theorem hgEndRow_eq_hgRow (hm : (i, j) ∈ μ) (hn : μ.rowLen 0 ≤ j + n) :
+    π.hgEndRow i j = π.hgRow i j n := by
+  have he := hgEndRow_mem_hgPath (π := π) hm
+  have hlt := YoungDiagram.mem_iff_lt_rowLen.mp (hgEndRow_mem (π := π) hm)
+  have h0 := μ.rowLen_anti 0 (π.hgEndRow i j) (Nat.zero_le _)
+  obtain ⟨m, hm'⟩ := Nat.exists_eq_add_of_le (Nat.le_sub_one_of_lt hlt)
+  rw [hm'] at he
+  have hle := ((mem_hgPath_iff_hgRow hm).mp he).2.1
+  have hmem : (π.hgRow i j (m + 1), j + m) ∈ π.hgPath i j := (mem_hgPath_iff_hgRow hm).mpr
+    ⟨μ.up_left_mem hle le_rfl (mem_of_mem_hgPath hm he), le_rfl, π.hgRow_antitone i j m.le_succ⟩
+  have heq := hle.antisymm (hgEndRow_le_of_mem_hgPath hmem)
+  rw [hgRow_eq_of_notMem (n := m + 1) (by omega), heq]
+  rw [heq, YoungDiagram.mem_iff_lt_rowLen]
+  omega
+
+/-- Suppose that whenever the path of `π` from `(i, j)` moves up, the two entries are also equal in
+`ρ`. Then a path of `ρ` starting in the same column, weakly above `(i, j)`, runs weakly above the
+path of `π`: it enters every column in a row weakly above. -/
+theorem hgRow_le_hgRow {ρ : ReversePlanePartition μ}
+    (h : ∀ k l, (k + 1, l) ∈ π.hgPath i j → π k l = π (k + 1) l → ρ k l = ρ (k + 1) l)
+    (hk : k ≤ i) (n : ℕ) : ρ.hgRow k j n ≤ π.hgRow i j n := by
+  induction n with
+  | zero => exact hk
+  | succ n ih =>
+    rw [ρ.hgRow_succ]
+    obtain hle | hlt := le_or_gt (ρ.hgRow k j n) (π.hgRow i j (n + 1))
+    · exact (ρ.blockTop_le _ _).trans hle
+    have hm : (π.hgRow i j n, j + n) ∈ μ := by
+      by_contra hn
+      exact hlt.not_ge (ih.trans_eq (hgRow_eq_of_notMem n.le_succ hn).symm)
+    have hm₀ : (i, j) ∈ μ := hgRow_mem_of_le n.zero_le hm
+    -- The entries of `ρ` are constant along the part of the path of `π` in the column `j + n`.
+    have hc : ∀ r, π.hgRow i j (n + 1) ≤ r → r ≤ π.hgRow i j n →
+        ρ (π.hgRow i j (n + 1)) (j + n) = ρ r (j + n) := fun r hr => by
+      induction r, hr using Nat.le_induction with
+      | base => exact fun _ => rfl
+      | succ r hr ihr =>
+        intro hr'
+        have hp : ∀ s, r ≤ s → s ≤ r + 1 → (s, j + n) ∈ π.hgPath i j := fun s hs hs' =>
+          (mem_hgPath_iff_hgRow hm₀).mpr
+            ⟨μ.up_left_mem (hs'.trans hr') le_rfl hm, hr.trans hs, hs'.trans hr'⟩
+        exact (ihr (r.le_succ.trans hr')).trans <| h r _ (hp _ r.le_succ le_rfl) <|
+          (apply_eq_apply_hgRow hm₀ (hp _ le_rfl r.le_succ)).trans
+            (apply_eq_apply_hgRow hm₀ (hp _ r.le_succ le_rfl)).symm
+    exact blockTop_le_of_eq (μ.up_left_mem ih le_rfl hm) (hc _ hlt.le ih)
+
+end Columns
+
 /-! ### The step -/
 
 variable (π) in
@@ -354,6 +617,10 @@ def hgCell (π : ReversePlanePartition μ) : ℕ × ℕ :=
 
 theorem colLen_hgStartCol_sub_one_mem (h : π ≠ 0) : (μ.colLen π.hgStartCol - 1, π.hgStartCol) ∈ μ :=
   not_imp_comm.mp π.zeros (apply_hgStartCol_ne_zero h)
+
+/-- For `π ≠ 0`, the path of a step starts in a column of the diagram. -/
+theorem hgStartCol_lt_rowLen_zero (h : π ≠ 0) : π.hgStartCol < μ.rowLen 0 :=
+  YoungDiagram.snd_lt_of_rowLen_zero_le_of_mem le_rfl (colLen_hgStartCol_sub_one_mem h)
 
 theorem hgCell_mem (h : π ≠ 0) : π.hgCell ∈ μ := hgEndRow_mem (colLen_hgStartCol_sub_one_mem h)
 
@@ -438,6 +705,16 @@ theorem hgCell_hgStep_fst_le (h : π.hgStep.hgStartCol = π.hgStartCol) :
     π.hgStep.hgCell.1 ≤ π.hgCell.1 := by
   rw [hgCell_fst, hgCell_fst, h]
   refine hgEndRow_le_hgEndRow (fun k l hk hkl => ?_) le_rfl
+  have := mem_hgPath_of_succ_mem hk hkl
+  grind
+
+/-- When two successive steps start in the same column, the second path runs weakly above the
+first. -/
+theorem hgRow_hgStep_le (h : π.hgStep.hgStartCol = π.hgStartCol) (n : ℕ) :
+    π.hgStep.hgRow (μ.colLen π.hgStep.hgStartCol - 1) π.hgStep.hgStartCol n ≤
+      π.hgRow (μ.colLen π.hgStartCol - 1) π.hgStartCol n := by
+  rw [h]
+  refine hgRow_le_hgRow (fun k l hk hkl => ?_) le_rfl n
   have := mem_hgPath_of_succ_mem hk hkl
   grind
 
