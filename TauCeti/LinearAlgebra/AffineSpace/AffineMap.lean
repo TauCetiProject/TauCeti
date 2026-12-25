@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors, Codex
 -/
 module
 
+public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.Dual.Defs
+import Mathlib.Dynamics.BirkhoffSum.Average
 import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 import Mathlib.LinearAlgebra.AffineSpace.Combination
 import Mathlib.LinearAlgebra.Basis.VectorSpace
@@ -31,6 +33,13 @@ subspace of `σ → K`, and affine-subspace avoidance for `AffineMap.lineMap`.
   `0`.
 * `AffineMap.map_add_smul`: `f (x + t • v) = f x + t • f₀ v`, for `f₀` the linear part of `f`.
 * `AffineMap.map_sum_smul_of_sum_eq_one`: an affine map preserves weighted sums of total weight `1`.
+* `AffineMap.exists_apply_eq_add_inv_smul_iterate_sub`: an affine map `f` translates some point by
+  the average displacement `n⁻¹ • (f^[n] x - x)` of an orbit, if `n` is invertible in the base
+  field. In particular (`AffineMap.exists_isFixedPt_of_isPeriodicPt`), an affine map with a periodic
+  point whose period is invertible in the base field has a fixed point.
+* `AffineMap.eq_iff_linear_eq_and_exists_apply_eq_add`: if the `n`-th iterate of an affine map is
+  the translation by `n • v`, with `n` invertible in the base field, then `v` is the only vector
+  fixed by the linear part by which the map translates some point.
 * `AffineMap.apply_eq_add_mul_sub`: an affine function on the line is
   `s ↦ f 0 + s * (f 1 - f 0)`.
 * `AffineMap.apply_apply_eq_self_of_apply_eq_sub_smul`: an affine map `x ↦ x - ℓ x • v` with
@@ -85,6 +94,51 @@ theorem map_sum_smul_of_sum_eq_one {k V W ι : Type*} [Ring k] [AddCommGroup V] 
   have hf := s.map_affineCombination p w hw f
   rwa [s.affineCombination_eq_linear_combination _ _ hw,
     s.affineCombination_eq_linear_combination _ _ hw] at hf
+
+/-- An affine map translates some point `y` by the average displacement of an orbit:
+`f y = y + n⁻¹ • (f^[n] x - x)`, if `n` is invertible in the base field. -/
+theorem exists_apply_eq_add_inv_smul_iterate_sub {k V : Type*} [DivisionRing k] [AddCommGroup V]
+    [Module k V] (f : V →ᵃ[k] V) {n : ℕ} (hn : (n : k) ≠ 0) (x : V) :
+    ∃ y, f y = y + (n : k)⁻¹ • (f^[n] x - x) := by
+  have h : f (birkhoffAverage k f _root_.id n x) = birkhoffAverage k f _root_.id n (f x) := by
+    simp only [birkhoffAverage, birkhoffSum, Finset.smul_sum, id_eq]
+    rw [f.map_sum_smul_of_sum_eq_one _ _ (by simp [hn])]
+    simp_rw [← Function.iterate_succ_apply' f, Function.iterate_succ_apply]
+  refine ⟨birkhoffAverage k f _root_.id n x, ?_⟩
+  rw [h, ← sub_eq_iff_eq_add', birkhoffAverage_apply_sub_birkhoffAverage, id_eq, id_eq]
+
+/-- **An affine map with a periodic point has a fixed point**, if the period is invertible in the
+base field. -/
+theorem exists_isFixedPt_of_isPeriodicPt {k V : Type*} [DivisionRing k] [AddCommGroup V]
+    [Module k V] {f : V →ᵃ[k] V} {n : ℕ} {x : V} (hx : Function.IsPeriodicPt f n x)
+    (hn : (n : k) ≠ 0) : ∃ y, Function.IsFixedPt f y := by
+  obtain ⟨y, hy⟩ := f.exists_apply_eq_add_inv_smul_iterate_sub hn x
+  exact ⟨y, by rwa [hx.eq, sub_self, smul_zero, add_zero] at hy⟩
+
+/-- **The translation along the axis.** Let the `n`-th iterate of the affine map `f` be the
+translation by `n • v`, with `n` invertible in the base field. Then `v` is the only vector `w` fixed
+by the linear part of `f` such that `f` translates some point by `w`. -/
+theorem eq_iff_linear_eq_and_exists_apply_eq_add {k V : Type*} [DivisionRing k] [AddCommGroup V]
+    [Module k V] {f : V →ᵃ[k] V} {n : ℕ} (hn : (n : k) ≠ 0) {v w : V}
+    (hf : ∀ x, f^[n] x = x + (n : k) • v) :
+    v = w ↔ f.linear w = w ∧ ∃ x, f x = x + w := by
+  constructor
+  · rintro rfl
+    constructor
+    · -- Compute `f (f^[n] 0) = f^[n] (f 0)` in two ways.
+      have h : f (f^[n] 0) = f^[n] (f 0) := Function.Commute.self_iterate f n 0
+      rw [hf, hf, f.map_add_smul] at h
+      exact smul_right_injective _ hn (add_left_cancel h)
+    · obtain ⟨y, hy⟩ := f.exists_apply_eq_add_inv_smul_iterate_sub hn 0
+      exact ⟨y, by rwa [hf, add_sub_cancel_left, inv_smul_smul₀ hn] at hy⟩
+  · rintro ⟨hw, x, hx⟩
+    have h (m : ℕ) : f^[m] x = x + (m : k) • w := by
+      induction m with
+      | zero => simp
+      | succ m ih =>
+        rw [Function.iterate_succ_apply', ih, f.map_add_smul, hx, hw, Nat.cast_succ, add_smul,
+          one_smul, add_right_comm, add_assoc]
+    exact smul_right_injective _ hn (add_left_cancel ((hf x).symm.trans (h n)))
 
 /-- An affine map `x ↦ x - ℓ x • v` with `ℓ.linear v = 2`, such as an affine reflection with
 equation `ℓ`, is an involution. -/
