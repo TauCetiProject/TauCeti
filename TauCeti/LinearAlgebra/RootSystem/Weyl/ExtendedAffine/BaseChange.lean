@@ -13,13 +13,13 @@ import TauCeti.LinearAlgebra.RootSystem.BaseChange.WeylGroup
 /-!
 # The action of the extended affine Weyl group after extension of scalars
 
-Let `P` be a root pairing over `R` with coweight space `N`, finite and free weight space `M` and
-Weyl group `W`, and let `S` be an `R`-algebra with `algebraMap R S` injective. An element `f` of the
-extended affine Weyl group `P^∨ ⋊ W` acts on `S ⊗ N` through its base change
-(`AffineMap.baseChange`), the affine map with linear part `S ⊗ f₀` and value `1 ⊗ f 0` at `0`. This
-file identifies the linear parts `S ⊗ f₀` with the elements of the Weyl group of `S ⊗ P^∨`, the
-extension of the dual root pairing. For a root datum and `S = ℚ` this describes the action of the
-Iwahori–Weyl group on the rational apartment.
+Let `P` be a root pairing over `R` with coweight space `N`, finite and free weight space `M`, Weyl
+group `W` and coweight lattice `P∨ = P.coweightLattice`, and let `S` be an `R`-algebra with
+`algebraMap R S` injective. An element `f` of the extended affine Weyl group `P∨ ⋊ W` acts on
+`S ⊗ N` through its base change (`AffineMap.baseChange`), the affine map with linear part `S ⊗ f₀`
+and value `1 ⊗ f 0` at `0`. This file identifies the linear parts `S ⊗ f₀` with the elements of the
+Weyl group of `P.flip.baseChange S`, the extension of the dual root pairing. For a root datum and
+`S = ℚ` this describes the action of the Iwahori–Weyl group on the rational apartment.
 
 ## Main results
 
@@ -66,7 +66,7 @@ theorem exists_mem_extendedAffineWeylGroup_baseChange_linear_eq_smul
   let f₀ : N ≃ₗ[R] N := Equiv.weightHom P.flip ((weylGroupTensorEquiv P.flip S).symm u)
   have hf₀ : f₀ ∈ Subgroup.closure (range P.coreflection) := by
     rw [funext P.coreflection_eq_flip_reflection, ← P.flip.range_weylGroup_weightHom]
-    exact ⟨_, rfl⟩
+    exact ⟨_, MonoidHom.domRestrict_apply ..⟩
   let f : N ≃ᵃ[R] N := f₀.toAffineEquiv.trans (AffineEquiv.constVAdd R N x)
   have h0 : f 0 = x := by simp [f]
   have hlin : f.linear = f₀ := LinearEquiv.ext fun t ↦

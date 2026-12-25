@@ -120,7 +120,8 @@ theorem of_eq_conjExtendedAffineWeylGroup (hg : IsOfFinOrder g)
   exists_linear_eq := ⟨1, fun y ↦ by simp⟩
   exists_coroot'_eq i := ⟨0, by simp⟩
 
-/-- Every element of the Iwahori–Weyl group has a twisted norm which is a translation. -/
+/-- Every element `w` of the Iwahori–Weyl group has an admissible exponent: for some `n ≠ 0` with
+`σⁿ w = w`, the `n`-th twisted norm of `w` is a translation. -/
 theorem exists_isNormTranslation [Finite ι] (h : P.IsInnerFrobenius g σ F) (b : P.Base)
     (w : P.extendedAffineWeylGroup) :
     ∃ n x, P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x := by
@@ -132,8 +133,8 @@ theorem exists_isNormTranslation [Finite ι] (h : P.IsInnerFrobenius g σ F) (b 
 
 /-- The characterization of the Newton point of `w` by the axis of `w F`, in terms of the Weyl
 group: if the linear parts of `F` and of `w` are `v g` and `w'`, then `w F` is the affine map
-`y ↦ w' v g y + (w' F(0) + 1 ⊗ w(0))`. As in `MonoidHom.IsAffineFrobenius.newtonPoint_eq_iff`, some
-twisted norm of `w` must be a translation. -/
+`y ↦ w' v g y + (w' F(0) + 1 ⊗ w(0))`. As in `MonoidHom.IsAffineFrobenius.newtonPoint_eq_iff`, `w`
+must have an admissible exponent. -/
 private theorem newtonPoint_eq_iff_smul (h : P.IsInnerFrobenius g σ F)
     {w : P.extendedAffineWeylGroup}
     (hw : ∃ n x, P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x)

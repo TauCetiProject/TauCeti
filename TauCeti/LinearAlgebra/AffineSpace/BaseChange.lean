@@ -54,7 +54,7 @@ theorem baseChange_apply (f : M →ᵃ[R] N) (y : S ⊗[R] M) :
 
 /-- The linear part of the base change is the base change of the linear part. -/
 @[simp]
-theorem linear_baseChange (f : M →ᵃ[R] N) : (f.baseChange S).linear = f.linear.baseChange S := by
+theorem baseChange_linear (f : M →ᵃ[R] N) : (f.baseChange S).linear = f.linear.baseChange S := by
   simp [baseChange]
 
 /-- The base change of `f` extends `f`. -/

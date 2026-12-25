@@ -20,8 +20,9 @@ local field, `F` is the action of Frobenius on the apartment. It need not have a
 lattice `N`, and need not fix the origin.
 
 Then the twisted norms of `w : G` are the powers of the affine transformation `w F`, up to powers of
-`F`. If some twisted norm of `w` is a translation, the Newton point `ν` of `w` is the vector by
-which `w F` translates its axis: it is the only vector fixed by the linear part of `w F` such that
+`F`. Suppose that `w` has an admissible exponent: for some `n ≠ 0` with `σⁿ w = w`, the `n`-th
+twisted norm of `w` is a translation. Then the Newton point `ν` of `w` is the vector by which `w F`
+translates its axis: it is the only vector fixed by the linear part of `w F` such that
 `w F y = y + ν` for some `y : V`.
 
 ## Main definitions
