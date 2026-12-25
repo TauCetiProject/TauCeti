@@ -365,7 +365,7 @@ theorem isBigO_sub_pow_smul_iteratedDeriv {Φ : ℝ → E} {m : ℕ}
       fun h ↦ ?_
     rw [hTa]
     abel
-  have ha := eq_zero_of_isBigO_sum_pow_smul (hlow.mono nhdsWithin_le_nhds)
+  have ha := eq_zero_of_isBigO_sum_pow_smul le_rfl (hlow.mono nhdsWithin_le_nhds)
   have hzero (h : ℝ) : ∑ k ∈ Finset.range m, h ^ k • a k = 0 :=
     Finset.sum_eq_zero fun k hk ↦ by rw [ha k (Finset.mem_range.1 hk), smul_zero]
   have ham : a m = (m ! : ℝ)⁻¹ • iteratedDeriv m Φ 0 := by
