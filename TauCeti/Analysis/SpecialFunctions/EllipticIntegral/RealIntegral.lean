@@ -64,6 +64,71 @@ private theorem elliptic_parameters_nonpole (n : ℕ) :
     have _hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
     linarith
 
+/-- The native first-kind totalization vanishes strictly outside its series disc. -/
+theorem ellipticFirstKindK0_eq_zero_of_one_lt_norm {x : ℂ} (hx : 1 < ‖16 * x‖) :
+    ellipticFirstKindK0 x = 0 := by
+  rw [ellipticFirstKindK0_apply]
+  exact ordinaryHypergeometric_eq_zero_of_one_lt_norm
+    (fun n ↦ ⟨(elliptic_parameters_nonpole n).2.1,
+      (elliptic_parameters_nonpole n).2.1, (elliptic_parameters_nonpole n).2.2⟩) hx
+
+/-- The native second-kind totalization likewise vanishes outside its series disc. -/
+theorem ellipticSecondKindE0_eq_zero_of_one_lt_norm {x : ℂ} (hx : 1 < ‖16 * x‖) :
+    ellipticSecondKindE0 x = 0 := by
+  rw [ellipticSecondKindE0_apply]
+  exact ordinaryHypergeometric_eq_zero_of_one_lt_norm elliptic_parameters_nonpole hx
+
+private theorem integral_first_kind_boundary :
+    (∫ t : ℝ in 0..(1 / 16), ellipticFirstKindK0 (t : ℂ)) = (1 / (4 * π) : ℂ) := by
+  have hc : (1 / 16 : ℝ) ≠ 0 := by norm_num
+  have hs := intervalIntegral.integral_comp_mul_right
+    (fun t : ℝ ↦ ellipticFirstKindK0 (t : ℂ)) (a := 0) (b := 1) hc
+  have heq : (∫ t : ℝ in 0..(1 / 16), ellipticFirstKindK0 (t : ℂ)) =
+      ellipticFirstKindK0Integral (1 / 16) := by
+    rw [ellipticFirstKindK0Integral_def, intervalIntegral.integral_const_mul]
+    norm_num at hs
+    rw [hs]
+    ring
+  rw [heq, ellipticFirstKindK0Integral_one_div_sixteen]
+
+/-- The native kernel is zero after the positive series endpoint. -/
+private theorem first_kind_zero_after_boundary {t : ℝ} (ht : t ∈ uIoc (1 / 16 : ℝ) 1) :
+    ellipticFirstKindK0 (t : ℂ) = 0 := by
+  rw [uIoc_of_le (by norm_num : (1 / 16 : ℝ) ≤ 1)] at ht
+  have ht' : 1 / 16 < t := ht.1
+  apply ellipticFirstKindK0_eq_zero_of_one_lt_norm
+  rw [← Complex.ofReal_ofNat, ← Complex.ofReal_mul, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_pos (by positivity)]
+  linarith
+
+/-- At x = 1 the totalized native kernel still has a nonzero segment integral. -/
+theorem ellipticFirstKindK0Integral_one :
+    ellipticFirstKindK0Integral 1 = (1 / (4 * π) : ℂ) := by
+  have hn : (1 / (4 * π) : ℂ) ≠ 0 := by positivity
+  have hi : IntervalIntegrable (fun t : ℝ ↦ ellipticFirstKindK0 (t : ℂ)) volume 0 (1 / 16) := by
+    by_contra h
+    exact hn (integral_first_kind_boundary.symm.trans (intervalIntegral.integral_undef h))
+  have hz : (fun t : ℝ ↦ ellipticFirstKindK0 (t : ℂ)) =ᵐ[volume.restrict (uIoc (1 / 16) 1)]
+      (fun _ ↦ (0 : ℂ)) := by
+    filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht
+    exact first_kind_zero_after_boundary ht
+  have hi' : IntervalIntegrable (fun t : ℝ ↦ ellipticFirstKindK0 (t : ℂ)) volume (1 / 16) 1 :=
+    intervalIntegrable_const.congr_ae hz.symm
+  have hz' := intervalIntegral.integral_congr_ae_restrict hz
+  rw [ellipticFirstKindK0Integral_def]
+  simp only [mul_one, one_mul]
+  rw [← intervalIntegral.integral_add_adjacent_intervals hi hi', hz',
+    intervalIntegral.integral_zero, add_zero, integral_first_kind_boundary]
+
+/-- The second-kind segment identity cannot be extended to all native arguments:
+x = 1 is a genuine counterexample, despite the kernel being integrable. -/
+theorem ellipticSecondKindE0_one_ne_one_sub_mul_add_integral :
+    ellipticSecondKindE0 1 ≠
+      (1 - 16 * 1) * ellipticFirstKindK0 1 + 8 * ellipticFirstKindK0Integral 1 := by
+  rw [ellipticSecondKindE0_eq_zero_of_one_lt_norm (by norm_num),
+    ellipticFirstKindK0_eq_zero_of_one_lt_norm (by norm_num), ellipticFirstKindK0Integral_one]
+  norm_num
+
 /-- At the real parameter m = -16, native E₀(m/16) is the zero totalization. -/
 theorem ellipticSecondKindE0_neg_one : ellipticSecondKindE0 (-1) = 0 := by
   rw [ellipticSecondKindE0_apply]
@@ -196,29 +261,6 @@ theorem tendsto_elliptic_first_partialSums_one :
     exact le_trans (by positivity) (k_coefficient_lower_bound (n + 1))
 
 
-
-/-- The native second-kind endpoint has the finite value 2/π. -/
-theorem ellipticSecondKindE0_one_div_sixteen :
-    ellipticSecondKindE0 (1 / 16) = (2 / Real.pi : ℂ) := by
-  have hc : ∀ k : ℕ, (1 : ℂ) ≠ -k := by
-    intro k hk
-    have hr := congrArg Complex.re hk
-    norm_num at hr
-    have _hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-    linarith
-  rw [ellipticSecondKindE0_apply]
-  norm_num
-  rw [Complex.ordinaryHypergeometric_one hc (by norm_num)]
-  norm_num
-  have hg := Complex.Gamma_add_one (1 / 2 : ℂ) (by norm_num)
-  norm_num at hg
-  rw [hg, Complex.Gamma_one_half_eq]
-  have hp : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hpow : (Real.pi : ℂ) ^ (1 / 2 : ℂ) * (Real.pi : ℂ) ^ (1 / 2 : ℂ) = Real.pi := by
-    rw [← Complex.cpow_add _ _ hp]
-    norm_num
-  field_simp
-  linear_combination -hpow
 
 /-- At the endpoint the native second-kind value agrees with the normalized real integral. -/
 theorem ellipticSecondKindE0_endpoint_eq_legendre_integral :

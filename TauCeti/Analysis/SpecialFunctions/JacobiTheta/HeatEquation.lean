@@ -202,11 +202,10 @@ private theorem hasDerivAt_thetaWeightedSeries_snd {z τ : ℂ} (hτ : 0 < τ.im
     have ha := ((((hasDerivAt_id w).const_mul (π * I * n ^ 2)).add_const
       (2 * π * I * n * (z / π))).cexp.const_mul ((2 * I * n) ^ k))
     convert ha using 1
-    · simp only [jacobiTheta₂_term, id_eq]
-      ring
+    · simp only [jacobiTheta₂_term, id_eq, add_comm]
     · simp only [jacobiTheta₂_term, id_eq, pow_add, mul_pow, Complex.I_sq]
       field_simp [ofReal_ne_zero.mpr Real.pi_ne_zero]
-      ring
+      congr 2 <;> ring
   have hus : Summable u :=
     (summable_pow_mul_jacobiTheta₂_term_bound S hT (k + 2)).mul_left (π * 2 ^ k)
   have hbase : Summable fun n : ℤ ↦

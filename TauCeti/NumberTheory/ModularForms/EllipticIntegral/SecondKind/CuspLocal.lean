@@ -245,7 +245,8 @@ private theorem lambdaCusp_euler {τ : ℂ} (hτ : 0 < τ.im) :
   rw [lambdaCusp_qParam hτ, thetaSquareCusp_qParam hτ, lambdaCusp,
     UpperHalfPlane.eulerDeriv_cuspFunction_qParam_two _
       (g := fun z ↦ modularLambda z / 16) periodic_comp_ofComplex_modularLambda_div_sixteen
-      ((UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hτ).fun_comp fun z ↦ modularLambda z / 16), nomeDeriv_def, hd,
+      ((UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hτ).fun_comp
+        fun z ↦ modularLambda z / 16), nomeDeriv_def, hd,
     mul_div_assoc', ← nomeDeriv_def, nomeDeriv_modularLambda hτ]
   linear_combination -(modularLambda τ / 16) * h4
 

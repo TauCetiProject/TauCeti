@@ -21,7 +21,7 @@ remains independent of the normalized derivative and its modular-form notation.
 
 The first and iterated Euler formulas at `q = 𝕢 h τ` describe the cusp-coordinate
 chain rule. At width two, `eulerDeriv_cuspFunction_qParam_two` identifies the
-Euler derivative with `nomeDeriv` on any differentiable representative of the germ.
+Euler derivative with `nomeDeriv` on any representative of the germ.
 
 The first-order Serre cusp formulas `TauCeti.serreEuler`, `TauCeti.serreEuler_apply`,
 `TauCeti.UpperHalfPlane.cuspFunction_serreDerivative`, and
@@ -40,7 +40,8 @@ open Complex Filter Function Real
 
 variable {h : ℝ}
 
-private theorem UpperHalfPlane.eulerDeriv_cuspFunction_qParam_of_ne (hh : h ≠ 0) (f : ℍ → ℂ) {g : ℂ → ℂ}
+private theorem UpperHalfPlane.eulerDeriv_cuspFunction_qParam_of_ne (hh : h ≠ 0)
+    (f : ℍ → ℂ) {g : ℂ → ℂ}
     (hfper : Function.Periodic (f ∘ ofComplex) h) {τ : ℂ}
     (hfg : f ∘ ofComplex =ᶠ[𝓝 τ] g) (hg : DifferentiableAt ℂ g τ) :
     eulerDeriv (cuspFunction h f) (Function.Periodic.qParam h τ) =
