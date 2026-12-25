@@ -18,6 +18,11 @@ the preimage `p⁻¹(S)` of a subset `S` of `B` into `q⁻¹(S)`. This file reco
 restriction `TauCeti.restrictPreimageHomotopy` of a homotopy through maps over `B`. Restricting a
 closed embedding over `B` to the parts over `S` gives a closed embedding
 (`Topology.IsClosedEmbedding.restrictPreimageMap`).
+
+For a continuous map `p : E → B` and a subset `S` of `B`, the restriction `p⁻¹(S) → S` is
+`ContinuousMap.restrictPreimage`. It is the restriction of `p` along the two inclusions
+(`ContinuousMap.comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage`), and its fibre over a point of
+`S` is the fibre of `p` (`ContinuousMap.preimageSingletonHomeomorphFiber`).
 -/
 
 public section
@@ -73,6 +78,39 @@ theorem coe_restrictPreimageHomotopy_apply {p : C(E, B)} {q : C(E', B)} (S : Set
   (rfl)
 
 end TauCeti
+
+namespace ContinuousMap
+
+variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B] {S : Set B} {b : B}
+
+/-- The square comparing the restriction `p⁻¹(S) → S` of `p : E → B` with `p` commutes. -/
+theorem comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage (p : C(E, B)) (S : Set B) :
+    p.comp (.subtypeVal (p ⁻¹' S)) = (subtypeVal S).comp (p.restrictPreimage S) :=
+  rfl
+
+/-- The fibre `p⁻¹(b)` is the fibre over `b` of the restriction `p⁻¹(S) → S`. -/
+def preimageSingletonHomeomorphFiber (p : C(E, B)) (hb : b ∈ S) :
+    (p ⁻¹' {b}) ≃ₜ (p.restrictPreimage S ⁻¹' {⟨b, hb⟩}) where
+  toFun e := ⟨⟨e.val, Set.mem_preimage.2 ((Set.mem_singleton_iff.1 e.property).symm ▸ hb)⟩,
+    Subtype.ext e.property⟩
+  invFun e := ⟨e.val.val, congrArg Subtype.val e.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+@[simp]
+theorem coe_coe_preimageSingletonHomeomorphFiber_apply (p : C(E, B)) (hb : b ∈ S)
+    (e : p ⁻¹' {b}) : ((p.preimageSingletonHomeomorphFiber hb e).val : E) = e :=
+  (rfl)
+
+@[simp]
+theorem coe_preimageSingletonHomeomorphFiber_symm_apply (p : C(E, B)) (hb : b ∈ S)
+    (e : p.restrictPreimage S ⁻¹' {⟨b, hb⟩}) :
+    ((p.preimageSingletonHomeomorphFiber hb).symm e : E) = e.val.val :=
+  (rfl)
+
+end ContinuousMap
 
 /-- The restriction of a closed embedding `f` over `B` to the preimages of a subset `S` of `B`
 (`TauCeti.restrictPreimageMap`) is a closed embedding. -/

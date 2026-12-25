@@ -28,8 +28,8 @@ and the map is not a quasifibration.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_ofFiber_iff_relHomotopyGroup`: the fibre over one point
   is the homotopy fibre exactly when the relative homotopy groups of `(E, p⁻¹(b))` are those of
   `(B, b)`.
-* `TauCeti.TopCat.isQuasifibration_iff_relHomotopyGroup`,
-  `TauCeti.TopCat.isQuasifibration_iff_relHomotopyGroup_of_pathConnectedSpace`: the
+* `TopCat.Hom.isQuasifibration_iff_relHomotopyGroup`,
+  `TopCat.Hom.isQuasifibration_iff_relHomotopyGroup_of_pathConnectedSpace`: the
   characterisation of quasifibrations by relative homotopy groups, over any base and over a
   path-connected one.
 * `TauCeti.TopCat.isHomotopyCartesian_restrictPreimage_iff_relHomotopyGroup`: the same for the
@@ -57,16 +57,19 @@ namespace TauCeti.TopCat
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B}
 
-/-- The square of the restriction `p⁻¹(A) → A` of `p : E → B`, and the square of `p` as a map of
-pairs `(E, p⁻¹(A)) → (B, A)`, are the same up to exchanging rows and columns. -/
+/-- The square of the restriction `p⁻¹(A) → A` of `p : E → B` is homotopy-cartesian if and only if
+the square of `p` as a map of pairs `(E, p⁻¹(A)) → (B, A)` is: the two differ by exchanging rows and
+columns. -/
 theorem isHomotopyCartesian_restrictPreimage_iff_ofSubsetMap (A : Set B) :
-    IsHomotopyCartesian (ContinuousMap.comp_subtypeVal_restrictPreimage p.hom A) ↔
+    IsHomotopyCartesian
+        (ContinuousMap.comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage p.hom A) ↔
       (CommSq.mk (TopPair.Hom.w
         (TopPair.ofSubsetMap p (Set.mapsTo_preimage p A)))).IsHomotopyCartesian := by
   have key {α : C(p ⁻¹' A, A)} {k : C(A, B)} {h : C(E, B)} {k' : C(p ⁻¹' A, E)}
       (hα : α = p.hom.restrictPreimage A) (hk : k = .subtypeVal A) (hh : h = p.hom)
       (hk' : k' = .subtypeVal (p ⁻¹' A)) (hcomm : k.comp α = h.comp k') :
-      IsHomotopyCartesian (ContinuousMap.comp_subtypeVal_restrictPreimage p.hom A) ↔
+      IsHomotopyCartesian
+          (ContinuousMap.comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage p.hom A) ↔
         IsHomotopyCartesian hcomm := by
     subst hα hk hh hk'
     exact (isHomotopyCartesian_symm_iff _).symm
@@ -76,26 +79,13 @@ theorem isHomotopyCartesian_restrictPreimage_iff_ofSubsetMap (A : Set B) :
     (congrArg TopCat.Hom.hom (TopPair.ofSubsetMap_fst p _))
     (congrArg TopCat.Hom.hom (TopPair.ofSubset_map _)) _
 
-/-- The map of pairs `(E, p⁻¹(A)) → (B, A)` and the map of based pairs
-`TauCeti.TopCat.preimageBasedPairHom` induce bijections of relative homotopy sets
-simultaneously. -/
-theorem bijective_relHomotopyGroupMap_ofSubsetMap_iff (A : Set B) (e : p ⁻¹' A) {N : Type v} :
-    Function.Bijective (RelHomotopyGroup.map (N := N)
-      (TopPair.Hom.toBased (TopPair.ofSubsetMap p (Set.mapsTo_preimage p A)) e)) ↔
-      Function.Bijective (RelHomotopyGroup.map (N := N) (preimageBasedPairHom p A e)) := by
-  have : (preimageBasedPairHom p A e).toTopPairHom =
-      TopPair.ofSubsetMap p (Set.mapsTo_preimage p A) :=
-    TopPair.hom_ext_of_fst _ <| TopCat.ext fun x ↦
-      (preimageBasedPairHom_fst_apply A e x).trans (TopPair.ofSubsetMap_fst_apply p _ x).symm
-  rw [← this]
-  exact TopPair.Hom.bijective_relHomotopyGroupMap_toBased_iff _
-
 /-- **Relative homotopy groups and preimages.** Let `p : E → B` be a continuous map and `A ⊆ B`.
 Then `p⁻¹(A)` is the homotopy pullback of `p` along the inclusion of `A` if and only if every point
 of `E` whose image is joined to a point of `A` is joined to a point of `p⁻¹(A)`, and `p` induces
 bijections `π_{n+1}(E, p⁻¹(A), e) → π_{n+1}(B, A, p e)` for all `n` and all `e ∈ p⁻¹(A)`. -/
 theorem isHomotopyCartesian_restrictPreimage_iff_relHomotopyGroup (A : Set B) :
-    IsHomotopyCartesian (ContinuousMap.comp_subtypeVal_restrictPreimage p.hom A) ↔
+    IsHomotopyCartesian
+        (ContinuousMap.comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage p.hom A) ↔
       (∀ e : E, ∀ a ∈ A, Joined a (p e) → ∃ e' ∈ p ⁻¹' A, Joined e' e) ∧
       ∀ (n : ℕ) (e : p ⁻¹' A),
         Function.Bijective (RelHomotopyGroup.map (N := Fin n) (preimageBasedPairHom p A e)) := by
@@ -122,7 +112,14 @@ theorem isWeakHomotopyEquivalence_ofFiber_iff_relHomotopyGroup (b : B) :
     isHomotopyCartesian_restrictPreimage_iff_relHomotopyGroup]
   simp
 
-variable (p) in
+end TauCeti.TopCat
+
+namespace TopCat.Hom
+
+open TauCeti TauCeti.TopCat
+
+variable {E B : _root_.TopCat.{u}} (p : E ⟶ B)
+
 /-- **Quasifibrations through relative homotopy groups.** A map `p : E → B` is a quasifibration if
 and only if, for every `b`, every point of `E` whose image is joined to `b` is joined to a point of
 `p⁻¹(b)`, and for every `e : E` and `n` it induces a bijection
@@ -135,7 +132,6 @@ theorem isQuasifibration_iff_relHomotopyGroup :
   ContinuousMap.isQuasifibration_iff.trans <|
     (forall_congr' isWeakHomotopyEquivalence_ofFiber_iff_relHomotopyGroup).trans forall_and
 
-variable (p) in
 /-- **Quasifibrations over a path-connected base.** Over a path-connected base, `p : E → B` is a
 quasifibration if and only if every point of `E` is joined to a point of every fibre, and `p`
 induces bijections `π_{n+1}(E, p⁻¹(b), e) → π_{n+1}(B, b)` for all `n`, all `b` and all
@@ -147,7 +143,7 @@ theorem isQuasifibration_iff_relHomotopyGroup_of_pathConnectedSpace [PathConnect
         Function.Bijective (RelHomotopyGroup.map (N := Fin n) (preimageBasedPairHom p {b} e)) := by
   simp [isQuasifibration_iff_relHomotopyGroup, PathConnectedSpace.joined]
 
-end TauCeti.TopCat
+end TopCat.Hom
 
 namespace ContinuousMap.IsQuasifibration
 
@@ -165,19 +161,5 @@ theorem bijective_relHomotopyGroupMap (hp : p.hom.IsQuasifibration) {b : B} (e :
       ((isHomotopyCartesian_restrictPreimage_iff_ofSubsetMap {b}).1 <|
         (isHomotopyCartesian_restrictPreimage_singleton_iff p.hom b).2
           (hp.isWeakHomotopyEquivalence_ofFiber b)) e N
-
-/-- For a quasifibration `p`, a point of `E` whose image is joined to `b` is joined to a point of
-`p⁻¹(b)`. -/
-theorem exists_joined_fiber (hp : p.hom.IsQuasifibration) {b : B} {e : E} (he : Joined b (p e)) :
-    ∃ e' ∈ p ⁻¹' {b}, Joined e' e :=
-  ((isWeakHomotopyEquivalence_ofFiber_iff_relHomotopyGroup b).1
-    (hp.isWeakHomotopyEquivalence_ofFiber b)).1 e he
-
-/-- A quasifibration over a path-connected space, with nonempty total space, is surjective. -/
-theorem surjective [PathConnectedSpace B] [Nonempty E] (hp : p.hom.IsQuasifibration) :
-    Function.Surjective p := fun b ↦
-  have ⟨e, he, _⟩ := hp.exists_joined_fiber
-    (PathConnectedSpace.joined b (p (Classical.arbitrary E)))
-  ⟨e, he⟩
 
 end ContinuousMap.IsQuasifibration

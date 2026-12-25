@@ -93,6 +93,15 @@ theorem map_ofFiber (a : C(B, B')) (b : C(K, K')) (h : b.comp f = f'.comp a)
   ext _
   exact hk
 
+/-- Let `φ` be the map of ordinary fibres induced by a commutative square. The inclusions of the
+fibres by constant paths intertwine it with the map of mapping-path fibres. -/
+theorem map_comp_ofFiber (a : C(B, B')) (b : C(K, K')) (h : b.comp f = f'.comp a)
+    (hk : b k = k') {φ : C(f ⁻¹' {k}, f' ⁻¹' {k'})} (hφ : ∀ x, (φ x : B') = a x) :
+    (map a b h hk).comp (ofFiber f k) = (ofFiber f' k').comp φ := by
+  ext x : 1
+  rw [ContinuousMap.comp_apply, ContinuousMap.comp_apply, map_ofFiber]
+  exact congrArg _ (Subtype.ext (hφ x).symm)
+
 /-- The pullback comparison respects the induced map of fixed-end path spaces. -/
 @[simp]
 theorem pullbackHomeomorph_map_val (a : C(B, B')) (b : C(K, K'))

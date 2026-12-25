@@ -31,7 +31,10 @@ elements, which may be empty.
 ## Main declarations
 
 * `ContinuousMap.IsQuasifibration.boundary`: the boundary map, with
-  `ContinuousMap.IsQuasifibration.boundaryHom` for `n ≥ 1`.
+  `ContinuousMap.IsQuasifibration.boundaryHom` for `n ≥ 1`, natural by
+  `ContinuousMap.IsQuasifibration.boundary_map`.
+* `ContinuousMap.IsQuasifibration.fiberEquiv`, `ContinuousMap.IsQuasifibration.fiberMulEquiv`: the
+  homotopy groups of the fibre are those of the homotopy fibre.
 * `ContinuousMap.IsQuasifibration.mem_range_homotopyGroupMap_iff_boundary_eq`,
   `ContinuousMap.IsQuasifibration.mem_range_boundary_iff`,
   `ContinuousMap.IsQuasifibration.mem_range_homotopyGroupMap_subtypeVal_iff`: exactness at the base,
@@ -63,13 +66,30 @@ variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} (hp : p.hom.IsQuasifibration) {
 homotopy groups at a point `e` of the fibre. -/
 def fiberEquiv : HomotopyGroup N (p ⁻¹' {b}) e ≃
     HomotopyGroup N (MappingPathFiber p.hom b) (MappingPathFiber.ofFiber p.hom b e) :=
-  .ofBijective (HomotopyGroup.map (MappingPathFiber.ofFiber p.hom b) rfl)
-    ((hp.isWeakHomotopyEquivalence_ofFiber b).map_bijective N e)
+  (hp.isWeakHomotopyEquivalence_ofFiber b).homotopyGroupEquiv N e
 
 @[simp]
 theorem fiberEquiv_apply (c : HomotopyGroup N (p ⁻¹' {b}) e) :
     hp.fiberEquiv e N c = HomotopyGroup.map (MappingPathFiber.ofFiber p.hom b) rfl c :=
-  (rfl)
+  (hp.isWeakHomotopyEquivalence_ofFiber b).homotopyGroupEquiv_apply N e c
+
+/-- For `n ≥ 1`, the identification of the homotopy groups of the fibre and of the homotopy fibre of
+a quasifibration as a group isomorphism. -/
+def fiberMulEquiv [DecidableEq N] [Nonempty N] : HomotopyGroup N (p ⁻¹' {b}) e ≃*
+    HomotopyGroup N (MappingPathFiber p.hom b) (MappingPathFiber.ofFiber p.hom b e) :=
+  (hp.isWeakHomotopyEquivalence_ofFiber b).homotopyGroupMulEquiv N e
+
+@[simp]
+theorem fiberMulEquiv_apply [DecidableEq N] [Nonempty N] (c : HomotopyGroup N (p ⁻¹' {b}) e) :
+    hp.fiberMulEquiv e N c = hp.fiberEquiv e N c := by
+  rw [fiberMulEquiv, fiberEquiv, IsWeakHomotopyEquivalence.homotopyGroupMulEquiv_apply,
+    IsWeakHomotopyEquivalence.homotopyGroupEquiv_apply]
+
+@[simp]
+theorem fiberMulEquiv_symm_apply [DecidableEq N] [Nonempty N]
+    (c : HomotopyGroup N (MappingPathFiber p.hom b) (MappingPathFiber.ofFiber p.hom b e)) :
+    (hp.fiberMulEquiv e N).symm c = (hp.fiberEquiv e N).symm c :=
+  (hp.isWeakHomotopyEquivalence_ofFiber b).homotopyGroupMulEquiv_symm_apply N e c
 
 /-- The **boundary map** `π_{n+1}(B, b) → π_n(p⁻¹(b), e)` of a quasifibration `p`, where `n` is the
 cardinality of `N`: the boundary map of the homotopy fibre, read in the fibre. -/
@@ -81,12 +101,12 @@ def boundary (a : HomotopyGroup (Option N) B b) : HomotopyGroup N (p ⁻¹' {b})
 theorem map_ofFiber_boundary (a : HomotopyGroup (Option N) B b) :
     HomotopyGroup.map (MappingPathFiber.ofFiber p.hom b) rfl (hp.boundary e N a) =
       p.homotopyFiberBoundary e N a :=
-  (hp.fiberEquiv e N).apply_symm_apply _
+  (hp.fiberEquiv_apply e N _).symm.trans ((hp.fiberEquiv e N).apply_symm_apply _)
 
 theorem boundary_eq_iff {a : HomotopyGroup (Option N) B b} {c : HomotopyGroup N (p ⁻¹' {b}) e} :
     hp.boundary e N a = c ↔ p.homotopyFiberBoundary e N a =
-      HomotopyGroup.map (MappingPathFiber.ofFiber p.hom b) rfl c :=
-  (hp.fiberEquiv e N).symm_apply_eq
+      HomotopyGroup.map (MappingPathFiber.ofFiber p.hom b) rfl c := by
+  rw [boundary, Equiv.symm_apply_eq, fiberEquiv_apply]
 
 @[simp]
 theorem boundary_const : hp.boundary e N ⟦GenLoop.const⟧ = ⟦GenLoop.const⟧ :=
@@ -115,6 +135,20 @@ end Group
 
 variable {N}
 
+/-- **Naturality of the boundary map.** A commutative square from a quasifibration `p` to a
+quasifibration `p'` intertwines their boundary maps with the induced maps on the bases and on the
+fibres. Here `φ` is the map of fibres given on points by the top of the square. -/
+theorem boundary_map {E' B' : _root_.TopCat.{u}} {p' : E' ⟶ B'} (hp' : p'.hom.IsQuasifibration)
+    {f : E ⟶ E'} {g : B ⟶ B'} (sq : CommSq f p p' g) {b' : B'} (hb : g b = b')
+    {e' : p' ⁻¹' {b'}} (φ : C(p ⁻¹' {b}, p' ⁻¹' {b'})) (hφ : ∀ x, (φ x : E') = f x.val)
+    (he : φ e = e') (a : HomotopyGroup (Option N) B b) :
+    hp'.boundary e' N (HomotopyGroup.map g.hom hb a) =
+      HomotopyGroup.map φ he (hp.boundary e N a) := by
+  rw [boundary_eq_iff, TopCat.Hom.homotopyFiberBoundary_map p e sq hb
+    ((hφ e).symm.trans (congrArg Subtype.val he)), ← hp.map_ofFiber_boundary e N,
+    HomotopyGroup.map_comp_apply, HomotopyGroup.map_comp_apply]
+  exact HomotopyGroup.map_congr (MappingPathFiber.map_comp_ofFiber _ _ _ hb hφ) _ _ _
+
 /-- **Exactness at the base.** A class of `π_{n+1}(B, b)` comes from `E` exactly when its boundary
 in `π_n(p⁻¹(b), e)` is trivial. -/
 theorem mem_range_homotopyGroupMap_iff_boundary_eq {a : HomotopyGroup (Option N) B b} :
@@ -124,16 +158,13 @@ theorem mem_range_homotopyGroupMap_iff_boundary_eq {a : HomotopyGroup (Option N)
     (iff_of_eq (congrArg _ ?_)).trans (hp.boundary_eq_iff e N).symm
   exact congrArg _ (GenLoop.map_const _ _).symm
 
-omit [Finite N] in
 /-- The inclusion of the fibre in `E` is the inclusion in the homotopy fibre followed by its
 projection to `E`. -/
-private theorem map_proj_map_ofFiber (p : E ⟶ B) (e : p ⁻¹' {b})
-    (c : HomotopyGroup N (p ⁻¹' {b}) e) :
+private theorem map_proj_fiberEquiv (c : HomotopyGroup N (p ⁻¹' {b}) e) :
     HomotopyGroup.map (MappingPathFiber.proj p.hom b)
-        (DFunLike.congr_fun (MappingPathFiber.proj_comp_ofFiber p.hom b) e)
-        (HomotopyGroup.map (MappingPathFiber.ofFiber p.hom b) rfl c) =
+        (DFunLike.congr_fun (MappingPathFiber.proj_comp_ofFiber p.hom b) e) (hp.fiberEquiv e N c) =
       (HomotopyGroup.map (.subtypeVal (p ⁻¹' {b})) rfl c : HomotopyGroup N E e.val) :=
-  (HomotopyGroup.map_comp_apply _ _ _ _ c).trans
+  (congrArg _ (hp.fiberEquiv_apply e N c)).trans <| (HomotopyGroup.map_comp_apply _ _ _ _ c).trans
     (HomotopyGroup.map_congr (MappingPathFiber.proj_comp_ofFiber p.hom b) _ _ c)
 
 /-- **Exactness at the fibre.** A class of `π_n(p⁻¹(b), e)` is a boundary exactly when it is trivial
@@ -146,7 +177,7 @@ theorem mem_range_boundary_iff {c : HomotopyGroup N (p ⁻¹' {b}) e} :
       hp.fiberEquiv e N c ∈ range (p.homotopyFiberBoundary e N) :=
     exists_congr fun _ ↦ (hp.fiberEquiv e N).symm_apply_eq
   exact h.trans <| (p.mem_range_homotopyFiberBoundary_iff e).trans <|
-    iff_of_eq (congrArg (· = _) (map_proj_map_ofFiber p e c))
+    iff_of_eq (congrArg (· = _) (hp.map_proj_fiberEquiv e c))
 
 include hp in
 /-- **Exactness at the total space.** A class of `π_n(E, e)` comes from the fibre exactly when `p`
@@ -159,7 +190,7 @@ theorem mem_range_homotopyGroupMap_subtypeVal_iff {d : HomotopyGroup N E e.val} 
     (HomotopyGroup.map (MappingPathFiber.proj p.hom b)
       (DFunLike.congr_fun (MappingPathFiber.proj_comp_ofFiber p.hom b) e))
   exact (iff_of_eq (congrArg (d ∈ ·) ((congrArg range
-    (funext (map_proj_map_ofFiber p e))).symm.trans hrange))).trans
+    (funext (hp.map_proj_fiberEquiv e))).symm.trans hrange))).trans
       (p.mem_range_homotopyGroupMap_proj_iff e)
 
 /-- For a Serre fibration, the boundary map defined through the homotopy fibre is the boundary map

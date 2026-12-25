@@ -27,6 +27,9 @@ equivalence, is `ContinuousMap.IsWeakHomotopyEquivalence.homotopyEquiv` in
 ## Main declarations
 
 * `ContinuousMap.IsWeakHomotopyEquivalence`: the predicate.
+* `ContinuousMap.IsWeakHomotopyEquivalence.homotopyGroupEquiv`,
+  `ContinuousMap.IsWeakHomotopyEquivalence.homotopyGroupMulEquiv`: the induced bijection of homotopy
+  groups, and the group isomorphism in positive degrees.
 * `ContinuousMap.IsWeakHomotopyEquivalence.map_bijective`: the induced map on the homotopy group
   indexed by any finite type of cube directions is bijective.
 * `ContinuousMap.joined_iff_of_injective_homotopyGroupMap`,
@@ -183,6 +186,34 @@ type of cube directions, not only on the groups `π_n` indexed by `Fin n`. -/
 theorem map_bijective (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N] (x : X) :
     Function.Bijective (HomotopyGroup.map (N := N) f (rfl : f x = f x)) :=
   (HomotopyGroup.bijective_map_iff_of_equiv f rfl (Finite.equivFin N)).2 (hf.bijective _ x)
+
+/-- The bijection on homotopy groups induced by a weak homotopy equivalence. -/
+noncomputable def homotopyGroupEquiv (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N]
+    (x : X) : HomotopyGroup N X x ≃ HomotopyGroup N Y (f x) :=
+  .ofBijective (HomotopyGroup.map f rfl) (hf.map_bijective N x)
+
+@[simp]
+theorem homotopyGroupEquiv_apply (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N] (x : X)
+    (a : HomotopyGroup N X x) : hf.homotopyGroupEquiv N x a = HomotopyGroup.map f rfl a :=
+  (rfl)
+
+/-- In positive degrees, the bijection on homotopy groups induced by a weak homotopy equivalence is
+a group isomorphism. -/
+noncomputable def homotopyGroupMulEquiv (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N]
+    [DecidableEq N] [Nonempty N] (x : X) : HomotopyGroup N X x ≃* HomotopyGroup N Y (f x) :=
+  .mk' (hf.homotopyGroupEquiv N x) (HomotopyGroup.map_mul f rfl)
+
+@[simp]
+theorem homotopyGroupMulEquiv_apply (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N]
+    [DecidableEq N] [Nonempty N] (x : X) (a : HomotopyGroup N X x) :
+    hf.homotopyGroupMulEquiv N x a = HomotopyGroup.map f rfl a :=
+  (rfl)
+
+@[simp]
+theorem homotopyGroupMulEquiv_symm_apply (hf : f.IsWeakHomotopyEquivalence) (N : Type*) [Finite N]
+    [DecidableEq N] [Nonempty N] (x : X) (a : HomotopyGroup N Y (f x)) :
+    (hf.homotopyGroupMulEquiv N x).symm a = (hf.homotopyGroupEquiv N x).symm a :=
+  (rfl)
 
 /-- A weak homotopy equivalence is injective on path components: two points of `X` are joined by
 a path exactly when their images are. -/

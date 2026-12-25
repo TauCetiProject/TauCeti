@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Group
 public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
+public import TauCeti.Topology.Homotopy.MappingPath.Exact
 public import TauCeti.Topology.Homotopy.MappingPath.Transport
 
 /-!
@@ -40,8 +41,12 @@ of `X` that miss `A`.
 * `TauCeti.BasedTopPair.pathSpaceHomeomorph`: the path space of a based pair is a homotopy fibre.
 * `TauCeti.RelHomotopyGroup.homotopyFiberEquiv`, `TauCeti.RelHomotopyGroup.homotopyFiberEquiv_map`:
   relative homotopy sets are homotopy sets of the homotopy fibre, naturally.
-* `TopPair.bijective_homotopyFiberMap_iff`: relative homotopy sets and homotopy fibres over
-  arbitrary points of the ambient spaces.
+* `TauCeti.RelHomotopyGroup.map_proj_homotopyFiberEquiv`,
+  `TauCeti.RelHomotopyGroup.homotopyFiberEquiv_ofHomotopyGroup`: this identifies the exact sequence
+  of the pair with that of the inclusion.
+* `TauCeti.RelHomotopyGroup.homotopyFiberMulEquiv`: the same as a group isomorphism, for `n ≥ 1`.
+* `TopPair.bijective_homotopyGroupMap_homotopyFiberMap_iff`: relative homotopy sets and homotopy
+  fibres over arbitrary points of the ambient spaces.
 * `TopPair.isHomotopyCartesian_iff_bijective_relHomotopyGroupMap`: the criterion for
   homotopy-cartesian squares.
 
@@ -70,13 +75,8 @@ namespace BasedTopPair
 variable (X) in
 /-- The point of the homotopy fibre of the inclusion `A → X` over `a₀` given by `a₀` with the
 constant path. -/
-def homotopyFiberBase : MappingPathFiber X.pair.map.hom (X.pair.map X.basepoint) :=
+abbrev homotopyFiberBase : MappingPathFiber X.pair.map.hom (X.pair.map X.basepoint) :=
   MappingPathFiber.ofFiber X.pair.map.hom (X.pair.map X.basepoint) ⟨X.basepoint, rfl⟩
-
-@[simp]
-theorem homotopyFiberBase_val :
-    X.homotopyFiberBase.val = (X.basepoint, ContinuousMap.const I (X.pair.map X.basepoint)) :=
-  MappingPathFiber.ofFiber_val _ _ _
 
 variable (X) in
 /-- The space of paths in `X` from a point of `A` to `a₀` is the homotopy fibre of the inclusion
@@ -135,7 +135,7 @@ theorem homotopyFiberMap_val (f : X ⟶ Y)
 theorem homotopyFiberMap_base (f : X ⟶ Y) :
     homotopyFiberMap f X.homotopyFiberBase = Y.homotopyFiberBase :=
   Subtype.ext <| by
-    rw [homotopyFiberMap_val, homotopyFiberBase_val, homotopyFiberBase_val]
+    rw [homotopyFiberMap_val, MappingPathFiber.ofFiber_val, MappingPathFiber.ofFiber_val]
     exact Prod.ext f.map_basepoint (ContinuousMap.ext fun _ ↦ f.fst_map_basepoint)
 
 end BasedTopPair
@@ -152,6 +152,7 @@ def homotopyFiberEquiv : RelHomotopyGroup N X ≃ HomotopyGroup N
     (HomotopyGroup.homeomorphEquivOfEq X.pathSpaceHomeomorph
       BasedTopPair.pathSpaceHomeomorph_pathSpaceBase)
 
+@[simp]
 theorem homotopyFiberEquiv_mk (p : RelGenLoop N X) :
     homotopyFiberEquiv (mk p) = ⟦GenLoop.map X.pathSpaceHomeomorph.toContinuousMap (by simp)
       (RelGenLoop.pathSpaceHomeo p)⟧ := by
@@ -169,6 +170,59 @@ theorem homotopyFiberEquiv_map (f : X ⟶ Y) (a : RelHomotopyGroup N X) :
   rw [GenLoop.map_apply, GenLoop.map_apply, GenLoop.map_apply]
   refine Y.pathSpaceHomeomorph.symm.injective (Subtype.ext (ContinuousMap.ext fun s ↦ ?_))
   simp
+
+/-- The projection of the homotopy fibre of `A → X` to `A` induces the boundary map
+`π_{n+1}(X, A, a₀) → π_n(A, a₀)` of the pair. -/
+theorem map_proj_homotopyFiberEquiv (a : RelHomotopyGroup N X) :
+    HomotopyGroup.map (MappingPathFiber.proj X.pair.map.hom (X.pair.map X.basepoint))
+      (DFunLike.congr_fun (MappingPathFiber.proj_comp_ofFiber X.pair.map.hom _)
+        ⟨X.basepoint, rfl⟩) (homotopyFiberEquiv a) = boundary a := by
+  obtain ⟨p, rfl⟩ := mk_surjective a
+  rw [homotopyFiberEquiv_mk, HomotopyGroup.map_mk, boundary_mk]
+  refine congrArg _ (GenLoop.ext _ _ fun t ↦ X.pair.isEmbedding_map.injective ?_)
+  rw [RelGenLoop.map_boundary_apply]
+  simp
+
+/-- The map `π_{n+1}(X, a₀) → π_{n+1}(X, A, a₀)` corresponds to the boundary map
+`TopCat.Hom.homotopyFiberBoundary` of the homotopy fibre of `A → X`. So `homotopyFiberEquiv`
+identifies the exact sequence of the pair with that of the inclusion. -/
+theorem homotopyFiberEquiv_ofHomotopyGroup [Finite N]
+    (a : HomotopyGroup (Option N) X.pair.fst (X.pair.map X.basepoint)) :
+    homotopyFiberEquiv (ofHomotopyGroup a) =
+      X.pair.map.homotopyFiberBoundary ⟨X.basepoint, rfl⟩ N a := by
+  induction a using Quotient.inductionOn with | h γ => ?_
+  rw [ofHomotopyGroup_mk, homotopyFiberEquiv_mk, TopCat.Hom.homotopyFiberBoundary_mk]
+  refine congrArg _ (GenLoop.ext _ _ fun t ↦ X.pathSpaceHomeomorph.symm.injective
+    (Subtype.ext (ContinuousMap.ext fun s ↦ ?_)))
+  simp
+
+section Group
+
+variable [DecidableEq N] [Nonempty N]
+
+/-- For `n ≥ 1`, the identification of `π_{n+1}(X, A, a₀)` with `π_n` of the homotopy fibre of the
+inclusion `A → X` as a group isomorphism. -/
+def homotopyFiberMulEquiv : RelHomotopyGroup N X ≃* HomotopyGroup N
+    (MappingPathFiber X.pair.map.hom (X.pair.map X.basepoint)) X.homotopyFiberBase :=
+  pathSpaceMulEquiv.trans
+    (HomotopyGroup.homeomorphMulEquivOfEq X.pathSpaceHomeomorph
+      BasedTopPair.pathSpaceHomeomorph_pathSpaceBase)
+
+@[simp]
+theorem homotopyFiberMulEquiv_apply (a : RelHomotopyGroup N X) :
+    homotopyFiberMulEquiv a = homotopyFiberEquiv a := by
+  rw [homotopyFiberMulEquiv, MulEquiv.trans_apply, pathSpaceMulEquiv_apply,
+    HomotopyGroup.homeomorphMulEquivOfEq_apply, homotopyFiberEquiv, Equiv.trans_apply,
+    HomotopyGroup.homeomorphEquivOfEq_apply]
+
+@[simp]
+theorem homotopyFiberMulEquiv_symm_apply (c : HomotopyGroup N
+    (MappingPathFiber X.pair.map.hom (X.pair.map X.basepoint)) X.homotopyFiberBase) :
+    homotopyFiberMulEquiv.symm c = homotopyFiberEquiv.symm c :=
+  homotopyFiberMulEquiv.symm_apply_eq.2 <| by
+    rw [homotopyFiberMulEquiv_apply, Equiv.apply_symm_apply]
+
+end Group
 
 /-- A map of based pairs is bijective on `π_{n+1}` if and only if the induced map of homotopy
 fibres of the inclusions is bijective on `π_n`. -/
@@ -190,27 +244,6 @@ namespace TopPair
 
 variable {X Y : TopPair.{u}}
 
-/-- A map of pairs `f : (X, A) → (Y, B)` as a map of based pairs, for a point `a` of `A` and its
-image. -/
-abbrev Hom.toBased (f : X ⟶ Y) (a : X.snd) :
-    (⟨X, a⟩ : BasedTopPair.{u}) ⟶ ⟨Y, TopPair.Hom.snd f a⟩ :=
-  ⟨f, rfl⟩
-
-/-- A map of based pairs and its underlying map of pairs, based at the image of the base point,
-induce bijections of relative homotopy sets simultaneously. The two targets have equal base points,
-though not by definition. -/
-theorem Hom.bijective_relHomotopyGroupMap_toBased_iff {X Y : BasedTopPair.{u}} (g : X ⟶ Y)
-    {N : Type v} :
-    Function.Bijective (RelHomotopyGroup.map (N := N)
-      (Hom.toBased g.toTopPairHom X.basepoint)) ↔
-      Function.Bijective (RelHomotopyGroup.map (N := N) g) := by
-  have key {Q : TopPair.{u}} (f : X.pair ⟶ Q) {y : Q.snd} (hy : TopPair.Hom.snd f X.basepoint = y) :
-      Function.Bijective (RelHomotopyGroup.map (N := N) (Hom.toBased f X.basepoint)) ↔
-        Function.Bijective (RelHomotopyGroup.map (N := N) (⟨f, hy⟩ : X ⟶ ⟨Q, y⟩)) := by
-    subst hy
-    rfl
-  exact key g.toTopPairHom g.map_basepoint
-
 /-- The map of homotopy fibres of the inclusions, over `x` and `f x`, induced by a map of pairs
 `f : (X, A) → (Y, B)`. -/
 abbrev homotopyFiberMap (f : X ⟶ Y) (x : X.fst) :
@@ -222,7 +255,7 @@ abbrev homotopyFiberMap (f : X ⟶ Y) (x : X.fst) :
 a map of pairs. The induced map from the homotopy fibre of `A → X` over `x` to that of `B → Y` over
 `f x` is bijective on `π_N` at a point `(a, γ)` if and only if `f` induces a bijection from
 `π_{n+1}(X, A, a)` to `π_{n+1}(Y, B, f a)`, where `n` is the cardinality of `N`. -/
-theorem bijective_homotopyFiberMap_iff (f : X ⟶ Y) {x : X.fst}
+theorem bijective_homotopyGroupMap_homotopyFiberMap_iff (f : X ⟶ Y) {x : X.fst}
     (q : MappingPathFiber X.map.hom x) {N : Type v} [Finite N] :
     Function.Bijective (HomotopyGroup.map (N := N) (homotopyFiberMap f x)
       (rfl : homotopyFiberMap f x q = _)) ↔
@@ -230,20 +263,24 @@ theorem bijective_homotopyFiberMap_iff (f : X ⟶ Y) {x : X.fst}
   -- Move the base point to the transport of the constant path at `a`.
   let q₀ := MappingPathFiber.ofFiber X.map.hom (X.map q.val.1) ⟨q.val.1, rfl⟩
   let ω : Path (X.map q.val.1) x := MappingPathFiber.toPath X.map.hom x q
-  obtain ⟨γ⟩ : Joined (MappingPathFiber.transport X.map.hom ω q₀) q :=
-    MappingPathFiber.joined_transport_toPath_ofFiber X.map.hom q
-  have hw {Z : TopPair.{u}} {z z' : Z.fst} (ω : Path z z') :
-      (MappingPathFiber.transport Z.map.hom ω).IsWeakHomotopyEquivalence := by
-    convert (MappingPathFiber.transportHomotopyEquiv Z.map.hom ω).isWeakHomotopyEquivalence
-    exact ContinuousMap.ext fun q ↦ (MappingPathFiber.transportHomotopyEquiv_apply _ ω q).symm
-  have hsq : (MappingPathFiber.transport Y.map.hom (ω.map (TopPair.Hom.fst f).hom.continuous)).comp
-      (homotopyFiberMap f (X.map q.val.1)) =
-      (homotopyFiberMap f x).comp (MappingPathFiber.transport X.map.hom ω) :=
-    (MappingPathFiber.map_comp_transport _ _ _ (CommSq.mk (Hom.w f)).hom_comp_eq.symm ω).symm
+  let eX := MappingPathFiber.transportHomotopyEquiv X.map.hom ω
+  let eY := MappingPathFiber.transportHomotopyEquiv Y.map.hom
+    (ω.map (TopPair.Hom.fst f).hom.continuous)
+  obtain ⟨γ⟩ : Joined (eX q₀) q := by
+    rw [MappingPathFiber.transportHomotopyEquiv_apply]
+    exact MappingPathFiber.joined_transport_toPath_ofFiber X.map.hom q
+  have hsq : eY.toFun.comp (homotopyFiberMap f (X.map q.val.1)) =
+      (homotopyFiberMap f x).comp eX.toFun :=
+    ContinuousMap.ext fun r ↦ (MappingPathFiber.transportHomotopyEquiv_apply _ _ _).trans <|
+      (DFunLike.congr_fun (MappingPathFiber.map_comp_transport _ _ _
+        (CommSq.mk (Hom.w f)).hom_comp_eq.symm ω) r).symm.trans <|
+      congrArg (homotopyFiberMap f x) (MappingPathFiber.transportHomotopyEquiv_apply _ ω r).symm
   rw [← ContinuousMap.bijective_map_iff_of_path _ γ,
     RelHomotopyGroup.bijective_map_iff_homotopyFiberMap]
-  refine (and_congr ((hw ω).injective_map_iff_of_comp_eq (hw _) hsq N q₀)
-    ((hw ω).surjective_map_iff_of_comp_eq (hw _) hsq N q₀)).trans ?_
+  have hX := eX.isWeakHomotopyEquivalence
+  have hY := eY.isWeakHomotopyEquivalence
+  refine (and_congr (hX.injective_map_iff_of_comp_eq hY hsq N q₀)
+    (hX.surjective_map_iff_of_comp_eq hY hsq N q₀)).trans ?_
   -- The base points of the two targets are equal by commutativity of the square of `f`.
   have key {k : Y.fst} (hk : TopPair.Hom.fst f (X.map q.val.1) = k)
       {r : MappingPathFiber Y.map.hom k}
@@ -254,6 +291,8 @@ theorem bijective_homotopyFiberMap_iff (f : X ⟶ Y) {x : X.fst}
         (MappingPathFiber.map _ _ (CommSq.mk (Hom.w f)).hom_comp_eq.symm hk) hr) := by
     subst hk hr
     rfl
+  -- By definition, `BasedTopPair.homotopyFiberMap` of `Hom.toBased f _` is this
+  -- `MappingPathFiber.map`.
   exact key _ _
 
 /-- The square of a map of pairs `f : (X, A) → (Y, B)` is homotopy-cartesian if and only if `f`
@@ -269,7 +308,7 @@ theorem isHomotopyCartesian_iff_forall_homotopyFiberMap (f : X ⟶ Y) :
 theorem bijective_relHomotopyGroupMap_of_isHomotopyCartesian {f : X ⟶ Y}
     (h : (CommSq.mk (Hom.w f)).IsHomotopyCartesian) (a : X.snd) (N : Type v) [Finite N] :
     Function.Bijective (RelHomotopyGroup.map (N := N) (Hom.toBased f a)) :=
-  (bijective_homotopyFiberMap_iff f ⟨(a, .const I (X.map a)), rfl, rfl⟩).1
+  (bijective_homotopyGroupMap_homotopyFiberMap_iff f ⟨(a, .const I (X.map a)), rfl, rfl⟩).1
     (((isHomotopyCartesian_iff_forall_homotopyFiberMap f).1 h (X.map a)).map_bijective N _)
 
 /-- **Relative homotopy groups detect homotopy-cartesian squares.** A map of pairs
@@ -285,13 +324,13 @@ theorem isHomotopyCartesian_iff_bijective_relHomotopyGroupMap (f : X ⟶ Y) :
   refine ⟨fun h ↦ ⟨fun x b ⟨γ⟩ ↦ ?_, fun n a ↦
     bijective_relHomotopyGroupMap_of_isHomotopyCartesian h a (Fin n)⟩, fun ⟨h₀, h⟩ ↦
     (isHomotopyCartesian_iff_forall_homotopyFiberMap f).2 fun x ↦ ⟨fun q ↦ ?_, fun n q ↦
-      (bijective_homotopyFiberMap_iff f q).2 (h n q.val.1)⟩⟩
+      (bijective_homotopyGroupMap_homotopyFiberMap_iff f q).2 (h n q.val.1)⟩⟩
   · obtain ⟨q, -⟩ := ((isHomotopyCartesian_iff_forall_homotopyFiberMap f).1 h x).exists_joined
       ⟨(b, γ.toContinuousMap), γ.source, γ.target⟩
     exact ⟨q.val.1, ⟨MappingPathFiber.toPath _ _ q⟩⟩
   · obtain ⟨a, ⟨γ⟩⟩ := h₀ x q.val.1 ⟨MappingPathFiber.toPath _ _ q⟩
     let q' : MappingPathFiber X.map.hom x := ⟨(a, γ.toContinuousMap), γ.source, γ.target⟩
     exact (homotopyFiberMap f x).exists_joined_of_surjective_homotopyGroupMap rfl
-      ((bijective_homotopyFiberMap_iff f q').2 (h 0 a)).surjective q
+      ((bijective_homotopyGroupMap_homotopyFiberMap_iff f q').2 (h 0 a)).surjective q
 
 end TopPair
