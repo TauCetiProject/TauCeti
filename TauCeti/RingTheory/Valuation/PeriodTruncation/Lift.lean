@@ -33,7 +33,7 @@ Both rest on the contraction estimate `Valuation.map_add_pow_sub_pow_lt`: if `v�
 strictly improves congruences finer than `𝔟`, and invertibility of `L` carries this back to
 the tuple. Over a complete discrete valuation ring with uniformizer `ϖ` and `𝔟 = (ϖ ^ (k + 1))`,
 this makes `x ↦ ϖ ^ k • (Lᵀ *ᵥ x - x ^ p / (-p) ^ w)`, with quotients chosen by
-`Valuation.frobLift`, satisfy the hypotheses of Newton's method
+`Valuation.periodFrobeniusLift`, satisfy the hypotheses of Newton's method
 `TauCeti.IsAdicComplete.existsUnique_eq_zero_of_mul_eq_pow_smul`.
 
 For a module `M` killed by `p` with an adapted basis and a permitted lift `L` of its divided
@@ -112,22 +112,24 @@ theorem eq_of_mem_exactPeriodSolutions [Fact p.Prime] [DecidableEq ι] (hp0 : (p
 /-- The Newton step for Fontaine's equations: if `ϖ ^ n` lies in the period ideal and
 `x' ≡ x` modulo `ϖ ^ n`, then `x ↦ ϖ ^ k • (Lᵀ *ᵥ x - x ^ p / (-p) ^ w)` is linearised by
 `ϖ ^ k • Lᵀ` modulo `ϖ ^ (n + k + 1)`. -/
-private lemma pow_dvd_sub_sub_mulVec_frobLift [Fact p.Prime] (hp0 : (p : E) ≠ 0)
+private lemma pow_dvd_sub_sub_mulVec_periodFrobeniusLift [Fact p.Prime] (hp0 : (p : E) ≠ 0)
     (hp1 : v (p : E) < 1) (hr : r < p) {ϖ : v.integer} (hϖ : Irreducible ϖ) (k : ℕ) {n : ℕ}
     (hn : ϖ ^ n ∈ v.periodIdeal p r) {x x' : ι → v.integer} {t : ι} (hw : w t ≤ r)
     (hx : x t ∈ v.periodFiltrationIdeal p (w t)) (hx' : x' t ∈ v.periodFiltrationIdeal p (w t))
     (hxx' : ϖ ^ n ∣ x' t - x t) :
-    ϖ ^ (n + k + 1) ∣ (ϖ ^ k • (Lᵀ *ᵥ x' - fun s => frobLift p (w s) (x' s))) t -
-      (ϖ ^ k • (Lᵀ *ᵥ x - fun s => frobLift p (w s) (x s))) t - ((ϖ ^ k • Lᵀ) *ᵥ (x' - x)) t := by
+    ϖ ^ (n + k + 1) ∣ (ϖ ^ k • (Lᵀ *ᵥ x' - fun s => periodFrobeniusLift p (w s) (x' s))) t -
+      (ϖ ^ k • (Lᵀ *ᵥ x - fun s => periodFrobeniusLift p (w s) (x s))) t -
+        ((ϖ ^ k • Lᵀ) *ᵥ (x' - x)) t := by
   have hd : ϖ ^ n ∣ x t - x' t := by rw [← neg_sub, dvd_neg]; exact hxx'
-  have hlt := valuation_sub_lt_of_pow_eq hp1 hr hw (frobLift_spec hx).symm
-    (frobLift_spec hx').symm
+  have hlt := valuation_sub_lt_of_pow_eq hp1 hr hw (periodFrobeniusLift_spec hx).symm
+    (periodFrobeniusLift_spec hx').symm
     (by rw [Ne, Valuation.zero_iff, ZeroMemClass.coe_eq_zero]; exact pow_ne_zero n hϖ.ne_zero)
     ((mem_periodIdeal hp0).1 hn)
     (by simpa [Algebra.algebraMap_ofSubsemiring_apply] using (integer.integers v).le_of_dvd hd)
-  rw [show (ϖ ^ k • (Lᵀ *ᵥ x' - fun s => frobLift p (w s) (x' s))) t -
-      (ϖ ^ k • (Lᵀ *ᵥ x - fun s => frobLift p (w s) (x s))) t - ((ϖ ^ k • Lᵀ) *ᵥ (x' - x)) t =
-      ϖ ^ k * (frobLift p (w t) (x t) - frobLift p (w t) (x' t)) by
+  rw [show (ϖ ^ k • (Lᵀ *ᵥ x' - fun s => periodFrobeniusLift p (w s) (x' s))) t -
+      (ϖ ^ k • (Lᵀ *ᵥ x - fun s => periodFrobeniusLift p (w s) (x s))) t -
+        ((ϖ ^ k • Lᵀ) *ᵥ (x' - x)) t =
+      ϖ ^ k * (periodFrobeniusLift p (w t) (x t) - periodFrobeniusLift p (w t) (x' t)) by
     simp only [smul_mulVec, mulVec_sub, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]; ring,
     show n + k + 1 = k + (n + 1) by ring, pow_add, pow_succ']
   exact mul_dvd_mul_left _ (mul_dvd_of_valuation_lt hϖ hlt)
@@ -165,22 +167,23 @@ theorem exists_mem_exactPeriodSolutions [Fact p.Prime] [DecidableEq ι]
   -- Fontaine's equations are the zeros of `A x = ϖ ^ k • (Lᵀ *ᵥ x - x ^ p / (-p) ^ w)`, to which
   -- Newton's method applies with Jacobian `ϖ ^ k • Lᵀ`, inverse up to `ϖ ^ k` by `Lᵀ⁻¹`.
   have ht (t : ι) :
-      ϖ ^ (2 * k + 1) ∣ (ϖ ^ k • (Lᵀ *ᵥ x₀ - fun s => frobLift p (w s) (x₀ s))) t := by
+      ϖ ^ (2 * k + 1) ∣ (ϖ ^ k • (Lᵀ *ᵥ x₀ - fun s => periodFrobeniusLift p (w s) (x₀ s))) t := by
     obtain ⟨z, hz, hzx⟩ := hx₀ t
     rw [show 2 * k + 1 = k + (k + 1) by ring, pow_add, Pi.smul_apply, smul_eq_mul]
     refine mul_dvd_mul_left _ ?_
-    rw [Pi.sub_apply, ← neg_sub, dvd_neg, frobLift_eq hp0 (hfil (fun _ => by simp) t) hz.symm]
+    rw [Pi.sub_apply, ← neg_sub, dvd_neg,
+      periodFrobeniusLift_eq hp0 (hfil (fun _ => by simp) t) hz.symm]
     exact hmem.1 hzx
   obtain ⟨x, ⟨hxx₀, hAx⟩, -⟩ := IsAdicComplete.existsUnique_eq_zero_of_mul_eq_pow_smul
     (fun _ _ h => mul_left_cancel₀ hϖ.ne_zero h)
-    (fun x => ϖ ^ k • (Lᵀ *ᵥ x - fun s => frobLift p (w s) (x s)))
+    (fun x => ϖ ^ k • (Lᵀ *ᵥ x - fun s => periodFrobeniusLift p (w s) (x s)))
     (by rw [Matrix.mul_smul, nonsing_inv_mul _ hdet]) x₀ ht
-    fun x x' hx hx' n hn hxx' t => pow_dvd_sub_sub_mulVec_frobLift hp0 hp1 hr hϖ k
+    fun x x' hx hx' n hn hxx' t => pow_dvd_sub_sub_mulVec_periodFrobeniusLift hp0 hp1 hr hϖ k
       (hmem.2 (pow_dvd_pow ϖ hn)) (hw t) (hfil hx t) (hfil hx' t) (hxx' t)
   refine ⟨x, mem_exactPeriodSolutions_iff_mulVec.2 fun t => ?_, fun t => hmem.2 (hxx₀ t)⟩
   have h := congrFun hAx t
   rw [Pi.smul_apply, smul_eq_mul, Pi.zero_apply, mul_eq_zero, Pi.sub_apply, sub_eq_zero] at h
-  rw [← frobLift_spec (hfil hxx₀ t), h.resolve_left (pow_ne_zero _ hϖ.ne_zero)]
+  rw [← periodFrobeniusLift_spec (hfil hxx₀ t), h.resolve_left (pow_ne_zero _ hϖ.ne_zero)]
 
 namespace PeriodTruncation
 

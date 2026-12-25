@@ -24,15 +24,16 @@ open Matrix
 
 namespace Valuation
 
-variable {R Γ₀ ι : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ₀] [Fintype ι]
+variable {R Γ₀ m ι : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ₀] [Fintype ι]
 
 /-- A matrix over the integers of `v` does not increase the largest valuation of a vector:
-if `v (z t) < D` for every `t`, then `v ((A *ᵥ z) s) < D` for every `s`. -/
-theorem map_mulVec_lt (v : Valuation R Γ₀) (A : Matrix ι ι v.integer) {z : ι → v.integer}
-    {D : Γ₀} (hz : ∀ t, v (z t : R) < D) (s : ι) : v ((A *ᵥ z) s : R) < D := by
+if `v (z t) < D` for every `t`, then `v ((A *ᵥ z) s) < D` for every `s`. The matrix may be
+rectangular; its column index must be nonempty, since otherwise `A *ᵥ z = 0` and `D` may be `0`. -/
+theorem map_mulVec_lt [Nonempty ι] (v : Valuation R Γ₀) (A : Matrix m ι v.integer)
+    {z : ι → v.integer} {D : Γ₀} (hz : ∀ t, v (z t : R) < D) (s : m) : v ((A *ᵥ z) s : R) < D := by
   rw [mulVec_apply_eq_sum]
   push_cast
-  refine v.map_sum_lt (zero_le.trans_lt (hz s)).ne' fun t _ => ?_
+  refine v.map_sum_lt (zero_le.trans_lt (hz (Classical.arbitrary ι))).ne' fun t _ => ?_
   rw [map_mul]
   exact (mul_le_of_le_one_left' (A s t).property).trans_lt (hz t)
 
@@ -41,6 +42,7 @@ if `v ((A *ᵥ z) t) < D` for every `t`, then `v (z s) < D` for every `s`. -/
 theorem map_lt_of_forall_map_mulVec_lt [DecidableEq ι] (v : Valuation R Γ₀)
     {A : Matrix ι ι v.integer} (hA : IsUnit A) {z : ι → v.integer} {D : Γ₀}
     (hz : ∀ t, v ((A *ᵥ z) t : R) < D) (s : ι) : v (z s : R) < D := by
+  have : Nonempty ι := ⟨s⟩
   obtain ⟨u, rfl⟩ := hA
   rw [← one_mulVec z, ← u.inv_mul, ← mulVec_mulVec]
   exact v.map_mulVec_lt _ hz s
