@@ -7,22 +7,18 @@ module
 
 public import TauCeti.Analysis.CompletelyMonotone.Bernstein.LevyKhintchine.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
-public import TauCeti.Probability.InfinitelyDivisible.Poisson
 
 /-!
 # Subordinator Laplace exponent
 
 We define `laplaceExponent` from a `LevyTriplet` and identify its formula with
 `bernsteinLevyKhintchineExponent` using
-`MeasureTheory.integral_map_toNNReal_of_ae_nonneg` to transport the jump integral. For the
-Poisson triplet `(r, 0, r δ₁)` the jump `1` is compensated exactly by the drift `r`, and
-`laplaceExponent` is `r (1 - e^{-s})`.
+`MeasureTheory.integral_map_toNNReal_of_ae_nonneg` to transport the jump integral.
 -/
 
 public section
 
 open MeasureTheory Set
-open scoped NNReal
 
 namespace TauCeti
 
@@ -58,11 +54,5 @@ theorem laplaceExponent_eq_bernsteinLevyKhintchineExponent (T : LevyTriplet)
   simp only [laplaceExponent_apply, bernsteinLevyKhintchineExponent_apply,
     bernsteinLevyJumpExponent_apply, zero_add]
   rw [integral_map_toNNReal_of_ae_nonneg hν (fun x ↦ 1 - Real.exp (-(s * x)))]
-
-/-- The Laplace exponent of the Poisson triplet `(r, 0, r δ₁)` is `r (1 - e^{-s})`: the drift `r`
-cancels the compensation of the jump `1`, which lies in `(0, 1]`. -/
-theorem laplaceExponent_poisson (r : ℝ≥0) (s : ℝ) :
-    laplaceExponent (LevyTriplet.poisson r) s = r * (1 - Real.exp (-s)) := by
-  simp [Measure.restrict_smul, integral_smul_nnreal_measure, setIntegral_dirac, NNReal.smul_def]
 
 end TauCeti
