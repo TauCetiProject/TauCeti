@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Map
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Patching
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SummandDense
 public import TauCeti.CategoryTheory.GrothendieckGroup.Relative.Boundary
+public import TauCeti.CategoryTheory.GrothendieckGroup.Relative.Conflation
 public import TauCeti.CategoryTheory.GrothendieckGroup.Relative.Exact
 public import TauCeti.CategoryTheory.GrothendieckGroup.Relative.KernelBoundary
 
@@ -43,6 +44,11 @@ difference `[P] - [Q]` of two finitely generated projective right `R`-modules th
 isomorphic after extending scalars to `S`. The boundary and the difference map are natural in
 commuting squares of ring homomorphisms.
 
+Weibel's definition of `K₀(f)` asks for additivity along all short exact sequences of triples, not
+only along direct sums. The two presentations give the same group
+(`TauCeti.KZero.Relative.equivRelativeExactK0`), because short exact sequences of finitely generated
+projective modules split.
+
 Here `K₁` is Tau Ceti's multiplicative `TauCeti.AlgebraicK1`; the boundary is stated on its
 additive form `Additive (AlgebraicK1 S)`, so that `δ([uv]) = δ([u]) + δ([v])`.
 
@@ -52,6 +58,8 @@ additive form `Additive (AlgebraicK1 S)`, so that `δ([uv]) = δ([u]) + δ([v])`
   group `K₀(R, I)` for `f = R → R ⧸ I`.
 * `TauCeti.KZero.Relative.map`: the map of relative groups induced by a commuting square of ring
   homomorphisms.
+* `TauCeti.KZero.Relative.equivRelativeExactK0 f`: the isomorphism of `K₀(f)` with the group
+  presented by short exact sequences of triples.
 * `TauCeti.KZero.Relative.boundary f`: the boundary `δ : K₁(S) → K₀(f)`.
 
 ## Main results
@@ -65,6 +73,8 @@ additive form `Additive (AlgebraicK1 S)`, so that `δ([uv]) = δ([u]) + δ([v])`
   boundary of the class of `u ∈ GLₙ(S)` is the class of `(Rⁿ, u, Rⁿ)`.
 * `TauCeti.KZero.Relative.map_of`: the map induced by a commuting square on the class of a
   triple; `TauCeti.KZero.Relative.map_id`, `TauCeti.KZero.Relative.map_comp`: its functoriality.
+* `TauCeti.KZero.Relative.of_eq_add_of_shortExact`: the class map is additive on short exact
+  sequences of triples.
 * `TauCeti.KZero.Relative.map_boundary`, `TauCeti.KZero.Relative.toSplitK0_map`: naturality of the
   boundary and of the difference map in commuting squares of ring homomorphisms.
 
@@ -211,6 +221,66 @@ theorem map_comp {R'' S'' : Type u} [Ring R''] [Ring S''] {f'' : R'' →+* S''} 
   exact BalancedExtension.commSqEquiv_paste _ _ _ _ _ _ _
 
 end Map
+
+section ShortExact
+
+open scoped CategoricalPullback
+
+variable (f : R →+* S)
+
+/-- **`K₀(f)` in Weibel's presentation.** The relative group `K₀(f)`, presented by the direct-sum
+and composition relations, is the group presented by the composition relation and additivity along
+all short exact sequences `(P', α', Q') ⟶ (P, α, Q) ⟶ (P'', α'', Q'')` of triples, those for which
+`P' ⟶ P ⟶ P''` and `Q' ⟶ Q ⟶ Q''` are short exact sequences of modules. -/
+def equivRelativeExactK0 :
+    Relative f ≃+ RelativeExactK0.{u} (finiteProjectiveModulesExactStructure Rᵐᵒᵖ)
+      (RingHom.op f).finiteProjectiveModulesExtendScalars :=
+  RelativeExactK0.fromRelativeK0Equiv
+    (finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation Rᵐᵒᵖ)
+
+/-- The isomorphism of `K₀(f)` with Weibel's presentation is the canonical comparison
+`TauCeti.RelativeExactK0.fromRelativeK0`. Not `@[simp]`: it would rewrite the left-hand side of
+`TauCeti.KZero.Relative.equivRelativeExactK0_of`. -/
+theorem equivRelativeExactK0_apply (z : Relative f) :
+    equivRelativeExactK0 f z = RelativeExactK0.fromRelativeK0.{u} _ _ z :=
+  RelativeExactK0.fromRelativeK0Equiv_apply.{u}
+    (finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation Rᵐᵒᵖ) z
+
+/-- The isomorphism of `K₀(f)` with Weibel's presentation is the identity on triples. -/
+@[simp]
+theorem equivRelativeExactK0_of
+    (x : (RingHom.op f).finiteProjectiveModulesExtendScalars ⊡
+      (RingHom.op f).finiteProjectiveModulesExtendScalars) :
+    equivRelativeExactK0 f (RelativeK0.of.{u} x) = RelativeExactK0.of.{u} x :=
+  (equivRelativeExactK0_apply f _).trans (RelativeExactK0.fromRelativeK0_of.{u} x)
+
+/-- The inverse of the isomorphism of `K₀(f)` with Weibel's presentation is the identity on
+triples. -/
+@[simp]
+theorem equivRelativeExactK0_symm_of
+    (x : (RingHom.op f).finiteProjectiveModulesExtendScalars ⊡
+      (RingHom.op f).finiteProjectiveModulesExtendScalars) :
+    (equivRelativeExactK0 f).symm (RelativeExactK0.of.{u} x) = RelativeK0.of.{u} x :=
+  RelativeExactK0.fromRelativeK0Equiv_symm_of.{u}
+    (finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation Rᵐᵒᵖ) x
+
+variable {f} in
+/-- **Additivity of `K₀(f)` along short exact sequences**: if `P' ⟶ P ⟶ P''` and `Q' ⟶ Q ⟶ Q''`
+are short exact sequences of modules, compatible with `α'`, `α` and `α''` after extending scalars,
+then `[P, α, Q] = [P', α', Q'] + [P'', α'', Q'']`. No compatibility of splittings with the
+isomorphisms is assumed. -/
+theorem of_eq_add_of_shortExact
+    {X : ShortComplex ((RingHom.op f).finiteProjectiveModulesExtendScalars ⊡
+      (RingHom.op f).finiteProjectiveModulesExtendScalars)}
+    (h₁ : ((X.map (CategoricalPullback.π₁ _ _)).map (finiteProjectiveModules Rᵐᵒᵖ).ι).ShortExact)
+    (h₂ : ((X.map (CategoricalPullback.π₂ _ _)).map (finiteProjectiveModules Rᵐᵒᵖ).ι).ShortExact) :
+    (RelativeK0.of.{u} X.X₂ : Relative f) = RelativeK0.of.{u} X.X₁ + RelativeK0.of.{u} X.X₃ := by
+  rw [← finiteProjectiveModulesExactStructure_conflation_iff] at h₁ h₂
+  obtain ⟨s₁⟩ := finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation _ h₁
+  obtain ⟨s₂⟩ := finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation _ h₂
+  exact RelativeK0.of_eq_add_of_splitting s₁ s₂
+
+end ShortExact
 
 section Boundary
 

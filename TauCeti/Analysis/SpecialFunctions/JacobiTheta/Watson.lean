@@ -32,6 +32,13 @@ half-period translations of `z` and `w`, through the companion identity for `θ�
 * `TauCeti.jacobiThetaThree_mul_jacobiThetaThree`: DLMF 20.7.14.
 * `TauCeti.jacobiThetaTwo_mul_jacobiThetaTwo`: the companion identity for `θ₂θ₂`.
 * `TauCeti.jacobiThetaOne_mul_jacobiThetaOne`: DLMF 20.7.13.
+* `TauCeti.jacobiThetaThree_zero_sq`, `TauCeti.jacobiThetaFour_zero_sq`: the theta constants at
+  `τ` from those at `2τ`, `θ₃²(0|τ) = θ₃²(0|2τ) + θ₂²(0|2τ)` and
+  `θ₄²(0|τ) = θ₃²(0|2τ) − θ₂²(0|2τ)`, which are DLMF 20.7.14 at `z = w = 0` and `z = w = π/2`.
+* `TauCeti.jacobiThetaTwo_sq_sub_jacobiThetaOne_sq`,
+  `TauCeti.jacobiThetaTwo_sq_add_jacobiThetaOne_sq`: `θ₂²(z|τ) ∓ θ₁²(z|τ)` is
+  `2 θ₂(2z|2τ) θ₃(0|2τ)`, respectively `2 θ₃(2z|2τ) θ₂(0|2τ)`, the identities for `θ₂θ₂` and
+  `θ₁θ₁` at `w = z`.
 
 The proofs are adapted from `jacobiTheta₂_mul_jacobiTheta₂`,
 `jacobiThetaThreeTau_mul_jacobiThetaThreeTau`, `jacobiThetaTwoTau_mul_jacobiThetaTwoTau` and
@@ -133,5 +140,45 @@ theorem jacobiThetaOne_mul_jacobiThetaOne (z w τ : ℂ) :
     jacobiThetaTwo_add_pi, jacobiThetaThree_add_pi, hw,
     jacobiThetaTwo_add_pi_div_two] at h
   linear_combination -h
+
+/-- `θ₃²(0|τ) = θ₃²(0|2τ) + θ₂²(0|2τ)` for all `τ` (Lawden (1.8.5)): Watson's identity for
+`θ₃θ₃` at `z = w = 0`. -/
+theorem jacobiThetaThree_zero_sq (τ : ℂ) :
+    jacobiThetaThree 0 τ ^ 2 = jacobiThetaThree 0 (2 * τ) ^ 2 + jacobiThetaTwo 0 (2 * τ) ^ 2 := by
+  have h := jacobiThetaThree_mul_jacobiThetaThree 0 0 τ
+  rw [add_zero, sub_zero] at h
+  linear_combination h
+
+/-- `θ₄²(0|τ) = θ₃²(0|2τ) − θ₂²(0|2τ)` for all `τ` (Lawden (1.8.6)): Watson's identity for
+`θ₃θ₃` at `z = w = π/2`, where `θ₃(π/2|τ) = θ₄(0|τ)`, `θ₃(π|2τ) = θ₃(0|2τ)` and
+`θ₂(π|2τ) = −θ₂(0|2τ)`. -/
+theorem jacobiThetaFour_zero_sq (τ : ℂ) :
+    jacobiThetaFour 0 τ ^ 2 = jacobiThetaThree 0 (2 * τ) ^ 2 - jacobiThetaTwo 0 (2 * τ) ^ 2 := by
+  have h := jacobiThetaThree_mul_jacobiThetaThree (π / 2) (π / 2) τ
+  have e₃ := jacobiThetaThree_add_pi 0 (2 * τ)
+  have e₂ := jacobiThetaTwo_add_pi 0 (2 * τ)
+  rw [zero_add] at e₃ e₂
+  rw [add_halves, sub_self, jacobiThetaThree_pi_div_two, e₃, e₂] at h
+  linear_combination h
+
+/-- `θ₂²(z|τ) − θ₁²(z|τ) = 2 θ₂(2z|2τ) θ₃(0|2τ)` for all `z`, `τ`: the identities for `θ₂θ₂` and
+`θ₁θ₁` at `w = z`, subtracted. -/
+theorem jacobiThetaTwo_sq_sub_jacobiThetaOne_sq (z τ : ℂ) :
+    jacobiThetaTwo z τ ^ 2 - jacobiThetaOne z τ ^ 2 =
+      2 * jacobiThetaTwo (2 * z) (2 * τ) * jacobiThetaThree 0 (2 * τ) := by
+  have h2 := jacobiThetaTwo_mul_jacobiThetaTwo z z τ
+  have h1 := jacobiThetaOne_mul_jacobiThetaOne z z τ
+  rw [sub_self, ← two_mul] at h2 h1
+  linear_combination h2 - h1
+
+/-- `θ₂²(z|τ) + θ₁²(z|τ) = 2 θ₃(2z|2τ) θ₂(0|2τ)` for all `z`, `τ`: the identities for `θ₂θ₂` and
+`θ₁θ₁` at `w = z`, added. -/
+theorem jacobiThetaTwo_sq_add_jacobiThetaOne_sq (z τ : ℂ) :
+    jacobiThetaTwo z τ ^ 2 + jacobiThetaOne z τ ^ 2 =
+      2 * jacobiThetaThree (2 * z) (2 * τ) * jacobiThetaTwo 0 (2 * τ) := by
+  have h2 := jacobiThetaTwo_mul_jacobiThetaTwo z z τ
+  have h1 := jacobiThetaOne_mul_jacobiThetaOne z z τ
+  rw [sub_self, ← two_mul] at h2 h1
+  linear_combination h2 + h1
 
 end TauCeti

@@ -112,6 +112,19 @@ theorem hasLaurentSeriesOnAnnulus_of_hasSum {f : ℂ → E} {a : ℤ → E} {c :
   r_lt := by simp
   hasSum {w} hw := h w (by simpa using hw.2)
 
+/-- If the nonnegative-degree and the negative-degree halves of a Laurent series converge
+separately at every point of an open annulus, with sums `g` and `h`, then the whole series
+converges there to `g + h`. -/
+theorem hasLaurentSeriesOnAnnulus_of_hasSum_of_hasSum {g h : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ}
+    {R : ℝ≥0∞} (hr : 0 ≤ r) (hrR : ENNReal.ofReal r < R)
+    (hg : ∀ w ∈ eball c R \ closedBall c r, HasSum (fun n : ℕ => (w - c) ^ n • a n) (g w))
+    (hh : ∀ w ∈ eball c R \ closedBall c r,
+      HasSum (fun n : ℕ => (w - c) ^ (-((n : ℤ) + 1)) • a (-((n : ℤ) + 1))) (h w)) :
+    HasLaurentSeriesOnAnnulus (g + h) a c r R :=
+  hasLaurentSeriesOnAnnulus_iff.2 ⟨hr, hrR, fun w hw =>
+    HasSum.of_nat_of_neg_add_one (f := fun n : ℤ => (w - c) ^ n • a n)
+      (by simpa only [zpow_natCast] using hg w hw) (hh w hw)⟩
+
 /-- If all Laurent coefficients vanish, then the function vanishes on the annulus. -/
 theorem HasLaurentSeriesOnAnnulus.eqOn_zero {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
     (h : HasLaurentSeriesOnAnnulus f a c r R) (ha : ∀ n, a n = 0) :
@@ -235,6 +248,15 @@ theorem laurentNegPart_eq_zero_of_neg_eq_zero {a : ℤ → E}
     laurentNegPart a c w = 0 := by
   rw [laurentNegPart_def]
   simp_rw [ha, smul_zero, tsum_zero]
+
+/-- When the Laurent coefficients of degree below `-m` vanish, `laurentNegPart` is the finite sum
+of its terms of degrees `-1, …, -m`. -/
+theorem laurentNegPart_eq_sum_range {a : ℤ → E} {m : ℕ} (ha : ∀ n < -(m : ℤ), a n = 0) (c w : ℂ) :
+    laurentNegPart a c w =
+      ∑ k ∈ Finset.range m, (w - c) ^ (-((k : ℤ) + 1)) • a (-((k : ℤ) + 1)) := by
+  rw [laurentNegPart_def]
+  refine tsum_eq_sum fun k hk => ?_
+  rw [ha _ (by simp only [Finset.mem_range] at hk; omega), smul_zero]
 
 namespace HasLaurentSeriesOnAnnulus
 
@@ -823,6 +845,20 @@ theorem continuousOn {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : �
     (h : HasLaurentSeriesOnAnnulus f a c r R) :
     ContinuousOn f (eball c R \ closedBall c r) :=
   h.differentiableOn.continuousOn
+
+omit [CompleteSpace E] in
+/-- A function with a Laurent series on an open annulus about `c` is integrable on the circles about
+`c` in it. -/
+theorem circleIntegrable {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r ρ : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (hrρ : r < ρ) (hρR : ENNReal.ofReal ρ < R) :
+    CircleIntegrable f c ρ := by
+  have hρ : 0 < ρ := h.r_nonneg.trans_lt hrρ
+  have hunif := h.tendstoUniformlyOn_closedAnnulus hrρ le_rfl hρR
+  rw [closedBall_sdiff_ball] at hunif
+  refine (hunif.continuousOn (Frequently.of_forall fun t => ?_)).circleIntegrable hρ.le
+  refine continuousOn_finsetSum t fun n _ => ?_
+  exact ((continuousOn_id.sub continuousOn_const).zpow₀ n fun w hw =>
+    .inl (sub_ne_zero.2 (ne_of_mem_sphere hw hρ.ne'))).smul continuousOn_const
 
 /-- If all negative-degree coefficients vanish, a function with a Laurent series on an open annulus
 agrees on that annulus with its nonnegative-degree sum `laurentPosPart a c`. -/

@@ -10,8 +10,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.Star.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -62,6 +64,10 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
   `A * (g⁻¹)ᴴ = g * A`.
 * `Matrix.unitaryGroupOf.orbit_subset_gramFiber`: the frames in the orbit of `X` under
   `unitaryGroupOf A` have the Gram matrix `Xᴴ A X` of `X`.
+* `Matrix.mulVec_mem_orthogonal_of_mem_unitaryGroupOf`: an element of `unitaryGroupOf A` fixing
+  the columns of `C` keeps their orthogonal, and over a field
+  `Matrix.mulVec_mem_orthogonal_of_mem_unitaryGroupOf_of_mapsTo`: one keeping a subspace keeps its
+  orthogonal.
 * `Matrix.mul_val_apply_eq_apply_of_mem_unitaryGroupOf`: if `g` fixes the basis vector `x`, the
   row `x` of `A * g` is that of `A`.
 * `Matrix.unitaryGroupOf_one`: `unitaryGroupOf 1` is the unitary subgroup of `GL n R`.
@@ -349,6 +355,28 @@ theorem mulVec_mem_orthogonal_of_mul_eq_op_smul {m : Type*} {C : Matrix n m R} {
   rw [mulVec_mulVec, h', smul_mulVec, hv, smul_zero]
 
 end Semiring
+
+section Field
+
+variable {K : Type*} [Field K] [StarRing K]
+
+/-- **A unitary matrix keeping a subspace keeps its orthogonal.** If `g` is unitary for `A` and
+keeps the subspace `W`, it keeps the vectors `v` with `a* A v = 0` for all `a ∈ W`. -/
+theorem mulVec_mem_orthogonal_of_mem_unitaryGroupOf_of_mapsTo {A : Matrix n n K} {g : GL n K}
+    (hg : g ∈ unitaryGroupOf A) {W : Submodule K (n → K)}
+    (hgW : ∀ a ∈ W, (g : Matrix n n K) *ᵥ a ∈ W) {v : n → K}
+    (hv : ∀ a ∈ W, star a ⬝ᵥ A *ᵥ v = 0) (a : n → K) (ha : a ∈ W) :
+    star a ⬝ᵥ A *ᵥ ((g : Matrix n n K) *ᵥ v) = 0 := by
+  -- `g` is injective, hence maps `W` onto `W`.
+  have hgW' (b : n → K) (hb : b ∈ W) : (g : Matrix n n K).mulVecLin b ∈ W := by
+    rw [mulVecLin_apply]
+    exact hgW b hb
+  obtain ⟨b, hb, rfl⟩ := (LinearMap.injOn_iff_surjOn hgW').1
+    (mulVec_injective_of_isUnit g.isUnit).injOn ha
+  rw [mulVecLin_apply, mem_unitaryGroupOf_iff_forall_dotProduct.1 hg]
+  exact hv b hb
+
+end Field
 
 /-- **Negating the form keeps the unitary group**: `unitaryGroupOf (-A) = unitaryGroupOf A`. -/
 @[simp]

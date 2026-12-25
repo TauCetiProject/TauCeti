@@ -31,6 +31,7 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Finset.uniformOn_univ_real_finset`: finite-type uniform masses are normalized cardinalities.
 * `TauCeti.Probability.uniformOn_univ_singleton_ne_zero`: the uniform law on a finite type charges
   every point.
+* `TauCeti.Probability.uniformOn_univ_real_singleton`: in particular each point has mass `1 / n`.
 * `Finset.integral_uniformOn_finset`: integration against a finite uniform law is a
   normalized finite sum.
 * `TauCeti.Probability.integral_uniformOn_univ_eq_expect`: on a finite type it is the average
@@ -167,6 +168,12 @@ theorem uniformOn_univ_singleton_ne_zero [Finite α] (a : α) :
   rw [uniformOn_univ]
   exact ENNReal.div_ne_zero.2
     ⟨Measure.count_ne_zero (Set.singleton_nonempty a), ENNReal.natCast_ne_top _⟩
+
+/-- The uniform measure on a finite type gives each point mass `1 / n`, `n` the number of points. -/
+@[simp]
+theorem uniformOn_univ_real_singleton [Fintype α] (x : α) :
+    (uniformOn (Set.univ : Set α)).real {x} = (Fintype.card α : ℝ)⁻¹ := by
+  simpa using Finset.uniformOn_univ_real_finset {x}
 
 /-- Integration against the uniform law on a finite type is the average over the type. -/
 theorem integral_uniformOn_univ [Fintype α] [NormedAddCommGroup E] [NormedSpace ℝ E]

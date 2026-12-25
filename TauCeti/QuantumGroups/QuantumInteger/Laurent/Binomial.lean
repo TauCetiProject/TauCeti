@@ -40,6 +40,8 @@ domain `ℤ[v, v⁻¹]`.
   the symmetry `[n choose n - r]_v = [n choose r]_v` for `r ≤ n`.
 * `TauCeti.laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial`:
   `[n choose r]_v [r]_v! [n - r]_v! = [n]_v!` for `r ≤ n`.
+* `TauCeti.laurentQuantumBinomial_mul_laurentQuantumBinomial_sub`:
+  `[n choose s]_v [n - s choose r]_v = [r + s choose r]_v [n choose r + s]_v`.
 * `TauCeti.signedLaurentQuantumBinomial_mul_laurentQuantumFactorial`: the product formula
   `[m choose r]_v [r]_v! = [m]_v [m-1]_v ⋯ [m-r+1]_v`, which determines `[m choose r]_v`.
 * `TauCeti.signedLaurentQuantumBinomial_neg`: the reflection
@@ -204,6 +206,31 @@ theorem laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFac
   refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
   simpa [laurentEval_laurentQuantumFactorial hu] using
     quantumBinomial_mul_quantumFactorial_mul_quantumFactorial (u : K) h
+
+/-- The product of Gaussian binomials that governs products of divided powers:
+`[n choose s] [n - s choose r] = [r + s choose r] [n choose r + s]`. -/
+theorem laurentQuantumBinomial_mul_laurentQuantumBinomial_sub (n r s : ℕ) :
+    laurentQuantumBinomial n s * laurentQuantumBinomial (n - s) r =
+      laurentQuantumBinomial (r + s) r * laurentQuantumBinomial n (r + s) := by
+  rcases lt_or_ge n (r + s) with h | h
+  · rw [laurentQuantumBinomial_eq_zero_of_lt h, mul_zero]
+    rcases lt_or_ge n s with hs | hs
+    · rw [laurentQuantumBinomial_eq_zero_of_lt hs, zero_mul]
+    · rw [laurentQuantumBinomial_eq_zero_of_lt (by omega : n - s < r), mul_zero]
+  have h₁ := laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial
+    (show s ≤ n by omega)
+  have h₂ := laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial
+    (show r ≤ n - s by omega)
+  have h₃ := laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial
+    (show r ≤ r + s by omega)
+  have h₄ := laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial h
+  rw [Nat.add_sub_cancel_left] at h₃
+  rw [show n - s - r = n - (r + s) by omega] at h₂
+  have h0 := mul_ne_zero (mul_ne_zero (laurentQuantumFactorial_ne_zero r)
+    (laurentQuantumFactorial_ne_zero s)) (laurentQuantumFactorial_ne_zero (n - (r + s)))
+  refine mul_right_cancel₀ h0 ?_
+  linear_combination laurentQuantumBinomial n s * laurentQuantumFactorial s * h₂ + h₁ - h₄ -
+    laurentQuantumBinomial n (r + s) * laurentQuantumFactorial (n - (r + s)) * h₃
 
 /-- The Laurent Gaussian with signed upper argument. For `a > 0`, its value at `-a`
 is `(-1)^r [a+r-1 choose r]_v`. -/

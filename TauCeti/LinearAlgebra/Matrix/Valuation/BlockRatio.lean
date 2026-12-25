@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.RingTheory.Valuation.Basic
 
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Inverse
 
 /-!
@@ -37,6 +38,10 @@ valuation: the row `(λ, 0)` with `λ x' = 0` if `x'` is singular, and otherwise
 `1 + u l` that fix `x` (`Matrix.one_add_vecMulVec_mul_eq_self` in
 `TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec`).
 
+To show that a block ratio `N = x'' x'⁻¹` is small it is enough that `1 + M N` be invertible for
+every matrix `M` with entries of valuation at most `1`
+(`Matrix.valuation_lt_one_of_forall_isUnit_det`).
+
 ## Main definitions
 
 * `Matrix.HasIntegralBlockRatio`, `Matrix.HasSmallBlockRatio`: the two block ratio conditions,
@@ -51,6 +56,8 @@ valuation: the row `(λ, 0)` with `λ x' = 0` if `x'` is singular, and otherwise
 * `Matrix.exists_isAnnihilatingRow_iff_not_hasIntegralBlockRatio`: `x` has an annihilating row
   whose entries outside `ι` have valuation less than `1` if and only if it has no integral block
   ratio.
+* `Matrix.valuation_lt_one_of_forall_isUnit_det`: if `1 + M N` is invertible for every `M` with
+  entries of valuation at most `1`, then every entry of `N` has valuation less than `1`.
 
 ## References
 
@@ -269,5 +276,28 @@ theorem exists_isAnnihilatingRow_iff_not_hasIntegralBlockRatio :
       split_ifs at hgt <;> simp at hgt
     obtain ⟨l, hl, hlt⟩ := exists_isAnnihilatingRow_of_one_le ha hgt.le
     exact ⟨l, hl, hlt hgt⟩
+
+/-- If `1 + M N` is invertible for every matrix `M` with entries of valuation at most `1`, then
+every entry of `N` has valuation less than `1`. -/
+theorem valuation_lt_one_of_forall_isUnit_det {m : Type*} [Fintype m] {N : Matrix m r K}
+    (h : ∀ M : Matrix r m K, (∀ a b, v (M a b) ≤ 1) → IsUnit (1 + M * N).det) (a : m) (b : r) :
+    v (N a b) < 1 := by
+  classical
+  -- If `v (N a b) ≥ 1`, the rank one matrix `M = -(N a b)⁻¹ E_{b a}` has `det (1 + M N) = 0`.
+  by_contra! hge
+  have hne : N a b ≠ 0 := by
+    rintro h0
+    rw [h0, map_zero] at hge
+    exact not_le.2 zero_lt_one hge
+  let M : Matrix r m K :=
+    replicateCol Unit (Pi.single b (-(N a b)⁻¹)) * replicateRow Unit (Pi.single a (1 : K))
+  have hM : ∀ i j, v (M i j) ≤ 1 := by
+    intro i j
+    by_cases hi : i = b <;> by_cases hj : j = a <;>
+      simp [M, Matrix.mul_apply, hi, hj, inv_le_one_of_one_le₀ hge]
+  have hdet : (1 + M * N).det = 0 := by
+    rw [Matrix.mul_assoc, det_one_add_mul_comm, det_unique]
+    simp [Matrix.mul_apply, replicateRow, replicateCol, Pi.single_apply, hne]
+  exact (h M hM).ne_zero hdet
 
 end Matrix

@@ -51,6 +51,8 @@ cosets of `K_A` multiplicative over disjoint sets of places.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_univ`: the level at all finite places is `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn`: if
   `g ∈ K_A`, every entry of `g` is integral at every place `w ∈ A`.
+* `TauCeti.finiteAdelicUnitaryGroup.valued_det_eq_one_of_mem_integralOn`: if `g ∈ K_A`, its
+  determinant is a unit at every place of `A`.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_union_preimage_conjPlace`: `K_{A ∪ conj A} = K_A`.
 * `TauCeti.finiteAdelicUnitaryGroup.supportedOn_le_integralOn_compl`: an element supported on `T`
   lies in `K_{Tᶜ}`.
@@ -151,6 +153,16 @@ theorem entry_mem_adicCompletionIntegers_of_mem_integralOn {A : Set (HeightOneSp
   rw [← proj_apply w g i j]
   exact ((GeneralLinearGroup.mem_range_map_subtype_iff
     (w.adicCompletionIntegers E).toSubring).1 (mem_integralOn_iff.1 hg w hw)).1 i j
+
+/-- If `g ∈ K_A`, then the determinant of `g` is a unit at every place `w ∈ A`. -/
+theorem valued_det_eq_one_of_mem_integralOn {A : Set (HeightOneSpectrum (𝓞 E))}
+    {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ integralOn E ι A) {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ A) :
+    Valued.v (((GeneralLinearGroup.det (g : GL ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) :
+      IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) w) = 1 := by
+  obtain ⟨y, hy⟩ := mem_integralOn_iff.1 hg w hw
+  rw [← val_det_proj, ← hy, GeneralLinearGroup.val_det_map]
+  exact HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.1 y.det.isUnit
 
 /-- The level at a larger set of places is smaller. -/
 theorem integralOn_antitone : Antitone (integralOn E ι) := fun _ _ hAB _ hg ↦

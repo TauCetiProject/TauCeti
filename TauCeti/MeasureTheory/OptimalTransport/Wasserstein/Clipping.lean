@@ -30,8 +30,8 @@ and every Wasserstein exponent. -/
     wassersteinEDist p μ (μ.map fun x ↦ min x c) =
       eLpNorm (fun x ↦ ENNReal.ofReal (x - c)) p μ := by
   have hm : Measurable (fun x : ℝ ↦ min x c) := by fun_prop
-  rw [wassersteinEDist_map_eq_eLpNorm_infEDist measurable_edist hm.aemeasurable
-    measurableSet_Iic (fun x ↦ min_le_right x c) _ p]
+  rw [wassersteinEDist_map_eq_eLpNorm_infEDist measurable_edist.aestronglyMeasurable
+    hm.aemeasurable (s := Iic c) (fun x ↦ min_le_right x c) _ p]
   · simp only [Real.infEDist_Iic]
   · intro x
     rw [Real.infEDist_Iic]
