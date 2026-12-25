@@ -41,7 +41,7 @@ The time set is any conditionally complete linear order, such as `ℝ`, `ℝ≥0
 gaps, as `ℕ` does, so the left value of `f` at `s` has to be the value at the predecessor of `s`
 when there is one. Both cases are covered by the limit of `f` along `atTop` on `Iio s`. The
 statements take a function `f'` with `Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))` on `(a, b]`;
-it exists by `IsCadlag.exists_tendsto_coe_Iio_atTop`.
+it exists by `IsCadlag.exists_forall_tendsto_coe_Iio_atTop`.
 
 The grids `u k` are monotone on `{0, …, N k}` and may have repeated points. They become fine in the
 sense that every `[c, d)` with `a ≤ c < d ≤ b` eventually contains a grid point. This holds for

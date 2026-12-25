@@ -14,10 +14,10 @@ import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
-import Mathlib.RingTheory.Polynomial.ScaleRoots
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Module.Submodule.MultiplierRing
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.RingTheory.Polynomial.IsIntegral
 
 /-!
 # Integrality and clearing denominators
@@ -196,7 +196,7 @@ theorem IsIntegral.exists_isIntegral_algebraMap_pow_mul {c : B} (hc : IsIntegral
     (H : ∀ a : A, ∃ m, IsIntegral P (r ^ m * a)) :
     ∃ n, IsIntegral P (algebraMap A B r ^ n * c) := by
   -- If `f` is a monic equation of `c` over `A` and `rᴺ` clears its coefficients, then `rᴺ c` is
-  -- a root of `f.scaleRoots rᴺ`, a monic polynomial with coefficients integral over `P`.
+  -- integral over `P`, as the scaled coefficients `aᵢ (rᴺ) ^ (d - i)` with `i < d` are.
   obtain ⟨f, hfm, hfc⟩ := hc
   choose m hm using H
   have hr : IsIntegral P r := .of_pow (Nat.succ_pos _) (by simpa [pow_succ] using hm r)
@@ -209,28 +209,12 @@ theorem IsIntegral.exists_isIntegral_algebraMap_pow_mul {c : B} (hc : IsIntegral
       exact (hm _).pow_mul_of_le hr this
     · rw [f.coeff_eq_zero_of_natDegree_lt hi, mul_zero]
       exact isIntegral_zero
-  -- The coefficients of `f.scaleRoots rᴺ` lie in the integral closure `S` of `P` in `A`.
-  let S := integralClosure P A
-  have hg (i : ℕ) : (f.scaleRoots (r ^ N)).coeff i ∈ S := by
-    rw [coeff_scaleRoots, mem_integralClosure_iff]
-    rcases lt_or_ge i f.natDegree with hi | hi
-    · obtain ⟨k, hk⟩ : ∃ k, f.natDegree - i = k + 1 := ⟨f.natDegree - i - 1, by omega⟩
-      rw [hk, pow_succ, mul_comm, mul_assoc]
-      exact ((hr.pow N).pow k).mul (hcoeff i)
-    · rw [Nat.sub_eq_zero_of_le hi, pow_zero, mul_one]
-      rcases hi.eq_or_lt with h | h
-      · rw [← h, hfm.coeff_natDegree]
-        exact isIntegral_one
-      · rw [f.coeff_eq_zero_of_natDegree_lt h]
-        exact isIntegral_zero
-  obtain ⟨g, hgf, -, hgm⟩ := lifts_and_natDegree_eq_and_monic
-    ((lifts_iff_coeff_lifts (f := algebraMap S A) _).mpr fun i ↦ ⟨⟨_, hg i⟩, rfl⟩)
-    ((monic_scaleRoots_iff _).mpr hfm)
-  -- So `rᴺ c` is integral over `S`, which is integral over `P`.
-  have : IsIntegral S (algebraMap A B r ^ N * c) := ⟨g, hgm, by
-    rw [IsScalarTower.algebraMap_eq S A B, ← eval₂_map, hgf, ← map_pow, ← aeval_def]
-    exact scaleRoots_aeval_eq_zero hfc⟩
-  exact ⟨N, isIntegral_trans _ this⟩
+  refine ⟨N, ?_⟩
+  rw [← map_pow]
+  refine isIntegral_algebraMap_mul_of_aeval_eq_zero hfm hfc fun i hi ↦ ?_
+  obtain ⟨k, hk⟩ : ∃ k, f.natDegree - i = k + 1 := ⟨f.natDegree - i - 1, by omega⟩
+  rw [hk, pow_succ, mul_comm, mul_assoc]
+  exact ((hr.pow N).pow k).mul (hcoeff i)
 
 end
 

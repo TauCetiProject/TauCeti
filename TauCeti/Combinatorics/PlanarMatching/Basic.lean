@@ -222,12 +222,8 @@ theorem coe_rotate_pow_apply (j : ℕ) (x : PlanarMatching k) :
 /-- Rotating `k` times around a circle of `k` boundary points is the identity. -/
 @[simp]
 theorem rotate_pow_self (k : ℕ) : rotate k ^ k = 1 := by
-  have hr : (finRotate k ^ k : Perm (Fin k)) = 1 := by
-    rcases eq_or_ne k 0 with rfl | hk
-    · simp
-    · simpa [orderOf_finRotate hk] using pow_orderOf_eq_one (finRotate k)
   refine Equiv.ext fun x => Subtype.ext ?_
-  rw [coe_rotate_pow_apply, hr, Perm.one_apply]
+  rw [coe_rotate_pow_apply, Fin.finRotate_pow_self, Perm.one_apply]
   exact PerfectMatching.congr_refl _
 
 /-- Inverse rotations add up: rotating back by `j` steps and then by `i` steps is rotating back by
@@ -402,6 +398,12 @@ def nested (n : ℕ) : PlanarMatching (n + n) :=
 /-- The fully nested planar matching joins each point to its order reversal. -/
 @[simp]
 theorem nested_val (n : ℕ) : (nested n).val.val = Fin.revPerm := (rfl)
+
+/-- The nested matching is symmetric under reflection. -/
+@[simp]
+theorem reflect_nested (n : ℕ) : reflect (n + n) (nested n) = nested n := by
+  ext a
+  simp
 
 /-- **The half-turn fixes the fully nested matching**: rotating the `n + n` points of the fully
 nested matching by `n` steps, half-way round the circle, gives it back. -/

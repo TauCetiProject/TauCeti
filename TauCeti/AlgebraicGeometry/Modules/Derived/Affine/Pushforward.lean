@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import TauCeti.AlgebraicGeometry.Modules.Derived.OpenImmersion
 import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Sections
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
-import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 import TauCeti.CategoryTheory.ObjectProperty.Homology
 
 /-!
