@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.Parabolic.Mackey
-public import TauCeti.LinearAlgebra.Matrix.Cartan.RootForm
 public import TauCeti.RepresentationTheory.KLR.Grading
-public import TauCeti.RepresentationTheory.KLR.Sequence
 
 /-!
 # The degree of the Mackey crossing
@@ -34,7 +32,7 @@ variable {I : Type*} (A : SymmetrizableDatum I)
 
 /-- In the middle-block exchange the only contributions to the degree come from pairs with
 one position in the second block and the other in the third. -/
-theorem permutationDegree_finSumFinSumFinComm (a b c d : ℕ)
+theorem permutationDegree_finSumFinSumFinComm_trans_finCongr (a b c d : ℕ)
     (i : Fin ((a + b) + (c + d)) → I) :
     A.permutationDegree
       ((finSumFinSumFinComm a b c d).trans (finCongr (add_add_add_comm a c b d))) i =
@@ -42,7 +40,7 @@ theorem permutationDegree_finSumFinSumFinComm (a b c d : ℕ)
         A.crossingDegree (i (Fin.castAdd (c + d) (Fin.natAdd a r)))
           (i (Fin.natAdd (a + b) (Fin.castAdd d s))) := by
   rw [A.permutationDegree_of_isMinimalCosetRep_blockParabolicSet
-    (isMinimalCosetRep_blockParabolicSet_finSumFinSumFinComm a b c d)]
+    (isMinimalCosetRep_blockParabolicSet_finSumFinSumFinComm_trans_finCongr a b c d)]
   rw [Fin.sum_univ_add]
   have first (r : Fin a) (s : Fin (c + d)) :
       ¬ ((finSumFinSumFinComm a b c d).trans (finCongr (add_add_add_comm a c b d)))
@@ -63,35 +61,6 @@ theorem permutationDegree_finSumFinSumFinComm (a b c d : ℕ)
     Fin.lt_def, finCongr_apply, Fin.val_cast, Fin.val_castAdd, Fin.val_natAdd,
     third, fourth, ite_true, ite_false, sum_const_zero, add_zero]
 
-/-- Crossing every pair of strands between two sequences contributes minus the Cartan
-pairing of their contents. -/
-theorem sum_crossingDegree_eq_neg_finsuppBilinForm {β γ : I →₀ ℕ}
-    (j : KLR.Seq β) (l : KLR.Seq γ) :
-    ∑ r, ∑ s, A.crossingDegree (j r) (l s) =
-      -A.symmetrizedMatrix.finsuppBilinForm
-        (β.mapRange (↑) Nat.cast_zero) (γ.mapRange (↑) Nat.cast_zero) := by
-  rw [Finset.sum_comm]
-  calc
-    (∑ s, ∑ r, A.crossingDegree (j r) (l s)) =
-        ∑ s, -(A.symmetrizer (l s) : ℤ) * Finsupp.weight (A.cartan (l s)) β := by
-      refine sum_congr rfl fun s _ ↦ ?_
-      calc
-        (∑ r, A.crossingDegree (j r) (l s)) =
-            Finsupp.weight (fun c => A.crossingDegree c (l s)) β := by
-          simpa only [Finsupp.weight_apply] using j.sum_comp (fun c => A.crossingDegree c (l s))
-        _ = _ := by
-          rw [A.weight_crossingDegree]
-          simp only [Finsupp.weight_apply, Finsupp.sum, nsmul_eq_mul, mul_comm (A.cartan (l s) _)]
-    _ = -(Finsupp.weight
-        (fun c => (A.symmetrizer c : ℤ) * Finsupp.weight (A.cartan c) β) γ) := by
-      simp only [neg_mul, Finset.sum_neg_distrib]
-      exact congrArg Neg.neg (by
-        simpa only [Finsupp.weight_apply] using
-          l.sum_comp (fun c => (A.symmetrizer c : ℤ) * Finsupp.weight (A.cartan c) β))
-    _ = _ := by
-      rw [← A.finsuppBilinForm_symmetrizedMatrix_mapRange_natCast]
-      rfl
-
 end TauCeti.SymmetrizableDatum
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra
@@ -102,7 +71,7 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 /-- On a sequence of four blocks with middle contents `β` and `γ`, any reduced word for
 the middle-block exchange gives a coloured crossing of degree `-(β, γ)`.
 The outer blocks have no effect on the degree. -/
-theorem psi_prod_mul_e_mem_gradedPiece_finSumFinSumFinComm
+theorem psi_prod_mul_e_mem_gradedPiece_of_wordProd_eq_finSumFinSumFinComm_trans_finCongr
     (i : Fin a → I) (j : Seq β) (l : Seq γ) (m : Fin d → I)
     {ω : List (Fin (((a + β.degree) + (γ.degree + d)) - 1))}
     (hω : (permCoxeterSystem ((a + β.degree) + (γ.degree + d))).IsReduced ω)
@@ -114,7 +83,8 @@ theorem psi_prod_mul_e_mem_gradedPiece_finSumFinSumFinComm
         (-A.symmetrizedMatrix.finsuppBilinForm
           (β.mapRange (↑) Nat.cast_zero) (γ.mapRange (↑) Nat.cast_zero)) := by
   have h := psi_prod_mul_e_mem_gradedPiece P ω (Fin.append (Fin.append i j) (Fin.append l m))
-  rw [A.wordDegree_eq_permutationDegree ω hω, hw, A.permutationDegree_finSumFinSumFinComm] at h
+  rw [A.wordDegree_eq_permutationDegree ω hω, hw,
+    A.permutationDegree_finSumFinSumFinComm_trans_finCongr] at h
   simpa only [Fin.append_left, Fin.append_right, A.sum_crossingDegree_eq_neg_finsuppBilinForm j l]
     using h
 

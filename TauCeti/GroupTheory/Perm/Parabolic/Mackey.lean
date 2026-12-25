@@ -21,7 +21,8 @@ namespace TauCeti
 
 /-- The permutation changing block order from (a,b,c,d) to (a,c,b,d) is a minimal
 representative for the parabolic subgroup preserving the source cut. -/
-theorem isMinimalCosetRep_blockParabolicSet_finSumFinSumFinComm (a b c d : ℕ) :
+theorem isMinimalCosetRep_blockParabolicSet_finSumFinSumFinComm_trans_finCongr
+    (a b c d : ℕ) :
     (permCoxeterSystem ((a + b) + (c + d))).IsMinimalCosetRep
       (blockParabolicSet (a + b) (c + d))
       ((finSumFinSumFinComm a b c d).trans (finCongr (add_add_add_comm a c b d))) := by
@@ -34,7 +35,8 @@ theorem isMinimalCosetRep_blockParabolicSet_finSumFinSumFinComm (a b c d : ℕ) 
 
 /-- In target coordinates the inverse of the middle-block exchange is minimal for the
 parabolic subgroup preserving the target cut. -/
-theorem isMinimalCosetRep_blockParabolicSet_finSumFinSumFinComm_inv (a b c d : ℕ) :
+theorem isMinimalCosetRep_blockParabolicSet_finSumFinSumFinComm_trans_finCongr_inv
+    (a b c d : ℕ) :
     (permCoxeterSystem ((a + c) + (b + d))).IsMinimalCosetRep
       (blockParabolicSet (a + c) (b + d))
       ((finCongr (add_add_add_comm a b c d)).permCongr
@@ -45,6 +47,6 @@ theorem isMinimalCosetRep_blockParabolicSet_finSumFinSumFinComm_inv (a b c d : �
     ext x
     simp [Equiv.Perm.inv_def, finCongr_apply]
   rw [h]
-  exact isMinimalCosetRep_blockParabolicSet_finSumFinSumFinComm a c b d
+  exact isMinimalCosetRep_blockParabolicSet_finSumFinSumFinComm_trans_finCongr a c b d
 
 end TauCeti
