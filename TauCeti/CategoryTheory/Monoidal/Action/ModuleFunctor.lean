@@ -187,7 +187,7 @@ def compWhiskerLeft (σ : G ⟶ G') : comp F G ⟶ comp F G' := by
 end LeftWhiskering
 
 /-- Precompose module functors and equivariant transformations by an actual module functor. -/
-@[expose] def precompose (F : ModuleFunctor R C L M) :
+@[expose, reducible] def precompose (F : ModuleFunctor R C L M) :
     ModuleFunctor R C M N ⥤ ModuleFunctor R C L N where
   obj G := comp F G
   map τ := compWhiskerLeft F τ
@@ -195,14 +195,9 @@ end LeftWhiskering
   map_comp τ σ := compWhiskerLeft_comp F τ σ
 
 /-- Precomposition retains the actual composite module functor and its chosen lineators. -/
-theorem precompose_obj (F : ModuleFunctor R C L M) (G : ModuleFunctor R C M N) :
+@[simp] theorem precompose_obj (F : ModuleFunctor R C L M) (G : ModuleFunctor R C M N) :
     (precompose F).obj G = comp F G := by
   rfl
-
-/-- Precomposition uses the underlying composite functor. -/
-@[simp] theorem precompose_obj_toFunctor (F : ModuleFunctor R C L M)
-    (G : ModuleFunctor R C M N) :
-    ((precompose F).obj G).toFunctor = F.toFunctor ⋙ G.toFunctor := (rfl)
 
 section Hom
 
@@ -444,6 +439,14 @@ theorem leftUnitor_eq_compId : λ_ F = compId F := (rfl)
 
 /-- The right unitor of module endofunctors is the left unit isomorphism of module functors. -/
 theorem rightUnitor_eq_idComp : ρ_ F = idComp F := (rfl)
+
+/-- Monoidal left whiskering is right whiskering for module-functor composition. -/
+theorem whiskerLeft_eq_compWhiskerRight {G₁ G₂ : ModuleFunctor R C M M} (τ : G₁ ⟶ G₂) :
+    F ◁ τ = compWhiskerRight F τ := (rfl)
+
+/-- Monoidal right whiskering is left whiskering for module-functor composition. -/
+theorem whiskerRight_eq_compWhiskerLeft {F₁ F₂ : ModuleFunctor R C M M} (τ : F₁ ⟶ F₂) :
+    τ ▷ G = compWhiskerLeft G τ := (rfl)
 
 /-- The underlying functor of the tensor unit is the identity functor. -/
 @[simp] theorem tensorUnit_toFunctor : (𝟙_ (ModuleFunctor R C M M)).toFunctor = 𝟭 M :=
