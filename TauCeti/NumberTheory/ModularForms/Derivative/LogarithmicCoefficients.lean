@@ -95,17 +95,16 @@ theorem logarithmicMode_add_width (w : ℕ) (A : Matrix ι ι ℂ)
       Complex.exp (2 * π * Complex.I * (m : ℂ) * z) • logarithmicMode w A n v z := by
   simp only [logarithmicMode, modeExponent_add_width w A n m hw, smul_add, smul_smul]
   rw [Matrix.exp_add_of_commute]
-  · have hscalar (c : ℂ) :
-        NormedSpace.exp ((algebraMap ℂ (Matrix ι ι ℂ)) c) =
-          Complex.exp c • 1 := by
-      calc
-        _ = (algebraMap ℂ (Matrix ι ι ℂ)) (NormedSpace.exp c) :=
-          (NormedSpace.algebraMap_exp_comm (𝕂 := ℂ) (𝔸 := Matrix ι ι ℂ) c).symm
-        _ = _ := by rw [Algebra.algebraMap_eq_smul_one, ← Complex.exp_eq_exp_ℂ]
-    rw [← Matrix.mulVec_mulVec, ← Algebra.algebraMap_eq_smul_one, hscalar,
-      Matrix.smul_mulVec, Matrix.one_mulVec, Matrix.mulVec_smul]
-    congr 2
-    ring
+  · rw [← Matrix.mulVec_mulVec,
+      Matrix.exp_mulVec_of_mulVec_eq_smul (show
+        (((z * (2 * π * Complex.I * (m : ℂ))) • (1 : Matrix ι ι ℂ))).mulVec v =
+          (2 * π * Complex.I * (m : ℂ) * z) • v by
+            ext i
+            rw [Matrix.smul_mulVec, Matrix.one_mulVec]
+            simp only [Pi.smul_apply, smul_eq_mul]
+            ring),
+      Matrix.mulVec_smul]
+    rw [← Complex.exp_eq_exp_ℂ]
   · exact (Commute.one_right _).smul_right _
 
 /-- The actual complex derivative of one logarithmic Fourier mode. -/
@@ -272,9 +271,9 @@ theorem componentwiseSerreDerivative_logarithmicSeries_eq_split {U : Set ℂ} (h
   have hrestrict :
       ((fun τ : UpperHalfPlane ↦ logarithmicSeries w A a (τ : ℂ) i) ∘
           UpperHalfPlane.ofComplex) =ᶠ[nhds (z : ℂ)]
-        fun y ↦ logarithmicSeries w A a y i := by
-    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with y hy
-    simp [UpperHalfPlane.ofComplex_apply_of_im_pos hy]
+        fun y ↦ logarithmicSeries w A a y i :=
+    (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex z.im_pos).fun_comp
+      fun y ↦ logarithmicSeries w A a y i
   have hderiv_i : deriv (fun y ↦ logarithmicSeries w A a y i) (z : ℂ) =
       deriv (logarithmicSeries w A a) (z : ℂ) i := by
     exact (congrFun (deriv_pi fun j ↦
@@ -292,38 +291,51 @@ this is empty when `n < n₀`. -/
 def convolutionIndices (w : ℕ) (n₀ n : ℤ) : Finset ℕ :=
   (Finset.Icc 1 (n - n₀).toNat).filter fun m ↦ n₀ ≤ n - (w * m : ℕ)
 
+/-- Membership imposes positivity, the coarse upper bound and the exact shifted cutoff. -/
+@[simp] theorem mem_convolutionIndices (w : ℕ) (n₀ n : ℤ) (m : ℕ) :
+    m ∈ convolutionIndices w n₀ n ↔
+      1 ≤ m ∧ m ≤ (n - n₀).toNat ∧ n₀ ≤ n - (w * m : ℕ) := by
+  simp only [convolutionIndices, Finset.mem_filter, Finset.mem_Icc, and_assoc]
+
+/-- Raising the lower cutoff can only remove convolution indices. -/
+theorem convolutionIndices_mono_cutoff (w : ℕ) {n₀' n₀ n : ℤ} (hn₀ : n₀' ≤ n₀) :
+    convolutionIndices w n₀ n ⊆ convolutionIndices w n₀' n := by
+  intro m hm
+  rw [mem_convolutionIndices] at hm ⊢
+  exact ⟨hm.1, hm.2.1.trans (Int.toNat_le_toNat (by omega)), by omega⟩
+
 /-- The matrix multiplying the old coefficient at exponent `n` in one Serre step. -/
-def diagonalStep (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n : ℤ) :
+def serreFactor (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n : ℤ) :
     Matrix ι ι ℂ :=
   (((n : ℂ) / (w : ℂ) - (k : ℂ) / 12) • 1) + ((w : ℂ)⁻¹ • A)
 
 /-- The Serre factor combines the normalized mode derivative with the constant `E₂` term. -/
-theorem diagonalStep_mulVec (w : ℕ) (A : Matrix ι ι ℂ)
+theorem serreFactor_mulVec (w : ℕ) (A : Matrix ι ι ℂ)
     (k : ℂ) (n : ℤ) (v : Coeff ι) :
-    (diagonalStep w A k n).mulVec v =
+    (serreFactor w A k n).mulVec v =
       (((w : ℂ)⁻¹ • (A + (n : ℂ) • 1)).mulVec v) + (-(k : ℂ) / 12) • v := by
   ext i
-  simp [diagonalStep, Matrix.add_mulVec, Matrix.smul_mulVec]
+  simp [serreFactor, Matrix.add_mulVec, Matrix.smul_mulVec]
   ring
 
 omit [Fintype ι] in
 /-- The Serre factor retains the nilpotent term when `A = r I + N`. -/
-theorem diagonalStep_smul_one_add (w : ℕ) (N : Matrix ι ι ℂ)
+theorem serreFactor_smul_one_add (w : ℕ) (N : Matrix ι ι ℂ)
     (r : ℂ) (k : ℂ) (n : ℤ) :
-    diagonalStep w (r • 1 + N) k n =
+    serreFactor w (r • 1 + N) k n =
       ((((n : ℂ) + r) / (w : ℂ) - (k : ℂ) / 12) • 1) + ((w : ℂ)⁻¹ • N) := by
   ext i j
-  simp [diagonalStep, div_eq_mul_inv]
+  simp [serreFactor, div_eq_mul_inv]
   ring
 
 omit [Fintype ι] in
 /-- Moving an integer scalar from the coefficient index into the matrix exponent does not change
 the Serre factor. -/
-theorem diagonalStep_integerGauge (w : ℕ) (A : Matrix ι ι ℂ)
+theorem serreFactor_integerGauge (w : ℕ) (A : Matrix ι ι ℂ)
     (s : ℤ) (k : ℂ) (n : ℤ) :
-    diagonalStep w (A + (s : ℂ) • 1) k n = diagonalStep w A k (n + s) := by
+    serreFactor w (A + (s : ℂ) • 1) k n = serreFactor w A k (n + s) := by
   ext i j
-  simp [diagonalStep, div_eq_mul_inv]
+  simp [serreFactor, div_eq_mul_inv]
   ring
 
 /-- The finite positive-index `E₂` convolution in one Serre step. -/
@@ -335,6 +347,42 @@ def e2Convolution (w : ℕ) (k : ℂ) (n₀ n : ℤ) (a : ℤ → Coeff ι) : Co
 def e2ProductCoefficient (w : ℕ) (n₀ n : ℤ) (a : ℤ → Coeff ι) : Coeff ι :=
   a n + ∑ m ∈ convolutionIndices w n₀ n,
     (-24 * (σ 1 m : ℂ)) • a (n - (w * m : ℕ))
+
+private theorem shifted_lt_cutoff_of_mem_not_mem (w : ℕ) {n₀' n₀ n : ℤ}
+    (hw : 0 < w) {m : ℕ} (hm : m ∈ convolutionIndices w n₀' n)
+    (hm' : m ∉ convolutionIndices w n₀ n) : n - (w * m : ℕ) < n₀ := by
+  have hmle : m ≤ w * m := by
+    simpa [Nat.mul_comm] using Nat.le_mul_of_pos_right m hw
+  have hmleZ : (m : ℤ) ≤ (w * m : ℕ) := by exact_mod_cast hmle
+  rw [mem_convolutionIndices] at hm
+  simp only [mem_convolutionIndices] at hm'
+  omega
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The finite E₂ convolution is independent of a lower cutoff below the actual support. -/
+theorem e2Convolution_eq_of_cutoff_le (w : ℕ) (k : ℂ) {n₀' n₀ n : ℤ}
+    (a : ℤ → Coeff ι) (hw : 0 < w) (hn₀ : n₀' ≤ n₀) (ha : ∀ j < n₀, a j = 0) :
+    e2Convolution w k n₀' n a = e2Convolution w k n₀ n a := by
+  unfold e2Convolution
+  congr 1
+  symm
+  apply Finset.sum_subset (convolutionIndices_mono_cutoff w hn₀)
+  intro m hm hm'
+  rw [ha _ (shifted_lt_cutoff_of_mem_not_mem w hw hm hm')]
+  simp
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The native E₂ product coefficient is independent of a cutoff below the actual support. -/
+theorem e2ProductCoefficient_eq_of_cutoff_le (w : ℕ) {n₀' n₀ n : ℤ}
+    (a : ℤ → Coeff ι) (hw : 0 < w) (hn₀ : n₀' ≤ n₀) (ha : ∀ j < n₀, a j = 0) :
+    e2ProductCoefficient w n₀' n a = e2ProductCoefficient w n₀ n a := by
+  unfold e2ProductCoefficient
+  congr 1
+  symm
+  apply Finset.sum_subset (convolutionIndices_mono_cutoff w hn₀)
+  intro m hm hm'
+  rw [ha _ (shifted_lt_cutoff_of_mem_not_mem w hw hm hm')]
+  simp
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- Multiplication by the Serre factor turns the native `-24 σ₁` coefficients into the
@@ -373,7 +421,14 @@ theorem e2Convolution_integerGauge (w : ℕ) (s : ℤ) (k : ℂ) (n₀ n : ℤ) 
 /-- One exact coefficient step for the Serre derivative in a fixed logarithmic gauge. -/
 def serreCoefficient (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n₀ n : ℤ)
     (a : ℤ → Coeff ι) : Coeff ι :=
-  (diagonalStep w A k n).mulVec (a n) + e2Convolution w k n₀ n a
+  (serreFactor w A k n).mulVec (a n) + e2Convolution w k n₀ n a
+
+/-- A Serre coefficient is independent of a lower cutoff below the actual support. -/
+theorem serreCoefficient_eq_of_cutoff_le (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ)
+    {n₀' n₀ n : ℤ} (a : ℤ → Coeff ι) (hw : 0 < w) (hn₀ : n₀' ≤ n₀)
+    (ha : ∀ j < n₀, a j = 0) :
+    serreCoefficient w A k n₀' n a = serreCoefficient w A k n₀ n a := by
+  rw [serreCoefficient, serreCoefficient, e2Convolution_eq_of_cutoff_le w k a hw hn₀ ha]
 
 /-- For `A = r I + N`, the exact coefficient visibly retains the full `N / w` term.
 
@@ -385,7 +440,7 @@ theorem serreCoefficient_smul_one_add (w : ℕ) (N : Matrix ι ι ℂ)
       (((((n : ℂ) + r) / (w : ℂ) - (k : ℂ) / 12) • 1) + ((w : ℂ)⁻¹ • N)).mulVec
           (a n) +
         e2Convolution w k n₀ n a := by
-  rw [serreCoefficient, diagonalStep_smul_one_add]
+  rw [serreCoefficient, serreFactor_smul_one_add]
 
 /-- The discrete Serre coefficient is exactly the normalized derivative coefficient minus
 `k / 12` times the native `E₂` product coefficient. -/
@@ -394,7 +449,7 @@ theorem serreCoefficient_eq_mulVec_add_smul_e2ProductCoefficient (w : ℕ)
     serreCoefficient w A k n₀ n a =
       ((w : ℂ)⁻¹ • (A + (n : ℂ) • 1)).mulVec (a n) +
         (-(k : ℂ) / 12) • e2ProductCoefficient w n₀ n a := by
-  rw [serreCoefficient, diagonalStep_mulVec,
+  rw [serreCoefficient, serreFactor_mulVec,
     neg_weight_smul_e2ProductCoefficient, add_assoc]
 
 /-- The coefficient rule is independent of the chosen integer lift of the logarithmic gauge. -/
@@ -402,7 +457,7 @@ theorem serreCoefficient_integerGauge (w : ℕ) (A : Matrix ι ι ℂ)
     (s : ℤ) (k : ℂ) (n₀ n : ℤ) (a : ℤ → Coeff ι) :
     serreCoefficient w (A + (s : ℂ) • 1) k (n₀ - s) n (fun j ↦ a (j + s)) =
       serreCoefficient w A k n₀ (n + s) a := by
-  rw [serreCoefficient, serreCoefficient, diagonalStep_integerGauge,
+  rw [serreCoefficient, serreCoefficient, serreFactor_integerGauge,
     e2Convolution_integerGauge]
 
 /-- No convolution index contributes below the supplied lower cutoff. -/
@@ -419,7 +474,7 @@ theorem serreCoefficient_eq_zero_of_lt (w : ℕ) (A : Matrix ι ι ℂ)
 /-- At the lower cutoff the positive-index `E₂` convolution is empty. -/
 theorem serreCoefficient_at_lower (w : ℕ) (A : Matrix ι ι ℂ)
     (k : ℂ) (n₀ : ℤ) (a : ℤ → Coeff ι) :
-    serreCoefficient w A k n₀ n₀ a = (diagonalStep w A k n₀).mulVec (a n₀) := by
+    serreCoefficient w A k n₀ n₀ a = (serreFactor w A k n₀).mulVec (a n₀) := by
   simp [serreCoefficient, e2Convolution, convolutionIndices]
 
 /-- Formal iteration of the coefficient rule at weights k, k+2, …; only the one-step
@@ -434,7 +489,7 @@ def iterateCoefficients (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n₀ : ℤ)
 theorem iterateCoefficients_succ (w : ℕ) (A : Matrix ι ι ℂ)
     (k : ℂ) (n₀ : ℤ) (a : ℤ → Coeff ι) (j : ℕ) (n : ℤ) :
     iterateCoefficients w A k n₀ a (j + 1) n =
-      (diagonalStep w A (k + 2 * j) n).mulVec (iterateCoefficients w A k n₀ a j n) +
+      (serreFactor w A (k + 2 * j) n).mulVec (iterateCoefficients w A k n₀ a j n) +
         (2 * (k + 2 * (j : ℂ))) • ∑ m ∈ convolutionIndices w n₀ n,
           (σ 1 m : ℂ) • iterateCoefficients w A k n₀ a j (n - (w * m : ℕ)) := by
   rw [iterateCoefficients]
@@ -448,7 +503,7 @@ The matrix `A` need not be diagonal. -/
 def leadingOperator (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n₀ : ℤ) :
     ℕ → Matrix ι ι ℂ
   | 0 => 1
-  | j + 1 => diagonalStep w A (k + 2 * j) n₀ * leadingOperator w A k n₀ j
+  | j + 1 => serreFactor w A (k + 2 * j) n₀ * leadingOperator w A k n₀ j
 
 /-- Every changing-weight iterate retains the original lower cutoff. -/
 theorem iterateCoefficients_eq_zero_of_lt (w : ℕ) (A : Matrix ι ι ℂ)
@@ -459,6 +514,21 @@ theorem iterateCoefficients_eq_zero_of_lt (w : ℕ) (A : Matrix ι ι ℂ)
   | succ j ih =>
       exact serreCoefficient_eq_zero_of_lt w A (k + 2 * j) n₀ n
         (iterateCoefficients w A k n₀ a j) (fun m hm ↦ ih hm) hn
+
+/-- Formal coefficient iteration is independent of a lower cutoff below the actual support. -/
+theorem iterateCoefficients_eq_of_cutoff_le (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ)
+    {n₀' n₀ : ℤ} (a : ℤ → Coeff ι) (hw : 0 < w) (hn₀ : n₀' ≤ n₀)
+    (ha : ∀ n < n₀, a n = 0) (j : ℕ) :
+    iterateCoefficients w A k n₀' a j = iterateCoefficients w A k n₀ a j := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+      simp only [iterateCoefficients]
+      rw [ih]
+      funext n
+      exact serreCoefficient_eq_of_cutoff_le w A (k + 2 * j)
+        (iterateCoefficients w A k n₀ a j) hw hn₀
+        (fun m hm ↦ iterateCoefficients_eq_zero_of_lt w A k n₀ a ha j hm)
 
 /-- The leading coefficient is the ordered product of all preceding Serre factors.
 
@@ -617,6 +687,22 @@ theorem modeExponent_def (w : ℕ) (A : Matrix ι ι ℂ) (n : ℤ) :
 theorem logarithmicMode_def (w : ℕ) (A : Matrix ι ι ℂ) (n : ℤ) (v : Coeff ι) (z : ℂ) :
     logarithmicMode w A n v z = (NormedSpace.exp (z • modeExponent w A n)).mulVec v := (rfl)
 
+/-- For diagonal exponent data, a logarithmic mode acts independently on each coordinate. -/
+theorem logarithmicMode_diagonal_apply (w : ℕ) (r : ι → ℂ) (n : ℤ)
+    (v : Coeff ι) (z : ℂ) (i : ι) :
+    logarithmicMode w (Matrix.diagonal r) n v z i =
+      Complex.exp (2 * π * Complex.I * (((n : ℂ) + r i) / (w : ℂ)) * z) * v i := by
+  have hmatrix : z • modeExponent w (Matrix.diagonal r) n =
+      Matrix.diagonal fun i ↦ 2 * π * Complex.I * (((n : ℂ) + r i) / (w : ℂ)) * z := by
+    ext i j
+    by_cases hij : i = j
+    · subst j
+      simp [modeExponent, div_eq_mul_inv]
+      ring
+    · simp [modeExponent, hij]
+  rw [logarithmicMode, hmatrix, Matrix.exp_diagonal]
+  simp [Matrix.mulVec_diagonal, Pi.coe_exp, Complex.exp_eq_exp_ℂ]
+
 /-- The zero coefficient vector contributes no mode. -/
 @[simp] theorem logarithmicMode_zero (w : ℕ) (A : Matrix ι ι ℂ) (n : ℤ) (z : ℂ) :
     logarithmicMode w A n 0 z = 0 := by simp [logarithmicMode]
@@ -631,16 +717,22 @@ theorem logarithmicMode_smul (w : ℕ) (A : Matrix ι ι ℂ) (n : ℤ) (c : ℂ
     logarithmicMode w A n (c • v) z = c • logarithmicMode w A n v z := by
   simp [logarithmicMode, Matrix.mulVec_smul]
 
-/-- Membership imposes positivity, the coarse upper bound and the exact shifted cutoff. -/
-theorem mem_convolutionIndices (w : ℕ) (n₀ n : ℤ) (m : ℕ) :
-    m ∈ convolutionIndices w n₀ n ↔
-      1 ≤ m ∧ m ≤ (n - n₀).toNat ∧ n₀ ≤ n - (w * m : ℕ) := by
-  simp only [convolutionIndices, Finset.mem_filter, Finset.mem_Icc, and_assoc]
-
 omit [Fintype ι] in
 /-- The Serre factor includes the whole exponent matrix. -/
-theorem diagonalStep_def (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n : ℤ) :
-    diagonalStep w A k n = (((n : ℂ) / (w : ℂ) - k / 12) • 1) + ((w : ℂ)⁻¹ • A) := (rfl)
+theorem serreFactor_def (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n : ℤ) :
+    serreFactor w A k n = (((n : ℂ) / (w : ℂ) - k / 12) • 1) + ((w : ℂ)⁻¹ • A) := (rfl)
+
+omit [Fintype ι] in
+/-- For diagonal exponent data, the Serre factor is diagonal with the expected scalar entries. -/
+theorem serreFactor_diagonal (w : ℕ) (r : ι → ℂ) (k : ℂ) (n : ℤ) :
+    serreFactor w (Matrix.diagonal r) k n =
+      Matrix.diagonal fun i ↦ ((n : ℂ) + r i) / (w : ℂ) - k / 12 := by
+  ext i j
+  by_cases hij : i = j
+  · subst j
+    simp [serreFactor, div_eq_mul_inv]
+    ring
+  · simp [serreFactor, hij]
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- The positive-index contribution of E₂ is a finite shifted convolution. -/
@@ -658,7 +750,7 @@ theorem e2ProductCoefficient_def (w : ℕ) (n₀ n : ℤ) (a : ℤ → Coeff ι)
 plus the finite E₂ convolution. -/
 theorem serreCoefficient_def (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n₀ n : ℤ)
     (a : ℤ → Coeff ι) :
-    serreCoefficient w A k n₀ n a = (diagonalStep w A k n).mulVec (a n) +
+    serreCoefficient w A k n₀ n a = (serreFactor w A k n).mulVec (a n) +
       e2Convolution w k n₀ n a := (rfl)
 
 /-- For diagonal `A`, each coordinate has multiplier `(n + rᵢ)/w − k/12`,
@@ -669,9 +761,129 @@ theorem serreCoefficient_diagonal_apply (w : ℕ) (r : ι → ℂ) (k : ℂ) (n�
       (((n : ℂ) + r i) / (w : ℂ) - k / 12) * a n i +
         (2 * k) * ∑ m ∈ convolutionIndices w n₀ n,
           (σ 1 m : ℂ) * a (n - (w * m : ℕ)) i := by
-  simp [serreCoefficient, diagonalStep, e2Convolution, Matrix.add_mulVec,
+  simp [serreCoefficient, serreFactor, e2Convolution, Matrix.add_mulVec,
     Matrix.smul_mulVec, Matrix.mulVec_diagonal, Finset.sum_apply, smul_eq_mul, div_eq_mul_inv]
   ring
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- At one coordinate, the E₂ convolution is independent of a lower cutoff below that
+coordinate's actual support. -/
+theorem e2Convolution_apply_eq_of_cutoff_le (w : ℕ) (k : ℂ) {n₀' n₀ n : ℤ}
+    (a : ℤ → Coeff ι) (i : ι) (hw : 0 < w) (hn₀ : n₀' ≤ n₀)
+    (ha : ∀ j < n₀, a j i = 0) :
+    e2Convolution w k n₀' n a i = e2Convolution w k n₀ n a i := by
+  simp only [e2Convolution, Pi.smul_apply, Finset.sum_apply]
+  congr 1
+  symm
+  apply Finset.sum_subset (convolutionIndices_mono_cutoff w hn₀)
+  intro m hm hm'
+  rw [ha _ (shifted_lt_cutoff_of_mem_not_mem w hw hm hm')]
+  simp
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- At one coordinate, the native E₂ product coefficient is independent of a cutoff below
+that coordinate's actual support. -/
+theorem e2ProductCoefficient_apply_eq_of_cutoff_le (w : ℕ) {n₀' n₀ n : ℤ}
+    (a : ℤ → Coeff ι) (i : ι) (hw : 0 < w) (hn₀ : n₀' ≤ n₀)
+    (ha : ∀ j < n₀, a j i = 0) :
+    e2ProductCoefficient w n₀' n a i = e2ProductCoefficient w n₀ n a i := by
+  simp only [e2ProductCoefficient, Pi.add_apply, Pi.smul_apply, Finset.sum_apply]
+  congr 1
+  symm
+  apply Finset.sum_subset (convolutionIndices_mono_cutoff w hn₀)
+  intro m hm hm'
+  rw [ha _ (shifted_lt_cutoff_of_mem_not_mem w hw hm hm')]
+  simp
+
+/-- A diagonal Serre coefficient at one coordinate respects both coordinatewise equality of its
+input and replacement by any lower cutoff below that coordinate's actual support. -/
+theorem serreCoefficient_diagonal_apply_congr_of_cutoff_le (w : ℕ) (r : ι → ℂ)
+    (k : ℂ) {n₀' n₀ n : ℤ} (a' a : ℤ → Coeff ι) (i : ι) (hw : 0 < w)
+    (hn₀ : n₀' ≤ n₀) (haa : ∀ j, a' j i = a j i) (ha : ∀ j < n₀, a j i = 0) :
+    serreCoefficient w (Matrix.diagonal r) k n₀' n a' i =
+      serreCoefficient w (Matrix.diagonal r) k n₀ n a i := by
+  rw [serreCoefficient_diagonal_apply, serreCoefficient_diagonal_apply, haa n]
+  congr 1
+  have hsum : (∑ m ∈ convolutionIndices w n₀ n,
+      (σ 1 m : ℂ) * a' (n - (w * m : ℕ)) i) =
+      ∑ m ∈ convolutionIndices w n₀ n,
+        (σ 1 m : ℂ) * a (n - (w * m : ℕ)) i := by
+    apply Finset.sum_congr rfl
+    intro m _
+    rw [haa]
+  rw [← hsum]
+  congr 1
+  symm
+  apply Finset.sum_subset (convolutionIndices_mono_cutoff w hn₀)
+  intro m hm hm'
+  rw [haa, ha _ (shifted_lt_cutoff_of_mem_not_mem w hw hm hm')]
+  simp
+
+/-- At one coordinate and for diagonal exponent data, a Serre coefficient is independent of a
+lower cutoff below that coordinate's actual support. -/
+theorem serreCoefficient_diagonal_apply_eq_of_cutoff_le (w : ℕ) (r : ι → ℂ)
+    (k : ℂ) {n₀' n₀ n : ℤ} (a : ℤ → Coeff ι) (i : ι) (hw : 0 < w)
+    (hn₀ : n₀' ≤ n₀) (ha : ∀ j < n₀, a j i = 0) :
+    serreCoefficient w (Matrix.diagonal r) k n₀' n a i =
+      serreCoefficient w (Matrix.diagonal r) k n₀ n a i :=
+  serreCoefficient_diagonal_apply_congr_of_cutoff_le w r k a a i hw hn₀ (fun _ ↦ rfl) ha
+
+/-- For diagonal exponent data, a single coordinate of every iterate retains the original lower
+cutoff when that coordinate of the input does. -/
+theorem iterateCoefficients_diagonal_apply_eq_zero_of_lt (w : ℕ) (r : ι → ℂ) (k : ℂ)
+    (n₀ : ℤ) (a : ℤ → Coeff ι) (i : ι) (ha : ∀ n < n₀, a n i = 0) (j : ℕ)
+    {n : ℤ} (hn : n < n₀) : iterateCoefficients w (Matrix.diagonal r) k n₀ a j n i = 0 := by
+  induction j generalizing n with
+  | zero => exact ha n hn
+  | succ j ih =>
+      change serreCoefficient w (Matrix.diagonal r) (k + 2 * j) n₀ n
+        (iterateCoefficients w (Matrix.diagonal r) k n₀ a j) i = 0
+      rw [serreCoefficient_diagonal_apply,
+        convolutionIndices_eq_empty_of_lt w hn, ih hn]
+      simp
+
+/-- For diagonal exponent data, a coordinate of formal coefficient iteration is independent of a
+lower cutoff whenever only that coordinate is known to vanish below the larger cutoff. -/
+theorem iterateCoefficients_diagonal_apply_eq_of_cutoff_le (w : ℕ) (r : ι → ℂ) (k : ℂ)
+    {n₀' n₀ : ℤ} (a : ℤ → Coeff ι) (i : ι) (hw : 0 < w) (hn₀ : n₀' ≤ n₀)
+    (ha : ∀ n < n₀, a n i = 0) (j : ℕ) (n : ℤ) :
+    iterateCoefficients w (Matrix.diagonal r) k n₀' a j n i =
+      iterateCoefficients w (Matrix.diagonal r) k n₀ a j n i := by
+  induction j generalizing n with
+  | zero => rfl
+  | succ j ih =>
+      simp only [iterateCoefficients]
+      exact serreCoefficient_diagonal_apply_congr_of_cutoff_le w r (k + 2 * j)
+        (iterateCoefficients w (Matrix.diagonal r) k n₀' a j)
+        (iterateCoefficients w (Matrix.diagonal r) k n₀ a j) i hw hn₀
+        (fun m ↦ ih m)
+        (fun m hm ↦ iterateCoefficients_diagonal_apply_eq_zero_of_lt
+          w r k n₀ a i ha j hm)
+
+/-- For diagonal exponent data, the leading operator is the coordinatewise product of the
+successive Serre factors. -/
+theorem leadingOperator_diagonal (w : ℕ) (r : ι → ℂ) (k : ℂ) (n₀ : ℤ) (j : ℕ) :
+    leadingOperator w (Matrix.diagonal r) k n₀ j =
+      Matrix.diagonal fun i ↦ ∏ t ∈ Finset.range j,
+        (((n₀ : ℂ) + r i) / (w : ℂ) - (k + 2 * (t : ℂ)) / 12) := by
+  induction j with
+  | zero => simp [leadingOperator]
+  | succ j ih =>
+      rw [leadingOperator, ih, serreFactor_diagonal, Matrix.diagonal_mul_diagonal]
+      congr 1
+      funext i
+      rw [Finset.prod_range_succ]
+      exact mul_comm _ _
+
+/-- At the lower cutoff and for diagonal exponent data, each iterated coefficient is the
+coordinatewise leading-factor product times the original coefficient. -/
+theorem iterateCoefficients_at_lower_diagonal_apply (w : ℕ) (r : ι → ℂ) (k : ℂ)
+    (n₀ : ℤ) (a : ℤ → Coeff ι) (j : ℕ) (i : ι) :
+    iterateCoefficients w (Matrix.diagonal r) k n₀ a j n₀ i =
+      (∏ t ∈ Finset.range j,
+        (((n₀ : ℂ) + r i) / (w : ℂ) - (k + 2 * (t : ℂ)) / 12)) * a n₀ i := by
+  rw [iterateCoefficients_at_lower_eq_mulVec, leadingOperator_diagonal]
+  simp [Matrix.mulVec_diagonal]
 
 /-- The zeroth formal coefficient iterate is the original coefficient family. -/
 @[simp] theorem iterateCoefficients_zero (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n₀ : ℤ)
@@ -684,7 +896,7 @@ theorem serreCoefficient_diagonal_apply (w : ℕ) (r : ι → ℂ) (k : ℂ) (n�
 /-- The ordered leading product is multiplied on the left by the next step. -/
 theorem leadingOperator_succ (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n₀ : ℤ) (j : ℕ) :
     leadingOperator w A k n₀ (j + 1) =
-      diagonalStep w A (k + 2 * (j : ℂ)) n₀ * leadingOperator w A k n₀ j := (rfl)
+      serreFactor w A (k + 2 * (j : ℂ)) n₀ * leadingOperator w A k n₀ j := (rfl)
 
 /-- The native Serre derivative is the sum of the convergent coefficient-mode expansion. -/
 theorem componentwiseSerreDerivative_logarithmicSeries_eq
