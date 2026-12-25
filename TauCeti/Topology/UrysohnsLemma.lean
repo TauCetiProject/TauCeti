@@ -89,7 +89,7 @@ theorem Continuous.exists_hasCompactSupport_norm_sub_le {X E : Type*} [Topologic
 compact set `K` with a compactly supported continuous function lying between `0` and `f`: the
 product of `f` with a compactly supported Urysohn cutoff `0 ≤ φ ≤ 1` equal to `1` on `K`. -/
 theorem ContinuousMap.exists_compactlySupported_eqOn_nonneg_le {X : Type*} [TopologicalSpace X]
-    [RegularSpace X] [LocallyCompactSpace X] {f : C(X, ℝ)} (hf : 0 ≤ f) {K : Set X}
+    [RegularSpace X] [LocallyCompactSpace X] (f : C(X, ℝ)) (hf : 0 ≤ f) {K : Set X}
     (hK : IsCompact K) :
     ∃ ψ : C_c(X, ℝ), EqOn ψ f K ∧ (∀ x, 0 ≤ ψ x) ∧ ∀ x, ψ x ≤ f x := by
   obtain ⟨φ, hφK, -, hφc, hφ01⟩ :=

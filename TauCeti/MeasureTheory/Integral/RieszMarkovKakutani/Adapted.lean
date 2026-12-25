@@ -172,7 +172,7 @@ private theorem setLIntegral_le
     {f : E} (hf : 0 ≤ (f : C(X, ℝ))) {K : Set X} (hK : IsCompact K) :
     ∫⁻ x in K, ENNReal.ofReal ((f : C(X, ℝ)) x) ∂RealRMK.rieszMeasure Λ ≤
       ENNReal.ofReal (L f) := by
-  obtain ⟨ψ, hψK, hψ₀, hψf⟩ := ContinuousMap.exists_compactlySupported_eqOn_nonneg_le hf hK
+  obtain ⟨ψ, hψK, hψ₀, hψf⟩ := (f : C(X, ℝ)).exists_compactlySupported_eqOn_nonneg_le hf hK
   calc ∫⁻ x in K, ENNReal.ofReal ((f : C(X, ℝ)) x) ∂RealRMK.rieszMeasure Λ
       = ∫⁻ x in K, ENNReal.ofReal (ψ x) ∂RealRMK.rieszMeasure Λ :=
         setLIntegral_congr_fun hK.measurableSet fun x hx ↦ by rw [hψK hx]
@@ -242,7 +242,7 @@ private theorem le_integral (hE : IsAdapted E)
   set ε := δ / (L g' + 1)
   have hε : 0 < ε := by positivity
   obtain ⟨K, hK, hfK⟩ := hg ε hε
-  obtain ⟨ψ, hψK, hψ₀, hψf⟩ := ContinuousMap.exists_compactlySupported_eqOn_nonneg_le hf hK
+  obtain ⟨ψ, hψK, hψ₀, hψf⟩ := (f : C(X, ℝ)).exists_compactlySupported_eqOn_nonneg_le hf hK
   have h₁ : L (f - ε • g') ≤ Λ ψ := hΛ' ψ _ <| ContinuousMap.le_def.2 fun x ↦ by
     simp only [Submodule.coe_sub, Submodule.coe_smul, sub_apply, smul_apply, smul_eq_mul,
       CompactlySupportedContinuousMap.coe_toContinuousMap, g']
