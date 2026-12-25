@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Semi-invariant vectors of a comodule
@@ -112,15 +113,11 @@ theorem _root_.Module.Basis.equivFun_symm_mem_semiInvariants_iff {ι : Type*} [F
     b.equivFun.symm x ∈ f.semiInvariants g V ↔
       ∀ i, ∑ j, x j • f (coefficientMatrix (C := C) b i j) = x i • g := by
   classical
-  have h (i : ι) : TensorProduct.equivFinsuppOfBasisLeft b
-      (f.lTensor V (coact (R := R) (C := C) (b.equivFun.symm x))) i =
-        ∑ j, x j • f (coefficientMatrix (C := C) b i j) := by
-    simp [Module.Basis.equivFun_symm_apply, coact_basis_eq_sum_coefficientMatrix,
-      Finsupp.single_apply]
   rw [mem_semiInvariants, ← (TensorProduct.equivFinsuppOfBasisLeft b).injective.eq_iff,
     DFunLike.ext_iff]
   refine forall_congr' fun i ↦ ?_
-  rw [h, TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply, ← b.equivFun_apply,
+  simp only [b.equivFinsuppOfBasisLeft_lTensor_apply, b.equivFinsuppOfBasisLeft_coact, map_sum,
+    map_smul, TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply, ← b.equivFun_apply,
     LinearEquiv.apply_symm_apply]
 
 end LinearMap

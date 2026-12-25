@@ -29,6 +29,8 @@ consists of pure tensors.
   detect equality of tensors with values in any module.
 * `Submodule.tensor_mem_range_iff_forall_tensorComponent_mem`: contractions against a projective
   right factor detect membership in the tensor product with a submodule of the left factor.
+* `Module.Basis.tensorProduct_coord`: the coordinate functionals of a tensor product basis are the
+  images of the tensor products of the coordinate functionals under `TensorProduct.dualDistrib`.
 * `Module.Basis.dualBasis_tensorProduct_apply`: the dual basis of a tensor product basis is the
   image of the tensor products of the dual bases under `TensorProduct.dualDistrib`.
 * `Module.Basis.tensorComponent_coord_sum_tmul`: contracting against a coordinate functional of a
@@ -200,6 +202,13 @@ theorem mem_range_lTensor_subtype_iff (W : Submodule R N) (x : M ⊗[R] N) :
 
 end EquivFinsuppOfBasisLeft
 
+/-- The coordinate functionals of a tensor product basis are the images of the tensor products of
+the coordinate functionals under `TensorProduct.dualDistrib`. -/
+theorem tensorProduct_coord {ι κ : Type*} (b : Basis ι R M) (c : Basis κ R N) (i : ι) (j : κ) :
+    (b.tensorProduct c).coord (i, j) =
+      TensorProduct.dualDistrib R M N (b.coord i ⊗ₜ c.coord j) :=
+  TensorProduct.ext' fun m n ↦ by simp [mul_comm]
+
 section DualBasis
 
 variable {ι κ : Type*} [Finite ι] [DecidableEq ι] [Finite κ] [DecidableEq κ]
@@ -208,9 +217,8 @@ variable {ι κ : Type*} [Finite ι] [DecidableEq ι] [Finite κ] [DecidableEq �
 bases under `TensorProduct.dualDistrib`. -/
 theorem dualBasis_tensorProduct_apply (b : Basis ι R M) (c : Basis κ R N) (i : ι) (j : κ) :
     (b.tensorProduct c).dualBasis (i, j) =
-      TensorProduct.dualDistrib R M N (b.dualBasis i ⊗ₜ c.dualBasis j) :=
-  (b.tensorProduct c).ext fun ⟨k, l⟩ ↦ by
-    simp [mul_comm]
+      TensorProduct.dualDistrib R M N (b.dualBasis i ⊗ₜ c.dualBasis j) := by
+  simp only [coe_dualBasis, tensorProduct_coord]
 
 end DualBasis
 

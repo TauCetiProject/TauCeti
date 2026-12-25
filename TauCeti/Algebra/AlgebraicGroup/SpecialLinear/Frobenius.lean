@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Algebra.ZMod
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Basic
 import TauCeti.Algebra.AlgebraicGroup.Frobenius.FiniteField
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
 
@@ -22,6 +24,8 @@ it is the `R`-linear bialgebra endomorphism with `x_{ij} ↦ x_{ij}ᵖ`. It is t
 ## Main definitions
 
 * `TauCeti.SpecialLinear.frobeniusBialgHom`: the Frobenius endomorphism, on coordinates.
+* `TauCeti.SpecialLinear.frobeniusTwist`: the restriction of representations along the Frobenius
+  endomorphism.
 
 ## Main results
 
@@ -29,6 +33,8 @@ it is the `R`-linear bialgebra endomorphism with `x_{ij} ↦ x_{ij}ᵖ`. It is t
   the standard representation to their `p`-th powers.
 * `TauCeti.SpecialLinear.coe_pointsMulEquiv_comp_frobeniusBialgHom`: on points it raises every
   matrix entry to its `p`-th power.
+* `TauCeti.SpecialLinear.semiInvariants_frobeniusTwist`: a point fixes a vector of the twist exactly
+  when its image under the Frobenius endomorphism fixes the vector.
 
 ## References
 
@@ -42,7 +48,7 @@ open scoped TensorProduct
 
 namespace TauCeti.SpecialLinear
 
-universe u
+universe u v
 
 variable (R : Type u) [CommRing R] (p : ℕ) [Fact p.Prime] [CharP R p] (n : ℕ)
 
@@ -95,5 +101,21 @@ theorem coe_pointsMulEquiv_comp_frobeniusBialgHom {A : Type*} [CommRing A] [Alge
   let _ := standardComodule R n
   rw [← ofConv_coefficientMatrix, ← ofConv_coefficientMatrix, ofConv_toConv, AlgHom.comp_apply,
     BialgHom.coe_toAlgHom, frobeniusBialgHom_coefficientMatrix, map_pow]
+
+/-- **The Frobenius twist** of the representations of `SLₙ` over a ring of prime characteristic `p`:
+the restriction along the Frobenius endomorphism. -/
+noncomputable abbrev frobeniusTwist :
+    FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n) ⥤
+      FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n) :=
+  FGComoduleCat.corestrict (frobeniusBialgHom R p n).toCoalgHom
+
+/-- A vector of the Frobenius twist of `M` is fixed by a point `g` of `SLₙ` exactly when, as a
+vector of `M`, it is fixed by the image of `g` under the Frobenius endomorphism. -/
+theorem semiInvariants_frobeniusTwist {A : Type v} [CommRing A] [Algebra R A]
+    (g : coordinateHopfAlgebra R n →ₐ[R] A)
+    (M : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n)) :
+    g.toLinearMap.semiInvariants 1 ((frobeniusTwist R p n).obj M) =
+      (g.comp (frobeniusBialgHom R p n).toAlgHom).toLinearMap.semiInvariants 1 M :=
+  LinearMap.semiInvariants_corestrict_eq_comp (frobeniusBialgHom R p n).toCoalgHom g.toLinearMap 1 M
 
 end TauCeti.SpecialLinear

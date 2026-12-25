@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.TensorPower.Frobenius
+import Mathlib.Data.Fin.Tuple.Reflection
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.TensorPower.Invariants
+import TauCeti.Algebra.CharP.Two
 
 /-!
 # Invariants of the Frobenius preimages of the normalizer of the torus in `SL₂`
@@ -85,7 +87,7 @@ private theorem exists_mem_semiInvariants_four_iff :
   simp only [hx, Fin.prod_univ_four, Pi.add_apply, add_smul, Finset.sum_add_distrib,
     Pi.single_apply, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ,
     ite_true, map_mul]
-  have h2 : (2 : A) = 0 := by rw [← map_ofNat (algebraMap R A) 2, CharTwo.two_eq_zero, map_zero]
+  have h2 : (2 : A) = 0 := two_eq_zero_of_algebra (R := R) CharTwo.two_eq_zero
   constructor
   · intro h
     have h₀ := by simpa using h ![0, 0, 0, 1]
@@ -93,7 +95,7 @@ private theorem exists_mem_semiInvariants_four_iff :
     grind
   · rintro ⟨h₀, h₁⟩ i
     obtain ⟨i₀, i₁, i₂, i₃, rfl⟩ : ∃ i₀ i₁ i₂ i₃, i = ![i₀, i₁, i₂, i₃] :=
-      ⟨i 0, i 1, i 2, i 3, by ext s; fin_cases s <;> rfl⟩
+      ⟨i 0, i 1, i 2, i 3, (FinVec.etaExpand_eq i).symm⟩
     fin_cases i₀ <;> fin_cases i₁ <;> fin_cases i₂ <;> fin_cases i₃ <;> simp <;> grind
 
 /-- **The preimage of the normalizer of the torus of `SL₂` under a power of the Frobenius

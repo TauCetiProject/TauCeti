@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.ExternalTensor
 import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.External
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Matrix coefficients of a tensor product of comodules
@@ -119,11 +120,9 @@ theorem coefficientMatrix_tensorProduct {ι κ : Type*} (b : Module.Basis ι R M
     coefficientMatrix (C := C) (b.tensorProduct b') =
       coefficientMatrix (C := C) b ⊗ₖ coefficientMatrix (C := C) b' := by
   ext ⟨i, j⟩ ⟨k, l⟩
-  have h : (b.tensorProduct b').coord (i, j) =
-      TensorProduct.dualDistrib R M N (b.coord i ⊗ₜ[R] b'.coord j) :=
-    TensorProduct.ext' fun m n ↦ by simp [Module.Basis.tensorProduct_repr_tmul_apply, mul_comm]
   rw [Matrix.kroneckerMap_apply, coefficientMatrix_apply, coefficientMatrix_apply,
-    coefficientMatrix_apply, h, Module.Basis.tensorProduct_apply, matrixCoefficient_tensor]
+    coefficientMatrix_apply, b.tensorProduct_coord, Module.Basis.tensorProduct_apply,
+    matrixCoefficient_tensor]
 
 /-- The product of a matrix coefficient of `M` and a matrix coefficient of `N` is a matrix
 coefficient of the tensor product `M ⊗[R] N`, realized on the product functional and the

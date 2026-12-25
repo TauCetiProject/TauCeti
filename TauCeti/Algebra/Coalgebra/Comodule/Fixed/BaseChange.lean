@@ -46,7 +46,7 @@ open scoped TensorProduct
 
 namespace TauCeti.Comodule
 
-variable (R C M : Type*) [CommRing R] [Ring C] [Algebra R C] [Coalgebra R C]
+variable (R C M : Type*) [CommRing R] [Semiring C] [Algebra R C] [Coalgebra R C]
   [AddCommGroup M] [Module R M] [Comodule R C M]
 
 section
