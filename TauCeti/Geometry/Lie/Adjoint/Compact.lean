@@ -38,6 +38,8 @@ the derived algebra. Connectedness is not required.
 * `LeftInvariantDerivation.killingForm_self_nonpos`: the Killing form is nonpositive.
 * `LeftInvariantDerivation.killingForm_self_eq_zero_iff`: the diagonal of the Killing form
   vanishes exactly on the centre.
+* `LeftInvariantDerivation.killingForm_self_neg_of_center_eq_bot`: the Killing form is negative
+  definite when the centre is trivial.
 * `TauCeti.Lie.killingForm_derivedSeries_one_self_neg_of_compactSpace_of_ne_zero`:
   the derived algebra has negative-definite Killing form.
 * `TauCeti.Lie.exists_injective_lieHom_soThree_of_compactSpace`: a non-abelian Lie algebra of a
@@ -155,6 +157,15 @@ theorem _root_.LeftInvariantDerivation.killingForm_self_eq_zero_iff
   obtain ⟨B, hinv, hsymm, hpos, _⟩ :=
     exists_posDef_orthogonal_derivedSeries_one_eq_center_of_compactSpace (I := I) (G := G)
   exact B.killingForm_self_eq_zero_iff_of_posDef hsymm hpos hinv X
+
+/-- The Killing form of the Lie algebra of a compact finite-dimensional real smooth Lie group with
+centreless Lie algebra, for instance a semisimple one (`LieAlgebra.center_eq_bot`), is negative
+definite. -/
+theorem _root_.LeftInvariantDerivation.killingForm_self_neg_of_center_eq_bot
+    (h : center ℝ (LeftInvariantDerivation I G) = ⊥) {X : LeftInvariantDerivation I G}
+    (hX : X ≠ 0) : killingForm ℝ (LeftInvariantDerivation I G) X X < 0 :=
+  X.killingForm_self_nonpos.lt_of_ne fun h0 ↦ hX <| by
+    rwa [LeftInvariantDerivation.killingForm_self_eq_zero_iff, h, LieSubmodule.mem_bot] at h0
 
 /-- The Killing form of the derived algebra of the Lie algebra of a compact
 finite-dimensional real smooth Lie group is strictly negative at every nonzero vector. -/
