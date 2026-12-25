@@ -17,7 +17,7 @@ Mathlib's `DenseRange.prodMap`.
 
 ## Main results
 
-* `HomeomorphClass.denseRange_comp_iff`: `e ∘ f` has dense range exactly when `f` has, for a
+* `HomeomorphClass.comp_denseRange_iff`: `e ∘ f` has dense range exactly when `f` has, for a
   homeomorphism `e`.
 * `Function.Surjective.denseRange_comp_iff`: `f ∘ e` has dense range exactly when `f` has, for a
   surjection `e`.
@@ -27,7 +27,7 @@ Mathlib's `DenseRange.prodMap`.
 public section
 
 /-- Density transfers along a homeomorphism `e`: `e ∘ f` has dense range exactly when `f` has. -/
-theorem HomeomorphClass.denseRange_comp_iff {X Y Z F : Type*} [TopologicalSpace Y]
+theorem HomeomorphClass.comp_denseRange_iff {X Y Z F : Type*} [TopologicalSpace Y]
     [TopologicalSpace Z] [EquivLike F Y Z] [HomeomorphClass F Y Z] (e : F) {f : X → Y} :
     DenseRange (e ∘ f) ↔ DenseRange f := by
   rw [DenseRange, DenseRange, Set.range_comp, ← Homeomorph.coe_ofClass,

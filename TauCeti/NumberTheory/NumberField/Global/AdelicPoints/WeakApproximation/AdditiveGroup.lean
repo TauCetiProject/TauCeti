@@ -50,7 +50,7 @@ theorem hasWeakApproximation_additiveGroup (K : Type*) [Field K] [NumberField K]
     simp only [Prod.algebraMap_apply, Pi.algebraMap_def, Function.comp_apply,
       Homeomorph.coe_prodComm, Prod.swap_prod_mk]
   have hK : DenseRange (algebraMap K (SemilocalRing (𝓞 K) K Sinf Sf)) := by
-    rw [hd, HomeomorphClass.denseRange_comp_iff]
+    rw [hd, HomeomorphClass.comp_denseRange_iff]
     exact GlobalNumberFields.weakApproximation_denseRange Sf Sinf
   -- Under `𝔾ₐ(K_S) ≃ K_S`, the rational point corresponding to `a ∈ K` goes to the diagonal image
   -- of `a`.
@@ -62,10 +62,10 @@ theorem hasWeakApproximation_additiveGroup (K : Type*) [Field K] [NumberField K]
     simp [e, semilocalDiagonal_def, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply,
       -AlgHom.mapValue_apply]
   -- Transfer along `e`, drop the bijection `K ≃ 𝔾ₐ(K)`, and rewrite by `he`.
-  rw [hasWeakApproximation_def, ← HomeomorphClass.denseRange_comp_iff e,
+  rw [hasWeakApproximation_def, ← HomeomorphClass.comp_denseRange_iff e,
     ← (AdditiveGroup.gaPointsMulEquiv.symm.surjective.comp
       Multiplicative.ofAdd.surjective).denseRange_comp_iff, he,
-    HomeomorphClass.denseRange_comp_iff]
+    HomeomorphClass.comp_denseRange_iff]
   exact hK
 
 end TauCeti.AdelicPoints

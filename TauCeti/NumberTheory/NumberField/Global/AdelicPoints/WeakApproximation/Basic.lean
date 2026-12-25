@@ -168,6 +168,7 @@ theorem semilocalPointsContinuousMulEquiv_symm_apply_apply
 
 /-- The local components of the diagonal image of a rational point are its images in the local
 groups. -/
+@[simp]
 theorem semilocalPointsContinuousMulEquiv_semilocalDiagonal (g : WithConv (H →ₐ[K] K)) :
     semilocalPointsContinuousMulEquiv R K H Sinf Sf (semilocalDiagonal R K H Sinf Sf g) =
       (fun w : Sinf ↦ AlgHom.mapValue (Algebra.ofId K w.val.Completion) g,
@@ -182,7 +183,7 @@ theorem hasWeakApproximation_iff_denseRange_pi :
         ((fun w : Sinf ↦ AlgHom.mapValue (Algebra.ofId K w.val.Completion) g),
           fun v : Sf ↦ AlgHom.mapValue (Algebra.ofId K (v.val.adicCompletion K)) g) := by
   rw [hasWeakApproximation_def,
-    ← HomeomorphClass.denseRange_comp_iff (semilocalPointsContinuousMulEquiv R K H Sinf Sf)]
+    ← HomeomorphClass.comp_denseRange_iff (semilocalPointsContinuousMulEquiv R K H Sinf Sf)]
   exact iff_of_eq (congrArg DenseRange (funext semilocalPointsContinuousMulEquiv_semilocalDiagonal))
 
 /-! ### Changing the set of places -/
@@ -257,7 +258,7 @@ theorem hasWeakApproximation_tensorProduct_iff {H₁ H₂ : Type*} [Semiring H�
       Prod.map_apply]
   -- Transfer along `e`, rewrite by `he`, drop the bijection of rational points, and split the
   -- product.
-  rw [hasWeakApproximation_def, ← HomeomorphClass.denseRange_comp_iff e, he,
+  rw [hasWeakApproximation_def, ← HomeomorphClass.comp_denseRange_iff e, he,
     AffineGroup.Product.pointsMulEquiv.surjective.denseRange_comp_iff, denseRange_prodMap_iff,
     hasWeakApproximation_def, hasWeakApproximation_def]
 

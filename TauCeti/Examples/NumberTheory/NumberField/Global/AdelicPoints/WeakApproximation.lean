@@ -30,8 +30,8 @@ zero, so no assumption on `K` is needed.
 
 * `TauCeti.WeakApproximationExamples.not_hasWeakApproximation_rootsOfUnityGroup_two`: `μ₂` fails
   weak approximation for every finite set of places containing an infinite and a finite place.
-* `TauCeti.WeakApproximationExamples.not_hasWeakApproximation_rat_infinitePlace_two`: `μ₂` over `ℚ`
-  fails weak approximation at `S = {∞, 2}`.
+* `TauCeti.WeakApproximationExamples.not_hasWeakApproximation_rootsOfUnityGroup_two_rat`: `μ₂`
+  over `ℚ` fails weak approximation at `S = {∞, 2}`.
 
 ## References
 
@@ -90,7 +90,7 @@ theorem not_hasWeakApproximation_rootsOfUnityGroup_two {Sinf : Finset (InfiniteP
   · simp [h] at hγw
 
 /-- **`μ₂` over `ℚ` fails weak approximation at `S = {∞, 2}`.** -/
-theorem not_hasWeakApproximation_rat_infinitePlace_two :
+theorem not_hasWeakApproximation_rootsOfUnityGroup_two_rat :
     ¬ HasWeakApproximation (𝓞 ℚ) ℚ (MonoidAlgebra ℚ (Multiplicative (ZMod 2))) {Rat.infinitePlace}
       {Rat.HeightOneSpectrum.primesEquiv.symm ⟨2, Nat.prime_two⟩} :=
   not_hasWeakApproximation_rootsOfUnityGroup_two (Finset.mem_singleton_self _)

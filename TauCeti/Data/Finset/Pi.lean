@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Pi
+public import TauCeti.Logic.Function.Extend
 
 /-!
 # Dependent functions on finite sets: restriction, extension by zero and gluing
@@ -91,12 +92,12 @@ theorem restrict₂_union_ext [DecidableEq ι] {f g : ∀ i : (s ∪ t : Finset 
   restrict₂_pair_injective subset_union_left subset_union_right subset_rfl (Prod.ext hs ht)
 
 /-- Restriction to a smaller finite set is surjective when every fibre `π i` is nonempty: extend a
-function on `s` by arbitrary values outside `s`. -/
+function on `s` by arbitrary values outside `s`. This is
+`Function.Injective.surjective_pi_comp_right` for the inclusion of `s` into `t`. -/
 theorem restrict₂_surjective [∀ i, Nonempty (π i)] (hst : s ⊆ t) :
-    Function.Surjective (restrict₂ (π := π) hst) := by
-  classical
-  exact fun f ↦ ⟨fun i ↦ if h : i.val ∈ s then f ⟨i, h⟩ else Classical.arbitrary _,
-    funext fun i ↦ by simp [restrict₂]⟩
+    Function.Surjective (restrict₂ (π := π) hst) :=
+  (Set.inclusion_injective (coe_subset.2 hst)).surjective_pi_comp_right
+    (G := fun i : t ↦ π i) fun _ ↦ Classical.arbitrary _
 
 section ExtendByZero
 
