@@ -37,6 +37,8 @@ coset attached to an element of the normalizer has to be recognised as a single 
   `DoubleCoset.conj_mem_doubleCoset_conj_iff_of_mem_normalizer`: conjugation by `g` in the
   normalizer carries the right cosets `Γa` and the double cosets `HaK` (`g` normalizing `H` and
   `K`) to the right and double cosets of the conjugate `g⁻¹ag`.
+* `DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_normalizer`: right multiplication by `g` in the
+  normalizer of `K` carries `HaK` to `H(ag)K`.
 * `DoubleCoset.doubleCoset_conj_eq_iUnion_rightCosets_conj_iff` and
   `DoubleCoset.injective_rightCoset_conj_iff`: conjugation by a normalizing element preserves
   and reflects right-coset decompositions and distinctness of their cosets.
@@ -106,6 +108,20 @@ theorem conj_mem_doubleCoset_conj_iff_of_mem_normalizer {H K : Subgroup G}
   · rintro ⟨h, hh, h', hh', rfl⟩
     exact ⟨g⁻¹ * h * g, (Subgroup.mem_normalizer_iff''.mp hH h).mp hh,
       g⁻¹ * h' * g, (Subgroup.mem_normalizer_iff''.mp hK h').mp hh', by group⟩
+
+/-- **Right multiplication by an element normalizing the right flank carries double cosets to
+double cosets**: `xg ∈ H(ag)K` exactly when `x ∈ HaK`. -/
+theorem mul_mem_doubleCoset_mul_iff_of_mem_normalizer {H : Set G} {K : Subgroup G}
+    (hK : g ∈ Subgroup.normalizer (K : Set G)) (a x : G) :
+    x * g ∈ doubleCoset (a * g) H K ↔ x ∈ doubleCoset a H K := by
+  simp only [mem_doubleCoset, SetLike.mem_coe]
+  constructor
+  · rintro ⟨h, hh, k, hk, he⟩
+    refine ⟨h, hh, g * k * g⁻¹, (Subgroup.mem_normalizer_iff.mp hK k).mp hk, ?_⟩
+    rw [eq_mul_inv_of_mul_eq he]
+    group
+  · rintro ⟨h, hh, k, hk, rfl⟩
+    exact ⟨h, hh, g⁻¹ * k * g, (Subgroup.mem_normalizer_iff''.mp hK k).mp hk, by group⟩
 
 /-- **Conjugation by an element normalizing both flanks preserves right-coset
 decompositions**: `H(g⁻¹ag)K = ⋃ᵢ H(g⁻¹rᵢg)` exactly when `HaK = ⋃ᵢ Hrᵢ`. -/
