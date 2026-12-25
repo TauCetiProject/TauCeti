@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.KostantPartition.TypeA
 import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.NonSimplyLaced
-import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # Folding the even type-A chain by reversal
@@ -68,31 +67,19 @@ variable (F : P.OrbitSumRealization b σ)
 the original chain. Each node represents the pair consisting of it and its mirror. -/
 noncomputable def evenTypeASupportEquiv : Fin n ≃ F.base.support :=
   Equiv.ofBijective (fun i : Fin n ↦
-    ⟨_, F.orbitSum_mem_support_base (e (i.castLE (by omega))).property⟩) (by
-    constructor
-    · intro i j hij
-      classical
-      have h := (b.orbitSum_eq_orbitSum_iff_of_mem_support
-        (Base.indexEquiv_mem_support_of_rev hrev)
-        (e (i.castLE (by omega))).property (e (j.castLE (by omega))).property).mp
-        (congrArg Subtype.val (congrArg Subtype.val hij))
-      rw [orbitIndices_eq_pair (by rw [hrev, hrev, Fin.rev_rev]), hrev] at h
-      simp only [Finset.mem_insert, Finset.mem_singleton, Subtype.coe_inj,
-        e.injective.eq_iff, Fin.ext_iff, Fin.val_rev, Fin.val_castLE] at h
-      omega
-    · intro u
-      obtain ⟨j, hj, hju⟩ := F.mem_support_base_iff.mp u.property
-      obtain ⟨k, hk⟩ := e.surjective ⟨j, hj⟩
-      have hku : P.orbitSum σ (e k) = (u.val : M) := by rw [hk]; exact hju
-      have hleft (i : Fin n) :
-          finSumFinRevEquiv n n (2 * n) (two_mul n).symm (.inl i) = i.castLE (by omega) :=
-        Fin.ext (finSumFinRevEquiv_inl_val _ _ _ _ i)
-      obtain ⟨i | i, rfl⟩ := (finSumFinRevEquiv n n (2 * n) (two_mul n).symm).surjective k
-      · rw [hleft] at hku
-        exact ⟨i, Subtype.ext (Subtype.ext hku)⟩
-      · rw [← Sum.swap_inl (x := i), finSumFinRevEquiv_swap, hleft, ← hrev,
-          orbitSum_indexEquiv] at hku
-        exact ⟨i, Subtype.ext (Subtype.ext hku)⟩)
+    ⟨_, F.orbitSum_mem_support_base (e (i.castLE (by omega))).property⟩)
+    ((F.bijective_orbitSum_iff_existsUnique (Base.indexEquiv_mem_support_of_apply_eq hrev)
+      fun i : Fin n ↦ e (i.castLE (by omega))).mpr fun j hj ↦ by
+        classical
+        obtain ⟨k, hk⟩ := e.surjective ⟨j, hj⟩
+        obtain rfl : (e k : ι) = j := congrArg Subtype.val hk
+        have hrev₂ (i) : σ.indexEquiv (σ.indexEquiv (e i)) = e i := by rw [hrev, hrev, Fin.rev_rev]
+        -- The orbit of node `i` is `{i, i.rev}`, so `k` lies only in that of `min k k.rev`.
+        simp only [orbitIndices_eq_pair (hrev₂ _), hrev, Finset.mem_insert,
+          Finset.mem_singleton, Subtype.coe_inj, e.injective.eq_iff, Fin.ext_iff, Fin.val_rev,
+          Fin.val_castLE]
+        refine ⟨⟨min k (2 * n - 1 - k), by omega⟩, by dsimp only; omega, fun i hi ↦ ?_⟩
+        exact Fin.ext (by dsimp only; omega))
 
 @[simp]
 theorem coe_evenTypeASupportEquiv (i : Fin n) :
@@ -130,13 +117,13 @@ theorem coroot'_evenTypeASupportEquiv (i : Fin n) (x : LinearMap.fixedSubmodule 
   split
   next h =>
     apply F.coroot'_orbitSum_of_coroot'_orbitSum_self_eq_one
-      (Base.indexEquiv_mem_support_of_rev hrev)
+      (Base.indexEquiv_mem_support_of_apply_eq hrev)
     simpa [h] using hi
   next h =>
     rw [one_mul]
     apply F.coroot'_orbitSum_of_pairwise
     apply P.pairwise_isOrthogonal_orbitIndices_of_coroot'_orbitSum_self_eq_two
-      (Base.indexEquiv_mem_support_of_rev hrev)
+      (Base.indexEquiv_mem_support_of_apply_eq hrev)
     simpa [h] using hi
 
 include he in

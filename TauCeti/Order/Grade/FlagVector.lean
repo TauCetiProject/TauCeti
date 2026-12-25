@@ -8,8 +8,11 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Order.Grade
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Action.Defs
+import Mathlib.Data.SetLike.Fintype
 import TauCeti.Combinatorics.Enumerative.Inversion
+import TauCeti.Order.Grade
 
 /-!
 # Flag f-vectors and flag h-vectors of graded posets
@@ -17,6 +20,12 @@ import TauCeti.Combinatorics.Enumerative.Inversion
 Let `P` be a poset graded by `ℕ`. For a finite set `S : Finset ℕ` of grades, the **flag f-vector**
 `flagF P S` counts the chains of `P` whose set of grades is `S`, and the **flag h-vector** is
 `flagH P S = ∑_{T ⊆ S} (-1)^#(S \ T) * flagF P T`.
+
+If `P` has a greatest element, of grade `n`, then `flagF P S = 0` as soon as `S` has an element
+larger than `n` (`TauCeti.flagF_eq_zero_of_grade_top_lt`), and for finite `P` with minimal elements
+of grade `0` this is the only case in which it vanishes (`TauCeti.flagF_eq_zero_iff`). The flag
+h-vector need not vanish at such `S`: each element of `S` larger than `n` contributes a factor `-1`
+(`TauCeti.flagH_eq_neg_one_pow_mul_flagH_filter`).
 
 ## Main definitions
 
@@ -93,6 +102,37 @@ theorem flagF_empty : flagF P ∅ = 1 := by
   have hB : B.val = ∅ := Finset.image_eq_empty.1 B.property.2
   rw [hA, hB]
 
+variable {P} in
+/-- The flag f-vector vanishes at every set of grades with an element larger than the grade
+of `⊤`. -/
+theorem flagF_eq_zero_of_grade_top_lt [OrderTop P] {S : Finset ℕ} {k : ℕ} (hk : k ∈ S)
+    (h : grade ℕ (⊤ : P) < k) : flagF P S = 0 := by
+  rw [flagF_eq_natCard, Nat.card_eq_zero]
+  refine .inl ⟨fun ⟨C, _, hC⟩ => ?_⟩
+  obtain ⟨x, -, rfl⟩ := mem_image.1 (hC ▸ hk)
+  exact h.not_ge (grade_mono le_top)
+
+/-- If `P` has a greatest element, the elements of `S` larger than its grade only change the sign
+of the flag h-vector at `S`. In particular `flagH P {k} = -1` for every `k` larger than the grade
+of `⊤`. -/
+theorem flagH_eq_neg_one_pow_mul_flagH_filter [OrderTop P] (S : Finset ℕ) :
+    flagH P S = (-1) ^ #{k ∈ S | grade ℕ (⊤ : P) < k} *
+      flagH P {k ∈ S | k ≤ grade ℕ (⊤ : P)} := by
+  rw [flagH_def, flagH_def, mul_sum]
+  refine (sum_subset (powerset_mono.2 (filter_subset _ S)) fun T hT hT' => ?_).symm.trans
+    (sum_congr rfl fun T hT => ?_)
+  · -- The omitted subsets have an element larger than the grade of `⊤`.
+    obtain ⟨k, hk, hk'⟩ := not_subset.1 (mt mem_powerset.2 hT')
+    have hlt : grade ℕ (⊤ : P) < k :=
+      not_le.1 fun h => hk' (mem_filter.2 ⟨mem_powerset.1 hT hk, h⟩)
+    rw [flagF_eq_zero_of_grade_top_lt hk hlt, Nat.cast_zero, mul_zero]
+  · have hcard : #(S \ T) = #{k ∈ S | grade ℕ (⊤ : P) < k} +
+        #({k ∈ S | k ≤ grade ℕ (⊤ : P)} \ T) := by
+      rw [← card_union_of_disjoint (by grind [disjoint_left])]
+      congr 1
+      grind
+    rw [hcard, pow_add, mul_assoc]
+
 /-- The flag h-vector at the empty set of grades is `1`. -/
 @[simp]
 theorem flagH_empty : flagH P ∅ = 1 := by
@@ -112,5 +152,16 @@ theorem sum_powerset_flagH (S : Finset ℕ) : ∑ T ∈ S.powerset, flagH P T = 
     (fun T => by simp only [flagH_def, smul_eq_mul]) S).symm
 
 end FlagVectors
+
+/-- In a finite poset with a greatest element, graded with minimal elements of grade `0`, the flag
+f-vector vanishes at `S` if and only if `S` has an element larger than the grade of `⊤`. -/
+@[simp]
+theorem flagF_eq_zero_iff {P : Type*} [PartialOrder P] [Finite P] [OrderTop P] [GradeMinOrder ℕ P]
+    {S : Finset ℕ} : flagF P S = 0 ↔ ∃ k ∈ S, grade ℕ (⊤ : P) < k := by
+  refine ⟨fun h => ?_, fun ⟨k, hk, hlt⟩ => flagF_eq_zero_of_grade_top_lt hk hlt⟩
+  by_contra! hS
+  obtain ⟨C, hC, -, hCS⟩ := exists_isChain_image_grade_eq hS
+  rw [flagF_eq_natCard] at h
+  exact (Nat.card_pos_iff.2 ⟨⟨⟨C, hC, hCS⟩⟩, inferInstance⟩).ne' h
 
 end TauCeti
