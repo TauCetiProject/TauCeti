@@ -5,7 +5,7 @@ Authors: Bora Basa
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Modular.UnitaryGroup
+public import TauCeti.Analysis.InnerProductSpace.Modular.StripExtension
 public import TauCeti.Analysis.InnerProductSpace.StandardSubspace.Data
 
 /-!

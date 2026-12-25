@@ -120,26 +120,6 @@ public theorem unique {J' : H ≃ₗᵢ⋆[ℂ] H} {P' : H →L[ℂ] H} {U' : �
   let := h.isSelfAdjoint.isStarNormal
   exact h.hasBorelPhase.unique h'.hasBorelPhase
 
-/-- The unitary at time zero acts as the identity. -/
-public theorem map_zero_apply (v : H) : U 0 v = v := by
-  let := h.isSelfAdjoint.isStarNormal
-  exact h.hasBorelPhase.map_zero_apply v
-
-/-- Addition of modular times corresponds to composition. -/
-public theorem map_add_apply (s t : ℝ) (v : H) : U (s + t) v = U s (U t v) := by
-  let := h.isSelfAdjoint.isStarNormal
-  exact h.hasBorelPhase.map_add_apply s t v
-
-/-- Reversing modular time gives the inverse unitary. -/
-public theorem symm_eq (t : ℝ) : (U t).symm = U (-t) := by
-  let := h.isSelfAdjoint.isStarNormal
-  exact h.hasBorelPhase.symm_eq t
-
-/-- Each vector has a continuous orbit under modular time. -/
-public theorem continuous_apply (v : H) : Continuous (fun t => U t v) := by
-  let := h.isSelfAdjoint.isStarNormal
-  exact h.hasBorelPhase.continuous_apply v
-
 /-- The conjugation fixes the intersection of the subspace and its symplectic complement. -/
 public theorem conj_apply_eq_self_of_mem_symplComp {x : H}
     (hx : x ∈ K) (hy : x ∈ K.symplComp) : J x = x := by
@@ -196,17 +176,17 @@ public theorem modularGroup_eq_borelCalculus (t : ℝ)
 
 /-- The time-zero modular unitary acts as the identity. -/
 @[simp] public theorem modularGroup_zero_apply (v : H) : S.modularGroup 0 v = v :=
-  S.isBoundedModularData.map_zero_apply v
+  S.hasBorelPhase_modularGroup.map_zero_apply v
 
 /-- Addition of times corresponds to composition of the modular unitaries. -/
 @[simp] public theorem modularGroup_add_apply (s t : ℝ) (v : H) :
     S.modularGroup (s + t) v = S.modularGroup s (S.modularGroup t v) :=
-  S.isBoundedModularData.map_add_apply s t v
+  S.hasBorelPhase_modularGroup.map_add_apply s t v
 
 /-- The inverse of the modular unitary at time `t` is the unitary at time `-t`. -/
 @[simp] public theorem modularGroup_symm (t : ℝ) :
     (S.modularGroup t).symm = S.modularGroup (-t) :=
-  S.isBoundedModularData.symm_eq t
+  S.hasBorelPhase_modularGroup.symm_eq t
 
 /-- Modular evolution for time `-t` undoes evolution for time `t`. -/
 @[simp] public theorem modularGroup_neg_apply_modularGroup (t : ℝ) (v : H) :
@@ -220,7 +200,7 @@ public theorem modularGroup_eq_borelCalculus (t : ℝ)
 
 /-- The modular group is strongly continuous. -/
 public theorem continuous_modularGroup_apply (v : H) : Continuous (fun t => S.modularGroup t v) :=
-  S.isBoundedModularData.continuous_apply v
+  S.hasBorelPhase_modularGroup.continuous_apply v
 
 /-- The modular group fixes the intersection with the symplectic complement pointwise. -/
 public theorem modularGroup_apply_eq_self_of_mem_symplComp {x : H} (hx : x ∈ S.toClosedSubmodule)

@@ -12,16 +12,15 @@ public import TauCeti.Analysis.InnerProductSpace.Modular.SpectralGroup
 import TauCeti.Analysis.InnerProductSpace.Modular.AnalyticOrbits
 
 /-!
-# Unitary group of a bounded resolvent pair
+# Strip extension for a bounded resolvent pair
 
-Let `P` be self-adjoint and `T` positive with `T² = P (1 - P)` of dense range. Then
-the Borel phase of `P` determines a strongly continuous unitary group. The
-regularized orbit of `P x` extends to the strip `-1 ≤ im z ≤ 0`. Its values on
-the two boundaries and the midline give the three orbits in the modular integral
-formula.
+Let `P` be self-adjoint and `T` positive with `T² = P (1 - P)`. The phase unitaries
+of `P` commute with `T`. If `P (1 - P)` has dense range, the orbit of `P x` extends
+to the strip `-1 ≤ im z ≤ 0`. Its values on the two boundaries and the midline
+give the three orbits in the modular integral formula.
 
 See Rieffel and van Daele, *A bounded operator approach to Tomita–Takesaki theory*, §3.
-The group and strip construction adapts the corresponding argument in
+The strip extension adapts the corresponding argument in
 Bora Basa's `ModularTheory.TomitaTakesaki.ModularData.modularData`.
 -/
 
