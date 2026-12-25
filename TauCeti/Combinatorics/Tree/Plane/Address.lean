@@ -797,6 +797,14 @@ theorem card_treeVertex (t : PlaneTree α) : Fintype.card (TreeVertex t) = t.siz
   rw [← t.length_vertices, ← List.toFinset_card_of_nodup t.nodup_vertices]
   exact Fintype.card_of_subtype _ fun _ ↦ List.mem_toFinset
 
+/-- A product over the vertices of a plane tree, as a product along the list of its vertices. -/
+@[to_additive /-- A sum over the vertices of a plane tree, as a sum along the list of its
+vertices. -/]
+theorem prod_treeVertex {M : Type*} [CommMonoid M] (t : PlaneTree α) (g : List ℕ → M) :
+    ∏ u : TreeVertex t, g u.val = (t.vertices.map g).prod := by
+  rw [← List.prod_toFinset g t.nodup_vertices]
+  exact (Finset.prod_subtype _ (fun _ ↦ List.mem_toFinset) g).symm
+
 namespace PlaneForest
 
 /-- The forest form of the degree identity: in a forest of `r` trees with `n` vertices, the
