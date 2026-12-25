@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Central.Defs
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
+public import TauCeti.Algebra.CrossedProduct.BrauerClass
+public import TauCeti.Algebra.CrossedProduct.Cyclic
+import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.CrossedProduct
 import TauCeti.FieldTheory.Galois.Cyclic
 
@@ -24,6 +27,11 @@ restriction `τ` of `σ` (`AlgEquiv.zpowers_restrictFixedFieldPow_eq_top`,
 `(E_r / E, τ, π ^ (-s))`, and it is central simple over `E`, by
 `TauCeti.FiniteIsocrystal.isSimpleRing_isCentral_finiteDimensional_end_standardBlock`.
 
+The general form takes an isomorphism `e` of the field fixed by `σ ^ r` with a Galois extension `F`
+of `E` of degree `r` that carries `σ` to a generator of `Gal(F/E)`. Then `End D(s, r)` is a central
+simple `E`-algebra, and its Brauer class is the class of the cyclic cocycle, read in `F`. The
+integers `s` and `r` need not be coprime.
+
 In the motivating case `E` is a nonarchimedean local field with uniformizer `π`, `L` is the
 completion of its maximal unramified extension and `σ` is the arithmetic Frobenius; then `E_r` is
 the unramified extension of `E` of degree `r`. For coprime `(s, r)` the block `D(s, r)` is simple
@@ -35,6 +43,11 @@ identity and `r > 1`, the endomorphism algebra can be commutative of dimension `
 
 ## Main results
 
+* `TauCeti.FiniteIsocrystal.isSimpleRing_isCentral_finiteDimensional_end_standardBlock`: the three
+  central simple algebra facts, read through an isomorphism of the fixed field with a cyclic
+  extension.
+* `TauCeti.FiniteIsocrystal.mk_end_standardBlock_eq_crossedProductClass`: the Brauer class of
+  `End D(s, r)` is the class of the cyclic cocycle with parameter `π ^ (-s)`.
 * `TauCeti.FiniteIsocrystal.isCentral_end_standardBlock`: `End D(s, r)` is central over `E`.
 * `TauCeti.FiniteIsocrystal.isSimpleRing_end_standardBlock`: `End D(s, r)` is a simple ring.
 * `TauCeti.FiniteIsocrystal.finrank_end_standardBlock_eq_sq`: `End D(s, r)` has dimension
@@ -56,6 +69,97 @@ universe u
 
 variable {E : Type*} {L : Type u} [Field E] [Field L] [Algebra E L]
   {σ : L ≃ₐ[E] L} {π : L} {hπ : π ≠ 0} {s : ℤ} {r : ℕ} [NeZero r] {c : L}
+
+/-! ### The cyclic parameter in the base field -/
+
+omit [NeZero r] in
+/-- If `τ` generates the Galois group of the field fixed by `σ^r` and is the restriction of `σ`,
+then `π` lies in this field and is fixed by `τ`, so `π^(-s)` is the image of a unit of the base
+field. -/
+private theorem exists_units_algebraMap_eq_zpow_neg
+    [IsGalois E (fixedField (Subgroup.zpowers (σ ^ r)))]
+    {τ : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] fixedField (Subgroup.zpowers (σ ^ r))}
+    (hg : ∀ a, a ∈ Subgroup.zpowers τ) (hτ : ∀ x, (τ x : L) = σ x)
+    (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ) :
+    ∃ b : Eˣ, algebraMap E L (b : E) = π ^ (-s) := by
+  obtain ⟨a, ha⟩ := σ.mem_range_algebraMap_of_fixedField_pow r ((Subgroup.eq_top_iff' _).2 hg)
+    hτ hσπ
+  have ha0 : a ≠ 0 := fun h ↦ hπ (by rw [← ha, h, map_zero])
+  exact ⟨Units.mk0 a ha0 ^ (-s), by rw [Units.val_zpow_eq_zpow_val, map_zpow₀, Units.val_mk0, ha]⟩
+
+/-! ### The endomorphism algebra is central simple -/
+
+omit [NeZero r] in
+/-- The hypotheses of `standardBlockCrossedProductEquiv` hold for the transport along `e` of a
+generator `φ` of `Gal(F/E)` that becomes `σ` on the field fixed by `σ^r`. -/
+private theorem transport_hypotheses {F : Type*} [Field F] [Algebra E F] [IsGalois E F]
+    {φ : F ≃ₐ[E] F} (hφ : ∀ ρ, ρ ∈ Subgroup.zpowers φ) (hr : Module.finrank E F = r)
+    (e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] F) (hσ : ∀ x, (e.symm (φ (e x)) : L) = σ x) :
+    (∀ ρ, ρ ∈ Subgroup.zpowers (e.symm.autCongr φ)) ∧ orderOf (e.symm.autCongr φ) = r ∧
+      ∀ x, (e.symm.autCongr φ x : L) = σ x :=
+  ⟨(Subgroup.eq_top_iff' _).1 (Subgroup.zpowers_apply_eq_top_of_surjective
+      e.symm.autCongr.surjective ((Subgroup.eq_top_iff' _).2 hφ)),
+    (e.symm.autCongr.orderOf_eq φ).trans
+      ((AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hφ).trans hr),
+    fun x ↦ by simpa [AlgEquiv.autCongr_apply] using hσ x⟩
+
+omit [NeZero r] in
+/-- **The endomorphism algebra of `D(s,r)` is central simple**: it is a simple ring, central and
+finite-dimensional over the base field, when an isomorphism `e` identifies the field fixed by `σ^r`
+with a finite Galois extension `F` of the base field of degree `r`, such that a generator `φ` of
+`Gal(F/E)` becomes `σ`. The integers `s` and `r` need not be coprime. -/
+theorem isSimpleRing_isCentral_finiteDimensional_end_standardBlock {F : Type*} [Field F]
+    [Algebra E F] [IsGalois E F] {φ : F ≃ₐ[E] F}
+    (hφ : ∀ ρ, ρ ∈ Subgroup.zpowers φ) (hr : Module.finrank E F = r)
+    (e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] F)
+    (hσ : ∀ x, (e.symm (φ (e x)) : L) = σ x) (hσπ : σ π = π) :
+    IsSimpleRing (End (standardBlock σ hπ s r)) ∧
+      Algebra.IsCentral E (End (standardBlock σ hπ s r)) ∧
+      FiniteDimensional E (End (standardBlock σ hπ s r)) := by
+  have := IsGalois.finiteDimensional_of_zpowers_eq_top φ ((Subgroup.eq_top_iff' _).2 hφ)
+  have : NeZero r := ⟨hr ▸ Module.finrank_pos.ne'⟩
+  have : FiniteDimensional E (fixedField (Subgroup.zpowers (σ ^ r))) :=
+    e.symm.toLinearEquiv.finiteDimensional
+  have : IsGalois E (fixedField (Subgroup.zpowers (σ ^ r))) := .of_algEquiv e.symm
+  obtain ⟨hg, ho, hτ⟩ := transport_hypotheses hφ hr e hσ
+  obtain ⟨b, hb⟩ := exists_units_algebraMap_eq_zpow_neg hg hτ hπ hσπ s
+  let ψ := standardBlockCrossedProductEquiv (hπ := hπ) _ hg ho hτ b hb hσπ
+  exact ⟨.of_ringEquiv ψ.toRingEquiv inferInstance, .of_algEquiv E _ _ ψ,
+    (standardBlockShiftPowEquiv hσπ).finiteDimensional⟩
+
+/-! ### The Brauer class of the endomorphism algebra -/
+
+omit [NeZero r] in
+/-- **The Brauer class of the endomorphism algebra of `D(s,r)`** is the class of the cyclic cocycle
+with parameter `π^(-s)`. The cocycle is read in a finite Galois extension `F` of the base field of
+degree `r`, at a generator `φ` of its Galois group, through an isomorphism `e` of the field fixed by
+`σ^r` with `F` that carries `σ` to `φ`.
+
+The central simple structure is given by instance arguments, so that the theorem applies to the
+class formed with any proofs of these facts; see
+`isSimpleRing_isCentral_finiteDimensional_end_standardBlock`. -/
+theorem mk_end_standardBlock_eq_crossedProductClass {F : Type u} [Field F] [Algebra E F]
+    [FiniteDimensional E F] [IsGalois E F] {φ : F ≃ₐ[E] F} (hφ : ∀ ρ, ρ ∈ Subgroup.zpowers φ)
+    (hr : Module.finrank E F = r) (e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] F)
+    (hσ : ∀ x, (e.symm (φ (e x)) : L) = σ x)
+    (b : Eˣ) (hb : algebraMap E L (b : E) = π ^ (-s)) (hσπ : σ π = π)
+    [IsSimpleRing (End (standardBlock σ hπ s r))]
+    [Algebra.IsCentral E (End (standardBlock σ hπ s r))]
+    [FiniteDimensional E (End (standardBlock σ hπ s r))] :
+    BrauerGroup.mk (CSA.of E (End (standardBlock σ hπ s r))) =
+      BrauerGroup.crossedProductClass (TwoCocycle.cyclic hφ b) := by
+  have : NeZero r := ⟨hr ▸ Module.finrank_pos.ne'⟩
+  have : FiniteDimensional E (fixedField (Subgroup.zpowers (σ ^ r))) :=
+    e.symm.toLinearEquiv.finiteDimensional
+  have : IsGalois E (fixedField (Subgroup.zpowers (σ ^ r))) := .of_algEquiv e.symm
+  obtain ⟨hg, ho, hτ⟩ := transport_hypotheses hφ hr e hσ
+  rw [BrauerGroup.crossedProductClass_eq_of_algEquiv _ (TwoCocycle.cyclic hg b) e.symm
+      fun x y ↦ (TwoCocycle.cyclic_toFun_autCongr hφ e.symm b x y).symm,
+    BrauerGroup.crossedProductClass_def]
+  exact BrauerGroup.mk_eq_mk_of_algEquiv
+    (standardBlockCrossedProductEquiv _ hg ho hτ b hb hσπ).symm
+
+/-! ### Fixed field of `σ` equal to the base field -/
 
 /-- If `σ` fixes exactly `E` and fixes `π`, and some `c` has minimal period `r` under `σ`, then
 `End D(s, r)` is a simple ring and central over `E`. -/

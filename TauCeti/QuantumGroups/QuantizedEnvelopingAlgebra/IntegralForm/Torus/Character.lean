@@ -30,8 +30,9 @@ toral part with values in `A`. Its value at `[e_y; c choose m]` is the quantum b
 ## Main results
 
 * `AddMonoidHom.algebraMap_integralToralCharacter`,
-  `AddMonoidHom.integralToralCharacter_toralBinomial`: the values of the characters, and their
-  values at the binomials.
+  `AddMonoidHom.integralToralCharacter_toralBinomial`,
+  `AddMonoidHom.integralToralCharacter_toralBinomial_pow`: the values of the characters, and their
+  values at the binomials in `v` and in `v^d`.
 * `AddMonoidHom.integralToralMap_id`, `AddMonoidHom.integralToralMap_comp`,
   `AddMonoidHom.integralToralCharacter_integralToralMap`: functoriality in the lattice.
 
@@ -64,18 +65,31 @@ private theorem groupAlgebraCharacter_single (s : Y →+ ℤ) (y : Y) :
 
 variable [FaithfulSMul ℤ[T;T⁻¹] K]
 
+private theorem groupAlgebraCharacter_toralBinomial_pow (s : Y →+ ℤ) {d : ℕ} (hd : 0 < d) (y : Y)
+    (c : ℤ) (m : ℕ) :
+    groupAlgebraCharacter s (groupAlgebraEval K (d • y)
+      (toralBinomialPolynomial (laurentParameter K ^ d) c m)) =
+      algebraMap ℤ[T;T⁻¹] K
+        (laurentEval (genericUnit ℤ ^ d) (signedLaurentQuantumBinomial (s y + c) m)) := by
+  have h : Units.map (groupAlgebraCharacter (K := K) s : AddMonoidAlgebra K Y →* K)
+      (groupAlgebraUnit K (d • y)) = (laurentParameterUnit K ^ d) ^ s y := by
+    refine Units.ext ?_
+    rw [Units.coe_map, MonoidHom.coe_ofClass, val_groupAlgebraUnit, groupAlgebraCharacter_single,
+      algebraMap_eq_laurentEval_laurentParameter, laurentEval_T, map_nsmul, nsmul_eq_mul, zpow_mul,
+      zpow_natCast]
+  have hv := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ d) (s y) c (m := m)
+  rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit] at hv
+  rw [algebraMap_laurentEval_genericUnit_pow, ← hv (quantumFactorial_ne_zero
+      ((isGenericQuantumParameter_laurentParameter K).pow hd) m), ← h, ← comp_laurentEval,
+    AlgHom.comp_apply]
+
 private theorem groupAlgebraCharacter_toralBinomial (s : Y →+ ℤ) (y : Y) (c : ℤ) (m : ℕ) :
     groupAlgebraCharacter s (groupAlgebraEval K y
       (toralBinomialPolynomial (laurentParameter K) c m)) =
       algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial (s y + c) m) := by
-  have h : Units.map (groupAlgebraCharacter (K := K) s : AddMonoidAlgebra K Y →* K)
-      (groupAlgebraUnit K y) = laurentParameterUnit K ^ s y := by
-    refine Units.ext ?_
-    rw [Units.coe_map, MonoidHom.coe_ofClass, val_groupAlgebraUnit, groupAlgebraCharacter_single,
-      algebraMap_eq_laurentEval_laurentParameter, laurentEval_T]
-  rw [← laurentEval_zpow_toralBinomialPolynomial_laurentParameter _ _
-    (quantumFactorial_ne_zero (isGenericQuantumParameter_laurentParameter K) m), ← h,
-    ← comp_laurentEval, AlgHom.comp_apply]
+  have h := groupAlgebraCharacter_toralBinomial_pow (K := K) s one_pos y c m
+  rwa [algebraMap_laurentEval_genericUnit_pow, pow_one, pow_one, one_smul,
+    ← algebraMap_eq_laurentEval_laurentParameter] at h
 
 private theorem groupAlgebraCharacter_mem_bot (s : Y →+ ℤ) (x : integralToralSubalgebra K Y) :
     ((groupAlgebraCharacter (K := K) s).restrictScalars ℤ[T;T⁻¹]).comp
@@ -122,6 +136,19 @@ coefficient `[s(y) + c choose m]`. -/
   FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K <| by
     rw [AddMonoidHom.algebraMap_integralToralCharacter, ← groupAlgebraCharacter_toralBinomial,
       groupAlgebraCharacter, AlgHom.comp_apply]
+
+/-- For `d > 0`, the value of the character `e_y ↦ v^(s y)` at `[e_(d y); c choose m]` in the
+parameter `v^d` is the signed quantum binomial coefficient `[s(y) + c choose m]` in `v^d`. For
+`d = 0` and `m > 0` the element is `0`, since `v^0 = 1` makes its denominator vanish. -/
+theorem _root_.AddMonoidHom.integralToralCharacter_toralBinomial_pow (s : Y →+ ℤ) {d : ℕ}
+    (hd : 0 < d) (y : Y) (c : ℤ) (m : ℕ) :
+    s.integralToralCharacter (K := K)
+      ⟨_, groupAlgebraEval_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
+        (isGenericQuantumParameter_laurentParameter K) d y c m⟩ =
+          laurentEval (genericUnit ℤ ^ d) (signedLaurentQuantumBinomial (s y + c) m) :=
+  FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K <| by
+    rw [AddMonoidHom.algebraMap_integralToralCharacter,
+      ← groupAlgebraCharacter_toralBinomial_pow s hd, groupAlgebraCharacter, AlgHom.comp_apply]
 
 end Character
 

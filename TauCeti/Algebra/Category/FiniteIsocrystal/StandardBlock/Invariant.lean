@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.CrossedProduct
+public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.CentralSimple
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Cyclic

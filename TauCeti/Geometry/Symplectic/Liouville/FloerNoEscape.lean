@@ -60,6 +60,15 @@ sign, so `r ∘ u` is not subharmonic. It is a subsolution of `Δ + V·∇` for 
 `comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_cylinder_ends`).
 With `R = 1` such cylinders lie in `W` itself, whatever `φ` does outside `W`.
 
+The same bounds hold for half-cylinders `u : (-∞, σ] × (ℝ ⧸ ℤ) → M` whose boundary circle lies in
+`{r ≤ R}`, for instance in a compact Lagrangian of `W`, and whose loops converge as `s → -∞` to a
+loop in `{r ≤ R}`
+(`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end`).
+Extended by its boundary circle for `s ≥ σ`, such a half-cylinder is a continuous cylinder which
+solves the Floer equation at every point where it lies in `{r > R}`. For the zero section of a
+cotangent bundle these are the half-cylinders which define the Viterbo map from the symplectic
+homology of `T*Q` to the homology of the free loop space of `Q`.
+
 ## Main results
 
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_le_cylinder_ends`: a Floer
@@ -70,6 +79,9 @@ With `R = 1` such cylinders lie in `W` itself, whatever `φ` does outside `W`.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_le_cylinder_ends_of_eq_comp`,
   `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends_of_eq_comp`:
   the same two statements for Hamiltonians `φ ∘ r + b(w)` with an arbitrary `C²` profile `φ`.
+* `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end`,
+  `liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end_of_eq_comp` in the same namespace:
+  the statements for half-cylinders with boundary circle in `{r ≤ R}`.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_hamiltonianVectorField_eq_smul`:
   the common core, for any Hamiltonians whose vector fields on `{r > R}` along the cylinder are
   multiples `c(w) X_r` with `k ∂ₛ(r ∘ u) ≤ ∂ₛc` for a `k` bounded on bands.
@@ -78,6 +90,9 @@ With `R = 1` such cylinders lie in `W` itself, whatever `φ` does outside `W`.
 
 * P. Seidel, *A biased view of symplectic cohomology*, Current Developments in Mathematics 2006,
   Section 3 (the maximum principle for Floer cylinders of Hamiltonians linear at infinity).
+* M. Abouzaid, *Symplectic cohomology and Viterbo's theorem*, in *Free loop spaces in geometry and
+  topology*, IRMA Lect. Math. Theor. Phys. 24, 2015 (half-cylinders with boundary on the zero
+  section of a cotangent bundle).
 -/
 
 public section
@@ -135,12 +150,9 @@ theorem liouvilleRadialCoordinate_le_of_hamiltonianVectorField_eq_smul
     (fun x hx ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ (hW x hx)).of_le (by simp))
     (fun x _ ↦ ((isSmoothForm_def _ _).1 α.isSmoothForm x).of_le (by simp)) hJ
     (fun x hx ↦ h.apply_hamiltonianVectorField_liouvilleRadialCoordinate hZ (hW x hx))
-    (fun x _ v ↦ ?_) (fun w x hx v ↦ ?_) hends z
-  · -- `ι_{X_r} dα = ι_{X_r} ω = dr`.
-    rw [h.mextDeriv_eq, ← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
-      h.isNondegenerate.eval₂_hamiltonianVectorField]
-  · rw [h.mextDeriv_eq]
-    simpa only [SmoothBundleForm.eval₂_apply] using htame w x hx v
+    (fun x _ v ↦ h.mextDeriv_hamiltonianVectorField _ x v) (fun w x hx v ↦ ?_) hends z
+  rw [h.mextDeriv_eq]
+  simpa only [SmoothBundleForm.eval₂_apply] using htame w x hx v
 
 /-- **No escape for Floer cylinders of Hamiltonians linear at infinity.** Let `r` be the radial
 coordinate of a completion of the Liouville domain `W`, let `R ≥ 1`, and let `K_w` be a family of
@@ -194,16 +206,14 @@ private theorem exists_le_cylinder_ends_of_tendsto (h : IsLiouvilleCompletion ω
     (huq : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun s : ℝ × ℝ ↦ u (s.1 + s.2 * Complex.I))
       (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 (q t))) :
     ∃ T : ℝ, ∀ w : ℂ, T ≤ |w.re| → liouvilleRadialCoordinate Z W (u w) ≤ R' := by
-  -- On long enough ends the strip `ℝ × [0, 1]` lies in the open set `{r < R'}`.
-  obtain ⟨T, hT⟩ := exists_forall_mem_of_tendsto_strip_ends
-    (U := {x | liouvilleRadialCoordinate Z W x < R'})
-    (isOpen_lt (h.continuous_liouvilleRadialCoordinate hZ) continuous_const)
-    (fun t ht ↦ (hp t ht).trans_lt hR') (fun t ht ↦ (hq t ht).trans_lt hR') hup huq
-  -- By periodicity the bound on the ends of the strip holds on the whole ends.
-  refine ⟨T, fun w hw ↦ ?_⟩
-  obtain ⟨w', hre, him, hw'⟩ := hper.exists_re_eq_and_im_mem_Ico_and_apply_eq w
-  rw [← hw']
-  exact (hT w' (hre ▸ hw) him.1 him.2.le).le
+  -- The open set `{r < R'}` is a neighbourhood of `{r ≤ R}`, to which the ends of `u` tend.
+  have hU : {x | liouvilleRadialCoordinate Z W x < R'} ∈
+      𝓝ˢ {x | liouvilleRadialCoordinate Z W x ≤ R} :=
+    (isOpen_lt (h.continuous_liouvilleRadialCoordinate hZ) continuous_const).mem_nhdsSet.2
+      fun _ hx ↦ lt_of_le_of_lt hx hR'
+  obtain ⟨T, -, hT⟩ := ((atTop_basis (α := ℝ)).comap fun z : ℂ ↦ |z.re|).mem_iff.1
+    (hper.tendsto_nhdsSet_of_tendsto_strip_ends hp hq hup huq hU)
+  exact ⟨T, fun w hw ↦ (hT hw).le⟩
 
 /-- **No escape for Floer cylinders whose ends converge to loops in `{r ≤ R}`.** Under the
 hypotheses of `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_le_cylinder_ends`,
@@ -331,6 +341,173 @@ theorem liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends_of_eq_comp
     (fun w x hx ↦ hK w x (hgt x hx)) (fun w x hx ↦ hJ w x (hgt x hx))
     (fun w x hx ↦ htame w x (hgt x hx)) hper hf (fun w hw ↦ hu w (hgt _ hw))
     (fun w hw ↦ hF w (hgt _ hw)) hends z
+
+/-! ### Half-cylinders -/
+
+/-- A continuous retraction `c` of `ℂ` onto the half-plane `ℜ w ≤ σ`, `w ↦ min (ℜ w) σ + i ℑ w`. It
+is the identity near each point with `ℜ w < σ`. -/
+private theorem exists_retraction_re_le (σ : ℝ) :
+    ∃ c : ℂ → ℂ, Continuous c ∧ (∀ w, c w = (min w.re σ : ℝ) + w.im * Complex.I) ∧
+      (∀ w, (c w).re ≤ σ) ∧ (∀ w, w.re ≤ σ → c w = w) ∧ ∀ w : ℂ, w.re < σ → c =ᶠ[𝓝 w] id := by
+  have hc (w : ℂ) (hw : w.re ≤ σ) : ((min w.re σ : ℝ) + w.im * Complex.I : ℂ) = w := by
+    rw [min_eq_left hw, re_add_im]
+  exact ⟨fun w ↦ (min w.re σ : ℝ) + w.im * Complex.I, by fun_prop, fun _ ↦ rfl, fun w ↦ by simp,
+    hc, fun w hw ↦ Filter.mem_of_superset
+      ((isOpen_lt continuous_re continuous_const).mem_nhds hw) fun y hy ↦ hc y (le_of_lt hy)⟩
+
+omit [T2Space M] in
+/-- A continuous half-cylinder `u` on `ℜ z ≤ σ`, whose boundary circle lies in `{r ≤ R}` and whose
+loops converge to `p` as `s → -∞`, extends to a continuous cylinder `v`, constant in `s` on
+`ℜ z ≥ σ`. The points which `v` maps into `{r > R}` lie over `ℜ z < σ`, where `v` agrees with `u`
+nearby. -/
+private theorem exists_cylinder_extension {r : M → ℝ} {R σ : ℝ} {p : ℝ → M}
+    (hper : ∀ z : ℂ, z.re ≤ σ → u (z + Complex.I) = u z)
+    (hcont : ContinuousOn u {z | z.re ≤ σ}) (hσ : ∀ z : ℂ, z.re = σ → r (u z) ≤ R)
+    (hup : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun s : ℝ × ℝ ↦ u (s.1 + s.2 * Complex.I))
+      (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 (p t))) :
+    ∃ v : ℂ → M, Continuous v ∧ Function.Periodic v Complex.I ∧ (∀ z, z.re ≤ σ → v z = u z) ∧
+      (∀ z, R < r (v z) → z.re < σ ∧ R < r (u z) ∧ v =ᶠ[𝓝 z] u) ∧
+      (∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun s : ℝ × ℝ ↦ v (s.1 + s.2 * Complex.I))
+        (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 (p t))) ∧
+      ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun s : ℝ × ℝ ↦ v (s.1 + s.2 * Complex.I))
+        (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 (u (σ + t * Complex.I))) := by
+  obtain ⟨c, hcc, hc, hcre, hcw, hcev⟩ := exists_retraction_re_le σ
+  set v : ℂ → M := u ∘ c with hv
+  have hvu (z : ℂ) (hz : z.re ≤ σ) : v z = u z := congrArg u (hcw z hz)
+  have hvσ (z : ℂ) (hz : σ ≤ z.re) : v z = u (σ + z.im * Complex.I) := by
+    rw [hv, Function.comp_apply, hc, min_eq_right hz]
+  have hvc : Continuous v := hcont.comp_continuous hcc hcre
+  refine ⟨v, hvc, fun z ↦ ?_, hvu, fun z hz ↦ ?_, fun t ht ↦ ?_, fun t _ ↦ ?_⟩
+  · have hcI : c (z + Complex.I) = c z + Complex.I := by
+      simp only [hc, add_re, I_re, add_zero, add_im, I_im, ofReal_add, ofReal_one]
+      ring
+    simpa only [hv, Function.comp_apply, hcI] using hper (c z) (hcre z)
+  · have hlt : z.re < σ := by
+      by_contra! hle
+      exact hz.not_ge (hvσ z hle ▸ hσ _ (by simp))
+    exact ⟨hlt, hvu z hlt.le ▸ hz, (hcev z hlt).fun_comp u⟩
+  · refine (hup t ht).congr' ?_
+    filter_upwards [tendsto_fst.eventually (eventually_le_atBot σ)] with s hs
+    exact (hvu _ (by simpa using hs)).symm
+  · -- For `s ≥ σ` the loops of `v` are the boundary loop, which is continuous.
+    have hc : Continuous fun τ : ℝ ↦ v (σ + τ * Complex.I) := hvc.comp (by fun_prop)
+    have hlim := ((hc.tendsto t).mono_left nhdsWithin_le_nhds).comp
+      (tendsto_snd (f := (atTop : Filter ℝ)) (g := 𝓝[Icc (0 : ℝ) 1] t))
+    rw [hvu _ (by simp)] at hlim
+    refine hlim.congr' ?_
+    filter_upwards [tendsto_fst.eventually (eventually_ge_atTop σ)] with s hs
+    simp only [Function.comp_apply]
+    rw [hvσ _ (by simp), hvσ _ (by simpa using hs)]
+    simp
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
+/-- The Floer equation at a point only depends on the map near that point. -/
+private theorem floer_eq_congr_of_eventuallyEq {v : ℂ → M} {z : ℂ} (hv : v =ᶠ[𝓝 z] u)
+    (hF : mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ) =
+      J z (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ)) + ω.hamiltonianVectorField (K z) (u z)) :
+    mfderiv 𝓘(ℝ, ℂ) I v z (Complex.I : ℂ) =
+      J z (v z) (mfderiv 𝓘(ℝ, ℂ) I v z (1 : ℂ)) + ω.hamiltonianVectorField (K z) (v z) := by
+  -- The derivative of `u` is read at the equal point `v z`; both tangent spaces are `E`.
+  have key (y : M) (hy : y = u z) : (mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ) : E) =
+      (J z y (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ) : E) : E) + ω.hamiltonianVectorField (K z) y := by
+    subst hy
+    exact hF
+  rw [hv.mfderiv_eq]
+  exact key _ hv.eq_of_nhds
+
+/-- **No escape for Floer half-cylinders of Hamiltonians linear at infinity.** Let `r` be the radial
+coordinate of a completion of the Liouville domain `W`, let `R ≥ 1`, and for `ℜ w ≤ σ` let
+`K_w = a(w) r + b(w)` on `{r > R}` and let `J_w` be almost complex structures which on `{r > R}` are
+of contact type, `dr ∘ J_w = -α`, and tamed by `ω`.
+
+Let `u` be a half-cylinder `(-∞, σ] × (ℝ ⧸ ℤ) → M`, a continuous map on `ℜ z ≤ σ` of period `I`.
+Suppose that at the points `w` with `ℜ w < σ` which it maps into `{r > R}`, `u` is `C²` and solves
+the Floer equation `∂ₜu = J_w(u) ∂ₛu + X_{K_w}(u)`, and the slope `a` is differentiable at `w` with
+`∂ₛa(w) ≥ 0`. If `u` maps the boundary circle `ℜ z = σ` into `{r ≤ R}`, for instance into a compact
+Lagrangian in `{r ≤ R}`, and as `s → -∞` the loops `t ↦ u (s + i t)` converge, jointly in `s` and
+`t ∈ [0, 1]`, to a loop `p` in `{r ≤ R}`, then `u` maps the whole half-cylinder into `{r ≤ R}`. -/
+theorem liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) {R σ : ℝ} (hR : 1 ≤ R) {p : ℝ → M}
+    (hK : ∀ w x, w.re ≤ σ → R < liouvilleRadialCoordinate Z W x →
+      K w x = a w * liouvilleRadialCoordinate Z W x + b w)
+    (hJ : ∀ w x, w.re ≤ σ → R < liouvilleRadialCoordinate Z W x → ∀ v,
+      mvfderiv I (liouvilleRadialCoordinate Z W) x (J w x v) = -α.val x ![v])
+    (htame : ∀ w x, w.re ≤ σ → R < liouvilleRadialCoordinate Z W x → ∀ v,
+      0 ≤ ω.eval₂ x v (J w x v))
+    (hper : ∀ z : ℂ, z.re ≤ σ → u (z + Complex.I) = u z)
+    (hcont : ContinuousOn u {z | z.re ≤ σ})
+    (hu : ∀ z : ℂ, z.re < σ → R < liouvilleRadialCoordinate Z W (u z) →
+      ContMDiffAt 𝓘(ℝ, ℂ) I 2 u z)
+    (hF : ∀ z : ℂ, z.re < σ → R < liouvilleRadialCoordinate Z W (u z) →
+      mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ) =
+        J z (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ)) + ω.hamiltonianVectorField (K z) (u z))
+    (ha : ∀ z : ℂ, z.re < σ → R < liouvilleRadialCoordinate Z W (u z) → DifferentiableAt ℝ a z)
+    (has : ∀ z : ℂ, z.re < σ → R < liouvilleRadialCoordinate Z W (u z) → 0 ≤ fderiv ℝ a z 1)
+    (hσ : ∀ z : ℂ, z.re = σ → liouvilleRadialCoordinate Z W (u z) ≤ R)
+    (hp : ∀ t ∈ Icc (0 : ℝ) 1, liouvilleRadialCoordinate Z W (p t) ≤ R)
+    (hup : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun s : ℝ × ℝ ↦ u (s.1 + s.2 * Complex.I))
+      (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 (p t))) {z : ℂ} (hz : z.re ≤ σ) :
+    liouvilleRadialCoordinate Z W (u z) ≤ R := by
+  -- Extend `u` by its boundary circle to a cylinder, and `J`, `K`, `a`, `b` through a retraction
+  -- onto the half-plane; then apply the statement for cylinders.
+  obtain ⟨v, hvc, hvper, hvu, hv, hbot, htop⟩ := exists_cylinder_extension hper hcont hσ hup
+  obtain ⟨c, -, -, hcre, hcw, hcev⟩ := exists_retraction_re_le σ
+  rw [← hvu z hz]
+  exact liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends (J := J ∘ c) (K := K ∘ c)
+    (a := a ∘ c) (b := b ∘ c) h hZ hR (fun w x hx ↦ hK (c w) x (hcre w) hx)
+    (fun w x hx ↦ hJ (c w) x (hcre w) hx) (fun w x hx ↦ htame (c w) x (hcre w) hx) hvper
+    ((h.continuous_liouvilleRadialCoordinate hZ).comp hvc)
+    (fun w hw ↦ (hu w (hv w hw).1 (hv w hw).2.1).congr_of_eventuallyEq (hv w hw).2.2)
+    (fun w hw ↦ by
+      simpa only [Function.comp_apply, hcw w (hv w hw).1.le] using
+        floer_eq_congr_of_eventuallyEq (hv w hw).2.2 (hF w (hv w hw).1 (hv w hw).2.1))
+    (fun w hw ↦ (ha w (hv w hw).1 (hv w hw).2.1).congr_of_eventuallyEq
+      ((hcev w (hv w hw).1).fun_comp a))
+    (fun w hw ↦ by
+      rw [((hcev w (hv w hw).1).fun_comp a).fderiv_eq]
+      exact has w (hv w hw).1 (hv w hw).2.1) hp
+    (fun t _ ↦ hσ _ (by simp)) hbot htop z
+
+/-- **No escape for Floer half-cylinders of radial Hamiltonians.** Under the hypotheses of
+`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end`, suppose
+instead that on `{r > R}` the Hamiltonians are `K_w = φ ∘ r + b(w)` for `ℜ w ≤ σ`, for one `C²`
+function `φ : ℝ → ℝ`, which need not be linear, monotone, convex or concave. Then `u` maps the whole
+half-cylinder into `{r ≤ R}`. -/
+theorem liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end_of_eq_comp
+    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) {R σ : ℝ}
+    (hR : 1 ≤ R) {φ : ℝ → ℝ} (hφ : ContDiff ℝ 2 φ) {p : ℝ → M}
+    (hK : ∀ w x, w.re ≤ σ → R < liouvilleRadialCoordinate Z W x →
+      K w x = φ (liouvilleRadialCoordinate Z W x) + b w)
+    (hJ : ∀ w x, w.re ≤ σ → R < liouvilleRadialCoordinate Z W x → ∀ v,
+      mvfderiv I (liouvilleRadialCoordinate Z W) x (J w x v) = -α.val x ![v])
+    (htame : ∀ w x, w.re ≤ σ → R < liouvilleRadialCoordinate Z W x → ∀ v,
+      0 ≤ ω.eval₂ x v (J w x v))
+    (hper : ∀ z : ℂ, z.re ≤ σ → u (z + Complex.I) = u z)
+    (hcont : ContinuousOn u {z | z.re ≤ σ})
+    (hu : ∀ z : ℂ, z.re < σ → R < liouvilleRadialCoordinate Z W (u z) →
+      ContMDiffAt 𝓘(ℝ, ℂ) I 2 u z)
+    (hF : ∀ z : ℂ, z.re < σ → R < liouvilleRadialCoordinate Z W (u z) →
+      mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ) =
+        J z (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ)) + ω.hamiltonianVectorField (K z) (u z))
+    (hσ : ∀ z : ℂ, z.re = σ → liouvilleRadialCoordinate Z W (u z) ≤ R)
+    (hp : ∀ t ∈ Icc (0 : ℝ) 1, liouvilleRadialCoordinate Z W (p t) ≤ R)
+    (hup : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun s : ℝ × ℝ ↦ u (s.1 + s.2 * Complex.I))
+      (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 (p t))) {z : ℂ} (hz : z.re ≤ σ) :
+    liouvilleRadialCoordinate Z W (u z) ≤ R := by
+  -- Extend `u` by its boundary circle to a cylinder, and `J`, `K`, `b` through a retraction onto
+  -- the half-plane; then apply the statement for cylinders.
+  obtain ⟨v, hvc, hvper, hvu, hv, hbot, htop⟩ := exists_cylinder_extension hper hcont hσ hup
+  obtain ⟨c, -, -, hcre, hcw, -⟩ := exists_retraction_re_le σ
+  rw [← hvu z hz]
+  exact liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends_of_eq_comp (J := J ∘ c)
+    (K := K ∘ c) (b := b ∘ c) h hZ hR hφ (fun w x hx ↦ hK (c w) x (hcre w) hx)
+    (fun w x hx ↦ hJ (c w) x (hcre w) hx) (fun w x hx ↦ htame (c w) x (hcre w) hx) hvper
+    ((h.continuous_liouvilleRadialCoordinate hZ).comp hvc)
+    (fun w hw ↦ (hu w (hv w hw).1 (hv w hw).2.1).congr_of_eventuallyEq (hv w hw).2.2)
+    (fun w hw ↦ by
+      simpa only [Function.comp_apply, hcw w (hv w hw).1.le] using
+        floer_eq_congr_of_eventuallyEq (hv w hw).2.2 (hF w (hv w hw).1 (hv w hw).2.1)) hp
+    (fun t _ ↦ hσ _ (by simp)) hbot htop z
 
 end IsLiouvilleCompletion
 
