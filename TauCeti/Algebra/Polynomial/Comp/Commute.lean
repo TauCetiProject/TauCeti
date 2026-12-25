@@ -33,6 +33,9 @@ The hypothesis on `n` is needed: over a field with `p` elements every polynomial
 
 ## Main results
 
+* `Polynomial.natDegree_eq_of_comp_eq_comp`, `Polynomial.leadingCoeff_mul_pow_eq_of_comp_eq_comp`:
+  if `g ∘ f = h ∘ g` with `g` nonconstant, then `deg f = deg h`, and if `f` is also nonconstant,
+  then `lc(h) * lc(g) ^ (deg f - 1) = lc(f) ^ deg g`.
 * `Polynomial.eq_and_eq_of_comp_eq_comp`: the uniqueness of solutions `(g, h)` of
   `g ∘ f = h ∘ g` with given positive degree and given leading coefficient of `g` and given two
   highest coefficients of `h`.
@@ -56,17 +59,34 @@ namespace Polynomial
 
 variable {R : Type*} [CommRing R] [IsDomain R] {f g : R[X]}
 
+/-- If `g ∘ f = h ∘ g` for a nonconstant polynomial `g`, then `f` and `h` have the same degree. -/
+theorem natDegree_eq_of_comp_eq_comp {S : Type*} [Semiring S] [NoZeroDivisors S] {f g h : S[X]}
+    (hgf : g.comp f = h.comp g) (hg : g.natDegree ≠ 0) : f.natDegree = h.natDegree := by
+  have hd := congrArg natDegree hgf
+  rw [natDegree_comp, natDegree_comp, mul_comm] at hd
+  exact Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hg) hd
+
+/-- If `g ∘ f = h ∘ g` for nonconstant polynomials `f` and `g` of degrees `n` and `k`, the leading
+coefficients satisfy `lc(h) * lc(g) ^ (n - 1) = lc(f) ^ k`. -/
+theorem leadingCoeff_mul_pow_eq_of_comp_eq_comp {h : R[X]} (hgf : g.comp f = h.comp g)
+    (hf : f.natDegree ≠ 0) (hg : g.natDegree ≠ 0) :
+    h.leadingCoeff * g.leadingCoeff ^ (f.natDegree - 1) = f.leadingCoeff ^ g.natDegree := by
+  have hlc : g.leadingCoeff ≠ 0 :=
+    leadingCoeff_ne_zero.mpr fun h0 ↦ hg (by rw [h0, natDegree_zero])
+  have key := congrArg leadingCoeff hgf
+  rw [leadingCoeff_comp hf, leadingCoeff_comp hg, ← natDegree_eq_of_comp_eq_comp hgf hg,
+    ← mul_pow_sub_one hf, mul_left_comm] at key
+  exact (mul_left_cancel₀ hlc key).symm
+
 /-- If nonconstant polynomials `f` and `g` of degrees `n` and `k` commute under composition, their
 leading coefficients satisfy `lc(g) ^ (n - 1) = lc(f) ^ (k - 1)`. -/
 theorem leadingCoeff_pow_eq_of_comp_comm (h : g.comp f = f.comp g) (hf : f.natDegree ≠ 0)
     (hg : g.natDegree ≠ 0) :
     g.leadingCoeff ^ (f.natDegree - 1) = f.leadingCoeff ^ (g.natDegree - 1) := by
-  have hlc (p : R[X]) (hp : p.natDegree ≠ 0) : p.leadingCoeff ≠ 0 :=
-    leadingCoeff_ne_zero.mpr fun h0 ↦ hp (by rw [h0, natDegree_zero])
-  have key := congrArg leadingCoeff h
-  rw [leadingCoeff_comp hf, leadingCoeff_comp hg, ← mul_pow_sub_one hf, ← mul_pow_sub_one hg,
-    mul_left_comm] at key
-  exact (mul_left_cancel₀ (hlc g hg) (mul_left_cancel₀ (hlc f hf) key)).symm
+  have hlc : f.leadingCoeff ≠ 0 :=
+    leadingCoeff_ne_zero.mpr fun h0 ↦ hf (by rw [h0, natDegree_zero])
+  refine mul_left_cancel₀ hlc ?_
+  rw [leadingCoeff_mul_pow_eq_of_comp_eq_comp h hf hg, mul_pow_sub_one hg]
 
 /-- Let `g ∘ f = h ∘ g` and `g' ∘ f = h' ∘ g'`, where `g` and `g'` have the same positive degree and
 the same leading coefficient, and `h'` differs from `h` by a polynomial of degree less than
@@ -75,10 +95,7 @@ theorem eq_and_eq_of_comp_eq_comp {g' h h' : R[X]} (hf : (f.natDegree : R) ≠ 0
     (hh : (h' - h).natDegree < f.natDegree - 1) (hg : g.natDegree ≠ 0)
     (hdeg : g'.natDegree = g.natDegree) (hlc : g'.leadingCoeff = g.leadingCoeff)
     (hgf : g.comp f = h.comp g) (hgf' : g'.comp f = h'.comp g') : g' = g ∧ h' = h := by
-  have hfh : f.natDegree = h.natDegree := by
-    have hd := congrArg natDegree hgf
-    rw [natDegree_comp, natDegree_comp, mul_comm] at hd
-    exact Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hg) hd
+  have hfh := natDegree_eq_of_comp_eq_comp hgf hg
   rw [hfh] at hf hh
   have hgg : g' = g := by
     by_contra hne
@@ -119,21 +136,15 @@ satisfies `p ∘ s = t ∘ p`. -/
 theorem eq_of_comp_eq_comp_of_natDegree_eq_two (h2 : (2 : R) ≠ 0) {s t p q : R[X]}
     (hs : s.natDegree = 2) (hpq : p.natDegree = q.natDegree) (hp : p.natDegree ≠ 0)
     (hps : p.comp s = t.comp p) (hqs : q.comp s = t.comp q) : p = q := by
-  have ht : t.natDegree = 2 := by
-    have hd := congrArg natDegree hps
-    rw [natDegree_comp, natDegree_comp, hs, mul_comm] at hd
-    exact (Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hp) hd).symm
-  have hlc0 (r : R[X]) (hr : r.natDegree ≠ 0) : r.leadingCoeff ≠ 0 :=
-    leadingCoeff_ne_zero.mpr fun h0 ↦ hr (by rw [h0, natDegree_zero])
+  have ht : t.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr fun h0 ↦ by
+    simpa [h0, hs] using natDegree_eq_of_comp_eq_comp hps hp
   -- The leading coefficient of `p` is determined by its degree and by `s` and `t`.
   have hlc (r : R[X]) (hr : r.natDegree ≠ 0) (hrs : r.comp s = t.comp r) :
       t.leadingCoeff * r.leadingCoeff = s.leadingCoeff ^ r.natDegree := by
-    have key := congrArg leadingCoeff hrs
-    rw [leadingCoeff_comp (by omega), leadingCoeff_comp hr, ht, sq, mul_left_comm] at key
-    exact (mul_left_cancel₀ (hlc0 r hr) key).symm
+    simpa [hs] using leadingCoeff_mul_pow_eq_of_comp_eq_comp hrs (by omega) hr
   refine (eq_and_eq_of_comp_eq_comp (by rwa [hs, Nat.cast_ofNat])
     (by rw [sub_self, natDegree_zero, hs]; omega) (hpq ▸ hp) hpq ?_ hqs hps).1
-  refine mul_left_cancel₀ (hlc0 t (by omega)) ?_
+  refine mul_left_cancel₀ ht ?_
   rw [hlc p hp hps, hlc q (hpq ▸ hp) hqs, hpq]
 
 /-- **Polynomials commuting with a quadratic.** Over a domain in which `2 ≠ 0`, at most one
