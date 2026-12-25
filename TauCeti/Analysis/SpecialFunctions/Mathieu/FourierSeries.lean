@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Complex.ExpSeries
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Basic
 import TauCeti.Analysis.Complex.QuasiPeriodic.Fourier
+import TauCeti.Analysis.Complex.RealIdentity
 
 /-!
 # Fourier series of Floquet solutions of Mathieu's equation
@@ -39,6 +40,9 @@ Fourier coefficients of the Mathieu functions rest.
 * `TauCeti.tsum_mul_cexp_I_mul_add_pi`, `TauCeti.fourierCoeffOn_tsum_mul_cexp_I_mul`: the series
   `∑ c_n e^{i(ν+2n)z}` picks up the factor `e^{iπν}` under `z ↦ z + π`, and for `∑ ‖c_n‖ < ∞`
   its `c_n` are the Fourier coefficients on `[0, π]` of `e^{-iνx} ∑ c_n e^{i(ν+2n)x}`.
+* `TauCeti.superGeometricDecay_of_forall_ofReal_eq_tsum`: if `∑ ‖c_n‖ < ∞` and the sum of the
+  series on the real line extends to an entire function, then `c` decays faster than every
+  geometric sequence.
 * `TauCeti.IsMathieuSolution.isMathieuRecurrence_fourierCoeffOn`: the Fourier coefficients on
   `[0, π]` of `e^{-iνx} w(x)`, for a Floquet solution `w`, solve the recurrence;
   `TauCeti.IsMathieuSolution.superGeometricDecay_fourierCoeffOn` and
@@ -101,32 +105,27 @@ section Decay
 private lemma norm_two_mul_intCast (n : ℤ) : ‖(2 : ℂ) * n‖ = 2 * n.natAbs := by
   rw [norm_mul, Complex.norm_two, Complex.norm_intCast, Nat.cast_natAbs, Int.cast_abs]
 
-private lemma two_mul_natAbs_le_norm_add (ν : ℂ) (n : ℤ) :
+/-- The frequency `ν + 2n` grows with `|n|`: `2|n| ≤ ‖ν + 2n‖ + ‖ν‖`. -/
+lemma two_mul_natAbs_le_norm_add (ν : ℂ) (n : ℤ) :
     2 * n.natAbs ≤ ‖ν + 2 * n‖ + ‖ν‖ := by
   have h := norm_sub_le (ν + 2 * n) ν
   rwa [add_sub_cancel_left, norm_two_mul_intCast] at h
-
-/-- Beyond the indicated threshold the frequency is large, and its square gives a lower
-bound for the diagonal coefficient in the Mathieu and Ince recurrences. -/
-lemma norm_add_two_mul_intCast_bounds {K : ℝ} {n : ℤ}
-    (hn : ⌈‖ν‖ + ‖a‖ + K⌉₊ + 1 ≤ n.natAbs) :
-    ‖a‖ + K + 1 ≤ ‖ν + 2 * n‖ ∧ ‖ν + 2 * n‖ ^ 2 - ‖a‖ ≤ ‖a - (ν + 2 * n) ^ 2‖ := by
-  have h1 : ‖ν‖ + ‖a‖ + K + 1 ≤ n.natAbs := by
-    have hc := Nat.le_ceil (‖ν‖ + ‖a‖ + K)
-    have hn' : ((⌈‖ν‖ + ‖a‖ + K⌉₊ + 1 : ℕ) : ℝ) ≤ n.natAbs := by exact_mod_cast hn
-    push_cast at hn'
-    linarith
-  constructor
-  · linarith only [h1, two_mul_natAbs_le_norm_add ν n, Nat.cast_nonneg (α := ℝ) n.natAbs]
-  · rw [norm_sub_rev, ← norm_pow]
-    exact norm_sub_norm_le _ _
 
 /-- For `|n|` large, the coefficient `a - (ν + 2n)²` of the recurrence dominates `2‖q‖ / r`. -/
 private lemma two_mul_norm_le_mul_norm_sub_sq {r : ℝ} (hr : 0 < r) {n : ℤ}
     (hn : ⌈‖ν‖ + ‖a‖ + 2 * ‖q‖ / r⌉₊ + 1 ≤ n.natAbs) :
     2 * ‖q‖ ≤ r * ‖a - (ν + 2 * n) ^ 2‖ ∧ 0 < ‖a - (ν + 2 * n) ^ 2‖ := by
   have hq : 0 ≤ 2 * ‖q‖ / r := by positivity
-  obtain ⟨h3, h5⟩ := norm_add_two_mul_intCast_bounds (ν := ν) (a := a) (K := 2 * ‖q‖ / r) hn
+  have h1 : ‖ν‖ + ‖a‖ + 2 * ‖q‖ / r + 1 ≤ n.natAbs := by
+    refine le_trans ?_ (Nat.cast_le.2 hn)
+    rw [Nat.cast_add_one]
+    gcongr
+    exact Nat.le_ceil _
+  have h3 : ‖a‖ + 2 * ‖q‖ / r + 1 ≤ ‖ν + 2 * n‖ := by
+    linarith only [h1, two_mul_natAbs_le_norm_add ν n, Nat.cast_nonneg (α := ℝ) n.natAbs]
+  have h5 : ‖ν + 2 * n‖ ^ 2 - ‖a‖ ≤ ‖a - (ν + 2 * n) ^ 2‖ := by
+    rw [norm_sub_rev, ← norm_pow]
+    exact norm_sub_norm_le _ _
   have h4 : ‖ν + 2 * n‖ ≤ ‖ν + 2 * n‖ ^ 2 := by nlinarith [norm_nonneg a]
   have h6 : 2 * ‖q‖ / r + 1 ≤ ‖a - (ν + 2 * n) ^ 2‖ := by linarith [norm_nonneg ν]
   have h7 : r * (2 * ‖q‖ / r) = 2 * ‖q‖ := by field_simp
@@ -244,6 +243,22 @@ theorem fourierCoeffOn_tsum_mul_cexp_I_mul (hc : Summable fun n ↦ ‖c n‖) (
       (fun x : ℝ ↦ cexp (-(I * ν * x)) * ∑' n, c n * cexp (I * (ν + 2 * n) * x)) m = c m := by
   simpa only [I_mul_add_intCast_mul_div_pi] using
     fourierCoeffOn_tsum_mul_cexp Real.pi_pos hc (I * ν) m
+
+/-- **Decay from analyticity.** If `∑ ‖c_n‖ < ∞` and an entire function `f` is equal to
+`∑ c_n e^{i(ν+2n)x}` at every real `x`, then the `c_n` decay faster than every geometric sequence.
+So the series converges to `f` on all of `ℂ`. -/
+theorem superGeometricDecay_of_forall_ofReal_eq_tsum (hc : Summable fun n ↦ ‖c n‖) {f : ℂ → ℂ}
+    (hf : Differentiable ℂ f)
+    (h : ∀ x : ℝ, f x = ∑' n, c n * cexp (I * (ν + 2 * n) * x)) : SuperGeometricDecay c := by
+  have hper : (fun z ↦ f (z + π)) = fun z ↦ cexp (I * ν * π) * f z := by
+    refine Differentiable.eq_of_ofReal_eq (by fun_prop) (by fun_prop) fun x ↦ ?_
+    have hx := h (x + π)
+    push_cast at hx
+    rw [hx, h, tsum_mul_cexp_I_mul_add_pi, mul_right_comm I ν, mul_comm I (π : ℂ)]
+  have hdecay := TauCeti.superGeometricDecay_fourierCoeffOn Real.pi_pos hf (congrFun hper)
+  simp only [h] at hdecay
+  convert hdecay using 1
+  exact funext fun n ↦ (fourierCoeffOn_tsum_mul_cexp_I_mul hc ν n).symm
 
 end Coefficients
 

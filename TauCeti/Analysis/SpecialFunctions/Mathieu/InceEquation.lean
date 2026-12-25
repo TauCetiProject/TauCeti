@@ -20,12 +20,14 @@ for entire functions `w : ℂ → ℂ` and complex parameters `ξ, η, p`.
 The substitution `W = w e^{-ξ cos 2z / 4}` turns it into the Whittaker–Hill equation
 `W'' + (η - ξ²/8 - (p + 1) ξ cos 2z + (ξ²/8) cos 4z) W = 0`.
 
-An exponential series `w(z) = ∑_{n ∈ ℤ} c_n e^{i(ν+2n)z}` with rapidly decaying coefficients solves
-the equation exactly when `c` solves a three-term recurrence, and every bounded solution of the
-recurrence decays rapidly, so that the series converges on all of `ℂ`. The four trigonometric
-series of DLMF 28.31.4–28.31.5, in `cos 2ℓz`, `cos (2ℓ + 1)z`, `sin (2ℓ + 1)z` and `sin (2ℓ + 2)z`,
-are the cases `ν ∈ {0, 1}` with `c` symmetric or antisymmetric under `n ↦ -ν - n`, and the
-recurrence becomes one of DLMF 28.31.6–28.31.9.
+An exponential series `w(z) = ∑_{n ∈ ℤ} c_n e^{i(ν+2n)z}` with `∑ ‖c_n‖ < ∞` solves the equation
+exactly when `c` solves a three-term recurrence. In both cases the coefficients decay faster than
+every geometric sequence, so that the series converges on all of `ℂ`: every bounded solution of the
+recurrence decays in this way, and so do the Fourier coefficients of an entire function.
+
+The four trigonometric series of DLMF 28.31.4–28.31.5, in `cos 2ℓz`, `cos (2ℓ + 1)z`,
+`sin (2ℓ + 1)z` and `sin (2ℓ + 2)z`, are the cases `ν ∈ {0, 1}` with `c` symmetric or antisymmetric under
+`n ↦ -ν - n`, and the recurrence becomes one of DLMF 28.31.6–28.31.9.
 
 Ince's theorem on the coexistence of periodic solutions of Mathieu's equation is in
 `TauCeti.Analysis.SpecialFunctions.Mathieu.Ince`.
@@ -38,6 +40,9 @@ Ince's theorem on the coexistence of periodic solutions of Mathieu's equation is
 ## Main results
 
 * `TauCeti.whittakerHill_of_ince`: the equivalence with the Whittaker–Hill equation.
+* `TauCeti.IsInceSolution.add`, `TauCeti.IsInceSolution.smul`, `TauCeti.IsInceRecurrence.add`,
+  `TauCeti.IsInceRecurrence.smul`, with zero, negatives and differences: the solutions of the
+  equation, and of the recurrence, form a linear space.
 * `TauCeti.IsInceRecurrence.superGeometricDecay`: bounded solutions of the recurrence decay faster
   than every geometric sequence.
 * `TauCeti.isInceSolution_tsum_iff`: `∑ c_n e^{i(ν+2n)z}` solves Ince's equation if and only if `c`
@@ -117,6 +122,20 @@ theorem IsInceSolution.smul (c : ℂ) (hw : IsInceSolution ξ η p w) :
   simp only [Pi.smul_apply, smul_eq_mul]
   linear_combination c * hw.deriv_deriv_add z
 
+/-- The zero function solves Ince's equation. -/
+@[simp]
+theorem isInceSolution_zero (ξ η p : ℂ) : IsInceSolution ξ η p 0 :=
+  .mk (differentiable_const 0) fun z => by simp [Pi.zero_def]
+
+/-- The negative of an Ince solution is a solution. -/
+theorem IsInceSolution.neg (hw : IsInceSolution ξ η p w) : IsInceSolution ξ η p (-w) := by
+  simpa using hw.smul (-1)
+
+/-- Differences of solutions of Ince's equation are solutions. -/
+theorem IsInceSolution.sub {u : ℂ → ℂ} (hu : IsInceSolution ξ η p u)
+    (hw : IsInceSolution ξ η p w) : IsInceSolution ξ η p (u - w) := by
+  simpa only [sub_eq_add_neg] using hu.add hw.neg
+
 /-! ### The Whittaker–Hill equation -/
 
 /-- **Ince's equation and the Whittaker–Hill equation** (DLMF 28.31.2–28.31.3). For entire `w`,
@@ -167,6 +186,39 @@ theorem isInceRecurrence_def : IsInceRecurrence ξ η p ν c ↔
       ξ / 2 * ((ν + 2 * n - 2 - p) * c (n - 1) - (ν + 2 * n + 2 + p) * c (n + 1)) = 0 :=
   Iff.rfl
 
+/-- The recurrence at an index. -/
+theorem IsInceRecurrence.apply (h : IsInceRecurrence ξ η p ν c) (n : ℤ) :
+    (η - (ν + 2 * n) ^ 2) * c n +
+      ξ / 2 * ((ν + 2 * n - 2 - p) * c (n - 1) - (ν + 2 * n + 2 + p) * c (n + 1)) = 0 :=
+  h n
+
+/-- The zero sequence solves the recurrence. -/
+@[simp]
+theorem isInceRecurrence_zero (ξ η p ν : ℂ) : IsInceRecurrence ξ η p ν 0 :=
+  fun n => by simp
+
+/-- Sums of solutions of the recurrence are solutions. -/
+theorem IsInceRecurrence.add {d : ℤ → ℂ} (hc : IsInceRecurrence ξ η p ν c)
+    (hd : IsInceRecurrence ξ η p ν d) : IsInceRecurrence ξ η p ν (c + d) := fun n => by
+  simp only [Pi.add_apply]
+  linear_combination hc n + hd n
+
+/-- A constant multiple of a solution of the recurrence is a solution. -/
+theorem IsInceRecurrence.smul (r : ℂ) (hc : IsInceRecurrence ξ η p ν c) :
+    IsInceRecurrence ξ η p ν (r • c) := fun n => by
+  simp only [Pi.smul_apply, smul_eq_mul]
+  linear_combination r * hc n
+
+/-- The negative of a solution of the recurrence is a solution. -/
+theorem IsInceRecurrence.neg (hc : IsInceRecurrence ξ η p ν c) :
+    IsInceRecurrence ξ η p ν (-c) := by
+  simpa using hc.smul (-1)
+
+/-- Differences of solutions of the recurrence are solutions. -/
+theorem IsInceRecurrence.sub {d : ℤ → ℂ} (hc : IsInceRecurrence ξ η p ν c)
+    (hd : IsInceRecurrence ξ η p ν d) : IsInceRecurrence ξ η p ν (c - d) := by
+  simpa only [sub_eq_add_neg] using hc.add hd.neg
+
 private theorem norm_le_of_ince_step {n : ℤ} {x y z : ℂ} {r : ℝ} (hr : 0 < r)
     (hn : ⌈‖ν‖ + ‖η‖ + ‖ξ‖ * (3 + ‖p‖) / r⌉₊ + 1 ≤ n.natAbs)
     (h : (η - (ν + 2 * n) ^ 2) * y +
@@ -176,8 +228,17 @@ private theorem norm_le_of_ince_step {n : ℤ} {x y z : ℂ} {r : ℝ} (hr : 0 <
   set K := ‖ξ‖ * (3 + ‖p‖) / r
   have hK : r * K = ‖ξ‖ * (3 + ‖p‖) := by simp only [K]; field_simp
   have hK0 : 0 ≤ K := by positivity
-  obtain ⟨hm, hm2⟩ := norm_add_two_mul_intCast_bounds (ν := ν) (a := η) (K := K) hn
   have hη := norm_nonneg η
+  have hm : ‖η‖ + K + 1 ≤ m := by
+    have h1 : ‖ν‖ + ‖η‖ + K + 1 ≤ n.natAbs := by
+      refine le_trans ?_ (Nat.cast_le.2 hn)
+      rw [Nat.cast_add_one]
+      gcongr
+      exact Nat.le_ceil _
+    linarith only [h1, two_mul_natAbs_le_norm_add ν n, Nat.cast_nonneg (α := ℝ) n.natAbs]
+  have hm2 : m ^ 2 - ‖η‖ ≤ ‖η - (ν + 2 * n) ^ 2‖ := by
+    rw [norm_sub_rev, ← norm_pow]
+    exact norm_sub_norm_le _ _
   have hp := norm_nonneg p
   have hξ := norm_nonneg ξ
   have hpos : 0 < ‖η - (ν + 2 * n) ^ 2‖ := by nlinarith
@@ -243,13 +304,23 @@ private theorem hasSum_inceOperator (hc : SuperGeometricDecay c) (ξ η p ν z :
       cexp ((I * ν + n * (2 * I)) * z))) * hsin -
       (p * ξ / 2 * ∑' n, c n * cexp ((I * ν + n * (2 * I)) * z)) * hcos
 
-/-- **Solutions of Ince's equation and the recurrence.** If the coefficients `c_n` decay faster
-than every geometric sequence, then `∑ c_n e^{i(ν+2n)z}` is an entire solution of Ince's equation
-if and only if `c` solves the recurrence. By `IsInceRecurrence.superGeometricDecay` every bounded
-solution of the recurrence has this decay. -/
-theorem isInceSolution_tsum_iff (hc : SuperGeometricDecay c) :
+private theorem norm_le_tsum_norm {ι : Type*} {f : ι → ℂ} (hf : Summable fun i => ‖f i‖) (i : ι) :
+    ‖f i‖ ≤ ∑' j, ‖f j‖ :=
+  hf.le_tsum i fun _ _ => norm_nonneg _
+
+/-- **Solutions of Ince's equation and the recurrence.** If `∑ ‖c_n‖ < ∞`, then
+`∑ c_n e^{i(ν+2n)z}` is an entire solution of Ince's equation if and only if `c` solves the
+recurrence. In both cases the `c_n` decay faster than every geometric sequence, so the series
+converges on all of `ℂ`: see `superGeometricDecay_of_forall_ofReal_eq_tsum` for a solution of the
+equation and `IsInceRecurrence.superGeometricDecay` for a solution of the recurrence. -/
+theorem isInceSolution_tsum_iff (hs : Summable fun n => ‖c n‖) :
     IsInceSolution ξ η p (fun z => ∑' n, c n * cexp (I * (ν + 2 * n) * z)) ↔
       IsInceRecurrence ξ η p ν c := by
+  by_cases hc : SuperGeometricDecay c
+  swap
+  · exact iff_of_false
+      (fun h => hc (superGeometricDecay_of_forall_ofReal_eq_tsum hs h.differentiable fun _ => rfl))
+      fun h => hc (h.superGeometricDecay (norm_le_tsum_norm hs))
   have hfreq (n : ℤ) : I * (ν + 2 * n) = I * ν + n * (2 * I) := by ring
   have hdiff : Differentiable ℂ fun z => ∑' n, c n * cexp (I * (ν + 2 * n) * z) := by
     simpa only [hfreq] using hc.differentiable_tsum_mul_cexp (I * ν) (2 * I)
@@ -368,102 +439,6 @@ private theorem isInceRecurrence_iff_natCast (hm1 : m ≤ 1)
       show -m - (n - 1) = ℓ + 1 by omega, show -m - (n + 1) = ℓ - 1 by omega, hn']
     linear_combination ε * h0
 
-/-- The common form of the two series with odd frequencies. -/
-private theorem isInceSolution_tsum_odd_iff (hε : ε * ε = 1)
-    (ha : SuperGeometricDecay (fun n => a n.natAbs)) :
-    IsInceSolution ξ η p (fun z => ∑' ℓ : ℕ, a ℓ *
-        (cexp ((2 * ℓ + 1) * z * I) + ε * cexp (-((2 * ℓ + 1) * z) * I))) ↔
-      ((1 - η + ε * (p / 2 + 1 / 2) * ξ) * a 0 + (p / 2 + 3 / 2) * ξ * a 1 = 0) ∧
-      ∀ ℓ : ℕ, (p / 2 - ℓ - 1 / 2) * ξ * a ℓ + ((2 * ℓ + 3) ^ 2 - η) * a (ℓ + 1) +
-        (p / 2 + ℓ + 5 / 2) * ξ * a (ℓ + 2) = 0 := by
-  have hsymm : ∀ n ≤ 0, reflectExt 1 ε a n = ε * reflectExt 1 ε a (-1 - n) :=
-    fun n ↦ reflectExt_of_nonpos le_rfl (by
-      rw [reflectExt_of_neg (n := -1) le_rfl (by norm_num), show (-1 : ℤ) - -1 = 0 by norm_num,
-        ← mul_assoc, hε, one_mul])
-  have hdecay := superGeometricDecay_reflectExt (m := 1) (ε := ε) ha
-  have hneg (ℓ : ℕ) : reflectExt 1 ε a (-(ℓ + 1)) = ε * a ℓ := by
-    rw [reflectExt_of_neg le_rfl (by omega), show (-1 : ℤ) - -(ℓ + 1) = ℓ by ring,
-      reflectExt_natCast]
-  have hfun : (fun z => ∑' ℓ : ℕ, a ℓ *
-      (cexp ((2 * ℓ + 1) * z * I) + ε * cexp (-((2 * ℓ + 1) * z) * I))) =
-      fun z => ∑' n, reflectExt 1 ε a n * cexp (I * (((1 : ℤ) : ℂ) + 2 * n) * z) := by
-    funext z
-    have h := (hdecay.summable_norm_mul_cexp (I * 1) (2 * I) z).of_norm.hasSum.nat_add_neg_add_one
-    convert h.tsum_eq using 3 with ℓ n
-    · rw [hneg, Int.cast_natCast, reflectExt_natCast]
-      push_cast
-      ring_nf
-    · push_cast
-      ring_nf
-  rw [hfun, isInceSolution_tsum_iff hdecay,
-    isInceRecurrence_iff_natCast le_rfl hsymm]
-  rw [← Nat.and_forall_add_one]
-  refine and_congr ?_ (forall_congr' fun ℓ => ?_)
-  · rw [show ((0 : ℕ) : ℤ) - 1 = -((0 : ℕ) + 1) by simp, hneg, reflectExt_natCast_add_one,
-      reflectExt_natCast, ← neg_eq_zero]
-    refine Eq.congr_left ?_
-    push_cast
-    ring
-  · rw [reflectExt_natCast_add_one, reflectExt_natCast, reflectExt_natCast_add_one_sub_one,
-      ← neg_eq_zero]
-    refine Eq.congr_left ?_
-    push_cast
-    ring
-
-/-- The exponential series of `reflectExt 0 ε a`, with its terms paired. -/
-private theorem hasSum_reflectExt_zero (ha : SuperGeometricDecay (fun n => a n.natAbs)) (z : ℂ) :
-    HasSum (fun ℓ : ℕ => a (ℓ + 1) *
-        (cexp ((2 * ℓ + 2) * z * I) + ε * cexp (-((2 * ℓ + 2) * z) * I)))
-      (∑' n, reflectExt 0 ε a n * cexp (I * (((0 : ℤ) : ℂ) + 2 * n) * z) - a 0) := by
-  have hdecay := superGeometricDecay_reflectExt (m := 0) (ε := ε) ha
-  have hneg (ℓ : ℕ) : reflectExt 0 ε a (-(ℓ + 1 : ℕ)) = ε * a (ℓ + 1) := by
-    rw [reflectExt_of_neg (n := -((ℓ + 1 : ℕ) : ℤ)) zero_le_one (by omega), neg_zero, zero_sub,
-      neg_neg, reflectExt_natCast]
-  have h := (hasSum_nat_add_iff' 1).2
-    (hdecay.summable_norm_mul_cexp (I * 0) (2 * I) z).of_norm.hasSum.nat_add_neg
-  convert h using 1
-  · funext ℓ
-    rw [hneg, Int.cast_neg, Int.cast_natCast, reflectExt_natCast]
-    push_cast
-    ring_nf
-  · have h0 : reflectExt 0 ε a 0 = a 0 := mod_cast reflectExt_natCast 0 ε a 0
-    simp only [range_one, sum_singleton, Nat.cast_zero, neg_zero, Int.cast_zero, h0, mul_zero,
-      zero_mul, add_zero, Complex.exp_zero, mul_one]
-    rw [add_sub_add_right_eq_sub]
-    congr 1
-    refine tsum_congr fun n => ?_
-    ring_nf
-
-/-- The common form of the two series with even frequencies. -/
-private theorem isInceSolution_tsum_even_iff (ha0 : ε * a 0 = a 0)
-    (ha : SuperGeometricDecay (fun n => a n.natAbs)) :
-    IsInceSolution ξ η p (fun z => a 0 + ∑' ℓ : ℕ, a (ℓ + 1) *
-        (cexp ((2 * ℓ + 2) * z * I) + ε * cexp (-((2 * ℓ + 2) * z) * I))) ↔
-      (-2 * η * a 0 + (1 + ε) * (2 + p) * ξ * a 1 = 0) ∧
-      ∀ ℓ : ℕ, (p / 2 - ℓ) * ξ * a ℓ + ((2 * ℓ + 2) ^ 2 - η) * a (ℓ + 1) +
-        (p / 2 + ℓ + 2) * ξ * a (ℓ + 2) = 0 := by
-  have hc0 : reflectExt 0 ε a 0 = a 0 := mod_cast reflectExt_natCast 0 ε a 0
-  have hsymm : ∀ n ≤ 0, reflectExt 0 ε a n = ε * reflectExt 0 ε a (-0 - n) :=
-    fun n ↦ reflectExt_of_nonpos zero_le_one (by rw [neg_zero, hc0, ha0])
-  have hdecay := superGeometricDecay_reflectExt (m := 0) (ε := ε) ha
-  simp only [(hasSum_reflectExt_zero ha _).tsum_eq, add_sub_cancel]
-  rw [isInceSolution_tsum_iff hdecay, isInceRecurrence_iff_natCast zero_le_one hsymm,
-    ← Nat.and_forall_add_one]
-  refine and_congr ?_ (forall_congr' fun ℓ => ?_)
-  · have h1 : reflectExt 0 ε a (((0 : ℕ) : ℤ) - 1) = ε * a 1 := by
-      rw [reflectExt_of_neg zero_le_one (by norm_num), ← reflectExt_natCast 0 ε a 1]
-      norm_num
-    rw [h1, reflectExt_natCast_add_one, reflectExt_natCast,
-      ← mul_eq_zero_iff_left (show (-2 : ℂ) ≠ 0 by norm_num)]
-    refine Eq.congr_left ?_
-    push_cast
-    ring
-  · rw [reflectExt_natCast_add_one, reflectExt_natCast, reflectExt_natCast_add_one_sub_one,
-      ← neg_eq_zero]
-    refine Eq.congr_left ?_
-    push_cast
-    ring
-
 /-- A bounded one-sided sequence decays super-geometrically if the Ince recurrence
 holds from some index onward. The initial equations play no role in this estimate. -/
 theorem superGeometricDecay_of_ince_recurrence {M : ℝ} {N : ℕ} (hM : ∀ ℓ, ‖a ℓ‖ ≤ M)
@@ -510,13 +485,172 @@ theorem superGeometricDecay_of_ince_sin_even {M : ℝ} (hM : ∀ ℓ, ‖a ℓ�
   intro ℓ _
   linear_combination -h ℓ
 
-/-- **Even solutions of period `π` of Ince's equation** (DLMF 28.31.4 and 28.31.6). If the
-coefficients `A_ℓ` decay faster than every geometric sequence, then `w(z) = ∑ A_ℓ cos 2ℓz` solves
-Ince's equation if and only if `-2η A₀ + (2 + p) ξ A₁ = 0`,
+/-- The exponential series of the extension of a rapidly decaying sequence converges. -/
+private theorem summable_reflectExt_mul_cexp (ha : SuperGeometricDecay (fun n => a n.natAbs))
+    (z : ℂ) : Summable fun n : ℤ => reflectExt m ε a n * cexp (I * ((m : ℂ) + 2 * n) * z) := by
+  refine ((superGeometricDecay_reflectExt (m := m) (ε := ε) ha).summable_norm_mul_cexp
+    (I * m) (2 * I) z).of_norm.congr fun n => ?_
+  ring_nf
+
+/-- The extension of an absolutely summable sequence is absolutely summable. -/
+private theorem summable_norm_reflectExt (hs : Summable fun ℓ => ‖a ℓ‖) :
+    Summable fun n => ‖reflectExt m ε a n‖ := by
+  refine .of_nat_of_neg_add_one (by simpa only [reflectExt_natCast] using hs) ?_
+  refine (summable_nat_add_iff m.natAbs).1 ?_
+  have hinj : Function.Injective fun ℓ : ℕ => (-m + (ℓ + m.natAbs + 1)).toNat := fun i j hij => by
+    simp only at hij
+    omega
+  refine ((hs.comp_injective hinj).mul_left ‖ε‖).congr fun ℓ => ?_
+  rw [Function.comp_apply, reflectExt, ite_eq_right (by omega), norm_mul, sub_neg_eq_add,
+    Nat.cast_add]
+
+/-- If `f` is entire and on the real line it is the exponential series of the extension of `a`, then
+`a` decays super-geometrically. -/
+private theorem superGeometricDecay_of_eq_tsum_reflectExt (hs : Summable fun ℓ => ‖a ℓ‖)
+    {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    (h : ∀ x : ℝ, (Summable fun n : ℤ => reflectExt m ε a n * cexp (I * ((m : ℂ) + 2 * n) * x)) →
+      f x = ∑' n, reflectExt m ε a n * cexp (I * ((m : ℂ) + 2 * n) * x)) :
+    SuperGeometricDecay (fun n => a n.natAbs) := by
+  have hs' := summable_norm_reflectExt (m := m) (ε := ε) hs
+  have hdecay := superGeometricDecay_of_forall_ofReal_eq_tsum hs' hf fun x => h x <|
+    .of_norm <| hs'.congr fun n => by
+      rw [norm_mul, show I * ((m : ℂ) + 2 * n) * x = ((m + 2 * n) * x : ℝ) * I by push_cast; ring,
+        norm_exp_ofReal_mul_I, mul_one]
+  refine superGeometricDecay_natAbs_iff.2 fun r hr => ?_
+  obtain ⟨C, hC⟩ := superGeometricDecay_def.1 hdecay r hr
+  exact ⟨C, fun ℓ => by simpa only [reflectExt_natCast, Int.natAbs_natCast] using hC ℓ⟩
+
+/-- The exponential series of `reflectExt 1 ε a`, with its terms paired. -/
+private theorem hasSum_reflectExt_one {z : ℂ}
+    (h : Summable fun n : ℤ => reflectExt 1 ε a n * cexp (I * (((1 : ℤ) : ℂ) + 2 * n) * z)) :
+    HasSum (fun ℓ : ℕ => a ℓ *
+        (cexp ((2 * ℓ + 1) * z * I) + ε * cexp (-((2 * ℓ + 1) * z) * I)))
+      (∑' n, reflectExt 1 ε a n * cexp (I * (((1 : ℤ) : ℂ) + 2 * n) * z)) := by
+  have hneg (ℓ : ℕ) : reflectExt 1 ε a (-(ℓ + 1)) = ε * a ℓ := by
+    rw [reflectExt_of_neg le_rfl (by omega), show (-1 : ℤ) - -(ℓ + 1) = ℓ by ring,
+      reflectExt_natCast]
+  convert h.hasSum.nat_add_neg_add_one using 2 with ℓ
+  rw [hneg, Int.cast_natCast, reflectExt_natCast]
+  push_cast
+  ring_nf
+
+/-- The common form of the two series with odd frequencies. -/
+private theorem isInceSolution_tsum_odd_iff (hε : ε * ε = 1) (hs : Summable fun ℓ => ‖a ℓ‖) :
+    IsInceSolution ξ η p (fun z => ∑' ℓ : ℕ, a ℓ *
+        (cexp ((2 * ℓ + 1) * z * I) + ε * cexp (-((2 * ℓ + 1) * z) * I))) ↔
+      ((1 - η + ε * (p / 2 + 1 / 2) * ξ) * a 0 + (p / 2 + 3 / 2) * ξ * a 1 = 0) ∧
+      ∀ ℓ : ℕ, (p / 2 - ℓ - 1 / 2) * ξ * a ℓ + ((2 * ℓ + 3) ^ 2 - η) * a (ℓ + 1) +
+        (p / 2 + ℓ + 5 / 2) * ξ * a (ℓ + 2) = 0 := by
+  by_cases ha : SuperGeometricDecay (fun n => a n.natAbs)
+  swap
+  · exact iff_of_false (fun h => ha (superGeometricDecay_of_eq_tsum_reflectExt (m := 1) hs
+      h.differentiable fun x hx => (hasSum_reflectExt_one hx).tsum_eq))
+      fun h => ha (superGeometricDecay_of_ince_odd (norm_le_tsum_norm hs) h.2)
+  have hsymm : ∀ n ≤ 0, reflectExt 1 ε a n = ε * reflectExt 1 ε a (-1 - n) :=
+    fun n ↦ reflectExt_of_nonpos le_rfl (by
+      rw [reflectExt_of_neg (n := -1) le_rfl (by norm_num), show (-1 : ℤ) - -1 = 0 by norm_num,
+        ← mul_assoc, hε, one_mul])
+  have hneg (ℓ : ℕ) : reflectExt 1 ε a (-(ℓ + 1)) = ε * a ℓ := by
+    rw [reflectExt_of_neg le_rfl (by omega), show (-1 : ℤ) - -(ℓ + 1) = ℓ by ring,
+      reflectExt_natCast]
+  have hfun : (fun z => ∑' ℓ : ℕ, a ℓ *
+      (cexp ((2 * ℓ + 1) * z * I) + ε * cexp (-((2 * ℓ + 1) * z) * I))) =
+      fun z => ∑' n, reflectExt 1 ε a n * cexp (I * (((1 : ℤ) : ℂ) + 2 * n) * z) :=
+    funext fun z => (hasSum_reflectExt_one (summable_reflectExt_mul_cexp ha z)).tsum_eq
+  rw [hfun, isInceSolution_tsum_iff (summable_norm_reflectExt hs),
+    isInceRecurrence_iff_natCast le_rfl hsymm]
+  rw [← Nat.and_forall_add_one]
+  refine and_congr ?_ (forall_congr' fun ℓ => ?_)
+  · rw [show ((0 : ℕ) : ℤ) - 1 = -((0 : ℕ) + 1) by simp, hneg, reflectExt_natCast_add_one,
+      reflectExt_natCast, ← neg_eq_zero]
+    refine Eq.congr_left ?_
+    push_cast
+    ring
+  · rw [reflectExt_natCast_add_one, reflectExt_natCast, reflectExt_natCast_add_one_sub_one,
+      ← neg_eq_zero]
+    refine Eq.congr_left ?_
+    push_cast
+    ring
+
+/-- The exponential series of `reflectExt 0 ε a`, with its terms paired. -/
+private theorem hasSum_reflectExt_zero {z : ℂ}
+    (hz : Summable fun n : ℤ => reflectExt 0 ε a n * cexp (I * (((0 : ℤ) : ℂ) + 2 * n) * z)) :
+    HasSum (fun ℓ : ℕ => a (ℓ + 1) *
+        (cexp ((2 * ℓ + 2) * z * I) + ε * cexp (-((2 * ℓ + 2) * z) * I)))
+      (∑' n, reflectExt 0 ε a n * cexp (I * (((0 : ℤ) : ℂ) + 2 * n) * z) - a 0) := by
+  have hneg (ℓ : ℕ) : reflectExt 0 ε a (-(ℓ + 1 : ℕ)) = ε * a (ℓ + 1) := by
+    rw [reflectExt_of_neg (n := -((ℓ + 1 : ℕ) : ℤ)) zero_le_one (by omega), neg_zero, zero_sub,
+      neg_neg, reflectExt_natCast]
+  convert (hasSum_nat_add_iff' 1).2 hz.hasSum.nat_add_neg using 1
+  · funext ℓ
+    rw [hneg, Int.cast_neg, Int.cast_natCast, reflectExt_natCast]
+    push_cast
+    ring_nf
+  · have h0 : reflectExt 0 ε a 0 = a 0 := mod_cast reflectExt_natCast 0 ε a 0
+    simp [h0]
+
+/-- The common form of the two series with even frequencies. -/
+private theorem isInceSolution_tsum_even_iff (ha0 : ε * a 0 = a 0)
+    (hs : Summable fun ℓ => ‖a ℓ‖) :
+    IsInceSolution ξ η p (fun z => a 0 + ∑' ℓ : ℕ, a (ℓ + 1) *
+        (cexp ((2 * ℓ + 2) * z * I) + ε * cexp (-((2 * ℓ + 2) * z) * I))) ↔
+      (-2 * η * a 0 + (1 + ε) * (2 + p) * ξ * a 1 = 0) ∧
+      ∀ ℓ : ℕ, (p / 2 - ℓ) * ξ * a ℓ + ((2 * ℓ + 2) ^ 2 - η) * a (ℓ + 1) +
+        (p / 2 + ℓ + 2) * ξ * a (ℓ + 2) = 0 := by
+  by_cases ha : SuperGeometricDecay (fun n => a n.natAbs)
+  swap
+  · refine iff_of_false (fun h => ha (superGeometricDecay_of_eq_tsum_reflectExt (m := 0) (ε := ε)
+      hs h.differentiable fun x hx => ?_)) fun h => ha ?_
+    · rw [(hasSum_reflectExt_zero hx).tsum_eq, add_sub_cancel]
+    · refine superGeometricDecay_of_ince_recurrence (ν := 0) (η := η) (ξ := ξ) (p := p) (N := 0)
+        (norm_le_tsum_norm hs) fun ℓ _ => ?_
+      linear_combination -h.2 ℓ
+  have hc0 : reflectExt 0 ε a 0 = a 0 := mod_cast reflectExt_natCast 0 ε a 0
+  have hsymm : ∀ n ≤ 0, reflectExt 0 ε a n = ε * reflectExt 0 ε a (-0 - n) :=
+    fun n ↦ reflectExt_of_nonpos zero_le_one (by rw [neg_zero, hc0, ha0])
+  simp only [(hasSum_reflectExt_zero (summable_reflectExt_mul_cexp ha _)).tsum_eq, add_sub_cancel]
+  rw [isInceSolution_tsum_iff (summable_norm_reflectExt hs),
+    isInceRecurrence_iff_natCast zero_le_one hsymm,
+    ← Nat.and_forall_add_one]
+  refine and_congr ?_ (forall_congr' fun ℓ => ?_)
+  · have h1 : reflectExt 0 ε a (((0 : ℕ) : ℤ) - 1) = ε * a 1 := by
+      rw [reflectExt_of_neg zero_le_one (by norm_num), ← reflectExt_natCast 0 ε a 1]
+      norm_num
+    rw [h1, reflectExt_natCast_add_one, reflectExt_natCast,
+      ← mul_eq_zero_iff_left (show (-2 : ℂ) ≠ 0 by norm_num)]
+    refine Eq.congr_left ?_
+    push_cast
+    ring
+  · rw [reflectExt_natCast_add_one, reflectExt_natCast, reflectExt_natCast_add_one_sub_one,
+      ← neg_eq_zero]
+    refine Eq.congr_left ?_
+    push_cast
+    ring
+
+/-- Where the exponential series of the extension of `a` converges, it is the cosine series with
+coefficients `a 0, 2 * a 1, 2 * a 2, …`. -/
+private theorem hasSum_mul_cos_two_mul (ha0 : a 0 = A 0) (ha1 : ∀ ℓ, a (ℓ + 1) = 1 / 2 * A (ℓ + 1))
+    {z : ℂ}
+    (hz : Summable fun n : ℤ => reflectExt 0 1 a n * cexp (I * (((0 : ℤ) : ℂ) + 2 * n) * z)) :
+    HasSum (fun ℓ : ℕ => A ℓ * Complex.cos (2 * ℓ * z))
+      (∑' n, reflectExt 0 1 a n * cexp (I * (((0 : ℤ) : ℂ) + 2 * n) * z)) := by
+  have hterm (ℓ : ℕ) : a (ℓ + 1) * (cexp ((2 * ℓ + 2) * z * I) +
+      1 * cexp (-((2 * ℓ + 2) * z) * I)) = A (ℓ + 1) * Complex.cos (2 * (ℓ + 1 : ℕ) * z) := by
+    rw [ha1, Complex.cos]
+    push_cast
+    ring_nf
+  refine (hasSum_nat_add_iff' 1).1 ?_
+  have h0 := hasSum_reflectExt_zero hz
+  simp only [hterm] at h0
+  simpa [ha0] using h0
+
+/-- **Even solutions of period `π` of Ince's equation** (DLMF 28.31.4 and 28.31.6). If
+`∑ ‖A_ℓ‖ < ∞`, then `w(z) = ∑ A_ℓ cos 2ℓz` solves Ince's equation if and only if
+`-2η A₀ + (2 + p) ξ A₁ = 0`,
 `p ξ A₀ + (4 - η) A₁ + (p/2 + 2) ξ A₂ = 0` and, for `ℓ ≥ 0`,
 `(p/2 - ℓ - 1) ξ A_{ℓ+1} + (4(ℓ + 2)² - η) A_{ℓ+2} + (p/2 + ℓ + 3) ξ A_{ℓ+3} = 0`. DLMF writes
 `A_{2ℓ}` for `A_ℓ`. -/
-theorem isInceSolution_tsum_cos_even_iff (hA : SuperGeometricDecay (fun n => A n.natAbs)) :
+theorem isInceSolution_tsum_cos_even_iff (hA : Summable fun ℓ => ‖A ℓ‖) :
     IsInceSolution ξ η p (fun z => ∑' ℓ : ℕ, A ℓ * Complex.cos (2 * ℓ * z)) ↔
       (-2 * η * A 0 + (2 + p) * ξ * A 1 = 0) ∧
       (p * ξ * A 0 + (4 - η) * A 1 + (p / 2 + 2) * ξ * A 2 = 0) ∧
@@ -525,29 +659,18 @@ theorem isInceSolution_tsum_cos_even_iff (hA : SuperGeometricDecay (fun n => A n
   set a : ℕ → ℂ := fun ℓ => if ℓ = 0 then A 0 else 1 / 2 * A ℓ
   have ha0 : a 0 = A 0 := rfl
   have ha1 (ℓ : ℕ) : a (ℓ + 1) = 1 / 2 * A (ℓ + 1) := ite_eq_right (Nat.succ_ne_zero ℓ)
-  have ha : SuperGeometricDecay (fun n => a n.natAbs) := by
-    refine superGeometricDecay_natAbs_iff.mpr fun r hr => ?_
-    obtain ⟨C, hC⟩ := superGeometricDecay_natAbs_iff.mp hA r hr
-    refine ⟨C, fun ℓ => le_trans ?_ (hC ℓ)⟩
-    obtain _ | ℓ := ℓ
-    · rw [ha0]
-    · rw [ha1, norm_mul]
-      exact mul_le_of_le_one_left (norm_nonneg _) (by norm_num)
-  have h := isInceSolution_tsum_even_iff (ξ := ξ) (η := η) (p := p) (one_mul _) ha
-  rw [← Nat.and_forall_add_one] at h
-  convert h using 1
-  · congr! 2 with z
-    have hterm (ℓ : ℕ) : a (ℓ + 1) * (cexp ((2 * ℓ + 2) * z * I) +
-        1 * cexp (-((2 * ℓ + 2) * z) * I)) =
-        A (ℓ + 1) * Complex.cos (2 * (ℓ + 1 : ℕ) * z) := by
-      rw [ha1, Complex.cos]
-      push_cast
-      ring_nf
-    have hs := (hasSum_reflectExt_zero (ε := 1) ha z).summable
-    simp only [hterm] at hs ⊢
-    rw [((summable_nat_add_iff 1).1 hs).tsum_eq_zero_add, ha0]
-    simp
-  · rw [ha0]
+  have hs : Summable fun ℓ => ‖a ℓ‖ := by
+    refine (summable_nat_add_iff 1).1 ?_
+    simpa only [ha1, norm_mul] using ((summable_nat_add_iff 1).2 hA).mul_left _
+  have h := isInceSolution_tsum_even_iff (ξ := ξ) (η := η) (p := p) (one_mul _) hs
+  have hrec : ((-2 * η * A 0 + (2 + p) * ξ * A 1 = 0) ∧
+      (p * ξ * A 0 + (4 - η) * A 1 + (p / 2 + 2) * ξ * A 2 = 0) ∧
+      ∀ ℓ : ℕ, (p / 2 - ℓ - 1) * ξ * A (ℓ + 1) + (4 * (ℓ + 2) ^ 2 - η) * A (ℓ + 2) +
+        (p / 2 + ℓ + 3) * ξ * A (ℓ + 3) = 0) ↔
+      (-2 * η * a 0 + (1 + 1) * (2 + p) * ξ * a 1 = 0) ∧
+      ∀ ℓ : ℕ, (p / 2 - ℓ) * ξ * a ℓ + ((2 * ℓ + 2) ^ 2 - η) * a (ℓ + 1) +
+        (p / 2 + ℓ + 2) * ξ * a (ℓ + 2) = 0 := by
+    conv_rhs => rw [← Nat.and_forall_add_one, ha0]
     refine and_congr ?_ (and_congr ?_ (forall_congr' fun ℓ => ?_))
     · refine Eq.congr_left ?_
       rw [ha1]
@@ -558,20 +681,32 @@ theorem isInceSolution_tsum_cos_even_iff (hA : SuperGeometricDecay (fun n => A n
       simp only [ha1]
       push_cast
       ring
+  rw [hrec, ← h]
+  by_cases ha : SuperGeometricDecay (fun n => a n.natAbs)
+  · refine iff_of_eq (congrArg _ (funext fun z => ?_))
+    have hz := summable_reflectExt_mul_cexp (m := 0) (ε := 1) ha z
+    rw [(hasSum_mul_cos_two_mul ha0 ha1 hz).tsum_eq, (hasSum_reflectExt_zero hz).tsum_eq,
+      add_sub_cancel]
+  · refine iff_of_false
+      (fun h' => ha (superGeometricDecay_of_eq_tsum_reflectExt hs h'.differentiable
+        fun x hx => (hasSum_mul_cos_two_mul ha0 ha1 hx).tsum_eq))
+      fun h' => ha (superGeometricDecay_of_eq_tsum_reflectExt (m := 0) (ε := 1) hs
+        h'.differentiable fun x hx => ?_)
+    rw [(hasSum_reflectExt_zero hx).tsum_eq, add_sub_cancel]
 
 /-- **Even solutions of period `2π`, antiperiodic under `z ↦ z + π`, of Ince's equation**
-(DLMF 28.31.4 and 28.31.7). If the coefficients `A_ℓ` decay faster than every geometric sequence,
-then `w(z) = ∑ A_ℓ cos (2ℓ + 1)z` solves Ince's equation if and only if
+(DLMF 28.31.4 and 28.31.7). If `∑ ‖A_ℓ‖ < ∞`, then `w(z) = ∑ A_ℓ cos (2ℓ + 1)z` solves
+Ince's equation if and only if
 `(1 - η + (p/2 + 1/2) ξ) A₀ + (p/2 + 3/2) ξ A₁ = 0` and, for `ℓ ≥ 0`,
 `(p/2 - ℓ - 1/2) ξ A_ℓ + ((2ℓ + 3)² - η) A_{ℓ+1} + (p/2 + ℓ + 5/2) ξ A_{ℓ+2} = 0`. DLMF writes
 `A_{2ℓ+1}` for `A_ℓ`. -/
-theorem isInceSolution_tsum_cos_odd_iff (hA : SuperGeometricDecay (fun n => A n.natAbs)) :
+theorem isInceSolution_tsum_cos_odd_iff (hA : Summable fun ℓ => ‖A ℓ‖) :
     IsInceSolution ξ η p (fun z => ∑' ℓ : ℕ, A ℓ * Complex.cos ((2 * ℓ + 1) * z)) ↔
       ((1 - η + (p / 2 + 1 / 2) * ξ) * A 0 + (p / 2 + 3 / 2) * ξ * A 1 = 0) ∧
       ∀ ℓ : ℕ, (p / 2 - ℓ - 1 / 2) * ξ * A ℓ + ((2 * ℓ + 3) ^ 2 - η) * A (ℓ + 1) +
         (p / 2 + ℓ + 5 / 2) * ξ * A (ℓ + 2) = 0 := by
   have h := isInceSolution_tsum_odd_iff (ξ := ξ) (η := η) (p := p) (one_mul 1)
-    (a := fun ℓ => 1 / 2 * A ℓ) (hA.const_mul (1 / 2))
+    (a := fun ℓ => 1 / 2 * A ℓ) (by simpa only [norm_mul] using hA.mul_left _)
   have hκ : (1 / 2 : ℂ) ≠ 0 := by norm_num
   convert h using 1
   · congr! 4 with z ℓ
@@ -583,18 +718,18 @@ theorem isInceSolution_tsum_cos_odd_iff (hA : SuperGeometricDecay (fun n => A n.
       ring
 
 /-- **Odd solutions of period `2π`, antiperiodic under `z ↦ z + π`, of Ince's equation**
-(DLMF 28.31.5 and 28.31.8). If the coefficients `B_ℓ` decay faster than every geometric sequence,
-then `w(z) = ∑ B_ℓ sin (2ℓ + 1)z` solves Ince's equation if and only if
+(DLMF 28.31.5 and 28.31.8). If `∑ ‖B_ℓ‖ < ∞`, then `w(z) = ∑ B_ℓ sin (2ℓ + 1)z` solves
+Ince's equation if and only if
 `(1 - η - (p/2 + 1/2) ξ) B₀ + (p/2 + 3/2) ξ B₁ = 0` and, for `ℓ ≥ 0`,
 `(p/2 - ℓ - 1/2) ξ B_ℓ + ((2ℓ + 3)² - η) B_{ℓ+1} + (p/2 + ℓ + 5/2) ξ B_{ℓ+2} = 0`. DLMF writes
 `B_{2ℓ+1}` for `B_ℓ`. -/
-theorem isInceSolution_tsum_sin_odd_iff (hB : SuperGeometricDecay (fun n => B n.natAbs)) :
+theorem isInceSolution_tsum_sin_odd_iff (hB : Summable fun ℓ => ‖B ℓ‖) :
     IsInceSolution ξ η p (fun z => ∑' ℓ : ℕ, B ℓ * Complex.sin ((2 * ℓ + 1) * z)) ↔
       ((1 - η - (p / 2 + 1 / 2) * ξ) * B 0 + (p / 2 + 3 / 2) * ξ * B 1 = 0) ∧
       ∀ ℓ : ℕ, (p / 2 - ℓ - 1 / 2) * ξ * B ℓ + ((2 * ℓ + 3) ^ 2 - η) * B (ℓ + 1) +
         (p / 2 + ℓ + 5 / 2) * ξ * B (ℓ + 2) = 0 := by
   have h := isInceSolution_tsum_odd_iff (ξ := ξ) (η := η) (p := p) (ε := -1) (by norm_num)
-    (a := fun ℓ => -I / 2 * B ℓ) (hB.const_mul (-I / 2))
+    (a := fun ℓ => -I / 2 * B ℓ) (by simpa only [norm_mul] using hB.mul_left _)
   have hκ : (-I / 2 : ℂ) ≠ 0 := by simp
   convert h using 1
   · congr! 4 with z ℓ
@@ -605,13 +740,12 @@ theorem isInceSolution_tsum_sin_odd_iff (hB : SuperGeometricDecay (fun n => B n.
       refine Eq.congr_left ?_
       ring
 
-/-- **Odd solutions of period `π` of Ince's equation** (DLMF 28.31.5 and 28.31.9). If the
-coefficients `B_ℓ` decay faster than every geometric sequence, then
-`w(z) = ∑ B_ℓ sin (2ℓ + 2)z` solves Ince's equation if and only if
+/-- **Odd solutions of period `π` of Ince's equation** (DLMF 28.31.5 and 28.31.9). If
+`∑ ‖B_ℓ‖ < ∞`, then `w(z) = ∑ B_ℓ sin (2ℓ + 2)z` solves Ince's equation if and only if
 `(4 - η) B₀ + (p/2 + 2) ξ B₁ = 0` and, for `ℓ ≥ 0`,
 `(p/2 - ℓ - 1) ξ B_ℓ + (4(ℓ + 2)² - η) B_{ℓ+1} + (p/2 + ℓ + 3) ξ B_{ℓ+2} = 0`. DLMF writes
 `B_{2ℓ+2}` for `B_ℓ`. -/
-theorem isInceSolution_tsum_sin_even_iff (hB : SuperGeometricDecay (fun n => B n.natAbs)) :
+theorem isInceSolution_tsum_sin_even_iff (hB : Summable fun ℓ => ‖B ℓ‖) :
     IsInceSolution ξ η p (fun z => ∑' ℓ : ℕ, B ℓ * Complex.sin ((2 * ℓ + 2) * z)) ↔
       ((4 - η) * B 0 + (p / 2 + 2) * ξ * B 1 = 0) ∧
       ∀ ℓ : ℕ, (p / 2 - ℓ - 1) * ξ * B ℓ + (4 * (ℓ + 2) ^ 2 - η) * B (ℓ + 1) +
@@ -619,17 +753,9 @@ theorem isInceSolution_tsum_sin_even_iff (hB : SuperGeometricDecay (fun n => B n
   set a : ℕ → ℂ := fun ℓ => ℓ.casesOn 0 fun k => -I / 2 * B k
   have ha0 : a 0 = 0 := rfl
   have ha1 (ℓ : ℕ) : a (ℓ + 1) = -I / 2 * B ℓ := rfl
-  have ha : SuperGeometricDecay (fun n => a n.natAbs) := by
-    refine superGeometricDecay_natAbs_iff.mpr fun r hr => ?_
-    obtain ⟨C, hC⟩ := (superGeometricDecay_natAbs_iff (a := fun ℓ => -I / 2 * B ℓ)).mp
-      (hB.const_mul (-I / 2)) r hr
-    have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
-    refine ⟨C * r⁻¹, fun ℓ => ?_⟩
-    obtain _ | ℓ := ℓ
-    · rw [ha0, norm_zero]
-      positivity
-    · rw [ha1, pow_succ', mul_assoc, inv_mul_cancel_left₀ hr.ne']
-      exact hC ℓ
+  have ha : Summable fun ℓ => ‖a ℓ‖ := by
+    refine (summable_nat_add_iff 1).1 ?_
+    simpa only [ha1, norm_mul] using hB.mul_left _
   have h := isInceSolution_tsum_even_iff (ξ := ξ) (η := η) (p := p) (ε := -1) (by simp [ha0]) ha
   rw [← Nat.and_forall_add_one] at h
   have hκ : (-I / 2 : ℂ) ≠ 0 := by simp
