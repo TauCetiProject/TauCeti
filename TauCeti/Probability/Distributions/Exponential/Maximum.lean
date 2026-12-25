@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Exponential.Basic
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.StopLoss
 
 /-!
 # Upper bounds for maxima of exponential variables
@@ -31,8 +31,8 @@ namespace TauCeti.Probability
 variable {Ω ι : Type*} [MeasurableSpace Ω]
   {P : Measure Ω} {X : ι → Ω → ℝ} {r : ℝ} {s : Finset ι}
 
-/-- Clipping exponential variables at any nonnegative threshold bounds their expected maximum.
-Only the marginal laws are prescribed; the variables may be dependent. -/
+/-- For any threshold `t ≥ 0`, the expected maximum of rate-`r` exponential variables indexed by
+`s` is at most `t + #s * (exp (-(r * t)) / r)`. Only the marginal laws are prescribed. -/
 theorem integral_sup'_le_of_hasLaw_expMeasure (hr : 0 < r) (hs : s.Nonempty)
     (hX : ∀ i ∈ s, HasLaw (X i) (expMeasure r) P) {t : ℝ} (ht : 0 ≤ t) :
     ∫ ω, s.sup' hs (fun i ↦ X i ω) ∂P ≤
@@ -42,23 +42,12 @@ theorem integral_sup'_le_of_hasLaw_expMeasure (hr : 0 < r) (hs : s.Nonempty)
   have := (hX i hi).isProbabilityMeasure
   have hI (i : ι) (hi : i ∈ s) : Integrable (X i) P := by
     simpa using (hX i hi).integrable_pow_expMeasure 1
-  have hclip (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ max (X i ω - t) 0) P :=
-    ((hI i hi).sub (integrable_const t)).sup (integrable_const 0)
-  have hmean (i : ι) (hi : i ∈ s) : ∫ ω, max (X i ω - t) 0 ∂P = exp (-(r * t)) / r := by
-    rw [← Function.comp_def (f := fun x : ℝ ↦ max (x - t) 0),
-      (hX i hi).integral_comp (by fun_prop), integral_max_sub_zero_expMeasure hr ht]
   calc
-    _ ≤ ∫ ω, t + ∑ i ∈ s, max (X i ω - t) 0 ∂P := by
-      refine integral_mono (integrable_finset_sup' _ hI)
-        ((integrable_const t).add (integrable_finsetSum s hclip)) fun ω ↦ ?_
-      refine Finset.sup'_le _ _ fun i hi ↦ ?_
-      have hsum := Finset.single_le_sum (f := fun j ↦ max (X j ω - t) 0)
-        (fun j _ ↦ le_max_right _ _) hi
-      linarith [le_max_left (X i ω - t) 0]
+    _ ≤ t + ∑ i ∈ s, ∫ ω, max (X i ω - t) 0 ∂P :=
+      TauCeti.integral_sup'_le_add_sum_integral_max_sub_zero ⟨i, hi⟩ hI t
     _ = _ := by
-      rw [integral_add (integrable_const t) (integrable_finsetSum s hclip),
-        integral_const, probReal_univ, smul_eq_mul, one_mul, integral_finsetSum _ hclip]
-      rw [Finset.sum_congr rfl hmean, Finset.sum_const, nsmul_eq_mul]
+      rw [Finset.sum_congr rfl (fun i hi ↦ (hX i hi).integral_max_sub_zero_expMeasure hr ht),
+        Finset.sum_const, nsmul_eq_mul]
 
 /-- The expected maximum of `N ≥ 1` exponential variables with rate `r > 0` is at most
 `(log N + 1) / r`, without any independence assumption. -/

@@ -20,7 +20,7 @@ modulus is at most `log N + 1`. Equivalently, the `L²` norm of the largest modu
 They control the single Gaussian maximum in comparisons with maxima of Gaussian products.
 
 The squared moduli have rate-one exponential laws, so the estimate is the exponential maximum
-bound. It is sharper than the bound `√(2 log(2N))` used for comparison with real Gaussians.
+bound.
 
 ## References
 
@@ -64,7 +64,8 @@ theorem eLpNorm_sup'_norm_two_le_sqrt_log_card_add_one_properComplexGaussianScal
     exact Finset.sup'_apply hs (fun i ω ↦ ‖g i ω‖) ω
   have hsq (ω : Ω) : M ω ^ 2 = s.sup' hs (fun i ↦ ‖g i ω‖ ^ 2) := by
     have : Nonempty (s : Set ι) := hs.to_set.to_subtype
-    simpa only [M, Finset.sup'_eq_csSup_image, Set.image_eq_range, iSup] using
+    -- Express each finite supremum as a supremum over its finite index subtype.
+    simpa only [M, Finset.sup'_eq_csSup_image, Set.image_eq_range, sSup_range] using
       (Real.iSup_pow (fun i : (s : Set ι) ↦ norm_nonneg (g i ω)) 2)
   rw [hM.eLpNorm_two_eq_ofReal_sqrt_integral]
   simp only [Real.norm_eq_abs, sq_abs, hsq]
