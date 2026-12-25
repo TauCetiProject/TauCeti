@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.Ideal.Cotangent
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
+import Mathlib.RingTheory.LocalProperties.Basic
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -26,6 +28,8 @@ free resolution of the residue field (Stacks, Lemma 10.110.3).
 
 * `Ideal.linearIndependent_toCotangent_iff`: linear independence in `I/I²` in terms of
   relations modulo `I²`.
+* `Ideal.linearIndependent_toCotangent_of_localization_maximal`: linear independence in `I/I²`
+  follows from linear independence after localization at every maximal ideal containing `I`.
 * `Ideal.linearIndependent_toCotangent_quotient_span_singleton`: if `x₀, …, x_d` are linearly
   independent in `I/I²`, then the images of `x₁, …, x_d` in `R/(x₀)` are linearly independent in
   the conormal module of the image of `I`.
@@ -65,6 +69,28 @@ theorem linearIndependent_toCotangent_iff (x : ι → I) :
     simp_rw [← hr] at hg ⊢
     rw [key, toCotangent_eq_zero, hcoe] at hg
     exact Ideal.Quotient.eq_zero_iff_mem.mpr (h r hg i)
+
+omit [Fintype ι] in
+/-- **Linear independence in `I/I²` is local.** Let `xᵢ ∈ I` be a family of elements. If for every
+maximal ideal `m` containing `I` the images of the `xᵢ` in `I Rₘ / (I Rₘ)²` are linearly independent
+over `Rₘ / I Rₘ`, then the images of the `xᵢ` in `I/I²` are linearly independent over `R/I`. -/
+theorem linearIndependent_toCotangent_of_localization_maximal {x : ι → I}
+    (h : ∀ (m : Ideal R) [m.IsMaximal], I ≤ m →
+      LinearIndependent
+        (Localization.AtPrime m ⧸ I.map (algebraMap R (Localization.AtPrime m))) fun i ↦
+          (I.map (algebraMap R (Localization.AtPrime m))).toCotangent
+            ⟨algebraMap R _ (x i), mem_map_of_mem _ (x i).property⟩) :
+    LinearIndependent (R ⧸ I) fun i ↦ I.toCotangent (x i) := by
+  refine linearIndependent_iff_linearIndepOn_finset.mpr fun s ↦
+    (I.linearIndependent_toCotangent_iff fun i : (s : Set ι) ↦ x i).mpr fun r hr i ↦
+      mem_of_localization_maximal fun m _ ↦ ?_
+  by_cases hle : I ≤ m
+  · refine (linearIndependent_toCotangent_iff _ _).mp ((h m hle).comp _ Subtype.val_injective)
+      (fun i : (s : Set ι) ↦ algebraMap R _ (r i)) ?_ i
+    rw [← Ideal.map_pow]
+    simpa only [map_sum, map_mul] using mem_map_of_mem (algebraMap R (Localization.AtPrime m)) hr
+  · rw [IsLocalization.AtPrime.map_eq_top_of_not_le _ hle]
+    exact Submodule.mem_top
 
 /-- Let `x₀, …, x_d ∈ I` have linearly independent images in `I/I²`, and let `J` be the image of `I`
 in `R/(x₀)`. Then the images `y₁, …, y_d` of `x₁, …, x_d` are linearly independent in `J/J²`. -/
