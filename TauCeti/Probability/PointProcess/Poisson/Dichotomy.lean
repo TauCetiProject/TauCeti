@@ -5,6 +5,7 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.ExpNegBounds
 import TauCeti.MeasureTheory.Integral.Bind
@@ -31,6 +32,9 @@ decreases to `0`, dominated convergence identifies the probability that `∫ ‖
   `g : X → ℝ≥0∞` with `∫ min (g, 1) dΛ = ∞`, almost surely `∫ g dN = ∞`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integrable_dichotomy`: the integrability
   dichotomy for an almost everywhere strongly measurable `f`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_forall_integrableOn_snd_Ioc_prod`: for a Poisson
+  random measure of intensity `ds ⊗ ν` on `ℝ≥0 × ℝ`, the marks in a set `B` with `ν B < ∞` are
+  almost surely integrable on every bounded time window `(0, t] × B`.
 
 ## References
 
@@ -176,5 +180,31 @@ theorem IsPoissonRandomMeasure.integrable_dichotomy (h : IsPoissonRandomMeasure 
   · filter_upwards [hint, h.ae_lintegral_eq_top hinf] with ω hω htop
     rw [hω, htop]
     exact lt_irrefl _
+
+/-- Almost surely, the marks of a Poisson random measure of intensity `ds ⊗ ν` are integrable on
+every window `(0, t] × B`, for a measurable set `B` with `ν B < ∞`. -/
+theorem IsPoissonRandomMeasure.ae_forall_integrableOn_snd_Ioc_prod {N : Ω → Measure (ℝ≥0 × ℝ)}
+    {ν : Measure ℝ} [SFinite ν] (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) {B : Set ℝ}
+    (hB : MeasurableSet B) (hν : ν B < ∞) :
+    ∀ᵐ ω ∂P, ∀ t : ℝ≥0, IntegrableOn (fun p : ℝ≥0 × ℝ ↦ p.2) (Set.Ioc 0 t ×ˢ B) (N ω) := by
+  have hT (T : ℕ) : ∀ᵐ ω ∂P,
+      IntegrableOn (fun p : ℝ≥0 × ℝ ↦ p.2) (Set.Ioc 0 (T : ℝ≥0) ×ˢ B) (N ω) := by
+    have hs : MeasurableSet (Set.Ioc 0 (T : ℝ≥0) ×ˢ B) := measurableSet_Ioc.prod hB
+    -- The truncated integrand `min (|r| 1_{(0,T] × B}, 1)` is at most `1_{(0,T] × B}`.
+    have hfin : ∫⁻ p, min ‖(Set.Ioc 0 (T : ℝ≥0) ×ˢ B).indicator (fun p : ℝ≥0 × ℝ ↦ p.2) p‖ₑ 1
+        ∂(nnvolume.prod ν) < ∞ := by
+      calc _ ≤ ∫⁻ p, (Set.Ioc 0 (T : ℝ≥0) ×ˢ B).indicator 1 p ∂(nnvolume.prod ν) :=
+            lintegral_mono fun p ↦ by
+              by_cases hp : p ∈ Set.Ioc 0 (T : ℝ≥0) ×ˢ B <;> simp [hp]
+        _ = (T : ℝ≥0∞) * ν B := by
+            rw [lintegral_indicator_one hs, Measure.nnvolume_prod_Ioc, tsub_zero,
+              ENNReal.coe_natCast]
+        _ < ∞ := ENNReal.mul_lt_top (ENNReal.natCast_lt_top T) hν
+    filter_upwards [(hN.integrable_dichotomy
+      (measurable_snd.indicator hs).aestronglyMeasurable).1 hfin] with ω hω
+    exact (integrable_indicator_iff hs).1 hω
+  filter_upwards [ae_all_iff.2 hT] with ω hω t
+  obtain ⟨T, hT⟩ := exists_nat_ge t
+  exact (hω T).mono_set (Set.prod_mono (Set.Ioc_subset_Ioc_right hT) subset_rfl)
 
 end TauCeti.Probability
