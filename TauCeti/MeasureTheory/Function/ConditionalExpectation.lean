@@ -24,6 +24,8 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 - `condExp_ae_eq_integral_of_forall_zero_or_one`: conditioning on a `μ`-trivial σ-algebra — one
   all of whose sets have measure `0` or `1` — is integrating: `μ[f | m']` is a.e. the constant
   `∫ f ∂μ`.
+- `exists_ae_eq_const_of_forall_zero_or_one`: its companion for functions into a countably
+  separated space — a function measurable for a `μ`-trivial σ-algebra is a.e. constant.
 - `ae_eq_condExp_of_forall_setIntegral_fiber_eq`: conditional-expectation uniqueness can be
   checked on the fibers of a countable-valued observation.
 - `condExp_ae_eq_of_le_of_le`: if conditioning on a σ-algebra agrees a.e. with conditioning on a
@@ -199,6 +201,22 @@ theorem condExp_ae_eq_integral_of_forall_zero_or_one {Ω : Type*} {m0 : Measurab
     rw [Measure.restrict_eq_self_of_ae_mem
       (mem_ae_iff.2 ((prob_compl_eq_zero_iff (hm' s hs)).2 h1))]
     simp
+
+/-- A function measurable for a `μ`-trivial σ-algebra — one all of whose sets have measure `0` or
+`1` — into a nonempty countably separated measurable space agrees `μ`-almost everywhere with a
+constant. -/
+theorem exists_ae_eq_const_of_forall_zero_or_one {Ω : Type*} {m0 : MeasurableSpace Ω}
+    {μ : Measure Ω} {m' : MeasurableSpace Ω} (hm' : m' ≤ m0)
+    (htriv : ∀ s, MeasurableSet[m'] s → μ s = 0 ∨ μ s = 1) {β : Type*} [Nonempty β]
+    [MeasurableSpace β] [MeasurableSpace.CountablySeparated β] {f : Ω → β}
+    (hf : Measurable[m'] f) : ∃ c, f =ᵐ[μ] fun _ => c := by
+  have : IsZeroOrProbabilityMeasure μ := ⟨htriv Set.univ MeasurableSet.univ⟩
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · exact ⟨Classical.arbitrary β, by simp [Filter.EventuallyEq, ae_zero]⟩
+  refine Filter.exists_eventuallyEq_const_of_forall_separating MeasurableSet fun U hU => ?_
+  rcases htriv _ (hf hU) with h | h
+  · exact .inr (measure_eq_zero_iff_ae_notMem.1 h)
+  · exact .inl (ae_iff.2 ((prob_compl_eq_zero_iff (hm' _ (hf hU))).2 h))
 
 /-- To identify a conditional expectation given a countable-valued observation, it suffices to
 compare integrals on its fibers. The candidate must be integrable and measurable with respect to

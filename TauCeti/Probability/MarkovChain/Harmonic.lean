@@ -9,7 +9,7 @@ public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import Mathlib.Probability.Kernel.Irreducible
 public import Mathlib.Probability.Martingale.Convergence
 public import TauCeti.Probability.Process.Tail.ShiftInvariant
-import Mathlib.Order.Filter.CountableSeparatingOn
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 
 /-!
 # Bounded harmonic functions and shift-invariant functions of a Markov chain
@@ -45,7 +45,9 @@ of the shift.
   (`ProbabilityTheory.Kernel.integral_markovChainLaw_eq_of_ae_eq`). The key step is that a
   nonnegative measurable harmonic function, integrable for every `n`-step law and vanishing at one
   state, vanishes `φ`-almost everywhere
-  (`ProbabilityTheory.Kernel.IsHarmonic.ae_eq_zero_of_nonneg_of_eq_zero`).
+  (`ProbabilityTheory.Kernel.IsHarmonic.ae_eq_zero_of_nonneg_of_eq_zero`), applied to the
+  probability `x ↦ ℙₓ(A)` of an invariant event `A`, which is harmonic
+  (`ProbabilityTheory.Kernel.isHarmonic_measureReal_of_measurableSet_invariants`).
 * Consequently, for a kernel irreducible with respect to the counting measure, the invariant
   σ-algebra is trivial for `ℙₒ` exactly when `κ` has the Liouville property
   (`ProbabilityTheory.Kernel.hasLiouvilleProperty_iff_invariants_trivial`). The Liouville property
@@ -109,20 +111,20 @@ theorem isHarmonic_id [MeasurableSingletonClass α] (u : α → ℝ) :
 /-- The sum of two harmonic functions, each integrable for every `κ x`, is harmonic. -/
 theorem IsHarmonic.add {v : α → ℝ} (hu : κ.IsHarmonic u) (hv : κ.IsHarmonic v)
     (hui : ∀ x, Integrable u (κ x)) (hvi : ∀ x, Integrable v (κ x)) : κ.IsHarmonic (u + v) :=
-  fun x => by rw [Pi.add_apply, hu x, hv x, ← integral_add (hui x) (hvi x)]; rfl
+  fun x => by rw [integral_add' (hui x) (hvi x), Pi.add_apply, ← hu x, ← hv x]
 
 /-- The difference of two harmonic functions, each integrable for every `κ x`, is harmonic. -/
 theorem IsHarmonic.sub {v : α → ℝ} (hu : κ.IsHarmonic u) (hv : κ.IsHarmonic v)
     (hui : ∀ x, Integrable u (κ x)) (hvi : ∀ x, Integrable v (κ x)) : κ.IsHarmonic (u - v) :=
-  fun x => by rw [Pi.sub_apply, hu x, hv x, ← integral_sub (hui x) (hvi x)]; rfl
+  fun x => by rw [integral_sub' (hui x) (hvi x), Pi.sub_apply, ← hu x, ← hv x]
 
 /-- The negation of a harmonic function is harmonic. -/
 theorem IsHarmonic.neg (hu : κ.IsHarmonic u) : κ.IsHarmonic (-u) :=
-  fun x => by rw [Pi.neg_apply, hu x, ← integral_neg]; rfl
+  fun x => by rw [integral_neg', Pi.neg_apply, ← hu x]
 
 /-- A scalar multiple of a harmonic function is harmonic. -/
 theorem IsHarmonic.const_smul (hu : κ.IsHarmonic u) (c : ℝ) : κ.IsHarmonic (c • u) :=
-  fun x => by rw [Pi.smul_apply, hu x, ← integral_smul]; rfl
+  fun x => by simp only [Pi.smul_apply, integral_smul, ← hu x]
 
 /-- A measurable harmonic function, integrable for every `n`-step law, is its own average `n` steps
 ahead. -/
@@ -177,6 +179,23 @@ theorem isHarmonic_integral_of_measurable_invariants {f : (ℕ → α) → ℝ}
   simp only [Function.iterate_one, pow_one] at h
   rw [← h]
   exact integral_congr_ae (ae_of_all _ fun ω => (congrFun hfs ω).symm)
+
+/-- For an event `A` of path space, the probability `x ↦ ℙₓ(A)` that the chain started at `x`
+lies in `A` is measurable. -/
+theorem measurable_measureReal_markovChainLaw_dirac {A : Set (ℕ → α)} (hA : MeasurableSet A) :
+    Measurable fun x => (markovChainLaw (Measure.dirac x) κ).real A :=
+  (Measure.measurable_coe hA |>.comp κ.measurable_markovChainLaw_dirac).ennreal_toReal
+
+/-- **Invariant events give harmonic functions.** For an event `A` of path space, measurable for
+the shift-invariant σ-algebra, the probability `x ↦ ℙₓ(A)` that the chain started at `x` lies in
+`A` is harmonic. -/
+theorem isHarmonic_measureReal_of_measurableSet_invariants {A : Set (ℕ → α)}
+    (hA : MeasurableSet[MeasurableSpace.invariants (shift α)] A) :
+    κ.IsHarmonic fun x => (markovChainLaw (Measure.dirac x) κ).real A := by
+  have hAm : MeasurableSet A := MeasurableSpace.invariants_le _ _ hA
+  simpa only [integral_indicator_one hAm] using
+    isHarmonic_integral_of_measurable_invariants (κ := κ) (f := A.indicator 1)
+      (measurable_const.indicator hA) fun x => (integrable_const 1).indicator hAm
 
 /-- **Lévy's upward theorem for invariant functions.** For a function `f` on path space that is
 measurable for the shift-invariant σ-algebra and integrable for the chain started at `x`, the
@@ -274,24 +293,16 @@ theorem ae_markovChainLaw_eq_zero_of_eq_zero {φ : Measure α} [IsIrreducible φ
     (hAo : markovChainLaw (Measure.dirac o) κ A = 0) :
     ∀ᵐ x ∂φ, markovChainLaw (Measure.dirac x) κ A = 0 := by
   have hAm : MeasurableSet A := MeasurableSpace.invariants_le _ _ hA
-  -- `x ↦ ℙₓ(A)` is a bounded nonnegative harmonic function vanishing at `o`.
-  set f : (ℕ → α) → ℝ := A.indicator 1
-  have hf : Measurable[MeasurableSpace.invariants (shift α)] f :=
-    Measurable.indicator measurable_const hA
-  have hfm : Measurable f := hf.mono (MeasurableSpace.invariants_le _) le_rfl
-  set v : α → ℝ := fun x => ∫ ω, f ω ∂markovChainLaw (Measure.dirac x) κ
-  have hv : ∀ x, v x = (markovChainLaw (Measure.dirac x) κ).real A := fun x =>
-    integral_indicator_one hAm
-  have hvm : Measurable v := (hfm.stronglyMeasurable.integral_markovChainLaw_dirac κ).measurable
-  have hvh : κ.IsHarmonic v :=
-    isHarmonic_integral_of_measurable_invariants hf fun x => (integrable_const 1).indicator hAm
-  have hvb : ∀ y, v y ∈ Set.Icc 0 1 := fun y =>
-    (hv y).symm ▸ ⟨measureReal_nonneg, measureReal_le_one⟩
-  have hv0 : v o = 0 := by rw [hv, measureReal_def, hAo, ENNReal.toReal_zero]
+  -- `x ↦ ℙₓ(A)` is a bounded nonnegative measurable harmonic function vanishing at `o`.
+  have hvm := measurable_measureReal_markovChainLaw_dirac (κ := κ) hAm
+  have hvh := isHarmonic_measureReal_of_measurableSet_invariants (κ := κ) hA
+  have hv0 : (markovChainLaw (Measure.dirac o) κ).real A = 0 := by
+    rw [measureReal_def, hAo, ENNReal.toReal_zero]
   filter_upwards [hvh.ae_eq_zero_of_nonneg_of_eq_zero hvm
-    (fun n x => .of_mem_Icc 0 1 hvm.aemeasurable (ae_of_all _ hvb)) (fun y => (hvb y).1) hv0]
-    with x hx
-  exact (measureReal_eq_zero_iff (by finiteness)).1 ((hv x).symm.trans hx)
+    (fun n x => .of_mem_Icc 0 1 hvm.aemeasurable
+      (ae_of_all _ fun y => ⟨measureReal_nonneg, measureReal_le_one⟩))
+    (fun y => measureReal_nonneg) hv0] with x hx
+  exact (measureReal_eq_zero_iff (by finiteness)).1 hx
 
 /-- **Invariant functions agreeing from one start agree from almost every start.** If `κ` is
 irreducible with respect to `φ` and two functions on path space, measurable for the shift-invariant
@@ -302,8 +313,12 @@ theorem ae_ae_eq_markovChainLaw_of_ae_eq {φ : Measure α} [IsIrreducible φ κ]
     (hf : Measurable[MeasurableSpace.invariants (shift α)] f)
     (hg : Measurable[MeasurableSpace.invariants (shift α)] g) {o : α}
     (hfg : f =ᵐ[markovChainLaw (Measure.dirac o) κ] g) :
-    ∀ᵐ x ∂φ, f =ᵐ[markovChainLaw (Measure.dirac x) κ] g :=
-  ae_markovChainLaw_eq_zero_of_eq_zero (measurableSet_eq_fun hf hg).compl hfg
+    ∀ᵐ x ∂φ, f =ᵐ[markovChainLaw (Measure.dirac x) κ] g := by
+  -- `f =ᵐ g` says that the invariant event `{f ≠ g}` is null.
+  rw [EventuallyEq, ae_iff] at hfg
+  filter_upwards [ae_markovChainLaw_eq_zero_of_eq_zero (measurableSet_eq_fun hf hg).compl hfg]
+    with x hx
+  rwa [EventuallyEq, ae_iff]
 
 /-- **Invariant functions agreeing from one start agree in mean from every start.** If `κ` is
 irreducible with respect to the counting measure, two real invariant functions on path space
@@ -326,21 +341,15 @@ theorem invariants_trivial_of_hasLiouvilleProperty (hκ : κ.HasLiouvillePropert
   set f : (ℕ → α) → ℝ := A.indicator 1
   have hf : Measurable[MeasurableSpace.invariants (shift α)] f :=
     Measurable.indicator measurable_const hA
-  have hfC : ∀ ω, |f ω| ≤ 1 := fun ω => by
-    by_cases hω : ω ∈ A <;> simp [f, hω]
   have hAm : MeasurableSet A := MeasurableSpace.invariants_le _ _ hA
-  have hfm : Measurable f := hf.mono (MeasurableSpace.invariants_le _) le_rfl
-  -- The harmonic function `x ↦ ℙₓ(A)` is constant, equal to `c = ℙₒ(A)`.
+  -- The bounded measurable harmonic function `x ↦ ℙₓ(A)` is constant, equal to `c = ℙₒ(A)`.
   set c := P.real A
   have hconst : ∀ x, ∫ ω, f ω ∂markovChainLaw (Measure.dirac x) κ = c := fun x => by
-    have hv := isHarmonic_integral_of_measurable_invariants (κ := κ) hf fun x =>
-      (integrable_const 1).indicator hAm
-    have hvm : Measurable fun x => ∫ ω, f ω ∂markovChainLaw (Measure.dirac x) κ :=
-      (hfm.stronglyMeasurable.integral_markovChainLaw_dirac κ).measurable
-    have hvC : ∀ x, |∫ ω, f ω ∂markovChainLaw (Measure.dirac x) κ| ≤ 1 := fun x => by
-      simpa using norm_integral_le_of_norm_le_const (μ := markovChainLaw (Measure.dirac x) κ)
-        (ae_of_all _ fun ω => (Real.norm_eq_abs _).trans_le (hfC ω))
-    rw [hκ _ hvm ⟨1, hvC⟩ hv x o, integral_indicator_one hAm]
+    rw [integral_indicator_one hAm]
+    refine hκ _ (measurable_measureReal_markovChainLaw_dirac hAm) ⟨1, fun y => ?_⟩
+      (isHarmonic_measureReal_of_measurableSet_invariants hA) x o
+    rw [abs_of_nonneg measureReal_nonneg]
+    exact measureReal_le_one
   -- By Lévy's upward theorem `f = c` almost surely, and `f` takes only the values `0` and `1`.
   have hfc : f =ᵐ[P] fun _ => c := by
     filter_upwards [ae_tendsto_integral_markovChainLaw_of_measurable_invariants hf
@@ -370,13 +379,9 @@ theorem hasLiouvilleProperty_of_invariants_trivial [IsIrreducible Measure.count 
   have hF : Measurable[MeasurableSpace.invariants (shift α)] F :=
     measurable_invariants_shift_limsup hum
   -- The invariant function `F` is almost surely constant for the chain started at `o`.
-  obtain ⟨c, hc⟩ : ∃ c, F =ᵐ[P] fun _ => c := by
-    refine exists_eventuallyEq_const_of_forall_separating MeasurableSet fun U hU => ?_
-    rcases htriv _ (hF hU) with h | h
-    · exact Or.inr (measure_eq_zero_iff_ae_notMem.1 h)
-    · refine Or.inl ?_
-      rw [Filter.Eventually, mem_ae_iff]
-      exact (prob_compl_eq_zero_iff (MeasurableSpace.invariants_le _ _ (hF hU))).2 h
+  obtain ⟨c, hc⟩ : ∃ c, F =ᵐ[P] fun _ => c :=
+    TauCeti.MeasureTheory.exists_ae_eq_const_of_forall_zero_or_one
+      (MeasurableSpace.invariants_le _) htriv hF
   -- Hence `u = 𝔼 F` is constant.
   have hval : ∀ z, u z = c := fun z => by
     rw [← hu.integral_limsup hum ⟨C, hC⟩ z,
