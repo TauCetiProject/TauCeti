@@ -29,7 +29,7 @@ open scoped nonZeroDivisors
 
 namespace FractionalIdeal
 
-variable {R B K L : Type*} [CommRing R] [IsDedekindDomain R]
+variable {R B K L : Type*} [CommRing R]
   [CommRing B] [IsDedekindDomain B] [Algebra R B] [Algebra.IsIntegral R B]
   [Field K] [Algebra R K] [IsFractionRing R K]
   [Field L] [Algebra B L] [IsFractionRing B L]
@@ -37,11 +37,25 @@ variable {R B K L : Type*} [CommRing R] [IsDedekindDomain R]
 
 open Classical in
 /-- The multiplicity of a prime in the extension of a prime ideal is its ramification
-index, and is zero when the prime downstairs is not the prime below it. -/
-theorem count_extended_prime (v : HeightOneSpectrum R) (w : HeightOneSpectrum B) :
+index, and is zero when the prime downstairs is not the prime below it. The domain `R` downstairs
+need not be Dedekind. -/
+theorem count_extended_prime [IsDomain R] (v : HeightOneSpectrum R) (w : HeightOneSpectrum B) :
     count L w (extended L hf (v.asIdeal : FractionalIdeal R⁰ K)) =
       if v = w.under R then (w.asIdeal.ramificationIdx R : ℤ) else 0 := by
   classical
+  have hinj : Function.Injective (algebraMap R B) :=
+    (injective_iff_map_eq_zero _).2 fun x hx ↦ by
+      by_contra hx0
+      exact nonZeroDivisors.ne_zero (hf (mem_nonZeroDivisors_of_ne_zero hx0)) hx
+  -- `v` is maximal: it lies under a nonzero prime of `B`, and `B` has dimension one.
+  have hvmax : v.asIdeal.IsMaximal := by
+    obtain ⟨Q, hQ, hQv⟩ := Ideal.exists_ideal_over_prime_of_isIntegral_of_isDomain (S := B)
+      v.asIdeal (by simp [(RingHom.injective_iff_ker_eq_bot _).1 hinj])
+    have hQ0 : Q ≠ ⊥ := fun h ↦ v.ne_bot <| by
+      rw [← hQv, h]
+      exact Ideal.comap_bot_of_injective _ hinj
+    have : Q.IsMaximal := hQ.isMaximal hQ0
+    exact hQv ▸ Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := R) Q
   have hmap : v.asIdeal.map (algebraMap R B) ≠ ⊥ := by
     obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot v.ne_bot
     exact fun h ↦ nonZeroDivisors.ne_zero (hf (mem_nonZeroDivisors_of_ne_zero hx0))
@@ -59,7 +73,7 @@ theorem count_extended_prime (v : HeightOneSpectrum R) (w : HeightOneSpectrum B)
         simpa only [HeightOneSpectrum.under_asIdeal, Ideal.under_def] using
           (Ideal.map_le_iff_le_comap.mp hv)
       exact h (HeightOneSpectrum.asIdeal_injective
-        (v.isMaximal.eq_of_le (w.under R).isPrime.ne_top hle))
+        (hvmax.eq_of_le (w.under R).isPrime.ne_top hle))
     have hnot : w.asIdeal ∉ UniqueFactorizationMonoid.normalizedFactors
         (v.asIdeal.map (algebraMap R B)) := fun hmem ↦
       hn (Ideal.le_of_dvd (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hmem))
@@ -68,7 +82,7 @@ theorem count_extended_prime (v : HeightOneSpectrum R) (w : HeightOneSpectrum B)
 /-- **Extension multiplies prime multiplicities by the ramification index.** No Galois
 hypothesis is needed, and the formula also holds for the zero fractional ideal. -/
 @[simp]
-theorem count_extended (I : FractionalIdeal R⁰ K) (w : HeightOneSpectrum B) :
+theorem count_extended [IsDedekindDomain R] (I : FractionalIdeal R⁰ K) (w : HeightOneSpectrum B) :
     count L w (extended L hf I) =
       (w.asIdeal.ramificationIdx R : ℤ) * count K (w.under R) I := by
   classical
