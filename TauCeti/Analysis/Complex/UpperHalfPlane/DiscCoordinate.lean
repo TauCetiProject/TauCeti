@@ -242,6 +242,16 @@ theorem coe_discCoordinateHomeomorph_symm_apply (z : ℍ) (w : 𝔻) :
     ((discCoordinateHomeomorph z).symm w : ℂ) = ((z : ℂ) - conj (z : ℂ) * w) / (1 - w) :=
   (rfl)
 
+/-- The explicit inverse-disc-coordinate formula, regarded as a point of the upper half-plane.
+This is the ambient-`ℂ` interface to `UpperHalfPlane.discCoordinateHomeomorph`. -/
+theorem ofComplex_discCoordinateInv (z : ℍ) {w : ℂ} (hw : ‖w‖ < 1) :
+    ofComplex (((z : ℂ) - conj (z : ℂ) * w) / (1 - w)) =
+      (discCoordinateHomeomorph z).symm (Complex.UnitDisc.mk w hw) := by
+  apply UpperHalfPlane.ext
+  simpa only [coe_discCoordinateHomeomorph_symm_apply, Complex.UnitDisc.coe_mk] using
+    congrArg ((↑) : ℍ → ℂ) (ofComplex_apply
+      ((discCoordinateHomeomorph z).symm (Complex.UnitDisc.mk w hw)))
+
 /-- The disc coordinate recovers the point of the unit disc it came from. -/
 @[simp]
 theorem discCoordinate_discCoordinateHomeomorph_symm (z : ℍ) (w : 𝔻) :
