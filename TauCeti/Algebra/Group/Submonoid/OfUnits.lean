@@ -109,7 +109,7 @@ theorem div_mem_ofUnits_of_div_mem_of_div_mem {G₀ : Type*} [GroupWithZero G₀
 
 /-- If `-1 ∈ S`, then `S` contains a nonzero `x` as soon as it contains both `1 - x` and `1 - x⁻¹`,
 since `1 - x⁻¹ = -(1 - x) * x⁻¹`. -/
-theorem mem_ofUnits_of_one_sub_mem {K : Type*} [DivisionRing K] {S : Subgroup Kˣ}
+theorem mem_ofUnits_of_one_sub_mem_of_one_sub_inv_mem {K : Type*} [DivisionRing K] {S : Subgroup Kˣ}
     (hneg : (-1 : Kˣ) ∈ S) {x : K} (hx : x ≠ 0) (h : 1 - x ∈ S.ofUnits)
     (h' : 1 - x⁻¹ ∈ S.ofUnits) : x ∈ S.ofUnits := by
   rw [← inv_mem_ofUnits_iff, ← mul_mem_ofUnits_cancel_left ((neg_mem_ofUnits_iff hneg).2 h)]

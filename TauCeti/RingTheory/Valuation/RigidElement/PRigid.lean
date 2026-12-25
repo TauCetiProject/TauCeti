@@ -22,13 +22,14 @@ units in `S`, whose value group is not `p`-divisible
 Galois-theoretic data: Kummer theory can make every element outside `K^{×p}` `p`-rigid for
 `S = K^{×p}`.
 
-By `Subgroup.exists_valuationSubring_principalUnitGroup_le`, `K` has a valuation with principal
-units in `S` whose units lie in the non-rigid hull `H_S`, or else in `⟨S, -1, a⟩` for one
-exceptional element `a`. In both cases the units lie in `T_S ⊔ ⟨g⟩` for a single `g`. In the second
-case `g = a` works, since `T_S` contains `S` and `-1`. In the first case this is a comparison of the
-two hulls: `H_S ≤ T_S ⊔ ⟨g⟩` for some `g` (`TauCeti.exists_nonRigidHull_two_le_sup_zpowers`), and so
-the index `(H_S : T_S)` divides `p` (`TauCeti.relIndex_nonRigidHull_dvd`). As `(T_S ⊔ ⟨g⟩ : T_S)`
-divides `p`, some `x` lies outside `T_S ⊔ ⟨g⟩`, and its value is not a `p`-th power.
+By `Subgroup.exists_valuationSubring_principalUnitGroup_le_and_unitGroup_le`, `K` has a valuation
+with principal units in `S` whose units lie in the non-rigid hull `H_S`, or else in `⟨S, -1, a⟩` for
+one exceptional element `a`. In both cases the units lie in `T_S ⊔ ⟨g⟩` for a single `g`. In the
+second case `g = a` works, since `T_S` contains `S` and `-1`. In the first case this is a comparison
+of the two hulls: `H_S ≤ T_S ⊔ ⟨g⟩` for some `g`
+(`TauCeti.exists_nonRigidHull_two_le_sup_zpowers`), and so the index `(H_S : T_S)` divides `p`
+(`TauCeti.relIndex_nonRigidHull_dvd`). As `(T_S ⊔ ⟨g⟩ : T_S)` divides `p`, some `x` lies outside
+`T_S ⊔ ⟨g⟩`, and its value is not a `p`-th power.
 
 For `p = 2` the two hulls are equal. For odd `p`, the subgroup `S` contains `-1 = (-1) ^ p`, and the
 comparison follows Efrat. For `x ∉ T_S`, `p`-rigidity places `1 - x` in a coset `xⁱ S`, with `i`
@@ -335,7 +336,7 @@ theorem exists_valuationSubring_of_index_nonRigidHull [Fact p.Prime]
       ∃ x : K, x ≠ 0 ∧ ∀ y : K, V.valuation x ≠ V.valuation y ^ p := by
   have hp : p.Prime := Fact.out
   have hpow' (x : Kˣ) : x ^ p ∈ S := hpow (MonoidHom.mem_range.2 ⟨x, rfl⟩)
-  obtain ⟨O, hOS, hO⟩ := S.exists_valuationSubring_principalUnitGroup_le
+  obtain ⟨O, hOS, hO⟩ := S.exists_valuationSubring_principalUnitGroup_le_and_unitGroup_le
   obtain ⟨g, hg⟩ : ∃ g : Kˣ, O.unitGroup ≤ nonRigidHull p S ⊔ zpowers g := by
     rcases hO with h | ⟨a, -, -, h⟩
     · obtain ⟨g, hg⟩ := exists_nonRigidHull_two_le_sup_zpowers hpow'

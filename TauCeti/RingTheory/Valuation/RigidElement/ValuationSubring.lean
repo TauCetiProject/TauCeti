@@ -180,8 +180,8 @@ private theorem mem_rigidMinus_of_one_sub_mem (hrig : ∀ x : Kˣ, x ∉ H → I
   rcases eq_or_ne x 0 with rfl | hx0
   · exact zero_mem_rigidMinus
   refine (mem_or_inv_mem_rigidMinus hrig hx0 hx).resolve_right fun h' ↦ hx ?_
-  exact mem_ofUnits_of_one_sub_mem (neg_one_mem_of_forall_isPRigid hrig) hx0 (mem_rigidPlus.1 h).1
-    (ofUnits_mono hSH h'.1)
+  exact mem_ofUnits_of_one_sub_mem_of_one_sub_inv_mem (neg_one_mem_of_forall_isPRigid hrig) hx0
+    (mem_rigidPlus.1 h).1 (ofUnits_mono hSH h'.1)
 
 /-! ### `O⁻(S, H) ∪ O⁺(S, H)` is a valuation subring (Efrat 1999, Proposition 2.1) -/
 
@@ -313,8 +313,8 @@ theorem unitGroup_ofRigid_le : (ofRigid S H hrig hpre).unitGroup ≤ H := by
   have h2 := mem_rigidMinus_of_mem_ofRigid hrig hpre
     ((valuation_le_one_iff _ (u : K)⁻¹).1 (by rw [map_inv₀, hu, inv_one]))
     fun h ↦ huH (inv_mem_ofUnits_iff.1 h)
-  exact huH (mem_ofUnits_of_one_sub_mem (neg_one_mem_of_forall_isPRigid hrig) u.ne_zero
-    (ofUnits_mono hSH h1.1) (ofUnits_mono hSH h2.1))
+  exact huH (mem_ofUnits_of_one_sub_mem_of_one_sub_inv_mem (neg_one_mem_of_forall_isPRigid hrig)
+    u.ne_zero (ofUnits_mono hSH h1.1) (ofUnits_mono hSH h2.1))
 
 /-- The principal units of `O(S, H)` lie in `S`: the valuation is `S`-compatible
 (Efrat 1999, Proposition 2.3). -/
@@ -347,7 +347,8 @@ theorem valuation_lt_one_of_mem_rigidMinus (O : ValuationSubring K) (hSH : S ≤
   · simp
   -- if `v(y) > 1`, then `1 - y⁻¹ ∈ S` as well as `1 - y ∈ S`, which forces `y ∈ H`
   refine lt_of_le_of_ne (not_lt.1 fun h ↦ hy.2 ?_) (O.valuation_ne_one_of_notMem hH hy.2)
-  exact mem_ofUnits_of_one_sub_mem (hH O.neg_one_mem_unitGroup) hy0 (ofUnits_mono hSH hy.1)
+  exact mem_ofUnits_of_one_sub_mem_of_one_sub_inv_mem (hH O.neg_one_mem_unitGroup) hy0
+    (ofUnits_mono hSH hy.1)
     (ofUnits_mono hSH (O.one_sub_mem_ofUnits hS ((O.valuation.one_lt_val_iff hy0).1 h)))
 
 /-- `O(S, H)` is the coarsest valuation subring whose principal units lie in `S` and whose units
