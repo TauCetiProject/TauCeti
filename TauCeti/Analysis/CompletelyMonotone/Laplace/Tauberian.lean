@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.MassFunction
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.OpenHalfLine
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Continuity
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Convolution
@@ -16,29 +17,34 @@ import TauCeti.Analysis.CompletelyMonotone.Power
 /-!
 # Karamata's Tauberian theorem
 
-Let `μ` be a measure on `ℝ≥0` and `U x = μ [0, x]` its mass function. Karamata's theorem says that
-the growth of `U` at `∞` and the growth of the Laplace transform of `μ` at `0` determine each other
-on the scale of regularly varying functions: for `G` regularly varying with index `ρ > -1`,
+Let `μ` be a measure on `ℝ≥0` whose exponential kernel is integrable at every positive parameter,
+`∫ e^{-tp} dμ < ∞` for all `t > 0`, and let `U x = μ [0, x]` be its mass function. Karamata's
+theorem says that the growth of `U` at `∞` and the growth of the Laplace transform of `μ` at `0`
+determine each other on the scale of regularly varying functions: for `G` regularly varying with
+index `ρ > -1`,
 `∫ e^{-p/x} dμ / G x → c` if and only if `U x / G x → c / Γ(1 + ρ)`, as `x → ∞`. The measure may
 have infinite mass, as renewal measures do, and `G` need not be measurable.
 
 The *Abelian* half passes from the mass function to the transform. By integration by parts
 `∫ e^{-p/x} dμ = ∫_0^∞ U(x v) e^{-v} dv`, and `U(x v) / G x` converges to a multiple of `v ^ ρ`
-and is dominated by a power of `v`, uniformly in large `x`. The *Tauberian* half passes from the
-transform to the mass function. The dilated measures `μ (x ·) / G x` have transforms converging to
-`c t ^ (-ρ)`, the transform of the measure with mass function `c x ^ ρ / Γ(1 + ρ)`, and the
-continuity theorem for Laplace transforms gives convergence of the mass functions.
+and is dominated by a power of `v`, uniformly in large `x`. This half does not need the
+integrability hypothesis on `μ`. The *Tauberian* half passes from the transform to the mass
+function. The dilated measures `μ (x ·) / G x` have transforms converging to `c t ^ (-ρ)`, the
+transform of the measure with mass function `c x ^ ρ / Γ(1 + ρ)`, and the continuity theorem for
+Laplace transforms gives convergence of the mass functions.
 
 ## Main results
 
 * `TauCeti.RepresentsLaplaceOnIoi.massFunction_eq_rpow_div_Gamma`: the measure with Laplace
-  transform `t ^ (-ρ)` has mass function `x ^ ρ / Γ(1 + ρ)` on `(0, ∞)`.
-* `TauCeti.IsRegularlyVarying.tendsto_laplaceTransform_inv_div`: the Abelian half.
-* `TauCeti.IsRegularlyVarying.tendsto_massFunction_div`: the Tauberian half.
+  transform `t ^ (-ρ)` has mass function `x ^ ρ / Γ(1 + ρ)` on `[0, ∞)`.
+* `TauCeti.IsRegularlyVarying.tendsto_laplaceTransform_inv_div`: the Abelian half, for an arbitrary
+  measure `μ`.
+* `TauCeti.IsRegularlyVarying.tendsto_massFunction_div`: the Tauberian half, for `μ` with
+  exponential kernel integrable at every positive parameter.
 * `TauCeti.IsRegularlyVarying.tendsto_laplaceTransform_inv_div_iff`: Karamata's theorem for a
-  regularly varying comparison function `G`.
+  regularly varying comparison function `G`, under the same hypothesis on `μ`.
 * `TauCeti.tendsto_laplaceTransform_div_iff`: Karamata's theorem for `s ^ (-ρ) * L (1 / s)` as
-  `s ↓ 0`, where `L` is slowly varying.
+  `s ↓ 0`, where `L` is slowly varying, under the same hypothesis on `μ`.
 * `TauCeti.IsRegularlyVarying.tendsto_laplaceTransform_inv_div_massFunction`: if `U` is regularly
   varying with index `ρ`, then `∫ e^{-p/x} dμ / U x → Γ(1 + ρ)`.
 
@@ -74,18 +80,20 @@ private theorem massFunction_eq_rpow_mul {ν : Measure ℝ≥0} {ρ : ℝ}
   rw [h, ← mul_assoc, ← rpow_add hx, add_neg_cancel, rpow_zero, one_mul]
 
 /-- **The measure with Laplace transform `t ^ (-ρ)`.** Its mass function is
-`x ^ ρ / Γ(1 + ρ)` on `(0, ∞)`. No condition on `ρ` is imposed, since `t ^ (-ρ)` is a Laplace
-transform only for `ρ ≥ 0`. -/
+`x ^ ρ / Γ(1 + ρ)` on `[0, ∞)`; at `x = 0` this is the mass of the origin, `1` if `ρ = 0` and `0`
+otherwise. No condition on `ρ` is imposed, since `t ^ (-ρ)` is a Laplace transform only for
+`ρ ≥ 0`. -/
 theorem RepresentsLaplaceOnIoi.massFunction_eq_rpow_div_Gamma {ν : Measure ℝ≥0} {ρ : ℝ}
-    (hν : RepresentsLaplaceOnIoi ν fun t ↦ t ^ (-ρ)) {x : ℝ} (hx : 0 < x) :
+    (hν : RepresentsLaplaceOnIoi ν fun t ↦ t ^ (-ρ)) {x : ℝ} (hx : 0 ≤ x) :
     massFunction ν x = x ^ ρ / Gamma (1 + ρ) := by
+  have := Measure.isLocallyFiniteMeasure_of_integrable_of_continuous
+    (by fun_prop) (fun p : ℝ≥0 ↦ exp_pos (-(1 * (p : ℝ)))) (hν.integrable one_pos)
   have hρ : 0 ≤ ρ := by
     have h := laplaceTransform_le_of_le (hν.integrable one_pos) one_le_two
     rw [← hν.eq_laplaceTransform one_pos, ← hν.eq_laplaceTransform two_pos, one_rpow] at h
     by_contra! hneg
     exact (one_lt_rpow one_lt_two (neg_pos.mpr hneg)).not_ge h
-  have h := laplaceTransform_inv_eq_integral_massFunction_mul one_pos
-    (hν.integrable (inv_pos.mpr one_pos))
+  have h := laplaceTransform_inv_eq_integral_massFunction_mul ν one_pos
   rw [← hν.eq_laplaceTransform (inv_pos.mpr one_pos), inv_one, one_rpow,
     setIntegral_congr_fun (g := fun v ↦ massFunction ν 1 * (exp (-v) * v ^ (1 + ρ - 1)))
       measurableSet_Ioi fun v hv ↦ by
@@ -93,7 +101,15 @@ theorem RepresentsLaplaceOnIoi.massFunction_eq_rpow_div_Gamma {ν : Measure ℝ�
         rw [one_mul, massFunction_eq_rpow_mul hν hv, add_sub_cancel_left]
         ring,
     integral_const_mul, ← Gamma_eq_integral (by linarith)] at h
-  rw [massFunction_eq_rpow_mul hν hx, div_eq_mul_inv, eq_inv_of_mul_eq_one_left h.symm]
+  have hpos (y : ℝ) (hy : 0 < y) : massFunction ν y = y ^ ρ / Gamma (1 + ρ) := by
+    rw [massFunction_eq_rpow_mul hν hy, div_eq_mul_inv, eq_inv_of_mul_eq_one_left h.symm]
+  rcases hx.eq_or_lt with rfl | hx
+  · -- At the origin, both sides are continuous from the right.
+    have hU := (continuousWithinAt_massFunction ν 0).mono Ioi_subset_Ici_self
+    have hP : ContinuousWithinAt (fun y : ℝ ↦ y ^ ρ / Gamma (1 + ρ)) (Ioi 0) 0 :=
+      ((continuous_rpow_const hρ).div_const _).continuousWithinAt
+    exact tendsto_nhds_unique (hU.tendsto.congr' (eventually_mem_nhdsWithin.mono hpos)) hP
+  · exact hpos x hx
 
 /-- The measure with Laplace transform `t ^ (-ρ)` has no atoms in `(0, ∞)`. -/
 private theorem RepresentsLaplaceOnIoi.measure_setOf_coe_eq_zero {ν : Measure ℝ≥0} {ρ : ℝ}
@@ -105,7 +121,7 @@ private theorem RepresentsLaplaceOnIoi.measure_setOf_coe_eq_zero {ν : Measure �
     (continuousAt_id.rpow_const (.inl hx.ne')).div_const _
   refine (continuousAt_massFunction_iff ν x).mp (hcont.congr ?_)
   filter_upwards [lt_mem_nhds hx] with y hy
-  exact (hν.massFunction_eq_rpow_div_Gamma hy).symm
+  exact (hν.massFunction_eq_rpow_div_Gamma hy.le).symm
 
 /-! ### The two halves of Karamata's theorem -/
 
@@ -119,11 +135,9 @@ private theorem IsRegularlyVarying.limit_massFunction_div_nonneg (hG : IsRegular
 /-- Integrability of the majorant in the Abelian half. -/
 private theorem integrableOn_mul_one_add_rpow_mul_exp_neg (M : ℝ) {σ : ℝ} (hσ : 0 ≤ σ) :
     IntegrableOn (fun v : ℝ ↦ M * (1 + (2 * v) ^ σ) * exp (-v)) (Ioi 0) := by
-  have h₁ : IntegrableOn (fun v : ℝ ↦ exp (-v)) (Ioi 0) := by
-    simpa using GammaIntegral_convergent one_pos
-  have h₂ := GammaIntegral_convergent (s := σ + 1) (by linarith)
-  refine IntegrableOn.congr_fun ((h₁.add (h₂.const_mul (2 ^ σ))).const_mul M) (fun v hv ↦ ?_)
-    measurableSet_Ioi
+  have h := (GammaIntegral_convergent (s := σ + 1) (by linarith)).const_mul (2 ^ σ)
+  refine IntegrableOn.congr_fun (((integrableOn_exp_neg_Ioi 0).add h).const_mul M)
+    (fun v hv ↦ ?_) measurableSet_Ioi
   simp only [Pi.add_apply, add_sub_cancel_right, mul_rpow zero_le_two (mem_Ioi.mp hv).le]
   ring
 
@@ -138,8 +152,8 @@ private theorem IsRegularlyVarying.tendsto_laplaceTransform_inv_div_aux
   have hUG : ∀ᶠ x in atTop, massFunction μ x ≤ (c + 1) * G x := by
     filter_upwards [hG.eventually_pos, h.eventually_le_const (lt_add_one c)] with x hx hxc
     exact (div_le_iff₀ hx).1 hxc
-  have hdom := hG.eventually_comp_mul_le (monotone_massFunction μ) (by linarith) hUG hσ
-    ((le_abs_self ρ).trans_lt (lt_add_one _))
+  have hdom := hG.eventually_comp_mul_le ((monotone_massFunction μ).monotoneOn _) (by linarith) hUG
+    hσ ((le_abs_self ρ).trans_lt (lt_add_one _))
   set B : ℝ → ℝ := fun v ↦ (c + 1) * (1 + (2 * v) ^ (|ρ| + 1)) * exp (-v)
   have hBint : IntegrableOn B (Ioi 0) := integrableOn_mul_one_add_rpow_mul_exp_neg _ hσ
   have hle : ∀ᶠ x in atTop, ∀ v ∈ Ioi (0 : ℝ),
@@ -157,17 +171,8 @@ private theorem IsRegularlyVarying.tendsto_laplaceTransform_inv_div_aux
     (hle.mono fun x hx ↦ (ae_restrict_mem measurableSet_Ioi).mono hx) hBint
     ((ae_restrict_mem measurableSet_Ioi).mono fun v (hv : 0 < v) ↦ ?_)
   · refine hlim.congr' ?_
-    filter_upwards [hle, hG.eventually_pos, eventually_gt_atTop 0] with x hx hGx hx0
-    -- The domination makes the exponential kernel integrable at `x⁻¹`.
-    have hint : IntegrableOn (fun v ↦ massFunction μ (x * v) / G x * exp (-v)) (Ioi 0) :=
-      hBint.mono' (hmeas x) ((ae_restrict_mem measurableSet_Ioi).mono hx)
-    have hker : Integrable (fun p : ℝ≥0 ↦ exp (-(x⁻¹ * (p : ℝ)))) μ := by
-      rw [← integrableOn_massFunction_mul_exp_neg_mul_iff (inv_pos.mpr hx0),
-        ← mul_zero x, ← integrableOn_Ioi_comp_mul_left_iff _ 0 hx0]
-      refine (hint.const_mul (G x)).congr (.of_forall fun v ↦ ?_)
-      simp only [inv_mul_cancel_left₀ hx0.ne']
-      field_simp
-    rw [laplaceTransform_inv_eq_integral_massFunction_mul hx0 hker, ← integral_div]
+    filter_upwards [eventually_gt_atTop 0] with x hx0
+    rw [laplaceTransform_inv_eq_integral_massFunction_mul μ hx0, ← integral_div]
     congr 1 with v
     ring
   · have hv' : Tendsto (fun x ↦ x * v) atTop atTop := tendsto_id.atTop_mul_const hv
@@ -226,7 +231,7 @@ private theorem IsRegularlyVarying.tendsto_massFunction_div_aux (hG : IsRegularl
     (μ := fun k ↦ ENNReal.ofReal (G (y k))⁻¹ • μ.map ((y k)⁻¹ * ·)) (fun k t ht ↦ ?_)
     (fun t ht ↦ ?_) hatom
   · rw [massFunction_smul_measure, ENNReal.coe_toReal,
-      hν.massFunction_eq_rpow_div_Gamma one_pos, one_rpow, mul_one_div] at key
+      hν.massFunction_eq_rpow_div_Gamma zero_le_one, one_rpow, mul_one_div] at key
     refine key.congr' ?_
     filter_upwards [huy, hGy] with k hk hGk
     rw [massFunction_smul_measure, massFunction_map_const_mul _ (inv_ne_zero (hy k).ne'),

@@ -155,9 +155,7 @@ theorem continuousAt_massFunction_iff (μ : Measure ℝ≥0) [IsFiniteMeasureOnC
   have hx : μ {p : ℝ≥0 | (p : ℝ) = x} = F.measure {x} := by
     simp only [F, Measure.measure_cumulativeStieltjes, preimage, mem_singleton_iff,
       Measure.map_apply measurable_coe_nnreal_real (measurableSet_singleton x)]
-  rw [← hF, hx, F.measure_singleton, ENNReal.ofReal_eq_zero, sub_nonpos,
-    F.mono.continuousAt_iff_leftLim_eq_rightLim, (F.right_continuous x).rightLim_eq]
-  exact ⟨fun h ↦ h.ge, (F.mono.leftLim_le le_rfl).antisymm⟩
+  rw [← hF, hx, F.continuousAt_iff_measure_singleton_eq_zero]
 
 /-- An exponential upper bound for cumulative mass in terms of a Laplace transform. At
 `t = x⁻¹` the factor is the constant `exp 1`; see
@@ -293,13 +291,18 @@ theorem laplaceTransform_eq_mul_integral_massFunction {μ : Measure ℝ≥0} {t 
   exact (div_eq_iff ht.ne').mp hswap |>.trans (mul_comm _ _)
 
 /-- **Laplace integration by parts, rescaled.** At the parameter `x⁻¹` the Laplace transform is
-the average of the mass function at the thresholds `x v` against `e^{-v} dv`. -/
-theorem laplaceTransform_inv_eq_integral_massFunction_mul {μ : Measure ℝ≥0} {x : ℝ} (hx : 0 < x)
-    (hμ : Integrable (fun p : ℝ≥0 ↦ Real.exp (-(x⁻¹ * (p : ℝ)))) μ) :
+the average of the mass function at the thresholds `x v` against `e^{-v} dv`. If the exponential
+kernel is not integrable at `x⁻¹`, both sides are zero. -/
+theorem laplaceTransform_inv_eq_integral_massFunction_mul (μ : Measure ℝ≥0)
+    [IsLocallyFiniteMeasure μ] {x : ℝ} (hx : 0 < x) :
     laplaceTransform μ x⁻¹ = ∫ v in Ioi (0 : ℝ), massFunction μ (x * v) * Real.exp (-v) := by
   have h := integral_comp_mul_left_Ioi
     (fun v ↦ massFunction μ v * Real.exp (-(x⁻¹ * v))) 0 hx
   simp only [mul_zero, inv_mul_cancel_left₀ hx.ne', smul_eq_mul] at h
-  rw [laplaceTransform_eq_mul_integral_massFunction (inv_pos.mpr hx) hμ, h]
+  rw [h]
+  by_cases hμ : Integrable (fun p : ℝ≥0 ↦ Real.exp (-(x⁻¹ * (p : ℝ)))) μ
+  · exact laplaceTransform_eq_mul_integral_massFunction (inv_pos.mpr hx) hμ
+  · rw [laplaceTransform_apply, integral_undef hμ, integral_undef
+      (mt (integrableOn_massFunction_mul_exp_neg_mul_iff (inv_pos.mpr hx)).mp hμ), mul_zero]
 
 end TauCeti

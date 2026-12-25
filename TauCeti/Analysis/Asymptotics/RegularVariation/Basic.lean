@@ -38,8 +38,8 @@ and Tauberian theorems.
   `TauCeti.IsRegularlyVarying.unique`: the index is unique.
 * `TauCeti.IsRegularlyVarying.eventually_le_pow_mul`: for `1 ≤ b` and `b ^ ρ < r`, eventually
   `U (x bᵏ) ≤ rᵏ U x` for every `k`; `TauCeti.IsRegularlyVarying.eventually_comp_mul_le` turns this
-  into a power bound for `U (x v)`, uniform in `v ≥ 0`, when `U` is monotone and dominated by a
-  regularly varying function.
+  into a power bound for `U (x v)`, uniform in `v ≥ 0`, when `U` is monotone on `[0, ∞)` and
+  dominated by a regularly varying function.
 * `TauCeti.IsRegularlyVarying.nonneg_of_monotoneOn`: a nondecreasing regularly varying function has
   nonnegative index.
 * `TauCeti.exists_rpow_of_tendsto_div`: if `U` is measurable and eventually positive and the
@@ -198,11 +198,11 @@ theorem IsRegularlyVarying.eventually_le_pow_mul {ρ : ℝ} {U : ℝ → ℝ}
       _ = r ^ (k + 1) * U x := by ring
 
 /-- **Power domination of a monotone function by a regularly varying one.** Let `G` be regularly
-varying with index `ρ`, not necessarily measurable, and let `U` be nondecreasing with `U ≤ M G`
-near `∞`. For every nonnegative `σ > ρ`, eventually `U (x v) ≤ M (1 + (2 v) ^ σ) G x` for all
-`v ≥ 0` at once. -/
+varying with index `ρ`, not necessarily measurable, and let `U` be nondecreasing on `[0, ∞)` with
+`U ≤ M G` near `∞` for some `M ≥ 0`. For every nonnegative `σ > ρ`, eventually
+`U (x v) ≤ M (1 + (2 v) ^ σ) G x` for all `v ≥ 0` at once. -/
 theorem IsRegularlyVarying.eventually_comp_mul_le {ρ σ M : ℝ} {U G : ℝ → ℝ}
-    (hG : IsRegularlyVarying ρ G) (hU : Monotone U) (hM : 0 ≤ M)
+    (hG : IsRegularlyVarying ρ G) (hU : MonotoneOn U (Ici 0)) (hM : 0 ≤ M)
     (hUG : ∀ᶠ x in atTop, U x ≤ M * G x) (hσ : 0 ≤ σ) (hρσ : ρ < σ) :
     ∀ᶠ x in atTop, ∀ v ≥ 0, U (x * v) ≤ M * (1 + (2 * v) ^ σ) * G x := by
   have h2 : (2 : ℝ) ^ ρ < 2 ^ σ := Real.rpow_lt_rpow_of_exponent_lt one_lt_two hρσ
@@ -212,13 +212,15 @@ theorem IsRegularlyVarying.eventually_comp_mul_le {ρ σ M : ℝ} {U G : ℝ →
   have hMG : 0 ≤ M * G x := mul_nonneg hM hGx.le
   have hpow : 0 ≤ (2 * v) ^ σ := by positivity
   rcases le_total v 1 with hv1 | hv1
-  · calc U (x * v) ≤ U x := hU (mul_le_of_le_one_right hx0 hv1)
+  · calc U (x * v) ≤ U x := hU (mul_nonneg hx0 hv) hx0 (mul_le_of_le_one_right hx0 hv1)
       _ ≤ M * G x := hx₀ x hxx₀
       _ ≤ M * (1 + (2 * v) ^ σ) * G x := by linarith [mul_nonneg hMG hpow]
   -- For `v ≥ 1`, compare with the dyadic point `2 ^ j ∈ [v, 2 v]`.
   obtain ⟨n, hn, hn'⟩ := exists_nat_pow_near hv1 one_lt_two
   have hj : (1 : ℝ) ≤ 2 ^ (n + 1) := one_le_pow₀ one_le_two
-  calc U (x * v) ≤ U (x * 2 ^ (n + 1)) := hU (mul_le_mul_of_nonneg_left hn'.le hx0)
+  calc U (x * v) ≤ U (x * 2 ^ (n + 1)) :=
+        hU (mul_nonneg hx0 hv) (mul_nonneg hx0 (zero_le_one.trans hj))
+          (mul_le_mul_of_nonneg_left hn'.le hx0)
     _ ≤ M * G (x * 2 ^ (n + 1)) := hx₀ _ (hxx₀.trans (le_mul_of_one_le_right hx0 hj))
     _ ≤ M * ((2 ^ σ) ^ (n + 1) * G x) := mul_le_mul_of_nonneg_left (hx.2 _) hM
     _ = M * G x * (2 ^ (n + 1)) ^ σ := by rw [Real.rpow_pow_comm zero_le_two]; ring

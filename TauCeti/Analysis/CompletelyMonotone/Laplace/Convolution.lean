@@ -73,8 +73,8 @@ theorem laplaceTransform_map_const_mul (μ : Measure ℝ≥0) (c : ℝ≥0) (t :
   rw [laplaceTransform_apply, laplaceTransform_apply, integral_map (by fun_prop) (by fun_prop)]
   simp only [NNReal.coe_mul, mul_assoc, mul_left_comm (t : ℝ)]
 
-/-- Dilating a measure by `c` rescales by `c` the parameters at which its exponential kernel is
-integrable. -/
+/-- The exponential kernel is integrable at `t` against the dilation of `μ` by `c` if and only if
+it is integrable at `c t` against `μ`. -/
 theorem integrable_exp_neg_mul_map_const_mul_iff {μ : Measure ℝ≥0} {c : ℝ≥0} {t : ℝ} :
     Integrable (fun p : ℝ≥0 => Real.exp (-(t * (p : ℝ)))) (μ.map (c * ·)) ↔
       Integrable (fun p : ℝ≥0 => Real.exp (-((c * t) * (p : ℝ)))) μ := by
