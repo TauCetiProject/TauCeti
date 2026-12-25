@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsPerfectClosure
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
+import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 
 /-!
 # Spectra of `p`-radical ring maps and maps into perfect rings
@@ -23,15 +25,27 @@ every ring map from `K` to a perfect ring extends uniquely along `i`. Unlike Mat
 zero ring, which is perfect but has no exponential characteristic. This is the form needed for the
 ring of global sections of a perfect scheme, which is the zero ring for the empty scheme.
 
+It also records how `p`-radical maps behave under the basic operations on ring maps: bijective ring
+maps are `p`-radical; if `f ∘ i` is `p`-radical and every element of the target of `i` has a
+`p ^ n`-th power in its image, then `f` is `p`-radical; and `p`-radical maps are stable under every
+base change in which `p` vanishes.
+
 The converse, that integral radicial maps bijective on spectra are `p`-radical, is in
 `TauCeti.RingTheory.Perfect.IsPRadical.Spectrum`.
 
 ## Main results
 
+* `IsPRadical.of_bijective`: a bijective ring map is `p`-radical.
+* `IsPRadical.of_comp`: if `f ∘ i` is `p`-radical and every element of the target of `i` has a
+  `p ^ n`-th power in the image of `i`, for instance if `i` is surjective, then `f` is `p`-radical.
+* `Algebra.exists_algebraMap_eq_pow_of_adjoin_eq_top`: in an algebra in which `p = 0`, it is
+  enough to find `p ^ n`-th powers in the image of the base ring for a set of generators.
 * `IsPRadical.pow_mem_of_finite`: finitely many elements of the target of a `p`-radical ring map
   have `p ^ n`-th powers in the image for a common exponent `n`.
 * `IsPRadical.isIntegral`: a `p`-radical ring map is integral.
 * `IsPRadical.isHomeomorph_comap`: a `p`-radical ring map induces a homeomorphism of prime spectra.
+* `IsPRadical.of_isPushout`: if `K → L` is `p`-radical and `p = 0` in `S = R ⊗[K] L`, then `R → S`
+  is `p`-radical.
 * `IsPRadical.bijective_comp`: if `p = 0` in `K` and `M` is a perfect ring, then precomposition
   with a `p`-radical map `i : K →+* L` is a bijection `(L →+* M) → (K →+* M)`.
 * `IsPRadical.liftEquiv`: the inverse of this bijection, the extension along `i`, as an
@@ -47,9 +61,50 @@ The converse, that integral radicial maps bijective on spectra are `p`-radical, 
 
 public section
 
+open scoped TensorProduct
+
 namespace IsPRadical
 
 section CommSemiring
+
+/-- A bijective ring map is `p`-radical. -/
+theorem of_bijective {K L : Type*} [CommSemiring K] [CommSemiring L] {p : ℕ} {i : K →+* L}
+    (hi : Function.Bijective i) : IsPRadical i p where
+  pow_mem' x := ⟨0, by simpa using hi.2 x⟩
+  ker_le' x hx := by
+    rw [(hi.1.eq_iff' (map_zero i)).1 hx]
+    exact zero_mem _
+
+/-- If a composite `f ∘ i` is `p`-radical and every element of the target of `i` has a `p ^ n`-th
+power in the image of `i`, then `f` is `p`-radical. The second condition holds with `n = 0` when `i`
+is surjective. -/
+theorem of_comp {K L M : Type*} [CommSemiring K] [CommSemiring L] [CommSemiring M] {p : ℕ}
+    [NeZero p] (i : K →+* L) (f : L →+* M) [IsPRadical (f.comp i) p]
+    (hi : ∀ x : L, ∃ (n : ℕ) (y : K), i y = x ^ p ^ n) : IsPRadical f p where
+  pow_mem' x :=
+    let ⟨n, y, hy⟩ := IsPRadical.pow_mem (f.comp i) p x
+    ⟨n, i y, hy⟩
+  ker_le' x hx := by
+    obtain ⟨n, y, hy⟩ := hi x
+    have hy' : y ∈ RingHom.ker (f.comp i) := by
+      rw [RingHom.mem_ker, RingHom.comp_apply, hy, map_pow, RingHom.mem_ker.1 hx,
+        zero_pow (pow_ne_zero n (NeZero.ne p))]
+    obtain ⟨m, hm⟩ := mem_pNilradical.1 (IsPRadical.ker_le (f.comp i) p hy')
+    exact mem_pNilradical.2 ⟨n + m, by rw [pow_add, pow_mul, ← hy, ← map_pow, hm, map_zero]⟩
+
+/-- Let `L` be a `K`-algebra in which the prime `p` vanishes. If every element of a set of
+generators of `L` has a `p ^ n`-th power in the image of `K`, then so has every element of `L`. -/
+theorem _root_.Algebra.exists_algebraMap_eq_pow_of_adjoin_eq_top {K L : Type*} [CommSemiring K]
+    [CommSemiring L] [Algebra K L] {p : ℕ} [hp : Fact p.Prime] (hL : (p : L) = 0) {s : Set L}
+    (hs : Algebra.adjoin K s = ⊤) (h : ∀ x ∈ s, ∃ (n : ℕ) (y : K), algebraMap K L y = x ^ p ^ n)
+    (x : L) : ∃ (n : ℕ) (y : K), algebraMap K L y = x ^ p ^ n := by
+  rcases subsingleton_or_nontrivial L with _ | _
+  · exact ⟨0, 0, Subsingleton.elim _ _⟩
+  have : CharP L p := (CharP.charP_iff_prime_eq_zero hp.out).2 hL
+  have : ExpChar L p := .prime hp.out
+  -- The elements with a `p ^ n`-th power in the image of `K` form a subalgebra.
+  have hle : Algebra.adjoin K s ≤ Subalgebra.perfectClosure K L p := Algebra.adjoin_le h
+  exact hle (hs ▸ Algebra.mem_top)
 
 variable {K L : Type*} [CommSemiring K] [CommSemiring L] (i : K →+* L) (p : ℕ) [IsPRadical i p]
 
@@ -81,6 +136,40 @@ theorem isHomeomorph_comap [NeZero p] : IsHomeomorph (PrimeSpectrum.comap i) :=
     (fun x ↦ let ⟨n, y, hy⟩ := IsPRadical.pow_mem i p x
       ⟨p ^ n, pow_pos (Nat.pos_of_neZero p) n, y, hy⟩)
     ((IsPRadical.ker_le i p).trans pNilradical_le_nilradical)
+
+variable (K L) in
+/-- **Stability of `p`-radical ring maps under base change.** Let `S = R ⊗[K] L` be a pushout of
+rings. If `K → L` is `p`-radical and the prime `p` vanishes in `S`, for instance because `p = 0` in
+`R`, then `R → S` is `p`-radical. The condition on `p` is needed: the inclusion `𝔽₂ → 𝔽₄` is
+`3`-radical, but `𝔽₂[t] → 𝔽₄[t]` is not. -/
+theorem of_isPushout {R S : Type*} [CommRing R] [CommRing S] [Algebra K L] [Algebra K R]
+    [Algebra K S] [Algebra L S] [Algebra R S] [IsScalarTower K L S] [IsScalarTower K R S]
+    [hS : Algebra.IsPushout K L R S] {p : ℕ} [hp : Fact p.Prime] [IsPRadical (algebraMap K L) p]
+    (h : (p : S) = 0) : IsPRadical (algebraMap R S) p where
+  pow_mem' := by
+    refine Algebra.exists_algebraMap_eq_pow_of_adjoin_eq_top h
+      (s := Set.range (algebraMap L S)) ?_ ?_
+    · refine Algebra.eq_top_iff.2 fun z ↦ ?_
+      induction z using hS.symm.out.inductionOn with
+      | add x y hx hy => exact add_mem hx hy
+      | smul r x hx => exact Subalgebra.smul_mem _ hx r
+      | tmul l => exact Algebra.subset_adjoin ⟨l, rfl⟩
+    · rintro _ ⟨l, rfl⟩
+      obtain ⟨n, a, ha⟩ := IsPRadical.pow_mem (algebraMap K L) p l
+      refine ⟨n, algebraMap K R a, ?_⟩
+      rw [← map_pow, ← ha, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+  ker_le' x hx := by
+    -- Base change preserves surjectivity on spectra, so `R → R ⊗[K] L` has a nil kernel.
+    have : NeZero p := ⟨hp.out.ne_zero⟩
+    have hker : RingHom.ker (algebraMap R (R ⊗[K] L)) ≤ nilradical R := by
+      rw [← PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical, DenseRange,
+        PrimeSpectrum.range_comap_algebraMap_tensorProduct,
+        (isHomeomorph_comap (algebraMap K L) p).surjective.range_eq, Set.preimage_univ]
+      exact dense_univ
+    rw [pNilradical_prime hp.out]
+    refine hker ((hS.symm.equiv K R L S).injective ?_)
+    rw [AlgEquiv.commutes, map_zero]
+    exact hx
 
 /-- **Ring maps into a perfect ring extend uniquely along a `p`-radical map.** If `p = 0` in `K`
 and `M` is a perfect ring, then `f ↦ f.comp i` is a bijection from `L →+* M` to `K →+* M`. The
