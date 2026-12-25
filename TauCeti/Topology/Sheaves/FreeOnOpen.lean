@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.Presentable.StrongGenerator
 public import Mathlib.Topology.Spectral.Prespectral
 public import TauCeti.CategoryTheory.Sites.FreeYoneda
 public import TauCeti.Topology.Sheaves.Functors
-import TauCeti.CategoryTheory.Sites.Limits
+import TauCeti.CategoryTheory.Yoneda
 import TauCeti.Topology.Sheaves.Cohomology.FilteredColimit
 
 /-!
@@ -20,7 +20,9 @@ import TauCeti.Topology.Sheaves.Cohomology.FilteredColimit
 
 Let `Λ` be a ring and `X` a topological space. The free sheaf of `Λ`-modules on an open subset `U`
 of `X` corepresents the sections over `U`; it is the extension by zero of the constant sheaf `Λ`
-on `U`. These sheaves are used to present sheaves of modules by finitely many local sections.
+on `U`. On a quasi-separated space with a basis of quasi-compact open sets, the free sheaves on the
+quasi-compact open sets are finitely presentable and form a strong generator, so the category of
+sheaves of `Λ`-modules is locally finitely presentable.
 
 ## Main declarations
 
@@ -33,6 +35,8 @@ on `U`. These sheaves are used to present sheaves of modules by finitely many lo
 * `TopCat.Sheaf.isZero_freeOnOpen_bot`: the free sheaf on the empty set is zero.
 * `TopCat.Sheaf.isFinitelyPresentable_freeOnOpen`: on a space with a basis of quasi-compact open
   sets, the free sheaf on a quasi-compact and quasi-separated open set is finitely presentable.
+* `TopCat.Sheaf.isStrongGenerator_freeOnOpen_of_isBasis`: the free sheaves on the members of a basis
+  of open sets form a strong generator.
 * `TopCat.Sheaf.isStrongGenerator_freeOnOpen`: on a space with a basis of quasi-compact open sets,
   the free sheaves on the quasi-compact open sets form a strong generator.
 
@@ -86,6 +90,15 @@ lemma freeOnOpenEquiv_symm_comp {U : Opens X} {F G : X.Sheaf (ModuleCat.{u} Λ)}
     (freeOnOpenEquiv Λ U F).symm s ≫ g = (freeOnOpenEquiv Λ U G).symm (g.hom.app (op U) s) := by
   rw [Equiv.eq_symm_apply, freeOnOpenEquiv_comp, Equiv.apply_symm_apply]
 
+/-- The map of free sheaves given by an inclusion, followed by the morphism given by a section, is
+given by the restriction of the section. -/
+@[simp]
+lemma freeOnOpen_map_comp_freeOnOpenEquiv_symm {U V : Opens X} (i : U ⟶ V)
+    {F : X.Sheaf (ModuleCat.{u} Λ)} (s : F.obj.obj (op V)) :
+    (freeOnOpen Λ X).map i ≫ (freeOnOpenEquiv Λ V F).symm s =
+      (freeOnOpenEquiv Λ U F).symm (F.obj.map i.op s) := by
+  rw [Equiv.eq_symm_apply, freeOnOpenEquiv_map_comp, Equiv.apply_symm_apply]
+
 /-- The free sheaf on `U` corepresents the sections over `U`. -/
 noncomputable def freeOnOpenCorepresentableBy (U : Opens X) :
     ((sheafSections (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).obj (op U) ⋙
@@ -93,23 +106,12 @@ noncomputable def freeOnOpenCorepresentableBy (U : Opens X) :
   homEquiv := freeOnOpenEquiv Λ U _
   homEquiv_comp g f := freeOnOpenEquiv_comp Λ f g
 
-/-- The bijection of `freeOnOpenCorepresentableBy` is `freeOnOpenEquiv`. -/
+/-- The bijection of `freeOnOpenCorepresentableBy` is `freeOnOpenEquiv`. This is no `simp` lemma,
+because `simp` first rewrites the type of sections on its left side. -/
 lemma freeOnOpenCorepresentableBy_homEquiv {U : Opens X} {F : X.Sheaf (ModuleCat.{u} Λ)}
     (f : (freeOnOpen Λ X).obj U ⟶ F) :
     (freeOnOpenCorepresentableBy Λ U).homEquiv f = freeOnOpenEquiv Λ U F f :=
   (rfl)
-
-/-- The comparison of two corepresenting objects is compatible with the two bijections. -/
-private lemma homEquiv_uniqueUpToIso_hom_comp {C : Type*} [Category.{u} C] {F : C ⥤ Type u}
-    {A B Z : C} (e : F.CorepresentableBy A) (e' : F.CorepresentableBy B) (g : B ⟶ Z) :
-    e.homEquiv ((e.uniqueUpToIso e').hom ≫ g) = e'.homEquiv g := by
-  have h : (e.uniqueUpToIso e').hom = e.homEquiv.symm (e'.homEquiv (𝟙 B)) := by
-    apply Quiver.Hom.op_inj
-    apply coyoneda.map_injective
-    ext Z k
-    simp [Functor.CorepresentableBy.uniqueUpToIso, Coyoneda.ext, e.homEquiv_symm_comp,
-      ← e'.homEquiv_comp]
-  rw [h, e.homEquiv_symm_comp, Equiv.apply_symm_apply, ← e'.homEquiv_comp, Category.id_comp]
 
 /-- The inverse image of the free sheaf on `U` corepresents the sections over the preimage. -/
 private noncomputable def pullbackCorepresentableBy (f : Y ⟶ X) (U : Opens X) :
@@ -140,8 +142,10 @@ lemma freeOnOpenEquiv_homEquiv_pullbackFreeOnOpenIso_hom_comp (f : Y ⟶ X) {U :
     freeOnOpenEquiv Λ U ((pushforward (ModuleCat.{u} Λ) f).obj F)
         ((pullbackPushforwardAdjunction (ModuleCat.{u} Λ) f).homEquiv _ _
           ((pullbackFreeOnOpenIso Λ f U).hom ≫ g)) =
-      freeOnOpenEquiv Λ ((Opens.map f).obj U) F g :=
-  homEquiv_uniqueUpToIso_hom_comp (pullbackCorepresentableBy Λ f U) _ g
+      freeOnOpenEquiv Λ ((Opens.map f).obj U) F g := by
+  rw [← freeOnOpenCorepresentableBy_homEquiv]
+  -- the left side is by definition the bijection of the private `pullbackCorepresentableBy`
+  exact (pullbackCorepresentableBy Λ f U).homEquiv_uniqueUpToIso_hom_comp _ g
 
 variable (X) in
 /-- The constant sheaf with value `Λ` corepresents the global sections. -/
@@ -174,8 +178,10 @@ lemma freeOnOpenEquiv_freeOnOpenTopIso_hom_comp {F : X.Sheaf (ModuleCat.{u} Λ)}
       (ModuleCat.of Λ Λ) ⟶ F) :
     freeOnOpenEquiv Λ ⊤ F ((freeOnOpenTopIso Λ X).hom ≫ g) =
       ((constantSheafAdj (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)
-        (isTerminalTop (α := Opens X))).homEquiv _ _ g).hom (1 : Λ) :=
-  homEquiv_uniqueUpToIso_hom_comp (freeOnOpenCorepresentableBy Λ ⊤)
+        (isTerminalTop (α := Opens X))).homEquiv _ _ g).hom (1 : Λ) := by
+  rw [← freeOnOpenCorepresentableBy_homEquiv]
+  -- the right side is by definition the bijection of the private `constantSheafCorepresentableBy`
+  exact (freeOnOpenCorepresentableBy Λ ⊤).homEquiv_uniqueUpToIso_hom_comp
     (constantSheafCorepresentableBy Λ X) g
 
 variable (X) in
@@ -186,56 +192,24 @@ lemma isZero_freeOnOpen_bot : IsZero ((freeOnOpen Λ X).obj ⊥) := by
     (((freeOnOpen Λ X).obj ⊥).isTerminalOfEmpty.isZero)
   exact (freeOnOpenEquiv Λ ⊥ _).injective (Subsingleton.elim _ _)
 
+/-- The free sheaves on the members of a basis of open sets form a strong generator of the category
+of sheaves of modules. -/
+theorem isStrongGenerator_freeOnOpen_of_isBasis {ι : Type*} {B : ι → Opens X}
+    (hB : Opens.IsBasis (Set.range B)) :
+    (ObjectProperty.ofObj fun i ↦ (freeOnOpen Λ X).obj (B i)).IsStrongGenerator := by
+  have hS : (ObjectProperty.ofObj fun i ↦ (freeOnOpen Λ X).obj (B i)).IsSeparating :=
+      fun F G f g h ↦ by
+    refine ObjectProperty.hom_ext _ (TopCat.Sheaf.hom_ext _ _ hB fun i ↦ ?_)
+    ext s
+    simpa using h _ ⟨i⟩ ((freeOnOpenEquiv Λ (B i) F).symm s)
+  refine ObjectProperty.isStrongGenerator_iff.2 ⟨hS, fun F G i _ h ↦ hS.isDetecting i
+    fun H hH f ↦ ?_⟩
+  obtain ⟨g, hg⟩ := h H hH f
+  exact ⟨g, hg, fun g' hg' ↦ (cancel_mono i).1 (hg'.trans hg.symm)⟩
+
 section Prespectral
 
 variable [PrespectralSpace X]
-
-/-- On a small site, the forgetful functor from modules to abelian groups preserves
-sheafification. -/
-private lemma preservesSheafification_forget₂ {C : Type u} [SmallCategory C]
-    (J : GrothendieckTopology C) :
-    J.PreservesSheafification (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) :=
-  have (X : C) : PreservesColimitsOfShape (J.Cover X)ᵒᵖ (CategoryTheory.forget (ModuleCat.{u} Λ)) :=
-    PreservesFilteredColimitsOfSize.preserves_filtered_colimits _
-  have (X : C) : PreservesColimitsOfShape (J.Cover X)ᵒᵖ (CategoryTheory.forget AddCommGrpCat.{u}) :=
-    PreservesFilteredColimitsOfSize.preserves_filtered_colimits _
-  have (X : C) : PreservesColimitsOfShape (J.Cover X)ᵒᵖ
-      (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) :=
-    PreservesFilteredColimitsOfSize.preserves_filtered_colimits _
-  GrothendieckTopology.instPreservesSheafification J _
-
-/-- Composition with a functor which preserves sheafification and colimits of a given shape
-preserves the colimits of sheaves of this shape. -/
-private lemma preservesColimitsOfShape_sheafCompose_of_preservesSheafification
-    {C I A B : Type*} [Category* C] [Category* I]
-    [Category* A] [Category* B] (J : GrothendieckTopology C) (F : A ⥤ B) [HasWeakSheafify J A]
-    [HasWeakSheafify J B] [J.HasSheafCompose F] [J.PreservesSheafification F]
-    [HasColimitsOfShape I A] [PreservesColimitsOfShape I F] :
-    PreservesColimitsOfShape I (sheafCompose J F) :=
-  have : PreservesColimitsOfShape I (presheafToSheaf J A ⋙ sheafCompose J F) :=
-    preservesColimitsOfShape_of_natIso (sheafComposeNatIso J F (sheafificationAdjunction J A)
-      (sheafificationAdjunction J B))
-  CategoryTheory.Sheaf.preservesColimitsOfShape_of_presheafToSheaf_comp _
-
-/-- Sections of sheaves of modules over a quasi-compact and quasi-separated open set commute with
-filtered colimits. -/
-private lemma preservesColimitsOfShape_sheafSections_moduleCat {U : Opens X}
-    (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X)) (I : Type u)
-    [SmallCategory I] [IsFiltered I] : PreservesColimitsOfShape I
-      ((sheafSections (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).obj (op U)) := by
-  have := TauCeti.Topology.preservesColimitsOfShape_sheafSections hU hU' I
-  have := preservesSheafification_forget₂ Λ (Opens.grothendieckTopology X)
-  have := preservesColimitsOfShape_sheafCompose_of_preservesSheafification (I := I)
-    (Opens.grothendieckTopology X) (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})
-  -- the abelian group of sections of the underlying abelian sheaf is that of the module of sections
-  have : PreservesColimitsOfShape I
-      ((sheafSections (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).obj (op U) ⋙
-        forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) :=
-    inferInstanceAs (PreservesColimitsOfShape I
-      (sheafCompose (Opens.grothendieckTopology X) (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) ⋙
-        (sheafSections (Opens.grothendieckTopology X) AddCommGrpCat.{u}).obj (op U)))
-  exact preservesColimitsOfShape_of_reflects_of_preserves _
-    (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})
 
 /-- On a space with a basis of quasi-compact open sets, the free sheaf on a quasi-compact and
 quasi-separated open set is finitely presentable. -/
@@ -244,28 +218,17 @@ theorem isFinitelyPresentable_freeOnOpen {U : Opens X} (hU : IsCompact (U : Set 
     IsFinitelyPresentable.{u} ((freeOnOpen Λ X).obj U) := by
   rw [isFinitelyPresentable_iff_preservesFilteredColimitsOfSize]
   refine ⟨fun I _ _ ↦ ?_⟩
-  have := preservesColimitsOfShape_sheafSections_moduleCat Λ hU hU' I
+  have := TauCeti.Topology.preservesColimitsOfShape_sheafSections_moduleCat Λ hU hU' I
   exact preservesColimitsOfShape_of_natIso (freeOnOpenCorepresentableBy Λ U).toIso.symm
 
 /-- On a space with a basis of quasi-compact open sets, the free sheaves on the quasi-compact open
 sets form a strong generator of the category of sheaves of modules. -/
 theorem isStrongGenerator_freeOnOpen :
     (ObjectProperty.ofObj fun U : {U : Opens X // IsCompact (U : Set X)} ↦
-      (freeOnOpen Λ X).obj U.val).IsStrongGenerator := by
-  have hB : Opens.IsBasis (Set.range (Subtype.val : {U : Opens X // IsCompact (U : Set X)} → _)) :=
-    (Opens.isBasis_iff_nbhd).2 fun {U x} hx ↦ by
-      obtain ⟨V, ⟨hV, hV'⟩, hxV, hVU⟩ :=
-        PrespectralSpace.isTopologicalBasis.exists_subset_of_mem_open hx U.isOpen
-      exact ⟨⟨V, hV⟩, ⟨⟨⟨V, hV⟩, hV'⟩, rfl⟩, hxV, hVU⟩
-  have hS : (ObjectProperty.ofObj fun U : {U : Opens X // IsCompact (U : Set X)} ↦
-      (freeOnOpen Λ X).obj U.val).IsSeparating := fun F G f g h ↦ by
-    refine ObjectProperty.hom_ext _ (TopCat.Sheaf.hom_ext _ _ hB fun U ↦ ?_)
-    ext s
-    simpa using h _ ⟨U⟩ ((freeOnOpenEquiv Λ U.val F).symm s)
-  refine ObjectProperty.isStrongGenerator_iff.2 ⟨hS, fun F G i _ h ↦ hS.isDetecting i
-    fun H hH f ↦ ?_⟩
-  obtain ⟨g, hg⟩ := h H hH f
-  exact ⟨g, hg, fun g' hg' ↦ (cancel_mono i).1 (hg'.trans hg.symm)⟩
+      (freeOnOpen Λ X).obj U.val).IsStrongGenerator :=
+  isStrongGenerator_freeOnOpen_of_isBasis Λ (B := Subtype.val) (by
+    rw [Subtype.range_val_subtype]
+    exact PrespectralSpace.isBasis_opens X)
 
 end Prespectral
 

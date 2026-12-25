@@ -57,7 +57,9 @@ sheaf with value a zero object is zero (`CategoryTheory.Sheaf.isZero_constantShe
 * `CategoryTheory.Functor.sheafPullbackConstantSheafHom_naturality`: the comparison is natural
   in `X`.
 * `CategoryTheory.Functor.sheafPullbackConstantSheafIso`: the comparison as an isomorphism, for
-  `u` final.
+  `u` final, with its naturality in `X`
+  (`CategoryTheory.Functor.sheafPullbackConstantSheafIso_hom_naturality`,
+  `CategoryTheory.Functor.sheafPullbackConstantSheafIso_inv_naturality`).
 * `CategoryTheory.Functor.whiskerLeft_toSheafify_comp_sheafPullbackConstantSheafIso_inv`: the
   inverse comparison `X_K ⟶ u^* (X_J)`, read on sections over objects `u(U)`, is the unit of the
   adjunction `u^* ⊣ u_*` on the constant section `X ⟶ X_J(U)`.
@@ -232,6 +234,16 @@ lemma sheafPullbackConstantSheafIso_inv_naturality [u.Final] {X Y : A} (f : X �
         (u.sheafPullback A J K).map ((constantSheaf J A).map f) := by
   rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
   exact (sheafPullbackConstantSheafHom_naturality u A J K f).symm
+
+/-- For `u` final, the comparison `u^* (X_J) ⟶ X_K` is natural in `X`. -/
+-- no `simp` lemma: `simp` first rewrites its left side with `sheafPullbackConstantSheafIso_hom`
+@[reassoc]
+lemma sheafPullbackConstantSheafIso_hom_naturality [u.Final] {X Y : A} (f : X ⟶ Y) :
+    (u.sheafPullback A J K).map ((constantSheaf J A).map f) ≫
+        (u.sheafPullbackConstantSheafIso A J K Y).hom =
+      (u.sheafPullbackConstantSheafIso A J K X).hom ≫ (constantSheaf K A).map f := by
+  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
+  exact (u.sheafPullbackConstantSheafIso_inv_naturality A J K f).symm
 
 /-- The inverse comparison `X_K ⟶ u^* (X_J)`, restricted to the objects `u(U)`, is the unit of the
 adjunction `u^* ⊣ u_*` on the constant sections: on sections over `u(U)` it sends the constant

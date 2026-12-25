@@ -19,8 +19,8 @@ constructible sheaves, and the finitely presentable objects of the category of s
 
 ## Main results
 
-* `TopCat.Sheaf.isConstructible_freeOnOpen`: on a quasi-separated space, the free
-  sheaf on a quasi-compact open set is constructible.
+* `TopCat.Sheaf.isConstructible_freeOnOpen`: the free sheaf on a constructible open set is
+  constructible.
 * `TopCat.Sheaf.isLocallyFinitelyPresentable`: on a quasi-separated space with a basis of
   quasi-compact open sets, the category of sheaves of modules is locally finitely presentable.
 * `TopCat.Sheaf.isFinitelyPresentable_le_isConstructible`: on a quasi-compact and quasi-separated
@@ -41,12 +41,11 @@ universe u
 
 namespace TopCat.Sheaf
 
-variable (Λ : Type u) [Ring Λ] {X : TopCat.{u}} [QuasiSeparatedSpace X]
+variable (Λ : Type u) [Ring Λ] {X : TopCat.{u}}
 
-/-- The free sheaf on a quasi-compact open set of a quasi-separated space is constructible. -/
-theorem isConstructible_freeOnOpen {U : Opens X} (hU : IsCompact (U : Set X)) :
+/-- The free sheaf on a constructible open set of a topological space is constructible. -/
+theorem isConstructible_freeOnOpen {U : Opens X} (hU : Topology.IsConstructible (U : Set X)) :
     ((freeOnOpen Λ X).obj U).IsConstructible := by
-  have hc : Topology.IsConstructible (U : Set X) := hU.isConstructible U.isOpen
   have h₁ : ((freeOnOpen Λ X).obj U).IsFiniteConstantOn U := by
     refine isFiniteConstantOn_iff.2 ⟨ModuleCat.of Λ Λ, inferInstanceAs (Module.Finite Λ Λ),
       ⟨pullbackFreeOnOpenIso Λ _ U ≪≫ (freeOnOpen Λ _).mapIso (eqToIso ?_) ≪≫
@@ -60,14 +59,18 @@ theorem isConstructible_freeOnOpen {U : Opens X} (hU : IsCompact (U : Set X)) :
     ext y
     exact iff_of_false y.property id
   refine isConstructible_iff.2 ⟨2, ![U, (U : Set X)ᶜ], Fin.forall_fin_two.2
-    ⟨⟨hc, U.isOpen.isLocallyClosed⟩, hc.compl, U.isOpen.isClosed_compl.isLocallyClosed⟩, ?_, ?_,
+    ⟨⟨hU, U.isOpen.isLocallyClosed⟩, hU.compl, U.isOpen.isClosed_compl.isLocallyClosed⟩, ?_, ?_,
     Fin.forall_fin_two.2 ⟨h₁, h₂⟩⟩
   · simp [_root_.Pairwise, Fin.forall_fin_two, Function.onFun, disjoint_compl_left,
       disjoint_compl_right]
   · exact Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2 <| (em (x ∈ U)).elim
       (fun h ↦ ⟨0, h⟩) fun h ↦ ⟨1, h⟩
 
-variable [PrespectralSpace X]
+private lemma hasColimitsOfSize : HasColimitsOfSize.{u, u} (X.Sheaf (ModuleCat.{u} Λ)) :=
+  ⟨fun K _ ↦ inferInstanceAs (HasColimitsOfShape K
+    (CategoryTheory.Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)))⟩
+
+variable [QuasiSeparatedSpace X] [PrespectralSpace X]
 
 private lemma ofObj_freeOnOpen_le : (ObjectProperty.ofObj fun U : {U : Opens X //
     IsCompact (U : Set X)} ↦ (freeOnOpen Λ X).obj U.val) ≤
@@ -75,11 +78,6 @@ private lemma ofObj_freeOnOpen_le : (ObjectProperty.ofObj fun U : {U : Opens X /
   rintro _ ⟨U⟩
   exact isFinitelyPresentable_freeOnOpen Λ U.property
     (isQuasiSeparated_univ.of_subset (Set.subset_univ _))
-
-omit [QuasiSeparatedSpace X] [PrespectralSpace X] in
-private lemma hasColimitsOfSize : HasColimitsOfSize.{u, u} (X.Sheaf (ModuleCat.{u} Λ)) :=
-  ⟨fun K _ ↦ inferInstanceAs (HasColimitsOfShape K
-    (CategoryTheory.Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)))⟩
 
 /-- On a quasi-separated space with a basis of quasi-compact open sets, the category of sheaves of
 modules is locally finitely presentable. -/
@@ -104,7 +102,7 @@ theorem isFinitelyPresentable_le_isConstructible :
     obtain ⟨_⟩ := hJ
     exact .of_equivalence (FinCategory.equivAsType J)
   · rintro _ ⟨U⟩
-    exact isConstructible_freeOnOpen Λ U.property
+    exact isConstructible_freeOnOpen Λ (U.property.isConstructible U.val.isOpen)
 
 /-- On a quasi-compact and quasi-separated space with a basis of quasi-compact open sets, every
 sheaf of modules is a filtered colimit of constructible sheaves. -/

@@ -25,7 +25,9 @@ If a functor `F : A ⥤ B` preserves limits of shape `K`, then so does the induc
 (`CategoryTheory.Sheaf.preservesLimitsOfShape_sheafCompose`), since limits of sheaves are computed
 on the underlying presheaves (Mathlib's `CategoryTheory.Sites.Limits`).
 Dually, `sheafCompose J F` preserves those colimits of shape `K` that are computed sectionwise
-and that `F` preserves (`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose`).
+and that `F` preserves (`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose`). If `F`
+preserves sheafification, it is enough that `F` preserves colimits of shape `K`
+(`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose_of_preservesSheafification`).
 
 Sheafifying sectionwise composition also preserves finite limits when the coefficient functor
 does (`CategoryTheory.Sheaf.preservesFiniteLimits_composeAndSheafify`), and so does the constant
@@ -140,6 +142,20 @@ theorem preservesColimitsOfShape_of_presheafToSheaf_comp {A B K : Type*} [Catego
     have : PreservesColimit ((D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A) T :=
       TauCeti.preservesColimit_comp_of_preservesColimit (presheafToSheaf J A) T
     exact preservesColimit_of_iso_diagram T e
+
+variable {J} in
+/-- If `F` preserves sheafification and colimits of shape `K`, then the induced functor on sheaves
+preserves colimits of shape `K`. Unlike `preservesColimitsOfShape_sheafCompose`, this does not ask
+that colimits of sheaves be computed sectionwise. -/
+theorem preservesColimitsOfShape_sheafCompose_of_preservesSheafification {A B : Type*}
+    [Category* A] [Category* B] [HasWeakSheafify J A] [HasWeakSheafify J B] (F : A ⥤ B)
+    [J.PreservesSheafification F] [J.HasSheafCompose F] (K : Type*) [Category* K]
+    [HasColimitsOfShape K A] [PreservesColimitsOfShape K F] :
+    PreservesColimitsOfShape K (sheafCompose J F) := by
+  have : PreservesColimitsOfShape K (presheafToSheaf J A ⋙ sheafCompose J F) :=
+    preservesColimitsOfShape_of_natIso (sheafComposeNatIso J F
+      (sheafificationAdjunction J A) (sheafificationAdjunction J B))
+  exact preservesColimitsOfShape_of_presheafToSheaf_comp _
 
 section ColimitComparison
 

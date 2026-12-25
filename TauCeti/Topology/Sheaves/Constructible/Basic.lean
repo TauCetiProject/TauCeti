@@ -50,6 +50,8 @@ constant but not constructible.
 * `TopCat.Sheaf.IsFiniteConstantOn`: the restriction of the sheaf to a subset is finite constant.
 * `TopCat.Sheaf.IsConstructible`: a finite stratification by constructible locally closed subsets
   on which the sheaf is finite constant.
+* `TopCat.Sheaf.isConstructible_of_finite`: the same with a stratification indexed by any finite
+  type.
 * `TopCat.Sheaf.IsFiniteConstant.pullback`, `TopCat.Sheaf.IsFiniteConstantOn.pullback`: stability
   under inverse images.
 * `TopCat.Sheaf.IsFiniteConstantOn.mono`: finite constancy passes to smaller subsets.
@@ -218,6 +220,16 @@ theorem isConstructible_iff {F : X.Sheaf (ModuleCat.{u} Λ)} :
       (∀ i, Topology.IsConstructible (Z i) ∧ IsLocallyClosed (Z i)) ∧
       Pairwise (Disjoint on Z) ∧ ⋃ i, Z i = Set.univ ∧ ∀ i, F.IsFiniteConstantOn (Z i) :=
   Iff.rfl
+
+/-- A finite partition into constructible locally closed sets on which `F` is finite constant shows
+that `F` is constructible. The partition can have any finite index type. -/
+theorem isConstructible_of_finite {F : X.Sheaf (ModuleCat.{u} Λ)} {ι : Type*} [Finite ι]
+    {Z : ι → Set X} (hZ : ∀ i, Topology.IsConstructible (Z i) ∧ IsLocallyClosed (Z i))
+    (hd : Pairwise (Disjoint on Z)) (hU : ⋃ i, Z i = Set.univ)
+    (hF : ∀ i, F.IsFiniteConstantOn (Z i)) : F.IsConstructible :=
+  let ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  isConstructible_iff.2 ⟨n, Z ∘ e.symm, fun _ ↦ hZ _, hd.comp_of_injective e.symm.injective,
+    (e.symm.surjective.iUnion_comp Z).trans hU, fun _ ↦ hF _⟩
 
 /-- Constructibility is invariant under isomorphism of sheaves. -/
 theorem IsConstructible.of_iso {F G : X.Sheaf (ModuleCat.{u} Λ)} (e : F ≅ G)

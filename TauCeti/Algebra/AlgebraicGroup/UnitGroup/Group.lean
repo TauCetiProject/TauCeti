@@ -161,11 +161,7 @@ theorem pointsMulEquiv_comp_coordinateHopfAlgebraAlgEquiv
   rw [hc]
   refine (hopfCorepresentableBy_homEquiv_apply
     ((e.uniqueUpToIso (corepresentableBy b)).hom ≫ CommAlgCat.ofHom f)).symm.trans ?_
-  have h : e.homEquiv ((e.uniqueUpToIso (corepresentableBy b)).hom ≫ CommAlgCat.ofHom f) =
-      (corepresentableBy b).homEquiv (CommAlgCat.ofHom f) := by
-    rw [e.homEquiv_comp, e.homEquiv_uniqueUpToIso_hom, ← (corepresentableBy b).homEquiv_comp,
-      Category.id_comp]
-  rw [h]
+  rw [e.homEquiv_uniqueUpToIso_hom_comp]
   exact corepresentableBy_homEquiv_apply b (CommAlgCat.ofHom f)
 
 section Coordinates

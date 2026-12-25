@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Connected
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.Topology.Sheaves.Functors
 public import TauCeti.Topology.Sheaves.Stalks
+import TauCeti.CategoryTheory.Sites.ConstantSheaf
 
 /-!
 # Stalks of constant sheaves
@@ -18,8 +19,10 @@ The stalk at a point `x` of the constant presheaf with value `M` on a topologica
 (`TopCat.Presheaf.stalkConstIso`): it is the colimit of a constant diagram over the open
 neighbourhoods of `x`, a cofiltered hence connected category. Since sheafification does not change
 stalks, the stalk at `x` of the constant sheaf with value `M` is also `M`
-(`TopCat.Sheaf.stalkConstantSheafIso`). Thus a constant sheaf determines its value, which is how
-finiteness conditions on the value of a constant sheaf are read off from its stalks, and why on a
+(`TopCat.Sheaf.stalkConstantSheafIso`), and the germ of the constant section given by an element of
+`M` is this element (`TopCat.Sheaf.constantSheafAdj_unit_app_germ`).
+Thus a constant sheaf determines its value, which is how finiteness conditions on the value
+of a constant sheaf are read off from its stalks, and why on a
 nonempty space isomorphic constant sheaves have isomorphic values
 (`TopCat.Sheaf.nonempty_iso_of_constantSheaf_iso`). Since the inverse image of a constant sheaf is
 constant with the same value, the inverse image of the constant sheaf with value `M` on a nonempty
@@ -80,6 +83,21 @@ theorem stalkConstantSheafIso_inv (M : C) (x : X) :
       (CategoryTheory.toSheafify (Opens.grothendieckTopology X)
         ((Functor.const (Opens X)ᵒᵖ).obj M)) :=
   (rfl)
+
+/-- The germ at `x` of the constant global section given by the unit of the constant sheaf
+adjunction is the inverse of `TopCat.Sheaf.stalkConstantSheafIso`. -/
+@[reassoc]
+theorem constantSheafAdj_unit_app_germ (M : C) (x : X) :
+    (constantSheafAdj (Opens.grothendieckTopology X) C (isTerminalTop (α := Opens X))).unit.app M ≫
+      germ ((constantSheaf (Opens.grothendieckTopology X) C).obj M).obj ⊤ x (Opens.mem_top x) =
+        (stalkConstantSheafIso M x).inv := by
+  have h : germ ((Functor.const (Opens X)ᵒᵖ).obj M : X.Presheaf C) ⊤ x (Opens.mem_top x) =
+      (stalkConstIso M x).inv := by
+    rw [← Category.id_comp (stalkConstIso M x).inv, Iso.eq_comp_inv]
+    exact germ_stalkConstIso_hom M ⊤ x (Opens.mem_top x)
+  rw [stalkConstantSheafIso_inv, ← h, constantSheafAdj_unit_app]
+  exact (stalkFunctor_map_germ ⊤ x (Opens.mem_top x) (CategoryTheory.toSheafify
+    (Opens.grothendieckTopology X) ((Functor.const (Opens X)ᵒᵖ).obj M))).symm
 
 /-- On a nonempty space a constant sheaf determines its value: isomorphic constant sheaves have
 isomorphic values, as their stalks at any point are. -/
