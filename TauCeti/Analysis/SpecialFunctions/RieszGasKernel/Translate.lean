@@ -115,17 +115,30 @@ theorem translatedPairing_apply (s : ℝ) (φ : E × ℝ → ℝ) (a : E) (p : E
   funext p
   simp only [translatedPairing_apply, Prod.mk_zero_zero, add_zero, sub_zero]
 
+/-- The translated pairing vanishes at its pole for every test function. -/
+@[simp] theorem translatedPairing_self (s : ℝ) (φ : E × ℝ → ℝ) (a : E) :
+    translatedPairing s φ a (a, 0) = 0 := by
+  rw [translatedPairing_apply, sub_self, gasKernelExtensionPairing_zero]
+
+/-- The translated pairing uses the derivative of the original test at `p` in the
+direction from the pole `(a, 0)` to `p`. The formula also holds at the pole. -/
+theorem translatedPairing_eq_fderiv (s : ℝ) {φ : E × ℝ → ℝ} (a : E)
+    {p : E × ℝ} (hφ : DifferentiableAt ℝ φ p) :
+    translatedPairing s φ a p =
+      -(|p.2| ^ (s + 1 - (finrank ℝ E : ℝ)) *
+        ((‖p.1 - a‖ ^ 2 + p.2 ^ 2) ^ (-s / 2 - 1) * fderiv ℝ φ p (p.1 - a, p.2))) := by
+  have hq : DifferentiableAt ℝ (fun q : E × ℝ ↦ φ (q + (a, 0))) (p - (a, 0)) := by
+    rwa [differentiableAt_comp_add_right, sub_add_cancel]
+  rw [translatedPairing_apply, gasKernelExtensionPairing_eq_fderiv s hq,
+    fderiv_comp_add_right, sub_add_cancel, show p - (a, 0) = (p.1 - a, p.2) by ext <;> simp]
+
 private theorem translatedPairing_eq (s : ℝ) {φ : E × ℝ → ℝ}
     (a : E) (p : E × ℝ) (hφ : DifferentiableAt ℝ φ p) :
     translatedPairing s φ a p =
       |p.2| ^ (s + 1 - (finrank ℝ E : ℝ)) *
         fderiv ℝ φ p (kernelDirection s (p.1 - a, p.2)) := by
-  have hq : DifferentiableAt ℝ (fun q : E × ℝ ↦ φ (q + (a, 0))) (p - (a, 0)) := by
-    rwa [differentiableAt_comp_add_right, sub_add_cancel]
-  rw [translatedPairing_apply, gasKernelExtensionPairing_eq_fderiv s hq,
-    fderiv_comp_add_right, sub_add_cancel, show p - (a, 0) = (p.1 - a, p.2) by ext <;> simp]
-  simp only [kernelDirection, map_smul, smul_eq_mul]
-  ring
+  rw [translatedPairing_eq_fderiv s a hφ]
+  simp only [kernelDirection, map_smul, smul_eq_mul, neg_mul, mul_neg]
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] in
 /-- For a differentiable test, the translated pairing is jointly measurable in the pole and
