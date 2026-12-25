@@ -8,6 +8,7 @@ module
 public import Mathlib.SetTheory.ZFC.Rank
 public import TauCeti.SetTheory.Ordinal.Small
 public import TauCeti.SetTheory.ZFC.Class.Transitive
+import TauCeti.SetTheory.Ordinal.Family
 
 /-!
 # The transitive collapse of a well-founded relation
@@ -212,16 +213,13 @@ theorem lift_rank_collapse (x : X) :
     Ordinal.lift.{v} (collapse.{u} r x).rank = Ordinal.lift.{u} (rank r x) := by
   induction x using hwf.induction with
   | _ x ih =>
-    refine le_antisymm (le_of_forall_lt fun c hc ↦ ?_) (le_of_forall_lt fun c hc ↦ ?_)
-    · obtain ⟨o, ho, rfl⟩ := Ordinal.lt_lift_iff.1 hc
-      obtain ⟨z, hz, hoz⟩ := ZFSet.lt_rank_iff.1 ho
-      obtain ⟨y, hy, rfl⟩ := mem_collapse.1 hz
-      exact (Ordinal.lift_le.2 hoz).trans_lt (ih y hy ▸ Ordinal.lift_lt.2 (rank_lt_of_rel hy))
-    · obtain ⟨o, ho, rfl⟩ := Ordinal.lt_lift_iff.1 hc
-      rw [rank_eq, Ordinal.lt_iSup_iff] at ho
-      obtain ⟨⟨y, hy⟩, hoy⟩ := ho
-      exact (Ordinal.lift_le.2 (Order.lt_succ_iff.1 hoy)).trans_lt
-        (ih y hy ▸ Ordinal.lift_lt.2 (ZFSet.rank_lt_of_mem (collapse_mem_collapse hy)))
+    -- Both ranks are suprema of successors over the predecessors of `x`.
+    rw [collapse_eq_range, ZFSet.rank_range, rank_eq,
+      TauCeti.Ordinal.lift_iSup Ordinal.bddAbove_of_small,
+      TauCeti.Ordinal.lift_iSup Ordinal.bddAbove_of_small]
+    exact iSup_congr fun y ↦ by
+      rw [Order.succ_eq_add_one, Order.succ_eq_add_one, Ordinal.lift_add_one,
+        Ordinal.lift_add_one, ih y y.property]
 
 end Collapse
 

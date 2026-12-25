@@ -50,7 +50,7 @@ example (x y : ℕ) (h : ∀ z, z = x + 1 ↔ z = y + 1) : x = y := by
 would form an infinite descending sequence for membership. -/
 example : ¬∃ g : ℕ → ZFSet.{u}, ∀ x, g x = {g (x + 1)} := by
   rintro ⟨g, hg⟩
-  obtain ⟨_, ⟨n, rfl⟩, hn⟩ := ZFSet.mem_wf.has_min (Set.range g) (Set.range_nonempty g)
-  exact hn _ (Set.mem_range_self (n + 1)) (by rw [hg n]; exact ZFSet.mem_singleton.2 rfl)
+  obtain ⟨n, hn⟩ := WellFounded.not_rel_apply_succ (r := fun x y : ZFSet.{u} ↦ x ∈ y) g
+  exact hn (by rw [hg n]; exact ZFSet.mem_singleton.2 rfl)
 
 end TauCeti.Examples.Collapse
