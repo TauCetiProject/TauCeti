@@ -75,16 +75,16 @@ every nonzero element, then the action is doubly transitive. -/
 theorem isMultiplyPretransitive_two_of_forall (hc : ∀ x : ZMod n, c • x = x + 1) {m : ZMod n}
     (hm : ∀ x, x ≠ 0 → ∃ h ∈ stabilizer G (0 : ZMod n), h • m = x) :
     IsMultiplyPretransitive G (ZMod n) 2 := by
-  rw [is_two_pretransitive_iff]
-  intro a b a' b' hab hab'
-  obtain ⟨h₁, hh₁, e₁⟩ := hm (b - a) (sub_ne_zero.2 hab.symm)
-  obtain ⟨h₂, hh₂, e₂⟩ := hm (b' - a') (sub_ne_zero.2 hab'.symm)
-  have e₁' : h₁⁻¹ • (b - a) = m := by rw [inv_smul_eq_iff, e₁]
-  refine ⟨c ^ (a'.cast : ℤ) * h₂ * h₁⁻¹ * c ^ (-(a.cast : ℤ)), ?_, ?_⟩
-  · simp only [mul_smul, zpow_smul_eq_add hc, Int.cast_neg, ZMod.intCast_zmod_cast,
-      ← sub_eq_add_neg, sub_self, mem_stabilizer_iff.1 (inv_mem hh₁), mem_stabilizer_iff.1 hh₂,
-      zero_add]
-  · simp only [mul_smul, zpow_smul_eq_add hc, Int.cast_neg, ZMod.intCast_zmod_cast,
-      ← sub_eq_add_neg, e₁', e₂, sub_add_cancel]
+  have : IsPretransitive G (ZMod n) := by
+    refine ⟨fun x y ↦ ⟨c ^ ((y - x).cast : ℤ), ?_⟩⟩
+    rw [zpow_smul_eq_add hc, ZMod.intCast_zmod_cast, add_sub_cancel]
+  apply (SubMulAction.ofStabilizer.isMultiplyPretransitive (a := (0 : ZMod n)) (n := 1)).mpr
+  apply is_one_pretransitive_iff.mpr
+  refine ⟨fun x y ↦ ?_⟩
+  obtain ⟨g, hg, hx⟩ := hm x x.property
+  obtain ⟨h, hh, hy⟩ := hm y y.property
+  refine ⟨⟨h * g⁻¹, mul_mem hh (inv_mem hg)⟩, Subtype.ext ?_⟩
+  change (h * g⁻¹) • (x : ZMod n) = (y : ZMod n)
+  rw [mul_smul, ← hx, inv_smul_smul, hy]
 
 end TauCeti.ZModAction

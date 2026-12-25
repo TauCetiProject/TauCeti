@@ -13,6 +13,7 @@ public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Data.ZMod.Basic
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -233,18 +234,14 @@ theorem IsCycle.exists_equiv_zmod [Fintype α] [DecidableEq α] {σ : Perm α} (
   obtain ⟨x₀, -, -⟩ := id hcyc
   have : Nonempty α := ⟨x₀⟩
   have : NeZero (Fintype.card α) := ⟨Fintype.card_ne_zero⟩
-  -- The point with number `k` is `σ ^ k x₀`.
-  let E : ZMod (Fintype.card α) → α := fun k ↦ (σ ^ k.val) x₀
-  have hE (k : ℕ) : E k = (σ ^ k) x₀ := by
-    simp only [E, ZMod.val_natCast]
-    rw [← hsupp, ← hcyc.orderOf, pow_mod_orderOf]
-  have hbij : Function.Bijective E := (Fintype.bijective_iff_surjective_and_card E).2
-    ⟨fun y ↦ (hcyc.exists_pow_eq (hmove x₀) (hmove y)).elim fun k hk ↦ ⟨k, (hE k).trans hk⟩,
-      ZMod.card _⟩
-  refine ⟨Equiv.ofBijective E hbij, fun k ↦ ?_⟩
-  obtain ⟨k, rfl⟩ := ZMod.natCast_zmod_surjective k
-  rw [Equiv.ofBijective_apply, Equiv.ofBijective_apply, ← Nat.cast_succ, hE, hE, pow_succ',
-    mul_apply]
+  have horbit := TauCeti.orbitCount_eq_one_of_forall_sameCycle
+    (σ := σ) fun x y ↦ hcyc.sameCycle (hmove x) (hmove y)
+  obtain ⟨e, he⟩ := TauCeti.exists_equiv_permCongr_eq_finRotate horbit
+  refine ⟨(ZMod.finEquiv _).symm.toEquiv.trans e.symm, fun k ↦ ?_⟩
+  apply e.injective
+  simp only [Equiv.trans_apply, RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv,
+    Equiv.apply_symm_apply, map_add, map_one]
+  rw [← Equiv.permCongr_apply, he, finRotate_apply]
 
 variable {J : Type*} (rep : J → α) (hrep : ∀ x, ∃! j, σ.SameCycle (rep j) x)
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.Taylor
+import Mathlib.LinearAlgebra.Vandermonde
 
 /-!
 # Shifts of a polynomial summed over a finite set, and power sums
@@ -17,8 +18,8 @@ For a finite set `T` in a ring, the power sums `S(k) = ∑_{u ∈ T} u ^ k` dete
 power sums vanish in low degrees, the first comparison has an explicit coefficient and, over a
 commutative ring, the second has none in high degrees. These are the
 computations in P. Müller's polynomial proof of Burnside's theorem on permutation groups of
-prime degree. In a domain, a set of nonzero elements whose cardinality is nonzero in the domain
-has a nonvanishing power sum `S(k)` with `1 ≤ k ≤ |T|`.
+prime degree. In a domain, every nonempty finite set of nonzero elements has
+a nonvanishing power sum `S(k)` with `1 ≤ k ≤ |T|`.
 
 The statements are adapted from B. Braams, `lean-POLY`
 (<https://github.com/bjbraams/lean-POLY>), file `POLY/Composition/BurnsidePrime.lean`.
@@ -33,8 +34,8 @@ The statements are adapted from B. Braams, `lean-POLY`
 * `Polynomial.coeff_sum_add_C_pow_sub_eq_zero`: if `S(k) = 0` for `1 ≤ k < r` and
   `deg f · (w - k) < j` for `r ≤ k ≤ w`, the coefficient of `X ^ j` in
   `∑_{u ∈ T} (f + u) ^ w - |T| f ^ w` vanishes.
-* `Finset.exists_sum_pow_ne_zero`: a set `T` of nonzero elements of a domain with `|T| ≠ 0` in
-  the domain has `S(k) ≠ 0` for some `1 ≤ k ≤ |T|`.
+* `Finset.exists_sum_pow_ne_zero`: a nonempty set `T` of nonzero elements of a domain has
+  `S(k) ≠ 0` for some `1 ≤ k ≤ |T|`.
 
 ## References
 
@@ -114,30 +115,24 @@ end Polynomial
 
 namespace Finset
 
-open Polynomial
-
-/-- A set `T` of nonzero elements of a domain whose cardinality is nonzero in the domain has a
-nonvanishing power sum `∑_{u ∈ T} u ^ k` with `1 ≤ k ≤ |T|`. In characteristic `p > 0` the
-condition on the cardinality says that `T` is nonempty and `p ∤ |T|`. -/
+/-- A nonempty finite set `T` of nonzero elements of a domain has a nonvanishing power sum
+`∑_{u ∈ T} u ^ k` with `1 ≤ k ≤ |T|`. -/
 theorem exists_sum_pow_ne_zero {R : Type*} [CommRing R] [IsDomain R] {T : Finset R}
-    (h0 : (0 : R) ∉ T) (hT : (#T : R) ≠ 0) :
+    (h0 : (0 : R) ∉ T) (hT : T.Nonempty) :
     ∃ k, 1 ≤ k ∧ k ≤ #T ∧ ∑ u ∈ T, u ^ k ≠ 0 := by
   by_contra! h
-  -- Summing `P = ∏_{u ∈ T} (X - u)` over its roots gives `|T| P(0) = 0`.
-  set P : R[X] := ∏ u ∈ T, (X - C u)
-  have hPdeg : P.natDegree = #T := by
-    rw [natDegree_prod_of_monic _ _ fun u _ ↦ monic_X_sub_C u]
-    simp
-  have hsum : ∑ u ∈ T, P.eval u = 0 :=
-    sum_eq_zero fun u hu ↦ by rw [eval_prod]; exact prod_eq_zero hu (by simp)
-  rw [sum_eval_eq_of_sum_pow_eq_zero (s := #T) (by omega) fun k hk hkT ↦ h k hk (by omega),
-    coeff_eq_zero_of_natDegree_lt (n := #T + 1) (by omega), zero_mul, add_zero] at hsum
-  have hP0 : P.coeff 0 ≠ 0 := by
-    rw [coeff_zero_eq_eval_zero, eval_prod, prod_ne_zero_iff]
-    intro u hu
-    rw [eval_sub, eval_X, eval_C, zero_sub, neg_ne_zero]
-    rintro rfl
-    exact h0 hu
-  exact mul_ne_zero hP0 hT hsum
+  -- The power sums are the entries of the enumeration vector times its Vandermonde matrix.
+  let f : Fin #T → R := fun j ↦ T.equivFin.symm j
+  have hf : Function.Injective f := Subtype.val_injective.comp T.equivFin.symm.injective
+  have hz : f = 0 := by
+    apply Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero hf
+    intro i
+    simp_rw [← pow_succ']
+    rw [T.equivFin.symm.sum_comp (fun u : T ↦ (u : R) ^ (i.val + 1)),
+      sum_coe_sort T (fun u ↦ u ^ (i.val + 1))]
+    exact h _ (Nat.succ_pos _) i.isLt
+  let j : Fin #T := ⟨0, card_pos.mpr hT⟩
+  have hj : f j ∈ T := (T.equivFin.symm j).property
+  exact h0 (by simpa [hz] using hj)
 
 end Finset

@@ -95,12 +95,10 @@ private theorem sum_taylor_pow_sub_eq {T : Finset (ZMod p)} {f : (ZMod p)[X]} {w
     ∑ u ∈ T, taylor u (f ^ w) - C (#T : ZMod p) * f ^ w =
       ∑ u ∈ T, (f + C u) ^ w - C (#T : ZMod p) * f ^ w := by
   rw [sub_left_inj]
-  refine eq_of_sub_eq_zero (eq_zero_of_natDegree_lt_card_of_eval_eq_zero _
-    (f := id) Function.injective_id (fun x ↦ ?_) ?_)
-  · simp only [id, eval_sub, eval_finsetSum, taylor_eval, eval_pow, eval_add, eval_C, hf, sub_self]
+  refine eq_of_natDegree_lt_card_of_eval_eq _ _ Function.injective_id (fun x ↦ ?_) ?_
+  · simp only [id, eval_finsetSum, taylor_eval, eval_pow, eval_add, eval_C, hf]
   · rw [ZMod.card]
-    refine lt_of_le_of_lt (natDegree_sub_le_of_le (m := f.natDegree * w)
-      (n := f.natDegree * w) ?_ ?_) (by rwa [max_self])
+    refine lt_of_le_of_lt (max_le ?_ ?_) hwp
     · exact natDegree_sum_le_of_forall_le _ _ fun u _ ↦ by
         rw [natDegree_taylor, natDegree_pow, mul_comm]
     · refine natDegree_sum_le_of_forall_le _ _ fun u _ ↦ natDegree_pow_le.trans ?_
@@ -185,10 +183,7 @@ theorem exists_eq_mul_add_of_sub_mem {T : Finset (ZMod p)} (hT : T.Nonempty)
   have hQ := sum_taylor_pow_sub_eq (T := T) (f := f) (w := w) (by omega) fun x ↦ by
     simp only [hf]
     exact sum_pow_add_eq hπ hπT x w
-  have hcard : (#T : ZMod p) ≠ 0 := by
-    rw [Ne, ZMod.natCast_eq_zero_iff]
-    exact fun hd ↦ absurd (Nat.le_of_dvd (card_pos.2 hT) hd) (by omega)
-  obtain ⟨k, hk1, hkT, hk⟩ := exists_sum_pow_ne_zero h0 hcard
+  obtain ⟨k, hk1, hkT, hk⟩ := exists_sum_pow_ne_zero h0 hT
   exact hk (sum_pow_eq_zero_of_sum_taylor_pow_sub_eq (by omega) (by omega) hQ hk1 (by omega))
 
 end Muller
@@ -205,22 +200,22 @@ theorem exists_eq_mul_add_of_not_isMultiplyPretransitive (hc : ∀ x : ZMod p, c
     ∃ a b : ZMod p, ∀ x, g • x = a * x + b := by
   classical
   -- `U` is the orbit of `1` under the stabilizer `G₀` of `0`, `U'` the rest of `𝔽_p \ {0}`.
-  let U : Finset (ZMod p) :=
-    univ.filter fun x ↦ ∃ h ∈ stabilizer G (0 : ZMod p), h • (1 : ZMod p) = x
+  let U := (orbit (stabilizer G (0 : ZMod p)) (1 : ZMod p)).toFinset
   have hU : ∀ h ∈ stabilizer G (0 : ZMod p), ∀ x ∈ U, h • x ∈ U := by
     intro h hh x hx
-    obtain ⟨h', hh', rfl⟩ := (mem_filter.1 hx).2
-    exact mem_filter.2 ⟨mem_univ _, h * h', mul_mem hh hh', mul_smul _ _ _⟩
+    exact Set.mem_toFinset.mpr (mem_orbit_of_mem_orbit
+      (⟨h, hh⟩ : stabilizer G (0 : ZMod p)) (Set.mem_toFinset.mp hx))
   have h0U : (0 : ZMod p) ∉ U := by
     intro h0
-    obtain ⟨h, hh, e⟩ := (mem_filter.1 h0).2
-    rw [← mem_stabilizer_iff.1 hh, smul_left_cancel_iff] at e
-    exact one_ne_zero e
-  have h1U : (1 : ZMod p) ∈ U := mem_filter.2 ⟨mem_univ _, 1, one_mem _, one_smul _ _⟩
+    obtain ⟨h, e⟩ := mem_orbit_iff.mp (Set.mem_toFinset.mp h0)
+    exact one_ne_zero (smul_left_cancel h.val (e.trans (mem_stabilizer_iff.mp h.property).symm))
+  have h1U : (1 : ZMod p) ∈ U := Set.mem_toFinset.mpr (mem_orbit_self _)
   obtain ⟨y, hy0, hyU⟩ : ∃ y : ZMod p, y ≠ 0 ∧ y ∉ U := by
     by_contra! h
-    exact h2 (isMultiplyPretransitive_two_of_forall hc (m := 1) fun x hx ↦
-      (mem_filter.1 (h x hx)).2)
+    apply h2
+    refine isMultiplyPretransitive_two_of_forall hc (m := 1) fun x hx ↦ ?_
+    obtain ⟨g, hg⟩ := mem_orbit_iff.mp (Set.mem_toFinset.mp (h x hx))
+    exact ⟨g.val, g.property, hg⟩
   let U' : Finset (ZMod p) := univ.filter fun x ↦ x ≠ 0 ∧ x ∉ U
   have hU' : ∀ h ∈ stabilizer G (0 : ZMod p), ∀ x ∈ U', h • x ∈ U' := by
     intro h hh x hx
