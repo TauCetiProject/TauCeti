@@ -53,8 +53,6 @@ maximal unramified extension of a local field `E`, `φ` is Frobenius, `A` is the
 * `TauCeti.NonabelianH1.mem_range_toTwistedConjClasses_iff`: under these hypotheses and the one on
   the orders of `φ` in finite quotients, the image of the map.
 * `TauCeti.NonabelianH1.toTwistedConjClasses_map`: naturality in `Γ`, `A` and `B`.
-* `TauCeti.NonabelianH1.isOfFinOrder_toTwistedConjClassesHom`: for `Γ` compact, `A` discrete and
-  commutative, and `B` commutative, the values of the map have finite order.
 
 ## References
 
@@ -236,20 +234,6 @@ def toTwistedConjClassesHom (φ : Γ) (i : A →* B) (hi : ∀ a, i (φ • a) =
 theorem toTwistedConjClassesHom_apply (hi : ∀ a, i (φ • a) = τ (i a)) (x : NonabelianH1 Γ A) :
     toTwistedConjClassesHom φ i hi x = toTwistedConjClasses φ i hi x :=
   (rfl)
-
-/-- For `Γ` compact and `A` discrete, the map `H¹(Γ, A) → H¹(τ, B)` takes values in the torsion
-subgroup. -/
-theorem isOfFinOrder_toTwistedConjClassesHom [IsTopologicalGroup Γ] [CompactSpace Γ]
-    [DiscreteTopology A]
-    (hi : ∀ a, i (φ • a) = τ (i a)) (x : NonabelianH1 Γ A) :
-    IsOfFinOrder (toTwistedConjClassesHom φ i hi x) := by
-  induction x using induction_on with | mk c =>
-  obtain ⟨n, hn, hc⟩ := Cocycle.exists_forall_apply_pow_eq_one (fun _ : Unit ↦ c) φ
-  refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, ?_⟩
-  -- The projection to twisted classes is `τ`-invariant, so it turns twisted norms into powers.
-  rw [toTwistedConjClassesHom_apply, toTwistedConjClasses_mk, ← TwistedConjClasses.mkHom_apply,
-    ← map_twistedNorm_eq_pow (TwistedConjClasses.mkHom τ) (τ := τ) (by simp),
-    ← Cocycle.apply_pow_eq_twistedNorm hi, hc (), _root_.map_one, _root_.map_one]
 
 end CommGroup
 

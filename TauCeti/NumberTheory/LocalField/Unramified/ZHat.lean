@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.ZMod
 
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Map
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Ring
 
@@ -185,9 +186,8 @@ theorem exists_dvd_orderOf_mk_maximalUnramifiedFrobenius {r : ℕ} (hr : r ≠ 0
   lift r to ℕ+ using Nat.pos_of_ne_zero hr
   let N := (zHat.modSubgroup r).comap (f := e.toMulEquiv.toMonoidHom) e.toHomeomorph.continuous
   refine ⟨N, ?_⟩
-  have h : maximalUnramifiedFrobenius K Ω ^ orderOf (maximalUnramifiedFrobenius K Ω :
-      Gal(maximalUnramifiedExtension K Ω/K) ⧸ N.toSubgroup) ∈ N.toSubgroup := by
-    rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow, pow_orderOf_eq_one]
+  have h := (QuotientGroup.orderOf_mk_dvd_iff_pow_mem N.toSubgroup
+    (maximalUnramifiedFrobenius K Ω) _).mp dvd_rfl
   simpa [e, ZMod.natCast_eq_zero_iff] using OpenNormalSubgroup.mem_comap.mp h
 
 open scoped IsMulCommutative in

@@ -64,7 +64,6 @@ along a surjective homomorphism.
   representatives.
 * `MonoidHom.TwistedConjClasses.mk_eq_mk_iff_div_mem_range`: in a commutative group, two elements
   are `σ`-conjugate exactly when their quotient is a value of the Lang map.
-* `MonoidHom.TwistedConjClasses.mk_apply_self`: the elements `σ g` and `g` are `σ`-conjugate.
 * `MonoidHom.TwistedConjClasses.subsingleton_iff`: there is one class exactly when the Lang map
   is surjective.
 * `MonoidHom.TwistedConjClasses.map_injective_iff` and
@@ -125,11 +124,6 @@ theorem mk_mul_mul_inv (x g : G) : mk σ (x * g * (σ x)⁻¹) = mk σ g :=
 @[simp]
 theorem mk_inv_mul_mul (x g : G) : mk σ (x⁻¹ * g * σ x) = mk σ g :=
   mk_eq_mk_iff.mpr ⟨x⁻¹, by rw [map_inv, inv_inv]⟩
-
-/-- The elements `σ g` and `g` are `σ`-conjugate. -/
-@[simp]
-theorem mk_apply_self (g : G) : mk σ (σ g) = mk σ g := by
-  simpa using mk_inv_mul_mul (σ := σ) g g
 
 /-- An element is `σ`-conjugate to `1` exactly when it is a value `x * (σ x)⁻¹` of the Lang
 map. -/

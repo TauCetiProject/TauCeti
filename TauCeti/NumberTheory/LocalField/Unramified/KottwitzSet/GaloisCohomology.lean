@@ -209,11 +209,6 @@ private theorem pointsHom_apply (hi : ∀ a, i (φ • a) = mapValue σ (i a)) (
     pointsHom hi x = NonabelianH1.toTwistedConjClasses φ i hi x :=
   NonabelianH1.toTwistedConjClassesHom_apply hi x
 
-private theorem isOfFinOrder_pointsHom [IsTopologicalGroup Γ] [CompactSpace Γ] [DiscreteTopology A]
-    (hi : ∀ a, i (φ • a) = mapValue σ (i a)) (x : NonabelianH1 Γ A) :
-    IsOfFinOrder (pointsHom hi x) :=
-  NonabelianH1.isOfFinOrder_toTwistedConjClassesHom hi x
-
 end CommRing
 
 variable {H : Type*} [Semiring H] [HopfAlgebra E H] [Coalgebra.IsCocomm E H]
@@ -236,7 +231,7 @@ in the torsion subgroup. -/
 theorem isOfFinOrder_nonabelianH1ToKottwitzSetHom
     (x : NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E))) :
     IsOfFinOrder (nonabelianH1ToKottwitzSetHom E H x) :=
-  isOfFinOrder_pointsHom (pointsInclusion_smul E H) x
+  (nonabelianH1ToKottwitzSetHom E H).isOfFinOrder (NonabelianH1.isOfFinOrder x)
 
 end Commutative
 

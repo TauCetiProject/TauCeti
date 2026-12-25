@@ -183,7 +183,8 @@ theorem twistedConjClassesMk_generalLinearGroup_eq_mk_one_of_twistedNorm_eq_one 
       rw [hc, map_one, Units.coeHom_apply] at h
       rw [← h, zpow_zero, diagonal_one]
     -- So the Newton slopes are `0 / r = 0`.
-    have hslopes := LinearMap.hasNewtonSlopes_mulVecSemilinear_of_twistedNorm_eq_diagonal hr hnorm
+    rw [← toMatrix_basisFun_mulVecSemilinear σ (c : Matrix (Fin n) (Fin n) L)] at hnorm
+    have hslopes := LinearMap.hasNewtonSlopes_of_twistedNorm_toMatrix_eq_diagonal _ hr hnorm
     simpa only [Int.cast_zero, zero_div] using hslopes
   exact (newtonVectorEquiv hσ hf hφ hπ hφπ n).injective
     ((key hb).trans (key (twistedNorm_one _ r)).symm)

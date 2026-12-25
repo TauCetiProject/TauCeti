@@ -11,6 +11,8 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
 public import TauCeti.Topology.Algebra.GroupAction.TypeTags
 
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Inflation
+
 /-!
 # Abelian coefficients in continuous nonabelian cohomology
 
@@ -32,7 +34,9 @@ For a commutative topological coefficient group, cocycles form a commutative gro
 multiplication and `H¹` is a quotient group of it (`NonabelianH1.instCommGroup`), with projection
 `NonabelianH1.mkHom`. The maps induced by compatible pairs are homomorphisms
 (`NonabelianH1.Cocycle.mapHom`, `NonabelianH1.mapHom`), and the comparison with the additive `H¹` is
-an isomorphism of groups (`NonabelianH1.additiveMulEquiv`).
+an isomorphism of groups (`NonabelianH1.additiveMulEquiv`). The order of a finite `G` kills `H¹`
+(`NonabelianH1.pow_natCard_eq_one`), so for compact `G` and discrete coefficients `H¹` is a torsion
+group (`NonabelianH1.isOfFinOrder`).
 
 The comparison is natural: `NonabelianH1.additiveEquiv_map` intertwines the map induced by a
 compatible pair on nonabelian `H¹` with the explicit pullback `ContCohomology.explicitMap1`. For a
@@ -246,6 +250,36 @@ theorem mapHom_apply (ψ : G' →ₜ* G) (φ : A →ₜ* A')
   (rfl)
 
 end Map
+
+/-- **`H¹(G, A)` is killed by `Nat.card G`** for commutative coefficients. When `G` is infinite,
+`Nat.card G = 0`. The additive form is `ContCohomology.natCard_nsmul_H1_eq_zero`; here the action
+need not be continuous. -/
+theorem pow_natCard_eq_one (x : NonabelianH1 G A) : x ^ Nat.card G = 1 := by
+  cases finite_or_infinite G with
+  | inl _ =>
+    cases nonempty_fintype G
+    induction x using induction_on with | mk f =>
+    rw [← mkHom_apply, ← map_pow, mkHom_apply, mk_eq_one_iff]
+    -- The product of the cocycle identity over `G` shows that `f ^ Nat.card G` is a coboundary.
+    refine ⟨(∏ h, f h)⁻¹, fun g ↦ ?_⟩
+    have h : ∏ h, f h = f g ^ Nat.card G * g • ∏ h, f h := by
+      refine (Equiv.prod_comp (Equiv.mulLeft g) f).symm.trans ?_
+      simp [f.apply_mul, Finset.prod_mul_distrib, Finset.smul_prod', Nat.card_eq_fintype_card]
+    rw [Cocycle.pow_apply, inv_inv, smul_inv', eq_mul_inv_iff_mul_eq]
+    exact h.symm
+  | inr _ => rw [Nat.card_eq_zero_of_infinite, pow_zero]
+
+/-- For compact `G` and discrete commutative coefficients, `H¹(G, A)` is a torsion group. -/
+theorem isOfFinOrder [IsTopologicalGroup G] [CompactSpace G] [DiscreteTopology A]
+    (x : NonabelianH1 G A) : IsOfFinOrder x := by
+  obtain ⟨U, y, rfl⟩ := exists_mem_range_infl x
+  have := U.toSubgroup.quotient_finite_of_isOpen U.isOpen'
+  have hy : IsOfFinOrder y := isOfFinOrder_iff_pow_eq_one.mpr ⟨_, Nat.card_pos, pow_natCard_eq_one y⟩
+  have hinfl : infl U.toSubgroup y = mapHom (QuotientTopGroup.mk U.toSubgroup)
+      (ContinuousMonoidHom.subgroupSubtype _) (subgroupSubtype_quotientMk_smul U.toSubgroup) y := by
+    induction y using induction_on with | mk f => rw [infl_mk, mapHom_apply, map_mk]
+  rw [hinfl]
+  exact MonoidHom.isOfFinOrder _ hy
 
 end Group
 
