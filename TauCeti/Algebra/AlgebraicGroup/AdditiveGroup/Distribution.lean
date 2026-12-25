@@ -44,8 +44,8 @@ vector act on the representations of `G`.
 * `TauCeti.AdditiveGroup.toConv_coeff_mul_toConv_coeff`,
   `TauCeti.AdditiveGroup.toConv_coeff_one_pow`: the divided-power relations
   `γᵢ * γⱼ = (i + j choose i) γᵢ₊ⱼ` and `γ₁ ^ n = n! γₙ` in the convolution dual of `R[x]`.
-* `TauCeti.AdditiveGroup.algEquivSelf_gaTangentLinearEquiv_symm`: the tangent vectors of `𝔾ₐ` at the
-  identity are the multiples of `γ₁`.
+* `TauCeti.AdditiveGroup.algEquivSelf_gaTangentLinearEquiv_symm_apply`: the tangent vectors of `𝔾ₐ`
+  at the identity are the multiples of `γ₁`.
 * `TauCeti.AdditiveGroup.toConv_coeff_mem_adjoin_iff`: `γₙ` is a polynomial in `γ₁` exactly when
   `n!` is invertible.
 * `TauCeti.AdditiveGroup.mem_distributions_iff_forall_ofConv_pow_eq_zero`: a functional is a
@@ -127,8 +127,8 @@ theorem linearIndependent_toConv_coeff :
 variable {R} in
 /-- **Tangent vectors of `𝔾ₐ` are multiples of the first coefficient functional**: the tangent
 vector with parameter `b` sends `p` to `γ₁(p) b`. -/
-theorem algEquivSelf_gaTangentLinearEquiv_symm {B : Type*} [Semiring B] [Algebra R B] (b : B)
-    (p : SymmetricAlgebra R R) :
+theorem algEquivSelf_gaTangentLinearEquiv_symm_apply {B : Type*} [Semiring B] [Algebra R B]
+    (b : B) (p : SymmetricAlgebra R R) :
     Bialgebra.CounitAlgebra.algEquivSelf R (SymmetricAlgebra R R) B
       ((gaTangentLinearEquiv (R := R) (B := B)).symm b p) = coeff R 1 p • b := by
   refine DFunLike.congr_fun

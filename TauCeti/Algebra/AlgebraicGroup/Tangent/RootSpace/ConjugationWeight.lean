@@ -148,7 +148,7 @@ private theorem coeffConv_one_iff_mem_adjointWeightSpace :
   have hDa (a : H) : Bialgebra.CounitAlgebra.algEquivSelf R H S (D a) =
       algebraMap R S (coeff R 1 (x a)) := by
     rw [hD, Derivation.mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
-      algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm, smul_eq_mul,
+      algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply, smul_eq_mul,
       mul_one, Algebra.ofId_apply, coe_toAlgHom]
   have h1 : toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H S).toLinearMap ∘ₗ
       (D : H →ₗ[R] Bialgebra.CounitAlgebra R H S)) = coeffConv X x 1 :=
