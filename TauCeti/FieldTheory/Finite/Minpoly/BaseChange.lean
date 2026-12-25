@@ -86,7 +86,7 @@ theorem natDegree_dvd_iff_of_aeval_eq_zero {P : k[X]} (hP : Irreducible P) {Q : 
   have := Fintype.ofFinite k
   have := Fintype.ofFinite k'
   -- A semiring which is an algebra over a field is a ring.
-  letI := Algebra.semiringToRing k (A := K)
+  let := Algebra.semiringToRing k (A := K)
   rw [← pow_card_pow_eq_self_iff hQ hxQ, Module.card_eq_pow_finrank (K := k) (V := k'),
     ← pow_mul, pow_card_pow_eq_self_iff hP hxP]
 
@@ -246,7 +246,7 @@ theorem surjective_frobeniusAlgEquivOfAlgebraic_pow_of_roots {P : k[X]} (hP : Ir
       FiniteField.frobeniusAlgEquivOfAlgebraic k k' ^ (a i.1 + P.natDegree * i.2) := by
   refine (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow k k').2.forall.mpr fun u ↦ ?_
   -- A semiring which is an algebra over a field is a ring.
-  letI := Algebra.semiringToRing k (A := K)
+  let := Algebra.semiringToRing k (A := K)
   -- The root `x ^ q ^ u` of `P` is conjugate over `k'` to some `x ^ q ^ a j`.
   have h_root : aeval (x ^ Fintype.card k ^ (u : ℕ)) P = 0 := by
     simpa only [Nat.card_eq_fintype_card] using aeval_pow_card_pow_eq_zero hx (u : ℕ)
