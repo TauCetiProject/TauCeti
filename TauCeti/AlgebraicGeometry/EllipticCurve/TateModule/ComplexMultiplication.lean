@@ -232,10 +232,11 @@ theorem map_eigenspace_baseChange_tateModuleMap_of_notMem
   exact End.map_genEigenspace_of_anticommute e h μ 1
 
 /-- **The Tate module of a curve with complex multiplication is induced from an eigenline.** Let
-`F` have characteristic zero, let `H` be the subgroup of automorphisms fixing every endomorphism of
-`W⁄K`, and suppose it has index two. For an anti-self-dual endomorphism `u` and a square root `μ` of `-deg u` in a commutative
-`ℤ_ℓ`-algebra `L` such that `2μ` is a unit, `L ⊗ T_ℓ (W⁄K)` is induced from the action of `H` on the
-`μ`-eigenspace of `T_ℓ u`, which is a line when `L` is a field and `K` is separably closed
+`F` have characteristic zero, let `H` be the subgroup of automorphisms fixing every endomorphism
+of `W⁄K`, and suppose it has index two. For an anti-self-dual endomorphism `u` and a square root
+`μ` of `-deg u` in a commutative `ℤ_ℓ`-algebra `L` such that `2μ` is a unit, `L ⊗ T_ℓ (W⁄K)` is
+induced from the action of `H` on the `μ`-eigenspace of `T_ℓ u`, which is a line when `L` is a
+field and `K` is separably closed
 (`WeierstrassCurve.finrank_eigenspace_baseChange_tateModuleMap`). -/
 theorem nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation
     (hH : (Hom.galoisAction K W).ker.index = 2) {u : Hom (W⁄K).toAffine (W⁄K).toAffine}
