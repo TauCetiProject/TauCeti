@@ -35,8 +35,6 @@ the factors, and it has finite exponent exactly when each factor's `Sha` does.
 
 ## Main results
 
-* `AbelianVariety.shaMap_finset_prod`: a finite product of homomorphisms, for the pointwise group
-  law, induces the sum of their maps on `Sha`.
 * `AbelianVariety.nsmul_sha_prod_eq_zero` and `AbelianVariety.nsmul_sha_piObj_eq_zero`: the least
   common multiple of integers killing the factors kills `Sha` of the product.
 * `AbelianVariety.exponent_sha_prod` and `AbelianVariety.exponent_sha_piObj`: the exponent of `Sha`
@@ -47,6 +45,8 @@ the factors, and it has finite exponent exactly when each factor's `Sha` does.
 ## References
 
 * J. S. Milne, *Arithmetic Duality Theorems*, I, §6.
+* OpenAI, *Finiteness of Tate–Shafarevich groups of abelian varieties over number fields*,
+  preprint, 19 December 2026, proof of Lemma 1.3, p. 3.
 -/
 
 public section
@@ -62,15 +62,6 @@ open scoped Hom
 universe u v
 
 variable {K : Type u} [Field K] [NumberField K]
-
-/-- **A finite product of homomorphisms induces the sum of their maps on `Sha`**, for the
-pointwise group law on homomorphisms. -/
-@[simp]
-theorem shaMap_finset_prod {A B : AbelianVariety K} {J : Type*} (s : Finset J) (g : J → (A ⟶ B)) :
-    shaMap (∏ j ∈ s, g j) = ∑ j ∈ s, shaMap (g j) := by
-  induction s using Finset.cons_induction with
-  | empty => simp
-  | cons j s hj ih => rw [Finset.prod_cons, Finset.sum_cons, shaMap_mul, ih]
 
 /-! ### Products of two abelian varieties -/
 
