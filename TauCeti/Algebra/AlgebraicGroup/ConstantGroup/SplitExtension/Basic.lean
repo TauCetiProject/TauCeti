@@ -45,15 +45,22 @@ open Coalgebra TensorProduct WithConv
 
 namespace TauCeti.ConstantGroup
 
-/-- **Split extensions.** The homomorphism `N → L` with restriction of functions `f : C → D` and the
-homomorphism `s : Γ → L(R)` present `L` as the semidirect product `N ⋊ Γ`, where `γ` acts on
-functions on `N` by `(ρ γ y) n = y (γ⁻¹ * n * γ)`. -/
+/-- **Split extensions.** Let `N → L` be a homomorphism with restriction of functions `f : C → D`,
+and let `s : Γ → L(R)` be a homomorphism. The condition is that `x ↦ (γ ↦ (n ↦ x (n * γ)))` is a
+bijection from the functions on `L` to the families of functions on `N` indexed by `Γ`, and that
+`x (n * γ) = (ρ γ y) n` for `y n = x (γ * n)`.
+
+If `Γ` is a finite group, then this says that `L` is the semidirect product `N ⋊ Γ`, where `γ` acts
+on functions on `N` by `(ρ γ y) n = y (γ⁻¹ * n * γ)`. For an infinite `Γ` the families of functions
+on `N` are in general not the functions on `N × Γ`. -/
 structure IsSplitExtension {R C D Γ : Type*} [CommSemiring R] [Semiring C] [Bialgebra R C]
     [CommSemiring D] [Bialgebra R D] [Monoid Γ] (f : C →ₐc[R] D) (s : Γ →* WithConv (C →ₐ[R] R))
     (ρ : Representation R Γ D) : Prop where
-  /-- The map `N × Γ → L`, `(n, γ) ↦ n * γ`, is an isomorphism. -/
+  /-- A function `x` on `L` is the same as the family of the functions `n ↦ x (n * γ)` on `N`. For a
+  finite `Γ` this says that the map `N × Γ → L`, `(n, γ) ↦ n * γ`, is an isomorphism. -/
   bijective : Function.Bijective fun (x : C) (γ : Γ) ↦ f.restrictMulRight (s γ) x
-  /-- The relation `n * γ = γ * (γ⁻¹ * n * γ)`. -/
+  /-- The function `n ↦ x (n * γ)` is the image under `ρ γ` of the function `n ↦ x (γ * n)`. For a
+  group `Γ` this is the relation `n * γ = γ * (γ⁻¹ * n * γ)`. -/
   restrictMulRight_eq (γ : Γ) (x : C) :
     f.restrictMulRight (s γ) x = ρ γ (f.restrictMulLeft (s γ) x)
 
@@ -172,18 +179,16 @@ theorem isSplitExtension_semidirectProduct (ρ : Representation R Γ H)
   restrictMulRight_eq γ x := by
     have h := (action φ).mapDomain_coordinateInr_mul_mapDomain_coordinateInl (.of R H)
       (toConv (AlgHom.id R H)) (toConv ((Algebra.ofId R H).comp (eval R Γ γ)))
-    rw [action_act_eval, mapDomain_coordinateInr_eval, BialgHom.mapDomain_apply,
-      BialgHom.mapDomain_apply, BialgHom.mapDomain_apply] at h
-    have h' : (action φ).coordinateInl.hom.restrictMulLeft (semidirectProductPoints φ γ) =
-      ((φ γ⁻¹).asIso.hom.hom : H →ₐ[R] H).comp
-        ((action φ).coordinateInl.hom.restrictMulRight (semidirectProductPoints φ γ)) := by
-      apply toConv_injective
-      rw [BialgHom.toConv_restrictMulLeft, ← ofConv_toConv (BialgHom.restrictMulRight _ _),
-        BialgHom.toConv_restrictMulRight, AlgHom.comp_convMul_distrib, AlgHom.mapValue_apply,
-        ofConv_toConv, ofConv_toConv, ← AlgHom.comp_assoc, Algebra.comp_ofId]
-      rw [AlgHom.mapValue_apply] at h
-      exact h
-    rw [h', hρ]
+    rw [action_act_eval, mapDomain_coordinateInr_eval] at h
+    simp only [BialgHom.mapDomain_apply, AlgHom.id_comp] at h
+    have h' :
+        toConv ((action φ).coordinateInl.hom.restrictMulLeft (semidirectProductPoints φ γ)) =
+          AlgHom.mapValue ((φ γ⁻¹).asIso.hom.hom : H →ₐ[R] H) (toConv
+            ((action φ).coordinateInl.hom.restrictMulRight (semidirectProductPoints φ γ))) := by
+      rw [BialgHom.toConv_restrictMulLeft, BialgHom.toConv_restrictMulRight, map_mul,
+        AlgHom.mapValue_mapValue_ofId, h]
+      simp only [AlgHom.mapValue_apply]
+    rw [← ofConv_toConv (BialgHom.restrictMulLeft _ _), h', hρ]
     simp
 
 end SemidirectProduct

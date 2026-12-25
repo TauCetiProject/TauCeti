@@ -115,21 +115,19 @@ theorem restrictMulLeft_one : restrictMulLeft f 1 = (f : C →ₐ[R] D) := by
 @[simp]
 theorem counit_restrictMulRight (x : C) :
     counit (R := R) (restrictMulRight f g x) = g.ofConv x := by
-  have h : (Bialgebra.counitAlgHom R D).comp (restrictMulRight f g) = g.ofConv := by
-    rw [restrictMulRight, AlgHom.comp_convMul_distrib, AlgHom.mapValue_apply, ofConv_toConv,
-      ofConv_toConv, ← AlgHom.comp_assoc, Algebra.comp_ofId, Algebra.ofId_self, AlgHom.id_comp,
-      counitAlgHom_comp, TauCeti.Bialgebra.toConv_counitAlgHom, toConv_ofConv, one_mul]
-  exact DFunLike.congr_fun h x
+  have h : AlgHom.mapValue (Bialgebra.counitAlgHom R D) (toConv (restrictMulRight f g)) = g := by
+    rw [toConv_restrictMulRight, map_mul, AlgHom.mapValue_mapValue_ofId]
+    simp [TauCeti.Bialgebra.toConv_counitAlgHom]
+  simpa using congr(($h).ofConv x)
 
 /-- The value of `n ↦ x (g * n)` at the identity is `x g`. -/
 @[simp]
 theorem counit_restrictMulLeft (x : C) :
     counit (R := R) (restrictMulLeft f g x) = g.ofConv x := by
-  have h : (Bialgebra.counitAlgHom R D).comp (restrictMulLeft f g) = g.ofConv := by
-    rw [restrictMulLeft, AlgHom.comp_convMul_distrib, AlgHom.mapValue_apply, ofConv_toConv,
-      ofConv_toConv, ← AlgHom.comp_assoc, Algebra.comp_ofId, Algebra.ofId_self, AlgHom.id_comp,
-      counitAlgHom_comp, TauCeti.Bialgebra.toConv_counitAlgHom, toConv_ofConv, mul_one]
-  exact DFunLike.congr_fun h x
+  have h : AlgHom.mapValue (Bialgebra.counitAlgHom R D) (toConv (restrictMulLeft f g)) = g := by
+    rw [toConv_restrictMulLeft, map_mul, AlgHom.mapValue_mapValue_ofId]
+    simp [TauCeti.Bialgebra.toConv_counitAlgHom]
+  simpa using congr(($h).ofConv x)
 
 end Definitions
 

@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
@@ -109,8 +108,6 @@ public section
 
 open scoped DirectSum TensorProduct
 
-universe u v w x
-
 namespace TauCeti
 
 namespace DiagonalizableGroup
@@ -140,16 +137,6 @@ theorem weightSpace_eq_comoduleWeightSpace (π : C →ₗc[R] MonoidAlgebra R X)
     letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
     weightSpace V π x = Comodule.weightSpace R X V x :=
   (rfl)
-
-/-- The weight submodules of a finitely generated comodule `V` are the weight spaces of the
-corestriction of `V` along `π` in the category of finitely generated comodules. -/
-theorem weightSpace_eq_weightSpace_corestrict_obj {R : Type u} [CommSemiring R] {C : Type v}
-    [AddCommMonoid C] [Module R C] [Coalgebra R C] {X : Type w} (V : FGComoduleCat.{u, v, x} R C)
-    (π : C →ₗc[R] MonoidAlgebra R X) (g : X) :
-    weightSpace V π g = Comodule.weightSpace R X ((FGComoduleCat.corestrict π).obj V) g :=
-  -- The comodule underlying `(FGComoduleCat.corestrict π).obj V` is by definition `V` with the
-  -- comodule structure `Comodule.Corestrict π`.
-  weightSpace_eq_comoduleWeightSpace V π g
 
 variable {V}
 

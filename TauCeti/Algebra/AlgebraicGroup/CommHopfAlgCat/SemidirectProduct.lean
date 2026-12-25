@@ -67,6 +67,13 @@ noncomputable def coordinateAlgEquiv
     A.coordinateHopfAlgebra ≃ₐ[k] H ⊗[k] K :=
   AlgEquiv.refl
 
+/-- The coordinate algebra of a semidirect product is by definition the tensor product of the
+coordinate algebras of its factors, and `coordinateAlgEquiv` is the identity map. -/
+theorem coordinateAlgEquiv_apply
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
+    (x : A.coordinateHopfAlgebra) : A.coordinateAlgEquiv x = x :=
+  (rfl)
+
 /-- The coordinate algebra of a semidirect product is finite type when both factors are. -/
 noncomputable instance coordinateHopfAlgebra_finiteType
     (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
@@ -195,12 +202,11 @@ theorem ofConv_mapDomain_coordinateInl_mul_mapDomain_coordinateInr
     rw [A.pointMulEquiv_mapDomain_coordinateInl, A.pointMulEquiv_mapDomain_coordinateInr] at h
     exact h.trans (SemidirectProduct.mk_eq_inl_mul_inr _ _).symm
   rw [h, CommHopfAlgCat.grpObjPointsMulEquiv_apply, ofConv_toConv]
-  -- `coordinateAlgEquiv` is the identity of the algebra `H ⊗[k] K`.
-  change _ = Algebra.TensorProduct.lift n.ofConv g.ofConv fun _ _ ↦ .all _ _
-  rw [CommAlgCat.lift_unop_hom, CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
+  ext x
+  rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, A.coordinateAlgEquiv_apply,
+    CommAlgCat.lift_unop_hom, CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
     CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, opEquiv_symm_apply]
-  -- Passing to opposite categories and back does not change `n` and `g`.
-  rfl
+  simp only [Quiver.Hom.unop_op, CommAlgCat.hom_ofHom]
 
 /-- **The conjugation relation `g * n = act g n * g`** in a semidirect product, for a point `n` of
 the normal factor and a point `g` of the acting factor. -/

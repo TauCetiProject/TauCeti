@@ -5,15 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Weight
+public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Automorphism
-public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.TensorGeneration
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 
 /-!
 # Tensor generation for extensions of a finite group by a diagonalizable group
@@ -65,7 +63,23 @@ open CategoryTheory MonoidalCategory Limits TensorProduct WithConv TauCeti.Comod
 
 universe u v w x
 
-namespace TauCeti.ConstantGroup
+namespace TauCeti
+
+namespace DiagonalizableGroup
+
+/-- The weight submodules of a finitely generated comodule `V` are the weight spaces of the
+corestriction of `V` along `π` in the category of finitely generated comodules. -/
+theorem weightSpace_eq_weightSpace_corestrict_obj {R : Type u} [CommSemiring R] {C : Type v}
+    [AddCommMonoid C] [Module R C] [Coalgebra R C] {X : Type w} (V : FGComoduleCat.{u, v, x} R C)
+    (π : C →ₗc[R] MonoidAlgebra R X) (g : X) :
+    weightSpace V π g = Comodule.weightSpace R X ((FGComoduleCat.corestrict π).obj V) g :=
+  -- The comodule underlying `(FGComoduleCat.corestrict π).obj V` is by definition `V` with the
+  -- comodule structure `Comodule.Corestrict π`.
+  weightSpace_eq_comoduleWeightSpace V π g
+
+end DiagonalizableGroup
+
+namespace ConstantGroup
 
 section FGComoduleCat
 
@@ -251,45 +265,6 @@ theorem exists_isLeftResolution_tensorPowRetractHull (U : FGComoduleCat.{u, v, u
 
 end Resolution
 
-section BaseChange
-
-variable {R C G Γ : Type*} [CommSemiring R] [Semiring C] [CommMonoid G] [Monoid Γ]
-  (A : Type*) [CommSemiring A] [Algebra R A]
-
-/-- The base change of a split extension of `Γ` by `D(G)` is a split extension of `Γ` by `D(G)`. -/
-theorem monoidAlgebraBaseChange [Bialgebra R C] {f : C →ₐc[R] MonoidAlgebra R G}
-    {s : Γ →* WithConv (C →ₐ[R] R)} [Finite Γ] [MulAction Γ G]
-    (h : IsSplitExtension f s (.ofMulAction R Γ G)) :
-    IsSplitExtension (f.monoidAlgebraBaseChange A) ((AlgHom.pointsBaseChange A).comp s)
-      (.ofMulAction A Γ G) := by
-  rw [BialgHom.monoidAlgebraBaseChange_def]
-  refine h.baseChange _ _ fun γ d ↦ ?_
-  induction d using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, tmul_add, hx, hy]
-  | single g r => simp
-
-/-- Base change preserves split free orbits. -/
-theorem _root_.TauCeti.ConstantGroup.HasSplitOrbitWeight.baseChange [HopfAlgebra R C]
-    {f : C →ₐc[R] MonoidAlgebra R G} {s : Γ →* WithConv (C →ₐ[R] R)} {M : Type*} [AddCommMonoid M]
-    [Module R M] [Comodule R C M] {g : G} (hM : HasSplitOrbitWeight f s M g) :
-    letI := Comodule.baseChange (R := R) (H := C) (M := M) A
-    HasSplitOrbitWeight (f.monoidAlgebraBaseChange A) ((AlgHom.pointsBaseChange A).comp s)
-      (A ⊗[R] M) g := by
-  let := Comodule.baseChange (R := R) (H := C) (M := M) A
-  obtain ⟨v, hv, φ, hφ, hφ'⟩ := hasSplitOrbitWeight_iff.mp hM
-  refine hasSplitOrbitWeight_iff.mpr ⟨1 ⊗ₜ v, ?_, φ.baseChange A, by simp [hφ], fun γ hγ ↦ ?_⟩
-  · rw [DiagonalizableGroup.weightSpace_baseChange M f.toCoalgHom _ fun c x ↦ by simp]
-    exact Submodule.tmul_mem_baseChange_of_mem 1 hv
-  · have hσ : basePointsRepresentation (H := A ⊗[R] C) (A ⊗[R] M) (AlgHom.pointsBaseChange A (s γ))
-        (1 ⊗ₜ v) = 1 ⊗ₜ basePointsRepresentation (H := C) M (s γ) v := by
-      rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-        basePointsRepresentation_baseChangePointsMulEquiv, endOfPoint_mapValue_algebraOfId_tmul]
-    rw [MonoidHom.comp_apply, hσ]
-    simp [hφ' γ hγ]
-
-end BaseChange
-
 section Existence
 
 variable {R : Type u} [CommRing R] {C : Type v} [Ring C] [HopfAlgebra R C] {G : Type w}
@@ -327,7 +302,7 @@ theorem exists_forall_exists_isLeftResolution_tensorPowRetractHull [IsMulFG G] :
   refine ⟨U, (isProjective_iff U).mpr hU₀, fun A _ _ V hV ↦ ?_⟩
   have hU (i : Fin (n + 1)) : HasSplitOrbitWeight (f.monoidAlgebraBaseChange A)
       ((AlgHom.pointsBaseChange A).comp s) ((FGComoduleCat.baseChange R C A).obj U) (wt i) :=
-    (hb.hasSplitOrbitWeight i).baseChange A
+    (hb.hasSplitOrbitWeight i).monoidAlgebraBaseChange A
   exact (h.monoidAlgebraBaseChange A).exists_isLeftResolution_tensorPowRetractHull
     ((FGComoduleCat.baseChange R C A).obj U) (S := Set.range wt)
     (Set.forall_mem_range.mpr fun i ↦ (hU i).hasSplitWeight_corestrict_obj) hwt' (hU 0) V hV
@@ -369,4 +344,6 @@ end SemidirectProduct
 
 end IsSplitExtension
 
-end TauCeti.ConstantGroup
+end ConstantGroup
+
+end TauCeti
