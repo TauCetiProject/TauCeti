@@ -81,6 +81,8 @@ disconnected network, even between two vertices of one component.
   and `z` and sends a unit current out of `a`.
 * `TauCeti.ElectricalNetwork.effResistance_pos`: effective resistances between distinct vertices
   of a connected network are positive.
+* `TauCeti.ElectricalNetwork.voltage_eq_of_harmonicAt`: the voltage is the only potential that
+  vanishes at `z`, is harmonic away from `a` and `z` and sends a unit current out of `a`.
 * `TauCeti.ElectricalNetwork.effResistance_eq_div`: the effective resistance is the voltage drop
   over the current of any potential harmonic away from `a` and `z`.
 * `TauCeti.ElectricalNetwork.laplacian_mulVec_voltage`: on a preconnected network the Laplacian of
@@ -469,6 +471,24 @@ theorem effResistance_eq_div (hN : N.graph.Preconnected) {W : V → ℝ}
       _ = (W a - W z) / N.effResistance a z := by
           rw [N.sum_cond_mul_voltage_sub_eq_one hN ha, mul_one]
   rw [hsum, div_div_cancel₀ (sub_ne_zero.2 hWaz)]
+
+/-- **Uniqueness of the voltage**: on a preconnected network, a potential `W` that is harmonic
+away from `a` and `z`, vanishes at `z` and sends a unit current `∑ y, c a y * (W a - W y) = 1` out
+of `a` is the voltage of the unit current from `a` to `z`. The hypotheses force `a ≠ z`. -/
+theorem voltage_eq_of_harmonicAt (hN : N.graph.Preconnected) {W : V → ℝ}
+    (hW : ∀ x ∉ ({a, z} : Set V), N.HarmonicAt W x) (hWz : W z = 0)
+    (hWa : ∑ y, N.cond a y * (W a - W y) = 1) : N.voltage a z = W := by
+  have hrep := N.apply_eq_add_div_effResistance_mul_voltage hN hW
+  -- A potential with `W a = W z` is constant by `hrep`, so it sends no current out of `a`.
+  have hne : W a ≠ 0 := by
+    intro h
+    have hc (y : V) : W y = 0 := by rw [hrep y, h, hWz]; ring
+    simp [hc] at hWa
+  have hR := N.effResistance_eq_div hN hW (hWz ▸ hne)
+  rw [hWa, div_one, hWz, sub_zero] at hR
+  funext x
+  rw [hrep x, hR, hWz, sub_zero, div_self hne]
+  ring
 
 /-! ### The Laplacian and the range of the voltage -/
 
