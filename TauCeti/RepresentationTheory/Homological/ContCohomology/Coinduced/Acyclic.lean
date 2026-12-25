@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.CompactDis
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Basic
 public import TauCeti.Topology.Algebra.GroupAction.FixedPoints
 public import TauCeti.Topology.Algebra.Monoid
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.Section
 
 /-!
