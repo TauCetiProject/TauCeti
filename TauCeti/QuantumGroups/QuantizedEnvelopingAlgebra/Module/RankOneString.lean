@@ -62,6 +62,8 @@ integrable modules behind Lusztig's braid operators on them.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_eq_zero_of_e_smul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.eq_zero_of_e_smul_eq_zero_of_pairing_neg`: highest-weight
   vectors for the rank-one subalgebra.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_list_prod_quantumDividedPower_normalizedF_smul`: on a
+  weight vector, words in the `fᵢ^(n)` and in the `Fᵢ^(n)` differ by a power of `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isStringDecomposition_normalizedF_iff`: rescaling turns a
   decomposition for `Fᵢ` into one for `fᵢ` and back.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_reflection_ne_bot`: for generic `qᵢ`, if `M_λ`
@@ -748,6 +750,37 @@ theorem quantumDividedPower_normalizedF_smul {n : ℕ} {w : M} (hw : w ∈ weigh
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • w := by
   rw [quantumDividedPower_normalizedF, smul_assoc, mul_smul,
     pow_smul_eq_of_smul_eq (simpleK_smul_of_mem_weightSpace hw i) n, smul_comm _ (_ ^ n), smul_smul]
+
+/-- On a weight vector, a word in the divided powers of the `fᵢ` agrees with the same word in the
+divided powers of the `Fᵢ` up to a power of `q`. -/
+theorem exists_list_prod_quantumDividedPower_normalizedF_smul
+    (hm : m ∈ weightSpace D q M lam) (l : List (ι × ℕ)) :
+    ∃ N : ℤ, (l.map fun p =>
+        quantumDividedPower (q ^ D.symmetrizer p.1) (normalizedF D q p.1) p.2).prod • m =
+      q ^ N • (l.map fun p =>
+        quantumDividedPower (q ^ D.symmetrizer p.1) (f D q p.1) p.2).prod • m := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · -- For `q = 0` the divided powers with positive exponents are zero, because `[1]! = 0`.
+    refine ⟨0, ?_⟩
+    rw [zpow_zero, one_smul]
+    congr 3
+    funext p
+    rcases Nat.eq_zero_or_pos p.2 with h | h
+    · simp [h]
+    · rw [zero_pow (D.symmetrizer_pos p.1).ne', quantumDividedPower_zero_left_of_ne_zero _ h.ne',
+        quantumDividedPower_zero_left_of_ne_zero _ h.ne']
+  induction l with
+  | nil => exact ⟨0, by simp⟩
+  | cons p l ih =>
+    obtain ⟨N, hN⟩ := ih
+    have hw := list_prod_quantumDividedPower_f_smul_mem_weightSpace hm
+      (fun i => q ^ D.symmetrizer i) l
+    simp only [List.map_cons, List.prod_cons, mul_smul]
+    rw [hN, smul_comm, quantumDividedPower_normalizedF_smul p.1 hw, smul_smul]
+    refine ⟨N + (D.symmetrizer p.1 * -(p.2 * (p.2 - 1) : ℕ) + D.symmetrizer p.1 *
+      (D.pairing (lam - (l.map fun p => p.2 • D.root p.1).sum) (D.coroot p.1) * p.2)), ?_⟩
+    congr 1
+    simp only [zpow_add₀ hq, zpow_mul, zpow_natCast, zpow_neg, inv_pow]
 
 /-- On `M_(λ+nαᵢ)`, `fᵢ^(n) w = c Fᵢ^(n) w` with `c = stringScalar D q i λ n`. -/
 theorem quantumDividedPower_normalizedF_smul_eq_stringScalar {n : ℕ} {w : M}
