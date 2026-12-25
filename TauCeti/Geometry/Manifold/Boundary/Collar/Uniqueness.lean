@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import Mathlib.Geometry.Manifold.Instances.Icc
 import TauCeti.Analysis.Calculus.ContDiff.ProperMinorant
+import TauCeti.Analysis.Calculus.Deriv.Comp
 import TauCeti.Geometry.Manifold.Boundary.Collar.Calibration
 import TauCeti.Geometry.Manifold.Boundary.Collar.Deformation
 import TauCeti.Geometry.Manifold.Boundary.Collar.DepthMotion
@@ -687,15 +688,6 @@ private theorem exists_forall_depth_le_exists_apply_eq (e c' : SmoothCollar n k 
   · linarith [show (u : EuclideanHalfSpace 1).val 0 < δ y / 4 from hu]
   · rw [mul_div_cancel₀ _ (hδ y).ne', depthPoint_depth, huz]
 
-/-- If `q` changes at a rate of at most `1` at `t`, then `h ∘ q` changes at `t` at most as fast as
-`h` does at `q t`. -/
-private theorem abs_deriv_comp_le {h q : ℝ → ℝ} {t : ℝ} (hh : DifferentiableAt ℝ h (q t))
-    (hq : DifferentiableAt ℝ q t) (hqd : |deriv q t| ≤ 1) :
-    |deriv (fun t ↦ h (q t)) t| ≤ |deriv h (q t)| := by
-  change |deriv (h ∘ q) t| ≤ _
-  rw [deriv_comp t hh hq, abs_mul]
-  exact mul_le_of_le_one_right (abs_nonneg _) hqd
-
 /-- **Matching the depths of two collars.** Let the image of `e` lie in that of `c'`. There are
 positive functions `δ` and `θ` on the boundary and an increasing change of depth `T` such that, for
 every `0 ≤ t < 1`, the points `e (x, δ x T (x, t))` and the points `c' (y, θ y t)` sweep out the
@@ -733,9 +725,9 @@ private theorem exists_depth_matching (e c' : SmoothCollar n k M) (hk : 1 ≤ k)
   obtain ⟨T, hT, hTiff, hTd⟩ := exists_contMDiff_depth_solution (m := fun x ↦ δ x ^ 2)
     (h := fun z ↦ h (q z)) hk hr ((hh.of_le hkt).contMDiff.comp hq) (fun z ↦ hh0 (q z))
     (fun x ↦ by have := hδ x; positivity) hr0 hrd (fun x t ↦ (hhq x t).1.trans (min_le_left _ _))
-    fun x t ↦ (abs_deriv_comp_le (hh.differentiable (by simp) _)
+    fun x t ↦ (norm_deriv_comp_le_mul (hh.differentiable (by simp) _)
       ((hq (x, t)).hasDerivAt_deriv_slice_snd hk0).differentiableAt (hqd x t)).trans
-        ((hhq x t).2.trans (min_le_left _ _))
+        ((one_mul _).trans_le ((hhq x t).2.trans (min_le_left _ _)))
   have hθκ (x) : h (w x) ≤ κ x := (hhm x (w x) (by linarith)).1.trans (min_le_right _ _)
   refine ⟨δ, fun x ↦ h (w x), T, δ.contMDiff.of_le hkt, (hh.of_le hkt).contMDiff.comp hws, hT, hδ,
     hδ2, fun x ↦ hh0 _, fun x ↦ (hθκ x).trans (hκ1 x).le, hTd, fun x t ht ↦ ?_⟩
