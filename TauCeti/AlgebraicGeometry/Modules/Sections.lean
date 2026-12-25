@@ -28,7 +28,9 @@ Likewise, for opens `V ≤ U`, restricting functions from `U` makes `Γ(M, V)` a
 For a scheme over a commutative ring, this action is compatible with that of the base ring
 (`AlgebraicGeometry.Scheme.Modules.isScalarTower_sections`). Along a morphism over the base,
 `pushforwardSectionsBaseLinearEquiv` identifies sections of a pushforward with those on the
-preimage as modules over the base ring.
+preimage as modules over the base ring. For global sections, where the base ring acts through
+`Scheme.Modules.baseRingToGlobalSections`, this is
+`Scheme.Modules.pushforwardGlobalSectionsBaseLinearEquiv`.
 
 The sections of a sheaf of modules on a scheme over `R` are thus `R`-modules, and the restriction
 maps are `R`-linear: this is the presheaf of `R`-modules
@@ -525,6 +527,30 @@ lemma pushforwardSectionsBaseLinearEquiv_symm_apply (M : X.Modules) (U : Y.Opens
     (s : Γ(M, f ⁻¹ᵁ U)) :
     dsimp% only [pushforward_obj_obj] ((pushforwardSectionsBaseLinearEquiv R f M U).symm s) =
       s := by
+  rfl
+
+/-- The global sections of a pushforward are the global sections of the module, as modules over the
+base ring. The base ring acts on both through `Scheme.Modules.baseRingToGlobalSections`. -/
+def pushforwardGlobalSectionsBaseLinearEquiv (M : X.Modules) :
+    Γ((pushforward f).obj M, ⊤) ≃ₗ[R] Γ(M, ⊤) :=
+  globalSectionsLinearEquivSectionsBaseTop R ((pushforward f).obj M) ≪≫ₗ
+    pushforwardSectionsBaseLinearEquiv R f M ⊤ ≪≫ₗ
+      (globalSectionsLinearEquivSectionsBaseTop R M).symm
+
+/-- The identification of the global sections of a pushforward is the identity on sections. -/
+@[simp]
+lemma pushforwardGlobalSectionsBaseLinearEquiv_apply (M : X.Modules)
+    (s : Γ((pushforward f).obj M, ⊤)) :
+    dsimp% only [pushforward_obj_obj, Scheme.Hom.preimage_top]
+      (pushforwardGlobalSectionsBaseLinearEquiv R f M s) = s := by
+  rfl
+
+/-- The inverse identification of the global sections of a pushforward is the identity on
+sections. -/
+@[simp]
+lemma pushforwardGlobalSectionsBaseLinearEquiv_symm_apply (M : X.Modules) (s : Γ(M, ⊤)) :
+    dsimp% only [pushforward_obj_obj, Scheme.Hom.preimage_top]
+      ((pushforwardGlobalSectionsBaseLinearEquiv R f M).symm s) = s := by
   rfl
 
 end
