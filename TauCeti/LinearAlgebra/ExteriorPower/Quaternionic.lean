@@ -31,8 +31,9 @@ on `⋀²U` is skew-Hermitian (`LinearMap.IsSymm.smul_apply_eq_neg_star`) and sa
 nondegenerate when `i` is not a zero divisor and the volume is a unit, because the Gram form `h` is
 then nondegenerate (`LinearMap.IsSymm.separatingLeft_sesqExteriorPower`).
 
-This is the quaternionic skew-Hermitian space of Ichino–Prasanna, (5.6), on which the exterior
-squares of the unitary similitudes of `U` act.
+This is the quaternionic skew-Hermitian space of Ichino–Prasanna, (5.6). The exterior square of a
+unitary similitude `g` of `U` with multiplier `ν` acts on it `B`-linearly when `det g = ν ^ 2`,
+since it then commutes with `L` (`LinearMap.IsExteriorStar.map_similitude_of_det_eq`).
 
 ## Main results
 
@@ -141,8 +142,7 @@ theorem IsSymm.forall_skewHermitianForm_exteriorStar_eq_zero_iff (hH : H.IsSymm)
     (∀ y, skewHermitianForm J (H.exteriorStar vol hkk) (i • H.sesqExteriorPower 2) x y = 0) ↔
       x = 0 := by
   refine forall_skewHermitianForm_eq_zero_iff (fun x hx ↦ ?_) x
-  refine hH.separatingLeft_sesqExteriorPower starRingEnd_self_apply vol hvol (by omega) x
-    fun y ↦ ?_
+  refine hH.separatingLeft_sesqExteriorPower starRingEnd_self_apply vol hvol x fun y ↦ ?_
   exact (mul_left_mem_nonZeroDivisorsLeft_eq_zero_iff hi.1).1
     (by simpa only [LinearMap.smul_apply, smul_eq_mul] using hx y)
 

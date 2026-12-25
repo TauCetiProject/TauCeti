@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Volume
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
@@ -504,14 +505,16 @@ theorem IsSymm.sesqExteriorPower_exteriorStar_exteriorStar {H : M →ₛₗ[σ] 
 
 /-- **Nondegeneracy of the Gram form on exterior powers**: if `σ` is involutive, `H` is
 `σ`-Hermitian and its volume is a unit, then the Gram form of `H` on `⋀[R]^l M` is left
-nondegenerate, for every `l ≤ finrank R M`. -/
+nondegenerate. -/
 theorem IsSymm.separatingLeft_sesqExteriorPower {H : M →ₛₗ[σ] M →ₗ[R] R}
     (hσ : Function.Involutive σ) (hH : H.IsSymm) (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R)
-    (hvol : IsUnit (H.sesqVolume vol)) (hl : l ≤ finrank R M) :
+    (hvol : IsUnit (H.sesqVolume vol)) :
     (H.sesqExteriorPower l).SeparatingLeft := by
+  intro x hx
+  rcases lt_or_ge (finrank R M) l with h | hl
+  · exact exteriorPower.eq_zero_of_finrank_lt l h x
   -- The pairing with `x` is the perfect wedge pairing with `L x`, and `L` is injective since the
   -- two exterior operators compose to a unit multiple of the identity.
-  intro x hx
   have hkl : finrank R M - l + l = finrank R M := Nat.sub_add_cancel hl
   have hlk : l + (finrank R M - l) = finrank R M := by omega
   have hL : H.exteriorStar vol hkl x = 0 :=
