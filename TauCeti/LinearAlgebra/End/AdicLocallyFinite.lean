@@ -507,9 +507,8 @@ theorem isLocallyFinite_bot_iff_finite_span_range_iterate
   refine forall_congr' fun v ↦ ?_
   constructor
   · rintro ⟨P, hP, hfg, hv⟩
-    refine Module.Finite.of_fg (hfg.of_le (Submodule.span_le.mpr ?_))
-    rintro _ ⟨n, rfl⟩
-    exact ((mem_invtSubmodule_iff_mapsTo T).mp hP).iterate n hv
+    exact (mem_locallyFiniteSubmodule T v).mp
+      (mem_locallyFiniteSubmodule_of_mapsTo hfg ((mem_invtSubmodule_iff_mapsTo T).mp hP) hv)
   · intro h
     exact ⟨_, (mem_invtSubmodule T).mpr (fun w hw ↦ mapsTo_span_range_iterate T v w hw),
       Module.Finite.iff_fg.mp h, Submodule.subset_span ⟨0, rfl⟩⟩

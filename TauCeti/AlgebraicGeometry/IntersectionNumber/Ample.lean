@@ -10,11 +10,10 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 import TauCeti.AlgebraicGeometry.Curves.Degree.Ample
 import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Finite
-import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
@@ -149,25 +148,18 @@ theorem IsGloballyGenerated.isAmple_mk {L : InvertibleSheaf X} (hL : L.IsGloball
   obtain ⟨T, hcover⟩ := L.obj.exists_finset_iSup_nonvanishingLocus_eq_top t ht
   let s (x : T) : Γ(L.obj, ⊤) := t x
   -- They define a morphism `p` to projective space over `k`, which is proper.
-  let A := MvPolynomial.homogeneousSubmodule T k
   let c : k →+* Γ(X, ⊤) := ((Scheme.ΓSpecIso (.of k)).inv ≫ (X ↘ Spec (.of k)).appTop).hom
   let p := L.projectiveMap s c hcover
   have : IsProper p := L.isProper_projectiveMap_appTop s hcover (X ↘ Spec (.of k))
-  have : CompactSpace (Proj A) := QuasiCompact.compactSpace_of_compactSpace (Proj.toSpecCoeff A)
-  -- The ample sheaf `𝒪(1)` pulls back to `L`.
-  let M : InvertibleSheaf (Proj A) :=
-    ⟨Proj.twistingSheaf A ((1 : ℕ) : ℤ), Proj.isInvertible_twistingSheaf_of_iSup_eq_top
-      MvPolynomial.X MvPolynomial.X_mem_homogeneousSubmodule (Proj.iSup_basicOpen_X_eq_top k T) 1⟩
-  have hM : (LineBundleClass.mk M).IsAmple := Proj.isAmple_twistingSheaf MvPolynomial.X
-    MvPolynomial.X_mem_homogeneousSubmodule (Proj.iSup_basicOpen_X_eq_top k T) one_pos
-  have hpM : LineBundleClass.pullback p (LineBundleClass.mk M) = LineBundleClass.mk L := by
-    rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
-    exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj p M) ≪≫
-      L.projectiveMapPullbackTwistingSheafIso s c hcover⟩
-  -- Positivity on curves makes `p` finite, so the pullback of `𝒪(1)` is ample.
-  have : IsFinite p := p.isFinite_of_intersectionNumber_pullback_pos (LineBundleClass.mk M)
+  -- `p` pulls `𝒪(1)` back to `L`.
+  have hpM := L.pullback_projectiveMap_mk_twistingSheaf s hcover c
+  have : CompactSpace (Proj (MvPolynomial.homogeneousSubmodule T k)) :=
+    QuasiCompact.compactSpace_of_compactSpace (Proj.toSpecCoeff _)
+  -- Positivity on curves makes `p` finite, hence affine, so `L` is ample.
+  have : IsFinite p := p.isFinite_of_intersectionNumber_pullback_pos
+    (LineBundleClass.mk ⟨Proj.twistingSheaf _ 1, inferInstance⟩)
     fun C _ _ _ i _ hi hC ↦ hpM ▸ hpos C i hi hC
-  exact hpM ▸ hM.pullback p
+  exact L.isAmple_mk_of_isAffineHom_projectiveMap s hcover c
 
 /-- **Ampleness of a globally generated line bundle is positivity on curves.** A globally
 generated line bundle on a proper `k`-scheme `X` is ample exactly when its degree is positive on
