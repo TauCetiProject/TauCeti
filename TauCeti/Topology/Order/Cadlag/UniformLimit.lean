@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
-import TauCeti.Topology.UniformSpace.UniformConvergence.Complete
 
 /-!
 # Locally uniform limits of càdlàg functions
@@ -35,7 +34,7 @@ approximant; order duality gives the corresponding left continuity and right lim
 public section
 
 open Filter Set TopologicalSpace Uniform
-open scoped Topology
+open scoped Topology Uniformity SetRel
 
 namespace TendstoLocallyUniformly
 
@@ -85,11 +84,28 @@ theorem isCadlag_of_forall_eventually_mem {X Y ι : Type*} [TopologicalSpace X] 
     · exact ⟨f t, by rw [hb]; exact tendsto_bot⟩
     let : NeBot (𝓝[<] t) := ⟨hb⟩
     obtain ⟨C, hCc, hCf⟩ := hC t
-    obtain ⟨a, -, ha⟩ := hCc _
-      (((hlocal t).mono_right nhdsWithin_le_nhds).cauchy_map
-        (hFq.mono fun i hi ↦ (hi.tendsto_nhdsLT t).choose_spec.cauchy_map).frequently)
-      (tendsto_principal.2 hCf)
-    exact ⟨a, ha⟩
+    suffices hcauchy : Cauchy (map f (𝓝[<] t)) by
+      obtain ⟨a, -, ha⟩ := hCc _ hcauchy (tendsto_principal.2 hCf)
+      exact ⟨a, ha⟩
+    apply cauchy_iff.2 ⟨inferInstance, ?_⟩
+    intro U hU
+    obtain ⟨W, hW, hWW⟩ := comp_mem_uniformity_sets hU
+    obtain ⟨V, hV, hVs, hVV⟩ := comp_symm_mem_uniformity_sets hW
+    let _ : SetRel.IsSymm V := hVs
+    have h4 : (V ○ V) ○ (V ○ V) ⊆ U :=
+      (SetRel.comp_subset_comp hVV hVV).trans hWW
+    obtain ⟨i, hiCadlag, hi⟩ :=
+      (hFq.and (((hlocal t).mono_right nhdsWithin_le_nhds) V hV).curry).exists
+    obtain ⟨a, ha⟩ := hiCadlag.tendsto_nhdsLT t
+    have hnear : ∀ᶠ s in 𝓝[<] t, (F i s, a) ∈ V := ha.eventually (SetRel.ball_mem_nhds a hV)
+    have hmem : (V ○ V).ball a ∈ map f (𝓝[<] t) := by
+      rw [mem_map]
+      filter_upwards [hi, hnear] with s hs hsa
+      exact SetRel.mem_ball.2 (SetRel.prodMk_mem_comp hs hsa)
+    refine ⟨(V ○ V).ball a, hmem, ?_⟩
+    rintro ⟨y, z⟩ ⟨hy, hz⟩
+    exact h4 (SetRel.prodMk_mem_comp (SetRel.mem_ball.1 hy)
+      ((V ○ V).symm (SetRel.mem_ball.1 hz)))
 
 /-- A locally uniform limit of functions which are frequently càdlàg along the convergence filter
 is càdlàg when the target uniform space is complete. Its càglàd counterpart is
