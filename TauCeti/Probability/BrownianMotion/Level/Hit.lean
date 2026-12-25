@@ -12,9 +12,11 @@ public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
 public import TauCeti.Probability.Distributions.Levy.Basic
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Probability.CDF
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Distributions.Gaussian.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Distributions.Levy.Cdf
 import TauCeti.Probability.Distributions.Levy.Transforms
 import TauCeti.Probability.Process.HittingTime
@@ -158,40 +160,22 @@ theorem hittingAfter_singleton_ae_eq_Iic (hB : IsBrownianReal B P) {x a : ℝ} (
   simpa only [hittingAfter_neg_const_add_neg, Set.neg_preimage, Set.neg_singleton,
     Set.neg_Ici, neg_neg] using hB.neg.hittingAfter_singleton_ae_eq_Ici (neg_le_neg hax)
 
-private theorem measure_hittingAfter_singleton_le_of_lt (hB : IsBrownianReal B P) {x a : ℝ}
-    (hxa : x < a) (t : ℝ≥0) :
-    P {ω | Function.hittingAfter (fun s ↦ x + B s ω) {a} 0 ≤ t} = 2 * P {ω | |a - x| ≤ B t ω} := by
-  obtain ⟨W, _, hWc, _, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
-  have hsub : 0 < a - x := sub_pos.mpr hxa
-  have hτ : (fun ω ↦ Function.hittingAfter (fun s ↦ x + B s ω) {a} 0) =ᵐ[P]
-      fun ω ↦ Function.hittingAfter (W · ω) (Ici (a - x)) 0 := by
-    refine (hB.hittingAfter_singleton_ae_eq_Ici hxa.le).trans ?_
-    rw [hittingAfter_comp (f := (x + ·)), preimage_const_add_Ici]
-    exact hWB.symm.hittingAfter_ae_eq _ 0
-  rw [measure_congr (t := {ω | ∃ s ≤ t, a - x ≤ W s ω}) (eventuallyEqSet_iff.mpr (hτ.mono
-      fun ω hω ↦ by simp only [mem_ofPred_eq, hω]
-                    rw [isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
-                      (hWc ω).isRightContinuous]
-                    simp)), hW.measure_exists_le_ge t hsub,
-    measure_congr (s := {ω | a - x ≤ W t ω}) (t := {ω | |a - x| ≤ B t ω}) (eventuallyEqSet_iff.mpr
-      ((hWB.ae_eq_eval t).mono fun _ hω ↦ by simp only [mem_ofPred_eq, hω, abs_of_pos hsub]))]
-
 /-- **Reflection formula for the Brownian level-hitting time**: for `x ≠ a` and `t ≥ 0`
 (including `t = 0`, where both sides vanish), the probability that `x + B` hits `a` by time `t`
 equals `2 * P {ω | |a - x| ≤ B t ω}`. -/
 theorem measure_hittingAfter_singleton_le (hB : IsBrownianReal B P) {x a : ℝ} (hx : x ≠ a)
     (t : ℝ≥0) : P {ω | Function.hittingAfter (fun s ↦ x + B s ω) {a} 0 ≤ t} =
       2 * P {ω | |a - x| ≤ B t ω} := by
-  rcases hx.lt_or_gt with hxa | hax
-  · exact measure_hittingAfter_singleton_le_of_lt hB hxa t
-  · have hneg := measure_hittingAfter_singleton_le_of_lt hB.neg (neg_lt_neg hax) t
-    have hτ : (fun ω ↦ Function.hittingAfter (fun s ↦ -x + (-B) s ω) {-a} 0) =
-        (fun ω ↦ Function.hittingAfter (fun s ↦ x + B s ω) {a} 0) := by
-      rw [hittingAfter_neg_const_add_neg, Set.neg_preimage, Set.neg_singleton, neg_neg]
-    simp only [fun ω ↦ congrFun hτ ω] at hneg
-    rwa [neg_sub_neg, abs_sub_comm, ((hB.neg.hasLaw_eval t).measure_eq (p := (|a - x| ≤ ·))
-      measurableSet_Ici).trans ((hB.hasLaw_eval t).measure_eq (p := (|a - x| ≤ ·))
-        measurableSet_Ici).symm] at hneg
+  have hhit : P {ω | Function.hittingAfter (fun s ↦ x + B s ω) {a} 0 ≤ t} =
+      P {ω | ∃ s ≤ t, B s ω = a - x} := by
+    refine measure_congr (eventuallyEqSet_iff.mpr ?_)
+    filter_upwards [hB.cont] with ω hc
+    rw [isClosed_singleton.hittingAfter_le_iff_of_isRightContinuous (X := fun s ω ↦ x + B s ω)
+      (hc.const_add x).isRightContinuous]
+    simp [eq_sub_iff_add_eq']
+  rw [hhit, hB.measure_exists_le_eq,
+    Measure.measure_setOf_le_abs _ (abs_pos.2 (sub_ne_zero.2 hx.symm)),
+    (hB.hasLaw_eval t).measure_eq (p := (|a - x| ≤ ·)) measurableSet_Ici, Ici_def]
 
 /-- Real-valued complementary-error-function formula for the Brownian level-hitting cumulative
 distribution function at positive time `t ≠ 0` for all `x, a : ℝ`. -/

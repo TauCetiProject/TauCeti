@@ -82,6 +82,11 @@ on `K`.
 On a compact set disjoint from a closed set `s`, the inverse extended distance
 `(infEDist x s)⁻¹` is bounded (`IsCompact.exists_forall_inv_infEDist_le`).
 
+A function continuous on a compact set `K` takes the value `y` on `K` exactly when its values at the
+points of a dense family in `K` come arbitrarily close to `y`
+(`IsCompact.iInf_edist_eq_zero_iff`). For a countable family this expresses attaining a value
+through countably many evaluations.
+
 For an isometry `ι : Z → E` and a dense set `D ⊆ Z`, every point `y : E` has a point `z ∈ D`
 whose distance to each `s : Z` is at most `2 * dist (ι s) y` plus any prescribed positive slack
 (`Isometry.exists_mem_dist_le_two_mul_dist_add`). This brings an approximation made in the ambient
@@ -436,6 +441,22 @@ theorem IsCompact.exists_forall_inv_infEDist_le {X : Type*} [PseudoEMetricSpace 
   have hle : (r : ℝ≥0∞) ≤ infEDist x s := le_infEDist.2 fun y hy ↦ (hrL x hx y hy).le
   rw [ENNReal.coe_inv hr.ne']
   exact ENNReal.inv_le_inv.2 hle
+
+/-- A function that is continuous on a compact set `K` takes the value `y` on `K` if and only if its
+values at the points of a dense family in `K` come arbitrarily close to `y`. -/
+theorem IsCompact.iInf_edist_eq_zero_iff {X Y ι : Type*} [TopologicalSpace X] [EMetricSpace Y]
+    {K : Set X} (hK : IsCompact K) {f : X → Y} (hf : ContinuousOn f K) {d : ι → K}
+    (hd : DenseRange d) (y : Y) : ⨅ i, edist y (f (d i)) = 0 ↔ ∃ x ∈ K, f x = y := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have hg : Continuous (K.domRestrict f) := hf.domRestrict
+  have hcl : closure (range fun i ↦ f (d i)) = range (K.domRestrict f) := by
+    have h := image_closure_of_isCompact (s := range d) (hd.closure_range ▸ isCompact_univ)
+      hg.continuousOn
+    rw [hd.closure_range, image_univ, ← range_comp] at h
+    exact h.symm
+  have hinf : ⨅ i, edist y (f (d i)) = Metric.infEDist y (range fun i ↦ f (d i)) := by
+    rw [Metric.infEDist, iInf_range]
+  rw [hinf, ← Metric.mem_closure_iff_infEDist_zero, hcl, range_domRestrict, mem_image]
 
 /-- For an isometry `ι : Z → E` of a nonempty space, a dense set `D ⊆ Z`, every `y : E` and every
 `r > 0`, there is `z ∈ D` with `dist s z ≤ 2 * dist (ι s) y + r` for every `s : Z`. -/
