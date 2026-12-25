@@ -13,8 +13,8 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 For a real number `h`, the holomorphic functions on the upper half-plane which have period `h` and
 whose cusp function in `exp (2 π i τ / h)` is meromorphic at `0` form a `ℂ`-algebra
 `TauCeti.UpperHalfPlane.periodicCuspMeromorphicSubalgebra h`. For `h > 0` the last condition says
-that the function is meromorphic at `i∞`; for `h ≤ 0` it holds automatically, since the cusp function
-is then constant near `0`, away from `0` itself.
+that the function is meromorphic at `i∞`; for `h ≤ 0` it holds automatically, since the cusp
+function is then constant near `0`, away from `0` itself.
 
 The units of this algebra are the functions without zeros on `ℍ`
 (`periodicCuspMeromorphicSubalgebra.isUnit_iff`): inverting such a function creates no pole in `ℍ`,
