@@ -15,6 +15,7 @@ public import Mathlib.GroupTheory.Perm.List
 public import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic
 import Mathlib.Data.Fintype.Fin
+import TauCeti.Data.Fin.Basic
 import TauCeti.Logic.Equiv.Fin.Rotate
 -- Non-public: a cycle and an adjacent transposition generate the permutation group.
 import Mathlib.GroupTheory.Perm.Closure
@@ -51,6 +52,8 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
 * `Equiv.Perm.eq_one_of_rows`: a permutation of `Fin (m * n)` that fixes every point of each
   row `finProdFinEquiv (i, ·)` is the identity. Checking one row at a time keeps each
   `decide +kernel` certificate small.
+* `Equiv.Perm.prod_univ_fin_two`, `Equiv.Perm.sum_univ_fin_two`: a product or sum over the
+  permutations of `Fin 2` is that of the values at the identity and at the transposition.
 * `Equiv.Perm.sum_comp_symm_apply_zero`: summing a function of `σ⁻¹ 0` over all permutations of
   `Fin (n + 1)` counts each value `n!` times.
 * `Equiv.Perm.consFin`, `Equiv.Perm.snocFin`: ordered insertion and its sign in every
@@ -267,6 +270,14 @@ theorem eq_one_of_rows {m n : ℕ} (p : Equiv.Perm (Fin (m * n)))
   refine Equiv.ext fun k ↦ ?_
   obtain ⟨⟨i, j⟩, rfl⟩ := finProdFinEquiv.surjective k
   exact h i j
+
+/-- A product over the permutations of `Fin 2` is the product of the values at the identity and at
+the transposition. -/
+@[to_additive /-- A sum over the permutations of `Fin 2` is the sum of the values at the identity
+and at the transposition. -/]
+theorem prod_univ_fin_two {M : Type*} [CommMonoid M] (f : Perm (Fin 2) → M) :
+    ∏ σ, f σ = f 1 * f (swap 0 1) := by
+  rw [univ_fin_two, Finset.prod_pair (by decide)]
 
 /-- A product over all permutations of `Fin (n + 1)` of a function of `σ⁻¹ 0` takes each value
 `n!` times. -/

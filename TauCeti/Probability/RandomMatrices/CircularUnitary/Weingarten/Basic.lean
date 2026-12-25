@@ -13,6 +13,7 @@ import Mathlib.RepresentationTheory.Maschke
 import Mathlib.RingTheory.Artinian.Module
 import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.GroupTheory.Perm.OrbitCount.Option
 import TauCeti.GroupTheory.Perm.SwapFactors
 import TauCeti.RingTheory.Semisimple.Regular
@@ -34,8 +35,9 @@ by at most one, so in the weighted `ℓ¹` norm multiplication by `x + J` is bou
 weighted norm of the inverse. The choice `r = ‖x‖ / (2 d)` then shows that `Wg(σ)` is of order at
 most `x ^ (-d - |σ|)`.
 
-When `‖x‖ ≤ d - 1` the element `G` can fail to be invertible. Over a field of characteristic zero
-it always has a generalized inverse `w`, with `G w G = G`.
+When `‖x‖ ≤ d - 1` the element `G` can fail to be invertible. Over a field in which `d!` is not
+zero, in particular in characteristic zero, it always has a generalized inverse `w`, with
+`G w G = G`.
 
 ## Main definitions
 
@@ -45,6 +47,8 @@ it always has a generalized inverse `w`, with `G w G = G`.
 
 * `TauCeti.isUnit_orbitCountSum`: the cycle-count element is invertible for `‖x‖ > d - 1`.
 * `TauCeti.exists_orbitCountSum_mul_mul_eq`: it has a generalized inverse at every parameter.
+* `Equiv.mapDomain_permCongr_weingarten`, `Equiv.coeff_weingarten_permCongr`: the Weingarten
+  function is invariant under relabelling the points.
 * `TauCeti.commute_weingarten`, `TauCeti.coeff_weingarten_eq_of_isConj`: the Weingarten function is
   central, that is, a class function.
 * `TauCeti.sum_coeff_weingarten`: its values sum to `1 / (x (x + 1) ⋯ (x + d - 1))`.
@@ -105,6 +109,22 @@ theorem eq_weingarten_of_mul_eq_one {x : R} {w : MonoidAlgebra R (Perm α)}
     ⟨⟨_, w, by rw [(commute_orbitCountSum x w).eq, h], h⟩, rfl⟩
   rw [← mul_one w, ← orbitCountSum_mul_weingarten hu, ← mul_assoc, h, one_mul]
 
+/-- Relabelling the points carries the Weingarten function to the Weingarten function. -/
+theorem _root_.Equiv.mapDomain_permCongr_weingarten (e : α ≃ β) (x : R) :
+    mapDomain e.permCongr (weingarten α x) = weingarten β x := by
+  have h (y : MonoidAlgebra R (Perm α)) :
+      domCongr R R e.permCongrHom y = mapDomain e.permCongr y := by
+    ext σ
+    simp
+  rw [weingarten_def, weingarten_def, ← h, map_ringInverse, h, e.mapDomain_permCongr_orbitCountSum]
+
+/-- The Weingarten function takes the same value at a permutation and at its relabelling. -/
+@[simp]
+theorem _root_.Equiv.coeff_weingarten_permCongr (e : α ≃ β) (x : R) (σ : Perm α) :
+    (weingarten β x).coeff (e.permCongr σ) = (weingarten α x).coeff σ := by
+  simp [← e.mapDomain_permCongr_weingarten, MonoidAlgebra.mapDomain,
+    Finsupp.mapDomain_apply_of_injective e.permCongr.injective]
+
 /-- The Weingarten function is central in the group algebra. -/
 theorem commute_weingarten (x : R) (y : MonoidAlgebra R (Perm α)) :
     Commute (weingarten α x) y := by
@@ -148,7 +168,8 @@ theorem sum_coeff_weingarten {x : R} (h : IsUnit (orbitCountSum α x)) :
 
 /-- The coefficients of a generalized inverse of the cycle-count element sum to the inverse of the
 rising factorial `x (x + 1) ⋯ (x + |α| - 1)`, if the latter does not vanish. -/
-theorem sum_coeff_mul_prod_eq_one [IsDomain R] {x : R} {w : MonoidAlgebra R (Perm α)}
+theorem sum_coeff_mul_prod_eq_one_of_orbitCountSum_mul_mul_eq [IsDomain R] {x : R}
+    {w : MonoidAlgebra R (Perm α)}
     (hw : orbitCountSum α x * w * orbitCountSum α x = orbitCountSum α x)
     (hx : ∏ j ∈ range (Fintype.card α), (x + j) ≠ 0) :
     (∑ σ, w.coeff σ) * ∏ j ∈ range (Fintype.card α), (x + j) = 1 := by
@@ -160,11 +181,15 @@ theorem sum_coeff_mul_prod_eq_one [IsDomain R] {x : R} {w : MonoidAlgebra R (Per
 
 end CommRing
 
-/-- Over a field of characteristic zero, the cycle-count element has a generalized inverse at every
-parameter, also when it is not invertible. -/
-theorem exists_orbitCountSum_mul_mul_eq {K : Type*} [Field K] [CharZero K] (x : K) :
-    ∃ w, orbitCountSum α x * w * orbitCountSum α x = orbitCountSum α x :=
-  IsSemisimpleRing.exists_mul_mul_eq_self _
+/-- Over a field in which `|α|!` is not zero, the cycle-count element has a generalized inverse at
+every parameter, also when it is not invertible. -/
+theorem exists_orbitCountSum_mul_mul_eq {K : Type*} [Field K]
+    [NeZero ((Fintype.card α).factorial : K)] (x : K) :
+    ∃ w, orbitCountSum α x * w * orbitCountSum α x = orbitCountSum α x := by
+  have : NeZero (Nat.card (Perm α) : K) := by
+    rw [Nat.card_eq_fintype_card, Fintype.card_perm]
+    infer_instance
+  exact IsSemisimpleRing.exists_mul_mul_eq_self _
 
 section Norm
 
@@ -266,14 +291,11 @@ private theorem exists_mul_orbitCountSum_eq_one (α : Type*) [Fintype α] [Decid
     let := Fintype.ofEquiv β e.symm
     rw [← Fintype.card_congr e] at hx ⊢
     obtain ⟨w, hw, hn⟩ := ih inferInstance hx
-    refine ⟨mapDomain e.permCongrHom w, ?_, ?_⟩
-    · have h := mapDomain_mul e.permCongrHom w (orbitCountSum α x)
-      rw [hw, mapDomain_one] at h
-      rw [h, ← mapDomain_permCongr_orbitCountSum e]
-      rfl
-    · rwa [lengthNorm_mapDomain r e.permCongrHom.injective fun σ ↦ ?_]
-      rw [← Fintype.card_congr e]
-      exact congrArg _ (Equiv.orbitCount_permCongr e σ)
+    refine ⟨mapDomain e.permCongr w, ?_, ?_⟩
+    · rw [← e.mapDomain_permCongr_orbitCountSum, ← e.permCongrHom_coe, ← mapDomain_mul, hw,
+        mapDomain_one]
+    · rwa [lengthNorm_mapDomain r e.permCongr.injective fun σ ↦ by
+        rw [← Fintype.card_congr e, e.orbitCount_permCongr]]
   · refine ⟨1, ?_, ?_⟩
     · simp [orbitCountSum_def, MonoidAlgebra.one_def]
     · simp [lengthNorm]
@@ -285,14 +307,14 @@ private theorem exists_mul_orbitCountSum_eq_one (α : Type*) [Fintype α] [Decid
       refine lt_of_le_of_lt ?_ hx
       exact le_mul_of_one_le_right (by positivity) hr)
     let φ : Perm α →* Perm (Option α) := MonoidHom.mk' optionCongr fun σ τ ↦ by ext; simp
-    have hw' : mapDomain φ w * mapDomain φ (orbitCountSum α x) = 1 := by
-      rw [← mapDomain_mul, hw, mapDomain_one]
-    refine ⟨mapDomain φ w * v, ?_, ?_⟩
-    · rw [orbitCountSum_option, mul_assoc, ← mul_assoc v, hv, one_mul]
-      exact hw'
-    · have h := mul_lengthNorm_le hr x (mapDomain φ w * v)
-      rw [mul_assoc, hv, mul_one, lengthNorm_mapDomain r (φ := φ) (Equiv.optionCongr_injective)
-        fun σ ↦ by simp [φ]] at h
+    have hφ : ⇑φ = optionCongr := MonoidHom.mk'_apply _ _
+    have hw' : mapDomain optionCongr w * mapDomain optionCongr (orbitCountSum α x) = 1 := by
+      rw [← hφ, ← mapDomain_mul, hw, mapDomain_one]
+    refine ⟨mapDomain optionCongr w * v, ?_, ?_⟩
+    · rw [orbitCountSum_option, mul_assoc, ← mul_assoc v, hv, one_mul, hw']
+    · have h := mul_lengthNorm_le hr x (mapDomain optionCongr w * v)
+      rw [mul_assoc, hv, mul_one, lengthNorm_mapDomain r Equiv.optionCongr_injective
+        fun σ ↦ by simp] at h
       rw [Fintype.card_option, prod_range_succ, mul_assoc]
       refine (mul_le_mul_of_nonneg_left h (prod_nonneg fun j hj ↦ ?_)).trans hn
       have : (j : ℝ) ≤ Fintype.card α := by exact_mod_cast (mem_range.1 hj).le
@@ -437,11 +459,9 @@ theorem weingarten_fin_two {x : K} (hx : x ≠ 0) (hx1 : x ^ 2 ≠ 1) :
   have hs : orbitCount (swap (0 : Fin 2) 1) = 1 := by
     simpa using orbitCount_mul_swap_add_one (τ := (1 : Perm (Fin 2))) (p := 1) (a := 0) rfl
       (by simp)
-  have hu : (univ : Finset (Perm (Fin 2))) = {1, swap 0 1} := by decide
-  have hne : (1 : Perm (Fin 2)) ≠ swap 0 1 := by decide
   have h2 : x ^ 2 - 1 ≠ 0 := sub_ne_zero.2 hx1
   refine (eq_weingarten_of_mul_eq_one ?_).symm
-  rw [orbitCountSum_def, hu, sum_pair hne, hs, orbitCount_one]
+  rw [orbitCountSum_def, Perm.sum_univ_fin_two, hs, orbitCount_one]
   simp only [sub_mul, mul_add, single_mul_single, one_mul, mul_one, swap_mul_self,
     Nat.card_eq_fintype_card, Fintype.card_fin, pow_one]
   have ha : (x * (x ^ 2 - 1))⁻¹ * x ^ 2 = (x ^ 2 - 1)⁻¹ * x := by field_simp

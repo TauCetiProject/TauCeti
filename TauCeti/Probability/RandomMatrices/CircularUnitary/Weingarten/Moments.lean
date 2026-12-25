@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.Order
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.Frobenius.FactorPermutation
 import TauCeti.Analysis.Matrix.Frobenius.NormalizedTrace
+import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
@@ -41,11 +42,12 @@ centring `A` and `B`, a permutation contributes at most the product of the Frobe
   moments of the entries of one row and of one entry.
 * `TauCeti.integral_mul_conj_unitaryGroup`, `TauCeti.integral_mul_mul_conj_unitaryGroup`: the mixed
   moments of order two and four.
-* `TauCeti.integral_trace_unitaryGroup_conj`,
-  `TauCeti.integral_norm_sq_trace_unitaryGroup_conj_sub`: the mean and the variance of
+* `TauCeti.integral_trace_mul_unitaryGroup_conj`,
+  `TauCeti.integral_norm_sq_trace_mul_unitaryGroup_conj_sub`: the mean and the variance of
   `tr (A U B U⋆)`.
-* `TauCeti.integral_norm_pow_trace_unitaryGroup_conj_le`,
-  `TauCeti.exists_integral_norm_pow_trace_unitaryGroup_conj_sub_le`: bounds for its centred moments.
+* `TauCeti.integral_norm_pow_trace_mul_unitaryGroup_conj_le`,
+  `TauCeti.exists_integral_norm_pow_trace_mul_unitaryGroup_conj_sub_le`: bounds for its centred
+  moments.
 
 ## References
 
@@ -73,11 +75,13 @@ theorem integral_prod_norm_sq_unitaryGroup_row (i : κ) (j : ι → κ) :
     ∫ U : unitaryGroup κ ℂ, ∏ a, ‖U.val i (j a)‖ ^ 2 ∂haarProb (unitaryGroup κ ℂ) =
       Fintype.card {τ : Perm ι // j ∘ τ = j} /
         ∏ k ∈ range (Fintype.card ι), (Fintype.card κ + k : ℝ) := by
+  have : NeZero ((Fintype.card ι).factorial : ℂ) :=
+    ⟨Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)⟩
   obtain ⟨w, hw⟩ := exists_orbitCountSum_mul_mul_eq (α := ι) (Fintype.card κ : ℂ)
   have hn : 0 < Fintype.card κ := Fintype.card_pos_iff.2 ⟨i⟩
   have hP : ∏ k ∈ range (Fintype.card ι), ((Fintype.card κ : ℂ) + k) ≠ 0 :=
     prod_ne_zero_iff.2 fun k _ ↦ by exact_mod_cast (Nat.add_pos_left hn k).ne'
-  have hsum := sum_coeff_mul_prod_eq_one hw hP
+  have hsum := sum_coeff_mul_prod_eq_one_of_orbitCountSum_mul_mul_eq hw hP
   have h := integral_prod_unitaryGroup_mul_prod_conj_of_mul_mul_eq hw (fun _ ↦ i) j (fun _ ↦ i) j
   have hE (U : unitaryGroup κ ℂ) : (∏ a, U.val i (j a)) * ∏ a, conj (U.val i (j a)) =
       ((∏ a, ‖U.val i (j a)‖ ^ 2 : ℝ) : ℂ) := by
@@ -120,9 +124,6 @@ private theorem natCast_sq_ne_one {n : ℕ} (hn : 2 ≤ n) : (n : ℂ) ^ 2 ≠ 1
   have : 1 < n ^ 2 := Nat.one_lt_pow two_ne_zero (by lia)
   exact_mod_cast this.ne'
 
-private theorem sum_perm_fin_two (f : Perm (Fin 2) → ℂ) : ∑ σ, f σ = f 1 + f (swap 0 1) := by
-  rw [show (univ : Finset (Perm (Fin 2))) = {1, swap 0 1} by decide, sum_pair (by decide)]
-
 /-- The entries of a Haar distributed `n × n` unitary matrix are uncorrelated, and the expectation
 of `|U i j|²` is `1 / n`. -/
 theorem integral_mul_conj_unitaryGroup (i j i' j' : κ) :
@@ -152,7 +153,7 @@ theorem integral_mul_mul_conj_unitaryGroup (hn : 2 ≤ Fintype.card κ)
     ![i₁, i₂] ![j₁, j₂] ![i₁', i₂'] ![j₁', j₂']
   rw [weingarten_fin_two hn0 (natCast_sq_ne_one hn)] at h
   have hne : (1 : Perm (Fin 2)) ≠ swap 0 1 := by decide
-  simp only [Fin.prod_univ_two, ← map_mul, sum_perm_fin_two] at h
+  simp only [Fin.prod_univ_two, ← map_mul, Perm.sum_univ_fin_two] at h
   simp only [Fin.isValue, cons_val_zero, cons_val_one] at h
   rw [h]
   have h1 (a b c d : κ) : ![a, b] ∘ (1 : Perm (Fin 2)) = ![c, d] ↔ a = c ∧ b = d := by
@@ -168,7 +169,7 @@ theorem integral_mul_mul_conj_unitaryGroup (hn : 2 ≤ Fintype.card κ)
 
 /-- The mean of `tr (A U B U⋆)` for deterministic `n × n` matrices `A` and `B` and a Haar
 distributed unitary matrix `U` is `tr A tr B / n`. -/
-theorem integral_trace_unitaryGroup_conj (A B : Matrix κ κ ℂ) :
+theorem integral_trace_mul_unitaryGroup_conj (A B : Matrix κ κ ℂ) :
     ∫ U : unitaryGroup κ ℂ, (A * (U.val * B * star U.val)).trace ∂haarProb (unitaryGroup κ ℂ) =
       A.trace * B.trace / Fintype.card κ := by
   cases isEmpty_or_nonempty κ
@@ -206,7 +207,7 @@ private theorem integral_norm_sq_trace_of_trace_eq_zero (hn : 2 ≤ Fintype.card
     rw [h3, trace_factorPermHom_inv_finRotate_mul_kroneckerPi]
     simp [trace_mul_comm M, ← frobenius_inner_eq_trace_conjTranspose_mul]
   rw [weingarten_fin_two hn0 (natCast_sq_ne_one hn)] at h
-  simp only [sum_perm_fin_two, inv_one, swap_inv, h1 hA, h1 hB, hs, Fin.prod_univ_two] at h
+  simp only [Perm.sum_univ_fin_two, inv_one, swap_inv, h1 hA, h1 hB, hs, Fin.prod_univ_two] at h
   simp only [Fin.isValue, cons_val_zero, cons_val_one, trace_conjTranspose_mul_conj,
     Complex.mul_conj', ← Complex.ofReal_pow, integral_complex_ofReal] at h
   apply Complex.ofReal_injective
@@ -231,7 +232,7 @@ private theorem trace_centred_mul_conj_centred (U : unitaryGroup κ ℂ) (A B : 
 /-- **The variance of `tr (A U B U⋆)`** for deterministic `n × n` matrices `A` and `B` and a Haar
 distributed unitary matrix `U`, with `n ≥ 2`. The norm is the Frobenius norm, and the mean is
 `tr A tr B / n`. -/
-theorem integral_norm_sq_trace_unitaryGroup_conj_sub (hn : 2 ≤ Fintype.card κ)
+theorem integral_norm_sq_trace_mul_unitaryGroup_conj_sub (hn : 2 ≤ Fintype.card κ)
     (A B : Matrix κ κ ℂ) :
     ∫ U : unitaryGroup κ ℂ, ‖(A * (U.val * B * star U.val)).trace -
         A.trace * B.trace / Fintype.card κ‖ ^ 2 ∂haarProb (unitaryGroup κ ℂ) =
@@ -257,7 +258,7 @@ private theorem prod_trace_elim_conjTranspose (U : unitaryGroup κ ℂ) (A B : M
 /-- **Moments of `tr (A U B U⋆)` for matrices with trace zero.** For `n ≥ 4 d` and a Haar
 distributed `n × n` unitary matrix `U`, the expectation of `|tr (A U B U⋆)| ^ (2 d)` is at most
 `4 ^ d (2 d)! ^ 2 (‖A‖ ‖B‖ / n) ^ (2 d)`, with the Frobenius norm. -/
-theorem integral_norm_pow_trace_unitaryGroup_conj_le {d : ℕ} (hn : 4 * d ≤ Fintype.card κ)
+theorem integral_norm_pow_trace_mul_unitaryGroup_conj_le {d : ℕ} (hn : 4 * d ≤ Fintype.card κ)
     {A B : Matrix κ κ ℂ} (hA : A.trace = 0) (hB : B.trace = 0) :
     ∫ U : unitaryGroup κ ℂ, ‖(A * (U.val * B * star U.val)).trace‖ ^ (2 * d)
         ∂haarProb (unitaryGroup κ ℂ) ≤
@@ -306,7 +307,7 @@ private theorem norm_trace_mul_conj_le (U : unitaryGroup κ ℂ) (A B : Matrix �
 `C` such that, for every dimension `n` and all `n × n` matrices `A` and `B`, the expectation of
 `|tr (A U B U⋆) - tr A tr B / n| ^ (2 d)` is at most `C (‖A‖ ‖B‖ / n) ^ (2 d)`, with the Frobenius
 norm. -/
-theorem exists_integral_norm_pow_trace_unitaryGroup_conj_sub_le (d : ℕ) :
+theorem exists_integral_norm_pow_trace_mul_unitaryGroup_conj_sub_le (d : ℕ) :
     ∃ C : ℝ, ∀ {κ : Type*} [Fintype κ] [DecidableEq κ] (A B : Matrix κ κ ℂ),
       ∫ U : unitaryGroup κ ℂ, ‖(A * (U.val * B * star U.val)).trace -
           A.trace * B.trace / Fintype.card κ‖ ^ (2 * d) ∂haarProb (unitaryGroup κ ℂ) ≤
@@ -323,7 +324,7 @@ theorem exists_integral_norm_pow_trace_unitaryGroup_conj_sub_le (d : ℕ) :
   · simp [Matrix.trace, hd0.ne']
   simp only [← trace_centred_mul_conj_centred]
   rcases le_or_gt (4 * d) (Fintype.card κ) with hd | hd
-  · refine (integral_norm_pow_trace_unitaryGroup_conj_le hd
+  · refine (integral_norm_pow_trace_mul_unitaryGroup_conj_le hd
       (trace_sub_normalizedTraceCLM_smul_one A) (trace_sub_normalizedTraceCLM_smul_one B)).trans ?_
     gcongr
     · exact le_max_left _ _

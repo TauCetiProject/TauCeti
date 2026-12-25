@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.Cycle.Colouring
 import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 import TauCeti.LinearAlgebra.Matrix.Permutation
@@ -28,8 +29,9 @@ the matrix whose entry at `(p, q)` is `1` if `p ∘ σ = q` and `0` otherwise.
 ## Main results
 
 * `Matrix.trace_factorPermHom`: the trace is `|κ| ^ c(σ)`, where `c(σ)` is the number of cycles.
-* `Matrix.factorPermHom_mul_kroneckerPi_const`: factor permutations commute with the diagonal
-  action.
+* `Matrix.factorPermHom_mul_kroneckerPi`: moving a factor permutation past a Kronecker product
+  permutes the factors; `Matrix.factorPermHom_mul_kroneckerPi_const`: factor permutations commute
+  with the diagonal action.
 * `Matrix.trace_factorPermHom_mul_kroneckerPi_eq_sum`: the trace against a Kronecker product.
 * `Matrix.trace_factorPermHom_inv_mul_kroneckerPi`: this trace factorizes over the cycles of the
   permutation, as a product of traces of matrix words.
@@ -78,6 +80,14 @@ theorem conjTranspose_factorPermHom [StarRing R] (σ : Perm ι) :
   simp only [conjTranspose_apply, factorPermHom_apply, apply_ite star, star_one, star_zero]
   refine if_congr ⟨?_, ?_⟩ rfl rfl <;> rintro rfl <;> ext <;> simp
 
+/-- The trace of a factor permutation is `|κ|` to the number of its cycles, fixed points
+included. -/
+theorem trace_factorPermHom (σ : Perm ι) :
+    (factorPermHom κ R σ).trace = (Fintype.card κ : R) ^ orbitCount σ := by
+  simp only [trace, diag_apply, factorPermHom_apply, Finset.sum_boole]
+  rw [← Nat.card_eq_fintype_card, orbitCount_def, ← Equiv.Perm.card_fullCycleType, ← Nat.cast_pow,
+    ← Equiv.Perm.card_invariantColouring, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+
 end Semiring
 
 variable {κ R} [CommSemiring R]
@@ -115,28 +125,24 @@ theorem trace_factorPermHom_mul_kroneckerPi_eq_zero {σ : Perm ι} {i : ι} (hi 
   have hi' : σ⁻¹ i = i := Perm.inv_eq_iff_eq.2 hi.symm
   rw [← inv_inv σ, trace_factorPermHom_inv_mul_kroneckerPi]
   let ω : MulAction.orbitRel.Quotient (Subgroup.zpowers σ⁻¹) ι := Quotient.mk'' i
-  have hω : ω.out = i := by
-    obtain ⟨⟨_, m, rfl⟩, hg⟩ := MulAction.orbitRel_apply.1
-      (Quotient.mk_out (s := MulAction.orbitRel (Subgroup.zpowers σ⁻¹) ι) i)
-    exact hg.symm.trans (Perm.zpow_apply_eq_self_of_apply_eq_self hi' m)
+  have hω : ω.out = i := (σ⁻¹.sameCycle_orbitRel_out_iff.2 rfl).eq_of_right hi'
   refine Finset.prod_eq_zero (Finset.mem_univ ω) ?_
   have h1 : Function.minimalPeriod (σ⁻¹ • ·) ω.out = 1 :=
     Function.minimalPeriod_eq_one_iff_isFixedPt.2 (by simpa [hω, Function.IsFixedPt] using hi')
   rw [List.ofFn_congr h1]
   simpa [hω] using hA
-/-- The trace of a factor permutation is `|κ|` to the number of its cycles, fixed points
-included. -/
-theorem trace_factorPermHom (σ : Perm ι) :
-    (factorPermHom κ R σ).trace = (Fintype.card κ : R) ^ orbitCount σ := by
-  simp only [trace, diag_apply, factorPermHom_apply, Finset.sum_boole]
-  rw [← Nat.card_eq_fintype_card, orbitCount_def, ← Equiv.Perm.card_fullCycleType, ← Nat.cast_pow,
-    ← Equiv.Perm.card_invariantColouring, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+
+/-- Moving the factor permutation `σ` from the left of a Kronecker product `⨂ᵢ A i` to its right
+permutes the factors: the factor at `i` becomes `A (σ⁻¹ i)`. -/
+theorem factorPermHom_mul_kroneckerPi (σ : Perm ι) (A : ι → Matrix κ κ R) :
+    factorPermHom κ R σ * kroneckerPi A = kroneckerPi (A ∘ ⇑σ⁻¹) * factorPermHom κ R σ := by
+  simpa [factorPermHom_eq_permMatrixHom, Perm.inv_def] using
+    permMatrixHom_piCongrLeft'_mul_kroneckerPi σ.symm A
 
 /-- Factor permutations commute with the diagonal action. -/
 theorem factorPermHom_mul_kroneckerPi_const (σ : Perm ι) (A : Matrix κ κ R) :
     factorPermHom κ R σ * kroneckerPi (fun _ : ι ↦ A) =
-      kroneckerPi (fun _ : ι ↦ A) * factorPermHom κ R σ := by
-  simpa [factorPermHom_eq_permMatrixHom, Function.comp_def] using
-    permMatrixHom_piCongrLeft'_mul_kroneckerPi σ.symm fun _ ↦ A
+      kroneckerPi (fun _ : ι ↦ A) * factorPermHom κ R σ :=
+  factorPermHom_mul_kroneckerPi σ fun _ ↦ A
 
 end Matrix

@@ -34,6 +34,7 @@ multiplied by `x + ∑ a, (none a)`. In particular its coefficients sum to
 
 ## Main results
 
+* `Equiv.mapDomain_permCongr_orbitCountSum`: the element is invariant under relabelling the points.
 * `TauCeti.commute_orbitCountSum`: the element is central.
 * `TauCeti.orbitCountSum_option`: the factorization over one adjoined point.
 * `TauCeti.sum_pow_orbitCount`: `∑ σ, x ^ c(σ) = x (x + 1) ⋯ (x + |α| - 1)`.
@@ -76,7 +77,7 @@ theorem coeff_orbitCountSum (x : R) (σ : Perm α) :
   simp [orbitCountSum_def, Finsupp.single_apply]
 
 /-- Relabelling the points carries the cycle-count element to the cycle-count element. -/
-theorem mapDomain_permCongr_orbitCountSum (e : α ≃ β) (x : R) :
+theorem _root_.Equiv.mapDomain_permCongr_orbitCountSum (e : α ≃ β) (x : R) :
     mapDomain e.permCongr (orbitCountSum α x) = orbitCountSum β x := by
   rw [orbitCountSum_def, orbitCountSum_def, ← e.permCongr.sum_comp, MonoidAlgebra.mapDomain,
     coeff_sum, Finsupp.mapDomain_finsetSum, ofCoeff_sum]

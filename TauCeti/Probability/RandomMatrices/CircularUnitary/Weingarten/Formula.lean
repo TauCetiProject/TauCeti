@@ -14,11 +14,12 @@ public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.Topology.Algebra.UnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 import TauCeti.Data.Matrix.Basis
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.SchurWeyl
-import TauCeti.Topology.Instances.Matrix
+import TauCeti.Topology.Instances.Matrix.KroneckerPi
 
 /-!
 # The Weingarten formula
@@ -79,27 +80,22 @@ private noncomputable def haarConj (B : Matrix (ι → κ) (ι → κ) ℂ) : Ma
   of fun p q ↦ ∫ U : unitaryGroup κ ℂ,
     (U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ) p q ∂haarProb (unitaryGroup κ ℂ)
 
-omit [DecidableEq ι] in
-private theorem continuous_kroneckerPower_val :
-    Continuous fun U : unitaryGroup κ ℂ ↦ U.val.kroneckerPower ι := by
-  refine continuous_matrix fun p q ↦ ?_
-  simp only [kroneckerPower_apply]
-  exact continuous_finsetProd _ fun i _ ↦ continuous_subtypeVal.matrix_elem _ _
-
+/-- The Kronecker power of a unitary matrix is unitary. -/
 private theorem kroneckerPower_conjTranspose_mul_self (U : unitaryGroup κ ℂ) :
-    (U.val.kroneckerPower ι)ᴴ * U.val.kroneckerPower ι = 1 := by
-  rw [kroneckerPower_eq_kroneckerPi, conjTranspose_kroneckerPi, ← kroneckerPi_mul]
-  simp [← star_eq_conjTranspose]
+    (U.val.kroneckerPower ι)ᴴ * U.val.kroneckerPower ι = 1 :=
+  conjTranspose_kroneckerPower_mul_self <| by
+    rw [← star_eq_conjTranspose, UnitaryGroup.star_mul_self]
 
 /-- Fixed matrices may be moved in and out of the average. -/
 private theorem mul_haarConj_mul_apply (B M N : Matrix (ι → κ) (ι → κ) ℂ) (p q : ι → κ) :
     (M * haarConj B * N) p q = ∫ U : unitaryGroup κ ℂ,
       (M * (U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ) * N) p q
         ∂haarProb (unitaryGroup κ ℂ) := by
+  have hU : Continuous fun U : unitaryGroup κ ℂ ↦ U.val.kroneckerPower ι :=
+    continuous_subtypeVal.matrix_kroneckerPower
   have hc : Continuous fun U : unitaryGroup κ ℂ ↦
       U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ :=
-    (continuous_kroneckerPower_val.mul continuous_const).mul
-      continuous_kroneckerPower_val.matrix_conjTranspose
+    (hU.mul continuous_const).mul hU.matrix_conjTranspose
   have hi (r s : ι → κ) : Integrable (fun U : unitaryGroup κ ℂ ↦
       (U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ) r s)
       (haarProb (unitaryGroup κ ℂ)) := (hc.matrix_elem r s).integrable_of_compactSpace
@@ -115,10 +111,11 @@ private theorem trace_mul_haarConj (M B : Matrix (ι → κ) (ι → κ) ℂ) :
     (M * haarConj B).trace = ∫ U : unitaryGroup κ ℂ,
       (M * (U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ)).trace
         ∂haarProb (unitaryGroup κ ℂ) := by
+  have hU : Continuous fun U : unitaryGroup κ ℂ ↦ U.val.kroneckerPower ι :=
+    continuous_subtypeVal.matrix_kroneckerPower
   have hc : Continuous fun U : unitaryGroup κ ℂ ↦
       M * (U.val.kroneckerPower ι * B * (U.val.kroneckerPower ι)ᴴ) :=
-    continuous_const.mul ((continuous_kroneckerPower_val.mul continuous_const).mul
-      continuous_kroneckerPower_val.matrix_conjTranspose)
+    continuous_const.mul ((hU.mul continuous_const).mul hU.matrix_conjTranspose)
   simp only [trace, diag_apply]
   rw [integral_finsetSum _ fun p _ ↦ (hc.matrix_elem p p).integrable_of_compactSpace]
   refine sum_congr rfl fun p _ ↦ ?_
@@ -150,7 +147,7 @@ private theorem trace_haarConj_mul_factorPermHom (B : Matrix (ι → κ) (ι →
       trace_mul_comm, Matrix.mul_assoc, Matrix.mul_assoc, kroneckerPower_conjTranspose_mul_self,
       Matrix.mul_one]
   rw [trace_mul_comm, trace_mul_haarConj, trace_mul_comm B]
-  simp [hU]
+  simp only [hU, integral_const, probReal_univ, one_smul]
 
 /-- The action of the group algebra on the tensor power. -/
 private noncomputable def factorAlgHom :
@@ -278,16 +275,9 @@ theorem integral_prod_unitaryGroup_mul_prod_conj_eq_zero {ι' : Type*} [Fintype 
     (h : Fintype.card ι ≠ Fintype.card ι') (i j : ι → κ) (i' j' : ι' → κ) :
     ∫ U : unitaryGroup κ ℂ, (∏ a, U.val (i a) (j a)) * ∏ a, conj (U.val (i' a) (j' a))
         ∂haarProb (unitaryGroup κ ℂ) = 0 := by
-  have hd : (Fintype.card ι : ℝ) - Fintype.card ι' ≠ 0 := sub_ne_zero.2 (by exact_mod_cast h)
   -- multiplication by the unit scalar `z` changes the sign of the integrand
-  let z : Circle := Circle.exp (Real.pi / (Fintype.card ι - Fintype.card ι'))
-  have hz : (z : ℂ) ^ Fintype.card ι * conj (z : ℂ) ^ Fintype.card ι' = -1 := by
-    rw [← Circle.coe_inv_eq_conj, ← Circle.coe_pow, ← Circle.coe_pow, ← Circle.coe_mul,
-      ← Circle.exp_neg, ← Circle.exp_nsmul, ← Circle.exp_nsmul, ← Circle.exp_add,
-      show Fintype.card ι • (Real.pi / (Fintype.card ι - Fintype.card ι')) +
-        Fintype.card ι' • (-(Real.pi / (Fintype.card ι - Fintype.card ι'))) = Real.pi by
-          rw [nsmul_eq_mul, nsmul_eq_mul]; field_simp; ring]
-    simp
+  obtain ⟨z, hz⟩ : ∃ z : Circle, (z : ℂ) ^ Fintype.card ι * conj (z : ℂ) ^ Fintype.card ι' = -1 :=
+    ⟨_, Circle.mixed_power_rotation_factor h⟩
   have hU (U : unitaryGroup κ ℂ) (a b : κ) :
       (unitaryTorusHom κ (fun _ ↦ z) * U).val a b = z * U.val a b := by
     rw [UnitaryGroup.mul_val, coe_unitaryTorusHom_const, Matrix.smul_mul, Matrix.one_mul,
@@ -316,7 +306,7 @@ theorem integral_trace_factorPermHom_mul_kroneckerPi_unitaryGroup_conj
         (U.val.kroneckerPower ι)ᴴ)).trace := by
     rw [kroneckerPower_eq_kroneckerPi, conjTranspose_kroneckerPi, Matrix.mul_assoc,
       ← kroneckerPi_mul, ← kroneckerPi_mul, ← kroneckerPi_mul]
-    rfl
+    simp only [star_eq_conjTranspose]
   simp only [hE]
   rw [← trace_mul_haarConj, haarConj_eq hw, Matrix.mul_sum, trace_sum]
   refine sum_congr rfl fun σ _ ↦ ?_
