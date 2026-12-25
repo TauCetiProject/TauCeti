@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Lie.LeftInvariantForm
 public import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
-# The left Maurer–Cartan form of a Lie group
+# The left and right Maurer–Cartan forms of a Lie group
 
 The left Maurer–Cartan form of a Lie group `G` is the one-form `θ` with values in the Lie algebra
 `𝔤 = T₁G` which translates every tangent vector back to the identity,
@@ -28,6 +28,10 @@ translations it transforms by the adjoint representation,
 connection form of the trivial principal bundle, and the local model from which connection forms
 on principal bundles are glued.
 
+The right Maurer–Cartan form `θ_R` (`TauCeti.rightMaurerCartanForm`) translates back to the identity
+on the right, `(θ_R)_g (v) = d(R_{g⁻¹})_g v`. It is minus the pullback of `θ` along the inversion,
+it is invariant under right translations, and `L_h^* θ_R = Ad(h) ∘ θ_R`.
+
 The Lie algebra `GroupLieAlgebra I G` is the model space `E` of `G`, which carries the norm, so
 the form takes values in `E`, as `TauCeti.leftMaurerCartanEval` does.
 
@@ -35,6 +39,7 @@ the form takes values in `E`, as `TauCeti.leftMaurerCartanEval` does.
 
 * `TauCeti.leftMaurerCartanForm I G`: the left Maurer–Cartan form, a smooth one-form with values
   in the Lie algebra.
+* `TauCeti.rightMaurerCartanForm I G`: the right Maurer–Cartan form.
 
 ## Main results
 
@@ -51,6 +56,10 @@ the form takes values in `E`, as `TauCeti.leftMaurerCartanEval` does.
   by `Ad(h⁻¹)`.
 * `TauCeti.leftMaurerCartanForm_apply_mfderiv_mul`: along the multiplication,
   `θ_{g h}(dm (v, w)) = Ad(h⁻¹) (θ_g v) + θ_h w`.
+* `TauCeti.rightMaurerCartanForm_apply`: `(θ_R)_g (v) = d(R_{g⁻¹})_g v`.
+* `TauCeti.mpullback_mul_right_rightMaurerCartanForm`: right translations preserve `θ_R`.
+* `TauCeti.mpullback_mul_left_rightMaurerCartanForm`: left translation by `h` transforms `θ_R` by
+  `Ad(h)`.
 * `ContMDiffMonoidMorphism.leftMaurerCartanForm_apply_mfderiv`: a smooth homomorphism `φ`
   satisfies `θ'_{φ g}(dφ_g v) = dφ_1 (θ_g v)`.
 * `TauCeti.leftMaurerCartanForm_apply_eq_zero_iff`: `θ_g` is injective, since it is the
@@ -187,6 +196,77 @@ theorem leftMaurerCartanForm_apply_mfderiv_mul (g h : G) (v : TangentSpace I g)
     (mpullback_mul_left_leftMaurerCartanForm (I := I) g)
   rw [SmoothForm.mpullback_apply_one] at hleft
   exact congrArg₂ (· + ·) (leftMaurerCartanForm_apply_mfderiv_mul_right g h v) hleft
+
+/-! ### The right Maurer–Cartan form -/
+
+variable (I G) in
+/-- The **right Maurer–Cartan form** `(θ_R)_g (v) = d(R_{g⁻¹})_g v` of a Lie group
+(`TauCeti.rightMaurerCartanForm_apply`), which is `dg g⁻¹` for a matrix group. It is defined as
+minus the pullback of the left Maurer–Cartan form along the inversion. -/
+def rightMaurerCartanForm : SmoothForm I G E 1 :=
+  -SmoothForm.mpullback (fun x : G ↦ x⁻¹) (contMDiff_inv I ∞) (leftMaurerCartanForm I G)
+
+variable (I G) in
+/-- The right Maurer–Cartan form is minus the pullback of the left one along the inversion. -/
+theorem rightMaurerCartanForm_def :
+    rightMaurerCartanForm I G =
+      -SmoothForm.mpullback (fun x : G ↦ x⁻¹) (contMDiff_inv I ∞) (leftMaurerCartanForm I G) :=
+  (rfl)
+
+variable (I G) in
+/-- The form `-θ_R` is the pullback of the left Maurer–Cartan form along the inversion. -/
+theorem neg_rightMaurerCartanForm :
+    -rightMaurerCartanForm I G =
+      SmoothForm.mpullback (fun x : G ↦ x⁻¹) (contMDiff_inv I ∞) (leftMaurerCartanForm I G) := by
+  rw [rightMaurerCartanForm_def, neg_neg]
+
+/-- The right Maurer–Cartan form translates a tangent vector at `g` back to the identity by the
+differential of `x ↦ x * g⁻¹`. -/
+theorem rightMaurerCartanForm_apply (g : G) (v : TangentSpace I g) :
+    (rightMaurerCartanForm I G).val g ![v] = mfderiv I I (· * g⁻¹) g v := by
+  -- At a point equal to `1`, the left Maurer–Cartan form is the identity.
+  have hone (x : G) (hx : x = 1) (w : E) : (leftMaurerCartanForm I G).val x ![w] = w := by
+    subst hx
+    exact leftMaurerCartanForm_apply_one w
+  have hinv := Lie.mfderiv_mul_left_mfderiv_inv (I := I) g v
+  have hr := leftMaurerCartanForm_apply_mfderiv_mul_right g g⁻¹ v
+  rw [inv_inv, leftMaurerCartanForm_apply g] at hr
+  have h := congrArg (fun φ : SmoothForm I G E 1 ↦ φ.val g ![v]) (rightMaurerCartanForm_def I G)
+  refine h.trans ((congrArg Neg.neg (SmoothForm.mpullback_apply_one _ _ _ g v)).trans ?_)
+  rw [leftMaurerCartanForm_apply, inv_inv]
+  exact (congrArg (Neg.neg (α := E)) hinv).trans ((neg_neg _).trans
+    (hr.symm.trans (hone _ (mul_inv_cancel g) _)))
+
+/-- Every right translation preserves the right Maurer–Cartan form. -/
+@[simp]
+theorem mpullback_mul_right_rightMaurerCartanForm (g : G) :
+    SmoothForm.mpullback (· * g) contMDiff_mul_right (rightMaurerCartanForm I G) =
+      rightMaurerCartanForm I G := by
+  rw [rightMaurerCartanForm_def, map_neg]
+  conv_rhs => rw [← mpullback_mul_left_leftMaurerCartanForm g⁻¹]
+  rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
+  exact congrArg _ (SmoothForm.mpullback_congr _ _ (funext fun x ↦ mul_inv_rev x g) _)
+
+/-- **Left translates of the right Maurer–Cartan form.** Left translation by `g` transforms the
+right Maurer–Cartan form by the adjoint action of `g`: `L_g^* θ_R = Ad(g) ∘ θ_R`. -/
+theorem mpullback_mul_left_rightMaurerCartanForm (g : G) :
+    SmoothForm.mpullback (g * ·) contMDiff_mul_left (rightMaurerCartanForm I G) =
+      SmoothForm.mapCoeff (F := E) (G := E)
+        (Lie.adjointContinuousLinearMap (I := I) g : E →L[ℝ] E) (rightMaurerCartanForm I G) := by
+  let L : E →L[ℝ] E := Lie.adjointContinuousLinearMap (I := I) g
+  have hright : SmoothForm.mpullback (· * g⁻¹) contMDiff_mul_right (leftMaurerCartanForm I G) =
+      SmoothForm.mapCoeff L (leftMaurerCartanForm I G) := by
+    refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
+    rw [SmoothForm.mpullback_apply_one]
+    refine (leftMaurerCartanForm_apply_mfderiv_mul_right x g⁻¹ v).trans ?_
+    rw [inv_inv]
+    exact ((DFunLike.congr_fun (congrFun (SmoothForm.coe_mapCoeff L (leftMaurerCartanForm I G)) x)
+      ![v]).trans (RoughForm.mapCoeff_apply L _ x _)).symm
+  rw [rightMaurerCartanForm_def, map_neg, map_neg]
+  refine congrArg Neg.neg (Eq.trans ?_ (SmoothForm.mpullback_mapCoeff L (fun x : G ↦ x⁻¹)
+    (contMDiff_inv I ∞) (leftMaurerCartanForm I G)))
+  rw [← hright, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
+  exact SmoothForm.mpullback_congr _ _ (funext fun x ↦ mul_inv_rev g x) _
 
 section Homomorphism
 

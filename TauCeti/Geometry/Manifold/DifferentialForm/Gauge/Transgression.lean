@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.Adjoint.InvariantPolynomial
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature
 public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
+public import TauCeti.Geometry.Manifold.DifferentialForm.RayForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.MultilinearPow
 public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetric
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Interior
-import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Manifold.MFDeriv.Slice
 
 /-!
 # The transgression form of a potential
@@ -36,7 +38,6 @@ algebra of a Lie group it is closed: see
 
 ## Main definitions
 
-* `TauCeti.SmoothForm.rayForm A`: the form `t A` on `M × ℝ`.
 * `TauCeti.gaugeTransgression β f A`: the transgression form `T_f(A)`.
 
 ## Main results
@@ -48,6 +49,8 @@ algebra of a Lie group it is closed: see
 * `TauCeti.mextDerivₗ_gaugeTransgression_of_isClosed`: `d T_f(A) = f(F_A ∧ ⋯ ∧ F_A)`.
 * `TauCeti.mpullback_gaugeTransgression`, `TauCeti.gaugeTransgression_mapCoeff`: naturality under
   pullback and in the coefficients.
+* `TauCeti.gaugeTransgression_mapCoeff_adjoint`: `T_f(Ad(g) A) = T_f(A)` for an invariant
+  polynomial `f`.
 
 ## References
 
@@ -69,139 +72,14 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
-  {F F' : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup F'] [NormedSpace ℝ F']
   {𝔨 : Type*} [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {k : ℕ}
-
-/-! ### The form `t φ` on `M × ℝ` -/
-
-namespace SmoothForm
-
-section RayForm
-
-variable [IsManifold I 1 M]
-
-private theorem mpullback_fst_val (φ : SmoothForm I M F k) (x : M) (t : ℝ) (v : Fin k → E × ℝ) :
-    (mpullback (I := I.prod 𝓘(ℝ)) (M := M × ℝ) Prod.fst contMDiff_fst φ).val (x, t) v =
-      φ.val x fun i ↦ (v i).1 :=
-  (mpullback_fst_apply (I' := 𝓘(ℝ)) φ (x, t) v).trans (congrArg (φ.val x)
-    (funext fun i ↦ congrArg Prod.fst (Manifold.tangentSpaceProdEquiv_apply (x, t) (v i))))
-
-omit [IsManifold I 1 M] in
-private theorem mfderiv_slice_apply (x : M) (t : ℝ) (w : E) :
-    mfderiv I (I.prod 𝓘(ℝ)) (fun y : M ↦ (y, t)) x w = (w, (0 : ℝ)) :=
-  DFunLike.congr_fun (mfderiv_prod_left (I := I) (I' := 𝓘(ℝ)) (x₀ := x) (y₀ := t)) w
-
-/-- The form `t φ` on `M × ℝ`, where `t` is the coordinate of `ℝ`. Its restriction to the slice
-at `t` is `t • φ` (`TauCeti.SmoothForm.mpullback_slice_rayForm`). -/
-def rayForm (φ : SmoothForm I M F k) : SmoothForm (I.prod 𝓘(ℝ)) (M × ℝ) F k :=
-  funSMulₗ ContMDiffMap.snd (mpullback Prod.fst contMDiff_fst φ)
-
-theorem rayForm_def (φ : SmoothForm I M F k) :
-    φ.rayForm = funSMulₗ ContMDiffMap.snd (mpullback Prod.fst contMDiff_fst φ) :=
-  (rfl)
-
-theorem rayForm_apply (φ : SmoothForm I M F k) (x : M) (t : ℝ) (v : Fin k → E × ℝ) :
-    φ.rayForm.val (x, t) v = t • φ.val x fun i ↦ (v i).1 := by
-  rw [rayForm_def, coe_funSMulₗ]
-  exact congrArg (t • ·) (mpullback_fst_val φ x t v)
-
-/-- On the slice `M × {t}`, the form `rayForm φ` is `t • φ`. -/
-@[simp]
-theorem mpullback_slice_rayForm (φ : SmoothForm I M F k) (t : ℝ) :
-    mpullback (fun x : M ↦ (x, t)) (contMDiff_id.prodMk contMDiff_const) φ.rayForm = t • φ := by
-  refine SmoothBundleForm.ext fun x v ↦ (mpullback_apply _ _ _ x v).trans ?_
-  exact (congrArg (φ.rayForm.val (x, t))
-    (funext fun i ↦ mfderiv_slice_apply (E := E) x t (v i))).trans
-      (rayForm_apply φ x t fun i ↦ ((v i : E), (0 : ℝ)))
-
-/-- `rayForm` is natural under pullback: `(g × id)^* (t φ) = t g^* φ`. -/
-theorem mpullback_prodMap_id_rayForm [IsManifold I' 1 M'] (g : M' → M) (hg : ContMDiff I' I ∞ g)
-    (φ : SmoothForm I M F k) :
-    mpullback (Prod.map g id) (hg.prodMap contMDiff_id) φ.rayForm = (mpullback g hg φ).rayForm := by
-  refine SmoothBundleForm.ext fun p v ↦ ?_
-  obtain ⟨x, t⟩ := p
-  have hd := mfderiv_prodMap (I := I') (I' := 𝓘(ℝ)) (p := (x, t))
-    (hg.mdifferentiable (by simp) x) (mdifferentiableAt_id (I := 𝓘(ℝ)) (x := t))
-  refine (mpullback_apply _ _ _ (x, t) v).trans ((congrArg (φ.rayForm.val (g x, t))
-    (funext fun i ↦ DFunLike.congr_fun hd (v i))).trans ((rayForm_apply φ (g x) t _).trans
-      (Eq.trans ?_ (rayForm_apply _ x t v).symm)))
-  exact congrArg (t • ·) (mpullback_apply g hg φ x _).symm
-
-/-- `rayForm` is natural in the coefficients. -/
-theorem mapCoeff_rayForm (L : F →L[ℝ] F') (φ : SmoothForm I M F k) :
-    mapCoeff L φ.rayForm = (mapCoeff L φ).rayForm := by
-  refine SmoothBundleForm.ext fun p v ↦ ?_
-  obtain ⟨x, t⟩ := p
-  have h (w : Fin k → E) : (mapCoeff L φ).val x w = L (φ.val x w) :=
-    DFunLike.congr_fun (mapCoeff_val_apply L φ x) w
-  refine (DFunLike.congr_fun (mapCoeff_val_apply L φ.rayForm (x, t)) v).trans ?_
-  exact (congrArg L (rayForm_apply φ x t v)).trans ((L.map_smul t _).trans
-    ((congrArg (t • ·) (h _).symm).trans (rayForm_apply _ x t v).symm))
-
-end RayForm
-
-/-- The derivative of `t A` contracted with `∂ₜ` is `A`, for a real one-form `A`. -/
-private theorem mextDeriv_rayForm_apply_real [IsManifold I 2 M] (A : SmoothForm I M ℝ 1) (x : M)
-    (t : ℝ) (w : E × ℝ) :
-    mextDeriv A.rayForm.val (x, t) ![((0 : E), (1 : ℝ)), w] = A.val x ![w.1] := by
-  let B : SmoothForm (I.prod 𝓘(ℝ)) (M × ℝ) ℝ 1 := mpullback Prod.fst contMDiff_fst A
-  have hB (u : E × ℝ) : B.val (x, t) ![u] = A.val x ![u.1] := by
-    refine (mpullback_fst_val A x t ![u]).trans (congrArg _ (funext fun i ↦ ?_))
-    fin_cases i
-    rfl
-  have hdB : mextDeriv B.val (x, t) ![((0 : E), (1 : ℝ)), w] = 0 := by
-    have h : mextDerivₗ (I.prod 𝓘(ℝ)) 1 B = mpullback Prod.fst contMDiff_fst (mextDerivₗ I 1 A) :=
-      mextDerivₗ_mpullback _ _ _ _
-    rw [← mextDerivₗ_apply, h]
-    exact (mpullback_fst_val (mextDerivₗ I 1 A) x t _).trans
-      (((mextDerivₗ I 1 A).val x).map_coord_zero 0 rfl)
-  have hsnd (u : E × ℝ) :
-      mvfderiv (I.prod 𝓘(ℝ)) (ContMDiffMap.snd : C^∞⟮I.prod 𝓘(ℝ), M × ℝ; 𝓘(ℝ), ℝ⟯) (x, t) u =
-        u.2 :=
-    congrArg (fun L : E × ℝ →L[ℝ] ℝ ↦ L u) (mfderiv_snd (I := I) (I' := 𝓘(ℝ)) (x := (x, t)))
-  have h := mextDeriv_fun_smul_apply (I := I.prod 𝓘(ℝ)) (x := (x, t))
-    ((ContMDiffMap.snd : C^∞⟮I.prod 𝓘(ℝ), M × ℝ; 𝓘(ℝ), ℝ⟯).contMDiff.mdifferentiableAt (by simp))
-    (B.mdifferentiableAt (x, t)) ((0 : E), (1 : ℝ)) w
-  have h0 : A.val x ![(0 : E)] = 0 := (A.val x).map_coord_zero 0 rfl
-  have hray : A.rayForm.val =
-      fun y ↦ (ContMDiffMap.snd : C^∞⟮I.prod 𝓘(ℝ), M × ℝ; 𝓘(ℝ), ℝ⟯) y • B.val y := by
-    rw [rayForm_def, coe_funSMulₗ]
-  rw [hray]
-  refine h.trans ?_
-  rw [hsnd, hsnd, hB, hB, hdB, h0]
-  simp
-
-/-- **The derivative of `t A` contracted with `∂ₜ` is `A`**, for a one-form `A` on `M`. -/
-theorem mextDeriv_rayForm_apply [IsManifold I 2 M] (A : SmoothForm I M F 1) (x : M) (t : ℝ)
-    (w : E × ℝ) :
-    mextDeriv A.rayForm.val (x, t) ![((0 : E), (1 : ℝ)), w] = A.val x ![w.1] := by
-  -- Continuous linear functionals separate the points of `F`.
-  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun ℓ ↦ ?_
-  calc ℓ (mextDeriv A.rayForm.val (x, t) ![((0 : E), (1 : ℝ)), w])
-      = (mapCoeff ℓ (mextDerivₗ (I.prod 𝓘(ℝ)) 1 A.rayForm)).val (x, t) ![((0 : E), (1 : ℝ)), w] :=
-        by rw [mapCoeff_val_apply, mextDerivₗ_apply,
-          ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply]
-    _ = mextDeriv (mapCoeff ℓ A).rayForm.val (x, t) ![((0 : E), (1 : ℝ)), w] := by
-        rw [← mextDerivₗ_mapCoeff, mapCoeff_rayForm, mextDerivₗ_apply]
-    _ = (mapCoeff ℓ A).val x ![w.1] := mextDeriv_rayForm_apply_real (mapCoeff ℓ A) x t w
-    _ = ℓ (A.val x ![w.1]) := DFunLike.congr_fun (mapCoeff_val_apply ℓ A x) _
-
-end SmoothForm
 
 /-! ### The curvature of `t A` on `M × ℝ` -/
 
 section Curvature
 
 variable [IsManifold I 2 M] (β : 𝔨 →L[ℝ] 𝔨 →L[ℝ] 𝔨)
-
-/-- The curvature of `t A` is `t dA + ½ t² [A ∧ A]`. -/
-theorem gaugeCurvature_smul (t : ℝ) (A : SmoothForm I M 𝔨 1) :
-    gaugeCurvature β (t • A) =
-      t • mextDerivₗ I 1 A + (t ^ 2 / 2) • SmoothForm.wedgeWith β A A := by
-  rw [gaugeCurvature_def, map_smul, map_smul, map_smul, LinearMap.smul_apply, smul_smul, smul_smul]
-  congr 2
-  ring
 
 /-- On the slice `M × {t}`, the curvature of `t A` on `M × ℝ` is the curvature of `t • A`. -/
 theorem mpullback_slice_gaugeCurvature_rayForm (A : SmoothForm I M 𝔨 1) (t : ℝ) :
@@ -232,7 +110,7 @@ theorem multilinearWedgePow_gaugeCurvature_rayForm_apply {f : 𝔨 [×(k + 1)]�
   have h₁ : Φ.compContinuousLinearMap (.inl ℝ E ℝ) = (gaugeCurvature β (t • A)).val x := by
     rw [← mpullback_slice_gaugeCurvature_rayForm]
     exact ContinuousAlternatingMap.ext fun w ↦ ((SmoothForm.mpullback_apply _ _ _ x w).trans
-      (congrArg Φ (funext fun i ↦ SmoothForm.mfderiv_slice_apply x t (w i)))).symm
+      (congrArg Φ (funext fun i ↦ mfderiv_prod_left_apply (I := I) (K := 𝓘(ℝ)) x t (w i)))).symm
   have h₂ : (ContinuousAlternatingMap.curryLeftTopological (n := 1) Φ
       ((0 : E), (1 : ℝ))).compContinuousLinearMap (.inl ℝ E ℝ) = A.val x := by
     refine ContinuousAlternatingMap.ext fun w ↦
@@ -286,6 +164,13 @@ theorem gaugeTransgression_def (f : 𝔨 [×(k + 1)]→L[ℝ] W) (A : SmoothForm
         (SmoothForm.multilinearWedgePow (m := 2) (k := k + 1) f (gaugeCurvature β A.rayForm))) :=
   (rfl)
 
+/-- The transgression form of the zero potential vanishes. -/
+@[simp]
+theorem gaugeTransgression_zero (f : 𝔨 [×(k + 1)]→L[ℝ] W) :
+    gaugeTransgression β f (0 : SmoothForm I M 𝔨 1) = 0 := by
+  rw [gaugeTransgression_def, SmoothForm.rayForm_zero, gaugeCurvature_zero,
+    SmoothForm.multilinearWedgePow_succ, _root_.map_zero, _root_.map_zero, _root_.map_zero]
+
 /-- The transgression form is additive in `f`. -/
 @[simp]
 theorem add_gaugeTransgression (f f' : 𝔨 [×(k + 1)]→L[ℝ] W) (A : SmoothForm I M 𝔨 1) :
@@ -334,17 +219,15 @@ theorem mextDerivₗ_gaugeTransgression_of_isClosed [CompleteSpace W] (f : 𝔨 
       (SmoothForm.multilinearWedgePow f (gaugeCurvature β A.rayForm)) =
         SmoothForm.multilinearWedgePow f (gaugeCurvature β (t • A)) := by
     rw [SmoothForm.mpullback_multilinearWedgePow, mpullback_slice_gaugeCurvature_rayForm]
-  have h0 : SmoothForm.multilinearWedgePow f (gaugeCurvature β ((0 : ℝ) • A)) = 0 := by
-    rw [zero_smul, gaugeCurvature_zero, SmoothForm.multilinearWedgePow_succ, _root_.map_zero]
-  rw [← sub_zero (SmoothForm.multilinearWedgePow f (gaugeCurvature β A)), ← h0]
-  conv_rhs => rw [← one_smul ℝ A, smul_smul, zero_mul, ← hslice 1, ← hslice 0]
-  refine Subtype.ext ?_
-  rw [mextDerivₗ_apply, gaugeTransgression_def, homotopyOperatorₗ_apply, SmoothForm.coe_mpullback,
-    Submodule.coe_sub, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
-  exact mextDeriv_homotopyOperator_mpullback (k := 2 * k + 1)
-    ((contMDiff_id.prodMap contMDiff_subtypeVal_Icc).of_le (mod_cast le_top))
-    ((SmoothForm.multilinearWedgePow f (gaugeCurvature β A.rayForm)).isSmoothForm.of_le (by simp))
-    ((SmoothForm.isClosed_def _).1 h)
+  have h1 := hslice 1
+  have h0 := hslice 0
+  rw [one_smul] at h1
+  have hz : SmoothForm.multilinearWedgePow f (0 : SmoothForm I M 𝔨 2) = 0 := by
+    rw [SmoothForm.multilinearWedgePow_succ, _root_.map_zero]
+  rw [zero_smul, gaugeCurvature_zero, hz] at h0
+  rw [gaugeTransgression_def]
+  exact (mextDerivₗ_homotopyOperatorₗ_mpullback (k := 2 * k + 1) _
+    ((SmoothForm.isClosed_def _).1 h)).trans ((congrArg₂ (· - ·) h1 h0).trans (sub_zero _))
 
 /-- **Naturality of the transgression form under pullback**: `g^* T_f(A) = T_f(g^* A)`. -/
 @[simp]
@@ -420,7 +303,8 @@ theorem gaugeTransgression_eq_of_bilinear [CompleteSpace W] {f : 𝔨 [×2]→L[
       (SmoothForm.multilinearWedgePow (k := 1) f.curryRight (gaugeCurvature β (t • A)))
         A).val x v = t • a + (t ^ 2 / 2) • b := by
     rw [hpow, gaugeCurvature_smul, map_add, map_smul, map_smul]
-    rfl
+    simp only [a, b, LinearMap.add_apply, LinearMap.smul_apply, Submodule.coe_add,
+      Submodule.coe_smul, Pi.add_apply, Pi.smul_apply, _root_.add_apply, _root_.smul_apply]
   have hI : ∫ t in (0 : ℝ)..1, (t • a + (t ^ 2 / 2) • b) = (2 : ℝ)⁻¹ • a + (6 : ℝ)⁻¹ • b := by
     rw [intervalIntegral.integral_add (f := fun t : ℝ ↦ t • a) (g := fun t : ℝ ↦ (t ^ 2 / 2) • b)
         (Continuous.intervalIntegrable (by fun_prop) _ _)
@@ -428,11 +312,41 @@ theorem gaugeTransgression_eq_of_bilinear [CompleteSpace W] {f : 𝔨 [×2]→L[
       intervalIntegral.integral_smul_const, intervalIntegral.integral_smul_const,
       intervalIntegral.integral_div, integral_id, integral_pow]
     norm_num
-  rw [intervalIntegral.integral_congr fun t _ ↦ hint t, hI]
-  refine Eq.trans (b := a + (3 : ℝ)⁻¹ • b) ?_ rfl
-  rw [Nat.cast_one]
+  rw [intervalIntegral.integral_congr fun t _ ↦ hint t, hI, Nat.cast_one]
+  simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply, _root_.add_apply,
+    _root_.smul_apply]
   module
 
 end Transgression
+
+section Adjoint
+
+variable [IsManifold I ∞ M]
+  {EG HG G : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
+  [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [Group G] [TopologicalSpace G]
+  [ChartedSpace HG G] [LieGroup IG ∞ G]
+
+/-- **The transgression form is invariant under constant gauge transformations**:
+`T_f(Ad(g) a) = T_f(a)`. -/
+theorem gaugeTransgression_mapCoeff_adjoint {β : EG →L[ℝ] EG →L[ℝ] EG}
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (f : Lie.invariantPolynomials IG G W (k + 1)) (g : G) (a : SmoothForm I M EG 1) :
+    gaugeTransgression β f.val
+        (SmoothForm.mapCoeff (F := EG) (G := EG)
+          (Lie.adjointContinuousLinearMap (I := IG) g : EG →L[ℝ] EG) a) =
+      gaugeTransgression β f.val a := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
+  have : LieGroup IG (minSmoothness ℝ 3) G :=
+    have : LieGroup IG 3 G := .of_le (n := ∞) (by norm_cast)
+    LieGroup.minSmoothness_of_isRCLikeNormedField
+  let L : EG →L[ℝ] EG := Lie.adjointContinuousLinearMap (I := IG) g
+  have hL (x y : GroupLieAlgebra IG G) : L (β x y) = β (L x) (L y) :=
+    (congrArg L (hβ x y)).trans
+      ((Lie.adjointContinuousLinearMap_lie (I := IG) g x y).trans (hβ (L x) (L y)).symm)
+  exact (gaugeTransgression_mapCoeff β β L hL f.val a).trans
+    (congrArg (gaugeTransgression β · a)
+      (Lie.invariantPolynomials_compContinuousLinearMap_adjoint f g))
+
+end Adjoint
 
 end TauCeti

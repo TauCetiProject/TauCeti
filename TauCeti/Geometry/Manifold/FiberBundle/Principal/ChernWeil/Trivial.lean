@@ -136,9 +136,9 @@ private theorem mpullback_pathSection_affinePathForm (a : SmoothForm IB B EG 1) 
   simp only [mpullback_unitSection_trivialConnectionForm, map_zero,
     mpullback_unitSection_unitSectionConnectionForm] at h₀ h₁
   rw [SmoothForm.mpullback_apply] at h₀ h₁
-  rw [affinePathForm_def, SmoothForm.mpullback_apply, Submodule.coe_add, Pi.add_apply,
-    _root_.add_apply, SmoothForm.coe_funSMulₗ, _root_.smul_apply, Submodule.coe_sub, Pi.sub_apply,
-    _root_.sub_apply, SmoothForm.rayForm_def, SmoothForm.coe_funSMulₗ, _root_.smul_apply]
+  rw [affinePathForm_def, SmoothForm.rayForm_def, SmoothForm.mpullback_apply]
+  simp only [Submodule.coe_add, Submodule.coe_sub, Pi.add_apply, Pi.sub_apply, _root_.add_apply,
+    _root_.sub_apply, SmoothForm.coe_funSMulₗ, _root_.smul_apply]
   refine (congrArg₂ (· + ·) h₀ (congrArg₂ (x' := p.2) (· • ·) ?_
     (congrArg₂ (· - ·) h₁ h₀))).trans ?_
   · exact congrArg Prod.snd (congrFun proj_comp_pathSection p)
@@ -211,27 +211,6 @@ theorem isClosed_gaugeTransgression_of_gaugeCurvature_eq_zero [CompleteSpace W]
     (ha : gaugeCurvature β a = 0) : (gaugeTransgression β f.val a).IsClosed := by
   rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, mextDerivₗ_gaugeTransgression hβ, ha,
     SmoothForm.multilinearWedgePow_succ, map_zero]
-
-omit [IB.Boundaryless] [IG.Boundaryless] in
-/-- **The transgression form is invariant under constant gauge transformations**:
-`T_f(Ad(g) a) = T_f(a)`. -/
-theorem gaugeTransgression_mapCoeff_adjoint (f : Lie.invariantPolynomials IG G W (k + 1)) (g : G)
-    (a : SmoothForm IB B EG 1) :
-    gaugeTransgression β f.val
-        (SmoothForm.mapCoeff (F := EG) (G := EG)
-          (Lie.adjointContinuousLinearMap (I := IG) g : EG →L[ℝ] EG) a) =
-      gaugeTransgression β f.val a := by
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
-  have : LieGroup IG (minSmoothness ℝ 3) G :=
-    have : LieGroup IG 3 G := .of_le (n := ∞) (by norm_cast)
-    LieGroup.minSmoothness_of_isRCLikeNormedField
-  let L : EG →L[ℝ] EG := Lie.adjointContinuousLinearMap (I := IG) g
-  have hL (x y : GroupLieAlgebra IG G) : L (β x y) = β (L x) (L y) :=
-    (congrArg L (hβ x y)).trans
-      ((Lie.adjointContinuousLinearMap_lie (I := IG) g x y).trans (hβ (L x) (L y)).symm)
-  exact (gaugeTransgression_mapCoeff β β L hL f.val a).trans
-    (congrArg (gaugeTransgression β · a)
-      (Lie.invariantPolynomials_compContinuousLinearMap_adjoint f g))
 
 end Potential
 
