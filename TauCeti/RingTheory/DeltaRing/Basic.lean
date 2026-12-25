@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.Algebra.Ring.Regular
 public import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Ring.Frobenius.Lift
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # δ-rings
@@ -55,6 +56,8 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 * `TauCeti.DeltaRing.map_frobenius_span_natCast_pair`: the Frobenius lift maps the ideal `(p, d)`
   onto `(p, d ^ p)`.
 * `TauCeti.DeltaRing.IsDeltaMap.comp_frobenius`: `δ`-maps intertwine the Frobenius lifts.
+* `TauCeti.DeltaRing.IsDeltaMap.natCast_mem_map_sup`: a `δ`-map `A → B` carries an ideal `J` with
+  `p ∈ J + φ(J) A` to an ideal `J B` with `p ∈ J B + φ(J B) B`.
 * `TauCeti.DeltaRing.isDeltaMap_iff_comp_frobenius`: if `p` is a nonzerodivisor on the target,
   the converse holds.
 * `TauCeti.DeltaRing.IsFrobeniusLift.natCast_dvd_map_sub_map`: every ring homomorphism intertwines
@@ -200,12 +203,10 @@ of `R`. If `A` has a residue point `a : A →ₐ[R] R ⧸ p`, then `F` is a Frob
 theorem IsFrobeniusLift.of_semiconj_algebraMap {R : Type*} [CommRing R] [Algebra R A] {σ : A →+* A}
     (hσ : IsFrobeniusLift p σ) {F : R →+* R} (hσF : Function.Semiconj (algebraMap R A) F σ)
     (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) : IsFrobeniusLift p F := by
-  have hp : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
-    simpa using Ideal.Quotient.mk_singleton_self (p : R)
   refine (isFrobeniusLift_iff_mk_eq F).mpr fun r ↦ ?_
   -- Apply `a` to the congruence `σ (r • 1) ≡ (r • 1) ^ p` modulo `p`.
   have h := map_dvd a (hσ.dvd_sub_pow (algebraMap R A r))
-  simpa [← hσF r, hp, sub_eq_zero] using h
+  simpa [← hσF r, sub_eq_zero] using h
 
 /-- A Frobenius lift `f` satisfies `f x ≡ x ^ p` modulo `p`. -/
 theorem IsFrobeniusLift.mk_eq {f : A →+* A} (hf : IsFrobeniusLift p f) (x : A) :
@@ -618,6 +619,14 @@ theorem IsDeltaMap.map_frobenius {B : Type*} [CommRing B] [DeltaRing p B] {f : A
 theorem IsDeltaMap.comp_frobenius {B : Type*} [CommRing B] [DeltaRing p B] {f : A →+* B}
     (hf : IsDeltaMap p f) : f.comp (frobenius p A) = (frobenius p B).comp f :=
   RingHom.ext hf.map_frobenius
+
+/-- A `δ`-map `f : A → B` carries an ideal `J` with `p ∈ J + φ(J) A` to an ideal `J B` with
+`p ∈ J B + φ(J B) B`. -/
+theorem IsDeltaMap.natCast_mem_map_sup {B : Type*} [CommRing B] [DeltaRing p B] {f : A →+* B}
+    (hf : IsDeltaMap p f) {J : Ideal A} (hJ : (p : A) ∈ J ⊔ J.map (frobenius p A)) :
+    (p : B) ∈ J.map f ⊔ (J.map f).map (frobenius p B) := by
+  have := Ideal.mem_map_of_mem f hJ
+  rwa [map_natCast, Ideal.map_sup, Ideal.map_map, hf.comp_frobenius, ← Ideal.map_map] at this
 
 /-- If `p` is a nonzerodivisor on `B`, a ring homomorphism `f : A →+* B` of `δ`-rings is a
 `δ`-map if and only if it intertwines the Frobenius lifts (Bhatt and Scholze, *Prisms and

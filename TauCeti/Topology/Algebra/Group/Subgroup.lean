@@ -19,6 +19,7 @@ import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.UniformSpace.CompleteSeparated
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.IsUniformGroup.Defs
 
 /-!
@@ -72,6 +73,9 @@ series of a profinite group.
 * `Subgroup.isClosed_center`: the center of a Hausdorff group with separately continuous
   multiplication is closed.
 * `Subgroup.isClosed_subgroupOf`: a closed subgroup read inside another subgroup is closed there.
+* `Subgroup.mem_topologicalClosure_iff_forall_mem_map_of_hasBasis_ker`: when kernels form a
+  basis at one, membership in the closure can be tested in the corresponding images.
+  This criterion is from Tau Ceti PR #65190.
 * `IsClosed.subgroup_topologicalClosure_eq`: a closed subgroup is its own topological closure.
 * `Subgroup.dense_preimage_val_iff_le_topologicalClosure`: a subgroup `H ≤ K` is dense in `K`
   exactly when `K` lies in the topological closure of `H`.
@@ -291,11 +295,10 @@ theorem index_comap_of_denseRange [ContinuousConstSMul G G] {G' : Type*} [Group 
     (hf : DenseRange f) {U : Subgroup G} (hU : IsOpen (U : Set G)) :
     (U.comap f).index = U.index := by
   refine Nat.card_congr (TauCeti.QuotientGroup.congrComapOfSurjectiveMk f U fun q ↦ ?_)
-  -- The coset `g U` is open and nonempty, so it meets the dense range of `f`.
+  -- The coset `g U` is open, so it meets the dense range of `f`.
   induction q using QuotientGroup.induction_on with | H g =>
-  obtain ⟨x, hx⟩ := hf.exists_mem_open (hU.smul g) ⟨g, mem_own_leftCoset U.toSubmonoid g⟩
-  refine ⟨x, QuotientGroup.eq.2 ?_⟩
-  simpa [mem_leftCoset_iff] using U.inv_mem ((mem_leftCoset_iff g).1 hx)
+  obtain ⟨x, u, hu, rfl⟩ := hf.exists_mul_eq hU g
+  exact ⟨x, QuotientGroup.eq.2 (by simpa using hu)⟩
 
 /-- A map with dense range into a subgroup `H` meets every set `x (y U y⁻¹)` with `x ∈ H` and `U`
 an open neighbourhood of `1`: some `a` has `y⁻¹ x⁻¹ φ(a) y ∈ U`. -/
@@ -344,6 +347,17 @@ theorem continuous_inclusion {H K : Subgroup G} (h : H ≤ K) : Continuous (incl
 instance instIsClosedTopologicalClosure (s : Subgroup G) :
     IsClosed (s.topologicalClosure : Set G) :=
   s.isClosed_topologicalClosure
+
+open scoped Pointwise Topology in
+/-- If the kernels form a basis at one, their maps detect membership in the closure. -/
+@[to_additive /-- If the kernels form a basis at zero, their maps detect membership in the
+closure of an additive subgroup. -/]
+theorem mem_topologicalClosure_iff_forall_mem_map_of_hasBasis_ker
+    {ι : Type*} {p : ι → Prop} {B : ι → Type*} [∀ i, Group (B i)] {f : ∀ i, G →* B i}
+    (H : Subgroup G) (h : (𝓝 (1 : G)).HasBasis p fun i ↦ (f i).ker)
+    {x : G} : x ∈ H.topologicalClosure ↔ ∀ i, p i → f i x ∈ H.map (f i) := by
+  rw [← SetLike.mem_coe, topologicalClosure_coe, ← h.iInter_mul_right_eq_closure]
+  simp only [Set.mem_iInter, ← mul_normal, ← comap_map_eq, SetLike.mem_coe, mem_comap]
 
 /-- A closed subgroup is its own topological closure. -/
 @[to_additive /-- A closed additive subgroup is its own topological closure. -/]

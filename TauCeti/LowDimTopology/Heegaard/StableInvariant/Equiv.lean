@@ -442,11 +442,7 @@ noncomputable def homologyEquiv (E : StableHomotopyEquiv R d b e b') (hd : d ∘
     d.homology hd ⊗[R] ⨂[R]^E.sourceFactors (R × R) ≃ₗ[R]
       e.homology he ⊗[R] ⨂[R]^E.targetFactors (R × R) :=
   (d.homologyRTensorEquiv _ hd).symm.trans
-    ((LinearMap.homologyEquivOfHomotopy E.toLinearHomotopyEquiv.hom E.toLinearHomotopyEquiv.inv _ _
-      E.toLinearHomotopyEquiv.hom_comm E.toLinearHomotopyEquiv.inv_comm
-      ⟨_, E.toLinearHomotopyEquiv.homotopyHomInvId_comm⟩
-      ⟨_, E.toLinearHomotopyEquiv.homotopyInvHomId_comm⟩).trans
-      (e.homologyRTensorEquiv _ he))
+    ((E.toLinearHomotopyEquiv.homologyEquiv _ _).trans (e.homologyRTensorEquiv _ he))
 
 /-- The isomorphism of homologies sends `[z] ⊗ t` to the class of the image of the cycle `z ⊗ t`
 under the chain map of the stable equivalence. -/
@@ -458,7 +454,7 @@ theorem homologyEquiv_mk_tmul (E : StableHomotopyEquiv R d b e b') (hd : d ∘�
           LinearMap.map_mem_ker_of_comp_eq _ E.toLinearHomotopyEquiv.hom_comm
             (LinearMap.tmul_mem_ker_rTensor z.property t)⟩) := by
   simp only [homologyEquiv, LinearEquiv.trans_apply, LinearMap.homologyRTensorEquiv_symm_mk_tmul,
-    LinearMap.homologyEquivOfHomotopy_apply, LinearMap.homologyMap_mk]
+    LinearHomotopyEquiv.homologyEquiv_apply, LinearMap.homologyMap_mk]
 
 end StableHomotopyEquiv
 

@@ -28,6 +28,12 @@ trivial class, and the class `[v]` of a height one prime.
 * `ClassGroup.mk_toPrincipalIdeal`: a principal fractional ideal has trivial class. This is the
   `simp` form of `ClassGroup.mk_eq_one_iff` for the one witness that arises in practice, and it
   holds over any domain.
+* `ClassGroup.isOfFinOrder_mk_iff_exists_toPrincipalIdeal_eq_pow`: the class of an invertible
+  fractional ideal `I` has finite order exactly when some `x : Kˣ` generates a power `I ^ n` with
+  `n > 0`.
+* `FractionalIdeal.units_hom_ext_toPrincipalIdeal`: if the class group is torsion, two
+  homomorphisms from the invertible fractional ideals to a monoid with unique roots agree as soon
+  as they agree on the principal ideals.
 * `ClassGroup.mk_num`: an invertible fractional ideal and its integral numerator have the
   same class, over any domain and any choice of fraction field.
 * `TauCeti.isPrincipalIdealRing_iff_subsingleton_classGroup`: a Dedekind domain is a principal
@@ -40,9 +46,9 @@ trivial class, and the class `[v]` of a height one prime.
 * `ClassGroup.mk0_eq_inv_mk_iff`: a nonzero ideal `J` has class `[I]⁻¹` exactly when `J * I` is
   principal, with the generator delivered as a unit of `K`.
 
-The two class-triviality results use `[IsDomain R]`, since neither is Dedekind-specific. None
-of them needs the factorization of a fractional ideal into primes, so this file does not import
-it; the results that do live in
+The class-triviality and finite-order results for fractional ideals use `[IsDomain R]`, since they
+are not Dedekind-specific. None of them needs the factorization of a fractional ideal into primes,
+so this file does not import it; the results that do live in
 `TauCeti.RingTheory.ClassGroup.HeightOneSpectrum`, which every consumer of *those* pays for and
 consumers of these do not.
 
@@ -75,6 +81,28 @@ lemma ClassGroup.mk_toPrincipalIdeal {R : Type*} [CommRing R] [IsDomain R] {K : 
     [Algebra R K] [IsFractionRing R K] (x : Kˣ) :
     ClassGroup.mk K (toPrincipalIdeal R K x) = 1 :=
   ClassGroup.mk_eq_one_iff_exists.mpr ⟨x, rfl⟩
+
+/-- The ideal class of an invertible fractional ideal `I` has finite order if and only if some
+positive power `I ^ n` is principal, with the generator delivered as a unit of `K`. This is the
+form of `ClassGroup.isOfFinOrder_mk0_iff_exists_pow_isPrincipal` for fractional ideals. -/
+theorem ClassGroup.isOfFinOrder_mk_iff_exists_toPrincipalIdeal_eq_pow {R : Type*} [CommRing R]
+    [IsDomain R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+    {I : (FractionalIdeal R⁰ K)ˣ} :
+    IsOfFinOrder (ClassGroup.mk K I) ↔
+      ∃ n : ℕ, 0 < n ∧ ∃ x : Kˣ, toPrincipalIdeal R K x = I ^ n := by
+  simp only [isOfFinOrder_iff_pow_eq_one, ← map_pow, ClassGroup.mk_eq_one_iff_exists]
+
+/-- **Homomorphisms out of the invertible fractional ideals are determined on principal ideals**
+if the class group is torsion and the target has unique roots: some positive power of every
+invertible fractional ideal is principal. -/
+theorem FractionalIdeal.units_hom_ext_toPrincipalIdeal {R : Type*} [CommRing R] [IsDomain R]
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] (hR : IsMulTorsion (ClassGroup R))
+    {M : Type*} [Monoid M] [HasUniqueRoots M] {f g : (FractionalIdeal R⁰ K)ˣ →* M}
+    (h : ∀ x : Kˣ, f (toPrincipalIdeal R K x) = g (toPrincipalIdeal R K x)) : f = g := by
+  ext I
+  obtain ⟨n, hn, x, hx⟩ :=
+    ClassGroup.isOfFinOrder_mk_iff_exists_toPrincipalIdeal_eq_pow.mp (hR (ClassGroup.mk K I))
+  exact pow_left_injective hn.ne' (by simp only [← map_pow, ← hx, h])
 
 -- Extracted from the point-to-class surjectivity argument, adapted from Chris Birkbeck's
 -- AINTLIB (`github.com/CBirkbeck/AINTLIB`), `HasseWeil/Pic0/ToClassSurjective.lean`

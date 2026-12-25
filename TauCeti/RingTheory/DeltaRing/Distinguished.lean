@@ -44,7 +44,8 @@ after a completion as in the source: writing `p = a d + b φ d` gives
 
 * `TauCeti.DeltaRing.IsDistinguished.map`: `δ`-maps preserve distinguished elements.
 * `TauCeti.DeltaRing.IsDistinguished.natCast_mem_span_frobenius`: `p ∈ (d, φ d)` for distinguished
-  `d`.
+  `d`, and `TauCeti.DeltaRing.IsDistinguished.natCast_mem_sup_map_frobenius`: `p ∈ J + φ(J) A` for
+  an ideal `J` containing a distinguished element.
 * `TauCeti.DeltaRing.isDistinguished_natCast_self`: `p` is distinguished when `p ∈ rad(A)`.
 * `TauCeti.DeltaRing.IsDistinguished.unit_mul`: unit multiples (Lemma 2.23).
 * `TauCeti.DeltaRing.IsDistinguished.of_mul_left` and
@@ -110,6 +111,14 @@ theorem IsDistinguished.natCast_mem_span_frobenius {d : A} (hd : IsDistinguished
   refine Ideal.mem_span_pair.2 ⟨-(↑u⁻¹ * d ^ (p - 1)), ↑u⁻¹, ?_⟩
   rw [frobenius_apply]
   linear_combination (-(↑u⁻¹ : A)) * hdp + (p : A) * hv
+
+/-- An ideal `J` containing a distinguished element satisfies `p ∈ J + φ(J) A`. -/
+theorem IsDistinguished.natCast_mem_sup_map_frobenius {J : Ideal A} {d : A}
+    (hd : IsDistinguished p d) (hdJ : d ∈ J) : (p : A) ∈ J ⊔ J.map (frobenius p A) := by
+  have h := hd.natCast_mem_span_frobenius
+  rw [Ideal.span_insert] at h
+  exact sup_le_sup ((Ideal.span_singleton_le_iff_mem _).2 hdJ)
+    ((Ideal.span_singleton_le_iff_mem _).2 (Ideal.mem_map_of_mem _ hdJ)) h
 
 /-- If `p` lies in the Jacobson radical, then `p` is distinguished: `δ p = 1 - p ^ (p - 1)`
 (Bhatt and Scholze, *Prisms and prismatic cohomology*, Example 2.20 (1)). -/

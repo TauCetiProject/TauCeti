@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.RingTheory.Length
 
 /-!
@@ -58,8 +59,7 @@ abbrev RelQuotient (Λ' Λ : ProjectiveLattice B K V) : Type _ :=
 /-- The quotient `Λ' ⧸ (Λ ∩ Λ')` is trivial exactly when `Λ' ≤ Λ`. -/
 theorem subsingleton_relQuotient_iff {Λ' Λ : ProjectiveLattice B K V} :
     Subsingleton (RelQuotient Λ' Λ) ↔ Λ' ≤ Λ := by
-  rw [Submodule.Quotient.subsingleton_iff, Submodule.comap_subtype_eq_top,
-    toSubmodule_le_toSubmodule]
+  rw [Submodule.Subquotient.subsingleton_iff, toSubmodule_le_toSubmodule]
 
 /-- Equal lattices have equal quotients: the identity of `V` induces the isomorphism. -/
 private noncomputable def relQuotientEquivOfEq {Λ₁ Λ₁' Λ₂ Λ₂' : ProjectiveLattice B K V}

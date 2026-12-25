@@ -50,7 +50,7 @@ theorem isStable_martingale_isStronglyProgressive_ae_isRightContinuous
     IsStable ℱ (fun X : ℝ≥0 → Ω → E ↦ Martingale X ℱ P ∧
       IsStronglyProgressive ℱ X ∧ ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) := by
   refine isStable_iff_stopIndicator.mpr fun X ⟨hM, hp, hc⟩ τ hτ ↦ ?_
-  exact ⟨hM.stopIndicator_of_ae_isRightContinuous hp hc hτ,
+  exact ⟨hM.stopIndicator hp hc hτ,
     isStable_iff_stopIndicator.mp
       (ℱ.isStable_isStronglyProgressive.and (ℱ.isStable_ae_isRightContinuous P))
       X ⟨hp, hc⟩ τ hτ⟩
@@ -63,7 +63,7 @@ theorem isStable_martingale_isStronglyProgressive_ae_continuous
     IsStable ℱ (fun X : ℝ≥0 → Ω → E ↦ Martingale X ℱ P ∧
       IsStronglyProgressive ℱ X ∧ ∀ᵐ ω ∂P, Continuous (X · ω)) := by
   refine isStable_iff_stopIndicator.mpr fun X ⟨hM, hp, hc⟩ τ hτ ↦ ?_
-  exact ⟨hM.stopIndicator_of_ae_isRightContinuous hp
+  exact ⟨hM.stopIndicator hp
     (hc.mono fun _ h ↦ h.isRightContinuous) hτ,
     isStable_iff_stopIndicator.mp
       (ℱ.isStable_isStronglyProgressive.and (ℱ.isStable_ae_continuous P)) X ⟨hp, hc⟩ τ hτ⟩
@@ -103,7 +103,7 @@ theorem locally_martingale_stoppedProcess (hp : IsStronglyProgressive ℱ X)
   rw [stoppedProcess_indicator_comm', stoppedProcess_stoppedProcess, inf_comm,
     ← stoppedProcess_stoppedProcess, ← stoppedProcess_indicator_comm',
     ← stoppedProcess_indicator_comm']
-  exact hn.1.stoppedProcess_of_ae_isRightContinuous hn.2.1 hn.2.2 hτ
+  exact hn.1.stoppedProcess hn.2.1 hn.2.2 hτ
 
 /-- On a right-continuous filtration, a pre-localizing sequence of martingale stages suffices
 for a strongly progressive process with almost-surely right-continuous paths to be local. -/
