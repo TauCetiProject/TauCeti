@@ -226,4 +226,24 @@ lemma eqToHom_comp_homologyMap_tensorHom (φ : K ⟶ K') (ψ : L ⟶ L')
 
 end HomologyTransport
 
+section HomologyTransportLeft
+
+variable [CategoryWithHomology C] {K K' L L' M M' : HomologicalComplex C c}
+  [HasTensor K L] [HasTensor K' L'] [HasTensor M L] [HasTensor M' L']
+
+/-- Transport of the homology of a tensor product along equalities in its first factor. -/
+@[reassoc]
+lemma eqToHom_comp_homologyMap_tensorHom_left (φ : K ⟶ K') (ψ : L ⟶ L')
+    (hM : M = K) (hM' : M' = K') (τ : M ⟶ M')
+    (hτ : τ = eqToHom hM ≫ φ ≫ eqToHom hM'.symm) (n : I) :
+    eqToHom (by subst hM; rfl : (tensorObj K L).homology n = (tensorObj M L).homology n) ≫
+        homologyMap (tensorHom τ ψ) n =
+      homologyMap (tensorHom φ ψ) n ≫
+        eqToHom (by subst hM'; rfl :
+          (tensorObj K' L').homology n = (tensorObj M' L').homology n) := by
+  subst hM hM' hτ
+  simp
+
+end HomologyTransportLeft
+
 end HomologicalComplex

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
+public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
 import TauCeti.RepresentationTheory.PeriodRing.ScalarCharacter
 
@@ -46,6 +48,32 @@ open Module TensorProduct
 open scoped TensorProduct
 
 namespace Representation
+
+section CommSemiring
+
+variable {F Γ V : Type*} [CommSemiring F] [Monoid Γ] [AddCommMonoid V] [Module F V]
+  (C : Type*) [CommSemiring C] [Algebra F C] [MulSemiringAction Γ C] [SMulCommClass Γ F C]
+  (χ : Γ →* Fˣ)
+
+/-- Twisting the representation scales the diagonal period action by the character. -/
+@[simp]
+theorem periodAction_charTwist (ρ : Representation F Γ V) (g : Γ) (x : C ⊗[F] V) :
+    (ρ.charTwist χ).periodAction C g x = (χ g : F) • ρ.periodAction C g x := by
+  rw [periodAction_apply, periodAction_apply, charTwist_apply, TensorProduct.map_smul_right,
+    LinearMap.smul_apply]
+
+/-- The character space of the diagonal period action consists of the periods fixed
+after twisting the original representation by the inverse character. -/
+theorem weightSpace_periodRepresentation_eq_periodInvariants_charTwist_inv
+    (ρ : Representation F Γ V) :
+    (ρ.periodRepresentation C).weightSpace ((Units.coeHom F).comp χ) =
+      (ρ.charTwist χ⁻¹).periodInvariants C F := by
+  rw [weightSpace_coe_eq_weightSpace_charTwist_inv]
+  ext x
+  simp only [mem_weightSpace, mem_periodInvariants_iff, charTwist_apply_apply,
+    periodRepresentation_apply, periodAction_charTwist, one_apply, one_smul]
+
+end CommSemiring
 
 variable {F G B V : Type*} [Field F] [CommRing B] [Algebra F B]
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]

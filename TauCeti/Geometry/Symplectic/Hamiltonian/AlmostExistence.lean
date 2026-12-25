@@ -190,7 +190,7 @@ theorem hasContractibleClosedCharacteristicOfPeriodLE_of_isMIntegralCurve_smul {
     σ.HasContractibleClosedCharacteristicOfPeriodLE W F c (T / |a|) := by
   obtain ⟨t₀, ht₀⟩ := hne
   obtain ⟨g, hg, hgγ⟩ := hg
-  obtain ⟨g', hg', hgg'⟩ := hg.exists_addCircle_comp_mul hT.ne' ha
+  obtain ⟨g', hg', hgg'⟩ := hg.exists_addCircle_comp_mul a
   have hgγ' (t : ℝ) : (g' t : M) = γ (t * a) := by rw [hgg', hgγ]
   have hγa := hγ.comp_mul a
   rw [smul_smul, mul_inv_cancel₀ ha, one_smul] at hγa
