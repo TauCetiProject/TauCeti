@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Algebra.Ring.Invertible
 public import Mathlib.Data.Nat.Cast.Basic
 import Mathlib.Algebra.GroupWithZero.Commute
 import Mathlib.Algebra.Ring.Commute
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Invertible elements and `Ring.inverse`
@@ -28,6 +30,8 @@ and distributive negation, and the image of `⅟2` under ring homomorphisms:
   invertible in the target.
 * `TauCeti.map_invOf_two`: a ring homomorphism sends `⅟2` to `⅟2`.
 * `TauCeti.smul_invOf_natCast`: a ring action fixes the inverse of an invertible natural number.
+* `IsSquare.exists_eq_sq_sub_mul_sq`: over a commutative ring in which `2` is
+  invertible, `x² - a y²` is universal when `a` is a square unit.
 * `Commute.ringInverse_right`: an element commuting with `b` commutes with `Ring.inverse b`.
 * `Ring.inverse_one_sub_eq`: the resolvent identity
   `Ring.inverse (1 - x) = 1 + x * Ring.inverse (1 - x)` when `1 - x` is a unit.
@@ -91,6 +95,17 @@ theorem smul_invOf_natCast {G R : Type*} [Monoid G] [Semiring R] [MulSemiringAct
   refine (invOf_eq_left_inv ?_).symm
   calc g • ⅟(n : R) * n = g • (⅟(n : R) * n) := by rw [smul_mul', hn]
     _ = 1 := by rw [invOf_mul_self, smul_one]
+
+/-- **The norm form of a split quadratic algebra is universal.** In a commutative ring in which `2`
+is invertible, if `a` is the square of a unit, then every `b` is of the form `x² - a y²`, for
+instance with `x = (b + 1) / 2` and `y = (b - 1) / (2 s)` for `a = s²`. -/
+theorem _root_.IsSquare.exists_eq_sq_sub_mul_sq {R : Type*} [CommRing R] [Invertible (2 : R)]
+    {a : R} (ha : IsSquare a) (ha' : IsUnit a) (b : R) : ∃ x y : R, b = x ^ 2 - a * y ^ 2 := by
+  obtain ⟨s, rfl⟩ := ha
+  obtain ⟨s, rfl⟩ := isUnit_mul_self_iff.mp ha'
+  refine ⟨⅟(2 : R) * (b + 1), ⅟(2 : R) * (b - 1) * ((s⁻¹ : Rˣ) : R), ?_⟩
+  linear_combination (-b * (2 * ⅟(2 : R) + 1)) * invOf_mul_self (2 : R) +
+    (⅟(2 : R) ^ 2 * (b - 1) ^ 2 * (s * (s⁻¹ : Rˣ) + 1)) * s.mul_inv
 
 end TauCeti
 
