@@ -28,6 +28,8 @@ compatible derivations, evaluation on `1 ⊗ m` equals `1 ⊗ c.evalDerivation D
 
 public section
 
+open scoped TensorProduct KaehlerDifferential
+
 namespace TauCeti.ModuleConnection
 
 variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
@@ -71,6 +73,26 @@ theorem evalDerivation_moduleConnection (D : Derivation R A A) :
     (KaehlerDifferential.D R A).moduleConnection.evalDerivation D = D.toLinearMap := by
   rw [evalDerivation_eq_contract, contract_moduleConnection,
     Derivation.liftKaehlerDifferential_comp]
+
+/-- Twisting a Kähler-valued connection by `θ` shifts its covariant derivative along `D` by the
+contraction of `θ` with `D`. -/
+@[simp]
+theorem evalDerivation_addLinearMap (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (θ : M →ₗ[A] M ⊗[A] Ω[A⁄R]) (D : Derivation R A A) :
+    (c.addLinearMap θ).evalDerivation D = c.evalDerivation D +
+      (LinearMap.tensorComponent D.liftKaehlerDifferential ∘ₗ θ).restrictScalars R := by
+  ext m
+  simp [evalDerivation_eq_contract, contract_apply]
+
+/-- The covariant derivative of `rankOne (KaehlerDifferential.D R A) ω` along a derivation `D` is
+`D + mulLeft (ω D)`. -/
+@[simp]
+theorem evalDerivation_rankOne (ω : Ω[A⁄R]) (D : Derivation R A A) :
+    (rankOne (KaehlerDifferential.D R A) ω).evalDerivation D =
+      D.toLinearMap + LinearMap.mulLeft R (D.liftKaehlerDifferential ω) := by
+  rw [rankOne_eq_addLinearMap, evalDerivation_addLinearMap, evalDerivation_moduleConnection]
+  ext a
+  simp [LinearMap.tensorComponent_def, mul_comm]
 
 variable [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
 
