@@ -220,16 +220,6 @@ end Complement
 
 section Reduction
 
-omit [DecidableEq V] in
-/-- A vertex outside a set `K` whose complement is independent has degree at most `#K`, since all
-its neighbours lie in `K`. -/
-private theorem degree_le_card_of_isIndepSet_compl {H : SimpleGraph V} [DecidableRel H.Adj]
-    {K : Finset V} (hKc : H.IsIndepSet (K : Set V)ᶜ) {v : V} (hv : v ∉ K) : H.degree v ≤ #K := by
-  rw [← card_neighborFinset_eq_degree]
-  refine card_le_card fun w hw ↦ by_contra fun hwK ↦ ?_
-  have hvw := (H.mem_neighborFinset v w).1 hw
-  exact hKc (by simpa using hv) (by simpa using hwK) hvw.ne hvw
-
 /-- In a graph with a clique `K` whose other vertices have degree at most `s`, a violation of the
 `(s + 1)`-th Grone–Merris inequality persists up to the `(#K - 1)`-th: in that range each further
 conjugate degree is `#K`, and each further eigenvalue is at least `#K`. -/
@@ -353,7 +343,7 @@ private theorem exists_split_of_isClique (H : SimpleGraph V) [DecidableRel H.Adj
   have hνc : H.lapEigenvalues ⟨c, hcn⟩ ≤ c := by
     refine IsIndepSet.lapEigenvalues_le (S := Kᶜ) (by rwa [coe_compl]) (fun v hv ↦ ?_)
       (by simp only [card_compl]; omega)
-    exact_mod_cast degree_le_card_of_isIndepSet_compl hKc (mem_compl.1 hv)
+    exact_mod_cast hKc.degree_le_card_of_compl (mem_compl.1 hv)
   have hsc : s + 1 ≤ c := by
     by_contra hsc
     have := H.lapEigenvalues_antitone (show (⟨c, hcn⟩ : Fin n) ≤ ⟨s, by omega⟩ from
@@ -572,23 +562,6 @@ theorem exists_sum_lapMatrix_mulVec_apply_eq_prefixSum_lapEigenvalues {K : Finse
   rw [LinearMap.comp_apply, hP0 (b v) fun k hk ↦ by
     simp [b, show k ≠ v from fun h ↦ mem_compl.1 hv (h ▸ hk)], map_zero, inner_zero_right]
 
-/-- The vectors in the span of the Laplacian eigenvectors with eigenvalue above `δ ≥ 0` sum to `0`:
-they are orthogonal to the all-ones vector, which lies in the kernel. -/
-private theorem sum_eq_zero_of_mem_pointSpectralSubspace_Ioi {δ : ℝ} (hδ : 0 ≤ δ)
-    {x : EuclideanSpace ℝ V}
-    (hx : x ∈ Module.End.pointSpectralSubspace (toEuclideanLin (H.lapMatrix ℝ)) (Set.Ioi δ)) :
-    ∑ v, x v = 0 := by
-  have hT : (toEuclideanLin (H.lapMatrix ℝ)).IsSymmetric :=
-    isSymmetric_toEuclideanLin_iff.mpr (H.isHermitian_lapMatrix ℝ)
-  have h1 : (WithLp.toLp 2 (1 : V → ℝ) : EuclideanSpace ℝ V) ∈
-      Module.End.pointSpectralSubspace (toEuclideanLin (H.lapMatrix ℝ)) {0} := by
-    rw [Module.End.pointSpectralSubspace_singleton, Module.End.mem_eigenspace_iff]
-    ext v
-    simp [toLpLin_apply, H.lapMatrix_mulVec_one_eq_zero ℝ]
-  have := (hT.isOrtho_pointSpectralSubspace
-    (Set.disjoint_singleton_right.2 (by simpa using hδ))).inner_eq hx h1
-  simpa [EuclideanSpace.inner_eq_star_dotProduct, dotProduct] using this
-
 /-- **The diagonal bound in Bai's lemma.** Let `x` sum to `0`, be the indicator of `k` on
 `K ∋ k`, and be nonpositive outside `K`. Then `(L x)_k` is at most `min(#K, d(k))` plus the number
 of neighbours of `k` outside `K`. -/
@@ -653,7 +626,10 @@ private theorem prefixSum_card_lapEigenvalues_le_of_isClique {K : Finset V}
   refine (sum_le_sum fun k hk ↦ lapMatrix_mulVec_apply_le_min_add_card hk (hwK k hk)
     (fun v hv ↦ hK.apply_nonpos_of_mem_pointSpectralSubspace hKc hout hi hδ (hwW k)
       (fun j hj ↦ ?_) hv)
-    (sum_eq_zero_of_mem_pointSpectralSubspace_Ioi hδ0 (hwW k))).trans
+    ((isSymmetric_toEuclideanLin_iff.mpr
+      (H.isHermitian_lapMatrix ℝ)).sum_eq_zero_of_mem_pointSpectralSubspace
+        (by simp [toLpLin_toLp, H.lapMatrix_mulVec_one_eq_zero ℝ]) (by simpa using hδ0)
+        (hwW k))).trans
       (mod_cast H.sum_min_add_card_le_sum_conjDegree K)
   rw [hwK k hk j hj]
   split_ifs <;> simp
@@ -675,7 +651,7 @@ theorem prefixSum_lapEigenvalues_le_sum_conjDegree (t : ℕ) :
   refine hviol.not_ge ?_
   rcases hcase with hν | ⟨hν, hout⟩
   · exact prefixSum_card_lapEigenvalues_le_of_isClique hK hKc
-      (fun v hv ↦ mod_cast degree_le_card_of_isIndepSet_compl hKc hv) hi hν hc
+      (fun v hv ↦ mod_cast hKc.degree_le_card_of_compl hv) hi hν hc
   · -- Here the degrees outside `K` are at most `#K - 1 < #K = ν_{#K}`.
     refine prefixSum_card_lapEigenvalues_le_of_isClique (δ := i) hK hKc (fun v hv ↦ ?_) hi ?_ hc
     · exact_mod_cast Nat.le_of_lt_succ (hi ▸ hout v hv)

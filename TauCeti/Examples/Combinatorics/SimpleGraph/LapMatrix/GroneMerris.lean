@@ -48,10 +48,16 @@ example : (fromRel fun a _ : Fin 4 ↦ a = 0).IsThreshold ∧
   rw [largestLapEigenvalue_def, hstar.lapEigenvalues_eq, conjDegree_def]
   exact_mod_cast (by decide : #{x | 0 + 1 ≤ (fromRel fun a _ : Fin 4 ↦ a = 0).degree x} = 4)
 
--- On the path with four vertices, `ν₁ < 4 = d*₁`, since the complement is connected.
-example : (pathGraph 4).largestLapEigenvalue < 4 ∧ (pathGraph 4).conjDegree 1 = 4 := by
-  refine ⟨lt_of_le_of_ne (by simpa using (pathGraph 4).largestLapEigenvalue_le_card) fun h ↦ ?_, ?_⟩
-  · exact (pathGraph 4).largestLapEigenvalue_eq_card_iff_not_connected_compl.1 (by simpa using h)
-      (by decide)
-  · rw [conjDegree_def]
+-- On the path with four vertices the inequality at `t = 1` is strict: `ν₁ < 4 = d*₁`, since the
+-- complement is connected.
+example : (pathGraph 4).largestLapEigenvalue < (pathGraph 4).conjDegree 1 ∧
+    (pathGraph 4).conjDegree 1 = 4 := by
+  have h4 : (pathGraph 4).conjDegree 1 = 4 := by
+    rw [conjDegree_def]
     decide
+  have hle : (pathGraph 4).largestLapEigenvalue ≤ (pathGraph 4).conjDegree 1 := by
+    simpa [largestLapEigenvalue_def, prefixSum_succ] using
+      (pathGraph 4).prefixSum_lapEigenvalues_le_sum_conjDegree 1
+  refine ⟨hle.lt_of_ne fun h ↦ ?_, h4⟩
+  exact (pathGraph 4).largestLapEigenvalue_eq_card_iff_not_connected_compl.1 (by simp [h, h4])
+    (by decide)
