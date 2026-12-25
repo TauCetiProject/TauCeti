@@ -48,7 +48,8 @@ constructions on Laurent series are natural.
   with another power series inside Hahn series, coefficient by coefficient.
 * `HahnSeries.map_aeval`: coefficientwise algebra maps commute with evaluating multivariate
   polynomials at Hahn series.
-* `HahnSeries.toAlgHom_injective`: the inclusion `A → A⟦Γ⟧` of the constant series is injective.
+* `HahnSeries.isScalarTower_toAlgHom_injective`: the inclusion `A → A⟦Γ⟧` of the constant
+  series is injective.
 * `HahnSeries.exists_map_eq_iff`: a series is in the image of a coefficientwise map exactly when
   all its coefficients are in the range of the coefficient map.
 * `HahnSeries.mem_map_rangeS`: the range of a coefficientwise map consists of the series
@@ -349,7 +350,8 @@ theorem mapAlgHom_single (f : A →ₐ[R] B) (a : Γ) (r : A) :
   HahnSeries.map_single (f : ZeroHom A B)
 
 /-- The constant series embed `A` into `A⟦Γ⟧`, as algebras over any base ring of `A`. -/
-theorem toAlgHom_injective (R A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] :
+theorem isScalarTower_toAlgHom_injective (R A : Type*) [CommSemiring R] [CommSemiring A]
+    [Algebra R A] :
     Function.Injective (IsScalarTower.toAlgHom R A A⟦Γ⟧) := by
   rw [IsScalarTower.coe_toAlgHom', ← C_eq_algebraMap]
   exact C_injective

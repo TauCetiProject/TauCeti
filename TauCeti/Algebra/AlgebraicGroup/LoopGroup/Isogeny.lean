@@ -124,7 +124,7 @@ theorem loopGroupFunctor_map_app_eq_one_iff_exists_mapValue_eq
   · intro hg
     let _ := φ.hom.toAlgHom.toRingHom.toAlgebra
     have : Algebra.FormallyUnramified H K := hφ
-    have hc := HahnSeries.toAlgHom_injective (Γ := ℤ) k R
+    have hc := HahnSeries.isScalarTower_toAlgHom_injective (Γ := ℤ) k R
     obtain ⟨z, rfl⟩ := (AlgHom.mem_mrange_mapValue_iff hc).2 fun h ↦ by
       -- Here `algebraMap H K s` is `φ.hom s` by definition of the algebra structure.
       obtain ⟨r, hr⟩ := RingHom.map_mem_range_C_of_formallyUnramified (S := H)

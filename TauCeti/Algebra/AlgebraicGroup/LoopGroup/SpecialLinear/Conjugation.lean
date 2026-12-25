@@ -20,8 +20,9 @@ a scalar matrix. Such a loop need not be positive over a nonreduced ring: if `ε
 
 ## Main results
 
-* `TauCeti.SpecialLinear.exists_loopGroupFunctor_map_conjugationMap_app_eq_one`: if `ε ^ 2 = 0` and
-  `n ε = 0`, the scalar matrix `1 + ε t⁻¹` is a loop of `SLₙ` with trivial image in `PGLₙ`.
+* `TauCeti.SpecialLinear.exists_loopGroupFunctor_map_app_eq_one_and_pointsMulEquiv_eq_scalar`: if
+  `ε ^ 2 = 0` and `n ε = 0`, the scalar matrix `1 + ε t⁻¹` is a loop of `SLₙ` with trivial image in
+  `PGLₙ`.
 
 ## References
 
@@ -45,8 +46,9 @@ variable (n : ℕ)
 
 /-- **A scalar loop with a pole.** If `ε ^ 2 = 0` and `n ε = 0` in `R`, the scalar matrix
 `1 + ε t⁻¹` is a loop of `SLₙ` over `R` whose image in `PGLₙ` is trivial. -/
-theorem exists_loopGroupFunctor_map_conjugationMap_app_eq_one {k : Type u} [CommRing k]
-    {R : Type w} [CommRing R] [Algebra k R] {ε : R} (hε : ε * ε = 0) (hn : n • ε = 0) :
+theorem exists_loopGroupFunctor_map_app_eq_one_and_pointsMulEquiv_eq_scalar
+    {k : Type u} [CommRing k] {R : Type w} [CommRing R] [Algebra k R] {ε : R} (hε : ε * ε = 0)
+    (hn : n • ε = 0) :
     ∃ g : (loopGroup k (coordinateHopfAlgebra k n)).obj (CommAlgCat.of k R),
       ((CommHopfAlgCat.loopGroupFunctor k).map (conjugationMap n k).op).app (.of k R) g = 1 ∧
         (pointsMulEquiv (R := k) (A := R⸨X⸩) n g : Matrix (Fin n) (Fin n) R⸨X⸩) =

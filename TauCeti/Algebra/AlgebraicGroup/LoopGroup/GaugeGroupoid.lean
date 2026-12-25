@@ -157,7 +157,8 @@ theorem pointGaugeStabilizer_relativeLaurentSeriesDerivation_zero [IsAddTorsionF
       (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom k R R⸨X⸩)).range := by
   ext g
   rw [Derivation.mem_pointGaugeStabilizer_zero_iff, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
-    AlgHom.mem_mrange_mapValue_iff (HahnSeries.toAlgHom_injective k R), LinearMap.ext_iff]
+    AlgHom.mem_mrange_mapValue_iff (HahnSeries.isScalarTower_toAlgHom_injective k R),
+    LinearMap.ext_iff]
   exact forall_congr' fun h => by
     simpa [HahnSeries.algebraMap_apply] using
       _root_.LaurentSeries.derivative_eq_zero_iff_exists_C (f := g.ofConv h)
@@ -169,7 +170,8 @@ noncomputable def constantLoopMulEquivAutZero [IsAddTorsionFree R] :
     WithConv (H →ₐ[k] R) ≃*
       Aut (Derivation.GaugeGroupoid.objEquiv (H := H) (relativeLaurentSeriesDerivation k R) 0) :=
   ((MonoidHom.ofInjective
-      (AlgHom.mapValue_injective (R := k) (H := H) (HahnSeries.toAlgHom_injective k R))).trans
+      (AlgHom.mapValue_injective (R := k) (H := H)
+        (HahnSeries.isScalarTower_toAlgHom_injective k R))).trans
     (MulEquiv.subgroupCongr
       (pointGaugeStabilizer_relativeLaurentSeriesDerivation_zero R).symm)).trans
     (Derivation.GaugeGroupoid.stabilizerMulEquivAut _ 0)

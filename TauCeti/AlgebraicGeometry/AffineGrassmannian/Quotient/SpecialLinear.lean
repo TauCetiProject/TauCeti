@@ -25,8 +25,9 @@ with unramified kernel applies
 (`CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_formallyUnramified_kernel`). In general consider
 the dual numbers over `k / n`. The scalar matrix `1 + ε t⁻¹` has determinant `1 + n ε t⁻¹ = 1`, so
 it is a loop of `SLₙ`, and it is central, so its image in `PGLₙ` is trivial
-(`TauCeti.SpecialLinear.exists_loopGroupFunctor_map_conjugationMap_app_eq_one`). It is positive only
-if `k / n = 0`. No failure of this shape is visible over a reduced algebra, which has no such `ε`.
+(`TauCeti.SpecialLinear.exists_loopGroupFunctor_map_app_eq_one_and_pointsMulEquiv_eq_scalar`). It is
+positive only if `k / n = 0`. No failure of this shape is visible over a reduced algebra, which has
+no such `ε`.
 
 ## Main results
 
@@ -64,8 +65,8 @@ theorem mono_loopGrassmannianMap_conjugationMap_iff [NeZero n] {k : Type u} [Com
   let S := k ⧸ Ideal.span {(n : k)}
   have hn : (n : S) = 0 := by
     rw [← map_natCast (Ideal.Quotient.mk (Ideal.span {(n : k)})), Ideal.Quotient.mk_singleton_self]
-  obtain ⟨g, hg, hgs⟩ := exists_loopGroupFunctor_map_conjugationMap_app_eq_one (k := k) n
-    (DualNumber.eps_mul_eps (R := S)) (by rw [← Nat.cast_smul_eq_nsmul S, hn, zero_smul])
+  obtain ⟨g, hg, hgs⟩ := exists_loopGroupFunctor_map_app_eq_one_and_pointsMulEquiv_eq_scalar
+    (k := k) n (DualNumber.eps_mul_eps (R := S)) (by rw [← Nat.cast_smul_eq_nsmul S, hn, zero_smul])
   have hpos := mem_range_positiveLoopToLoop_app_iff.1
     ((conjugationMap n k).mono_loopGrassmannianMap_iff.1 h _ g (hg ▸ one_mem _))
   -- Its upper left entry is `1 + ε t⁻¹`, so the coefficient `ε` of `t⁻¹` vanishes, and `S = 0`.
