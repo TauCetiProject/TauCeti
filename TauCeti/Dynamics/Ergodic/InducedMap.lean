@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.ReturnTime
-import Mathlib.Logic.Function.Iterate
 import TauCeti.GroupTheory.Perm.SameCycle
 import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 
