@@ -87,6 +87,7 @@ instance isAdicComplete_powerSeriesLattice (a : ℤ) :
   have he (n : ℕ) (x : L) : ι x ∈ jetSteps R V a n ↔
       x ∈ (Ideal.span {PowerSeries.X} : Ideal R⟦X⟧) ^ n • (⊤ : Submodule R⟦X⟧ L) := by
     rw [pow_smul_top_powerSeriesLattice, Submodule.mem_comap, mem_powerSeriesLattice]
+    -- The codomain restriction in ι leaves the underlying series unchanged.
     rfl
   rw [isAdicComplete_iff]
   constructor
@@ -219,7 +220,7 @@ variable (A : Type*) [Ring A] [Algebra R A]
     (show a + (n.unop : ℤ) ≤ a + (m.unop : ℤ) by have := leOfHom f.unop; omega)).baseChange A)
   map_id n := by
     rw [latticeQuotientProjection_refl, LinearMap.baseChange_id]
-    rfl
+    exact ModuleCat.ofHom_id
   map_comp f g := by
     apply ModuleCat.hom_ext
     simp only [ModuleCat.hom_ofHom, ModuleCat.hom_comp, ← LinearMap.baseChange_comp,
@@ -230,7 +231,7 @@ theorem baseChangeJetTower_transitionOfLE (a : ℤ) {m n : ℕ} (h : m ≤ n) :
     (baseChangeJetTower R V A a).transitionOfLE h =
       (latticeQuotientProjection R V a (show a + (m : ℤ) ≤ a + n by omega)).baseChange A := by
   rw [ModuleTower.transitionOfLE_def]
-  rfl
+  exact ModuleCat.hom_ofHom _
 
 @[simp]
 theorem baseChangeJetTower_transition (a : ℤ) (n : ℕ) :
@@ -238,7 +239,7 @@ theorem baseChangeJetTower_transition (a : ℤ) (n : ℕ) :
       (latticeQuotientProjection R V a
         (show a + (n : ℤ) ≤ a + ((n + 1 : ℕ) : ℤ) by omega)).baseChange A := by
   rw [ModuleTower.transition_def]
-  rfl
+  exact ModuleCat.hom_ofHom _
 
 /-- Truncating a series over the new coefficients gives a compatible family of tensors. -/
 noncomputable def toBaseChangeJetLimit (a : ℤ) :
@@ -249,16 +250,13 @@ noncomputable def toBaseChangeJetLimit (a : ℤ) :
         intro n
         apply LinearMap.ext
         intro x
-        rw [ModuleTower.transition_def]
-        -- Write the transition in the underlying tensor modules of the two tower terms.
-        change (latticeQuotientProjection R V a
-          (show a + (n : ℤ) ≤ a + ↑(n + 1 : ℕ) by omega)).baseChange A
-          ((latticeQuotientBaseChange R V A a (a + ↑(n + 1 : ℕ))).symm
-            (latticeJet A (A ⊗[R] V) a (n + 1) x)) =
-          (latticeQuotientBaseChange R V A a (a + n)).symm (latticeJet A (A ⊗[R] V) a n x)
+        rw [baseChangeJetTower_transition]
+        erw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply]
+        simp only [LinearMap.restrictScalars_apply]
         apply (latticeQuotientBaseChange R V A a (a + n)).injective
-        rw [latticeQuotientBaseChange_projection, LinearEquiv.apply_symm_apply,
-          latticeQuotientProjection_latticeJet, LinearEquiv.apply_symm_apply])
+        erw [latticeQuotientBaseChange_projection, LinearEquiv.apply_symm_apply,
+          latticeQuotientProjection_latticeJet, LinearEquiv.apply_symm_apply,
+          LinearMap.restrictScalars_apply])
 
 /-- The finite base change comparison sends the `n`-th component of
 `toBaseChangeJetLimit x` to the `n`-th jet of `x`. -/
@@ -465,7 +463,8 @@ theorem limπ_baseChangeJetLimitMap (f : V →ₗ[R] W) (a : ℤ)
   -- Evaluate the composite of the finite map with the projection.
   rfl
 
-/-- The component formula in the normal form produced by `ModuleTower.limπ_apply`. -/
+/-- The `n`-th component of the limit map is the scalar extension of the coefficient map
+on the window `[a, a+n)`. -/
 @[simp]
 theorem baseChangeJetLimitMap_val (f : V →ₗ[R] W) (a : ℤ)
     (x : (baseChangeJetTower R V A a).lim) (n : ℕ) :
@@ -561,7 +560,8 @@ variable {R U V W : Type*} [CommRing R] [AddCommGroup U] [Module R U]
   [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
   {f : U →ₗ[R] V} {g : V →ₗ[R] W} (A : Type*) [Ring A] [Algebra R A]
 
-/-- The limit of the extended windows preserves right exact sequences for any algebra. -/
+/-- If `f, g` is exact with `g` surjective, the limit maps are exact in the middle.
+Surjectivity is given by `baseChangeJetLimitMap_surjective`. -/
 theorem exact_baseChangeJetLimitMap (h : Function.Exact f g) (hg : Function.Surjective g)
     (a : ℤ) :
     Function.Exact (baseChangeJetLimitMap A f a) (baseChangeJetLimitMap A g a) := by

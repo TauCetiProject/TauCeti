@@ -220,7 +220,7 @@ variable {Γ R V : Type*} [AddCommMonoid Γ] [PartialOrder Γ]
 
 /-- Applying a linear map coefficientwise commutes with the convolution action of a scalar
 Hahn series. -/
-theorem of_map_smul {W : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+theorem map_smul_linearMap {W : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
     [AddCommMonoid W] [Module R W] (f : V →ₗ[R] W) (c : HahnSeries Γ R) (x : HahnModule Γ R V) :
     of R (((of R).symm (c • x)).map f) = c • of R (((of R).symm x).map f) := by
   have hs : ((of R).symm (of R (((of R).symm x).map f))).support ⊆ ((of R).symm x).support :=

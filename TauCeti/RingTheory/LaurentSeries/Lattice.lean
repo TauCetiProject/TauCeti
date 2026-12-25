@@ -879,6 +879,13 @@ theorem hahnModuleMap_comp (v : W →ₗ[R] U) (u : V →ₗ[R] W) :
   ext f n : 3
   simp
 
+/-- Coefficientwise linear maps commute with Laurent series multiplication. -/
+@[simp]
+theorem hahnModuleMap_smul (u : V →ₗ[R] W) (p : LaurentSeries R) (x : HahnModule ℤ R V) :
+    u.hahnModuleMap (p • x) = p • u.hahnModuleMap x := by
+  rw [hahnModuleMap_apply, hahnModuleMap_apply]
+  exact HahnModule.map_smul_linearMap u p x
+
 end Map
 
 variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]

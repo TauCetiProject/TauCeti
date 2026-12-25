@@ -27,7 +27,8 @@ gives the coefficientwise Galois action on Puiseux series, `t ^ (k / n) ↦ ζ�
 
 ## Main definitions
 
-* `HahnSeries.twistLinear χ` acts by the same coefficient formula on module-valued series.
+* `HahnSeries.twistLinear χ` is the `R`-linear endomorphism of `HahnSeries Γ V` multiplying the
+  coefficient of degree `g` by `χ (.ofAdd g)` for any `R`-module `V`.
 * `HahnSeries.twist χ`: the `R`-algebra endomorphism of `HahnSeries Γ A` multiplying the
   coefficient of `t ^ g` by `χ g`.
 * `HahnSeries.twistEquiv`: the twists by unit-valued characters, as a homomorphism to the
@@ -158,14 +159,14 @@ theorem twist_single (χ : Multiplicative Γ →* R) (g : Γ) (a : A) :
 /-- Twisting by the trivial character is the identity. -/
 @[simp]
 theorem twist_one : twist (1 : Multiplicative Γ →* R) = AlgHom.id R (HahnSeries Γ A) := by
-  ext x : 1
-  exact LinearMap.congr_fun (twistLinear_one (Γ := Γ) (R := R)) x
+  ext x g
+  simp
 
 /-- Twisting by a product of characters is the composite of the twists. -/
 theorem twist_mul (χ ψ : Multiplicative Γ →* R) :
     (twist (χ * ψ) : HahnSeries Γ A →ₐ[R] HahnSeries Γ A) = (twist χ).comp (twist ψ) := by
-  ext x : 1
-  exact LinearMap.congr_fun (twistLinear_mul χ ψ) x
+  ext x g
+  simp [mul_smul]
 
 /-- The twists by unit-valued characters, as a homomorphism to the `R`-algebra automorphisms of
 `HahnSeries Γ A`: the automorphism attached to `χ` multiplies the coefficient of `t ^ g` by

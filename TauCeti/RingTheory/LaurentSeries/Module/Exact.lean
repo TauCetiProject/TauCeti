@@ -10,8 +10,9 @@ public import TauCeti.Algebra.Exact.Pi
 import TauCeti.RingTheory.HahnSeries.Map
 
 /-!
-# Exactness on Laurent windows and completed lattices
+# Exactness on Laurent windows and power series lattices
 
+Coefficientwise maps on Laurent series preserve exact pairs (`exact_hahnModuleMap`).
 A nonempty window detects exactness of the coefficient sequence. The map on lattices
 preserves injections, surjections and exact pairs. A series lifts if and only if all
 its coefficients lift.
@@ -31,7 +32,8 @@ variable {R U V W : Type*} [Ring R] [AddCommGroup U] [Module R U]
   [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
   {f : U →ₗ[R] V} {g : V →ₗ[R] W}
 
-/-- A nonempty window detects exactness. An empty one is always exact. -/
+/-- Coefficientwise maps on Laurent series preserve exact pairs (`exact_hahnModuleMap`).
+A nonempty window detects exactness. An empty one is always exact. -/
 theorem exact_latticeQuotientMap_iff (a b : ℤ) :
     Function.Exact (latticeQuotientMap f a b) (latticeQuotientMap g a b) ↔
       (a < b → Function.Exact f g) := by
@@ -77,7 +79,7 @@ theorem latticeMap_injective (hf : Function.Injective f) (a : ℤ) :
   simpa only [latticeMap_apply, LinearMap.coeff_hahnModuleMap] using
     congrArg (fun z : powerSeriesLattice R V a ↦ ((of R).symm z.val).coeff k) he
 
-/-- A coefficientwise exact sequence remains exact on each completed lattice. -/
+/-- A coefficientwise exact sequence remains exact on each power series lattice. -/
 theorem exact_latticeMap (h : Function.Exact f g) (a : ℤ) :
     Function.Exact (latticeMap f a) (latticeMap g a) := by
   intro y

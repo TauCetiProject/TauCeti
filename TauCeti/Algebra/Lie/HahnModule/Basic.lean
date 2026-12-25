@@ -246,7 +246,7 @@ def hahnModuleMap (f : L →ₗ⁅R⁆ L') : HahnModule Γ R L →ₗ⁅HahnSeri
   map_add' x y := by
     ext a
     simp
-  map_smul' c x := of_map_smul f.toLinearMap c x
+  map_smul' c x := map_smul_linearMap f.toLinearMap c x
   map_lie' {x y} := by
     apply (of R).symm.injective
     simp only [Equiv.symm_apply_apply, of_symm_lie, map_convolutionAddMonoidHom,

@@ -455,8 +455,7 @@ theorem latticeQuotientMap_smul (a b : ℤ) (p : R⟦X⟧) (x : latticeQuotient 
       smul_latticeQuotient_mk]
     apply congrArg Submodule.Quotient.mk
     apply Subtype.ext
-    simp only [HahnModule.powerSeries_smul, hahnModuleMap_apply]
-    exact HahnModule.of_map_smul f _ _
+    exact f.hahnModuleMap_powerSeries_smul p y.val
 
 @[simp]
 theorem latticeQuotientEquiv_map (a b : ℤ) (x : latticeQuotient R V a b) (k : Finset.Ico a b) :

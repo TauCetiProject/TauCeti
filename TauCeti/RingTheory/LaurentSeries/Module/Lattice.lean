@@ -331,6 +331,12 @@ open TauCeti.HahnModule HahnModule
 variable {R V W : Type*} [Ring R] [AddCommGroup V] [Module R V]
   [AddCommGroup W] [Module R W] (f : V →ₗ[R] W)
 
+/-- Coefficientwise linear maps commute with the power series action. -/
+@[simp]
+theorem hahnModuleMap_powerSeries_smul (p : R⟦X⟧) (x : HahnModule ℤ R V) :
+    f.hahnModuleMap (p • x) = p • f.hahnModuleMap x := by
+  rw [powerSeries_smul, powerSeries_smul, hahnModuleMap_smul]
+
 /-- Apply a coefficient map on the lattice with lower bound `a`. -/
 noncomputable def latticeMap (a : ℤ) :
     powerSeriesLattice R V a →ₗ[R⟦X⟧] powerSeriesLattice R W a where
@@ -339,9 +345,7 @@ noncomputable def latticeMap (a : ℤ) :
   map_add' x y := Subtype.ext (map_add f.hahnModuleMap x.val y.val)
   map_smul' r x := by
     apply Subtype.ext
-    simp only [Submodule.coe_smul_of_tower, RingHom.id_apply, powerSeries_smul,
-      hahnModuleMap_apply]
-    exact of_map_smul f _ _
+    exact f.hahnModuleMap_powerSeries_smul r x.val
 
 @[simp]
 theorem latticeMap_apply (a : ℤ) (x : powerSeriesLattice R V a) :
