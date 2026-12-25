@@ -257,9 +257,9 @@ theorem oneTmulLp_toLp [T2Space B] [CompactSpace B] [BorelSpace B] [IsFiniteMeas
     ContinuousLinearEquiv.symm_apply_apply]
 
 open ContMDiffSection in
-/-- **Smooth sections with real classes are real.** On a compact manifold, if the class in
-`L²(ℂ ⊗ E, μ)` of a smooth section `v` of the complexification is `1 ⊗ f` for a real section
-`f ∈ L²(E, μ)`, then `f` is the class of the real part of `v`. -/
+/-- **Real classes of smooth complex sections are classes of their real parts.** On a compact
+manifold, if the class in `L²(ℂ ⊗ E, μ)` of a smooth section `v` of the complexification is
+`1 ⊗ f` for a real section `f ∈ L²(E, μ)`, then `f` is the class of the real part of `v`. -/
 theorem toLp_realPartLinearMap_eq_of_toLp_eq_oneTmulLp [T2Space B] [CompactSpace B]
     [BorelSpace B] [IsFiniteMeasure μ] {v : Cₛ^∞⟮IB; Complexification F, fun x ↦ ℂ ⊗[ℝ] E x⟯}
     {f : LpSection ℝ F (WithFiberMetric g.toContinuousRiemannianMetric) 2 μ} :
