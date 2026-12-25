@@ -33,6 +33,8 @@ duality, as `(ker T)ᗮ` is then the range of `T†`.
 * `LinearPMap.isClosed_range_iff_exists_norm_le_mul_norm`: the two together.
 * `LinearPMap.exists_norm_le_mul_norm_of_isCompact_closure`: compactness gives a Poincaré
   inequality.
+* `LinearPMap.exists_apply_add_coe_ker_adjoint_eq`: for a closed range, every vector is a value of
+  `T` plus a vector of `ker T†`.
 * `LinearPMap.isClosed_range_adjoint_iff`: the closed range theorem.
 * `LinearPMap.cokerEquivKerAdjoint`: the cokernel of a densely defined `T` with closed range is the
   kernel of its adjoint.
@@ -186,6 +188,15 @@ end Normed
 section Adjoint
 
 variable [InnerProductSpace 𝕜 F] [CompleteSpace F] {T : E →ₗ.[𝕜] F}
+
+/-- Every vector is a value of a densely defined operator `T` with closed range plus a vector of
+`ker T†`, the orthogonal complement of the range. -/
+theorem exists_apply_add_coe_ker_adjoint_eq (hd : Dense (T.domain : Set E))
+    (hR : _root_.IsClosed (LinearMap.range T.toFun : Set F)) (w : F) :
+    ∃ (x : T.domain) (v : T†.ker), T x + v = w := by
+  have := hR.completeSpace_coe
+  obtain ⟨_, ⟨x, rfl⟩, z, hz, rfl⟩ := (LinearMap.range T.toFun).exists_add_mem_mem_orthogonal w
+  exact ⟨x, ⟨z, orthogonal_range_eq_ker_adjoint hd ▸ hz⟩, rfl⟩
 
 /-- **A closed range for the adjoint gives a Poincaré inequality.** If the adjoint of a
 closed densely defined partial linear map `T` between Hilbert spaces has closed range, then for

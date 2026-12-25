@@ -208,8 +208,7 @@ theorem isOpen_range_pointsMap [Algebra.FiniteType O A] (hB : IsOpen (B : Set L)
   convert isOpen_iInter_of_finite (fun i : s ↦ hB.preimage
     (PointTopology.continuous_eval_ofConv (k := K) (R := L) (e (1 ⊗ₜ[O] (i : A))))) using 1
   ext x
-  change x ∈ MonoidHom.mrange (pointsMap e B) ↔ _
-  rw [mem_mrange_pointsMap_iff_of_adjoin_eq_top e B hs]
+  rw [← MonoidHom.mem_mrange', mem_mrange_pointsMap_iff_of_adjoin_eq_top e B hs]
   simp
 
 end ModelPoints
