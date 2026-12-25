@@ -31,7 +31,8 @@ by hyperbolic distance `|s|`, upward for `s > 0` and downward for `s < 0`.
   one-parameter subgroup.
 * `Matrix.SpecialLinearGroup.commute_dilation`: any two dilations commute.
 * `Matrix.ProjectiveSpecialLinearGroup.dilationHom` sends a real parameter to its projective
-  dilation. Its integer powers are given by `mk_dilation_zpow`.
+  dilation. It is injective (`dilationHom_injective`), and its integer powers are given by
+  `mk_dilation_zpow`.
 * `Matrix.ProjectiveSpecialLinearGroup.conj_mul_dilation_dilation`: shifting the frame by a
   dilation preserves the conjugate of a dilation.
 * `Matrix.SpecialLinearGroup.eq_dilation_two_mul_log`: every diagonal matrix of `SL(2, ℝ)` with
@@ -333,6 +334,19 @@ def dilationHom : Multiplicative ℝ →* PSL(2, ℝ) where
 theorem dilationHom_apply (s : Multiplicative ℝ) :
     dilationHom s = (dilation s.toAdd : PSL(2, ℝ)) :=
   (rfl)
+
+/-- A projective dilation determines its signed real parameter. -/
+theorem dilationHom_injective : Function.Injective dilationHom := by
+  intro s t h
+  simp only [dilationHom_apply, mk_eq_mk_iff] at h
+  rcases h with h | h
+  · have h₀₀ := congrArg (fun A : SL(2, ℝ) ↦ A 0 0) h
+    change Real.exp (t.toAdd / 2) = Real.exp (s.toAdd / 2) at h₀₀
+    apply Multiplicative.toAdd.injective
+    exact (div_left_inj₀ two_ne_zero).1 (Real.exp_injective h₀₀.symm)
+  · have h₀₀ := congrArg (fun A : SL(2, ℝ) ↦ A 0 0) h
+    change Real.exp (t.toAdd / 2) = -Real.exp (s.toAdd / 2) at h₀₀
+    exact False.elim <| ((neg_lt_zero.mpr (Real.exp_pos _)).trans (Real.exp_pos _)).ne' h₀₀
 
 /-- An integer power of a projective dilation multiplies its signed parameter by the exponent. -/
 @[simp]

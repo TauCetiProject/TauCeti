@@ -44,7 +44,7 @@ parameter.
   translations depend continuously on their parameter.
 * `Matrix.ProjectiveSpecialLinearGroup.continuous_lowerLeftHom`: so do the projective lower
   transvections.
-* `Matrix.ProjectiveSpecialLinearGroup.continuous_dilation` gives continuity of the projective
+* `Matrix.ProjectiveSpecialLinearGroup.continuous_mk_dilation` gives continuity of the projective
   real dilation family.
 -/
 
@@ -184,7 +184,7 @@ theorem continuous_lowerLeftHom {R : Type*} [CommRing R] [TopologicalSpace R] :
 
 /-- The class of the dilation matrix depends continuously on its signed real parameter. -/
 @[fun_prop]
-theorem continuous_dilation : Continuous fun s : ℝ ↦ (↑(dilation s) : PSL(2, ℝ)) :=
+theorem continuous_mk_dilation : Continuous fun s : ℝ ↦ (↑(dilation s) : PSL(2, ℝ)) :=
   QuotientGroup.continuous_mk.comp SpecialLinearGroup.continuous_dilation
 
 end Matrix.ProjectiveSpecialLinearGroup

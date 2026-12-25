@@ -204,6 +204,7 @@ theorem range_geodesicLine_mul_pslS (g : PSL(2, ℝ)) :
 
 /-! ### Dilations along a geodesic line -/
 
+open Matrix.ProjectiveSpecialLinearGroup (dilationHom_apply dilationHom_injective)
 open Matrix.SpecialLinearGroup (dilation)
 
 /-- The imaginary axis is the orbit of `I` under the dilations. -/
@@ -240,10 +241,8 @@ theorem conj_dilation_smul_geodesicLine (p : PSL(2, ℝ)) (s t : ℝ) :
 /-- The conjugated dilation in a given frame determines its signed shift. -/
 theorem conj_dilation_injective (p : PSL(2, ℝ)) :
     Function.Injective fun s : ℝ ↦ p * ↑(dilation s) * p⁻¹ := by
-  intro s t h
-  apply geodesicLine_injective p
-  simpa only [conj_dilation_smul_geodesicLine, add_zero] using
-    congrArg (fun g : PSL(2, ℝ) ↦ g • geodesicLine p 0) h
+  simpa only [Function.comp_def, MulAut.conj_apply, dilationHom_apply, toAdd_ofAdd] using
+    (MulAut.conj p).injective.comp (dilationHom_injective.comp Multiplicative.ofAdd.injective)
 
 /-! ### Two-point transitivity -/
 

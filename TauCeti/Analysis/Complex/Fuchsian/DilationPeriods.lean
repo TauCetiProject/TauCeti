@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Length
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 
-import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Translation
 import TauCeti.Topology.Algebra.Group.ConjPeriods
 import TauCeti.Topology.Algebra.Order.Archimedean
@@ -26,7 +25,8 @@ positive period in that frame (`Subgroup.exists_isLeast_pos_dilationPeriods_of_t
 
 public section
 
-open Matrix.ProjectiveSpecialLinearGroup (continuous_dilation dilationHom dilationHom_apply)
+open Matrix.ProjectiveSpecialLinearGroup
+  (continuous_mk_dilation dilationHom dilationHom_apply dilationHom_injective)
 open Matrix.SpecialLinearGroup (dilation)
 open TauCeti (translationLength)
 open TauCeti.UpperHalfPlane
@@ -50,11 +50,11 @@ theorem mem_dilationPeriods {p : PSL(2, ℝ)} {s : ℝ} :
 /-- The dilation periods of a discrete subgroup are discrete in every frame. -/
 instance discreteTopology_dilationPeriods [DiscreteTopology Γ] (p : PSL(2, ℝ)) :
     DiscreteTopology (dilationPeriods Γ p) := by
-  refine Γ.discreteTopology_conjPeriods p dilationHom.toAdditiveRight ?_ ?_ <;>
-    simp only [MonoidHom.coe_toAdditiveRight, Function.comp_def, dilationHom_apply, toAdd_ofAdd]
-  · exact continuous_ofMul.comp continuous_dilation
-  · refine Additive.ofMul.injective.comp ?_
-    simpa only [one_mul, inv_one, mul_one] using conj_dilation_injective (1 : PSL(2, ℝ))
+  refine Γ.discreteTopology_conjPeriods p dilationHom.toAdditiveRight ?_ ?_
+  · simp only [MonoidHom.coe_toAdditiveRight, Function.comp_def, dilationHom_apply, toAdd_ofAdd]
+    exact continuous_ofMul.comp continuous_mk_dilation
+  · rw [MonoidHom.coe_toAdditiveRight]
+    exact Additive.ofMul.injective.comp (dilationHom_injective.comp Multiplicative.ofAdd.injective)
 
 /-- A hyperbolic element in a discrete subgroup has a frame in which its positive translation
 length is a dilation period, and the frame has a least positive dilation period. -/

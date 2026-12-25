@@ -16,15 +16,18 @@ An element of `PSL(2, K)` over a field `K` that exchanges two distinct points of
 squares to the identity. In a subgroup without nonidentity involutions, the setwise stabilizer of a
 pair of distinct points therefore fixes both points.
 
-## Main declaration
+## Main declarations
 
 * `Matrix.ProjectiveSpecialLinearGroup.sq_eq_one_of_ne_of_smul_eq_of_smul_eq` states that an element
   exchanging two distinct points of `OnePoint K` squares to the identity.
+* `Matrix.ProjectiveSpecialLinearGroup.stabilizer_pair_eq_fixingSubgroup` identifies the setwise
+  stabilizer of a distinct pair in a subgroup without nonidentity involutions.
 -/
 
 public section
 
-open scoped MatrixGroups OnePoint
+open MulAction
+open scoped MatrixGroups OnePoint Pointwise
 
 namespace Matrix.ProjectiveSpecialLinearGroup
 
@@ -45,5 +48,24 @@ theorem sq_eq_one_of_ne_of_smul_eq_of_smul_eq {K : Type*} [Field K] [DecidableEq
   apply (MulAut.conj g⁻¹).injective
   rw [map_pow, map_one, ← hA, ← QuotientGroup.mk_pow,
     SpecialLinearGroup.sq_eq_neg_one_of_trace_eq_zero htr, mk_neg, QuotientGroup.mk_one]
+
+/-- In a subgroup of `PSL(2, K)` without nonidentity involutions, the setwise stabilizer of
+two distinct projective points fixes both points. -/
+theorem stabilizer_pair_eq_fixingSubgroup {K : Type*} [Field K] [DecidableEq K]
+    {Γ : Subgroup PSL(2, K)} (hΓ : ∀ a : Γ, a ^ 2 = 1 → a = 1)
+    {ξ η : OnePoint K} (hne : ξ ≠ η) :
+    stabilizer Γ ({ξ, η} : Set (OnePoint K)) = fixingSubgroup Γ {ξ, η} := by
+  refine le_antisymm ?_ (fixingSubgroup_le_stabilizer Γ _)
+  intro a ha
+  rw [mem_stabilizer_iff, Subgroup.smul_def, Set.smul_set_insert, Set.smul_set_singleton,
+    Set.pair_eq_pair_iff] at ha
+  rcases ha with ⟨h₀, h₁⟩ | ⟨h₀, h₁⟩
+  · simpa only [mem_fixingSubgroup_iff, Set.forall_mem_insert, Set.forall_mem_singleton,
+      Subgroup.smul_def] using And.intro h₀ h₁
+  · have ha_sq : a ^ 2 = 1 := by
+      apply Subtype.ext
+      simpa only [Subgroup.coe_pow, Subgroup.coe_one] using
+        sq_eq_one_of_ne_of_smul_eq_of_smul_eq hne h₀ h₁
+    exact (hne (by simpa only [hΓ a ha_sq, Subgroup.coe_one, one_smul] using h₀)).elim
 
 end Matrix.ProjectiveSpecialLinearGroup
