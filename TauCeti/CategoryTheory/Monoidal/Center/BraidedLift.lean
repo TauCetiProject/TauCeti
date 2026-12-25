@@ -130,9 +130,11 @@ theorem ofBraidedRev_braided (X Y : C) :
         Functor.LaxMonoidal.μ (ofBraidedRev C) Y X := by
   ext
   simp only [comp_f, braiding_hom_f', ofBraidedRev_μ_f, ofBraidedRev_map_f,
-    ofBraidedRev_obj_snd_β]
+    ofBraidedRev_obj_snd_β, Iso.symm_hom]
+  -- The identity morphisms and the right-hand braiding still use the underlying
+  -- objects of the reverse lift. These are definitionally the source objects.
   change 𝟙 _ ≫ (β_ Y X).inv = (β_ Y X).inv ≫ 𝟙 _
-  simp
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- The images of the usual and reverse lifts centralize each other. The opposite order follows
 from `TauCeti.braidedCentralizer_comm`; its double-braiding equation follows by unfolding
@@ -167,6 +169,7 @@ private def forgetIsoApp (X : C) : (G.obj X).1 ≅ X :=
 omit [BraidedCategory C] [G.LaxBraided] in
 private theorem map_f_comp_forgetIsoApp {X Y : C} (f : X ⟶ Y) :
     (G.map f).f ≫ (forgetIsoApp e Y).hom = (forgetIsoApp e X).hom ≫ f :=
+  -- The composite with `forget C` has underlying morphism `(G.map f).f`.
   e.hom.naturality f
 
 private theorem μ_f_comp_forgetIsoApp [NatTrans.IsMonoidal e.hom] (X Y : C) :
@@ -213,8 +216,9 @@ def isoOfBraided [NatTrans.IsMonoidal e.hom] : G ≅ ofBraided C :=
     (fun X ↦ mkIso (e.app X) (whiskerRight_hom_app_comp_braiding e X))
     (fun f ↦ by
       ext
-      change (G.map f).f ≫ (forgetIsoApp e _).hom =
-        (forgetIsoApp e _).hom ≫ f
+      simp only [comp_f]
+      -- The underlying hom of `mkIso (e.app _)` is the component retyped by
+      -- `forgetIsoApp`, and the underlying map of `(ofBraided C).map f` is `f`.
       exact map_f_comp_forgetIsoApp e f)
 
 @[simp]
@@ -222,6 +226,7 @@ lemma isoOfBraided_hom_app_f [NatTrans.IsMonoidal e.hom] (X : C) :
     ((isoOfBraided e).hom.app X).f = e.hom.app X :=
   by
     simp only [isoOfBraided, NatIso.ofComponents_hom_app]
+    -- The hom of `e.app X` is definitionally `e.hom.app X`.
     exact mkIso_hom_f _ _
 
 @[simp]
@@ -229,6 +234,7 @@ lemma isoOfBraided_inv_app_f [NatTrans.IsMonoidal e.hom] (X : C) :
     ((isoOfBraided e).inv.app X).f = e.inv.app X :=
   by
     simp only [isoOfBraided, NatIso.ofComponents_inv_app]
+    -- The inverse of `e.app X` is definitionally `e.inv.app X`.
     exact mkIso_inv_f _ _
 
 instance [NatTrans.IsMonoidal e.hom] : NatTrans.IsMonoidal (isoOfBraided e).hom where
@@ -244,6 +250,8 @@ instance [NatTrans.IsMonoidal e.hom] : NatTrans.IsMonoidal (isoOfBraided e).hom 
   tensor X Y := by
     ext
     simp only [comp_f, isoOfBraided_hom_app_f, tensor_f, ofBraided_μ_f]
+    -- `forgetIsoApp` retypes the components of `e` on the underlying objects. The
+    -- trailing identity is the tensorator of `ofBraided C` after forgetting.
     exact (μ_f_comp_forgetIsoApp e X Y).trans (Category.comp_id _).symm
 
 end Uniqueness
