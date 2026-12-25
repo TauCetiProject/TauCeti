@@ -53,7 +53,7 @@ noncomputable abbrev lightSolidMeasures : (IsLightSolid (R := R)).FullSubcategor
 /-- The measures on `S` are a retract of `∏_ℕ R` among light solid modules. -/
 private lemma nonempty_retract_lightSolidPi :
     Nonempty (Retract (lightSolidMeasures R S) (lightSolidPi R)) := by
-  obtain ⟨J, _, ⟨e⟩⟩ := exists_lightMeasures_iso_pi R S
+  obtain ⟨J, _, -, ⟨e⟩⟩ := exists_lightMeasures_iso_pi R S
   obtain ⟨f, hf⟩ := Countable.exists_injective_nat J
   have := isSplitEpi_piMap'
     (fun _ : ℕ ↦ (LightCondMod.LocallyConstant.functor R).obj (ModuleCat.of R R)) f hf

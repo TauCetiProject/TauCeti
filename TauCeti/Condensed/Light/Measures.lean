@@ -27,7 +27,8 @@ of each point of `S_{n+1}` not yet hit. A point `x` which enters at level `n + 1
 `x'` in `P_n` with the same image in `S_n`, and contributes the measure `δ_x - δ_{x'}`; a point
 of `P_0` contributes `δ_x`. At level `n` these measures form a basis of `R[S_n]`, triangular
 with respect to the coefficients at the points `x` of `P_n`. Taking these coefficients
-identifies `lim_n R[S_n]` with `∏_J R`, where `J = ⋃_n P_n` is countable.
+identifies `lim_n R[S_n]` with `∏_J R`, where `J = ⋃_n P_n` is countable, and infinite when `S`
+is infinite.
 
 For `R = ℤ` this is the module `lim_n ℤ[S_n] ≅ ∏_J ℤ` which Rodríguez Camargo, *Notes on Solid
 Geometry*, [Theorem 3.2.4](https://arxiv.org/abs/2603.03012v1), identifies with the free light
@@ -313,6 +314,26 @@ private abbrev Pts : Type u := ↥(⋃ n, (liftSet S n : Set S))
 private lemma countable_pts : Countable (Pts S) :=
   (Set.countable_iUnion fun n ↦ (liftSet S n).countable_toSet).to_subtype
 
+/-- If `S` is infinite, so is the set of chosen points: were it finite, it would lie in a single
+lift set `P_N`, and every point of `S` would agree at all levels with a point of `P_N`. -/
+private lemma infinite_pts [Infinite S] : Infinite (Pts S) := by
+  by_contra hfin
+  rw [not_infinite_iff_finite] at hfin
+  obtain ⟨N, hN⟩ := (Set.finite_range fun x : Pts S ↦ liftLevel x.val).bddAbove
+  have hsub {n : ℕ} {x : S} (hx : x ∈ liftSet S n) : x ∈ liftSet S N :=
+    (mem_liftSet_iff hx N).mpr (hN ⟨⟨x, Set.mem_iUnion.mpr ⟨n, hx⟩⟩, rfl⟩)
+  refine (liftSet S N).finite_toSet.not_infinite (Set.infinite_univ_iff.mpr ‹_› |>.mono ?_)
+  intro x _
+  obtain ⟨q, hq, hqx⟩ := exists_mem_liftSet_pr_eq N (pr N x)
+  suffices x = q from this ▸ hq
+  -- The projections to the finite quotients jointly separate the points of `S`.
+  refine Concrete.isLimit_ext _ S.asLimit x q fun ⟨n⟩ ↦ ?_
+  change pr n x = pr n q
+  rcases le_total n N with h | h
+  · exact pr_eq_of_le h hqx.symm
+  · obtain ⟨q', hq', hq'x⟩ := exists_mem_liftSet_pr_eq n (pr n x)
+    rw [← hq'x, injOn_pr_liftSet N (hsub hq') hq (pr_eq_of_le h hq'x |>.trans hqx.symm)]
+
 open Classical in
 /-- The finite set of chosen points of level at most `n`. -/
 private noncomputable def ptsUpTo (n : ℕ) : Finset (Pts S) :=
@@ -334,8 +355,7 @@ private noncomputable def ofPiTerm (n : ℕ) (x : Pts S) :
 
 private lemma ofPiTerm_eq_zero {n : ℕ} {x : Pts S} (hx : n < liftLevel x.val) :
     ofPiTerm R S n x = 0 := by
-  rw [ofPiTerm, mapDomain_pr_liftVec_of_lt R hx, LinearMap.toSpanSingleton_zero,
-    ModuleCat.ofHom_zero, Functor.map_zero, Limits.comp_zero]
+  simp [ofPiTerm, mapDomain_pr_liftVec_of_lt R hx]
 
 /-- The level-`n` component of `ofPi`: the sum of the chosen measures of level at most `n`. -/
 private noncomputable def ofPiπ (n : ℕ) :
@@ -464,9 +484,8 @@ private lemma ofPiTerm_comp_eval (x y : Pts S) :
         (mem_liftSet_of_pts S y) hxy]
     simp only [Subtype.ext_iff]
   · -- Below its level, the measure contributed by `x` vanishes, and `x ≠ y`.
-    rw [ofPiTerm_eq_zero R S hxy, Limits.zero_comp,
-      ite_eq_right fun h ↦ (h ▸ hxy).false, LinearMap.toSpanSingleton_zero,
-      ModuleCat.ofHom_zero, Functor.map_zero, Limits.comp_zero]
+    have hne : x ≠ y := fun h ↦ (h ▸ hxy).false
+    simp [ofPiTerm_eq_zero R S hxy, hne]
 
 private lemma ofPi_toPi : ofPi R S ≫ toPi R S = 𝟙 _ := by
   refine Pi.hom_ext _ _ fun y ↦ ?_
@@ -478,16 +497,16 @@ private lemma ofPi_toPi : ofPi R S ≫ toPi R S = 𝟙 _ := by
       show LinearMap.toSpanSingleton R R 1 = LinearMap.id from LinearMap.ext_ring (one_smul R 1),
       ModuleCat.ofHom_id, CategoryTheory.Functor.map_id, Category.comp_id]
   · intro x _ hxy
-    rw [ofPiTerm_comp_eval, ite_eq_right hxy,
-      LinearMap.toSpanSingleton_zero, ModuleCat.ofHom_zero, Functor.map_zero, Limits.comp_zero]
+    simp [ofPiTerm_comp_eval, hxy]
   · exact fun h ↦ absurd ((mem_ptsUpTo S).mpr (mem_liftSet_of_pts S y)) h
 
 /-- The light condensed module of measures on a light profinite set `S` is a countable product
-`∏_J R` of discrete copies of `R`. -/
-theorem exists_lightMeasures_iso_pi : ∃ J : Type u, Countable J ∧
-    Nonempty (lightMeasures R S ≅
+`∏_J R` of discrete copies of `R`, with `J` infinite when `S` is. -/
+theorem exists_lightMeasures_iso_pi :
+    ∃ J : Type u, Countable J ∧ (Infinite S → Infinite J) ∧ Nonempty (lightMeasures R S ≅
       ∏ᶜ fun _ : J ↦ (LightCondMod.LocallyConstant.functor R).obj (ModuleCat.of R R)) :=
-  ⟨Pts S, countable_pts S, ⟨⟨toPi R S, ofPi R S, toPi_ofPi R S, ofPi_toPi R S⟩⟩⟩
+  ⟨Pts S, countable_pts S, fun _ ↦ infinite_pts S,
+    ⟨⟨toPi R S, ofPi R S, toPi_ofPi R S, ofPi_toPi R S⟩⟩⟩
 
 end Product
 
