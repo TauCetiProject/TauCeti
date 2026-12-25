@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.RingTheory.Localization.Defs
 public import TauCeti.GroupTheory.MonoidLocalization.Basic
 import Mathlib.Algebra.Algebra.Tower
+import Mathlib.RingTheory.Localization.Basic
 
 /-!
 # Basic facts about localizations of commutative semirings
@@ -44,7 +45,9 @@ Fractions with the same denominator are added and subtracted by their numerators
 Finally, if a localization `Rₘ` of `C` acts by monoid actions on `S` and on `E`, `S` acts on `E`,
 and `C` acts on `S` and `E` so that `C, Rₘ, S`, `C, Rₘ, E` and `C, S, E` are scalar towers, then
 `IsScalarTower Rₘ S E` (`IsLocalization.isScalarTower_of_isScalarTower`, the case of
-`Submonoid.LocalizationMap.isScalarTower` for localizations of commutative semirings).
+`Submonoid.LocalizationMap.isScalarTower` for localizations of commutative semirings), and
+a localization at `S` is also a localization at `S.map (powMonoidHom n)` for `n ≠ 0`
+(`Submonoid.isLocalization_map_powMonoidHom`).
 
 ## References
 
@@ -224,3 +227,16 @@ theorem subfieldClosure_range_comp {R S F : Type*} [CommSemiring R]
     exact div_mem (Subfield.subset_closure ⟨a, rfl⟩) (Subfield.subset_closure ⟨b, rfl⟩)
 
 end TauCeti.IsLocalization
+
+namespace Submonoid
+
+/-- A localization at `S` is also a localization at the `n`-th powers of the elements of `S`, for
+`n ≠ 0`. -/
+theorem isLocalization_map_powMonoidHom {A : Type*} [CommSemiring A] (S : Submonoid A)
+    (B : Type*) [CommSemiring B] [Algebra A B] [IsLocalization S B] {n : ℕ} (hn : n ≠ 0) :
+    IsLocalization (S.map (powMonoidHom n)) B :=
+  (IsLocalization.iff_of_le_of_exists_dvd (S.map (powMonoidHom n)) S
+    (by rintro _ ⟨s, hs, rfl⟩; exact pow_mem hs n)
+    fun s hs ↦ ⟨s ^ n, ⟨s, hs, rfl⟩, dvd_pow_self s hn⟩).mpr inferInstance
+
+end Submonoid
