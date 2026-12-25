@@ -137,9 +137,17 @@ theorem pseudolikelihood_def (x : Finset S) :
   simp [pseudolikelihood_def]
 
 /-- The pseudolikelihood is finite. -/
-@[simp] theorem pseudolikelihood_ne_top (x : Finset S) : pseudolikelihood lam μ A x ≠ ∞ := by
+@[simp, aesop (rule_sets := [finiteness]) safe apply]
+theorem pseudolikelihood_ne_top (x : Finset S) : pseudolikelihood lam μ A x ≠ ∞ := by
   rw [pseudolikelihood_def]
   exact ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.prod_ne_top fun _ _ ↦ ENNReal.coe_ne_top)
+
+/-- The pseudolikelihood vanishes exactly when the integrated intensity is infinite or a
+point of the configuration in the window has zero intensity after its removal. -/
+@[simp] theorem pseudolikelihood_eq_zero_iff (x : Finset S) :
+    pseudolikelihood lam μ A x = 0 ↔ (∫⁻ ξ in A, lam x ξ ∂μ) = ∞ ∨
+      ∃ ξ ∈ x, ξ ∈ A ∧ lam (x.erase ξ) ξ = 0 := by
+  simp [pseudolikelihood_def, Finset.prod_eq_zero_iff, and_assoc]
 
 end Definition
 
@@ -160,41 +168,8 @@ theorem pseudolikelihood_score_mean_zero (hAm : MeasurableSet A) (hAW : A ⊆ W)
     (hint : ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), ‖ψ ((X ω).erase ξ) ξ‖ₑ ∂P ≠ ∞) :
     ∫ ω, (∑ ξ ∈ (X ω).filter (· ∈ A), ψ ((X ω).erase ξ) ξ -
         ∫ ξ in A, ψ (X ω) ξ * papangelou f (X ω) ξ ∂μ) ∂P = 0 := by
-  -- split `ψ` into its positive and negative parts, each with finite expected sum
-  have hfin {φ : Finset S → S → ℝ≥0} (h : ∀ y ξ, (φ y ξ : ℝ≥0∞) ≤ ‖ψ y ξ‖ₑ) :
-      ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ≥0∞) ∂P ≠ ∞ :=
-    ne_top_of_le_ne_top hint (lintegral_mono fun _ ↦ Finset.sum_le_sum fun _ _ ↦ h _ _)
-  obtain ⟨hup, hvp, haep, heqp⟩ := gnz_integrable_and_integral_eq_of_nonneg hAm hAW hf hX hher
-    (φ := fun y ξ ↦ (ψ y ξ).toNNReal) hψ.real_toNNReal (hfin fun y ξ ↦ by
-      rw [ENNReal.ofNNReal_toNNReal (ψ y ξ), Real.eNorm_eq_ofReal_abs]
-      exact ENNReal.ofReal_le_ofReal (le_abs_self _))
-  obtain ⟨hun, hvn, haen, heqn⟩ := gnz_integrable_and_integral_eq_of_nonneg hAm hAW hf hX hher
-    (φ := fun y ξ ↦ (-ψ y ξ).toNNReal) hψ.neg.real_toNNReal (hfin fun y ξ ↦ by
-      rw [ENNReal.ofNNReal_toNNReal (-ψ y ξ), Real.eNorm_eq_ofReal_abs]
-      exact ENNReal.ofReal_le_ofReal (neg_le_abs _))
-  have hd (r : ℝ) : (r.toNNReal : ℝ) - ((-r).toNNReal : ℝ) = r := by
-    rw [Real.coe_toNNReal', Real.coe_toNNReal', max_zero_sub_max_neg_zero_eq_self]
-  have hae : (fun ω ↦ ∑ ξ ∈ (X ω).filter (· ∈ A), ψ ((X ω).erase ξ) ξ -
-      ∫ ξ in A, ψ (X ω) ξ * papangelou f (X ω) ξ ∂μ) =ᵐ[P] fun ω ↦
-      (∑ ξ ∈ (X ω).filter (· ∈ A), ((ψ ((X ω).erase ξ) ξ).toNNReal : ℝ) -
-        ∫ ξ in A, ((ψ (X ω) ξ).toNNReal : ℝ) * papangelou f (X ω) ξ ∂μ) -
-      (∑ ξ ∈ (X ω).filter (· ∈ A), ((-ψ ((X ω).erase ξ) ξ).toNNReal : ℝ) -
-        ∫ ξ in A, ((-ψ (X ω) ξ).toNNReal : ℝ) * papangelou f (X ω) ξ ∂μ) := by
-    filter_upwards [haep, haen] with ω hp hn
-    have hs : ∑ ξ ∈ (X ω).filter (· ∈ A), ψ ((X ω).erase ξ) ξ =
-        ∑ ξ ∈ (X ω).filter (· ∈ A), ((ψ ((X ω).erase ξ) ξ).toNNReal : ℝ) -
-          ∑ ξ ∈ (X ω).filter (· ∈ A), ((-ψ ((X ω).erase ξ) ξ).toNNReal : ℝ) := by
-      rw [← Finset.sum_sub_distrib]
-      simp_rw [hd]
-    have hi : ∫ ξ in A, ψ (X ω) ξ * papangelou f (X ω) ξ ∂μ =
-        ∫ ξ in A, ((ψ (X ω) ξ).toNNReal : ℝ) * papangelou f (X ω) ξ ∂μ -
-          ∫ ξ in A, ((-ψ (X ω) ξ).toNNReal : ℝ) * papangelou f (X ω) ξ ∂μ := by
-      rw [← integral_sub hp hn]
-      simp_rw [← sub_mul, hd]
-    rw [hs, hi]
-    ring
-  rw [integral_congr_ae hae, integral_sub (by exact hup.sub hvp) (by exact hun.sub hvn),
-    integral_sub hup hvp, integral_sub hun hvn, heqp, heqn, sub_self, sub_self, sub_zero]
+  obtain ⟨hs, hi, _, heq⟩ := gnz_integrable_and_integral_eq hAm hAW hf hX hher hψ hint
+  rw [integral_sub hs hi, heq, sub_self]
 
 end Score
 
@@ -250,8 +225,10 @@ theorem concaveOn_log_pseudolikelihood (μ : Measure S) (A : Set S) [DecidablePr
     exact (hlin.sub hZc).congr fun θ _ ↦ (hlog θ).symm
   · obtain ⟨ξ, hξ, h0⟩ : ∃ ξ ∈ s, b (x.erase ξ) ξ = 0 := by simpa using hb
     refine (concaveOn_const (0 : ℝ) convex_univ).congr fun θ _ ↦ ?_
-    rw [pseudolikelihood_def, Finset.prod_eq_zero hξ (by simp [h0]), mul_zero,
-      ENNReal.toReal_zero, Real.log_zero]
+    obtain ⟨hx, hA⟩ := Finset.mem_filter.mp hξ
+    have hz : pseudolikelihood (expFamilyIntensity b t θ) μ A x = 0 :=
+      (pseudolikelihood_eq_zero_iff _ _ _ _).2 (.inr ⟨ξ, hx, hA, by simp [h0]⟩)
+    rw [hz, ENNReal.toReal_zero, Real.log_zero]
 
 end Concavity
 

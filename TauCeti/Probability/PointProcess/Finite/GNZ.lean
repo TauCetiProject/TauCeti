@@ -253,7 +253,7 @@ theorem measurable_papangelou_toConfig {f : Finset S → ℝ≥0} (hf : Measurab
     ((hf.comp (measurable_toConfig n)).comp measurable_snd)
 
 /-- On every tuple space, `g(x, ξ) λ*(x, ξ)` is measurable in the point and the tuple. -/
-theorem measurable_mul_papangelou_toConfig {f : Finset S → ℝ≥0} (hf : Measurable f)
+private theorem measurable_mul_papangelou_toConfig {f : Finset S → ℝ≥0} (hf : Measurable f)
     {g : Finset S → S → ℝ≥0∞} (hg : Measurable fun z : S × Finset S ↦ g z.2 z.1) (n : ℕ) :
     Measurable fun z : S × (Fin n → S) ↦
       g (toConfig z.2) z.1 * ((papangelou f (toConfig z.2) z.1 : ℝ≥0) : ℝ≥0∞) :=
@@ -403,6 +403,49 @@ theorem gnz_integrable_and_integral_eq_of_nonneg (hAm : MeasurableSet A) (hAW : 
         (.of_forall fun ξ ↦ by simp)) hω.ne
   · rw [integral_toReal hU.aemeasurable (ae_lt_top hU (hL ▸ hint)),
       integral_toReal hJ.aemeasurable (ae_lt_top hJ hint), hL]
+
+/-- The signed Georgii–Nguyen–Zessin formula on a measurable subwindow. A finite expected
+sum of absolute values gives integrability of both sides, almost sure integrability on the
+subwindow and equality of expectations. -/
+theorem gnz_integrable_and_integral_eq (hAm : MeasurableSet A) (hAW : A ⊆ W)
+    (hf : Measurable f) (hX : HasConfigDensity P X μ W f) (hher : IsHereditary f)
+    {ψ : Finset S → S → ℝ} (hψ : Measurable fun z : S × Finset S ↦ ψ z.2 z.1)
+    (hint : ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), ‖ψ ((X ω).erase ξ) ξ‖ₑ ∂P ≠ ∞) :
+    Integrable (fun ω ↦ ∑ ξ ∈ (X ω).filter (· ∈ A), ψ ((X ω).erase ξ) ξ) P ∧
+      Integrable (fun ω ↦ ∫ ξ in A, ψ (X ω) ξ * papangelou f (X ω) ξ ∂μ) P ∧
+      (∀ᵐ ω ∂P, IntegrableOn (fun ξ ↦ ψ (X ω) ξ * papangelou f (X ω) ξ) A μ) ∧
+      ∫ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), ψ ((X ω).erase ξ) ξ ∂P =
+        ∫ ω, ∫ ξ in A, ψ (X ω) ξ * papangelou f (X ω) ξ ∂μ ∂P := by
+  -- split `ψ` into its positive and negative parts, each with finite expected sum
+  have hfin {φ : Finset S → S → ℝ≥0} (h : ∀ y ξ, (φ y ξ : ℝ≥0∞) ≤ ‖ψ y ξ‖ₑ) :
+      ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ≥0∞) ∂P ≠ ∞ :=
+    ne_top_of_le_ne_top hint (lintegral_mono fun _ ↦ Finset.sum_le_sum fun _ _ ↦ h _ _)
+  obtain ⟨hup, hvp, haep, heqp⟩ := gnz_integrable_and_integral_eq_of_nonneg hAm hAW hf hX hher
+    (φ := fun y ξ ↦ (ψ y ξ).toNNReal) hψ.real_toNNReal (hfin fun y ξ ↦ by
+      rw [ENNReal.ofNNReal_toNNReal (ψ y ξ), Real.eNorm_eq_ofReal_abs]
+      exact ENNReal.ofReal_le_ofReal (le_abs_self _))
+  obtain ⟨hun, hvn, haen, heqn⟩ := gnz_integrable_and_integral_eq_of_nonneg hAm hAW hf hX hher
+    (φ := fun y ξ ↦ (-ψ y ξ).toNNReal) hψ.neg.real_toNNReal (hfin fun y ξ ↦ by
+      rw [ENNReal.ofNNReal_toNNReal (-ψ y ξ), Real.eNorm_eq_ofReal_abs]
+      exact ENNReal.ofReal_le_ofReal (neg_le_abs _))
+  have hd (r : ℝ) : (r.toNNReal : ℝ) - ((-r).toNNReal : ℝ) = r := by
+    rw [Real.coe_toNNReal', Real.coe_toNNReal', max_zero_sub_max_neg_zero_eq_self]
+  have hs (ω : Ω) : ∑ ξ ∈ (X ω).filter (· ∈ A), ψ ((X ω).erase ξ) ξ =
+      ∑ ξ ∈ (X ω).filter (· ∈ A), ((ψ ((X ω).erase ξ) ξ).toNNReal : ℝ) -
+        ∑ ξ ∈ (X ω).filter (· ∈ A), ((-ψ ((X ω).erase ξ) ξ).toNNReal : ℝ) := by
+    rw [← Finset.sum_sub_distrib]
+    simp_rw [hd]
+  have hi : (fun ω ↦ ∫ ξ in A, ψ (X ω) ξ * papangelou f (X ω) ξ ∂μ) =ᵐ[P] fun ω ↦
+      (∫ ξ in A, ((ψ (X ω) ξ).toNNReal : ℝ) * papangelou f (X ω) ξ ∂μ) -
+        ∫ ξ in A, ((-ψ (X ω) ξ).toNNReal : ℝ) * papangelou f (X ω) ξ ∂μ := by
+    filter_upwards [haep, haen] with ω hp hn
+    rw [← integral_sub hp hn]
+    simp_rw [← sub_mul, hd]
+  simp_rw [hs]
+  refine ⟨hup.sub hun, (hvp.sub hvn).congr hi.symm, ?_, ?_⟩
+  · filter_upwards [haep, haen] with ω hp hn
+    simpa only [Pi.sub_def, ← sub_mul, hd] using hp.sub hn
+  · rw [integral_congr_ae hi, integral_sub hup hun, integral_sub hvp hvn, heqp, heqn]
 
 end Density
 
