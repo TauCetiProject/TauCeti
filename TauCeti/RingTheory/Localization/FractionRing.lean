@@ -45,12 +45,6 @@ The file also records how a ring isomorphism acts on fraction rings of quotients
 
 * `RingEquiv.fractionRingQuotientComap`: a ring isomorphism `f : A ≃+* B` identifies the fraction
   rings of `A ⧸ p.comap f` and `B ⧸ p`.
-
-An involution of an extension `A` of `R`, for instance of a fraction ring, that maps `R` into itself
-restricts to an automorphism of `R`, so it preserves irreducibility:
-
-* `Irreducible.exists_algebraMap_eq_of_involutive`: such an involution maps irreducible elements
-  of `R` to irreducible elements of `R`.
 -/
 
 public section
@@ -190,22 +184,3 @@ theorem fractionRingQuotientComap_algebraMap_mk (f : A ≃+* B) (p : Ideal B) (a
   exact congrArg _ (Ideal.quotientEquiv_mk _ _ _ _ a)
 
 end RingEquiv
-
-/-- An involution `σ` of an extension `A` of `R`, for instance of a fraction ring of `R`, that maps
-`R` into itself sends irreducible elements of `R` to irreducible elements of `R`, since it
-restricts to an automorphism of `R`. -/
-theorem Irreducible.exists_algebraMap_eq_of_involutive {R A : Type*} [CommSemiring R] [Semiring A]
-    [Algebra R A] [FaithfulSMul R A] {σ : A →+* A}
-    (hσ : ∀ r, σ (algebraMap R A r) ∈ Set.range (algebraMap R A)) (hσ₂ : Function.Involutive σ)
-    {t : R} (ht : Irreducible t) :
-    ∃ t' : R, Irreducible t' ∧ algebraMap R A t' = σ (algebraMap R A t) := by
-  choose f hf using hσ
-  have hinj := FaithfulSMul.algebraMap_injective R A
-  have hff (r : R) : f (f r) = r := hinj (by rw [hf, hf, hσ₂])
-  let φ : R ≃* R :=
-    { toFun := f
-      invFun := f
-      left_inv := hff
-      right_inv := hff
-      map_mul' := fun r s ↦ hinj (by rw [map_mul, hf, hf, hf, map_mul, map_mul]) }
-  exact ⟨f t, ht.map φ, hf t⟩

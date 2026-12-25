@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Lattice
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
-import TauCeti.RingTheory.Localization.FractionRing
+import TauCeti.RingTheory.DiscreteValuationRing.Uniformizer
 
 /-!
 # The index of dual lattices
