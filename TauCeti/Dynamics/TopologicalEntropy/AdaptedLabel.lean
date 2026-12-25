@@ -52,6 +52,7 @@ theorem exists_measurable_label_ball_dynEntourage [CompactSpace X] [MeasurableSp
       (∀ i, (dynEntourage T {p | dist p.1 p.2 < r} n).ball (x i) ⊆ ℓ ⁻¹' {i}) ∧
       ∀ y, y ∈ (dynEntourage T {p | dist p.1 p.2 < 2 * r} n).ball (x (ℓ y)) := by
   set U : SetRel X X := {p | dist p.1 p.2 < r} with hU
+  have hmemU (a b : X) : (a, b) ∈ U ↔ dist a b < r := by simp [hU]
   have : U.IsRefl := ⟨fun a ↦ by simp [hU, hr]⟩
   have : U.IsSymm := ⟨fun a b h ↦ by simpa [hU, dist_comm] using h⟩
   -- A maximal `(n, r)`-separated set `s` exists and is a cover at scale `2 r`.
@@ -74,7 +75,7 @@ theorem exists_measurable_label_ball_dynEntourage [CompactSpace X] [MeasurableSp
     (fun i ↦ hopen U (isOpen_lt continuous_dist continuous_const) _)
     (fun i ↦ hopen _ (isOpen_lt continuous_dist continuous_const) _)
     (fun i ↦ SetRel.ball_mono (dynEntourage_monotone T n fun p hp ↦
-      (show dist p.1 p.2 < r from hp).trans (by linarith)) _)
+      ((hmemU p.1 p.2).1 hp).trans (by linarith)) _)
     (fun i j hij ↦ by
       have := hnet.2 (hxs i) (hxs j) (hxinj.ne hij)
       simpa only [Function.onFun, SetRel.inv_eq_self] using this)
@@ -85,8 +86,8 @@ theorem exists_measurable_label_ball_dynEntourage [CompactSpace X] [MeasurableSp
       simp only [hxi, hB₂, SetRel.mem_ball, mem_dynEntourage, mem_ofPred_eq]
       intro k hk
       obtain ⟨w, hw₁, hw₂⟩ := mem_dynEntourage.1 hyz k hk
-      have h₁ : dist (T^[k] y) w < r := hw₁
-      have h₂ : dist w (T^[k] z) < r := hw₂
+      have h₁ : dist (T^[k] y) w < r := (hmemU _ _).1 hw₁
+      have h₂ : dist w (T^[k] z) < r := (hmemU _ _).1 hw₂
       linarith [dist_triangle (T^[k] y) w (T^[k] z)]
   exact ⟨s.card, x, ℓ, hℓ, hsub, hmem⟩
 

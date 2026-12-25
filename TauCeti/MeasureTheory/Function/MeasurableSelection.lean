@@ -66,6 +66,7 @@ theorem exists_measurable_label_of_pairwise_disjoint {N : ℕ} {B B₂ : Fin N �
   refine ⟨ℓ, hℓ, fun i z hz ↦ ?_, fun y ↦ (hF y).elim (fun h ↦ hBB₂ _ h) fun h ↦ h.2⟩
   -- A point of `B i` lies in no other `B j`, so its label is `i`.
   have hzℓ : z ∈ B (ℓ z) := (hF z).resolve_right fun h ↦ h.1 (mem_iUnion.2 ⟨i, hz⟩)
+  rw [mem_preimage, mem_singleton_iff]
   by_contra hne
   exact (hdisj hne).ne_of_mem hzℓ hz rfl
 
