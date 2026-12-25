@@ -95,9 +95,13 @@ theorem lukasiewiczPath_length_eq_wordHeight (w : List ℕ) :
 theorem wordHeight_eq_sum_sub_length (w : List ℕ) : w.wordHeight = (w.sum : ℤ) - w.length := by
   rw [← lukasiewiczPath_length_eq_wordHeight, lukasiewiczPath_length]
 
+/-- Permuted words have the same height. -/
+theorem Perm.wordHeight_eq {u v : List ℕ} (h : u ~ v) : u.wordHeight = v.wordHeight := by
+  rw [wordHeight_def, wordHeight_def, (h.map _).sum_eq]
+
 /-- Rotated words have the same height. -/
-theorem IsRotated.wordHeight_eq {u v : List ℕ} (h : u ~r v) : u.wordHeight = v.wordHeight := by
-  rw [wordHeight_def, wordHeight_def, (h.perm.map _).sum_eq]
+theorem IsRotated.wordHeight_eq {u v : List ℕ} (h : u ~r v) : u.wordHeight = v.wordHeight :=
+  h.perm.wordHeight_eq
 
 @[simp] theorem wordHeight_rotate (w : List ℕ) (i : ℕ) :
     (w.rotate i).wordHeight = w.wordHeight :=
@@ -153,14 +157,14 @@ forest of `k` trees. -/
   simpa using mem_treeWords_iff_isForestCode (w := k :: v)
 
 /-- A list of tree words is the list of the depth-first words of the trees of a plane forest. -/
-theorem exists_map_degrees_eq {L : List (List ℕ)} (hL : ∀ b ∈ L, b ∈ treeWords) :
+theorem exists_map_planeTree_degrees_eq {L : List (List ℕ)} (hL : ∀ b ∈ L, b ∈ treeWords) :
     ∃ f : PlaneForest Unit, f.map PlaneTree.degrees = L :=
   (Set.range_list_map PlaneTree.degrees).ge (by rwa [range_planeTree_degrees_eq_treeWords])
 
 /-- The concatenation of `k` tree words is a forest code for `k`. -/
 theorem isForestCode_flatten {L : List (List ℕ)} (hL : ∀ b ∈ L, b ∈ treeWords) :
     L.flatten.IsForestCode L.length := by
-  obtain ⟨f, rfl⟩ := exists_map_degrees_eq hL
+  obtain ⟨f, rfl⟩ := exists_map_planeTree_degrees_eq hL
   rw [← List.flatMap_def, ← PlaneForest.degrees_eq_flatMap, List.length_map]
   exact f.isForestCode_degrees
 
@@ -222,8 +226,8 @@ theorem mem_kstar_treeWords_iff_forall_lt {w : List ℕ} :
 /-- **Unique decoding.** A word has at most one factorization into tree words. -/
 theorem isUniquelyDecodable_treeWords : InformationTheory.IsUniquelyDecodable treeWords := by
   intro L₁ L₂ h₁ h₂ h
-  obtain ⟨f₁, rfl⟩ := exists_map_degrees_eq h₁
-  obtain ⟨f₂, rfl⟩ := exists_map_degrees_eq h₂
+  obtain ⟨f₁, rfl⟩ := exists_map_planeTree_degrees_eq h₁
+  obtain ⟨f₂, rfl⟩ := exists_map_planeTree_degrees_eq h₂
   rw [← List.flatMap_def, ← List.flatMap_def, ← PlaneForest.degrees_eq_flatMap,
     ← PlaneForest.degrees_eq_flatMap] at h
   rw [PlaneForest.degrees_injective h]
@@ -233,7 +237,7 @@ theorem isUniquelyDecodable_treeWords : InformationTheory.IsUniquelyDecodable tr
 theorem lukasiewiczPath_flatten_length_flatten_take {L : List (List ℕ)}
     (hL : ∀ b ∈ L, b ∈ treeWords) {i : ℕ} (hi : i ≤ L.length) :
     L.flatten.lukasiewiczPath (L.take i).flatten.length = -i := by
-  obtain ⟨f, rfl⟩ := exists_map_degrees_eq hL
+  obtain ⟨f, rfl⟩ := exists_map_planeTree_degrees_eq hL
   simpa only [← List.map_take, ← List.flatMap_def, ← PlaneForest.degrees_eq_flatMap,
     PlaneForest.length_degrees] using f.lukasiewiczPath_degrees_size_take (by simpa using hi)
 
@@ -242,7 +246,7 @@ theorem lukasiewiczPath_flatten_length_flatten_take {L : List (List ℕ)}
 `b_i` is the first time at which the path reaches `-i`. -/
 theorem neg_lt_lukasiewiczPath_flatten {L : List (List ℕ)} (hL : ∀ b ∈ L, b ∈ treeWords)
     {i j : ℕ} (hj : j < (L.take i).flatten.length) : -(i : ℤ) < L.flatten.lukasiewiczPath j := by
-  obtain ⟨f, rfl⟩ := exists_map_degrees_eq hL
+  obtain ⟨f, rfl⟩ := exists_map_planeTree_degrees_eq hL
   simp only [← List.map_take, ← List.flatMap_def, ← PlaneForest.degrees_eq_flatMap,
     PlaneForest.length_degrees] at hj ⊢
   exact f.neg_lt_lukasiewiczPath_degrees hj
@@ -250,7 +254,7 @@ theorem neg_lt_lukasiewiczPath_flatten {L : List (List ℕ)} (hL : ∀ b ∈ L, 
 /-! ### Cyclic cuts and rotations -/
 
 /-- A suffix of a product of tree words is a product of tree words. -/
-theorem mem_kstar_treeWords_of_append_mem {u v : List ℕ} (h : u ++ v ∈ treeWords∗) :
+theorem mem_kstar_treeWords_of_append_mem_right {u v : List ℕ} (h : u ++ v ∈ treeWords∗) :
     v ∈ treeWords∗ := by
   rw [mem_kstar_treeWords_iff_forall_lt] at h ⊢
   intro j hj
@@ -261,13 +265,34 @@ of tree words that is again such a product starts at the beginning of a factor. 
 theorem isVeryPure_treeWords : treeWords.IsVeryPure :=
   Language.isVeryPure_iff.2
     ⟨isUniquelyDecodable_treeWords, fun _ _ huv hvu ↦
-      ⟨mem_kstar_treeWords_of_append_mem hvu, mem_kstar_treeWords_of_append_mem huv⟩⟩
+      ⟨mem_kstar_treeWords_of_append_mem_right hvu,
+        mem_kstar_treeWords_of_append_mem_right huv⟩⟩
+
+/-- If `uv` and `vu` are both products of tree words, then so are `u` and `v`. -/
+theorem mem_kstar_treeWords_of_append_mem {u v : List ℕ} (huv : u ++ v ∈ treeWords∗)
+    (hvu : v ++ u ∈ treeWords∗) : u ∈ treeWords∗ ∧ v ∈ treeWords∗ :=
+  isVeryPure_treeWords.mem_kstar_of_append_mem huv hvu
 
 /-- The tree words with all letters smaller than `M`, read as words over the finite alphabet
 `Fin M`, are very pure. -/
 theorem isVeryPure_comap_val_treeWords (M : ℕ) :
     (Language.comap (Fin.val : Fin M → ℕ) treeWords).IsVeryPure :=
   isVeryPure_treeWords.comap _
+
+/-- The image under `Fin.val` of the tree words over the finite alphabet `Fin M` is the set of tree
+words all of whose letters are smaller than `M`. -/
+theorem map_val_comap_val_treeWords (M : ℕ) :
+    Language.map (Fin.val : Fin M → ℕ) (Language.comap Fin.val treeWords) =
+      {w | w ∈ treeWords ∧ ∀ a ∈ w, a < M} := by
+  rw [Language.map_comap]
+  ext w
+  constructor
+  · rintro ⟨hw, hr⟩
+    refine ⟨hw, fun a ha ↦ ?_⟩
+    obtain ⟨i, rfl⟩ := hr a ha
+    exact i.isLt
+  · rintro ⟨hw, hr⟩
+    exact ⟨hw, fun a ha ↦ ⟨⟨a, hr a ha⟩, rfl⟩⟩
 
 /-- A word of height `-k`, `k ≥ 1`, has a rotation that is the word of a forest of `k` trees. -/
 theorem exists_isForestCode_rotate {w : List ℕ} {k : ℕ} (hk : k ≠ 0) (hw : w.wordHeight = -k) :

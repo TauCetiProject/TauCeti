@@ -27,6 +27,8 @@ a homomorphism of semirings: it preserves unions and concatenations of languages
 * `Language.comap_id`, `Language.comap_comap`: functoriality of `Language.comap`.
 * `Language.map_le_iff_le_comap`: `Language.map f` is left adjoint to `Language.comap f`.
 * `Language.comap_kstar`: taking preimages commutes with the Kleene star.
+* `Language.map_comap`: the image of a preimage is the language cut down to the words whose
+  letters lie in the range of the map.
 -/
 
 public section
@@ -76,15 +78,44 @@ def comap (f : α → β) : Language β →+* Language α where
   ext w
   simp only [kstar_eq_iSup_pow, ← map_pow, mem_comap, mem_iSup]
 
+/-- The preimage under the identity is the language itself. -/
 @[simp] theorem comap_id (l : Language α) : comap id l = l := by
   ext w; simp
 
+/-- Preimages compose: the preimage under `f` of the preimage under `g` is the preimage under
+`g ∘ f`. -/
 @[simp] theorem comap_comap (f : α → β) (g : β → γ) (l : Language γ) :
     comap f (comap g l) = comap (g ∘ f) l := by
   ext w; simp
 
+/-- The image under `f` is contained in `m` exactly when `l` is contained in the preimage of `m`:
+`Language.map f` is left adjoint to `Language.comap f`. -/
 theorem map_le_iff_le_comap {f : α → β} {l : Language α} {m : Language β} :
     map f l ≤ m ↔ l ≤ comap f m :=
   Set.image_subset_iff
+
+/-- The image of the preimage of `l` under `f` is the set of words of `l` all of whose letters lie
+in the range of `f`. -/
+theorem map_comap (f : α → β) (l : Language β) :
+    map f (comap f l) = l ⊓ {w | ∀ a ∈ w, a ∈ Set.range f} := by
+  have hlift :
+      ∀ w : List β, (∀ a ∈ w, a ∈ Set.range f) → ∃ v : List α, v.map f = w := by
+    intro w
+    induction w with
+    | nil => exact fun _ ↦ ⟨[], rfl⟩
+    | cons a w ih =>
+      intro h
+      obtain ⟨b, rfl⟩ := h a (by simp)
+      obtain ⟨v, hv⟩ := ih fun x hx ↦ h x (by simp [hx])
+      exact ⟨b :: v, by simp [hv]⟩
+  ext w
+  constructor
+  · rintro ⟨v, hv, rfl⟩
+    refine ⟨hv, fun a ha ↦ ?_⟩
+    obtain ⟨b, -, rfl⟩ := List.mem_map.1 ha
+    exact ⟨b, rfl⟩
+  · rintro ⟨hw, hr⟩
+    obtain ⟨v, rfl⟩ := hlift w hr
+    exact ⟨v, hw, rfl⟩
 
 end Language
