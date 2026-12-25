@@ -100,12 +100,13 @@ theorem isUnit_norm_iff {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
 
 end Algebra
 
-/-- A torsion module over a finite free commutative `R`-algebra `S` is torsion over `R`: every
-non-zero-divisor of `S` divides the image of its norm, which is a non-zero-divisor of `R`. -/
+/-- A torsion module over a finite free commutative `R`-algebra `S` is torsion over `R`. -/
 theorem Module.IsTorsion.restrictScalars (R : Type*) {S M : Type*} [CommRing R] [CommRing S]
     [Algebra R S] [Module.Free R S] [Module.Finite R S] [AddCommMonoid M] [Module R M]
     [Module S M] [IsScalarTower R S M] (hM : Module.IsTorsion S M) :
     Module.IsTorsion R M := by
+  -- Every non-zero-divisor of `S` divides the image of its norm, which is a non-zero-divisor of
+  -- `R`.
   intro m
   obtain ⟨⟨s, hs⟩, hsm⟩ := hM (x := m)
   obtain ⟨c, hc⟩ := Algebra.dvd_algebraMap_norm (R := R) s

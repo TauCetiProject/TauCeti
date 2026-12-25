@@ -12,9 +12,12 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Module
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Support
+public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
+import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
+import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Module.LocalizedModule.Map
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Localization.Away.Basic
@@ -61,6 +64,8 @@ submonoid `S`:
 We also record that localization commutes with dividing by an element:
 
 * `TauCeti.localizedQuotSMulTopEquiv`: localizing `M ⧸ a M` gives `M_S ⧸ a M_S`.
+* `TauCeti.localizedModuleQuotientSpanEquiv`: localizing a principal algebra quotient `B ⧸ (b)` at
+  a submonoid `S` of `A` gives `(A_S ⊗_A B) ⧸ (1 ⊗ b)`.
 -/
 
 public section
@@ -417,5 +422,33 @@ theorem localizedQuotSMulTopEquiv_mk (a : R) (S : Submonoid R) (m : M) (s : S) :
     rw [LocalizedModule.mk_smul_mk, one_smul, mul_one]
   rw [hs, map_smul, ← LocalizedModule.mkLinearMap_apply, h1, LocalizedModule.mkLinearMap_apply,
     ← Submodule.Quotient.mk_smul, hs]
+
+open scoped TensorProduct in
+/-- Localizing `B ⧸ (b)` at a submonoid `S` of `A` gives `(A_S ⊗_A B) ⧸ (1 ⊗ b)`, linearly over
+`A_S`. -/
+noncomputable def localizedModuleQuotientSpanEquiv {A B : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] (S : Submonoid A) (b : B) :
+    LocalizedModule S (B ⧸ Ideal.span {b}) ≃ₗ[Localization S]
+      (Localization S ⊗[A] B) ⧸ Ideal.span {(1 : Localization S) ⊗ₜ[A] b} :=
+  have hI : (Ideal.span {b}).map
+      (Algebra.TensorProduct.includeRightRingHom (R := A) (A := Localization S) (B := B)) =
+      Ideal.span {(1 : Localization S) ⊗ₜ[A] b} := by
+    rw [Ideal.map_span, Set.image_singleton, Algebra.TensorProduct.includeRightRingHom_apply]
+  (LocalizedModule.equivTensorProduct S (B ⧸ Ideal.span {b})).trans <|
+    ((Algebra.TensorProduct.tensorQuotientEquiv (R := A) (Localization S) B (Localization S)
+      (Ideal.span {b})).trans (Ideal.quotientEquivAlgOfEq (Localization S) hI)).toLinearEquiv
+
+open scoped TensorProduct in
+/-- `TauCeti.localizedModuleQuotientSpanEquiv` sends `(x mod (b)) / s` to
+`(1 / s ⊗ₜ x) mod (1 ⊗ₜ b)`. -/
+@[simp]
+theorem localizedModuleQuotientSpanEquiv_mk {A B : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] (S : Submonoid A) (b x : B) (s : S) :
+    localizedModuleQuotientSpanEquiv S b (LocalizedModule.mk (Ideal.Quotient.mk _ x) s) =
+      Ideal.Quotient.mk _ (Localization.mk 1 s ⊗ₜ[A] x) := by
+  rw [localizedModuleQuotientSpanEquiv, LinearEquiv.trans_apply,
+    LocalizedModule.equivTensorProduct_apply_mk, AlgEquiv.toLinearEquiv_apply,
+    AlgEquiv.trans_apply, Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul,
+    Ideal.quotientEquivAlgOfEq_mk]
 
 end TauCeti

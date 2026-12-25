@@ -60,6 +60,9 @@ ring of integers of a finite extension of `ℚ_p`, which is finite and free over
 * `MvPowerSeries.baseChangeEquiv_symm_apply`: the inverse, along a finite basis of `S`.
 * `MvPowerSeries.baseChangeEquiv_symm_map` and `MvPowerSeries.baseChangeEquiv_symm_X`: the inverse
   sends a series with coefficients from `R` to `1 ⊗ₜ` that series.
+* `MvPowerSeries.baseChangeRightEquiv_symm_apply`, `MvPowerSeries.baseChangeRightEquiv_symm_X`, and
+  `PowerSeries.baseChangeRightEquiv_symm_X`: the analogous inverse formulas for
+  `baseChangeRightEquiv`.
 -/
 
 public noncomputable section
@@ -204,6 +207,24 @@ theorem baseChangeRightEquiv_symm_map (f : MvPowerSeries σ R) :
     (baseChangeRightEquiv σ R S).symm (map (algebraMap R S) f) = f ⊗ₜ[R] 1 := by
   rw [AlgEquiv.symm_apply_eq, baseChangeRightEquiv_tmul, one_smul]
 
+/-- `(baseChangeRightEquiv σ R S).symm` sends the variable `X i` to `X i ⊗ₜ 1`. -/
+@[simp]
+theorem baseChangeRightEquiv_symm_X (i : σ) :
+    (baseChangeRightEquiv σ R S).symm (X i) = X i ⊗ₜ[R] 1 := by
+  rw [← map_X (algebraMap R S) i, baseChangeRightEquiv_symm_map]
+
+/-- **The inverse of the finite free base change over `R⟦σ⟧`.** Along a finite `R`-basis `b` of
+`S`, `(baseChangeRightEquiv σ R S).symm` sends a series `F` over `S` to `∑ i, Fᵢ ⊗ₜ b i`, where
+`Fᵢ` is the series of `i`-th coordinates of the coefficients of `F`
+(`MvPowerSeries.mapLinearMap`). -/
+theorem baseChangeRightEquiv_symm_apply {ι : Type*} [Fintype ι] (b : Module.Basis ι R S)
+    (F : MvPowerSeries σ S) :
+    (baseChangeRightEquiv σ R S).symm F =
+      ∑ i, mapLinearMap σ (b.coord i) F ⊗ₜ[R] b i := by
+  rw [AlgEquiv.symm_apply_eq, map_sum]
+  simp_rw [baseChangeRightEquiv_tmul, ← baseChangeEquiv_tmul, ← map_sum,
+    ← baseChangeEquiv_symm_apply b F, AlgEquiv.apply_symm_apply]
+
 /-- If `S` is finite and free over `R`, then `S⟦σ⟧` is free over `R⟦σ⟧`. -/
 instance instModuleFree : Module.Free (MvPowerSeries σ R) (MvPowerSeries σ S) :=
   .of_equiv (baseChangeRightEquiv σ R S).toLinearEquiv
@@ -258,6 +279,12 @@ that series `⊗ₜ 1`. -/
 theorem baseChangeRightEquiv_symm_map (f : R⟦X⟧) :
     (baseChangeRightEquiv R S).symm (map (algebraMap R S) f) = f ⊗ₜ[R] 1 :=
   MvPowerSeries.baseChangeRightEquiv_symm_map f
+
+/-- `(baseChangeRightEquiv R S).symm` sends the variable `X` to `X ⊗ₜ 1`. -/
+@[simp]
+theorem baseChangeRightEquiv_symm_X :
+    (baseChangeRightEquiv R S).symm X = X ⊗ₜ[R] 1 := by
+  rw [← map_X (algebraMap R S), baseChangeRightEquiv_symm_map]
 
 /-- If `S` is finite and free over `R`, then `S⟦X⟧` is free over `R⟦X⟧`. -/
 instance instModuleFree : Module.Free R⟦X⟧ S⟦X⟧ :=

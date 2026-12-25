@@ -192,12 +192,12 @@ theorem isPseudoNull_iff_of_exact [IsNoetherianRing A] {N P : Type*} [AddCommGro
     fun h ↦ h.1.of_exact hfg hf hg h.2⟩
 
 /-- **Restriction of scalars preserves pseudo-nullity.** Along a finite algebra `A → B`, a
-pseudo-null `B`-module is pseudo-null over `A`: lying over lifts any prime containing its
-`A`-annihilator to one containing its `B`-annihilator, and incomparability bounds the height from
-below. -/
+pseudo-null `B`-module is pseudo-null over `A`. -/
 theorem IsPseudoNull.restrictScalars (A : Type*) {B M : Type*} [CommRing A] [CommRing B]
     [Algebra A B] [Module.Finite A B] [AddCommGroup M] [Module A M] [Module B M]
     [IsScalarTower A B M] (hM : IsPseudoNull B M) : IsPseudoNull A M := by
+  -- Lying over lifts any prime containing the `A`-annihilator to one containing the
+  -- `B`-annihilator, and incomparability bounds the height from below.
   have := hM.finite
   have : Module.Finite A M := .trans B M
   rw [isPseudoNull_iff_annihilator]

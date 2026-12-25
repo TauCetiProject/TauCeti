@@ -175,11 +175,7 @@ theorem charDivisor_eq_of_forall_length_eq {N : Type*} [AddCommGroup N] [Module 
     split_ifs with hht
     · rw [h 𝔭 hht]
     · rfl
-  by_cases hf : (Function.support (localLength A M)).Finite
-  · rw [charDivisor, dite_eq_left hf, charDivisor, dite_eq_left (hloc ▸ hf)]
-    ext 𝔭
-    simp [Finsupp.ofSupportFinite_coe, hloc]
-  · rw [charDivisor, dite_eq_right hf, charDivisor, dite_eq_right (hloc ▸ hf)]
+  rw [charDivisor, charDivisor, hloc]
 
 /-- The characteristic divisor vanishes at primes whose height is not one. -/
 @[simp]
@@ -282,14 +278,9 @@ variable {N P : Type*} [AddCommGroup N] [Module A N] [AddCommGroup P] [Module A 
 
 /-- The characteristic divisor is invariant under pseudo-isomorphism. -/
 theorem IsPseudoIsomorphism.charDivisor_eq {f : M →ₗ[A] N} (hf : IsPseudoIsomorphism f) :
-    charDivisor A M = charDivisor A N := by
-  have hloc : localLength A M = localLength A N := by
-    ext 𝔭
-    by_cases hht : 𝔭.asIdeal.height = 1
-    · simp only [localLength, ite_eq_left hht,
-        (LinearEquiv.ofBijective _ (hf.bijective_localizedModule_map 𝔭 hht.le)).length_eq]
-    · simp [localLength, hht]
-  rw [charDivisor, charDivisor, hloc]
+    charDivisor A M = charDivisor A N :=
+  charDivisor_eq_of_forall_length_eq fun 𝔭 hht ↦
+    (LinearEquiv.ofBijective _ (hf.bijective_localizedModule_map 𝔭 hht.le)).length_eq
 
 /-- **Additivity of the characteristic divisor.** In a short exact sequence `0 → M → N → P → 0` of
 finitely generated torsion modules over a noetherian ring, `div_A(N) = div_A(M) + div_A(P)`. -/

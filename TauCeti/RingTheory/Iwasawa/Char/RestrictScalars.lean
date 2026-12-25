@@ -11,12 +11,10 @@ public import TauCeti.RingTheory.Iwasawa.Char.Ideal
 import Mathlib.Algebra.Algebra.RestrictScalars
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
-import Mathlib.RingTheory.KrullDimension.Field
-import Mathlib.RingTheory.Localization.BaseChange
-import Mathlib.RingTheory.TensorProduct.Quotient
-import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.RingTheory.Length.Norm.Basic
+import TauCeti.RingTheory.Localization.Module
 import TauCeti.RingTheory.MvPowerSeries.BaseChange
+import TauCeti.RingTheory.Norm.Divisibility
 import TauCeti.RingTheory.Norm.NonZeroDivisors
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.OrderOfVanishing.Basic
@@ -78,68 +76,8 @@ namespace TauCeti.Iwasawa
 
 section Principal
 
-variable {A : Type*} [CommRing A] [IsDomain A]
+variable {A : Type*} [CommRing A] [IsDomain A] [IsNoetherianRing A]
   {B : Type*} [CommRing B] [Algebra A B] [Module.Free A B] [Module.Finite A B]
-
-/-- Localizing `B ⧸ (b)` at a submonoid `S` of `A` produces `(A_S ⊗_A B) ⧸ (1 ⊗ b)`. -/
-private noncomputable def localizedModuleQuotientSpanEquiv (S : Submonoid A) (b : B) :
-    LocalizedModule S (B ⧸ Ideal.span {b}) ≃ₗ[Localization S]
-      (Localization S ⊗[A] B) ⧸ Ideal.span {(1 : Localization S) ⊗ₜ[A] b} :=
-  have hI : (Ideal.span {b}).map
-      (Algebra.TensorProduct.includeRightRingHom (R := A) (A := Localization S) (B := B)) =
-      Ideal.span {(1 : Localization S) ⊗ₜ[A] b} := by
-    rw [Ideal.map_span, Set.image_singleton, Algebra.TensorProduct.includeRightRingHom_apply]
-  (LocalizedModule.equivTensorProduct S (B ⧸ Ideal.span {b})).trans <|
-    ((Algebra.TensorProduct.tensorQuotientEquiv (R := A) (Localization S) B (Localization S)
-      (Ideal.span {b})).trans (Ideal.quotientEquivAlgOfEq (Localization S) hI)).toLinearEquiv
-
-/-- When `N_{B/A}(b) = 0`, multiplication by `1 ⊗ b` on the localization `(A_𝔭 ⊗_A B) ⊗ K` is not
-surjective, so `B ⧸ (b)` is not `A_𝔭`-torsion at a height-one prime `𝔭`, hence has infinite
-`A_𝔭`-length. -/
-private theorem length_localizedModule_quotient_eq_top_of_norm_eq_zero {b : B}
-    (hb : Algebra.norm A b = 0) {𝔭 : PrimeSpectrum A} (hht : 𝔭.asIdeal.height = 1) :
-    Module.length (Localization.AtPrime 𝔭.asIdeal)
-      (LocalizedModule 𝔭.asIdeal.primeCompl (B ⧸ Ideal.span {b})) = ⊤ := by
-  let Aₚ := Localization.AtPrime 𝔭.asIdeal
-  let K := FractionRing Aₚ
-  -- `K ⊗[Aₚ] (Aₚ ⊗[A] B) ⧸ (1 ⊗ b)` is nontrivial because multiplication by `1 ⊗ (1 ⊗ b)` has
-  -- determinant `0`, so it cannot be surjective on a finite-dimensional `K`-vector space.
-  rw [(localizedModuleQuotientSpanEquiv 𝔭.asIdeal.primeCompl b).length_eq]
-  set Q := (Aₚ ⊗[A] B) ⧸ Ideal.span {(1 : Aₚ) ⊗ₜ[A] b}
-  have hQ_not_tors : ¬ Module.IsTorsion Aₚ Q := by
-    rw [Module.isTorsion_iff_subsingleton_tensorProduct (K := K), not_subsingleton_iff_nontrivial]
-    let e := Algebra.TensorProduct.tensorQuotientEquiv (R := Aₚ) K (Aₚ ⊗[A] B) K
-      (Ideal.span {(1 : Aₚ) ⊗ₜ[A] b})
-    rw [e.toEquiv.nontrivial_congr, Submodule.Quotient.nontrivial_iff, ne_eq, Ideal.map_span,
-      Set.image_singleton, Ideal.span_singleton_eq_top]
-    intro hu
-    have hdet : IsUnit (Algebra.norm K ((1 : K) ⊗ₜ[Aₚ] ((1 : Aₚ) ⊗ₜ[A] b))) :=
-      (Algebra.isUnit_norm_iff (R := K)).mpr hu
-    rw [TauCeti.Algebra.norm_baseChange_tmul, TauCeti.Algebra.norm_baseChange_tmul, hb, map_zero,
-      map_zero] at hdet
-    exact not_isUnit_zero hdet
-  -- A non-torsion `Aₚ`-module contains a copy of `Aₚ`, whose length is infinite since `dim Aₚ = 1`.
-  obtain ⟨x, hx⟩ : ∃ x : Q, ∀ r ∈ Aₚ⁰, r • x ≠ 0 := by
-    simpa [Module.IsTorsion, Module.IsTorsion'] using hQ_not_tors
-  have hinj : Function.Injective (LinearMap.toSpanSingleton Aₚ Q x) := by
-    rw [injective_iff_map_eq_zero]
-    intro r hr
-    by_contra hr0
-    exact hx r (mem_nonZeroDivisors_of_ne_zero hr0) hr
-  have hAₚ_top : Module.length Aₚ Aₚ = ⊤ := by
-    by_contra hne
-    have : IsArtinianRing Aₚ :=
-      (isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp hne)).2
-    have h0 : ringKrullDim Aₚ = 0 :=
-      ringKrullDim_eq_zero_of_isField (IsArtinianRing.isField_of_isDomain Aₚ)
-    have h1 : ringKrullDim Aₚ = 1 := by
-      rw [IsLocalization.AtPrime.ringKrullDim_eq_height 𝔭.asIdeal Aₚ, hht]
-      rfl
-    rw [h0] at h1
-    exact zero_ne_one h1
-  exact top_le_iff.mp (hAₚ_top ▸ Module.length_le_of_injective _ hinj)
-
-variable [IsNoetherianRing A]
 
 /-- **Characteristic divisor of a principal quotient under restriction of scalars.** Over a
 noetherian domain `A` and a finite free `A`-algebra `B`, the characteristic divisor of `B ⧸ (b)`
@@ -147,20 +85,24 @@ as an `A`-module equals that of `A ⧸ (N_{B/A}(b))`. -/
 theorem charDivisor_restrictScalars_quotient_span_singleton (b : B) :
     charDivisor A (B ⧸ Ideal.span {b}) = charDivisor A (A ⧸ Ideal.span {Algebra.norm A b}) := by
   refine charDivisor_eq_of_forall_length_eq fun 𝔭 hht ↦ ?_
+  let Aₚ := Localization.AtPrime 𝔭.asIdeal
+  rw [(TauCeti.localizedModuleQuotientSpanEquiv 𝔭.asIdeal.primeCompl b).length_eq]
   by_cases hb : Algebra.norm A b = 0
-  · rw [length_localizedModule_quotient_eq_top_of_norm_eq_zero hb hht, hb,
-      length_localizedModule_quotient_eq_top_of_norm_eq_zero (A := A) (B := A) (b := 0)
-        (by simp) hht]
-  · let Aₚ := Localization.AtPrime 𝔭.asIdeal
-    have : Ring.KrullDimLE 1 Aₚ := by
+  · have h𝔭 : 𝔭.asIdeal ≠ ⊥ := fun h ↦ by simp [h, Ideal.height_bot] at hht
+    have hnf : ¬ IsField Aₚ := IsLocalization.AtPrime.not_isField A h𝔭 Aₚ
+    rw [TauCeti.length_quotient_span_singleton_eq_top_of_norm_eq_zero hnf
+        (by rw [TauCeti.Algebra.norm_baseChange_tmul, hb, map_zero]),
+      ← 𝔭.asIdeal.primeCompl.ord_algebraMap_eq_length_localizedModule_quotient Aₚ,
+      hb, map_zero, Ring.ord,
+      TauCeti.length_quotient_span_singleton_eq_top_of_norm_eq_zero hnf (by simp)]
+  · have : Ring.KrullDimLE 1 Aₚ := by
       rw [Ring.krullDimLE_iff, IsLocalization.AtPrime.ringKrullDim_eq_height 𝔭.asIdeal Aₚ, hht]
       exact le_rfl
     have hnorm_ne : Algebra.norm Aₚ ((1 : Aₚ) ⊗ₜ[A] b) ≠ 0 := by
       rw [TauCeti.Algebra.norm_baseChange_tmul]
       exact (map_ne_zero_iff _ (IsLocalization.injective Aₚ
         (Ideal.primeCompl_le_nonZeroDivisors 𝔭.asIdeal))).mpr hb
-    rw [(localizedModuleQuotientSpanEquiv 𝔭.asIdeal.primeCompl b).length_eq,
-      TauCeti.length_quotient_span_singleton_eq_ord_norm hnorm_ne,
+    rw [TauCeti.length_quotient_span_singleton_eq_ord_norm hnorm_ne,
       TauCeti.Algebra.norm_baseChange_tmul,
       𝔭.asIdeal.primeCompl.ord_algebraMap_eq_length_localizedModule_quotient]
 
@@ -176,14 +118,6 @@ theorem charIdeal_restrictScalars_quotient_span_singleton [UniqueFactorizationMo
 end Principal
 
 section General
-
-/-- Two generators of the same principal ideal of `B` have norms generating the same principal
-ideal of `A`. -/
-private theorem span_singleton_norm_eq_of_span_singleton_eq {A B : Type*} [CommRing A] [IsDomain A]
-    [CommRing B] [IsDomain B] [Algebra A B] {f g : B} (h : Ideal.span {f} = Ideal.span {g}) :
-    Ideal.span {Algebra.norm A f} = Ideal.span {Algebra.norm A g} :=
-  Ideal.span_singleton_eq_span_singleton.mpr
-    ((Ideal.span_singleton_eq_span_singleton.mp h).map (Algebra.norm A : B →* A))
 
 variable {A : Type*} [CommRing A] [IsDomain A] [IsNoetherianRing A] [UniqueFactorizationMonoid A]
   {B : Type*} [CommRing B] [IsDomain B] [UniqueFactorizationMonoid B]
@@ -205,7 +139,7 @@ private theorem charIdeal_restrictScalars_quotient {𝔮 : Ideal B} [𝔮.IsPrim
       nonZeroDivisors.ne_zero (Algebra.norm_mem_nonZeroDivisors_iff.mpr
         (mem_nonZeroDivisors_of_ne_zero hπ.ne_zero))
     rw [charIdeal_restrictScalars_quotient_span_singleton hnorm,
-      span_singleton_norm_eq_of_span_singleton_eq hf.symm]
+      Algebra.span_singleton_norm_eq_of_span_singleton_eq hf.symm]
   · -- Prime factor of height at least two: pseudo-null over both `B` and `A`.
     rw [not_le] at h1
     have hpnB : IsPseudoNull B (B ⧸ 𝔮) :=
@@ -214,7 +148,7 @@ private theorem charIdeal_restrictScalars_quotient {𝔮 : Ideal B} [𝔮.IsPrim
     rw [hpnB.charIdeal_eq_top] at hf
     have hf1 : Ideal.span {f} = Ideal.span {(1 : B)} := by
       rw [← hf, Ideal.span_singleton_one]
-    rw [hpnA.charIdeal_eq_top, span_singleton_norm_eq_of_span_singleton_eq hf1, map_one,
+    rw [hpnA.charIdeal_eq_top, Algebra.span_singleton_norm_eq_of_span_singleton_eq hf1, map_one,
       Ideal.span_singleton_one]
 
 /-- **Restriction of scalars of the characteristic ideal.** Let `A → B` be a finite free
@@ -233,7 +167,7 @@ theorem charIdeal_restrictScalars {M : Type*} [AddCommGroup M] [Module A M] [Mod
     intro _ _ _ f hf
     have hf1 : Ideal.span {f} = Ideal.span {(1 : B)} := by
       rw [← hf, charIdeal_of_subsingleton, Ideal.span_singleton_one]
-    rw [charIdeal_of_subsingleton, span_singleton_norm_eq_of_span_singleton_eq hf1, map_one,
+    rw [charIdeal_of_subsingleton, Algebra.span_singleton_norm_eq_of_span_singleton_eq hf1, map_one,
       Ideal.span_singleton_one]
   | quotient N 𝔮 e =>
     intro _ _ hM f hf
@@ -258,7 +192,7 @@ theorem charIdeal_restrictScalars {M : Type*} [AddCommGroup M] [Module A M] [Mod
     rw [charIdeal_eq_mul_of_exact (hM.restrictScalars A) (f := g₁.restrictScalars A)
         (g := g₂.restrictScalars A) hg₁₂ hg₁ hg₂,
       h₁ hM₁ hf₁, h₃ hM₃ hf₃, Ideal.span_singleton_mul_span_singleton, ← map_mul,
-      span_singleton_norm_eq_of_span_singleton_eq hfg]
+      Algebra.span_singleton_norm_eq_of_span_singleton_eq hfg]
 
 end General
 
@@ -282,44 +216,50 @@ example {O O' : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   rw [charIdeal_restrictScalars hM hg, ← PowerSeries.algebraMap_apply'' O' g,
     Algebra.norm_algebraMap, PowerSeries.finrank_eq]
 
--- For a quadratic extension `O' = O[α]` with `α ^ 2 = c` (for example the ramified extension
--- `O[√ϖ]` with `c = ϖ`, or `ℤ_p[i]` with `α = i * p` and `c = -p ^ 2`), restriction of scalars
--- computes `char_{O⟦X⟧}(O'⟦X⟧ ⧸ (X - C α)) = (X ^ 2 - C c)`.
+-- For a quadratic extension `O' = O[β]` with `O`-basis `{1, β}` and `β ^ 2 = e`, and any scalar
+-- `r ∈ O`, restriction of scalars computes
+-- `char_{O⟦X⟧}(O'⟦X⟧ ⧸ (X - C (r * β))) = (X ^ 2 - C (r ^ 2 * e))`. This covers both the
+-- ramified extension `O[√ϖ]` (`β = √ϖ`, `e = ϖ`, `r = 1`, giving `(X ^ 2 - C ϖ)`) and `ℤ_p[i]`
+-- for `p ≢ 1 (mod 4)` (`β = i`, `e = -1`, `r = p`, giving `(X ^ 2 + C (p ^ 2))`).
 example {O O' : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
     [CommRing O'] [IsDomain O'] [IsDiscreteValuationRing O'] [Algebra O O']
-    {α : O'} {c : O} (hα : α * α = algebraMap O O' c)
-    (b : Module.Basis (Fin 2) O O') (hb0 : b 0 = 1) (hb1 : b 1 = α) :
-    charIdeal O⟦X⟧ (O'⟦X⟧ ⧸ Ideal.span {X - C α}) = Ideal.span {X ^ 2 - C c} := by
+    {β : O'} {e r : O} (hβ : β * β = algebraMap O O' e)
+    (b : Module.Basis (Fin 2) O O') (hb0 : b 0 = 1) (hb1 : b 1 = β) :
+    charIdeal O⟦X⟧ (O'⟦X⟧ ⧸ Ideal.span {X - C (algebraMap O O' r * β)}) =
+      Ideal.span {X ^ 2 - C (r ^ 2 * e)} := by
   have : Module.Free O O' := .of_basis b
   have : Module.Finite O O' := .of_basis b
   let B : Module.Basis (Fin 2) O⟦X⟧ O'⟦X⟧ :=
     (b.baseChange O⟦X⟧).map (PowerSeries.baseChangeRightEquiv O O').toLinearEquiv
   have hB0 : B 0 = 1 := by
     simp [B, hb0]
-  have hB1 : B 1 = C α := by
+  have hB1 : B 1 = C β := by
     simp [B, hb1, Algebra.smul_def]
-  have hnorm : Algebra.norm O⟦X⟧ (X - C α) = X ^ 2 - C c := by
+  have hnorm : Algebra.norm O⟦X⟧ (X - C (algebraMap O O' r * β)) = X ^ 2 - C (r ^ 2 * e) := by
     rw [Algebra.norm_eq_matrix_det B, Matrix.det_fin_two]
     have hX : algebraMap O⟦X⟧ O'⟦X⟧ X = (X : O'⟦X⟧) := PowerSeries.map_X (algebraMap O O')
-    have hmul0 : (X - C α) * B 0 = (X : O⟦X⟧) • B 0 + (-1 : O⟦X⟧) • B 1 := by
-      rw [hB0, hB1, mul_one, Algebra.smul_def, Algebra.smul_def, map_neg, map_one, neg_one_mul,
-        hX, mul_one, sub_eq_add_neg]
-    have hmul1 : (X - C α) * B 1 = (-C c : O⟦X⟧) • B 0 + (X : O⟦X⟧) • B 1 := by
-      rw [hB0, hB1, sub_mul, ← map_mul, hα, Algebra.smul_def, Algebra.smul_def, mul_one]
-      have hCc : algebraMap O⟦X⟧ O'⟦X⟧ (-C c) = -C (algebraMap O O' c) := by
-        rw [map_neg]
-        exact congrArg Neg.neg (PowerSeries.map_C (algebraMap O O') c)
-      rw [hX, hCc]
+    have hC (x : O) : algebraMap O⟦X⟧ O'⟦X⟧ (-C x) = -C (algebraMap O O' x) := by
+      rw [map_neg]
+      exact congrArg Neg.neg (PowerSeries.map_C (algebraMap O O') x)
+    have hmul0 : (X - C (algebraMap O O' r * β)) * B 0 =
+        (X : O⟦X⟧) • B 0 + (-C r : O⟦X⟧) • B 1 := by
+      rw [hB0, hB1, mul_one, Algebra.smul_def, Algebra.smul_def, hX, hC, mul_one, neg_mul,
+        ← map_mul, sub_eq_add_neg]
+    have hmul1 : (X - C (algebraMap O O' r * β)) * B 1 =
+        (-C (r * e) : O⟦X⟧) • B 0 + (X : O⟦X⟧) • B 1 := by
+      rw [hB0, hB1, sub_mul, ← map_mul, mul_assoc, hβ, ← map_mul, Algebra.smul_def,
+        Algebra.smul_def, mul_one, hX, hC]
       ring
     simp_rw [Algebra.leftMulMatrix_eq_repr_mul, hmul0, hmul1, map_add, map_smul, B.repr_self]
     simp only [add_apply, smul_apply, smul_eq_mul, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1),
-      Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0)]
+      Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0), map_mul, map_pow]
     ring
-  have hne : Algebra.norm O⟦X⟧ (X - C α) ≠ 0 := by
+  have hne : Algebra.norm O⟦X⟧ (X - C (algebraMap O O' r * β)) ≠ 0 := by
     rw [hnorm]
     intro h0
     have h2 := congrArg (coeff 2) h0
+    rw [map_sub, coeff_X_pow, coeff_C] at h2
     simp at h2
   rw [charIdeal_restrictScalars_quotient_span_singleton hne, hnorm]
 
