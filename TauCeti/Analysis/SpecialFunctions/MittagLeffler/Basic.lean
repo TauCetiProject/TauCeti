@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
@@ -16,6 +17,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
@@ -50,6 +52,8 @@ bound `Complex.norm_inv_Gamma_add_natCast_mul_factorial_le` gives
   `E_{α,β}(z) = β E_{α,β+1}(z) + α z E'_{α,β+1}(z)`.
 * `TauCeti.hasDerivAt_ofReal_cpow_mul_mittagLeffler`: for `0 < α` and `t > 0`,
   `d/dt [t ^ (β - 1) E_{α,β}(c t ^ α)] = t ^ (β - 2) E_{α,β-1}(c t ^ α)`.
+* `TauCeti.iteratedDeriv_mittagLeffler_zero`: for `0 ≤ α` the derivatives at `0`,
+  `E_{α,β}^(k)(0) = k! / Γ(α k + β)`.
 
 ## References
 
@@ -238,6 +242,24 @@ theorem hasDerivAt_ofReal_cpow_mul_mittagLeffler {α : ℝ} (hα : 0 < α) (β c
   rw [Function.comp_apply, hrec, hβ, sub_sub, one_add_one_eq_two, ofReal_mul]
   linear_combination (t : ℂ) ^ (β - 2) * deriv (mittagLeffler α β) (c * ((t ^ α : ℝ) : ℂ)) * c *
     α * hα'
+
+/-- For `α ≥ 0` the derivatives of the Mittag-Leffler function at `0` are
+`E_{α,β}^(k)(0) = k! / Γ(α k + β)`. -/
+@[simp]
+theorem iteratedDeriv_mittagLeffler_zero {α : ℝ} (hα : 0 ≤ α) (β : ℂ) (k : ℕ) :
+    iteratedDeriv k (mittagLeffler α β) 0 = k ! / Complex.Gamma (α * k + β) := by
+  have hsum : ∀ z ∈ Metric.eball (0 : ℂ) 1,
+      HasSum (fun k : ℕ ↦ (Complex.Gamma (α * k + β))⁻¹ * z ^ k) (mittagLeffler α β z) := by
+    intro z hz
+    have hs : Summable fun k : ℕ ↦ z ^ k / Complex.Gamma (α * k + β) := by
+      rcases hα.eq_or_lt with rfl | hα
+      · have hz : ‖z‖ < 1 := by simpa [← ofReal_norm] using hz
+        simpa using (summable_geometric_of_norm_lt_one hz).div_const (Complex.Gamma β)
+      · exact (hasSum_mittagLeffler hα β z).summable
+    exact (mittagLeffler_def α β z ▸ hs.hasSum).congr_fun fun k ↦ by rw [div_eq_mul_inv, mul_comm]
+  have h := hasFPowerSeriesOnBall_of_hasSum_mul_pow one_pos hsum
+  rw [iteratedDeriv_eq_iteratedFDeriv, ← h.factorial_smul]
+  simp [div_eq_mul_inv]
 
 /-! ### Special values -/
 

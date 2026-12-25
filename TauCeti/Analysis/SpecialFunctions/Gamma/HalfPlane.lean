@@ -81,10 +81,15 @@ theorem norm_inv_Gamma_ofReal_add_le {x : ℝ} (hx : 1 ≤ x) {c : ℂ} (hc : 0 
     refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one (.of_forall fun t ht ↦ ?_)
       (intervalIntegral.intervalIntegrable_rpow' (by linarith))
     have h1t : 0 ≤ 1 - t := sub_nonneg.2 ht.2
-    rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht.1, sub_re, one_re, ← ofReal_one, ← ofReal_sub,
-      ← ofReal_sub, ← ofReal_cpow h1t, norm_real, Real.norm_of_nonneg (rpow_nonneg h1t _)]
-    exact mul_le_of_le_one_right (rpow_nonneg ht.1.le _)
-      (rpow_le_one h1t (by linarith [ht.1]) (by linarith))
+    -- the second factor `(1 - t) ^ (x - 1)` is at most `1`
+    have h2 : ‖(1 - (t : ℂ)) ^ ((x : ℂ) - 1)‖ ≤ 1 := by
+      have hx1 : (x : ℂ) - 1 = ((x - 1 : ℝ) : ℂ) := by rw [ofReal_sub, ofReal_one]
+      have h1 : ‖1 - (t : ℂ)‖ = 1 - t := by
+        rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_of_nonneg h1t]
+      rw [hx1, norm_cpow_real, h1]
+      exact rpow_le_one h1t (by linarith [ht.1]) (by linarith)
+    rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht.1, sub_re, one_re]
+    exact mul_le_of_le_one_right (rpow_nonneg ht.1.le _) h2
   have hG := congrArg norm
     (Gamma_mul_Gamma_eq_betaIntegral hc (by simpa using hx0 : 0 < (x : ℂ).re))
   rw [norm_mul, norm_mul, Gamma_ofReal, norm_real, Real.norm_of_nonneg
