@@ -16,8 +16,9 @@ is positive on `(0, π/2)` (`Real.cot_pos_iff_of_mem_Ioo`) and negative on `(π/
 (`Real.cot_neg_iff_of_mem_Ioo`). Moreover `Real.cot` is strictly decreasing on `(0, π)`
 (`Real.strictAntiOn_cot`), and `2 ≤ cot u + cot v` for positive `u, v` with `u + v ≤ π / 2`
 (`Real.two_le_cot_add_cot`). In particular `0 < cot 1 < 1` (`Real.cot_one_pos`,
-`Real.cot_one_lt_one`), since `π/4 < 1 < π/2`. At `π/3` the cotangent is `√3/3`
-(`Real.cot_pi_div_three`), the counterpart of Mathlib's `Real.tan_pi_div_three`.
+`Real.cot_one_lt_one`), since `π/4 < 1 < π/2`. At `π/4` the cotangent is `1`
+(`Real.cot_pi_div_four`) and at `π/3` it is `√3/3` (`Real.cot_pi_div_three`), the counterparts of
+Mathlib's `Real.tan_pi_div_four` and `Real.tan_pi_div_three`.
 -/
 
 public section
@@ -50,6 +51,11 @@ theorem cot_one_lt_one : cot 1 < 1 := by
     ← sin_pi_div_two_sub]
   exact sin_lt_sin_of_lt_of_le_pi_div_two (by linarith [two_le_pi]) (by linarith [two_le_pi])
     (by linarith [pi_lt_four])
+
+/-- `cot (π/4) = 1`, the counterpart of Mathlib's `Real.tan_pi_div_four`. -/
+@[simp]
+theorem cot_pi_div_four : cot (π / 4) = 1 := by
+  rw [← tan_inv_eq_cot, tan_pi_div_four, inv_one]
 
 /-- `cot (π/3) = √3/3`, the counterpart of Mathlib's `Real.tan_pi_div_three`. -/
 @[simp]

@@ -10,7 +10,9 @@ public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Cotlar
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.HilbertSchmidt
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Holder
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Cotlar's bound for the Hilbert transform on Schatten classes
@@ -68,17 +70,14 @@ theorem SchattenClass.eLpNorm_periodicHilbertSum_two_eq {s : Finset ℤ}
   -- Transport to the inner product space `ℓ²(ι, F)` of columns in a Hilbert basis of `E`.
   obtain ⟨_, b, -⟩ := exists_hilbertBasis ℂ E
   let J := b.schattenColumnEquiv (F := F)
-  have hJ {g : AddCircle T → SchattenClass ℂ 2 E F} (hg : Continuous g) :
-      eLpNorm g 2 haarAddCircle = eLpNorm (fun x ↦ J (g x)) 2 haarAddCircle :=
-    eLpNorm_congr_norm_ae hg.aestronglyMeasurable (J.continuous.comp hg).aestronglyMeasurable
-      (ae_of_all _ fun x ↦ (J.norm_map (g x)).symm)
   have hH : (fun x ↦ J (periodicHilbertSum (T := T) s c x)) =
       periodicHilbertSum s fun n ↦ J (c n) :=
     funext fun x ↦ by simp [periodicHilbertSum_def]
   have hf : (fun x ↦ J (∑ n ∈ s, AddCircle.fourier n x • c n)) =
       fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • J (c n) :=
     funext fun x ↦ by simp
-  rw [hJ (Finset.continuous_periodicHilbertSum s c), hJ (continuous_sum_fourier_smul s c), hH, hf]
+  rw [← J.eLpNorm_comp (periodicHilbertSum s c),
+    ← J.eLpNorm_comp (fun x ↦ ∑ n ∈ s, AddCircle.fourier n x • c n), hH, hf]
   exact TauCeti.eLpNorm_periodicHilbertSum_two_eq (by simp [hc])
 
 /-- One step of Cotlar's recursion on Schatten classes: a bound `cot θ` for mean-zero
@@ -95,11 +94,9 @@ private theorem SchattenClass.eLpNorm_periodicHilbertSum_two_mul_le_cot_mul {p :
       ENNReal.ofReal (Real.cot (θ / 2)) *
         eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n) (2 * p)
           haarAddCircle := by
-  have : (2 * p).HolderTriple (2 * p) p := by
-    simpa only [mul_comm 2 p, ENNReal.mul_div_cancel_right two_ne_zero ENNReal.ofNat_ne_top] using
-      ENNReal.HolderTriple.div_two (2 * p)
+  have := ENNReal.HolderTriple.two_mul p
   exact (SchattenClass.adjointCompL ℂ (2 * p) (2 * p) p
-    ).eLpNorm_periodicHilbertSum_two_mul_le_cot_mul SchattenClass.norm_adjointCompL_le
+    ).eLpNorm_periodicHilbertSum_two_mul_le_cot_mul SchattenClass.norm_adjointCompL_apply_le
     SchattenClass.sq_norm_le_norm_adjointCompL_self Fact.out hθ₀ hθ hZ hc
 
 /-- The start of the recursion: on `S₂`, the bound `cot (π / 4) = 1` holds in `L²`. The
@@ -110,10 +107,8 @@ private theorem SchattenClass.eLpNorm_periodicHilbertSum_two_pow_one_le {q : ℝ
       ENNReal.ofReal (Real.cot (Real.pi / 2 ^ (1 + 1))) *
         eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n) q haarAddCircle := by
   obtain rfl : q = 2 := hq.trans (pow_one 2)
-  have h4 : Real.cot (Real.pi / 2 ^ (1 + 1)) = 1 := by
-    rw [← Real.tan_inv_eq_cot, show Real.pi / 2 ^ (1 + 1) = Real.pi / 4 by norm_num,
-      Real.tan_pi_div_four, inv_one]
-  simp [h4, SchattenClass.eLpNorm_periodicHilbertSum_two_eq hc]
+  have hangle : Real.pi / 2 ^ (1 + 1) = Real.pi / 4 := by norm_num
+  simp [hangle, SchattenClass.eLpNorm_periodicHilbertSum_two_eq hc]
 
 /-- One step along the exponents `2ᵐ`: the bound `cot (π / 2ᵐ⁺¹)` on `S_{2ᵐ}(E, E)` in `L^{2ᵐ}`
 gives the bound `cot (π / 2ᵐ⁺²)` on `S_{2ᵐ⁺¹}(E, F)` in `L^{2ᵐ⁺¹}`. The exponents are variables

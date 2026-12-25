@@ -11,6 +11,7 @@ import TauCeti.Analysis.Fourier.AddCircle.Pairing
 import TauCeti.Analysis.Real.Inequalities
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.HalfAngle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -274,11 +275,7 @@ private theorem sq_eLpNorm_periodicHilbertSum_le (B : X →L⋆[ℂ] X →L[ℂ]
   have hF : Continuous F := TauCeti.continuous_sum_fourier_smul s c
   have hG : Continuous G := Finset.continuous_periodicHilbertSum s c
   -- Hölder's inequality for the contractive pairing `B`, from `L²ᵖ × L²ᵖ` to `Lᵖ`.
-  have hexp : ((2 * p)⁻¹ + (2 * p)⁻¹)⁻¹ = p := by
-    rw [← two_mul, mul_comm 2 p, ENNReal.inv_mul_inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]
-  have : ENNReal.HolderTriple (2 * p) (2 * p) p := by
-    have h := ENNReal.HolderTriple.of (2 * p) (2 * p)
-    rwa [hexp] at h
+  have := ENNReal.HolderTriple.two_mul p
   have hHolder {u v : AddCircle T → X} (hu : Continuous u) (hv : Continuous v) :
       eLpNorm (fun y ↦ B (u y) (v y)) p haarAddCircle ≤
         eLpNorm u (2 * p) haarAddCircle * eLpNorm v (2 * p) haarAddCircle := by
@@ -428,9 +425,7 @@ private theorem eLpNorm_periodicHilbertSum_two_pow_one_le {s : Finset ℤ} {c : 
         eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n x • c n) (2 ^ 1)
           haarAddCircle := by
   have hangle : Real.pi / 2 ^ (1 + 1) = Real.pi / 4 := by norm_num
-  have h4 : Real.cot (Real.pi / 4) = 1 := by
-    rw [← Real.tan_inv_eq_cot, Real.tan_pi_div_four, inv_one]
-  simp [hangle, h4, eLpNorm_periodicHilbertSum_two_eq hc]
+  simp [hangle, eLpNorm_periodicHilbertSum_two_eq hc]
 
 /-- Cotlar's dyadic bound for the scalar periodic Hilbert transform. Each step of the recursion
 for a general inner product space uses this scalar bound, at a different universe level, so the

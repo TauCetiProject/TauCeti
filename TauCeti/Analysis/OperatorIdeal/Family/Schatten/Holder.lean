@@ -26,7 +26,7 @@ particular the product of an operator of `S_p` with one of `S_q` lies in `S_r`; 
 combined with `TauCeti.schattenGauge_adjoint`, it gives `‖A† B‖_r ≤ ‖A‖_{2r} ‖B‖_{2r}` for every
 `r ≥ 1`. On the Schatten classes this is the contractive sesquilinear map
 `(A, B) ↦ A† B : S_p(E, F) × S_q(G, F) → S_r(G, E)` (`TauCeti.SchattenClass.adjointCompL`,
-`TauCeti.SchattenClass.norm_adjointCompL_le`); for `q = 2r` its value at `(A, A)` controls the
+`TauCeti.SchattenClass.norm_adjointCompL_apply_le`); for `q = 2r` its value at `(A, A)` controls the
 square of the norm, `‖A‖_q² ≤ ‖A† A‖_r` (`TauCeti.SchattenClass.sq_norm_le_norm_adjointCompL_self`).
 
 For finite `p` and `q` the inequality combines Horn's inequality for approximation numbers,
@@ -138,7 +138,7 @@ private theorem SchattenClass.toContinuousLinearMap_adjointCompₛₗ (A : Schat
       A.toContinuousLinearMap† ∘L B.toContinuousLinearMap := by
   rw [adjointCompₛₗ, LinearMap.mk₂'ₛₗ_apply]
 
-private theorem SchattenClass.norm_adjointCompₛₗ_le (A : SchattenClass 𝕜 p E F)
+private theorem SchattenClass.norm_adjointCompₛₗ_apply_le (A : SchattenClass 𝕜 p E F)
     (B : SchattenClass 𝕜 q G F) : ‖adjointCompₛₗ 𝕜 p q r A B‖ ≤ ‖A‖ * ‖B‖ := by
   rw [OperatorGauge.Carrier.norm_def, OperatorGauge.Carrier.norm_def,
     OperatorGauge.Carrier.norm_def, ← ENNReal.toReal_mul, toContinuousLinearMap_adjointCompₛₗ]
@@ -149,13 +149,13 @@ private theorem SchattenClass.norm_adjointCompₛₗ_le (A : SchattenClass 𝕜 
 
 variable (𝕜 p q r) in
 /-- The continuous sesquilinear map `(A, B) ↦ A† B` from `S_p(E, F) × S_q(G, F)` to `S_r(G, E)`,
-for `1/r = 1/p + 1/q`. By Hölder's inequality it has norm at most one
-(`TauCeti.SchattenClass.norm_adjointCompL_le`). -/
+for `1/r = 1/p + 1/q`. By Hölder's inequality `‖A† B‖_r ≤ ‖A‖_p ‖B‖_q`
+(`TauCeti.SchattenClass.norm_adjointCompL_apply_le`), so it has norm at most one. -/
 def SchattenClass.adjointCompL :
     SchattenClass 𝕜 p E F →L⋆[𝕜] SchattenClass 𝕜 q G F →L[𝕜] SchattenClass 𝕜 r G E :=
   (adjointCompₛₗ 𝕜 p q r).mkContinuous₂ 1 fun A B ↦ by
     rw [one_mul]
-    exact norm_adjointCompₛₗ_le A B
+    exact norm_adjointCompₛₗ_apply_le A B
 
 @[simp]
 theorem SchattenClass.toContinuousLinearMap_adjointCompL (A : SchattenClass 𝕜 p E F)
@@ -165,10 +165,10 @@ theorem SchattenClass.toContinuousLinearMap_adjointCompL (A : SchattenClass 𝕜
   rw [adjointCompL, LinearMap.mkContinuous₂_apply, toContinuousLinearMap_adjointCompₛₗ]
 
 /-- **Hölder's inequality** for the pairing `(A, B) ↦ A† B`: `‖A† B‖_r ≤ ‖A‖_p ‖B‖_q`. -/
-theorem SchattenClass.norm_adjointCompL_le (A : SchattenClass 𝕜 p E F)
+theorem SchattenClass.norm_adjointCompL_apply_le (A : SchattenClass 𝕜 p E F)
     (B : SchattenClass 𝕜 q G F) : ‖adjointCompL 𝕜 p q r A B‖ ≤ ‖A‖ * ‖B‖ := by
   rw [adjointCompL, LinearMap.mkContinuous₂_apply]
-  exact norm_adjointCompₛₗ_le A B
+  exact norm_adjointCompₛₗ_apply_le A B
 
 /-- The Gram operator controls the square of the norm: `‖A‖_q² ≤ ‖A† A‖_p` when
 `1/p = 1/q + 1/q`. -/
