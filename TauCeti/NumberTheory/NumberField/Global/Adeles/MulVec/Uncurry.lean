@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Vec
+public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
@@ -23,6 +24,7 @@ An adelic `m × q` matrix `X = (X_∞, X_f)` over a number field `E` is read as 
 ## Main results
 
 * `TauCeti.adelicMulVec_kronecker_adelicUncurry`: `(M ⊗ N) X = M X Nᵀ` on adelic matrices.
+* `TauCeti.continuous_adelicUncurry`: reading adelic matrices as adelic vectors is continuous.
 * `TauCeti.adelicUncurry_mul`: the left multiplication `X ↦ M X` is `M ⊗ 1` on the vectors.
 * `TauCeti.projectPlaces_adelicUncurry_mul_snd`: projecting the finite part of the vector of `X N`
   to a set of places is applying `1 ⊗ Nᵀ` to the projected vector of `X`.
@@ -63,6 +65,12 @@ component. -/
 theorem adelicUncurry_symm_apply (u : (m × q → InfiniteAdeleRing E) × (m × q → 𝔸ᶠ[E])) :
     (adelicUncurry E m q).symm u = (Function.curry u.1, Function.curry u.2) :=
   (rfl)
+
+/-- Reading adelic matrices as adelic vectors is continuous. -/
+theorem continuous_adelicUncurry : Continuous (adelicUncurry E m q) := by
+  simp only [funext (adelicUncurry_apply (E := E) (m := m) (q := q))]
+  exact (continuous_pi fun k : m × q ↦ continuous_fst.matrix_elem k.1 k.2).prodMk
+    (continuous_pi fun k : m × q ↦ continuous_snd.matrix_elem k.1 k.2)
 
 /-- The adelic vector of the diagonal image of a rational matrix `ξ` is the diagonal image of the
 vector `vec ξᵀ`, that is `(i, j) ↦ ξ i j`. -/

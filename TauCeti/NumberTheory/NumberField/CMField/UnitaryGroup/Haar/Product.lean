@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
 import TauCeti.LinearAlgebra.Complex.Finrank
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
@@ -26,7 +27,9 @@ When `G_∞(s)` is compact and `ν` is finite, the integral over `G_∞ × u K` 
 A Haar measure on `G_∞(s)` is `TauCeti.infiniteAdelicUnitaryGroup.placeHaar E s`, the product
 over the infinite places of Haar measures of `U(diag s)(ℂ)`, transported along `placeEquiv`. For it
 the inverse powers `‖z‖ ^ (-A)` of the size are integrable when `A > 4 n²`
-(`TauCeti.infiniteAdelicUnitaryGroup.integrable_inv_size_pow`).
+(`TauCeti.infiniteAdelicUnitaryGroup.integrable_inv_size_pow`), and `x ↦ x⁻`, `G_∞(s) ≃ G_∞(-s)`,
+carries it to the product Haar measure of `G_∞(-s)`
+(`TauCeti.infiniteAdelicUnitaryGroup.map_negEquiv_placeHaar`).
 
 ## Attribution
 
@@ -204,5 +207,39 @@ theorem integrable_inv_size_pow {A : ℕ} (hA : 4 * Fintype.card ι ^ 2 < A) :
       (‖((u : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ A)⁻¹)
     fun _ ↦ h_place).congr (.of_forall fun p ↦ ?_)
   simp [size_def, Finset.prod_pow, Finset.prod_inv_distrib]
+
+/-- **`placeHaar` under the negation**: the image of the product Haar measure of `G_∞(s)` under
+`x ↦ x⁻` is the product Haar measure of `G_∞(-s)`. -/
+@[simp]
+theorem map_negEquiv_placeHaar :
+    (placeHaar E s).map (negEquiv E s) = placeHaar E (-s) := by
+  have hU : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) =
+      unitaryGroupOf (diagonal fun i ↦ (((-s) i : ℤ) : ℂ)) := by
+    simp only [Pi.neg_apply, Units.val_neg, Int.cast_neg, ← diagonal_neg, unitaryGroupOf_neg]
+  have hc := MulEquiv.map_subgroupCongr_haar hU
+  have hcont : Continuous (MulEquiv.subgroupCongr hU) := continuous_subtypeVal.subtype_mk _
+  have hC : Measurable fun (p : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))
+      w ↦ MulEquiv.subgroupCongr hU (p w) :=
+    Measurable.of_eval fun w ↦ hcont.measurable.comp (measurable_pi_apply w)
+  have hcomp : ⇑(negEquiv E s) ∘ ⇑(placeEquiv E s).symm =
+      ⇑(placeEquiv E (-s)).symm ∘ fun p w ↦ MulEquiv.subgroupCongr hU (p w) := by
+    funext p
+    apply (placeEquiv E (-s)).injective
+    simp only [Function.comp_apply, ContinuousMulEquiv.apply_symm_apply, placeEquiv_negEquiv]
+  rw [placeHaar_def, placeHaar_def, Measure.map_map (map_continuous (negEquiv E s)).measurable
+    (map_continuous (placeEquiv E s).symm).measurable, hcomp,
+    ← Measure.map_map (map_continuous (placeEquiv E (-s)).symm).measurable hC]
+  congr 1
+  rw [Measure.pi_map_pi (hμ := fun _ ↦ hc ▸ inferInstance)
+    fun _ ↦ hcont.measurable.aemeasurable, hc]
+
+variable {s} in
+/-- **`placeHaar` under the negation**, onto signs `s'` equal to `-s`. -/
+@[simp]
+theorem map_negEquivOfEq_placeHaar {s' : ι → ℤˣ} (hs : s' = -s) :
+    (placeHaar E s).map (negEquivOfEq hs) = placeHaar E s' := by
+  subst hs
+  rw [negEquivOfEq_rfl]
+  exact map_negEquiv_placeHaar s
 
 end TauCeti.infiniteAdelicUnitaryGroup

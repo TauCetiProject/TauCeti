@@ -84,9 +84,8 @@ inclusion of the stabiliser and by `r ↦ r • [e₁, …, e_p]`
 def groupHomologyFrameSystemIso [Finite (MaximalSpectrum R)] {p n : ℕ} (h : p ≤ n) (q : ℕ) :
     groupHomology (Rep.ofMulAction k (GL (Fin n) R) ((frameSystem R (Fin n)).carrier p)) q ≅
       groupHomology (Rep.trivial k (affineGroup R (Fin (n - p)) (Fin p)) k) q :=
-  groupHomology.ofMulActionStabilizerIso (standardUnimodularFrame R h) q ≪≫
-    groupHomology.mapIso (stabilizerStandardUnimodularFrameEquivAffineGroup R h)
-      (LinearEquiv.refl k k) (fun _ ↦ by ext; simp) q
+  groupHomology.ofMulActionStabilizerEquivIso (standardUnimodularFrame R h)
+    (stabilizerStandardUnimodularFrameEquivAffineGroup R h) q
 
 /-- The inverse of Shapiro's isomorphism for the frames is the map induced by the identification
 of the affine group with the stabiliser of the standard frame, followed by the map induced by the
@@ -98,12 +97,8 @@ theorem groupHomologyFrameSystemIso_inv [Finite (MaximalSpectrum R)] {p n : ℕ}
       groupHomology.map ((stabilizerStandardUnimodularFrameEquivAffineGroup R h).symm : _ →* _)
           (Rep.isIntertwiningMap_trivial k _).toRes q ≫
         groupHomology.map (stabilizer (GL (Fin n) R) (standardUnimodularFrame R h)).subtype
-          (stabilizerSingleHom k _ (standardUnimodularFrame R h)) q := by
-  rw [groupHomologyFrameSystemIso, Iso.trans_inv, groupHomology.ofMulActionStabilizerIso_inv]
-  simp only [groupHomology.mapIso]
-  congr 2
-  ext
-  simp
+          (stabilizerSingleHom k _ (standardUnimodularFrame R h)) q :=
+  groupHomology.ofMulActionStabilizerEquivIso_inv _ _ q
 
 variable {k R}
 
