@@ -15,7 +15,7 @@ import TauCeti.RingTheory.Perfectoid.AMax.MuUnit
 Let `S` be a perfect ring of characteristic `p`, `ε ∈ S`, `μ = [ε] - 1` and `t = log[ε]` the
 cyclotomic period of `B⁺_cris` (`TauCeti.Perfectoid.bCrisPlusPeriod`). Then `μ` divides `t` in
 `B⁺_cris`, so `μ` becomes a unit in `B_cris = B⁺_cris[1/t]`
-(`TauCeti.Perfectoid.BCrisAwayPeriod`), and the inclusion `A_inf → B_cris` extends to
+(`TauCeti.Perfectoid.BCrisAwayPeriod`), and the canonical map `A_inf → B_cris` extends to
 `A_inf[1/μ] → B_cris`. No hypothesis on `ε` is needed; for `ε = 1` both `μ` and `t` vanish and
 `B_cris` is the zero ring.
 
