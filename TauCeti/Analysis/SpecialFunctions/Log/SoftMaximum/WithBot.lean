@@ -155,7 +155,7 @@ private lemma twoPow_softMax (hw : 0 < w) (c : ι → WithBot ℝ) :
   split_ifs with h
   · rw [twoPow_bot, h]
   · rw [twoPow_coe, mul_div_cancel_left₀ _ hw.ne', Real.rpow_logb two_pos (by norm_num)
-      (lt_of_le_of_ne (sum_twoPow_nonneg w c) (Ne.symm h))]
+      ((sum_twoPow_nonneg w c).lt_of_ne' h)]
 
 /-- For `w ≤ 0` the soft maximum is the maximum. -/
 theorem softMax_of_nonpos (hw : w ≤ 0) (c : ι → WithBot ℝ) : softMax w c = univ.sup c := by
@@ -232,19 +232,32 @@ theorem softMax_coe_unbot (w : ℝ) (c : ι → WithBot ℝ) :
       softMax w c := by
   simpa only [WithBot.coe_unbot] using softMax_subtype (fun i => c i ≠ ⊥) fun i h => not_not.1 h
 
+/-- Reduction to the finite entries, for `w > 0` and a family `c` with a finite entry: some real
+family `x`, indexed by the finite entries of `c`, has the same maximum as `c`, and its log-sum-exp
+at the scale `log 2 / w` is the soft maximum of `c`. -/
+private lemma exists_sup_eq_and_softMax_eq_softMaximum (hw : 0 < w) (c : ι → WithBot ℝ)
+    [Nonempty {i // c i ≠ ⊥}] :
+    ∃ x : EuclideanSpace ℝ {i // c i ≠ ⊥},
+      univ.sup c = ((univ.sup' univ_nonempty x : ℝ) : WithBot ℝ) ∧
+        softMax w c = ((softMaximum (Real.log 2 / w) x : ℝ) : WithBot ℝ) := by
+  refine ⟨WithLp.toLp 2 fun i => (c i).unbot i.property, ?_, ?_⟩
+  · rw [coe_sup']
+    refine le_antisymm (Finset.sup_le fun i _ => ?_)
+      (Finset.sup_le fun i _ => by simpa using le_sup (f := c) (mem_univ i.val))
+    by_cases hi : c i = ⊥
+    · simp [hi]
+    · exact le_sup_of_le (mem_univ ⟨i, hi⟩) (by simp)
+  · rw [← softMax_coe_unbot w c, softMax_coe_eq_softMaximum hw]
+
 /-- The maximum is at most the soft maximum. -/
 theorem sup_le_softMax (w : ℝ) (c : ι → WithBot ℝ) : univ.sup c ≤ softMax w c := by
   rcases le_or_gt w 0 with hw | hw
   · rw [softMax_of_nonpos hw]
-  by_cases hc : ∀ i, c i = ⊥
-  · simp [hc]
-  push Not at hc
-  obtain ⟨j, hj⟩ := hc
-  have : Nonempty {i // c i ≠ ⊥} := ⟨⟨j, hj⟩⟩
-  rw [← softMax_of_nonpos le_rfl c, ← softMax_coe_unbot 0 c, ← softMax_coe_unbot w c,
-    softMax_coe_of_nonpos le_rfl, softMax_coe_eq_softMaximum hw, WithBot.coe_le_coe]
-  simpa using sup'_le_softMaximum (div_pos (Real.log_pos one_lt_two) hw)
-    (WithLp.toLp 2 fun i : {i // c i ≠ ⊥} => (c i).unbot i.property)
+  rcases isEmpty_or_nonempty {i // c i ≠ ⊥} with hc | _
+  · simp [show ∀ i, c i = ⊥ by simpa [isEmpty_subtype] using hc]
+  obtain ⟨x, hsup, hsoft⟩ := exists_sup_eq_and_softMax_eq_softMaximum hw c
+  rw [hsup, hsoft, WithBot.coe_le_coe]
+  exact sup'_le_softMaximum (by positivity) x
 
 /-- Every entry is at most the soft maximum. -/
 theorem le_softMax (w : ℝ) (c : ι → WithBot ℝ) (i : ι) : c i ≤ softMax w c :=
@@ -256,17 +269,12 @@ theorem softMax_le_sup_add_mul_logb_card (hw : 0 ≤ w) (c : ι → WithBot ℝ)
     softMax w c ≤ univ.sup c + ((w * Real.logb 2 (Fintype.card ι) : ℝ) : WithBot ℝ) := by
   rcases hw.eq_or_lt with rfl | hw
   · simp [softMax_of_nonpos le_rfl]
-  by_cases hc : ∀ i, c i = ⊥
-  · rw [softMax_eq_bot_iff.2 hc]
+  rcases isEmpty_or_nonempty {i // c i ≠ ⊥} with hc | _
+  · rw [softMax_eq_bot_iff.2 (by simpa [isEmpty_subtype] using hc)]
     exact bot_le
-  push Not at hc
-  obtain ⟨j, hj⟩ := hc
-  have : Nonempty {i // c i ≠ ⊥} := ⟨⟨j, hj⟩⟩
-  rw [← softMax_of_nonpos le_rfl c, ← softMax_coe_unbot 0 c, ← softMax_coe_unbot w c,
-    softMax_coe_of_nonpos le_rfl, softMax_coe_eq_softMaximum hw, ← WithBot.coe_add,
-    WithBot.coe_le_coe]
-  refine (softMaximum_le_sup'_add_log_card_div (div_pos (Real.log_pos one_lt_two) hw).ne'
-    (WithLp.toLp 2 fun i : {i // c i ≠ ⊥} => (c i).unbot i.property)).trans ?_
+  obtain ⟨x, hsup, hsoft⟩ := exists_sup_eq_and_softMax_eq_softMaximum hw c
+  rw [hsup, hsoft, ← WithBot.coe_add, WithBot.coe_le_coe]
+  refine (softMaximum_le_sup'_add_log_card_div (by positivity) x).trans ?_
   have hcard : (Fintype.card {i // c i ≠ ⊥} : ℝ) ≤ Fintype.card ι := by
     exact_mod_cast Fintype.card_subtype_le _
   have hlog : Real.log (Fintype.card {i // c i ≠ ⊥}) / (Real.log 2 / w) =
@@ -310,7 +318,7 @@ theorem softMax_mono_right (w : ℝ) : Monotone (softMax (ι := ι) w) := by
   · exact absurd (le_antisymm (h2 ▸ hle) (sum_twoPow_nonneg w c)) h1
   · exact WithBot.coe_le_coe.2 (mul_le_mul_of_nonneg_left
       (Real.logb_le_logb_of_le one_lt_two
-        (lt_of_le_of_ne (sum_twoPow_nonneg w c) (Ne.symm h1)) hle) hw.le)
+        ((sum_twoPow_nonneg w c).lt_of_ne' h1) hle) hw.le)
 
 /-- The soft maximum is monotone in `w`. -/
 theorem softMax_mono_left (c : ι → WithBot ℝ) : Monotone fun w => softMax w c := by
@@ -325,7 +333,7 @@ theorem softMax_mono_left (c : ι → WithBot ℝ) : Monotone fun w => softMax w
   · simp [softMax_eq_bot_iff.2 hc]
   have hS : ∑ i, twoPow w (c i) ≠ 0 := fun h => hc (sum_twoPow_eq_zero_iff.1 h)
   have hS' : ∑ i, twoPow w' (c i) ≠ 0 := fun h => hc (sum_twoPow_eq_zero_iff.1 h)
-  have hpos := lt_of_le_of_ne (sum_twoPow_nonneg w c) (Ne.symm hS)
+  have hpos := (sum_twoPow_nonneg w c).lt_of_ne' hS
   rw [softMax_of_pos' hw, softMax_of_pos' hw', ite_eq_right hS, ite_eq_right hS',
     WithBot.coe_le_coe]
   -- The `ℓ^p` sum of the `2 ^ (c i / w)` with `p = w / w' ≤ 1` dominates their sum to the `p`.
