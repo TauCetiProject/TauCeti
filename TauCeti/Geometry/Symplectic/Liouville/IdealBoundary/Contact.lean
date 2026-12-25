@@ -254,7 +254,7 @@ theorem idDiffeomorph_self :
 
 /-- The comparison diffeomorphism in the opposite direction is the inverse. -/
 @[simp]
-theorem symm_idDiffeomorph :
+theorem idDiffeomorph_symm :
     letI := hσ.chartedSpace h hZ
     letI := hσ'.chartedSpace h hZ
     (hσ.idDiffeomorph h hZ hσ').symm = hσ'.idDiffeomorph h hZ hσ := by
@@ -267,7 +267,7 @@ theorem symm_idDiffeomorph :
 
 /-- The comparison diffeomorphisms between the structures of three sections compose. -/
 @[simp]
-theorem trans_idDiffeomorph {E₃ H₃ S₃ : Type*} [NormedAddCommGroup E₃] [NormedSpace ℝ E₃]
+theorem idDiffeomorph_trans {E₃ H₃ S₃ : Type*} [NormedAddCommGroup E₃] [NormedSpace ℝ E₃]
     [TopologicalSpace H₃] {J₃ : ModelWithCorners ℝ E₃ H₃} [TopologicalSpace S₃]
     [ChartedSpace H₃ S₃] {ι₃ : S₃ → M} [IsManifold J₃ (⊤ : ℕ∞) S₃] [BoundarylessManifold J₃ S₃]
     (hσ₃ : IsLiouvilleSection J₃ Z ι₃) :

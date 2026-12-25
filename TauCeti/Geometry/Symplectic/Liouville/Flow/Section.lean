@@ -55,7 +55,7 @@ preserves the cooriented contact structures `ker ι^* α` and `ker ι'^* α`
 * `TauCeti.IsLiouvilleSection.comp_transition`, `TauCeti.IsLiouvilleSection.liouvilleGraph`,
   `TauCeti.IsLiouvilleSection.liouvilleGraph_inj`: the sections are the Liouville graphs of the
   smooth positive functions over a given one, and the graph determines the function.
-* `TauCeti.IsLiouvilleSection.trans_transition`,
+* `TauCeti.IsLiouvilleSection.transition_trans`,
   `TauCeti.IsLiouvilleSection.transitionFactor_trans`: the transitions between three sections
   compose, and their factors multiply.
 * `TauCeti.IsLiouvilleSection.preservesCoorientation_transition`: the transition between two
@@ -389,7 +389,7 @@ theorem transition_apply (s : S) :
 /-- The transition from the second section to the first is the inverse of the transition from the
 first to the second. -/
 @[simp]
-theorem symm_transition : (hσ.transition hσ' h hZ).symm = hσ'.transition hσ h hZ :=
+theorem transition_symm : (hσ.transition hσ' h hZ).symm = hσ'.transition hσ h hZ :=
   (rfl)
 
 /-- The transition from a section to itself is the identity. -/
@@ -406,14 +406,13 @@ variable {E₃ H₃ S₃ : Type*} [NormedAddCommGroup E₃] [NormedSpace ℝ E�
 /-- The transitions between three sections compose: following the trajectories from the first
 section to the second and then to the third is following them from the first to the third. -/
 @[simp]
-theorem trans_transition :
+theorem transition_trans :
     (hσ.transition hσ' h hZ).trans (hσ'.transition hσ₃ h hZ) = hσ.transition hσ₃ h hZ := by
   refine Diffeomorph.ext fun s ↦ ?_
   simp only [Diffeomorph.coe_trans, comp_apply, transition_apply]
-  let x : ↥(liouvilleSkeleton Z)ᶜ := ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩
-  exact hσ₃.projection_eq_iff.2 ⟨-hσ'.crossingTime x + hσ₃.crossingTime x, by
-    rw [← h.flowOf_flowOf hZ, hσ₃.flowOf_crossingTime_projection x,
-      hσ'.flowOf_neg_crossingTime h hZ x]⟩
+  -- The point `ι' (π' (ι s))` lies on the trajectory of `ι s`, along which `π₃` is constant.
+  simp only [← hσ'.flowOf_neg_crossingTime h hZ,
+    hσ₃.projection_flowOf h hZ ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩]
 
 end Composition
 
@@ -451,14 +450,9 @@ theorem transitionFactor_trans {E₃ H₃ S₃ : Type*} [NormedAddCommGroup E₃
     [ChartedSpace H₃ S₃] {ι₃ : S₃ → M} (hσ₃ : IsLiouvilleSection J₃ Z ι₃) (s : S) :
     hσ.transitionFactor hσ₃ s =
       hσ.transitionFactor hσ' s * hσ'.transitionFactor hσ₃ (hσ.transition hσ' h hZ s) := by
-  let x : ↥(liouvilleSkeleton Z)ᶜ := ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩
-  have hc : hσ₃.crossingTime ⟨ι' (hσ'.projection x), hσ'.notMem_liouvilleSkeleton _⟩ =
-      -hσ'.crossingTime x + hσ₃.crossingTime x :=
-    ((hσ₃.flowOf_eq_iff h hZ (s := hσ₃.projection x)).1 (by
-      rw [← h.flowOf_flowOf hZ, hσ₃.flowOf_crossingTime_projection x,
-        hσ'.flowOf_neg_crossingTime h hZ x])).1
-  rw [transitionFactor, transitionFactor, transitionFactor, transition_apply, hc, ← Real.exp_add,
-    neg_add_rev, neg_neg, neg_add_cancel_comm_assoc]
+  simp only [transitionFactor, transition_apply, ← hσ'.flowOf_neg_crossingTime h hZ,
+    hσ₃.crossingTime_flowOf h hZ ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩, ← Real.exp_add,
+    neg_add_rev, neg_neg, neg_add_cancel_left]
 
 /-- The transition factor in the opposite direction is the inverse, along the transition. -/
 theorem transitionFactor_transition (s : S) :
