@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
@@ -16,6 +15,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Fibers.ResidueField
@@ -64,7 +64,7 @@ and fibrewise triviality is compatible with every base change of the morphism
 
 public section
 
-open CategoryTheory Limits MonoidalCategory AlgebraicGeometry Module TensorProduct
+open CategoryTheory Limits MonoidalCategory AlgebraicGeometry Module
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
@@ -89,22 +89,15 @@ private theorem exists_nonzero_unitHom_of_pullback_eq_one (L : InvertibleSheaf X
   obtain ⟨e⟩ := mk_eq_one_iff.mp (by rwa [pullback_mk] at hL)
   have : Nontrivial (Scheme.Modules.Cohomology (InvertibleSheaf.trivial Y).obj 0) :=
     Module.nontrivial_of_finrank_pos (R := Γ(Y, ⊤)) (by simp)
-  let eL := linearEquivTensorCohomologyZeroPullback (R := k) (R' := K)
-    (X := X) (Y := Y) H L.obj
   let eT := Scheme.Modules.cohomologyBaseLinearEquivOfIso K
     (e ≪≫ (InvertibleSheaf.trivialObjIsoUnit Y).symm) 0
-  have : Nontrivial (K ⊗[k] Scheme.Modules.Cohomology L.obj 0) :=
-    (eL.trans eT).toEquiv.nontrivial
-  have : Nontrivial (Scheme.Modules.Cohomology L.obj 0) := by
-    by_contra h
-    have := not_nontrivial_iff_subsingleton.mp h
-    exact not_subsingleton (K ⊗[k] Scheme.Modules.Cohomology L.obj 0) inferInstance
-  obtain ⟨x, hx⟩ := exists_ne (0 : Scheme.Modules.Cohomology L.obj 0)
-  refine ⟨L.obj.unitHomEquivTop.symm (Scheme.Modules.cohomologyZeroEquiv L.obj x), ?_⟩
-  intro hz
-  have := congrArg L.obj.unitHomEquivTop hz
-  simp only [Equiv.apply_symm_apply, Scheme.Modules.unitHomEquivTop_zero] at this
-  exact hx (by simpa using this)
+  have : Nontrivial Γ((Scheme.Modules.pullback g).obj L.obj, ⊤) :=
+    ((Scheme.Modules.cohomologyZeroEquiv _).symm.toEquiv.trans eT.toEquiv).nontrivial
+  have : Nontrivial Γ(L.obj, ⊤) :=
+    (nontrivial_globalSections_pullback_iff_of_isPullback (R := k) (R' := K) H L.obj).mp this
+  obtain ⟨x, hx⟩ := exists_ne (0 : Γ(L.obj, ⊤))
+  refine ⟨L.obj.unitHomEquivTop.symm x, fun hz ↦ hx ?_⟩
+  simpa using congrArg L.obj.unitHomEquivTop hz
 
 include H in
 /-- The case of `pullback_injective` where the base change is along a field extension `K / k`. -/

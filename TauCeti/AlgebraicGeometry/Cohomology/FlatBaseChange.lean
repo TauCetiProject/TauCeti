@@ -67,9 +67,11 @@ the flat base change of sections over a quasi-compact quasi-separated open
   isomorphism, whose underlying linear map is `cohomologyBaseChange`
   (`TauCeti.AlgebraicGeometry.cohomologyBaseChangeLinearEquiv_toLinearMap`);
 * `TauCeti.AlgebraicGeometry.subsingleton_cohomology_pullback_iff_of_isPullback`: for faithfully
-  flat `R → R'`, `Hⁿ(X, M)` vanishes exactly when `Hⁿ(Y, g^* M)` does, and
-  `TauCeti.AlgebraicGeometry.subsingleton_cohomology_unit_iff_of_isPullback`: its specialisation
-  to the structure sheaf;
+  flat `R → R'`, `Hⁿ(X, M)` vanishes exactly when `Hⁿ(Y, g^* M)` does, with its specialisations
+  `TauCeti.AlgebraicGeometry.nontrivial_globalSections_pullback_iff_of_isPullback`: `g^* M` has a
+  nonzero global section exactly when `M` does, and
+  `TauCeti.AlgebraicGeometry.subsingleton_cohomology_unit_iff_of_isPullback`: the case of the
+  structure sheaf;
 * `TauCeti.AlgebraicGeometry.finrank_cohomology_pullback_eq_of_isPullback` and
   `TauCeti.AlgebraicGeometry.finiteDimensional_cohomology_pullback_of_isPullback`: invariance of
   the dimension and finite-dimensionality of `Hⁿ(X, M)` under extension of the base field,
@@ -428,6 +430,17 @@ theorem subsingleton_cohomology_pullback_iff_of_isPullback [Module.FaithfullyFla
       Subsingleton (Cohomology M n) := by
   rw [← (cohomologyBaseChangeLinearEquiv H M n).toEquiv.subsingleton_congr,
     Module.FaithfullyFlat.subsingleton_tensorProduct_iff_right]
+
+include H in
+/-- A quasi-coherent sheaf `M` on a quasi-compact quasi-separated scheme over `R` has a nonzero
+global section exactly when its pullback under a faithfully flat base change `R → R'` does, for
+instance after an extension of the base field. -/
+theorem nontrivial_globalSections_pullback_iff_of_isPullback [Module.FaithfullyFlat R R']
+    [CompactSpace X] [QuasiSeparatedSpace X] (M : X.Modules) [M.IsQuasicoherent] :
+    Nontrivial Γ((Scheme.Modules.pullback g).obj M, ⊤) ↔ Nontrivial Γ(M, ⊤) := by
+  rw [← (cohomologyZeroEquiv _).toEquiv.nontrivial_congr,
+    ← (cohomologyZeroEquiv M).toEquiv.nontrivial_congr, ← not_subsingleton_iff_nontrivial,
+    ← not_subsingleton_iff_nontrivial, subsingleton_cohomology_pullback_iff_of_isPullback H M 0]
 
 include H in
 /-- `Hⁿ(X, 𝒪_X)` vanishes exactly when `Hⁿ(Y, 𝒪_Y)` does, for a faithfully flat base change
