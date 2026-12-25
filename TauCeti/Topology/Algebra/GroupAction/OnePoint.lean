@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Algebra.GroupAction.Convergence.GeometricallyFinite
 public import TauCeti.Topology.Algebra.GroupAction.Parabolic
 public import TauCeti.Topology.Compactification.OnePoint.Action
 import TauCeti.Topology.Algebra.ConstMulAction
@@ -17,10 +18,15 @@ If `G` is infinite, `∞` is a parabolic point exactly when `G` acts properly di
 and it is a bounded parabolic point exactly when moreover the orbit space of `X` is compact. For
 example, `∞` is a bounded parabolic point for the translations of `ℝ` by integers.
 
+The whole group fixes `∞`. So the action on the compactification is not geometrically finite if the
+action on `X` is properly discontinuous.
+
 ## Main declarations
 
 * `TauCeti.isParabolicPoint_infty_iff`, `TauCeti.isBoundedParabolicPoint_infty_iff`: when the point
   at infinity is parabolic or bounded parabolic.
+* `TauCeti.not_isGeometricallyFiniteAction_onePoint`: the extension of a properly
+  discontinuous action on `X` to `OnePoint X` is not geometrically finite.
 
 ## References
 
@@ -63,5 +69,12 @@ theorem isBoundedParabolicPoint_infty_iff :
       (by simpa using e.symm.continuous) (by simpa using e.symm.surjective)
   · exact (OnePoint.toOfStabilizerInfty G X).compactSpace_orbitRelQuotient
       (by simpa using e.continuous) (by simpa using e.surjective)
+
+/-- The action on `OnePoint X` that extends a properly discontinuous action on `X` is not
+geometrically finite. -/
+theorem not_isGeometricallyFiniteAction_onePoint [ProperlyDiscontinuousSMul G X] :
+    ¬ IsGeometricallyFiniteAction G (OnePoint X) := fun h ↦
+  h.stabilizer_ne_top (isParabolicPoint_infty_iff.2 ⟨h.infinite, ‹_›⟩)
+    (OnePoint.stabilizer_infty G X)
 
 end TauCeti

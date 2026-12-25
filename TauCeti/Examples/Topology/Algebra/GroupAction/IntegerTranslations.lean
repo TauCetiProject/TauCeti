@@ -41,20 +41,13 @@ theorem peripheralSubgroups_onePoint_nonempty :
 omit [Fact (0 < p)] in
 /-- All peripheral subgroups of this action are finitely generated. -/
 theorem hasFinitelyGeneratedPeripherals_onePoint :
-    HasFinitelyGeneratedPeripherals (Multiplicative ℤ) (OnePoint (PeriodLine p)) := by
-  refine hasFinitelyGeneratedPeripherals_iff.2 fun q _ ↦ ?_
-  -- Every subgroup of an infinite cyclic group is cyclic.
-  obtain ⟨g, hg⟩ := (Subgroup.isCyclic_iff_exists_zpowers_eq _).1
-    (inferInstance : IsCyclic (MulAction.stabilizer (Multiplicative ℤ) q))
-  exact hg ▸ inferInstance
+    HasFinitelyGeneratedPeripherals (Multiplicative ℤ) (OnePoint (PeriodLine p)) :=
+  hasFinitelyGeneratedPeripherals_of_commGroup
 
 /-- The translations of the line by the multiples of `p` do not act geometrically finitely on its
 one-point compactification. -/
 theorem not_isGeometricallyFiniteAction_onePoint :
-    ¬ IsGeometricallyFiniteAction (Multiplicative ℤ) (OnePoint (PeriodLine p)) := fun h ↦ by
-  -- The whole group fixes the point at infinity, so it would be a peripheral subgroup.
-  refine h.top_notMem_peripheralSubgroups ?_
-  rw [← OnePoint.stabilizer_infty (Multiplicative ℤ) (PeriodLine p)]
-  exact (isBoundedParabolicPoint_infty p).stabilizer_mem_peripheralSubgroups
+    ¬ IsGeometricallyFiniteAction (Multiplicative ℤ) (OnePoint (PeriodLine p)) :=
+  TauCeti.not_isGeometricallyFiniteAction_onePoint
 
 end TauCeti.PeriodLine

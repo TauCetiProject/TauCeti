@@ -165,9 +165,9 @@ theorem isConicalPoint [Finite α] (ξ : InfiniteReducedWord α) :
   · -- The limits have different first letters.
     obtain ⟨n, hna, hnb, hn⟩ := ((tendsto_nhds_iff.1 ha 0).and
       ((tendsto_nhds_iff.1 hb 0).and (hφ.tendsto_atTop.eventually_ge_atTop 1))).exists
-    simp only [comp_apply, initial_inv_smul, drop_apply, zero_add] at hna
+    simp only [comp_apply, inv_initial_smul, drop_apply, zero_add] at hna
     simp only [comp_apply] at hnb
-    rw [initial_inv_smul_apply_of_ne hη (by lia)] at hnb
+    rw [inv_initial_smul_apply_of_ne hη (by lia)] at hnb
     refine ξ.apply_succ_ne (φ n - 1) ?_
     rw [Nat.sub_add_cancel hn, hna, h, ← hnb, Nat.sub_zero]
   · -- The images of every other word start like those of `η`.
@@ -176,7 +176,7 @@ theorem isConicalPoint [Finite α] (ξ : InfiniteReducedWord α) :
     filter_upwards [tendsto_nhds_iff.1 hb i, hφ.tendsto_atTop.eventually_gt_atTop (i + k)]
       with n hn hik
     simp only [comp_apply] at hn
-    rw [← hn, initial_inv_smul_apply_of_ne hk hik, initial_inv_smul_apply_of_ne hη (by lia)]
+    rw [← hn, inv_initial_smul_apply_of_ne hk hik, inv_initial_smul_apply_of_ne hη (by lia)]
 
 /-- There are at least three infinite reduced words in at least two generators. -/
 theorem three_le_card [Nontrivial α] : 3 ≤ ENat.card (InfiniteReducedWord α) := by

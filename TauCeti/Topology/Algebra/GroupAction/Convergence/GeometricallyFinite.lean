@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.GroupAction.Parabolic
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.Topology.Metrizable.Basic
+import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.GroupAction.Hom
 
@@ -32,14 +33,16 @@ every action is a convergence action, and all points are conical.
 * `TauCeti.peripheralSubgroups`: the set of peripheral subgroups of an action. It is closed under
   conjugation.
 * `TauCeti.HasFinitelyGeneratedPeripherals`: the condition that all peripheral subgroups are
-  finitely generated.
+  finitely generated. It holds for finitely generated commutative groups
+  (`TauCeti.hasFinitelyGeneratedPeripherals_of_commGroup`).
 * `TauCeti.IsGeometricallyFiniteAction.of_forall_isConicalPoint`: convergence actions all of whose
   points are conical, called uniform by Blayac and Viaggi, are geometrically finite.
 * `TauCeti.isGeometricallyFiniteAction_congr`, `TauCeti.map_mem_peripheralSubgroups_iff`:
   invariance under equivariant homeomorphisms.
 * `TauCeti.IsCollapsing.not_isGeometricallyFiniteAction`: an action for which the whole group is
   collapsing for a pair `(p, p)` is not geometrically finite. Hence a group with a geometrically
-  finite action is infinite (`TauCeti.IsGeometricallyFiniteAction.infinite`) and is not itself a
+  finite action is infinite (`TauCeti.IsGeometricallyFiniteAction.infinite`), does not fix a
+  parabolic point (`TauCeti.IsGeometricallyFiniteAction.stabilizer_ne_top`) and is not itself a
   peripheral subgroup (`TauCeti.IsGeometricallyFiniteAction.top_notMem_peripheralSubgroups`).
 
 ## References
@@ -112,11 +115,21 @@ def HasFinitelyGeneratedPeripherals (G Y : Type*) [Group G] [MulAction G Y] [Top
     Prop :=
   ∀ P ∈ peripheralSubgroups G Y, IsMulFG P
 
+/-- The defining characterization of an action with finitely generated peripherals. -/
+theorem hasFinitelyGeneratedPeripherals_def :
+    HasFinitelyGeneratedPeripherals G Y ↔ ∀ P ∈ peripheralSubgroups G Y, IsMulFG P :=
+  Iff.rfl
+
 /-- The peripheral subgroups are finitely generated exactly when the stabilizers of the bounded
 parabolic points are. -/
 theorem hasFinitelyGeneratedPeripherals_iff : HasFinitelyGeneratedPeripherals G Y ↔
     ∀ p : Y, IsBoundedParabolicPoint G p → IsMulFG (stabilizer G p) :=
   ⟨fun h _ hp ↦ h _ hp.stabilizer_mem_peripheralSubgroups, fun h _ ⟨_, hp, hP⟩ ↦ hP ▸ h _ hp⟩
+
+/-- Every action of a finitely generated commutative group has finitely generated peripherals. -/
+theorem hasFinitelyGeneratedPeripherals_of_commGroup {G : Type*} [CommGroup G] [IsMulFG G]
+    [MulAction G Y] : HasFinitelyGeneratedPeripherals G Y :=
+  fun _ _ ↦ inferInstance
 
 section Transfer
 
@@ -207,12 +220,16 @@ theorem IsGeometricallyFiniteAction.infinite (h : IsGeometricallyFiniteAction G 
   obtain ⟨t, -⟩ := (nonempty_distinctTriples_iff (G := G)).2 h.three_le_card
   exact ((toFinite univ).isCollapsing (t 0) (t 0)).not_isGeometricallyFiniteAction h
 
+/-- In a geometrically finite action, a parabolic point is not fixed by the whole group. -/
+theorem IsGeometricallyFiniteAction.stabilizer_ne_top (h : IsGeometricallyFiniteAction G Y) {p : Y}
+    (hp : IsParabolicPoint G p) : stabilizer G p ≠ ⊤ := fun htop ↦ by
+  refine IsCollapsing.not_isGeometricallyFiniteAction (p := p) ?_ h
+  have := isCollapsing_stabilizer_iff.2 hp.properlyDiscontinuousSMul
+  rwa [htop, Subgroup.coe_top] at this
+
 /-- The whole group is not a peripheral subgroup of a geometrically finite action. -/
 theorem IsGeometricallyFiniteAction.top_notMem_peripheralSubgroups
-    (h : IsGeometricallyFiniteAction G Y) : ⊤ ∉ peripheralSubgroups G Y := by
-  rintro ⟨p, hp, htop⟩
-  refine IsCollapsing.not_isGeometricallyFiniteAction (p := p) ?_ h
-  have := isCollapsing_stabilizer_iff.2 hp.isParabolicPoint.properlyDiscontinuousSMul
-  rwa [htop, Subgroup.coe_top] at this
+    (h : IsGeometricallyFiniteAction G Y) : ⊤ ∉ peripheralSubgroups G Y :=
+  fun ⟨_, hp, htop⟩ ↦ h.stabilizer_ne_top hp.isParabolicPoint htop
 
 end TauCeti

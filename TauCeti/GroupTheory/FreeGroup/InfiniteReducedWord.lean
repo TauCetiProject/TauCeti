@@ -28,7 +28,7 @@ if `b` is true and for its inverse if `b` is false. So the inverse of the letter
   group.
 * `TauCeti.FreeGroup.InfiniteReducedWord.initial`: the element of the free group spelled by the
   first `n` letters. Its inverse deletes these letters
-  (`TauCeti.FreeGroup.InfiniteReducedWord.initial_inv_smul`).
+  (`TauCeti.FreeGroup.InfiniteReducedWord.inv_initial_smul`).
 * `TauCeti.FreeGroup.InfiniteReducedWord.mk_smul_apply_of_ne`: in the product of a finite reduced
   word `w` and an infinite one, the letters of `w` that precede the place where the cancellation
   stops survive.
@@ -150,7 +150,7 @@ private theorem mk_singleton_smul (x : α × Bool) (ξ : InfiniteReducedWord α)
   obtain ⟨a, _ | _⟩ := x <;> simp [toPerm, Equiv.Perm.inv_def]
 
 /-- A letter cancels against its inverse at the start of an infinite reduced word. -/
-theorem mk_singleton_smul_of_eq {x : α × Bool} {ξ : InfiniteReducedWord α}
+theorem mk_singleton_smul_eq_drop {x : α × Bool} {ξ : InfiniteReducedWord α}
     (h : ξ 0 = (x.1, !x.2)) : mk [x] • ξ = ξ.drop 1 := by
   rw [mk_singleton_smul, letterMul_of_eq h]
 
@@ -167,9 +167,9 @@ theorem mk_singleton_smul_apply_succ {x : α × Bool} {ξ : InfiniteReducedWord 
   rw [mk_singleton_smul, letterMul_apply_succ h]
 
 /-- The generator `a` cancels against its inverse at the start of an infinite reduced word. -/
-theorem of_smul_of_eq {a : α} {ξ : InfiniteReducedWord α} (h : ξ 0 = (a, false)) :
+theorem of_smul_eq_drop {a : α} {ξ : InfiniteReducedWord α} (h : ξ 0 = (a, false)) :
     of a • ξ = ξ.drop 1 := by
-  rw [← mk_eq_of, mk_singleton_smul_of_eq h]
+  rw [← mk_eq_of, mk_singleton_smul_eq_drop h]
 
 /-- If the infinite reduced word `ξ` does not start with the inverse of the generator `a`, then
 `of a • ξ` starts with `a`. -/
@@ -185,9 +185,9 @@ theorem of_smul_apply_succ {a : α} {ξ : InfiniteReducedWord α} (h : ξ 0 ≠ 
 
 /-- The inverse of the generator `a` cancels against `a` at the start of an infinite reduced
 word. -/
-theorem inv_of_smul_of_eq {a : α} {ξ : InfiniteReducedWord α} (h : ξ 0 = (a, true)) :
+theorem inv_of_smul_eq_drop {a : α} {ξ : InfiniteReducedWord α} (h : ξ 0 = (a, true)) :
     (of a)⁻¹ • ξ = ξ.drop 1 := by
-  rw [← mk_eq_inv_of, mk_singleton_smul_of_eq h]
+  rw [← mk_eq_inv_of, mk_singleton_smul_eq_drop h]
 
 /-- If the infinite reduced word `ξ` does not start with the generator `a`, then `(of a)⁻¹ • ξ`
 starts with the inverse of `a`. -/
@@ -240,7 +240,7 @@ theorem initial_smul_drop (ξ : InfiniteReducedWord α) (n : ℕ) : ξ.initial n
 
 /-- The inverse of the element spelled by the first `n` letters deletes these letters. -/
 @[simp]
-theorem initial_inv_smul (ξ : InfiniteReducedWord α) (n : ℕ) :
+theorem inv_initial_smul (ξ : InfiniteReducedWord α) (n : ℕ) :
     (ξ.initial n)⁻¹ • ξ = ξ.drop n := by
   rw [inv_smul_eq_iff, initial_smul_drop]
 
@@ -248,7 +248,7 @@ theorem initial_inv_smul (ξ : InfiniteReducedWord α) (n : ℕ) :
 product of `w` and `η`. -/
 theorem mk_smul_eq_drop {w : List (α × Bool)} {η : InfiniteReducedWord α}
     (h : (List.range w.length).map η = invRev w) : mk w • η = η.drop w.length := by
-  rw [← initial_inv_smul, initial_def, h, ← inv_mk, inv_inv]
+  rw [← inv_initial_smul, initial_def, h, ← inv_mk, inv_inv]
 
 /-- Let `w` be a finite reduced word and `η` an infinite one. If the letter of `η` that meets the
 letter `w[j]` is not its inverse, then the first `j + 1` letters of `w` survive in the product of
@@ -288,7 +288,7 @@ theorem mk_smul_apply_of_ne {w : List (α × Bool)} (hw : IsReduced w) {η : Inf
 /-- If `η` and `ξ` differ in the place `k`, then for `i + k < n` the `i`-th letter of the product of
 `(ξ.initial n)⁻¹` and `η` is the inverse of `ξ (n - 1 - i)`. So for `k < n` the product starts with
 the inverses of the letters `ξ (n - 1), …, ξ k`. -/
-theorem initial_inv_smul_apply_of_ne {ξ η : InfiniteReducedWord α} {k n i : ℕ} (hk : η k ≠ ξ k)
+theorem inv_initial_smul_apply_of_ne {ξ η : InfiniteReducedWord α} {k n i : ℕ} (hk : η k ≠ ξ k)
     (hi : i + k < n) :
     ((ξ.initial n)⁻¹ • η) i = ((ξ (n - 1 - i)).1, !(ξ (n - 1 - i)).2) := by
   have hred : IsReduced (invRev ((List.range n).map ξ)) := (ξ.isReduced_map_range n).invRev

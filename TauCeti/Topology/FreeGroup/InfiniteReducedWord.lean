@@ -107,8 +107,8 @@ instance : ContinuousConstSMul (FreeGroup α) (InfiniteReducedWord α) := by
     refine continuous_iff_continuousAt.2 fun ξ ↦ tendsto_nhds_iff.2 fun n ↦ ?_
     by_cases h : ξ 0 = (x.1, !x.2)
     · filter_upwards [ξ.eventually_apply_eq 0, ξ.eventually_apply_eq (n + 1)] with η h0 hn
-      rw [mk_singleton_smul_of_eq h, mk_singleton_smul_of_eq (h0.trans h), drop_apply, drop_apply,
-        hn]
+      rw [mk_singleton_smul_eq_drop h, mk_singleton_smul_eq_drop (h0.trans h), drop_apply,
+        drop_apply, hn]
     · cases n with
       | zero =>
         filter_upwards [ξ.eventually_apply_eq 0] with η h0
