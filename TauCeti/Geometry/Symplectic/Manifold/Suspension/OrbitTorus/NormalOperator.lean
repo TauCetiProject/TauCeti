@@ -53,7 +53,9 @@ identifies the normal operator of the orbit torus in `(ℝ / ℤ) × Y_φ` with 
 The sections `ν'` of the slice and their vertical parts `v` are inputs here. A normal section of
 the orbit torus lifts to a section of the slice whose vertical part is invariant under the deck
 transformations of the square, `v (s + 1, t) = v (s, t)` and `R v (s, t + d) = v (s, t)` for the
-return map `R = dφ^d_x`; constructing that lift is not done here.
+return map `R = dφ^d_x`. Conversely a path of vertical vectors `u(t)` with `R u(t + d) = u(t)`
+descends to a normal section of the orbit torus, on which the normal operator is computed in
+`TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.NormalFrame`.
 
 ## References
 
