@@ -206,7 +206,7 @@ private theorem ofRowsFun_col_strict (htab : rows.IsTableauRows)
   have hk := lt_length_of_mem hshape hcell
   have hj := lt_length_getElem_of_mem hshape hcell
   have habove := (pairwise_iff_getElem.mp htab.isChain.pairwise) i k (hik.trans hk) hk hik
-  exact habove.getElem_lt j (hj.trans_le habove.length_le) hj
+  exact habove.getElem_rel j (hj.trans_le habove.length_le) hj
 
 /-- The standard tableau whose rows are a semistandard list of rows of shape `μ` containing
 every label exactly once. -/
