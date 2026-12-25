@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.Flag.Density
 public import TauCeti.RepresentationTheory.DiscreteSeries.Flag.Jacobian
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.GroupOf
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
@@ -28,8 +29,8 @@ skew-Hermitian matrices. Integrals of densities can be moved between these group
 Since `U(n) B` is all of `GL n ℂ` (Gram–Schmidt), every integral over `U(ε)` becomes an integral
 over a subset of the compact unitary group `U(n) = U(diag 1)`.
 
-All Cayley measures are built from the same `μ`, so no normalisation is fixed, except in the last
-result, which is for normalized Haar measure.
+All Cayley measures are built from the same `μ`, so no normalisation is fixed. The last two results
+are for the normalized Haar measure of `U(n)`, of which the Cayley measure is a multiple.
 
 ## Main results
 
@@ -44,6 +45,9 @@ result, which is for normalized Haar measure.
   `∫_{U(n)} F(x k) dk = ∫_{U(n)} F(k) dk`.
 * `TauCeti.DiscreteSeries.IsFlagDensity.integral_haarProb_mul_left_eq_self`: the same for the
   normalized Haar measure of `Matrix.unitaryGroup n ℂ`.
+* `TauCeti.DiscreteSeries.IsFlagDensity.integral_eq_smul_integral_haarProb_sub`: up to the total
+  mass of the Cayley measure of `U(n)`, `∫_{U(ε)} F(g) dg` is the integral of `F` over `U(n)` minus
+  its integral over the `u ∈ U(n)` outside `U(ε) B`.
 
 ## Implementation notes
 
@@ -61,6 +65,12 @@ Copyright 2026 Anthropic, PBC), file `src/Lib/DiscreteSeries/FlenstedJensen/Flag
 `New.integral_unitary_mul_left_of_density`. Here the statements are for any sign vectors and any
 additive Haar measure on the Lie algebra, and the proof uses the Cayley-chart change of variables
 and the flag Jacobian of this repository.
+
+The formula with the complement of the open orbit is adapted from
+`New.orbital_eq_char_sub_offOrbitIntegral` in
+`src/Lib/DiscreteSeries/Character/OpenOrbitIntegral.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which treats the density of the discrete series.
 -/
 
 public section
@@ -438,6 +448,31 @@ theorem IsFlagDensity.integral_unitaryGroup_one_mul_left_eq_self {E : Type*}
 
 end CompactDual
 
+/-- **The Cayley measure of `U(n)` and the normalized Haar measure.** The identification of
+`U(diag 1)` with `U(n)` carries a Cayley measure to its total mass times the normalized Haar
+measure. -/
+theorem map_unitaryEquivOfEq_cayleyMeasure_one [MeasurableSpace (Fock.unitaryGroup (1 : n → ℤˣ))]
+    [BorelSpace (Fock.unitaryGroup (1 : n → ℤˣ))]
+    (μ : Measure (skewAdjoint.submodule ℝ (Matrix n n ℂ))) [μ.IsAddHaarMeasure] :
+    (unitaryGroupOf.cayleyMeasure (Fock.signMatrix (1 : n → ℤˣ)) μ).map
+        (unitaryEquivOfEq (Fock.unitaryGroup_one (ι := n))) =
+      unitaryGroupOf.cayleyMeasure (Fock.signMatrix (1 : n → ℤˣ)) μ univ •
+        haarProb (Matrix.unitaryGroup n ℂ) := by
+  let ν := unitaryGroupOf.cayleyMeasure (Fock.signMatrix (1 : n → ℤˣ)) μ
+  have : ν.IsHaarMeasure := unitaryGroupOf.isHaarMeasure_cayleyMeasure _
+    (by simp [Fock.signMatrix_one]) (by simp [Fock.signMatrix_one])
+  let g := unitaryEquivOfEq (Fock.unitaryGroup_one (ι := n))
+  have hg : Continuous g := continuous_unitaryEquivOfEq _
+  have : (ν.map g).IsHaarMeasure :=
+    Measure.isHaarMeasure_map_of_isFiniteMeasure ν g.toMonoidHom hg g.surjective
+  -- Both sides are left-invariant with the same total mass.
+  have : (ν univ • haarProb (Matrix.unitaryGroup n ℂ)).IsHaarMeasure :=
+    .smul _ (NeZero.ne _) (measure_ne_top _ _)
+  have : IsFiniteMeasure (ν univ • haarProb (Matrix.unitaryGroup n ℂ)) :=
+    Measure.smul_finite _ (measure_ne_top _ _)
+  refine Measure.isMulLeftInvariant_eq_of_measure_univ_eq (ν.map g) _ ?_
+  simp [ν, Measure.map_apply hg.measurable .univ]
+
 /-- **Invariance of integrals of densities on flags over `U(n)`**, for the normalized Haar measure
 of `Matrix.unitaryGroup n ℂ`. For a density `F` on the flags of `o`, continuous on `GL n ℂ`, and an
 invertible `x`, `∫_{U(n)} F (x u) du = ∫_{U(n)} F u du`. -/
@@ -450,15 +485,60 @@ theorem IsFlagDensity.integral_haarProb_mul_left_eq_self {E : Type*} [NormedAddC
   let ν := unitaryGroupOf.cayleyMeasure (Fock.signMatrix (1 : n → ℤˣ)) Measure.addHaar
   have : ν.IsHaarMeasure := unitaryGroupOf.isHaarMeasure_cayleyMeasure _
     (by simp [Fock.signMatrix_one]) (by simp [Fock.signMatrix_one])
-  -- `U(diag 1)` is `U(n)`, and the normalized Haar measure is a multiple of the Cayley measure
   let g := unitaryEquivOfEq (Fock.unitaryGroup_one (ι := n))
   have hg : Continuous g := continuous_unitaryEquivOfEq _
   have hge := (hg.isClosedEmbedding g.injective).measurableEmbedding
-  have : (ν.map g).IsHaarMeasure :=
-    Measure.isHaarMeasure_map_of_isFiniteMeasure ν g.toMonoidHom hg g.surjective
-  rw [Measure.isMulLeftInvariant_eq_smul (haarProb _) (ν.map g)]
-  simp only [integral_smul_nnreal_measure, hge.integral_map]
-  congr 1
-  simpa [g] using hF.integral_unitaryGroup_one_mul_left_eq_self _ hFc x
+  have hν : (ν univ).toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨NeZero.ne _, measure_ne_top _ _⟩
+  -- `U(diag 1)` is `U(n)`, and the Cayley measure is a multiple of the normalized Haar measure.
+  have h (f : Matrix.unitaryGroup n ℂ → E) :
+      (ν univ).toReal • ∫ u, f u ∂haarProb (Matrix.unitaryGroup n ℂ) = ∫ k, f (g k) ∂ν := by
+    rw [← integral_smul_measure, ← map_unitaryEquivOfEq_cayleyMeasure_one, hge.integral_map]
+  refine smul_right_injective E hν ?_
+  simp only [h, g, coe_unitaryEquivOfEq]
+  exact hF.integral_unitaryGroup_one_mul_left_eq_self _ hFc x
+
+/-- The matrices of `U(n)` in the open orbit `U(ε) B` form a measurable set. -/
+theorem measurableSet_coe_mem_openFlagOrbit (ε : n → ℤˣ) (o : n → ℤ) :
+    MeasurableSet {u : Matrix.unitaryGroup n ℂ | (u : Matrix n n ℂ) ∈ openFlagOrbit ε o} :=
+  ((isOpen_openFlagOrbit ε o).preimage continuous_subtypeVal).measurableSet
+
+/-- **Integrals of densities on flags and the complement of the open orbit.** Let `F` be a density
+on the flags of `o` with values in a real normed space, continuous on `GL n ℂ`. Its integral over
+`U(ε)` for a Cayley measure is its integral over `U(n)` minus the integral over the `u ∈ U(n)`
+outside the open orbit `U(ε) B`, times the total mass of `U(n)` for the Cayley measure built from
+the same additive Haar measure. The integrals over `U(n)` are for the normalized Haar measure. -/
+theorem IsFlagDensity.integral_eq_smul_integral_haarProb_sub {ε : n → ℤˣ}
+    [MeasurableSpace (Fock.unitaryGroup ε)] [BorelSpace (Fock.unitaryGroup ε)]
+    [MeasurableSpace (Fock.unitaryGroup (1 : n → ℤˣ))]
+    [BorelSpace (Fock.unitaryGroup (1 : n → ℤˣ))]
+    (μ : Measure (skewAdjoint.submodule ℝ (Matrix n n ℂ))) [μ.IsAddHaarMeasure]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {F : Matrix n n ℂ → E}
+    (hF : IsFlagDensity o F) (hFc : Continuous fun y : GL n ℂ ↦ F y) :
+    ∫ g : Fock.unitaryGroup ε, F ((g : GL n ℂ) : Matrix n n ℂ)
+        ∂unitaryGroupOf.cayleyMeasure (Fock.signMatrix ε) μ =
+      (unitaryGroupOf.cayleyMeasure (Fock.signMatrix (1 : n → ℤˣ)) μ).real univ •
+        (∫ u : Matrix.unitaryGroup n ℂ, F u ∂haarProb (Matrix.unitaryGroup n ℂ) -
+          ∫ u in {u : Matrix.unitaryGroup n ℂ | (u : Matrix n n ℂ) ∈ openFlagOrbit ε o}ᶜ,
+            F u ∂haarProb (Matrix.unitaryGroup n ℂ)) := by
+  let g := unitaryEquivOfEq (Fock.unitaryGroup_one (ι := n))
+  have hg : Continuous g := continuous_unitaryEquivOfEq _
+  have hge := (hg.isClosedEmbedding g.injective).measurableEmbedding
+  have hFu : Continuous fun u : Matrix.unitaryGroup n ℂ ↦ F u :=
+    hFc.comp Unitary.continuous_toUnits
+  have hint : Integrable (fun u : Matrix.unitaryGroup n ℂ ↦ F u)
+      (haarProb (Matrix.unitaryGroup n ℂ)) :=
+    hFu.integrable_of_hasCompactSupport (.of_compactSpace _)
+  -- The part of `U(diag 1)` in the orbit corresponds to the part of `U(n)` in the orbit.
+  have hset : g ⁻¹' {u : Matrix.unitaryGroup n ℂ | (u : Matrix n n ℂ) ∈ openFlagOrbit ε o} =
+      {k : Fock.unitaryGroup (1 : n → ℤˣ) |
+        ((k : GL n ℂ) : Matrix n n ℂ) ∈ openFlagOrbit ε o} := by
+    ext k
+    simp [g]
+  have h := hF.integral_mul_left_eq_setIntegral (ε := ε) μ hFc 1
+  simp only [one_mul, inv_one] at h
+  rw [h, ← eq_sub_of_add_eq (integral_add_compl (measurableSet_coe_mem_openFlagOrbit ε o) hint),
+    measureReal_def, ← integral_smul_measure, ← Measure.restrict_smul,
+    ← map_unitaryEquivOfEq_cayleyMeasure_one μ, hge.setIntegral_map, hset]
+  simp only [g, coe_unitaryEquivOfEq]
 
 end TauCeti.DiscreteSeries

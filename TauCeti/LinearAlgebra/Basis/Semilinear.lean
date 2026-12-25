@@ -60,6 +60,8 @@ form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates deter
 * `Module.Basis.det_coordConj_comp_comp_coordConj`: conjugating an endomorphism by it conjugates
   the determinant.
 * `LinearEquiv.finrank_eqₛₗ`: semilinear equivalences along ring isomorphisms preserve `finrank`.
+* `LinearMap.repr_apply_of_forall_apply_eq_smul`: the coordinates of `Φ x` for a semilinear map that
+  sends each vector of a basis to a multiple of the corresponding vector of a second basis.
 * `LinearMap.map_sum_smul_eq_of_eq_single`: a `σ`-semilinear map to `ι → S` sending a family to
   the standard basis applies `σ` to the coefficients of a linear combination of the family.
 * `Module.Basis.semilinearMapEquivFun`: evaluating `σ`-semilinear maps on a basis gives a
@@ -381,6 +383,23 @@ theorem toMatrix_eq_map_toMatrix_iff {b : Module.Basis ι R M} {b' : Module.Basi
   · simpa [toMatrix_apply] using congrArg (c'.repr · l) (h (b k))
 
 end ToMatrix
+
+/-- If a `σ`-semilinear map `Φ` sends each `b i` to `a i • b' i`, the coordinates of `Φ x` in the
+basis `b'` are the `σ(xᵢ) * a i`, for `xᵢ` the coordinates of `x` in the basis `b`. -/
+theorem repr_apply_of_forall_apply_eq_smul {ι R S M M' : Type*} [Semiring R] [Semiring S]
+    {σ : R →+* S} [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M']
+    {Φ : M →ₛₗ[σ] M'} {b : Module.Basis ι R M} {b' : Module.Basis ι S M'} {a : ι → S}
+    (h : ∀ i, Φ (b i) = a i • b' i) (x : M) (i : ι) :
+    b'.repr (Φ x) i = σ (b.repr x i) * a i := by
+  classical
+  induction b.mem_span x using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨j, rfl⟩ := hx
+    rw [h, map_smul, smul_apply, b'.repr_self_apply, b.repr_self_apply, smul_eq_mul]
+    split_ifs with hji <;> simp [hji]
+  | zero => simp
+  | add x y _ _ hx hy => simp [hx, hy, add_mul]
+  | smul c x _ hx => simp [hx, mul_assoc]
 
 variable {ι R S M : Type*} [Semiring R] [Semiring S] {σ : R →+* S} [AddCommMonoid M] [Module R M]
   [Fintype ι] [DecidableEq ι]

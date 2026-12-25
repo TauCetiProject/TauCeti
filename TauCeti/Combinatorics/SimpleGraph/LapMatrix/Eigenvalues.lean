@@ -27,8 +27,10 @@ index `0` carries the largest eigenvalue `ν₁` and index `n - 1` the smallest 
 Mathlib's `Matrix.IsHermitian.eigenvalues₀` of the Laplacian. Their sum is twice the number of
 edges (`SimpleGraph.sum_lapEigenvalues`), by `SimpleGraph.trace_lapMatrix_eq_twice_card_edges` and
 `Matrix.IsHermitian.sum_eigenvalues₀_eq_re_trace` and
-`SimpleGraph.sum_degrees_eq_twice_card_edges`. Eigenvalue counts below a threshold agree
-with the spectrum-multiset count
+`SimpleGraph.sum_degrees_eq_twice_card_edges`; so every prefix sum is at most twice the number of
+edges (`SimpleGraph.prefixSum_lapEigenvalues_le_two_mul_card_edgeFinset`), with equality from
+length `n - 1` on (`SimpleGraph.prefixSum_lapEigenvalues_of_card_le_add_one`). Eigenvalue counts
+below a threshold agree with the spectrum-multiset count
 (`SimpleGraph.card_filter_lapEigenvalues_lt_eq_card_filter_lapSpectrum`),
 and the at-or-above and below counts partition the vertex count
 (`SimpleGraph.card_filter_lapEigenvalues_ge_add_lt`).
@@ -236,6 +238,25 @@ theorem lapEigenvalues_eq_zero_of_add_one_eq {i : Fin (Fintype.card V)}
   have : Nonempty V := Fintype.card_pos_iff.mp (Fin.pos i)
   have := Fintype.card_pos (α := G.ConnectedComponent)
   exact (G.lapEigenvalues_eq_zero_iff i).mpr (by omega)
+
+/-- The sum of any number of the largest Laplacian eigenvalues is at most the sum of all of them,
+twice the number of edges. -/
+theorem prefixSum_lapEigenvalues_le_two_mul_card_edgeFinset (k : ℕ) :
+    TauCeti.prefixSum k G.lapEigenvalues ≤ 2 * #G.edgeFinset := by
+  rw [← sum_lapEigenvalues, TauCeti.prefixSum_def]
+  exact sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun i _ _ ↦ G.lapEigenvalues_nonneg i
+
+/-- The sum of the `t` largest Laplacian eigenvalues is twice the number of edges once
+`n ≤ t + 1`, since the smallest eigenvalue is `0`. -/
+theorem prefixSum_lapEigenvalues_of_card_le_add_one {t : ℕ} (ht : Fintype.card V ≤ t + 1) :
+    TauCeti.prefixSum t G.lapEigenvalues = 2 * #G.edgeFinset := by
+  rw [← sum_lapEigenvalues]
+  by_cases hn : t < Fintype.card V
+  · have h := TauCeti.prefixSum_succ hn G.lapEigenvalues
+    rwa [TauCeti.prefixSum_of_le ht,
+      G.lapEigenvalues_eq_zero_of_add_one_eq (i := ⟨t, hn⟩) (by simp; omega), add_zero,
+      eq_comm] at h
+  · exact TauCeti.prefixSum_of_le (by omega) _
 
 /-- The sorted Laplacian eigenvalues are determined by the Laplacian spectrum: if the spectrum is
 the multiset of values `f 0, …, f (n - 1)` of a nonincreasing `f : ℕ → ℝ`, then the eigenvalue at

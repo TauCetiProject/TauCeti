@@ -114,7 +114,8 @@ theorem not_countable_image_mk_linearOrderClass :
   have : Countable (Ico ω ω₁ : Set Ordinal.{0}) := by
     have := h.to_subtype
     exact hf.countable
-  exact not_countable_Ico_omega_one Ordinal.omega0_lt_omega_one (countable_coe_iff.1 this)
+  exact Ordinal.omega0_lt_omega_one.not_ge
+    (countable_Ico_omega_one_iff.1 (countable_coe_iff.1 this))
 
 /-! ### The star -/
 

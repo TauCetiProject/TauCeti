@@ -26,6 +26,8 @@ on which the combinatorial theory of minimal numerical types rests.
 
 * `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_self_eq_neg_specialFiberWeight`:
   the diagonal entry of the intersection matrix of a regular model at an exceptional component.
+* `AlgebraicGeometry.Scheme.Hom.not_isExceptionalCurveOfFirstKind_of_subsingleton`: a special
+  fibre with a single component, which has self-intersection zero, has no exceptional component.
 
 ## References
 
@@ -71,5 +73,28 @@ theorem specialFiberIntersectionMatrix_self_eq_neg_specialFiberWeight
     ((Set.Finite.mem_toFinset _).mp j.property))
   rw [specialFiberIntersectionMatrix_apply, specialFiberWeight_def]
   exact hj.intersectionNumber_self (ResidueField R)
+
+/-- **A special fibre with a single component has no exceptional component.** Let `X` be a regular
+model, proper and flat over a local ring `R` of dimension at most one with principal maximal
+ideal, all of whose points have codimension at most two. If the special fibre has at most one
+component `C`, then `C` is not an exceptional curve of the first kind: `(C · C) = 0`, while an
+exceptional curve has `(C · C) = -w < 0`, `w` being its weight. -/
+theorem not_isExceptionalCurveOfFirstKind_of_subsingleton [IsProper toBase] [Flat toBase]
+    (hX : ∀ x : X, coheight x ≤ 2) (hη : toBase (genericPoint X) ≠ closedPoint R) {π : R}
+    (hπ : maximalIdeal R = Ideal.span {π})
+    [Subsingleton (toBase.finite_setOf_base_eq_closedPoint
+      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset]
+    (j : (toBase.finite_setOf_base_eq_closedPoint
+        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset) :
+    ¬ (vanishingIdeal ⟨closure {((j : CodimensionOnePoint X) : X)},
+      isClosed_closure⟩).IsExceptionalCurveOfFirstKind := by
+  intro hj
+  have hjc := (Set.Finite.mem_toFinset _).mp j.property
+  have h := toBase.specialFiberIntersectionMatrix_self_eq_neg_specialFiberWeight hη j hj
+  rw [toBase.specialFiberIntersectionMatrix_eq_zero_of_subsingleton hX hη hπ] at h
+  have hw := toBase.specialFiberWeight_pos hjc
+    (toBase.finiteDimensional_cohomology_zero_subscheme_closure_singleton hjc)
+  simp only [Matrix.zero_apply] at h
+  omega
 
 end AlgebraicGeometry.Scheme.Hom

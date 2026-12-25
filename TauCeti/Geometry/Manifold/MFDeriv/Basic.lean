@@ -24,8 +24,13 @@ manifold-derivative API and the derivatives of extended charts.
 * `TauCeti.mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq`: if `f ∘ φ = R ∘ f` near a
   fixed point `x` of `φ`, with `R` continuous linear, then `df_x ∘ dφ_x = R ∘ df_x`.
 * `HasMFDerivAt.iterate`: the chain rule for iterates at a fixed point, `d(f^[n])_x = (df_x) ^ n`.
+* `HasMFDerivAt.iterate_of_mapsTo`: the chain rule for iterates on an invariant set over which
+  the differential is a fixed endomorphism `f'` of the model space, `d(f^[n])_x = f' ^ n`.
 * `TauCeti.mdifferentiableAt_iterate`: if `f` is differentiable at the first `n` points of the
   orbit of `x`, then `f^[n]` is differentiable at `x`.
+* `MDifferentiable.iterate`: every iterate of a differentiable self-map is differentiable.
+* `MDifferentiable.mfderiv_iterate_succ_apply`: the chain rule for iterates of a differentiable
+  self-map, `d(f^[n + 1])_x v = d(f^[n])_(f x) (df_x v)`.
 * `TauCeti.surjective_mfderiv_id`: the identity map has surjective differential.
 * `MDifferentiableOn.eventually_mdifferentiableAt`: a map differentiable on a neighbourhood of
   `x` is differentiable at every point near `x`.
@@ -94,19 +99,26 @@ theorem mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq {φ : M → M} {f
   rwa [mfderiv_comp_of_apply_eq_self hf hφ hx, ContinuousLinearMap.comp_apply,
     mfderiv_comp_apply x R.mdifferentiableAt hf, R.mfderiv_eq] at h
 
+/-- **The chain rule for iterates on an invariant set.** If `f` maps `s` into itself and has the
+same differential `f'`, an endomorphism of the model space `E`, at every point of `s`, then `f^[n]`
+has differential `f' ^ n` at every point of `s`. -/
+theorem _root_.HasMFDerivAt.iterate_of_mapsTo {f : M → M} {s : Set M} {f' : E →L[𝕜] E}
+    (hs : Set.MapsTo f s s) (hf : ∀ y ∈ s, HasMFDerivAt I I f y f') (hx : x ∈ s) (n : ℕ) :
+    HasMFDerivAt I I f^[n] x (f' ^ n) := by
+  induction n generalizing x with
+  | zero => exact hasMFDerivAt_id x
+  | succ n ihn =>
+    rw [Function.iterate_succ, pow_succ]
+    exact (ihn (hs hx)).comp x (hf x hx)
+
 /-- **The chain rule for iterates at a fixed point.** If `f x = x` and `f` has differential `f'`
 at `x`, an endomorphism of `T_x M`, then `f^[n]` has differential `f' ^ n` at `x`. This is the
 manifold version of `HasFDerivAt.iterate`. -/
 theorem _root_.HasMFDerivAt.iterate {f : M → M} {f' : TangentSpace I x →L[𝕜] TangentSpace I x}
     (hf : HasMFDerivAt I I f x f') (hx : f x = x) (n : ℕ) :
-    HasMFDerivAt I I f^[n] x (f' ^ n) := by
-  induction n with
-  | zero => exact hasMFDerivAt_id x
-  | succ n ihn =>
-    rw [Function.iterate_succ, pow_succ]
-    -- Move the derivative of `f^[n]` to the point `f x`, where the chain rule evaluates it.
-    have ihn' : HasMFDerivAt I I f^[n] (f x) (f' ^ n) := by rw [hx]; exact ihn
-    exact ihn'.comp x hf
+    HasMFDerivAt I I f^[n] x (f' ^ n) :=
+  HasMFDerivAt.iterate_of_mapsTo (s := {x}) (Set.mapsTo_singleton.2 hx) (by rintro y rfl; exact hf)
+    rfl n
 
 /-- **Iterates of a map differentiable along an orbit.** If `f` is differentiable at the points
 `f^[m] x`, `m < n`, of the orbit of `x`, then `f^[n]` is differentiable at `x`. -/
@@ -117,6 +129,18 @@ theorem mdifferentiableAt_iterate {f : M → M} {n : ℕ}
   | succ n ih =>
     rw [Function.iterate_succ']
     exact (hf n n.lt_succ_self).comp x (ih fun m hm ↦ hf m (hm.trans n.lt_succ_self))
+
+/-- Every iterate of a differentiable self-map of a manifold is differentiable. -/
+protected theorem _root_.MDifferentiable.iterate {f : M → M} (hf : MDifferentiable I I f) (n : ℕ) :
+    MDifferentiable I I f^[n] := fun _ ↦ mdifferentiableAt_iterate fun _ _ ↦ hf _
+
+/-- **The chain rule for iterates.** For a differentiable map `f`, the differential of
+`f^[n + 1] = f^[n] ∘ f` at `x` is the differential of `f^[n]` at `f x` after that of `f` at `x`. -/
+theorem _root_.MDifferentiable.mfderiv_iterate_succ_apply {f : M → M} (hf : MDifferentiable I I f)
+    (n : ℕ) (x : M) (v : TangentSpace I x) :
+    mfderiv I I f^[n + 1] x v = mfderiv I I f^[n] (f x) (mfderiv I I f x v) := by
+  rw [Function.iterate_succ]
+  exact mfderiv_comp_apply x (hf.iterate n (f x)) (hf x) v
 
 /-- The identity map of a manifold has surjective differential at every point. -/
 theorem surjective_mfderiv_id : Function.Surjective (mfderiv I I (@id M) x) := by

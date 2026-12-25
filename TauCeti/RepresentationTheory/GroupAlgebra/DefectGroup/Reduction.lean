@@ -49,6 +49,9 @@ defect group `D` (`TauCeti.blockReductionEquiv`).
   `b ∈ Tr_D^G(R[G]^D)`.
 * `TauCeti.bijOn_centerMapRingHom_isBlockIdempotent_isDefectGroup`: reduction is a bijection
   between the blocks with defect group `D`, for `R` Henselian along `ker π`.
+* `TauCeti.IsBlockIdempotent.isDefectGroup_centerMapRingHom_bot_iff`: for `R` Henselian along
+  `ker π`, the reduction of a block `b` has defect group `1` exactly when `b = Tr_1^G(a)` for some
+  `a ∈ R[G]`.
 
 ## References
 
@@ -168,6 +171,28 @@ theorem centerMapRingHom_blockReductionEquiv_symm_apply (hπ : Function.Surjecti
         IsDefectGroup S p (c : MonoidAlgebra S G) D}) :
     centerMapRingHom G π ((blockReductionEquiv I p D hπ hker).symm c).val = c := by
   rw [← coe_blockReductionEquiv_apply I p D hπ hker, Equiv.apply_symm_apply]
+
+variable {p} in
+/-- **Blocks whose reduction has defect group `1`.** If `R` is Henselian along the kernel `I` of a
+surjection `π : R → S` onto an Artinian ring of characteristic `p`, the reduction of a block
+idempotent `b` of `R[G]` has defect group `1` exactly when `b = Tr_1^G(a) = ∑_g g a g⁻¹` for some
+`a ∈ R[G]`. -/
+theorem IsBlockIdempotent.isDefectGroup_centerMapRingHom_bot_iff [Fintype G] [IsArtinianRing S]
+    [Fact p.Prime] [CharP S p] (hπ : Function.Surjective π) (hker : RingHom.ker π = I)
+    {b : Subalgebra.center R (MonoidAlgebra R G)} (hb : IsBlockIdempotent b) :
+    IsDefectGroup S p (centerMapRingHom G π b : MonoidAlgebra S G) ⊥ ↔
+      ∃ a : MonoidAlgebra R G, ∑ g : G, conjRepresentation R G g a = b := by
+  have hblock := (isBlockIdempotent_centerMapRingHom_iff I hπ hker hb.isIdempotentElem).2 hb
+  let z : conjInvariants R (⊤ : Subgroup G) := ⟨b, center_le_conjInvariants ⊤ b.property⟩
+  have hzb : conjInvariantsMap π ⊤ z =
+      ⟨centerMapRingHom G π b, center_le_conjInvariants ⊤ (Subtype.property _)⟩ :=
+    Subtype.ext (by rw [coe_conjInvariantsMap, coe_centerMapRingHom])
+  have h := isDefectGroup_conjInvariantsMap_iff_minimal hπ (hker.le.trans HenselianRing.jac)
+    hb.isPrimitiveIdempotent_conjInvariants.isIdempotentElem
+    (hzb ▸ hblock.isPrimitiveIdempotent_conjInvariants) (D := ⊥)
+  rw [hzb] at h
+  exact h.trans <|
+    Iff.trans ⟨fun h => h.prop, fun h => ⟨h, fun _ _ _ => bot_le⟩⟩ mem_relTraceIdeal_bot_top_iff
 
 end BlockReduction
 

@@ -15,17 +15,18 @@ import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
 
 Let `P` be a compact form pair over `𝕜 = ℝ` or `ℂ`: a compact injective inclusion `j : V → H` of
 dense range and a bounded Hermitian form `a` on `V` whose energy `q(u) = re a(u, u)` satisfies
-`c ‖u‖² ≤ q(u) + ω ‖j u‖²` with `c > 0`. When `V` and `H` are complete and `H` is infinite
-dimensional, this file constructs an eigenbasis of the pair by **successive minimization**: `u₀`
-minimizes `q` on the sphere `‖j u‖ = 1`, and `uₙ` minimizes `q` on the part of that sphere where
-`j u` is orthogonal to `j u₀, …, j uₙ₋₁`. The constraint of the `n`-th step is
+`c ‖u‖² ≤ q(u) + ω ‖j u‖²` with `c > 0`. When `V` and `H` are complete, this file constructs an
+eigenbasis of the pair by **successive minimization**: `u₀` minimizes `q` on the sphere
+`‖j u‖ = 1`, and `uₙ` minimizes `q` on the part of that sphere where `j u` is orthogonal to
+`j u₀, …, j uₙ₋₁`. The family is indexed by `ℕ` when `H` is infinite dimensional and by
+`Fin (dim H)` when `H` is finite dimensional. The constraint of the `n`-th step is
 `TauCeti.CompactFormPair.successiveConstraint`, and `TauCeti.CompactFormPair.IsSuccessiveMinima`
 says that every `uₙ` is such a minimizer.
 
-* Each step is possible (`TauCeti.CompactFormPair.exists_isSuccessiveMinima`): when `H` is
-  infinite dimensional, the orthogonal complement of finitely many vectors meets the range of `j`
-  outside `0`
-  (`TauCeti.CompactFormPair.unitConstraint_orthogonal_nonempty_of_finiteDimensional`), so the
+* Each step is possible (`TauCeti.CompactFormPair.exists_isSuccessiveMinima` and
+  `TauCeti.CompactFormPair.exists_isSuccessiveMinima_fin`): as long as `j u₀, …, j uₙ₋₁` do not
+  span `H`, the orthogonal complement of their span meets the range of `j` outside `0`
+  (`TauCeti.CompactFormPair.unitConstraint_orthogonal_nonempty_of_ne_top`), so the
   constrained minimum of `TauCeti.CompactFormPair.exists_isMinOn_energy_unitConstraint` exists.
 * The images `j uₙ` are orthonormal and the eigenvalues `λₙ = q(uₙ)` are nondecreasing, since the
   spheres shrink.
@@ -44,9 +45,13 @@ says that every `uₙ` is such a minimizer.
   since `a(uₙ, ·) + ω ⟪j uₙ, j ·⟫ = (λₙ + ω) ⟪j uₙ, j ·⟫` with `λₙ + ω > 0`; so `w = 0`, and `x`
   is orthogonal to the dense range of `j`.
 
-Together these give the ordered eigenbasis
-(`TauCeti.CompactFormPair.exists_ordered_eigenbasis`), which discharges the eigenbasis hypothesis
-of Courant–Fischer: the successive minima are the min–max values
+In finite dimension the `dim H` orthonormal vectors `j uᵢ` form a basis
+(`TauCeti.CompactFormPair.IsSuccessiveMinima.orthonormalBasis`).
+
+Together these give the ordered eigenbasis: `TauCeti.CompactFormPair.exists_ordered_eigenbasis`
+when `H` is infinite dimensional and `TauCeti.CompactFormPair.exists_ordered_eigenbasis_fin` when it
+is finite dimensional. The first, indexed by `ℕ`, discharges the eigenbasis hypothesis of
+Courant–Fischer: the successive minima are the min–max values
 (`TauCeti.CompactFormPair.IsSuccessiveMinima.energy_eq_rayleighMinMax`).
 
 ## References
@@ -71,14 +76,15 @@ variable {𝕜 V H : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSp
 
 /-! ### Spheres orthogonal to finitely many vectors -/
 
-/-- If `H` is infinite dimensional, the constrained sphere of the orthogonal complement of a
-finite-dimensional submodule `K` of `H` is nonempty: some `u : V` has `j u ⊥ K` and `‖j u‖ = 1`. -/
-theorem unitConstraint_orthogonal_nonempty_of_finiteDimensional (hH : ¬ FiniteDimensional 𝕜 H)
-    (K : Submodule 𝕜 H) [FiniteDimensional 𝕜 K] : (P.unitConstraint Kᗮ).Nonempty := by
+/-- The constrained sphere of the orthogonal complement of a proper finite-dimensional submodule `K`
+of `H` is nonempty: some `u : V` has `j u ⊥ K` and `‖j u‖ = 1`. So a further constrained minimum can
+be taken as long as fewer than `dim H` vectors have been chosen. -/
+theorem unitConstraint_orthogonal_nonempty_of_ne_top {K : Submodule 𝕜 H} [FiniteDimensional 𝕜 K]
+    (hK : K ≠ ⊤) : (P.unitConstraint Kᗮ).Nonempty := by
   refine unitConstraint_nonempty_iff.2 ?_
   by_contra! h
-  -- Otherwise `u ↦ P_K (j u)` is injective, so `V` and the dense range of `j` are finite
-  -- dimensional, hence the range of `j` is closed and equal to `H`.
+  -- Otherwise `u ↦ P_K (j u)` is injective, so `V` is finite dimensional, the dense range of `j` is
+  -- closed and equal to `H`, and `dim H ≤ dim V ≤ dim K`.
   let f : V →ₗ[𝕜] K := K.orthogonalProjectionOnto.toLinearMap ∘ₗ (P.inclusion : V →ₗ[𝕜] H)
   have hf : Function.Injective f := by
     refine (injective_iff_map_eq_zero f).2 fun u hu ↦ P.injective ?_
@@ -90,18 +96,26 @@ theorem unitConstraint_orthogonal_nonempty_of_finiteDimensional (hH : ¬ FiniteD
       (LinearMap.range (P.inclusion : V →ₗ[𝕜] H)).isClosed_of_finiteDimensional
   have hsurj : Function.Surjective P.inclusion := by
     rw [← range_eq_univ, ← hclosed.closure_eq, P.denseRange.closure_range]
-  exact hH (Module.Finite.of_surjective (P.inclusion : V →ₗ[𝕜] H) hsurj)
+  have : FiniteDimensional 𝕜 H := Module.Finite.of_surjective (P.inclusion : V →ₗ[𝕜] H) hsurj
+  exact hK (eq_top_of_finrank_eq (K.finrank_le.antisymm
+    ((LinearMap.finrank_le_finrank_of_surjective (f := (P.inclusion : V →ₗ[𝕜] H)) hsurj).trans
+      (LinearMap.finrank_le_finrank_of_injective hf))))
 
 /-! ### Successive constraints -/
 
-/-- The constraint of the `n`-th successive minimum along `u : ℕ → V`: the orthogonal complement
-in `H` of `j u₀, …, j uₙ₋₁`. -/
-def successiveConstraint (u : ℕ → V) (n : ℕ) : Submodule 𝕜 H :=
+section Preorder
+
+variable {ι : Type*} [Preorder ι]
+
+/-- The constraint of the `n`-th successive minimum along a family `u : ι → V` indexed by a
+preorder: the orthogonal complement in `H` of the vectors `j uₖ` with `k < n`. For `ι = ℕ` these are
+`j u₀, …, j uₙ₋₁`. -/
+def successiveConstraint (u : ι → V) (n : ι) : Submodule 𝕜 H :=
   (span 𝕜 (P.inclusion '' (u '' Iio n)))ᗮ
 
-variable {P} {u : ℕ → V} {n : ℕ}
+variable {P} {u : ι → V} {n : ι}
 
-theorem successiveConstraint_def (u : ℕ → V) (n : ℕ) :
+theorem successiveConstraint_def (u : ι → V) (n : ι) :
     P.successiveConstraint u n = (span 𝕜 (P.inclusion '' (u '' Iio n)))ᗮ :=
   (rfl)
 
@@ -112,9 +126,15 @@ theorem mem_successiveConstraint {x : H} :
   exact (mem_orthogonalBilin_span (B := innerₛₗ 𝕜)).trans forall_mem_image
 
 variable (P u) in
+/-- At a minimal index `n` the successive constraint is all of `H`: no orthogonality is
+imposed. -/
+theorem successiveConstraint_of_isMin (hn : IsMin n) : P.successiveConstraint u n = ⊤ := by
+  simp [successiveConstraint_def, hn.Iio_eq]
+
+variable (P u) in
 @[simp]
-theorem successiveConstraint_zero : P.successiveConstraint u 0 = ⊤ := by
-  simp [successiveConstraint_def]
+theorem successiveConstraint_bot [OrderBot ι] : P.successiveConstraint u ⊥ = ⊤ :=
+  P.successiveConstraint_of_isMin u isMin_bot
 
 variable (P u) in
 /-- The successive constraints shrink. -/
@@ -128,9 +148,10 @@ theorem isClosed_successiveConstraint : IsClosed (P.successiveConstraint u n : S
 /-! ### Successive minima -/
 
 variable (P) in
-/-- `u : ℕ → V` is a sequence of **successive Rayleigh minimizers** of a compact form pair: every
-`uₙ` minimizes the energy on the constrained sphere `{u | ‖j u‖ = 1, j u ⊥ j u₀, …, j uₙ₋₁}`. -/
-def IsSuccessiveMinima (u : ℕ → V) : Prop :=
+/-- `u : ι → V` is a family of **successive Rayleigh minimizers** of a compact form pair: every
+`uₙ` minimizes the energy on the constrained sphere `{v | ‖j v‖ = 1, j v ⊥ j uₖ for k < n}`. The
+index is `ℕ` when `H` is infinite dimensional and `Fin (dim H)` when it is finite dimensional. -/
+def IsSuccessiveMinima (u : ι → V) : Prop :=
   ∀ n, u n ∈ P.unitConstraint (P.successiveConstraint u n) ∧
     IsMinOn P.energy (P.unitConstraint (P.successiveConstraint u n)) (u n)
 
@@ -139,44 +160,103 @@ theorem isSuccessiveMinima_iff :
       IsMinOn P.energy (P.unitConstraint (P.successiveConstraint u n)) (u n) :=
   Iff.rfl
 
+end Preorder
+
+variable {P} in
+@[simp]
+theorem successiveConstraint_zero (u : ℕ → V) : P.successiveConstraint u 0 = ⊤ :=
+  P.successiveConstraint_bot u
+
+variable {P} in
+@[simp]
+theorem successiveConstraint_fin_zero {m : ℕ} (u : Fin (m + 1) → V) :
+    P.successiveConstraint u 0 = ⊤ :=
+  P.successiveConstraint_bot u
+
+variable {P}
+
+variable (P) in
+/-- The construction by successive minimization, as long as it can go on: when `V` is complete,
+there is a sequence `u : ℕ → V` such that `uₙ` minimizes the energy on the sphere of the
+orthogonal complement of `j u₀, …, j uₙ₋₁` whenever these vectors do not span `H`. -/
+private theorem exists_seq_isMinOn [CompleteSpace V] :
+    ∃ u : ℕ → V, ∀ n, span 𝕜 (P.inclusion '' (u '' Iio n)) ≠ ⊤ →
+      u n ∈ P.unitConstraint (P.successiveConstraint u n) ∧
+        IsMinOn P.energy (P.unitConstraint (P.successiveConstraint u n)) (u n) := by
+  simp only [successiveConstraint_def]
+  refine seq_of_forall_finite_exists (P := fun (c : V) (t : Set V) ↦
+    span 𝕜 (P.inclusion '' t) ≠ ⊤ → c ∈ P.unitConstraint (span 𝕜 (P.inclusion '' t))ᗮ ∧
+      IsMinOn P.energy (P.unitConstraint (span 𝕜 (P.inclusion '' t))ᗮ) c) fun t ht ↦ ?_
+  by_cases hne : span 𝕜 (P.inclusion '' t) = ⊤
+  · exact ⟨0, fun h ↦ absurd hne h⟩
+  · have : FiniteDimensional 𝕜 (span 𝕜 (P.inclusion '' t)) :=
+      FiniteDimensional.span_of_finite 𝕜 (ht.image _)
+    obtain ⟨c, hc⟩ := P.exists_isMinOn_energy_unitConstraint _ (isClosed_orthogonal _)
+      (P.unitConstraint_orthogonal_nonempty_of_ne_top hne)
+    exact ⟨c, fun _ ↦ hc⟩
+
 variable (P) in
 /-- **Successive minima exist** when `V` is complete and `H` is infinite dimensional. -/
 theorem exists_isSuccessiveMinima [CompleteSpace V] (hH : ¬ FiniteDimensional 𝕜 H) :
     ∃ u : ℕ → V, P.IsSuccessiveMinima u := by
-  obtain ⟨u, hu⟩ := seq_of_forall_finite_exists (P := fun (c : V) (t : Set V) ↦
-      c ∈ P.unitConstraint (span 𝕜 (P.inclusion '' t))ᗮ ∧
-        IsMinOn P.energy (P.unitConstraint (span 𝕜 (P.inclusion '' t))ᗮ) c) fun t ht ↦
-    have : FiniteDimensional 𝕜 (span 𝕜 (P.inclusion '' t)) :=
-      FiniteDimensional.span_of_finite 𝕜 (ht.image _)
-    P.exists_isMinOn_energy_unitConstraint _ (isClosed_orthogonal _)
-      (P.unitConstraint_orthogonal_nonempty_of_finiteDimensional hH _)
-  exact ⟨u, isSuccessiveMinima_iff.2 fun n ↦ by simpa only [successiveConstraint_def] using hu n⟩
+  obtain ⟨u, hu⟩ := P.exists_seq_isMinOn
+  refine ⟨u, isSuccessiveMinima_iff.2 fun n ↦ hu n fun htop ↦ hH ?_⟩
+  have := FiniteDimensional.span_of_finite 𝕜 (((finite_Iio n).image u).image P.inclusion)
+  rw [htop] at this
+  exact Module.Finite.equiv (topEquiv (R := 𝕜) (M := H))
+
+variable (P) in
+/-- **Successive minima exist in finite dimension**: when `H` is finite dimensional, the
+construction runs for `dim H` steps. -/
+theorem exists_isSuccessiveMinima_fin [FiniteDimensional 𝕜 H] :
+    ∃ u : Fin (Module.finrank 𝕜 H) → V, P.IsSuccessiveMinima u := by
+  have : FiniteDimensional 𝕜 V :=
+    Module.Finite.of_injective (P.inclusion : V →ₗ[𝕜] H) P.injective
+  have : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
+  obtain ⟨u, hu⟩ := P.exists_seq_isMinOn
+  have himage (i : Fin (Module.finrank 𝕜 H)) :
+      (fun k : Fin (Module.finrank 𝕜 H) ↦ u k) '' Iio i = u '' Iio (i : ℕ) := by
+    rw [← Fin.image_val_Iio, image_image]
+  refine ⟨fun i ↦ u i, isSuccessiveMinima_iff.2 fun i ↦ ?_⟩
+  -- The span of the first `i < dim H` vectors has dimension at most `i`, so it is not `H`.
+  have hne : span 𝕜 (P.inclusion '' (u '' Iio (i : ℕ))) ≠ ⊤ := fun htop ↦ by
+    have hfin := ((finite_Iio (i : ℕ)).image u).image P.inclusion
+    have hcard : (P.inclusion '' (u '' Iio (i : ℕ))).ncard ≤ i := by
+      refine (ncard_image_le ((finite_Iio _).image u)).trans
+        ((ncard_image_le (finite_Iio _)).trans ?_)
+      simp [ncard_eq_toFinset_card']
+    have hle := finrank_span_le_ncard (R := 𝕜) _ hfin
+    rw [htop, finrank_top] at hle
+    exact absurd i.isLt (not_lt.2 (hle.trans hcard))
+  simpa only [successiveConstraint_def, himage] using hu i hne
 
 namespace IsSuccessiveMinima
 
-variable (hu : P.IsSuccessiveMinima u)
+section Index
+
+variable {ι : Type*} [LinearOrder ι] {u : ι → V} (hu : P.IsSuccessiveMinima u)
 include hu
 
-theorem mem_unitConstraint (n : ℕ) : u n ∈ P.unitConstraint (P.successiveConstraint u n) :=
+theorem mem_unitConstraint (n : ι) : u n ∈ P.unitConstraint (P.successiveConstraint u n) :=
   (hu n).1
 
-theorem isMinOn (n : ℕ) :
+theorem isMinOn (n : ι) :
     IsMinOn P.energy (P.unitConstraint (P.successiveConstraint u n)) (u n) :=
   (hu n).2
 
-theorem norm_inclusion (n : ℕ) : ‖P.inclusion (u n)‖ = 1 :=
+theorem norm_inclusion (n : ι) : ‖P.inclusion (u n)‖ = 1 :=
   (CompactFormPair.mem_unitConstraint.1 (hu.mem_unitConstraint n)).2
 
-theorem inclusion_mem_successiveConstraint (n : ℕ) :
+theorem inclusion_mem_successiveConstraint (n : ι) :
     P.inclusion (u n) ∈ P.successiveConstraint u n :=
   (CompactFormPair.mem_unitConstraint.1 (hu.mem_unitConstraint n)).1
 
-theorem ne_zero (n : ℕ) : u n ≠ 0 :=
+theorem ne_zero (n : ι) : u n ≠ 0 :=
   fun h ↦ by simpa [h] using hu.norm_inclusion n
 
 /-- The images `j uₙ` of successive minimizers are orthonormal. -/
 theorem orthonormal : Orthonormal 𝕜 fun n ↦ P.inclusion (u n) := by
-  have h {k n : ℕ} (hkn : k < n) : ⟪P.inclusion (u k), P.inclusion (u n)⟫_𝕜 = 0 :=
+  have h {k n : ι} (hkn : k < n) : ⟪P.inclusion (u k), P.inclusion (u n)⟫_𝕜 = 0 :=
     mem_successiveConstraint.1 (hu.inclusion_mem_successiveConstraint n) k hkn
   refine ⟨hu.norm_inclusion, fun k n hkn ↦ ?_⟩
   rcases lt_or_gt_of_ne hkn with hlt | hlt
@@ -186,30 +266,30 @@ theorem orthonormal : Orthonormal 𝕜 fun n ↦ P.inclusion (u n) := by
 
 /-- The successive minima `λₙ = q(uₙ)` are nondecreasing. -/
 theorem monotone_energy : Monotone fun n ↦ P.energy (u n) :=
-  monotone_nat_of_le_succ fun n ↦ hu.isMinOn n
-    (unitConstraint_mono (P.antitone_successiveConstraint u n.le_succ)
-      (hu.mem_unitConstraint (n + 1)))
+  fun m n hmn ↦ hu.isMinOn m
+    (unitConstraint_mono (P.antitone_successiveConstraint u hmn) (hu.mem_unitConstraint n))
 
 /-- **The full eigen-equation.** Every successive minimizer `uₙ` is a variational eigenvector with
 eigenvalue `λₙ = q(uₙ)`: `a(uₙ, v) = λₙ ⟪j uₙ, j v⟫` for every `v : V`, not only for the `v` with
-`j v` orthogonal to `j u₀, …, j uₙ₋₁`. -/
-theorem mem_formEigenspace (n : ℕ) : u n ∈ P.formEigenspace (P.energy (u n)) := by
-  induction n using Nat.strong_induction_on with | _ n ih
+`j v` orthogonal to the earlier `j uₖ`. -/
+theorem mem_formEigenspace [LocallyFiniteOrderBot ι] (n : ι) :
+    u n ∈ P.formEigenspace (P.energy (u n)) := by
+  induction n using WellFoundedLT.induction with | _ n ih
   have hon := hu.orthonormal
-  have hon' : Orthonormal 𝕜 fun k : Fin n ↦ P.inclusion (u k) :=
-    hon.comp _ Fin.val_injective
+  have hon' : Orthonormal 𝕜 fun k : Iio n ↦ P.inclusion (u k) :=
+    hon.comp _ Subtype.val_injective
   -- The earlier eigenvectors are invisible to `a(uₙ, ·)` and to `⟪j uₙ, j ·⟫`.
-  have hinner (k : Fin n) : ⟪P.inclusion (u n), P.inclusion (u k)⟫_𝕜 = 0 :=
-    hon.2 k.isLt.ne'
-  have hform (k : Fin n) : P.form (u n) (u k) = 0 := by
-    rw [P.hermitian, CompactFormPair.mem_formEigenspace.1 (ih k k.isLt),
+  have hinner (k : Iio n) : ⟪P.inclusion (u n), P.inclusion (u k)⟫_𝕜 = 0 :=
+    hon.2 k.property.ne'
+  have hform (k : Iio n) : P.form (u n) (u k) = 0 := by
+    rw [P.hermitian, CompactFormPair.mem_formEigenspace.1 (ih k k.property),
       inner_eq_zero_symm.1 (hinner k), mul_zero, star_zero]
   refine CompactFormPair.mem_formEigenspace.2 fun v ↦ ?_
-  -- Split off the components of `v` along `u₀, …, uₙ₋₁`.
-  set c : Fin n → 𝕜 := fun k ↦ ⟪P.inclusion (u k), P.inclusion v⟫_𝕜
+  -- Split off the components of `v` along the finitely many `uₖ` with `k < n`.
+  set c : Iio n → 𝕜 := fun k ↦ ⟪P.inclusion (u k), P.inclusion v⟫_𝕜
   set w := v - ∑ k, c k • u k
   have hw : P.inclusion w ∈ P.successiveConstraint u n := by
-    have h : P.inclusion w ∈ (span 𝕜 (range fun k : Fin n ↦ P.inclusion (u k)))ᗮ := by
+    have h : P.inclusion w ∈ (span 𝕜 (range fun k : Iio n ↦ P.inclusion (u k)))ᗮ := by
       simpa only [w, c, map_sub, map_sum, map_smul] using
         hon'.sub_sum_inner_smul_mem_orthogonal (P.inclusion v)
     exact mem_successiveConstraint.2 fun m hm ↦ mem_orthogonal_span_range_iff.1 h ⟨m, hm⟩
@@ -218,9 +298,31 @@ theorem mem_formEigenspace (n : ℕ) : u n ∈ P.formEigenspace (P.energy (u n))
   rw [hv, map_add, map_add, inner_add_right, hEL, map_sum, map_sum, inner_sum]
   simp [hform, hinner, inner_smul_right]
 
+end Index
+
+section Finite
+
+variable [FiniteDimensional 𝕜 H] {u : Fin (Module.finrank 𝕜 H) → V} (hu : P.IsSuccessiveMinima u)
+
+/-- The orthonormal basis of a finite-dimensional `H` formed by the images `j uᵢ` of the `dim H`
+successive minimizers (`TauCeti.CompactFormPair.IsSuccessiveMinima.coe_orthonormalBasis`). -/
+def orthonormalBasis : OrthonormalBasis (Fin (Module.finrank 𝕜 H)) 𝕜 H :=
+  OrthonormalBasis.mk hu.orthonormal
+    (hu.orthonormal.linearIndependent.span_eq_top_of_card_eq_finrank' (Fintype.card_fin _)).ge
+
+@[simp]
+theorem coe_orthonormalBasis : ⇑hu.orthonormalBasis = fun i ↦ P.inclusion (u i) :=
+  OrthonormalBasis.coe_mk _ _
+
+end Finite
+
+variable {u : ℕ → V} (hu : P.IsSuccessiveMinima u)
+include hu
+
 /-- **The successive minima tend to `+∞`.** -/
 theorem tendsto_energy_atTop : Tendsto (fun n ↦ P.energy (u n)) atTop atTop :=
-  Nat.cofinite_eq_atTop ▸ tendsto_eigenvalue_cofinite_atTop hu.orthonormal hu.mem_formEigenspace
+  Nat.cofinite_eq_atTop ▸ tendsto_eigenvalue_cofinite_atTop
+    (linearIndependent_of_orthonormal_inclusion hu.orthonormal) hu.mem_formEigenspace
 
 /-- A form-domain vector `v` with `j v` orthogonal to every `j uₙ` is zero. -/
 theorem eq_zero_of_forall_inner_eq_zero {v : V}
@@ -302,6 +404,19 @@ theorem exists_ordered_eigenbasis [CompleteSpace V] [CompleteSpace H]
   obtain ⟨u, hu⟩ := P.exists_isSuccessiveMinima hH
   exact ⟨hu.hilbertBasis, u, fun n ↦ P.energy (u n), by simp, hu.monotone_energy,
     hu.tendsto_energy_atTop, hu.mem_formEigenspace⟩
+
+variable (P) in
+/-- **The ordered eigenbasis of a compact form pair in finite dimension.** If `H` is finite
+dimensional, there are `u₀, …, u_{d-1} ∈ V`, `d = dim H`, whose images `j uᵢ` form an orthonormal
+basis of `H`, and nondecreasing reals `λᵢ`, such that `a(uᵢ, v) = λᵢ ⟪j uᵢ, j v⟫` for every `i` and
+every `v : V`. For `H = 0` the family is empty. -/
+theorem exists_ordered_eigenbasis_fin [FiniteDimensional 𝕜 H] :
+    ∃ (b : OrthonormalBasis (Fin (Module.finrank 𝕜 H)) 𝕜 H) (u : Fin (Module.finrank 𝕜 H) → V)
+      (lam : Fin (Module.finrank 𝕜 H) → ℝ), (∀ i, P.inclusion (u i) = b i) ∧
+      Monotone lam ∧ ∀ i, u i ∈ P.formEigenspace (lam i) := by
+  obtain ⟨u, hu⟩ := P.exists_isSuccessiveMinima_fin
+  exact ⟨hu.orthonormalBasis, u, fun i ↦ P.energy (u i), by simp, hu.monotone_energy,
+    hu.mem_formEigenspace⟩
 
 end CompactFormPair
 

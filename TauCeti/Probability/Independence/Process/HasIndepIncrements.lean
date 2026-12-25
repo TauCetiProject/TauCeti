@@ -12,10 +12,11 @@ public import TauCeti.MeasureTheory.Group.Arithmetic
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.Probability.Independence.Process.Basic
 import Mathlib.Probability.IdentDistribIndep
-import Mathlib.Probability.Process.FiniteDimensionalLaws
 import Mathlib.Data.Finset.Sort
 import TauCeti.Data.Finset.Sort
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.Sup
+import TauCeti.Probability.Process.FiniteDimensionalLaws
 
 /-!
 # Independent increments and the entire history
@@ -29,11 +30,19 @@ increment is independent of the natural filtration at its starting time
 (`HasIndepIncrements.indep_comap_sub_natural`).
 
 The extension from finite vectors uses Mathlib's `IndepFun.process_indepFun`; equality of
-path laws uses `HasIndepIncrements.identDistrib_finset`, `isProjectiveLimit_map` and uniqueness
-of projective limits. `HasIndepIncrements.shift` preserves independent increments, and
+path laws uses `HasIndepIncrements.identDistrib_finset` and
+`identDistrib_iff_forall_finset_map_restrict_eq`. When subtraction on the state space is jointly
+measurable, having independent increments is a property of the path law
+(`HasIndepIncrements.of_identDistrib`). `HasIndepIncrements.shift` preserves
+independent increments, and so do
+monotone and antitone changes of time (`HasIndepIncrements.comp_monotone`,
+`HasIndepIncrements.comp_antitone`; the latter reverses time, as in the duality of a Lévy process
+with its reversal). Also
 `HasIndepIncrements.identDistrib_shift` gives the path law of a centered deterministic shift
-under fixed-shift stationarity of increment laws. `HasIndepIncrements.identDistrib_nat`
-gives full path-law uniqueness for nondecreasing natural-valued count processes, and
+under fixed-shift stationarity of increment laws, and stationary increment laws alone force a
+process to start at zero almost surely (`eval_zero_ae_eq_zero_of_identDistrib_sub`).
+`HasIndepIncrements.identDistrib_nat` gives full path-law uniqueness for nondecreasing
+natural-valued count processes, and
 `HasIndepIncrements.const_mul` multiplies any natural-valued process by a constant, with no
 monotonicity hypothesis.
 
@@ -56,6 +65,17 @@ theorem HasIndepIncrements.isProbabilityMeasure {T Ω E : Type*} [Preorder T] [N
     (hX : HasIndepIncrements X P) : IsProbabilityMeasure P :=
   (hX 0 (fun _ ↦ Classical.arbitrary T) monotone_const).isProbabilityMeasure
 
+/-- **Independent increments are a property of the path law**, when subtraction on the state space
+is jointly measurable: a process with the path law of a process with independent increments then has
+independent increments. -/
+theorem HasIndepIncrements.of_identDistrib {T Ω Ω' E : Type*} [Preorder T] [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] [MeasurableSpace E] [Sub E] [MeasurableSub₂ E] {P : Measure Ω}
+    {Q : Measure Ω'} {X : T → Ω → E} {Y : T → Ω' → E} (hX : HasIndepIncrements X P)
+    (h : IdentDistrib (fun ω t ↦ X t ω) (fun ω t ↦ Y t ω) P Q) : HasIndepIncrements Y Q := by
+  intro n t ht
+  have hu : Measurable fun (x : T → E) (i : Fin n) ↦ x (t i.succ) - x (t i.castSucc) := by fun_prop
+  exact (hX n t ht).of_identDistrib (h.comp hu)
+
 /-- Shifting time and subtracting the value at the shift preserves independent increments. -/
 theorem HasIndepIncrements.shift {T Ω E : Type*} [Preorder T] [Add T] [AddLeftMono T]
     [MeasurableSpace Ω] [MeasurableSpace E] [AddGroup E]
@@ -65,6 +85,28 @@ theorem HasIndepIncrements.shift {T Ω E : Type*} [Preorder T] [Add T] [AddLeftM
   have h := hX n (fun i ↦ t + u i) (fun i j hij ↦ add_le_add_right (hu hij) t)
   refine h.congr fun i ↦ ae_of_all _ fun ω ↦ ?_
   exact (sub_sub_sub_cancel_right _ _ _).symm
+
+/-- Changing time by a monotone map preserves independent increments. -/
+theorem HasIndepIncrements.comp_monotone {T T' Ω E : Type*} [Preorder T] [Preorder T']
+    [MeasurableSpace Ω] [MeasurableSpace E] [Sub E] {P : Measure Ω} {X : T → Ω → E}
+    (hX : HasIndepIncrements X P) {φ : T' → T} (hφ : Monotone φ) :
+    HasIndepIncrements (fun s ω ↦ X (φ s) ω) P :=
+  fun n u hu ↦ hX n (φ ∘ u) (hφ.comp hu)
+
+/-- **Reversing time preserves independent increments.** Along an antitone change of time, the
+increments of `s ↦ X (φ s)` over a monotone grid are the negatives of the increments of `X` over the
+reflected grid, listed in reverse order. -/
+theorem HasIndepIncrements.comp_antitone {T T' Ω E : Type*} [Preorder T] [Preorder T']
+    [MeasurableSpace Ω] [MeasurableSpace E] [SubtractionMonoid E] [MeasurableNeg E]
+    {P : Measure Ω} {X : T → Ω → E} (hX : HasIndepIncrements X P) {φ : T' → T} (hφ : Antitone φ) :
+    HasIndepIncrements (fun s ω ↦ X (φ s) ω) P := by
+  intro n u hu
+  -- The reflected grid `i ↦ φ (u (rev i))` is monotone.
+  have hv : Monotone fun i ↦ φ (u (Fin.rev i)) :=
+    Antitone.comp hφ (Monotone.comp_antitone hu Fin.rev_anti)
+  have h := ((hX n _ hv).comp (fun _ y ↦ -y) fun _ ↦ measurable_neg).precomp Fin.rev_injective
+  refine h.congr fun i ↦ ae_of_all _ fun ω ↦ ?_
+  simp [Fin.rev_succ, Fin.rev_castSucc]
 
 /-- Adding any time-constant random variable on the left preserves independent increments. -/
 theorem HasIndepIncrements.add_left {T Ω E : Type*} [Preorder T] [MeasurableSpace Ω]
@@ -377,19 +419,10 @@ theorem HasIndepIncrements.identDistrib {Ω' : Type*} [MeasurableSpace Ω']
     (hlaw : ∀ s t, s ≤ t → IdentDistrib (fun ω ↦ X t ω - X s ω)
       (fun ω ↦ Y t ω - Y s ω) P Q) :
     IdentDistrib (fun ω t ↦ X t ω) (fun ω t ↦ Y t ω) P Q := by
-  classical
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
-  have : IsProbabilityMeasure Q := hY.isProbabilityMeasure
-  refine ⟨(Measurable.of_eval hmX).aemeasurable, (Measurable.of_eval hmY).aemeasurable, ?_⟩
-  -- Finite-dimensional distributions determine the measure on the product sigma-algebra.
-  have hfin (I : Finset T) : P.map (fun ω (i : I) ↦ X i ω) =
-      Q.map (fun ω (i : I) ↦ Y i ω) :=
-    (hX.identDistrib_finset hY hmX hmY h0X h0Y hlaw I).map_eq
-  have hproj := isProjectiveLimit_map (P := P) (Measurable.of_eval hmX).aemeasurable
-  have hfamily : (fun I : Finset T ↦ P.map (fun ω ↦ I.restrict (X · ω))) =
-      (fun I : Finset T ↦ Q.map (fun ω ↦ I.restrict (Y · ω))) := funext hfin
-  rw [hfamily] at hproj
-  exact hproj.unique (isProjectiveLimit_map (P := Q) (Measurable.of_eval hmY).aemeasurable)
+  exact (identDistrib_iff_forall_finset_map_restrict_eq (Measurable.of_eval hmX).aemeasurable
+    (Measurable.of_eval hmY).aemeasurable).2 fun I ↦
+      (hX.identDistrib_finset hY hmX hmY h0X h0Y hlaw I).map_eq
 
 end ProbabilityTheory
 
@@ -484,6 +517,19 @@ theorem HasIndepIncrements.identDistrib_nat {T Ω Ω' : Type*} [LinearOrder T] [
   simpa only [Function.comp_def, Int.toNat_natCast] using
     hdist.comp (Measurable.of_eval fun _ ↦
       (measurable_of_countable Int.toNat).comp (measurable_pi_apply _))
+
+/-- **Stationary increments start at zero.** If every increment `X (s + t) - X s` has the law of
+`X t`, then `X 0 = 0` almost surely: at `s = t = 0` the law of `X 0` is that of `X 0 - X 0 = 0`.
+The values only need `x - x = 0`, which covers groups and truncated subtraction on `ℕ`. -/
+theorem eval_zero_ae_eq_zero_of_identDistrib_sub {T Ω E : Type*} [AddZeroClass T]
+    [MeasurableSpace Ω] [MeasurableSpace E] [Zero E] [Sub E] [MeasurableSingletonClass E]
+    {P : Measure Ω} {X : T → Ω → E} (hsub : ∀ x : E, x - x = 0)
+    (hstat : ∀ s t, IdentDistrib (fun ω ↦ X (s + t) ω - X s ω) (X t) P P) :
+    ∀ᵐ ω ∂P, X 0 ω = 0 := by
+  have h := (hstat 0 0).measure_mem_eq (measurableSet_singleton (0 : E)).compl
+  simp only [add_zero, hsub, Set.preimage, mem_compl_iff, mem_singleton_iff, not_true_eq_false,
+    ofPred_false, measure_empty] at h
+  exact ae_iff.2 h.symm
 
 /-- A measurable process starting at zero with independent increments has its original full
 path law after shifting time by `t` and subtracting its current value, provided its increment

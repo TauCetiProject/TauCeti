@@ -170,7 +170,7 @@ theorem exists_isColimit_sigma_iff [Quasicategory X] [HasCoproduct (fun _ : I �
   have h₁ := rlp_map_sigmaMap (fun i ↦ join.inl (K i) Δ[0]) q (fun i ↦ by
     have he : (objEquiv (c i)).val = Sigma.ι (fun i ↦ (K i).join Δ[0]) i ≫ q := by
       simp only [q, Sigma.ι_comp_desc]
-    exact (rlp_map_iff_of_eq _ _ he _ _).1 (hc i).rlp_map_inl)
+    exact (rlp_map_iff_of_eq _ _ he _ _).1 ((isColimit_iff_rlp_map_inl (c i)).1 (hc i)))
   calc
     (∃ z, IsColimit p z) ↔ ∃ z, IsColimit (l ≫ q) z := by rw [hl]
     _ ↔ ∃ z, IsColimit q z := by

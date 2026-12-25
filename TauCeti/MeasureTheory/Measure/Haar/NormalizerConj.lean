@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
+public import TauCeti.MeasureTheory.Measure.Haar.IndexRatio
 public import TauCeti.Topology.Algebra.Group.Conjugacy
 public import TauCeti.Topology.Instances.NNReal
 
 /-!
-# Conjugations preserving the Haar measure of a closed subgroup
+# Haar measures of a subgroup under conjugation by its normaliser
 
 Let `U` be a closed locally compact subgroup of a topological group `G` and `μ` a regular Haar
 measure on `U`.
@@ -28,8 +28,12 @@ of the positive reals is trivial, so `χ = 1` on `T`: conjugation by every `t �
 `T = U` this says that `μ` is right invariant
 (`MeasureTheory.Measure.isMulRightInvariant_of_forall_exists_conj_mem`).
 
-Typical applications are to unipotent groups, which are conjugated into a compact set by
+Typical applications of this are to unipotent groups, which are conjugated into a compact set by
 dilations, and to compact groups normalising `U`.
+
+If instead `U` is a locally profinite subgroup, then `χ(t)` is the conjugation modulus
+`Subgroup.conjModulus`, a ratio of indices of compact open subgroups of `U`
+(`MeasureTheory.Measure.mulEquivHaarChar_normalizerConj_eq_conjModulus`).
 
 ## Main results
 
@@ -38,6 +42,8 @@ dilations, and to compact groups normalising `U`.
 
 * `MeasureTheory.Measure.mulEquivHaarChar_normalizerConj_mul`: the factor of a conjugation is
   multiplicative in the conjugating element.
+* `MeasureTheory.Measure.measure_image_normalizerConj`: for `U` locally profinite,
+  `μ (t X t⁻¹) = mod_U(t) μ(X)` for the conjugation modulus `mod_U`.
 * `MeasureTheory.Measure.exists_forall_mulEquivHaarChar_normalizerConj_le`: the factors by which
   conjugations by the elements of a compact set scale Haar measures of `U` are bounded.
 * `MeasureTheory.Measure.measurePreserving_normalizerConj_of_forall_exists_conj_mem`: conjugation
@@ -64,6 +70,26 @@ open MeasureTheory Set Subgroup Topology
 open scoped NNReal ENNReal
 
 namespace MeasureTheory.Measure
+
+section LocallyProfinite
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] (N : Subgroup G)
+  [NonarchimedeanGroup N] [LocallyCompactSpace N] [MeasurableSpace N] [BorelSpace N]
+
+/-- **Conjugation by `m` scales the regular Haar measures of a locally profinite subgroup `N` by the
+conjugation modulus** `mod_N(m)`. -/
+theorem mulEquivHaarChar_normalizerConj_eq_conjModulus (m : normalizer (N : Set G)) :
+    mulEquivHaarChar (N.normalizerConj m) = (N.conjModulus m : ℝ≥0) := by
+  rw [mulEquivHaarChar_eq_modulus, conjModulus_apply]
+
+/-- The volume of `m X m⁻¹` for a regular Haar measure `μ` of a locally profinite subgroup `N` is
+`mod_N(m)` times the volume of `X`. -/
+theorem measure_image_normalizerConj (μ : Measure N) [μ.IsHaarMeasure] [μ.Regular]
+    (m : normalizer (N : Set G)) (X : Set N) :
+    μ (N.normalizerConj m '' X) = ((N.conjModulus m : ℝ≥0) : ℝ≥0∞) * μ X := by
+  rw [measure_image_eq_mulEquivHaarChar_mul, mulEquivHaarChar_normalizerConj_eq_conjModulus]
+
+end LocallyProfinite
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {U : Subgroup G}
   [IsClosed (U : Set G)] [LocallyCompactSpace U] [MeasurableSpace U] [BorelSpace U]

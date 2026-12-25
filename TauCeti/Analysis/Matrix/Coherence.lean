@@ -403,7 +403,7 @@ theorem welch_bound_eq_iff [DecidableEq m] [Nontrivial ι] (A : Matrix m ι 𝕜
     sub_nonneg.mpr (pow_le_pow_left₀ (norm_nonneg _)
       (A.norm_inner_designCol_le_coherence (ne_of_mem_erase hk).symm) 2)
   rw [eq_div_iff (mul_pos hm (sub_pos.mpr hN)).ne', ← sub_eq_zero, ← mul_right_inj' hc.ne',
-    mul_zero, key, add_eq_zero_iff_of_nonneg (sum_nonneg fun p _ ↦ hF p)
+    mul_zero, key, add_eq_zero_iff_of_nonneg_left (sum_nonneg fun p _ ↦ hF p)
       (sum_nonneg fun j _ ↦ sum_nonneg (hD j)), and_comm, ← sub_eq_zero (a := A * Aᴴ),
     ← Matrix.ext_iff]
   refine and_congr ⟨fun h0 j k hjk ↦ ?_, fun h0 ↦ sum_eq_zero fun j _ ↦ sum_eq_zero fun k hk ↦ ?_⟩

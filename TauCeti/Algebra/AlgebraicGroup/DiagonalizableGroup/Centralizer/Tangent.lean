@@ -81,26 +81,18 @@ private theorem snd_tangentPoint_conjugate {B : Type*} [CommRing B] [Algebra R B
     (d : Derivation R H (Bialgebra.CounitAlgebra R H B))
     (g : WithConv (H →ₐ[R] Bialgebra.CounitAlgebra R H B)) (a : H) :
     snd (((derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val *
-        AlgHom.mapValue (H := H) (inlAlgHom R (Bialgebra.CounitAlgebra R H B)
-          (Bialgebra.CounitAlgebra R H B)) g *
+        dualNumberConstantPoint R H B g *
         (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val⁻¹).ofConv a) =
       (toConv (↑d : H →ₗ[R] Bialgebra.CounitAlgebra R H B) * toConv g.ofConv.toLinearMap -
         toConv g.ofConv.toLinearMap *
           toConv (↑d : H →ₗ[R] Bialgebra.CounitAlgebra R H B)).ofConv a := by
-  let q := AlgHom.mapValue (H := H) (inlAlgHom R (Bialgebra.CounitAlgebra R H B)
-    (Bialgebra.CounitAlgebra R H B)) g
+  let q := dualNumberConstantPoint R H B g
   let p := (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val
   let F := (fstHom R (Bialgebra.CounitAlgebra R H B) (Bialgebra.CounitAlgebra R H B)).toLinearMap
   let S := (sndHom (Bialgebra.CounitAlgebra R H B)
     (Bialgebra.CounitAlgebra R H B)).restrictScalars R
   let D := toConv (↑d : H →ₗ[R] Bialgebra.CounitAlgebra R H B)
   let G := toConv g.ofConv.toLinearMap
-  have hqF := WithConv.fstHom_comp_mapValue_inlAlgHom (R := R) (A := H)
-    (C := Bialgebra.CounitAlgebra R H B) g
-  have hqS := WithConv.sndHom_comp_mapValue_inlAlgHom (R := R) (A := H)
-    (C := Bialgebra.CounitAlgebra R H B) g
-  have hpF := Derivation.fstHom_comp_derivationMulEquivTangentKer (R := R) (A := H) (B := B) d
-  have hpS := Derivation.sndHom_comp_derivationMulEquivTangentKer (R := R) (A := H) (B := B) d
   have hpinv : p⁻¹ = (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd (-d))).val := by
     rw [ofAdd_neg, map_inv, Subgroup.coe_inv]
   have hpinvF := Derivation.fstHom_comp_derivationMulEquivTangentKer (R := R) (A := H) (B := B)
@@ -115,24 +107,14 @@ private theorem snd_tangentPoint_conjugate {B : Type*} [CommRing B] [Algebra R B
     apply ofConv_injective
     ext c
     simp [(Coalgebra.Repr.arbitrary R c).convMul_apply]
-  have hpqF : F ∘ₗ (p * q).ofConv.toLinearMap = g.ofConv.toLinearMap := by
-    rw [← ofConv_toConv ((p * q).ofConv.toLinearMap), AlgHom.toLinearMap_convMul]
-    dsimp only [F]
-    rw [LinearMap.algHom_comp_convMul_distrib]
-    rw [hpF, hqF]
-    simp only [toConv_ofConv, one_mul, ofConv_toConv]
-  have hpqS : S ∘ₗ (p * q).ofConv.toLinearMap = (D * G).ofConv := by
-    rw [← ofConv_toConv ((p * q).ofConv.toLinearMap), AlgHom.toLinearMap_convMul]
-    dsimp only [S]
-    rw [WithConv.snd_comp_convMul]
-    rw [hpF, hqS, hpS, hqF]
-    simp only [toConv_ofConv, toConv_zero, mul_zero, zero_add]
-    rfl
+  have hpqF : F ∘ₗ (p * q).ofConv.toLinearMap = g.ofConv.toLinearMap :=
+    Derivation.fstHom_comp_tangentPoint_mul d g
+  have hpqS : S ∘ₗ (p * q).ofConv.toLinearMap = (D * G).ofConv :=
+    Derivation.sndHom_comp_tangentPoint_mul d g
   have hc : S ∘ₗ (p * q * p⁻¹).ofConv.toLinearMap = (D * G - G * D).ofConv := by
     rw [← ofConv_toConv ((p * q * p⁻¹).ofConv.toLinearMap), AlgHom.toLinearMap_convMul]
     dsimp only [S]
-    rw [WithConv.snd_comp_convMul]
-    rw [hpqF, hpinvS, hpqS, hpinvF]
+    rw [WithConv.snd_comp_convMul, hpqF, hpinvS, hpqS, hpinvF]
     simp only [toConv_ofConv, toConv_neg, mul_one]
     rw [hneg, sub_eq_add_neg, add_comm]
   have ha := LinearMap.congr_fun hc a
@@ -146,12 +128,6 @@ private theorem snd_productMap_tmul {C : Type*} [CommRing C] [Algebra R C]
     snd (Algebra.TensorProduct.productMap f g (a ⊗ₜ[R] b)) =
       fst (f a) * snd (g b) + snd (f a) * fst (g b) := by
   rw [Algebra.TensorProduct.productMap_apply_tmul, snd_mul, op_smul_eq_mul, smul_eq_mul]
-
-/-- A point pushed into the dual numbers by the constant inclusion takes constant values. -/
-private theorem mapValue_inlAlgHom_ofConv_apply {C : Type*} [CommRing C] [Algebra R C]
-    (g : WithConv (H →ₐ[R] C)) (h : H) :
-    (AlgHom.mapValue (H := H) (inlAlgHom R C C) g).ofConv h = inl (g.ofConv h) := by
-  simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, inlAlgHom_apply]
 
 /-- The values of a point regarded as counit-algebra-valued, through the identification of the
 counit algebra with its coefficient ring. -/
@@ -198,8 +174,7 @@ private theorem lid_map_conjugationAlgHom (d : Derivation R H (Bialgebra.CounitA
   let d' := Derivation.mapValue (Algebra.ofId R A) d
   let p := Derivation.pointInCounitAlgebra A (toConv π.toAlgHom)
   let T := (derivationMulEquivTangentKer R H A (Multiplicative.ofAdd d')).val
-  let Q := AlgHom.mapValue (H := H)
-    (inlAlgHom R (Bialgebra.CounitAlgebra R H A) (Bialgebra.CounitAlgebra R H A)) p
+  let Q := dualNumberConstantPoint R H A p
   have hconj := AlgHom.congr_fun
     (HopfAlgebra.productMap_comp_conjugationAlgHom (R := R) (H := H) T Q) h
   rw [AlgHom.comp_apply] at hconj
@@ -217,7 +192,7 @@ private theorem lid_map_conjugationAlgHom (d : Derivation R H (Bialgebra.CounitA
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul,
       TensorProduct.lid_tmul, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe,
       AlgHom.toLinearMap_apply, LinearMap.restrictScalars_apply, sndHom_apply,
-      snd_productMap_tmul, Q, mapValue_inlAlgHom_ofConv_apply, fst_inl, snd_inl, mul_zero,
+      snd_productMap_tmul, Q, dualNumberConstantPoint_apply, fst_inl, snd_inl, mul_zero,
       zero_add, hT, map_mul, d', algEquivSelf_mapValue_ofId_apply, p,
       pointInCounitAlgebra_ofConv_apply, AlgEquiv.apply_symm_apply, BialgHom.coe_toAlgHom,
       Algebra.smul_def]

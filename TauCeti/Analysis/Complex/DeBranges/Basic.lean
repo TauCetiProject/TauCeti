@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Cauchy
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Multiplier
 
 /-!
@@ -117,20 +118,13 @@ theorem deBrangesNorm_nonneg (E F : ℂ → ℂ) : 0 ≤ deBrangesNorm E F := by
   rw [deBrangesNorm_def]
   exact ENNReal.toReal_nonneg
 
-/-- Evaluation at an upper-half-plane point has a bound in terms of the de Branges norm.
-The denominator value rescales the Hardy evaluation bound. -/
+/-- Evaluation at an upper-half-plane point has a bound in terms of the de Branges norm: the
+Cauchy point bound of `H²`, rescaled by the value of the denominator. -/
 theorem MemDeBranges.norm_apply_sq_le (hF : MemDeBranges E F)
     {z : ℂ} (hE : E z ≠ 0) (hz : 0 < z.im) :
-    ‖F z‖ ^ 2 ≤ ‖E z‖ ^ 2 * (2 * deBrangesNorm E F ^ 2 / (Real.pi * z.im)) := by
-  have hb := hF.memUpperHalfPlaneHardy_div
-  have hb' : MemUpperHalfPlaneHardy (ENNReal.ofReal (2 : ℝ)) (fun z ↦ F z / E z) := by
-    simpa using hb
-  have hh := MemUpperHalfPlaneHardy.rpow_norm_le (by norm_num : (0 : ℝ) < 2) hb' hz
-  have h : ‖F z / E z‖ ^ 2 ≤ 2 * deBrangesNorm E F ^ 2 / (Real.pi * z.im) := by
-    simpa only [deBrangesNorm_def, ENNReal.ofReal_ofNat, Real.rpow_ofNat] using hh
-  rw [norm_div, div_pow, div_le_iff₀ (pow_pos (norm_pos_iff.mpr hE) 2)] at h
-  simpa only [mul_comm] using h
-
+    ‖F z‖ ^ 2 ≤ ‖E z‖ ^ 2 * (deBrangesNorm E F ^ 2 / (4 * Real.pi * z.im)) := by
+  have h := hF.memUpperHalfPlaneHardy_div.norm_sq_le hz
+  rwa [norm_div, div_pow, div_le_iff₀' (pow_pos (norm_pos_iff.2 hE) 2), ← deBrangesNorm_def] at h
 
 /-- If the denominator has no zeros in the upper half-plane, a de Branges function
 with zero de Branges norm is zero. -/

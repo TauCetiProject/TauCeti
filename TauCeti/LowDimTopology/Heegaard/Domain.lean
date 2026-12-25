@@ -711,6 +711,18 @@ theorem weaklyAdmissible_iff :
     H.WeaklyAdmissible ↔ ∀ P ∈ H.periodicDomains, 0 ≤ P → P = 0 :=
   H.periodicDomains.forall_exists_pos_and_neg_iff_forall_nonneg_eq_zero
 
+/-- A diagram with no nonzero periodic domain is weakly admissible. -/
+theorem weaklyAdmissible_of_periodicDomains_eq_bot (h : H.periodicDomains = ⊥) :
+    H.WeaklyAdmissible := by
+  rw [weaklyAdmissible_iff, h]
+  exact fun P hP _ ↦ hP
+
+/-- A diagram with a nonzero periodic domain with no negative coefficient is not weakly
+admissible. -/
+theorem not_weaklyAdmissible_of_mem_periodicDomains {P : Region → ℤ}
+    (hP : P ∈ H.periodicDomains) (h0 : 0 ≤ P) (hne : P ≠ 0) : ¬H.WeaklyAdmissible :=
+  fun h ↦ hne (H.weaklyAdmissible_iff.mp h P hP h0)
+
 end Domain
 
 end HeegaardRegionSystem

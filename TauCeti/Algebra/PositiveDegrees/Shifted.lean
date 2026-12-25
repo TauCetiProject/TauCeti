@@ -31,6 +31,10 @@ order-`k` quotient tower connects directly to `TauCeti.ModuleTower.quotients`,
 `TauCeti.IsCompleteFiltration`, and `TauCeti.PositiveDegrees.completionEquivPi`. No freeness or
 finiteness of the homogeneous pieces is required.
 
+Enlarging the support from `p + P` to `q + P`, for `p - q ∈ P`, completes to
+`TauCeti.PositiveDegrees.shiftedCoefficientsSupportMap`, which moves relative degrees by `p - q`
+(`TauCeti.PositiveDegrees.coe_shiftedCompletionEquivPi_shiftedCoefficientsSupportMap`).
+
 ## Attribution
 
 Adapted from `Mei/LinearAlgebra/GradedModule/Shifted/Basic.lean` in
@@ -314,6 +318,61 @@ theorem projection_shiftedCompletionEquivPi_symm
       ModuleTower.quotientsπ J hJ k
         (∑ n ∈ (d.finite_cutoff k).toFinset, (x n : shiftedSubmodule ℳ d.monoid p)) :=
   by rw [shiftedCompletionEquivPi, projection_completionEquivPi_symm]
+
+section SupportMap
+
+variable (q : Γ) (hpq : p - q ∈ d.monoid)
+
+/-- Enlarging the support `p + P` to `q + P` induces a map of completed shifted coefficients.
+It is the completion of the support inclusion, which shifts relative degree by `p - q` and so
+never lowers the relative filtration order. -/
+def shiftedCoefficientsSupportMap : d.ShiftedCoefficients ℳ p →ₗ[R] d.ShiftedCoefficients ℳ q :=
+  ModuleTower.limQuotientsMap (d.shiftedFiltration_succ_antitone ℳ p)
+    (d.shiftedFiltration_succ_antitone ℳ q) (shiftedSupportInclusion ℳ d.monoid p q hpq)
+    fun k => ⟨k, d.shiftedFiltration_le_comap_shiftedSupportInclusion ℳ p q hpq (k + 1)⟩
+
+omit [DecidableEq Γ] [_root_.DirectSum.Decomposition ℳ] in
+/-- The completed support map is the completion of the support inclusion. -/
+theorem shiftedCoefficientsSupportMap_def :
+    d.shiftedCoefficientsSupportMap ℳ p q hpq =
+      ModuleTower.limQuotientsMap (d.shiftedFiltration_succ_antitone ℳ p)
+        (d.shiftedFiltration_succ_antitone ℳ q) (shiftedSupportInclusion ℳ d.monoid p q hpq)
+        fun k => ⟨k, d.shiftedFiltration_le_comap_shiftedSupportInclusion ℳ p q hpq (k + 1)⟩ :=
+  (rfl)
+
+omit [DecidableEq Γ] [_root_.DirectSum.Decomposition ℳ] in
+/-- The completed support map extends the support inclusion. -/
+@[simp]
+theorem shiftedCoefficientsSupportMap_toLimQuotients (x : shiftedSubmodule ℳ d.monoid p) :
+    d.shiftedCoefficientsSupportMap ℳ p q hpq
+        (ModuleTower.toLimQuotients _ (d.shiftedFiltration_succ_antitone ℳ p) x) =
+      ModuleTower.toLimQuotients _ (d.shiftedFiltration_succ_antitone ℳ q)
+        (shiftedSupportInclusion ℳ d.monoid p q hpq x) :=
+  ModuleTower.limQuotientsMap_toLimQuotients _ _ _ _ x
+
+/-- The completed support map shifts relative degrees by `p - q`: its relative degree `m`
+coefficient is the relative degree `m - (p - q)` coefficient of the source. -/
+theorem coe_shiftedCompletionEquivPi_shiftedCoefficientsSupportMap
+    (x : d.ShiftedCoefficients ℳ p) (m : Γ) :
+    ((d.shiftedCompletionEquivPi ℳ q (d.shiftedCoefficientsSupportMap ℳ p q hpq x) m :
+        shiftedSubmodule ℳ d.monoid q) : M) =
+      d.shiftedCompletionEquivPi ℳ p x (m - (p - q)) := by
+  have h := d.completionComponent_limQuotientsMap_of_injective (shiftedGrading ℳ d.monoid p)
+    J hJ (d.shiftedFiltration_succ ℳ p) d (shiftedGrading ℳ d.monoid q)
+    (fun k => d.shiftedFiltration ℳ q (k + 1)) (d.shiftedFiltration_succ_antitone ℳ q)
+    (d.shiftedFiltration_succ ℳ q) (shiftedSupportInclusion ℳ d.monoid p q hpq)
+    (fun n => p - q + n)
+    (fun n y hy => by
+      rw [mem_shiftedGrading, coe_shiftedSupportInclusion,
+        show q + (p - q + n) = p + n by abel]
+      exact (mem_shiftedGrading ℳ d.monoid p).mp hy)
+    (fun k => ⟨k, d.shiftedFiltration_le_comap_shiftedSupportInclusion ℳ p q hpq (k + 1)⟩)
+    (add_right_injective (p - q)) (m - (p - q)) x
+  rw [add_sub_cancel] at h
+  rw [shiftedCompletionEquivPi_apply, shiftedCompletionEquivPi_apply,
+    shiftedCoefficientsSupportMap_def, h, coe_shiftedSupportInclusion]
+
+end SupportMap
 
 end PositiveDegrees
 
