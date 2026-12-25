@@ -16,6 +16,7 @@ public import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.CategoryTheory.Monoidal.Epi
 public import TauCeti.CategoryTheory.Monoidal.Mono
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
+import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 
 /-!
 # Centralizers in braided monoidal categories
@@ -45,6 +46,8 @@ subcategory, is cut out by the ambient centralizer.
 * `TauCeti.braidedCentralizer_of_sum_comp_eq_id`: centralizing passes to an object whose identity
   factors as a finite sum through centralizing objects;
 * `CategoryTheory.ObjectProperty.braidedCentralizer`: the centralizer `P'` of a property `P`;
+* `CategoryTheory.ObjectProperty.gc_braidedCentralizer`: taking centralizers is a Galois
+  connection between `ObjectProperty C` and its opposite order;
 * `CategoryTheory.ObjectProperty.le_braidedCentralizer_iff`,
   `CategoryTheory.ObjectProperty.le_braidedCentralizer_braidedCentralizer`,
   `CategoryTheory.ObjectProperty.braidedCentralizer_braidedCentralizer_braidedCentralizer`:
@@ -94,13 +97,6 @@ instance (A : C) : (braidedCentralizer A).IsStableUnderRetracts where
     rw [braidedCentralizer_iff] at h ⊢
     rw [← whiskerRight_comp_braiding_comp_braiding_comp_whiskerRight A r.retract, h,
       Category.id_comp, ← comp_whiskerRight, r.retract, id_whiskerRight]
-
-omit [BraidedCategory C] in
-/-- The inverse of `tensorRightHomEquiv`, written out: whisker with `Y` and evaluate `Y' ⊗ Y`. -/
-private theorem tensorRightHomEquiv_symm_apply {X Y Y' Z : C} [ExactPairing Y Y']
-    (f : X ⟶ Z ⊗ Y') :
-    (tensorRightHomEquiv X Y Y' Z).symm f = f ▷ Y ≫ (α_ _ _ _).hom ≫ Z ◁ ε_ Y Y' ≫ (ρ_ Z).hom :=
-  rfl
 
 /-- If `X` centralizes `A`, then so does any right dual `X'` of `X`. -/
 theorem braidedCentralizer_of_exactPairing {A X X' : C} [ExactPairing X X']
@@ -255,37 +251,39 @@ theorem le_braidedCentralizer_iff : P ≤ Q.braidedCentralizer ↔ Q ≤ P.braid
     fun h _ hX ↦ braidedCentralizer_iff.2 fun A hA ↦ TauCeti.braidedCentralizer_iff.1 <|
       TauCeti.braidedCentralizer_comm.1 (braidedCentralizer_le hX _ (h A hA))⟩
 
+/-- Taking centralizers forms a Galois connection between `ObjectProperty C` and its opposite
+order. -/
+theorem gc_braidedCentralizer :
+    GaloisConnection (OrderDual.toDual (α := ObjectProperty C) ∘ braidedCentralizer)
+      (braidedCentralizer ∘ OrderDual.ofDual) :=
+  fun _ _ ↦ le_braidedCentralizer_iff
+
 /-- Centralizers reverse inclusions. -/
 theorem braidedCentralizer_antitone : Antitone (braidedCentralizer (C := C)) :=
-  fun _ _ h _ hX ↦ braidedCentralizer_iff.2 fun A hA ↦ braidedCentralizer_iff.1 hX A (h A hA)
+  gc_braidedCentralizer.monotone_l
 
 /-- Every property lies in its double centralizer, `P ≤ P''`. -/
 theorem le_braidedCentralizer_braidedCentralizer :
     P ≤ P.braidedCentralizer.braidedCentralizer :=
-  le_braidedCentralizer_iff.1 le_rfl
+  gc_braidedCentralizer.le_u_l P
 
 /-- The triple centralizer is the centralizer, `P''' = P'`. -/
 @[simp]
 theorem braidedCentralizer_braidedCentralizer_braidedCentralizer :
     P.braidedCentralizer.braidedCentralizer.braidedCentralizer = P.braidedCentralizer :=
-  le_antisymm (braidedCentralizer_antitone le_braidedCentralizer_braidedCentralizer)
-    le_braidedCentralizer_braidedCentralizer
+  gc_braidedCentralizer.l_u_l_eq_l P
 
 /-- The centralizer of a union is the intersection of the centralizers. -/
 @[simp]
 theorem braidedCentralizer_sup :
-    (P ⊔ Q).braidedCentralizer = P.braidedCentralizer ⊓ Q.braidedCentralizer := by
-  ext X
-  simp only [braidedCentralizer_iff, prop_sup_iff, prop_inf_iff]
-  grind
+    (P ⊔ Q).braidedCentralizer = P.braidedCentralizer ⊓ Q.braidedCentralizer :=
+  gc_braidedCentralizer.l_sup
 
 /-- The centralizer of an indexed union is the intersection of the centralizers. -/
 @[simp]
 theorem braidedCentralizer_iSup {ι : Sort*} (P : ι → ObjectProperty C) :
-    (⨆ i, P i).braidedCentralizer = ⨅ i, (P i).braidedCentralizer := by
-  ext X
-  simp only [braidedCentralizer_iff, iSup_apply, iInf_apply, iSup_Prop_eq, iInf_Prop_eq]
-  grind
+    (⨆ i, P i).braidedCentralizer = ⨅ i, (P i).braidedCentralizer :=
+  gc_braidedCentralizer.l_iSup
 
 /-- Everything centralizes the empty property. -/
 @[simp]
@@ -327,6 +325,30 @@ theorem braidedCentralizer_rightDual_obj [RigidCategory C]
 theorem braidedCentralizer_leftDual_obj [RigidCategory C]
     (X : P.braidedCentralizer.FullSubcategory) : (ᘁX).obj = ᘁX.obj :=
   (rfl)
+
+/-- The evaluation of an object of the centralizer of `P` against its right dual is the ambient
+evaluation. -/
+theorem braidedCentralizer_rightDual_evaluation_hom [RigidCategory C]
+    (X : P.braidedCentralizer.FullSubcategory) : (ε_ X Xᘁ).hom = ε_ X.obj X.objᘁ :=
+  exactPairingFullSubcategory_evaluation_hom X ⟨X.objᘁ, X.property.of_exactPairing⟩
+
+/-- The coevaluation of an object of the centralizer of `P` with its right dual is the ambient
+coevaluation. -/
+theorem braidedCentralizer_rightDual_coevaluation_hom [RigidCategory C]
+    (X : P.braidedCentralizer.FullSubcategory) : (η_ X Xᘁ).hom = η_ X.obj X.objᘁ :=
+  exactPairingFullSubcategory_coevaluation_hom X ⟨X.objᘁ, X.property.of_exactPairing⟩
+
+/-- The evaluation of the left dual of an object of the centralizer of `P` against that object is
+the ambient evaluation. -/
+theorem braidedCentralizer_leftDual_evaluation_hom [RigidCategory C]
+    (X : P.braidedCentralizer.FullSubcategory) : (ε_ (ᘁX) X).hom = ε_ (ᘁX.obj) X.obj :=
+  exactPairingFullSubcategory_evaluation_hom ⟨ᘁX.obj, (ᘁX).property⟩ X
+
+/-- The coevaluation of the left dual of an object of the centralizer of `P` with that object is
+the ambient coevaluation. -/
+theorem braidedCentralizer_leftDual_coevaluation_hom [RigidCategory C]
+    (X : P.braidedCentralizer.FullSubcategory) : (η_ (ᘁX) X).hom = η_ (ᘁX.obj) X.obj :=
+  exactPairingFullSubcategory_coevaluation_hom ⟨ᘁX.obj, (ᘁX).property⟩ X
 
 /-- The centralizer of a property of objects of a full monoidal subcategory `Q`, computed in that
 subcategory with its inherited braiding, consists of the objects of `Q` centralizing every
