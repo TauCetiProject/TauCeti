@@ -46,19 +46,19 @@ def weilPairingEq : SubMulAction (VariableChange F) (FramedWeierstrassCurve F) w
     (hQ : (N : ℤ) • X.snd = 0), (((weilPairing X.curve N hN
       ⟨X.fst, (Submodule.mem_torsionBy_iff _ _).mpr hP⟩
       ⟨X.snd, (Submodule.mem_torsionBy_iff _ _).mpr hQ⟩).toMul : Fˣ) : F) = ζ}
-  smul_mem' C X := by
-    rintro ⟨_, hP, hQ, hζ⟩
-    have hC (P : X.curve.toAffine.Point) :
-        (Point.addEquivVariableChange X.curve C).symm P =
-          (Point.equivVariableChange X.curve C).symm P :=
-      congrFun (Point.coe_addEquivVariableChange_symm X.curve C) P
-    refine ⟨inferInstanceAs (C • X.curve).IsElliptic, ?_, ?_, ?_⟩
-    · rw [smul_fst, ← hC, ← map_zsmul, hP, map_zero]
-    · rw [smul_snd, ← hC, ← map_zsmul, hQ, map_zero]
-    · rw [← hζ]
-      exact congrArg (fun e : Additive (rootsOfUnity N F) ↦ ((e.toMul : Fˣ) : F))
-        (VariableChange.weilPairing_smul C N hN
-          (S' := ⟨(C • X).fst, _⟩) (T' := ⟨(C • X).snd, _⟩) (hC X.fst) (hC X.snd))
+  smul_mem' C := by
+    rintro ⟨W, P, Q⟩ ⟨_, hP, hQ, hζ⟩
+    have hC (R : W.toAffine.Point) : (Point.addEquivVariableChange W C).symm R =
+        (Point.equivVariableChange W C).symm R :=
+      congrFun (Point.coe_addEquivVariableChange_symm W C) R
+    have htors {R : W.toAffine.Point} (hR : (N : ℤ) • R = 0) :
+        (N : ℤ) • (Point.equivVariableChange W C).symm R = 0 := by
+      rw [← hC, ← map_zsmul, hR, map_zero]
+    rw [smul_mk]
+    refine ⟨inferInstance, htors hP, htors hQ, ?_⟩
+    rw [VariableChange.weilPairing_smul C N hN
+      (S := ⟨P, (Submodule.mem_torsionBy_iff _ _).mpr hP⟩)
+      (T := ⟨Q, (Submodule.mem_torsionBy_iff _ _).mpr hQ⟩) (hC P) (hC Q), hζ]
 
 variable {F N hN ζ}
 

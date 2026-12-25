@@ -38,11 +38,12 @@ input that identifies `Γ₁(N) \ ℍ` with the complex points of the modular cu
   the bottom row of some `γ ∈ SL(2, ℤ)`, and rescaling the lattice by `(c τ + d)⁻¹` carries
   `(E_τ, (m τ + n) / N)` to `(E_{γ τ}, 1 / N)`.
 * **Injectivity.** A change of variables between lattice curves is a rescaling `u` of the lattices
-  (`PeriodPair.lattice_eq_smul_of_variableChange_smul_eq`), and a rescaling `ℤ z' + ℤ = u (ℤ z + ℤ)`
-  comes from `γ ∈ SL(2, ℤ)` with `γ z' = z` and `u = c z' + d`
+  (`PeriodPair.lattice_eq_smul_of_variableChange_smul_eq`), and a rescaling `ℤ z + ℤ = u (ℤ z' + ℤ)`
+  comes from `γ ∈ SL(2, ℤ)` with `γ z = z'` and `u = c z + d`
   (`UpperHalfPlane.exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq`). The rescaling carries
-  `1 / N` to `u / N`, which is `1 / N` modulo `ℤ z' + ℤ` exactly when `c ≡ 0` and `d ≡ 1 mod N`,
-  that is, when `γ ∈ Γ₁(N)`.
+  `1 / N` to `u / N`, which is `1 / N` modulo `ℤ z + ℤ` exactly when `c ≡ 0` and `d ≡ 1 mod N`,
+  that is, when `γ ∈ Γ₁(N)`
+  (`UpperHalfPlane.exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq`).
 
 At positive levels the bijection is natural. For `γ ∈ Γ₀(N)` with lower-right entry `d`, the point
 `(c z + d) / N` is `d / N` modulo `ℤ z + ℤ`, so the class of `γ z` corresponds to
@@ -68,6 +69,8 @@ embedding `μ_{NM} ↪ E[NM]` to `μ_N`, using compatible primitive roots
   which vanishes at all pairs `(E_z, P_z)` is zero.
 * `UpperHalfPlane.smul_pointedWeierstrassCurve_of_mem_Gamma1`: for `γ ∈ Γ₁(N)`, rescaling by
   `(c z + d)⁻¹` carries `(E_z, P_z)` to `(E_{γ z}, P_{γ z})`.
+* `UpperHalfPlane.exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq`: every change of variables
+  carrying `(E_z, P_z)` to `(E_{z'}, P_{z'})` is of this form, with `z' = γ z`.
 * `UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq_iff`: `(E_z, P_z)` and `(E_{z'}, P_{z'})`
   are isomorphic exactly when `z' ∈ Γ₁(N) z`.
 * `UpperHalfPlane.smul_mk_zsmul_weierstrassPoint_one_div`: for `γ ∈ Γ₀(N)` with lower-right
@@ -198,6 +201,40 @@ theorem smul_pointedWeierstrassCurve_of_mem_Gamma1 {γ : SL(2, ℤ)} (hγ : γ �
       (by simpa using h₀) (by simpa using h₁)
   rw [pointedWeierstrassCurve_def z, hD, smul_mk_weierstrassPoint_denom_div]
 
+/-- **Isomorphisms between the pairs `(E_z, P_z)` come from `Γ₁(N)`**: a change of variables
+carrying `(E_z, P_z)` to `(E_{z'}, P_{z'})` is the rescaling by `(c z + d)⁻¹` for some `γ ∈ Γ₁(N)`
+with bottom row `(c, d)` and `γ z = z'`. This is the converse of
+`UpperHalfPlane.smul_pointedWeierstrassCurve_of_mem_Gamma1`. -/
+theorem exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq [NeZero N] {z z' : ℍ}
+    {C : VariableChange ℂ}
+    (hC : C • z.pointedWeierstrassCurve N = z'.pointedWeierstrassCurve N) :
+    ∃ γ ∈ Gamma1 N, γ • z = z' ∧ C = ⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ := by
+  -- The inverse change of variables is a rescaling `u` of the lattices, with `u = c z + d`.
+  replace hC := (inv_smul_eq_iff.mpr hC.symm :
+    C⁻¹ • z'.pointedWeierstrassCurve N = z.pointedWeierstrassCurve N)
+  have hcurve : C⁻¹ • z'.periodPair.weierstrassCurve = z.periodPair.weierstrassCurve := by
+    simpa only [PointedWeierstrassCurve.smul_curve, pointedWeierstrassCurve_curve] using
+      congrArg PointedWeierstrassCurve.curve hC
+  have hlat := PeriodPair.lattice_eq_smul_of_variableChange_smul_eq hcurve
+  have hCu := PeriodPair.variableChange_eq_mk_of_smul_eq hcurve
+  rw [hCu, pointedWeierstrassCurve_def, pointedWeierstrassCurve_def,
+    PeriodPair.smul_mk_weierstrassPoint hlat, PointedWeierstrassCurve.mk_inj] at hC
+  obtain ⟨γ, hγ, hden⟩ := exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq hlat
+  -- `u / N = (c z + d) / N` and `1 / N` give the same point, so `c ≡ 0` and `d ≡ 1 mod N`.
+  have h := z.periodPair.weierstrassPoint_div_eq_weierstrassPoint_div_iff (N := N)
+    (m := γ 1 0) (n := γ 1 1) (m' := 0) (n' := 1)
+  simp only [Int.cast_one, Int.cast_zero, periodPair_ω₁, periodPair_ω₂, zero_mul, mul_one,
+    zero_add, ← ModularGroup.denom_apply, hden, mul_one_div] at h hC
+  obtain ⟨h₀, h₁⟩ := h.mp hC
+  have hγ₁ : γ ∈ Gamma1 N := by
+    refine (Gamma1_mem N γ).mpr ⟨?_, h₁, h₀⟩
+    simpa [h₀, h₁] using Matrix.SpecialLinearGroup.intCast_fin_two_mul_sub_mul_eq_one
+      (R := ZMod N) γ
+  have hu : Units.mk0 _ (denom_ne_zero γ z) = C⁻¹.u := Units.ext hden
+  refine ⟨γ, hγ₁, hγ, ?_⟩
+  rw [hu, ← inv_inj, hCu]
+  simp [VariableChange.inv_def]
+
 /-- **Isomorphic pairs `(E_z, P_z)` are `Γ₁(N)`-equivalent**: `(E_z, P_z)` and `(E_{z'}, P_{z'})`
 are isomorphic by a change of variables exactly when `z' = γ z` for some `γ ∈ Γ₁(N)`. -/
 theorem exists_smul_pointedWeierstrassCurve_eq_iff [NeZero N] {z z' : ℍ} :
@@ -205,29 +242,8 @@ theorem exists_smul_pointedWeierstrassCurve_eq_iff [NeZero N] {z z' : ℍ} :
       ∃ γ ∈ Gamma1 N, γ • z = z' := by
   constructor
   · rintro ⟨C, hC⟩
-    -- The change of variables is a rescaling `u` of the lattices, with `u = c z' + d`.
-    have hcurve : C • z.periodPair.weierstrassCurve = z'.periodPair.weierstrassCurve :=
-      by simpa only [PointedWeierstrassCurve.smul_curve, pointedWeierstrassCurve_curve] using
-        congrArg PointedWeierstrassCurve.curve hC
-    have hlat := PeriodPair.lattice_eq_smul_of_variableChange_smul_eq hcurve
-    rw [PeriodPair.variableChange_eq_mk_of_smul_eq hcurve, pointedWeierstrassCurve_def,
-      pointedWeierstrassCurve_def, PeriodPair.smul_mk_weierstrassPoint hlat,
-      PointedWeierstrassCurve.mk_inj,
-      PeriodPair.weierstrassPoint_eq_weierstrassPoint_iff] at hC
-    obtain ⟨σ, hσ, hden⟩ := exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq hlat
-    -- `u / N - 1 / N = (c z' + (d - 1)) / N` is a period, so `c ≡ 0` and `d ≡ 1 mod N`.
-    obtain ⟨h₀, h₁⟩ := (z'.periodPair.div_mem_lattice_iff_intCast_eq_zero (N := N)
-      (m := σ 1 0) (n := σ 1 1 - 1)).mp (by
-        convert hC using 1
-        rw [← hden, ModularGroup.denom_apply, periodPair_ω₁, periodPair_ω₂]
-        push_cast
-        ring)
-    replace h₁ : ((σ 1 1 : ℤ) : ZMod N) = 1 := by simpa [sub_eq_zero] using h₁
-    have hσ₁ : σ ∈ Gamma1 N := by
-      refine (Gamma1_mem N σ).mpr ⟨?_, h₁, h₀⟩
-      simpa [h₀, h₁] using Matrix.SpecialLinearGroup.intCast_fin_two_mul_sub_mul_eq_one
-        (R := ZMod N) σ
-    exact ⟨σ⁻¹, inv_mem hσ₁, by rw [← hσ, inv_smul_smul]⟩
+    obtain ⟨γ, hγ, hz, -⟩ := exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq hC
+    exact ⟨γ, hγ, hz⟩
   · rintro ⟨γ, hγ, rfl⟩
     exact ⟨_, smul_pointedWeierstrassCurve_of_mem_Gamma1 hγ z⟩
 

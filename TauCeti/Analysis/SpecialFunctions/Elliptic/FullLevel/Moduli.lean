@@ -34,11 +34,12 @@ point bijection `Γ(N) \ ℍ ≃ Y(N, ζ_N)(ℂ)` of the full-level open modular
   (`Matrix.SpecialLinearGroup.map_intCast_zmod_surjective`,
   `UpperHalfPlane.exists_eq_weierstrassPoint_of_weilPairing_eq`). Rescaling the lattice by
   `(c τ + d)⁻¹` carries `E_τ` with this frame to `(E_{γ τ}, γ τ / N, 1 / N)`.
-* **Injectivity.** A change of variables between lattice curves is a rescaling `u` of the lattices,
-  and `ℤ z' + ℤ = u (ℤ z + ℤ)` comes from `σ ∈ SL(2, ℤ)` with `σ z' = z` and `u = c z' + d`. The
-  rescaling carries `z / N` to `u z / N = (a z' + b) / N` and `1 / N` to `(c z' + d) / N`. These
-  are `z' / N` and `1 / N` modulo `ℤ z' + ℤ` exactly when `σ ≡ 1 mod N`, that is, when
-  `σ ∈ Γ(N)`.
+* **Injectivity.** A change of variables carrying `(E_z, z / N, 1 / N)` to
+  `(E_{z'}, z' / N, 1 / N)` also carries `(E_z, 1 / N)` to `(E_{z'}, 1 / N)`. So it is the
+  rescaling by `(c z + d)⁻¹` for some `γ = (a, b; c, d) ∈ Γ₁(N)` with `γ z = z'`
+  (`UpperHalfPlane.exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq`). This rescaling carries
+  `(a z + b) / N` to `z' / N`, so `(a z + b) / N` and `z / N` agree modulo `ℤ z + ℤ`. Hence
+  `a ≡ 1` and `b ≡ 0 mod N`, that is, `γ ∈ Γ(N)`.
 
 Retaining the second point of the frame recovers the marked curve `(E_z, 1 / N)` of the `Γ₁(N)`
 moduli bijection (`UpperHalfPlane.toPointedSnd_framedWeierstrassCurve`). Hence the two bijections
@@ -74,7 +75,8 @@ are compatible: the map `Γ(N) \ ℍ → Γ₁(N) \ ℍ` corresponds to forgetti
   from `TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Framed`.
 * `PeriodPair.smul_mk_weierstrassPoint_weierstrassPoint`, the rescaling of a lattice curve with an
   ordered pair of points, comes from `TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization`.
-* `TauCeti.gamma1QuotientEquivExactOrder` comes from
+* `UpperHalfPlane.exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq`, describing the isomorphisms
+  between the marked curves `(E_z, 1 / N)`, and `TauCeti.gamma1QuotientEquivExactOrder` come from
   `TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli`.
 
 ## References
@@ -269,39 +271,21 @@ theorem exists_smul_framedWeierstrassCurve_eq_iff [NeZero N] {z z' : ℍ} :
       ∃ γ ∈ CongruenceSubgroup.Gamma N, γ • z = z' := by
   constructor
   · rintro ⟨C, hC⟩
-    -- The change of variables is a rescaling `u` of the lattices, with `u = c z' + d`.
-    have hcurve : C • z.periodPair.weierstrassCurve = z'.periodPair.weierstrassCurve := by
-      simpa only [FramedWeierstrassCurve.smul_curve, framedWeierstrassCurve_curve] using
-        congrArg FramedWeierstrassCurve.curve hC
-    have hlat := PeriodPair.lattice_eq_smul_of_variableChange_smul_eq hcurve
-    rw [PeriodPair.variableChange_eq_mk_of_smul_eq hcurve, framedWeierstrassCurve_def,
-      framedWeierstrassCurve_def, PeriodPair.smul_mk_weierstrassPoint_weierstrassPoint hlat,
-      FramedWeierstrassCurve.mk_inj, PeriodPair.weierstrassPoint_eq_weierstrassPoint_iff,
-      PeriodPair.weierstrassPoint_eq_weierstrassPoint_iff] at hC
-    obtain ⟨h₁, h₂⟩ := hC
-    obtain ⟨σ, hσ, hden⟩ := exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq hlat
-    -- `u z = a z' + b`, since `z = σ z'` and `u = c z' + d`.
-    have hnum : (C.u : ℂ) * z = σ 0 0 * z' + σ 0 1 := by
-      rw [← hden, ← hσ, coe_specialLinearGroup_apply]
-      simp only [algebraMap_int_eq, eq_intCast, ofReal_intCast, ModularGroup.denom_apply]
-      field_simp [show (σ 1 0 * (z' : ℂ) + σ 1 1) ≠ 0 from denom_ne_zero σ z']
-    -- `u z / N - z' / N = ((a - 1) z' + b) / N` is a period, so `a ≡ 1` and `b ≡ 0 mod N`.
-    obtain ⟨h₀₀, h₀₁⟩ := (z'.periodPair.div_mem_lattice_iff_intCast_eq_zero (N := N)
-      (m := σ 0 0 - 1) (n := σ 0 1)).mp (by
-        convert h₁ using 1
-        rw [periodPair_ω₁, periodPair_ω₂, mul_div_assoc', hnum]
-        push_cast
-        ring)
-    -- `u / N - 1 / N = (c z' + (d - 1)) / N` is a period, so `c ≡ 0` and `d ≡ 1 mod N`.
-    obtain ⟨h₁₀, h₁₁⟩ := (z'.periodPair.div_mem_lattice_iff_intCast_eq_zero (N := N)
-      (m := σ 1 0) (n := σ 1 1 - 1)).mp (by
-        convert h₂ using 1
-        rw [← hden, ModularGroup.denom_apply, periodPair_ω₁, periodPair_ω₂]
-        push_cast
-        ring)
-    have hσΓ : σ ∈ CongruenceSubgroup.Gamma N := Gamma_mem.mpr
-      ⟨by simpa [sub_eq_zero] using h₀₀, h₀₁, h₁₀, by simpa [sub_eq_zero] using h₁₁⟩
-    exact ⟨σ⁻¹, inv_mem hσΓ, by rw [← hσ, inv_smul_smul]⟩
+    -- Retaining the second points, `C` is the rescaling by `(c z + d)⁻¹` for some `γ ∈ Γ₁(N)`.
+    obtain ⟨γ, hγ, rfl, hCγ⟩ := exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq (N := N)
+      (by simpa only [FramedWeierstrassCurve.toPointedSnd_smul,
+        toPointedSnd_framedWeierstrassCurve] using
+          congrArg FramedWeierstrassCurve.toPointedSnd hC)
+    obtain ⟨-, h₁₁, h₁₀⟩ := (Gamma1_mem N γ).mp hγ
+    -- Hence `z / N` and `(a z + b) / N` give the same point of `E_z`, so `a ≡ 1` and `b ≡ 0 mod N`.
+    rw [hCγ, ← smul_mk_weierstrassPoint_num_div_denom_div, smul_left_cancel_iff,
+      framedWeierstrassCurve_def, FramedWeierstrassCurve.mk_inj] at hC
+    have h := z.periodPair.weierstrassPoint_div_eq_weierstrassPoint_div_iff (N := N)
+      (m := 1) (n := 0) (m' := γ 0 0) (n' := γ 0 1)
+    simp only [Int.cast_one, Int.cast_zero, periodPair_ω₁, periodPair_ω₂, one_mul, mul_one,
+      add_zero] at h
+    obtain ⟨h₀₀, h₀₁⟩ := h.mp hC.1
+    exact ⟨γ, Gamma_mem.mpr ⟨h₀₀.symm, h₀₁.symm, h₁₀, h₁₁⟩, rfl⟩
   · rintro ⟨γ, hγ, rfl⟩
     exact ⟨_, smul_framedWeierstrassCurve_of_mem_Gamma hγ z⟩
 
