@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.ODE.PicardLindelof
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Geometry.Manifold.SmoothApprox
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.Analysis.ODE.BoundedSlab
@@ -39,7 +38,7 @@ Banach space `c₀` with no solution through `0`.
 ## Implementation notes
 
 Rather than Euler polygons, the proof reuses Mathlib's Picard–Lindelöf theorem. The field `f`,
-extended to all of `ℝ × E` by retracting onto the box, is approximated uniformly by smooth fields
+extended to all of `ℝ × E` by retracting onto the box, is approximated uniformly by `C¹` fields
 with the same bound (Mathlib's `Continuous.exists_contDiff_approx`). Picard–Lindelöf solves the
 approximating problems; the solutions are `L`-Lipschitz with values in a compact ball, so by the
 Arzelà–Ascoli theorem a subsequence converges at every time, and dominated convergence passes to
@@ -61,7 +60,7 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- A continuous field `F` bounded by `L` on `ℝ × E` is approximated within `2 ε` by a smooth
+/-- A continuous field `F` bounded by `L` on `ℝ × E` is approximated within `2 ε` by a `C¹`
 field with the same bound, whose initial value problem has a solution on `[tmin, tmax]` by
 Picard–Lindelöf. -/
 private theorem exists_approx_hasDerivWithinAt {F : ℝ → E → E} {L : ℝ≥0}
