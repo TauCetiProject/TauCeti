@@ -28,6 +28,7 @@ import TauCeti.Topology.Category.TopPair.Excisive
 import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.CWComplex.Classical.OpenCells
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Neighborhood
+import TauCeti.Topology.Homotopy.Contractible
 
 /-!
 # Comparing homology pretheories on pairs, spheres, and finite-dimensional CW complexes
@@ -240,11 +241,8 @@ theorem Hom.isIso_hom_app_of_isEmpty [H.IsAdditive] [K.IsAdditive]
     IsIso ((f.hom i).app X) := by
   let c₀ : Cofan (PEmpty.elim : PEmpty.{u + 1} → TopCat.{u}) := Cofan.mk X fun j ↦ j.elim
   have hc₀ : IsColimit c₀ :=
-    { desc s := TopCat.ofHom ⟨isEmptyElim, continuous_of_discreteTopology⟩
-      fac s j := j.as.elim
-      uniq s m _ := by
-        ext (x : X)
-        exact isEmptyElim x }
+    (isColimitEquivIsInitialOfIsEmpty _ c₀).symm
+      (TopCat.isInitialPEmpty.ofIso (TopCat.isoOfHomeo (Homeomorph.empty (Y := X))))
   exact f.isIso_hom_app_of_isColimit hc₀ i fun j ↦ j.elim
 
 end Axioms
@@ -389,12 +387,11 @@ theorem Hom.isIso_hom_app_skeletonObj (hprev : ∀ i, ∃ j, c.Rel j i) (f : H �
     have hV : IsOpen V :=
       ((Topology.RelCWComplex.skeletonLT S (n : ℕ∞)).closed.preimage
         continuous_subtypeVal).isOpen_compl
-    have hUV : U ∪ V = Set.univ := by
-      ext y
-      simp only [Set.mem_union, Set.mem_univ, iff_true, U, V, Set.mem_compl_iff, Set.mem_preimage]
-      by_cases hy : (y : X) ∈ (Topology.RelCWComplex.skeletonLT S (n : ℕ∞) : Set X)
-      · exact Or.inl (TauCeti.skeletonLT_subset_skeletonOpenNeighborhood n hy)
-      · exact Or.inr hy
+    have hUV : U ∪ V = Set.univ :=
+      Set.eq_univ_of_subset
+        (Set.union_subset_union_left _
+          (Set.preimage_mono (TauCeti.skeletonLT_subset_skeletonOpenNeighborhood n)))
+        (Set.union_compl_self _)
     have hfU (k : ι) : IsIso ((f.hom k).app (TopCat.of U)) :=
       (f.isIso_hom_app_iff_of_homotopyEquiv
         (TauCeti.skeletonOpenNeighborhoodHomotopyEquiv S n).symm k).2
@@ -406,7 +403,6 @@ theorem Hom.isIso_hom_app_skeletonObj (hprev : ∀ i, ∃ j, c.Rel j i) (f : H �
         (f.isIso_hom_app_sigma (fun _ : Topology.RelCWComplex.cell S n ↦
           TopCat.of (ULift.{u} (ball (0 : Fin n → ℝ) 1))) k fun _ ↦ ?_)
       have := (convex_ball (0 : Fin n → ℝ) 1).contractibleSpace ⟨0, mem_ball_self one_pos⟩
-      have := (Homeomorph.ulift : ULift.{u} (ball (0 : Fin n → ℝ) 1) ≃ₜ _).contractibleSpace
       exact Hom.isIso_hom_app_of_contractibleSpace f k (hpt k)
     let A := {y : Fin n → ℝ | ‖y‖ ∈ Set.Ioo (2⁻¹ : ℝ) 1}
     have hfUV (k : ι) : IsIso ((f.hom k).app (TopCat.of (U ∩ V : Set Y))) :=
