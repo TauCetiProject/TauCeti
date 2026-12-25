@@ -81,7 +81,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 * `MeasureTheory.Measure.eq_smul_dirac_of_forall_notMem` — a measure vanishing on measurable sets
   avoiding a point is a multiple of its Dirac measure.
 * `MeasureTheory.Measure.eq_dirac_of_measure_singleton_eq_one` — a measure of total mass `0` or
-  `1` giving full mass to a point is the Dirac measure at that point.
+  `1` giving full mass to a point is the Dirac measure at that point;
+  `MeasureTheory.Measure.eq_dirac_of_measureReal_singleton_eq_one` is the form for the real mass.
 * `MeasureTheory.Measure.eq_dirac_of_measure_Iio_eq_zero_of_measure_Ioi_eq_zero` — a probability
   measure on a linear order that gives no mass to either side of a point is the Dirac measure at
   that point.
@@ -245,6 +246,12 @@ theorem eq_dirac_of_measure_singleton_eq_one {μ : Measure X} [IsZeroOrProbabili
   have : IsProbabilityMeasure μ :=
     ⟨le_antisymm prob_le_one (h.symm.le.trans (measure_mono (subset_univ _)))⟩
   exact (eq_of_le_of_isProbabilityMeasure ((dirac_le_iff_one_le_apply_singleton μ x).2 h.ge)).symm
+
+/-- A measure of total mass `0` or `1` giving real mass `1` to a point is the Dirac measure at that
+point. No measurability assumption on the singleton is needed. -/
+theorem eq_dirac_of_measureReal_singleton_eq_one {μ : Measure X} [IsZeroOrProbabilityMeasure μ]
+    {x : X} (h : μ.real {x} = 1) : μ = dirac x :=
+  eq_dirac_of_measure_singleton_eq_one <| by rwa [measureReal_def, ENNReal.toReal_eq_one_iff] at h
 
 /-- A probability measure on a linear order that gives no mass to the points below `a` and none to
 the points above `a` is the Dirac measure at `a`. No measurability assumption on the order is
