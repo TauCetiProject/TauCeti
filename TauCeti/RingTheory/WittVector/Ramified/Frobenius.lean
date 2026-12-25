@@ -51,6 +51,12 @@ diagonal of Fargues and Fontaine.
   `x_0 ^ q + π x_1`.
 * `TauCeti.RamifiedWittVector.coeff_frobenius_of_algebraMap_eq_zero`: if `π` maps to `0` in `A`,
   then `F` raises each coordinate to the `q`-th power.
+* `TauCeti.RamifiedWittVector.coeff_frobenius_pow_of_algebraMap_eq_zero`: the same for the
+  iterates, `F^m` raises each coordinate to the `q ^ m`-th power.
+* `TauCeti.RamifiedWittVector.add_pow_natCard_residueField_pow`: if `π` maps to `0` in `A`, the
+  `q ^ n`-th power map of `A` is additive.
+* `TauCeti.RamifiedWittVector.frobenius_surjective`: if `π` maps to `0` in `A` and every element
+  of `A` is a `q`-th power, then `F` is surjective.
 * `TauCeti.RamifiedWittVector.dvd_frobenius_sub_pow`: `π ∣ F x - x ^ q` in `W_π(A)`.
 * `TauCeti.RamifiedWittVector.exists_eq_pow_add_algebraMap_mul`: if `π` maps to `0` in `A` and
   every element of `A` is a `q`-th power, every element of `W_π(A)` is a `q`-th power modulo `π`.
@@ -183,6 +189,39 @@ theorem coeff_frobenius_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (x :
   rw [coeff_frobenius_eq_aeval, sub_eq_iff_eq_add'.1 hg]
   simp [hπ]
 
+/-- If `π` maps to `0` in `A`, the `m`-th iterate of the Frobenius raises every coordinate to its
+`q ^ m`-th power. -/
+theorem coeff_frobenius_pow_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (m : ℕ) (x : W A)
+    (n : ℕ) : ((frobenius ^ m) x).coeff n = x.coeff n ^ q ^ m := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [pow_succ', AlgHom.mul_apply, coeff_frobenius_of_algebraMap_eq_zero hπ, ih]
+    rw [← pow_mul, ← pow_succ]
+
+/-- If `π` maps to `0` in `A`, the `q ^ n`-th power map of `A` is additive. -/
+theorem add_pow_natCard_residueField_pow (hπ : algebraMap O A π = 0) (s t : A) (n : ℕ) :
+    (s + t) ^ q ^ n = s ^ q ^ n + t ^ q ^ n := by
+  -- Compare the zeroth coordinates of `F^n (x + y)` and `F^n x + F^n y`.
+  let x : W A := mk fun _ ↦ s
+  let y : W A := mk fun _ ↦ t
+  have h := coeff_frobenius_pow_of_algebraMap_eq_zero hπ n (x + y) 0
+  rw [map_add, add_coeff_zero, add_coeff_zero,
+    coeff_frobenius_pow_of_algebraMap_eq_zero hπ,
+    coeff_frobenius_pow_of_algebraMap_eq_zero hπ] at h
+  simpa [x, y] using h.symm
+
+/-- If `π` maps to `0` in `A` and every element of `A` is a `q`-th power, then the Frobenius of
+`W_π(A)` is surjective. -/
+theorem frobenius_surjective (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) :
+    Function.Surjective (frobenius : W A → W A) := fun x ↦ by
+  choose r hr using hA
+  refine ⟨mk fun n ↦ r (x.coeff n), ?_⟩
+  ext n
+  rw [coeff_frobenius_of_algebraMap_eq_zero hπ, coeff_mk]
+  exact hr _
+
 /-- Over the universal algebra, `F X - X ^ q` is divisible by `π`. The ghost components of the
 quotient are `(w_{n+1}(X) - w_n(X) ^ q) / π`, which satisfy Dwork's congruences. -/
 private theorem exists_frobenius_sub_pow_eq_mul :
@@ -234,13 +273,9 @@ vector over `A` is a `q`-th power modulo `π`. -/
 theorem exists_eq_pow_add_algebraMap_mul (hπ : algebraMap O A π = 0)
     (hA : Function.Surjective fun a : A ↦ a ^ q) (x : W A) :
     ∃ y z : W A, x = y ^ q + algebraMap O (W A) π * z := by
-  choose r hr using hA
-  have hF : frobenius (mk fun n ↦ r (x.coeff n) : W A) = x := by
-    ext n
-    rw [coeff_frobenius_of_algebraMap_eq_zero hπ, coeff_mk]
-    exact hr _
-  obtain ⟨z, hz⟩ := dvd_frobenius_sub_pow (mk fun n ↦ r (x.coeff n) : W A)
-  exact ⟨_, z, by rw [← hz, hF, add_sub_cancel]⟩
+  obtain ⟨y, hy⟩ := frobenius_surjective hπ hA x
+  obtain ⟨z, hz⟩ := dvd_frobenius_sub_pow y
+  exact ⟨y, z, by rw [← hz, hy, add_sub_cancel]⟩
 
 end RamifiedWittVector
 

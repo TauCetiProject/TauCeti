@@ -31,15 +31,4 @@ theorem dvd_sub_pow_of_dvd_sub_of_pow_dvd {R : Type*} [CommRing R] {p k m : ℕ}
   rw [mul_comm, pow_mul, pow_mul]
   exact dvd_sub_pow_of_dvd_sub (h.trans (sub_dvd_pow_sub_pow a b c)) k
 
-/-- If `π` divides the natural number `q` and `a - b` in a commutative ring, then `π ^ (n + 1)`
-divides `a ^ q ^ n - b ^ q ^ n`. Mathlib's `dvd_sub_pow_of_dvd_sub` is the case `π = q`. -/
-theorem dvd_sub_pow_of_dvd_natCast_of_dvd_sub {R : Type*} [CommRing R] {π a b : R} {q : ℕ}
-    (hq : π ∣ (q : R)) (h : π ∣ a - b) (n : ℕ) : π ^ (n + 1) ∣ a ^ q ^ n - b ^ q ^ n := by
-  induction n with
-  | zero => simpa using h
-  | succ n ih =>
-    rw [pow_succ q, pow_mul, pow_mul, ← geom_sum₂_mul, pow_succ' π]
-    have hab : π ∣ a ^ q ^ n - b ^ q ^ n := (dvd_pow_self π n.succ_ne_zero).trans ih
-    exact mul_dvd_mul ((dvd_geom_sum₂_iff_of_dvd_sub hab).2 (hq.mul_right _)) ih
-
 end TauCeti

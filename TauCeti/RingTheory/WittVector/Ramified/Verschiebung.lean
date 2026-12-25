@@ -39,6 +39,8 @@ onto `A`. There `π` is a nonzerodivisor, so the ghost map is injective.
 * `TauCeti.RamifiedWittVector.frobenius_verschiebung`: `F (V x) = π x`.
 * `TauCeti.RamifiedWittVector.verschiebung_frobenius`: if `π` maps to `0` in `A`, then
   `V (F x) = π x`.
+* `TauCeti.RamifiedWittVector.algebraMap_dvd_iff_coeff_zero_eq_zero`: if `π` maps to `0` in `A`
+  and every element of `A` is a `q`-th power, then `π ∣ x` exactly when `x_0 = 0`.
 * `TauCeti.RamifiedWittVector.ringEquivWittVector_verschiebung`: for `π = q = p` the Verschiebung is
   Mathlib's `p`-typical `WittVector.verschiebung`.
 
@@ -177,6 +179,18 @@ theorem verschiebung_frobenius (hπ : algebraMap O A π = 0) (x : W A) :
   ext (_ | n) <;>
     simp [coeff_frobenius_of_algebraMap_eq_zero hπ, -frobenius_verschiebung,
       (Nat.card_pos (α := ResidueField O)).ne']
+
+/-- If `π` maps to `0` in `A` and every element of `A` is a `q`-th power, then `π` divides a
+ramified Witt vector exactly when its zeroth coordinate vanishes. -/
+theorem algebraMap_dvd_iff_coeff_zero_eq_zero (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) {x : W A} :
+    algebraMap O (W A) π ∣ x ↔ x.coeff 0 = 0 := by
+  constructor
+  · rintro ⟨y, rfl⟩
+    rw [← verschiebung_frobenius hπ, verschiebung_coeff_zero]
+  · intro hx
+    obtain ⟨y, hy⟩ := frobenius_surjective hπ hA (mk fun n ↦ x.coeff (n + 1))
+    exact ⟨y, by rw [← verschiebung_frobenius hπ, hy, verschiebung_mk_coeff_succ hx]⟩
 
 /-- For uniformizer `p` and residue cardinality `p`, the Verschiebung of ramified Witt vectors is
 Mathlib's `p`-typical Verschiebung under the coordinate comparison `ringEquivWittVector`. -/

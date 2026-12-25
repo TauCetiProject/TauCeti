@@ -25,7 +25,8 @@ large `i`, with series dominated by a geometric sequence `b / x ^ e`, with the d
 inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, with the stability of a
 limit under the correction `d / (n + 1)`, with the equality of the averaged limits `n⁻¹ b n`
 and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, with the limit of `C / n`
-from above for `0 < C`, and with the invariance of a sublevel set `u < r` under a contraction
+from above for `0 < C`, with the bound `y ≤ M` for a number that is at most `max M (r ^ n)` for all
+`n`, and with the invariance of a sublevel set `u < r` under a contraction
 that holds only on it.
 
 ## Main results
@@ -60,6 +61,8 @@ that holds only on it.
 * `TauCeti.tendsto_inv_natCast_add_one_pow_atTop_nhds_zero`: for `k ≠ 0`, `((n + 1) ^ k)⁻¹ → 0`
   in an Archimedean linearly ordered semifield with the order topology.
 * `Filter.Tendsto.add_div_natCast_add_one`: if `r n → t`, then `r n + d / (n + 1) → t`.
+* `TauCeti.le_of_forall_le_max_pow`: if `0 ≤ M`, `0 ≤ r < 1` and `y ≤ max M (r ^ n)` for all `n`,
+  then `y ≤ M`.
 * `TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat`: `C / n → 0+` for `0 < C`. This refines
   `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
 * `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`: `(⌊c * n⌋₊ + 1) / n → c` for `0 ≤ c`, with
@@ -372,5 +375,12 @@ theorem forall_lt_and_tendsto_zero_of_le_mul {u : ℕ → ℝ} {q r : ℝ} (hq :
     ?_⟩
   simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (le_max_right q 0)
     (max_lt hq one_pos)).mul_const (u 0)
+
+/-- A real number that is at most `max M (r ^ n)` for all `n`, where `0 ≤ M` and `0 ≤ r < 1`,
+is at most `M`. -/
+theorem le_of_forall_le_max_pow {y M r : ℝ} (hM : 0 ≤ M) (hr : 0 ≤ r) (hr1 : r < 1)
+    (h : ∀ n : ℕ, y ≤ max M (r ^ n)) : y ≤ M := by
+  have := ge_of_tendsto' (tendsto_const_nhds.max (tendsto_pow_atTop_nhds_zero_of_lt_one hr hr1)) h
+  rwa [max_eq_left hM] at this
 
 end TauCeti
