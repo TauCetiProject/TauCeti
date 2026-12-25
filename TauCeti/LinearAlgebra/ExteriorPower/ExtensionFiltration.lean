@@ -271,10 +271,10 @@ variable (f : M' →ₗ[R] M)
 /-- The degree-`(i + j)` part of an element of `f(⋀ⁱ M') · ⋀ M` is a wedge product `f a ∧ b` with
 `a ∈ ⋀ⁱ M'` and `b ∈ ⋀ʲ M`. -/
 private theorem proj_mem_range_of_mem_koszulFiltration (i j : ℕ) (x : ExteriorAlgebra R M)
-    (hx : x ∈ TauCeti.ExteriorAlgebra.koszulFiltration (LinearMap.range f) i) :
+    (hx : x ∈ (LinearMap.range f).koszulFiltration i) :
     TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) (i + j) x ∈
       LinearMap.range (f.exteriorPowerWedge i j) := by
-  refine (TauCeti.ExteriorAlgebra.koszulFiltration_range_le_iff f
+  refine (Submodule.koszulFiltration_range_le_iff f
     (L := (LinearMap.range (f.exteriorPowerWedge i j)).comap
       (TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) (i + j)))).mpr (fun a ha b ↦ ?_) hx
   refine ⟨⟨a, ha⟩ ⊗ₜ TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) j b, Subtype.ext ?_⟩
@@ -309,7 +309,7 @@ theorem exteriorPowerFiltration_range_eq_range (i j : ℕ) :
   · rw [exteriorPowerFiltration_le_iff]
     intro v s hs hv
     have := proj_mem_range_of_mem_koszulFiltration f i j _
-      (TauCeti.ExteriorAlgebra.ιMulti_mem_koszulFiltration hs hv)
+      (Submodule.ιMulti_mem_koszulFiltration hs hv)
     rwa [← exteriorPower.ιMulti_apply_coe,
       TauCeti.homogeneousProj_apply_of_mem (fun k ↦ ⋀[R]^k M)
         (exteriorPower.ιMulti R (i + j) v).property] at this
@@ -390,16 +390,16 @@ theorem mem_exteriorPowerFiltration_range_inl_iff {n i : ℕ} {x : ⋀[R]^n (M �
       this hx
     rw [exteriorPowerFiltration_le_iff]
     intro v s hs hv
-    have hmem := ExteriorAlgebra.ιMulti_mem_koszulFiltration hs hv
+    have hmem := Submodule.ιMulti_mem_koszulFiltration hs hv
     rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       ← DirectSum.apply_eq_component, prodEquivTensor_apply, _root_.exteriorPower.ιMulti_apply_coe]
-    have key : ExteriorAlgebra.koszulFiltration (LinearMap.range (LinearMap.inl R M N)) i ≤
+    have key : (LinearMap.range (LinearMap.inl R M N)).koszulFiltration i ≤
         LinearMap.ker
         (TensorProduct.map (homogeneousProj (fun i ↦ ⋀[R]^i M) k)
             (homogeneousProj (fun i ↦ ⋀[R]^i N) (n - k)) ∘ₗ
           (GradedTensorProduct.of R (fun i ↦ ⋀[R]^i M) (fun i ↦ ⋀[R]^i N)).symm.toLinearMap ∘ₗ
           (ExteriorAlgebra.prodEquivTensor R M N).toLinearMap) :=
-      (ExteriorAlgebra.koszulFiltration_range_le_iff _).mpr fun a ha b ↦
+      (Submodule.koszulFiltration_range_le_iff _).mpr fun a ha b ↦
         map_proj_prodEquivTensor_map_inl_mul hk _ ha b
     simpa only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       AlgEquiv.toLinearMap_apply] using key hmem
