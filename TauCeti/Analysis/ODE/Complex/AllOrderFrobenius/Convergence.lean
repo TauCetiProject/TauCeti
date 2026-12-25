@@ -652,7 +652,7 @@ theorem summable_descFactorial_norm_normalizedFrobeniusCoeff {s : ℕ}
 def frobeniusHolomorphicFactor (s : ℕ) (u : Fin s → ℕ → ℂ) (α : ℂ) (q : ℂ) : ℂ :=
   ∑' n : ℕ, normalizedFrobeniusCoeff s u α n * q ^ n
 
-@[simp] theorem frobeniusHolomorphicFactor_apply (s : ℕ) (u : Fin s → ℕ → ℂ)
+theorem frobeniusHolomorphicFactor_apply (s : ℕ) (u : Fin s → ℕ → ℂ)
     (α q : ℂ) :
     frobeniusHolomorphicFactor s u α q =
       ∑' n : ℕ, normalizedFrobeniusCoeff s u α n * q ^ n := by
