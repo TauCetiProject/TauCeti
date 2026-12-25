@@ -79,6 +79,13 @@ noncomputable def mapDomain (φ : H →ₐc[R] H') :
     σ.TwistedConjClasses H' → σ.TwistedConjClasses H :=
   MonoidHom.TwistedConjClasses.map (BialgHom.mapDomain φ) (BialgHom.mapValue_mapDomain φ σ)
 
+/-- The map induced by a morphism of coordinate rings is the map induced by the homomorphism
+`BialgHom.mapDomain φ` of groups of points. -/
+theorem mapDomain_eq_map (φ : H →ₐc[R] H') :
+    mapDomain σ φ =
+      MonoidHom.TwistedConjClasses.map (BialgHom.mapDomain φ) (BialgHom.mapValue_mapDomain φ σ) :=
+  (rfl)
+
 /-- The induced map sends the class of a point `b` to the class of `b ∘ φ`. -/
 @[simp]
 theorem mapDomain_mk (φ : H →ₐc[R] H') (b : WithConv (H' →ₐ[R] A)) :

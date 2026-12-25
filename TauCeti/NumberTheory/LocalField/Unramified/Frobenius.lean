@@ -421,11 +421,8 @@ theorem isAlgebraic_iff_mem_range_coe {x : Breve E} :
       rwa [Function.IsPeriodicPt, Function.IsFixedPt, ← AlgEquiv.coe_pow]⟩
   · rintro ⟨y, rfl⟩
     obtain ⟨p, hp0, hpy⟩ := Algebra.IsAlgebraic.isAlgebraic (R := E) y
-    have hcoe : (y : Breve E) = IsScalarTower.toAlgHom E (Unramified E) (Breve E) y := by
-      rw [IsScalarTower.toAlgHom_apply, Completion.algebraMap_def, Algebra.algebraMap_self,
-        RingHom.id_apply]
     refine ⟨p, hp0, ?_⟩
-    rw [hcoe, Polynomial.aeval_algHom_apply, hpy, map_zero]
+    rw [← coe_toAlgHom, Polynomial.aeval_algHom_apply, hpy, map_zero]
 
 variable (E) in
 /-- **`Breve E` contains elements transcendental over `E` in every characteristic.** -/

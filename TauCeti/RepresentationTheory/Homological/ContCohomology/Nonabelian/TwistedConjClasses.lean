@@ -121,9 +121,9 @@ theorem exists_apply_eq [IsTopologicalGroup Γ] [T1Space A] [ContinuousSMul Γ A
   refine ⟨(CrossedCocycle.nonabelianCocycleEquiv (α := α) (fun _ _ ↦ by simp [α]) d).map
     (QuotientTopGroup.mk S) (ContinuousMonoidHom.subgroupSubtype _)
     (subgroupSubtype_quotientMk_smul S), ?_⟩
-  rw [map_apply]
-  exact congrArg Subtype.val ((CrossedCocycle.nonabelianCocycleEquiv_apply _ d _).trans
-    (CrossedCocycle.cyclicEquiv_symm_apply_gen hgen _))
+  rw [map_apply, ContinuousMonoidHom.subgroupSubtype_apply,
+    CrossedCocycle.nonabelianCocycleEquiv_apply]
+  exact congrArg Subtype.val (CrossedCocycle.cyclicEquiv_symm_apply_gen hgen _)
 
 end Cocycle
 

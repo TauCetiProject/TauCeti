@@ -59,7 +59,7 @@ the inverse.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq`: when the image of an injective `φ` is the fixed
   ring of an endomorphism `τ`, the points coming from the source of `φ` are those fixed by
   `mapValue τ`.
-* `AlgHom.periodicPts_mapValue_subset`: when the image of an injective `φ` contains the periodic
+* `AlgHom.periodicPts_mapValue_subset_range`: when the image of an injective `φ` contains the periodic
   points of an endomorphism `τ`, the periodic points of `mapValue τ` come from the source of `φ`.
 * `AlgHom.iterate_mapValue`: the iterates of the action of an endomorphism of the value algebra on
   points are the actions of its powers; `AlgEquiv.iterate_mapValue` is the form for automorphisms.
@@ -272,7 +272,7 @@ lemma mem_mrange_mapValue_iff_mapValue_eq {φ : A →ₐ[R] B} (hφ : Function.I
 
 /-- When the image of an injective `φ : A →ₐ[R] B` contains the periodic points of an endomorphism
 `τ` of `B`, every periodic point of `mapValue τ` comes from a point valued in `A`. -/
-lemma periodicPts_mapValue_subset {φ : A →ₐ[R] B} (hφ : Function.Injective φ) {τ : B →ₐ[R] B}
+lemma periodicPts_mapValue_subset_range {φ : A →ₐ[R] B} (hφ : Function.Injective φ) {τ : B →ₐ[R] B}
     (hτ : Function.periodicPts τ ⊆ Set.range φ) :
     Function.periodicPts (mapValue (H := H) τ) ⊆ Set.range (mapValue φ) := by
   rintro f ⟨n, hn, hf⟩

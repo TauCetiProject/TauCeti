@@ -85,7 +85,8 @@ private noncomputable abbrev pointsInclusion :
 
 variable (E H) in
 private theorem pointsInclusion_injective : Function.Injective (pointsInclusion E H) :=
-  (mapValue_injective (UniformSpace.Completion.coe_injective _)).comp (MulEquiv.injective _)
+  (mapValue_injective (coe_toAlgHom E ▸ UniformSpace.Completion.coe_injective _)).comp
+    (MulEquiv.injective _)
 
 variable (E H) in
 /-- A periodic point over `Breve E` is a point over `E^{ur}`. -/
@@ -93,8 +94,11 @@ private theorem periodicPts_subset_range_pointsInclusion :
     Function.periodicPts (mapValue (H := H) (frobenius E : Breve E →ₐ[E] Breve E)) ⊆
       Set.range (pointsInclusion E H) := by
   rw [MonoidHom.coe_comp, MonoidHom.coe_ofClass, (MulEquiv.surjective _).range_comp]
-  exact periodicPts_mapValue_subset (UniformSpace.Completion.coe_injective _)
-    (periodicPts_frobenius E).subset
+  refine periodicPts_mapValue_subset_range ?_ ?_
+  · rw [coe_toAlgHom]
+    exact UniformSpace.Completion.coe_injective _
+  · rw [coe_toAlgHom]
+    exact (periodicPts_frobenius E).subset
 
 variable (E H) in
 /-- The inclusion of points intertwines the Frobenius endomorphisms. -/
@@ -105,7 +109,18 @@ private theorem pointsInclusion_smul (x : GaloisPoints E H (Unramified E)) :
     GaloisPoints.equiv_symm_smul, mapValue_mapValue, mapValue_mapValue]
   congr 2
   ext x
+  simp only [AlgHom.comp_apply, coe_toAlgHom]
   exact (frobenius_coe x).symm
+
+/-- The inclusion of points is natural in `G`. -/
+private theorem mapDomain_pointsInclusion {H' : Type*} [Semiring H'] [HopfAlgebra E H']
+    (φ : H →ₐc[E] H') (x : GaloisPoints E H' (Unramified E)) :
+    BialgHom.mapDomain φ (pointsInclusion E H' x) =
+      pointsInclusion E H (GaloisPoints.map (Unramified E) φ x) := by
+  obtain ⟨x, rfl⟩ := (GaloisPoints.equiv E H' (Unramified E)).surjective x
+  rw [GaloisPoints.map_equiv, MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
+    MonoidHom.coe_ofClass, MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply,
+    BialgHom.mapDomain_mapValue_apply]
 
 variable (E H) in
 /-- **From Galois cohomology to `B(G)`.** The map `H¹(Gal(E^{ur}/E), G(E^{ur})) → B(G)` sends the
@@ -139,12 +154,10 @@ theorem mapDomain_nonabelianH1ToKottwitzSet {H' : Type*} [Semiring H'] [HopfAlge
     AlgHom.TwistedConjClasses.mapDomain _ φ (nonabelianH1ToKottwitzSet E H' x) =
       nonabelianH1ToKottwitzSet E H
         (NonabelianH1.map (.id _) (GaloisPoints.map (Unramified E) φ) (by simp) x) := by
-  induction x using NonabelianH1.induction_on with | mk c =>
-  obtain ⟨b, hb⟩ := (GaloisPoints.equiv E H' (Unramified E)).surjective (c (unramifiedFrobenius E))
-  rw [NonabelianH1.map_mk, nonabelianH1ToKottwitzSet_mk, nonabelianH1ToKottwitzSet_mk,
-    AlgHom.TwistedConjClasses.mapDomain_mk, NonabelianH1.Cocycle.map_apply,
-    ContinuousMonoidHom.id_toFun, ← hb, GaloisPoints.map_equiv, MulEquiv.symm_apply_apply,
-    MulEquiv.symm_apply_apply, BialgHom.mapDomain_mapValue_apply]
+  rw [AlgHom.TwistedConjClasses.mapDomain_eq_map]
+  exact (NonabelianH1.toTwistedConjClasses_map (pointsInclusion_smul E H')
+    (pointsInclusion_smul E H) (.id _) rfl (GaloisPoints.map (Unramified E) φ) (by simp)
+    (BialgHom.mapDomain φ) (BialgHom.mapValue_mapDomain φ _) (mapDomain_pointsInclusion φ) x).symm
 
 section ContinuousSMul
 
