@@ -102,11 +102,6 @@ theorem skewPrimitive_one_tmul [Module.Flat R A] :
     | add x y hx hy =>
       simp only [map_add, hx, hy, TensorProduct.tmul_add, TensorProduct.add_tmul]
       abel
-  have hε (z : A ⊗[R] C) : TensorProduct.AlgebraTensorModule.rid R A A
-      ((counit (R := R) (A := C)).baseChange A z) = counit (R := A) z := by
-    induction z using TensorProduct.inductionOn with
-    | tmul a c => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
   -- Base change of the pair of maps is the pair of base changes.
   have hprod (z : A ⊗[R] C) : TensorProduct.prodRight R A A (C ⊗[R] C) R
       ((δ.prod counit).baseChange A z) = (δ.baseChange A z, counit.baseChange A z) := by
@@ -118,8 +113,8 @@ theorem skewPrimitive_one_tmul [Module.Flat R A] :
     ext z
     rw [mem_skewPrimitive, isSkewPrimitiveElem_iff, LinearMap.mem_ker,
       ← (TensorProduct.prodRight R A A (C ⊗[R] C) R).map_eq_zero_iff, hprod, Prod.mk_eq_zero,
-      ← e.map_eq_zero_iff, hδ, sub_eq_zero,
-      ← (TensorProduct.AlgebraTensorModule.rid R A A).map_eq_zero_iff, hε, and_comm]
+      ← e.map_eq_zero_iff, hδ, sub_eq_zero, TauCeti.Coalgebra.baseChange_counit_eq_rid,
+      (_root_.TensorProduct.rid R A).map_eq_zero_iff, LinearMap.baseChange_eq_lTensor, and_comm]
   rw [hkerA, LinearMap.ker_baseChange, hker]
 
 /-- **Vanishing of skew-primitive elements descends along a faithfully flat base change.** For
