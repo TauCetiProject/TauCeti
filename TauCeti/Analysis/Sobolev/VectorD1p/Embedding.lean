@@ -185,12 +185,12 @@ theorem denseRange_ofTestFunctionₗ (hpstar : pstar ≠ ∞)
     exact ⟨φ, (ofD1p0_ofTestFunctionₗ hpstar hexp φ).symm⟩
   intro u
   rw [← LinearMap.coe_range, ← Submodule.topologicalClosure_coe, SetLike.mem_coe,
-    ← sum_compVectorD1pL_toSpanSingleton_coord (Module.finBasis ℝ V) u]
+    ← (Module.finBasis ℝ V).sum_compVectorD1pL_toSpanSingleton_coord u]
   refine Submodule.sum_mem _ fun i _ ↦ ?_
   rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe, LinearMap.coe_range]
   refine map_mem_closure (ContinuousLinearMap.continuous _) (hreal _) ?_
   rintro _ ⟨φ, rfl⟩
-  exact ⟨_, (compVectorD1pL_ofTestFunctionₗ _ φ).symm⟩
+  exact ⟨_, (ContinuousLinearMap.compVectorD1pL_ofTestFunctionₗ _ φ).symm⟩
 
 /-! ### The Sobolev inequality -/
 

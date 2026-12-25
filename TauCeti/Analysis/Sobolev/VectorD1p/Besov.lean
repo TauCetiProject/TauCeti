@@ -161,8 +161,8 @@ theorem toDistr_toHomogeneousBesovSpace (hq : q ≠ ∞)
   ext ψ
   simp only [HomogeneousBesovSpace.toDistrₗ_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.coe_restrictScalars', HomogeneousBesovSpace.toDistr_postcomp_apply,
-    toDistr_scalarBesovL, valueL_compVectorD1pL, Lp.toTemperedDistributionCLM_apply,
-    Lp.toTemperedDistribution_compLp_apply, b]
+    toDistr_scalarBesovL, ContinuousLinearMap.valueL_compVectorD1pL,
+    Lp.toTemperedDistributionCLM_apply, Lp.toTemperedDistribution_compLp_apply, b]
 
 /-- `T ↦ T ∘ u` is additive in `T`. -/
 theorem toHomogeneousBesovSpace_add (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
@@ -229,8 +229,8 @@ private theorem toDistr_coordProductL (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank
       (B.holder m (valueL volume V₁ q 2 u) g : 𝓢'(E, F)) := by
   set b := Module.finBasis ℝ V₁
   set f := valueL volume V₁ q 2 u
-  have hq1 := one_lt_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) one_le_two hexp
-  have hp₂' : 1 < p₂ := one_lt_of_inv_add_inv_eq_inv hq (Fact.out : 1 ≤ m)
+  have hq1 := ENNReal.one_lt_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) one_le_two hexp
+  have hp₂' : 1 < p₂ := ENNReal.one_lt_of_inv_add_inv_eq_inv hq (Fact.out : 1 ≤ m)
     ((add_comm _ _).trans (ENNReal.HolderTriple.inv_add_inv_eq_inv q p₂ m))
   have hsum : B.holder m f g = ∑ i, ((((Complex.ofRealCLM.comp
       (b.coord i).toContinuousLinearMap).compLp f) • ((B (b i)).compLp g)) :

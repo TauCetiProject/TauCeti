@@ -228,57 +228,63 @@ def _root_.ContinuousLinearMap.compVectorD1pL (L : V →L[ℝ] W) :
         exact ContinuousLinearMap.norm_compL_apply_le L
 
 @[simp]
-theorem valueL_compVectorD1pL (L : V →L[ℝ] W) (u : VectorD1p μ V q p) :
+theorem _root_.ContinuousLinearMap.valueL_compVectorD1pL (L : V →L[ℝ] W) (u : VectorD1p μ V q p) :
     valueL μ W q p (L.compVectorD1pL μ q p u) = L.compLp (valueL μ V q p u) := (rfl)
 
 @[simp]
-theorem weakFDerivL_compVectorD1pL (L : V →L[ℝ] W) (u : VectorD1p μ V q p) :
+theorem _root_.ContinuousLinearMap.weakFDerivL_compVectorD1pL (L : V →L[ℝ] W)
+    (u : VectorD1p μ V q p) :
     weakFDerivL μ W q p (L.compVectorD1pL μ q p u) =
       (ContinuousLinearMap.compL ℝ E V W L).compLp (weakFDerivL μ V q p u) := (rfl)
 
 /-- Postcomposition with `L` has norm at most `‖L‖`. -/
-theorem norm_compVectorD1pL_le (L : V →L[ℝ] W) : ‖L.compVectorD1pL μ q p‖ ≤ ‖L‖ :=
+theorem _root_.ContinuousLinearMap.norm_compVectorD1pL_le (L : V →L[ℝ] W) :
+    ‖L.compVectorD1pL μ q p‖ ≤ ‖L‖ :=
   LinearMap.mkContinuous_norm_le _ (norm_nonneg L) _
 
 @[simp]
-theorem compVectorD1pL_id :
+theorem _root_.ContinuousLinearMap.id_compVectorD1pL :
     (ContinuousLinearMap.id ℝ V).compVectorD1pL μ q p = ContinuousLinearMap.id ℝ _ := by
   ext u : 2
-  rw [valueL_compVectorD1pL, ContinuousLinearMap.id_apply]
+  rw [ContinuousLinearMap.valueL_compVectorD1pL, ContinuousLinearMap.id_apply]
   exact ContinuousLinearMap.id_compLp _
 
 @[simp]
-theorem compVectorD1pL_zero : (0 : V →L[ℝ] W).compVectorD1pL μ q p = 0 := by
+theorem _root_.ContinuousLinearMap.zero_compVectorD1pL :
+    (0 : V →L[ℝ] W).compVectorD1pL μ q p = 0 := by
   ext u : 2
-  rw [valueL_compVectorD1pL, ContinuousLinearMap.zero_compLp, zero_apply, map_zero]
+  rw [ContinuousLinearMap.valueL_compVectorD1pL, ContinuousLinearMap.zero_compLp, zero_apply,
+    map_zero]
 
 /-- `L ↦ L ∘ u` is additive in `L`. -/
-theorem compVectorD1pL_add (L M : V →L[ℝ] W) :
+theorem _root_.ContinuousLinearMap.add_compVectorD1pL (L M : V →L[ℝ] W) :
     (L + M).compVectorD1pL μ q p = L.compVectorD1pL μ q p + M.compVectorD1pL μ q p := by
   ext u : 2
-  simp only [valueL_compVectorD1pL, add_apply, map_add, ContinuousLinearMap.add_compLp]
+  simp only [ContinuousLinearMap.valueL_compVectorD1pL, add_apply, map_add,
+    ContinuousLinearMap.add_compLp]
 
 /-- `L ↦ L ∘ u` is homogeneous in `L`. -/
-theorem compVectorD1pL_smul (c : ℝ) (L : V →L[ℝ] W) :
+theorem _root_.ContinuousLinearMap.smul_compVectorD1pL (c : ℝ) (L : V →L[ℝ] W) :
     (c • L).compVectorD1pL μ q p = c • L.compVectorD1pL μ q p := by
   ext u : 2
-  simp only [valueL_compVectorD1pL, smul_apply, map_smul, ContinuousLinearMap.smul_compLp]
+  simp only [ContinuousLinearMap.valueL_compVectorD1pL, smul_apply, map_smul,
+    ContinuousLinearMap.smul_compLp]
 
 @[simp]
-theorem compVectorD1pL_compVectorD1pL {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [CompleteSpace X] (M : W →L[ℝ] X) (L : V →L[ℝ] W) (u : VectorD1p μ V q p) :
+theorem _root_.ContinuousLinearMap.compVectorD1pL_compVectorD1pL {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [CompleteSpace X] (M : W →L[ℝ] X) (L : V →L[ℝ] W) (u : VectorD1p μ V q p) :
     M.compVectorD1pL μ q p (L.compVectorD1pL μ q p u) = (M.comp L).compVectorD1pL μ q p u := by
   refine ext ?_
-  simp only [valueL_compVectorD1pL]
+  simp only [ContinuousLinearMap.valueL_compVectorD1pL]
   exact M.compLp_compLp L _
 
 /-- Postcomposition with `M ∘ L` is postcomposition with `L` followed by postcomposition with
 `M`. -/
-theorem compVectorD1pL_comp {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [CompleteSpace X] (M : W →L[ℝ] X) (L : V →L[ℝ] W) :
+theorem _root_.ContinuousLinearMap.comp_compVectorD1pL {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [CompleteSpace X] (M : W →L[ℝ] X) (L : V →L[ℝ] W) :
     (M.comp L).compVectorD1pL μ q p =
       (M.compVectorD1pL μ q p).comp (L.compVectorD1pL μ q p) :=
-  ContinuousLinearMap.ext fun u ↦ (compVectorD1pL_compVectorD1pL M L u).symm
+  ContinuousLinearMap.ext fun u ↦ (M.compVectorD1pL_compVectorD1pL L u).symm
 
 /-! ### Coordinates -/
 
@@ -288,12 +294,12 @@ variable [FiniteDimensional ℝ V] {ι : Type*} [Fintype ι]
 
 /-- A function with values in a finite-dimensional space is the sum of its coordinates times the
 basis vectors. -/
-theorem sum_compVectorD1pL_toSpanSingleton_coord (b : Module.Basis ι ℝ V)
+theorem _root_.Module.Basis.sum_compVectorD1pL_toSpanSingleton_coord (b : Module.Basis ι ℝ V)
     (u : VectorD1p μ V q p) :
     ∑ i, (ContinuousLinearMap.toSpanSingleton ℝ (b i)).compVectorD1pL μ q p
       ((b.coord i).toContinuousLinearMap.compVectorD1pL μ q p u) = u := by
   refine ext ?_
-  simp only [map_sum, valueL_compVectorD1pL]
+  simp only [map_sum, ContinuousLinearMap.valueL_compVectorD1pL]
   exact (eq_sum_basis_compLpL b (valueL μ V q p u)).symm
 
 /-- **Coordinates.** A basis `b` of `V` identifies `D^{1,p}(E; V)` with the product of copies of
@@ -314,14 +320,15 @@ def _root_.Module.Basis.vectorD1pCoordinatesEquiv (b : Module.Basis ι ℝ V) :
         by_cases hij : i = j <;> simp [hij]
       simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply, sum_apply,
         ContinuousLinearMap.proj_apply, ContinuousLinearMap.id_apply, map_sum,
-        compVectorD1pL_compVectorD1pL, h]
+        ContinuousLinearMap.compVectorD1pL_compVectorD1pL, h]
       rw [Finset.sum_eq_single j
-          (fun i _ hij ↦ by rw [ite_eq_right hij, compVectorD1pL_zero, zero_apply]) (by simp),
-        ite_eq_left rfl, compVectorD1pL_id, ContinuousLinearMap.id_apply])
+          (fun i _ hij ↦ by
+            rw [ite_eq_right hij, ContinuousLinearMap.zero_compVectorD1pL, zero_apply]) (by simp),
+        ite_eq_left rfl, ContinuousLinearMap.id_compVectorD1pL, ContinuousLinearMap.id_apply])
     (ContinuousLinearMap.ext fun u ↦ by
       simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply, sum_apply,
         ContinuousLinearMap.proj_apply, ContinuousLinearMap.id_apply] using
-        sum_compVectorD1pL_toSpanSingleton_coord b u)
+        b.sum_compVectorD1pL_toSpanSingleton_coord u)
 
 @[simp]
 theorem _root_.Module.Basis.vectorD1pCoordinatesEquiv_apply (b : Module.Basis ι ℝ V)
@@ -385,11 +392,12 @@ theorem weakFDerivL_ofTestFunctionₗ (φ : 𝓓((⊤ : Opens E), V)) :
 
 /-- Postcomposition acts on test functions by postcomposition. -/
 @[simp]
-theorem compVectorD1pL_ofTestFunctionₗ (L : V →L[ℝ] W) (φ : 𝓓((⊤ : Opens E), V)) :
+theorem _root_.ContinuousLinearMap.compVectorD1pL_ofTestFunctionₗ (L : V →L[ℝ] W)
+    (φ : 𝓓((⊤ : Opens E), V)) :
     L.compVectorD1pL μ q p (ofTestFunctionₗ μ V q p φ) =
       ofTestFunctionₗ μ W q p (TestFunction.postcompCLM L φ) := by
   refine ext (Lp.ext ?_)
-  simp only [valueL_compVectorD1pL, valueL_ofTestFunctionₗ]
+  simp only [ContinuousLinearMap.valueL_compVectorD1pL, valueL_ofTestFunctionₗ]
   filter_upwards [L.coeFn_compLp (TestFunction.ambientToLp ℝ q μ φ),
     TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := μ) φ,
     TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := μ) (TestFunction.postcompCLM L φ)]

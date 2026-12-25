@@ -62,6 +62,12 @@ and `2 / θ`.
 * `ENNReal.one_le_left_of_inv_add_inv_le_one`, `ENNReal.one_le_right_of_inv_add_inv_le_one`:
   `1/p + 1/q ≤ 1` forces `1 ≤ p` and `1 ≤ q`.
 * `ENNReal.one_lt_right_of_inv_add_inv_lt_one`: `1/p + 1/q < 1` forces `1 < q`.
+* `ENNReal.one_lt_of_inv_add_inv_eq_inv`: `1/q + 1/a = 1/p` with `p ≥ 1` and `a < ∞` forces
+  `1 < q`.
+* `ENNReal.toReal_inv_add_inv_eq_inv`: the relation `1/q + 1/n = 1/p`, `n` a natural number, between
+  `p` and its Sobolev conjugate `q` in dimension `n`, read in `ℝ`, with converse
+  `ENNReal.inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv`. The relation forces `n ≠ 0`
+  (`ENNReal.ne_zero_of_inv_add_inv_eq_inv`) and `p ≠ ∞` (`ENNReal.ne_top_of_inv_add_inv_eq_inv`).
 * `ENNReal.two_lt_left_of_inv_add_inv_lt_one_of_le`: `1/p + 1/q < 1` and `q ≤ p` force `2 < p`.
 * `ENNReal.conjExponent_le_of_inv_add_inv_le_one`: `1/p + 1/q ≤ 1` forces `p' ≤ q` for the
   conjugate exponent `p'` of `p`.
@@ -268,6 +274,51 @@ theorem one_le_right_of_inv_add_inv_le_one (hpq : p⁻¹ + q⁻¹ ≤ 1) : 1 ≤
 /-- The strict Hölder condition `1/p + 1/q < 1` forces `1 < q`. -/
 theorem one_lt_right_of_inv_add_inv_lt_one (hpq : p⁻¹ + q⁻¹ < 1) : 1 < q :=
   ENNReal.inv_lt_one.1 (le_add_self.trans_lt hpq)
+
+/-- An exponent `q` with `1/q + 1/a = 1/p`, `p ≥ 1` and `a < ∞`, is greater than one. For `a = n`
+this is the Sobolev conjugate of `p` in dimension `n`. -/
+theorem one_lt_of_inv_add_inv_eq_inv {a : ℝ≥0∞} (ha : a ≠ ∞) (hp : 1 ≤ p)
+    (hexp : q⁻¹ + a⁻¹ = p⁻¹) : 1 < q := by
+  refine hp.trans_lt (ENNReal.inv_lt_inv.1 ?_)
+  rw [← hexp]
+  exact ENNReal.lt_add_right (ne_top_of_le_ne_top
+    (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le hp).ne') (hexp ▸ le_self_add))
+    (ENNReal.inv_ne_zero.2 ha)
+
+/-- The relation `1/q + 1/n = 1/p` with `n` a natural number, as between `p` and its Sobolev
+conjugate `q` in dimension `n`, read in `ℝ`. No finiteness hypothesis on `q` is needed: at `q = ∞`
+the relation forces `n = p`, and both sides use `ENNReal.toReal ∞ = 0`. -/
+theorem toReal_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0) (hexp : q⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) :
+    q.toReal⁻¹ + (n : ℝ)⁻¹ = p.toReal⁻¹ := by
+  have hpinv : p⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hp
+  have := congrArg ENNReal.toReal hexp
+  rwa [ENNReal.toReal_add (ne_top_of_le_ne_top hpinv (hexp ▸ le_self_add))
+    (ne_top_of_le_ne_top hpinv (hexp ▸ le_add_self)), ENNReal.toReal_inv, ENNReal.toReal_inv,
+    ENNReal.toReal_natCast, ENNReal.toReal_inv] at this
+
+/-- The relation `1/q + 1/n = 1/p` in `ℝ≥0∞` from its reading in `ℝ`, the converse of
+`ENNReal.toReal_inv_add_inv_eq_inv`. Here `q = ∞` is allowed, since then both sides use
+`ENNReal.toReal ∞ = 0`. -/
+theorem inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv {n : ℕ} (hq : q ≠ 0) (hp : p ≠ 0)
+    (hn : n ≠ 0) (h : q.toReal⁻¹ + (n : ℝ)⁻¹ = p.toReal⁻¹) : q⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹ := by
+  have hq' : q⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hq
+  have hn' : (n : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 hn)
+  rwa [← ENNReal.toReal_eq_toReal_iff' (ENNReal.add_ne_top.2 ⟨hq', hn'⟩)
+    (ENNReal.inv_ne_top.2 hp), ENNReal.toReal_add hq' hn', ENNReal.toReal_inv,
+    ENNReal.toReal_inv, ENNReal.toReal_inv, ENNReal.toReal_natCast]
+
+/-- The relation `1/q + 1/n = 1/p` with `p ≠ 0` holds only for `n ≠ 0`: a Sobolev conjugate exists
+only in positive dimension. -/
+theorem ne_zero_of_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0)
+    (hexp : q⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) : n ≠ 0 :=
+  Nat.cast_ne_zero.1 <| ENNReal.inv_ne_top.1 <|
+    ne_top_of_le_ne_top (ENNReal.inv_ne_top.2 hp) (hexp ▸ le_add_self)
+
+/-- The relation `1/q + 1/n = 1/p` with `n` a natural number holds only for finite `p`. -/
+theorem ne_top_of_inv_add_inv_eq_inv {n : ℕ} (hexp : q⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) : p ≠ ∞ := by
+  rintro rfl
+  rw [ENNReal.inv_top, add_eq_zero] at hexp
+  exact ENNReal.natCast_ne_top n (ENNReal.inv_eq_zero.1 hexp.2)
 
 /-- Under the Hölder condition `1/p + 1/q ≤ 1`, the conjugate exponent of `p` is at most `q`. -/
 theorem conjExponent_le_of_inv_add_inv_le_one (hpq : p⁻¹ + q⁻¹ ≤ 1) : p.conjExponent ≤ q := by

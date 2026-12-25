@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import Mathlib.Analysis.FunctionalSpaces.SobolevInequality
 public import TauCeti.Analysis.FunctionalSpaces.SobolevInequality
+public import TauCeti.Data.ENNReal.Holder
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Data.ENNReal.Inv
@@ -60,15 +61,12 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
 * `TauCeti.one_sub_two_div_toReal_nonneg` and
   `TauCeti.W1p.integral_value_sq_le_of_eLpNorm_le`: exponent and support estimates used with a
   Sobolev inequality.
-* `TauCeti.toReal_inv_add_inv_eq_inv`: the exponent relation `1/p⋆ + 1/n = 1/p` of `W^{1,p}`
-  read in `ℝ`, with converse `TauCeti.inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv`. The
-  relation forces `n ≠ 0` (`TauCeti.ne_zero_of_inv_add_inv_eq_inv`) and `p ≠ ∞`
-  (`TauCeti.ne_top_of_inv_add_inv_eq_inv`). For finite `p⋆` it gives `p < n`
-  (`TauCeti.lt_of_inv_add_inv_eq_inv`), hence `n ≥ 2` when `p ≥ 1`
+* `TauCeti.lt_of_inv_add_inv_eq_inv`: for finite `p⋆`, the exponent relation `1/p⋆ + 1/n = 1/p`
+  of `W^{1,p}` gives `p < n`, hence `n ≥ 2` when `p ≥ 1`
   (`TauCeti.two_le_of_inv_add_inv_eq_inv`) and `n > 2` when `p = 2`
   (`TauCeti.two_lt_of_inv_add_inv_eq_inv_two`), which is also read as `1 < n / 2`
-  (`TauCeti.one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two`). For `p ≥ 1` it gives `p⋆ > 1`
-  (`TauCeti.one_lt_of_inv_add_inv_eq_inv`).
+  (`TauCeti.one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two`). The reading of the relation in `ℝ`
+  and its other consequences for `p`, `p⋆` and `n` are in `TauCeti.Data.ENNReal.Holder`.
   Multiplying by `n` gives `n/p⋆ + 1 = n/p`
   (`TauCeti.natCast_div_toReal_add_one_of_inv_add_inv_eq_inv`), so that the conditions
   `(s - 1) p > -n` and `s p⋆ > -n` agree when `p⋆` is finite
@@ -79,9 +77,6 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
   (`TauCeti.exists_holderConjugate_sub_one_mul_eq`). Conversely, every `p < n` has a finite
   Sobolev conjugate (`TauCeti.exists_inv_add_inv_eq_inv_of_lt`).
 
-* `TauCeti.eLpNorm_le_eLpNorm_fderiv_of_inv_add_inv_eq_inv`: Mathlib's
-  Gagliardo--Nirenberg--Sobolev inequality for `C¹` functions of compact support, for exponents in
-  `ℝ≥0∞` with `1/p⋆ + 1/n = 1/p`.
 * `TauCeti.W1p.eLpNorm_value_le_mul_rpow_mul_rpow_of_forall_testFunction`: the transfer
   principle, from an interpolation inequality on test functions to the same inequality on
   `W^{1,p}_0(Ω)`, and `TauCeti.W1p.eLpNorm_value_le_of_forall_testFunction`, its case of an
@@ -334,45 +329,13 @@ theorem exists_inv_add_inv_eq_inv_of_lt {p : ENNReal} {n : ℕ} (hpn : p < n) :
     by rw [inv_inv, tsub_add_cancel_of_le (ENNReal.inv_le_inv.2 hpn.le)]⟩
 
 variable {p pstar : ENNReal} in
-/-- The exponent relation `1/p⋆ + 1/n = 1/p` of the Sobolev embedding of `W^{1,p}` in dimension
-`n`, read in `ℝ`. No finiteness hypothesis on `p⋆` is needed: at `p⋆ = ∞` the relation forces
-`n = p`, and both sides use `ENNReal.toReal ∞ = 0`. -/
-theorem toReal_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0) (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) :
-    pstar.toReal⁻¹ + (n : ℝ)⁻¹ = p.toReal⁻¹ := by
-  have hpinv : p⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hp
-  have := congrArg ENNReal.toReal hexp
-  rwa [ENNReal.toReal_add (ne_top_of_le_ne_top hpinv (hexp ▸ le_self_add))
-    (ne_top_of_le_ne_top hpinv (hexp ▸ le_add_self)), ENNReal.toReal_inv, ENNReal.toReal_inv,
-    ENNReal.toReal_natCast, ENNReal.toReal_inv] at this
-
-variable {p pstar : ENNReal} in
-/-- The exponent relation `1/p⋆ + 1/n = 1/p` in `ℝ≥0∞` from its reading in `ℝ`, the converse of
-`TauCeti.toReal_inv_add_inv_eq_inv`. Here `p⋆ = ∞` is allowed, since then both sides use
-`ENNReal.toReal ∞ = 0`. -/
-theorem inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv {n : ℕ} (hpstar : pstar ≠ 0) (hp : p ≠ 0)
-    (hn : n ≠ 0) (h : pstar.toReal⁻¹ + (n : ℝ)⁻¹ = p.toReal⁻¹) :
-    pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹ := by
-  have hpstar' : pstar⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hpstar
-  have hn' : (n : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 hn)
-  rwa [← ENNReal.toReal_eq_toReal_iff' (ENNReal.add_ne_top.2 ⟨hpstar', hn'⟩)
-    (ENNReal.inv_ne_top.2 hp), ENNReal.toReal_add hpstar' hn', ENNReal.toReal_inv,
-    ENNReal.toReal_inv, ENNReal.toReal_inv, ENNReal.toReal_natCast]
-
-variable {p pstar : ENNReal} in
-/-- A Sobolev exponent `p⋆` with `1/p⋆ + 1/n = 1/p` exists only in positive dimension `n`. -/
-theorem ne_zero_of_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0)
-    (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) : n ≠ 0 :=
-  Nat.cast_ne_zero.1 <| ENNReal.inv_ne_top.1 <|
-    ne_top_of_le_ne_top (ENNReal.inv_ne_top.2 hp) (hexp ▸ le_add_self)
-
-variable {p pstar : ENNReal} in
 /-- A finite Sobolev conjugate of a nonzero exponent forces that exponent to be strictly
 below the dimension. -/
 theorem lt_of_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0) (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) : p < n := by
   rw [← ENNReal.inv_lt_inv, ← hexp]
   exact ENNReal.inv_lt_inv_add_inv_of_le le_rfl
-    (Nat.cast_ne_zero.2 (ne_zero_of_inv_add_inv_eq_inv hp hexp)) hpstar
+    (Nat.cast_ne_zero.2 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp hexp)) hpstar
 
 /-- A finite Sobolev conjugate of `2` exists only in dimension greater than two. -/
 theorem two_lt_of_inv_add_inv_eq_inv_two {n : ℕ} {pstar : ENNReal} (hpstar : pstar ≠ ∞)
@@ -386,17 +349,6 @@ theorem one_lt_natCast_div_two_of_inv_add_inv_eq_inv_two {n : ℕ} {pstar : ENNR
   have h : (2 : ℝ) < n := by exact_mod_cast two_lt_of_inv_add_inv_eq_inv_two hpstar hexp
   linarith
 
-variable {p pstar : ENNReal} in
-/-- An exponent `p⋆` with `1/p⋆ + 1/a = 1/p`, `p ≥ 1` and `a < ∞`, is greater than one. For `a = n`
-this is the Sobolev conjugate of `p` in dimension `n`. -/
-theorem one_lt_of_inv_add_inv_eq_inv {a : ℝ≥0∞} (ha : a ≠ ∞) (hp : 1 ≤ p)
-    (hexp : pstar⁻¹ + a⁻¹ = p⁻¹) : 1 < pstar := by
-  refine hp.trans_lt (ENNReal.inv_lt_inv.1 ?_)
-  rw [← hexp]
-  exact ENNReal.lt_add_right (ne_top_of_le_ne_top
-    (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le hp).ne') (hexp ▸ le_self_add))
-    (ENNReal.inv_ne_zero.2 ha)
-
 variable {p : ENNReal} [Fact (1 ≤ p)] {pstar : ENNReal} in
 /-- A finite Sobolev exponent `p⋆` with `1/p⋆ + 1/n = 1/p` and `p ≥ 1` exists only in dimension
 `n ≥ 2`. -/
@@ -407,20 +359,13 @@ theorem two_le_of_inv_add_inv_eq_inv {n : ℕ} (hpstar : pstar ≠ ∞)
   exact_mod_cast h
 
 variable {p pstar : ENNReal} in
-/-- A Sobolev exponent `p⋆` with `1/p⋆ + 1/n = 1/p` exists only for finite `p`. -/
-theorem ne_top_of_inv_add_inv_eq_inv {n : ℕ} (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) : p ≠ ∞ := by
-  rintro rfl
-  rw [ENNReal.inv_top, add_eq_zero] at hexp
-  exact ENNReal.natCast_ne_top n (ENNReal.inv_eq_zero.1 hexp.2)
-
-variable {p pstar : ENNReal} in
 /-- Multiplying the exponent relation `1/p⋆ + 1/n = 1/p` by the dimension `n` gives
 `n/p⋆ + 1 = n/p`: the Sobolev-conjugate scaling exponent `n/p⋆` is one less than `n/p`. -/
 theorem natCast_div_toReal_add_one_of_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0)
     (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) :
     (n : ℝ) / pstar.toReal + 1 = n / p.toReal := by
-  rw [div_eq_mul_inv, div_eq_mul_inv, ← toReal_inv_add_inv_eq_inv hp hexp, mul_add,
-    mul_inv_cancel₀ (Nat.cast_ne_zero.2 (ne_zero_of_inv_add_inv_eq_inv hp hexp))]
+  rw [div_eq_mul_inv, div_eq_mul_inv, ← ENNReal.toReal_inv_add_inv_eq_inv hp hexp, mul_add,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.2 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp hexp))]
 
 variable {p pstar : ENNReal} in
 /-- Under the exponent relation `1/p⋆ + 1/n = 1/p` with `p⋆` finite, the conditions
@@ -428,7 +373,7 @@ variable {p pstar : ENNReal} in
 theorem neg_natCast_lt_sub_one_mul_iff_of_inv_add_inv_eq_inv {n : ℕ} {s : ℝ} (hp : p ≠ 0)
     (hpstar : pstar ≠ ∞) (hexp : pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹) :
     -(n : ℝ) < (s - 1) * p.toReal ↔ -(n : ℝ) < s * pstar.toReal := by
-  have hc : 0 < p.toReal := ENNReal.toReal_pos hp (ne_top_of_inv_add_inv_eq_inv hexp)
+  have hc : 0 < p.toReal := ENNReal.toReal_pos hp (ENNReal.ne_top_of_inv_add_inv_eq_inv hexp)
   have ha : 0 < pstar.toReal := by
     refine ENNReal.toReal_pos (fun h => hp ?_) hpstar
     rw [h, ENNReal.inv_zero, top_add, eq_comm, ENNReal.inv_eq_top] at hexp
@@ -444,7 +389,7 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] {p pstar : ENNReal} in
 nontrivial. -/
 theorem nontrivial_of_inv_add_inv_eq_inv (hp : p ≠ 0)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) : Nontrivial E :=
-  nontrivial_of_finrank_pos (Nat.pos_of_ne_zero (ne_zero_of_inv_add_inv_eq_inv hp hexp))
+  nontrivial_of_finrank_pos (Nat.pos_of_ne_zero (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp hexp))
 
 /-- **The exponents of the power trick.** If `1/q + 1/N = 1/P` with `P > 1` and `q > 0`, then
 `γ = q (1 - 1/N)` and the conjugate exponent `P'` of `P` satisfy `(γ - 1) P' = q` and
@@ -465,24 +410,6 @@ theorem exists_holderConjugate_sub_one_mul_eq {P q N : ℝ} (hP1 : 1 < P) (hq0 :
     rw [hγ, mul_assoc, mul_inv_cancel₀ (sub_pos.2 hPinv).ne', mul_one]
   · rw [inv_inv]
     linarith
-
-/-- **The Gagliardo--Nirenberg--Sobolev inequality for extended exponents**: Mathlib's
-`MeasureTheory.eLpNorm_le_eLpNorm_fderiv_of_eq` for exponents `1 ≤ p` and `p⋆ ≠ ∞` in `ℝ≥0∞` with
-`1/p⋆ + 1/n = 1/p`. The conditions `p ≠ ∞` and `0 < n` follow from this relation. -/
-theorem eLpNorm_le_eLpNorm_fderiv_of_inv_add_inv_eq_inv {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] (mu : Measure E)
-    [mu.IsAddHaarMeasure] {u : E → F} (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u)
-    {p pstar : ℝ≥0∞} (hp : 1 ≤ p) (hpstar : pstar ≠ ∞)
-    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) :
-    eLpNorm u pstar mu ≤
-      SNormLESNormFDerivOfEqConst F mu p.toReal * eLpNorm (fderiv ℝ u) p mu := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  have hreal := toReal_inv_add_inv_eq_inv hp0 hexp
-  lift p to ℝ≥0 using ne_top_of_inv_add_inv_eq_inv hexp
-  lift pstar to ℝ≥0 using hpstar
-  exact eLpNorm_le_eLpNorm_fderiv_of_eq mu hu hc (by exact_mod_cast hp)
-    (Nat.pos_of_ne_zero (ne_zero_of_inv_add_inv_eq_inv hp0 hexp)) (eq_sub_of_add_eq hreal)
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
@@ -521,15 +448,15 @@ theorem W1p.eLpNorm_value_le_sobolevConst_mul_enorm_gradient (hpstar : pstar ≠
     eLpNorm (W1p.value u : E → ℝ) pstar (volume.restrict Omega) ≤
       sobolevConst (finrank ℝ E) p.toReal * ‖W1p.gradient u‖ₑ := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-  have hpne : p ≠ ∞ := ne_top_of_inv_add_inv_eq_inv hexp
-  have hreal := toReal_inv_add_inv_eq_inv hp0 hexp
+  have hpne : p ≠ ∞ := ENNReal.ne_top_of_inv_add_inv_eq_inv hexp
+  have hreal := ENNReal.toReal_inv_add_inv_eq_inv hp0 hexp
   have hp1 : (1 : ℝ≥0) ≤ p.toNNReal := by
     rw [← ENNReal.coe_le_coe, ENNReal.coe_one, ENNReal.coe_toNNReal hpne]
     exact Fact.out
   refine W1p.eLpNorm_value_le_of_forall_testFunction (fun phi => ?_) hu
   have hphi := eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv (p' := pstar.toNNReal)
     (phi.contDiff.of_le (by simp)) phi.hasCompactSupport hp1
-    (Nat.pos_of_ne_zero (ne_zero_of_inv_add_inv_eq_inv hp0 hexp))
+    (Nat.pos_of_ne_zero (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp0 hexp))
     (by rw [NNReal.coe_inv, ENNReal.coe_toNNReal_eq_toReal, ENNReal.coe_toNNReal_eq_toReal]
         linarith)
   rwa [ENNReal.coe_toNNReal hpstar, ENNReal.coe_toNNReal hpne,

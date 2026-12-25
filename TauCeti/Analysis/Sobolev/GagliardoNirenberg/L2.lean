@@ -128,7 +128,7 @@ private theorem inv_coe_eq_of_inv_eq {d : ℕ} (hd : 3 ≤ d) {θ : ℝ} (hθ : 
     {q : ℝ≥0} {s : ℝ≥0∞} (hq : (q : ℝ)⁻¹ = 2⁻¹ - θ / d) (hexp : s⁻¹ + (d : ℝ≥0∞)⁻¹ = 2⁻¹) :
     (q : ℝ≥0∞)⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * s⁻¹ := by
   obtain ⟨hpos, hq1, -⟩ := inv_mem_Icc_of_eq_sub_div hd hθ hq
-  have hs := toReal_inv_add_inv_eq_inv two_ne_zero hexp
+  have hs := ENNReal.toReal_inv_add_inv_eq_inv two_ne_zero hexp
   refine inv_eq_of_inv_toReal_eq (ENNReal.coe_ne_zero.2 fun h ↦ ?_) two_ne_zero
     (by rintro rfl; simp [eq_comm (a := ∞)] at hexp) hθ ?_
   · rw [h, NNReal.coe_zero, inv_zero] at hq1
@@ -173,7 +173,7 @@ theorem eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_fderiv_rpow (hd : 3 ≤ finrank 
       eLpNorm u 2 volume ^ (1 - θ) * eLpNorm (fderiv ℝ u) 2 volume ^ θ := by
   obtain ⟨s, hs, hexp⟩ := exists_inv_add_inv_eq_inv_of_lt (p := 2) (n := finrank ℝ E)
     (by exact_mod_cast (by omega : 2 < finrank ℝ E))
-  have hreal := toReal_inv_add_inv_eq_inv two_ne_zero hexp
+  have hreal := ENNReal.toReal_inv_add_inv_eq_inv two_ne_zero hexp
   rw [ENNReal.toReal_ofNat] at hreal
   have hS := eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv (p := 2) (p' := s.toNNReal) hu h2u
     one_le_two (by omega)

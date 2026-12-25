@@ -179,7 +179,7 @@ private theorem neg_half_sub_eq (hE : finrank ℝ E = 3)
     (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
     -(1 / 2 : ℝ) - finrank ℝ E / 2 * (1 / s.toReal - 1 / (2 : ℝ≥0∞).toReal) =
       -(1 - ((4 : ℝ≥0) : ℝ)⁻¹) := by
-  have hr := toReal_inv_add_inv_eq_inv two_ne_zero hexp
+  have hr := ENNReal.toReal_inv_add_inv_eq_inv two_ne_zero hexp
   have hrinv : r⁻¹ ≠ ∞ := ne_top_of_le_ne_top (by simp) (hexp ▸ le_self_add)
   have hs : (2 : ℝ≥0∞).toReal⁻¹ + r.toReal⁻¹ = s.toReal⁻¹ := by
     rw [← ENNReal.toReal_inv, ← ENNReal.toReal_inv, ← ENNReal.toReal_add (by simp) hrinv,
@@ -443,7 +443,7 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ r
 then `r = 6`. -/
 theorem eq_six_of_finrank_eq_three (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
     (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) : r = 6 := by
-  have h := toReal_inv_add_inv_eq_inv two_ne_zero hexp
+  have h := ENNReal.toReal_inv_add_inv_eq_inv two_ne_zero hexp
   rw [hE, ENNReal.toReal_ofNat] at h
   have h6 : r.toReal = 6 := by
     have h' : r.toReal⁻¹ = 6⁻¹ := by norm_num at h ⊢; linarith
