@@ -148,6 +148,15 @@ theorem tensorAutMapValueHom_apply (f : A →ₐ[R] B)
     tensorAutMapValueHom R H A B f η = tensorAutMapValue R H A B f η := by
   simp [tensorAutMapValueHom]
 
+/-- The bundled base-change homomorphism acts on components by base change of endomorphisms. -/
+-- Not `@[simp]`: `tensorAutMapValueHom_apply` rewrites the left side first. Use after `← map_inv`.
+theorem scalarExtensionComponent_tensorAutMapValueHom (f : A →ₐ[R] B)
+    (η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A))
+    (M : FGComoduleCat.{u, v, u} R H) :
+    scalarExtensionComponent R H B (tensorAutMapValueHom R H A B f η) M =
+      Module.End.mapValue f (scalarExtensionComponent R H A η M) := by
+  rw [tensorAutMapValueHom_apply, scalarExtensionComponent_tensorAutMapValue]
+
 /-- A tensor automorphism lies in the kernel of base change along `f` exactly when the base change
 of each of its components is the identity. -/
 theorem mem_ker_tensorAutMapValueHom_iff (f : A →ₐ[R] B)
