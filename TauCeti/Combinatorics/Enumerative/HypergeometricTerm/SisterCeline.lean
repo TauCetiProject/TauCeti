@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.Proper
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Fin.Two
-import TauCeti.RingTheory.MvPolynomial.OrderAt
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -20,12 +19,13 @@ linear recurrence operator `∑_{i ≤ I, j ≤ J} c_{ij}(n) Nʲ Kⁱ` whose coe
 polynomials in `n` alone, where `N` and `K` are the shifts in `n` and in `k`. In terms of the shift
 ratios `ρ(j, i) = F(n + j, k + i) / F(n, k)`, this is the identity of rational functions
 `∑_{i ≤ I, j ≤ J} c_{ij}(n) ρ(j, i) = 0`. Such an operator is the starting point of Zeilberger's
-theorem: removing its `k`-dependence produces a telescoper.
+theorem: splitting off a multiple of `K - 1` leaves an operator in `n` and `N` alone, which is a
+telescoper when it is nonzero; the case where it is zero needs a further argument.
 
 The bounds on `I` and `J` come from a counting argument. With `α = ∑ |aᵢ| + ∑ |uⱼ|` (the
 `n`-weight) and `β = ∑ |bᵢ| + ∑ |vⱼ|` (the `k`-weight), every factorial `ℓ = a n + b k + c` moves by
 `a j + b i ∈ [-w, w]` with `w = |a| J + |b| I` over the box `i ≤ I`, `j ≤ J`. Multiplying by
-`(ℓ - w)! / ℓ!` for the numerator factorials and by `(ℓ + w)! / ℓ!` for the denominator ones, and
+`ℓ! / (ℓ - w)!` for the numerator factorials and by `(ℓ + w)! / ℓ!` for the denominator ones, and
 by `P(n, k)`, turns all the `ρ(j, i)` into polynomials whose degree in `k` is at most
 `M = deg_k P + 2 (α J + β I)`. When `(I + 1) (J + 1) > M + 1` these `(I + 1) (J + 1)` polynomials
 are linearly dependent over the polynomials in `n`.
@@ -48,6 +48,11 @@ are linearly dependent over the polynomials in `n`.
 * M. Petkovšek, H. S. Wilf, D. Zeilberger, *A = B*, A K Peters, 1996, Sections 4.3–4.4,
   Theorem 4.4.1, p. 65. The theorem is stated there with backward shifts and other explicit
   bounds; the bounds here are those of the counting argument above.
+
+A prior formalization is in B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>), file
+`COMB/Hypergeometric/SisterCeline.lean`: `COMB.ProperHypergeometricTerm.exists_annihilator`, over a
+field and for `P ≠ 0`, with `I` and `J` existentially quantified. Its proof is the same counting
+argument with the same values of `I` and `J`, and the proof here follows the same outline.
 -/
 
 public section
@@ -85,16 +90,6 @@ private noncomputable def risingPoly (abc : ℤ × ℤ × K) (x : ℤ) (e : ℕ)
     MvPolynomial (Fin 2) K :=
   (ascPochhammer _ e).eval (linearForm abc + C ((x + 1 : ℤ) : K))
 
-/-- The affine form `a n + b k + c` has degree at most `1` in `k`. -/
-private theorem degreeOf_linearForm_le (abc : ℤ × ℤ × K) : (linearForm abc).degreeOf 1 ≤ 1 := by
-  have hX (m : ℤ) (i : Fin 2) : ((m : MvPolynomial (Fin 2) K) * X i).degreeOf 1 ≤ 1 := by
-    rw [← map_intCast (C : K →+* MvPolynomial (Fin 2) K)]
-    exact (degreeOf_C_mul_le _ 1 _).trans
-      ((degreeOf_le_totalDegree _ 1).trans (totalDegree_X_le i))
-  rw [linearForm_def]
-  exact (degreeOf_add_le 1 _ _).trans (max_le ((degreeOf_add_le 1 _ _).trans
-    (max_le (hX _ _) (hX _ _))) (by rw [degreeOf_C]; omega))
-
 /-- The product of `e` affine forms has degree at most `e` in `k`. -/
 private theorem degreeOf_risingPoly_le (abc : ℤ × ℤ × K) (x : ℤ) (e : ℕ) :
     (risingPoly abc x e).degreeOf 1 ≤ e := by
@@ -105,7 +100,7 @@ private theorem degreeOf_risingPoly_le (abc : ℤ × ℤ × K) (x : ℤ) (e : �
       ≤ ∑ _j ∈ range e, (1 : ℕ) := sum_le_sum fun j _ ↦ by
         rw [← map_natCast (C : K →+* MvPolynomial (Fin 2) K), add_assoc, ← map_add]
         exact (degreeOf_add_le 1 _ _).trans
-          (max_le (degreeOf_linearForm_le abc) (by rw [degreeOf_C]; exact zero_le_one))
+          (max_le (degreeOf_linearForm_le 1 abc) (by rw [degreeOf_C]; exact zero_le_one))
     _ = e := by simp
 
 omit [CommRing K] in
@@ -199,16 +194,6 @@ private noncomputable def boxScale (F : ProperHypergeometricTerm K) (I J : ℕ) 
     algebraMap _ _ F.poly
 
 variable [CharZero K]
-
-/-- A factorial ratio `(ℓ + d)! / ℓ!` with `ℓ = a n + b k + c` does not vanish, provided `d = 0`
-when `a = b = 0`. -/
-private theorem factorialRatio_linearForm_ne_zero (abc : ℤ × ℤ × K) {d : ℤ}
-    (hd : abc.1 = 0 ∧ abc.2.1 = 0 → d = 0) :
-    factorialRatio (algebraMap _ (RatFunc₂ K) (linearForm abc)) d ≠ 0 := by
-  by_cases hab : abc.1 = 0 ∧ abc.2.1 = 0
-  · simp [hd hab]
-  · exact factorialRatio_ne_zero _ (algebraMap_linearForm_add_intCast_ne_zero
-      ((not_and_or.1 hab).imp Int.cast_ne_zero.2 Int.cast_ne_zero.2)) d
 
 /-- A numerator factorial over a box of half-width `w`: `(ℓ + d)! / ℓ!` is `(ℓ - w)! / ℓ!` times
 the polynomial `(ℓ + d)! / (ℓ - w)!`. -/

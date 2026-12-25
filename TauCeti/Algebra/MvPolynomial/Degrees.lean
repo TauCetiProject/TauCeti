@@ -268,12 +268,8 @@ theorem degreeOf_sum_C_mul_X_eq_zero {σ R κ : Type*} [CommSemiring R] (s : Fin
 /-- The degree of a product of polynomials in a variable is at most the sum of their degrees in
 it, the `degreeOf` form of Mathlib's `MvPolynomial.totalDegree_multiset_prod`. -/
 theorem degreeOf_multiset_prod_le {σ R : Type*} [CommSemiring R] (i : σ)
-    (s : Multiset (MvPolynomial σ R)) : s.prod.degreeOf i ≤ (s.map (degreeOf i)).sum := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons q s ih =>
-    rw [Multiset.prod_cons, Multiset.map_cons, Multiset.sum_cons]
-    exact (degreeOf_mul_le i _ _).trans (Nat.add_le_add_left ih _)
+    (s : Multiset (MvPolynomial σ R)) : s.prod.degreeOf i ≤ (s.map (degreeOf i)).sum :=
+  s.apply_prod_le_sum_map _ (degreeOf_one i).le (degreeOf_mul_le i)
 
 /-- The difference of two distinct variables has total degree `1`. -/
 theorem totalDegree_X_sub_X {σ R : Type*} [CommRing R] [Nontrivial R] {i j : σ} (h : i ≠ j) :
