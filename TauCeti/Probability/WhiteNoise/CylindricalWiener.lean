@@ -290,10 +290,7 @@ private theorem integral_mul_cylindricalWiener_sub_mul_of_le (hW : IsSpaceTimeWh
   have hφ₁ : φ₁ ∈ timeSlab ν (Ioc (t₀ + r) (t₀ + (min r' s : ℝ≥0))) := timeTensor_mem_timeSlab _ _ φ
   have hφ₂ : φ₂ ∈ timeSlab ν (Ioi (t₀ + s)) := by
     rcases le_total r' s with h | h
-    · have : φ₂ = 0 := by
-        simpa [φ₂, min_eq_left h] using
-          timeTensor_add_timeTensor (a := t₀ + r') (le_refl _) (le_refl _) φ
-      exact this ▸ Submodule.zero_mem _
+    · simp [φ₂, min_eq_left h, timeTensor_of_le le_rfl]
     · simpa only [φ₂, min_eq_right h] using
         timeSlab_mono Ioc_subset_Ioi_self (timeTensor_mem_timeSlab _ _ φ)
   have hψ' : ψ' ∈ timeSlab ν (Ioi (t₀ + s)) :=

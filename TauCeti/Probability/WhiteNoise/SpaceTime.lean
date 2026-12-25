@@ -39,6 +39,8 @@ on `ℝ × [0, L]` is the case `ν = volume.restrict (Icc 0 L)`. The definition 
 * `TauCeti.IsSpaceTimeWhiteNoise.indep_blockSigma_Ioi`: the whole noise after the time `t₀ + r` is
   independent of `ℱ r`. In particular an initial datum measurable for `ℱ 0` is independent of the
   noise after `t₀` (`TauCeti.IsSpaceTimeWhiteNoise.indepFun_of_measurable`).
+* `TauCeti.IsSpaceTimeWhiteNoise.indepFun_of_measurable_blockSigma_Ioi`: a variable known at the
+  time `t₀ + r` is independent of every variable that is measurable for the noise after `t₀ + r`.
 * `TauCeti.IsSpaceTimeWhiteNoise.integral_mul_mul`: `E[X W(φ) W(ψ)] = E[X] ⟪φ, ψ⟫` for `X` known at
   the time `t₀ + r` and `φ`, `ψ` supported in later times.
 * `TauCeti.IsSpaceTimeWhiteNoise.restrict`: the restriction of a space-time white noise to
@@ -154,23 +156,24 @@ theorem indep_blockSigma_Ioi (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (r : ℝ�
     (timeSlab_Ioi_subset_closure _ hφ)
   exact (hW.indep_of_mem (r' := r + n) le_self_add φ (by simpa [add_assoc] using hφ)).symm
 
+/-- A random variable known at the time `t₀ + r` is independent of every variable that is measurable
+for the noise after `t₀ + r`. -/
+theorem indepFun_of_measurable_blockSigma_Ioi (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r : ℝ≥0}
+    {S S' : Type*} [MeasurableSpace S] [MeasurableSpace S'] {X : Ω → S} {Y : Ω → S'}
+    (hX : Measurable[ℱ r] X)
+    (hY : Measurable[Probability.blockSigma W (timeSlab ν (Ioi (t₀ + r)))] Y) : IndepFun X Y P :=
+  (IndepFun_iff_Indep _ _ _).2 <| indep_of_indep_of_le_right
+    (indep_of_indep_of_le_left (hW.indep_blockSigma_Ioi r).symm hX.comap_le) hY.comap_le
+
 /-- A random variable `X` known at the time `t₀ + r` is independent of the noise after `t₀ + r`,
 jointly in all test functions. For `r = 0` this is the independence of an initial datum from the
 noise. -/
 theorem indepFun_of_measurable (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r : ℝ≥0} {S : Type*}
     [MeasurableSpace S] {X : Ω → S} (hX : Measurable[ℱ r] X) :
-    IndepFun X (fun ω (φ : timeSlab ν (Ioi (t₀ + r))) ↦ W φ ω) P := by
-  have h := hW.indep_blockSigma_Ioi r
-  rw [Probability.blockSigma_eq_comap_restrict] at h
-  exact (IndepFun_iff_Indep _ _ _).2 (indep_of_indep_of_le_left h.symm hX.comap_le)
-
-/-- A random variable known at the time `t₀ + r` is independent of every variable that is measurable
-for the noise after `t₀ + r`. -/
-private theorem indepFun_of_measurable_blockSigma_Ioi (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
-    {r : ℝ≥0} {X Y : Ω → ℝ} (hX : Measurable[ℱ r] X)
-    (hY : Measurable[Probability.blockSigma W (timeSlab ν (Ioi (t₀ + r)))] Y) : IndepFun X Y P :=
-  (IndepFun_iff_Indep _ _ _).2 <| indep_of_indep_of_le_right
-    (indep_of_indep_of_le_left (hW.indep_blockSigma_Ioi r).symm hX.comap_le) hY.comap_le
+    IndepFun X (fun ω (φ : timeSlab ν (Ioi (t₀ + r))) ↦ W φ ω) P :=
+  hW.indepFun_of_measurable_blockSigma_Ioi hX <| by
+    rw [Probability.blockSigma_eq_comap_restrict]
+    exact comap_measurable _
 
 /-- A square-integrable random variable known at the time `t₀ + r` times the noise tested against a
 function supported in the times after `t₀ + r` is square integrable. -/
