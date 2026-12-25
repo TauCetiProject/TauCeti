@@ -126,7 +126,8 @@ are not holomorphic. This includes the zero normal form chosen for a non-meromor
 theorem meromorphicOn_monicCoefficient (W h : ℍ → ℂ) :
     MeromorphicOn (monicCoefficient W h ∘ ofComplex) upperHalfPlaneSet := by
   refine (meromorphicNFOn_toMeromorphicNFOn
-    ((h ∘ ofComplex) / (W ∘ ofComplex)) upperHalfPlaneSet).meromorphicOn.congr ?_ isOpen_upperHalfPlaneSet
+    ((h ∘ ofComplex) / (W ∘ ofComplex)) upperHalfPlaneSet).meromorphicOn.congr ?_
+    isOpen_upperHalfPlaneSet
   intro z hz
   simp only [comp_apply, monicCoefficient_apply, ofComplex_apply_of_im_pos hz]
 
