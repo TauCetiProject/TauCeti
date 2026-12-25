@@ -17,14 +17,15 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 Let `G = Spec H` be an affine group scheme over a field `k` and let `D(X) → G` be a closed
 diagonalizable subgroup, given by a surjective morphism `π : H →ₐc[k] k[X]`. Suppose that `X` is
-the weight lattice of a root datum `P` whose Weyl group acts on `X` through the Weyl group of
-`D(X)` in `G`. This is the situation of a split maximal torus in a reductive group.
+the weight lattice of a finite reduced root datum `P` whose Weyl group acts on `X` through the Weyl
+group of `D(X)` in `G`. This is the situation of a split maximal torus in a reductive group.
 
 A rational cocharacter of `D(X)` is a homomorphism `ν : X →+ ℚ`. If `ν` is dominant and `ν' - ν` is
 a nonnegative rational combination of positive coroots, then in every finite-dimensional
 representation of `G` the decreasing slope tuple of `ν` lies below that of `ν'` in the dominance
-order. The values may lie in any linearly ordered additive group in place of `ℚ`. For smooth
-connected `G` and rational values the converse holds
+order. The values may lie in any linearly ordered additive group in place of `ℚ`. If moreover
+`G` is smooth and connected, the nontrivial adjoint weights of `D(X)` are roots of `P`, the values
+are rational and `ν'` is dominant, then the converse holds
 (`BialgHom.exists_nonneg_eq_add_sum_coroot'_of_forall_dominates_slopeTuple` in
 `TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.SlopeTuple`).
 
@@ -72,10 +73,10 @@ theorem exists_mem_weylGroup_forall_ofAdd_smul {ι Y : Type*} [Finite ι] [AddCo
     exact ⟨τ * σ, mul_mem hτ hσ, fun x ↦ by simp [hσx, hτx, mul_smul]⟩
 
 /-- **Dominance of cocharacters gives dominance of the slope tuples in every representation.** Let
-`P` be a root datum with weight lattice `X`, whose simple reflections act on `X` by elements of the
-Weyl group of the closed subgroup `D(X)` of `G`. Let `ν` be nonnegative on the simple roots, and let
-`ν' = ν + ∑ cᵢ αᵢ^∨` with `cᵢ ≥ 0`, the sum over the simple coroots. Then the slope tuple of `ν` in
-a finite-dimensional representation `V` of `G` lies below that of `ν'`. -/
+`P` be a finite reduced root datum with weight lattice `X`, whose simple reflections act on `X` by
+elements of the Weyl group of the closed subgroup `D(X)` of `G`. Let `ν` be nonnegative on the
+simple roots, and let `ν' = ν + ∑ cᵢ αᵢ^∨` with `cᵢ ≥ 0`, the sum over the simple coroots. Then the
+slope tuple of `ν` in a finite-dimensional representation `V` of `G` lies below that of `ν'`. -/
 theorem dominates_slopeTuple_of_eq_add_sum_coroot' {ι Y : Type*} [Finite ι] [AddCommGroup Y]
     {P : RootPairing ι ℤ X Y} [P.IsReduced] (b : P.Base)
     (hW : ∀ i ∈ b.support, ∃ σ ∈ weylGroup π hπ,

@@ -17,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Simple
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
 import TauCeti.Algebra.Group.Hom.Rational
+import TauCeti.Algebra.MonoidAlgebra.Adjoin
 import TauCeti.Algebra.Order.BigOperators.Majorization
 import TauCeti.LinearAlgebra.RootSystem.Dominance.TraceForm
 import TauCeti.LinearAlgebra.RootSystem.Reduced
@@ -26,27 +27,28 @@ import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 Let `G = Spec H` be a smooth connected affine group over a field `k` of any characteristic, and let
 `D(X) → G` be a closed diagonalizable subgroup, given by a surjective morphism `π : H →ₐc[k] k[X]`.
-Let `P` be a root datum with weight lattice `X` and base `b`, such that the nontrivial weights of
-`D(X)` on the Lie algebra of `G` are roots of `P`, and the simple reflections of `P` are induced by
-elements of the Weyl group of `D(X)` in `G`. This is the situation of a split maximal torus in a
-connected reductive group.
+Let `P` be a finite root datum with weight lattice `X` and base `b`, such that the nontrivial
+weights of `D(X)` on the Lie algebra of `G` are roots of `P`, and the simple reflections of `P` are
+induced by elements of the Weyl group of `D(X)` in `G`. This is the situation of a split maximal
+torus in a connected reductive group.
 
 A rational cocharacter of `D(X)` is an additive map `ν : X →+ ℚ`, and in a finite-dimensional
-representation of `G` it has a decreasing tuple of slopes. This file proves that for dominant `ν`
-and `ν'` the following are equivalent:
+representation of `G` it has a decreasing tuple of slopes. This file proves that for reduced `P` and
+dominant `ν` and `ν'` the following are equivalent:
 
 * `ν' - ν` is a nonnegative rational combination of simple coroots;
 * in every finite-dimensional representation of `G`, the slope tuple of `ν` lies below that of `ν'`
   in the dominance order: its partial sums are at most those of `ν'`, and the totals agree.
 
 The first condition implies the second by
-`BialgHom.dominates_slopeTuple_of_eq_add_sum_coroot'`. Here we prove the converse, for which `ν`
-need not be dominant. In terms of Weyl orbits, the dominance order on the Newton orbits of `P` is
-detected by the slope tuples of the dominant representatives.
+`BialgHom.dominates_slopeTuple_of_eq_add_sum_coroot'`. Here we prove the converse, for which `P`
+need not be reduced and `ν` need not be dominant. In terms of Weyl orbits, the dominance order on
+the Newton orbits of `P` is detected by the slope tuples of the dominant representatives.
 
 ## The proof of the converse
 
-The converse uses neither Weyl modules nor complete reducibility.
+The converse uses neither Weyl modules nor complete reducibility. The first three steps hold for
+every homomorphism `D(X) → G` with `X` finitely generated.
 
 * Let `v` be a highest weight vector of weight `x` in a representation, for a cocharacter `ψ` which
   is positive on the roots on which `ν'` is positive. The largest slope of `ν'` in the
@@ -64,7 +66,7 @@ The converse uses neither Weyl modules nor complete reducibility.
 
 * `BialgHom.exists_nonneg_eq_add_sum_coroot'_of_forall_dominates_slopeTuple`: the converse.
 * `BialgHom.exists_nonneg_eq_add_sum_coroot'_iff_forall_dominates_slopeTuple`: the equivalence for
-  dominant `ν` and `ν'`.
+  reduced `P` and dominant `ν` and `ν'`.
 * `BialgHom.newtonOrbit_le_iff_forall_dominates_slopeTuple`: the dominance order on Newton orbits is
   detected by representations.
 
@@ -84,16 +86,8 @@ namespace BialgHom
 universe u
 
 variable {k H X : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [AddCommGroup X]
-  [Algebra.Smooth k H] {π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)}
-
-/-- The character group of a closed diagonalizable subgroup of an affine group of finite type is
-finitely generated. -/
-private theorem isAddFG_of_surjective (hπ : Function.Surjective π) : IsAddFG X := by
-  have : Algebra.FiniteType k (MonoidAlgebra k (Multiplicative X)) :=
-    .of_surjective π.toAlgHom hπ
-  exact AddGroup.fg_iff_mul_fg.mpr (MonoidAlgebra.fg_of_finiteType (R := k))
-
-variable [ConnectedSpace (PrimeSpectrum H)]
+  [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
+  {π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)}
 
 /-- **The slopes of a highest weight are compared by the subrepresentation it generates.** Let `v`
 be a highest weight vector of weight `x` for `ψ`, and suppose that `ψ` is positive on the adjoint
@@ -101,7 +95,7 @@ weights on which `ν'` is positive. If the slope tuple of `ν` in the subreprese
 `v` lies below that of `ν'`, then `ν x ≤ ν' x`, because `ν' x` is the largest slope of `ν'` in this
 subrepresentation. -/
 theorem IsHighestWeightVector.apply_le_apply_of_dominates_slopeTuple_cyclic
-    {V : Type*} [AddCommGroup V] [Module k V] [Comodule k H V] (hπ : Function.Surjective π)
+    {V : Type*} [AddCommGroup V] [Module k V] [Comodule k H V] [IsAddFG X]
     {ψ : Multiplicative X →* Multiplicative ℤ} {x : X} {v : V}
     (hv : π.IsHighestWeightVector ψ (.ofAdd x) v)
     [FiniteDimensional k (Subcomodule.cyclic k H v)] {ν ν' : X →+ ℚ}
@@ -124,7 +118,6 @@ theorem IsHighestWeightVector.apply_le_apply_of_dominates_slopeTuple_cyclic
   obtain ⟨i₀, hi₀⟩ := (b.diagonalizableGroupWeightSpace_ne_bot_iff _ hb _).mp hx
   -- Every weight of `N` has a slope for `ν'` at most that of `x`.
   have hle (i : ι) : ν' (wt i).toAdd ≤ ν' x := by
-    have := isAddFG_of_surjective hπ
     obtain ⟨n, ψ', hn, hψ'⟩ := ν'.exists_pos_nat_mul_eq_intCast
     have hn' : (0 : ℚ) < n := Nat.cast_pos.mpr hn
     have hpair (χ : Multiplicative X) :
@@ -149,7 +142,7 @@ weight vectors, the sum of the slopes of `ν` over the basis vectors whose weigh
 least `a` with `ψ` is at most that of `ν'`: the wedge product of these vectors is a highest weight
 vector of an exterior power. -/
 theorem sum_filter_le_sum_filter_of_forall_dominates_slopeTuple
-    (hπ : Function.Surjective π) {ψ : Multiplicative X →* Multiplicative ℤ} {ν ν' : X →+ ℚ}
+    [IsAddFG X] {ψ : Multiplicative X →* Multiplicative ℤ} {ν ν' : X →+ ℚ}
     (hν' : ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 < ν' χ.toAdd → 0 < pairing χ ψ)
     (h : ∀ (V : Type u) [AddCommGroup V] [Module k V] [Comodule k H V] [FiniteDimensional k V],
       letI : Comodule k (MonoidAlgebra k (Multiplicative X)) V :=
@@ -172,13 +165,13 @@ theorem sum_filter_le_sum_filter_of_forall_dominates_slopeTuple
   have hwt := b.exteriorPower_mem_weightSpace π hb ⟨s, rfl⟩
   rw [← ofAdd_sum] at hwt
   simpa only [map_sum] using
-    (htop.isHighestWeightVector hwt).apply_le_apply_of_dominates_slopeTuple_cyclic hπ hν' (h _)
+    (htop.isHighestWeightVector hwt).apply_le_apply_of_dominates_slopeTuple_cyclic hν' (h _)
 
 /-- **The trace form of a representation pairs `ν' - ν` nonnegatively** with each rational
 cocharacter `μ` which is positive on the adjoint weights on which `ν'` is positive, if the slope
 tuple of `ν` lies below that of `ν'` in every representation. -/
 theorem sum_mul_sub_nonneg_of_forall_dominates_slopeTuple
-    (hπ : Function.Surjective π) {ν ν' μ : X →+ ℚ}
+    [IsAddFG X] {ν ν' μ : X →+ ℚ}
     (hμ : ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 < ν' χ.toAdd → 0 < μ χ.toAdd)
     (h : ∀ (V : Type u) [AddCommGroup V] [Module k V] [Comodule k H V] [FiniteDimensional k V],
       letI : Comodule k (MonoidAlgebra k (Multiplicative X)) V :=
@@ -189,7 +182,6 @@ theorem sum_mul_sub_nonneg_of_forall_dominates_slopeTuple
     (b : Basis ι k U) {wt : ι → X}
     (hb : ∀ i, b i ∈ weightSpace U π.toCoalgHom (.ofAdd (wt i))) :
     0 ≤ ∑ i, μ (wt i) * (ν' - ν) (wt i) := by
-  have := isAddFG_of_surjective hπ
   obtain ⟨m, μ', hm, hμ'⟩ := μ.exists_pos_nat_mul_eq_intCast
   have hm' : (0 : ℚ) < m := Nat.cast_pos.mpr hm
   have hpair (x : X) : pairing (.ofAdd x) (AddMonoidHom.toMultiplicative μ') = μ' x := by
@@ -198,13 +190,14 @@ theorem sum_mul_sub_nonneg_of_forall_dominates_slopeTuple
   let d (i : ι) : ℚ := (ν' - ν) (wt i)
   -- The partial sums of `d` over the sets `{i | a ≤ w i}` are nonnegative, and the total vanishes.
   have hd (a : ℤ) : 0 ≤ ∑ i with a ≤ w i, d i := by
-    have hle := sum_filter_le_sum_filter_of_forall_dominates_slopeTuple hπ
+    have hle := sum_filter_le_sum_filter_of_forall_dominates_slopeTuple
       (ψ := AddMonoidHom.toMultiplicative μ') (fun χ hχ hpos ↦ ?_) h b hb a
     · simp only [hpair] at hle
       simpa [d, w] using hle
     · have h1 := mul_pos hm' (hμ χ hχ hpos)
       rw [hμ'] at h1
-      exact (hpair χ.toAdd).symm ▸ Int.cast_pos.mp h1
+      rw [← ofAdd_toAdd χ, hpair]
+      exact Int.cast_pos.mp h1
   have hd₀ : ∑ i, d i = 0 := by
     let : Comodule k (MonoidAlgebra k (Multiplicative X)) U :=
       Comodule.Corestrict (M := U) π.toCoalgHom
@@ -224,10 +217,11 @@ theorem sum_mul_sub_nonneg_of_forall_dominates_slopeTuple
 
 /-- **Slope tuples of representations detect dominance.** Let `G` be smooth and connected over a
 field `k`, and let `D(X)` be a closed diagonalizable subgroup whose nontrivial adjoint weights are
-roots of a root datum `P` with weight lattice `X`, the simple reflections of which are induced by
-the Weyl group of `D(X)` in `G`. Let `ν'` be nonnegative on the simple roots. If the slope tuple of
-`ν` lies below that of `ν'` in every finite-dimensional representation of `G`, then `ν' - ν` is a
-nonnegative combination of the simple coroots. It is not assumed that `ν` is dominant. -/
+roots of a finite root datum `P` with weight lattice `X`, the simple reflections of which are
+induced by the Weyl group of `D(X)` in `G`. Let `ν'` be nonnegative on the simple roots. If the
+slope tuple of `ν` lies below that of `ν'` in every finite-dimensional representation of `G`, then
+`ν' - ν` is a nonnegative combination of the simple coroots. It is not assumed that `ν` is
+dominant. -/
 theorem exists_nonneg_eq_add_sum_coroot'_of_forall_dominates_slopeTuple
     (hπ : Function.Surjective π) {ι Y : Type*} [Finite ι] [AddCommGroup Y]
     {P : RootPairing ι ℤ X Y} (b : P.Base)
@@ -242,6 +236,7 @@ theorem exists_nonneg_eq_add_sum_coroot'_of_forall_dominates_slopeTuple
         (Comodule.slopeTuple k (Multiplicative X) V (AddMonoidHom.toMultiplicative ν'))) :
     ∃ c : ι → ℚ, (∀ i ∈ b.support, 0 ≤ c i) ∧
       ∀ x, ν' x = ν x + ∑ i ∈ b.support, P.coroot' i x • c i := by
+  have : IsAddFG X := AddGroup.fg_iff_mul_fg.mpr (MonoidAlgebra.isMulFG_of_surjective π.toAlgHom hπ)
   obtain ⟨U, hU⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   let : AddCommGroup U := Module.addCommMonoidToAddCommGroup k
   have : FiniteDimensional k U := hU.finite
@@ -257,7 +252,7 @@ theorem exists_nonneg_eq_add_sum_coroot'_of_forall_dominates_slopeTuple
       ∃ e : Equiv.Perm J, ∀ j, (wt (e j)).toAdd = P.reflection i (wt j).toAdd := by
     obtain ⟨σ, hσ, hσx⟩ := hW i hi
     obtain ⟨e, he⟩ := bU.exists_perm_weight_eq_of_mem_weylGroup π hπ hwt hσ
-    exact ⟨e, fun j ↦ congrArg Multiplicative.toAdd ((he j).trans (hσx (wt j).toAdd))⟩
+    exact ⟨e, fun j ↦ by rw [he, ← toAdd_ofAdd (P.reflection i _), ← hσx, ofAdd_toAdd]⟩
   have hstrict : ∃ μ : X →+ ℚ, ∀ i ∈ b.support, 0 < μ (P.root i) := by
     refine ⟨(Int.castAddHom ℚ).comp (AddMonoidHom.toMultiplicative.symm (P.twoWeylCocharacter b)),
       fun i hi ↦ ?_⟩
@@ -266,7 +261,7 @@ theorem exists_nonneg_eq_add_sum_coroot'_of_forall_dominates_slopeTuple
     simp [h1]
   obtain ⟨c, hc, hsum⟩ := (P.exists_nonneg_eq_sum_coroot'_iff hclosure hperm hstrict
     (δ := ν' - ν)).mpr fun μ hμ ↦ by
-      refine sum_mul_sub_nonneg_of_forall_dominates_slopeTuple hπ (fun χ hχ hpos ↦ ?_) h bU hwt
+      refine sum_mul_sub_nonneg_of_forall_dominates_slopeTuple (fun χ hχ hpos ↦ ?_) h bU hwt
       obtain ⟨i, hi⟩ := hroots χ hχ
       rw [← hi] at hpos ⊢
       by_cases hi' : b.IsPos i
@@ -284,7 +279,7 @@ theorem exists_nonneg_eq_add_sum_coroot'_of_forall_dominates_slopeTuple
 
 /-- **Representations detect the dominance order of rational cocharacters.** Let `G` be smooth and
 connected over a field `k`, and let `D(X)` be a closed diagonalizable subgroup whose nontrivial
-adjoint weights are roots of a reduced root datum `P` with weight lattice `X`, the simple
+adjoint weights are roots of a finite reduced root datum `P` with weight lattice `X`, the simple
 reflections of which are induced by the Weyl group of `D(X)` in `G`. For rational cocharacters `ν`
 and `ν'` which are nonnegative on the simple roots, `ν' - ν` is a nonnegative combination of the
 simple coroots exactly when the slope tuple of `ν` lies below that of `ν'` in every

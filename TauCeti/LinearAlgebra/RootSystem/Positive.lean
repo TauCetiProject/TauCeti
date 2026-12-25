@@ -109,7 +109,9 @@ positive root is a nonnegative integer combination of the simple coroots.
 * `RootPairing.mul_coroot'_eq_of_forall_mem_support` extends scalar proportionality of simple coroot
   pairings to all coroots, and `TauCeti.smul_eq_self_of_forall_coroot'_eq_zero` says a weight killed
   by the simple coroots is fixed by the whole Weyl group.
-* `RootPairing.toLinearMap_apply_nonneg_of_mem_posRootCone` says a member of `Q⁺` is nonnegative
+* `RootPairing.map_nonneg_of_mem_posRootCone` says an additive map to an ordered monoid which is
+  nonnegative on the simple roots is nonnegative on `Q⁺`, and
+  `RootPairing.toLinearMap_apply_nonneg_of_mem_posRootCone` that a member of `Q⁺` is nonnegative
   at a point of the coweight space where every simple root is nonnegative.
   `TauCeti.toWeightBasis_repr_nonneg_of_mem_posRootCone` says its coordinates in the basis of
   simple roots are nonnegative.
@@ -617,14 +619,26 @@ theorem smul_eq_self_of_forall_coroot'_eq_zero {x : M} (hx : ∀ i ∈ b.support
 
 omit [CharZero R] in
 variable {P b} in
+/-- An additive map which is nonnegative on the simple roots is nonnegative on the positive root
+cone. -/
+theorem _root_.RootPairing.map_nonneg_of_mem_posRootCone {A : Type*} [AddCommMonoid A] [Preorder A]
+    [IsOrderedAddMonoid A] (f : M →+ A) (hf : ∀ i ∈ b.support, 0 ≤ f (P.root i)) {v : M}
+    (hv : v ∈ posRootCone P b) : 0 ≤ f v := by
+  obtain ⟨n, rfl⟩ := (mem_posRootCone P b).mp hv
+  rw [map_sum]
+  exact Finset.sum_nonneg fun i hi ↦ by
+    rw [map_nsmul]
+    exact nsmul_nonneg (hf i hi) _
+
+omit [CharZero R] in
+variable {P b} in
 /-- An element of the positive root cone is nonnegative at a point where every simple root is
 nonnegative. -/
 theorem _root_.RootPairing.toLinearMap_apply_nonneg_of_mem_posRootCone [Preorder R]
     [IsOrderedAddMonoid R] {x : N} (hx : ∀ i ∈ b.support, 0 ≤ P.root' i x) {v : M}
     (hv : v ∈ posRootCone P b) : 0 ≤ P.toLinearMap v x := by
-  obtain ⟨f, rfl⟩ := (mem_posRootCone P b).mp hv
-  simp only [map_sum, map_nsmul, LinearMap.sum_apply, LinearMap.smul_apply]
-  exact Finset.sum_nonneg fun i hi ↦ nsmul_nonneg (hx i hi) _
+  simpa using RootPairing.map_nonneg_of_mem_posRootCone (P.toLinearMap.flip x).toAddMonoidHom
+    (by simpa [RootPairing.root'] using hx) hv
 
 omit [CharZero R] in
 variable {P b} in

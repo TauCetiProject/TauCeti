@@ -156,11 +156,8 @@ theorem rootLE_iff_eq_of_support_eq_empty (hb : b.support = ∅) {x y : M} :
 theorem map_le_map_of_rootLE {A : Type*} [AddCommGroup A] [Preorder A] [IsOrderedAddMonoid A]
     (f : M →+ A) (hf : ∀ i ∈ b.support, 0 ≤ f (P.root i)) {x y : M} (h : P.rootLE b x y) :
     f x ≤ f y := by
-  obtain ⟨n, hn⟩ := (P.rootLE_iff_exists_nat b).mp h
-  rw [← sub_nonneg, ← map_sub, hn, map_sum]
-  exact Finset.sum_nonneg fun i hi ↦ by
-    rw [map_nsmul]
-    exact nsmul_nonneg (hf i hi) _
+  rw [← sub_nonneg, ← map_sub]
+  exact map_nonneg_of_mem_posRootCone f hf ((P.rootLE_iff_sub_mem_posRootCone b).mp h)
 
 /-- **An additive map positive on the simple roots is strictly monotone for integral dominance**: if
 `x ≤ y` and `x ≠ y` then `f x < f y`, because `y - x` is a natural sum of simple roots in which some
@@ -183,8 +180,9 @@ theorem map_lt_map_of_rootLE_of_ne {A : Type*} [AddCommGroup A] [Preorder A] [Is
 `RootPairing.map_lt_map_of_rootLE_of_ne`. -/
 theorem toLinearMap_apply_lt_of_rootLE_of_ne [Preorder R] [IsOrderedAddMonoid R] {x y : M}
     (h : P.rootLE b x y) (hne : x ≠ y) {c : N} (hc : ∀ i ∈ b.support, 0 < P.root' i c) :
-    P.toLinearMap x c < P.toLinearMap y c :=
-  P.map_lt_map_of_rootLE_of_ne b (P.toLinearMap.flip c).toAddMonoidHom hc h hne
+    P.toLinearMap x c < P.toLinearMap y c := by
+  simpa using P.map_lt_map_of_rootLE_of_ne b (P.toLinearMap.flip c).toAddMonoidHom
+    (by simpa [root'] using hc) h hne
 
 variable [CharZero R]
 
