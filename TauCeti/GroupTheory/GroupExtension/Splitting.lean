@@ -259,8 +259,8 @@ theorem Splitting.map_map {N'' E'' : Type*} [Group N''] [Group E''] {U : GroupEx
     (s.map φ hφ).map ψ hψ = s.map (ψ.comp φ) (fun e ↦ by simp [hψ, hφ]) :=
   (rfl)
 
-/-- A homomorphism of extensions of `G` preserves kernel conjugacy of splittings: it carries the
-kernel of the first extension into that of the second. -/
+/-- A homomorphism of extensions of `G` compatible with the projections preserves kernel conjugacy
+of splittings. -/
 theorem IsConj.map {t u : S.Splitting} (h : S.IsConj t u) :
     T.IsConj (t.map φ hφ) (u.map φ hφ) := by
   obtain ⟨n, hn⟩ := h

@@ -36,12 +36,13 @@ of `π₁(X_K, x)`, and such paths exist as `X_K` is connected, so the class of 
 `TauCeti.FiniteEtaleScheme.sectionClass`. Grothendieck's section conjecture predicts that it is a
 bijection for a proper hyperbolic curve over a number field.
 
-Fixing a reference rational point `b`, a section `s` has the difference cocycle
-`σ ↦ s σ * (s_b σ)⁻¹` with values in `π₁(X_K, x)`, for the action of `π₁(Spec k, x)` by conjugation
-through `s_b`. This identifies `Sect(X/k)` with the continuous nonabelian cohomology
+Fixing a reference Galois section `s₀`, a section `s` has the difference cocycle
+`σ ↦ s σ * (s₀ σ)⁻¹` with values in `π₁(X_K, x)`, for the action of `π₁(Spec k, x)` by conjugation
+through `s₀`. This identifies `Sect(X/k)` with the continuous nonabelian cohomology
 `H¹(π₁(Spec k, x), π₁(X_K, x))` (`TauCeti.FiniteEtaleScheme.sectionClassesEquivH1`), the class
-of `b` going to the base point; so `κ_X(a)` is the class of the difference cocycle of `s_a` and
-`s_b`.
+of `s₀` going to the base point. Taking for `s₀` the section `s_b` of a reference rational point
+`b`, `κ_X(a)` is the class of the difference cocycle of `s_a` and `s_b`, and `κ_X(b)` is the base
+point.
 
 ## Main definitions
 
@@ -53,7 +54,7 @@ of `b` going to the base point; so `κ_X(a)` is the class of the difference cocy
   an étale path, as a splitting of `arithmeticExtension`.
 * `TauCeti.FiniteEtaleScheme.sectionClass`: the section map `κ_X : X(k) → Sect(X/k)`.
 * `TauCeti.FiniteEtaleScheme.sectionClassesEquivH1`: the bijection of `Sect(X/k)` with nonabelian
-  `H¹` given by a reference rational point.
+  `H¹` given by a reference Galois section.
 
 ## Main results
 
@@ -61,9 +62,10 @@ of `b` going to the base point; so `κ_X(a)` is the class of the difference cocy
   its Galois section for any étale path.
 * `TauCeti.FiniteEtaleScheme.sectionClass_eq_sectionClass_iff`: two rational points have the same
   class exactly when their Galois sections are conjugate by the geometric fundamental group.
-* `TauCeti.FiniteEtaleScheme.sectionClassesEquivH1_sectionClass`: under the bijection with `H¹`,
-  the class of a rational point is the class of its difference cocycle with the reference section,
-  and the class of the reference point is the base point
+* `TauCeti.FiniteEtaleScheme.sectionClassesEquivH1_sectionClass`: under the bijection with `H¹`
+  given by the section of a reference rational point, the class of a rational point is the class
+  of its difference cocycle with the reference section, and the class of the reference point is
+  the base point
   (`TauCeti.FiniteEtaleScheme.sectionClassesEquivH1_sectionClass_self`).
 
 ## References
@@ -109,7 +111,8 @@ theorem arithmeticExtension_rightHom :
     (arithmeticExtension p hx hy).rightHom = (mapAutFiber p hy).toMonoidHom :=
   (arithmeticExactSequence p hx hy).toGroupExtension_rightHom
 
-/-- The inclusion of the geometric fundamental group is a topological embedding. -/
+/-- The inclusion of the geometric fundamental group is inducing: `π₁(X_K, x)` carries the subspace
+topology. -/
 theorem isInducing_arithmeticExtension_inl :
     Topology.IsInducing (arithmeticExtension p hx hy).inl := by
   rw [arithmeticExtension_inl]
@@ -195,40 +198,64 @@ theorem sectionClass_eq_sectionClass_iff (b : Spec (.of k) ⟶ X) (hb : b ≫ p 
 
 section EquivH1
 
-variable (b : Spec (.of k) ⟶ X) (hb : b ≫ p = 𝟙 _)
-  (δ : fiber (Limits.pullbackSection p (Spec.algebraMap k K) (Spec.algebraMap k K ≫ b)
-      (by rw [Category.assoc, hb, Category.comp_id])) ≅ fiber x)
-  [MulDistribMulAction (Aut (fiber y)) (Aut (fiber x))]
-  (hact : ∀ σ n, σ • n = (arithmeticExtension p hx hy).conjAct
-    (rationalPointSplitting p hx hy b hb δ σ) n)
+variable [MulDistribMulAction (Aut (fiber y)) (Aut (fiber x))]
 
-/-- **Galois sections and nonabelian `H¹`.** Let `b` be a rational point with Galois section `s_b`,
-and let `π₁(Spec k, x)` act on `π₁(X_K, x)` by conjugation through `s_b`. Then the class of a
-Galois section `s` goes to the class in continuous nonabelian `H¹(π₁(Spec k, x), π₁(X_K, x))` of
-the difference cocycle `σ ↦ s σ * (s_b σ)⁻¹`, and this is a bijection. -/
+section Reference
+
+variable (s₀ : (arithmeticExtension p hx hy).Splitting) (hs₀ : Continuous s₀)
+  (hact : ∀ σ n, σ • n = (arithmeticExtension p hx hy).conjAct (s₀ σ) n)
+
+/-- **Galois sections and nonabelian `H¹`.** Let `s₀` be a reference Galois section, and let
+`π₁(Spec k, x)` act on `π₁(X_K, x)` by conjugation through `s₀`. Then the class of a Galois
+section `s` goes to the class in continuous nonabelian `H¹(π₁(Spec k, x), π₁(X_K, x))` of the
+difference cocycle `σ ↦ s σ * (s₀ σ)⁻¹`, and this is a bijection. -/
 noncomputable def sectionClassesEquivH1 :
     SectionClasses p hx hy ≃ NonabelianH1 (Aut (fiber y)) (Aut (fiber x)) :=
-  (rationalPointSplitting p hx hy b hb δ).continuousNonabelianH1Equiv hact
-    (isInducing_arithmeticExtension_inl p hx hy) (continuous_rationalPointSplitting p hx hy b hb δ)
+  s₀.continuousNonabelianH1Equiv hact (isInducing_arithmeticExtension_inl p hx hy) hs₀
 
 /-- Under `TauCeti.FiniteEtaleScheme.sectionClassesEquivH1`, the class of a continuous section
 `t` is the class of its difference cocycle with the reference section. -/
+@[simp]
 theorem sectionClassesEquivH1_mk (t : (arithmeticExtension p hx hy).Splitting)
     (ht : Continuous t) :
-    sectionClassesEquivH1 p hx hy b hb δ hact (ContinuousConjClasses.mk t ht) =
-      NonabelianH1.mk ((rationalPointSplitting p hx hy b hb δ).toCocycleOf hact t
-        ((Splitting.continuous_sectionDiff_iff
-          (isInducing_arithmeticExtension_inl p hx hy)
-          (continuous_rationalPointSplitting p hx hy b hb δ)).2 ht)) :=
+    sectionClassesEquivH1 p hx hy s₀ hs₀ hact (ContinuousConjClasses.mk t ht) =
+      NonabelianH1.mk (s₀.toCocycleOf hact t
+        ((Splitting.continuous_sectionDiff_iff (isInducing_arithmeticExtension_inl p hx hy)
+          hs₀).2 ht)) :=
   Splitting.continuousNonabelianH1Equiv_mk _ _ _ t ht
 
-/-- Under `TauCeti.FiniteEtaleScheme.sectionClassesEquivH1`, the class `κ_X(a)` of a rational
-point `a` is the class of the difference cocycle `σ ↦ s_a σ * (s_b σ)⁻¹` of its Galois section
-with that of the reference point. -/
+/-- Under `TauCeti.FiniteEtaleScheme.sectionClassesEquivH1`, the class of a cocycle `f` comes
+from the section `σ ↦ f σ * s₀ σ`. -/
+@[simp]
+theorem sectionClassesEquivH1_symm_mk (f : NonabelianH1.Cocycle (Aut (fiber y)) (Aut (fiber x))) :
+    (sectionClassesEquivH1 p hx hy s₀ hs₀ hact).symm (NonabelianH1.mk f) =
+      ContinuousConjClasses.mk (s₀.ofCocycle hact f)
+        (s₀.continuous_ofCocycle hact (isInducing_arithmeticExtension_inl p hx hy).continuous
+          hs₀ f) :=
+  Splitting.continuousNonabelianH1Equiv_symm_mk _ _ _ f
+
+/-- Under `TauCeti.FiniteEtaleScheme.sectionClassesEquivH1`, the class of the reference section
+is the base point. -/
+theorem sectionClassesEquivH1_mk_self :
+    sectionClassesEquivH1 p hx hy s₀ hs₀ hact (ContinuousConjClasses.mk s₀ hs₀) = 1 :=
+  Splitting.continuousNonabelianH1Equiv_mk_self _ _ _
+
+end Reference
+
+variable (b : Spec (.of k) ⟶ X) (hb : b ≫ p = 𝟙 _)
+  (δ : fiber (Limits.pullbackSection p (Spec.algebraMap k K) (Spec.algebraMap k K ≫ b)
+      (by rw [Category.assoc, hb, Category.comp_id])) ≅ fiber x)
+  (hact : ∀ σ n, σ • n = (arithmeticExtension p hx hy).conjAct
+    (rationalPointSplitting p hx hy b hb δ σ) n)
+
+/-- Take the Galois section `s_b` of a reference rational point `b` as reference section. Under
+`TauCeti.FiniteEtaleScheme.sectionClassesEquivH1`, the class `κ_X(a)` of a rational point `a` is
+then the class of the difference cocycle `σ ↦ s_a σ * (s_b σ)⁻¹`. -/
 theorem sectionClassesEquivH1_sectionClass
     (γ : fiber (Limits.pullbackSection p (Spec.algebraMap k K) (Spec.algebraMap k K ≫ a)
       (by rw [Category.assoc, ha, Category.comp_id])) ≅ fiber x) :
-    sectionClassesEquivH1 p hx hy b hb δ hact (sectionClass p hx hy a ha) =
+    sectionClassesEquivH1 p hx hy (rationalPointSplitting p hx hy b hb δ)
+        (continuous_rationalPointSplitting p hx hy b hb δ) hact (sectionClass p hx hy a ha) =
       NonabelianH1.mk ((rationalPointSplitting p hx hy b hb δ).toCocycleOf hact
         (rationalPointSplitting p hx hy a ha γ)
         ((Splitting.continuous_sectionDiff_iff
@@ -237,18 +264,19 @@ theorem sectionClassesEquivH1_sectionClass
           (continuous_rationalPointSplitting p hx hy a ha γ))) := by
   rw [sectionClass_eq_mk p hx hy a ha γ, sectionClassesEquivH1_mk]
 
-/-- Under `TauCeti.FiniteEtaleScheme.sectionClassesEquivH1`, the class of the reference point is
-the base point. -/
+/-- Under `TauCeti.FiniteEtaleScheme.sectionClassesEquivH1` with the Galois section of a reference
+rational point as reference section, the class of the reference point is the base point. -/
 @[simp]
 theorem sectionClassesEquivH1_sectionClass_self :
-    sectionClassesEquivH1 p hx hy b hb δ hact (sectionClass p hx hy b hb) = 1 := by
-  rw [sectionClass_eq_mk p hx hy b hb δ]
-  exact Splitting.continuousNonabelianH1Equiv_mk_self _ _ _
+    sectionClassesEquivH1 p hx hy (rationalPointSplitting p hx hy b hb δ)
+      (continuous_rationalPointSplitting p hx hy b hb δ) hact (sectionClass p hx hy b hb) = 1 := by
+  rw [sectionClass_eq_mk p hx hy b hb δ, sectionClassesEquivH1_mk_self]
 
 /-- A rational point has the class of the reference point exactly when its class in `H¹` is the
 base point. -/
 theorem sectionClassesEquivH1_sectionClass_eq_one_iff :
-    sectionClassesEquivH1 p hx hy b hb δ hact (sectionClass p hx hy a ha) = 1 ↔
+    sectionClassesEquivH1 p hx hy (rationalPointSplitting p hx hy b hb δ)
+        (continuous_rationalPointSplitting p hx hy b hb δ) hact (sectionClass p hx hy a ha) = 1 ↔
       sectionClass p hx hy a ha = sectionClass p hx hy b hb := by
   rw [← sectionClassesEquivH1_sectionClass_self p hx hy b hb δ hact, Equiv.apply_eq_iff_eq]
 

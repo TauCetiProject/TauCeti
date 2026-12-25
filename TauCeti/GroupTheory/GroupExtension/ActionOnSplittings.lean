@@ -100,7 +100,7 @@ theorem isConj_iff_exists_inl_smul_eq {t s : S.Splitting} :
 
 /-- **The orbits of the middle group on splittings are the kernel-conjugacy classes.** A
 splitting `t` lies in the orbit of `s` under the action of `E` exactly when it is `N`-conjugate
-to `s`: every `γ : E` is `S.inl n * s τ` for `τ = q γ`, and `s τ` fixes `s`. -/
+to `s`. -/
 theorem mem_orbit_iff_isConj {t s : S.Splitting} :
     t ∈ MulAction.orbit E s ↔ S.IsConj t s := by
   rw [isConj_iff_exists_inl_smul_eq]
@@ -131,6 +131,12 @@ def equivOrbitRelQuotient : S.ConjClasses ≃ MulAction.orbitRel.Quotient E S.Sp
 @[simp]
 theorem equivOrbitRelQuotient_mk (s : S.Splitting) :
     equivOrbitRelQuotient (Quotient.mk _ s : S.ConjClasses) = Quotient.mk _ s :=
+  (rfl)
+
+@[simp]
+theorem equivOrbitRelQuotient_symm_mk (s : S.Splitting) :
+    equivOrbitRelQuotient.symm (Quotient.mk _ s : MulAction.orbitRel.Quotient E S.Splitting) =
+      (Quotient.mk _ s : S.ConjClasses) :=
   (rfl)
 
 end GroupExtension.ConjClasses

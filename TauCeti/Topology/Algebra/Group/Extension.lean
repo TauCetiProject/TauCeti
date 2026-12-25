@@ -81,9 +81,7 @@ def toGroupExtension (h : IsSES φ ψ) : GroupExtension A B C where
   inl := φ
   rightHom := ψ
   inl_injective := h.isClosedEmbedding.injective
-  range_inl_eq_ker_rightHom := by
-    ext b
-    exact (h.mulExact b).symm
+  range_inl_eq_ker_rightHom := h.mulExact.monoidHom_ker_eq.symm
   rightHom_surjective := h.isOpenQuotientMap.surjective
 
 @[simp]
