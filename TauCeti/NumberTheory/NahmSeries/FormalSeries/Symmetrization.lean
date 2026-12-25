@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Signed
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.Matrix.Block.Diag
-import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!

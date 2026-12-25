@@ -10,17 +10,21 @@ public import TauCeti.NumberTheory.NahmSeries.FormalSeries.Symmetrization
 import Mathlib.Tactic.FinCases
 
 /-!
-# The formal Nahm series over `ℚ(q)` and its first coefficients for `A = 3`
+# Examples of formal Nahm series and their symmetrizations
 
 The `q`-difference system of the formal Nahm series holds over the rational function field `ℚ(q)`
-for every symmetric integral matrix. The remaining examples evaluate exponents and coefficients:
+for every symmetric integral matrix, and so does the product formula for `F_A F_{1 - A}`. The
+remaining examples evaluate exponents and coefficients:
 
 * for `A = -1` the exponent at `n = 2` is `-3`, so negative powers of `q` occur;
 * for `A = !![0, 1; 0, 0]` and `n = (1, 1)` the numerator of the exponent is `1`, so the exponent
   identity fails without symmetry;
 * for `A = 3` and `q = 2` the coefficients of `1`, `t` and `t ^ 2` are `1`, `8` and `512 / 3`.
 
-The product `F_A(t, q) F_A(t, q⁻¹)` has Laurent polynomials in `q` as coefficients:
+The symmetrization `S_0(t, q)` (`TauCeti.formalNahmSymmetrization` with shift `0`) has Laurent
+polynomials in `q` as coefficients. It is defined at every unit `q` of a commutative ring, and for
+symmetric `A` it equals the product `F_A(t, q) F_A(t, q⁻¹)` when every `1 - q ^ n` with `n > 0` is a
+unit (`TauCeti.formalNahmSeries_mul_formalNahmSeries_inv`). Its coefficients in two cases:
 
 * for `A = 3` the coefficient of `t ^ k` is `q ^ (-k (k + 1)) [3 k + 2, k]_q`. For `k = 1` this is
   `q⁻² + q⁻¹ + 1 + q + q²`;
@@ -35,13 +39,13 @@ The product `F_A(t, q) F_A(t, q⁻¹)` has Laurent polynomials in `q` as coeffic
 * `TauCeti.Examples.coeff_formalNahmSeries_ratFunc_mul_one_sub`: the product formula over `ℚ(q)`.
 * `TauCeti.Examples.coeff_formalNahmSymmetrization_three`,
   `TauCeti.Examples.coeff_one_formalNahmSymmetrization_three`,
-  `TauCeti.Examples.coeff_two_formalNahmSymmetrization_neg_one`: the product for `A = 3` and
-  `A = -1`.
+  `TauCeti.Examples.coeff_two_formalNahmSymmetrization_neg_one`: coefficients of the
+  symmetrization for `A = 3` and `A = -1`.
 
 ## References
 
 * S. Garoufalidis and C. Wheeler, *Explicit classes in Habiro cohomology*, arXiv:2505.19885,
-  Proposition 1.14, for the product with `A = 3`.
+  Proposition 1.14, for the product `F_A(t, q) F_A(t, q⁻¹)`.
 -/
 
 public section
@@ -104,8 +108,10 @@ theorem coeff_formalNahmSeries_ratFunc_mul_one_sub {ι : Type*} [Fintype ι] [De
   coeff_formalNahmSeries_mul_formalNahmSeries_one_sub hA
     (fun n ↦ hq ▸ RatFunc.isUnit_one_sub_X_pow_succ n) n
 
-/-- For `A = 3` the coefficient of `t ^ k` in `F(t, q) F(t, q⁻¹)` is
-`q ^ (-k (k + 1)) [3 k + 2, k]_q`. -/
+/-- For `A = 3` the coefficient of `t ^ k` in the symmetrization `S_0(t, q)` is
+`q ^ (-k (k + 1)) [3 k + 2, k]_q`, at every unit `q` of a commutative ring. When every `1 - q ^ n`
+with `n > 0` is a unit, `S_0(t, q)` is the product `F_A(t, q) F_A(t, q⁻¹)`
+(`formalNahmSeries_mul_formalNahmSeries_inv`). -/
 theorem coeff_formalNahmSymmetrization_three {R : Type*} [CommRing R] (q : Rˣ) (k : ℕ) :
     coeff (Finsupp.single 0 k) (formalNahmSymmetrization !![(3 : ℤ)] q 0) =
       ((q ^ (-(k * (k + 1) : ℤ)) : Rˣ) : R) * gaussianBinomial (q : R) (3 * k + 2) k := by
@@ -126,7 +132,8 @@ theorem coeff_formalNahmSymmetrization_three {R : Type*} [CommRing R] (q : Rˣ) 
     Finsupp.single_eq_same, signedGaussianBinomial_natCast, _root_.zpow_mul]
   simp
 
-/-- For `A = 3` the coefficient of `t` in `F(t, q) F(t, q⁻¹)` is `q⁻² + q⁻¹ + 1 + q + q²`. -/
+/-- For `A = 3` the coefficient of `t` in the symmetrization `S_0(t, q)` is
+`q⁻² + q⁻¹ + 1 + q + q²`, at every unit `q` of a commutative ring. -/
 theorem coeff_one_formalNahmSymmetrization_three {R : Type*} [CommRing R] (q : Rˣ) :
     coeff (Finsupp.single 0 1) (formalNahmSymmetrization !![(3 : ℤ)] q 0) =
       ((q⁻¹ : Rˣ) : R) ^ 2 + ((q⁻¹ : Rˣ) : R) + 1 + q + (q : R) ^ 2 := by
@@ -140,8 +147,8 @@ theorem coeff_one_formalNahmSymmetrization_three {R : Type*} [CommRing R] (q : R
   rw [coeff_formalNahmSymmetrization_three, h2, h5, Units.val_pow_eq_pow_val]
   linear_combination (((q⁻¹ : Rˣ) : R) + (1 + ((q⁻¹ : Rˣ) : R) * q) * (1 + q + (q : R) ^ 2)) * h
 
-/-- For `A = -1` and `q = 2` the coefficient of `t ^ 2` in `F(t, q) F(t, q⁻¹)` is `155 / 8`. The
-Gaussian binomial in it is `[-4, 2]_2 = 155 / 512`. -/
+/-- For `A = -1` and `q = 2` the coefficient of `t ^ 2` in the symmetrization `S_0(t, q)` is
+`155 / 8`. The Gaussian binomial in it is `[-4, 2]_2 = 155 / 512`. -/
 theorem coeff_two_formalNahmSymmetrization_neg_one {q : ℚˣ} (hq : (q : ℚ) = 2) :
     coeff (Finsupp.single 0 2) (formalNahmSymmetrization !![(-1 : ℤ)] q 0) = 155 / 8 := by
   have hn : (fun i : Fin 1 ↦ ((Finsupp.single 0 2 : Fin 1 →₀ ℕ) i : ℤ)) = ![2] := by
