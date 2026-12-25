@@ -27,7 +27,8 @@ The definition makes sense for a preorder `P`, where only the strict order has t
 
 ## Main results
 
-* `TauCeti.LinExt.nonempty`: a finite preorder has a linear extension.
+* `TauCeti.LinExt.nonempty`: a finite preorder has a linear extension. For `n = Fintype.card P` this
+  is also an instance.
 
 ## References
 
@@ -77,6 +78,10 @@ theorem nonempty [Preorder P] [Fintype P] (hn : Fintype.card P = n) :
       (toLinearExtension.monotone.strictMono_of_injective e.injective hst)⟩⟩
   -- a linear extension only sees `<`, which is also the strict order of a partial order on `P`
   exact @key P (partialOrderOfSO (· < ·)) _ hn
+
+/-- A finite preorder `P` has a linear extension, with positions in `Fin (Fintype.card P)`. -/
+instance [Preorder P] [Fintype P] : Nonempty (LinExt P (Fintype.card P)) :=
+  LinExt.nonempty rfl
 
 end LinExt
 

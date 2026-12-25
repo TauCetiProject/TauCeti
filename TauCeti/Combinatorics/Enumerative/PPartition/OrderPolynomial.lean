@@ -60,9 +60,9 @@ up to the sign `(-1)^p`, the strictly monotone ones at `-m`.
   order polynomial count the `(P, γ)`-partitions with values in a finite linear order.
 * `TauCeti.natDegree_orderPolynomial`, `TauCeti.leadingCoeff_orderPolynomial`: its degree and
   leading coefficient.
-* `TauCeti.orderPolynomial_congr_label`, `Monotone.orderPolynomial_eq`: the order polynomial depends
-  only on the covering pairs that the labelling decreases along; it is the same for all monotone
-  labellings.
+* `TauCeti.orderPolynomial_congr`: labellings with the same `(P, γ)`-partitions have the same order
+  polynomial. Two cases are `TauCeti.orderPolynomial_congr_label`, for labellings that decrease
+  along the same covering pairs, and `Monotone.orderPolynomial_eq`, for monotone labellings.
 * `TauCeti.natCard_isPPartition_eq_sum_choose`, `TauCeti.orderPolynomial_eq_sum_preHilbertPoly`: the
   expansion over linear extensions, for the values and for the polynomial.
 * `TauCeti.mk_natCard_isPPartition_mul_one_sub_X_pow`: the generating function of the values, with
@@ -220,7 +220,6 @@ theorem coeff_card_orderPolynomial (γ : P → L) :
 theorem natDegree_orderPolynomial (γ : P → L) :
     (orderPolynomial γ).natDegree = Fintype.card P := by
   refine natDegree_eq_of_le_of_coeff_ne_zero (natDegree_orderPolynomial_le γ) ?_
-  have := LinExt.nonempty (P := P) rfl
   rw [coeff_card_orderPolynomial]
   exact div_ne_zero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
     (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))
@@ -232,8 +231,10 @@ theorem leadingCoeff_orderPolynomial (γ : P → L) :
       Nat.card (LinExt P (Fintype.card P)) / (Fintype.card P).factorial := by
   rw [leadingCoeff, natDegree_orderPolynomial, coeff_card_orderPolynomial]
 
-/-- Two labellings with the same P-partitions have the same order polynomial. -/
-private theorem orderPolynomial_congr {L' : Type*} [LT L'] {γ : P → L} {γ' : P → L'}
+/-- The order polynomial depends on the labelling only through the P-partitions with values in a
+finite chain: two labellings, possibly by different types of labels, with the same P-partitions
+`P → Fin s` for every `s` have the same order polynomial. -/
+theorem orderPolynomial_congr {L' : Type*} [LT L'] {γ : P → L} {γ' : P → L'}
     (h : ∀ (s : ℕ) (f : P → Fin s), IsPPartition γ f ↔ IsPPartition γ' f) :
     orderPolynomial γ = orderPolynomial γ' := by
   simp only [orderPolynomial, h]
@@ -341,7 +342,7 @@ is `(-1)^p` times the number of strictly monotone maps `P → Fin m`. -/
 theorem _root_.Monotone.eval_neg_natCast_orderPolynomial [Preorder L] (hγ : Monotone γ) (m : ℕ) :
     (orderPolynomial γ).eval (-(m : ℚ)) =
       (-1) ^ Fintype.card P * Nat.card {f : P → Fin m // StrictMono f} := by
-  obtain ⟨w⟩ := LinExt.nonempty (P := P) rfl
+  have w : LinExt P (Fintype.card P) := Classical.arbitrary _
   have hw : StrictAnti (OrderDual.toDual ∘ w.val.symm) := w.prop.dual_right
   rw [hγ.orderPolynomial_eq w.prop.monotone,
     TauCeti.eval_neg_natCast_orderPolynomial w.val.symm.injective]
