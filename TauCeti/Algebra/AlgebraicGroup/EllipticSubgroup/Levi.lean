@@ -33,17 +33,18 @@ proper parabolic subgroup. Normality of `N` cannot be omitted either. In `GL₂`
 upper triangular matrix. Then `Γ` is completely reducible and lies in the proper parabolic subgroup
 `P(λ)`, and it is elliptic in `N`, because only the identity of `N` commutes with `Γ`.
 
-For a Langlands parameter `J` is the `L`-group and `N` is the dual group. The dynamic subgroups
-`P(λ)` and `Z(λ)` of `J` for the cocharacters `λ` of `N` are then the parabolic and Levi subgroups
-of the `L`-group through which a parameter can factor.
+For a Langlands parameter `J` is the `L`-group and `N` is the dual group. Let `λ` be a cocharacter
+of `N`. A parameter can factor through the dynamic subgroup `P(λ)` or `Z(λ)` of `J` only if this
+subgroup maps onto the Galois quotient of the `L`-group. The dynamic subgroups with this property
+are the parabolic and Levi subgroups of the `L`-group.
 
 ## Main results
 
-* `Subgroup.IsEllipticIn.levi_eq_top`: a subgroup that is elliptic in `N` lies in no proper Levi
-  subgroup `Z(λ)`, for the cocharacters `λ` with values in `N`.
-* `Subgroup.IsEllipticIn.parabolic_eq_top`: if `N` is normal, a completely reducible subgroup that
-  is elliptic in `N` lies in no proper parabolic subgroup `P(λ)`, for the cocharacters `λ` with
-  values in `N`.
+* `Subgroup.IsEllipticIn.levi_eq_top`: over an infinite field, a subgroup that is elliptic in `N`
+  lies in no proper Levi subgroup `Z(λ)`, for the cocharacters `λ` with values in `N`.
+* `Subgroup.IsEllipticIn.parabolic_eq_top`: over an infinite field, if `N` is normal, a completely
+  reducible subgroup that is elliptic in `N` lies in no proper parabolic subgroup `P(λ)`, for the
+  cocharacters `λ` with values in `N`.
 
 ## References
 
@@ -62,9 +63,9 @@ namespace Subgroup
 variable {k H : Type*} [Field k] [Infinite k] [CommRing H] [HopfAlgebra k H]
   {Γ N : Subgroup (WithConv (H →ₐ[k] k))}
 
-/-- **An elliptic subgroup lies in no proper Levi subgroup** for the cocharacters of `N`. If `Γ` is
-elliptic in `N` and lies in the Levi subgroup `Z(λ)` of a cocharacter `λ` with values in `N`, then
-`Z(λ)` is the whole group. -/
+/-- **Over an infinite field an elliptic subgroup lies in no proper Levi subgroup** for the
+cocharacters of `N`. If `Γ` is elliptic in `N` and lies in the Levi subgroup `Z(λ)` of a cocharacter
+`λ` with values in `N`, then `Z(λ)` is the whole group. -/
 theorem IsEllipticIn.levi_eq_top (h : IsEllipticIn Γ N) {l : H →ₐc[k] LaurentPolynomial k}
     (hl : (pointsHom k l).range ≤ N) (hΓ : Γ ≤ levi k l) : levi k l = ⊤ := by
   have hcomm : (pointsHom k l).range ≤ centralizer (Γ : Set (WithConv (H →ₐ[k] k))) := by
@@ -77,10 +78,10 @@ theorem IsEllipticIn.levi_eq_top (h : IsEllipticIn Γ N) {l : H →ₐc[k] Laure
   exact eq_top_iff.mpr fun g _ ↦ l.mem_levi_of_infinite_commute_pointsHom <|
     hinf.mono fun t ht ↦ mem_center_iff.mp (mem_comap.mp ht) g
 
-/-- **A completely reducible elliptic subgroup lies in no proper parabolic subgroup** for the
-cocharacters of a normal subgroup `N`. If `Γ` is completely reducible, elliptic in the normal
-subgroup `N`, and lies in the parabolic subgroup `P(λ)` of a cocharacter `λ` with values in `N`,
-then `P(λ)` is the whole group. -/
+/-- **Over an infinite field a completely reducible elliptic subgroup lies in no proper parabolic
+subgroup** for the cocharacters of a normal subgroup `N`. If `Γ` is completely reducible, elliptic
+in the normal subgroup `N`, and lies in the parabolic subgroup `P(λ)` of a cocharacter `λ` with
+values in `N`, then `P(λ)` is the whole group. -/
 theorem IsEllipticIn.parabolic_eq_top [N.Normal] (h : IsEllipticIn Γ N)
     (hΓ' : IsGCompletelyReducible Γ) {l : H →ₐc[k] LaurentPolynomial k}
     (hl : (pointsHom k l).range ≤ N) (hΓ : Γ ≤ parabolic k l) : parabolic k l = ⊤ := by

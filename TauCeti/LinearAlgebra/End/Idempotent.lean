@@ -168,15 +168,16 @@ theorem torus_mem_center_iff {k V : Type*} [Field k] [AddCommGroup V] [Module k 
   obtain ⟨u, hu⟩ := DFunLike.ne_iff.mp h0
   obtain ⟨v, hv⟩ := DFunLike.ne_iff.mp h1
   have hv' : v ∉ range p := fun h ↦ hv ((LinearMap.IsIdempotentElem.mem_range_iff hp).mp h)
-  obtain ⟨f, hfv, hf⟩ := (range p).exists_dual_map_eq_bot_of_notMem hv' inferInstance
-  have hfp (x : V) : f (p x) = 0 :=
-    (Submodule.mem_bot k).mp (hf ▸ Submodule.mem_map_of_mem (mem_range_self p x))
+  obtain ⟨f, hfv, hf⟩ := Submodule.exists_le_ker_of_notMem hv'
+  have hfp (x : V) : f (p x) = 0 := mem_ker.mp (hf (mem_range_self p x))
   have hpp : p (p u) = p u :=
     (LinearMap.IsIdempotentElem.mem_range_iff hp).mp (mem_range_self p u)
   let τ := GeneralLinearGroup.ofLinearEquiv (LinearEquiv.transvection (hfp u))
-  have hτ (x : V) : τ.val x = x + f x • p u := LinearEquiv.transvection.apply (hfp u) x
-  have h : τ.val ((hp.torus t).val v) = (hp.torus t).val (τ.val v) :=
-    LinearMap.congr_fun (congrArg Units.val (mem_center_iff.mp ht τ)) v
+  have hτ (x : V) : τ.val x = x + f x • p u := by
+    rw [GeneralLinearGroup.coe_ofLinearEquiv, LinearEquiv.transvection.apply]
+  have h : τ.val ((hp.torus t).val v) = (hp.torus t).val (τ.val v) := by
+    simpa only [Units.val_mul, mul_apply_eq_comp] using
+      LinearMap.congr_fun (congrArg Units.val (mem_center_iff.mp ht τ)) v
   simp only [hτ, val_torus, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sub_apply,
     one_apply_eq_self, map_add, map_smul, map_sub, hfp, hpp, smul_zero, sub_zero, zero_add] at h
   have key : ((t : k) - 1) • f v • p u = 0 := by

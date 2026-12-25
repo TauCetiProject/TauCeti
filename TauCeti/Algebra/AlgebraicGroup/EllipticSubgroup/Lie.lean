@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Adjoint
+public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.IdentityComponent
 public import TauCeti.GroupTheory.Subgroup.Elliptic
 public import TauCeti.RepresentationTheory.Invariants.Quotient
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Closure
@@ -59,9 +60,10 @@ namespace Subgroup
 variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
   {I : HopfIdeal k H} {Γ : Subgroup (WithConv (H →ₐ[k] k))}
 
-/-- **Ellipticity on the Lie algebra.** Let `N` be the closed subgroup defined by `I`. The subgroup
-`Γ` is elliptic in `N(k)` exactly when each vector of `Lie N` that the adjoint action of `Γ` fixes
-is fixed by every rational point of the ambient group. -/
+/-- **Ellipticity on the Lie algebra.** Over an algebraically closed field of characteristic zero,
+let `N` be the closed subgroup defined by `I`. The subgroup `Γ` is elliptic in `N(k)` exactly when
+each vector of `Lie N` that the adjoint action of `Γ` fixes is fixed by every rational point of the
+ambient group. -/
 theorem isEllipticIn_quotientPointsSubgroup_iff :
     IsEllipticIn Γ (CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) ↔
       ∀ d ∈ I.lieSubalgebra (B := k), (∀ γ ∈ Γ, Derivation.adjointRepresentation k H k γ d = d) →
@@ -70,6 +72,7 @@ theorem isEllipticIn_quotientPointsSubgroup_iff :
       CommHopfAlgCat.quotientPointsSubgroup H.obj (pointCentralizer S ⊔ I) (CommAlgCat.of k k) =
         centralizer S ⊓ CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k) := by
     rw [CommHopfAlgCat.quotientPointsSubgroup_sup]
+    -- The lemma is about `CommHopfAlgCat.of k H`, which is `H.obj` by eta for structures.
     exact congrArg (· ⊓ _) (quotientPointsSubgroup_pointCentralizer S)
   rw [isEllipticIn_def, ← centralizer_univ, ← hC, ← hC,
     isFiniteRelIndex_quotientPointsSubgroup_iff_lieSubalgebra_le]
@@ -77,8 +80,9 @@ theorem isEllipticIn_quotientPointsSubgroup_iff :
     mem_lieSubalgebra_pointCentralizer_iff, Set.mem_univ, true_imp_iff, SetLike.mem_coe]
   exact ⟨fun h d hd hΓ ↦ (h ⟨hΓ, hd⟩).1, fun h d hd ↦ ⟨h d hd.2 hd.1, hd.2⟩⟩
 
-/-- For a normal closed subgroup `N`, a subgroup `Γ` is elliptic in `N(k)` exactly when the vectors
-of `Lie N` fixed by `Γ` are fixed by the ambient group. -/
+/-- Over an algebraically closed field of characteristic zero, let `N` be a normal closed subgroup.
+A subgroup `Γ` is elliptic in `N(k)` exactly when the vectors of `Lie N` fixed by `Γ` are fixed by
+the ambient group. -/
 theorem isEllipticIn_quotientPointsSubgroup_iff_invariants_le (hI : I.IsNormal) :
     IsEllipticIn Γ (CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) ↔
       Representation.invariants ((hI.adjointRepresentation k).comp Γ.subtype) ≤
@@ -87,17 +91,18 @@ theorem isEllipticIn_quotientPointsSubgroup_iff_invariants_le (hI : I.IsNormal) 
   simp only [IsMemLE.le_iff_mem_imp_mem, Representation.mem_invariants, Subtype.forall,
     Subtype.ext_iff, hI.coe_adjointRepresentation_apply, MonoidHom.comp_apply, coe_subtype]
 
-/-- **Ellipticity and the adjoint representation modulo the centre.** Let `N` be a normal closed
-subgroup of the affine group `J`, with reductive identity component, and let `Γ` be a subgroup of
-`J(k)` that generates `J(k)` together with `N(k)`. Then `Γ` is elliptic in `N(k)` exactly when the
-quotient `Ad⁰` of `Lie N` by the vectors fixed by `N(k)` has no nonzero vector fixed by `Γ`. -/
+/-- **Ellipticity and the adjoint representation modulo the centre.** Over an algebraically closed
+field of characteristic zero, let `N` be a normal closed subgroup of the affine group `J`, with
+reductive identity component, and let `Γ` be a subgroup of `J(k)` that generates `J(k)` together
+with `N(k)`. Then `Γ` is elliptic in `N(k)` exactly when the quotient `Ad⁰` of `Lie N` by the
+vectors fixed by `N(k)` has no nonzero vector fixed by `Γ`. -/
 theorem isEllipticIn_quotientPointsSubgroup_iff_invariants_eq_bot (hI : I.IsNormal)
     (hred : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent
       (FiniteTypeCommHopfAlgCat.quotient H I)))
     (hΓ : Γ ⊔ CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k) = ⊤) :
     haveI := CommHopfAlgCat.quotientPointsSubgroup_normal H.obj I hI (CommAlgCat.of k k)
     IsEllipticIn Γ (CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) ↔
-      Representation.invariants (((hI.adjointRepresentation k).quotientInvariants
+      Representation.invariants (((hI.adjointRepresentation k).modInvariants
         (CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k))).comp Γ.subtype) =
           ⊥ := by
   have := CommHopfAlgCat.quotientPointsSubgroup_normal H.obj I hI (CommAlgCat.of k k)
@@ -106,6 +111,6 @@ theorem isEllipticIn_quotientPointsSubgroup_iff_invariants_eq_bot (hI : I.IsNorm
     ((linearlyReductiveCommHopfAlgProperty_iff_reductive_identityComponent_of_isAlgClosed _).mpr
       hred)
   rw [isEllipticIn_quotientPointsSubgroup_iff_invariants_le hI,
-    Representation.invariants_quotientInvariants_eq_bot_iff hΓ]
+    Representation.invariants_modInvariants_eq_bot_iff hΓ]
 
 end Subgroup

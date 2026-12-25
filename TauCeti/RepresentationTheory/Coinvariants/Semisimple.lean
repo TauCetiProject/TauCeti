@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Semisimple
 
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -57,10 +58,9 @@ kernel.** -/
 theorem isCompl_invariants_coinvariantsKer [ρ.IsSemisimpleRepresentation] :
     IsCompl ρ.invariants (Coinvariants.ker ρ) := by
   refine ⟨?_, codisjoint_iff.mpr ρ.invariants_sup_coinvariantsKer_eq_top⟩
-  let I : Subrepresentation ρ :=
-    ⟨ρ.invariants, fun g v hv ↦ by rwa [(mem_invariants ρ v).mp hv g]⟩
-  obtain ⟨D, hD⟩ := exists_isCompl I
+  obtain ⟨D, hD⟩ := exists_isCompl ρ.invariantsSubrepresentation
   have hD' := Subrepresentation.isCompl_toSubmodule.2 hD
+  rw [toSubmodule_invariantsSubrepresentation] at hD'
   -- The coinvariant kernel lies in the invariant complement `D` of the fixed vectors.
   refine hD'.disjoint.mono_right (Submodule.span_le.mpr ?_)
   rintro _ ⟨⟨g, v⟩, rfl⟩

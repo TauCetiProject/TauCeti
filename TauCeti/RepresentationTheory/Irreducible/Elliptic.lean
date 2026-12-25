@@ -60,12 +60,12 @@ theorem eq_bot_or_eq_top_of_isEllipticIn [Infinite k] [IsSemisimpleRepresentatio
     (h : IsEllipticIn ρ.asGroupHom.range ⊤) (W : Subrepresentation ρ) : W = ⊥ ∨ W = ⊤ := by
   obtain ⟨P, hP, hPρ⟩ := Subrepresentation.exists_equivariant_projection W
   let p : Module.End k V := W.toSubmodule.subtype ∘ₗ P
-  have hpW (v : V) : p v ∈ W.toSubmodule := (P v).property
-  have hpw {w : V} (hw : w ∈ W.toSubmodule) : p w = w := congrArg Subtype.val (hP ⟨w, hw⟩)
-  have hp : IsIdempotentElem p := LinearMap.ext fun v ↦ by rw [mul_apply_eq_comp, hpw (hpW v)]
+  have hpP (v : V) : p v = P v := by rw [LinearMap.comp_apply, Submodule.subtype_apply]
+  have hpW (v : V) : p v ∈ W.toSubmodule := hpP v ▸ (P v).property
+  have hpw {w : V} (hw : w ∈ W.toSubmodule) : p w = w := by rw [hpP, hP ⟨w, hw⟩]
+  have hp : IsIdempotentElem p := LinearMap.IsProj.isIdempotentElem ⟨hpW, fun _ ↦ hpw⟩
   have hpρ (g : G) : Commute p (ρ g) := LinearMap.ext fun v ↦ by
-    rw [mul_apply_eq_comp, mul_apply_eq_comp]
-    exact hPρ g v
+    rw [mul_apply_eq_comp, mul_apply_eq_comp, hpP, hpP, hPρ]
   have hcomm : (hp.torus (S := k)).range ≤
       centralizer (ρ.asGroupHom.range : Set (V →ₗ[k] V)ˣ) := by
     rintro _ ⟨t, rfl⟩

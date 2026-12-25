@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
-public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.IdentityComponent
+public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.Semisimple
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
@@ -23,7 +22,8 @@ subgroup `Γ` of the rational points, the vectors that `Γ` fixes form the Lie a
 centralizer of `Γ` in `N`.
 
 Let `L` be a closed subgroup of `G` that is reduced and linearly reductive, over an algebraically
-closed field. Then `L(k)` acts semisimply on the Lie algebra of `G` and on that of `N`. In
+closed field. Then `L(k)` acts semisimply on the Lie algebra of `N`, because it does so on the Lie
+algebra of `G` (`TauCeti.HopfIdeal.isSemisimpleRepresentation_adjointRepresentation_comp`). In
 characteristic zero this applies to `L = N` as soon as the identity component of `N` is reductive.
 
 ## Main definitions
@@ -35,9 +35,9 @@ characteristic zero this applies to `L = N` as soon as the identity component of
 
 * `TauCeti.HopfIdeal.IsNormal.mem_invariants_adjointRepresentation_comp_iff`: the fixed vectors of
   `Γ` are the vectors in the Lie algebra of the centralizer of `Γ`.
-* `TauCeti.HopfIdeal.isSemisimpleRepresentation_adjointRepresentation_comp`,
-  `TauCeti.HopfIdeal.IsNormal.isSemisimpleRepresentation_adjointRepresentation_comp`: the rational
-  points of a linearly reductive closed subgroup act semisimply.
+* `TauCeti.HopfIdeal.IsNormal.isSemisimpleRepresentation_adjointRepresentation_comp`: over an
+  algebraically closed field, the rational points of a reduced linearly reductive closed subgroup
+  act semisimply.
 
 ## References
 
@@ -55,15 +55,23 @@ section CommRing
 variable {R H B : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] [CommRing B]
   [Algebra R B] {I : HopfIdeal R H}
 
+/-- The adjoint action of the `B`-points of an affine group preserves the `B`-valued Lie algebra of
+a normal closed subgroup. -/
+theorem IsNormal.adjointRepresentation_apply_mem_lieSubalgebra (hI : I.IsNormal)
+    (g : WithConv (H →ₐ[R] B)) {d : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hd : d ∈ I.lieSubalgebra (B := B)) :
+    Derivation.adjointRepresentation R H B g d ∈ I.lieSubalgebra (B := B) := by
+  rw [Derivation.adjointRepresentation_apply]
+  exact hI.adDerivation_mem_lieSubalgebra _ hd
+
 variable (B) in
 /-- The adjoint action of the `B`-points of an affine group on the `B`-valued Lie algebra of a
 normal closed subgroup. -/
 noncomputable def IsNormal.adjointRepresentation (hI : I.IsNormal) :
     Representation B (WithConv (H →ₐ[R] B)) (I.lieSubalgebra (B := B)) :=
   (Derivation.adjointRepresentation R H B).subrepresentation
-    (I.lieSubalgebra (B := B)).toSubmodule fun g _ hd ↦ by
-      rw [Submodule.mem_comap, Derivation.adjointRepresentation_apply]
-      exact hI.adDerivation_mem_lieSubalgebra _ hd
+    (I.lieSubalgebra (B := B)).toSubmodule fun g _ hd ↦
+      Submodule.mem_comap.mpr (hI.adjointRepresentation_apply_mem_lieSubalgebra g hd)
 
 @[simp]
 theorem IsNormal.coe_adjointRepresentation_apply (hI : I.IsNormal) (g : WithConv (H →ₐ[R] B))
@@ -92,53 +100,19 @@ universe u
 variable {k : Type u} [Field k] [IsAlgClosed k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
 /-- Over an algebraically closed field, the rational points of a reduced linearly reductive closed
-subgroup act semisimply on the Lie algebra of the ambient group. -/
-theorem isSemisimpleRepresentation_adjointRepresentation_comp (J : HopfIdeal k H)
-    [IsReduced (FiniteTypeCommHopfAlgCat.quotient H J)]
-    (hJ : linearlyReductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J).obj) :
-    Representation.IsSemisimpleRepresentation ((Derivation.adjointRepresentation k H k).comp
-      (CommHopfAlgCat.quotientPointsSubgroup H.obj J (CommAlgCat.of k k)).subtype) := by
-  let _ := Derivation.adjointComodule (R := k) (H := H)
-  let M := Module.Dual k (Bialgebra.CotangentSpace k H)
-  let q := (CommHopfAlgCat.mkQuotient H.obj J).hom
-  -- Restrict the adjoint comodule to the closed subgroup, where it is completely reducible.
-  let _ : Comodule k (FiniteTypeCommHopfAlgCat.quotient H J) M := Comodule.Corestrict q.toCoalgHom
-  have h := (((linearlyReductiveCommHopfAlgProperty_iff _ _).mp hJ).isCompletelyReducible
-    (V := M)).isSemisimpleRepresentation_basePointsRepresentation
-  let φ : WithConv ((CommHopfAlgCat.quotient H.obj J) →ₐ[k] k) →* WithConv (H →ₐ[k] k) :=
-    BialgHom.mapDomain (A := k) q
-  have hN : CommHopfAlgCat.quotientPointsSubgroup H.obj J (CommAlgCat.of k k) = φ.range :=
-    SetLike.coe_injective (CommHopfAlgCat.range_mapDomain_mkQuotient H.obj J).symm
-  rw [hN, ← φ.rangeRestrict.isSemisimpleRepresentation_comp_surjective_iff
-    φ.rangeRestrict_surjective]
-  let e : Representation.Equiv
-      (Comodule.basePointsRepresentation (R := k) (H := CommHopfAlgCat.quotient H.obj J) M)
-      (((Derivation.adjointRepresentation k H k).comp φ.range.subtype).comp φ.rangeRestrict) :=
-    .mk (Derivation.cotangentLinearEquiv (B := k)) fun g ↦ by
-      ext1 x
-      have hg := LinearMap.congr_fun (Comodule.basePointsRepresentation_corestrict (M := M) q g) x
-      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hg,
-        Derivation.cotangentLinearEquiv_basePointsRepresentation, MonoidHom.comp_apply,
-        MonoidHom.comp_apply, Subgroup.subtype_apply, MonoidHom.coe_rangeRestrict,
-        LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  exact e.isSemisimpleRepresentation_iff.mp h
-
-/-- Over an algebraically closed field, the rational points of a reduced linearly reductive closed
 subgroup act semisimply on the Lie algebra of each normal closed subgroup. -/
 theorem IsNormal.isSemisimpleRepresentation_adjointRepresentation_comp {I : HopfIdeal k H}
     (hI : I.IsNormal) (J : HopfIdeal k H) [IsReduced (FiniteTypeCommHopfAlgCat.quotient H J)]
     (hJ : linearlyReductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J).obj) :
     Representation.IsSemisimpleRepresentation ((hI.adjointRepresentation k).comp
-      (CommHopfAlgCat.quotientPointsSubgroup H.obj J (CommAlgCat.of k k)).subtype) :=
+      (CommHopfAlgCat.quotientPointsSubgroup H.obj J (CommAlgCat.of k k)).subtype) := by
   have := HopfIdeal.isSemisimpleRepresentation_adjointRepresentation_comp J hJ
-  let N := CommHopfAlgCat.quotientPointsSubgroup H.obj J (CommAlgCat.of k k)
-  let f : Representation.IntertwiningMap ((hI.adjointRepresentation k).comp N.subtype)
-      ((Derivation.adjointRepresentation k H k).comp N.subtype) :=
-    ⟨(I.lieSubalgebra (B := k)).toSubmodule.subtype, fun g ↦ LinearMap.ext fun d ↦ by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply,
-        Submodule.subtype_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
-        hI.coe_adjointRepresentation_apply]⟩
-  f.isSemisimpleRepresentation_of_injective Subtype.val_injective
+  let S : Subrepresentation (Derivation.adjointRepresentation k H k) :=
+    ⟨(I.lieSubalgebra (B := k)).toSubmodule, fun g _ hd ↦
+      hI.adjointRepresentation_apply_mem_lieSubalgebra g hd⟩
+  rw [IsNormal.adjointRepresentation, ← S.toRepresentation_eq_subrepresentation,
+    ← S.toRepresentation_res]
+  exact (S.res _).subtype.isSemisimpleRepresentation_of_injective (S.res _).subtype_injective
 
 end LinearlyReductive
 

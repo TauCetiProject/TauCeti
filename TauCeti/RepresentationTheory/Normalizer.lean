@@ -102,8 +102,9 @@ theorem centralizer_range_asGroupHom_of_span_range_eq_top
     exact Commute.units_val (Subgroup.mem_centralizer_iff.mp hT (ρ.asGroupHom g) ⟨g, rfl⟩)
   exact Subgroup.mem_center_iff.mpr fun S ↦ (hcomm S).units_of_val.eq
 
-/-- **Schur's lemma for the image.** The centralizer of the image of an irreducible representation
-is the centre of the general linear group. -/
+/-- **Schur's lemma for the image.** Over an algebraically closed field, the centralizer of the
+image of a finite-dimensional irreducible representation is the centre of the general linear
+group. -/
 theorem IsIrreducible.centralizer_range_asGroupHom {k V : Type*} [Field k] [IsAlgClosed k]
     [AddCommGroup V] [Module k V] [FiniteDimensional k V] {ρ : Representation k G V}
     (h : ρ.IsIrreducible) :
