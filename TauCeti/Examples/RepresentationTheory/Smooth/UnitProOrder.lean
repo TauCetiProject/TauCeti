@@ -38,7 +38,8 @@ example : ∃ φ : Multiplicative ℤ_[p] →* DualNumber ℤ_[p],
     { toFun := fun x ↦ 1 + TrivSqZeroExt.inr x.toAdd
       map_one' := by simp
       map_mul' := fun x y ↦ by ext <;> simp [add_comm] }
-  have hφ (x : Multiplicative ℤ_[p]) : φ x = 1 + TrivSqZeroExt.inrHom ℤ_[p] ℤ_[p] x.toAdd := rfl
+  have hφ (x : Multiplicative ℤ_[p]) : φ x = 1 + TrivSqZeroExt.inrHom ℤ_[p] ℤ_[p] x.toAdd := by
+    simp [φ]
   refine ⟨φ, ?_, fun h ↦ PadicInt.not_isOpen_singleton_zero (p := p) ?_⟩
   · simp only [funext hφ]
     exact (FGContinuous.const 1).add (.of_continuous continuous_toAdd _)

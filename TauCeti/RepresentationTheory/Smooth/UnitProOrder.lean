@@ -130,7 +130,7 @@ theorem isSmooth_of_forall_fgContinuous (hI : IsAdic I) (hIj : I ≤ Ring.jacobs
       mem_of_mem_cyclicSubrepresentation (by simpa using h) hv
   have horb (v : V.toSubmodule) : FGContinuous R (V.toRepresentation · v) :=
     (hI.fgContinuous_comp_iff_of_injective _ V.toSubmodule.injective_subtype).1
-      (by simpa [Subrepresentation.toRepresentation] using hρ v)
+      (by simpa using hρ v)
   have : IsSmooth V.toRepresentation := by
     have : IsHausdorff I V.toSubmodule := .of_le_jacobson _ _ hIj
     refine isSmooth_of_forall_isSmooth_quotientSMulTop (I := I) hP fun n ↦ ⟨fun v ↦ ?_⟩

@@ -420,12 +420,13 @@ theorem _root_.IsAdic.fgContinuous_comp_iff_of_injective {R S M M' : Type*} [Com
   have : IsModuleTopology R P := ⟨hI.adicModuleTopology_eq_moduleTopology⟩
   -- By the Artin–Rees lemma, the `I`-adic topology of `P` is the subspace topology.
   have hP : IsEmbedding P.subtype := P.isEmbedding_subtype_adicModuleTopology I
-  have hg : Continuous fun s ↦ (⟨⟨φ (f s), h s⟩, f s, rfl⟩ : P) := hP.continuous_iff.2 hf
+  have hfP (s : S) : (⟨φ (f s), h s⟩ : N) ∈ P := by simp [P]
+  have hg : Continuous fun s ↦ (⟨_, hfP s⟩ : P) := hP.continuous_iff.2 hf
   let ψ : P →ₗ[R] M := (LinearEquiv.ofInjective φ hφ).symm ∘ₗ
-    (N.subtype ∘ₗ P.subtype).codRestrict (LinearMap.range φ) fun x ↦ x.property
-  -- By definition, both sides are `φ (f s)` as elements of `M'`.
-  have hψ (s : S) : ψ ⟨⟨φ (f s), h s⟩, f s, rfl⟩ = f s :=
-    (LinearEquiv.symm_apply_eq _).2 (Subtype.ext rfl)
+    (N.subtype ∘ₗ P.subtype).codRestrict (LinearMap.range φ) fun x ↦
+      Submodule.mem_comap.1 x.property
+  have hψ (s : S) : ψ ⟨_, hfP s⟩ = f s := by
+    simp [ψ, LinearEquiv.symm_apply_eq, Subtype.ext_iff]
   simpa only [hψ] using FGContinuous.of_continuous hg ψ
 
 /-- Over a noetherian profinite ring, the FG-continuous functions are the finite linear combinations

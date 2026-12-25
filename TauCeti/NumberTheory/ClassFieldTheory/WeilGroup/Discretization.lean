@@ -97,7 +97,7 @@ theorem range_inertiaToWeil_comp_inclusion :
   constructor
   · rintro ⟨σ, rfl⟩
     simp
-  · exact fun h ↦ ⟨⟨_, h⟩, injective_weilToAbsolute K (by simp)⟩
+  · exact fun h ↦ ⟨⟨_, Subgroup.mem_comap.1 h⟩, injective_weilToAbsolute K (by simp)⟩
 
 variable (K) in
 /-- Wild inertia is a compact subgroup of the Weil group. -/

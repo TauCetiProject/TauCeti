@@ -111,7 +111,7 @@ theorem isOpen_ker_of_forall_fgContinuous (hI : IsAdic I) (hIj : I ≤ Ring.jaco
   have hρ (x : P) (h : H) (hx : ρ x (1 ⊗ₜ h) = 1 ⊗ₜ h) :
       (φ x).ofConv h = algebraMap R A (counit h) := by
     have hx' : endOfPoint H (φ x).ofConv (1 ⊗ₜ h) = 1 ⊗ₜ h := by
-      rwa [← pointsRepresentation_apply]
+      simpa [ρ] using hx
     conv_lhs => rw [← matrixCoefficient_counit_self (R := R) h, ← baseChange_endOfPoint_one_tmul,
       hx']
     simp [Algebra.smul_def]

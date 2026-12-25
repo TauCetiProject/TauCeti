@@ -257,7 +257,8 @@ theorem isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups [NonarchimedeanGroup
   have hVN : ((V : Subgroup P).subgroupOf K : Set K) ⊆ N :=
     Set.preimage_subset_of_surjOn Subtype.val_injective hV
   exact (isOpen_wildCutoff_subgroupOf_iff_isOpen_ker hη).2
-    (Subgroup.isOpen_mono (hker _ hVN) (V.isOpen.preimage continuous_subtypeVal))
+    (Subgroup.isOpen_mono (hker _ hVN) (by
+      simpa [Subgroup.coe_subgroupOf] using V.isOpen.preimage continuous_subtypeVal))
 
 /-- A continuous cocycle on a compact nonarchimedean subgroup, for example a profinite subgroup, has
 finite image when its coefficients have no small subgroups and the action has open kernel there. In

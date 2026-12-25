@@ -58,37 +58,16 @@ theorem galoisLatticeProperty_contragredient
   have : Module.Free ℤ (Module.Dual ℤ V) := inferInstance
   let _ : Module.Free ℤ W := Module.Free.of_equiv e.symm
   let _ : Module.Finite ℤ W := Module.Finite.equiv e.symm
-  -- `MulAction.stabilizer` needs an action on the carrier, while the hypotheses deliberately
-  -- retain the bundled representation form. This local action exposes exactly that map.
-  let _ : MulAction (Field.absoluteGaloisGroup k) W := {
-    smul σ w := τ σ w
-    one_smul w := by
-      change τ 1 w = w
-      rw [map_one, one_apply_eq_self]
-    mul_smul σ τ' w := by
-      change τ (σ * τ') w = τ σ (τ τ' w)
-      rw [map_mul, mul_apply_eq_comp]
-  }
+  have : ρ.IsSmooth := (Representation.isSmooth_iff _).2 fun x ↦ by
+    simpa only [Representation.coe_stabilizer] using hopen x
   rw [galoisLatticeProperty_iff]
-  refine ⟨⟨inferInstance, inferInstance⟩, ?_⟩
-  intro w
-  -- Rewrite the continuity goal as openness of a subgroup so the open kernel of `ρ` can be
-  -- enlarged with `Subgroup.isOpen_mono`.
-  change IsOpen (↑(MulAction.stabilizer (Field.absoluteGaloisGroup k) w) :
-    Set (Field.absoluteGaloisGroup k))
-  apply Subgroup.isOpen_mono (H₁ := ρ.ker)
-  · intro σ hσ
-    rw [MulAction.mem_stabilizer_iff]
-    apply e.injective
-    apply LinearMap.ext
-    intro x
-    -- Expose the local action above before applying the stated equivariance formula for `e`.
-    change e (τ σ w) x = e w x
-    rw [he, (MonoidHom.mem_ker.mp (ρ.ker.inv_mem hσ) : ρ σ⁻¹ = 1)]
-    rfl
-  · have : ρ.IsSmooth := (Representation.isSmooth_iff _).2 fun x ↦ by
-      simpa only [Representation.coe_stabilizer] using hopen x
-    exact Representation.IsSmooth.isOpen_ker
+  refine ⟨⟨inferInstance, inferInstance⟩, fun w ↦ ?_⟩
+  -- The stabilizer of `w` contains the open kernel of `ρ`.
+  have hle : ρ.ker ≤ τ.stabilizer w := fun σ hσ ↦ Representation.mem_stabilizer.2 <|
+    e.injective <| LinearMap.ext fun x ↦ by
+      rw [he, MonoidHom.mem_ker.1 (ρ.ker.inv_mem hσ), one_apply_eq_self]
+  simpa only [Representation.coe_stabilizer] using
+    Subgroup.isOpen_mono hle Representation.IsSmooth.isOpen_ker
 
 /-- The contragredient representation on the integral dual of a Galois lattice is again a
 Galois lattice. -/

@@ -85,7 +85,7 @@ theorem isOpen_wildCutoff_comap_wildInertiaSubgroup_subgroupOf_iff_forall_fgCont
         (c x).ofConv h :=
   CrossedCocycle.isOpen_wildCutoff_subgroupOf_iff_forall_fgContinuous hI hIj
     (isCompact_comap_wildInertiaSubgroup K) (hasUnitProOrder_comap_wildInertiaSubgroup K hp)
-    (hη.preimage continuous_subtypeVal)
+    (by simpa [Subgroup.coe_subgroupOf] using hη.preimage continuous_subtypeVal)
 
 /-- A Langlands parameter, that is, a crossed cocycle of `W_K` with values in the points of a Hopf
 algebra of finite type, takes finitely many values on wild inertia if it is continuous there and the
