@@ -25,8 +25,8 @@ the series converges absolutely, with sum of norm at most `‖q‖ / (1 - ‖q�
 ## Main results
 
 * `TauCeti.hasSum_neg_log_one_sub_pow`: `∑_{n ≥ 1} -log (1 - qⁿ) = ∑_{k ≥ 1} qᵏ / (k (1 - qᵏ))`.
-* `TauCeti.norm_pow_div_mul_one_sub_pow_le`: over an `RCLike` field, the terms of the Lambert
-  series at `q` are bounded by those at `‖q‖`.
+* `TauCeti.norm_pow_div_mul_one_sub_pow_le`: over an `RCLike` field, the terms
+  `qᵏ / (k (1 - qⁿ))`, among them those of the Lambert series, are bounded by those at `‖q‖`.
 * `TauCeti.norm_pow_div_mul_one_sub_pow_le_geometric`: they are bounded by the terms of a geometric
   series with sum `‖q‖ / (1 - ‖q‖)²`.
 * `TauCeti.summable_norm_pow_div_mul_one_sub_pow`: the Lambert series converges absolutely.
@@ -44,14 +44,15 @@ namespace TauCeti
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- For `‖q‖ < 1` the terms of the Lambert series `∑_{k ≥ 1} qᵏ / (k (1 - qᵏ))` are bounded by the
-corresponding terms at `‖q‖`. -/
-theorem norm_pow_div_mul_one_sub_pow_le {q : 𝕜} (hq : ‖q‖ < 1) (k : ℕ) :
-    ‖q ^ (k + 1) / ((k + 1) * (1 - q ^ (k + 1)))‖ ≤
-      ‖q‖ ^ (k + 1) / ((k + 1) * (1 - ‖q‖ ^ (k + 1))) := by
-  have hlt : ‖q‖ ^ (k + 1) < 1 := norm_pow q (k + 1) ▸ norm_pow_lt_one hq (Nat.add_one_ne_zero k)
-  have hden : 1 - ‖q‖ ^ (k + 1) ≤ ‖1 - q ^ (k + 1)‖ := by
-    simpa using norm_sub_norm_le (1 : 𝕜) (q ^ (k + 1))
+/-- For `‖q‖ < 1` the terms `qᵏ / (k (1 - qⁿ))` are bounded by the corresponding terms at `‖q‖`.
+For `n = k` these are the terms of the Lambert series `∑_{k ≥ 1} qᵏ / (k (1 - qᵏ))`. -/
+theorem norm_pow_div_mul_one_sub_pow_le {q : 𝕜} (hq : ‖q‖ < 1) (k n : ℕ) :
+    ‖q ^ (k + 1) / ((k + 1) * (1 - q ^ n))‖ ≤ ‖q‖ ^ (k + 1) / ((k + 1) * (1 - ‖q‖ ^ n)) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have hlt : ‖q‖ ^ n < 1 := norm_pow q n ▸ norm_pow_lt_one hq hn
+  have hden : 1 - ‖q‖ ^ n ≤ ‖1 - q ^ n‖ := by
+    simpa using norm_sub_norm_le (1 : 𝕜) (q ^ n)
   have hk : ‖(k + 1 : 𝕜)‖ = k + 1 := mod_cast RCLike.norm_natCast (K := 𝕜) (k + 1)
   rw [norm_div, norm_mul, norm_pow, hk]
   have := sub_pos.2 hlt
@@ -65,7 +66,8 @@ theorem norm_pow_div_mul_one_sub_pow_le_geometric {q : 𝕜} (hq : ‖q‖ < 1) 
   have hden : 1 - ‖q‖ ≤ (k + 1) * (1 - ‖q‖ ^ (k + 1)) := by
     have hpow : ‖q‖ ^ (k + 1) ≤ ‖q‖ := pow_le_of_le_one (norm_nonneg q) hq.le k.succ_ne_zero
     nlinarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
-  calc _ ≤ ‖q‖ ^ (k + 1) / ((k + 1) * (1 - ‖q‖ ^ (k + 1))) := norm_pow_div_mul_one_sub_pow_le hq k
+  calc _ ≤ ‖q‖ ^ (k + 1) / ((k + 1) * (1 - ‖q‖ ^ (k + 1))) :=
+        norm_pow_div_mul_one_sub_pow_le hq k (k + 1)
     _ ≤ ‖q‖ ^ (k + 1) / (1 - ‖q‖) := by gcongr
     _ = ‖q‖ / (1 - ‖q‖) * ‖q‖ ^ k := by ring
 

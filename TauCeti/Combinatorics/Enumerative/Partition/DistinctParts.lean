@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun
 import Mathlib.Analysis.Calculus.FDeriv.Pow
-import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.Taylor.FormalIdentity
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.NormOneSub
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.LambertSeries
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.RingTheory.QCalculus.FormalProduct
 
@@ -125,19 +125,6 @@ theorem partitionGenFun_div_eq_exp_tsum {q : ℂ} (hq : ‖q‖ < 1) :
   rw [partitionGenFun_eq_exp_tsum hq, partitionGenFun_eq_exp_tsum (norm_pow_lt_one hq two_ne_zero),
     ← Complex.exp_sub, (hasSum_pow_div_mul_one_sub_pow_two_mul hq).tsum_eq]
 
-/-- For `‖q‖ < 1` the terms of the series `∑_{k ≥ 1} qᵏ / (k (1 - q²ᵏ))` are bounded by the
-corresponding terms at `‖q‖`. -/
-private theorem norm_pow_div_mul_one_sub_pow_two_mul_le {q : ℂ} (hq : ‖q‖ < 1) (k : ℕ) :
-    ‖q ^ (k + 1) / ((k + 1) * (1 - q ^ (2 * (k + 1))))‖ ≤
-      ‖q‖ ^ (k + 1) / ((k + 1) * (1 - ‖q‖ ^ (2 * (k + 1)))) := by
-  have hlt : ‖q‖ ^ (2 * (k + 1)) < 1 := pow_lt_one₀ (norm_nonneg q) hq (by omega)
-  have hden : 1 - ‖q‖ ^ (2 * (k + 1)) ≤ ‖1 - q ^ (2 * (k + 1))‖ := by
-    simpa using norm_sub_norm_le (1 : ℂ) (q ^ (2 * (k + 1)))
-  have hk : ‖(k + 1 : ℂ)‖ = k + 1 := mod_cast Complex.norm_natCast (k + 1)
-  rw [norm_div, norm_mul, norm_pow, hk]
-  have := sub_pos.2 hlt
-  gcongr
-
 /-! ### Minor-arc bounds -/
 
 /-- **Comparison of `P(q) / P(q²)` with its values on the real axis**:
@@ -159,58 +146,13 @@ theorem norm_partitionGenFun_div_le_mul_exp {q : ℂ} :
     exact_mod_cast ofReal_re (‖q‖ ^ (k + 1) / ((k + 1) * (1 - ‖q‖ ^ (2 * (k + 1)))))
   have hle := le_hasSum ((hlog hq').sub (hlog hq)) 0 fun k _ ↦ by
     rw [hterm, sub_nonneg]
-    exact (re_le_norm _).trans (norm_pow_div_mul_one_sub_pow_two_mul_le hq k)
+    exact (re_le_norm _).trans (norm_pow_div_mul_one_sub_pow_le hq k (2 * (k + 1)))
   rw [hterm] at hle
   simp only [zero_add, pow_one, mul_one, Nat.cast_zero, one_mul] at hle
   rw [partitionGenFun_div_eq_exp_tsum hq, partitionGenFun_div_eq_exp_tsum hq', norm_exp,
     norm_exp, ← Real.exp_add, (hasSum_pow_div_mul_one_sub_pow_two_mul hq).tsum_eq,
     (hasSum_pow_div_mul_one_sub_pow_two_mul hq').tsum_eq]
   exact Real.exp_le_exp.2 (by linarith)
-
-/-- On the minor arcs, `Re (q / (1 - q²)) ≤ 5 / (11 t)` at `q = e^{-(t + iθ)}`. -/
-private theorem re_cexp_neg_div_one_sub_sq_le {t θ : ℝ} (ht0 : 0 < t) (ht : t ≤ 1 / 11)
-    (hθ1 : t ≤ |θ|) (hθ2 : |θ| ≤ π) :
-    (cexp (-(t + θ * I)) / (1 - cexp (-(t + θ * I)) ^ 2)).re ≤ 1 / (11 / 10 * t) / 2 := by
-  set q := cexp (-(t + θ * I))
-  -- `q / (1 - q²) = (1 / (1 - q) - 1 / (1 + q)) / 2`, where `|1 - q| ≥ 11 t / 10` and
-  -- `Re (1 / (1 + q)) ≥ 0`.
-  have hq1 : ‖q‖ < 1 := by simpa [norm_exp, q] using ht0
-  have hne : 1 - q ≠ 0 := one_sub_ne_zero_of_norm_lt_one hq1
-  have hne' : 1 + q ≠ 0 := by
-    simpa [sub_eq_add_neg] using one_sub_ne_zero_of_norm_lt_one (x := -q) (by rwa [norm_neg])
-  have hsplit : q / (1 - q ^ 2) = ((1 - q)⁻¹ - (1 + q)⁻¹) / 2 := by
-    rw [show 1 - q ^ 2 = (1 - q) * (1 + q) by ring]
-    field_simp
-    ring
-  have hA : ((1 - q)⁻¹).re ≤ 1 / (11 / 10 * t) := by
-    refine (re_le_norm _).trans ?_
-    rw [norm_inv, ← one_div]
-    exact one_div_le_one_div_of_le (by positivity) (le_norm_one_sub_exp ht hθ1 hθ2)
-  have hB : 0 ≤ ((1 + q)⁻¹).re := by
-    rw [inv_re]
-    refine div_nonneg ?_ (normSq_nonneg _)
-    have := neg_le_of_abs_le ((abs_re_le_norm q).trans hq1.le)
-    simp only [add_re, one_re]
-    linarith
-  rw [hsplit, div_ofNat_re, sub_re]
-  linarith
-
-/-- On the real axis, `r / (1 - r²) ≥ (1 / t - 1) / 2` at `r = e^{-t}` for `t > 0`. -/
-private theorem one_div_sub_one_div_two_le_exp_neg_div {t : ℝ} (ht0 : 0 < t) :
-    (1 / t - 1) / 2 ≤ Real.exp (-t) / (1 - Real.exp (-t) ^ 2) := by
-  set r := Real.exp (-t)
-  have hr0 : 0 < r := Real.exp_pos _
-  have hpos : 0 < 1 - r := sub_pos.2 (Real.exp_lt_one_iff.2 (neg_lt_zero.2 ht0))
-  have h1 : 1 / t - 1 ≤ r / (1 - r) := by
-    rw [eq_sub_iff_add_eq'.2 (one_add_div_one_sub hpos.ne'), ← one_div]
-    gcongr
-    linarith [Real.one_sub_le_exp_neg t]
-  calc (1 / t - 1) / 2 ≤ r / (1 - r) / 2 := by gcongr
-    _ = r / (2 * (1 - r)) := by rw [div_div, mul_comm]
-    _ ≤ r / (1 - r ^ 2) := by
-      gcongr
-      · nlinarith
-      · nlinarith
 
 /-- **Explicit minor-arc bound for distinct parts**:
 `‖P(q) / P(q²)‖ ≤ ‖P(e^{-t}) / P(e^{-2t})‖ exp (1 - 1 / (22t))` at `q = e^{-(t + iθ)}` with
@@ -230,9 +172,9 @@ theorem norm_partitionGenFun_div_exp_neg_le_of_le_abs {t θ : ℝ} (hθ1 : t ≤
   refine norm_partitionGenFun_div_le_mul_exp.trans ?_
   rw [hq]
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg _)
-  have hA := re_cexp_neg_div_one_sub_sq_le ht0 (by linarith [h.2]) hθ1 hθ2
-  have hB := one_div_sub_one_div_two_le_exp_neg_div ht0
-  have : 1 / (11 / 10 * t) / 2 - (1 / t - 1) / 2 = 1 / 2 - 1 / (22 * t) := by
+  have hA := re_exp_div_one_sub_exp_sq_le ht0 (by linarith [h.2]) hθ1 hθ2
+  have hB := one_div_sub_one_div_two_le_exp_neg_div_one_sub_exp_neg_sq t
+  have : 5 / (11 * t) - (1 / t - 1) / 2 = 1 / 2 - 1 / (22 * t) := by
     field_simp
     ring
   linarith
