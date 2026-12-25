@@ -21,7 +21,7 @@ The kernels of the projections `M → M_j` form a finite quotient system for `(M
 (`Module.End.FiniteQuotientSystem.ofSections`), so `M` has Hida's ordinary projector
 `e = lim_n U ^ n !`. It is computed stage by stage: the `j`-th component of `e x` is the ordinary
 projector of the finite module `M_j` applied to the `j`-th component of `x`
-(`Module.End.FiniteQuotientSystem.ordinaryProjection_ofSections_apply_coe`). Hence the ordinary
+(`Module.End.FiniteQuotientSystem.ordinaryProjection_ofSections_apply`). Hence the ordinary
 part of the limit is the limit of the ordinary parts, `(lim_j M_j)_ord = lim_j (M_j)_ord`, and
 likewise for the non-ordinary parts.
 
@@ -37,7 +37,7 @@ as well: the exactness theorems for profinite ordinary parts apply to the limit 
 
 ## Main results
 
-* `Module.End.FiniteQuotientSystem.ordinaryProjection_ofSections_apply_coe`: the ordinary
+* `Module.End.FiniteQuotientSystem.ordinaryProjection_ofSections_apply`: the ordinary
   projector of the limit is the limit of the ordinary projectors of the stages.
 * `Module.End.FiniteQuotientSystem.mem_range_ordinaryProjection_ofSections_iff`,
   `Module.End.FiniteQuotientSystem.mem_ker_ordinaryProjection_ofSections_iff`: the ordinary and
@@ -99,7 +99,7 @@ theorem ofSections_submodule (U : F ⟶ F) (j : J) :
 projectors.** The `j`-th component of `e x` is the ordinary projector of the endomorphism `U_j`
 of the finite module `F.obj j`, applied to the `j`-th component of `x`. -/
 @[simp]
-theorem ordinaryProjection_ofSections_apply_coe (U : F ⟶ F) (s : sectionsSubmodule F) (j : J) :
+theorem ordinaryProjection_ofSections_apply (U : F ⟶ F) (s : sectionsSubmodule F) (j : J) :
     ((ofSections U).ordinaryProjection s).val j =
       Module.End.ordinaryProjection (U.app j).hom (s.val j) := by
   have := (ofSections U).ordinaryProjection_apply_comm (ofFinite (U.app j).hom)
@@ -122,14 +122,14 @@ theorem mem_range_ordinaryProjection_ofSections_iff {U : F ⟶ F} {s : sectionsS
     s ∈ range (ofSections U).ordinaryProjection ↔
       ∀ j, s.val j ∈ range (Module.End.ordinaryProjection (U.app j).hom) := by
   simp_rw [(ofSections U).isIdempotentElem_ordinaryProjection.mem_range_iff,
-    Module.End.isIdempotentElem_ordinaryProjection.mem_range_iff, sectionsSubmodule_ext_iff,
-    ordinaryProjection_ofSections_apply_coe]
+    Module.End.isIdempotentElem_ordinaryProjection.mem_range_iff,
+    ModuleCat.sectionsSubmodule_ext_iff, ordinaryProjection_ofSections_apply]
 
 /-- The non-ordinary part of the limit is the limit of the non-ordinary parts. -/
 theorem mem_ker_ordinaryProjection_ofSections_iff {U : F ⟶ F} {s : sectionsSubmodule F} :
     s ∈ ker (ofSections U).ordinaryProjection ↔
       ∀ j, s.val j ∈ ker (Module.End.ordinaryProjection (U.app j).hom) := by
-  simp [sectionsSubmodule_ext_iff]
+  simp [ModuleCat.sectionsSubmodule_ext_iff]
 
 variable {G : J ⥤ ModuleCat.{w} R} [∀ j, Finite (G.obj j)]
 

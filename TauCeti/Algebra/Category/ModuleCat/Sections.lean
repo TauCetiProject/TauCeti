@@ -60,19 +60,16 @@ theorem mem_sectionsSubmodule {F : J ⥤ ModuleCat.{w} R} {s : ∀ j, F.obj j} :
   Iff.rfl
 
 /-- The components of a section are compatible with the transition maps. -/
+@[simp]
 theorem map_sectionsSubmodule_apply {F : J ⥤ ModuleCat.{w} R} (s : sectionsSubmodule F)
     {i j : J} (f : i ⟶ j) : F.map f (s.val i) = s.val j :=
   mem_sectionsSubmodule.1 s.property f
 
 /-- Two sections agree as soon as all their components agree. -/
+@[ext]
 theorem sectionsSubmodule_ext {F : J ⥤ ModuleCat.{w} R} {s s' : sectionsSubmodule F}
     (h : ∀ j, s.val j = s'.val j) : s = s' :=
   Subtype.ext (funext h)
-
-/-- Two sections agree exactly when all their components agree. -/
-theorem sectionsSubmodule_ext_iff {F : J ⥤ ModuleCat.{w} R} {s s' : sectionsSubmodule F} :
-    s = s' ↔ ∀ j, s.val j = s'.val j :=
-  ⟨fun h _ ↦ h ▸ rfl, sectionsSubmodule_ext⟩
 
 section Maps
 
@@ -103,23 +100,15 @@ theorem mem_ker_sectionsπ {j : J} {s : sectionsSubmodule F} :
     s ∈ LinearMap.ker (sectionsπ F j) ↔ s.val j = 0 :=
   LinearMap.mem_ker
 
-/-- Applying a natural transformation componentwise to a section gives a section. -/
-theorem app_mem_sectionsSubmodule (α : F ⟶ G) (s : sectionsSubmodule F) :
-    (fun j ↦ α.app j (s.val j)) ∈ sectionsSubmodule G := by
-  rw [mem_sectionsSubmodule]
-  intro i j f
-  rw [← map_sectionsSubmodule_apply s f, ← ModuleCat.comp_apply, ← α.naturality,
-    ModuleCat.comp_apply]
-
 /-- The linear map between modules of sections induced by a natural transformation, applied
-componentwise. -/
+componentwise. Its underlying map is Mathlib's map on sections. -/
 def sectionsMap (α : F ⟶ G) : sectionsSubmodule F →ₗ[R] sectionsSubmodule G where
-  toFun s := ⟨fun j ↦ α.app j (s.val j), app_mem_sectionsSubmodule α s⟩
-  map_add' _ _ := sectionsSubmodule_ext fun _ ↦ map_add _ _ _
-  map_smul' _ _ := sectionsSubmodule_ext fun _ ↦ map_smul _ _ _
+  toFun := (Functor.sectionsFunctor J).map (Functor.whiskerRight α (forget _))
+  map_add' _ _ := sectionsSubmodule_ext fun j ↦ map_add (α.app j).hom _ _
+  map_smul' _ _ := sectionsSubmodule_ext fun j ↦ map_smul (α.app j).hom _ _
 
 @[simp]
-theorem sectionsMap_apply_coe (α : F ⟶ G) (s : sectionsSubmodule F) (j : J) :
+theorem sectionsMap_apply (α : F ⟶ G) (s : sectionsSubmodule F) (j : J) :
     (sectionsMap α s).val j = α.app j (s.val j) :=
   (rfl)
 
@@ -170,7 +159,7 @@ soon as each of its components is in the range of the corresponding component of
 theorem mem_range_sectionsMap_iff [IsCofilteredOrEmpty J] {α : F ⟶ G}
     (hα : ∀ j, Finite (LinearMap.ker (α.app j).hom)) {s : sectionsSubmodule G} :
     s ∈ LinearMap.range (sectionsMap α) ↔ ∀ j, s.val j ∈ LinearMap.range (α.app j).hom := by
-  refine ⟨fun ⟨t, ht⟩ j ↦ ⟨t.val j, by rw [← ht, sectionsMap_apply_coe]⟩, fun hs ↦ ?_⟩
+  refine ⟨fun ⟨t, ht⟩ j ↦ ⟨t.val j, by rw [← ht, sectionsMap_apply]⟩, fun hs ↦ ?_⟩
   have hne : ∀ j, Nonempty ((preimageFunctor α s).obj j) := fun j ↦
     let ⟨x, hx⟩ := hs j
     ⟨⟨x, hx⟩⟩
