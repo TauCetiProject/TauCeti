@@ -12,7 +12,7 @@ public import TauCeti.MeasureTheory.Function.Lp.ScalarEvaluation
 public import TauCeti.MeasureTheory.Integral.Pettis.Basic
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.MeasureTheory.Integral.Pettis.Convex
+import TauCeti.MeasureTheory.Integral.StrongDual
 
 /-!
 # The vector measure of Pettis set integrals
