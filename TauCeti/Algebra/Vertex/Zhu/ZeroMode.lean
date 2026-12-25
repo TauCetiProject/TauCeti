@@ -91,9 +91,13 @@ theorem zeroMode_vacuum : B.zeroMode A.vacuum = 1 := by
   rw [B.zeroMode_of_mem A.vacuum_mem_grading_zero, ncoeff_field_vacuum]
   simp
 
-/-- `o((L(-1) + L(0)) u) = 0`, from the translation law `(T u)₍ₙ₎ = -n u₍ₙ₋₁₎` on `M`. -/
+/-- The zero modes of `T u` and `L(0) u` sum to zero, from the translation law
+`(T u)₍ₙ₎ = -n u₍ₙ₋₁₎` on `M`. This is `o((L(-1) + L(0)) u) = 0` in simp normal form. -/
 @[simp]
-theorem zeroMode_L_neg_one_add_L_zero (u : V) : B.zeroMode ((A.L (-1) + A.L 0) u) = 0 := by
+theorem zeroMode_translation_add_L_zero (u : V) :
+    B.zeroMode (A.translation u) + B.zeroMode ((A.L 0) u) = 0 := by
+  suffices B.zeroMode ((A.L (-1) + A.L 0) u) = 0 by
+    simpa only [LinearMap.add_apply, A.L_neg_one_eq_translation, map_add] using this
   refine (Submodule.mem_bot K).1 (A.apply_mem_of_forall_mem_grading
     (B.zeroMode ∘ₗ (A.L (-1) + A.L 0)) (fun d u hu ↦ (Submodule.mem_bot K).2 ?_) u)
   rw [LinearMap.comp_apply, LinearMap.add_apply, A.L_neg_one_eq_translation, A.L_zero_apply hu,
@@ -181,7 +185,8 @@ theorem zeroMode_apply_eq_zero_of_mem_zhuCircleSpan {w : M} (hw : w ∈ B.zeroMo
   have hle : A.zhuDerivativeSpan ≤ LinearMap.ker ((LinearMap.applyₗ w).comp B.zeroMode) :=
     A.zhuDerivativeSpan_le_iff.2 fun u v ↦ by
       rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply,
-        B.zeroMode_zhuStar_apply hw, zeroMode_L_neg_one_add_L_zero, LinearMap.zero_apply]
+        B.zeroMode_zhuStar_apply hw, LinearMap.add_apply, A.L_neg_one_eq_translation, map_add,
+        zeroMode_translation_add_L_zero, LinearMap.zero_apply]
   simpa using hle hx
 
 /-! ### The action of Zhu's algebra -/
