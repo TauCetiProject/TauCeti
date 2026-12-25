@@ -76,18 +76,22 @@ theorem RateConditions.unstableRate_le_expansion {μ lam : ℝ} {γ δ : ℝ≥0
   exact div_le_self (le_trans zero_le_one h.one_lt_expansion.le)
     (le_add_of_nonneg_right γ.coe_nonneg)
 
+/-- The factor `λ + δ (1 + γ)` for the distance to a graph along the stable factor is at most the
+complementary cone rate `λ′`. -/
+theorem RateConditions.weighted_le_stableRate {μ lam : ℝ} {γ δ : ℝ≥0}
+    (h : RateConditions μ lam γ δ) : lam + δ * (1 + γ) ≤ stableRate lam γ δ := by
+  have hγ₀ : (0 : ℝ) < γ := by exact_mod_cast h.slope_pos
+  have hγ₁ : (γ : ℝ) ≤ 1 := by exact_mod_cast h.slope_le_one
+  have hγinv : (γ : ℝ) ≤ (γ : ℝ)⁻¹ := hγ₁.trans ((one_le_inv₀ hγ₀).2 hγ₁)
+  rw [stableRate_def, mul_comm (δ : ℝ)]
+  gcongr
+
 /-- The horizontal increment dominates the weighted vertical distortion. -/
 theorem RateConditions.weighted_gap {μ lam : ℝ} {γ δ : ℝ≥0}
     (h : RateConditions μ lam γ δ) :
-    lam + δ * (1 + γ) < μ - (1 + (γ : ℝ)) * δ := by
-  have hγ₀ : (0 : ℝ) < γ := by exact_mod_cast h.slope_pos
-  have hγ₁ : (γ : ℝ) ≤ 1 := by exact_mod_cast h.slope_le_one
-  have hinv : 1 ≤ (γ : ℝ)⁻¹ := (one_le_inv₀ hγ₀).2 hγ₁
-  have hγinv := hγ₁.trans hinv
-  have hs : lam + δ * (1 + (γ : ℝ)) ≤ stableRate lam γ δ := by
-    rw [stableRate_def, mul_comm (δ : ℝ)]
-    gcongr
-  exact hs.trans_lt (((le_max_right ..).trans_lt h.rate_gap).trans_le h.unstableRate_le_expansion)
+    lam + δ * (1 + γ) < μ - (1 + (γ : ℝ)) * δ :=
+  h.weighted_le_stableRate.trans_lt
+    (((le_max_right ..).trans_lt h.rate_gap).trans_le h.unstableRate_le_expansion)
 
 /-- The contraction factor `(λ + δ (1 + γ)) / (μ - (1 + γ) δ)` of the graph transform is less than
 one. -/
