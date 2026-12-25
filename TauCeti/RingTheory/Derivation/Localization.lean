@@ -40,7 +40,8 @@ the extension of `δ` to `A` equals `algebraMap R A s • D`: lifting `Ω[R⁄k]
 commutes with localization (`Ideal.map_derivativeIdeal`).
 
 A differential identity `e D x = 0` that is natural in the ring can be checked on units
-(`Derivation.eq_zero_of_forall_unit`): it pulls back from the localization of `A[X]` at the monic
+(`Derivation.eq_zero_of_semiconj_of_forall_unit`): it pulls back from the localization of `A[X]`
+at the monic
 polynomial `X + x`, with `D` acting coefficientwise, and specializes at `X = 0`.
 
 ## Main declarations
@@ -53,7 +54,8 @@ polynomial `X + x`, with `D` acting coefficientwise, and specializes at `X = 0`.
 * `Derivation.exists_extendOfIsLocalization_eq_smul`: when `Ω[R⁄k]` is finitely presented over
   `R`, for every derivation `D` of a localization `A` of `R`, there exist `s ∈ S` and a global
   derivation `δ` of `R` whose extension to `A` equals `algebraMap R A s • D`;
-* `Derivation.eq_zero_of_forall_unit`: a natural differential identity in characteristic `p` that
+* `Derivation.eq_zero_of_semiconj_of_forall_unit`: a natural differential identity in
+  characteristic `p` that
   holds at units holds at every element;
 * `Ideal.map_derivativeIdeal_le`, `Ideal.map_derivativeIdeal`: unconditional inclusion and
   (under `[Module.FinitePresentation R Ω[R⁄k]]`) equality for derivative ideals under localization;
@@ -184,7 +186,8 @@ universe u
 an element `b`, natural for ring homomorphisms intertwining the self-maps. If `e E u = 0` for
 every derivation `E` of a ring of characteristic `p` and every unit `u`, then `e D x = 0` for every
 derivation `D` of a ring of characteristic `p` and every element `x`. -/
-theorem eq_zero_of_forall_unit (p : ℕ) (e : ∀ (B : Type u) [CommRing B], (B → B) → B → B)
+theorem eq_zero_of_semiconj_of_forall_unit (p : ℕ)
+    (e : ∀ (B : Type u) [CommRing B], (B → B) → B → B)
     (he : ∀ {B C : Type u} [CommRing B] [CommRing C] (φ : B →+* C) {f : B → B} {g : C → C},
       Function.Semiconj φ f g → ∀ b, φ (e B f b) = e C g (φ b))
     (hunit : ∀ {B : Type u} [CommRing B] [Algebra ℤ B] [CharP B p]

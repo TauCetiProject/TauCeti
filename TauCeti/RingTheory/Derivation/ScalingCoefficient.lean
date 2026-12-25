@@ -32,7 +32,7 @@ which rewrites `Derivation.pPow_smul` as
 
 The formula is first proved when `g` is a unit. There `g⁻¹ • (g • D) = D`, and applying
 `Derivation.pPow_smul` twice, to the extension of `D` to `A[X]` with `D X = 1`, compares the two
-coefficients. The general case follows from `Derivation.eq_zero_of_forall_unit`.
+coefficients. The general case follows from `Derivation.eq_zero_of_semiconj_of_forall_unit`.
 
 ## References
 
@@ -56,10 +56,9 @@ private theorem smul_iterate_pred_self_of_unit (p : ℕ) [Fact p.Prime] [CharP A
     (D : Derivation R A A) (u : Aˣ) :
     ((u : A) • D)^[p - 1] u = -(u : A) * D^[p - 1] ((u : A) ^ (p - 1)) := by
   have hp : 1 ≤ p := (Fact.out : p.Prime).one_le
-  let E : Derivation R A[X] A[X] :=
-    D.mapCoeffsToPolynomial + (Polynomial.derivative' (R := A)).restrictScalars R
-  have hEC : Function.Semiconj Polynomial.C D E := fun a ↦ by simp [E]
-  have hEX : E Polynomial.X = 1 := by simp [E]
+  let E : Derivation R A[X] A[X] := D.implicitDeriv 1
+  have hEC : Function.Semiconj Polynomial.C D E := fun a ↦ (D.implicitDeriv_C 1 a).symm
+  have hEX : E Polynomial.X = 1 := D.implicitDeriv_X 1
   let cu : A[X] := Polynomial.C (u : A)
   let cu_inv : A[X] := Polynomial.C (↑u⁻¹ : A)
   have hcu_mul : cu_inv * cu = 1 := by simp [cu, cu_inv, ← map_mul]
@@ -91,10 +90,6 @@ private theorem smul_iterate_pred_self_of_unit (p : ℕ) [Fact p.Prime] [CharP A
     exact hmul
   exact Polynomial.C_injective hC
 
-private theorem coe_smul_eq_mul (D : Derivation R A A) (g : A) :
-    ⇑(g • D) = fun a ↦ g * D a :=
-  funext fun a ↦ by rw [_root_.smul_apply, smul_eq_mul]
-
 /-- A ring homomorphism intertwining two maps carries the difference of the two sides of Deligne's
 formula for the first map at `b` to that for the second at the image of `b`. -/
 private theorem map_deligne {B C : Type*} [CommRing B] [CommRing C] (φ : B →+* C) {f : B → B}
@@ -111,11 +106,18 @@ private theorem map_deligne {B C : Type*} [CommRing B] [CommRing C] (φ : B →+
 `(g • D)^[p - 1] g = -g * D^[p - 1] (g ^ (p - 1))`. -/
 theorem smul_iterate_pred_self (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivation R A A) (g : A) :
     (g • D)^[p - 1] g = -g * D^[p - 1] (g ^ (p - 1)) := by
-  rw [← sub_eq_zero, coe_smul_eq_mul]
-  refine eq_zero_of_forall_unit p
+  rw [← sub_eq_zero]
+  have hsmul : ⇑(g • D) = fun a ↦ g * D a := by
+    ext a
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+  rw [hsmul]
+  refine eq_zero_of_semiconj_of_forall_unit p
     (fun B _ f b ↦ (fun a ↦ b * f a)^[p - 1] b - -b * f^[p - 1] (b ^ (p - 1)))
     (fun φ _ _ h b ↦ map_deligne φ h p b) (fun E u ↦ ?_) D g
-  rw [← coe_smul_eq_mul, sub_eq_zero]
+  have hsmul' : (fun a ↦ u.val * E a) = ⇑(u.val • E) := by
+    ext a
+    rw [_root_.smul_apply, smul_eq_mul]
+  rw [hsmul', sub_eq_zero]
   exact smul_iterate_pred_self_of_unit p E u
 
 /-- Rewriting `Derivation.pPow_smul` with Deligne's coefficient ([Kat70, Proposition 5.3], with the

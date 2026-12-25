@@ -35,7 +35,7 @@ Clearing denominators in the last statement for the connection `D - x⁻¹ D x`,
 `x`, gives Hochschild's identity
 `D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p`, and this holds for every
 `x : A` (`Derivation.iterate_pow_mul_sub_pow_mul_iterate`), since an identity of this kind can be
-checked on units (`Derivation.eq_zero_of_forall_unit`).
+checked on units (`Derivation.eq_zero_of_semiconj_of_forall_unit`).
 
 In one variable the converse holds without any smoothness hypothesis. If `A` is a local ring,
 `D^[p] = 0` and `D x = 1` for some `x : A`, then `D + a` kills a unit of `A` if and only if
@@ -235,7 +235,7 @@ theorem iterate_pow_mul_sub_pow_mul_iterate (p : ℕ) [Fact p.Prime] [CharP A p]
     (D : Derivation R A A) (x : A) :
     D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -D x ^ p := by
   rw [← sub_eq_zero, sub_neg_eq_add]
-  refine eq_zero_of_forall_unit p
+  refine eq_zero_of_semiconj_of_forall_unit p
     (fun B _ f b ↦ f^[p - 1] (b ^ (p - 1) * f b) - b ^ (p - 1) * f^[p] b + f b ^ p)
     (fun φ _ _ h b ↦ map_hochschild φ h p b) (fun E u ↦ ?_) D x
   rw [← sub_neg_eq_add, sub_eq_zero]
