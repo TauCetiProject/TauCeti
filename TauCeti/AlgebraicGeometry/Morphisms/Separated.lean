@@ -47,7 +47,8 @@ Every section of a morphism is an immersion, and a section of a separated morphi
 immersion, so a section with dense range is
 surjective; if the source of the morphism is reduced, such a section is even its inverse.
 Likewise two morphisms that agree after a separated morphism have a closed subscheme of their
-source as equalizer. Separatedness descends along universally closed surjections: if
+source as equalizer, and a morphism equalizes the two exactly when its kernel contains the ideal
+sheaf of that closed subscheme. Separatedness descends along universally closed surjections: if
 `f ≫ g` is separated and `f` is universally closed and surjective, then `g` is separated, as the
 diagonal of `g` then has closed range.
 
@@ -89,6 +90,10 @@ Consequently, if `X'` is separated over `S`, an `S`-extension `φExt : V' ⟶ X`
   universally closed morphism on an open of a separated scheme over the base is a closed immersion.
 * `AlgebraicGeometry.isClosedImmersion_equalizer_ι`: the equalizer of two morphisms agreeing
   after a separated morphism is a closed subscheme.
+* `AlgebraicGeometry.ker_equalizer_ι_le_ker_iff`: when the equalizer of two morphisms is a closed
+  immersion, a morphism equalizes them exactly when its kernel contains that of the equalizer;
+  that the kernel of an equalizing morphism contains that of the equalizer,
+  `AlgebraicGeometry.ker_equalizer_ι_le_ker_of_comp_eq`, holds for every equalizer.
 * `AlgebraicGeometry.surjective_of_isDominant_of_comp_eq_id`: a section of a separated morphism
   with dense range is surjective.
 * `AlgebraicGeometry.isIso_of_isDominant_of_comp_eq_id`: a separated morphism with reduced source
@@ -360,6 +365,24 @@ the category of `S`-schemes; here the equalizer is taken in schemes. -/
 theorem isClosedImmersion_equalizer_ι {Y : Scheme.{u}} {u v : Y ⟶ X} (f : X ⟶ S) [IsSeparated f]
     (h : u ≫ f = v ≫ f) : IsClosedImmersion (equalizer.ι u v) :=
   MorphismProperty.of_isPullback (isPullback_equalizer_diagonal f h).flip inferInstance
+
+/-- A morphism `h : W ⟶ Y` equalizing `a b : Y ⟶ X` has kernel containing the ideal sheaf of the
+equalizer of `a` and `b`, since it factors through that equalizer. -/
+theorem ker_equalizer_ι_le_ker_of_comp_eq {W Y : Scheme.{u}} {a b : Y ⟶ X} {h : W ⟶ Y}
+    (e : h ≫ a = h ≫ b) : (equalizer.ι a b).ker ≤ h.ker := by
+  rw [← equalizer.lift_ι h e]
+  exact Scheme.Hom.le_ker_comp _ _
+
+/-- **The closed equalizer cuts out the agreement of two morphisms.** If the equalizer of
+`a b : Y ⟶ X` is a closed immersion, for instance when `a` and `b` agree after a separated
+morphism (`AlgebraicGeometry.isClosedImmersion_equalizer_ι`), a morphism `h : W ⟶ Y` equalizes
+`a` and `b` exactly when its kernel contains the ideal sheaf of the equalizer. -/
+theorem ker_equalizer_ι_le_ker_iff {W Y : Scheme.{u}} {a b : Y ⟶ X}
+    [IsClosedImmersion (equalizer.ι a b)] (h : W ⟶ Y) :
+    (equalizer.ι a b).ker ≤ h.ker ↔ h ≫ a = h ≫ b := by
+  refine ⟨fun hle ↦ ?_, ker_equalizer_ι_le_ker_of_comp_eq⟩
+  rw [← IsClosedImmersion.lift_fac (equalizer.ι a b) h hle, Category.assoc, Category.assoc,
+    equalizer.condition]
 
 /-- A section of a separated morphism with dense range is surjective: it is a closed immersion,
 so its range is closed as well as dense. -/

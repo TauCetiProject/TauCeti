@@ -16,13 +16,12 @@ public import Mathlib.Analysis.Meromorphic.Order
 
 Every zero of the weight-four Eisenstein series is simple, and `E₆` is nonzero there.
 Consequently the coefficient forced by a monic first-order equation for `E₄` is meromorphic
-with a simple pole at every zero of `E₄`, including `ρ`.
+with a simple pole at every zero of `E₄`, including `ρ`. No coefficient function
+`b : ℍ → ℂ` satisfies the monic equation on all of `ℍ`.
 
 ## References
 
-* J.-P. Serre, *A Course in Arithmetic*, VII.3, pp. 85 and 88: the ordinary order of
-  every zero of the weight-four Eisenstein series is one. The derivative proof here uses
-  the existing Ramanujan formulas and the canonical elliptic-zero producer in `JInputs`.
+* J.-P. Serre, *A Course in Arithmetic*, VII.3, pp. 85 and 88.
 -/
 
 public section

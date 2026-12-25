@@ -56,11 +56,13 @@ root `π` of `E` with `|π - ϖ| < |ϖ|`, so `π` is again a prime element.
 
 public section
 
-namespace TauCeti.IsPValuation
+namespace TauCeti
 
 open IsLocalRing Polynomial
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] {p d : ℕ} {W : ValuationSubring L}
+
+namespace IsPValuation
 
 /-- A prime element `ϖ` of a p-valuation `W`, read in `L`: `|ϖ|` is the largest value below `1`,
 and `|p| = |ϖ| ^ e` for the ramification index `e`. -/
@@ -68,18 +70,9 @@ private theorem exists_valuation_natCast_eq_pow_ncard (hW : IsPValuation p d W) 
     ∃ ϖ : L, ϖ ≠ 0 ∧ W.valuation ϖ < 1 ∧
       (∀ y : L, W.valuation y < 1 → W.valuation y ≤ W.valuation ϖ) ∧
       W.valuation (p : L) = W.valuation ϖ ^ (Set.Ico (W.valuation p) 1).ncard := by
-  have hW' : IsPValuation p d W.valuation.valuationSubring := by
-    rwa [ValuationSubring.valuationSubring_valuation]
-  obtain ⟨ϖ, hϖp, hϖ⟩ := hW'.exists_prime_span_eq_maximalIdeal
-  have hϖ0 : (ϖ : L) ≠ 0 := by exact_mod_cast hϖp.ne_zero
-  have hS : (Set.range W.valuation ∩ Set.Ico (W.valuation (p : L)) 1).Finite := by
-    rw [W.valuation_surjective.range_eq, Set.univ_inter]
-    exact hW.finite_Ico
-  have hpe := W.valuation.map_eq_pow_ncard_range_inter_Ico hϖ.symm hϖ0
-    hW.valuation_natCast_lt_one.le hS
-  rw [W.valuation_surjective.range_eq, Set.univ_inter] at hpe
-  exact ⟨ϖ, hϖ0, W.valuation.map_lt_one_of_maximalIdeal_eq_span hϖ.symm,
-    fun y hy ↦ W.valuation.map_le_of_maximalIdeal_eq_span hϖ.symm hy, hpe⟩
+  obtain ⟨ϖ, hϖp, hϖ⟩ := hW.exists_prime_span_eq_maximalIdeal
+  exact ⟨ϖ, by exact_mod_cast hϖp.ne_zero, W.valuation_lt_one_of_span_eq_maximalIdeal hϖ,
+    fun _ ↦ W.valuation_le_of_span_eq_maximalIdeal hϖ, hW.valuation_natCast_eq_pow_ncard hϖ⟩
 
 /-- An element of `K` that is zero or of value a power of `|p|` lies in `W`. -/
 private theorem valuation_algebraMap_le_one (hp : W.valuation (p : L) < 1) {b : K}
@@ -345,4 +338,6 @@ theorem exists_span_eq_maximalIdeal_mem_range_algebraMap [HenselianLocalRing W]
   rw [← IntermediateField.mem_bot, ← halg]
   exact mem_algebraicClosure_iff.mpr ⟨E, hE.ne_zero, hπE⟩
 
-end TauCeti.IsPValuation
+end IsPValuation
+
+end TauCeti

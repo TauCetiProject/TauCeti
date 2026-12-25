@@ -74,10 +74,15 @@ private theorem polynomialRepresentation_contentIdempotent :
   intro f
   funext i
   rw [polynomialRepresentation_contentIdempotent_apply]
-  have h := extendContentFamily_eq ν (restrictContentPolynomials ν f) i
-  by_cases hi : content i = ν <;>
-    simpa [extendContentFamily_def, restrictContentPolynomials, includeContentPolynomials,
-      hi, Seq.coe_ofContent] using h.symm
+  simp only [LinearMap.comp_apply, includeContentPolynomials, restrictContentPolynomials,
+    Function.ExtendByZero.linearMap_apply]
+  by_cases hi : content i = ν
+  · obtain ⟨j, rfl⟩ : ∃ j : Seq ν, (j : Fin ν.degree → I) = i :=
+      ⟨Seq.ofContent i hi, Seq.coe_ofContent i hi⟩
+    rw [ite_eq_left hi, Seq.coe_injective.extend_apply, LinearMap.funLeft_apply]
+  · rw [ite_eq_right hi, Function.extend_apply', Pi.zero_apply]
+    rintro ⟨j, rfl⟩
+    exact hi j.content_coe
 
 /-- The polynomial representation of the fixed-content corner `R(ν)` on its polynomial
 summands. The crossing factors are any factorization of the relation polynomials. -/
@@ -170,13 +175,22 @@ theorem contentPolynomialRepresentation_polynomialFamilyMap_apply
     polynomialRepresentation_polynomialFamilyMap_apply]
   simp only [Pi.mul_apply, Seq.coe_injective.extend_apply]
 
+/-- Evaluation embeds polynomial families indexed by any presentation of the sequences
+of a fixed content, even over a coefficient ring with zero divisors. -/
+theorem contentPolynomialFamilyMapOfEquiv_injective {n : ℕ} {S : Type*}
+    (E : S ≃ {i : Fin n → I // content i = ν}) :
+    Function.Injective (contentPolynomialFamilyMapOfEquiv P ν E) := by
+  intro f g h
+  funext s
+  apply orderedProdEval_y_mul_e_injective P n (E s).val
+  simpa only [contentPolynomialFamilyMapOfEquiv_mul_e] using
+    congrArg (fun a => a.val * e (E s).val) h
+
 /-- Polynomial families embed in the fixed-content algebra, even over a coefficient ring
 with zero divisors. -/
 theorem contentPolynomialFamilyMap_injective :
     Function.Injective (contentPolynomialFamilyMap P ν) := by
-  obtain ⟨F, hF⟩ := P.exists_mul_rename_swap_eq_Q
-  intro p q hpq
-  have h := congrArg (fun a => contentPolynomialRepresentation P ν F hF a 1) hpq
-  simpa only [contentPolynomialRepresentation_polynomialFamilyMap_apply, mul_one] using h
+  simpa only [contentPolynomialFamilyMap_def] using
+    contentPolynomialFamilyMapOfEquiv_injective P ν Seq.equivSubtypeContent
 
 end TauCeti.KLR.QuiverHeckeAlgebra
