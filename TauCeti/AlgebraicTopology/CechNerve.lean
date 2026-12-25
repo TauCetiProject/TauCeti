@@ -169,14 +169,14 @@ variable {C : Type u} [Category.{v} C] (f : Arrow C)
   [∀ n : ℕ, HasWidePullback f.right (fun _ : Fin (n + 1) ↦ f.left) fun _ ↦ f.hom]
 
 /-- The `j`-th factor of the `i`-th face of the Čech nerve is the factor `i.succAbove j`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem cechNerve_δ_comp_π {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1)) :
     f.cechNerve.δ i ≫ WidePullback.π (fun _ ↦ f.hom) j =
       WidePullback.π (fun _ ↦ f.hom) (i.succAbove j) :=
   WidePullback.lift_π _ _ _ _ _
 
 /-- The faces of the Čech nerve lie over `f.right`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem cechNerve_δ_comp_base {n : ℕ} (i : Fin (n + 2)) :
     f.cechNerve.δ i ≫ WidePullback.base (fun _ : Fin (n + 1) ↦ f.hom) =
       WidePullback.base (fun _ : Fin (n + 2) ↦ f.hom) :=
@@ -201,7 +201,7 @@ instance epi_cechNerve_base [Epi f.hom] (n : ℕ) :
 theorem isPullback_cechNerve_δ :
     IsPullback (f.cechNerve.δ (n := 0) 0) (f.cechNerve.δ (n := 0) 1)
       (WidePullback.base fun _ : Fin 1 ↦ f.hom) (WidePullback.base fun _ : Fin 1 ↦ f.hom) := by
-  refine ⟨⟨by rw [cechNerve_δ_comp_base, cechNerve_δ_comp_base]⟩,
+  refine ⟨⟨by simp⟩,
     ⟨PullbackCone.IsLimit.mk _
       (fun s ↦ WidePullback.lift (s.fst ≫ WidePullback.base fun _ : Fin 1 ↦ f.hom)
         ![s.snd ≫ WidePullback.π (fun _ : Fin 1 ↦ f.hom) 0,
@@ -209,15 +209,15 @@ theorem isPullback_cechNerve_δ :
         (Fin.forall_fin_two.2 (by simp [s.condition])))
       (fun s ↦ ?_) (fun s ↦ ?_) fun s m h₀ h₁ ↦ ?_⟩⟩
   · refine WidePullback.hom_ext _ _ _ (Fin.forall_fin_one.2 ?_) ?_
-    · simp [cechNerve_δ_comp_π]
-    · simp [cechNerve_δ_comp_base]
+    · simp
+    · simp
   · refine WidePullback.hom_ext _ _ _ (Fin.forall_fin_one.2 ?_) ?_
-    · simp [cechNerve_δ_comp_π]
-    · simp [cechNerve_δ_comp_base, s.condition]
+    · simp
+    · simp [s.condition]
   · refine WidePullback.hom_ext _ _ _ (Fin.forall_fin_two.2 ⟨?_, ?_⟩) ?_
-    · simp [← h₁, cechNerve_δ_comp_π]
-    · simp [← h₀, cechNerve_δ_comp_π]
-    · simp [← h₀, cechNerve_δ_comp_base]
+    · simp [← h₁]
+    · simp [← h₀]
+    · simp [← h₀]
 
 /-- For any functor `F` to a preadditive category, the composite of the last differential of the
 complex `F (Xₙ)` on the Čech nerve `X` of `f` with the projection to `F f.right` vanishes. -/
