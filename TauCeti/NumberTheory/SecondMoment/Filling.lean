@@ -38,11 +38,17 @@ sizes of the source, and the integrality of `π`, are theorems.
 * `TauCeti.SecondMoment.Filling.M`: the level `M = p₀ p₁`.
 * `TauCeti.SecondMoment.Filling.kappa`: the real numbers `κ_v = M v(ϖ)/(2πi)`.
 * `TauCeti.SecondMoment.Filling.besselDegree`: the product `deg = ∏_v deg_v` of the degrees.
+* `TauCeti.SecondMoment.Filling.frameScaleSq`: the number `κ_v^{2(ϱ - a)}/N`, the square of the
+  scale of the `a`-th frame vector at an infinite place `v`.
+* `TauCeti.SecondMoment.Filling.frameScaleProd`: the product `Λ` of the frame scale squares,
+  `∏_v ∏_{a = 0}^{ϱ} (κ_v^{2(ϱ - a)}/N)^{k + 2(ϱ - a)}`.
 
 ## Main results
 
 * `TauCeti.SecondMoment.Filling.π_mem_integralAdeles`: `π` is integral.
 * `TauCeti.SecondMoment.Filling.coe_kappa`: `κ_v` is real.
+* `TauCeti.SecondMoment.Filling.frameScaleSq_pos`, `frameScaleProd_pos`: the frame scales and
+  their product are positive.
 * `TauCeti.SecondMoment.Filling.thousand_le_b`, `two_le_b_pow_nine`, `M_mem_Icc`,
   `ten_pow_five_le`, `mul_finrank_le`, `pow_seven_le_card` and their neighbours: the other size
   conditions.
@@ -56,9 +62,9 @@ rational points `Γ` and all `g` (`TauCeti.mackeySubgroup`), and `t` vanishes mo
 
 ## References
 
-* Adapted from `New.Filling`, `New.Filling.M`, `New.Filling.realM` and `New.Filling.besselDegree`
-  in `grh-lean` (revision `72fead1`, `grh/src/New/Spanning/Unfolding/Setup.lean`, Apache 2.0,
-  Copyright 2026 Anthropic PBC).
+* Adapted from `New.Filling`, `New.Filling.M`, `New.Filling.realM`, `New.Filling.besselDegree`,
+  `New.Filling.frameScaleSq` and `New.Filling.frameScaleProd` in `grh-lean` (revision `72fead1`,
+  `grh/src/New/Spanning/Unfolding/Setup.lean`, Apache 2.0, Copyright 2026 Anthropic PBC).
 -/
 
 public section
@@ -303,6 +309,48 @@ theorem pow_seven_le_card : (ϱ + 1) ^ 7 ≤ Fintype.card κ :=
   ((Nat.pow_le_pow_right (by omega) (by norm_num : 7 ≤ 9)).trans
     ((Nat.pow_le_pow_left (by omega) 9).trans (Nat.le_mul_of_pos_left _ (by norm_num)))).trans
     S.pow_le_card
+
+/-- The number `κ_v^{2(ϱ - a)}/N`, the square of the scale of the `a`-th frame vector at the
+infinite place `v`. The even exponent makes it independent of the sign of `κ_v`. -/
+noncomputable def frameScaleSq (Φ : CMType E) (v : InfinitePlace E) (a : ℕ) : ℝ :=
+  S.kappa Φ v ^ (2 * (ϱ - a)) / S.N
+
+/-- The defining formula of `TauCeti.SecondMoment.Filling.frameScaleSq`. -/
+theorem frameScaleSq_def (Φ : CMType E) (v : InfinitePlace E) (a : ℕ) :
+    S.frameScaleSq Φ v a = S.kappa Φ v ^ (2 * (ϱ - a)) / S.N :=
+  (rfl)
+
+/-- The square of a frame scale is positive. -/
+theorem frameScaleSq_pos (Φ : CMType E) (v : InfinitePlace E) (a : ℕ) :
+    0 < S.frameScaleSq Φ v a := by
+  have hκ : S.kappa Φ v ≠ 0 := by
+    rw [← Complex.ofReal_ne_zero, S.coe_kappa]
+    have hϖ : (S.ϖ : E) ≠ 0 := by
+      have hne : Ideal.span {S.ϖ} ≠ (⊥ : Ideal (𝓞 E)) :=
+        S.differentIdeal_eq ▸ differentIdeal_ne_bot
+      simp only [ne_eq, Ideal.span_singleton_eq_bot] at hne
+      exact_mod_cast hne
+    have hM : (S.M : ℂ) ≠ 0 := by
+      simp only [Filling.M, Nat.cast_mul, ne_eq, mul_eq_zero, Nat.cast_eq_zero, not_or]
+      exact ⟨(S.prime_p 0).ne_zero, (S.prime_p 1).ne_zero⟩
+    exact div_ne_zero (mul_ne_zero hM ((map_ne_zero _).mpr hϖ)) Complex.two_pi_I_ne_zero
+  exact div_pos ((even_two_mul _).pow_pos hκ) (by exact_mod_cast S.prime_N.pos)
+
+/-- The product `Λ = ∏_v ∏_{a = 0}^{ϱ} (κ_v^{2(ϱ - a)}/N)^{k + 2(ϱ - a)}` of the frame scale
+squares over the infinite places and the `ϱ + 1` frame vectors, where `k = #κ`. -/
+noncomputable def frameScaleProd (Φ : CMType E) : ℝ :=
+  ∏ v : InfinitePlace E, ∏ a : Fin (ϱ + 1),
+    S.frameScaleSq Φ v a ^ (Fintype.card κ + 2 * (ϱ - a))
+
+/-- The defining formula of `TauCeti.SecondMoment.Filling.frameScaleProd`. -/
+theorem frameScaleProd_def (Φ : CMType E) :
+    S.frameScaleProd Φ = ∏ v : InfinitePlace E, ∏ a : Fin (ϱ + 1),
+      S.frameScaleSq Φ v a ^ (Fintype.card κ + 2 * (ϱ - a)) :=
+  (rfl)
+
+/-- The product `Λ` of the frame scale squares is positive. -/
+theorem frameScaleProd_pos (Φ : CMType E) : 0 < S.frameScaleProd Φ :=
+  Finset.prod_pos fun v _ ↦ Finset.prod_pos fun a _ ↦ pow_pos (S.frameScaleSq_pos Φ v a) _
 
 end Filling
 
