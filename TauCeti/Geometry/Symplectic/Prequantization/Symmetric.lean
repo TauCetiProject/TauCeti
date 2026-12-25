@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
 public import TauCeti.Geometry.Symplectic.Prequantization.Operator
 import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure.Divergence
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Formal symmetry of prequantum operators
@@ -77,9 +78,6 @@ theorem IsSymplectic.integral_inner_prequantumOperator_left (hσ : σ.IsSymplect
   have h0 := hσ.integral_mvfderiv_hamiltonianVectorField_eq_zero (n := n) hf hg hst
   simp_rw [σ.inner_prequantumOperator_right cov ℏ hcov (hs.mdifferentiableAt one_ne_zero)
     (ht.mdifferentiableAt one_ne_zero)]
-  by_cases ha : Integrable (fun x ↦ inner ℂ (σ.prequantumOperator cov ℏ f s x) (t x)) μ
-  · rw [integral_add ha hc, integral_const_mul, h0, mul_zero, add_zero]
-  · exact (integral_undef ha).trans
-      (integral_undef fun h ↦ ha ((integrable_add_iff_integrable_left' hc).mp h)).symm
+  exact (integral_add_of_integral_eq_zero hc (by rw [integral_const_mul, h0, mul_zero])).symm
 
 end TauCeti.SmoothTwoForm
