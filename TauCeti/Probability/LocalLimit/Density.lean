@@ -17,7 +17,9 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Cramer.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Law
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.CentralLimitTheorem.CharFun
+import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.LocalLimit.Analytic
 import TauCeti.Probability.Moments.Variance
@@ -61,6 +63,8 @@ With an infinite second moment the density of `Zₙ` is at most `(2π)⁻¹ √n
   `(Sₙ - n m) / √n` is `χ(t / √n)ⁿ`.
 * `TauCeti.Probability.localLimit_density_eq_withDensity`: for `n ≥ ν` the law of
   `(Sₙ - n m) / √n` is `volume.withDensity` of its inversion density, for every centre `m`.
+* `TauCeti.Probability.charFunDensity_map_inv_sqrt_mul_sum_sub`: if `Sₙ` has the continuous
+  density `g`, this inversion density is `x ↦ √n g(n m + √n x)`.
 * `TauCeti.Probability.localLimit_density_of_not_memLp`: with an infinite second moment, the
   densities of `(Sₙ - n m) / √n` tend to `0` uniformly, for every centre `m`.
 
@@ -123,6 +127,44 @@ theorem localLimit_density_eq_withDensity (X : ℕ → Ω → ℝ)
   refine Measure.eq_withDensity_charFunDensity ?_
   rw [funext (charFun_map_inv_sqrt_mul_sum_sub hindep hident m n)]
   exact integrable_pow_comp_div_sqrt hc.measurable h1 hint hn
+
+/-- **The densities from a density of the partial sum.** Let `X 0, X 1, ...` be independent
+identically distributed and real, let `|φ|^ν` be integrable for the characteristic function `φ` of
+`X 0`, and let `n ≥ ν`. If `X 0 + ... + X (n - 1)` has the continuous density `g`, then the
+inversion density of the law of `(√n)⁻¹ (X 0 + ... + X (n - 1) - n m)` is
+`x ↦ √n g(n m + √n x)`. -/
+theorem charFunDensity_map_inv_sqrt_mul_sum_sub (X : ℕ → Ω → ℝ)
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : ℕ}
+    (hν : Integrable fun t ↦ ‖charFun (P.map (X 0)) t‖ ^ ν) (m : ℝ) {n : ℕ} (hn : ν ≤ n)
+    {g : ℝ → ℝ} (hg : Continuous g) (hg₀ : 0 ≤ g)
+    (hsum : P.map (fun ω ↦ ∑ i ∈ Finset.range n, X i ω) =
+      volume.withDensity fun x ↦ ENNReal.ofReal (g x)) :
+    Measure.charFunDensity
+        (P.map fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * m)) =
+      fun x ↦ √(n : ℝ) * g (n * m + √(n : ℝ) * x) := by
+  have := hindep.isProbabilityMeasure
+  have hν₀ := Nat.pos_of_ne_zero (ne_zero_of_integrable_norm_pow Real.volume_univ hν)
+  have hsn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 (hν₀.trans_le hn))
+  have hS : AEMeasurable (fun ω ↦ ∑ i ∈ Finset.range n, X i ω) P :=
+    Finset.aemeasurable_fun_sum _ fun i _ ↦ (hident i).aemeasurable_fst
+  refine continuous_eq_of_withDensity_ofReal_eq Measure.continuous_charFunDensity (by fun_prop)
+    Measure.charFunDensity_nonneg (fun x ↦ mul_nonneg hsn.le (hg₀ _))
+    ((localLimit_density_eq_withDensity X hindep hident hν m hn).symm.trans ?_)
+  -- The normalized sum is the image of the sum under `y ↦ -(√n)⁻¹ n m + (√n)⁻¹ y`.
+  have haff : (fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * m)) =
+      (fun y ↦ -((√(n : ℝ))⁻¹ * (n * m)) + (√(n : ℝ))⁻¹ * y) ∘
+        fun ω ↦ ∑ i ∈ Finset.range n, X i ω := by
+    ext ω
+    simp only [Function.comp_apply]
+    ring
+  rw [haff, ← AEMeasurable.map_map_of_aemeasurable (by fun_prop) hS, hsum,
+    map_affine_withDensity_volume _ (inv_ne_zero hsn.ne')]
+  congr 1
+  ext x
+  rw [affineDensity_apply, abs_inv, inv_inv, abs_of_pos hsn, ← ENNReal.ofReal_mul hsn.le]
+  congr 3
+  field_simp
+  ring
 
 /-- **Cramér's condition for the centred summand.** Under the smoothing condition, for every
 `δ > 0` there is `0 < η < 1` with `‖χ v‖ ≤ η` on `δ ≤ |v|`, where `χ` is the characteristic

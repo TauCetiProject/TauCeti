@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Sl2.Weyl.Automorphism
+import TauCeti.Algebra.Lie.Sl2.Weyl.ExtremeVector
 
 /-!
 # The Weyl automorphism on a two-dimensional root string
 
-For an `sl₂` triple, a lowest-weight vector of weight minus one whose raising string has
-length two is sent to its raising bracket by the pinned Weyl automorphism. Dually, conjugation
-by the Weyl unit sends a highest-weight element of weight one to its negated lowering bracket.
+For an `sl₂` triple, a lowest-weight vector of weight minus one is sent to its raising bracket by
+the pinned Weyl automorphism. Dually, conjugation by the Weyl unit sends a highest-weight element of
+weight one to its negated lowering bracket. These are the cases `n = 1` of
+`IsSl2Triple.weylAut_apply_of_weight_neg_nat` and `IsSl2Triple.weylAut_apply_of_weight_nat`.
 These formulas determine parameter signs when transporting root subgroups across a single bond.
 
 ## References
@@ -30,29 +32,14 @@ open TauCeti LieAlgebra
 variable {K L : Type*} [CommRing K] [LieRing L] [LieAlgebra K L] [LieAlgebra ℚ L]
   {h e f : L}
 
-/-- The pinned Weyl automorphism sends a lowest-weight vector of weight minus one on a
-length-two raising string to its raising bracket. -/
+/-- The pinned Weyl automorphism sends a lowest-weight vector of weight minus one to its
+raising bracket. -/
 theorem weylAut_apply_of_lie_h_eq_neg (t : IsSl2Triple h e f)
     (he : IsNilpotent (ad K L e)) (hf : IsNilpotent (ad K L f)) {y : L}
-    (hhy : ⁅h, y⁆ = -y) (hfy : ⁅f, y⁆ = 0) (heey : ⁅e, ⁅e, y⁆⁆ = 0) :
+    (hhy : ⁅h, y⁆ = -y) (hfy : ⁅f, y⁆ = 0) :
     weylAut t he.exists_pow_apply_eq_zero hf.exists_pow_apply_eq_zero y = ⁅e, y⁆ := by
-  have hf' := (show IsNilpotent (ad K L (-f)) by simpa using hf.neg).exists_pow_apply_eq_zero
-  have he' := he.exists_pow_apply_eq_zero
-  have hfey : ⁅f, ⁅e, y⁆⁆ = y := by
-    rw [leibniz_lie, ← lie_skew f e, t.lie_e_f, neg_lie, hhy, hfy, lie_zero, neg_neg,
-      add_zero]
-  have hnegfy : ⁅-f, y⁆ = 0 := by simp only [neg_lie, hfy, neg_zero]
-  have hnegfey : ⁅-f, ⁅e, y⁆⁆ = -y := by rw [neg_lie, hfey]
-  have hE : expAd e he' y = y + ⁅e, y⁆ :=
-    expAd_apply_of_lie_lie_eq_zero he' heey
-  have hFy : expAd (-f) hf' y = y := expAd_apply_of_lie_eq_zero hf' hnegfy
-  have hFEy : expAd (-f) hf' ⁅e, y⁆ = ⁅e, y⁆ - y := by
-    rw [expAd_apply_of_lie_lie_eq_zero hf'
-      (by rw [hnegfey, lie_neg, hnegfy, neg_zero]), hnegfey, sub_eq_add_neg]
-  have hF : expAd (-f) hf' (y + ⁅e, y⁆) = ⁅e, y⁆ := by
-    rw [map_add, hFy, hFEy]
-    abel
-  rw [weylAut_apply he' hf.exists_pow_apply_eq_zero t, hE, hF, expAd_apply_of_lie_eq_zero he' heey]
+  rw [t.weylAut_apply_of_weight_neg_nat (n := 1) _ _ (by rw [hhy, one_smul]) hfy]
+  simp
 
 section Associative
 
@@ -62,32 +49,24 @@ variable {A : Type*} [Ring A] [Algebra ℚ A] {H E F Y : A}
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 /-- Conjugation by the pinned Weyl unit sends a lowest-weight element of weight minus one
-on a length-two raising string to its raising commutator. -/
+to its raising commutator. -/
 theorem weylUnit_conj_of_lie_h_eq_neg (t : IsSl2Triple H E F)
     (hE : IsNilpotent E) (hF : IsNilpotent F)
-    (hHY : ⁅H, Y⁆ = -Y) (hFY : ⁅F, Y⁆ = 0) (hEEY : ⁅E, ⁅E, Y⁆⁆ = 0) :
+    (hHY : ⁅H, Y⁆ = -Y) (hFY : ⁅F, Y⁆ = 0) :
     (weylUnit hE hF : A) * Y * (((weylUnit hE hF)⁻¹ : Aˣ) : A) = ⁅E, Y⁆ := by
   rw [← weylAut_apply_eq_weylUnit_conj (K := ℚ) t hE hF]
   exact t.weylAut_apply_of_lie_h_eq_neg (LieAlgebra.ad_nilpotent_of_nilpotent (R := ℚ) hE)
-    (LieAlgebra.ad_nilpotent_of_nilpotent (R := ℚ) hF) hHY hFY hEEY
+    (LieAlgebra.ad_nilpotent_of_nilpotent (R := ℚ) hF) hHY hFY
 
-/-- Conjugation by the pinned Weyl unit sends a highest-weight element of weight one on a
-length-two lowering string to the negative of its lowering commutator. -/
+/-- Conjugation by the pinned Weyl unit sends a highest-weight element of weight one to
+the negative of its lowering commutator. -/
 theorem _root_.IsSl2Triple.weylUnit_conj_of_lie_h_eq_self (t : IsSl2Triple H E F)
     (hE : IsNilpotent E) (hF : IsNilpotent F)
-    (hHY : ⁅H, Y⁆ = Y) (hEY : ⁅E, Y⁆ = 0) (hFFY : ⁅F, ⁅F, Y⁆⁆ = 0) :
+    (hHY : ⁅H, Y⁆ = Y) (hEY : ⁅E, Y⁆ = 0) :
     (weylUnit hE hF : A) * Y * (((weylUnit hE hF)⁻¹ : Aˣ) : A) = -⁅F, Y⁆ := by
-  let he := (LieAlgebra.ad_nilpotent_of_nilpotent (R := ℚ) hE).exists_pow_apply_eq_zero
-  let hf := (LieAlgebra.ad_nilpotent_of_nilpotent (R := ℚ) hF).exists_pow_apply_eq_zero
-  let hne := (LieAlgebra.ad_nilpotent_of_nilpotent (R := ℚ) hE.neg).exists_pow_apply_eq_zero
-  let hnf := (LieAlgebra.ad_nilpotent_of_nilpotent (R := ℚ) hF.neg).exists_pow_apply_eq_zero
   rw [← weylAut_apply_eq_weylUnit_conj (K := ℚ) t hE hF,
-    ← t.weylAut_neg_symm he hf hnf hne]
-  simpa only [neg_lie] using t.neg_symm.weylAut_apply_of_lie_h_eq_neg
-    (LieAlgebra.ad_nilpotent_of_nilpotent (R := ℚ) hF.neg)
-    (LieAlgebra.ad_nilpotent_of_nilpotent (R := ℚ) hE.neg)
-    (by simp only [neg_lie, hHY]) (by simp only [neg_lie, hEY, neg_zero])
-    (by simp only [neg_lie, lie_neg, neg_neg, hFFY])
+    t.weylAut_apply_of_weight_nat (n := 1) _ _ (by rw [hHY, one_smul]) hEY]
+  simp
 
 end Associative
 

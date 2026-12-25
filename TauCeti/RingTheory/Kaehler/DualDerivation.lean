@@ -29,6 +29,10 @@ combination `D = ∑ i, D (s i) • ∂_i` when the coordinates are finite in nu
 * `Derivation.ext_of_span_kaehlerD_eq_top`: derivations agreeing on a family whose differentials
   span `Ω[A⁄R]` are equal.
 * `Module.Basis.dualDerivation`: the derivation dual to an element of a basis of `Ω[A⁄R]`.
+* `Module.Basis.liftKaehlerDifferential_dualDerivation`: the linear form on `Ω[A⁄R]` that
+  `b.dualDerivation i` induces is the `i`-th coordinate.
+* `KaehlerDifferential.exists_basis_D`: over a field `k`, `Ω[k⁄R]` has a basis of exact
+  differentials.
 * `Module.Basis.lie_dualDerivation_eq_zero`: the derivations dual to a basis of exact
   differentials commute.
 * `Module.Basis.sum_dualDerivation_smul`, `Module.Basis.sum_smul_dualDerivation`: a derivation
@@ -75,6 +79,13 @@ noncomputable def dualDerivation (b : Basis ι A Ω[A⁄R]) (i : ι) : Derivatio
 theorem dualDerivation_apply (b : Basis ι A Ω[A⁄R]) (i : ι) (a : A) :
     b.dualDerivation i a = b.repr (KaehlerDifferential.D R A a) i := by
   simp [dualDerivation]
+
+/-- The linear form on `Ω[A⁄R]` induced by the derivation dual to `b i` is the `i`-th
+coordinate. -/
+@[simp]
+theorem liftKaehlerDifferential_dualDerivation (b : Basis ι A Ω[A⁄R]) (i : ι) :
+    (b.dualDerivation i).liftKaehlerDifferential = b.coord i :=
+  Derivation.liftKaehlerDifferential_unique _ _ (Derivation.liftKaehlerDifferential_comp _)
 
 variable {b : Basis ι A Ω[A⁄R]} {s : ι → A}
 
@@ -136,5 +147,15 @@ theorem sum_smul_dualDerivation [Fintype ι] (hs : ∀ i, KaehlerDifferential.D 
     (D : Derivation R A A) : ∑ i, D (s i) • b.dualDerivation i = D := by
   ext a
   simp [← sum_dualDerivation_smul hs D a, mul_comm]
+
+/-- For a field `k` over any base ring `R`, the space `Ω[k⁄R]` has a basis of exact
+differentials. -/
+theorem _root_.KaehlerDifferential.exists_basis_D (R k : Type*) [CommRing R] [Field k]
+    [Algebra R k] : ∃ (t : Set Ω[k⁄R]) (b : Basis t k Ω[k⁄R]) (s : t → k),
+      ∀ i, KaehlerDifferential.D R k (s i) = b i := by
+  let b := Basis.ofSpan (KaehlerDifferential.span_range_derivation R k).ge
+  choose s hs using fun i ↦ Basis.ofSpan_subset
+    (KaehlerDifferential.span_range_derivation R k).ge ⟨i, rfl⟩
+  exact ⟨_, b, s, hs⟩
 
 end Module.Basis

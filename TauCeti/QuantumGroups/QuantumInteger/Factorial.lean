@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 
 import Mathlib.Tactic
 import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # Quantum factorials and divided powers
@@ -58,6 +59,10 @@ specializes to `n!` at `v = 1`.
   `TauCeti.laurentEval_one_laurentQuantumFactorial`: `[n]_v!` specializes to `[n]_q!` at `v = q`
   when `q - q⁻¹ ≠ 0`, and to `n!` at `v = 1`; in particular `[n]_v! ≠ 0`
   (`TauCeti.laurentQuantumFactorial_ne_zero`).
+* `RingHom.map_laurentEval_laurentQuantumFactorial`: a ring homomorphism `f` to a field with
+  `f u - (f u)⁻¹ ≠ 0` sends the value of `[n]_v!` at a unit `u` of a ring to `[n]_(f u)!`.
+* `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial`: the image of `[n]!` in `v^d` under
+  `ℤ[v, v⁻¹] → K` is `[n]!` in `q^d`, when the latter is nonzero.
 
 ## References
 
@@ -160,10 +165,39 @@ theorem ne_zero_of_quantumFactorial_ne_zero {q : K} {n : ℕ} (hn₀ : n ≠ 0)
     (hn : quantumFactorial q n ≠ 0) : q ≠ 0 :=
   ne_zero_of_sub_inv_ne_zero (sub_inv_ne_zero_of_quantumFactorial_ne_zero hn₀ hn)
 
+/-- A nonzero quantum factorial `[n]_q!` with `n ≥ 1` forces `q² ≠ 1`. -/
+theorem sq_ne_one_of_quantumFactorial_ne_zero {q : K} {n : ℕ} (hn₀ : n ≠ 0)
+    (hn : quantumFactorial q n ≠ 0) : q ^ 2 ≠ 1 :=
+  (sub_inv_eq_zero_iff (ne_zero_of_quantumFactorial_ne_zero hn₀ hn)).not.1
+    (sub_inv_ne_zero_of_quantumFactorial_ne_zero hn₀ hn)
+
+/-- `[2]_q! = q + q⁻¹` when `q² ≠ 1`. -/
+theorem quantumFactorial_two {q : K} (hq : q ^ 2 ≠ 1) : quantumFactorial q 2 = q + q⁻¹ := by
+  rcases eq_or_ne q 0 with rfl | h0
+  · simp [quantumFactorial_succ, quantumInteger_def]
+  · have h : q - q⁻¹ ≠ 0 := (sub_inv_eq_zero_iff h0).not.2 hq
+    simp [quantumFactorial_succ, one_add_one_eq_two, quantumInteger_one h, quantumInteger_two h]
+
+/-- If `[2]_q! ≠ 0`, then no `u` with `u + u⁻¹ = q + q⁻¹` is zero. -/
+theorem ne_zero_of_add_inv_eq_of_quantumFactorial_two_ne_zero {q u : K}
+    (h2 : quantumFactorial q 2 ≠ 0) (hu : u + u⁻¹ = q + q⁻¹) : u ≠ 0 := by
+  rintro rfl
+  rw [quantumFactorial_two (sq_ne_one_of_quantumFactorial_ne_zero two_ne_zero h2), ← hu,
+    inv_zero, add_zero] at h2
+  exact h2 rfl
+
 /-- A nonzero quantum factorial `[n + 1]_q!` forces its last factor `[n + 1]_q` to be nonzero. -/
 theorem quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero {q : K} {n : ℕ}
     (hn : quantumFactorial q (n + 1) ≠ 0) : quantumInteger q ((n : ℤ) + 1) ≠ 0 := by
   rw [quantumFactorial_succ] at hn; exact_mod_cast right_ne_zero_of_mul hn
+
+/-- If `[n + 1]_q! ≠ 0`, then `(∑ k ≤ n, q^(-2k)) / [n + 1]_q = q⁻ⁿ`. -/
+theorem sum_range_zpow_neg_two_pow_div_quantumInteger {q : K} {n : ℕ}
+    (hn : quantumFactorial q (n + 1) ≠ 0) :
+    (∑ k ∈ range (n + 1), (q ^ (-2 : ℤ)) ^ k) / quantumInteger q (n + 1) = q ^ (-n : ℤ) := by
+  rw [sum_range_zpow_neg_two_pow_eq_zpow_neg_mul_quantumInteger
+    (sub_inv_ne_zero_of_quantumFactorial_ne_zero n.succ_ne_zero hn),
+    mul_div_cancel_right₀ _ (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hn)]
 
 /-- Quantum factorials do not vanish at a generic quantum parameter. -/
 @[simp] theorem quantumFactorial_ne_zero {q : K} (hq : IsGenericQuantumParameter q) (n : ℕ) :
@@ -285,6 +319,12 @@ noncomputable def quantumDividedPower (q : K) (x : A) (n : ℕ) : A :=
 theorem quantumDividedPower_def (q : K) (x : A) (n : ℕ) :
     quantumDividedPower q x n = (quantumFactorial q n)⁻¹ • x ^ n := (rfl)
 
+/-- `x^(n + 1) = [n + 1]_q⁻¹ x x^(n)` for every `q`: if `[n + 1]_q! = 0`, both sides are `0`. -/
+theorem quantumDividedPower_succ (q : K) (x : A) (n : ℕ) : quantumDividedPower q x (n + 1) =
+    (quantumInteger q ((n : ℤ) + 1))⁻¹ • (x * quantumDividedPower q x n) := by
+  simp only [quantumDividedPower_def, quantumFactorial_succ, pow_succ', mul_smul_comm, smul_smul,
+    mul_inv_rev]
+
 @[simp] theorem quantumDividedPower_zero (q : K) (x : A) : quantumDividedPower q x 0 = 1 := by
   simp [quantumDividedPower_def]
 @[simp] theorem quantumDividedPower_one {q : K} (hq : q - q⁻¹ ≠ 0) (x : A) :
@@ -303,8 +343,8 @@ theorem quantumDividedPower_def (q : K) (x : A) (n : ℕ) :
 
 /-- A multiplicative map that is semilinear along `σ : K →+* L` sends the quantum divided powers of
 `x` at a parameter `t` to the quantum divided powers of the image of `x` at `σ t`. -/
-theorem map_quantumDividedPower_of_map_smul {L B F : Type*} [Field L] [Semiring B] [Algebra L B]
-    [FunLike F A B] [MonoidHomClass F A B] (σ : K →+* L) (f : F)
+theorem _root_.RingHom.map_quantumDividedPower_of_map_smul {L B F : Type*} [Field L]
+    [Semiring B] [Algebra L B] [FunLike F A B] [MonoidHomClass F A B] (σ : K →+* L) (f : F)
     (hf : ∀ (c : K) (x : A), f (c • x) = σ c • f x) (t : K) (x : A) (n : ℕ) :
     f (quantumDividedPower t x n) = quantumDividedPower (σ t) (f x) n := by
   rw [quantumDividedPower_def, quantumDividedPower_def, hf, map_pow, map_inv₀,
@@ -380,6 +420,18 @@ theorem quantumDividedPower_zero_left_of_ne_zero (x : A) {m : ℕ} (hm : m ≠ 0
     quantumDividedPower (0 : K) x m = 0 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
   simp [quantumDividedPower_def, quantumFactorial_succ, quantumInteger_def]
+
+/-- `q^(-2n) qᵐ = q^(m - 2n)` as factors of a divided power `x^(n)`. For `q = 0` and `n ≠ 0` the
+two numbers can differ, but then `x^(n) = 0`. -/
+theorem zpow_mul_zpow_smul_quantumDividedPower (q : K) (x : A) (m : ℤ) (n : ℕ) :
+    (q ^ (-2 * n : ℤ) * q ^ m) • quantumDividedPower q x n =
+      q ^ (m - 2 * n) • quantumDividedPower q x n := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · cases n with
+    | zero => simp
+    | succ n => simp [quantumDividedPower_zero_left_of_ne_zero x n.succ_ne_zero]
+  · rw [← zpow_add₀ hq]
+    congr 2; ring
 
 /-- Commuting an element past a quantum divided power under `u x = c • (x u)`. -/
 theorem mul_quantumDividedPower_of_mul_eq_smul_mul (q : K) {c : K} {u x : A}
@@ -531,6 +583,34 @@ theorem laurentEval_laurentQuantumFactorial {K : Type*} [Field K] {u : Kˣ}
     (hu : (u : K) - (u : K)⁻¹ ≠ 0) (n : ℕ) :
     laurentEval u (laurentQuantumFactorial n) = quantumFactorial (u : K) n := by
   simp [laurentQuantumFactorial_def, quantumFactorial_def, laurentEval_laurentQuantumInteger hu]
+
+/-- Let `u` be a unit of `A` and `f : A →+* K` a homomorphism to a field with `f u - (f u)⁻¹ ≠ 0`.
+Then `f` sends the value of `[n]_v!` at `u` to the quantum factorial `[n]_(f u)!`. -/
+theorem _root_.RingHom.map_laurentEval_laurentQuantumFactorial {A K : Type*} [Ring A]
+    [h : Algebra ℤ A] [Field K] (f : A →+* K) {u : Aˣ} (hu : f u - (f u)⁻¹ ≠ 0) (n : ℕ) :
+    f (laurentEval u (laurentQuantumFactorial n)) = quantumFactorial (f u) n := by
+  -- All `ℤ`-algebra structures on `A` are equal, and `f.toIntAlgHom` is for the canonical one.
+  obtain rfl : h = Ring.toIntAlgebra A := Subsingleton.elim _ _
+  have h := DFunLike.congr_fun (comp_laurentEval f.toIntAlgHom u) (laurentQuantumFactorial n)
+  rw [AlgHom.comp_apply, RingHom.toIntAlgHom_apply] at h
+  rw [h, laurentEval_laurentQuantumFactorial (u := Units.map (f.toIntAlgHom : A →* K) u)
+    (by simpa using hu)]
+  simp
+
+/-- Let `K` be a field with a `ℤ[v, v⁻¹]`-algebra structure `v ↦ q`. The quantum factorial `[n]!` in
+`v^d`, as an element of `ℤ[v, v⁻¹]`, maps to the quantum factorial in `q^d`, if the latter is not
+zero. -/
+theorem algebraMap_laurentEval_laurentQuantumFactorial {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
+    {d n : ℕ} (hn : quantumFactorial (laurentParameter K ^ d) n ≠ 0) :
+    algebraMap ℤ[T;T⁻¹] K
+        (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial n)) =
+      quantumFactorial (laurentParameter K ^ d) n := by
+  rcases eq_or_ne n 0 with rfl | hn₀
+  · simp
+  have hu : algebraMap ℤ[T;T⁻¹] K (genericUnit ℤ ^ d : ℤ[T;T⁻¹]ˣ) =
+      laurentParameter K ^ d := by simp
+  rw [RingHom.map_laurentEval_laurentQuantumFactorial _
+    (by rw [hu]; exact sub_inv_ne_zero_of_quantumFactorial_ne_zero hn₀ hn), hu]
 
 /-- At `v = 1` the Laurent quantum factorial `[n]_v!` is the factorial `n!`. -/
 @[simp]
