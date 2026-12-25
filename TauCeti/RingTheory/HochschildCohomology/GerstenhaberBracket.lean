@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Multilinear.Comp.Gerstenhaber
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.Quotient.Lift
 import TauCeti.RingTheory.HochschildCohomology.CupProduct.GradedCommutative
 
 /-!
@@ -142,6 +143,19 @@ theorem gerstenhaberBracket_mem_hochschildBimoduleCoboundaries_of_right (h : p +
       rw [hochschildBimoduleCoboundary_gerstenhaberBracket, hf, gerstenhaberBracket_zero_left,
         smul_zero, sub_zero]
 
+/-- Integer multiples of Hochschild coboundaries are coboundaries. Over a semiring `R` this is not
+an instance of `zsmul_mem`, since a submodule need not be closed under negation. -/
+private theorem zsmul_mem_hochschildBimoduleCoboundaries (z : ℤ) {f : (Fin n → A) →ₘₗ[R] A}
+    (hf : f ∈ hochschildBimoduleCoboundaries R A A n) :
+    z • f ∈ hochschildBimoduleCoboundaries R A A n := by
+  cases n with
+  | zero =>
+    rw [hochschildBimoduleCoboundaries_zero, Submodule.mem_bot] at hf ⊢
+    rw [hf, smul_zero]
+  | succ n =>
+    obtain ⟨φ, rfl⟩ := mem_hochschildBimoduleCoboundaries_succ_iff.1 hf
+    exact mem_hochschildBimoduleCoboundaries_succ_iff.2 ⟨z • φ, map_zsmul _ z φ⟩
+
 /-- The Gerstenhaber bracket of a Hochschild coboundary with a cocycle is a coboundary:
 `{δf, g} = -(-1)^q δ{f, g}` for a `q`-cocycle `g`. -/
 theorem gerstenhaberBracket_mem_hochschildBimoduleCoboundaries_of_left (h : p + q = n + 1)
@@ -149,26 +163,9 @@ theorem gerstenhaberBracket_mem_hochschildBimoduleCoboundaries_of_left (h : p + 
     (hf : f ∈ hochschildBimoduleCoboundaries R A A p)
     (hg : g ∈ hochschildBimoduleCocycles R A A q) :
     f.gerstenhaberBracket g h ∈ hochschildBimoduleCoboundaries R A A n := by
-  rw [mem_hochschildBimoduleCocycles_iff] at hg
-  cases p with
-  | zero =>
-    rw [hochschildBimoduleCoboundaries_zero, Submodule.mem_bot] at hf
-    rw [hf, gerstenhaberBracket_zero_left]
-    exact Submodule.zero_mem _
-  | succ p =>
-    obtain ⟨φ, rfl⟩ := mem_hochschildBimoduleCoboundaries_succ_iff.1 hf
-    cases n with
-    | zero =>
-      obtain ⟨rfl, rfl⟩ : p = 0 ∧ q = 0 := by omega
-      rw [← gerstenhaberBracket_hochschildBimoduleCoboundary_zero_zero, hg,
-        gerstenhaberBracket_zero_right]
-      exact Submodule.zero_mem _
-    | succ n =>
-      refine mem_hochschildBimoduleCoboundaries_succ_iff.2
-        ⟨-((-1 : ℤ) ^ q • φ.gerstenhaberBracket g (by omega)), ?_⟩
-      rw [map_neg, map_zsmul, hochschildBimoduleCoboundary_gerstenhaberBracket, hg,
-        gerstenhaberBracket_zero_right, zero_sub, smul_neg, neg_neg, smul_smul,
-        pow_mul_pow_eq_one _ (by norm_num), one_smul]
+  rw [gerstenhaberBracket_swap g f ((Nat.add_comm q p).trans h), ← neg_smul]
+  exact zsmul_mem_hochschildBimoduleCoboundaries _
+    (gerstenhaberBracket_mem_hochschildBimoduleCoboundaries_of_right _ hg hf)
 
 end Cochain
 
@@ -195,14 +192,14 @@ cocycles (`TauCeti.hochschildBimoduleCohomology.bracket_mk_mk`). -/
 noncomputable def bracket (p q n : ℕ) (h : p + q = n + 1) :
     hochschildBimoduleCohomology R A A p →ₗ[R] hochschildBimoduleCohomology R A A q →ₗ[R]
       hochschildBimoduleCohomology R A A n :=
-  desc p
-    (LinearMap.flip <| desc q ((bracketCocycles h).compr₂ (mk R A A n)).flip fun g hg ↦
-      LinearMap.ext fun f ↦ (mk_eq_zero_iff R A A n _).2
-        (gerstenhaberBracket_mem_hochschildBimoduleCoboundaries_of_right h f.property hg))
-    fun f hf ↦ linearMap_ext <| LinearMap.ext fun g ↦ by
-      rw [LinearMap.comp_apply, LinearMap.flip_apply, desc_mk]
-      exact (mk_eq_zero_iff R A A n _).2
-        (gerstenhaberBracket_mem_hochschildBimoduleCoboundaries_of_left h hf g.property)
+  LinearMap.liftOfSurjective₂ (mk R A A p) (mk_surjective R A A p) (mk R A A q)
+    (mk_surjective R A A q) ((bracketCocycles h).compr₂ (mk R A A n))
+    (fun f hf ↦ LinearMap.mem_ker.2 <| LinearMap.ext fun g ↦ (mk_eq_zero_iff R A A n _).2
+      (gerstenhaberBracket_mem_hochschildBimoduleCoboundaries_of_left h
+        ((mk_eq_zero_iff R A A p f).1 (LinearMap.mem_ker.1 hf)) g.property))
+    (fun g hg ↦ LinearMap.mem_ker.2 <| LinearMap.ext fun f ↦ (mk_eq_zero_iff R A A n _).2
+      (gerstenhaberBracket_mem_hochschildBimoduleCoboundaries_of_right h f.property
+        ((mk_eq_zero_iff R A A q g).1 (LinearMap.mem_ker.1 hg))))
 
 /-- **The Gerstenhaber bracket on classes**: the bracket of the classes of two cocycles is the class
 of their bracket. -/
@@ -212,8 +209,8 @@ theorem bracket_mk_mk (h : p + q = n + 1) (f : hochschildBimoduleCocycles R A A 
     bracket R A p q n h (mk R A A p f) (mk R A A q g) =
       mk R A A n ⟨(f : (Fin p → A) →ₘₗ[R] A).gerstenhaberBracket (g : (Fin q → A) →ₘₗ[R] A) h,
         gerstenhaberBracket_mem_hochschildBimoduleCocycles h f.property g.property⟩ := by
-  rw [bracket, desc_mk, LinearMap.flip_apply, desc_mk]
-  rfl
+  rw [bracket, LinearMap.liftOfSurjective₂_apply, LinearMap.compr₂_apply, bracketCocycles,
+    LinearMap.mk₂_apply]
 
 /-- **Graded antisymmetry** of the Gerstenhaber bracket on Hochschild cohomology:
 `{β, α} = -(-1)^{(p - 1)(q - 1)} {α, β}` for `α ∈ HHᵖ(A, A)` and `β ∈ HH^q(A, A)`. -/
