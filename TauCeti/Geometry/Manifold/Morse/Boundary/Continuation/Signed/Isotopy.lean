@@ -69,7 +69,8 @@ In the namespace `TauCeti.IsTransverseContinuation`:
   pseudoholomorphic curves)*, 2002, §4.2 (the continuation map on homology does not depend on the
   generic path).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
-  Chapter 6 (invariance of Morse homology by continuation).
+  Chapter 3, §3.4 (the homology of the Morse complex depends neither on the function nor on the
+  pseudo-gradient).
 -/
 
 public section

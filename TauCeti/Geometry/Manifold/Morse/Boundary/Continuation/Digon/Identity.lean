@@ -60,7 +60,8 @@ In the namespace `TauCeti.IsTransverseContinuationFamily`:
   pseudoholomorphic curves)*, 2002, §4.2, Lemma 4.2 (homotopic continuations give chain homotopic
   continuation maps, by counting the ends of the one-dimensional moduli spaces of the family).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
-  Chapter 6 (invariance of Morse homology by continuation).
+  Chapter 3, §3.4 (the homology of the Morse complex depends neither on the function nor on the
+  pseudo-gradient).
 -/
 
 public section
