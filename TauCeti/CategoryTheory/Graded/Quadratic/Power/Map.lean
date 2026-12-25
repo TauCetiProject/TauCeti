@@ -41,8 +41,7 @@ theorem map_arrow (i j : ι) (a : V i j) :
 @[simp]
 theorem map_step (n : ℕ) (i j x : ι) (a : V x j) (b : Power R V n i x) :
     map f F (n + 1) i j (step R x a b) = step R (f x) (F x j a) (map f F n i x b) := by
-  rw [map, lift_step]
-  rfl
+  rw [map, lift_step, LinearMap.comp_apply, LinearMap.compl₂_apply]
 
 @[simp]
 theorem map_id (n : ℕ) (i j : ι) :
@@ -54,6 +53,7 @@ theorem map_id (n : ℕ) (i j : ι) :
   | cons a w ih =>
     rw [LinearMap.id_apply] at ih
     rw [Word.eval_cons, map_step, ih, LinearMap.id_apply]
+    -- The vertex index `id x` reduces to `x` in the types of the step and its arguments.
     rfl
 
 /-- Composition acts letter by letter, even when vertices are identified. -/
@@ -68,6 +68,7 @@ theorem map_comp (g : κ → σ) (G : ∀ i j, W i j →ₗ[R] U (g i) (g j))
   | cons a w ih =>
     rw [LinearMap.comp_apply] at ih
     rw [Word.eval_cons, LinearMap.comp_apply, map_step, map_step, map_step, ih]
+    -- The vertex index `(g ∘ f) x` reduces to `g (f x)` throughout the dependent step.
     rfl
 
 variable (R V) (i j : ι)
@@ -85,8 +86,7 @@ private def ofSquare : Square R V i j →ₗ[R] Power R V 1 i j :=
 
 private theorem ofSquare_path (x : ι) (a : V x j) (b : V i x) :
     ofSquare R V i j (Square.path R x a b) = step R x a (arrow R b) := by
-  rw [ofSquare, Square.lift_path]
-  rfl
+  rw [ofSquare, Square.lift_path, LinearMap.compl₂_apply, LinearEquiv.coe_toLinearMap]
 
 /-- Two arrows give exactly the composable square used for quadratic relations. -/
 def squareEquiv : Power R V 1 i j ≃ₗ[R] Square R V i j :=

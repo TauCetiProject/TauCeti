@@ -77,14 +77,15 @@ theorem proj_step (n : ℕ) (i j x : κ) (a : V (e x) (e j))
   generalize_proofs _ _ he
   generalize h.choose = y at he ⊢
   obtain rfl := e.injective he
+  -- The transport now uses a proof of `e x = e x`, so it reduces to the identity
+  -- by proof irrelevance, leaving just the evaluation of `LinearMap.compl₂`.
   rfl
 
 @[simp]
 theorem proj_step_of_notMem (n : ℕ) (i j : κ) {x : ι} (hx : x ∉ Set.range e)
     (a : V x (e j)) (b : Power R V n (e i) x) :
     proj e V R (n + 1) i j (step R x a b) = 0 := by
-  rw [proj, lift_step, dite_eq_right hx]
-  rfl
+  rw [proj, lift_step, dite_eq_right hx, LinearMap.zero_apply, LinearMap.zero_apply]
 
 /-- Projecting after inclusion preserves every tensor of the full subquiver. -/
 @[simp]
@@ -146,11 +147,18 @@ variable (d : σ ↪ κ)
 theorem incl_trans (n : ℕ) (i j : σ) :
     incl (d.trans e) V R n i j =
       incl e V R n (d i) (d j) ∘ₗ incl d (restrictArrows e V) R n i j :=
+  -- The endpoints occur in the types of the powers, so rewriting them alone would
+  -- break the types. Unfolding `Embedding.trans` gives `e (d x)`, and `restrictArrows`
+  -- along the composite reduces to nested restriction. The arrow maps reduce by
+  -- `LinearMap.id ∘ₗ LinearMap.id` being definitionally `LinearMap.id`.
   map_comp (V := restrictArrows (d.trans e) V) (W := restrictArrows e V) (U := V)
     d (fun _ _ => LinearMap.id) e (fun _ _ => LinearMap.id) n i j
 
 -- Induct with the nested restrictions as the codomain so the two projection
--- formulas apply directly at every intermediate vertex.
+-- formulas apply directly at every intermediate vertex. Each case uses the
+-- definitional equalities `(d.trans e) x = e (d x)` and
+-- `restrictArrows (d.trans e) V = restrictArrows d (restrictArrows e V)`.
+-- Rewriting only the endpoints would leave the dependent power types mismatched.
 private theorem proj_comp_proj (n : ℕ) (i j : σ) :
     proj d (restrictArrows e V) R n i j ∘ₗ proj e V R n (d i) (d j) =
       proj (d.trans e) V R n i j := by
