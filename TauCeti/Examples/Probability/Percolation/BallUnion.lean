@@ -112,8 +112,7 @@ theorem map_add_self_booleanLaw_ne {d : ℕ} {γ : ℝ≥0} (hγ : γ ≠ 0) (ν
         (ENNReal.mul_lt_top ENNReal.coe_lt_top measure_ball_lt_top).ne⟩
     have := hlaw.measure_eq (p := fun x ↦ x = 1) (measurableSet_singleton 1)
     simp only [id_eq] at this
-    rw [this, show {x : ℝ≥0∞ | x = 1} = {1} from rfl,
-      map_apply Measurable.of_discrete (measurableSet_singleton 1)]
+    rw [this, ofPred_eq_eq_singleton, map_apply Measurable.of_discrete (measurableSet_singleton 1)]
     rw [show (Nat.cast : ℕ → ℝ≥0∞) ⁻¹' {1} = {1} by ext n; simp]
     exact (poissonMeasure_singleton_ne_zero_iff _ 1).2 (Or.inl hrate)
   exact fun h ↦ h2 (h ▸ h1)

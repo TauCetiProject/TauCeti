@@ -29,7 +29,8 @@ measure-preserving map, in particular by a translation. The superposition couple
 intensities monotonically, so an event that persists when balls are added, such as percolation
 or an annulus crossing, has a probability that is monotone in the intensity. Hence percolation
 has probability zero below the critical intensity, and the set of positive intensities at which
-annulus crossings become unlikely at large scales is an interval with left end `0`.
+annulus crossings become unlikely at large scales is an interval, which has left end `0` unless it
+is empty.
 
 ## Main definitions
 
@@ -46,12 +47,12 @@ annulus crossings become unlikely at large scales is an interval with left end `
 * `TauCeti.booleanLaw_add`: superposition.
 * `TauCeti.map_booleanLaw_of_measurePreserving`, `TauCeti.map_booleanLaw_translate`: invariance
   under measure-preserving maps of the centres, and under translations.
-* `TauCeti.monotone_booleanLaw_apply`: the probability of an upper set of configurations is
-  monotone in the intensity.
+* `TauCeti.stochasticLE_booleanLaw_of_le`: the law increases stochastically with the intensity, so
+  the probability of an upper set of configurations is monotone in the intensity.
 * `TauCeti.booleanLaw_setOf_percolates_eq_zero_of_lt`: no percolation below the critical
   intensity.
 * `TauCeti.mem_annulusSubcriticalSet_of_le`, `TauCeti.ordConnected_annulusSubcriticalSet`:
-  `Λ̂(ν)` is an interval with left end `0`.
+  `Λ̂(ν)` is an interval, which has left end `0` unless it is empty.
 
 ## References
 
@@ -117,14 +118,12 @@ theorem map_booleanLaw_of_measurePreserving
     {g : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)}
     (hg : MeasurePreserving g volume volume) :
     (booleanLaw d γ ν).map (fun μ ↦ μ.map (Prod.map g id)) = booleanLaw d γ ν := by
-  have hmap : (γ • (volume : Measure (EuclideanSpace ℝ (Fin d))).prod ν).map (Prod.map g id) =
-      γ • (volume : Measure (EuclideanSpace ℝ (Fin d))).prod ν := by
-    rw [Measure.map_smul _ (hg.measurable.prodMap measurable_id).aemeasurable,
-      ← map_prod_map _ _ hg.measurable measurable_id, hg.map_eq, Measure.map_id]
+  have hT := (hg.prod (.id ν)).smul_measure γ
   have : SigmaFinite ((γ • (volume : Measure (EuclideanSpace ℝ (Fin d))).prod ν).map
-      (Prod.map g id)) := by rw [hmap]; infer_instance
-  rw [booleanLaw_def, map_poissonLaw _ (hg.measurable.prodMap measurable_id)]
+      (Prod.map g id)) := by rw [hT.map_eq]; infer_instance
+  rw [booleanLaw_def, map_poissonLaw _ hT.measurable]
   congr 1
+  exact hT.map_eq
 
 /-- **Translation invariance**: the Boolean model is invariant under translating every centre by
 `x`. -/
@@ -132,22 +131,23 @@ theorem map_booleanLaw_translate (x : EuclideanSpace ℝ (Fin d)) :
     (booleanLaw d γ ν).map (fun μ ↦ μ.map (fun p ↦ (p.1 + x, p.2))) = booleanLaw d γ ν :=
   map_booleanLaw_of_measurePreserving d γ ν (measurePreserving_add_right volume x)
 
-/-- **Monotone coupling**: the probability of a measurable upper set of configurations, an event
-that persists when balls are added, is monotone in the intensity. -/
-theorem monotone_booleanLaw_apply {A : Set (Measure (EuclideanSpace ℝ (Fin d) × ℝ))}
-    (hA : MeasurableSet A) (hup : IsUpperSet A) :
-    Monotone fun γ : ℝ≥0 ↦ booleanLaw d γ ν A :=
-  monotone_poissonLaw_smul_apply _ hA hup
+/-- **Monotone coupling**: the law of the Boolean model increases stochastically with the
+intensity. So an event that persists when balls are added has a probability that is monotone in the
+intensity. -/
+theorem stochasticLE_booleanLaw_of_le {γ γ' : ℝ≥0} (h : γ ≤ γ') :
+    StochasticLE (booleanLaw d γ ν) (booleanLaw d γ' ν) :=
+  stochasticLE_poissonLaw_smul_of_le _ h
 
 /-- The probability of percolation is monotone in the intensity. -/
 theorem monotone_booleanLaw_setOf_percolates :
-    Monotone fun γ : ℝ≥0 ↦ booleanLaw d γ ν {μ | μ.Percolates} :=
-  monotone_booleanLaw_apply d ν measurableSet_setOf_percolates isUpperSet_setOf_percolates
+    Monotone fun γ : ℝ≥0 ↦ booleanLaw d γ ν {μ | μ.Percolates} := fun _ _ h ↦
+  (stochasticLE_booleanLaw_of_le d ν h).measure_le measurableSet_setOf_percolates
+    isUpperSet_setOf_percolates
 
 /-- The probability of an annulus crossing at a fixed scale is monotone in the intensity. -/
 theorem monotone_booleanLaw_setOf_crossesAnnulus (r : ℝ) :
-    Monotone fun γ : ℝ≥0 ↦ booleanLaw d γ ν {μ | μ.CrossesAnnulus r} :=
-  monotone_booleanLaw_apply d ν (measurableSet_setOf_crossesAnnulus r)
+    Monotone fun γ : ℝ≥0 ↦ booleanLaw d γ ν {μ | μ.CrossesAnnulus r} := fun _ _ h ↦
+  (stochasticLE_booleanLaw_of_le d ν h).measure_le (measurableSet_setOf_crossesAnnulus r)
     (isUpperSet_setOf_crossesAnnulus r)
 
 /-- At intensity `0` there is no ball, and percolation has probability `0`. -/
@@ -172,6 +172,13 @@ variable {d γ ν}
 theorem le_booleanCriticalIntensity (h : booleanLaw d γ ν {μ | μ.Percolates} = 0) :
     (γ : ℝ≥0∞) ≤ booleanCriticalIntensity d ν :=
   le_iSup₂ (f := fun (γ : ℝ≥0) (_ : booleanLaw d γ ν {μ | μ.Percolates} = 0) ↦ (γ : ℝ≥0∞)) γ h
+
+/-- A bound on all intensities at which percolation has probability `0` bounds the critical
+intensity. -/
+theorem booleanCriticalIntensity_le {a : ℝ≥0∞}
+    (h : ∀ γ : ℝ≥0, booleanLaw d γ ν {μ | μ.Percolates} = 0 → (γ : ℝ≥0∞) ≤ a) :
+    booleanCriticalIntensity d ν ≤ a :=
+  iSup₂_le h
 
 /-- **No percolation below the critical intensity.** -/
 theorem booleanLaw_setOf_percolates_eq_zero_of_lt (h : (γ : ℝ≥0∞) < booleanCriticalIntensity d ν) :
@@ -206,8 +213,8 @@ theorem mem_annulusSubcriticalSet_of_le {γ' : ℝ≥0} (hγ : γ ∈ annulusSub
     fun r ↦ monotone_booleanLaw_setOf_crossesAnnulus d ν r hle⟩
 
 variable (d ν) in
-/-- The annulus-subcritical intensities form an interval, with left end `0` by
-`TauCeti.mem_annulusSubcriticalSet_of_le`. -/
+/-- The annulus-subcritical intensities form an interval, possibly empty. When it is nonempty its
+left end is `0`, by `TauCeti.mem_annulusSubcriticalSet_of_le`. -/
 theorem ordConnected_annulusSubcriticalSet : (annulusSubcriticalSet d ν).OrdConnected :=
   ⟨fun _ hx _ hy _ hz ↦ mem_annulusSubcriticalSet_of_le hy (hx.1.trans_le hz.1) hz.2⟩
 
