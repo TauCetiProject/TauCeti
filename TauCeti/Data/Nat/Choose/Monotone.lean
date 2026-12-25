@@ -17,6 +17,7 @@ Mathlib's `Nat.choose_le_choose` says that `C(n, k)` grows with `n`. This file r
 ## Main results
 
 * `Nat.choose_add_le_choose_add`: `C(a + b, a) ≤ C(c + d, c)` for `a ≤ c` and `b ≤ d`.
+* `Nat.multichoose_le_multichoose`: multichoose grows with both arguments for positive sizes.
 * `Nat.multichoose_lt_multichoose_succ`: `n.multichoose k < n.multichoose (k + 1)` for `2 ≤ n`.
 -/
 
@@ -31,6 +32,21 @@ theorem choose_add_le_choose_add {a b c d : ℕ} (hac : a ≤ c) (hbd : b ≤ d)
     _ = (a + d).choose d := choose_symm_add
     _ ≤ (c + d).choose d := choose_le_choose d (Nat.add_le_add_right hac d)
     _ = (c + d).choose c := choose_symm_add.symm
+
+/-- The multiset count is monotone in the number of available elements and in the
+positive size of the multiset. With no available elements, the count drops from one
+to zero as the size increases from zero to one. -/
+theorem multichoose_le_multichoose {m n k l : ℕ} (hmn : m ≤ n) (hk : 0 < k) (hkl : k ≤ l) :
+    m.multichoose k ≤ n.multichoose l := by
+  cases m with
+  | zero =>
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+    rw [multichoose_zero_succ]
+    exact Nat.zero_le _
+  | succ m =>
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.lt_of_lt_of_le (Nat.succ_pos m) hmn).ne'
+    simpa only [multichoose_eq, succ_add_sub_one, Nat.add_comm m k, Nat.add_comm n l] using
+      choose_add_le_choose_add hkl (Nat.le_of_succ_le_succ hmn)
 
 /-- With at least two available elements, the number of multisets strictly increases with size. -/
 theorem multichoose_lt_multichoose_succ {n : ℕ} (hn : 2 ≤ n) (k : ℕ) :
