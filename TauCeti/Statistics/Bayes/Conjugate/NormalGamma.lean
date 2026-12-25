@@ -16,11 +16,11 @@ import TauCeti.Probability.Kernel.Posterior
 /-!
 # The normal–gamma conjugate update
 
-Let a precision `τ` and a mean `μ` have the normal–gamma prior with parameters `m`, `κ₀`, `α`, `β`,
-and given `(τ, μ)` let the finitely many observations `x i`, `i ∈ ι`, be independent Gaussian
-variables of mean `μ` and variance `τ⁻¹`. With `n` the number of observations, the posterior law of
-`(τ, μ)` is, for almost every `x` under the marginal law of the observations, normal–gamma with
-parameters `(κ₀ m + ∑ xᵢ) / (κ₀ + n)`, `κ₀ + n`, `α + n / 2` and
+Let a precision `τ` and a mean `μ` have the normal–gamma prior with parameters `m`, `κ₀ > 0`,
+`α > 0`, `β > 0`, and given `(τ, μ)` let the finitely many observations `x i`, `i ∈ ι`, be
+independent Gaussian variables of mean `μ` and variance `τ⁻¹`. With `n` the number of observations,
+the posterior law of `(τ, μ)` is, for almost every `x` under the marginal law of the observations,
+normal–gamma with parameters `(κ₀ m + ∑ xᵢ) / (κ₀ + n)`, `κ₀ + n`, `α + n / 2` and
 `βₙ = β + (∑ xᵢ² + κ₀ m² - (κ₀ m + ∑ xᵢ)² / (κ₀ + n)) / 2`.
 
 For `τ > 0`, completing the square in `μ` shows that the prior density times the likelihood is a
@@ -30,7 +30,7 @@ and has no density, the prior has no mass.
 ## Main results
 
 * `TauCeti.posterior_normalGammaMeasure`: the posterior of the Gaussian likelihood with unknown
-  mean and precision under a normal–gamma prior is normal–gamma.
+  mean and precision under a normal–gamma prior is normal–gamma, for `0 < κ₀`, `0 < α`, `0 < β`.
 
 ## References
 
