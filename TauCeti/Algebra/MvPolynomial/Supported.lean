@@ -22,7 +22,8 @@ variables of `s`, so two linear maps agree on it once they agree on these monomi
 
 The partial derivatives of such a polynomial are again polynomials in the variables of `s`
 (`MvPolynomial.pderiv_mem_supported`), and those along the variables outside `s` vanish
-(`MvPolynomial.pderiv_eq_zero_of_mem_supported`).
+(`MvPolynomial.pderiv_eq_zero_of_mem_supported`), as do the second derivatives along a pair of
+variables not both in `s` (`MvPolynomial.pderiv_pderiv_eq_zero_of_mem_supported`).
 
 The products of a polynomial in the variables of `s` and one in the variables of `t` span the
 polynomials in the variables of `s ∪ t` (`MvPolynomial.toSubmodule_supported_mul_supported`). For
@@ -52,6 +53,9 @@ facet ring to the vertices of a polytope.
 in `src/Lib/General/Algebra/MultivariatePolynomials.lean` of the community Riemann Hypothesis
 repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache
 2.0), which descends from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0).
+`MvPolynomial.pderiv_pderiv_eq_zero_of_mem_supported` is adapted from a step of
+`New.Rows.polyMatrixCoeff_eq_of_linSubst_eq_smul` in `src/Lib/SiegelWeil/Reproduction.lean` of the
+same repository at the same commit (Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -83,6 +87,14 @@ variables of `s`. -/
 theorem pderiv_mem_supported {s : Set σ} {p : MvPolynomial σ R} (hp : p ∈ supported R s) (i : σ) :
     pderiv i p ∈ supported R s :=
   mem_supported.2 ((Finset.coe_subset.2 (vars_pderiv_subset i p)).trans (mem_supported.1 hp))
+
+/-- The second partial derivatives of a polynomial in the variables of `s` along two variables
+that are not both in `s` vanish. -/
+theorem pderiv_pderiv_eq_zero_of_mem_supported {s : Set σ} {p : MvPolynomial σ R}
+    (hp : p ∈ supported R s) {i j : σ} (h : ¬(i ∈ s ∧ j ∈ s)) : pderiv i (pderiv j p) = 0 := by
+  by_cases hj : j ∈ s
+  · exact pderiv_eq_zero_of_mem_supported (pderiv_mem_supported hp j) fun hi ↦ h ⟨hi, hj⟩
+  · rw [pderiv_eq_zero_of_mem_supported hp hj, map_zero]
 
 /-! ### Products of polynomials in two sets of variables -/
 

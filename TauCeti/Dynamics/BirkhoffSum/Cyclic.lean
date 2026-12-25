@@ -40,6 +40,12 @@ theorem Function.IsPeriodicPt.birkhoffSum_apply_eq {X E : Type*} [AddCommMonoid 
     rw [birkhoffSum_succ_apply, ← iterate_succ_apply, hx.eq,
       birkhoffSum_succ_apply', add_comm]
 
+/-- A difference `g - g ∘ r` sums to zero over a period: the orbit sum telescopes. -/
+theorem Function.IsPeriodicPt.birkhoffSum_sub_comp_eq_zero {X E : Type*} [AddCommGroup E]
+    {r : X → X} {m : ℕ} {x : X} (hx : IsPeriodicPt r m x) (g : X → E) :
+    birkhoffSum r (g - g ∘ r) m x = 0 := by
+  rw [birkhoffSum_sub_apply, birkhoffSum_comp_apply, hx.birkhoffSum_apply_eq, sub_self]
+
 /-- The difference of weighted orbit sums telescopes at a periodic point. -/
 theorem Function.IsPeriodicPt.sum_range_nsmul_iterate_apply_sub {X E : Type*}
     [AddCommGroup E] {r : X → X} {m : ℕ} {x : X} (hx : IsPeriodicPt r m x) (b : X → E) :

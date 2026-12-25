@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.CycleSum
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 import TauCeti.Probability.MarkovChain.Returns
 
 /-!
@@ -25,7 +26,10 @@ random walk on `ℤ` with counting measure. The numerator `f` may also take valu
 in the form `(∑_{k < n} g (X_k))⁻¹ • ∑_{k < n} f (X_k) → (∫ g ∂μ)⁻¹ • ∫ f ∂μ`. For an invariant
 probability `π` and `g = 1` it is the **strong law of large numbers**
 `n⁻¹ • ∑_{k < n} f (X_k) → ∫ f ∂π` for every `π`-integrable `f`, from every initial law and without
-aperiodicity.
+aperiodicity. For observables with values in `[0, ∞]` no integrability is needed:
+`n⁻¹ * ∑_{k < n} f (X_k) → ∫⁻ f ∂π` in `ℝ≥0∞`, the averages tending to `∞` when `f` has infinite
+mean. This follows from the integrable case applied to the truncations `min f M`, whose means
+increase to `∫⁻ f ∂π` by monotone convergence.
 
 The proof is regenerative. Cut the path at its visits to `x`. The sum of `h (X_k)` over `k < n` is
 the sum before the first visit, plus the sums over the completed return cycles
@@ -55,6 +59,8 @@ law by restarting the chain at its first entrance to `x`
 * `ProbabilityTheory.Kernel.Invariant.ae_tendsto_inv_smul_sum_range_markovChainLaw`: the **strong
   law of large numbers** for an irreducible chain with an invariant probability, for observables
   with values in a Banach space.
+* `ProbabilityTheory.Kernel.Invariant.ae_tendsto_inv_mul_sum_range_markovChainLaw`: the strong
+  law for observables with values in `[0, ∞]`, including those of infinite mean.
 
 ## References
 
@@ -67,7 +73,7 @@ public section
 
 open MeasureTheory ProbabilityTheory Filter Finset TauCeti TauCeti.Probability
 
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -257,5 +263,55 @@ theorem Invariant.ae_tendsto_inv_smul_sum_range_markovChainLaw {π : Measure α}
   obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
   simpa using hπ.ae_tendsto_inv_sum_smul_sum (hπ.isPositiveRecurrent x).isRecurrent hf
     (g := fun _ => 1) (by simp) ν
+
+/-- The strong law for a `[0, ∞]`-valued observable of finite mean: such an observable is finite
+at every state, and the real strong law applies to its real part. -/
+private theorem Invariant.ae_tendsto_inv_mul_sum_range_of_lintegral_ne_top {π : Measure α}
+    [IsProbabilityMeasure π] (hπ : κ.Invariant π) {f : α → ℝ≥0∞} (hf : ∫⁻ y, f y ∂π ≠ ∞)
+    (ν : Measure α) :
+    ∀ᵐ w ∂markovChainLaw ν κ,
+      Tendsto (fun n : ℕ => (n : ℝ≥0∞)⁻¹ * ∑ k ∈ range n, f (w k)) atTop
+        (𝓝 (∫⁻ y, f y ∂π)) := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  have hfm : Measurable f := measurable_of_countable f
+  -- Every state has positive mass, so `f` is finite everywhere.
+  have hfin (y : α) : f y ≠ ∞ :=
+    (ae_iff_of_countable.1 (ae_lt_top hfm hf) y (hπ.apply_singleton_pos y).ne').ne
+  filter_upwards [hπ.ae_tendsto_inv_smul_sum_range_markovChainLaw
+    (integrable_toReal_of_lintegral_ne_top hfm.aemeasurable hf) ν] with w hw
+  have hlim := ENNReal.tendsto_ofReal hw
+  rw [integral_toReal hfm.aemeasurable (ae_lt_top hfm hf), ENNReal.ofReal_toReal hf] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  rw [smul_eq_mul, ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_inv_of_pos (by exact_mod_cast hn), ENNReal.ofReal_natCast,
+    ENNReal.ofReal_sum_of_nonneg fun _ _ => ENNReal.toReal_nonneg]
+  simp only [ENNReal.ofReal_toReal (hfin _)]
+
+/-- **The strong law of large numbers for `[0, ∞]`-valued observables.** If `π` is an invariant
+probability of an irreducible chain, then for every `f : α → ℝ≥0∞` and every initial measure,
+almost surely `n⁻¹ * ∑_{k < n} f (X_k) → ∫⁻ f ∂π` in `ℝ≥0∞`. No integrability is assumed: when
+`∫⁻ f ∂π = ∞` the averages tend to `∞`. -/
+theorem Invariant.ae_tendsto_inv_mul_sum_range_markovChainLaw {π : Measure α}
+    [IsProbabilityMeasure π] (hπ : κ.Invariant π) (f : α → ℝ≥0∞) (ν : Measure α) :
+    ∀ᵐ w ∂markovChainLaw ν κ,
+      Tendsto (fun n : ℕ => (n : ℝ≥0∞)⁻¹ * ∑ k ∈ range n, f (w k)) atTop
+        (𝓝 (∫⁻ y, f y ∂π)) := by
+  by_cases hf : ∫⁻ y, f y ∂π = ∞
+  swap
+  · exact hπ.ae_tendsto_inv_mul_sum_range_of_lintegral_ne_top hf ν
+  -- Infinite mean: the truncations `min f M` have finite means increasing to `∞`.
+  have htrunc (M : ℕ) : ∫⁻ y, min (f y) M ∂π ≠ ∞ :=
+    ((lintegral_mono fun y => min_le_right (f y) M).trans_lt (by simp)).ne
+  have hT := (tendsto_lintegral_min_atTop (f := f) (μ := π)).comp tendsto_natCast_atTop_atTop
+  rw [hf] at hT ⊢
+  filter_upwards [ae_all_iff.2 fun M : ℕ =>
+    hπ.ae_tendsto_inv_mul_sum_range_of_lintegral_ne_top (htrunc M) ν] with w hw
+  refine ENNReal.tendsto_nhds_top fun b => ?_
+  obtain ⟨M, hM⟩ := (hT.eventually (lt_mem_nhds (ENNReal.natCast_lt_top b))).exists
+  filter_upwards [(hw M).eventually (lt_mem_nhds hM)] with n hn
+  refine hn.trans_le ?_
+  gcongr with k
+  exact min_le_left _ _
 
 end ProbabilityTheory.Kernel

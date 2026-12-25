@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Topology.Homotopy.Path
 
 /-!
@@ -41,6 +42,10 @@ nullhomotopies of a map, once one of them is chosen, with the homotopy classes o
   `symm_trans`: the groupoid laws.
 * `ContinuousMap.Homotopy.Homotopic.trans_symm_trans`, `symm_trans_trans`: appending and taking
   differences are inverse up to homotopy.
+* `ContinuousMap.Homotopy.Homotopic.comp_trans_compContinuousMap`: the interchange law for the
+  horizontal composition of two homotopies.
+* `ContinuousMap.Homotopy.homotopic_of_contractibleSpace`: homotopies between maps into a
+  contractible space are unique up to homotopy.
 * `ContinuousMap.Homotopy.homotopic_iff_evalAtEquiv`: for homotopies between constant maps, the
   relation is homotopy of the corresponding families of paths.
 
@@ -208,7 +213,50 @@ theorem symm_trans_trans_symm_trans (F : Homotopy f₀ f₁) (G : Homotopy f₀ 
     ((F.symm.trans G).trans (G.symm.trans H)).Homotopic (F.symm.trans H) :=
   (trans_assoc _ _ _).trans <| hcomp (refl _) (trans_symm_trans G H)
 
+/-- **Interchange.** For a homotopy `K` from `g₀` to `g₁` and a homotopy `F` from `f₀` to `f₁`,
+the two ways round the square of homotopies from `g₀ ∘ f₀` to `g₁ ∘ f₁` are homotopic relative to
+the ends: `F` followed by `K`, and `K` followed by `F`. -/
+theorem comp_trans_compContinuousMap {Z : Type*} [TopologicalSpace Z] {g₀ g₁ : C(Y, Z)}
+    (K : Homotopy g₀ g₁) (F : Homotopy f₀ f₁) :
+    (((Homotopy.refl g₀).comp F).trans (K.compContinuousMap f₁)).Homotopic
+      ((K.compContinuousMap f₀).trans ((Homotopy.refl g₁).comp F)) := by
+  -- Interpolate linearly between the two boundary paths of the square with coordinates the
+  -- parameters of `K` and `F`.
+  refine .of_continuous (fun p ↦
+    K (Icc.convexComb ((Path.refl 0).trans .id p.1) (Path.id.trans (Path.refl 1) p.1) p.2.1,
+      F (Icc.convexComb (Path.id.trans (Path.refl 1) p.1) ((Path.refl 0).trans .id p.1) p.2.1,
+        p.2.2)))
+    (by fun_prop) (fun s x ↦ by simp) (fun s x ↦ by simp) (fun t x ↦ ?_) (fun t x ↦ ?_) <;>
+  · simp only [Icc.convexComb_zero, Icc.convexComb_one, Path.trans_apply, trans_apply]
+    split_ifs <;> simp
+
+/-- Equalities of the ends do not affect whether two homotopies are homotopic. -/
+theorem cast {F G : Homotopy f₀ f₁} (h : F.Homotopic G) {g₀ g₁ : C(X, Y)} (h₀ : f₀ = g₀)
+    (h₁ : f₁ = g₁) : (F.cast h₀ h₁).Homotopic (G.cast h₀ h₁) := by
+  subst h₀ h₁
+  exact h
+
 end Homotopic
+
+/-- **Uniqueness of homotopies into a contractible space.** Any two homotopies between the same
+maps into a contractible space are homotopic relative to their ends. -/
+theorem homotopic_of_contractibleSpace [ContractibleSpace Y] (F G : Homotopy f₀ f₁) :
+    F.Homotopic G := by
+  obtain ⟨y, ⟨K⟩⟩ := id_nullhomotopic Y
+  let c (f : C(X, Y)) : f.Homotopy (const X y) := K.compContinuousMap f
+  -- Every homotopy from `f₀` to `f₁` is homotopic to the one contracting `f₀` to `y` and then
+  -- expanding `y` to `f₁`.
+  have h (F : Homotopy f₀ f₁) :
+      F.Homotopic (((c f₀).trans (.refl (const X y))).trans (c f₁).symm) := by
+    -- By definition, composing `F` with the identity of `Y` gives `F`, and composing it with a
+    -- constant map gives a constant homotopy.
+    have h₁ : (F.trans (c f₁)).Homotopic ((c f₀).trans (.refl (const X y))) :=
+      Homotopic.comp_trans_compContinuousMap K F
+    have h₂ : ((F.trans (c f₁)).trans (c f₁).symm).Homotopic F :=
+      (Homotopic.trans_assoc _ _ _).trans <|
+        (Homotopic.hcomp (.refl F) (Homotopic.trans_symm _)).trans (Homotopic.trans_refl F)
+    exact h₂.symm.trans (Homotopic.hcomp h₁ (.refl _))
+  exact (h F).trans (h G).symm
 
 /-- Homotopies between constant maps are homotopic relative to their ends exactly when their
 families of paths are homotopic as maps into the space of paths. -/

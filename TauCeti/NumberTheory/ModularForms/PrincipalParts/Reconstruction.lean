@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.PrincipalParts.Basic
-import TauCeti.LinearAlgebra.Finsupp.Supported
+import TauCeti.LinearAlgebra.Basis.OfTriangular
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 import TauCeti.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
-public import Mathlib.Algebra.Polynomial.Module.AEval
 
 /-!
 # Coordinates for a chosen bijective principal map
@@ -30,7 +29,7 @@ For a subspace `W` closed under multiplication by `j`, the normalized sections t
 (`TauCeti.VectorValuedModularForm.PrincipalCoordinates.polynomialReconstructionEquiv`), and the
 inverse is the leading-cancellation algorithm `reconstructionData`. On polynomial modules this is
 an isomorphism of `ℂ[X]`-modules with `X` acting on `W` by multiplication by `j`
-(`TauCeti.VectorValuedModularForm.PrincipalCoordinates.polynomialModuleReconstruction`).
+(`TauCeti.VectorValuedModularForm.PrincipalCoordinates.polynomialModuleReconstructionEquiv`).
 The complex basis `TauCeti.VectorValuedModularForm.PrincipalCoordinates.reconstructionBasis`
 consists of the sections `jⁿ · basisSection i`; its coordinates are the coefficients of the
 inverse reconstruction, and its degree-zero vectors are the normalized sections `basisSection`.
@@ -104,6 +103,12 @@ theorem constantSection_coeff (P : PrincipalCoordinates W B exponents) (v : Fin 
 def basisSection (P : PrincipalCoordinates W B exponents) (i : Fin d) : W :=
   P.constantSection (Pi.single i 1)
 
+/-- A normalized basis section is the constant-section construction on the indicated
+standard coordinate vector. -/
+theorem basisSection_def (P : PrincipalCoordinates W B exponents) (i : Fin d) :
+    P.basisSection i = P.constantSection (Pi.single i 1) := by
+  simp only [basisSection]
+
 /-- The complete nonpositive principal coefficients of a normalized basis section. -/
 theorem basisSection_coeff (P : PrincipalCoordinates W B exponents) (i j : Fin d) (n : ℕ) :
     (UpperHalfPlane.laurentQExpansion 1
@@ -154,97 +159,20 @@ theorem constantSection_tendsto (P : PrincipalCoordinates W B exponents)
   rw [hc] at ht
   exact ht
 
-/-- Native Laurent expansion commutes with multiplication by the actual modular
-invariant, after applying the fixed cusp basis and exponent gauge. -/
-theorem laurentQExpansion_j_mul (F : ℍ → Fin d → ℂ) (i : Fin d)
-    (hf : MeromorphicAt (_root_.UpperHalfPlane.cuspFunction 1
-      (gaugedComponent B exponents F i)) 0) :
-    UpperHalfPlane.laurentQExpansion 1
-      (gaugedComponent B exponents (fun τ ↦ TauCeti.ModularForm.j τ • F τ) i) =
-        UpperHalfPlane.laurentQExpansion 1 TauCeti.ModularForm.j *
-          UpperHalfPlane.laurentQExpansion 1 (gaugedComponent B exponents F i) := by
-  rw [gaugedComponent_mul, UpperHalfPlane.laurentQExpansion_mul
-    TauCeti.ModularForm.meromorphicAt_cuspFunction_j hf]
-
-/-- The Laurent series of a normalized gauge multiplied by `jᴺ` is the power series product
-of the expansion of `q·j` to power `N` and the gauge expansion, shifted by `-N`. -/
-theorem constantSection_j_pow_laurent (P : PrincipalCoordinates W B exponents)
-    (v : Fin d → ℂ) (i : Fin d) (N : ℕ) :
-    UpperHalfPlane.laurentQExpansion 1
-      (gaugedComponent B exponents
-        (fun τ ↦ TauCeti.ModularForm.j τ ^ N • (P.constantSection v : ℍ → Fin d → ℂ) τ) i) =
-      HahnSeries.single (-(N : ℤ)) 1 *
-        (((_root_.UpperHalfPlane.qExpansion 1
-          (fun τ ↦ Function.Periodic.qParam 1 τ * TauCeti.ModularForm.j τ) :
-            LaurentSeries ℂ) ^ N) *
-          (_root_.UpperHalfPlane.qExpansion 1
-            (gaugedComponent B exponents (P.constantSection v) i) : LaurentSeries ℂ)) := by
-  rw [gaugedComponent_mul]
-  -- Display the product Laurent expansion before using its coefficient formula.
-  change UpperHalfPlane.laurentQExpansion 1
-      (TauCeti.ModularForm.j ^ N *
-        gaugedComponent B exponents (P.constantSection v) i) = _
-  rw [UpperHalfPlane.laurentQExpansion_mul
-    (UpperHalfPlane.meromorphicAt_cuspFunction_pow
-      TauCeti.ModularForm.meromorphicAt_cuspFunction_j N)
-      (P.meromorphic (P.constantSection v) i),
-    UpperHalfPlane.laurentQExpansion_pow
-      TauCeti.ModularForm.meromorphicAt_cuspFunction_j,
-    UpperHalfPlane.laurentQExpansion_of_analyticAt (P.constantSection_analyticAt v i),
-    TauCeti.ModularForm.laurentQExpansion_j]
-  simp [mul_pow, HahnSeries.single_pow, mul_assoc]
-
-/-- Every coefficient of the actual gauged `jᴺ` section is a finite power-series
-convolution after the explicit pole shift. -/
-theorem constantSection_j_pow_coeff (P : PrincipalCoordinates W B exponents)
-    (v : Fin d → ℂ) (i : Fin d) (N : ℕ) (m : ℤ) :
-    (UpperHalfPlane.laurentQExpansion 1
-      (gaugedComponent B exponents
-        (fun τ ↦ TauCeti.ModularForm.j τ ^ N •
-          (P.constantSection v : ℍ → Fin d → ℂ) τ) i)).coeff m =
-      if m + N < 0 then 0 else
-        ((_root_.UpperHalfPlane.qExpansion 1
-          (fun τ ↦ Function.Periodic.qParam 1 τ * TauCeti.ModularForm.j τ) ^ N) *
-            _root_.UpperHalfPlane.qExpansion 1
-              (gaugedComponent B exponents (P.constantSection v) i)).coeff (m + N).natAbs := by
-  rw [P.constantSection_j_pow_laurent v i N]
-  simp [HahnSeries.coeff_single_mul, ← map_pow, ← map_mul,
-    PowerSeries.coeff_coe, sub_eq_add_neg]
-
-/-- The shifted section has no coefficient below its explicit pole bound. -/
-theorem constantSection_j_pow_coeff_of_lt (P : PrincipalCoordinates W B exponents)
-    (v : Fin d → ℂ) (i : Fin d) (N : ℕ) (m : ℤ) (hm : m < -(N : ℤ)) :
-    (UpperHalfPlane.laurentQExpansion 1
-      (gaugedComponent B exponents
-        (fun τ ↦ TauCeti.ModularForm.j τ ^ N •
-          (P.constantSection v : ℍ → Fin d → ℂ) τ) i)).coeff m = 0 := by
-  rw [P.constantSection_j_pow_coeff v i N m]
-  simp [show m + N < 0 by omega]
-
-/-- The leading Laurent coefficient of `jᴺ` times a normalized section is the
-original coordinate vector, because `qj` has constant coefficient one. -/
+/-- The leading coefficient of a normalized section multiplied by `jᴺ` is its prescribed
+coordinate vector. This specializes the analytic-gauge formula to the chosen principal map. -/
 theorem constantSection_j_pow_leading (P : PrincipalCoordinates W B exponents)
     (v : Fin d → ℂ) (i : Fin d) (N : ℕ) :
     (UpperHalfPlane.laurentQExpansion 1
       (gaugedComponent B exponents
         (fun τ ↦ TauCeti.ModularForm.j τ ^ N • (P.constantSection v : ℍ → Fin d → ℂ) τ) i)).coeff
         (-(N : ℤ)) = v i := by
-  rw [P.constantSection_j_pow_coeff]
-  have h0 : (_root_.UpperHalfPlane.qExpansion 1
-      (gaugedComponent B exponents (P.constantSection v) i)).coeff 0 = v i := by
-    have hc := P.constantSection_coeff v 0 i
-    rw [UpperHalfPlane.laurentQExpansion_of_analyticAt (P.constantSection_analyticAt v i)] at hc
-    simpa only [PowerSeries.coeff_coe, Nat.cast_zero, neg_zero, Int.natAbs_zero,
-      lt_self_iff_false, ↓reduceIte] using hc
-  simp only [neg_add_cancel, lt_self_iff_false, ↓reduceIte, Int.natAbs_zero]
-  rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, map_mul, map_pow]
-  have hj : PowerSeries.constantCoeff (_root_.UpperHalfPlane.qExpansion 1
-      (fun τ ↦ Function.Periodic.qParam 1 τ * TauCeti.ModularForm.j τ)) = 1 :=
-    by
-      rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-      exact TauCeti.ModularForm.qExpansion_qParam_mul_j_coeff_zero
-  rw [hj, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, h0]
-  simp
+  rw [laurentQExpansion_gaugedComponent_j_pow_leading B exponents _ i
+    (P.constantSection_analyticAt v i)]
+  have hc := P.constantSection_coeff v 0 i
+  rw [UpperHalfPlane.laurentQExpansion_of_analyticAt (P.constantSection_analyticAt v i)] at hc
+  simpa only [PowerSeries.coeff_coe, Nat.cast_zero, neg_zero, Int.natAbs_zero,
+    lt_self_iff_false, ↓reduceIte] using hc
 
 /-- The actual `jᴺ` section as a linear construction inside the original space. -/
 def jPowSection (P : PrincipalCoordinates W B exponents)
@@ -273,13 +201,9 @@ theorem jPowSection_apply (P : PrincipalCoordinates W B exponents)
     (N : ℕ) (v : Fin d → ℂ) :
     (P.jPowSection hJ N v : ℍ → Fin d → ℂ) =
       fun τ ↦ TauCeti.ModularForm.j τ ^ N • (P.constantSection v : ℍ → Fin d → ℂ) τ := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    ext τ i
-    rw [P.jPowSection_succ, jLinearMap_apply, ih]
-    simp only [pow_succ, Pi.smul_apply, smul_eq_mul]
-    ring
+  funext τ
+  simpa only [jPowSection, LinearMap.comp_apply, constantSectionLinearMap_apply] using
+    jLinearMap_pow_apply W hJ N (P.constantSection v) τ
 
 /-- Every power section has exactly its chosen leading principal vector. -/
 theorem equiv_jPowSection_self (P : PrincipalCoordinates W B exponents)
@@ -296,7 +220,9 @@ theorem equiv_jPowSection_of_lt (P : PrincipalCoordinates W B exponents)
     P.equiv (P.jPowSection hJ N v) n = 0 := by
   ext i
   rw [P.coeff_eq, P.jPowSection_apply]
-  exact P.constantSection_j_pow_coeff_of_lt v i N (-(n : ℤ)) (by omega)
+  exact laurentQExpansion_gaugedComponent_j_pow_coeff_of_lt B exponents _ i
+    (P.constantSection_analyticAt v i)
+    N (-(n : ℤ)) (by omega)
 
 /-- Evaluation of finitely supported vector polynomial coefficients in the
 normalized actual sections. No bound on the polynomial is assumed here. -/
@@ -344,7 +270,7 @@ theorem equiv_polynomialReconstruction_top (P : PrincipalCoordinates W B exponen
     simp [Finsupp.notMem_support_iff.mp hn]
 
 /-- A bounded vector polynomial evaluates to a function with the same pole bound. -/
-theorem polynomialReconstruction_bounded (P : PrincipalCoordinates W B exponents)
+theorem equiv_polynomialReconstruction_eq_zero_of_lt (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
     (p : ℕ →₀ (Fin d → ℂ)) (N : ℕ) (hp : ∀ n, N < n → p n = 0)
     (n : ℕ) (hn : N < n) : P.equiv (P.polynomialReconstruction hJ p) n = 0 := by
@@ -365,6 +291,23 @@ def reconstructionData (P : PrincipalCoordinates W B exponents)
       P.reconstructionData hJ N (F - P.jPowSection hJ (N + 1) (P.equiv F (N + 1))) +
         Finsupp.single (N + 1) (P.equiv F (N + 1))
 
+/-- At cutoff zero, the cancellation algorithm retains the constant principal vector. -/
+@[simp]
+theorem reconstructionData_zero (P : PrincipalCoordinates W B exponents)
+    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
+    (F : W) : P.reconstructionData hJ 0 F = Finsupp.single 0 (P.equiv F 0) := by
+  simp only [reconstructionData]
+
+/-- At a successor cutoff, the algorithm subtracts its leading section and continues one
+stage lower, recording the removed principal vector. -/
+theorem reconstructionData_succ (P : PrincipalCoordinates W B exponents)
+    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
+    (N : ℕ) (F : W) :
+    P.reconstructionData hJ (N + 1) F =
+      P.reconstructionData hJ N (F - P.jPowSection hJ (N + 1) (P.equiv F (N + 1))) +
+        Finsupp.single (N + 1) (P.equiv F (N + 1)) := by
+  simp only [reconstructionData]
+
 /-- A cancellation step decreases the actual native principal bound by one. -/
 theorem equiv_sub_jPowSection_eq_zero (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
@@ -378,7 +321,7 @@ theorem equiv_sub_jPowSection_eq_zero (P : PrincipalCoordinates W B exponents)
   · rw [hF n (by omega), P.equiv_jPowSection_of_lt hJ (N + 1) n (by omega), sub_self]
 
 /-- The algorithm returns a vector polynomial with the claimed degree bound. -/
-theorem reconstructionData_bounded (P : PrincipalCoordinates W B exponents)
+theorem reconstructionData_eq_zero_of_lt (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
     (N : ℕ) (F : W) (n : ℕ) (hn : N < n) : P.reconstructionData hJ N F n = 0 := by
   induction N generalizing F with
@@ -405,35 +348,107 @@ theorem polynomialReconstruction_reconstructionData (P : PrincipalCoordinates W 
     rw [reconstructionData, map_add, P.polynomialReconstruction_single,
       ih _ (P.equiv_sub_jPowSection_eq_zero hJ N F hF), sub_add_cancel]
 
+/-- The principal-coordinate basis on the original subspace. -/
+private def principalCoordinateBasis (P : PrincipalCoordinates W B exponents) :
+    Module.Basis (Σ _ : ℕ, Fin d) ℂ W :=
+  (Finsupp.basis fun _ : ℕ ↦ Pi.basisFun ℂ (Fin d)).map P.equiv.symm
+
+/-- Principal-coordinate basis coordinates are the supplied principal coefficients. -/
+private theorem principalCoordinateBasis_repr_apply (P : PrincipalCoordinates W B exponents)
+    (F : W) (a : Σ _ : ℕ, Fin d) :
+    P.principalCoordinateBasis.repr F a = P.equiv F a.1 a.2 := by
+  simp only [principalCoordinateBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
+    LinearEquiv.symm_symm, Finsupp.basis_repr, Pi.basisFun_repr]
+
+/-- A power section differs from its principal-coordinate basis vector only at lower
+principal indices. -/
+private theorem jPowSection_sub_mem_span (P : PrincipalCoordinates W B exponents)
+    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
+    (a : Σ _ : ℕ, Fin d) :
+    P.jPowSection hJ a.1 (Pi.single a.2 1) - (1 : ℂ) • P.principalCoordinateBasis a ∈
+      Submodule.span ℂ (P.principalCoordinateBasis '' {b | b.1 < a.1}) := by
+  classical
+  apply (P.principalCoordinateBasis).mem_span_image.2
+  intro b hb
+  by_contra hn
+  -- Express set exclusion as the rank inequality in the triangular-basis hypothesis.
+  change ¬ b.1 < a.1 at hn
+  have hzero : (P.principalCoordinateBasis).repr
+      (P.jPowSection hJ a.1 (Pi.single a.2 1) - P.principalCoordinateBasis a) b = 0 := by
+    rw [map_sub, sub_apply, P.principalCoordinateBasis_repr_apply,
+      Module.Basis.repr_self]
+    rcases a with ⟨n, i⟩
+    rcases b with ⟨m, j⟩
+    -- Name the principal indices to eliminate the sigma projections in the bound.
+    change ¬ m < n at hn
+    by_cases heq : m = n
+    · subst m
+      rw [P.equiv_jPowSection_self]
+      simp [Pi.single_apply, Finsupp.single_apply, eq_comm]
+    · rw [P.equiv_jPowSection_of_lt hJ n m (by omega)]
+      simp [heq]
+  exact (Finsupp.mem_support_iff.1 hb) (by simpa only [one_smul] using hzero)
+
+/-- A complex basis whose vectors are `jⁿ · basisSection i`, obtained by the unitriangular
+change from the principal-coordinate basis, ranked by the principal index `n`. -/
+def reconstructionBasis (P : PrincipalCoordinates W B exponents)
+    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W) :
+    Module.Basis (Σ _ : ℕ, Fin d) ℂ W :=
+  (P.principalCoordinateBasis).ofTriangular Sigma.fst (fun _ ↦ isUnit_one)
+    (P.jPowSection_sub_mem_span hJ)
+
+/-- A basis vector is the indicated power of `j` times a normalized section. -/
+@[simp]
+theorem reconstructionBasis_apply (P : PrincipalCoordinates W B exponents)
+    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
+    (n : ℕ) (i : Fin d) :
+    P.reconstructionBasis hJ ⟨n, i⟩ = P.jPowSection hJ n (Pi.single i 1) := by
+  exact Module.Basis.ofTriangular_apply _ _ _ _ _
+
+/-- The degree-zero reconstruction basis vectors are the normalized basis sections. -/
+theorem reconstructionBasis_zero_apply (P : PrincipalCoordinates W B exponents)
+    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
+    (i : Fin d) : P.reconstructionBasis hJ ⟨0, i⟩ = P.basisSection i := by
+  simp [basisSection]
+
+/-- The linear equivalence taking each standard coefficient vector to its reconstruction
+basis vector. -/
+private def triangularReconstructionEquiv (P : PrincipalCoordinates W B exponents)
+    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W) :
+    (ℕ →₀ (Fin d → ℂ)) ≃ₗ[ℂ] W :=
+  (Finsupp.basis fun _ : ℕ ↦ Pi.basisFun ℂ (Fin d)).repr.trans
+    (P.reconstructionBasis hJ).repr.symm
+
+/-- The triangular basis equivalence evaluates the finite vector polynomial. -/
+private theorem triangularReconstructionEquiv_eq (P : PrincipalCoordinates W B exponents)
+    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W) :
+    (P.triangularReconstructionEquiv hJ).toLinearMap = P.polynomialReconstruction hJ := by
+  apply Finsupp.lhom_ext'
+  intro n
+  apply (Pi.basisFun ℂ (Fin d)).ext
+  intro i
+  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, Pi.basisFun_apply,
+    polynomialReconstruction_single, LinearEquiv.coe_toLinearMap]
+  have hb : (Finsupp.basis fun _ : ℕ ↦ Pi.basisFun ℂ (Fin d)) ⟨n, i⟩ =
+      Finsupp.single n (Pi.single i 1) := by
+    simp only [Finsupp.coe_basis, Pi.basisFun_apply]
+  rw [← hb]
+  simp only [triangularReconstructionEquiv, LinearEquiv.trans_apply, Module.Basis.repr_self,
+    Module.Basis.repr_symm_single_one, reconstructionBasis_apply]
+
 /-- Polynomial reconstruction is injective. -/
 theorem polynomialReconstruction_injective (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W) :
     Function.Injective (P.polynomialReconstruction hJ) := by
-  classical
-  intro p q hpq
-  suffices hzero : p - q = 0 by exact sub_eq_zero.mp hzero
-  by_contra hne
-  have hsupport := Finsupp.support_nonempty_iff.mpr hne
-  let N := (p - q).support.max' hsupport
-  have hbound (n : ℕ) (hn : N < n) : (p - q) n = 0 :=
-    Finsupp.notMem_support_iff.mp fun hmem ↦
-      (not_le_of_gt hn) (Finset.le_max' _ n hmem)
-  have htop := P.equiv_polynomialReconstruction_top hJ (p - q) N hbound
-  have hvalue : P.polynomialReconstruction hJ (p - q) = 0 := by
-    rw [map_sub, hpq, sub_self]
-  have hz : (p - q) N = 0 := by simpa [hvalue] using htop.symm
-  exact (Finsupp.mem_support_iff.mp (Finset.max'_mem _ hsupport)) hz
+  rw [← P.triangularReconstructionEquiv_eq hJ]
+  exact (P.triangularReconstructionEquiv hJ).injective
 
 /-- Every element of `W` is reconstructed by the finite cancellation algorithm. -/
 theorem polynomialReconstruction_surjective (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W) :
     Function.Surjective (P.polynomialReconstruction hJ) := by
-  intro F
-  obtain ⟨N, hN⟩ := Finsupp.exists_mem_supported_lt (R := ℂ) id (P.equiv F)
-  have hbound (n : ℕ) (hn : N < n) : P.equiv F n = 0 :=
-    Finsupp.notMem_support_iff.mp fun hmem ↦
-      (asymm hn) ((Finsupp.mem_supported ℂ _).mp hN hmem)
-  exact ⟨P.reconstructionData hJ N F, P.polynomialReconstruction_reconstructionData hJ N F hbound⟩
+  rw [← P.triangularReconstructionEquiv_eq hJ]
+  exact (P.triangularReconstructionEquiv hJ).surjective
 
 /-- The finite vector-polynomial reconstruction is a complex-linear equivalence with `W`. -/
 def polynomialReconstructionEquiv (P : PrincipalCoordinates W B exponents)
@@ -459,9 +474,28 @@ theorem polynomialReconstructionEquiv_symm_apply (P : PrincipalCoordinates W B e
   rw [LinearEquiv.symm_apply_eq, polynomialReconstructionEquiv_apply,
     P.polynomialReconstruction_reconstructionData hJ N F hF]
 
+/-- A reconstruction-basis coordinate is the corresponding inverse polynomial coefficient. -/
+@[simp]
+theorem reconstructionBasis_repr_apply (P : PrincipalCoordinates W B exponents)
+    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
+    (F : W) (n : ℕ) (i : Fin d) :
+    (P.reconstructionBasis hJ).repr F ⟨n, i⟩ =
+      (P.polynomialReconstructionEquiv hJ).symm F n i := by
+  have heq : P.polynomialReconstructionEquiv hJ = P.triangularReconstructionEquiv hJ := by
+    ext p
+    rw [P.polynomialReconstructionEquiv_apply, ← P.triangularReconstructionEquiv_eq hJ]
+    rfl
+  rw [heq]
+  have h : (Finsupp.basis fun _ : ℕ ↦ Pi.basisFun ℂ (Fin d)).repr
+      ((P.triangularReconstructionEquiv hJ).symm F) = (P.reconstructionBasis hJ).repr F := by
+    simp only [triangularReconstructionEquiv, LinearEquiv.symm_trans_apply,
+      LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply]
+  simpa only [Finsupp.basis_repr, Pi.basisFun_repr] using
+    (congrArg (fun c ↦ c ⟨n, i⟩) h).symm
+
 /-- A finite degree cutoff is equivalent to the native principal cutoff of the reconstructed
 element of `W`. -/
-theorem polynomialReconstruction_bounded_iff (P : PrincipalCoordinates W B exponents)
+theorem forall_equiv_polynomialReconstruction_eq_zero_iff (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
     (p : ℕ →₀ (Fin d → ℂ)) (N : ℕ) :
     (∀ n, N < n → P.equiv (P.polynomialReconstruction hJ p) n = 0) ↔
@@ -472,9 +506,9 @@ theorem polynomialReconstruction_bounded_iff (P : PrincipalCoordinates W B expon
       P.polynomialReconstruction_injective hJ
         (P.polynomialReconstruction_reconstructionData hJ N _ hp)
     rw [← heq]
-    exact P.reconstructionData_bounded hJ N _ n hn
+    exact P.reconstructionData_eq_zero_of_lt hJ N _ n hn
   · intro hp n hn
-    exact P.polynomialReconstruction_bounded hJ p N hp n hn
+    exact P.equiv_polynomialReconstruction_eq_zero_of_lt hJ p N hp n hn
 
 /-- A native pole bound produces a unique polynomial with exactly that cutoff. -/
 theorem existsUnique_polynomialReconstruction_eq_of_bound (P : PrincipalCoordinates W B exponents)
@@ -483,7 +517,7 @@ theorem existsUnique_polynomialReconstruction_eq_of_bound (P : PrincipalCoordina
     ∃! p : ℕ →₀ (Fin d → ℂ),
       (∀ n, N < n → p n = 0) ∧ P.polynomialReconstruction hJ p = F := by
   refine ⟨P.reconstructionData hJ N F,
-    ⟨fun n hn ↦ P.reconstructionData_bounded hJ N F n hn,
+    ⟨fun n hn ↦ P.reconstructionData_eq_zero_of_lt hJ N F n hn,
       P.polynomialReconstruction_reconstructionData hJ N F hF⟩, ?_⟩
   intro q hq
   exact P.polynomialReconstruction_injective hJ
@@ -537,167 +571,113 @@ theorem eq_of_principal_coeff_eq (P : PrincipalCoordinates W B exponents) (F G :
 
 /-! ### The polynomial action -/
 
-/-- Reconstruction as the parent equivalence, expressed on the native polynomial module. -/
-def polynomialModuleReconstructionEquiv (P : PrincipalCoordinates W B exponents)
+/-- `polynomialReconstructionEquiv` as a complex-linear equivalence on the native polynomial
+module; see `polynomialModuleReconstructionEquiv` for the `ℂ[X]`-linear equivalence. -/
+def polynomialModuleReconstructionLinearEquivComplex (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W,
       (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W) :
     PolynomialModule ℂ (Fin d → ℂ) ≃ₗ[ℂ] W :=
   (PolynomialModule.coeffLinearEquiv ℂ ℂ).trans (P.polynomialReconstructionEquiv hJ)
 
-/-- The native equivalence applies the parent reconstruction to polynomial coefficients. -/
+/-- The complex-linear equivalence applies reconstruction to polynomial coefficients. -/
 @[simp]
-theorem polynomialModuleReconstructionEquiv_apply (P : PrincipalCoordinates W B exponents)
+theorem polynomialModuleReconstructionLinearEquivComplex_apply
+    (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W,
       (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W) :
     ∀ q : PolynomialModule ℂ (Fin d → ℂ),
-      P.polynomialModuleReconstructionEquiv hJ q =
+      P.polynomialModuleReconstructionLinearEquivComplex hJ q =
         P.polynomialReconstruction hJ q.coeff := fun _ ↦ rfl
 
 /-- Reconstruction of a single vector coefficient is the corresponding `j`-power section. -/
-private theorem polynomialModuleReconstructionEquiv_single
+private theorem polynomialModuleReconstructionLinearEquivComplex_single
     (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W,
       (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
     (n : ℕ) (v : Fin d → ℂ) :
-    P.polynomialModuleReconstructionEquiv hJ (PolynomialModule.single ℂ n v) =
+    P.polynomialModuleReconstructionLinearEquivComplex hJ (PolynomialModule.single ℂ n v) =
       P.jPowSection hJ n v := by
-  simp only [polynomialModuleReconstructionEquiv_apply, PolynomialModule.coeff_single,
+  simp only [polynomialModuleReconstructionLinearEquivComplex_apply, PolynomialModule.coeff_single,
     polynomialReconstruction_single]
 
-private theorem polynomialModuleReconstructionEquiv_X
+private theorem polynomialModuleReconstructionLinearEquivComplex_X
     (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W,
       (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
     (q : PolynomialModule ℂ (Fin d → ℂ)) :
-    P.polynomialModuleReconstructionEquiv hJ ((X : ℂ[X]) • q) =
-      jLinearMap W hJ (P.polynomialModuleReconstructionEquiv hJ q) := by
+    P.polynomialModuleReconstructionLinearEquivComplex hJ ((X : ℂ[X]) • q) =
+      jLinearMap W hJ (P.polynomialModuleReconstructionLinearEquivComplex hJ q) := by
   induction q using PolynomialModule.induction_linear with
   | zero => simp
   | add q r hq hr =>
       simpa only [smul_add, map_add] using congrArg₂ (· + ·) hq hr
   | single n v =>
       rw [← monomial_one_one_eq_X, PolynomialModule.monomial_smul_single]
-      simp only [one_smul, Nat.one_add, polynomialModuleReconstructionEquiv_single]
+      simp only [one_smul, Nat.one_add, polynomialModuleReconstructionLinearEquivComplex_single]
       rw [P.jPowSection_succ]
 
 /-- Principal-coordinate reconstruction as an isomorphism of `ℂ[X]`-modules, `X` acting on `W`
 by multiplication by `j` (`jLinearMap`). -/
-def polynomialModuleReconstruction (P : PrincipalCoordinates W B exponents)
+def polynomialModuleReconstructionEquiv (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W,
       (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W) :
     PolynomialModule ℂ (Fin d → ℂ) ≃ₗ[ℂ[X]]
       Module.AEval' (jLinearMap W hJ) := by
-  let e := P.polynomialModuleReconstructionEquiv hJ
-  let f := e.toLinearMap.toAEval' (P.polynomialModuleReconstructionEquiv_X hJ)
+  let e := P.polynomialModuleReconstructionLinearEquivComplex hJ
+  let f := e.toLinearMap.toAEval' (P.polynomialModuleReconstructionLinearEquivComplex_X hJ)
   refine LinearEquiv.ofBijective f ?_
   have hf : ⇑f = (Module.AEval'.of (jLinearMap W hJ)) ∘ e :=
     funext (LinearMap.toAEval'_apply _ _)
   rw [hf]
   exact (Module.AEval'.of (jLinearMap W hJ)).bijective.comp e.bijective
 
-/-- A complex basis of the original subspace given by the powers of its normalized sections. -/
-def reconstructionBasis (P : PrincipalCoordinates W B exponents)
-    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W) :
-    Module.Basis (Σ _ : ℕ, Fin d) ℂ W :=
-  (Finsupp.basis fun _ : ℕ ↦ Pi.basisFun ℂ (Fin d)).map (P.polynomialReconstructionEquiv hJ)
-
-/-- A basis vector is the indicated power of `j` times a normalized section. -/
-@[simp]
-theorem reconstructionBasis_apply (P : PrincipalCoordinates W B exponents)
-    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
-    (n : ℕ) (i : Fin d) :
-    P.reconstructionBasis hJ ⟨n, i⟩ = P.jPowSection hJ n (Pi.single i 1) := by
-  simp [reconstructionBasis, Pi.basisFun_apply, polynomialReconstruction_single]
-
-/-- A reconstruction-basis coordinate is the corresponding inverse polynomial coefficient. -/
-@[simp]
-theorem reconstructionBasis_repr_apply (P : PrincipalCoordinates W B exponents)
-    (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
-    (F : W) (n : ℕ) (i : Fin d) :
-    (P.reconstructionBasis hJ).repr F ⟨n, i⟩ =
-      (P.polynomialReconstructionEquiv hJ).symm F n i := by
-  simp only [reconstructionBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
-    Finsupp.basis_repr, Pi.basisFun_repr]
-
 /-- The polynomial-module map agrees with the original reconstruction after forgetting
 the evaluation-module wrapper. -/
 @[simp]
-theorem polynomialModuleReconstruction_apply
+theorem polynomialModuleReconstructionEquiv_apply
     (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W,
       (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
     (q : PolynomialModule ℂ (Fin d → ℂ)) :
     (Module.AEval'.of (jLinearMap W hJ)).symm
-        (P.polynomialModuleReconstruction hJ q) =
-      P.polynomialModuleReconstructionEquiv hJ q := by
-  simp only [polynomialModuleReconstruction, LinearEquiv.ofBijective_apply,
+        (P.polynomialModuleReconstructionEquiv hJ q) =
+      P.polynomialModuleReconstructionLinearEquivComplex hJ q := by
+  simp only [polynomialModuleReconstructionEquiv, LinearEquiv.ofBijective_apply,
     LinearMap.toAEval'_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
 /-- The reconstruction of a single vector coefficient. -/
 @[simp]
-theorem polynomialModuleReconstruction_single
+theorem polynomialModuleReconstructionEquiv_single
     (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W,
       (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
     (n : ℕ) (v : Fin d → ℂ) :
-    P.polynomialModuleReconstruction hJ (PolynomialModule.single ℂ n v) =
+    P.polynomialModuleReconstructionEquiv hJ (PolynomialModule.single ℂ n v) =
       Module.AEval'.of (jLinearMap W hJ) (P.jPowSection hJ n v) := by
   apply (Module.AEval'.of (jLinearMap W hJ)).symm.injective
   simp
 
 /-- The degree-zero coordinate vector reconstructs the corresponding normalized section. -/
-theorem polynomialModuleReconstruction_single_zero (P : PrincipalCoordinates W B exponents)
+theorem polynomialModuleReconstructionEquiv_single_zero (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
     (i : Fin d) :
-    P.polynomialModuleReconstruction hJ (PolynomialModule.single ℂ 0 (Pi.single i 1)) =
+    P.polynomialModuleReconstructionEquiv hJ (PolynomialModule.single ℂ 0 (Pi.single i 1)) =
       Module.AEval'.of (jLinearMap W hJ) (P.basisSection i) := by
   simp [basisSection]
 
 /-- Scalar polynomial action is pointwise evaluation at the actual modular invariant. -/
-theorem polynomialModuleReconstruction_smul_apply
+theorem polynomialModuleReconstructionEquiv_smul_apply
     (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W,
       (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
     (p : ℂ[X]) (q : PolynomialModule ℂ (Fin d → ℂ)) (τ : ℍ) :
     ((Module.AEval'.of (jLinearMap W hJ)).symm
-        (P.polynomialModuleReconstruction hJ (p • q)) : ℍ → Fin d → ℂ) τ =
+        (P.polynomialModuleReconstructionEquiv hJ (p • q)) : ℍ → Fin d → ℂ) τ =
       p.eval (TauCeti.ModularForm.j τ) •
         ((Module.AEval'.of (jLinearMap W hJ)).symm
-          (P.polynomialModuleReconstruction hJ q) : ℍ → Fin d → ℂ) τ := by
-  rw [P.polynomialModuleReconstruction_apply, P.polynomialModuleReconstruction_apply]
-  induction q using PolynomialModule.induction_linear with
-  | zero => simp
-  | add q r hq hr =>
-      simpa only [smul_add, map_add, Submodule.coe_add, Pi.add_apply, Pi.smul_apply] using
-        congrArg₂ (· + ·) hq hr
-  | single m v =>
-      induction p using Polynomial.induction_on' with
-      | add p q hp hq =>
-          simpa only [add_smul, map_add, Polynomial.eval_add, Submodule.coe_add, Pi.add_apply,
-            Pi.smul_apply] using congrArg₂ (· + ·) hp hq
-      | monomial n c =>
-          rw [PolynomialModule.monomial_smul_single]
-          simp only [polynomialModuleReconstructionEquiv_single]
-          rw [map_smul, Polynomial.eval_monomial]
-          ext i
-          -- Reduce equality of vector values to scalar multiplication in this coordinate.
-          change c * ((P.jPowSection hJ (n + m) v : ℍ → Fin d → ℂ) τ i) = _
-          rw [P.jPowSection_apply, P.jPowSection_apply]
-          simp only [Pi.smul_apply, smul_eq_mul]
-          ring
-
-/-- A monomial acting on a single coefficient reconstructs the expected shifted power section. -/
-theorem polynomialModuleReconstruction_monomial_single
-    (P : PrincipalCoordinates W B exponents)
-    (hJ : ∀ F : W,
-      (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
-    (n m : ℕ) (c : ℂ) (v : Fin d → ℂ) :
-    P.polynomialModuleReconstruction hJ
-        (monomial n c • PolynomialModule.single ℂ m v) =
-      c • Module.AEval'.of (jLinearMap W hJ)
-        (P.jPowSection hJ (n + m) v) := by
-  rw [PolynomialModule.monomial_smul_single, P.polynomialModuleReconstruction_single]
-  simp
+          (P.polynomialModuleReconstructionEquiv hJ q) : ℍ → Fin d → ℂ) τ := by
+  rw [map_smul, Module.AEval.of_symm_smul]
+  exact aeval_jLinearMap_apply W hJ p _ τ
 
 end PrincipalCoordinates
 
