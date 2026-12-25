@@ -156,14 +156,6 @@ theorem forall_pow_pow_eq_self_iff_dvd {p n m : ℕ} (hp : 1 < p) (hF : Nat.card
 
 section Extension
 
-/-- Raising a square root of the scalar cardinality to the dimension gives a square root of the
-cardinality of the vector space. In particular this transports the root along a finite field
-extension. -/
-theorem sq_pow_finrank_eq_card (k V : Type*) [DivisionRing k] [AddCommGroup V] [Module k V]
-    [Module.Finite k V] {K : Type*} [Semiring K] (c : K) (hc : c ^ 2 = Nat.card k) :
-    (c ^ Module.finrank k V) ^ 2 = Nat.card V := by
-  rw [pow_right_comm, hc, ← Nat.cast_pow, Module.natCard_eq_pow_finrank (K := k) (V := V)]
-
 variable {F F' : Type*} [Field F] [Field F'] [Finite F'] [Algebra F F']
 
 variable (F F') in

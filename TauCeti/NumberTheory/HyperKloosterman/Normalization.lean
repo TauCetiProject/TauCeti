@@ -12,10 +12,11 @@ public import TauCeti.NumberTheory.AddCharacter.LiftTrace
 # Normalized Kloosterman traces
 
 Given a finite field `k` of cardinality `q`, a chosen square root `c` of `q` in the coefficient
-field, and an extension `F/k` of degree `d`, the normalized rank-`r` Kloosterman trace is
+ring, and an extension `F/k` of degree `d`, the normalized rank-`r` Kloosterman trace is
 `(-1)^(r-1) c^(-d*(r-1))` times the raw sum with the trace-lifted additive character.
 The sign is the cohomological sign, while the power of `c` comes from the half Tate twist.
-Choosing `c^d` over the extension preserves the normalization in towers.
+In a tower `F/E/k`, normalizing over `E` with the root `c^[E:k]` and the character lifted
+to `E` gives the same trace as normalizing over `k`.
 
 ## References
 
@@ -95,9 +96,8 @@ end CommRing
 
 variable [Field F] [Algebra k F]
 
-/-- Summing normalized traces of positive rank over the nonzero arguments gives minus the
-half-twist scalar to the appropriate power. This follows from additive orthogonality for a
-nontrivial base character, which remains nontrivial after lifting. -/
+/-- For a nontrivial additive character `ψ` with values in a domain, the sum of the rank-`r+1`
+normalized traces over `a : Fˣ` is `-(c⁻¹)^([F:k] * r)`. -/
 theorem sum_normalizedHyperKloosterman_succ [IsDomain K] [Fintype F] [DecidableEq F] (c : Kˣ)
     (r : ℕ) {ψ : AddChar k K} (hψ : ψ ≠ 1) :
     ∑ a : Fˣ, normalizedHyperKloosterman k F c (r + 1) ψ a =
