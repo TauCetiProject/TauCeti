@@ -693,6 +693,20 @@ theorem HasLocallyFiniteMass.continuous {L : 𝓓^{n}(Ω, F) →ₗ[ℝ] V}
   exact (ContDiffMapSupportedIn.withSeminorms ℝ E F n K).continuous_normedSpace_rng V LK
     ⟨{0}, ⟨C, hC0⟩, hLK⟩
 
+/-- A pointwise limit `f`, along a nontrivial filter, of continuous linear maps on test functions
+whose masses are at most a finite constant `C` is again a continuous linear map of mass at most
+`C`. -/
+private theorem exists_eq_of_tendsto_of_mass_le {α : Type*} {l : Filter α} [l.NeBot]
+    (S : α → 𝓓^{n}(Ω, F) →L[ℝ] V) {C : ℝ≥0∞} (hC : C ≠ ⊤) (hS : ∀ a, mass (S a) ≤ C)
+    {f : 𝓓^{n}(Ω, F) → V} (h : ∀ φ, Tendsto (fun a => S a φ) l (𝓝 (f φ))) :
+    ∃ S' : 𝓓^{n}(Ω, F) →L[ℝ] V, mass S' ≤ C ∧ ∀ φ, S' φ = f φ := by
+  let L : 𝓓^{n}(Ω, F) →ₗ[ℝ] V :=
+    linearMapOfTendsto f (fun a => (S a).toLinearMap) (tendsto_pi_nhds.2 h)
+  have hL : mass L ≤ C :=
+    (mass_le_liminf (f := L) h).trans (liminf_le_of_frequently_le' (Frequently.of_forall hS))
+  exact ⟨⟨L, (hasLocallyFiniteMass_of_mass_ne_top L (ne_top_of_le_ne_top hC hL)).continuous⟩,
+    hL, fun _ => rfl⟩
+
 /-- **Limits under a mass bound.** If continuous linear maps `Sⱼ` on test functions have masses
 bounded by a finite constant `C` and `Sⱼ φ` is a Cauchy sequence for every test `φ`, then the
 pointwise limit is again a continuous linear map, and its mass is at most `C`. -/
@@ -700,12 +714,8 @@ theorem exists_tendsto_of_mass_le [CompleteSpace V] (S : ℕ → 𝓓^{n}(Ω, F)
     {C : ℝ≥0∞} (hC : C ≠ ⊤) (hS : ∀ j, mass (S j) ≤ C) (h : ∀ φ, CauchySeq fun j => S j φ) :
     ∃ S' : 𝓓^{n}(Ω, F) →L[ℝ] V, mass S' ≤ C ∧ ∀ φ, Tendsto (fun j => S j φ) atTop (𝓝 (S' φ)) := by
   have hs (φ : 𝓓^{n}(Ω, F)) := (h φ).tendsto_limUnder
-  let L : 𝓓^{n}(Ω, F) →ₗ[ℝ] V := linearMapOfTendsto (fun φ => limUnder atTop fun j => S j φ)
-    (fun j => (S j).toLinearMap) (tendsto_pi_nhds.2 hs)
-  have hL : mass L ≤ C :=
-    (mass_le_liminf (f := L) hs).trans (liminf_le_of_frequently_le' (Frequently.of_forall hS))
-  exact ⟨⟨L, (hasLocallyFiniteMass_of_mass_ne_top L (ne_top_of_le_ne_top hC hL)).continuous⟩,
-    hL, hs⟩
+  obtain ⟨S', hS', hf⟩ := exists_eq_of_tendsto_of_mass_le S hC hS hs
+  exact ⟨S', hS', fun φ => hf φ ▸ hs φ⟩
 
 /-- **Series of summable mass.** If continuous linear maps `Sᵢ` on test functions have summable
 masses, then `∑ᵢ Sᵢ φ` converges for every test `φ`, and the sum is a continuous linear map of mass
@@ -724,15 +734,11 @@ theorem exists_hasSum_of_tsum_mass_ne_top [CompleteSpace V] {ι : Type*}
       Tendsto (fun s : Finset ι => (∑ i ∈ s, S i) φ) atTop (𝓝 (∑' i, S i φ)) := by
     simp only [sum_apply]
     exact hs φ
-  let L : 𝓓^{n}(Ω, F) →ₗ[ℝ] V := linearMapOfTendsto (fun φ => ∑' i, S i φ)
-    (fun s : Finset ι => (∑ i ∈ s, S i).toLinearMap) (tendsto_pi_nhds.2 hlim)
-  have hL : mass L ≤ ∑' i, mass (S i) :=
-    (mass_le_liminf (f := L) hlim).trans <| liminf_le_of_frequently_le' <|
-      Frequently.of_forall fun s => by
-        rw [FunLike.coe_sum]
-        exact (mass_sum_le _ _).trans (sum_le_tsum _)
-  exact ⟨⟨L, (hasLocallyFiniteMass_of_mass_ne_top L (ne_top_of_le_ne_top h hL)).continuous⟩,
-    hL, hs⟩
+  obtain ⟨S', hS', hf⟩ := exists_eq_of_tendsto_of_mass_le (fun s : Finset ι => ∑ i ∈ s, S i) h
+    (fun s => by
+      rw [FunLike.coe_sum]
+      exact (mass_sum_le _ _).trans (sum_le_tsum _)) hlim
+  exact ⟨S', hS', fun φ => hf φ ▸ hs φ⟩
 
 end LocallyFinite
 

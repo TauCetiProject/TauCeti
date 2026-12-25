@@ -37,9 +37,10 @@ are preserved by the boundary, since `∂∂T = 0`.
 * `Distribution.IsLocallyIntegral.comp_extDerivCLM`,
   `Distribution.IsIntegralCurrent.comp_extDerivCLM`,
   `Distribution.IsCompactlySupportedIntegralCurrent.comp_extDerivCLM`: boundary preservation.
-* `IsIntegralCurrent.isIntegralCurrent_and_isIntegralCurrent_of_eq_add_comp_extDerivCLM`: the
-  integer-rectifiable terms of finite mass in a decomposition `T = A + ∂B` of an integral current
-  are integral currents.
+* The decomposition lemma
+`Distribution.IsIntegralCurrent.isIntegralCurrent_and_isIntegralCurrent_of_eq_add_comp_extDerivCLM`
+  shows that the integer-rectifiable terms of finite mass in a decomposition `T = A + ∂B` of an
+  integral current are integral currents.
 
 ## References
 
