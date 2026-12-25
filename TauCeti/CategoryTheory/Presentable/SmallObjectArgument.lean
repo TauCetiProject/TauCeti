@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Presentable.LocallyPresentable
+import Mathlib.CategoryTheory.Presentable.SharplyLT.Lemmas
 public import Mathlib.CategoryTheory.SmallObject.Basic
 public import TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 
@@ -66,17 +67,13 @@ theorem hasSmallObjectArgument_of_isPresentable
     (hI : ∀ ⦃A B : C⦄ (i : A ⟶ B), I i → IsPresentable.{w} A) :
     HasSmallObjectArgument.{w} I := by
   choose κ hκ hIκ using fun f : I.toSet ↦ (hI f.val.hom f.property).exists_cardinal
-  obtain ⟨κ', hκ', hlt⟩ :=
-    HasCardinalLT.exists_regular_cardinal_forall.{w} fun f : I.toSet ↦ (κ f).ord.ToType
-  have : Fact κ'.IsRegular := ⟨hκ'⟩
-  have : Nonempty κ'.ord.ToType := by simpa using hκ'.ne_zero
+  obtain ⟨κ', hκ', hlt⟩ := Cardinal.SharplyLT.exists_of_small κ
+  have : Nonempty κ'.ord.ToType := Cardinal.nonempty_ord_toType hκ'.out.ne_zero
   have := WellFoundedLT.toOrderBot κ'.ord.ToType
   refine ⟨κ', inferInstance, inferInstance,
     isCardinalForSmallObjectArgument_of_isCardinalPresentable I κ' fun A B i hi ↦ ?_⟩
-  have hle := hlt ⟨Arrow.mk i, hi⟩
-  simp only [hasCardinalLT_iff_cardinal_mk_lt, Cardinal.mk_toType, Cardinal.card_ord] at hle
   have : IsCardinalPresentable A (κ ⟨Arrow.mk i, hi⟩) := hIκ ⟨Arrow.mk i, hi⟩
-  exact isCardinalPresentable_of_le A hle.le
+  exact isCardinalPresentable_of_le A (hlt ⟨Arrow.mk i, hi⟩).le
 
 end Cocomplete
 
