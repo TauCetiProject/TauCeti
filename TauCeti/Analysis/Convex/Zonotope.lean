@@ -39,7 +39,7 @@ contains the closed ball of radius `r`, by the Hahn–Banach separation theorem
 * `Set.meanWidth_sum_segment_neg`: `meanWidth (∑ i ∈ s, [-w i, w i]) = 2 m_d ∑ i ∈ s, ‖w i‖`.
 * `TauCeti.exists_sum_smul_eq_of_forall_mul_norm_le_sum_abs`: a zonotope whose support function
   dominates `r ‖f‖` contains the closed ball of radius `r`.
-* `TauCeti.mul_norm_le_sum_abs_halfCircle`: the support function of the regular planar zonotope
+* `TauCeti.mul_norm_le_sum_abs_apply_exp_mul_I`: the support function of the regular planar zonotope
   is at least `(n / π) (2 - π² / n) ‖f‖` for every real functional `f` on `ℂ`.
 
 -/
@@ -130,7 +130,7 @@ open Complex
 /-- For every real functional `f` on `ℂ`, the support function `∑ j, |f (e^{ijπ/n})|` of the
 regular planar zonotope is at least `(n / π) (2 - π² / n) ‖f‖`. Disc containment follows via
 `exists_sum_smul_eq_of_forall_mul_norm_le_sum_abs`. -/
-theorem mul_norm_le_sum_abs_halfCircle (n : ℕ) (f : StrongDual ℝ ℂ) :
+theorem mul_norm_le_sum_abs_apply_exp_mul_I (n : ℕ) (f : StrongDual ℝ ℂ) :
     n / π * (2 - π ^ 2 / n) * ‖f‖ ≤ ∑ j : Fin n, |f (exp (((j : ℕ) * (π / n) : ℝ) * I))| := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp

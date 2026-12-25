@@ -22,7 +22,7 @@ periodicity gives `∫_0^π |cos (kθ)| dθ = 2` for every natural `k ≠ 0`. Re
 
 Since `|sin|` is `1`-Lipschitz, it varies by at most `2π/n` on each cell of the uniform
 subdivision of a period into `n` cells, so the general left-endpoint error bound
-`TauCeti.intervalIntegral.norm_riemannSum_sub_integral_le` shows that the Riemann sum of `|sin|`
+`LipschitzWith.norm_riemannSum_sub_integral_le` shows that the Riemann sum of `|sin|`
 at the `n` equally spaced points `φ + 2πj/n`, `j < n`, exceeds this integral by at most
 `(2π)² / n`. This is the form in which the integral bounds sums `∑ j, |sin (φ + 2πj/n)|` uniformly
 in the phase `φ`. The same argument over a half period bounds the sums `∑ j, |sin (φ + πj/n)|`
@@ -37,7 +37,7 @@ from below by `(2 - π² / n) n / π`.
 * `TauCeti.integral_cos_mul_abs_cos_of_odd`, `TauCeti.integral_cos_two_mul_mul_abs_cos`: the
   cosine moments `∫_0^π cos(kθ) |cos θ| dθ` for odd and even `k`;
 * `TauCeti.abs_riemannSum_abs_sin_sub_integral_le`: the absolute error of the left Riemann sum
-  of `|sin|` over any interval of positive length `L` is at most `L² / n`, for `n ≠ 0`;
+  of `|sin|` over any interval of signed length `L` is at most `L² / n`, for `n ≠ 0`;
 * `TauCeti.mul_sum_abs_sin_add_le`: the equally spaced Riemann sum of `|sin|` over a period is at
   most `4 + (2π)² / n`;
 * `TauCeti.two_sub_pi_sq_div_le_mul_sum_abs_sin_add`: the equally spaced Riemann sum of `|sin|`
@@ -140,34 +140,13 @@ theorem integral_cos_two_mul_mul_abs_cos (j : ℕ) :
   push_cast
   ring
 
-/-- The absolute error of the left Riemann sum of `|sin|` on an interval of length `L`. -/
-theorem abs_riemannSum_abs_sin_sub_integral_le {n : ℕ} (hn : n ≠ 0)
-    (φ L : ℝ) (hL : 0 < L) :
+/-- For `n ≠ 0` and any real `L`, the left Riemann sum of `|sin|` at the points
+`φ + j (L / n)` differs from its integral over `φ..φ + L` by at most `L² / n`. -/
+theorem abs_riemannSum_abs_sin_sub_integral_le {n : ℕ} (hn : n ≠ 0) (φ L : ℝ) :
     |L / n * (∑ j ∈ Finset.range n, |sin (φ + j * (L / n))|) -
       (∫ t in φ..φ + L, |sin t|)| ≤ L ^ 2 / n := by
-  obtain ⟨N, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  have hN : (0 : ℝ) < N + 1 := Nat.cast_add_one_pos N
-  -- the left endpoints of the uniform subdivision of `[φ, φ + L]` into `N + 1` cells
-  have hpt (k : ℕ) : AffineMap.lineMap φ (φ + L) ((k : ℝ) / (N + 1 : ℝ)) =
-      φ + k * (L / (N + 1)) := by
-    rw [AffineMap.lineMap_apply_module, smul_eq_mul, smul_eq_mul]
-    ring
-  -- on each cell `|sin|` stays within the cell length `L / (N + 1)` of its left endpoint value
-  have hosc : ∀ k < N + 1, ∀ t ∈ uIoc (AffineMap.lineMap φ (φ + L) ((k : ℝ) / (N + 1 : ℝ)))
-      (AffineMap.lineMap φ (φ + L) (((k + 1 : ℕ) : ℝ) / (N + 1 : ℝ))),
-      ‖|sin (AffineMap.lineMap φ (φ + L) ((k : ℝ) / (N + 1 : ℝ)))| - |sin t|‖ ≤
-        L / (N + 1) := fun k _ t ht ↦ by
-    rw [hpt, hpt, uIoc_of_le (by push_cast; nlinarith [hL, div_pos hL hN])] at ht
-    push_cast at ht
-    rw [Real.norm_eq_abs]
-    refine (abs_abs_sub_abs_le_abs_sub _ _).trans ((abs_sin_sub_sin_le _ _).trans ?_)
-    rw [hpt, abs_sub_comm, abs_of_nonneg (by linarith [ht.1])]
-    linarith [ht.2]
-  have h := intervalIntegral.norm_riemannSum_sub_integral_le
-    ((continuous_abs.comp continuous_sin).intervalIntegrable φ (φ + L)) N hosc
-  simp only [Function.comp_apply, hpt, add_sub_cancel_left, smul_eq_mul,
-    Real.norm_eq_abs, abs_of_pos hL] at h
-  convert h using 1 <;> push_cast <;> ring
+  simpa only [add_sub_cancel_left, smul_eq_mul, Real.norm_eq_abs, NNReal.coe_one, one_mul] using
+    lipschitzWith_sin.norm.norm_riemannSum_sub_integral_le φ (φ + L) hn
 
 /-- **Riemann sums of `|sin|` over a period.** For every phase `φ`, the Riemann sum of `|sin|` at
 the `n` equally spaced points `φ + j (2π / n)`, `j < n`, is at most the integral `4` plus
@@ -176,7 +155,7 @@ theorem mul_sum_abs_sin_add_le (n : ℕ) (φ : ℝ) :
     2 * π / n * ∑ j ∈ Finset.range n, |sin (φ + j * (2 * π / n))| ≤ 4 + (2 * π) ^ 2 / n := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  have h := abs_riemannSum_abs_sin_sub_integral_le hn φ (2 * π) two_pi_pos
+  have h := abs_riemannSum_abs_sin_sub_integral_le hn φ (2 * π)
   rw [integral_abs_sin_add_two_pi] at h
   linarith [(abs_sub_le_iff.1 h).1]
 
@@ -185,7 +164,7 @@ sum of `|sin|` at the `n` equally spaced points `φ + j (π / n)`, `j < n`, is a
 `2` minus `π² / n`. -/
 theorem two_sub_pi_sq_div_le_mul_sum_abs_sin_add {n : ℕ} (hn : n ≠ 0) (φ : ℝ) :
     2 - π ^ 2 / n ≤ π / n * ∑ j ∈ Finset.range n, |sin (φ + j * (π / n))| := by
-  have h := abs_riemannSum_abs_sin_sub_integral_le hn φ π pi_pos
+  have h := abs_riemannSum_abs_sin_sub_integral_le hn φ π
   rw [integral_abs_sin_add_pi] at h
   linarith [(abs_sub_le_iff.1 h).2]
 

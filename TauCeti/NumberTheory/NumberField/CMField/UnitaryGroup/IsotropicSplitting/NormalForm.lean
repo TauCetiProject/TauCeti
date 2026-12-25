@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicIwasawa
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDiagonal
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.SchurComplement
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
@@ -30,6 +31,11 @@ rational isometry `γ ∈ U(J)(E⁺)` there exist `δ ∈ U(J)(E⁺)`, `x : p �
 
 * `TauCeti.IsotropicSplitting.exists_isCompact_parabolic_normal_form`: the parabolic normal form
   for a complete splitting.
+* `TauCeti.IsotropicSplitting.exists_ideleNorm_iwasawa_det_le`: let `m ∈ GL_r(𝔸)` be the
+  Iwasawa factor of `g · m(δ(x), 1) · κ` for a second splitting `D′`, with `g` in a compact set and
+  `κ ∈ K_max`. Then `√|det m|_𝔸 / (2^{d_∞})^{∑ u_i}` is bounded, uniformly in `g`, `κ`, `m` and
+  `x, u : p → ℕ` for which `δ(x)` and `δ(u)` have the same product with `Z g_∞ k_∞`, where `Z` is
+  an archimedean left inverse of the frame of `D′` and `d_∞` is the number of infinite places.
 
 ## Method
 
@@ -43,6 +49,11 @@ cocompactness of rational matrices in `M_p(𝔸)`
 shifting `y⁻¹ z (y⁻¹)ᴴ` into a fixed compact set `N`. Setting `δ = γ (n(0, r) m(y⁻¹, 1))⁻¹` puts
 `δ⁻¹ g` into the required normal form while keeping `δ⁻¹ γ k = k y⁻¹`.
 
+For the determinant bound, `(det δ(u))⁻¹ det m` is, in each component, the determinant of a block
+matrix that contains `δ(x)` and `δ(u)` only through their inverses
+(`TauCeti.IsotropicSplitting.det_fromBlocks_levi_eq`). These have entries in the closed unit box, so
+the determinant stays in a compact set of adeles, where the idele norm is bounded.
+
 ## Provenance
 
 Adapted from `New.SiegelWeil.exists_compact_parabolic_normal_form` in
@@ -51,6 +62,11 @@ Adapted from `New.SiegelWeil.exists_compact_parabolic_normal_form` in
 PBC), where the adele ring is a single ring and the compact set `N` comes from a covolume-one
 lattice; here the archimedean and finite components are tracked separately and `N` comes from
 cocompactness of `M_p(E)` in `M_p(𝔸)`.
+
+`TauCeti.IsotropicSplitting.exists_ideleNorm_iwasawa_det_le` is adapted from the Schur-complement
+determinant bound inside `New.SiegelWeil.exists_zeroTerm_normalisedTorus_le` in
+`grh/src/Lib/SiegelWeil/Formula/LagrangianZeroTerms.lean` of the same repository (commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -188,5 +204,154 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
   · rw [_root_.mul_inv_rev, inv_inv, inv_mul_cancel_right]
     simp only [δ₀, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, D.levi_mul_k]
     rw [← Matrix.mul_assoc, D.unipotent_mul_k]
+
+/-- The determinant of the block matrix of `det_fromBlocks_levi_eq`, as a function of `g`, `κ` and
+the two blocks `b` and `a` that stand for the inverses of elements of `GL_p`. -/
+private def leviBlockDet {R : Type*} [CommRing R] [StarRing R] {n n₀ p r : Type*} [Fintype n]
+    [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] [Fintype r] [DecidableEq r]
+    {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} (S : IsotropicSplitting A A₀ p) (k' : Matrix n r R)
+    (Z : Matrix r n R) (g κ : Matrix n n R) (b a : Matrix p p R) : R :=
+  (Matrix.fromBlocks (Z * g * (S.l * aᴴ * S.lCoord + S.ι * S.ιCoord) * κ * k')
+    (Z * g * S.k) (-S.kCoord * κ * k') b).det
+
+/-- `leviBlockDet` is continuous in the four matrices. -/
+private theorem continuous_leviBlockDet {R : Type*} [CommRing R] [StarRing R] [TopologicalSpace R]
+    [IsTopologicalRing R] [ContinuousStar R] {n n₀ p r : Type*} [Fintype n] [Fintype n₀]
+    [DecidableEq n₀] [Fintype p] [DecidableEq p] [Fintype r] [DecidableEq r]
+    {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} (S : IsotropicSplitting A A₀ p) (k' : Matrix n r R)
+    (Z : Matrix r n R)
+    {Y : Type*} [TopologicalSpace Y] {g κ : Y → Matrix n n R} {b a : Y → Matrix p p R}
+    (hg : Continuous g) (hκ : Continuous κ) (hb : Continuous b) (ha : Continuous a) :
+    Continuous fun y ↦ leviBlockDet S k' Z (g y) (κ y) (b y) (a y) := by
+  unfold leviBlockDet
+  fun_prop
+
+/-- The compactness behind `exists_ideleNorm_iwasawa_det_le`: under its hypotheses, the idele
+`(det δ(u))⁻¹ · det m` lies in a compact set of adeles that depends only on the splittings, `Z` and
+`K`. -/
+private theorem exists_isCompact_inv_det_mul_det_mem
+    {n₀' r : Type*} [Fintype n₀'] [DecidableEq n₀'] [Fintype r] [DecidableEq r]
+    {s₀' : n₀' → ℤˣ} {V₀' : FramedHermitianSpace E s₀'}
+    (D' : IsotropicSplitting V.gram V₀'.gram r)
+    (Z : Matrix r n (InfiniteAdeleRing E)) (hZ : Z * D'.infiniteSplitting.k = 1)
+    {K : Set (adelicUnitaryGroup E s)} (hK : IsCompact K) :
+    ∃ C : Set 𝔸[E], IsCompact C ∧
+      ∀ g ∈ K, ∀ κ ∈ adelicUnitaryGroup.maxCompact E s, ∀ x u : p → ℕ,
+      ∀ m : GL r (InfiniteAdeleRing E) × GL r 𝔸ᶠ[E],
+      (((g * D.adelicLevi (dyadicDiagonal E fun i ↦ (x i : ℤ), 1) * κ : adelicUnitaryGroup E s) :
+          GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) * D'.infiniteSplitting.k =
+        D'.infiniteSplitting.k * (m.1 : Matrix r r _) →
+      (((g * D.adelicLevi (dyadicDiagonal E fun i ↦ (x i : ℤ), 1) * κ : adelicUnitaryGroup E s) :
+          GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n _) * D'.finiteSplitting.k =
+        D'.finiteSplitting.k * (m.2 : Matrix r r _) →
+      Z * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) *
+          D.infiniteSplitting.k * ((dyadicDiagonal E fun i ↦ (x i : ℤ)).1 : Matrix p p _) =
+        Z * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) *
+          D.infiniteSplitting.k * ((dyadicDiagonal E fun i ↦ (u i : ℤ)).1 : Matrix p p _) →
+      (((GeneralLinearGroup.det (GeneralLinearGroup.diagonal fun i ↦
+          GlobalNumberFields.twoInf E ^ (u i : ℤ)))⁻¹ *
+        (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.1) *
+          IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.2)) : 𝔸[E]ˣ) : 𝔸[E]) ∈ C := by
+  let δ (x : p → ℕ) : GL p 𝔸[E] :=
+    GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ (x i : ℤ)
+  let g₁ (g : adelicUnitaryGroup E s) : Matrix n n (InfiniteAdeleRing E) :=
+    (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1
+  let g₂ (g : adelicUnitaryGroup E s) : Matrix n n 𝔸ᶠ[E] :=
+    (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2
+  -- Continuous block determinant whose value at `(g, κ, δ(u)⁻¹, δ(x)⁻¹)` is `det(δ(u))⁻¹ det(m)`.
+  let blockDet (q : adelicUnitaryGroup E s × adelicUnitaryGroup E s ×
+      Matrix p p 𝔸[E] × Matrix p p 𝔸[E]) : 𝔸[E] :=
+    (leviBlockDet D.infiniteSplitting D'.infiniteSplitting.k Z (g₁ q.1) (g₁ q.2.1)
+        (q.2.2.1.map (RingHom.fst _ _)) (q.2.2.2.map (RingHom.fst _ _)),
+      leviBlockDet D.finiteSplitting D'.finiteSplitting.k D'.finiteSplitting.kCoord (g₂ q.1)
+        (g₂ q.2.1) (q.2.2.1.map (RingHom.snd _ _)) (q.2.2.2.map (RingHom.snd _ _)))
+  have hcont : Continuous blockDet := by
+    have hg₁ : Continuous g₁ :=
+      Units.continuous_val.comp (continuous_fst.comp continuous_subtypeVal)
+    have hg₂ : Continuous g₂ :=
+      Units.continuous_val.comp (continuous_snd.comp continuous_subtypeVal)
+    have hm₁ : Continuous fun M : Matrix p p 𝔸[E] ↦ M.map (RingHom.fst _ _) :=
+      continuous_id.matrix_map continuous_fst
+    have hm₂ : Continuous fun M : Matrix p p 𝔸[E] ↦ M.map (RingHom.snd _ _) :=
+      continuous_id.matrix_map continuous_snd
+    exact (continuous_leviBlockDet _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)
+      (by fun_prop)).prodMk (continuous_leviBlockDet _ _ _ (by fun_prop) (by fun_prop)
+        (by fun_prop) (by fun_prop))
+  have hbox := (GlobalNumberFields.isCompact_closedAdeleBox E 1).matrix (m := p) (n := p)
+  refine ⟨_, (hK.prod ((adelicUnitaryGroup.isCompact_maxCompact s).prod
+    (hbox.prod hbox))).image hcont, fun g hg κ hκ x u m hm₁ hm₂ hu ↦
+    ⟨(g, κ, ((δ u)⁻¹ : GL p 𝔸[E]), ((δ x)⁻¹ : GL p 𝔸[E])), ⟨hg, hκ,
+      GeneralLinearGroup.coe_inv_diagGL_twoInf_zpow_mem_matrix u,
+      GeneralLinearGroup.coe_inv_diagGL_twoInf_zpow_mem_matrix x⟩, Prod.ext ?_ ?_⟩⟩
+  · dsimp only [blockDet, g₁, leviBlockDet]
+    rw [← GeneralLinearGroup.val_map_apply, ← GeneralLinearGroup.val_map_apply, map_inv, map_inv,
+      det_fromBlocks_levi_eq D.infiniteSplitting hZ _ _ (m := m.1)
+        (by simpa only [Subgroup.coe_mul, Prod.fst_mul, Units.val_mul, D.adelicLevi_fst, map_one,
+          dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply] using hm₁)
+        (by simpa only [dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply] using hu),
+      GeneralLinearGroup.map_det, Units.coe_map_inv, Units.val_mul, Prod.fst_mul]
+    congr 1
+    simp
+  · dsimp only [blockDet, g₂, leviBlockDet]
+    have hδ (x : p → ℕ) := dyadicDiagonal_snd (E := E) fun i ↦ (x i : ℤ)
+    simp only [dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply] at hδ
+    rw [← GeneralLinearGroup.val_map_apply, ← GeneralLinearGroup.val_map_apply, map_inv, map_inv,
+      det_fromBlocks_levi_eq D.finiteSplitting D'.finiteSplitting.kCoord_mul_k _ _ (m := m.2)
+        (by simpa only [Subgroup.coe_mul, Prod.snd_mul, Units.val_mul, D.adelicLevi_snd, map_one,
+          dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply] using hm₂) (by rw [hδ, hδ]),
+      GeneralLinearGroup.map_det, Units.coe_map_inv, Units.val_mul, Prod.snd_mul]
+    congr 1
+    simp
+
+/-- **Uniform Iwasawa determinant bound along the dyadic torus.** Let `D` be an isotropic splitting
+of `V` along `p`, let `D′` be a second isotropic splitting of `V` along `r`, let `Z` be an
+archimedean `r × n` left inverse of the frame `k′_∞` of `D′`, and let `K ⊆ G(s)` be compact.
+There is `R₁ : ℝ` such that whenever `g ∈ K`, `κ ∈ K_max`, `x, u : p → ℕ`, and `m ∈ GL_r(𝔸)`
+satisfy `g · m(δ(x), 1) · κ · k′ = k′ · m` componentwise and
+`Z g_∞ k_∞ δ(x)_∞ = Z g_∞ k_∞ δ(u)_∞`, then `√|det m|_𝔸 ≤ (2^{d_∞})^{∑ u_i} · √R₁`, where
+`d_∞ = #InfinitePlace(E)` and `δ(x) = diag(2_∞ ^ x i)`. -/
+theorem exists_ideleNorm_iwasawa_det_le
+    {n₀' r : Type*} [Fintype n₀'] [DecidableEq n₀'] [Fintype r] [DecidableEq r]
+    {s₀' : n₀' → ℤˣ} {V₀' : FramedHermitianSpace E s₀'}
+    (D' : IsotropicSplitting V.gram V₀'.gram r)
+    (Z : Matrix r n (InfiniteAdeleRing E)) (hZ : Z * D'.infiniteSplitting.k = 1)
+    {K : Set (adelicUnitaryGroup E s)} (hK : IsCompact K) :
+    ∃ R₁ : ℝ, ∀ g ∈ K, ∀ κ ∈ adelicUnitaryGroup.maxCompact E s, ∀ x u : p → ℕ,
+      ∀ m : GL r (InfiniteAdeleRing E) × GL r 𝔸ᶠ[E],
+      (((g * D.adelicLevi (dyadicDiagonal E fun i ↦ (x i : ℤ), 1) * κ :
+          adelicUnitaryGroup E s) : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 :
+          Matrix n n (InfiniteAdeleRing E)) * D'.infiniteSplitting.k =
+        D'.infiniteSplitting.k * (m.1 : Matrix r r (InfiniteAdeleRing E)) →
+      (((g * D.adelicLevi (dyadicDiagonal E fun i ↦ (x i : ℤ), 1) * κ :
+          adelicUnitaryGroup E s) : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 :
+          Matrix n n 𝔸ᶠ[E]) * D'.finiteSplitting.k =
+        D'.finiteSplitting.k * (m.2 : Matrix r r 𝔸ᶠ[E]) →
+      Z * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n (InfiniteAdeleRing E)) *
+          D.infiniteSplitting.k *
+          ((dyadicDiagonal E fun i ↦ (x i : ℤ)).1 : Matrix p p (InfiniteAdeleRing E)) =
+        Z * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n (InfiniteAdeleRing E)) *
+          D.infiniteSplitting.k *
+          ((dyadicDiagonal E fun i ↦ (u i : ℤ)).1 : Matrix p p (InfiniteAdeleRing E)) →
+      √((GlobalNumberFields.ideleNorm
+          (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.1) *
+            IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.2)) :
+          NNReal) : ℝ) ≤
+        ((2 : ℝ) ^ Fintype.card (InfinitePlace E)) ^ (∑ i, u i) * √R₁ := by
+  obtain ⟨C, hC, hmem⟩ := D.exists_isCompact_inv_det_mul_det_mem D' Z hZ hK
+  obtain ⟨R₁, hR₁⟩ := GlobalNumberFields.exists_ideleNorm_le_of_isCompact hC
+  refine ⟨R₁, fun g hg κ hκ x u m hm₁ hm₂ hu ↦ ?_⟩
+  -- `|det(δ(u))|_𝔸 = ((2^{d_∞})^(∑ u_i))^2`, and `|det(δ(u))⁻¹ det m|_𝔸 ≤ R₁`.
+  have hdu : ((GlobalNumberFields.ideleNorm (GeneralLinearGroup.det (GeneralLinearGroup.diagonal
+      fun i ↦ GlobalNumberFields.twoInf E ^ (u i : ℤ))) : NNReal) : ℝ) =
+      (((2 : ℝ) ^ Fintype.card (InfinitePlace E)) ^ ∑ i, u i) ^ 2 := by
+    rw [GeneralLinearGroup.coe_ideleNorm_det_diagGL_twoInf_zpow,
+      IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace E, ← Nat.cast_sum, zpow_natCast]
+    ring
+  rw [← mul_inv_cancel_left (GeneralLinearGroup.det (GeneralLinearGroup.diagonal fun i ↦
+      GlobalNumberFields.twoInf E ^ (u i : ℤ))) (IdeleGroup.ofInfiniteIdele (𝓞 E) E _ * _), map_mul,
+    Units.val_mul, NNReal.coe_mul, Real.sqrt_mul (by positivity), hdu,
+    Real.sqrt_sq (by positivity)]
+  exact mul_le_mul_of_nonneg_left
+    (Real.sqrt_le_sqrt (hR₁ _ (hmem g hg κ hκ x u m hm₁ hm₂ hu))) (by positivity)
 
 end TauCeti.IsotropicSplitting

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Algebraic.Integral
 
@@ -19,6 +20,8 @@ the statement here is about abstract fraction fields and an arbitrary intermedia
 
 ## Main results
 
+* `TauCeti.span_range_algebraMap_eq_top`: a fraction field `L` of `B` is spanned by `B` over any
+  field `K` over which `L` is algebraic.
 * `TauCeti.IsFractionRing.finiteDimensional_of_finite`: `L` is finite-dimensional over `K`.
 
 ## Implementation notes
@@ -37,12 +40,11 @@ public section
 
 namespace TauCeti
 
-/-- For `B` integral over `A`, the fraction field `L` of `B` is spanned by `B` over any field `K`
-between `A` and `L`. -/
-theorem span_range_algebraMap_eq_top {A B L : Type*} (K : Type*) [CommRing A] [Field K]
-    [Algebra A K] [CommRing B] [Algebra A B] [Field L] [Algebra B L] [IsFractionRing B L]
-    [Algebra K L] [Algebra A L] [IsScalarTower A K L] [IsScalarTower A B L]
-    [Algebra.IsIntegral A B] :
+/-- If `L` is the fraction field of `B` and is algebraic over a field `K`, then `L` is spanned over
+`K` by the image of `B`. No compatibility between `K` and `B` is assumed. In particular `L` has a
+`K`-basis in the image of `B`, given by `Module.Basis.ofSpan`. -/
+theorem span_range_algebraMap_eq_top {B L : Type*} (K : Type*) [CommRing B] [Field K] [Field L]
+    [Algebra B L] [IsFractionRing B L] [Algebra K L] [Algebra.IsAlgebraic K L] :
     Submodule.span K (Set.range (algebraMap B L)) = ⊤ := by
   let S : Subalgebra K L := Algebra.adjoin K (Set.range (algebraMap B L))
   have hS : Subalgebra.toSubmodule S = Submodule.span K (Set.range (algebraMap B L)) := by
@@ -51,12 +53,9 @@ theorem span_range_algebraMap_eq_top {A B L : Type*} (K : Type*) [CommRing A] [F
   intro x _
   obtain ⟨β, γ, -, rfl⟩ := IsFractionRing.div_surjective (A := B) x
   have hγS : algebraMap B L γ ∈ S := Algebra.subset_adjoin ⟨γ, rfl⟩
-  have hγK : IsAlgebraic K (algebraMap B L γ) :=
-    (((Algebra.IsIntegral.isIntegral (R := A) γ).map (IsScalarTower.toAlgHom A B L)).tower_top
-      (A := K)).isAlgebraic
   rw [div_eq_mul_inv]
   exact S.mul_mem (Algebra.subset_adjoin ⟨β, rfl⟩)
-    (Subalgebra.inv_mem_of_algebraic S (x := ⟨_, hγS⟩) hγK)
+    (Subalgebra.inv_mem_of_algebraic S (x := ⟨_, hγS⟩) (Algebra.IsAlgebraic.isAlgebraic _))
 
 /-- A fraction field `L` of a ring `S` that is finite as an `R`-module is finite-dimensional
 over any intermediate field `K`, that is, any field with `R → K → L`.

@@ -71,6 +71,7 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
 * `TauCeti.eNorm_sub_le_eNorm_sub_add_eNorm_sub` -- the triangle inequality for the extended norm.
 * `TauCeti.mem_eball_iff_eNorm` -- `b ∈ eball a r ↔ ‖b - a‖ₑ < r`.
 * `TauCeti.eNorm_lt_ofReal_iff` -- `‖x‖ₑ < ENNReal.ofReal r ↔ ‖x‖ < r`.
+* `TauCeti.ofReal_lt_eNorm_iff` -- `ENNReal.ofReal r < ‖x‖ₑ ↔ r < ‖x‖` for `0 ≤ r`.
 * `TauCeti.coe_le_ofReal_div_eNorm_iff` -- `r ≤ ENNReal.ofReal g / ‖ψ‖ₑ ↔ r * ‖ψ‖ ≤ g` for
   `g > 0`.
 * `TauCeti.eNorm_mul_eNorm_le_coe_iff` -- `‖a‖ₑ * ‖b‖ₑ ≤ C ↔ ‖a‖ * ‖b‖ ≤ C` for `C : ℝ≥0`.
@@ -93,6 +94,8 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
   indexed without a maximum, are nonzero.
 * `TauCeti.nonneg_of_forall_norm_lt` -- a constant bound on `‖f x‖` over a ball of positive radius
   is nonnegative.
+* `TauCeti.subsingleton_or_nonneg_of_norm_le` -- a bound `‖g v‖ ≤ ε * ‖v‖` for every `v` has
+  `0 ≤ ε`, unless the domain is a subsingleton.
 * `TauCeti.setOf_exists_norm_sub_le_eq_preimage` -- `{t | ∃ s ∈ S, ‖f t - s‖ ≤ ε}` is the
   preimage under `f` of the union of the closed `ε`-balls about the points of `S`.
 * `Set.Finite.eventually_not_exists_norm_sub_le` -- a point `z` off a finite set `S` satisfies
@@ -182,6 +185,12 @@ theorem mem_eball_iff_eNorm {E : Type*} [SeminormedAddCommGroup E] {a b : E} {r 
 theorem eNorm_lt_ofReal_iff {E : Type*} [SeminormedAddGroup E] {x : E} {r : ℝ} :
     ‖x‖ₑ < ENNReal.ofReal r ↔ ‖x‖ < r := by
   simpa using edist_lt_ofReal (x := x) (y := 0)
+
+/-- A nonnegative threshold is below the extended norm exactly when it is below the norm. -/
+@[simp]
+theorem ofReal_lt_eNorm_iff {E : Type*} [SeminormedAddGroup E] {x : E} {r : ℝ} (hr : 0 ≤ r) :
+    ENNReal.ofReal r < ‖x‖ₑ ↔ r < ‖x‖ := by
+  rw [← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff_of_nonneg hr]
 
 /-- For `g > 0`, a radius `r` is at most `ENNReal.ofReal g / ‖ψ‖ₑ` exactly when `r * ‖ψ‖ ≤ g`;
 a vector `ψ` of norm zero gives the bound `⊤`. -/
@@ -322,6 +331,14 @@ theorem nonneg_of_forall_norm_lt {E F : Type*} [SeminormedAddGroup E] [Seminorme
     {f : E → F} {δ B : ℝ} (hδ : 0 < δ) (hf : ∀ x : E, ‖x‖ < δ → ‖f x‖ ≤ B) :
     0 ≤ B :=
   (norm_nonneg _).trans <| hf 0 (by simpa using hδ)
+
+/-- A bound `‖g v‖ ≤ ε * ‖v‖` for every `v` has `0 ≤ ε`, unless the domain is a subsingleton. -/
+theorem subsingleton_or_nonneg_of_norm_le {E F : Type*} [NormedAddGroup E] [SeminormedAddGroup F]
+    {g : E → F} {ε : ℝ} (hε : ∀ v, ‖g v‖ ≤ ε * ‖v‖) : Subsingleton E ∨ 0 ≤ ε := by
+  rcases subsingleton_or_nontrivial E with h | h
+  · exact .inl h
+  · obtain ⟨v, hv⟩ := exists_ne (0 : E)
+    exact .inr (nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hε v)) (norm_pos_iff.2 hv))
 
 /-- The set of points at which `f` comes within `ε` of some point of `S` is the preimage under `f`
 of the union of the closed `ε`-balls about the points of `S`. -/

@@ -140,10 +140,17 @@ theorem chordDir_eq_zero_iff {s t : ℝ} : χ.chordDir s t = 0 ↔ χ t = χ s :
 theorem chordDir_swap (s t : ℝ) : χ.chordDir t s = -χ.chordDir s t := by
   rw [chordDir_def, chordDir_def, ← neg_sub, NormedSpace.normalize_neg]
 
+/-- The chord direction is invariant under translating its two endpoints by any integer multiples
+of the period. -/
+@[simp]
+theorem chordDir_add_int_mul (s t : ℝ) (m n : ℤ) :
+    χ.chordDir (s + m * χ.period) (t + n * χ.period) = χ.chordDir s t := by
+  rw [chordDir_def, chordDir_def, χ.periodic.int_mul m s, χ.periodic.int_mul n t]
+
 @[simp]
 theorem chordDir_add_period (s t : ℝ) :
     χ.chordDir (s + χ.period) (t + χ.period) = χ.chordDir s t := by
-  simp [chordDir_def, χ.periodic s, χ.periodic t]
+  simpa only [Int.cast_one, one_mul] using χ.chordDir_add_int_mul s t 1 1
 
 theorem norm_chordDir {s t : ℝ} (h : χ t ≠ χ s) : ‖χ.chordDir s t‖ = 1 :=
   NormedSpace.norm_normalize (sub_ne_zero.2 h)

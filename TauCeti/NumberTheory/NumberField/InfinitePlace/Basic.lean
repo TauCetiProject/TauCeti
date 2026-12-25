@@ -95,6 +95,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   degree less the real places counts the complex places, for any number field.
 * `NumberField.InfinitePlace.nrRealPlaces_add_nrComplexPlaces_pos`: a number field has at least
   one infinite place.
+* `NumberField.InfinitePlace.abs_norm_le_abs_norm_of_forall_le`: the absolute norm to `ℚ` is
+  monotone in the values at the infinite places.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap`: the real embedding of a restricted real
   place.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap_mk_apply`: the real embedding of a real
@@ -111,8 +113,12 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   and the same unramified infinite place are equal.
 * `NumberField.InfinitePlace.setOf_mk_eq`: the complex embeddings inducing an infinite place are
   its embedding and the conjugate one.
+* `NumberField.InfinitePlace.re_apply_eq_re_embedding`: a complex embedding at `w` has the real
+  part of `w.embedding`.
 * `NumberField.InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply`: the norms of `τ x` over these
   embeddings multiply to `w x ^ w.mult`.
+* `NumberField.InfinitePlace.IsReal.eq_embedding`: a real place is induced by its embedding
+  alone.
 * `NumberField.InfinitePlace.map_ofNat`: an infinite place takes the value `n` at the numeral `n`.
 * `NumberField.InfinitePlace.not_isNonarchimedean`: an infinite place is archimedean.
 * `NumberField.InfinitePlace.under_rat`: an infinite place restricts to the real absolute value
@@ -145,6 +151,13 @@ theorem InfinitePlace.exists_embedding_of_isReal_eq (σ : K →+* ℝ) :
     ComplexEmbedding.isReal_iff.mpr (RingHom.ext fun x ↦ by simp)
   exact ⟨mk _, isReal_iff.mpr (by rwa [embedding_mk_eq_of_isReal hφ]),
     RingHom.ext fun x ↦ Complex.ofReal_injective (by simp [embedding_mk_eq_of_isReal hφ])⟩
+
+/-- A complex embedding `φ` at an infinite place `w` has the same real part as the embedding of
+`w`: `φ` is `w.embedding` or its conjugate. -/
+theorem InfinitePlace.re_apply_eq_re_embedding {φ : K →+* ℂ} {w : InfinitePlace K}
+    (h : InfinitePlace.mk φ = w) (x : K) : (φ x).re = (w.embedding x).re := by
+  rw [← h]
+  rcases embedding_mk_eq φ with h | h <;> simp [h]
 
 /-- A totally real field has no complex infinite places. -/
 instance IsTotallyReal.instIsEmptyIsComplex [IsTotallyReal K] :
@@ -388,6 +401,15 @@ theorem IsTotallyReal.nontrivial_ringHom_real [IsTotallyReal K]
   refine ⟨⟨hφ.embedding, hψ.embedding, fun h ↦ hφψ (RingHom.ext fun x ↦ ?_)⟩⟩
   rw [← hφ.coe_embedding_apply, ← hψ.coe_embedding_apply, h]
 
+/-- The absolute norm is monotone in the values at the infinite places: if `w x ≤ w y` at every
+infinite place `w`, then `|N x| ≤ |N y|` for the norm `N` to `ℚ`. -/
+theorem InfinitePlace.abs_norm_le_abs_norm_of_forall_le {x y : K}
+    (h : ∀ w : InfinitePlace K, w x ≤ w y) :
+    |(Algebra.norm ℚ x : ℝ)| ≤ |(Algebra.norm ℚ y : ℝ)| := by
+  rw [← Rat.cast_abs, ← Rat.cast_abs, ← prod_eq_abs_norm, ← prod_eq_abs_norm]
+  exact Finset.prod_le_prod₀ (fun w _ ↦ by positivity)
+    fun w _ ↦ pow_le_pow_left₀ (apply_nonneg w x) (h w) _
+
 end NumberField
 
 /-- If the restriction of the place `InfinitePlace.mk φ` along `f` is real, its real embedding is
@@ -475,6 +497,19 @@ theorem InfinitePlace.setOf_mk_eq (w : InfinitePlace K) :
   rw [mk_embedding, ComplexEmbedding.conjugate, star_involutive.eq_iff] at h
   simpa [eq_comm (b := star _)] using h
 
+/-- At a real place `v`, the distinguished embedding `v.embedding` is the only complex embedding
+inducing `v`. -/
+theorem InfinitePlace.IsReal.eq_embedding {v : InfinitePlace K} (hv : v.IsReal)
+    {σ : K →+* ℂ} (h : mk σ = v) : σ = v.embedding := by
+  subst h
+  exact (embedding_mk_eq_of_isReal (isReal_mk_iff.1 hv)).symm
+
+/-- At a real place `v`, at most one complex embedding induces `v`. -/
+theorem InfinitePlace.subsingleton_of_isReal {v : InfinitePlace K} (hv : v.IsReal) :
+    Subsingleton {σ : K →+* ℂ // mk σ = v} :=
+  ⟨fun σ τ ↦ Subtype.ext <| (hv.eq_embedding σ.property).trans
+    (hv.eq_embedding τ.property).symm⟩
+
 /-- The product of `‖τ x‖` over the complex embeddings `τ` inducing an infinite place `w` is
 `w x ^ w.mult`. -/
 theorem InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply (w : InfinitePlace K) (x : K) :
@@ -526,3 +561,13 @@ theorem InfinitePlace.apply_eq_sqrt_of_sq_eq_neg_natCast {E : Type*} [Field E]
   simpa using v.apply_eq_sqrt_abs_of_sq_eq_intCast (D := -d) (by push_cast; exact hb)
 
 end NumberField
+
+namespace NumberField.InfinitePlace
+
+/-- Every complex embedding is the chosen embedding of an infinite place or its conjugate. -/
+theorem exists_eq_embedding_or_conjugate {E : Type*} [Field E] (τ : E →+* ℂ) :
+    ∃ w : InfinitePlace E, τ = w.embedding ∨ τ = ComplexEmbedding.conjugate w.embedding :=
+  ⟨mk τ, (embedding_mk_eq τ).imp Eq.symm fun h ↦ by
+    rw [h, ComplexEmbedding.involutive_conjugate E τ]⟩
+
+end NumberField.InfinitePlace

@@ -15,6 +15,7 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Maps.Proper.Basic
 
@@ -56,8 +57,6 @@ Lie group with semisimple Lie algebra has finite fundamental group.
 
 * `QuotientGroup.isProperMap_mk_of_isCompact`: the projection `G → G ⧸ N` is proper when `N` is
   compact.
-* `Subgroup.finite_preimage_coe_of_isCompact`: a discrete subgroup meets every compact set in a
-  finite set.
 * `Subgroup.compactSpace_of_compactSpace_subgroup`: if `Γ` and `G ⧸ Γ` are compact, `G` is
   compact.
 * `Subgroup.compactSpace_quotient_iff_of_isFiniteRelIndex`,
@@ -99,14 +98,6 @@ theorem isProperMap_mk_of_isCompact {G : Type*} [Group G] [TopologicalSpace G]
 end QuotientGroup
 
 namespace Subgroup
-
-/-- A discrete subgroup meets every compact set in a finite set. -/
-@[to_additive /-- A discrete additive subgroup meets every compact set in a finite set. -/]
-theorem finite_preimage_coe_of_isCompact {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] (Γ : Subgroup G) [DiscreteTopology Γ] {K : Set G}
-    (hK : IsCompact K) : ((↑) ⁻¹' K : Set Γ).Finite :=
-  tendsto_cofinite_cocompact_iff.mp
-    (Γ.tendsto_coe_cofinite_of_isDiscrete (isDiscrete_iff_discreteTopology.mpr ‹_›)) K hK
 
 /-- **A compact subgroup with compact coset space has compact ambient group.** If `Γ` and
 `G ⧸ Γ` are compact, then `G` is compact: the projection `G → G ⧸ Γ` is closed with compact

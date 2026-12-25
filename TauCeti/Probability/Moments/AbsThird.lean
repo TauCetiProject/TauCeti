@@ -7,11 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
-# The second and first absolute moments against the third
+# Moments bounded by the third absolute moment
 
 For a real random variable `X` with a finite third moment on a probability space,
 
@@ -25,15 +26,24 @@ proof: with `m = E|X|`,
 since `E[m² (|X| - m)] = 0`. In Stein's method it turns a bound of the form
 `2 E[X²] E|X| + E|X|³` on a single summand into `3 E|X|³`.
 
+Centring costs at most a constant factor: `E|X - E[X]|³ ≤ 8 E|X|³`, which is the case of exponent
+`3` of the bound on the mean oscillation in `TauCeti.MeasureTheory.Integral.Average.Oscillation`. So
+a bound on third absolute moments, uniform over a family of laws, gives one on third absolute
+central moments.
+
 ## Main results
 
 * `MeasureTheory.MemLp.integral_sq_mul_integral_abs_le_integral_abs_pow_three`:
   `E[X²] · E|X| ≤ E|X|³`.
+* `MeasureTheory.AEStronglyMeasurable.memLp_three_and_integral_abs_sub_integral_pow_three_le`: for
+  an almost everywhere strongly measurable `X`, a bound `C` on the lower integral of `|X|³` gives a
+  finite third moment and `E|X - E[X]|³ ≤ 8 C`.
 -/
 
 public section
 
 open MeasureTheory
+open scoped NNReal
 
 namespace MeasureTheory.MemLp
 
@@ -70,3 +80,32 @@ theorem integral_sq_mul_integral_abs_le_integral_abs_pow_three {X : Ω → ℝ} 
   nlinarith
 
 end MeasureTheory.MemLp
+
+namespace MeasureTheory
+
+/-- Let `X` be an almost everywhere strongly measurable real function on a probability space. If the
+lower integral of `|X|³` is at most `C`, then `X` has a finite third moment, and its third absolute
+central moment is at most `8 C`. -/
+theorem AEStronglyMeasurable.memLp_three_and_integral_abs_sub_integral_pow_three_le {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
+    (hX : AEStronglyMeasurable X μ) {C : ℝ≥0} (hC : ∫⁻ ω, ‖X ω‖ₑ ^ 3 ∂μ ≤ C) :
+    MemLp X 3 μ ∧ ∫ ω, |X ω - ∫ ω', X ω' ∂μ| ^ 3 ∂μ ≤ 8 * C := by
+  constructor
+  · have h : ∫⁻ ω, ‖X ω‖ₑ ^ (3 : ℝ) ∂μ < ⊤ := by
+      simpa only [ENNReal.rpow_ofNat] using hC.trans_lt ENNReal.coe_lt_top
+    simpa only [ENNReal.ofReal_ofNat] using
+      hX.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top (by norm_num) h
+  -- The mean oscillation bound with exponent `3`, on the whole space and about the constant `0`.
+  have hosc := TauCeti.setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul (μ := μ)
+    (s := Set.univ) (f := X) (γ := 3) (measure_ne_top _ _) (by norm_num) (by simpa using hX) 0
+  simp only [Measure.restrict_univ, average_eq_integral, sub_zero, ENNReal.rpow_ofNat] at hosc
+  have h := integral_norm_rpow_eq_toReal_lintegral_enorm
+    (hX.sub (aestronglyMeasurable_const (b := ∫ ω, X ω ∂μ))) (r := 3) (by norm_num)
+  simp only [Pi.sub_apply, Real.norm_eq_abs, Real.rpow_ofNat, ENNReal.rpow_ofNat] at h
+  rw [h]
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity)
+    ((hosc.trans (mul_le_mul_right hC _)).trans_eq ?_)
+  rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_coe_nnreal]
+  norm_num
+
+end MeasureTheory

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Order.Lattice.Power
+public import TauCeti.Analysis.Normed.Order.Lattice.Power.Basic
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 
 /-!

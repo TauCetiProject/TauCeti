@@ -69,7 +69,9 @@ eventually lie in `K` (`IsCompact.exists_tendsto_of_tendsto_comp`) can be read t
 are the versions, for compact sets, of the results for an inducing restriction in
 `TauCeti.Topology.Maps.IsInducing`. Without injectivity, the points of `K` mapped near `y` still
 lie in any open set containing the points of `K` mapped to `y`
-(`IsCompact.exists_mem_nhds_inter_preimage_subset_of_forall_eq`).
+(`IsCompact.exists_mem_nhds_inter_preimage_subset_of_forall_eq`). So convergence of a family
+eventually in `K` to a point `x` is still read through `f` when `x` is the only point of `K` with
+the value `f x` (`IsCompact.tendsto_nhds_of_unique_preimage`).
 
 A nonempty compact set totally ordered by specialization contains a point specializing all of its
 points (`IsCompact.exists_forall_specializes`).
@@ -318,14 +320,33 @@ theorem _root_.IsCompact.exists_mem_nhds_inter_preimage_subset_of_forall_eq {Y :
   by_contra hxN
   exact hxt ⟨x, ⟨hxK, hxN⟩, rfl⟩
 
+/-- **A value taken only once determines the limit.** Let `f` be continuous on a compact set `K`
+with values in a Hausdorff space, and let `x` be the only point of `K` with the value `f x`. If `g`
+eventually takes values in `K` and `f ∘ g` tends to `f x`, then `g` tends to `x`. For a real
+function with a unique maximiser on `K`, approximate maximisers converge to it.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/Topology/UniqueValueConvergence.lean`
+(`IsCompact.tendsto_nhds_of_unique_preimage`). -/
+theorem _root_.IsCompact.tendsto_nhds_of_unique_preimage {Y ι : Type*} [TopologicalSpace Y]
+    [T2Space Y] {K : Set X} {f : X → Y} (hK : IsCompact K) (hf : ContinuousOn f K) {x : X}
+    (hx : ∀ y ∈ K, f y = f x → y = x) {l : Filter ι} {g : ι → X} (hg : ∀ᶠ i in l, g i ∈ K)
+    (h : Tendsto (f ∘ g) l (𝓝 (f x))) : Tendsto g l (𝓝 x) := by
+  refine (nhds_basis_opens x).tendsto_right_iff.2 fun N ⟨hxN, hN⟩ ↦ ?_
+  obtain ⟨t, ht, htN⟩ := hK.exists_mem_nhds_inter_preimage_subset_of_forall_eq hf hN
+    fun y hy hfy ↦ hx y hy hfy ▸ hxN
+  exact (hg.and (h ht)).mono fun i hi ↦ htN hi
+
 /-- **Convergence in a compact set is read through a continuous injection.** Let `f` be continuous
 and injective on a compact set `K` with values in a Hausdorff space, and let `g` eventually take
-values in `K`. If `f ∘ g` tends to `f x` for some `x ∈ K`, then `g` tends to `x`. -/
+values in `K`. If `f ∘ g` tends to `f x` for some `x ∈ K`, then `g` tends to `x`. This is the case
+of `IsCompact.tendsto_nhds_of_unique_preimage` where every value is taken only once. -/
 theorem _root_.IsCompact.tendsto_nhds_of_tendsto_comp {Y ι : Type*} [TopologicalSpace Y]
     [T2Space Y] {K : Set X} {f : X → Y} (hK : IsCompact K) (hf : ContinuousOn f K)
     (hinj : InjOn f K) {l : Filter ι} {g : ι → X} (hg : ∀ᶠ i in l, g i ∈ K) {x : X} (hx : x ∈ K)
     (h : Tendsto (f ∘ g) l (𝓝 (f x))) : Tendsto g l (𝓝 x) :=
-  (hK.isClosedEmbedding_domRestrict hf hinj).isInducing.tendsto_nhds_of_tendsto_comp hg hx h
+  hK.tendsto_nhds_of_unique_preimage hf (fun _ hy hfy ↦ hinj hy hx hfy) hg h
 
 /-- **Limits read back through a continuous injection.** Let `f` be continuous and injective on a
 compact set `K`, with values in a Hausdorff space, and let `x i` be maps from a space `T` whose

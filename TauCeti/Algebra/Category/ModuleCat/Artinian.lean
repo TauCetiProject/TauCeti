@@ -18,8 +18,9 @@ import Mathlib.Algebra.Category.ModuleCat.Subobject
 
 This file bridges Mathlib's categorical Artinian object property
 `CategoryTheory.isArtinianObject : ObjectProperty (ModuleCat R)` with `IsArtinian R M` via
-`ModuleCat.subobjectModule M` (`ModuleCat.isArtinianObject_iff`) and records its closure under
-quotients and finite products (supplementing Mathlib's closure under subobjects and zero objects).
+`ModuleCat.subobjectModule M` (`ModuleCat.isArtinianObject_iff`), so that an Artinian module is an
+Artinian object by instance, and records its closure under quotients and finite products
+(supplementing Mathlib's closure under subobjects and zero objects).
 
 As a consequence, the full subcategory
 `(CategoryTheory.isArtinianObject (C := ModuleCat R)).FullSubcategory` is abelian (via
@@ -45,6 +46,11 @@ theorem isArtinianObject_iff (M : ModuleCat.{u} R) :
     (subobjectModule M).symm.toOrderEmbedding.wellFoundedLT,
    fun h ↦ have : WellFoundedLT (Submodule R M) := h
     (subobjectModule M).toOrderEmbedding.wellFoundedLT⟩
+
+/-- An Artinian `R`-module is an Artinian object of `ModuleCat R`. -/
+instance isArtinianObject_of_isArtinian (M : ModuleCat.{u} R) [IsArtinian R M] :
+    IsArtinianObject M :=
+  ⟨(isArtinianObject_iff M).2 ‹_›⟩
 
 instance : (isArtinianObject (C := ModuleCat.{u} R)).IsClosedUnderQuotients where
   prop_of_epi f _ h :=

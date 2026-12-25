@@ -35,6 +35,9 @@ measure that charges every such interval.
 * `ProjValMeasure.tendsto_integral_apply_filter_of_dominated_convergence`: eventually bounded
   `P.diag ξ`-almost everywhere convergence of symbols along a countably generated filter gives
   convergence of their integrals at `ξ`.
+* `ProjValMeasure.exists_proj_eq_zero_of_antitone`: a projection-valued measure that has finite rank
+  on a member of an antitone family of measurable sets with empty intersection, indexed by a
+  directed preorder with countably generated `atTop`, vanishes on some member.
 * `ProjValMeasure.tendsto_proj_apply_of_eventually_mem_iff`, `ProjValMeasure.tendsto_proj_apply`,
   `ProjValMeasure.tendsto_proj_apply_iUnion_of_monotone`, and
   `ProjValMeasure.tendsto_proj_norm_le_apply`: strong convergence on `ξ` of spectral projections
@@ -153,6 +156,38 @@ theorem tendsto_proj_apply_iUnion_of_monotone (P : ProjValMeasure X H) {ι : Typ
     (Eventually.of_forall fun t =>
       (tendsto_indicator_const_apply_iff_eventually atTop (1 : ℂ) t).1
         ((hmono.tendsto_indicator f (fun _ => (1 : ℂ)) t).mono_right (pure_le_nhds _)))
+
+/-- For an antitone family of measurable sets with empty intersection, indexed by a directed
+preorder with countably generated `atTop` (for example `ℕ`), if the projection of some member has
+finite rank, then the projection of some member is zero. -/
+theorem exists_proj_eq_zero_of_antitone (P : ProjValMeasure X H) {ι : Type*} [Preorder ι]
+    [IsDirectedOrder ι] [IsCountablyGenerated (atTop : Filter ι)] {B : ι → Set X}
+    (hB : ∀ i, MeasurableSet (B i)) (hanti : Antitone B) (hempty : ⋂ i, B i = ∅) {i₀ : ι}
+    (hfin : FiniteDimensional ℂ (P.proj (B i₀) (hB i₀)).range) :
+    ∃ i, P.proj (B i) (hB i) = 0 := by
+  have : Nonempty (Set.Ici i₀) := ⟨⟨i₀, le_rfl⟩⟩
+  let r (i : Set.Ici i₀) : ℕ := Module.finrank ℂ (P.proj (B i) (hB i)).range
+  -- Take the smallest rank reached beyond `i₀`.
+  let k := Function.argmin r
+  have : FiniteDimensional ℂ (P.proj (B k) (hB k)).range :=
+    Submodule.finiteDimensional_of_le (P.range_proj_mono (hanti k.property) (hB k) (hB i₀))
+  refine ⟨k, (P.proj_eq_zero_iff_range_eq_bot (hB k)).2 ((Submodule.eq_bot_iff _).2 fun x hx ↦ ?_)⟩
+  -- Beyond `k` the range no longer changes, so `P (B i) x = x`, while `P (B i) x → 0`.
+  have hfix : ∀ i ≥ (k : ι), P.proj (B i) (hB i) x = x := fun i hi ↦ by
+    have hrange := Submodule.eq_of_le_of_finrank_le (P.range_proj_mono (hanti hi) (hB i) (hB k))
+      (Function.argmin_le r ⟨i, k.property.trans hi⟩)
+    obtain ⟨y, rfl⟩ := hrange ▸ hx
+    exact P.proj_apply_proj _ _ y
+  have : Nonempty ι := ⟨i₀⟩
+  have hlim := P.tendsto_proj_apply_of_eventually_mem_iff (l := atTop) hB MeasurableSet.empty x
+    (Eventually.of_forall fun t ↦ by
+      obtain ⟨i, hi⟩ : ∃ i, t ∉ B i := by simpa using (hempty ▸ Set.notMem_empty t : t ∉ ⋂ i, B i)
+      filter_upwards [eventually_ge_atTop i] with j hj using
+        iff_of_false (fun h ↦ hi (hanti hj h)) (Set.notMem_empty t))
+  rw [P.proj_empty, _root_.zero_apply] at hlim
+  exact tendsto_nhds_unique
+    (tendsto_const_nhds.congr' <|
+      (eventually_ge_atTop (k : ι)).mono fun i hi ↦ (hfix i hi).symm) hlim
 
 /-- For a measurable function `f`, the spectral projections `P.proj {t | ‖f t‖ ≤ M}` converge
 strongly to the identity on `H` as `M → ∞`. -/

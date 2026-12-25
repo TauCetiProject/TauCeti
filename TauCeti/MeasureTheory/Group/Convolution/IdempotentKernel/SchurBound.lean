@@ -417,7 +417,7 @@ theorem eNorm_integral_smul_sq_le (he : IsIdempotentKernel e μ) (hx : Integrabl
   set H : Submodule ℂ E := Submodule.span ℂ (Set.range w)
   have hV_mem : V ∈ closure (H : Set E) := by
     rw [← Submodule.topologicalClosure_coe]
-    exact integral_mem_of_isClosed H.isClosed_topologicalClosure hzv
+    exact integral_mem_of_isClosed H.isClosed_topologicalClosure
       (ae_of_all _ fun g => H.topologicalClosure.smul_mem _
         (integral_smul_mem_topologicalClosure_span (fun a => x a⁻¹) w (fun a => g * a)))
   have hclosed : IsClosed {u : E | ‖⟪u, V⟫_ℂ‖ₑ ^ 2 ≤ B * ‖u‖ₑ ^ 2} :=

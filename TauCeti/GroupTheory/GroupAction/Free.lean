@@ -230,6 +230,21 @@ theorem selfEquivOrbitsQuotientProd_symm_apply (h : ∀ b : X, stabilizer G b = 
     (selfEquivOrbitsQuotientProd h).symm (q, g) = g • q.out :=
   selfEquivOrbitsQuotientProd'_symm_apply _ h q g
 
+/-- For a free action, the number of points in any collection of orbits is the number of
+those orbits times the order of the group. -/
+@[to_additive
+  /-- For a free additive action, the number of points in any collection of orbits is the
+  number of those orbits times the order of the group. -/]
+theorem natCard_subtype_orbitRel_mk [IsCancelSMul G X] (p : orbitRel.Quotient G X → Prop) :
+    Nat.card {x : X // p ⟦x⟧} = Nat.card {q // p q} * Nat.card G := by
+  rw [← Nat.card_prod]
+  symm
+  apply Nat.card_congr
+  refine Equiv.prodSubtypeFstEquivSubtypeProd.symm.trans
+    ((selfEquivOrbitsQuotientProd IsCancelSMul.stabilizer_eq_bot).symm.subtypeEquiv ?_)
+  rintro ⟨q, g⟩
+  rw [selfEquivOrbitsQuotientProd_symm_apply, orbitRel.Quotient.quotient_smul_eq, Quotient.out_eq]
+
 /-- Given one representative `s a` in each `G`-orbit of a free action of `G` on `X`, every element
 of `X` is uniquely of the form `g • s a`. -/
 @[to_additive

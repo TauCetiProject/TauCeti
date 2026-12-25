@@ -76,7 +76,7 @@ private theorem re_smul_add_im_smul_le_inv_smul_sum_abs {n : ℕ}
   set ℓ : Fin n → E := fun j ↦ (halfCircle n j).re • x + (halfCircle n j).im • y with hℓ_def
   -- write `r β` as a combination of the `e^{ijπ/n}` with coefficients in `[-1, 1]`
   obtain ⟨c, hc, hce⟩ := exists_sum_smul_eq_of_forall_mul_norm_le_sum_abs (halfCircle n)
-    (mul_norm_le_sum_abs_halfCircle n) (v := r • β) (by
+    (mul_norm_le_sum_abs_apply_exp_mul_I n) (v := r • β) (by
       rw [norm_smul, Real.norm_of_nonneg hr.le]
       exact mul_le_of_le_one_right hr.le hβ)
   have hre : ∑ j, c j * (halfCircle n j).re = r * β.re := by
