@@ -232,7 +232,7 @@ theorem exists_besselSubgroupEquiv_conj (t : Kˣ) :
   have hw : ∀ x y, HW.form (LinearEquiv.refl K W x) (LinearEquiv.refl K W y) =
       ((1 : Kˣ) : K) * HW.form x y := by simp
   have hv : ∀ x y, HV.form (g.val x) (g.val y) = ((1 : Kˣ) : K) * HV.form x y :=
-    fun x y ↦ by simpa using (LinearMap.mem_isometryGroup_iff.mp g.prop) x y
+    HV.form.isometryGroup_map_app_one K g
   let e := f.besselSubgroupCongr d (LinearEquiv.refl K W) g.val 1 hw hv hi hx
   refine ⟨g, e.trans (f'.besselDilationEquiv a t), hi, fun p ↦ ?_,
     fun p ↦ ?_⟩

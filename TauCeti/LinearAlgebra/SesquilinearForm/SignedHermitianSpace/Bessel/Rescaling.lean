@@ -49,7 +49,7 @@ variable (f : RelevantFrame HW HV i r) (c : Kˣ)
 theorem flagStabilizer_rescale :
     (f.rescale c hW hV).flagStabilizer =
       f.flagStabilizer.map (MulEquiv.subgroupCongr
-        (HV.isometryGroup_eq_of_form_eq_mul c hV)).toMonoidHom := by
+        (HV.form.isometryGroup_eq_of_forall_eq_smul c.isUnit hV)).toMonoidHom := by
   rw [f.flagStabilizer_eq_map (f.rescale c hW hV) (LinearEquiv.refl K V) c
     (fun x y ↦ by simp [hV]) (by simp)]
   rw [LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr]
@@ -58,7 +58,7 @@ theorem flagStabilizer_rescale :
 theorem besselUnipotent_rescale :
     (f.rescale c hW hV).besselUnipotent =
       f.besselUnipotent.map (MulEquiv.subgroupCongr
-        (HV.isometryGroup_eq_of_form_eq_mul c hV)).toMonoidHom := by
+        (HV.form.isometryGroup_eq_of_forall_eq_smul c.isUnit hV)).toMonoidHom := by
   rw [f.besselUnipotent_eq_map (f.rescale c hW hV) (LinearEquiv.refl K V) c
     (fun x y ↦ by simp [hV]) (by simp)]
   rw [LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr]
@@ -117,8 +117,9 @@ theorem coe_besselSubgroupRescale_symm_right :
 /-- The embedding into the product of unitary groups commutes with rescaling. -/
 theorem besselEmbedding_besselSubgroupRescale :
     (f.rescale c hW hV).besselEmbedding (f.besselSubgroupRescale c hW hV p) =
-      Prod.map (MulEquiv.subgroupCongr (HV.isometryGroup_eq_of_form_eq_mul c hV))
-        (MulEquiv.subgroupCongr (HW.isometryGroup_eq_of_form_eq_mul c hW))
+      Prod.map (MulEquiv.subgroupCongr (HV.form.isometryGroup_eq_of_forall_eq_smul c.isUnit hV))
+        (MulEquiv.subgroupCongr
+          (HW.form.isometryGroup_eq_of_forall_eq_smul c.isUnit hW))
         (f.besselEmbedding p) := by
   rw [besselSubgroupRescale_def, besselEmbedding_besselSubgroupCongr,
     LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr,
@@ -127,8 +128,10 @@ theorem besselEmbedding_besselSubgroupRescale :
 /-- Rescaling identifies the embedded Bessel subgroups by reindexing both factors. -/
 theorem range_besselEmbedding_rescale :
     (f.rescale c hW hV).besselEmbedding.range = f.besselEmbedding.range.map
-      ((MulEquiv.subgroupCongr (HV.isometryGroup_eq_of_form_eq_mul c hV)).toMonoidHom.prodMap
-        (MulEquiv.subgroupCongr (HW.isometryGroup_eq_of_form_eq_mul c hW)).toMonoidHom) := by
+      ((MulEquiv.subgroupCongr
+        (HV.form.isometryGroup_eq_of_forall_eq_smul c.isUnit hV)).toMonoidHom.prodMap
+        (MulEquiv.subgroupCongr
+          (HW.form.isometryGroup_eq_of_forall_eq_smul c.isUnit hW)).toMonoidHom) := by
   rw [f.range_besselEmbedding_eq_map (f.rescale c hW hV) (LinearEquiv.refl K W)
     (LinearEquiv.refl K V) c (fun x y ↦ by simp [hW]) (fun x y ↦ by simp [hV])
     (by simp) (by simp), LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr,
@@ -149,9 +152,7 @@ theorem besselSubgroupRescale_one :
       ((f.rescale (HW' := HW) (HV' := HV) 1 (by simp) (by simp)).besselSubgroupCongr f
         (LinearEquiv.refl K W) (LinearEquiv.refl K V) 1
         (by simp) (by simp) (by simp) (by simp)) = MulEquiv.refl _ :=
-  MulEquiv.ext fun p ↦ SemidirectProduct.ext
-    (Subtype.ext (Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)))
-    (Subtype.ext (LinearEquiv.ext fun _ ↦ by simp))
+  MulEquiv.ext fun p ↦ by ext <;> simp
 
 /-- Two rescalings followed by identity transport to the product frame act by the product. -/
 theorem besselSubgroupRescale_trans (d : Kˣ)
@@ -167,9 +168,7 @@ theorem besselSubgroupRescale_trans (d : Kˣ)
           (LinearEquiv.refl K W) (LinearEquiv.refl K V) 1
           (by simp) (by simp) (by simp) (by simp)) =
       f.besselSubgroupRescale (d * c) hWdc hVdc :=
-  MulEquiv.ext fun p ↦ SemidirectProduct.ext
-    (Subtype.ext (Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)))
-    (Subtype.ext (LinearEquiv.ext fun _ ↦ by simp))
+  MulEquiv.ext fun p ↦ by ext <;> simp
 
 end RelevantFrame
 

@@ -114,6 +114,8 @@ theorem flagStabilizer_eq_map (hx : ∀ k, ψ (f.x k) = f'.x k) :
   ext g
   rw [Subgroup.mem_map_equiv, mem_flagStabilizer_iff, mem_flagStabilizer_iff]
   refine forall_congr' fun j ↦ ?_
+  -- Test the two flag equalities at g z and a x, where a = ψ⁻¹ g ψ. Reindexing z as ψ x
+  -- then identifies both membership tests since ψ carries each flag step to its counterpart.
   let a := ((ψ.isometryGroupCongrOfSMul c hψ).symm g).val
   rw [Submodule.ext_iff, Submodule.ext_iff, g.val.surjective.forall, a.surjective.forall]
   simp only [Submodule.mem_map_equiv, a, LinearEquiv.symm_apply_apply]
@@ -166,8 +168,7 @@ theorem coe_besselUnipotentCongr_symm_apply (hx : ∀ k, ψ (f.x k) = f'.x k)
 theorem besselUnipotentCongr_symm (hx : ∀ k, ψ (f.x k) = f'.x k) :
     (f.besselUnipotentCongr f' ψ c hψ hx).symm =
       f'.besselUnipotentCongr f ψ.symm c⁻¹
-        (fun x y ↦ by rw [Units.eq_inv_mul_iff_mul_eq, ← hψ,
-          ψ.apply_symm_apply, ψ.apply_symm_apply])
+        (ψ.form_symm_apply_eq_inv_smul c hψ)
         fun k ↦ by rw [← hx, LinearEquiv.symm_apply_apply] :=
   MulEquiv.ext fun n ↦ Subtype.ext (by
     simp [LinearEquiv.isometryGroupCongrOfSMul_symm])
@@ -367,9 +368,7 @@ theorem besselCharacter_besselSubgroupCongr {A : Type*} [Monoid A] (χ : AddChar
 theorem besselSubgroupCongr_refl :
     f.besselSubgroupCongr f (LinearEquiv.refl K W) (LinearEquiv.refl K V) 1
       (by simp) (by simp) (by simp) (by simp) = MulEquiv.refl _ :=
-  MulEquiv.ext fun p ↦ SemidirectProduct.ext
-    (Subtype.ext (Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)))
-    (Subtype.ext (LinearEquiv.ext fun _ ↦ by simp))
+  MulEquiv.ext fun p ↦ by ext <;> simp
 
 /-- The inverse of the transport of the Bessel subgroup along `(φ, ψ)` is the transport along
 `(φ⁻¹, ψ⁻¹)`. -/
@@ -377,15 +376,11 @@ theorem besselSubgroupCongr_symm (hi : ∀ w, ψ (i w) = i' (φ w))
     (hx : ∀ k, ψ (f.x k) = f'.x k) :
     (f.besselSubgroupCongr f' φ ψ c hφ hψ hi hx).symm =
       f'.besselSubgroupCongr f φ.symm ψ.symm c⁻¹
-        (fun x y ↦ by rw [Units.eq_inv_mul_iff_mul_eq, ← hφ,
-          φ.apply_symm_apply, φ.apply_symm_apply])
-        (fun x y ↦ by rw [Units.eq_inv_mul_iff_mul_eq, ← hψ,
-          ψ.apply_symm_apply, ψ.apply_symm_apply])
+        (φ.form_symm_apply_eq_inv_smul c hφ)
+        (ψ.form_symm_apply_eq_inv_smul c hψ)
         (fun w ↦ by rw [LinearEquiv.symm_apply_eq, hi, LinearEquiv.apply_symm_apply])
         fun k ↦ by rw [← hx, LinearEquiv.symm_apply_apply] :=
-  MulEquiv.ext fun p ↦ SemidirectProduct.ext
-    (Subtype.ext (Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)))
-    (Subtype.ext (LinearEquiv.ext fun _ ↦ by simp))
+  MulEquiv.ext fun p ↦ by ext <;> simp
 
 /-- The transport of the Bessel subgroup along a composite is the composite of the transports. -/
 theorem besselSubgroupCongr_trans (hi : ∀ w, ψ (i w) = i' (φ w))
@@ -397,9 +392,7 @@ theorem besselSubgroupCongr_trans (hi : ∀ w, ψ (i w) = i' (φ w))
         (fun x y ↦ by simp [hφ', hφ, mul_assoc]) (fun x y ↦ by simp [hψ', hψ, mul_assoc])
         (fun w ↦ by simp [hi, hi'])
         (fun k ↦ by simp [hx, hx']) :=
-  MulEquiv.ext fun p ↦ SemidirectProduct.ext
-    (Subtype.ext (Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)))
-    (Subtype.ext (LinearEquiv.ext fun _ ↦ by simp))
+  MulEquiv.ext fun p ↦ by ext <;> simp
 
 end Subgroup
 
@@ -422,7 +415,7 @@ theorem range_besselEmbedding_eq_map_conj (g : HV.form.isometryGroup)
     f₂.besselEmbedding.range =
       f.besselEmbedding.range.map (MulAut.conj (g, (1 : HW.form.isometryGroup))).toMonoidHom := by
   rw [f.range_besselEmbedding_eq_map f₂ (LinearEquiv.refl K W) g.val 1
-    (by simp) (by simpa using LinearMap.mem_isometryGroup_iff.mp g.prop) hi hx]
+    (by simp) (HV.form.isometryGroup_map_app_one K g) hi hx]
   congr 1
   ext p <;> simp [LinearEquiv.isometryGroupCongrOfSMul_refl, MulAut.conj_apply]
 
