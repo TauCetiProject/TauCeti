@@ -17,9 +17,6 @@ bialgebras as bialgebra morphisms, and records their action on pure tensors. The
 obtained by applying the counit to the other tensor factor. The exchange of the factors
 interchanges the two projections, and both projections are natural in the two factors.
 
-Tensor products of bialgebra maps compose factorwise. They commute with the inclusions, and compose
-to the identity exactly when both factors do, which is the input for transporting isomorphisms along
-tensor products.
 For a tensor `θ : B ⊗[k] A`, multiplicativity of `θ` in one variable for the comultiplication
 passes to the image of `θ` under tensor products of morphisms (`comul_left_map`,
 `comul_right_map`), and the exchange of the factors turns one side into the other
@@ -453,7 +450,7 @@ theorem comul_left_map [Algebra k A] [Algebra k A'] [Bialgebra k B] [Bialgebra k
   rw [hΔ, h, map_mul, hl, hr]
 
 /-- Multiplicativity in the right variable passes to the image under an algebra morphism of the left
-factor and a bialgebra morphism of the right factor: exchange the factors in `comul_left_map`. -/
+factor and a bialgebra morphism of the right factor. -/
 theorem comul_right_map [Bialgebra k A] [Bialgebra k A'] [Algebra k B] [Algebra k B']
     {θ : B ⊗[k] A}
     (h : Algebra.TensorProduct.map (AlgHom.id k B) (Bialgebra.comulAlgHom k A) θ =
@@ -470,6 +467,7 @@ theorem comul_right_map [Bialgebra k A] [Bialgebra k A'] [Algebra k B] [Algebra 
         Algebra.TensorProduct.map (AlgHom.id k B')
             (Algebra.TensorProduct.includeRight : A' →ₐ[k] A' ⊗[k] A')
           (Algebra.TensorProduct.map f (g : A →ₐ[k] A') θ) := by
+  -- Exchange the factors in `comul_left_map`.
   have hθ := comul_left_map (comul_left_comm_iff.mpr h) g f
   rw [← Algebra.TensorProduct.comm_comp_map_apply f (g : A →ₐ[k] A') θ] at hθ
   exact comul_left_comm_iff.mp hθ

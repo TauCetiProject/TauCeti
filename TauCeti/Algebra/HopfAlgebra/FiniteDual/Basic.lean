@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.HopfAlgebra.Basic
-public import TauCeti.LinearAlgebra.Contraction
+public import Mathlib.LinearAlgebra.Contraction
 public import TauCeti.Algebra.Coalgebra.Convolution.TensorProduct
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 
