@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Bernoulli
-public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree.Basic
+public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.Distributions.Poisson.SizeBias
 public import TauCeti.Probability.GaltonWatson.KestenTree.Basic
 import TauCeti.Examples.Probability.GaltonWatson.SubtreeIndependence

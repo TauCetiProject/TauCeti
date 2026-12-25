@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Combinatorics.Tree.Plane.WeakConvergence
-public import TauCeti.Probability.GaltonWatson.ConditionedTree.LocalLimit
+public import TauCeti.Probability.GaltonWatson.SizeConditionedLimit
 import TauCeti.Examples.Probability.GaltonWatson.ConditionedOffspring
-import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree.Basic
+import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 import TauCeti.Examples.Probability.GaltonWatson.TiltedLaw
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.Poisson.Basic
@@ -53,7 +53,7 @@ open Filter MeasureTheory Measure ProbabilityTheory TauCeti TauCeti.PlaneTree
 open unitInterval (half)
 open scoped ENNReal NNReal Topology BoundedContinuousFunction
 
-namespace TauCeti.Examples.GaltonWatsonConditionedTreeLocalLimit
+namespace TauCeti.Examples.GaltonWatsonSizeConditionedLimit
 
 open ConditionedOffspring GaltonWatsonConditionedTree LocalConvergence
 
@@ -176,4 +176,4 @@ example (g : LocallyFiniteTree →ᵇ ℝ) :
   simp only [sizeConditionedLaw_bernoulliMeasure_half, integral_dirac]
   exact (g.continuous.tendsto _).comp tendsto_path
 
-end TauCeti.Examples.GaltonWatsonConditionedTreeLocalLimit
+end TauCeti.Examples.GaltonWatsonSizeConditionedLimit
