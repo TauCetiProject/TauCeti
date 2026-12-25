@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 public import TauCeti.Geometry.Manifold.Orientation.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
+public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # Top forms on the complex frames of an oriented almost complex surface
@@ -53,6 +55,11 @@ differential is complex linear, so wherever it is nonzero it carries a frame `(e
 is such a point, so the signed count `degreeAtRegularValue` of the fibre over `y` is its
 cardinality (`TauCeti.degreeAtRegularValue_eq_ncard_of_isPseudoholomorphicAt`): a pseudoholomorphic
 map covers its regular values with no cancellation of signs.
+
+Taming forms see the same positivity. If `σ` tames `j` on the surface `C` and `Ω` tames `J`, a
+pseudoholomorphic map `u` with injective differential at `c` pulls `Ω` back to a positive multiple
+of `σ` at `c`: `u^* Ω` is positive on every pair of tangent vectors on which `σ` is positive
+(`TauCeti.SmoothTwoForm.Tames.eval₂_mfderiv_pos`).
 
 ## References
 
@@ -316,5 +323,41 @@ theorem degreeAtRegularValue_eq_ncard_of_isPseudoholomorphicAt
   exact hw (by simpa [h0] using he.symm)
 
 end Pseudoholomorphic
+
+/-! ### Taming forms on pseudoholomorphic immersions -/
+
+section Tames
+
+variable {E H X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X]
+  {ES HS S : Type*} [NormedAddCommGroup ES] [NormedSpace ℝ ES] [TopologicalSpace HS]
+  {KS : ModelWithCorners ℝ ES HS} [TopologicalSpace S] [ChartedSpace HS S] [IsManifold KS ∞ S]
+
+/-- **Pseudoholomorphic immersions of surfaces are positive.** Let `σ` tame `j` on a surface `S`
+and `Ω` tame `J` on `X`, and let `u : S → X` be pseudoholomorphic with injective differential at
+`z`. Then `u^* Ω` is positive on every pair of tangent vectors at `z` on which `σ` is positive. -/
+theorem SmoothTwoForm.Tames.eval₂_mfderiv_pos {σ : SmoothTwoForm KS S}
+    {j : SmoothAlmostComplexStructure KS S} {Ω : SmoothTwoForm I X}
+    {J : SmoothAlmostComplexStructure I X} (hΩ : Ω.Tames J) (hσ : σ.Tames j)
+    (hS : finrank ℝ ES = 2) {u : S → X} {z : S} (hu : IsPseudoholomorphicAt j J u z)
+    (hinj : Function.Injective (mfderiv KS I u z)) {ξ ξ' : TangentSpace KS z}
+    (hξ : 0 < σ.eval₂ z ξ ξ') :
+    0 < Ω.eval₂ (u z) (mfderiv KS I u z ξ) (mfderiv KS I u z ξ') := by
+  have hσ' := tames_iff.1 hσ z
+  have hΩ' := tames_iff.1 hΩ (u z)
+  have hΩ₀ := hΩ.eval₂_nonneg (u z)
+  simp only [SmoothBundleForm.eval₂_apply] at hσ' hΩ' hΩ₀ hξ ⊢
+  -- `u^* Ω` is a nonnegative multiple of `σ` at `z`, and it is not zero.
+  obtain ⟨c, hc, hcσ⟩ := (σ.val z).exists_nonneg_apply_map_eq_mul hS (Ω.val (u z)) hσ' hΩ₀
+    (mfderiv KS I u z) hu.mfderiv_apply_commute
+  refine (mul_pos (hc.lt_of_ne' fun h0 ↦ ?_) hξ).trans_eq (hcσ ξ ξ').symm
+  have hξ0 : ξ ≠ 0 := by
+    rintro rfl
+    exact hξ.ne' ((σ.val z).map_coord_zero 0 rfl)
+  have h := hΩ' (mfderiv KS I u z ξ) ((map_ne_zero_iff _ hinj).2 hξ0)
+  exact h.ne' <| (congrArg (fun ζ ↦ Ω.val (u z) ![mfderiv KS I u z ξ, ζ])
+    (hu.mfderiv_apply_commute ξ).symm).trans ((hcσ ξ _).trans (by rw [h0, zero_mul]))
+
+end Tames
 
 end TauCeti

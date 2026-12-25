@@ -233,7 +233,7 @@ private theorem exists_fold_data {h : ℝ × E → ℝ} {y₀ : E} {W : Set (ℝ
     (continuous_snd.prodMk continuous_fst).continuousAt.preimage_mem_nhds hW
   have hf : ContDiffOn ℝ ∞ (fun z : E × ℝ ↦ h (z.2, z.1)) W' :=
     hh.comp (contDiff_snd.prodMk contDiff_fst).contDiffOn (mapsTo_preimage _ _)
-  obtain ⟨g, U, hU, hy₀U, hg0, hg, hgW, hgcrit, -⟩ :=
+  obtain ⟨g, U, hU, hy₀U, hg0, hg, hgW, hgcrit, -, -⟩ :=
     exists_vertical_critical_section_of_contDiffOn (n := ∞) hW' hf
       (fderiv_eq_zero_iff_deriv_eq_zero.2 h1)
       (isInvertible_fderiv_fderiv_iff_deriv_deriv_ne_zero.2 h2.ne) (by simp)
