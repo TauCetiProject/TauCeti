@@ -52,6 +52,9 @@ from the same bound for these finite subsets.
   union has finite measure converge in measure to the union.
 * `TauCeti.exists_lt_measure_inter_setOf_forall_ge`: if almost every point is eventually in `G n`,
   then the points of `Y` lying in `G n` for all `n ≥ N` have measure close to `μ Y` for large `N`.
+* `TauCeti.measure_le_of_eventually_mem_of_frequently_measure_le`: a set whose points lie in
+  eventually every `G i` has measure at most every bound that the measures of the `G i` satisfy
+  frequently.
 * `TauCeti.mul_measure_le_of_forall_finset`: a bound on the measure of an event depending
   monotonically on a countable set of indices follows from the same bound for its finite subsets.
 * `TauCeti.tendsto_measure_setOf_forall_le_natCast`: if almost every path `t ↦ f t x` is bounded
@@ -193,6 +196,22 @@ theorem exists_lt_measure_inter_setOf_forall_ge {G : ℕ → Set X}
     obtain ⟨N, hN⟩ := eventually_atTop.1 hx
     exact mem_iUnion.2 ⟨N, hxY, hN⟩
   exact ((tendsto_order.1 (tendsto_measure_iUnion_atTop hmono)).1 _ (hr.trans_le hYF)).exists
+
+/-- If almost every point of `s` lies in `G i` for eventually every `i`, and `G i` has measure at
+most `c` for frequently many `i`, then `s` has measure at most `c`. No measurability is needed. -/
+theorem measure_le_of_eventually_mem_of_frequently_measure_le {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {G : ι → Set X} {s : Set X} {c : ℝ≥0∞}
+    (hev : ∀ᵐ x ∂μ, x ∈ s → ∀ᶠ i in l, x ∈ G i) (hc : ∃ᶠ i in l, μ (G i) ≤ c) : μ s ≤ c := by
+  obtain ⟨u, hu, huc⟩ := exists_seq_forall_of_frequently hc
+  by_contra! hlt
+  have hev' : ∀ᵐ x ∂μ, ∀ᶠ n in atTop, x ∈ G (u n) ∪ sᶜ := by
+    filter_upwards [hev] with x hx
+    by_cases hxs : x ∈ s
+    · exact (hu.eventually (hx hxs)).mono fun n hn ↦ .inl hn
+    · exact .of_forall fun n ↦ .inr hxs
+  obtain ⟨N, hN⟩ := exists_lt_measure_inter_setOf_forall_ge hev' hlt
+  refine (hN.trans_le (measure_mono fun x hx ↦ ?_)).not_ge (huc N)
+  exact (hx.2 N le_rfl).resolve_right (notMem_compl_iff.2 hx.1)
 
 /-- Let `G` be a monotone family of events indexed by sets of indices, and `S` a countable set of
 indices such that `G S` is the union of the events `G F` over the finite subsets `F` of `S`. Then a

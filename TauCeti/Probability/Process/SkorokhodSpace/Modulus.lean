@@ -32,6 +32,9 @@ that `w'` is large.
   measurable on the J1 space, for every pseudo-emetric space of values.
 * `TauCeti.Cadlag.tendsto_measure_le_cadlagModulus`: under a finite law on the J1 space, the
   probability that `w'(x, δ, T) ≥ ε` tends to `0` as `δ ↓ 0`, for `T > 0` and `ε > 0`.
+* `TauCeti.Cadlag.exists_forall_measure_le_cadlagModulus_le_iff_cofinite`: for a family of finite
+  laws, a common `δ` which makes these probabilities small exists as soon as there is one for all
+  but finitely many laws.
 
 Taking `T' = T + ε` gives Ethier and Kurtz's form
 `limsup w'(x i, δ, T) ≤ w'(y, δ, T + ε)` for every `ε > 0`.
@@ -165,8 +168,8 @@ theorem measurable_cadlagModulus (δ T : ℝ≥0) :
 /-- **A single finite law has small modulus.** For a finite measure `P` on the J1 space, every
 `T > 0` and every `ε > 0`, the measure of the paths `x` with `w'(x, δ, T) ≥ ε` tends to `0` as
 `δ ↓ 0`. -/
-theorem tendsto_measure_le_cadlagModulus {E : Type*} [PseudoMetricSpace E] (P : Measure (Cadlag E))
-    [IsFiniteMeasure P] (hT : 0 < T) {ε : ℝ≥0∞} (hε : 0 < ε) :
+theorem tendsto_measure_le_cadlagModulus (P : Measure (Cadlag E)) [IsFiniteMeasure P]
+    (hT : 0 < T) {ε : ℝ≥0∞} (hε : 0 < ε) :
     Tendsto (fun δ ↦ P {x | ε ≤ cadlagModulus x δ T}) (𝓝[>] 0) (𝓝 0) := by
   have hempty : ⋂ δ > (0 : ℝ≥0), {x : Cadlag E | ε ≤ cadlagModulus x δ T} = ∅ := by
     refine eq_empty_of_forall_notMem fun x hx ↦ ?_
@@ -179,5 +182,26 @@ theorem tendsto_measure_le_cadlagModulus {E : Type*} [PseudoMetricSpace E] (P : 
     (fun δ _ ↦ (measurableSet_le measurable_const (measurable_cadlagModulus δ T)).nullMeasurableSet)
     (fun _ _ _ hδ x hx ↦ le_trans hx (monotone_cadlagModulus x T hδ))
     ⟨1, one_pos, measure_ne_top _ _⟩
+
+/-- **Uniform smallness of the modulus only has to be checked for all but finitely many laws.** For
+finite measures `P i` on the J1 space and `T, ε, η > 0`, a `δ > 0` such that the paths `x` with
+`w'(x, δ, T) ≥ ε` have measure at most `η` under every `P i` exists as soon as there is one for all
+but finitely many `i`. For a sequence of measures, all but finitely many means all large `i`. -/
+theorem exists_forall_measure_le_cadlagModulus_le_iff_cofinite
+    {P : ι → Measure (Cadlag E)} [∀ i, IsFiniteMeasure (P i)] (hT : 0 < T) {ε η : ℝ≥0∞}
+    (hε : 0 < ε) (hη : 0 < η) :
+    (∃ δ : ℝ≥0, 0 < δ ∧ ∀ i, P i {x | ε ≤ cadlagModulus x δ T} ≤ η) ↔
+      ∃ δ : ℝ≥0, 0 < δ ∧ ∀ᶠ i in cofinite, P i {x | ε ≤ cadlagModulus x δ T} ≤ η := by
+  refine ⟨fun ⟨δ, hδ, h⟩ ↦ ⟨δ, hδ, .of_forall h⟩, fun ⟨δ₀, hδ₀, hev⟩ ↦ ?_⟩
+  -- The finitely many remaining laws are handled one at a time.
+  have hfin : ∀ᶠ δ in 𝓝[>] (0 : ℝ≥0), ∀ i ∈ {i | ¬ P i {x | ε ≤ cadlagModulus x δ₀ T} ≤ η},
+      P i {x | ε ≤ cadlagModulus x δ T} ≤ η :=
+    (eventually_all_finite (eventually_cofinite.1 hev)).2 fun i _ ↦
+      (tendsto_measure_le_cadlagModulus (P i) hT hε).eventually_le_const hη
+  obtain ⟨δ, hδ, hδ0, hδδ₀⟩ := (hfin.and (Ioc_mem_nhdsGT hδ₀)).exists
+  refine ⟨δ, hδ0, fun i ↦ ?_⟩
+  by_cases hi : P i {x | ε ≤ cadlagModulus x δ₀ T} ≤ η
+  · exact le_trans (measure_mono fun x hx ↦ le_trans hx (monotone_cadlagModulus x T hδδ₀)) hi
+  · exact hδ i hi
 
 end TauCeti.Cadlag

@@ -35,7 +35,9 @@ If the paths are only right-continuous and the time axis is densely ordered, the
 time `σ` and every `c` there is a stopping time for the right-continuation of `ℱ` that, on each path
 which is more than `c` away from its value at `σ` at some time after `σ`, comes no earlier than `σ`
 and no later than any such time, and at which the distance is at least `c`
-(`MeasureTheory.StronglyAdapted.exists_isStoppingTime_rightCont_le_dist`).
+(`MeasureTheory.StronglyAdapted.exists_isStoppingTime_rightCont_le_dist`). For càdlàg paths such a
+time comes no later than the first oscillation exit after `σ` of a threshold larger than `c`
+(`MeasureTheory.StronglyAdapted.exists_isStoppingTime_rightCont_of_oscillationExitAfter_le`).
 
 Specializing `MeasureTheory.Filtration.measurable_rayMeasurableSpace_of_eq_on_Ico` to the
 deterministic step approximation `TauCeti.oscillationApprox` (defined in
@@ -162,6 +164,43 @@ theorem StronglyAdapted.exists_isStoppingTime_rightCont_le_dist
         MeasureTheory.stoppedProcess_eq_of_le (hs.ge.trans' (WithTop.coe_le_coe.2 hps.le))]
     exact (hc0.trans_le hpc).ne' hzero
   exact ⟨p, ⟨hsp, WithTop.coe_le_coe.1 (hp ▸ hle)⟩, hp, hYs hsp ▸ hpc⟩
+
+/-- **A large move before an oscillation exit, at a stopping time.** Let `X` be a strongly adapted
+process with càdlàg paths, `σ` a stopping time and `c < r`. For any horizons `T` and `T'` there are
+a stopping time `S ≤ T` and a stopping time `R ≤ T'` for the right-continuation of the filtration
+with the following property. On each path with `σ = s ≤ T` whose first `r`-oscillation exit after
+`s` comes by a time `t ≤ T'`, `S = s ≤ R ≤ t` and the distance between `X R` and `X s` is at least
+`c`. Nothing more is claimed on the other paths. -/
+theorem StronglyAdapted.exists_isStoppingTime_rightCont_of_oscillationExitAfter_le
+    (hX : StronglyAdapted ℱ X) (hc : ∀ ω, IsCadlag (X · ω)) {r c : ℝ} (hcr : c < r)
+    {σ : Ω → WithTop ι} (hσ : IsStoppingTime ℱ σ) (T T' : ι) :
+    ∃ S R : Ω → ι, IsStoppingTime ℱ (fun ω ↦ (S ω : WithTop ι)) ∧
+      IsStoppingTime ℱ.rightCont (fun ω ↦ (R ω : WithTop ι)) ∧ (∀ ω, S ω ≤ T) ∧ (∀ ω, R ω ≤ T') ∧
+      ∀ ω (s t : ι), σ ω = s → s ≤ T → t ≤ T' →
+        TauCeti.oscillationExitAfter (X · ω) r s ≤ t →
+          S ω = s ∧ s ≤ R ω ∧ R ω ≤ t ∧ c ≤ dist (X (R ω) ω) (X s ω) := by
+  obtain ⟨ρ, hρ, hρspec⟩ :=
+    hX.exists_isStoppingTime_rightCont_le_dist (fun ω ↦ (hc ω).isRightContinuous) hσ c
+  -- `S` and `R` are `σ` and `ρ` cut off at the horizons.
+  choose S hS hST using fun ω ↦ WithTop.le_coe_iff.1 (min_le_right (σ ω) (T : WithTop ι))
+  choose R hR hRT using fun ω ↦ WithTop.le_coe_iff.1 (min_le_right (ρ ω) (T' : WithTop ι))
+  refine ⟨S, R, by simpa only [← hS] using hσ.min_const T,
+    by simpa only [← hR] using hρ.min_const T', hST, hRT, fun ω s t hs hsT htT' hexit ↦ ?_⟩
+  -- For `r ≤ 0` the value at `s` itself is more than `c` away from the one at `s`, as `c < 0`.
+  obtain ⟨t', hst', ht't, hdist⟩ : ∃ t', s ≤ t' ∧ t' ≤ t ∧ c < dist (X t' ω) (X s ω) := by
+    obtain hr | hr := le_or_gt r 0
+    · refine ⟨s, le_rfl, WithTop.coe_le_coe.1 ((TauCeti.le_oscillationExitAfter _ _ _).trans hexit),
+        ?_⟩
+      simpa only [dist_self] using hcr.trans_le hr
+    · obtain ⟨t', ht', hdist⟩ := (hc ω).exists_lt_dist_of_oscillationExitAfter_le_coe hr hcr hexit
+      exact ⟨t', ht'.1.le, ht'.2, hdist⟩
+  obtain ⟨p, hp, hρp, hpc⟩ := hρspec ω s t' hs hst' hdist
+  have hpt : p ≤ t := hp.2.trans ht't
+  have hSs : S ω = s :=
+    WithTop.coe_injective (by rw [← hS, hs, min_eq_left (WithTop.coe_le_coe.2 hsT)])
+  have hRp : R ω = p :=
+    WithTop.coe_injective (by rw [← hR, hρp, min_eq_left (WithTop.coe_le_coe.2 (hpt.trans htT'))])
+  exact ⟨hSs, hRp ▸ hp.1, hRp ▸ hpt, hRp ▸ hpc⟩
 
 end StoppingTime
 
