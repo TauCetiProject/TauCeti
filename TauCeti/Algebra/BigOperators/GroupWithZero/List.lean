@@ -21,6 +21,10 @@ vanishes when an entry whose square is zero occurs at least twice
 Give each pair `(a, b)` of consecutive entries of a list the value `1` if `r a b`, for a relation
 `r`, and `0` otherwise. The product of these values is `1` if the list is a chain for `r`, and `0`
 otherwise (`List.prod_zipWith_boole_tail`).
+
+If each mapped factor fixes a right factor `z` when its entry satisfies a predicate and kills
+it otherwise, the ordered product fixes `z` when all entries satisfy the predicate and kills
+it otherwise (`List.prod_map_mul_eq_ite`).
 -/
 
 public section
@@ -86,5 +90,18 @@ theorem prod_zipWith_boole_tail {α R : Type*} [MulZeroOneClass R] (r : α → �
       rw [List.tail_cons] at ih ⊢
       rw [List.zipWith_cons_cons, List.prod_cons, ih, ite_zero_mul_ite_zero, one_mul]
       exact if_congr List.isChain_cons_cons.symm rfl rfl
+
+/-- If each mapped factor either fixes or kills a right factor according to a predicate,
+the ordered product acts as the identity when every list entry satisfies the predicate
+and as zero otherwise. -/
+theorem prod_map_mul_eq_ite {ι M : Type*} [MonoidWithZero M] (rs : List ι)
+    (f : ι → M) (z : M) (P : ι → Prop) [DecidablePred P]
+    (hf : ∀ r ∈ rs, f r * z = if P r then z else 0) :
+    (rs.map f).prod * z = if ∀ r ∈ rs, P r then z else 0 := by
+  induction rs with
+  | nil => simp
+  | cons r rs ih =>
+    rw [map_cons, prod_cons, mul_assoc, ih fun s hs ↦ hf s (mem_cons_of_mem _ hs)]
+    by_cases h : ∀ s ∈ rs, P s <;> by_cases hr : P r <;> simp [h, hr, hf r mem_cons_self]
 
 end List
