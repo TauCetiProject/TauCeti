@@ -42,6 +42,8 @@ Its three basic properties are proved here.
 
 ## Main statements
 
+* `Measurable.expFamilyIntensity`, `AEMeasurable.expFamilyIntensity`: measurability of the
+  exponential-family intensity, from that of `b` and of `⟪θ, t⟫`.
 * `TauCeti.pseudolikelihood_score_mean_zero`: the mean-zero identity for scalar test functions.
 * `TauCeti.concaveOn_log_pseudolikelihood`: concavity of the log-pseudolikelihood of an
   exponential family.
@@ -102,6 +104,33 @@ theorem coe_expFamilyIntensity (b : Finset S → S → ℝ≥0) (t : Finset S �
     expFamilyIntensity b t θ x ξ = 0 ↔ b x ξ = 0 := by
   simp [expFamilyIntensity_def, Real.exp_pos]
 
+section Measurability
+
+variable {α : Type*} [MeasurableSpace α] {b : Finset S → S → ℝ≥0} {t : Finset S → S → E}
+  {θ : α → E} {x : α → Finset S} {ξ : α → S}
+
+/-- The exponential-family intensity is measurable when the base intensity and the inner product
+`⟪θ, t(x, ξ)⟫` are. The parameter, the configuration and the point may all vary: constant `θ` and
+`x` give measurability in the point, and `x` and `ξ` the two projections joint measurability. -/
+@[fun_prop]
+theorem _root_.Measurable.expFamilyIntensity (hb : Measurable fun a ↦ b (x a) (ξ a))
+    (ht : Measurable fun a ↦ ⟪θ a, t (x a) (ξ a)⟫) :
+    Measurable fun a ↦ expFamilyIntensity b t (θ a) (x a) (ξ a) := by
+  simp only [expFamilyIntensity_def]
+  exact hb.mul ht.exp.real_toNNReal
+
+/-- The exponential-family intensity is almost everywhere measurable when the base intensity and
+the inner product `⟪θ, t(x, ξ)⟫` are. -/
+@[fun_prop]
+theorem _root_.AEMeasurable.expFamilyIntensity {ν : Measure α}
+    (hb : AEMeasurable (fun a ↦ b (x a) (ξ a)) ν)
+    (ht : AEMeasurable (fun a ↦ ⟪θ a, t (x a) (ξ a)⟫) ν) :
+    AEMeasurable (fun a ↦ expFamilyIntensity b t (θ a) (x a) (ξ a)) ν := by
+  simp only [expFamilyIntensity_def]
+  exact hb.mul ht.exp.real_toNNReal
+
+end Measurability
+
 end ExpFamily
 
 /-- At the zero parameter the exponential-family intensity is the base intensity. -/
@@ -118,27 +147,32 @@ section Definition
 /-- The **pseudolikelihood** `exp(-∫_A λ(x, ξ) dμ(ξ)) ∏_{ξ ∈ x ∩ A} λ(x ∖ {ξ}, ξ)` of the
 configuration `x` on the set `A`, for a conditional intensity `lam`, the configuration first and
 the point second. The exponential factor is `ENNReal.expNeg`, which is `0` where the integral is
-infinite. -/
+infinite. Membership in `A` is decided classically; `TauCeti.pseudolikelihood_def` gives the formula
+for any decidability instance. -/
 def pseudolikelihood (lam : Finset S → S → ℝ≥0) (μ : Measure S) (A : Set S)
-    [DecidablePred (· ∈ A)] (x : Finset S) : ℝ≥0∞ :=
+    (x : Finset S) : ℝ≥0∞ :=
+  haveI := Classical.decPred (· ∈ A)
   ENNReal.expNeg (∫⁻ ξ in A, lam x ξ ∂μ) * ∏ ξ ∈ x.filter (· ∈ A), (lam (x.erase ξ) ξ : ℝ≥0∞)
 
-variable (lam : Finset S → S → ℝ≥0) (μ : Measure S) (A : Set S) [DecidablePred (· ∈ A)]
+variable (lam : Finset S → S → ℝ≥0) (μ : Measure S) (A : Set S)
 
-theorem pseudolikelihood_def (x : Finset S) :
+/-- The defining formula of the pseudolikelihood, for any decidability instance of `A`. -/
+theorem pseudolikelihood_def [DecidablePred (· ∈ A)] (x : Finset S) :
     pseudolikelihood lam μ A x =
       ENNReal.expNeg (∫⁻ ξ in A, lam x ξ ∂μ) *
-        ∏ ξ ∈ x.filter (· ∈ A), (lam (x.erase ξ) ξ : ℝ≥0∞) :=
-  (rfl)
+        ∏ ξ ∈ x.filter (· ∈ A), (lam (x.erase ξ) ξ : ℝ≥0∞) := by
+  rw [pseudolikelihood]
+  congr!
 
 /-- At the empty configuration only the exponential factor remains. -/
 @[simp] theorem pseudolikelihood_empty :
     pseudolikelihood lam μ A ∅ = ENNReal.expNeg (∫⁻ ξ in A, lam ∅ ξ ∂μ) := by
-  simp [pseudolikelihood_def]
+  classical simp [pseudolikelihood_def]
 
 /-- The pseudolikelihood is finite. -/
 @[simp, aesop (rule_sets := [finiteness]) safe apply]
 theorem pseudolikelihood_ne_top (x : Finset S) : pseudolikelihood lam μ A x ≠ ∞ := by
+  classical
   rw [pseudolikelihood_def]
   exact ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.prod_ne_top fun _ _ ↦ ENNReal.coe_ne_top)
 
@@ -147,7 +181,7 @@ point of the configuration in the window has zero intensity after its removal. -
 @[simp] theorem pseudolikelihood_eq_zero_iff (x : Finset S) :
     pseudolikelihood lam μ A x = 0 ↔ (∫⁻ ξ in A, lam x ξ ∂μ) = ∞ ∨
       ∃ ξ ∈ x, ξ ∈ A ∧ lam (x.erase ξ) ξ = 0 := by
-  simp [pseudolikelihood_def, Finset.prod_eq_zero_iff, and_assoc]
+  classical simp [pseudolikelihood_def, Finset.prod_eq_zero_iff, and_assoc]
 
 end Definition
 
@@ -182,12 +216,13 @@ intensity `λ_θ(x, ξ) = b(x, ξ) e^{⟪θ, t(x, ξ)⟫}`, if `ξ ↦ λ_θ(x, 
 finite integral over `A` for every `θ`, then `θ ↦ log PL(λ_θ; x)` is concave, the logarithm being
 that of the real number `PL(λ_θ; x)`. Where `b(x ∖ {ξ}, ξ) = 0` for some `ξ ∈ x ∩ A`, the
 pseudolikelihood vanishes for every `θ` and the function is the constant `0`. -/
-theorem concaveOn_log_pseudolikelihood (μ : Measure S) (A : Set S) [DecidablePred (· ∈ A)]
+theorem concaveOn_log_pseudolikelihood (μ : Measure S) (A : Set S)
     {b : Finset S → S → ℝ≥0} {t : Finset S → S → E} (x : Finset S)
     (hm : ∀ θ, AEMeasurable (expFamilyIntensity b t θ x) (μ.restrict A))
     (hint : ∀ θ, ∫⁻ ξ in A, expFamilyIntensity b t θ x ξ ∂μ ≠ ∞) :
     ConcaveOn ℝ Set.univ
       fun θ ↦ Real.log (pseudolikelihood (expFamilyIntensity b t θ) μ A x).toReal := by
+  classical
   set s := x.filter (· ∈ A)
   -- the integral in the exponent, as a Bochner integral
   set Z : E → ℝ := fun θ ↦ ∫ ξ in A, (expFamilyIntensity b t θ x ξ : ℝ) ∂μ with hZdef
@@ -237,10 +272,11 @@ the pseudolikelihood on `W` is `e^{-μ(W)}` times the formula `poissonConfigDens
 When equality on `S` is measurable, `μ` has no atoms on `W` and `ρ` is a.e. measurable there,
 `poissonConfigLaw_withDensity_eq` identifies this formula as the density of the configuration
 law for `ρ · μ` against the Poisson reference law. -/
-theorem pseudolikelihood_poisson (μ : Measure S) {W : Set S} [DecidablePred (· ∈ W)]
+theorem pseudolikelihood_poisson (μ : Measure S) {W : Set S}
     (hW : μ W ≠ ∞) (ρ : S → ℝ≥0) {x : Finset S} (hx : (x : Set S) ⊆ W) :
     pseudolikelihood (fun _ ξ ↦ ρ ξ) μ W x =
       (ENNReal.expNeg (μ W) : ℝ≥0∞) * poissonConfigDensity μ W ρ x := by
+  classical
   rw [pseudolikelihood_def, poissonConfigDensity_def, Finset.filter_true_of_mem fun _ h ↦ hx h,
     ← mul_assoc, ← mul_assoc, mul_comm (ENNReal.expNeg (μ W) : ℝ≥0∞),
     ENNReal.ofReal_exp_toReal_mul_expNeg_self hW, one_mul]

@@ -38,8 +38,8 @@ up to its total mass, by its Papangelou intensity, so the intensity determines t
 * `TauCeti.gnz_of_hasConfigDensity`: the Georgii–Nguyen–Zessin formula.
 * `TauCeti.lintegral_sum_filter_erase_eq_of_hasConfigDensity`: the Georgii–Nguyen–Zessin formula
   on `A ⊆ W`, in the form `E ∑_{ξ ∈ X ∩ A} g(X ∖ {ξ}, ξ) = E ∫_A g(X, ξ) λ*(X, ξ) dμ(ξ)`.
-* `TauCeti.gnz_integrable_and_integral_eq_of_nonneg` gives the real-valued subwindow formula
-  and integrability of both sides for a nonnegative test function with finite expected sum.
+* `TauCeti.gnz_integrable_and_integral_eq`: the real-valued formula on `A ⊆ W`, with integrability
+  of both sides, for a test function `ψ` with `E ∑_{ξ ∈ X ∩ A} |ψ(X ∖ {ξ}, ξ)| < ∞`.
 * `TauCeti.ae_eq_of_papangelou_ae_eq`: hereditary densities of the same finite mass with
   almost everywhere equal Papangelou intensities agree almost everywhere.
 * `TauCeti.map_eq_of_papangelou_ae_eq`: the Papangelou intensity of a hereditary density
@@ -347,10 +347,10 @@ private theorem measurable_coe_mul_papangelou (hf : Measurable f) {φ : Finset S
   exact (hφ.comp (measurable_id.prodMk measurable_const)).coe_nnreal_real.mul
     (measurable_papangelou_point hf y).coe_nnreal_real
 
-/-- The real-valued Georgii–Nguyen–Zessin formula on a measurable subwindow `A ⊆ W`.
-For a nonnegative test function with finite expected sum, the sum and the Papangelou integral
+/-- The case of a nonnegative test function of `TauCeti.gnz_integrable_and_integral_eq`: the
+real-valued Georgii–Nguyen–Zessin formula on a measurable subwindow `A ⊆ W`. For a nonnegative test function with finite expected sum, the sum and the Papangelou integral
 are integrable and have equal expectations. The integrand on `A` is integrable almost surely. -/
-theorem gnz_integrable_and_integral_eq_of_nonneg (hAm : MeasurableSet A) (hAW : A ⊆ W)
+private theorem gnz_integrable_and_integral_eq_of_nonneg (hAm : MeasurableSet A) (hAW : A ⊆ W)
     (hf : Measurable f) (hX : HasConfigDensity P X μ W f) (hher : IsHereditary f)
     {φ : Finset S → S → ℝ≥0} (hφ : Measurable fun z : S × Finset S ↦ φ z.2 z.1)
     (hint : ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ≥0∞) ∂P ≠ ∞) :
