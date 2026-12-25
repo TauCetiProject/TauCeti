@@ -57,6 +57,8 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
   `S = ∑_{i < n} x ^ i`, in any semiring.
 * `TauCeti.pow_mul_geom_sum_of_pow_eq_one`, `TauCeti.geom_sum_mul_pow_of_pow_eq_one`: if
   `x ^ n = 1`, then `∑_{i < n} x ^ i` absorbs the powers of `x` on both sides, in any semiring.
+* `TauCeti.one_sub_mul_sum_geom_sum`, `TauCeti.sum_geom_sum_mul_one_sub`: the product of `1 - x`
+  and `∑_{j < n} [j]_x`, in either order, is `n - [n]_x`, in any ring.
 * `TauCeti.geom_sum_dvd_geom_sum_pow_sub`: `[m]_x` divides `[n]_{x ^ m} - n` in any ring.
 * `TauCeti.sq_geom_sum_dvd_geom_sum_range_mul_sub`: `[m]_x ^ 2` divides `[m n]_x - n [m]_x` in
   any ring.
@@ -146,6 +148,22 @@ theorem geom_sum_mul_pow_of_pow_eq_one {R : Type*} [Semiring R] {x : R} {n : ℕ
   have h : Commute (x ^ k) (∑ i ∈ range n, x ^ i) :=
     Commute.sum_right _ _ _ fun i _ ↦ Commute.pow_pow_self x k i
   rw [← h.eq, pow_mul_geom_sum_of_pow_eq_one hx]
+
+/-! ### Sums of geometric sums -/
+
+/-- Telescoping a sum of geometric sums: `(1 - x) ∑_{j < n} (1 + x + ⋯ + x ^ (j - 1))` is
+`n - (1 + x + ⋯ + x ^ (n - 1))`, in any ring. -/
+theorem one_sub_mul_sum_geom_sum {R : Type*} [Ring R] (x : R) (n : ℕ) :
+    (1 - x) * ∑ j ∈ range n, ∑ i ∈ range j, x ^ i = n - ∑ j ∈ range n, x ^ j := by
+  simp only [mul_sum (range n), mul_neg_geom_sum]
+  simp
+
+/-- Telescoping a sum of geometric sums: `(∑_{j < n} (1 + x + ⋯ + x ^ (j - 1))) (1 - x)` is
+`n - (1 + x + ⋯ + x ^ (n - 1))`, in any ring. -/
+theorem sum_geom_sum_mul_one_sub {R : Type*} [Ring R] (x : R) (n : ℕ) :
+    (∑ j ∈ range n, ∑ i ∈ range j, x ^ i) * (1 - x) = n - ∑ j ∈ range n, x ^ j := by
+  simp only [sum_mul (range n), geom_sum_mul_neg]
+  simp
 
 /-! ### Vanishing of geometric sums and cube roots of unity -/
 
