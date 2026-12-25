@@ -5,8 +5,8 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Order.Monovary
-public import Mathlib.Topology.Algebra.Order.Archimedean
 public import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
 
@@ -83,7 +83,7 @@ private theorem monovary_sum_rat_increments
   rw [Rat.cast_def]
   field_simp
 
-variable [Archimedean K] [TopologicalSpace K] [OrderTopology K]
+variable [Archimedean K]
 
 /-- If all sample sums of `f` and `g` vary together, every two pairs of their increments are
 collinear. No nonconstancy assumption is needed. -/

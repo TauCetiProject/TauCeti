@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Order.Archimedean
+public import Mathlib.Algebra.Order.Archimedean.Basic
 
 import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
 
@@ -36,10 +36,9 @@ namespace TauCeti
 
 /-- If `f + 2 q g + q² h` is monotone for every rational `q`, then the increments of `g` satisfy
 `(g b - g a) ^ 2 ≤ (f b - f a) (h b - h a)`. The functions take values in an Archimedean ordered
-field with its order topology, for instance `ℝ`. -/
+field, for instance `ℝ`. -/
 theorem sq_sub_le_mul_of_forall_rat_monotone {ι K : Type*} [LinearOrder ι] [Field K]
-    [LinearOrder K] [IsStrictOrderedRing K] [Archimedean K] [TopologicalSpace K] [OrderTopology K]
-    {f g h : ι → K}
+    [LinearOrder K] [IsStrictOrderedRing K] [Archimedean K] {f g h : ι → K}
     (hmono : ∀ q : ℚ, Monotone fun t ↦ f t + 2 * q * g t + q ^ 2 * h t) (a b : ι) :
     (g b - g a) ^ 2 ≤ (f b - f a) * (h b - h a) := by
   wlog hab : a ≤ b generalizing a b

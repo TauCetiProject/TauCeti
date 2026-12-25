@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Order.Archimedean
+public import Mathlib.Algebra.Order.Archimedean.Basic
 
 import Mathlib.Algebra.QuadraticDiscriminant
+import Mathlib.Topology.Algebra.Order.Archimedean
 import Mathlib.Topology.Algebra.Order.Field
 
 /-!
@@ -38,10 +39,13 @@ public section
 namespace TauCeti
 
 /-- If `a + 2 q b + q² c` is nonnegative for every rational `q`, then `b ^ 2 ≤ a * c`. The
-coefficients lie in an Archimedean ordered field with its order topology, for instance `ℝ`. -/
+coefficients lie in an Archimedean ordered field, for instance `ℝ`. -/
 theorem sq_le_mul_of_forall_rat_nonneg {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-    [Archimedean K] [TopologicalSpace K] [OrderTopology K] {a b c : K}
+    [Archimedean K] {a b c : K}
     (h : ∀ q : ℚ, 0 ≤ a + 2 * q * b + q ^ 2 * c) : b ^ 2 ≤ a * c := by
+  -- the order topology is only used in the proof, for the density of the rational numbers
+  let : TopologicalSpace K := Preorder.topology K
+  have : OrderTopology K := ⟨rfl⟩
   have key (x : K) : 0 ≤ c * (x * x) + 2 * b * x + a := by
     refine Rat.denseRange_cast.induction_on (p := fun x : K ↦ 0 ≤ c * (x * x) + 2 * b * x + a) x
       (isClosed_le continuous_const (by fun_prop)) fun q ↦ ?_
