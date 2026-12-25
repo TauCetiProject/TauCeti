@@ -72,6 +72,11 @@ isomorphism if `F` itself is finite locally free of rank `r` on all of `X`.
   morphism to `G(r, F)` over a morphism `j` to `U` is `j ≫ σ_U`.
 * `AlgebraicGeometry.Scheme.Modules.eq_nashModificationSection`: `σ_U` is the only morphism
   `U ⟶ G(r, F)` over the inclusion of `U`.
+* `AlgebraicGeometry.Scheme.Modules.eq_nashModificationι`: the inclusion of `N(X, F, r, U)` is the
+  only morphism `N(X, F, r, U) ⟶ G(r, F)` over `π_N`.
+* `AlgebraicGeometry.Scheme.Modules.grassmannianClassifyingHom_eq_nashModificationι`: every rank-`r`
+  locally free quotient of `π_N^* F` is classified by the inclusion of `N(X, F, r, U)` into
+  `G(r, F)`.
 * `AlgebraicGeometry.Scheme.Modules.isProper_nashModificationToBase`: `π_N` is proper when `F` is
   of finite type.
 * `AlgebraicGeometry.Scheme.Modules.dense_preimage_nashModificationToBase`: the part of
@@ -197,6 +202,25 @@ theorem toNashModification_nashModificationToBase :
     toNashModification F r U hF hr ≫ nashModificationToBase F r U hF hr = U.ι := by
   rw [← nashModificationι_grassmannianToBase, Scheme.Hom.toImage_imageι_assoc,
     nashModificationSection_toBase]
+
+/-- Every morphism `N(X, F, r, U) ⟶ G(r, F)` over the projection `π_N : N(X, F, r, U) ⟶ X` is the
+inclusion of the Nash modification into `G(r, F)`. -/
+theorem eq_nashModificationι (f : nashModification F r U hF hr ⟶ grassmannian F r)
+    (hf : f ≫ grassmannianToBase F r = nashModificationToBase F r U hF hr) :
+    f = nashModificationι F r U hF hr := by
+  refine TauCeti.ext_of_isSchemeTheoreticallyDominant (toNashModification F r U hF hr)
+    (grassmannianToBase F r) (by simp [hf]) ?_
+  rw [Scheme.Hom.toImage_imageι]
+  exact eq_nashModificationSection F r U hF hr _ (by simp [hf])
+
+/-- Every locally free quotient of constant rank `r` of the pullback of `F` to the Nash modification
+`N(X, F, r, U)` is classified by the inclusion of the Nash modification into `G(r, F)`. -/
+theorem grassmannianClassifyingHom_eq_nashModificationι
+    {Q : FiniteLocallyFreeSheaf (nashModification F r U hF hr)}
+    (q : (Modules.pullback (nashModificationToBase F r U hF hr)).obj F ⟶ Q.obj) [Epi q]
+    (hQ : ∀ x, Q.rank x = r) :
+    q.grassmannianClassifyingHom hQ = nashModificationι F r U hF hr :=
+  eq_nashModificationι F r U hF hr _ (q.grassmannianClassifyingHom_toBase hQ)
 
 /-- The Nash modification of a sheaf on a scheme `X` over `S` is a scheme over `S` through the
 projection `π_N`. -/
@@ -338,10 +362,7 @@ include hs
 `G(r, F)` factors through `s`: over `U` the only section is `σ_U`. -/
 theorem nashModificationι_eq_nashModificationToBase_comp :
     nashModificationι F r U hF hr = nashModificationToBase F r U hF hr ≫ s :=
-  TauCeti.ext_of_isSchemeTheoreticallyDominant (toNashModification F r U hF hr)
-    (grassmannianToBase F r) (by simp [hs]) (by
-      rw [Scheme.Hom.toImage_imageι, toNashModification_nashModificationToBase_assoc]
-      exact (eq_nashModificationSection F r U hF hr _ (by simp [hs])).symm)
+  (eq_nashModificationι F r U hF hr _ (by simp [hs])).symm
 
 /-- If the Grassmannian `G(r, F) ⟶ X` has a section, the projection of the Nash modification along
 any open `U` is a closed immersion. -/
