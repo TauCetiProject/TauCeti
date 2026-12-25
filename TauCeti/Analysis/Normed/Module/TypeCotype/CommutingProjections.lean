@@ -16,6 +16,7 @@ import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.Probability.Distributions.Rademacher.Realization
+import TauCeti.Probability.RandomSums.CoefficientLaw
 
 /-!
 # A gap estimate for convex combinations of commuting projections
@@ -308,13 +309,13 @@ theorem norm_le_mul_norm_add_sum_smul_apply {ι : Type*} [Fintype ι] {P : ι �
   · simp only [norm_zero]
     positivity
   have hx0 : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  -- A single vector shows that the type constant is at least one.
+  -- On a nonzero space the type constant is at least the first Rademacher moment, which is one.
   have hT1 : (1 : ℝ) ≤ T := by
-    have h := expect_norm_sum_units_smul_le hp hT (fun _ : Fin 1 ↦ x) (norm_nonneg x)
-      fun _ ↦ le_rfl
-    simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton, norm_units_zsmul,
-      Fintype.expect_const, Nat.cast_one, Real.one_rpow, mul_one] at h
-    exact (le_mul_iff_one_le_left hx0).mp h
+    have : Nontrivial E := ⟨⟨x, 0, hx⟩⟩
+    have h := (eLpNorm_le_tau (E := E) (s := 1)
+      (ENNReal.ofReal_pos.mpr (one_pos.trans_le hp)).ne').trans hT
+    rw [isUnitLaw_rademacherMeasure.eLpNorm_id one_ne_zero] at h
+    exact_mod_cast h
   exact le_mul_of_forall_natCast_mul_sub_le hpq hT1 (norm_nonneg _) hx0
     (natCast_mul_norm_sub_le hP hP1 hcomm hw0 hw1 hp hT x)
 
