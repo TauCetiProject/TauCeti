@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Addition
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Neg
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.GroupLaw
+import TauCeti.AlgebraicGeometry.GroupScheme.SectionValues
 
 /-!
 # The group law of an elliptic curve over a scheme
@@ -50,6 +51,8 @@ groups on `Over S`, and is therefore a commutative group object
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.hom_inv_left`: in the group of points of `E` with
   values in an object of `Over S`, the zero, the product and the inverse are the zero section, the
   sum under the addition morphism and the negation.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.pow_left_apply_eq_zero_of_left_apply_eq_zero`: where
+  a point of `E` vanishes, so do its powers.
 
 ## References
 
@@ -328,6 +331,14 @@ theorem hom_mul_left (x y : Z ⟶ Over.mk E.structureMap) :
 @[simp]
 theorem hom_inv_left (x : Z ⟶ Over.mk E.structureMap) : x⁻¹.left = x.left ≫ E.neg := by
   simp [Hom.inv_def]
+
+variable {E} in
+/-- If a point vanishes at `s`, so do its powers. -/
+theorem pow_left_apply_eq_zero_of_left_apply_eq_zero {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
+    {s : S} (hP : P.left s = E.zero s) (n : ℕ) : (P ^ n).left s = E.zero s := by
+  have h0 : (1 : 𝟙_ (Over S) ⟶ Over.mk E.structureMap).left s = E.zero s := by simp [hom_one_left]
+  rw [← h0] at hP ⊢
+  exact GroupScheme.pow_left_apply_eq_one_of_left_apply_eq_one hP n
 
 end Points
 

@@ -9,7 +9,6 @@ import TauCeti.Algebra.Group.NodupMultiples
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Equalizer
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Sections
-import TauCeti.AlgebraicGeometry.GroupScheme.SectionValues
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.Data.ZMod.MonoidHomEquiv
 
@@ -377,13 +376,6 @@ theorem pointsPullback_fromSpecResidueField_eq_iff (P Q : 𝟙_ (Over S) ⟶ Ove
       P.left s = Q.left s := by
   rw [eq_comm, eq_pointsPullback_iff, pointsPullback_left_comp, eq_comm]
   exact ((left_apply_eq_iff_comp_eq P Q s).trans Over.OverMorphism.ext_iff).symm
-
-/-- If a point vanishes at `s`, so do its powers. -/
-theorem pow_left_apply_eq_zero_of_left_apply_eq_zero {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
-    {s : S} (hP : P.left s = E.zero s) (n : ℕ) : (P ^ n).left s = E.zero s := by
-  have h0 : (1 : 𝟙_ (Over S) ⟶ Over.mk E.structureMap).left s = E.zero s := by simp [hom_one_left]
-  rw [← h0] at hP ⊢
-  exact GroupScheme.pow_left_apply_eq_one_of_left_apply_eq_one hP n
 
 /-- **When the five sections `0, P, -P, nP, -nP` are pairwise distinct at a point**: for an
 `S`-point `P` of `E` and a point `s` of `S`, the values at `s` of the zero section and of `P`, `-P`,

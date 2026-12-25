@@ -7,8 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.WorkedExamples
 public import TauCeti.AlgebraicGeometry.GoodReduction.EllipticCurve
+public import TauCeti.RingTheory.Localization.Away.FractionRing
 import Mathlib.Tactic.NormNum
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
+import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.WorkedExamples.Curve37a1
 import TauCeti.AlgebraicGeometry.GoodReduction.Sections
 
 /-!
@@ -45,9 +46,8 @@ theorem curve_eq (R : Type*) [CommRing R] : curve R = ⟨0, 0, 1, -1, 0⟩ := by
 
 /-- The equation has the same form over every ring. -/
 theorem map_curve {R R' : Type*} [CommRing R] [CommRing R'] (φ : R →+* R') :
-    (curve R).map φ = curve R' := by
-  rw [curve_eq, curve_eq]
-  ext <;> simp
+    (curve R).map φ = curve R' :=
+  map_baseChange curve37a1 φ.toIntAlgHom
 
 variable (R : Type) [CommRing R] [Fact (IsUnit (37 : R))]
 
@@ -133,10 +133,8 @@ theorem five_nsmul_zero_zero {V : WeierstrassCurve ℚ} (hV : V = curve ℚ)
     (h : V.toAffine.Nonsingular 0 0) (h' : V.toAffine.Nonsingular (1 / 4) (-5 / 8)) :
     5 • Affine.Point.some 0 0 h = .some (1 / 4) (-5 / 8) h' := by
   subst hV
-  have h₂ : (curve ℚ).toAffine.Nonsingular 1 0 := by
-    norm_num [Affine.nonsingular_iff, Affine.equation_iff, curve_eq]
-  have h₄ : (curve ℚ).toAffine.Nonsingular 2 (-3) := by
-    norm_num [Affine.nonsingular_iff, Affine.equation_iff, curve_eq]
+  have h₂ : (curve ℚ).toAffine.Nonsingular 1 0 := nonsingular_curve37a1 (by norm_num)
+  have h₄ : (curve ℚ).toAffine.Nonsingular 2 (-3) := nonsingular_curve37a1 (by norm_num)
   have e₂ : Affine.Point.some 0 0 h + .some 0 0 h = .some 1 0 h₂ := by
     have hy : (0 : ℚ) ≠ (curve ℚ).toAffine.negY 0 0 := by norm_num [Affine.negY, curve_eq]
     rw [Affine.Point.add_self_of_Y_ne hy]
@@ -236,7 +234,7 @@ scoped instance fact_isUnit_base : Fact (IsUnit (37 : Base)) :=
 
 /-- The inclusion of `ℤ[1/37]` in `ℚ`. -/
 noncomputable scoped instance algebraBaseRat : Algebra Base ℚ :=
-  (IsLocalization.Away.lift (37 : ℤ) (g := algebraMap ℤ ℚ) (by norm_num)).toAlgebra
+  Localization.Away.algebraOfIsFractionRing ℚ (mem_nonZeroDivisors_of_ne_zero (by norm_num))
 
 /-- `ℤ[1/37]` is a domain. -/
 scoped instance isDomain_base : IsDomain Base :=
@@ -244,9 +242,7 @@ scoped instance isDomain_base : IsDomain Base :=
 
 /-- The fraction field of `ℤ[1/37]` is `ℚ`. -/
 scoped instance isFractionRing_base_rat : IsFractionRing Base ℚ :=
-  have : @IsScalarTower ℤ Base ℚ Algebra.toSMul Algebra.toSMul Algebra.toSMul :=
-    .of_algebraMap_eq fun x ↦ (IsLocalization.Away.lift_eq (37 : ℤ) _ x).symm
-  IsFractionRing.isFractionRing_of_isDomain_of_isLocalization (.powers (37 : ℤ)) Base ℚ
+  Localization.Away.isFractionRing ℚ (mem_nonZeroDivisors_of_ne_zero (by norm_num))
 
 /-- Over `ℤ[1/37]`, the closure of `{P} ⊔ {-P}` is smooth. -/
 example :
