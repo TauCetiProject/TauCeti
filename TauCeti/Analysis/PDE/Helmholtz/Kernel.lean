@@ -111,8 +111,9 @@ theorem helmholtzKernel_neg (k : ℝ) (x : V) : helmholtzKernel V k (-x) = helmh
   · rw [neg_zero]
   · rw [helmholtzKernel_of_ne_zero k (neg_ne_zero.2 hx), helmholtzKernel_of_ne_zero k hx, norm_neg]
 
-/-- Away from the origin, `Φ_k(x)` is a constant times `w(|x|)`, `w(z) = z^{−ν} H⁽¹⁾_ν(kz)`. -/
-private theorem helmholtzKernel_eq_mul_cpow {k : ℝ} (hk : 0 ≤ k) {x : V} (hx : x ≠ 0) :
+/-- Away from the origin, `Φ_k(x)` is the constant `(i/4) (k/(2π))^ν` times `w(|x|)`, where
+`w(z) = z^{−ν} H⁽¹⁾_ν(kz)` is the radial profile. -/
+theorem helmholtzKernel_eq_mul_cpow {k : ℝ} (hk : 0 ≤ k) {x : V} (hx : x ≠ 0) :
     helmholtzKernel V k x = I / 4 * (((k / (2 * π)) ^ besselIndex V : ℝ) : ℂ) *
       ((‖x‖ : ℂ) ^ (-(besselIndex V : ℂ)) * hankelH1 (besselIndex V) (k * ‖x‖)) := by
   have hr : 0 < ‖x‖ := norm_pos_iff.2 hx
