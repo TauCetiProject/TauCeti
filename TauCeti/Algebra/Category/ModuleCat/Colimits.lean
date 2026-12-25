@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Kernels
 public import Mathlib.Algebra.Category.ModuleCat.Products
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.CategoryTheory.Functor.OfSequence
+public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
+public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.LinearAlgebra.FreeModule.Filtration
 
@@ -55,6 +57,8 @@ sifted.
   span its point.
 * `TauCeti.ModuleCat.smul_eq_smul_of_isColimit`: two ring elements which act in the same way on
   every module of a diagram act in the same way on its colimit.
+* `CategoryTheory.ObjectProperty.prop_of_iSup_range_eq_top`: a class of modules closed under
+  quotients and direct sums contains every module spanned by images of modules in the class.
 * `TauCeti.ModuleCat.colimit_linearMap_ext`: two linear maps out of a colimit of modules agree as
   soon as they agree on the image of every member of the diagram.
 * `TauCeti.ModuleCat.isZero_of_isColimit_of_forall_exists_apply_eq_zero`: a colimit of modules
@@ -134,6 +138,19 @@ theorem smul_eq_smul_of_isColimit {J : Type*} [Category* J] {F : J ⥤ ModuleCat
     rw [← map_smul, h, map_smul]
   | zero => rw [smul_zero, smul_zero]
   | add y z _ _ hy hz => rw [smul_add, smul_add, hy, hz]
+
+/-- If `P` is closed under quotients and under direct sums indexed by `κ`, a module spanned by the
+images of a family of linear maps, indexed by `κ`, out of modules in `P` lies in `P`. -/
+theorem _root_.CategoryTheory.ObjectProperty.prop_of_iSup_range_eq_top
+    {P : ObjectProperty (ModuleCat.{v} R)} [P.IsClosedUnderQuotients] {κ : Type v}
+    [P.IsClosedUnderColimitsOfShape (Discrete κ)] {M : κ → ModuleCat.{v} R} {N : ModuleCat.{v} R}
+    (f : ∀ i, M i ⟶ N) (hf : ⨆ i, LinearMap.range (f i).hom = ⊤) (hM : ∀ i, P (M i)) : P N := by
+  have : Epi (Sigma.desc f) := by
+    rw [epi_iff_range_eq_top, ← top_le_iff, ← hf]
+    refine iSup_le fun i ↦ ?_
+    rintro _ ⟨m, rfl⟩
+    exact ⟨Sigma.ι M i m, by rw [← _root_.ModuleCat.comp_apply, Sigma.ι_comp_desc]⟩
+  exact P.prop_of_epi (Sigma.desc f) (P.prop_colimit _ fun i ↦ hM i.as)
 
 /-- **Linear maps out of a colimit of modules are determined on the legs.** Two linear maps out of
 the colimit of a diagram of modules are equal as soon as they agree on the image of every member of
