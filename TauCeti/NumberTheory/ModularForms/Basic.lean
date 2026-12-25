@@ -217,9 +217,9 @@ end SlashAction
 namespace TauCeti
 
 /-- The weight-`k` slash of a constant linear combination. -/
-theorem sum_smul_slash {ι : Type*} [Fintype ι] (c : ι → ℂ) (f : ι → ℍ → ℂ)
-    (k : ℤ) (γ : SL(2, ℤ)) :
-    (∑ j, c j • f j) ∣[k] γ = ∑ j, c j • f j ∣[k] γ := by
+theorem sum_smul_slash {ι α : Type*} [SMul α ℂ] [IsScalarTower α ℂ ℂ]
+    (s : Finset ι) (c : ι → α) (f : ι → ℍ → ℂ) (k : ℤ) (γ : SL(2, ℤ)) :
+    (∑ j ∈ s, c j • f j) ∣[k] γ = ∑ j ∈ s, c j • f j ∣[k] γ := by
   rw [SlashAction.sum_slash]
   exact Finset.sum_congr rfl fun j _ ↦ ModularForm.SL_smul_slash _ _ _ _
 
