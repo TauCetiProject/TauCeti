@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.ProductMeasure
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Coordinates of the product of a measure with an infinite product measure
@@ -44,12 +45,8 @@ theorem measurePreserving_prodMk_eval_infinitePi {ι : Type*} {X : ι → Type*}
     [∀ i, MeasurableSpace (X i)] (P : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (P i)]
     (i : ι) :
     MeasurePreserving (fun p : Ω × (∀ i, X i) => (p.1, p.2 i)) (μ.prod (Measure.infinitePi P))
-      (μ.prod (P i)) := by
-  refine ⟨by fun_prop, Measure.ext fun s hs ↦ ?_⟩
-  rw [Measure.map_apply (by fun_prop) hs, Measure.prod_apply (hs.preimage (by fun_prop)),
-    Measure.prod_apply hs]
-  refine lintegral_congr fun x ↦ ?_
-  exact (measurePreserving_eval_infinitePi P i).measure_preimage
-    (measurable_prodMk_left hs).nullMeasurableSet
+      (μ.prod (P i)) :=
+  (MeasurePreserving.id μ).prodMap_of_sfinite_imp (measurePreserving_eval_infinitePi P i)
+    fun _ ↦ inferInstance
 
 end TauCeti.Probability

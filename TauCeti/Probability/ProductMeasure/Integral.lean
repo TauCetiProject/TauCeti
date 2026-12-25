@@ -26,17 +26,19 @@ integrated out separately.
 public section
 
 open MeasureTheory ProbabilityTheory
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
-/-- **Different coordinates are independent given the first factor.** For square integrable `f` on
-`S × X i` and `g` on `S × X j` with `i ≠ j`, the integral of `f (s, x i) * g (s, x j)` for
-`μ.prod (Measure.infinitePi P)` is the integral over `s` of the product of the integrals of
-`f (s, ·)` and `g (s, ·)`. -/
-theorem integral_mul_eval_prod_infinitePi_of_ne {S ι : Type*} {X : ι → Type*} [MeasurableSpace S]
-    [∀ i, MeasurableSpace (X i)] {μ : Measure S} [SFinite μ] {P : ∀ i, Measure (X i)}
-    [∀ i, IsProbabilityMeasure (P i)] {i j : ι} (hij : i ≠ j) {f : S × X i → ℝ} {g : S × X j → ℝ}
-    (hf : MemLp f 2 (μ.prod (P i))) (hg : MemLp g 2 (μ.prod (P j))) :
+/-- **Different coordinates are independent given the first factor.** Let `f` on `S × X i` be in
+`Lᵖ` and `g` on `S × X j` in `L^q`, with `i ≠ j` and `1/p + 1/q = 1`, for example both square
+integrable. Then the integral of `f (s, x i) * g (s, x j)` for `μ.prod (Measure.infinitePi P)` is
+the integral over `s` of the product of the integrals of `f (s, ·)` and `g (s, ·)`. -/
+theorem integral_mul_eval_prod_infinitePi_of_ne {S ι 𝕜 : Type*} {X : ι → Type*} [RCLike 𝕜]
+    [MeasurableSpace S] [∀ i, MeasurableSpace (X i)] {μ : Measure S} [SFinite μ]
+    {P : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (P i)] {i j : ι} (hij : i ≠ j)
+    {p q : ℝ≥0∞} [ENNReal.HolderTriple p q 1] {f : S × X i → 𝕜} {g : S × X j → 𝕜}
+    (hf : MemLp f p (μ.prod (P i))) (hg : MemLp g q (μ.prod (P j))) :
     ∫ r, f (r.1, r.2 i) * g (r.1, r.2 j) ∂μ.prod (Measure.infinitePi P) =
       ∫ s, (∫ x, f (s, x) ∂P i) * ∫ x, g (s, x) ∂P j ∂μ := by
   have hint : Integrable (fun r : S × (∀ i, X i) ↦ f (r.1, r.2 i) * g (r.1, r.2 j))

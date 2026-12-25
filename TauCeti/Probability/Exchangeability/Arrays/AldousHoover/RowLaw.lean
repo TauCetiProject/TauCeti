@@ -13,6 +13,7 @@ public import TauCeti.Probability.Process.Array.AldousHoover.RowLaw
 -- and the separate Aldous--Hoover theorem are used only inside proofs.
 import TauCeti.Probability.Exchangeability.Arrays.AldousHoover.Separate.Representation
 import TauCeti.Probability.Exchangeability.Arrays.Representation
+import TauCeti.Probability.Exchangeability.Arrays.RowCoding
 import TauCeti.Probability.Exchangeability.ConditionallyIID.Construct
 import TauCeti.Probability.Exchangeability.ConditionallyIID.Map
 import TauCeti.Probability.Exchangeability.MixedIID.Mixture
@@ -142,18 +143,15 @@ theorem exists_map_separateRowLaw_eq [StandardBorelSpace α]
     (by simp)
   have : Nonempty α := ⟨x 0⟩
   obtain ⟨g, hg, h⟩ := (separatelyExchangeable_rowCodingArrayLaw π hπ).exists_map_separateArray_eq
-  refine ⟨g, hg, TauCeti.MeasureTheory.Measure.ext_of_bind_infinitePi_eq ?_⟩
-  -- Both sides are the law of the rows of the coding through `g`.
-  have hrow := pathLaw_eq_bind_infinitePi_of_mixedIIDWith (mixedIIDWith_of_conditionallyIIDWith
-    (conditionallyIIDWith_arrayRow_separateArray hg))
-  rw [map_separateRowLaw_noiseMeasure hg] at hrow
-  have hπrow : pathLaw (noiseMeasure Axis (ℕ × ℕ)) (arrayRow (separateArray g)) =
-      Measure.deFinettiBarycenter π := by
-    rw [← map_curry_rowCodingArrayLaw, ← h, pathLaw_def, Measure.map_map
-      (MeasurableEquiv.curry ℕ ℕ α).measurable (measurable_separateArray g hg)]
-    congr 1 with u i j
-    simp
-  rw [← hrow, hπrow, Measure.deFinettiBarycenter_def]
+  refine ⟨g, hg, eq_of_rowCodingArrayLaw_eq ?_⟩
+  -- Both sides are the law of the coding through `g`, whose rows have directing law
+  -- `separateRowLaw g`.
+  have hrow := conditionallyIIDWith_arrayRow_separateArray hg
+  have hlaw := congrArg (Measure.map Prod.snd) hrow.jointLaw_arrayRow_eq_arrayRowCodingLaw
+  rw [Measure.map_map measurable_snd
+    (hrow.measurable_directing.prodMk (measurable_separateArray g hg)),
+    ← rowCodingArrayLaw_eq_map_snd, map_separateRowLaw_noiseMeasure hg] at hlaw
+  exact hlaw.symm.trans h
 
 end AldousHoover
 

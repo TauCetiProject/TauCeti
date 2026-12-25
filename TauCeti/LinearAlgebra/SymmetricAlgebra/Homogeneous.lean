@@ -114,14 +114,15 @@ theorem _root_.LinearMap.apply_eq_mul_of_mem_homogeneousSubmodule {A : Type*}
     ring
 
 /-- Scaling a linear evaluation by `r` scales the value of a homogeneous polynomial of
-degree `n` by `rⁿ`. -/
-theorem lift_smul_of_mem_homogeneousSubmodule {A : Type*} [CommSemiring A] [Algebra R A]
-    (f : M →ₗ[R] A) (r : R) {n : ℕ} {p : SymmetricAlgebra R M}
+degree `n` by `rⁿ`. The scalar `r` can be in `R`, in the target algebra `A`, or in any commutative
+semiring over which `A` is an algebra. -/
+theorem lift_smul_of_mem_homogeneousSubmodule {A S : Type*} [CommSemiring A] [Algebra R A]
+    [CommSemiring S] [Algebra S A] (f : M →ₗ[R] A) (r : S) {n : ℕ} {p : SymmetricAlgebra R M}
     (hp : p ∈ homogeneousSubmodule R M n) :
     SymmetricAlgebra.lift (r • f) p = r ^ n • SymmetricAlgebra.lift f p := by
   simpa only [Algebra.smul_def, map_pow] using
     AlgHom.apply_eq_pow_mul_of_forall_ι_eq (SymmetricAlgebra.lift f)
-      (SymmetricAlgebra.lift (r • f)) (algebraMap R A r)
+      (SymmetricAlgebra.lift (r • f)) (algebraMap S A r)
       (fun m ↦ by simp [Algebra.smul_def]) hp
 
 /-- A product of `n` symmetric-algebra generators is homogeneous of degree `n`. -/

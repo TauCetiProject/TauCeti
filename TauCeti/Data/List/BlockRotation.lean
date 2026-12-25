@@ -33,6 +33,8 @@ step.
 * `List.rotateBlocks_append`: `rotateBlocks p (l ++ m) = rotateBlocks p l ++ rotateBlocks p m` if
   the last entry of `l` satisfies `p`.
 * `List.rotateBlocks_perm`: `rotateBlocks p l` is a rearrangement of `l`.
+* `List.filter_rotateBlocks`: if the last entry of `l` satisfies `p`, then `rotateBlocks p` keeps
+  the order of any entries of `l` that all satisfy `p`, or all do not.
 * `List.reverse_rotateBlocks_reverse_rotateBlocks`, `List.injOn_rotateBlocks`: on the lists whose
   last entry satisfies `p`, the map `rotateBlocks p` is undone by its conjugate by reversal, and so
   is injective.
@@ -44,7 +46,8 @@ step.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §1.4, pp. 41–44.
 * The definition is the cyclic shift of compartments in `foataStep`
   (`EnumerativeCombinatorics/Definitions.lean`), and its description letter by letter follows
-  `foataShift`, `foataShift_perm` and `exists_foataShift_eq_cons`
+  `foataShift`, `foataShift_perm` and `exists_foataShift_eq_cons`, and `List.filter_rotateBlocks`
+  combines `filter_foataShift_of_eq` and `filter_foataShift_of_eq_not`
   (`EnumerativeCombinatorics/Permutation/MajorIndex.lean`), of
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa.
@@ -146,6 +149,28 @@ theorem forall_mem_head?_rotateBlocks {l : List α} (hl : l ≠ [] → 0 < l.cou
         (by simpa [countP_cons, hx] using hl (cons_ne_nil x l))
       simp [h, hz]
     | true => simp [hx]
+
+/-- **Rotating the blocks keeps the order of the entries on one side of `p`**: if the last entry of
+`l` satisfies `p`, and `p` takes the same value at all entries of `l` satisfying `q`, then the
+entries satisfying `q` come in the same order in `rotateBlocks p l` as in `l`. -/
+theorem filter_rotateBlocks {q : α → Bool} {l : List α} (hl : ∀ z ∈ l.getLast?, p z = true)
+    (hq : ∀ x ∈ l, ∀ y ∈ l, q x = true → q y = true → p x = p y) :
+    (rotateBlocks p l).filter q = l.filter q := by
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+    have ih := ih (fun _ hz ↦ hl _ (mem_getLast?_cons hz))
+      fun y hy z hz ↦ hq y (mem_cons_of_mem _ hy) z (mem_cons_of_mem _ hz)
+    cases hx : p x with
+    | true => rw [rotateBlocks_cons_of_pos hx, filter_cons, filter_cons, ih]
+    | false =>
+      obtain ⟨z, t, hz, ht, ht'⟩ := exists_rotateBlocks_cons_of_neg hx
+        (by simpa [countP_cons, hx] using countP_pos_of_forall_mem_getLast? hl (cons_ne_nil x l))
+      -- `x` changes places with an entry `z` satisfying `p`, so not both satisfy `q`.
+      have hzl : z ∈ l := mem_rotateBlocks.1 (ht ▸ mem_cons_self)
+      have hxz := hq x mem_cons_self z (mem_cons_of_mem _ hzl)
+      rw [ht', filter_cons (x := x) (xs := l), ← ih, ht]
+      grind
 
 /-- On a list whose last entry satisfies `p`, rotating the blocks is undone by reversing the list,
 rotating its blocks and reversing again. -/

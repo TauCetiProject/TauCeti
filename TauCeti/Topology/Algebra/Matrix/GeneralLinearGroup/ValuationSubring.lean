@@ -123,14 +123,11 @@ theorem isCompact_map_comap_residue [CompactSpace (Valued.v (R := K)).valuationS
     IsCompact (((H.comap (GeneralLinearGroup.map
       (IsLocalRing.residue (Valued.v (R := K)).valuationSubring))).map
       (GeneralLinearGroup.map (algebraMap _ K)) : Subgroup (GL m K)) : Set (GL m K)) := by
-  have hmap : algebraMap (Valued.v (R := K)).valuationSubring K =
-      (Valued.v (R := K)).valuationSubring.subtype :=
-    RingHom.ext fun x ↦ ValuationSubring.algebraMap_apply _ x
   refine IsCompact.of_isClosed_subset (isCompact_range
       (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring m).continuous)
     (Subgroup.isClosed_of_isOpen _ (isOpen_map_comap_residue H)) ?_
   rintro _ ⟨g, -, rfl⟩
-  exact ⟨g, congrArg (fun f ↦ GeneralLinearGroup.map f g) hmap.symm⟩
+  exact ⟨g, DFunLike.congr_fun (ValuationSubring.map_algebraMap_eq_map_subtype _).symm g⟩
 
 end ResiduePreimage
 

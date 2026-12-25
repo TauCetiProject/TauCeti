@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Similitude
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.QuotientKernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Similitude
 
 /-!
 # The orthogonal group scheme is the kernel of the multiplier
@@ -69,19 +68,16 @@ theorem multiplierKernelHopfIdeal_def :
 /-- A point of `GO(q)` lies in the kernel of the multiplier, as cut out by
 `multiplierKernelHopfIdeal`, exactly when its similitude has multiplier `1`. -/
 @[simp]
-theorem mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff {A : Type u} [CommRing A]
+theorem mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff {A : Type*} [CommRing A]
     [Algebra R A]
     (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n q) (CommAlgCat.of R A)) :
     f ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R n q)
         (multiplierKernelHopfIdeal R n q) (CommAlgCat.of R A) ↔
       pointsMulEquiv R n q (A := A) f ∈ (multiplierPoints R n q A).ker := by
-  rw [multiplierKernelHopfIdeal_def, ← CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff,
-    ← MulEquiv.map_eq_one_iff MultiplicativeGroup.pointsMulEquiv]
-  simp only [mem_ker_multiplierPoints_iff, Units.ext_iff, Units.val_one]
-  -- `simp` does not fire `pointsMulEquiv_snd` here: it matches this goal only at the instance
-  -- transparency that `rw` uses, not at the reducible transparency of `simp`.
-  rw [pointsMulEquiv_snd]
-  simp [MultiplicativeGroup.pointsMulEquiv_apply]
+  rw [multiplierKernelHopfIdeal_def, multiplierCoordinateMap_def, coordinateMap_def,
+    ← ConstantFormSimilitude.quotientMultiplierKernelHopfIdeal_def,
+    ConstantFormSimilitude.mem_quotientPointsSubgroup_quotientMultiplierKernelHopfIdeal_iff,
+    pointsMulEquiv_coe, mem_ker_multiplierPoints_iff]
 
 /-- The points of `GO(q)` whose similitude has multiplier `1`. -/
 noncomputable def multiplierKernelPoints (A : CommAlgCat.{u} R) :

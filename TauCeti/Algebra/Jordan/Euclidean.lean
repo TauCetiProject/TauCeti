@@ -140,10 +140,6 @@ theorem _root_.Submodule.existsUnique_forall_mul_eq_self_of_mul_mem
   let S := I.toNonUnitalSubalgebra fun a b ha hb ↦ hmul a ha b hb
   -- By definition of toNonUnitalSubalgebra, S and I have the same subtype and module.
   have : Module.Finite K S := inferInstanceAs (Module.Finite K I)
-  have : IsFormallyReal S := IsFormallyReal.of_injective
-    (NonUnitalSubsemiringClass.subtype S) (NonUnitalSubsemiringClass.subtype_injective S)
-  have : IsCommJordan S := ⟨fun a b ↦ Subtype.ext (by
-    simp only [NonUnitalSubalgebra.coe_mul, IsCommJordan.lmul_comm_rmul_rmul])⟩
   simpa only [Subtype.ext_iff, NonUnitalSubalgebra.coe_mul] using!
     existsUnique_forall_mul_eq_self K (J := S)
 
