@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Legendre.Smooth
-public import TauCeti.Geometry.Symplectic.Hamiltonian.EulerLagrange.LegendreImage
+public import TauCeti.Geometry.Symplectic.Hamiltonian.EulerLagrange.Legendre.Image
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Convex.Strong
 

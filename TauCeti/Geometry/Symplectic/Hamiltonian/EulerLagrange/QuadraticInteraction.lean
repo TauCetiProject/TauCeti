@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.EulerLagrange.LegendreImage
+public import TauCeti.Geometry.Symplectic.Hamiltonian.EulerLagrange.Legendre.Image
 
 /-!
 # A quadratic velocity interaction
