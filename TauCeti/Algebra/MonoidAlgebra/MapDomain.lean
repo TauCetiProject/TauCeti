@@ -275,6 +275,17 @@ theorem mapRingHom_mapDomain {S : Type*} [Semiring S] [Monoid M] [Monoid N] (g :
     mapRingHom N g (mapDomain f x) = mapDomain f (mapRingHom M g x) :=
   map_mapDomain (g : R →+ S) f x
 
+/-- Mapping coefficients along a ring homomorphism commutes with the isomorphism of monoid algebras
+induced by an isomorphism of monoids. -/
+@[to_additive (dont_translate := A B)
+/-- Mapping coefficients along a ring homomorphism commutes with the isomorphism of additive monoid
+algebras induced by an isomorphism of additive monoids. -/]
+theorem mapRingHom_domCongr {A B : Type*} [CommSemiring A] [CommSemiring B] [Monoid M] [Monoid N]
+    (g : A →+* B) (e : M ≃* N) (x : MonoidAlgebra A M) :
+    mapRingHom N g (domCongr A A e x) = domCongr B B e (mapRingHom M g x) := by
+  ext n
+  simp
+
 /-- Mapping coefficients along an algebra homomorphism commutes with pushing the domain forward
 along an arbitrary function. -/
 @[to_additive (dont_translate := k A B)

@@ -14,6 +14,7 @@ public import Mathlib.Topology.Perfect
 import Mathlib.Algebra.Ring.BooleanRing
 import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.Algebra.Module.PerfectSpace
+import Mathlib.Topology.Metrizable.Urysohn
 import Mathlib.Topology.Order.MonotoneContinuity
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Data.Pi.Countable
@@ -88,12 +89,10 @@ theorem exists_isEmbedding_denseRange_nat_bool [Nonempty X] [T0Space X]
   -- The closure `K` of the range of `f` is a copy of Cantor space, by Brouwer's theorem.
   set K := closure (range f)
   have hfK : ∀ x, f x ∈ K := fun x => subset_closure (mem_range_self x)
-  have : CompactSpace K := isCompact_iff_compactSpace.1 isClosed_closure.isCompact
-  have : Nonempty K := ⟨⟨f (Classical.arbitrary X), hfK _⟩⟩
-  have : PerfectSpace K := by
-    rw [← IsEmbedding.subtypeVal.preperfect_range, Subtype.range_coe]
-    exact (hf.preperfect_range.2 ‹_›).perfect_closure.preperfect
-  obtain ⟨e⟩ := nonempty_homeomorph_cantor (X := K)
+  obtain ⟨e⟩ := (nonempty_homeomorph_cantor_iff_of_metrizableSpace K).2
+    ⟨⟨f (Classical.arbitrary X), hfK _⟩, isClosed_closure.isCompact,
+      (hf.preperfect_range.2 ‹_›).perfect_closure,
+      isTotallyDisconnected_of_totallyDisconnectedSpace K⟩
   have hd : DenseRange (codRestrict f K hfK) := by
     rw [DenseRange, range_codRestrict, Subtype.dense_iff, Subtype.image_preimage_coe,
       inter_eq_right.2 subset_closure]

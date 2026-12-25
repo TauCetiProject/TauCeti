@@ -23,7 +23,7 @@ least `n`, the series `g` is a homomorphism up to terms of degree `n`. This file
 approximate homomorphisms degree by degree, following Lazard's proof that formal group laws over
 a separably closed field are classified by their height.
 
-Suppose that `F` and `G` are commutative and that `Φ` vanishes below degree `n ≥ 2`. Then the
+Suppose that `F` and `G` are commutative and that `Φ` vanishes below degree `n`. Then the
 degree-`n` part of `Φ` is `r C_n` for the Lazard cocycle `C_n = ((X + Y)ⁿ - Xⁿ - Yⁿ) / d_n`
 (`FormalGroup.exists_homogeneousComponent_homDefect_eq_smul_lazardCocycle`).
 
@@ -82,67 +82,14 @@ section Leading
 
 variable {F G : FormalGroup R}
 
-/-- Subtracting `c Xⁿ` from `g` keeps the homomorphism defect zero below degree `n` if it was, and
-subtracts `c ((X + Y)ⁿ - Xⁿ - Yⁿ)` from its degree-`n` part. -/
-private theorem homDefect_sub_smul_X_pow {n : ℕ} (hn₀ : n ≠ 0) {g : PowerSeries R}
-    (hg : PowerSeries.constantCoeff g = 0) (c : R) :
-    ((n : ℕ∞) ≤ (homDefect F G g).order →
-      (n : ℕ∞) ≤ (homDefect F G (g - c • PowerSeries.X ^ n)).order) ∧
-      homogeneousComponent n (homDefect F G (g - c • PowerSeries.X ^ n)) =
-        homogeneousComponent n (homDefect F G g) -
-          ((c • ((MvPolynomial.X 0 + MvPolynomial.X 1) ^ n - MvPolynomial.X 0 ^ n -
-            MvPolynomial.X 1 ^ n) : MvPolynomial (Fin 2) R) : MvPowerSeries (Fin 2) R) := by
-  have hQc : homogeneousComponent n (F.homDefect 𝔾ₐ (c • PowerSeries.X ^ n)) =
-      ((c • ((MvPolynomial.X 0 + MvPolynomial.X 1) ^ n - MvPolynomial.X 0 ^ n -
-        MvPolynomial.X 1 ^ n) : MvPolynomial (Fin 2) R) : MvPowerSeries (Fin 2) R) := by
-    simpa using F.homogeneousComponent_homDefect_add_sub (G := 𝔾ₐ)
-      (f := 0) (by simp) hn₀ c
-  set e : PowerSeries R := c • PowerSeries.X ^ n
-  have hF := PowerSeries.HasSubst.of_constantCoeff_zero F.zero_constantCoeff
-  have hX (i : Fin 2) := PowerSeries.HasSubst.X (S := R) i
-  have he₀ : PowerSeries.constantCoeff e = 0 := by simp [e, hn₀]
-  have hQe := F.homDefect_𝔾ₐ (f := e)
-  have hen : (n : ℕ∞) ≤ e.order :=
-    PowerSeries.nat_le_order _ _ fun i hi ↦ by simp [e, PowerSeries.coeff_X_pow, hi.ne]
-  have hsub (i : Fin 2) : constantCoeff (PowerSeries.subst (X i : MvPowerSeries (Fin 2) R) g) = 0 :=
-    PowerSeries.constantCoeff_subst_eq_zero (constantCoeff_X i) g hg
-  have hsube (x : MvPowerSeries (Fin 2) R) (hx : constantCoeff x = 0) :
-      (n : ℕ∞) ≤ (PowerSeries.subst x e).order :=
-    hen.trans (PowerSeries.le_order_subst_left hx)
-  set g₀ := PowerSeries.subst (X 0 : MvPowerSeries (Fin 2) R) g
-  set g₁ := PowerSeries.subst (X 1 : MvPowerSeries (Fin 2) R) g
-  set e₀ := PowerSeries.subst (X 0 : MvPowerSeries (Fin 2) R) e
-  set e₁ := PowerSeries.subst (X 1 : MvPowerSeries (Fin 2) R) e
-  -- subtracting `e₀` and `e₁` from the arguments of `G` subtracts them from `G(g₀, g₁)`
-  have h₀ := G.le_order_subst_add_left_sub (x := g₀) (y := g₁ - e₁) (e := -e₀) (hsub 0)
-    (by rw [map_sub, hsub 1, PowerSeries.constantCoeff_subst_eq_zero (constantCoeff_X 1) e he₀,
-      sub_zero]) hn₀ (by rw [order_neg]; exact hsube _ (constantCoeff_X 0))
-  have h₁ := G.le_order_subst_add_right_sub (x := g₀) (y := g₁) (e := -e₁) (hsub 0) (hsub 1) hn₀
-    (by rw [order_neg]; exact hsube _ (constantCoeff_X 1))
-  rw [← sub_eq_add_neg] at h₀ h₁
-  -- the remaining change is the additivity defect of `e` along `F`
-  have hQ := F.le_order_homDefect_𝔾ₐ hen
-  have heq : homDefect F G (g - e) = homDefect F G g - F.homDefect 𝔾ₐ e -
-      (G.toPowerSeries.subst ![g₀ - e₀, g₁ - e₁] - G.toPowerSeries.subst ![g₀, g₁ - e₁] - -e₀) -
-      (G.toPowerSeries.subst ![g₀, g₁ - e₁] - G.toPowerSeries.subst ![g₀, g₁] - -e₁) := by
-    rw [hQe, homDefect_eq_sub_subst_pair F G (g - e), homDefect_eq_sub_subst_pair F G g,
-      PowerSeries.subst_sub hF, PowerSeries.subst_sub (hX 0), PowerSeries.subst_sub (hX 1)]
-    ring
-  have hlt (f : MvPowerSeries (Fin 2) R) (hf : ((n + 1 : ℕ) : ℕ∞) ≤ f.order) :
-      (n : ℕ∞) ≤ f.order :=
-    (Nat.cast_le.mpr (Nat.le_succ n)).trans hf
-  have hzero (f : MvPowerSeries (Fin 2) R) (hf : ((n + 1 : ℕ) : ℕ∞) ≤ f.order) :
-      homogeneousComponent n f = 0 :=
-    homogeneousComponent_of_lt_order_eq_zero ((Nat.cast_lt.mpr (Nat.lt_succ_self n)).trans_le hf)
-  rw [heq]
-  refine ⟨fun hn ↦ le_order_sub (le_order_sub (le_order_sub hn hQ) (hlt _ h₀)) (hlt _ h₁), ?_⟩
-  rw [map_sub, map_sub, map_sub, hzero _ h₀, hzero _ h₁, hQc, sub_zero, sub_zero]
-
-/-- If the homomorphism defect of `g` vanishes below degree `n ≠ 0`, so does that of `g - c Xⁿ`. -/
-theorem le_order_homDefect_sub_smul_X_pow {n : ℕ} (hn₀ : n ≠ 0) {g : PowerSeries R}
+/-- If the homomorphism defect of `g` vanishes below degree `n`, so does that of `g - c Xⁿ`. -/
+theorem le_order_homDefect_sub_smul_X_pow {n : ℕ} {g : PowerSeries R}
     (hg : PowerSeries.constantCoeff g = 0) (hn : n ≤ (homDefect F G g).order) (c : R) :
-    (n : ℕ∞) ≤ (homDefect F G (g - c • PowerSeries.X ^ n)).order :=
-  (homDefect_sub_smul_X_pow hn₀ hg c).1 hn
+    (n : ℕ∞) ≤ (homDefect F G (g - c • PowerSeries.X ^ n)).order := by
+  rw [← sub_add_cancel (homDefect F G (g - c • PowerSeries.X ^ n)) (homDefect F G g)]
+  refine le_order_add (le_order_homDefect_sub hg ?_) hn
+  rw [sub_sub_cancel_left, PowerSeries.order_neg]
+  exact PowerSeries.nat_le_order _ _ fun i hi ↦ by simp [PowerSeries.coeff_X_pow, hi.ne]
 
 /-- **Correcting the leading defect.** For `n ≠ 0`, subtracting `c Xⁿ` from `g` subtracts
 `c ((X + Y)ⁿ - Xⁿ - Yⁿ)` from the degree-`n` part of the homomorphism defect. -/
@@ -151,8 +98,10 @@ theorem homogeneousComponent_homDefect_sub_smul_X_pow {n : ℕ} (hn₀ : n ≠ 0
     homogeneousComponent n (homDefect F G (g - c • PowerSeries.X ^ n)) =
       homogeneousComponent n (homDefect F G g) -
         ((c • ((MvPolynomial.X 0 + MvPolynomial.X 1) ^ n - MvPolynomial.X 0 ^ n -
-          MvPolynomial.X 1 ^ n) : MvPolynomial (Fin 2) R) : MvPowerSeries (Fin 2) R) :=
-  (homDefect_sub_smul_X_pow hn₀ hg c).2
+          MvPolynomial.X 1 ^ n) : MvPolynomial (Fin 2) R) : MvPowerSeries (Fin 2) R) := by
+  have h := homogeneousComponent_homDefect_add_sub (F := F) (G := G) hg hn₀ (-c)
+  rw [neg_smul, ← sub_eq_add_neg, map_sub] at h
+  rw [eq_add_of_sub_eq h, MvPolynomial.coe_smul, MvPolynomial.coe_smul, neg_smul, neg_add_eq_sub]
 
 end Leading
 
@@ -161,14 +110,17 @@ section Step
 variable {F G : FormalGroup R} [F.IsComm] [G.IsComm]
 
 /-- **Correcting the defect in degrees with invertible `d_n`.** Let `F` and `G` be commutative and
-let the homomorphism defect of `g` vanish below degree `n ≥ 2`. If `d_n = TauCeti.lazardGcd n` is a
-unit in `R`, for instance if `n` is not a power of a prime `p` with `p = 0` in `R`, then for some
-`c` the defect of `g - c Xⁿ` vanishes below degree `n + 1`. -/
-theorem exists_succ_le_order_homDefect_sub_smul_X_pow {n : ℕ} (hn₂ : 2 ≤ n)
+let the homomorphism defect of `g` vanish below degree `n`. If `d_n = TauCeti.lazardGcd n` is a
+unit in `R`, for instance if `n ≥ 2` is not a power of a prime `p` with `p = 0` in `R`, then for
+some `c` the defect of `g - c Xⁿ` vanishes below degree `n + 1`. For `n < 2` this holds with
+`c = 0`, by `FormalGroup.two_le_order_homDefect`. -/
+theorem exists_succ_le_order_homDefect_sub_smul_X_pow {n : ℕ}
     (hd : IsUnit (TauCeti.lazardGcd n : R)) {g : PowerSeries R}
     (hg : PowerSeries.constantCoeff g = 0) (hn : n ≤ (homDefect F G g).order) :
     ∃ c : R, ((n + 1 : ℕ) : ℕ∞) ≤ (homDefect F G (g - c • PowerSeries.X ^ n)).order := by
-  obtain ⟨r, hr⟩ := exists_homogeneousComponent_homDefect_eq_smul_lazardCocycle hg (by omega) hn
+  obtain hn₂ | hn₂ := lt_or_ge n 2
+  · exact ⟨0, by simpa using (Nat.cast_le.mpr hn₂).trans (F.two_le_order_homDefect G hg)⟩
+  obtain ⟨r, hr⟩ := exists_homogeneousComponent_homDefect_eq_smul_lazardCocycle hg hn
   -- `r C_n = (r d_n⁻¹) ((X + Y)ⁿ - Xⁿ - Yⁿ)`
   have hc : r • TauCeti.lazardCocycle n R =
       (r * ↑hd.unit⁻¹) • ((MvPolynomial.X 0 + MvPolynomial.X 1) ^ n - MvPolynomial.X 0 ^ n -
@@ -176,7 +128,7 @@ theorem exists_succ_le_order_homDefect_sub_smul_X_pow {n : ℕ} (hn₂ : 2 ≤ n
     rw [← TauCeti.lazardGcd_nsmul_lazardCocycle (by omega), ← Nat.cast_smul_eq_nsmul R,
       smul_smul, mul_assoc, hd.val_inv_mul, mul_one]
   refine ⟨_, succ_le_order_of_homogeneousComponent_eq_zero
-    (le_order_homDefect_sub_smul_X_pow (by omega) hg hn (r * ↑hd.unit⁻¹)) ?_⟩
+    (le_order_homDefect_sub_smul_X_pow hg hn (r * ↑hd.unit⁻¹)) ?_⟩
   rw [homogeneousComponent_homDefect_sub_smul_X_pow (by omega) hg, hr, hc, sub_self]
 
 /-- **No defect in degree `pᵏ` when the `p`-series agree.** Let `F` and `G` be commutative and let
@@ -192,12 +144,8 @@ theorem succ_le_order_homDefect_of_coeff_nsmulSeries_eq {p : ℕ} (hp : p.Prime)
       PowerSeries.coeff (p ^ k) (G.nsmulSeries p)) :
     ((p ^ k + 1 : ℕ) : ℕ∞) ≤ (homDefect F G g).order := by
   obtain rfl | hk := eq_or_ne k 0
-  · -- in degree `1` the defect vanishes, since `C₁ = 0`
-    rw [pow_zero] at hn ⊢
-    obtain ⟨c, hc⟩ := exists_homogeneousComponent_homDefect_eq_smul_lazardCocycle (F := F)
-      hg one_ne_zero hn
-    refine succ_le_order_of_homogeneousComponent_eq_zero hn ?_
-    rw [hc, TauCeti.lazardCocycle_eq_zero_of_lt_two one_lt_two, smul_zero, MvPolynomial.coe_zero]
+  · rw [pow_zero]
+    exact F.two_le_order_homDefect G hg
   have hn₀ : p ^ k ≠ 0 := pow_ne_zero k hp.ne_zero
   have hn₂ : 2 ≤ p ^ k := Nat.one_lt_pow hk hp.one_lt
   -- `p` is the linear coefficient of `[p]_F`, which vanishes
@@ -217,17 +165,19 @@ theorem succ_le_order_homDefect_of_coeff_nsmulSeries_eq {p : ℕ} (hp : p.Prime)
     hFG, sub_self, zero_smul, MvPolynomial.coe_zero]
 
 /-- The inductive step: a normalised `g` whose homomorphism defect vanishes below a degree
-`2 ≤ n ≤ N`, where both `p`-series have order at least `N`, can be modified in degree `n` so that
+`n ≤ N`, where both `p`-series have order at least `N`, can be modified in degree `n` so that
 its defect vanishes below degree `n + 1`. The `p`-series need to have the same coefficient of
 `X^N` only when `n = N`. -/
 private theorem exists_succ_le_order_homDefect {p : ℕ} (hp : p.Prime) {N : ℕ}
     (hF : (N : ℕ∞) ≤ (F.nsmulSeries p).order) (hG : (N : ℕ∞) ≤ (G.nsmulSeries p).order)
-    {n : ℕ} (hn₂ : 2 ≤ n) (hnN : n ≤ N)
+    {n : ℕ} (hnN : n ≤ N)
     (hFG : n = N → PowerSeries.coeff N (F.nsmulSeries p) = PowerSeries.coeff N (G.nsmulSeries p))
     {g : PowerSeries R} (hg : PowerSeries.constantCoeff g = 0) (hg₁ : PowerSeries.coeff 1 g = 1)
     (hn : n ≤ (homDefect F G g).order) :
     ∃ g' : PowerSeries R, PowerSeries.constantCoeff g' = 0 ∧ PowerSeries.coeff 1 g' = 1 ∧
       ((n + 1 : ℕ) : ℕ∞) ≤ (homDefect F G g').order := by
+  obtain hn₂ | hn₂ := lt_or_ge n 2
+  · exact ⟨g, hg, hg₁, (Nat.cast_le.mpr hn₂).trans (F.two_le_order_homDefect G hg)⟩
   by_cases hpow : ∃ k, n = p ^ k
   · -- in degree `pᵏ < N` the defect vanishes, as both coefficients of `X^(pᵏ)` vanish
     obtain ⟨k, rfl⟩ := hpow
@@ -246,7 +196,7 @@ private theorem exists_succ_le_order_homDefect {p : ℕ} (hp : p.Prime) {N : ℕ
   · -- otherwise `d_n` is prime to `p`, and `p = 0` in `R`, so `d_n` is a unit
     have hpR : (p : R) = 0 :=
       F.natCast_eq_zero_of_two_le_order_nsmulSeries ((Nat.cast_le.mpr (hn₂.trans hnN)).trans hF)
-    obtain ⟨c, hc⟩ := exists_succ_le_order_homDefect_sub_smul_X_pow hn₂
+    obtain ⟨c, hc⟩ := exists_succ_le_order_homDefect_sub_smul_X_pow
       (TauCeti.isUnit_lazardGcd hp hpR (by omega) hpow) hg hn
     exact ⟨g - c • PowerSeries.X ^ n, by simp [hg, show n ≠ 0 by omega],
       by simp [hg₁, PowerSeries.coeff_X_pow, show 1 ≠ n by omega], hc⟩
@@ -260,22 +210,18 @@ theorem exists_le_order_homDefect_of_le_order_nsmulSeries {p : ℕ} (hp : p.Prim
     (hF : (N : ℕ∞) ≤ (F.nsmulSeries p).order) (hG : (N : ℕ∞) ≤ (G.nsmulSeries p).order) :
     ∃ g : PowerSeries R, PowerSeries.constantCoeff g = 0 ∧ PowerSeries.coeff 1 g = 1 ∧
       (N : ℕ∞) ≤ (homDefect F G g).order := by
-  -- by induction on `m`, the defect can be made to vanish below each degree `m + 2 ≤ N`
-  have key : ∀ m, m + 2 ≤ N → ∃ g : PowerSeries R, PowerSeries.constantCoeff g = 0 ∧
-      PowerSeries.coeff 1 g = 1 ∧ ((m + 2 : ℕ) : ℕ∞) ≤ (homDefect F G g).order := by
+  -- by induction on `m`, the defect can be made to vanish below each degree `m ≤ N`
+  have key : ∀ m ≤ N, ∃ g : PowerSeries R, PowerSeries.constantCoeff g = 0 ∧
+      PowerSeries.coeff 1 g = 1 ∧ (m : ℕ∞) ≤ (homDefect F G g).order := by
     intro m
     induction m with
     | zero => exact fun _ ↦ ⟨PowerSeries.X, PowerSeries.constantCoeff_X,
-        PowerSeries.coeff_one_X, F.two_le_order_homDefect_X G⟩
+        PowerSeries.coeff_one_X, by simp⟩
     | succ m ih =>
       intro hm
       obtain ⟨g, hg, hg₁, hgo⟩ := ih (by omega)
-      exact exists_succ_le_order_homDefect hp hF hG (by omega) (by omega) (by omega) hg hg₁ hgo
-  rcases Nat.lt_or_ge N 2 with hlt | hge
-  · exact ⟨PowerSeries.X, PowerSeries.constantCoeff_X, PowerSeries.coeff_one_X,
-      (Nat.cast_le.mpr hlt.le).trans (F.two_le_order_homDefect_X G)⟩
-  · obtain ⟨g, hg⟩ := key (N - 2) (by omega)
-    exact ⟨g, by rwa [Nat.sub_add_cancel hge] at hg⟩
+      exact exists_succ_le_order_homDefect hp hF hG (by omega) (by omega) hg hg₁ hgo
+  exact key N le_rfl
 
 /-- **Formal group laws with matching `p`-series are strictly isomorphic up to degree `pʰ`.**
 Let `p` be a prime and let `F` and `G` be commutative formal group laws over a commutative ring
@@ -292,12 +238,9 @@ theorem exists_le_order_homDefect_of_coeff_nsmulSeries_eq {p : ℕ} (hp : p.Prim
       PowerSeries.coeff (p ^ h) (G.nsmulSeries p)) :
     ∃ g : PowerSeries R, PowerSeries.constantCoeff g = 0 ∧ PowerSeries.coeff 1 g = 1 ∧
       ((p ^ h + 1 : ℕ) : ℕ∞) ≤ (homDefect F G g).order := by
-  rcases Nat.lt_or_ge (p ^ h) 2 with hlt | hge
-  · exact ⟨PowerSeries.X, PowerSeries.constantCoeff_X, PowerSeries.coeff_one_X,
-      (Nat.cast_le.mpr (by omega)).trans (F.two_le_order_homDefect_X G)⟩
   -- the defect vanishes below degree `pʰ`, and then in degree `pʰ` too, as the `p`-series agree
   obtain ⟨g, hg, hg₁, hgo⟩ := exists_le_order_homDefect_of_le_order_nsmulSeries hp hF hG
-  exact exists_succ_le_order_homDefect hp hF hG hge le_rfl (fun _ ↦ hFG) hg hg₁ hgo
+  exact exists_succ_le_order_homDefect hp hF hG le_rfl (fun _ ↦ hFG) hg hg₁ hgo
 
 end Step
 

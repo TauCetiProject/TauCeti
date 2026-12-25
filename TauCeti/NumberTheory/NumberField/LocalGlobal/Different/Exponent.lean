@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Different.Hilbert
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegralClosure
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Multiplicity
 import TauCeti.RingTheory.DedekindDomain.Different.Monogenic
-import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.DiscreteValuationRing.Monogenic
 
 /-!

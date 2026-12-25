@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.UniqueFactorizationDomain.FactorSet
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
@@ -146,22 +147,6 @@ theorem map_pow_dvd_map_iff_of_ringEquiv (e : R ≃+* R') (p I : Ideal R) (n : �
   exact map_dvd_map_iff_of_ringEquiv e (p ^ n) I
 
 end CommSemiring
-
-section RingEquiv
-
-variable {R R' : Type*} [CommSemiring R] [CommSemiring R']
-
-/-- The multiplicative equivalence of ideals induced by a ring isomorphism. -/
-def _root_.RingEquiv.idealMapMulEquiv (e : R ≃+* R') : Ideal R ≃* Ideal R' :=
-  { e.idealComapOrderIso.symm.toEquiv with map_mul' := Ideal.map_mul (e : R →+* R') }
-
-@[simp]
-theorem _root_.RingEquiv.idealMapMulEquiv_apply (e : R ≃+* R') (I : Ideal R) :
-    e.idealMapMulEquiv I = I.map (e : R →+* R') := by
-  change e.idealComapOrderIso.symm I = _
-  rw [RingEquiv.idealComapOrderIso_symm_apply]
-
-end RingEquiv
 
 section RingEquivDedekind
 

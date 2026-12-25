@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SesquilinearForm.Complex
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.InvariantForm
 
 /-!
@@ -64,6 +65,12 @@ positivity results over `RCLike` would fix the wrong one of the two for the `ℂ
   complex representation of a finite group carries a positive definite invariant Hermitian
   form.**  This is the unitarian trick for a finite group, with the undivided sum in
   place of the average.
+* `Representation.IsInvariantSesqForm.charTwist`: an invariant sesquilinear form stays invariant
+  under the twist by a character with `conj (χ g) * χ g = 1`.
+* `Representation.IsInvariantSesqForm.apply_left`: the adjoint of `ρ g` for an invariant
+  sesquilinear form is `ρ g⁻¹`.
+* `Representation.IsInvariantSesqForm.apply_asAlgebraHom_left`: a group-algebra element `a` with
+  `a(g⁻¹) = conj (a(g))` is self-adjoint for an invariant sesquilinear form.
 * `Representation.IsInvariantSesqForm.surjective_of_apply_self_ne_zero`: **a definite invariant
   sesquilinear form on a finite-dimensional space makes every action map surjective**, so a
   representation carrying one needs no group inverses.
@@ -71,6 +78,13 @@ positivity results over `RCLike` would fix the wrong one of the two for the `ℂ
 ## References
 
 * J.-P. Serre, *Linear Representations of Finite Groups*, GTM 42 (1977), §13.2.
+
+`Representation.IsInvariantSesqForm.apply_asAlgebraHom_left` is adapted from the group-algebra part
+of `New.DescentPair.innerAt_groupAlgAction` in `src/New/UpperBound/Objects/AuxiliaryPair.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), there for the
+class inner product of complex forms.
 -/
 
 public section
@@ -144,6 +158,15 @@ forms invariant. -/
 theorem IsInvariantSesqForm.comp {G' : Type*} [Monoid G'] (hH : IsInvariantSesqForm ρ H)
     (f : G' →* G) : IsInvariantSesqForm (ρ.comp f) H :=
   isInvariantSesqForm_iff.mpr fun g x y ↦ by simpa using hH.apply (f g) x y
+
+/-- An invariant sesquilinear form is invariant under the twist of the representation by a linear
+character whose values are unitary, `conj (χ g) * χ g = 1`. -/
+theorem IsInvariantSesqForm.charTwist (hH : IsInvariantSesqForm ρ H) {χ : G →* Rˣ}
+    (hχ : ∀ g, starRingEnd R (χ g : R) * χ g = 1) :
+    IsInvariantSesqForm (Representation.charTwist χ ρ) H :=
+  isInvariantSesqForm_iff.mpr fun g x y ↦ by
+    rw [charTwist_apply_apply, charTwist_apply_apply, LinearMap.map_smulₛₗ₂, map_smul, hH.apply,
+      smul_smul, hχ, one_smul]
 
 variable [Fintype G]
 
@@ -227,6 +250,36 @@ theorem isInvariantSesqForm_sumOfConjugatesSesqForm (ρ : Representation R G V)
   simp [map_mul, mul_apply_eq_comp]
 
 end Group
+
+/-! ### Group-algebra elements -/
+
+section GroupAlgebra
+
+variable {R G V : Type*} [CommSemiring R] [StarRing R] [Group G] [AddCommMonoid V] [Module R V]
+  {ρ : Representation R G V} {H : V →ₗ⋆[R] V →ₗ[R] R}
+
+/-- The adjoint of `ρ g` for an invariant sesquilinear form is `ρ g⁻¹`. -/
+theorem IsInvariantSesqForm.apply_left (hH : IsInvariantSesqForm ρ H) (g : G) (x y : V) :
+    H (ρ g x) y = H x (ρ g⁻¹ y) := by
+  rw [← hH.apply g x (ρ g⁻¹ y), self_inv_apply]
+
+/-- **A conjugate-symmetric group-algebra element is self-adjoint for an invariant sesquilinear
+form.** If `H` is invariant under `ρ` and `a(g⁻¹) = conj (a(g))` for every `g`, then
+`H (ρ(a) x) y = H x (ρ(a) y)`. -/
+theorem IsInvariantSesqForm.apply_asAlgebraHom_left (hH : IsInvariantSesqForm ρ H)
+    {a : MonoidAlgebra R G} (ha : ∀ g, a.coeff g⁻¹ = star (a.coeff g)) (x y : V) :
+    H (ρ.asAlgebraHom a x) y = H x (ρ.asAlgebraHom a y) := by
+  -- The support of `a` is closed under inversion, so inversion reindexes the two sums.
+  have hsupp : ∀ g ∈ a.coeff.support, g⁻¹ ∈ a.coeff.support := fun g hg ↦ by
+    rw [Finsupp.mem_support_iff, ha, star_ne_zero]
+    exact Finsupp.mem_support_iff.mp hg
+  simp only [asAlgebraHom_def, MonoidAlgebra.lift_apply, Finsupp.sum, LinearMap.sum_apply,
+    LinearMap.smul_apply, map_sum, map_smulₛₗ, LinearMap.smul_apply]
+  refine Finset.sum_nbij' (·⁻¹) (·⁻¹) hsupp hsupp (by simp) (by simp) fun g _ ↦ ?_
+  simp [ha, hH.apply_left, starRingEnd_apply]
+
+end GroupAlgebra
+
 
 /-! ### Positivity of the conjugate sum -/
 

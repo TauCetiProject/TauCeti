@@ -82,6 +82,13 @@ theorem coe_frobenius (g : points n A) :
       _root_.Matrix.GeneralLinearGroup.map (iterateFrobenius A p k) g := by
   rw [frobenius, GeneralLinear.IntegralPointsPresentation.coe_map]
 
+/-- **The carrier Frobenius is the functorial map on points** induced by the iterated Frobenius
+endomorphism of the value ring. -/
+theorem frobenius_eq_map :
+    frobenius n p k A =
+      (pointsPresentation n A).map (pointsPresentation n A) (iterateFrobenius A p k) := by
+  rw [frobenius]
+
 /-- Entrywise, the Frobenius endomorphism raises each matrix coefficient to its `p ^ k`-th
 power. -/
 @[simp]

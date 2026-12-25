@@ -62,6 +62,13 @@ theorem transportEquiv_apply (ρ : Representation A G V) (e : V ≃ₗ[A] W) (v 
     (ρ.transportEquiv e).symm w = e.symm w := by
   rw [← Equiv.coe_symm, toLinearEquiv_transportEquiv]
 
+/-- A constant linear equivalence preserves equivariance for the transported representation. -/
+theorem transport_apply_equivariant {X : Type*} [SMul G X] (ρ : Representation A G V)
+    (e : V ≃ₗ[A] W) (F : X → V) (hF : ∀ g x, F (g • x) = ρ g (F x))
+    (g : G) (x : X) :
+    e (F (g • x)) = ρ.transport e g (e (F x)) := by
+  rw [hF, transport_apply, e.symm_apply_apply]
+
 /-- Transporting the representation induced by a linear automorphism-valued parameter is the
 same as conjugating that parameter. -/
 theorem transport_toLinearMapMonoidHom_comp (σ : G →* (V ≃ₗ[A] V)) (e : V ≃ₗ[A] V) :

@@ -196,16 +196,6 @@ section LiesOver
 
 variable [v.LiesOver (span {(p : ℤ)})]
 
-/-- The ramification index over `ℤ` of an ideal `v` over a natural number `p` that is not zero in
-`S` is the number of times `v` occurs in the prime factorization of `(p)`. -/
-private theorem ramificationIdx_eq_count_normalizedFactors_span [DecidableEq (Ideal S)]
-    (hp : (p : S) ≠ 0) :
-    v.ramificationIdx ℤ = (normalizedFactors (span {(p : S)})).count v := by
-  have h := Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count
-    (span {(p : ℤ)}) v (by simpa [map_span_natCast] using hp)
-  rw [map_span_natCast] at h
-  convert h
-
 /-- For an ideal `v` over a natural number `p` that is not zero in `S`, Tate's invariant is
 `e(v) f(v) ord_v(π) / ord_v(p ^ a)`, with the ramification index `e(v)` and the residue degree
 `f(v)` over `ℤ`. -/
@@ -222,8 +212,14 @@ theorem tateInvariant_eq_mul_div [DecidableEq (Ideal S)] (hp : (p : S) ≠ 0) (a
   have he : v.ramificationIdx ℤ ≠ 0 :=
     (ramificationIdx_pos_of_isDedekindDomain (p := span {(p : ℤ)}) v
       (by simpa [map_span_natCast] using hp)).ne'
+  have hcount : v.ramificationIdx ℤ = (normalizedFactors (span {(p : S)})).count v := by
+    have h := Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count
+      (span {(p : ℤ)}) v (by simpa [map_span_natCast] using hp)
+    rw [map_span_natCast] at h
+    convert h
+  have he' : (v.ramificationIdx ℤ : ℚ) ≠ 0 := Nat.cast_ne_zero.2 he
   rw [tateInvariant_def, ← span_singleton_pow, normalizedFactors_pow, Multiset.count_nsmul,
-    ← ramificationIdx_eq_count_normalizedFactors_span hp]
+    ← hcount]
   push_cast
   field_simp
 
@@ -243,8 +239,10 @@ theorem tateInvariant_add_tateInvariant_map (hp : (p : S) ≠ 0) (ha : a ≠ 0) 
     simpa only [hσσ] using tateInvariant_map_ringEquiv σ a (σ π) v
   have hpow : tateInvariant a ((p : S) ^ a) v = tateInvariant 1 (p : S) v := by
     simpa only [one_mul] using tateInvariant_mul_pow ha 1 (p : S) v
-  rw [hmap, ← tateInvariant_mul hπ hσπ, h, hpow, tateInvariant_def,
-    ← ramificationIdx_eq_count_normalizedFactors_span hp]
+  have hcount := Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count
+    (span {(p : ℤ)}) v (by simpa [map_span_natCast] using hp)
+  rw [map_span_natCast] at hcount
+  rw [hmap, ← tateInvariant_mul hπ hσπ, h, hpow, tateInvariant_def, hcount]
   push_cast
   ring
 
