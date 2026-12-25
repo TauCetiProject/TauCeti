@@ -9,9 +9,13 @@ public import Mathlib.Algebra.DualNumber
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import TauCeti.Algebra.TrivSqZeroExt.BaseModule
+public import TauCeti.Algebra.TrivSqZeroExt.SymmetricBimodule
+public import TauCeti.Examples.RingTheory.Extension.SquareZero
 public import TauCeti.RingTheory.HochschildCohomology.CupProduct.Derivations
 public import TauCeti.RingTheory.HochschildCohomology.SquareZeroExtension.Commutative
 import Mathlib.Algebra.Polynomial.Div
+import TauCeti.Examples.Topology.Algebra.Group.Profinite.Section
 import TauCeti.RingTheory.HochschildCohomology.Separable
 
 /-!
@@ -31,8 +35,10 @@ import TauCeti.RingTheory.HochschildCohomology.Separable
 * If the structure map `R → A` is surjective, then `1 ⊗ 1` is a separability idempotent and
   `HH²(A, M) = 0`. This applies to `R = ℤ` and `A = M = ℤ/2`, where nevertheless
   `ℤ/4 → ℤ/2` is a square-zero extension of `ℤ/2` by `ℤ/2` which does not split
-  (`TauCeti.zmodFourSquareZeroExtension`). It has no `ℤ`-linear section, so it does
-  not contradict the classification of the linearly split extensions by `HH²`.
+  (`TauCeti.SquareZeroExtension.zmodFour`,
+  `TauCeti.SquareZeroExtension.zmodFour_extensionClass_ne_zero`). It has no `ℤ`-linear section
+  (`TauCeti.SquareZeroExtension.not_exists_linear_section_zmodFour`), so it does not contradict the
+  classification of the linearly split extensions by `HH²`.
 * On `k[X, Y]`, the cup product of the derivations `∂/∂X` and `∂/∂Y` is a cocycle whose twisted
   extension is not commutative for nonzero `k`, so its class in `HH²(k[X, Y], k[X, Y])` is not zero
   (`TauCeti.mk_cupPDeriv_ne_zero`).
@@ -46,43 +52,19 @@ open MulOpposite Polynomial
 
 namespace TauCeti
 
-section Augmentation
-
-variable {k B : Type*} [CommRing k] [CommRing B]
-
-/-- The right action of a commutative ring `B` on `k` through a ring homomorphism `e : B → k`. -/
-abbrev augmentationModuleOp (e : B →+* k) : Module Bᵐᵒᵖ k :=
-  Module.compHom k (e.fromOpposite fun _ _ ↦ .all _ _)
-
-end Augmentation
-
 /-! ### The extension `k[X] / (X³)` of the dual numbers -/
 
 namespace DualNumberExtension
 
 variable (k : Type*) [CommRing k]
 
-attribute [local instance] TrivSqZeroExt.algebraBase
-
-/-- The right action of the dual numbers on `k` for which `ε` acts as zero. -/
-local instance moduleOp : Module (DualNumber k)ᵐᵒᵖ k :=
-  augmentationModuleOp (TrivSqZeroExt.fstHom k k k).toRingHom
-
-variable {k} in
-private theorem smul_eq (x : DualNumber k) (c : k) : x • c = x.fst * c :=
-  rfl
-
-variable {k} in
-private theorem op_smul_eq (x : DualNumber k) (c : k) : op x • c = x.fst * c :=
-  rfl
-
-local instance isCentralScalar : IsCentralScalar (DualNumber k) k where
-  op_smul_eq_smul _ _ := rfl
+attribute [local instance] TrivSqZeroExt.algebraBase TrivSqZeroExt.moduleMulOppositeBase
+  TrivSqZeroExt.isCentralScalar_base
 
 local instance isScalarTower_op : IsScalarTower k (DualNumber k)ᵐᵒᵖ k where
   smul_assoc r x c := by
     induction x with
-    | h x => rw [← op_smul, op_smul_eq, op_smul_eq, TrivSqZeroExt.fst_smul, smul_mul_assoc]
+    | h x => simp [← op_smul]
 
 /-- The `2`-cochain `f(a + b ε, a' + b' ε) = b b'` of the dual numbers with coefficients in `k`, on
 which `ε` acts as zero. -/
@@ -96,7 +78,8 @@ theorem cochain_apply (x y : DualNumber k) : cochain k ![x, y] = x.snd * y.snd :
 /-- The cochain `f(a + b ε, a' + b' ε) = b b'` is a cocycle. -/
 def cocycle : hochschildBimoduleCocycles k (DualNumber k) k 2 :=
   ⟨cochain k, (mem_hochschildBimoduleCocycles_two_iff _).2 fun a b c ↦ by
-    simp only [cochain_apply, smul_eq, op_smul_eq, TrivSqZeroExt.snd_mul, smul_eq_mul,
+    simp only [cochain_apply, TrivSqZeroExt.algebraBase_smul,
+      TrivSqZeroExt.moduleMulOppositeBase_smul, unop_op, TrivSqZeroExt.snd_mul, smul_eq_mul,
       op_smul_eq_mul]
     ring⟩
 
@@ -111,7 +94,7 @@ theorem not_exists_section [Nontrivial k] :
   -- A section sends `ε` to some `(ε, c)`, whose square is `(0, 1)`, although `ε² = 0`.
   have h := congrArg TwistedSqZeroExt.snd (map_mul s DualNumber.eps DualNumber.eps)
   rw [DualNumber.eps_mul_eps, map_zero, TwistedSqZeroExt.snd_mul, hs] at h
-  simp [smul_eq] at h
+  simp at h
 
 /-- For nonzero `k`, the cocycle of the extension `k[X] / (X³) → k[ε]` has a nonzero class in
 `HH²(k[ε], k)`. -/
@@ -146,7 +129,7 @@ private theorem t_pow_two : t k ^ 2 = TwistedSqZeroExt.inr _ 1 := by
 
 private theorem t_pow_add_three (n : ℕ) : t k ^ (n + 3) = 0 := by
   rw [pow_add, pow_succ _ 2, t_pow_two, TwistedSqZeroExt.inr_mul]
-  simp [smul_eq]
+  simp
 
 /-- The homomorphism `k[X] → k[ε] ⊕_f k` with `X ↦ (ε, 0)` reads off the first three
 coefficients. -/
@@ -213,7 +196,7 @@ variable (k : Type*) [CommRing k]
 local instance moduleLeft : Module k[X] k := Module.compHom k constantCoeff
 
 /-- The right action of `k[X]` on `k` for which `X` acts as zero. -/
-local instance moduleOp : Module k[X]ᵐᵒᵖ k := augmentationModuleOp constantCoeff
+local instance moduleOp : Module k[X]ᵐᵒᵖ k := TrivSqZeroExt.moduleMulOpposite k[X] k
 
 /-- The `2`-cochain `f(p, q) = p₁ q₂` on `k[X]`, in the coefficients `p₁` of `X` in `p` and `q₂` of
 `X²` in `q`, with coefficients in `k`. -/
@@ -273,38 +256,13 @@ example {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module Rᵐᵒ
   hochschildBimoduleCohomology.subsingleton_succ_of_isSeparabilityIdempotent M
     (isSeparabilityIdempotent_one_tmul_one R) 1
 
-/-- The square-zero extension `ℤ/4 → ℤ/2` of commutative rings, with `ℤ/2` identified with the
-kernel `{0, 2}` by `1 ↦ 2`. -/
-def zmodFourSquareZeroExtension : SquareZeroExtension ℤ (ZMod 2) (ZMod 2) where
-  Ring := ZMod 4
-  π := (ZMod.castHom (by decide : 2 ∣ 4) (ZMod 2)).toIntAlgHom
-  π_surjective := by decide
-  ι := .mk' (fun a ↦ if a = 0 then 0 else 2) (by decide)
-  ι_injective := by decide
-  exact := by
-    simp only [Function.Exact, Set.mem_range]
-    decide
-  mul_ι := by decide
-
-/-- The projection `ℤ/4 → ℤ/2` has no `ℤ`-linear section. -/
-theorem not_exists_linear_section_zmodFourSquareZeroExtension :
-    ¬ ∃ s : ZMod 2 →ₗ[ℤ] zmodFourSquareZeroExtension.Ring,
-      ∀ a, zmodFourSquareZeroExtension.π (s a) = a := by
-  rintro ⟨s, hs⟩
-  have h2 : s 1 + s 1 = 0 := by
-    rw [← map_add, show (1 + 1 : ZMod 2) = 0 by decide, map_zero]
-  have key : ∀ x : ZMod 4, x + x = 0 →
-      ZMod.castHom (by decide : 2 ∣ 4) (ZMod 2) x = 0 := by decide
-  exact absurd ((hs 1).symm.trans (key _ h2)) (by decide)
-
-/-- The class of `ℤ/4 → ℤ/2` in `Exal` is not zero, although `HH²(ℤ/2, ℤ/2) = 0` over `ℤ`
-(`TauCeti.subsingleton_hochschildBimoduleCohomology_two_zmod`): the classification by `HH²`
-needs the linear section. -/
-theorem extensionClass_zmodFourSquareZeroExtension_ne_zero :
-    zmodFourSquareZeroExtension.extensionClass ≠ 0 := by
-  rw [Ne, SquareZeroExtension.extensionClass_eq_zero_iff]
-  exact fun ⟨s⟩ ↦ not_exists_linear_section_zmodFourSquareZeroExtension
-    ⟨s.toAlgHom.toLinearMap, s.π_toAlgHom⟩
+/-- The projection `ℤ/4 → ℤ/2` has no `ℤ`-linear section. This is why the class of `ℤ/4 → ℤ/2` in
+`Exal` can be nonzero (`TauCeti.SquareZeroExtension.zmodFour_extensionClass_ne_zero`) although
+`HH²(ℤ/2, ℤ/2) = 0` over `ℤ` (`TauCeti.subsingleton_hochschildBimoduleCohomology_two_zmod`): the
+classification by `HH²` needs the linear section. -/
+theorem SquareZeroExtension.not_exists_linear_section_zmodFour :
+    ¬ ∃ s : ZMod 2 →ₗ[ℤ] zmodFour.Ring, ∀ a, zmodFour.π (s a) = a :=
+  fun ⟨s, hs⟩ ↦ not_exists_addMonoidHom_section_castHom_four_two ⟨s.toAddMonoidHom, hs⟩
 
 /-- Over `ℤ`, the Hochschild cohomology `HH²(ℤ/2, ℤ/2)` is zero. -/
 theorem subsingleton_hochschildBimoduleCohomology_two_zmod :

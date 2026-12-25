@@ -211,15 +211,12 @@ variable (E) (s : A →ₗ[R] E.Carrier) (hs : ∀ a, E.π (s a) = a)
 /-- The `R`-linear retraction of `ι : M → E` given by a linear section `s` of the projection: the
 element `x` goes to the `m` with `ι m = x - s (π x)`. -/
 def retraction : E.Carrier →ₗ[R] M :=
-  (LinearEquiv.ofInjective E.ι E.ι_injective).symm ∘ₗ
-    (LinearMap.id - s ∘ₗ E.π.toLinearMap).codRestrict (LinearMap.range E.ι)
-      fun x ↦ LinearMap.mem_range.2 ((E.exact _).1 (by simp [hs]))
+  (LinearMap.id - s ∘ₗ E.π.toLinearMap).codRestrictOfInjective E.ι E.ι_injective
+    fun x ↦ LinearMap.mem_range.2 ((E.exact _).1 (by simp [hs]))
 
 @[simp]
 theorem ι_retraction (x : E.Carrier) : E.ι (E.retraction s hs x) = x - s (E.π x) := by
-  rw [retraction, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.ofInjective_symm_apply, LinearMap.codRestrict_apply]
-  simp
+  simp [retraction]
 
 @[simp]
 theorem retraction_ι (m : M) : E.retraction s hs (E.ι m) = m :=

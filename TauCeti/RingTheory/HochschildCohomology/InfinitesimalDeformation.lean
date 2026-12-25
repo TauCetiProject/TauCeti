@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
-import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.Abel
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+import TauCeti.RingTheory.HochschildCohomology.SquareZeroExtension.Twisted
 
 /-!
 # Infinitesimal deformations of an algebra and `HH²(A, A)`
@@ -356,22 +357,14 @@ in `A`. -/
 theorem isInfinitesimalDeformation_iff_mem_hochschildBimoduleCocycles
     {φ : (Fin 2 → A) →ₘₗ[R] A} :
     IsInfinitesimalDeformation φ ↔ φ ∈ hochschildBimoduleCocycles R A A 2 := by
-  -- With coefficients in `A`, the cocycle condition reads
-  -- `a φ(b, c) - φ(ab, c) + φ(a, bc) - φ(a, b) c = 0`.
-  simp only [mem_hochschildBimoduleCocycles_two_iff, smul_eq_mul, op_smul_eq_mul]
-  refine ⟨fun h a b c ↦ ?_, fun h x y z ↦ ?_⟩
-  · have h₂ := congrArg Prod.snd (h (a, 0) (b, 0) (c, 0))
-    simp only [infinitesimalDeformationMul_mk_zero_mk_zero, infinitesimalDeformationMul_snd,
-      mul_zero, zero_mul, add_zero, zero_add] at h₂
-    rw [← neg_eq_zero]
-    refine Eq.trans ?_ (sub_eq_zero.2 h₂)
-    abel
-  · have h₃ := h x.1 y.1 z.1
-    refine Prod.ext (mul_assoc _ _ _) ?_
-    simp only [infinitesimalDeformationMul_snd, infinitesimalDeformationMul_fst]
-    rw [← sub_eq_zero, ← neg_eq_zero]
-    refine Eq.trans ?_ h₃
-    noncomm_ring
+  -- `TwistedSqZeroExt.equivProd φ` carries the twisted multiplication to the deformed one.
+  have hmul (x y : TwistedSqZeroExt φ) : TwistedSqZeroExt.equivProd φ (x * y) =
+      infinitesimalDeformationMul φ (TwistedSqZeroExt.equivProd φ x)
+        (TwistedSqZeroExt.equivProd φ y) := by
+    ext <;> simp
+  rw [← TwistedSqZeroExt.mul_assoc_iff, isInfinitesimalDeformation_iff]
+  simp only [← (TwistedSqZeroExt.equivProd φ).forall_congr_right, ← hmul,
+    (TwistedSqZeroExt.equivProd φ).apply_eq_iff_eq]
 
 end Cocycle
 
