@@ -40,6 +40,9 @@ infinite, the real variance `Var[·; ν]` is `0` by convention, the constant `d 
   theorem.
 * `MeasureTheory.Measure.localLimit_convolutionPower_offspringSpan`: the local limit theorem for
   sums of independent offspring numbers of a law charging `0`.
+* `MeasureTheory.Measure.tendsto_mul_convolutionPower_offspringSpan_of_localLimit`: a local limit
+  theorem with norming `a n` and limit density `g` gives `a n P(ξ₁ + ⋯ + ξₙ = n - 1) → d g(0)` along
+  `n ≡ 1 (mod d)`.
 * `MeasureTheory.Measure.tendsto_sqrt_mul_convolutionPower_offspringSpan`: for critical `ν`,
   `√n P(ξ₁ + ⋯ + ξₙ = n - 1) → d / √(2πσ²)` along `n ≡ 1 (mod d)`.
 * `MeasureTheory.Measure.tendsto_bgwLaw_vertexCount`: for critical `ν`,
@@ -133,6 +136,40 @@ theorem localLimit_convolutionPower_offspringSpan (ν : Measure ℕ) [IsProbabil
     (hiid.hasLaw 0).integral_comp (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
   simpa only [hsum, Int.cast_natCast, hvar, hmean, Int.cast_zero, mul_zero, zero_add] using hn k
 
+/-- **From a local limit theorem to the probability of the value `n - 1`.** Let `ν` have span
+`d ≠ 0`, let `a n → ∞`, and suppose that, uniformly in `k`,
+`(a n / d) P(ξ₁ + ⋯ + ξₙ = d k) - g ((d k - n) / a n) → 0`, where `g` is continuous at `0`. Then
+`a n P(ξ₁ + ⋯ + ξₙ = n - 1) → d g(0)` as `n = d j + 1 → ∞`. The centering `n` is that of a critical
+law. -/
+theorem tendsto_mul_convolutionPower_offspringSpan_of_localLimit (hd : ν.offspringSpan ≠ 0)
+    {a : ℕ → ℝ} (ha : Tendsto a atTop atTop) {g : ℝ → ℝ} (hg : ContinuousAt g 0)
+    (h : ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℕ,
+      |a n / ν.offspringSpan * (ν.convolutionPower n).real {ν.offspringSpan * k} -
+        g ((ν.offspringSpan * k - n) / a n)| ≤ ε) :
+    Tendsto (fun j : ℕ ↦ a (ν.offspringSpan * j + 1) *
+        (ν.convolutionPower (ν.offspringSpan * j + 1)).real {ν.offspringSpan * j}) atTop
+      (𝓝 (ν.offspringSpan * g 0)) := by
+  set d := ν.offspringSpan
+  have hn : Tendsto (fun j : ℕ ↦ d * j + 1) atTop atTop :=
+    (tendsto_add_atTop_nat 1).comp (tendsto_id.const_mul_atTop' (Nat.pos_of_ne_zero hd))
+  -- The hypothesis at `d j = n - 1`, whose distance to `n` is `1`.
+  have hdiff : Tendsto (fun j : ℕ ↦ a (d * j + 1) / d *
+      (ν.convolutionPower (d * j + 1)).real {d * j} - g (-1 / a (d * j + 1))) atTop (𝓝 0) := by
+    rw [Metric.tendsto_nhds]
+    intro ε hε
+    filter_upwards [hn.eventually (h (ε / 2) (half_pos hε))] with j hj
+    have := hj j
+    rw [show (d : ℝ) * j - ((d * j + 1 : ℕ) : ℝ) = -1 by push_cast; ring] at this
+    rw [Real.dist_eq, sub_zero]
+    exact this.trans_lt (half_lt_self hε)
+  have hval : Tendsto (fun j : ℕ ↦ g (-1 / a (d * j + 1))) atTop (𝓝 (g 0)) :=
+    hg.tendsto.comp (tendsto_const_nhds.div_atTop (ha.comp hn))
+  have hlim := (hdiff.add hval).const_mul (d : ℝ)
+  rw [zero_add] at hlim
+  refine hlim.congr fun j ↦ ?_
+  field_simp
+  ring
+
 /-! ### Critical laws -/
 
 /-- **Local probabilities of critical offspring sums.** For a critical offspring law `ν` of span
@@ -151,38 +188,16 @@ theorem tendsto_sqrt_mul_convolutionPower_offspringSpan (ν : Measure ℕ) [IsPr
     offspringSpan_eq_zero_iff_offspringMean_eq_zero.not.2 (by simp [hcrit])
   have hmean : ∫ k, (k : ℝ) ∂ν = 1 := by
     rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit, ENNReal.toReal_one]
-  set d := ν.offspringSpan
   set v := (Var[fun k : ℕ ↦ (k : ℝ); ν]).toNNReal
-  have hn : Tendsto (fun j : ℕ ↦ d * j + 1) atTop atTop :=
-    tendsto_atTop_mono (fun j ↦ (Nat.le_mul_of_pos_left j (Nat.pos_of_ne_zero hd)).trans
-      (Nat.le_succ _)) tendsto_id
-  -- The local limit theorem at `d j = n - 1`, whose distance to the mean `n` of the sum is `1`.
-  have hdiff : Tendsto (fun j : ℕ ↦ √((d * j + 1 : ℕ) : ℝ) / d *
-      (ν.convolutionPower (d * j + 1)).real {d * j} -
-        gaussianPDFReal 0 v (-1 / √((d * j + 1 : ℕ) : ℝ))) atTop (𝓝 0) := by
-    rw [Metric.tendsto_nhds]
-    intro ε hε
-    filter_upwards [hn.eventually
-      (localLimit_convolutionPower_offspringSpan ν h0 (ε / 2) (half_pos hε))] with j hj
-    have := hj j
-    rw [hmean, show ((d : ℝ) * j - ((d * j + 1 : ℕ) : ℝ) * 1) = -1 by push_cast; ring] at this
-    rw [Real.dist_eq, sub_zero]
-    exact this.trans_lt (half_lt_self hε)
-  have hgauss : Tendsto (fun j : ℕ ↦ gaussianPDFReal 0 v (-1 / √((d * j + 1 : ℕ) : ℝ))) atTop
-      (𝓝 (gaussianPDFReal 0 v 0)) := by
-    have hcont : Continuous (gaussianPDFReal 0 v) := by
-      rw [gaussianPDFReal_def]
-      fun_prop
-    exact (hcont.tendsto 0).comp (tendsto_const_nhds.div_atTop
-      (Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.comp hn)))
-  have hlim := (hdiff.add hgauss).const_mul (d : ℝ)
-  have hconst : (d : ℝ) * (0 + gaussianPDFReal 0 v 0) =
-      d / √(2 * Real.pi * Var[fun k : ℕ ↦ (k : ℝ); ν]) := by
-    simp [gaussianPDFReal, v, Real.coe_toNNReal _ (variance_nonneg _ _), div_eq_mul_inv]
-  rw [hconst] at hlim
-  refine hlim.congr fun j ↦ ?_
-  field_simp
-  ring
+  have hcont : Continuous (gaussianPDFReal 0 v) := by
+    rw [gaussianPDFReal_def]
+    fun_prop
+  have hconst : gaussianPDFReal 0 v 0 = (√(2 * Real.pi * Var[fun k : ℕ ↦ (k : ℝ); ν]))⁻¹ := by
+    simp [gaussianPDFReal, v, Real.coe_toNNReal _ (variance_nonneg _ _)]
+  rw [div_eq_mul_inv, ← hconst]
+  exact tendsto_mul_convolutionPower_offspringSpan_of_localLimit hd (a := fun n ↦ √(n : ℝ))
+    (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop) hcont.continuousAt
+    (by simpa only [hmean, mul_one] using localLimit_convolutionPower_offspringSpan ν h0)
 
 /-! ### The number of vertices of the tree -/
 
@@ -197,10 +212,10 @@ theorem tendsto_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure ν]
         (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)})
       atTop (𝓝 (ν.offspringSpan / √(2 * Real.pi * Var[fun k : ℕ ↦ (k : ℝ); ν]))) := by
   refine (tendsto_sqrt_mul_convolutionPower_offspringSpan ν hcrit).congr fun j ↦ ?_
-  have hK := congrArg ENNReal.toReal
-    (natCast_mul_bgwLaw_vertexCount ν (Nat.le_add_left 1 (ν.offspringSpan * j)))
-  rw [ENNReal.toReal_mul, ENNReal.toReal_natCast, Nat.add_sub_cancel] at hK
-  rw [measureReal_def, measureReal_def, ← hK, ← mul_assoc, show (3 / 2 : ℝ) = 1 / 2 + 1 by norm_num,
+  have hK := natCast_mul_measureReal_bgwLaw_vertexCount ν
+    (Nat.le_add_left 1 (ν.offspringSpan * j))
+  rw [Nat.add_sub_cancel] at hK
+  rw [← hK, ← mul_assoc, show (3 / 2 : ℝ) = 1 / 2 + 1 by norm_num,
     Real.rpow_add_one (by positivity), ← Real.sqrt_eq_rpow]
 
 /-- **The size of a critical BGW tree, finite variance.** For a critical offspring law `ν` of span

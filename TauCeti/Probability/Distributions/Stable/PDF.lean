@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Stable.Basic
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.MeasureTheory.Integral.Gamma
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Probability.Distributions.Stable.Operations
 
 /-!
 # The density of a scalar stable law
@@ -49,6 +50,7 @@ is a Dirac mass, which has no density; its characteristic function is not integr
   parameter value.
 * `TauCeti.Probability.stablePDFReal_nonneg`, `TauCeti.Probability.continuous_stablePDFReal` and
   `TauCeti.Probability.stablePDFReal_le`: nonnegativity, continuity and the uniform bound.
+* `TauCeti.Probability.stablePDFReal_affine`: the density of an affine image of a stable law.
 * `TauCeti.Probability.norm_stablePDFReal_le_integral`: the bound `(2π)⁻¹ ∫ ‖φ‖` (Bochner
   integral) for every parameter value.
 * `TauCeti.Probability.mutuallySingular_stableMeasure_zero_scale`: a zero-scale stable law is
@@ -170,6 +172,18 @@ theorem stablePDFReal_nonneg (α β : ℝ) (s : ℝ≥0) (m x : ℝ) : 0 ≤ sta
 theorem toReal_stablePDF (α β : ℝ) (s : ℝ≥0) (m x : ℝ) :
     (stablePDF α β s m x).toReal = stablePDFReal α β s m x :=
   ENNReal.toReal_ofReal (stablePDFReal_nonneg α β s m x)
+
+/-- The density of the affine image `x ↦ a + b * x` of a stable law, whose parameters are those of
+`TauCeti.Probability.stableMeasure_map_affine`: it is `|b|⁻¹ * f((x - a) / b)`, where `f` is the
+density of the original law. This holds for all shapes and scales. For `b = 0` both sides are `0`:
+the image is a point mass or zero. -/
+theorem stablePDFReal_affine (α β : ℝ) (s : ℝ≥0) (m a b x : ℝ) :
+    stablePDFReal α (Real.sign b * β) (‖b‖₊ * s) (a + b * m) x =
+      |b|⁻¹ * stablePDFReal α β s m ((x - a) / b) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp
+  rw [stablePDFReal_def, stablePDFReal_def, ← stableMeasure_map_affine (.inl hb),
+    Measure.charFunDensity_map_affine]
 
 /-- The stable density is continuous for all parameters. -/
 @[fun_prop]
