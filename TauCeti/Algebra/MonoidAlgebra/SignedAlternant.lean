@@ -265,35 +265,20 @@ theorem sum_sign_smul_mapDomain_signedAlternant {R : Type*} [Ring R] (ε : ι �
     ∑ τ : Perm ι, (Perm.sign τ : ℤ) • mapDomain (· ∘ τ) (signedAlternant R ε κ) =
       Nat.card (fiberSubgroup ε) • signedAlternant R (fun _ ↦ ()) κ := by
   classical
-  rw [signedAlternant_def, signedAlternant_const]
-  calc ∑ τ : Perm ι, (Perm.sign τ : ℤ) • mapDomain (· ∘ τ)
-        (∑ w ∈ univ.filter (· ∈ fiberSubgroup ε), single (κ ∘ w) ((Perm.sign w : ℤ) : R))
-      = ∑ w ∈ univ.filter (· ∈ fiberSubgroup ε),
-          ∑ τ : Perm ι, single (κ ∘ (w * τ)) ((Perm.sign (w * τ) : ℤ) : R) := by
-          have hsum (τ : Perm ι) :
-              mapDomain (· ∘ τ)
-                (∑ w ∈ univ.filter (· ∈ fiberSubgroup ε), single (κ ∘ w) ((Perm.sign w : ℤ) : R)) =
-                ∑ w ∈ univ.filter (· ∈ fiberSubgroup ε),
-                  single (κ ∘ (w * τ)) ((Perm.sign w : ℤ) : R) := by
-            refine (map_sum (mapDomainLinearMap ℤ R (· ∘ τ)) _ _).trans ?_
-            simp only [mapDomainLinearMap_single, Perm.coe_mul, comp_assoc]
-          have hstep (τ : Perm ι) :
-              (Perm.sign τ : ℤ) • mapDomain (· ∘ τ)
-                (∑ w ∈ univ.filter (· ∈ fiberSubgroup ε), single (κ ∘ w) ((Perm.sign w : ℤ) : R)) =
-                ∑ w ∈ univ.filter (· ∈ fiberSubgroup ε),
-                  single (κ ∘ (w * τ)) ((Perm.sign (w * τ) : ℤ) : R) := by
-            rw [hsum τ, smul_sum]
-            refine sum_congr rfl fun w _ ↦ ?_
-            rw [smul_single, zsmul_eq_mul, ← Int.cast_mul, mul_comm (Perm.sign τ : ℤ),
-              ← Units.val_mul, ← Perm.sign_mul]
-          simp_rw [hstep]
-          exact sum_comm
-    _ = ∑ _w ∈ univ.filter (· ∈ fiberSubgroup ε),
-          ∑ τ : Perm ι, single (κ ∘ τ) ((Perm.sign τ : ℤ) : R) :=
-          sum_congr rfl fun w _ ↦
-            Equiv.sum_comp (Equiv.mulLeft w) fun τ : Perm ι ↦ single (κ ∘ τ) ((Perm.sign τ : ℤ) : R)
-    _ = Nat.card (fiberSubgroup ε) • ∑ τ : Perm ι, single (κ ∘ τ) ((Perm.sign τ : ℤ) : R) := by
-          rw [sum_const, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  have hlin (τ : Perm ι) (x : AddMonoidAlgebra R (ι → A)) :
+      mapDomain (· ∘ τ) x = mapDomainLinearMap ℤ R (· ∘ τ) x := by
+    ext; simp
+  -- Each `w ∈ fiberSubgroup ε` contributes one full alternant, by the substitution `τ ↦ w * τ`.
+  have hterm (w : Perm ι) :
+      ∑ τ : Perm ι, (Perm.sign τ : ℤ) •
+          mapDomainLinearMap ℤ R (· ∘ τ) (single (κ ∘ w) ((Perm.sign w : ℤ) : R)) =
+        signedAlternant R (fun _ ↦ ()) κ := by
+    rw [signedAlternant_const]
+    refine Fintype.sum_equiv (Equiv.mulLeft w) _ _ fun τ ↦ ?_
+    simp [smul_single, Perm.sign_mul, ← Int.cast_mul, mul_comm, comp_assoc]
+  simp_rw [signedAlternant_def ε, hlin, map_sum, smul_sum]
+  rw [sum_comm]
+  simp_rw [hterm, sum_const, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 open Matrix in
 /-- Let `o` strictly antivary with `κ : ι → ℤ`, let entries of `κ` at indices with different
