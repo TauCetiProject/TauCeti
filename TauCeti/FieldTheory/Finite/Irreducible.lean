@@ -9,10 +9,6 @@ public import Mathlib.FieldTheory.Finite.Extension
 public import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.Norm.Basic
-import Mathlib.Tactic.ComputeDegree
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Card
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
@@ -40,17 +36,11 @@ when reading off cycle types of Galois groups by reduction modulo primes.
   field has a root in every finite field extension whose degree its degree divides.
 * `Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank`: when moreover `p.coeff 0 ≠ 0`,
   the root lies in `Lˣ`.
-* `TauCeti.FiniteField.exists_add_div_eq`: over a finite quadratic extension `L` of `K`, every
-  `b ∈ K` is `u + a / u` for some nonzero `u ∈ L`, for any fixed nonzero `a ∈ K`.
 * `AdjoinRoot.finite_of_ne_zero`: for a nonzero polynomial `p` over a finite field, the quotient
   `AdjoinRoot p` is finite.
 * `Irreducible.dvd_X_pow_sub_C`: over a field with `q` elements, a monic irreducible `f` of
   degree `m` divides `X ^ ((q ^ m - 1) / (q - 1)) - C ((-1) ^ m * f(0))`, since the class of `X`
   in `K[X]/(f)` has norm `(-1) ^ m * f(0)`.
-
-`TauCeti.FiniteField.exists_add_div_eq` is adapted from the Dickson criterion of B. Braams,
-`lean-POLY` (<https://github.com/bjbraams/lean-POLY>), file
-`POLY/FiniteField/PermutationPolynomial.lean`.
 
 ## References
 
@@ -128,34 +118,6 @@ theorem Irreducible.dvd_X_pow_sub_C {K : Type*} [Field K] [Finite K] {f : K[X]}
     FiniteField.algebraMap_norm_eq_pow, AdjoinRoot.natCard_eq_pow_natDegree_of_monic hf]
 
 namespace TauCeti
-
-/-- Over a degree-two extension `L` of a field `K`, with `L` finite, every `b ∈ K` has the form
-`u + a / u` with `u ∈ L` nonzero, for a fixed nonzero `a ∈ K`: take `u` a root of
-`X ^ 2 - b X + a`. -/
-theorem FiniteField.exists_add_div_eq {K L : Type*} [Field K] [Field L] [Algebra K L] [Finite L]
-    (hL : Module.finrank K L = 2) {a : K} (ha : a ≠ 0) (b : K) :
-    ∃ u : L, u ≠ 0 ∧ u + algebraMap K L a / u = algebraMap K L b := by
-  set g : K[X] := X ^ 2 - C b * X + C a with hg
-  have hgdeg : g.natDegree = 2 := by rw [hg]; compute_degree!
-  have hg0 : g ≠ 0 := fun h ↦ by simp [h] at hgdeg
-  have hgu : ¬IsUnit g := fun h ↦ by
-    rw [natDegree_eq_zero_of_isUnit h] at hgdeg
-    exact absurd hgdeg (by norm_num)
-  obtain ⟨h, hirr, c, hc⟩ := WfDvdMonoid.exists_irreducible_factor hgu hg0
-  have hle : h.natDegree ≤ 2 := hgdeg ▸ natDegree_le_of_dvd ⟨c, hc⟩ hg0
-  have hpos := hirr.natDegree_pos
-  obtain ⟨u, hhu⟩ := hirr.exists_aeval_eq_zero_of_natDegree_dvd_finrank (L := L)
-    (by rw [hL]; interval_cases h.natDegree <;> norm_num)
-  have hu : aeval u g = 0 := by rw [hc, map_mul, hhu, zero_mul]
-  simp only [hg, map_add, map_sub, map_pow, map_mul, aeval_X, aeval_C] at hu
-  have hu0 : u ≠ 0 := by
-    rintro rfl
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, sub_self,
-      zero_add, FaithfulSMul.algebraMap_eq_zero_iff] at hu
-    exact ha hu
-  refine ⟨u, hu0, ?_⟩
-  field_simp
-  linear_combination hu
 
 /-- For every positive `d`, there is a monic irreducible polynomial of degree `d` over any
 finite field. -/

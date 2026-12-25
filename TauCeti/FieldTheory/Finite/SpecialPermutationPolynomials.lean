@@ -10,24 +10,23 @@ public import TauCeti.Algebra.Polynomial.PermutationPolynomial
 import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
-import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
-import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.FieldTheory.Finite.RootsOfUnity
+import TauCeti.FieldTheory.Quadratic
 import TauCeti.RingTheory.Polynomial.Dickson
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Special classes of permutation polynomials of a finite field
 
-Let `K` be a finite field with `q` elements. This file decides, for four classes of polynomials,
-when they permute `K`.
+Let `K` be a finite field with `q` elements. This file characterises when monomials, the binomials
+`X ^ ((q + 1) / 2) + a X` and Dickson polynomials permute `K`, and gives a sufficient condition for
+the polynomials `X ^ r g(X ^ s) ^ ((q - 1) / s)`.
 
 * **Monomials.** For `k ≥ 1`, `X ^ k` permutes `K` exactly when `gcd(k, q - 1) = 1`, since the
   unit group of `K` is cyclic of order `q - 1`.
@@ -54,7 +53,8 @@ The monomial and Dickson criteria are adapted from B. Braams, `lean-POLY`
 
 * `Polynomial.isPermutationPolynomial_X_pow_iff`: `X ^ k`, `k ≥ 1`, permutes `𝔽_q` iff
   `gcd(k, q - 1) = 1`.
-* `Polynomial.isPermutationPolynomial_X_pow_mul_comp_pow`: `X ^ r g(X ^ s) ^ ((q - 1) / s)`
+* `Polynomial.isPermutationPolynomial_X_pow_mul_comp_pow`: if `r ≥ 1` is coprime to `q - 1`,
+  `s ∣ q - 1` and `g(X ^ s)` has no nonzero root in `𝔽_q`, then `X ^ r g(X ^ s) ^ ((q - 1) / s)`
   permutes `𝔽_q`.
 * `Polynomial.isPermutationPolynomial_X_pow_add_C_mul_X_iff`: for odd `q`,
   `X ^ ((q + 1) / 2) + a X` permutes `𝔽_q` iff `a ^ 2 - 1` is a nonzero square.
@@ -299,8 +299,8 @@ private theorem injective_dickson_of_coprime {k : ℕ} {a : K}
   have hpow := (TauCeti.pow_left_bijective_of_coprime (G₀ := L) (Nat.ne_of_gt hk)
     (hcL ▸ hc.symm)).injective
   intro b c hbc
-  obtain ⟨u, hu0, hu⟩ := TauCeti.FiniteField.exists_add_div_eq hL ha b
-  obtain ⟨v, hv0, hv⟩ := TauCeti.FiniteField.exists_add_div_eq hL ha c
+  obtain ⟨u, hu0, hu⟩ := TauCeti.FiniteField.exists_add_div_eq hL.symm.dvd ha b
+  obtain ⟨v, hv0, hv⟩ := TauCeti.FiniteField.exists_add_div_eq hL.symm.dvd ha c
   set A := algebraMap K L a
   have h := congrArg (algebraMap K L) hbc
   dsimp only at h
