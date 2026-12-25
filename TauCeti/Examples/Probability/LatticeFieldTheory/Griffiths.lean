@@ -34,11 +34,13 @@ namespace TauCeti.Examples.Griffiths
 
 variable {J : Sym2 (Fin 2) → ℝ}
 
-/-- Griffiths' first inequality on two Ising spins with coupling `J ≥ 0`: `tanh J ≥ 0`. -/
-theorem tanh_nonneg_of_nonneg (hJ : 0 ≤ J s(0, 1)) : 0 ≤ Real.tanh (J s(0, 1)) := by
+/-- Griffiths' first inequality on two Ising spins with coupling `J ≥ 0`: the two-point function
+`⟨σ₀ σ₁⟩`, which is `tanh J` (`integral_mul_gibbsMeasure_fin_two`), is nonnegative. -/
+theorem integral_mul_gibbsMeasure_fin_two_nonneg (hJ : 0 ≤ J s(0, 1)) :
+    0 ≤ ∫ σ, σ 0 * σ 1 ∂gibbsMeasure J rademacherMeasure := by
   have h := integral_prod_pow_gibbsMeasure_nonneg (J := J) isAdmissible_rademacherMeasure
     (fun x y hxy ↦ by fin_cases x <;> fin_cases y <;> simp_all [Sym2.eq_swap]) ![1, 1]
-  simpa [Fin.prod_univ_two, integral_mul_gibbsMeasure_fin_two] using h
+  simpa [Fin.prod_univ_two] using h
 
 /-- Under the Gibbs measure of two Ising spins, the expectation of `(σ₀ σ₁)²` is `1`. -/
 theorem integral_mul_mul_mul_gibbsMeasure_fin_two (J : Sym2 (Fin 2) → ℝ) :
@@ -54,15 +56,17 @@ theorem integral_mul_mul_mul_gibbsMeasure_fin_two (J : Sym2 (Fin 2) → ℝ) :
   exact inv_mul_cancel₀ hpos.ne'
 
 /-- Griffiths' second inequality on two Ising spins with coupling `J ≥ 0`: the truncated
-correlation `⟨(σ₀ σ₁)²⟩ - ⟨σ₀ σ₁⟩² = 1 - tanh² J` is nonnegative. -/
-theorem one_sub_tanh_sq_nonneg_of_nonneg (hJ : 0 ≤ J s(0, 1)) :
-    0 ≤ 1 - Real.tanh (J s(0, 1)) ^ 2 := by
+correlation `⟨(σ₀ σ₁)²⟩ - ⟨σ₀ σ₁⟩²`, which is `1 - tanh² J` (`integral_mul_gibbsMeasure_fin_two`
+and `integral_mul_mul_mul_gibbsMeasure_fin_two`), is nonnegative. -/
+theorem sq_integral_mul_gibbsMeasure_fin_two_le (hJ : 0 ≤ J s(0, 1)) :
+    (∫ σ, σ 0 * σ 1 ∂gibbsMeasure J rademacherMeasure) ^ 2 ≤
+      ∫ σ, σ 0 * σ 1 * (σ 0 * σ 1) ∂gibbsMeasure J rademacherMeasure := by
   have h := integral_prod_pow_gibbsMeasure_mul_integral_prod_pow_gibbsMeasure_le (J := J)
     isAdmissible_rademacherMeasure
     (fun x y hxy ↦ by fin_cases x <;> fin_cases y <;> simp_all [Sym2.eq_swap]) ![1, 1] ![1, 1]
   simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    pow_one, integral_mul_gibbsMeasure_fin_two, integral_mul_mul_mul_gibbsMeasure_fin_two] at h
-  nlinarith
+    pow_one] at h
+  rwa [sq]
 
 /-- Ferromagnetism is needed in Griffiths' first inequality: for two Ising spins with a negative
 coupling, `⟨σ₀ σ₁⟩ = tanh J < 0`. -/

@@ -88,7 +88,7 @@ theorem integral_prod_pow_gibbsMeasure_nonneg [ρ.IsNegInvariant] (hρ : IsAdmis
     (hJ : ∀ x y, x ≠ y → 0 ≤ J s(x, y)) (A : V → ℕ) :
     0 ≤ ∫ φ, ∏ x, φ x ^ A x ∂gibbsMeasure J ρ := by
   have := hρ.isFiniteMeasure
-  obtain ⟨K, hK⟩ := exists_forall_sum_abs_le J
+  obtain ⟨K, hK⟩ := Finite.exists_le fun x ↦ ∑ y ∈ univ.erase x, |J s(x, y)|
   set S := Algebra.adjoin ℝ≥0 (Set.range fun (x : V) (φ : V → ℝ) ↦ φ x)
   have hu (x : V) : (fun φ : V → ℝ ↦ φ x) ∈ S := Algebra.subset_adjoin ⟨x, rfl⟩
   have hA : (fun φ : V → ℝ ↦ ∏ x, φ x ^ A x) ∈ S := by
@@ -254,7 +254,7 @@ private theorem integral_sub_mul_sub_mul_exp_nonneg [ρ.IsNegInvariant] (hρ : I
           Real.exp (-hamiltonian J p.1 - hamiltonian J p.2)
         ∂(Measure.pi fun _ ↦ ρ).prod (Measure.pi fun _ ↦ ρ) := by
   have := hρ.isFiniteMeasure
-  obtain ⟨K, hK⟩ := exists_forall_sum_abs_le J
+  obtain ⟨K, hK⟩ := Finite.exists_le fun x ↦ ∑ y ∈ univ.erase x, |J s(x, y)|
   exact integral_mul_exp_nonneg_of_mem_adjoin (integrable_prod_sumDiff_pow hρ)
     integral_prod_sumDiff_pow_nonneg
     (mul_mem (prod_pow_sub_prod_pow_mem_adjoin A) (prod_pow_sub_prod_pow_mem_adjoin B))

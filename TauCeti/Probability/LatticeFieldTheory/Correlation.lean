@@ -66,7 +66,7 @@ namespace IsAdmissible
 measure, for every real `c`. -/
 theorem integrable_exp_mul_sum_sq_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (c : ℝ) :
     Integrable (fun φ : V → ℝ ↦ Real.exp (c * ∑ x, φ x ^ 2)) (gibbsMeasure J ρ) := by
-  obtain ⟨K, hK⟩ := exists_forall_sum_abs_le J
+  obtain ⟨K, hK⟩ := Finite.exists_le fun x ↦ ∑ y ∈ univ.erase x, |J s(x, y)|
   rw [gibbsMeasure_def,
     integrable_tilted_iff (partitionFunction_ne_top_iff.mp (hρ.partitionFunction_ne_top J))]
   refine (hρ.integrable_exp_mul_sum_sq (K / 2 + c)).mono' (by fun_prop) (ae_of_all _ fun φ ↦ ?_)

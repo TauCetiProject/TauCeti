@@ -50,8 +50,7 @@ admissible single-site measure makes every coupling stable, with
   `⟨F⟩ = (∫ F exp (-H) dρ^{⊗V}) / Z` (`integral_gibbsMeasure_eq_div`), and it is a probability
   measure for stable triples (`isProbabilityMeasure_gibbsMeasure`).
 * Stability: `neg_hamiltonian_le` bounds `-H` by the row sums of `|J|`, and
-  `abs_hamiltonian_le` bounds `|H|` in the same way; every coupling has such a row-sum bound
-  (`exists_forall_sum_abs_le`),
+  `abs_hamiltonian_le` bounds `|H|` in the same way,
   `partitionFunction_le_ofReal` bounds `Z`, and `IsAdmissible.partitionFunction_ne_top` makes
   every coupling stable for an admissible single-site measure.
 * Degenerate cases: for `J = 0`, or at most one site, the Gibbs measure of a probability measure
@@ -242,13 +241,6 @@ theorem abs_hamiltonian_le {J : Sym2 V → ℝ} {K : ℝ}
   rw [hamiltonian_neg_left, neg_neg] at h
   exact abs_le.mpr ⟨by linarith [neg_hamiltonian_le hK φ], h⟩
 
-/-- Every coupling has a bound `K` on its row sums `∑_{y ≠ x} |J_{xy}|`, as needed by
-`neg_hamiltonian_le` and `abs_hamiltonian_le`. -/
-theorem exists_forall_sum_abs_le (J : Sym2 V → ℝ) :
-    ∃ K, ∀ x, ∑ y ∈ univ.erase x, |J s(x, y)| ≤ K :=
-  ⟨_, fun x ↦ single_le_sum (f := fun x ↦ ∑ y ∈ univ.erase x, |J s(x, y)|)
-    (fun _ _ ↦ sum_nonneg fun _ _ ↦ abs_nonneg _) (mem_univ x)⟩
-
 /-! ### The partition function -/
 
 /-- The partition function `Z_{V,J}(ρ) = ∫ exp (-H_{V,J}) dρ^{⊗V}`, with values in `[0, ∞]`. The
@@ -317,7 +309,7 @@ function. -/
 theorem IsAdmissible.partitionFunction_ne_top (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) :
     partitionFunction J ρ ≠ ∞ := by
   have := hρ.isFiniteMeasure
-  obtain ⟨K, hK⟩ := exists_forall_sum_abs_le J
+  obtain ⟨K, hK⟩ := Finite.exists_le fun x ↦ ∑ y ∈ univ.erase x, |J s(x, y)|
   exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top
     (partitionFunction_le_ofReal hK (hρ.integrable_exp_mul_sq _))
 
