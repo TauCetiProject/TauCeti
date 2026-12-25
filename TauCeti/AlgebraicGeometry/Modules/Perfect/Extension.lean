@@ -162,7 +162,9 @@ theorem exists_isPerfect_derivedRestrict_map_eq_comp [QuasiCompact W.ι]
   have hβ : IsIso (W.ι.derivedRestrict.map β) :=
     (Triangle.isZero₃_iff_isIso₁ _ (W.ι.derivedRestrict.map_distinguished _ hT₁)).1 (hQ _ hD).2
   have hzero : (β ≫ adj.homEquiv _ _ α) ≫ g = 0 := by
-    have : adj.homEquiv _ _ α ≫ g = i.hom ≫ p.hom := congrArg (·.hom) hip
+    have : adj.homEquiv _ _ α ≫ g = i.hom ≫ p.hom := by
+      simpa only [f, ObjectProperty.homMk_hom, ObjectProperty.FullSubcategory.comp_hom] using
+        congrArg (·.hom) hip
     have h0 : β ≫ i.hom = 0 := comp_distTriang_mor_zero₁₂ _ hT₁
     rw [Category.assoc, this, ← Category.assoc, h0, zero_comp]
   obtain ⟨γ, hγ⟩ := Triangle.coyoneda_exact₂ _ hT _ hzero

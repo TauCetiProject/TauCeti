@@ -33,7 +33,9 @@ Consequently the unit of the adjunction between derived restriction to the union
 direct image is an isomorphism at a complex with quasi-coherent cohomology precisely when
 all maps from the integer shifts of the Koszul object to the complex vanish.
 
-Every quasi-compact open `W` of `Spec A` is such a union, so some perfect object vanishes on `W`
+Every quasi-compact open `W` of `Spec A` is such a union
+(`TauCeti.AlgebraicGeometry.Coherent.exists_fin_iSup_basicOpen_eq_of_isCompact`), so some perfect
+object vanishes on `W`
 and detects zero among the objects of `D_QCoh(𝒪_{Spec A})` vanishing on `W`
 (`TauCeti.AlgebraicGeometry.Coherent.exists_isPerfect_isZero_derivedRestrict_of_isCompact`).
 
@@ -147,6 +149,17 @@ theorem isZero_iff_forall_shift_hom_eq_zero_singleFunctor_unit
   rw [← cancel_epi e.inv, comp_zero]
   exact h n _
 
+omit [HasDerivedCategory (Spec A).Modules] [HasDerivedCategory (ModuleCat.{u} A)] in
+/-- A quasi-compact open `W` of `Spec A` is the union of the basic opens of a finite family of
+elements of `A`, so it has the form of the unions in the Koszul criterion above. -/
+theorem exists_fin_iSup_basicOpen_eq_of_isCompact (W : (Spec A).Opens)
+    (hW : IsCompact (W : Set (Spec A))) :
+    ∃ (r : ℕ) (f : Fin r → A), ⨆ i, (Spec A).basicOpen ((Scheme.ΓSpecIso A).inv (f i)) = W := by
+  obtain ⟨s, hs⟩ := (isAffineOpen_top (Spec A)).exists_finset_sup_basicOpen_eq hW le_top
+  refine ⟨s.card, fun i ↦ (Scheme.ΓSpecIso A).hom (s.equivFin.symm i).val.val, Eq.trans ?_ hs⟩
+  rw [Finset.sup_eq_iSup, iSup_subtype', ← s.equivFin.symm.iSup_comp]
+  simp only [Iso.hom_inv_id_apply]
+
 omit [HasDerivedCategory (ModuleCat.{u} A)] in
 /-- **Koszul objects of quasi-compact opens** (affine case of Stacks, Lemma 36.15.2, Tag 09IR). For
 a quasi-compact open `W` of `Spec A`, some perfect object `K` of `D(𝒪_{Spec A})` vanishes on `W`
@@ -157,17 +170,7 @@ theorem exists_isPerfect_isZero_derivedRestrict_of_isCompact (W : (Spec A).Opens
     ∃ K, Scheme.Modules.isPerfect (Spec A) K ∧ IsZero (W.ι.derivedRestrict.obj K) ∧
       ∀ N, DQCoh (Spec A) N → IsZero (W.ι.derivedRestrict.obj N) →
         (∀ (n : ℤ) (a : K⟦n⟧ ⟶ N), a = 0) → IsZero N := by
-  -- `W` is the union of the basic opens of a finite family `f`.
-  obtain ⟨r, f, rfl⟩ : ∃ (r : ℕ) (f : Fin r → A),
-      ⨆ i, (Spec A).basicOpen ((Scheme.ΓSpecIso A).inv (f i)) = W := by
-    obtain ⟨s, hs⟩ := (isAffineOpen_top (Spec A)).exists_finset_sup_basicOpen_eq hW le_top
-    let b (i : {f : Γ(Spec A, ⊤) // (Spec A).basicOpen f ≤ W}) := (Spec A).basicOpen i.val
-    refine ⟨s.card, fun i ↦ (Scheme.ΓSpecIso A).hom (s.equivFin.symm i).val.val, le_antisymm
-      (iSup_le fun i ↦ ?_) (hs.ge.trans (Finset.sup_le fun i hi ↦ ?_))⟩
-    · have := Finset.le_sup (f := b) (s.equivFin.symm i).property
-      rw [hs] at this
-      simpa [b] using this
-    · simpa [b] using le_iSup (fun k ↦ b (s.equivFin.symm k).val) (s.equivFin ⟨i, hi⟩)
+  obtain ⟨r, f, rfl⟩ := exists_fin_iSup_basicOpen_eq_of_isCompact W hW
   let := HasDerivedCategory.standard (ModuleCat.{u} A)
   exact ⟨_, Scheme.Modules.isPerfect_mapDerivedCategory_tilde_obj (koszulDerived.isPerfect f),
     isZero_derivedRestrict_tilde_koszulDerived f,
