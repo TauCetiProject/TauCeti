@@ -257,6 +257,21 @@ theorem relIndex_diagConjSubgroup (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ) :
   rw [diagConjSubgroup, Subgroup.relIndex_comap]
   exact relIndex_conj_diag_eq_tameIndex_mul hp.out hpN hΓ
 
+/-- When `p ∤ N` and `Γ(N) ≤ Γ`, the double coset `Γ g Γ`, for `g = diag(p, 1)`, has finitely many
+left cosets: `Γ ∩ diagConjSubgroup p Γ` has finite index in `Γ`. -/
+theorem isFiniteRelIndex_diagConjSubgroup (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ) :
+    (diagConjSubgroup p Γ).IsFiniteRelIndex Γ := by
+  have : NeZero N := ⟨by
+    rintro rfl
+    exact hp.out.ne_one (Nat.coprime_zero_right p |>.mp hpN)⟩
+  rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, relIndex_diagConjSubgroup hpN hΓ]
+  exact mul_ne_zero p.succ_ne_zero (Subgroup.isFiniteRelIndex_of_finiteIndex).relIndex_ne_zero
+
+/-- At full level the double coset `SL(2, ℤ) g SL(2, ℤ)`, for `g = diag(p, 1)`, has finitely many
+left cosets. -/
+instance isFiniteRelIndex_diagConjSubgroup_top : (diagConjSubgroup p ⊤).IsFiniteRelIndex ⊤ :=
+  isFiniteRelIndex_diagConjSubgroup (N := 1) (Nat.coprime_one_right p) le_top
+
 variable (p Γ) in
 /-- **The projective point of a determinant-`p` coset.** For `g = diag(p, 1)`, the left coset
 `γ g Γ` of the double coset `Γ g Γ` is sent to the image modulo `p` of `adj(M)ᵀ` for any integral
