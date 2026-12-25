@@ -44,8 +44,8 @@ supported exactly at `x` (`TauCeti.BundleTest.dsupport_delta`).
   `TauCeti.BundleTest.map_eq_zero_of_disjoint_dsupport` and
   `TauCeti.BundleTest.map_eq_map_of_eventuallyEq`.
 * `TauCeti.BundleTest.dsupport_eq_empty_iff`, `TauCeti.BundleTest.dsupport_add_subset`,
-  `TauCeti.BundleTest.dsupport_neg`, `TauCeti.BundleTest.dsupport_smul_subset`,
-  `TauCeti.BundleTest.dsupport_smul_of_ne_zero`,
+  `TauCeti.BundleTest.dsupport_sum_subset`, `TauCeti.BundleTest.dsupport_neg`,
+  `TauCeti.BundleTest.dsupport_smul_subset`, `TauCeti.BundleTest.dsupport_smul_of_ne_zero`,
   `TauCeti.BundleTest.dsupport_comp_smulLeftCLM_subset`,
   `TauCeti.BundleTest.dsupport_smulLeftDualCLM_subset`, `TauCeti.BundleTest.dsupport_delta_subset`
   and `TauCeti.BundleTest.dsupport_delta`.
@@ -184,6 +184,17 @@ theorem dsupport_add_subset [AddZeroClass W] (T T' : BundleTest I F V → W) :
   obtain ⟨⟨U, hU, hxU, hTU⟩, ⟨U', hU', hxU', hTU'⟩⟩ := h
   refine notMem_dsupport_iff.2 ⟨U ∩ U', hU.inter hU', ⟨hxU, hxU'⟩, fun s hs ↦ ?_⟩ hx
   simp [hTU s (hs.trans inter_subset_left), hTU' s (hs.trans inter_subset_right)]
+
+/-- The support of a finite sum of maps on bundle tests lies in the union of their supports. -/
+theorem dsupport_sum_subset [AddCommMonoid W] {ι : Type*} (s : Finset ι)
+    (T : ι → BundleTest I F V → W) :
+    dsupport (∑ i ∈ s, T i) ⊆ ⋃ i ∈ s, dsupport (T i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.set_biUnion_insert]
+    exact (dsupport_add_subset _ _).trans (union_subset_union_right _ ih)
 
 /-- The support of a scalar multiple of a map lies in the support of the map. -/
 theorem dsupport_smul_subset {R : Type*} [Zero W] [SMulZeroClass R W] (c : R)

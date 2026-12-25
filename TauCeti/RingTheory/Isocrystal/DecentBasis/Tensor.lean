@@ -22,7 +22,7 @@ and the associativity of tensor products.
 When `π ≠ 0` and `N` and `N'` have decent bases `e` and `f`, with `Φ ^ r (e i) = π ^ (a i) • e i`
 and `Φ' ^ r (f j) = π ^ (b j) • f j`, the pure tensors `e i ⊗ f j` form a decent basis of
 `N ⊗[L] N'` with exponents `a i + b j`. Under the hypotheses of
-`LinearMap.isBaseChange_decentFiber_subtype` (finite bases, `π ≠ 0`, a `σ`-invariant valuation
+`LinearMap.isBaseChange_decentFiber_subtype` (`π ≠ 0`, a `σ`-invariant valuation
 with `v π ≠ 1`, the elements of `L` fixed by `σ ^ r` coming from `K`), together with injectivity
 of `K → L`, the comparison map then carries a `K`-basis to a `K`-basis, so it is an isomorphism.
 For the unit object `(L, σ)`, the map `K → L` lands in the decent fibre; under the same hypotheses
@@ -54,7 +54,7 @@ of Chen.
 * `LinearMap.map_decentFiberTensorMap`, `LinearMap.comm_decentFiberTensorMap` and
   `LinearMap.assoc_decentFiberTensorMap`: the comparison map is natural and compatible with the
   symmetry and the associativity of tensor products.
-* `LinearMap.decentFiberTensorMap_bijective`: for finite decent bases with `π ≠ 0`, if `σ`
+* `LinearMap.decentFiberTensorMap_bijective`: for decent bases with `π ≠ 0`, if `σ`
   preserves a valuation `v` with `v π ≠ 1`, every element of `L` fixed by `σ ^ r` comes from `K`
   and `K → L` is injective, the comparison map is an isomorphism.
 * `LinearMap.decentFiber_toSemilinearMap_eq_range`: if `σ` preserves a valuation `v` with
@@ -173,10 +173,10 @@ section DecentBasis
 
 variable {ι κ : Type*} {e : Basis ι L N} {f : Basis κ L N'} {a : ι → ℤ} {b : κ → ℤ}
 
-variable [Finite ι] [Finite κ] [FaithfulSMul K L] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+variable [FaithfulSMul K L] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
   {v : Valuation L Γ₀}
 
-/-- **The comparison map is an isomorphism.** If `N` and `N'` have finite bases `e` and `f` with
+/-- **The comparison map is an isomorphism.** If `N` and `N'` have bases `e` and `f` with
 `Φ ^ r (e i) = π ^ (a i) • e i` and `Φ' ^ r (f j) = π ^ (b j) • f j` for some `π ≠ 0`, `σ` preserves
 a valuation `v` with `v π ≠ 1`, every element of `L` fixed by `σ ^ r` comes from `K` and `K → L` is
 injective, then the comparison map `ω_r(N) ⊗[K] ω_r(N') → ω_r(N ⊗[L] N')` is bijective. -/

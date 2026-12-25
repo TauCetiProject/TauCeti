@@ -79,6 +79,9 @@ most one. Testing the definition of `|Du|(U)` as a supremum against this represe
   averages over `closedBall x r` against `|Du|` tend to `N x`.
 * `TauCeti.polarDensity_congr_ae` and `TauCeti.polarDensity_const_sub`: `σ_u` only depends on `u`
   almost everywhere on `Ω`, and `σ_{c - u} = -σ_u` against an additive Haar measure.
+* `TauCeti.polarDensity_comp_inclusion_ae_eq` and `TauCeti.setAverage_polarDensity_of_le`: on an
+  open `Ω' ⊆ Ω`, the polar density on `Ω'` is the restriction of the one on `Ω`, so averages over
+  sets inside `Ω'` do not depend on which of the two domains is used.
 
 ## References
 
@@ -350,6 +353,58 @@ theorem polarDensity_congr_ae (h : u =ᵐ[μ.restrict Ω] v) :
       simp [EventuallyEq]
   · rw [variationMeasure_eq_zero_of_not hu]
     simp [EventuallyEq]
+
+include hu hfin in
+/-- **Restriction of the polar density to an open subset.** For `u` locally integrable on `Ω`
+with locally finite variation and an open `Ω' ⊆ Ω`, the polar density of `Du` on `Ω'` is the
+restriction of the polar density on `Ω`: `σ_u^Ω ∘ ι = σ_u^{Ω'}` at `|Du|`-almost every point of
+`Ω'`, where `ι : Ω' → Ω` is the inclusion. -/
+theorem polarDensity_comp_inclusion_ae_eq {Ω' : Opens E} (h : Ω' ≤ Ω) :
+    polarDensity μ Ω u ∘ inclusion (SetLike.coe_subset_coe.2 h) =ᵐ[variationMeasure μ Ω' u]
+      polarDensity μ Ω' u := by
+  have hemb := (Opens.isOpenEmbedding_of_le h).measurableEmbedding
+  have hmap := map_inclusion_variationMeasure hu hfin h
+  refine ae_eq_polarDensity (hu.mono_set (SetLike.coe_subset_coe.2 h))
+    (fun K hK hKΩ' => hfin K hK (hKΩ'.trans h)) ?_ fun φ => ?_
+  · -- The restricted field is measurable and bounded by one almost everywhere.
+    have := Ω'.isOpen.locallyCompactSpace
+    refine (memLp_top_of_bound (μ := variationMeasure μ Ω' u)
+      (measurable_polarDensity.comp hemb.measurable).aestronglyMeasurable 1 ?_).locallyIntegrable
+      le_top
+    have hbound : ∀ᵐ y ∂(variationMeasure μ Ω' u).map (inclusion (SetLike.coe_subset_coe.2 h)),
+        ‖polarDensity μ Ω u y‖ ≤ 1 := by
+      rw [hmap]
+      exact ae_restrict_of_ae ae_norm_polarDensity_le_one
+    exact hemb.ae_map_iff.1 hbound
+  · -- Extend `φ` by zero to a test field on `Ω`; the pairing only sees the trace of `Ω'`.
+    rw [← divergenceCLM_monoCLM h φ,
+      integral_divergenceCLM_mul_eq_neg_integral_inner_polarDensity hu hfin, neg_inj,
+      coe_monoCLM_of_le le_rfl h]
+    have hint := hemb.integral_map (μ := variationMeasure μ Ω' u)
+      fun y : Ω => ⟪φ y, polarDensity μ Ω u y⟫
+    rw [hmap, setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy => ?_] at hint
+    · exact hint
+    · rw [φ.zero_on_compl hy, Pi.zero_apply, inner_zero_left]
+
+include hu hfin in
+/-- **Averages of the polar density on an open subset.** For `u` locally integrable on `Ω` with
+locally finite variation, an open `Ω' ⊆ Ω` and a set `t ⊆ Ω'`, the average of the polar density
+of `Du` over `t` against `|Du|` is the same whether `Du` is taken on `Ω'` or on `Ω`. -/
+theorem setAverage_polarDensity_of_le {Ω' : Opens E} (h : Ω' ≤ Ω) {t : Set E} (htΩ' : t ⊆ Ω') :
+    ⨍ y in ((↑) : Ω' → E) ⁻¹' t, polarDensity μ Ω' u y ∂variationMeasure μ Ω' u =
+      ⨍ y in ((↑) : Ω → E) ⁻¹' t, polarDensity μ Ω u y ∂variationMeasure μ Ω u := by
+  have hemb := (Opens.isOpenEmbedding_of_le h).measurableEmbedding
+  -- On the trace of `Ω'`, the variation measure on `Ω` is the image of the one on `Ω'`.
+  rw [← average_congr (ae_restrict_of_ae (polarDensity_comp_inclusion_ae_eq hu hfin h)),
+    ← Measure.restrict_restrict_of_subset (μ := variationMeasure μ Ω u)
+      (preimage_mono htΩ' : ((↑) : Ω → E) ⁻¹' t ⊆ (↑) ⁻¹' (Ω' : Set E)),
+    ← map_inclusion_variationMeasure hu hfin h, hemb.restrict_map, average_eq, average_eq]
+  congr 1
+  · -- The two coercions `Ω' → E` differ only through the inclusion, so the remaining preimages
+    -- of `t` agree definitionally; `rw [val_comp_inclusion]` fails on the dependent motive.
+    rw [measureReal_def, measureReal_def, hemb.map_apply, preimage_univ]
+    rfl
+  · exact (hemb.integral_map _).symm
 
 /-- Against an additive Haar measure, the polar density of `c - u` is `-σ_u` at `|Du|`-almost
 every point. In particular the polar densities of the indicators of a set and of its complement

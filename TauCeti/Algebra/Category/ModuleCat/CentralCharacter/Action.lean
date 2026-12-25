@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Twist
 
+import TauCeti.Algebra.Subalgebra.Center.Basic
+
 /-!
 # Coherent twists of strict central-character modules
 
@@ -64,16 +66,9 @@ lemma isStableUnderLeftAction_discreteCentralCharacterModules_of_centerFixed
     (hz : ∀ h (z : Subalgebra.center R A), a h (z : A) = z) :
     letI := restrictScalarsMonoidalLeftAction.{v}
       ((MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A).comp a)
-    (TauCeti.discreteCentralCharacterModules.{v} χ).IsStableUnderLeftAction (Discrete H) := by
-  apply a.isStableUnderLeftAction_discreteCentralCharacterModules χ ha
-  intro h
-  apply AlgHom.ext
-  intro z
-  have hcenter : Subalgebra.centerCongr (a h).symm z = z := by
-    apply Subtype.ext
-    rw [Subalgebra.centerCongr_symm_apply_coe]
-    exact (AlgEquiv.symm_apply_eq (a h)).mpr (hz h z).symm
-  exact congrArg χ hcenter
+    (TauCeti.discreteCentralCharacterModules.{v} χ).IsStableUnderLeftAction (Discrete H) :=
+  a.isStableUnderLeftAction_discreteCentralCharacterModules χ ha fun h ↦
+    Subalgebra.comp_centerCongr_symm_of_forall_apply_eq (hz h) χ
 
 variable (ha : ∀ h, Continuous (a h).symm)
   (hχ : ∀ h, χ.comp (Subalgebra.centerCongr (a h).symm).toAlgHom = χ)

@@ -77,6 +77,8 @@ inclusion of the objects of `D(𝒪_X)` whose restriction to `U` is zero.
   `Hom(M, H_Z(N)) ≃ Hom(M, N)` and `Hom(E, RH_Z(N)) ≃ Hom(E, N)` for `M` and `E` supported in `Z`,
   by composition with `Scheme.Modules.supportedSubsheafι Z` and
   `Scheme.Modules.supportedDerivedι Z`.
+* `Scheme.Modules.isZero_derivedRestrict_rightDerivedFunctor_supportedSubsheafFunctor_obj`:
+  `RH_Z(K)` restricts to zero on every open disjoint from `Z`.
 
 ## References
 
@@ -425,5 +427,36 @@ lemma supportedDerivedHomEquiv_apply
     supportedDerivedHomEquiv Z hE N f = f ≫ (supportedDerivedι Z).app N := by
   simp [supportedDerivedHomEquiv, Adjunction.homEquiv_counit, supportedDerivedι_app,
     ← (restrictToClosedDerivedπ Z).naturality_assoc]
+
+/-- The morphism `E ⟶ RH_Z(N)` corresponding to `f : E ⟶ N` under `supportedDerivedHomEquiv` is the
+factorization of `f` through the natural map `RH_Z(N) ⟶ N`. -/
+@[reassoc (attr := simp)]
+lemma supportedDerivedHomEquiv_symm_apply_comp
+    [HasDerivedCategory.{w'} (Scheme.Opens.toScheme Z.compl).Modules]
+    {E : DerivedCategory X.Modules}
+    (hE : IsZero ((Scheme.Opens.ι Z.compl).derivedRestrict.obj E))
+    {N : DerivedCategory X.Modules} (f : E ⟶ N) :
+    (supportedDerivedHomEquiv Z hE N).symm f ≫ (supportedDerivedι Z).app N = f := by
+  rw [← supportedDerivedHomEquiv_apply Z hE, Equiv.apply_symm_apply]
+
+/-- The derived sections with supports `RH_Z(K)` are supported in `Z`: their restriction to an
+open disjoint from `Z` is zero. Termwise, `RH_Z(K)` is `H_Z` applied to a K-injective replacement
+of `K`, and `H_Z(M)` restricts to zero on such an open for every `𝒪_X`-module `M`. -/
+theorem isZero_derivedRestrict_rightDerivedFunctor_supportedSubsheafFunctor_obj {V : X.Opens}
+    (hV : V ≤ Z.compl) [HasDerivedCategory.{w'} V.toScheme.Modules]
+    (K : DerivedCategory X.Modules) :
+    IsZero (V.ι.derivedRestrict.obj ((supportedSubsheafFunctor Z).rightDerivedFunctor.obj K)) := by
+  -- `RH_Z(K)` is the image in `D(𝒪_X)` of the complex `H_Z(I)` for a K-injective replacement `I`.
+  let L := ((supportedSubsheafFunctor Z).mapHomologicalComplex (.up ℤ)).obj
+    ((TauCeti.kInjectiveReplacement X.Modules).obj K).as
+  have hL : IsZero (((restrictFunctor V.ι).mapHomologicalComplex (.up ℤ)).obj L) := by
+    rw [IsZero.iff_id_eq_zero]
+    ext n : 1
+    exact (isZero_restrict_supportedKernel _ _ (by rwa [Scheme.Opens.opensRange_ι])).eq_of_src _ _
+  exact ((DerivedCategory.Q.map_isZero hL).of_iso
+    ((restrictFunctor V.ι).mapDerivedCategoryFactors.app L)).of_iso
+    (V.ι.derivedRestrict.mapIso
+      ((supportedSubsheafFunctor Z).rightDerivedFunctorIsoKInjectiveReplacement.app K ≪≫
+        (DerivedCategory.quotientCompQhIso X.Modules).app L))
 
 end AlgebraicGeometry.Scheme.Modules

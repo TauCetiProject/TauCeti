@@ -61,7 +61,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Y : ℕ → �
 /-- **The exponential martingale.** If each increment `Y i` is `ℱ (i + 1)`-measurable and
 independent of `ℱ i`, and every `exp (r Y i)` is integrable, then
 `exp (r Sₙ) / ∏ i ∈ Finset.range n, mgf (Y i) P r` is a martingale for `ℱ`. -/
-theorem martingale_exp_mul_sum_div_prod_mgf [IsProbabilityMeasure P] {ℱ : Filtration ℕ mΩ}
+theorem martingale_exp_mul_sum_div_prod_mgf {ℱ : Filtration ℕ mΩ}
     (hY : ∀ i, StronglyMeasurable[ℱ (i + 1)] (Y i))
     (hind : ∀ i, Indep (.comap (Y i) inferInstance) (ℱ i) P)
     (hint : ∀ i, Integrable (fun ω ↦ exp (r * Y i ω)) P) :
@@ -74,12 +74,19 @@ theorem martingale_exp_mul_sum_div_prod_mgf [IsProbabilityMeasure P] {ℱ : Filt
   have hXind : ∀ i, Indep (.comap (fun ω ↦ exp (r * Y i ω) / mgf (Y i) P r) inferInstance)
       (ℱ i) P := fun i ↦ indep_of_indep_of_le_left (hind i)
     ((hg.comp (comap_measurable (Y i))).div_const _).comap_le
+  have heq : (fun n ω ↦ exp (r * ∑ i ∈ Finset.range n, Y i ω) /
+      ∏ i ∈ Finset.range n, mgf (Y i) P r) =
+      fun n ω ↦ ∏ i ∈ Finset.range n, exp (r * Y i ω) / mgf (Y i) P r := by
+    ext n ω
+    rw [Finset.mul_sum, exp_sum, Finset.prod_div_distrib]
+  rw [heq]
+  -- For the zero measure only adaptedness has content.
+  rcases eq_or_ne P 0 with rfl | hP
+  · exact ⟨TauCeti.MeasureTheory.stronglyAdapted_prod_range hX,
+      fun _ ↦ by rw [ae_zero]; exact Filter.eventually_bot⟩
   have hmean (i : ℕ) : P[fun ω ↦ exp (r * Y i ω) / mgf (Y i) P r] = 1 := by
-    rw [integral_div, ← mgf, div_self (mgf_pos (hint i)).ne']
-  convert TauCeti.MeasureTheory.martingale_prod_range hX hXind (fun i ↦ (hint i).div_const _)
-    hmean using 1
-  ext n ω
-  rw [Finset.mul_sum, exp_sum, Finset.prod_div_distrib]
+    rw [integral_div, ← mgf, div_self (mgf_pos' hP (hint i)).ne']
+  exact TauCeti.MeasureTheory.martingale_prod_range hX hXind hmean
 
 /-- For an independent family of measurable increments, the increment `Y n` is independent of
 the natural filtration of the walk at time `n`, which observes only `Y 0, …, Y (n - 1)`. -/
@@ -118,7 +125,6 @@ theorem martingale_exp_mul_sum_div_pow_mgf (hY : ∀ i, Measurable (Y i)) (hind 
     Martingale (fun n ω ↦ exp (r * ∑ i ∈ Finset.range n, Y i ω) / mgf (Y 0) P r ^ n)
       (Filtration.natural (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω)
         (fun _ ↦ (Finset.measurable_sum _ fun i _ ↦ hY i).stronglyMeasurable)) P := by
-  have := hind.isProbabilityMeasure
   have hint' (i : ℕ) : Integrable (fun ω ↦ exp (r * Y i ω)) P :=
     ((hident i).comp (measurable_exp.comp (measurable_const_mul r))).integrable_iff.2 hint
   convert martingale_exp_mul_sum_div_prod_mgf (stronglyMeasurable_natural_sum hY)

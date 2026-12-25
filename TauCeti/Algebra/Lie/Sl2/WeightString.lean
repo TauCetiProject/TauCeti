@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Semisimple.Defs
-public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Sl2.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import Mathlib.Data.Nat.Factorial.BigOperators
@@ -44,10 +43,9 @@ when `t.toLieSubalgebra K = ⊤`, which `TauCeti.toLieSubalgebra_isSl2Triple_sin
 verifies for the standard triple of `sl (Fin 2) K`.
 
 The lowest-weight calculus also allows zero vectors: `IsSl2Triple.lie_f_pow_succ_toEnd_e`
-gives the lowering coefficient on any raising string, and
-`IsSl2Triple.pow_ad_apply_eq_zero_of_weight_neg_nat` gives its endpoint when the raising adjoint
-is nilpotent, without a finite-dimensionality assumption. The coefficient induction follows
-Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f`.
+gives the lowering coefficient on any raising string. The coefficient induction follows
+Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f`. The endpoint of the string
+of a lowest-weight vector is in `TauCeti/Algebra/Lie/Sl2/LowestWeightString.lean`.
 
 ## Main definitions
 
@@ -123,37 +121,6 @@ lemma lie_f_pow_succ_toEnd_e (t : IsSl2Triple h e f)
     module
 
 end StringCoefficients
-
-open LieAlgebra
-
-/-- A lowest-weight vector of weight minus `n` is killed by `n + 1` raising operations
-when the raising adjoint is nilpotent. -/
-lemma pow_ad_apply_eq_zero_of_weight_neg_nat
-    {K L : Type*} [CommRing K] [LieRing L] [LieAlgebra K L] [LieAlgebra ℚ L]
-    {h e f : L} (t : IsSl2Triple h e f)
-    (he : IsNilpotent (ad K L e)) {y : L} (n : ℕ)
-    (hyh : ⁅h, y⁆ = -(n : ℚ) • y) (hyf : ⁅f, y⁆ = 0) :
-    (ad K L e ^ (n + 1)) y = 0 := by
-  -- Both powers iterate the same bracket function, independently of the scalar ring.
-  have powers (m : ℕ) : (LieModule.toEnd ℚ L L e ^ m) y = (ad K L e ^ m) y := by
-    rw [← ad_eq_toEnd, TauCeti.ad_pow_apply_eq_ad_pow_apply ℚ K]
-  obtain ⟨N, hN⟩ := he
-  have top : (ad K L e ^ (N + (n + 1))) y = 0 := by
-    simp [pow_add, hN]
-  have step (k : ℕ) (_ : k < N)
-      (hk : (ad K L e ^ (k + 1 + (n + 1))) y = 0) :
-      (ad K L e ^ (k + (n + 1))) y = 0 := by
-    have coeff := t.lie_f_pow_succ_toEnd_e hyh hyf (k + (n + 1))
-    rw [powers, powers, show k + (n + 1) + 1 = k + 1 + (n + 1) by omega,
-      hk, lie_zero] at coeff
-    have hc : (((k + (n + 1) : ℕ) : ℚ) + 1) *
-        (-(-(n : ℚ)) - (k + (n + 1) : ℕ)) ≠ 0 := by
-      push_cast
-      nlinarith [sq_nonneg (k : ℚ)]
-    exact (smul_eq_zero.mp coeff.symm).resolve_left hc
-  simpa using Nat.decreasingInduction
-    (motive := fun k _ => (ad K L e ^ (k + (n + 1))) y = 0)
-    step top (Nat.zero_le N)
 
 end IsSl2Triple
 

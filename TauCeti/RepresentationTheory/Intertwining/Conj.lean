@@ -23,7 +23,7 @@ it does not change whether the restriction is semisimple
 
 public section
 
-variable {k G K V : Type*} [CommRing k] [Monoid G] [Group K] [AddCommGroup V] [Module k V]
+variable {k G K V : Type*} [CommSemiring k] [Monoid G] [Group K] [AddCommMonoid V] [Module k V]
 
 /-- The action of `c : K` is an equivalence from the restriction of `ρ` along `f : G →* K` to its
 restriction along the conjugate homomorphism `x ↦ c * f x * c⁻¹`. -/

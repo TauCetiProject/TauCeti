@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 public import Mathlib.Topology.MetricSpace.Cover
+import TauCeti.Analysis.Normed.Operator.Compact.Compression
+import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 
 /-!
 # Compact operators into a Hilbert space are almost finite-rank along a dense subspace
@@ -34,6 +36,14 @@ totally bounded, so it is covered by finitely many small balls; moving their cen
 The point of taking the vectors in `D` is that `D` may consist of regular objects, such as the
 classes of smooth sections in an `L²` space of sections, so that `Π` is then an operator with a
 smooth kernel.
+
+The orthogonal projection onto a finite-dimensional subspace has finite rank
+(`Submodule.hasFiniteRange_starProjection`), so it is compact
+(`Submodule.isCompactOperator_starProjection`). Composing a compact operator into an inner product
+space with such projections approximates it in operator norm
+(`IsCompactOperator.exists_finset_subset_norm_sub_starProjection_span_comp_le`), so it is an
+operator-norm limit of finite-rank operators (`IsCompactOperator.mem_closure_setOf_hasFiniteRange`);
+neither space needs to be complete.
 -/
 
 public section
@@ -96,6 +106,29 @@ theorem exists_orthonormal_norm_sub_sum_inner_smul_le {K : X →L[𝕜] H} (hK :
   intro x
   simpa using (K - U.starProjection ∘L K).le_opNorm x |>.trans
     (mul_le_mul_of_nonneg_right hnorm (norm_nonneg x))
+
+/-- The orthogonal projection onto a finite-dimensional subspace has finite rank. -/
+theorem _root_.Submodule.hasFiniteRange_starProjection (U : Submodule 𝕜 H)
+    [FiniteDimensional 𝕜 U] : (U.starProjection : H →ₗ[𝕜] H).HasFiniteRange := by
+  rw [LinearMap.HasFiniteRange, Submodule.range_starProjection]
+  exact Module.Finite.iff_fg.mp inferInstance
+
+/-- The orthogonal projection onto a finite-dimensional subspace is a compact operator. -/
+theorem _root_.Submodule.isCompactOperator_starProjection (U : Submodule 𝕜 H)
+    [FiniteDimensional 𝕜 U] : IsCompactOperator U.starProjection :=
+  U.hasFiniteRange_starProjection.isCompactOperator
+
+/-- A compact operator from a normed space into an inner product space is an operator-norm limit
+of finite-rank operators. -/
+theorem mem_closure_setOf_hasFiniteRange {K : X →L[𝕜] H} (hK : IsCompactOperator K) :
+    K ∈ closure {T : X →L[𝕜] H | (T : X →ₗ[𝕜] H).HasFiniteRange} := by
+  refine Metric.mem_closure_iff.mpr fun ε hε ↦ ?_
+  obtain ⟨s, -, hs⟩ :=
+    hK.exists_finset_subset_norm_sub_starProjection_span_comp_le dense_univ (half_pos hε)
+  refine ⟨(Submodule.span 𝕜 (s : Set H)).starProjection ∘L K,
+    (Submodule.span 𝕜 (s : Set H)).hasFiniteRange_starProjection.comp_right _, ?_⟩
+  rw [dist_eq_norm]
+  exact hs.trans_lt (half_lt_self hε)
 
 /-- **Compact operators are almost unchanged by first projecting onto finitely many vectors of a
 dense subspace.** Let `K : H → Y` be a compact operator between Hilbert spaces and `D` a dense

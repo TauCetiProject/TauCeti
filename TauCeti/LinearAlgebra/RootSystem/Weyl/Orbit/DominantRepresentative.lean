@@ -5,10 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Basic
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Chamber
+public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
+public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
 import Mathlib.GroupTheory.GroupAction.Blocks
+import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
+import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.ConvexHull
 
 /-!
 # The dominant representative of a Weyl orbit
@@ -18,8 +27,9 @@ base. The closed dominant chamber of `b` is a strict fundamental domain for the 
 (`TauCeti.existsUnique_mem_orbit_inter_dominantChamber`), so every weight `x` has exactly one
 dominant weight in its Weyl orbit. This file names it `RootPairing.dominantRepresentative P b x`
 and proves its calculus: it depends only on the Weyl orbit of `x`, it is idempotent, it is
-equivariant for automorphisms of the root pairing once the base is transported, and it carries
-negation to the opposition automorphism `-w₀`.
+equivariant for automorphisms of the root pairing once the base is transported, it carries
+negation to the opposition automorphism `-w₀`, and it lies above `x` in integral root dominance
+when `x` is integral.
 
 Applied to the flipped pairing `P.flip` this gives the dominant representative of a Weyl orbit of
 coweights, for instance of the geometric conjugacy class of a cocharacter of a reductive group.
@@ -37,8 +47,15 @@ coweights, for instance of the geometric conjugacy class of a cocharacter of a r
   exactly when they lie in one Weyl orbit.
 * `RootPairing.dominantRepresentative_map_smul`: equivariance under automorphisms, and
   `RootPairing.dominantRepresentative_smul_of_mem_basedAut` for those preserving the base.
+* `RootPairing.mk_rootSpan_dominantRepresentative`: a weight and its dominant representative agree
+  modulo the span of the roots.
 * `RootPairing.dominantRepresentative_neg`: the representative of `-x` is `-w₀` applied to that of
   `x`.
+* `RootPairing.rootLE_dominantRepresentative`: an integral weight lies below its dominant
+  representative.
+* `RootPairing.isGreatest_toLinearMap_image_orbit`: for a dominant weight `x`, the value
+  `⟨x, y'⟩` at the dominant representative `y'` of a coweight `y` is the largest value of `y` on the
+  Weyl orbit of `x`.
 * `RootPairing.dominantRepresentative_baseChange_tmul`: for a root datum over `ℤ`, taking the
   dominant representative commutes with extension of scalars to `ℚ`.
 
@@ -50,7 +67,7 @@ coweights, for instance of the geometric conjugacy class of a cocharacter of a r
 
 public section
 
-open MulAction TauCeti
+open MulAction TauCeti TensorProduct
 
 namespace RootPairing
 
@@ -74,6 +91,15 @@ theorem dominantRepresentative_mem_dominantChamber (x : M) :
   (existsUnique_mem_orbit_inter_dominantChamber P b x).choose_spec.1.2
 
 variable {P b}
+
+/-- A weight and its dominant representative agree modulo the span of the roots. -/
+@[simp]
+theorem mk_rootSpan_dominantRepresentative (x : M) :
+    (Submodule.Quotient.mk (P.dominantRepresentative b x) : M ⧸ P.rootSpan R) =
+      Submodule.Quotient.mk x := by
+  obtain ⟨w, hw⟩ := mem_orbit_iff.mp (P.dominantRepresentative_mem_orbit b x)
+  rw [← hw]
+  exact weylGroup.mk_rootSpan_smul w x
 
 /-- **Characterization of the dominant representative**: it is the dominant weight in the Weyl
 orbit. -/
@@ -173,9 +199,65 @@ theorem dominantRepresentative_neg [CharZero R] (x : M) :
   rw [← dominantRepresentative_smul_of_mem_basedAut P b (oppositionAut_mem_basedAut P b),
     oppositionAut_smul, ← smul_neg, dominantRepresentative_weylGroup_smul]
 
-section BaseChange
+/-! ### Integral weights -/
 
-open TensorProduct
+section Integral
+
+variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {P : RootPairing ι R M N} [Finite ι] [P.IsCrystallographic] [P.IsReduced] (b : P.Base)
+
+/-- **An integral weight lies below its dominant representative** in integral root dominance: the
+difference is a natural combination of simple roots. -/
+theorem rootLE_dominantRepresentative {x : M} (hint : x ∈ P.flip.coweightLattice) :
+    P.rootLE b x (P.dominantRepresentative b x) := by
+  obtain ⟨w, hw : w • x = P.dominantRepresentative b x⟩ := P.dominantRepresentative_mem_orbit b x
+  have hwx : w • x ∈ P.flip.coweightLattice := by
+    rw [Subgroup.smul_def]
+    exact Equiv.smul_mem_coweightLattice_flip _ hint
+  have hdom := P.dominantRepresentative_mem_dominantChamber b x
+  rw [← hw] at hdom ⊢
+  simpa only [inv_smul_smul] using
+    rootLE_weylGroup_smul_of_mem_dominantChamber_of_mem_coweightLattice b hdom hwx w⁻¹
+
+/-- An integral weight differs from its dominant representative by an element of the root
+lattice. -/
+theorem dominantRepresentative_sub_self_mem_rootSpan {x : M} (hint : x ∈ P.flip.coweightLattice) :
+    P.dominantRepresentative b x - x ∈ P.rootSpan ℤ :=
+  P.sub_mem_rootSpan_of_rootLE b (rootLE_dominantRepresentative b hint)
+
+end Integral
+
+section Pairing
+
+variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
+  [Module R M] [AddCommGroup N] [Module R N] [Finite ι] (P : RootPairing ι R M N)
+  [P.IsCrystallographic] [P.flip.IsReduced] (b : P.Base)
+
+/-- **The pairing with a dominant representative is a maximum over the Weyl orbit**: for a dominant
+weight `x` and any coweight `y` with dominant representative `y'`, the largest value of `⟨-, y⟩` on
+the Weyl orbit of `x` is `⟨x, y'⟩`. -/
+theorem isGreatest_toLinearMap_image_orbit {x : M} (hx : x ∈ dominantChamber P b) (y : N) :
+    IsGreatest ((P.toLinearMap · y) '' orbit P.weylGroup x)
+      (P.toLinearMap x (P.flip.dominantRepresentative b.flip y)) := by
+  have := b.isReduced
+  obtain ⟨u, hu⟩ := P.flip.dominantRepresentative_mem_orbit b.flip y
+  obtain ⟨w, rfl⟩ := (weylGroupFlipEquiv P).surjective u
+  -- `y' = w y`, and the pairing is invariant.
+  have key (z : M) : P.toLinearMap (w • z) (P.flip.dominantRepresentative b.flip y) =
+      P.toLinearMap z y :=
+    hu ▸ P.toLinearMap_smul_weylGroupFlipEquiv_smul w z y
+  refine ⟨⟨w⁻¹ • x, mem_orbit _ _, (key _).symm.trans (by rw [smul_inv_smul])⟩, ?_⟩
+  rintro _ ⟨_, ⟨v, rfl⟩, rfl⟩
+  refine (key _).ge.trans ?_
+  rw [← mul_smul]
+  exact P.toLinearMap_le_of_mem_orbit_weylGroup b hx
+    (P.flip.dominantRepresentative_mem_dominantChamber b.flip y) (P.flip.rootConeLE_refl b.flip _)
+    (mem_orbit x _)
+
+end Pairing
+
+section BaseChange
 
 variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι ℤ M N)
   [P.IsReduced] (b : P.Base) [Module.Free ℤ N] [Module.Finite ℤ N]
@@ -205,5 +287,22 @@ theorem dominantRepresentative_baseChange_tmul {a : ℚ} (ha : 0 ≤ a) (x : M) 
     exact ih₁ _
 
 end BaseChange
+
+section CorootSpan
+
+variable {ι R S M N : Type*} [CommRing R] [CommRing S] [LinearOrder S] [Algebra R S]
+  [FaithfulSMul R S] [IsDomain S] [IsOrderedAddMonoid S] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N] [Module.Free R M] [Module.Finite R M] [Finite ι]
+  {P : RootPairing ι R M N} [(P.flip.baseChange S).IsCrystallographic]
+  [(P.flip.baseChange S).IsReduced] {b : (P.flip.baseChange S).Base}
+
+/-- A coweight over `S` and its dominant representative have the same image in `S ⊗ (N ⧸ RΦ^∨)`. -/
+@[simp]
+theorem baseChange_mkQ_corootSpan_dominantRepresentative (x : S ⊗[R] N) :
+    (P.corootSpan R).mkQ.baseChange S ((P.flip.baseChange S).dominantRepresentative b x) =
+      (P.corootSpan R).mkQ.baseChange S x := by
+  rw [← rootSpan_flip, baseChange_mkQ_rootSpan_eq_iff, mk_rootSpan_dominantRepresentative]
+
+end CorootSpan
 
 end RootPairing

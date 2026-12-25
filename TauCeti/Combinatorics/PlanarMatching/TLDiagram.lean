@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.PlanarMatching.Basic
+public import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # Temperley–Lieb diagrams
@@ -32,6 +33,10 @@ All of them keep the circles. They are the diagram-level shadows of the pivotal 
 two reflection involutions of the Temperley–Lieb category; composition of diagrams, which glues
 along a middle boundary and counts the circles closed there, is not defined here.
 
+Stacking diagrams is described more easily with both rows of the boundary read from left to right.
+The matching of a diagram `n → m`, read in this way, is the perfect matching
+`TauCeti.TLDiagram.rowMatching` of `Fin n ⊕ Fin m`, the bottom row followed by the top row.
+
 ## Main definitions
 
 * `TauCeti.TLDiagram n m`: Temperley–Lieb diagrams `n → m`.
@@ -46,6 +51,8 @@ along a middle boundary and counts the circles closed there, is not defined here
 * `TauCeti.TLDiagram.reflect n m`: horizontal reflection, a permutation of `TLDiagram n m`.
 * `TauCeti.TLDiagram.id n`, `TauCeti.TLDiagram.cup`, `TauCeti.TLDiagram.cap`: the identity
   diagram on `n` strands, the cup `0 → 2` and the cap `2 → 0`.
+* `TauCeti.TLDiagram.rowMatching`: the matching of a diagram as a perfect matching of
+  `Fin n ⊕ Fin m`, both rows read from left to right.
 
 ## Main results
 
@@ -58,6 +65,9 @@ along a middle boundary and counts the circles closed there, is not defined here
   reflections are involutions, and `TauCeti.TLDiagram.reflect_verticalReflect` says they commute.
 * `TauCeti.TLDiagram.reflect_rotate`, `TauCeti.TLDiagram.verticalReflect_rotate`: each reflection
   conjugates the rotation to its inverse.
+* `TauCeti.TLDiagram.verticalReflect_id`, `TauCeti.TLDiagram.reflect_id`,
+  `TauCeti.TLDiagram.reflect_cup`, `TauCeti.TLDiagram.reflect_cap`: both reflections fix the
+  identity diagrams, and horizontal reflection fixes the cup and the cap.
 * `TauCeti.TLDiagram.reflect_dragRight`: horizontal reflection exchanges the two corner drags;
   `TauCeti.TLDiagram.verticalReflect_dragRight` and `TauCeti.TLDiagram.verticalReflect_dragLeft`:
   vertical reflection turns dragging a bottom corner up into dragging a top corner down, and
@@ -66,6 +76,9 @@ along a middle boundary and counts the circles closed there, is not defined here
 * `TauCeti.TLDiagram.dragRight_id_one`, `TauCeti.TLDiagram.dragLeft_id_one`,
   `TauCeti.TLDiagram.dragRight_symm_id_one`: dragging a corner of the identity on one strand
   gives the cup or the cap.
+* `TauCeti.TLDiagram.verticalReflect_rowMatching_val`,
+  `TauCeti.TLDiagram.reflect_rowMatching_val`: read row by row, vertical reflection exchanges the
+  bottom and the top row, and horizontal reflection reverses each of them.
 
 ## References
 
@@ -402,6 +415,14 @@ theorem reflect_reflect (x : TLDiagram n m) : reflect n m (reflect n m x) = x :=
 theorem reflect_symm (n m : ℕ) : (reflect n m).symm = reflect n m :=
   Equiv.ext fun x => (Equiv.symm_apply_eq _).mpr (reflect_reflect x).symm
 
+/-- Horizontal reflection commutes with transporting a diagram along equalities of boundary
+sizes. -/
+@[simp]
+theorem reflect_cast (hn : n = n') (hm : m = m') (x : TLDiagram n m) :
+    reflect n' m' (cast hn hm x) = cast hn hm (reflect n m x) := by
+  subst hn hm
+  simp
+
 /-- The two reflections commute: mirroring a diagram left to right and turning it upside down
 can be done in either order. -/
 theorem reflect_verticalReflect (x : TLDiagram n m) :
@@ -510,6 +531,14 @@ theorem verticalReflect_id (n : ℕ) : verticalReflect n n (id n) = id n := by
     simp
   · simp
 
+/-- The identity diagram is symmetric under horizontal reflection. -/
+@[simp]
+theorem reflect_id (n : ℕ) : reflect n n (id n) = id n := by
+  ext : 1
+  · rw [matching_reflect, matching_id, PlanarMatching.reflect_nested,
+      PlanarMatching.rotate_pow_nested]
+  · simp
+
 /-- The **cup** `0 → 2`, joining the two top points, with no circles. -/
 def cup : TLDiagram 0 2 :=
   ⟨⟨⟨swap 0 1, by decide⟩, by decide⟩, 0⟩
@@ -560,6 +589,16 @@ theorem verticalReflect_cap : verticalReflect 2 0 cap = cup := by
     decide
   · simp
 
+/-- The cup is symmetric under horizontal reflection. -/
+@[simp]
+theorem reflect_cup : reflect 0 2 cup = cup :=
+  TLDiagram.ext ((PlanarMatching.subsingleton_of_le_two le_rfl).elim _ _) (circles_reflect _)
+
+/-- The cap is symmetric under horizontal reflection. -/
+@[simp]
+theorem reflect_cap : reflect 2 0 cap = cap :=
+  TLDiagram.ext ((PlanarMatching.subsingleton_of_le_two le_rfl).elim _ _) (circles_reflect _)
+
 /-- Dragging the bottom-right corner of the identity on one strand up gives the cup. -/
 theorem dragRight_id_one : dragRight 0 1 (id 1) = cup := by
   ext : 1
@@ -587,6 +626,75 @@ theorem dragRight_symm_id_one : (dragRight 1 0).symm (id 1) = cap := by
       cap_matching_val, id_matching_val]
     decide
   · simp
+
+/-! ### Reading the boundary row by row -/
+
+/-- **The matching of a diagram, read row by row**: a perfect matching of `Fin n ⊕ Fin m` in which
+`Sum.inl i` is the bottom point in position `i` and `Sum.inr j` is the top point in position `j`,
+both counted from the left. The circles are forgotten. The counterclockwise numbering of the
+boundary runs along the top from right to left, so the two readings correspond under
+`TauCeti.finSumFinRevEquiv`. -/
+def rowMatching (x : TLDiagram n m) : PerfectMatching (Fin n ⊕ Fin m) :=
+  PerfectMatching.congr (finSumFinRevEquiv n m (n + m) rfl).symm x.matching.val
+
+/-- The matching read row by row is the matching of the counterclockwise numbering, transported to
+the two rows. -/
+theorem rowMatching_def (x : TLDiagram n m) :
+    x.rowMatching =
+      PerfectMatching.congr (finSumFinRevEquiv n m (n + m) rfl).symm x.matching.val := (rfl)
+
+/-- Read row by row, a diagram joins two boundary points exactly when it joins their positions in
+the counterclockwise numbering. -/
+@[simp]
+theorem finSumFinRevEquiv_rowMatching_val (x : TLDiagram n m) (y : Fin n ⊕ Fin m) :
+    finSumFinRevEquiv n m (n + m) rfl (x.rowMatching.val y) =
+      x.matching.val.val (finSumFinRevEquiv n m (n + m) rfl y) := by
+  rw [rowMatching, PerfectMatching.congr_val_apply, Equiv.symm_symm, Equiv.apply_symm_apply]
+
+/-- Two diagrams join the same points, read row by row, exactly when they have the same matching. -/
+@[simp]
+theorem rowMatching_eq_rowMatching_iff {x y : TLDiagram n m} :
+    x.rowMatching = y.rowMatching ↔ x.matching = y.matching := by
+  rw [rowMatching, rowMatching, Equiv.apply_eq_iff_eq, ← Subtype.ext_iff]
+
+/-- Read row by row, the identity diagram joins each bottom point to the top point in the same
+position, straight above it. -/
+@[simp]
+theorem id_rowMatching_val (n : ℕ) (x : Fin n ⊕ Fin n) : (id n).rowMatching.val x = x.swap := by
+  apply (finSumFinRevEquiv n n (n + n) rfl).injective
+  rw [finSumFinRevEquiv_rowMatching_val, id_matching_val, Fin.revPerm_apply, finSumFinRevEquiv_swap]
+
+/-- `TauCeti.TLDiagram.finSumFinRevEquiv_rowMatching_val` with the number `n + m` of boundary points
+written as `k`. -/
+private theorem finSumFinRevEquiv_rowMatching_val_of_eq {k : ℕ} (h : n + m = k) (x : TLDiagram n m)
+    (y : Fin n ⊕ Fin m) :
+    finSumFinRevEquiv n m k h (x.rowMatching.val y) =
+      (PlanarMatching.cast h x.matching).val.val (finSumFinRevEquiv n m k h y) := by
+  subst h
+  simp
+
+/-- Read row by row, vertical reflection exchanges the two rows: the bottom point in position `i`
+becomes the top point in position `i`, and the other way round. -/
+@[simp]
+theorem verticalReflect_rowMatching_val (x : TLDiagram n m) (y : Fin m ⊕ Fin n) :
+    (verticalReflect n m x).rowMatching.val y = (x.rowMatching.val y.swap).swap := by
+  obtain ⟨y, rfl⟩ := Sum.swap_rightInverse.surjective y
+  apply (finSumFinRevEquiv m n (m + n) rfl).injective
+  simp only [finSumFinRevEquiv_rowMatching_val_of_eq, finSumFinRevEquiv_swap,
+    matching_verticalReflect, PlanarMatching.cast_reflect, PlanarMatching.cast_cast,
+    PlanarMatching.reflect_apply_val_apply, Sum.swap_swap]
+
+/-- Read row by row, horizontal reflection reverses each of the two rows. -/
+@[simp]
+theorem reflect_rowMatching_val (x : TLDiagram n m) (y : Fin n ⊕ Fin m) :
+    (reflect n m x).rowMatching.val y =
+      (x.rowMatching.val (y.map Fin.rev Fin.rev)).map Fin.rev Fin.rev := by
+  obtain ⟨y, rfl⟩ := (Fin.rev_surjective.sumMap Fin.rev_surjective) y
+  have hy : (y.map Fin.rev Fin.rev).map Fin.rev Fin.rev = y := by rcases y with i | j <;> simp
+  apply (finSumFinRevEquiv n m (n + m) rfl).injective
+  simp only [finSumFinRevEquiv_rowMatching_val, finSumFinRevEquiv_map_rev, hy, matching_reflect,
+    PlanarMatching.coe_rotate_pow_apply, PerfectMatching.congr_val_apply_apply,
+    PlanarMatching.reflect_apply_val_apply]
 
 end TLDiagram
 
