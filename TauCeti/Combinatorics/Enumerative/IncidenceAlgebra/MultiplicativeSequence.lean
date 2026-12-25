@@ -272,7 +272,7 @@ theorem IsMultiplicativeWith.mul (hF : F.IsMultiplicativeWith f) (hG : G.IsMulti
     simp only [hsummand]
     refine (e.toEquiv.sum_comp
       fun S ↦ ∏ b : π.parts, (g #(S b).parts * ∏ u ∈ (S b).parts, f #u)).trans ?_
-    refine (Fintype.prod_sum fun (b : π.parts) (ρ : Finpartition {c ∈ σ.parts | c ⊆ b.val}) ↦
+    refine (Fintype.prod_sum fun (b : π.parts) (ρ : Finpartition {c ∈ σ.parts | c ≤ b.val}) ↦
       g #ρ.parts * ∏ u ∈ ρ.parts, f #u).symm.trans ?_
     rw [← prod_coe_sort π.parts]
     exact prod_congr rfl fun b _ ↦ sum_finpartition_eq_sum_fin f g _
