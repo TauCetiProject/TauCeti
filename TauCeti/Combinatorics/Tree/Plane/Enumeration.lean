@@ -47,6 +47,8 @@ orderings of the multiset of degrees, whose number is `m.multinomial`
 
 * `TauCeti.PlaneTree.card_planeTree_size`: the number of plane trees with `n` vertices.
 * `TauCeti.PlaneTree.finite_size_le`: there are finitely many plane trees with at most `n` vertices.
+* `TauCeti.PlaneTree.firstChildEquiv`: removing the first child of the root splits a plane tree with
+  `n + 2` vertices into two plane trees with `n + 2` vertices in total.
 * `TauCeti.PlaneForest.mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate`: for
   rotation-closed `P`, `n` times the number of forests of `r` trees with `n` vertices whose
   degrees satisfy `P` equals `r` times the number of words `w` of length `n` with `w.sum + r = n`
@@ -120,6 +122,69 @@ instance finite_size_le (n : ℕ) : Finite {t : PlaneTree Unit // t.size ≤ n} 
   rw [h]
   refine (Set.finite_Icc 1 n).biUnion fun k hk ↦ Set.finite_coe_iff.1 ?_
   exact Nat.finite_of_card_ne_zero (card_planeTree_size hk.1 ▸ (Nat.catalan_pos _).ne')
+
+/-- There are finitely many plane trees with `n` vertices. -/
+instance finite_size_eq (n : ℕ) : Finite {t : PlaneTree Unit // t.size = n} :=
+  .of_injective _ (Subtype.impEmbedding _ (·.size ≤ n) fun _ h ↦ h.le).injective
+
+/-- Removing the first child of the root: a plane tree with `n + 2` vertices is a pair of plane
+trees with `k + 1` and `l + 1` vertices for some `k + l = n`. The first is the subtree of the first
+child of the root, and the second is what remains, with the same root. A tree with at least two
+vertices has a first child, and both parts have at least one vertex. -/
+def firstChildEquiv (α : Type*) (n : ℕ) :
+    {t : PlaneTree α // t.size = n + 2} ≃
+      Σ p : Finset.antidiagonal n,
+        {s : PlaneTree α // s.size = p.val.1 + 1} × {r : PlaneTree α // r.size = p.val.2 + 1} where
+  toFun
+    | ⟨node _ [], h⟩ => absurd h (by simp)
+    | ⟨node a (s :: ts), h⟩ =>
+      ⟨⟨(s.size - 1, (node a ts).size - 1), by
+          have := s.size_pos
+          simp only [size_node, List.map_cons, List.sum_cons, Finset.mem_antidiagonal] at h ⊢
+          omega⟩,
+        ⟨s, (Nat.sub_add_cancel s.size_pos).symm⟩,
+        ⟨node a ts, (Nat.sub_add_cancel (node a ts).size_pos).symm⟩⟩
+  invFun
+    | ⟨⟨p, hp⟩, ⟨s, hs⟩, ⟨node a ts, hr⟩⟩ => ⟨node a (s :: ts), by
+        simp only [size_node, List.map_cons, List.sum_cons, Finset.mem_antidiagonal] at hp hs hr ⊢
+        omega⟩
+  left_inv
+    | ⟨node _ [], h⟩ => absurd h (by simp)
+    | ⟨node _ (_ :: _), _⟩ => rfl
+  right_inv
+    | ⟨⟨⟨k, l⟩, _⟩, ⟨s, hs⟩, ⟨node a ts, hr⟩⟩ => by
+      obtain rfl : k = s.size - 1 := Nat.eq_sub_of_add_eq hs.symm
+      obtain rfl : l = (node a ts).size - 1 := Nat.eq_sub_of_add_eq hr.symm
+      rfl
+
+/-- The two indices are the numbers of vertices of the two trees, minus one. -/
+@[simp] theorem firstChildEquiv_apply_fst_coe {α : Type*} {n : ℕ} {a : α} {s : PlaneTree α}
+    {ts : PlaneForest α} (h : (node a (s :: ts)).size = n + 2) :
+    ((firstChildEquiv α n ⟨node a (s :: ts), h⟩).1 : ℕ × ℕ) =
+      (s.size - 1, (node a ts).size - 1) :=
+  (rfl)
+
+/-- The first tree of the pair is the subtree of the first child of the root. -/
+@[simp] theorem firstChildEquiv_apply_snd_fst_coe {α : Type*} {n : ℕ} {a : α} {s : PlaneTree α}
+    {ts : PlaneForest α} (h : (node a (s :: ts)).size = n + 2) :
+    ((firstChildEquiv α n ⟨node a (s :: ts), h⟩).2.1 : PlaneTree α) = s :=
+  (rfl)
+
+/-- The second tree of the pair is the tree without the subtree of the first child of the root. -/
+@[simp] theorem firstChildEquiv_apply_snd_snd_coe {α : Type*} {n : ℕ} {a : α} {s : PlaneTree α}
+    {ts : PlaneForest α} (h : (node a (s :: ts)).size = n + 2) :
+    ((firstChildEquiv α n ⟨node a (s :: ts), h⟩).2.2 : PlaneTree α) = node a ts :=
+  (rfl)
+
+/-- The tree given by a pair of trees is the second one, with the first one attached to its root as
+a new first child. -/
+@[simp] theorem firstChildEquiv_symm_apply_coe {α : Type*} {n : ℕ} (x : Σ p : Finset.antidiagonal n,
+      {s : PlaneTree α // s.size = p.val.1 + 1} × {r : PlaneTree α // r.size = p.val.2 + 1}) :
+    ((firstChildEquiv α n).symm x : PlaneTree α) =
+      node x.2.2.val.label (x.2.1.val :: x.2.2.val.children) := by
+  obtain ⟨_, _, ⟨⟨a, ts⟩, _⟩⟩ := x
+  simp only [label_node, children_node]
+  rfl
 
 end TauCeti.PlaneTree
 
