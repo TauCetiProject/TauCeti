@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import TauCeti.Analysis.Complex.UpperHalfPlane.FixedDetMatrices
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.MatrixModule
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
+import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.NumberTheory.ModularForms.LevelOne.Invariant
 import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 
@@ -77,12 +78,12 @@ theorem discriminantRatio_apply (A : FixedDetMatrix (Fin 2) ℤ n) (τ : ℍ) :
     discriminantRatio A τ =
       (n : ℂ) ^ 12 * denom (toGLReal (NeZero.ne (n : ℤ)) A) τ ^ (-12 : ℤ) *
         (Δ (toGLReal (NeZero.ne (n : ℤ)) A • τ) / Δ τ) := by
-  have hdet : 0 < (toGLReal (NeZero.ne (n : ℤ)) A).det.val :=
-    det_toGLReal_pos (by exact_mod_cast NeZero.pos n) A
-  rw [discriminantRatio, _root_.ModularForm.slash_apply, det_toGLReal]
-  simp only [σ, hdet, ite_true, ContinuousAlgEquiv.refl_apply, Int.cast_natCast,
-    Nat.abs_cast, ofReal_natCast]
-  rw [show (12 : ℤ) - 1 = ((11 : ℕ) : ℤ) by norm_num, zpow_natCast]
+  have hdet : 0 < (toGLReal (NeZero.ne (n : ℤ)) A : Matrix (Fin 2) (Fin 2) ℝ).det := by
+    rw [← GeneralLinearGroup.val_det_apply]
+    exact det_toGLReal_pos (by exact_mod_cast NeZero.pos n) A
+  rw [discriminantRatio, _root_.ModularForm.slash_apply_of_det_pos 12 hdet, det_toGLReal,
+    Int.cast_natCast, Nat.abs_cast, ofReal_natCast,
+    show (12 : ℤ) - 1 = ((11 : ℕ) : ℤ) by norm_num, zpow_natCast]
   ring
 
 /-- The discriminant ratio has no zero on the upper half-plane. -/
