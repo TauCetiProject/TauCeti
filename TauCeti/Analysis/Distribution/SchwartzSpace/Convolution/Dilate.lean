@@ -12,15 +12,13 @@ import TauCeti.Analysis.Convolution.Basic
 /-!
 # Convolutions with the dilates of a Schwartz function
 
-For a Schwartz function `φ` on a finite-dimensional real normed space `E` of
-dimension `n` and `c ≠ 0`, let `φ_c x = |c ^ n| φ (c x)`. These are the scale-uniform kernel
-estimates used for Littlewood–Paley and paraproduct operators: the value at points where the
-function is locally constant, a uniform `L^∞` bound, and decay against mean-zero functions.
-This file evaluates and bounds the
-convolutions `φ_c ⋆ g` of `φ_c` with a function `g`, taken with respect to an additive Haar
-measure `μ`: it locates the support of `φ_c ⋆ g`, computes `φ_c ⋆ f` at a point where `f` is
-constant, bounds `φ_c ⋆ f` uniformly in the scale, and bounds the decay
-`‖φ_c ⋆ g‖ ≤ C |c| ^ (n + 1)` when `∫ g = 0`.
+For a Schwartz function `φ` on a finite-dimensional real normed space `E` of dimension `n` and
+`c ≠ 0`, let `φ_c x = |c ^ n| φ (c x)`. This file evaluates and bounds the convolutions `φ_c ⋆ g`
+with respect to an additive Haar measure `μ`: their support, their value at `x` when `φ` is
+supported in `ball 0 R` and `g` is constant on `ball x (|c|⁻¹ * R)`, a bound uniform in the scale
+`c` for essentially bounded `g`, and the decay `C |c| ^ (n + 1)` for integrable `g` with integral
+zero and finite first moment. They are the kernel estimates for Littlewood–Paley and paraproduct
+operators.
 
 * `SchwartzMap.support_convolution_abs_pow_finrank_smul_dilate_subset`: if `φ` and `g` have
   support in `ball 0 R` and `ball 0 ρ`, and `c ≠ 0`, then `φ_c ⋆ g` has its support in
@@ -106,8 +104,6 @@ theorem norm_convolution_abs_pow_finrank_smul_dilate_le_seminorm_mul_pow (φ : �
     ‖(⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul 𝕜 𝕜, μ] g) x‖ ≤
       SchwartzMap.seminorm ℝ 0 1 φ * (∫ t, ‖t‖ * ‖g t‖ ∂μ) * |c| ^ (finrank ℝ E + 1) := by
   set Λ := SchwartzMap.seminorm ℝ 0 1 φ
-  have hΛ (u v : E) : ‖φ u - φ v‖ ≤ Λ * ‖u - v‖ := by
-    simpa only [norm_sub_rev] using φ.norm_sub_le_seminorm_mul_norm ℝ (x := u) (y := v)
   have hle (t : E) : ‖(|c ^ finrank ℝ E| • φ.dilate hc) (x - t) -
       (|c ^ finrank ℝ E| • φ.dilate hc) x‖ ≤ Λ * |c| ^ (finrank ℝ E + 1) * ‖t‖ := by
     simp only [smul_apply, dilate_apply, ← smul_sub, norm_smul, Real.norm_eq_abs, abs_abs,
@@ -116,13 +112,13 @@ theorem norm_convolution_abs_pow_finrank_smul_dilate_le_seminorm_mul_pow (φ : �
       |c| ^ finrank ℝ E * ‖φ (c • (x - t)) - φ (c • x)‖
           ≤ |c| ^ finrank ℝ E * (Λ * ‖c • (x - t) - c • x‖) := by
             gcongr
-            exact hΛ _ _
+            exact φ.norm_sub_le_seminorm_mul_norm ℝ
       _ = Λ * |c| ^ (finrank ℝ E + 1) * ‖t‖ := by
             rw [← smul_sub, sub_sub_cancel_left, norm_smul, norm_neg, Real.norm_eq_abs]
             ring
   refine (norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero
     (K := ⇑(|c ^ finrank ℝ E| • φ.dilate hc))
-    hg hg1 hg0 x hle).trans_eq ?_
+    hg hg1 hg0 x (.of_forall hle)).trans_eq ?_
   ring
 
 end SchwartzMap
