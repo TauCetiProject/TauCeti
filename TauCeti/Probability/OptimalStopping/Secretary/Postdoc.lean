@@ -35,6 +35,11 @@ continuation value, so passing over it loses nothing.
 ## Main definitions
 
 * `TauCeti.postdocReward n R`: the indicator that candidate `i < n` is the second best of all.
+* `TauCeti.postdocReward_of_le`, `TauCeti.postdocReward_of_lt`: the reward is `0` at or after the
+  last candidate, and before it the reward is the indicator that candidate `i` is the second best
+  of all.
+* `TauCeti.postdocReward_apply_eq_one_iff`, `TauCeti.postdocReward_apply_eq_zero_iff`: stopping at
+  `i` wins exactly when `i < n` and candidate `i` is the second best of all, and loses otherwise.
 * `TauCeti.postdocRule n R`: the first candidate `i ≥ ⌊n/2⌋` with `R i = 1`, and the last candidate
   if there is none.
 
@@ -80,6 +85,30 @@ noncomputable def postdocRule (n : ℕ) (R : ℕ → Ω → ℕ) : Ω → WithTo
 theorem postdocReward_def (n : ℕ) (R : ℕ → Ω → ℕ) (i : ℕ) :
     postdocReward n R i = {ω | i < n ∧ rankAfter R i (n - 1 - i) ω = 1}.indicator 1 :=
   (rfl)
+
+/-- There is no reward for stopping at or after the last candidate. -/
+@[simp]
+theorem postdocReward_of_le (h : n ≤ i) : postdocReward n R i = 0 := by
+  ext ω
+  simp [postdocReward_def, h.not_gt]
+
+/-- Stopping at `i` wins exactly when `i < n` and candidate `i` is the second best of all. -/
+@[simp]
+theorem postdocReward_apply_eq_one_iff {ω : Ω} :
+    postdocReward n R i ω = 1 ↔ i < n ∧ rankAfter R i (n - 1 - i) ω = 1 := by
+  simp [postdocReward_def, Set.indicator_apply]
+
+/-- Stopping at `i` loses exactly when `i ≥ n` or candidate `i` is not the second best of all. -/
+@[simp]
+theorem postdocReward_apply_eq_zero_iff {ω : Ω} :
+    postdocReward n R i ω = 0 ↔ (i < n → rankAfter R i (n - 1 - i) ω ≠ 1) := by
+  simp [postdocReward_def, Set.indicator_apply]
+
+/-- Before the last candidate, the reward is the indicator that candidate `i` is the second best of
+all. -/
+theorem postdocReward_of_lt (h : i < n) :
+    postdocReward n R i = {ω | rankAfter R i (n - 1 - i) ω = 1}.indicator 1 := by
+  simp [postdocReward_def, h]
 
 /-- The rule of the postdoc problem unfolded as a hitting time. -/
 theorem postdocRule_apply (n : ℕ) (R : ℕ → Ω → ℕ) (ω : Ω) :
@@ -238,11 +267,9 @@ ranks up to time `i`. -/
 private theorem condExp_postdocReward (hR : ∀ j, Measurable (R j)) (h : IsRelativeRanks μ n R)
     (hn : 2 ≤ n) (hi : i < n) :
     μ[postdocReward n R i | rankFiltration R hR i] =ᵐ[μ] fun ω ↦ postdocProb n i (R i ω) := by
-  have hreward : postdocReward n R i = {ω | rankAfter R i (n - 1 - i) ω = 1}.indicator 1 := by
-    simp only [postdocReward_def, hi, true_and]
-  rw [hreward]
+  rw [postdocReward_of_lt hi]
   filter_upwards [condExp_indicator_rankAfter_eq (l := 0) hR h (show 1 < n by omega) hi,
-    h.ae_rank_le hR hi] with ω hω hle
+    h.ae_rank_le (hR _).aemeasurable hi] with ω hω hle
   simpa only [rankAfter_zero, add_zero, choose_div_eq_postdocProb hi hn hle] using hω
 
 /-! ### The solution for relative ranks -/
@@ -279,14 +306,15 @@ private theorem postdocProb_independentReward (hR : ∀ j, Measurable (R j))
     fun k hk ↦ ?_, fun r ↦ ?_, ?_⟩
   · refine indep_of_indep_of_le_left (h.indep_comap_rankFiltration hR k.lt_succ_self (by omega)) ?_
     exact ((hmeas (k + 1)).comp (comap_measurable (R (k + 1)))).comap_le
-  · rw [h.integral_comp_rank hR (show k + 1 < n by omega) fun r ↦ max (postdocProb n (k + 1) r)
-      (postdocValue n (max (k + 1 + 1) (n / 2))), smul_eq_mul]
+  · rw [h.integral_comp_rank (hR _).aemeasurable (show k + 1 < n by omega)
+      (fun r ↦ max (postdocProb n (k + 1) r)
+        (postdocValue n (max (k + 1 + 1) (n / 2)))), smul_eq_mul]
     exact sum_max_postdocProb hn (by omega)
   · refine le_of_eq_of_le ?_ (postdocProb_nonneg hn (by omega) r)
     rw [max_eq_left (by omega), Nat.sub_add_cancel (by omega), postdocValue, sub_self, mul_zero,
       zero_div]
-  · rw [h.integral_comp_rank hR (show 0 < n by omega) fun r ↦ max (postdocProb n 0 r)
-      (postdocValue n (max (0 + 1) (n / 2)))]
+  · rw [h.integral_comp_rank (hR _).aemeasurable (show 0 < n by omega)
+      (fun r ↦ max (postdocProb n 0 r) (postdocValue n (max (0 + 1) (n / 2))))]
     simp [postdocProb_zero, max_eq_right (show 1 ≤ n / 2 by omega),
       postdocValue_le_half hn (show 1 ≤ n / 2 by omega)]
 

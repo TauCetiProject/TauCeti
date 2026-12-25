@@ -207,7 +207,7 @@ private theorem condExp_indicator_rankAfter_eq_finalRankProb (hR : ∀ j, Measur
   have := h.isProbabilityMeasure
   obtain ⟨L, rfl⟩ : ∃ L, n = i + L + 1 := ⟨n - 1 - i, by omega⟩
   rw [show i + L + 1 - 1 - i = L by omega]
-  have hrank : ∀ᵐ ω ∂μ, R i ω ≤ i := h.ae_rank_le hR (by omega)
+  have hrank : ∀ᵐ ω ∂μ, R i ω ≤ i := h.ae_rank_le (hR _).aemeasurable (by omega)
   refine Nat.decreasingInduction (n := L) (motive := fun l _ ↦
     μ[{ω | rankAfter R i L ω = m}.indicator (1 : Ω → ℝ) | rankFiltration R hR (i + l)]
       =ᵐ[μ] fun ω ↦ finalRankProb (i + L + 1) m (i + l) (rankAfter R i l ω))
@@ -224,7 +224,7 @@ private theorem condExp_indicator_rankAfter_eq_finalRankProb (hR : ∀ j, Measur
       (measurable_of_countable _).stronglyMeasurable hf).trans ?_
     filter_upwards [hrank] with ω hω
     rw [integral_map (hR _).aemeasurable (measurable_of_countable _).aestronglyMeasurable,
-      h.integral_comp_rank hR (by omega)
+      h.integral_comp_rank (hR _).aemeasurable (by omega)
         (fun r ↦ finalRankProb (i + L + 1) m (i + l + 1)
           (rankAfter R i l ω + if r ≤ rankAfter R i l ω then 1 else 0))]
     have hc := rankAfter_le hω l

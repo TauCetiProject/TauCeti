@@ -49,8 +49,8 @@ finite-horizon optimal stopping problem for an adapted reward, to which the Snel
 
 ## Main results
 
-* `TauCeti.IsRelativeRanks.hasLaw_rank`: for `i < n`, the law of `R i` is the uniform measure on
-  `{0, …, i}`.
+* `TauCeti.IsRelativeRanks.hasLaw_rank`: for `i < n`, if `R i` is almost everywhere measurable,
+  the law of `R i` is the uniform measure on `{0, …, i}`.
 * `TauCeti.IsRelativeRanks.indep_comap_rankFiltration`: the rank `R j` with `j < n` is independent
   of the rank filtration at every earlier time.
 * `TauCeti.IsRelativeRanks.measureReal_rank_ne_zero`: candidate `i < n` fails to be relatively
@@ -156,15 +156,16 @@ theorem measureReal_rank_eq (h : IsRelativeRanks μ n R) (hi : i < n) {k : ℕ} 
   rw [measureReal_def, h.measure_rank_eq i hi k hk, ENNReal.toReal_inv]
   norm_cast
 
-/-- For `i < n`, the law of the rank `R i` is the uniform measure on `{0, …, i}`. -/
-theorem hasLaw_rank (h : IsRelativeRanks μ n R) (hR : ∀ j, Measurable (R j)) (hi : i < n) :
+/-- For `i < n`, if the rank `R i` is almost everywhere measurable, its law is the uniform measure
+on `{0, …, i}`. -/
+theorem hasLaw_rank (h : IsRelativeRanks μ n R) (hR : AEMeasurable (R i) μ) (hi : i < n) :
     HasLaw (R i) (uniformOn (Finset.range (i + 1) : Set ℕ)) μ := by
   have := h.isProbabilityMeasure
-  have := (Measure.isProbabilityMeasure_map_iff (μ := μ) (hR i).aemeasurable).2 ‹_›
-  refine ⟨(hR i).aemeasurable, ?_⟩
+  have := (Measure.isProbabilityMeasure_map_iff (μ := μ) hR).2 ‹_›
+  refine ⟨hR, ?_⟩
   have hle {k : ℕ} (hk : k ∈ Finset.range (i + 1)) :
       μ.map (R i) {k} = ((i : ENNReal) + 1)⁻¹ := by
-    rw [Measure.map_apply (hR i) (measurableSet_singleton k)]
+    rw [Measure.map_apply_of_aemeasurable hR (measurableSet_singleton k)]
     exact h.measure_rank_eq i hi k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
   -- The values `0, …, i` already carry the whole mass.
   have hone : μ.map (R i) (Finset.range (i + 1) : Set ℕ) = 1 := by
@@ -177,19 +178,20 @@ theorem hasLaw_rank (h : IsRelativeRanks μ n R) (hR : ∀ j, Measurable (R j)) 
   · simpa using hle hk
   · exact measure_mono_null (by simpa using hk) ((prob_compl_eq_zero_iff (by measurability)).2 hone)
 
-/-- For `i < n`, the rank `R i` is almost surely at most `i`. -/
-theorem ae_rank_le (h : IsRelativeRanks μ n R) (hR : ∀ j, Measurable (R j)) (hi : i < n) :
+/-- For `i < n`, if the rank `R i` is almost everywhere measurable, it is almost surely at most
+`i`. -/
+theorem ae_rank_le (h : IsRelativeRanks μ n R) (hR : AEMeasurable (R i) μ) (hi : i < n) :
     ∀ᵐ ω ∂μ, R i ω ≤ i := by
   have hU : ∀ᵐ k ∂uniformOn (Finset.range (i + 1) : Set ℕ), k ≤ i := by
     filter_upwards [ae_cond_mem (Finset.range (i + 1)).measurableSet] with k hk
     exact Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
   rw [← (h.hasLaw_rank hR hi).map_eq] at hU
-  exact ae_of_ae_map (hR i).aemeasurable hU
+  exact ae_of_ae_map hR hU
 
-/-- For `i < n`, the expectation of a function of the rank `R i` is its average over
-`{0, …, i}`. -/
+/-- For `i < n`, if the rank `R i` is almost everywhere measurable, the expectation of a function
+of `R i` is its average over `{0, …, i}`. -/
 theorem integral_comp_rank {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (h : IsRelativeRanks μ n R) (hR : ∀ j, Measurable (R j)) (hi : i < n) (f : ℕ → E) :
+    (h : IsRelativeRanks μ n R) (hR : AEMeasurable (R i) μ) (hi : i < n) (f : ℕ → E) :
     ∫ ω, f (R i ω) ∂μ = ((i : ℝ) + 1)⁻¹ • ∑ k ∈ Finset.range (i + 1), f k := by
   simpa using (h.hasLaw_rank hR hi).integral_comp_uniformOn_finset f
 
