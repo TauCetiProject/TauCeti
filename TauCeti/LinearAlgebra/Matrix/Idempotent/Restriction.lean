@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
+import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
@@ -24,39 +23,6 @@ association schemes (Martin–Tanaka, *Commutative association schemes*, Theorem
 public section
 
 open Finset LinearMap
-
-namespace Submodule
-
-variable {X K : Type*} [Ring K] [StrongRankCondition K] (V : Submodule K (X → K)) {Y : Finset X}
-
-/-- A function space determined by its values on a finite set has dimension at most the
-size of that set. -/
-theorem finrank_le_card_of_forall_eq_zero
-    (h : ∀ f ∈ V, (∀ x ∈ Y, f x = 0) → f = 0) : Module.finrank K V ≤ #Y := by
-  by_contra! hlt
-  obtain ⟨v, hv, h₀⟩ := TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank
-    (fun x : Y ↦ (LinearMap.proj (R := K) x.val).comp V.subtype) (by simpa using hlt)
-  exact hv (Subtype.ext (h v v.property fun x hx ↦ h₀ ⟨x, hx⟩))
-
-open Classical in
-/-- If each point indicator on a finite set extends to a member of a finitely generated
-function space, its dimension is at least the size of that set. -/
-theorem card_le_finrank_of_interpolation [Module.Finite K V]
-    (h : ∀ y ∈ Y, ∃ f ∈ V, ∀ x ∈ Y, f x = if x = y then 1 else 0) :
-    #Y ≤ Module.finrank K V := by
-  classical
-  choose f hf he using fun y : Y ↦ h y y.property
-  let v : Y → V := fun y ↦ ⟨f y, hf y⟩
-  have hi : LinearIndependent K v := by
-    refine .of_pairwise_dual_eq_zero_one v (fun y ↦ (LinearMap.proj (R := K) y.val).comp
-      V.subtype) ?_ ?_
-    · intro x y hxy
-      exact (he y x x.property).trans (ite_eq_right (fun e ↦ hxy (Subtype.ext e)))
-    · intro y
-      exact (he y y y.property).trans (ite_eq_left rfl)
-  simpa only [Fintype.card_coe] using hi.fintype_card_le_finrank
-
-end Submodule
 
 namespace Matrix.IsIdempotentElem
 
