@@ -28,6 +28,20 @@ projective space `projSpace k ι`, with `ι` finite.
 * `TauCeti.IsOverPoint Λ Qc v`: all `2 × 2` minors of `(Λ v, Qc)` vanish; for unimodular tuples
   this says `[Λ v] = [Qc]` (`TauCeti.isOverPoint_iff_mk_eq`), so `v` has a unit multiple at which
   the values of `Λ` are `Qc` (`TauCeti.exists_units_smul_of_isOverPoint`).
+
+## References
+
+* `leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0, descended from
+  https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC):
+  * file `src/Lib/Cohomology/PointClass/LinearIndependence.lean`: the projection `x ↦ [Λ(v)]` in
+    the graph `Γ` of `New.Variety.exists_map_separating_class` and
+    `New.Variety.isChartCovered_graph_projection`, and the condition `Λ(v) = (1, q)` of
+    `New.Variety.exists_fiber_mem_of_isOpenSubfunctor`, here `IsOverPoint` and its normalization;
+  * file `src/Lib/Cohomology/PointClass/ProjectiveSpace.lean`:
+    `New.Variety.projSpace.mk_eq_mk_iff_cross_mul` (equal points iff vanishing `2 × 2` minors),
+    behind `isOverPoint_iff_mk_eq`, and the lemmas before
+    `New.Variety.CutsOutLocus.IsNoetherNormalization.pullback_injective`, from which main's
+    `coneProjection` (now built from `linearProjection`) was adapted.
 -/
 
 public section
