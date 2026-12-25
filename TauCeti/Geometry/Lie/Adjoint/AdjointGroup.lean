@@ -50,7 +50,6 @@ Killing form, and is not compact.
 ## Main results
 
 * `TauCeti.Lie.range_Ad_eq_adjointGroup`: the image of `Ad` is `Int(𝔤)` for a connected Lie group.
-* `TauCeti.Lie.continuous_Ad`: `Ad : G → Aut(𝔤)` is continuous.
 * `TauCeti.Lie.isOpenMap_rangeRestrict_Ad`: `Ad : G → Int(𝔤)` is open for a connected `G` whose Lie
   algebra has nondegenerate Killing form.
 * `TauCeti.Lie.compactSpace_of_killingForm_neg`: a connected Lie group whose Killing form is
@@ -96,20 +95,7 @@ theorem range_Ad_eq_adjointGroup [PreconnectedSpace G] :
   congr 2
   exact funext fun X ↦ X.Ad_lieExp_eq_normedExp
 
-/-! ### Continuity and openness of `Ad` -/
-
-/-- **The adjoint representation is continuous** as a map to the automorphism group of the Lie
-algebra. -/
-@[fun_prop]
-theorem continuous_Ad : Continuous (Ad (I := I) (G := G)) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : IsModuleTopology ℝ (LeftInvariantDerivation I G) := isModuleTopologyOfFiniteDimensional
-  have h : Continuous fun g : G ↦ (Ad (I := I) g : Module.End ℝ (LeftInvariantDerivation I G)) :=
-    ((Module.finBasis ℝ _).continuous_iff_apply _).mpr fun _ ↦
-      (contMDiff_Ad_apply (I := I) (G := G)).continuous.comp (continuous_id.prodMk continuous_const)
-  refine continuous_lieEquiv_iff.mpr ⟨h, (h.comp continuous_inv).congr fun g ↦ ?_⟩
-  simp [map_inv, LieEquiv.inv_eq_symm]
+/-! ### Openness of `Ad` -/
 
 /-- `Ad` is continuous as a map to its range. -/
 private theorem continuous_rangeRestrict_Ad : Continuous (Ad (I := I) (G := G)).rangeRestrict :=
