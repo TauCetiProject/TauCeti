@@ -234,14 +234,17 @@ theorem rawPeriodSymbol_mem_symb {F : Type*} [FunLike F ℍ ℂ]
     cuspIntegral_periodIntegrand_mapGL_smul_of_mem f hk _ γ.property, coe_vkRep_apply,
     eval_polynomialAction, eval_rawPeriodSymbol, periodFunctional_divisor, rawPairing_divisor_tmul]
   congr 3
-  -- Substituting `γ` into `(xX + yY)ʷ` gives `(x'X + y'Y)ʷ` with `(x', y') = γᵀ (x, y)`.
-  apply Subtype.ext
-  simp only [coe_binaryFormRep_apply, coe_linearFormPow, map_pow, map_sub, map_mul, map_neg,
-    linearSubst_X, algHom_C, algebraMap_eq, Fin.sum_univ_two, mulVec, dotProduct,
-    Matrix.map_apply, transpose_apply]
+  -- Substituting `γ = adj (adj γ)` into `(xX + yY)ʷ` gives `(x'X + y'Y)ʷ`, `(x', y') = γᵀ (x, y)`.
+  have hγ : adjugate (adjugate (γ : Matrix (Fin 2) (Fin 2) ℤ)) = γ := by
+    simp [adjugate_adjugate _ (by simp : Fintype.card (Fin 2) ≠ 1)]
+  have h := binaryFormRep_adjugate_linearFormPow (R := ℂ) (w := w)
+    (adjugate (γ : Matrix (Fin 2) (Fin 2) ℤ)) ![v 1, -v 0]
+  simp only [hγ, cons_val_zero, cons_val_one] at h
+  rw [h]
   congr 1
-  simp only [map_add, map_mul]
-  ring
+  · simp [mulVec, dotProduct, Fin.sum_univ_two, adjugate_fin_two]
+    ring
+  · simp [mulVec, dotProduct, Fin.sum_univ_two, adjugate_fin_two]
 
 variable (Γ) in
 /-- **The period symbol map** `S_k(Γ) →ₗ[ℂ] Symb_Γ(V_w(ℂ))`, `f ↦ ψ_f`, for `k = w + 2`: a cusp
