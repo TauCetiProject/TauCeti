@@ -49,6 +49,8 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq`: in a commutative square, the
   preimage under `f'` of an open of the base lying over `W` lies in the preimage under `g'` of
   `f⁻¹ W`.
+* `CategoryTheory.IsPullback.restrictTarget`: restricting a cartesian square of schemes over
+  opens of the two bases gives a cartesian square of restrictions.
 * `TauCeti.AlgebraicGeometry.preimage_preimage_eq_of_comp_eq` and
   `TauCeti.AlgebraicGeometry.preimageSquareIso`: the two sides of a commutative square of schemes
   have the same preimages of opens of the base.
@@ -343,6 +345,17 @@ lemma _root_.CategoryTheory.CommSq.preimage_le_preimage_of_le
     (H : CommSq g' f' f g) {U : Y.Opens} {V : Y'.Opens} (hVU : V ≤ g ⁻¹ᵁ U) :
     f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U :=
   inf_eq_right.mp (Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq H.w hVU).symm
+
+/-- Restricting a cartesian square `g' ≫ f = f' ≫ g` of schemes over an open `U` of the base `Y`
+and an open `V ≤ g⁻¹ U` of `Y'` gives a cartesian square whose vertical maps are the restrictions
+`f' ∣_ V` and `f ∣_ U`. -/
+lemma _root_.CategoryTheory.IsPullback.restrictTarget
+    {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
+    (H : IsPullback g' f' f g) {U : Y.Opens} {V : Y'.Opens} (hVU : V ≤ g ⁻¹ᵁ U) :
+    IsPullback (g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) (H.toCommSq.preimage_le_preimage_of_le hVU))
+      (f' ∣_ V) (f ∣_ U) (g.resLE U V hVU) := by
+  simpa only [Scheme.Hom.resLE_eq_morphismRestrict] using Scheme.Hom.isPullback_resLE H hVU le_rfl
+    (Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq H.w hVU)
 
 /-- In a commutative square `g' ≫ f = f' ≫ g` of schemes, the two sides of the square have the
 same preimages of opens of the base `S`. -/

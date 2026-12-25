@@ -474,14 +474,11 @@ theorem IsRelativelyAmple.of_isPullback {X' S' : Scheme.{u}} {f : X ⟶ S} {g : 
     exact Opens.mem_iSup.mpr ⟨⟨⟨V, hV⟩, ⟨W, hW⟩, hWV⟩, hsW⟩
   -- The preimage of `W` in `X'` maps to the preimage of `V` in `X` by the base change of the
   -- morphism `W ⟶ V` of affine schemes, an affine morphism, along which ampleness pulls back.
-  have hle : f' ⁻¹ᵁ (W : S'.Opens) ≤ g' ⁻¹ᵁ f ⁻¹ᵁ (V : S.Opens) := fun x hx ↦ by
-    simpa only [Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, H.w] using hWV hx
-  let φ := g'.resLE (f ⁻¹ᵁ (V : S.Opens)) (f' ⁻¹ᵁ (W : S'.Opens)) hle
+  let φ := g'.resLE (f ⁻¹ᵁ (V : S.Opens)) (f' ⁻¹ᵁ (W : S'.Opens))
+    (H.toCommSq.preimage_le_preimage_of_le hWV)
   let gW := g.resLE (V : S.Opens) (W : S'.Opens) hWV
   -- Restrict the given pullback square to the chosen opens.
-  have hsq : IsPullback φ (f' ∣_ (W : S'.Opens)) (f ∣_ (V : S.Opens)) gW := by
-    simpa only [Scheme.Hom.resLE_eq_morphismRestrict] using
-      Scheme.Hom.isPullback_resLE H hWV le_rfl (inf_eq_right.mpr hle).symm
+  have hsq : IsPullback φ (f' ∣_ (W : S'.Opens)) (f ∣_ (V : S.Opens)) gW := H.restrictTarget hWV
   have : IsAffine (V : S.Opens) := V.property
   have : IsAffine (W : S'.Opens) := W.property
   have : IsAffineHom φ := MorphismProperty.of_isPullback hsq.flip inferInstance
