@@ -174,15 +174,14 @@ private theorem exists_truncated_norming_function (ψ : C(X, ℝ) →P[ℝ] ℝ)
     (hw0 : ∀ x ∈ Z, w x = 0) (hw01 : ∀ x, 0 ≤ w x ∧ w x ≤ 1)
     (hψw : 7 / 16 < ψ w) (hvψ : ψ w - 1 / 16 ≤ ψ v) :
     ∃ h : C(X, ℝ), IsClosed {x | 1 / 4 ≤ v x} ∧ (∀ x, 0 ≤ h x ∧ h x ≤ 1) ∧
-      1 / 8 ≤ ψ h ∧ (∀ x ∈ Z, h x = 0) ∧ (∀ x, 0 < h x → 1 / 4 ≤ v x) ∧
-      Disjoint {x | 1 / 4 ≤ v x} Z := by
+      1 / 8 ≤ ψ h ∧ (∀ x ∈ Z, h x = 0) ∧ (∀ x, 0 < h x → 1 / 4 ≤ v x) := by
   set hh : C(X, ℝ) := (v - (1 / 4 : ℝ) • (1 : C(X, ℝ))) ⊔ 0
   have hhx : ∀ x, hh x = max (v x - 1 / 4) 0 := fun x => by
     simp [hh, ContinuousMap.sup_apply]
   have hvw : ∀ x, v x ≤ w x := fun x => hv0w.2 x
   refine ⟨hh, isClosed_le continuous_const v.continuous,
     fun x ↦ ⟨by rw [hhx]; exact le_max_right _ _, ?_⟩, ?_,
-    fun x hx ↦ ?_, fun x hx ↦ ?_, ?_⟩
+    fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [hhx]
     exact max_le (by linarith [hvw x, (hw01 x).2]) zero_le_one
   · have hle : v ≤ hh + (1 / 4 : ℝ) • (1 : C(X, ℝ)) :=
@@ -200,10 +199,6 @@ private theorem exists_truncated_norming_function (ψ : C(X, ℝ) →P[ℝ] ℝ)
     by_contra h; push Not at h
     have : max (v x - 1 / 4) 0 = 0 := max_eq_right (by linarith)
     linarith
-  · refine Set.disjoint_left.2 fun x hxD hxZ => ?_
-    have h1 : v x ≤ 0 := (hvw x).trans (le_of_eq (hw0 x hxZ))
-    have h2 : (1 / 4 : ℝ) ≤ v x := hxD
-    linarith
 
 private theorem extraction_step (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (hone : ∀ n, ψ n 1 = 1)
     (μ : ℕ → Measure X) [∀ n, IsFiniteMeasure (μ n)] (hμreg : ∀ n, (μ n).Regular)
@@ -219,7 +214,7 @@ private theorem extraction_step (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (hone : �
     (hν1 : νρ.real univ = 1)
     {Z : Set X} (hZ : IsClosed Z) (hZρ : νρ.real Z ≤ 1 / 8) (M k : ℕ) :
     ∃ n, M ≤ n ∧ ∃ (h : C(X, ℝ)) (D : Set X), IsClosed D ∧ (∀ x, 0 ≤ h x ∧ h x ≤ 1) ∧
-      1 / 8 ≤ ψ n h ∧ (∀ x ∈ Z, h x = 0) ∧ (∀ x, 0 < h x → x ∈ D) ∧ Disjoint D Z ∧
+      1 / 8 ≤ ψ n h ∧ (∀ x ∈ Z, h x = 0) ∧ (∀ x, 0 < h x → x ∈ D) ∧
       νρ.real D ≤ (1 / 2) ^ (k + 4) := by
   let L : ℕ := 2 ^ (k + 4)
   have hL : 0 < L := by positivity
@@ -246,9 +241,9 @@ private theorem extraction_step (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (hone : �
   obtain ⟨t, ht⟩ := νρ.exists_measureReal_le_div_card_of_pairwise_disjoint
     (fun t ↦ (isClosed_le continuous_const (v t).continuous).measurableSet) hDdis
   rw [hν1, Fintype.card_fin] at ht
-  obtain ⟨h, hDc, hh01, hhψ, hhZ, hhD, hdis⟩ :=
+  obtain ⟨h, hDc, hh01, hhψ, hhZ, hhD⟩ :=
     exists_truncated_norming_function (ψ (e t)) (hone (e t)) (hv0w t) hw0 hw01 (hψw t) (hvψ t)
-  exact ⟨e t, heM t, h, {x | 1 / 4 ≤ v t x}, hDc, hh01, hhψ, hhZ, hhD, hdis,
+  exact ⟨e t, heM t, h, {x | 1 / 4 ≤ v t x}, hDc, hh01, hhψ, hhZ, hhD,
     ht.trans_eq (by simp [L, one_div, inv_pow])⟩
 
 omit [T2Space X] [MeasurableSpace X] [BorelSpace X] in
@@ -315,7 +310,7 @@ omit [CompactSpace X] [T2Space X] [BorelSpace X] in
 private theorem iterate_extraction (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (νρ : Measure X)
     (step : ∀ (Z : Set X) (M k : ℕ), ∃ (n : ℕ) (h : C(X, ℝ)) (D : Set X),
       (IsClosed Z ∧ νρ.real Z ≤ 1 / 8) → (M ≤ n ∧ IsClosed D ∧ (∀ x, 0 ≤ h x ∧ h x ≤ 1) ∧
-        1 / 8 ≤ ψ n h ∧ (∀ x ∈ Z, h x = 0) ∧ (∀ x, 0 < h x → x ∈ D) ∧ Disjoint D Z ∧
+        1 / 8 ≤ ψ n h ∧ (∀ x ∈ Z, h x = 0) ∧ (∀ x, 0 < h x → x ∈ D) ∧
         νρ.real D ≤ (1 / 2) ^ (k + 4))) :
     ∃ (σ : ℕ → ℕ) (h : ℕ → C(X, ℝ)), StrictMono σ ∧ (∀ m, h m ∈ Set.Icc 0 1) ∧
       Pairwise (fun i j ↦ h i ⊓ h j = 0) ∧ ∀ m, 1 / 8 ≤ ψ (σ m) (h m) := by
@@ -330,12 +325,12 @@ private theorem iterate_extraction (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (νρ 
     apply accumulated_mass_bound νρ (fun m ↦ (seq m).1) (fun m ↦ Df (seq m).1 (seq m).2 m)
       (congrArg Prod.fst hseq0) (fun m ↦ congrArg Prod.fst (hseqs m))
     intro m hm
-    obtain ⟨_, hc, _, _, _, _, _, hs⟩ := hprop (seq m).1 (seq m).2 m hm
+    obtain ⟨_, hc, _, _, _, _, hs⟩ := hprop (seq m).1 (seq m).2 m hm
     exact ⟨hc, hs⟩
   set σ : ℕ → ℕ := fun m => nf (seq m).1 (seq m).2 m
   set H : ℕ → C(X, ℝ) := fun m => hf (seq m).1 (seq m).2 m
   set D : ℕ → Set X := fun m => Df (seq m).1 (seq m).2 m
-  choose hindex _ h01 htest hvanish hsupport _ _ using
+  choose hindex _ h01 htest hvanish hsupport _ using
     fun m ↦ hprop (seq m).1 (seq m).2 m (hZ m)
   have hσ : StrictMono σ := strictMono_nat_of_lt_succ fun m => by
     have h1 : (seq (m + 1)).2 ≤ σ (m + 1) := hindex (m + 1)
@@ -410,7 +405,7 @@ theorem exists_disjoint_norming_continuousMap (ψ : ℕ → C(X, ℝ) →P[ℝ] 
   -- the step as a total function
   have step : ∀ (Z : Set X) (M k : ℕ), ∃ (n : ℕ) (h : C(X, ℝ)) (D : Set X),
       (IsClosed Z ∧ νρ.real Z ≤ 1 / 8) → (M ≤ n ∧ IsClosed D ∧ (∀ x, 0 ≤ h x ∧ h x ≤ 1) ∧
-        1 / 8 ≤ ψ n h ∧ (∀ x ∈ Z, h x = 0) ∧ (∀ x, 0 < h x → x ∈ D) ∧ Disjoint D Z ∧
+        1 / 8 ≤ ψ n h ∧ (∀ x ∈ Z, h x = 0) ∧ (∀ x, 0 < h x → x ∈ D) ∧
         νρ.real D ≤ (1 / 2) ^ (k + 4)) := by
     intro Z M k
     by_cases hZ : IsClosed Z ∧ νρ.real Z ≤ 1 / 8
