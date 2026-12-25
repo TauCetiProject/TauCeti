@@ -76,20 +76,18 @@ noncomputable def ust : Measure (Finset (Sym2 V)) :=
     ENNReal.ofReal ((∏ e ∈ T, N.edgeCond e) /
       ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e) • Measure.dirac T
 
-open Classical in
 /-- The mass under the weighted uniform spanning tree of a set `s` of edge sets: the sum of the
 masses `w(T) / Z` of the spanning trees in `s`. -/
-theorem ust_apply (s : Set (Finset (Sym2 V))) :
+theorem ust_apply (s : Set (Finset (Sym2 V))) [DecidablePred (· ∈ s)] :
     N.ust s = ∑ T ∈ N.graph.spanningTrees with T ∈ s,
       ENNReal.ofReal ((∏ e ∈ T, N.edgeCond e) /
         ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e) := by
   rw [sum_filter]
   simp [ust, Measure.dirac_apply, Set.indicator_apply]
 
-open Classical in
 /-- The probability under the weighted uniform spanning tree of a set `s` of edge sets: the total
 weight of the spanning trees in `s`, divided by the total weight of all spanning trees. -/
-theorem ust_real_apply (s : Set (Finset (Sym2 V))) :
+theorem ust_real_apply (s : Set (Finset (Sym2 V))) [DecidablePred (· ∈ s)] :
     N.ust.real s = (∑ T ∈ N.graph.spanningTrees with T ∈ s, ∏ e ∈ T, N.edgeCond e) /
       ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e := by
   rw [measureReal_def, ust_apply, ENNReal.toReal_sum fun _ _ => ENNReal.ofReal_ne_top, sum_div]
