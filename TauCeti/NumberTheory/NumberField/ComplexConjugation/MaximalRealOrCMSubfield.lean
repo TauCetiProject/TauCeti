@@ -160,10 +160,13 @@ theorem cmSubgroup_le_iff_forall_commutatorElement_mem [Normal ℚ Ω] {P : Subg
     obtain ⟨ι, hι⟩ := mem_complexConjugations_iff.1 hc
     obtain ⟨ι', hι'⟩ := mem_complexConjugations_iff.1 hd
     obtain ⟨σ, rfl⟩ := exists_comp_symm_eq_of_comp_eq (k := ℚ) ι ι' (Subsingleton.elim _ _)
-    exact (hι.comp σ.symm).ext hι' ▸ hcomm σ ▸ h σ
-  have := P.mul_mem (P.inv_mem (hmem hc₁)) (hmem hc₂)
-  rwa [mul_inv_rev, hinv hc₁, hinv hc, mul_assoc, ← mul_assoc c,
-    mul_self_eq_one_of_mem_complexConjugations hc, one_mul] at this
+    obtain rfl := (hι.comp σ.symm).ext hι'
+    have := h σ
+    rwa [hcomm] at this
+  have hmul : (c * c₁)⁻¹ * (c * c₂) = c₁ * c₂ := by
+    rw [mul_inv_rev, hinv hc₁]
+    group
+  exact hmul ▸ P.mul_mem (P.inv_mem (hmem hc₁)) (hmem hc₂)
 
 /-- An element of `Ω` is fixed by `cmSubgroup Ω` if and only if every product of two complex
 conjugations fixes it. -/

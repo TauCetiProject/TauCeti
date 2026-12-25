@@ -37,6 +37,8 @@ geometric characters, so that they pass to inverse limits of tori.
   universal cocharacters.
 * `TauCeti.SerreTorus.characterEquiv_additiveCharacterMap`: the comparison of the maps on geometric
   characters with `TauCeti.SerreTorus.homEquiv`.
+* `TauCeti.SerreTorus.cocharacter_comp_additiveCharacterMap`: the image of the universal cocharacter
+  under a homomorphism `S^L → T`, computed on character lattices.
 * `TauCeti.SerreTorus.characterEquiv_additiveCharacterMap_normMap`: the norm maps on geometric
   characters.
 * `TauCeti.SerreTorus.existsUnique_cocharacter_comp_additiveCharacterMap`: the universal property.
@@ -136,8 +138,10 @@ theorem characterEquiv_additiveCharacterMap {T : TorusCommHopfAlgCat ℚ} (f : T
   -- `additiveCharacterGroup H` of `x`.
   exact ((Rep.comp_apply _ _ _).symm.trans (congr(($h).hom x).trans (Rep.comp_apply _ _ _))).symm
 
-/-- The image of the universal cocharacter under `f`, computed on character lattices. -/
-private theorem cocharacter_comp_additiveCharacterMap (ι₀ : L →ₐ[ℚ] AlgebraicClosure ℚ)
+/-- **Comparison with the universal cocharacter of the character lattice.** The image of the
+universal cocharacter under a homomorphism `f : S^L → T` corresponds to the composite of
+`universalCocharacter L ι₀` with the map `homEquiv L T f` on character lattices. -/
+theorem cocharacter_comp_additiveCharacterMap (ι₀ : L →ₐ[ℚ] AlgebraicClosure ℚ)
     {T : TorusCommHopfAlgCat ℚ} (f : T ⟶ torus L) :
     cocharacter L ι₀ ∘ₗ additiveCharacterMap f.hom.hom =
       characterLatticeDualEquiv T (universalCocharacter L ι₀ ∘ₗ (homEquiv L T f).toLinearMap) :=

@@ -46,6 +46,19 @@ theorem geometricCharacterMap_injective (hH : multiplicativeTypeCommHopfAlgPrope
   exact _root_.CommHopfAlgCat.hom_ext
     (BialgHom.mapGroupLike_tensorProductMap_injective hH.span_groupLike_algebraicClosure_eq_top hfg)
 
+/-- A coordinate morphism out of a multiplicative-type Hopf algebra is injective if it is injective
+on geometric characters. The target coordinate algebra is arbitrary. -/
+theorem hom_injective_of_geometricCharacterMap_injective
+    (hH : multiplicativeTypeCommHopfAlgProperty k H) {f : H.obj ⟶ K}
+    (hf : Function.Injective (CommHopfAlgCat.geometricCharacterMap f)) :
+    Function.Injective f.hom := by
+  rw [CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike] at hf
+  have hbase := BialgHom.injective_of_mapGroupLike_injective hf
+    hH.span_groupLike_algebraicClosure_eq_top linearIndep_groupLikeVal
+  refine fun x y h ↦ Algebra.TensorProduct.includeRight_injective (A := AlgebraicClosure k)
+    (FaithfulSMul.algebraMap_injective k _) (hbase ?_)
+  simp [h]
+
 /-- Equality of the induced Galois-equivariant character maps detects equality of coordinate
 morphisms out of a multiplicative-type Hopf algebra. -/
 theorem geometricCharacterRepresentationMap_injective

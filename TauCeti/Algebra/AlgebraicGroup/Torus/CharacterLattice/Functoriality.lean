@@ -149,6 +149,7 @@ theorem characterLatticeDualEquiv_symm_apply_apply (T : TorusCommHopfAlgCat k)
   rw [← Rep.comp_apply, eqToHom_trans, eqToHom_refl, Rep.id_apply]
 
 /-- `characterLatticeDualEquiv` is equivariant for the contragredient Galois actions. -/
+@[simp]
 theorem characterDualRepresentation_characterLatticeDualEquiv (T : TorusCommHopfAlgCat k)
     (σ : Field.absoluteGaloisGroup k) (μ : Module.Dual ℤ (characterLatticeFunctor.obj T).obj) :
     CommHopfAlgCat.characterDualRepresentation T.obj.obj σ (characterLatticeDualEquiv T μ) =

@@ -125,8 +125,9 @@ theorem isAlgebraic_of_mem_maximalRealSubfield {K : Type*} [Field K] [CharZero K
   have h₁ : star (φ x) = φ x := (mem_maximalRealSubfield_iff x).1 hx φ
   have h₂ : star (σ (φ x)) = σ (φ x) :=
     (mem_maximalRealSubfield_iff x).1 hx ((σ : ℂ →+* ℂ).comp φ)
-  rw [hσ, star_mul, h₁, Complex.star_def, Complex.conj_I, mul_neg, mul_comm, neg_eq_self] at h₂
-  exact hI (h₂ ▸ isAlgebraic_zero)
+  have h₃ : -(Complex.I * φ x) = Complex.I * φ x := by
+    simpa [hσ, h₁, -Complex.star_def, mul_comm] using h₂
+  exact hI (neg_eq_self.1 h₃ ▸ isAlgebraic_zero)
 
 /-- **A CM field is algebraic over `ℚ`.** -/
 theorem IsCMField.isIntegral_rat (K : Type*) [Field K] [CharZero K] [IsCMField K] :
