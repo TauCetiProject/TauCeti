@@ -79,7 +79,8 @@ theorem indLift_surjective (W : Subrepresentation (ρ.comp H.subtype))
   exact ⟨_, (indLift_mk W g⁻¹ ⟨w, hw⟩).trans (by rw [inv_inv])⟩
 
 /-- The translate `ρ g W` of an `H`-stable submodule `W` depends only on the coset `g H`. -/
-theorem map_eq_map_of_mk_eq (W : Subrepresentation (ρ.comp H.subtype)) {g g' : G}
+theorem map_eq_map_of_mk_eq {k V : Type*} [Semiring k] [AddCommMonoid V] [Module k V]
+    {ρ : Representation k G V} (W : Subrepresentation (ρ.comp H.subtype)) {g g' : G}
     (h : (g : G ⧸ H) = g') : W.toSubmodule.map (ρ g) = W.toSubmodule.map (ρ g') := by
   suffices key : ∀ {a b : G}, (a : G ⧸ H) = b →
       W.toSubmodule.map (ρ a) ≤ W.toSubmodule.map (ρ b) from le_antisymm (key h) (key h.symm)

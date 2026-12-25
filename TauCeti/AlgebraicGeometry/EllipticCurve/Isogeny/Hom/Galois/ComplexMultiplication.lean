@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.RingTheory.Invariant.Defs
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Galois.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.RationalEndomorphism
 -- Proof-only: the dual of an endomorphism is its trace minus itself.
@@ -30,8 +30,9 @@ the same for all endomorphisms at once: an automorphism `σ` either fixes every 
 sends every endomorphism to its dual
 (`TauCeti.Isogeny.Hom.forall_galoisConj_eq_or_forall_galoisConj_eq_dual`).
 
-If moreover `K / F` is Galois and some endomorphism has its scalar outside `F`, the automorphisms
-fixing every endomorphism form a subgroup of index two
+If moreover `F` is the fixed field of `Aut(K / F)`, as for a Galois extension or for an algebraically
+closed field `K`, and some endomorphism has its scalar outside `F`, the automorphisms fixing every
+endomorphism form a subgroup of index two
 (`TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two`). This applies whenever `F` is formally real,
 for instance a totally real number field, and `W` has a geometric endomorphism which is not an
 integer: its scalar then lies outside `F`
@@ -50,11 +51,11 @@ these identifications are not formalised here.
   every endomorphism or sends every endomorphism to its dual.
 * `TauCeti.Isogeny.Hom.galoisConj_eq_dual_of_notMem_ker`: an automorphism moving some
   endomorphism sends every endomorphism to its dual.
-* `TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two`: if `K / F` is Galois and some endomorphism
-  has its scalar outside `F`, the automorphisms fixing every endomorphism form a subgroup of index
-  two.
-* `TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two_of_isFormallyReal`: the same if `K / F` is
-  Galois, `F` is formally real and some endomorphism is not an integer.
+* `TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two`: if `F` is the fixed field of `Aut(K / F)` and
+  some endomorphism has its scalar outside `F`, the automorphisms fixing every endomorphism form a
+  subgroup of index two.
+* `TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two_of_isFormallyReal`: the same if `F` is the
+  fixed field of `Aut(K / F)` and formally real, and some endomorphism is not an integer.
 
 ## References
 
@@ -145,13 +146,17 @@ theorem galoisConj_eq_dual_of_notMem_ker {σ : K ≃ₐ[F] K} (hσ : σ ∉ (gal
     (fun h ↦ hσ ((mem_ker_galoisAction W).mpr h)) f
 
 /-- **The automorphisms fixing every endomorphism form a subgroup of index two**, in characteristic
-zero, if `K / F` is Galois and some endomorphism has its differential scalar outside `F`. -/
-theorem index_ker_galoisAction_eq_two [IsGalois F K] {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
+zero, if `F` is the fixed field of `Aut(K / F)`, for instance if `K / F` is Galois, and some
+endomorphism has its differential scalar outside `F`. -/
+theorem index_ker_galoisAction_eq_two [Algebra.IsInvariant F K (K ≃ₐ[F] K)]
+    {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
     (hf : endDifferentialRingHom (W⁄K) f ∉ Set.range (algebraMap F K)) :
     (galoisAction K W).ker.index = 2 := by
-  rw [InfiniteGalois.mem_range_algebraMap_iff_fixed] at hf
-  push Not at hf
-  obtain ⟨σ₀, hσ₀⟩ := hf
+  obtain ⟨σ₀, hσ₀⟩ : ∃ σ : K ≃ₐ[F] K,
+      σ (endDifferentialRingHom (W⁄K) f) ≠ endDifferentialRingHom (W⁄K) f := by
+    by_contra! h
+    exact hf (Algebra.IsInvariant.isInvariant (G := K ≃ₐ[F] K) _ fun σ ↦
+      (AlgEquiv.smul_def σ _).trans (h σ))
   have hσ₀H : σ₀ ∉ (galoisAction K W).ker := fun h ↦
     hσ₀ ((galoisConj_eq_self_iff W).mp ((mem_ker_galoisAction W).mp h f))
   refine Subgroup.index_eq_two_of_mul_mem
@@ -162,11 +167,11 @@ theorem index_ker_galoisAction_eq_two [IsGalois F K] {f : Hom (W⁄K).toAffine (
 end CharZero
 
 /-- **Over a formally real field, geometric complex multiplication gives an index-two subgroup**:
-if `K / F` is Galois, `F` is formally real (for instance a totally real number field) and some
-endomorphism of `W⁄K` is not an integer, then the automorphisms fixing every endomorphism form a
-subgroup of index two. -/
-theorem index_ker_galoisAction_eq_two_of_isFormallyReal [IsGalois F K] [IsFormallyReal F]
-    {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
+if `F` is formally real (for instance a totally real number field), `F` is the fixed field of
+`Aut(K / F)` (for instance if `K / F` is Galois) and some endomorphism of `W⁄K` is not an integer,
+then the automorphisms fixing every endomorphism form a subgroup of index two. -/
+theorem index_ker_galoisAction_eq_two_of_isFormallyReal [Algebra.IsInvariant F K (K ≃ₐ[F] K)]
+    [IsFormallyReal F] {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
     (hf : f ∉ Set.range ((↑) : ℤ → Hom (W⁄K).toAffine (W⁄K).toAffine)) :
     (galoisAction K W).ker.index = 2 :=
   have : CharZero F := inferInstance

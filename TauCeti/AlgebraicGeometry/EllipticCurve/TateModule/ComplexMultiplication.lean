@@ -23,13 +23,15 @@ import Mathlib.RingTheory.TensorProduct.Finite
 -- Proof-only: eigenspaces of a split quadratic and of anticommuting endomorphisms.
 import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
+-- Proof-only: `F` is the fixed field of `Aut(K / F)` for `K` algebraically closed.
+import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 -- Proof-only: a formally real field has characteristic zero.
 import Mathlib.Algebra.Ring.Semireal.Basic
 
 /-!
 # The Tate module of a curve with complex multiplication is induced
 
-Let `W` be an elliptic curve over a field `F` of characteristic zero, `K` a separably closed Galois
+Let `W` be an elliptic curve over a field `F` of characteristic zero, `K` a separably closed
 extension of `F`, `ℓ` a prime, and `V = L ⊗ T_ℓ (W⁄K)` the Tate module with coefficients extended
 to a commutative `ℤ_ℓ`-algebra `L`. Let `H ≤ Gal(K / F)` be the subgroup of automorphisms fixing
 every endomorphism of `W⁄K`. Informally, for a curve with complex multiplication by an order in `T`
@@ -260,13 +262,13 @@ variable [Field L] [Algebra ℤ_[ℓ] L]
 
 /-- **Over a formally real field, the Tate module of a curve with geometric complex multiplication
 is induced from an eigenline.** Let `F` be formally real, for instance a totally real number field,
-`K` a separably closed Galois extension of `F`, and `f` an endomorphism of `W⁄K` which is not an
-integer. Then the automorphisms fixing every endomorphism form a subgroup `H` of index two, and for
-every algebraically closed field `L` of characteristic zero over `ℤ_ℓ` there is a square root `μ`
-of `-deg (f - f̂)` in `L` such that the `μ`-eigenspace of `T_ℓ (f - f̂)` on `L ⊗ T_ℓ (W⁄K)` is a
-line and `L ⊗ T_ℓ (W⁄K)` is induced from the action of `H` on it. -/
+`K` a separably closed extension of `F`, which need not be algebraic, and `f` an endomorphism of
+`W⁄K` which is not an integer. Then the automorphisms fixing every endomorphism form a subgroup `H`
+of index two, and for every algebraically closed field `L` of characteristic zero over `ℤ_ℓ` there
+is a square root `μ` of `-deg (f - f̂)` in `L` such that the `μ`-eigenspace of `T_ℓ (f - f̂)` on
+`L ⊗ T_ℓ (W⁄K)` is a line and `L ⊗ T_ℓ (W⁄K)` is induced from the action of `H` on it. -/
 theorem exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation_of_isFormallyReal
-    [IsSepClosed K] [IsGalois F K] [IsFormallyReal F] [CharZero L] [IsAlgClosed L]
+    [IsSepClosed K] [IsFormallyReal F] [CharZero L] [IsAlgClosed L]
     {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
     (hf : f ∉ Set.range ((↑) : ℤ → Hom (W⁄K).toAffine (W⁄K).toAffine)) :
     (Hom.galoisAction K W).ker.index = 2 ∧
@@ -278,6 +280,8 @@ theorem exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation_of_isFor
             (Hom.galoisAction K W).ker.subtype
             (W.tateModuleEigenspaceSubrepresentation ℓ (f - f.dual) μ).toRepresentation)) := by
   have : CharZero F := inferInstance
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
+  -- `K` is algebraically closed, so `F` is the fixed field of `Aut(K / F)`
   have hH := Hom.index_ker_galoisAction_eq_two_of_isFormallyReal W hf
   -- `u = f - f̂` is anti-self-dual and nonzero, and `-deg u` has a square root in `L`, also nonzero
   have hu : (f - f.dual).dual = -(f - f.dual) := by rw [Hom.dual_sub, Hom.dual_dual, neg_sub]
@@ -288,7 +292,6 @@ theorem exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation_of_isFor
     rintro rfl
     rw [mul_zero, zero_eq_neg, Nat.cast_eq_zero, Hom.degree_eq_zero_iff] at hμ
     exact hu0 hμ
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
   refine ⟨hH, μ, hμ, ?_,
     nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation W ℓ hH hu hμ
       (mul_ne_zero two_ne_zero hμ0).isUnit⟩
