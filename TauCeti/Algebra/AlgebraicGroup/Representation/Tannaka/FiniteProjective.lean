@@ -132,6 +132,21 @@ theorem projectiveComponent_mul
     projectiveComponent (θ * θ') M = projectiveComponent θ M ∘ₗ projectiveComponent θ' M :=
   LinearEquiv.conj_comp (scalarExtensionForgetEquiv R H A M.obj) _ _
 
+/-- The components of a base-changed tensor automorphism are the base changes of the
+components. -/
+@[simp]
+theorem projectiveComponent_tensorAutMapValue {B : Type u} [CommRing B] [Algebra R B]
+    (f : A →ₐ[R] B)
+    (θ : Aut (LaxMonoidalFunctor.of ((projectiveFiberFunctor R H).scalarExtension A)))
+    (M : (FGComoduleCat.isProjective.{u, v, u} R H).FullSubcategory) :
+    projectiveComponent ((projectiveFiberFunctor R H).tensorAutMapValue f θ) M =
+      Module.End.mapValue f (projectiveComponent θ M) := by
+  refine Module.End.eq_mapValue f _ _ (LinearMap.ext fun t ↦ ?_)
+  rw [projectiveComponent, projectiveComponent,
+    Functor.tensorAutMapValue_apply_asIso_hom_hom_app]
+  exact FGComoduleCat.scalarExtensionForgetEquiv_conj_rTensor R H A f M.obj
+    (θ.asIso.hom.hom.app M) t
+
 /-- The components of a tensor automorphism commute with the scalar extensions of comodule
 morphisms. -/
 theorem projectiveComponent_natural
@@ -461,9 +476,9 @@ end Hopf
 
 section Functor
 
-variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
+variable {R H : Type u} [CommRing R] [Semiring H] [HopfAlgebra R H]
 
-/-- The functor of points of a commutative Hopf algebra with the resolution property, after a
+/-- The functor of points of a Hopf algebra with the resolution property, after a
 universe lift, is the tensor-automorphism functor of the fibre functor of its finite projective
 comodules. -/
 noncomputable def pointsFunctorIsoProjectiveTensorAutFunctor

@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.Filtration.Comp
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.Probability.Independence.CondExp
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Martingale closure properties, division by a process, norms, and submartingale bounds
@@ -19,6 +23,9 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation
 among adapted integrable processes by equality of set integrals at two dates. This is useful
 for transporting martingales between measures without comparing conditional-expectation
 representatives.
+
+An adapted integrable process whose increments are independent of the past becomes a martingale
+when its mean is subtracted (`MeasureTheory.StronglyAdapted.martingale_sub_integral_of_indep_sub`).
 
 `MeasureTheory.submartingale_nat_of_le_condExp_succ` and
 `MeasureTheory.supermartingale_nat_of_condExp_succ_le` extend the one-step criteria from
@@ -34,8 +41,9 @@ integral:
   map, and conditioning on `ℱ i` replaces the later value by the value at time `i`
   (`MeasureTheory.Martingale.condExp_bilin_left`);
 * restricting a martingale to an event measurable at every time preserves the martingale
-  property (`MeasureTheory.Martingale.indicator`), and so does restricting the measure to such an
-  event when the measure is σ-finite on every level (`MeasureTheory.Martingale.restrict`);
+  property (`MeasureTheory.Martingale.indicator`; `MeasureTheory.Submartingale.indicator` for
+  submartingales), and so does restricting the measure to such an event when the measure is
+  σ-finite on every level (`MeasureTheory.Martingale.restrict`);
 * a martingale `X` with values in a Banach space, frozen at a fixed date `w`, `t ↦ X (min w t)`,
   is a martingale (`MeasureTheory.Martingale.const_min`);
 * if a real martingale `Y` vanishes up to a date `r`, then multiplying it by a random variable
@@ -194,6 +202,36 @@ theorem StronglyAdapted.martingale_iff_setIntegral_eq {Ω ι E : Type*}
   exact (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hint t)
     (fun _ _ _ ↦ (hint s).integrableOn) (fun A hA _ ↦ h s t hst A hA)
     (hX s).aestronglyMeasurable).symm
+
+/-- **Independent increments give a martingale.** Let `X` be an adapted integrable process
+such that every increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`. Then `X t - E[X t]` is a
+martingale. The measure need not be finite: if it has infinite total mass, every `X t` vanishes
+almost everywhere. -/
+theorem StronglyAdapted.martingale_sub_integral_of_indep_sub {Ω ι E : Type*}
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Preorder ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [MeasurableSpace E] [BorelSpace E]
+    {ℱ : Filtration ι mΩ} {X : ι → Ω → E} (hX : StronglyAdapted ℱ X)
+    (hint : ∀ t, Integrable (X t) μ)
+    (hindep : ∀ ⦃s t⦄, s ≤ t →
+      ProbabilityTheory.Indep (.comap (X t - X s) inferInstance) (ℱ s) μ) :
+    Martingale (fun t ω ↦ X t ω - ∫ ω, X t ω ∂μ) ℱ μ := by
+  refine ⟨fun t ↦ (hX t).sub stronglyMeasurable_const, fun {s t} hst ↦ ?_⟩
+  by_cases hμ : μ Set.univ = ∞
+  · -- Independence of the zero increment from `ℱ u` forces `X u = 0` almost everywhere.
+    have h₀ (u : ι) : (fun ω ↦ X u ω - ∫ ω, X u ω ∂μ) =ᵐ[μ] 0 := by
+      have hu := (hindep (le_refl u)).symm.ae_eq_zero_of_measure_univ_eq_top hμ (hint u)
+        (hX u).aestronglyMeasurable
+      filter_upwards [hu] with ω hω
+      simp [hω, integral_congr_ae hu]
+    exact (condExp_congr_ae (h₀ t)).trans (condExp_zero.eventuallyEq.trans (h₀ s).symm)
+  have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.2 hμ⟩
+  have hinc : μ[X t - X s | ℱ s] =ᵐ[μ] fun _ ↦ ∫ ω, (X t - X s) ω ∂μ :=
+    (hindep hst).condExp_ae_eq_integral (ℱ.le s) ((hint t).sub (hint s)).1.comap_self
+  filter_upwards [hinc, condExp_sub (hint t) (hint s) (ℱ s),
+    condExp_sub (hint t) (integrable_const (∫ ω, X t ω ∂μ)) (ℱ s)] with ω h₁ h₂ h₃
+  rw [h₂, Pi.sub_apply, condExp_of_stronglyMeasurable (ℱ.le s) (hX s) (hint s),
+    integral_sub' (hint t) (hint s), sub_eq_sub_iff_sub_eq_sub] at h₁
+  rw [← Pi.sub_def, h₃, Pi.sub_apply, condExp_const (ℱ.le s), h₁]
 
 section Transfer
 
@@ -397,6 +435,20 @@ theorem Martingale.indicator {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Me
     Martingale (fun t ↦ s.indicator (X t)) ℱ μ := by
   refine ⟨fun t ↦ (hX.stronglyMeasurable t).indicator (hs t), fun {i j} hij ↦ ?_⟩
   exact (condExp_indicator (hX.integrable j) (hs i)).trans (hX.condExp_ae_eq hij).indicator
+
+/-- Restricting a submartingale to an event measurable at every time preserves the submartingale
+property. In particular, for an index with a bottom element it suffices that the event be
+measurable at the bottom time. -/
+theorem Submartingale.indicator {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+    [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Preorder E]
+    {ℱ : Filtration ι m} {X : ι → Ω → E} (hX : Submartingale X ℱ μ) {s : Set Ω}
+    (hs : ∀ t, MeasurableSet[ℱ t] s) :
+    Submartingale (fun t ↦ s.indicator (X t)) ℱ μ := by
+  refine ⟨fun t ↦ (hX.stronglyMeasurable t).indicator (hs t), fun {i j} hij ↦ ?_,
+    fun t ↦ (hX.integrable t).indicator (ℱ.le t _ (hs t))⟩
+  filter_upwards [condExp_indicator (hX.integrable j) (hs i), hX.ae_le_condExp hij] with ω h h'
+  rw [h]
+  exact Set.indicator_le_indicator h'
 
 /-- Restricting the measure to an event measurable at every time preserves the martingale
 property, when the measure is σ-finite on every level of the filtration. In particular, for an
