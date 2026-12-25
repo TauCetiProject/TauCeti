@@ -83,7 +83,6 @@ theorem isSmooth_of_forall_isSmooth_quotientSMulTop [TopologicalSpace P] [IsHaus
   -- An element `x` of `N 1` lies in every `N n`: on `V / I ^ n V` it acts by an automorphism of
   -- period invertible in `R` that is the identity modulo `I`.
   have hle (n : ℕ) : N 1 ≤ N n := fun x hx ↦ by
-    have := isAdicComplete_quotient_pow_smul_top I V n
     simpa [N, MonoidHom.mem_ker, Module.End.one_eq_id] using
       Module.End.comp_eq_of_pow_eq_one_of_sub_mem_smul_top I (ρ.quotientSMulTop (I ^ n) x) (hu n)
         (by rw [← map_pow]; exact MonoidHom.mem_ker.1 ((N n).pow_index_mem x))

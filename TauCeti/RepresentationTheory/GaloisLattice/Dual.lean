@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.FreeModule.PID
-public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
 import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 
@@ -60,19 +59,16 @@ theorem galoisLatticeProperty_contragredient
   let _ : Module.Finite ℤ W := Module.Finite.equiv e.symm
   have : ρ.IsSmooth := (Representation.isSmooth_iff _).2 fun x ↦ by
     simpa only [Representation.coe_stabilizer] using hopen x
+  have : ρ.dual.IsSmooth :=
+    Representation.smoothVectors_eq_top_iff.1 Representation.smoothVectors_dual_eq_top
+  -- The equivariant injection `e` into the smooth representation `ρ.dual` makes `τ` smooth.
+  have : τ.IsSmooth := .of_injective (σ := ρ.dual)
+    (e.toLinearMap.intertwiningMap_of_isIntertwiningMap τ ρ.dual fun σ w ↦ LinearMap.ext fun x ↦ by
+      simp [he, Representation.dual_apply, Module.Dual.transpose_apply]) e.injective
   rw [galoisLatticeProperty_iff]
   refine ⟨⟨inferInstance, inferInstance⟩, fun w ↦ ?_⟩
-  -- The stabilizer of `w` is that of `e w` in the dual of the smooth representation `ρ`.
-  have hw : τ.stabilizer w = ρ.dual.stabilizer (e w) := by
-    ext σ
-    have hσ : e (τ σ w) = ρ.dual σ (e w) := LinearMap.ext fun x ↦ by
-      rw [he, Representation.dual_apply, Module.Dual.transpose_apply, LinearMap.comp_apply]
-    rw [Representation.mem_stabilizer, Representation.mem_stabilizer, ← hσ, e.injective.eq_iff]
-  have hsmooth : e w ∈ ρ.dual.smoothVectors := by
-    rw [Representation.smoothVectors_dual_eq_top]
-    exact Submodule.mem_top
-  simpa only [← hw, Representation.coe_stabilizer] using
-    Representation.mem_smoothVectors_iff.1 hsmooth
+  simpa only [Representation.coe_stabilizer] using
+    Representation.IsSmooth.isOpen_stabilizer (ρ := τ) w
 
 /-- The contragredient representation on the integral dual of a Galois lattice is again a
 Galois lattice. -/

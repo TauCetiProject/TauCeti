@@ -35,9 +35,8 @@ theorem isAdicComplete_of_pow_smul_eq_bot {k : ℕ}
     · have heq : f k = f n := by simpa [hk] using hf h
       rw [heq]
 
-variable (I M) in
 /-- The quotient `M / IᵏM` is `I`-adically complete. -/
-theorem isAdicComplete_quotient_pow_smul_top (k : ℕ) :
+instance isAdicComplete_quotient_pow_smul_top (k : ℕ) :
     IsAdicComplete I (M ⧸ (I ^ k • ⊤ : Submodule R M)) :=
   isAdicComplete_of_pow_smul_eq_bot (k := k) <| le_bot_iff.1 <|
     Submodule.smul_le.2 fun r hr x _ ↦ by
