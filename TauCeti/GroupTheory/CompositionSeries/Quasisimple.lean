@@ -36,7 +36,7 @@ everything as soon as `S` occurs in every nontrivial quotient of `G` and not at 
 ## References
 
 * M. Aschbacher, *Finite Group Theory*, 2nd ed., Cambridge University Press (2000), §31.
-* C. Qian, *Potential automorphy for `GL_n`*, arXiv:2104.09761v1, proof of Proposition 3.7.
+* L. Qian, *Potential automorphy for `GL_n`*, arXiv:2104.09761v1, proof of Proposition 3.7.
 -/
 
 public section
@@ -71,11 +71,8 @@ theorem eq_or_exists_prime_of_mem_compositionFactors (h : IsQuasisimple G) {c : 
     (hc : c ∈ compositionFactors G) :
     c = IsoClass.mk (G ⧸ center G) ∨ ∃ (p : ℕ) (_ : Fact p.Prime), p ∣ Nat.card (center G) ∧
       c = IsoClass.mk (Multiplicative (ZMod p)) := by
-  rw [h.compositionFactors_eq, Multiset.mem_cons, compositionFactors_of_isSolvable] at hc
-  refine hc.imp_right fun hc ↦ ?_
-  obtain ⟨p, hp, rfl⟩ := List.mem_pmap.mp (Multiset.mem_coe.mp hc)
-  have hp' := Nat.prime_of_mem_primeFactorsList hp
-  exact ⟨p, ⟨hp'⟩, Nat.dvd_of_mem_primeFactorsList hp, rfl⟩
+  rw [h.compositionFactors_eq, Multiset.mem_cons] at hc
+  exact hc.imp_right exists_prime_of_mem_compositionFactors_of_isSolvable
 
 /-- **The simple central quotient occurs in every nontrivial quotient.** If `G` is a finite
 quasisimple group and `N` a normal subgroup with `G ⧸ N` nontrivial, then `G ⧸ Z(G)` is a

@@ -39,7 +39,7 @@ shows that it is a composition factor of every nontrivial quotient of `SL ι F`.
 * K. Iwasawa, *Über die Einfachheit der speziellen projektiven Gruppen*, Proc. Imp. Acad. Tokyo
   **17** (1941), 57–59.
 * E. Artin, *Geometric Algebra*, Interscience (1957), Chapter IV.
-* C. Qian, *Potential automorphy for `GL_n`*, arXiv:2104.09761v1, Lemma 3.6 and Proposition 3.7.
+* L. Qian, *Potential automorphy for `GL_n`*, arXiv:2104.09761v1, Lemma 3.6 and Proposition 3.7.
 -/
 
 public section

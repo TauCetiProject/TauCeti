@@ -186,8 +186,10 @@ theorem coe_rootsOfUnityScalar {A : Type*} [CommRing A] (ζ : rootsOfUnity 2 A) 
 
 variable {m}
 
-/-- **The centre of the symplectic group consists of the scalars `±1`**: over a commutative ring,
-the central elements are exactly the scalar matrices of the square roots of one. -/
+/-- **The centre of the symplectic group is the image of the square roots of one**: over a
+commutative ring, the central elements are exactly the scalar matrices `c • 1` with `c ^ 2 = 1`.
+Without zero divisors these are the scalars `±1`; otherwise there can be more, such as `±1` and
+`±3` over `ZMod 8`. -/
 theorem range_rootsOfUnityScalar {A : Type*} [CommRing A] :
     (rootsOfUnityScalar m (A := A)).range = Subgroup.center (GLSymplecticFin m A) := by
   refine le_antisymm ?_ fun g hg ↦ ?_
