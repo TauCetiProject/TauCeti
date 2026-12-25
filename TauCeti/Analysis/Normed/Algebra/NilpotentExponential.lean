@@ -97,22 +97,21 @@ include 𝕂 in
 theorem exp_eq_one_add_of_sq_eq_zero {a : A} (ha : a ^ 2 = 0) : exp a = 1 + a := by
   simp [exp_eq_sum_of_pow_eq_zero 𝕂 ha, sum_range_succ]
 
-/-- In a complete normed complex algebra, the exponential of a scalar multiple of a
+/-- In a complete normed real or complex algebra, the exponential of a scalar multiple of a
 scalar-plus-nilpotent element is a scalar exponential times a finite exponential series. -/
-theorem exp_smul_eq_exp_smul_sum_of_pow_eq_zero {B : Type*} [NormedRing B]
-    [NormedAlgebra ℂ B] [CompleteSpace B] (c r : ℂ) (a n : B) (ell : ℕ)
+theorem exp_smul_eq_exp_smul_sum_of_pow_eq_zero {𝕜 B : Type*} [RCLike 𝕜] [NormedRing B]
+    [NormedAlgebra 𝕜 B] [CompleteSpace B] (c r : 𝕜) (a n : B) (ell : ℕ)
     (ha : a = r • (1 : B) + n) (hn : n ^ ell = 0) :
     exp (c • a) =
-      Complex.exp (c * r) • ∑ j ∈ range ell, (j.factorial : ℂ)⁻¹ • (c ^ j • n ^ j) := by
-  let := NormedAlgebra.restrictScalars ℚ ℂ B
+      exp (c * r) • ∑ j ∈ range ell, (j.factorial : 𝕜)⁻¹ • (c ^ j • n ^ j) := by
+  let := NormedAlgebra.restrictScalars ℚ 𝕜 B
   have hcomm : Commute (c • (r • (1 : B))) (c • n) :=
     (((Commute.one_left n).smul_left r).smul_left c).smul_right c
-  have hscalar : exp ((c * r) • (1 : B)) = Complex.exp (c * r) • 1 := by
-    rw [← Algebra.algebraMap_eq_smul_one, ← Algebra.algebraMap_eq_smul_one,
-      Complex.exp_eq_exp_ℂ]
+  have hscalar : exp ((c * r) • (1 : B)) = exp (c * r) • 1 := by
+    simp only [← Algebra.algebraMap_eq_smul_one]
     exact (algebraMap_exp_comm (𝔸 := B) (c * r)).symm
   rw [ha, smul_add, exp_add_of_commute hcomm,
-    exp_eq_sum_of_pow_eq_zero ℂ (a := c • n) (n := ell)
+    exp_eq_sum_of_pow_eq_zero 𝕜 (a := c • n) (n := ell)
       (by rw [smul_pow, hn, smul_zero]),
     smul_smul, hscalar, Algebra.smul_mul_assoc, one_mul]
   simp only [smul_pow]
