@@ -31,10 +31,10 @@ This file develops the power series, full-period circle integrals and polar plan
   `Complex.hasSum_besselJEntire` and `Complex.differentiable_besselJEntire`), with derivative
   `E_ν' = -E_{ν+1}/2` (`Complex.hasDerivAt_besselJEntire`) and the recurrence
   `E_ν(y) = 2 (ν + 1) E_{ν+1}(y) - y E_{ν+2}(y)` (`Complex.besselJEntire_eq_mul_sub_mul`), and
-  `J_ν(z) = zᵛ E_ν(z²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`). With principal branches,
+  `J_ν(z) = zᵛ E_ν(z²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`). In particular `J_ν` is
+  measurable (`Complex.measurable_besselJ`). With principal branches,
   `J_ν(2 √x) = x^{ν/2} ₀𝐅₁(; ν + 1; -x)` for every complex `x`
-  (`Complex.besselJ_two_mul_cpow_one_div_two`). In particular `J_ν` is measurable
-  (`Complex.measurable_besselJ`).
+  (`Complex.besselJ_two_mul_cpow_one_div_two`).
 * Circle integrals: the full-period Hansen–Bessel representation
   `∫_{-π}^{π} e^{i z cos θ} e^{i n θ} dθ = 2 π i^n J_n(z)` for every `z ∈ ℂ` and `n ∈ ℤ`
   (`Complex.integral_exp_I_mul_cos_mul_exp`) and its `[0, 2π]` form
