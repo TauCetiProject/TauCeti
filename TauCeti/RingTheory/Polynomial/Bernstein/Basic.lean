@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Bernstein
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.Derivative
 
 /-!
 # Binomial moments and derivatives of Bernstein polynomials
@@ -70,11 +71,8 @@ theorem X_mul_one_sub_X_mul_derivative (n ν : ℕ) :
   rcases lt_or_ge n ν with hnν | hνn
   · simp [eq_zero_of_lt R hnν]
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hνn
-  rw [bernsteinPolynomial, Nat.add_sub_cancel_left]
-  rcases ν with _ | ν <;> rcases l with _ | l <;>
-    simp only [derivative_mul, derivative_pow, derivative_natCast, derivative_X,
-      derivative_sub, derivative_one, map_natCast, map_add, map_one, Nat.cast_add, Nat.cast_one,
-      Nat.add_sub_cancel] <;> ring
+  rw [bernsteinPolynomial, Nat.add_sub_cancel_left, ← map_natCast C ((ν + l).choose ν),
+    X_mul_one_sub_X_mul_derivative_C_mul_X_pow_mul_one_sub_X_pow, Nat.cast_add]
 
 /-- The derivative of a Bernstein sum is the Bernstein sum of one degree less of the forward
 differences of its coefficients, times the degree:
