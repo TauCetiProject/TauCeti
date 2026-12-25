@@ -18,7 +18,9 @@ import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 A left-separating pairing identifies a subspace of its first argument with a subspace of the
 second argument's dual; its orthogonal complement is the coannihilator of that image. For a
 reflexive left-separating form on a finite-dimensional space, a subspace is its own double
-orthogonal complement (`Submodule.orthogonalBilin_orthogonalBilin_eq`).
+orthogonal complement (`Submodule.orthogonalBilin_orthogonalBilin_eq`). A left-separating form `B`
+induces a left-separating form on the reduction `Aᗮ/A` of a subspace `A`
+(`LinearMap.SeparatingLeft.of_orthogonalBilin_reduction`).
 
 Without any finiteness of the ambient spaces, a pairing `B : M₁ →ₗ[K] M₂ →ₗ[K] K` still bounds
 the size of orthogonal complements: the orthogonal complement of a finite-dimensional `S ≤ M₁`
@@ -129,3 +131,33 @@ theorem rank_orthogonalBilin_le_of_le (hB : B.SeparatingRight) {n : ℕ}
 end Pairing
 
 end Submodule
+
+namespace LinearMap
+
+open Submodule
+
+/-- **The form on an orthogonal reduction is left-separating.** Let `B` be a left-separating form
+and `r` a surjection from `Aᗮ` that vanishes on `A ⊓ Aᗮ` and carries `B` to a form `C`. Then `C` is
+left-separating: a vector of `Aᗮ` orthogonal to `Aᗮ` lies in `A`. In particular this holds when `r`
+realizes the quotient `Aᗮ/A` of an isotropic subspace `A`. -/
+theorem SeparatingLeft.of_orthogonalBilin_reduction {K V X : Type*} [Field K]
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] [AddCommGroup X] [Module K X]
+    {σ : K ≃+* K} {B : V →ₛₗ[σ.toRingHom] V →ₗ[K] K} {A : Submodule K V}
+    {r : A.orthogonalBilin B →ₗ[K] X} {C : X →ₛₗ[σ.toRingHom] X →ₗ[K] K}
+    (hB : B.SeparatingLeft) (hr : Function.Surjective r)
+    (hker : A.comap (A.orthogonalBilin B).subtype ≤ ker r)
+    (hform : ∀ x y : A.orthogonalBilin B, C (r x) (r y) = B x y) : C.SeparatingLeft := by
+  intro z hz
+  obtain ⟨x, rfl⟩ := hr z
+  have hle : A.orthogonalBilin B ≤ (A ⊔ K ∙ (x : V)).orthogonalBilin B := by
+    rw [orthogonalBilin_sup]
+    refine le_inf le_rfl fun y hy v hv ↦ ?_
+    obtain ⟨c, rfl⟩ := mem_span_singleton.1 hv
+    rw [map_smulₛₗ, LinearMap.smul_apply, ← hform x ⟨y, hy⟩, hz, smul_zero]
+  have h₁ := A.finrank_add_finrank_orthogonalBilin hB
+  have h₂ := (A ⊔ K ∙ (x : V)).finrank_add_finrank_orthogonalBilin hB
+  have h₃ := finrank_mono hle
+  have hx : A = A ⊔ K ∙ (x : V) := eq_of_le_of_finrank_le le_sup_left (by omega)
+  exact hker (hx.ge (mem_sup_right (mem_span_singleton_self _)))
+
+end LinearMap
