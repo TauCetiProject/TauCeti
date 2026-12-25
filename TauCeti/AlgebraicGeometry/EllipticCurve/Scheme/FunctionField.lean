@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.FieldTheory.FunctionField.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Finrank
 import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.FromSpec
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 
 /-!
 # The function field of the projective Weierstrass model

@@ -9,9 +9,9 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Functor
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.RankOne
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.QuotientOfMap.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.DegreeOne
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Sections
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.BasicOpen
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.AwayMap
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 
 /-!
 # The universal quotient under the identification of `G(1, E)` with `P(E)`
@@ -122,12 +122,27 @@ private theorem comp_algebraMap_eq_appLE_of_fromSpec (U : X.AffineZariskiSite)
   have h' := Spec.map_injective ((cancel_mono _).1 h)
   exact (congrArg CommRingCat.Hom.hom h').symm
 
+/-- Let `N = A ⊗ M` be a base change of `M` along `f : M → N`. If a linear map `φ` on `N` satisfies
+`φ (f m) = c m 0 • t` for all `m`, then `φ` is the base change of `c` times `t`. -/
+private theorem apply_equiv_eq_liftBaseChange_smul {R A M N P : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module A N]
+    [IsScalarTower R A N] [AddCommGroup P] [Module A P] {f : M →ₗ[R] N} (hf : IsBaseChange A f)
+    (φ : N →ₗ[A] P) (t : P) (c : M →ₗ[R] Fin 1 → A) (hc : ∀ m, φ (f m) = c m 0 • t)
+    (x : A ⊗[R] M) : φ (hf.equiv x) = c.liftBaseChange A x 0 • t := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy, Pi.add_apply, add_smul]
+  | tmul a m =>
+    rw [IsBaseChange.equiv_tmul, LinearMap.map_smul, hc, LinearMap.liftBaseChange_tmul,
+      Pi.smul_apply, smul_assoc]
+
 /-- **The isomorphism `P(E) ≅ G(1, E)` classifies the tautological quotient `π^* E ⟶ 𝒪(1)`.** -/
 theorem grassmannianOneIso_inv_eq_grassmannianClassifyingHom :
     (grassmannianOneIso E).inv = Hom.grassmannianClassifyingHom (k := 1)
       (Q := (InvertibleSheaf.toFiniteLocallyFree _).obj (projectiveBundle.twistingSheaf X E 1))
       (projectiveBundle.universalQuotient X E)
       (InvertibleSheaf.rank_toFiniteLocallyFree_apply _) := by
+  -- Reduce to the standard opens `D₊(e)`, where the left-hand side is given by a ring map `κ` with
+  -- `κ(m / e) • τ(e) = τ(m)`.
   refine Scheme.hom_ext_of_isOpenCover_fromSpec
     (projectiveBundle.isOpenCover_affineBasicOpen X E) fun ⟨U, e⟩ ↦ ?_
   obtain ⟨κ, hκ, hκm⟩ := exists_fromSpec_grassmannianOneIso_inv E U e
@@ -135,6 +150,7 @@ theorem grassmannianOneIso_inv_eq_grassmannianClassifyingHom :
   refine hκ.trans ((Hom.fromSpec_grassmannianClassifyingHom _ _
     (W := ⟨U.toOpens, U.property⟩) (V := ⟨_, projectiveBundle.isAffineOpen_basicOpen X E U e⟩)
     hVU).trans ?_).symm
+  -- `Γ(X, U)` acts on sections over `D₊(e)` through the projection, and `κ` is linear over it.
   let := ((projectiveBundle.projection X E).appLE _ _ hVU).hom.toAlgebra
   let := Module.compHom Γ((pullback (projectiveBundle.projection X E)).obj E,
     projectiveBundle.basicOpen X E U.toOpens e)
@@ -147,36 +163,27 @@ theorem grassmannianOneIso_inv_eq_grassmannianClassifyingHom :
   let κ' : ChartAlgebra Γ(X, U.toOpens) (fun _ : Fin 1 ↦ e) →ₐ[Γ(X, U.toOpens)]
       Γ(projectiveBundle X E, projectiveBundle.basicOpen X E U.toOpens e) :=
     { κ with commutes' := RingHom.congr_fun hκa }
+  -- Both sides are now points of the Grassmannian of `Γ(E, U)`; the left-hand side is the point of
+  -- the chart at `e` given by `κ'`.
   refine Eq.trans ?_ ((congrArg (· ≫ _) (toSchemeHom_chartHomEquiv (fun _ : Fin 1 ↦ e) κ')).trans
     (Category.assoc _ _ _))
   refine congrArg (toSchemeHom · ≫ _) ?_
   rw [IsBaseChange.grassmannianEquiv_self_baseChange]
+  -- Compare the kernels defining the two points. The tautological quotient is `κ'` times `τ(e)`,
+  -- and `τ(e)` is a basis of `𝒪(1)` on `D₊(e)`.
   ext x
   rw [LinearEquiv.toSubmodule_grassmannianCongr_apply, Hom.toSubmodule_grassmannianQuotientPoint,
     toSubmodule_chartHomEquiv_apply]
   refine (Submodule.mem_map_equiv _).trans ?_
-  rw [LinearEquiv.symm_symm, LinearMap.mem_ker, LinearMap.mem_ker]
-  let L := (κ'.toLinearMap.compLeft (Fin 1) ∘ₗ
-    ChartAlgebra.universalLinearMap Γ(X, U.toOpens) (fun _ : Fin 1 ↦ e)).liftBaseChange
-      Γ(projectiveBundle X E, projectiveBundle.basicOpen X E U.toOpens e)
-  have key (x) : (projectiveBundle.universalQuotient X E).appₗ
-        (projectiveBundle.basicOpen X E U.toOpens e)
-        (((projectiveBundle.projection X E).isBaseChange_pullbackSectionsLE_appLE E U.property
-          (projectiveBundle.isAffineOpen_basicOpen X E U e) hVU).equiv x) =
-      L x 0 • projectiveBundle.tautologicalSectionRes X E U.toOpens e e := by
-    induction x with
-    | add x y hx hy => simp only [map_add, hx, hy, Pi.add_apply, add_smul]
-    | tmul a m =>
-      have hL : L (a ⊗ₜ m) 0 = a • κ (ChartAlgebra.universalLinearMap _ (fun _ : Fin 1 ↦ e) m 0) :=
-        congrFun (LinearMap.liftBaseChange_tmul _ _ _ _) 0
-      rw [hL, smul_assoc, hκm m, projectiveBundle.tautologicalSectionRes_eq_app_pullbackSectionsLE]
-      exact (congrArg _ (IsBaseChange.equiv_tmul _ _ _)).trans
-        ((LinearMap.map_smul _ a _).trans (congrArg (a • ·)
-          ((Hom.appₗ_apply _ _ _).trans (congrArg _
-            (congrFun (LinearMap.coe_toLinearMapOfCompHom _ _) m)))))
-  refine (Eq.congr_left (key x)).trans
-    ((projectiveBundle.smul_tautologicalSectionRes_eq_zero_iff X E U.toOpens e _).trans
-      ⟨fun h ↦ funext fun i ↦ Subsingleton.elim 0 i ▸ h, fun h ↦ congrFun h 0⟩)
+  rw [LinearEquiv.symm_symm, LinearMap.mem_ker, LinearMap.mem_ker, funext_iff, Fin.forall_fin_one]
+  refine (Eq.congr_left (apply_equiv_eq_liftBaseChange_smul _ _
+    (projectiveBundle.tautologicalSectionRes X E U.toOpens e e)
+    (κ'.toLinearMap.compLeft (Fin 1) ∘ₗ ChartAlgebra.universalLinearMap Γ(X, U.toOpens) _)
+    (fun m ↦ ?_) x)).trans
+    (projectiveBundle.smul_tautologicalSectionRes_eq_zero_iff X E U.toOpens e _)
+  rw [LinearMap.coe_toLinearMapOfCompHom, Hom.appₗ_apply,
+    ← projectiveBundle.tautologicalSectionRes_eq_app_pullbackSectionsLE]
+  exact (hκm m).symm
 
 section Classifying
 

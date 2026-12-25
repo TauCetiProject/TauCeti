@@ -215,8 +215,7 @@ theorem grassmannianPlucker_one :
 /-- **The Plücker embedding in degree one is `G(1, E) ≅ P(E)`**, through the isomorphism
 `P(E) ⟶ P(⋀¹ E)` induced by `⋀¹ E ≅ E`. -/
 theorem pluckerEmbedding_one :
-    haveI : Epi (C := SheafOfModules X.ringCatSheaf) E.exteriorPowerOneIso.hom :=
-      inferInstanceAs (Epi (C := X.Modules) E.exteriorPowerOneIso.hom)
+    haveI := E.exteriorPowerOneIso.hom.epi_sheafOfModules
     pluckerEmbedding E 1 = (grassmannianOneIso E).hom ≫
       projectiveBundle.mapOfEpi (F := ⟨(exteriorPower 1).obj E, inferInstance⟩)
         (G := ⟨E, inferInstance⟩) E.exteriorPowerOneIso.hom := by

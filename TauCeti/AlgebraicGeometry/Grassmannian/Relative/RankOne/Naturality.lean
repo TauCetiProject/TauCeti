@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap.Classified
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.RankOne.UniversalQuotient
+public import TauCeti.AlgebraicGeometry.Modules.Epi
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.QuotientOfMap.Map
 
 /-!
@@ -45,11 +46,11 @@ variable {X : Scheme.{u}} {E E' : X.Modules} [E.IsQuasicoherent] [E'.IsQuasicohe
 closed immersions `P(E) ⟶ P(E')` and `G(1, E) ⟶ G(1, E')` induced by `p`. -/
 @[reassoc]
 theorem Hom.mapOfEpi_grassmannianOneIso_inv :
-    haveI : Epi (C := SheafOfModules X.ringCatSheaf) p := ‹Epi p›
+    haveI := p.epi_sheafOfModules
     projectiveBundle.mapOfEpi (F := ⟨E', inferInstance⟩) (G := ⟨E, inferInstance⟩) p ≫
         (grassmannianOneIso E').inv =
       (grassmannianOneIso E).inv ≫ p.grassmannianComap 1 := by
-  have : Epi (C := SheafOfModules X.ringCatSheaf) p := ‹Epi p›
+  have := p.epi_sheafOfModules
   rw [grassmannianOneIso_inv_eq_grassmannianClassifyingHom (E := E),
     Hom.grassmannianClassifyingHom_grassmannianComap]
   refine Hom.comp_grassmannianOneIso_inv _ _ _
@@ -63,7 +64,7 @@ theorem Hom.mapOfEpi_grassmannianOneIso_inv :
 `P(E) ⟶ P(E')` induced by an epimorphism `p : E' ⟶ E`. -/
 @[reassoc]
 theorem Hom.grassmannianComap_grassmannianOneIso_hom :
-    haveI : Epi (C := SheafOfModules X.ringCatSheaf) p := ‹Epi p›
+    haveI := p.epi_sheafOfModules
     p.grassmannianComap 1 ≫ (grassmannianOneIso E').hom =
       (grassmannianOneIso E).hom ≫
         projectiveBundle.mapOfEpi (F := ⟨E', inferInstance⟩) (G := ⟨E, inferInstance⟩) p :=
