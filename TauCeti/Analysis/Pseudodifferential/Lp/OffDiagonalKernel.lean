@@ -115,8 +115,7 @@ private theorem ae_notMem_cthickening_apply_eq_integral_offDiagonalKernel [Fact 
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa using ENNReal.Tendsto.const_mul hw_lim (Or.inr hC)) (fun _ ↦ zero_le) fun k ↦ ?_
   simpa only [Pi.sub_apply, map_sub, one_div] using
-    lintegral_enorm_apply_le_mul_eLpNorm (.of_forall hM) (Fact.out : 1 ≤ p)
-      ((w k).continuous.aestronglyMeasurable.sub (Lp.aestronglyMeasurable f))
+    lintegral_enorm_apply_le_mul_eLpNorm (.of_forall hM) (Fact.out : 1 ≤ p) (h := ⇑(w k) - ⇑f)
       ((hfL.and (hw0 k)).mono fun y hy hyL ↦ by simp [hy.1 hyL, hy.2 hyL])
 
 /-- **Kernel representation of `Lᵖ` extensions.** Let `T` be a bounded operator on `Lᵖ`,
