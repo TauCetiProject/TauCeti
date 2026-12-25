@@ -9,6 +9,7 @@ public import TauCeti.Analysis.MellinTransform.CutoffKernel
 import TauCeti.Analysis.MellinTransform.Decay
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar
+import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
 # Delta spikes and smoothed cutoffs for the measure `dx/x`
@@ -49,11 +50,17 @@ Dirichlet series.
 
 ## Main results
 
+* `TauCeti.contDiffOn_deltaSpike`: the spike of a `C^n` function on `(0, ∞)` is `C^n` there.
 * `TauCeti.support_deltaSpike_subset`: for `ε > 0` and `ν` vanishing on `(0, ∞)` off `[a, b]`
   with `0 ≤ a`, the spike is supported in `[a^ε, b^ε]`.
 * `TauCeti.integral_deltaSpike_div`: for `ε > 0` the spike has the same `dx/x`-mass as `ν`.
 * `TauCeti.mellin_deltaSpike`: `mellin ν_ε s = mellin ν (εs)` for `ε > 0`.
 * `TauCeti.norm_mellin_sub_one_le`: `‖mellin ν ε - 1‖ ≤ 2 log 2 · ε` for a bump and `0 ≤ ε ≤ 1`.
+* `TauCeti.norm_mellin_deltaSpike_le`: for `ν` vanishing on `(0, ∞)` off `[a, b]` with
+  `x ↦ ν x / x` integrable on `(0, ∞)`, the transforms of the spikes are bounded on the closed
+  strip `0 ≤ Re s ≤ 1` uniformly in `0 ≤ ε ≤ 1`.
+* `TauCeti.tendsto_mellin_deltaSpike`: for `ν` vanishing on `(0, ∞)` off `[a, b]` with `0 < a`,
+  the transforms of the spikes tend at every `s` to the `dx/x`-mass of `ν` as `ε → 0⁺`.
 * `TauCeti.norm_mellinConv_deltaSpike_sub_le`, `TauCeti.tendsto_mellinConv_deltaSpike`,
   `TauCeti.tendstoUniformlyOn_mellinConv_deltaSpike`: the approximate identity, quantitatively,
   pointwise, and uniformly on compact subsets of `(0, ∞)`, under the hypotheses above.
@@ -136,6 +143,15 @@ theorem deltaSpike_inv_of_symm (hsym : ∀ x > 0, ν x⁻¹ = ν x) (hx : 0 < x)
     deltaSpike ν ε x⁻¹ = deltaSpike ν ε x := by
   rw [deltaSpike_of_pos (inv_pos.mpr hx), deltaSpike_of_pos hx, Real.inv_rpow hx.le,
     hsym _ (Real.rpow_pos_of_pos hx _)]
+
+/-- If `ν` is `C^n` on `(0, ∞)`, so is its spike. -/
+theorem contDiffOn_deltaSpike {n : WithTop ℕ∞} (hν : ContDiffOn ℝ n ν (Ioi 0)) :
+    ContDiffOn ℝ n (deltaSpike ν ε) (Ioi 0) := by
+  have h : ContDiffOn ℝ n (fun x ↦ ε⁻¹ * ν (x ^ ε⁻¹)) (Ioi 0) :=
+    contDiffOn_const.mul (hν.comp (fun x hx ↦
+      (Real.contDiffAt_rpow_const_of_ne (ne_of_gt hx)).contDiffWithinAt)
+        fun x hx ↦ Real.rpow_pos_of_pos hx _)
+  exact h.congr fun x hx ↦ deltaSpike_of_pos hx
 
 /-- If `ν` vanishes on `(0, ∞)` off `[a, b]` with `0 ≤ a`, then for `ε > 0` its spike is supported
 in `[a^ε, b^ε]`. -/
@@ -245,6 +261,61 @@ theorem norm_mellin_sub_one_le (hν0 : ∀ x > 0, 0 ≤ ν x)
   have hq : 0 ≤ ν x / x := div_nonneg (hν0 x hx0) hx0.le
   rw [key, norm_real, Real.norm_eq_abs, abs_mul, abs_of_nonneg hq]
   gcongr
+
+/-- If `ν` vanishes on `(0, ∞)` off `[a, b]` with `0 < a`, the positive closed support of
+`x ↦ (ν x : ℂ)` is compact. -/
+private lemma isCompact_tsupport_ofReal_inter_Ioi {a b : ℝ} (ha : 0 < a)
+    (hνs : Function.support ν ∩ Ioi 0 ⊆ Icc a b) :
+    IsCompact (tsupport (fun x ↦ (ν x : ℂ)) ∩ Ioi 0) :=
+  isCompact_tsupport_inter_Ioi_of_support_inter_Ioi_subset_Icc ha
+    (by simpa [Function.support] using hνs)
+
+/-- If `ν` vanishes on `(0, ∞)` off `[a, b]` and `x ↦ ν x / x` is integrable on `(0, ∞)`, then
+for `0 ≤ ε ≤ 1` the Mellin transform of the spike `ν_ε` is bounded on the closed strip
+`0 ≤ Re s ≤ 1` by `max 1 b * ∫_{(0,∞)} |ν x / x| dx`, uniformly in `ε`. -/
+theorem norm_mellin_deltaSpike_le {a b : ℝ} (hνs : Function.support ν ∩ Ioi 0 ⊆ Icc a b)
+    (hνi : IntegrableOn (fun x ↦ ν x / x) (Ioi 0)) (hε : 0 ≤ ε) (hε1 : ε ≤ 1) {s : ℂ}
+    (hs0 : 0 ≤ s.re) (hs1 : s.re ≤ 1) :
+    ‖mellin (fun x ↦ (deltaSpike ν ε x : ℂ)) s‖ ≤ max 1 b * ∫ x in Ioi 0, |ν x / x| := by
+  rcases hε.eq_or_lt with rfl | hε
+  · -- At `ε = 0` the spike is the junk value `0`.
+    simpa [mellin] using mul_nonneg (zero_le_one.trans (le_max_left 1 b))
+      (setIntegral_nonneg measurableSet_Ioi fun x _ ↦ abs_nonneg (ν x / x))
+  rw [mellin_deltaSpike ν hε, ← integral_const_mul]
+  have hσ0 : 0 ≤ (ε * s).re := by simpa using mul_nonneg hε.le hs0
+  have hσ1 : (ε * s).re ≤ 1 := by
+    simpa using (mul_le_mul hε1 hs1 hs0 zero_le_one).trans_eq (one_mul 1)
+  refine norm_integral_le_of_norm_le (hνi.norm.const_mul _)
+    ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun x hx ↦ ?_))
+  have hx0 : 0 < x := hx
+  by_cases hνx : ν x = 0
+  · simp [hνx]
+  -- On the support, `x ^ σ ≤ max 1 b` for `0 ≤ σ ≤ 1`.
+  have hpow : x ^ (ε * s).re ≤ max 1 b := by
+    rcases le_total x 1 with h | h
+    · exact (Real.rpow_le_one hx0.le h hσ0).trans (le_max_left _ _)
+    · exact (Real.rpow_le_rpow_of_exponent_le h hσ1).trans
+        (by rw [Real.rpow_one]; exact (hνs ⟨hνx, hx0⟩).2.trans (le_max_right _ _))
+  rw [norm_smul, norm_cpow_eq_rpow_re_of_pos hx0, sub_re, one_re, Real.rpow_sub_one hx0.ne',
+    Complex.norm_real, Real.norm_eq_abs, abs_div, abs_of_pos hx0]
+  calc x ^ (ε * s).re / x * |ν x| = x ^ (ε * s).re * (|ν x| / x) := by ring
+    _ ≤ max 1 b * (|ν x| / x) := by gcongr
+
+/-- If `ν` vanishes on `(0, ∞)` off `[a, b]` with `0 < a`, then at every `s` the Mellin transform
+of the spike `ν_ε` tends to the `dx/x`-mass `∫_{(0,∞)} ν x / x dx` of `ν` as `ε → 0⁺`. -/
+theorem tendsto_mellin_deltaSpike {a b : ℝ} (ha : 0 < a)
+    (hνs : Function.support ν ∩ Ioi 0 ⊆ Icc a b) (s : ℂ) :
+    Tendsto (fun ε ↦ mellin (fun x ↦ (deltaSpike ν ε x : ℂ)) s) (𝓝[>] 0)
+      (𝓝 ((∫ x in Ioi 0, ν x / x : ℝ) : ℂ)) := by
+  have hd := (isCompact_tsupport_ofReal_inter_Ioi ha
+    hνs).differentiable_mellin_of_tsupport_inter_Ioi.continuous
+  have h0 : Tendsto (fun ε : ℝ ↦ (ε : ℂ) * s) (𝓝[>] 0) (𝓝 0) := by
+    have hc : Continuous fun ε : ℝ ↦ (ε : ℂ) * s := by fun_prop
+    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  rw [← mellin_ofReal_zero]
+  refine ((hd.tendsto 0).comp h0).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  rw [Function.comp_apply, mellin_deltaSpike ν hε]
 
 /-! ### The approximate identity for `dx/x` -/
 
@@ -556,29 +627,14 @@ theorem integrableOn_div_of_continuousOn_of_support_subset (hν : ContinuousOn �
   have h0 : ν x = 0 := Function.notMem_support.mp fun h ↦ hx.2 (hνs ⟨h, hx.1⟩)
   rw [Pi.div_apply, h0, zero_div]
 
-private lemma isCompact_tsupport_ofReal_inter_Ioi
-    (hνs : Function.support ν ∩ Ioi 0 ⊆ Icc (1 / 2) 2) :
-    IsCompact (tsupport (fun x ↦ (ν x : ℂ)) ∩ Ioi 0) := by
-  -- `Ioi 0` is open, so the positive closed support lies in the closure of the positive support.
-  have hts : tsupport (fun x ↦ (ν x : ℂ)) ∩ Ioi 0 ⊆ Icc (1 / 2) 2 := by
-    rw [inter_comm]
-    refine isOpen_Ioi.inter_closure.trans (closure_minimal ?_ isClosed_Icc)
-    rw [inter_comm]
-    simpa [Function.support] using hνs
-  have heq : tsupport (fun x ↦ (ν x : ℂ)) ∩ Ioi 0 =
-      tsupport (fun x ↦ (ν x : ℂ)) ∩ Icc (1 / 2) 2 :=
-    Subset.antisymm (subset_inter inter_subset_left hts) (inter_subset_inter_right _
-      Icc_one_half_two_subset_Ioi)
-  rw [heq]
-  exact isCompact_Icc.inter_left (isClosed_tsupport _)
-
 /-- For `ν` vanishing on `(0, ∞)` off `[1/2, 2]` with `x ↦ ν x / x` integrable on `(0, ∞)`, and
 `ε > 0`, the Mellin transform of the smoothed cutoff is complex differentiable on the half-plane
 `Re s > 0`. -/
 theorem differentiableOn_mellin_smoothCutoff (hνs : Function.support ν ∩ Ioi 0 ⊆ Icc (1 / 2) 2)
     (hνi : IntegrableOn (fun x ↦ ν x / x) (Ioi 0)) (hε : 0 < ε) :
     DifferentiableOn ℂ (mellin fun x ↦ (smoothCutoff ν ε x : ℂ)) {s : ℂ | 0 < s.re} := by
-  have hd := (isCompact_tsupport_ofReal_inter_Ioi hνs).differentiable_mellin_of_tsupport_inter_Ioi
+  have hd := (isCompact_tsupport_ofReal_inter_Ioi (by norm_num)
+    hνs).differentiable_mellin_of_tsupport_inter_Ioi
   refine DifferentiableOn.congr (f := fun s ↦ mellin (fun x ↦ (ν x : ℂ)) (ε * s) / s)
     (fun s hs ↦ ?_) fun s hs ↦ mellin_smoothCutoff hνs hνi hε hs
   have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs
@@ -596,7 +652,8 @@ theorem exists_norm_mellin_smoothCutoff_le {k : ℕ} (hν : ContDiffOn ℝ k ν 
   have hνi := integrableOn_div_of_continuousOn_of_support_subset
     (hν.continuousOn.mono Icc_one_half_two_subset_Ioi) hνs
   obtain ⟨C, -, hC⟩ := exists_one_add_abs_im_pow_mul_norm_mellin_le
-    (ofRealCLM.contDiff.comp_contDiffOn hν) (isCompact_tsupport_ofReal_inter_Ioi hνs)
+    (ofRealCLM.contDiff.comp_contDiffOn hν)
+    (isCompact_tsupport_ofReal_inter_Ioi (by norm_num) hνs)
     (isCompact_Icc (a := 0) (b := σ₂))
   simp only [Function.comp_def, ofRealCLM_apply] at hC
   refine ⟨(1 + σ₂) ^ k * C, fun ε hε hε1 s hs1 hs2 ↦ ?_⟩
@@ -638,7 +695,8 @@ theorem verticalIntegrable_mellin_smoothCutoff (hν : ContDiffOn ℝ 1 ν (Ioi 0
   have hνi := integrableOn_div_of_continuousOn_of_support_subset
     (hν.continuousOn.mono Icc_one_half_two_subset_Ioi) hνs
   have h := ((ofRealCLM.contDiff.comp_contDiffOn hν).verticalIntegrable_mellin_div
-    (isCompact_tsupport_ofReal_inter_Ioi hνs) (mul_pos hε hσ).ne').comp_mul_left' hε.ne'
+    (isCompact_tsupport_ofReal_inter_Ioi (by norm_num) hνs) (mul_pos hε hσ).ne').comp_mul_left'
+      hε.ne'
   simp only [Function.comp_def, ofRealCLM_apply] at h
   refine (h.const_mul ε).congr (Eventually.of_forall fun t ↦ ?_)
   have hw : (((ε * σ : ℝ) : ℂ) + ((ε * t : ℝ) : ℂ) * I) = ε * (σ + t * I) := by

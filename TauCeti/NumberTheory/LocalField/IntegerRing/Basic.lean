@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.RingTheory.Subring.Torsion
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
+import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import TauCeti.RingTheory.Ideal.GoingUp
@@ -81,8 +82,6 @@ theorem finite_quotient_maximalIdeal_smul_integerRing :
 /-- The ring of integers of an extension of nonarchimedean local fields is a finite module over
 the ring of integers of the base. -/
 instance integerRingModuleFinite : Module.Finite 𝒪[K] 𝒪[L] := by
-  let := IsTopologicalAddGroup.rightUniformSpace K
-  have := isUniformAddGroup_of_addCommGroup (G := K)
   -- `𝒪[L]` is `𝓂[K]`-adically separated since `𝓂[K] 𝒪[L] ≤ 𝓂[L]` (Krull intersection theorem).
   have : IsHausdorff 𝓂[K] 𝒪[L] := .of_map (map_maximalIdeal_le (algebraMap 𝒪[K] 𝒪[L]))
   have := finite_quotient_maximalIdeal_smul_integerRing K L

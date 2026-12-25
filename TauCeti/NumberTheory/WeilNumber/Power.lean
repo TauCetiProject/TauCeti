@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.WeilNumber.WeightDecomposition
+public import TauCeti.NumberTheory.WeilNumber.Weight.Decomposition
 
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 

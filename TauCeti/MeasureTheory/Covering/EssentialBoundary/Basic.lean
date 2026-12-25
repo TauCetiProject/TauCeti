@@ -66,6 +66,8 @@ interior.
 * `TauCeti.essentialInterior_congr_ae` and its companions: invariance under null modification.
 * `TauCeti.hasDensityAt_congr_of_eventuallyEq` and its companions: densities and the essential
   interior, exterior and boundary at `x` only depend on the set near `x`.
+* `TauCeti.HasDensityZeroAt` and `TauCeti.IsDensityPoint`: `s` has density `0` at `x`, and `x`
+  is a density point of `s` (`sᶜ` has density `0` at `x`).
 * `TauCeti.essentialInterior_compl` and `TauCeti.essentialBoundary_compl`: complements.
 * `TauCeti.essentialBoundary_union_subset` and `TauCeti.essentialBoundary_inter_subset`.
 * `TauCeti.essentialInterior_preimage_add_right` and its companions: for a translation-invariant
@@ -98,6 +100,9 @@ interior.
 * F. Maggi, *Sets of Finite Perimeter and Geometric Variational Problems*, §5.4 and §16.1.
 * L. C. Evans and R. F. Gariepy, *Measure Theory and Fine Properties of Functions*, §1.7 and
   §5.8.
+* B. Braams, `lean-CKMA` (<https://github.com/bjbraams/lean-CKMA>), file
+  `CKMA/Analysis/Real/ApproximateContinuity.lean`: the density points `TauCeti.IsDensityPoint`
+  are adapted from there.
 -/
 
 public section
@@ -460,6 +465,36 @@ theorem essentialBoundary_inter_subset (hs : NullMeasurableSet s μ) :
   · exact hx.2 (essentialExterior_anti inter_subset_right ht')
   · exact hx.2 (essentialExterior_anti inter_subset_left hs')
   · exact hx.2 (essentialExterior_anti inter_subset_left hs')
+
+/-! ### Density points -/
+
+/-- `s` has **density `0`** at `x` with respect to `μ` (by default the volume):
+`TauCeti.HasDensityAt μ s x 0`, for outer measure and centred closed balls. -/
+abbrev HasDensityZeroAt (s : Set α) (x : α) (μ : Measure α := by volume_tac) : Prop :=
+  HasDensityAt μ s x 0
+
+/-- `x` is a **density point** of `s` with respect to `μ` (by default the volume): the
+complement of `s` has density `0` at `x`. -/
+def IsDensityPoint (s : Set α) (x : α) (μ : Measure α := by volume_tac) : Prop :=
+  HasDensityZeroAt sᶜ x μ
+
+theorem isDensityPoint_iff : IsDensityPoint s x μ ↔ HasDensityAt μ sᶜ x 0 :=
+  Iff.rfl
+
+/-- `x` is a density point of `s` iff it lies in the essential exterior of `sᶜ`. -/
+theorem isDensityPoint_iff_mem_essentialExterior :
+    IsDensityPoint s x μ ↔ x ∈ essentialExterior μ sᶜ :=
+  mem_essentialExterior.symm
+
+/-- Density zero passes to subsets up to null sets. -/
+theorem HasDensityZeroAt.mono (h : HasDensityZeroAt t x μ) (hst : s ≤ᵐ[μ] t) :
+    HasDensityZeroAt s x μ :=
+  mem_essentialExterior.1 (essentialExterior_anti_ae hst (mem_essentialExterior.2 h))
+
+/-- A density point of `s` is a density point of any set containing `s` up to a null set. -/
+theorem IsDensityPoint.mono (h : IsDensityPoint s x μ) (hst : s ≤ᵐ[μ] t) :
+    IsDensityPoint t x μ :=
+  HasDensityZeroAt.mono h hst.compl
 
 section Compl
 

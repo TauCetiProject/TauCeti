@@ -53,6 +53,7 @@ nonreduced ones included.
 ## Main results
 
 * `Derivation.pointRightLogDeriv_mul`: the crossed-homomorphism law.
+* `Derivation.pointRightLogDeriv_smul`: compatibility with rescaling the derivation.
 * `Derivation.pointRightLogDeriv_eq_zero_iff`: `dlog g = 0` exactly when `D ∘ g = 0`.
 * `Derivation.pointRightLogDeriv_mem_lieSubalgebra`: the logarithmic derivative of a point of a
   closed subgroup lies in the Lie algebra of the subgroup.
@@ -169,6 +170,18 @@ theorem toConv_algEquivSelf_comp_adDerivation (g : WithConv (H →ₐ[R] B))
     ← AlgEquiv.toAlgHom_toLinearMap, LinearMap.algHom_comp_convMul_distrib, ofConv_toConv,
     LinearMap.algHom_comp_convMul_distrib, ofConv_toConv, toConv_ofConv]
   simp only [AlgEquiv.toAlgHom_toLinearMap, WithConv.algEquivSelf_comp_pointsMulEquiv_symm]
+
+/-- Rescaling the derivation rescales the right logarithmic derivative. -/
+theorem pointRightLogDeriv_smul (b : B) (g : WithConv (H →ₐ[R] B)) :
+    (b • D).pointRightLogDeriv g = b • D.pointRightLogDeriv g := by
+  ext a
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
+  have h : toConv (((b • D : Derivation R B B) : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) =
+      b • toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) := by
+    rw [Derivation.coe_smul_linearMap, LinearMap.smul_comp, toConv_smul]
+  rw [algEquivSelf_derivation_smul_apply, algEquivSelf_pointRightLogDeriv_apply,
+    algEquivSelf_pointRightLogDeriv_apply, h, smul_mul_assoc, ofConv_smul, LinearMap.smul_apply,
+    smul_eq_mul]
 
 /-- The identity point has zero logarithmic derivative. -/
 @[simp]
