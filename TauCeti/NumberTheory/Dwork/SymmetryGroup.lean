@@ -12,6 +12,7 @@ import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.GroupTheory.Coset.Card
 import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Data.ZMod.Pow
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # The symmetry groups of the Dwork pencil and their characters
@@ -78,10 +79,6 @@ namespace TauCeti.Dwork
 
 variable (N : ℕ) (M : Type*) [CommMonoid M]
 
-/-- An `N`-th root of unity has `N`-th power one, as an element of the group `μ_N`. -/
-private theorem rootsOfUnity_pow_eq_one (ζ : rootsOfUnity N M) : ζ ^ N = 1 :=
-  OneMemClass.coe_eq_one.mp ζ.prop
-
 /-- The **symmetry group of the Dwork pencil**, `H = μ_N^N / μ_N`: the `N`-tuples of `N`-th roots
 of unity in `M`, modulo the diagonal. It acts on the pencil by scaling the coordinates. -/
 abbrev SymmetryGroup : Type _ :=
@@ -94,7 +91,7 @@ of `ζ` has product `ζ ^ N = 1`. -/
 def prodHom : SymmetryGroup N M →* rootsOfUnity N M :=
   QuotientGroup.lift _ (∏ i, Pi.evalMonoidHom (fun _ : Fin N ↦ rootsOfUnity N M) i) <| by
     rintro _ ⟨ζ, rfl⟩
-    simp [rootsOfUnity_pow_eq_one]
+    simp
 
 @[simp]
 theorem prodHom_mk (ξ : Fin N → rootsOfUnity N M) :
@@ -201,7 +198,7 @@ private theorem exists_orderOf_eq_forall_exists_pow [HasEnoughRootsOfUnity M N] 
   · rw [orderOf_eq_card_of_forall_mem_zpowers hg, HasEnoughRootsOfUnity.natCard_rootsOfUnity]
   · obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hg x)
     refine ⟨k, ?_⟩
-    rw [← zpow_natCast, ZMod.val_intCast, ← zpow_eq_zpow_emod' k (rootsOfUnity_pow_eq_one N M g)]
+    rw [← zpow_natCast, ZMod.val_intCast, ← zpow_eq_zpow_emod' k (rootsOfUnity.pow_eq_one g)]
 
 /-- The monomial character `ξ ↦ ∏ ξᵢ ^ aᵢ` of `μ_N^N`. -/
 private def monomialChar (a : Fin N → ZMod N) : (Fin N → rootsOfUnity N M) →* rootsOfUnity N M :=
@@ -215,7 +212,8 @@ private theorem monomialChar_apply (a : Fin N → ZMod N) (ξ : Fin N → rootsO
 private theorem monomialChar_add (a b : Fin N → ZMod N) :
     monomialChar N M (a + b) = monomialChar N M a * monomialChar N M b := by
   ext ξ
-  simp [monomialChar_apply, pow_val_add (rootsOfUnity_pow_eq_one N M _), prod_mul_distrib]
+  simp [monomialChar_apply, pow_val_add (rootsOfUnity.pow_eq_one (_ : rootsOfUnity N M)),
+    prod_mul_distrib]
 
 omit [NeZero N] in
 private theorem monomialChar_mulSingle (a : Fin N → ZMod N) (i : Fin N) (x : rootsOfUnity N M) :
@@ -229,7 +227,7 @@ private theorem monomialChar_const (a : Fin N → ZMod N) (ζ : rootsOfUnity N M
   induction (univ : Finset (Fin N)) using Finset.induction_on with
   | empty => simp
   | insert j s hj ih =>
-    rw [prod_insert hj, sum_insert hj, ih, pow_val_add (rootsOfUnity_pow_eq_one N M ζ)]
+    rw [prod_insert hj, sum_insert hj, ih, pow_val_add (rootsOfUnity.pow_eq_one ζ)]
 
 namespace SymmetryGroup
 
