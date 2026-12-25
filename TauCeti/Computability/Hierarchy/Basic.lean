@@ -262,6 +262,36 @@ theorem isSigma_zero_mem_iff_turingReducible {C : Set ℕ} :
       (Primrec.beq.comp Primrec.id (Primrec.const 1)).computableIn.comp hχ, fun x => ?_⟩
     by_cases hx : x ∈ C <;> simp [hx]
 
+/-- Membership in a subset `S` of a `Primcodable` type is `Σ⁰₀(Z)` exactly when its encoded image
+`Encodable.encode '' S` is Turing reducible to `Z`. -/
+theorem isSigma_zero_mem_iff_turingReducible_image_encode {S : Set α} :
+    IsSigma Z 0 (· ∈ S) ↔ TuringReducible (Encodable.encode '' S).oracle Z.oracle := by
+  rw [← isSigma_zero_mem_iff_turingReducible]
+  constructor
+  · intro hS
+    obtain ⟨b, hb, heq⟩ := isSigma_zero_iff.1 hS
+    have hmap : ComputableIn {Z.oracle} fun n : ℕ => (Encodable.decode₂ α n).map b :=
+      Primrec.decode₂.computableIn.option_map (hb.comp ComputableIn.snd)
+    have hget : Primrec fun o : Option Bool => o.getD false :=
+      Primrec.option_getD.comp Primrec.id (Primrec.const false)
+    refine isSigma_zero_iff.2 ⟨fun n => ((Encodable.decode₂ α n).map b).getD false,
+      hget.computableIn.comp hmap, fun n => ?_⟩
+    cases hdec : Encodable.decode₂ α n with
+    | none =>
+      simp only [hdec, Option.map_none, Option.getD_none, Bool.false_eq_true, false_iff,
+        Set.mem_image, not_exists, not_and]
+      intro a _ ha
+      have : Encodable.decode₂ α n = some a := Encodable.mem_decode₂.2 ha
+      simp [hdec] at this
+    | some a =>
+      have ha : Encodable.encode a = n := Encodable.mem_decode₂.1 hdec
+      simp only [hdec, Option.map_some, Option.getD_some, heq, Set.mem_image]
+      exact ⟨fun h => ⟨a, h, ha⟩, fun ⟨a', ha', he⟩ =>
+        (Encodable.encode_injective (he.trans ha.symm)) ▸ ha'⟩
+  · intro h
+    exact (h.preimage Primrec.encode.computableIn).of_eq fun _ =>
+      Encodable.encode_injective.mem_set_image
+
 /-- At the empty oracle, `Σ⁰₀` agrees with Mathlib's `ComputablePred`. -/
 theorem isSigma_zero_empty_iff_computablePred : IsSigma ∅ 0 p ↔ ComputablePred p := by
   rw [isSigma_zero_iff]
