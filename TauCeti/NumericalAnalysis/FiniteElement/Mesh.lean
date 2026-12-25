@@ -408,10 +408,7 @@ theorem exists_closedInterior_inter_subset_faceOpposite {i j : Fin M.numCells} (
       rw [← Affine.Simplex.convexHull_eq_closedInterior,
         ← Affine.Simplex.convexHull_eq_closedInterior]
       exact convexHull_mono (range_subset_iff.2 h)
-    have hne : (interior (M.cell i).closedInterior).Nonempty := by
-      rw [(M.cell i).interior_closedInterior (M.affineSpan_cell_eq_top i)]
-      exact ⟨_, (M.cell i).incenter_mem_interior⟩
-    obtain ⟨x, hx⟩ := hne
+    obtain ⟨x, hx⟩ := (M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin
     exact disjoint_left.mp (M.disjoint_interior_closedInterior hij) hx (interior_mono hsub hx)
   refine ⟨a, ?_⟩
   rw [M.conforming, ← Affine.Simplex.convexHull_eq_closedInterior,

@@ -249,25 +249,19 @@ theorem neighbor_eq_some_iff_closedInterior_subset {i j : Fin M.numCells} {a : F
 theorem sharesFacet_iff_exists_neighborFacet_eq_some {i j : Fin M.numCells} :
     M.SharesFacet i j ↔ ∃ a b, M.neighborFacet i a = some (j, b) := by
   classical
-  have hcard := Finset.card_sdiff_add_card_inter (M.cellVertices i) (M.cellVertices j)
-  rw [card_cellVertices] at hcard
-  rw [sharesFacet_iff_card_inter]
   refine ⟨fun h => ?_, fun ⟨a, b, h⟩ => ?_⟩
-  · -- Exactly one vertex `a` of `i` is not a vertex of `j`.
-    obtain ⟨x, hx⟩ := Finset.card_eq_one.1 (show (M.cellVertices i \ M.cellVertices j).card = 1 by
-      omega)
-    have hmem (y) : y ∈ range (M.cell i).points ∧ y ∉ range (M.cell j).points ↔ y = x := by
-      simpa using Finset.ext_iff.1 hx y
-    obtain ⟨⟨a, rfl⟩, ha⟩ := (hmem x).2 rfl
-    have hne : j ≠ i := fun hji => ha (hji ▸ mem_range_self a)
-    have hsub : range ((M.cell i).faceOpposite a).points ⊆ range (M.cell j).points := by
-      rw [range_faceOpposite_points]
-      rintro _ ⟨l, hl, rfl⟩
-      by_contra hlj
-      exact hl ((M.cell i).independent.injective ((hmem _).1 ⟨mem_range_self l, hlj⟩))
-    obtain ⟨b, hb⟩ := exists_range_faceOpposite_points_eq_of_subset hsub
-    exact ⟨a, b, M.neighborFacet_eq_some_iff.2 ⟨hne, hb⟩⟩
+  · -- The `d` common vertices are the vertices of a facet of each of the two cells.
+    have hne : j ≠ i := h.ne.symm
+    rw [sharesFacet_iff_card_inter, ← Set.ncard_coe_finset] at h
+    obtain ⟨a, ha⟩ := (M.cell i).exists_range_faceOpposite_points_eq_of_ncard_eq
+      (fun _ hx => M.mem_cellVertices.1 (Finset.mem_inter.1 hx).1) h
+    obtain ⟨b, hb⟩ := (M.cell j).exists_range_faceOpposite_points_eq_of_ncard_eq
+      (fun _ hx => M.mem_cellVertices.1 (Finset.mem_inter.1 hx).2) h
+    exact ⟨a, b, M.neighborFacet_eq_some_iff.2 ⟨hne, hb.trans ha.symm⟩⟩
   · -- The vertices of `i` other than `a` are common, and `a` is not.
+    have hcard := Finset.card_sdiff_add_card_inter (M.cellVertices i) (M.cellVertices j)
+    rw [card_cellVertices] at hcard
+    rw [sharesFacet_iff_card_inter]
     have hsub := (M.neighbor_eq_some_iff.1 (M.neighbor_eq_some_of_neighborFacet_eq_some h)).2
     suffices M.cellVertices i \ M.cellVertices j = {(M.cell i).points a} by
       rw [this, Finset.card_singleton] at hcard
