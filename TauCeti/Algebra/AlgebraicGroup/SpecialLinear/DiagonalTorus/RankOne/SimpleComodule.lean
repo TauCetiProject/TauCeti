@@ -73,45 +73,6 @@ universe u v w
 
 variable {k : Type u} [Field k]
 
-/-! ### The Weyl point and the torus -/
-
-section Points
-
-variable {A : Type w} [CommRing A] [Algebra k A]
-
-/-- The Weyl point sends the coordinate matrix to `[[0, -1], [1, 0]]`, over every algebra. -/
-private theorem mapValue_torusNormalizerWeylPoint_torusNormalizerMatrix (i j : Fin 2) :
-    (AlgHom.mapValue (Algebra.ofId k A) (torusNormalizerWeylPoint k)).ofConv
-      (torusNormalizerMatrix k i j) = !![0, -1; 1, 0] i j := by
-  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-    torusNormalizerWeylPoint_torusNormalizerMatrix]
-  fin_cases i <;> fin_cases j <;> simp
-
-/-- **The Weyl point acts on the diagonal torus by inversion**:
-`w diag(s, s⁻¹) = diag(s⁻¹, s) w`. -/
-theorem torusNormalizerWeylPoint_mul_pointsHom (s : Aˣ) :
-    AlgHom.mapValue (Algebra.ofId k A) (torusNormalizerWeylPoint k) *
-        Cocharacter.pointsHom A (torusNormalizerCocharacter k) s =
-      Cocharacter.pointsHom A (torusNormalizerCocharacter k) s⁻¹ *
-        AlgHom.mapValue (Algebra.ofId k A) (torusNormalizerWeylPoint k) := by
-  refine torusNormalizer_point_ext fun i j ↦ ?_
-  simp only [mul_apply_torusNormalizerMatrix, Fin.sum_univ_two,
-    pointsHom_torusNormalizerCocharacter_torusNormalizerMatrix,
-    mapValue_torusNormalizerWeylPoint_torusNormalizerMatrix]
-  fin_cases i <;> fin_cases j <;> simp
-
-end Points
-
-/-- The square of the Weyl point is `diag(-1, -1)`. -/
-theorem torusNormalizerWeylPoint_mul_self :
-    torusNormalizerWeylPoint k * torusNormalizerWeylPoint k =
-      Cocharacter.pointsHom k (torusNormalizerCocharacter k) (-1) := by
-  refine torusNormalizer_point_ext fun i j ↦ ?_
-  simp only [mul_apply_torusNormalizerMatrix, Fin.sum_univ_two,
-    pointsHom_torusNormalizerCocharacter_torusNormalizerMatrix,
-    torusNormalizerWeylPoint_torusNormalizerMatrix]
-  fin_cases i <;> fin_cases j <;> simp
-
 /-! ### The coaction on weight vectors -/
 
 section Coaction
@@ -199,7 +160,8 @@ theorem torusNormalizer_coact_eq_of_mem_cocharacterWeightSpace
     Comodule.coact (R := k) (C := torusNormalizer k) v = z := by
   have hinj : Function.Injective ((torusNormalizerCocharacter k).toLinearMap.prod
       (torusNormalizerAntidiagonal k).ofConv.toLinearMap) := fun x y hxy ↦
-    eq_of_torusNormalizerCocharacter_eq (congrArg Prod.fst hxy) (congrArg Prod.snd hxy)
+    eq_of_torusNormalizerCocharacter_eq_of_torusNormalizerAntidiagonal_eq
+      (congrArg Prod.fst hxy) (congrArg Prod.snd hxy)
   refine (TensorProduct.prod_lTensor_injective_iff _ _).mpr
     (Module.Flat.lTensor_preserves_injective_linearMap (M := V) _ hinj) (Prod.ext ?_ ?_)
   · exact ((BialgHom.mem_cocharacterWeightSpace _).mp hv).trans h.symm
@@ -385,8 +347,8 @@ theorem torusNormalizer_exists_hom_bijective_of_isSimpleOrder :
       (hx : Comodule.coact (R := k) (C := torusNormalizer k) x = x ⊗ₜ (g : torusNormalizer k)) :
       ∃ f : Comodule.Hom k (torusNormalizer k) g.line L, Function.Bijective f := by
     refine ⟨g.lineHom x hx, Comodule.Hom.bijective_of_ne_zero fun h ↦ hx0 ?_⟩
-    rw [← one_smul k x, ← g.lineHom_apply x hx, h]
-    exact Comodule.Hom.zero_apply _
+    have h1 := g.lineHom_apply x hx (g.lineEquiv.symm 1)
+    rwa [h, Comodule.Hom.zero_apply, LinearEquiv.apply_symm_apply, one_smul, eq_comm] at h1
   rw [Nat.cast_zero] at hv
   have hwv := basePointsRepresentation_torusNormalizerWeylPoint_mem hv
   have hww := basePointsRepresentation_torusNormalizerWeylPoint_apply_apply hv
@@ -401,7 +363,7 @@ theorem torusNormalizer_exists_hom_bijective_of_isSimpleOrder :
   · refine .inl (hline 1 _ hs ?_)
     rw [torusNormalizer_coact_of_mem_cocharacterWeightSpace_zero (add_mem hv hwv), map_add, hww,
       add_comm (Comodule.basePointsRepresentation L _ v) v, ← TensorProduct.tmul_sub,
-      torusNormalizerMatrix_det, GroupLike.val_one]
+      torusNormalizerMatrix_mul_sub_mul_eq_one, GroupLike.val_one]
 
 /-! ### Highest weights -/
 
@@ -413,14 +375,11 @@ theorem torusNormalizer_exists_forall_cocharacterWeightSpace_ne_bot_iff :
       (torusNormalizerCocharacter k).cocharacterWeightSpace L m ≠ ⊥ ↔ m.natAbs = n := by
   rcases torusNormalizer_exists_hom_bijective_of_isSimpleOrder (k := k) L with
     ⟨f, hf⟩ | ⟨f, hf⟩ | ⟨n, f, hf⟩
-  · have : Nontrivial (1 : GroupLike k (torusNormalizer k)).line :=
-      inferInstanceAs (Nontrivial k)
-    refine ⟨0, fun m ↦ ?_⟩
+  · refine ⟨0, fun m ↦ ?_⟩
     rw [Ne, ← BialgHom.cocharacterWeightSpace_eq_bot_iff_of_bijective _ f hf,
       cocharacterWeightSpace_one_line]
     simp
-  · have : Nontrivial (torusNormalizerSign k).line := inferInstanceAs (Nontrivial k)
-    refine ⟨0, fun m ↦ ?_⟩
+  · refine ⟨0, fun m ↦ ?_⟩
     rw [Ne, ← BialgHom.cocharacterWeightSpace_eq_bot_iff_of_bijective _ f hf,
       cocharacterWeightSpace_torusNormalizerSign_line]
     simp
@@ -517,11 +476,10 @@ theorem torusNormalizer_forall_exists_hom_bijective_iff :
           ∃ f : Comodule.Hom k (torusNormalizer k) L L', Function.Bijective f) ↔ (2 : k) = 0 := by
   refine ⟨fun h ↦ ?_, fun h2 L L' _ _ n hL hL' ↦
     torusNormalizer_exists_hom_bijective_of_ne_bot (.inr h2) hL hL'⟩
-  have h0 : (1 : k) ≠ 0 := one_ne_zero
   refine exists_hom_one_line_torusNormalizerSign_line_bijective_iff.mp (h _ _ 0 ?_ ?_)
   · rw [Nat.cast_zero, cocharacterWeightSpace_one_line, ite_eq_left rfl]
-    exact (Submodule.ne_bot_iff _).mpr ⟨(1 : k), Submodule.mem_top, h0⟩
+    exact top_ne_bot
   · rw [Nat.cast_zero, cocharacterWeightSpace_torusNormalizerSign_line, ite_eq_left rfl]
-    exact (Submodule.ne_bot_iff _).mpr ⟨(1 : k), Submodule.mem_top, h0⟩
+    exact top_ne_bot
 
 end TauCeti.SpecialLinear

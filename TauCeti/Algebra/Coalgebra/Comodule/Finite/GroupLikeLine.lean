@@ -29,6 +29,7 @@ determinant character.
 ## Main definitions
 
 * `GroupLike.line`: the comodule `R` with coaction `r ↦ r ⊗ g`.
+* `GroupLike.lineEquiv`: its underlying module is `R`.
 * `GroupLike.lineHom`: the morphism from that line given by a vector with coaction `m ↦ m ⊗ g`.
 * `GroupLike.exists_hom_line_bijective_iff`: over a field, the lines of two group-like elements are
   isomorphic exactly when the elements are equal.
@@ -57,26 +58,42 @@ def line (g : GroupLike R C) : FGComoduleCat.{u, v, u} R C :=
   of R
 
 @[simp]
-theorem line_coact_apply (g : GroupLike R C) (r : R) :
-    Comodule.coact (R := R) (C := C) (M := g.line) r = r ⊗ₜ[R] (g : C) :=
-  Comodule.groupLike_coact_apply g r
+theorem line_coact_apply (g : GroupLike R C) (x : g.line) :
+    Comodule.coact (R := R) (C := C) x = x ⊗ₜ[R] (g : C) :=
+  Comodule.groupLike_coact_apply g x
+
+/-- The line of `g` is, as a module, the base ring `R`. -/
+def lineEquiv (g : GroupLike R C) : g.line ≃ₗ[R] R :=
+  LinearEquiv.refl R R
+
+-- The next two lemmas are not `@[simp]`: they would replace elements of the line by the elements of
+-- `R` that they are by definition.
+
+/-- The identification of the line of `g` with `R` is the identity. -/
+theorem lineEquiv_apply (g : GroupLike R C) (r : R) : g.lineEquiv r = r :=
+  LinearEquiv.refl_apply r
+
+/-- The identification of `R` with the line of `g` is the identity. -/
+theorem lineEquiv_symm_apply (g : GroupLike R C) (r : R) : g.lineEquiv.symm r = r :=
+  LinearEquiv.refl_apply r
+
+/-- The line of `g` is nonzero over a nontrivial ring. -/
+instance [Nontrivial R] (g : GroupLike R C) : Nontrivial g.line :=
+  g.lineEquiv.toEquiv.nontrivial
 
 /-- The morphism from the line of `g` to a comodule `M` given by a vector `m` with coaction
-`m ⊗ g`, sending `r` to `r • m`. -/
+`m ⊗ g`, sending the element `r` of the line to `r • m`. -/
 def lineHom {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R C M] (g : GroupLike R C)
     (m : M) (hm : Comodule.coact (R := R) (C := C) m = m ⊗ₜ[R] (g : C)) :
-    Comodule.Hom R C g.line M :=
-  letI : Comodule R C R := Comodule.groupLike g
-  let f : Comodule.Hom R C R M :=
-    { toLinearMap := LinearMap.toSpanSingleton R M m
-      map_coact := LinearMap.ext_ring (by simp [hm]) }
-  f
+    Comodule.Hom R C g.line M where
+  toLinearMap := LinearMap.toSpanSingleton R M m ∘ₗ g.lineEquiv.toLinearMap
+  map_coact := LinearMap.ext fun x ↦ by simp [hm, TensorProduct.smul_tmul']
 
 @[simp]
 theorem lineHom_apply {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R C M]
     (g : GroupLike R C) (m : M) (hm : Comodule.coact (R := R) (C := C) m = m ⊗ₜ[R] (g : C))
-    (r : R) : g.lineHom m hm r = r • m :=
-  LinearMap.toSpanSingleton_apply R M m r
+    (x : g.line) : g.lineHom m hm x = g.lineEquiv x • m :=
+  LinearMap.toSpanSingleton_apply R M m (g.lineEquiv x)
 
 /-- The matrix coefficients of the line of `g` are the multiples of `g`. -/
 @[simp]
@@ -109,7 +126,8 @@ variable {k : Type u} [Field k] {C : Type v} [AddCommMonoid C] [Module k C] [Coa
 
 /-- The line of a group-like element is a simple comodule. -/
 instance isSimpleOrder_line (g : GroupLike k C) : IsSimpleOrder (Subcomodule k C g.line) :=
-  Subcomodule.isSimpleOrder_of_finrank_eq_one (Module.finrank_self k)
+  Subcomodule.isSimpleOrder_of_finrank_eq_one <|
+    g.lineEquiv.finrank_eq.trans (Module.finrank_self k)
 
 /-- The lines of two group-like elements are isomorphic comodules exactly when the elements
 are equal. -/
@@ -117,11 +135,10 @@ theorem exists_hom_line_bijective_iff {g h : GroupLike k C} :
     (∃ f : Comodule.Hom k C g.line h.line, Function.Bijective f) ↔ g = h := by
   constructor
   · rintro ⟨f, hf⟩
-    let e : g.line := (1 : k)
-    have he : e ≠ 0 := one_ne_zero (α := k)
+    obtain ⟨e, he⟩ := exists_ne (0 : g.line)
     refine val_injective (Comodule.eq_of_coact_eq_tmul ((map_ne_zero_iff f hf.injective).mpr he) ?_
       (h.line_coact_apply (f e)))
-    exact (f.map_coact_apply e).symm.trans (congrArg _ (g.line_coact_apply 1))
+    exact (f.map_coact_apply e).symm.trans (congrArg _ (g.line_coact_apply e))
   · rintro rfl
     exact ⟨Comodule.Hom.id _ _ _, Function.bijective_id⟩
 
@@ -155,7 +172,7 @@ noncomputable def lineOneIso : (1 : GroupLike R C).line ≅ 𝟙_ (FGComoduleCat
   isoOfLinearEquiv (M := (1 : GroupLike R C).line) (N := 𝟙_ (FGComoduleCat.{u, v, u} R C))
     (LinearEquiv.refl R R) <| LinearMap.ext_ring <| by
       -- Both coactions send `1` to `1 ⊗ 1`.
-      exact congrArg (TensorProduct.map LinearMap.id LinearMap.id) (line_coact_apply 1 1)
+      exact congrArg (TensorProduct.map LinearMap.id LinearMap.id) (line_coact_apply 1 (1 : R))
 
 @[simp]
 theorem lineOneIso_hom_apply (r : R) : (lineOneIso (C := C)).hom r = r :=
@@ -186,8 +203,9 @@ noncomputable def corestrictLineIso (e : f g = h) :
     -- The corestricted comodule has the same underlying module `R`.
     TensorProduct.map_refl_id_comp_of_eq (R₀ := R) (C₀ := D) (M := R) <| LinearMap.ext_ring <|
       (corestrict_obj_coact_apply f g.line (1 : R)).trans <|
-        (congrArg (TensorProduct.map LinearMap.id f.toLinearMap) (g.line_coact_apply 1)).trans <|
-          (congrArg ((1 : R) ⊗ₜ[R] ·) e).trans (h.line_coact_apply 1).symm
+        (congrArg (TensorProduct.map LinearMap.id f.toLinearMap)
+          (g.line_coact_apply (1 : R))).trans <|
+          (congrArg ((1 : R) ⊗ₜ[R] ·) e).trans (h.line_coact_apply (1 : R)).symm
 
 -- The element lemmas below are not `@[simp]`: as for `corestrict_ε_apply` and the lemmas beside it
 -- in `Corestrict/StrongMonoidal.lean`, `simp` rewrites the carrier type of the corestriction first.
