@@ -35,8 +35,8 @@ law.
 
 ## Main results
 
-* `TauCeti.isGlaubermanFamily_glaubermanCorrespondent`: the Glauberman correspondence satisfies the
-  laws.
+* `TauCeti.isGlaubermanFamily_glaubermanCorrespondent` and `TauCeti.exists_isGlaubermanFamily`: the
+  Glauberman correspondence satisfies the laws, so a family satisfying them exists.
 * `TauCeti.IsGlaubermanFamily.apply_eq_glaubermanCorrespondent` and
   `TauCeti.IsGlaubermanFamily.apply_eq`: every family satisfying the laws is the Glauberman
   correspondence, so any two agree on invariant irreducible characters.
@@ -116,6 +116,13 @@ theorem isGlaubermanFamily_glaubermanCorrespondent :
     glaubermanCorrespondent_mem_invariantIrreducibleCharacters T hcop hχ
   apply_apply _ _ _ _ _ _ _ _ hcop T _ _ hχ x :=
     glaubermanCorrespondent_glaubermanCorrespondent T hcop hχ x
+
+/-- **A Glauberman family exists** (Glauberman 1968, Theorem 4, p. 1478, and Corollaries 7–8,
+p. 1479); `TauCeti.isGlaubermanFamily_glaubermanCorrespondent` gives the witness `χ ↦ χ*`. -/
+theorem exists_isGlaubermanFamily :
+    ∃ π : ∀ (Γ : Type u) (S : Type v) [Group Γ] [Group S] [MulDistribMulAction S Γ],
+      (Γ → k) → FixedPoints.subgroup S Γ → k, IsGlaubermanFamily π :=
+  ⟨_, isGlaubermanFamily_glaubermanCorrespondent⟩
 
 namespace IsGlaubermanFamily
 
