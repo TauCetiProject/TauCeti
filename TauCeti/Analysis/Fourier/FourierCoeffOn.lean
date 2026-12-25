@@ -25,7 +25,9 @@ of the `(b - a)`-periodic function agreeing with `f` on `(a, b]`. This file reco
 integrand of such a coefficient stays interval-integrable
 (`IntervalIntegrable.fourier_smul`), the additivity of `fourierCoeffOn`
 on interval-integrable functions (`TauCeti.fourierCoeffOn_add`, `TauCeti.fourierCoeffOn_sub`),
-the interval counterparts of Mathlib's `AddCircle.fourierCoeff_add`, writes the coefficients with
+the interval counterparts of Mathlib's `AddCircle.fourierCoeff_add`, and their vanishing on a
+function that is not interval-integrable
+(`TauCeti.fourierCoeffOn_eq_zero_of_not_intervalIntegrable`), writes the coefficients with
 the exponential `ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`
 (`TauCeti.fourierCoeffOn_eq_integral_exp`), bounds them by the mean of `‖g‖` on `[a, b]`
 (`TauCeti.norm_fourierCoeffOn_le_integral_norm`), hence by an almost everywhere bound on `(a, b]`
@@ -98,6 +100,16 @@ theorem fourierCoeffOn_sub (hab : a < b) {f g : ℝ → E} (hf : IntervalIntegra
   simp only [AddCircle.fourierCoeffOn_eq_integral, smul_sub]
   rw [intervalIntegral.integral_sub (hf.fourier_smul (b - a) (-n))
     (hg.fourier_smul (b - a) (-n)), smul_sub]
+
+/-- The Fourier coefficients on `[a, b]` of a function that is not interval-integrable there all
+vanish. -/
+theorem fourierCoeffOn_eq_zero_of_not_intervalIntegrable (hab : a < b) {f : ℝ → E}
+    (hf : ¬IntervalIntegrable f volume a b) : AddCircle.fourierCoeffOn hab f = 0 := by
+  ext n
+  rw [AddCircle.fourierCoeffOn_eq_integral, intervalIntegral.integral_undef, smul_zero,
+    Pi.zero_apply]
+  refine fun h ↦ hf ((h.fourier_smul (b - a) n).congr fun t _ ↦ ?_)
+  rw [smul_smul, ← AddCircle.fourier_add, add_neg_cancel, AddCircle.fourier_zero, one_smul]
 
 /-- The Fourier coefficient on `[a, b]` with the exponential written out:
 `ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`. -/
