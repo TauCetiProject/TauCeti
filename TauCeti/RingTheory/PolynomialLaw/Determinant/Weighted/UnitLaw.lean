@@ -9,7 +9,6 @@ public import TauCeti.Algebra.MonoidAlgebra.OverPolynomial
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.MonoidAlgebra
 public import TauCeti.RingTheory.PowerSeries.WeightSubst
 public import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
-import TauCeti.Algebra.Algebra.SuccessiveApproximation
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 
@@ -54,8 +53,8 @@ the pair of lines to every order in `ε`, so the evaluated unit laws of the two 
   `TauCeti.Determinant.HasWeightFactors.weightedUnitLaw_one_sub_single`,
   `TauCeti.Determinant.HasWeightFactors.map_weightedUnitLaw`: it is multiplicative, has the
   prescribed values, and is natural in `S`.
-* `TauCeti.Determinant.HasWeightFactors.weightedUnitLaw_ext`: it is determined by its values at the
-  elementary factors.
+* `TauCeti.Determinant.HasWeightFactors.weightedUnitLaw_eq_of_forall_one_sub_single`: it is
+  determined by its values at the elementary factors.
 * `TauCeti.Determinant.HasWeightFactors.eval_one_weightedUnitLaw_eq`: its value at `U = 1` depends
   only on `f` at `U = 1`.
 * `TauCeti.Determinant.HasWeightFactors.factorLaw`: the evaluated law, which is multiplicative
@@ -156,124 +155,6 @@ theorem twistedEval_one_sub_single {R : Type u} [CommRing R] [Algebra R S]
   simp [twistedEval_apply, C_mul_X_pow_eq_monomial]
 
 end TwistedEvalRing
-
-/-! ### Pairs of elements which agree at `U = 1` -/
-
-section Pairs
-
-variable {S : Type*} [CommRing S]
-
-/-- The pairs of elements of `U S[U][G]` which agree at `U = 1`. -/
-private def agreeingPairs (S G : Type*) [CommRing S] [Monoid G] :
-    NonUnitalSubalgebra S[X] (MonoidAlgebra S[X] G × MonoidAlgebra S[X] G) where
-  carrier := {q | MonoidAlgebra.mapRingHom G (evalRingHom 0) q.1 = 0 ∧
-    MonoidAlgebra.mapRingHom G (evalRingHom 0) q.2 = 0 ∧
-    MonoidAlgebra.mapRingHom G (evalRingHom 1) q.1 = MonoidAlgebra.mapRingHom G (evalRingHom 1) q.2}
-  zero_mem' := by simp
-  add_mem' := by
-    rintro q q' ⟨h₁, h₂, h₃⟩ ⟨h₁', h₂', h₃'⟩
-    refine ⟨?_, ?_, ?_⟩ <;>
-      simp only [Prod.fst_add, Prod.snd_add, map_add, h₁, h₂, h₃, h₁', h₂', h₃', add_zero]
-  mul_mem' := by
-    rintro q q' ⟨h₁, h₂, h₃⟩ ⟨h₁', h₂', h₃'⟩
-    refine ⟨?_, ?_, ?_⟩ <;>
-      simp only [Prod.fst_mul, Prod.snd_mul, _root_.map_mul, h₁, h₂, h₃, h₁', h₂', h₃', mul_zero]
-  smul_mem' := by
-    rintro a q ⟨h₁, h₂, h₃⟩
-    refine ⟨?_, ?_, ?_⟩ <;>
-      simp only [Prod.smul_fst, Prod.smul_snd, MonoidAlgebra.mapRingHom_smul, h₁, h₂, h₃,
-        smul_zero]
-
-/-- The pairs `(z Uᵃ⁺¹ g, z Uᵇ⁺¹ g)`. -/
-private def monomialPairs (S G : Type*) [CommRing S] :
-    Set (MonoidAlgebra S[X] G × MonoidAlgebra S[X] G) :=
-  {q | ∃ (g : G) (z : S) (a b : ℕ), q =
-    (MonoidAlgebra.single g (monomial (a + 1) z), MonoidAlgebra.single g (monomial (b + 1) z))}
-
-private theorem monomialPairs_subset_agreeingPairs :
-    monomialPairs S G ⊆ agreeingPairs S G := by
-  rintro _ ⟨g, z, a, b, rfl⟩
-  refine ⟨?_, ?_, ?_⟩ <;> simp [eval_monomial]
-
-/-- Every pair of elements of `U S[U][G]` which agree at `U = 1` is a sum of pairs
-`(z Uᵃ⁺¹ g, z Uᵇ⁺¹ g)`. -/
-private theorem agreeingPairs_subset_closure_monomialPairs :
-    (agreeingPairs S G : Set (MonoidAlgebra S[X] G × MonoidAlgebra S[X] G)) ⊆
-      AddSubmonoid.closure (monomialPairs S G) := by
-  -- It holds for the pair of `U y` and `U y(1)`, in either order.
-  have key (y : MonoidAlgebra S[X] G) :
-      ((X : S[X]) • y, (X : S[X]) • MonoidAlgebra.mapRingHom G C
-          (MonoidAlgebra.mapRingHom G (evalRingHom 1) y)) ∈
-        AddSubmonoid.closure (monomialPairs S G) ∧
-      ((X : S[X]) • MonoidAlgebra.mapRingHom G C (MonoidAlgebra.mapRingHom G (evalRingHom 1) y),
-          (X : S[X]) • y) ∈ AddSubmonoid.closure (monomialPairs S G) := by
-    induction y using MonoidAlgebra.induction_linear with
-    | zero =>
-      simp only [_root_.map_zero, smul_zero]
-      exact ⟨zero_mem _, zero_mem _⟩
-    | add y y' hy hy' =>
-      simpa only [map_add, smul_add, Prod.mk_add_mk] using
-        And.intro (add_mem hy.1 hy'.1) (add_mem hy.2 hy'.2)
-    | single g p =>
-      induction p using Polynomial.induction_on' with
-      | add p q hp hq =>
-        simpa only [MonoidAlgebra.single_add, map_add, smul_add, Prod.mk_add_mk] using
-          And.intro (add_mem hp.1 hq.1) (add_mem hp.2 hq.2)
-      | monomial a z =>
-        exact ⟨AddSubmonoid.subset_closure ⟨g, z, a, 0, by
-            simp [X_mul_monomial, X_mul_C, C_mul_X_eq_monomial]⟩,
-          AddSubmonoid.subset_closure ⟨g, z, 0, a, by
-            simp [X_mul_monomial, X_mul_C, C_mul_X_eq_monomial]⟩⟩
-  rintro ⟨y₁, y₂⟩ ⟨h₁, h₂, h⟩
-  obtain ⟨x₁, hx₁⟩ := MonoidAlgebra.exists_eq_X_smul_add y₁
-  obtain ⟨x₂, hx₂⟩ := MonoidAlgebra.exists_eq_X_smul_add y₂
-  simp only [h₁, h₂, _root_.map_zero, add_zero] at hx₁ hx₂
-  have h' : MonoidAlgebra.mapRingHom G (evalRingHom 1) x₁ =
-      MonoidAlgebra.mapRingHom G (evalRingHom 1) x₂ := by
-    simpa [hx₁, hx₂, MonoidAlgebra.mapRingHom_smul] using h
-  -- `(U x₁, U x₂) = (U x₁, U c) + (U c, U x₂) + (U (-c), U (-c))` for the common value `c`.
-  convert add_mem (add_mem (key x₁).1 (key x₂).2) (key (-MonoidAlgebra.mapRingHom G C
-    (MonoidAlgebra.mapRingHom G (evalRingHom 1) x₂))).1 using 1
-  simp [hx₁, hx₂, h']
-
-/-- The line `1 + ε (f - 1)` from `1` to `f ∈ S[U][G]`, where `ε` is a new variable of the
-coefficient ring. -/
-private def lineTo (f : MonoidAlgebra S[X] G) : MonoidAlgebra S[X][X] G :=
-  1 + (C X : S[X][X]) • (MonoidAlgebra.mapRingHom G (Polynomial.mapRingHom C) f - 1)
-
-private theorem mapRingHom_evalRingHom_zero_lineTo {f : MonoidAlgebra S[X] G}
-    (hf : MonoidAlgebra.mapRingHom G (evalRingHom 0) f = 1) :
-    MonoidAlgebra.mapRingHom G (evalRingHom 0) (lineTo f) = 1 := by
-  have h := f.mapRingHom_evalRingHom_mapRingHom_mapRingHom C 0
-  rw [_root_.map_zero, hf, _root_.map_one] at h
-  simp [lineTo, MonoidAlgebra.mapRingHom_smul, h]
-
-/-- Setting `ε = 1` in the line from `1` to `f` recovers `f`. -/
-private theorem mapRingHom_lineTo (f : MonoidAlgebra S[X] G) :
-    MonoidAlgebra.mapRingHom G (Polynomial.mapRingHom (evalRingHom (1 : S))) (lineTo f) = f := by
-  have h : MonoidAlgebra.mapRingHom G (Polynomial.mapRingHom (evalRingHom (1 : S)))
-      (MonoidAlgebra.mapRingHom G (Polynomial.mapRingHom C) f) = f := by
-    ext g n
-    simp
-  simp [lineTo, MonoidAlgebra.mapRingHom_smul, h]
-
-/-- If `f, f' ∈ 1 + U S[U][G]` agree at `U = 1`, then `f - 1` and `f' - 1` form an agreeing pair,
-also after adjoining `ε` to the coefficient ring. -/
-private theorem sub_one_mem_agreeingPairs {f f' : MonoidAlgebra S[X] G}
-    (hf : MonoidAlgebra.mapRingHom G (evalRingHom 0) f = 1)
-    (hf' : MonoidAlgebra.mapRingHom G (evalRingHom 0) f' = 1)
-    (h : MonoidAlgebra.mapRingHom G (evalRingHom 1) f =
-      MonoidAlgebra.mapRingHom G (evalRingHom 1) f') :
-    (MonoidAlgebra.mapRingHom G (Polynomial.mapRingHom C) f - 1,
-      MonoidAlgebra.mapRingHom G (Polynomial.mapRingHom C) f' - 1) ∈ agreeingPairs S[X] G := by
-  have h₀ := f.mapRingHom_evalRingHom_mapRingHom_mapRingHom C 0
-  have h₀' := f'.mapRingHom_evalRingHom_mapRingHom_mapRingHom C 0
-  have h₁ := f.mapRingHom_evalRingHom_mapRingHom_mapRingHom C 1
-  have h₁' := f'.mapRingHom_evalRingHom_mapRingHom_mapRingHom C 1
-  simp only [_root_.map_zero, _root_.map_one, hf, hf', h] at h₀ h₀' h₁ h₁'
-  exact ⟨by simp [h₀], by simp [h₀'], by simp [h₁, h₁']⟩
-
-end Pairs
 
 /-! ### Weight factors and the weighted unit law -/
 
@@ -459,17 +340,17 @@ theorem X_pow_dvd_weightedUnitLaw_sub (hf : MonoidAlgebra.mapRingHom G (evalRing
     exact X_pow_dvd_iff.2 fun n hn ↦ by simpa using PowerSeries.X_pow_dvd_iff.1 key n hn
   · simp [hm]
 
-section Ext
+section Comparison
 
 variable {R' : Type*} [CommRing R'] [Algebra R' S] {d' : ℕ}
   {D' : Determinant R'[T;T⁻¹] (MonoidAlgebra R'[T;T⁻¹] (G × Multiplicative ℤ)) d'}
   {M' : Finset ℤ} {P' : ℤ → G → R'[X]} {m' : ℤ}
 
-/-- **Extensionality of the weighted unit law.** The values at the elementary factors `1 - z Uᵃ g`,
-for `a ≥ 1`, determine the weighted unit law of a given weight on `1 + U S[U][G]`: two weighted unit
-laws with the same values there are equal, also when they come from determinants over different
-rings or have different weights. -/
-theorem weightedUnitLaw_ext (hD' : D'.HasWeightFactors M' P')
+/-- The values at the elementary factors `1 - z Uᵃ g`, for `a ≥ 1`, determine the weighted unit law
+of a given weight on `1 + U S[U][G]`: two weighted unit laws with the same values there agree at
+every `f ∈ 1 + U S[U][G]`, also when they come from determinants over different rings or have
+different weights. -/
+theorem weightedUnitLaw_eq_of_forall_one_sub_single (hD' : D'.HasWeightFactors M' P')
     (h : ∀ (g : G) (z : S) (a : ℕ), 0 < a →
       D.weightedUnitLaw M m (1 - MonoidAlgebra.single g (C z * X ^ a)) =
         D'.weightedUnitLaw M' m' (1 - MonoidAlgebra.single g (C z * X ^ a)))
@@ -499,11 +380,11 @@ theorem weightedUnitLaw_congr (hD' : D'.HasWeightFactors M' P') (hm : m ∈ M) (
     (hP : ∀ g, (P m g).map (algebraMap R S) = (P' m' g).map (algebraMap R' S))
     (hf : MonoidAlgebra.mapRingHom G (evalRingHom 0) f = 1) :
     D.weightedUnitLaw M m f = D'.weightedUnitLaw M' m' f :=
-  hD.weightedUnitLaw_ext hD' (fun g z a ha ↦ by
+  hD.weightedUnitLaw_eq_of_forall_one_sub_single hD' (fun g z a ha ↦ by
     rw [hD.weightedUnitLaw_one_sub_single hm g z ha, hD'.weightedUnitLaw_one_sub_single hm' g z ha,
       hP g]) hf
 
-end Ext
+end Comparison
 
 /-! ### Evaluation at `U = 1` -/
 
@@ -537,50 +418,38 @@ private def equalValuePairs (m : ℤ) :
     rintro q q' ⟨h₁, h₂, h₃⟩ ⟨h₁', h₂', h₃'⟩
     simp [h₁, h₂, h₁', h₂', hD.weightedUnitLaw_mul, h₃, h₃']
 
-/-- The unit law takes the same value `P_{m,g}(-z)` at `U = 1` on `1 + z Uᵃ⁺¹ g` for all `a`. -/
-private theorem one_add_mem_equalValuePairs (m : ℤ) (g : G) (z : S) (a b : ℕ) :
-    1 + (MonoidAlgebra.single g (monomial (a + 1) z), MonoidAlgebra.single g (monomial (b + 1) z)) ∈
+/-- The unit law takes the same value `P_{m,g}(z)` at `U = 1` on `1 - z Uᵃ g` for all `a ≥ 1`. -/
+private theorem one_sub_single_mem_equalValuePairs (m : ℤ) (g : G) (z : S) {a b : ℕ} (ha : 0 < a)
+    (hb : 0 < b) :
+    (1 - MonoidAlgebra.single g (C z * X ^ a), 1 - MonoidAlgebra.single g (C z * X ^ b)) ∈
       hD.equalValuePairs m := by
-  have h (n : ℕ) : 1 + MonoidAlgebra.single g (monomial (n + 1) z) =
-      1 - MonoidAlgebra.single g (C (-z) * X ^ (n + 1)) := by
-    simp [C_mul_X_pow_eq_monomial]
-  refine ⟨by simp [eval_monomial], by simp [eval_monomial], ?_⟩
+  refine ⟨by simp [ha.ne'], by simp [hb.ne'], ?_⟩
   by_cases hm : m ∈ M
-  · simp only [Prod.fst_add, Prod.snd_add, Prod.fst_one, Prod.snd_one, h,
-      hD.weightedUnitLaw_one_sub_single hm g _ (Nat.succ_pos _)]
-    simp [eval_comp]
+  · simp [hD.weightedUnitLaw_one_sub_single hm g z ha, hD.weightedUnitLaw_one_sub_single hm g z hb,
+      eval_comp]
   · simp [hm]
 
 /-- If `f` and `f'` agree at `U = 1`, the evaluated unit laws of the lines from `1` to `f` and to
 `f'` agree, because they agree modulo every power of the parameter `ε`. -/
-private theorem eval_one_weightedUnitLaw_lineTo_eq
+private theorem eval_one_weightedUnitLaw_coeffLine_eq
     (hf : MonoidAlgebra.mapRingHom G (evalRingHom 0) f = 1)
     (hf' : MonoidAlgebra.mapRingHom G (evalRingHom 0) f' = 1)
     (h : MonoidAlgebra.mapRingHom G (evalRingHom 1) f =
       MonoidAlgebra.mapRingHom G (evalRingHom 1) f') :
-    (D.weightedUnitLaw M m (lineTo f)).eval 1 = (D.weightedUnitLaw M m (lineTo f')).eval 1 := by
+    (D.weightedUnitLaw M m f.coeffLine).eval 1 = (D.weightedUnitLaw M m f'.coeffLine).eval 1 := by
   ext r
   -- Approximate the pair of lines modulo `ε ^ (r + 1)` by a pair with the same evaluated unit law.
-  have hN (e : MonoidAlgebra S[X][X] G × MonoidAlgebra S[X][X] G) (he : e ∈ monomialPairs S[X] G)
-      (k : ℕ) : 1 + (C X : S[X][X]) ^ (k + 1) • e ∈ hD.equalValuePairs m := by
-    obtain ⟨g, z, a, b, rfl⟩ := he
-    convert hD.one_add_mem_equalValuePairs m g (X ^ (k + 1) * z) a b using 2
-    simp only [Prod.smul_mk, MonoidAlgebra.smul_single, smul_eq_mul, ← C_pow, C_mul_monomial]
-  obtain ⟨w, -, ⟨hw₁, hw₂, hw⟩, y, -, hy⟩ :=
-    (hD.equalValuePairs m).exists_one_add_smul_mem_eq_add_pow_smul
-      monomialPairs_subset_agreeingPairs agreeingPairs_subset_closure_monomialPairs hN
-      (sub_one_mem_agreeingPairs hf hf' h) r
-  have hpair : (lineTo f, lineTo f') =
-      (1 + (C X : S[X][X]) • w) + (C (X ^ (r + 1)) : S[X][X]) • y := by
-    refine (congrArg (1 + (C X : S[X][X]) • ·) hy).trans ?_
-    rw [C_pow]
-    module
+  obtain ⟨q, hq, hline⟩ := MonoidAlgebra.exists_mem_pairsEqAtOne_coeffLine_eq hf hf' h
+  obtain ⟨p, ⟨hp₁, hp₂, hp⟩, y, hy⟩ :=
+    MonoidAlgebra.exists_mem_one_add_C_smul_eq_add_C_pow_smul (N := hD.equalValuePairs m)
+      (fun g _ _ _ ha hb ↦ hD.one_sub_single_mem_equalValuePairs m g _ ha hb) hq (r + 1)
+  rw [← hline] at hy
   have hdvd := dvd_sub
-    (hD.dvd_eval_one_sub (m := m) (mapRingHom_evalRingHom_zero_lineTo hf) hw₁
-      (congrArg Prod.fst hpair))
-    (hD.dvd_eval_one_sub (m := m) (mapRingHom_evalRingHom_zero_lineTo hf') hw₂
-      (congrArg Prod.snd hpair))
-  rw [hw, sub_sub_sub_cancel_right] at hdvd
+    (hD.dvd_eval_one_sub (m := m) (MonoidAlgebra.mapRingHom_evalRingHom_zero_coeffLine hf) hp₁
+      (congrArg Prod.fst hy))
+    (hD.dvd_eval_one_sub (m := m) (MonoidAlgebra.mapRingHom_evalRingHom_zero_coeffLine hf') hp₂
+      (congrArg Prod.snd hy))
+  rw [hp, sub_sub_sub_cancel_right] at hdvd
   simpa [sub_eq_zero] using X_pow_dvd_iff.1 hdvd r r.lt_succ_self
 
 /-- The weighted unit law evaluated at `U = 1` depends only on the value of its argument at
@@ -593,10 +462,11 @@ theorem eval_one_weightedUnitLaw_eq (hf : MonoidAlgebra.mapRingHom G (evalRingHo
   -- The evaluated unit laws of the lines from `1` to `f` and `f'` agree; now set `ε = 1`.
   let φ : S[X] →ₐ[R] S := (aeval (1 : S)).restrictScalars R
   have hφ : (φ : S[X] →+* S) = evalRingHom 1 := by simp [φ, coe_aeval_eq_evalRingHom]
-  have key := congrArg φ (hD.eval_one_weightedUnitLaw_lineTo_eq (m := m) hf hf' h)
-  rwa [hD.map_eval_one_weightedUnitLaw φ (mapRingHom_evalRingHom_zero_lineTo hf),
-    hD.map_eval_one_weightedUnitLaw φ (mapRingHom_evalRingHom_zero_lineTo hf'), hφ,
-    mapRingHom_lineTo, mapRingHom_lineTo] at key
+  have key := congrArg φ (hD.eval_one_weightedUnitLaw_coeffLine_eq (m := m) hf hf' h)
+  rw [hD.map_eval_one_weightedUnitLaw φ (MonoidAlgebra.mapRingHom_evalRingHom_zero_coeffLine hf),
+    hD.map_eval_one_weightedUnitLaw φ (MonoidAlgebra.mapRingHom_evalRingHom_zero_coeffLine hf'),
+    hφ] at key
+  simpa using key
 
 end HasWeightFactors
 
@@ -637,7 +507,7 @@ private theorem lineValue_eq {x : MonoidAlgebra S G} {f : MonoidAlgebra S[X] G}
     (hx : MonoidAlgebra.mapRingHom G (evalRingHom 1) f = x) :
     lineValue D M m x = (D.weightedUnitLaw M m f).eval 1 :=
   hD.eval_one_weightedUnitLaw_eq x.mapRingHom_evalRingHom_zero_one_add_X_smul hf
-    (by simp [MonoidAlgebra.mapRingHom_evalRingHom_one_add_X_smul, hx])
+    (by simp [hx])
 
 private theorem lineValue_mul (x y : MonoidAlgebra S G) :
     lineValue D M m (x * y) = lineValue D M m x * lineValue D M m y := by
@@ -646,7 +516,7 @@ private theorem lineValue_mul (x y : MonoidAlgebra S G) :
   rw [hD.lineValue_eq (f := (1 + (X : S[X]) • (MonoidAlgebra.mapRingHom G C x - 1)) *
       (1 + (X : S[X]) • (MonoidAlgebra.mapRingHom G C y - 1)))
       (by rw [_root_.map_mul, hx, hy, one_mul])
-      (by simp [MonoidAlgebra.mapRingHom_evalRingHom_one_add_X_smul]),
+      (by simp),
     hD.weightedUnitLaw_mul hx hy, eval_mul, lineValue, lineValue]
 
 end

@@ -25,6 +25,8 @@ so these maps give the whole law, with no tensor products
 ## Main declarations
 
 * `TauCeti.Determinant.evalMonoidAlgebra D m B`: the monoid homomorphism `B[Γ] →* B`.
+* `TauCeti.Determinant.evalMonoidAlgebra_self`: over `A` itself it sends `∑ a_g g` to the value of
+  `D` at `∑ a_g m(g)`.
 * `TauCeti.Determinant.map_evalMonoidAlgebra`: it is natural in the `A`-algebra `B`.
 * `TauCeti.Determinant.evalMonoidAlgebra_of_tensorCommAlgEquivL`: for `R = A[Γ]` it is the law of
   `D`, under the identification of `B ⊗ A[Γ]` with `B[Γ]`.
@@ -63,6 +65,19 @@ theorem evalMonoidAlgebra_apply (x : MonoidAlgebra B Γ) :
     D.evalMonoidAlgebra m B x = Algebra.TensorProduct.rid A A B
       (D.toLaw.toFun B (MonoidAlgebra.sumTmul A m (RingHom.id B) x)) := by
   simp [evalMonoidAlgebra]
+
+/-- With coefficients in `A` itself, the evaluation at `∑ a_g g` is the value of `D` at the element
+`∑ a_g m(g)` of `R`. -/
+@[simp]
+theorem evalMonoidAlgebra_self (x : MonoidAlgebra A Γ) :
+    D.evalMonoidAlgebra m A x = D (MonoidAlgebra.lift A R Γ m x) := by
+  have h : MonoidAlgebra.sumTmul A m (RingHom.id A) x = 1 ⊗ₜ MonoidAlgebra.lift A R Γ m x := by
+    induction x using MonoidAlgebra.induction_linear with
+    | zero => simp
+    | add x y hx hy => simp only [map_add, hx, hy, tmul_add]
+    | single g a => simp [smul_tmul']
+  rw [evalMonoidAlgebra_apply, h]
+  exact (D.apply_eq_rid_toFun_of_rTensor_eq (AlgHom.id A A) (by simp)).symm
 
 /-- The evaluation of a determinant on a monoid algebra is natural in the coefficient algebra. -/
 theorem map_evalMonoidAlgebra {B' : Type*} [CommSemiring B'] [Algebra A B'] (φ : B →ₐ[A] B')
