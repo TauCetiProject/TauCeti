@@ -97,6 +97,9 @@ coboundaries the inner derivations `a ↦ a m - m a`.
   module of inner derivations (`TauCeti.range_hochschildBimoduleCoboundary_zero_self`).
 * `TauCeti.mem_hochschildBimoduleCocycles_one_iff`: the degree-one cocycles are the derivations.
 * `TauCeti.mem_hochschildBimoduleCocycles_two_iff`: the degree-two cocycle identity, explicitly.
+* `TauCeti.apply_one_left_of_mem_hochschildBimoduleCocycles_two`,
+  `TauCeti.apply_one_right_of_mem_hochschildBimoduleCocycles_two`: a degree-two cocycle is
+  determined on pairs containing `1` by its value at `(1, 1)`.
 * `TauCeti.mem_hochschildBimoduleCoboundaries_one_iff`,
   `TauCeti.hochschildBimoduleCohomology.mk_one_eq_zero_iff`: a degree-one cochain is a coboundary
   exactly when it is an inner derivation.
@@ -231,6 +234,22 @@ theorem mem_hochschildBimoduleCocycles_two_iff (ψ : (Fin 2 → A) →ₘₗ[R] 
   · ext x
     rw [← FinVec.etaExpand_eq x]
     exact (hochschildBimoduleCoboundary_two_apply ψ (x 0) (x 1) (x 2)).trans (h _ _ _)
+
+variable {R A M} in
+/-- A degree-two cocycle `ψ` satisfies `ψ(1, a) = ψ(1, 1) a`. -/
+theorem apply_one_left_of_mem_hochschildBimoduleCocycles_two {ψ : (Fin 2 → A) →ₘₗ[R] M}
+    (hψ : ψ ∈ hochschildBimoduleCocycles R A M 2) (a : A) :
+    ψ ![1, a] = op a • ψ ![1, 1] := by
+  have h := (mem_hochschildBimoduleCocycles_two_iff ψ).1 hψ 1 1 a
+  simpa [sub_eq_zero] using h
+
+variable {R A M} in
+/-- A degree-two cocycle `ψ` satisfies `ψ(a, 1) = a ψ(1, 1)`. -/
+theorem apply_one_right_of_mem_hochschildBimoduleCocycles_two {ψ : (Fin 2 → A) →ₘₗ[R] M}
+    (hψ : ψ ∈ hochschildBimoduleCocycles R A M 2) (a : A) :
+    ψ ![a, 1] = a • ψ ![1, 1] := by
+  have h := (mem_hochschildBimoduleCocycles_two_iff ψ).1 hψ a 1 1
+  exact (sub_eq_zero.1 (by simpa using h)).symm
 
 variable {R A M} in
 /-- A degree-one cochain is a coboundary exactly when it is an inner derivation

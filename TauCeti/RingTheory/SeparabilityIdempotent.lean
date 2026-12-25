@@ -31,6 +31,8 @@ The ground ring `R` (with `e = 1 ⊗ 1`) and the matrix algebras `Matrix ι ι R
 
 ## Main results
 
+* `TauCeti.isSeparabilityIdempotent_one_tmul_one_of_surjective`: the separability idempotent
+  `1 ⊗ 1` of an algebra whose structure map is surjective.
 * `TauCeti.isSeparabilityIdempotent_one_tmul_one`,
   `TauCeti.isSeparabilityIdempotent_matrix_sum_single`: separability idempotents for `R` and
   for matrix algebras over `R`.
@@ -64,12 +66,21 @@ structure IsSeparabilityIdempotent (e : A ⊗[R] A) : Prop where
   right. -/
   tmul_one_mul_eq_mul_one_tmul : ∀ a : A, (a ⊗ₜ[R] (1 : A)) * e = e * ((1 : A) ⊗ₜ[R] a)
 
-/-- The ground ring has the separability idempotent `1 ⊗ 1`. -/
-theorem isSeparabilityIdempotent_one_tmul_one :
-    IsSeparabilityIdempotent R R ((1 : R) ⊗ₜ[R] (1 : R)) where
+variable {R A} in
+/-- An algebra whose structure map is surjective, such as the ground ring or a quotient of it, has
+the separability idempotent `1 ⊗ 1`. -/
+theorem isSeparabilityIdempotent_one_tmul_one_of_surjective
+    (h : Function.Surjective (algebraMap R A)) :
+    IsSeparabilityIdempotent R A ((1 : A) ⊗ₜ[R] (1 : A)) where
   mul'_eq_one := by simp
   tmul_one_mul_eq_mul_one_tmul a := by
-    simpa using Algebra.TensorProduct.tmul_one_eq_one_tmul (A := R) (B := R) a
+    obtain ⟨r, rfl⟩ := h a
+    simp [Algebra.algebraMap_eq_smul_one, smul_tmul]
+
+/-- The ground ring has the separability idempotent `1 ⊗ 1`. -/
+theorem isSeparabilityIdempotent_one_tmul_one :
+    IsSeparabilityIdempotent R R ((1 : R) ⊗ₜ[R] (1 : R)) :=
+  isSeparabilityIdempotent_one_tmul_one_of_surjective Function.surjective_id
 
 end Idempotent
 
