@@ -32,6 +32,8 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
 * `ConvexCone.Salient.map`: the image of a salient convex cone under an injective linear map is
   salient.
 * `ConvexCone.Salient.prod`: a product of salient pointed cones is salient.
+* `ConvexCone.Salient.nonneg_of_smul_mem`: a nonzero element of a salient cone has no negative
+  multiple in the cone.
 * `PointedCone.map_comap_eq_of_le_range`: mapping a preimage recovers a cone in the range.
 * `PointedCone.map_le_map_iff_of_injective`: injective maps reflect cone inclusions.
 * `PointedCone.map_comap_span_subtype`: inclusion of the span recovers the original cone.
@@ -83,6 +85,16 @@ theorem prod [IsOrderedRing R] {σ : PointedCone R V} {τ : PointedCone R V'}
   rcases eq_or_ne x 0 with rfl | hx0
   · exact hτ y hy (fun h ↦ hne (by simp [h])) hny
   · exact hσ x hx hx0 hnx
+
+/-- In a salient convex cone over a linearly ordered field, a nonzero element `x` has no negative
+multiple in the cone: if `s • x` lies in the cone, then `0 ≤ s`. -/
+theorem nonneg_of_smul_mem {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Module 𝕜 V] {C : ConvexCone 𝕜 V} (hC : C.Salient) {x : V} (hx : x ∈ C) (hx₀ : x ≠ 0)
+    {s : 𝕜} (hs : s • x ∈ C) : 0 ≤ s := by
+  by_contra! hneg
+  refine hC _ hs (smul_ne_zero hneg.ne hx₀) ?_
+  rw [← neg_smul]
+  exact C.smul_mem (neg_pos.2 hneg) hx
 
 end ConvexCone.Salient
 
