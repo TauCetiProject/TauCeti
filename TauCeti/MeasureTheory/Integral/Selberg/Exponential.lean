@@ -194,8 +194,7 @@ theorem integral_laguerre_selberg (hc : 0 < c) (hα : 0 < α) (hγ : 0 ≤ γ) (
   rw [integral_eq_lintegral_of_nonneg_ae (ae_laguerre_selberg_integrand_nonneg c α γ n)
     (measurable_laguerre_selberg_integrand c α γ n).aestronglyMeasurable,
     lintegral_laguerre_selberg hc hα hγ, ENNReal.toReal_ofReal]
-  refine mul_nonneg (Real.rpow_nonneg hc.le _) (Finset.prod_nonneg fun j _ ↦
-    div_nonneg (mul_nonneg ?_ ?_) ?_) <;> exact (Real.Gamma_pos_of_pos (by positivity)).le
+  positivity
 
 /-- The powers of `2` and `M` that turn Selberg's integral over a symmetric interval into a
 product of convergent factors. -/
@@ -334,7 +333,6 @@ theorem integral_mehta (hc : 0 < c) (hγ : 0 ≤ γ) (n : ℕ) :
   rw [integral_eq_lintegral_of_nonneg_ae (.of_forall (mehta_integrand_nonneg c γ))
     (measurable_mehta_integrand c γ n).aestronglyMeasurable, lintegral_mehta hc hγ,
     ENNReal.toReal_ofReal]
-  refine mul_nonneg (by positivity) (Finset.prod_nonneg fun j _ ↦ div_nonneg ?_ ?_) <;>
-    exact (Real.Gamma_pos_of_pos (by positivity)).le
+  positivity
 
 end TauCeti

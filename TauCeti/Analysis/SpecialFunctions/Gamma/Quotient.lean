@@ -41,7 +41,7 @@ theorem tendsto_rpow_mul_Gamma_div_Gamma (s t : ℝ) :
       rpow_zero]
   · filter_upwards [eventually_gt_atTop 0] with x hx
     simp only [Pi.mul_apply, Pi.div_apply]
-    rw [div_div_div_cancel_left₀ _ _ (Gamma_pos_of_pos (by positivity)).ne', add_assoc, add_assoc]
+    rw [div_div_div_cancel_left₀ _ _ (by positivity), add_assoc, add_assoc]
 
 /-- For real `s` and `t`,
 `2 ^ (2 x + 1 + t) x ^ (1 / 2 + t - 2 s) Γ(x + 1 + s)² / Γ(2 x + 2 + t)` tends to `√π` as the real

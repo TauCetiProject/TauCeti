@@ -263,8 +263,7 @@ private theorem lintegral_pairWeight_left (hγ : 0 < γ) :
       ENNReal.ofReal (Real.Gamma γ ^ (n + 1) / Real.Gamma ((n + 1) * γ)) *
         selbergChamberIntegral (n + 1) α β γ := by
   refine lintegral_lintegral_pairWeight (fun _ ↦ MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo)
-    mem_interlacingPairs_iff_left (div_nonneg (pow_nonneg (Real.Gamma_pos_of_pos hγ).le _)
-      (Real.Gamma_pos_of_pos (by positivity)).le) fun x hx ↦ ?_
+    mem_interlacingPairs_iff_left (by positivity) fun x hx ↦ ?_
   have hV := abs_det_vandermonde_pos hx
   have hw : 0 ≤ selbergWeight α β x * |(vandermonde x).det| :=
     mul_nonneg (selbergWeight_nonneg hx) hV.le
@@ -282,9 +281,7 @@ private theorem lintegral_pairWeight_right (hα : 0 < α) (hβ : 0 < β) (hγ : 
         Real.Gamma (α + β + n * γ)) * selbergChamberIntegral n (α + γ) (β + γ) γ := by
   refine lintegral_lintegral_pairWeight (e := fun y x ↦ (x, y))
     (fun _ ↦ MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo) mem_interlacingPairs_iff_right
-    (div_nonneg (mul_nonneg (mul_pos (Real.Gamma_pos_of_pos hα) (Real.Gamma_pos_of_pos hβ)).le
-      (pow_nonneg (Real.Gamma_pos_of_pos hγ).le _)) (Real.Gamma_pos_of_pos (by positivity)).le)
-    fun y hy ↦ ?_
+    (by positivity) fun y hy ↦ ?_
   have hV := abs_det_vandermonde_pos hy
   have hcomm (x : Fin (n + 1) → ℝ) : pairWeight α β γ x y = |(vandermonde y).det| *
       (selbergWeight α β x * |(vandermonde x).det| * ∏ i, ∏ l, |x i - y l| ^ (γ - 1)) := by
@@ -314,19 +311,15 @@ private theorem selbergChamberIntegral_eq (hα : 0 < α) (hβ : 0 < β) (hγ : 0
       ((∏ j ∈ Finset.range n, Real.Gamma ((j + 1) * γ) / Real.Gamma γ) *
         ∏ j ∈ Finset.range n, Real.Gamma (α + j * γ) * Real.Gamma (β + j * γ) /
           Real.Gamma (α + β + (n + j - 1) * γ)) := by
-  have hΓγ := Real.Gamma_pos_of_pos hγ
   induction n generalizing α β with
   | zero =>
     have huniv : selbergChamber 0 = Set.univ :=
       eq_univ_of_forall fun x ↦ ⟨Subsingleton.strictMono x, fun i ↦ i.elim0⟩
     simp [selbergChamberIntegral, selbergWeight, huniv, volume_pi]
   | succ n ih =>
-    have hΓs : 0 < Real.Gamma (α + β + n * γ) := Real.Gamma_pos_of_pos (by positivity)
-    have hc : 0 < Real.Gamma γ ^ (n + 1) / Real.Gamma ((n + 1) * γ) :=
-      div_pos (pow_pos hΓγ _) (Real.Gamma_pos_of_pos (by positivity))
-    have hd : 0 ≤ Real.Gamma α * Real.Gamma β * Real.Gamma γ ^ n / Real.Gamma (α + β + n * γ) :=
-      div_nonneg (mul_nonneg (mul_pos (Real.Gamma_pos_of_pos hα) (Real.Gamma_pos_of_pos hβ)).le
-        (pow_nonneg hΓγ.le _)) hΓs.le
+    have hc : 0 < Real.Gamma γ ^ (n + 1) / Real.Gamma ((n + 1) * γ) := by positivity
+    have hd : 0 ≤ Real.Gamma α * Real.Gamma β * Real.Gamma γ ^ n / Real.Gamma (α + β + n * γ) := by
+      positivity
     refine (ENNReal.mul_right_inj (ENNReal.ofReal_pos.2 hc).ne' ENNReal.ofReal_ne_top).1 ?_
     rw [selbergChamberIntegral_succ hα hβ hγ, ih (by positivity) (by positivity),
       ← ENNReal.ofReal_mul hd, ← ENNReal.ofReal_mul hc.le]
@@ -412,9 +405,7 @@ private theorem setLIntegral_cube (hα : 0 < α) (hβ : 0 < β) (hγ : 0 ≤ γ)
         Real.Gamma (1 + (j + 1) * γ) /
           (Real.Gamma (α + β + (n + j - 1) * γ) * Real.Gamma (1 + γ))) := by
   rcases hγ.eq_or_lt with rfl | hγ
-  · have hpos : 0 ≤ Real.Gamma α * Real.Gamma β / Real.Gamma (α + β) :=
-      (div_pos (mul_pos (Real.Gamma_pos_of_pos hα) (Real.Gamma_pos_of_pos hβ))
-        (Real.Gamma_pos_of_pos (add_pos hα hβ))).le
+  · have hpos : 0 ≤ Real.Gamma α * Real.Gamma β / Real.Gamma (α + β) := by positivity
     -- The one-dimensional Beta integral is the case of one variable, where `γ` is immaterial.
     have hone : ∫⁻ t in Ioo (0 : ℝ) 1, ENNReal.ofReal (t ^ (α - 1) * (1 - t) ^ (β - 1)) =
         ENNReal.ofReal (Real.Gamma α * Real.Gamma β / Real.Gamma (α + β)) := by

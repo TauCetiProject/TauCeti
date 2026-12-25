@@ -309,12 +309,12 @@ theorem gaussianEnsemble_eigenvalue_density {β : ℕ} (hβ : β = 1 ∨ β = 2)
     rcases hβ with rfl | rfl
     · simp only [eigenvalues₀_gaussianEnsemble_one_eq_orderedEigenvalues_goeMatrix]
       rw [Nat.cast_one, ← map_orderedEigenvalues_goeMeasure, goeMeasure_def,
-        Measure.map_map continuous_orderedEigenvalues.measurable (measurable_goeMatrix n)]
-      rfl
+        Measure.map_map continuous_orderedEigenvalues.measurable (measurable_goeMatrix n),
+        Function.comp_def]
     · simp only [eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix]
       rw [Nat.cast_ofNat, ← map_orderedEigenvalues_gueMeasure, gueMeasure_def,
-        Measure.map_map continuous_orderedEigenvalues.measurable (measurable_gueMatrix n)]
-      rfl
+        Measure.map_map continuous_orderedEigenvalues.measurable (measurable_gueMatrix n),
+        Function.comp_def]
   rw [smul_restrict_setOf_strictAnti_hermiteBetaEnsemble_eq_withDensity,
     hermiteBetaPartition_eq_hermiteBetaSelbergConst β.cast_nonneg] at hlaw
   refine (map_eq_withDensity_of_comp_cast (Fintype.card_fin n) (fun _ ↦ rfl) (D := fun k ↦
@@ -323,9 +323,10 @@ theorem gaussianEnsemble_eigenvalue_density {β : ℕ} (hβ : β = 1 ∨ β = 2)
         rexp (-(β * n / 4) * ∑ i, x i ^ 2) *
           ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ (β : ℝ))) hlaw).trans ?_
   -- The strictly decreasing chamber fills the decreasing one up to a null set of collisions.
+  have hinj : ∀ᵐ x : Fin (Fintype.card (Fin n)) → ℝ, Function.Injective x := by
+    simpa only [volume_pi] using ae_injective_pi fun _ ↦ (volume : Measure ℝ)
   refine withDensity_congr_ae ?_
-  filter_upwards [show ∀ᵐ x : Fin (Fintype.card (Fin n)) → ℝ, Function.Injective x from
-    ae_injective_pi fun _ ↦ volume] with x hx
+  filter_upwards [hinj] with x hx
   have hiff : x ∈ {x : Fin (Fintype.card (Fin n)) → ℝ | StrictAnti x} ↔
       x ∈ {x : Fin (Fintype.card (Fin n)) → ℝ | Antitone x} :=
     ⟨StrictAnti.antitone, fun h ↦ Antitone.strictAnti_of_injective h hx⟩
