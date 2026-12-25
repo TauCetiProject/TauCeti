@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Iso
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi.Morphism
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Representability
 public import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.ComponentBaseChange
@@ -275,25 +276,27 @@ theorem isoToOver_jacobianBaseChangeIso :
   -- not fire; the two remaining transports agree by proof irrelevance.
   rfl
 
-/-- **`jacobianBaseChangeIso` on points.** A point `ψ` of the Jacobian of the base-changed curve
-`X_K`, carried to the base change of the Jacobian of `X` by `jacobianBaseChangeIso f K`,
-corresponds under `AbelianVariety.baseChangePointMulEquiv` to the point of the Jacobian of `X`
-representing the base change (`relativePicardDegreeZeroFppfSheafBaseChangeIso`) of the
-degree-zero class that `ψ` represents. -/
-theorem jacobianRepresentableBy_homEquiv_baseChange {T : Over (Spec (.of K))}
-    (ψ : T ⟶ (jacobian (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)).toOver) :
-    (jacobianRepresentableBy f).homEquiv
-        (AbelianVariety.baseChangePointMulEquiv (jacobian f) K T
-          (ψ ≫ AbelianVariety.Hom.toOverHom (jacobianBaseChangeIso f K).hom)) =
-      (relativePicardDegreeZeroFppfSheafBaseChangeIso f _).hom.hom.app (Opposite.op T)
-        ((jacobianRepresentableBy _).homEquiv ψ) := by
-  rw [AbelianVariety.baseChangePointMulEquiv_apply, Category.assoc,
+/-- **`jacobianBaseChangeIso` on Abel–Jacobi points.** The Abel–Jacobi image in `Jac (X_K)` of a
+point `x` of the base-changed curve `X_K`, pointed at the base change of `x₀`, carried to the base
+change of the Jacobian of `X` by `jacobianBaseChangeIso f K`, corresponds under
+`AbelianVariety.baseChangePointMulEquiv` to the Abel–Jacobi image in `Jac X` of the same point
+regarded over `k`. This is `homEquiv_symm_comp_abelJacobi_baseChange` for the Jacobian. -/
+theorem baseChangePointMulEquiv_comp_abelJacobi_jacobianBaseChangeIso_hom
+    {x₀ : Spec (.of k) ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 _) {T : Over (Spec (.of K))}
+    (x : T ⟶ Over.mk (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)) :
+    AbelianVariety.baseChangePointMulEquiv (jacobian f) K T
+        (x ≫ abelJacobi (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)
+            (baseChangeSection_fst f x₀ hx₀ (Over.mk _))
+            (jacobianRepresentableBy (pullback.fst _ f)) ≫
+          AbelianVariety.Hom.toOverHom (jacobianBaseChangeIso f K).hom) =
+      baseChangePointToBase f _ x ≫ abelJacobi f hx₀ (jacobianRepresentableBy f) := by
+  rw [AbelianVariety.baseChangePointMulEquiv_apply, Category.assoc, Category.assoc,
     ← AbelianVariety.isoToOver_hom, isoToOver_jacobianBaseChangeIso]
   simp only [Iso.trans_hom, eqToIso.hom, Functor.mapIso_hom, eqToHom_map, Category.assoc,
     eqToHom_trans]
   -- The remaining `eqToHom`s are transports along `jacobian_toOver`, which holds by `rfl`, so the
-  -- goal is the degree-zero statement for `picardComponentBaseChangeIso`.
-  exact picardComponentZeroRepresentableBy_homEquiv_baseChange f _ ψ
+  -- goal is the statement for `picardComponentBaseChangeIso`.
+  exact homEquiv_symm_comp_abelJacobi_baseChange f hx₀ _ x
 
 end BaseChange
 

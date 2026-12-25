@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Picard.Albanese
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
-import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.BaseChange
 
 /-!
 # The Albanese property of the Jacobian and its base change
@@ -23,9 +22,10 @@ For a field extension `K / k`, the base change `abelJacobiBaseChange f K hx₀` 
 from the base-changed curve `X_K` to the base change `(Jac X)_K` of the Jacobian. On points it is
 the Abel–Jacobi morphism of `X`: a `T`-point of `X_K`, for `T` over `K`, is sent to the point of
 `(Jac X)_K` corresponding to the Abel–Jacobi image of the same point regarded over `k`
-(`baseChangePointMulEquiv_comp_abelJacobiBaseChange`). Through the base-change isomorphism
-`jacobianBaseChangeIso f K : Jac (X_K) ≅ (Jac X)_K` it is the Abel–Jacobi morphism of `X_K`
-pointed at the base change of `x₀` (`abelJacobi_comp_jacobianBaseChangeIso_hom`). Hence
+(`baseChangePointMulEquiv_comp_abelJacobiBaseChange`), and it is the image of `a` under the
+pullback functor along `Spec K ⟶ Spec k` (`abelJacobiBaseChange_eq`). Through the base-change
+isomorphism `jacobianBaseChangeIso f K : Jac (X_K) ≅ (Jac X)_K` it is the Abel–Jacobi morphism of
+`X_K` pointed at the base change of `x₀` (`abelJacobi_comp_jacobianBaseChangeIso_hom`). Hence
 
 * `isAlbanese_abelJacobiBaseChange`: `(Jac X)_K`, with `abelJacobiBaseChange f K hx₀`, has the
   Albanese property for `X_K` pointed at the base change of `x₀`;
@@ -100,27 +100,54 @@ theorem baseChangePointMulEquiv_comp_abelJacobiBaseChange {T : Over (Spec (.of K
   rw [AbelianVariety.baseChangePointMulEquiv_naturality_left, abelJacobiBaseChange,
     MulEquiv.apply_symm_apply, ← Category.assoc, comp_baseChangePointToBase, Category.comp_id]
 
+/-- **The base change of the Abel–Jacobi morphism as a pullback.** Up to the canonical
+identifications of `X_K` and `(Jac X)_K` with the pullbacks of `X` and `Jac X`,
+`abelJacobiBaseChange f K hx₀` is the image of the Abel–Jacobi morphism of `X` under the pullback
+functor along `Spec K ⟶ Spec k`. -/
+theorem abelJacobiBaseChange_eq :
+    abelJacobiBaseChange f K hx₀ =
+      (Over.isoMk (pullbackSymmetry (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)
+          (pullbackSymmetry_hom_comp_snd _ f) :
+        Over.mk (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f) ≅
+          (Over.pullback _).obj (Over.mk f)).hom ≫
+        (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))).map
+          (abelJacobi f hx₀ (jacobianRepresentableBy f)) ≫
+        eqToHom ((jacobian f).baseChange_toOver K).symm := by
+  rw [abelJacobiBaseChange, AbelianVariety.baseChangePointMulEquiv_symm_apply,
+    Adjunction.homEquiv_naturality_right, Category.assoc]
+  congr 1
+  apply Over.OverMorphism.ext
+  apply pullback.hom_ext <;> simp [Adjunction.homEquiv_unit]
+
 /-- **The base change of the Abel–Jacobi morphism is the Abel–Jacobi morphism of the base
 change.** Under the base-change isomorphism `jacobianBaseChangeIso f K : Jac (X_K) ≅ (Jac X)_K`,
 the Abel–Jacobi morphism of the curve `X_K` pointed at the base change of `x₀` is the base change
 `abelJacobiBaseChange f K hx₀` of the Abel–Jacobi morphism of `X`. -/
+@[reassoc (attr := simp)]
 theorem abelJacobi_comp_jacobianBaseChangeIso_hom :
     abelJacobi (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)
         (baseChangeSection_fst f x₀ hx₀ (Over.mk _))
         (jacobianRepresentableBy (pullback.fst _ f)) ≫
       AbelianVariety.Hom.toOverHom (jacobianBaseChangeIso f K).hom =
     abelJacobiBaseChange f K hx₀ := by
-  let φ := Spec.map (CommRingCat.ofHom (algebraMap k K))
-  -- Compare the corresponding points over `k` through the representation of `Pic⁰_{X/k}`.
   apply (AbelianVariety.baseChangePointMulEquiv (jacobian f) K _).injective
-  apply (jacobianRepresentableBy f).homEquiv.injective
-  have h := baseChangePointMulEquiv_comp_abelJacobiBaseChange f K hx₀ (𝟙 _)
-  rw [Category.id_comp] at h
-  rw [jacobianRepresentableBy_homEquiv_baseChange, h]
-  -- Both sides are Abel–Jacobi classes, related by the base change of `Pic⁰`.
-  exact (congrArg _ (homEquiv_abelJacobi _ _ _)).trans
-    ((relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_app_abelJacobiMapToPicZeroFppf f φ hx₀
-      (𝟙 _)).trans (homEquiv_comp_abelJacobi f hx₀ _ _).symm)
+  simpa only [Category.id_comp] using
+    (baseChangePointMulEquiv_comp_abelJacobi_jacobianBaseChangeIso_hom f K hx₀ (𝟙 _)).trans
+      (baseChangePointMulEquiv_comp_abelJacobiBaseChange f K hx₀ (𝟙 _)).symm
+
+/-- The isomorphism `(Jac X)_K ≅ Jac (X_K)` inverse to `jacobianBaseChangeIso f K` carries the
+base change `abelJacobiBaseChange f K hx₀` of the Abel–Jacobi morphism of `X` to the Abel–Jacobi
+morphism of `X_K` pointed at the base change of `x₀`. -/
+@[reassoc (attr := simp)]
+theorem abelJacobiBaseChange_comp_jacobianBaseChangeIso_inv :
+    abelJacobiBaseChange f K hx₀ ≫
+        AbelianVariety.Hom.toOverHom (jacobianBaseChangeIso f K).inv =
+      abelJacobi (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)
+        (baseChangeSection_fst f x₀ hx₀ (Over.mk _))
+        (jacobianRepresentableBy (pullback.fst _ f)) := by
+  rw [← abelJacobi_comp_jacobianBaseChangeIso_hom, Category.assoc,
+    ← AbelianVariety.Hom.toOverHom_comp, Iso.hom_inv_id, AbelianVariety.Hom.toOverHom_id,
+    Category.comp_id]
 
 /-- **The Albanese property after base change.** For a field extension `K / k`, the base change
 `(Jac X)_K` of the Jacobian, with the base change `abelJacobiBaseChange f K hx₀` of the
