@@ -365,12 +365,13 @@ theorem nonempty_basis_rightModule (hσ : starRingEnd (QuadraticAlgebra K a b) �
   have : FiniteDimensional K X := Module.Finite.trans (QuadraticAlgebra K a b) X
   have := isSimpleRing_of_starRingEnd_ne_id hσ hc
   -- `X` and `ℍ[K,a,b,c]ʳ` both have dimension `4 r` over `K`.
+  have hX : finrank K X = 2 * (2 * r) := by
+    rw [← finrank_mul_finrank K (QuadraticAlgebra K a b) X, hr, QuadraticAlgebra.finrank_eq_two]
+  have hB : finrank K ℍ[K,a,b,c]ᵐᵒᵖ = 4 := by
+    rw [← (opLinearEquiv K).finrank_eq, QuaternionAlgebra.finrank_eq_four]
+  have hBr : finrank K (Fin r → ℍ[K,a,b,c]ᵐᵒᵖ) = r * 4 := by simp [finrank_pi_fintype, hB]
   obtain ⟨φ⟩ := IsSimpleRing.nonempty_linearEquiv_of_finrank_eq (R := ℍ[K,a,b,c]ᵐᵒᵖ) K
-    (M := X) (N := Fin r → ℍ[K,a,b,c]ᵐᵒᵖ) (by
-      rw [← finrank_mul_finrank K (QuadraticAlgebra K a b) X, hr, QuadraticAlgebra.finrank_eq_two,
-        finrank_pi_fintype, ← (opLinearEquiv K).finrank_eq, QuaternionAlgebra.finrank_eq_four,
-        Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-      ring)
+    (M := X) (N := Fin r → ℍ[K,a,b,c]ᵐᵒᵖ) (by lia)
   exact ⟨.ofEquivFun φ⟩
 
 end QuaternionAlgebra

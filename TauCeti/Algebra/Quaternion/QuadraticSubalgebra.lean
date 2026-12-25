@@ -35,6 +35,8 @@ conjugations, carries the norm of `E` to the reduced norm of `B`, and satisfies 
   `TauCeti.QuaternionAlgebra.ofQuadraticAlgebra_add_j_mul_eq_zero_iff`: `B = E ⊕ j E`.
 * `TauCeti.QuaternionAlgebra.ofQuadraticAlgebra_mul_comm_of_star_eq`: an element of `E` fixed by
   `σ` is central in `B`.
+* `TauCeti.QuaternionAlgebra.ofQuadraticAlgebra_mul_sub_mul_ofQuadraticAlgebra`: the commutator of
+  `e ∈ E` with `p + j q` is `j (σ(e) - e) q`.
 * `TauCeti.QuaternionAlgebra.normMulEquiv_ofQuadraticAlgebra`,
   `TauCeti.QuaternionAlgebra.normMulEquiv_apply_j_eq_ofQuadraticAlgebra_mul`,
   `TauCeti.QuaternionAlgebra.normMulEquiv_j_mul_ofQuadraticAlgebra`: the norm-rescaling
@@ -172,6 +174,14 @@ theorem ofQuadraticAlgebra_mul_comm_of_star_eq {z : QuadraticAlgebra R a b} (hz 
   · ring
   · linear_combination (-x.imJ) * h1 - a * x.imK * h2
   · linear_combination x.imK * h1 - x.imJ * h2
+
+/-- The commutator of `e` with `p + j q` is `j (σ(e) - e) q`, for `e`, `p` and `q` in the quadratic
+subalgebra. -/
+theorem ofQuadraticAlgebra_mul_sub_mul_ofQuadraticAlgebra (e p q : QuadraticAlgebra R a b) :
+    ofQuadraticAlgebra c e * (ofQuadraticAlgebra c p + ⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra c q) -
+        (ofQuadraticAlgebra c p + ⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra c q) * ofQuadraticAlgebra c e =
+      (⟨0, 0, 1, 0⟩ : ℍ[R,a,b,c]) * ofQuadraticAlgebra c ((star e - e) * q) := by
+  ext <;> simp [ofQuadraticAlgebra_apply] <;> ring
 
 /-- The images of a unit of `R[ω]` and of its inverse cancel in `ℍ[R,a,b,c]`. -/
 @[simp]

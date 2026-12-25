@@ -125,34 +125,27 @@ theorem isSimpleRing_of_starRingEnd_ne_id [Field K] {a b c : K}
     by_contra! h
     exact hI (eq_bot_iff.2 fun x hx ↦ (TwoSidedIdeal.mem_bot _).2 (h x hx))
   rw [← I.one_mem_iff]
-  set p : QuadraticAlgebra K a b := ⟨x.re, x.imI⟩
-  set q : QuadraticAlgebra K a b := ⟨x.imJ + b * x.imK, -x.imK⟩
-  have hx : x = ofQuadraticAlgebra c p + ⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra c q :=
-    eq_ofQuadraticAlgebra_add_j_mul c x
+  -- A nonzero element of the field `E` is a unit, so `I` contains `1` once it contains one.
+  have hunit {u : QuadraticAlgebra K a b} (hu : u ≠ 0) (huI : ofQuadraticAlgebra c u ∈ I) :
+      1 ∈ I := by
+    simpa [← map_mul, inv_mul_cancel₀ hu] using I.mul_mem_left (ofQuadraticAlgebra c u⁻¹) _ huI
+  obtain ⟨p, q, rfl⟩ : ∃ p q : QuadraticAlgebra K a b,
+      x = ofQuadraticAlgebra c p + ⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra c q :=
+    ⟨_, _, eq_ofQuadraticAlgebra_add_j_mul c x⟩
   by_cases hq : q = 0
-  · -- `x = p` is a nonzero element of the field `E`, hence a unit.
-    have hp : p ≠ 0 := fun hp ↦ hx0 (by rw [hx, hp, hq]; simp)
-    rw [hx, hq, map_zero, mul_zero, add_zero] at hxI
-    simpa [← map_mul, inv_mul_cancel₀ hp] using I.mul_mem_left (ofQuadraticAlgebra c p⁻¹) _ hxI
+  · -- `x = p` is a nonzero element of `E`.
+    subst hq
+    exact hunit (u := p) (by rintro rfl; simp at hx0) (by simpa using hxI)
   · -- Some `e ∈ E` has `σ(e) ≠ e`, and `e x - x e = j w` with `w = (σ(e) - e) q ≠ 0`.
     obtain ⟨e, he⟩ := DFunLike.ne_iff.1 hσ
-    set w := (star e - e) * q
-    have hw : w ≠ 0 := mul_ne_zero (sub_ne_zero.2 he) hq
-    have hcomm : ofQuadraticAlgebra c e * x - x * ofQuadraticAlgebra c e =
-        ⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra c w := by
-      rw [hx, mul_add, add_mul, ← mul_assoc (ofQuadraticAlgebra c e), ofQuadraticAlgebra_mul_j,
-        mul_assoc, mul_assoc, ← map_mul, ← map_mul, ← map_mul, ← map_mul, mul_comm e p,
-        mul_comm q e]
-      simp only [w, sub_mul, map_sub, mul_sub]
-      abel
-    -- `j w · w⁻¹ j = j j = c`, a unit of `K`.
-    have hmem := I.mul_mem_right _ (ofQuadraticAlgebra c w⁻¹ * ⟨0, 0, 1, 0⟩)
-      (I.sub_mem (I.mul_mem_left (ofQuadraticAlgebra c e) _ hxI)
-        (I.mul_mem_right _ (ofQuadraticAlgebra c e) hxI))
-    rw [hcomm, ← mul_assoc, mul_assoc _ (ofQuadraticAlgebra c w), ← map_mul, mul_inv_cancel₀ hw,
-      j_mul_ofQuadraticAlgebra_mul_j, star_one, map_one, ← Algebra.algebraMap_eq_smul_one] at hmem
-    have h1 := I.mul_mem_left (algebraMap K _ c⁻¹) _ hmem
-    rwa [← map_mul, inv_mul_cancel₀ hc, map_one] at h1
+    have hw : (star e - e) * q ≠ 0 := mul_ne_zero (sub_ne_zero.2 he) hq
+    have hjw := I.sub_mem (I.mul_mem_left (ofQuadraticAlgebra c e) _ hxI)
+      (I.mul_mem_right _ (ofQuadraticAlgebra c e) hxI)
+    rw [ofQuadraticAlgebra_mul_sub_mul_ofQuadraticAlgebra] at hjw
+    -- `j w · j = c σ(w)` is a nonzero element of `E`.
+    have hjwj := I.mul_mem_right _ ⟨0, 0, 1, 0⟩ hjw
+    rw [j_mul_ofQuadraticAlgebra_mul_j, ← map_smul] at hjwj
+    exact hunit (smul_ne_zero hc (star_ne_zero.2 hw)) hjwj
 
 section Centrality
 
