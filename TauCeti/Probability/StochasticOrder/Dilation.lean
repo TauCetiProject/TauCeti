@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
@@ -21,7 +20,10 @@ import Mathlib.Topology.ContinuousMap.ContinuousSqrt
 import Mathlib.Topology.MetricSpace.Polish
 import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.Convex.Cone.Extension
+import TauCeti.Analysis.Convex.Strong
 import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
+import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 import TauCeti.MeasureTheory.Measure.Subtype
@@ -36,7 +38,7 @@ every continuous convex function `ψ : E → ℝ` — if and only if there is a 
 every `s`.
 
 The converse is Jensen's inequality applied fibrewise to `D`, proved here for any closed convex
-set `s` and any s-finite measure `σ` with the matching integrability hypotheses.
+set `s` and any measure `σ` with the matching integrability hypotheses.
 
 The forward direction uses a Hahn–Banach extension on `C(K × K, ℝ)` followed by
 Riesz–Markov–Kakutani and disintegration. Consider the subspace `M ⊆ C(K × K, ℝ)` of functions
@@ -87,28 +89,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 for `σ`-almost every `x`, and `D ∘ₘ σ` is carried by a closed set `s`, then
 `∫ x, ψ x ∂σ ≤ ∫ x, ψ x ∂(D ∘ₘ σ)` for every continuous convex function `ψ` on `s` with the
 required integrability. -/
-theorem integral_le_of_dilation {s : Set E} (hs : IsClosed s) {σ : Measure E} [SFinite σ]
+theorem integral_le_of_dilation {s : Set E} (hs : IsClosed s) {σ : Measure E}
     {D : Kernel E E} [IsMarkovKernel D] (hD : (D ∘ₘ σ) sᶜ = 0)
     (hbary : ∀ᵐ x ∂σ, ∫ y, y ∂D x = x) {ψ : E → ℝ} (hψ : ConvexOn ℝ s ψ)
-    (hψc : ContinuousOn ψ s) (hid : Integrable id (D ∘ₘ σ)) (hψσ : Integrable ψ σ)
+    (hψc : ContinuousOn ψ s) (hid : ∀ᵐ x ∂σ, Integrable id (D x)) (hψσ : Integrable ψ σ)
     (hψD : Integrable ψ (D ∘ₘ σ)) :
     ∫ x, ψ x ∂σ ≤ ∫ x, ψ x ∂(D ∘ₘ σ) := by
   have hDs : ∀ᵐ x ∂σ, ∀ᵐ y ∂D x, y ∈ s := Measure.ae_ae_of_ae_comp (mem_ae_iff.2 hD)
-  have hcomp_int : Integrable (fun p : E × E ↦ ψ p.2) (σ ⊗ₘ D) :=
-    (Measure.integrable_compProd_snd_iff hψD.1).2 hψD
   have hpt : ∀ᵐ x ∂σ, ψ x ≤ ∫ y, ψ y ∂D x := by
-    filter_upwards [hbary, hDs, Measure.ae_integrable_of_integrable_comp hid,
-      Measure.ae_integrable_of_integrable_comp hψD] with x hx hxs hxi hψi
+    filter_upwards [hbary, hDs, hid, Measure.ae_integrable_of_integrable_comp hψD]
+      with x hx hxs hxi hψi
     simpa only [hx, id_eq] using hψ.map_integral_le hψc hs hxs hxi hψi
-  have hψ_snd : AEStronglyMeasurable ψ ((σ ⊗ₘ D).map Prod.snd) := by
-    rw [← Measure.snd, Measure.snd_compProd]
-    exact hψD.1
-  calc ∫ x, ψ x ∂σ
-      ≤ ∫ x, ∫ y, ψ y ∂D x ∂σ := integral_mono_ae hψσ hcomp_int.integral_compProd hpt
-    _ = ∫ p, ψ p.2 ∂(σ ⊗ₘ D) := (Measure.integral_compProd hcomp_int).symm
-    _ = ∫ y, ψ y ∂((σ ⊗ₘ D).map Prod.snd) :=
-        (integral_map measurable_snd.aemeasurable hψ_snd).symm
-    _ = ∫ y, ψ y ∂(D ∘ₘ σ) := by rw [← Measure.snd, Measure.snd_compProd]
+  exact (integral_mono_ae hψσ (Measure.integrable_integral_bind D.aemeasurable hψD) hpt).trans_eq
+    (Measure.integral_bind D.aemeasurable hψD).symm
 
 end Converse
 
@@ -163,6 +156,32 @@ private theorem list_sum_martingale_affine {K : Set E}
     ring
 
 omit [MeasurableSpace E] [BorelSpace E] in
+/-- Adding two Strassen representations represents the sum. -/
+private theorem StrassenRepr.add {K : Set E} {h₁ h₂ : C(K × K, ℝ)} {f₁ u₁ f₂ u₂ : C(K, ℝ)}
+    {ts₁ ts₂ : List (C(K, ℝ) × StrongDual ℝ E)}
+    (hh₁ : StrassenRepr h₁ f₁ u₁ ts₁) (hh₂ : StrassenRepr h₂ f₂ u₂ ts₂) :
+    StrassenRepr (h₁ + h₂) (f₁ + f₂) (u₁ + u₂) (ts₁ ++ ts₂) := fun p ↦ by
+  simp only [add_apply, hh₁ p, hh₂ p, List.map_append, List.sum_append]
+  ring
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- Scaling a Strassen representation scales the represented function. -/
+private theorem StrassenRepr.smul {K : Set E} (c : ℝ) {h : C(K × K, ℝ)} {f u : C(K, ℝ)}
+    {ts : List (C(K, ℝ) × StrongDual ℝ E)} (hh : StrassenRepr h f u ts) :
+    StrassenRepr (c • h) (c • f) (c • u) (ts.map fun t ↦ (c • t.1, t.2)) := fun p ↦ by
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hh p,
+    list_sum_martingale_smul c ts p.1 p.2]
+  ring
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- Subtracting two Strassen representations represents the difference. -/
+private theorem StrassenRepr.sub {K : Set E} {h₁ h₂ : C(K × K, ℝ)} {f₁ u₁ f₂ u₂ : C(K, ℝ)}
+    {ts₁ ts₂ : List (C(K, ℝ) × StrongDual ℝ E)}
+    (hh₁ : StrassenRepr h₁ f₁ u₁ ts₁) (hh₂ : StrassenRepr h₂ f₂ u₂ ts₂) :
+    StrassenRepr (h₁ - h₂) (f₁ - f₂) (u₁ - u₂) (ts₁ ++ ts₂.map fun t ↦ ((-1 : ℝ) • t.1, t.2)) := by
+  simpa only [sub_eq_add_neg, neg_one_smul] using hh₁.add (hh₂.smul (-1))
+
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- The subspace of `C(K × K, ℝ)` spanned by functions of the first coordinate, functions of the
 second coordinate, and martingale terms `g x * φ (y - x)`. -/
 private def strassenSubspace (K : Set E) : Submodule ℝ C(K × K, ℝ) where
@@ -170,55 +189,55 @@ private def strassenSubspace (K : Set E) : Submodule ℝ C(K × K, ℝ) where
   zero_mem' := ⟨0, 0, [], fun _ ↦ by simp⟩
   add_mem' := by
     rintro h₁ h₂ ⟨f₁, u₁, ts₁, hh₁⟩ ⟨f₂, u₂, ts₂, hh₂⟩
-    refine ⟨f₁ + f₂, u₁ + u₂, ts₁ ++ ts₂, fun p ↦ ?_⟩
-    simp only [add_apply, hh₁ p, hh₂ p, List.map_append, List.sum_append]
-    ring
+    exact ⟨_, _, _, hh₁.add hh₂⟩
   smul_mem' := by
     rintro c h ⟨f, u, ts, hh⟩
-    refine ⟨c • f, c • u, ts.map fun t ↦ (c • t.1, t.2), fun p ↦ ?_⟩
-    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hh p,
-      list_sum_martingale_smul c ts p.1 p.2]
-    ring
+    exact ⟨_, _, _, hh.smul c⟩
+
+omit [NormedSpace ℝ E] in
+/-- A Borel probability measure carried by a compact set `K` pulls back to a probability measure
+on `K`. -/
+private theorem isProbabilityMeasure_comap_coe {K : Set E} (hK : IsCompact K)
+    {σ : Measure E} [IsProbabilityMeasure σ] (hσ : σ Kᶜ = 0) :
+    IsProbabilityMeasure (σ.comap ((↑) : K → E)) :=
+  let hKm := hK.isClosed.measurableSet
+  Measure.isProbabilityMeasure_comap_subtype hKm σ ((prob_compl_eq_zero_iff hKm).1 hσ)
 
 /-- The key sandwich estimate on `K × K`: if
 `f x + u y + ∑ t ∈ ts, t.1 x * t.2 (y - x) ≥ 0` on `K × K`, then `0 ≤ ∫ f dσK + ∫ u dτK`
 whenever `σ` is below `τ` in the convex order. -/
-private theorem add_integral_nonneg_of_convexOrder {K : Set E} (hK : IsCompact K)
-    [CompactSpace K] [Nonempty K]
+private theorem add_integral_nonneg_of_convexOrder {K : Set E} (hK : IsCompact K) [Nonempty K]
     {σ τ : Measure E} [IsProbabilityMeasure σ] [IsProbabilityMeasure τ]
     (hσ : σ Kᶜ = 0) (hτ : τ Kᶜ = 0)
     (horder : ∀ ψ : E → ℝ, ConvexOn ℝ univ ψ → Continuous ψ → ∫ x, ψ x ∂σ ≤ ∫ x, ψ x ∂τ)
     (f u : C(K, ℝ)) (ts : List (C(K, ℝ) × StrongDual ℝ E))
     (hpos : ∀ x y : K, 0 ≤ f x + u y + (ts.map fun t ↦ t.1 x * t.2 (y.val - x.val)).sum) :
     0 ≤ ∫ x : K, f x ∂(σ.comap ((↑) : K → E)) + ∫ y : K, u y ∂(τ.comap ((↑) : K → E)) := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   let σK : Measure K := σ.comap ((↑) : K → E)
   let τK : Measure K := τ.comap ((↑) : K → E)
   have hσK_map : σK.map ((↑) : K → E) = σ :=
     σ.map_comap_subtype_coe_eq_self hK.isClosed.measurableSet hσ
   have hτK_map : τK.map ((↑) : K → E) = τ :=
     τ.map_comap_subtype_coe_eq_self hK.isClosed.measurableSet hτ
-  have : IsProbabilityMeasure σK := (MeasurableEmbedding.subtypeVal hK.isClosed.measurableSet
-    ).isProbabilityMeasure_comap (by simpa [Subtype.range_coe] using mem_ae_iff.2 hσ)
-  have : IsProbabilityMeasure τK := (MeasurableEmbedding.subtypeVal hK.isClosed.measurableSet
-    ).isProbabilityMeasure_comap (by simpa [Subtype.range_coe] using mem_ae_iff.2 hτ)
+  have : IsProbabilityMeasure σK := isProbabilityMeasure_comap_coe hK hσ
+  have : IsProbabilityMeasure τK := isProbabilityMeasure_comap_coe hK hτ
   let a : E → K → ℝ := fun y x ↦ -f x - (ts.map fun t ↦ t.1 x * t.2 (y - x.val)).sum
   have ha_cont : Continuous (Function.uncurry a) :=
     (f.continuous.neg.comp continuous_snd).sub (continuous_list_sum_martingale ts)
-  let ψ : E → ℝ := fun y ↦ sSup (a y '' Set.univ)
-  have hψ_cont : Continuous ψ := isCompact_univ.continuous_sSup ha_cont
-  have hbdd (y : E) : BddAbove (a y '' Set.univ) :=
-    isCompact_univ.bddAbove_image (ha_cont.comp (.prodMk_right y)).continuousOn
-  have hψ_conv : ConvexOn ℝ univ ψ := by
-    refine ⟨convex_univ, fun y₁ _ y₂ _ r s hr hs hrs ↦
-      csSup_le ((Set.univ_nonempty (α := K)).image _) ?_⟩
-    rintro _ ⟨x, -, rfl⟩
-    have haff : a (r • y₁ + s • y₂) x = r * a y₁ x + s * a y₂ x := by
-      simp only [a, list_sum_martingale_affine ts x y₁ y₂ hrs]
-      linear_combination f x * hrs
-    rw [haff, smul_eq_mul, smul_eq_mul]
-    exact add_le_add
-      (mul_le_mul_of_nonneg_left (le_csSup (hbdd y₁) (mem_image_of_mem _ (mem_univ x))) hr)
-      (mul_le_mul_of_nonneg_left (le_csSup (hbdd y₂) (mem_image_of_mem _ (mem_univ x))) hs)
+  let ψ : E → ℝ := fun y ↦ ⨆ x : K, a y x
+  have hψ_cont : Continuous ψ := by
+    simpa [ψ, iSup, image_univ] using isCompact_univ.continuous_sSup ha_cont
+  have hbdd (y : E) : BddAbove (range (a y)) := by
+    rw [← image_univ]
+    exact isCompact_univ.bddAbove_image (ha_cont.comp (.prodMk_right y)).continuousOn
+  have hconv (x : K) : ConvexOn ℝ univ (fun y ↦ a y x) :=
+    ⟨convex_univ, fun y₁ _ y₂ _ r s _ _ hrs ↦ le_of_eq <| by
+      simp only [a, list_sum_martingale_affine ts x y₁ y₂ hrs, smul_eq_mul]
+      linear_combination f x * hrs⟩
+  have hψ_conv : ConvexOn ℝ univ ψ :=
+    uniformConvexOn_zero.1 <|
+      TauCeti.uniformConvexOn_ciSup (fun x ↦ (hconv x).uniformConvexOn_zero) fun y _ ↦ hbdd y
   have h1 : -(∫ x : K, f x ∂σK) ≤ ∫ x, ψ x ∂σ := by
     rw [← integral_neg, ← hσK_map,
       integral_map measurable_subtypeVal.aemeasurable hψ_cont.aestronglyMeasurable]
@@ -226,21 +245,18 @@ private theorem add_integral_nonneg_of_convexOrder {K : Set E} (hK : IsCompact K
       (hψ_cont.comp continuous_subtypeVal).integrable_of_compactSpace fun x ↦ ?_
     have hax : a x.val x = -f x := by simp [a]
     rw [← hax]
-    exact le_csSup (hbdd x.val) (mem_image_of_mem _ (mem_univ x))
+    exact le_ciSup (hbdd x.val) x
   have h2 : ∫ y, ψ y ∂τ ≤ ∫ y : K, u y ∂τK := by
     rw [← hτK_map, integral_map measurable_subtypeVal.aemeasurable hψ_cont.aestronglyMeasurable]
     refine integral_mono (hψ_cont.comp continuous_subtypeVal).integrable_of_compactSpace
-      u.continuous.integrable_of_compactSpace fun y ↦
-        csSup_le ((Set.univ_nonempty (α := K)).image _) ?_
-    rintro _ ⟨x, -, rfl⟩
+      u.continuous.integrable_of_compactSpace fun y ↦ ciSup_le fun x ↦ ?_
     dsimp only [a]
     linarith [hpos x y]
   linarith [horder ψ hψ_conv hψ_cont]
 
 /-- Two representations of the same element of `strassenSubspace K` yield the same value of
 `∫ f dσK + ∫ u dτK`. -/
-private theorem add_integral_eq_of_strassenRepr {K : Set E} (hK : IsCompact K)
-    [CompactSpace K] [Nonempty K]
+private theorem add_integral_eq_of_strassenRepr {K : Set E} (hK : IsCompact K) [Nonempty K]
     {σ τ : Measure E} [IsProbabilityMeasure σ] [IsProbabilityMeasure τ]
     (hσ : σ Kᶜ = 0) (hτ : τ Kᶜ = 0)
     (horder : ∀ ψ : E → ℝ, ConvexOn ℝ univ ψ → Continuous ψ → ∫ x, ψ x ∂σ ≤ ∫ x, ψ x ∂τ)
@@ -248,21 +264,20 @@ private theorem add_integral_eq_of_strassenRepr {K : Set E} (hK : IsCompact K)
     (h₁ : StrassenRepr h f₁ u₁ ts₁) (h₂ : StrassenRepr h f₂ u₂ ts₂) :
     ∫ x : K, f₁ x ∂(σ.comap ((↑) : K → E)) + ∫ y : K, u₁ y ∂(τ.comap ((↑) : K → E)) =
       ∫ x : K, f₂ x ∂(σ.comap ((↑) : K → E)) + ∫ y : K, u₂ y ∂(τ.comap ((↑) : K → E)) := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   let σK : Measure K := σ.comap ((↑) : K → E)
   let τK : Measure K := τ.comap ((↑) : K → E)
-  have : IsProbabilityMeasure σK := (MeasurableEmbedding.subtypeVal hK.isClosed.measurableSet
-    ).isProbabilityMeasure_comap (by simpa [Subtype.range_coe] using mem_ae_iff.2 hσ)
-  have : IsProbabilityMeasure τK := (MeasurableEmbedding.subtypeVal hK.isClosed.measurableSet
-    ).isProbabilityMeasure_comap (by simpa [Subtype.range_coe] using mem_ae_iff.2 hτ)
+  have : IsProbabilityMeasure σK := isProbabilityMeasure_comap_coe hK hσ
+  have : IsProbabilityMeasure τK := isProbabilityMeasure_comap_coe hK hτ
   have hdiff {a₁ b₁ a₂ b₂ : C(K, ℝ)} {s₁ s₂ : List (C(K, ℝ) × StrongDual ℝ E)}
       (ha : StrassenRepr h a₁ b₁ s₁) (hb : StrassenRepr h a₂ b₂ s₂) :
-      0 ≤ ∫ x, (a₁ - a₂) x ∂σK + ∫ y, (b₁ - b₂) y ∂τK :=
-    add_integral_nonneg_of_convexOrder hK hσ hτ horder (a₁ - a₂) (b₁ - b₂)
-      (s₁ ++ s₂.map fun t ↦ ((-1 : ℝ) • t.1, t.2)) fun x y ↦ by
-        have heq := (ha (x, y)).symm.trans (hb (x, y))
-        simp only [sub_apply, List.map_append, List.sum_append,
-          list_sum_martingale_smul (-1 : ℝ) s₂ x y]
-        linarith
+      0 ≤ ∫ x, (a₁ - a₂) x ∂σK + ∫ y, (b₁ - b₂) y ∂τK := by
+    have h0 := ha.sub hb
+    rw [sub_self] at h0
+    exact add_integral_nonneg_of_convexOrder hK hσ hτ horder _ _ _ fun x y ↦ by
+      have := h0 (x, y)
+      simp only [zero_apply] at this
+      linarith
   have hle1 := hdiff h₁ h₂
   have hle2 := hdiff h₂ h₁
   simp only [sub_apply,
@@ -275,20 +290,18 @@ private theorem add_integral_eq_of_strassenRepr {K : Set E} (hK : IsCompact K)
 
 /-- Extend the Strassen functional `(f, u, ts) ↦ ∫ f dσK + ∫ u dτK` from `strassenSubspace K` to
 a positive linear functional on all of `C(K × K, ℝ)`. -/
-private theorem exists_positiveLinearMap_of_convexOrder {K : Set E} (hK : IsCompact K)
-    [CompactSpace K] [Nonempty K]
+private theorem exists_positiveLinearMap_of_convexOrder {K : Set E} (hK : IsCompact K) [Nonempty K]
     {σ τ : Measure E} [IsProbabilityMeasure σ] [IsProbabilityMeasure τ]
     (hσ : σ Kᶜ = 0) (hτ : τ Kᶜ = 0)
     (horder : ∀ ψ : E → ℝ, ConvexOn ℝ univ ψ → Continuous ψ → ∫ x, ψ x ∂σ ≤ ∫ x, ψ x ∂τ) :
     ∃ L : C(K × K, ℝ) →ₚ[ℝ] ℝ, ∀ (F : C(K × K, ℝ)) (f u : C(K, ℝ))
       (ts : List (C(K, ℝ) × StrongDual ℝ E)), StrassenRepr F f u ts →
         L F = ∫ x : K, f x ∂(σ.comap ((↑) : K → E)) + ∫ y : K, u y ∂(τ.comap ((↑) : K → E)) := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   let σK : Measure K := σ.comap ((↑) : K → E)
   let τK : Measure K := τ.comap ((↑) : K → E)
-  have : IsProbabilityMeasure σK := (MeasurableEmbedding.subtypeVal hK.isClosed.measurableSet
-    ).isProbabilityMeasure_comap (by simpa [Subtype.range_coe] using mem_ae_iff.2 hσ)
-  have : IsProbabilityMeasure τK := (MeasurableEmbedding.subtypeVal hK.isClosed.measurableSet
-    ).isProbabilityMeasure_comap (by simpa [Subtype.range_coe] using mem_ae_iff.2 hτ)
+  have : IsProbabilityMeasure σK := isProbabilityMeasure_comap_coe hK hσ
+  have : IsProbabilityMeasure τK := isProbabilityMeasure_comap_coe hK hτ
   let ℓFun (h : strassenSubspace K) : ℝ :=
     ∫ x, h.property.choose x ∂σK + ∫ y, h.property.choose_spec.choose y ∂τK
   have hℓ_eq (h : strassenSubspace K) {f u : C(K, ℝ)} {ts : List (C(K, ℝ) × StrongDual ℝ E)}
@@ -300,19 +313,13 @@ private theorem exists_positiveLinearMap_of_convexOrder {K : Set E} (hK : IsComp
       map_add' := fun h₁ h₂ ↦ by
         obtain ⟨f₁, u₁, ts₁, hh₁⟩ := h₁.property
         obtain ⟨f₂, u₂, ts₂, hh₂⟩ := h₂.property
-        rw [hℓ_eq (h₁ + h₂) (f := f₁ + f₂) (u := u₁ + u₂) (ts := ts₁ ++ ts₂) (fun p ↦ by
-            simp only [Submodule.coe_add, add_apply, hh₁ p, hh₂ p, List.map_append, List.sum_append]
-            ring), hℓ_eq _ hh₁, hℓ_eq _ hh₂]
+        rw [hℓ_eq (h₁ + h₂) (hh₁.add hh₂), hℓ_eq _ hh₁, hℓ_eq _ hh₂]
         simp only [add_apply, integral_add (f₁.integrable _) (f₂.integrable _),
           integral_add (u₁.integrable _) (u₂.integrable _)]
         ring
       map_smul' := fun c h ↦ by
         obtain ⟨f, u, ts, hh⟩ := h.property
-        rw [hℓ_eq (c • h) (f := c • f) (u := c • u) (ts := ts.map fun t ↦ (c • t.1, t.2))
-          (fun p ↦ by
-            simp only [SetLike.val_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hh p,
-              list_sum_martingale_smul c ts p.1 p.2]
-            ring), hℓ_eq _ hh]
+        rw [hℓ_eq (c • h) (hh.smul c), hℓ_eq _ hh]
         simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, integral_const_mul,
           RingHom.id_apply]
         ring }
@@ -331,8 +338,7 @@ private theorem exists_positiveLinearMap_of_convexOrder {K : Set E} (hK : IsComp
 
 /-- Represent the positive linear extension by a Borel probability measure `γ` on `K × K` with
 marginals `σK`, `τK` satisfying the martingale identity. -/
-private theorem exists_coupling_on_compact {K : Set E} (hK : IsCompact K)
-    [CompactSpace K] [Nonempty K]
+private theorem exists_coupling_on_compact {K : Set E} (hK : IsCompact K) [Nonempty K]
     {σ τ : Measure E} [IsProbabilityMeasure σ] [IsProbabilityMeasure τ]
     (hσ : σ Kᶜ = 0) (hτ : τ Kᶜ = 0)
     (horder : ∀ ψ : E → ℝ, ConvexOn ℝ univ ψ → Continuous ψ → ∫ x, ψ x ∂σ ≤ ∫ x, ψ x ∂τ) :
@@ -340,12 +346,11 @@ private theorem exists_coupling_on_compact {K : Set E} (hK : IsCompact K)
       γ.fst = σ.comap ((↑) : K → E) ∧ γ.snd = τ.comap ((↑) : K → E) ∧
       ∀ (g : C(K, ℝ)) (φ : StrongDual ℝ E),
         ∫ p : K × K, g p.1 * φ (p.2.val - p.1.val) ∂γ = 0 := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   let σK : Measure K := σ.comap ((↑) : K → E)
   let τK : Measure K := τ.comap ((↑) : K → E)
-  have : IsProbabilityMeasure σK := (MeasurableEmbedding.subtypeVal hK.isClosed.measurableSet
-    ).isProbabilityMeasure_comap (by simpa [Subtype.range_coe] using mem_ae_iff.2 hσ)
-  have : IsProbabilityMeasure τK := (MeasurableEmbedding.subtypeVal hK.isClosed.measurableSet
-    ).isProbabilityMeasure_comap (by simpa [Subtype.range_coe] using mem_ae_iff.2 hτ)
+  have : IsProbabilityMeasure σK := isProbabilityMeasure_comap_coe hK hσ
+  have : IsProbabilityMeasure τK := isProbabilityMeasure_comap_coe hK hτ
   obtain ⟨L, hL_eq⟩ := exists_positiveLinearMap_of_convexOrder hK hσ hτ horder
   have hL1 : L 1 = 1 := by
     rw [hL_eq 1 1 0 [] fun _ ↦ by simp]
@@ -380,17 +385,16 @@ private theorem exists_coupling_on_compact {K : Set E} (hK : IsCompact K)
 variable [CompleteSpace E]
 
 /-- Disintegrate the coupling on `K × K` and verify the barycentre identity. -/
-private theorem exists_dilation_on_compact {K : Set E} (hK : IsCompact K)
-    [CompactSpace K] [Nonempty K]
+private theorem exists_dilation_on_compact {K : Set E} (hK : IsCompact K) [Nonempty K]
     {σ τ : Measure E} [IsProbabilityMeasure σ] [IsProbabilityMeasure τ]
     (hσ : σ Kᶜ = 0) (hτ : τ Kᶜ = 0)
     (horder : ∀ ψ : E → ℝ, ConvexOn ℝ univ ψ → Continuous ψ → ∫ x, ψ x ∂σ ≤ ∫ x, ψ x ∂τ) :
     ∃ κ : Kernel K K, IsMarkovKernel κ ∧
       τ.comap ((↑) : K → E) = κ ∘ₘ σ.comap ((↑) : K → E) ∧
       ∀ᵐ x ∂σ.comap ((↑) : K → E), ∫ y : K, y.val ∂κ x = x.val := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   let σK : Measure K := σ.comap ((↑) : K → E)
-  have : IsProbabilityMeasure σK := (MeasurableEmbedding.subtypeVal hK.isClosed.measurableSet
-    ).isProbabilityMeasure_comap (by simpa [Subtype.range_coe] using mem_ae_iff.2 hσ)
+  have : IsProbabilityMeasure σK := isProbabilityMeasure_comap_coe hK hσ
   obtain ⟨γ, _, hfst, hsnd, hmart⟩ := exists_coupling_on_compact hK hσ hτ horder
   have : CompleteSpace K := hK.isClosed.completeSpace_coe
   have : PolishSpace K := inferInstance
@@ -437,19 +441,13 @@ private theorem exists_dilation_of_convexOrder_prob {K : Set E} (hK : IsCompact 
     ∃ D : Kernel E E, IsMarkovKernel D ∧ τ = D ∘ₘ σ ∧ ∀ᵐ s ∂σ, ∫ x, x ∂D s = s := by
   have hK_ne : K.Nonempty := by
     by_contra h; rw [Set.not_nonempty_iff_eq_empty] at h; simp [h] at hσ
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   have : Nonempty K := hK_ne.to_subtype
   obtain ⟨κ, _, hcomp, hbary⟩ := exists_dilation_on_compact hK hσ hτ horder
-  obtain ⟨x₀, hx₀⟩ := hK_ne
-  classical
-  let p : E → K := fun x ↦ ⟨K.piecewise id (fun _ ↦ x₀) x, by
-    by_cases hx : x ∈ K <;> simp [Set.piecewise, hx, hx₀]⟩
-  have hp_meas : Measurable p :=
-    (measurable_id.piecewise hK.isClosed.measurableSet measurable_const).subtype_mk
+  obtain ⟨p, hp_meas, hp⟩ := hK.isClosed.measurableSet.exists_measurable_proj hK_ne
   have : IsMarkovKernel (κ.map ((↑) : K → E)) := Kernel.IsMarkovKernel.map κ measurable_subtypeVal
   let D : Kernel E E := (κ.map ((↑) : K → E)).comap p hp_meas
   have hσ_map_p : σ.map p = σ.comap ((↑) : K → E) := by
-    have hcomp_id : p ∘ ((↑) : K → E) = id := by ext ⟨x, hx⟩; simp [p, Set.piecewise, hx]
+    have hcomp_id : p ∘ ((↑) : K → E) = id := funext hp
     calc σ.map p
         = ((σ.comap ((↑) : K → E)).map ((↑) : K → E)).map p := by
             rw [σ.map_comap_subtype_coe_eq_self hK.isClosed.measurableSet hσ]
@@ -457,27 +455,17 @@ private theorem exists_dilation_of_convexOrder_prob {K : Set E} (hK : IsCompact 
             Measure.map_map hp_meas measurable_subtypeVal
       _ = σ.comap ((↑) : K → E) := by rw [hcomp_id, Measure.map_id]
   have hD_comp : τ = D ∘ₘ σ := by
-    have h1 : D ∘ₘ σ = (κ.map ((↑) : K → E)) ∘ₘ (σ.map p) := by
-      ext s hs
-      rw [Measure.bind_apply hs (Kernel.aemeasurable _),
-        Measure.bind_apply hs (Kernel.aemeasurable _),
-        lintegral_map (Kernel.measurable_coe _ hs) hp_meas]
-      simp only [D, Kernel.comap_apply]
+    have h1 : D ∘ₘ σ = (κ.map ((↑) : K → E)) ∘ₘ (σ.map p) :=
+      (Measure.bind_map hp_meas.aemeasurable (Kernel.aemeasurable _)).symm
     rw [h1, hσ_map_p, ← Measure.map_comp _ κ measurable_subtypeVal, ← hcomp,
       τ.map_comap_subtype_coe_eq_self hK.isClosed.measurableSet hτ]
   refine ⟨D, inferInstance, hD_comp, ?_⟩
-  let bad := toMeasurable (σ.comap ((↑) : K → E)) {x : K | ∫ y : K, y.val ∂κ x ≠ x.val}
-  have hbad_zero : σ (p ⁻¹' bad) = 0 := by
-    rw [← Measure.map_apply hp_meas (measurableSet_toMeasurable _ _), hσ_map_p,
-      measure_toMeasurable, ← ae_iff]
-    exact hbary
-  filter_upwards [mem_ae_iff.2 hσ, compl_mem_ae_iff.2 hbad_zero] with s hs hns
-  have hps : p s = ⟨s, hs⟩ := Subtype.ext (by simp [p, Set.piecewise, hs])
+  have hb : ∀ᵐ s ∂σ, ∫ y : K, y.val ∂κ (p s) = (p s).val :=
+    ae_of_ae_map hp_meas.aemeasurable (hσ_map_p.symm ▸ hbary)
+  filter_upwards [mem_ae_iff.2 hσ, hb] with s hs hbs
   dsimp only [D]
-  rw [Kernel.comap_apply, hps, Kernel.map_apply _ measurable_subtypeVal,
-    (MeasurableEmbedding.subtypeVal hK.isClosed.measurableSet).integral_map]
-  by_contra hne
-  exact hns (by simpa [hps] using subset_toMeasurable _ _ hne)
+  rw [Kernel.comap_apply, Kernel.map_apply _ measurable_subtypeVal,
+    (MeasurableEmbedding.subtypeVal hK.isClosed.measurableSet).integral_map, hbs, hp ⟨s, hs⟩]
 
 /-- **Strassen's dilation theorem.** Let `σ` and `τ` be finite Borel measures carried by a compact
 subset `K` of a real Banach space `E`. If `∫ x, ψ x ∂σ ≤ ∫ x, ψ x ∂τ` for every continuous convex
@@ -496,14 +484,10 @@ theorem exists_dilation_of_convexOrder {K : Set E} (hK : IsCompact K) {σ τ : M
   by_cases h0 : σ = 0
   · have hτ0 : τ = 0 := Measure.measure_univ_eq_zero.1 (by rw [← hmass, h0]; simp)
     exact ⟨Kernel.id, inferInstance, by simp [h0, hτ0], by simp [h0]⟩
-  · have hσ_ne : σ univ ≠ 0 := mt Measure.measure_univ_eq_zero.1 h0
-    have hτ_ne : τ univ ≠ 0 := hmass ▸ hσ_ne
+  · have : NeZero σ := ⟨h0⟩
+    have : NeZero τ := ⟨fun hτ0 ↦ h0 (Measure.measure_univ_eq_zero.1 (by rw [hmass, hτ0]; simp))⟩
     let σ' : Measure E := (σ univ)⁻¹ • σ
     let τ' : Measure E := (τ univ)⁻¹ • τ
-    have : IsProbabilityMeasure σ' :=
-      ⟨by simp [σ', ENNReal.inv_mul_cancel hσ_ne (measure_ne_top σ univ)]⟩
-    have : IsProbabilityMeasure τ' :=
-      ⟨by simp [τ', ENNReal.inv_mul_cancel hτ_ne (measure_ne_top τ univ)]⟩
     have horder' : ∀ ψ : E → ℝ, ConvexOn ℝ univ ψ → Continuous ψ →
         ∫ x, ψ x ∂σ' ≤ ∫ x, ψ x ∂τ' := fun ψ hψ hψc ↦ by
       simp only [σ', τ', integral_smul_measure, hmass, smul_eq_mul]
@@ -513,11 +497,10 @@ theorem exists_dilation_of_convexOrder {K : Set E} (hK : IsCompact K) {σ τ : M
     refine ⟨D, hD_markov, ?_, ?_⟩
     · have h1 := congrArg (fun m : Measure E ↦ σ univ • m) hD_comp
       rw [← Measure.comp_smul] at h1
-      simpa [σ', τ', hmass, smul_smul, ENNReal.mul_inv_cancel hτ_ne (measure_ne_top τ univ)]
-        using h1
-    · have hc0 : (σ univ)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 (measure_ne_top σ univ)
-      rw [ae_iff] at hD_bary ⊢
-      simpa [σ', hc0] using hD_bary
+      simpa [σ', τ', hmass, smul_smul,
+        ENNReal.mul_inv_cancel (NeZero.ne (τ univ)) (measure_ne_top τ univ)] using h1
+    · exact (Measure.ae_ennreal_smul_measure_iff
+        (ENNReal.inv_ne_zero.2 (measure_ne_top σ univ))).1 hD_bary
 
 /-- **Strassen's dilation theorem (equivalence form).** For finite Borel measures `σ` and `τ`
 carried by a compact subset `K` of a real Banach space `E`, `∫ ψ dσ ≤ ∫ ψ dτ` holds for every
@@ -529,16 +512,11 @@ theorem forall_convexOn_integral_le_iff_exists_dilation {K : Set E} (hK : IsComp
       ∃ D : Kernel E E, IsMarkovKernel D ∧ τ = D ∘ₘ σ ∧ ∀ᵐ s ∂σ, ∫ x, x ∂D s = s := by
   refine ⟨exists_dilation_of_convexOrder hK hσ hτ, ?_⟩
   rintro ⟨D, _, rfl, hD_bary⟩ ψ hψ hψc
-  have hid : Integrable id (D ∘ₘ σ) := by
-    have h := continuous_id.continuousOn.integrableOn_compact hK (μ := D ∘ₘ σ)
-    rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hτ)] at h
-  have hψσ : Integrable ψ σ := by
-    have h := hψc.continuousOn.integrableOn_compact hK (μ := σ)
-    rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hσ)] at h
-  have hψD : Integrable ψ (D ∘ₘ σ) := by
-    have h := hψc.continuousOn.integrableOn_compact hK (μ := D ∘ₘ σ)
-    rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hτ)] at h
-  exact integral_le_of_dilation isClosed_univ (by simp) hD_bary hψ hψc.continuousOn hid hψσ hψD
+  have hid := integrable_of_continuousOn_of_measure_compl_eq_zero hK hτ continuous_id.continuousOn
+  have hψσ := integrable_of_continuousOn_of_measure_compl_eq_zero hK hσ hψc.continuousOn
+  have hψD := integrable_of_continuousOn_of_measure_compl_eq_zero hK hτ hψc.continuousOn
+  exact integral_le_of_dilation isClosed_univ (by simp) hD_bary hψ hψc.continuousOn
+    (Measure.ae_integrable_of_integrable_comp hid) hψσ hψD
 
 end Dilation
 
