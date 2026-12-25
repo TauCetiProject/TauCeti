@@ -277,6 +277,12 @@ theorem quasiIso_mixedConeMap_precyclicBarMap_single :
       (precyclicBarMap (Matrix.singleNonUnitalAlgHom R (A := A) r))) :=
   PrecyclicObject.quasiIso_mixedConeMap _
 
+/-- The corner embedding induces a quasi-isomorphism of the complexes underlying the mixed cones. -/
+instance quasiIso_mixedConeMap_hom_precyclicBarMap_single :
+    QuasiIso (PrecyclicObject.mixedConeMap
+      (precyclicBarMap (Matrix.singleNonUnitalAlgHom R (A := A) r))).hom :=
+  (MixedComplex.mem_quasiIso_iff _).1 (quasiIso_mixedConeMap_precyclicBarMap_single R A r)
+
 /-- The corner embedding induces a quasi-isomorphism of cyclic complexes. -/
 instance quasiIso_cyclicMap_precyclicBarMap_single :
     QuasiIso (MixedComplex.cyclicMap (PrecyclicObject.mixedConeMap
@@ -318,6 +324,12 @@ theorem quasiIso_mixedConeMap_precyclicBarMatrixTrace :
   -- defined through decidable equality of indices.
   classical
   exact PrecyclicObject.quasiIso_mixedConeMap _
+
+/-- For a nonempty index type, the generalized trace induces a quasi-isomorphism of the complexes
+underlying the mixed cones. -/
+instance quasiIso_mixedConeMap_hom_precyclicBarMatrixTrace :
+    QuasiIso (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R A ι)).hom :=
+  (MixedComplex.mem_quasiIso_iff _).1 (quasiIso_mixedConeMap_precyclicBarMatrixTrace R A ι)
 
 /-- **Matrix Morita invariance of cyclic homology**, on cyclic complexes. -/
 instance quasiIso_cyclicMap_precyclicBarMatrixTrace :

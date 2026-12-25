@@ -138,6 +138,29 @@ lemma desc_add (φ ψ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A
     desc (φ + ψ) = desc φ + desc ψ :=
   hom_ext fun a ↦ by simp
 
+/-- `desc` commutes with negation of cochains. -/
+@[simp]
+lemma desc_neg : desc (-φ) = -desc φ :=
+  hom_ext fun a ↦ by simp
+
+/-- `desc` commutes with subtraction of cochains. -/
+@[simp]
+lemma desc_sub (φ ψ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M) :
+    desc (φ - ψ) = desc φ - desc ψ :=
+  hom_ext fun a ↦ by simp
+
+/-- `desc` commutes with scalar multiplication of cochains. -/
+@[simp]
+lemma desc_smul (c : R) : desc (c • φ) = c • desc φ :=
+  hom_ext fun a ↦ by simp
+
+/-- Every morphism out of a term of the precyclic bar construction is given by the cochain of its
+values on pure tensors. -/
+@[simp]
+lemma desc_compMultilinearMap_tprod (f : (precyclicBar R A).obj n ⟶ M) :
+    desc (f.hom.compMultilinearMap (tprod R)) = f :=
+  hom_ext fun a ↦ by simp
+
 /-- Composing `desc φ` with a morphism applies that morphism to the values of `φ`. -/
 @[reassoc]
 lemma desc_comp {N : ModuleCat.{max u v} R} (f : M ⟶ N) :

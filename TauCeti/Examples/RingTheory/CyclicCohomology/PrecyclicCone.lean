@@ -148,21 +148,22 @@ section Matrix
 variable (R : Type*) [CommRing R] (ι : Type) [Fintype ι] [Nonempty ι]
 
 /-- The `b`-homology of the mixed cone of a matrix algebra over `R` is that of `R`. -/
-noncomputable def matrixHomologyIso (i : ℤ) :
+noncomputable example (i : ℤ) :
     (precyclicBar R (Matrix ι ι R)).mixedCone.complex.homology i ≅
       (precyclicBar R R).mixedCone.complex.homology i :=
-  have := (MixedComplex.mem_quasiIso_iff _).1 (quasiIso_mixedConeMap_precyclicBarMatrixTrace R R ι)
   isoOfQuasiIsoAt (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R R ι)).hom i
 
 /-- The `b`-homology of the mixed cone of a matrix algebra over `R` is `R` in degree zero. -/
 noncomputable example :
     (precyclicBar R (Matrix ι ι R)).mixedCone.complex.homology (0 : ℕ) ≅ ModuleCat.of R R :=
-  matrixHomologyIso R ι _ ≪≫ homologyZeroIso R
+  isoOfQuasiIsoAt (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R R ι)).hom _ ≪≫
+    homologyZeroIso R
 
 /-- The `b`-homology of the mixed cone of a matrix algebra over `R` vanishes in nonzero degrees. -/
 example {i : ℤ} (hi : i ≠ 0) :
     IsZero ((precyclicBar R (Matrix ι ι R)).mixedCone.complex.homology i) :=
-  (isZero_homology_of_ne_zero R hi).of_iso (matrixHomologyIso R ι i)
+  (isZero_homology_of_ne_zero R hi).of_iso
+    (isoOfQuasiIsoAt (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R R ι)).hom i)
 
 /-- The cyclic homology of a matrix algebra over `R` is that of `R`. -/
 noncomputable example (i : ℤ) : (precyclicBar R (Matrix ι ι R)).mixedCone.cyclic.homology i ≅
