@@ -12,7 +12,6 @@ import TauCeti.Algebra.Ring.Card
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.FieldTheory.Finite.Four
 import TauCeti.GroupTheory.OrderOfElement.ZMod
-import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Pre-Bloch and Bloch groups of small finite fields

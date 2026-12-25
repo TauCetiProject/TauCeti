@@ -102,6 +102,13 @@ theorem ofPreBloch_surjective (hF : 3 ≤ ENat.card F) : Function.Surjective (of
   · exact ⟨blochC F, ofPreBloch_blochC hF⟩
   · exact ⟨preBlochSymbol x, ofPreBloch_preBlochSymbol hx⟩
 
+/-- If the pre-Bloch group of `F` is cyclic, so is the extended pre-Bloch group, and with it each of
+its subgroups. -/
+instance [IsAddCyclic (preBloch F)] : IsAddCyclic (extendedPreBloch F) := by
+  by_cases hF : 3 ≤ ENat.card F
+  · exact isAddCyclic_of_surjective _ (ofPreBloch_surjective hF)
+  · exact ⟨_, (AddSubgroup.eq_top_iff' _).1 (zmultiples_mk_of_zero_eq_top (not_le.1 hF))⟩
+
 /-- The quotient map `P(F) → P(F) / H` by the inversion symbols factors through the extended
 pre-Bloch group. The factorization sends `[0]` to `c`, `[∞]` to `-c` and `[x]` to `[x]` for
 `x ≠ 0`. -/

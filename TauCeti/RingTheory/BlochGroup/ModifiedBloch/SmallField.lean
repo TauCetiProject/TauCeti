@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Exterior
 public import TauCeti.RingTheory.BlochGroup.SmallField
 import Mathlib.RingTheory.ZMod.UnitsCyclic
-import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The modified Bloch groups of small fields

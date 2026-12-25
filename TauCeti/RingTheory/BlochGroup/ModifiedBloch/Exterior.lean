@@ -463,14 +463,6 @@ theorem card_mul_two [IsAddCyclic (preBloch F)] (hF : 4 ≤ ENat.card F)
     card_preBlochInvSubgroup_addSubgroupOf hF h
       (blochGroup_le_exteriorBlochGroup F preBlochInvSymbol_neg_one_mem_blochGroup), mul_comm]
 
-/-- If the pre-Bloch group of `F` is cyclic, so is `B_old(F)`. -/
-instance [IsAddCyclic (preBloch F)] : IsAddCyclic (projExteriorBlochGroup F) := by
-  by_cases hF : 3 ≤ ENat.card F
-  · exact isAddCyclic_of_surjective _ (ofExteriorBlochGroup_surjective hF)
-  · have : IsAddCyclic (extendedPreBloch F) := ⟨_, (AddSubgroup.eq_top_iff' _).1
-      (extendedPreBloch.zmultiples_mk_of_zero_eq_top (not_le.1 hF))⟩
-    infer_instance
-
 /-! ### The comparison with the Bloch group -/
 
 variable (F) in
