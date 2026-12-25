@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
 import TauCeti.MeasureTheory.Integral.Entropy.Finite.Comparison
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Kernel.OfFunOfCountable
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -202,12 +203,11 @@ def pairRedrawChain : Kernel (Fin 3) (Fin 3) :=
 
 /-- The chain `pairRedrawChain` fixes `2` and redraws from `pairLaw` elsewhere. -/
 theorem pairRedrawChain_apply (x : Fin 3) :
-    pairRedrawChain x = if x = 2 then Measure.dirac 2 else pairLaw := (rfl)
+    pairRedrawChain x = if x = 2 then Measure.dirac 2 else pairLaw :=
+  Kernel.ofFunOfCountable_apply _ _
 
 instance : IsMarkovKernel pairRedrawChain :=
-  ⟨fun x => by
-    rw [pairRedrawChain_apply]
-    split_ifs <;> infer_instance⟩
+  Kernel.isMarkovKernel_ofFunOfCountable fun x => by split_ifs <;> infer_instance
 
 /-- The transition probabilities of `pairRedrawChain`. -/
 theorem pairRedrawChain_real (x y : Fin 3) :
@@ -330,9 +330,7 @@ theorem logSobolevConstant_pairRedrawChain_pairLaw :
   · -- Every quotient on `Bool` is a quotient on `Fin 3`, for the extension `g ∘ boolToFin⁻¹`.
     obtain ⟨g₀, hg₀⟩ := Measure.exists_entropy_sq_ne_zero_of_forall_measureReal_singleton_lt_one
       (twoStateEquilibrium half half) fun x => by rw [twoStateEquilibrium_half_half_real]; norm_num
-    rw [Kernel.logSobolevConstant_def (twoStateChain half half)]
-    refine le_csInf ⟨_, g₀, hg₀, rfl⟩ ?_
-    rintro _ ⟨g, hg, rfl⟩
+    refine (twoStateChain half half).le_logSobolevConstant _ ⟨g₀, hg₀⟩ fun g hg => ?_
     let f : Fin 3 → ℝ := fun i => if i = 1 then g true else g false
     have hfg : f ∘ boolToFin = g := funext fun b => by cases b <;> simp [f, boolToFin]
     have hsq : (fun i => f i ^ 2) ∘ boolToFin = fun b => g b ^ 2 :=

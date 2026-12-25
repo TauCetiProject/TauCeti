@@ -161,11 +161,13 @@ theorem charpoly_transitionMatrix_bool (κ : Kernel Bool Bool) [IsMarkovKernel �
   have hf := κ.sum_transitionMatrix_apply false
   have ht := κ.sum_transitionMatrix_apply true
   simp only [Fintype.sum_bool, transitionMatrix_apply] at hf ht
+  -- The two values of `finTwoEquiv`, the only facts about it that the proof uses.
+  have h0 : finTwoEquiv 0 = false := by decide
+  have h1 : finTwoEquiv 1 = true := by decide
   rw [← Matrix.charpoly_reindex finTwoEquiv.symm, Matrix.charpoly_fin_two, Matrix.trace_fin_two,
     Matrix.det_fin_two]
-  simp only [finTwoEquiv, Fin.isValue, cond_eq_ite, Equiv.symm_mk, Matrix.reindex_apply,
-    Equiv.coe_fn_mk, Matrix.submatrix_apply, Fin.reduceBEq, transitionMatrix_apply, BEq.rfl,
-    map_add, map_sub, map_mul, map_one]
+  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm, h0, h1,
+    transitionMatrix_apply, map_add, map_sub, map_mul]
   rw [show (κ false).real {false} = 1 - (κ false).real {true} by linarith,
     show (κ true).real {true} = 1 - (κ true).real {false} by linarith]
   simp only [C_sub, C_1]
