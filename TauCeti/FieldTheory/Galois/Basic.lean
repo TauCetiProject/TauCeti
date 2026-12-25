@@ -36,10 +36,9 @@ This file collects extensions to `Mathlib/FieldTheory/Galois/Basic.lean`:
   a quantity alternating with the Galois action can be described uniformly in `σ` rather than by
   cases; `WeierstrassCurve.quadraticTwistPointEquiv_map_eq_quadraticCharacter_smul_map` is the
   intended consumer. Mathlib's `quadraticChar` is a different object — the Legendre symbol of a
-  finite field, not a character of a Galois group. The quadratic character is injective, so
-  `Gal(L/K)` is cyclic (`Algebra.IsQuadraticExtension.isCyclic_algEquiv`) and the character
-  induced on its abelianization is injective
-  (`Algebra.IsQuadraticExtension.lift_quadraticCharacter_injective`).
+  finite field, not a character of a Galois group. The quadratic character is injective
+  (`Algebra.IsQuadraticExtension.quadraticCharacter_injective`), so `Gal(L/K)` is cyclic
+  (`Algebra.IsQuadraticExtension.isCyclic_algEquiv`).
   For a separable quadratic extension, `Algebra.IsQuadraticExtension.quadraticCharacterEquiv`
   identifies the Galois group with the two signs.
 
@@ -270,16 +269,6 @@ theorem quadraticCharacter_injective : Function.Injective (quadraticCharacter K 
 into `ℤˣ`. In particular it is commutative. -/
 instance isCyclic_algEquiv : IsCyclic (L ≃ₐ[K] L) :=
   isCyclic_of_injective _ (quadraticCharacter_injective K L)
-
-/-- The quadratic character induces an injective homomorphism on the abelianization of the
-automorphism group, so composing with it does not change kernels. -/
-theorem lift_quadraticCharacter_injective :
-    Function.Injective (Group.Abelianization.lift (quadraticCharacter K L)) := by
-  intro a b h
-  obtain ⟨σ, rfl⟩ := Group.Abelianization.surjective_of _ a
-  obtain ⟨τ, rfl⟩ := Group.Abelianization.surjective_of _ b
-  rw [Group.Abelianization.lift_apply_of, Group.Abelianization.lift_apply_of] at h
-  rw [quadraticCharacter_injective K L h]
 
 variable [Algebra.IsSeparable K L]
 

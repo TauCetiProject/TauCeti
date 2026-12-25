@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Semilocal
 public import TauCeti.NumberTheory.QuadraticForm.Global.IdeleCharacter
 public import TauCeti.RingTheory.Norm.Character
 import TauCeti.Algebra.Ring.Int.Units.MonoidHom
+import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Kummer.Index
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Open
 import TauCeti.NumberTheory.QuadraticForm.Global.SignPrescription
@@ -105,7 +106,8 @@ theorem normCharacter_adicCompletion_eq_comp_localArtinAt (v : HeightOneSpectrum
     normCharacter (v.adicCompletion F) (v.adicCompletion F ⊗[F] E) =
       (Group.Abelianization.lift (quadraticCharacter F E)).comp (localArtinAt F E v) :=
   normCharacter_eq_of_ker_eq <| by
-    rw [MonoidHom.ker_comp_of_injective _ _ (lift_quadraticCharacter_injective F E),
+    rw [MonoidHom.ker_comp_of_injective _ _
+      (Group.Abelianization.lift_injective (quadraticCharacter_injective F E)),
       ker_localArtinAt]
 
 /-- **The local norm character at an infinite place is the local Artin symbol followed by the
@@ -115,7 +117,8 @@ theorem normCharacter_completion_eq_comp_infiniteLocalArtinAt (v : InfinitePlace
     normCharacter v.Completion (v.Completion ⊗[F] E) =
       (Group.Abelianization.lift (quadraticCharacter F E)).comp (infiniteLocalArtinAt F E v) :=
   normCharacter_eq_of_ker_eq <| by
-    rw [MonoidHom.ker_comp_of_injective _ _ (lift_quadraticCharacter_injective F E),
+    rw [MonoidHom.ker_comp_of_injective _ _
+      (Group.Abelianization.lift_injective (quadraticCharacter_injective F E)),
       ker_infiniteLocalArtinAt]
 
 /-- **The local norm characters of an idele are trivial at almost every finite place.** -/
@@ -241,7 +244,8 @@ theorem ker_quadraticIdeleClassCharacter :
   ext c
   rw [MonoidHom.mem_ker,
     quadraticIdeleClassCharacter_eq_lift_globalArtinMap F E IsSepClosed.lift,
-    (lift_quadraticCharacter_injective F E).eq_iff' (map_one _), toMul_eq_one,
+    (Group.Abelianization.lift_injective (quadraticCharacter_injective F E)).eq_iff' (map_one _),
+    toMul_eq_one,
     globalArtinMap_eq_zero_iff]
 
 /-- **The quadratic idele class character is onto** `{±1}`: the global Artin map is surjective,
