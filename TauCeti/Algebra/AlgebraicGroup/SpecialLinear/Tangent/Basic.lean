@@ -34,6 +34,10 @@ convolution and matrix-commutator Lie brackets.
   special linear Lie algebra.
 * `TauCeti.SpecialLinear.isSl2Triple_tangentLieEquivSl_symm_single`: the standard `sl₂` triple in
   `Lie(SL₂)`.
+* `TauCeti.SpecialLinear.derivationCompLieHom_coordinateMap_tangentLieEquivSl_symm`: the
+  differential of `SLₙ → GLₙ` is the inclusion of the trace-zero matrices.
+* `TauCeti.GeneralLinear.isSl2Triple_derivationCompLieHom_coordinateMap`: the image of the standard
+  triple in `Lie(GL₂)`.
 
 ## References
 
@@ -214,6 +218,45 @@ theorem isSl2Triple_tangentLieEquivSl_symm_single (R : Type u) [CommRing R] [Non
   (isSl2Triple_single (R := R) (zero_ne_one : (0 : Fin 2) ≠ 1)).mapLieEquiv
     (tangentLieEquivSl (R := R) (B := R) 2).symm
 
+/-- **The differential of `SLₙ → GLₙ` is the inclusion of the trace-zero matrices**: it sends the
+tangent vector of `SLₙ` with matrix `X` to the tangent vector of `GLₙ` with matrix `X`. -/
+theorem derivationCompLieHom_coordinateMap_tangentLieEquivSl_symm
+    (X : LieAlgebra.SpecialLinear.sl (Fin n) B) :
+    derivationCompLieHom (B := B) (coordinateMap R n).hom
+        ((tangentLieEquivSl (R := R) (B := B) n).symm X) =
+      (GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) n).symm X.val := by
+  apply (GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) n).injective
+  rw [LieEquiv.coe_toLieHom, LieEquiv.apply_symm_apply, GeneralLinear.tangentLieEquivMatrix_apply]
+  have hd (d : Derivation R (coordinateHopfAlgebra R n)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R n) B)) :
+      derivationCompLieHom (B := B) (coordinateMap R n).hom d =
+        HopfIdeal.quotientLieHom (B := B) (definingHopfIdeal R n) d :=
+    (derivationCompLieHom_apply _ _).trans (HopfIdeal.quotientLieHom_apply _ _).symm
+  rw [hd]
+  exact (tangentMatrix_apply_coe (R := R) n _).symm.trans <| congrArg Subtype.val <|
+    (tangentLieEquivSl_apply (R := R) n _).symm.trans (LieEquiv.apply_symm_apply _ X)
+
 end SpecialLinear
+
+namespace GeneralLinear
+
+/-- **The standard `sl₂` triple in `Lie(GL₂)`**, the image of the standard triple of `SL₂`. -/
+theorem isSl2Triple_derivationCompLieHom_coordinateMap (R : Type u) [CommRing R] [Nontrivial R] :
+    IsSl2Triple
+      (derivationCompLieHom (B := R) (SpecialLinear.coordinateMap R 2).hom
+        ((SpecialLinear.tangentLieEquivSl (R := R) (B := R) 2).symm
+          (LieAlgebra.SpecialLinear.singleSubSingle 0 1 1)))
+      (derivationCompLieHom (B := R) (SpecialLinear.coordinateMap R 2).hom
+        ((SpecialLinear.tangentLieEquivSl (R := R) (B := R) 2).symm
+          (LieAlgebra.SpecialLinear.single 0 1 zero_ne_one 1)))
+      (derivationCompLieHom (B := R) (SpecialLinear.coordinateMap R 2).hom
+        ((SpecialLinear.tangentLieEquivSl (R := R) (B := R) 2).symm
+          (LieAlgebra.SpecialLinear.single 1 0 one_ne_zero 1))) :=
+  (SpecialLinear.isSl2Triple_tangentLieEquivSl_symm_single R).map _ <|
+    (map_ne_zero_iff _ (derivationCompLieHom_injective_of_surjective _
+      (CommHopfAlgCat.mkQuotient_surjective _ _))).mpr
+        (SpecialLinear.isSl2Triple_tangentLieEquivSl_symm_single R).h_ne_zero
+
+end GeneralLinear
 
 end TauCeti

@@ -5,10 +5,8 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Datum
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Classification
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Differential
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Differential
 
 /-!
 # Adjoint roots, root spaces, and root-subgroup differentials of `SLₙ`
@@ -26,10 +24,6 @@ Over every nontrivial commutative base ring, the nontrivial adjoint weights of
 `SL_{r+1}` are exactly the roots of `diagonalRootDatum`. The root indices are
 canonically equivalent to the full nontrivial weight set, identifying the root
 lines to which a pinning assigns generators.
-
-The tangent vector `E_ij` itself, written through `tangentLieEquivSl`, has weight `ε_i - ε_j`
-(`cotangentLinearEquiv_symm_single_mem_adjointWeightSpace`), and so does its image in the Lie
-algebra of `GL_N` (`TauCeti.GeneralLinear.cotangentLinearEquiv_symm_single_mem_adjointWeightSpace`).
 
 The calculation combines `tangentMatrix_derivationComp_rootSubgroup` with
 `adjointWeightSpace_root_eq_span` and the existing cotangent-duality and tangent
@@ -54,18 +48,6 @@ universe u v
 noncomputable section
 
 variable {R : Type u} [CommRing R] {r : ℕ}
-
-/-- The tangent vector `E_ij` of `SL_{r+1}` has weight `ε_i - ε_j` for the diagonal torus. -/
-theorem cotangentLinearEquiv_symm_single_mem_adjointWeightSpace
-    (p : SplitTorus.CoordinateRootIndex (Fin (r + 1))) :
-    (Derivation.cotangentLinearEquiv (B := R)).symm
-        ((tangentLieEquivSl (R := R) (B := R) (r + 1)).symm
-          (LieAlgebra.SpecialLinear.single p.val.1 p.val.2 p.property 1)) ∈
-      Derivation.adjointWeightSpace (diagonalTorusCoordinateMap r R).hom
-        (Multiplicative.ofAdd ((diagonalRootDatum.{u} r).root p)) := by
-  rw [mem_adjointWeightSpace_root_iff, LinearEquiv.apply_symm_apply, ← tangentLieEquivSl_apply,
-    LieEquiv.apply_symm_apply]
-  exact Submodule.mem_span_singleton_self _
 
 /-- The root-subgroup differential sends the additive tangent parameter to that
 multiple of the normalized adjoint root vector, in the cotangent-dual model. -/
@@ -279,31 +261,3 @@ theorem diagonalRootIndexEquivNontrivialAdjointWeights_apply
 end
 
 end TauCeti.SpecialLinear
-
-namespace TauCeti.GeneralLinear
-
-universe u
-
-/-- The tangent vector `E_ij` of `GL_N`, for `i ≠ j`, has weight `ε_i - ε_j` for the diagonal torus.
-It is given here as the image of the tangent vector `E_ij` of `SL_N`. -/
-theorem cotangentLinearEquiv_symm_single_mem_adjointWeightSpace {R : Type u} [CommRing R] {N : ℕ}
-    {i j : Fin N} (hij : i ≠ j) :
-    (Derivation.cotangentLinearEquiv (B := R)).symm
-        (derivationCompLieHom (B := R) (SpecialLinear.coordinateMap R N).hom
-          ((SpecialLinear.tangentLieEquivSl (R := R) (B := R) N).symm
-            (LieAlgebra.SpecialLinear.single i j hij 1))) ∈
-      Derivation.adjointWeightSpace (diagonalTorusCoordinateMap (R := R) (N := N)).hom
-        (Multiplicative.ofAdd (diagonalRoot i j)) := by
-  have hE : (SpecialLinear.tangentLieEquivSl (R := R) (B := R) N).symm
-      (LieAlgebra.SpecialLinear.single i j hij 1) =
-        derivationComp (B := R) (SpecialLinear.rootSubgroupCoordinateMap (R := R) hij).hom
-          ((AdditiveGroup.gaTangentLinearEquiv (R := R) (B := R)).symm 1) := by
-    apply (SpecialLinear.tangentLieEquivSl (R := R) (B := R) N).injective
-    rw [LieEquiv.coe_toLieHom, LieEquiv.apply_symm_apply, SpecialLinear.tangentLieEquivSl_apply,
-      SpecialLinear.tangentMatrix_derivationComp_rootSubgroup, LinearEquiv.apply_symm_apply]
-  have h := cotangentDual_rootSubgroup_unit_mem_adjointWeightSpace (k := R) hij
-  rw [derivationCompLieHom_apply]
-  rwa [← SpecialLinear.coordinateMap_comp_rootSubgroupCoordinateMap, CommHopfAlgCat.hom_comp,
-    derivationComp_comp, LinearMap.comp_apply, ← hE, ← ofAdd_diagonalRoot] at h
-
-end TauCeti.GeneralLinear

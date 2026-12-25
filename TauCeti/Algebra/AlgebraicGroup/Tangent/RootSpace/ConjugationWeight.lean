@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Distribution
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
+import TauCeti.RingTheory.TensorProduct.MulRight
 
 /-!
 # One-parameter subgroups tangent to a weight space
@@ -22,12 +24,13 @@ adjoint action of `D(X)` on the Lie algebra of `G`
 the identity is assumed to be a finite projective `R`-module, so that the Lie algebra carries the
 adjoint representation.
 
-Over a commutative `ℚ`-algebra the converse holds as well
-(`BialgHom.hasConjugationWeight_iff_mem_adjointWeightSpace`). In the convolution algebra of linear
-maps `H → R[X]`, the coefficient of `aⁿ` in `x(a)` is `dx(1)ⁿ / n!`, and conjugation by the
-universal point of `D(X)` is multiplicative, so the relation for `n = 1` gives the relation for
-every `n`. The group `G` need not be connected or smooth, `H` itself need not be finitely generated,
-and the relation holds for points with values in every commutative algebra.
+If `R` has no additive torsion (`HasUniqueDiv R`), for instance if `R` is `ℤ` or a `ℚ`-algebra, the
+converse holds as well (`BialgHom.hasConjugationWeight_iff_mem_adjointWeightSpace`). In the
+convolution algebra of linear maps `H → R[X]`, the `n`-th power of `dx(1)` is `n!` times the
+coefficient of `aⁿ` in `x(a)`, and conjugation by the universal point of `D(X)` is multiplicative,
+so the relation for `n = 1` gives `n!` times the relation for `n`, and `n!` can be cancelled. The
+group `G` need not be connected or smooth, `H` itself need not be finitely generated, and the
+relation holds for points with values in every commutative algebra.
 
 In characteristic `p` the converse fails: `a ↦ x(a + aᵖ)` has the same differential as `x`.
 
@@ -35,8 +38,8 @@ In characteristic `p` the converse fails: `a ↦ x(a + aᵖ)` has the same diffe
 
 * `BialgHom.HasConjugationWeight.mem_adjointWeightSpace`: if `D(X)` normalizes `x` through `α`, then
   `dx(1)` has weight `α`, over every commutative ring.
-* `BialgHom.hasConjugationWeight_iff_mem_adjointWeightSpace`: over a `ℚ`-algebra, `D(X)` normalizes
-  `x` through `α` exactly when `dx(1)` has weight `α`.
+* `BialgHom.hasConjugationWeight_iff_mem_adjointWeightSpace`: if `R` has no additive torsion, `D(X)`
+  normalizes `x` through `α` exactly when `dx(1)` has weight `α`.
 
 ## References
 
@@ -75,65 +78,26 @@ private theorem coeffConv_one_pow (n : ℕ) :
     coeffConv X x 1 ^ n = n.factorial • coeffConv X x n := by
   simp only [coeffConv, ← map_pow, toConv_coeff_one_pow, map_nsmul]
 
-/-- The `n`-th coefficient of a polynomial in the additive parameter with coefficients in `S`. -/
-private noncomputable def coeffLeft (S : Type*) [CommRing S] [Algebra R S] (n : ℕ) :
-    S ⊗[R] SymmetricAlgebra R R →ₗ[S] S :=
-  ((monomialBasis R).baseChange S).coord n
-
-private theorem coeffLeft_tmul {S : Type*} [CommRing S] [Algebra R S] (n : ℕ) (s : S)
-    (p : SymmetricAlgebra R R) : coeffLeft S n (s ⊗ₜ[R] p) = s * algebraMap R S (coeff R n p) := by
-  rw [coeffLeft, Module.Basis.coord_apply, Module.Basis.baseChange_repr_tmul, coeff_eq_coord,
-    Module.Basis.coord_apply, Algebra.smul_def, mul_comm]
-
-private theorem coeffLeft_mul_tmul_one {S : Type*} [CommRing S] [Algebra R S] (n : ℕ)
-    (z : S ⊗[R] SymmetricAlgebra R R) (s : S) :
-    coeffLeft S n (z * s ⊗ₜ[R] 1) = coeffLeft S n z * s := by
-  induction z using TensorProduct.inductionOn with
-  | add y z hy hz => rw [add_mul, map_add, hy, hz, map_add, add_mul]
-  | tmul t p =>
-    rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, coeffLeft_tmul, coeffLeft_tmul,
-      mul_right_comm]
-
-/-- Rescaling the additive parameter by `s` multiplies the `n`-th coefficient by `s ^ n`. -/
-private theorem coeffLeft_gaPointsMulEquiv_symm {S : Type*} [CommRing S] [Algebra R S] (n : ℕ)
-    (s : S) (p : SymmetricAlgebra R R) :
-    coeffLeft S n (((gaPointsMulEquiv (R := R)).symm
-        (Multiplicative.ofAdd (s ⊗ₜ[R] SymmetricAlgebra.ι R R 1))).ofConv p) =
-      s ^ n * algebraMap R S (coeff R n p) := by
-  set τ := ((gaPointsMulEquiv (R := R)).symm
-    (Multiplicative.ofAdd (s ⊗ₜ[R] SymmetricAlgebra.ι R R 1))).ofConv with hτ
-  refine DFunLike.congr_fun (f := (coeffLeft S n).restrictScalars R ∘ₗ τ.toLinearMap)
-    (g := LinearMap.mulLeft R (s ^ n) ∘ₗ Algebra.linearMap R S ∘ₗ coeff R n)
-    ((monomialBasis R).ext fun k ↦ ?_) p
-  have hk : τ (SymmetricAlgebra.ι R R 1 ^ k) = (s ^ k) ⊗ₜ[R] (SymmetricAlgebra.ι R R 1 ^ k) := by
-    rw [map_pow, hτ, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd, Algebra.TensorProduct.tmul_pow]
-  rw [monomialBasis_apply]
-  -- Both composites are evaluated on the monomial, where `hk` applies.
-  suffices h : coeffLeft S n (τ (SymmetricAlgebra.ι R R 1 ^ k)) =
-      s ^ n * algebraMap R S (coeff R n (SymmetricAlgebra.ι R R 1 ^ k)) from h
-  rw [hk, coeffLeft_tmul, coeff_pow]
-  split_ifs with h
-  · rw [h]
-  · rw [map_zero, mul_zero, mul_zero]
-
 /-- Normalization through a character, coefficient by coefficient in the additive parameter. -/
 private theorem hasConjugationWeight_iff_coeffConv :
-    x.HasConjugationWeight π α ↔ ∀ n,
-      toConv π.toAlgHom.toLinearMap * coeffConv X x n =
-        (MonoidAlgebra.single (α ^ n) (1 : R) • coeffConv X x n) *
-          toConv π.toAlgHom.toLinearMap := by
+    x.HasConjugationWeight π α ↔ ∀ n, SemiconjBy (toConv π.toAlgHom.toLinearMap)
+      (coeffConv X x n) (MonoidAlgebra.single (α ^ n) (1 : R) • coeffConv X x n) := by
   rw [hasConjugationWeight_iff, ← ofConv_injective.eq_iff, ← AlgHom.toLinearMap_injective.eq_iff,
     ← toConv_injective.eq_iff, AlgHom.toLinearMap_convMul, AlgHom.toLinearMap_convMul]
   -- Compare the two sides coefficient by coefficient, on every element of the coordinate algebra.
   have hinj {f g : H →ₗ[R] MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R} :
-      f = g ↔ ∀ n a, coeffLeft (MonoidAlgebra R X) n (f a) =
-        coeffLeft (MonoidAlgebra R X) n (g a) := by
-    rw [LinearMap.ext_iff, forall_comm]
-    exact forall_congr' fun a ↦
-      ((monomialBasis R).baseChange (MonoidAlgebra R X)).ext_elem_iff
+      f = g ↔ ∀ n a, LinearMap.tensorComponent (coeff R n) (f a) =
+        LinearMap.tensorComponent (coeff R n) (g a) :=
+    ⟨fun h _ _ ↦ by rw [h], fun h ↦ LinearMap.ext fun a ↦
+      tensor_eq_of_forall_tensorComponent_coeff_eq fun n ↦ h n a⟩
+  have hmul (n : ℕ) (z : MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R) (s : MonoidAlgebra R X) :
+      LinearMap.tensorComponent (coeff R n) (z * s ⊗ₜ[R] 1) =
+        LinearMap.tensorComponent (coeff R n) z * s := by
+    rw [← LinearMap.rTensor_mulRight_apply, LinearMap.tensorComponent_rTensor,
+      LinearMap.mulRight_apply]
   rw [← ofConv_injective.eq_iff, hinj]
   refine forall_congr' fun n ↦ ?_
-  rw [← ofConv_injective.eq_iff, LinearMap.ext_iff]
+  rw [SemiconjBy, ← ofConv_injective.eq_iff, LinearMap.ext_iff]
   refine forall_congr' fun a ↦ ?_
   let 𝓡 := Coalgebra.Repr.arbitrary R a
   have hl := 𝓡.convMul_apply (toConv π.toAlgHom.toLinearMap) (coeffConv X x n)
@@ -141,40 +105,27 @@ private theorem hasConjugationWeight_iff_coeffConv :
     (MonoidAlgebra.single (α ^ n) (1 : R) • coeffConv X x n) (toConv π.toAlgHom.toLinearMap)
   rw [hl, hr, 𝓡.convMul_apply, 𝓡.convMul_apply, map_sum, map_sum]
   simp only [ofConv_toConv, mapDomain_apply, AlgHom.toLinearMap_apply, AlgHom.comp_apply,
-    Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply,
-    coeffLeft_mul_tmul_one, coeffLeft_gaPointsMulEquiv_symm, Algebra.TensorProduct.tmul_mul_tmul,
-    one_mul, mul_one, coeffLeft_tmul, coeffConv_apply, ofConv_smul, LinearMap.smul_apply,
-    MonoidAlgebra.single_pow, one_pow, smul_eq_mul, coe_toAlgHom]
+    Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply, hmul,
+    tensorComponent_coeff_gaPointsMulEquiv_symm_tmul, Algebra.TensorProduct.tmul_mul_tmul,
+    one_mul, mul_one, LinearMap.tensorComponent_tmul, coeffConv_apply, ofConv_smul,
+    LinearMap.smul_apply, MonoidAlgebra.single_pow, one_pow, smul_eq_mul, coe_toAlgHom,
+    Algebra.algebraMap_eq_smul_one, mul_smul_comm]
 
-/-- Over a `ℚ`-algebra, the relation for the first coefficient implies the relation for all. -/
-private theorem hasConjugationWeight_of_coeffConv_one [Algebra ℚ R]
-    (h : toConv π.toAlgHom.toLinearMap * coeffConv X x 1 =
-      (MonoidAlgebra.single α (1 : R) • coeffConv X x 1) * toConv π.toAlgHom.toLinearMap) :
-    x.HasConjugationWeight π α := by
+/-- If `R` has no additive torsion, the relation for the first coefficient implies the relation for
+all. -/
+private theorem hasConjugationWeight_of_coeffConv_one [HasUniqueDiv R]
+    (h : SemiconjBy (toConv π.toAlgHom.toLinearMap) (coeffConv X x 1)
+      (MonoidAlgebra.single α (1 : R) • coeffConv X x 1)) : x.HasConjugationWeight π α := by
   refine hasConjugationWeight_iff_coeffConv.mpr fun n ↦ ?_
-  have hs := (SemiconjBy.pow_right (show SemiconjBy _ _ _ from h) n).eq
+  have hs := (h.pow_right n).eq
   rw [smul_pow, coeffConv_one_pow, MonoidAlgebra.single_pow, one_pow, mul_smul_comm, smul_comm,
     smul_mul_assoc] at hs
-  have hu : IsUnit (n.factorial : R) := by
-    simpa using (IsUnit.mk0 (n.factorial : ℚ) (by positivity)).map (algebraMap ℚ R)
-  rw [← Nat.cast_smul_eq_nsmul R, ← Nat.cast_smul_eq_nsmul R] at hs
-  exact hu.smul_left_cancel.mp hs
-
-/-- The unit tangent vector of `𝔾ₐ` is the first coefficient functional. -/
-private theorem algEquivSelf_gaTangentLinearEquiv_symm_one (p : SymmetricAlgebra R R) :
-    Bialgebra.CounitAlgebra.algEquivSelf R (SymmetricAlgebra R R) R
-      ((gaTangentLinearEquiv (R := R) (B := R)).symm 1 p) = coeff R 1 p := by
-  refine DFunLike.congr_fun
-    (f := (Bialgebra.CounitAlgebra.algEquivSelf R (SymmetricAlgebra R R) R).toLinearMap ∘ₗ
-      ((gaTangentLinearEquiv (R := R) (B := R)).symm 1).toLinearMap)
-    ((monomialBasis R).ext fun k ↦ ?_) p
-  rw [monomialBasis_apply, coeff_pow, LinearMap.comp_apply]
-  obtain rfl | hk := eq_or_ne k 1
-  · have h := gaTangentLinearEquiv_apply ((gaTangentLinearEquiv (R := R) (B := R)).symm 1)
-    rw [LinearEquiv.apply_symm_apply] at h
-    simpa using h.symm
-  · rw [ite_eq_right hk]
-    exact (congrArg _ (tangent_ι_pow_eq_zero _ 1 hk)).trans (map_zero _)
+  rw [SemiconjBy]
+  -- Cancel `n!` in every coefficient of the values in `R[X]`.
+  refine WithConv.ext <| LinearMap.ext fun a ↦ MonoidAlgebra.ext <| Finsupp.ext fun χ ↦
+    nsmul_right_injective n.factorial_ne_zero ?_
+  simpa only [ofConv_smul, LinearMap.smul_apply, MonoidAlgebra.coeff_smul, smul_apply]
+    using congr((($hs).ofConv a).coeff χ)
 
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
@@ -182,48 +133,42 @@ variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
 /-- The relation for the first coefficient in the additive parameter says that `dx(1)` has weight
 `α`. -/
 private theorem coeffConv_one_iff_mem_adjointWeightSpace :
-    toConv π.toAlgHom.toLinearMap * coeffConv X x 1 =
-        (MonoidAlgebra.single α (1 : R) • coeffConv X x 1) * toConv π.toAlgHom.toLinearMap ↔
+    SemiconjBy (toConv π.toAlgHom.toLinearMap) (coeffConv X x 1)
+        (MonoidAlgebra.single α (1 : R) • coeffConv X x 1) ↔
       (Derivation.cotangentLinearEquiv (B := R)).symm
           (derivationComp (B := R) x ((gaTangentLinearEquiv (R := R) (B := R)).symm 1)) ∈
         Derivation.adjointWeightSpace π α := by
-  rw [Derivation.mem_adjointWeightSpace_iff_adDerivation, LinearEquiv.apply_symm_apply]
+  rw [π.mem_adjointWeightSpace_iff_adDerivation, LinearEquiv.apply_symm_apply,
+    Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm,
+    ← Derivation.toConv_algEquivSelf_comp_injective.eq_iff,
+    Derivation.toConv_algEquivSelf_comp_adDerivation]
   set S := MonoidAlgebra R X
-  set d := derivationComp (B := R) x ((gaTangentLinearEquiv (R := R) (B := R)).symm 1) with hd
-  set D := Derivation.mapValue (Algebra.ofId R S) d with hD
-  set g := Derivation.pointInCounitAlgebra S (toConv π.toAlgHom)
-  let E := (Bialgebra.CounitAlgebra.algEquivSelf R H S).toAlgHom.convPostcomp (C := H)
-  have hE : Function.Injective E :=
-    AlgHom.convPostcomp_injective (Bialgebra.CounitAlgebra.algEquivSelf R H S).injective
-  have hinv : toConv (g⁻¹).ofConv.toLinearMap * toConv g.ofConv.toLinearMap = 1 := by
-    rw [← AlgHom.toLinearMap_convMul, inv_mul_cancel, AlgHom.toLinearMap_convOne]
-  have hEa (f : WithConv (H →ₗ[R] Bialgebra.CounitAlgebra R H S)) (a : H) :
-      (E f).ofConv a = Bialgebra.CounitAlgebra.algEquivSelf R H S (f.ofConv a) := by
-    rw [AlgHom.convPostcomp_apply_ofConv, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-      AlgEquiv.coe_toAlgHom]
-  have h1 : E (toConv g.ofConv.toLinearMap) = toConv π.toAlgHom.toLinearMap :=
-    WithConv.ext <| LinearMap.ext fun a ↦ (hEa _ a).trans <|
-      (Bialgebra.CounitAlgebra.algEquivSelf_apply R H S _).trans
-        (Derivation.pointInCounitAlgebra_apply S _ a)
-  have h2 : E (toConv D.toLinearMap) = coeffConv X x 1 := by
-    refine WithConv.ext <| LinearMap.ext fun a ↦ (hEa _ a).trans ?_
-    rw [coeffConv_apply, ← algEquivSelf_gaTangentLinearEquiv_symm_one, ofConv_toConv,
-      Derivation.coeFn_coe, hD, Derivation.mapValue_apply,
-      Bialgebra.CounitAlgebra.algEquivSelf_map, hd, algEquivSelf_derivationComp_apply,
-      Algebra.ofId_apply, coe_toAlgHom]
-  have h3 : E (toConv (MonoidAlgebra.single α (1 : R) • D).toLinearMap) =
+  set D := Derivation.mapValue (Algebra.ofId R S)
+    (derivationComp (B := R) x ((gaTangentLinearEquiv (R := R) (B := R)).symm 1)) with hD
+  have hDa (a : H) : Bialgebra.CounitAlgebra.algEquivSelf R H S (D a) =
+      algebraMap R S (coeff R 1 (x a)) := by
+    rw [hD, Derivation.mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
+      algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm, smul_eq_mul,
+      mul_one, Algebra.ofId_apply, coe_toAlgHom]
+  have h1 : toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H S).toLinearMap ∘ₗ
+      (D : H →ₗ[R] Bialgebra.CounitAlgebra R H S)) = coeffConv X x 1 :=
+    WithConv.ext <| LinearMap.ext fun a ↦ (hDa a).trans (coeffConv_apply 1 a).symm
+  have h2 : toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H S).toLinearMap ∘ₗ
+      ((MonoidAlgebra.single α (1 : R) • D : Derivation R H (Bialgebra.CounitAlgebra R H S)) :
+        H →ₗ[R] Bialgebra.CounitAlgebra R H S)) =
       MonoidAlgebra.single α (1 : R) • coeffConv X x 1 := by
-    rw [← h2]
-    exact WithConv.ext <| LinearMap.ext fun a ↦ (hEa _ a).trans <|
-      algEquivSelf_derivation_smul_apply _ D a
-  rw [← h1, ← h3, ← h2, ← map_mul, ← map_mul, hE.eq_iff]
+    rw [← h1]
+    exact WithConv.ext <| LinearMap.ext fun a ↦ algEquivSelf_derivation_smul_apply _ D a
+  rw [h1, h2, SemiconjBy]
   constructor
   · intro h
-    have had := Derivation.toConv_coe_adDerivation g D
-    rw [h, mul_assoc, WithConv.algHom_toConv_mul_toConv_inv, mul_one] at had
-    exact Derivation.ext fun a ↦ LinearMap.congr_fun (toConv_injective had) a
+    rw [ofConv_toConv, h, mul_assoc]
+    simpa using congrArg (MonoidAlgebra.single α (1 : R) • coeffConv X x 1 * ·)
+      (WithConv.algHom_toConv_mul_toConv_inv (toConv π.toAlgHom))
   · intro h
-    rw [← h, Derivation.toConv_coe_adDerivation, mul_assoc, mul_assoc, hinv, mul_one]
+    rw [← h, mul_assoc]
+    simpa using (congrArg (toConv π.toAlgHom.toLinearMap * coeffConv X x 1 * ·)
+      (WithConv.algHom_toConv_inv_mul_toConv (toConv π.toAlgHom))).symm
 
 /-- **Normalization through a character determines the weight of the differential.** If a
 homomorphism `D(X) → G` normalizes a homomorphism `x : 𝔾ₐ → G` through the character `α`, then the
@@ -237,11 +182,12 @@ theorem HasConjugationWeight.mem_adjointWeightSpace (h : x.HasConjugationWeight 
     simpa using hasConjugationWeight_iff_coeffConv.mp h 1
 
 /-- **Normalization through a character is a condition on the differential.** Let `R` be a
-commutative `ℚ`-algebra, and assume that the cotangent space of `G` at the identity is a finite
-projective `R`-module. Then a homomorphism `D(X) → G` normalizes a homomorphism `x : 𝔾ₐ → G` through
-the character `α` exactly when the tangent vector `dx(1)` has weight `α` under the adjoint action of
-`D(X)`. -/
-theorem hasConjugationWeight_iff_mem_adjointWeightSpace [Algebra ℚ R] :
+commutative ring without additive torsion, for instance a domain of characteristic zero, and assume
+that the cotangent space of `G` at the identity is a finite projective `R`-module. Then a
+homomorphism `D(X) → G` normalizes a homomorphism `x : 𝔾ₐ → G` through the character `α` exactly
+when the tangent vector `dx(1)` has weight `α` under the adjoint action of `D(X)`. For a
+`ℚ`-algebra `R` the hypothesis is `HasUniqueDiv.of_module_rat`. -/
+theorem hasConjugationWeight_iff_mem_adjointWeightSpace [HasUniqueDiv R] :
     x.HasConjugationWeight π α ↔
       (Derivation.cotangentLinearEquiv (B := R)).symm
           (derivationComp (B := R) x ((gaTangentLinearEquiv (R := R) (B := R)).symm 1)) ∈

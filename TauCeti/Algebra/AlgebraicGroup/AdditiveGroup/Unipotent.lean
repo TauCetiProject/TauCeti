@@ -44,6 +44,8 @@ some `d`, the `(d + 1)`-st power of the difference vanishes.
 
 ## Main results
 
+* `TauCeti.AdditiveGroup.tensorComponent_coeff_gaPointsMulEquiv_symm_tmul`: rescaling the parameter
+  by `s` multiplies the `n`-th coefficient by `sⁿ`.
 * `TauCeti.AdditiveGroup.coactComponent_coactComponent`: the divided-power components compose by
   the binomial rule `Nᵢ ∘ Nⱼ = (i + j choose i) Nᵢ₊ⱼ`.
 * `TauCeti.AdditiveGroup.exists_coactFiltration_eq_top`: the filtration of a finitely generated
@@ -177,6 +179,25 @@ theorem tensor_eq_of_forall_tensorComponent_coeff_eq {M : Type*} [AddCommMonoid 
   (TensorProduct.equivFinsuppOfBasisRight (monomialBasis R)).injective <| Finsupp.ext fun n ↦ by
     rw [TensorProduct.equivFinsuppOfBasisRight_additiveGroupMonomialBasis_apply,
       TensorProduct.equivFinsuppOfBasisRight_additiveGroupMonomialBasis_apply, h n]
+
+variable {R} in
+/-- Rescaling the additive parameter by `s : S` multiplies the `n`-th coefficient by `sⁿ`: the
+point of `𝔾ₐ` with parameter `s ⊗ x` is `p(x) ↦ p(s x)`, with values in `S ⊗ R[x]`. -/
+theorem tensorComponent_coeff_gaPointsMulEquiv_symm_tmul {S : Type*} [CommSemiring S] [Algebra R S]
+    (n : ℕ) (s : S) (p : SymmetricAlgebra R R) :
+    _root_.LinearMap.tensorComponent (coeff R n) (((gaPointsMulEquiv (R := R)).symm
+        (Multiplicative.ofAdd (s ⊗ₜ[R] ι R R 1))).ofConv p) = coeff R n p • s ^ n := by
+  set τ := ((gaPointsMulEquiv (R := R)).symm
+    (Multiplicative.ofAdd (s ⊗ₜ[R] ι R R 1))).ofConv with hτ
+  refine DFunLike.congr_fun (f := _root_.LinearMap.tensorComponent (coeff R n) ∘ₗ τ.toLinearMap)
+    (g := (coeff R n).smulRight (s ^ n)) ((monomialBasis R).ext fun k ↦ ?_) p
+  have hk : τ (ι R R 1 ^ k) = (s ^ k) ⊗ₜ[R] (ι R R 1 ^ k) := by
+    rw [map_pow, hτ, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd, Algebra.TensorProduct.tmul_pow]
+  rw [monomialBasis_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply, hk,
+    _root_.LinearMap.tensorComponent_tmul, LinearMap.smulRight_apply, coeff_pow]
+  split_ifs with h
+  · rw [h]
+  · rw [zero_smul, zero_smul]
 
 end MonomialBasis
 

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.Lie.Killing.Perfect
+import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Factorization
 
 /-!
 # Homomorphisms determined by their differentials
@@ -117,13 +118,7 @@ theorem existsUnique_hom_of_surjective_of_derivationCompLieHom_eq
     rw [algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom,
       (HopfIdeal.mem_kerOfSurjective q hq).mp (HopfIdeal.mem_toIdeal.mp hx), map_zero, map_zero,
       map_zero]
-  have hker : I.toIdeal ≤ RingHom.ker ρ.toAlgHom.toRingHom := fun x hx ↦
-    RingHom.mem_ker.mpr ((HopfIdeal.map_eq_bot_iff I ρ).mp hImap hx)
-  let φ₀ : B →ₐc[k] K := (Bialgebra.Quotient.liftBialgHom I.toIdeal ρ hker).comp
-    (HopfIdeal.kerLiftBialgEquiv q hq).symm.toBialgHom
-  have hφ₀q : φ₀.comp q = ρ := BialgHom.ext fun x ↦ by
-    rw [BialgHom.comp_apply, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
-      HopfIdeal.kerLiftBialgEquiv_symm_apply, Bialgebra.Quotient.liftBialgHom_mk]
+  obtain ⟨φ₀, hφ₀q⟩ := q.exists_comp_eq_of_map_kerOfSurjective_eq_bot hq ρ hImap
   have hφ₀diff : derivationCompLieHom (B := k) (_root_.CommHopfAlgCat.ofHom φ₀).hom = L := by
     ext d : 1; apply derivationCompLieHom_injective_of_surjective (B := k) q hq
     rw [← LieHom.comp_apply, ← derivationCompLieHom_comp, _root_.CommHopfAlgCat.hom_ofHom, hφ₀q,

@@ -68,9 +68,9 @@ which `Φ` is read off.
   `D(M)` acts on `𝔤_α` itself by the unit `α(t)`.
 * `Derivation.mem_adjointWeightSpace_iff_universalPointAction`: weight-space membership can be
   tested using the universal point of `D(M)`.
-* `Derivation.mem_adjointWeightSpace_iff_adDerivation`: a tangent vector has weight `α` exactly
+* `BialgHom.mem_adjointWeightSpace_iff_adDerivation`: a tangent vector has weight `α` exactly
   when the universal point of `D(M)` multiplies it by `α` under the adjoint action.
-* `Derivation.cotangentLinearEquiv_symm_derivationComp_mem_adjointWeightSpace_one`: tangent vectors
+* `BialgHom.cotangentLinearEquiv_symm_derivationComp_mem_adjointWeightSpace_one`: tangent vectors
   that come from `D(M)` have weight zero.
 * `Derivation.lie_mem_adjointWeightSpace_mul`: the adjoint weight decomposition is a Lie
   grading: `[𝔤_α, 𝔤_β] ⊆ 𝔤_{αβ}`.
@@ -271,8 +271,8 @@ theorem mem_adjointWeightSpace_iff_universalPointAction
 /-- **Weight vectors through the universal point.** A tangent vector of `G` has weight `α` under
 `D(M) → G` exactly when the adjoint action of the universal point of `D(M)`, whose values lie in
 `R[M]`, multiplies it by `α`. -/
-theorem mem_adjointWeightSpace_iff_adDerivation (π : H →ₐc[R] MonoidAlgebra R M) (α : M)
-    (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
+theorem _root_.BialgHom.mem_adjointWeightSpace_iff_adDerivation (π : H →ₐc[R] MonoidAlgebra R M)
+    (α : M) (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
     x ∈ adjointWeightSpace π α ↔
       adDerivation (MonoidAlgebra R M)
           (pointInCounitAlgebra (MonoidAlgebra R M) (toConv π.toAlgHom))
@@ -288,22 +288,19 @@ theorem mem_adjointWeightSpace_iff_adDerivation (π : H →ₐc[R] MonoidAlgebra
 
 /-- A tangent vector of `G` that comes from a diagonalizable group `D(M) → G` has weight zero
 under `D(M)`, because `D(M)` is commutative. -/
-theorem cotangentLinearEquiv_symm_derivationComp_mem_adjointWeightSpace_one
+theorem _root_.BialgHom.cotangentLinearEquiv_symm_derivationComp_mem_adjointWeightSpace_one
     (π : H →ₐc[R] MonoidAlgebra R M)
     (d : Derivation R (MonoidAlgebra R M) (Bialgebra.CounitAlgebra R (MonoidAlgebra R M) R)) :
     (cotangentLinearEquiv (B := R)).symm (derivationComp (B := R) π d) ∈
       adjointWeightSpace π 1 := by
-  rw [mem_adjointWeightSpace_iff_adDerivation, LinearEquiv.apply_symm_apply,
+  rw [π.mem_adjointWeightSpace_iff_adDerivation, LinearEquiv.apply_symm_apply,
     ← MonoidAlgebra.one_def, one_smul]
   have hg : pointInCounitAlgebra (MonoidAlgebra R M) (toConv π.toAlgHom) =
       π.mapDomain (A := Bialgebra.CounitAlgebra R H (MonoidAlgebra R M))
         (pointInCounitAlgebra (MonoidAlgebra R M)
           (toConv (AlgHom.id R (MonoidAlgebra R M)))) := by
-    refine WithConv.ext (AlgHom.ext fun a ↦ ?_)
-    exact (pointInCounitAlgebra_apply _ _ a).trans <|
-      (pointInCounitAlgebra_apply _ (toConv (AlgHom.id R (MonoidAlgebra R M))) (π a)).symm.trans
-        (BialgHom.mapDomain_apply_apply (A := Bialgebra.CounitAlgebra R H (MonoidAlgebra R M)) π _
-          a).symm
+    simpa only [AlgHom.id_comp] using
+      pointInCounitAlgebra_comp (MonoidAlgebra R M) π (AlgHom.id R (MonoidAlgebra R M))
   have hd : mapValue (Algebra.ofId R (MonoidAlgebra R M)) (derivationComp (B := R) π d) =
       derivationComp π (mapValue (Algebra.ofId R (MonoidAlgebra R M)) d) := by
     refine Derivation.ext fun a ↦ (Bialgebra.CounitAlgebra.algEquivSelf R H _).injective ?_

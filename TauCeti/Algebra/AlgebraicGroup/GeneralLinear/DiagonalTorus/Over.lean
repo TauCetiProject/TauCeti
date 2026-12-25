@@ -16,8 +16,7 @@ The diagonal matrices give a chosen split maximal torus of `GLₙ` over every co
 ring. It has rank `n`, is maximal on every geometric fiber, and lies in the
 upper-triangular Borel subgroup over the base. Both subgroups commute with arbitrary
 base change. These are the torus and Borel data used to pin the general linear group;
-no choice of simple-root vectors is included here. The determinant restricts to the sum of the
-coordinate characters of the torus.
+no choice of simple-root vectors is included here.
 
 The construction uses the surjective diagonal coordinate map, the field-valued maximality
 in `GeneralLinear.DiagonalTorus.Maximal`, and the Borel recognition in
@@ -66,21 +65,6 @@ noncomputable def splitMaximalTorus (n : ℕ) :
 theorem splitMaximalTorus_coordinateMap (n : ℕ) :
     (splitMaximalTorus R n).coordinateMap = diagonalTorusCoordinateMap (R := R) (N := n) :=
   (rfl)
-
-/-- The determinant of `GL_N` restricts to the character `∑ i, ε_i` of the diagonal torus. -/
-theorem splitMaximalTorus_coordinateMap_determinantGroupLike (N : ℕ) :
-    (splitMaximalTorus R N).coordinateMap.hom (determinantGroupLike R N) =
-      MonoidAlgebra.single
-        (Multiplicative.ofAdd (∑ i : Fin N, Finsupp.single (ULift.up i) (1 : ℤ))) 1 := by
-  let f := (diagonalTorusCoordinateMap (R := R) (N := N)).hom.toAlgHom
-  have h : f.mapMatrix (genericMatrix R N) = Matrix.diagonal fun i ↦
-      MonoidAlgebra.of R _ (Multiplicative.ofAdd (Finsupp.single (ULift.up i) (1 : ℤ))) := by
-    ext1 i j
-    rw [AlgHom.mapMatrix_apply, Matrix.map_apply, genericMatrix_apply, Matrix.diagonal_apply]
-    exact diagonalTorusCoordinateMap_X i j
-  rw [splitMaximalTorus_coordinateMap, ← det_genericMatrix, ofAdd_sum, ← MonoidAlgebra.of_apply,
-    map_prod, ← Matrix.det_diagonal, ← h]
-  exact f.map_det _
 
 /-- The chosen torus is cut out by the diagonal-torus defining ideal. -/
 @[simp]

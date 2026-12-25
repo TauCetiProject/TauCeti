@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Frobenius
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.Basic
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
@@ -43,6 +44,8 @@ vector act on the representations of `G`.
 * `TauCeti.AdditiveGroup.toConv_coeff_mul_toConv_coeff`,
   `TauCeti.AdditiveGroup.toConv_coeff_one_pow`: the divided-power relations
   `γᵢ * γⱼ = (i + j choose i) γᵢ₊ⱼ` and `γ₁ ^ n = n! γₙ` in the convolution dual of `R[x]`.
+* `TauCeti.AdditiveGroup.algEquivSelf_gaTangentLinearEquiv_symm`: the tangent vectors of `𝔾ₐ` at the
+  identity are the multiples of `γ₁`.
 * `TauCeti.AdditiveGroup.toConv_coeff_mem_adjoin_iff`: `γₙ` is a polynomial in `γ₁` exactly when
   `n!` is invertible.
 * `TauCeti.AdditiveGroup.mem_distributions_iff_forall_ofConv_pow_eq_zero`: a functional is a
@@ -120,6 +123,25 @@ theorem linearIndependent_toConv_coeff :
   simp_rw [coeff_eq_coord]
   exact LinearIndependent.of_comp (WithConv.linearEquiv R _).toLinearMap
     (monomialBasis R).linearIndependent_coord
+
+variable {R} in
+/-- **Tangent vectors of `𝔾ₐ` are multiples of the first coefficient functional**: the tangent
+vector with parameter `b` sends `p` to `γ₁(p) b`. -/
+theorem algEquivSelf_gaTangentLinearEquiv_symm {B : Type*} [Semiring B] [Algebra R B] (b : B)
+    (p : SymmetricAlgebra R R) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (SymmetricAlgebra R R) B
+      ((gaTangentLinearEquiv (R := R) (B := B)).symm b p) = coeff R 1 p • b := by
+  refine DFunLike.congr_fun
+    (f := (Bialgebra.CounitAlgebra.algEquivSelf R (SymmetricAlgebra R R) B).toLinearMap ∘ₗ
+      ((gaTangentLinearEquiv (R := R) (B := B)).symm b).toLinearMap)
+    (g := (coeff R 1).smulRight b) ((monomialBasis R).ext fun k ↦ ?_) p
+  rw [monomialBasis_apply, LinearMap.smulRight_apply, coeff_pow, LinearMap.comp_apply]
+  obtain rfl | hk := eq_or_ne k 1
+  · have h := gaTangentLinearEquiv_apply ((gaTangentLinearEquiv (R := R) (B := B)).symm b)
+    rw [LinearEquiv.apply_symm_apply] at h
+    simpa using h.symm
+  · rw [ite_eq_right hk, zero_smul]
+    exact (congrArg _ (tangent_ι_pow_eq_zero _ 1 hk)).trans (map_zero _)
 
 variable {R} in
 /-- A polynomial in the coefficient `γ₁` of `x` takes on `xⁿ` a value divisible by `n!`. -/

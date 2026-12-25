@@ -69,14 +69,14 @@ namespace TauCeti
 
 namespace SpecialLinear
 
-universe u w
+universe u w w'
 
 variable {R : Type u} [CommRing R] {N : ℕ} {i j : Fin N}
 
 section Points
 
 variable {A : Type w} [CommRing A] [Algebra R A]
-variable {B : Type w} [CommRing B] [Algebra R B]
+variable {B : Type w'} [CommRing B] [Algebra R B]
 
 /-- The root subgroup homomorphism on `A`-points, sending the additive parameter to its
 determinant-one elementary matrix. -/

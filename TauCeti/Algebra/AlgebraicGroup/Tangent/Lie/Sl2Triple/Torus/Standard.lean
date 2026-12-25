@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Datum
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Relabel
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Torus.Basic
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Adjoint
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Comodule
 
 /-!
 # The standard triples of `SL₂` and `GL₂`
@@ -100,22 +100,7 @@ end TauCeti.SpecialLinear
 
 namespace TauCeti.GeneralLinear
 
-/-- **The standard triple of `GL₂`**, the image of the standard triple of `SL₂`. -/
-theorem isSl2Triple_derivationCompLieHom_coordinateMap [Nontrivial R] :
-    IsSl2Triple
-      (derivationCompLieHom (B := R) (SpecialLinear.coordinateMap R 2).hom
-        ((SpecialLinear.tangentLieEquivSl (R := R) (B := R) 2).symm
-          (LieAlgebra.SpecialLinear.singleSubSingle 0 1 1)))
-      (derivationCompLieHom (B := R) (SpecialLinear.coordinateMap R 2).hom
-        ((SpecialLinear.tangentLieEquivSl (R := R) (B := R) 2).symm
-          (LieAlgebra.SpecialLinear.single 0 1 zero_ne_one 1)))
-      (derivationCompLieHom (B := R) (SpecialLinear.coordinateMap R 2).hom
-        ((SpecialLinear.tangentLieEquivSl (R := R) (B := R) 2).symm
-          (LieAlgebra.SpecialLinear.single 1 0 one_ne_zero 1))) :=
-  (SpecialLinear.isSl2Triple_tangentLieEquivSl_symm_single R).map _ <|
-    (map_ne_zero_iff _ (derivationCompLieHom_injective_of_surjective _
-      (CommHopfAlgCat.mkQuotient_surjective _ _))).mpr
-        (SpecialLinear.isSl2Triple_tangentLieEquivSl_symm_single R).h_ne_zero
+attribute [local instance 100] LieRing.ofAssociativeRing
 
 /-- The cocharacter `(1, -1)` of the diagonal torus of `GL₂` restricts to the coroot of `SL₂`. -/
 private theorem evalAddMonoidHom_sub_single (i : Fin 2) :
@@ -163,16 +148,31 @@ theorem cotangentLinearEquiv_symm_single_zero_one_mem_adjointWeightSpace :
             (LieAlgebra.SpecialLinear.single 0 1 zero_ne_one 1))) ∈
       Derivation.adjointWeightSpace (splitMaximalTorus R 2).coordinateMap.hom
         (Multiplicative.ofAdd (diagonalRoot 0 1)) := by
-  rw [splitMaximalTorus_coordinateMap]
-  exact cotangentLinearEquiv_symm_single_mem_adjointWeightSpace zero_ne_one
+  have hE : matrixUnitTangent (k := R) (0 : Fin 2) 1 =
+      (Derivation.cotangentLinearEquiv (B := R)).symm
+        (derivationCompLieHom (B := R) (SpecialLinear.coordinateMap R 2).hom
+          ((SpecialLinear.tangentLieEquivSl (R := R) (B := R) 2).symm
+            (LieAlgebra.SpecialLinear.single 0 1 zero_ne_one 1))) := by
+    apply cotangentDualMatrixEquiv.injective
+    rw [cotangentDualMatrixEquiv_matrixUnitTangent, cotangentDualMatrixEquiv_apply,
+      LinearEquiv.apply_symm_apply,
+      SpecialLinear.derivationCompLieHom_coordinateMap_tangentLieEquivSl_symm,
+      ← tangentLieEquivMatrix_apply, LieEquiv.apply_symm_apply,
+      LieAlgebra.SpecialLinear.val_single]
+  rw [splitMaximalTorus_coordinateMap, ← hE]
+  exact (ofAdd_diagonalRoot (0 : Fin 2) 1).symm ▸ matrixUnitTangent_mem_adjointWeightSpace 0 1
 
 /-- The reflection in the root `ε₀ - ε₁` of `GL₂` exchanges the two coordinates. -/
 private theorem sub_smul_diagonalRoot (χ : ULift.{u} (Fin 2) →₀ ℤ) :
     χ - (χ (ULift.up 0) - χ (ULift.up 1)) • diagonalRoot 0 1 =
       Finsupp.equivMapDomain (Equiv.ulift.{u}.symm.permCongr (Equiv.swap 0 1)) χ := by
-  refine Finsupp.ext fun ⟨i⟩ ↦ ?_
-  rw [Finsupp.equivMapDomain_apply, sub_apply, smul_apply, diagonalRoot_apply]
-  fin_cases i <;> simp [Equiv.permCongr_def]
+  let p : DiagonalRootIndex.{u} 2 := ⟨(ULift.up 0, ULift.up 1), by simp⟩
+  refine Finsupp.ext fun a ↦ ?_
+  have h := diagonalRootDatum_reflection_apply p χ a
+  rw [RootPairing.reflection_apply, diagonalRootDatum_coroot'_apply, diagonalRootDatum_root] at h
+  rw [h, Finsupp.equivMapDomain_apply, Equiv.permCongr_def, Equiv.symm_trans_swap_trans,
+    Equiv.symm_swap]
+  rfl
 
 /-- **The Weyl point of the standard triple of `GL₂` exchanges the two coordinates** of the
 character lattice of the diagonal torus. -/
@@ -192,18 +192,8 @@ theorem normalizerCharacterHom_weylPoint_eq_characterRelabel :
   exact (congrArg Multiplicative.ofAdd (sub_smul_diagonalRoot χ.toAdd)).trans
     (SplitTorus.characterRelabel_apply _ χ).symm
 
-/-- Exchanging the coordinates fixes the character `ε₀ + ε₁`. -/
-private theorem equivMapDomain_swap_single_add_single :
-    Finsupp.equivMapDomain (Equiv.ulift.{u}.symm.permCongr (Equiv.swap (0 : Fin 2) 1))
-        (Finsupp.single (ULift.up 0) (1 : ℤ) + Finsupp.single (ULift.up 1) 1) =
-      Finsupp.single (ULift.up 0) 1 + Finsupp.single (ULift.up 1) 1 := by
-  refine Finsupp.ext fun ⟨i⟩ ↦ ?_
-  rw [Finsupp.equivMapDomain_apply]
-  fin_cases i <;> simp [Equiv.permCongr_def]
-
-/-- **The Weyl point of the standard triple of `GL₂` fixes the determinant**, which is the character
-`ε₀ + ε₁` of the diagonal torus by `splitMaximalTorus_coordinateMap_determinantGroupLike` and
-`Fin.sum_univ_two`. -/
+/-- **The Weyl point of the standard triple of `GL₂` fixes the determinant character** `ε₀ + ε₁` of
+the diagonal torus. -/
 theorem normalizerCharacterHom_weylPoint_determinant :
     BialgHom.normalizerCharacterHom (splitMaximalTorus k 2).coordinateMap.hom
         (splitMaximalTorus k 2).surjective
@@ -214,7 +204,11 @@ theorem normalizerCharacterHom_weylPoint_determinant :
         (Multiplicative.ofAdd (Finsupp.single (ULift.up 0) 1 + Finsupp.single (ULift.up 1) 1)) =
       Multiplicative.ofAdd (Finsupp.single (ULift.up 0) 1 + Finsupp.single (ULift.up 1) 1) := by
   rw [normalizerCharacterHom_weylPoint_eq_characterRelabel]
-  exact (SplitTorus.characterRelabel_ofAdd _ _).trans
-    (congrArg Multiplicative.ofAdd equivMapDomain_swap_single_add_single)
+  refine (map_mul _ (Multiplicative.ofAdd (Finsupp.single (ULift.up 0) 1))
+    (Multiplicative.ofAdd (Finsupp.single (ULift.up 1) 1))).trans ?_
+  rw [SplitTorus.characterRelabel_ofAdd_single, SplitTorus.characterRelabel_ofAdd_single, mul_comm]
+  simp only [Equiv.permCongr_def, Equiv.trans_apply, Equiv.symm_symm, Equiv.ulift_apply,
+    Equiv.swap_apply_left, Equiv.swap_apply_right]
+  exact (ofAdd_add _ _).symm
 
 end TauCeti.GeneralLinear
