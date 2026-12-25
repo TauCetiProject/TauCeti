@@ -6,10 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
+public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.OfGL
 
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Adjoint
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.OfGL.Semisimple
 
 /-!
 # The trace-zero adjoint representation of the special linear group
@@ -40,6 +45,13 @@ element, so the invariants vanish exactly when `2` is a non-zero-divisor.
 The statements about `U` and `Uᵀ` are made for any homomorphism `ρ : G →* GL(2, A)` whose image
 contains them, such as `SL(2, 𝔽₅)` acting on trace-zero matrices over an extension of `𝔽₅`.
 
+Over a field in which `2 ≠ 0`, `ad⁰ ρ` is moreover irreducible when the image of `ρ` contains `U`
+and `Uᵀ`, since a nonzero space of trace-zero matrices stable under conjugation by both is
+everything (`TauCeti.eq_ker_traceLinearMap_of_conj_mem`).
+Irreducibility descends from `g ↦ Q f(ρ g) Q⁻¹` to `ρ` along a field embedding `f`
+(`TauCeti.isIrreducible_adZeroRepresentation_of_conj_map`), so `ad⁰ ρ` is irreducible whenever a
+conjugate of the image of `ρ` over an extension contains `SL(2, 𝔽_p)`, for `p` odd.
+
 ## Main results
 
 * `TauCeti.isTrivial_adZeroRepresentation_toGL_comp_center`: the centre of `SL(n, A)` acts
@@ -56,6 +68,11 @@ contains them, such as `SL(2, 𝔽₅)` acting on trace-zero matrices over an ex
   invariants if, after such a change of coefficients to an `R`-algebra, a conjugate of the image
   of `ρ` contains that of `SL(2, R)`. For instance, the image of `ρ` may be conjugate to
   `SL(2, 𝔽_p)` over an algebraic closure, for `p` odd.
+* `TauCeti.isIrreducible_adZeroRepresentation`: if `U` and `Uᵀ` lie in the image of `ρ` and
+  `2 ≠ 0` in the field `k`, then `ad⁰ ρ` is irreducible.
+* `TauCeti.isIrreducible_adZeroRepresentation_of_range_mapGL_le`: `ad⁰ ρ` is irreducible if, after
+  a field embedding into an `R`-algebra with `2 ≠ 0`, a conjugate of the image of `ρ` contains that
+  of `SL(2, R)`.
 * `TauCeti.invariants_adZeroRepresentation_toGL_eq_bot_iff`: `ad⁰` of `SL(2, A)` has no nonzero
   invariants exactly when `2` is a non-zero-divisor of `A`.
 * `TauCeti.subsingleton_H0_adZeroRepresentation_toGL`: `H⁰(SL(2, A), ad⁰) = 0` when `2` is a
@@ -162,29 +179,14 @@ theorem invariants_adZeroRepresentation_eq_bot_of_innerAut_map {B : Type*} [Comm
     (hv : GeneralLinearGroup.innerAut Q ((ρ v : Matrix (Fin 2) (Fin 2) A).map f) =
       !![1, 0; 1, 1])
     (h2 : (2 : B) ∈ B⁰) : (adZeroRepresentation ρ).invariants = ⊥ := by
-  -- Transport to `g ↦ Q f(ρ g) Q⁻¹`, whose image contains `U` and `Uᵀ`.
-  let φ : Matrix (Fin 2) (Fin 2) A →+* Matrix (Fin 2) (Fin 2) B :=
-    (GeneralLinearGroup.innerAut Q : Matrix (Fin 2) (Fin 2) B →+* Matrix (Fin 2) (Fin 2) B).comp
-      f.mapMatrix
-  let ρ' : G →* GL (Fin 2) B := (MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)
-  have hρ' (g : G) : (ρ' g : Matrix (Fin 2) (Fin 2) B) = φ (ρ g) := by
-    simp [ρ', φ, GeneralLinearGroup.innerAut_apply]
-  have hbot := invariants_adZeroRepresentation_eq_bot ρ' ((hρ' u).trans hu) ((hρ' v).trans hv) h2
-  refine (Submodule.eq_bot_iff _).2 fun X hX ↦ ?_
-  rw [mem_invariants] at hX
-  have hY : trace (φ X) = 0 := by
-    have hX0 : trace (X : Matrix (Fin 2) (Fin 2) A) = 0 := X.property
-    rw [RingHom.comp_apply, RingHom.mapMatrix_apply, RingHom.coe_coe,
-      GeneralLinearGroup.trace_innerAut, ← AddMonoidHom.map_trace, hX0, map_zero]
-  have hmem : (⟨φ X, hY⟩ : LinearMap.ker (traceLinearMap (Fin 2) B B)) ∈
-      (adZeroRepresentation ρ').invariants := by
-    refine (mem_invariants _ _).2 fun g ↦ (adZeroRepresentation_apply_eq_self_iff _ _ _).2 ?_
-    rw [hρ']
-    exact ((adZeroRepresentation_apply_eq_self_iff ρ g X).1 (hX g)).map φ
-  rw [hbot, Submodule.mem_bot, Subtype.ext_iff] at hmem
-  have hφ : Function.Injective φ :=
-    (GeneralLinearGroup.innerAut Q).injective.comp (Matrix.map_injective hf)
-  exact Subtype.ext (hφ (by simpa using hmem))
+  -- `g ↦ Q f(ρ g) Q⁻¹` has `U` and `Uᵀ` in its image, so its `ad⁰` has no nonzero invariants.
+  have hbot := invariants_adZeroRepresentation_eq_bot
+    ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)) (u := u) (v := v)
+    ((GeneralLinearGroup.coe_conj_comp_map_comp_apply ρ f Q u).trans hu)
+    ((GeneralLinearGroup.coe_conj_comp_map_comp_apply ρ f Q v).trans hv) h2
+  refine (Submodule.eq_bot_iff _).2 fun X hX ↦ adZeroConjMap_injective hf Q ?_
+  rw [map_zero, ← Submodule.mem_bot B, ← hbot, mem_invariants]
+  exact fun g ↦ by rw [adZeroRepresentation_conj_map_adZeroConjMap, (mem_invariants _ _).1 hX g]
 
 /-- The trace-zero adjoint representation of `SL(2, A)` has no nonzero invariants exactly when
 `2` is a non-zero-divisor of `A`. In particular `H⁰(SL(2, k), ad⁰) = 0` for every field `k` of
@@ -215,6 +217,34 @@ theorem subsingleton_H0_adZeroRepresentation_toGL (h2 : (2 : A) ∈ A⁰) :
   rw [Rep.of_ρ, invariants_adZeroRepresentation_toGL_eq_bot_iff.2 h2]
   infer_instance
 
+section Field
+
+variable {k G : Type*} [Field k] [Monoid G]
+
+/-- **`ad⁰` is irreducible when the image contains `U` and `Uᵀ`.** If the image of
+`ρ : G →* GL(2, k)` contains `[[1, 1], [0, 1]]` and its transpose `[[1, 0], [1, 1]]` and `2 ≠ 0`
+in the field `k`, then the trace-zero adjoint representation `ad⁰ ρ` is irreducible. -/
+theorem isIrreducible_adZeroRepresentation (ρ : G →* GL (Fin 2) k) {u v : G}
+    (hu : (ρ u : Matrix (Fin 2) (Fin 2) k) = !![1, 1; 0, 1])
+    (hv : (ρ v : Matrix (Fin 2) (Fin 2) k) = !![1, 0; 1, 1]) (h2 : (2 : k) ≠ 0) :
+    (adZeroRepresentation ρ).IsIrreducible := by
+  have hne : LinearMap.ker (traceLinearMap (Fin 2) k k) ≠ ⊥ :=
+    Submodule.nontrivial_iff_ne_bot.1 (nontrivial_ker_traceLinearMap_iff.2 inferInstance)
+  -- `ad⁰ ρ` is the restriction of `ad ρ` to the trace-zero matrices.
+  have hstab (g : G) : LinearMap.ker (traceLinearMap (Fin 2) k k) ≤
+      (LinearMap.ker (traceLinearMap (Fin 2) k k)).comap (adRepresentation ρ g) := fun X hX ↦ by
+    simpa only [Submodule.mem_comap, LinearMap.mem_ker, traceLinearMap_apply,
+      trace_adRepresentation] using hX
+  refine isIrreducible_of_linearEquiv (ρ := (adRepresentation ρ).subrepresentation _ hstab)
+    (LinearEquiv.refl k _) (fun g X ↦ Subtype.ext (by simp))
+    (isIrreducible_subrepresentation_of_forall_eq_bot_or_eq hstab hne fun W hW hWs ↦
+      or_iff_not_imp_left.2 fun hW0 ↦
+        eq_ker_traceLinearMap_of_conj_mem h2 hW hW0 (fun X hX ↦ ?_) fun X hX ↦ ?_)
+  · simpa [coe_units_inv, hu, inv_def, adjugate_fin_two_of] using hWs u hX
+  · simpa [coe_units_inv, hv, inv_def, adjugate_fin_two_of] using hWs v hX
+
+end Field
+
 end RankTwo
 
 section RangeMapGLLE
@@ -231,14 +261,26 @@ theorem invariants_adZeroRepresentation_eq_bot_of_range_mapGL_le {R K k G : Type
     (hρ : (SpecialLinearGroup.mapGL K : SL(2, R) →* GL (Fin 2) K).range ≤
       ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range) :
     (adZeroRepresentation ρ).invariants = ⊥ := by
-  -- The conjugated image contains `U = [[1, 1], [0, 1]]` and its transpose.
-  obtain ⟨u, hu⟩ :=
-    SpecialLinearGroup.exists_innerAut_map_eq_of_range_mapGL_le hρ ⟨!![1, 1; 0, 1], by simp⟩
-  obtain ⟨v, hv⟩ :=
-    SpecialLinearGroup.exists_innerAut_map_eq_of_range_mapGL_le hρ ⟨!![1, 0; 1, 1], by simp⟩
-  exact invariants_adZeroRepresentation_eq_bot_of_innerAut_map ρ hf Q
-    (hu.trans (by ext i j; fin_cases i <;> fin_cases j <;> simp))
-    (hv.trans (by ext i j; fin_cases i <;> fin_cases j <;> simp)) h2
+  obtain ⟨⟨u, hu⟩, v, hv⟩ :=
+    SpecialLinearGroup.exists_innerAut_map_eq_unipotent_of_range_mapGL_le hρ
+  exact invariants_adZeroRepresentation_eq_bot_of_innerAut_map ρ hf Q hu hv h2
+
+/-- **An image containing a conjugate of `SL(2, R)` makes `ad⁰` irreducible.** Let `K` be a field
+which is an `R`-algebra, with `2 ≠ 0` in `K`. If `f : k →+* K` is a homomorphism of fields and the
+image of `ρ`, after `f` and conjugation by `Q`, contains that of `SL(2, R)`, then `ad⁰ ρ` is
+irreducible. For instance, the image of `ρ` may be conjugate to `SL(2, 𝔽_p)` over an extension, for
+`p` odd. -/
+theorem isIrreducible_adZeroRepresentation_of_range_mapGL_le {R K k G : Type*} [CommRing R]
+    [Field K] [Algebra R K] [Field k] [Group G] (h2 : (2 : K) ≠ 0)
+    {ρ : G →* GL (Fin 2) k} {f : k →+* K} {Q : GL (Fin 2) K}
+    (hρ : (SpecialLinearGroup.mapGL K : SL(2, R) →* GL (Fin 2) K).range ≤
+      ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range) :
+    (adZeroRepresentation ρ).IsIrreducible := by
+  obtain ⟨⟨u, hu⟩, v, hv⟩ :=
+    SpecialLinearGroup.exists_innerAut_map_eq_unipotent_of_range_mapGL_le hρ
+  exact isIrreducible_adZeroRepresentation_of_conj_map f Q (isIrreducible_adZeroRepresentation _
+    ((GeneralLinearGroup.coe_conj_comp_map_comp_apply ρ f Q u).trans hu)
+    ((GeneralLinearGroup.coe_conj_comp_map_comp_apply ρ f Q v).trans hv) h2)
 
 end RangeMapGLLE
 
