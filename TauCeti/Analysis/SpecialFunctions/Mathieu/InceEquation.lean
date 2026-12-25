@@ -75,8 +75,6 @@ theorem isInceSolution_def : IsInceSolution ξ η p w ↔
       (η - p * ξ * Complex.cos (2 * z)) * w z = 0 :=
   Iff.rfl
 
-/-! ### The Whittaker–Hill equation -/
-
 /-- An entire function satisfying Ince's equation is an Ince solution. -/
 theorem IsInceSolution.mk (hw : Differentiable ℂ w)
     (heq : ∀ z, deriv (deriv w) z + ξ * Complex.sin (2 * z) * deriv w z +
@@ -93,6 +91,34 @@ theorem IsInceSolution.deriv_deriv_add (hw : IsInceSolution ξ η p w) (z : ℂ)
       (η - p * ξ * Complex.cos (2 * z)) * w z = 0 :=
   hw.2 z
 
+/-- The derivative of an Ince solution satisfies the first-order form of the equation. -/
+theorem IsInceSolution.hasDerivAt_deriv (hw : IsInceSolution ξ η p w) (z : ℂ) :
+    HasDerivAt (deriv w) (-(ξ * Complex.sin (2 * z) * deriv w z +
+      (η - p * ξ * Complex.cos (2 * z)) * w z)) z := by
+  convert (hw.differentiable.deriv z).hasDerivAt using 1
+  linear_combination -hw.deriv_deriv_add z
+
+/-- Sums of solutions of Ince's equation are solutions. -/
+theorem IsInceSolution.add {u : ℂ → ℂ} (hu : IsInceSolution ξ η p u)
+    (hw : IsInceSolution ξ η p w) : IsInceSolution ξ η p (u + w) := by
+  refine .mk (hu.differentiable.add hw.differentiable) fun z => ?_
+  have h : deriv (u + w) = deriv u + deriv w :=
+    funext fun y => deriv_add (hu.differentiable y) (hw.differentiable y)
+  rw [h, deriv_add (hu.differentiable.deriv z) (hw.differentiable.deriv z), Pi.add_apply,
+    Pi.add_apply]
+  linear_combination hu.deriv_deriv_add z + hw.deriv_deriv_add z
+
+/-- A constant multiple of an Ince solution is a solution. -/
+theorem IsInceSolution.smul (c : ℂ) (hw : IsInceSolution ξ η p w) :
+    IsInceSolution ξ η p (c • w) := by
+  refine .mk (hw.differentiable.const_smul c) fun z => ?_
+  have h : deriv (c • w) = c • deriv w := funext fun y => deriv_const_smul c (hw.differentiable y)
+  rw [h, deriv_const_smul c (hw.differentiable.deriv z)]
+  simp only [Pi.smul_apply, smul_eq_mul]
+  linear_combination c * hw.deriv_deriv_add z
+
+/-! ### The Whittaker–Hill equation -/
+
 /-- **Ince's equation and the Whittaker–Hill equation** (DLMF 28.31.2–28.31.3). For entire `w`,
 `w` solves Ince's equation `w'' + ξ sin 2z w' + (η - p ξ cos 2z) w = 0` if and only if
 `W = w e^{-ξ cos 2z / 4}` solves the Whittaker–Hill equation
@@ -103,7 +129,8 @@ theorem whittakerHill_of_ince (hw : Differentiable ℂ w) :
     ∀ z, deriv (deriv fun z => w z * cexp (-(ξ * Complex.cos (2 * z)) / 4)) z +
       (η - ξ ^ 2 / 8 - (p + 1) * ξ * Complex.cos (2 * z) + ξ ^ 2 / 8 * Complex.cos (4 * z)) *
         (w z * cexp (-(ξ * Complex.cos (2 * z)) / 4)) = 0 := by
-  set E : ℂ → ℂ := fun z => cexp (-(ξ * Complex.cos (2 * z)) / 4)
+  -- The product rule rewrites below match the exponential in the goal by unfolding E.
+  let E : ℂ → ℂ := fun z => cexp (-(ξ * Complex.cos (2 * z)) / 4)
   have h2 (z : ℂ) : HasDerivAt (fun z : ℂ => 2 * z) 2 z := by
     simpa using (hasDerivAt_id z).const_mul (2 : ℂ)
   have hE (z : ℂ) : HasDerivAt E (E z * (ξ * Complex.sin (2 * z) / 2)) z :=
@@ -280,10 +307,10 @@ private theorem reflectExt_of_nonpos (hm1 : m ≤ 1)
 
 /-- The extension of a rapidly decaying sequence decays super-geometrically. -/
 private theorem superGeometricDecay_reflectExt
-    (ha : ∀ r : ℝ, 0 < r → ∃ C, ∀ ℓ, ‖a ℓ‖ ≤ C * r ^ ℓ) :
+    (ha : SuperGeometricDecay (fun n => a n.natAbs)) :
     SuperGeometricDecay (reflectExt m ε a) := by
   refine superGeometricDecay_def.2 fun r hr => ?_
-  obtain ⟨C, hC⟩ := ha r hr
+  obtain ⟨C, hC⟩ := superGeometricDecay_natAbs_iff.mp ha r hr
   have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
   set s := r + r⁻¹
   have hrs : r ≤ s := le_add_of_nonneg_right (inv_nonneg.2 hr.le)
@@ -343,7 +370,7 @@ private theorem isInceRecurrence_iff_natCast (hm1 : m ≤ 1)
 
 /-- The common form of the two series with odd frequencies. -/
 private theorem isInceSolution_tsum_odd_iff (hε : ε * ε = 1)
-    (ha : ∀ r : ℝ, 0 < r → ∃ C, ∀ ℓ, ‖a ℓ‖ ≤ C * r ^ ℓ) :
+    (ha : SuperGeometricDecay (fun n => a n.natAbs)) :
     IsInceSolution ξ η p (fun z => ∑' ℓ : ℕ, a ℓ *
         (cexp ((2 * ℓ + 1) * z * I) + ε * cexp (-((2 * ℓ + 1) * z) * I))) ↔
       ((1 - η + ε * (p / 2 + 1 / 2) * ξ) * a 0 + (p / 2 + 3 / 2) * ξ * a 1 = 0) ∧
@@ -384,7 +411,7 @@ private theorem isInceSolution_tsum_odd_iff (hε : ε * ε = 1)
     ring
 
 /-- The exponential series of `reflectExt 0 ε a`, with its terms paired. -/
-private theorem hasSum_reflectExt_zero (ha : ∀ r : ℝ, 0 < r → ∃ C, ∀ ℓ, ‖a ℓ‖ ≤ C * r ^ ℓ) (z : ℂ) :
+private theorem hasSum_reflectExt_zero (ha : SuperGeometricDecay (fun n => a n.natAbs)) (z : ℂ) :
     HasSum (fun ℓ : ℕ => a (ℓ + 1) *
         (cexp ((2 * ℓ + 2) * z * I) + ε * cexp (-((2 * ℓ + 2) * z) * I)))
       (∑' n, reflectExt 0 ε a n * cexp (I * (((0 : ℤ) : ℂ) + 2 * n) * z) - a 0) := by
@@ -409,7 +436,7 @@ private theorem hasSum_reflectExt_zero (ha : ∀ r : ℝ, 0 < r → ∃ C, ∀ �
 
 /-- The common form of the two series with even frequencies. -/
 private theorem isInceSolution_tsum_even_iff (ha0 : ε * a 0 = a 0)
-    (ha : ∀ r : ℝ, 0 < r → ∃ C, ∀ ℓ, ‖a ℓ‖ ≤ C * r ^ ℓ) :
+    (ha : SuperGeometricDecay (fun n => a n.natAbs)) :
     IsInceSolution ξ η p (fun z => a 0 + ∑' ℓ : ℕ, a (ℓ + 1) *
         (cexp ((2 * ℓ + 2) * z * I) + ε * cexp (-((2 * ℓ + 2) * z) * I))) ↔
       (-2 * η * a 0 + (1 + ε) * (2 + p) * ξ * a 1 = 0) ∧
@@ -439,57 +466,47 @@ private theorem isInceSolution_tsum_even_iff (ha0 : ε * a 0 = a 0)
 
 /-- A bounded one-sided sequence decays super-geometrically if the Ince recurrence
 holds from some index onward. The initial equations play no role in this estimate. -/
-theorem exists_norm_le_mul_pow_of_ince_recurrence {M : ℝ} {N : ℕ} (hM : ∀ ℓ, ‖a ℓ‖ ≤ M)
+theorem superGeometricDecay_of_ince_recurrence {M : ℝ} {N : ℕ} (hM : ∀ ℓ, ‖a ℓ‖ ≤ M)
     (h : ∀ ℓ : ℕ, N ≤ ℓ → (η - (ν + 2 * (ℓ + 1)) ^ 2) * a (ℓ + 1) +
-      ξ / 2 * ((ν + 2 * ℓ - p) * a ℓ - (ν + 2 * (ℓ + 2) + p) * a (ℓ + 2)) = 0)
-    (r : ℝ) (hr : 0 < r) : ∃ C, ∀ ℓ, ‖a ℓ‖ ≤ C * r ^ ℓ := by
-  have hd : SuperGeometricDecay (fun n => a n.natAbs) := by
-    refine .of_norm_le_mul_norm_add_norm (fun n => hM n.natAbs) fun s hs => ?_
-    let K := ⌈‖ν‖ + ‖η‖ + ‖ξ‖ * (3 + ‖p‖) / s⌉₊
-    refine ⟨max N K + 1, fun n hn => ?_⟩
-    let ℓ := n.natAbs - 1
-    have step : ‖a (ℓ + 1)‖ ≤ s * (‖a ℓ‖ + ‖a (ℓ + 2)‖) := by
-      apply norm_le_of_ince_step (ν := ν) (η := η) (ξ := ξ) (p := p) (n := ↑(ℓ + 1 : ℕ)) hs
-      · change K + 1 ≤ ℓ + 1
-        omega
-      · push_cast
-        linear_combination h ℓ (by omega)
-    rw [show n.natAbs = ℓ + 1 by omega]
-    rcases le_total 0 n with hn' | hn'
-    · rwa [show (n - 1).natAbs = ℓ by omega, show (n + 1).natAbs = ℓ + 2 by omega]
-    · rwa [show (n - 1).natAbs = ℓ + 2 by omega, show (n + 1).natAbs = ℓ by omega, add_comm ‖_‖]
-  obtain ⟨C, hC⟩ := superGeometricDecay_def.mp hd r hr
-  exact ⟨C, fun ℓ => hC ℓ⟩
+      ξ / 2 * ((ν + 2 * ℓ - p) * a ℓ - (ν + 2 * (ℓ + 2) + p) * a (ℓ + 2)) = 0) :
+    SuperGeometricDecay (fun n => a n.natAbs) := by
+  refine .of_norm_succ_le_mul_norm_add_norm hM fun r hr => ?_
+  refine ⟨max N ⌈‖ν‖ + ‖η‖ + ‖ξ‖ * (3 + ‖p‖) / r⌉₊, fun ℓ hℓ => ?_⟩
+  apply norm_le_of_ince_step (ν := ν) (η := η) (ξ := ξ) (p := p) (n := ↑(ℓ + 1 : ℕ)) hr
+  · rw [Int.natAbs_natCast]
+    exact Nat.succ_le_succ (max_le_iff.mp hℓ).2
+  · push_cast
+    linear_combination h ℓ (max_le_iff.mp hℓ).1
 
 /-- Decay of bounded coefficients satisfying the tail recurrence of DLMF 28.31.6. -/
-theorem exists_norm_le_mul_pow_of_ince_cos_even {M : ℝ} (hM : ∀ ℓ, ‖a ℓ‖ ≤ M)
+theorem superGeometricDecay_of_ince_cos_even {M : ℝ} (hM : ∀ ℓ, ‖a ℓ‖ ≤ M)
     (h : ∀ ℓ : ℕ, (p / 2 - ℓ - 1) * ξ * a (ℓ + 1) + (4 * (ℓ + 2) ^ 2 - η) * a (ℓ + 2) +
-        (p / 2 + ℓ + 3) * ξ * a (ℓ + 3) = 0)
-    (r : ℝ) (hr : 0 < r) : ∃ C, ∀ ℓ, ‖a ℓ‖ ≤ C * r ^ ℓ := by
-  refine exists_norm_le_mul_pow_of_ince_recurrence (ν := 0) (η := η) (ξ := ξ) (p := p)
-    (N := 1) hM ?_ r hr
+        (p / 2 + ℓ + 3) * ξ * a (ℓ + 3) = 0) :
+    SuperGeometricDecay (fun n => a n.natAbs) := by
+  refine superGeometricDecay_of_ince_recurrence (ν := 0) (η := η) (ξ := ξ) (p := p)
+    (N := 1) hM ?_
   rintro (_ | ℓ) hℓ
-  · omega
+  · exact absurd hℓ (by omega)
   push_cast
   linear_combination -h ℓ
 
 /-- Decay of bounded coefficients satisfying the tail recurrence of DLMF 28.31.7 and 28.31.8. -/
-theorem exists_norm_le_mul_pow_of_ince_odd {M : ℝ} (hM : ∀ ℓ, ‖a ℓ‖ ≤ M)
+theorem superGeometricDecay_of_ince_odd {M : ℝ} (hM : ∀ ℓ, ‖a ℓ‖ ≤ M)
     (h : ∀ ℓ : ℕ, (p / 2 - ℓ - 1 / 2) * ξ * a ℓ + ((2 * ℓ + 3) ^ 2 - η) * a (ℓ + 1) +
-        (p / 2 + ℓ + 5 / 2) * ξ * a (ℓ + 2) = 0)
-    (r : ℝ) (hr : 0 < r) : ∃ C, ∀ ℓ, ‖a ℓ‖ ≤ C * r ^ ℓ := by
-  refine exists_norm_le_mul_pow_of_ince_recurrence (ν := 1) (η := η) (ξ := ξ) (p := p)
-    (N := 0) hM ?_ r hr
+        (p / 2 + ℓ + 5 / 2) * ξ * a (ℓ + 2) = 0) :
+    SuperGeometricDecay (fun n => a n.natAbs) := by
+  refine superGeometricDecay_of_ince_recurrence (ν := 1) (η := η) (ξ := ξ) (p := p)
+    (N := 0) hM ?_
   intro ℓ _
   linear_combination -h ℓ
 
 /-- Decay of bounded coefficients satisfying the tail recurrence of DLMF 28.31.9. -/
-theorem exists_norm_le_mul_pow_of_ince_sin_even {M : ℝ} (hM : ∀ ℓ, ‖a ℓ‖ ≤ M)
+theorem superGeometricDecay_of_ince_sin_even {M : ℝ} (hM : ∀ ℓ, ‖a ℓ‖ ≤ M)
     (h : ∀ ℓ : ℕ, (p / 2 - ℓ - 1) * ξ * a ℓ + (4 * (ℓ + 2) ^ 2 - η) * a (ℓ + 1) +
-        (p / 2 + ℓ + 3) * ξ * a (ℓ + 2) = 0)
-    (r : ℝ) (hr : 0 < r) : ∃ C, ∀ ℓ, ‖a ℓ‖ ≤ C * r ^ ℓ := by
-  refine exists_norm_le_mul_pow_of_ince_recurrence (ν := 2) (η := η) (ξ := ξ) (p := p)
-    (N := 0) hM ?_ r hr
+        (p / 2 + ℓ + 3) * ξ * a (ℓ + 2) = 0) :
+    SuperGeometricDecay (fun n => a n.natAbs) := by
+  refine superGeometricDecay_of_ince_recurrence (ν := 2) (η := η) (ξ := ξ) (p := p)
+    (N := 0) hM ?_
   intro ℓ _
   linear_combination -h ℓ
 
@@ -499,7 +516,7 @@ Ince's equation if and only if `-2η A₀ + (2 + p) ξ A₁ = 0`,
 `p ξ A₀ + (4 - η) A₁ + (p/2 + 2) ξ A₂ = 0` and, for `ℓ ≥ 0`,
 `(p/2 - ℓ - 1) ξ A_{ℓ+1} + (4(ℓ + 2)² - η) A_{ℓ+2} + (p/2 + ℓ + 3) ξ A_{ℓ+3} = 0`. DLMF writes
 `A_{2ℓ}` for `A_ℓ`. -/
-theorem isInceSolution_tsum_cos_even_iff (hA : ∀ r : ℝ, 0 < r → ∃ C, ∀ ℓ, ‖A ℓ‖ ≤ C * r ^ ℓ) :
+theorem isInceSolution_tsum_cos_even_iff (hA : SuperGeometricDecay (fun n => A n.natAbs)) :
     IsInceSolution ξ η p (fun z => ∑' ℓ : ℕ, A ℓ * Complex.cos (2 * ℓ * z)) ↔
       (-2 * η * A 0 + (2 + p) * ξ * A 1 = 0) ∧
       (p * ξ * A 0 + (4 - η) * A 1 + (p / 2 + 2) * ξ * A 2 = 0) ∧
@@ -508,8 +525,9 @@ theorem isInceSolution_tsum_cos_even_iff (hA : ∀ r : ℝ, 0 < r → ∃ C, ∀
   set a : ℕ → ℂ := fun ℓ => if ℓ = 0 then A 0 else 1 / 2 * A ℓ
   have ha0 : a 0 = A 0 := rfl
   have ha1 (ℓ : ℕ) : a (ℓ + 1) = 1 / 2 * A (ℓ + 1) := ite_eq_right (Nat.succ_ne_zero ℓ)
-  have ha (r : ℝ) (hr : 0 < r) : ∃ C, ∀ ℓ, ‖a ℓ‖ ≤ C * r ^ ℓ := by
-    obtain ⟨C, hC⟩ := hA r hr
+  have ha : SuperGeometricDecay (fun n => a n.natAbs) := by
+    refine superGeometricDecay_natAbs_iff.mpr fun r hr => ?_
+    obtain ⟨C, hC⟩ := superGeometricDecay_natAbs_iff.mp hA r hr
     refine ⟨C, fun ℓ => le_trans ?_ (hC ℓ)⟩
     obtain _ | ℓ := ℓ
     · rw [ha0]
@@ -547,13 +565,13 @@ then `w(z) = ∑ A_ℓ cos (2ℓ + 1)z` solves Ince's equation if and only if
 `(1 - η + (p/2 + 1/2) ξ) A₀ + (p/2 + 3/2) ξ A₁ = 0` and, for `ℓ ≥ 0`,
 `(p/2 - ℓ - 1/2) ξ A_ℓ + ((2ℓ + 3)² - η) A_{ℓ+1} + (p/2 + ℓ + 5/2) ξ A_{ℓ+2} = 0`. DLMF writes
 `A_{2ℓ+1}` for `A_ℓ`. -/
-theorem isInceSolution_tsum_cos_odd_iff (hA : ∀ r : ℝ, 0 < r → ∃ C, ∀ ℓ, ‖A ℓ‖ ≤ C * r ^ ℓ) :
+theorem isInceSolution_tsum_cos_odd_iff (hA : SuperGeometricDecay (fun n => A n.natAbs)) :
     IsInceSolution ξ η p (fun z => ∑' ℓ : ℕ, A ℓ * Complex.cos ((2 * ℓ + 1) * z)) ↔
       ((1 - η + (p / 2 + 1 / 2) * ξ) * A 0 + (p / 2 + 3 / 2) * ξ * A 1 = 0) ∧
       ∀ ℓ : ℕ, (p / 2 - ℓ - 1 / 2) * ξ * A ℓ + ((2 * ℓ + 3) ^ 2 - η) * A (ℓ + 1) +
         (p / 2 + ℓ + 5 / 2) * ξ * A (ℓ + 2) = 0 := by
   have h := isInceSolution_tsum_odd_iff (ξ := ξ) (η := η) (p := p) (one_mul 1)
-    (exists_norm_const_mul_le_mul_pow hA (1 / 2))
+    (a := fun ℓ => 1 / 2 * A ℓ) (hA.const_mul (1 / 2))
   have hκ : (1 / 2 : ℂ) ≠ 0 := by norm_num
   convert h using 1
   · congr! 4 with z ℓ
@@ -570,13 +588,13 @@ then `w(z) = ∑ B_ℓ sin (2ℓ + 1)z` solves Ince's equation if and only if
 `(1 - η - (p/2 + 1/2) ξ) B₀ + (p/2 + 3/2) ξ B₁ = 0` and, for `ℓ ≥ 0`,
 `(p/2 - ℓ - 1/2) ξ B_ℓ + ((2ℓ + 3)² - η) B_{ℓ+1} + (p/2 + ℓ + 5/2) ξ B_{ℓ+2} = 0`. DLMF writes
 `B_{2ℓ+1}` for `B_ℓ`. -/
-theorem isInceSolution_tsum_sin_odd_iff (hB : ∀ r : ℝ, 0 < r → ∃ C, ∀ ℓ, ‖B ℓ‖ ≤ C * r ^ ℓ) :
+theorem isInceSolution_tsum_sin_odd_iff (hB : SuperGeometricDecay (fun n => B n.natAbs)) :
     IsInceSolution ξ η p (fun z => ∑' ℓ : ℕ, B ℓ * Complex.sin ((2 * ℓ + 1) * z)) ↔
       ((1 - η - (p / 2 + 1 / 2) * ξ) * B 0 + (p / 2 + 3 / 2) * ξ * B 1 = 0) ∧
       ∀ ℓ : ℕ, (p / 2 - ℓ - 1 / 2) * ξ * B ℓ + ((2 * ℓ + 3) ^ 2 - η) * B (ℓ + 1) +
         (p / 2 + ℓ + 5 / 2) * ξ * B (ℓ + 2) = 0 := by
   have h := isInceSolution_tsum_odd_iff (ξ := ξ) (η := η) (p := p) (ε := -1) (by norm_num)
-    (exists_norm_const_mul_le_mul_pow hB (-I / 2))
+    (a := fun ℓ => -I / 2 * B ℓ) (hB.const_mul (-I / 2))
   have hκ : (-I / 2 : ℂ) ≠ 0 := by simp
   convert h using 1
   · congr! 4 with z ℓ
@@ -593,7 +611,7 @@ coefficients `B_ℓ` decay faster than every geometric sequence, then
 `(4 - η) B₀ + (p/2 + 2) ξ B₁ = 0` and, for `ℓ ≥ 0`,
 `(p/2 - ℓ - 1) ξ B_ℓ + (4(ℓ + 2)² - η) B_{ℓ+1} + (p/2 + ℓ + 3) ξ B_{ℓ+2} = 0`. DLMF writes
 `B_{2ℓ+2}` for `B_ℓ`. -/
-theorem isInceSolution_tsum_sin_even_iff (hB : ∀ r : ℝ, 0 < r → ∃ C, ∀ ℓ, ‖B ℓ‖ ≤ C * r ^ ℓ) :
+theorem isInceSolution_tsum_sin_even_iff (hB : SuperGeometricDecay (fun n => B n.natAbs)) :
     IsInceSolution ξ η p (fun z => ∑' ℓ : ℕ, B ℓ * Complex.sin ((2 * ℓ + 2) * z)) ↔
       ((4 - η) * B 0 + (p / 2 + 2) * ξ * B 1 = 0) ∧
       ∀ ℓ : ℕ, (p / 2 - ℓ - 1) * ξ * B ℓ + (4 * (ℓ + 2) ^ 2 - η) * B (ℓ + 1) +
@@ -601,8 +619,10 @@ theorem isInceSolution_tsum_sin_even_iff (hB : ∀ r : ℝ, 0 < r → ∃ C, ∀
   set a : ℕ → ℂ := fun ℓ => ℓ.casesOn 0 fun k => -I / 2 * B k
   have ha0 : a 0 = 0 := rfl
   have ha1 (ℓ : ℕ) : a (ℓ + 1) = -I / 2 * B ℓ := rfl
-  have ha (r : ℝ) (hr : 0 < r) : ∃ C, ∀ ℓ, ‖a ℓ‖ ≤ C * r ^ ℓ := by
-    obtain ⟨C, hC⟩ := exists_norm_const_mul_le_mul_pow hB (-I / 2) r hr
+  have ha : SuperGeometricDecay (fun n => a n.natAbs) := by
+    refine superGeometricDecay_natAbs_iff.mpr fun r hr => ?_
+    obtain ⟨C, hC⟩ := (superGeometricDecay_natAbs_iff (a := fun ℓ => -I / 2 * B ℓ)).mp
+      (hB.const_mul (-I / 2)) r hr
     have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
     refine ⟨C * r⁻¹, fun ℓ => ?_⟩
     obtain _ | ℓ := ℓ

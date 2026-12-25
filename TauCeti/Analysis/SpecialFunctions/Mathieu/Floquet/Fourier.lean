@@ -374,8 +374,12 @@ theorem summable_norm_mul_exp_of_mathieu_recurrence {c : ℤ → ℂ}
   obtain ⟨B, hB⟩ := hc
   have hd := (isMathieuRecurrence_def.mpr hrec).superGeometricDecay hB
   have hs (r : ℝ) : Summable fun n : ℤ => ‖c n‖ * Real.exp (2 * n * r) := by
-    simpa [norm_mul, Complex.norm_exp, mul_comm, mul_left_comm, mul_assoc] using
-      hd.summable_norm_mul_cexp 0 2 r
+    refine (hd.summable_norm_mul_cexp 0 2 r).congr fun n => ?_
+    rw [norm_mul, Complex.norm_exp]
+    apply congrArg (fun x => ‖c n‖ * Real.exp x)
+    simp only [zero_add, Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.intCast_re, Complex.intCast_im, Complex.re_ofNat, Complex.im_ofNat]
+    ring
   apply Summable.of_nat_of_neg
   · simpa [Function.comp_def] using (hs R).comp_injective Nat.cast_injective
   · simpa [Function.comp_def] using (hs (-R)).comp_injective (neg_injective.comp Nat.cast_injective)

@@ -83,17 +83,6 @@ theorem SuperGeometricDecay.of_summable_norm_mul_zpow
     rw [Int.natAbs_neg, Int.natAbs_natCast]
     nlinarith [mul_nonneg hS₁ (pow_pos hr k).le]
 
-/-- Multiplying a rapidly decaying sequence by a constant preserves the decay. -/
-theorem exists_norm_const_mul_le_mul_pow {E : Type*} [NormedRing E] {a : ℕ → E}
-    (ha : ∀ r : ℝ, 0 < r → ∃ C, ∀ ℓ, ‖a ℓ‖ ≤ C * r ^ ℓ)
-    (κ : E) (r : ℝ) (hr : 0 < r) : ∃ C, ∀ ℓ, ‖κ * a ℓ‖ ≤ C * r ^ ℓ := by
-  obtain ⟨C, hC⟩ := ha r hr
-  refine ⟨‖κ‖ * C, fun ℓ => ?_⟩
-  refine (norm_mul_le _ _).trans ?_
-  rw [mul_assoc]
-  gcongr
-  exact hC ℓ
-
 /-- A bounded sequence `c` decays super-geometrically if, for every `r > 0`, the bound
 `‖c_n‖ ≤ r (‖c_{n-1}‖ + ‖c_{n+1}‖)` holds for all but finitely many `n`. This applies to the bounded
 solutions of three-term recurrences whose middle coefficient dominates. -/
@@ -129,6 +118,35 @@ theorem SuperGeometricDecay.of_norm_le_mul_norm_add_norm {M : ℝ} (hM : ∀ n, 
       _ = M * (r ^ N₀)⁻¹ * r ^ N₀ := by field_simp
       _ ≤ M * (r ^ N₀)⁻¹ * r ^ n.natAbs :=
         mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hr.le hr1 hn.le) (by positivity)
+
+/-- Super-geometric decay of the even extension is equivalent to geometric bounds on ℕ. -/
+theorem superGeometricDecay_natAbs_iff {a : ℕ → ℂ} :
+    SuperGeometricDecay (fun n => a n.natAbs) ↔
+      ∀ r : ℝ, 0 < r → ∃ C, ∀ ℓ, ‖a ℓ‖ ≤ C * r ^ ℓ := by
+  rw [superGeometricDecay_def]
+  constructor
+  · intro h r hr
+    obtain ⟨C, hC⟩ := h r hr
+    exact ⟨C, fun ℓ => by simpa only [Int.natAbs_natCast] using hC ℓ⟩
+  · intro h r hr
+    obtain ⟨C, hC⟩ := h r hr
+    exact ⟨C, fun n => hC n.natAbs⟩
+
+/-- A bounded sequence on ℕ decays super-geometrically if each term is eventually
+bounded by any positive multiple of the sum of its neighbors' norms. -/
+theorem SuperGeometricDecay.of_norm_succ_le_mul_norm_add_norm {a : ℕ → ℂ} {M : ℝ}
+    (hM : ∀ ℓ, ‖a ℓ‖ ≤ M)
+    (h : ∀ r : ℝ, 0 < r → ∃ N : ℕ, ∀ ℓ ≥ N, ‖a (ℓ + 1)‖ ≤ r * (‖a ℓ‖ + ‖a (ℓ + 2)‖)) :
+    SuperGeometricDecay (fun n => a n.natAbs) := by
+  refine .of_norm_le_mul_norm_add_norm (fun n => hM n.natAbs) fun r hr => ?_
+  obtain ⟨N, hN⟩ := h r hr
+  refine ⟨N + 1, fun n hn => ?_⟩
+  let ℓ := n.natAbs - 1
+  have step := hN ℓ (by omega)
+  rw [show n.natAbs = ℓ + 1 by omega]
+  rcases le_total 0 n with hn' | hn'
+  · rwa [show (n - 1).natAbs = ℓ by omega, show (n + 1).natAbs = ℓ + 2 by omega]
+  · rwa [show (n - 1).natAbs = ℓ + 2 by omega, show (n + 1).natAbs = ℓ by omega, add_comm ‖_‖]
 
 private lemma norm_add_intCast_mul_le (α β : ℂ) (n : ℤ) :
     ‖α + n * β‖ ≤ ‖α‖ + n.natAbs * ‖β‖ :=
