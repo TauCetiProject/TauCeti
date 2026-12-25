@@ -376,6 +376,12 @@ theorem StronglyContinuousSemigroup.dense_domain
   · filter_upwards [self_mem_nhdsWithin] with t _
     exact S.domain.smul_mem (1 / t) (S.integral_orbit_mem_domain x t)
 
+/-- The domain of the generator, as a partially defined linear map, is dense. -/
+theorem StronglyContinuousSemigroup.dense_generator_domain (S : StronglyContinuousSemigroup X) :
+    Dense (S.generator.domain : Set X) := by
+  rw [S.generator_domain]
+  exact S.dense_domain
+
 /-- Two continuous linear maps that agree on the (dense) generator domain are equal. -/
 theorem StronglyContinuousSemigroup.continuousLinearMap_ext_of_eqOn_domain
     (S : StronglyContinuousSemigroup X)
