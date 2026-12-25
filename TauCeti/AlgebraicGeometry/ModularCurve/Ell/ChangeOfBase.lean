@@ -228,7 +228,7 @@ noncomputable def pullbackFunctor : EllObj B ⥤ EllObj B' :=
       (Equiv.symm_apply_eq _).mpr (by simp)
 
 /-- The base change of an arrow `f` commutes with the projections. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 theorem map_pullbackFunctor_map_comp_pullbackHom {Y Y' : EllObj B} (f : Y ⟶ Y') :
     (map p).map ((pullbackFunctor p).map f) ≫ Y'.pullbackHom p = Y.pullbackHom p ≫ f := by
   simp [pullbackFunctor]

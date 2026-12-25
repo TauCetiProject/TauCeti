@@ -105,7 +105,8 @@ theorem restrictRepresentableBy_homEquiv {U : EllObj B} (R : P.RepresentableBy U
   (Adjunction.representableByComp_homEquiv_apply _ _ _).trans <| congrArg R.homEquiv <| by
     rw [EllObj.mapPullbackAdj_homEquiv]
     -- the inverse of `(pullbackHomEquiv p X U).symm` is `pullbackHomEquiv p X U` by definition;
-    -- `Equiv.symm_symm` does not rewrite here, as the target is typed as `(pullbackFunctor p).obj U`
+    -- `Equiv.symm_symm` does not rewrite here, as the target is typed as
+    -- `(pullbackFunctor p).obj U`
     exact EllObj.pullbackHomEquiv_apply p k
 
 /-- Let `P` be represented by `U`, and let `e` identify its restriction along `p` with a problem

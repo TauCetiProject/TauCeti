@@ -30,8 +30,8 @@ a representable one is representable, without any descent of elliptic curves. Fo
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.lifts D D' φ β`: the scheme over `S` of
   `𝒫`-structures lifting the `𝒬`-structure `β`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.classifyingSection D' β`: the section of `𝒬_{E/S}`
-  which classifies `β`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.classifyingSection D' β`: the section of
+  `𝒬_{E/S}` which classifies `β`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.liftsEquiv`: its functor of points.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.universalLift`: the universal lift of `β`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.liftsRepresentableBy`: if `𝒬` is represented
@@ -90,7 +90,6 @@ noncomputable def classifyingSection : 𝟙_ (Over X.base) ⟶ D'.rep X :=
 
 /-- The section `classifyingSection D' β` classifies the pull-back of `β` along the identity of the
 base. -/
-@[simp]
 theorem homEquiv_classifyingSection : (D'.representableBy X).homEquiv (classifyingSection D' β) =
     Q.map (X.baseChangeFunctorHom (𝟙_ (Over X.base))).op β :=
   -- `fibreElem` unfolds to the right-hand side
@@ -143,8 +142,9 @@ sends to the pull-back of `β`. -/
 noncomputable def liftsEquiv (T : Over X.base) :
     (T ⟶ D.lifts D' φ β) ≃ {α : P.obj (op (X.baseChangeFunctor.obj T)) //
       φ.app _ α = Q.map (X.baseChangeFunctorHom T).op β} where
-  -- the condition on `α` is the one of `comp_eq_comp_classifyingSection_iff` with `fibreElem` unfolded,
-  -- and `P.obj (op (X.baseChangeFunctor.obj T))` is `(P.fibre X).obj (op T)` by definition
+  -- the condition on `α` is the one of `comp_eq_comp_classifyingSection_iff` with `fibreElem`
+  -- unfolded, and `P.obj (op (X.baseChangeFunctor.obj T))` is `(P.fibre X).obj (op T)` by
+  -- definition
   toFun k := ⟨(D.representableBy X).homEquiv (k ≫ D.liftsι D' φ β),
     (comp_eq_comp_classifyingSection_iff D D' φ β _).mp (by
       rw [Category.assoc, (D.isPullback_liftsι D' φ β).w, comp_toUnit_assoc])⟩
@@ -163,8 +163,8 @@ theorem coe_liftsEquiv_apply {T : Over X.base} (k : T ⟶ D.lifts D' φ β) :
     (D.liftsEquiv D' φ β T k).val = (D.representableBy X).homEquiv (k ≫ D.liftsι D' φ β) :=
   (rfl)
 
-/-- The point of the scheme of lifts attached to a lift `α` is sent, by the inclusion into the scheme
-of all `𝒫`-structures, to the point classifying `α`. -/
+/-- The point of the scheme of lifts attached to a lift `α` is sent, by the inclusion into the
+scheme of all `𝒫`-structures, to the point classifying `α`. -/
 @[reassoc (attr := simp)]
 theorem liftsEquiv_symm_comp_liftsι {T : Over X.base}
     (α : {α : P.obj (op (X.baseChangeFunctor.obj T)) //

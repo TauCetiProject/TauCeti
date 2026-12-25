@@ -121,7 +121,9 @@ theorem gammaNaiveRepresentableByOfBasicOpen_homEquiv_map
     (gammaNaiveRepresentableByOfBasicOpen R).homEquiv
         ((EllObj.map (B.basicOpen (N : Γ(B, ⊤))).ι).map k) =
       (naiveLevelRestrictIso _).inv.app (op Y) (R.homEquiv k) :=
-  Functor.RepresentableBy.ofFull_homEquiv_map _ _ k
+  -- the forward map of `(naiveLevelRestrictIso _).symm` is the inverse map, by `Iso.symm_hom`
+  (Functor.RepresentableBy.ofFull_homEquiv_map _ _ k).trans
+    (Functor.RepresentableBy.ofIso_homEquiv_apply _ _ k)
 
 end BasicOpen
 
@@ -168,8 +170,8 @@ theorem exists_representableBy_gammaNaive (h3 : 3 ≤ N) :
       (gammaNaiveRelRepData.liftsRepresentableBy gammaOneNaiveRelRepData
         (gammaNaiveToGammaOneNaive _ N) R)⟩, ?_, ?_⟩ <;>
       rw [EllObj.map_obj_structureMap, EllObj.baseChangeFunctor_obj_structureMap]
-    -- the sources `Z.left` and `(U.baseChangeFunctor.obj Z).base` agree by definition, and so do the
-    -- relative dimensions `0 + 1 + 0` and `1`
+    -- the sources `Z.left` and `(U.baseChangeFunctor.obj Z).base` agree by definition, and so do
+    -- the relative dimensions `0 + 1 + 0` and `1`
     · exact inferInstanceAs
         (IsAffineHom ((Z.hom ≫ U.structureMap) ≫ (B.basicOpen (N : Γ(B, ⊤))).ι))
     · exact inferInstanceAs (SmoothOfRelativeDimension (0 + 1 + 0)
@@ -221,8 +223,8 @@ noncomputable def gammaRepresentableBy [NeZero N] (hN : ∀ b : B, (N : B.residu
     (h3 : 3 ≤ N) : (gamma B N).RepresentableBy (EllObj.yFull B N h3) :=
   (gammaNaiveRepresentableBy B h3).ofIso (gammaIsoGammaNaive B N hN).symm
 
-/-- An arrow to `Y_full(N)` classifies the Drinfeld basis given by the naive `[Γ(N)]`-structure which
-it classifies. -/
+/-- An arrow to `Y_full(N)` classifies the Drinfeld basis given by the naive `[Γ(N)]`-structure
+which it classifies. -/
 @[simp]
 theorem gammaRepresentableBy_homEquiv [NeZero N] (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
     (h3 : 3 ≤ N) {X : EllObj B} (f : X ⟶ EllObj.yFull B N h3) :

@@ -382,7 +382,7 @@ theorem ofFull_homEquiv_apply (hF : ∀ Y, Nonempty (F.obj (op Y)) → L.essImag
 theorem ofFull_homEquiv_map (hF : ∀ Y, Nonempty (F.obj (op Y)) → L.essImage Y)
     (R : (L.op ⋙ F).RepresentableBy X) {Z : C}
     (g : Z ⟶ X) : (ofFull hF R).homEquiv (L.map g) = R.homEquiv g :=
-  (R.homEquiv_eq g).symm
+  (ofFull_homEquiv_apply hF R _).trans (R.homEquiv_eq g).symm
 
 end OfFull
 
