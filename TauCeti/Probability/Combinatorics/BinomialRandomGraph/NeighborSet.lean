@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.Basic
 
 /-!
 # Neighbourhood laws of `G(V, p)`
@@ -39,22 +40,6 @@ namespace SimpleGraph
 
 variable {V : Type*}
 
-/-- The edges at `u` are the pairs joining `u` to its neighbours. -/
-private theorem incidenceSet_eq_image_neighborSet (G : SimpleGraph V) (u : V) :
-    G.incidenceSet u = Sym2.mkEmbedding u '' G.neighborSet u := by
-  ext e
-  constructor
-  · rintro ⟨he, hue⟩
-    obtain ⟨x, rfl⟩ := Sym2.mem_iff_exists.1 hue
-    exact ⟨x, (mem_neighborSet G u x).2 ((mem_edgeSet G).1 he), rfl⟩
-  · rintro ⟨x, hx, rfl⟩
-    exact (G.mem_incidenceSet u x).2 hx
-
-/-- The edges of `G` among the pairs containing `u` are the edges of `G` at `u`. -/
-private theorem edgeSet_inter_incidenceSet_top (G : SimpleGraph V) (u : V) :
-    G.edgeSet ∩ (⊤ : SimpleGraph V).incidenceSet u = G.incidenceSet u :=
-  Set.ext fun _ => ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, edgeSet_mono le_top h.1, h.2⟩⟩
-
 variable [Fintype V] [DecidableEq V]
 
 /-- The pairs containing `u` are non-diagonal. -/
@@ -87,8 +72,8 @@ pairs joining `u` to `s`. -/
 private theorem neighborSet_eq_iff (G : SimpleGraph V) (u : V)
     (s : Finset V) : G.neighborSet u = s ↔ G.edgeSet ∩ ↑((⊤ : SimpleGraph V).incidenceFinset u) =
       ↑(s.map (Sym2.mkEmbedding u)) := by
-  rw [coe_incidenceFinset, edgeSet_inter_incidenceSet_top, incidenceSet_eq_image_neighborSet,
-    coe_map]
+  rw [coe_incidenceFinset, edgeSet_inter_incidenceSet_of_le le_top,
+    incidenceSet_eq_image_neighborSet, coe_map]
   exact (Sym2.mkEmbedding u).injective.image_injective.eq_iff.symm
 
 omit [DecidableEq V] in

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Combinatorics.SimpleGraph.LeafCount
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.NeighborSet
+import TauCeti.Algebra.BigOperators.Finset.Erase
 
 /-!
 # Moments of the vertices of degree one in `G(V, p)`
@@ -137,36 +138,12 @@ private theorem measureReal_and_neighborSet_eq_self (u : V) (P : SimpleGraph V �
     G(V, p).real {G | P G ∧ G.neighborSet u = {u}} = 0 := by
   simpa only [and_comm] using measureReal_neighborSet_eq_self_and p u P
 
-/-- The number of vertices outside a pair of distinct vertices. -/
-private theorem cast_card_compl_pair [DecidableEq V] {u v : V} (huv : u ≠ v) :
-    ((#({u, v}ᶜ : Finset V) : ℕ) : ℝ) = Fintype.card V - 2 := by
-  rw [card_compl, card_pair huv,
-    Nat.cast_sub (Fintype.one_lt_card_iff.2 ⟨u, v, huv⟩ : 1 < Fintype.card V), Nat.cast_two]
-
-/-- A sum over a finite type of a function that is constant, `c`, away from a vertex `u`. -/
-private theorem sum_eq_add_mul_of_forall_ne (u : V) {f : V → ℝ} {c : ℝ}
-    (hf : ∀ x, x ≠ u → f x = c) : ∑ x, f x = f u + (Fintype.card V - 1) * c := by
-  classical
-  rw [← add_sum_erase _ _ (mem_univ u), sum_congr rfl fun x hx => hf x (ne_of_mem_erase hx),
-    sum_const, card_erase_of_mem (mem_univ u), card_univ, nsmul_eq_mul,
-    Nat.cast_sub (Fintype.card_pos_iff.2 ⟨u⟩), Nat.cast_one]
-
-/-- A sum over a finite type of a function that is constant, `c`, away from two distinct vertices
-`u` and `v`. -/
-private theorem sum_eq_add_add_mul_of_forall_ne {u v : V} (huv : u ≠ v) {f : V → ℝ} {c : ℝ}
-    (hf : ∀ x, x ≠ u → x ≠ v → f x = c) : ∑ x, f x = f u + f v + (Fintype.card V - 2) * c := by
-  classical
-  rw [← sum_add_sum_compl {u, v}, sum_pair huv, sum_congr rfl fun x hx => ?_, sum_const,
-    nsmul_eq_mul, cast_card_compl_pair huv]
-  simp only [mem_compl, mem_insert, mem_singleton, not_or] at hx
-  exact hf x hx.1 hx.2
-
 /-- A vertex `u` is attached to some vertex with probability `(|V| - 1) p (1 - p) ^ (|V| - 2)`,
 as a sum over the vertex it is attached to. -/
 private theorem sum_measureReal_neighborSet_eq_singleton (u : V) :
     ∑ w, G(V, p).real {G | G.neighborSet u = {w}} =
       (Fintype.card V - 1) * (p * (1 - p : ℝ) ^ (Fintype.card V - 2)) := by
-  rw [sum_eq_add_mul_of_forall_ne u fun w hw => measureReal_neighborSet_eq_singleton p hw,
+  rw [Fintype.sum_eq_add_mul_of_forall_ne u fun w hw => measureReal_neighborSet_eq_singleton p hw,
     setOf_neighborSet_eq_self, measureReal_empty, zero_add]
 
 /-- **Probability of degree one.** In `G(V, p)` a vertex has degree one with probability
@@ -204,10 +181,10 @@ private theorem sum_sum_measureReal_neighborSet_eq_and_neighborSet_eq {u u' : V}
   have hout {v : V} (hvu : v ≠ u) (hvu' : v ≠ u') :
       ∑ v', G(V, p).real {G | G.neighborSet u = {v} ∧ G.neighborSet u' = {v'}} =
         (Fintype.card V - 2) * (p ^ 2 * (1 - p : ℝ) ^ (2 * Fintype.card V - 5)) := by
-    rw [sum_eq_add_add_mul_of_forall_ne huu' fun v' hv'u hv'u' =>
+    rw [Fintype.sum_eq_add_add_mul_of_forall_ne huu' fun v' hv'u hv'u' =>
         measureReal_neighborSet_eq_and_neighborSet_eq_of_notMem p huu' hvu hvu' hv'u hv'u',
       hzero hvu' rfl, measureReal_and_neighborSet_eq_self, zero_add, zero_add]
-  rw [sum_eq_add_add_mul_of_forall_ne huu' fun v hvu hvu' => hout hvu hvu',
+  rw [Fintype.sum_eq_add_add_mul_of_forall_ne huu' fun v hvu hvu' => hout hvu hvu',
     sum_eq_zero fun v' _ => measureReal_neighborSet_eq_self_and p u _, zero_add,
     sum_eq_single u (fun v' _ hv' => measureReal_neighborSet_eq_and_neighborSet_eq_of_ne p hv')
       (fun h => absurd (mem_univ u) h),
@@ -235,7 +212,8 @@ theorem integral_leafNeighborCount (v : V) :
   simp_rw [leafNeighborCount_eq_sum_indicator]
   rw [integral_finsetSum _ fun _ _ => Integrable.of_finite]
   simp_rw [integral_indicator_one (.of_discrete)]
-  rw [sum_eq_add_mul_of_forall_ne v fun u hu => measureReal_neighborSet_eq_singleton p hu.symm,
+  rw [Fintype.sum_eq_add_mul_of_forall_ne v fun u hu =>
+      measureReal_neighborSet_eq_singleton p hu.symm,
     setOf_neighborSet_eq_self, measureReal_empty, zero_add]
   ring
 
@@ -254,14 +232,14 @@ theorem integral_leafNeighborCount_sq (v : V) :
       ∑ u', G(V, p).real {G | G.neighborSet u = {v} ∧ G.neighborSet u' = {v}} =
         p * (1 - p : ℝ) ^ (Fintype.card V - 2) +
           (Fintype.card V - 2) * (p ^ 2 * (1 - p : ℝ) ^ (2 * Fintype.card V - 5)) := by
-    rw [sum_eq_add_add_mul_of_forall_ne huv fun u' hu'u hu'v =>
+    rw [Fintype.sum_eq_add_add_mul_of_forall_ne huv fun u' hu'u hu'v =>
       measureReal_neighborSet_eq_and_neighborSet_eq_of_notMem p (Ne.symm hu'u) huv.symm
         (Ne.symm hu'v) huv.symm (Ne.symm hu'v)]
     simp only [and_self]
     rw [measureReal_neighborSet_eq_singleton p huv.symm, measureReal_and_neighborSet_eq_self,
       add_zero]
   simp_rw [sq]
-  rw [integral_leafNeighborCount_mul, sum_eq_add_mul_of_forall_ne v fun u hu => hrow hu,
+  rw [integral_leafNeighborCount_mul, Fintype.sum_eq_add_mul_of_forall_ne v fun u hu => hrow hu,
     sum_eq_zero fun u' _ => measureReal_neighborSet_eq_self_and p v _, zero_add]
   ring
 

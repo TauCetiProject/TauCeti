@@ -40,6 +40,8 @@ replacing the factor at `a` by `1` gives the product over `s.erase a`, with or w
 * `Fintype.prod_smul_eq_smul_prod_erase_smul`, `Fintype.sum_vadd_eq_vadd_sum_erase_vadd`: scaling
   a family `x` by the product of all entries of `m` scales each `xᵢ` by `mᵢ` and by the product of
   the other entries of `m`.
+* `Fintype.sum_eq_add_mul_of_forall_ne`, `Fintype.sum_eq_add_add_mul_of_forall_ne`: a sum over a
+  finite type of a function that is constant away from one index, or from two distinct indices.
 -/
 
 public section
@@ -152,5 +154,28 @@ theorem prod_smul_eq_smul_prod_erase_smul {ι M α : Type*} [Fintype ι] [Decida
     (∏ k, m k) • x = fun i ↦ m i • (∏ k ∈ Finset.univ.erase i, m k) • x i := by
   funext i
   rw [Pi.smul_apply, ← smul_assoc, smul_eq_mul, Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+
+/-- A sum over a finite type of a function that is constant, `c`, away from one index `a` is
+`f a + (|ι| - 1) * c`. -/
+theorem sum_eq_add_mul_of_forall_ne {ι R : Type*} [Fintype ι] [NonAssocRing R] (a : ι)
+    {f : ι → R} {c : R} (hf : ∀ i, i ≠ a → f i = c) :
+    ∑ i, f i = f a + (Fintype.card ι - 1) * c := by
+  classical
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a),
+    Finset.sum_congr rfl fun i hi => hf i (Finset.ne_of_mem_erase hi), Finset.sum_const,
+    Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_univ, nsmul_eq_mul,
+    Nat.cast_sub (Fintype.card_pos_iff.2 ⟨a⟩), Nat.cast_one]
+
+/-- A sum over a finite type of a function that is constant, `c`, away from two distinct indices
+`a` and `b` is `f a + f b + (|ι| - 2) * c`. -/
+theorem sum_eq_add_add_mul_of_forall_ne {ι R : Type*} [Fintype ι] [NonAssocRing R] {a b : ι}
+    (hab : a ≠ b) {f : ι → R} {c : R} (hf : ∀ i, i ≠ a → i ≠ b → f i = c) :
+    ∑ i, f i = f a + f b + (Fintype.card ι - 2) * c := by
+  classical
+  rw [← Finset.sum_add_sum_compl {a, b}, Finset.sum_pair hab,
+    Finset.sum_congr rfl fun i hi => ?_, Finset.sum_const, nsmul_eq_mul, Finset.card_compl,
+    Finset.card_pair hab, Nat.cast_sub (Fintype.one_lt_card_iff.2 ⟨a, b, hab⟩), Nat.cast_two]
+  simp only [Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_or] at hi
+  exact hf i hi.1 hi.2
 
 end Fintype
