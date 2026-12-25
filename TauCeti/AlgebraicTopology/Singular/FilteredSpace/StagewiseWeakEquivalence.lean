@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.FilteredSpace
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.WeakHomotopyEquivalence
 public import TauCeti.AlgebraicTopology.Cohomology.WeakHomotopyEquivalence
 
 /-!
@@ -30,7 +31,7 @@ is constant below some index are those of a CW complex filtered by subcomplexes.
   pairs `(X b, X a) ⟶ (X' b, X' a)`.
 * `TauCeti.isIso_singularHomologyMap_filteredSpaceStepMap`,
   `TauCeti.isIso_singularCohomologyMap_filteredSpaceStepMap` and
-  `TauCeti.isIso_twistedCohomologyMap_filteredSpaceStepMap`: the isomorphisms on relative homology,
+  `TauCeti.isIso_directCohomologyMap_filteredSpaceStepMap`: the isomorphisms on relative homology,
   on relative cohomology, and on relative cohomology with local coefficients.
 * `TauCeti.isIso_filteredSpaceCohomologySpectralSequenceMap_hom_f_of_isWeakHomotopyEquivalence`: the
   isomorphism of cohomology spectral sequences.
@@ -105,12 +106,12 @@ theorem isIso_filteredSpaceCohomologySpectralSequenceMap_hom_f_of_isWeakHomotopy
 
 /-- A map which is a weak homotopy equivalence on every stage induces isomorphisms
 `Hⁿ(X' b, X' a; L) ≅ Hⁿ(X b, X a; g⁎L)` on relative cohomology with coefficients in a local system
-`L` of projective modules on `X' b`. -/
-theorem isIso_twistedCohomologyMap_filteredSpaceStepMap {a b : ℤ} (hab : a ≤ b)
+`L` of modules on `X' b`. -/
+theorem isIso_directCohomologyMap_filteredSpaceStepMap {a b : ℤ} (hab : a ≤ b)
     (L : LocalCoefficientSystem.{v, u, u} S (TopPair.ofInclusion (hX' hab)).fst)
-    [∀ y, Projective (L.obj y)] (n : ℕ) :
-    IsIso (TopPair.twistedCohomologyMap k M (filteredSpaceStepMap hX hX' g hg hab) L n) :=
-  TopPair.isIso_twistedCohomologyMap_of_isWeakHomotopyEquivalence _ k M L
+    (n : ℕ) :
+    IsIso (TopPair.directCohomologyMap (filteredSpaceStepMap hX hX' g hg hab) L n) :=
+  TopPair.isIso_directCohomologyMap_of_isWeakHomotopyEquivalence _ L
     (isWeakHomotopyEquivalence_fst_filteredSpaceStepMap hX hX' g hg hab (h b))
     (isWeakHomotopyEquivalence_snd_filteredSpaceStepMap hX hX' g hg hab (h a)) n
 

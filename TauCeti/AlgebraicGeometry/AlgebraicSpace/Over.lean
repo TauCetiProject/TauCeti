@@ -42,6 +42,9 @@ spaces over `S` in the sense of the Stacks Project.
 * `CategoryTheory.Over.isAlgebraicSpaceOver_overYonedaEquivPresheafOver_iff`: a presheaf `F` on
   schemes over `h_S` is an algebraic space if and only if the corresponding presheaf on `Over S`
   is an algebraic space over `S`.
+* `TauCeti.AlgebraicGeometry.Spaces.isAlgebraicSpaceOver_iff_isAlgebraicSpace_sigmaPresheaf`: a
+  presheaf on `Over S` is an algebraic space over `S` if and only if its total presheaf on schemes
+  is an algebraic space.
 
 ## References
 
@@ -156,6 +159,17 @@ theorem _root_.CategoryTheory.Over.isAlgebraicSpaceOver_overYonedaEquivPresheafO
       F.exists_etaleAtlas_overYonedaEquivPresheafOver_iff.2 h.exists_etaleAtlas⟩⟩
 
 end overYoneda
+
+/-- A presheaf `P` on schemes over `S` is an algebraic space over `S` exactly when its total
+presheaf `T ↦ Σ (h : T ⟶ S), P (T, h)` is an algebraic space. -/
+theorem isAlgebraicSpaceOver_iff_isAlgebraicSpace_sigmaPresheaf {S : Scheme.{u}}
+    (P : (Over S)ᵒᵖ ⥤ Type u) :
+    IsAlgebraicSpaceOver S P ↔ IsAlgebraicSpace (Over.sigmaPresheaf P) := by
+  let e := (overYonedaEquivPresheafOver S).counitIso.app P
+  let e' := (Over.sigmaPresheafMapIso e).symm ≪≫ Over.sigmaPresheafOverYonedaEquivPresheafOverIso _
+  exact Iff.trans ⟨fun h ↦ h.of_iso e.symm, fun h ↦ h.of_iso e⟩
+    ((Over.isAlgebraicSpaceOver_overYonedaEquivPresheafOver_iff _).trans
+      ⟨fun h ↦ h.of_iso e'.symm, fun h ↦ h.of_iso e'⟩)
 
 namespace AlgSpace
 

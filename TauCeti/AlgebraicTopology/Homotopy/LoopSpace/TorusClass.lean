@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.Monoidal.Homology.Cross
 public import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Complex
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Triangulation.Comparison
 public import TauCeti.Topology.PathSpace.Moore.Rotation
+public import TauCeti.Topology.PathSpace.Moore.Comparison.FundamentalGroup
 
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Cubical.Sign
 import TauCeti.AlgebraicTopology.Singular.Sphere

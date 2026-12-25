@@ -156,9 +156,7 @@ instance instIsEuclideanNeighborhoodRetractRealization [Finite ι]
   let P := K.toPreAbstractSimplicialComplex
   have : IsEuclideanNeighborhoodRetract (Realization T) := by
     cases isEmpty_or_nonempty ι
-    · have : IsEmpty (Realization T) :=
-        ⟨fun x ↦ by simpa [Subsingleton.elim x.val 0] using Realization.sum_eq_one T x⟩
-      exact .of_isEmpty
+    · exact .of_isEmpty
     · have := simplexNeighborhoodRetraction (ι := ι) |>.isEuclideanNeighborhoodRetract
       exact .of_homeomorph realizationTopHomeomorphStdSimplex.symm
   -- The polyhedron of `K` in the full simplex is a retract of its open simplicial neighbourhood.

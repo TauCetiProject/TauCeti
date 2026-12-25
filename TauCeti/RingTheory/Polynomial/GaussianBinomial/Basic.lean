@@ -51,16 +51,27 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
 * `TauCeti.gaussianBinomial_eq_zero_of_lt`, `TauCeti.gaussianBinomial_self`: `[n k]_t = 0` for
   `n < k`, and `[n n]_t = 1`.
 * `TauCeti.gaussianBinomial_one`: `[n k]_1 = n.choose k`.
-* `TauCeti.gaussianBinomial_symm`: `[n n-k]_t = [n k]_t` for `k ≤ n`.
+* `TauCeti.gaussianBinomial_symm`, `TauCeti.gaussianBinomial_symm_add`: `[n n-k]_t = [n k]_t` for
+  `k ≤ n`, and `[a+b a]_t = [a+b b]_t`.
+* `TauCeti.pow_mul_gaussianBinomial_inv`: reciprocity, `t^(m k) [m+k k]_(t⁻¹) = [m+k k]_t` for a
+  unit `t`.
 * `TauCeti.gaussianBinomial_one_sq`: `[n+1 1]_t² = t^n [n+1 1]_t + (t + 1) [n+1 2]_t`.
 * `TauCeti.gaussianBinomial_mul_qPochhammer` and
   `TauCeti.gaussianBinomial_mul_qPochhammer_mul_qPochhammer`: the denominator-free product
   formulas.
 * `TauCeti.gaussianBinomial_mul_qFactorial_mul_qFactorial`: the factorial form
   `[n k]_t [k]_t! [n-k]_t! = [n]_t!` over every commutative semiring.
+* `TauCeti.gaussianBinomial_add_mul_gaussianBinomial_add`,
+  `TauCeti.gaussianBinomial_add_mul_gaussianBinomial_comm`: the identity
+  `[a+b+c a+b]_t [a+b a]_t = [a+b+c a]_t [b+c b]_t`, the q-analogue of `Nat.choose_mul`, and the
+  exchange law `[a+b+c a]_t [b+c b]_t = [a+b+c b]_t [a+c a]_t`, over every semiring.
 * `TauCeti.gaussianBinomial_eq_prod_div`: the quotient formula over a field.
+* `TauCeti.inv_pow_choose_two_mul_gaussianBinomial_inv_eq_prod`: the weighted
+  inverse-parameter formula.
 * `TauCeti.prod_one_add_pow_mul_eq_sum_gaussianBinomial`: **Cauchy's `q`-binomial theorem**
   `∏_{i<n} (1 + t^i z) = ∑_{k ≤ n} t^(k(k-1)/2) [n k]_t z^k` over every commutative semiring.
+* `TauCeti.prod_add_pow_eq_sum_gaussianBinomial`: the reversed form
+  `∏_{i<n} (z + t^i) = ∑_{k ≤ n} t^((n-k)(n-k-1)/2) [n k]_t z^k`.
 * `TauCeti.prod_one_add_mul_pow_eq_sum_bilateral_gaussianBinomial`: the bilateral form of Cauchy's
   q-binomial theorem with a unit parameter.
 * `TauCeti.gaussianBinomial_add_succ_eq_sum`: the column recursion
@@ -318,6 +329,11 @@ theorem gaussianBinomial_symm {R : Type*} [Semiring R] (t : R) {n k : ℕ} (h : 
     gaussianBinomial t n (n - k) = gaussianBinomial t n k := by
   rw [gaussianBinomial_def, gaussianPoly_symm h, gaussianBinomial_def]
 
+/-- The symmetry of the Gaussian binomial coefficients in the form `[a+b a]_t = [a+b b]_t`. -/
+theorem gaussianBinomial_symm_add {R : Type*} [Semiring R] (t : R) (a b : ℕ) :
+    gaussianBinomial t (a + b) a = gaussianBinomial t (a + b) b := by
+  simpa using gaussianBinomial_symm t (Nat.le_add_left b a)
+
 /-- The mirrored successor recursion `[n+1 k+1]_t = t^(n-k) [n k]_t + [n k+1]_t`. It holds for all
 `n` and `k`: for `k > n` both sides vanish. -/
 theorem gaussianBinomial_succ_succ' {R : Type*} [Semiring R] (t : R) (n k : ℕ) :
@@ -335,6 +351,31 @@ theorem gaussianBinomial_succ_succ' {R : Type*} [Semiring R] (t : R) (n k : ℕ)
     ← gaussianBinomial_symm t (by omega : k + 1 ≤ k + (m + 1)),
     show k + (m + 1) + 1 - (k + 1) = m + 1 by omega, show k + (m + 1) - k = m + 1 by omega,
     show k + (m + 1) - (k + 1) = m by omega, gaussianBinomial_succ_succ, add_comm]
+
+/-- **Reciprocity**: `t^(m k) [m+k k]_(t⁻¹) = [m+k k]_t` for a unit `t`; as a polynomial in `t`, the
+Gaussian binomial `[m+k k]` is palindromic of degree `m k`. -/
+theorem pow_mul_gaussianBinomial_inv {R : Type*} [CommSemiring R] (t : Rˣ) (m k : ℕ) :
+    (t : R) ^ (m * k) * gaussianBinomial (↑t⁻¹ : R) (m + k) k =
+      gaussianBinomial (t : R) (m + k) k := by
+  induction k generalizing m with
+  | zero => simp
+  | succ k ihk =>
+    induction m with
+    | zero => simp
+    | succ m ihm =>
+      -- Compare the successor recursion at `t⁻¹` with the mirrored recursion at `t`.
+      have h₁ := gaussianBinomial_succ_succ (↑t⁻¹ : R) (m + 1 + k) k
+      have h₂ := gaussianBinomial_succ_succ' (t : R) (m + 1 + k) k
+      rw [Nat.add_sub_cancel] at h₂
+      rw [show m + 1 + k = m + (k + 1) by omega] at h₁ h₂
+      rw [show m + 1 + (k + 1) = m + (k + 1) + 1 by omega, h₁, h₂, ← ihm,
+        show m + (k + 1) = m + 1 + k by omega, ← ihk (m + 1)]
+      have hinv : (t : R) ^ (k + 1) * (↑t⁻¹ : R) ^ (k + 1) = 1 := by
+        rw [← mul_pow, Units.mul_inv, one_pow]
+      calc _ = (t : R) ^ (m + 1) * (t ^ ((m + 1) * k) * gaussianBinomial (↑t⁻¹ : R) (m + 1 + k) k) +
+            (t : R) ^ (k + 1) * (↑t⁻¹ : R) ^ (k + 1) *
+              (t ^ (m * (k + 1)) * gaussianBinomial (↑t⁻¹ : R) (m + 1 + k) (k + 1)) := by ring
+        _ = _ := by rw [hinv, one_mul]
 
 /-- The two Gaussian binomials at adjacent lower indices agree after multiplication by their
 respective factors `1 - t^(k+1)` and `1 - t^(n-k)`. -/
@@ -393,6 +434,44 @@ theorem gaussianBinomial_mul_qFactorial_mul_qFactorial {R : Type*} [CommSemiring
   rw [← e, ← pow_mul_pow_sub _ h]
   ring
 
+/-- The factorial form of the Gaussian binomial, `[a+b a]_t [a]_t! [b]_t! = [a+b]_t!`: the
+q-analogue of `Nat.add_choose_mul_factorial_mul_factorial`. -/
+theorem gaussianBinomial_add_mul_qFactorial_mul_qFactorial {R : Type*} [CommSemiring R] (t : R)
+    (a b : ℕ) :
+    gaussianBinomial t (a + b) a * qFactorial t a * qFactorial t b = qFactorial t (a + b) := by
+  simpa using gaussianBinomial_mul_qFactorial_mul_qFactorial t (Nat.le_add_right a b)
+
+/-- `[a+b+c a+b]_t [a+b a]_t = [a+b+c a]_t [b+c b]_t`: the q-analogue of `Nat.choose_mul`. Both
+sides are the Gaussian multinomial coefficient with the parts `a`, `b`, `c`. -/
+theorem gaussianBinomial_add_mul_gaussianBinomial_add {R : Type*} [Semiring R] (t : R)
+    (a b c : ℕ) :
+    gaussianBinomial t (a + b + c) (a + b) * gaussianBinomial t (a + b) a =
+      gaussianBinomial t (a + b + c) a * gaussianBinomial t (b + c) b := by
+  -- In `ℕ[t]` both sides become `[a+b+c]_t!` after multiplication by the nonzero `[a]! [b]! [c]!`.
+  suffices hX : gaussianBinomial (X : ℕ[X]) (a + b + c) (a + b) * gaussianBinomial X (a + b) a =
+      gaussianBinomial X (a + b + c) a * gaussianBinomial X (b + c) b by
+    simpa only [map_mul, map_gaussianBinomial, aeval_X] using congrArg (aeval t) hX
+  have hfac (k l : ℕ) := gaussianBinomial_add_mul_qFactorial_mul_qFactorial (X : ℕ[X]) k l
+  refine mul_right_cancel₀ (mul_ne_zero (mul_ne_zero (qFactorial_X_ne_zero a)
+    (qFactorial_X_ne_zero b)) (qFactorial_X_ne_zero c)) ?_
+  calc _ = gaussianBinomial (X : ℕ[X]) (a + b + c) (a + b) *
+          (gaussianBinomial X (a + b) a * qFactorial X a * qFactorial X b) * qFactorial X c := by
+        ring
+    _ = gaussianBinomial X (a + (b + c)) a * qFactorial X a *
+          (gaussianBinomial X (b + c) b * qFactorial X b * qFactorial X c) := by
+        rw [hfac a b, hfac (a + b) c, hfac b c, hfac a (b + c), add_assoc]
+    _ = _ := by rw [add_assoc]; ring
+
+/-- The **exchange law** of Gaussian binomials:
+`[a+b+c a]_t [b+c b]_t = [a+b+c b]_t [a+c a]_t`. Both sides are the Gaussian multinomial coefficient
+with the parts `a`, `b`, `c`, computed by splitting off `a` first or `b` first. -/
+theorem gaussianBinomial_add_mul_gaussianBinomial_comm {R : Type*} [Semiring R] (t : R)
+    (a b c : ℕ) :
+    gaussianBinomial t (a + b + c) a * gaussianBinomial t (b + c) b =
+      gaussianBinomial t (a + b + c) b * gaussianBinomial t (a + c) a := by
+  rw [← gaussianBinomial_add_mul_gaussianBinomial_add, gaussianBinomial_symm_add t a b,
+    add_comm a b, gaussianBinomial_add_mul_gaussianBinomial_add]
+
 /-- The mirrored successor recursion `[n+1 k+1] = t^(n-k) [n k] + [n k+1]`. -/
 theorem gaussianPoly_succ_succ' (n k : ℕ) :
     gaussianPoly (n + 1) (k + 1) = X ^ (n - k) * gaussianPoly n k + gaussianPoly n (k + 1) := by
@@ -408,6 +487,27 @@ theorem gaussianBinomial_eq_prod_div {K : Type*} [Field K] {t : K} {n k : ℕ} (
     exact ht i (mem_range.2 hi) (by rwa [pow_succ'])
   rw [prod_div_distrib, ← qPochhammer_self, eq_div_iff hden, gaussianBinomial_mul_qPochhammer,
     ← prod_range_add_sub_eq (fun j ↦ 1 - t ^ j), Nat.sub_add_cancel h]
+
+/-- The weighted Gaussian coefficient at the inverse parameter factors into a product
+independent of `n` and a correction that vanishes for `n < d`. -/
+theorem inv_pow_choose_two_mul_gaussianBinomial_inv_eq_prod {K : Type*} [Field K] {q : K} {n d : ℕ}
+    (hq : q ≠ 0) (hne : ∀ i ∈ range d, q ^ (i + 1) ≠ 1) :
+    q⁻¹ ^ d.choose 2 * gaussianBinomial q⁻¹ n d =
+      (∏ i ∈ range d, q / (q ^ (i + 1) - 1)) * ∏ i ∈ range d, (1 - q ^ i / q ^ n) := by
+  by_cases hd : d ≤ n
+  · have hden : qPochhammer q⁻¹ q⁻¹ d ≠ 0 := fun h0 ↦ by
+      obtain ⟨i, hi, hi1⟩ := qPochhammer_eq_zero_iff.1 h0
+      rw [← pow_succ', inv_pow, inv_eq_one] at hi1
+      exact hne i (mem_range.mpr hi) hi1
+    rw [prod_div_pow_sub_one_eq hq, div_mul_eq_mul_div, eq_div_iff hden, mul_assoc,
+      gaussianBinomial_mul_qPochhammer]
+    congr 1
+    refine prod_congr rfl fun i hi ↦ ?_
+    rw [inv_pow, pow_sub₀ q hq ((mem_range.mp hi).le.trans hd), ← div_eq_mul_inv, inv_div]
+  have hlt : n < d := lt_of_not_ge hd
+  rw [gaussianBinomial_eq_zero_of_lt _ hlt, mul_zero,
+    prod_eq_zero (f := fun i ↦ 1 - q ^ i / q ^ n) (mem_range.mpr hlt)
+      (by rw [div_self (pow_ne_zero n hq), sub_self]), mul_zero]
 
 /-- **Cauchy's `q`-binomial theorem**: over every commutative semiring,
 `∏_{i<n} (1 + t^i z) = ∑_{k ≤ n} t^(k(k-1)/2) [n k]_t z^k`, where `k(k-1)/2 = k.choose 2`. Taking
@@ -442,6 +542,46 @@ theorem prod_one_add_pow_mul_eq_sum_gaussianBinomial {R : Type*} [CommSemiring R
     have hzero : t ^ (0 : ℕ).choose 2 * gaussianBinomial t (n + 1) 0 * z ^ 0 = 1 := by simp
     rw [hprod, ih, add_mul, one_mul, mul_sum, hshift, sum_range_succ' _ (n + 1),
       sum_congr rfl fun k _ ↦ hterm k, sum_add_distrib, hzero]
+    ring
+
+/-- **Cauchy's `q`-binomial theorem, reversed**: over every commutative semiring,
+`∏_{i<n} (z + t^i) = ∑_{k ≤ n} t^((n-k)(n-k-1)/2) [n k]_t z^k`, where
+`(n-k)(n-k-1)/2 = (n-k).choose 2`. The coefficient of `z^k` is the elementary symmetric polynomial
+of degree `n - k` in `1, t, …, t^(n-1)`. -/
+theorem prod_add_pow_eq_sum_gaussianBinomial {R : Type*} [CommSemiring R] (t z : R) (n : ℕ) :
+    ∏ i ∈ range n, (z + t ^ i) =
+      ∑ k ∈ range (n + 1), t ^ (n - k).choose 2 * gaussianBinomial t n k * z ^ k := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- Each coefficient for `n + 1` splits by the successor recursion.
+    have hterm (k : ℕ) : t ^ (n + 1 - (k + 1)).choose 2 * gaussianBinomial t (n + 1) (k + 1) *
+          z ^ (k + 1) =
+        t ^ (n - k).choose 2 * gaussianBinomial t n k * z ^ k * z +
+          t ^ (n - k).choose 2 * t ^ (k + 1) * gaussianBinomial t n (k + 1) * z ^ (k + 1) := by
+      rw [gaussianBinomial_succ_succ, Nat.add_sub_add_right]
+      ring
+    -- The terms multiplied by the new factor `t ^ n` are the second halves, shifted by one.
+    have hshift : ∑ k ∈ range (n + 1), t ^ (n - k).choose 2 * gaussianBinomial t n k * z ^ k *
+          t ^ n =
+        t ^ (n + 1).choose 2 + ∑ k ∈ range (n + 1),
+          t ^ (n - k).choose 2 * t ^ (k + 1) * gaussianBinomial t n (k + 1) * z ^ (k + 1) := by
+      rw [sum_range_succ', sum_range_succ _ n, gaussianBinomial_eq_zero_of_lt t n.lt_succ_self,
+        mul_zero, zero_mul, add_zero,
+        add_comm _ (t ^ (n - 0).choose 2 * gaussianBinomial t n 0 * z ^ 0 * t ^ n)]
+      congr 1
+      · simp [← pow_add, Nat.choose_succ_succ, add_comm]
+      refine sum_congr rfl fun k hk ↦ ?_
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt (mem_range.mp hk)
+      rw [show k + m + 1 - (k + 1) = m by omega, show k + m + 1 - k = m + 1 by omega,
+        Nat.choose_succ_succ, Nat.choose_one_right]
+      ring
+    rw [prod_range_succ, ih, sum_mul, sum_range_succ' _ (n + 1), sum_congr rfl fun k _ ↦ hterm k,
+      sum_add_distrib]
+    simp only [mul_add, sum_add_distrib, hshift]
+    -- The split-off `k = 0` term `t ^ (n + 1 - 0).choose 2 * [n + 1 0]_t * z ^ 0` is
+    -- `t ^ (n + 1).choose 2`.
+    simp only [tsub_zero, gaussianBinomial_zero_right, mul_one, pow_zero]
     ring
 
 private theorem bilateralExponent_eq (r N : ℕ) :
@@ -721,7 +861,7 @@ theorem gaussianBinomial_add_le_pow {q : ℕ} (hq : 2 ≤ q) (e j : ℕ) :
   -- By symmetry `[e+j j]_q = [e+j e]_q`, and in the product formula
   -- `[e+j e]_q ∏_{i<e} (q^e - q^i) = ∏_{i<e} (q^(e+j) - q^i)` each factor on the right is at
   -- most `q^(j+1)` times the corresponding factor on the left.
-  rw [← gaussianBinomial_symm _ (Nat.le_add_left j e), Nat.add_sub_cancel]
+  rw [← gaussianBinomial_symm_add]
   have hfactor (i : ℕ) (hi : i < e) :
       (q : ℤ) ^ (e + j) - q ^ i ≤ q ^ (j + 1) * (q ^ e - q ^ i) := by
     have h1 : (q : ℤ) ^ (i + j + 1) ≤ q ^ (e + j) := pow_le_pow_right₀ (by omega) (by omega)

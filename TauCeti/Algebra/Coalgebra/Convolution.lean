@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
+import Mathlib.LinearAlgebra.LeftExact
 
 /-!
 # Comultiplication as a convolution product
@@ -61,12 +62,16 @@ injective.
   product of the values.
 * `IsGroupLikeElem.evalConv`: evaluation at a group-like element, as a homomorphism of
   convolution algebras into the coefficients.
+* `CoalgHom.mem_range_convPrecomp_iff_of_surjective`: the linear maps which factor through a
+  surjective coalgebra homomorphism are those vanishing on its kernel.
 * `TauCeti.Coalgebra.comul_eq_convMul_includeLeft_includeRight`: comultiplication as the
   convolution product of the two tensor inclusions.
 * `TauCeti.Bialgebra.comulPoint_eq_include_mul`: the corresponding identity for the
   algebra-hom points of a commutative bialgebra.
 * `AlgHom.toConv_comp_comulAlgHom`: the functorial form of the previous identity, after
   post-composing with an arbitrary algebra map out of the tensor square.
+* `AlgHom.toConv_mul_toConv`: the convolution product of two algebra-map points `f` and `g` is
+  the point `μ ∘ (f ⊗ g) ∘ Δ`.
 * `AlgHom.convMul_comp_bialgHom_distrib'`: pre-composition with a morphism of bialgebras
   distributes over the convolution product of algebra maps, for a source that need not be
   commutative.
@@ -82,6 +87,9 @@ injective.
   (`WithConv.commute_mulTensor_one_mulTensor_one`).
 * `WithConv.mulTensorAlgHom`: the exterior product as an algebra map from the tensor product
   of convolution algebras.
+* `WithConv.ofConv_mul'_map_apply`: multiplying the legs of a tensor of convolution functionals
+  after precomposing them with linear maps evaluates its exterior product on the transformed
+  comultiplication.
 * `NonUnitalAlgHom.toConv_coe_comp_mul'`: a non-unital algebra map composed with
   multiplication is its own exterior square, with the algebra-map form
   `AlgHom.toConv_toLinearMap_comp_mul'`; conversely, `AlgHom.ofConvMul` builds an algebra map
@@ -190,6 +198,26 @@ theorem evalConv_apply (hm : IsGroupLikeElem R m) (f : WithConv (M →ₗ[R] C))
 
 end IsGroupLikeElem
 
+/-- The range of precomposition with a surjective coalgebra homomorphism consists of the linear maps
+vanishing on its kernel. -/
+theorem CoalgHom.mem_range_convPrecomp_iff_of_surjective {R A C D : Type*} [CommRing R]
+    [Ring A] [Algebra R A] [AddCommGroup C] [Module R C] [Coalgebra R C]
+    [AddCommGroup D] [Module R D] [Coalgebra R D]
+    {f : C →ₗc[R] D} (hf : Function.Surjective f) {φ : WithConv (C →ₗ[R] A)} :
+    φ ∈ (f.convPrecomp (A := A)).range ↔
+      LinearMap.ker (f : C →ₗ[R] D) ≤ LinearMap.ker φ.ofConv := by
+  rw [LinearMap.le_ker_iff_comp_subtype_eq_zero, ← LinearMap.lcomp_apply' (S := R),
+    LinearMap.exact_lcomp_of_exact_of_surjective A
+      (LinearMap.exact_subtype_ker_map (f : C →ₗ[R] D)) hf,
+    AlgHom.mem_range, Set.mem_range]
+  constructor
+  · rintro ⟨ψ, rfl⟩
+    exact ⟨ψ.ofConv, by ext; simp⟩
+  · rintro ⟨ψ, hψ⟩
+    refine ⟨toConv ψ, ?_⟩
+    ext x
+    simp [← hψ]
+
 namespace TauCeti
 
 namespace Coalgebra
@@ -257,6 +285,17 @@ theorem _root_.AlgHom.toConv_comp_comulAlgHom {A : Type*} [CommSemiring A] [Alge
   rw [← ofConv_toConv Coalgebra.comul, Coalgebra.comul_eq_convMul_includeLeft_includeRight,
     LinearMap.algHom_comp_convMul_distrib, toConv_ofConv]
   simp only [AlgHom.comp_toLinearMap]
+
+/-- **The convolution product of two points** `f g : H →ₐ[R] A` with values in a commutative
+algebra is `μ ∘ (f ⊗ g) ∘ Δ`, written as the point of `H ⊗[R] H` that `f` and `g` induce composed
+with the comultiplication. Together with `AlgHom.convOne_def`, this turns `f * g = 1` into the
+identity `μ ∘ (f ⊗ g) ∘ Δ = η ∘ ε` of algebra maps. -/
+theorem _root_.AlgHom.toConv_mul_toConv {A : Type*} [CommSemiring A] [Algebra R A]
+    (f g : H →ₐ[R] A) :
+    toConv f * toConv g = toConv ((Algebra.TensorProduct.lift f g fun _ _ ↦ .all _ _).comp
+      (Bialgebra.comulAlgHom R H)) := by
+  rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.lift_comp_includeLeft,
+    Algebra.TensorProduct.lift_comp_includeRight']
 
 /-- **Pre-composition with a morphism of bialgebras distributes over convolution**:
 `(f * g) ∘ h = (f ∘ h) * (g ∘ h)` for algebra maps `f g : H →ₐ[R] A` into a commutative algebra and
@@ -578,6 +617,28 @@ noncomputable def mulTensorAlgHom :
 theorem mulTensorAlgHom_apply_tmul (f : WithConv (M →ₗ[R] C)) (g : WithConv (N →ₗ[R] C)) :
     mulTensorAlgHom (f ⊗ₜ[R] g) = mulTensor f g := by
   simp [mulTensorAlgHom, Algebra.TensorProduct.algHomOfLinearMapTensorProduct]
+
+/-- Let `f₁` and `f₂` be linear endomorphisms of a subalgebra `D` of the convolution algebra
+`WithConv (M →ₗ[R] C)` given by precomposition with linear endomorphisms `g₁` and `g₂` of `M`.
+Multiplying the legs of a tensor `t` of `D ⊗ D` after applying `f₁ ⊗ f₂` evaluates at `x` as the
+exterior product of `t` at `(g₁ ⊗ g₂) (Δ x)`. -/
+theorem ofConv_mul'_map_apply {D : Subalgebra R (WithConv (M →ₗ[R] C))} {f₁ f₂ : D →ₗ[R] D}
+    {g₁ g₂ : M →ₗ[R] M}
+    (hf₁ : ∀ d : D, ((f₁ d : D) : WithConv (M →ₗ[R] C)).ofConv =
+      (d : WithConv (M →ₗ[R] C)).ofConv ∘ₗ g₁)
+    (hf₂ : ∀ d : D, ((f₂ d : D) : WithConv (M →ₗ[R] C)).ofConv =
+      (d : WithConv (M →ₗ[R] C)).ofConv ∘ₗ g₂)
+    (t : D ⊗[R] D) (x : M) :
+    ((LinearMap.mul' R D (TensorProduct.map f₁ f₂ t) : D) : WithConv (M →ₗ[R] C)).ofConv x =
+      (mulTensorAlgHom (Algebra.TensorProduct.map D.val D.val t)).ofConv
+        (TensorProduct.map g₁ g₂ (Coalgebra.comul (R := R) x)) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul c d =>
+    simp only [TensorProduct.map_tmul, LinearMap.mul'_apply, Subalgebra.coe_mul,
+      LinearMap.convMul_apply, hf₁, hf₂, Algebra.TensorProduct.map_tmul, Subalgebra.coe_val,
+      mulTensorAlgHom_apply_tmul, mulTensor, ofConv_toConv, TensorProduct.map_comp,
+      LinearMap.comp_apply]
+  | add s t hs ht => simp_all
 
 end WithConv
 

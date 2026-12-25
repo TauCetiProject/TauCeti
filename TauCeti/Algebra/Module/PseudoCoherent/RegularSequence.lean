@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.Algebra.Module.PseudoCoherent.FiniteProjectiveDimension
 import Mathlib.RingTheory.Regular.Category
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Quotients by weakly regular sequences have finite projective dimension
@@ -23,6 +24,8 @@ Koszul complex of a weakly regular sequence provides, in the form used by Kedlay
 
 * `TauCeti.Module.IsFPD.quotSMulTop`: if `M` is `m`-fpd and `x` is `M`-regular, then `M ⧸ x M` is
   `(m + 1)`-fpd.
+* `TauCeti.Module.isFPD_quotient_span_singleton`: if `x` is a nonzerodivisor of `R`, then `R ⧸ (x)`
+  is `1`-fpd.
 * `TauCeti.Module.IsFPD.quotient_ofList_smul_top`: if `M` is `m`-fpd and `rs` is weakly
   `M`-regular, then `M ⧸ (rs) M` is `(m + rs.length)`-fpd.
 * `TauCeti.Module.isFPD_quotient_ofList`: for a weakly regular sequence `rs` on `R`, the quotient
@@ -51,6 +54,12 @@ theorem IsFPD.quotSMulTop (h : IsFPD R M m) {x : R} (hx : IsSMulRegular M x) :
     IsFPD R (QuotSMulTop x M) (m + 1) :=
   IsFPD.cokernel (f := lsmul R M x) hx (exact_lsmul_mkQ_smul_top M x) (Submodule.mkQ_surjective _)
     h (h.mono m.le_succ)
+
+/-- If `x` is a nonzerodivisor of `R`, then `R ⧸ (x)` is `1`-fpd over `R`, resolved by
+multiplication by `x` on `R`. -/
+theorem isFPD_quotient_span_singleton {x : R} (hx : IsSMulRegular R x) :
+    IsFPD R (R ⧸ Ideal.span {x}) 1 :=
+  (IsFPD.of_projective.quotSMulTop hx).of_equiv (QuotSMulTop.equivQuotSpanSingleton x)
 
 /-- **Quotients by weakly regular sequences.** If `M` is `m`-fpd and `rs` is a weakly `M`-regular
 sequence, then `M ⧸ (rs) M` is `(m + rs.length)`-fpd. -/

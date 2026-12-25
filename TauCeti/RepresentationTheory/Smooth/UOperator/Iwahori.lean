@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Degree
+import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
@@ -45,6 +46,8 @@ particular `U_{diag t} (U_{diag t'} v) = U_{diag (t * t')} v` on `V^{I₁}`.
 * `Representation.doubleCosetOperator_diagGL_apply_eq_prod_relIndex_smul_uOperator`: for dominant
   `t`, the double coset operator `[I₁ t I₁]` is `deg(t) • U_t` on `I₁`-invariants, where
   `deg(t) = ∏_{i < j} [𝒪 : {x | v x ≤ v (t i / t j)}]` is the number of cosets `h I₁` in `I₁ t I₁`.
+* `Representation.doubleCosetOperator_diagGL_doubleCosetOperator_diagGL_apply`: for dominant `s`,
+  `t`, `[I₁ s I₁] ∘ [I₁ t I₁] = [I₁ (s * t) I₁]` on `I₁`-invariants, as the degrees multiply.
 * `Representation.doubleCosetOperator_diagGL_ite_apply`: for a uniformizer `ϖ` and a
   downward-closed predicate `P : m → Prop`,
   `[I₁ t I₁] v = q ^ (card {i // P i} * card {i // ¬P i}) • U_t v` for `t i = if P i then ϖ else 1`.
@@ -60,6 +63,11 @@ particular `U_{diag t} (U_{diag t'} v) = U_{diag (t * t')} v` on `V^{I₁}`.
   `New.compactMean_diagGL_compactMean_diagGL`; and, for the double coset operator, from
   `src/Lib/LocalGL/Iwahori/HeckeDegrees.lean`:
   `New.heckeFun_iwahoriDoubleCoset_eq_iwahoriDegree_smul` and `New.heckeCoset_mulSingle_zero_eq`.
+* `Representation.doubleCosetOperator_diagGL_doubleCosetOperator_diagGL_apply` is adapted from the
+  private lemma `New.heckeFun_iwahoriDoubleCoset_mul` in
+  `src/Lib/GaloisRep/BaseChange/IwahoriEigenforms.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -203,6 +211,53 @@ theorem doubleCosetOperator_diagGL_apply_eq_prod_relIndex_smul_uOperator
   rw [ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator _ hI
       (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hv,
     TauCeti.relIndex_toConjAct_diagGL_smul_map_iwahoriOne _ ht]
+
+/-- **Composition of pro-`p` Iwahori double coset operators.** For a smooth `R`-linear
+representation `ρ` of `GL_m(K)` such that the pro-`p` Iwahori subgroup `I₁` is compact with
+pro-order invertible in `R`, and dominant diagonal matrices `s`, `t` (weakly increasing valuations
+along `m`), `[I₁ s I₁] [I₁ t I₁] = [I₁ s t I₁]` on `I₁`-invariants: both sides are
+`deg(s) deg(t) • U_{s t}`, and the degrees multiply
+(`ValuationSubring.relIndex_leAddSubgroup_mul`). -/
+theorem doubleCosetOperator_diagGL_doubleCosetOperator_diagGL_apply
+    (ρ : Representation R (GL m K) V) [IsSmooth ρ]
+    [CompactSpace ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K)))]
+    (hI : TauCeti.HasUnitProOrder R
+      ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))))
+    {s t : m → Kˣ}
+    (hs : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (s i : K))
+    (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K))
+    {v : V} (hv : v ∈ invariants (ρ.comp
+      ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
+    ρ.doubleCosetOperator ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))) (GeneralLinearGroup.diagonal s)
+      (ρ.doubleCosetOperator ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))) (GeneralLinearGroup.diagonal t) v) =
+      ρ.doubleCosetOperator ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))) (GeneralLinearGroup.diagonal (s * t)) v := by
+  have hst : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation ((s * t) i : K) :=
+    fun i j hij ↦ by
+      simp only [Pi.mul_apply, Units.val_mul, map_mul]
+      exact mul_le_mul' (hs hij) (ht hij)
+  rw [ρ.doubleCosetOperator_diagGL_apply_eq_prod_relIndex_smul_uOperator hI ht hv, map_nsmul,
+    ρ.doubleCosetOperator_diagGL_apply_eq_prod_relIndex_smul_uOperator hI hs
+      (ρ.uOperator_apply_mem_invariants _ hI _ _),
+    ρ.uOperator_diagGL_uOperator_diagGL_apply hI hs ht hv, smul_smul,
+    ρ.doubleCosetOperator_diagGL_apply_eq_prod_relIndex_smul_uOperator hI hst hv,
+    ← Finset.prod_mul_distrib]
+  congr 1
+  refine Finset.prod_congr rfl fun p _ ↦ ?_
+  -- Each factor is the index of a ball of radius `v (u i / u j) ≤ 1`, which is multiplicative.
+  have hle (u : m → Kˣ) (hu : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation
+      (u i : K)) :
+      (Valued.v (R := K)).valuationSubring.valuation ((u p.val.1 : K) / u p.val.2) ≤ 1 := by
+    rw [map_div₀, div_le_one₀ (pos_iff_ne_zero.2 ((map_ne_zero _).2 (Units.ne_zero _)))]
+    exact hu p.property.le
+  rw [Pi.mul_apply, Pi.mul_apply, Units.val_mul, Units.val_mul, mul_div_mul_comm,
+    ValuationSubring.relIndex_leAddSubgroup_mul _ (hle s hs) (hle t ht)
+      (div_ne_zero (Units.ne_zero _) (Units.ne_zero _)), mul_comm]
 
 section Uniformizer
 

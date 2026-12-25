@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FittingIdeal.Determinant
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RingTheory.Length.Determinant
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.RingTheory.FittingIdeal.ExteriorPower
 import TauCeti.RingTheory.FittingIdeal.Span
 import TauCeti.RingTheory.FittingIdeal.ValuationRing
@@ -25,6 +26,11 @@ equal zeroth Fitting ideals of such presentations give equal cokernel lengths, e
 the presentations have different sizes. In particular, passing to the top exterior power
 preserves the cokernel length of an injective map between free modules of equal rank
 (`LinearMap.length_quotient_range_exteriorPower_top`).
+
+Likewise the transpose `f^* : N^* → M^*` of an injective map `f : M → N` between finite free
+modules of equal rank over a Noetherian domain of dimension at most one has a cokernel of the same
+length as that of `f` (`LinearMap.length_quotient_range_dualMap`), as both cokernels have the same
+zeroth Fitting ideal (`LinearMap.fittingIdeal_coker_zero_dualMap`).
 
 Let `O` be a discrete valuation ring with valuation `v` and uniformizer `ϖ`, and `R` an
 `O`-algebra. This file compares the minors ideals (`Submodule.minorsIdeal`) of `R`-submodules with
@@ -46,6 +52,8 @@ Let `O` be a discrete valuation ring with valuation `v` and uniformizer `ϖ`, an
   for square finite free presentations over a Noetherian domain of dimension at most one.
 * `LinearMap.length_quotient_range_exteriorPower_top`: the top exterior power of an injective
   map between free modules of equal rank has a cokernel of the same length.
+* `LinearMap.length_quotient_range_dualMap`: the transpose of an injective map between free
+  modules of equal rank has a cokernel of the same length.
 * `Submodule.pow_mul_mem_minorsIdeal_of_length_map_mkQ_le`: if the image of `P` in `F ⧸ N` has
   length at most `n`, then `ϖ ^ n` multiplies the minors of `N ⊔ span R P` into those of `N`.
 * `Submodule.exists_mem_minorsIdeal_addVal_eq_length`: some maximal minor `F` of `N ⊆ R^ι` has
@@ -54,6 +62,8 @@ Let `O` be a discrete valuation ring with valuation `v` and uniformizer `ϖ`, an
   has `Fitt₀ = 𝔪 ^ n`.
 * `TauCeti.length_quotient_le_length_of_fittingIdeal_zero_le`: an ideal containing `Fitt₀(Y)` has
   colength at most the length of `Y`.
+* `TauCeti.fittingIdeal_zero_quotient_pow_maximalIdeal_smul_top`: for `M ≃ ∏ i, O ⧸ 𝔪 ^ e i`,
+  `Fitt₀(M ⧸ 𝔪 ^ k M) = 𝔪 ^ ∑ i, min k (e i)`.
 
 ## References
 
@@ -64,6 +74,8 @@ Let `O` be a discrete valuation ring with valuation `v` and uniformizer `ϖ`, an
 public section
 
 namespace LinearMap
+
+open Module
 
 variable {R M N : Type*} [CommRing R] [IsDomain R] [IsNoetherianRing R]
   [Ring.KrullDimLE 1 R] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
@@ -104,6 +116,21 @@ theorem length_quotient_range_exteriorPower_top (f : M →ₗ[R] N) {n : ℕ}
   have hne := (f.fittingIdeal_coker_zero_ne_bot_iff hr).mpr hf
   rw [(exteriorPower.map n f).length_quotient_range_eq_length_quotient_fittingIdeal_zero
       (by rw [exteriorPower.finrank_eq, exteriorPower.finrank_eq, hr]) (hfit ▸ hne), hfit,
+    f.length_quotient_range_eq_length_quotient_fittingIdeal_zero hr hne]
+
+/-- **Cokernel length of a transpose.** The transpose `f^* : N^* → M^*` of an injective map
+`f : M → N` between finite free modules of the same rank over a Noetherian domain of dimension at
+most one has a cokernel of the same length as that of `f`. Both lengths are the colength of the
+same nonzero zeroth Fitting ideal (`LinearMap.fittingIdeal_coker_zero_dualMap`), so the ring may
+be singular. -/
+theorem length_quotient_range_dualMap (f : M →ₗ[R] N) (hr : finrank R M = finrank R N)
+    (hf : Function.Injective f) :
+    Module.length R (Dual R M ⧸ range f.dualMap) = Module.length R (N ⧸ range f) := by
+  have hne := (f.fittingIdeal_coker_zero_ne_bot_iff hr).mpr hf
+  have hfit := f.fittingIdeal_coker_zero_dualMap hr
+  rw [f.dualMap.length_quotient_range_eq_length_quotient_fittingIdeal_zero (by
+      rw [(Free.chooseBasis R N).toDualEquiv.finrank_eq.symm,
+        (Free.chooseBasis R M).toDualEquiv.finrank_eq.symm, hr]) (hfit ▸ hne), hfit,
     f.length_quotient_range_eq_length_quotient_fittingIdeal_zero hr hne]
 
 end LinearMap
@@ -246,5 +273,18 @@ theorem length_quotient_le_length_of_fittingIdeal_zero_le {Y : Type*} [AddCommGr
   | coe n =>
     rw [fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq hY] at h
     exact (length_quotient_anti h).trans (length_quotient_pow_maximalIdeal O n).le
+
+/-- **The Fitting ideal of `M ⧸ 𝔪 ^ k M` for a module of type `e`.** Over a discrete valuation
+ring with maximal ideal `𝔪`, if `M ≃ ∏ i, O ⧸ 𝔪 ^ e i`, then
+`Fitt₀(M ⧸ 𝔪 ^ k M) = 𝔪 ^ ∑ i, min k (e i)`. So the zeroth Fitting ideals of the quotients
+`M ⧸ 𝔪 ^ k M` read off the numbers `∑ i, min k (e i)`, which determine the type `e` up to
+reordering and zero parts. -/
+theorem fittingIdeal_zero_quotient_pow_maximalIdeal_smul_top {M : Type*} [AddCommGroup M]
+    [Module O M] [Module.Finite O M] {ι : Type*} [Fintype ι] {e : ι → ℕ}
+    (f : M ≃ₗ[O] ∀ i, O ⧸ IsLocalRing.maximalIdeal O ^ e i) (k : ℕ) :
+    fittingIdeal O (M ⧸ (IsLocalRing.maximalIdeal O ^ k • ⊤ : Submodule O M)) 0 =
+      IsLocalRing.maximalIdeal O ^ ∑ i, min k (e i) :=
+  fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq
+    (IsDiscreteValuationRing.length_quotient_pow_maximalIdeal_smul_top f k)
 
 end TauCeti

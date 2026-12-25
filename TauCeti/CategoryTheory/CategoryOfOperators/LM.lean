@@ -526,6 +526,15 @@ theorem exists_hom_toAssoc_base_eq_iff (X : LM.{u}) {k : ℕ}
     · exact List.mem_singleton.1 h
   exact (hlast i hi hc).trans (hlast i' hi' hc').symm
 
+/-- Two inputs colored `m` that a morphism of `LM^⊗` sends to the same output other than the
+basepoint are equal. -/
+lemma Hom.eq_of_color_eq_m (φ : X ⟶ Y) {j : Fin Y.len} {i i' : Fin X.len}
+    (hi : φ.toAssoc.base.toFun i.succ = j.succ) (hi' : φ.toAssoc.base.toFun i'.succ = j.succ)
+    (hc : X.color i = .m) (hc' : X.color i' = .m) : i = i' :=
+  (X.exists_hom_toAssoc_base_eq_iff φ.toAssoc.base).1
+    ⟨⟨φ.toAssoc, fun j ↦ by simpa [← φ.color_eq_pushforwardColor] using φ.isProfile j⟩, rfl⟩
+    j i i' hi hi' hc hc'
+
 end LM
 
 namespace Assoc

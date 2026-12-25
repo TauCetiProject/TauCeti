@@ -86,6 +86,11 @@ theorem descentCutSign_eq_one_iff {c i : ℕ} : descentCutSign c i = 1 ↔ i < c
   have hne : (-1 : ℤˣ) ≠ 1 := by decide
   simp only [descentCutSign, ite_eq_left_iff, hne, imp_false, not_not]
 
+/-- A descent coordinate has negative sign exactly when it lies at or beyond the cut. -/
+theorem descentCutSign_eq_neg_one_iff {c i : ℕ} : descentCutSign c i = -1 ↔ c ≤ i := by
+  have hne : (1 : ℤˣ) ≠ -1 := by decide
+  simp only [descentCutSign, ite_eq_right_iff, hne, imp_false, not_lt]
+
 /-- At stage `m` the cut `(r + 1 - m) + m - 1` covers all `r` coordinates. -/
 theorem descentCutSign_last (r m : ℕ) (i : Fin r) :
     descentCutSign ((r + 1 - m) + m - 1) i = 1 :=

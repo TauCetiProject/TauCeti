@@ -136,6 +136,19 @@ theorem IsKQuasiregularMap.exists_hasWeakMFDerivMap (hf : IsKQuasiregularMap oM 
       HasWeakMFDerivMap I J f Df :=
   hf.2.2.imp fun _ h ↦ h.1
 
+theorem IsQuasiregularMap.isSobolevMap (hf : IsQuasiregularMap oM oN f) :
+    IsSobolevMap I J n f :=
+  let ⟨_, h⟩ := hf
+  h.isSobolevMap
+
+theorem IsQuasiregularMap.continuous (hf : IsQuasiregularMap oM oN f) : Continuous f :=
+  hf.isSobolevMap.continuous
+
+theorem IsQuasiregularMap.exists_hasWeakMFDerivMap (hf : IsQuasiregularMap oM oN f) :
+    ∃ Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x), HasWeakMFDerivMap I J f Df :=
+  let ⟨_, h⟩ := hf
+  h.exists_hasWeakMFDerivMap
+
 /-- Increasing the distortion bound preserves quasiregularity. -/
 theorem IsKQuasiregularMap.weaken (hf : IsKQuasiregularMap oM oN K f) (hKK' : K ≤ K') :
     IsKQuasiregularMap oM oN K' f := by

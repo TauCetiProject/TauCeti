@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.LinearAlgebra.Trace
+import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # Traces on finite products
@@ -24,6 +26,9 @@ finite direct sums of representations.
   finite free modules is the sum of the traces of its diagonal blocks.
 * `LinearMap.trace_piMap`: the trace of a coordinatewise endomorphism `LinearMap.piMap f` of a
   finite dependent product is the sum of the traces of its components.
+* `LinearEquiv.trace_lsmul_eq_nsmul_of_pi`: on a module `A`-linearly isomorphic to a finite power
+  `ι → S`, the trace of the action of `a : A` is `card ι` times its trace on `S`, with no
+  finiteness assumption.
 -/
 
 public section
@@ -63,3 +68,33 @@ theorem trace_piMap (f : ∀ i, M i →ₗ[k] M i) :
   simp
 
 end LinearMap
+
+namespace LinearEquiv
+
+/-- **The trace of scalars on a finite power.** If `e : M ≃ₗ[A] (ι → S)` identifies an `A`-module
+`M` with a finite power of `S`, then over a field `k` the trace of the action of `a : A` on `M` is
+`Fintype.card ι` times its trace on `S`. No finiteness is needed: if `S` is not finite-dimensional,
+then either `ι` is empty and `M` is trivial, or `M` is not finite-dimensional either, and both
+sides vanish. -/
+theorem trace_lsmul_eq_nsmul_of_pi {k A M S ι : Type*} [Field k] [Ring A] [Algebra k A]
+    [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M] [AddCommGroup S]
+    [Module k S] [Module A S] [IsScalarTower k A S] [Fintype ι] (e : M ≃ₗ[A] (ι → S)) (a : A) :
+    LinearMap.trace k M (Algebra.lsmul k k M a) =
+      Fintype.card ι • LinearMap.trace k S (Algebra.lsmul k k S a) := by
+  classical
+  by_cases hS : Module.Finite k S
+  · rw [← LinearMap.trace_conj' _ (e.restrictScalars k), e.conj_lsmul_eq_piMap,
+      LinearMap.trace_piMap, Finset.sum_const, Finset.card_univ]
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
+  · -- `M ≃ (ι → S)` with `ι` empty is trivial, so its trace vanishes.
+    have : Subsingleton M := e.toEquiv.subsingleton
+    rw [LinearMap.trace_eq_zero_of_subsingleton, Fintype.card_eq_zero, zero_smul]
+  · -- `S` embeds in `M` as the `i`-th coordinate, so `M` is not finite-dimensional either.
+    have hM : ¬Module.Finite k M := fun _ ↦ hS <| .of_injective
+      ((e.symm.toLinearMap ∘ₗ LinearMap.single A (fun _ ↦ S) i).restrictScalars k)
+      (e.symm.injective.comp fun _ _ h ↦ Pi.single_injective _ h)
+    rw [TauCeti.LinearMap.trace_eq_zero_of_not_finite hM,
+      TauCeti.LinearMap.trace_eq_zero_of_not_finite hS]
+    simp
+
+end LinearEquiv

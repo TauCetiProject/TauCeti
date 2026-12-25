@@ -10,6 +10,7 @@ import TauCeti.CategoryTheory.Monoidal.Grp.Cokernel
 import TauCeti.CategoryTheory.EffectiveEpi.Over
 import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.AlgebraicGeometry.Pullback.Over
 
 /-!
 # Faithfully flat homomorphisms as cokernels
@@ -48,16 +49,8 @@ cokernel of its kernel inclusion. -/
 noncomputable def isColimitKernelCofork :
     IsColimit (CokernelCofork.ofπ f (kernel.condition f)) := by
   have : Epi (f.hom.hom ⊗ₘ f.hom.hom) := by
-    have hflat : Flat (f.hom.hom ⊗ₘ f.hom.hom).left := by
-      rw [Over.tensorHom_left]
-      exact MorphismProperty.pullbackMap (P := @Flat) inferInstance inferInstance
-        (Over.w f.hom.hom).symm (Over.w f.hom.hom).symm
-    have hsurj : Surjective (f.hom.hom ⊗ₘ f.hom.hom).left := by
-      have : MorphismProperty.IsStableUnderComposition @Surjective.{u} :=
-        MorphismProperty.IsMultiplicative.toIsStableUnderComposition
-      rw [Over.tensorHom_left]
-      exact MorphismProperty.pullbackMap (P := @Surjective) inferInstance inferInstance
-        (Over.w f.hom.hom).symm (Over.w f.hom.hom).symm
+    -- the underlying morphism is flat and surjective by `Over.flat_tensorHom_left` and
+    -- `Over.surjective_tensorHom_left`
     have := Flat.epi_of_flat_of_surjective (f.hom.hom ⊗ₘ f.hom.hom).left
     exact Over.epi_of_epi_left _
   apply Grp.isColimitCokernelCoforkOfTorsor
@@ -67,7 +60,7 @@ noncomputable def isColimitKernelCofork :
   exact h.of_iso ((β_ (kernel f).X G.X) ≪≫ (asIso ι[G.X] ⊗ᵢ asIso ι[(kernel f).X]))
     (asIso ι[G.X]) (asIso ι[G.X]) (asIso ι[H.X])
     (by simp [GrpObj.inv_eq_inv, GrpObj.comp_inv])
-    (by simp [MonObj.comp_mul, GrpObj.inv_eq_inv, GrpObj.comp_inv, GrpObj.inv_comp])
+    (by simp [GrpObj.inv_eq_inv, GrpObj.comp_inv, GrpObj.inv_comp])
     (by simp [GrpObj.inv_eq_inv, GrpObj.comp_inv, GrpObj.inv_comp])
     (by simp [GrpObj.inv_eq_inv, GrpObj.comp_inv, GrpObj.inv_comp])
 

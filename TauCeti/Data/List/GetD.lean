@@ -7,6 +7,10 @@ module
 
 public import Mathlib.Data.List.GetD
 public import Mathlib.Order.Defs.PartialOrder
+public import Mathlib.Order.Interval.Set.Defs
+public import Mathlib.Order.Nat
+import Mathlib.Algebra.Order.Group.Nat
+import Mathlib.Algebra.Order.Interval.Set.Monoid
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Fintype.Fin
 
@@ -16,7 +20,9 @@ import Mathlib.Data.Fintype.Fin
 An entry of a list read with `List.getD` is an entry of the list or the default. So a list that
 does not contain the default is determined by its entries read with `List.getD`. A list of lists,
 read with `List.getD` and the empty list as default, has every entry of each of its rows among the
-entries of its flattening.
+entries of its flattening. The entries at given indices of a concatenation, of a list with a head
+and of an image list are described by `List.image_getD_append_left`,
+`List.image_getD_append_right_Icc`, `List.image_getD_cons_Icc` and `List.image_getD_map`.
 
 In a list sorted in decreasing order and read with a default `d`, the entry at index `k` is at
 least a level `r` with `¬ r ≤ d` exactly when more than `k` entries are at least `r`
@@ -72,5 +78,34 @@ theorem le_getD_iff_lt_length_filter [Preorder α] [DecidableLE α] {l : List α
     exact (Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := ⟨k, hk⟩) ha).symm
   · rw [getD_eq_default l d (le_of_not_gt hk)]
     exact iff_of_false hd (not_lt_of_ge ((length_filter_le _ _).trans (le_of_not_gt hk)))
+
+/-- The entries of `l₁ ++ l₂` at indices of `l₁` are the entries of `l₁` at these indices. -/
+theorem image_getD_append_left {l₁ : List α} {s : Set ℕ} (hs : ∀ k ∈ s, k < l₁.length)
+    (l₂ : List α) (d : α) :
+    ((l₁ ++ l₂).getD · d) '' s = (l₁.getD · d) '' s :=
+  Set.image_congr fun k hk ↦ getD_append _ _ _ _ (hs k hk)
+
+/-- The entries of `l₁ ++ l₂` at an interval of indices past `l₁` are the entries of `l₂` at the
+interval shifted by the length of `l₁`. -/
+theorem image_getD_append_right_Icc (l₁ l₂ : List α) (d : α) (a b : ℕ) :
+    ((l₁ ++ l₂).getD · d) '' Set.Icc (l₁.length + a) (l₁.length + b) =
+      (l₂.getD · d) '' Set.Icc a b := by
+  rw [← Set.image_const_add_Icc, Set.image_image]
+  exact Set.image_congr fun k _ ↦ by
+    rw [getD_append_right _ _ _ _ (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
+
+/-- The entries of `x :: l` at an interval of indices past the head are the entries of `l` at the
+interval shifted by one. -/
+theorem image_getD_cons_Icc (x : α) (l : List α) (d : α) (a b : ℕ) :
+    ((x :: l).getD · d) '' Set.Icc (a + 1) (b + 1) = (l.getD · d) '' Set.Icc a b := by
+  simpa [Nat.add_comm] using image_getD_append_right_Icc [x] l d a b
+
+/-- The entries of `l.map f` at indices of `l` are the images by `f` of the entries of `l` at these
+indices, whatever the defaults. -/
+theorem image_getD_map {β : Type*} {l : List α} {s : Set ℕ} (hs : ∀ k ∈ s, k < l.length)
+    (f : α → β) (d : α) (e : β) :
+    ((l.map f).getD · e) '' s = f '' ((l.getD · d) '' s) := by
+  rw [Set.image_image]
+  exact Set.image_congr fun k hk ↦ by simp [getD_eq_getElem?_getD, getElem?_eq_getElem (hs k hk)]
 
 end List

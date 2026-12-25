@@ -8,18 +8,19 @@ module
 public import TauCeti.Algebra.Group.AddChar.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 
-import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.BilinearForm.OfPartial
 import TauCeti.LinearAlgebra.Dual.LinearIndependent
-import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
 /-!
 # Toral forms and the toral bicharacter of a Cartan datum
 
 For a Cartan datum with simple roots `αᵢ`, coroots `hᵢ` and symmetrizer `dᵢ`, the pairing of the
 two Borel halves of the quantized enveloping algebra pairs the toral generators by a bicharacter
-`β` on the coweight lattice `Y` with `β(dᵢhᵢ, y) = q^⟨αᵢ, y⟩` in both orders. It comes from a
-symmetric rational form `b` on `Y` with `b(dᵢhᵢ, y) = ⟨αᵢ, y⟩`: after clearing denominators by
-`N > 0` and adjoining `t` with `tᴺ = q`, `β(y, z) = t^(N b(y, z))`.
+`β` on the coweight lattice `Y` with `β(dᵢhᵢ, y) = u^⟨αᵢ, y⟩` in both orders. For the pairing
+`TauCeti.QuantizedEnvelopingAlgebra.borelSkewHopfPairing` the unit is `u = q⁻¹`; the opposite
+convention for the pairing has `u = q`. The bicharacter comes from a symmetric rational form `b` on
+`Y` with `b(dᵢhᵢ, y) = ⟨αᵢ, y⟩`: after clearing denominators by `N > 0` and adjoining `t` with
+`tᴺ = u`, `β(y, z) = t^(N b(y, z))`.
 
 A `CartanDatum.ToralForm` records the integer form `B = N b` and a positive scale `N > 0`: a
 symmetric `ℤ`-bilinear form on `Y` with `B(dᵢhᵢ, y) = N⟨αᵢ, y⟩`. Such a form is consistent on the
@@ -37,6 +38,10 @@ the bicharacter `β(y, z) = t^B(y, z)` (`AddChar.zpowBichar`). It is symmetric, 
 
 ## Main results
 
+* `TauCeti.CartanDatum.ToralForm.symmetrizer_mul_form_coroot`: `dᵢ B(hᵢ, y) = N⟨αᵢ, y⟩`.
+* `TauCeti.CartanDatum.bichar_degreeTorus_left`, `TauCeti.CartanDatum.bichar_degreeTorus_right`:
+  the values `u^⟨αᵢ, y⟩` of any bicharacter at the `dᵢhᵢ` determine its values at
+  `κ(ν) = Σ νᵢ dᵢhᵢ`.
 * `TauCeti.CartanDatum.ToralForm.bichar_simpleTorus_left`,
   `TauCeti.CartanDatum.ToralForm.bichar_simpleTorus_right`: `β(dᵢhᵢ, y) = β(y, dᵢhᵢ) = u^⟨αᵢ, y⟩`.
 * `TauCeti.CartanDatum.ToralForm.bichar_degreeTorus_left`: the same on `κ(ν) = Σ νᵢ dᵢhᵢ`.
@@ -77,6 +82,52 @@ namespace CartanDatum
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
 
+/-! ### Bicharacters on the degree torus -/
+
+section DegreeTorus
+
+variable {D} {M : Type*} [CommMonoid M] {u : Mˣ}
+
+/-- A character of `Y` with values `u^⟨αᵢ, y⟩` at the `dᵢhᵢ` has the value `u^⟨Σ νᵢ αᵢ, y⟩` at
+`κ(ν) = Σ νᵢ dᵢhᵢ`. -/
+theorem addChar_degreeTorus {χ : AddChar Y M} {y : Y}
+    (hχ : ∀ i, χ (D.simpleTorus i) = ↑(u ^ D.pairing (D.root i) y)) (ν : ι →₀ ℕ) :
+    χ (D.degreeTorus ν) = ↑(u ^ D.pairing (Finsupp.linearCombination ℤ D.root
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) := by
+  induction ν using Finsupp.induction_linear with
+  | zero => simp [D.degreeTorus_zero]
+  | add μ ν hμ hν =>
+    rw [D.degreeTorus_add, AddChar.map_add_eq_mul, hμ, hν, map_add, map_add, map_add,
+      LinearMap.add_apply, zpow_add, Units.val_mul]
+  | single i n =>
+    rw [D.degreeTorus_single, AddChar.map_nsmul_eq_pow, hχ, ← Units.val_pow_eq_pow_val]
+    simp [Finsupp.linearCombination_single, ← zpow_natCast, ← zpow_mul, mul_comm]
+
+variable {β : AddChar Y (AddChar Y M)}
+
+/-- If `β(dᵢhᵢ, y) = u^⟨αᵢ, y⟩` for every `i`, then `β(κ(ν), y) = u^⟨Σ νᵢ αᵢ, y⟩`. -/
+theorem bichar_degreeTorus_left {y : Y}
+    (hβ : ∀ i, β (D.simpleTorus i) y = ↑(u ^ D.pairing (D.root i) y)) (ν : ι →₀ ℕ) :
+    β (D.degreeTorus ν) y = ↑(u ^ D.pairing (Finsupp.linearCombination ℤ D.root
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) := by
+  -- `ev χ = χ y`, so `ev ∘ β` is the character `x ↦ β(x, y)`.
+  let ev : AddChar Y M →* M := ⟨⟨fun χ => χ y, one_apply y⟩, fun χ χ' =>
+    mul_apply χ χ' y⟩
+  have hev (x : Y) : ev.compAddChar β x = β x y := congrFun (MonoidHom.coe_compAddChar ev β) x
+  rw [← hev]
+  exact addChar_degreeTorus (fun i => (hev _).trans (hβ i)) ν
+
+/-- If `β(y, dᵢhᵢ) = u^⟨αᵢ, y⟩` for every `i`, then `β(y, κ(ν)) = u^⟨Σ νᵢ αᵢ, y⟩`. -/
+theorem bichar_degreeTorus_right {y : Y}
+    (hβ : ∀ i, β y (D.simpleTorus i) = ↑(u ^ D.pairing (D.root i) y)) (ν : ι →₀ ℕ) :
+    β y (D.degreeTorus ν) = ↑(u ^ D.pairing (Finsupp.linearCombination ℤ D.root
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) :=
+  addChar_degreeTorus hβ ν
+
+end DegreeTorus
+
+/-! ### Toral forms -/
+
 /-- A **toral form** of a Cartan datum: a symmetric integer form `B` on the coweight lattice and a
 positive scale `N > 0` with `B(dᵢhᵢ, y) = N⟨αᵢ, y⟩`. Equivalently, `B` is `N` times a symmetric
 rational form `b` with `b(dᵢhᵢ, y) = ⟨αᵢ, y⟩`. -/
@@ -103,6 +154,24 @@ variable {D} (T : D.ToralForm)
 theorem form_simpleTorus_right (i : ι) (y : Y) :
     T.form y (D.simpleTorus i) = T.scale * D.pairing (D.root i) y := by
   rw [← T.isSymm.eq, T.form_simpleTorus]
+
+/-- Division-free form of the defining identity at a simple coroot: `dᵢ B(hᵢ, y) = N⟨αᵢ, y⟩`. -/
+theorem symmetrizer_mul_form_coroot (i : ι) (y : Y) :
+    (D.symmetrizer i : ℤ) * T.form (D.coroot i) y = T.scale * D.pairing (D.root i) y := by
+  simpa [simpleTorus_def] using T.form_simpleTorus i y
+
+/-- The norm of a simple coroot: `dᵢ B(hᵢ, hᵢ) = 2N`. -/
+theorem symmetrizer_mul_form_coroot_self (i : ι) :
+    (D.symmetrizer i : ℤ) * T.form (D.coroot i) (D.coroot i) = 2 * T.scale := by
+  rw [T.symmetrizer_mul_form_coroot, D.pairing_root_coroot_self, mul_comm]
+
+/-- Every simple coroot is non-isotropic for a toral form. -/
+theorem form_coroot_self_ne_zero (i : ι) : T.form (D.coroot i) (D.coroot i) ≠ 0 := by
+  have h := T.symmetrizer_mul_form_coroot_self i
+  have hN := T.scale_pos
+  rintro h0
+  rw [h0, mul_zero] at h
+  omega
 
 /-- The form at `κ(ν) = Σ νᵢ dᵢhᵢ` is `N` times the pairing with `Σ νᵢ αᵢ`. -/
 theorem form_degreeTorus (ν : ι →₀ ℕ) (y : Y) :
@@ -147,8 +216,8 @@ theorem bichar_simpleTorus_right {t u : Mˣ} (ht : t ^ T.scale = u) (i : ι) (y 
 theorem bichar_degreeTorus_left {t u : Mˣ} (ht : t ^ T.scale = u) (ν : ι →₀ ℕ) (y : Y) :
     T.bichar t (D.degreeTorus ν) y =
       ↑(u ^ D.pairing (Finsupp.linearCombination ℤ D.root
-        (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) := by
-  rw [bichar_apply, T.form_degreeTorus, zpow_mul, zpow_natCast, ht]
+        (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) :=
+  CartanDatum.bichar_degreeTorus_left (fun i => T.bichar_simpleTorus_left ht i y) ν
 
 /-- **The radical of the toral bicharacter.** For `t` of infinite order, `β(y, z) = 1` for every
 `z` exactly when `y` lies in the radical of the form. -/
@@ -165,38 +234,15 @@ end ToralForm
 the lattices `X` and `Y` need not be free or of finite rank. -/
 instance instNonemptyToralForm [Finite ι] : Nonempty D.ToralForm := by
   classical
-  cases nonempty_fintype ι
   have hf : LinearIndependent ℤ (D.pairing.flip ∘ D.simpleTorus) :=
     D.linearIndependent_simpleTorus.map' D.pairing.flip
       (LinearMap.ker_eq_bot.2 (LinearMap.IsPerfPair.bijective_right D.pairing).injective)
   obtain ⟨a, ha, x, hx⟩ := hf.exists_forall_apply_eq_ite
-  let ψ (i : ι) : Y →ₗ[ℤ] ℤ := D.pairing (x i)
-  let r (i : ι) : Y →ₗ[ℤ] ℤ := D.pairing (D.root i)
-  let M := D.toSymmetrizableDatum.symmetrizedMatrix.toBilin'
-  let P : Y →ₗ[ℤ] ι → ℤ := LinearMap.pi ψ
-  let B : LinearMap.BilinForm ℤ Y :=
-    a • ∑ i, (LinearMap.BilinForm.linMulLin (ψ i) (r i) + .linMulLin (r i) (ψ i)) - M.comp P P
-  have hB (y z : Y) :
-      B y z = a * ∑ i, (ψ i y * r i z + r i y * ψ i z) - M (P y) (P z) := by
-    simp [B, LinearMap.BilinForm.linMulLin_apply, LinearMap.sum_apply]
-  have hM (y z : Y) : M (P y) (P z) =
-      ∑ i, ∑ j, ψ i y * D.pairing (D.root i) (D.simpleTorus j) * ψ j z := by
-    simp [M, P, Matrix.toBilin'_apply, pairing_root_simpleTorus]
-  refine ⟨⟨B, a.natAbs ^ 2, pow_pos (Int.natAbs_pos.2 ha) 2, ?_, fun k z => ?_⟩⟩
-  · refine ⟨fun y z => ?_⟩
-    rw [hB, hB, (Matrix.isSymm_toBilin'_iff_isSymm.2
-      D.toSymmetrizableDatum.isSymm_symmetrizedMatrix).eq (P y) (P z)]
-    congr 2
-    exact Finset.sum_congr rfl fun i _ => by ring
-  · have hψ (i : ι) : ψ i (D.simpleTorus k) = if i = k then a else 0 := by simpa using hx i k
-    simp only [hB, hM, hψ, Finset.sum_add_distrib, ite_mul, zero_mul, Finset.sum_ite_eq',
-      Finset.mem_univ, ite_true, Nat.cast_pow, Int.natCast_natAbs, sq_abs]
-    simp only [r]
-    simp_rw [D.pairing_root_simpleTorus_comm _ k]
-    rw [Finset.sum_comm]
-    simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    simp only [mul_add, Finset.mul_sum]
-    ring_nf
+  obtain ⟨B, hB, h⟩ := BilinForm.exists_isSymm_forall_apply_eq (a := D.simpleTorus)
+    (r := fun i => D.pairing (D.root i)) (ψ := fun i => D.pairing (x i)) (c := a)
+    D.pairing_root_simpleTorus_comm (fun i j => by simpa using hx i j)
+  refine ⟨⟨B, a.natAbs ^ 2, pow_pos (Int.natAbs_pos.2 ha) 2, hB, fun i y => ?_⟩⟩
+  rw [h, Nat.cast_pow, Int.natCast_natAbs, sq_abs]
 
 end CartanDatum
 

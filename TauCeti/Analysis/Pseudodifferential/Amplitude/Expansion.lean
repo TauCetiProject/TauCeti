@@ -246,8 +246,7 @@ private theorem exists_norm_scaledLeft_le (ha : a.HasProperInputSupport)
     {K : Set (CoordinateSpace n)} (hK : IsCompact K) :
     ∃ C, 0 ≤ C ∧ ∀ t : ℝ, |t| ≤ 2 → ∀ x ∈ K, ∀ ξ,
       ‖scaledLeft a t x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-  obtain ⟨C, hC0, hC⟩ := ha.exists_norm_leftIntegrand_le hK (R := 4 * π)
-    (by linarith [Real.two_le_pi])
+  obtain ⟨C, hC0, hC⟩ := ha.exists_norm_leftIntegrand_le hK (4 * π)
   set I := ∫ θ : CoordinateSpace n, (1 + ‖θ‖ ^ 2) ^ (-((n : ℝ) + 1) / 2)
   have hI : 0 ≤ I := integral_nonneg fun θ ↦ by positivity
   refine ⟨C * I, mul_nonneg hC0 hI, fun t ht x hx ξ ↦ ?_⟩
@@ -317,7 +316,7 @@ private theorem hasDerivAt_scaledLeft (ha : a.HasProperInputSupport) {t₀ : ℝ
   have hb (j : Fin n) : (spatialDerivSnd j (frequencyDeriv j a)).HasProperInputSupport :=
     (ha.frequencyDeriv j).spatialDerivSnd j
   choose C _ hC using fun j ↦ (hb j).exists_norm_leftIntegrand_le
-    (isCompact_singleton (x := x)) (R := 4 * π) (by linarith [Real.two_le_pi])
+    (isCompact_singleton (x := x)) (4 * π)
   have hball : ∀ t ∈ Metric.ball t₀ 1, |t * (2 * π)| ≤ 4 * π := fun t ht ↦ by
     rw [Metric.mem_ball, Real.dist_eq] at ht
     have := abs_sub_abs_le_abs_sub t t₀

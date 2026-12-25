@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Analysis.Convex.Differentiability
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Separation
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Convex.Continuous
@@ -78,6 +79,10 @@ therefore remain inside `ball x₀ δ`.
 * `TauCeti.differentiableAt_toReal_iff_subsingleton_subdifferential` — **Rockafellar's
   differentiability criterion**: on `D`, `(f ·).toReal` is differentiable at `x` if and only if
   `(subdifferential (innerₗ E) f x).Subsingleton`;
+* `TauCeti.hasGradientAt_toReal_iff_subdifferential_eq_singleton` and
+  `TauCeti.differentiableAt_toReal_iff_exists_subdifferential_eq_singleton` — on `D`,
+  `(f ·).toReal` has gradient `y` at `x` if and only if `y` is the only subgradient of `f` at `x`,
+  and is differentiable at `x` if and only if `f` has exactly one subgradient there;
 * `TauCeti.nonempty_subdifferential_of_tendsto` — a limit point of a sequence with uniformly
   bounded subgradients has a subgradient if the function is lower semicontinuous and finite there;
 * `TauCeti.interior_nonempty_of_forall_norm_le_of_mem_subdifferential` — a nonempty effective
@@ -86,6 +91,8 @@ therefore remain inside `ball x₀ δ`.
   bounded subgradients and nonempty effective domain is finite everywhere;
 * `ConvexOn.exists_forall_add_inner_le` — a real function convex on an open set has a subgradient
   relative to that set at each of its points;
+* `ConvexOn.strictConvexOn_of_forall_add_inner_le_eq` — a convex function is strictly convex on a
+  convex set over which every plane supporting it at a point of the set touches it only there;
 * `TauCeti.exists_forall_add_apply_le_of_forall_frontier` — continuous-linear-functional slopes
   below the boundary values support the function on the closure at an interior-domain point;
 * `TauCeti.exists_forall_add_inner_le_of_forall_frontier` — slopes of affine functions through a
@@ -305,6 +312,36 @@ theorem differentiableAt_toReal_iff_subsingleton_subdifferential {x : E}
   exact (hasGradientAt_toReal_of_continuousAt_subgradient
     (continuousAt_of_subsingleton_subdifferential hf hbot hx hsub hT) hT).differentiableAt
 
+/-- **The gradient is the only subgradient.** Let `f : E → EReal` have convex real epigraph and
+never take the value `⊥` on a finite-dimensional real inner product space `E`. At an interior point
+`x` of `{x | f x ≠ ⊤}`, the real representative `x' ↦ (f x').toReal` has gradient `y` if and only
+if the subdifferential `subdifferential (innerₗ E) f x` is `{y}`. -/
+theorem hasGradientAt_toReal_iff_subdifferential_eq_singleton {x y : E}
+    (hx : x ∈ interior {x | f x ≠ ⊤}) :
+    HasGradientAt (fun x' => (f x').toReal) y x ↔ subdifferential (innerₗ E) f x = {y} := by
+  constructor
+  · intro h
+    have hmem := gradient_toReal_mem_subdifferential hf hbot (interior_subset hx) h.differentiableAt
+    rw [h.gradient] at hmem
+    exact ((differentiableAt_toReal_iff_subsingleton_subdifferential hf hbot hx).1
+      h.differentiableAt).eq_singleton_of_mem hmem
+  · intro h
+    have hsub : (subdifferential (innerₗ E) f x).Subsingleton := h ▸ subsingleton_singleton
+    exact hasGradientAt_toReal_of_mem_subdifferential (h ▸ mem_singleton y)
+      (mem_interior_iff_mem_nhds.1 hx)
+      ((differentiableAt_toReal_iff_subsingleton_subdifferential hf hbot hx).2 hsub)
+
+/-- **Differentiability is a singleton subdifferential.** Let `f : E → EReal` have convex real
+epigraph and never take the value `⊥` on a finite-dimensional real inner product space `E`. At an
+interior point `x` of `{x | f x ≠ ⊤}`, the real representative `x' ↦ (f x').toReal` is
+differentiable if and only if `f` has exactly one subgradient at `x`. -/
+theorem differentiableAt_toReal_iff_exists_subdifferential_eq_singleton {x : E}
+    (hx : x ∈ interior {x | f x ≠ ⊤}) :
+    DifferentiableAt ℝ (fun x' => (f x').toReal) x ↔
+      ∃ y, subdifferential (innerₗ E) f x = {y} := by
+  simp only [← hasGradientAt_toReal_iff_subdifferential_eq_singleton hf hbot hx]
+  exact ⟨fun h => ⟨_, h.hasGradientAt⟩, fun ⟨_, h⟩ => h.differentiableAt⟩
+
 omit hf in
 open Filter Topology RealInnerProductSpace in
 /-- If `f` is lower semicontinuous and finite at `z`, and the points of a sequence converging to
@@ -453,6 +490,20 @@ theorem _root_.ConvexOn.exists_forall_add_inner_le {Ω : Set E} {u : E → ℝ} 
     (ite_ne_bot x) (interior_subset_intrinsicInterior (by rwa [setOf_ite_ne_top, hΩ.interior_eq]))
   exact ⟨p, by simpa only [innerₗ_apply_apply] using
     (mem_subdifferential_ite_iff (innerₗ E) hx).1 hp⟩
+
+/-- **Strict convexity from planes touching at one point.** Let `u` be convex on an open subset `Ω`
+of a finite-dimensional real inner product space, and let `s ⊆ Ω` be convex. If every plane
+supporting `u` on `Ω` at a point `x` of `s` meets the graph of `u` over `s` only at `x`, then `u` is
+strictly convex on `s`. -/
+theorem _root_.ConvexOn.strictConvexOn_of_forall_add_inner_le_eq {Ω s : Set E} {u : E → ℝ}
+    (hu : ConvexOn ℝ Ω u) (hΩ : IsOpen Ω) (hs : Convex ℝ s) (hsΩ : s ⊆ Ω)
+    (h : ∀ x ∈ s, ∀ p : E, (∀ y ∈ Ω, u x + inner ℝ (y - x) p ≤ u y) →
+      ∀ y ∈ s, u y = u x + inner ℝ (y - x) p → y = x) : StrictConvexOn ℝ s u := by
+  refine hs.strictConvexOn_of_forall_exists_add_lt fun x hx => ?_
+  obtain ⟨p, hp⟩ := hu.exists_forall_add_inner_le hΩ (hsΩ hx)
+  refine ⟨innerₗ E p, fun y hy hne => ?_⟩
+  rw [innerₗ_apply_apply, real_inner_comm]
+  exact (hp y (hsΩ hy)).lt_of_ne fun heq => hne (h x hx p hp y hy heq.symm)
 
 end OpenDomain
 

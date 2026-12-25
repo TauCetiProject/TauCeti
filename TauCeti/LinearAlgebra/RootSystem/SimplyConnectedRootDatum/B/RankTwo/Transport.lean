@@ -36,6 +36,12 @@ theorem root_b2RootIndex (ht : (B 2).Valid) (a : Fin 8) :
   -- Unfold rank and numRoots to align the assembled lattice and index types with the table.
   simp +instances only [b2RootIndex, simplyConnectedRootDatum_B, rank, numRoots, root_b2Index]
 
+/-- A tabulated coroot has the same coordinates in the assembled type `B₂` datum. -/
+theorem coroot_b2RootIndex (ht : (B 2).Valid) (a : Fin 8) :
+    ((B 2).simplyConnectedRootDatum ht).coroot (b2RootIndex a) = b2Coroot a := by
+  -- Unfold rank and numRoots to align the assembled lattice and index types with the table.
+  simp +instances only [b2RootIndex, simplyConnectedRootDatum_B, rank, numRoots, coroot_b2Index]
+
 /-- The pairing of assembled roots is the dot product of their root and coroot coordinates. -/
 theorem pairing_b2RootIndex (ht : (B 2).Valid) (a b : Fin 8) :
     ((B 2).simplyConnectedRootDatum ht).pairing (b2RootIndex a) (b2RootIndex b) =
