@@ -963,6 +963,18 @@ theorem explicitCoeff1_comp {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
     (fun g n => q.map_smul g n) (fun g m => (q.comp f).map_smul g m) using 1 <;>
     ext <;> rfl
 
+/-- **Successive coefficient maps on explicit `H¹`**: if `q ∘ f = r` on coefficients, then
+applying the map of `f` and then the map of `q` is applying the map of `r`. -/
+theorem explicitCoeff1_explicitCoeff1 {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+    {P : Type uP} [AddCommGroup P] [TopologicalSpace P] [IsTopologicalAddGroup P]
+    [DistribMulAction G P] [ContinuousSMul G P]
+    (f : M →+[G] N) (q : N →+[G] P) (r : M →+[G] P) (hf : Continuous f) (hq : Continuous q)
+    (hr : Continuous r) (hqf : ∀ m, q (f m) = r m) (x : H1 G M) :
+    explicitCoeff1 G N q hq (explicitCoeff1 G M f hf x) = explicitCoeff1 G M r hr x := by
+  obtain rfl : q.comp f = r := DistribMulActionHom.ext hqf
+  rw [explicitCoeff1_comp G M f q hf hq, AddMonoidHom.comp_apply]
+
 /-- A right inverse of an equivariant coefficient map induces a right inverse on explicit `H¹`. -/
 theorem explicitCoeff1_rightInverse {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
     [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]

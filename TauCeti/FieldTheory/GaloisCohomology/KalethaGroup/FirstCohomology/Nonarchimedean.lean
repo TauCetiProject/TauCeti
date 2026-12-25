@@ -55,11 +55,11 @@ theorem subsingleton_H1_of_isNonarchimedeanLocalField (F : Type) [Field F] [Valu
   let U : FiniteGaloisIntermediateField F (SeparableClosure F) :=
     ⟨unramifiedExtension F (SeparableClosure F) (Module.finrank F E.toIntermediateField * n)⟩
   refine ⟨E ⊔ U, le_sup_left, ?_⟩
-  have h := finrank_dvd_of_le_right (show U.toIntermediateField ≤ (E ⊔ U).toIntermediateField
-    from (le_sup_right : U ≤ E ⊔ U))
+  have h := finrank_dvd_of_le_right
+    ((FiniteGaloisIntermediateField.le_iff U (E ⊔ U)).1 le_sup_right)
   rw [finrank_unramifiedExtension (mul_ne_zero hd hn0)] at h
   refine Nat.dvd_of_mul_dvd_mul_left Module.finrank_pos (h.trans (dvd_of_eq ?_))
-  exact (finrank_bot_mul_relfinrank (show E.toIntermediateField ≤ (E ⊔ U).toIntermediateField
-    from (le_sup_left : E ≤ E ⊔ U))).symm
+  exact (finrank_bot_mul_relfinrank
+    ((FiniteGaloisIntermediateField.le_iff E (E ⊔ U)).1 le_sup_left)).symm
 
 end TauCeti.KalethaGroup

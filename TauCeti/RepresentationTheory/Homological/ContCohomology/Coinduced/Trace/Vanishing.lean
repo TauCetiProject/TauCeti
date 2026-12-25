@@ -105,31 +105,31 @@ theorem explicitCoeff1_relativeTrace_comp_eq_zero [CompactSpace G] {W : Subgroup
   have : W.IsFiniteRelIndex U := Subgroup.isFiniteRelIndex_iff_finiteIndex.2 inferInstance
   have : W.IsFiniteRelIndex V := Subgroup.isFiniteRelIndex_of_le_right W hVU
   obtain ⟨y, hy⟩ := explicitCoeff1_relativeTrace_mem_range (U := V) φ h x
-  let p := CoindQuotient.relativeTrace (U := V) (V := W) φ
   let q := (coindShortExact G V N).projDistribMulActionHom
   let q' := (coindShortExact G U P).projDistribMulActionHom
   let r := CoindQuotient.relativeTrace (U := U) (V := V) ψ
   let m : DiscreteCoind G V N →+[G] DiscreteCoind G V P :=
     mapHom (ψ : N →+ P) fun u => map_smul ψ (u : G)
   let t := relativeTrace U V P (Subgroup.subgroupOf_smul_eq U V P)
-  -- `p` followed by `r` is the trace in question, and by `hy` it suffices to look at classes from
-  -- `Coind_V^G N`; the trace of the class of `f` is the class of the trace of `ψ ∘ f`
-  have hrp : CoindQuotient.relativeTrace (ψ.comp φ) = r.comp p := DistribMulActionHom.ext fun z =>
-    (CoindQuotient.relativeTrace_relativeTrace hWV hVU φ ψ z).symm
-  have hcomp : r.comp q = (q'.comp t).comp m := DistribMulActionHom.ext fun f => by
-    simpa [q, q', coindShortExact_proj] using CoindQuotient.relativeTrace_mk ψ f
-  have h1 := DFunLike.congr_fun (explicitCoeff1_comp G _ q r continuous_of_discreteTopology
-    continuous_of_discreteTopology) y
-  have h2 := DFunLike.congr_fun (explicitCoeff1_comp G _ m (q'.comp t)
-    continuous_of_discreteTopology continuous_of_discreteTopology) y
-  have h3 := DFunLike.congr_fun (explicitCoeff1_comp G _ t q' continuous_of_discreteTopology
-    continuous_of_discreteTopology) (explicitCoeff1 G _ m continuous_of_discreteTopology y)
-  have h4 := DFunLike.congr_fun (explicitCoeff1_comp G _ p r continuous_of_discreteTopology
-    continuous_of_discreteTopology) x
-  simp only [hcomp] at h1
-  simp only [hrp]
-  refine h4.trans ((congrArg _ hy.symm).trans (h1.symm.trans (h2.trans (h3.trans ?_))))
-  rw [AddMonoidHom.comp_apply, h0, map_zero]
+  have hq' : Continuous q' := continuous_of_discreteTopology
+  have hr : Continuous r := continuous_of_discreteTopology
+  have ht : Continuous t := continuous_of_discreteTopology
+  -- the trace of the class of `f` is the class of the trace of `ψ ∘ f`
+  have hrq (f : DiscreteCoind G V N) : q' (t.comp m f) = r.comp q f := by
+    rw [DistribMulActionHom.comp_apply, DistribMulActionHom.comp_apply,
+      DiscreteShortExact.projDistribMulActionHom_apply,
+      DiscreteShortExact.projDistribMulActionHom_apply, coindShortExact_proj, coindShortExact_proj]
+    exact (CoindQuotient.relativeTrace_mk ψ f).symm
+  -- the trace in question factors through `r`, by `hy` it suffices to look at classes from
+  -- `Coind_V^G N`, and there `r` factors through the trace `t`, which is zero on `H¹`
+  rw [← explicitCoeff1_explicitCoeff1 G _ _ r _ continuous_of_discreteTopology hr _
+      (CoindQuotient.relativeTrace_relativeTrace hWV hVU φ ψ), ← hy,
+    explicitCoeff1_explicitCoeff1 G _ q r (r.comp q) _ _ continuous_of_discreteTopology
+      fun f => (DistribMulActionHom.comp_apply r q f).symm,
+    ← explicitCoeff1_explicitCoeff1 G _ (t.comp m) q' _ continuous_of_discreteTopology hq' _ hrq,
+    ← explicitCoeff1_explicitCoeff1 G _ m t _ continuous_of_discreteTopology ht _
+      fun f => (DistribMulActionHom.comp_apply t m f).symm,
+    h0, map_zero]
 
 end Quotient
 

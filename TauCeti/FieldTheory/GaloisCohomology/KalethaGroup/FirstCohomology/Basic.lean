@@ -64,19 +64,20 @@ divides `[E'' : E']` and every norm from `E'` to `E` is an `l`-th power, then th
 theorem explicitCoeff1_transition_eq_zero {i j k : Index F} (hij : i ≤ j) (hjk : j ≤ k)
     (hdeg : j.exponent ∣ j.field.toIntermediateField.relfinrank k.field.toIntermediateField)
     (hnorm : normGroup i.field.toIntermediateField (extendScalars
-      (show i.field.toIntermediateField ≤ j.field.toIntermediateField from hij.1)) ≤
+      ((FiniteGaloisIntermediateField.le_iff _ _).1 hij.1)) ≤
         powerSubgroup i.field.toIntermediateFieldˣ i.exponent)
     (x : H1 (AbsoluteGaloisGroup F) (Level k)) :
     explicitCoeff1 _ _ (transition (F := F) (hij.trans hjk)) continuous_of_discreteTopology x =
       0 := by
-  have hidx := hdeg.trans (relIndex_fixingSubgroup_eq_relfinrank hjk.1).symm.dvd
+  have hidx := hdeg.trans (relIndex_fixingSubgroup_eq_relfinrank
+    ((FiniteGaloisIntermediateField.le_iff _ _).1 hjk.1)).symm.dvd
   have hpow : kummerCoeffPow F (hij.trans hjk).2 =
       (kummerCoeffPow F hij.2).comp (kummerCoeffPow F hjk.2) :=
     DistribMulActionHom.ext fun z => (kummerCoeffPow_kummerCoeffPow hij.2 hjk.2 z).symm
   simp only [transition_eq_relativeTrace, hpow]
   refine explicitCoeff1_relativeTrace_comp_eq_zero (Index.subgroup_le hjk) (Index.subgroup_le hij)
     _ _ (fun m => ?_) (explicitCoeff1_relativeTrace_kummerCoeff_eq_zero
-      i.natCast_exponent_ne_zero.isUnit hij.1 hnorm) x
+      i.natCast_exponent_ne_zero.isUnit _ hnorm) x
   obtain ⟨c, hc⟩ := hidx
   rw [hc, mul_comm, mul_nsmul, nsmul_additive_rootsOfUnity_eq_zero]
 
@@ -104,7 +105,8 @@ theorem subsingleton_H1_of_forall_exists
   · have hi := i.natCast_exponent_ne_zero
     obtain ⟨E₁, h₁, hE₁⟩ := hnorm i.exponent hi i.field
     obtain ⟨E₂, h₂, hE₂⟩ := hdeg i.exponent hi E₁
-    have hij : i ≤ ⟨E₁, i.exponent, hi⟩ := ⟨h₁, dvd_rfl⟩
+    have hij : i ≤ ⟨E₁, i.exponent, hi⟩ :=
+      ⟨(FiniteGaloisIntermediateField.le_iff _ _).2 h₁, dvd_rfl⟩
     have hjk : (⟨E₁, i.exponent, hi⟩ : Index F) ≤ ⟨E₂, i.exponent, hi⟩ := ⟨h₂, dvd_rfl⟩
     exact ⟨_, transition (F := F) (hij.trans hjk), continuous_of_discreteTopology,
       transition_proj _, explicitCoeff1_transition_eq_zero hij hjk hE₂ hE₁⟩

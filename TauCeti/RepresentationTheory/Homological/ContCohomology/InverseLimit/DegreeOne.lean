@@ -89,9 +89,6 @@ theorem subsingleton_H1_of_forall_exists_explicitCoeff1_eq_zero
   refine subsingleton_of_forall_eq 0 fun x =>
     H1.eq_zero_of_forall_explicitCoeff1_eq_zero p hp hsurj hdir hsep fun i => ?_
   obtain ⟨j, q, hq, hqp, h0⟩ := h i
-  have hcomp : p i = q.comp (p j) := DistribMulActionHom.ext fun m => (hqp m).symm
-  have := DFunLike.congr_fun (explicitCoeff1_comp G M (p j) q (hp j) hq) x
-  simp only [hcomp]
-  exact this.trans (h0 _)
+  rw [← explicitCoeff1_explicitCoeff1 G M (p j) q (p i) (hp j) hq (hp i) hqp, h0]
 
 end TauCeti.ContCohomology

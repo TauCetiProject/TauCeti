@@ -84,8 +84,6 @@ theorem explicitCoeff1_relativeTrace_kummerCoeff_eq_zero {n : ℕ} (hn : IsUnit 
     rw [toMul_unitsCoeffPow, toMul_ofMul, ← map_pow, ha, toMul_sum, Units.coe_prod]
     refine (congrArg E.val (Algebra.coe_normUnits E b)).trans <|
       key.trans (Finset.prod_congr rfl fun q _ => ?_)
-    rw [Subgroup.smul_def, Additive.toMul_smul, ← hb]
-    -- both sides are `q.out` applied to the element `b` of `L`
-    rfl
+    simp [Subgroup.smul_def, ← hb, AlgEquiv.smul_units_def]
 
 end TauCeti

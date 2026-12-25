@@ -176,10 +176,11 @@ theorem exists_finiteGalois_normGroup_le_powerSubgroup {n : ℕ} (hn : (n : K) �
   have : FiniteDimensional K M := .trans K E φ.fieldRange
   have hEM : E ≤ M := fun x hx => φ.fieldRange.algebraMap_mem ⟨x, hx⟩
   have hM := FiniteGaloisIntermediateField.le_normalClosure K M
+  have hφ : φ.fieldRange ≤ extendScalars (hEM.trans hM) := fun _ hx =>
+    (mem_extendScalars _).2 (hM ((mem_restrictScalars K).2 hx))
   refine ⟨.normalClosure K M, hEM.trans hM, ?_⟩
   rw [← hW, localNormSubgroup_def]
-  exact ((inclusion (show φ.fieldRange ≤ extendScalars (hEM.trans hM) from hM)).comp
-    φ.rangeRestrict).normGroup_le_normGroup
+  exact ((inclusion hφ).comp φ.rangeRestrict).normGroup_le_normGroup
 
 /-- **Local existence in characteristic zero.** For a nonarchimedean local field `K` of
 characteristic zero, in particular a finite extension of `ℚ_p`, every subgroup of finite index of
