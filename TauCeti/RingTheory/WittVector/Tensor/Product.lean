@@ -40,8 +40,9 @@ theorem lTensor_subtype_span_p_injective_of_isReduced {p : ℕ} [Fact p.Prime] {
     [CommRing R] [CommRing S] [IsReduced S]
     [Algebra (WittVector p R) (WittVector p S)] :
     Injective ((Ideal.span {(p : WittVector p R)}).subtype.lTensor (WittVector p S)) := by
+  refine Ideal.span_singleton_subtype_lTensor_injective ?_
+  rw [map_natCast]
   -- `W(S)` has no `p`-torsion.
-  exact (LinearMap.lTensor_inj_iff_rTensor_inj _ _).2
-    (isSMulRegular_p_of_isReduced _).span_singleton_subtype_rTensor_injective
+  exact p_mem_nonZeroDivisors_of_isReduced
 
 end TauCeti.WittVector

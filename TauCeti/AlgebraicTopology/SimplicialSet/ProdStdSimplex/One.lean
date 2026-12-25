@@ -19,6 +19,9 @@ simplices: `SSet.prodStdSimplex₁.ι i : Δ[p + 1] ⟶ Δ[p] ⊗ Δ[1]` is the 
 opposite to the vertices `(i, 0)` and `(i, 1)` (`SSet.prodStdSimplex₁.δ_castSucc_ι`,
 `SSet.prodStdSimplex₁.δ_succ_ι`), and identify the extreme faces `codimOneSimplex 0` and
 `codimOneSimplex (Fin.last (p + 1))` with the top and bottom inclusions `ι₁` and `ι₀` of `Δ[p]`.
+The map `Δ[p] ⊗ Δ[1] ⟶ K ⊗ L` classifying a pair `(x, y)` sends the `r`th nondegenerate simplex
+to the pair of the `r`th degeneracy of `x` and a vertex map of `y`
+(`SSet.prodStdSimplex₁.yonedaEquiv_symm_tensorHom_app_nonDegenerateEquiv`).
 The vertices of the `k`th nondegenerate `(p + 1)`-simplex are `(i, 0)` at `i.castSucc` for `i ≤ k`
 and `(i, 1)` at `i.succ` for `k ≤ i`, all distinct. Consequently a simplex of the prism lies in the
 image of `ι k` exactly when its vertices over `0` lie at or before `k` and those over `1` at or
@@ -60,6 +63,22 @@ lemma yonedaEquiv_ι (i : Fin (p + 1)) :
 lemma ι_fst (i : Fin (p + 1)) :
     ι.{u} i ≫ fst _ _ = stdSimplex.σ i :=
   yonedaEquiv.injective (yonedaEquiv_map _).symm
+
+/-- The map classifying a pair `(x, y)` of a `p`-simplex and a `1`-simplex sends the `r`th
+nondegenerate `(p + 1)`-simplex of the prism `Δ[p] ⊗ Δ[1]` to the pair of the `r`th degeneracy
+of `x` and the image of `y` under the map `⦋p + 1⦌ ⟶ ⦋1⦌` sending the vertices `0, …, r` to `0`
+and the other ones to `1`. -/
+lemma yonedaEquiv_symm_tensorHom_app_nonDegenerateEquiv {K L : SSet.{u}} (x : K _⦋p⦌)
+    (y : L _⦋1⦌) (r : Fin (p + 1)) :
+    (yonedaEquiv.symm x ⊗ₘ yonedaEquiv.symm y).app _ (nonDegenerateEquiv r).val =
+      ((K.σ r x, L.map (stdSimplex.objEquiv
+        (stdSimplex.objMk₁.{u} r.succ.castSucc)).op y) : (K ⊗ L) _⦋p + 1⦌) := by
+  apply Prod.ext
+  · refine (congrArg ((yonedaEquiv.symm x).app _) (nonDegenerateEquiv_fst r)).trans ?_
+    rw [yonedaEquiv_symm_app_objEquiv_symm, SimplicialObject.σ_def]
+  · refine (congrArg ((yonedaEquiv.symm y).app _)
+      ((nonDegenerateEquiv_snd r).trans (stdSimplex.objEquiv.symm_apply_apply _).symm)).trans ?_
+    rw [yonedaEquiv_symm_app_objEquiv_symm, Fin.succ_castSucc]
 
 /-- The face of `ι i` opposite to its vertex `(i, 0)`. -/
 @[reassoc]
