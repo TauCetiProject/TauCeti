@@ -71,7 +71,7 @@ private theorem meromorphicAt_cuspFunction_dotProduct_of_exp_gauges {ι : Type*}
     exact TauCeti.VectorValuedModularForm.cuspFunction_dotProduct_eventuallyEq_of_exp_gauges A 1
       (by norm_num) (fun z ↦ F (ofComplex z)) (fun z ↦ G (ofComplex z)) U V hF hG
   exact (MeromorphicAt.fun_sum fun i _ ↦ (hU i).mul (hV i)).congr
-    (by simpa only [dotProduct] using hpair.symm)
+    (by simpa only [dotProduct, Pi.mul_apply] using hpair.symm)
 
 /-- Actual full-group vectors with opposite cusp gauges determine a meromorphic differential,
 holomorphic in the interior, with the native pullback and normalized cusp coefficients. -/
