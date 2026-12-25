@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.Conj.OuterExponent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Exponent
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 
 /-!
 # Outer powering on the derived subgroup of `Uₙ(R)` in small rank
@@ -79,48 +80,39 @@ private theorem superdiagonalSubgroup_ext {r : ℕ} {g h : superdiagonalSubgroup
 
 section CharTwo
 
-/-- The block-diagonal part of a matrix for the blocks `{i | i < 4}` and `{i | 4 ≤ i}`. -/
-private def blockPart (X : Matrix (Fin n) (Fin n) R) : Matrix (Fin n) (Fin n) R :=
-  Matrix.of fun i j ↦ if ((i : ℕ) < 4 ↔ (j : ℕ) < 4) then X i j else 0
-
 /-- The block-diagonal part of a matrix vanishing below a superdiagonal vanishes below it. -/
-private theorem vanishesBelow_blockPart {r : ℕ} {X : Matrix (Fin n) (Fin n) R}
-    (hX : VanishesBelow r X) : VanishesBelow r (blockPart X) :=
-  vanishesBelow_iff.2 fun i j hij ↦ by simp [blockPart, hX.apply_eq_zero hij]
+private theorem vanishesBelow_blockDiagonalPart {α : Type*} [DecidableEq α] (b : Fin n → α) {r : ℕ}
+    {X : Matrix (Fin n) (Fin n) R} (hX : VanishesBelow r X) :
+    VanishesBelow r (X.blockDiagonalPart b) :=
+  vanishesBelow_iff.2 fun i j hij ↦ by simp [hX.apply_eq_zero hij]
 
-/-- Within a block of size at most four, a product of two entries at distance at least two
-vanishes. -/
-private theorem blockPart_mul_blockPart (hn : n ≤ 7) {X : Matrix (Fin n) (Fin n) R}
-    (hX : VanishesBelow 2 X) : blockPart X * blockPart X = 0 := by
+/-- For the blocks `{i | i < 4}` and `{i | 4 ≤ i}`, of size at most four, the block-diagonal part of
+a matrix vanishing below the second superdiagonal squares to zero. -/
+private theorem blockDiagonalPart_mul_self_eq_zero (hn : n ≤ 7) {X : Matrix (Fin n) (Fin n) R}
+    (hX : VanishesBelow 2 X) :
+    X.blockDiagonalPart (fun i ↦ decide ((i : ℕ) < 4)) *
+      X.blockDiagonalPart (fun i ↦ decide ((i : ℕ) < 4)) = 0 := by
+  rw [← blockDiagonalPart_mul_of_blockDiagonalPart_eq_left
+    (blockDiagonalPart_eq_self fun i j hij ↦ by simp [hij])]
   ext i j
-  rw [Matrix.mul_apply, Matrix.zero_apply]
-  refine Finset.sum_eq_zero fun k _ ↦ ?_
-  simp only [blockPart, Matrix.of_apply]
-  split_ifs with h₁ h₂
-  · by_cases hik : (k : ℕ) < i + 2
-    · rw [hX.apply_eq_zero hik, zero_mul]
-    · rw [hX.apply_eq_zero (i := k) (j := j) (by omega), mul_zero]
-  all_goals simp
+  rw [blockDiagonalPart_apply, Matrix.zero_apply, ite_eq_right_iff, decide_eq_decide]
+  exact fun hij ↦ ((vanishesBelow_blockDiagonalPart _ hX).mul hX).apply_eq_zero (by omega)
 
-/-- If `X` vanishes below the second superdiagonal, then in characteristic two the matrix
-`(1 + blockPart X) * (1 + X) - 1` vanishes outside the off-diagonal block `{i < 4} × {4 ≤ j}`. -/
-private theorem blockPart_mul_apply_eq_zero [CharP R 2] (hn : n ≤ 7) {X : Matrix (Fin n) (Fin n) R}
-    (hX : VanishesBelow 2 X) {i j : Fin n} (hij : ¬((i : ℕ) < 4 ∧ 4 ≤ (j : ℕ))) :
-    (blockPart X + X + blockPart X * X) i j = 0 := by
-  have hprod : (blockPart X * X) i j = 0 := by
-    rw [Matrix.mul_apply]
-    refine Finset.sum_eq_zero fun k _ ↦ ?_
-    simp only [blockPart, Matrix.of_apply]
-    split_ifs with h₁
-    · by_cases hik : (k : ℕ) < i + 2
-      · rw [hX.apply_eq_zero hik, zero_mul]
-      · rw [hX.apply_eq_zero (i := k) (j := j) (by omega), mul_zero]
-    · exact zero_mul _
-  rw [Matrix.add_apply, Matrix.add_apply, hprod, add_zero]
-  simp only [blockPart, Matrix.of_apply]
+/-- If `X` vanishes below the second superdiagonal and `K` is its block-diagonal part for the blocks
+`{i | i < 4}` and `{i | 4 ≤ i}`, then in characteristic two the matrix `(1 + K) * (1 + X) - 1`
+vanishes outside the off-diagonal block `{i < 4} × {4 ≤ j}`. -/
+private theorem blockDiagonalPart_mul_apply_eq_zero [CharP R 2] (hn : n ≤ 7)
+    {X : Matrix (Fin n) (Fin n) R} (hX : VanishesBelow 2 X) {i j : Fin n}
+    (hij : ¬((i : ℕ) < 4 ∧ 4 ≤ (j : ℕ))) :
+    (X.blockDiagonalPart (fun i ↦ decide ((i : ℕ) < 4)) + X +
+      X.blockDiagonalPart (fun i ↦ decide ((i : ℕ) < 4)) * X) i j = 0 := by
+  rw [Matrix.add_apply, Matrix.add_apply,
+    ((vanishesBelow_blockDiagonalPart _ hX).mul hX).apply_eq_zero (by omega), add_zero,
+    blockDiagonalPart_apply]
   split_ifs with h
   · exact CharTwo.add_self_eq_zero _
-  · rw [zero_add, hX.apply_eq_zero (by omega)]
+  · rw [decide_eq_decide] at h
+    rw [zero_add, hX.apply_eq_zero (by omega)]
 
 /-- A matrix vanishing outside the off-diagonal block `{i < 4} × {4 ≤ j}` squares to zero. -/
 private theorem mul_self_eq_zero_of_apply_eq_zero {Y : Matrix (Fin n) (Fin n) R}
@@ -143,9 +135,10 @@ theorem isConj_inv_superdiagonalSubgroup_two [CharP R 2] (hn : n ≤ 6)
   have hX : VanishesBelow 2 X := (mem_superdiagonalSubgroup_iff_vanishesBelow 2 _).1 Q.property
   have hQX : (((Q : upperUnitriangularGroup (Fin (n + 1)) R) : GL (Fin (n + 1)) R) :
       Matrix (Fin (n + 1)) (Fin (n + 1)) R) = 1 + X := by rw [hXdef, add_sub_cancel]
-  have hXd := vanishesBelow_blockPart hX
-  -- `D = 1 + blockPart X` is the block-diagonal part of `Q`, for blocks of sizes `4` and `n - 3`.
-  have hD : (1 + blockPart X).IsUpperUnitriangular := by
+  -- `D = 1 + K` is the block-diagonal part of `Q`, for blocks of sizes `4` and `n - 3`.
+  set K := X.blockDiagonalPart (fun i ↦ decide ((i : ℕ) < 4))
+  have hXd : VanishesBelow 2 K := vanishesBelow_blockDiagonalPart _ hX
+  have hD : (1 + K).IsUpperUnitriangular := by
     refine (isUpperUnitriangular_iff _).2 ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
     · rw [Matrix.add_apply, Matrix.one_apply_ne hij.ne', hXd.apply_eq_zero (by omega), add_zero]
     · rw [Matrix.add_apply, Matrix.one_apply_eq, hXd.apply_eq_zero (by omega), add_zero]
@@ -154,7 +147,7 @@ theorem isConj_inv_superdiagonalSubgroup_two [CharP R 2] (hn : n ≤ 6)
       rw [mem_superdiagonalSubgroup_iff_vanishesBelow]
       simpa only [IsUpperUnitriangular.coe_toGL, add_sub_cancel_left] using hXd⟩
   have hDX : (((D : upperUnitriangularGroup (Fin (n + 1)) R) : GL (Fin (n + 1)) R) :
-      Matrix (Fin (n + 1)) (Fin (n + 1)) R) = 1 + blockPart X := hD.coe_toGL
+      Matrix (Fin (n + 1)) (Fin (n + 1)) R) = 1 + K := hD.coe_toGL
   -- In characteristic two, `1 + Y` is an involution when `Y * Y = 0`.
   have hinv {Y : Matrix (Fin (n + 1)) (Fin (n + 1)) R} (hY : Y * Y = 0) :
       (1 + Y) * (1 + Y) = 1 := by
@@ -163,13 +156,13 @@ theorem isConj_inv_superdiagonalSubgroup_two [CharP R 2] (hn : n ≤ 6)
   -- Both `D` and `D * Q` are involutions.
   have hDD : D * D = 1 := superdiagonalSubgroup_ext <| by
     simp only [Subgroup.coe_mul, Units.val_mul, OneMemClass.coe_one, Units.val_one]
-    rw [hDX, hinv (blockPart_mul_blockPart (by omega) hX)]
+    rw [hDX, hinv (blockDiagonalPart_mul_self_eq_zero (by omega) hX)]
   have hDQ : D * Q * (D * Q) = 1 := superdiagonalSubgroup_ext <| by
-    have hDQX : (1 + blockPart X) * (1 + X) = 1 + (blockPart X + X + blockPart X * X) := by
+    have hDQX : (1 + K) * (1 + X) = 1 + (K + X + K * X) := by
       noncomm_ring
     simp only [Subgroup.coe_mul, Units.val_mul, OneMemClass.coe_one, Units.val_one]
     rw [hDX, hQX, hDQX, hinv (mul_self_eq_zero_of_apply_eq_zero fun i j hij ↦
-      blockPart_mul_apply_eq_zero (by omega) hX hij)]
+      blockDiagonalPart_mul_apply_eq_zero (by omega) hX hij)]
   -- So `Q = D * (D * Q)` is a product of two involutions, and `D` conjugates it to its inverse.
   refine isConj_iff.2 ⟨D, ?_⟩
   rw [inv_eq_of_mul_eq_one_right hDD, eq_inv_iff_mul_eq_one, ← hDQ]
