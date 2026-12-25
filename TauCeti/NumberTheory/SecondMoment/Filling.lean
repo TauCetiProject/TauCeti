@@ -43,6 +43,7 @@ sizes of the source, and the integrality of `π`, are theorems.
 
 * `TauCeti.SecondMoment.Filling.π_mem_integralAdeles`: `π` is integral.
 * `TauCeti.SecondMoment.Filling.coe_kappa`: `κ_v` is real.
+* `TauCeti.SecondMoment.Filling.kappa_ne_zero`: `κ_v ≠ 0`.
 * `TauCeti.SecondMoment.Filling.thousand_le_b`, `two_le_b_pow_nine`, `M_mem_Icc`,
   `ten_pow_five_le`, `mul_finrank_le`, `pow_seven_le_card` and their neighbours: the other size
   conditions.
@@ -56,9 +57,9 @@ rational points `Γ` and all `g` (`TauCeti.mackeySubgroup`), and `t` vanishes mo
 
 ## References
 
-* Adapted from `New.Filling`, `New.Filling.M`, `New.Filling.realM` and `New.Filling.besselDegree`
-  in `grh-lean` (revision `72fead1`, `grh/src/New/Spanning/Unfolding/Setup.lean`, Apache 2.0,
-  Copyright 2026 Anthropic PBC).
+* Adapted from `New.Filling`, `New.Filling.M`, `New.Filling.realM`, `New.Filling.realM_ne_zero`
+  and `New.Filling.besselDegree` in `grh-lean` (revision `72fead1`,
+  `grh/src/New/Spanning/Unfolding/Setup.lean`, Apache 2.0, Copyright 2026 Anthropic PBC).
 -/
 
 public section
@@ -179,6 +180,18 @@ theorem coe_kappa (Φ : CMType E) (v : InfinitePlace E) :
     simp
   rw [kappa, ← Complex.conj_eq_iff_re]
   simp [h, map_ofNat]
+
+/-- The real number `κ_v = M v(ϖ)/(2πi)` is nonzero. -/
+theorem kappa_ne_zero (Φ : CMType E) (v : InfinitePlace E) : S.kappa Φ v ≠ 0 := by
+  rw [← Complex.ofReal_ne_zero, S.coe_kappa]
+  have hϖ : (S.ϖ : E) ≠ 0 := by
+    have hne : Ideal.span {S.ϖ} ≠ (⊥ : Ideal (𝓞 E)) := S.differentIdeal_eq ▸ differentIdeal_ne_bot
+    simp only [ne_eq, Ideal.span_singleton_eq_bot] at hne
+    exact_mod_cast hne
+  have hM : (S.M : ℂ) ≠ 0 := by
+    simp only [Filling.M, Nat.cast_mul, ne_eq, mul_eq_zero, Nat.cast_eq_zero, not_or]
+    exact ⟨(S.prime_p 0).ne_zero, (S.prime_p 1).ne_zero⟩
+  exact div_ne_zero (mul_ne_zero hM ((map_ne_zero _).mpr hϖ)) Complex.two_pi_I_ne_zero
 
 /-- `π` is an integral finite adele. -/
 theorem π_mem_integralAdeles : (S.π : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
