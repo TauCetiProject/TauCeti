@@ -102,9 +102,9 @@ open CartesianMonoidalCategory
 variable {C D : Type*} [Category C] [Category D] [CartesianMonoidalCategory C]
   [CartesianMonoidalCategory D] (F : C ⥤ D) [F.Monoidal] (M X : C) [MonObj M] [ModObj M X]
 
-/-- The image under a monoidal functor `F` of a morphism `M ⊗ X ⟶ X ⊗ X` of the form
-`(m, x) ↦ (s (m, x), x)` is the morphism of the same form for `μ ≫ F.map s`, up to the
-tensorators. -/
+/-- The image under a monoidal functor `F` of a morphism `Y ⊗ Z ⟶ Z ⊗ Z` of the form
+`(y, z) ↦ (s (y, z), z)` is the morphism of the same form for `μ ≫ F.map s`, up to the
+tensorators. No action or monoid structure is assumed. -/
 theorem map_lift_snd {Y Z : C} (s : Y ⊗ Z ⟶ Z) :
     F.map (lift s (snd Y Z)) =
       δ F Y Z ≫ lift (LaxMonoidal.μ F Y Z ≫ F.map s) (snd (F.obj Y) (F.obj Z)) ≫

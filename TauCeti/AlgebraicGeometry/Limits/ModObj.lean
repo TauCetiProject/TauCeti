@@ -79,16 +79,6 @@ open scoped Obj
 
 namespace CategoryTheory.Limits.IsLimit
 
-/-- The comparison of an iterated base change of a monoid object with its direct base change is a
-homomorphism. -/
-private theorem isMonHom_pullbackCompIsoOfEq_hom_app {X Y Z : Scheme.{u}} {a : X ⟶ Y}
-    {b : Y ⟶ Z} {d : X ⟶ Z} (w : a ≫ b = d) (M : Over Z) [MonObj M] :
-    IsMonHom (M := (Over.pullback a).obj ((Over.pullback b).obj M))
-      ((Over.pullbackCompIsoOfEq w).hom.app M) :=
-  NatTrans.isMonHom_app (F := Over.pullback b ⋙ Over.pullback a) (G := Over.pullback d) (X := M)
-    (hF := Functor.monObjObj (F := Over.pullback a) ((Over.pullback b).obj M))
-    (one := η[M]) (mul := μ[M]) _ (by simp) (by simp) (by simp) (by simp)
-
 variable {I : Type u} [Category.{u} I] {D : I ⥤ Scheme.{u}} {c : Cone D}
 
 variable (c) in
@@ -130,7 +120,7 @@ private noncomputable abbrev descendedAction :
       (Over.pullback (D.map (h ≫ g))).obj X :=
     (Over.pullbackCompIsoOfEq (D.map_comp h g).symm).app X
   letI := (Over.pullback (D.map h)).modObjObjOfMap s e₁ e₂
-  haveI : IsMonHom eM.hom := isMonHom_pullbackCompIsoOfEq_hom_app _ M
+  haveI : IsMonHom eM.hom := Over.isMonHom_pullbackCompIsoOfEq_hom_app _ M
   .ofIso eM eX
 
 /-- The identification of the base change along `h ≫ g` with the iterated one is equivariant from
@@ -144,12 +134,7 @@ private theorem tensorHom_inv_comp_smul_descendedAction :
           (X := (Over.pullback (D.map h)).obj ((Over.pullback (D.map g)).obj X)) =
       γ[(Over.pullback (D.map (h ≫ g))).obj M,(Over.pullback (D.map (h ≫ g))).obj X] ≫
         ((Over.pullbackCompIsoOfEq (D.map_comp h g).symm).app X).inv := by
-  have hA : ModObj.smul (self := descendedAction M X g h s e₁ e₂) =
-      (((Over.pullbackCompIsoOfEq (D.map_comp h g).symm).app M).inv ⊗ₘ
-        ((Over.pullbackCompIsoOfEq (D.map_comp h g).symm).app X).inv) ≫
-        Functor.LaxMonoidal.μ (Over.pullback (D.map h)) _ _ ≫ (Over.pullback (D.map h)).map s ≫
-        ((Over.pullbackCompIsoOfEq (D.map_comp h g).symm).app X).hom := rfl
-  simp [hA]
+  simp [ModObj.ofIso_smul]
 
 /-- The morphism `(m, x) ↦ (m • x, x)` of `CategoryTheory.Limits.IsLimit.descendedAction` is an
 isomorphism as soon as the base change of `(m, x) ↦ (s (m, x), x)` along `h` is one. -/
@@ -253,17 +238,6 @@ private theorem exists_isCompat_precomp {i j k : I} (M X : Over (D.obj i)) [MonO
   exact ⟨_, isCompat_descendedAction M X g h _ e₁ e₂ (Functor.modObjObj_smul _ _ _) hA,
     isIso_leftSMul_descendedAction M X g h _ e₁ e₂⟩
 
-/-- A property of morphisms stable under base change which holds for the base change of `X` to a
-member holds for its base change to every later member. -/
-private theorem pullback_obj_hom_precomp (P : MorphismProperty Scheme.{u})
-    [P.IsStableUnderBaseChange] {i : I} (X : Over (D.obj i)) {k l : I} {g : k ⟶ i} (h : l ⟶ k)
-    (hP : P ((Over.pullback (D.map g)).obj X).hom) :
-    P ((Over.pullback (D.map (h ≫ g))).obj X).hom := by
-  have : P.RespectsIso := MorphismProperty.IsStableUnderBaseChange.respectsIso
-  simp only [Over.pullback_obj_hom] at hP ⊢
-  rw [D.map_comp]
-  exact MorphismProperty.pullback_snd_comp_of_iterated_pullback _ _ _ (P.pullback_snd _ _ hP)
-
 section Spreading
 
 variable [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] (hc : IsLimit c)
@@ -308,7 +282,7 @@ private theorem exists_isCompat {i : I} (M X : Over (D.obj i)) [MonObj M]
       (Over.pullback (c.π.app i)).obj M := (Over.pullbackCompIsoOfEq (c.w g)).app M
   let eX : (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj X) ≅
       (Over.pullback (c.π.app i)).obj X := (Over.pullbackCompIsoOfEq (c.w g)).app X
-  have : IsMonHom eM.hom := isMonHom_pullbackCompIsoOfEq_hom_app (c.w g) M
+  have : IsMonHom eM.hom := Over.isMonHom_pullbackCompIsoOfEq_hom_app (c.w g) M
   have : IsMonHom eM.symm.hom := inferInstanceAs (IsMonHom eM.inv)
   -- The given action, transported to the base change of `X ×_{Dᵢ} Dⱼ` to the cone point.
   let T : ModObj ((Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
@@ -322,7 +296,8 @@ private theorem exists_isCompat {i : I} (M X : Over (D.obj i)) [MonObj M]
         ((Over.pullbackCompIsoOfEq (c.w g)).hom.app M ⊗ₘ
           (Over.pullbackCompIsoOfEq (c.w g)).hom.app X) ≫
           γ[(Over.pullback (c.π.app i)).obj M,(Over.pullback (c.π.app i)).obj X] ≫
-          (Over.pullbackCompIsoOfEq (c.w g)).inv.app X := rfl
+          (Over.pullbackCompIsoOfEq (c.w g)).inv.app X := by
+      simp [T, eM, eX, ModObj.ofIso_smul]
     rw [hγT, reassoc_of% hs]
     simp
   have h_smul : (Over.pullback (c.π.app j)).map s = δ (Over.pullback (c.π.app j)) _ _ ≫
@@ -452,7 +427,10 @@ theorem exists_isTorsor_overPullback {i : I} (G : Grp (Over (D.obj i))) (X : Ove
             ((Over.pullback (D.map g)).mapGrp.obj G).X)
           (X := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj X)) ≫
           (Over.pullbackCompIsoOfEq (c.w g)).hom.app X := by
-  let S : ModObj ((Over.pullback (c.π.app i)).obj G.X) ((Over.pullback (c.π.app i)).obj X) := ‹_›
+  -- The given action, as an instance on `(Over.pullback _).obj G.X`, the form in which
+  -- `exists_isCompat_isIso_leftSMul` and the torsor lemmas look it up; this is the same object as
+  -- `((Over.pullback _).mapGrp.obj G).X` by `Functor.mapGrp_obj_X`.
+  let _ : ModObj ((Over.pullback (c.π.app i)).obj G.X) ((Over.pullback (c.π.app i)).obj X) := ‹_›
   have : Flat ((Over.pullback (c.π.app i)).mapGrp.obj G).X.hom := by
     simpa only [Functor.mapGrp_obj_X, Over.pullback_obj_hom] using
       (inferInstanceAs (Flat (pullback.snd G.X.hom (c.π.app i))))
@@ -463,8 +441,15 @@ theorem exists_isTorsor_overPullback {i : I} (G : Grp (Over (D.obj i))) (X : Ove
   -- The structure morphism is flat and surjective at some member.
   have h₂ : ∃ (k : I) (g : k ⟶ i), Flat ((Over.pullback (D.map g)).obj X).hom ∧
       Surjective ((Over.pullback (D.map g)).obj X).hom := by
-    refine IsCofiltered.exists_and_of_stable (pullback_obj_hom_precomp @Flat X)
-      (pullback_obj_hom_precomp @Surjective X) ?_ ?_
+    refine IsCofiltered.exists_and_of_stable
+      (fun h hP ↦ by
+        simp only [Over.pullback_obj_hom] at hP ⊢
+        rw [D.map_comp]
+        exact MorphismProperty.pullback_snd_comp (P := @Flat) _ _ _ hP)
+      (fun h hP ↦ by
+        simp only [Over.pullback_obj_hom] at hP ⊢
+        rw [D.map_comp]
+        exact MorphismProperty.pullback_snd_comp (P := @Surjective) _ _ _ hP) ?_ ?_
     · obtain ⟨j, a, ha⟩ := hc.exists_flat_pullback_snd X.hom
       exact ⟨j, a, by simpa only [Over.pullback_obj_hom] using ha⟩
     · obtain ⟨j, a, ha⟩ := hc.exists_surjective_pullback_snd X.hom
@@ -481,9 +466,14 @@ theorem exists_isTorsor_overPullback {i : I} (G : Grp (Over (D.obj i))) (X : Ove
       obtain ⟨A', hA', hiso'⟩ := exists_isCompat_precomp G.X X _ A hA h
       let := A
       exact ⟨A', hA', hiso' inferInstance⟩)
-    (fun h ⟨h₁, h₂⟩ ↦ ⟨pullback_obj_hom_precomp @Flat X h h₁,
-      pullback_obj_hom_precomp @Surjective X h h₂⟩)
+    (fun h ⟨h₁, h₂⟩ ↦ by
+      simp only [Over.pullback_obj_hom] at h₁ h₂ ⊢
+      rw [D.map_comp]
+      exact ⟨MorphismProperty.pullback_snd_comp (P := @Flat) _ _ _ h₁,
+        MorphismProperty.pullback_snd_comp (P := @Surjective) _ _ _ h₂⟩)
     (hc.exists_isCompat_isIso_leftSMul G.X X hX.isIso_leftSMul) h₂
+  -- The action found, restated on `((Over.pullback _).mapGrp.obj G).X` (the same object by
+  -- `Functor.mapGrp_obj_X`), on which `isTorsor_of_isIso_leftSMul` and the statement expect it.
   let A' : ModObj ((Over.pullback (D.map g)).mapGrp.obj G).X ((Over.pullback (D.map g)).obj X) := A
   exact ⟨k, g, A', TauCeti.GroupScheme.isTorsor_of_isIso_leftSMul hAiso, hA⟩
 

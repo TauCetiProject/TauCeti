@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 import TauCeti.CategoryTheory.Comma.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
+import TauCeti.CategoryTheory.Monoidal.Grp.OfMap
 
 /-!
 # Products and base-change factorizations in a slice category
@@ -58,6 +59,8 @@ objects: base change of group objects along `f ≫ g` is base change along `g` f
 along `f`. `CategoryTheory.Over.mapGrpPullbackCompOfEq` restates it for any `b` with `f ≫ g = b`.
 Consequently, by `CategoryTheory.Over.mapGrp_map_pullback_comp_eq`, homomorphisms of group objects
 that agree after base change along `g` and then along `f` agree after base change along `f ≫ g`.
+For monoid objects the comparison `Over.pullbackCompIsoOfEq` is a homomorphism
+(`CategoryTheory.Over.isMonHom_pullbackCompIsoOfEq_hom_app`).
 -/
 
 public section
@@ -422,6 +425,16 @@ theorem mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app
     ((mapGrpPullbackCompOfEq f h).inv.app G).hom.hom =
       (Over.pullbackCompIsoOfEq h).inv.app G.X := by
   rw [mapGrpPullbackCompOfEq_inv_app_hom_hom, Over.pullbackCompIsoOfEq_inv_app]
+
+/-- The comparison `Over.pullbackCompIsoOfEq` of an iterated base change of a monoid object with
+its direct base change is a homomorphism of monoid objects. -/
+theorem isMonHom_pullbackCompIsoOfEq_hom_app {X Y Z : C} {a : X ⟶ Y} {b : Y ⟶ Z} {d : X ⟶ Z}
+    (w : a ≫ b = d) (M : Over Z) [MonObj M] :
+    IsMonHom (M := (Over.pullback a).obj ((Over.pullback b).obj M))
+      ((Over.pullbackCompIsoOfEq w).hom.app M) :=
+  NatTrans.isMonHom_app (F := Over.pullback b ⋙ Over.pullback a) (G := Over.pullback d) (X := M)
+    (hF := Functor.monObjObj (F := Over.pullback a) ((Over.pullback b).obj M))
+    (one := η[M]) (mul := μ[M]) _ (by simp) (by simp) (by simp) (by simp)
 
 namespace Hom
 

@@ -22,13 +22,9 @@ for monoid objects.
 * Conversely, if each action axiom holds for `smul` after applying `F`, the image of `smul` is an
   action of `F.obj M` on `F.obj X` (`CategoryTheory.Functor.modObjObjOfMap`). When the axioms
   already hold on `X` this is `CategoryTheory.Functor.modObjObj`.
-* Equivariance along a monoid morphism `φ : M ⟶ N`, the equation
-  `(φ ⊗ f) ≫ γ = γ ≫ f` for a morphism `f` between objects with an action of `M` and of `N`, is
-  preserved by lax monoidal functors (`CategoryTheory.Functor.tensorHom_map_comp_smul`). A monoidal
-  natural transformation `τ : F ⟶ G` is equivariant along `τ.app M` between actions whose action
-  morphisms are the images of one morphism `M ⊗ X ⟶ X`
-  (`CategoryTheory.NatTrans.tensorHom_app_comp_smul`). Equivariance composes
-  (`CategoryTheory.ModObj.tensorHom_comp_comp_smul`).
+* A monoidal natural transformation `τ : F ⟶ G` is equivariant along `τ.app M` between actions
+  whose action morphisms are the images of one morphism `M ⊗ X ⟶ X`: with `φ = τ.app M` and
+  `f = τ.app X`, `(φ ⊗ f) ≫ γ = γ ≫ f` (`CategoryTheory.NatTrans.tensorHom_app_comp_smul`).
 
 Together these move actions along base change functors which are not faithful, such as those from a
 member of a cofiltered system of schemes to its limit: an action over the limit is spread out to a
@@ -97,41 +93,7 @@ abbrev modObjObjOfMap (h_one_smul : F.map (η[M] ▷ X ≫ smul) = F.map (λ_ X)
 
 end LaxMonoidal
 
-section Equivariant
-
-variable [F.LaxMonoidal] {M N X Y : C} [MonObj M] [MonObj N] [ModObj M X] [ModObj N Y]
-
-/-- A lax monoidal functor preserves equivariance along a morphism of monoid objects: if
-`(φ ⊗ f) ≫ γ = γ ≫ f`, then the same holds for `F.map φ` and `F.map f` and the transported
-actions. -/
-theorem tensorHom_map_comp_smul {φ : M ⟶ N} {f : X ⟶ Y}
-    (h : (φ ⊗ₘ f) ≫ γ[N,Y] = γ[M,X] ≫ f) :
-    letI := F.modObjObj M X
-    letI := F.modObjObj N Y
-    (F.map φ ⊗ₘ F.map f) ≫ γ[F.obj N,F.obj Y] = γ[F.obj M,F.obj X] ≫ F.map f := by
-  have h' := congrArg F.map h
-  simp only [F.map_comp] at h'
-  simp only [modObjObj_smul, Category.assoc, μ_natural_assoc, h']
-
-end Equivariant
-
 end CategoryTheory.Functor
-
-namespace CategoryTheory.ModObj
-
-open MonoidalCategory MonObj
-
-variable {C : Type*} [Category* C] [MonoidalCategory C] {M₁ M₂ M₃ X₁ X₂ X₃ : C} [MonObj M₁]
-  [MonObj M₂] [MonObj M₃] [ModObj M₁ X₁] [ModObj M₂ X₂] [ModObj M₃ X₃]
-
-/-- Equivariance along morphisms of monoid objects composes: if `f₁` is equivariant along `φ₁`
-and `f₂` along `φ₂`, then `f₁ ≫ f₂` is equivariant along `φ₁ ≫ φ₂`. -/
-theorem tensorHom_comp_comp_smul {φ₁ : M₁ ⟶ M₂} {φ₂ : M₂ ⟶ M₃} {f₁ : X₁ ⟶ X₂} {f₂ : X₂ ⟶ X₃}
-    (h₁ : (φ₁ ⊗ₘ f₁) ≫ γ[M₂,X₂] = γ[M₁,X₁] ≫ f₁) (h₂ : (φ₂ ⊗ₘ f₂) ≫ γ[M₃,X₃] = γ[M₂,X₂] ≫ f₂) :
-    ((φ₁ ≫ φ₂) ⊗ₘ (f₁ ≫ f₂)) ≫ γ[M₃,X₃] = γ[M₁,X₁] ≫ f₁ ≫ f₂ := by
-  rw [← MonoidalCategory.tensorHom_comp_tensorHom, Category.assoc, h₂, reassoc_of% h₁]
-
-end CategoryTheory.ModObj
 
 namespace CategoryTheory.NatTrans
 

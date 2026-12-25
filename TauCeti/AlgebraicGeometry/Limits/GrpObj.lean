@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Limits.Descent
 public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact.Over
 public import TauCeti.CategoryTheory.Filtered.Basic
 public import TauCeti.CategoryTheory.Monoidal.Grp.OfMap
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Spreading out group schemes along cofiltered limits
@@ -412,10 +413,7 @@ private theorem exists_grpObj_isMonHom_of_isMonHom_overPullback_map {i j k : I}
   · -- The base change of `f` along `h ≫ g` is that along `g` and `h`, up to the comparisons.
     have : IsMonHom (M := (Over.pullback (D.map h)).obj ((Over.pullback (D.map g)).obj G))
         (C.app G).hom :=
-      NatTrans.isMonHom_app (F := Over.pullback (D.map g) ⋙ Over.pullback (D.map h))
-        (G := Over.pullback (D.map (h ≫ g))) (X := G)
-        (hF := Functor.monObjObj (F := Over.pullback (D.map h)) ((Over.pullback (D.map g)).obj G))
-        (one := η[G]) (mul := μ[G]) C.hom (by simp) (by simp) (by simp) (by simp)
+      Over.isMonHom_pullbackCompIsoOfEq_hom_app _ G
     have e : (Over.pullback (D.map (h ≫ g))).map f =
         (C.app X).inv ≫ (Over.pullback (D.map h)).map ((Over.pullback (D.map g)).map f) ≫
           (C.app G).hom := by
@@ -449,10 +447,7 @@ theorem exists_grpObj_isMonHom_overPullback {i : I} {H G : Over (D.obj i)}
   -- The comparison of the two base changes of `G` to `S` is a homomorphism.
   have hCG : IsMonHom (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj G))
       (C.app G).hom :=
-    NatTrans.isMonHom_app (F := Over.pullback (D.map g) ⋙ Over.pullback (c.π.app j))
-      (G := Over.pullback (c.π.app i)) (X := G)
-      (hF := Functor.monObjObj (F := Over.pullback (c.π.app j)) ((Over.pullback (D.map g)).obj G))
-      (one := η[G]) (mul := μ[G]) C.hom (by simp) (by simp) (by simp) (by simp)
+    Over.isMonHom_pullbackCompIsoOfEq_hom_app _ G
   -- So the base change to `S` of the base change of `f` to `Dⱼ` is a homomorphism.
   have : IsMonHom ((Over.pullback (c.π.app j)).map ((Over.pullback (D.map g)).map f)) := by
     have e : (Over.pullback (c.π.app j)).map ((Over.pullback (D.map g)).map f) =
