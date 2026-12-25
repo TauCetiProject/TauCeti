@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.MeanWidth
+public import TauCeti.Analysis.Convex.Zonotope
 public import TauCeti.Analysis.InnerProductSpace.Frame.Basic
-public import TauCeti.Probability.Distributions.Uniform.Sphere.AbsInner
 
 /-!
 # Mean width under a decomposition of the identity
@@ -41,8 +40,6 @@ Böröczky, Fodor and Hug.
 
 * `Set.realSupportFunction_le_of_isotropic`: `h_S(u) ≤ ∑ i, c i |⟪v i, u⟫|`.
 * `Set.isBounded_of_isotropic`: such a set `S` is bounded.
-* `Set.meanWidth_setOf_abs_inner_le_one`: the cube of an orthonormal basis has mean width
-  `2 d m_d`.
 * `Set.meanWidth_le_of_isotropic`: the cube bound `meanWidth S ≤ 2 d m_d`.
 * `Set.meanWidth_eq_iff_of_isotropic`: equality holds exactly for the cubes of orthonormal bases.
 
@@ -86,17 +83,6 @@ theorem inner_le_sum_mul_abs_inner (hc : ∀ i, 0 ≤ c i)
 private theorem continuous_sum_mul_abs_inner (v : ι → E) (c : ι → ℝ) :
     Continuous fun u : E ↦ ∑ i, c i * |⟪v i, u⟫| := by
   fun_prop
-
-/-- The spherical average of `u ↦ ∑ i, c i |⟪v i, u⟫|` is `m_d ∑ i, c i ‖v i‖`. -/
-private theorem integral_sum_mul_abs_inner [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] (v : ι → E) (c : ι → ℝ) :
-    ∫ u : sphere (0 : E) 1, ∑ i, c i * |⟪v i, (u : E)⟫| ∂uniformSphereMeasure E =
-      sphereAbsMean (finrank ℝ E) * ∑ i, c i * ‖v i‖ := by
-  rw [integral_finsetSum (f := fun i (u : sphere (0 : E) 1) ↦ c i * |⟪v i, (u : E)⟫|) _
-    fun i _ ↦ Continuous.integrable_uniformSphereMeasure (g := fun u : E ↦ c i * |⟪v i, u⟫|)
-      (by fun_prop)]
-  simp only [integral_const_mul, integral_abs_inner_uniformSphereMeasure, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- If nonnegative weights decompose the identity and the support function bound
 `∑ i, c i |⟪v i, v t⟫| ≤ 1` holds at every unit vector `v t` of positive weight, then any two
@@ -250,21 +236,6 @@ theorem isBounded_of_isotropic (hdec : ∀ x, ∑ i, (c i * ⟪v i, x⟫) • v 
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- **The mean width of a cube.** The cube `{x | ∀ j, |⟪b j, x⟫| ≤ 1}` of an orthonormal basis
-`b` of a `d`-dimensional space has mean width `2 d m_d`, where `m_d = sphereAbsMean d`. -/
-@[simp] theorem meanWidth_setOf_abs_inner_le_one (b : OrthonormalBasis ι ℝ E) :
-    meanWidth {x | ∀ j, |⟪b j, x⟫| ≤ 1} = 2 * finrank ℝ E * sphereAbsMean (finrank ℝ E) := by
-  have hdec (x : E) : ∑ j, ((1 : ℝ) * ⟪b j, x⟫) • b j = x := by
-    simpa only [one_mul] using b.sum_repr' x
-  have hbdd := isBounded_of_isotropic (c := fun _ ↦ 1) hdec
-    (S := {x | ∀ j, |⟪b j, x⟫| ≤ 1}) fun j _ hx ↦ hx j
-  have hint := integral_sum_mul_abs_inner (E := E) b (fun _ ↦ 1)
-  simp only [one_mul, b.orthonormal.1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-    mul_one] at hint
-  simp only [meanWidth_eq_two_mul_integral_realSupportFunction hbdd,
-    realSupportFunction_setOf_abs_inner_le_one, hint, ← finrank_eq_card_basis b.toBasis]
-  ring
-
 /-- **The cube bound.** If unit vectors `v i` and nonnegative weights `c i` decompose the identity,
 `∑ i, c i ⟪v i, x⟫ v i = x`, and `|⟪v i, x⟫| ≤ 1` for every `i` and every `x ∈ S`, then the mean
 width of `S` is at most `2 d m_d`, the mean width of the cube `[-1, 1]^d`, where `d = finrank ℝ E`
@@ -283,7 +254,7 @@ theorem meanWidth_le_of_isotropic (hv : ∀ i, ‖v i‖ = 1) (hc : ∀ i, 0 ≤
           (continuous_sum_mul_abs_inner v c).integrable_uniformSphereMeasure
           fun u ↦ realSupportFunction_le_of_isotropic hc hdec hS u
     _ = 2 * finrank ℝ E * sphereAbsMean (finrank ℝ E) := by
-        simp only [integral_sum_mul_abs_inner, hv, mul_one, hsum]
+        simp only [integral_sum_mul_abs_inner_uniformSphereMeasure, hv, mul_one, hsum]
         ring
 
 /-- If the cube bound is attained, the support function of `S` equals `u ↦ ∑ i, c i |⟪v i, u⟫|`
@@ -312,7 +283,7 @@ private theorem realSupportFunction_eq_of_meanWidth_eq (hv : ∀ i, ‖v i‖ = 
     rw [integral_sub (Continuous.integrable_uniformSphereMeasure (g := fun u : E ↦ 2 * g u)
       (continuous_const.mul (continuous_sum_mul_abs_inner v c)))
       (integrable_widthFunction_uniformSphereMeasure hbdd), integral_const_mul,
-      ← meanWidth_def, h, hg, integral_sum_mul_abs_inner]
+      ← meanWidth_def, h, hg, integral_sum_mul_abs_inner_uniformSphereMeasure]
     simp only [hv, mul_one, hsum]
     ring
   have hzero := (Continuous.ae_eq_iff_eq _ hcont continuous_const).1
