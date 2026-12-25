@@ -20,7 +20,7 @@ with singular cohomology with values in this system,
 
 `E₂^{n,0} ≅ Hⁿ(C, D; H⁰(F; M))`
 
-(`TauCeti.TopCat.serreCohomologySpectralSequenceSecondPageXRowZeroIsoDirectCohomology`), and, when
+(`Set.serreCohomologySpectralSequenceSecondPageXRowZeroIsoDirectCohomology`), and, when
 `B` itself is a CW complex, with the cohomology of `B`,
 
 `E₂^{n,0} ≅ Hⁿ(B; H⁰(F; M))`
@@ -42,7 +42,7 @@ numbered `2`, and the classical position `(s, t)` is the position `(s, t)`.
 
 ## Main definitions
 
-* `TauCeti.TopCat.serreCohomologySpectralSequenceSecondPageXRowZeroIsoDirectCohomology`:
+* `Set.serreCohomologySpectralSequenceSecondPageXRowZeroIsoDirectCohomology`:
   `E₂^{n,0} ≅ Hⁿ(C, D; H⁰(F; M))` over a relative CW complex `(C, D)`.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceSecondPageXRowZeroIsoCohomology`:
   `E₂^{n,0} ≅ Hⁿ(B; H⁰(F; M))` over a CW complex `B`.
@@ -64,7 +64,9 @@ universe u
 
 open CategoryTheory Set Topology Topology.RelCWComplex
 
-namespace TauCeti.TopCat
+namespace Set
+
+open TauCeti TauCeti.TopCat
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} [T2Space B]
 
@@ -99,7 +101,7 @@ lemma serreCohomologySpectralSequenceSecondPageXRowZeroIsoDirectCohomology_hom (
 /-- **The identification `E₂^{n,0} ≅ Hⁿ(C, D; H⁰(F; M))` on classes of cocycles.** The class of
 `Hⁿ(C, D; H⁰(F; M))` represented by a cellular cocycle of `C` with values in `H⁰(F; M)`, through
 the cellular–singular comparison, is sent by the inverse of
-`TauCeti.TopCat.serreCohomologySpectralSequenceSecondPageXRowZeroIsoDirectCohomology` to the class
+`Set.serreCohomologySpectralSequenceSecondPageXRowZeroIsoDirectCohomology` to the class
 on the second page of the image of the cocycle under the fibre-evaluation map, a cycle of the first
 page. -/
 @[reassoc]
@@ -126,10 +128,16 @@ lemma homologyπ_comp_serreCohomologySpectralSequenceSecondPageXRowZeroIsoDirect
 
 end Relative
 
+end Set
+
+namespace TauCeti.TopCat
+
+variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} [T2Space B]
+
 section Absolute
 
-variable [CWComplex (univ : Set B)] (hp : serreFibrations p) {R : Type u} [CommRing R]
-  (M : ModuleCat.{u} R)
+variable {D : Set B} [RelCWComplex (univ : Set B) D] [IsEmpty D] (hp : serreFibrations p)
+  {R : Type u} [CommRing R] (M : ModuleCat.{u} R)
 
 /-- **The row `t = 0` of the second page of the cohomological Serre spectral sequence over a CW
 complex.** For a Serre fibration `p : E ⟶ B` over a CW complex `B`, the object `E₂^{n,0}` of the

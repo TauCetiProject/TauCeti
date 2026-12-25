@@ -715,6 +715,15 @@ def serreFiberCohomologyLocalSystemMapOver (hf : f ≫ p' = p) (n : ℕ) :
     (CommSq.mk (hf.trans (Category.comp_id p).symm)).serreFiberCohomologyLocalSystemMap
       hp hp' R k M n
 
+/-- The map over a fixed base is the map of the identity square after identifying its pullback. -/
+lemma serreFiberCohomologyLocalSystemMapOver_def (hf : f ≫ p' = p) (n : ℕ) :
+    serreFiberCohomologyLocalSystemMapOver hp hp' R k M hf n =
+      (LocalCoefficientSystem.pullbackIdIso B).inv.app
+          (serreFiberCohomologyLocalSystem hp' R k M n) ≫
+        (CommSq.mk (hf.trans (Category.comp_id p).symm)).serreFiberCohomologyLocalSystemMap
+          hp hp' R k M n :=
+  (rfl)
+
 /-- On the fibre over `b`, the morphism of local systems of fibre cohomology induced by a map `f`
 over the base is the restriction along the map `p⁻¹(b) ⟶ p'⁻¹(b)` induced by `f`. -/
 @[simp]
@@ -724,7 +733,7 @@ theorem serreFiberCohomologyLocalSystemMapOver_app (hf : f ≫ p' = p) (n : ℕ)
       (serreFiberCohomologyLocalSystemObjIso hp' R k M n b).hom ≫
         _root_.TopCat.singularCohomologyMap (f.preimageMap hf {b.as}) n ≫
         (serreFiberCohomologyLocalSystemObjIso hp R k M n b).inv := by
-  rw [serreFiberCohomologyLocalSystemMapOver, NatTrans.comp_app,
+  rw [serreFiberCohomologyLocalSystemMapOver_def, NatTrans.comp_app,
     CommSq.serreFiberCohomologyLocalSystemMap_app,
     LocalCoefficientSystem.pullbackIdIso_inv_app_app, CommSq.fiberMap_eq_preimageMap _ hf]
   -- The leading identity is on the fibre of the pullback of the local system of `p'` along `𝟙 B`,
