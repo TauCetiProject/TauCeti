@@ -133,6 +133,7 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   produces exactly the multiples `r • y`.
 * `Submodule.span_smul_le_iff`, `Submodule.span_mul_span_mul_smul_le`: bounding the action of
   (products of) spanned ideals on a submodule by checking generators.
+* `Submodule.sup_pow_add_smul_le_sup`: `(I ⊔ J) ^ (m + n) • N` lies in `I ^ m • N ⊔ J ^ n • N`.
 * `Submodule.map_subtype_smul_top_inf_comap`: for submodules `N₀` and `L` and a left ideal `J`,
   pushing `J • ⊤ ⊓ L.comap N₀.subtype` forward along the inclusion `N₀ → M` gives `J • N₀ ⊓ L`.
 * `Submodule.smul_top_le_comap_smul_topₛₗ`, `Submodule.pow_smul_top_le_comap_pow_smul_topₛₗ`: if
@@ -519,6 +520,12 @@ theorem Submodule.exists_finite_free_of_mem_ideal_smul_top
 namespace Submodule
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+
+/-- The power `(I ⊔ J) ^ (m + n)` multiplies `N` into `I ^ m • N ⊔ J ^ n • N`. This is the version
+of `Ideal.sup_pow_add_le_pow_sup_pow` for the action on submodules. -/
+theorem sup_pow_add_smul_le_sup (I J : Ideal R) (m n : ℕ) (N : Submodule R M) :
+    (I ⊔ J) ^ (m + n) • N ≤ I ^ m • N ⊔ J ^ n • N :=
+  (smul_mono_left Ideal.sup_pow_add_le_pow_sup_pow).trans (sup_smul _ _ _).le
 
 /-- The ideal spanned by `s` multiplies `p` into `q` exactly when every element of `s` does. -/
 theorem span_smul_le_iff {s : Set R} {p q : Submodule R M} :

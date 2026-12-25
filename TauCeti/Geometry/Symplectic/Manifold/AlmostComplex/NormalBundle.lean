@@ -67,6 +67,7 @@ the orthogonal splitting `(v, ν) ↦ df_x v + r(ν)` of `T_{f x} N` intertwine 
 ## Main results
 
 * `TauCeti.SmoothEmbedding.normalComplexStructureAt_normalClass`: `J_N [v] = [J v]`.
+* `TauCeti.SmoothEmbedding.normalComplexStructureAt_congr`: `J_N` depends only on `J` at `f x`.
 * `TauCeti.SmoothEmbedding.normalComplexStructureAt_toLinearMap`: `J_N` is the quotient almost
   complex structure.
 * `TauCeti.SmoothEmbedding.normalComplexStructureAt_normalComplexStructureAt`: `J_N (J_N ν) = -ν`.
@@ -144,6 +145,19 @@ theorem normalComplexStructureAt_normalClass {x : M}
       [normalComplexStructureAt, Manifold.IsImmersion.normalLiftL_normalClass,
           ContinuousLinearMap.comp_apply,
     Manifold.IsImmersion.normalClassL_apply]
+
+/-- The normal complex structure at `x` depends only on the values of the almost complex structure
+at `f x`. -/
+theorem normalComplexStructureAt_congr {J' : SmoothAlmostComplexStructure I' N} {x : M}
+    (h : J'.toEndomorphism (f x) = J.toEndomorphism (f x))
+    (hJ' : MapsTo (J' (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn))
+    (hJ : MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn)) :
+    f.normalComplexStructureAt hn J' x hJ' = f.normalComplexStructureAt hn J x hJ := by
+  ext ν
+  obtain ⟨v, rfl⟩ := f.isImmersion.normalClass_surjective x hn ν
+  rw [normalComplexStructureAt_normalClass, normalComplexStructureAt_normalClass]
+  exact congrArg (fun L : TangentSpace I' (f x) →L[ℝ] TangentSpace I' (f x) ↦
+    f.isImmersion.normalClass x hn (L v)) h
 
 /-- The normal complex structure is the almost complex structure that `J` induces on the
 quotient `N_x = T_{f x} N ⧸ range (df_x)`. -/

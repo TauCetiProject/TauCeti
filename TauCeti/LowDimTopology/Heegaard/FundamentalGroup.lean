@@ -126,7 +126,7 @@ theorem fundamentalGroup_map_inclusion_inter_left_surjective (hE : finrank ℝ E
     Function.Surjective (FundamentalGroup.map (ContinuousMap.inclusion inter_subset_left) x) := by
   obtain ⟨eL⟩ := s.nonempty_homeomorph_left
   exact fundamentalGroup_map_inclusion_frontier_surjective inter_subset_left eL
-    (fun p ↦ (and_iff_right p.property).trans (s.coe_mem_right_iff hE eL p)) x
+    (s.coe_mem_inter_iff_left hE eL) x
 
 /-- The Heegaard surface carries the fundamental group of the second handlebody: at every point of
 `H₁ ∩ H₂`, the inclusion `H₁ ∩ H₂ → H₂` is surjective on fundamental groups. -/
@@ -135,7 +135,7 @@ theorem fundamentalGroup_map_inclusion_inter_right_surjective (hE : finrank ℝ 
     Function.Surjective (FundamentalGroup.map (ContinuousMap.inclusion inter_subset_right) x) := by
   obtain ⟨eR⟩ := s.nonempty_homeomorph_right
   exact fundamentalGroup_map_inclusion_frontier_surjective inter_subset_right eR
-    (fun p ↦ (and_iff_left p.property).trans (s.coe_mem_left_iff hE eR p)) x
+    (s.coe_mem_inter_iff_right hE eR) x
 
 
 /-! ### Deforming collars of the Heegaard surface -/

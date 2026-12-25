@@ -15,7 +15,8 @@ Use affine coordinates on the cube: the coordinate `t / (t - 1)` on `ℙ¹ \ {1}
 its zero and infinity faces to `0` and `1`, respectively. In these coordinates a face
 inserts a constant, while a degeneracy on cycles comes from the projection forgetting
 one coordinate. We construct the scheme maps, the cubical identities, and the pullback
-that exhibits a coordinate projection as a relative affine line.
+that exhibits a coordinate projection as a relative affine line. The face inserting `a` in
+coordinate `i` is the zero locus of its equation `x_i - a`.
 
 The cube and its indexing conventions in the cycle construction are described in
 Burgos Gil and Feliu, *Higher arithmetic Chow groups*, arXiv:0907.5169v1, §§1.6, 2.1.
@@ -224,6 +225,72 @@ instance (i : Fin (n + 1)) (a : Γ(S, ⊤)) : IsClosedImmersion (cubeFace S i a)
     rw [cubeFace_cubeForget]
     infer_instance
   exact IsClosedImmersion.of_comp _ (cubeForget S i)
+
+/-- The equation of the face `cubeFace S i a`: the function `x_i - a` on the affine cube. -/
+def cubeFaceEquation (S : Scheme.{u}) (i : Fin (n + 1)) (a : Γ(S, ⊤)) :
+    Γ(𝔸(ULift.{u} (Fin (n + 1)); S), ⊤) :=
+  coord S (ULift.up i) - (𝔸(ULift.{u} (Fin (n + 1)); S) ↘ S).appTop a
+
+/-- The equation of a face is the difference of the coordinate and the inserted section. -/
+lemma cubeFaceEquation_def (i : Fin (n + 1)) (a : Γ(S, ⊤)) :
+    cubeFaceEquation S i a =
+      coord S (ULift.up i) - (𝔸(ULift.{u} (Fin (n + 1)); S) ↘ S).appTop a :=
+  (rfl)
+
+/-- A face pulls the function on the cube induced by a function `b` on the base back to the function
+on the smaller cube induced by `b`. -/
+@[simp]
+lemma cubeFace_appTop_over_appTop (i : Fin (n + 1)) (a b : Γ(S, ⊤)) :
+    (cubeFace S i a).appTop ((𝔸(ULift.{u} (Fin (n + 1)); S) ↘ S).appTop b) =
+      (𝔸(ULift.{u} (Fin n); S) ↘ S).appTop b := by
+  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, comp_over]
+
+/-- The equation of a face vanishes on that face. -/
+@[simp]
+lemma cubeFace_appTop_cubeFaceEquation_self (i : Fin (n + 1)) (a : Γ(S, ⊤)) :
+    (cubeFace S i a).appTop (cubeFaceEquation S i a) = 0 := by
+  rw [cubeFaceEquation_def, map_sub, cubeFace_appTop_coord_self, cubeFace_appTop_over_appTop,
+    sub_self]
+
+/-- The equation of a face in another coordinate restricts to the equation of the corresponding
+face of the smaller cube. -/
+@[simp]
+lemma cubeFace_appTop_cubeFaceEquation_succAbove (i : Fin (n + 2)) (j : Fin (n + 1))
+    (a b : Γ(S, ⊤)) :
+    (cubeFace S i a).appTop (cubeFaceEquation S (i.succAbove j) b) = cubeFaceEquation S j b := by
+  rw [cubeFaceEquation_def, cubeFaceEquation_def, map_sub, cubeFace_appTop_coord_succAbove,
+    cubeFace_appTop_over_appTop]
+
+/-- The points of a face are the zeros of its equation. -/
+lemma mem_range_cubeFace_iff {i : Fin (n + 1)} {a : Γ(S, ⊤)}
+    {y : 𝔸(ULift.{u} (Fin (n + 1)); S)} :
+    y ∈ Set.range (cubeFace S i a) ↔
+      y ∉ 𝔸(ULift.{u} (Fin (n + 1)); S).basicOpen (cubeFaceEquation S i a) := by
+  constructor
+  · rintro ⟨x, rfl⟩ h
+    rw [← Scheme.Hom.mem_preimage, Scheme.preimage_basicOpen_top,
+      cubeFace_appTop_cubeFaceEquation_self, Scheme.basicOpen_zero] at h
+    exact h
+  · intro hy
+    -- The equation vanishes on the residue field of `y`, whose spectrum then maps to the face.
+    let f := 𝔸(ULift.{u} (Fin (n + 1)); S).fromSpecResidueField y
+    have hf : f.appTop (cubeFaceEquation S i a) = 0 := by
+      rw [← basicOpen_eq_bot_iff, ← Scheme.preimage_basicOpen_top, eq_bot_iff]
+      intro x hx
+      rw [Scheme.Hom.mem_preimage, Scheme.fromSpecResidueField_apply] at hx
+      exact hy hx
+    have hfac : (f ≫ cubeForget S i) ≫ cubeFace S i a = f := by
+      apply hom_ext (by simp)
+      rintro ⟨k⟩
+      rw [comp_cubeFace_appTop_coord]
+      rcases Fin.eq_self_or_eq_succAbove i k with rfl | ⟨k, rfl⟩
+      · rw [Fin.insertNth_apply_same, Category.assoc, comp_over, Scheme.Hom.comp_appTop,
+          CommRingCat.comp_apply, eq_comm, ← sub_eq_zero, ← map_sub, ← cubeFaceEquation_def, hf]
+      · simp only [Fin.insertNth_apply_succAbove, Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
+          cubeForget_appTop_coord]
+    have h := 𝔸(ULift.{u} (Fin (n + 1)); S).fromSpecResidueField_apply y
+      (IsLocalRing.closedPoint _)
+    exact ⟨_, ((Scheme.Hom.comp_apply _ _ _).symm.trans congr($hfac _)).trans h⟩
 
 /-- The intersection of two faces in different coordinates is the double face, as a scheme
 pullback. No disjointness or reducedness assumption on the base is needed. -/
