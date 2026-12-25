@@ -31,6 +31,10 @@ subspace is self-adjoint (`IsSelfAdjoint.restrict`). The formula for the adjoint
 also holds for an endomorphism of a finite-dimensional space and a subspace invariant under it and
 its adjoint (`LinearMap.adjoint_restrict`).
 
+A subspace invariant under a star homomorphism into the bounded operators on a Hilbert space is
+reducing, so its orthogonal projection commutes with every operator in the image
+(`NonUnitalStarAlgHom.commute_starProjection_of_forall_apply_mem`).
+
 For a kernel, `Commute.starProjection_ker` deduces projection commutation
 from commutation with the operator and its adjoint. This kernel-projection argument is adapted
 from [AtiyahSinger/Analysis/FredholmPaths.lean][fredholm-paths] in Lean-Atiyah-Singer.
@@ -211,6 +215,17 @@ theorem ContinuousLinearMap.isReducing_adjoint_iff [CompleteSpace E] [U.HasOrtho
     {A : E →L[𝕜] E} : U.IsReducing A.adjoint ↔ U.IsReducing A := by
   rw [isReducing_iff_mem_invtSubmodule_adjoint, isReducing_iff_mem_invtSubmodule_adjoint,
     adjoint_adjoint, and_comm]
+
+/-- A subspace invariant under a star representation `π` on a Hilbert space is reducing: its
+orthogonal projection commutes with every operator `π a`. -/
+theorem NonUnitalStarAlgHom.commute_starProjection_of_forall_apply_mem {D : Type*}
+    [NonUnitalNonAssocSemiring D] [Module 𝕜 D] [Star D] [CompleteSpace E]
+    [U.HasOrthogonalProjection] {π : D →⋆ₙₐ[𝕜] (E →L[𝕜] E)} (hU : ∀ a, ∀ x ∈ U, π a x ∈ U)
+    (a : D) : Commute U.starProjection (π a) := by
+  refine isReducing_coe_iff_commute_starProjection.1
+    (ContinuousLinearMap.isReducing_iff_mem_invtSubmodule_adjoint.2 ⟨hU a, ?_⟩)
+  rw [← ContinuousLinearMap.star_eq_adjoint, ← map_star]
+  exact hU (star a)
 
 /-- A kernel invariant under an operator and its adjoint has a commuting projection. -/
 theorem Commute.starProjection_ker [CompleteSpace E] {B T : E →L[𝕜] E}
