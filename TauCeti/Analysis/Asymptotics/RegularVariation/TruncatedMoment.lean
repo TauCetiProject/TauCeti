@@ -51,6 +51,8 @@ uses. The first and the third are Kallenberg's Lemma 6.19.
   `x^{2-p} ∫_{[-x, x]} |y|^p dμ / L₀ x → 0` for every `p > 2`.
 * `Filter.Tendsto.truncSecondMoment_div_log`: if `μ` is finite and `x² μ {|y| > x} → c`, then
   `L₀ x / log x → 2 c`.
+* `Filter.Tendsto.atTop_of_mul_truncSecondMoment_div_sq`: for a measure on `ℤ`, the relation
+  `n L₀(a n) / a n² → v ≠ 0` forces `a n → ∞`.
 * `TauCeti.isRegularlyVarying_truncSecondMoment_map_sub`: if `μ` is a nondegenerate law with
   slowly varying `L₀`, the truncated second moment of the image of `μ` under `y ↦ y - c` is
   slowly varying for every `c`.
@@ -375,6 +377,58 @@ theorem _root_.Filter.Tendsto.truncSecondMoment_div_log [IsFiniteMeasure μ] {c 
   rw [hsub]
   field_simp
   linarith
+
+/-! ### Norming constants of integer laws -/
+
+/-- The truncated second moments about `m` of a measure on `ℤ`, at levels `x ≤ M`, take finitely
+many values. -/
+private theorem finite_image_truncSecondMoment_map_intCast_sub (ν : Measure ℤ) (m M : ℝ) :
+    (truncSecondMoment (ν.map fun k : ℤ ↦ (k : ℝ) - m) '' Iic M).Finite := by
+  have hg : Measurable fun k : ℤ ↦ (k : ℝ) - m := measurable_of_countable _
+  have hfin : {k : ℤ | (k : ℝ) - m ∈ Icc (-M) M}.Finite := by
+    refine (finite_Icc ⌈m - M⌉ ⌊m + M⌋).subset fun k hk ↦ ?_
+    rw [mem_ofPred_eq, mem_Icc] at hk
+    exact ⟨Int.ceil_le.2 (by linarith), Int.le_floor.2 (by linarith)⟩
+  refine (hfin.finite_subsets.image fun s ↦ ∫ k in s, ((k : ℝ) - m) ^ 2 ∂ν).subset ?_
+  rintro _ ⟨x, hx, rfl⟩
+  refine ⟨{k : ℤ | (k : ℝ) - m ∈ Icc (-x) x}, fun k hk ↦ ?_, ?_⟩
+  · exact Icc_subset_Icc (neg_le_neg hx) hx hk
+  · rw [truncSecondMoment_def, setIntegral_map measurableSet_Icc (by fun_prop) hg.aemeasurable]
+    rfl
+
+/-- **Norming constants of a measure on `ℤ` tend to infinity.** For the truncated second moment `L₀`
+about any `m` of a measure on `ℤ`, the relation `n L₀(a n) / a n² → v ≠ 0` forces `a n → ∞`. The
+measure need not be finite, and `a` is an arbitrary real sequence. -/
+theorem _root_.Filter.Tendsto.atTop_of_mul_truncSecondMoment_div_sq {ν : Measure ℤ}
+    {m v : ℝ} {a : ℕ → ℝ}
+    (hav : Tendsto (fun n : ℕ ↦ n * truncSecondMoment (ν.map fun k : ℤ ↦ (k : ℝ) - m) (a n) /
+      a n ^ 2) atTop (𝓝 v)) (hv : v ≠ 0) : Tendsto a atTop atTop := by
+  replace hv : 0 < v := hv.lt_of_le' <| ge_of_tendsto' hav fun n ↦
+    div_nonneg (mul_nonneg n.cast_nonneg (truncSecondMoment_nonneg _ _)) (sq_nonneg _)
+  -- On bounded levels `L₀` takes finitely many values, so its positive values are bounded below.
+  refine tendsto_atTop.2 fun M ↦ ?_
+  set L := truncSecondMoment (ν.map fun k : ℤ ↦ (k : ℝ) - m)
+  have hfin := (finite_image_truncSecondMoment_map_intCast_sub ν m M).subset
+    (sdiff_subset (t := {0}))
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hfin.isClosed.isOpen_compl 0 (by simp)
+  have hlarge := (tendsto_natCast_atTop_atTop (R := ℝ)).eventually_gt_atTop (2 * v * M ^ 2 / ε)
+  filter_upwards [hav.eventually_const_lt hv, hav.eventually_lt_const (by linarith : v < 2 * v),
+    hlarge] with n hpos hlt hn
+  by_contra! hM
+  have ha0 : a n ≠ 0 := fun h ↦ by simp [h] at hpos
+  have hsq : 0 < a n ^ 2 := by positivity
+  have hL0 : L (a n) ≠ 0 := fun h ↦ by simp [h] at hpos
+  have han : 0 ≤ a n := by
+    by_contra! h
+    exact hL0 (truncSecondMoment_of_neg _ h)
+  have hLε : ε ≤ L (a n) := by
+    by_contra! h
+    exact hball (by simpa [abs_of_nonneg (truncSecondMoment_nonneg _ _)] using h)
+      ⟨⟨a n, hM.le, rfl⟩, hL0⟩
+  rw [div_lt_iff₀ hsq] at hlt
+  rw [div_lt_iff₀ hε] at hn
+  have h1 : a n ^ 2 ≤ M ^ 2 := pow_le_pow_left₀ han hM.le 2
+  nlinarith [mul_le_mul_of_nonneg_left hLε (Nat.cast_nonneg (α := ℝ) n)]
 
 /-! ### Translates -/
 
