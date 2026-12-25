@@ -200,9 +200,6 @@ add up to the dimension of the group. -/
 theorem topologicalKrullDim_orbit_add_range_stabilizer_incl (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
     topologicalKrullDim (orbit G x) + topologicalKrullDim (Set.range (stabilizer.incl G x).left) =
       topologicalKrullDim G.left := by
-  have : IsClosedImmersion (stabilizer.incl G x).left := by
-    have := isClosedImmersion_section x
-    infer_instance
   rw [← range_orbitι, TauCeti.AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion,
     TauCeti.AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion,
     topologicalKrullDim_orbitScheme_add_stabilizer]

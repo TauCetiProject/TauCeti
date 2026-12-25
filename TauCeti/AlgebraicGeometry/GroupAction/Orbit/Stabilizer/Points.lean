@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupAction.LocallyClosed
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Dimension
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
@@ -63,19 +62,6 @@ theorem left_apply_mem_range_stabilizer_incl_iff (x : 𝟙_ (Over (Spec (.of k))
     (TauCeti.AlgebraicGeometry.comp_eq_comp_iff_of_section (Over.w (g • x)) (Over.w x) (𝟙 _)
       b).mpr hb.symm
 
-/-- A rational point is a closed immersion, so the inclusion of its stabilizer, which is a base
-change of it, is a closed immersion too. -/
-private theorem isClosedImmersion_stabilizer_incl (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
-    IsClosedImmersion (stabilizer.incl G x).left := by
-  have := isClosedImmersion_section x
-  infer_instance
-
-/-- The stabilizer of a rational point is closed. -/
-theorem isClosed_range_stabilizer_incl (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
-    IsClosed (Set.range (stabilizer.incl G x).left) :=
-  have := isClosedImmersion_stabilizer_incl G x
-  (stabilizer.incl G x).left.isClosedEmbedding.isClosed_range
-
 end Field
 
 section AlgClosed
@@ -92,8 +78,6 @@ theorem range_stabilizer_incl_subset_iff (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
   refine ⟨fun h g hg ↦ (left_apply_mem_range_stabilizer_incl_iff G y g
     (IsLocalRing.closedPoint k)).mp (h ((left_apply_mem_range_stabilizer_incl_iff G x g _).mpr hg)),
     fun h ↦ ?_⟩
-  have := isClosedImmersion_stabilizer_incl G x
-  have := isClosedImmersion_stabilizer_incl G y
   refine ((stabilizer.incl G x).left.range_subset_range_iff_forall_rationalPoint G.hom
     (stabilizer.incl G y).left).mpr fun p hp hx ↦ ?_
   rw [Scheme.Hom.exists_comp_eq_iff_mem_range] at hx ⊢
