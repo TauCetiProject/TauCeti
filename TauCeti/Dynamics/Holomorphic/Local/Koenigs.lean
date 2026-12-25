@@ -18,7 +18,7 @@ import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Dynamics.Holomorphic.Local.AttractingFixedPoint
+import TauCeti.Dynamics.FixedPoints.Attracting
 
 /-!
 # Koenigs linearization
