@@ -26,15 +26,19 @@ the derivatives of that factor grow at most like powers of the inverse distance.
 these factors, the **multipliers of flat functions** (`TauCeti.IsFlatMultiplierOn`), and proves that
 they deserve the name: if `a` is a multiplier along `A` and `f` is flat on `A`, then `a • f`,
 extended by zero on `A`, is smooth on `U` (`TauCeti.IsFlatMultiplierOn.contDiffOn_indicator_smul`)
-and again flat on `A` (`TauCeti.IsFlatMultiplierOn.iteratedFDeriv_indicator_smul_eq_zero`).
+and again flat on `A` (`TauCeti.IsFlatMultiplierOn.iteratedFDeriv_indicator_smul_eq_zero`). The same
+holds for `L (a y) (f y)` with any continuous bilinear map `L`, such as a wedge product or the
+evaluation of an operator-valued multiplier
+(`TauCeti.IsFlatMultiplierOn.contDiffOn_indicator_bilinear`,
+`TauCeti.IsFlatMultiplierOn.iteratedFDeriv_indicator_bilinear_eq_zero`).
 
 Multipliers form an algebra containing the smooth functions. They can be restricted to smaller open
 sets and enlarged to bigger singular sets (`TauCeti.IsFlatMultiplierOn.mono`), so that factors
 singular along different sets can be multiplied together along the union, and they pull back along
 continuous linear maps with a continuous linear right inverse, such as the coordinate projections
 (`TauCeti.IsFlatMultiplierOn.comp_continuousLinearMap`). The basic examples, negative powers of a
-coordinate and powers of its logarithm, are in
-`TauCeti.Analysis.Calculus.FlatMultiplier.CoordinateMonomial`.
+coordinate and powers of its logarithm, are in `TauCeti.Analysis.Calculus.FlatMultiplier.Puncture`
+and `TauCeti.Analysis.Calculus.FlatMultiplier.CoordinateMonomial`.
 
 The set `A` is not required to be closed. The derivatives of a flat function vanish on the closure
 of `A` too, and the growth condition only concerns points off the closure, where the distance to `A`
@@ -178,6 +182,21 @@ theorem sub (hg : IsFlatMultiplierOn g A U) (hg₁ : IsFlatMultiplierOn g₁ A U
 
 /-! ### Products -/
 
+/-- A continuous bilinear expression in two multipliers is a multiplier. -/
+theorem bilinear {h : E → H} (hg : IsFlatMultiplierOn g A U) (hh : IsFlatMultiplierOn h A U)
+    (hU : IsOpen U) (L : G →L[ℝ] H →L[ℝ] V) : IsFlatMultiplierOn (fun x ↦ L (g x) (h x)) A U where
+  contDiffAt x hx := (L.contDiff.contDiffAt.comp x (hg.contDiffAt x hx)).clm_apply
+    (hh.contDiffAt x hx)
+  exists_isBigO x hx n := by
+    obtain ⟨N, hN⟩ := hg.exists_isBigO_forall_le hx n
+    obtain ⟨M, hM⟩ := hh.exists_isBigO_forall_le hx n
+    refine ⟨N + M, ?_⟩
+    simp only [pow_add]
+    exact L.isBigO_iteratedFDeriv_of_bilinear_of_contDiffAt
+      (ρ₁ := fun _ y ↦ (infDist y A)⁻¹ ^ N) (ρ₂ := fun _ y ↦ (infDist y A)⁻¹ ^ M)
+      (hg.eventually_contDiffAt hU hx.1) (hh.eventually_contDiffAt hU hx.1)
+      (by exact_mod_cast le_top) hN hM fun _ _ ↦ isBigO_refl _ _
+
 section Algebra
 
 variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸]
@@ -185,17 +204,9 @@ variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸]
 /-- The product of a scalar-valued and a vector-valued multiplier is a multiplier. -/
 theorem smul [Module 𝔸 G] [IsBoundedSMul 𝔸 G] {a : E → 𝔸}
     (ha : IsFlatMultiplierOn a A U) (hg : IsFlatMultiplierOn g A U) (hU : IsOpen U) :
-    IsFlatMultiplierOn (fun x ↦ a x • g x) A U where
-  contDiffAt x hx := (ha.contDiffAt x hx).smul (hg.contDiffAt x hx)
-  exists_isBigO x hx n := by
-    obtain ⟨N, hN⟩ := ha.exists_isBigO_forall_le hx n
-    obtain ⟨M, hM⟩ := hg.exists_isBigO_forall_le hx n
-    refine ⟨N + M, ?_⟩
-    simp only [pow_add]
-    exact (ContinuousLinearMap.lsmul ℝ 𝔸).isBigO_iteratedFDeriv_of_bilinear_of_contDiffAt
-      (ρ₁ := fun _ y ↦ (infDist y A)⁻¹ ^ N) (ρ₂ := fun _ y ↦ (infDist y A)⁻¹ ^ M)
-      (ha.eventually_contDiffAt hU hx.1) (hg.eventually_contDiffAt hU hx.1)
-      (by exact_mod_cast le_top) hN hM fun _ _ ↦ isBigO_refl _ _
+    IsFlatMultiplierOn (fun x ↦ a x • g x) A U := by
+  simpa only [ContinuousLinearMap.lsmul_apply] using
+    ha.bilinear hg hU (ContinuousLinearMap.lsmul ℝ 𝔸)
 
 /-- The product of two multipliers with values in a normed algebra is a multiplier. -/
 theorem mul {a b : E → 𝔸} (ha : IsFlatMultiplierOn a A U) (hb : IsFlatMultiplierOn b A U)
@@ -257,16 +268,15 @@ end IsFlatMultiplierOn
 
 section Flat
 
-variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] [Module 𝔸 G] [IsBoundedSMul 𝔸 G]
-  {a : E → 𝔸} {f : E → G}
+variable {a : E → G} {f : E → H} {L : G →L[ℝ] H →L[ℝ] V}
 
-/-- The derivatives of a multiplier times a flat function are `o(y - x)` at the points `x` of the
-singular set: in the Leibniz rule each power of the inverse distance is absorbed by a higher power
-of the distance. -/
-private theorem isLittleO_iteratedFDeriv_smul (ha : IsFlatMultiplierOn a A U) (hU : IsOpen U)
+/-- The derivatives of a bilinear expression in a multiplier and a flat function are `o(y - x)` at
+the points `x` of the singular set: in the Leibniz rule each power of the inverse distance is
+absorbed by a higher power of the distance. -/
+private theorem isLittleO_iteratedFDeriv_bilinear (ha : IsFlatMultiplierOn a A U) (hU : IsOpen U)
     (hA : IsClosed A) (hf : ContDiffOn ℝ ∞ f U)
     (hflat : ∀ x ∈ U ∩ A, ∀ n, iteratedFDeriv ℝ n f x = 0) {x : E} (hx : x ∈ U ∩ A) (n : ℕ) :
-    iteratedFDeriv ℝ n (fun y ↦ a y • f y) =o[𝓝[Aᶜ] x] fun y ↦ y - x := by
+    iteratedFDeriv ℝ n (fun y ↦ L (a y) (f y)) =o[𝓝[Aᶜ] x] fun y ↦ y - x := by
   obtain ⟨N, hN⟩ := ha.exists_isBigO_forall_le hx n
   have hC := ha.eventually_contDiffAt hU hx.1
   rw [hA.closure_eq] at hN hC
@@ -275,8 +285,8 @@ private theorem isLittleO_iteratedFDeriv_smul (ha : IsFlatMultiplierOn a A U) (h
     ((contDiffAt_infty.1 (hf.contDiffAt hUx) _).isBigO_iteratedFDeriv_infDist_pow ⟨x, hx.2⟩
       (by filter_upwards [hUx] with y hyU hyA j _ _ using hflat y ⟨hyU, hyA⟩ j)).mono
       nhdsWithin_le_nhds
-  have hO : iteratedFDeriv ℝ n (fun y ↦ a y • f y) =O[𝓝[Aᶜ] x] fun y ↦ infDist y A ^ 2 := by
-    refine (ContinuousLinearMap.lsmul ℝ 𝔸).isBigO_iteratedFDeriv_of_bilinear_of_contDiffAt
+  have hO : iteratedFDeriv ℝ n (fun y ↦ L (a y) (f y)) =O[𝓝[Aᶜ] x] fun y ↦ infDist y A ^ 2 := by
+    refine L.isBigO_iteratedFDeriv_of_bilinear_of_contDiffAt
       (ρ₁ := fun _ y ↦ (infDist y A)⁻¹ ^ N) (ρ₂ := fun _ y ↦ infDist y A ^ (N + 2)) hC
       (nhdsWithin_le_nhds <| by
         filter_upwards [hUx] with y hy using hf.contDiffAt (hU.mem_nhds hy))
@@ -292,32 +302,31 @@ private theorem isLittleO_iteratedFDeriv_smul (ha : IsFlatMultiplierOn a A U) (h
   exact (hO.trans hle).trans_isLittleO
     ((isLittleO_pow_sub_sub x one_lt_two).mono nhdsWithin_le_nhds)
 
-/-- The case of a closed singular set of `IsFlatMultiplierOn.contDiffOn_indicator_smul` and
-`IsFlatMultiplierOn.iteratedFDeriv_indicator_smul_eq_zero`. -/
-private theorem contDiffOn_indicator_smul_of_isClosed (ha : IsFlatMultiplierOn a A U)
+/-- The case of a closed singular set of `IsFlatMultiplierOn.contDiffOn_indicator_bilinear` and
+`IsFlatMultiplierOn.iteratedFDeriv_indicator_bilinear_eq_zero`. -/
+private theorem contDiffOn_indicator_bilinear_of_isClosed (ha : IsFlatMultiplierOn a A U)
     (hU : IsOpen U) (hA : IsClosed A) (hf : ContDiffOn ℝ ∞ f U)
     (hflat : ∀ x ∈ U ∩ A, ∀ n, iteratedFDeriv ℝ n f x = 0) :
-    ContDiffOn ℝ ∞ (Aᶜ.indicator fun y ↦ a y • f y) U ∧
-      ∀ x ∈ U ∩ A, ∀ n, iteratedFDeriv ℝ n (Aᶜ.indicator fun y ↦ a y • f y) x = 0 := by
-  have h0 : ∀ x ∈ U ∩ A, (Aᶜ.indicator fun y ↦ a y • f y) x = 0 := fun x hx ↦
+    ContDiffOn ℝ ∞ (Aᶜ.indicator fun y ↦ L (a y) (f y)) U ∧
+      ∀ x ∈ U ∩ A, ∀ n, iteratedFDeriv ℝ n (Aᶜ.indicator fun y ↦ L (a y) (f y)) x = 0 := by
+  have h0 : ∀ x ∈ U ∩ A, (Aᶜ.indicator fun y ↦ L (a y) (f y)) x = 0 := fun x hx ↦
     indicator_of_notMem (notMem_compl_iff.2 hx.2) _
   have hlim : ∀ x ∈ U ∩ A, ∀ n : ℕ,
-      iteratedFDeriv ℝ n (Aᶜ.indicator fun y ↦ a y • f y) =o[𝓝[Aᶜ] x] fun y ↦ y - x :=
-    fun x hx n ↦ (isLittleO_iteratedFDeriv_smul ha hU hA hf hflat hx n).congr'
+      iteratedFDeriv ℝ n (Aᶜ.indicator fun y ↦ L (a y) (f y)) =o[𝓝[Aᶜ] x] fun y ↦ y - x :=
+    fun x hx n ↦ (isLittleO_iteratedFDeriv_bilinear ha hU hA hf hflat hx n).congr'
       (eventually_nhdsWithin_of_forall fun y hy ↦
         (iteratedFDeriv_indicator_of_mem_nhds (hA.isOpen_compl.mem_nhds hy) n).symm)
       EventuallyEq.rfl
-  exact ⟨contDiffOn_of_isLittleO_iteratedFDeriv hU (fun x hx ↦ ((ha.contDiffAt x hx).smul
-      (hf.contDiffAt (hU.mem_nhds hx.1))).congr_of_eventuallyEq
+  exact ⟨contDiffOn_of_isLittleO_iteratedFDeriv hU (fun x hx ↦ ((L.contDiff.contDiffAt.comp x
+      (ha.contDiffAt x hx)).clm_apply (hf.contDiffAt (hU.mem_nhds hx.1))).congr_of_eventuallyEq
         (eqOn_indicator.eventuallyEq_of_mem (hA.isOpen_compl.mem_nhds hx.2))) h0 hlim,
     fun x hx n ↦ iteratedFDeriv_eq_zero_of_isLittleO hU h0 (fun x hx k _ ↦ hlim x hx k) hx⟩
 
-omit [NormedAlgebra ℝ 𝔸] [IsBoundedSMul 𝔸 G] in
 /-- A function flat on the closure of `A` has the same extension by zero from the complement of `A`
 as from the complement of its closure. -/
 private theorem eqOn_indicator_closure
     (hflat : ∀ x ∈ U ∩ closure A, ∀ n, iteratedFDeriv ℝ n f x = 0) :
-    EqOn (Aᶜ.indicator fun y ↦ a y • f y) ((closure A)ᶜ.indicator fun y ↦ a y • f y) U := by
+    EqOn (Aᶜ.indicator fun y ↦ L (a y) (f y)) ((closure A)ᶜ.indicator fun y ↦ L (a y) (f y)) U := by
   intro y hy
   by_cases hyA : y ∈ closure A
   · have hfy : f y = 0 := by
@@ -326,6 +335,39 @@ private theorem eqOn_indicator_closure
   · rw [indicator_of_mem (s := (closure A)ᶜ) hyA,
       indicator_of_mem (s := Aᶜ) fun h ↦ hyA (subset_closure h)]
 
+/-- **Multipliers preserve flat functions, bilinear form: smoothness.** If `a` is a multiplier along
+`A` in the open set `U`, `f` is smooth on `U` with all derivatives zero on `A`, and `L` is a
+continuous bilinear map, then `y ↦ L (a y) (f y)`, extended by zero on `A`, is smooth on `U`. -/
+theorem IsFlatMultiplierOn.contDiffOn_indicator_bilinear (ha : IsFlatMultiplierOn a A U)
+    (hU : IsOpen U) (hf : ContDiffOn ℝ ∞ f U)
+    (hflat : ∀ x ∈ U ∩ A, ∀ n, iteratedFDeriv ℝ n f x = 0) (L : G →L[ℝ] H →L[ℝ] V) :
+    ContDiffOn ℝ ∞ (Aᶜ.indicator fun y ↦ L (a y) (f y)) U := by
+  have hflat' : ∀ x ∈ U ∩ closure A, ∀ n, iteratedFDeriv ℝ n f x = 0 := fun _ hx n ↦
+    (contDiffOn_infty.1 hf n).iteratedFDeriv_eq_zero_of_mem_inter_closure hU (hflat · · n) hx
+  exact (contDiffOn_indicator_bilinear_of_isClosed (ha.mono subset_closure subset_rfl) hU
+    isClosed_closure hf hflat').1.congr (eqOn_indicator_closure hflat')
+
+/-- **Multipliers preserve flat functions, bilinear form: flatness.** If `a` is a multiplier along
+`A` in the open set `U`, `f` is smooth on `U` with all derivatives zero on `A`, and `L` is a
+continuous bilinear map, then all derivatives of `y ↦ L (a y) (f y)`, extended by zero on `A`, are
+zero on `A`. -/
+theorem IsFlatMultiplierOn.iteratedFDeriv_indicator_bilinear_eq_zero (ha : IsFlatMultiplierOn a A U)
+    (hU : IsOpen U) (hf : ContDiffOn ℝ ∞ f U)
+    (hflat : ∀ x ∈ U ∩ A, ∀ n, iteratedFDeriv ℝ n f x = 0) (L : G →L[ℝ] H →L[ℝ] V) {x : E}
+    (hx : x ∈ U ∩ A) (n : ℕ) :
+    iteratedFDeriv ℝ n (Aᶜ.indicator fun y ↦ L (a y) (f y)) x = 0 := by
+  have hflat' : ∀ x ∈ U ∩ closure A, ∀ n, iteratedFDeriv ℝ n f x = 0 := fun _ hx n ↦
+    (contDiffOn_infty.1 hf n).iteratedFDeriv_eq_zero_of_mem_inter_closure hU (hflat · · n) hx
+  rw [(((eqOn_indicator_closure (a := a) (L := L) hflat').eventuallyEq_of_mem
+    (hU.mem_nhds hx.1)).iteratedFDeriv ℝ n).eq_of_nhds]
+  exact (contDiffOn_indicator_bilinear_of_isClosed (ha.mono subset_closure subset_rfl) hU
+    isClosed_closure hf hflat').2 x ⟨hx.1, subset_closure hx.2⟩ n
+
+section Smul
+
+variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] [Module 𝔸 G] [IsBoundedSMul 𝔸 G]
+  {a : E → 𝔸} {f : E → G}
+
 /-- **Multipliers preserve flat functions: smoothness.** If `a` is a multiplier along `A` in the
 open set `U`, and `f` is smooth on `U` with all derivatives zero on `A`, then `a • f`, extended by
 zero on `A`, is smooth on `U`. -/
@@ -333,10 +375,8 @@ theorem IsFlatMultiplierOn.contDiffOn_indicator_smul (ha : IsFlatMultiplierOn a 
     (hU : IsOpen U) (hf : ContDiffOn ℝ ∞ f U)
     (hflat : ∀ x ∈ U ∩ A, ∀ n, iteratedFDeriv ℝ n f x = 0) :
     ContDiffOn ℝ ∞ (Aᶜ.indicator fun y ↦ a y • f y) U := by
-  have hflat' : ∀ x ∈ U ∩ closure A, ∀ n, iteratedFDeriv ℝ n f x = 0 := fun _ hx n ↦
-    (contDiffOn_infty.1 hf n).iteratedFDeriv_eq_zero_of_mem_inter_closure hU (hflat · · n) hx
-  exact (contDiffOn_indicator_smul_of_isClosed (ha.mono subset_closure subset_rfl) hU
-    isClosed_closure hf hflat').1.congr (eqOn_indicator_closure hflat')
+  simpa only [ContinuousLinearMap.lsmul_apply] using
+    ha.contDiffOn_indicator_bilinear hU hf hflat (ContinuousLinearMap.lsmul ℝ 𝔸)
 
 /-- **Multipliers preserve flat functions: flatness.** If `a` is a multiplier along `A` in the open
 set `U`, and `f` is smooth on `U` with all derivatives zero on `A`, then all derivatives of `a • f`,
@@ -345,12 +385,10 @@ theorem IsFlatMultiplierOn.iteratedFDeriv_indicator_smul_eq_zero (ha : IsFlatMul
     (hU : IsOpen U) (hf : ContDiffOn ℝ ∞ f U)
     (hflat : ∀ x ∈ U ∩ A, ∀ n, iteratedFDeriv ℝ n f x = 0) {x : E} (hx : x ∈ U ∩ A) (n : ℕ) :
     iteratedFDeriv ℝ n (Aᶜ.indicator fun y ↦ a y • f y) x = 0 := by
-  have hflat' : ∀ x ∈ U ∩ closure A, ∀ n, iteratedFDeriv ℝ n f x = 0 := fun _ hx n ↦
-    (contDiffOn_infty.1 hf n).iteratedFDeriv_eq_zero_of_mem_inter_closure hU (hflat · · n) hx
-  rw [(((eqOn_indicator_closure (a := a) hflat').eventuallyEq_of_mem
-    (hU.mem_nhds hx.1)).iteratedFDeriv ℝ n).eq_of_nhds]
-  exact (contDiffOn_indicator_smul_of_isClosed (ha.mono subset_closure subset_rfl) hU
-    isClosed_closure hf hflat').2 x ⟨hx.1, subset_closure hx.2⟩ n
+  simpa only [ContinuousLinearMap.lsmul_apply] using
+    ha.iteratedFDeriv_indicator_bilinear_eq_zero hU hf hflat (ContinuousLinearMap.lsmul ℝ 𝔸) hx n
+
+end Smul
 
 end Flat
 

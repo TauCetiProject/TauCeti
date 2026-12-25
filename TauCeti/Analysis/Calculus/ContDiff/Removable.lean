@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 
 /-!
 # Removing exceptional points and exceptional sets of smoothness
@@ -23,7 +24,7 @@ derivatives, computed off `A`, is `o(y - x)` at the points `x` of `A`: the funct
 across `A` (`contDiffOn_of_isLittleO_iteratedFDeriv`), and all its derivatives vanish on `A`
 (`iteratedFDeriv_eq_zero_of_isLittleO`). The step for a single derivative is that a map which
 vanishes on `U ∩ A` and is `o(y - x)` along `U \ A` has derivative zero at `x` within `U`
-(`hasFDerivWithinAt_zero_of_isLittleO`).
+(`TauCeti.hasFDerivWithinAt_zero_of_isLittleO`).
 -/
 
 public section
@@ -68,17 +69,6 @@ section Sets
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {A U : Set E}
-
-/-- A map vanishing on `U ∩ A` which is `o(y - x)` along `U \ A` at a point `x` of `U` has
-derivative zero at `x` within `U`. -/
-theorem hasFDerivWithinAt_zero_of_isLittleO {x : E} (hx : x ∈ U) (h0 : ∀ y ∈ U ∩ A, f y = 0)
-    (hf : f =o[𝓝[U \ A] x] fun y ↦ y - x) : HasFDerivWithinAt f (0 : E →L[𝕜] F) U x := by
-  have hU : f =o[𝓝[U] x] fun y ↦ y - x := by
-    rw [← inter_union_sdiff U A, nhdsWithin_union]
-    refine ((isLittleO_zero _ _).congr' ?_ EventuallyEq.rfl).sup hf
-    filter_upwards [self_mem_nhdsWithin] with y hy using (h0 y hy).symm
-  have hfx : f x = 0 := hU.isBigO.eq_zero_imp.self_of_nhdsWithin hx (sub_self x)
-  simpa [hasFDerivWithinAt_iff_isLittleO, hfx] using hU
 
 /-- If `f` vanishes on `A` and its derivatives of order less than `n` off `A` are `o(y - x)` at
 every point `x` of `A` in the open set `U`, then the `n`-th derivative of `f` vanishes on `A` in
