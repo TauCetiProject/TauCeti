@@ -98,6 +98,15 @@ variable (T) in
 theorem clusterSpace_empty : T.clusterSpace ∅ = ⊥ := by
   simp [clusterSpace_def]
 
+variable (T) in
+/-- The cluster space of a single scalar is its generalized eigenspace, which is zero for a scalar
+outside the spectrum. -/
+@[simp]
+theorem clusterSpace_singleton (μ : 𝕜) :
+    T.clusterSpace {μ} = maxGenEigenspace (T : E →ₗ[𝕜] E) μ :=
+  le_antisymm (clusterSpace_le_iff.2 fun _ hν ↦ by rw [mem_singleton_iff.1 hν])
+    (maxGenEigenspace_le_clusterSpace (mem_singleton μ))
+
 /-- If `μ` is the only spectral value of `T` in `U`, the cluster space of `U` is the generalized
 eigenspace for `μ`. -/
 theorem clusterSpace_eq_maxGenEigenspace {μ : 𝕜} (h : spectrum 𝕜 T ∩ U = {μ}) :
