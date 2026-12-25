@@ -111,11 +111,16 @@ theorem mul_comm_of_commute_pow {D : Type*} [DivisionRing D]
   let E : Subfield D :=
     { Subring.centralizer {(x : D) ^ (m * n)} with
       inv_mem' := fun _ hy ↦ Set.inv_mem_centralizer₀ hy }
+  have hE {y : D} : y ∈ E ↔ Commute ((x : D) ^ (m * n)) y := by
+    -- By construction, the carrier of `E` is `Set.centralizer {x ^ (m * n)}`.
+    change y ∈ Set.centralizer {(x : D) ^ (m * n)} ↔ _
+    rw [Set.mem_centralizer_iff, Set.forall_mem_singleton, commute_iff_eq]
   have hLE : L ≤ E := Subfield.closure_le.2 <| by
-    rintro y (rfl | rfl) _ rfl
-    · exact (pow_mul (x : D) m n ▸ hxu.pow_left n :)
-    · exact (pow_mul' (x : D) m n ▸ hxv.pow_left m :)
-  exact ⟨m * n, Nat.mul_pos hm hn,
-    Subring.mem_center_iff.2 fun y ↦ Subtype.ext (hLE y.property _ rfl).symm⟩
+    rintro y (rfl | rfl)
+    · exact hE.2 (pow_mul (x : D) m n ▸ hxu.pow_left n)
+    · exact hE.2 (pow_mul' (x : D) m n ▸ hxv.pow_left m)
+  refine ⟨m * n, Nat.mul_pos hm hn, Subring.mem_center_iff.2 fun y ↦ Subtype.ext ?_⟩
+  rw [MulMemClass.coe_mul, MulMemClass.coe_mul, SubmonoidClass.coe_pow]
+  exact (hE.1 (hLE y.property)).eq.symm
 
 end TauCeti

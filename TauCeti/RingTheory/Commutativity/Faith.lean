@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Ring.Subring.Basic
+import Mathlib.Algebra.GroupWithZero.Conj
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.RingTheory.Commutativity.Kaplansky
 
 /-!
@@ -25,7 +27,7 @@ The exponent may depend on the element, and `K` is not assumed to be closed unde
 
 ## Implementation notes
 
-The subring `K` is closed under inverses, because `a⁻¹ = a ^ (n - 1) * (a⁻¹) ^ n`. Let `a ∈ K`
+The subring `K` is closed under inverses, because `a⁻¹ = (a⁻¹) ^ n * a ^ (n - 1)`. Let `a ∈ K`
 and `b ∉ K`. Then `b + a` and `b + 1` lie outside `K`, and some `n ≥ 1` puts the `n`-th powers of
 the two conjugates `(b + a)⁻¹ * a * (b + a)` and `(b + 1)⁻¹ * a * (b + 1)` in `K`. Comparing the
 two powers shows that `a ^ n` commutes with `b`. If `t ∈ K` and `c ∉ K`, then `c * t ∉ K` for
@@ -47,30 +49,18 @@ namespace Subring
 
 variable {D : Type*} [DivisionRing D] {K : Subring D}
 
-/-- A subring over which a division ring is radical is closed under inverses. -/
-private theorem inv_mem_of_forall_pow_mem (h : ∀ x : D, ∃ n ≥ 1, x ^ n ∈ K) {a : D}
-    (ha : a ∈ K) : a⁻¹ ∈ K := by
-  obtain rfl | ha₀ := eq_or_ne a 0
-  · simp
-  obtain ⟨n, hn, hna⟩ := h a⁻¹
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  have : a⁻¹ = a ^ n * a⁻¹ ^ (n + 1) := by
-    rw [pow_succ, ← mul_assoc, inv_pow, mul_inv_cancel₀ (pow_ne_zero n ha₀), one_mul]
-  exact this ▸ K.mul_mem (K.pow_mem ha n) hna
-
-/-- If `D` is radical over `K`, then every element of `K` has a positive power that commutes with
-a given element outside `K`. -/
-private theorem exists_commute_pow_of_notMem (h : ∀ x : D, ∃ n ≥ 1, x ^ n ∈ K) {a b : D}
-    (ha : a ∈ K) (hb : b ∉ K) : ∃ n ≥ 1, Commute (a ^ n) b := by
+/-- If `D` is radical over `K` and `K` is closed under inverses, then every element of `K` has a
+positive power that commutes with a given element outside `K`. -/
+private theorem exists_commute_pow_of_notMem (h : ∀ x : D, ∃ n ≥ 1, x ^ n ∈ K)
+    (hinv : ∀ x ∈ K, x⁻¹ ∈ K) {a b : D} (ha : a ∈ K) (hb : b ∉ K) : ∃ n ≥ 1, Commute (a ^ n) b := by
   obtain rfl | ha₁ := eq_or_ne a 1
   · exact ⟨1, le_rfl, by simp⟩
   -- Conjugating by `b + k` for `k ∈ K` is possible, since `b + k ∉ K`.
   have hne {k : D} (hk : k ∈ K) : b + k ≠ 0 := fun h₀ ↦
     hb (eq_neg_of_add_eq_zero_left h₀ ▸ K.neg_mem hk)
   have hconj {k : D} (hk : k ∈ K) (n : ℕ) :
-      (b + k) * ((b + k)⁻¹ * a * (b + k)) ^ n = a ^ n * (b + k) :=
-    (show SemiconjBy (b + k) ((b + k)⁻¹ * a * (b + k)) a by
-      rw [SemiconjBy, mul_assoc, mul_inv_cancel_left₀ (hne hk)]).pow_right n
+      (b + k) * ((b + k)⁻¹ * a * (b + k)) ^ n = a ^ n * (b + k) := by
+    rw [GroupWithZero.conj_pow₀ (hne hk), mul_assoc, mul_inv_cancel_left₀ (hne hk)]
   obtain ⟨m₁, hm₁, h₁⟩ := h ((b + a)⁻¹ * a * (b + a))
   obtain ⟨m₂, hm₂, h₂⟩ := h ((b + 1)⁻¹ * a * (b + 1))
   replace h₁ := K.pow_mem h₁ m₂
@@ -93,7 +83,7 @@ private theorem exists_commute_pow_of_notMem (h : ∀ x : D, ∃ n ≥ 1, x ^ n 
     apply hb
     rw [← mul_inv_cancel_right₀ (sub_ne_zero.2 hw) b, key]
     exact K.mul_mem (K.sub_mem (K.add_mem (K.mul_mem hpow (K.sub_mem ha K.one_mem)) h₂)
-      (K.mul_mem ha h₁)) (inv_mem_of_forall_pow_mem h (K.sub_mem h₁ h₂))
+      (K.mul_mem ha h₁)) (hinv _ (K.sub_mem h₁ h₂))
   -- Now `(a - 1) * (v - w₁) = 0`, so `v = w₁` and `e₂` says that `v` commutes with `b + 1`.
   have hzero : (a - 1) * (v - w₁) = 0 := by
     rw [sub_self, mul_zero] at key
@@ -111,20 +101,23 @@ private theorem exists_commute_pow (hK : K ≠ ⊤) (h : ∀ x : D, ∃ n ≥ 1,
   suffices ∃ n ≥ 1, Commute ((x ^ m) ^ n) y by
     obtain ⟨n, hn, hc⟩ := this
     exact ⟨m * n, Nat.mul_pos hm hn, by rwa [pow_mul]⟩
+  -- `K` is closed under inverses.
+  have hinv (a : D) (ha : a ∈ K) : a⁻¹ ∈ K := by
+    obtain ⟨n, hn, hna⟩ := h a⁻¹
+    rw [← TauCeti.pow_mul_inv_pow_sub_one a⁻¹ (Nat.ne_of_gt hn), inv_inv]
+    exact K.mul_mem hna (K.pow_mem ha _)
   by_cases hy : y ∈ K
   swap
-  · exact exists_commute_pow_of_notMem h hx hy
+  · exact exists_commute_pow_of_notMem h hinv hx hy
   obtain rfl | hy₀ := eq_or_ne y 0
   · exact ⟨1, le_rfl, Commute.zero_right _⟩
-  obtain ⟨c, hc⟩ : ∃ c, c ∉ K := by
-    by_contra! hc
-    exact hK ((Subring.eq_top_iff' K).2 hc)
+  obtain ⟨c, hc⟩ := SetLike.exists_notMem_of_ne_top K hK
   have hc₀ : c ≠ 0 := fun h₀ ↦ hc (h₀ ▸ K.zero_mem)
   have hcy : c * y ∉ K := fun hcy ↦ hc <| by
     rw [← mul_inv_cancel_right₀ hy₀ c]
-    exact K.mul_mem hcy (inv_mem_of_forall_pow_mem h hy)
-  obtain ⟨r, hr, h₁⟩ := exists_commute_pow_of_notMem h hx hc
-  obtain ⟨s, hs, h₂⟩ := exists_commute_pow_of_notMem h hx hcy
+    exact K.mul_mem hcy (hinv y hy)
+  obtain ⟨r, hr, h₁⟩ := exists_commute_pow_of_notMem h hinv hx hc
+  obtain ⟨s, hs, h₂⟩ := exists_commute_pow_of_notMem h hinv hx hcy
   refine ⟨r * s, Nat.mul_pos hr hs, ?_⟩
   have h₁' : Commute ((x ^ m) ^ (r * s)) c := pow_mul (x ^ m) r s ▸ h₁.pow_left s
   have h₂' : Commute ((x ^ m) ^ (r * s)) (c * y) := pow_mul' (x ^ m) r s ▸ h₂.pow_left r
