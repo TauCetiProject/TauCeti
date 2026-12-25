@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Basic
 import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Cone
+import TauCeti.LinearAlgebra.Span.AddMonoidHom
 
 /-!
 # Integrality of sums over the orbits of simple roots
@@ -142,19 +143,8 @@ private theorem exists_sum_orbitIndices_eq (hσ : ∀ i ∈ b.support, σ.indexE
     exact ite_eq_right fun hji ↦ hiJ ((mem_iff_of_mem_orbitIndices hJσ hji).mp hj)
   obtain ⟨n, hn⟩ : ∃ n : ℤ, φ q = n := by
     rw [rootSpan, ← b.span_int_root_support] at hq
-    clear hsum
-    induction hq using span_induction with
-    | mem _ h =>
-      obtain ⟨j, hj, rfl⟩ := h
-      exact ⟨if j ∈ P.orbitIndices σ i then 1 else 0, by simp [hφ j hj]⟩
-    | zero => exact ⟨0, by simp⟩
-    | add _ _ _ _ h₁ h₂ =>
-      obtain ⟨m₁, h₁⟩ := h₁
-      obtain ⟨m₂, h₂⟩ := h₂
-      exact ⟨m₁ + m₂, by simp [h₁, h₂]⟩
-    | smul a _ _ h =>
-      obtain ⟨m, h⟩ := h
-      exact ⟨a * m, by simp [h]⟩
+    exact exists_intCast_eq_of_mem_span_int (Set.forall_mem_image.mpr fun j hj ↦
+      ⟨if j ∈ P.orbitIndices σ i then 1 else 0, by simp [hφ j hj]⟩) hq
   refine ⟨n, ?_⟩
   have h1 := congrArg φ hsum
   rw [map_add, map_add, map_sub, hφσ, sub_self, zero_add, hs0, add_zero, map_sum] at h1

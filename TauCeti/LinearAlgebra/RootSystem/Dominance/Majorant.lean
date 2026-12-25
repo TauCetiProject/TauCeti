@@ -69,17 +69,26 @@ theorem nonpos_of_forall_pos_coroot'_nonpos {y : ι → R}
     · exact mul_le_mul_of_nonpos_right (le_posPart _) (b.pairing_le_zero_of_ne hij hj hi)
   exact posPart_eq_zero.mp (linearIndepOn_finset_iff.mp b.linearIndepOn_root _ h0 i hi)
 
+/-- If `⟨x - ∑ⱼ dⱼ αⱼ, αᵢ^∨⟩ ≤ ⟨x - ∑ⱼ cⱼ αⱼ, αᵢ^∨⟩` for each simple root `αᵢ` with `dᵢ < cᵢ`, then
+`c ≤ d`. -/
+private theorem le_of_forall_lt_coroot'_sub_sum_le {x : M} {c d : ι → R}
+    (h : ∀ i ∈ b.support, d i < c i → P.coroot' i (x - ∑ j ∈ b.support, d j • P.root j) ≤
+      P.coroot' i (x - ∑ j ∈ b.support, c j • P.root j)) {i : ι} (hi : i ∈ b.support) :
+    c i ≤ d i := by
+  refine sub_nonpos.mp (b.nonpos_of_forall_pos_coroot'_nonpos (y := c - d) (fun k hk hlt ↦ ?_) hi)
+  have h := h k hk (sub_pos.mp hlt)
+  simp only [Pi.sub_apply, sub_smul, sum_sub_distrib, map_sub] at h ⊢
+  linarith
+
 /-- **Comparison.** If `c ≤ m` and `x - ∑ᵢ cᵢ αᵢ` is dominant, then `c ≤ d` for every `d` such that
 for each simple root `αᵢ` either `mᵢ ≤ dᵢ` or `⟨x - ∑ⱼ dⱼ αⱼ, αᵢ^∨⟩ ≤ 0`. -/
 theorem le_of_forall_le_or_coroot'_nonpos {x : M} {c d m : ι → R} (hm : ∀ i ∈ b.support, c i ≤ m i)
     (hc : x - ∑ i ∈ b.support, c i • P.root i ∈ dominantChamber P b)
     (hd : ∀ i ∈ b.support, m i ≤ d i ∨ P.coroot' i (x - ∑ j ∈ b.support, d j • P.root j) ≤ 0)
     {i : ι} (hi : i ∈ b.support) : c i ≤ d i := by
-  refine sub_nonpos.mp (b.nonpos_of_forall_pos_coroot'_nonpos (y := c - d) (fun k hk hlt ↦ ?_) hi)
-  have h := ((hd k hk).resolve_left fun h ↦
-    (sub_pos.mp hlt).not_ge ((hm k hk).trans h)).trans ((mem_dominantChamber _ _ _).mp hc k hk)
-  simp only [Pi.sub_apply, sub_smul, sum_sub_distrib, map_sub] at h ⊢
-  linarith
+  refine b.le_of_forall_lt_coroot'_sub_sum_le (x := x) (fun k hk hlt ↦ ?_) hi
+  exact ((hd k hk).resolve_left fun h ↦ hlt.not_ge ((hm k hk).trans h)).trans
+    ((mem_dominantChamber _ _ _).mp hc k hk)
 
 /-- **The least dominant majorant is invariant.** Let the based automorphism `g` fix `x`, and let
 the numbers `mᵢ` be constant along `g`. If `d ≤ m` and `x - ∑ᵢ dᵢ αᵢ` is dominant and lies on the
@@ -170,17 +179,14 @@ theorem exists_sub_sum_mem_dominantChamber (x : V) (m : ι → K) :
   have hJ' := insert_subset hi hJ
   obtain ⟨c', hc'J, hc'm⟩ := b.exists_coroot'_sub_sum_eq_zero x m hJ'
   have hle {k : ι} (hk : k ∈ b.support) : c' k ≤ c k := by
-    refine sub_nonpos.mp (b.nonpos_of_forall_pos_coroot'_nonpos (y := c' - c) (fun k _ hlt ↦ ?_) hk)
+    refine b.le_of_forall_lt_coroot'_sub_sum_le (x := x) (fun k _ hlt ↦ ?_) hk
     have hk' : k ∈ insert i J := by
       by_contra hk'
-      exact (sub_pos.mp hlt).ne ((hcm' k (mt mem_insert_of_mem hk')).trans (hc'm k hk').symm)
-    have h : P.coroot' k (x - f c) ≤ 0 := by
-      obtain rfl | hkJ := mem_insert.mp hk'
-      · exact hneg.le
-      · exact (hcJ k hkJ).le
-    have h' := hc'J k hk'
-    simp only [f, Pi.sub_apply, sub_smul, sum_sub_distrib, map_sub] at h h' ⊢
-    linarith
+      exact hlt.ne ((hcm' k (mt mem_insert_of_mem hk')).trans (hc'm k hk').symm)
+    rw [hc'J k hk']
+    obtain rfl | hkJ := mem_insert.mp hk'
+    · exact hneg.le
+    · exact (hcJ k hkJ).le
   exact hiJ (hmax ⟨hJ', c', fun k hk ↦ (hle hk).trans (hcm k hk), hc'J, hc'm⟩
     (subset_insert i J) (mem_insert_self i J))
 

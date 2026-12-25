@@ -95,8 +95,8 @@ theorem map_sum_smul_of_sum_eq_one {k V W ι : Type*} [Ring k] [AddCommGroup V] 
   rwa [s.affineCombination_eq_linear_combination _ _ hw,
     s.affineCombination_eq_linear_combination _ _ hw] at hf
 
-/-- An affine map moves the average `y` of the first `n` points `f^[i] x` of an orbit by the average
-displacement: `f y = y + n⁻¹ • (f^[n] x - x)`, if `n` is invertible in the base field. -/
+/-- An affine map translates some point `y` by the average displacement of an orbit:
+`f y = y + n⁻¹ • (f^[n] x - x)`, if `n` is invertible in the base field. -/
 theorem exists_apply_eq_add_inv_smul_iterate_sub {k V : Type*} [DivisionRing k] [AddCommGroup V]
     [Module k V] (f : V →ᵃ[k] V) {n : ℕ} (hn : (n : k) ≠ 0) (x : V) :
     ∃ y, f y = y + (n : k)⁻¹ • (f^[n] x - x) := by

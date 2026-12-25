@@ -57,6 +57,11 @@ theorem baseChange_apply (f : M →ᵃ[R] N) (y : S ⊗[R] M) :
 theorem baseChange_linear (f : M →ᵃ[R] N) : (f.baseChange S).linear = f.linear.baseChange S := by
   simp [baseChange]
 
+/-- The value of the base change at `0` is `1 ⊗ f 0`. -/
+@[simp]
+theorem baseChange_apply_zero (f : M →ᵃ[R] N) : f.baseChange S 0 = 1 ⊗ₜ f 0 := by
+  simp [baseChange_apply]
+
 /-- The base change of `f` extends `f`. -/
 @[simp]
 theorem baseChange_one_tmul (f : M →ᵃ[R] N) (x : M) : f.baseChange S (1 ⊗ₜ x) = 1 ⊗ₜ f x := by
