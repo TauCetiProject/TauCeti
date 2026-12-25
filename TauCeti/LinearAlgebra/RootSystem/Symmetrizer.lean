@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Basic
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.InvariantSubmodule
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
+import TauCeti.LinearAlgebra.RootSystem.Weyl.RootWeight
 
 /-!
 # Symmetrizers of a crystallographic root pairing
@@ -39,6 +40,8 @@ inversely proportional to every symmetrizer of the flip `P.flip`.
 
 * `RootPairing.isSymmetrizer_one_of_pairing_comm`: if the pairing of roots and coroots is symmetric,
   then the constant family `1` is a symmetrizer.
+* `RootPairing.Base.exists_isSymmetrizer`: a symmetrizer of the simple roots of a base extends to a
+  symmetrizer of a finite reduced root pairing.
 * `RootPairing.IsSymmetrizer.apply_reflectionPerm`: a symmetrizer is reflection invariant.
 * `RootPairing.IsSymmetrizer.gcd_dvd_gcd_mul_pairingIn`: for every `ℓ`, `gcd(ℓ, dⱼ)` divides
   `gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`.
@@ -83,6 +86,36 @@ theorem isSymmetrizer_one_of_pairing_comm [CharZero R]
   pos _ := one_pos
   mul_pairingIn i j := congrArg _ <| (algebraMap ℤ R).injective_int <| by
     rw [P.algebraMap_pairingIn, P.algebraMap_pairingIn, h]
+
+/-- **A symmetrizer of the simple roots extends to all roots**: positive integers `dᵢ` for the
+simple roots with `dᵢ ⟨αⱼ, αᵢ^∨⟩ = dⱼ ⟨αᵢ, αⱼ^∨⟩` are the values of a symmetrizer of the root
+pairing. The pairing may be reducible, and the roots need not span `M`. -/
+theorem Base.exists_isSymmetrizer [Finite ι] [CharZero R] [IsDomain R] {P : RootPairing ι R M N}
+    [P.IsCrystallographic] [P.IsReduced] (b : P.Base) {d : ι → ℕ} (hpos : ∀ i ∈ b.support, 0 < d i)
+    (hsymm : ∀ i ∈ b.support, ∀ j ∈ b.support,
+      (d i : ℤ) * P.pairingIn ℤ j i = d j * P.pairingIn ℤ i j) :
+    ∃ e : ι → ℕ, P.IsSymmetrizer e ∧ ∀ i ∈ b.support, e i = d i := by
+  -- along simple reflections, every root `i` has an integer `n > 0` which satisfies the symmetry
+  -- condition against each pair `(j, m)` that satisfies it against the simple roots
+  have hroot (i : ι) : ∃ n : ℕ, 0 < n ∧ ∀ (j : ι) (m : ℕ),
+      (∀ k ∈ b.support, (m : ℤ) * P.pairingIn ℤ k j = d k * P.pairingIn ℤ j k) →
+        (m : ℤ) * P.pairingIn ℤ i j = n * P.pairingIn ℤ j i := by
+    induction i using b.induction_simple_reflect with
+    | h₁ i hi => exact ⟨d i, hpos i hi, fun j m h ↦ h i hi⟩
+    | h₂ i k ih hk =>
+      obtain ⟨n, hn, ih⟩ := ih
+      refine ⟨n, hn, fun j m h ↦ ?_⟩
+      rw [pairingIn_reflectionPerm_left_eq_sub, pairingIn_reflectionPerm,
+        pairingIn_reflectionPerm_left_eq_sub]
+      linear_combination ih j m h - P.pairingIn ℤ i k * h k hk -
+        P.pairingIn ℤ j k * ih k (d k) fun l hl ↦ hsymm k hk l hl
+  choose e he h using hroot
+  -- the integer `e i` satisfies the condition against the simple roots
+  have hs (i k : ι) (hk : k ∈ b.support) :
+      (e i : ℤ) * P.pairingIn ℤ k i = d k * P.pairingIn ℤ i k :=
+    (h i k (d k) fun l hl ↦ hsymm k hk l hl).symm
+  refine ⟨e, ⟨he, fun i j ↦ h j i (e i) (hs i)⟩, fun i hi ↦ ?_⟩
+  simpa using hs i i hi
 
 namespace IsSymmetrizer
 
