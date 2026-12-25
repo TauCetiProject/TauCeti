@@ -41,7 +41,7 @@ line elements.
   λ-expression is that of its normal form.
 * `TauCeti.LambdaExpr.eval_freeSpecial_surjective`: every polynomial in the operations on the
   generators is the normal form of a λ-expression.
-* `TauCeti.PreLambdaStructure.IsSpecial.eval_eq_eval_of_forall_line`: the identity principle.
+* `TauCeti.PreLambdaStructure.IsSpecial.eval_eq_eval_of_forall_sum_X`: the identity principle.
 
 ## References
 
@@ -76,7 +76,6 @@ variable {ι : Type*} {R S : Type*} [CommRing R] [CommRing S]
 variable {Λ : PreLambdaStructure R} {Λ' : PreLambdaStructure S}
 
 /-- The value of a λ-expression in a pre-λ ring, at a family of elements. -/
-@[simp]
 def LambdaExpr.eval (Λ : PreLambdaStructure R) (x : ι → R) : LambdaExpr ι → R
   | var i => x i
   | int m => m
@@ -84,7 +83,26 @@ def LambdaExpr.eval (Λ : PreLambdaStructure R) (x : ι → R) : LambdaExpr ι �
   | mul a b => a.eval Λ x * b.eval Λ x
   | lambda n a => Λ.lambda n (a.eval Λ x)
 
+@[simp]
+theorem LambdaExpr.eval_var (x : ι → R) (i : ι) : (var i).eval Λ x = x i := (rfl)
+
+@[simp]
+theorem LambdaExpr.eval_int (x : ι → R) (m : ℤ) : (int m).eval Λ x = m := (rfl)
+
+@[simp]
+theorem LambdaExpr.eval_add (x : ι → R) (a b : LambdaExpr ι) :
+    (add a b).eval Λ x = a.eval Λ x + b.eval Λ x := (rfl)
+
+@[simp]
+theorem LambdaExpr.eval_mul (x : ι → R) (a b : LambdaExpr ι) :
+    (mul a b).eval Λ x = a.eval Λ x * b.eval Λ x := (rfl)
+
+@[simp]
+theorem LambdaExpr.eval_lambda (x : ι → R) (n : ℕ) (a : LambdaExpr ι) :
+    (lambda n a).eval Λ x = Λ.lambda n (a.eval Λ x) := (rfl)
+
 /-- **Morphisms commute with the evaluation of λ-expressions.** -/
+@[simp]
 theorem PreLambdaHom.map_eval (f : PreLambdaHom Λ Λ') (x : ι → R) (τ : LambdaExpr ι) :
     f (τ.eval Λ x) = τ.eval Λ' (f ∘ x) := by
   induction τ with simp_all
@@ -122,7 +140,7 @@ theorem eval_eq_aeval [Algebra ℤ R] (h : Λ.IsSpecial) (x : ι → R) (τ : La
 their values agree at sums of independent formal line elements, that is, at the elements
 `xᵢ = y_(i, 1) + ⋯ + y_(i, d)` of `ℤ[ι × Fin d]` for every `d`, then they agree at every family of
 elements of every special λ-ring. -/
-theorem eval_eq_eval_of_forall_line (h : Λ.IsSpecial) {σ τ : LambdaExpr ι}
+theorem eval_eq_eval_of_forall_sum_X (h : Λ.IsSpecial) {σ τ : LambdaExpr ι}
     (hστ : ∀ d, σ.eval (mvPolynomial (binomial ℤ) (ι × Fin d)) (fun i => ∑ j, X (i, j)) =
       τ.eval (mvPolynomial (binomial ℤ) (ι × Fin d)) fun i => ∑ j, X (i, j))
     (x : ι → R) : σ.eval Λ x = τ.eval Λ x := by
