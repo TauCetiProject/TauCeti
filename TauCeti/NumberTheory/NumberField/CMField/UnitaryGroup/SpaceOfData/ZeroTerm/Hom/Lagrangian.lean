@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Lagrangian
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Action
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Stages
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 
 /-!
 # Zero terms along Lagrangians
@@ -44,6 +47,19 @@ probability measure.
   same Lagrangian have the same value at `0`.
 * `Matrix.IsLagrangian.zeroTerm_eq_mixedValue_zero`: the zero term along `L` is the value at `0`
   of every complete splitting whose Lagrangian is `L`.
+* `TauCeti.IsotropicSplitting.zeroTerm_lagrangianEquiv`: for a splitting `D` of `V` over a space
+  `V₀`, a form `θ` invariant under the rational vectors of `Hom(V, T)`, a theta functional `θ₀`
+  for the rational vectors of `Hom(V₀, T)` and right-invariant probability measures, the zero term
+  of `θ` along the Lagrangian through the frame `k` of `D` that corresponds to a Lagrangian `L₀` of
+  `V₀` (`TauCeti.IsotropicSplitting.lagrangianEquiv`) is the zero term of `θ₀` along `L₀` taken
+  after the zero term `𝒮(Hom(V, T)) → 𝒮(Hom(V₀, T))` of `D`.
+* `Matrix.CompleteSplitting.mixedValue_zero_smul_pairWeilRep`: for a form `θ` invariant under the
+  rational vectors of `Hom(V, T)`, a finite measure `μ'` and a rational isometry `γ` of `V`, the
+  value at `0` in the model of `γ • P` at `ω_{a,b}(γ, 1) f` is the value at `0` in the model of
+  `P` at `f`.
+* `Matrix.IsLagrangian.zeroTerm_smul_pairWeilRep`: for a form `θ` invariant under the rational
+  vectors of `Hom(V, T)`, the zero term along `γ L` at `ω_{a,b}(γ, 1) f` is the zero term along
+  `L` at `f`.
 
 ## Provenance
 
@@ -55,6 +71,10 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 canonical ones; here the form `θ` on `Hom(V, T)` and the measure of `mixedValue` are parameters,
 `Hom(0, T)` is read through evaluation at its point, and the adelic matrix `X` is given by its
 archimedean and finite components.
+
+The zero terms along moved Lagrangians are adapted from `New.SiegelWeil.zeroTerm_isometrySplitting`
+and `New.SiegelWeil.zeroTerm_lagrangian_isometrySplitting_comp` in the same file. There the core is
+the standard space; here it is any framed hermitian space and the form on its maps is a parameter.
 -/
 
 public section
@@ -186,3 +206,106 @@ theorem zeroTerm_eq_mixedValue_zero (hθ : IsLatticeInvariant (V.hom T).rational
     (by rw [lagrangian_chosenSplitting, hP]) μ'
 
 end Matrix.IsLagrangian
+
+/-! ### Lagrangians through a frame and rational isometries -/
+
+section LagrangianEquiv
+
+variable {n₀ r : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype r] [DecidableEq r] {s₀ : n₀ → ℤˣ}
+  {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram r)
+  (μ : Measure (((n' × r → InfiniteAdeleRing E) × (n' × r → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E (n' × r)).rationalVectors.range))
+  [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
+  {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ} {θ₀ : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ}
+  {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+  (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+  {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
+    (V₀.hom T).rationalVectors.range)}
+  [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant]
+  (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
+
+namespace TauCeti.IsotropicSplitting
+
+include h₄ h₇ hθ hθ₀ in
+/-- **Zero terms along the Lagrangians through `k`.** For a form `θ` invariant under the rational
+vectors of `Hom(V, T)`, a theta functional `θ₀` for the rational vectors of `Hom(V₀, T)`, and
+right-invariant probability measures `μ` and `ν₀`, the zero term of `θ` along the Lagrangian of
+`V` that corresponds to a Lagrangian `L₀` of the core is the zero term of `θ₀` along `L₀` taken
+after the zero term `𝒮(Hom(V, T)) → 𝒮(Hom(V₀, T))` of the splitting induced by `D`. -/
+theorem zeroTerm_lagrangianEquiv (L₀ : {L₀ : Submodule E (n₀ → E) // V₀.gram.IsLagrangian L₀})
+    (f : W.spaceOfData (pairSigns s' s)) :
+    (D.lagrangianEquiv L₀).property.1.zeroTerm T W θ f =
+      L₀.property.zeroTerm T W θ₀ ((D.homSource T).zeroTerm W μ θ θ₀ f) := by
+  set P₀ := L₀.property.chosenSplitting V₀.isHermitian_gram V₀.isUnit_gram
+  let μ'' : Measure (((n' × (r ⊕ Fin (Module.finrank E L₀.val)) → InfiniteAdeleRing E) ×
+      (n' × (r ⊕ Fin (Module.finrank E L₀.val)) → 𝔸ᶠ[E])) ⧸ (FramedHermitianSpace.standard E
+        (n' × (r ⊕ Fin (Module.finrank E L₀.val)))).rationalVectors.range) :=
+    Measure.addHaarMeasure ⊤
+  let μ' : Measure (((n' × Fin (Module.finrank E L₀.val) → InfiniteAdeleRing E) ×
+      (n' × Fin (Module.finrank E L₀.val) → 𝔸ᶠ[E])) ⧸ (FramedHermitianSpace.standard E
+        (n' × Fin (Module.finrank E L₀.val))).rationalVectors.range) :=
+    Measure.addHaarMeasure ⊤
+  let ν₁ : Measure (((n' × Empty → InfiniteAdeleRing E) × (n' × Empty → 𝔸ᶠ[E])) ⧸
+      ((FramedHermitianSpace.standard E Empty).hom T).rationalVectors.range) :=
+    Measure.addHaarMeasure ⊤
+  have hP : CompleteSplitting.lagrangian (D.comp P₀) = (D.lagrangianEquiv L₀).val := by
+    rw [lagrangian_comp, coe_lagrangianEquiv_apply, IsLagrangian.lagrangian_chosenSplitting]
+  rw [(D.lagrangianEquiv L₀).property.1.zeroTerm_eq_mixedValue_zero T W hθ (D.comp P₀) hP μ'',
+    IsLagrangian.zeroTerm_def, CompleteSplitting.mixedValue_def,
+    CompleteSplitting.mixedValue_def, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, homSlice_zero, homSlice_zero]
+  have hcomp : (D.comp P₀).copy rfl gram_standard = D.comp (P₀.copy rfl gram_standard) :=
+    IsotropicSplitting.ext (by simp) (by simp) (by simp)
+  rw [hcomp, zeroTerm_homSource_comp D T W μ μ' h₄ h₇ hθ hθ₀ _ μ''
+    (isThetaFunctional_evalCLM_zero ν₁), ContinuousLinearMap.comp_apply]
+
+end TauCeti.IsotropicSplitting
+
+namespace Matrix.CompleteSplitting
+
+variable (P : CompleteSplitting V.gram p) (γ : unitaryGroupOf V.gram)
+  (a b : TauCeti.GlobalNumberFields.HeckeCharacter.normOneAutomorphicCharacters E)
+  (μ' : Measure (((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E (n' × p)).rationalVectors.range))
+  [IsFiniteMeasure μ']
+
+include hθ in
+/-- **Values at `0` under rational isometries.** For a form `θ` invariant under the rational vectors
+of `Hom(V, T)` and a finite measure `μ'`, the value at `0` in the model of the complete splitting
+moved by a rational isometry `γ` of `V`, at `ω_{a,b}(γ, 1) f`, is the value at `0` in the model of
+`P` at `f`. -/
+theorem mixedValue_zero_smul_pairWeilRep (f : W.spaceOfData (pairSigns s' s)) :
+    (γ • P).mixedValue T W μ' θ 0 (W.pairWeilRep s s' a b h₄ h₇ (V.rationalEmbedding γ, 1) f) =
+      P.mixedValue T W μ' θ 0 f := by
+  have hcopy : (γ • P).copy rfl gram_standard = γ • P.copy rfl gram_standard :=
+    IsotropicSplitting.ext (by simp) (by simp) (by simp)
+  rw [mixedValue_zero_apply T W _ μ' hθ, mixedValue_zero_apply T W _ μ' hθ, hcopy]
+  refine integral_congr_ae (.of_forall fun r ↦ ?_)
+  dsimp only
+  rw [WeilData.apply_dataHeisenbergRep_pairWeilRep_of_mem_rationalPoints W hθ
+      (V.rationalEmbedding_mem_rationalPoints γ) (one_mem _),
+    IsotropicSplitting.smul_homSource_kVec, inv_smul_smul]
+
+end Matrix.CompleteSplitting
+
+namespace Matrix.IsLagrangian
+
+variable {L : Submodule E (n → E)} (hL : V.gram.IsLagrangian L) (γ : unitaryGroupOf V.gram)
+  (a b : TauCeti.GlobalNumberFields.HeckeCharacter.normOneAutomorphicCharacters E)
+
+include hθ in
+/-- **Zero terms under rational isometries.** For a form `θ` invariant under the rational vectors
+of `Hom(V, T)`, the zero term along the Lagrangian `γ L`, at `ω_{a,b}(γ, 1) f`, is the zero term
+along `L` at `f`, for a rational isometry `γ` of `V`. -/
+theorem zeroTerm_smul_pairWeilRep (f : W.spaceOfData (pairSigns s' s)) :
+    (hL.smul γ).zeroTerm T W θ (W.pairWeilRep s s' a b h₄ h₇ (V.rationalEmbedding γ, 1) f) =
+      hL.zeroTerm T W θ f := by
+  set P := hL.chosenSplitting V.isHermitian_gram V.isUnit_gram
+  rw [(hL.smul γ).zeroTerm_eq_mixedValue_zero T W hθ (γ • P)
+      (by rw [CompleteSplitting.lagrangian_smul, lagrangian_chosenSplitting])
+      (Measure.addHaarMeasure ⊤),
+    P.mixedValue_zero_smul_pairWeilRep T W h₄ h₇ hθ γ a b, zeroTerm_def]
+
+end Matrix.IsLagrangian
+
+end LagrangianEquiv

@@ -440,12 +440,8 @@ theorem frobeniusTrace_reduction_eq_of_hasMultiplicativeReduction
     exact Nat.not_dvd_of_pos_of_lt φ.degree_pos hdeg hdiv
   have hQ₀ := Affine.Point.mem_nonsingularReduction_baseChange_of_isUnramified W₂ hℓ hidx hQ
   -- The finite unramified extension supplies arithmetic Frobenius over the original residue field.
-  have hτ (x : 𝓀[L]) : frobeniusAlgEquiv (K := K) (L := L) • x = x ^ Nat.card 𝓀[K] := by
-    have he := congrArg (fun e : 𝓀[L] ≃ₐ[𝓀[K]] 𝓀[L] ↦ e x)
-      (residueField_toAlgEquiv_frobeniusAlgEquiv (K := K) (L := L))
-    simpa only [MulSemiringAction.toAlgEquiv_apply,
-      FiniteField.coe_frobeniusAlgEquivOfAlgebraic, Fintype.card_eq_nat_card] using he
-  exact frobeniusTrace_reduction_eq_of_torsion_point h₁ φ hτ hn
+  exact frobeniusTrace_reduction_eq_of_torsion_point h₁ φ
+    (frobeniusAlgEquiv_smul_residueField (K := K) (L := L)) hn
     (hℓ.odd_of_ne_two (by omega)) hP hP₀ hQ₀ hQ0
 
 /-- Isogenous minimal equations over a local field have multiplicative reduction together. -/

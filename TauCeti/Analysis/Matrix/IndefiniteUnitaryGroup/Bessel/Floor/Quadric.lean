@@ -8,7 +8,9 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.HyperbolicBasis
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Quadric
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Quadric
+public import TauCeti.MeasureTheory.Measure.HermitianPlace.Quadric.Finite
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Quadric measures of the floors
@@ -27,8 +29,14 @@ by the quadric of floor `b` with norm `δ⁻¹β` (`TauCeti.floorQuadric`).
 
 ## Main results
 
+* `TauCeti.HyperbolicBasis.star_floorBasis_mulVec_quadricChart_dotProduct_splitGram_mulVec`: the
+  points of the quadric of floor `b` whose first parameter is a unit have `h(y, y) = δ⁻¹β`.
+* `TauCeti.HyperbolicBasis.floorBasis_mulVec_quadricChart_mem`: at a finite place, the point with
+  integral parameters, the first of them a unit of `O`, is integral, for an integral basis and an
+  integral `β`.
 * `TauCeti.HyperbolicBasis.ae_floorQuadricMeasure`: the quadric measure of floor `b` is carried
   by its quadric.
+* `TauCeti.HyperbolicBasis.floorQuadricMeasure_ne_zero`: it is nonzero.
 * `TauCeti.HyperbolicBasis.ae_floorQuadricMeasure_apply_eq_zero`: for `b ≤ ϱ` it is carried by
   `V_b`, and so by the quadric of floor `b` (`TauCeti.HyperbolicBasis.ae_mem_floorQuadric`).
 
@@ -69,6 +77,31 @@ theorem floorQuadricMeasure_def (β : skewAdjoint A) :
       (P.quadricMeasure (hyperbolicGram (FloorPairs ϱ b m) (1 : Matrix ι ι A)) β).map
         (F.floorBasis ϱ b *ᵥ ·) := (rfl)
 
+/-- The point `v` of the quadric of floor `b` with parameters `p` has `h(v, v) = δ⁻¹ β`, when the
+first coordinate of `p` is a unit. -/
+theorem star_floorBasis_mulVec_quadricChart_dotProduct_splitGram_mulVec
+    (β : skewAdjoint A) {p : A × (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m → A) × skewAdjoint A}
+    (hp : IsUnit p.1) :
+    star (F.floorBasis ϱ b *ᵥ P.quadricChart (hyperbolicGram _ (1 : Matrix ι ι A)) β p) ⬝ᵥ
+      splitGram ϱ T *ᵥ
+        (F.floorBasis ϱ b *ᵥ P.quadricChart (hyperbolicGram _ (1 : Matrix ι ι A)) β p) =
+      ↑P.δ⁻¹ * β := by
+  rw [← P.star_quadricChart_dotProduct_splitGram_mulVec β
+    (isHermitian_hyperbolicGram isHermitian_one) hp, ← F.gram_floorBasis b,
+    star_dotProduct_conjTranspose_mul_mul_mulVec]
+
+variable {P} in
+/-- At a finite place, the point of the quadric of floor `b` with integral parameters, the first of
+them a unit of `O`, is integral, for an integral hyperbolic basis and an integral `β`. -/
+theorem floorBasis_mulVec_quadricChart_mem {O : Subring A} (hP : P.IsFinitePlace O)
+    (hF : ∀ i j, F.basisMatrix i j ∈ O) {β : skewAdjoint A} (hβ : (β : A) ∈ O)
+    {p : A × (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m → A) × skewAdjoint A} (ht : p.1 ∈ O)
+    (ht' : Ring.inverse p.1 ∈ O) (hw : ∀ i, p.2.1 i ∈ O) (ha : (p.2.2 : A) ∈ O)
+    (i : SplitIndex ϱ μ) :
+    (F.floorBasis ϱ b *ᵥ P.quadricChart (hyperbolicGram _ (1 : Matrix ι ι A)) β p) i ∈ O :=
+  Matrix.mulVec_apply_mem (F.floorBasis_mem hF b)
+    (hP.quadricChart_mem (hyperbolicGram_mem_matrix (one_mem _)) hβ ht ht' hw ha) i
+
 /-- The quadric measure of floor `b` with parameter `β` is carried by the quadric
 `h(y, y) = δ⁻¹β` of the split form. -/
 theorem ae_floorQuadricMeasure [ContinuousStar A] [PolishSpace A] [BorelSpace A]
@@ -79,6 +112,13 @@ theorem ae_floorQuadricMeasure [ContinuousStar A] [PolishSpace A] [BorelSpace A]
   rw [floorQuadricMeasure, ae_map_iff (by fun_prop) hs]
   refine (P.ae_quadricMeasure β (isHermitian_hyperbolicGram isHermitian_one)).mono fun x hx ↦ ?_
   rw [← hx, ← F.gram_floorBasis, star_dotProduct_conjTranspose_mul_mul_mulVec]
+
+/-- The quadric measure of floor `b` is nonzero. -/
+@[simp]
+theorem floorQuadricMeasure_ne_zero [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+    (β : skewAdjoint A) : F.floorQuadricMeasure P ϱ b β ≠ 0 := by
+  rw [floorQuadricMeasure_def, Ne, Measure.map_eq_zero_iff (by fun_prop)]
+  exact P.quadricMeasure_ne_zero _ β
 
 /-- For `b ≤ ϱ` the quadric measure of floor `b` is carried by `V_b`: the coordinates of floor
 below `b` vanish. -/

@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.Topology.Algebra.RestrictedProduct.Away.Decomposition
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.Topology.Algebra.RestrictedProduct.Away.Glue
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # The finite adele ring split along a finite set of places
@@ -50,6 +51,8 @@ coordinate, and whose inverse is continuous because the local integers are open.
   `y ↦ (awayEquiv R K hS).symm (y, 0)` for finite `S`.
 * `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits hS`: the finite idele with given components
   at the places of a finite set `S` and `1` elsewhere.
+* `IsDedekindDomain.FiniteAdeleRing.extendByOneIntegralUnits K S`: extension of local integral
+  units by one to an integral adelic unit, for an arbitrary set `S`.
 
 ## Main results
 
@@ -58,6 +61,10 @@ coordinate, and whose inverse is continuous because the local integers are open.
   and compact when the local integers are.
 * `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits_mem_integralUnits`: if the components of `t`
   are units of the local integers, `extendByOneUnits hS t` is an everywhere-integral finite idele.
+* `IsDedekindDomain.FiniteAdeleRing.extendByOneIntegralUnits_injective` and
+  `continuous_extendByOneIntegralUnits`: extension of integral units is injective and continuous.
+  For finite `S`, `unitsMap_extendByOneIntegralUnits_eq_extendByOneUnits` identifies its image
+  in the finite ideles with the extension by `extendByOneUnits`.
 
 ## References
 
@@ -585,6 +592,75 @@ theorem extendByOneUnits_mem_integralUnits {t : (∀ v : S, v.val.adicCompletion
   · rw [extendByOneUnits_apply_of_mem hS t hv]
     exact ht ⟨v, hv⟩
   · rw [extendByOneUnits_apply_of_notMem hS t hv, map_one]
+
+variable (K S) in
+open scoped Classical in
+/-- Extend a tuple of local integral units by one outside an arbitrary set of places. -/
+def extendByOneIntegralUnits :
+    (∀ v : S, (v.val.adicCompletionIntegers K)ˣ) →* (integralAdeles R K)ˣ :=
+  (Units.map (integralAdelesEquivPi K).symm.toMonoidHom).comp <|
+    MulEquiv.piUnits.symm.toMonoidHom.comp <| MonoidHom.pi fun v ↦
+      if h : v ∈ S then
+        Pi.evalMonoidHom (fun w : S ↦ (w.val.adicCompletionIntegers K)ˣ) ⟨v, h⟩
+      else 1
+
+/-- At a place in `S`, extension preserves the given component. -/
+@[simp]
+theorem extendByOneIntegralUnits_apply_of_mem (u : ∀ v : S, (v.val.adicCompletionIntegers K)ˣ)
+    {v : HeightOneSpectrum R} (h : v ∈ S) :
+    ((extendByOneIntegralUnits K S u).val : FiniteAdeleRing R K) v = (u ⟨v, h⟩).val.val := by
+  rw [← coe_integralProj_apply]
+  simp [extendByOneIntegralUnits, Units.coe_map, MulEquiv.val_piUnits_symm_apply, h]
+
+/-- Outside `S`, the extended tuple has value one. -/
+@[simp]
+theorem extendByOneIntegralUnits_apply_of_notMem (u : ∀ v : S, (v.val.adicCompletionIntegers K)ˣ)
+    {v : HeightOneSpectrum R} (h : v ∉ S) :
+    ((extendByOneIntegralUnits K S u).val : FiniteAdeleRing R K) v = 1 := by
+  rw [← coe_integralProj_apply]
+  simp [extendByOneIntegralUnits, Units.coe_map, MulEquiv.val_piUnits_symm_apply, h]
+
+/-- On a finite set the integral extension gives the usual finite idele. -/
+theorem unitsMap_extendByOneIntegralUnits_eq_extendByOneUnits
+    (u : ∀ v : S, (v.val.adicCompletionIntegers K)ˣ) :
+    Units.map ((integralAdeles R K).val : integralAdeles R K →* FiniteAdeleRing R K)
+      (extendByOneIntegralUnits K S u) =
+      extendByOneUnits hS (MulEquiv.piUnits.symm fun v : S ↦
+        Units.map (v.val.adicCompletionIntegers K).subtype (u v)) := by
+  apply Units.ext
+  ext1 v
+  by_cases hv : v ∈ S
+  · rw [extendByOneUnits_apply_of_mem _ _ hv]
+    simp [MulEquiv.val_piUnits_symm_apply, Units.coe_map, hv]
+  · rw [extendByOneUnits_apply_of_notMem _ _ hv]
+    simp [Units.coe_map, hv]
+
+/-- Extension by one distinguishes local integral unit tuples. -/
+theorem extendByOneIntegralUnits_injective : Function.Injective (extendByOneIntegralUnits K S) := by
+  intro u w h
+  funext v
+  apply Units.ext
+  apply Subtype.ext
+  rw [← extendByOneIntegralUnits_apply_of_mem u v.property, h,
+    extendByOneIntegralUnits_apply_of_mem _ v.property]
+
+/-- Extension by one is continuous as a map into the integral adeles. -/
+private theorem continuous_val_extendByOneIntegralUnits :
+    Continuous fun u ↦ (extendByOneIntegralUnits K S u).val := by
+  simp only [extendByOneIntegralUnits, MonoidHom.comp_apply, Units.coe_map,
+    MulEquiv.coe_toMonoidHom]
+  apply continuous_integralAdelesEquivPi_symm.comp'
+  refine continuous_pi fun v ↦ ?_
+  simp only [MulEquiv.val_piUnits_symm_apply, MonoidHom.pi_apply]
+  by_cases hv : v ∈ S <;> simp only [hv]
+  · exact Units.continuous_val.comp (continuous_apply (⟨v, hv⟩ : S))
+  · exact continuous_const
+
+/-- Extension by one is continuous for the topology on integral adelic units. -/
+@[continuity, fun_prop]
+theorem continuous_extendByOneIntegralUnits : Continuous (extendByOneIntegralUnits K S) :=
+  (extendByOneIntegralUnits K S).continuous_iff_continuous_val.mpr
+    continuous_val_extendByOneIntegralUnits
 
 end restrictAt
 

@@ -1,0 +1,184 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SpectralSubspace
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Conj
+public import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian.Basic
+public import TauCeti.MeasureTheory.Function.Lp.MaximalMultiplication.ProjValMeasure
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Conj
+import TauCeti.MeasureTheory.Measure.Haar.Submersion
+
+/-!
+# The spectral measure and the spectral type of the free Hamiltonian
+
+The free Hamiltonian `H₀ = -Δ / (2m)` on `L²(E; F)` is multiplication by `4π² ‖ξ‖² / (2m)` on the
+Fourier side. So its spectral projection for a Borel set `B` cuts off the Fourier transform to the
+set of the `ξ` with `4π² ‖ξ‖² / (2m) ∈ B`, and its diagonal measure at `ψ` is the image of
+`‖𝓕 ψ‖² dξ` under `ξ ↦ 4π² ‖ξ‖² / (2m)`.
+
+For `m ≠ 0` and `E ≠ 0` this map pulls Lebesgue null sets back to null sets, since its derivative
+vanishes only at `0`. So the spectrum of `H₀` is purely absolutely continuous. For `E = 0` or
+`m = 0` the operator is zero, and every vector is an eigenvector.
+
+## Main results
+
+* `TauCeti.spectralPVM_freeHamiltonian`: the spectral measure of `H₀` is the conjugate by `𝓕⁻¹` of
+  the image of multiplication by indicators under `ξ ↦ 4π² ‖ξ‖² / (2m)`.
+* `TauCeti.spectralPVM_freeHamiltonian_diag`,
+  `TauCeti.coeFn_fourier_spectralPVM_freeHamiltonian_proj`: the diagonal measures and the spectral
+  projections of `H₀`.
+* `TauCeti.acSubspace_spectralPVM_freeHamiltonian_eq_top`: for `m ≠ 0` and `E ≠ 0`, every vector is
+  of absolutely continuous type.
+* `TauCeti.ppSpectrum_spectralPVM_freeHamiltonian_eq_empty`,
+  `TauCeti.scSpectrum_spectralPVM_freeHamiltonian_eq_empty`: for `m ≠ 0` and `E ≠ 0`, the pure
+  point and the singular continuous spectra are empty.
+* `TauCeti.acSpectrum_spectralPVM_freeHamiltonian`: for `m > 0`, `E ≠ 0` and `F ≠ 0`, the absolutely
+  continuous spectrum is `[0, ∞)`.
+
+## References
+
+* G. Teschl, *Mathematical Methods in Quantum Mechanics*, Graduate Studies in Mathematics 99,
+  AMS 2009, Section 7.2.
+-/
+
+public section
+
+noncomputable section
+
+open InnerProductSpace MeasureTheory Set
+open scoped ENNReal FourierTransform
+
+namespace TauCeti
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+  [CompleteSpace F] {m : ℝ}
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+private theorem measurable_symbol (m : ℝ) :
+    Measurable fun ξ : E ↦ 4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m) := by
+  fun_prop
+
+/-! ### The spectral measure -/
+
+/-- **The spectral measure of the free Hamiltonian** is the conjugate by the inverse Fourier
+transform of the image of the multiplication by indicators under the multiplier
+`ξ ↦ 4π² ‖ξ‖² / (2m)`: `P(B) = 𝓕⁻¹ M_{1_B(4π² ‖ξ‖² / (2m))} 𝓕`. -/
+theorem spectralPVM_freeHamiltonian (m : ℝ) :
+    (freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m) =
+      ((ProjValMeasure.indicatorMultiplication (volume : Measure E) F).map
+        (fun ξ ↦ 4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m)) (by fun_prop)).conj
+          (Lp.fourierTransformₗᵢ E F).symm := by
+  have hA : IsSelfAdjoint (Lp.maximalMultiplication (E := F) 2 (volume : Measure E)
+      fun ξ ↦ ((4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m) : ℝ) : ℂ)) :=
+    Lp.isSelfAdjoint_maximalMultiplication (by fun_prop) (ae_of_all _ fun _ ↦ Complex.conj_ofReal _)
+  rw [← Lp.spectralPVM_maximalMultiplication (measurable_symbol m) hA,
+    ← LinearPMap.spectralPVM_conj hA]
+  exact LinearPMap.spectralPVM_congr _ _ (freeHamiltonian_def m)
+
+/-- The diagonal measure of the free Hamiltonian at `ψ` is the image of `‖𝓕 ψ‖² dξ` under the
+multiplier `ξ ↦ 4π² ‖ξ‖² / (2m)`. -/
+theorem spectralPVM_freeHamiltonian_diag (ψ : Lp F 2 (volume : Measure E)) :
+    ((freeHamiltonian F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).diag ψ =
+      ((volume : Measure E).withDensity fun ξ ↦
+        ‖(𝓕 ψ : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2).map
+          fun ξ ↦ 4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m) := by
+  rw [spectralPVM_freeHamiltonian, ProjValMeasure.conj_diag, ProjValMeasure.map_diag,
+    ProjValMeasure.indicatorMultiplication_diag, LinearIsometryEquiv.symm_symm,
+    Lp.fourierTransformₗᵢ_apply]
+
+/-- On the Fourier side, the spectral projection of the free Hamiltonian for a Borel set `B` is
+multiplication by the indicator of the set of the `ξ` with `4π² ‖ξ‖² / (2m) ∈ B`. -/
+theorem coeFn_fourier_spectralPVM_freeHamiltonian_proj {B : Set ℝ} (hB : MeasurableSet B)
+    (ψ : Lp F 2 (volume : Measure E)) :
+    (𝓕 (((freeHamiltonian F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).proj B hB ψ) :
+        Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      {ξ | 4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m) ∈ B}.indicator
+        (𝓕 ψ : Lp F 2 (volume : Measure E)) := by
+  simp only [spectralPVM_freeHamiltonian, ProjValMeasure.conj_proj, ProjValMeasure.map_proj,
+    ProjValMeasure.indicatorMultiplication_proj, LinearIsometryEquiv.conjStarAlgEquiv_apply_apply,
+    LinearIsometryEquiv.symm_symm, ← Lp.fourierTransformₗᵢ_apply,
+    LinearIsometryEquiv.apply_symm_apply]
+  exact Lp.indicatorMultiplication_ae _ _
+
+/-! ### Absolute continuity -/
+
+section Nontrivial
+
+variable [Nontrivial E]
+
+/-- **The free Hamiltonian is purely absolutely continuous**: for `m ≠ 0` and `E ≠ 0`, every vector
+is of absolutely continuous type. -/
+theorem acSubspace_spectralPVM_freeHamiltonian_eq_top (hm : m ≠ 0) :
+    ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).acSubspace
+      volume = ⊤ := by
+  refine Submodule.eq_top_iff'.2 fun ψ ↦ ProjValMeasure.mem_acSubspace_iff.2 ?_
+  have hc : 4 * Real.pi ^ 2 / (2 * m) ≠ 0 := by simp [hm, Real.pi_ne_zero]
+  have hsymbol : (fun ξ : E ↦ 4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m)) =
+      fun ξ ↦ 4 * Real.pi ^ 2 / (2 * m) * ‖ξ‖ ^ 2 := funext fun ξ ↦ mul_div_right_comm _ _ _
+  rw [spectralPVM_freeHamiltonian_diag]
+  refine ((withDensity_absolutelyContinuous _ _).map (measurable_symbol m)).trans ?_
+  rw [hsymbol]
+  exact Measure.map_const_mul_norm_sq_absolutelyContinuous volume hc
+
+/-- The free Hamiltonian has no pure point part, so it has no eigenvectors. -/
+theorem ppSubspace_spectralPVM_freeHamiltonian_eq_bot (hm : m ≠ 0) :
+    ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).ppSubspace =
+      ⊥ :=
+  ((ProjValMeasure.acSubspace_eq_top_iff _ volume).1
+    (acSubspace_spectralPVM_freeHamiltonian_eq_top hm)).1
+
+/-- The free Hamiltonian has no singular continuous part. -/
+theorem scSubspace_spectralPVM_freeHamiltonian_eq_bot (hm : m ≠ 0) :
+    ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).scSubspace
+      volume = ⊥ :=
+  ((ProjValMeasure.acSubspace_eq_top_iff _ volume).1
+    (acSubspace_spectralPVM_freeHamiltonian_eq_top hm)).2
+
+/-- The pure point spectrum of the free Hamiltonian is empty. -/
+theorem ppSpectrum_spectralPVM_freeHamiltonian_eq_empty (hm : m ≠ 0) :
+    ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).ppSpectrum =
+      ∅ :=
+  (ProjValMeasure.ppSpectrum_eq_empty_iff_ppSubspace_eq_bot _).2
+    (ppSubspace_spectralPVM_freeHamiltonian_eq_bot hm)
+
+/-- The singular continuous spectrum of the free Hamiltonian is empty. -/
+theorem scSpectrum_spectralPVM_freeHamiltonian_eq_empty (hm : m ≠ 0) :
+    ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).scSpectrum
+      volume = ∅ :=
+  (ProjValMeasure.scSpectrum_eq_empty_iff_scSubspace_eq_bot _ _).2
+    (scSubspace_spectralPVM_freeHamiltonian_eq_bot hm)
+
+/-- **The absolutely continuous spectrum of the free Hamiltonian is `[0, ∞)`.** -/
+theorem acSpectrum_spectralPVM_freeHamiltonian [Nontrivial F] (hm : 0 < m) :
+    ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).acSpectrum
+      volume = Ici 0 := by
+  have h := (isSelfAdjoint_freeHamiltonian (E := E) (F := F) m).spectrum_eq_union_spectrum_restrict
+    volume
+  rw [IsSelfAdjoint.spectrum_restrict_ppSubspace, IsSelfAdjoint.spectrum_restrict_acSubspace,
+    IsSelfAdjoint.spectrum_restrict_scSubspace,
+    ppSpectrum_spectralPVM_freeHamiltonian_eq_empty hm.ne',
+    scSpectrum_spectralPVM_freeHamiltonian_eq_empty hm.ne', image_empty, empty_union, union_empty,
+    spectrum_freeHamiltonian hm] at h
+  exact (Complex.ofReal_injective.image_injective h).symm
+
+end Nontrivial
+
+/-- For `E = 0` the free Hamiltonian is zero, so every vector is an eigenvector and of pure point
+type: the hypothesis `E ≠ 0` is needed for absolute continuity. -/
+theorem ppSubspace_spectralPVM_freeHamiltonian_eq_top_of_subsingleton [Subsingleton E] (m : ℝ) :
+    ((freeHamiltonian (E := E) F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).ppSubspace =
+      ⊤ := by
+  refine Submodule.eq_top_iff'.2 fun ψ ↦ ?_
+  have hgraph : (ψ, (0 : Lp F 2 (volume : Measure E))) ∈ (freeHamiltonian F m).graph := by
+    simp [freeHamiltonian_of_subsingleton, LinearPMap.mem_graph_iff]
+  obtain ⟨x, hx, hAx⟩ := (LinearPMap.mem_graph_iff _).1 hgraph
+  have hx' : (x : Lp F 2 (volume : Measure E)) = ψ := hx
+  exact hx' ▸ (isSelfAdjoint_freeHamiltonian m).mem_ppSubspace_of_apply_eq_smul x (r := 0)
+    (by simpa using hAx)
+
+end TauCeti

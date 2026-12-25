@@ -30,11 +30,10 @@ formula are in `TauCeti.Analysis.ODE.Complex.ApparentSingularity.Analytic`.
 
 ## References
 
-* T. Gannon, *The theory of vector-valued modular forms for the modular group*, arXiv:1310.4458,
-  Lemma 2.2(b), pp. 7–8, for the monic equation obtained from Wronskian cofactors.
-* F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math.
-  Soc. 38 (2025), 627–702, proof of Theorem 7.3.3, pp. 690–691, for the motivating
-  apparent-singularity criterion.
+* T. Gannon, *The theory of vector-valued modular forms for the modular group*, arXiv:1310.4458v1,
+  Lemma 2.2(b), pp. 7–8, equation (16), for the analogous modular-derivative cofactor equation.
+* F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*, arXiv:2109.09040v4,
+  proof of Theorem 7.3.3, pp. 53–54, for the motivating modular differential-equation setting.
 -/
 
 open scoped BigOperators
@@ -113,7 +112,7 @@ theorem analyticAt_leadingFactor (i : Fin s) :
   (Classical.choose_spec
     ((B.analyticAt_center i).analyticOrderAt_eq_natCast.mp (B.order_eq i))).1
 
-@[simp] theorem leadingFactor_ne_zero (i : Fin s) : B.leadingFactor i B.center ≠ 0 :=
+theorem leadingFactor_ne_zero (i : Fin s) : B.leadingFactor i B.center ≠ 0 :=
   (Classical.choose_spec
     ((B.analyticAt_center i).analyticOrderAt_eq_natCast.mp (B.order_eq i))).2.1
 
@@ -552,8 +551,11 @@ facts for every example. -/
       change AnalyticOnNhd ℂ (fun z : ℂ ↦ z ^ ν i) (Metric.ball 0 radius)
       fun_prop
     · intro i
-      show analyticOrderAt (fun z : ℂ ↦ z ^ ν i) 0 = ν i
-      simpa [Pi.pow_def] using analyticOrderAt_centeredMonomial (z₀ := (0 : ℂ)) (n := ν i)
+      have hpower : powerBasis ν i = (fun z : ℂ ↦ z ^ ν i) :=
+        funext (powerBasis_apply ν i)
+      rw [hpower]
+      simpa only [Pi.pow_def, sub_zero] using
+        analyticOrderAt_centeredMonomial (z₀ := (0 : ℂ)) (n := ν i)
 
 @[simp] theorem powerAdaptedBasis_center {s : ℕ} (ν : Fin s → ℕ) (hν : StrictMono ν)
     (radius : ℝ) (hradius : 0 < radius) :

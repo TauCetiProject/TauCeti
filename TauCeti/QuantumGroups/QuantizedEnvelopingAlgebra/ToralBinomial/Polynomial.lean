@@ -47,9 +47,13 @@ identities among these polynomials, evaluated at units of `K`-algebras.
   `[N + c choose m]_v ∈ ℤ[v, v⁻¹]` (`laurentEval_zpow_toralBinomialPolynomial_laurentParameter`).
 * `laurentEval_toralBinomialPolynomial_succ`: the value at a unit `x`, one factor at a time, and
   `smul_laurentEval_toralBinomialPolynomial_succ`, the same with the denominator cleared.
+* `laurentEval_zpow_smul_toralBinomialPolynomial`: for a unit `x` of a `K`-algebra,
+  `[u^d x; c choose m]_u = [x; c + d choose m]_u`.
 * `laurentEval_mul_toralBinomialPolynomial`: the `q`-Vandermonde identity
   `[xy; c choose m]_u = ∑_{a+b=m} u^(cb) [x; c choose a]_u x^b y^(-a) [y; 0 choose b]_u` for units
-  `x`, `y` of a commutative `K`-algebra, when `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`.
+  `x`, `y` of a commutative `K`-algebra, when `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`, and
+  `laurentEval_mul_toralBinomialPolynomial_add`, the same with two shifts:
+  `[xy; c+d choose m]_u = ∑_{a+b=m} u^(cb-da) [x; c choose a]_u x^b y^(-a) [y; d choose b]_u`.
 
 ## References
 
@@ -272,6 +276,20 @@ theorem laurentEval_neg_toralBinomialPolynomial (w : Kˣ) (u : K) (c : ℤ) (n :
   simp only [Units.val_neg, inv_neg]
   ring
 
+/-- **The shift of the toral binomial**: multiplying the point of evaluation by `u^d` adds `d` to
+`c`, that is, `[u^d x; c choose m]_u = [x; c + d choose m]_u`. -/
+theorem laurentEval_zpow_smul_toralBinomialPolynomial {A : Type*} [Ring A] [Algebra K A]
+    (u : Kˣ) (d c : ℤ) (m : ℕ) (x : Aˣ) :
+    laurentEval (u ^ d • x) (toralBinomialPolynomial (u : K) c m) =
+      laurentEval x (toralBinomialPolynomial (u : K) (c + d) m) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [laurentEval_toralBinomialPolynomial_succ, laurentEval_toralBinomialPolynomial_succ, ih]
+    simp only [Units.smul_inv, ← zpow_neg, Units.val_smul, Units.smul_def,
+      Units.val_zpow_eq_zpow_val, smul_smul, ← zpow_add₀ u.ne_zero]
+    ring_nf
+
 variable {R : Type*} [CommRing R] [Algebra K R]
 
 /-- The summand `u^(cb) [x; c choose a]_u x^b y^(-a) [y; 0 choose b]_u` of the `q`-Vandermonde
@@ -372,6 +390,32 @@ theorem laurentEval_mul_toralBinomialPolynomial {u : K} {m : ℕ}
       ring_nf
     rw [laurentEval_toralBinomialPolynomial_succ, ih fun s hs => hm s (by omega), mul_smul_comm,
       hstep, hA, hB, ← sum_add_distrib, hAB, inv_smul_smul₀ hd]
+
+/-- **The `q`-Vandermonde identity for toral binomials, with two shifts**: for units `x`, `y` of a
+commutative `K`-algebra and integers `c`, `d`, if `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`, then
+`[xy; c+d choose m]_u = ∑_{a+b=m} u^(cb-da) [x; c choose a]_u x^b y^(-a) [y; d choose b]_u`. -/
+theorem laurentEval_mul_toralBinomialPolynomial_add {u : K} {m : ℕ}
+    (hm : ∀ s < m, u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)) ≠ 0) (c d : ℤ) (x y : Rˣ) :
+    laurentEval (x * y) (toralBinomialPolynomial u (c + d) m) =
+      ∑ p ∈ antidiagonal m, u ^ (c * p.2 - d * p.1) •
+        (laurentEval x (toralBinomialPolynomial u c p.1) * (x : R) ^ p.2 *
+          ((y⁻¹ : Rˣ) : R) ^ p.1 * laurentEval y (toralBinomialPolynomial u d p.2)) := by
+  rcases m.eq_zero_or_pos with rfl | hpos
+  · simp
+  obtain ⟨u, rfl⟩ : IsUnit u :=
+    isUnit_iff_ne_zero.mpr (by rintro rfl; exact hm 0 hpos (by simp))
+  -- This is the identity with the shifts `c` and `0` at the units `x` and `u^d y`.
+  have hxy : x * u ^ d • y = u ^ d • (x * y) :=
+    Units.ext (by simp only [Units.val_mul, Units.val_smul, mul_smul_comm])
+  have hy : (((u ^ d • y)⁻¹ : Rˣ) : R) = (u : K) ^ (-d) • ((y⁻¹ : Rˣ) : R) := by
+    simp only [Units.smul_inv, ← zpow_neg, Units.val_smul, Units.smul_def,
+      Units.val_zpow_eq_zpow_val]
+  have h := laurentEval_mul_toralBinomialPolynomial hm c x (u ^ d • y)
+  rw [hxy, laurentEval_zpow_smul_toralBinomialPolynomial] at h
+  refine h.trans (sum_congr rfl fun p _ => ?_)
+  rw [laurentEval_zpow_smul_toralBinomialPolynomial, zero_add, hy]
+  simp only [sub_eq_add_neg, ← neg_mul, zpow_add₀ u.ne_zero, zpow_mul, zpow_natCast, smul_pow,
+    mul_smul, mul_smul_comm, smul_mul_assoc]
 
 /-- Peeling the first factor off `[K; c choose s+1]`:
 `[K; c choose s+1] = [K; c-1 choose s] (u^c T - u^(-c) T⁻¹) / (u^(s+1) - u^(-(s+1)))`. -/

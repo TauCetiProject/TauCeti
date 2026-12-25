@@ -57,6 +57,11 @@ spanned by the coefficients of its finite-dimensional type 1 modules.
 * `TauCeti.ConvolutionDual.matrixCoefficientBilinear`, `matrixCoefficientTensor`: bilinearity in
   the functional and the vector, and the induced map `Module.Dual R M ⊗[R] M → A*`.
 * `TauCeti.ConvolutionDual.matrixCoefficientSubmodule`: the span of the matrix coefficients of `M`.
+* `TauCeti.ConvolutionDual.matrixCoefficientSubalgebra`: the span of the matrix coefficients of a
+  family of modules closed under tensor products and containing the trivial module, as a
+  subalgebra of the convolution dual; for finite-dimensional modules over a field it is a
+  subcoalgebra of the finite dual
+  (`TauCeti.ConvolutionDual.isSubcoalgebra_matrixCoefficientSubalgebra`).
 
 ## References
 
@@ -379,5 +384,99 @@ theorem one_le_matrixCoefficientSubmodule_trivial :
   exact matrixCoefficient_mem_submodule H _ _
 
 end Bialgebra
+
+section Family
+
+open BialgebraModule
+
+variable {K H ι : Type*} [Field K] [Semiring H] [Bialgebra K H] {M : ι → Type*}
+  [∀ i, AddCommGroup (M i)] [∀ i, Module K (M i)] [∀ i, Module H (M i)]
+  [∀ i, IsScalarTower K H (M i)]
+
+/-- If the trivial module embeds into a member of the family `M`, the unit of the convolution
+dual, the counit of `H`, belongs to the span of the matrix coefficients of the family. -/
+theorem one_mem_iSup_matrixCoefficientSubmodule
+    (hunit : ∃ i, ∃ f : Trivial K H →ₗ[H] M i, Function.Injective f) :
+    (1 : ConvolutionDual K H) ∈ ⨆ i, matrixCoefficientSubmodule K H (M i) := by
+  obtain ⟨i, f, hf⟩ := hunit
+  exact (le_iSup (fun i => matrixCoefficientSubmodule K H (M i)) i)
+    (matrixCoefficientSubmodule_le_of_injective H f hf
+      (Submodule.one_le.mp (one_le_matrixCoefficientSubmodule_trivial H)))
+
+/-- If the coproduct tensor product of any two members of the family `M` embeds into a member,
+the span of the matrix coefficients of the family is closed under convolution. -/
+theorem mul_mem_iSup_matrixCoefficientSubmodule
+    (htensor : ∀ i j, ∃ k, ∃ f : Tensor K H (M i) (M j) →ₗ[H] M k, Function.Injective f)
+    {c d : ConvolutionDual K H} (hc : c ∈ ⨆ i, matrixCoefficientSubmodule K H (M i))
+    (hd : d ∈ ⨆ i, matrixCoefficientSubmodule K H (M i)) :
+    c * d ∈ ⨆ i, matrixCoefficientSubmodule K H (M i) := by
+  suffices h : (⨆ i, matrixCoefficientSubmodule K H (M i)) *
+      (⨆ i, matrixCoefficientSubmodule K H (M i)) ≤ ⨆ i, matrixCoefficientSubmodule K H (M i) from
+    h (Submodule.mul_mem_mul hc hd)
+  rw [Submodule.iSup_mul]
+  refine iSup_le fun i => ?_
+  rw [Submodule.mul_iSup]
+  refine iSup_le fun j => ?_
+  obtain ⟨k, f, hf⟩ := htensor i j
+  exact (matrixCoefficientSubmodule_mul_le H).trans <|
+    (matrixCoefficientSubmodule_le_of_injective H f hf).trans <|
+      le_iSup (fun i => matrixCoefficientSubmodule K H (M i)) k
+
+/-- The span of the matrix coefficients of a family `M` of modules, as a subalgebra of the
+convolution dual, when the trivial module and the coproduct tensor product of any two members of
+the family embed into members of the family. -/
+noncomputable def matrixCoefficientSubalgebra
+    (hunit : ∃ i, ∃ f : Trivial K H →ₗ[H] M i, Function.Injective f)
+    (htensor : ∀ i j, ∃ k, ∃ f : Tensor K H (M i) (M j) →ₗ[H] M k, Function.Injective f) :
+    Subalgebra K (ConvolutionDual K H) :=
+  (⨆ i, matrixCoefficientSubmodule K H (M i)).toSubalgebra
+    (one_mem_iSup_matrixCoefficientSubmodule hunit)
+    fun _ _ => mul_mem_iSup_matrixCoefficientSubmodule htensor
+
+variable (hunit : ∃ i, ∃ f : Trivial K H →ₗ[H] M i, Function.Injective f)
+  (htensor : ∀ i j, ∃ k, ∃ f : Tensor K H (M i) (M j) →ₗ[H] M k, Function.Injective f)
+
+/-- As a submodule, the subalgebra spanned by the matrix coefficients of the family `M` is the
+span of these matrix coefficients. -/
+@[simp]
+theorem toSubmodule_matrixCoefficientSubalgebra :
+    Subalgebra.toSubmodule (matrixCoefficientSubalgebra hunit htensor) =
+      ⨆ i, matrixCoefficientSubmodule K H (M i) :=
+  Submodule.toSubalgebra_toSubmodule _ _ _
+
+/-- Membership in the subalgebra spanned by the matrix coefficients of the family `M` is
+membership in the span of these matrix coefficients. -/
+@[simp]
+theorem mem_matrixCoefficientSubalgebra {c : ConvolutionDual K H} :
+    c ∈ matrixCoefficientSubalgebra hunit htensor ↔
+      c ∈ ⨆ i, matrixCoefficientSubmodule K H (M i) :=
+  Submodule.mem_toSubalgebra
+
+/-- Every matrix coefficient of a member of the family belongs to the subalgebra it spans. -/
+@[simp high]
+theorem matrixCoefficient_mem_matrixCoefficientSubalgebra (i : ι) (φ : Module.Dual K (M i))
+    (m : M i) : matrixCoefficient H φ m ∈ matrixCoefficientSubalgebra hunit htensor :=
+  (mem_matrixCoefficientSubalgebra hunit htensor).mpr <|
+    (le_iSup (fun i => matrixCoefficientSubmodule K H (M i)) i)
+      (matrixCoefficient_mem_submodule H φ m)
+
+/-- The subalgebra spanned by the matrix coefficients of the family `M` lies in a subalgebra `D`
+iff `D` contains every matrix coefficient of every member of the family. -/
+theorem matrixCoefficientSubalgebra_le_iff {D : Subalgebra K (ConvolutionDual K H)} :
+    matrixCoefficientSubalgebra hunit htensor ≤ D ↔
+      ∀ i (φ : Module.Dual K (M i)) (m : M i), matrixCoefficient H φ m ∈ D := by
+  rw [← Subalgebra.toSubmodule.le_iff_le, toSubmodule_matrixCoefficientSubalgebra,
+    iSup_le_iff]
+  exact forall_congr' fun _ => matrixCoefficientSubmodule_le_iff H
+
+/-- The span of the matrix coefficients of a family of finite-dimensional modules closed under the
+trivial module and tensor products is a subcoalgebra of the finite dual, hence a bialgebra by
+`TauCeti.ConvolutionDual.IsSubcoalgebra.bialgebra`. -/
+theorem isSubcoalgebra_matrixCoefficientSubalgebra [∀ i, FiniteDimensional K (M i)] :
+    IsSubcoalgebra (Subalgebra.toSubmodule (matrixCoefficientSubalgebra hunit htensor)) := by
+  rw [toSubmodule_matrixCoefficientSubalgebra]
+  exact IsSubcoalgebra.iSup fun _ => isSubcoalgebra_matrixCoefficientSubmodule H
+
+end Family
 
 end TauCeti.ConvolutionDual
