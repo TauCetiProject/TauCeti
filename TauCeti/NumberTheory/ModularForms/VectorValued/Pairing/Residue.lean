@@ -22,7 +22,7 @@ original weight. No complex conjugation enters the bilinear pairing.
   arXiv:1310.4458v1, Section 3.5.
 -/
 public noncomputable section
-open scoped Complex.UnitDisc ComplexConjugate Manifold Matrix MatrixGroups Real Topology
+open scoped ComplexConjugate Manifold Matrix MatrixGroups Real Topology
   UpperHalfPlane
 open Complex Filter Matrix MulAction NormedSpace Set Topology UpperHalfPlane
 namespace TauCeti.VectorValuedModularForm
