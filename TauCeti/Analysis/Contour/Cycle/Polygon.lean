@@ -329,8 +329,6 @@ theorem exists_windingNumber_integral_eq_sum_segments {E : Finset (ℂ × ℂ)}
     have hfib (x : ℂ) : {e : E // (e : ℂ × ℂ).2 = x} ≃ {e : E // (e : ℂ × ℂ).1 = x} :=
       Fintype.equivOfCardEq (by rw [hcard (fun e ↦ e.2 = x), hcard (fun e ↦ e.1 = x), hE x])
     exact ⟨Equiv.ofFiberEquiv hfib, fun e ↦ Equiv.ofFiberEquiv_map hfib e⟩
-  have hk (e : E) : NeZero (minimalPeriod σ e) :=
-    ⟨(minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts e)).ne'⟩
   -- Each orbit of `σ` is a closed walk through consecutive segments: a polygon.
   let P (e : E) : Polygon ℂ (minimalPeriod σ e) := ⟨fun i ↦ ((σ^[i] e : E) : ℂ × ℂ).1⟩
   have hP (e : E) (i : Fin (minimalPeriod σ e)) : P e i = ((σ^[i] e : E) : ℂ × ℂ).1 := rfl
