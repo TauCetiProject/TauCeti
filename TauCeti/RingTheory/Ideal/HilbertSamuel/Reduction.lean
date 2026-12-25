@@ -197,16 +197,23 @@ section IntegralClosure
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {I J : Ideal R}
 
+/-- If `I` and `J` have the same integral closure and `J` is finitely generated, then `I` is a
+reduction of `I ⊔ J`. -/
+private theorem isReductionOf_sup_of_integralClosure_eq
+    (hIJ : I.integralClosure = J.integralClosure) (hJ : J.FG) : I.IsReductionOf (I ⊔ J) := by
+  obtain ⟨s, rfl⟩ := hJ
+  exact isReductionOf_sup_span s.finite_toSet
+    (subset_span.trans (hIJ ▸ le_integralClosure (span (s : Set R))))
+
 /-- Finitely generated ideals with the same integral closure have Hilbert–Samuel polynomials of the
 same degree. -/
 theorem natDegree_hilbertSamuelPoly_eq_of_integralClosure_eq
     (hIJ : I.integralClosure = J.integralClosure) (hI : I.FG) (hJ : J.FG) :
     (I.hilbertSamuelPoly M).natDegree = (J.hilbertSamuelPoly M).natDegree := by
   have hfg : (I ⊔ J).FG := Submodule.FG.sup hI hJ
-  have hIred : I.IsReductionOf (I ⊔ J) := isReductionOf_of_le_integralClosure hfg le_sup_left
-    (sup_le (le_integralClosure I) (hIJ ▸ le_integralClosure J))
-  have hJred : J.IsReductionOf (I ⊔ J) := isReductionOf_of_le_integralClosure hfg le_sup_right
-    (sup_le (hIJ.symm ▸ le_integralClosure I) (le_integralClosure J))
+  have hIred := isReductionOf_sup_of_integralClosure_eq hIJ hJ
+  have hJred : J.IsReductionOf (I ⊔ J) :=
+    sup_comm J I ▸ isReductionOf_sup_of_integralClosure_eq hIJ.symm hI
   exact (hIred.natDegree_hilbertSamuelPoly_eq hfg).trans
     (hJred.natDegree_hilbertSamuelPoly_eq hfg).symm
 
@@ -216,10 +223,9 @@ theorem leadingCoeff_hilbertSamuelPoly_eq_of_integralClosure_eq
     (hIJ : I.integralClosure = J.integralClosure) (hI : I.FG) (hJ : J.FG) :
     (I.hilbertSamuelPoly M).leadingCoeff = (J.hilbertSamuelPoly M).leadingCoeff := by
   have hfg : (I ⊔ J).FG := Submodule.FG.sup hI hJ
-  have hIred : I.IsReductionOf (I ⊔ J) := isReductionOf_of_le_integralClosure hfg le_sup_left
-    (sup_le (le_integralClosure I) (hIJ ▸ le_integralClosure J))
-  have hJred : J.IsReductionOf (I ⊔ J) := isReductionOf_of_le_integralClosure hfg le_sup_right
-    (sup_le (hIJ.symm ▸ le_integralClosure I) (le_integralClosure J))
+  have hIred := isReductionOf_sup_of_integralClosure_eq hIJ hJ
+  have hJred : J.IsReductionOf (I ⊔ J) :=
+    sup_comm J I ▸ isReductionOf_sup_of_integralClosure_eq hIJ.symm hI
   exact (hIred.leadingCoeff_hilbertSamuelPoly_eq hfg).trans
     (hJred.leadingCoeff_hilbertSamuelPoly_eq hfg).symm
 
@@ -229,12 +235,14 @@ theorem coeff_hilbertSamuelPoly_eq_of_integralClosure_eq
     (hIJ : I.integralClosure = J.integralClosure) (hI : I.FG) (hJ : J.FG) {d : ℕ}
     (hd : (I.hilbertSamuelPoly M).natDegree ≤ d) :
     (I.hilbertSamuelPoly M).coeff d = (J.hilbertSamuelPoly M).coeff d := by
-  have hdeg := natDegree_hilbertSamuelPoly_eq_of_integralClosure_eq (M := M) hIJ hI hJ
-  rcases hd.eq_or_lt with rfl | hlt
-  · rw [Polynomial.coeff_natDegree, hdeg, Polynomial.coeff_natDegree]
-    exact leadingCoeff_hilbertSamuelPoly_eq_of_integralClosure_eq hIJ hI hJ
-  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt hlt,
-      Polynomial.coeff_eq_zero_of_natDegree_lt (hdeg ▸ hlt)]
+  have hfg : (I ⊔ J).FG := Submodule.FG.sup hI hJ
+  have hIred := isReductionOf_sup_of_integralClosure_eq hIJ hJ
+  have hJred : J.IsReductionOf (I ⊔ J) :=
+    sup_comm J I ▸ isReductionOf_sup_of_integralClosure_eq hIJ.symm hI
+  have hd' : ((I ⊔ J).hilbertSamuelPoly M).natDegree ≤ d :=
+    hIred.natDegree_hilbertSamuelPoly_eq (M := M) hfg ▸ hd
+  exact (hIred.coeff_hilbertSamuelPoly_eq hfg hd').trans
+    (hJred.coeff_hilbertSamuelPoly_eq hfg hd').symm
 
 /-- Finitely generated ideals with the same integral closure have the same Hilbert–Samuel
 multiplicity in every dimension at least the degree of the polynomial. -/
