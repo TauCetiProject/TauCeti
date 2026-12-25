@@ -34,11 +34,14 @@ the spectrum of `T` lies in `[0, 1]` exactly when every eigenvalue is at most `1
 
 ## Main results
 
-* `TauCeti.SpectralForm.inner_eigenvector`: the eigenvectors of nonzero eigenvalue are orthonormal.
+* `TauCeti.SpectralForm.inner_eigenvector`, `TauCeti.SpectralForm.orthonormal_eigenvector`: the
+  eigenvectors of nonzero eigenvalue are orthonormal.
 * `TauCeti.SpectralForm.hasSum_rankOne`: `T = ∑ₖ λₖ |φₖ⟩⟨φₖ|` in operator norm.
 * `TauCeti.SpectralForm.isPositive`: `T` is positive.
 * `TauCeti.SpectralForm.nuclearENorm_eq_tsum`: `‖T‖₁ = ∑ₖ λₖ` in `ℝ≥0∞`.
 * `TauCeti.SpectralForm.apply_eigenvector`: `T φₖ = λₖ φₖ` when `λₖ ≠ 0`.
+* `TauCeti.SpectralForm.le_one_iff`: `T ≤ 1` if and only if every `λₖ ≤ 1` (Bessel's inequality,
+  `TauCeti.SpectralForm.le_one`).
 * `TauCeti.SpectralForm.spectrum_subset_Icc_iff`: the real spectrum of `T` lies in `[0, 1]` if and
   only if every `λₖ ≤ 1`; `TauCeti.SpectralForm.spectrum_complex_subset_Icc_iff` is the same for
   the complex spectrum when `𝕜 = ℂ`.
@@ -86,6 +89,12 @@ theorem inner_eigenvector {i j : ℕ} (hi : F.eigenvalue i ≠ 0) (hj : F.eigenv
   filter_upwards [F.coeFn_eigenvector i, F.coeFn_eigenvector j] with x hxi hxj
   rw [hxi, hxj, RCLike.inner_apply, mul_comm]
 
+/-- The eigenvectors of nonzero eigenvalue form an orthonormal family in `L²(μ|W)`. -/
+theorem orthonormal_eigenvector :
+    Orthonormal 𝕜 fun i : {k // F.eigenvalue k ≠ 0} ↦ F.eigenvector i :=
+  orthonormal_iff_ite.2 fun i j ↦ by
+    simpa only [Subtype.ext_iff] using F.inner_eigenvector i.property j.property
+
 /-- An eigenvector of nonzero eigenvalue has norm `1`. -/
 theorem norm_eigenvector {k : ℕ} (hk : F.eigenvalue k ≠ 0) : ‖F.eigenvector k‖ = 1 := by
   have h := F.inner_eigenvector hk hk
@@ -109,7 +118,7 @@ private theorem norm_eigenvalue_smul_le {E : Type*} [NormedAddCommGroup E] [Norm
         mul_le_mul_of_nonneg_left hv (F.eigenvalue_nonneg k)
     _ = F.eigenvalue k := F.eigenvalue_mul_norm_eigenvector_sq k
 
-/-- The kernel series `∑ₖ λₖ φₖ ⊗ conj φₖ` in `L²(μ|W ⊗ μ|W)`. -/
+/-- The `k`-th term `λₖ φₖ ⊗ conj φₖ` of the kernel series in `L²(μ|W ⊗ μ|W)`. -/
 private def kernelTerm (k : ℕ) : Lp 𝕜 2 ((μ.restrict W).prod (μ.restrict W)) :=
   (F.eigenvalue k : 𝕜) • Lp.prodMul (F.eigenvector k) (star (F.eigenvector k))
 
@@ -173,8 +182,9 @@ theorem hasSum_re_inner_apply_self (hW : MeasurableSet W)
   simp only [RCLike.reCLM_apply, innerSL_apply_apply, ContinuousLinearMap.apply_apply,
     smul_apply, rankOne_apply, inner_smul_right] at h
   convert h using 2 with k
-  rw [← inner_conj_symm f, RCLike.mul_conj, RCLike.norm_conj, ← RCLike.ofReal_pow,
-    ← RCLike.ofReal_mul, RCLike.ofReal_re]
+  -- `⟪φₖ, f⟫ ⟪f, φₖ⟫ = |⟪f, φₖ⟫|²`, a real number
+  rw [← inner_conj_symm f, RCLike.mul_conj, RCLike.norm_conj]
+  norm_cast
 
 /-- **The trace norm of the integral operator of a spectral form** is the sum of the eigenvalues:
 `‖T‖₁ = ∑ₖ λₖ` in `ℝ≥0∞`. -/
@@ -219,20 +229,34 @@ theorem apply_eigenvector (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun 
     · rw [hjk, one_smul]
     · rw [zero_smul, smul_zero]
 
-/-- The eigenvalues are in the real spectrum of the integral operator. -/
+/-- Each nonzero eigenvalue `λₖ` lies in the real spectrum of the integral operator. -/
 theorem eigenvalue_mem_spectrum (hW : MeasurableSet W)
     (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) {k : ℕ} (hk : F.eigenvalue k ≠ 0) :
     F.eigenvalue k ∈ spectrum ℝ T := by
-  rw [spectrum.mem_iff]
-  rintro ⟨u, hu⟩
-  have h0 : (algebraMap ℝ _ (F.eigenvalue k) - T) (F.eigenvector k) = 0 := by
-    rw [sub_apply, F.apply_eigenvector hW hT hk, Algebra.algebraMap_eq_smul_one, smul_apply,
-      one_apply_eq_self, RCLike.real_smul_eq_coe_smul (K := 𝕜), sub_self]
-  have h1 : F.eigenvector k = 0 := calc
-    F.eigenvector k = (↑u⁻¹ * ↑u : Lp 𝕜 2 (μ.restrict W) →L[𝕜] _) (F.eigenvector k) := by
-      rw [u.inv_mul, one_apply_eq_self]
-    _ = 0 := by rw [mul_apply_eq_comp, hu, h0, map_zero]
-  simpa [h1] using F.norm_eigenvector hk
+  have h : Module.End.HasEigenvector (T : Module.End 𝕜 (Lp 𝕜 2 (μ.restrict W)))
+      (F.eigenvalue k : 𝕜) (F.eigenvector k) :=
+    ⟨Module.End.mem_eigenspace_iff.2 (F.apply_eigenvector hW hT hk), fun h0 ↦ by
+      simpa [h0] using F.norm_eigenvector hk⟩
+  have hmem := (Module.End.hasEigenvalue_of_hasEigenvector h).mem_spectrum
+  rw [← ContinuousLinearMap.spectrum_eq] at hmem
+  exact (spectrum.algebraMap_mem_iff 𝕜).1 hmem
+
+/-- **Bessel bound**: if every eigenvalue is at most `1`, then `re ⟪f, T f⟫ ≤ ‖f‖²` for every `f`,
+that is, the integral operator is at most the identity. -/
+theorem le_one (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2)
+    (h : ∀ k, F.eigenvalue k ≤ 1) : T ≤ 1 := by
+  rw [ContinuousLinearMap.le_def]
+  refine ⟨isPositive_one.isSymmetric.sub (F.isPositive hW hT).isSymmetric, fun x ↦ ?_⟩
+  -- Bessel's inequality for the orthonormal eigenvectors of nonzero eigenvalue.
+  have hs := (hasSum_subtype_iff_of_support_subset (s := {k | F.eigenvalue k ≠ 0})
+    fun k hk ↦ left_ne_zero_of_mul hk).2 (F.hasSum_re_inner_apply_self hW hT x)
+  have hx : RCLike.re ⟪x, T x⟫_𝕜 ≤ ‖x‖ ^ 2 := by
+    refine (hasSum_le (fun i ↦ ?_) hs (F.orthonormal_eigenvector.inner_products_summable
+      x).hasSum).trans (F.orthonormal_eigenvector.tsum_inner_products_le x)
+    rw [norm_inner_symm]
+    exact mul_le_of_le_one_left (sq_nonneg _) (h i)
+  rw [inner_re_symm] at hx
+  simpa [reApplyInnerSelf_apply, inner_sub_left, inner_self_eq_norm_sq] using hx
 
 /-- **The spectrum of the integral operator** lies in `[0, 1]` exactly when every eigenvalue is
 at most `1`. -/
@@ -246,20 +270,17 @@ theorem spectrum_subset_Icc_iff (hW : MeasurableSet W)
     · exact (h (F.eigenvalue_mem_spectrum hW hT hk)).2
   refine TauCeti.spectrum_subset_Icc_of_nonneg_of_le_algebraMap
     (nonneg_iff_isPositive.2 (F.isPositive hW hT)) ?_
-  rw [map_one, ContinuousLinearMap.le_def]
-  refine ⟨isPositive_one.isSymmetric.sub (F.isPositive hW hT).isSymmetric, fun x ↦ ?_⟩
-  rw [reApplyInnerSelf_apply, sub_apply, one_apply_eq_self, inner_sub_left, map_sub, sub_nonneg,
-    ← inner_conj_symm, RCLike.conj_re, inner_self_eq_norm_sq]
-  -- Bessel's inequality for the orthonormal eigenvectors of nonzero eigenvalue.
-  have hv : Orthonormal 𝕜 fun i : {k // F.eigenvalue k ≠ 0} ↦ F.eigenvector i :=
-    orthonormal_iff_ite.2 fun i j ↦ by
-      simpa only [Subtype.ext_iff] using F.inner_eigenvector i.property j.property
-  have hs := (hasSum_subtype_iff_of_support_subset (s := {k | F.eigenvalue k ≠ 0})
-    fun k hk ↦ left_ne_zero_of_mul hk).2 (F.hasSum_re_inner_apply_self hW hT x)
-  refine (hasSum_le (fun i ↦ ?_) hs (hv.inner_products_summable x).hasSum).trans
-    (hv.tsum_inner_products_le x)
-  rw [norm_inner_symm]
-  exact mul_le_of_le_one_left (sq_nonneg _) (h i)
+  rw [map_one]
+  exact F.le_one hW hT h
+
+/-- **The operator bound `T ≤ 1`** holds for the integral operator exactly when every eigenvalue
+is at most `1`. -/
+theorem le_one_iff (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) :
+    T ≤ 1 ↔ ∀ k, F.eigenvalue k ≤ 1 := by
+  refine ⟨fun h ↦ (F.spectrum_subset_Icc_iff hW hT).1 ?_, F.le_one hW hT⟩
+  refine TauCeti.spectrum_subset_Icc_of_nonneg_of_le_algebraMap
+    (nonneg_iff_isPositive.2 (F.isPositive hW hT)) ?_
+  rwa [map_one]
 
 end SpectralForm
 
@@ -283,8 +304,8 @@ theorem SpectralForm.spectrum_complex_subset_Icc_iff (hW : MeasurableSet W)
     ← Complex.ofReal_one, Complex.real_le_real]
 
 /-- **The integral operator of a spectral form** on a measurable window is positive and trace
-class, with trace norm `∑ₖ λₖ`, which is also the integral of the diagonal `∫_W K(x, x) dμ`; its
-spectrum lies in `[0, 1]` exactly when every eigenvalue is at most `1`. -/
+class, with trace norm `∑ₖ λₖ`, which is also the lower integral `∫⁻_W ofReal (re K(x, x)) dμ` of
+the diagonal; its spectrum lies in `[0, 1]` exactly when every eigenvalue is at most `1`. -/
 theorem SpectralForm.integralOperator (hW : MeasurableSet W)
     (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) :
     T.IsPositive ∧ T.nuclearENorm = ∑' k, ENNReal.ofReal (F.eigenvalue k) ∧
