@@ -12,7 +12,6 @@ public import TauCeti.Statistics.LinearModel.OneWay
 import TauCeti.Algebra.BigOperators.Finset.SquaredDeviation
 import TauCeti.Data.Fintype.BoolFun
 import TauCeti.MeasureTheory.Integral.Bochner.Set
-import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Probability.Distributions.BetaBinomial.Posterior
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 import TauCeti.Probability.Moments.Variance
@@ -516,30 +515,6 @@ theorem integral_pi_bernoulliMeasure_sub_sq_eq_add {ι : Type*} [Fintype ι] [De
   congr 1
   exact Finset.sum_congr rfl fun x hx ↦ by rw [(Finset.mem_filter.1 hx).2]
 
-/-- The squared-error risk of any estimator of `n` independent Bernoulli trials is continuous on
-the unit interval. -/
-theorem continuous_integral_pi_bernoulliMeasure_sub_sq {ι : Type*} [Fintype ι]
-    (δ : (ι → Bool) → ℝ) :
-    Continuous fun p : I ↦
-      ∫ x, (δ x - (p : ℝ)) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p)) := by
-  classical
-  have heq : (fun p : I ↦
-      ∫ x, (δ x - (p : ℝ)) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p))) =
-      fun p : I ↦ ∑ x : ι → Bool,
-        ((p : ℝ) ^ #{i | x i = true} * (1 - p) ^ (Fintype.card ι - #{i | x i = true})) *
-          (δ x - p) ^ 2 := by
-    funext p
-    rw [(hasDensity_pi_bernoulliMeasure p).integral_eq, integral_count]
-    simp_rw [smul_eq_mul]
-  rw [heq]
-  fun_prop
-
-private theorem integrable_integral_pi_bernoulliMeasure_sub_sq {ι : Type*} [Fintype ι]
-    (δ : (ι → Bool) → ℝ) (π : Measure I) [IsFiniteMeasure π] :
-    Integrable (fun p : I ↦
-      ∫ x, (δ x - (p : ℝ)) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p))) π :=
-  (continuous_integral_pi_bernoulliMeasure_sub_sq δ).integrable_of_compactSpace
-
 /-- For positive shape parameters `a, b > 0`, the posterior-mean shrinkage estimator
 `x ↦ (#{i | x i = true} + a) / (card ι + a + b)` is a Bayes estimator of the Bernoulli proportion
 from independent trials under squared-error loss and the `Beta(a, b)` prior on `[0, 1]`. -/
@@ -552,7 +527,7 @@ theorem isBayesRule_pi_bernoulliMeasure_betaMeasure {ι : Type*} [Fintype ι] {a
   classical
   set π := (betaMeasure a b).map (Set.projIcc (0 : ℝ) 1 zero_le_one)
   have := isProbabilityMeasureBeta ha hb
-  refine ⟨integrable_integral_pi_bernoulliMeasure_sub_sq _ π, fun δ _ ↦ ?_⟩
+  refine ⟨integrable_integral_pi_bernoulliMeasure (fun _ _ ↦ by fun_prop) π, fun δ _ ↦ ?_⟩
   dsimp only
   simp_rw [fun p : I ↦ integral_comp_card_filter_pi_bernoulliMeasure (ι := ι)
     (by decide : true ≠ false) (measurableSet_singleton _) p
@@ -561,7 +536,7 @@ theorem isBayesRule_pi_bernoulliMeasure_betaMeasure {ι : Type*} [Fintype ι] {a
   refine ((isBayesRule_binomial_betaMeasure (Fintype.card ι) ha hb).integral_le r
     (integrable_integral_binomial _ (fun _ _ ↦ by fun_prop) π)).trans ?_
   refine integral_mono (integrable_integral_binomial _ (fun _ _ ↦ by fun_prop) π)
-    (integrable_integral_pi_bernoulliMeasure_sub_sq δ π) fun p ↦ ?_
+    (integrable_integral_pi_bernoulliMeasure (fun _ _ ↦ by fun_prop) π) fun p ↦ ?_
   rw [integral_pi_bernoulliMeasure_sub_sq_eq_add δ p]
   exact le_add_of_nonneg_right (integral_nonneg fun _ ↦ sq_nonneg _)
 
@@ -603,22 +578,14 @@ theorem eq_add_div_of_isBayesRule_pi_bernoulliMeasure_betaMeasure {ι : Type*} [
   have := isProbabilityMeasureBeta ha hb
   set r : ℕ → ℝ := groupMean (fun x : ι → Bool ↦ #{i | x i = true}) δ
   have hrem_int : Integrable (fun p : I ↦
-      ∫ x, (δ x - r #{i | x i = true}) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p))) π := by
-    have heq : (fun p : I ↦
-        ∫ x, (δ x - r #{i | x i = true}) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p))) =
-        (fun p : I ↦ ∫ x, (δ x - (p : ℝ)) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p))) -
-          fun p : I ↦ ∫ k, (r k - (p : ℝ)) ^ 2 ∂Bin(n, p) :=
-      funext fun p ↦ by
-        simp only [Pi.sub_apply]
-        linarith [integral_pi_bernoulliMeasure_sub_sq_eq_add δ p]
-    rw [heq]
-    exact (integrable_integral_pi_bernoulliMeasure_sub_sq δ π).sub
-      (integrable_integral_binomial n (fun _ _ ↦ by fun_prop) π)
+      ∫ x, (δ x - r #{i | x i = true}) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p))) π :=
+    integrable_integral_pi_bernoulliMeasure (f := fun _ x ↦ (δ x - r #{i | x i = true}) ^ 2)
+      (fun _ _ ↦ continuous_const) π
   have hle : ∫ p : I, ((∫ k, (r k - (p : ℝ)) ^ 2 ∂Bin(n, p)) +
       ∫ x, (δ x - r #{i | x i = true}) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p))) ∂π ≤
       ∫ p : I, ∫ k, (((k : ℝ) + a) / (n + a + b) - p) ^ 2 ∂Bin(n, p) ∂π := by
     have h0 := hδ.integral_le (fun x ↦ ((#{i | x i = true} : ℝ) + a) / (n + a + b))
-      (integrable_integral_pi_bernoulliMeasure_sub_sq _ π)
+      (integrable_integral_pi_bernoulliMeasure (fun _ _ ↦ by fun_prop) π)
     simp_rw [integral_pi_bernoulliMeasure_sub_sq_eq_add δ] at h0
     refine h0.trans_eq (integral_congr_ae (ae_of_all _ fun p ↦ ?_))
     exact integral_comp_card_filter_pi_bernoulliMeasure (by decide : true ≠ false)
@@ -642,7 +609,7 @@ theorem isAdmissibleRisk_pi_bernoulliMeasure_add_div {ι : Type*} [Fintype ι] {
       (fun x ↦ ((#{i | x i = true} : ℝ) + a) / (Fintype.card ι + a + b)) := by
   have := isProbabilityMeasureBeta ha hb
   refine (isBayesRule_pi_bernoulliMeasure_betaMeasure (ι := ι) ha hb).isAdmissibleRisk_of_unique
-    (fun δ _ ↦ integrable_integral_pi_bernoulliMeasure_sub_sq δ _) fun δ hδ ↦ ?_
+    (fun δ _ ↦ integrable_integral_pi_bernoulliMeasure (fun _ _ ↦ by fun_prop) _) fun δ hδ ↦ ?_
   rw [eq_add_div_of_isBayesRule_pi_bernoulliMeasure_betaMeasure ha hb hδ]
 
 /-- **Minimax estimation of a Bernoulli proportion from `n` independent trials.** For a nonempty
@@ -673,7 +640,7 @@ theorem isMinimaxRule_pi_bernoulliMeasure_sqrt {ι : Type*} [Fintype ι] [Nonemp
     funext fun x ↦ by simp only [δ₀, n]; ring
   refine IsMinimaxRule.of_isBayesRule_of_const
     (halg ▸ isBayesRule_pi_bernoulliMeasure_betaMeasure (ι := ι) hpos hpos)
-    (fun δ _ ↦ integrable_integral_pi_bernoulliMeasure_sub_sq δ _) fun p ↦ ?_
+    (fun δ _ ↦ integrable_integral_pi_bernoulliMeasure (fun _ _ ↦ by fun_prop) _) fun p ↦ ?_
   rw [integral_comp_card_filter_pi_bernoulliMeasure (by decide : true ≠ false)
       (measurableSet_singleton _) p (fun k ↦ (((k : ℝ) + √n / 2) / (n + √n) - p) ^ 2),
     integral_sqrt_div_sub_sq_binomial hn p]
