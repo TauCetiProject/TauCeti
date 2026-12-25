@@ -267,17 +267,11 @@ theorem isOpen_setOf_germ_mem_nonZeroDivisors [X.IsLocallyNoetherian] {U : Opens
   refine isOpen_iff_mem_nhds.mpr ?_
   rintro x ⟨hxU, hx⟩
   -- a noetherian chart `f : Spf A ⟶ X` around `x` with image in `U`
-  obtain ⟨A, _, _, _, _, _, φ, hφ, p, hp⟩ :=
-    IsLocallyNoetherian.exists_isNoetherianRing (X := X.restrict U) ⟨x, hxU⟩
-  let i := X.toLocallyRingedSpace.ofRestrict U.isOpenEmbedding
-  let f : Spf A ⟶ X.toLocallyRingedSpace := φ ≫ i
-  have hf : LocallyRingedSpace.IsOpenImmersion f :=
-    @LocallyRingedSpace.IsOpenImmersion.comp _ _ _ φ hφ i <|
-      inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
-        (X.toLocallyRingedSpace.ofRestrict U.isOpenEmbedding))
-  have hfU (q : Spf.carrier A) : f.base q ∈ U := (φ.base q).property
-  have hpx : f.base p = x := congrArg i.base hp
-  subst hpx
+  obtain ⟨V, hV, hxV, hVU⟩ := X.exists_isAffineOpen_mem_le hxU
+  obtain ⟨A, _, _, _, _, f, hf, hfV⟩ := (isAffineOpen_def X V).mp hV
+  have := isNoetherianRing_of_isOpenImmersion f
+  obtain ⟨p, rfl⟩ := hfV.ge hxV
+  have hfU (q : Spf.carrier A) : f.base q ∈ U := hVU (hfV.le ⟨q, rfl⟩)
   -- the section `t` pulls back to the global section given by some `a ∈ A`
   have hle : ⊤ ≤ (Opens.map f.base).obj U := fun q _ ↦ hfU q
   obtain ⟨a, ha⟩ : ∃ a : A, (Spf.topSectionsIso A).inv a =
