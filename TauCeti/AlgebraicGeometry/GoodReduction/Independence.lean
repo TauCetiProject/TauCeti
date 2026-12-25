@@ -33,10 +33,9 @@ Combined with the invariance of good reduction under change of the base
 across bases (`TauCeti.AlgebraicGeometry.AbelianScheme.hasGoodReductionAt_comap_iff`):
 for a morphism `g : T ⟶ S` from another connected Dedekind scheme, good reduction of `H` at `g t`
 computed in `𝒜` agrees with good reduction at `t` of the base change of `H` computed in any abelian
-scheme over `T` whose generic fibre is the base change of `A`. The expected special case
-`T = Spec 𝒪_{S,s}`, saying that good reduction at `s` depends only on the local ring at `s`, would
-follow once a map of function fields `κ` over `Spec 𝒪_{S,s} ⟶ S` and the bound
-`dim Spec 𝒪_{S,s} ≤ 1` are available; it is not stated in this file.
+scheme over `T` whose generic fibre is the base change of `A`. With `T = Spec 𝒪_{S,s}` (given a
+map of function fields `κ` over `Spec 𝒪_{S,s} ⟶ S` and `dim 𝒪_{S,s} ≤ 1`), this says that good
+reduction at `s` depends only on the local ring at `s`.
 
 ## Main results
 
@@ -152,8 +151,8 @@ be an abelian scheme over `S` with generic fibre `ι : Aη ⟶ A`, and `B` an ab
 with generic fibre `ι' : Bη ⟶ B`, such that `Bη` is the base change of `Aη` along `κ`, through
 `γ`. A closed subscheme `V(J)` of `Aη` has good reduction at `g t` in `A` exactly when its inverse
 image under `γ` has good reduction at `t` in `B`. Applied to `T = Spec 𝒪_{S,s}`, given a map of
-function fields `κ` and the dimension bound, this would compute good reduction at `s` over the
-local ring at `s`; that specialisation is not stated here. -/
+function fields `κ` and the dimension bound, this computes good reduction at `s` over the local
+ring at `s`. -/
 theorem hasGoodReductionAt_comap_iff
     (hS : ∀ s : S, ValuationRing (S.presheaf.stalk s)) (hT : topologicalKrullDim T ≤ 1)
     (A : AbelianScheme S) (B : AbelianScheme T) (g : T ⟶ S)
