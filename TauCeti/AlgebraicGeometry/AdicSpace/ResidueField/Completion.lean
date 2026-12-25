@@ -38,6 +38,19 @@ open Huber
 
 variable {A : Type*} [CommRing A]
 
+/-- The valued residue field of an analytic point, before completion, is Tate. -/
+theorem IsAnalyticPoint.isTateRing_withVal_residueFieldValuation
+    [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A] {v : Spv A}
+    (ha : v.IsAnalyticPoint) (hv : v.IsContinuous) :
+    IsTateRing (WithVal (residueFieldValuation v)) := by
+  obtain ⟨a, hnil, ha'⟩ :=
+    (isAnalyticPoint_iff_exists_isTopologicallyNilpotent_notMem_supp v).mp ha
+  apply IsTateRing.of_valued _ (hnil.map (continuous_algebraMap_residueFieldValuation hv))
+  intro heq
+  apply ha'
+  rw [v.supp_eq_valuation_supp, Valuation.mem_supp_iff,
+    ← valued_algebraMap_residueFieldValuation v a, heq, map_zero]
+
 /-- The completed residue field of an analytic point is Tate. -/
 theorem IsAnalyticPoint.isTateRing_residueFieldCompletion
     [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A] {v : Spv A}

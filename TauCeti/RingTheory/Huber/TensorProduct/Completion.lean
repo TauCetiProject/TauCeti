@@ -149,6 +149,26 @@ theorem algebraMap_eq_inl : algebraMap A (CompletedTensor A B C) =
 @[fun_prop] theorem continuous_inr : Continuous (inr A B C) :=
   (continuous_toCompletion A B C).comp (isAdicHom_includeRight_tensorTopology A B C).continuous
 
+/-- The tensor topology is induced from the completed tensor ring along the completion map. -/
+theorem isInducing_toCompletion :
+    letI := tensorTopology A B C
+    Topology.IsInducing (toCompletion A B C) :=
+  (Completion.isDenseInducing_coe (X := B ⊗[A] C)).isInducing
+
+/-- An element of `B` is topologically nilpotent in `B ⊗̂[A] C` exactly when `b ⊗ 1` is
+topologically nilpotent for the tensor topology. -/
+theorem isTopologicallyNilpotent_inl_iff (b : B) :
+    IsTopologicallyNilpotent (inl A B C b) ↔
+      letI := tensorTopology A B C
+      IsTopologicallyNilpotent (b ⊗ₜ[A] (1 : C)) := by
+  let := tensorTopology A B C
+  have h : (fun n ↦ inl A B C b ^ n) = toCompletion A B C ∘ fun n ↦ (b ⊗ₜ[A] (1 : C)) ^ n := by
+    funext n
+    rw [Function.comp_apply, map_pow]
+    rfl
+  rw [IsTopologicallyNilpotent, IsTopologicallyNilpotent,
+    (isInducing_toCompletion A B C).tendsto_nhds_iff, map_zero, h]
+
 /-- The canonical tensor map is adic. -/
 theorem isAdicHom_toCompletion : IsAdicHom (toCompletion A B C) := IsAdicHom.coeRingHom
 
