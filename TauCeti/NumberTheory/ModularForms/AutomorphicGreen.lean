@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.PointPair
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.RealAnalytic
 import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
-import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Pow
 import TauCeti.Analysis.SumIntegralComparisons
 import TauCeti.NumberTheory.Modular.Stabilizer
 
@@ -346,37 +346,23 @@ theorem automorphicGreen_comm (N : ℕ) (s : ℂ) (z w : ℍ) :
 
 /-! ### The eigen-equation -/
 
-/-- Moving the base point of `cosh d(·, p)` by less than `R` changes `cosh d(·, p) ^ (-σ)` by at
-most the factor `e^{R σ}`. -/
-private theorem cosh_dist_rpow_neg_le {τ z : ℍ} {R : ℝ} (hτ : dist τ z < R) (p : ℍ) {σ : ℝ}
-    (hσ : 0 ≤ σ) :
-    Real.cosh (dist τ p) ^ (-σ) ≤ Real.exp R ^ σ * Real.cosh (dist z p) ^ (-σ) := by
-  have hle : Real.cosh (dist z p) ≤ Real.exp R * Real.cosh (dist τ p) := by
-    calc Real.cosh (dist z p) ≤ Real.cosh (dist τ p + dist z τ) := by
-          rw [Real.cosh_le_cosh, abs_of_nonneg dist_nonneg, abs_of_nonneg (by positivity), add_comm]
-          exact dist_triangle z τ p
-      _ ≤ Real.exp |dist z τ| * Real.cosh (dist τ p) := Real.cosh_add_le_exp_abs_mul_cosh _ _
-      _ ≤ Real.exp R * Real.cosh (dist τ p) := by
-          rw [abs_of_nonneg dist_nonneg, dist_comm]
-          gcongr
-  refine (Real.rpow_le_rpow_of_nonpos (div_pos (Real.cosh_pos _) (Real.exp_pos R))
-    ((div_le_iff₀' (Real.exp_pos R)).2 hle) (by linarith)).trans_eq ?_
-  rw [Real.div_rpow (Real.cosh_pos _).le (Real.exp_pos R).le, Real.rpow_neg (Real.exp_pos R).le,
-    div_inv_eq_mul, mul_comm]
-
 /-- On the hyperbolic ball of radius `R` about `z`, a bound `C (cosh d(τ, p)) ^ (-σ) / (Im τ) ^ k`
 is at most a constant multiple of `(cosh d(z, p)) ^ (-σ)`. -/
 private theorem mul_cosh_dist_rpow_neg_div_pow_le {τ z : ℍ} {R : ℝ} (hτ : dist τ z < R) (p : ℍ)
     {σ C : ℝ} (hσ : 0 ≤ σ) (hC : 0 ≤ C) (k : ℕ) :
     C * Real.cosh (dist τ p) ^ (-σ) / τ.im ^ k ≤
-      C * Real.exp R ^ σ / (z.im / Real.exp R) ^ k * Real.cosh (dist z p) ^ (-σ) := by
+      C * Real.exp (σ * R) / (z.im / Real.exp R) ^ k * Real.cosh (dist z p) ^ (-σ) := by
   have him : z.im / Real.exp R ≤ τ.im :=
     (div_le_div_of_nonneg_left z.im_pos.le (Real.exp_pos _)
       (Real.exp_le_exp.2 ((dist_comm z τ).trans_lt hτ).le)).trans (im_div_exp_dist_le z τ)
+  have hcosh : Real.cosh (dist τ p) ^ (-σ) ≤
+      Real.exp (σ * R) * Real.cosh (dist z p) ^ (-σ) := by
+    refine (Real.cosh_dist_rpow_le_exp_mul_cosh_dist_rpow τ z p (-σ)).trans ?_
+    rw [abs_neg, abs_of_nonneg hσ]
+    gcongr
   calc C * Real.cosh (dist τ p) ^ (-σ) / τ.im ^ k
-      ≤ C * (Real.exp R ^ σ * Real.cosh (dist z p) ^ (-σ)) / (z.im / Real.exp R) ^ k := by
+      ≤ C * (Real.exp (σ * R) * Real.cosh (dist z p) ^ (-σ)) / (z.im / Real.exp R) ^ k := by
         gcongr
-        exact cosh_dist_rpow_neg_le hτ _ hσ
     _ = _ := by ring
 
 /-- The hyperbolic ball of some radius `R > 0` about a point `z` off the orbit `Γ₀(N) w` stays at
@@ -414,14 +400,14 @@ private theorem laplacian_automorphicGreen_eq_tsum {N : ℕ} (hs : 1 < s.re) {z 
   obtain ⟨C₂, hC₂0, hC₂⟩ := exists_norm_fderiv_fderiv_pointPairInvariant_le hs0 ht₀
   have ha := summable_cosh_dist_smul_rpow_neg N z w hs
   have hf1 (γ : Gamma0Projective N) (ζ : ℂ) (hζ : ζ ∈ U) :
-      ‖fderiv ℝ (f γ) ζ‖ ≤ C₁ * Real.exp R ^ s.re / (z.im / Real.exp R) *
+      ‖fderiv ℝ (f γ) ζ‖ ≤ C₁ * Real.exp (s.re * R) / (z.im / Real.exp R) *
         Real.cosh (dist z ((γ : PSL(2, ℤ)) • w)) ^ (-s.re) := by
     obtain ⟨τ, hτ, rfl⟩ := hζ
     have h := mul_cosh_dist_rpow_neg_div_pow_le hτ ((γ : PSL(2, ℤ)) • w) hs0.le hC₁0.le 1
     rw [pow_one, pow_one] at h
     exact (hC₁ τ _ (hfar τ hτ γ)).trans h
   have hf2 (γ : Gamma0Projective N) (ζ : ℂ) (hζ : ζ ∈ U) :
-      ‖fderiv ℝ (fderiv ℝ (f γ)) ζ‖ ≤ C₂ * Real.exp R ^ s.re / (z.im / Real.exp R) ^ 2 *
+      ‖fderiv ℝ (fderiv ℝ (f γ)) ζ‖ ≤ C₂ * Real.exp (s.re * R) / (z.im / Real.exp R) ^ 2 *
         Real.cosh (dist z ((γ : PSL(2, ℤ)) • w)) ^ (-s.re) := by
     obtain ⟨τ, hτ, rfl⟩ := hζ
     exact (hC₂ τ _ (hfar τ hτ γ)).trans

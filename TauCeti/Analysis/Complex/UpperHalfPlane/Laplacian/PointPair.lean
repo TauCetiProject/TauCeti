@@ -104,6 +104,10 @@ section Radial
 private def coshDistTo (w : ℍ) (ζ : ℂ) : ℝ :=
   ((ζ.re - w.re) ^ 2 + ζ.im ^ 2 + w.im ^ 2) / (2 * ζ.im * w.im)
 
+/-- On `ℍ`, `coshDistTo w` is `cosh d(·, w)`. -/
+private theorem coshDistTo_coe (w z : ℍ) : coshDistTo w z = Real.cosh (dist z w) := by
+  simp [coshDistTo, cosh_dist']
+
 /-- `∂ₓ cosh d(ζ, w)`. -/
 private def coshDistToRe (w : ℍ) (ζ : ℂ) : ℝ :=
   (ζ.re - w.re) / (w.im * ζ.im)
@@ -119,7 +123,7 @@ private theorem comp_ofComplex_eventuallyEq_coshDistTo (F : ℝ → ℂ) (w z : 
       fun ζ ↦ F (coshDistTo w ζ) := by
   rw [← isOpenEmbedding_coe.map_nhds_eq, eventuallyEq_map]
   filter_upwards with τ
-  simp [cosh_dist', coshDistTo]
+  simp [coshDistTo_coe]
 
 /-- The gradient of `cosh d(·, w)` is `(∂ₓ, ∂ᵧ) = (coshDistToRe w, coshDistToIm w)`. -/
 private theorem hasFDerivAt_coshDistTo (w : ℍ) {ζ : ℂ} (hζ : ζ.im ≠ 0) :
@@ -221,11 +225,9 @@ theorem hyperbolicLaplacian_comp_cosh_dist {F : ℝ → ℂ} {z w : ℍ}
     hyperbolicLaplacian (fun τ ↦ F (Real.cosh (dist τ w))) z =
       -(((Real.cosh (dist z w) : ℂ) ^ 2 - 1) * deriv^[2] F (Real.cosh (dist z w)) +
         2 * Real.cosh (dist z w) * deriv F (Real.cosh (dist z w))) := by
-  have hq : coshDistTo w z = Real.cosh (dist z w) := by
-    simp [coshDistTo, cosh_dist']
   have hy := z.im_pos
   have hb := w.im_ne_zero
-  have hF' : ContDiffAt ℝ 2 F (coshDistTo w z) := hq ▸ hF
+  have hF' : ContDiffAt ℝ 2 F (coshDistTo w z) := by rwa [coshDistTo_coe]
   have hΔ := hF'.laplacian_fun_comp (contDiffAt_coshDistTo w hy.ne') orthonormalBasisOneI
   -- The chain rule, with the second derivatives of `F` in the directions `∂ₓq` and `∂ᵧq`.
   simp only [Complex.coe_orthonormalBasisOneI, Fin.sum_univ_two, Matrix.cons_val_zero,
@@ -235,7 +237,8 @@ theorem hyperbolicLaplacian_comp_cosh_dist {F : ℝ → ℂ} {z w : ℍ}
     Complex.I_re, Complex.I_im, smul_eq_mul, mul_one, mul_zero, add_zero, zero_add,
     Fin.isValue] at hΔ
   rw [hyperbolicLaplacian_apply,
-    (laplacian_congr_nhds (comp_ofComplex_eventuallyEq_coshDistTo F w z)).self_of_nhds, hΔ, ← hq]
+    (laplacian_congr_nhds (comp_ofComplex_eventuallyEq_coshDistTo F w z)).self_of_nhds, hΔ,
+    ← coshDistTo_coe]
   simp only [coshDistTo, coshDistToRe, coshDistToIm, coe_im, real_smul]
   push_cast
   field_simp [hb]
@@ -331,9 +334,7 @@ is `C^n` at `cosh d(z, w)`. -/
 theorem contDiffAt_comp_cosh_dist {F : ℝ → ℂ} {z w : ℍ} {n : WithTop ℕ∞}
     (hF : ContDiffAt ℝ n F (Real.cosh (dist z w))) :
     ContDiffAt ℝ n ((fun τ : ℍ ↦ F (Real.cosh (dist τ w))) ∘ ofComplex) z := by
-  have hq : coshDistTo w z = Real.cosh (dist z w) := by
-    simp [coshDistTo, cosh_dist']
-  have hF' : ContDiffAt ℝ n F (coshDistTo w z) := by rwa [hq]
+  have hF' : ContDiffAt ℝ n F (coshDistTo w z) := by rwa [coshDistTo_coe]
   exact (hF'.comp (z : ℂ) (contDiffAt_coshDistTo w z.im_pos.ne')).congr_of_eventuallyEq
     (comp_ofComplex_eventuallyEq_coshDistTo F w z)
 
@@ -344,18 +345,16 @@ theorem norm_fderiv_comp_cosh_dist_le {F : ℝ → ℂ} {z w : ℍ}
     (hF : DifferentiableAt ℝ F (Real.cosh (dist z w))) :
     ‖fderiv ℝ ((fun τ : ℍ ↦ F (Real.cosh (dist τ w))) ∘ ofComplex) z‖ ≤
       2 * Real.cosh (dist z w) / z.im * ‖deriv F (Real.cosh (dist z w))‖ := by
-  have hq : coshDistTo w z = Real.cosh (dist z w) := by
-    simp [coshDistTo, cosh_dist']
   have hy := z.im_pos
-  have hF' : DifferentiableAt ℝ F (coshDistTo w z) := by rwa [hq]
+  have hF' : DifferentiableAt ℝ F (coshDistTo w z) := by rwa [coshDistTo_coe]
   have hd : HasFDerivAt (fun ζ ↦ F (coshDistTo w ζ))
       ((fderiv ℝ F (coshDistTo w z)).comp (fderiv ℝ (coshDistTo w) z)) z :=
     hF'.hasFDerivAt.comp (z : ℂ) (hasFDerivAt_coshDistTo w hy.ne').differentiableAt.hasFDerivAt
   rw [(comp_ofComplex_eventuallyEq_coshDistTo F w z).fderiv_eq, hd.fderiv]
   refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
   have h1 := norm_fderiv_coshDistTo_le w (ζ := z) hy
-  rw [hq, coe_im] at h1
-  rw [← norm_deriv_eq_norm_fderiv, hq, mul_comm]
+  rw [coshDistTo_coe, coe_im] at h1
+  rw [← norm_deriv_eq_norm_fderiv, coshDistTo_coe, mul_comm]
   gcongr
 
 /-- **The Hessian of a radial function.** For `F : ℝ → ℂ` that is `C²` at `t = cosh d(z, w)`, the
@@ -366,10 +365,8 @@ theorem norm_fderiv_fderiv_comp_cosh_dist_le {F : ℝ → ℂ} {z w : ℍ}
     ‖fderiv ℝ (fderiv ℝ ((fun τ : ℍ ↦ F (Real.cosh (dist τ w))) ∘ ofComplex)) z‖ ≤
       (4 * Real.cosh (dist z w) ^ 2 * ‖deriv^[2] F (Real.cosh (dist z w))‖ +
         6 * Real.cosh (dist z w) * ‖deriv F (Real.cosh (dist z w))‖) / z.im ^ 2 := by
-  have hq : coshDistTo w z = Real.cosh (dist z w) := by
-    simp [coshDistTo, cosh_dist']
   have hy := z.im_pos
-  have hF' : ContDiffAt ℝ 2 F (coshDistTo w z) := by rwa [hq]
+  have hF' : ContDiffAt ℝ 2 F (coshDistTo w z) := by rwa [coshDistTo_coe]
   have h := norm_fderiv_fderiv_comp_le (f := F) (φ := coshDistTo w) (b := (z : ℂ)) hF'
     (contDiffAt_coshDistTo w hy.ne')
   rw [(comp_ofComplex_eventuallyEq_coshDistTo F w z).fderiv.fderiv_eq]
@@ -380,8 +377,8 @@ theorem norm_fderiv_fderiv_comp_cosh_dist_le {F : ℝ → ℂ} {z w : ℍ}
   have h1 := norm_fderiv_coshDistTo_le w (ζ := z) hy
   have h2 := norm_fderiv_fderiv_coshDistTo_le w (ζ := z) hy
   simp only [coe_im] at h1 h2
-  rw [h2F, ← norm_deriv_eq_norm_fderiv, hq]
-  rw [hq] at h1 h2
+  rw [h2F, ← norm_deriv_eq_norm_fderiv, coshDistTo_coe]
+  rw [coshDistTo_coe] at h1 h2
   calc ‖deriv^[2] F (Real.cosh (dist z w))‖ * ‖fderiv ℝ (coshDistTo w) z‖ ^ 2 +
         ‖deriv F (Real.cosh (dist z w))‖ * ‖fderiv ℝ (fderiv ℝ (coshDistTo w)) z‖
       ≤ ‖deriv^[2] F (Real.cosh (dist z w))‖ * (2 * Real.cosh (dist z w) / z.im) ^ 2 +
