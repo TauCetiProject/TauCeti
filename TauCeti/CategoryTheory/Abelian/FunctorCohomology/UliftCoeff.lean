@@ -142,7 +142,7 @@ namespace Subfunctor
 
 variable {C : Type u} [Category.{v} C] {V V' : C ⥤ Type s}
 
-/-- The comparison isomorphism on `ℤ[U]` used to raise `ℤ[V] / ℤ[U]`. -/
+/-- Raising the coefficients of `ℤ[U]` gives `ℤ[U.ulift]`, for a subfunctor `U` of `V`. -/
 noncomputable def uliftCoeffFreeSubIso (U : Subfunctor V) :
     (Functor.uliftCoeff.{w} C).obj (U.toFunctor ⋙ AddCommGrpCat.free) ≅
       (U.ulift.{w}).toFunctor ⋙ AddCommGrpCat.free :=
@@ -150,6 +150,7 @@ noncomputable def uliftCoeffFreeSubIso (U : Subfunctor V) :
     Functor.isoWhiskerRight U.uliftToFunctorIso.symm AddCommGrpCat.free
 
 /-- Raising `ℤ[U] ⟶ ℤ[V]` gives `ℤ[U.ulift] ⟶ ℤ[V ⋙ uliftFunctor]`. -/
+@[reassoc]
 lemma uliftCoeff_map_whiskerRight_ι_comp_uliftCoeffFreeIso_hom (U : Subfunctor V) :
     (Functor.uliftCoeff.{w} C).map (Functor.whiskerRight U.ι AddCommGrpCat.free) ≫
         (Functor.uliftCoeffFreeIso V).hom =
