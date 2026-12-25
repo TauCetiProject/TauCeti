@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.MeasureTheory.Function.L1Space.TensorExtension
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Analysis.Fourier.Multiplier.Embedding
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Scalar Fourier multipliers on Bochner L¹
