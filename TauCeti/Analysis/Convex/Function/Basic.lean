@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
+public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
 import Mathlib.Analysis.Convex.Slope
 import Mathlib.LinearAlgebra.AffineSpace.Slope
 import Mathlib.Tactic.Linarith
@@ -42,9 +43,10 @@ most `f p + f q` (`ConvexOn.map_lineMap_add_map_lineMap_le`). On an interval `[a
 ordered field these give `2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x) ≤ φ a + φ b`
 (`ConvexOn.two_mul_map_add_div_two_le`, `ConvexOn.map_add_map_add_sub_le`).
 
-A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`), and the
-positive part `x ↦ max (x - t) 0` of `x - t` is convex on a linearly ordered ring
-(`TauCeti.convexOn_max_sub_zero`).
+A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`), a pointwise
+supremum of convex functions is convex where the family is bounded above at each point
+(`TauCeti.convexOn_ciSup`), and the positive part `x ↦ max (x - t) 0` of `x - t` is convex on a
+linearly ordered ring (`TauCeti.convexOn_max_sub_zero`).
 
 `StrictConvexOn.comp_affineMap_of_injective` is extracted from the tangent argument adapted
 from the [KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Convex/ContactMeasure.lean#L993).
@@ -273,6 +275,20 @@ theorem convexOn_sum {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] 
   have h := Finset.sum_induction F (ConvexOn 𝕜 s) (fun _ _ => ConvexOn.add)
     (convexOn_const 0 hs) hF
   rwa [Finset.sum_fn] at h
+
+/-- **A pointwise supremum of convex functions is convex.** If the functions `f i` of a nonempty
+family are convex on `s` and the family is bounded above at each point of `s`, then
+`x ↦ ⨆ i, f i x` is convex on `s`. -/
+theorem convexOn_ciSup {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E]
+    [SMul 𝕜 E] [AddCommMonoid β] [ConditionallyCompleteLattice β] [IsOrderedAddMonoid β]
+    [Module 𝕜 β] [PosSMulMono 𝕜 β] [Nonempty ι] {f : ι → E → β} {s : Set E}
+    (hf : ∀ i, ConvexOn 𝕜 s (f i)) (hbdd : ∀ x ∈ s, BddAbove (range fun i ↦ f i x)) :
+    ConvexOn 𝕜 s fun x ↦ ⨆ i, f i x := by
+  refine ⟨(hf (Classical.arbitrary ι)).1, fun x hx y hy a b ha hb hab ↦ ciSup_le fun i ↦ ?_⟩
+  refine ((hf i).2 hx hy ha hb hab).trans ?_
+  gcongr
+  · exact le_ciSup (hbdd x hx) i
+  · exact le_ciSup (hbdd y hy) i
 
 /-- The positive part `x ↦ max (x - t) 0` of `x - t` is convex. -/
 theorem convexOn_max_sub_zero {𝕜 : Type*} [Ring 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]

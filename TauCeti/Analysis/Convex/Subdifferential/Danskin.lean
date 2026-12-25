@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Convex.DirectionalDerivative
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.DualHull
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Subdifferential.Bounded
 import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
 import TauCeti.Analysis.Convex.Subgradient.Image
@@ -84,22 +85,19 @@ theorem convexOn_iSup {s : Set E} (hK : IsCompact K) (hne : K.Nonempty)
     (hconv : ∀ t ∈ K, ConvexOn ℝ s (φ · t)) (hφ : ∀ y ∈ s, UpperSemicontinuousOn (φ y) K) :
     ConvexOn ℝ s fun y ↦ ⨆ t : K, φ y t := by
   have : Nonempty K := hne.to_subtype
-  refine ⟨(hconv _ hne.some_mem).1, fun y hy z hz a b ha hb hab ↦ ciSup_le fun t ↦ ?_⟩
-  refine ((hconv t t.property).2 hy hz ha hb hab).trans ?_
-  gcongr
-  · exact (hφ y hy).le_iSup_of_mem hK t.property
-  · exact (hφ z hz).le_iSup_of_mem hK t.property
+  refine convexOn_ciSup (fun t : K ↦ hconv t t.property) fun y hy ↦ ?_
+  simpa only [image_eq_range] using (hφ y hy).bddAbove_of_isCompact hK
 
-/-- For every pairing, a subgradient at `x` of a member of the family that is active at `x` is a
-subgradient of the supremum at `x`. -/
+omit [TopologicalSpace T] in
+/-- For every pairing, a subgradient at `x` of a member of a pointwise bounded above family that is
+active at `x` is a subgradient of the supremum at `x`. -/
 private theorem subdifferential_subset_subdifferential_iSup {F : Type*} [AddCommMonoid F]
-    [Module ℝ F] (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (hK : IsCompact K)
-    (hφ : ∀ y, UpperSemicontinuousOn (φ y) K) {x : E} {t : T} (ht : t ∈ K)
-    (hact : φ x t = ⨆ s : K, φ x s) :
+    [Module ℝ F] (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (hbdd : ∀ y, BddAbove (φ y '' K)) {x : E} {t : T}
+    (ht : t ∈ K) (hact : φ x t = ⨆ s : K, φ x s) :
     subdifferential B (fun y ↦ (φ y t : EReal)) x ⊆
       subdifferential B (fun y ↦ ((⨆ s : K, φ y s : ℝ) : EReal)) x :=
   subdifferential_subset_subdifferential_of_le B
-    (fun y ↦ EReal.coe_le_coe_iff.2 ((hφ y).le_iSup_of_mem hK ht)) (EReal.coe_le_coe_iff.2 hact.ge)
+    (fun y ↦ EReal.coe_le_coe_iff.2 (le_ciSup_set (hbdd y) ht)) (EReal.coe_le_coe_iff.2 hact.ge)
 
 /-- If the maximum `f` of a compact family satisfies `f x + s * c ≤ f (x + s • d)` for all `s > 0`,
 then so does a single member of the family, with `f x` on the left. -/
@@ -251,7 +249,8 @@ private theorem isCompact_iUnion_subdifferential (hK : IsCompact K)
   · -- Every member of the union is a subgradient of the maximum.
     refine (isBounded_subdifferential (f := fun y ↦ (f y : EReal)) (x := x)
       (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)).subset (iUnion₂_subset fun t ht ↦ ?_)
-    exact subdifferential_subset_subdifferential_iSup _ hK hφ ht.1 ht.2
+    exact subdifferential_subset_subdifferential_iSup _
+      (fun y ↦ (hφ y).bddAbove_of_isCompact hK) ht.1 ht.2
 
 /-- **The subdifferential of a pointwise maximum.** Let `K` be a nonempty compact set, let
 `φ (·) t` be a real convex function on a finite-dimensional real normed space for every `t ∈ K`,
@@ -265,7 +264,8 @@ theorem subdifferential_topDualPairing_flip_iSup_eq_convexHull_iUnion (hK : IsCo
       convexHull ℝ (⋃ t ∈ {t | t ∈ K ∧ φ x t = ⨆ s : K, φ x s},
         subdifferential (topDualPairing ℝ E).flip (fun y ↦ (φ y t : EReal)) x) := by
   refine Subset.antisymm (fun u hu ↦ ?_) (convexHull_min (iUnion₂_subset fun t ht ↦
-    subdifferential_subset_subdifferential_iSup _ hK hφ ht.1 ht.2) (convex_subdifferential _ _ _))
+    subdifferential_subset_subdifferential_iSup _ (fun y ↦ (hφ y).bddAbove_of_isCompact hK)
+      ht.1 ht.2) (convex_subdifferential _ _ _))
   rw [← image_id (⋃ t ∈ _, _),
     (hK.isCompact_iUnion_subdifferential hφ x).mem_convexHull_image_iff_forall_exists_apply_le'
       fun d ↦ by fun_prop]
@@ -352,9 +352,11 @@ theorem subdifferential_iSup_eq_convexHull (hK : IsCompact K) (hne : K.Nonempty)
     (fun _ ↦ EReal.coe_ne_bot _) (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
     (by simpa only [EReal.toReal_coe] using (hd t ht.1 ht.2).hasGradientAt)
 
-/-- The inner product space case of `IsCompact.hasFDerivAt_iSup`, from which the general case
-follows by a linear change of variables. -/
-private theorem hasGradientAt_iSup_of_forall (hK : IsCompact K) (hne : K.Nonempty)
+/-- **The gradient of a maximum whose active functions share a gradient.** In the situation of
+`IsCompact.subdifferential_iSup_eq_convexHull`, if every `φ (·) t` with `t ∈ K` and `φ x t = f x`
+has the gradient `g` at `x`, for instance because there is only one such `t`, then
+`f y = ⨆ t : K, φ y t` has the gradient `g` at `x`. -/
+theorem hasGradientAt_iSup (hK : IsCompact K) (hne : K.Nonempty)
     (hconv : ∀ t ∈ K, ConvexOn ℝ univ (φ · t)) (hφ : ∀ y, UpperSemicontinuousOn (φ y) K) {x g : E}
     (hg : ∀ t ∈ K, φ x t = ⨆ s : K, φ x s → HasGradientAt (φ · t) g x) :
     HasGradientAt (fun y ↦ ⨆ t : K, φ y t) g x := by
@@ -389,25 +391,13 @@ theorem hasFDerivAt_iSup [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   let e := toEuclidean (E := E)
   obtain ⟨x, rfl⟩ := e.symm.surjective x
   refine e.symm.comp_right_hasFDerivAt_iff.1 ?_
-  have h := hK.hasGradientAt_iSup_of_forall (φ := fun y ↦ φ (e.symm y)) (x := x)
+  have h := hK.hasGradientAt_iSup (φ := fun y ↦ φ (e.symm y)) (x := x)
     (g := (InnerProductSpace.toDual ℝ _).symm (f'.comp e.symm.toContinuousLinearMap)) hne
     (fun t ht ↦ (hconv t ht).comp_linearMap e.symm.toLinearMap) (fun y ↦ hφ (e.symm y))
     fun t ht hact ↦ by
       rw [hasGradientAt_iff_hasFDerivAt, LinearIsometryEquiv.apply_symm_apply]
       exact e.symm.comp_right_hasFDerivAt_iff.2 (hd t ht hact)
   rwa [hasGradientAt_iff_hasFDerivAt, LinearIsometryEquiv.apply_symm_apply] at h
-
-/-- **The gradient of a maximum whose active functions share a gradient.** In the situation of
-`IsCompact.subdifferential_iSup_eq_convexHull`, if every `φ (·) t` with `t ∈ K` and `φ x t = f x`
-has the gradient `g` at `x`, for instance because there is only one such `t`, then
-`f y = ⨆ t : K, φ y t` has the gradient `g` at `x`. -/
-theorem hasGradientAt_iSup [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    (hK : IsCompact K) (hne : K.Nonempty) (hconv : ∀ t ∈ K, ConvexOn ℝ univ (φ · t))
-    (hφ : ∀ y, UpperSemicontinuousOn (φ y) K) {x g : E}
-    (hg : ∀ t ∈ K, φ x t = ⨆ s : K, φ x s → HasGradientAt (φ · t) g x) :
-    HasGradientAt (fun y ↦ ⨆ t : K, φ y t) g x :=
-  hasGradientAt_iff_hasFDerivAt.2 <| hK.hasFDerivAt_iSup hne hconv hφ fun t ht hact ↦
-    (hg t ht hact).hasFDerivAt
 
 end Differentiability
 
