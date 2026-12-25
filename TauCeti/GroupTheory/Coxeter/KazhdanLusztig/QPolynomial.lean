@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.IncidenceInverse
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.SignTwist
-import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.Recurrence
 
 /-!
 # Inverse Kazhdan–Lusztig polynomials
@@ -273,13 +272,6 @@ theorem qPolynomial_eq_one_of_forall_pPolynomial_eq_one
     have hs := congrArg (C : ℤ →+* ℤ[X])
       (cs.sum_neg_one_pow_length_sub_erase_eq_neg_one huv hne)
     simpa only [map_sum, map_pow, map_neg, map_one, neg_eq_iff_eq_neg, neg_neg] using hs
-
-/-- The inverse Kazhdan–Lusztig polynomial on a Bruhat interval with upper endpoint of
-length at most three is one. -/
-theorem BruhatLE.qPolynomial_eq_one_of_length_le_three {cs : CoxeterSystem M W} {u v : W}
-    (huv : cs.BruhatLE u v) (hv : cs.length v ≤ 3) : cs.qPolynomial u v = 1 :=
-  cs.qPolynomial_eq_one_of_forall_pPolynomial_eq_one huv
-    (fun _ _ _ hab hbv => hab.pPolynomial_eq_one_of_length_le_three (hbv.length_le.trans hv))
 
 /-- A Bruhat-supported right convolution inverse of the signed KL family is Q. -/
 theorem eq_qPolynomial_of_right_inverse {Q : W → W → ℤ[X]}

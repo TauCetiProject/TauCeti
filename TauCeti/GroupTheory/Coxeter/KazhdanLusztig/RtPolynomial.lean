@@ -389,9 +389,9 @@ theorem rPolynomial_one_simple_mul_simple_mul_simple {i j : B}
     eval₂_add, eval₂_pow, eval₂_X, Nat.cast_ofNat, Nat.cast_zero, sub_zero]
   have hT : (T 1 : ℤ[T;T⁻¹]) * (T 1 - T (-1)) = T 2 - 1 := by
     rw [mul_sub, ← T_add, ← T_add]
-    rfl
-  have h₂ : (T 1 : ℤ[T;T⁻¹]) ^ 2 = T 2 := T_pow 1 2
-  have h₃ : (T 1 : ℤ[T;T⁻¹]) ^ 3 = T 3 := T_pow 1 3
+    norm_num [T_zero]
+  have h₂ : (T 1 : ℤ[T;T⁻¹]) ^ 2 = T 2 := by rw [T_pow]; norm_num
+  have h₃ : (T 1 : ℤ[T;T⁻¹]) ^ 3 = T 3 := by rw [T_pow]; norm_num
   -- Absorb one Laurent power into each factor of the tilde-R variable.
   symm
   calc

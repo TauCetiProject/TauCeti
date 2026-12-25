@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.Basis.Polynomial
+public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.QPolynomial
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
@@ -319,5 +320,12 @@ theorem BruhatLE.pPolynomial_eq_one_of_length_le_three {u v : W} (huv : cs.Bruha
   have hu : u = 1 := cs.length_eq_zero_iff.mp (by omega)
   rw [hu]
   exact pPolynomial_one_eq_one_of_length_le_three hv
+
+/-- The inverse Kazhdan–Lusztig polynomial on a Bruhat interval with upper endpoint of
+length at most three is one. -/
+theorem BruhatLE.qPolynomial_eq_one_of_length_le_three [DecidableEq W] {u v : W}
+    (huv : cs.BruhatLE u v) (hv : cs.length v ≤ 3) : cs.qPolynomial u v = 1 :=
+  cs.qPolynomial_eq_one_of_forall_pPolynomial_eq_one huv
+    (fun _ _ _ hab hbv => hab.pPolynomial_eq_one_of_length_le_three (hbv.length_le.trans hv))
 
 end CoxeterSystem
