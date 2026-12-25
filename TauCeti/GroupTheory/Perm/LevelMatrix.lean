@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.Combinatorics.Enumerative.MarginMatrix
 public import TauCeti.Data.Fin.Tuple.Standardize
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Data.Fintype.Sort
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.Order.Extension.Linear
@@ -122,20 +123,16 @@ theorem mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq (f : X → ι) (g : X �
   · intro h
     -- Match the fibers of the two pair labellings to construct the source permutation.
     let labels (w : Equiv.Perm X) (x : X) := (f x, g (w x))
-    have hcard (ij : ι × κ) :
-        Fintype.card {x // labels u x = ij} = Fintype.card {x // labels v x = ij} := by
-      obtain ⟨i, j⟩ := ij
-      simpa only [Fintype.card_subtype, labels, Prod.mk.injEq, ← levelMatrix_apply] using
-        congrFun₂ h i j
-    let e i := Fintype.equivOfCardEq (hcard i)
-    let q : Equiv.Perm X := Equiv.ofFiberEquiv e
-    have hq (x : X) : labels v (q x) = labels u x := Equiv.ofFiberEquiv_map e x
+    obtain ⟨q, hq⟩ := Function.exists_perm_of_occCount_eq (u := labels u) (v := labels v)
+      fun ⟨i, j⟩ => by
+        simpa only [Function.occCount_eq_card_filter, labels, Prod.mk.injEq, ← levelMatrix_apply]
+          using congrFun₂ h i j
     -- The remaining permutation preserves the target labels.
     let p := u * (v * q)⁻¹
     refine ⟨p, mem_fiberSubgroup.mpr fun x => ?_, q,
-      mem_fiberSubgroup.mpr fun x => congrArg Prod.fst (hq x), ?_⟩
+      mem_fiberSubgroup.mpr fun x => congrArg Prod.fst (congrFun hq x), ?_⟩
     · have hx : g ((v * q) ((v * q)⁻¹ x)) = g (u ((v * q)⁻¹ x)) :=
-        congrArg Prod.snd (hq ((v * q)⁻¹ x))
+        congrArg Prod.snd (congrFun hq ((v * q)⁻¹ x))
       rw [Equiv.Perm.coe_inv, Equiv.apply_symm_apply] at hx
       simpa only [p, Equiv.Perm.mul_apply, Equiv.Perm.coe_inv] using hx.symm
     · rw [mul_assoc]
