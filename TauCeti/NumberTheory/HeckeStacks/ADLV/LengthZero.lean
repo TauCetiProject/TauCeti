@@ -50,15 +50,6 @@ namespace TauCeti.ADLV
 variable {G H : Type*} [Group G] [Group H] {ι : G →* H} {σ : H →* H} {σ' : G →* G}
   {I : Subgroup G} {τ : H}
 
-/-- If the `σ`-twisted conjugate of `b` by `h` is `ι(b') τ`, then its twisted conjugate by
-`h ι(g)` is `ι(g⁻¹ b' σ'(g)) τ`, where `σ'` is the restriction of `Ad(τ) ∘ σ` to `G`. -/
-theorem twistedConjugate_mul_map_eq (hσ : ∀ g, ι (σ' g) = τ * σ (ι g) * τ⁻¹) {b h : H} {b' : G}
-    (hb : σ.twistedConjugate b h = ι b' * τ) (g : G) :
-    σ.twistedConjugate b (h * ι g) = ι (σ'.twistedConjugate b' g) * τ := by
-  rw [MonoidHom.twistedConjugate_mul, hb, MonoidHom.twistedConjugate_apply, map_mul, map_mul, hσ,
-    map_inv]
-  group
-
 /-- **The loci on a translate of the image of `G`.** If the `σ`-twisted conjugate of `b` by `h`
 is `ι(b') τ`, then the coset of `h ι(g)` lies in the locus of `ι(w) τ` for `b` exactly when
 the coset of `g` lies in the locus of `w` for `b'`, with `σ` replaced by the restriction `σ'` of
@@ -72,7 +63,7 @@ theorem mk_mul_mem_affineDeligneLusztigPoints_mul_iff (hι : Function.Injective 
   have key (x : G) :
       σ.twistedConjugate b (h * ι x) ∈ DoubleCoset.doubleCoset (ι w * τ) (I.map ι) (I.map ι) ↔
         σ'.twistedConjugate b' x ∈ DoubleCoset.doubleCoset w I I := by
-    rw [twistedConjugate_mul_map_eq hσ hb,
+    rw [MonoidHom.twistedConjugate_mul_map_eq hσ hb,
       DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_normalizer hτ, Subgroup.coe_map,
       DoubleCoset.mem_doubleCoset_image_iff hι]
   rw [mem_affineDeligneLusztigPoints_iff, mem_affineDeligneLusztigPoints_iff]
@@ -107,7 +98,7 @@ theorem affineDeligneLusztigPoints_mul_nonempty_iff
   · rintro ⟨h, b', hb, _, hq⟩
     obtain ⟨g, hg, -⟩ := mem_affineDeligneLusztigPoints_iff.mp hq
     refine ⟨_, mem_affineDeligneLusztigPoints_iff.mpr ⟨h * ι g, ?_, rfl⟩⟩
-    rw [twistedConjugate_mul_map_eq hσ hb,
+    rw [MonoidHom.twistedConjugate_mul_map_eq hσ hb,
       DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_normalizer hτ]
     exact DoubleCoset.map_mem_doubleCoset ι (fun _ ↦ Subgroup.mem_map_of_mem ι)
       (fun _ ↦ Subgroup.mem_map_of_mem ι) hg

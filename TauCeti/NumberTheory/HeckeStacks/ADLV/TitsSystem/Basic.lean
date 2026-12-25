@@ -28,7 +28,8 @@ maximal unramified extension of a local field, with `I` a Frobenius-stable Iwaho
 * `TauCeti.TitsSystem.affineDeligneLusztigPoints`: the locus `X_w(b)`.
 * `TauCeti.TitsSystem.existsUnique_mem_affineDeligneLusztigPoints`: the loci for fixed `b`
   partition `G ⧸ I` when `σ` maps `I` into itself.
-* `TauCeti.TitsSystem.twistedTranslation`: the permutation `gI ↦ bσ(g)I`.
+* `TauCeti.TitsSystem.weylDist_twistedTranslation`: the permutation `gI ↦ bσ(g)I` preserves the
+  Weyl distance up to the automorphism of the Weyl group.
 * `TauCeti.TitsSystem.mem_affineDeligneLusztigPoints_iff_weylDist`: the description of the locus by
   the Weyl distance.
 
@@ -111,41 +112,22 @@ section Automorphism
 variable (σ : G ≃* G) (hB : T.subgroupB.map (σ : G →* G) = T.subgroupB)
   (hN : T.subgroupN.map (σ : G →* G) = T.subgroupN) (b : G)
 
-/-- The permutation `gI ↦ bσ(g)I` of the coset space `G ⧸ I`, for an automorphism `σ` preserving
-`I`. -/
-def twistedTranslation : Equiv.Perm (G ⧸ T.subgroupB) :=
-  (QuotientGroup.congrOfMapEq σ hB).trans (MulAction.toPerm b)
-
-/-- The permutation `TauCeti.TitsSystem.twistedTranslation` sends `gI` to `bσ(g)I`. -/
-@[simp]
-theorem twistedTranslation_mk (g : G) :
-    T.twistedTranslation σ hB b (g : G ⧸ T.subgroupB) = (b * σ g : G) := by
-  simp [twistedTranslation]
-
-/-- Replacing `b` by its `σ`-conjugate `h b σ(h)⁻¹` conjugates the permutation `gI ↦ bσ(g)I` by
-left multiplication by `h`. -/
-@[simp]
-theorem twistedTranslation_twistedConj_smul (h : G) (q : G ⧸ T.subgroupB) :
-    T.twistedTranslation σ hB (h * b * (σ h)⁻¹) (h • q) = h • T.twistedTranslation σ hB b q := by
-  induction q using QuotientGroup.induction_on with | _ g
-  simp [mul_assoc]
-
 /-- The permutation `gI ↦ bσ(g)I` preserves the Weyl distance, up to the automorphism of the Weyl
 group induced by `σ`. -/
 @[simp]
 theorem weylDist_twistedTranslation (p q : G ⧸ T.subgroupB) :
-    T.weylDist (T.twistedTranslation σ hB b p) (T.twistedTranslation σ hB b q) =
+    T.weylDist (ADLV.twistedTranslation σ hB b p) (ADLV.twistedTranslation σ hB b q) =
       T.weylEquiv T σ hB hN (T.weylDist p q) := by
-  simp [twistedTranslation, T.weylDist_congrOfMapEq T σ hB hN]
+  simp [ADLV.twistedTranslation_apply, T.weylDist_congrOfMapEq T σ hB hN]
 
 /-- The locus `X_w(b)` consists of the points `q` whose Weyl distance to their image under the
 permutation `gI ↦ bσ(g)I` is `w`. -/
 theorem mem_affineDeligneLusztigPoints_iff_weylDist {w : T.WeylGroup} {q : G ⧸ T.subgroupB} :
     q ∈ T.affineDeligneLusztigPoints (σ : G →* G) b w ↔
-      T.weylDist q (T.twistedTranslation σ hB b q) = w := by
+      T.weylDist q (ADLV.twistedTranslation σ hB b q) = w := by
   induction q using QuotientGroup.induction_on with | _ g
   rw [T.mk_mem_affineDeligneLusztigPoints_iff b fun x hx ↦ hB ▸ Subgroup.mem_map_of_mem _ hx,
-    twistedTranslation_mk, weylDist_mk_eq_iff]
+    ADLV.twistedTranslation_mk, weylDist_mk_eq_iff]
   simp [mul_assoc]
 
 end Automorphism

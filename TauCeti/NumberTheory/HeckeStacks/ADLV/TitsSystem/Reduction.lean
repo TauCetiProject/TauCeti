@@ -44,7 +44,7 @@ No finiteness, Lang type or topological hypothesis is needed, and `W` may be inf
   `X_{s w σ(s)}(b)` are in bijection whenever `s w σ(s)` and `w` have the same length.
 * `TauCeti.TitsSystem.image_panelProj`: the image of the reduction map when the length drops by two.
 * `TauCeti.TitsSystem.setOf_panelProj_eq_of_mem` and
-  `TauCeti.TitsSystem.exists_setOf_panelProj_eq_diff_singleton`: the two kinds of fibres.
+  `TauCeti.TitsSystem.exists_setOf_panelProj_eq_sdiff_singleton`: the two kinds of fibres.
 * `TauCeti.TitsSystem.affineDeligneLusztigPoints_nonempty_iff_of_wordLength_add_two`: the recursion
   for nonemptiness.
 
@@ -70,7 +70,7 @@ local prefix:100 "ℓ " => T.simpleGenerators.wordLength
 
 local notation "φ" => T.weylEquiv T σ hB hN
 
-local notation "Φ" => T.twistedTranslation σ hB b
+local notation "Φ" => ADLV.twistedTranslation σ hB b
 
 local notation "X" => T.affineDeligneLusztigPoints (σ : G →* G) b
 
@@ -214,7 +214,7 @@ theorem setOf_panelProj_eq_of_mem {s : T.WeylGroup} (hs : s ∈ T.simple) {w : T
 `ℓ(s w σ(s)) = ℓ(w) - 2`. Over a point `p` of `X_{s w}(b)`, the fibre of the reduction map consists
 of all points at Weyl distance `s` from `p` except one. In the geometric setting these are the
 points of an affine line without a point. -/
-theorem exists_setOf_panelProj_eq_diff_singleton {s : T.WeylGroup} (hs : s ∈ T.simple)
+theorem exists_setOf_panelProj_eq_sdiff_singleton {s : T.WeylGroup} (hs : s ∈ T.simple)
     {w : T.WeylGroup} (hw : ℓ (s * w * φ s) + 2 = ℓ w) {p : G ⧸ T.subgroupB}
     (hp : p ∈ X (s * w)) :
     ∃ q₀, T.weylDist p q₀ = s ∧
@@ -247,7 +247,7 @@ theorem image_panelProj {s : T.WeylGroup} (hs : s ∈ T.simple) {w : T.WeylGroup
   rintro p (hp | hp)
   · obtain ⟨q, hq⟩ := T.weylDist_surjective p s
     exact ⟨q, (T.setOf_panelProj_eq_of_mem σ hB hN b hs hw hp).ge hq⟩
-  · obtain ⟨q₀, -, h⟩ := T.exists_setOf_panelProj_eq_diff_singleton σ hB hN b hs hw hp
+  · obtain ⟨q₀, -, h⟩ := T.exists_setOf_panelProj_eq_sdiff_singleton σ hB hN b hs hw hp
     obtain ⟨q, hq⟩ := T.exists_weylDist_eq_and_ne hs p q₀
     exact ⟨q, h.ge hq⟩
 

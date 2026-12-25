@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.GroupTheory.TitsSystem.FixedPoints
 public import TauCeti.GroupTheory.TitsSystem.Parabolic.Classification
 import TauCeti.Algebra.Group.Subgroup.ZPowers
@@ -49,20 +50,18 @@ variable {G H : Type*} [Group G] [Group H] (T : TitsSystem G) (T' : TitsSystem H
 /-- The isomorphism of Weyl groups `N / (B ∩ N) ≃* N' / (B' ∩ N')` induced by an isomorphism of
 the ambient groups that carries `B` onto `B'` and `N` onto `N'`. -/
 def weylEquiv : T.WeylGroup ≃* T'.WeylGroup :=
-  QuotientGroup.congr T.intersection T'.intersection
-    ((F.subgroupMap T.subgroupN).trans (MulEquiv.subgroupCongr hN)) <| by
-      ext n
-      obtain ⟨n, rfl⟩ :=
-        ((F.subgroupMap T.subgroupN).trans (MulEquiv.subgroupCongr hN)).surjective n
-      rw [mem_intersection, ← hB]
-      simp [mem_intersection]
+  QuotientGroup.congr T.intersection T'.intersection (Subgroup.congrOfMapEq F hN) <| by
+    ext n
+    obtain ⟨n, rfl⟩ := (Subgroup.congrOfMapEq F hN).surjective n
+    rw [mem_intersection, ← hB]
+    simp [mem_intersection]
 
 /-- The induced isomorphism sends the class of `n ∈ N` to the class of its image. -/
 @[simp]
 theorem weylEquiv_mk (n : T.subgroupN) :
     T.weylEquiv T' F hB hN (QuotientGroup.mk n) =
       QuotientGroup.mk (⟨F n, hN ▸ Subgroup.mem_map_of_mem _ n.property⟩ : T'.subgroupN) :=
-  (rfl)
+  congrArg QuotientGroup.mk (Subtype.ext (Subgroup.coe_congrOfMapEq_apply F hN n))
 
 /-- As a homomorphism, the isomorphism of Weyl groups induced by an isomorphism `F` is the
 homomorphism `TauCeti.TitsSystem.weylMap` induced by `F`. -/
@@ -119,14 +118,9 @@ private theorem weylEquiv_mem_simple {s : T.WeylGroup} (hs : s ∈ T.simple) :
     have hPB : P = T'.subgroupB := by
       rw [← T'.standardParabolic_eq_of_subgroupB_le hP]
       exact (congrArg _ (Set.eq_empty_of_forall_notMem h)).trans T'.standardParabolic_empty
-    obtain ⟨n, -, hn⟩ := T.exists_mem_bruhatCell s
-    have hn' : (n : G) ∈ T.subgroupB := by
-      have : F n ∈ P := Subgroup.mem_map_of_mem _
-        (T.bruhatCell_subset_standardParabolic (s := ⟨s, hs⟩) rfl hn)
-      rw [hPB, ← hB] at this
-      simpa using this
-    rw [← SetLike.mem_coe, ← T.bruhatCell_one] at hn'
-    exact T.simple_ne_one hs (T.eq_of_mem_bruhatCell_of_mem hn hn')
+    have hs' : T.standardParabolic {⟨s, hs⟩} = T.standardParabolic ∅ :=
+      (Subgroup.map_injective F.injective (hPB.trans hB.symm)).trans T.standardParabolic_empty.symm
+    exact (T.standardParabolic_le_standardParabolic_iff _ _).mp hs'.le rfl
   exact hcell ht (T'.simple_ne_one t.property) ▸ t.property
 
 /-- **The simple reflections are determined by `B` and `N`.** The isomorphism of Weyl groups
