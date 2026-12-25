@@ -196,6 +196,48 @@ theorem doubleFst_injective_iff : Function.Injective I.doubleFst ↔ I = ⊥ := 
     rw [mem_bot, sub_eq_zero] at hp hq
     exact Subtype.ext <| Prod.ext hpq (hp.symm.trans (hpq.trans hq))
 
+/-- An element of the double is a unit exactly when both of its coordinates in the fibre product
+are units of `R`. -/
+theorem isUnit_double_iff {p : I.double} :
+    IsUnit p ↔ IsUnit (p : R × R).1 ∧ IsUnit (p : R × R).2 :=
+  RingHom.isUnit_pullback_mk_iff _ _ p.property
+
+/-- Two elements of the double commute exactly when their coordinates in the fibre product do. -/
+theorem commute_double_iff {p q : I.double} :
+    Commute p q ↔ Commute (p : R × R).1 (q : R × R).1 ∧ Commute (p : R × R).2 (q : R × R).2 := by
+  rw [← Submonoid.commute_coe_coe, Prod.commute_iff]
+
+/-- `(r, 0) (0, s) = (0, r s)` in `R ⊕ I`. -/
+@[simp]
+theorem doubleDiag_mul_doubleInr (r : R) {s : R} (hs : s ∈ I) :
+    I.doubleDiag r * doubleInr hs = doubleInr (I.mul_mem_left r s hs) :=
+  Subtype.ext (by ext <;> simp)
+
+/-- `(0, r) (s, 0) = (0, r s)` in `R ⊕ I`. -/
+@[simp]
+theorem doubleInr_mul_doubleDiag {r : R} (hr : r ∈ I) (s : R) :
+    doubleInr hr * I.doubleDiag s = doubleInr (I.mul_mem_right r s hr) :=
+  Subtype.ext (by ext <;> simp)
+
+/-- The kernels of the projection and of the addition map multiply to zero:
+`(0, u) (v, -v) = 0`. -/
+@[simp]
+theorem doubleInr_mul_doubleInl {u v : R} (hu : u ∈ I) (hv : v ∈ I) :
+    doubleInr hu * doubleInl hv = 0 :=
+  Subtype.ext (by ext <;> simp)
+
+/-- The kernels of the addition map and of the projection multiply to zero:
+`(v, -v) (0, u) = 0`. -/
+@[simp]
+theorem doubleInl_mul_doubleInr {u v : R} (hu : u ∈ I) (hv : v ∈ I) :
+    doubleInl hv * doubleInr hu = 0 :=
+  Subtype.ext (by ext <;> simp)
+
+/-- For `v ∈ I`, the diagonal element `(v, 0)` is the sum of `(0, v)` and `(v, -v)`. -/
+theorem doubleInr_add_doubleInl {v : R} (hv : v ∈ I) :
+    doubleInr hv + doubleInl hv = I.doubleDiag v :=
+  Subtype.ext (by ext <;> simp)
+
 variable {J K}
 
 /-- The homomorphism of doubles `R ⊕ I →+* S ⊕ J` induced by a ring homomorphism `f : R →+* S`
@@ -228,6 +270,11 @@ theorem doubleMap_doubleInl (f : R →+* S) (h : I ≤ comap f J) {v : R} (hv : 
 theorem doubleMap_doubleInr (f : R →+* S) (h : I ≤ comap f J) {v : R} (hv : v ∈ I) :
     doubleMap f h (doubleInr hv) = doubleInr ((mem_comap f).1 (h hv)) :=
   Subtype.ext <| Prod.ext (map_zero f) (rfl)
+
+@[simp]
+theorem doubleMap_doubleDiag (f : R →+* S) (h : I ≤ comap f J) (r : R) :
+    doubleMap f h (I.doubleDiag r) = J.doubleDiag (f r) :=
+  (rfl)
 
 variable (I) in
 @[simp]
