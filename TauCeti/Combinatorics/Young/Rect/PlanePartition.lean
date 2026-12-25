@@ -26,16 +26,16 @@ principal specialization of the Schur polynomial of the rectangle equal to
 ## Main definitions
 
 * `TauCeti.BoxPlanePartition a b c`: the plane partitions in the `a × b × c` box.
-* `TauCeti.BoundedSSYT.planePartitionEquiv a b c`: the equivalence with
+* `TauCeti.BoundedSSYT.boxPlanePartitionEquiv a b c`: the equivalence with
   `TauCeti.BoundedSSYT (a + c) (YoungDiagram.rect a b)`.
 
 ## Main results
 
-* `TauCeti.BoundedSSYT.planePartitionEquiv_apply_entry` and
-  `TauCeti.BoundedSSYT.val_planePartitionEquiv_symm_apply`: the entries of the tableau of a plane
+* `TauCeti.BoundedSSYT.boxPlanePartitionEquiv_apply_entry` and
+  `TauCeti.BoundedSSYT.val_boxPlanePartitionEquiv_symm_apply`: the entries of the tableau of a plane
   partition, and the values of the plane partition of a tableau.
-* `TauCeti.BoundedSSYT.sum_planePartitionEquiv_entry`: the entries of the tableau of `π` add up to
-  `|π| + ∑_((i, j) ∈ rect a b) i`.
+* `TauCeti.BoundedSSYT.sum_boxPlanePartitionEquiv_entry`: the entries of the tableau of `π` add up
+  to `|π| + ∑_((i, j) ∈ rect a b) i`.
 
 ## References
 
@@ -133,7 +133,7 @@ open BoxPlanePartition in
 the `a × b × c` box correspond to the semistandard tableaux of shape `YoungDiagram.rect a b` in the
 alphabet `{0, …, a + c - 1}`: the tableau of `π` has entry `π (a - 1 - i, b - 1 - j) + i` at the
 cell `(i, j)`. -/
-def planePartitionEquiv (a b c : ℕ) :
+def boxPlanePartitionEquiv (a b c : ℕ) :
     BoxPlanePartition a b c ≃ BoundedSSYT (a + c) (YoungDiagram.rect a b) where
   toFun := toBoundedSSYT
   invFun := ofBoundedSSYT
@@ -154,26 +154,26 @@ def planePartitionEquiv (a b c : ℕ) :
 /-- The entry of the tableau of a plane partition `π` at a cell `(i, j)` of the rectangle is
 `π (a - 1 - i, b - 1 - j) + i`. -/
 @[simp]
-theorem planePartitionEquiv_apply_entry (π : BoxPlanePartition a b c) (i : Fin a) (j : Fin b) :
-    (planePartitionEquiv a b c π).val i j = (π.val (i.rev, j.rev) : ℕ) + i :=
+theorem boxPlanePartitionEquiv_apply_entry (π : BoxPlanePartition a b c) (i : Fin a) (j : Fin b) :
+    (boxPlanePartitionEquiv a b c π).val i j = (π.val (i.rev, j.rev) : ℕ) + i :=
   (BoxPlanePartition.toBoundedSSYT_entry π i j).trans (dite_eq_left ⟨i.isLt, j.isLt⟩)
 
 /-- The value at `(i, j)` of the plane partition of a rectangular tableau `T` is the entry of `T`
 at `(a - 1 - i, b - 1 - j)` minus `a - 1 - i`. -/
 @[simp]
-theorem val_planePartitionEquiv_symm_apply (T : BoundedSSYT (a + c) (YoungDiagram.rect a b))
+theorem val_boxPlanePartitionEquiv_symm_apply (T : BoundedSSYT (a + c) (YoungDiagram.rect a b))
     (p : Fin a × Fin b) :
-    (((planePartitionEquiv a b c).symm T).val p : ℕ) = T.val p.1.rev p.2.rev - p.1.rev :=
+    (((boxPlanePartitionEquiv a b c).symm T).val p : ℕ) = T.val p.1.rev p.2.rev - p.1.rev :=
   (rfl)
 
 /-- **The entries of the tableau of a plane partition** `π` in the `a × b × c` box add up to
 `|π| + ∑_((i, j) ∈ rect a b) i`: the cell `(i, j)` carries `π (a - 1 - i, b - 1 - j) + i`, and the
 half turn permutes the cells. -/
-theorem sum_planePartitionEquiv_entry (π : BoxPlanePartition a b c) :
-    ∑ x ∈ (YoungDiagram.rect a b).cells, (planePartitionEquiv a b c π).val x.1 x.2 =
+theorem sum_boxPlanePartitionEquiv_entry (π : BoxPlanePartition a b c) :
+    ∑ x ∈ (YoungDiagram.rect a b).cells, (boxPlanePartitionEquiv a b c π).val x.1 x.2 =
       ∑ p, (π.val p : ℕ) + ∑ x ∈ (YoungDiagram.rect a b).cells, x.1 := by
   rw [YoungDiagram.sum_cells_rect, YoungDiagram.sum_cells_rect]
-  simp only [planePartitionEquiv_apply_entry, sum_add_distrib]
+  simp only [boxPlanePartitionEquiv_apply_entry, sum_add_distrib]
   congr 1
   exact Equiv.sum_comp (Fin.revPerm.prodCongr Fin.revPerm) fun p => (π.val p : ℕ)
 

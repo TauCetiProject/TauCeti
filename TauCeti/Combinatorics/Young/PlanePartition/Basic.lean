@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finsupp.Basic
 public import TauCeti.Combinatorics.Young.Diagram
+public import TauCeti.Combinatorics.Young.Durfee
 import TauCeti.Data.Finsupp.Weight
 
 /-!
@@ -134,20 +135,20 @@ def numCols (π : PlanePartition) : ℕ := π.shape.rowLen 0
 
 /-- The number of rows is the length of the first column of the shape. -/
 @[simp]
-theorem colLen_shape_zero (π : PlanePartition) : π.shape.colLen 0 = π.numRows := (rfl)
+theorem colLen_zero_shape (π : PlanePartition) : π.shape.colLen 0 = π.numRows := (rfl)
 
 /-- The number of columns is the length of the first row of the shape. -/
 @[simp]
-theorem rowLen_shape_zero (π : PlanePartition) : π.shape.rowLen 0 = π.numCols := (rfl)
+theorem rowLen_zero_shape (π : PlanePartition) : π.shape.rowLen 0 = π.numCols := (rfl)
 
 /-- Row `r` is one of the `π.numRows` nonzero rows if and only if its first entry is nonzero. -/
 theorem lt_numRows_iff : r < π.numRows ↔ π (r, 0) ≠ 0 := by
-  rw [← colLen_shape_zero, ← YoungDiagram.mem_iff_lt_colLen, mem_shape]
+  rw [← colLen_zero_shape, ← YoungDiagram.mem_iff_lt_colLen, mem_shape]
 
 /-- Column `r` is one of the `π.numCols` nonzero columns if and only if its first entry is
 nonzero. -/
 theorem lt_numCols_iff : r < π.numCols ↔ π (0, r) ≠ 0 := by
-  rw [← rowLen_shape_zero, ← YoungDiagram.mem_iff_lt_rowLen, mem_shape]
+  rw [← rowLen_zero_shape, ← YoungDiagram.mem_iff_lt_rowLen, mem_shape]
 
 /-- A plane partition has at most `r` rows if and only if it vanishes from row `r` on. -/
 theorem numRows_le_iff : π.numRows ≤ r ↔ ∀ i j, r ≤ i → π (i, j) = 0 := by
@@ -170,9 +171,16 @@ def maxPart (π : PlanePartition) : ℕ := π (0, 0)
 @[simp]
 theorem apply_zero_zero (π : PlanePartition) : π (0, 0) = π.maxPart := (rfl)
 
+@[simp]
+theorem maxPart_mk (f : ℕ × ℕ →₀ ℕ) (hf : Antitone f) : (mk f hf).maxPart = f (0, 0) := (rfl)
+
 /-- Every entry is at most the largest part. -/
 theorem apply_le_maxPart (π : PlanePartition) (c : ℕ × ℕ) : π c ≤ π.maxPart :=
   π.antitone ⟨c.1.zero_le, c.2.zero_le⟩
+
+/-- The largest part is at most `m` if and only if every entry is. -/
+theorem maxPart_le_iff {m : ℕ} : π.maxPart ≤ m ↔ ∀ i j, π (i, j) ≤ m :=
+  ⟨fun h i j => (π.apply_le_maxPart (i, j)).trans h, fun h => h 0 0⟩
 
 @[simp]
 theorem maxPart_eq_zero : π.maxPart = 0 ↔ π = 0 :=
@@ -206,10 +214,9 @@ theorem size_eq_sum_shape (π : PlanePartition) : π.size = ∑ c ∈ π.shape.c
   Finsupp.degree_apply π.entries
 
 /-- The size is the sum of the entries over any finite set of cells outside which they vanish. -/
-theorem size_eq_sum {s : Finset (ℕ × ℕ)} (h : ∀ c ∉ s, π c = 0) : π.size = ∑ c ∈ s, π c := by
-  rw [size_eq_sum_shape]
-  refine sum_subset (fun c hc => ?_) fun c _ hc => by simpa using hc
-  exact not_imp_comm.1 (h c) (mem_shape.1 ((YoungDiagram.mem_cells c).1 hc))
+theorem size_eq_sum {s : Finset (ℕ × ℕ)} (h : ∀ c ∉ s, π c = 0) : π.size = ∑ c ∈ s, π c :=
+  π.entries.sum_of_support_subset (mod_cast Finsupp.support_subset_iff.2 h) (fun _ n => n)
+    fun _ _ => rfl
 
 theorem apply_le_size (π : PlanePartition) (c : ℕ × ℕ) : π c ≤ π.size :=
   Finsupp.le_degree c π.entries
@@ -252,9 +259,8 @@ theorem trace_eq_sum_range (h : π (r, r) = 0) : π.trace = ∑ i ∈ range r, �
   have hdiag {i : ℕ} (hi : π (i, i) ≠ 0) : i < r := by
     contrapose! hi
     exact Nat.eq_zero_of_le_zero (h ▸ π.antitone ⟨hi, hi⟩)
-  rw [← sum_filter_ne_zero (range r)]
-  refine sum_nbij' Prod.fst (fun i => (i, i)) ?_ ?_ ?_ ?_ ?_ <;>
-    grind [mem_shape, YoungDiagram.mem_cells]
+  rw [trace_eq_sum_shape, ← sum_diag (range r) π]
+  refine sum_subset (fun c hc => ?_) ?_ <;> grind [mem_shape, YoungDiagram.mem_cells]
 
 /-- The trace is the sum of the diagonal entries in the nonzero rows. -/
 theorem trace_eq_sum_range_numRows (π : PlanePartition) :
@@ -285,13 +291,13 @@ instance finite_size_eq (n : ℕ) : Finite {π : PlanePartition // π.size = n} 
   refine Finite.of_injective (β := (range n ×ˢ range n).finsuppAntidiag n)
     (fun π => ⟨π.val.entries, ?_⟩) fun π ρ h => Subtype.ext (ext fun i j => ?_)
   · -- the first `n` rows and the first `n` columns contain the shape
-    have hzero : ∀ c ∉ range n ×ˢ range n, π.val c = 0 := by
-      rintro ⟨i, j⟩ hc
-      rw [mem_product, mem_range, mem_range, not_and_or, not_lt, not_lt] at hc
-      exact hc.elim (numRows_le_iff.1 (π.val.numRows_le_size.trans_eq π.property) i j)
-        (numCols_le_iff.1 (π.val.numCols_le_size.trans_eq π.property) i j)
-    exact mem_finsuppAntidiag.2 ⟨(size_eq_sum hzero).symm.trans π.property,
-      fun c hc => not_imp_comm.1 (hzero c) (Finsupp.mem_support_iff.1 hc)⟩
+    refine mem_finsuppAntidiag_iff_degree.2 ⟨π.property, fun c hc => ?_⟩
+    have hc : c ∈ π.val.shape := mem_shape.2 (Finsupp.mem_support_iff.1 hc)
+    exact mem_product.2
+      ⟨mem_range.2 <| (YoungDiagram.lt_colLen_zero_of_mem hc).trans_le <|
+          π.val.numRows_le_size.trans_eq π.property,
+        mem_range.2 <| YoungDiagram.snd_lt_of_rowLen_zero_le_of_mem
+          (π.val.numCols_le_size.trans_eq π.property) hc⟩
   · exact DFunLike.congr_fun (congrArg Subtype.val h) (i, j)
 
 /-! ### Transposition -/
@@ -321,11 +327,11 @@ theorem shape_transpose (π : PlanePartition) : π.transpose.shape = π.shape.tr
 
 @[simp]
 theorem numRows_transpose (π : PlanePartition) : π.transpose.numRows = π.numCols := by
-  simp [← colLen_shape_zero]
+  simp [← colLen_zero_shape]
 
 @[simp]
 theorem numCols_transpose (π : PlanePartition) : π.transpose.numCols = π.numRows := by
-  simp [← rowLen_shape_zero]
+  simp [← rowLen_zero_shape]
 
 @[simp]
 theorem maxPart_transpose (π : PlanePartition) : π.transpose.maxPart = π.maxPart := by
@@ -360,30 +366,38 @@ theorem IsSymmetric.numRows_eq_numCols (h : π.IsSymmetric) : π.numRows = π.nu
 
 /-! ### Plane partitions with entries at most one -/
 
-private theorem antitone_indicator_cells (μ : YoungDiagram) :
-    Antitone (Finsupp.indicator μ.cells fun _ _ => 1 : ℕ × ℕ →₀ ℕ) := by
-  intro a b h
-  have : b ∈ μ → a ∈ μ := μ.up_left_mem h.1 h.2
-  simp only [Finsupp.indicator_apply, YoungDiagram.mem_cells]
-  grind
-
 /-- The plane partition with entry one on every cell of a Young diagram and zero elsewhere. -/
 noncomputable def ofYoungDiagram (μ : YoungDiagram) : PlanePartition where
   entries := Finsupp.indicator μ.cells fun _ _ => 1
-  antitone_entries := antitone_indicator_cells μ
+  antitone_entries a b h := by
+    have : b ∈ μ → a ∈ μ := μ.up_left_mem h.1 h.2
+    simp only [Finsupp.indicator_apply, YoungDiagram.mem_cells]
+    grind
 
 @[simp]
 theorem ofYoungDiagram_apply (μ : YoungDiagram) (c : ℕ × ℕ) :
-    ofYoungDiagram μ c = if c ∈ μ then 1 else 0 := by
-  simp [ofYoungDiagram, Finsupp.indicator_apply]
+    ofYoungDiagram μ c = if c ∈ μ then 1 else 0 :=
+  (congrFun (coe_mk _ _) c).trans (by simp [Finsupp.indicator_apply])
 
 @[simp]
 theorem shape_ofYoungDiagram (μ : YoungDiagram) : (ofYoungDiagram μ).shape = μ := by
   ext
   simp
 
-theorem maxPart_ofYoungDiagram_le_one (μ : YoungDiagram) : (ofYoungDiagram μ).maxPart ≤ 1 := by
+@[simp]
+theorem ofYoungDiagram_inj {μ ν : YoungDiagram} :
+    ofYoungDiagram μ = ofYoungDiagram ν ↔ μ = ν :=
+  (Function.LeftInverse.injective shape_ofYoungDiagram).eq_iff
+
+/-- The largest part of the plane partition of a Young diagram is one, unless the diagram is
+empty. -/
+@[simp]
+theorem maxPart_ofYoungDiagram (μ : YoungDiagram) :
+    (ofYoungDiagram μ).maxPart = if (0, 0) ∈ μ then 1 else 0 := by
   rw [← apply_zero_zero, ofYoungDiagram_apply]
+
+theorem maxPart_ofYoungDiagram_le_one (μ : YoungDiagram) : (ofYoungDiagram μ).maxPart ≤ 1 := by
+  rw [maxPart_ofYoungDiagram]
   split <;> simp
 
 /-- The size of the plane partition of a Young diagram is the number of cells. -/
@@ -391,19 +405,33 @@ theorem maxPart_ofYoungDiagram_le_one (μ : YoungDiagram) : (ofYoungDiagram μ).
 theorem size_ofYoungDiagram (μ : YoungDiagram) : (ofYoungDiagram μ).size = μ.card := by
   rw [size_eq_card_shape (maxPart_ofYoungDiagram_le_one μ), shape_ofYoungDiagram]
 
+/-- The trace of the plane partition of a Young diagram is the Durfee size, the number of diagonal
+cells. -/
+@[simp]
+theorem trace_ofYoungDiagram (μ : YoungDiagram) : (ofYoungDiagram μ).trace = μ.durfeeSize := by
+  rw [trace_eq_sum_shape, shape_ofYoungDiagram, μ.durfeeSize_eq_card_filter_fst_eq_snd,
+    card_eq_sum_ones]
+  exact sum_congr rfl fun c hc => by simp_all
+
 @[simp]
 theorem numRows_ofYoungDiagram (μ : YoungDiagram) : (ofYoungDiagram μ).numRows = μ.colLen 0 := by
-  rw [← colLen_shape_zero, shape_ofYoungDiagram]
+  rw [← colLen_zero_shape, shape_ofYoungDiagram]
 
 @[simp]
 theorem numCols_ofYoungDiagram (μ : YoungDiagram) : (ofYoungDiagram μ).numCols = μ.rowLen 0 := by
-  rw [← rowLen_shape_zero, shape_ofYoungDiagram]
+  rw [← rowLen_zero_shape, shape_ofYoungDiagram]
 
 @[simp]
 theorem transpose_ofYoungDiagram (μ : YoungDiagram) :
     (ofYoungDiagram μ).transpose = ofYoungDiagram μ.transpose := by
   ext i j
   simp
+
+/-- The plane partition of a Young diagram is symmetric if and only if the diagram is. -/
+@[simp]
+theorem isSymmetric_ofYoungDiagram {μ : YoungDiagram} :
+    (ofYoungDiagram μ).IsSymmetric ↔ μ.transpose = μ := by
+  rw [isSymmetric_def, transpose_ofYoungDiagram, ofYoungDiagram_inj]
 
 @[simp]
 theorem ofYoungDiagram_bot : ofYoungDiagram ⊥ = 0 := by
