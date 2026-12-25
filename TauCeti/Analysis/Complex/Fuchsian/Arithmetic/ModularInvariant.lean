@@ -71,12 +71,13 @@ theorem isProperMap_jQuotient [H.FiniteIndex] : IsProperMap H.jQuotient := by
   have h := H.map_sl2zToPSL2R_le_range_psl2zToPSL2R
   have hj : H.jQuotient = TauCeti.ModularGroup.jQuotient ∘
       Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := ℍ) h) ∘
-      H.orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul := by
+      H.orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul rfl := by
     funext q
     induction q using Quotient.inductionOn with
     | h z => simp
   rw [hj]
   exact TauCeti.ModularGroup.isProperMap_jQuotient.comp
-    ((isProperMap_map_of_le h).comp (H.orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul).isProperMap)
+    ((isProperMap_map_of_le h).comp
+      (H.orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul rfl).isProperMap)
 
 end Subgroup

@@ -26,7 +26,7 @@ square condition holds automatically and a Chevalley system exists over the grou
   roots to every root.
 * `TauCeti.IsSl2System.isSquare_neg_on_lieBasis_base`: a basis exchanged by the automorphism gives
   the required square class at each simple root.
-* `TauCeti.IsSl2System.exists_isChevalleySystem_of_lieBasis`: such a basis produces a Chevalley
+* `TauCeti.exists_isChevalleySystem_of_lieBasis`: such a basis produces a Chevalley
   system over the ground field.
 * `TauCeti.IsChevalleySystem.simple_eq_or_eq_neg_of_lieBasis`: a Chevalley system for the same
   involution agrees with the basis at each simple root up to one simultaneous sign.
@@ -163,25 +163,26 @@ theorem isSquare_neg_on_lieBasis_base
   rw [hscalar]
   exact ⟨a, by ring⟩
 
-/-- A basis exchanged by a Cartan-inverting automorphism produces a Chevalley system over the
-ground field. The simple-root calculation is propagated to all roots through `b.base`. -/
+end IsSl2System
+
+/-- A Lie-algebra basis whose simple raising and lowering generators are exchanged with a minus
+sign by a Cartan-inverting automorphism produces a Chevalley system over the ground field. The
+simple-root calculation is propagated to all roots through `b.base`. -/
 theorem exists_isChevalleySystem_of_lieBasis
+    (omega : LieEquiv K L L) (homega : ∀ y ∈ H, omega y = -y)
     {ι : Type*} [Finite ι] (b : LieAlgebra.Basis ι H)
     (he : ∀ i, omega (b.e i) = -b.f i) :
     ∃ y : Weight K H L → L, IsChevalleySystem omega y := by
   classical
   let _ : Fintype ι := Fintype.ofFinite ι
+  obtain ⟨x, hx⟩ := exists_isSl2System K H (L := L)
   have hnormalizes : H.map omega.toLieHom = H :=
     LieSubalgebra.map_eq_self_of_forall_mem_apply_eq_neg omega homega
   have hscalar : ∀ alpha : Weight K H L, ∃ c : K,
       omega (x alpha) = c • x (-alpha) := by
     intro alpha
-    by_cases halpha : alpha.IsNonZero
-    · obtain ⟨c, _, hc⟩ := hx.exists_map_eq_smul omega hnormalizes halpha
-      refine ⟨c, ?_⟩
-      rwa [weightPerm_eq_neg omega homega] at hc
-    · refine ⟨0, ?_⟩
-      rw [hx.eq_zero_of_isZero alpha (not_not.mp halpha), map_zero, zero_smul]
+    obtain ⟨c, _, hc⟩ := hx.exists_map_eq_smul omega hnormalizes alpha
+    exact ⟨c, by rwa [weightPerm_eq_neg omega homega] at hc⟩
   choose c hc using hscalar
   have hsquare : ∀ alpha : Weight K H L, alpha.IsNonZero → IsSquare (-c alpha) := by
     intro alpha halpha
@@ -191,10 +192,9 @@ theorem exists_isChevalleySystem_of_lieBasis
           (fun beta _ => hc beta)) alpha halpha
   apply hx.exists_isChevalleySystem_of_forall_exists_sq omega homega
   intro alpha halpha
-  exact exists_sq_map_eq_smul_neg_of_isSquare (x := x) omega (hc alpha)
+  exact IsSl2System.exists_sq_map_eq_smul_neg_of_isSquare (x := x) omega (hc alpha)
     (hsquare alpha halpha)
 
-end IsSl2System
 
 namespace IsChevalleySystem
 
