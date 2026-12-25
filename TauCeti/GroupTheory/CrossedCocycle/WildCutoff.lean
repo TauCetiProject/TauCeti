@@ -25,10 +25,10 @@ wild cutoff is the subgroup of wild inertia on which the parameter is trivial. I
 `P ⊓ ker η`, kills `c`, and contains every subgroup of `P ⊓ ker η` killing `c`, so it is the
 largest such subgroup (`TauCeti.CrossedCocycle.le_wildCutoff_iff`). It is normal when `P` is, and
 it lies in the kernel of the action `β ∘ η` (`TauCeti.CrossedCocycle.wildCutoff_le_ker`), so
-both the action and the cocycle are trivial on it. Unlike the identity fibre `{γ | c γ = 1}` of
-the cocycle alone, it is unchanged by gauge (`TauCeti.CrossedCocycle.wildCutoff_smul`), so it
-depends only on the gauge class. It is compatible with pulling back along a homomorphism
-(`TauCeti.CrossedCocycle.comap_wildCutoff`).
+both the action and the cocycle are trivial on it. Unlike the kernel
+`TauCeti.CrossedCocycle.ker` of the cocycle alone, it is unchanged by gauge
+(`TauCeti.CrossedCocycle.wildCutoff_smul`), so it depends only on the gauge class. It is compatible
+with pulling back along a homomorphism (`TauCeti.CrossedCocycle.comap_wildCutoff`).
 
 Both conditions in its definition matter. For `Γ = Q`, `η` the identity and the unit cocycle, the
 cutoff is `P ⊓ ker η = ⊥`, even for the trivial action: replacing `ker η` by the kernel of the
@@ -57,6 +57,7 @@ The analogous criterion for continuous homomorphisms from compact groups to `T�
 
 * `TauCeti.CrossedCocycle.mem_wildCutoff`: `γ` lies in the wild cutoff exactly when `γ ∈ P`,
   `c γ = 1` and `η γ = 1`.
+* `TauCeti.CrossedCocycle.wildCutoff_eq_inf_ker_inf_ker`: the wild cutoff is `P ⊓ ker η ⊓ ker c`.
 * `TauCeti.CrossedCocycle.le_wildCutoff_iff`: the wild cutoff is the largest subgroup of
   `P ⊓ ker η` on which `c` is trivial.
 * `TauCeti.CrossedCocycle.wildCutoff_smul`: the wild cutoff is gauge invariant.
@@ -106,6 +107,12 @@ theorem wildCutoff_def (c : CrossedCocycle (β.comp η)) (P : Subgroup Γ) :
 @[simp]
 theorem mem_wildCutoff : γ ∈ c.wildCutoff P ↔ γ ∈ P ∧ c γ = 1 ∧ η γ = 1 := by
   simp [wildCutoff_def, SemidirectProduct.ext_iff]
+
+/-- The wild cutoff is the intersection of `P`, the kernel of `η` and the kernel of the cocycle. If
+`η` is trivial on `P`, it is the subgroup of `P` on which the cocycle is trivial. -/
+theorem wildCutoff_eq_inf_ker_inf_ker : c.wildCutoff P = P ⊓ η.ker ⊓ c.ker := by
+  ext
+  simp [and_comm, and_left_comm]
 
 /-- The wild cutoff lies in `P ⊓ ker η`. -/
 theorem wildCutoff_le : c.wildCutoff P ≤ P ⊓ η.ker :=

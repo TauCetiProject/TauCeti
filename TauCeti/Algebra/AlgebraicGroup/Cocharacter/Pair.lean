@@ -58,9 +58,9 @@ theorem pairPointsMulEquiv_symm_apply
     (pairPointsMulEquiv A).symm p =
       (MultiplicativeGroup.pointsMulEquiv (BialgHom.mapDomain includeLeft p),
         MultiplicativeGroup.pointsMulEquiv (BialgHom.mapDomain includeRight p)) := by
-  change (MultiplicativeGroup.pointsMulEquiv (AffineGroup.Product.pointsMulEquiv p).1,
-    MultiplicativeGroup.pointsMulEquiv (AffineGroup.Product.pointsMulEquiv p).2) = _
-  rw [AffineGroup.Product.pointsMulEquiv_apply]
+  rw [MulEquiv.symm_apply_eq, pairPointsMulEquiv_eq, MulEquiv.symm_apply_apply,
+    MulEquiv.symm_apply_apply, ← AffineGroup.Product.pointsMulEquiv_apply,
+    MulEquiv.symm_apply_apply]
 
 variable {B : Type*} [CommSemiring B] [Algebra R B]
 
@@ -130,16 +130,7 @@ theorem commute_pointsHom_projectLeft_projectRight (x y : Aˣ) :
 theorem pairPointsHom_eq_mul (x y : Aˣ) :
     pairPointsHom A f (x, y) =
       pointsHom A (projectLeft.comp f) x * pointsHom A (projectRight.comp f) y := by
-  simp only [pointsHom_apply, pairPointsHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    pairPointsMulEquiv_eq,
-    MultiplicativeGroup.pointsMulEquiv_symm_apply]
-  let u := toConv (laurentEval (R := R) x)
-  let v := toConv (laurentEval (R := R) y)
-  let p := AffineGroup.Product.pointsMulEquiv.symm (u, v)
-  have hp : (BialgHom.mapDomain includeLeft p, BialgHom.mapDomain includeRight p) = (u, v) := by
-    simp only [← AffineGroup.Product.pointsMulEquiv_apply, p, MulEquiv.apply_symm_apply]
-  obtain ⟨h₁, h₂⟩ := Prod.mk.inj hp
-  simpa only [h₁, h₂] using
-    (AffineGroup.Product.mapDomain_projectLeft_mul_projectRight f p).symm
+  rw [pointsHom_projectLeft_comp, pointsHom_projectRight_comp, ← map_mul, Prod.mk_mul_mk,
+    mul_one, one_mul]
 
 end TauCeti.Cocharacter
