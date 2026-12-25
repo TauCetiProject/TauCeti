@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 
 /-!
 # Inverting isogenies of abelian varieties with coefficients
@@ -18,11 +18,10 @@ An isogeny of abelian varieties becomes an isomorphism with coefficients in any 
 ring in which its rank at the target identity is a unit. In particular, every isogeny becomes
 an isomorphism with rational coefficients.
 
-In characteristic zero, multiplication by a nonzero integer on a positive-dimensional abelian
-variety is an isogeny, hence nonzero, so the rational endomorphism algebra `End0 A` of such an
-abelian variety is nontrivial (`AbelianVariety.nontrivial_end0`). Conversely, in every
-characteristic the rational endomorphism algebra of an abelian variety of dimension zero is zero
-(`AbelianVariety.subsingleton_end0_of_dim_eq_zero`).
+Multiplication by a nonzero integer on a positive-dimensional abelian variety is an isogeny, hence
+nonzero, so the rational endomorphism algebra `End0 A` of such an abelian variety is nontrivial
+(`AbelianVariety.nontrivial_end0`). Conversely, the rational endomorphism algebra of an abelian
+variety of dimension zero is zero (`AbelianVariety.subsingleton_end0_of_dim_eq_zero`).
 -/
 
 public section
@@ -79,9 +78,9 @@ theorem IsIsogeny.isUnit_includeRight_end0 {f : A ⟶ A} (hf : IsIsogeny f) :
     IsUnit ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A) (End.ofHom f)) :=
   hf.isUnit_includeRight ℚ
 
-/-- In characteristic zero, the rational endomorphism algebra of an abelian variety of nonzero
-dimension is nontrivial: no nonzero integer multiple of the identity is the zero homomorphism. -/
-theorem nontrivial_end0 [CharZero K] (hA : A.dim ≠ 0) : Nontrivial (End0 A) := by
+/-- The rational endomorphism algebra of an abelian variety of nonzero dimension is nontrivial: no
+nonzero integer multiple of the identity is the zero homomorphism. -/
+theorem nontrivial_end0 (hA : A.dim ≠ 0) : Nontrivial (End0 A) := by
   refine ⟨1, 0, fun h ↦ ?_⟩
   have h' : CoefficientHom.ofHom ℚ (𝟙 A) = CoefficientHom.ofHom ℚ (1 : A ⟶ A) := by
     apply (CoefficientHom.endEquiv ℚ A).injective
@@ -89,7 +88,7 @@ theorem nontrivial_end0 [CharZero K] (hA : A.dim ≠ 0) : Nontrivial (End0 A) :=
       map_zero]
   obtain ⟨n, hn, hpow⟩ := CoefficientHom.ofHom_eq_ofHom_iff.mp h'
   rw [one_zpow, ← mulBy_eq_zpow] at hpow
-  exact mulBy_ne_one hA (Int.cast_ne_zero.mpr hn) hpow
+  exact mulBy_ne_one hA hn hpow
 
 /-- The rational endomorphism algebra of an abelian variety of dimension zero is zero. -/
 theorem subsingleton_end0_of_dim_eq_zero (hA : A.dim = 0) : Subsingleton (End0 A) := by

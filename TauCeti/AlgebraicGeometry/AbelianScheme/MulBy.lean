@@ -9,9 +9,8 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
-import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Multiplication by an integer on an abelian scheme
@@ -29,16 +28,12 @@ any `T ⟶ S` carries `[n]` to `[n]`, and over a field `[n]` is the multiplicati
 corresponding abelian variety. On an abelian scheme of relative dimension zero, `[n]` is the
 identity for every `n`, including `0`.
 
-The main results say that `[n]` is finite, flat and surjective when, at every point `s` of `S`,
-either `n` is nonzero in the residue field `κ(s)` or the fibre `A_s` has dimension zero; this
-holds in particular when `n` is invertible on `S`. The proof reduces to the fibres: finiteness and
-surjectivity are detected on them, flatness by the fibrewise criterion of flatness, and on a fibre
-over a field `κ(s)` with `n ≠ 0` in `κ(s)` multiplication by `n` is an isogeny of abelian
-varieties because its differential is injective. No Noetherian, reducedness or connectedness
-hypothesis on `S` is needed.
-
-Multiplication by an integer divisible by a residue characteristic, on a positive-dimensional
-fibre, is not covered: over a field its finiteness goes through the theorem of the cube.
+The main results say that `[n]` is finite, flat and surjective when `n ≠ 0`, or when every fibre
+of `A` has dimension zero. The proof reduces to the fibres: finiteness and surjectivity are
+detected on them, flatness by the fibrewise criterion of flatness, and on a fibre over a field
+`κ(s)` multiplication by a nonzero integer is an isogeny of abelian varieties
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_mulBy`), in every residue characteristic. No
+Noetherian, reducedness or connectedness hypothesis on `S` is needed.
 
 ## Main declarations
 
@@ -53,10 +48,7 @@ fibre, is not covered: over a field its finiteness goes through the theorem of t
 * `TauCeti.AlgebraicGeometry.AbelianScheme.isFinite_mulBy_left`,
   `TauCeti.AlgebraicGeometry.AbelianScheme.flat_mulBy_left` and
   `TauCeti.AlgebraicGeometry.AbelianScheme.surjective_mulBy_left`: `[n]` is finite, flat and
-  surjective away from the residue characteristics dividing `n`.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.flat_mulBy_left_of_isUnit` and
-  `TauCeti.AlgebraicGeometry.AbelianScheme.surjective_mulBy_left_of_isUnit`: the case of `n`
-  invertible on `S`.
+  surjective for `n ≠ 0`, and for every `n` in relative dimension zero.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.epi_mulBy`: a flat surjective `[n]` is an epimorphism.
 
 ## References
@@ -176,17 +168,17 @@ lemma mulBy_eq_id_of_relativeDimension_eq_zero (h : ∀ s, A.relativeDimension s
   -- abelian scheme, and morphisms into a terminal object are unique.
   (cancel_mono (toOverFunctor.mapIso (A.isoIdentity h)).hom).mp (toUnit_unique _ _)
 
-/-- On the fibre over a point `s` where `n` is nonzero in `κ(s)` or the fibre has dimension zero,
-multiplication by `n` is finite, flat and surjective. The fibre is the base change of `A` to the
-residue field `κ(s)`. -/
+/-- On the fibre over a point `s` where `n ≠ 0` or the fibre has dimension zero, multiplication by
+`n` is finite, flat and surjective. The fibre is the base change of `A` to the residue field
+`κ(s)`. -/
 private lemma isFinite_and_flat_and_surjective_baseChange_mulBy_left {n : ℤ} (s : S)
-    (hn : (n : S.residueField s) ≠ 0 ∨ A.relativeDimension s = 0) :
+    (hn : n ≠ 0 ∨ A.relativeDimension s = 0) :
     let f := ((A.baseChange (S.fromSpecResidueField s)).mulBy n).left
     IsFinite f ∧ Flat f ∧ Surjective f := by
   rcases hn with h | h
   · -- Over the field `κ(s)` this is multiplication by `n` on an abelian variety, an isogeny.
     let B := (A.baseChange (S.fromSpecResidueField s)).toAbelianVariety (K := S.residueField s)
-    have hf := AbelianVariety.isIsogeny_mulBy_of_ne_zero B h
+    have hf := AbelianVariety.isIsogeny_mulBy B h
     have hfl := hf.flat
     rw [AbelianVariety.isIsogeny_iff] at hf
     rw [AbelianVariety.toSchemeHom_eq_hom_hom_hom_hom_left] at hf hfl
@@ -200,44 +192,32 @@ private lemma isFinite_and_flat_and_surjective_baseChange_mulBy_left {n : ℤ} (
 
 variable {A} {n : ℤ}
 
-/-- **Multiplication by `n` is surjective away from the residue characteristics dividing `n`.**
-If at every point `s` of `S` either `n` is nonzero in the residue field `κ(s)` or the fibre of `A`
-over `s` has dimension zero, then `[n]` is surjective. -/
+/-- **Multiplication by a nonzero integer is surjective**, in every residue characteristic. More
+generally, if `n ≠ 0` or every fibre of `A` has dimension zero, then `[n]` is surjective. -/
 theorem surjective_mulBy_left
-    (hn : ∀ s : S, (n : S.residueField s) ≠ 0 ∨ A.relativeDimension s = 0) :
+    (hn : n ≠ 0 ∨ ∀ s, A.relativeDimension s = 0) :
     Surjective (A.mulBy n).left :=
   (A.mulBy n).surjective_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ by
     rw [pullback_map_mulBy]
-    exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn s)).2.2
+    exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn.imp_right (· s))).2.2
 
-/-- **Multiplication by `n` is finite away from the residue characteristics dividing `n`.**
-If at every point `s` of `S` either `n` is nonzero in the residue field `κ(s)` or the fibre of `A`
-over `s` has dimension zero, then `[n]` is finite. -/
+/-- **Multiplication by a nonzero integer is finite**, in every residue characteristic. More
+generally, if `n ≠ 0` or every fibre of `A` has dimension zero, then `[n]` is finite. -/
 theorem isFinite_mulBy_left
-    (hn : ∀ s : S, (n : S.residueField s) ≠ 0 ∨ A.relativeDimension s = 0) :
+    (hn : n ≠ 0 ∨ ∀ s, A.relativeDimension s = 0) :
     IsFinite (A.mulBy n).left :=
   (A.mulBy n).isFinite_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ by
     rw [pullback_map_mulBy]
-    exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn s)).1
+    exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn.imp_right (· s))).1
 
-/-- **Multiplication by `n` is flat away from the residue characteristics dividing `n`.**
-If at every point `s` of `S` either `n` is nonzero in the residue field `κ(s)` or the fibre of `A`
-over `s` has dimension zero, then `[n]` is flat. -/
-theorem flat_mulBy_left (hn : ∀ s : S, (n : S.residueField s) ≠ 0 ∨ A.relativeDimension s = 0) :
+/-- **Multiplication by a nonzero integer is flat**, in every residue characteristic. More
+generally, if `n ≠ 0` or every fibre of `A` has dimension zero, then `[n]` is flat. -/
+theorem flat_mulBy_left (hn : n ≠ 0 ∨ ∀ s, A.relativeDimension s = 0) :
     Flat (A.mulBy n).left :=
   have := isFinite_mulBy_left hn
   (A.mulBy n).flat_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ by
     rw [pullback_map_mulBy]
-    exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn s)).2.1
-
-/-- **Multiplication by an integer invertible on the base is surjective.** -/
-theorem surjective_mulBy_left_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) :
-    Surjective (A.mulBy n).left :=
-  surjective_mulBy_left fun s ↦ .inl (S.intCast_residueField_ne_zero_of_isUnit hn s)
-
-/-- **Multiplication by an integer invertible on the base is flat.** -/
-theorem flat_mulBy_left_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) : Flat (A.mulBy n).left :=
-  flat_mulBy_left fun s ↦ .inl (S.intCast_residueField_ne_zero_of_isUnit hn s)
+    exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn.imp_right (· s))).2.1
 
 /-- **Flat surjective multiplication by `n` is an epimorphism**, being faithfully flat. -/
 instance epi_mulBy [Flat (A.mulBy n).left] [Surjective (A.mulBy n).left] : Epi (A.mulBy n) :=

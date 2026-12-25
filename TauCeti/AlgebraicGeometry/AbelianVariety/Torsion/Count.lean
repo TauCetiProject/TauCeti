@@ -9,7 +9,8 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import Mathlib.FieldTheory.SeparableClosure
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
+import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.SeparablePoints
 import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
 
@@ -27,9 +28,9 @@ Applying this count at every divisor `d` of `n`, the structure criterion for `n`
 (`TauCeti.AddCommGroup.nonempty_torsionBy_addEquiv_pi_zmod_iff`) shows that `A(K^sep)[n]` is free
 of rank `r` over `ℤ/n` exactly when `deg [d] = d ^ r` for every `d ∣ n`
 (`AbelianVariety.nonempty_torsionBy_addEquiv_iff_deg_mulBy`).
-Once `deg [n] = n ^ (2 dim A)` is known, this gives the classical rank `2 dim A`; the count here
-does not use the theorem of the cube. At a prime `ℓ` nonzero in `K` the rank is that of the Tate
-module, `TauCeti.AlgebraicGeometry.AbelianVariety.pow_finrank_tateModule`.
+Once `deg [n] = n ^ (2 dim A)` is known, this gives the classical rank `2 dim A`. At a prime `ℓ`
+nonzero in `K` the rank is that of the Tate module,
+`TauCeti.AlgebraicGeometry.AbelianVariety.pow_finrank_tateModule`.
 
 ## Main results
 
@@ -60,7 +61,8 @@ nonzero in `K`, the group of points of `A` over the separable closure killed by 
 theorem natCard_torsionBy_geometricPoints {n : ℤ} (hn : (n : K) ≠ 0) :
     Nat.card (AddSubgroup.torsionBy (A.Points (SeparableClosure K)) n) = deg (mulBy A n) := by
   let G := CommGrp.mk A.toOver
-  have := A.isFinite_torsion_hom_of_intCast_ne_zero hn
+  have hn₀ : n ≠ 0 := by rintro rfl; exact hn Int.cast_zero
+  have := A.isFinite_torsion_hom hn₀
   have := GroupScheme.etale_torsion_hom_of_intCast_ne_zero G hn
   -- The `n`-torsion of the geometric points is the kernel of the `n`-th power map on the points
   -- of `A` above `x`, which has as many elements as the rank of the finite étale `A[n]`.
@@ -68,7 +70,7 @@ theorem natCard_torsionBy_geometricPoints {n : ℤ} (hn : (n : K) ≠ 0) :
   have hpoints := GroupScheme.natCard_ker_zpowGroupHom_of_isSepClosed G n x
   rw [ker_zpowGroupHom_eq_torsionBy] at hpoints
   -- `A[n]` is the kernel of `[n]`, so its rank is `deg [n]`.
-  have hdeg := deg_eq_finrank_kernel (A.isIsogeny_mulBy_of_ne_zero hn)
+  have hdeg := deg_eq_finrank_kernel (A.isIsogeny_mulBy hn₀)
   rw [← intCast_asHom_eq_mulBy_hom, ← GroupScheme.torsion_eq_kernel] at hdeg
   -- Both ranks are taken at the only point of `Spec K`.
   rw [hdeg, ← Subsingleton.elim (x default) (IsLocalRing.closedPoint K)]

@@ -22,7 +22,8 @@ there. The pointwise condition is also necessary for `[n]` to be étale
 
 Under the same hypothesis the scheme-theoretic `n`-torsion `A[n]`, the fibre product of `[n]` with
 the zero section, is finite and étale over `S`, being the base change of `[n]` along the zero
-section.
+section. Finiteness needs much less: `A[n]` is finite over `S` for every nonzero integer `n`, in
+every residue characteristic, and for every `n` when all fibres have dimension zero.
 
 The proof reduces to the fibres: under the same pointwise condition `[n]` is finite and flat, so
 étaleness is detected on the fibres, and there `[n]` is multiplication by `n` on an abelian variety
@@ -83,7 +84,8 @@ every point `s` of `S` either `n` is nonzero in the residue field `κ(s)` or the
 theorem etale_mulBy_left
     (hn : ∀ s : S, (n : S.residueField s) ≠ 0 ∨ A.relativeDimension s = 0) :
     Etale (A.mulBy n).left := by
-  have := flat_mulBy_left hn
+  have := flat_mulBy_left (A := A) (n := n) <| (eq_or_ne n 0).symm.imp_right fun h s ↦
+    (hn s).resolve_left (by rw [h, Int.cast_zero]; exact not_not.mpr rfl)
   refine (A.mulBy n).etale_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ ?_
   rw [pullback_map_mulBy]
   exact A.etale_baseChange_fromSpecResidueField_mulBy_left s (hn s)
@@ -128,13 +130,11 @@ theorem etale_baseChange_basicOpen_mulBy_left :
 /-! ### The `n`-torsion -/
 
 variable {A} in
-/-- **The `n`-torsion is finite when no positive-dimensional fibre has residue characteristic
-dividing `n`.** If at every
-point `s` of `S` either `n` is nonzero in `κ(s)` or the fibre of `A` over `s` has dimension zero,
-then the scheme-theoretic `n`-torsion `A[n]`, the fibre product of `[n]` with the zero section,
-is finite over `S`. -/
+/-- **The `n`-torsion is finite for `n ≠ 0`**, in every residue characteristic. If `n ≠ 0` or
+every fibre of `A` has dimension zero, then the scheme-theoretic `n`-torsion `A[n]`, the fibre
+product of `[n]` with the zero section, is finite over `S`. -/
 theorem isFinite_pullback_snd_mulBy_left_zeroSection
-    (hn : ∀ s : S, (n : S.residueField s) ≠ 0 ∨ A.relativeDimension s = 0) :
+    (hn : n ≠ 0 ∨ ∀ s, A.relativeDimension s = 0) :
     IsFinite (pullback.snd (A.mulBy n).left A.zeroSection) :=
   have := isFinite_mulBy_left hn
   inferInstance
