@@ -309,11 +309,9 @@ theorem f_pow_toNat_succ_smul_eq_zero_of_e_smul_eq_zero
     (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0)
     (hF : ∃ N : ℕ, f D q i ^ N • m = 0) :
     f D q i ^ ((D.coweight lam i).toNat + 1) • m = 0 := by
-  rcases eq_or_ne m 0 with rfl | hm0
-  · simp
-  have h := f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen hm he hF
-  rwa [← D.coweight_def, Int.toNat_add (coweight_nonneg_of_e_smul_eq_zero i hgen hm hm0 he hF)
-    zero_le_one] at h
+  refine pow_smul_eq_zero_of_le ?_ (f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen hm he hF)
+  rw [D.coweight_def]
+  omega
 
 /-! ### Existence of a decomposition into powers of `Fᵢ` -/
 
