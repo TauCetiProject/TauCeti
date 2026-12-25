@@ -559,7 +559,7 @@ variable {Y : Type w'} {q : Y → C}
 /-- **Transport of an action along a bijection.** An action of `C` on `p : X → C` and a bijection
 `e : Y ≃ X` over `C`, that is, `p ∘ e = q`, give the action `a · y = e⁻¹ (a · e y)` of `C` on
 `q : Y → C`. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def ofEquiv (e : Y ≃ X) (he : ∀ y, p (e y) = q y) : GroupoidAction C q where
   act a y h := e.symm (act a (e y) (h.trans (he y).symm))
   p_act a y h := by
@@ -573,6 +573,7 @@ def ofEquiv (e : Y ≃ X) (he : ∀ y, p (e y) = q y) : GroupoidAction C q where
       (act_congr rfl (e.apply_symm_apply _).symm _ _)
 
 /-- An arrow acts in the transported action by `a · y = e⁻¹ (a · e y)`. -/
+@[simp]
 theorem act_ofEquiv (e : Y ≃ X) (he : ∀ y, p (e y) = q y) (a : Quiver.Total C) (y : Y)
     (h : a.left = q y) :
     letI := ofEquiv e he

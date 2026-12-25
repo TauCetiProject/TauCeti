@@ -372,12 +372,10 @@ from `x` to `y` is the pair `(y, x)`. -/
 theorem PairGroupoid.isContMDiff_iff (K : Codiscrete M ⥤ Codiscrete N) :
     K.IsContMDiff I I' (I.prod I) (I'.prod I') n ↔ ContMDiff I I' n K.obj := by
   refine ⟨fun hK ↦ hK.contMDiff_obj, fun hK ↦ ⟨hK, ?_⟩⟩
-  rw [← (arrowDiffeomorph I' n N).contMDiff_diffeomorph_comp_iff le_rfl,
-    ← (arrowDiffeomorph I n M).symm.contMDiff_comp_diffeomorph_iff le_rfl]
-  have hf := ((objectDiffeomorph I' n N).contMDiff.comp hK).comp
-    (objectDiffeomorph I n M).symm.contMDiff
-  refine (hf.prodMap hf).congr fun p ↦ ?_
-  simp [Prod.map]
+  have h := contMDiff_arrows_iff.1
+    (contMDiff_id (I := I.prod I) (M := Quiver.Total (Codiscrete M)) (n := n))
+  exact contMDiff_arrows_iff.2 ⟨(hK.comp h.1).congr (Prefunctor.mapTotal_left K.toPrefunctor),
+    (hK.comp h.2).congr (Prefunctor.mapTotal_right K.toPrefunctor)⟩
 
 /-- A natural transformation between functors into a pair groupoid is `C^n` exactly when both
 functors are `C^n` on objects: its component at `x` is the unique arrow `K.obj x ⟶ L.obj x`. -/

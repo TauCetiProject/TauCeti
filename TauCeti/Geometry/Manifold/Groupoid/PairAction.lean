@@ -26,8 +26,8 @@ globally trivial smooth fibre bundle.
 
 Conversely, the action of the pair groupoid on `M × F → M` is smooth
 (`TauCeti.PairGroupoid.isLieGroupoidAction_prod`), and so is its transport along a diffeomorphism
-`X ≃ M × F` over `M` (`TauCeti.PairGroupoid.isLieGroupoidAction_ofDiffeomorph_prod`). An action of
-the pair groupoid on a smooth map `p` with regular value `m₀` is smooth exactly when its
+`X ≃ M × F` over `M`, as for every Lie groupoid (`TauCeti.isLieGroupoidAction_ofEquiv`). An action
+of the pair groupoid on a smooth map `p` with regular value `m₀` is smooth exactly when its
 trivialisation is a diffeomorphism
 (`TauCeti.PairGroupoid.isLieGroupoidAction_iff_contMDiff_equivProdFiber`).
 
@@ -41,8 +41,6 @@ trivialisation is a diffeomorphism
 * `TauCeti.PairGroupoid.isSubmersion_anchor`: the anchor of a smooth action of the pair groupoid is
   a submersion.
 * `TauCeti.PairGroupoid.isLieGroupoidAction_prod`: the pair groupoid acts smoothly on `M × F → M`.
-* `TauCeti.PairGroupoid.isLieGroupoidAction_ofDiffeomorph_prod`: a smooth trivialisation of `p`
-  gives a smooth action of the pair groupoid.
 * `TauCeti.PairGroupoid.isLieGroupoidAction_iff_contMDiff_equivProdFiber`: smoothness of an action
   is smoothness of its trivialisation and of the inverse.
 
@@ -191,25 +189,6 @@ instance isLieGroupoidAction_prod :
       contMDiff_fst)).prodMk (contMDiff_snd.comp contMDiff_snd))
     fun r ↦ GroupoidAction.act_codiscreteProd r.val.1 r.val.2 r.property
 
-omit [FiniteDimensional ℝ EF] [IF.Boundaryless] [IsManifold IF ∞ F] in
-/-- **A smooth trivialisation gives a smooth action of the pair groupoid.** For a diffeomorphism
-`e : X → M × F` over `M`, the action of the pair groupoid of `M` on `p : X → M` in which an arrow
-with target `n` sends `x` to `e⁻¹ (n, (e x).2)` is smooth. -/
-theorem isLieGroupoidAction_ofDiffeomorph_prod {p : X → Codiscrete M}
-    (e : X ≃ₘ^∞⟮K, I.prod IF⟯ (M × F)) (he : ∀ x, Codiscrete.mk (e x).1 = p x) :
-    letI := GroupoidAction.ofEquiv (p := fun q : M × F ↦ Codiscrete.mk q.1) e.toEquiv he
-    IsLieGroupoidAction I (I.prod I) K p := by
-  let := GroupoidAction.ofEquiv (p := fun q : M × F ↦ Codiscrete.mk q.1) e.toEquiv he
-  have hp : ContMDiff K I ∞ p :=
-    (contMDiff_objects_iff.2 (contMDiff_fst.comp e.contMDiff)).congr fun x ↦ (he x).symm
-  refine isLieGroupoidAction_of_eq I (I.prod I) hp
-    (Φ := fun r ↦ e.symm (r.1.right.as, (e r.2).2)) ?_ fun r ↦ ?_
-  · exact e.symm.contMDiff.comp <| ((contMDiff_objects_iff.1
-      (IsLieGroupoid.contMDiff_target I (I.prod I) (Codiscrete M))).comp contMDiff_fst).prodMk
-        (contMDiff_snd.comp (e.contMDiff.comp contMDiff_snd))
-  · exact (GroupoidAction.act_ofEquiv e.toEquiv he r.val.1 r.val.2 r.property).trans
-      (congrArg e.symm (GroupoidAction.act_codiscreteProd _ _ _))
-
 end Product
 
 /-- **An action of the pair groupoid is smooth exactly when its trivialisation is a
@@ -227,12 +206,12 @@ theorem isLieGroupoidAction_iff_contMDiff_equivProdFiber {p : X → Codiscrete M
           (GroupoidAction.equivProdFiber p m₀).symm := by
   let := regularFiberChartedSpace (m := ∞) (by simp) hp BoundarylessManifold.isInteriorPoint hm₀
   refine ⟨fun _ ↦ ⟨contMDiff_equivProdFiber I K p m₀, contMDiff_equivProdFiber_symm I K p m₀⟩,
-    fun h ↦ ⟨hp, ?_⟩⟩
-  let := IsLieGroupoid.actionDomainChartedSpace I (I.prod I) hp
-  have hemb := (IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I (I.prod I) hp).contMDiff
-  -- In the trivialisation, an arrow replaces the base point by its target.
-  exact (h.2.comp ((contMDiff_objects_iff.1 ((IsLieGroupoid.contMDiff_target I (I.prod I)
-    (Codiscrete M)).comp hemb.fst)).prodMk (h.1.comp hemb.snd).snd)).congr
-      fun r ↦ GroupoidAction.act_eq_equivProdFiber_symm m₀ r.val.1 r.val.2 r.property
+    fun h ↦ isLieGroupoidAction_of_eq I (I.prod I) hp
+      -- In the trivialisation, an arrow replaces the base point by its target.
+      (Φ := fun r ↦ (GroupoidAction.equivProdFiber p m₀).symm
+        (r.1.right.as, (GroupoidAction.equivProdFiber p m₀ r.2).2)) ?_
+      fun r ↦ GroupoidAction.act_eq_equivProdFiber_symm m₀ r.val.1 r.val.2 r.property⟩
+  exact h.2.comp <| ((contMDiff_objects_iff.1 (IsLieGroupoid.contMDiff_target I (I.prod I)
+    (Codiscrete M))).comp contMDiff_fst).prodMk (h.1.comp contMDiff_snd).snd
 
 end TauCeti.PairGroupoid

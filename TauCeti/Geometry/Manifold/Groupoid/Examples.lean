@@ -312,9 +312,9 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 private theorem contMDiff_inverse_aux :
     ContMDiff (I.prod I) (I.prod I) ∞ (fun a : Quiver.Total (Codiscrete M) ↦
       (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total (Codiscrete M))) := by
-  rw [← (arrowDiffeomorph I ∞ M).contMDiff_diffeomorph_comp_iff le_rfl]
-  exact ((contMDiff_snd.comp (arrowDiffeomorph I ∞ M).contMDiff).prodMk
-    (contMDiff_fst.comp (arrowDiffeomorph I ∞ M).contMDiff)).congr fun a ↦ by simp
+  have h := contMDiff_arrows_iff.1
+    (contMDiff_id (I := I.prod I) (M := Quiver.Total (Codiscrete M)) (n := ∞))
+  exact contMDiff_arrows_iff.2 ⟨h.2, h.1⟩
 
 variable [IsManifold I ∞ M]
 
@@ -336,19 +336,19 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [SecondCountable
 /-- The pair groupoid on a Hausdorff second-countable smooth manifold is a Lie groupoid. -/
 instance isLieGroupoid : IsLieGroupoid I (I.prod I) (Codiscrete M) where
   isSubmersion_source := isSubmersion_source_aux I M
-  contMDiff_unit := by
-    rw [← (arrowDiffeomorph I ∞ M).contMDiff_diffeomorph_comp_iff le_rfl]
-    exact ((objectDiffeomorph I ∞ M).contMDiff.prodMk
-      (objectDiffeomorph I ∞ M).contMDiff).congr fun x ↦ by simp
+  contMDiff_unit := contMDiff_arrows_iff.2 ⟨contMDiff_id, contMDiff_id⟩
   contMDiff_inverse := contMDiff_inverse_aux I M
   -- The composite of `x → y` and `y → z` is the arrow with coordinates `(z, x)`.
   contMDiff_comp := by
-    have ha := (arrowDiffeomorph I ∞ M).contMDiff
+    have h := contMDiff_arrows_iff.1
+      (contMDiff_id (I := I.prod I) (M := Quiver.Total (Codiscrete M)) (n := ∞))
+    have hg : ContMDiff ((I.prod I).prod (I.prod I)) (I.prod I) ∞
+        fun p : Quiver.Total (Codiscrete M) × Quiver.Total (Codiscrete M) ↦
+          (⟨p.1.left, p.2.right, default⟩ : Quiver.Total (Codiscrete M)) :=
+      contMDiff_arrows_iff.2 ⟨h.1.comp (f := Prod.fst) contMDiff_fst,
+        h.2.comp (f := Prod.snd) contMDiff_snd⟩
     exact contMDiff_composablePairs_comp_of_eq (isSubmersion_source_aux I M)
-      (contMDiff_inverse_aux I M)
-      ((arrowDiffeomorph I ∞ M).symm.contMDiff.comp
-        ((ha.comp contMDiff_snd).fst.prodMk (ha.comp contMDiff_fst).snd))
-      fun p ↦ (arrowHomeomorph M).injective (by simp)
+      (contMDiff_inverse_aux I M) hg fun p ↦ (arrowHomeomorph M).injective (by simp)
 
 end LieGroupoid
 

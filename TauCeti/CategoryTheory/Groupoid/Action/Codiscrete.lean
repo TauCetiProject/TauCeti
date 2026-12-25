@@ -91,38 +91,22 @@ theorem fiberMap_fiberMap_codiscrete {m n k : Codiscrete M} (f : m ⟶ n) (g : n
   rw [← fiberMap_comp, Subsingleton.elim (f ≫ g) h]
 
 /-- For an action of the pair groupoid, transport from a fibre to itself is the identity. -/
+@[simp]
 theorem fiberMap_codiscrete_self {m : Codiscrete M} (f : m ⟶ m) (x : {x : X // p x = m}) :
     fiberMap f x = x := by
   rw [Codiscrete.eq_id f, fiberMap_id]
-
-/-- For an action of the pair groupoid, transport to another fibre and back is the identity. -/
-theorem fiberMap_fiberMap_codiscrete_self {m n : Codiscrete M} (f : m ⟶ n) (g : n ⟶ m)
-    (x : {x : X // p x = m}) : fiberMap g (fiberMap f x) = x :=
-  (fiberMap_fiberMap_codiscrete f g (𝟙 m) x).trans (fiberMap_id m x)
-
-/-- Transport of a point, read in the fibre over its own image, agrees with its transport from any
-fibre containing it. -/
-private theorem fiberMap_mk_rfl {m n : Codiscrete M} (x : {x : X // p x = m}) (f : p x ⟶ n)
-    (g : m ⟶ n) : fiberMap (p := p) f ⟨x, rfl⟩ = fiberMap g x := by
-  obtain ⟨x, rfl⟩ := x
-  exact congrArg (fun k ↦ fiberMap k _) (Subsingleton.elim f g)
 
 /-! ### The trivialisation -/
 
 variable (p) in
 /-- **An action of the pair groupoid trivialises its anchor.** For an action of the pair groupoid
 of `M` on `p : X → M` and a point `m₀ : M`, the bijection `x ↦ (p x, (m₀, p x) · x)` from `X` to
-`M × p⁻¹(m₀)`, with inverse `(m, y) ↦ (m, m₀) · y`. -/
-def equivProdFiber (m₀ : M) : X ≃ M × {x : X // p x = Codiscrete.mk m₀} where
-  toFun x := ((p x).as, fiberMap default ⟨x, rfl⟩)
-  invFun q := (fiberMap (default : Codiscrete.mk m₀ ⟶ Codiscrete.mk q.1) q.2 :
-    {x : X // p x = Codiscrete.mk q.1})
-  left_inv x := congrArg Subtype.val
-    (fiberMap_fiberMap_codiscrete_self (m := p x) default default ⟨x, rfl⟩)
-  right_inv q := Prod.ext
-    (congrArg Codiscrete.as
-      (fiberMap (default : Codiscrete.mk m₀ ⟶ Codiscrete.mk q.1) q.2).property)
-    ((fiberMap_mk_rfl _ _ default).trans (fiberMap_fiberMap_codiscrete_self default default q.2))
+`M × p⁻¹(m₀)`, with inverse `(m, y) ↦ (m, m₀) · y`. It decomposes `X` into the fibres of `p` and
+transports each of them to the fibre over `m₀`. -/
+def equivProdFiber (m₀ : M) : X ≃ M × {x : X // p x = Codiscrete.mk m₀} :=
+  (Equiv.sigmaFiberEquiv p).symm.trans <|
+    (Equiv.sigmaEquivProdOfEquiv fun m ↦ fiberEquiv (default : m ⟶ Codiscrete.mk m₀)).trans <|
+      codiscreteEquiv.prodCongr (Equiv.refl _)
 
 variable (m₀ : M)
 
@@ -135,21 +119,25 @@ theorem equivProdFiber_apply_fst (x : X) : (equivProdFiber p m₀ x).1 = (p x).a
 @[simp]
 theorem coe_equivProdFiber_apply_snd (x : X) :
     ((equivProdFiber p m₀ x).2 : X) = act ⟨p x, Codiscrete.mk m₀, default⟩ x rfl :=
-  coe_fiberMap _ _
+  (congrArg Subtype.val (fiberEquiv_apply _ _)).trans (coe_fiberMap _ _)
 
 /-- The inverse of the trivialisation sends `(m, y)` to `(m, m₀) · y`. -/
 @[simp]
 theorem equivProdFiber_symm_apply (q : M × {x : X // p x = Codiscrete.mk m₀}) :
     (equivProdFiber p m₀).symm q =
-      act ⟨Codiscrete.mk m₀, Codiscrete.mk q.1, default⟩ q.2.val q.2.property.symm :=
-  coe_fiberMap _ _
+      act ⟨Codiscrete.mk m₀, Codiscrete.mk q.1, default⟩ q.2.val q.2.property.symm := by
+  refine (congrArg Subtype.val (fiberEquiv_symm_apply (p := p)
+    (default : Codiscrete.mk q.1 ⟶ Codiscrete.mk m₀) q.2)).trans ?_
+  rw [Subsingleton.elim (inv _) default, coe_fiberMap]
 
 /-- The trivialisation, on a point of the fibre over `n`, transports it to the fibre over `m₀`. -/
 theorem equivProdFiber_coe {n : Codiscrete M} (y : {x : X // p x = n}) :
-    equivProdFiber p m₀ y = (n.as, fiberMap default y) :=
-  Prod.ext (congrArg Codiscrete.as y.property) (fiberMap_mk_rfl _ _ _)
+    equivProdFiber p m₀ y = (n.as, fiberMap default y) := by
+  obtain ⟨y, rfl⟩ := y
+  exact Prod.ext rfl (fiberEquiv_apply _ _)
 
 /-- The trivialisation is the identity on the fibre over the base point `m₀`. -/
+@[simp]
 theorem equivProdFiber_coe_self (y : {x : X // p x = Codiscrete.mk m₀}) :
     equivProdFiber p m₀ y = (m₀, y) :=
   (equivProdFiber_coe m₀ y).trans (Prod.ext rfl (fiberMap_codiscrete_self _ y))
@@ -199,8 +187,8 @@ def codiscreteEquivTrivialization :
   toFun _ := ⟨equivProdFiber p m₀, equivProdFiber_apply_fst m₀, equivProdFiber_coe_self m₀⟩
   invFun e := ofEquiv (p := fun q : M × {x : X // p x = Codiscrete.mk m₀} ↦ Codiscrete.mk q.1)
     e.val fun x ↦ congrArg Codiscrete.mk (e.property.1 x)
-  left_inv _ := GroupoidAction.ext <| funext fun a ↦ funext fun x ↦ funext fun h ↦
-    (act_eq_equivProdFiber_symm m₀ a x h).symm
+  left_inv _ := GroupoidAction.ext <| funext fun a ↦ funext fun x ↦ funext fun h ↦ by
+    rw [act_ofEquiv, act_codiscreteProd, ← act_eq_equivProdFiber_symm m₀ a x h]
   right_inv e := by
     obtain ⟨e, he, he₀⟩ := e
     let := ofEquiv (p := fun q : M × {x : X // p x = Codiscrete.mk m₀} ↦ Codiscrete.mk q.1)
@@ -221,12 +209,15 @@ theorem coe_codiscreteEquivTrivialization_apply :
 omit [GroupoidAction (Codiscrete M) p] in
 /-- In the action corresponding to a trivialisation `e`, an arrow with target `n` sends `x` to
 `e⁻¹ (n, (e x).2)`. -/
+@[simp]
 theorem act_codiscreteEquivTrivialization_symm
     (e : {e : X ≃ M × {x : X // p x = Codiscrete.mk m₀} //
       (∀ x, (e x).1 = (p x).as) ∧ ∀ y : {x : X // p x = Codiscrete.mk m₀}, e y = (m₀, y)})
     (a : Quiver.Total (Codiscrete M)) (x : X) (h : a.left = p x) :
     letI := (codiscreteEquivTrivialization p m₀).symm e
     act a x h = e.val.symm (a.right.as, (e.val x).2) :=
-  (rfl)
+  (act_ofEquiv (p := fun q : M × {x : X // p x = Codiscrete.mk m₀} ↦ Codiscrete.mk q.1) e.val
+    (fun x ↦ congrArg Codiscrete.mk (e.property.1 x)) a x h).trans
+      (congrArg e.val.symm (act_codiscreteProd _ _ _))
 
 end TauCeti.GroupoidAction
