@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Criterion
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Basic
-import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
+import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Recognition
 
 /-!
 # Adaptedness and refinements of a prestandard stratification
@@ -42,17 +42,10 @@ theorem isIso_pseudostandardComparison_of_hasFiniteFlag
     IsIso (pseudostandardComparison P i) := by
   refine (isIso_pseudostandardComparison_iff P i).mpr
     (le_antisymm (pseudostandardKernel_le_standardKernel P i) ?_)
-  rw [← ker_pseudostandardQuotientπ]
-  have hz : ModuleCat.ofHom (standardKernel P i).subtype ≫ pseudostandardQuotientπ P i = 0 := by
-    refine h.hom_eq_zero ?_ _
-    intro Z hZ f
-    obtain ⟨j, hj, ⟨e⟩⟩ := (standardObjects_iff _).mp hZ
-    have := hp j hj
-    exact (comp_eq_zero_iff_of_epi (standardQuotientπ P j ≫ e.inv)).mp
-      (hom_pseudostandardQuotient_eq_zero P i j hj _)
-  intro x hx
-  simpa [ModuleCat.hom_comp, LinearMap.mem_ker] using
-    DFunLike.congr_fun (congrArg ModuleCat.Hom.hom hz) (⟨x, hx⟩ : standardKernel P i)
+  exact @le_standardKernel_of_hasFiniteFlag R _ I (standardQuotient P) (LE.ofLT I) P i
+    (Set.Ioi i) _ _ h (fun j hj ↦ by simpa only [LE.ofLT_le_iff, not_not, Set.mem_Ioi] using hj)
+    hp
+    (fun j _ ↦ ⟨standardQuotientπ P j, inferInstance⟩)
 
 variable {D : LabelledCovers.{u, v} R I}
 

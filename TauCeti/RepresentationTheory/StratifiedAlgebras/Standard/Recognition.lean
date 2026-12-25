@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Flag
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Support
-import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 
 /-!
 # Recognizing trace kernels from flags
@@ -42,31 +40,26 @@ theorem le_standardKernel_of_hasFiniteFlag (i : I) {s : Set I}
   rw [← ker_standardQuotientπ, LinearMap.le_ker_iff_comp_subtype_eq_zero]
   suffices ModuleCat.ofHom K.subtype ≫ standardQuotientπ P i = 0 from
     congrArg ModuleCat.Hom.hom this
-  refine hK.hom_eq_zero ?_ _
-  intro Z hZ f
-  obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff V).mp hZ
-  obtain ⟨q, hq⟩ := hq j hj
-  have := hp j hj
-  exact (comp_eq_zero_iff_of_epi (q ≫ e.inv)).mp
-    (hom_standardQuotient_eq_zero P i j (hs j hj) _)
+  exact hom_eq_zero_of_hasFiniteFlag_quotients P i hK hs hp hq _
 
 end
 
-variable [Preorder I] (D : LabelledCovers.{u, v} R I)
+variable [Preorder I] (P : I → ModuleCat.{v} R)
 
-/-- A map to a lower-supported module with a strictly higher kernel flag has the
-standard kernel. For an epimorphism, `standardQuotientIsoOfKerEq` gives an isomorphism
-from the standard to the target commuting with the projections. -/
-theorem ker_eq_standardKernel_of_hasFiniteFlag (i : I) {N : ModuleCat.{v} R} (p : D.P i ⟶ N)
-    (hs : D.supportedOn (Set.Iic i) N)
+/-- The kernel of a map is the standard kernel if it has a strictly higher flag and
+the target receives only zero maps from excluded labels. For an epimorphism,
+`standardQuotientIsoOfKerEq` identifies the target with the standard quotient
+compatibly with the projections. -/
+theorem ker_eq_standardKernel_of_hasFiniteFlag (i : I) {N : ModuleCat.{v} R} (p : P i ⟶ N)
+    (hN : ∀ j, ¬ j ≤ i → ∀ f : P j ⟶ N, f = 0) (hp : ∀ j, i < j → Projective (P j))
     {E : ExactStructure (ModuleCat.{v} R)}
     (hk : E.hasFiniteFlag (ObjectProperty.ofObjOn V (Set.Ioi i))
       (ModuleCat.of R (LinearMap.ker p.hom)))
-    (hq : ∀ j, i < j → ∃ q : D.P j ⟶ V j, Epi q) :
-    LinearMap.ker p.hom = standardKernel D.P i := by
-  refine le_antisymm (le_standardKernel_of_hasFiniteFlag D.P i hk
-    (fun _ hj ↦ not_le_of_gt hj) (fun _ _ ↦ inferInstance) hq)
-    ((standardKernel_le_ker_iff D.P i p).mpr ?_)
-  exact fun j hj f ↦ (D.supportedOn_iff _ _).mp hs j hj (f ≫ p)
+    (hq : ∀ j, i < j → ∃ q : P j ⟶ V j, Epi q) :
+    LinearMap.ker p.hom = standardKernel P i := by
+  refine le_antisymm (le_standardKernel_of_hasFiniteFlag P i hk
+    (fun _ hj ↦ not_le_of_gt hj) hp hq)
+    ((standardKernel_le_ker_iff P i p).mpr ?_)
+  exact fun j hj f ↦ hN j hj (f ≫ p)
 
 end TauCeti.StratifiedAlgebras
