@@ -73,8 +73,8 @@ theorem re_indefiniteForm_self_of_mem_offCenterPlane {z : Fin 1 ⊕ Fin 2 → �
     (hz : z ∈ offCenterPlane) :
     RCLike.re (indefiniteForm (Fin 1) (Fin 2) ℂ z z) =
       3 / 4 * ‖z (Sum.inl 0)‖ ^ 2 - ‖z (Sum.inr 1)‖ ^ 2 := by
-  rw [indefiniteForm_apply, star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re,
-    Fin.sum_univ_one, Fin.sum_univ_two, mem_offCenterPlane_iff.1 hz, norm_div, Complex.norm_ofNat]
+  rw [re_indefiniteForm_self, Fin.sum_univ_one, Fin.sum_univ_two, mem_offCenterPlane_iff.1 hz,
+    norm_div, Complex.norm_ofNat]
   ring
 
 theorem subBall_offCenterPlane :
@@ -127,7 +127,7 @@ theorem subBall_span_null :
     subBall (ℂ ∙ (Sum.elim (1 : Fin 1 → ℂ) ![1, 0] : Fin 1 ⊕ Fin 2 → ℂ)) = ∅ := by
   refine subBall_eq_empty_iff.2 fun z hz ↦ ?_
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hz
-  rw [indefiniteForm_apply, star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re]
+  rw [re_indefiniteForm_self]
   simp
 
 /-- The form does not have signature `(1, m)` on the span of the null vector `(1, 1, 0)`. -/

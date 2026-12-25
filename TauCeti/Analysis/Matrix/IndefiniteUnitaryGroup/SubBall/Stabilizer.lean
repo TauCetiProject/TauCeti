@@ -152,8 +152,7 @@ theorem mem_range_unitaryProdHom_iff (hW : (subBall W).Nonempty)
     rw [Submodule.units_smul_eq_map_toLinearEquiv]
     congr 2
     ext1 x
-    rw [unitaryGroupOf.equivIsometryGroup_apply, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
-      GeneralLinearGroup.toLin_apply, mulVecLin_apply]
+    rw [unitaryGroupOf.equivIsometryGroup_apply, GeneralLinearGroup.toLinearEquiv_toLin_apply]
   rw [← hg, ← LinearMap.mem_range_isometryGroupProdHom_iff isRefl_indefiniteForm
     (isCompl_orthogonalBilin_indefiniteForm hW)]
   simp only [MonoidHom.mem_range, unitaryProdHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,

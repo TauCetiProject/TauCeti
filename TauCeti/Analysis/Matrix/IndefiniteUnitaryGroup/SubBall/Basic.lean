@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Form
 public import TauCeti.LinearAlgebra.SesquilinearForm.Signature
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
 
 /-!
@@ -147,8 +148,7 @@ theorem subBall_subset_subBall_iff (hW : (subBall W).Nonempty) :
   -- For small `t ≠ 0` the vector `p + t • z` is positive, so it is a multiple of some `(1, w)`.
   have hcont : Continuous fun t : 𝕜 ↦
       RCLike.re (indefiniteForm (Fin 1) q 𝕜 (p + t • z) (p + t • z)) := by
-    simp only [indefiniteForm_apply, star_dotProduct_indefiniteDiagonal_mulVec_self,
-      RCLike.ofReal_re, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    simp only [re_indefiniteForm_self, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     fun_prop
   have hpos : ∀ᶠ t in nhds (0 : 𝕜),
       0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 (p + t • z) (p + t • z)) :=
@@ -181,11 +181,7 @@ theorem mk_smul_subBall (g : indefiniteUnitaryGroup (Fin 1) q 𝕜)
   have hd := ballMapDenom_ne_zero (g⁻¹).property (mem_ball_zero_iff.1 w.property).le
   rw [mem_smul_set_iff_inv_smul_mem, ← QuotientGroup.mk_inv, mem_subBall_iff, mem_subBall_iff,
     ProjectiveIndefiniteUnitaryGroup.coe_mk_smul_ball, sumElim_one_ballMap hd,
-    W.smul_mem_iff (inv_ne_zero hd), Subgroup.coe_inv, Submodule.units_smul_eq_map_toLinearEquiv,
-    Submodule.mem_map_equiv]
-  -- The inverse of the linear equivalence `z ↦ g *ᵥ z` is `z ↦ g⁻¹ *ᵥ z`.
-  rw [← LinearEquiv.coe_inv, ← LinearMap.GeneralLinearGroup.toLinearEquiv_inv, ← map_inv,
-    LinearMap.GeneralLinearGroup.coe_toLinearEquiv, GeneralLinearGroup.toLin_apply, mulVecLin_apply]
+    W.smul_mem_iff (inv_ne_zero hd), GeneralLinearGroup.mem_toLin_smul_iff, Subgroup.coe_inv]
 
 /-- The sub-ball of `g W` is nonempty exactly when the sub-ball of `W` is, that is, `g W` contains a
 positive vector exactly when `W` does. -/
@@ -219,6 +215,22 @@ private theorem subSMul_sumElim_one (p w : EuclideanSpace 𝕜 q) :
   ext i
   simp [subSMul_apply]
 
+omit [Fintype q] [DecidableEq q] in
+private theorem subSMul_surjective (p : EuclideanSpace 𝕜 q) : Function.Surjective (subSMul p) :=
+  fun d ↦ ⟨Sum.elim 0 d.ofLp, by ext i; simp [subSMul_apply]⟩
+
+omit [Fintype q] [DecidableEq q] in
+private theorem ker_subSMul (p : EuclideanSpace 𝕜 q) :
+    LinearMap.ker (subSMul p) = 𝕜 ∙ Sum.elim (1 : Fin 1 → 𝕜) p.ofLp := by
+  refine le_antisymm (fun z hz ↦ Submodule.mem_span_singleton.2 ⟨z (Sum.inl 0), ?_⟩) ?_
+  · ext (i | i)
+    · simp [Fin.fin_one_eq_zero i]
+    · have h : z (Sum.inr i) = z (Sum.inl 0) * p i := by
+        simpa [subSMul_apply, sub_eq_zero] using
+          congrArg (fun x : EuclideanSpace 𝕜 q ↦ x i) (LinearMap.mem_ker.1 hz)
+      simp [h]
+  · rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker, subSMul_sumElim_one, sub_self]
+
 omit [DecidableEq q] in
 /-- The subspace of `Fin 1 ⊕ q → 𝕜` attached to a point `p` and a subspace `D` of
 `EuclideanSpace 𝕜 q`: the vectors `z = (z₀, z')` with `z' - z₀ • p ∈ D`. It is spanned by the
@@ -242,25 +254,8 @@ omit [Fintype q] [DecidableEq q] in
 theorem finrank_affineSectionSubspace [Finite q] (p : EuclideanSpace 𝕜 q)
     (D : Submodule 𝕜 (EuclideanSpace 𝕜 q)) :
     finrank 𝕜 (affineSectionSubspace p D) = finrank 𝕜 D + 1 := by
-  -- The subspace is isomorphic to `𝕜 × D` by `z ↦ (z₀, z' - z₀ • p)`.
-  let e : affineSectionSubspace p D →ₗ[𝕜] 𝕜 × D :=
-    ((LinearMap.proj (Sum.inl 0)).domRestrict (affineSectionSubspace p D)).prod
-      ((subSMul p).restrict fun _ h ↦ h)
-  have he : Function.Bijective e := by
-    refine ⟨(injective_iff_map_eq_zero e).2 fun z hz ↦ ?_, fun ⟨c, d⟩ ↦ ?_⟩
-    · have h0 : (z : Fin 1 ⊕ q → 𝕜) (Sum.inl 0) = 0 := congrArg Prod.fst hz
-      have h1 : subSMul p z = 0 := congrArg (fun x : 𝕜 × D ↦ (x.2 : EuclideanSpace 𝕜 q)) hz
-      ext (i | i)
-      · rw [Fin.fin_one_eq_zero i, h0]
-        rfl
-      · simpa [subSMul_apply, h0] using congrArg (fun x : EuclideanSpace 𝕜 q ↦ x i) h1
-    · have hd : subSMul p (Sum.elim (fun _ ↦ c) (c • p + (d : EuclideanSpace 𝕜 q)).ofLp) = d := by
-        ext i
-        simp [subSMul_apply]
-      exact ⟨⟨Sum.elim (fun _ ↦ c) (c • p + (d : EuclideanSpace 𝕜 q)).ofLp,
-        by rw [affineSectionSubspace, Submodule.mem_comap, hd]; exact d.property⟩,
-        Prod.ext rfl (Subtype.ext hd)⟩
-  rw [(LinearEquiv.ofBijective e he).finrank_eq, finrank_prod, finrank_self, add_comm]
+  rw [affineSectionSubspace, LinearMap.finrank_comap_of_surjective (subSMul_surjective p),
+    ker_subSMul, finrank_span_singleton (Sum.elim_one_ne_zero _)]
 
 omit [Fintype q] [DecidableEq q] in
 /-- A subspace containing `(1, p)` is the subspace attached to `p` and some `D`, namely to its
@@ -268,18 +263,9 @@ intersection with the hyperplane `z₀ = 0`. -/
 theorem exists_affineSectionSubspace_eq {p : EuclideanSpace 𝕜 q}
     (hp : Sum.elim (1 : Fin 1 → 𝕜) p.ofLp ∈ W) :
     ∃ D : Submodule 𝕜 (EuclideanSpace 𝕜 q), affineSectionSubspace p D = W := by
-  refine ⟨W.map (subSMul p), le_antisymm (fun z hz ↦ ?_) (Submodule.le_comap_map _ _)⟩
-  obtain ⟨z', hz', h⟩ := hz
-  -- `z` and `z'` differ by a multiple of `(1, p)`.
-  have hzz' : z = z' + (z (Sum.inl 0) - z' (Sum.inl 0)) • Sum.elim (1 : Fin 1 → 𝕜) p.ofLp := by
-    ext (i | i)
-    · simp [Fin.fin_one_eq_zero i]
-    · have := congrArg (fun x : EuclideanSpace 𝕜 q ↦ x i) h
-      simp only [subSMul_apply] at this
-      simp only [Pi.add_apply, Pi.smul_apply, Sum.elim_inr, smul_eq_mul]
-      linear_combination -this
-  rw [hzz']
-  exact W.add_mem hz' (W.smul_mem _ hp)
+  refine ⟨W.map (subSMul p), ?_⟩
+  rwa [affineSectionSubspace, Submodule.comap_map_eq, ker_subSMul, sup_eq_left,
+    Submodule.span_singleton_le_iff_mem]
 
 omit [DecidableEq q] in
 /-- **The sub-ball of an affine section**: the sub-ball of the subspace attached to `p` and `D` is
@@ -298,31 +284,28 @@ omit [Fintype q] [DecidableEq q] in
 variable (𝕜) in
 /-- The subspace of the vectors `z` in `Fin 1 ⊕ q → 𝕜` whose coordinates `zᵢ` with `i ∈ q` vanish
 for `i ∉ s`. -/
-def inrCoordinateSubspace (s : Finset q) : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜) where
-  carrier := {z | ∀ i ∉ s, z (Sum.inr i) = 0}
-  add_mem' hx hy i hi := by simp [hx i hi, hy i hi]
-  zero_mem' _ _ := rfl
-  smul_mem' c x hx i hi := by simp [hx i hi]
+noncomputable def inrCoordinateSubspace [Finite q] (s : Finset q) : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜) :=
+  Pi.spanSubset 𝕜 (insert (Sum.inl 0) (Sum.inr '' (s : Set q)))
 
 omit [Fintype q] [DecidableEq q] in
 @[simp]
-theorem mem_inrCoordinateSubspace_iff {s : Finset q} {z : Fin 1 ⊕ q → 𝕜} :
-    z ∈ inrCoordinateSubspace 𝕜 s ↔ ∀ i ∉ s, z (Sum.inr i) = 0 :=
-  Iff.rfl
+theorem mem_inrCoordinateSubspace_iff [Finite q] {s : Finset q} {z : Fin 1 ⊕ q → 𝕜} :
+    z ∈ inrCoordinateSubspace 𝕜 s ↔ ∀ i ∉ s, z (Sum.inr i) = 0 := by
+  simp [inrCoordinateSubspace, Pi.mem_spanSubset_iff]
 
 omit [DecidableEq q] in
 /-- The standard sub-ball: the points whose coordinates outside `s` vanish. -/
 theorem mem_subBall_inrCoordinateSubspace_iff {s : Finset q}
     {w : ball (0 : EuclideanSpace 𝕜 q) 1} :
-    w ∈ subBall (inrCoordinateSubspace 𝕜 s) ↔ ∀ i ∉ s, (w : EuclideanSpace 𝕜 q) i = 0 :=
-  Iff.rfl
+    w ∈ subBall (inrCoordinateSubspace 𝕜 s) ↔ ∀ i ∉ s, (w : EuclideanSpace 𝕜 q) i = 0 := by
+  simp only [mem_subBall_iff, mem_inrCoordinateSubspace_iff, Sum.elim_inr]
 
-omit [Fintype q] in
 /-- The coordinates `z₀` and `zᵢ`, `i ∈ s`, of the vectors of a coordinate subspace. -/
 private noncomputable def inrCoordinateSubspaceEquiv {s : Finset q} {m : ℕ} (e : Fin m ≃ s) :
     (Fin 1 ⊕ Fin m → 𝕜) ≃ₗ[𝕜] inrCoordinateSubspace 𝕜 s where
   toFun y := ⟨Sum.elim (fun i ↦ y (Sum.inl i))
-    (fun i ↦ if h : i ∈ s then y (Sum.inr (e.symm ⟨i, h⟩)) else 0), fun i hi ↦ by simp [hi]⟩
+    (fun i ↦ if h : i ∈ s then y (Sum.inr (e.symm ⟨i, h⟩)) else 0),
+      mem_inrCoordinateSubspace_iff.2 fun i hi ↦ by simp [hi]⟩
   invFun z i := (z : Fin 1 ⊕ q → 𝕜) (Sum.map id (fun k ↦ (e k : q)) i)
   map_add' x y := by
     ext (i | i)
@@ -338,16 +321,15 @@ private noncomputable def inrCoordinateSubspaceEquiv {s : Finset q} {m : ℕ} (e
     · rfl
     · by_cases h : i ∈ s
       · simp [h]
-      · simpa [h] using (z.property i h).symm
+      · simpa [h] using (mem_inrCoordinateSubspace_iff.1 z.property i h).symm
 
 omit [Fintype q] [DecidableEq q] in
 /-- The coordinate subspace of the coordinates in `s` has dimension `s.card + 1`. -/
 @[simp]
-theorem finrank_inrCoordinateSubspace (s : Finset q) :
+theorem finrank_inrCoordinateSubspace [Finite q] (s : Finset q) :
     finrank 𝕜 (inrCoordinateSubspace 𝕜 s) = s.card + 1 := by
-  classical
-  rw [← (inrCoordinateSubspaceEquiv s.equivFin.symm).finrank_eq, finrank_fintype_fun_eq_card,
-    Fintype.card_sum, Fintype.card_fin, Fintype.card_fin, add_comm]
+  rw [inrCoordinateSubspace, Pi.dim_spanSubset, ncard_insert_of_notMem (by simp),
+    ncard_image_of_injective _ Sum.inr_injective, ncard_coe_finset]
 
 /-- The form has signature `(1, m)` on the coordinate subspace of `m` coordinates. -/
 theorem hasSignature_inrCoordinateSubspace {s : Finset q} {m : ℕ} (hs : s.card = m) :
@@ -359,7 +341,7 @@ theorem hasSignature_inrCoordinateSubspace {s : Finset q} {m : ℕ} (hs : s.card
   have hsum : ∑ i, star ((E x : Fin 1 ⊕ q → 𝕜) (Sum.inr i)) * (E y : Fin 1 ⊕ q → 𝕜) (Sum.inr i) =
       ∑ k, star (x (Sum.inr k)) * y (Sum.inr k) := by
     rw [← Finset.sum_subset s.subset_univ fun i _ hi ↦ by
-      rw [(E y).property i hi, mul_zero], ← Finset.sum_coe_sort s, ← e.sum_comp]
+      rw [mem_inrCoordinateSubspace_iff.1 (E y).property i hi, mul_zero], ← Finset.sum_coe_sort s, ← e.sum_comp]
     exact Finset.sum_congr rfl fun k _ ↦ by simp [E, inrCoordinateSubspaceEquiv]
   rw [LinearMap.domRestrict₁₂_apply, indefiniteForm_apply_eq_sum, indefiniteForm_apply_eq_sum, hsum]
   -- By definition `E` keeps the coordinate of index `Sum.inl 0`.
@@ -465,8 +447,7 @@ theorem hasSignature_domRestrict₁₂_indefiniteForm_one_iff {m : ℕ} :
       LinearEquiv.ofSubmodules (GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜)).toLinearEquiv
         W _ ((Submodule.units_smul_eq_map_toLinearEquiv _ W).symm.trans hg)
     have he (x : W) : (e x : Fin 1 ⊕ q → 𝕜) = (g : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ x := by
-      rw [LinearEquiv.ofSubmodules_apply, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
-        GeneralLinearGroup.toLin_apply, mulVecLin_apply]
+      rw [LinearEquiv.ofSubmodules_apply, GeneralLinearGroup.toLinearEquiv_toLin_apply]
     refine (hasSignature_inrCoordinateSubspace rfl).congr e.symm fun x y ↦ ?_
     obtain ⟨x, rfl⟩ := e.surjective x
     obtain ⟨y, rfl⟩ := e.surjective y

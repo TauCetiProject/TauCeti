@@ -114,8 +114,10 @@ theorem mem_range_isometryGroupProdHom_iff (hB : B.IsRefl) (hW : IsCompl W (W.or
       Function.injective_id (mem_isometryGroup_iff.1 g.property) W).trans (by rw [h])
     refine ⟨(⟨(g : M ≃ₗ[R] M).ofSubmodules _ _ h, mem_isometryGroup_iff.2 fun x y ↦ ?_⟩,
       ⟨(g : M ≃ₗ[R] M).ofSubmodules _ _ h', mem_isometryGroup_iff.2 fun x y ↦ ?_⟩), ?_⟩
-    · exact mem_isometryGroup_iff.1 g.property x y
-    · exact mem_isometryGroup_iff.1 g.property x y
+    · simpa only [domRestrict₁₂_apply, LinearEquiv.ofSubmodules_apply] using
+        mem_isometryGroup_iff.1 g.property (x : M) (y : M)
+    · simpa only [domRestrict₁₂_apply, LinearEquiv.ofSubmodules_apply] using
+        mem_isometryGroup_iff.1 g.property (x : M) (y : M)
     · refine Subtype.ext <| LinearEquiv.ext fun x ↦ ?_
       obtain ⟨⟨x, x'⟩, rfl⟩ := (W.prodEquivOfIsCompl _ hW).surjective x
       rw [Submodule.coe_prodEquivOfIsCompl', isometryGroupProdHom_apply_add]

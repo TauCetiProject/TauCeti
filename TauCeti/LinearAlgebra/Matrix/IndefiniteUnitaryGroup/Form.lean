@@ -65,9 +65,8 @@ variable (p q R) in
 noncomputable def indefiniteHermitianSpace :
     SignedHermitianSpace R (p ⊕ q → R) (starRingEnd R) 1 :=
   .ofMatrix (indefiniteDiagonal p q R) isHermitian_indefiniteDiagonal <|
-    separatingLeft_def.2 fun v h ↦ dotProduct_eq_zero v fun w ↦ by
-      simpa only [mulVec_mulVec, indefiniteDiagonal_mul_indefiniteDiagonal, one_mulVec] using
-        h (indefiniteDiagonal p q R *ᵥ w)
+    (Nondegenerate.of_det_mem_nonZeroDivisors
+      ((isUnit_iff_isUnit_det _).1 isUnit_indefiniteDiagonal).mem_nonZeroDivisors).separatingLeft
 
 @[simp]
 theorem indefiniteHermitianSpace_form :

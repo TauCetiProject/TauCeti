@@ -220,16 +220,13 @@ theorem exists_ball_smul_sumElim_one_eq {z : Fin 1 ⊕ q → 𝕜}
     (hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)) :
     z (Sum.inl 0) ≠ 0 ∧ ∃ w : ball (0 : EuclideanSpace 𝕜 q) 1,
       z (Sum.inl 0) • Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp = z := by
-  rw [indefiniteForm_apply] at hz
+  rw [re_indefiniteForm_self, Fin.sum_univ_one, sub_pos] at hz
   have h0 : z (Sum.inl 0) ≠ 0 := fun h ↦ by
-    rw [eq_zero_of_re_indefiniteDiagonal_nonneg_of_forall_inl_eq_zero hz.le fun i ↦ by
-      rwa [Fin.fin_one_eq_zero i]] at hz
-    simp at hz
+    rw [h, norm_zero, zero_pow two_ne_zero] at hz
+    exact hz.not_ge (by positivity)
   have h0' : 0 < ‖z (Sum.inl 0)‖ ^ 2 := by positivity
   refine ⟨h0, ⟨WithLp.toLp 2 fun i ↦ z (Sum.inr i) / z (Sum.inl 0), ?_⟩, ?_⟩
-  · rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re, Fin.sum_univ_one,
-      sub_pos] at hz
-    rw [mem_ball_zero_iff, ← sq_lt_one_iff₀ (norm_nonneg _), EuclideanSpace.norm_sq_eq]
+  · rw [mem_ball_zero_iff, ← sq_lt_one_iff₀ (norm_nonneg _), EuclideanSpace.norm_sq_eq]
     simpa [div_pow, ← Finset.sum_div, div_lt_one h0'] using hz
   · rw [EuclideanSpace.sumElim_one_toLp_div h0, smul_inv_smul₀ h0]
 
@@ -238,9 +235,8 @@ theorem re_indefiniteForm_sumElim_one_self_pos (w : ball (0 : EuclideanSpace �
     0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜
       (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp)
       (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp)) := by
-  rw [indefiniteForm_apply, re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self, sub_pos,
-    sq_lt_one_iff₀ (norm_nonneg _)]
-  exact mem_ball_zero_iff.1 w.property
+  rw [re_indefiniteForm_self]
+  simpa [← EuclideanSpace.norm_sq_eq, sq_lt_one_iff₀] using mem_ball_zero_iff.1 w.property
 
 /-- **A nonzero vector orthogonal to a positive vector is negative**, for the form of signature
 `(1, q)`. -/
@@ -266,8 +262,7 @@ theorem re_indefiniteForm_self_neg_of_apply_eq_zero {p z : Fin 1 ⊕ q → 𝕜}
         gcongr
         exact mem_ball_zero_iff.1 w.property
       _ = ‖z'‖ := one_mul _
-  rw [indefiniteForm_apply, star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re,
-    Fin.sum_univ_one, sub_neg]
+  rw [re_indefiniteForm_self, Fin.sum_univ_one, sub_neg]
   calc ‖z (Sum.inl 0)‖ ^ 2 < ‖z'‖ ^ 2 := by gcongr
     _ = _ := EuclideanSpace.norm_sq_eq z'
 

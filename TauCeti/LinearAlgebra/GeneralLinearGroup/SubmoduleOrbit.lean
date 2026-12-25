@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.LinearAlgebra.End.Invariant
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
@@ -30,6 +31,9 @@ the subspaces of a given dimension through the stabiliser of one of them.
 
 * `Submodule.units_smul_eq_map_toLinearEquiv`: an automorphism acts on a submodule by taking the
   image under its linear equivalence.
+* `Matrix.GeneralLinearGroup.toLinearEquiv_toLin_apply` and
+  `Matrix.GeneralLinearGroup.mem_toLin_smul_iff`: the case of the automorphism of `n → R` given by
+  an invertible matrix.
 * `Submodule.finrank_units_smul`: automorphisms preserve the dimension of subspaces.
 * `Submodule.units_smul_eq_of_forall_mem`: an automorphism mapping `U` into a subspace `Y` of the
   same dimension maps `U` onto `Y`.
@@ -66,6 +70,31 @@ theorem units_smul_eq_map_toLinearEquiv {R M : Type*} [Semiring R] [AddCommMonoi
     (g : (Module.End R M)ˣ) (U : Submodule R M) :
     g • U = U.map (LinearMap.GeneralLinearGroup.toLinearEquiv g : M →ₗ[R] M) :=
   (rfl)
+
+end Submodule
+
+namespace Matrix.GeneralLinearGroup
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+
+/-- The linear equivalence of an invertible matrix `g` is `z ↦ g *ᵥ z`. -/
+@[simp]
+theorem toLinearEquiv_toLin_apply (g : GL n R) (z : n → R) :
+    (toLin g).toLinearEquiv z = g.val *ᵥ z := by
+  rw [LinearMap.GeneralLinearGroup.coe_toLinearEquiv, toLin_apply, mulVecLin_apply]
+
+/-- A vector `z` lies in the image of a submodule `W` under an invertible matrix `g` exactly when
+`g⁻¹ *ᵥ z` lies in `W`. -/
+theorem mem_toLin_smul_iff {g : GL n R} {W : Submodule R (n → R)} {z : n → R} :
+    z ∈ toLin g • W ↔ (g⁻¹).val *ᵥ z ∈ W := by
+  have h : (toLin g).toLinearEquiv.symm z = (g⁻¹).val *ᵥ z := by
+    rw [LinearEquiv.symm_apply_eq, toLinearEquiv_toLin_apply, mulVec_mulVec, ← Units.val_mul,
+      mul_inv_cancel, Units.val_one, one_mulVec]
+  rw [Submodule.units_smul_eq_map_toLinearEquiv, Submodule.mem_map_equiv, h]
+
+end Matrix.GeneralLinearGroup
+
+namespace Submodule
 
 /-- An automorphism stabilising `U` leaves `U` invariant. -/
 theorem mem_invtSubmodule_of_mem_stabilizer {R M : Type*} [Semiring R] [AddCommMonoid M]
