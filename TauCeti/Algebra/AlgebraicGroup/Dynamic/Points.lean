@@ -11,6 +11,8 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 import Mathlib.Algebra.Group.End
 import TauCeti.Algebra.Polynomial.Laurent.Detection
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
+import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
 # Polynomial and Laurent-valued points of a bialgebra
@@ -33,8 +35,10 @@ The antipode gives inverses of points and hence conjugation by the generic point
 
 * `TauCeti.Cocharacter.constPoint` and `TauCeti.Cocharacter.constPolyPoint`: constant points.
 * `TauCeti.Cocharacter.ofPolyPoint`: inclusion of polynomial-valued points into Laurent-valued
-  points, with injectivity given by `TauCeti.Cocharacter.ofPolyPoint_injective`.
-* `TauCeti.Cocharacter.evalZeroPoint`: evaluation of polynomial-valued points at the origin.
+  points, with injectivity given by `TauCeti.Cocharacter.ofPolyPoint_injective` and image by
+  `TauCeti.Cocharacter.exists_ofPolyPoint_eq_iff`.
+* `TauCeti.Cocharacter.evalZeroPoint`: evaluation of polynomial-valued points at the origin, which
+  is the constant Laurent coefficient (`WithConv.coeff_zero_ofPolyPoint_ofConv_apply`).
 * `TauCeti.Cocharacter.pointsHom` and `TauCeti.Cocharacter.genericPoint`: the map from
   multiplicative-group points and its generic value, which determines the cocharacter
   (`TauCeti.Cocharacter.genericPoint_injective`). Over a domain, so does its value at one unit of
@@ -239,6 +243,28 @@ theorem ofPolyPoint_injective :
     Function.Injective (ofPolyPoint (R := R) (H := H) A) :=
   AlgHom.mapValue_injective Polynomial.toLaurent_injective
 
+/-- A point over `A[T;T⁻¹]` comes from a point over `A[X]` exactly when all its negative
+coefficients vanish. -/
+theorem exists_ofPolyPoint_eq_iff {p : WithConv (H →ₐ[R] LaurentPolynomial A)} :
+    (∃ F : WithConv (H →ₐ[R] Polynomial A), ofPolyPoint A F = p) ↔
+      ∀ h : H, ∀ n : ℤ, n < 0 → (p.ofConv h).coeff n = 0 := by
+  rw [← exists_algHom_toLaurent_comp_eq_iff]
+  constructor
+  · rintro ⟨F, rfl⟩
+    exact ⟨F.ofConv, by rw [ofPolyPoint_apply, ofConv_toConv]⟩
+  · rintro ⟨F, hF⟩
+    exact ⟨toConv F, by rw [ofPolyPoint_apply, ofConv_toConv, hF, toConv_ofConv]⟩
+
+/-- The constant coefficient of the point over `A[T;T⁻¹]` induced by a point over `A[X]` is the
+value of that point at the origin. -/
+@[simp]
+theorem _root_.WithConv.coeff_zero_ofPolyPoint_ofConv_apply (F : WithConv (H →ₐ[R] Polynomial A))
+    (h : H) : ((ofPolyPoint A F).ofConv h).coeff 0 = (evalZeroPoint A F).ofConv h := by
+  simp only [ofPolyPoint_apply, evalZeroPoint_apply, ofConv_toConv, AlgHom.comp_apply,
+    AlgHom.restrictScalars_apply, Polynomial.coe_toLaurentAlg, Polynomial.coe_aeval_eq_eval,
+    ← Polynomial.coeff_zero_eq_eval_zero]
+  exact LaurentPolynomial.coeff_toLaurent_natCast (F.ofConv h) 0
+
 variable (A) in
 /-- A constant point over `A[X]` induces the constant point over `A[T;T⁻¹]`. -/
 @[simp]
@@ -342,17 +368,34 @@ theorem genericPoint_injective :
     AddMonoidAlgebra.mapAlgHom_id] at h
   exact BialgHom.ext fun x ↦ DFunLike.congr_fun h x
 
+/-- Cocharacters agreeing on an infinite set of units over an extension domain are equal. -/
+theorem _root_.BialgHom.eq_of_pointsHom_eqOn {A : Type*} [CommRing A] [IsDomain A] [Algebra R A]
+    (hA : Function.Injective (algebraMap R A)) {l l' : H →ₐc[R] LaurentPolynomial R}
+    {s : Set Aˣ} (hs : s.Infinite) (h : Set.EqOn (pointsHom A l) (pointsHom A l') s) :
+    l = l' := by
+  ext x : 1
+  refine RingHom.laurent_eval₂_family_injective (algebraMap R A) hA (Subtype.val : s → Aˣ)
+    (by rwa [Subtype.range_coe]) (funext fun u ↦ ?_)
+  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂] using
+    DFunLike.congr_fun (congrArg WithConv.ofConv (h u.property)) x
+
+/-- A cocharacter is determined by its points over an extension domain with infinitely
+many units. -/
+theorem pointsHom_injective {A : Type*} [CommRing A] [IsDomain A] [Infinite Aˣ] [Algebra R A]
+    (hA : Function.Injective (algebraMap R A)) :
+    Function.Injective (pointsHom (H := H) A (R := R)) := by
+  intro l l' h
+  exact BialgHom.eq_of_pointsHom_eqOn hA Set.infinite_univ fun u _ ↦ DFunLike.congr_fun h u
+
 /-- **A cocharacter is determined by one value.** Over a domain `A` containing `R`, two
 cocharacters with the same value at a unit of infinite order are equal. -/
 theorem _root_.BialgHom.eq_of_pointsHom_eq {A : Type*} [CommRing A] [IsDomain A] [Algebra R A]
     (hA : Function.Injective (algebraMap R A)) {l l' : H →ₐc[R] LaurentPolynomial R} {u : Aˣ}
     (hu : ¬IsOfFinOrder u) (h : pointsHom A l u = pointsHom A l' u) : l = l' := by
-  ext x : 1
-  refine RingHom.laurent_eval₂_family_injective (algebraMap R A) hA (fun n : ℕ ↦ u ^ n)
-    (Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2 hu)) (funext fun n ↦ ?_)
-  have hn : pointsHom A l (u ^ n) = pointsHom A l' (u ^ n) := by rw [map_pow, map_pow, h]
-  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂] using
-    DFunLike.congr_fun (congrArg WithConv.ofConv hn) x
+  apply BialgHom.eq_of_pointsHom_eqOn hA
+    (Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2 hu))
+  rintro _ ⟨n, rfl⟩
+  rw [map_pow, map_pow, h]
 
 /-! ### Naturality in the value algebra -/
 

@@ -56,6 +56,8 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   continuous family `R` of invertible matrices (`Q * P = 1`, `R x * P = P * r x`) is continuous.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
   `f` is.
+* `IsOpen.generalLinearGroup_ker_map_quotientMk`: the kernel of reduction modulo an open
+  ideal is open in `GL n R`.
 * `TauCeti.continuous_prodEquivGL`, `TauCeti.continuous_prodEquivGL_symm`: the isomorphism
   `GL n (A × B) ≃* GL n A × GL n B` and its inverse are continuous.
 * `Matrix.GeneralLinearGroup.continuous_prodEquiv`,
@@ -118,6 +120,23 @@ theorem Topology.IsOpenEmbedding.generalLinearGroup_map {n R S : Type*} [Fintype
   rw [h]
   exact (hf.isOpen_range.matrix.preimage Units.continuous_val).inter
     (hf.isOpen_range.matrix.preimage Units.continuous_coe_inv)
+
+/-- The kernel of reduction `GL n R → GL n (R ⧸ I)` modulo an open ideal `I` is open when
+translations of `R` are continuous: it consists of the `g` with all entries of `g - 1` in `I`. -/
+theorem IsOpen.generalLinearGroup_ker_map_quotientMk {n R : Type*} [Fintype n]
+    [DecidableEq n] [CommRing R] [TopologicalSpace R] [SeparatelyContinuousAdd R]
+    {I : Ideal R} (hI : IsOpen (I : Set R)) :
+    IsOpen ((Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker :
+      Set (GL n R)) := by
+  have h : ((Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker : Set (GL n R)) =
+      (fun g : GL n R ↦ (g : Matrix n n R) - 1) ⁻¹' (I : Set R).matrix := by
+    ext g
+    simp only [SetLike.mem_coe, Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff,
+      Set.mem_preimage, Set.mem_matrix, Matrix.sub_apply]
+  rw [h]
+  refine hI.matrix.preimage <| continuous_matrix fun i j ↦ ?_
+  simp only [Matrix.sub_apply, sub_eq_add_neg]
+  exact (Units.continuous_val.matrix_elem i j).add_const _
 
 /-- Assembling an invertible matrix over `A × B` from its components, the inverse of
 `TauCeti.prodEquivGL`, is continuous for the units topologies. -/

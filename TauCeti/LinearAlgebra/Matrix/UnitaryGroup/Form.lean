@@ -328,16 +328,25 @@ theorem star_mul_mul_mul_eq_of_mem_unitaryGroupOf {B x : Matrix n n R}
   rw [star_eq_conjTranspose, conjTranspose_mul_mul_mul_of_star_mul_mul_eq hx,
     ← star_eq_conjTranspose, mem_unitaryGroupOf_iff.1 hg]
 
-/-- An element of `unitaryGroupOf A` fixing the columns of a matrix `C` maps the orthogonal
-`{v | Cᴴ A v = 0}` of those columns into itself. -/
-theorem mulVec_mem_orthogonal_of_mem_unitaryGroupOf {m : Type*} {C : Matrix n m R} {g : GL n R}
-    (hg : g ∈ unitaryGroupOf A) (hgC : (g : Matrix n n R) * C = C) {v : n → R}
+/-- An element `g` of `unitaryGroupOf A` with `g C = C c` (written `MulOpposite.op c • C`) for a
+unit `c` maps the orthogonal `{v | Cᴴ A v = 0}` of the columns of `C` into itself. The case
+`c = 1` covers a `g` fixing the columns of `C`. -/
+theorem mulVec_mem_orthogonal_of_mul_eq_op_smul {m : Type*} {C : Matrix n m R} {g : GL n R}
+    (hg : g ∈ unitaryGroupOf A) {c : Rˣ}
+    (hgC : (g : Matrix n n R) * C = MulOpposite.op (c : R) • C) {v : n → R}
     (hv : (Cᴴ * A) *ᵥ v = 0) : (Cᴴ * A) *ᵥ ((g : Matrix n n R) *ᵥ v) = 0 := by
-  -- `Cᴴ A g = Cᴴ A`, from `gᴴ A g = A` and `g C = C`.
+  -- `(C c)ᴴ = star c • Cᴴ`, so `star c • Cᴴ A g = Cᴴ A` from `gᴴ A g = A`.
+  have hC : (MulOpposite.op (c : R) • C)ᴴ = star (c : R) • Cᴴ := by
+    ext i j
+    simp [star_mul]
   have h := conjTranspose_mul_mul_mul_of_star_mul_mul_eq (A := A) (B := A)
     (x := (g : Matrix n n R)) (mem_unitaryGroupOf_iff.mp hg) C (1 : Matrix n n R)
-  rw [hgC, Matrix.mul_one, Matrix.mul_one] at h
-  rw [mulVec_mulVec, h, hv]
+  rw [hgC, Matrix.mul_one, Matrix.mul_one, hC, Matrix.smul_mul, Matrix.smul_mul] at h
+  have h' : Cᴴ * A * (g : Matrix n n R) = star ((c⁻¹ : Rˣ) : R) • (Cᴴ * A) := calc
+    _ = star ((c⁻¹ : Rˣ) : R) • (star (c : R) • (Cᴴ * A * (g : Matrix n n R))) := by
+      rw [smul_smul, ← star_mul, Units.mul_inv, star_one, one_smul]
+    _ = star ((c⁻¹ : Rˣ) : R) • (Cᴴ * A) := by rw [h]
+  rw [mulVec_mulVec, h', smul_mulVec, hv, smul_zero]
 
 end Semiring
 
