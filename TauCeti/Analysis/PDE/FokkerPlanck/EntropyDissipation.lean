@@ -452,6 +452,12 @@ private theorem gaussianTranslate_bounds {κ M : ℝ} (hκ : 0 < κ) (hM : 0 ≤
     rw [abs_one]
     linarith [hlog, norm_nonneg x]
 
+omit [FiniteDimensional ℝ E] in
+/-- The quadratic potential `x ↦ (κ / 2) * ‖x‖ ^ 2` is `κ`-strongly convex on `univ`. -/
+private theorem strongConvexOn_half_mul_norm_sq (κ : ℝ) :
+    StrongConvexOn univ κ fun x : E ↦ (κ / 2) * ‖x‖ ^ 2 :=
+  strongConvexOn_iff_convex.2 (by simpa using convexOn_const (0 : ℝ) convex_univ)
+
 variable [MeasureSpace E]
 
 /-- The stationary density `h t x = 1` is a classical Fokker–Planck flow on any open set `I` for
@@ -468,8 +474,7 @@ variable [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
 /-- Local integrable domination of `|(Δ h - ⟪∇ V, ∇ h⟫) (log h + 1)|` for the Gaussian translate
 flow. -/
-private theorem dominated_gaussianTranslate {κ : ℝ} (hκ : 0 < κ)
-    (hsc : StrongConvexOn univ κ fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) (a : E) (t : ℝ) :
+private theorem dominated_gaussianTranslate {κ : ℝ} (hκ : 0 < κ) (a : E) (t : ℝ) :
     let V : E → ℝ := fun x ↦ (κ / 2) * ‖x‖ ^ 2
     let h : ℝ → E → ℝ := fun s x ↦
       Real.exp (κ * ⟪Real.exp (-κ * s) • a, x⟫ - (κ / 2) * ‖Real.exp (-κ * s) • a‖ ^ 2)
@@ -482,7 +487,9 @@ private theorem dominated_gaussianTranslate {κ : ℝ} (hκ : 0 < κ)
     (κ * M + (κ / 2) * M ^ 2 + 1)
   let g : E → ℝ := fun x ↦ C * ((1 + ‖x‖) ^ 2 * Real.exp ((κ / 4) * ‖x‖ ^ 2))
   have hg_int : Integrable g (gibbsMeasure V) :=
-    (hsc.integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure (by linarith) 2).const_mul C
+    ((strongConvexOn_half_mul_norm_sq κ)
+      |>.integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure
+      (by linarith) 2).const_mul C
   refine ⟨g, hg_int, ?_⟩
   filter_upwards [Metric.ball_mem_nhds t zero_lt_one] with s hs x
   have hMs : ‖Real.exp (-κ * s) • a‖ ≤ M := by
@@ -507,14 +514,14 @@ private theorem dominated_gaussianTranslate {κ : ℝ} (hκ : 0 < κ)
     _ = g x := by dsimp only [g, C]; ring
 
 /-- Integrability of `h log h` for the Gaussian translate flow at a fixed time `t`. -/
-private theorem integrable_gaussianTranslate_mul_log {κ : ℝ} (hκ : 0 < κ)
-    (hsc : StrongConvexOn univ κ fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) (a : E) (t : ℝ) :
+private theorem integrable_gaussianTranslate_mul_log {κ : ℝ} (hκ : 0 < κ) (a : E) (t : ℝ) :
     let h : E → ℝ := fun x ↦
       Real.exp (κ * ⟪Real.exp (-κ * t) • a, x⟫ - (κ / 2) * ‖Real.exp (-κ * t) • a‖ ^ 2)
     Integrable (fun x ↦ h x * Real.log (h x)) (gibbsMeasure fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) := by
   intro h
   set M := ‖Real.exp (-κ * t) • a‖
-  refine ((hsc.integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure (c := κ / 4)
+  refine (((strongConvexOn_half_mul_norm_sq κ)
+    |>.integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure (c := κ / 4)
     (by linarith) 1).const_mul
     (Real.exp (κ * M ^ 2) * (κ * M + (κ / 2) * M ^ 2))).mono'
     (Real.continuous_mul_log.comp (by fun_prop : Continuous h)).aestronglyMeasurable
@@ -529,15 +536,15 @@ private theorem integrable_gaussianTranslate_mul_log {κ : ℝ} (hκ : 0 < κ)
           ((1 + ‖x‖) * Real.exp ((κ / 4) * ‖x‖ ^ 2)) := by ring
 
 /-- Integrability of `‖∇ h‖ |log h + 1|` for the Gaussian translate flow at a fixed time `t`. -/
-private theorem integrable_gaussianTranslate_flux {κ : ℝ} (hκ : 0 < κ)
-    (hsc : StrongConvexOn univ κ fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) (a : E) (t : ℝ) :
+private theorem integrable_gaussianTranslate_flux {κ : ℝ} (hκ : 0 < κ) (a : E) (t : ℝ) :
     let h : E → ℝ := fun x ↦
       Real.exp (κ * ⟪Real.exp (-κ * t) • a, x⟫ - (κ / 2) * ‖Real.exp (-κ * t) • a‖ ^ 2)
     Integrable (fun x ↦ ‖∇ h x‖ * |Real.log (h x) + 1|)
       (gibbsMeasure fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) := by
   intro h
   set M := ‖Real.exp (-κ * t) • a‖
-  refine ((hsc.integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure (c := κ / 4)
+  refine (((strongConvexOn_half_mul_norm_sq κ)
+    |>.integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure (c := κ / 4)
     (by linarith) 1).const_mul
     (Real.exp (κ * M ^ 2) * (κ * M) * (κ * M + (κ / 2) * M ^ 2 + 1))).mono' ?_
     (.of_forall fun x ↦ ?_)
@@ -559,14 +566,14 @@ private theorem integrable_gaussianTranslate_flux {κ : ℝ} (hκ : 0 < κ)
             ((1 + ‖x‖) * Real.exp ((κ / 4) * ‖x‖ ^ 2)) := by ring
 
 /-- Integrability of `‖∇ h‖² / h` for the Gaussian translate flow at a fixed time `t`. -/
-private theorem integrable_gaussianTranslate_fisher {κ : ℝ} (hκ : 0 < κ)
-    (hsc : StrongConvexOn univ κ fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) (a : E) (t : ℝ) :
+private theorem integrable_gaussianTranslate_fisher {κ : ℝ} (hκ : 0 < κ) (a : E) (t : ℝ) :
     let h : E → ℝ := fun x ↦
       Real.exp (κ * ⟪Real.exp (-κ * t) • a, x⟫ - (κ / 2) * ‖Real.exp (-κ * t) • a‖ ^ 2)
     Integrable (fun x ↦ ‖∇ h x‖ ^ 2 / h x) (gibbsMeasure fun x : E ↦ (κ / 2) * ‖x‖ ^ 2) := by
   intro h
   set M := ‖Real.exp (-κ * t) • a‖
-  refine ((hsc.integrable_exp_mul_sq_norm_gibbsMeasure (c := κ / 4) (by linarith)).const_mul
+  refine (((strongConvexOn_half_mul_norm_sq κ).integrable_exp_mul_sq_norm_gibbsMeasure
+    (c := κ / 4) (by linarith)).const_mul
     (Real.exp (κ * M ^ 2) * (κ * M) ^ 2)).mono' ?_ (.of_forall fun x ↦ ?_)
   · have hcont : (fun x : E ↦ ‖∇ h x‖ ^ 2 / h x) =
         fun x : E ↦ ‖(h x * κ) • (Real.exp (-κ * t) • a)‖ ^ 2 / h x :=
@@ -598,14 +605,13 @@ theorem isClassicalFokkerPlanckFlow_gaussianTranslate {κ : ℝ} (hκ : 0 < κ) 
   let V : E → ℝ := fun x ↦ (κ / 2) * ‖x‖ ^ 2
   let h : ℝ → E → ℝ := fun t x ↦
     Real.exp (κ * ⟪Real.exp (-κ * t) • a, x⟫ - (κ / 2) * ‖Real.exp (-κ * t) • a‖ ^ 2)
-  have hsc : StrongConvexOn univ κ V :=
-    strongConvexOn_iff_convex.2 (by simpa [V] using convexOn_const (0 : ℝ) convex_univ)
-  have hZpos : 0 < ∫ y, Real.exp (-V y) := integral_exp_pos (hsc.integrable_exp_neg hκ volume)
+  have hZpos : 0 < ∫ y, Real.exp (-V y) :=
+    integral_exp_pos ((strongConvexOn_half_mul_norm_sq κ).integrable_exp_neg hκ volume)
   refine ⟨isOpen_univ, ?_, fun _ _ _ ↦ Real.exp_pos _, fun t _ ↦ ?_, fun t _ x ↦ ?_,
-    fun t _ ↦ integrable_gaussianTranslate_mul_log hκ hsc a t,
-    fun t _ ↦ integrable_gaussianTranslate_flux hκ hsc a t,
-    fun t _ ↦ integrable_gaussianTranslate_fisher hκ hsc a t,
-    fun t _ ↦ dominated_gaussianTranslate hκ hsc a t⟩
+    fun t _ ↦ integrable_gaussianTranslate_mul_log hκ a t,
+    fun t _ ↦ integrable_gaussianTranslate_flux hκ a t,
+    fun t _ ↦ integrable_gaussianTranslate_fisher hκ a t,
+    fun t _ ↦ dominated_gaussianTranslate hκ a t⟩
   · have h1 : ContDiff ℝ 2 fun p : ℝ × E ↦ Real.exp (-κ * p.1) • a := by fun_prop
     have h2 : ContDiff ℝ 2 fun p : ℝ × E ↦ ⟪Real.exp (-κ * p.1) • a, p.2⟫ :=
       h1.inner ℝ contDiff_snd

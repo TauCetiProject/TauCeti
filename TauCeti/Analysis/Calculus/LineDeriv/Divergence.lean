@@ -43,14 +43,16 @@ representation of Hardy's inequality.
 
 ## Main results
 
-* `TauCeti.integral_fderiv_apply_eq_neg_integral_trace_mul`: integration by parts against a
-  vector field.
-* `TauCeti.integral_norm_rpow_mul_fderiv_apply_self`: its form for the radial fields
-  `‖x‖ ^ s x`.
 * `TauCeti.integral_trace_fderiv_eq_zero_of_hasCompactSupport` and
   `TauCeti.integral_trace_fderiv_eq_zero_of_integrable`: the integral of the divergence
   `trace (DF)` of a differentiable vector field vanishes when `F` is compactly supported or
   integrable.
+* `TauCeti.integral_fderiv_apply_eq_neg_integral_trace_mul_of_differentiable`: integration by
+  parts against a differentiable vector field with integrable weighted divergence.
+* `TauCeti.integral_fderiv_apply_eq_neg_integral_trace_mul`: integration by parts against a
+  vector field that is `C¹` near the support of `w`.
+* `TauCeti.integral_norm_rpow_mul_fderiv_apply_self`: its form for the radial fields
+  `‖x‖ ^ s x`.
 -/
 
 public section
@@ -64,52 +66,6 @@ section NormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
-
-/-- **Integration by parts against a vector field.** For a compactly supported `C¹` function
-`w` and a vector field `F` that is `C¹` at every point of the support of `w`,
-`∫ Dw(x) (F x) = -∫ (div F)(x) w(x)`, where `div F = trace (DF)`. Nothing is assumed about `F`
-away from the support of `w`. -/
-theorem integral_fderiv_apply_eq_neg_integral_trace_mul {w : E → ℝ} {F : E → E}
-    (hw : ContDiff ℝ 1 w) (hc : HasCompactSupport w)
-    (hF : ∀ x ∈ tsupport w, ContDiffAt ℝ 1 F x) :
-    ∫ x, fderiv ℝ w x (F x) ∂μ =
-      -∫ x, LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) * w x ∂μ := by
-  -- a globally `C¹` field `G` agreeing with `F` near the support of `w`
-  obtain ⟨G, hG, -, hGF⟩ := hc.isCompact.exists_contDiff_eventuallyEq 1 hF
-  have h₁ (x : E) : fderiv ℝ w x (F x) = fderiv ℝ w x (G x) := by
-    by_cases hx : x ∈ tsupport w
-    · rw [(hGF x hx).eq_of_nhds]
-    · simp [fderiv_of_notMem_tsupport ℝ hx]
-  have h₂ (x : E) : LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) * w x =
-      LinearMap.trace ℝ E (fderiv ℝ G x : E →ₗ[ℝ] E) * w x := by
-    by_cases hx : x ∈ tsupport w
-    · rw [(hGF x hx).fderiv_eq]
-    · simp [image_eq_zero_of_notMem_tsupport hx]
-  simp only [h₁, h₂]
-  have hdw : Continuous fun x ↦ fderiv ℝ w x := hw.continuous_fderiv one_ne_zero
-  have hdG : Continuous fun x ↦ fderiv ℝ G x := hG.continuous_fderiv one_ne_zero
-  -- the divergence of `w G` is `Dw(G) + w div G`, and it integrates to zero
-  have htr (x : E) : LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w y • G y) x : E →ₗ[ℝ] E) =
-      fderiv ℝ w x (G x) + LinearMap.trace ℝ E (fderiv ℝ G x : E →ₗ[ℝ] E) * w x := by
-    rw [trace_fderiv_smul (hw.differentiable one_ne_zero x) (hG.differentiable one_ne_zero x)]
-    ring
-  have hzero : ∫ x, LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w y • G y) x : E →ₗ[ℝ] E) ∂μ = 0 := by
-    have hW : ContDiff ℝ 1 fun y ↦ w y • G y := hw.smul hG
-    have hWc : HasCompactSupport fun y ↦ w y • G y := hc.smul_right
-    simp_rw [← traceCLM_apply]
-    rw [(traceCLM ℝ E).integral_comp_comm ((hW.continuous_fderiv one_ne_zero)
-      |>.integrable_of_hasCompactSupport (hWc.fderiv (𝕜 := ℝ))),
-      integral_fderiv_eq_zero_of_hasCompactSupport hW hWc, map_zero]
-  have hi₁ : Integrable (fun x ↦ fderiv ℝ w x (G x)) μ :=
-    (hdw.clm_apply hG.continuous).integrable_of_hasCompactSupport
-      ((hc.fderiv (𝕜 := ℝ)).mono' fun x hx ↦ subset_tsupport _ <|
-        Function.mem_support.2 fun h ↦ Function.mem_support.1 hx (by simp [h]))
-  have hi₂ : Integrable (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ G x : E →ₗ[ℝ] E) * w x) μ :=
-    ((continuous_trace.comp hdG).mul hw.continuous).integrable_of_hasCompactSupport
-      hc.mul_left
-  simp_rw [htr] at hzero
-  rw [integral_add hi₁ hi₂] at hzero
-  linarith
 
 /-- Coordinate form of the divergence theorem for a compactly supported differentiable field on
 `Fin (m + 1) → ℝ` with integrable divergence. -/
@@ -204,21 +160,55 @@ theorem integral_trace_fderiv_eq_zero_of_hasCompactSupport {F : E → E}
       ((hFc.comp_homeomorph e.symm.toHomeomorph).comp_left e.map_zero)
       (hdiv.congr (.of_forall fun y ↦ (hGtr y).symm)), smul_zero]
 
-/-- Integration by parts for a compactly supported `C¹` weight `w` against a differentiable field
-`F` whose weighted derivative and weighted divergence are integrable. -/
-private theorem integral_fderiv_apply_add_mul_trace_eq_zero {w : E → ℝ} {F : E → E}
-    (hw : ContDiff ℝ 1 w) (hwc : HasCompactSupport w) (hF : Differentiable ℝ F)
-    (hi1 : Integrable (fun x ↦ fderiv ℝ w x (F x)) μ)
-    (hi2 : Integrable (fun x ↦ w x * LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E)) μ) :
-    ∫ x, fderiv ℝ w x (F x) ∂μ +
-      ∫ x, w x * LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) ∂μ = 0 := by
+/-- **Integration by parts against a differentiable vector field.** For a compactly supported `C¹`
+function `w` and a differentiable vector field `F` whose weighted divergence `trace (DF) * w` is
+integrable, `∫ Dw(x) (F x) = -∫ (div F)(x) w(x)`, where `div F = trace (DF)`. -/
+theorem integral_fderiv_apply_eq_neg_integral_trace_mul_of_differentiable {w : E → ℝ} {F : E → E}
+    (hw : ContDiff ℝ 1 w) (hc : HasCompactSupport w) (hF : Differentiable ℝ F)
+    (hi : Integrable (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) * w x) μ) :
+    ∫ x, fderiv ℝ w x (F x) ∂μ =
+      -∫ x, LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) * w x ∂μ := by
   have htr (x : E) :
       LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w y • F y) x : E →ₗ[ℝ] E) =
-        fderiv ℝ w x (F x) + w x * LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) := by
-    rw [trace_fderiv_smul (hw.differentiable one_ne_zero x) (hF x), add_comm, mul_comm]
-  rw [← integral_add hi1 hi2]
-  simpa only [htr] using integral_trace_fderiv_eq_zero_of_hasCompactSupport
-    ((hw.differentiable one_ne_zero).fun_smul hF) hwc.smul_right
+        fderiv ℝ w x (F x) + LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) * w x := by
+    rw [trace_fderiv_smul (hw.differentiable one_ne_zero x) (hF x)]
+    ring
+  have hi₁ : Integrable (fun x ↦ fderiv ℝ w x (F x)) μ :=
+    ((hw.continuous_fderiv one_ne_zero).clm_apply hF.continuous).integrable_of_hasCompactSupport
+      ((hc.fderiv (𝕜 := ℝ)).mono' fun x hx ↦ subset_tsupport _ <|
+        Function.mem_support.2 fun h ↦ Function.mem_support.1 hx (by simp [h]))
+  have hzero := integral_trace_fderiv_eq_zero_of_hasCompactSupport (μ := μ)
+    ((hw.differentiable one_ne_zero).fun_smul hF) hc.smul_right
+  simp_rw [htr] at hzero
+  rw [integral_add hi₁ hi] at hzero
+  linarith
+
+/-- **Integration by parts against a vector field.** For a compactly supported `C¹` function
+`w` and a vector field `F` that is `C¹` at every point of the support of `w`,
+`∫ Dw(x) (F x) = -∫ (div F)(x) w(x)`, where `div F = trace (DF)`. Nothing is assumed about `F`
+away from the support of `w`. -/
+theorem integral_fderiv_apply_eq_neg_integral_trace_mul {w : E → ℝ} {F : E → E}
+    (hw : ContDiff ℝ 1 w) (hc : HasCompactSupport w)
+    (hF : ∀ x ∈ tsupport w, ContDiffAt ℝ 1 F x) :
+    ∫ x, fderiv ℝ w x (F x) ∂μ =
+      -∫ x, LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) * w x ∂μ := by
+  -- a globally `C¹` field `G` agreeing with `F` near the support of `w`
+  obtain ⟨G, hG, -, hGF⟩ := hc.isCompact.exists_contDiff_eventuallyEq 1 hF
+  have h₁ (x : E) : fderiv ℝ w x (F x) = fderiv ℝ w x (G x) := by
+    by_cases hx : x ∈ tsupport w
+    · rw [(hGF x hx).eq_of_nhds]
+    · simp [fderiv_of_notMem_tsupport ℝ hx]
+  have h₂ (x : E) : LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) * w x =
+      LinearMap.trace ℝ E (fderiv ℝ G x : E →ₗ[ℝ] E) * w x := by
+    by_cases hx : x ∈ tsupport w
+    · rw [(hGF x hx).fderiv_eq]
+    · simp [image_eq_zero_of_notMem_tsupport hx]
+  simp only [h₁, h₂]
+  have hi₂ : Integrable (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ G x : E →ₗ[ℝ] E) * w x) μ :=
+    ((continuous_trace.comp (hG.continuous_fderiv one_ne_zero)).mul hw.continuous)
+      |>.integrable_of_hasCompactSupport hc.mul_left
+  exact integral_fderiv_apply_eq_neg_integral_trace_mul_of_differentiable
+    hw hc (hG.differentiable one_ne_zero) hi₂
 
 /-- **The divergence theorem on the whole space.** On a finite-dimensional real normed space, if
 a differentiable vector field `F` is integrable against an additive Haar measure, then the
@@ -239,28 +229,28 @@ theorem integral_trace_fderiv_eq_zero_of_integrable {F : E → E}
     (ContinuousLinearMap.le_opNorm _ _).trans
       (mul_le_mul_of_nonneg_right ((hw n).2.2 x).2 (norm_nonneg _))
   have hbound_w (n : ℕ) (x : E) :
-      ‖w n x * LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E)‖ ≤
+      ‖LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) * w n x‖ ≤
         ‖LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E)‖ := by
     rw [norm_mul]
-    exact mul_le_of_le_one_left (norm_nonneg _) ((hw n).2.2 x).1
+    exact mul_le_of_le_one_right (norm_nonneg _) ((hw n).2.2 x).1
   have hzero (n : ℕ) :
       ∫ x, fderiv ℝ (w n) x (F x) ∂μ +
-        ∫ x, w n x * LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) ∂μ = 0 :=
-    integral_fderiv_apply_add_mul_trace_eq_zero ((hw n).1.of_le (by simp)) (hw n).2.1 hF
-      ((hFi.norm.const_mul _).mono'
-        (((hw n).1.continuous_fderiv (by simp)).clm_apply hF.continuous).aestronglyMeasurable
-        (.of_forall (hbound_dw n)))
-      (hdiv.norm.mono' ((hw n).1.continuous.aestronglyMeasurable.mul hdiv.aestronglyMeasurable)
+        ∫ x, LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) * w n x ∂μ = 0 := by
+    have hibp := integral_fderiv_apply_eq_neg_integral_trace_mul_of_differentiable
+      ((hw n).1.of_le (by simp)) (hw n).2.1 hF
+      (hdiv.norm.mono' (hdiv.aestronglyMeasurable.mul (hw n).1.continuous.aestronglyMeasurable)
         (.of_forall (hbound_w n)))
+    linarith
   have ht1 : Tendsto (fun n ↦ ∫ x, fderiv ℝ (w n) x (F x) ∂μ) atTop (𝓝 0) := by
     refine squeeze_zero_norm (fun n ↦ ?_) (by simpa using hC.mul_const (∫ x, ‖F x‖ ∂μ))
     rw [← integral_const_mul]
     exact norm_integral_le_of_norm_le (hFi.norm.const_mul _) (.of_forall (hbound_dw n))
-  have ht2 : Tendsto (fun n ↦ ∫ x, w n x * LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) ∂μ)
+  have ht2 : Tendsto (fun n ↦ ∫ x, LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) * w n x ∂μ)
       atTop (𝓝 (∫ x, LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) ∂μ)) :=
-    tendsto_integral_of_dominated_convergence _ (fun n ↦ (hw n).1.continuous.aestronglyMeasurable
-      |>.mul hdiv.aestronglyMeasurable) hdiv.norm (fun n ↦ .of_forall (hbound_w n))
-      (.of_forall fun x ↦ by simpa using (hlim x).mul_const _)
+    tendsto_integral_of_dominated_convergence _
+      (fun n ↦ hdiv.aestronglyMeasurable.mul (hw n).1.continuous.aestronglyMeasurable)
+      hdiv.norm (fun n ↦ .of_forall (hbound_w n))
+      (.of_forall fun x ↦ by simpa using tendsto_const_nhds.mul (hlim x))
   exact tendsto_nhds_unique (by simpa only [hzero, zero_add] using ht1.add ht2) tendsto_const_nhds
 
 end NormedSpace

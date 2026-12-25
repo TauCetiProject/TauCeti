@@ -10,7 +10,6 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Tilted
 
-import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.MeasureTheory.Integral.Exp.StrongConvex
 
@@ -170,13 +169,10 @@ theorem integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure (hV : Stron
 inner product space has moments of every order: it integrates `‖x‖ ^ n` for every `n`. -/
 theorem integrable_norm_pow_gibbsMeasure (hV : StrongConvexOn univ m V) (hm : 0 < m) (n : ℕ) :
     Integrable (fun x ↦ ‖x‖ ^ n) (gibbsMeasure V) := by
-  have hc : 0 < m / 4 := by positivity
-  refine (ProbabilityTheory.integrable_rpow_abs_of_integrable_exp_mul (X := fun x ↦ ‖x‖ ^ 2)
-    hc.ne' (hV.integrable_exp_mul_sq_norm_gibbsMeasure (by linarith))
-    (hV.integrable_exp_mul_sq_norm_gibbsMeasure (by linarith))
-    (by positivity : 0 ≤ (n : ℝ) / 2)).congr (.of_forall fun x ↦ ?_)
-  dsimp only
-  rw [abs_of_nonneg (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg x),
-    Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero, Real.rpow_natCast]
+  refine (hV.integrable_one_add_norm_pow_mul_exp_mul_sq_norm_gibbsMeasure (c := 0)
+    (by positivity) n).mono' (by fun_prop) (.of_forall fun x ↦ ?_)
+  simp only [zero_mul, Real.exp_zero, mul_one, Real.norm_eq_abs,
+    abs_of_nonneg (pow_nonneg (norm_nonneg x) n)]
+  exact pow_le_pow_left₀ (norm_nonneg x) (le_add_of_nonneg_left zero_le_one) n
 
 end StrongConvexOn
