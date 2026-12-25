@@ -39,6 +39,18 @@ tested on the real submartingales `‖X - e‖`, for `e` in a countable subset o
 * G. Pisier, *Martingales in Banach spaces*, Cambridge University Press, 2016, Chapter 1, for the
   approximation of a Banach-valued martingale by martingales closed by simple functions, on which
   the relative compactness of the paths relies.
+
+## Provenance
+
+The reduction to the relative compactness of the paths and to the real submartingales `‖X - e‖`,
+for `e` in a countable set, follows Rémy Degenne's
+`BrownianMotion/StochasticIntegral/Quasimartingale/CadlagModificationBanach.lean` in
+[brownian-motion](https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5` (Apache 2.0, © 2026 Rémy Degenne), declarations
+`right_limit_of_mem_vectorRegularitySet` and `left_limit_of_mem_vectorRegularitySet`. Its proofs are
+not copied: the limits are deduced here from Tau Ceti's transfer theorem and its one-sided limits of
+real submartingales, without the regularity events of that file, and the set of times need not have
+a least element.
 -/
 
 public section
