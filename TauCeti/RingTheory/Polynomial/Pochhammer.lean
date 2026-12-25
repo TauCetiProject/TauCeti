@@ -83,7 +83,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   second kind `S(m, j)`.
 * `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`, with its form
   `TauCeti.ascPochhammer_eval_eq_mul_of_le`: `(x)ₙ = (x)ₖ (x + k)ₙ₋ₖ` for `k ≤ n`,
-  `TauCeti.ascPochhammer_eval_ne_zero_of_le`: `(x)ₙ ≠ 0` implies `(x)ₖ ≠ 0` for `k ≤ n`, and
+  `TauCeti.ascPochhammer_eval_ne_zero_of_le`: `(x)ₙ ≠ 0` implies `(x)ₖ ≠ 0` for `k ≤ n`,
+  `TauCeti.ascPochhammer_eval_add_ne_zero_of_add_le`: it implies `(x + i)ₖ ≠ 0` for `i + k ≤ n`, and
   `TauCeti.ascPochhammer_succ_eval_left`: `(x)ₙ₊₁ = x (x + 1)ₙ`.
 * `TauCeti.ascPochhammer_eq_prod_range`: `ascPochhammer R n` is the product of the linear factors
   `X + j` for `j < n`.
@@ -603,6 +604,15 @@ theorem ascPochhammer_eval_ne_zero_of_le [Semiring R] {x : R} {k n : ℕ} (hkn :
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hkn
   rw [ascPochhammer_add_eval] at h
   exact left_ne_zero_of_mul h
+
+/-- If `(x)ₙ ≠ 0`, then no block of consecutive factors vanishes: `(x + i)ₖ ≠ 0` whenever
+`i + k ≤ n`. -/
+theorem ascPochhammer_eval_add_ne_zero_of_add_le [Semiring R] {x : R} {i k n : ℕ}
+    (hik : i + k ≤ n) (h : (ascPochhammer R n).eval x ≠ 0) :
+    (ascPochhammer R k).eval (x + i) ≠ 0 := by
+  have := ascPochhammer_eval_ne_zero_of_le hik h
+  rw [ascPochhammer_add_eval] at this
+  exact right_ne_zero_of_mul this
 
 /-- `(x)ₙ₊₁ = x (x + 1)ₙ`: the rising factorial with its first factor split off, the
 counterpart of Mathlib's `ascPochhammer_succ_eval`, which splits off the last one. -/

@@ -57,21 +57,16 @@ private theorem norm_factors_ne_zero {N n : ℕ} (hn : n ≤ N) {α β : ℝ}
     (hαβ : (ascPochhammer ℝ (2 * N - 1)).eval (α + β + 2) ≠ 0) :
     (ascPochhammer ℝ n).eval (n + α + β + 1) ≠ 0 ∧
       (ascPochhammer ℝ (N - n)).eval (2 * n + α + β + 2) ≠ 0 := by
-  -- a shorter product starting later in `(α + β + 2)_{2N-1}` does not vanish either
-  have hshift {i k : ℕ} (h : i + k ≤ 2 * N - 1) :
-      (ascPochhammer ℝ k).eval (α + β + 2 + i) ≠ 0 := by
-    have := ascPochhammer_eval_ne_zero_of_le h hαβ
-    rw [ascPochhammer_add_eval] at this
-    exact right_ne_zero_of_mul this
   constructor
   · rcases n with _ | n
     · simp
-    · convert hshift (i := n) (k := n + 1) (by omega) using 2
+    · convert ascPochhammer_eval_add_ne_zero_of_add_le (i := n) (k := n + 1) (by omega) hαβ using 2
       push_cast
       ring
   · rcases hn.eq_or_lt with rfl | hlt
     · simp
-    · convert hshift (i := 2 * n) (k := N - n) (by omega) using 2
+    · convert ascPochhammer_eval_add_ne_zero_of_add_le (i := 2 * n) (k := N - n) (by omega) hαβ
+        using 2
       push_cast
       ring
 
