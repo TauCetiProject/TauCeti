@@ -57,7 +57,6 @@ distinguished (Bhatt and Scholze, *Prisms and prismatic cohomology*, Example 2.2
   `φ` maps `S` into itself.
 * `TauCeti.DeltaRing.isUnit_algebraMap_frobenius_int`: it holds for every localization of `ℤ`.
 * `TauCeti.DeltaRing.algebraMap_pow_mul_frobenius_mul_delta_mk'`: the value of `δ` on a fraction.
-* `TauCeti.DeltaRing.delta_inv_pow_smul`: the value of `δ` on `p ^ (-a) z` in a `ℚ`-algebra.
 * `TauCeti.DeltaRing.isDeltaMap_iff_comp_algebraMap` and `TauCeti.DeltaRing.isDeltaMap_lift`:
   the universal property of the localization among `δ`-rings.
 * `TauCeti.DeltaRing.isDistinguished_algebraMap_localization`: `d` becomes distinguished in a
@@ -336,18 +335,5 @@ theorem isDistinguished_algebraMap_localization_deltaFrobeniusSubmonoid :
     (⟨delta p d, delta_mem_deltaFrobeniusSubmonoid p d⟩ : deltaFrobeniusSubmonoid p d)
 
 end FrobeniusIterates
-
-/-- In a `δ`-ring that is a `ℚ`-algebra,
-`δ (p ^ (-a) z) = p ^ (-(a + 1)) φ z - p ^ (-(p a + 1)) z ^ p`. -/
-theorem delta_inv_pow_smul {p : ℕ} [hp : Fact p.Prime] {E : Type*} [CommRing E] [DeltaRing p E]
-    [Algebra ℚ E] (a : ℕ) (z : E) :
-    delta p (((p : ℚ) ^ a)⁻¹ • z) =
-      ((p : ℚ) ^ (a + 1))⁻¹ • frobenius p E z - ((p : ℚ) ^ (p * a + 1))⁻¹ • z ^ p := by
-  have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp.out.ne_zero
-  have h := frobenius_sub_pow (p := p) (((p : ℚ) ^ a)⁻¹ • z)
-  rw [← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ, ← inv_smul_eq_iff₀ hp0, map_rat_smul,
-    smul_pow, smul_sub, smul_smul, smul_smul, inv_pow, ← pow_mul, ← mul_inv, ← mul_inv,
-    ← pow_succ', ← pow_succ', mul_comm a] at h
-  exact h.symm
 
 end TauCeti.DeltaRing

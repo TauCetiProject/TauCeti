@@ -196,10 +196,11 @@ theorem exists_uniformDenominator_mul_eq_add {E : Type*} [CommRing E] [Algebra D
     {a : E} (ha : a ∈ Algebra.adjoin D
       {a : E | ∃ x ∈ P.ideal, ∃ m : ℕ, a = (m.factorial : ℚ)⁻¹ • algebraMap D E x ^ m}) (n : ℕ) :
     ∃ (d : D) (b : E), (uniformDenominator n : E) * a =
-      algebraMap D E d + algebraMap D E ((P.q - 1) ^ n) * b :=
-  QCrys.exists_uniformDenominator_mul_eq_add (adjoin_inv_factorial_smul_pow_le
-    P.le_frobeniusPreimageIdeal (fun _ hx ↦ P.gamma_mem hx)
-    (fun _ ↦ P.isUnit_natCast_of_coprime) ha) n
+      algebraMap D E d + algebraMap D E ((P.q - 1) ^ n) * b := by
+  have h := adjoin_inv_factorial_smul_pow_le (E := E) P.le_frobeniusPreimageIdeal
+    (fun _ hx ↦ P.gamma_mem hx) (fun _ ↦ P.isUnit_natCast_of_coprime)
+  rw [sup_eq_left.2 P.span_sub_one_le] at h
+  exact QCrys.exists_uniformDenominator_mul_eq_add (h ha) n
 
 /-- The **prism `(D, ([p]_q))`** of a `q`-PD pair (Bhatt and Scholze, Definition 16.2): `[p]_q` is
 a distinguished nonzerodivisor and `D` is derived `(p, [p]_q)`-complete. -/

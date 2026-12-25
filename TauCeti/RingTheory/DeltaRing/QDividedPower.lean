@@ -44,8 +44,9 @@ operation `γ` underlying `q`-divided powers and `q`-crystalline cohomology:
   `[p]_q` distinguished once it lies in the Jacobson radical
   (`TauCeti.QCrys.isDistinguished_qInteger_of_delta_eq_zero`);
 * for `x ∈ N(D)`, the power `x ^ p` is `p γ x` up to multiples of `p (q - 1)` and
-  `(q - 1) ^ (p - 1)` (`TauCeti.QCrys.exists_pow_eq_natCast_mul_gamma_add`,
-  `TauCeti.QCrys.exists_pow_eq_natCast_mul_add`);
+  `(q - 1) ^ (p - 1)` (`TauCeti.QCrys.exists_pow_eq_natCast_mul_gamma_add`);
+* for an ideal `I` with `φ (I) ⊆ [p]_q D` and `γ (I) ⊆ I`, the power `x ^ p` of `x ∈ I + (q - 1)`
+  lies in `p (I + (q - 1)) + (q - 1) ^ (p - 1) D` (`TauCeti.QCrys.exists_pow_eq_natCast_mul_add`);
 * at `q = 1`, where `[p]_q = p`, the operation is `x ↦ x ^ p / p`:
   `p * γ x = x ^ p` (`TauCeti.QCrys.natCast_mul_gamma_of_eq_one`), and when `p` is a
   nonzerodivisor the ideal `(p)` satisfies the conditions of a `q`-PD ideal
@@ -158,11 +159,10 @@ theorem natCast_mul_gamma_of_eq_one (hq : q = 1) {x : D} (hx : x ∈ frobeniusPr
 and `w`: the `q`-analogue of `x ^ p = p γ x`, which is the case `q = 1`. -/
 theorem exists_pow_eq_natCast_mul_gamma_add {x : D} (hx : x ∈ frobeniusPreimageIdeal p q) :
     ∃ c w, x ^ p = p * (gamma p q x + (q - 1) * c) + (q - 1) ^ (p - 1) * w := by
-  obtain ⟨u, hu, c, hc⟩ := exists_qInteger_eq_natCast_mul_add_sub_one_pow p q
+  obtain ⟨c, hc⟩ := exists_qInteger_eq_natCast_mul_add_sub_one_pow p q
   have h := pAnalog_mul_gamma hx
-  rw [frobenius_apply, hu] at h
-  exact ⟨c * (gamma p q x + delta p x), gamma p q x + delta p x, by
-    linear_combination -h + p * (gamma p q x + delta p x) * hc⟩
+  rw [frobenius_apply, hc] at h
+  exact ⟨c * (gamma p q x + delta p x), gamma p q x + delta p x, by linear_combination -h⟩
 
 /-- Let `I` be an ideal with `φ (I) ⊆ [p]_q D` and `γ (I) ⊆ I`. For `x ∈ I + (q - 1)`, the power
 `x ^ p` is `p y + (q - 1) ^ (p - 1) w` for some `y ∈ I + (q - 1)` and `w ∈ D`. -/
@@ -226,10 +226,11 @@ theorem delta_sub_one_mem : delta p (q - 1) ∈ Ideal.span {q - 1} := by
 no condition on `p`-torsion. -/
 theorem delta_sub_one_sub_mem :
     delta p (q - 1) - (q - 1) ∈ Ideal.span {(q - 1) ^ 2} := by
-  -- Universally in `ℤ[X]`, with `[p]_X = p u + (X - 1) ^ (p - 1)` and `X - 1 ∣ u - 1`, the
-  -- difference `G` of the two correction terms satisfies `p G = p (X - 1) u`.
-  obtain ⟨u, hu, c, hc⟩ := exists_qInteger_eq_natCast_mul_add_sub_one_pow p (X : ℤ[X])
-  have hG : addCorrection p (X : ℤ[X]) (-1) - addCorrection p 1 (-1) = (X - 1) * u := by
+  -- Universally in `ℤ[X]`, with `[p]_X = p (1 + (X - 1) c) + (X - 1) ^ (p - 1)`, the difference `G`
+  -- of the two correction terms satisfies `p G = p (X - 1) (1 + (X - 1) c)`.
+  obtain ⟨c, hc⟩ := exists_qInteger_eq_natCast_mul_add_sub_one_pow p (X : ℤ[X])
+  have hG : addCorrection p (X : ℤ[X]) (-1) - addCorrection p 1 (-1) =
+      (X - 1) * (1 + (X - 1) * c) := by
     have hp : (p : ℤ[X]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
     refine mul_left_cancel₀ hp ?_
     have hX := qInteger_mul_sub_one (X : ℤ[X]) p
@@ -237,12 +238,11 @@ theorem delta_sub_one_sub_mem :
       (pow_sub_one_mul (Fact.out : p.Prime).ne_zero _).symm
     rw [mul_sub, natCast_mul_addCorrection, natCast_mul_addCorrection, ← sub_eq_add_neg,
       add_neg_cancel, zero_pow (Fact.out : p.Prime).ne_zero, one_pow, hpow]
-    rw [hu] at hX
+    rw [hc] at hX
     linear_combination -hX
   rw [Ideal.mem_span_singleton, delta_sub_one_of_delta_eq_zero hq]
   refine ⟨aeval q c, ?_⟩
-  have h := congrArg (aeval q) (hG.trans (by rw [← sub_add_cancel u 1, hc] :
-    (X - 1) * u = (X - 1) * ((X - 1) * c + 1)))
+  have h := congrArg (aeval q) hG
   simp only [map_sub, map_mul, map_add, map_addCorrection, map_neg, map_one, aeval_X] at h
   rw [h]
   ring
@@ -280,18 +280,21 @@ theorem delta_mem_span_sub_one_pow {n : ℕ} {x : D} (hx : x ∈ Ideal.span {(q 
 theorem gamma_mem_span_sub_one_pow (hreg : IsRegular (qInteger q p)) {n : ℕ} (hn : n ≠ 0) {x : D}
     (hx : x ∈ Ideal.span {(q - 1) ^ n}) :
     gamma p q x ∈ Ideal.span {(q - 1) ^ (n + 1)} := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
   obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.1 hx
   have hδ := Ideal.mem_span_singleton.1
     (delta_mem_span_sub_one_pow hq (Ideal.mem_span_singleton.2 (dvd_mul_right ((q - 1) ^ m) c)))
   have hγ := Ideal.mem_span_singleton.1 (gamma_sub_one_mem hq hreg)
-  rw [Ideal.mem_span_singleton,
-    show (q - 1) ^ (m + 1) * c = (q - 1) ^ m * c * (q - 1) by ring,
-    gamma_mul hreg _ (sub_one_mem_frobeniusPreimageIdeal hq), map_mul, map_pow,
-    frobenius_sub_one_of_delta_eq_zero hq, mul_pow, show m + 1 + 1 = m + 2 from rfl, pow_add]
-  refine dvd_sub (mul_dvd_mul (((dvd_mul_left _ _).mul_right _)) hγ) ?_
-  rw [mul_comm ((q - 1) ^ p)]
-  exact mul_dvd_mul hδ (pow_dvd_pow _ (Fact.out : p.Prime).two_le)
+  have hφ : (q - 1) ^ m ∣ frobenius p D ((q - 1) ^ m * c) := by
+    rw [map_mul, map_pow, frobenius_sub_one_of_delta_eq_zero hq, mul_pow]
+    exact (dvd_mul_left _ _).mul_right _
+  have h : gamma p q ((q - 1) ^ (m + 1) * c) = frobenius p D ((q - 1) ^ m * c) *
+      gamma p q (q - 1) - delta p ((q - 1) ^ m * c) * (q - 1) ^ p := by
+    rw [pow_succ, mul_right_comm, gamma_mul hreg _ (sub_one_mem_frobeniusPreimageIdeal hq),
+      mul_comm ((q - 1) ^ p)]
+  rw [Ideal.mem_span_singleton, h, add_assoc, pow_add]
+  exact dvd_sub (mul_dvd_mul hφ hγ)
+    (mul_dvd_mul hδ (pow_dvd_pow _ (Fact.out : p.Prime).two_le))
 
 omit [Fact p.Prime] in
 /-- If `δ q = 0`, then `δ [n]_q = ∑ k < n, addCorrection p [k]_q (q ^ k)`. -/
