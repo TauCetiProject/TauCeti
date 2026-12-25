@@ -31,6 +31,9 @@ is not `k`, there are neither formal curves through `x` nor `k`-points of the ta
   curves are points of the tangent cone.
 * `TauCeti.AlgebraicGeometry.span_tangentConePoints_eq_top`: at a curve-spanned point, the
   `k`-points of the tangent cone span the tangent space.
+* `TauCeti.AlgebraicGeometry.apply_toCotangent_eq_zero_of_mem_formalCurveSpan_of_pow_mem`: a germ
+  `a` in the maximal ideal `𝔪` with `a ^ n ∈ 𝔪 ^ (n + 1)` has differential annihilated by the curve
+  span.
 * `TauCeti.AlgebraicGeometry.tangentMap_mem_tangentConePoints` and
   `TauCeti.AlgebraicGeometry.image_tangentConePoints`: functoriality, and invariance under open
   immersions.
@@ -46,6 +49,7 @@ is not `k`, there are neither formal curves through `x` nor `k`-points of the ta
 public section
 
 open CategoryTheory AlgebraicGeometry
+open _root_.IsLocalRing (maximalIdeal)
 
 universe u
 
@@ -82,6 +86,20 @@ tangent cone, that is, of the reduced tangent cone, span the tangent space. -/
 theorem span_tangentConePoints_eq_top (h : formalCurveSpan k X x = ⊤) :
     Submodule.span k (tangentConePoints k X x) = ⊤ :=
   top_le_iff.mp (h.ge.trans formalCurveSpan_le_span_tangentConePoints)
+
+/-- If a power `a ^ n` of a germ `a` in the maximal ideal `𝔪` lies in `𝔪 ^ (n + 1)`, every vector in
+the curve span annihilates the class of `a`. -/
+theorem apply_toCotangent_eq_zero_of_mem_formalCurveSpan_of_pow_mem
+    {v : Module.Dual k (ZariskiCotangentSpace X x)} (hv : v ∈ formalCurveSpan k X x)
+    {a : maximalIdeal (X.presheaf.stalk x)} {n : ℕ}
+    (ha : (a : X.presheaf.stalk x) ^ n ∈ maximalIdeal (X.presheaf.stalk x) ^ (n + 1)) :
+    v (Ideal.toCotangent _ a) = 0 := by
+  refine apply_eq_zero_of_mem_formalCurveSpan (fun w hw ↦
+    IsLocalRing.apply_eq_zero_of_mem_tangentConePoints_of_isNilpotent
+      (formalCurveDerivatives_subset_tangentConePoints hw) ⟨n, ?_⟩) hv
+  rw [Ideal.AssociatedGraded.ofCotangent_toCotangent, Ideal.AssociatedGraded.mk_pow,
+    Ideal.AssociatedGraded.mk_eq_zero_iff]
+  simpa using ha
 
 /-! ### Functoriality -/
 
