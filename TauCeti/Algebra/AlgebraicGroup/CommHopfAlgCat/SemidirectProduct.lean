@@ -25,6 +25,7 @@ algebra-valued points.
 * `TauCeti.GrpObj.Action.coordinateAlgEquiv`: its underlying tensor-product coordinate algebra.
 * `TauCeti.GrpObj.Action.coordinateInl` and `coordinateInr`: the coordinate morphisms representing
   the two factor inclusions.
+* `TauCeti.GrpObj.Action.ofConv_pointMulEquiv_symm`: the point with given components.
 * `TauCeti.GrpObj.Action.pointMulEquiv_mapDomain_coordinateInl` and
   `pointMulEquiv_mapDomain_coordinateInr`: their formulas under the semidirect-product point
   equivalence.
@@ -119,6 +120,28 @@ private theorem grpObjPointsMulEquiv_symm_mapDomain {B C : _root_.CommHopfAlgCat
   apply (CommHopfAlgCat.grpObjPointsMulEquiv B (op L)).injective
   simpa only [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, BialgHom.mapDomain_apply,
     MulEquiv.apply_symm_apply] using hnat.symm
+
+/-- The point of a semidirect product with components `x.left` and `x.right` is their product on
+the tensor-product coordinate algebra. -/
+theorem ofConv_pointMulEquiv_symm
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
+    (L : CommAlgCat.{u} k)
+    (x : (op L ⟶ CommHopfAlgCat.grpObj H) ⋊[A.toMulAutHom (op L)]
+      (op L ⟶ CommHopfAlgCat.grpObj K)) :
+    letI := A.semidirectProductGrpObj
+    (((CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op L)).symm.trans
+        (A.pointMulEquiv (op L))).symm x).ofConv =
+      (Algebra.TensorProduct.lift x.left.unop.hom x.right.unop.hom fun _ _ ↦ .all _ _).comp
+        A.coordinateAlgEquiv.toAlgHom := by
+  let _ := A.semidirectProductGrpObj
+  have h := congrArg (fun f : op L ⟶ CommHopfAlgCat.grpObj A.coordinateHopfAlgebra ↦
+    (CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op L) f).ofConv)
+    (A.pointMulEquiv_symm_apply x)
+  -- The composite equivalence and `coordinateAlgEquiv`, which is the identity of the tensor
+  -- product, both unfold across the hidden carrier of `A.semidirectProduct`.
+  refine h.trans ?_
+  rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply]
+  exact CommAlgCat.lift_unop_hom x.left x.right
 
 /-- Under the point equivalence for a semidirect product, precomposition with `coordinateInl`
 is the ordinary inclusion of the normal factor. -/

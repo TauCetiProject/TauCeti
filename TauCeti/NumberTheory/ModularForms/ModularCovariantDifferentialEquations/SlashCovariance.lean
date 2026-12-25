@@ -37,9 +37,9 @@ with `c ≠ 0`, such as `S`, do not act on the solution space unless it is a lin
 Following the cusp convention `F_c = F ∣[k] δ` of modular covariant differential equations, the
 slash by any `γ` transports holomorphic solutions: it is a linear isomorphism from the solution
 space of `L` onto that of the operator with coefficients `B₁ ∣[2] γ`, `B₀ ∣[4] γ`, with inverse the
-slash by `γ⁻¹` (`slashSolutionsEquiv`). For a nonzero constant `B₁ = β` and `c ≠ 0` the target operator has
-the nonconstant coefficient `β (cτ + d)⁻²`, so the transport relates the solution spaces
-of the original and transformed equations.
+slash by `γ⁻¹` (`slashSolutionsEquiv`). For a nonzero constant `B₁ = β` and `c ≠ 0`
+the target operator has the nonconstant coefficient `β (cτ + d)⁻²`, so the transport relates
+the solution spaces of the original and transformed equations.
 
 ## Main results
 
