@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.DividedDifference.Basic
 import Mathlib.MeasureTheory.Integral.MeanValue
+import Mathlib.Order.Fin.Clamp
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Spline.BSpline.Integral
 import TauCeti.Analysis.Spline.BSpline.PeanoKernel
@@ -58,19 +59,18 @@ theorem exists_dividedDifference_eq_iteratedDeriv (f : ℝ → ℝ) (n : ℕ) {x
   rcases (hx (Fin.zero_le (Fin.last n))).eq_or_lt with heq | hlt
   · exact ⟨x 0, left_mem_Icc.2 heq.le, dividedDifference_of_last_eq f heq.symm⟩
   rcases n with _ | m
-  · exact absurd hlt (lt_irrefl _)
+  · rw [Fin.last_zero] at hlt
+    exact (lt_irrefl _ hlt).elim
   -- Extend the nodes to a knot sequence that is constant from the index `m + 1` on.
-  set t : ℕ → ℝ := fun j => x ⟨min j (m + 1), by omega⟩ with ht_def
-  have ht : Monotone t := fun a b hab => hx (Fin.mk_le_mk.2 (min_le_min_right _ hab))
+  set t : ℕ → ℝ := fun j => x (Fin.clamp j (m + 1)) with ht_def
+  have ht : Monotone t := hx.comp Fin.clamp_monotone
   have htx : (fun j : Fin (m + 2) => t (0 + j)) = x := by
     funext j
     simp only [ht_def, zero_add]
-    congr
-    simp [Nat.min_eq_left (Nat.lt_succ_iff.1 j.is_lt)]
-  have ht0 : t 0 = x 0 := rfl
-  have htl : t (0 + m + 1) = x (Fin.last (m + 1)) := by
-    simp only [ht_def, zero_add, min_self]
-    rfl
+    exact congrArg x (Fin.ext (by simp [Nat.min_eq_left (Nat.lt_succ_iff.1 j.is_lt)]))
+  have ht0 : t 0 = x 0 := congrArg x (Fin.ext (by simp))
+  have htl : t (0 + m + 1) = x (Fin.last (m + 1)) :=
+    congrArg x (Fin.clamp_eq_last _ _ (by omega))
   set a := x 0
   set b := x (Fin.last (m + 1))
   have hpeano := ht.dividedDifference_eq_integral_bSpline m 0 (by rwa [ht0, htl]) f hU
@@ -86,7 +86,9 @@ theorem exists_dividedDifference_eq_iteratedDeriv (f : ℝ → ℝ) (n : ℕ) {x
   refine ⟨ξ, hξ, ?_⟩
   have hmass : ∫ y in Icc a b, bSpline t m 0 y = (b - a) / (m + 1) := by
     rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy =>
-      bSpline_eq_zero_of_notMem ht m 0 fun hy' => hy (Ico_subset_Icc_self (htl ▸ hy')),
+      bSpline_eq_zero_of_notMem ht m 0 fun hy' => by
+        rw [ht0, htl] at hy'
+        exact hy (Ico_subset_Icc_self hy'),
       ht.integral_bSpline, htl, ht0]
   rw [hpeano, intervalIntegral.integral_of_le hlt.le, ← integral_Icc_eq_integral_Ioc, hmean,
     hmass, Nat.factorial_succ]
