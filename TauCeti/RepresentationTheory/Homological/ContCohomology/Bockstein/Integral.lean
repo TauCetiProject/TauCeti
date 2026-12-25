@@ -31,6 +31,14 @@ and `pᵐ` kills every `Hⁱ(G, ℤ/pᵏ)` (`TauCeti.primaryComponent_continuous
 this is how the integral cohomology in the criterion for the strict cohomological dimension is
 computed from finite coefficients.
 
+If `Hⁱ⁺¹(G, ℤ) = 0`, then every class of `Hⁱ(G, ℤ/n)` is the reduction of an integral class. So the
+coefficient map `ℤ/n → ℤ/nk`, `a ↦ ka`, is zero on `Hⁱ` as soon as `k` kills `Hⁱ(G, ℤ/nk)`
+(`TauCeti.coeffMap_mulCastHom_eq_zero`).
+
+The coefficient morphism of a homomorphism `f : ℤ/n → ℤ/m` is `TauCeti.zmodCoeffMap G f`. It is
+the morphism of the equivariant map `TauCeti.zmodCoeffHom G f`. Both constructions preserve
+identities and composition.
+
 The formal construction uses `TauCeti.ContCohomology.DiscreteShortExact.delta` and its long
 exact sequence, and the character identification uses
 `TauCeti.ContCohomology.explicitH1AddEquivContinuousCohomology`.
@@ -104,6 +112,63 @@ theorem integralBocksteinShortExact_incl (n : ℕ) [NeZero n] :
 @[simp]
 theorem integralBocksteinShortExact_proj_apply (n : ℕ) [NeZero n] (x : ULift.{u} ℤ) :
     (integralBocksteinShortExact G n).proj x = ULift.up (x.down : ZMod n) := (rfl)
+
+/-- A homomorphism `f : ℤ/n → ℤ/m`, lifted to the universe of `G`, as an equivariant map for the
+trivial actions. This is the form that the naturality of connecting maps takes. -/
+def zmodCoeffHom {n m : ℕ} (f : ZMod n →+ ZMod m) : ULift.{u} (ZMod n) →+[G] ULift.{u} (ZMod m) :=
+  { (AddEquiv.ulift.symm.toAddMonoidHom.comp f).comp AddEquiv.ulift.toAddMonoidHom with
+    map_smul' := fun _ _ ↦ rfl }
+
+/-- `zmodCoeffHom G f` is `f` on the underlying residue classes. -/
+@[simp]
+theorem zmodCoeffHom_apply {n m : ℕ} (f : ZMod n →+ ZMod m) (x : ULift.{u} (ZMod n)) :
+    zmodCoeffHom G f x = ULift.up (f x.down) := (rfl)
+
+/-- `zmodCoeffHom` preserves identities. -/
+@[simp]
+theorem zmodCoeffHom_id (n : ℕ) :
+    zmodCoeffHom G (AddMonoidHom.id (ZMod n)) = DistribMulActionHom.id G :=
+  DFunLike.ext _ _ fun x ↦ by
+    rw [zmodCoeffHom_apply, AddMonoidHom.id_apply, DistribMulActionHom.id_apply]
+
+/-- `zmodCoeffHom` preserves composition. -/
+@[simp]
+theorem zmodCoeffHom_comp {n m l : ℕ} (g : ZMod m →+ ZMod l) (f : ZMod n →+ ZMod m) :
+    (zmodCoeffHom G g).comp (zmodCoeffHom G f) = zmodCoeffHom G (g.comp f) :=
+  DFunLike.ext _ _ fun x ↦ by
+    simp only [DistribMulActionHom.comp_apply, zmodCoeffHom_apply, AddMonoidHom.comp_apply]
+
+/-- **The coefficient morphism of a homomorphism `f : ℤ/n → ℤ/m`**, for the trivial actions of `G`
+on the lifted cyclic modules. -/
+def zmodCoeffMap {n m : ℕ} (f : ZMod n →+ ZMod m) :
+    ofDiscreteModule ℤ G (ULift.{u} (ZMod n)) ⟶ ofDiscreteModule ℤ G (ULift.{u} (ZMod m)) :=
+  ofDiscreteModuleMap (zmodCoeffHom G f).toAddMonoidHom.toIntLinearMap
+    fun g x ↦ _root_.map_smul (zmodCoeffHom G f) g x
+
+/-- `zmodCoeffMap G f` is the morphism of the equivariant map `zmodCoeffHom G f`. -/
+theorem zmodCoeffMap_def {n m : ℕ} (f : ZMod n →+ ZMod m) :
+    zmodCoeffMap G f = ofDiscreteModuleMap (zmodCoeffHom G f).toAddMonoidHom.toIntLinearMap
+      fun g x ↦ _root_.map_smul (zmodCoeffHom G f) g x := (rfl)
+
+/-- `zmodCoeffMap G f` is `f` on the underlying residue classes. -/
+@[simp]
+theorem zmodCoeffMap_hom_apply {n m : ℕ} (f : ZMod n →+ ZMod m) (x : ULift.{u} (ZMod n)) :
+    (zmodCoeffMap G f).hom x = ULift.up (f x.down) := (rfl)
+
+/-- `zmodCoeffMap` preserves identities. -/
+@[simp]
+theorem zmodCoeffMap_id (n : ℕ) :
+    zmodCoeffMap G (AddMonoidHom.id (ZMod n)) = 𝟙 (ofDiscreteModule ℤ G (ULift.{u} (ZMod n))) := by
+  simp only [zmodCoeffMap_def, zmodCoeffHom_id]
+  -- the linear map underlying the identity equivariant map is `LinearMap.id`
+  exact ofDiscreteModuleMap_id
+
+/-- `zmodCoeffMap` preserves composition. -/
+@[reassoc (attr := simp)]
+theorem zmodCoeffMap_comp {n m l : ℕ} (f : ZMod n →+ ZMod m) (g : ZMod m →+ ZMod l) :
+    zmodCoeffMap G f ≫ zmodCoeffMap G g = zmodCoeffMap G (g.comp f) := by
+  simp only [zmodCoeffMap_def, ← zmodCoeffHom_comp]
+  exact ofDiscreteModuleMap_comp_ofDiscreteModuleMap _ _ _ _
 
 end Coefficients
 
@@ -280,23 +345,29 @@ theorem integralBockstein_zero (n : ℕ) [NeZero n] : integralBockstein G n 0 = 
   intro x
   exact Subsingleton.elim _ _
 
+omit [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] in
+/-- Reduction modulo `n` followed by `ℤ/n → ℤ/m`, `a ↦ ka`, for `m = n * k`, is `k` times reduction
+modulo `m`. -/
+private theorem zmodCoeffHom_mulCastHom_proj (n k : ℕ) {m : ℕ} [NeZero n] (h : n * k = m)
+    (b : ULift.{u} ℤ) :
+    zmodCoeffHom G (ZMod.mulCastHom k h) ((integralBocksteinShortExact G n).proj b) =
+      k • ULift.up (b.down : ZMod m) := by
+  rw [integralBocksteinShortExact_proj_apply, zmodCoeffHom_apply, ZMod.mulCastHom_intCast]
+  ext
+  simp [mul_comm]
+
 /-- Increasing the modulus from `n` to `m = n * k` by multiplication by `k` on cyclic coefficients
 preserves the integral connecting class. In particular, the character descriptions of the
 `p`-primary part are compatible as the exponent increases. -/
 theorem integralBockstein_mulCastHom (n k : ℕ) {m : ℕ} [NeZero n] [NeZero m] (h : n * k = m)
     (i : ℕ) :
-    (continuousCohomologyFunctor _ _ i).map (ofDiscreteModuleMap
-      (((AddEquiv.ulift.symm.toAddMonoidHom.comp (ZMod.mulCastHom k h)).comp
-        AddEquiv.ulift.toAddMonoidHom).toIntLinearMap) (fun _ _ ↦ rfl)) ≫
+    (continuousCohomologyFunctor _ _ i).map (zmodCoeffMap G (ZMod.mulCastHom k h)) ≫
       integralBockstein G m i = integralBockstein G n i := by
   subst h
   let fA : ULift.{u} ℤ →+[G] ULift.{u} ℤ :=
     { AddMonoidHom.id _ with map_smul' := fun _ _ ↦ rfl }
   let fB : ULift.{u} ℤ →+[G] ULift.{u} ℤ :=
     { nsmulAddMonoidHom k with map_smul' := fun _ _ ↦ rfl }
-  let fC : ULift.{u} (ZMod n) →+[G] ULift.{u} (ZMod (n * k)) :=
-    { (AddEquiv.ulift.symm.toAddMonoidHom.comp (ZMod.mulCastHom k rfl)).comp
-        AddEquiv.ulift.toAddMonoidHom with map_smul' := fun _ _ ↦ rfl }
   have hincl (a : ULift.{u} ℤ) :
       fB ((integralBocksteinShortExact G n).incl a) =
         (integralBocksteinShortExact G (n * k)).incl (fA a) := by
@@ -305,20 +376,64 @@ theorem integralBockstein_mulCastHom (n k : ℕ) {m : ℕ} [NeZero n] [NeZero m]
     rw [mul_comm n k, mul_nsmul]
     exact smul_comm k n a
   have hproj (b : ULift.{u} ℤ) :
-      fC ((integralBocksteinShortExact G n).proj b) =
+      zmodCoeffHom G (ZMod.mulCastHom k rfl) ((integralBocksteinShortExact G n).proj b) =
         (integralBocksteinShortExact G (n * k)).proj (fB b) := by
-    apply ULift.ext
-    -- Read the lifted coefficient map on the underlying integer representative.
-    change ZMod.mulCastHom k rfl (b.down : ZMod n) = ((k • b.down : ℤ) : ZMod (n * k))
-    simp [mul_comm]
+    have hfB : fB b = k • b := rfl
+    rw [zmodCoeffHom_mulCastHom_proj, integralBocksteinShortExact_proj_apply, hfB]
+    ext
+    simp
   have h := (integralBocksteinShortExact G n).delta_naturality
-    (integralBocksteinShortExact G (n * k)) fA fB fC hincl hproj i
+    (integralBocksteinShortExact G (n * k)) fA fB (zmodCoeffHom G (ZMod.mulCastHom k rfl))
+    hincl hproj i
   have hid : ofDiscreteModuleMap fA.toAddMonoidHom.toIntLinearMap
       (fun g a ↦ _root_.map_smul fA g a) = 𝟙 (ofDiscreteModule ℤ G (ULift.{u} ℤ)) := by
     ext a
     rfl
-  rw [hid, CategoryTheory.Functor.map_id] at h
+  rw [hid, ← zmodCoeffMap_def, CategoryTheory.Functor.map_id] at h
   exact (h.symm.trans (Category.comp_id _))
+
+/-- **Vanishing of the coefficient map `ℤ/n → ℤ/m`, `a ↦ ka`, for `m = n * k`.** Let `G` be a
+compact group, all coefficients carrying the trivial action. If `Hⁱ⁺¹(G, ℤ) = 0` and `k` kills
+`Hⁱ(G, ℤ/m)`, then the map `Hⁱ(G, ℤ/n) → Hⁱ(G, ℤ/m)` is zero: a class of `Hⁱ(G, ℤ/n)` is the
+reduction of an integral class `z`, and its image is `k` times the reduction of `z` modulo `m`. -/
+theorem coeffMap_mulCastHom_eq_zero (n k : ℕ) {m : ℕ} [NeZero n] (h : n * k = m) (i : ℕ)
+    [Subsingleton (continuousCohomology (i + 1) (ofDiscreteModule ℤ G (ULift.{u} ℤ)))]
+    (hk : ∀ y : continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} (ZMod m))), k • y = 0) :
+    (continuousCohomologyFunctor ℤ G i).map (zmodCoeffMap G (ZMod.mulCastHom k h)) = 0 := by
+  let r : ofDiscreteModule ℤ G (ULift.{u} ℤ) ⟶ ofDiscreteModule ℤ G (ULift.{u} (ZMod m)) :=
+    ofDiscreteModuleMap (((AddEquiv.ulift.symm.toAddMonoidHom.comp (Int.castAddHom (ZMod m))).comp
+      AddEquiv.ulift.toAddMonoidHom).toIntLinearMap) (fun _ _ ↦ rfl)
+  -- reduction modulo `n` followed by `a ↦ ka` is reduction modulo `m` followed by `k • ·`
+  have hfac : ofDiscreteModuleMap (integralBocksteinShortExact G n).proj.toIntLinearMap
+        (integralBocksteinShortExact G n).proj_equivariant ≫
+      zmodCoeffMap G (ZMod.mulCastHom k h) =
+      r ≫ ofDiscreteModuleMap
+        (nsmulAddMonoidHom k : ULift.{u} (ZMod m) →+ ULift.{u} (ZMod m)).toIntLinearMap
+        (fun g a ↦ smul_comm k g a) := by
+    rw [zmodCoeffMap_def]
+    refine (ofDiscreteModuleMap_comp_ofDiscreteModuleMap _ _ _ _).trans
+      (Eq.trans ?_ (ofDiscreteModuleMap_comp_ofDiscreteModuleMap _ _ _ _).symm)
+    congr 1
+    refine LinearMap.ext fun a ↦ ?_
+    -- `AddEquiv.ulift` in the definition of `r` is the projection `ULift.down`, so this is the
+    -- pointwise statement.
+    exact zmodCoeffHom_mulCastHom_proj G n k h a
+  -- multiplication by `k` on the coefficients induces `k • 𝟙` on cohomology
+  have hnsmul : (continuousCohomologyFunctor ℤ G i).map (ofDiscreteModuleMap
+        (nsmulAddMonoidHom k : ULift.{u} (ZMod m) →+ ULift.{u} (ZMod m)).toIntLinearMap
+        (fun g a ↦ smul_comm k g a)) =
+      k • 𝟙 (continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} (ZMod m)))) := by
+    simpa only [Functor.comp_map, HomologicalComplex.homologyFunctor_map] using
+      coeffMap_nsmulAddMonoidHom (G := G) (M := ULift.{u} (ZMod m)) k i
+  have hmap := congrArg (continuousCohomologyFunctor ℤ G i).map hfac
+  rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp, hnsmul] at hmap
+  apply ConcreteCategory.hom_ext
+  intro x
+  obtain ⟨z, rfl⟩ := (integralBocksteinShortExact G n).coeffMap_proj_surjective (n := i) x
+  rw [← ConcreteCategory.comp_apply, hmap, ConcreteCategory.comp_apply]
+  simp only [TopModuleCat.hom_nsmul, smul_apply, continuousCohomologyFunctor_obj,
+    TopModuleCat.hom_id, ContinuousLinearMap.id_apply]
+  exact hk _
 
 /-- Pullback along a continuous homomorphism of compact groups commutes with the integral
 Bockstein, the coefficients being trivial on both sides and the coefficient maps the identity. -/

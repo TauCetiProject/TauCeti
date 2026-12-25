@@ -47,7 +47,9 @@ under `ℓ`-th powers, which vanishes because `μ_{ℓ^∞}(E)` is finite.
 ## Main results
 
 * `TauCeti.ClassFieldTheory.nsmul_H2_zmod_eq_zero`: `e • H²(G_K, ℤ/n) = 0` whenever `e` kills
-  `μₙ(K)`, for `n` invertible in `K`.
+  `μₙ(K)`, for `n` invertible in `K`;
+  `TauCeti.ClassFieldTheory.nsmul_continuousCohomology_two_zmod_eq_zero` is the same on Mathlib's
+  continuous cohomology of `Field.absoluteGaloisGroup K`.
 * `TauCeti.ClassFieldTheory.primaryComponent_h3_int_eq_bot_of_isOpen`: the `ℓ`-primary component
   of `H³(U, ℤ)` vanishes for every open subgroup `U` of `G_K`.
 * `TauCeti.ClassFieldTheory.strictCohomologicalDimensionAt_absoluteGaloisGroup_eq_two_of_isUnit`:
@@ -56,6 +58,8 @@ under `ℓ`-th powers, which vanishes because `μ_{ℓ^∞}(E)` is finite.
   **`scd_ℓ G_K = 2`** for a local field `K` of characteristic zero and every prime `ℓ`.
 * `TauCeti.ClassFieldTheory.strictCohomologicalDimensionAt_galSeparableClosure_eq_two`: the same
   on `AbsoluteGaloisGroup K = Gal(Kˢ/K)`.
+* `TauCeti.ClassFieldTheory.subsingleton_continuousCohomology_of_two_lt`: `Hⁱ(G_K, M) = 0` for a
+  local field `K` of characteristic zero, every `i > 2` and every discrete `G_K`-module `M`.
 
 ## References
 
@@ -127,6 +131,26 @@ theorem nsmul_H2_zmod_eq_zero (hn : IsUnit (n : K)) (he : ∀ ζ : Kˣ, ζ ^ n =
       _root_.map_zero, _root_.map_zero, zero_apply]
 
 end TrivialZMod
+
+/-- **`H²(G_K, ℤ/n)` is killed by the exponent of `μₙ(K)`**, on Mathlib's continuous cohomology of
+Mathlib's absolute Galois group. For `n` invertible in `K` and `G_K` acting trivially on `ℤ/n`, if
+`e` kills every `n`th root of unity of `K`, then `e` kills `H²(G_K, ℤ/n)`. -/
+theorem nsmul_continuousCohomology_two_zmod_eq_zero [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K] {n e : ℕ} (hn : IsUnit (n : K))
+    (he : ∀ ζ : Kˣ, ζ ^ n = 1 → ζ ^ e = 1)
+    (y : continuousCohomology 2
+      (ofDiscreteModule ℤ (Field.absoluteGaloisGroup K) (ULift.{0} (ZMod n)))) :
+    e • y = 0 := by
+  have : ContinuousSMul (AbsoluteGaloisGroup K) (ZMod n) := ⟨continuous_snd⟩
+  have χ : H2 (AbsoluteGaloisGroup K) (ZMod n) ≃+ continuousCohomology 2
+      (ofDiscreteModule ℤ (Field.absoluteGaloisGroup K) (ULift.{0} (ZMod n))) :=
+    (explicitMap2Equiv _ _ (Field.absoluteGaloisGroup K) (ULift.{0} (ZMod n))
+      (absoluteGaloisGroupRestrictEquiv K) AddEquiv.ulift.symm continuous_of_discreteTopology
+      continuous_of_discreteTopology fun _ _ ↦ rfl).trans
+      (explicitH2AddEquivContinuousCohomology (Field.absoluteGaloisGroup K) _)
+  obtain ⟨z, rfl⟩ := χ.surjective y
+  exact (map_nsmul χ e z).symm.trans
+    ((congrArg χ (nsmul_H2_zmod_eq_zero (fun _ _ ↦ rfl) hn he z)).trans (map_zero χ))
 
 /-! ### Open subgroups -/
 
@@ -250,5 +274,17 @@ theorem strictCohomologicalDimensionAt_galSeparableClosure_eq_two [CharZero K] (
     [Fact ℓ.Prime] : strictCohomologicalDimensionAt.{0} ℓ (AbsoluteGaloisGroup K) = 2 := by
   rw [← strictCohomologicalDimensionAt_congr (absoluteGaloisGroupRestrictEquiv K),
     strictCohomologicalDimensionAt_absoluteGaloisGroup_eq_two]
+
+variable (K) in
+/-- **Vanishing above degree two.** For a nonarchimedean local field `K` of characteristic zero,
+`Hⁱ(G_K, M) = 0` for every `i > 2` and every discrete `G_K`-module `M` with continuous action,
+torsion or not. This is `scd_ℓ G_K = 2` for all primes `ℓ` together. -/
+theorem subsingleton_continuousCohomology_of_two_lt [CharZero K] (M : Type) [AddCommGroup M]
+    [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction (Field.absoluteGaloisGroup K) M]
+    [ContinuousSMul (Field.absoluteGaloisGroup K) M] {i : ℕ} (hi : 2 < i) :
+    Subsingleton (continuousCohomology i (ofDiscreteModule ℤ (Field.absoluteGaloisGroup K) M)) :=
+  subsingleton_continuousCohomology_of_forall_strictCohomologicalDimensionLE.{0, 0}
+    (fun ℓ hℓ ↦ have := Fact.mk hℓ; (strictCohomologicalDimensionAt_le_iff ℓ _ 2).1
+      (strictCohomologicalDimensionAt_absoluteGaloisGroup_eq_two ℓ).le) M hi
 
 end TauCeti.ClassFieldTheory
