@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
@@ -19,20 +20,30 @@ filtration of every representation, by the sums of the weight spaces of weights 
 each step for `μ` lies in the corresponding step for `ν` on a representation whose matrix
 coefficients generate `H`, such as the regular one, then `ν` is the conjugate of `μ` by a unique
 rational point of the dynamic unipotent subgroup `U(μ)`. When `H` is projective over the base, as
-it is over a field, it is enough that this holds on all finite representations. Conversely,
-conjugating `μ` by a rational point of the dynamic parabolic `P(μ)` changes none of its
-filtrations, on finite or infinite representations.
+it is over a field, it is enough that this holds on all finite representations. For any `H` it
+is enough that `μ` and `ν` have equal filtrations on one faithful representation, and their
+filtrations then agree on every representation. Conversely, conjugating `μ` by a rational point of
+the dynamic parabolic `P(μ)` changes none of its filtrations, on finite or infinite representations.
 
 The comparison uses the ratio `ν(T) μ(T)⁻¹` of the two generic points. On a vector `v` of weight
 `i` for `μ`, its coefficient of `Tⁿ` acts by projecting `v` to weight `i + n` for `ν`. Containment
 of the filtrations on a representation therefore means that the coefficients of negative degree act
 on that representation by zero (`BialgHom.forall_weightFiltration_le_iff`). This makes them vanish
 on its matrix coefficients, and so on the algebra they generate. When `H` is projective, every
-function on `G` is a matrix coefficient of a finite representation. Either test thus shows that the
-ratio has no negative coefficients, so that it extends over `T = 0`. Its value there is the
+function on `G` is a matrix coefficient of a finite representation. When the filtrations are equal,
+the negative coefficients of the inverse ratio `μ(T) ν(T)⁻¹` also vanish on the matrix coefficients,
+so those of the ratio itself vanish on their antipode images. For a faithful representation,
+the matrix coefficients and their antipode images together generate `H`. More generally, this
+generation condition suffices for the equality test. In each case the ratio therefore takes
+polynomial values on all of `H`, so it extends over `T = 0`. Its value there is the
 conjugating point (`BialgHom.mem_unipotent_and_conjCocharacter_eq_iff`).
 
-The base may be any commutative semiring and `G` need not be of finite type.
+Containment on one faithful representation is not enough. The cocharacters `t` and `t²` of `𝔾ₘ` act
+on its standard representation with weights `1` and `2`, so each step of the filtration of the first
+lies in the corresponding step for the second, but they are not conjugate.
+
+The base may be any commutative semiring, or any commutative ring in the results on faithful
+representations, and `G` need not be of finite type.
 
 ## Main results
 
@@ -43,6 +54,17 @@ The base may be any commutative semiring and `G` need not be of finite type.
   corresponding step for `ν` on one representation whose matrix coefficients generate `H`.
 * `BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_iff_regular_weightFiltration_le`: the
   same on the regular representation.
+* `BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_iff_weightFiltration_eq` and
+  `BialgHom.exists_mem_parabolic_conjCocharacter_eq_iff_weightFiltration_eq`: a unique
+  point of `U(μ)`, or equivalently some point of `P(μ)`, conjugates `μ` to `ν` exactly when they
+  have equal filtrations on one representation whose matrix coefficients and their antipode images
+  generate `H`.
+* `IsFaithful.existsUnique_mem_unipotent_conjCocharacter_eq_iff_weightFiltration_eq` and
+  `IsFaithful.exists_mem_parabolic_conjCocharacter_eq_iff_weightFiltration_eq`, in the namespace
+  `TauCeti.Comodule`: the same for a faithful representation.
+* `BialgHom.weightFiltration_eq_of_forall_weightFiltration_eq` and
+  `IsFaithful.weightFiltration_eq_of_forall_weightFiltration_eq`: in both cases,
+  `μ` and `ν` then have equal filtrations on every representation.
 * `BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_of_weightFiltration_le`: for `H`
   projective, the unique conjugating point, from the filtrations of finite representations.
 * `BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_of_weightFiltration_baseChange_le`: for
@@ -56,7 +78,9 @@ The base may be any commutative semiring and `G` need not be of finite type.
 
 * B. Lawrence and W. Sawin, *The Shafarevich conjecture for hypersurfaces in abelian varieties*,
   arXiv:2004.09046v5, §5.8.2, for the criterion by conjugacy in the parabolic. They attribute it to
-  N. Saavedra Rivano, *Catégories Tannakiennes*, IV §2.2.4.
+  N. Saavedra Rivano, *Catégories Tannakiennes*, IV §2.2.4. They also state there, without proof,
+  that a filtration of a group over a field of characteristic zero is determined by its filtration
+  of one faithful representation.
 * J. S. Milne, *Algebraic Groups*, corrected printing (2022), Theorem 25.12(c).
 * P. Ziegler, *Graded and filtered fiber functors on Tannakian categories*, arXiv:1111.1981v4,
   Theorem 4.14, for the torsor of splittings.
@@ -106,13 +130,73 @@ theorem existsUnique_mem_unipotent_conjCocharacter_eq_iff_weightFiltration_le
   refine ⟨?_, fun h ↦ (μ.existsUnique_mem_unipotent_conjCocharacter_eq_iff ν).mpr ?_⟩
   · rintro ⟨u, ⟨hu, rfl⟩, -⟩ a
     exact (μ.weightFiltration_conjCocharacter_of_mem_parabolic (unipotent_le_parabolic hu) V a).ge
-  · -- The functions on which the ratio has no negative coefficients form a subalgebra.
-    have hle : Comodule.matrixCoefficientSubalgebra (R := R) (C := H) (M := V) ≤
-        (genericPoint R ν * (genericPoint R μ)⁻¹).ofConv.polynomialSubalgebra := by
-      rw [Comodule.matrixCoefficientSubalgebra_le_iff, ← genericPoint_oppositeCocharacter]
-      exact fun φ v ↦ AlgHom.mem_polynomialSubalgebra.mpr fun _ hn ↦
-        μ.coeff_genericPoint_mul_oppositeCocharacter_matrixCoefficient_eq_zero h φ v hn
-    exact fun x ↦ AlgHom.mem_polynomialSubalgebra.mp (hle (hV ▸ Algebra.mem_top))
+  · rw [← genericPoint_oppositeCocharacter]
+    exact fun x ↦ AlgHom.mem_polynomialSubalgebra.mp
+      (μ.matrixCoefficientSubalgebra_le_polynomialSubalgebra_of_weightFiltration_le h
+        (hV ▸ Algebra.mem_top))
+
+/-- **Equal filtrations on one representation.** Let `V` be a representation whose matrix
+coefficients, together with their antipode images, generate `H` as an algebra. A unique point of
+`U(μ)` conjugates `μ` to `ν` exactly when `μ` and `ν` have the same filtration on `V`. Containment
+of the filtrations is not enough here, unlike in
+`BialgHom.existsUnique_mem_unipotent_conjCocharacter_eq_iff_weightFiltration_le`. -/
+theorem existsUnique_mem_unipotent_conjCocharacter_eq_iff_weightFiltration_eq
+    (μ ν : H →ₐc[R] LaurentPolynomial R)
+    {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R H V]
+    (hV : Comodule.matrixCoefficientSubalgebra (R := R) (C := H) (M := V) ⊔
+      (Comodule.matrixCoefficientSubalgebra (R := R) (C := H) (M := V)).map
+        (HopfAlgebra.antipodeAlgHom R H) = ⊤) :
+    (∃! u, u ∈ unipotent R μ ∧ μ.conjCocharacter u = ν) ↔
+      ∀ a, μ.weightFiltration V a = ν.weightFiltration V a := by
+  refine ⟨?_, fun h ↦ (μ.existsUnique_mem_unipotent_conjCocharacter_eq_iff ν).mpr fun x ↦ ?_⟩
+  · rintro ⟨u, ⟨hu, rfl⟩, -⟩ a
+    exact (μ.weightFiltration_conjCocharacter_of_mem_parabolic (unipotent_le_parabolic hu) V a).symm
+  · have hle : ⊤ ≤ (genericPoint R ν * (genericPoint R μ)⁻¹).ofConv.polynomialSubalgebra := by
+      -- The inverse ratio is `μ(T) ν(T)⁻¹`.
+      rw [← hV, sup_le_iff, Subalgebra.map_le, comap_antipodeAlgHom_polynomialSubalgebra]
+      rw [mul_inv_rev, inv_inv]
+      simp only [← genericPoint_oppositeCocharacter]
+      exact ⟨μ.matrixCoefficientSubalgebra_le_polynomialSubalgebra_of_weightFiltration_le
+          fun a ↦ (h a).le,
+        ν.matrixCoefficientSubalgebra_le_polynomialSubalgebra_of_weightFiltration_le
+          fun a ↦ (h a).ge⟩
+    exact AlgHom.mem_polynomialSubalgebra.mp (hle Algebra.mem_top)
+
+/-- **Equal filtrations on one representation.** Let `V` be a representation whose matrix
+coefficients, together with their antipode images, generate `H` as an algebra. A rational point of
+the dynamic parabolic `P(μ)` conjugates `μ` to `ν` exactly when `μ` and `ν` have the same filtration
+on `V`. In that case `P(ν) = P(μ)`, by
+`BialgHom.parabolic_conjCocharacter_of_mem_parabolic`. -/
+theorem exists_mem_parabolic_conjCocharacter_eq_iff_weightFiltration_eq
+    (μ ν : H →ₐc[R] LaurentPolynomial R)
+    {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R H V]
+    (hV : Comodule.matrixCoefficientSubalgebra (R := R) (C := H) (M := V) ⊔
+      (Comodule.matrixCoefficientSubalgebra (R := R) (C := H) (M := V)).map
+        (HopfAlgebra.antipodeAlgHom R H) = ⊤) :
+    (∃ p ∈ parabolic R μ, μ.conjCocharacter p = ν) ↔
+      ∀ a, μ.weightFiltration V a = ν.weightFiltration V a := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨p, hp, rfl⟩ a
+    exact (μ.weightFiltration_conjCocharacter_of_mem_parabolic hp V a).symm
+  · obtain ⟨u, ⟨hu, hconj⟩, -⟩ :=
+      (μ.existsUnique_mem_unipotent_conjCocharacter_eq_iff_weightFiltration_eq ν hV).mpr h
+    exact ⟨u, unipotent_le_parabolic hu, hconj⟩
+
+/-- **One representation determines the filtrations.** Let `V` be a representation whose matrix
+coefficients, together with their antipode images, generate `H` as an algebra. If `μ` and `ν` have
+the same filtration on `V`, then they have the same filtration on every representation. -/
+theorem weightFiltration_eq_of_forall_weightFiltration_eq
+    (μ : H →ₐc[R] LaurentPolynomial R) {ν : H →ₐc[R] LaurentPolynomial R}
+    {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R H V]
+    (hV : Comodule.matrixCoefficientSubalgebra (R := R) (C := H) (M := V) ⊔
+      (Comodule.matrixCoefficientSubalgebra (R := R) (C := H) (M := V)).map
+        (HopfAlgebra.antipodeAlgHom R H) = ⊤)
+    (h : ∀ a, μ.weightFiltration V a = ν.weightFiltration V a)
+    (W : Type*) [AddCommMonoid W] [Module R W] [Comodule R H W] (a : ℤ) :
+    μ.weightFiltration W a = ν.weightFiltration W a := by
+  obtain ⟨p, hp, rfl⟩ :=
+    (μ.exists_mem_parabolic_conjCocharacter_eq_iff_weightFiltration_eq ν hV).mpr h
+  exact (μ.weightFiltration_conjCocharacter_of_mem_parabolic hp W a).symm
 
 /-- **Comparison on the regular representation.** A unique point of `U(μ)` conjugates `μ` to `ν`
 exactly when, on the regular representation, each step of the filtration of `μ` lies in the
@@ -194,3 +278,43 @@ theorem forall_weightFiltration_eq_iff_exists_mem_parabolic_conjCocharacter_eq
 end Finite
 
 end BialgHom
+
+namespace TauCeti.Comodule.IsFaithful
+
+universe u
+
+variable {R H V : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [AddCommMonoid V]
+  [Module R V] [Comodule R H V]
+
+/-- **Equal filtrations on a faithful representation.** A unique point of `U(μ)` conjugates `μ` to
+`ν` exactly when `μ` and `ν` have the same filtration on one faithful representation. -/
+theorem existsUnique_mem_unipotent_conjCocharacter_eq_iff_weightFiltration_eq
+    (hV : IsFaithful (k := R) (H := H) (V := V)) (μ ν : H →ₐc[R] LaurentPolynomial R) :
+    (∃! u, u ∈ unipotent R μ ∧ μ.conjCocharacter u = ν) ↔
+      ∀ a, μ.weightFiltration V a = ν.weightFiltration V a :=
+  μ.existsUnique_mem_unipotent_conjCocharacter_eq_iff_weightFiltration_eq ν
+    hV.matrixCoefficientSubalgebra_sup_antipode_eq_top
+
+/-- **Equal filtrations on a faithful representation.** A rational point of the dynamic
+parabolic `P(μ)` conjugates `μ` to `ν` exactly when `μ` and `ν` have the same filtration on one
+faithful representation. In that case `P(ν) = P(μ)`, by
+`BialgHom.parabolic_conjCocharacter_of_mem_parabolic`. -/
+theorem exists_mem_parabolic_conjCocharacter_eq_iff_weightFiltration_eq
+    (hV : IsFaithful (k := R) (H := H) (V := V)) (μ ν : H →ₐc[R] LaurentPolynomial R) :
+    (∃ p ∈ parabolic R μ, μ.conjCocharacter p = ν) ↔
+      ∀ a, μ.weightFiltration V a = ν.weightFiltration V a :=
+  μ.exists_mem_parabolic_conjCocharacter_eq_iff_weightFiltration_eq ν
+    hV.matrixCoefficientSubalgebra_sup_antipode_eq_top
+
+/-- **A faithful representation determines the filtrations.** If two cocharacters have the same
+filtration on one faithful representation, then they have the same filtration on every
+representation. -/
+theorem weightFiltration_eq_of_forall_weightFiltration_eq
+    (hV : IsFaithful (k := R) (H := H) (V := V)) {μ ν : H →ₐc[R] LaurentPolynomial R}
+    (h : ∀ a, μ.weightFiltration V a = ν.weightFiltration V a)
+    (W : Type*) [AddCommMonoid W] [Module R W] [Comodule R H W] (a : ℤ) :
+    μ.weightFiltration W a = ν.weightFiltration W a :=
+  μ.weightFiltration_eq_of_forall_weightFiltration_eq
+    hV.matrixCoefficientSubalgebra_sup_antipode_eq_top h W a
+
+end TauCeti.Comodule.IsFaithful
