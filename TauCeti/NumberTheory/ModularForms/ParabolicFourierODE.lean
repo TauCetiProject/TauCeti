@@ -10,8 +10,12 @@ public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.FullDerivati
 /-!
 # Parabolic Fourier coefficients and their matrix differential equation
 
-This module closes the dependency-ordered kernel, coefficient, and Fourier-recovery submodules
-with the matrix mode operator and the coefficient ODE.
+For a real-analytic, weight-harmonic function with parabolic covariance and nonzero width `w`,
+`IsRealAnalytic.modeCoeff_isModeSolution` proves the coefficient equation
+`v″ + (k/y) v′ + ((2 π k/y) B − 4 π² B²) v = 0` at every positive height,
+where `B = (n I + A)/w`. For positive width, the Fourier series recovers the function and all
+partial derivatives of total order at most two, uniformly on each closed rectangle at positive
+height and pointwise at every real horizontal coordinate.
 -/
 
 public section

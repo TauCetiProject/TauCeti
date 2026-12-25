@@ -6,15 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.FourierRecovery
+import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Analysis.Fourier.Monomial
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.FourierCoeffOn
-import TauCeti.Analysis.Matrix.Exponential.ContDiff
-import TauCeti.Analysis.Matrix.ContDiff
-import TauCeti.Analysis.Normed.Algebra.MatrixExponential
-import TauCeti.Analysis.Calculus.Deriv.Matrix
-import TauCeti.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Topology.Algebra.Module.Matrix
 
@@ -103,11 +98,11 @@ theorem modeAcceleration_modeMatrix_mulVec (w : ℝ) (A : Matrix ι ι ℂ) (n :
   module
 
 /-- The termwise second derivatives of the positive matrix modes recover the actual horizontal
-second derivative on one closed width interval. -/
-theorem IsRealAnalytic.hasSum_modeAcceleration_mulVec_modeCoeff_of_mem_Icc
+second derivative at every real horizontal coordinate. -/
+theorem IsRealAnalytic.hasSum_modeAcceleration_mulVec_modeCoeff
     {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
     {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {y : ℝ} (hy : 0 < y)
-    {x : ℝ} (hx : x ∈ Icc (0 : ℝ) w) :
+    (x : ℝ) :
     HasSum (fun n : ℤ ↦ modeAcceleration (modeMatrix w A n) x *ᵥ
         modeCoeff w (modeMatrix w A n) F y)
       (horizontalSecondDerivative F y x) := by
@@ -115,9 +110,9 @@ theorem IsRealAnalytic.hasSum_modeAcceleration_mulVec_modeCoeff_of_mem_Icc
   let c : ℂ := 2 * (Real.pi : ℂ) * I
   let M : (ι → ℂ) →L[ℂ] (ι → ℂ) := (c • B0).mulVecCLM
   let M2 : (ι → ℂ) →L[ℂ] (ι → ℂ) := (c ^ 2 • B0 ^ 2).mulVecCLM
-  have hzero := hF.hasSum_fourier_smul_modeCoeff_of_mem_Icc hw hcov hy hx
-  have hone := hF.hasSum_fourier_smul_frequency_modeCoeff_of_mem_Icc hw hcov hy hx
-  have htwo := hF.hasSum_fourier_smul_frequency_sq_modeCoeff_of_mem_Icc hw hcov hy hx
+  have hzero := hF.hasSum_fourier_smul_modeCoeff hw hcov hy x
+  have hone := hF.hasSum_fourier_smul_frequency_modeCoeff hw hcov hy x
+  have htwo := hF.hasSum_fourier_smul_frequency_sq_modeCoeff hw hcov hy x
   have hadd := htwo.add ((hone.mapL M).add ((hone.mapL M).add (hzero.mapL M2)))
   let L : (ι → ℂ) →L[ℂ] (ι → ℂ) := (modeKernel B0 x).mulVecCLM
   have hmap := hadd.mapL L
@@ -153,18 +148,18 @@ theorem IsRealAnalytic.hasSum_modeAcceleration_mulVec_modeCoeff_of_mem_Icc
   exact modeAcceleration_modeMatrix_mulVec w A n x _
 
 /-- The termwise first derivatives of the positive matrix modes recover the actual horizontal
-derivative on one closed width interval. -/
-theorem IsRealAnalytic.hasSum_modeVelocity_mulVec_modeCoeff_of_mem_Icc
+derivative at every real horizontal coordinate. -/
+theorem IsRealAnalytic.hasSum_modeVelocity_mulVec_modeCoeff
     {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
     {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {y : ℝ} (hy : 0 < y)
-    {x : ℝ} (hx : x ∈ Icc (0 : ℝ) w) :
+    (x : ℝ) :
     HasSum (fun n : ℤ ↦ modeVelocity (modeMatrix w A n) x *ᵥ
         modeCoeff w (modeMatrix w A n) F y)
       (horizontalDerivative F y x) := by
   let B0 := modeMatrix w A 0
   let c : ℂ := 2 * (Real.pi : ℂ) * I
-  have hzero := hF.hasSum_fourier_smul_modeCoeff_of_mem_Icc hw hcov hy hx
-  have hone := hF.hasSum_fourier_smul_frequency_modeCoeff_of_mem_Icc hw hcov hy hx
+  have hzero := hF.hasSum_fourier_smul_modeCoeff hw hcov hy x
+  have hone := hF.hasSum_fourier_smul_frequency_modeCoeff hw hcov hy x
   let M : (ι → ℂ) →L[ℂ] (ι → ℂ) := (c • B0).mulVecCLM
   have hadd := hone.add (hzero.mapL M)
   let L : (ι → ℂ) →L[ℂ] (ι → ℂ) := (modeKernel B0 x).mulVecCLM
@@ -192,26 +187,16 @@ theorem IsRealAnalytic.hasSum_modeVelocity_mulVec_modeCoeff_of_mem_Icc
     Matrix.mulVec_smul, Matrix.smul_mulVec]
   exact modeVelocity_modeMatrix_mulVec w A n x _
 
-/-- The zero-mode kernel has a uniform operator-norm bound on one closed period. -/
-private theorem exists_modeKernel_mulVecCLM_norm_bound (B : Matrix ι ι ℂ)
-    {w : ℝ} (hw : 0 < w) :
-    ∃ K, 0 ≤ K ∧ ∀ x ∈ Icc (0 : ℝ) w, ‖(modeKernel B x).mulVecCLM‖ ≤ K := by
-  have hL : Continuous (fun x : ℝ ↦ (modeKernel B x).mulVecCLM) :=
-    Matrix.continuous_mulVecCLM.comp (modeKernel_contDiff B).continuous
-  obtain ⟨K, hK⟩ := isCompact_Icc.exists_bound_of_continuousOn hL.continuousOn
-  exact ⟨K, (norm_nonneg ((modeKernel B 0).mulVecCLM)).trans
-    (hK 0 ⟨le_rfl, hw.le⟩), hK⟩
-
 /-- The actual termwise first horizontal derivatives converge uniformly on every closed
-positive-height strip over one width interval. -/
+positive-height strip over any closed horizontal interval. -/
 theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeff_of_Icc
     {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
-    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b : ℝ} (ha : 0 < a) :
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c₀ d₀ : ℝ} (ha : 0 < a) :
     HasSumUniformlyOn
       (fun (n : ℤ) (p : ℝ × ℝ) ↦ modeVelocity (modeMatrix w A n) p.1 *ᵥ
         modeCoeff w (modeMatrix w A n) F p.2)
       (fun p ↦ horizontalDerivative F p.2 p.1)
-      (Icc (0 : ℝ) w ×ˢ Icc a b) := by
+      (Icc c₀ d₀ ×ˢ Icc a b) := by
   obtain ⟨C, hC0, hC⟩ :=
     hF.exists_abs_pow_four_mul_norm_modeCoeff_apply_le hw hcov ha
   let B0 := modeMatrix w A 0
@@ -221,7 +206,7 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeff_of_Icc
   let M : (ι → ℂ) →L[ℂ] (ι → ℂ) := (c • B0).mulVecCLM
   let D : ℝ := ‖M‖
   have hD0 : 0 ≤ D := norm_nonneg M
-  obtain ⟨K, hK0, hK⟩ := exists_modeKernel_mulVecCLM_norm_bound B0 hw
+  obtain ⟨K, hK0, hK⟩ := exists_modeKernel_mulVecCLM_norm_bound B0 c₀ d₀
   let q : ℤ → ℝ := fun n ↦ K * (R + D) * C / (n : ℝ) ^ 2
   have hq : Summable q := by
     simpa [q, div_eq_mul_inv] using
@@ -286,19 +271,19 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeff_of_Icc
         rw [abs_of_nonneg (by positivity : 0 ≤ (n : ℝ) ^ 4)]
         ring
   -- Pointwise Fourier recovery identifies the sum selected by the M-test.
-  · exact (hF.hasSum_modeVelocity_mulVec_modeCoeff_of_mem_Icc hw hcov
-      (ha.trans_le hp.2.1) hp.1).tsum_eq
+  · exact (hF.hasSum_modeVelocity_mulVec_modeCoeff hw hcov
+      (ha.trans_le hp.2.1) p.1).tsum_eq
 
 /-- The actual termwise second horizontal derivatives converge uniformly on every closed
-positive-height strip over one width interval. -/
+positive-height strip over any closed horizontal interval. -/
 theorem IsRealAnalytic.hasSumUniformlyOn_modeAcceleration_mulVec_modeCoeff_of_Icc
     {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
-    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b : ℝ} (ha : 0 < a) :
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c₀ d₀ : ℝ} (ha : 0 < a) :
     HasSumUniformlyOn
       (fun (n : ℤ) (p : ℝ × ℝ) ↦ modeAcceleration (modeMatrix w A n) p.1 *ᵥ
         modeCoeff w (modeMatrix w A n) F p.2)
       (fun p ↦ horizontalSecondDerivative F p.2 p.1)
-      (Icc (0 : ℝ) w ×ˢ Icc a b) := by
+      (Icc c₀ d₀ ×ˢ Icc a b) := by
   obtain ⟨C, hC0, hC⟩ := hF.exists_abs_pow_four_mul_norm_modeCoeff_apply_le hw hcov ha
   let B0 := modeMatrix w A 0
   let c : ℂ := 2 * (Real.pi : ℂ) * I
@@ -308,7 +293,7 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeAcceleration_mulVec_modeCoeff_of_Ic
   let D : ℝ := ‖M‖
   let E : ℝ := ‖M2‖
   have hE0 : 0 ≤ E := norm_nonneg M2
-  obtain ⟨K, hK0, hK⟩ := exists_modeKernel_mulVecCLM_norm_bound B0 hw
+  obtain ⟨K, hK0, hK⟩ := exists_modeKernel_mulVecCLM_norm_bound B0 c₀ d₀
   let Q : ℝ := R ^ 2 + 2 * D * R + E
   let q : ℤ → ℝ := fun n ↦ K * Q * C / (n : ℝ) ^ 2
   have hq : Summable q := by
@@ -393,8 +378,8 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeAcceleration_mulVec_modeCoeff_of_Ic
         rw [abs_of_nonneg (by positivity : 0 ≤ (n : ℝ) ^ 4)]
         ring
   -- Pointwise second-derivative recovery identifies the uniform limit.
-  · exact (hF.hasSum_modeAcceleration_mulVec_modeCoeff_of_mem_Icc hw hcov
-      (ha.trans_le hp.2.1) hp.1).tsum_eq
+  · exact (hF.hasSum_modeAcceleration_mulVec_modeCoeff hw hcov
+      (ha.trans_le hp.2.1) p.1).tsum_eq
 
 /-- The integral formula for the first vertical derivative of a mode coefficient. -/
 public def modeCoeffVertical (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (y : ℝ) : ι → ℂ :=
@@ -420,12 +405,12 @@ theorem modeCoeffVerticalSecond_def
   modeCoeffVerticalSecond.eq_def w B F y
 
 /-- Joint smoothness of the gauged integrand gives smoothness of every coefficient function on
-the positive-height half-line.  This is the precise compact-interval parametric-integration step
-used when `F` is real analytic. -/
+the positive-height half-line. -/
 theorem modeCoeff_contDiffOn (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ)
     (h : ContDiffOn ℝ ∞ (fun p : ℝ × ℝ ↦ gaugeIntegrand B F p.1 p.2)
       (Ioi 0 ×ˢ [[0, w]])) :
     ContDiffOn ℝ ∞ (modeCoeff w B F) (Ioi 0) := by
+  -- Integrate the jointly smooth function over the fixed compact period interval.
   have hIntegral : ContDiffOn ℝ ∞
       (fun y ↦ ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x) (Ioi 0) :=
     h.parametric_intervalIntegral isOpen_Ioi

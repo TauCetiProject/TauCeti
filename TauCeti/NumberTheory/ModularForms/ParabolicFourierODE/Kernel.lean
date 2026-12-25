@@ -7,22 +7,16 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
-public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Normed.Algebra.MatrixExponential
-public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Matrix
-public import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.Analysis.Matrix.Exponential.ContDiff
-import TauCeti.Analysis.Matrix.ContDiff
 import TauCeti.Analysis.Calculus.Deriv.Matrix
-import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
-import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Parabolic gauge kernels and directional derivatives
 
 This file defines the analytic and weight-harmonic predicates used for vector-valued functions on
-the upper half-plane.  It then develops the coordinate derivatives, the parabolic monodromy_def, and
+the upper half-plane.  It then develops the coordinate derivatives, the parabolic monodromy, and
 the matrix kernels `exp (∓2 π i B x)`, together with their first and second derivatives and the
 periodicity identities needed for mode extraction.
 -/
@@ -31,7 +25,7 @@ public section
 
 noncomputable section
 
-open Complex Filter Laplacian MeasureTheory Set
+open Complex Filter Laplacian Set
 open scoped ContDiff Interval Matrix Matrix.Norms.Elementwise UpperHalfPlane
 
 namespace TauCeti.ParabolicFourierODE
@@ -215,7 +209,7 @@ theorem IsWeightHarmonic.coordinate_eq {F : ℍ → ι → ℂ} (hF : IsRealAnal
       horizontalSecondDerivative F y x + verticalSecondDerivative F x y := by
     rw [TauCeti.laplacian_eq_fderiv_fderiv_apply_one_add_fderiv_fderiv_apply_I
       (hcont.fderiv_right (m := 1) (by norm_num) |>.differentiableAt (by norm_num))]
-    rfl
+    rw [horizontalSecondDerivative_def, verticalSecondDerivative_def]
   have hcomp := hcont.laplacian_CLM_comp_left
     (l := ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℂ) i)
   have hΔ : Δ ((fun τ : ℍ ↦ F τ i) ∘ UpperHalfPlane.ofComplex) z =
@@ -239,18 +233,14 @@ theorem IsWeightHarmonic.coordinate_eq {F : ℍ → ι → ℂ} (hF : IsRealAnal
         I * fderiv ℝ ((fun τ : ℍ ↦ F τ i) ∘ UpperHalfPlane.ofComplex) z I) = 0 at hzero
   rw [hzim] at hzero
   rw [hΔ] at hzero
-  -- Identify the two second directional derivatives supplied by `hΔ`.
+  -- Normalize the coordinate projection of the composed ambient function for `fderiv_apply`.
   change -((y : ℂ) ^ 2) *
       (horizontalSecondDerivative F y x i + verticalSecondDerivative F x y i) +
     I * (k : ℂ) * (y : ℂ) *
       (fderiv ℝ (fun u : ℂ ↦ (F ∘ UpperHalfPlane.ofComplex) u i) z 1 +
         I * fderiv ℝ (fun u : ℂ ↦ (F ∘ UpperHalfPlane.ofComplex) u i) z I) = 0 at hzero
   rw [fderiv_apply (hcont.differentiableAt (by norm_num))] at hzero
-  -- Identify the remaining first directional derivatives componentwise.
-  change -((y : ℂ) ^ 2) *
-      (horizontalSecondDerivative F y x i + verticalSecondDerivative F x y i) +
-    I * (k : ℂ) * (y : ℂ) *
-      (horizontalDerivative F y x i + I * verticalDerivative F x y i) = 0 at hzero
+  rw [← horizontalDerivative_def F y x, ← verticalDerivative_def F x y] at hzero
   have hyc : (y : ℂ) ≠ 0 := by exact_mod_cast hy.ne'
   push_cast
   calc
@@ -275,8 +265,7 @@ theorem monodromy_def (A : Matrix ι ι ℂ) :
     monodromy A = NormedSpace.exp ((2 * (Real.pi : ℂ) * I) • A) :=
   monodromy.eq_def A
 
-/-- Covariance under translation by the positive cusp width.  This is stated directly for the
-actual upper-half-plane function, without introducing a second modular-form carrier. -/
+/-- Covariance `F(τ + w) = exp(2 π i A) F(τ)` under a real translation. -/
 public def IsParabolicCovariant (w : ℝ) (A : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) : Prop :=
   ∀ x y : ℝ, 0 < y →
     F (UpperHalfPlane.ofComplex (((x + w : ℝ) : ℂ) + (y : ℂ) * I)) =
@@ -289,6 +278,27 @@ theorem isParabolicCovariant_iff {w : ℝ} {A : Matrix ι ι ℂ} {F : ℍ → �
         F (UpperHalfPlane.ofComplex (((x + w : ℝ) : ℂ) + (y : ℂ) * I)) =
           monodromy A *ᵥ F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I)) :=
   Iff.rfl
+
+/-- Covariance is equivalently expressed through the native real translation action on `ℍ`. -/
+theorem isParabolicCovariant_iff_vadd {w : ℝ} {A : Matrix ι ι ℂ} {F : ℍ → ι → ℂ} :
+    IsParabolicCovariant w A F ↔ ∀ τ : ℍ, F (w +ᵥ τ) = monodromy A *ᵥ F τ := by
+  have hsample (x y : ℝ) (hy : 0 < y) :
+      w +ᵥ UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I) =
+        UpperHalfPlane.ofComplex (((x + w : ℝ) : ℂ) + (y : ℂ) * I) := by
+    apply UpperHalfPlane.ext
+    rw [UpperHalfPlane.coe_vadd, UpperHalfPlane.ofComplex_apply_of_im_pos
+      (by simpa using hy), UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hy)]
+    push_cast
+    ring
+  rw [isParabolicCovariant_iff]
+  constructor
+  · intro h τ
+    have hτ : UpperHalfPlane.ofComplex ((τ.re : ℂ) + (τ.im : ℂ) * I) = τ := by
+      rw [← Complex.re_add_im, UpperHalfPlane.ofComplex_apply]
+    simpa only [← hsample τ.re τ.im τ.im_pos, hτ] using h τ.re τ.im τ.im_pos
+  · intro h x y hy
+    simpa only [hsample x y hy] using h
+      (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I))
 
 /-- The shifted frequency matrix `Bₙ = (n I + A) / w`. -/
 public def modeMatrix (w : ℝ) (A : Matrix ι ι ℂ) (n : ℤ) : Matrix ι ι ℂ :=
@@ -361,38 +371,51 @@ theorem modeKernel_def (B : Matrix ι ι ℂ) (x : ℝ) :
     modeKernel B x = NormedSpace.exp ((2 * (Real.pi : ℂ) * I * (x : ℂ)) • B) :=
   modeKernel.eq_def B x
 
+/-- The reconstruction kernel is the gauge kernel with reversed horizontal coordinate. -/
+theorem modeKernel_eq_gaugeKernel_neg (B : Matrix ι ι ℂ) (x : ℝ) :
+    modeKernel B x = gaugeKernel B (-x) := by
+  rw [modeKernel_def, gaugeKernel_def, Complex.ofReal_neg]
+  congr 1
+  module
+
 /-- The positive shifted-frequency exponential splits into its scalar Fourier turn and common
 zero-mode factor. -/
 theorem modeKernel_modeMatrix_eq (w : ℝ) (A : Matrix ι ι ℂ) (n : ℤ) (x : ℝ) :
     modeKernel (modeMatrix w A n) x =
       Complex.exp (2 * (Real.pi : ℂ) * I * (n : ℂ) * (x : ℂ) / (w : ℂ)) •
         modeKernel (modeMatrix w A 0) x := by
-  let d : ℂ := 2 * (Real.pi : ℂ) * I * (x : ℂ)
-  let s : ℂ := d * (w : ℂ)⁻¹ * (n : ℂ)
-  have hsplit : d • modeMatrix w A n =
-      s • (1 : Matrix ι ι ℂ) + d • modeMatrix w A 0 := by
-    simp only [modeMatrix_def, Int.cast_zero, zero_smul, zero_add]
-    dsimp only [s]
-    module
-  have hcomm : Commute (s • (1 : Matrix ι ι ℂ)) (d • modeMatrix w A 0) :=
-    ((Commute.one_left (modeMatrix w A 0)).smul_left s).smul_right d
-  rw [modeKernel_def, show (2 * (Real.pi : ℂ) * I * (x : ℂ)) • modeMatrix w A n =
-      d • modeMatrix w A n by rfl, hsplit, Matrix.exp_add_of_commute _ _ hcomm,
-    Matrix.exp_smul_one, Matrix.smul_mul, Matrix.one_mul]
-  have hs : s = 2 * (Real.pi : ℂ) * I * (n : ℂ) * (x : ℂ) / (w : ℂ) := by
-    dsimp [s, d]
-    rw [div_eq_mul_inv]
-    ring
-  rw [hs, modeKernel_def]
+  rw [modeKernel_eq_gaugeKernel_neg, gaugeKernel_modeMatrix_eq,
+    ← modeKernel_eq_gaugeKernel_neg]
+  congr 1
+  rw [Complex.ofReal_neg]
+  ring
 
 /-- The positive reconstruction kernel is the two-sided inverse of the negative gauge kernel. -/
+@[simp]
 theorem modeKernel_mul_gaugeKernel (B : Matrix ι ι ℂ) (x : ℝ) :
     modeKernel B x * gaugeKernel B x = 1 := by
   rw [modeKernel_def, gaugeKernel_def, show (-2 * (Real.pi : ℂ) * I * (x : ℂ)) • B =
       -((2 * (Real.pi : ℂ) * I * (x : ℂ)) • B) by module,
     Matrix.exp_mul_exp_neg]
 
-/-- Over one positive cusp width, the gauge cancels the prescribed monodromy exactly. -/
+/-- The gauge kernel is also a left inverse of the reconstruction kernel. -/
+@[simp]
+theorem gaugeKernel_mul_modeKernel (B : Matrix ι ι ℂ) (x : ℝ) :
+    gaugeKernel B x * modeKernel B x = 1 := by
+  simpa only [modeKernel_eq_gaugeKernel_neg, neg_neg] using
+    modeKernel_mul_gaugeKernel B (-x)
+
+/-- The gauge kernel at the origin is the identity matrix. -/
+@[simp]
+theorem gaugeKernel_zero (B : Matrix ι ι ℂ) : gaugeKernel B 0 = 1 := by
+  simp [gaugeKernel_def]
+
+/-- The reconstruction kernel at the origin is the identity matrix. -/
+@[simp]
+theorem modeKernel_zero (B : Matrix ι ι ℂ) : modeKernel B 0 = 1 := by
+  simp [modeKernel_eq_gaugeKernel_neg]
+
+/-- Over one nonzero cusp width, the gauge cancels the prescribed monodromy exactly. -/
 theorem gaugeKernel_add_width_mul_monodromy {w : ℝ} (hw : w ≠ 0)
     (A : Matrix ι ι ℂ) (n : ℤ) (x : ℝ) :
     gaugeKernel (modeMatrix w A n) (x + w) * monodromy A =
@@ -426,6 +449,21 @@ theorem gaugeKernel_add_width_mul_monodromy {w : ℝ} (hw : w ≠ 0)
   congr 2
   ring
 
+/-- Translation by a nonzero width multiplies a reconstruction mode by its monodromy. -/
+theorem modeKernel_add_width {w : ℝ} (hw : w ≠ 0) (A : Matrix ι ι ℂ)
+    (n : ℤ) (x : ℝ) :
+    modeKernel (modeMatrix w A n) (x + w) =
+      monodromy A * modeKernel (modeMatrix w A n) x := by
+  have h := gaugeKernel_add_width_mul_monodromy hw A n x
+  have h' := congrArg (fun M : Matrix ι ι ℂ ↦
+    modeKernel (modeMatrix w A n) (x + w) * M *
+      modeKernel (modeMatrix w A n) x) h
+  have hleft : modeKernel (modeMatrix w A n) (x + w) *
+      (gaugeKernel (modeMatrix w A n) (x + w) * monodromy A) = monodromy A := by
+    rw [← Matrix.mul_assoc, modeKernel_mul_gaugeKernel, Matrix.one_mul]
+  rw [hleft, Matrix.mul_assoc, gaugeKernel_mul_modeKernel, Matrix.mul_one] at h'
+  exact h'.symm
+
 /-- The matrix-exponential gauge kernel is a smooth real path. -/
 theorem gaugeKernel_contDiff (B : Matrix ι ι ℂ) : ContDiff ℝ ∞ (gaugeKernel B) := by
   have hscalar : ContDiff ℝ ∞ (fun x : ℝ ↦ -2 * (Real.pi : ℂ) * I * (x : ℂ)) :=
@@ -434,40 +472,8 @@ theorem gaugeKernel_contDiff (B : Matrix ι ι ℂ) : ContDiff ℝ ∞ (gaugeKer
 
 /-- The positive reconstruction kernel is a smooth real matrix path. -/
 theorem modeKernel_contDiff (B : Matrix ι ι ℂ) : ContDiff ℝ ∞ (modeKernel B) := by
-  have hscalar : ContDiff ℝ ∞ (fun x : ℝ ↦ 2 * (Real.pi : ℂ) * I * (x : ℂ)) :=
-    contDiff_const.mul Complex.ofRealCLM.contDiff
-  exact (hscalar.smul contDiff_const).matrix_exp
-
-/-- The first derivative of every positive reconstruction-kernel entry. -/
-theorem hasDerivAt_modeKernel_apply (B : Matrix ι ι ℂ) (i j : ι) (x : ℝ) :
-    HasDerivAt (fun t : ℝ ↦ modeKernel B t i j)
-      ((2 * (Real.pi : ℂ) * I) * (modeKernel B x * B) i j) x := by
-  have hinner : HasDerivAt
-      (fun t : ℝ ↦ (2 * (Real.pi : ℂ) * I) * (t : ℂ))
-      (2 * (Real.pi : ℂ) * I) x := by
-    simpa using Complex.ofRealCLM.hasDerivAt.const_mul (2 * (Real.pi : ℂ) * I)
-  have houter := Matrix.hasDerivAt_exp_smul_apply B i j
-    ((2 * (Real.pi : ℂ) * I) * (x : ℂ))
-  convert houter.scomp x hinner using 4 <;> rfl
-
-/-- Differentiating the positive reconstruction velocity exposes the square `B²`. -/
-theorem hasDerivAt_modeKernel_velocity_apply (B : Matrix ι ι ℂ) (i j : ι) (x : ℝ) :
-    HasDerivAt
-      (fun t : ℝ ↦ (2 * (Real.pi : ℂ) * I) * (modeKernel B t * B) i j)
-      ((2 * (Real.pi : ℂ) * I) ^ 2 * (modeKernel B x * B ^ 2) i j) x := by
-  let c : ℂ := 2 * (Real.pi : ℂ) * I
-  have h := (HasDerivAt.fun_sum fun k (_hk : k ∈ Finset.univ) ↦
-    (hasDerivAt_modeKernel_apply B i k x).mul_const (B k j)).const_mul c
-  convert h using 1
-  · funext t
-    dsimp [c]
-    simp only [Matrix.mul_apply]
-  · dsimp [c]
-    rw [show B ^ 2 = B * B by simp [pow_two], ← Matrix.mul_assoc, Matrix.mul_apply]
-    simp_rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro k _hk
-    ring
+  simpa only [Function.comp_def, ← modeKernel_eq_gaugeKernel_neg] using
+    (gaugeKernel_contDiff B).comp contDiff_neg
 
 /-- The matrix velocity of the positive reconstruction path. -/
 public def modeVelocity (B : Matrix ι ι ℂ) (x : ℝ) : Matrix ι ι ℂ :=
@@ -488,26 +494,6 @@ theorem modeAcceleration_def (B : Matrix ι ι ℂ) (x : ℝ) :
       (2 * (Real.pi : ℂ) * I) ^ 2 • (modeKernel B x * B ^ 2) :=
   modeAcceleration.eq_def B x
 
-/-- Product rule for the positive reconstruction kernel acting on a differentiable vector path. -/
-theorem hasDerivAt_modeKernel_mulVec {u : ℝ → ι → ℂ} {u' : ι → ℂ}
-    (B : Matrix ι ι ℂ) (x : ℝ) (hu : HasDerivAt u u' x) :
-    HasDerivAt (fun t ↦ modeKernel B t *ᵥ u t)
-      (modeVelocity B x *ᵥ u x + modeKernel B x *ᵥ u') x := by
-  apply Matrix.hasDerivAt_mulVec_of_entries (hy := hu)
-  intro i j
-  simpa only [modeVelocity_def, Matrix.smul_apply, smul_eq_mul] using
-    hasDerivAt_modeKernel_apply B i j x
-
-/-- Product rule for the positive reconstruction velocity acting on a differentiable path. -/
-theorem hasDerivAt_modeVelocity_mulVec {u : ℝ → ι → ℂ} {u' : ι → ℂ}
-    (B : Matrix ι ι ℂ) (x : ℝ) (hu : HasDerivAt u u' x) :
-    HasDerivAt (fun t ↦ modeVelocity B t *ᵥ u t)
-      (modeAcceleration B x *ᵥ u x + modeVelocity B x *ᵥ u') x := by
-  apply Matrix.hasDerivAt_mulVec_of_entries (hy := hu)
-  intro i j
-  simpa only [modeVelocity_def, modeAcceleration_def, Matrix.smul_apply, smul_eq_mul] using
-    hasDerivAt_modeKernel_velocity_apply B i j x
-
 /-- The first derivative of every gauge-kernel entry, with the full `-2 π i` factor visible. -/
 theorem hasDerivAt_gaugeKernel_apply (B : Matrix ι ι ℂ) (i j : ι) (x : ℝ) :
     HasDerivAt (fun t : ℝ ↦ gaugeKernel B t i j)
@@ -518,6 +504,7 @@ theorem hasDerivAt_gaugeKernel_apply (B : Matrix ι ι ℂ) (i j : ι) (x : ℝ)
     simpa using Complex.ofRealCLM.hasDerivAt.const_mul (-2 * (Real.pi : ℂ) * I)
   have houter := Matrix.hasDerivAt_exp_smul_apply B i j
     ((-2 * (Real.pi : ℂ) * I) * (x : ℂ))
+  -- `scomp` inserts scalar multiplication and composition; these normalize definitionally.
   convert houter.scomp x hinner using 4 <;> rfl
 
 /-- Differentiating the gauge velocity exposes the square `B²`; in particular its scalar
@@ -674,8 +661,7 @@ theorem IsParabolicCovariant.gaugeIntegrand_add_width {F : ℍ → ι → ℂ}
     gaugeIntegrand (modeMatrix w A n) F y (x + w) =
       gaugeIntegrand (modeMatrix w A n) F y x := by
   rw [gaugeIntegrand_def, hcov x y hy, Matrix.mulVec_mulVec,
-    gaugeKernel_add_width_mul_monodromy hw A n x]
-  rfl
+    gaugeKernel_add_width_mul_monodromy hw A n x, ← gaugeIntegrand_def]
 
 /-- The first vertical derivative of the gauged integrand. -/
 public def gaugeVerticalDerivative (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (y x : ℝ) : ι → ℂ :=
@@ -716,6 +702,7 @@ theorem IsRealAnalytic.hasDerivAt_gaugeHorizontalDerivative {F : ℍ → ι → 
     (hF : IsRealAnalytic F) (B : Matrix ι ι ℂ) {y : ℝ} (hy : 0 < y) (x : ℝ) :
     HasDerivAt (gaugeHorizontalDerivative B F y)
       (gaugeHorizontalSecondDerivative B F y x) x := by
+  rw [gaugeHorizontalSecondDerivative_def]
   exact
     (hasDerivAt_gaugeVelocity_mulVec B x (hF.hasDerivAt_sample_horizontal hy x)).add
       (hasDerivAt_gaugeKernel_mulVec B x (hF.hasDerivAt_horizontalDerivative hy x))

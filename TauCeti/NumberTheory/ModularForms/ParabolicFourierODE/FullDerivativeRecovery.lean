@@ -138,19 +138,19 @@ theorem modeCoeff_verticalField_verticalField {F : ℍ → ι → ℂ} (hF : IsR
     verticalField_verticalField_ofComplex hF x hy]
 
 /-- The termwise first vertical derivatives recover the actual vertical derivative uniformly on
-every closed positive-height strip over one width interval. -/
+every closed positive-height strip over any closed horizontal interval. -/
 theorem IsRealAnalytic.hasSumUniformlyOn_modeKernel_mulVec_modeCoeffVertical_of_Icc
     {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
-    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b : ℝ} (ha : 0 < a) :
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c d : ℝ} (ha : 0 < a) :
     HasSumUniformlyOn
       (fun (n : ℤ) (p : ℝ × ℝ) ↦ modeKernel (modeMatrix w A n) p.1 *ᵥ
         modeCoeffVertical w (modeMatrix w A n) F p.2)
       (fun p ↦ verticalDerivative F p.1 p.2)
-      (Icc (0 : ℝ) w ×ˢ Icc a b) := by
+      (Icc c d ×ˢ Icc a b) := by
   have hV := hF.verticalField_isRealAnalytic
   have hcovV := hcov.verticalField hF
   have hseries := hV.hasSumUniformlyOn_modeKernel_mulVec_modeCoeff_of_Icc
-    (b := b) hw hcovV ha
+    (b := b) (c := c) (d := d) hw hcovV ha
   refine (hseries.congr ?_).congr_right ?_
   · filter_upwards [] with s
     intro p hp
@@ -164,16 +164,16 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeKernel_mulVec_modeCoeffVertical_of_
 recovered uniformly on every closed positive-height strip. -/
 theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeffVertical_of_Icc
     {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
-    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b : ℝ} (ha : 0 < a) :
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c d : ℝ} (ha : 0 < a) :
     HasSumUniformlyOn
       (fun (n : ℤ) (p : ℝ × ℝ) ↦ modeVelocity (modeMatrix w A n) p.1 *ᵥ
         modeCoeffVertical w (modeMatrix w A n) F p.2)
       (fun p ↦ mixedDerivative F p.2 p.1)
-      (Icc (0 : ℝ) w ×ˢ Icc a b) := by
+      (Icc c d ×ˢ Icc a b) := by
   have hV := hF.verticalField_isRealAnalytic
   have hcovV := hcov.verticalField hF
   have hseries := hV.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeff_of_Icc
-    (b := b) hw hcovV ha
+    (b := b) (c₀ := c) (d₀ := d) hw hcovV ha
   refine (hseries.congr ?_).congr_right ?_
   · filter_upwards [] with s
     intro p hp
@@ -181,24 +181,24 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeffVertical_o
     intro n _hn
     rw [modeCoeff_verticalField w (modeMatrix w A n) (ha.trans_le hp.2.1)]
   · intro p _hp
-    rfl
+    exact (mixedDerivative_def F p.2 p.1).symm
 
 /-- The termwise second vertical derivatives recover the actual second vertical derivative
 uniformly on every closed positive-height strip. -/
 theorem IsRealAnalytic.hasSumUniformlyOn_modeKernel_mulVec_modeCoeffVerticalSecond_of_Icc
     {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
-    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b : ℝ} (ha : 0 < a) :
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c d : ℝ} (ha : 0 < a) :
     HasSumUniformlyOn
       (fun (n : ℤ) (p : ℝ × ℝ) ↦ modeKernel (modeMatrix w A n) p.1 *ᵥ
         modeCoeffVerticalSecond w (modeMatrix w A n) F p.2)
       (fun p ↦ verticalSecondDerivative F p.1 p.2)
-      (Icc (0 : ℝ) w ×ˢ Icc a b) := by
+      (Icc c d ×ˢ Icc a b) := by
   have hV := hF.verticalField_isRealAnalytic
   have hcovV := hcov.verticalField hF
   have hVV := hV.verticalField_isRealAnalytic
   have hcovVV := hcovV.verticalField hV
   have hseries := hVV.hasSumUniformlyOn_modeKernel_mulVec_modeCoeff_of_Icc
-    (b := b) hw hcovVV ha
+    (b := b) (c := c) (d := d) hw hcovVV ha
   refine (hseries.congr ?_).congr_right ?_
   · filter_upwards [] with s
     intro p hp

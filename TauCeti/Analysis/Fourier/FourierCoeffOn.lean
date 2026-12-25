@@ -30,8 +30,7 @@ the exponential `ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`
 (`TauCeti.fourierCoeffOn_eq_integral_exp`), bounds them by the mean of `‖g‖` on `[a, b]`
 (`TauCeti.norm_fourierCoeffOn_le_integral_norm`), hence by an almost everywhere bound on `(a, b]`
 (`TauCeti.norm_fourierCoeffOn_le_of_ae_le`) and by a pointwise one
-(`TauCeti.norm_fourierCoeffOn_le`), supplies a reusable coordinatewise divisor bound for finite
-complex families (`TauCeti.pi_norm_le_div_of_forall_mul_norm_le`), and computes the coefficients
+(`TauCeti.norm_fourierCoeffOn_le`), computes the coefficients
 of the Fourier monomials themselves (`TauCeti.fourierCoeffOn_fourier`), the interval counterpart of
 Mathlib's `fourierCoeff_fourier`, in particular for a circle `c + w e^{2πimt/(b-a)}`
 (`TauCeti.fourierCoeffOn_const_add_mul_fourier`). Conversely, a function continuous on `[a, b]`
@@ -81,14 +80,6 @@ theorem IntervalIntegrable.fourier_smul {f : ℝ → E}
       T)).continuousOn
 
 namespace TauCeti
-
-/-- A positive coordinatewise divisor bound controls the sup norm of a finite family. -/
-theorem pi_norm_le_div_of_forall_mul_norm_le {ι : Type*} [Fintype ι]
-    {u : ι → ℂ} {C r : ℝ} (hC0 : 0 ≤ C) (hr : 0 < r)
-    (h : ∀ i, r * ‖u i‖ ≤ C) :
-    ‖u‖ ≤ C / r := by
-  refine (pi_norm_le_iff_of_nonneg (div_nonneg hC0 hr.le)).2 fun i ↦ ?_
-  exact (le_div_iff₀ hr).2 (by simpa [mul_comm] using h i)
 
 /-- Fourier coefficients on an interval are additive on interval-integrable functions. -/
 theorem fourierCoeffOn_add (hab : a < b) {f g : ℝ → E} (hf : IntervalIntegrable f volume a b)

@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.Kernel
-import TauCeti.Analysis.Matrix.Exponential.ContDiff
+import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Matrix
 import TauCeti.Analysis.Matrix.ContDiff
-import TauCeti.Analysis.Normed.Algebra.MatrixExponential
-import TauCeti.Analysis.Calculus.Deriv.Matrix
-import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
-import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Analytic control of parabolic Fourier coefficients
@@ -193,15 +190,7 @@ theorem IsRealAnalytic.integral_gaugeHorizontalDerivative_eq_zero {F : ℍ → �
     (hcov : IsParabolicCovariant w A F) (n : ℤ) {y : ℝ} (hy : 0 < y) :
     ∫ x in (0 : ℝ)..w, gaugeHorizontalDerivative (modeMatrix w A n) F y x = 0 := by
   let B := modeMatrix w A n
-  have hg := hF.gaugeIntegrand_contDiff B hy
-  have hc : Continuous (fun x : ℝ ↦ fderiv ℝ (gaugeIntegrand B F y) x 1) :=
-    ((hg.fderiv_right (m := 0) (by simp)).clm_apply contDiff_const).continuous
-  have heq : (fun x : ℝ ↦ fderiv ℝ (gaugeIntegrand B F y) x 1) =
-      gaugeHorizontalDerivative B F y := by
-    funext x
-    rw [(hF.hasDerivAt_gaugeIntegrand_horizontal B hy x).hasFDerivAt.fderiv]
-    simp
-  rw [heq] at hc
+  have hc := (hF.gaugeHorizontalDerivative_contDiff B hy).continuous
   have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (a := (0 : ℝ)) (b := w)
     (f := gaugeIntegrand B F y) (f' := gaugeHorizontalDerivative B F y)
@@ -229,22 +218,16 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalDerivative {F : ℍ
   have hg := hF.gaugeIntegrand_contDiff B hy
   have hgI : IntervalIntegrable (gaugeIntegrand B F y) MeasureTheory.volume 0 w :=
     hg.continuous.intervalIntegrable 0 w
-  let L : (ι → ℂ) →L[ℂ] (ι → ℂ) := LinearMap.toContinuousLinearMap B.mulVecLin
-  have hBg : Continuous (fun x ↦ B *ᵥ gaugeIntegrand B F y x) := by
-    simpa only [L, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply,
-      Function.comp_def] using L.continuous.comp hg.continuous
+  have hBg : Continuous (fun x ↦ B *ᵥ gaugeIntegrand B F y x) :=
+    continuous_const.matrix_mulVec hg.continuous
   have hvEq : v = fun x ↦ c • (B *ᵥ gaugeIntegrand B F y x) := by
     funext x
     simpa only [gaugeIntegrand_def] using gaugeVelocity_mulVec B x _
   have hv : IntervalIntegrable v MeasureTheory.volume 0 w := by
     rw [hvEq]
     exact (hBg.const_smul c).intervalIntegrable 0 w
-  have hrEq : r = fun x ↦ gaugeHorizontalDerivative B F y x - v x := by
-    funext x
-    simp only [r, v, gaugeHorizontalDerivative_def, add_sub_cancel_left]
-  have hr : IntervalIntegrable r MeasureTheory.volume 0 w := by
-    rw [hrEq]
-    exact (hF.gaugeHorizontalDerivative_contDiff B hy).continuous.intervalIntegrable 0 w |>.sub hv
+  have hr : IntervalIntegrable r MeasureTheory.volume 0 w :=
+    (hF.continuous_gaugeKernel_mulVec_horizontalDerivative B hy).intervalIntegrable 0 w
   have hvIntegral : (∫ x in (0 : ℝ)..w, v x) =
       c • (B *ᵥ ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x) := by
     rw [hvEq, intervalIntegral.integral_smul,
@@ -360,6 +343,21 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalSecondDerivative
         (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x) := by
       rw [gaugeScalar_sq]
 
+/-- Splitting a continuous four-term vector identity commutes with its period integral. -/
+private theorem integral_add_add_smul_sub_smul {H1 H2 V1 V2 : ℝ → ι → ℂ}
+    (hH1 : Continuous H1) (hH2 : Continuous H2) (hV1 : Continuous V1)
+    (hV2 : Continuous V2) (α β : ℂ) (w : ℝ) :
+    ((∫ x in (0 : ℝ)..w, H2 x) + (∫ x in (0 : ℝ)..w, V2 x) +
+        α • ∫ x in (0 : ℝ)..w, V1 x) - β • ∫ x in (0 : ℝ)..w, H1 x =
+      ∫ x in (0 : ℝ)..w, H2 x + V2 x + α • V1 x - β • H1 x := by
+  rw [intervalIntegral.integral_sub
+    (((hH2.add hV2).add (hV1.const_smul α)).intervalIntegrable 0 w)
+    ((hH1.const_smul β).intervalIntegrable 0 w),
+    intervalIntegral.integral_add ((hH2.add hV2).intervalIntegrable 0 w)
+      ((hV1.const_smul α).intervalIntegrable 0 w),
+    intervalIntegral.integral_add (hH2.intervalIntegrable 0 w) (hV2.intervalIntegrable 0 w),
+    intervalIntegral.integral_smul, intervalIntegral.integral_smul]
+
 /-- Integrating the native coordinate Laplacian equation over a gauged period gives the exact
 unnormalized matrix mode equation. -/
 theorem IsRealAnalytic.integral_coordinate_eq {F : ℍ → ι → ℂ}
@@ -413,44 +411,10 @@ theorem IsRealAnalytic.integral_coordinate_eq {F : ℍ → ι → ℂ}
   have hzero : (∫ x in (0 : ℝ)..w, H2 x + V2 x + α • V1 x - β • H1 x) = 0 := by
     rw [intervalIntegral.integral_congr fun x _hx ↦ hcoord x,
       intervalIntegral.integral_zero]
-  -- Reassociate the pointwise expression as function-space operations so the integral API applies.
-  change (∫ x in (0 : ℝ)..w, ((H2 + V2 + α • V1) - β • H1) x) = 0 at hzero
   have hzero' :
       ((∫ x in (0 : ℝ)..w, H2 x) + (∫ x in (0 : ℝ)..w, V2 x) +
-          α • ∫ x in (0 : ℝ)..w, V1 x) - β • ∫ x in (0 : ℝ)..w, H1 x = 0 := by
-    have h12 : (∫ x in (0 : ℝ)..w, H2 x + V2 x) =
-        (∫ x in (0 : ℝ)..w, H2 x) + ∫ x in (0 : ℝ)..w, V2 x :=
-      intervalIntegral.integral_add (hH2.intervalIntegrable 0 w)
-        (hV2.intervalIntegrable 0 w)
-    have h123 : (∫ x in (0 : ℝ)..w, (H2 x + V2 x) + α • V1 x) =
-        (∫ x in (0 : ℝ)..w, H2 x + V2 x) +
-          ∫ x in (0 : ℝ)..w, α • V1 x :=
-      intervalIntegral.integral_add ((hH2.add hV2).intervalIntegrable 0 w)
-        ((hV1.const_smul α).intervalIntegrable 0 w)
-    have hsub :
-        (∫ x in (0 : ℝ)..w, ((H2 x + V2 x) + α • V1 x) - β • H1 x) =
-          (∫ x in (0 : ℝ)..w, (H2 x + V2 x) + α • V1 x) -
-            ∫ x in (0 : ℝ)..w, β • H1 x :=
-      intervalIntegral.integral_sub
-        (((hH2.add hV2).add (hV1.const_smul α)).intervalIntegrable 0 w)
-        ((hH1.const_smul β).intervalIntegrable 0 w)
-    calc
-      _ = ((∫ x in (0 : ℝ)..w, H2 x) + (∫ x in (0 : ℝ)..w, V2 x) +
-            (∫ x in (0 : ℝ)..w, α • V1 x)) -
-          (∫ x in (0 : ℝ)..w, β • H1 x) := by
-        rw [intervalIntegral.integral_smul, intervalIntegral.integral_smul]
-      _ = ((∫ x in (0 : ℝ)..w, H2 x + V2 x) +
-            (∫ x in (0 : ℝ)..w, α • V1 x)) -
-          (∫ x in (0 : ℝ)..w, β • H1 x) := by
-        rw [h12]
-      _ = (∫ x in (0 : ℝ)..w, H2 x + V2 x + α • V1 x) -
-          (∫ x in (0 : ℝ)..w, β • H1 x) := by
-        rw [h123]
-      _ = ∫ x in (0 : ℝ)..w, (H2 x + V2 x + α • V1 x) - β • H1 x := by
-        exact hsub.symm
-      _ = ∫ x in (0 : ℝ)..w, ((H2 + V2 + α • V1) - β • H1) x := by
-        rfl
-      _ = 0 := hzero
+          α • ∫ x in (0 : ℝ)..w, V1 x) - β • ∫ x in (0 : ℝ)..w, H1 x = 0 :=
+    (integral_add_add_smul_sub_smul hH1 hH2 hV1 hV2 α β w).trans hzero
   rw [hF.integral_gaugeKernel_mulVec_horizontalSecondDerivative hw hcov n hy,
     hF.integral_gaugeKernel_mulVec_horizontalDerivative hw hcov n hy] at hzero'
   -- Unfold the local names in the public target before normalizing its matrix coefficients.
@@ -463,9 +427,9 @@ theorem IsRealAnalytic.integral_coordinate_eq {F : ℍ → ι → ℂ}
   have hz := congrFun hzero' i
   dsimp [V1, V2, B] at hz
   simp only [Pi.zero_apply] at hz ⊢
-  ring_nf at hz
-  rw [Complex.I_sq] at hz
-  ring_nf at hz ⊢
-  exact hz
+  linear_combination hz +
+    (2 * (Real.pi : ℂ) * (k : ℂ) / (y : ℂ) *
+      (modeMatrix w A n *ᵥ ∫ x in (0 : ℝ)..w,
+        gaugeIntegrand (modeMatrix w A n) F y x) i) * Complex.I_sq
 
 end TauCeti.ParabolicFourierODE

@@ -23,6 +23,9 @@ preserves the norm (`Pi.norm_mul_of_forall_norm_eq_one`). Replacing a coordinate
 closed ball of radius `R` about `0` by an element of norm at most `R` stays in that ball
 (`Pi.norm_update_le`).
 
+A positive coordinatewise divisor bounds the sup norm of a finite seminormed family
+(`TauCeti.pi_norm_le_div_of_forall_mul_norm_le`).
+
 Over an arbitrary index type, every coordinate of `Pi.single i c` has norm at most `‖c‖`
 (`Pi.norm_single_apply_le`).
 
@@ -45,6 +48,15 @@ satisfies `x i ^ 2 ≤ x ⬝ᵥ x`, so `x ⬝ᵥ x ≤ B ^ 2` with `0 ≤ B` giv
 -/
 
 public section
+
+/-- A positive coordinatewise divisor bound controls the sup norm of a finite family. -/
+theorem TauCeti.pi_norm_le_div_of_forall_mul_norm_le {ι E : Type*} [Fintype ι]
+    [SeminormedAddGroup E] {u : ι → E} {C r : ℝ} (hC0 : 0 ≤ C) (hr : 0 < r)
+    (h : ∀ i, r * ‖u i‖ ≤ C) :
+    ‖u‖ ≤ C / r := by
+  refine (pi_norm_le_iff_of_nonneg (div_nonneg hC0 hr.le)).2 fun i ↦ ?_
+  exact (le_div_iff₀ hr).2 (by simpa [mul_comm] using h i)
+
 
 /-- The norm on a nonempty finite product of seminormed groups is attained at some coordinate. -/
 theorem Pi.exists_norm_apply_eq_norm {ι : Type*} [Fintype ι] [Nonempty ι] {E : ι → Type*}
