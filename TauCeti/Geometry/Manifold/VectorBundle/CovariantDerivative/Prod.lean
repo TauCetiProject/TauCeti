@@ -42,7 +42,10 @@ its constructions of connections.
   Clifford compatible with `c` (`CovariantDerivative.isCliffordCompatibleAt_prod`, with the global
   form `CovariantDerivative.isCliffordCompatible_prod`). This is the situation of the spinor bundle
   `W = W⁺ ⊕ W⁻` of an even-dimensional manifold, on which Clifford multiplication by a vector
-  exchanges the half-spinor bundles.
+  exchanges the half-spinor bundles. When `c₁` and `c₂` are smooth, the curvature of such a
+  compatible `∇¹ ⊕ ∇²` is a derivation of `c`,
+  `R(u, v) (c(w) e) = c(Rᵂ(u, v) w) e + c(w) R(u, v) e`
+  (`CovariantDerivative.IsCliffordCompatible.curvatureTensor_prod_leibniz`).
 
 ## References
 
@@ -245,6 +248,44 @@ theorem curvatureTensor_prod_apply (x : M) (u v : TangentSpace I x) (w : V₁ x 
   rw [curvatureTensor_apply _ x hX hY hσ, curvatureOperator_prod_apply,
     curvatureTensor_apply cov₁ x hX hY fun y ↦ (hσ' y).1,
     curvatureTensor_apply cov₂ x hX hY fun y ↦ (hσ' y).2]
+
+section Clifford
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
+  [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)]
+  [∀ x, ContinuousSMul ℝ (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
+  [ContMDiffVectorBundle ∞ G W I]
+  {covW : _root_.CovariantDerivative I G W} [ContMDiffCovariantDerivative covW ∞]
+  {c : Π x, W x →L[ℝ] V₁ x × V₂ x →L[ℝ] V₁ x × V₂ x}
+  {c₁ : Π x, W x →L[ℝ] V₂ x →L[ℝ] V₁ x} {c₂ : Π x, W x →L[ℝ] V₁ x →L[ℝ] V₂ x}
+  {cov₁ cov₂}
+
+/-- **Curvature compatibility of a direct sum with an odd Clifford multiplication.** Let
+`c(w) (s₁, s₂) = (c₁(w) s₂, c₂(w) s₁)` with `c₁` and `c₂` smooth. If `∇¹ ⊕ ∇²` is Clifford
+compatible with `c` and `∇ᵂ`, then its curvature acts on `c` as a derivation:
+`R(u, v) (c(w) e) = c(Rᵂ(u, v) w) e + c(w) R(u, v) e`. This is
+`CovariantDerivative.IsCliffordCompatible.curvatureTensor_leibniz`, with the smoothness of `c` read
+on its two pieces. -/
+theorem IsCliffordCompatible.curvatureTensor_prod_leibniz
+    (h : (cov₁.prod cov₂).IsCliffordCompatible covW c)
+    (hc : ∀ x w s, c x w s = (c₁ x w s.2, c₂ x w s.1))
+    (hc₁ : ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] F₂ →L[ℝ] F₁)) ∞ (fun y ↦ TotalSpace.mk'
+      (G →L[ℝ] F₂ →L[ℝ] F₁) (E := fun z ↦ W z →L[ℝ] V₂ z →L[ℝ] V₁ z) y (c₁ y)))
+    (hc₂ : ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] F₁ →L[ℝ] F₂)) ∞ (fun y ↦ TotalSpace.mk'
+      (G →L[ℝ] F₁ →L[ℝ] F₂) (E := fun z ↦ W z →L[ℝ] V₁ z →L[ℝ] V₂ z) y (c₂ y)))
+    (x : M) (u v : TangentSpace I x) (w : W x) (e : V₁ x × V₂ x) :
+    (cov₁.prod cov₂).curvatureTensor x u v (c x w e) =
+      c x (covW.curvatureTensor x u v w) e +
+        c x w ((cov₁.prod cov₂).curvatureTensor x u v e) := by
+  refine h.curvatureTensor_leibniz (V := V₁ ×ᵇ V₂) ?_ x u v w e
+  -- Smoothness is tested on smooth sections.
+  exact (TauCeti.Manifold.contMDiff_hom_iff _).2 fun Y hY ↦
+    (TauCeti.Manifold.contMDiff_hom_iff (V := V₁ ×ᵇ V₂) (W := V₁ ×ᵇ V₂) _).2 fun s hs ↦
+      contMDiff_apply_apply_of_eq_prod hc hc₁ hc₂ hY hs
+
+end Clifford
 
 end Curvature
 

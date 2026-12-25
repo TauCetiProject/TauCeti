@@ -72,7 +72,7 @@ on `F` be `C²`, so that its infinitesimal action preserves brackets.
   infinitesimal action, along every `C²` local section of `P`.
 * `TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_mk`: the same for the curvature
   tensor at a point, along the preferred local section of `P`.
-* `TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_const_smul`: the curvature tensor
+* `TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_apply_smul`: the curvature tensor
   is linear over the scalars of the representation.
 
 ## References
@@ -306,7 +306,7 @@ theorem curvatureTensor_covariantDerivative_mk [FiniteDimensional ℝ EB] [T2Spa
 representation.** If `G` acts linearly on `F` for a field of scalars `𝕜` over `ℝ`, then
 `R(a, b) (c • w) = c • R(a, b) w`. For a complex representation, such as the spinor representation
 of `Spinᶜ`, the curvature is complex linear. -/
-theorem curvatureTensor_covariantDerivative_const_smul [FiniteDimensional ℝ EB] [T2Space B]
+theorem curvatureTensor_covariantDerivative_apply_smul [FiniteDimensional ℝ EB] [T2Space B]
     [FiniteDimensional ℝ EG] [ContMDiffSMul IG 𝓘(ℝ, F) ∞ G F]
     [ContMDiffVectorBundle ∞ F (AssociatedBundle G P F) IB]
     {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F]
@@ -341,7 +341,7 @@ def curvatureTensorLinearMap (hA : PrincipalBundle.IsConnectionForm A) (x : B)
   haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hA ⊤
   { toFun := (covariantDerivative (F := F) A).curvatureTensor x a b
     map_add' := map_add _
-    map_smul' := curvatureTensor_covariantDerivative_const_smul hA x a b }
+    map_smul' := curvatureTensor_covariantDerivative_apply_smul hA x a b }
 
 /-- `curvatureTensorLinearMap` acts as the curvature tensor of the induced covariant derivative. -/
 @[simp]

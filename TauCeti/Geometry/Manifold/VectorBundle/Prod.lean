@@ -34,7 +34,7 @@ are averaged over the group.
 
 An odd fibrewise multiplication `c(w) (s₁, s₂) = (c₁(w) s₂, c₂(w) s₁)` of `V₁ ⊕ V₂` by the vectors
 of a third bundle, with `c₁` and `c₂` of class `C^n`, carries `C^n` sections to `C^n` sections
-(`Bundle.contMDiff_apply_apply_of_eq_prod_swap`). Clifford multiplication on a direct sum of
+(`Bundle.contMDiff_apply_apply_of_eq_prod`). Clifford multiplication on a direct sum of
 half-spinor bundles is of this form.
 -/
 
@@ -119,7 +119,7 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
 /-- An odd multiplication `c(w) (s₁, s₂) = (c₁(w) s₂, c₂(w) s₁)` with `c₁` and `c₂` of class `C^n`
 carries a `C^n` section `Y` of `W` and a `C^n` section `s` of `V₁ ⊕ V₂` to a `C^n` section
 `c(Y) s`. -/
-theorem Bundle.contMDiff_apply_apply_of_eq_prod_swap
+theorem Bundle.contMDiff_apply_apply_of_eq_prod
     {c : Π x, W x →L[𝕜] V₁ x × V₂ x →L[𝕜] V₁ x × V₂ x}
     {c₁ : Π x, W x →L[𝕜] V₂ x →L[𝕜] V₁ x} {c₂ : Π x, W x →L[𝕜] V₁ x →L[𝕜] V₂ x}
     (hc : ∀ x w s, c x w s = (c₁ x w s.2, c₂ x w s.1))
