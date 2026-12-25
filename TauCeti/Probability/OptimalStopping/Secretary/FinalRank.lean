@@ -124,7 +124,7 @@ theorem rankAfter_countAbove {X : ℕ → Ω → α}
 candidates among `0, …, i + l` better than `i`. For `l = n - 1 - i` this is the final rank. -/
 theorem ae_rankAfter_countAbove_eq [TopologicalSpace α] [OrderClosedTopology α]
     [SecondCountableTopology α] [MeasurableSpace α] [OpensMeasurableSpace α]
-    {X : ℕ → Ω → α} (hX : ∀ i, Measurable (X i)) (hind : iIndepFun (fun i : Fin n ↦ X i) μ)
+    {X : ℕ → Ω → α} (hind : iIndepFun (fun i : Fin n ↦ X i) μ)
     (hid : ∀ i < n, IdentDistrib (X i) (X 0) μ μ) (hcont : ∀ x, μ {ω | X 0 ω = x} = 0)
     (hl : i + l < n) :
     ∀ᵐ ω ∂μ, rankAfter (fun j ↦ countAbove X (range j) j) i l ω =
@@ -134,11 +134,14 @@ theorem ae_rankAfter_countAbove_eq [TopologicalSpace α] [OrderClosedTopology α
     refine ae_all_iff.2 fun j ↦ ?_
     by_cases hij : i < j ∧ j < n
     · have : NullSingletonClass (μ.map (X j)) := ⟨fun x ↦ by
-        rw [(hid j hij.2).map_eq, Measure.map_apply (hX 0) (measurableSet_singleton x)]
+        rw [(hid j hij.2).map_eq,
+          Measure.map_apply_of_aemeasurable (hid j hij.2).aemeasurable_snd
+            (measurableSet_singleton x)]
         exact hcont x⟩
       have hindep : IndepFun (X i) (X j) μ :=
         hind.indepFun (i := ⟨i, by omega⟩) (j := ⟨j, hij.2⟩) (by simpa using hij.1.ne)
-      filter_upwards [hindep.ae_ne (hX i).aemeasurable (hX j).aemeasurable] with ω hω _ _ using hω
+      filter_upwards [hindep.ae_ne (hid i (by omega)).aemeasurable_fst
+        (hid j hij.2).aemeasurable_fst] with ω hω _ _ using hω
     · exact ae_of_all _ fun ω h1 h2 ↦ (hij ⟨h1, h2⟩).elim
   filter_upwards [hne] with ω hω
   exact rankAfter_countAbove fun j hj hjl ↦ hω j hj (by omega)

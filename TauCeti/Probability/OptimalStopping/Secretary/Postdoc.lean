@@ -394,7 +394,7 @@ variable {α : Type*} [LinearOrder α] [TopologicalSpace α] [OrderClosedTopolog
 /-- For independent, identically distributed qualities whose law has no atoms, the reward of the
 postdoc problem at a stopping time is almost surely the indicator that exactly one of the `n`
 candidates is better than the selected one. -/
-private theorem stoppedValue_postdocReward_countAbove_ae_eq (hX : ∀ i, Measurable (X i))
+private theorem stoppedValue_postdocReward_countAbove_ae_eq
     (hind : iIndepFun (fun i : Fin n ↦ X i) μ) (hid : ∀ i < n, IdentDistrib (X i) (X 0) μ μ)
     (hcont : ∀ x, μ {ω | X 0 ω = x} = 0) (τ : Ω → WithTop ℕ) :
     stoppedValue (postdocReward n fun j ↦ countAbove X (Finset.range j) j) τ =ᵐ[μ]
@@ -404,7 +404,7 @@ private theorem stoppedValue_postdocReward_countAbove_ae_eq (hX : ∀ i, Measura
       rankAfter (fun j ↦ countAbove X (Finset.range j) j) i (n - 1 - i) ω =
         countAbove X (Finset.range n) i ω :=
     ae_all_iff.2 fun i ↦ Filter.eventually_imp_distrib_left.2 fun hi ↦ by
-      have h := ae_rankAfter_countAbove_eq (i := i) (l := n - 1 - i) hX hind hid hcont (by omega)
+      have h := ae_rankAfter_countAbove_eq (i := i) (l := n - 1 - i) hind hid hcont (by omega)
       rwa [show i + (n - 1 - i) + 1 = n by omega] at h
   filter_upwards [hrank] with ω hω
   simp only [stoppedValue, postdocReward_def, Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
@@ -426,7 +426,7 @@ theorem isGreatest_integral_stoppedValue_postdocReward_countAbove (hX : ∀ i, M
       ∫ ω, stoppedValue (fun i ω ↦
         if i < n ∧ countAbove X (Finset.range n) i ω = 1 then (1 : ℝ) else 0) τ ω ∂μ = x}
       (((n / 2 : ℕ) : ℝ) * ((n - n / 2 : ℕ) : ℝ) / (n * (n - 1))) := by
-  simpa only [integral_congr_ae (stoppedValue_postdocReward_countAbove_ae_eq hX hind hid hcont _)]
+  simpa only [integral_congr_ae (stoppedValue_postdocReward_countAbove_ae_eq hind hid hcont _)]
     using isGreatest_integral_stoppedValue_postdocReward (fun i ↦ measurable_countAbove hX _ _)
       (isRelativeRanks_countAbove hX hind hid hcont) hn
 
@@ -441,7 +441,7 @@ theorem integral_stoppedValue_postdocRule_countAbove (hX : ∀ i, Measurable (X 
         if i < n ∧ countAbove X (Finset.range n) i ω = 1 then (1 : ℝ) else 0)
       (postdocRule n fun i ↦ countAbove X (Finset.range i) i) ω ∂μ =
       ((n / 2 : ℕ) : ℝ) * ((n - n / 2 : ℕ) : ℝ) / (n * (n - 1)) := by
-  rw [← integral_congr_ae (stoppedValue_postdocReward_countAbove_ae_eq hX hind hid hcont _)]
+  rw [← integral_congr_ae (stoppedValue_postdocReward_countAbove_ae_eq hind hid hcont _)]
   exact integral_stoppedValue_postdocRule (fun i ↦ measurable_countAbove hX _ _)
     (isRelativeRanks_countAbove hX hind hid hcont) hn
 
