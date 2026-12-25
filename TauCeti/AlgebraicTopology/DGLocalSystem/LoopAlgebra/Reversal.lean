@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Reverse
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
-import TauCeti.Algebra.MonoidAlgebra.Antipode
 
 /-!
 # Reversal of loops on the chain algebra of the Moore loop space
@@ -62,6 +61,9 @@ reversal. Reversal also preserves the augmentation
   `TauCeti.loopChainReversalLinearMap_loopChainReversalLinearMap`,
   `TauCeti.loopChainAugmentation_loopChainReversalLinearMap`: the linear reversal of loops is the
   reversal read out of the graded opposite, it is an involution, and it preserves the augmentation.
+* `TauCeti.loopChainReversalLinearMap_cubicalChainPoint`,
+  `TauCeti.loopChainReversalLinearMap_loopChainMap`: the linear reversal of loops sends `[γ]` to
+  `[γ.symm]`, and it is natural in based maps.
 * `TauCeti.loopChainOpReversal_loopChainReversal`, `TauCeti.loopChainReversal_loopChainOpReversal`:
   the two morphisms are mutually inverse.
 * `TauCeti.loopChainAugmentation_unop_loopChainReversal`: reversal preserves the augmentation.
@@ -200,6 +202,23 @@ theorem loopChainReversalLinearMap_apply (x : loopChainAlgebra B b R) :
         (loopChainReversal B b R x) := by
   rw [loopChainReversal, unop_cubicalChainReverseDGAlgHom, loopChainReversalLinearMap,
     LinearMap.comp_apply]
+
+/-- The linear reversal of loops sends the point chain `[γ]` to `[γ.symm]`. -/
+@[simp]
+theorem loopChainReversalLinearMap_cubicalChainPoint (γ : MooreLoopSpace B b) :
+    loopChainReversalLinearMap B b R (cubicalChainPoint (MooreLoopSpace B b) R γ) =
+      cubicalChainPoint (MooreLoopSpace B b) R γ.symm := by
+  rw [loopChainReversalLinearMap_apply, loopChainReversal_cubicalChainPoint,
+    GradedOpposite.unop_op]
+
+/-- **The linear reversal of loops is natural** in based maps `f : (B, b) → (B', b')`: it commutes
+with `C_*(Ωf)`. -/
+theorem loopChainReversalLinearMap_loopChainMap {B' : Type*} [TopologicalSpace B'] {b' : B'}
+    (f : C(B, B')) (hf : f b = b') (x : loopChainAlgebra B b R) :
+    loopChainReversalLinearMap B' b' R (loopChainMap R f hf x) =
+      loopChainMap R f hf (loopChainReversalLinearMap B b R x) := by
+  rw [loopChainReversalLinearMap_apply, loopChainReversal_loopChainMap, GradedOpposite.unop_op,
+    loopChainReversalLinearMap_apply]
 
 /-- The linear reversal of loops is an involution. -/
 @[simp]

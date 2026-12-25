@@ -34,6 +34,9 @@ continuation cocycles through the chains of paths from `b` to `a`
 ## Main results
 
 * `TauCeti.isReversal_pathChainReversal`: the reversal of paths is a reversal of DG bimodules.
+* `TauCeti.pathChainReversal_pathChainPoint`: it sends the `0`-chain of `γ` to that of `γ.symm`.
+* `TauCeti.pathChainReversal_cubicalChainModuleLinearMap_moorePathBetweenMap`: it is natural in the
+  space.
 * `TauCeti.pathChainReversal_pathChainReversal`: it is an involution.
 * `TauCeti.cubicalChainModuleAugmentation_pathChainReversal`: it preserves augmentations.
 
@@ -75,6 +78,31 @@ theorem pathChainReversal_lof (n : ℕ)
         (map R ⟨MoorePathBetween.symm, MoorePathBetween.continuous_symm⟩ n
           (reverse (MoorePathBetween B a b) R n c)) := by
   simp [pathChainReversal]
+
+/-- The reversal of paths sends the `0`-chain of a path to the `0`-chain of the reversed path. -/
+@[simp]
+theorem pathChainReversal_pathChainPoint (γ : MoorePathBetween B a b) :
+    pathChainReversal B a b R (pathChainPoint R γ) = pathChainPoint R γ.symm := by
+  rw [pathChainPoint_def, pathChainPoint_def, pathChainReversal_lof, reverse_zero,
+    LinearMap.id_apply, map_ofCube]
+  congr 2
+  exact ContinuousMap.ext fun t ↦ by simp
+
+/-- **The reversal of paths is natural in the space**: it commutes with the push-forward of path
+chains along a continuous map `f : B → B'`. -/
+theorem pathChainReversal_cubicalChainModuleLinearMap_moorePathBetweenMap {B' : Type*}
+    [TopologicalSpace B'] (f : C(B, B'))
+    (x : cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R) :
+    pathChainReversal B' (f a) (f b) R
+        (cubicalChainModuleLinearMap R (MoorePathBetween.map f) x) =
+      cubicalChainModuleLinearMap R (MoorePathBetween.map f) (pathChainReversal B a b R x) := by
+  induction x using cubicalChainModule.induction_on with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | lof n c =>
+    rw [cubicalChainModuleLinearMap_lof, pathChainReversal_lof, pathChainReversal_lof,
+      cubicalChainModuleLinearMap_lof, ← map_reverse, map_map, map_map]
+    congr 3
+    exact ContinuousMap.ext fun γ ↦ by simp
 
 /-- **The reversal of paths is an involution** on cubical chains. -/
 @[simp]

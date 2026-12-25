@@ -85,10 +85,9 @@ def mapPathChain (β : BimoduleContinuationCocycle mP mQ (pathChainBimodule B' a
     rw [pathChainBimodule_differential] at h ⊢
     rw [cubicalChainModuleDifferential_linearMap, h, map_add, map_sum, map_sum]
     refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun z _ ↦ ?_) (Finset.sum_congr rfl fun z _ ↦ ?_)
-    · rw [TwistingCocycle.map_m]
-      exact cubicalChainModuleLinearMap_moorePathBetweenMap_smul f _ _
-    · rw [map_zsmul_unit, TwistingCocycle.map_m]
-      exact congrArg _ (cubicalChainModuleLinearMap_moorePathBetweenMap_op_smul f _ _)
+    · rw [TwistingCocycle.map_m, cubicalChainModuleLinearMap_moorePathBetweenMap_smul f]
+    · rw [map_zsmul_unit, TwistingCocycle.map_m,
+        cubicalChainModuleLinearMap_moorePathBetweenMap_op_smul f]
 
 /-- The entries of the push-forward are the push-forwards of the entries. -/
 @[simp]
@@ -107,8 +106,7 @@ theorem cubicalChainModuleAugmentation_mapPathChain_ν
         ((β.mapPathChain f).ν x y) =
       cubicalChainModuleAugmentation (MoorePathBetween B' a b) (MooreLoopSpace B' b) R
         (β.ν x y) := by
-  rw [mapPathChain_ν]
-  exact cubicalChainModuleAugmentation_linearMap _ _
+  rw [mapPathChain_ν, cubicalChainModuleAugmentation_linearMap]
 
 /-- **Continuation maps through path chains are natural in the space.** Let `β` be a continuation
 cocycle through the chains of the Moore paths from `a` to `b`, and `β'` one through those of the
