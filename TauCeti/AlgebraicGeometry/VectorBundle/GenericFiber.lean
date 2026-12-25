@@ -103,6 +103,16 @@ theorem finrank_genericFiber (E : FiniteLocallyFreeSheaf X) :
     finrank_moduleSpecΓ ((pullback j).obj E) x
   rw [← h, ← hfin, genericFiber_obj_obj E, pullback_obj_obj]
 
+/-- A bundle with a one-dimensional generic fiber on an integral scheme is a line bundle. -/
+theorem isInvertible_of_genericFiberEquiv
+    (E : FiniteLocallyFreeSheaf X)
+    (p : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] X.functionField) :
+    SheafOfModules.isInvertible X E.obj := by
+  apply E.isInvertible_iff_forall_rank_eq_one.mpr
+  intro x
+  refine (E.rank.isLocallyConstant.apply_eq_of_preconnectedSpace x (genericPoint X)).trans ?_
+  exact (finrank_genericFiber E).symm.trans (p.finrank_eq.trans (Module.finrank_self _))
+
 variable (X) in
 /-- The generic fiber of the free sheaf on a finite type `I` is canonically isomorphic to
 `I →₀ k(X)`. -/

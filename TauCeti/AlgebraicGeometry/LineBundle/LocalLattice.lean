@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Idele
-import TauCeti.AlgebraicGeometry.Modules.RationalRescale
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice
 import TauCeti.FieldTheory.FunctionField.Place.PrincipalLattice
 import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
@@ -63,7 +62,7 @@ theorem rationalFunction_smul_sectionsToGenericFiber [Nonempty U] [Nonempty V]
     rationalFunction_trivializationGenerator, mul_one, one_smul]
 
 /-- Any generic coordinate differs from the rational function by a fixed scalar. -/
-theorem exists_mul_rationalFunction
+theorem exists_map_sectionsToGenericFiber_eq_mul_rationalFunction
     (p : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] X.functionField) :
     ∃ c : X.functionFieldˣ, ∀ (V : X.Opens) [Nonempty V] (s : Γ(E.obj, V)),
       p (E.sectionsToGenericFiber V s) =
@@ -86,23 +85,13 @@ theorem exists_map_localLattice_eq_span
       (E.localLattice x).map (p.toLinearMap.restrictScalars (X.stalkSubring x)) =
         Submodule.span (X.stalkSubring x)
           {(c : X.functionField) * (trivializationGeneratorRationalUnit E.obj e hU t : _)} := by
-  obtain ⟨c, hc⟩ := E.exists_mul_rationalFunction e hU p
+  obtain ⟨c, hc⟩ := E.exists_map_sectionsToGenericFiber_eq_mul_rationalFunction e hU p
   refine ⟨c,fun V _ t x hx ↦ ?_⟩
   rw [E.localLattice_eq_span_trivializationGenerator t hx, Submodule.map_span, Set.image_singleton,
     LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, hc,
     coe_trivializationGeneratorRationalUnit]
 
 end
-
-/-- A bundle with a one-dimensional generic fiber on an integral scheme is a line bundle. -/
-theorem isInvertible_of_genericFiberEquiv {X : Scheme.{u}} [IsIntegral X]
-    (E : FiniteLocallyFreeSheaf X)
-    (p : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] X.functionField) :
-    SheafOfModules.isInvertible X E.obj := by
-  apply E.isInvertible_iff_forall_rank_eq_one.mpr
-  intro x
-  refine (E.rank.isLocallyConstant.apply_eq_of_preconnectedSpace x (genericPoint X)).trans ?_
-  exact (finrank_genericFiber E).symm.trans (p.finrank_eq.trans (Module.finrank_self _))
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k]
   [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.FinitePresentation
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalTriviality
@@ -415,6 +416,54 @@ theorem existsUnique_eq_smul_map_trivializationGenerator (M : X.Modules) {V W : 
   intro r hr
   rw [hr, LinearEquiv.map_smul, trivializationCoordinate_map_trivializationGenerator,
     smul_eq_mul, mul_one]
+
+section
+
+open TopologicalSpace
+
+variable (M : X.Modules) {U : X.Opens}
+  (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
+  (hU : Dense (U : Set X))
+
+/-- Multiplication by a regular unit on a smaller open gives another local basis. -/
+theorem exists_trivializationGenerator_eq_smul {W : X.Opens} (i : W ⟶ U)
+    (b : Γ(X, W)) (hb : IsUnit b) :
+    ∃ t : SheafOfModules.free (R := X.ringCatSheaf.over W) PUnit ≅ M.over W,
+      trivializationGenerator M t = b • M.presheaf.map i.op (trivializationGenerator M e) := by
+  let s := b • M.presheaf.map i.op (trivializationGenerator M e)
+  have hs (T : X.Opens) (j : T ⟶ W) :
+      Function.Bijective fun a : Γ(X, T) ↦ a • M.presheaf.map j.op s := by
+    let l := trivializationCoordinate M e (j ≫ i)
+    apply (Function.Bijective.of_comp_iff' l.bijective _).mp
+    have hu := hb.map (X.presheaf.map j.op).hom
+    simpa only [Function.comp_def, l, s, LinearEquiv.map_smul, M.map_smul,
+      ← Functor.map_comp_apply, ← op_comp, trivializationCoordinate_map_trivializationGenerator,
+      smul_eq_mul, mul_one] using (IsUnit.isUnit_iff_mulRight_bijective.mp hu)
+  let f := TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul s hs
+  refine ⟨TauCeti.SheafOfModules.freePUnitIsoUnit _ ≪≫ f, ?_⟩
+  rw [trivializationGenerator_freePUnitIsoUnit_trans]
+  -- The sheaf on the slice uses M.val.map. On underlying sections over T this
+  -- is the same restriction as M.presheaf.map, with the module action forgotten.
+  rw [show f.hom.val.app (op (Over.mk (𝟙 W))) (1 : Γ(X, W)) =
+      (1 : Γ(X, W)) • M.presheaf.map (𝟙 W).op s from
+    TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul_hom_val_app s hs (Over.mk (𝟙 W)) 1]
+  simp [s]
+
+include hU in
+/-- On the common domain, a section is a multiple of the restricted basis section. -/
+theorem exists_restrict_eq_smul_trivializationGenerator {V : X.Opens} [Nonempty V]
+    (s : Γ(M, V)) :
+    ∃ (W : X.Opens) (_ : Nonempty W) (i : W ⟶ V) (j : W ⟶ U) (r : Γ(X, W)),
+      M.presheaf.map i.op s = r • M.presheaf.map j.op (trivializationGenerator M e) := by
+  have h : Nonempty (V ⊓ U : X.Opens) := Opens.nonempty_coeSort.mpr
+    (hU.inter_open_nonempty V V.isOpen (Opens.nonempty_coeSort.mp ‹_›))
+  let i : V ⊓ U ⟶ V := homOfLE inf_le_left
+  let j : V ⊓ U ⟶ U := homOfLE inf_le_right
+  obtain ⟨r, hr, -⟩ := existsUnique_eq_smul_map_trivializationGenerator M e j
+    (M.presheaf.map i.op s)
+  exact ⟨_, h, i, j, r, hr⟩
+
+end
 
 /-- On an open subset `W` contained in the domains of two rank-one trivializations, the
 restrictions of their basis sections differ by a unique unit of the regular functions on `W`. -/

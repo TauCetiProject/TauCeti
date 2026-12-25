@@ -187,16 +187,6 @@ lemma isoSheaf_hom_sheafι (hx : IsFrameIdele L e hU x) :
   unfold isoSheaf
   apply isoSheafOfCoeffEq_hom_sheafι
 
-private theorem surjective_toPlace :
-    Function.Surjective (fun y : CodimensionOnePoint X ↦ X.toPlace (k := k) (y : X)) := by
-  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
-  intro P
-  obtain ⟨y, hy⟩ := (CodimensionOnePoint.equivPlace
-    (Scheme.IsCurveOver.valuativeCriterion_existence k X)
-    (Scheme.IsCurveOver.coheight_le_one (k := k))).surjective P
-  rw [CodimensionOnePoint.equivPlace_apply] at hy
-  exact ⟨y, hy⟩
-
 /-- Every place is represented by a codimension-one point with a local generator
 whose order computes the coefficient of a given frame idele. -/
 theorem exists_generator_at_place (hx : IsFrameIdele L e hU x) (P : Place k X.functionField) :
@@ -205,12 +195,18 @@ theorem exists_generator_at_place (hx : IsFrameIdele L e hU x) (P : Place k X.fu
       letI : Nonempty V := ⟨⟨y, hy⟩⟩
       P = X.toPlace (k := k) (y : X) ∧ (IdeleGroup.divisor x).coeff P =
         P.ord (trivializationGeneratorRationalUnit L.obj e hU t : _) := by
-  exact hx.exists_generator_at_place_of_surjective surjective_toPlace P
+  exact hx.exists_generator_at_place_of_surjective
+    (CodimensionOnePoint.toPlace_surjective (k := k)
+      (Scheme.IsCurveOver.valuativeCriterion_existence k X)
+      (Scheme.IsCurveOver.coheight_le_one (k := k))) P
 
 /-- Once a rational trivialization is fixed, exactly the local units may vary. -/
 theorem iff_div_mem_unitIdeles (hx : IsFrameIdele L e hU x) (z : IdeleGroup k X.functionField) :
     IsFrameIdele L e hU z ↔ z / x ∈ IdeleGroup.unitIdeles k X.functionField := by
-  exact hx.iff_div_mem_unitIdeles_of_surjective surjective_toPlace z
+  exact hx.iff_div_mem_unitIdeles_of_surjective
+    (CodimensionOnePoint.toPlace_surjective (k := k)
+      (Scheme.IsCurveOver.valuativeCriterion_existence k X)
+      (Scheme.IsCurveOver.coheight_le_one (k := k))) z
 
 /-- Allowing different rational trivializations, equality of idele divisor classes detects
 isomorphism of the two line bundles. -/
@@ -239,7 +235,7 @@ theorem nonempty_iso_iff (hx : IsFrameIdele L e hU x) {M : InvertibleSheaf X}
 
 /-- The ideles representing a given line bundle as the rational frame varies
 are exactly the fibre of its frame idele under the divisor class map. -/
-theorem exists_iff_divisorClassHom_eq (h : IsFrameIdele L e hU x)
+theorem exists_isFrameIdele_iff_divisorClassHom_eq (h : IsFrameIdele L e hU x)
     (z : IdeleGroup k X.functionField) :
     (∃ (W : X.Opens)
       (t : SheafOfModules.free (R := X.ringCatSheaf.over W) PUnit ≅ L.obj.over W)

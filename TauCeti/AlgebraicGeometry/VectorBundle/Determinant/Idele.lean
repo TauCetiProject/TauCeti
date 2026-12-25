@@ -79,7 +79,7 @@ theorem iff_divisorClassHom_eq (hx : IsDeterminantIdele E x) (z : IdeleGroup k X
         IdeleGroup.divisorClassHom (Scheme.IsCurveOver.isFunctionField (k := k)) x := by
   obtain ⟨U, e, hU, h⟩ := (isDeterminantIdele_iff E x).mp hx
   rw [isDeterminantIdele_iff]
-  exact h.exists_iff_divisorClassHom_eq z
+  exact h.exists_isFrameIdele_iff_divisorClassHom_eq z
 
 /-- Bundle degree is minus the weighted sum of local determinant generator orders. -/
 theorem vectorBundleDegree_eq_neg_degree_divisor (hx : IsDeterminantIdele E x) :
@@ -89,7 +89,7 @@ theorem vectorBundleDegree_eq_neg_degree_divisor (hx : IsDeterminantIdele E x) :
     h.eulerDegree_eq_neg_degree_divisor
 
 /-- The change of degree is the negative degree of the relative determinant divisor. -/
-theorem sub_eq_neg_degree_divisor_div (hx : IsDeterminantIdele E x)
+theorem vectorBundleDegree_sub_eq_neg_degree_divisor_div (hx : IsDeterminantIdele E x)
     (hz : IsDeterminantIdele F z) :
     vectorBundleDegree k F - vectorBundleDegree k E =
       -Divisor.degree (IdeleGroup.divisor (z / x)) := by
@@ -98,11 +98,12 @@ theorem sub_eq_neg_degree_divisor_div (hx : IsDeterminantIdele E x)
 
 /-- If the ratio has divisor `m • ofPoint P`, the degree changes by `-m * P.degree`. The cases
 `m = 1` and `m = -1` give opposite changes. -/
-theorem sub_eq_neg_mul_of_single (hx : IsDeterminantIdele E x)
+theorem vectorBundleDegree_sub_eq_neg_mul_degree_of_zsmul_ofPoint (hx : IsDeterminantIdele E x)
     (hz : IsDeterminantIdele F z) (P : Place k X.functionField) (m : ℤ)
     (h : IdeleGroup.divisor (z / x) = m • WeilDivisor.ofPoint P) :
     vectorBundleDegree k F - vectorBundleDegree k E = -m * P.degree := by
-  rw [hx.sub_eq_neg_degree_divisor_div hz, h, Divisor.degree_zsmul, Divisor.degree_ofPoint,
+  rw [hx.vectorBundleDegree_sub_eq_neg_degree_divisor_div hz, h, Divisor.degree_zsmul,
+    Divisor.degree_ofPoint,
     neg_mul]
 
 end IsDeterminantIdele
