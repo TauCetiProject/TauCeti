@@ -18,7 +18,7 @@ the whole `m`-torsion `G[m]` it is equal to `G[m n]`.
 
 ## Main results
 
-* `AddSubgroup.mk_mem_torsionBy_iff`: the class of `x` in `G ⧸ H` is `n`-torsion if and only if
+* `QuotientAddGroup.mk_mem_torsionBy_iff`: the class of `x` in `G ⧸ H` is `n`-torsion if and only if
   `n • x ∈ H`.
 * `AddSubgroup.natCard_mul_natCard_torsionBy_quotient_le`: `#H · #(G ⧸ H)[n] ≤ #G[m n]` for
   `H ≤ G[m]`, when `G[m n]` is finite.
@@ -28,15 +28,19 @@ the whole `m`-torsion `G[m]` it is equal to `G[m n]`.
 
 public section
 
-namespace AddSubgroup
-
 variable {G : Type*} [AddCommGroup G]
+
+namespace QuotientAddGroup
 
 /-- The class of `x` in `G ⧸ H` is killed by `n` if and only if `n • x ∈ H`. -/
 theorem mk_mem_torsionBy_iff {H : AddSubgroup G} {n : ℤ} {x : G} :
-    (x : G ⧸ H) ∈ torsionBy (G ⧸ H) n ↔ n • x ∈ H :=
+    (x : G ⧸ H) ∈ AddSubgroup.torsionBy (G ⧸ H) n ↔ n • x ∈ H :=
   (Submodule.mem_torsionBy_iff _ _).trans <| by
-    rw [← QuotientAddGroup.mk_zsmul, QuotientAddGroup.eq_zero_iff]
+    rw [← mk_zsmul, eq_zero_iff]
+
+end QuotientAddGroup
+
+namespace AddSubgroup
 
 /-- If `H` is killed by `m`, an element killed by `n` modulo `H` is killed by `m * n`:
 `#H · #(G ⧸ H)[n] ≤ #G[m n]`. -/
@@ -46,7 +50,7 @@ theorem natCard_mul_natCard_torsionBy_quotient_le {H : AddSubgroup G} {m n : ℤ
   rw [← natCard_comap_mk']
   refine card_le_of_le fun x hx ↦ (Submodule.mem_torsionBy_iff _ _).2 ?_
   rw [mul_smul]
-  exact (Submodule.mem_torsionBy_iff _ _).1 (hH (mk_mem_torsionBy_iff.1 hx))
+  exact (Submodule.mem_torsionBy_iff _ _).1 (hH (QuotientAddGroup.mk_mem_torsionBy_iff.1 hx))
 
 /-- Modulo the whole `m`-torsion, the elements killed by `n` are the classes of the elements killed
 by `m * n`: `#G[m] · #(G ⧸ G[m])[n] = #G[m n]`. -/
@@ -56,7 +60,8 @@ theorem natCard_torsionBy_mul_natCard_torsionBy_quotient (m n : ℤ) :
   rw [← natCard_comap_mk']
   congr 2
   ext x
-  rw [mem_comap, QuotientAddGroup.mk'_apply, mk_mem_torsionBy_iff]
+  rw [mem_comap, QuotientAddGroup.mk'_apply,
+    QuotientAddGroup.mk_mem_torsionBy_iff]
   exact (Submodule.mem_torsionBy_iff _ _).trans <| by
     rw [← mul_smul]
     exact (Submodule.mem_torsionBy_iff _ _).symm

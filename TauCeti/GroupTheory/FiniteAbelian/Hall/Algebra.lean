@@ -231,6 +231,30 @@ representative `A_β` has `p` to this power elements killed by `p ^ k`. -/
 private abbrev colSum (B : FinAbPGroupClass) (k : ℕ) : ℕ :=
   (B.2.parts.map (min k)).sum
 
+/-- A subgroup of type `(1^c)` of `A_β` has `p ^ c` elements and is killed by `p`. -/
+private theorem card_eq_and_le_torsionBy_of_addEquiv_columnClass {p : ℕ} (hp : p.Prime)
+    {B : FinAbPGroupClass} {H : AddSubgroup (toGroup p B)} {c : ℕ}
+    (eH : H ≃+ toGroup p (columnClass c)) :
+    Nat.card H = p ^ c ∧ H ≤ AddSubgroup.torsionBy (toGroup p B) (p : ℤ) := by
+  obtain ⟨hcard, hkill⟩ := (nonempty_addEquiv_toGroup_columnClass_iff hp c).1 ⟨eH⟩
+  exact ⟨hcard, fun x hx ↦
+    AddSubgroup.torsionBy.nsmul_iff.2 (congrArg Subtype.val (hkill ⟨x, hx⟩))⟩
+
+/-- `A_β` has `p ^ (∑ᵢ min (k + 1) βᵢ)` elements killed by `p * p ^ k`. -/
+private theorem card_torsionBy_mul_pow {p : ℕ} [NeZero p] (B : FinAbPGroupClass) (k : ℕ) :
+    Nat.card (AddSubgroup.torsionBy (toGroup p B) ((p : ℤ) * ((p ^ k : ℕ) : ℤ))) =
+      p ^ colSum B (k + 1) := by
+  rw [← Nat.cast_mul, ← pow_succ', card_torsionBy_pow]
+
+/-- For a subgroup `H` of `A_β` with `p ^ c` elements and quotient of type `γ`,
+`#H · #(A_β ⧸ H)[p^k] = p ^ (c + ∑ᵢ min k γᵢ)`. -/
+private theorem card_mul_card_torsionBy_quotient {p : ℕ} [NeZero p] {B γ : FinAbPGroupClass}
+    {H : AddSubgroup (toGroup p B)} (eQ : (toGroup p B ⧸ H) ≃+ toGroup p γ) {c : ℕ}
+    (hcard : Nat.card H = p ^ c) (k : ℕ) :
+    Nat.card H * Nat.card (AddSubgroup.torsionBy (toGroup p B ⧸ H) ((p ^ k : ℕ) : ℤ)) =
+      p ^ (c + colSum γ k) := by
+  rw [Nat.card_congr (eQ.torsionByCongr _).toEquiv, hcard, card_torsionBy_pow, ← pow_add]
+
 /-- A subgroup of type `(1^c)` of `A_β` with quotient of type `γ` gives
 `c + ∑ᵢ min k γᵢ ≤ ∑ᵢ min (k + 1) βᵢ`. -/
 private theorem add_colSum_le {p : ℕ} (hp : p.Prime) {B γ : FinAbPGroupClass} {c : ℕ}
@@ -239,12 +263,9 @@ private theorem add_colSum_le {p : ℕ} (hp : p.Prime) {B γ : FinAbPGroupClass}
   have : NeZero p := ⟨hp.ne_zero⟩
   rw [hallCoeff_def, hallNumber_def] at h
   obtain ⟨⟨H, ⟨eQ⟩, ⟨eH⟩⟩⟩ := (Nat.card_ne_zero.1 h).1
-  obtain ⟨hcard, hkill⟩ := (nonempty_addEquiv_toGroup_columnClass_iff hp c).1 ⟨eH⟩
-  have hH : H ≤ AddSubgroup.torsionBy (toGroup p B) (p : ℤ) := fun x hx ↦
-    AddSubgroup.torsionBy.nsmul_iff.2 (congrArg Subtype.val (hkill ⟨x, hx⟩))
+  obtain ⟨hcard, hH⟩ := card_eq_and_le_torsionBy_of_addEquiv_columnClass hp eH
   have hle := AddSubgroup.natCard_mul_natCard_torsionBy_quotient_le (n := ((p ^ k : ℕ) : ℤ)) hH
-  rw [← Nat.cast_mul, ← pow_succ', Nat.card_congr (eQ.torsionByCongr _).toEquiv, hcard,
-    card_torsionBy_pow, card_torsionBy_pow, ← pow_add] at hle
+  rw [card_mul_card_torsionBy_quotient eQ hcard, card_torsionBy_mul_pow] at hle
   exact (Nat.pow_le_pow_iff_right hp.one_lt).1 hle
 
 /-- In `A_β` with `c` parts, every subgroup of type `(1^c)` is the whole `p`-torsion. -/
@@ -253,10 +274,9 @@ private theorem eq_torsionBy_of_addEquiv_columnClass {p : ℕ} (hp : p.Prime)
     (eH : H ≃+ toGroup p (columnClass (Multiset.card B.2.parts))) :
     H = AddSubgroup.torsionBy (toGroup p B) (p : ℤ) := by
   have : NeZero p := ⟨hp.ne_zero⟩
-  obtain ⟨hcard, hkill⟩ := (nonempty_addEquiv_toGroup_columnClass_iff hp _).1 ⟨eH⟩
-  refine AddSubgroup.eq_of_le_of_card_ge (fun x hx ↦ ?_) ?_
-  · exact AddSubgroup.torsionBy.nsmul_iff.2 (congrArg Subtype.val (hkill ⟨x, hx⟩))
-  · rw [hcard, card_torsionBy_prime]
+  obtain ⟨hcard, hH⟩ := card_eq_and_le_torsionBy_of_addEquiv_columnClass hp eH
+  refine AddSubgroup.eq_of_le_of_card_ge hH ?_
+  rw [hcard, card_torsionBy_prime]
 
 /-- If `β` has `c` parts, the subgroups of type `(1^c)` of `A_β` single out one cotype `γ₀`, the
 type of `A_β ⧸ A_β[p]`: `G^β_{γ₀ (1^c)}(p) = 1`, `G^β_{γ (1^c)}(p) = 0` for `γ ≠ γ₀`, and
@@ -293,8 +313,7 @@ private theorem exists_hallCoeff_columnClass {p : ℕ} (hp : p.Prime) (B : FinAb
     exact (huniq γ (Nat.card_ne_zero.1 hγ).1.some).2
   · have heq := AddSubgroup.natCard_torsionBy_mul_natCard_torsionBy_quotient (G := G) (p : ℤ)
       ((p ^ k : ℕ) : ℤ)
-    rw [← Nat.cast_mul, ← pow_succ', Nat.card_congr (eQ.torsionByCongr _).toEquiv, hT,
-      card_torsionBy_pow, card_torsionBy_pow, ← pow_add] at heq
+    rw [card_mul_card_torsionBy_quotient eQ hT, card_torsionBy_mul_pow] at heq
     exact Nat.pow_right_injective hp.two_le heq
 
 /-- A class with a nonzero coefficient in the product of the classes `u_{(1^c)}`, `c ∈ l`, has
@@ -307,6 +326,7 @@ private theorem le_colSum_of_columnProduct_apply_ne_zero {p : ℕ} (hp : p.Prime
   | nil =>
     have hB : B = 0 := by
       by_contra hB
+      rw [columnProduct, List.map_nil, List.foldl_nil] at h
       exact h (single_eq_of_ne' (Ne.symm hB))
     subst hB
     simp
@@ -362,6 +382,12 @@ theorem elementaryProduct_eq_foldl (p : ℕ) (A : FinAbPGroupClass) :
     YoungDiagram.colLen_transpose, List.map_map]
   simp only [Function.comp_def, YoungDiagram.rowLen_transpose]
 
+/-- The column product of `λ` is the product of the classes `u_{(1^c)}` over the column lengths
+`c` of `λ`, in decreasing order. -/
+private theorem elementaryProduct_eq_columnProduct (p : ℕ) (A : FinAbPGroupClass) :
+    elementaryProduct p A = columnProduct p (A.2.conjugate.parts.sort (· ≥ ·)) := by
+  rw [elementaryProduct_eq_foldl, columnProduct]
+
 /-- **Unitriangularity of column products.** For a prime `p`, the coefficient of `u_λ` in the
 product `u_{(1^{λ'_1})} u_{(1^{λ'_2})} ⋯` along the columns of `λ` is `1`, and every class with a
 nonzero coefficient has size `|λ|` and is dominated by `λ`. -/
@@ -369,7 +395,7 @@ theorem elementaryProduct_unitriangular {p : ℕ} (hp : p.Prime) (A : FinAbPGrou
     elementaryProduct p A A = 1 ∧
       ∀ B : FinAbPGroupClass, elementaryProduct p A B ≠ 0 →
         ∃ h : B.1 = A.1, A.2.Dominates (h ▸ B.2) := by
-  rw [elementaryProduct_eq_foldl]
+  rw [elementaryProduct_eq_columnProduct]
   -- The first `k` columns of `λ` hold `∑ᵢ min k λᵢ` cells.
   have htake (k : ℕ) : ((A.2.conjugate.parts.sort (· ≥ ·)).take k).sum = colSum A k :=
     Nat.Partition.sum_take_sort_conjugate_parts A.2 k

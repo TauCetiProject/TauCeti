@@ -272,7 +272,10 @@ theorem hallCoeff_comm (p : ℕ) [NeZero p] (lam mu nu : FinAbPGroupClass) :
 theorem fst_eq_add_of_hallCoeff_ne_zero {p : ℕ} (hp : 1 < p) {lam mu nu : FinAbPGroupClass}
     (h : hallCoeff p lam mu nu ≠ 0) : lam.1 = mu.1 + nu.1 :=
   Nat.pow_right_injective hp <| by
-    simpa [pow_add] using card_eq_mul_of_hallNumber_ne_zero h
+    rw [hallCoeff_def] at h
+    have hcard := card_eq_mul_of_hallNumber_ne_zero h
+    rwa [FinAbPGroupClass.card_toGroup, FinAbPGroupClass.card_toGroup,
+      FinAbPGroupClass.card_toGroup, ← pow_add] at hcard
 
 /-- The Hall coefficient with trivial cotype: the only subgroup of `A_λ` with trivial quotient
 is `A_λ` itself, so `G^λ_{∅ν}(p)` is `1` if `λ = ν` and `0` otherwise. -/
