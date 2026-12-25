@@ -53,6 +53,9 @@ generators using the copies of the points of `α₂` are treated in
   `TauCeti.HeegaardRegionSystem.hatCoefficient_handleSlide_of_mem_range_basepoint`: the
   coefficients are unchanged when every counted domain satisfies these inequalities, in particular
   when `R` contains a basepoint.
+* `TauCeti.HeegaardRegionSystem.hatDomains_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv`:
+  the counted domains after a handle slide over an oppositely oriented curve are those of the handle
+  slide of the diagram with that curve reversed, between any two generators.
 * `TauCeti.HeegaardRegionSystem.handleSlideDomain_reverseAlpha_nonneg_iff`,
   `TauCeti.HeegaardRegionSystem.hatDomains_oppositeHandleSlide`,
   `TauCeti.HeegaardRegionSystem.hatCoefficient_oppositeHandleSlide`,
@@ -190,6 +193,21 @@ theorem handleSlideDomain_reverseAlpha_nonneg_iff (ha : H.alpha a ≠ H.alpha c)
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
   (h : (H.reverseAlpha {H.alpha c}).IsHandleSlideArc a c)
+
+/-- The domains counted in the new diagram between two generators are those counted in the handle
+slide of the diagram with `α₂` reversed. -/
+theorem hatDomains_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv
+    (χ' : Region ⊕
+      {q // (H.reverseAlpha {H.alpha c}).alpha q = (H.reverseAlpha {H.alpha c}).alpha c} → ℤ)
+    (g g' : ((H.reverseAlpha {H.alpha c}).handleSlide h).Generator) :
+    (H.oppositeHandleSlide h).hatDomains χ' (H.oppositeHandleSlideGeneratorEquiv h g)
+        (H.oppositeHandleSlideGeneratorEquiv h g') =
+      ((H.reverseAlpha {H.alpha c}).handleSlide h).hatDomains χ' g g' := by
+  ext D
+  simp only [mem_hatDomains_iff,
+    isDomainBetween_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv,
+    maslovIndex_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv,
+    oppositeHandleSlide_basepoint, handleSlide_basepoint, reverseAlpha_basepoint]
 
 /-- **The counted domains after a handle slide over an oppositely oriented curve.** The domains
 counted by the hat differential of the new diagram between two old generators are the transports

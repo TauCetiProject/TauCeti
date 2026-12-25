@@ -150,17 +150,18 @@ theorem WeaklyAdmissible.domLCongr_comp_hatDifferential_handleSlide (hW : H.Weak
   refine Finsupp.lhom_ext fun x r => Finsupp.ext fun g => ?_
   obtain ⟨y, rfl⟩ := (handleSlideGeneratorComplEquiv h).surjective g
   -- The boundary of an old generator has no coefficients on the new ones.
-  have h0 : ((H.handleSlide h).hatDifferential (Sum.elim χ 1)
-      (Finsupp.single (handleSlideGenerator h x) r)).subtypeDomain
-        (· ∈ handleSlideTargetGenerators h) = 0 := by
-    ext ⟨g, hg⟩
-    have hg' : g ∉ Set.range (handleSlideGenerator h) := by
-      rw [← compl_handleSlideSourceGenerators_union_handleSlideTargetGenerators,
-        Set.notMem_compl_iff]
-      exact Or.inr hg
-    simp [hatCoefficient_eq_zero_of_hatDomains_eq_empty
-      (hatDomains_handleSlideGenerator_eq_empty hR (Sum.elim χ 1) x hg')]
-  simp [h0, hatCoefficient_handleSlide_of_mem_range_basepoint h hR]
+  have h0 : ∀ g ∈ (handleSlideSourceGenerators h ∪ handleSlideTargetGenerators h)ᶜ,
+      ∀ g' ∈ handleSlideTargetGenerators h,
+        (H.handleSlide h).hatDifferential (Sum.elim χ 1) (Finsupp.single g 1) g' = 0 := by
+    intro g hg g' hg'
+    rw [compl_handleSlideSourceGenerators_union_handleSlideTargetGenerators] at hg
+    obtain ⟨x, rfl⟩ := hg
+    rw [hatDifferential_single_apply, hatCoefficient_eq_zero_of_hatDomains_eq_empty
+      (hatDomains_handleSlideGenerator_eq_empty hR _ x
+        (notMem_range_handleSlideGenerator_of_mem_handleSlideTargetGenerators hg')), mul_zero]
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.blockElimination_apply_of_forall_right_eq_zero _ h0]
+  simp [hatCoefficient_handleSlide_of_mem_range_basepoint h hR]
 
 variable (hW : H.WeaklyAdmissible) (hR : H.alphaLeft a ∈ Set.range H.basepoint)
   (hd : (H.handleSlide h).hatDifferential (Sum.elim χ 1) ∘ₗ

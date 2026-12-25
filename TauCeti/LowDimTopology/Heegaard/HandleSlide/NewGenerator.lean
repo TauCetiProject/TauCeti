@@ -421,6 +421,12 @@ theorem compl_handleSlideSourceGenerators_union_handleSlideTargetGenerators :
   · rintro ⟨x, rfl⟩ ⟨p, hp⟩
     simp at hp
 
+/-- A generator of the target family is not an old one. -/
+theorem notMem_range_handleSlideGenerator_of_mem_handleSlideTargetGenerators
+    (hg : g ∈ handleSlideTargetGenerators h) : g ∉ Set.range (handleSlideGenerator h) := by
+  rw [← compl_handleSlideSourceGenerators_union_handleSlideTargetGenerators, Set.notMem_compl_iff]
+  exact Or.inr hg
+
 variable (h) in
 /-- The old generators, as the generators of the diagram after the handle slide using no copy. -/
 noncomputable def handleSlideGeneratorComplEquiv :
