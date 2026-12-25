@@ -343,17 +343,12 @@ private theorem exists_eventually_depth_le_mul (c c' : SmoothCollar n k M) (hk :
   have hk1 : (1 : WithTop ℕ∞) ≤ k := by exact_mod_cast hk
   have hk0 : (k : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (one_pos.trans_le hk).ne'
   -- Shrink `c'` into the image of `c`, to read the `c`-depth in the coordinates of `c'`.
-  obtain ⟨ε, hε, hε1, hεc⟩ := exists_contMDiffMap_forall_depth_le_mem (I := 𝓡 n)
-    (O := c' ⁻¹' range c) fun y ↦ c'.continuous.continuousAt.preimage_mem_nhds <| by
-      rw [c'.apply_zero]
-      exact c.isOpen_range.mem_nhds (c.boundary_subset_range y.property)
-  have hεs : ContMDiff (𝓡 n) 𝓘(ℝ) k ε := ε.contMDiff.of_le (by exact_mod_cast le_top)
-  let e := c'.shrinkBy hεs hε fun y ↦ (hε1 y).le
-  have he (q) : e q = c' (q.1, normalIioOpensScale (hε q.1) (hε1 q.1).le q.2) :=
+  obtain ⟨ε, hεs, hε, hε1, hεc⟩ := c'.exists_range_shrinkBy_subset (by exact_mod_cast le_top)
+    (c.isOpen_range.mem_nhdsSet.2 c.boundary_subset_range)
+  let e := c'.shrinkBy hεs hε hε1
+  have he (q) : e q = c' (q.1, normalIioOpensScale (hε q.1) (hε1 q.1) q.2) :=
     c'.shrinkBy_apply _ _ _ q
-  have hmem (q) : e q ∈ c.opensRange := by
-    rw [he, c.mem_opensRange]
-    exact hεc _ (normalCoord_normalIioOpensScale_lt (hε q.1) (hε1 q.1).le q.2).le
+  have hmem (q) : e q ∈ c.opensRange := c.mem_opensRange.2 (hεc ⟨q, rfl⟩)
   obtain ⟨F, hF, hFr⟩ := exists_extend_depth (contMDiff_depth_apply e c hmem)
   have hF0 (y) : F (y, 0) = 0 := by
     rw [hFr y 0 (left_mem_Icc.2 (by norm_num)), depthPoint_zero]
@@ -366,12 +361,11 @@ private theorem exists_eventually_depth_le_mul (c c' : SmoothCollar n k M) (hk :
       (hD.abs.continuousAt.eventually_lt_const (lt_add_one |D (x, 0)|))
     obtain ⟨ρ, hρ, hρR⟩ := Metric.mem_nhds_iff.1 hR
     exact ⟨A, hA, ρ, hρ, fun y hy t ht ↦ hAR ⟨hy, hρR (by simpa using ht)⟩⟩
-  have hεx : ∀ᶠ y in 𝓝 x, ε x / 2 < ε y :=
-    ε.contMDiff.continuous.continuousAt.eventually_const_lt (half_lt_self (hε x))
   have hO : {q : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 | (q.1 ∈ A ∧ ε x / 2 < ε q.1) ∧
       (q.2 : EuclideanHalfSpace 1).val 0 < min ρ (1 / 2)} ∈ 𝓝 (x, normalIioOpensZero one_pos) := by
     filter_upwards [continuous_fst.continuousAt.preimage_mem_nhds hA,
-      continuous_fst.continuousAt.eventually hεx, setOf_normalCoord_lt_mem_nhds one_pos
+      (hεs.continuous.comp continuous_fst).continuousAt.eventually_const_lt
+        (half_lt_self (hε x)), setOf_normalCoord_lt_mem_nhds one_pos
         (show 0 < min ρ (1 / 2) by positivity) x] with q h₁ h₂ h₃ using ⟨⟨h₁, h₂⟩, h₃⟩
   have himage := e.isOpenEmbedding.isOpenMap.image_mem_nhds hO
   rw [e.apply_zero, ← c.apply_zero] at himage
@@ -391,10 +385,8 @@ private theorem exists_eventually_depth_le_mul (c c' : SmoothCollar n k M) (hk :
     Real.norm_of_nonneg hq0] at hbound
   have hdepth : c'.depth ⟨c p, h p⟩ = ε q.1 * (q.2 : EuclideanHalfSpace 1).val 0 := by
     rw [c'.depth_eq_of_apply_eq ((he q).symm.trans hqp), normalCoord_normalIioOpensScale]
-  rw [hdepth, mul_assoc]
-  refine hbound.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-  rw [← mul_assoc]
-  refine le_mul_of_one_le_left hq0 ?_
+  rw [hdepth, mul_assoc, ← mul_assoc (2 / ε x)]
+  refine hbound.trans (mul_le_mul_of_nonneg_left (le_mul_of_one_le_left hq0 ?_) (by positivity))
   rw [div_mul_eq_mul_div, one_le_div (hε x)]
   linarith [hq.1.2]
 
@@ -641,6 +633,126 @@ section Closed
 
 variable [T2Space M] [SigmaCompactSpace ↥((𝓡∂ (n + 1)).boundary M)]
 
+/-- Let the image of `e` lie in that of `c'`, and let `w` be a function on the boundary. For a small
+positive smooth function `δ`, the `c'`-depth of the point `e (x, δ x t)` and the value of `w` at its
+`c'`-retraction are, for `0 ≤ t ≤ 1 / 4`, functions `r` and `q` with the bounds needed to solve for
+the depth. -/
+private theorem exists_normalized_depth (e c' : SmoothCollar n k M) (hk : 1 ≤ k)
+    (hmem : ∀ p, e p ∈ c'.opensRange) {w : ↥((𝓡∂ (n + 1)).boundary M) → ℝ}
+    (hw : ContMDiff (𝓡 n) 𝓘(ℝ) k w) :
+    ∃ (δ : C^∞⟮𝓡 n, ↥((𝓡∂ (n + 1)).boundary M); 𝓘(ℝ), ℝ⟯)
+      (r q : ↥((𝓡∂ (n + 1)).boundary M) × ℝ → ℝ), (∀ x, 0 < δ x) ∧ (∀ x, δ x < 1 / 2) ∧
+      ContMDiff ((𝓡 n).prod 𝓘(ℝ)) 𝓘(ℝ) k r ∧ ContMDiff ((𝓡 n).prod 𝓘(ℝ)) 𝓘(ℝ) k q ∧
+      (∀ x, r (x, 0) = 0) ∧ (∀ x t, δ x ^ 2 ≤ deriv (fun t ↦ r (x, t)) t) ∧
+      (∀ x t, |deriv (fun t ↦ q (x, t)) t| ≤ 1) ∧ (∀ x t, |q (x, t) - w x| < 1) ∧
+      ∀ x, ∀ t ∈ Icc (0 : ℝ) (1 / 4), ∀ z, c' z = e (x, depthPoint (δ x * t)) →
+        r (x, t) = (z.2 : EuclideanHalfSpace 1).val 0 ∧ q (x, t) = w z.1 := by
+  let _ : IsManifold (𝓡 n) ∞ ↥((𝓡∂ (n + 1)).boundary M) := isManifold_boundary M
+  obtain ⟨F, hF, hFe⟩ := exists_extend_depth (contMDiff_depth_apply e c' hmem)
+  obtain ⟨Q, hQ, hQe⟩ := exists_extend_depth (I := 𝓡 n) (k := k)
+    (r := fun p ↦ w (c'.retraction ⟨e p, hmem p⟩)) (hw.comp
+      (c'.contMDiff_retraction.comp ((ContMDiff.subtypeVal_comp_iff c'.opensRange _).1
+        e.contMDiff)))
+  have hFQ (x) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) (1 / 2)) {z} (hz : c' z = e (x, depthPoint t)) :
+      F (x, t) = (z.2 : EuclideanHalfSpace 1).val 0 ∧ Q (x, t) = w z.1 := by
+    rw [hFe x t ht, hQe x t ht, c'.depth_eq_of_apply_eq hz, c'.retraction_eq_of_apply_eq hz]
+    exact ⟨rfl, rfl⟩
+  have hFQ0 (x) : F (x, 0) = 0 ∧ Q (x, 0) = w x := by
+    simpa using hFQ x (left_mem_Icc.2 (by norm_num)) (z := (x, normalIioOpensZero one_pos))
+      (by rw [depthPoint_zero, c'.apply_zero, e.apply_zero])
+  obtain ⟨δ, r, q, hδ, hδ2, hr, hq, hrq, hrd, hqd, hqw⟩ :=
+    exists_contMDiff_depth_normalization (η := fun _ ↦ 1 / 2) hk hF hQ
+      (e.deriv_depth_pos c' hk hmem hF hFe) continuous_const fun _ ↦ by norm_num
+  refine ⟨δ, r, q, hδ, hδ2, hr, hq, fun x ↦ ?_, hrd, hqd, fun x t ↦ (hFQ0 x).2 ▸ hqw x t,
+    fun x t ht z hz ↦ ?_⟩
+  · rw [(hrq x 0 (by simp)).1, mul_zero, (hFQ0 x).1]
+  · rw [(hrq x t ((abs_of_nonneg ht.1).trans_le ht.2)).1,
+      (hrq x t ((abs_of_nonneg ht.1).trans_le ht.2)).2]
+    exact hFQ x ⟨mul_nonneg (hδ x).le ht.1, by nlinarith [hδ x, hδ2 x, ht.1, ht.2]⟩ hz
+
+/-- For a positive smooth function `δ` on the boundary, the points of `c'` of depth at most a
+positive smooth function `κ` are points `e (y, δ y t)` with `0 ≤ t ≤ 1 / 4`. -/
+private theorem exists_forall_depth_le_exists_apply_eq (e c' : SmoothCollar n k M)
+    (δ : C^∞⟮𝓡 n, ↥((𝓡∂ (n + 1)).boundary M); 𝓘(ℝ), ℝ⟯) (hδ : ∀ x, 0 < δ x) :
+    ∃ κ : C^∞⟮𝓡 n, ↥((𝓡∂ (n + 1)).boundary M); 𝓘(ℝ), ℝ⟯, (∀ x, 0 < κ x) ∧ (∀ x, κ x < 1) ∧
+      ∀ p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1,
+        (p.2 : EuclideanHalfSpace 1).val 0 ≤ κ p.1 →
+          ∃ y, ∃ t ∈ Icc (0 : ℝ) (1 / 4), e (y, depthPoint (δ y * t)) = c' p := by
+  let _ : IsManifold (𝓡 n) ∞ ↥((𝓡∂ (n + 1)).boundary M) := isManifold_boundary M
+  obtain ⟨κ, hκ, hκ1, hκe⟩ := exists_contMDiffMap_forall_depth_le_mem (I := 𝓡 n)
+    (O := c' ⁻¹' (e '' {p | (p.2 : EuclideanHalfSpace 1).val 0 < δ p.1 / 4})) fun x ↦
+      c'.continuous.continuousAt.preimage_mem_nhds <| by
+        rw [c'.apply_zero]
+        refine (e.isOpenEmbedding.isOpenMap _ (isOpen_lt continuous_normalCoord_snd
+          ((δ.contMDiff.continuous.comp continuous_fst).div_const 4))).mem_nhds
+            ⟨(x, normalIioOpensZero one_pos), ?_, e.apply_zero x⟩
+        simpa using hδ x
+  refine ⟨κ, hκ, hκ1, fun p hp ↦ ?_⟩
+  obtain ⟨⟨y, u⟩, hu, huz⟩ := hκe p hp
+  refine ⟨y, (u : EuclideanHalfSpace 1).val 0 / δ y,
+    ⟨div_nonneg (u : EuclideanHalfSpace 1).property (hδ y).le, (div_le_iff₀ (hδ y)).2 ?_⟩, ?_⟩
+  · linarith [show (u : EuclideanHalfSpace 1).val 0 < δ y / 4 from hu]
+  · rw [mul_div_cancel₀ _ (hδ y).ne', depthPoint_depth, huz]
+
+/-- **Matching the depths of two collars.** Let the image of `e` lie in that of `c'`. There are
+positive functions `δ` and `θ` on the boundary and an increasing change of depth `T` such that, for
+every `0 ≤ t < 1`, the points `e (x, δ x T (x, t))` and the points `c' (y, θ y t)` sweep out the same
+subset of `M`. -/
+private theorem exists_depth_matching (e c' : SmoothCollar n k M) (hk : 1 ≤ k)
+    (hmem : ∀ p, e p ∈ c'.opensRange) :
+    ∃ (δ θ : ↥((𝓡∂ (n + 1)).boundary M) → ℝ) (T : ↥((𝓡∂ (n + 1)).boundary M) × ℝ → ℝ),
+      ContMDiff (𝓡 n) 𝓘(ℝ) k δ ∧ ContMDiff (𝓡 n) 𝓘(ℝ) k θ ∧
+      ContMDiff ((𝓡 n).prod 𝓘(ℝ)) 𝓘(ℝ) k T ∧ (∀ x, 0 < δ x) ∧ (∀ x, δ x < 1 / 2) ∧
+      (∀ x, 0 < θ x) ∧ (∀ x, θ x ≤ 1) ∧
+      (∀ x t, |t| < 1 → |T (x, t)| ≤ |t| / 4 ∧ (0 ≤ t → 0 ≤ T (x, t)) ∧
+        0 < deriv (fun t ↦ T (x, t)) t) ∧
+      ∀ x, ∀ t ∈ Ico (0 : ℝ) 1,
+        (∃ y, c' (y, depthPoint (θ y * t)) = e (x, depthPoint (δ x * T (x, t)))) ∧
+        ∃ y, e (y, depthPoint (δ y * T (y, t))) = c' (x, depthPoint (θ x * t)) := by
+  let _ : IsManifold (𝓡 n) ∞ ↥((𝓡∂ (n + 1)).boundary M) := isManifold_boundary M
+  have hkt : (k : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast le_top
+  -- A proper function `w` on the boundary; `θ` will be a function of `w`.
+  obtain ⟨w, hw, hw0, -⟩ := (exists_contMDiffMap_isProperMap_nonneg_eqOn_zero_iff_isCompact_closure
+    (M := ↥((𝓡∂ (n + 1)).boundary M)) (𝓡 n) (K := ∅)).2 (by simp)
+  have hwc (u : ℝ) : IsCompact {x | w x ≤ u} := by
+    convert hw.isCompact_preimage (isCompact_Icc (a := 0) (b := u)) using 1
+    ext x
+    simp [hw0 x]
+  have hws : ContMDiff (𝓡 n) 𝓘(ℝ) k w := w.contMDiff.of_le hkt
+  obtain ⟨δ, r, q, hδ, hδ2, hr, hq, hr0, hrd, hqd, hqw, hrq⟩ :=
+    e.exists_normalized_depth c' hk hmem hws
+  obtain ⟨κ, hκ, hκ1, hκe⟩ := e.exists_forall_depth_le_exists_apply_eq c' δ hδ
+  obtain ⟨h, hh, hh0, hhm⟩ := exists_contDiff_forall_le_of_isCompact hwc
+    (m := fun x ↦ min (δ x ^ 2 / 4) (κ x)) (by
+      have := δ.contMDiff.continuous
+      have := κ.contMDiff.continuous
+      fun_prop) fun x ↦ lt_min (by have := hδ x; positivity) (hκ x)
+  obtain ⟨T, hT, hTiff, hTd⟩ := exists_contMDiff_depth_solution (m := fun x ↦ δ x ^ 2) hk hr hq
+    hh hh0 (fun x ↦ by have := hδ x; positivity) hr0 hrd hqd fun x t ↦ by
+      have h₂ := hhm x (q (x, t)) (by linarith [(abs_lt.1 (hqw x t)).1])
+      exact ⟨h₂.1.trans (min_le_left _ _), h₂.2.trans (min_le_left _ _)⟩
+  have hθκ (x) : h (w x) ≤ κ x := (hhm x (w x) (by linarith)).1.trans (min_le_right _ _)
+  refine ⟨δ, fun x ↦ h (w x), T, δ.contMDiff.of_le hkt, (hh.of_le hkt).contMDiff.comp hws, hT, hδ,
+    hδ2, fun x ↦ hh0 _, fun x ↦ (hθκ x).trans (hκ1 x).le, hTd, fun x t ht ↦ ?_⟩
+  have ht1 : |t| < 1 := (abs_of_nonneg ht.1).trans_lt ht.2
+  constructor
+  · -- The `c'`-depth of `e (x, δ x T)` is `t θ` at its `c'`-retraction.
+    have hT4 : T (x, t) ∈ Icc (0 : ℝ) (1 / 4) :=
+      ⟨(hTd x _ ht1).2.1 ht.1, (le_abs_self _).trans ((hTd x _ ht1).1.trans (by linarith))⟩
+    obtain ⟨z, hz⟩ := c'.mem_opensRange.1 (hmem (x, depthPoint (δ x * T (x, t))))
+    have hTr := (hTiff x _ ht1.le _).2 rfl
+    rw [(hrq x _ hT4 z hz).1, (hrq x _ hT4 z hz).2, mul_comm] at hTr
+    exact ⟨z.1, by rw [← hTr, depthPoint_depth, ← hz]⟩
+  · -- `c' (x, θ x t)` is a point `e (y, δ y s)` with `s ≤ 1 / 4`, and `s = T (y, t)`.
+    have hθt := mul_nonneg (hh0 (w x)).le ht.1
+    have hle := mul_le_of_le_one_right (hh0 (w x)).le ht.2.le
+    have hd := depth_depthPoint hθt (hle.trans_lt ((hθκ x).trans_lt (hκ1 x)))
+    obtain ⟨y, s, hs, hes⟩ := hκe (x, depthPoint (h (w x) * t)) (hd.trans_le (hle.trans (hθκ x)))
+    have hrs := hrq y s hs _ hes.symm
+    rw [hd] at hrs
+    refine ⟨y, ?_⟩
+    rw [(hTiff y t ht1.le s).1 (by rw [hrs.1, hrs.2, mul_comm]), hes]
+
 /-- **Making the depths of two collars agree.** Let the parts of depth at most `3 / 4` of the
 collars `c` and `c'` be closed in `M`. Diffeotopies which move points along the segments of `c` and
 `c'` carry `c` and `c'` to collars `d` and `d'` whose points of depth `t` sweep out the same subset
@@ -661,149 +773,50 @@ private theorem exists_diffeotopy_depth_eq (c c' : SmoothCollar n k M) (hk : 1 �
       ∀ p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1,
         (p.2 : EuclideanHalfSpace 1).val 0 < 3 / 8 →
           (∃ y, d' (y, p.2) = d p) ∧ ∃ y, d (y, p.2) = d' p := by
-  let _ : IsManifold (𝓡 n) ∞ ↥((𝓡∂ (n + 1)).boundary M) := isManifold_boundary M
-  have hkt : (k : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast le_top
-  have hdepth : Continuous fun p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 ↦
-      (p.2 : EuclideanHalfSpace 1).val 0 :=
-    (contMDiff_val_zero (k := 0)).continuous.comp (continuous_subtypeVal.comp continuous_snd)
-  -- Shrink `c` to a collar `e` with image in that of `c'`.
-  obtain ⟨ε, hε, hε1, hεc⟩ := exists_contMDiffMap_forall_depth_le_mem (I := 𝓡 n)
-    (O := c ⁻¹' range c') fun x ↦ c.continuous.continuousAt.preimage_mem_nhds <| by
-      rw [c.apply_zero]
-      exact c'.isOpen_range.mem_nhds (c'.boundary_subset_range x.property)
-  have hεs : ContMDiff (𝓡 n) 𝓘(ℝ) k ε := ε.contMDiff.of_le hkt
-  let e := c.shrinkBy hεs hε fun x ↦ (hε1 x).le
-  have he (p) : e p = c (p.1, normalIioOpensScale (hε p.1) (hε1 p.1).le p.2) :=
-    c.shrinkBy_apply _ _ _ p
-  have hmem (p) : e p ∈ c'.opensRange := by
-    rw [he, c'.mem_opensRange]
-    exact hεc _ (normalCoord_normalIioOpensScale_lt (hε p.1) (hε1 p.1).le p.2).le
-  -- Extend the `c'`-depth of `e (x, t)`, and a proper function of its `c'`-retraction, to `t ∈ ℝ`.
-  obtain ⟨w, hw, hw0, -⟩ := (exists_contMDiffMap_isProperMap_nonneg_eqOn_zero_iff_isCompact_closure
-    (M := ↥((𝓡∂ (n + 1)).boundary M)) (𝓡 n) (K := ∅)).2 (by simp)
-  have hwc (u : ℝ) : IsCompact {x | w x ≤ u} := by
-    convert hw.isCompact_preimage (isCompact_Icc (a := 0) (b := u)) using 1
-    ext x
-    simp [hw0 x]
-  obtain ⟨F, hF, hFe⟩ := exists_extend_depth (contMDiff_depth_apply e c' hmem)
-  obtain ⟨Q, hQ, hQe⟩ := exists_extend_depth (I := 𝓡 n) (k := k)
-    (r := fun p ↦ w (c'.retraction ⟨e p, hmem p⟩)) ((w.contMDiff.of_le hkt).comp
-      (c'.contMDiff_retraction.comp ((ContMDiff.subtypeVal_comp_iff c'.opensRange _).1
-        e.contMDiff)))
-  have hFQ (x) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) (1 / 2)) {z} (hz : c' z = e (x, depthPoint t)) :
-      F (x, t) = (z.2 : EuclideanHalfSpace 1).val 0 ∧ Q (x, t) = w z.1 := by
-    rw [hFe x t ht, hQe x t ht, c'.depth_eq_of_apply_eq hz, c'.retraction_eq_of_apply_eq hz]
-    exact ⟨rfl, rfl⟩
-  have hFQ0 (x) : F (x, 0) = 0 ∧ Q (x, 0) = w x := by
-    simpa using hFQ x (left_mem_Icc.2 (by norm_num)) (z := (x, normalIioOpensZero one_pos))
-      (by rw [depthPoint_zero, c'.apply_zero, e.apply_zero])
-  obtain ⟨δ, r, q, hδ, hδ2, hr, hq, hrq, hrd, hqd, hqw⟩ :=
-    exists_contMDiff_depth_normalization (η := fun _ ↦ 1 / 2) hk hF hQ
-      (e.deriv_depth_pos c' hk hmem hF hFe) continuous_const fun _ ↦ by norm_num
-  have hrq' (x) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) (1 / 4)) {z}
-      (hz : c' z = e (x, depthPoint (δ x * t))) :
-      r (x, t) = (z.2 : EuclideanHalfSpace 1).val 0 ∧ q (x, t) = w z.1 := by
-    have h := hrq x t ((abs_of_nonneg ht.1).trans_le ht.2)
-    rw [h.1, h.2]
-    exact hFQ x ⟨mul_nonneg (hδ x).le ht.1, by nlinarith [hδ x, hδ2 x, ht.1, ht.2]⟩ hz
-  -- The points of `c'` of depth at most `κ` are points of `e` of small depth.
-  obtain ⟨κ, hκ, hκ1, hκe⟩ := exists_contMDiffMap_forall_depth_le_mem (I := 𝓡 n)
-    (O := c' ⁻¹' (e '' {p | (p.2 : EuclideanHalfSpace 1).val 0 < δ p.1 / 4})) fun x ↦
-      c'.continuous.continuousAt.preimage_mem_nhds <| by
-        rw [c'.apply_zero]
-        refine (e.isOpenEmbedding.isOpenMap _ (isOpen_lt hdepth
-          ((δ.contMDiff.continuous.comp continuous_fst).div_const 4))).mem_nhds
-            ⟨(x, normalIioOpensZero one_pos), ?_, e.apply_zero x⟩
-        simpa using hδ x
-  obtain ⟨h, hh, hh0, hhm⟩ := exists_contDiff_forall_le_of_isCompact hwc
-    (m := fun x ↦ min (δ x ^ 2 / 4) (κ x)) (by
-      have := δ.contMDiff.continuous
-      have := κ.contMDiff.continuous
-      fun_prop) fun x ↦ lt_min (by have := hδ x; positivity) (hκ x)
-  obtain ⟨T, hT, hTiff, hTd⟩ := exists_contMDiff_depth_solution (m := fun x ↦ δ x ^ 2) hk hr hq
-    hh hh0 (fun x ↦ by have := hδ x; positivity) (fun x ↦ by
-      rw [(hrq x 0 (by simp)).1, mul_zero, (hFQ0 x).1]) hrd hqd fun x t ↦ by
-      have h₁ := hqw x t
-      rw [(hFQ0 x).2, abs_lt] at h₁
-      have h₂ := hhm x (q (x, t)) (by linarith)
-      exact ⟨h₂.1.trans (min_le_left _ _), h₂.2.trans (min_le_left _ _)⟩
-  -- Scale the depth of `c'` by `θ = h ∘ w`, and change that of `c` by the solution `T`.
-  let θ (x : ↥((𝓡∂ (n + 1)).boundary M)) : ℝ := h (w x)
-  have hθ0 (x) : 0 < θ x := hh0 _
-  have hθκ (x) : θ x ≤ κ x := (hhm x (w x) (by linarith)).1.trans (min_le_right _ _)
-  have hθs : ContMDiff (𝓡 n) 𝓘(ℝ) k θ :=
-    (hh.of_le hkt).contMDiff.comp (w.contMDiff.of_le hkt)
-  have hδs : ContMDiff (𝓡 n) 𝓘(ℝ) k δ := δ.contMDiff.of_le hkt
+  have hk0 : (k : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (one_pos.trans_le hk).ne'
+  -- Shrink `c` to a collar `e` with image in that of `c'`, and match the depths of `e` and `c'`.
+  obtain ⟨ε, hεs, hε, hε1, hεc⟩ := c.exists_range_shrinkBy_subset (by exact_mod_cast le_top)
+    (c'.isOpen_range.mem_nhdsSet.2 c'.boundary_subset_range)
+  obtain ⟨δ, θ, T, hδs, hθs, hT, hδ, hδ2, hθ0, hθ1, hTd, hsweep⟩ :=
+    (c.shrinkBy hεs hε hε1).exists_depth_matching c' hk fun p ↦
+      c'.mem_opensRange.2 (hεc ⟨p, rfl⟩)
   have hlt {t : ℝ} (ht : |t| < 3 / 4) : |t| < 1 := ht.trans (by norm_num)
   have hεδ (x) : 0 < ε x * δ x := mul_pos (hε x) (hδ x)
-  have hεδ1 (x) : ε x * δ x ≤ 1 :=
-    (mul_le_of_le_one_left (hδ x).le (hε1 x).le).trans ((hδ2 x).le.trans (by norm_num))
   obtain ⟨d, Φ, hΦb, hΦK, hΦd, -, -, hd⟩ := c.exists_diffeotopy_final_apply_eq_reparam hc hk
     (F := fun z ↦ ε z.1 * δ z.1 * T z)
     (((hεs.comp contMDiff_fst).mul (hδs.comp contMDiff_fst)).mul hT)
     (fun x t ht ↦ by
       dsimp only
       rw [abs_mul, abs_of_pos (hεδ x)]
-      refine (mul_le_of_le_one_left (abs_nonneg _) (hεδ1 x)).trans
-        ((hTd x t (hlt ht)).1.trans ?_)
+      have h1 : ε x * δ x ≤ 1 :=
+        (mul_le_of_le_one_left (hδ x).le (hε1 x)).trans ((hδ2 x).le.trans (by norm_num))
+      refine (mul_le_of_le_one_left (abs_nonneg _) h1).trans ((hTd x t (hlt ht)).1.trans ?_)
       linarith [abs_nonneg t])
-    fun x t ht ↦ by
-      have hk0 : (k : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (one_pos.trans_le hk).ne'
-      have := ((hT (x, t)).hasDerivAt_deriv_slice_snd hk0).const_mul (ε x * δ x)
-      exact (mul_pos (hεδ x) (hTd x t (hlt ht)).2.2).trans_eq this.deriv.symm
+    fun x t ht ↦ (mul_pos (hεδ x) (hTd x t (hlt ht)).2.2).trans_eq
+      (((hT (x, t)).hasDerivAt_deriv_slice_snd hk0).const_mul (ε x * δ x)).deriv.symm
   obtain ⟨d', Φ', hΦb', hΦK', hΦd', hcl, hsub, hd'⟩ := c'.exists_diffeotopy_final_apply_eq_reparam
     hc' hk (F := fun z ↦ θ z.1 * z.2) ((hθs.comp contMDiff_fst).mul contMDiff_snd)
     (fun x t _ ↦ by
       dsimp only
       rw [abs_mul, abs_of_pos (hθ0 x)]
-      exact mul_le_of_le_one_left (abs_nonneg _) ((hθκ x).trans (hκ1 x).le))
+      exact mul_le_of_le_one_left (abs_nonneg _) (hθ1 x))
     fun x t _ ↦ (hθ0 x).trans_eq (by simp)
-  refine ⟨d, d', Φ, Φ', ⟨hΦb, hΦK, hΦd⟩, ⟨hΦb', hΦK', hΦd'⟩, hcl, hsub, fun p hp ↦ ⟨?_, ?_⟩⟩
-  all_goals
-    obtain ⟨x, t⟩ := p
-    have ht0 : 0 ≤ (t : EuclideanHalfSpace 1).val 0 := (t : EuclideanHalfSpace 1).property
-    have ht1 : |(t : EuclideanHalfSpace 1).val 0| < 1 :=
-      (abs_of_nonneg ht0).trans_lt (hp.trans (by norm_num))
-  · -- `d (x, t)` is the point `e (x, δ x T)`, whose `c'`-depth is `t θ` at its `c'`-retraction.
-    obtain ⟨s, hs, hds⟩ := hd (x, t) hp
-    have hTt := (hTd x _ ht1).1
-    have hT4 : T (x, (t : EuclideanHalfSpace 1).val 0) ∈ Icc (0 : ℝ) (1 / 4) :=
-      ⟨(hTd x _ ht1).2.1 ht0, (le_abs_self _).trans (hTt.trans (by linarith))⟩
-    have hδT := mul_nonneg (hδ x).le hT4.1
-    have hδT1 : δ x * T (x, (t : EuclideanHalfSpace 1).val 0) < 1 := by
-      nlinarith [hδ x, hδ2 x, hT4.1, hT4.2]
-    obtain ⟨z, hz⟩ := c'.mem_opensRange.1
-      (hmem (x, depthPoint (δ x * T (x, (t : EuclideanHalfSpace 1).val 0))))
-    have hrz := hrq' x hT4 hz
-    have hTr := (hTiff x _ ht1.le _).2 rfl
-    rw [hrz.1, hrz.2] at hTr
-    obtain ⟨s', hs', hds'⟩ := hd' (z.1, t) hp
-    refine ⟨z.1, ?_⟩
-    have hs'z : s' = z.2 := normalIioOpens_ext (by rw [hs', hTr]; exact mul_comm _ _)
-    rw [hds', hs'z, hds]
-    refine hz.trans ((he _).trans (congrArg c (Prod.ext rfl (normalIioOpens_ext ?_))))
-    rw [normalCoord_normalIioOpensScale, depth_depthPoint hδT hδT1, hs, mul_assoc]
-  · -- `d' (x, t) = c' (x, θ x t)` is a point `e (y, δ y u)` with `u < 1 / 4`, and `u = T (y, t)`.
-    obtain ⟨s', hs', hds'⟩ := hd' (x, t) hp
-    have hs'κ : (s' : EuclideanHalfSpace 1).val 0 ≤ κ x := by
-      rw [hs']
-      exact (mul_le_of_le_one_right (hθ0 x).le ((le_abs_self _).trans ht1.le)).trans (hθκ x)
-    obtain ⟨⟨y, u⟩, hu, huz⟩ := hκe (x, s') hs'κ
-    have hu0 : 0 ≤ (u : EuclideanHalfSpace 1).val 0 := (u : EuclideanHalfSpace 1).property
-    have hδu : δ y * ((u : EuclideanHalfSpace 1).val 0 / δ y) = (u : EuclideanHalfSpace 1).val 0 :=
-      mul_div_cancel₀ _ (hδ y).ne'
-    have hu4 : (u : EuclideanHalfSpace 1).val 0 / δ y ∈ Icc (0 : ℝ) (1 / 4) := by
-      refine ⟨div_nonneg hu0 (hδ y).le, (div_le_iff₀ (hδ y)).2 ?_⟩
-      have : (u : EuclideanHalfSpace 1).val 0 < δ y / 4 := hu
-      linarith
-    have hrz := hrq' y hu4 (z := (x, s')) (by rw [hδu, depthPoint_depth, huz])
-    have hTu : T (y, (t : EuclideanHalfSpace 1).val 0) = (u : EuclideanHalfSpace 1).val 0 / δ y :=
-      (hTiff y _ ht1.le _).1 (by rw [hrz.1, hrz.2, hs']; exact mul_comm _ _)
+  refine ⟨d, d', Φ, Φ', ⟨hΦb, hΦK, hΦd⟩, ⟨hΦb', hΦK', hΦd'⟩, hcl, hsub, fun ⟨x, t⟩ hp ↦ ?_⟩
+  have ht : (t : EuclideanHalfSpace 1).val 0 ∈ Ico (0 : ℝ) 1 :=
+    ⟨(t : EuclideanHalfSpace 1).property, hp.trans (by norm_num)⟩
+  have hde (y) : d (y, t) = c.shrinkBy hεs hε hε1
+      (y, depthPoint (δ y * T (y, (t : EuclideanHalfSpace 1).val 0))) := by
     obtain ⟨s, hs, hds⟩ := hd (y, t) hp
-    refine ⟨y, ?_⟩
-    rw [hds, hds', ← huz, he]
+    obtain ⟨hT4, hT0, -⟩ := hTd y _ ((abs_of_nonneg ht.1).trans_lt ht.2)
+    rw [abs_of_nonneg ht.1, abs_of_nonneg (hT0 ht.1)] at hT4
+    rw [hds, shrinkBy_apply]
     refine congrArg c (Prod.ext rfl (normalIioOpens_ext ?_))
-    rw [normalCoord_normalIioOpensScale, hs, hTu, mul_assoc, hδu]
+    rw [normalCoord_normalIioOpensScale, depth_depthPoint (mul_nonneg (hδ y).le (hT0 ht.1))
+      (by nlinarith [hδ y, hδ2 y, hT0 ht.1, ht.2]), hs, mul_assoc]
+  have hde' (y) : d' (y, t) = c' (y, depthPoint (θ y * (t : EuclideanHalfSpace 1).val 0)) := by
+    obtain ⟨s, hs, hds⟩ := hd' (y, t) hp
+    rw [hds, ← hs, depthPoint_depth]
+  simpa only [hde, hde'] using hsweep x _ ht
 
 /-- Two collars whose parts of depth at most `3 / 4` are closed are carried to each other near the
 boundary by a diffeotopy fixing the boundary and every point outside these parts. -/
@@ -945,10 +958,7 @@ theorem exists_diffeomorph_eventually_eq_of_sigmaCompactSpace (c c' : SmoothColl
   obtain ⟨ε, hεs, hε, hε1, Φ, hb, hΦU, hΦ⟩ := c.exists_diffeotopy_final_comp_shrinkBy_eq c' hk hU
   refine ⟨Φ.final, fun x hx ↦ (Φ.final_apply x).trans (hb 1 x hx),
     fun x hx ↦ (Φ.final_apply x).trans (hΦU 1 x hx), fun x ↦ ?_⟩
-  have hdepth : Continuous fun p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 ↦
-      (p.2 : EuclideanHalfSpace 1).val 0 :=
-    (contMDiff_val_zero (k := 0)).continuous.comp (continuous_subtypeVal.comp continuous_snd)
-  filter_upwards [(isOpen_lt hdepth (hεs.continuous.comp continuous_fst)).mem_nhds
+  filter_upwards [(isOpen_lt continuous_normalCoord_snd (hεs.continuous.comp continuous_fst)).mem_nhds
     (show (x, normalIioOpensZero one_pos) ∈ _ by simpa using hε x)] with p hp
   -- Both collars are read through the same point of `∂M × [0, 1)`.
   obtain ⟨s, hs⟩ : p.2 ∈ range (normalIioOpensScale (hε p.1) (hε1 p.1)) := by

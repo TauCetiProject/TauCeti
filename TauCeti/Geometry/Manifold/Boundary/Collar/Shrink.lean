@@ -73,6 +73,8 @@ uniqueness of collars that allows replacing a collar by a thinner one.
   depth `1 / 2`, fixing the zero slice and the depths from `3 / 4` on.
 * `TauCeti.EuclideanHalfSpace.exists_contMDiffMap_forall_depth_le_mem`: over a σ-compact base, a
   neighbourhood of the zero slice contains the points of depth at most a positive smooth function.
+* `TauCeti.SmoothCollar.exists_range_shrinkBy_subset`: a collar of a σ-compact boundary can be shrunk
+  into a prescribed neighbourhood of the boundary.
 * `TauCeti.SmoothCollar.isClosed_image_shrinkBy_depth_le`: the parts of depth at most `a < 1` of a
   collar shrunk into a closed subset of the image of the original collar are closed.
 * `TauCeti.SmoothCollar.exists_diffeotopy_extend`: a diffeotopy of `∂M × [0, 1)` fixing the zero
@@ -196,6 +198,11 @@ theorem normalIioOpensScale_comp :
       normalIioOpensScale (mul_pos hε hδ) ((mul_le_of_le_one_left hδ.le hε1).trans hδ1) :=
   funext fun t ↦ Subtype.ext (Subtype.ext (by simp only [comp_apply, coe_normalIioOpensScale_apply,
     smul_smul]))
+
+/-- The depth is a continuous function on `B × [0, 1)`. -/
+theorem continuous_normalCoord_snd {B : Type*} [TopologicalSpace B] :
+    Continuous fun p : B × normalIioOpens 1 ↦ (p.2 : EuclideanHalfSpace 1).val 0 :=
+  (contMDiff_val_zero (k := 0)).continuous.comp (continuous_subtypeVal.comp continuous_snd)
 
 section ScaleBy
 
@@ -363,12 +370,9 @@ collar of depth at most `a < 1` are closed in `M`. -/
 theorem isClosed_image_shrinkBy_depth_le {V : Set M} (hV : IsClosed V) (hVc : V ⊆ range c)
     (hεV : range (c.shrinkBy hεs hε hε1) ⊆ V) {a : ℝ} (ha : a < 1) :
     IsClosed (c.shrinkBy hεs hε hε1 '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ a}) := by
-  have hdepth : Continuous fun p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 ↦
-      (p.2 : EuclideanHalfSpace 1).val 0 :=
-    (contMDiff_val_zero (k := 0)).continuous.comp (continuous_subtypeVal.comp continuous_snd)
   -- In the coordinates of `c`, this is the closed set of points `(x, t)` with `t ≤ ε x a`.
-  obtain ⟨C, hC, hCc⟩ := c.isOpenEmbedding.isInducing.isClosed_iff.1 (isClosed_le hdepth
-    ((hεs.continuous.comp continuous_fst).mul (continuous_const (y := a))))
+  obtain ⟨C, hC, hCc⟩ := c.isOpenEmbedding.isInducing.isClosed_iff.1
+    (isClosed_le continuous_normalCoord_snd ((hεs.continuous.comp continuous_fst).mul (continuous_const (y := a))))
   have hmem (p) : c p ∈ C ↔ (p.2 : EuclideanHalfSpace 1).val 0 ≤ ε p.1 * a :=
     Set.ext_iff.1 hCc p
   convert hC.inter hV using 1
@@ -386,6 +390,22 @@ theorem isClosed_image_shrinkBy_depth_le {V : Set M} (hV : IsClosed V) (hVc : V 
     exact ⟨_, le_of_mul_le_mul_left hp (hε p.1), hs⟩
 
 end ShrinkBy
+
+/-- **Shrinking a collar into a neighbourhood of the boundary.** If the boundary is Hausdorff and
+σ-compact, every `C^k` collar, `k ≤ ∞`, can be shrunk by a function on the boundary into a
+prescribed neighbourhood of the boundary. -/
+theorem exists_range_shrinkBy_subset [IsManifold (𝓡∂ (n + 1)) ∞ M]
+    [T2Space ↥((𝓡∂ (n + 1)).boundary M)] [SigmaCompactSpace ↥((𝓡∂ (n + 1)).boundary M)]
+    (hk : k ≤ ∞) {U : Set M} (hU : U ∈ 𝓝ˢ ((𝓡∂ (n + 1)).boundary M)) :
+    ∃ (ε : ↥((𝓡∂ (n + 1)).boundary M) → ℝ) (hεs : ContMDiff (𝓡 n) 𝓘(ℝ) k ε)
+      (hε : ∀ x, 0 < ε x) (hε1 : ∀ x, ε x ≤ 1), range (c.shrinkBy hεs hε hε1) ⊆ U := by
+  let _ : IsManifold (𝓡 n) ∞ ↥((𝓡∂ (n + 1)).boundary M) := isManifold_boundary M
+  obtain ⟨ε, hε, hε1, hεU⟩ := exists_contMDiffMap_forall_depth_le_mem (I := 𝓡 n) (O := c ⁻¹' U)
+    fun x ↦ c.continuous.continuousAt.preimage_mem_nhds
+      (by rw [c.apply_zero]; exact mem_nhdsSet_iff_forall.1 hU x x.property)
+  refine ⟨ε, ε.contMDiff.of_le hk, hε, fun x ↦ (hε1 x).le, ?_⟩
+  rw [range_shrinkBy]
+  exact image_subset_iff.2 fun p hp ↦ hεU p (le_of_lt hp)
 
 end SmoothCollar
 
