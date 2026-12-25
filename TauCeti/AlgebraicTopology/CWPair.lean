@@ -218,7 +218,6 @@ def excision (A B : CWComplex.Subcomplex (univ : Set X)) :
 lemma excision_hom_fst_apply (A B : CWComplex.Subcomplex (univ : Set X)) (x : (A : Set X)) :
     Hom.fst (excision A B).hom x = (x : X) := (rfl)
 
-@[simp]
 lemma excision_hom_snd_apply (A B : CWComplex.Subcomplex (univ : Set X))
     (x : ((A ⊓ B : CWComplex.Subcomplex (univ : Set X)) : Set X)) :
     Hom.snd (excision A B).hom x = (⟨x, x.property.2⟩ : (B : Set X)) := (rfl)
