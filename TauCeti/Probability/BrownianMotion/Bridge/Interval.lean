@@ -21,9 +21,10 @@ unit time: the variance at time `t` is `θ (t - a) (b - t) / (b - a)`.
 
 Conversely, `TauCeti.standardBrownianBridgePathOn r s` cuts a path on `[0, 1]` out of a path `ω` on
 `[0, ∞)`: the part of `ω` on `[r, r + s]` minus the interpolation of its end values, scaled to
-`[0, 1]`. Under Wiener measure it is a standard Brownian bridge, and it is independent of all values
-of `ω` outside the open interval `(r, r + s)`. So, given its values outside `(r, r + s)`, a Brownian
-motion is on `[r, r + s]` a Brownian bridge between its values at `r` and `r + s`.
+`[0, 1]`. Under Wiener measure it is independent of all values of `ω` outside the open interval
+`(r, r + s)`, and for `s ≠ 0` it is a standard Brownian bridge. So, given its values outside
+`(r, r + s)`, a Brownian motion is on `[r, r + s]` a Brownian bridge between its values at `r` and
+`r + s`.
 
 ## Main definitions
 
@@ -36,8 +37,8 @@ motion is on `[r, r + s]` a Brownian bridge between its values at `r` and `r + s
 * `TauCeti.integral_bridgePath`, `TauCeti.variance_bridgePath`: mean and variance at each time.
 * `TauCeti.bridgePath_standardBrownianBridgePathOn`: a path is on `[r, r + s]` made of its end
   values and the path cut out of it.
-* `TauCeti.hasLaw_standardBrownianBridgePathOn`: under Wiener measure the path cut out is a standard
-  Brownian bridge.
+* `TauCeti.hasLaw_standardBrownianBridgePathOn`: for `s ≠ 0` the path cut out of `[r, r + s]` is
+  under Wiener measure a standard Brownian bridge.
 * `TauCeti.indepFun_standardBrownianBridgePathOn`: it is independent of the values outside
   `(r, r + s)`.
 
@@ -160,7 +161,8 @@ theorem bridgePath_standardBrownianBridgePathOn (θ : ℝ) {r s t : ℝ≥0} (ht
   field_simp
   ring
 
-/-- Under Wiener measure the path cut out of `[r, r + s]` is a standard Brownian bridge. -/
+/-- For `s ≠ 0` the path cut out of `[r, r + s]` is under Wiener measure a standard Brownian
+bridge. -/
 theorem hasLaw_standardBrownianBridgePathOn (r : ℝ≥0) {s : ℝ≥0} (hs : s ≠ 0) :
     HasLaw (standardBrownianBridgePathOn r s) standardBrownianBridgeMeasure wienerMeasure := by
   let shift (ω : C(ℝ≥0, ℝ)) : C(ℝ≥0, ℝ) := ⟨fun t ↦ ω (r + t) - ω r, by fun_prop⟩

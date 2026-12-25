@@ -20,7 +20,8 @@ some of its curves and to a smaller set of times.
 
 ## Main results
 
-* `ContinuousMap.IsStrictlyOrdered.restrictTime`: restriction in time preserves strict ordering.
+* `ContinuousMap.IsStrictlyOrdered.restrictLines`, `ContinuousMap.IsStrictlyOrdered.restrictTime`:
+  both restrictions preserve strict ordering.
 * `TauCeti.restrictLines_restrictTime`: restricting twice is a single restriction.
 -/
 
@@ -48,6 +49,13 @@ theorem continuous_restrictLines (K : Set ι) (h : Λ' ⊆ Λ) :
     Continuous (restrictLines (R := R) K h) :=
   ContinuousMap.continuous_precomp _
 
+/-- Restriction to some curves and times preserves strict ordering. -/
+theorem _root_.ContinuousMap.IsStrictlyOrdered.restrictLines [Preorder ι] [Preorder R]
+    {L : C(ι × Λ, R)} (hL : L.IsStrictlyOrdered) (K : Set ι) (h : Λ' ⊆ Λ) :
+    (restrictLines K h L).IsStrictlyOrdered := by
+  unfold TauCeti.restrictLines
+  exact hL.comp ⟨Subtype.val, continuous_subtypeVal⟩ (.inclusion h) (Subtype.val_strictMono _)
+
 /-- The restriction of a line configuration to the times in `Λ'`, with all its curves. -/
 def restrictTime (h : Λ' ⊆ Λ) (L : C(ι × Λ, R)) : C(ι × Λ', R) :=
   L.comp (.prodMap (.id ι) (.inclusion h))
@@ -64,8 +72,8 @@ theorem continuous_restrictTime (h : Λ' ⊆ Λ) : Continuous (restrictTime (ι 
 
 /-- Restriction in time preserves strict ordering. -/
 theorem _root_.ContinuousMap.IsStrictlyOrdered.restrictTime [Preorder ι] [Preorder R]
-    {L : C(ι × Λ, R)}
-    (hL : L.IsStrictlyOrdered) (h : Λ' ⊆ Λ) : (restrictTime h L).IsStrictlyOrdered := by
+    {L : C(ι × Λ, R)} (hL : L.IsStrictlyOrdered) (h : Λ' ⊆ Λ) :
+    (restrictTime h L).IsStrictlyOrdered := by
   unfold TauCeti.restrictTime
   exact hL.comp (.id ι) (.inclusion h) strictMono_id
 

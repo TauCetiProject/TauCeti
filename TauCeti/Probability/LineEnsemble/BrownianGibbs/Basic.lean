@@ -256,13 +256,13 @@ theorem isProbabilityMeasure_resampledMeasure (hθ : 0 < θ) (k l : ι) (hab : a
     infer_instance
 
 /-- Almost surely the resampled curves have the same end values as the configuration. -/
-theorem ae_eval_eq_resampledMeasure (θ : ℝ) (k l : ι) (hab : a < b) (h : Icc a b ⊆ Λ)
+theorem ae_eval_eq_resampledMeasure (θ : ℝ) (k l : ι) (hab : a ≤ b) (h : Icc a b ⊆ Λ)
     (L : C(ι × Λ, ℝ)) :
-    ∀ᵐ z ∂resampledMeasure θ k l hab.le h L, ∀ i : Icc k l,
-      z (i, ⟨a, left_mem_Icc.2 hab.le⟩) = L (i, ⟨a, h (left_mem_Icc.2 hab.le)⟩) ∧
-        z (i, ⟨b, right_mem_Icc.2 hab.le⟩) = L (i, ⟨b, h (right_mem_Icc.2 hab.le)⟩) := by
+    ∀ᵐ z ∂resampledMeasure θ k l hab h L, ∀ i : Icc k l,
+      z (i, ⟨a, left_mem_Icc.2 hab⟩) = L (i, ⟨a, h (left_mem_Icc.2 hab)⟩) ∧
+        z (i, ⟨b, right_mem_Icc.2 hab⟩) = L (i, ⟨b, h (right_mem_Icc.2 hab)⟩) := by
   rw [resampledMeasure_def]
-  exact ae_eval_eq_avoidingBridgeMeasure hab θ _ _ _ _
+  exact ae_eval_eq_avoidingBridgeMeasure hab θ (fun hab' ↦ by simp only [hab']) _ _
 
 /-- Almost surely the resampled curves are strictly ordered and strictly between the neighbouring
 curves of the block. -/

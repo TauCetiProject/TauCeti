@@ -166,20 +166,25 @@ theorem support_brownianBridgeEnsembleMeasure {a b θ : ℝ} (hab : a < b) (hθ 
   exact isClosed_iInter fun i ↦ (isClosed_eq (by fun_prop) continuous_const).inter
     (isClosed_eq (by fun_prop) continuous_const)
 
-/-- Almost every configuration of independent Brownian bridges has the prescribed end values. -/
-theorem ae_eval_eq_brownianBridgeEnsembleMeasure {a b : ℝ} (hab : a < b) (θ : ℝ) (x y : ι → ℝ) :
+/-- Almost every configuration of independent Brownian bridges has the prescribed end values. If the
+two end times agree, then so must the end values. -/
+theorem ae_eval_eq_brownianBridgeEnsembleMeasure {a b : ℝ} (hab : a ≤ b) (θ : ℝ) {x y : ι → ℝ}
+    (hxy : a = b → x = y) :
     ∀ᵐ L ∂brownianBridgeEnsembleMeasure a b θ x y, ∀ i,
-      L (i, ⟨a, left_mem_Icc.2 hab.le⟩) = x i ∧ L (i, ⟨b, right_mem_Icc.2 hab.le⟩) = y i := by
+      L (i, ⟨a, left_mem_Icc.2 hab⟩) = x i ∧ L (i, ⟨b, right_mem_Icc.2 hab⟩) = y i := by
   refine ae_all_iff.2 fun i ↦ ?_
   have hs : MeasurableSet {L : C(ι × Icc a b, ℝ) |
-      L (i, ⟨a, left_mem_Icc.2 hab.le⟩) = x i ∧ L (i, ⟨b, right_mem_Icc.2 hab.le⟩) = y i} :=
+      L (i, ⟨a, left_mem_Icc.2 hab⟩) = x i ∧ L (i, ⟨b, right_mem_Icc.2 hab⟩) = y i} :=
     (measurableSet_eq_fun (ContinuousMap.measurable_eval _) measurable_const).inter
       (measurableSet_eq_fun (ContinuousMap.measurable_eval _) measurable_const)
   refine (ae_map_iff (continuous_bridgeEnsemble a b θ x y).measurable.aemeasurable hs).2 ?_
   filter_upwards [(Measure.quasiMeasurePreserving_eval _ i).ae
     (ae_eval_zero_standardBrownianBridgeMeasure.and ae_eval_one_standardBrownianBridgeMeasure)]
     with X hX
-  exact ⟨bridgePath_left a b θ _ _ hX.1, bridgePath_right hab.ne θ _ _ hX.2⟩
+  refine ⟨bridgePath_left a b θ _ _ hX.1, ?_⟩
+  rcases hab.eq_or_lt with rfl | hlt
+  · exact (bridgePath_left a a θ _ _ hX.1).trans (congrFun (hxy rfl) i)
+  · exact bridgePath_right hlt.ne θ _ _ hX.2
 
 variable [Preorder ι]
 
@@ -279,12 +284,13 @@ theorem ae_mem_avoidingEvent_avoidingBridgeMeasure (a b θ : ℝ) (x y : ι → 
     ∀ᵐ L ∂avoidingBridgeMeasure a b θ x y f g, L ∈ avoidingEvent f g :=
   ae_cond_mem (measurableSet_avoidingEvent hf hg)
 
-/-- Almost every configuration under the avoiding law has the prescribed end values. -/
-theorem ae_eval_eq_avoidingBridgeMeasure {a b : ℝ} (hab : a < b) (θ : ℝ) (x y : ι → ℝ)
-    (f g : Icc a b → EReal) :
+/-- Almost every configuration under the avoiding law has the prescribed end values. If the two end
+times agree, then so must the end values. -/
+theorem ae_eval_eq_avoidingBridgeMeasure {a b : ℝ} (hab : a ≤ b) (θ : ℝ) {x y : ι → ℝ}
+    (hxy : a = b → x = y) (f g : Icc a b → EReal) :
     ∀ᵐ L ∂avoidingBridgeMeasure a b θ x y f g, ∀ i,
-      L (i, ⟨a, left_mem_Icc.2 hab.le⟩) = x i ∧ L (i, ⟨b, right_mem_Icc.2 hab.le⟩) = y i :=
-  cond_absolutelyContinuous.ae_le (ae_eval_eq_brownianBridgeEnsembleMeasure hab θ x y)
+      L (i, ⟨a, left_mem_Icc.2 hab⟩) = x i ∧ L (i, ⟨b, right_mem_Icc.2 hab⟩) = y i :=
+  cond_absolutelyContinuous.ae_le (ae_eval_eq_brownianBridgeEnsembleMeasure hab θ hxy)
 
 /-- **The avoiding law depends measurably on its data.** If the end values and the continuous
 barriers are measurable functions of a parameter, then so is the avoiding law. No admissibility is
