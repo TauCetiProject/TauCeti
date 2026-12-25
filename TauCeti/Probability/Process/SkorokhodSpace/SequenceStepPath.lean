@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
+public import TauCeti.Topology.Order.Cadlag.Modulus
 import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 import TauCeti.Topology.Algebra.Order.Floor
-import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -33,6 +33,8 @@ The step paths `TauCeti.Cadlag.finStepPath` have finitely many jumps, at arbitra
 * `TauCeti.Cadlag.stepPath`: the step path of a sequence.
 * `TauCeti.Cadlag.continuousAt_stepPath`, `TauCeti.Cadlag.leftLim_stepPath`,
   `TauCeti.Cadlag.jumpSize_stepPath`: its jumps.
+* `TauCeti.Cadlag.cadlagModulus_stepPath_eq_zero`: its càdlàg modulus `w'(·, δ, T)` vanishes for
+  `c δ < 1` and `T > 0`.
 * `TauCeti.Cadlag.continuous_stepPath`, `TauCeti.Cadlag.measurable_stepPath`: its dependence on the
   sequence.
 
@@ -134,6 +136,30 @@ theorem jumpSize_stepPath_natCast_add_one_div (hc : c ≠ 0) (j : ℕ) :
   rw [jumpSize_stepPath, h, Nat.ceil_natCast, Nat.floor_natCast, Nat.add_sub_cancel]
 
 end Jumps
+
+/-- The jumps of the step path at speed `c` are at least `1 / c` apart, and the first one is not
+before time `1 / c`. So its càdlàg modulus `w'(·, δ, T)` vanishes if `c δ < 1` and `T > 0`. -/
+theorem cadlagModulus_stepPath_eq_zero [PseudoEMetricSpace E] {c δ T : ℝ≥0} (s : ℕ → E)
+    (hδ : c * δ < 1) (hT : 0 < T) : cadlagModulus (stepPath c s) δ T = 0 := by
+  rcases eq_zero_or_pos c with rfl | hc
+  · simpa using cadlagModulus_const (s 0) δ hT
+  have hn : 0 < ⌈c * T⌉₊ := Nat.ceil_pos.2 (mul_pos hc hT)
+  -- the path is constant on the intervals of the partition `0, 1 / c, 2 / c, …`
+  refine nonpos_iff_eq_zero.1 <| (cadlagModulus_le (n := ⌈c * T⌉₊) (p := fun j ↦ j / c) (by simp)
+    (fun j _ ↦ ?_) ?_ ?_).trans (iSup₂_le fun j _ ↦ ?_)
+  · rw [Nat.cast_add_one, add_div]
+    gcongr
+    rwa [lt_div_iff₀' hc]
+  · rw [div_lt_iff₀' hc, ← Nat.lt_ceil]
+    exact Nat.sub_lt hn one_pos
+  · rw [le_div_iff₀' hc]
+    exact Nat.le_ceil _
+  · have hfloor {t : ℝ≥0} (ht : t ∈ Ico (j / c : ℝ≥0) ((j + 1 : ℕ) / c)) : ⌊c * t⌋₊ = j := by
+      rw [Nat.floor_eq_iff zero_le, ← div_le_iff₀' hc, ← lt_div_iff₀' hc, ← Nat.cast_add_one]
+      exact ht
+    refine Metric.ediam_le ?_
+    rintro _ ⟨t, ht, rfl⟩ _ ⟨u, hu, rfl⟩
+    rw [stepPath_apply, stepPath_apply, hfloor ht, hfloor hu, edist_self]
 
 section Sequence
 
