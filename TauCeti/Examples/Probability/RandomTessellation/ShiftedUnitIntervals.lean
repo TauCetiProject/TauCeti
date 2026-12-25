@@ -60,8 +60,9 @@ theorem isRandomTessellation_image_shift_range_unitIntervalCell (hU : Measurable
     isFaceToFace_range_unitIntervalCell hU
 
 /-- **The randomly shifted unit intervals are stationary.** The tessellation of the line by unit
-intervals, translated by a random variable `U` uniform on `[0, 1)`, is a stationary random
-tessellation. -/
+intervals, translated by `U` with law uniform on `[0, 1)`, is stationary. When `U` is measurable, it
+is also a random tessellation, by
+`TauCeti.isRandomTessellation_image_shift_range_unitIntervalCell`. -/
 theorem isStationaryTessellation_image_shift_range_unitIntervalCell
     (hUlaw : P.map U = volume.restrict (Ico 0 1)) :
     IsStationaryTessellation P fun ω ↦
