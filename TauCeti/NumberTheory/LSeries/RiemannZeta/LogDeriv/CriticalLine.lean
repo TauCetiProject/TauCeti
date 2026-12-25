@@ -15,21 +15,19 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.FunctionalEquation
 /-!
 # The real part of the logarithmic derivative of zeta on the critical line
 
-At `s = 1/2 + iT` the reflection `1 - s` is complex conjugation. Away from zeros,
-the symmetric functional equation therefore determines `Re (ζ′/ζ)(s)` in terms of
-the digamma function at `s / 2`. For each `c < 1/2` this real part is at most `-c log (T + 2)`
-for all sufficiently large positive `T`, uniformly even as `s` approaches a zero along the line.
+At `s = 1/2 + iT` the reflection `1 - s` is complex conjugation, so away from zeros the functional
+equation determines `Re (ζ′/ζ)(s)` in terms of the digamma function at `s / 2`.
 
 ## Main results
 
-* `TauCeti.re_logDeriv_riemannZeta_one_half_add_mul_I_eq` gives the exact identity.
-* `TauCeti.eventually_re_logDeriv_riemannZeta_one_half_add_mul_I_le` gives the upper bound.
+* `TauCeti.re_logDeriv_riemannZeta_one_half_add_mul_I_eq`: the exact identity.
+* `TauCeti.eventually_re_logDeriv_riemannZeta_one_half_add_mul_I_le`: for each `c < 1/2`,
+  `Re (ζ′/ζ)(1/2 + iT) ≤ -c log (T + 2)` at all sufficiently large `T` off the zeros.
 
 ## References
 
 * E. C. Titchmarsh, *The Theory of the Riemann Zeta-function*, 2nd ed., §2.1,
-  for the functional equation. The bound follows here by applying
-  `Complex.log_abs_im_sub_le_re_digamma` to the resulting identity.
+  for the functional equation.
 -/
 
 public section
@@ -47,9 +45,7 @@ theorem re_logDeriv_riemannZeta_one_half_add_mul_I_eq {T : ℝ}
       (Real.log Real.pi - (digamma (1 / 4 + T / 2 * I)).re) / 2 := by
   let s : ℂ := 1 / 2 + T * I
   have hc : 1 - s = conj s := by apply Complex.ext <;> norm_num [s]
-  have hζ' : riemannZeta (1 - s) ≠ 0 := by
-    rw [hc, riemannZeta_conj]
-    exact (map_ne_zero _).mpr hζ
+  have hζ' : riemannZeta (1 - s) ≠ 0 := by rwa [hc, riemannZeta_conj, map_ne_zero]
   have h₀ : s ≠ 0 := ne_of_apply_ne re (by norm_num [s])
   have h₁ : s ≠ 1 := ne_of_apply_ne re (by norm_num [s])
   have h := congrArg Complex.re

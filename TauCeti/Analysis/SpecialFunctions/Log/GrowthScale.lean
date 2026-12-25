@@ -26,6 +26,7 @@ terms for `r ≥ 0`, since `log (2 + r) ≥ log 2 ≥ 1/2`.
   `p log t ≤ p log (1 + t) + |p| log 2`.
 * `Real.mul_add_two_mul_log_le`: for `c ≥ 0` and `r ≥ 1`,
   `(c r + 2) log (c r + 2) ≤ (c + 2) (2 log (c + 2) + 1) r log (1 + r)`.
+* `Real.log_mul_add_two_nonneg`: for `q ≥ 1` and `r ≥ 0`, `log (q (r + 2))` is nonnegative.
 * `Real.one_le_log_mul_add_three`: for `q ≥ 1` and `r ≥ 0`, the analytic-conductor scale
   `log (q (r + 3))` is at least `1`.
 * `Real.log_mul_add_three_le_three_div_two_mul`: for `0 ≤ u ≤ r + 2`,
@@ -119,6 +120,10 @@ theorem mul_add_two_mul_log_le {c r : ℝ} (hc : 0 ≤ c) (hr : 1 ≤ r) :
     dsimp [D]
     nlinarith [h]
   exact hprod
+
+/-- The scale `log (q (r + 2))` is nonnegative when `1 ≤ q` and `0 ≤ r`. -/
+theorem log_mul_add_two_nonneg {q r : ℝ} (hq : 1 ≤ q) (hr : 0 ≤ r) : 0 ≤ log (q * (r + 2)) :=
+  log_nonneg (one_le_mul_of_one_le_of_one_le hq (by linarith))
 
 /-- The scale `log (q (r + 3))` is at least `log 3` when `1 ≤ q` and `0 ≤ r`. -/
 theorem log_three_le_log_mul_add_three {q r : ℝ} (hq : 1 ≤ q) (hr : 0 ≤ r) :

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 import TauCeti.Analysis.Meromorphic.Divisor
-import TauCeti.Analysis.Meromorphic.FactorizedRational
 import TauCeti.Analysis.SpecialFunctions.Log.GrowthScale
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
@@ -47,11 +46,10 @@ the classical zero-free region does not contain this bound.
 
 ## Implementation notes
 
-The bound combines the level-uniform local expansion of `E_χ′ / E_χ` on discs centred on
-`Re s = 2` (`TauCeti.entireLFunction_local_logDeriv`), the count `O(ℒ(s))` of the zeros in such a
-disc (`DirichletCharacter.exists_sum_divisor_entireLFunction_le`) and the classical region, which
-keeps every zero other than `β₁` at distance at least `c₁ / ℒ(s)` from `s`
-(`TauCeti.norm_finsum_div_sub_sub_div_sub_le`).
+The bound combines the level-uniform estimate of `E_χ′ / E_χ` near one possible zero, on discs
+centred on `Re s = 2` (`Real.exists_norm_logDeriv_entireLFunction_sub_div_le_of_separation`), and
+the classical region, which keeps every zero other than `β₁` at distance at least `c₁ / ℒ(s)`
+from `s`.
 
 ## References
 
@@ -81,14 +79,13 @@ private lemma le_of_one_sub_div_three_le {q : ℕ} [NeZero q] {c : ℝ} (hc : 0 
 `‖E_χ′(s) / E_χ(s)‖ ≤ (A + B / δ) ℒ(s) + m / ‖s - β‖`, with `m` the order of `E_χ` at `β`. -/
 private theorem exists_norm_logDeriv_entireLFunction_le_of_le_norm_sub :
     ∃ A B : ℝ, 0 ≤ A ∧ 0 ≤ B ∧ ∀ {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) {s β : ℂ}
-      {δ : ℝ}, 1 / 2 ≤ s.re → s.re ≤ 2 → χ.entireLFunction s ≠ 0 → 0 < δ →
+      {δ : ℝ}, 1 / 2 ≤ s.re → s.re ≤ 2 → 0 < δ →
       (∀ ρ : ℂ, χ.entireLFunction ρ = 0 → |ρ.im| ≤ |s.im| + 2 → ρ ≠ β → δ ≤ ‖s - ρ‖) →
       ‖logDeriv χ.entireLFunction s‖ ≤ (A + B / δ) * Real.log (q * (|s.im| + 3)) +
         analyticOrderNatAt χ.entireLFunction β / ‖s - β‖ := by
-  obtain ⟨A, hA⟩ := entireLFunction_local_logDeriv (σ₀ := 2) (r := 3 / 2) (r' := 2)
-    one_lt_two (by norm_num)
-  obtain ⟨B, hB⟩ := exists_sum_divisor_entireLFunction_le 2 2
-  refine ⟨|A|, |B|, abs_nonneg A, abs_nonneg B, fun {q} _ χ {s β δ} hs₁ hs₂ hE hδ hsep ↦ ?_⟩
+  obtain ⟨C, hC₀, hC⟩ := Real.exists_norm_logDeriv_entireLFunction_sub_div_le_of_separation 2
+    (r := 3 / 2) (r' := 2) (by norm_num)
+  refine ⟨C, C, hC₀.le, hC₀.le, fun {q} _ χ {s β δ} hs₁ hs₂ hδ hsep ↦ ?_⟩
   have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
   -- The disc of radius `3 / 2` about `s₀ = 2 + i Im s` contains `s`.
   let s₀ : ℂ := 2 + s.im * I
@@ -100,42 +97,20 @@ private theorem exists_norm_logDeriv_entireLFunction_le_of_le_norm_sub :
   have hlog : Real.log (q * (|s₀.im| + 2)) ≤ Real.log (q * (|s.im| + 3)) := by
     rw [hs₀im]
     exact Real.log_le_log (by positivity) (by nlinarith)
-  have hlog' : 0 ≤ Real.log (q * (|s₀.im| + 2)) :=
-    Real.log_nonneg (by nlinarith [abs_nonneg s₀.im])
-  set D := MeromorphicOn.divisor χ.entireLFunction (closedBall s₀ 2) with hD_def
-  have hDan : AnalyticOnNhd ℂ χ.entireLFunction (closedBall s₀ 2) :=
-    fun w _ ↦ χ.analyticAt_entireLFunction w
-  have hD0 : ∀ ρ, 0 ≤ D ρ := MeromorphicOn.AnalyticOnNhd.divisor_nonneg hDan
-  have hfin : (Function.support D).Finite := D.finiteSupport (isCompact_closedBall _ _)
-  have hsplit := norm_finsum_div_sub_sub_div_sub_le hD0 hfin hδ fun ρ hρ hρβ ↦ by
-    refine hsep ρ ((χ.analyticAt_entireLFunction ρ).apply_eq_zero_of_divisor_ne_zero hρ) ?_ hρβ
-    have h := (abs_im_le_norm (ρ - s₀)).trans
-      (mem_closedBall_iff_norm.mp (D.supportWithinDomain hρ))
-    rw [sub_im, hs₀im] at h
+  have h := hC χ hs₀ hss₀ hδ fun ρ hρ hEρ ↦ hsep ρ hEρ <| by
+    have him := (abs_im_le_norm (ρ - s₀)).trans hρ
+    rw [sub_im, hs₀im] at him
     linarith [abs_sub_abs_le_abs_sub ρ.im s.im]
-  have hcount : (∑ᶠ ρ, (D ρ : ℝ)) ≤ |B| * Real.log (q * (|s.im| + 3)) := by
-    have hcast := map_finsum (Int.castRingHom ℝ) hfin
-    simp only [eq_intCast] at hcast
-    rw [← hcast]
-    exact (hB χ hs₀).trans (mul_le_mul (le_abs_self B) hlog hlog' (abs_nonneg B))
-  have hβ : (D β : ℝ) ≤ analyticOrderNatAt χ.entireLFunction β := by
+  have hβ : ‖(MeromorphicOn.divisor χ.entireLFunction (closedBall s₀ 2) β : ℂ) / (s - β)‖ ≤
+      analyticOrderNatAt χ.entireLFunction β / ‖s - β‖ := by
     classical
-    rw [hD_def, hDan.divisor_closedBall_apply β]
+    rw [norm_div, AnalyticOnNhd.divisor_closedBall_apply
+      (fun w _ ↦ χ.analyticAt_entireLFunction w) β]
+    gcongr
     split_ifs <;> simp
-  calc ‖logDeriv χ.entireLFunction s‖
-      ≤ ‖logDeriv χ.entireLFunction s - ∑ᶠ ρ, (D ρ : ℂ) / (s - ρ)‖ +
-          ‖∑ᶠ ρ, (D ρ : ℂ) / (s - ρ) - (D β : ℂ) / (s - β)‖ + ‖(D β : ℂ) / (s - β)‖ := by
-        refine le_of_eq_of_le ?_ norm_add₃_le
-        congr 1
-        ring
-    _ ≤ |A| * Real.log (q * (|s.im| + 3)) + |B| * Real.log (q * (|s.im| + 3)) / δ +
-          analyticOrderNatAt χ.entireLFunction β / ‖s - β‖ := by
-        gcongr
-        · exact (hA χ hs₀ hss₀ hE).trans (mul_le_mul (le_abs_self A) hlog hlog' (abs_nonneg A))
-        · exact hsplit.trans (div_le_div_of_nonneg_right hcount hδ.le)
-        · rw [norm_div, Complex.norm_intCast, abs_of_nonneg (Int.cast_nonneg (hD0 β))]
-          exact div_le_div_of_nonneg_right hβ (norm_nonneg _)
-    _ = _ := by ring
+  refine (norm_le_norm_sub_add _ _).trans (add_le_add (h.trans ?_) hβ)
+  rw [div_eq_mul_inv, ← mul_one_add]
+  gcongr
 
 /-- If every zero of `E_χ` in the region `Re ρ ≥ 1 - c₀ / ℒ(ρ)` is `β`, then every other zero `ρ`
 within `2` of the height of a point `s` of the region `Re s ≥ 1 - c₀ / (3 ℒ(s))` lies at distance
@@ -162,12 +137,12 @@ private lemma div_le_norm_sub_of_forall_eq {q : ℕ} [NeZero q] (χ : DirichletC
     _ ≤ ‖s - ρ‖ := re_le_norm _
 
 /-- The core estimate. If every zero of `E_χ` in the region `Re ρ ≥ 1 - c₀ / ℒ(ρ)` is `β`, then on
-`Re s ≥ 1 - c₀ / (3 ℒ(s))`, away from the zeros, `‖E_χ′(s) / E_χ(s)‖ ≤ C ℒ(s)² + m / ‖s - β‖`,
+`Re s ≥ 1 - c₀ / (3 ℒ(s))`, `‖E_χ′(s) / E_χ(s)‖ ≤ C ℒ(s)² + m / ‖s - β‖`,
 with `m` the order of `E_χ` at `β`; the term vanishes when `β` is not a zero. -/
 private theorem exists_norm_logDeriv_entireLFunction_le_of_forall_eq {c₀ : ℝ} (hc₀ : 0 < c₀)
     (hc₀' : c₀ ≤ Real.log 3 / 2) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) {s β : ℂ},
-      1 - c₀ / 3 / Real.log (q * (|s.im| + 3)) ≤ s.re → χ.entireLFunction s ≠ 0 →
+      1 - c₀ / 3 / Real.log (q * (|s.im| + 3)) ≤ s.re →
       (∀ ρ : ℂ, 1 - c₀ / Real.log (q * (|ρ.im| + 3)) ≤ ρ.re → χ.entireLFunction ρ = 0 →
         ρ = β) →
       ‖logDeriv χ.entireLFunction s‖ ≤
@@ -175,7 +150,7 @@ private theorem exists_norm_logDeriv_entireLFunction_le_of_forall_eq {c₀ : ℝ
           analyticOrderNatAt χ.entireLFunction β / ‖s - β‖ := by
   obtain ⟨A, B, hA, hB, hloc⟩ := exists_norm_logDeriv_entireLFunction_le_of_le_norm_sub
   let K := |1 - (logDeriv riemannZeta 2).re|
-  refine ⟨A + 3 * B / c₀ + K, by positivity, fun {q} _ χ {s β} hs hE hzero ↦ ?_⟩
+  refine ⟨A + 3 * B / c₀ + K, by positivity, fun {q} _ χ {s β} hs hzero ↦ ?_⟩
   have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
   set L := Real.log (q * (|s.im| + 3))
   have hL : 1 ≤ L := Real.one_le_log_mul_add_three hq (abs_nonneg s.im)
@@ -189,7 +164,7 @@ private theorem exists_norm_logDeriv_entireLFunction_le_of_forall_eq {c₀ : ℝ
   have hcL : c₀ / 3 / L ≤ 1 / 6 := by
     rw [div_le_iff₀ (by linarith)]
     linarith [Real.log_three_le_log_mul_add_three hq (abs_nonneg s.im)]
-  have h := hloc χ (by linarith) hs₂.le hE (by positivity : 0 < c₀ / 3 / L)
+  have h := hloc χ (by linarith) hs₂.le (by positivity : 0 < c₀ / 3 / L)
     fun ρ hEρ him hρβ ↦ div_le_norm_sub_of_forall_eq χ hc₀ hs hzero hEρ him hρβ
   have hdiv : (A + B / (c₀ / 3 / L)) * L = A * L + 3 * B / c₀ * L ^ 2 := by
     field_simp
@@ -252,13 +227,13 @@ theorem exists_norm_logDeriv_entireLFunction_le :
   · -- `s` lies in the wider region, where `E_χ` has no zero.
     have hEs := hnone s (le_of_one_sub_div_three_le hc₀.le hs)
     refine ⟨hEs, ?_⟩
-    have h := hbound χ hs hEs (β := s) fun ρ hρ hEρ ↦ absurd hEρ (hnone ρ hρ)
+    have h := hbound χ hs (β := s) fun ρ hρ hEρ ↦ absurd hEρ (hnone ρ hρ)
     rwa [sub_self, norm_zero, div_zero, add_zero] at h
   · have hEs : χ.entireLFunction s ≠ 0 := by
       intro hEs
       exact hsβ ((hzero q χ β hβ hEβ).2.2.2.2 s (le_of_one_sub_div_three_le hc₀.le hs) hEs)
     refine ⟨hEs, ?_⟩
-    have h := hbound χ hs hEs fun ρ hρ hEρ ↦ (hzero q χ β hβ hEβ).2.2.2.2 ρ hρ hEρ
+    have h := hbound χ hs fun ρ hρ hEρ ↦ (hzero q χ β hβ hEβ).2.2.2.2 ρ hρ hEρ
     rwa [(hzero q χ β hβ hEβ).2.2.2.1, Nat.cast_one] at h
 
 /-- The numerical inequalities behind the region of width `l⁻²⁵`: once `l` is at least `1`,

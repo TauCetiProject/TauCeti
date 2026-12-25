@@ -17,24 +17,16 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Window
 /-!
 # Littlewood's theorem on gaps between ordinates of zeta zeros
 
-Every open interval of fixed positive length sufficiently far up the positive axis
-contains the ordinate of a nontrivial zero of the Riemann zeta function. This supplies
-distinct ordinates for uniqueness arguments, independently of the multiplicities.
+Every open interval of fixed positive length sufficiently far up the positive axis contains the
+ordinate of a nontrivial zero of the Riemann zeta function. This is
+`TauCeti.LFunctions.eventually_exists_zetaZeroMult_ne_zero_abs_im_sub_lt`.
 
-Titchmarsh maps a zero-free rectangle to a disc and applies Borel–Carathéodory and the
-three-circles theorem to a logarithm. Here `TauCeti.montel` replaces the three-circles
-argument. Suppose gaps of radius `δ > 0` occur at heights `T` tending to infinity.
-We translate `ζ′/ζ` by `iT` and divide by `log (T + 2)`, avoiding a choice of logarithm
-branch. For `T ≥ δ`, `TauCeti.exists_norm_logDeriv_riemannZeta_le_of_separation` gives
-a uniform bound on the intersection of `|z - 2| < 2` with `|Im z| < δ / 2`.
-A subsequential limit vanishes near `2`, hence throughout this connected domain.
-At `1/2`, the functional equation gives the incompatible upper bound `-1/4` on the
-normalized real part at large heights.
-
-## Main result
-
-* `TauCeti.LFunctions.eventually_exists_zetaZeroMult_ne_zero_abs_im_sub_lt` gives the
-  unconditional gap theorem.
+Titchmarsh applies Borel–Carathéodory and the three-circles theorem to a logarithm. Here, if gaps
+of radius `δ > 0` occur at heights `T` tending to infinity, we translate `ζ′/ζ` by `iT` and divide
+by `log (T + 2)`. By `Real.exists_norm_logDeriv_riemannZeta_le_of_separation` these functions are
+uniformly bounded for `|z - 2| < 2`, `|Im z| < δ / 2`, and `TauCeti.montel` gives a subsequential
+limit. It vanishes near `2`, hence at `1/2`, where the functional equation bounds the normalized
+real part by `-1/4` at large heights.
 
 ## References
 
@@ -50,27 +42,6 @@ open Complex Filter Metric Set Topology
 
 namespace TauCeti.LFunctions
 
-/-- If `T ≥ δ` and no nontrivial zero has ordinate in `(T - δ, T + δ)`, each point `z + iT`
-with `|Im z| ≤ δ / 2` is at distance at least `δ / 2` from the pole and every zero of zeta. -/
-private theorem le_norm_sub_of_ordinate_gap {δ T : ℝ} {z : ℂ} (hT : δ ≤ T)
-    (hgap : ¬∃ ρ : ℂ, zetaZeroMult ρ ≠ 0 ∧ |ρ.im - T| < δ) (him : |z.im| ≤ δ / 2)
-    (ρ : ℂ) (hρ : ρ = 1 ∨ riemannZeta ρ = 0) : δ / 2 ≤ ‖z + T * I - ρ‖ := by
-  have hdist : δ ≤ |ρ.im - T| := by
-    by_cases hr : ρ.im = 0
-    · simpa [hr] using hT.trans (le_abs_self T)
-    have h₁ : ρ ≠ 1 := fun h ↦ hr (by rw [h, one_im])
-    have hm : zetaZeroMult ρ ≠ 0 := by
-      refine zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero.mpr
-        ⟨hρ.resolve_left h₁, ?_, h₁⟩
-      rintro ⟨n, rfl⟩
-      exact hr (by simp)
-    exact not_lt.mp fun h ↦ hgap ⟨ρ, hm, h⟩
-  refine le_trans ?_ (abs_im_le_norm _)
-  rw [sub_im, add_im, mul_I_im, ofReal_re, abs_sub_comm]
-  have htri := abs_sub_le ρ.im (z.im + T) T
-  rw [add_sub_cancel_right] at htri
-  linarith
-
 /-- If there is no nontrivial zero with ordinate in `(T - δ, T + δ)` and `T ≥ δ > 0`,
 then `ζ′/ζ(z + iT)` is regular and bounded by `C(δ) log (T + 2)` for `|z - 2| ≤ 2`
 and `|Im z| ≤ δ / 2`. -/
@@ -80,19 +51,26 @@ private theorem exists_norm_logDeriv_riemannZeta_le_of_gap {δ : ℝ} (hδ : 0 <
         riemannZeta (z + T * I) ≠ 0 ∧
         DifferentiableAt ℂ (logDeriv riemannZeta) (z + T * I) ∧
         ‖logDeriv riemannZeta (z + T * I) / (Real.log (T + 2) : ℂ)‖ ≤ C := by
-  obtain ⟨C, -, hC⟩ := exists_norm_logDeriv_riemannZeta_le_of_separation 2
+  obtain ⟨C, -, hC⟩ := Real.exists_norm_logDeriv_riemannZeta_le_of_separation 2
   refine ⟨C * (1 + (δ / 2)⁻¹), fun T hT hgap z hz him ↦ ?_⟩
-  have hsep := le_norm_sub_of_ordinate_gap hT hgap him
-  have hp := hsep 1 (.inl rfl)
-  have hζ : riemannZeta (z + T * I) ≠ 0 := fun h ↦
-    (half_pos hδ).not_ge (by simpa using hsep _ (.inr h))
+  have hsep {ρ : ℂ} (hρ : δ ≤ |ρ.im - T|) : δ / 2 ≤ ‖z + T * I - ρ‖ := by
+    have htri := abs_sub_le ρ.im (z.im + T) T
+    refine le_trans ?_ (abs_im_le_norm _)
+    rw [sub_im, add_im, mul_I_im, ofReal_re, abs_sub_comm]
+    linarith [add_sub_cancel_right z.im T ▸ htri]
+  have hreal {ρ : ℂ} (hρ : ρ.im = 0) : δ ≤ |ρ.im - T| := by
+    simpa [hρ] using hT.trans (le_abs_self T)
+  have hp := hsep (hreal one_im)
+  obtain ⟨hζ, hbound⟩ := hC (half_pos hδ) T (z + T * I)
+    (by simpa [dist_eq_norm] using mem_closedBall.mp hz) hp fun ρ hρ ↦ hsep <| not_lt.mp fun h ↦
+      hgap ⟨ρ, zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero.mpr
+        ⟨(mem_riemannZetaZerosClosedBall.mp hρ).2, fun ⟨n, hn⟩ ↦ h.not_ge (hreal (by simp [hn])),
+          fun h₁ ↦ h.not_ge (hreal (by simp [h₁]))⟩, h⟩
   have h₁ := norm_sub_pos_iff.mp ((half_pos hδ).trans_le hp)
   refine ⟨hζ, ((analyticOn_riemannZeta _ h₁).logDeriv hζ).differentiableAt, ?_⟩
   have hL : 0 < Real.log (T + 2) := Real.log_pos (by linarith)
   rw [norm_div, Complex.norm_of_nonneg hL.le, div_le_iff₀ hL]
-  simpa only [abs_of_pos (hδ.trans_le hT)] using
-    hC (half_pos hδ) T (z + T * I) (by simpa [dist_eq_norm] using mem_closedBall.mp hz) hp
-      (fun ρ hρ ↦ hsep ρ (.inr (mem_riemannZetaZerosClosedBall.mp hρ).2))
+  simpa only [abs_of_pos (hδ.trans_le hT)] using hbound
 
 /-- **Littlewood's theorem.** For every positive `δ`, all sufficiently large real heights
 are within `δ` of the ordinate of a nontrivial zeta zero. -/
@@ -106,23 +84,17 @@ theorem eventually_exists_zetaZeroMult_ne_zero_abs_im_sub_lt {δ : ℝ} (hδ : 0
   have hconn : IsPreconnected Ω :=
     ((convex_ball (2 : ℂ) 2).inter (convex_setOf_abs_im_lt (δ / 2))).isPreconnected
   have h₂ : (2 : ℂ) ∈ Ω := by simp [Ω, hδ]
-  have hh : (1 / 2 : ℂ) ∈ Ω := by
-    refine ⟨?_, by simpa using half_pos hδ⟩
-    rw [mem_ball, Complex.dist_of_im_eq (by simp), Real.dist_eq]
-    norm_num
+  have hh : (1 / 2 : ℂ) ∈ Ω := ⟨by norm_num [dist_eq_norm], by simpa using half_pos hδ⟩
   let L (n : ℕ) := Real.log (T n + 2)
   have hL (n) : 0 < L n := Real.log_pos (by linarith [(hgap n).2])
   let F (n : ℕ) (z : ℂ) := logDeriv riemannZeta (z + T n * I) / (L n : ℂ)
   obtain ⟨C, hC⟩ := exists_norm_logDeriv_riemannZeta_le_of_gap hδ
   have hb (n) (z) (hz : z ∈ Ω) :=
     hC (T n) (hgap n).2 (hgap n).1 z (ball_subset_closedBall hz.1) (le_of_lt hz.2)
-  have hd (n) : DifferentiableOn ℂ (F n) Ω := by
-    intro z hz
-    have ha := (hb n z hz).2.1.comp z (differentiableAt_id.add_const (T n * I))
-    exact (ha.div_const _).differentiableWithinAt
-  have hbd : IsLocallyBoundedOn F Ω :=
-    isLocallyBoundedOn_of_forall_norm_le (C := C) fun n z hz ↦ (hb n z hz).2.2
-  obtain ⟨φ, g, hφ, hg, hlim⟩ := montel hΩ hd hbd
+  have hd (n) : DifferentiableOn ℂ (F n) Ω := fun z hz ↦ (((hb n z hz).2.1.comp z
+    (differentiableAt_id.add_const (T n * I))).div_const _).differentiableWithinAt
+  obtain ⟨φ, g, hφ, hg, hlim⟩ := montel hΩ hd
+    (isLocallyBoundedOn_of_forall_norm_le (C := C) fun n z hz ↦ (hb n z hz).2.2)
   -- On the right of the line of absolute convergence only the denominator grows.
   have hzero : g =ᶠ[𝓝 2] fun _ ↦ 0 := by
     filter_upwards [hΩ.mem_nhds h₂, (Complex.isOpen_re_gt 1).mem_nhds

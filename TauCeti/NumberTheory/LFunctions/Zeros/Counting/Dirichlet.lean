@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.NumberTheory.LSeries.ZetaZeros
 import TauCeti.Analysis.Analytic.IsolatedZeros
+import TauCeti.Analysis.SpecialFunctions.Log.GrowthScale
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Local
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Dirichlet.Zeros
 import TauCeti.NumberTheory.LFunctions.Zeros.Counting.CappedReciprocal
@@ -52,8 +53,8 @@ theorem exists_sum_analyticOrderNatAt_LFunction_le_mul_log :
   let c : ℂ := (t : ℂ) * I
   let Z : Set ℂ := {ρ | ‖ρ - c‖ ≤ 2 ∧ χ.LFunction ρ = 0}
   let m (ρ : ℂ) : ℝ := analyticOrderNatAt χ.LFunction ρ
-  have hlog : 0 ≤ Real.log (N * (|t| + 2)) := Real.log_nonneg <|
-    one_le_mul_of_one_le_of_one_le (by exact_mod_cast NeZero.pos N) (by linarith [abs_nonneg t])
+  have hlog : 0 ≤ Real.log (N * (|t| + 2)) :=
+    Real.log_mul_add_two_nonneg (Nat.one_le_cast.mpr NeZero.one_le) (abs_nonneg t)
   have hcount : Z.Finite ∧ (∑ᶠ ρ : Z, m ρ) ≤ C * Real.log (N * (|t| + 2)) := by
     dsimp only [Z, m, analyticOrderNatAt]
     by_cases h : χ = 1
