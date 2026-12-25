@@ -35,19 +35,19 @@ and `(E|_V, E₀|_V)` of subspaces of `E`
 `U ∪ V`, which are the intersection and the union of these pairs.
 
 Over a subset `W` of the base set of a linear trivialization the Thom pair is that of the product
-bundle `W × F` (`Bundle.Trivialization.thomPairOverIso`), whose homology with any local coefficients
-vanishes below the rank `r = finrank ℝ F` (`TauCeti.isZero_twistedHomology_prodThomPair`). Here
-`finrank ℝ F` is `0` when `F` is infinite-dimensional, so the vanishing statements below the rank
-have no content then. So does `Hₙ(E|_W, E₀|_W; L)`
-(`Bundle.Trivialization.isZero_thomPairOverTwistedHomology`). The Mayer–Vietoris sequence propagates
-this vanishing to finite unions of trivializing open sets
-(`TauCeti.isZero_thomPairOverTwistedHomology_biUnion`). Its map onto the homology over `U ∪ V` is an
-epimorphism when the homology over `U ∩ V` vanishes one degree lower
+bundle `W × F` (`Bundle.Trivialization.thomPairOverIso`), whose homology with any local
+coefficients vanishes below the rank `r = finrank ℝ F`
+(`TauCeti.isZero_twistedHomology_prodThomPair`); so does `Hₙ(E|_W, E₀|_W; L)`
+(`Bundle.Trivialization.isZero_thomPairOverTwistedHomology`). The Mayer–Vietoris sequence
+propagates this vanishing to finite unions of trivializing open sets
+(`TauCeti.isZero_thomPairOverTwistedHomology_biUnion`). Its map onto the homology over `U ∪ V` is
+an epimorphism when the homology over `U ∩ V` vanishes one degree lower
 (`TauCeti.epi_thomPairOverTwistedMayerVietorisFromBiprod_of_isZero`), so that morphisms out of
 `Hₙ(E|_{U ∪ V}, E₀|_{U ∪ V}; L)` are then determined over `U` and over `V`
 (`TauCeti.thomPairOverTwistedHomology_union_hom_ext`). Up to the rank degree, morphisms out of the
 homology over a finite union of trivializing open sets are therefore determined over the sets
-(`TauCeti.thomPairOverTwistedHomology_biUnion_hom_ext`).
+(`TauCeti.thomPairOverTwistedHomology_biUnion_hom_ext`). Here `finrank ℝ F` is `0` when `F` is
+infinite-dimensional, so the vanishing statements below the rank have no content then.
 
 These are the inputs of the inductive proof of the Thom isomorphism with local coefficients,
 `Hₙ₊ᵣ(E, E₀; L) ≅ Hₙ(B; o(E) ⊗ s^*L)` with `o(E)` the orientation local system and `s` the zero
