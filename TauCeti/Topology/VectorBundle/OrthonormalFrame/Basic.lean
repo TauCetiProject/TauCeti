@@ -353,12 +353,8 @@ omit [VectorBundle 𝕜 F E] in
 theorem isInvertible_coord (τ : Trivialization F (π F E)) [τ.IsLinear 𝕜]
     (e : OrthonormalFrameBundle 𝕜 F E V) (he : e.proj ∈ τ.baseSet) :
     (OrthonormalFrameBundle.coord τ e).IsInvertible := by
-  refine ⟨e.frame.toContinuousLinearEquiv.trans (τ.continuousLinearEquivAt 𝕜 _ he), ?_⟩
-  ext v
-  rw [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, OrthonormalFrameBundle.coord_apply he,
-    τ.coe_continuousLinearEquivAt_eq he]
-  exact τ.continuousLinearMapAt_apply_of_mem (R := 𝕜) he _
+  rw [coord, ← τ.coe_continuousLinearEquivAt_eq' he]
+  exact ContinuousLinearMap.isInvertible_equiv.comp ContinuousLinearMap.isInvertible_equiv
 
 omit [VectorBundle 𝕜 F E] in
 /-- The inverse of a frame coordinate map reads a fibre vector in the frame. -/
