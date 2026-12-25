@@ -45,7 +45,8 @@ both sides are analytic and agree above that height.
 
 The two global solutions form a basis of all holomorphic solutions on the upper half-plane. Their
 Wronskian `W(Ψ₁, Ψ₂) = Ψ₁ Ψ₂' - Ψ₁' Ψ₂` is nonzero at every point by the native
-Wronskian criterion for independent solutions. Given a holomorphic solution `F` and any base point `τ₀`, the coefficients
+Wronskian criterion for independent solutions. Given a holomorphic solution `F` and any base point
+`τ₀`, the coefficients
 `u = W(F, Ψ₂)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)` and `v = W(Ψ₁, F)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)` make `u Ψ₁ + v Ψ₂`
 match the value and derivative of `F` at `τ₀`, so `F = u Ψ₁ + v Ψ₂` by the same uniqueness, and
 these are the only such coefficients.
@@ -320,7 +321,8 @@ theorem exists_log_coeff : ∃ b : ℕ → ℂ, b 0 = 1 ∧ b 1 = 0 ∧
   exact ⟨b, hb0, hb1, hb, hb'⟩
 
 /-- **An actual resonant logarithmic solution at an integer difference.** For `β = 7 / 6`
-there are coefficients `b` with `b₀ = 1` and `b₁ = 0`, convergent on the disc of radius `1 / 2`, such that
+there are coefficients `b` with `b₀ = 1` and `b₁ = 0`, convergent on the disc of radius `1 / 2`,
+such that
 `τ ↦ ∑ bₛ qˢ + 4 q (∑ aₛ qˢ) log q` solves the Serre equation at every lift of a point of the
 slit disc of radius `1 / 2`. -/
 theorem exists_resonant_log_solution : ∃ b : ℕ → ℂ, b 0 = 1 ∧ b 1 = 0 ∧
@@ -831,8 +833,9 @@ theorem linearIndependent_global {β c : ℂ} (hc : c ≠ 0) {Ψ₁ Ψ₂ : Uppe
     rw [UpperHalfPlane.coe_im, div_lt_iff₀ (by positivity)]
     have h1 : Real.log 2 ≤ 2 - 1 := Real.log_le_sub_one_of_pos two_pos
     nlinarith [Real.two_le_pi]
-  exact linearIndependent_of_vadd_one (mul_ne_zero Complex.two_pi_I_ne_zero hc) (fun τ ↦ (htrans τ).1)
-    (fun τ ↦ by rw [(htrans τ).2, mul_assoc]) ⟨τ, by rw [hagree τ hτHc]; exact hτ⟩
+  exact linearIndependent_of_vadd_one (mul_ne_zero Complex.two_pi_I_ne_zero hc)
+    (fun τ ↦ (htrans τ).1) (fun τ ↦ by rw [(htrans τ).2, mul_assoc])
+    ⟨τ, by rw [hagree τ hτHc]; exact hτ⟩
 
 /-! ### Completeness of the solution space -/
 
@@ -851,7 +854,8 @@ theorem isSolution_comp_ofComplex (β : ℂ) {F : UpperHalfPlane → ℂ}
   apply (serreEquation_isSolution_iff β _).mpr
   refine ⟨(UpperHalfPlane.mdifferentiable_iff.mp hF).analyticOnNhd U.isOpen, ?_⟩
   intro z _
-  simpa only [Function.comp_apply, UpperHalfPlane.ofComplex_apply] using hS (UpperHalfPlane.ofComplex z)
+  simpa only [Function.comp_apply, UpperHalfPlane.ofComplex_apply] using
+    hS (UpperHalfPlane.ofComplex z)
 
 /-- **Cramer's rule for the monic Serre equation.** If two solutions `G₁`, `G₂` have nonzero
 Wronskian `W` at `z₀`, every solution `Y` equals `u G₁ + v G₂` on the upper half-plane, where
@@ -954,7 +958,8 @@ theorem wronskian_ne_zero_and_eq_iff (β : ℂ) {G₁ G₂ : ℂ → ℂ}
     have hEq₂ : (fun τ : UpperHalfPlane ↦ G₂ τ) ∘ UpperHalfPlane.ofComplex =ᶠ[nhds (τ₀ : ℂ)] G₂ :=
       (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hz).fun_comp G₂
     simpa only [wronskian, derivWronskian_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-      hFτ, hEq₁.deriv_eq, hEq₂.deriv_eq, Function.comp_apply, UpperHalfPlane.ofComplex_apply] using h
+      hFτ, hEq₁.deriv_eq, hEq₂.deriv_eq, Function.comp_apply, UpperHalfPlane.ofComplex_apply]
+      using h
   intro u v
   constructor
   · intro huv
@@ -1025,7 +1030,8 @@ theorem exists_global_log_basis (β c : ℂ) (n₂ : ℕ) (b : ℕ → ℂ) (hc 
 open scoped Manifold in
 /-- **Global solutions at the integer difference `β = 7 / 6`.** There are linearly independent
 holomorphic functions `Ψ₁`, `Ψ₂` on the whole upper half-plane solving the Serre equation
-everywhere and agreeing near the cusp with the normalized Frobenius pair. The translation matrix `[[1, 8πi], [0, 1]]`. At every `τ₀` their Wronskian is nonzero, and every
+everywhere and agreeing near the cusp with the normalized Frobenius pair. Translation by `1`
+has matrix `[[1, 8πi], [0, 1]]` on this basis. At every `τ₀` their Wronskian is nonzero, and every
 holomorphic solution `F` is `u Ψ₁ + v Ψ₂` exactly for the Cramer coefficients
 `u = W(F, Ψ₂)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)` and `v = W(Ψ₁, F)(τ₀) / W(Ψ₁, Ψ₂)(τ₀)`. -/
 theorem exists_global_resonant : ∃ (b : ℕ → ℂ) (Ψ₁ Ψ₂ : UpperHalfPlane → ℂ),
