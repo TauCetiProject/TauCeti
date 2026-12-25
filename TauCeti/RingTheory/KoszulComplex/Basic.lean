@@ -35,6 +35,8 @@ Koszul complex `K(x)` of the sequence, whose zeroth homology is `R ⧸ (x₁, �
   retract along linear maps compatible with the functionals.
 * `TauCeti.exact_koszulDifferential_of_subsingleton`: the Koszul complex on the zero module is
   exact in positive degrees.
+* `TauCeti.exact_koszulDifferential_of_surjective`: the Koszul complex of a surjective functional
+  is exact in positive degrees.
 * `TauCeti.map_fst_koszulDifferential_coprod`: the coordinate formula for the differential
   after adjoining one scalar to a linear functional.
 * `TauCeti.wedgeLeft_comp_add_map_inl_comp`: the splitting `z = a + e ∧ b` of
@@ -293,6 +295,17 @@ theorem wedgeLeft_comp_koszulDifferential_add (m : M) (n : ℕ) :
         koszulDifferential φ (n + 1) ∘ₗ ExteriorAlgebra.wedgeLeft m (n + 1) =
       φ m • LinearMap.id :=
   LinearMap.ext fun x ↦ Subtype.ext <| by simp [contractLeft_ι_mul]
+
+variable {φ} in
+/-- The Koszul complex of a surjective functional is exact in positive degrees: if `φ(m) = 1`, then
+exterior multiplication by `m` is a contracting homotopy. No condition on `M` is needed. -/
+theorem exact_koszulDifferential_of_surjective (hφ : Function.Surjective φ) (n : ℕ) :
+    Function.Exact (koszulDifferential φ (n + 1)) (koszulDifferential φ n) := by
+  obtain ⟨m, hm⟩ := hφ 1
+  refine LinearMap.exact_of_comp_of_mem_range
+    (koszulDifferential_comp_koszulDifferential φ n) fun z hz ↦
+      ⟨ExteriorAlgebra.wedgeLeft m (n + 1) z, ?_⟩
+  simpa [hz, hm] using LinearMap.congr_fun (wedgeLeft_comp_koszulDifferential_add φ m n) z
 
 end Differential
 
