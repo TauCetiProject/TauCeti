@@ -51,6 +51,8 @@ directed matrix-tree theorem.
 * `TauCeti.arborescenceSum_pos_of_reflTransGen`: nonnegative off-diagonal weights have a
   positive arborescence sum whenever every vertex reaches the root along positive arcs.
 * `TauCeti.arborescenceSum_pos_iff`: for such weights this condition is also necessary.
+* `TauCeti.bijOn_bind_isArborescence_none`: parent functions `p : V → Option V`, with `none` as
+  the parent of a root, correspond to the arborescences on `Option V` converging to `none`.
 * `TauCeti.IsArborescence.iterate_card_sub_one`: `Fintype.card V - 1` iterations of `p` take
   every vertex to the root.
 * `TauCeti.isArborescence_iff_iterate_card_sub_one`: the converse, which makes
@@ -175,6 +177,30 @@ theorem exists_isArborescence_of_reflTransGen {s : V → V → Prop}
     · exact ⟨0, hv⟩
     · obtain ⟨k, hk⟩ := ih (d (p v)) (hd ▸ (hp v hv).2) (p v) rfl
       exact ⟨k + 1, by rw [iterate_succ_apply, hk]⟩
+
+/-! ### Parent functions `V → Option V`
+
+A function `p : V → Option V` assigns to each vertex its parent, or `none` to a root. Its extension
+`o ↦ o.bind p` to `Option V` fixes `none`, and it is an arborescence converging to `none` exactly
+when following parents from any vertex ends at a root: then `p` is a rooted forest on `V`. -/
+
+/-- An arborescence on `Option V` converging to `none` is the extension of its restriction to
+`V`. -/
+theorem IsArborescence.bind_comp_some {q : Option V → Option V} (hq : IsArborescence none q) :
+    (fun o ↦ o.bind (q ∘ some)) = q := by
+  funext o
+  cases o <;> simp [hq.apply_root]
+
+/-- The parent functions `p : V → Option V` whose extension to `Option V` converges to `none`
+correspond to the arborescences on `Option V` converging to `none`. -/
+theorem bijOn_bind_isArborescence_none :
+    Set.BijOn (fun (p : V → Option V) (o : Option V) ↦ o.bind p)
+      {p | IsArborescence none fun o : Option V ↦ o.bind p}
+      {q | IsArborescence none q} := by
+  refine ⟨fun _ hp ↦ hp, fun p _ q _ h ↦ funext fun v ↦ ?_, fun q hq ↦ ?_⟩
+  · simpa only [Option.bind_some] using congrFun h (some v)
+  · exact ⟨q ∘ some, by simpa only [Set.mem_ofPred_eq, hq.bind_comp_some] using hq,
+      hq.bind_comp_some⟩
 
 variable [Fintype V]
 
