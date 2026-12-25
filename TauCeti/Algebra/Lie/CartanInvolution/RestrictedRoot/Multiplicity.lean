@@ -19,16 +19,18 @@ import TauCeti.LinearAlgebra.TensorProduct.Range
 /-!
 # Restricted root multiplicities from the roots of the complexification
 
-Let `L` be a finite-dimensional Lie algebra with nondegenerate Killing form over a field `K` of
-characteristic zero, `H` a Cartan subalgebra of `L`, and `𝔞 ⊆ H` a subspace. Over an extension
-field `A` of `K` over which `H.baseChange A` is split, for instance an algebraically closed one,
-`A ⊗[K] L` is the direct sum of the root spaces of `H.baseChange A`, the nonzero ones being lines.
-Each root `α` restricts to a function on `𝔞`, `X ↦ α (1 ⊗ X)`. This file compares the restricted
-root spaces `𝔤_μ = {x | [X, x] = μ(X) x for X ∈ 𝔞}` with these restrictions:
+Let `L` be a finite-dimensional Lie algebra with nondegenerate Killing form over a field `K`, `H` a
+Cartan subalgebra of `L`, and `𝔞 ⊆ H` a subspace. Over a perfect extension field `A` of `K` over
+which `H.baseChange A` acts triangularizably on `A ⊗[K] L`, for instance an algebraically closed
+one, `A ⊗[K] L` is the direct sum of the root spaces of `H.baseChange A`. In characteristic zero
+the root spaces of nonzero roots are lines. Here the zero weight, whose root space is
+`H.baseChange A`, counts as a root. Each root `α` restricts to a function on `𝔞`,
+`X ↦ α (1 ⊗ X)`. This file compares the restricted root spaces
+`𝔤_μ = {x | [X, x] = μ(X) x for X ∈ 𝔞}` with these restrictions:
 
 * `A ⊗ 𝔤_μ` is the sum of the root spaces of the roots restricting to `μ`;
-* so for `μ ≠ 0` the multiplicity `m_μ = dim 𝔤_μ` is the number of roots restricting to `μ`, and
-  `𝔤_μ ≠ 0` exactly when some root restricts to `μ`;
+* so `𝔤_μ ≠ 0` exactly when some root restricts to `μ`, and in characteristic zero, for `μ ≠ 0`,
+  the multiplicity `m_μ = dim 𝔤_μ` is the number of roots restricting to `μ`;
 * if `ad 𝔞` is diagonalizable over `K`, every root restricts to some `μ` with `𝔤_μ ≠ 0`, that is,
   to `0` or to a restricted root.
 
@@ -49,8 +51,9 @@ with `A` preserves common kernels (`TensorProduct.forall_lTensor_eq_zero_iff_mem
 joint eigenspace is stable under `H.baseChange A`, which is abelian, so it is the sum of its
 intersections with the root spaces. On the root space of `α` the operator `ad (1 ⊗ X)` is
 multiplication by `α (1 ⊗ X)` (`LieSubalgebra.lie_one_tmul_eq_smul_of_mem_rootSpace`), so that
-intersection is the whole root space or zero according as `α` restricts to `μ` or not. Root
-spaces of nonzero roots are lines (`LieAlgebra.IsKilling.finrank_rootSpace_eq_one`).
+intersection is the whole root space or zero according as `α` restricts to `μ` or not. The count
+then uses that in characteristic zero the root spaces of nonzero roots are lines
+(`LieAlgebra.IsKilling.finrank_rootSpace_eq_one`).
 
 ## Main results
 
@@ -58,8 +61,8 @@ spaces of nonzero roots are lines (`LieAlgebra.IsKilling.finrank_rootSpace_eq_on
   operators `ad (1 ⊗ X)`, `X ∈ 𝔞`, with eigenvalues `μ(X)`.
 * `Submodule.baseChange_restrictedRootSpace_eq_iSup_rootSpace`: `A ⊗ 𝔤_μ` is the sum of the root
   spaces of the roots restricting to `μ`.
-* `Submodule.finrank_restrictedRootSpace_eq_card`: for `μ ≠ 0`, `dim 𝔤_μ` is the number of roots
-  restricting to `μ`.
+* `Submodule.finrank_restrictedRootSpace_eq_card`: in characteristic zero, for `μ ≠ 0`, `dim 𝔤_μ`
+  is the number of roots restricting to `μ`.
 * `Submodule.restrictedRootSpace_ne_bot_iff`: `𝔤_μ ≠ 0` exactly when some root restricts to `μ`.
 * `Submodule.exists_restrictedRootSpace_ne_bot_forall_apply_eq`: if the restricted root spaces span
   `L`, every root restricts to some `μ` with `𝔤_μ ≠ 0`.
@@ -113,10 +116,10 @@ variable {K L : Type*} (A : Type*) [Field K] [Field A] [Algebra K A] [PerfectFie
 
 /-- **`A ⊗ 𝔤_μ` is the sum of the root spaces of the roots restricting to `μ`.** Let `H` be a
 Cartan subalgebra of a finite-dimensional Lie algebra `L` with nondegenerate Killing form over a
-field `K` of characteristic zero, `A` an extension field over which `H.baseChange A` is split, and
-`𝔞 ⊆ H` a subspace. For `μ ∈ 𝔞*`, the extension of scalars of the restricted root space `𝔤_μ` is
-the sum of the root spaces of the roots `α` of `H.baseChange A` with `α (1 ⊗ X) = μ(X)` for all
-`X ∈ 𝔞`. -/
+field `K`, `A` a perfect extension field of `K` over which `H.baseChange A` acts triangularizably
+on `A ⊗[K] L`, and `𝔞 ⊆ H` a subspace. For `μ ∈ 𝔞*`, the extension of scalars of the restricted
+root space `𝔤_μ` is the sum of the root spaces of the roots `α` of `H.baseChange A` (the zero
+weight included) with `α (1 ⊗ X) = μ(X)` for all `X ∈ 𝔞`. -/
 theorem baseChange_restrictedRootSpace_eq_iSup_rootSpace (h𝔞 : 𝔞 ≤ H.toSubmodule)
     (μ : Dual K 𝔞) :
     (𝔞.restrictedRootSpace μ).baseChange A =
@@ -178,9 +181,10 @@ theorem restrictedRootSpace_ne_bot_iff (h𝔞 : 𝔞 ≤ H.toSubmodule) {μ : Du
 
 omit [PerfectField A] in
 /-- **The multiplicity of a restricted root counts the roots restricting to it.** With `H`, `A`
-and `𝔞 ⊆ H` as in `Submodule.baseChange_restrictedRootSpace_eq_iSup_rootSpace`, for a nonzero
-`μ ∈ 𝔞*` the dimension of the restricted root space `𝔤_μ` is the number of roots `α` of
-`H.baseChange A` with `α (1 ⊗ X) = μ(X)` for all `X ∈ 𝔞`. -/
+and `𝔞 ⊆ H` as in `Submodule.baseChange_restrictedRootSpace_eq_iSup_rootSpace` and `K` of
+characteristic zero (so that `A` is automatically perfect), for a nonzero `μ ∈ 𝔞*` the dimension
+of the restricted root space `𝔤_μ` is the number of roots `α` of `H.baseChange A` with
+`α (1 ⊗ X) = μ(X)` for all `X ∈ 𝔞`. -/
 theorem finrank_restrictedRootSpace_eq_card [CharZero K] (h𝔞 : 𝔞 ≤ H.toSubmodule) {μ : Dual K 𝔞}
     (hμ : μ ≠ 0) :
     finrank K (𝔞.restrictedRootSpace μ) = Nat.card {α : Weight A (H.baseChange A) (A ⊗[K] L) //
