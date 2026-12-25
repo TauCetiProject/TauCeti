@@ -121,10 +121,9 @@ theorem maslovIndex_torusTriple_single_zero (x : torusTriple.alphaBeta.Generator
 
 /-- The small triangle together with the whole torus has Maslov index two. -/
 theorem maslovIndex_torusTriple_one_add_single_zero (x : torusTriple.alphaBeta.Generator)
-    (y : torusTriple.betaGamma.Generator) (w : torusTriple.alphaGamma.Generator) :
+    (w : torusTriple.alphaGamma.Generator) :
     torusTriple.maslovIndex 1 x w (1 + Pi.single 0 1) = 2 := by
-  rw [(isTriangleDomain_torusTriple_single_zero x y w).maslovIndex_one_add (by simp),
-    maslovIndex_torusTriple_single_zero, zero_add]
+  rw [maslovIndex_one_add (by simp), maslovIndex_torusTriple_single_zero, zero_add]
 
 end HeegaardTripleRegionSystem
 

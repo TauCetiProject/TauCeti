@@ -52,6 +52,10 @@ it. With `K = J` the hypothesis always holds, and the result says that the clutc
   have the same clutching numbers.
 * `TauCeti.Bundle.ContinuousComplexStructure.torusClutchingNumber_fiber_eq`: `J.Fiber` and
   `K.Fiber` have the same torus clutching numbers.
+* If the complex-linear parts of a continuous fibrewise linear map over `g` are bijective, then on
+  every map `u` of the square which agrees on opposite edges whenever `g ∘ u` does, the torus
+  clutching number on `g ∘ u` is that on `u`. This is
+`TauCeti.Bundle.ContinuousComplexStructure.torusClutchingNumber_comp_of_bijective_complexLinearPart`
 * `TauCeti.Bundle.ContinuousComplexStructure.continuous_complexLinearPart_totalSpace`: the
   complex-linear part of a continuous fibrewise linear map between two real vector bundles with
   complex structures is continuous on total spaces.
@@ -106,8 +110,8 @@ variable {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F']
   [∀ b, TopologicalSpace (W b)] [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
   [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
 
-/-- The complex-linear part `v ↦ (a v - K (a (J v))) / 2` of a fibrewise linear map `a` over
-`f : B → B'`, from the complex structure `J` to `K`, is continuous on total spaces when `a` is. -/
+/-- The complex-linear part `v ↦ (a v - K' (a (J v))) / 2` of a fibrewise linear map `a` over
+`f : B → B'`, from the complex structure `J` to `K'`, is continuous on total spaces when `a` is. -/
 theorem continuous_complexLinearPart_totalSpace (K' : ContinuousComplexStructure F' W)
     {f : B → B'} (a : ∀ b, V b →ₗ[ℝ] W (f b))
     (ha : Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F' (f q.proj) (a q.proj q.snd)) :
@@ -125,6 +129,39 @@ theorem continuous_complexLinearPart_totalSpace (K' : ContinuousComplexStructure
   refine (hA.add_totalSpace ℝ hB).congr fun q ↦ ?_
   rw [TauCeti.complexLinearPart_apply, smul_sub, sub_eq_add_neg, ← neg_smul,
     ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe]
+
+/-- **Torus clutching numbers along the complex-linear part of a bundle map.** Let
+`L b : V b → W (g b)` be real linear maps covering a continuous map `g`, continuous on total spaces,
+whose complex-linear parts `v ↦ (L v - K' (L (J v))) / 2` from `J` to `K'` are bijective. These
+complex-linear parts are then an isomorphism of complex vector bundles from `J.Fiber` to the
+pullback of `K'.Fiber`, so on every map `u` of the square which agrees on opposite edges whenever
+`g ∘ u` does, the torus clutching number of `K'.Fiber` on `g ∘ u` is that of `J.Fiber` on `u`. -/
+theorem torusClutchingNumber_comp_of_bijective_complexLinearPart
+    (K' : ContinuousComplexStructure F' W) (g : C(B, B')) (L : ∀ b, V b →ₗ[ℝ] W (g b))
+    (hL : Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F' (g q.proj) (L q.proj q.snd))
+    (hbij : ∀ b, Function.Bijective (TauCeti.complexLinearPart (J b : V b →ₗ[ℝ] V b)
+      (K' (g b) : W (g b) →ₗ[ℝ] W (g b)) (L b)))
+    (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+    [Fact (finrank ℝ F = 2 * finrank ℂ G)] [NormedAddCommGroup G'] [NormedSpace ℂ G']
+    [FiniteDimensional ℂ G'] [Fact (finrank ℝ F' = 2 * finrank ℂ G')]
+    (u : C(Fin 2 → unitInterval, B))
+    (hu : ((∀ t, g (u ![1, t]) = g (u ![0, t])) ∧ ∀ s, g (u ![s, 1]) = g (u ![s, 0])) →
+      (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]) :
+    torusClutchingNumber G' K'.Fiber (g.comp u) = torusClutchingNumber G J.Fiber u := by
+  have (b : B) : T2Space (V b) := ((trivializationAt F V b).continuousLinearEquivAt ℝ b
+    (mem_baseSet_trivializationAt F V b)).symm.toHomeomorph.t2Space
+  have (b : B) : FiniteDimensional ℝ (V b) := ((trivializationAt F V b).continuousLinearEquivAt ℝ b
+    (mem_baseSet_trivializationAt F V b)).symm.toLinearEquiv.finiteDimensional
+  have (c : B') : T2Space (W c) := ((trivializationAt F' W c).continuousLinearEquivAt ℝ c
+    (mem_baseSet_trivializationAt F' W c)).symm.toHomeomorph.t2Space
+  let e (b : B) : V b ≃L[ℝ] W (g b) :=
+    (LinearEquiv.ofBijective _ (hbij b)).toContinuousLinearEquiv
+  have he (b : B) (v : V b) : e b (J b v) = K' (g b) (e b v) :=
+    (isComplexLinear_complexLinearPart (LinearMap.ext fun w ↦ by simp)
+      (LinearMap.ext fun w ↦ by simp) _).apply v
+  exact torusClutchingNumber_map_of_continuousLinearEquiv g (J.fiberEquivOfIntertwines K' e he)
+    (J.continuous_fiberEquivOfIntertwines G K' e he G'
+      (J.continuous_complexLinearPart_totalSpace K' L hL)) u hu
 
 end Hom
 
@@ -216,13 +253,12 @@ theorem clutchingNumberHom_fiber_eq (x : B) :
 
 /-- **Changing the complex structure does not change the torus clutching number.** If no nonzero
 vector satisfies `K b (J b v) = v`, then the complex vector bundles `J.Fiber` and `K.Fiber` have
-the same clutching number on every map `u` of the torus, for any complex model fibres `G` and
-`G'`. -/
-theorem torusClutchingNumber_fiber_eq (u : C(Fin 2 → unitInterval, B))
-    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
-    torusClutchingNumber G' K.Fiber u = torusClutchingNumber G J.Fiber u := by
-  simpa using torusClutchingNumber_map_of_continuousLinearEquiv (ContinuousMap.id B)
-    (complexLinearPartEquiv h) (continuous_complexLinearPartEquiv h G G') u hR hT
+the same torus clutching number on every map `u` of the square, for any complex model fibres `G`
+and `G'`. -/
+theorem torusClutchingNumber_fiber_eq (u : C(Fin 2 → unitInterval, B)) :
+    torusClutchingNumber G' K.Fiber u = torusClutchingNumber G J.Fiber u :=
+  torusClutchingNumber_eq_of_continuousLinearEquiv (complexLinearPartEquiv h)
+    (continuous_complexLinearPartEquiv h G G') u
 
 end Injective
 
@@ -234,14 +270,13 @@ variable {J K} (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [Finite
 
 /-- **The torus clutching number of a tame complex structure.** If on every fibre `V b` the
 complex structures `J b` and `K b` are both tamed by a symplectic form `ω b`, then `J.Fiber` and
-`K.Fiber` have the same clutching number on every map `u` of the torus, for any complex model
+`K.Fiber` have the same torus clutching number on every map `u` of the square, for any complex model
 fibres `G` and `G'`. -/
 theorem torusClutchingNumber_fiber_eq_of_tames (ω : ∀ b, SymplecticForm (V b))
     (hJ : ∀ b, (ω b).Tames (J.almostComplexStructureAt b))
-    (hK : ∀ b, (ω b).Tames (K.almostComplexStructureAt b)) (u : C(Fin 2 → unitInterval, B))
-    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    (hK : ∀ b, (ω b).Tames (K.almostComplexStructureAt b)) (u : C(Fin 2 → unitInterval, B)) :
     torusClutchingNumber G' K.Fiber u = torusClutchingNumber G J.Fiber u := by
-  refine torusClutchingNumber_fiber_eq (fun b v hv ↦ ?_) G G' u hR hT
+  refine torusClutchingNumber_fiber_eq (fun b v hv ↦ ?_) G G' u
   -- `K b (J b v) = v` gives `K b v = -J b v`, while `J b + K b` is injective.
   have hKv : K b v = -J b v := by simpa using (congrArg (K b) hv).symm
   exact SymplecticForm.Tames.injective_add (hJ b) (hK b) (by simp [hKv])

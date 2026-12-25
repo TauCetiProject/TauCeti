@@ -8,10 +8,14 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.Algebra.Module.Lattice.BaseChange
+public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.TensorProduct.Lattice
 import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.RingTheory.OrderOfVanishing.Noetherian
+import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
@@ -33,6 +37,13 @@ of two pairs of lattices are the pairwise sums of those of the factors
 (`Submodule.latticeElementaryDivisors_map₂_tensorProductMk`). Scalar extension multiplies them by
 the ramification index. If every elementary divisor is at most `-i`, then `L` is contained in the
 translate `t ^ i M` (`Submodule.le_zpow_smul_of_forall_le`).
+
+The elementary divisors of `(L, M)` are nonnegative exactly when `M ≤ L`
+(`Submodule.forall_latticeElementaryDivisors_nonneg_iff`), they are at most `1` exactly when
+`𝔪 L ≤ M` (`Submodule.forall_latticeElementaryDivisors_le_one_iff`), and they are all `n` exactly
+when `M = t ^ n L` for a uniformizer `t` (`Submodule.latticeElementaryDivisors_eq_replicate_iff`).
+Their sum is the index `Submodule.lengthIndex L M`
+(`Submodule.lengthIndex_eq_sum_latticeElementaryDivisors`).
 
 The elementary divisors are the uniformizer-independent
 `Matrix.GeneralLinearGroup.cartanExponents` of the change-of-basis matrix between lattice bases.
@@ -199,6 +210,16 @@ theorem latticeElementaryDivisors_eq_of_basis {ι : Type*} [Fintype ι] {t : R}
       b.reindex σ.symm, c.reindex σ.symm, fun i ↦ by simpa using h (σ i)⟩
   rw [hD, heq, ← Multiset.map_map, Multiset.map_univ_val_equiv]
 
+variable {L M} in
+/-- Every enumeration `a` of the elementary divisors, by any finite type, is realized by a pair of
+adapted bases. This is the converse of `Submodule.latticeElementaryDivisors_eq_of_basis`. -/
+theorem exists_basis_of_latticeElementaryDivisors_eq {ι : Type*} [Fintype ι] {t : R}
+    (ht : Irreducible t) {a : ι → ℤ} (h : L.latticeElementaryDivisors K M = Finset.univ.val.map a) :
+    ∃ (b : Basis ι R L) (c : Basis ι R M), ∀ i, (c i : V) = algebraMap R K t ^ a i • (b i : V) := by
+  obtain ⟨a₀, b, c, -, hD, hbc⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
+  obtain ⟨e, he⟩ := Function.exists_equiv_of_map_univ_eq (h.symm.trans hD)
+  exact ⟨b.reindex e.symm, c.reindex e.symm, fun i ↦ by simp [hbc, ← he]⟩
+
 /-- The elementary divisors are the Cartan exponents of the transition matrix
 between any two full lattice bases. -/
 theorem latticeElementaryDivisors_eq_cartanExponents
@@ -243,26 +264,6 @@ theorem latticeElementaryDivisors_self :
   rw [L.latticeElementaryDivisors_eq_of_basis L ht b b (fun _ ↦ 0) (fun i ↦ by simp)]
   simp [IsFullLattice.finrank_eq K L]
 
-/-- All elementary divisors are zero exactly when the two lattices coincide. -/
-@[simp]
-theorem latticeElementaryDivisors_eq_replicate_zero_iff :
-    L.latticeElementaryDivisors K M = Multiset.replicate (finrank K V) 0 ↔ L = M := by
-  refine ⟨fun he ↦ ?_, ?_⟩
-  swap
-  · rintro rfl
-    exact L.latticeElementaryDivisors_self
-  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
-  obtain ⟨a, b, c, _, hD, h⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
-  have ha (i) : a i = 0 := by
-    apply Multiset.eq_of_mem_replicate
-    rw [← he, hD]
-    exact Multiset.mem_map.mpr ⟨i, Finset.mem_univ_val _, rfl⟩
-  have hbc : (c.extendOfIsFullLattice K : _ → V) = b.extendOfIsFullLattice K := by
-    funext i
-    simpa [ha] using h i
-  simpa only [Basis.span_range_extendOfIsFullLattice] using
-    congrArg (fun v ↦ span R (Set.range v)) hbc.symm
-
 variable {L M} in
 /-- The first lattice is contained in `t ^ i M` when every elementary divisor is at most `-i`. -/
 theorem le_zpow_smul_of_forall_le {ϖ : R} (hϖ : Irreducible ϖ) {π : Kˣ}
@@ -285,6 +286,111 @@ theorem latticeElementaryDivisors_swap :
     rw [h, smul_smul, _root_.zpow_neg]
     rw [inv_mul_cancel₀ (zpow_ne_zero _ ((map_ne_zero_iff _ (IsFractionRing.injective R K)).2
       ht.ne_zero)), one_smul]
+
+section Inclusion
+
+open IsLocalRing
+open scoped Pointwise
+
+variable {L M}
+
+/-- All elementary divisors of `(L, M)` are at least `n` exactly when `M` is contained in
+`t ^ n L`, for a uniformizer `t` viewed as a unit `π` of `K`. -/
+theorem forall_le_latticeElementaryDivisors_iff {t : R} (ht : Irreducible t) {π : Kˣ}
+    (hπ : (π : K) = algebraMap R K t) {n : ℤ} :
+    (∀ a ∈ L.latticeElementaryDivisors K M, n ≤ a) ↔ M ≤ π ^ n • L := by
+  obtain ⟨a, b, c, -, hD, hbc⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
+  have hc (i) : (c i : V) ∈ π ^ n • L ↔ n ≤ a i := by
+    have h : (π ^ n)⁻¹ • (c i : V) = algebraMap R K t ^ (a i - n) • (b i : V) := by
+      rw [hbc, ← hπ, sub_eq_neg_add, zpow_add₀ π.ne_zero, mul_smul]
+      simp [Units.smul_def]
+    refine mem_pointwise_smul_iff_inv_smul_mem.trans ?_
+    rw [h, b.zpow_smul_coe_mem_iff ht.ne_zero ht.not_isUnit, sub_nonneg]
+  rw [hD]
+  simp only [Multiset.mem_map, Finset.mem_univ_val, true_and, forall_exists_index,
+    forall_apply_eq_imp_iff, ← hc]
+  refine ⟨fun h ↦ ?_, fun h i ↦ h (c i).property⟩
+  rw [← c.span_range_extendOfIsFullLattice (K := K), span_le]
+  rintro _ ⟨i, rfl⟩
+  simpa using h i
+
+/-- All elementary divisors of `(L, M)` are at most `n` exactly when `M` contains `t ^ n L`, for a
+uniformizer `t` viewed as a unit `π` of `K`. -/
+theorem forall_latticeElementaryDivisors_le_iff {t : R} (ht : Irreducible t) {π : Kˣ}
+    (hπ : (π : K) = algebraMap R K t) {n : ℤ} :
+    (∀ a ∈ L.latticeElementaryDivisors K M, a ≤ n) ↔ π ^ n • L ≤ M := by
+  have h := forall_le_latticeElementaryDivisors_iff (L := M) (M := L) ht hπ (n := -n)
+  rw [latticeElementaryDivisors_swap] at h
+  refine Iff.trans ?_ (h.trans ?_)
+  · simp
+  · rw [_root_.zpow_neg]
+    exact pointwise_smul_le_iff.symm
+
+variable (K) in
+/-- All elementary divisors of `(L, M)` are nonnegative exactly when `M ≤ L`. -/
+theorem forall_latticeElementaryDivisors_nonneg_iff :
+    (∀ a ∈ L.latticeElementaryDivisors K M, 0 ≤ a) ↔ M ≤ L := by
+  obtain ⟨t, π, ht, hπ, -⟩ := exists_units_maximalIdeal_smul_eq R K V
+  simpa using forall_le_latticeElementaryDivisors_iff (L := L) (M := M) ht hπ (n := 0)
+
+variable (K) in
+/-- All elementary divisors of `(L, M)` are at most `1` exactly when `M` contains `𝔪 L`. -/
+theorem forall_latticeElementaryDivisors_le_one_iff :
+    (∀ a ∈ L.latticeElementaryDivisors K M, a ≤ 1) ↔ maximalIdeal R • L ≤ M := by
+  obtain ⟨t, π, ht, hπ, h𝔪⟩ := exists_units_maximalIdeal_smul_eq R K V
+  simpa [h𝔪] using forall_latticeElementaryDivisors_le_iff (L := L) (M := M) ht hπ (n := 1)
+
+/-- All elementary divisors of `(L, M)` are `n` exactly when `M = t ^ n L`, for a uniformizer `t`
+viewed as a unit `π` of `K`. -/
+theorem latticeElementaryDivisors_eq_replicate_iff {t : R} (ht : Irreducible t) {π : Kˣ}
+    (hπ : (π : K) = algebraMap R K t) {n : ℤ} :
+    L.latticeElementaryDivisors K M = Multiset.replicate (finrank K V) n ↔ M = π ^ n • L := by
+  rw [Multiset.eq_replicate, le_antisymm_iff (a := M),
+    ← forall_le_latticeElementaryDivisors_iff ht hπ,
+    ← forall_latticeElementaryDivisors_le_iff ht hπ, ← forall₂_and]
+  simp [le_antisymm_iff, and_comm]
+
+variable (L M) in
+/-- All elementary divisors are zero exactly when the two lattices coincide. -/
+@[simp]
+theorem latticeElementaryDivisors_eq_replicate_zero_iff :
+    L.latticeElementaryDivisors K M = Multiset.replicate (finrank K V) 0 ↔ L = M := by
+  obtain ⟨t, π, ht, hπ, -⟩ := exists_units_maximalIdeal_smul_eq R K V
+  rw [latticeElementaryDivisors_eq_replicate_iff ht hπ, zpow_zero, one_smul, eq_comm]
+
+/-- All elementary divisors of `(L, M)` are `1` exactly when `M = 𝔪 L`. -/
+theorem latticeElementaryDivisors_eq_replicate_one_iff :
+    L.latticeElementaryDivisors K M = Multiset.replicate (finrank K V) 1 ↔
+      M = maximalIdeal R • L := by
+  obtain ⟨t, π, ht, hπ, h𝔪⟩ := exists_units_maximalIdeal_smul_eq R K V
+  rw [latticeElementaryDivisors_eq_replicate_iff ht hπ, zpow_one, h𝔪]
+
+variable (K L M) in
+/-- The index `idx(L, M)` of two full lattices is the sum of their elementary divisors. -/
+theorem lengthIndex_eq_sum_latticeElementaryDivisors :
+    lengthIndex L M = (L.latticeElementaryDivisors K M).sum := by
+  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
+  have ht₀ : algebraMap R K t ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ht.ne_zero
+  obtain ⟨a, b, c, -, hD, hbc⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
+  -- `M` is the image of `L` under the diagonal map with entries `t ^ a i` in the basis `b`.
+  let B := b.extendOfIsFullLattice K
+  let g := Matrix.toLin B B (Matrix.diagonal fun i ↦ algebraMap R K t ^ a i)
+  have hdet : LinearMap.det g = algebraMap R K t ^ ∑ i, a i := by
+    rw [LinearMap.det_toLin, Matrix.det_diagonal,
+      Finset.prod_zpow_eq_zpow_sum_of_isUnit _ ht₀.isUnit]
+  have hM : L.map (g.restrictScalars R) = M := by
+    conv_lhs => rw [← b.span_range_extendOfIsFullLattice (K := K)]
+    rw [map_span, ← c.span_range_extendOfIsFullLattice (K := K), ← Set.range_comp]
+    refine congrArg (fun w ↦ span R (Set.range w)) (funext fun i ↦ ?_)
+    have h := Matrix.toLin_self B B (Matrix.diagonal fun i ↦ algebraMap R K t ^ a i) i
+    simpa [B, hbc, Matrix.diagonal_apply] using h
+  have := lengthIndex_map_right_self_eq_log_ordFrac_det K L (g := g)
+    (hdet ▸ zpow_ne_zero _ ht₀)
+  rw [hM, hdet, map_zpow₀, Ring.ordFrac_irreducible ht, WithZero.log_zpow, WithZero.log_exp] at this
+  rw [this, hD, smul_eq_mul, mul_one, Finset.sum_map_val]
+
+end Inclusion
 
 /-- Replacing both lattices by their integral duals negates all elementary divisors: if `L` has
 basis `bᵢ` and `M` has basis `t ^ aᵢ • bᵢ`, the dual bases are `bᵢ*` and `t ^ (-aᵢ) • bᵢ*`. -/

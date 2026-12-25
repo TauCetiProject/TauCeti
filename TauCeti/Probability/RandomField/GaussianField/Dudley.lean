@@ -32,22 +32,32 @@ metric entropy of its index set:
 
 Suprema over the uncountable index set are replaced by suprema over finite subsets, so no
 separability or compactness of `T` is assumed; both bounds are vacuous when the entropy integral
-is infinite. They are the upper bounds behind the continuity criteria for Gaussian fields: a
-finite entropy integral makes the expected modulus tend to `0` with `δ`.
+is infinite. By monotone convergence, the modulus bound also holds for the supremum over every
+countable set of pairs at canonical distance at most `δ`, and for the centred version `f − E f`
+of every Gaussian field, whatever its mean. They are the upper bounds behind the continuity
+criteria for Gaussian fields: a finite entropy integral makes the expected modulus tend to `0`
+with `δ`.
 
 ## Main results
 
 * `TauCeti.ofReal_integral_sup'_sub_le_entropyIntegral_of_hasSubgaussianMGF` and
   `TauCeti.ofReal_integral_sup'_abs_sub_le_entropyIntegral_of_hasSubgaussianMGF`: both bounds,
   `E max_{t ∈ F} (X t − X c) ≤ 12 J(diam T / 2)` and `E max |X t − X s| ≤ 30 J(δ)`, for every
-  process `X` whose increments are sub-Gaussian with variance proxy `d(s, t)²`.
-* `ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_fun_sub`: an increment `f s − f t` of a
-  Gaussian field with `E f s = E f t` is sub-Gaussian with variance proxy `d(s, t)²`.
+  process `X` whose increments are sub-Gaussian with variance proxy `d(s, t)²`, and
+  `TauCeti.lintegral_iSup_enorm_sub_le_entropyIntegral_of_hasSubgaussianMGF`, the modulus bound
+  over a countable set of pairs, as a lower integral of the pathwise supremum.
+* `ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_sub_integral_sub`: an increment of the
+  centred field `f − E f` of a Gaussian field is sub-Gaussian with variance proxy `d(s, t)²`, and
+  `ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_fun_sub`, the same for `f s − f t` when
+  `E f s = E f t`.
 * `ProbabilityTheory.IsGaussianProcess.ofReal_integral_sup'_le_entropyIntegral`: Dudley's bound
   `E max_F f ≤ 12 J(diam T / 2)` for a centred Gaussian field, in `ℝ≥0∞`.
 * `ProbabilityTheory.IsGaussianProcess.ofReal_integral_sup'_abs_sub_le_entropyIntegral`: Dudley's
   bound `E max |f t − f s| ≤ 30 J(δ)` on the modulus of continuity, for a Gaussian field with
   constant mean.
+* `ProbabilityTheory.IsGaussianProcess.lintegral_iSup_enorm_sub_le_entropyIntegral`: the modulus
+  bound over a countable set of pairs at canonical distance at most `δ`, as a lower integral of
+  the pathwise supremum of the increments of the centred field.
 * `TauCeti.dudley_entropy_bound`: both bounds with one unspecified absolute constant.
 
 ## Implementation notes
@@ -62,8 +72,10 @@ with proxy `(3 ε / 2ᵏ)²`, so the finite sub-Gaussian maximal inequality
 `(ε / 2ᵏ⁺¹, ε / 2ᵏ]`. The remainder is a maximum of `|F|` increments of proxy at most
 `(2 ε / 2ᴷ)²` and vanishes as `K → ∞`, because `F` is finite. The only property of the field the
 argument uses is that its increments are sub-Gaussian with proxy the squared canonical distance, so
-both bounds are proved for any such process and the Gaussian forms follow from
-`ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_fun_sub`.
+all bounds are proved for any such process. The Gaussian forms follow from
+`ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_sub_integral_sub`, for the centred field
+`f − E f` in the countable modulus bound, and from its equal-means case
+`ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_fun_sub` in the finite bounds.
 
 ## References
 
@@ -498,6 +510,55 @@ theorem ofReal_integral_sup'_abs_sub_le_entropyIntegral_of_hasSubgaussianMGF
         (add_le_add h₁ h₂)) h₃)
     _ = _ := by rw [← add_mul, ← add_mul]; norm_num
 
+/-- **Dudley's modulus bound over a countable set of pairs**, for a process with sub-Gaussian
+increments: if every increment `X s − X t` is sub-Gaussian with variance proxy `d(s, t)²` for the
+canonical pseudometric `d` of a second-order field `f`, then for every countable set `R ⊆ T × T`
+of pairs at canonical distance at most `δ`,
+`E sup_{(s, t) ∈ R} |X t − X s| ≤ 30 ∫_0^δ H(ε)^{1/2} dε`, as a lower integral. -/
+theorem lintegral_iSup_enorm_sub_le_entropyIntegral_of_hasSubgaussianMGF
+    [IsProbabilityMeasure P] (hf : IsSecondOrderField f P)
+    (hX : ∀ s t, HasSubgaussianMGF (fun ω ↦ X s ω - X t ω) (canonicalDist f P s t ^ 2).toNNReal P)
+    {R : Set (T × T)} (hR : R.Countable) {δ : ℝ}
+    (hRδ : ∀ p ∈ R, canonicalDist f P p.1 p.2 ≤ δ) :
+    ∫⁻ ω, ⨆ p ∈ R, ‖X p.2 ω - X p.1 ω‖ₑ ∂P ≤ 30 * entropyIntegral f P (ENNReal.ofReal δ) := by
+  have := hR.to_subtype
+  set g : R → Ω → ℝ≥0∞ := fun p ω ↦ ‖X p.val.2 ω - X p.val.1 ω‖ₑ
+  have hg (p : R) : AEMeasurable (g p) P := (hX _ _).integrable.aemeasurable.eNorm
+  -- Monotone convergence over the finite subsets of `R`.
+  have hsup (ω : Ω) : ⨆ p ∈ R, ‖X p.2 ω - X p.1 ω‖ₑ = ⨆ F : Finset R, ⨆ p ∈ F, g p ω := by
+    rw [← iSup_eq_iSup_finset, iSup_subtype']
+  simp only [hsup]
+  have hgF (F : Finset R) : AEMeasurable (fun ω ↦ ⨆ p ∈ F, g p ω) P := by
+    simpa only [Finset.mem_coe] using
+      AEMeasurable.biSup (F : Set R) F.countable_toSet fun p _ ↦ hg p
+  rw [lintegral_iSup_directed hgF
+    (Monotone.directed_le fun F G (hFG : F ⊆ G) ω ↦ biSup_mono fun p hp ↦ hFG hp)]
+  refine iSup_le fun F ↦ ?_
+  rcases F.eq_empty_or_nonempty with rfl | hF
+  · simp
+  -- On a finite nonempty `F`, this is Dudley's bound for processes with sub-Gaussian increments.
+  set F' := F.map (Function.Embedding.subtype (· ∈ R))
+  have hF' : F'.Nonempty := hF.map
+  have hpt (ω : Ω) : ⨆ p ∈ F, g p ω =
+      ENNReal.ofReal (F'.sup' hF' fun p ↦ |X p.2 ω - X p.1 ω|) := by
+    refine le_antisymm (iSup₂_le fun p hp ↦ ?_) ?_
+    · rw [show g p ω = ENNReal.ofReal |X p.val.2 ω - X p.val.1 ω| from Real.eNorm_eq_ofReal_abs _]
+      exact ENNReal.ofReal_le_ofReal (Finset.le_sup' (fun q : T × T ↦ |X q.2 ω - X q.1 ω|)
+        (Finset.mem_map_of_mem (Function.Embedding.subtype (· ∈ R)) hp))
+    obtain ⟨q, hq, heq⟩ := Finset.exists_mem_eq_sup' hF' fun q : T × T ↦ |X q.2 ω - X q.1 ω|
+    obtain ⟨p, hp, rfl⟩ := Finset.mem_map.mp hq
+    rw [heq, ← Real.eNorm_eq_ofReal_abs]
+    exact le_iSup₂ (f := fun p _ ↦ g p ω) p hp
+  simp only [hpt]
+  rw [← ofReal_integral_eq_lintegral_ofReal
+    (integrable_finset_sup' hF' fun p _ ↦ (hX p.2 p.1).integrable.abs)
+    (ae_of_all _ fun ω ↦ (abs_nonneg _).trans (Finset.le_sup' (fun p ↦ |X p.2 ω - X p.1 ω|)
+      hF'.choose_spec))]
+  exact ofReal_integral_sup'_abs_sub_le_entropyIntegral_of_hasSubgaussianMGF hf hX hF'
+    fun p hp ↦ by
+      obtain ⟨q, -, rfl⟩ := Finset.mem_map.mp hp
+      exact hRδ q q.property
+
 end TauCeti
 
 namespace ProbabilityTheory.IsGaussianProcess
@@ -506,22 +567,34 @@ open TauCeti
 
 variable {Ω T : Type*} [MeasurableSpace Ω] {P : Measure Ω} {f : T → Ω → ℝ}
 
+/-- An increment `(f s − E f s) − (f t − E f t)` of the centred version of a Gaussian field is
+sub-Gaussian with variance proxy the squared canonical distance `d(s, t)²` of `f`. -/
+theorem hasSubgaussianMGF_sub_integral_sub (hf : IsGaussianProcess f P) (s t : T) :
+    HasSubgaussianMGF (fun ω ↦ (f s ω - P[f s]) - (f t ω - P[f t]))
+      (canonicalDist f P s t ^ 2).toNNReal P := by
+  have := hf.isProbabilityMeasure
+  set c := P[f s] - P[f t]
+  have hlaw := (hf.hasGaussianLaw_fun_sub (s := s) (t := t)).hasLaw_gaussianReal
+  have hmean : P[fun ω ↦ f s ω - f t ω] = c :=
+    integral_sub (hf.hasGaussianLaw_eval s).integrable (hf.hasGaussianLaw_eval t).integrable
+  rw [hmean] at hlaw
+  -- Subtracting the mean `c` of the increment centres its Gaussian law.
+  have hcen : HasLaw (fun ω ↦ (f s ω - P[f s]) - (f t ω - P[f t]))
+      (gaussianReal 0 Var[fun ω ↦ f s ω - f t ω; P].toNNReal) P := by
+    simpa only [sub_self, c, sub_sub_sub_comm] using gaussianReal_sub_const hlaw c
+  refine hcen.hasSubgaussianMGF.mono (Real.toNNReal_le_toNNReal ?_)
+  rw [hf.isSecondOrderField.canonicalDist_sq_eq_variance_add]
+  exact le_add_of_nonneg_right (sq_nonneg _)
+
 /-- An increment `f s − f t` of a Gaussian field whose values at `s` and `t` have the same mean is
 centred Gaussian with variance `d(s, t)²`, so it is sub-Gaussian with variance proxy the squared
 canonical distance. -/
 theorem hasSubgaussianMGF_fun_sub (hf : IsGaussianProcess f P) {s t : T}
     (hst : P[f s] = P[f t]) :
     HasSubgaussianMGF (fun ω ↦ f s ω - f t ω) (canonicalDist f P s t ^ 2).toNNReal P := by
-  have := hf.isProbabilityMeasure
-  have hlaw := (hf.hasGaussianLaw_fun_sub (s := s) (t := t)).hasLaw_gaussianReal
-  have hmean : P[fun ω ↦ f s ω - f t ω] = 0 := by
-    rw [integral_sub (hf.hasGaussianLaw_eval s).integrable (hf.hasGaussianLaw_eval t).integrable,
-      hst, sub_self]
-  have hvar : Var[fun ω ↦ f s ω - f t ω; P] = canonicalDist f P s t ^ 2 := by
-    rw [hf.isSecondOrderField.canonicalDist_sq_eq_variance_add, hst, sub_self, Pi.sub_def]
-    simp
-  rw [hmean, hvar] at hlaw
-  exact hlaw.hasSubgaussianMGF
+  have h := hf.hasSubgaussianMGF_sub_integral_sub s t
+  rw [hst] at h
+  simpa only [sub_sub_sub_cancel_right] using h
 
 /-- **Dudley's entropy bound** for the supremum of a centred Gaussian field: for every finite
 nonempty `F ⊆ T`, `E max_F f ≤ 12 ∫_0^{diam T / 2} H(ε)^{1/2} dε`, as an inequality in `ℝ≥0∞`
@@ -556,6 +629,19 @@ theorem ofReal_integral_sup'_abs_sub_le_entropyIntegral (hf : IsGaussianProcess 
   have := hf.isProbabilityMeasure
   exact ofReal_integral_sup'_abs_sub_le_entropyIntegral_of_hasSubgaussianMGF hf.isSecondOrderField
     (fun s t ↦ hf.hasSubgaussianMGF_fun_sub (hmean s t)) hF hFδ
+
+/-- **Dudley's modulus bound over a countable set of pairs.** For a Gaussian field and a
+countable set `R ⊆ T × T` of pairs at canonical distance at most `δ`, the expected supremum over
+`R` of the increments of the centred field is at most `30 J(δ)`:
+`E sup_{(s, t) ∈ R} |(f t − E f t) − (f s − E f s)| ≤ 30 ∫_0^δ H(ε)^{1/2} dε`. -/
+theorem lintegral_iSup_enorm_sub_le_entropyIntegral (hf : IsGaussianProcess f P)
+    {R : Set (T × T)} (hR : R.Countable) {δ : ℝ}
+    (hRδ : ∀ p ∈ R, canonicalDist f P p.1 p.2 ≤ δ) :
+    ∫⁻ ω, ⨆ p ∈ R, ‖(f p.2 ω - P[f p.2]) - (f p.1 ω - P[f p.1])‖ₑ ∂P ≤
+      30 * entropyIntegral f P (ENNReal.ofReal δ) :=
+  have := hf.isProbabilityMeasure
+  lintegral_iSup_enorm_sub_le_entropyIntegral_of_hasSubgaussianMGF hf.isSecondOrderField
+    hf.hasSubgaussianMGF_sub_integral_sub hR hRδ
 
 end ProbabilityTheory.IsGaussianProcess
 

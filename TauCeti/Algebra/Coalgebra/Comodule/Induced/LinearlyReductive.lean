@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Acyclic
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Injective
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Trivial
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Splitting
 public import TauCeti.RingTheory.Flat.Semisimple
 
@@ -35,6 +36,8 @@ groups `H → G` with `H` linearly reductive this says that `Ind_H^G` is exact a
   preserves epimorphisms and is therefore exact by its adjunction.
 * `CoalgHom.injective_inducedFunctor_obj_of_isLinearlyReductive`: induced comodules are
   injective.
+* `BialgHom.injective_tensor_inducedTrivial`: tensoring with `inducedTrivial f` for a linearly
+  reductive target gives an injective comodule.
 * `CoalgHom.isZero_cohomology_succ_inducedFunctor_obj_of_isLinearlyReductive`:
   induced comodules are acyclic.
 
@@ -94,3 +97,26 @@ theorem isZero_cohomology_succ_inducedFunctor_obj_of_isLinearlyReductive
   exact isZero_cohomology_succ_of_injective.{u, v, y} k C _ n
 
 end CoalgHom
+
+namespace BialgHom
+
+open TauCeti.Comodule
+
+attribute [local instance] Comodule.tensor Module.Flat.of_isSemisimpleRing
+
+variable {k H : Type u} [Field k] [Semiring H] [HopfAlgebra k H]
+
+/-- If the target bialgebra of `f` is linearly reductive as a coalgebra, then tensoring any
+comodule with `inducedTrivial f` gives an injective comodule, by the tensor identity.
+When `f` describes a subgroup inclusion, this is tensoring with functions on the quotient. -/
+theorem injective_tensor_inducedTrivial {D : Type v} [Semiring D] [Bialgebra k D]
+    (f : H →ₐc[k] D) (hD : Coalgebra.IsLinearlyReductive.{u, v, u} k D)
+    (M : ComoduleCat.{u, u, max u w} k H) :
+    Injective (ComoduleCat.of k H (M ⊗[k] inducedTrivial f)) := by
+  let : Comodule k D k := trivial
+  let : Comodule k D M := Corestrict f.toCoalgHom
+  have := f.toCoalgHom.injective_inducedFunctor_obj_of_isLinearlyReductive.{u, u, v, w} hD
+    (ComoduleCat.of k D (M ⊗[k] k))
+  exact Injective.of_iso (tensorInducedIso f M k).symm this
+
+end BialgHom
