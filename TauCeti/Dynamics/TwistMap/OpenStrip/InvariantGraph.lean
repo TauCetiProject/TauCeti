@@ -45,6 +45,8 @@ the lower bound.
 
 ## Main results
 
+* `TauCeti.verticalImageSlope_eq_deriv_div_deriv`: this slope is the ratio of the partial
+  derivatives of the coordinates of `F` along the vertical.
 * `TauCeti.IsOpenStripInvariantGraph.lipschitzWith_of_forall_le`: one-sided bounds on the slopes of
   the images of the verticals along the graph give a Lipschitz constant.
 * `TauCeti.IsOpenStripInvariantGraph.exists_lipschitzWith`: every invariant graph of a monotone
