@@ -210,6 +210,16 @@ theorem finiteRankAtlas_rank_eq (e : A ≅ D) : A.rank = D.rank := by
     e.hom.fiberMap x ∘ₗ e.inv.fiberMap x = LinearMap.id :=
   e.symm.finiteRankAtlas_fiberMap_hom_inv_id x
 
+/-- The inverse of an isomorphism of atlases undoes it on every vector. -/
+@[simp] theorem finiteRankAtlas_fiberMap_hom_inv_id_apply (e : A ≅ D) (x : X) (v : A.Fiber x) :
+    e.inv.fiberMap x (e.hom.fiberMap x v) = v :=
+  LinearMap.congr_fun (e.finiteRankAtlas_fiberMap_hom_inv_id x) v
+
+/-- An isomorphism of atlases undoes its inverse on every vector. -/
+@[simp] theorem finiteRankAtlas_fiberMap_inv_hom_id_apply (e : A ≅ D) (x : X) (v : D.Fiber x) :
+    e.hom.fiberMap x (e.inv.fiberMap x v) = v :=
+  LinearMap.congr_fun (e.finiteRankAtlas_fiberMap_inv_hom_id x) v
+
 end CategoryTheory.Iso
 
 namespace TauCeti.FiniteRankAtlas
