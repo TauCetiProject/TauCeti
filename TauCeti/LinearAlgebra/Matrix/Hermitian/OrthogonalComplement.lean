@@ -13,6 +13,7 @@ import Mathlib.Algebra.Star.Pi
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.KernelExtension
 
 /-!
 # The orthogonal complement of a nonsingular frame
@@ -27,9 +28,17 @@ injective `m × (m - k)` matrix `K` whose column space is this complement and wh
 `Kᴴ * G * K` has nonzero determinant.
 
 Through `K`, the representations of a Gram matrix `B` whose columns are orthogonal to `P` are
-the representations of `B` in the complement
-(`Matrix.natCard_conjTranspose_mul_mul_eq_and_mul_eq_zero`). This is how a nonsingular subspace
-is split off when counting isometries of hermitian spaces, for instance over finite fields.
+the representations of `B` in the complement: multiplication by `K` is a bijection
+(`Matrix.mulLeftHermitianRepresentationEquiv`), so the two counts agree
+(`Matrix.natCard_conjTranspose_mul_mul_eq_and_mul_eq_zero`), and so do the counts of embeddings
+(`Matrix.natCard_conjTranspose_mul_mul_eq_and_mul_eq_zero_and_injective`). This is how a
+nonsingular subspace is split off when counting isometries of hermitian spaces, for instance over
+finite fields.
+
+## Main definitions
+
+* `Matrix.mulLeftHermitianRepresentationEquiv`: multiplication by `K`, from the representations of
+  `B` in `Kᴴ * G * K` to the representations of `B` in `G` that are orthogonal to `P`.
 
 ## References
 
@@ -58,52 +67,49 @@ theorem exists_injective_mulVec_and_mulVec_eq_zero_iff_and_det_ne_zero [Decidabl
       Function.Injective K.mulVec ∧ (∀ x, (Pᴴ * G) *ᵥ x = 0 ↔ x ∈ Set.range K.mulVec) ∧
         (Kᴴ * G * K).det ≠ 0 := by
   set f := (Pᴴ * G).mulVecLin
-  have hJ : Pᴴ * G * P * (Pᴴ * G * P)⁻¹ = 1 :=
-    mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hP)
+  have hPdet : IsUnit (Pᴴ * G * P).det := (isUnit_iff_isUnit_det _).1 hP
+  have hu : (Pᴴ * G * P)⁻¹ * (Pᴴ * G * P) = 1 := nonsing_inv_mul _ hPdet
   -- `x ↦ (Pᴴ * G) *ᵥ x` is onto, with the section `y ↦ P *ᵥ (Pᴴ * G * P)⁻¹ *ᵥ y`
-  have hsect (y : k → F) : (Pᴴ * G) *ᵥ (P *ᵥ ((Pᴴ * G * P)⁻¹ *ᵥ y)) = y := by
-    rw [mulVec_mulVec, mulVec_mulVec, hJ, one_mulVec]
-  have hrange : LinearMap.range f = ⊤ :=
-    LinearMap.range_eq_top.2 fun y ↦ ⟨_, hsect y⟩
-  have hdim : Module.finrank F (LinearMap.ker f) = Fintype.card m - Fintype.card k := by
+  have hrange : LinearMap.range f = ⊤ := LinearMap.range_eq_top.2 fun y ↦
+    ⟨P *ᵥ ((Pᴴ * G * P)⁻¹ *ᵥ y), by
+      rw [mulVecLin_apply, mulVec_mulVec, mulVec_mulVec, mul_nonsing_inv _ hPdet, one_mulVec]⟩
+  have hdim : Module.finrank F (LinearMap.ker f) = Fintype.card c := by
     have h := LinearMap.finrank_range_add_finrank_ker f
     rw [hrange, finrank_top, Module.finrank_fintype_fun_eq_card,
       Module.finrank_fintype_fun_eq_card] at h
     omega
-  -- the columns of `K` are a basis of the kernel of `f`
-  let b := (Module.finBasisOfFinrankEq F (LinearMap.ker f) hdim).reindex
-    (Fintype.equivFinOfCardEq hc).symm
-  let K : Matrix m c F := of fun i j ↦ (b j : m → F) i
-  have hK (z : c → F) :
-      K *ᵥ z = ((b.equivFun.symm z : LinearMap.ker f) : m → F) := by
-    ext i
-    simp [K, mulVec, dotProduct, Module.Basis.equivFun_symm_apply, mul_comm]
-  have hinj : Function.Injective K.mulVec := fun z z' h ↦ by
-    rw [hK, hK] at h
-    exact b.equivFun.symm.injective (Subtype.ext h)
-  have hmem (x : m → F) : (Pᴴ * G) *ᵥ x = 0 ↔ x ∈ Set.range K.mulVec := by
-    refine ⟨fun hx ↦ ⟨b.equivFun ⟨x, hx⟩, by rw [hK, LinearEquiv.symm_apply_apply]⟩, ?_⟩
-    rintro ⟨z, rfl⟩
+  -- a left-invertible matrix `y` whose column space is the kernel of `f`, reindexed along `c`
+  obtain ⟨y, l, hl, hy⟩ := (LinearMap.ker f).exists_matrix_mul_eq_one_range_mulVecLin_eq
+  let e : c ≃ Fin (Module.finrank F (LinearMap.ker f)) := Fintype.equivFinOfCardEq hdim.symm
+  let K : Matrix m c F := y.submatrix id e
+  have hK : K.mulVec = y.mulVec ∘ fun z ↦ z ∘ e.symm :=
+    funext fun z ↦ submatrix_mulVec_equiv y z id e
+  have hinj : Function.Injective K.mulVec := by
     rw [hK]
-    exact (b.equivFun.symm z).property
+    exact (mulVec_injective_of_mul_eq_one hl).comp e.symm.surjective.injective_comp_right
+  have hsurj : Function.Surjective fun z : c → F ↦ z ∘ e.symm := fun w ↦ ⟨w ∘ e, by ext; simp⟩
+  have hmem (x : m → F) : (Pᴴ * G) *ᵥ x = 0 ↔ x ∈ Set.range K.mulVec := by
+    rw [hK, hsurj.range_comp]
+    exact (SetLike.ext_iff.1 hy x).symm.trans LinearMap.mem_range
   refine ⟨K, hinj, hmem, fun hdet ↦ ?_⟩
   obtain ⟨z, hz0, hz⟩ := exists_mulVec_eq_zero_iff.2 hdet
   -- `K *ᵥ z` is orthogonal to the columns of `P` and of `K`, hence to every vector
-  have hy : (Pᴴ * G) *ᵥ (K *ᵥ z) = 0 := (hmem _).2 ⟨z, rfl⟩
-  have hKy : (Kᴴ * G) *ᵥ (K *ᵥ z) = 0 := by rw [mulVec_mulVec, hz]
+  have hPz : (Pᴴ * G) *ᵥ (K *ᵥ z) = 0 := (hmem _).2 ⟨z, rfl⟩
+  have hKz : (Kᴴ * G) *ᵥ (K *ᵥ z) = 0 := by rw [mulVec_mulVec, hz]
   have horth (u : m → F) : star u ⬝ᵥ G *ᵥ (K *ᵥ z) = 0 := by
-    set a := (Pᴴ * G * P)⁻¹ *ᵥ ((Pᴴ * G) *ᵥ u)
-    obtain ⟨z', hz'⟩ := (hmem (u - P *ᵥ a)).1 (by rw [mulVec_sub, hsect, sub_self])
-    have hu : u = P *ᵥ a + K *ᵥ z' := by rw [hz', add_sub_cancel]
-    rw [hu, star_add, add_dotProduct, ← star_dotProduct_conjTranspose_mul_mulVec P,
-      ← star_dotProduct_conjTranspose_mul_mulVec K, hy, hKy, dotProduct_zero, dotProduct_zero,
+    -- `u` is a combination of the columns of `P` and a vector of the kernel of `f`
+    obtain ⟨_, ⟨a, rfl⟩, w, ⟨-, hw⟩, rfl⟩ :=
+      Submodule.mem_sup.1 ((sup_inf_ker_eq_of_mul_eq_one hu le_top).ge (Submodule.mem_top (x := u)))
+    obtain ⟨z', rfl⟩ := (hmem w).1 hw
+    rw [mulVecLin_apply, star_add, add_dotProduct, ← star_dotProduct_conjTranspose_mul_mulVec P,
+      ← star_dotProduct_conjTranspose_mul_mulVec K, hPz, hKz, dotProduct_zero, dotProduct_zero,
       add_zero]
-  have hGy : G *ᵥ (K *ᵥ z) = 0 := funext fun i ↦ by
+  have hGz : G *ᵥ (K *ᵥ z) = 0 := funext fun i ↦ by
     simpa using horth (Pi.single i 1)
-  have hy0 : K *ᵥ z = 0 := by
+  have hKz0 : K *ᵥ z = 0 := by
     by_contra h
-    exact hG (exists_mulVec_eq_zero_iff.1 ⟨_, h, hGy⟩)
-  exact hz0 (hinj (hy0.trans (mulVec_zero K).symm))
+    exact hG (exists_mulVec_eq_zero_iff.1 ⟨_, h, hGz⟩)
+  exact hz0 (hinj (hKz0.trans (mulVec_zero K).symm))
 
 end Field
 
@@ -111,43 +117,65 @@ section CommSemiring
 
 variable {R : Type*} [CommSemiring R] [StarRing R] {m n c l : Type*} [Fintype m] [Fintype c]
 
+variable {G : Matrix m m R} {A : Matrix l m R} {K : Matrix m c R}
+
+/-- **Representations orthogonal to a subspace.** Let `K` be an injective matrix whose column
+space is the kernel of a matrix `A`. Multiplication by `K`, `Z ↦ K * Z`, identifies the
+representations of `B` in the Gram matrix `Kᴴ * G * K` with the representations `Y` of `B` in `G`
+that satisfy `A * Y = 0`. -/
+noncomputable def mulLeftHermitianRepresentationEquiv (hK : Function.Injective K.mulVec)
+    (hAK : ∀ x, A *ᵥ x = 0 ↔ x ∈ Set.range K.mulVec) (B : Matrix n n R) :
+    {Z : Matrix c n R // Zᴴ * (Kᴴ * G * K) * Z = B} ≃
+      {Y : Matrix m n R // Yᴴ * G * Y = B ∧ A * Y = 0} :=
+  Equiv.ofBijective (fun Z ↦ ⟨K * Z.val,
+      by simpa [conjTranspose_mul, Matrix.mul_assoc] using Z.property, by
+        -- the columns of `K` lie in the kernel of `A`
+        rw [← Matrix.mul_assoc, mul_eq_zero_iff_range_mulVecLin_le_ker (y := K) |>.2 (by
+          rintro _ ⟨z, rfl⟩
+          exact (hAK _).2 ⟨z, rfl⟩), Matrix.zero_mul]⟩)
+    ⟨fun _ _ h ↦ Subtype.ext (mul_left_cancel_of_mulVec_injective hK (congrArg Subtype.val h)),
+      fun ⟨Y, hYB, hAY⟩ ↦ by
+        -- every column of `Y` lies in the column space of `K`
+        obtain ⟨Z, rfl⟩ := exists_mul_eq_of_range_le (L := K) (L' := Y) fun j ↦
+          LinearMap.mem_range.2 <| (hAK (Y.col j)).1 <| by
+            rw [← col_mul_eq_mulVec_col, hAY, col_zero, Pi.zero_apply]
+        exact ⟨⟨Z, by simpa [conjTranspose_mul, Matrix.mul_assoc] using hYB⟩, rfl⟩⟩
+
+/-- The equivalence `Matrix.mulLeftHermitianRepresentationEquiv` is multiplication by `K`. -/
+@[simp]
+theorem coe_mulLeftHermitianRepresentationEquiv_apply (hK : Function.Injective K.mulVec)
+    (hAK : ∀ x, A *ᵥ x = 0 ↔ x ∈ Set.range K.mulVec) {B : Matrix n n R}
+    (Z : {Z : Matrix c n R // Zᴴ * (Kᴴ * G * K) * Z = B}) :
+    (mulLeftHermitianRepresentationEquiv hK hAK B Z : Matrix m n R) = K * Z.val := by
+  rfl
+
 /-- **Representations orthogonal to a subspace.** Let `K` be an injective matrix whose column
 space is the kernel of a matrix `A`. Multiplication by `K` identifies the representations of `B`
 in the Gram matrix `Kᴴ * G * K` with the representations `Y` of `B` in `G` that satisfy
 `A * Y = 0`. -/
-theorem natCard_conjTranspose_mul_mul_eq_and_mul_eq_zero
-    {G : Matrix m m R} {A : Matrix l m R} {K : Matrix m c R} (hK : Function.Injective K.mulVec)
+theorem natCard_conjTranspose_mul_mul_eq_and_mul_eq_zero (hK : Function.Injective K.mulVec)
     (hAK : ∀ x, A *ᵥ x = 0 ↔ x ∈ Set.range K.mulVec) (B : Matrix n n R) :
     Nat.card {Y : Matrix m n R // Yᴴ * G * Y = B ∧ A * Y = 0} =
       hermitianRepresentationCount (Kᴴ * G * K) B := by
-  classical
   rw [hermitianRepresentationCount_def]
-  have hAK0 : A * K = 0 := by
-    ext i j
-    have h := (hAK (K *ᵥ Pi.single j 1)).2 ⟨_, rfl⟩
-    rw [mulVec_mulVec, mulVec_single_one] at h
-    exact congrFun h i
-  refine (Nat.card_congr (Equiv.ofBijective
-    (fun Z : {Z : Matrix c n R // Zᴴ * (Kᴴ * G * K) * Z = B} ↦
-      (⟨K * Z.val, by simpa [conjTranspose_mul, Matrix.mul_assoc] using Z.property, by
-        rw [← Matrix.mul_assoc, hAK0, Matrix.zero_mul]⟩ :
-        {Y : Matrix m n R // Yᴴ * G * Y = B ∧ A * Y = 0})) ⟨?_, ?_⟩)).symm
-  · -- `K` is injective on columns
-    rintro ⟨Z, hZ⟩ ⟨Z', hZ'⟩ h
-    refine Subtype.ext (Matrix.ext_col fun j ↦ hK ?_)
-    have h' := congrArg (fun Y : {Y : Matrix m n R // Yᴴ * G * Y = B ∧ A * Y = 0} ↦
-      Y.val.col j) h
-    simpa only [col_mul_eq_mulVec_col] using h'
-  · -- every column of `Y` lies in the column space of `K`
-    rintro ⟨Y, hYB, hAY⟩
-    have hcol (j : n) : ∃ z, K *ᵥ z = Y.col j := (hAK (Y.col j)).1 (by
-      rw [← col_mul_eq_mulVec_col, hAY, col_zero, Pi.zero_apply])
-    choose z hz using hcol
-    have hKZ : K * (of z)ᵀ = Y := Matrix.ext_col fun j ↦ by
-      rw [col_mul_eq_mulVec_col, col_transpose, row_of, hz]
-    refine ⟨⟨(of z)ᵀ, ?_⟩, Subtype.ext hKZ⟩
-    rw [← hYB, ← hKZ]
-    simp [conjTranspose_mul, Matrix.mul_assoc]
+  exact (Nat.card_congr (mulLeftHermitianRepresentationEquiv hK hAK B)).symm
+
+/-- **Embeddings orthogonal to a subspace.** Let `K` be an injective matrix whose column space is
+the kernel of a matrix `A`. Multiplication by `K` identifies the embeddings of `B` into the Gram
+matrix `Kᴴ * G * K` with the embeddings `Y` of `B` into `G` that satisfy `A * Y = 0`. -/
+theorem natCard_conjTranspose_mul_mul_eq_and_mul_eq_zero_and_injective [Fintype n]
+    (hK : Function.Injective K.mulVec) (hAK : ∀ x, A *ᵥ x = 0 ↔ x ∈ Set.range K.mulVec)
+    (B : Matrix n n R) :
+    Nat.card {Y : Matrix m n R //
+        Yᴴ * G * Y = B ∧ A * Y = 0 ∧ Function.Injective Y.mulVecLin} =
+      hermitianEmbeddingCount (Kᴴ * G * K) B := by
+  rw [hermitianEmbeddingCount_def]
+  refine (Nat.card_congr <| (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans <|
+    ((mulLeftHermitianRepresentationEquiv hK hAK B).subtypeEquiv fun Z ↦ ?_).trans <|
+      (Equiv.subtypeSubtypeEquivSubtypeInter _ _).trans <|
+        Equiv.subtypeEquivRight fun _ ↦ and_assoc).symm
+  rw [coe_mulLeftHermitianRepresentationEquiv_apply, mulVecLin_mul, LinearMap.coe_comp]
+  exact (hK.of_comp_iff _).symm
 
 end CommSemiring
 

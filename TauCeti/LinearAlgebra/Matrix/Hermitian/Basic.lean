@@ -25,7 +25,10 @@ multiple of another Hermitian matrix, the scalar can be taken real
 
 Over any type with a star, if the two principal submatrices of a matrix avoiding distinct indices
 `u ≠ v` are Hermitian, then the matrix is conjugate-symmetric at every position other than
-`(u, v)` and `(v, u)` (`Matrix.star_apply_eq_of_isHermitian_submatrix_ne`).
+`(u, v)` and `(v, u)` (`Matrix.star_apply_eq_of_isHermitian_submatrix_ne`). A Hermitian matrix
+is the identity exactly when its entry at an index `i₀`, its principal block avoiding `i₀`, and
+the rest of its row at `i₀` are those of the identity
+(`Matrix.IsHermitian.eq_one_iff_submatrix`).
 -/
 
 public section
@@ -107,5 +110,30 @@ theorem star_apply_eq_of_isHermitian_submatrix_ne {ι R : Type*} [Star R] {M : M
     · exact absurd Sym2.eq_swap hij
     exact hv.apply ⟨j, huv⟩ ⟨i, hiv⟩
   exact hu.apply ⟨j, hju⟩ ⟨i, hiu⟩
+
+/-- A Hermitian matrix is the identity exactly when its entry at `i₀`, its principal block on the
+other indices, and its row at `i₀` off the diagonal are those of the identity. -/
+theorem IsHermitian.eq_one_iff_submatrix {n α : Type*} [DecidableEq n] [AddMonoid α]
+    [StarAddMonoid α] [One α] {M : Matrix n n α} (hM : M.IsHermitian) (i₀ : n) :
+    M = 1 ↔ M.submatrix (fun _ : Unit ↦ i₀) (fun _ : Unit ↦ i₀) = 1 ∧
+      M.submatrix (Subtype.val : {j // j ≠ i₀} → n) (Subtype.val : {j // j ≠ i₀} → n) = 1 ∧
+        M.submatrix (fun _ : Unit ↦ i₀) (Subtype.val : {j // j ≠ i₀} → n) = 0 := by
+  constructor
+  · rintro rfl
+    refine ⟨by ext; simp, submatrix_one _ Subtype.val_injective, ?_⟩
+    ext _ j
+    simpa using one_apply_ne (Ne.symm j.property)
+  · rintro ⟨h₁, h₂, h₃⟩
+    refine Matrix.ext fun i j ↦ ?_
+    by_cases hi : i = i₀ <;> by_cases hj : j = i₀
+    · subst hi hj
+      simpa using congrFun (congrFun h₁ ()) ()
+    · subst hi
+      simpa [one_apply_ne (Ne.symm hj)] using congrFun (congrFun h₃ ()) ⟨j, hj⟩
+    · subst hj
+      rw [← hM.apply, one_apply_ne hi]
+      simpa using congrArg star (congrFun (congrFun h₃ ()) ⟨i, hi⟩)
+    · rw [← submatrix_one _ Subtype.val_injective] at h₂
+      simpa using congrFun (congrFun h₂ ⟨i, hi⟩) ⟨j, hj⟩
 
 end Matrix

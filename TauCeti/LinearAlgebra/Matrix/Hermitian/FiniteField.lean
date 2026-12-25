@@ -10,7 +10,10 @@ public import TauCeti.LinearAlgebra.Matrix.Hermitian.RepresentationCount
 import TauCeti.FieldTheory.Finite.NormOne
 import TauCeti.FieldTheory.Finite.PowAddSelf
 import TauCeti.LinearAlgebra.Matrix.Hermitian.LocalRing
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.Hermitian.OrthogonalComplement
+import TauCeti.LinearAlgebra.Matrix.RowCol
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -43,7 +46,8 @@ Splitting off a vector of norm `1` together with its orthogonal complement
 the orthonormal frames: for `N ≤ M` and a nonsingular hermitian `G` of size `M`, the number of
 `M × N` matrices `X` with `Xᴴ * G * X = 1` is `∏_{M - N ≤ j < M} (q ^ (2j + 1) + (-q) ^ j)`
 (`Matrix.hermitianRepresentationCount_one_of_star_eq_pow`); for `N = M` this is the order of the
-unitary group of `G`. Since every nonsingular hermitian `B` is congruent to the identity, `B` has
+unitary group of `G`. Since every nonsingular hermitian `B` is congruent to the identity, a
+nonsingular hermitian `B` of any size `N` has
 `q ^ (N(2M - N)) * ∏_{i < N} (1 - (-q) ^ (i - M))` embeddings into `G`
 (`Matrix.hermitianEmbeddingCount_of_det_ne_zero_of_star_eq_pow`). This is the finite hermitian
 isometry formula in the proof of Theorem 3.5.1 of Li and Zhang, for a source with zero radical.
@@ -211,54 +215,6 @@ theorem hermitianEmbeddingCount_of_unique_of_star_eq_pow (hF : Nat.card F = q ^ 
 
 end RankOne
 
-/-- A hermitian matrix is the identity exactly when its entry at `i₀`, its principal block on the
-other indices, and its row at `i₀` off the diagonal are those of the identity. -/
-private theorem IsHermitian.eq_one_iff_submatrix {n : Type*} [DecidableEq n] {M : Matrix n n F}
-    (hM : M.IsHermitian) (i₀ : n) :
-    M = 1 ↔ M.submatrix (fun _ : Unit ↦ i₀) (fun _ : Unit ↦ i₀) = 1 ∧
-      M.submatrix (Subtype.val : {j // j ≠ i₀} → n) (Subtype.val : {j // j ≠ i₀} → n) = 1 ∧
-        M.submatrix (fun _ : Unit ↦ i₀) (Subtype.val : {j // j ≠ i₀} → n) = 0 := by
-  constructor
-  · rintro rfl
-    refine ⟨by ext; simp, submatrix_one _ Subtype.val_injective, ?_⟩
-    ext _ j
-    simpa using one_apply_ne (Ne.symm j.property)
-  · rintro ⟨h₁, h₂, h₃⟩
-    refine Matrix.ext fun i j ↦ ?_
-    by_cases hi : i = i₀ <;> by_cases hj : j = i₀
-    · subst hi hj
-      simpa using congrFun (congrFun h₁ ()) ()
-    · subst hi
-      simpa [one_apply_ne (Ne.symm hj)] using congrFun (congrFun h₃ ()) ⟨j, hj⟩
-    · subst hj
-      rw [← hM.apply, one_apply_ne hi]
-      simpa using congrArg star (congrFun (congrFun h₃ ()) ⟨i, hi⟩)
-    · rw [← submatrix_one _ Subtype.val_injective] at h₂
-      simpa using congrFun (congrFun h₂ ⟨i, hi⟩) ⟨j, hj⟩
-
-/-- The Gram matrix of two families of columns of `X` is a submatrix of the Gram matrix of `X`. -/
-private theorem conjTranspose_submatrix_mul_mul_submatrix {m n l o : Type*} [Fintype m]
-    (X : Matrix m n F) (G : Matrix m m F) (f : l → n) (g : o → n) :
-    (X.submatrix id f)ᴴ * G * X.submatrix id g = (Xᴴ * G * X).submatrix f g := by
-  ext i j
-  simp [Matrix.mul_apply]
-
-/-- Splitting off the column at `i₀` of an `m × n` matrix. -/
-private def splitColumnEquiv {m n : Type*} [DecidableEq n] (i₀ : n) :
-    Matrix m n F ≃ Matrix m Unit F × Matrix m {j // j ≠ i₀} F where
-  toFun X := (X.submatrix id fun _ ↦ i₀, X.submatrix id Subtype.val)
-  invFun Y := of fun a j ↦ if h : j = i₀ then Y.fst a () else Y.snd a ⟨j, h⟩
-  left_inv X := by
-    ext a j
-    by_cases h : j = i₀
-    · subst h
-      simp
-    · simp [h]
-  right_inv Y := by
-    ext a j
-    · simp
-    · simp [j.property]
-
 variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
 /-- An orthonormal frame is a first vector of norm `1` together with an orthonormal frame
@@ -267,10 +223,11 @@ private def conjTransposeMulMulEqOneEquiv {G : Matrix m m F} (hG : G.IsHermitian
     {X : Matrix m n F // Xᴴ * G * X = 1} ≃
       Σ P : {P : Matrix m Unit F // Pᴴ * G * P = 1},
         {Y : Matrix m {j // j ≠ i₀} F // Yᴴ * G * Y = 1 ∧ (P.valᴴ * G) * Y = 0} :=
-  ((splitColumnEquiv i₀).subtypeEquiv (q := fun Y ↦ Y.fstᴴ * G * Y.fst = 1 ∧
+  ((splitColEquiv i₀).subtypeEquiv (q := fun Y ↦ Y.fstᴴ * G * Y.fst = 1 ∧
       (Y.sndᴴ * G * Y.snd = 1 ∧ Y.fstᴴ * G * Y.snd = 0)) fun X ↦ by
     rw [IsHermitian.eq_one_iff_submatrix (isHermitian_conjTranspose_mul_mul X hG) i₀]
-    simp only [splitColumnEquiv, Equiv.coe_fn_mk, conjTranspose_submatrix_mul_mul_submatrix]).trans
+    simp only [splitColEquiv_apply_fst, splitColEquiv_apply_snd, conjTranspose_submatrix,
+      submatrix_mul_mul_submatrix]).trans
   { toFun c := ⟨⟨c.val.fst, c.property.1⟩, ⟨c.val.snd, c.property.2⟩⟩
     invFun s := ⟨(s.fst.val, s.snd.val), s.fst.property, s.snd.property⟩
     left_inv _ := rfl
@@ -324,45 +281,54 @@ theorem hermitianRepresentationCount_one_of_star_eq_pow (hF : Nat.card F = q ^ 2
       ← Finset.prod_Ico_succ_top (by omega) (fun j ↦ (q : ℤ) ^ (2 * j + 1) + (-(q : ℤ)) ^ j),
       ← hM]
 
+/-- The product of the counts of vectors of norm `1` in dimensions `a + 1, …, a + N`, in the
+form `q ^ (N(2a + N)) * ∏_{i < N} (1 - (-q) ^ (i - (a + N)))`. -/
+private theorem prod_Ico_add_pow_add_neg_pow_eq {q : ℚ} (hq : q ≠ 0) (a N : ℕ) :
+    ∏ j ∈ Finset.Ico a (a + N), (q ^ (2 * j + 1) + (-q) ^ j) =
+      q ^ (N * (2 * a + N)) * ∏ i ∈ Finset.range N, (1 - (-q) ^ ((i : ℤ) - (a + N : ℕ))) := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    -- the new factor is `q ^ (2j + 1) * (1 - (-q) ^ (-(j + 1)))` at `j = a + N`
+    have key : q ^ (2 * (a + N) + 1) + (-q) ^ (a + N) =
+        q ^ (2 * (a + N) + 1) * (1 - (-q) ^ (-((a + N + 1 : ℕ) : ℤ))) := by
+      have hqa : (-q) ^ (a + N + 1) ≠ 0 := pow_ne_zero _ (neg_ne_zero.2 hq)
+      have hodd : (-q) ^ (a + N) * (-q) ^ (a + N + 1) = -q ^ (2 * (a + N) + 1) := by
+        rw [← pow_add, show a + N + (a + N + 1) = 2 * (a + N) + 1 by ring,
+          Odd.neg_pow ⟨a + N, rfl⟩]
+      rw [_root_.zpow_neg, _root_.zpow_natCast]
+      field_simp
+      linear_combination hodd
+    rw [← add_assoc, Finset.prod_Ico_succ_top (by omega), ih, Finset.prod_range_succ', key]
+    have hexp (i : ℕ) : ((i + 1 : ℕ) : ℤ) - (a + N + 1 : ℕ) = (i : ℤ) - (a + N : ℕ) := by
+      push_cast; ring
+    simp only [hexp, Nat.cast_zero, zero_sub]
+    ring
+
 /-- The product of the counts of vectors of norm `1` in the form
 `q ^ (N(2M - N)) * ∏_{i < N} (1 - (-q) ^ (i - M))`. -/
 private theorem prod_Ico_pow_add_neg_pow_eq {q : ℚ} (hq : q ≠ 0) {N M : ℕ} (hNM : N ≤ M) :
     ∏ j ∈ Finset.Ico (M - N) M, (q ^ (2 * j + 1) + (-q) ^ j) =
       q ^ (N * (2 * M - N)) * ∏ i ∈ Finset.range N, (1 - (-q) ^ ((i : ℤ) - M)) := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    obtain ⟨a, rfl⟩ : ∃ a, M = a + N + 1 := ⟨M - N - 1, by omega⟩
-    rw [Finset.prod_eq_prod_Ico_succ_bot (by omega), show a + N + 1 - (N + 1) + 1 = a + N + 1 - N
-      by omega, ih (by omega), Finset.prod_range_succ,
-      show (N : ℤ) - ((a + N + 1 : ℕ) : ℤ) = -((a + 1 : ℕ) : ℤ) by push_cast; ring,
-      show a + N + 1 - (N + 1) = a by omega,
-      show (N + 1) * (2 * (a + N + 1) - (N + 1)) = N * (2 * (a + N + 1) - N) + (2 * a + 1) by
-        rw [show 2 * (a + N + 1) - (N + 1) = 2 * a + N + 1 by omega,
-          show 2 * (a + N + 1) - N = 2 * a + N + 2 by omega]
-        ring, _root_.zpow_neg, _root_.zpow_natCast]
-    -- the new factor is `q ^ (2a + 1) * (1 - (-q) ^ (-(a + 1)))`
-    have hodd : (-q) ^ a * (-q) ^ (a + 1) = -q ^ (2 * a + 1) := by
-      rw [← pow_add, show a + (a + 1) = 2 * a + 1 by ring, Odd.neg_pow ⟨a, rfl⟩]
-    have key : q ^ (2 * a + 1) + (-q) ^ a = q ^ (2 * a + 1) * (1 - ((-q) ^ (a + 1))⁻¹) := by
-      have hqa : (-q) ^ (a + 1) ≠ 0 := pow_ne_zero _ (neg_ne_zero.2 hq)
-      field_simp
-      linear_combination hodd
-    rw [key]
-    ring
+  obtain ⟨a, rfl⟩ : ∃ a, M = a + N := ⟨M - N, by omega⟩
+  rw [Nat.add_sub_cancel, show 2 * (a + N) - N = 2 * a + N by omega]
+  exact prod_Ico_add_pow_add_neg_pow_eq hq a N
 
 /-- **Embeddings of a nonsingular hermitian space over a finite field.** Let `F` be a field with
 `q²` elements and involution `star x = x ^ q`, `G` a nonsingular hermitian matrix of size `M`, and
-`B` a nonsingular hermitian matrix of size `N ≤ M`. The number of injective isometries from `B`
-into `G` is `q ^ (N(2M - N)) * ∏_{i < N} (1 - (-q) ^ (i - M))`. This is the finite hermitian
-isometry formula of Li and Zhang for a source with zero radical. -/
+`B` a nonsingular hermitian matrix of size `N`. The number of injective isometries from `B` into
+`G` is `q ^ (N(2M - N)) * ∏_{i < N} (1 - (-q) ^ (i - M))`; for `N > M` both sides vanish. This is
+the finite hermitian isometry formula of Li and Zhang for a source with zero radical. -/
 theorem hermitianEmbeddingCount_of_det_ne_zero_of_star_eq_pow (hF : Nat.card F = q ^ 2)
     (hstar : ∀ x : F, star x = x ^ q) {G : Matrix m m F} (hG : G.IsHermitian) (hdet : G.det ≠ 0)
-    {B : Matrix n n F} (hB : B.IsHermitian) (hBdet : B.det ≠ 0)
-    (hnm : Fintype.card n ≤ Fintype.card m) :
+    {B : Matrix n n F} (hB : B.IsHermitian) (hBdet : B.det ≠ 0) :
     (hermitianEmbeddingCount G B : ℚ) =
       (q : ℚ) ^ (Fintype.card n * (2 * Fintype.card m - Fintype.card n)) *
         ∏ i ∈ Finset.range (Fintype.card n), (1 - (-(q : ℚ)) ^ ((i : ℤ) - Fintype.card m)) := by
+  rcases lt_or_ge (Fintype.card m) (Fintype.card n) with hmn | hnm
+  · -- there are no embeddings, and the factor at `i = M` vanishes
+    rw [hermitianEmbeddingCount_eq_zero_of_card_lt G B hmn, Nat.cast_zero,
+      Finset.prod_eq_zero (Finset.mem_range.2 hmn) (by simp), mul_zero]
   obtain ⟨k, hk, hkB⟩ := hB.exists_conjTranspose_mul_mul_eq_one_of_star_eq_pow hF hstar hBdet
   have hq : (q : ℚ) ≠ 0 := by
     norm_cast; rintro rfl; simpa using hstar 0

@@ -20,7 +20,8 @@ delete a column of the matrix `(v, A)` obtained by prepending a column `v` to `A
 `Matrix.mul_of_label_eq_of_label_mul` assembles an intertwining identity row by row when the
 left multiplier preserves the row labels.
 `Matrix.transpose_submatrix_id_mul` reads the columns of `A * B` at `f` as the images under `A` of
-the columns of `B` at `f`.
+the columns of `B` at `f`. `Matrix.splitColEquiv i₀` splits a matrix into its column at `i₀` and
+the matrix of its other columns.
 
 For single columns `uc = replicateCol ι u` and `wc = replicateCol ι w` (`ι` with one element),
 `Matrix.conjTranspose_replicateCol_mul_replicateCol` computes the `1 × 1` matrix `ucᴴ wc` as the
@@ -112,6 +113,39 @@ theorem mul_of_label_eq_of_label_mul {R m n p ι : Type*} [AddCommMonoid R] [Mul
     _ = (B (label i) * Q) i j := by rw [h]
     _ = (of (fun i j ↦ B (label i) i j) * Q) i j := by
       simp only [Matrix.mul_apply, of_apply]
+
+section SplitCol
+
+variable {m n α : Type*} [DecidableEq n]
+
+/-- Splitting an `m × n` matrix into its column at `i₀` and the matrix of its other columns. -/
+def splitColEquiv (i₀ : n) : Matrix m n α ≃ Matrix m Unit α × Matrix m {j // j ≠ i₀} α :=
+  (Equiv.piCongrRight fun _ ↦ Equiv.funSplitAt i₀ α).trans <|
+    (Equiv.arrowProdEquivProdArrow _ _ _).trans <|
+      Equiv.prodCongr (Equiv.piCongrRight fun _ ↦ (Equiv.funUnique Unit α).symm) (Equiv.refl _)
+
+/-- The first component of `Matrix.splitColEquiv i₀ X` is the column of `X` at `i₀`. -/
+@[simp]
+theorem splitColEquiv_apply_fst (i₀ : n) (X : Matrix m n α) :
+    (splitColEquiv i₀ X).1 = X.submatrix id fun _ ↦ i₀ := by
+  ext; rfl
+
+/-- The second component of `Matrix.splitColEquiv i₀ X` consists of the other columns of `X`. -/
+@[simp]
+theorem splitColEquiv_apply_snd (i₀ : n) (X : Matrix m n α) :
+    (splitColEquiv i₀ X).2 = X.submatrix id Subtype.val := by
+  ext; rfl
+
+/-- Reassembling a matrix from its column at `i₀` and its other columns. -/
+@[simp]
+theorem splitColEquiv_symm_apply (i₀ : n) (Y : Matrix m Unit α × Matrix m {j // j ≠ i₀} α) :
+    (splitColEquiv i₀).symm Y = of fun a j ↦ if h : j = i₀ then Y.1 a () else Y.2 a ⟨j, h⟩ := by
+  rw [Equiv.symm_apply_eq]
+  refine Prod.ext ?_ ?_ <;> ext a j
+  · simp
+  · simp [j.property]
+
+end SplitCol
 
 /-- Every column of `replicateCol ι v` is `v`. -/
 @[simp]
