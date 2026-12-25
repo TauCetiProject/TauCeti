@@ -94,9 +94,8 @@ theorem indHomMackeyLinearEquiv_naturality_right (A : Rep.{u} k H) {B B' : Rep.{
     simp only [Representation.IntertwiningMap.coe_toLinearMap, hom_comp,
       Representation.IntertwiningMap.comp_apply]
     erw [homDirectSumLinearEquiv_apply, homDirectSumLinearEquiv_apply]
-    -- The exposed direct-sum functor is defined by `DirectSum.lmap`, whose action
-    -- on a coordinate is definitionally the corresponding summand map.
-    rfl
+    exact directSumFunctor_map_hom_apply (fun E : DoubleCoset.Quotient (H : Set G) (K : Set G) ↦
+      mackeySummandFunctor K H E.out) g _ D
   have hn := (indCoindNatIso k
     ((mackeySubgroup D.out K H).subgroupOf H)).hom.naturality
       ((resFunctor (mackeyToH D.out K H)).map g)
