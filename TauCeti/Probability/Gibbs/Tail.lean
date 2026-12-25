@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Gibbs.Specification
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.Probability.ConditionalProbability
-import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Measure.ZeroOne
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Process.Tail.Subshift
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral

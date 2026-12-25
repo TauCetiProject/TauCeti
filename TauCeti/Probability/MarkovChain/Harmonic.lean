@@ -9,7 +9,7 @@ public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import Mathlib.Probability.Kernel.Irreducible
 public import Mathlib.Probability.Martingale.Convergence
 public import TauCeti.Probability.Process.Tail.ShiftInvariant
-import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Measure.ZeroOne
 
 /-!
 # Bounded harmonic functions and shift-invariant functions of a Markov chain
@@ -43,8 +43,8 @@ of the shift.
   (`ProbabilityTheory.Kernel.ae_ae_eq_markovChainLaw_of_ae_eq`), and, for the counting measure,
   real ones have equal expectations from every start
   (`ProbabilityTheory.Kernel.integral_markovChainLaw_eq_of_ae_eq`). The key step is that a
-  nonnegative measurable harmonic function, integrable for every `n`-step law and vanishing at one
-  state, vanishes `φ`-almost everywhere
+  nonnegative measurable harmonic function vanishing at a state `o`, and integrable for every
+  `n`-step law from `o`, vanishes `φ`-almost everywhere
   (`ProbabilityTheory.Kernel.IsHarmonic.ae_eq_zero_of_nonneg_of_eq_zero`), applied to the
   probability `x ↦ ℙₓ(A)` of an invariant event `A`, which is harmonic
   (`ProbabilityTheory.Kernel.isHarmonic_measureReal_of_measurableSet_invariants`).
@@ -126,27 +126,26 @@ theorem IsHarmonic.neg (hu : κ.IsHarmonic u) : κ.IsHarmonic (-u) :=
 theorem IsHarmonic.const_smul (hu : κ.IsHarmonic u) (c : ℝ) : κ.IsHarmonic (c • u) :=
   fun x => by simp only [Pi.smul_apply, integral_smul, ← hu x]
 
-/-- A measurable harmonic function, integrable for every `n`-step law, is its own average `n` steps
-ahead. -/
+/-- A measurable harmonic function, integrable for every `n`-step law from a state `x`, is its own
+average `n` steps ahead from `x`. -/
 theorem IsHarmonic.integral_pow_apply (hu : κ.IsHarmonic u)
-    (hum : Measurable u) (hui : ∀ n x, Integrable u ((κ ^ n) x)) (n : ℕ) (x : α) :
+    (hum : Measurable u) {x : α} (hui : ∀ n, Integrable u ((κ ^ n) x)) (n : ℕ) :
     ∫ y, u y ∂(κ ^ n) x = u x := by
-  induction n generalizing x with
+  induction n with
   | zero => simp [Kernel.one_def, Kernel.id_apply, integral_dirac' _ _ hum.stronglyMeasurable]
   | succ n ih =>
-    have h := hui (n + 1) x
-    rw [pow_succ, Kernel.mul_def] at h ⊢
+    have h := hui (n + 1)
+    rw [pow_succ', Kernel.mul_def] at h ⊢
     rw [Kernel.integral_comp h]
-    simp_rw [ih]
-    exact (hu x).symm
+    exact (integral_congr_ae (ae_of_all _ fun y => (hu y).symm)).trans ih
 
 /-- **A nonnegative harmonic function vanishing at one state vanishes almost everywhere** for a
 measure `φ` with respect to which `κ` is irreducible (every `φ`-positive set of states is reached
 from every state with positive probability), provided the function is measurable and integrable for
-every `n`-step law, as bounded measurable functions are. -/
+every `n`-step law from that state, as bounded measurable functions are. -/
 theorem IsHarmonic.ae_eq_zero_of_nonneg_of_eq_zero {φ : Measure α}
     [IsIrreducible φ κ] (hu : κ.IsHarmonic u) (hum : Measurable u)
-    (hui : ∀ n x, Integrable u ((κ ^ n) x)) (hnn : ∀ x, 0 ≤ u x) {o : α} (ho : u o = 0) :
+    {o : α} (hui : ∀ n, Integrable u ((κ ^ n) o)) (hnn : ∀ x, 0 ≤ u x) (ho : u o = 0) :
     u =ᵐ[φ] 0 := by
   have hA : MeasurableSet {x | u x ≠ 0} := measurableSet_eq_fun hum measurable_const |>.compl
   rw [EventuallyEq, ae_iff]
@@ -154,8 +153,8 @@ theorem IsHarmonic.ae_eq_zero_of_nonneg_of_eq_zero {φ : Measure α}
   obtain ⟨n, hn⟩ := ‹IsIrreducible φ κ›.irreducible hA (pos_iff_ne_zero.2 hφ) o
   -- The average of `u` over the `n`-step law from `o` is `u o = 0`, so `u = 0` almost surely
   -- for that law, which charges `{u ≠ 0}`.
-  have h0 : u =ᵐ[(κ ^ n) o] 0 := (integral_eq_zero_iff_of_nonneg hnn (hui n o)).1
-    ((hu.integral_pow_apply hum hui n o).trans ho)
+  have h0 : u =ᵐ[(κ ^ n) o] 0 := (integral_eq_zero_iff_of_nonneg hnn (hui n)).1
+    ((hu.integral_pow_apply hum hui n).trans ho)
   rw [EventuallyEq, ae_iff] at h0
   exact hn.ne' h0
 
@@ -179,12 +178,6 @@ theorem isHarmonic_integral_of_measurable_invariants {f : (ℕ → α) → ℝ}
   simp only [Function.iterate_one, pow_one] at h
   rw [← h]
   exact integral_congr_ae (ae_of_all _ fun ω => (congrFun hfs ω).symm)
-
-/-- For an event `A` of path space, the probability `x ↦ ℙₓ(A)` that the chain started at `x`
-lies in `A` is measurable. -/
-theorem measurable_measureReal_markovChainLaw_dirac {A : Set (ℕ → α)} (hA : MeasurableSet A) :
-    Measurable fun x => (markovChainLaw (Measure.dirac x) κ).real A :=
-  (Measure.measurable_coe hA |>.comp κ.measurable_markovChainLaw_dirac).ennreal_toReal
 
 /-- **Invariant events give harmonic functions.** For an event `A` of path space, measurable for
 the shift-invariant σ-algebra, the probability `x ↦ ℙₓ(A)` that the chain started at `x` lies in
@@ -274,8 +267,8 @@ theorem integral_limsup (hub : ∃ C, ∀ x, |u x| ≤ C) (x : α) :
   have hconst : ∀ n, ∫ ω, u (ω n) ∂P = u x := fun n => by
     rw [← integral_map (measurable_pi_apply n).aemeasurable hum.aestronglyMeasurable,
       Measure.markovChainLaw_map_eval, Measure.dirac_bind (Kernel.measurable _)]
-    exact hu.integral_pow_apply hum (fun n y => .of_mem_Icc _ _ hum.aemeasurable
-      (ae_of_all _ fun z => abs_le.1 (hC z))) n x
+    exact hu.integral_pow_apply hum (fun n => .of_mem_Icc _ _ hum.aemeasurable
+      (ae_of_all _ fun z => abs_le.1 (hC z))) n
   have htends := tendsto_integral_of_dominated_convergence (μ := P) (fun _ => C)
     (fun n => (hum.comp (measurable_pi_apply n)).aestronglyMeasurable) (integrable_const C)
     (fun n => ae_of_all _ fun ω => (Real.norm_eq_abs _).trans_le (hC _))
@@ -299,7 +292,7 @@ theorem ae_markovChainLaw_eq_zero_of_eq_zero {φ : Measure α} [IsIrreducible φ
   have hv0 : (markovChainLaw (Measure.dirac o) κ).real A = 0 := by
     rw [measureReal_def, hAo, ENNReal.toReal_zero]
   filter_upwards [hvh.ae_eq_zero_of_nonneg_of_eq_zero hvm
-    (fun n x => .of_mem_Icc 0 1 hvm.aemeasurable
+    (fun n => .of_mem_Icc 0 1 hvm.aemeasurable
       (ae_of_all _ fun y => ⟨measureReal_nonneg, measureReal_le_one⟩))
     (fun y => measureReal_nonneg) hv0] with x hx
   exact (measureReal_eq_zero_iff (by finiteness)).1 hx
