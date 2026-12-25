@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.LinearFrobenius
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.FiniteExtension
+public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 public import TauCeti.NumberTheory.Padics.Complex.CharacterPeriod.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.ScalarCharacter
 public import TauCeti.RepresentationTheory.RestrictScalars
@@ -77,8 +78,8 @@ theorem bMaxGaloisAction_algebraMap (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicA
     IsScalarTower.algebraMap_apply (AMax ℓ (periodRootSystem ℓ)) (BMaxPlus ℓ (periodRootSystem ℓ))
       (BMax ℓ), bMaxGaloisAction_apply, BMaxAwayPeriod.mapMonoidHom_algebraMap,
     BMaxPlus.mapMonoidHom_algebraMap, AMax.mapMonoidHom_algebraMap,
-    ← MulSemiringAction.toRingHom_apply, PadicComplexInt.toRingHom_wittVector_eq_map,
-    ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+    ← MulSemiringAction.toRingHom_apply, PreTilt.toRingHom_wittVector_eq_map,
+    toRingHom_eq_galoisEquiv, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
 
 /-- On the image of `W(𝓞_ℂ_ℓ♭)`, the Frobenius of `B_max` is the Witt vector Frobenius. -/
 theorem bMaxFrobenius_algebraMap (w : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ)) :
