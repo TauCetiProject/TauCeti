@@ -339,6 +339,17 @@ theorem coe_mkFinConsOfNotMem (v : V) (b : Basis (Fin k) K W) (hv : v ∉ W)
     (hV : finrank K V = k + 1) : ⇑(mkFinConsOfNotMem v b hv hV) = Fin.cons v (W.subtype ∘ b) :=
   coe_basisOfLinearIndependentOfCardEqFinrank _ _
 
+/-- A nonzero vector of a vector space of dimension `k + 1` has nonzero zeroth coordinate in some
+basis indexed by `Fin (k + 1)`. -/
+theorem exists_repr_zero_ne_zero (hk : finrank K V = k + 1) {v : V} (hv : v ≠ 0) :
+    ∃ b : Basis (Fin (k + 1)) K V, b.repr v 0 ≠ 0 := by
+  have := Module.finite_of_finrank_eq_succ hk
+  let b₀ := Module.finBasisOfFinrankEq K V hk
+  obtain ⟨i₀, hi₀⟩ : ∃ i, b₀.repr v i ≠ 0 := by
+    by_contra! h
+    exact hv (b₀.repr.injective (by ext i; simp [h i]))
+  exact ⟨b₀.reindex (Equiv.swap i₀ 0), by simpa using hi₀⟩
+
 end DivisionRing
 
 section Field
@@ -352,16 +363,6 @@ theorem det_finCons_ne_zero (e : Basis (Fin (k + 1)) K V) (b : Basis (Fin k) K W
   have hV : finrank K V = k + 1 := e.finrank_eq_of_fin
   rw [← coe_mkFinConsOfNotMem v b hv hV]
   exact (e.isUnit_det _).ne_zero
-
-/-- A nonzero vector of a finite-dimensional space of dimension `k + 1` has nonzero zeroth
-coordinate in some basis indexed by `Fin (k + 1)`. -/
-theorem exists_repr_zero_ne_zero [FiniteDimensional K V] (hk : finrank K V = k + 1) {v : V}
-    (hv : v ≠ 0) : ∃ b : Basis (Fin (k + 1)) K V, b.repr v 0 ≠ 0 := by
-  let b₀ := Module.finBasisOfFinrankEq K V hk
-  obtain ⟨i₀, hi₀⟩ : ∃ i, b₀.repr v i ≠ 0 := by
-    by_contra! h
-    exact hv (b₀.repr.injective (by ext i; simp [h i]))
-  exact ⟨b₀.reindex (Equiv.swap i₀ 0), by simpa using hi₀⟩
 
 end Field
 
