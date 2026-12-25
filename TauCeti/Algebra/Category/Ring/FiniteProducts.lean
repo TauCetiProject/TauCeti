@@ -20,6 +20,7 @@ import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
 import Mathlib.CategoryTheory.Limits.Types.Products
+import TauCeti.CategoryTheory.Limits.Types.Products
 
 /-!
 # Finite products of rings, and functorial constructions that respect them
@@ -109,7 +110,8 @@ theorem bijective_pi_map_evalRingHom {K : (A : Type (max w u)) → [Ring A] → 
   -- `F` preserves the terminal object, which is the zero ring.
   have : PreservesLimit (Functor.empty RingCat.{max w u}) F :=
     preservesLimit_of_preserves_limit_cone RingCat.punitIsTerminal <|
-      (isLimitMapConeEmptyConeEquiv F _).symm <| (Types.isTerminalEquivUnique _).symm ‹Unique (K PUnit)›
+      (isLimitMapConeEmptyConeEquiv F _).symm <|
+        (Types.isTerminalEquivUnique _).symm ‹Unique (K PUnit)›
   have := preservesLimitsOfShape_pempty_of_preservesTerminal F
   -- `F` preserves binary products, which are the products `A × B`.
   have (A B : RingCat.{max w u}) : PreservesLimit (pair A B) F := by
@@ -121,13 +123,7 @@ theorem bijective_pi_map_evalRingHom {K : (A : Type (max w u)) → [Ring A] → 
     ⟨fun {K} ↦ preservesLimit_of_iso_diagram F (diagramIsoPair K).symm⟩
   -- Hence it preserves finite products, which are the products `Π i, R i`.
   have := PreservesFiniteProducts.of_preserves_binary_and_terminal F
-  have h := (Types.isLimit_iff _).1 ⟨isLimitMapConeFanMkEquiv F _ _
+  exact (Types.nonempty_isLimit_fan_iff_bijective _).1 ⟨isLimitMapConeFanMkEquiv F _ _
     (isLimitOfPreserves F (RingCat.piFanIsLimit.{w, u} fun i ↦ .of (R i)))⟩
-  -- A family of elements of the `K (R i)` is a section of the corresponding discrete diagram.
-  refine (Function.bijective_iff_existsUnique _).2 fun y ↦ ?_
-  obtain ⟨x, hx, huniq⟩ := h (fun i ↦ y i.as) fun {i j} f ↦ by
-    obtain rfl := Discrete.ext (Discrete.eq_of_hom f)
-    rw [Subsingleton.elim f (𝟙 _), CategoryTheory.Functor.map_id, types_id_apply]
-  exact ⟨x, funext fun i ↦ hx ⟨i⟩, fun x' hx' ↦ huniq x' fun i ↦ congrFun hx' i.as⟩
 
 end TauCeti
