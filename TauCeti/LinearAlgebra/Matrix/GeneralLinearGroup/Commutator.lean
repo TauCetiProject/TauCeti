@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.GroupTheory.Abelianization.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
 -- Non-public: `GL₂(𝔽₂) ≃* S₃` transports the commutator subgroup to `A₃`, in one proof only.
@@ -84,6 +85,16 @@ namespace TauCeti
 noncomputable section
 
 variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι] {i j : ι}
+
+open Subgroup in
+/-- The determinant realizes the abelianization whenever the special linear group is perfect. -/
+theorem _root_.Matrix.GeneralLinearGroup.isAbelianization_det {R : Type*} [CommRing R] [Nonempty ι]
+    (h : commutator (SpecialLinearGroup ι R) = ⊤) :
+    Group.IsAbelianization (GeneralLinearGroup.det (n := ι) (R := R)) := by
+  apply Group.IsAbelianization.of_ker_le GeneralLinearGroup.det_surjective
+  rw [← SpecialLinearGroup.range_toGL_eq_ker_det, MonoidHom.range_eq_map, ← h,
+    map_commutator_eq, commutator_def]
+  exact commutator_mono le_top le_top
 
 /-- Over a field with more than two elements, the abstract commutator subgroup of `GLₙ` is
 exactly the kernel of the unit-valued determinant. -/

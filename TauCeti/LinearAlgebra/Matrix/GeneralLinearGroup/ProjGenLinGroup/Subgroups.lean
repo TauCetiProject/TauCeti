@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subgroups
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
 import Mathlib.GroupTheory.IndexNormal
 import Mathlib.FieldTheory.Finite.Basic
 
@@ -66,11 +67,11 @@ open Matrix.ProjectiveSpecialLinearGroup
 
 /-- For perfect `SL`, the normal subgroups of `PGL` are the trivial subgroup and all
 subgroups containing the image of `PSL`. -/
-theorem normal_iff_projGenLinGroup (N : Subgroup PGL(ι, F))
+theorem normal_iff_eq_bot_or_range_toPGL_le (N : Subgroup PGL(ι, F))
     (h : _root_.commutator (SpecialLinearGroup ι F) = ⊤) :
     N.Normal ↔ N = ⊥ ∨ toPGL.range ≤ N := by
   rw [← normal_comap_iff_of_surjective ProjGenLinGroup.mk_surjective,
-    normal_iff_generalLinearGroup _ h]
+    normal_iff_le_center_or_ker_det_le _ h]
   apply or_congr
   · rw [← ProjGenLinGroup.ker_mk, ← map_eq_bot_iff,
       map_comap_eq_self_of_surjective ProjGenLinGroup.mk_surjective]
@@ -80,7 +81,8 @@ theorem normal_iff_projGenLinGroup (N : Subgroup PGL(ι, F))
 
 /-- For a finite field of order at least four, a proper nontrivial normal subgroup of
 `PGL₂` exists exactly when the field order is odd. It is then the image of `PSL₂`. -/
-theorem normal_ne_bot_ne_top_iff_projGenLinGroup_fin_two (N : Subgroup PGL(Fin 2, F))
+theorem normal_and_ne_bot_and_ne_top_iff_odd_and_eq_range_toPGL
+    (N : Subgroup PGL(Fin 2, F))
     (hF : 4 ≤ Nat.card F) :
     N.Normal ∧ N ≠ ⊥ ∧ N ≠ ⊤ ↔ Odd (Nat.card F) ∧ N = toPGL.range := by
   have : Finite F := Nat.finite_of_card_ne_zero (by omega)
@@ -89,7 +91,7 @@ theorem normal_ne_bot_ne_top_iff_projGenLinGroup_fin_two (N : Subgroup PGL(Fin 2
     rw [Ne, MonoidHom.range_eq_top, toPGL_surjective_fin_two_iff, Nat.not_even_iff_odd]
   constructor
   · rintro ⟨hn, hb, ht⟩
-    have hle := ((normal_iff_projGenLinGroup N h).mp hn).resolve_left hb
+    have hle := ((normal_iff_eq_bot_or_range_toPGL_le N h).mp hn).resolve_left hb
     have ho := proper.mp fun he ↦ ht (top_unique (he.ge.trans hle))
     have hi : (toPGL (n := Fin 2) (R := F)).range.index = 2 := by
       rw [index_range_toPGL_eq_gcd, Fintype.card_fin, Nat.gcd_eq_right_iff_dvd]
