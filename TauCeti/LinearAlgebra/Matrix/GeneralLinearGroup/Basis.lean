@@ -352,13 +352,11 @@ theorem smul_basisFun_repr_smul_basisFun (P Q : GL ι k) (i j : ι) :
 /-- Each basis of `ι → k` consists of the columns of an invertible matrix. -/
 theorem smul_basisFun_surjective :
     Function.Surjective (fun P : GL ι k ↦ P • Pi.basisFun k ι) := fun b ↦ by
-  let P : GL ι k := ⟨(Pi.basisFun k ι).toMatrix b, b.toMatrix (Pi.basisFun k ι),
-    (Pi.basisFun k ι).toMatrix_mul_toMatrix_flip b,
-    b.toMatrix_mul_toMatrix_flip (Pi.basisFun k ι)⟩
-  refine ⟨P, ?_⟩
+  refine ⟨(LinearEquiv.refl k (ι → k)).toMatrixGL b (Pi.basisFun k ι), ?_⟩
   ext i j
   rw [smul_apply, Units.smul_def, Matrix.smul_eq_mulVec, Pi.basisFun_apply,
-    Matrix.mulVec_single_one, Matrix.col_apply]
-  simp [P, Module.Basis.toMatrix_apply, Pi.basisFun_repr]
+    Matrix.mulVec_single_one, Matrix.col_apply, LinearEquiv.coe_toMatrixGL,
+    LinearEquiv.refl_toLinearMap, LinearMap.toMatrix_id_eq_basis_toMatrix]
+  simp [Module.Basis.toMatrix_apply, Pi.basisFun_repr]
 
 end Matrix.GeneralLinearGroup
