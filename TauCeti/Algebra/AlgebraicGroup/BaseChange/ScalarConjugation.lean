@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
+public import TauCeti.Algebra.Bialgebra.GaloisDescent
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 
 /-!
@@ -14,6 +15,10 @@ public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 On points over a scalar-extended algebra, scalar conjugation is postcomposition by the
 scalar automorphism after restricting the point to the original coordinate algebra. This
 description preserves the convolution product and hence transports group conjugation.
+
+If the ground field is the fixed field of the scalar automorphisms, for instance over a Galois
+extension of fields, an isomorphism of scalar extensions fixed by all scalar conjugations is defined
+over the ground field (`TauCeti.CommHopfAlgCat.galoisDescendIso`).
 -/
 
 public section
@@ -111,5 +116,41 @@ theorem scalarConj_innerConjugation (σ : K ≃ₐ[k] K)
     exact HopfAlgebra.comp_pointConjugationAlgHom p (toConv φ.toAlgHom)
   rw [conjugate, conjugate]
   simp only [map_mul, map_inv, scalarConjPoints_mapValue_ofId, ← toConv_scalarConj_toAlgHom]
+
+section GaloisDescent
+
+variable {k K : Type u} [Field k] [Field K] [Algebra k K] [Algebra.IsInvariant k K (K ≃ₐ[k] K)]
+  {H G : _root_.CommHopfAlgCat.{u} k}
+
+/-- Descent to `k` of an isomorphism between scalar extensions to `K` that is fixed by all scalar
+conjugations, where `k` is the fixed field of `Gal(K/k)`, for instance `K/k` is Galois. -/
+noncomputable def galoisDescendIso (e : baseChange (K := K) H ≅ baseChange (K := K) G)
+    (he : ∀ σ : K ≃ₐ[k] K, e.hom.hom.scalarConj σ = e.hom.hom) : H ≅ G :=
+  _root_.CommHopfAlgCat.isoMk <| (_root_.CommHopfAlgCat.ofIso e).galoisDescend
+    fun σ x ↦ by
+      rw [coe_ofIso, ScalarAut.tensorProductMap_eq_smul, ScalarAut.tensorProductMap_eq_smul,
+        (BialgHom.scalarConj_eq_self_iff σ e.hom.hom).mp (he σ)]
+
+/-- The scalar extension of a descended isomorphism is the original isomorphism. -/
+@[simp]
+theorem baseChangeMap_galoisDescendIso_hom (e : baseChange (K := K) H ≅ baseChange (K := K) G)
+    (he : ∀ σ : K ≃ₐ[k] K, e.hom.hom.scalarConj σ = e.hom.hom) :
+    baseChangeMap (K := K) (galoisDescendIso e he).hom = e.hom := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  rw [hom_baseChangeMap, galoisDescendIso, _root_.CommHopfAlgCat.isoMk_hom,
+    _root_.CommHopfAlgCat.hom_ofHom, BialgEquiv.map_galoisDescend, coe_ofIso]
+
+/-- The scalar extension of the inverse of a descended isomorphism is the original inverse. -/
+@[simp]
+theorem baseChangeMap_galoisDescendIso_inv (e : baseChange (K := K) H ≅ baseChange (K := K) G)
+    (he : ∀ σ : K ≃ₐ[k] K, e.hom.hom.scalarConj σ = e.hom.hom) :
+    baseChangeMap (K := K) (galoisDescendIso e he).inv = e.inv := by
+  have h : (baseChangeFunctor (K := K)).mapIso (galoisDescendIso e he) = e := by
+    apply Iso.ext
+    rw [CategoryTheory.Functor.mapIso_hom, baseChangeFunctor_map,
+      baseChangeMap_galoisDescendIso_hom]
+  rw [← baseChangeFunctor_map, ← CategoryTheory.Functor.mapIso_inv, h]
+
+end GaloisDescent
 
 end TauCeti.CommHopfAlgCat

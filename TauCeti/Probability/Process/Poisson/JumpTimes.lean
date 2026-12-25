@@ -54,8 +54,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {α : ℝ≥0} {M : ℝ≥0 → Ω → ℕ} {P : Measure Ω}
 
 /-- When every sample path of `M` is right-continuous, the `c`-th arrival time is a stopping time
-on the raw filtration `ℱ`. Monotonicity is not needed because `Ici c` is clopen in `ℕ` and `ℝ≥0` is
-densely ordered and separable. -/
+on the raw filtration `ℱ`. Monotonicity is not needed because `Ici c` is clopen in `ℕ`. -/
 theorem isStoppingTime_hittingAfter_Ici
     (h : IsFilteredPoissonProcess ℱ α (fun t ω ↦ (M t ω : ℝ)) P)
     (hrc : ∀ ω, IsRightContinuous (M · ω)) (c : ℕ) :

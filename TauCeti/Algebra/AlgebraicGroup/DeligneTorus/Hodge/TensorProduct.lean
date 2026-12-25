@@ -78,20 +78,18 @@ theorem hodgeComponent_tensor (p q : ℤ) :
         ((hodgeComponent V ab.1 ab.2).map₂ (TensorProduct.mk ℂ (ℂ ⊗[ℝ] V) (ℂ ⊗[ℝ] W))
           (hodgeComponent W (p - ab.1) (q - ab.2))).map
             (TensorProduct.AlgebraTensorModule.distribBaseChange ℝ ℂ V W).symm.toLinearMap := by
-  let G : InternalGrading ℂ (ℂ ⊗[ℝ] V) (ℤ × ℤ) :=
-    ⟨fun ab ↦ hodgeComponent V ab.1 ab.2, isInternal_hodgeComponent V⟩
-  let H : InternalGrading ℂ (ℂ ⊗[ℝ] W) (ℤ × ℤ) :=
-    ⟨fun ab ↦ hodgeComponent W ab.1 ab.2, isInternal_hodgeComponent W⟩
-  let T :=
-    (G.tensorProduct H).map (TensorProduct.AlgebraTensorModule.distribBaseChange ℝ ℂ V W).symm
+  let T := ((hodgeGrading V).tensorProduct (hodgeGrading W)).map
+    (TensorProduct.AlgebraTensorModule.distribBaseChange ℝ ℂ V W).symm
   have hle : T.piece ≤ fun pq ↦ hodgeComponent (V ⊗[ℝ] W) pq.1 pq.2 := fun pq ↦ by
     rw [InternalGrading.map_piece, Submodule.map_le_iff_le_comap]
-    exact InternalGrading.tensorProduct_piece_le G H fun ab v hv w hw ↦ by
+    exact InternalGrading.tensorProduct_piece_le _ _ fun ab v hv w hw ↦ by
+      rw [hodgeGrading_piece] at hv hw
       simpa using distribBaseChange_symm_tmul_mem_hodgeComponent hv hw
   have hT := ((isInternal_hodgeComponent (V ⊗[ℝ] W)).submodule_iSupIndep.le_iff_eq_of_iSup_eq_top
     T.isInternal.submodule_iSup_eq_top).mp hle
   rw [← congrFun hT (p, q), InternalGrading.map_piece, InternalGrading.tensorProduct_piece_eq_iSup,
     Submodule.map_iSup]
+  simp only [hodgeGrading_piece]
   -- `(p, q) - ab` is `(p - ab.1, q - ab.2)` by definition of subtraction on `ℤ × ℤ`
   rfl
 

@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.RootSystem.InvariantForm.MulAction
 
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Invariant forms under morphisms of root pairings
@@ -37,7 +38,7 @@ of `P`.
 ## Main results
 
 * `RootPairing.Hom.rootForm_weightMap`: a morphism of finite root pairings preserves the canonical
-  root form.
+  root form; `RootPairing.rootForm_smul_smul_apply` is the case of an automorphism.
 * `RootPairing.Hom.isAnisotropic`: the target of a morphism from a finite anisotropic root pairing
   is anisotropic.
 * `RootPairing.InvariantForm.comap_toInvariantForm`: the canonical invariant form pulls back to the
@@ -82,6 +83,15 @@ theorem isAnisotropic [P.IsAnisotropic] (f : P.Hom Q) :
     exact IsAnisotropic.corootForm_coroot_ne_zero (P := P) _
 
 end RootPairing.Hom
+
+/-- The canonical root form of a finite root pairing is invariant under automorphisms. -/
+@[simp]
+theorem RootPairing.rootForm_smul_smul_apply {ι R M N : Type*} [Fintype ι] [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
+    (g : P.Aut) (x y : M) :
+    P.RootForm (g • x) (g • y) = P.RootForm x y := by
+  simp only [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
+    Hom.rootForm_weightMap]
 
 namespace RootPairing.InvariantForm
 

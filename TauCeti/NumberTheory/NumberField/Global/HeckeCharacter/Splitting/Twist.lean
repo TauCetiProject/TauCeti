@@ -31,8 +31,16 @@ The rank twists satisfy the identities
   `n` odd;
 * for `k + l` even, `ν_k ν′_l` is the inverse of the base change of `μ` exactly when
   `νν′ = μ⁻¹ υ_1^{(k+l)/2}`.
+* `(υ_1^b)_b = υ^b`, and for `n` even, the rank-`(b + n)` twist of `ν⁻¹ υ_1^{b + n/2}` is the
+  inverse of the base change of `ν` times `υ^b`.
 
-They are instances of the group identities of `TauCeti.Algebra.Group.Hom.SplittingTwist`.
+If moreover `υ` is a splitting character and `ν` has weight `e` and a tame part
+(`TauCeti.CMType.HasWeightTamePart`), then `ν⁻¹ υ_1^k` agrees with the weight character of `k - e`
+at the norm-one ideles with trivial finite part
+(`HasWeightTamePart.coe_inv_mul_normOneAutomorphicRestriction_pow_apply_of_toFiniteIdele_eq_one`).
+
+The rank-twist identities are instances of the group identities of
+`TauCeti.Algebra.Group.Hom.SplittingTwist`.
 
 ## Provenance
 
@@ -132,6 +140,64 @@ theorem ofNormOneHom_mul_inv_pow_mul_ofNormOneHom_mul_inv_pow_eq_inv_iff
   MonoidHom.map_mul_inv_pow_mul_map_mul_inv_pow_eq_inv_iff _ ofNormOneHom_injective
     (ofNormOneHom_normOneAutomorphicRestriction hυ) ν ν' μ hkl
 
+/-- The rank-`b` twist of `υ_1^b` is `υ^b`: `(υ_1^b)_b = υ^b`. -/
+theorem ofNormOneHom_normOneAutomorphicRestriction_pow_mul_inv_pow (nb : ℕ) :
+    ofNormOneHom (normOneAutomorphicRestriction υ ^ nb) * υ⁻¹ ^ nb = υ ^ nb := by
+  simpa using ofNormOneHom_normOneAutomorphicRestriction_pow_mul_inv_pow_add hυ 0 nb
+
+/-- For `n₁` even, the rank-`(b + n₁)` twist of `ν⁻¹ υ_1^{b + n₁/2}` is the inverse of the base
+change of `ν` times `υ^b`. -/
+theorem ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_add_div_two_mul_inv_pow_add
+    (ν : normOneAutomorphicCharacters E) {nb n₁ : ℕ} (hn : Even n₁) :
+    ofNormOneHom (ν⁻¹ * normOneAutomorphicRestriction υ ^ (nb + n₁ / 2)) * υ⁻¹ ^ (nb + n₁) =
+      (ofNormOneHom ν)⁻¹ * υ ^ nb := by
+  rw [add_comm nb (n₁ / 2), pow_add, ← mul_assoc, add_comm nb n₁,
+    ofNormOneHom_mul_mul_inv_pow_add,
+    ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_div_two_mul_inv_pow_eq_inv hυ ν hn,
+    ofNormOneHom_normOneAutomorphicRestriction_pow_mul_inv_pow hυ]
+
 end Conj
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
+
+section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open Matrix MeasureTheory NumberField TauCeti.GlobalNumberFields
+open TauCeti.GlobalNumberFields.HeckeCharacter
+open scoped NumberField.AdeleRing NNReal
+
+namespace TauCeti.CMType.HasWeightTamePart
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {υ : HeckeCharacter E}
+
+/-- If `ν` has weight `e` and a tame part and `υ` is a splitting character, then `ν⁻¹ υ₁^k` agrees
+with the weight character of `k - e` at every norm-one idele with trivial finite part. -/
+theorem coe_inv_mul_normOneAutomorphicRestriction_pow_apply_of_toFiniteIdele_eq_one
+    (hυ : υ.IsSplitting Φ)
+    {e : InfinitePlace E → ℤ} {S : Finset (HeightOneSpectrum (𝓞 E))}
+    {ψ : (v : S) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ ν)
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1) (k : ℕ)
+    (x : normOneIdeles (maximalRealSubfield E) E)
+    (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
+    (((circleNormOneAutomorphicCharacter ν hν)⁻¹ *
+        normOneAutomorphicRestriction υ ^ k).val x : ℂ) =
+      Φ.normOneWeightCharacter (fun w ↦ (k : ℤ) - e w) x := by
+  have H := congrArg ((↑) : Circle → ℂ)
+    ((h.inv.mul (hυ.hasWeightTamePart_normOneRestriction.pow k)).apply_of_toFiniteIdele_eq_one
+      x hx)
+  rw [show -e + k • (1 : InfinitePlace E → ℤ) = fun w ↦ (k : ℤ) - e w by
+    ext w; simp [neg_add_eq_sub]] at H
+  rw [← H]
+  simp only [Subgroup.coe_mul, InvMemClass.coe_inv, SubmonoidClass.coe_pow, _root_.mul_apply,
+    inv_apply, circleNormOneAutomorphicCharacter_apply, Circle.toUnits_apply, _root_.pow_apply,
+    normOneAutomorphicRestriction_apply, Units.val_mul, Units.val_inv_eq_inv_val, Units.val_mk0,
+    Units.val_pow_eq_pow_val, ContinuousMonoidHom.coe_toMonoidHom, Circle.coe_mul, Circle.coe_inv,
+    Circle.coe_pow]
+  rw [coe_normOneRestriction_apply]
+
+end TauCeti.CMType.HasWeightTamePart
+
+end

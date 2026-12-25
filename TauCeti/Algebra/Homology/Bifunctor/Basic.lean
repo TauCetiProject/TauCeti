@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Wentao Li
 -/
 module
 
+public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Bifunctor
 
 /-!
@@ -22,6 +23,10 @@ this fixed-left functoriality using Mathlib's pairwise totalization. When all to
 For integer cochain complexes, `CategoryTheory.Functor.mapBifunctor_succ_hom_ext` tests equality
 on a shifted diagonal.
 
+The column of index `i₁` of the double complex `F(K₁^{i₁}, K₂^{i₂})` is the complex `F(K₁^{i₁}, K₂)`
+(`CategoryTheory.Functor.mapBifunctorHomologicalComplex_obj_obj_X`), and it vanishes when `K₁^{i₁}`
+does (`CategoryTheory.Functor.isZero_mapBifunctorHomologicalComplex_obj_obj_X`).
+
 All constructions use Joël Riou's Mathlib bifunctor totalization in
 `Mathlib.Algebra.Homology.Bifunctor` and `Mathlib.Algebra.Homology.TotalComplex`.
 -/
@@ -30,6 +35,37 @@ public section
 noncomputable section
 
 open CategoryTheory Limits
+
+namespace CategoryTheory.Functor
+
+section Columns
+
+variable {C₁ C₂ D : Type*} [Category* C₁] [Category* C₂] [Category* D]
+  [HasZeroMorphisms C₁] [HasZeroMorphisms C₂] [HasZeroMorphisms D]
+  (F : C₁ ⥤ C₂ ⥤ D) [F.PreservesZeroMorphisms] [∀ X₁, (F.obj X₁).PreservesZeroMorphisms]
+  {I₁ I₂ : Type*} {c₁ : ComplexShape I₁} (c₂ : ComplexShape I₂) {K₁ : HomologicalComplex C₁ c₁}
+  (K₂ : HomologicalComplex C₂ c₂)
+
+/-- The column of index `i₁` of the double complex `F(K₁^{i₁}, K₂^{i₂})` is the complex
+`F(K₁^{i₁}, K₂)`. -/
+theorem mapBifunctorHomologicalComplex_obj_obj_X (i₁ : I₁) :
+    (((F.mapBifunctorHomologicalComplex c₁ c₂).obj K₁).obj K₂).X i₁ =
+      ((F.obj (K₁.X i₁)).mapHomologicalComplex c₂).obj K₂ :=
+  rfl
+
+/-- The column of index `i₁` of the double complex `F(K₁^{i₁}, K₂^{i₂})`, which is the complex
+`F(K₁^{i₁}, K₂)`, vanishes when `K₁^{i₁}` does. -/
+theorem isZero_mapBifunctorHomologicalComplex_obj_obj_X {i₁ : I₁} (h : IsZero (K₁.X i₁)) :
+    IsZero ((((F.mapBifunctorHomologicalComplex c₁ c₂).obj K₁).obj K₂).X i₁) := by
+  rw [IsZero.iff_id_eq_zero]
+  ext i₂
+  -- `F(K₁^{i₁}, -)` is zero, as `F` sends the zero endomorphism `𝟙 (K₁.X i₁)` to its identity.
+  dsimp
+  rw [← NatTrans.id_app, ← F.map_id, h.eq_of_src (𝟙 _) 0, F.map_zero, zero_app]
+
+end Columns
+
+end CategoryTheory.Functor
 
 variable {C₁ C₂ D I₁ I₂ J : Type*} [Category* C₁] [Category* C₂] [Category* D]
   {c₁ : ComplexShape I₁} [HasZeroMorphisms C₁] [HasZeroMorphisms C₂] [Preadditive D]
