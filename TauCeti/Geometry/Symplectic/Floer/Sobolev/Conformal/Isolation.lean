@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.ZeroSet
 import TauCeti.Analysis.Calculus.FDeriv.Indicator
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Group.Indicator
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Puncture
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
@@ -116,11 +117,10 @@ private theorem exists_pos_forall_eq_zero_of_injective_of_forall
   obtain ⟨r, hr, hiso⟩ := hiso
   refine ⟨r, hr, fun x hxr hx ↦ by_contra fun hne ↦ hiso x (by simpa using hxr) hne ?_⟩
   -- A weak solution near `u` is a zero of the section, since the defect of `u'` vanishes.
-  have hJL (z : ℝ × ℝ) : LipschitzWith K (J z) := lipschitzWith_of_nnNorm_fderiv_le
-    (fun y ↦ (hJ z y).differentiableAt) fun y ↦ by rw [(hJ z y).fderiv]; exact_mod_cast hJ'K z y
+  have hJL (z : ℝ × ℝ) : LipschitzWith K (J z) :=
+    lipschitzWith_of_norm_hasFDerivAt_le (hJ z) (hJ'K z)
   have hGL (z : ℝ × ℝ) : LipschitzWith L (ω.floerConformalZerothOrder ρ J Ks Kt z) :=
-    lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hG z y).differentiableAt) fun y ↦ by
-      rw [(hG z y).fderiv]; exact_mod_cast hG'K z y
+    lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z)
   rw [mem_ofPred_eq, ← zero_add (ω.floerConformalSection _ _ _ _ _ _ _)]
   refine (add_floerConformalSection_eq_zero_iff (fst_ae_eq_continuousValue hρ hp hpt) hUae hJc
     hGc hρ.isWeight.aemeasurable hu'm hu'B hJC hJL hGL ?_ x).2
@@ -131,7 +131,9 @@ private theorem exists_pos_forall_eq_zero_of_injective_of_forall
 /-- **A rigid regular solution is isolated, off finitely many punctures.** This is
 `TauCeti.SymplecticForm.not_accPt_setOf_floerConformalSection_eq_zero_of_injective` for a weight `ρ`
 of bounded geometry on an open set `U` with finite complement, with the conditions on the Floer data
-and the bound on `ρ^(-1/2) ∂t u` required only over `U`, stated for weak solutions. Let `u`,
+and the bound on `ρ^(-1/2) ∂t u` required only over `U`, stated for weak solutions. The Hamiltonian
+vector fields of `K_s(z)` and `K_t(z)` are assumed differentiable on all of `V` for `z ∈ U`, whereas
+that theorem needs this only along `u`. Let `u`,
 continuous on `U`, solve the Floer equation on `U`, with linearized operator
 `D_u : W^{1,p}_0(U) → Lᵖ(U, ρ ds dt)`, `2 < p < ∞`, injective with closed range; the equation and
 the bound on `ρ^(-1/2) ∂t u` are stated with the Fréchet derivative `fderiv` of `u`. Then there is
@@ -213,11 +215,12 @@ finitely many points, `ρ` a weight of bounded geometry on `U` and `2 < p < ∞`
 every map `ξ` of class `C²` on `U` whose orthonormal jet `(ξ, ρ^(-1/2) ∂s ξ, ρ^(-1/2) ∂t ξ)` lies in
 `Lᵖ(U, ρ ds dt)` has its class in `W^{1,p}_0(U)`. Let the Floer data `(J, K_s, K_t)` satisfy the
 hypotheses of `TauCeti.SymplecticForm.not_accPt_setOf_floerConformalSection_eq_zero_of_injective`
-over the points of `U`. Let `u`, `C²` on `U` with `ρ^(-1/2) ∂t u` bounded there, solve the Floer
-equation on `U`, with linearized operator `D_u : W^{1,p}_0(U) → Lᵖ(U, ρ ds dt)` injective with
-closed range. If `w_k` are solutions of class `C²` on `U` such that the orthonormal jets of
-`w_k - u` eventually lie in `Lᵖ(U, ρ ds dt)`, with norms tending to zero, then `w_k = u` on `U` for
-all large `k`. -/
+over the points of `U`, with the Hamiltonian vector fields of `K_s(z)` and `K_t(z)` differentiable
+on all of `V` for `z ∈ U`, whereas that theorem needs this only along `u`. Let `u`, `C²` on `U`
+with `ρ^(-1/2) ∂t u` bounded there, solve the Floer equation on `U`, with linearized operator
+`D_u : W^{1,p}_0(U) → Lᵖ(U, ρ ds dt)` injective with closed range. If `w_k` are solutions of class
+`C²` on `U` such that the orthonormal jets of `w_k - u` eventually lie in `Lᵖ(U, ρ ds dt)`, with
+norms tending to zero, then `w_k = u` on `U` for all large `k`. -/
 theorem eventually_eqOn_of_injective_floerConformalW1pOperator
     (hρ : HasBoundedGeometry U ρ) (hU : Uᶜ.Finite) (hp : 2 < p) (hpt : p ≠ ∞)
     (hmem : ∀ ξ : ℝ × ℝ → V, ContDiffOn ℝ 2 ξ U →

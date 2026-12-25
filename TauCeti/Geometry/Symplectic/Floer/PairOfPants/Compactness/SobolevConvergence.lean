@@ -15,15 +15,18 @@ import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori
 
 Let `w_k` be Floer pairs of pants on `S = ℂ ∖ {0, 1}`, in the real coordinates `ℝ × ℝ ≃ ℂ`, that
 converge to a map `u` in `C¹`, locally uniformly on `S`. Such a sequence may lose energy at the
-ends, where Floer cylinders break off. This file shows that if this does not happen, that is, if
-along every end the actions of the loops of `w_k` have the same limit as those of `u`, then the
-convergence is global: the orthonormal jets of `w_k - u` tend to zero in `Lᵖ(S, ρ ds dt)` for the
-cylindrical weight `ρ` and `1 ≤ p < ∞`.
+ends, where Floer cylinders break off. Suppose that the ends of the `w_k` take values in a compact
+set `K`, that the `1`-periodic orbits in `K` of the end Hamiltonians are nondegenerate, and that the
+suspended Hamiltonian vector fields of the end Hamiltonians are globally Lipschitz. This file shows
+that if no energy is lost at the ends, that is, if along every end the actions of the loops of `w_k`
+have the same limit as those of `u`, then the convergence is global: the orthonormal jets of
+`w_k - u` tend to zero in `Lᵖ(S, ρ ds dt)` for the cylindrical weight `ρ` and `1 ≤ p < ∞`.
 
 The equality of the actions makes the ends of `w_k` thin, with energy tending to zero beyond a large
-height, so the `w_k` converge exponentially in `C¹` along each end to the asymptotic orbit, with
-constants independent of `k`. These bounds pass to the limit `u`. Hence the jets of `w_k - u` are
-small on the ends, uniformly in `k`, and they tend to zero uniformly on the compact part of `S`.
+height, so by nondegeneracy the `w_k` converge exponentially in `C¹` along each end to the
+asymptotic orbit, with constants independent of `k`. These bounds pass to the limit `u`. Hence the
+jets of `w_k - u` are small on the ends, uniformly in `k`, and they tend to zero uniformly on the
+compact part of `S`.
 
 The counterpart for sequences breaking at one end, with `u` replaced by pre-glued pairs of pants, is
 in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Limit`.
@@ -33,7 +36,9 @@ in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Limit`.
 * `TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub`: convergence of the jets
   from exponential bounds at the ends.
 * `TauCeti.SymplecticForm.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_tendsto`:
-  convergence of the jets for Floer pairs of pants that lose no energy at the ends.
+  convergence of the jets for Floer pairs of pants that lose no energy at the ends, whose ends take
+  values in a compact set in which the `1`-periodic orbits of the end Hamiltonians are
+  nondegenerate.
 
 ## References
 

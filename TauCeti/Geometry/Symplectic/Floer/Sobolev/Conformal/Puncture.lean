@@ -27,8 +27,8 @@ carried by `U`.
 ## Main results
 
 * `TauCeti.SymplecticForm.exists_floerConformal_eq_of_finite_compl`: a map with a bound on
-  `ρ^(-1/2) ∂t w` on `U` agrees on `U` with one bounded on the whole plane, with the same linearized
-  operator, defect and conformal Floer section.
+  `ρ^(-1/2) ∂t w` on `U` agrees on `U` with a map `w'` for which `ρ^(-1/2) ∂t w'` is bounded on the
+  whole plane, with the same linearized operator, defect and conformal Floer section.
 * `TauCeti.SymplecticForm.ae_floerConformal_add_congr`: the Floer equation in jet form for an
   increment is the same along two such maps.
 

@@ -26,10 +26,11 @@ with `s → ∞` at the puncture.
   (`TauCeti.SymplecticForm.exists_tendstoUniformly_comp_positiveEndChart_and_norm_fderiv_le`).
 * **The action window.** The action increases along every end, by at most the energy. If it tends to
   `a_r` and the energy is at most `E`, then it stays in `[a_r - E, a_r]`.
-* **Compactness.** There is no bubbling in a vector space, so a sequence of solutions in `B` with
-  energy at most `E` and actions tending to `a_r` has a subsequence converging in `C¹`, locally
-  uniformly on `S`, to a solution. The limit may lose energy at the ends, where Floer cylinders
-  break off; by the action window its actions lie in `[a_r - E, a_r]`.
+* **Compactness.** There is no bubbling in a vector space. So if the `1`-periodic orbits in `B` of
+  all three end Hamiltonians are nondegenerate, a sequence of solutions in `B` with energy at most
+  `E` and actions tending to `a_r` has a subsequence converging in `C¹`, locally uniformly on `S`,
+  to a solution. The limit may lose energy at the ends, where Floer cylinders break off; by the
+  action window its actions lie in `[a_r - E, a_r]`.
 
 ## Main definitions
 
@@ -287,25 +288,17 @@ theorem hamiltonianAction_comp_positiveEndChart_mem_Icc
     (hs : max T₀ 0 < s) :
     ω.hamiltonianAction (positiveEndHamiltonian H r) (fun t ↦ (u ∘ positiveEndChart r) (s, t)) ∈
       Icc (a r - E) (a r) := by
-  have hH' := contDiff_uncurry_positiveEndHamiltonian hHs
   have hHd (t : ℝ) : Differentiable ℝ (H r t) :=
     (hHs.differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
   obtain ⟨hv, hvper, hvB, hvfl, hvE⟩ := floer_comp_positiveEndChart_of_forall_positiveEndChart_eq
     hKH hH hHd hu₂ (by norm_num) (fun _ hz ↦ mapsTo_of_mem_floerPairsOfPants hu hz)
     (fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu) hJeq
-  have hJt (z : ℝ × ℝ) (hz : z ∈ Ioi (max T₀ 0) ×ˢ Icc (0 : ℝ) 1) :=
-    hJet z.2 _ (hvB z.1 hz.1 z.2)
-  constructor
-  · have h := setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction hH' hv
-      hvper hJt hvfl hs (tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu r)
-    have hle := (h.symm.le.trans (lintegral_mono_set (prod_mono (Ici_subset_Ioi.2 hs)
-      subset_rfl))).trans
-        (hvE.trans (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hu))
-    linarith [(ENNReal.ofReal_le_ofReal_iff hE₀).1 hle]
-  · have hmono := ω.monotoneOn_hamiltonianAction_of_floer isOpen_Ioi hH' hv hvper hJt hvfl
-    exact ge_of_tendsto (tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu r)
-      ((eventually_ge_atTop s).mono fun s' hs' ↦
-      hmono hs (hs.trans_le hs') hs')
+  have h := hamiltonianAction_mem_Icc_of_tendsto_hamiltonianAction
+    (contDiff_uncurry_positiveEndHamiltonian hHs) hv hvper
+    (fun z hz ↦ hJet z.2 _ (hvB z.1 hz.1 z.2)) hvfl
+    (hvE.trans (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hu))
+    (tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu r) hs
+  rwa [max_eq_left hE₀] at h
 
 /-- **Compactness of Floer pairs of pants, up to breaking at the ends.** Let `K` be equal to
 `H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic Hamiltonians `H_q`, and let the

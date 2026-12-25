@@ -26,6 +26,14 @@ every one of them is regular (its linearized operator `D_u` is injective with cl
 no energy can be lost at the ends. The counts of such solutions, mod `2` or with signs, are the
 coefficients of the pair-of-pants product.
 
+The following is assumed throughout. The perturbation and `J` are smooth on `S × V`, and `J` is
+tamed by `ω` on `B`, and beyond some height of every end it depends only on `t` and `x` in the end
+chart. Every `1`-periodic orbit in `B` of an end Hamiltonian is nondegenerate, and the suspended
+Hamiltonian vector fields of the end Hamiltonians are globally Lipschitz. On `S × V`, `J`, its
+derivative `J'` in the target point and the derivative `G'` of the zeroth-order term of the Floer
+equation in the orthonormal frame are bounded, and `J'` and `G'` are uniformly equicontinuous in the
+target point, uniformly over `S`.
+
 * **Isolation.** Let `v` be a solution whose linearized operator
   `D_v : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)`, `2 < p < ∞`, for the cylindrical weight `ρ`, is injective
   with closed range. Solutions `w_k` with the same actions at the ends that converge to `v` in `C¹`,
@@ -45,6 +53,8 @@ coefficients of the pair-of-pants product.
 The solutions are considered as maps on `S`: their values at the two punctures are arbitrary.
 
 ## Main results
+
+All of them are under the standing assumptions above, in particular for nondegenerate end orbits.
 
 * `TauCeti.SymplecticForm.eventually_eqOn_of_mem_floerPairsOfPants_of_injective`: regular rigid
   pairs of pants are isolated.

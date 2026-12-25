@@ -258,12 +258,12 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart
 
 /-- **A pair of pants whose end is an orbit solves the Floer equation there.** Let `(J, K_s, K_t)`
 be Floer data on `S = ℂ ∖ {0, 1}` which beyond the height `T ≥ 2` of the end `q` are the structures
-`J_q(t)`, read in the positive end chart `φ'_q`, and the pair-of-pants perturbation of period-one
-Hamiltonians `H`. If `u ∘ φ'_q` is a one-periodic orbit `x` of the end Hamiltonian `H'_q` beyond
-the height `T`, then `u` solves the Floer equation at every point of `S` beyond that height where it
-is differentiable. -/
+`J_q(t)`, read in the positive end chart `φ'_q`, and the pair-of-pants perturbation of Hamiltonians
+`H`, with `H_q` of period one. If `u ∘ φ'_q` is a one-periodic orbit `x` of the end Hamiltonian
+`H'_q` beyond the height `T`, then `u` solves the Floer equation at every point of `S` beyond that
+height where it is differentiable. -/
 theorem isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq
-    (hH : ∀ q, Periodic (H q) 1) (hHd : ∀ q t, Differentiable ℝ (H q t)) {q : Puncture}
+    {q : Puncture} (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t))
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {T : ℝ}
     (hT : 2 ≤ T) (hJeq : ∀ ζ : ℝ × ℝ, T ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
     {Ks Kt : ℝ × ℝ → V → ℝ}
@@ -292,7 +292,7 @@ theorem isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq
   -- The half-cylinder equation of the end is the Floer equation of the pair of pants.
   have hpants := (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff (ω := ω)
     (K := pairOfPantsPerturbation H) (T₀ := 2)
-    (fun _ y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) (hH q) (hHd q)
+    (fun _ y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) hH hHd
     (by linarith) (by rwa [hz'])).1 hcyl
   obtain ⟨hKs, hKt⟩ := hK z hz hzT.le
   rw [comp_apply, hz', ← hJeq ζ hzT.le, hz'] at hpants
@@ -331,7 +331,7 @@ theorem isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_comp_positi
   refine ⟨fun q z hz hzT ↦ ?_, fun q ↦ (tendstoUniformly_and_sliceDefect_of_forall_le_eq
     (hx q) (u := u ∘ positiveEndChart q) (hux q)).1.tendstoUniformlyOn, fun q ↦
     (tendstoUniformly_and_sliceDefect_of_forall_le_eq (hx q) (hux q)).2.tendstoUniformlyOn⟩
-  exact isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq hH hHd hT
+  exact isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq (hH q) (hHd q) hT
     (hJeq q) (hK q) (hx q) (hux q) hz (by linarith) (hu z hz)
 
 /-- **The end of a Floer pair of pants in the positive end chart.** Let `K` be equal to `H_q(t) dt`
