@@ -426,11 +426,14 @@ theorem normalizer_map_le {K : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ K) (J : 
   rw [CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap, Subgroup.mem_comap,
     mem_quotientPointsSubgroup_normalizer_iff.{u, v, v}] at hg
   rw [mem_quotientPointsSubgroup_normalizer_iff.{u, v, v}]
-  intro C ψ h
-  rw [CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap, Subgroup.mem_comap,
-    Subgroup.mem_comap, map_mul, map_mul, map_inv, HopfAlgebra.mapPoints_apply,
-    ← AlgHom.mapValue_apply, BialgHom.mapDomain_mapValue_apply]
-  exact hg C ψ _
+  simp only [← Subgroup.mem_normalizer_iff] at hg ⊢
+  -- Over each value algebra, this is the preimage of a normalizer under `mapDomain φ`.
+  intro C ψ
+  rw [CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap]
+  refine Subgroup.le_normalizer_comap (BialgHom.mapDomain (A := C) φ.hom) ?_
+  rw [Subgroup.mem_comap, HopfAlgebra.mapPoints_apply, ← AlgHom.mapValue_apply,
+    BialgHom.mapDomain_mapValue_apply]
+  exact hg C ψ
 
 /-- **The normalizer in a closed subgroup.** Let `φ : H ⟶ K` be surjective, so that it identifies
 `G' = Spec K` with a closed subgroup of `G = Spec H`, and let the closed subgroup `N` cut out by
@@ -445,41 +448,22 @@ theorem normalizer_map_eq_of_kerOfSurjective_le {K : _root_.CommHopfAlgCat.{v} k
   intro A g hg
   rw [CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap, Subgroup.mem_comap]
   rw [mem_quotientPointsSubgroup_normalizer_iff.{u, v, v}] at hg
-  -- Every point of `N` is a point of `G'`.
-  have hrange (C : CommAlgCat.{v} k) (x : HopfAlgebra.points (H := H) C)
-      (hx : x ∈ CommHopfAlgCat.quotientPointsSubgroup H J C) :
-      ∃ y, BialgHom.mapDomain (A := C) φ.hom y = x := by
-    have := CommHopfAlgCat.quotientPointsSubgroup_le_of_le H hJ C hx
-    rwa [quotientPointsSubgroup_kerOfSurjective_eq_range] at this
-  -- So conjugation by a point of `G'` carrying `f⁻¹(N)` into itself carries `N` into itself.
-  have hconj (C : CommAlgCat.{v} k) (a : HopfAlgebra.points (H := K) C)
-      (ha : ∀ y, y ∈ CommHopfAlgCat.quotientPointsSubgroup K (J.map φ.hom) C →
-        a * y * a⁻¹ ∈ CommHopfAlgCat.quotientPointsSubgroup K (J.map φ.hom) C)
-      (x : HopfAlgebra.points (H := H) C)
-      (hx : x ∈ CommHopfAlgCat.quotientPointsSubgroup H J C) :
-      BialgHom.mapDomain (A := C) φ.hom a * x * (BialgHom.mapDomain (A := C) φ.hom a)⁻¹ ∈
-        CommHopfAlgCat.quotientPointsSubgroup H J C := by
-    obtain ⟨y, rfl⟩ := hrange C x hx
-    have hy : y ∈ CommHopfAlgCat.quotientPointsSubgroup K (J.map φ.hom) C := by
-      rwa [CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap, Subgroup.mem_comap]
-    have := ha y hy
-    rwa [CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap, Subgroup.mem_comap, map_mul, map_mul,
-      map_inv] at this
-  refine mem_quotientPointsSubgroup_normalizer_of_conj_mem.{u, v, v} J A _
-    (fun C ψ x hx ↦ ?_) (fun C ψ x hx ↦ ?_)
-  · rw [HopfAlgebra.mapPoints_apply, ← AlgHom.mapValue_apply, ← BialgHom.mapDomain_mapValue_apply]
-    exact hconj C _ (fun y hy ↦ (hg C ψ y).mp hy) x hx
-  · rw [HopfAlgebra.mapPoints_apply, ← AlgHom.mapValue_apply, ← BialgHom.mapDomain_mapValue_apply]
-    set b := HopfAlgebra.mapPoints ψ g
-    have hb := hconj C b⁻¹ (fun y hy ↦ ?_) x hx
-    · rwa [map_inv, inv_inv] at hb
-    refine (hg C ψ (b⁻¹ * y * b⁻¹⁻¹)).mpr ?_
-    have hy' : b * (b⁻¹ * y * b⁻¹⁻¹) * b⁻¹ = y := by group
-    rwa [hy']
+  rw [mem_quotientPointsSubgroup_normalizer_iff.{u, v, v}]
+  simp only [← Subgroup.mem_normalizer_iff] at hg ⊢
+  -- Every point of `N` is a point of `G'`, so the normalizer of `N` pulls back to the
+  -- normalizer of `f⁻¹(N)` over each value algebra.
+  intro C ψ
+  have hrange := (CommHopfAlgCat.quotientPointsSubgroup_le_of_le H hJ C).trans
+    (quotientPointsSubgroup_kerOfSurjective_eq_range φ.hom hφ C).le
+  have := hg C ψ
+  rw [CommHopfAlgCat.quotientPointsSubgroup_map_eq_comap,
+    ← Subgroup.comap_normalizer_eq_of_le_range hrange, Subgroup.mem_comap] at this
+  rwa [HopfAlgebra.mapPoints_apply, ← AlgHom.mapValue_apply, ← BialgHom.mapDomain_mapValue_apply]
 
 /-- **Conjugation equivariance of the normalizer.** For a rational point `g` and the closed
 subgroup `K` cut out by `J`, the normalizer of the conjugate `gKg⁻¹` is the conjugate of the
 normalizer: `N_G(gKg⁻¹) = g N_G(K) g⁻¹`. -/
+@[simp]
 theorem normalizer_conjugate (J : HopfIdeal k H) (g : WithConv (H →ₐ[k] k)) :
     (J.conjugate g).normalizer = J.normalizer.conjugate g := by
   let φ : H ⟶ H :=
