@@ -5,21 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Star.Unitization
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
-public import Mathlib.Analysis.CStarAlgebra.Unitization
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+import Mathlib.Analysis.CStarAlgebra.Unitization
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Algebra.Algebra.Unitization
+import TauCeti.Algebra.Order.Star.Unitization
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Cutdown
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 
 /-!
-# The Riesz decomposition in C⋆-algebras
+# A noncommutative Riesz decomposition in C⋆-algebras
 
 Let `x` and `y₁, …, yₙ` be elements of a (possibly nonunital) C⋆-algebra with
 `x x⋆ ≤ ∑ₖ yₖ yₖ⋆`. Then `x⋆ x = ∑ₖ tₖ tₖ⋆` for some `tₖ` with `tₖ⋆ tₖ ≤ yₖ⋆ yₖ`
-(`TauCeti.exists_star_mul_self_eq_sum_of_mul_star_self_le_sum`). This is the Riesz decomposition
-property of the positive cone. Since a right unit of `yₖ` is then a right unit of `tₖ`
-(`StarOrderedRing.mul_eq_self_of_star_mul_self_le`), the decomposition moves right units of the
-`yₖ` to the `tₖ`.
+(`TauCeti.exists_star_mul_self_eq_sum_of_mul_star_self_le_sum`).
+
+This is a noncommutative analogue of the Riesz decomposition property of an ordered group, not the
+property itself. That property says that `0 ≤ b ≤ a₁ + a₂` gives `b = b₁ + b₂` with
+`0 ≤ bₖ ≤ aₖ`, and it fails in `M₂(ℂ)`: for `a₁`, `a₂` the two diagonal matrix units and `b` the
+projection onto the line through `(1, 1)`, the only such `bₖ` are multiples of `aₖ`, whose sums
+are diagonal. With `x = √b` and `yₖ = √aₖ` this example also shows that the summands `tₖ tₖ⋆`
+cannot in general be chosen below `yₖ yₖ⋆` or `yₖ⋆ yₖ`.
+
+The decomposition moves right units: if `yₖ eₖ = yₖ`, then `eₖ` is a right unit of `yₖ⋆ yₖ`, hence
+of `tₖ` (`StarOrderedRing.mul_eq_self_of_star_mul_self_le`).
 
 ## The argument
 
@@ -30,10 +39,12 @@ functional calculus of `c`. The elements `tₖ(ε) = x⋆ κ_ε yₖ` satisfy
 * `tₖ(ε)⋆ tₖ(ε) ≤ yₖ⋆ (κ_ε c κ_ε) yₖ ≤ yₖ⋆ yₖ`, since `x x⋆ ≤ c` and `κ_ε c κ_ε ≤ 1`;
 * `‖tₖ(ε) - tₖ(δ)‖ ≤ √ε + √δ`, since `t κ_ε(t)` is within `√ε` of `√t`.
 
-All three come from one estimate: if `x x⋆ ≤ c` and `y y⋆ ≤ c`, then `‖x⋆ f(c) y‖` is at most the
-supremum of `|t f(t)|` on the spectrum of `c`. So the `tₖ(ε)` converge as `ε → 0`, and their limits
-`tₖ` have the two properties. The nonunital case reduces to the unital one in the unitization,
-where `tₖ⋆ tₖ ≤ yₖ⋆ yₖ` forces the scalar part of `tₖ` to vanish.
+The first and third come from the compression estimate `TauCeti.norm_star_mul_cfc_mul_le`: if
+`x x⋆ ≤ c` and `y y⋆ ≤ c`, then `‖x⋆ f(c) y‖` is at most the supremum of `|t f(t)|` on the
+spectrum of `c`. The second follows by conjugating `x x⋆ ≤ c` by `κ_ε yₖ` and `κ_ε c κ_ε ≤ 1` by
+`yₖ`. So the `tₖ(ε)` converge as `ε → 0`, and their limits `tₖ` have the two properties. The
+nonunital case reduces to the unital one in the unitization, where `tₖ⋆ tₖ ≤ yₖ⋆ yₖ` forces the
+scalar part of `tₖ` to vanish (`Unitization.fst_eq_zero_of_star_mul_self_le`).
 
 ## References
 
@@ -58,13 +69,14 @@ private theorem continuous_rieszWeight {ε : ℝ} (hε : 0 < ε) : Continuous (r
     (Real.sqrt_pos.mpr (lt_max_of_lt_right hε)).ne'
 
 /-- `t κ_ε(t)` is within `√ε` of `√t`. -/
-private theorem abs_mul_rieszWeight_sub_sqrt_le {ε t : ℝ} (hε : 0 < ε) (ht : 0 ≤ t) :
+private theorem abs_mul_rieszWeight_sub_sqrt_le (ε : ℝ) {t : ℝ} (ht : 0 ≤ t) :
     |t * rieszWeight ε t - √t| ≤ √ε := by
-  rcases le_total ε t with h | h
+  rcases le_or_gt ε t with h | h
   · rw [rieszWeight, max_eq_left h, ← div_eq_mul_inv, Real.div_sqrt, sub_self, abs_zero]
     exact Real.sqrt_nonneg ε
-  · rw [rieszWeight, max_eq_right h, ← div_eq_mul_inv]
-    have hsε : √t ≤ √ε := Real.sqrt_le_sqrt h
+  · have hε : 0 < ε := ht.trans_lt h
+    rw [rieszWeight, max_eq_right h.le, ← div_eq_mul_inv]
+    have hsε : √t ≤ √ε := Real.sqrt_le_sqrt h.le
     have hε' : 0 < √ε := Real.sqrt_pos.mpr hε
     have hdiv : t / √ε ≤ √t := by
       rw [div_le_iff₀ hε']
@@ -75,75 +87,24 @@ private theorem abs_mul_rieszWeight_sub_sqrt_le {ε t : ℝ} (hε : 0 < ε) (ht 
 
 /-- `κ_ε(t) t κ_ε(t) = t / max t ε` is at most `1`, and `t (1 - κ_ε(t) t κ_ε(t))` is at most `ε`
 in absolute value. -/
-private theorem rieszWeight_mul_self_mul {ε t : ℝ} (hε : 0 < ε) (ht : 0 ≤ t) :
+private theorem rieszWeight_mul_self_mul {ε t : ℝ} (hε : 0 ≤ ε) (ht : 0 ≤ t) :
     rieszWeight ε t * t * rieszWeight ε t ≤ 1 ∧
       |t * (1 - rieszWeight ε t * t * rieszWeight ε t)| ≤ ε := by
-  have hm : 0 < max t ε := lt_max_of_lt_right hε
+  have hm : 0 ≤ max t ε := le_max_of_le_right hε
   have hκ : rieszWeight ε t * t * rieszWeight ε t = t / max t ε := by
-    rw [rieszWeight, mul_comm _ t, mul_assoc, ← mul_inv, Real.mul_self_sqrt hm.le, div_eq_mul_inv]
+    rw [rieszWeight, mul_comm _ t, mul_assoc, ← mul_inv, Real.mul_self_sqrt hm, div_eq_mul_inv]
   rw [hκ]
-  refine ⟨(div_le_one hm).mpr (le_max_left t ε), ?_⟩
+  refine ⟨div_le_one_of_le₀ (le_max_left t ε) hm, ?_⟩
   rcases le_total ε t with h | h
-  · rw [max_eq_left h, div_self (hε.trans_le h).ne', sub_self, mul_zero, abs_zero]
-    exact hε.le
-  · rw [max_eq_right h, abs_of_nonneg (mul_nonneg ht (sub_nonneg.mpr ((div_le_one hε).mpr h)))]
-    nlinarith [div_nonneg ht hε.le]
-
-/-- **Compression estimate.** If `x x⋆ ≤ c` and `y y⋆ ≤ c`, then `‖x⋆ f(c) y‖` is at most the
-supremum of `|t f(t)|` on the spectrum of `c`. -/
-private theorem norm_star_mul_cfc_mul_le {c x y : A} (hc : 0 ≤ c) (hx : x * star x ≤ c)
-    (hy : y * star y ≤ c) {f : ℝ → ℝ} (hf : ContinuousOn f (spectrum ℝ c)) {M : ℝ} (hM : 0 ≤ M)
-    (h : ∀ t ∈ spectrum ℝ c, |t * f t| ≤ M) : ‖star x * cfc f c * y‖ ≤ M := by
-  have hsqrt : ContinuousOn (fun t : ℝ ↦ √t * f t) (spectrum ℝ c) :=
-    Real.continuous_sqrt.continuousOn.mul hf
-  set F := cfc f c
-  set P := cfc (fun t : ℝ ↦ √t * f t) c
-  have hF : IsSelfAdjoint F := cfc_predicate f c
-  have hP : IsSelfAdjoint P := cfc_predicate _ c
-  -- `P = c^{1/2} F`, so `P P = F c F`.
-  have hFcF : cfc (fun t : ℝ ↦ f t * t * f t) c = F * c * F := by
-    rw [cfc_mul (fun t : ℝ ↦ f t * t) f c (hf.mul continuousOn_id) hf,
-      cfc_mul f (fun t : ℝ ↦ t) c hf continuousOn_id, cfc_id' ℝ c]
-  have hPP : P * P = F * c * F := by
-    rw [← cfc_mul _ _ c hsqrt hsqrt, ← hFcF]
-    refine cfc_congr fun t ht ↦ ?_
-    have := Real.mul_self_sqrt (spectrum_nonneg_of_nonneg hc ht)
-    linear_combination f t * f t * this
-  have hPcP : P * c * P = cfc (fun t : ℝ ↦ √t * f t * t * (√t * f t)) c := by
-    rw [cfc_mul (fun t : ℝ ↦ √t * f t * t) _ c (hsqrt.mul continuousOn_id) hsqrt,
-      cfc_mul _ (fun t : ℝ ↦ t) c hsqrt continuousOn_id, cfc_id' ℝ c]
-  have hFP : star (F * y) * c * (F * y) = star (P * y) * (P * y) := by
-    simp only [star_mul, hF.star_eq, hP.star_eq]
-    rw [show star y * P * (P * y) = star y * (P * P) * y by noncomm_ring, hPP]
-    noncomm_ring
-  have hsq : ‖star x * F * y‖ ^ 2 ≤ M ^ 2 := calc
-    ‖star x * F * y‖ ^ 2 = ‖star (F * y) * (x * star x) * (F * y)‖ := by
-      rw [sq, ← CStarRing.norm_star_mul_self]
-      simp only [star_mul, star_star, hF.star_eq, mul_assoc]
-    _ ≤ ‖star (F * y) * c * (F * y)‖ :=
-      CStarAlgebra.norm_le_norm_of_le_of_nonneg (star_left_conjugate_le_conjugate hx _)
-        (star_left_conjugate_nonneg (mul_star_self_nonneg x) _)
-    _ = ‖P * (y * star y) * P‖ := by
-      rw [hFP, CStarRing.norm_star_mul_self, ← CStarRing.norm_self_mul_star]
-      congr 1
-      simp only [star_mul, hP.star_eq]
-      noncomm_ring
-    _ ≤ ‖P * c * P‖ :=
-      CStarAlgebra.norm_le_norm_of_le_of_nonneg (hP.conjugate_le_conjugate hy)
-        (hP.conjugate_nonneg (mul_star_self_nonneg y))
-    _ ≤ M ^ 2 := by
-      rw [hPcP]
-      refine norm_cfc_le (sq_nonneg M) fun t ht ↦ ?_
-      have ht0 := spectrum_nonneg_of_nonneg hc ht
-      have := Real.mul_self_sqrt ht0
-      rw [Real.norm_eq_abs, show √t * f t * t * (√t * f t) = (t * f t) ^ 2 by
-        linear_combination t * f t * f t * this, abs_pow]
-      exact pow_le_pow_left₀ (abs_nonneg _) (h t ht) 2
-  exact (pow_le_pow_iff_left₀ (norm_nonneg _) hM two_ne_zero).mp hsq
+  · rw [max_eq_left h, mul_sub, mul_one, ← mul_div_assoc, mul_self_div_self, sub_self, abs_zero]
+    exact hε
+  · rw [max_eq_right h, abs_of_nonneg (mul_nonneg ht (sub_nonneg.mpr (div_le_one_of_le₀ h hε)))]
+    exact (mul_le_of_le_one_right ht (sub_le_self _ (div_nonneg ht hε))).trans h
 
 variable {ι : Type*} {s : Finset ι} {x : A} {y : ι → A}
 
-/-- The approximants `x⋆ κ_ε yₖ` of `x⋆ x` and the `yₖ⋆ yₖ`. -/
+/-- For `c = ∑ₖ yₖ yₖ⋆ ≥ x x⋆`, `ε > 0` and `tₖ = x⋆ κ_ε yₖ` with `κ_ε = (max c ε)^{-1/2}`, the sum
+`∑ₖ tₖ tₖ⋆` lies within `ε` of `x⋆ x` in norm, and `tₖ⋆ tₖ ≤ yₖ⋆ yₖ` for each `k ∈ s`. -/
 private theorem rieszApprox_spec (h : x * star x ≤ ∑ k ∈ s, y k * star (y k)) {ε : ℝ}
     (hε : 0 < ε) :
     ‖star x * x - ∑ k ∈ s, star x * cfc (rieszWeight ε) (∑ k ∈ s, y k * star (y k)) * y k *
@@ -157,9 +118,8 @@ private theorem rieszApprox_spec (h : x * star x ≤ ∑ k ∈ s, y k * star (y 
   have hK : IsSelfAdjoint K := cfc_predicate _ c
   have hm : ContinuousOn (fun t ↦ rieszWeight ε t * t * rieszWeight ε t) (spectrum ℝ c) :=
     (hcont.mul continuousOn_id).mul hcont
-  have hKcK : K * c * K = cfc (fun t ↦ rieszWeight ε t * t * rieszWeight ε t) c := by
-    rw [cfc_mul (fun t ↦ rieszWeight ε t * t) (rieszWeight ε) c (hcont.mul continuousOn_id) hcont,
-      cfc_mul (rieszWeight ε) (fun t : ℝ ↦ t) c hcont continuousOn_id, cfc_id' ℝ c]
+  have hKcK : K * c * K = cfc (fun t ↦ rieszWeight ε t * t * rieszWeight ε t) c :=
+    (cfc_mul_id_mul (rieszWeight ε) c hcont).symm
   refine ⟨?_, fun k _ ↦ ?_⟩
   · -- `∑ₖ tₖ tₖ⋆ = x⋆ (K c K) x`, and `x⋆ (1 - K c K) x` has norm at most `ε`.
     have hsum : ∑ k ∈ s, star x * K * y k * star (star x * K * y k) = star x * (K * c * K) * x := by
@@ -171,8 +131,8 @@ private theorem rieszApprox_spec (h : x * star x ≤ ∑ k ∈ s, y k * star (y 
       rw [cfc_sub (fun _ ↦ 1) _ c continuousOn_const hm, cfc_const_one ℝ c, hKcK]
       noncomm_ring
     rw [hsum, h1]
-    exact norm_star_mul_cfc_mul_le hc h h (continuousOn_const.sub hm) hε.le fun t ht ↦
-      (rieszWeight_mul_self_mul hε (spectrum_nonneg_of_nonneg hc ht)).2
+    exact norm_star_mul_cfc_mul_le h h hε.le fun t ht ↦
+      (rieszWeight_mul_self_mul hε.le (spectrum_nonneg_of_nonneg hc ht)).2
   · -- `tₖ⋆ tₖ ≤ yₖ⋆ (K c K) yₖ ≤ yₖ⋆ yₖ`.
     calc star (star x * K * y k) * (star x * K * y k)
         = star (K * y k) * (x * star x) * (K * y k) := by
@@ -184,10 +144,12 @@ private theorem rieszApprox_spec (h : x * star x ≤ ∑ k ∈ s, y k * star (y 
           refine star_left_conjugate_le_conjugate ?_ (y k)
           rw [hKcK]
           exact cfc_le_one _ c fun t ht ↦
-            (rieszWeight_mul_self_mul hε (spectrum_nonneg_of_nonneg hc ht)).1
+            (rieszWeight_mul_self_mul hε.le (spectrum_nonneg_of_nonneg hc ht)).1
       _ = star (y k) * y k := by rw [mul_one]
 
-/-- The approximants `x⋆ κ_ε yₖ` form a Cauchy family as `ε → 0`. -/
+/-- The approximants `x⋆ κ_ε yₖ` and `x⋆ κ_δ yₖ`, for `c = ∑ₖ yₖ yₖ⋆ ≥ x x⋆` and
+`κ_ε = (max c ε)^{-1/2}`, lie within `√ε + √δ` of each other: they form a Cauchy family as
+`ε → 0`. -/
 private theorem norm_rieszApprox_sub_le (h : x * star x ≤ ∑ k ∈ s, y k * star (y k)) {k : ι}
     (hk : k ∈ s) {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) :
     ‖star x * cfc (rieszWeight ε) (∑ k ∈ s, y k * star (y k)) * y k -
@@ -199,15 +161,16 @@ private theorem norm_rieszApprox_sub_le (h : x * star x ≤ ∑ k ∈ s, y k * s
   have hcε := (continuous_rieszWeight hε).continuousOn (s := spectrum ℝ c)
   have hcδ := (continuous_rieszWeight hδ).continuousOn (s := spectrum ℝ c)
   rw [← sub_mul, ← mul_sub, ← cfc_sub _ _ c hcε hcδ]
-  refine norm_star_mul_cfc_mul_le hc h hyc (hcε.sub hcδ) (by positivity) fun t ht ↦ ?_
+  refine norm_star_mul_cfc_mul_le h hyc (by positivity) fun t ht ↦ ?_
   have ht0 := spectrum_nonneg_of_nonneg hc ht
   calc |t * (rieszWeight ε t - rieszWeight δ t)|
       = |(t * rieszWeight ε t - √t) - (t * rieszWeight δ t - √t)| := by ring_nf
     _ ≤ |t * rieszWeight ε t - √t| + |t * rieszWeight δ t - √t| := abs_sub _ _
-    _ ≤ √ε + √δ := add_le_add (abs_mul_rieszWeight_sub_sqrt_le hε ht0)
-        (abs_mul_rieszWeight_sub_sqrt_le hδ ht0)
+    _ ≤ √ε + √δ := add_le_add (abs_mul_rieszWeight_sub_sqrt_le ε ht0)
+        (abs_mul_rieszWeight_sub_sqrt_le δ ht0)
 
-/-- **Riesz decomposition**, unital case. -/
+/-- The noncommutative Riesz decomposition in a unital C⋆-algebra: if `x x⋆ ≤ ∑ₖ yₖ yₖ⋆`, then
+`x⋆ x = ∑ₖ tₖ tₖ⋆` for some `tₖ` with `tₖ⋆ tₖ ≤ yₖ⋆ yₖ`. -/
 private theorem exists_star_mul_self_eq_sum_of_mul_star_self_le_sum_unital
     (h : x * star x ≤ ∑ k ∈ s, y k * star (y k)) :
     ∃ t : ι → A, star x * x = ∑ k ∈ s, t k * star (t k) ∧
@@ -244,17 +207,8 @@ open scoped ComplexOrder
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
-/-- An element of the unitization `t` with `t⋆ t ≤ a` for some `a` of `A` lies in `A`. -/
-private theorem fst_eq_zero_of_star_mul_self_le {t : Unitization ℂ A} {a : A}
-    (h : star t * t ≤ (a : Unitization ℂ A)) : t.fst = 0 := by
-  have hnn : 0 ≤ (a : Unitization ℂ A) - star t * t := sub_nonneg.mpr h
-  have := (Unitization.of_mem_starOrder (StarOrderedRing.nonneg_iff.mp hnn)).1
-  simp only [Unitization.toProd_sub, Prod.fst_sub, Unitization.fst_inr, Unitization.fst_mul,
-    Unitization.fst_star, RCLike.star_def, zero_sub, Left.nonneg_neg_iff] at this
-  exact star_mul_self_eq_zero.mp (le_antisymm this (star_mul_self_nonneg _))
-
-/-- **Riesz decomposition.** If `x x⋆ ≤ ∑ₖ yₖ yₖ⋆` in a C⋆-algebra, then `x⋆ x = ∑ₖ tₖ tₖ⋆` for
-some `tₖ` with `tₖ⋆ tₖ ≤ yₖ⋆ yₖ`. -/
+/-- **Noncommutative Riesz decomposition.** If `x x⋆ ≤ ∑ₖ yₖ yₖ⋆` in a C⋆-algebra, then
+`x⋆ x = ∑ₖ tₖ tₖ⋆` for some `tₖ` with `tₖ⋆ tₖ ≤ yₖ⋆ yₖ`. -/
 theorem exists_star_mul_self_eq_sum_of_mul_star_self_le_sum {ι : Type*} (s : Finset ι) {x : A}
     {y : ι → A} (h : x * star x ≤ ∑ k ∈ s, y k * star (y k)) :
     ∃ t : ι → A, star x * x = ∑ k ∈ s, t k * star (t k) ∧
@@ -267,10 +221,9 @@ theorem exists_star_mul_self_eq_sum_of_mul_star_self_le_sum {ι : Type*} (s : Fi
     simpa [inr_finsetSum] using (Unitization.inr_le_inr_iff ℂ).mpr h
   obtain ⟨t, hteq, htle⟩ := exists_star_mul_self_eq_sum_of_mul_star_self_le_sum_unital h'
   -- Each `t k` lies in `A`, since `(t k)⋆ (t k) ≤ (y k)⋆ (y k)`.
-  have hA (k : ι) (hk : k ∈ s) : ((t k).snd : Unitization ℂ A) = t k := by
-    refine Unitization.ext ?_ rfl
-    rw [Unitization.fst_inr, fst_eq_zero_of_star_mul_self_le (a := star (y k) * y k)
-      (by simpa using htle k hk)]
+  have hA (k : ι) (hk : k ∈ s) : ((t k).snd : Unitization ℂ A) = t k :=
+    Unitization.inr_snd_of_fst_eq_zero (Unitization.fst_eq_zero_of_star_mul_self_le
+      (a := star (y k) * y k) (by simpa using htle k hk))
   refine ⟨fun k ↦ (t k).snd, Unitization.inr_injective (R := ℂ) ?_, fun k hk ↦ ?_⟩
   · rw [inr_finsetSum, Unitization.inr_mul, Unitization.inr_star, hteq]
     exact Finset.sum_congr rfl fun k hk ↦ by simp only [Unitization.inr_mul, Unitization.inr_star,

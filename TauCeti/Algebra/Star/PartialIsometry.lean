@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Star.Projection
 public import Mathlib.Algebra.Star.PartialIsometry
+import TauCeti.Algebra.Order.Star.Basic
 
 /-!
 # Partial isometries in a star semigroup
@@ -24,8 +25,9 @@ are in `TauCeti/Analysis/InnerProductSpace/PartialIsometry.lean`.
 * `IsStarPartialIsometry.of_star_mul_self_eq`: in a ring with a proper star, `u` is a partial
   isometry once `star u * u` equals a star projection.
 * `IsStarPartialIsometry.mul_eq_self_of_mul_star_self_le`: a partial isometry `u` is fixed by
-  left multiplication by any star projection `p ≥ u * star u`;
-  `mul_eq_self_of_star_mul_self_le` is the version for right multiplication and `star u * u`.
+  left multiplication by any star projection `p ≥ u * star u`. On the right no partial isometry
+  is needed: `StarOrderedRing.mul_eq_self_of_star_mul_self_le` fixes every `u` with
+  `star u * u ≤ p`.
   Conversely, `IsStarPartialIsometry.mul_star_self_le_of_mul_eq_self` and
   `IsStarPartialIsometry.star_mul_self_le_of_mul_eq_self` bound the final and initial
   projections by any star projection fixing `u`.
@@ -101,15 +103,6 @@ theorem mul_eq_self_of_mul_star_self_le [NonUnitalRing R] [StarRing R]
   hu.mul_eq_self_of_mul_mul_star_self_eq
     ((hu.isStarProjection_mul_star_self.le_iff_mul_eq_right hp).mp h)
 
-/-- In a star-ordered ring with a proper star, a partial isometry `u` is fixed by right
-multiplication by any star projection `p` above its initial projection: `star u * u ≤ p` implies
-`u * p = u`. -/
-theorem mul_eq_self_of_star_mul_self_le [NonUnitalRing R] [StarRing R]
-    [PartialOrder R] [StarOrderedRing R] [IsProperStar R] {u p : R} (hu : IsStarPartialIsometry u)
-    (hp : IsStarProjection p) (h : star u * u ≤ p) : u * p = u :=
-  hu.mul_eq_self_of_star_mul_self_mul_eq
-    ((hu.isStarProjection_star_mul_self.le_iff_mul_eq_left hp).mp h)
-
 /-- In a star-ordered ring with a proper star, a star projection `p` fixing a partial isometry `u`
 on the left lies above its final projection: `p * u = u` implies `u * star u ≤ p`. -/
 theorem mul_star_self_le_of_mul_eq_self [NonUnitalRing R] [StarRing R]
@@ -152,7 +145,8 @@ projections lie below a star projection `q` lies in the corner `q R q`: `q * u *
 theorem mul_mul_eq_self_of_le [NonUnitalRing R] [StarRing R] [PartialOrder R]
     [StarOrderedRing R] [IsProperStar R] {u q : R} (hu : IsStarPartialIsometry u)
     (hq : IsStarProjection q) (h₁ : star u * u ≤ q) (h₂ : u * star u ≤ q) : q * u * q = u := by
-  rw [hu.mul_eq_self_of_mul_star_self_le hq h₂, hu.mul_eq_self_of_star_mul_self_le hq h₁]
+  rw [hu.mul_eq_self_of_mul_star_self_le hq h₂,
+    StarOrderedRing.mul_eq_self_of_star_mul_self_le h₁ hq.isIdempotentElem.eq]
 
 /-- In a star-ordered ring with a proper star, compressing a star projection `q` above the final
 projection of a partial isometry `u` gives its initial projection: `u * star u ≤ q` implies

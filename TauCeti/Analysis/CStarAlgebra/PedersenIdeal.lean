@@ -47,10 +47,10 @@ quasiregular, `f(a)` lies in `I`.
 Heredity rests on right units. Each generator `cfcₙ f a` is `u K K v` for a self-adjoint `K` with
 `K e = K` for some `e` in the Pedersen ideal: `K` is `cfcₙ χ a` for a cutoff `χ` that is `1` where
 `f` does not vanish. Polarizing, every `a` in the Pedersen ideal has `a + a⋆ ≤ ∑ₖ yₖ yₖ⋆` for
-finitely many `yₖ` with right units `eₖ` in the Pedersen ideal. If `0 ≤ b ≤ a`, the Riesz
-decomposition (`TauCeti.exists_star_mul_self_eq_sum_of_mul_star_self_le_sum`) gives
-`b = ∑ₖ tₖ tₖ⋆` with `tₖ⋆ tₖ ≤ yₖ⋆ yₖ`, so `tₖ eₖ = tₖ`
-(`StarOrderedRing.mul_eq_self_of_star_mul_self_le`) and `tₖ tₖ⋆ = tₖ eₖ tₖ⋆` lies in the
+finitely many `yₖ` with right units `eₖ` in the Pedersen ideal. If `0 ≤ b ≤ a`, the
+noncommutative Riesz decomposition (`TauCeti.exists_star_mul_self_eq_sum_of_mul_star_self_le_sum`)
+gives `b = ∑ₖ tₖ tₖ⋆` with `tₖ⋆ tₖ ≤ yₖ⋆ yₖ`. As `eₖ` is a right unit of `yₖ⋆ yₖ`, it is one of
+`tₖ` (`StarOrderedRing.mul_eq_self_of_star_mul_self_le`), and `tₖ tₖ⋆ = tₖ eₖ tₖ⋆` lies in the
 Pedersen ideal.
 
 The Pedersen ideal is functorial: every `⋆`-homomorphism `φ : A → B` maps `pedersenIdeal A` into
@@ -287,17 +287,24 @@ private theorem continuous_cutoff (δ : ℝ) : Continuous (cutoff δ) := by
   unfold cutoff
   fun_prop
 
-private theorem cutoff_eq_zero {δ t : ℝ} (hδ : 0 < δ) (ht : |t| ≤ δ) : cutoff δ t = 0 := by
-  rw [cutoff, max_eq_left (by rw [sub_nonpos, div_le_one hδ]; exact ht), min_eq_right zero_le_one]
+private theorem cutoff_eq_zero {δ t : ℝ} (ht : |t| ≤ δ) : cutoff δ t = 0 := by
+  rw [cutoff, max_eq_left (sub_nonpos.mpr (div_le_one_of_le₀ ht ((abs_nonneg t).trans ht))),
+    min_eq_right zero_le_one]
 
 private theorem cutoff_eq_one {δ t : ℝ} (hδ : 0 < δ) (ht : 2 * δ ≤ |t|) : cutoff δ t = 1 :=
   min_eq_left <| le_max_of_le_right <| by
     rw [le_sub_iff_add_le, le_div_iff₀ hδ]
     linarith
 
-private theorem cutoff_eventuallyEq_zero {δ : ℝ} (hδ : 0 < δ) : cutoff δ =ᶠ[𝓝 0] 0 := by
-  filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hδ] with t ht
-  exact cutoff_eq_zero hδ (by simpa using (mem_ball_zero_iff.mp ht).le)
+private theorem cutoff_eventuallyEq_zero (δ : ℝ) : cutoff δ =ᶠ[𝓝 0] 0 := by
+  rcases le_or_gt δ 0 with hδ | hδ
+  · -- For `δ ≤ 0`, `|t| / δ ≤ 0`, so the cutoff vanishes everywhere.
+    have h (t : ℝ) : |t| / δ - 1 ≤ 0 := by
+      linarith [div_nonpos_of_nonneg_of_nonpos (abs_nonneg t) hδ]
+    exact Filter.Eventually.of_forall fun t ↦ by
+      rw [Pi.zero_apply, cutoff, max_eq_left (h t), min_eq_right zero_le_one]
+  · filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hδ] with t ht
+    exact cutoff_eq_zero (by simpa using (mem_ball_zero_iff.mp ht).le)
 
 /-- Every generator `cfcₙ f a` of the Pedersen ideal is `u * K * K * v` for a self-adjoint `K` with
 a right unit in the Pedersen ideal: take `K = cfcₙ χ a` for a cutoff `χ` that is `1` where `f` does
@@ -308,26 +315,26 @@ private theorem exists_cfcₙ_eq_mul_mul_mul {f : ℝ → ℝ} (hf : f =ᶠ[𝓝
   obtain ⟨δ', hδ', hf'⟩ := Metric.eventually_nhds_iff.mp hf
   set δ := δ' / 2
   have hδ : 0 < δ := half_pos hδ'
-  have h0 (ε : ℝ) (hε : 0 < ε) : cutoff ε 0 = 0 := cutoff_eq_zero hε (by simpa using hε.le)
+  have h0 (ε : ℝ) : cutoff ε 0 = 0 := (cutoff_eventuallyEq_zero ε).eq_of_nhds
   have hχ := (continuous_cutoff δ).continuousOn (s := quasispectrum ℝ a)
   have hχ' := (continuous_cutoff (δ / 2)).continuousOn (s := quasispectrum ℝ a)
   -- The two cutoffs: `χ χ' = χ`.
   have hmul (t : ℝ) : cutoff δ t * cutoff (δ / 2) t = cutoff δ t := by
     rcases le_or_gt |t| δ with ht | ht
-    · rw [cutoff_eq_zero hδ ht, zero_mul]
+    · rw [cutoff_eq_zero ht, zero_mul]
     · rw [cutoff_eq_one (half_pos hδ) (by linarith), mul_one]
   have hKe : cfcₙ (cutoff δ) a * cfcₙ (cutoff (δ / 2)) a = cfcₙ (cutoff δ) a := by
-    rw [← cfcₙ_mul _ _ a hχ (h0 δ hδ) hχ' (h0 _ (half_pos hδ))]
+    rw [← cfcₙ_mul _ _ a hχ (h0 δ) hχ' (h0 _)]
     exact cfcₙ_congr fun t _ ↦ hmul t
   refine ⟨cfcₙ f a, cfcₙ (cutoff δ) a, cfcₙ (cutoff (δ / 2)) a, cfcₙ_predicate _ a,
-    ⟨_, cfcₙ_mem_pedersenIdeal (cutoff_eventuallyEq_zero (half_pos hδ)) a, hKe⟩, ?_⟩
+    ⟨_, cfcₙ_mem_pedersenIdeal (cutoff_eventuallyEq_zero _) a, hKe⟩, ?_⟩
   by_cases hfc : ContinuousOn f (quasispectrum ℝ a)
   · have hf0 : f 0 = 0 := hf' (by simpa using hδ')
     have hft {t : ℝ} (ht : |t| < 2 * δ) : f t = 0 :=
       hf' (by rwa [Real.dist_eq, sub_zero, show δ' = 2 * δ by ring])
     rw [mul_assoc (cfcₙ f a * cfcₙ (cutoff δ) a), hKe, ← cfcₙ_mul f (cutoff δ) a hfc hf0 hχ
-      (h0 δ hδ), ← cfcₙ_mul (fun t ↦ f t * cutoff δ t) (cutoff δ) a (hfc.mul hχ) (by simp [hf0])
-        hχ (h0 δ hδ)]
+      (h0 δ), ← cfcₙ_mul (fun t ↦ f t * cutoff δ t) (cutoff δ) a (hfc.mul hχ) (by simp [hf0])
+        hχ (h0 δ)]
     refine cfcₙ_congr fun t _ ↦ ?_
     rcases lt_or_ge |t| (2 * δ) with ht | ht
     · rw [hft ht, zero_mul, zero_mul]
@@ -388,8 +395,9 @@ private theorem exists_le_of_mem_pedersenIdeal {a : A} (ha : a ∈ pedersenIdeal
     exact ⟨c, hc, by rwa [star_neg, ← neg_add], by rwa [star_neg, ← neg_add, neg_neg]⟩
 
 /-- If `c` is a finite sum of elements `y y⋆` for which `y` has a right unit in the Pedersen ideal,
-then `x⋆ x` lies in the Pedersen ideal whenever `x x⋆ ≤ c`. By the Riesz decomposition,
-`x⋆ x = ∑ₖ tₖ tₖ⋆` with `tₖ⋆ tₖ ≤ yₖ⋆ yₖ`, so the right unit of `yₖ` is one of `tₖ`. -/
+then `x⋆ x` lies in the Pedersen ideal whenever `x x⋆ ≤ c`. By the noncommutative Riesz
+decomposition, `x⋆ x = ∑ₖ tₖ tₖ⋆` with `tₖ⋆ tₖ ≤ yₖ⋆ yₖ`, so the right unit of `yₖ` is one of
+`tₖ`. -/
 private theorem star_mul_self_mem_pedersenIdeal_of_le {c : A}
     (hc : c ∈ AddSubmonoid.closure (unitSquares (A := A))) :
     0 ≤ c ∧ ∀ x : A, x * star x ≤ c → star x * x ∈ pedersenIdeal A := by
@@ -400,7 +408,7 @@ private theorem star_mul_self_mem_pedersenIdeal_of_le {c : A}
     obtain ⟨t, ht, htle⟩ := exists_star_mul_self_eq_sum_of_mul_star_self_le_sum {()}
       (y := fun _ ↦ y) (by simpa using hx)
     have hte := StarOrderedRing.mul_eq_self_of_star_mul_self_le
-      (htle () (Finset.mem_singleton_self _)) hye
+      (htle () (Finset.mem_singleton_self _)) (by rw [mul_assoc, hye])
     rw [ht, Finset.sum_singleton, ← hte]
     exact (pedersenIdeal A).mul_mem_right _ _ ((pedersenIdeal A).mul_mem_left _ _ he)
   | zero =>

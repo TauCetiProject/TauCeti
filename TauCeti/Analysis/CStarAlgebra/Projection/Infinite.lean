@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Star.Projection
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Algebra.Star.PartialIsometry
+import TauCeti.Algebra.Order.Star.Basic
 
 /-!
 # Infinite and properly infinite projections
@@ -124,7 +125,8 @@ sides: `p v = v` and `v p = v`. -/
 private theorem mul_eq_self_and_mul_eq_self {p v : R} (hp : IsStarProjection p)
     (hv : star v * v = p) (hvp : v * star v ≤ p) : p * v = v ∧ v * p = v :=
   have hvi := IsStarPartialIsometry.of_star_mul_self_eq hp hv
-  ⟨hvi.mul_eq_self_of_mul_star_self_le hp hvp, hvi.mul_eq_self_of_star_mul_self_le hp hv.le⟩
+  ⟨hvi.mul_eq_self_of_mul_star_self_le hp hvp,
+    StarOrderedRing.mul_eq_self_of_star_mul_self_le hv.le hp.isIdempotentElem.eq⟩
 
 /-- Conjugating a witness: if `u⋆u = p`, `uu⋆ = q`, `v⋆v = p` and `vv⋆ ≤ p`, then `w = u v u⋆`
 has `w⋆w = q`, `ww⋆ = u (vv⋆) u⋆` and `ww⋆ ≤ q`. -/
@@ -135,7 +137,7 @@ private theorem conj_witness {p q u v : R} (hp : IsStarProjection p) (hu : star 
       u * v * star u * star (u * v * star u) ≤ q := by
   obtain ⟨hpv, hvp'⟩ := mul_eq_self_and_mul_eq_self hp hv hvp
   have hup : u * p = u :=
-    (IsStarPartialIsometry.of_star_mul_self_eq hp hu).mul_eq_self_of_star_mul_self_le hp hu.le
+    StarOrderedRing.mul_eq_self_of_star_mul_self_le hu.le hp.isIdempotentElem.eq
   have hqe : u * p * star u = q := by rw [hup, hu']
   have h₂ : u * v * star u * star (u * v * star u) = u * (v * star v) * star u := by
     calc _ = u * (v * (star u * u) * star v) * star u := by

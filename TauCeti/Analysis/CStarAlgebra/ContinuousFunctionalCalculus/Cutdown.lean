@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 
 /-!
 # Norm estimates for cutdowns and compressions in the functional calculus
@@ -23,7 +25,11 @@ For a positive `b` and a function `μ` with `μ 0 = 0`, `0 ≤ μ ≤ 1` on the 
 
 For any nonunital continuous functional calculus, compressions are given by the functional
 calculus: `cfcₙ (fun t ↦ g t * t * g t) a = cfcₙ g a * a * cfcₙ g a`
-(`TauCeti.cfcₙ_mul_id_mul`).
+(`TauCeti.cfcₙ_mul_id_mul`). In a unital C⋆-algebra, compressing `f(c)` by elements dominated by
+`c` is controlled by `t f(t)`: if `x x⋆ ≤ c` and `y y⋆ ≤ c`, then `‖x⋆ f(c) y‖` is at most the
+supremum of `|t f(t)|` on the spectrum of `c` (`TauCeti.norm_star_mul_cfc_mul_le`). Indeed,
+`P = cfc (fun t ↦ √t f(t)) c` has `P P = f(c) c f(c)`, so `‖x⋆ f(c) y‖²` is at most
+`‖P (y y⋆) P‖ ≤ ‖P c P‖`, and `P c P` is the functional calculus of `(t f(t))²`.
 
 For a positive `x`, `ε ≥ 0` and a cut-off `k` with `|k| ≤ 1` that vanishes on `(-∞, ε]` and equals
 `1` on `[2ε, ∞)`, the element `w = c x c - ε c²` with `c = cfcₙ k x` is positive and lies within
@@ -51,6 +57,64 @@ theorem cfcₙ_mul_id_mul (g : R → R) (a : A)
     cfcₙ_id' R a]
 
 end Algebra
+
+section Unital
+
+variable {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+
+/-- **Compression estimate.** If `x x⋆ ≤ c` and `y y⋆ ≤ c` in a unital C⋆-algebra, then
+`‖x⋆ f(c) y‖ ≤ M` for every bound `M ≥ 0` of `|t f(t)|` on the spectrum of `c`. -/
+theorem norm_star_mul_cfc_mul_le {c x y : A} (hx : x * star x ≤ c) (hy : y * star y ≤ c)
+    {f : ℝ → ℝ} {M : ℝ} (hM : 0 ≤ M) (h : ∀ t ∈ spectrum ℝ c, |t * f t| ≤ M) :
+    ‖star x * cfc f c * y‖ ≤ M := by
+  by_cases hf : ContinuousOn f (spectrum ℝ c)
+  swap
+  · rwa [cfc_apply_of_not_continuousOn c hf, mul_zero, zero_mul, norm_zero]
+  have hc : 0 ≤ c := (mul_star_self_nonneg x).trans hx
+  have hsqrt : ContinuousOn (fun t : ℝ ↦ √t * f t) (spectrum ℝ c) :=
+    Real.continuous_sqrt.continuousOn.mul hf
+  set F := cfc f c
+  set P := cfc (fun t : ℝ ↦ √t * f t) c
+  have hF : IsSelfAdjoint F := cfc_predicate f c
+  have hP : IsSelfAdjoint P := cfc_predicate _ c
+  -- `P = c^{1/2} F`, so `P P = F c F`.
+  have hFcF : cfc (fun t : ℝ ↦ f t * t * f t) c = F * c * F := cfc_mul_id_mul f c hf
+  have hPP : P * P = F * c * F := by
+    rw [← cfc_mul _ _ c hsqrt hsqrt, ← hFcF]
+    refine cfc_congr fun t ht ↦ ?_
+    have := Real.mul_self_sqrt (spectrum_nonneg_of_nonneg hc ht)
+    linear_combination f t * f t * this
+  have hPcP : P * c * P = cfc (fun t : ℝ ↦ √t * f t * t * (√t * f t)) c :=
+    (cfc_mul_id_mul _ c hsqrt).symm
+  have hFP : star (F * y) * c * (F * y) = star (P * y) * (P * y) := by
+    simp only [star_mul, hF.star_eq, hP.star_eq]
+    rw [show star y * P * (P * y) = star y * (P * P) * y by noncomm_ring, hPP]
+    noncomm_ring
+  have hsq : ‖star x * F * y‖ ^ 2 ≤ M ^ 2 := calc
+    ‖star x * F * y‖ ^ 2 = ‖star (F * y) * (x * star x) * (F * y)‖ := by
+      rw [sq, ← CStarRing.norm_star_mul_self]
+      simp only [star_mul, star_star, hF.star_eq, mul_assoc]
+    _ ≤ ‖star (F * y) * c * (F * y)‖ :=
+      CStarAlgebra.norm_le_norm_of_le_of_nonneg (star_left_conjugate_le_conjugate hx _)
+        (star_left_conjugate_nonneg (mul_star_self_nonneg x) _)
+    _ = ‖P * (y * star y) * P‖ := by
+      rw [hFP, CStarRing.norm_star_mul_self, ← CStarRing.norm_self_mul_star]
+      congr 1
+      simp only [star_mul, hP.star_eq]
+      noncomm_ring
+    _ ≤ ‖P * c * P‖ :=
+      CStarAlgebra.norm_le_norm_of_le_of_nonneg (hP.conjugate_le_conjugate hy)
+        (hP.conjugate_nonneg (mul_star_self_nonneg y))
+    _ ≤ M ^ 2 := by
+      rw [hPcP]
+      refine norm_cfc_le (sq_nonneg M) fun t ht ↦ ?_
+      have := Real.mul_self_sqrt (spectrum_nonneg_of_nonneg hc ht)
+      rw [Real.norm_eq_abs, show √t * f t * t * (√t * f t) = (t * f t) ^ 2 by
+        linear_combination t * f t * f t * this, abs_pow]
+      exact pow_le_pow_left₀ (abs_nonneg _) (h t ht) 2
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) hM two_ne_zero).mp hsq
+
+end Unital
 
 variable {A : Type*} [NonUnitalCStarAlgebra A]
 
