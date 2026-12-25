@@ -87,7 +87,7 @@ theorem isLittleO_charFun_sub_of_tendsto_tails_of_lt_one (hα : α < 1)
     (fun t ↦ charFun μ t - charFun ν t) =o[𝓝 0] fun t : ℝ ↦ |t| ^ α := by
   rcases le_or_gt α 0 with hα0 | hα0
   · simpa only [Real.norm_eq_abs] using
-      isLittleO_norm_rpow_of_nonpos tendsto_charFun_sub_nhds_zero hα0
+      tendsto_charFun_sub_nhds_zero.isLittleO_norm_rpow_of_nonpos hα0
   have hφ (ρ : Measure ℝ) [IsProbabilityMeasure ρ] (t : ℝ) :
       ∫ x, (Complex.exp ((t * x : ℝ) * Complex.I) - 1) ∂ρ = charFun ρ t - 1 := by
     simp only [Complex.ofReal_mul]
@@ -153,7 +153,7 @@ theorem isLittleO_charFun_sub_of_tendsto_tail_of_isNegInvariant [μ.IsNegInvaria
     (fun t ↦ charFun μ t - charFun ν t) =o[𝓝 0] fun t : ℝ ↦ |t| ^ α := by
   rcases le_or_gt α 0 with hα0 | hα0
   · simpa only [Real.norm_eq_abs] using
-      isLittleO_norm_rpow_of_nonpos tendsto_charFun_sub_nhds_zero hα0
+      tendsto_charFun_sub_nhds_zero.isLittleO_norm_rpow_of_nonpos hα0
   have hφ (ρ : Measure ℝ) [IsProbabilityMeasure ρ] [ρ.IsNegInvariant] (t : ℝ) :
       ((∫ x, (cos (t * x) - 1) ∂ρ : ℝ) : ℂ) = charFun ρ t - 1 := by
     have him := isNegInvariant_iff_forall_charFun_im_eq_zero.1 ‹ρ.IsNegInvariant› t

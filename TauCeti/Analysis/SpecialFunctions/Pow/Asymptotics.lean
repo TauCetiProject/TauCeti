@@ -71,7 +71,7 @@ polynomial rates in a small scale `h` become inequalities for all small `h`. Pow
 `f = O(x ^ c)` for every `c ≥ a`. Likewise, near a point `w` of a normed group, a bound
 `f = O(‖x - w‖ ^ a)` within a set avoiding `w` weakens to `f = O(‖x - w‖ ^ c)` for
 every `c ≤ a`. On a seminormed group, a function that tends to `0` as `x → 0` is `o(‖x‖ ^ α)` for
-every `α ≤ 0` (`TauCeti.isLittleO_norm_rpow_of_nonpos`).
+every `α ≤ 0` (`Filter.Tendsto.isLittleO_norm_rpow_of_nonpos`).
 
 ## Complex powers of a positive real variable
 
@@ -232,7 +232,7 @@ theorem tendsto_rpow_nhdsGT_zero {θ : ℝ} (hθ : 0 < θ) :
 
 /-- On a seminormed group, a function that tends to zero at the origin is `o(‖x‖ ^ α)` there for
 every `α ≤ 0`. -/
-theorem isLittleO_norm_rpow_of_nonpos {E F : Type*} [SeminormedAddCommGroup E]
+theorem _root_.Filter.Tendsto.isLittleO_norm_rpow_of_nonpos {E F : Type*} [SeminormedAddCommGroup E]
     [SeminormedAddCommGroup F] {f : E → F} {α : ℝ} (hf : Tendsto f (𝓝 0) (𝓝 0)) (hα : α ≤ 0) :
     f =o[𝓝 0] fun x ↦ ‖x‖ ^ α := by
   have hf' : Tendsto (fun x ↦ ‖f x‖) (𝓝 0) (𝓝 0) := by simpa using hf.norm
