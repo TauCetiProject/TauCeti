@@ -87,10 +87,6 @@ Carathéodory boundary correspondence in `TauCeti/Analysis/Complex/Conformal/Car
   filled hull lies in it.
 * `TauCeti.subset_filledHull_of_frontier_subset` — a bounded set whose frontier `K` swallows
   lies in the filled hull, with no connectivity asked of it.
-* `TauCeti.frontier_subset_frontier_of_forall_connectedComponentIn_compl_subset` — in a locally
-  connected space, if `K ⊆ S` and every component of `Kᶜ` meeting `S` lies in `S`, then
-  `frontier S ⊆ frontier K`; the frontier containment for the filled hull is its instance for
-  `S = filledHull K`.
 * `IsCompact.isCompact_of_isClosed_forall_isCompact_connectedComponent_inter_nonempty` — in a
   locally compact Hausdorff, locally connected space, a closed set `S` is compact if every point
   of `S` has compact closure of its component in `Kᶜ` for a compact set `K` and every compact
@@ -215,30 +211,6 @@ theorem _root_.IsPreconnected.subset_filledHull (hS : IsPreconnected S) (hSK : D
   have hScompl : S ⊆ Kᶜ := fun y hy => Set.disjoint_left.mp hSK hy
   have hScomp : S ⊆ connectedComponentIn Kᶜ x := hS.subset_connectedComponentIn hxS hScompl
   exact fun y hy => (mem_filledHull_iff_of_mem_connectedComponentIn (hScomp hy)).mpr hxH
-
-omit [Bornology E] in
-/-- In a locally connected space, if `K ⊆ S` and every component of `Kᶜ` meeting `S` lies in `S`,
-then the frontier of `S` lies in the frontier of `K`. -/
-theorem frontier_subset_frontier_of_forall_connectedComponentIn_compl_subset
-    [LocallyConnectedSpace E] {K S : Set E} (hKS : K ⊆ S)
-    (hS : ∀ y ∈ S, connectedComponentIn Kᶜ y ⊆ S) : frontier S ⊆ frontier K := by
-  intro x hx
-  refine ⟨?_, ?_⟩
-  · by_contra hxclK
-    have hxKc : x ∈ interior Kᶜ := by
-      have hx' : x ∈ (closure K)ᶜ := hxclK
-      simpa [interior_compl] using hx'
-    set W := connectedComponentIn (interior Kᶜ) x
-    have hWopen : IsOpen W := isOpen_interior.connectedComponentIn
-    have hxW : x ∈ W := mem_connectedComponentIn hxKc
-    have hWsubKc : W ⊆ Kᶜ :=
-      (connectedComponentIn_subset (interior Kᶜ) x).trans interior_subset
-    obtain ⟨y, hyW, hyS⟩ := mem_closure_iff.mp hx.1 W hWopen hxW
-    have hWy : W ⊆ connectedComponentIn Kᶜ y :=
-      isPreconnected_connectedComponentIn.subset_connectedComponentIn hyW hWsubKc
-    exact hx.2 (interior_maximal (fun z hz => hS y hyS (hWy hz)) hWopen hxW)
-  · intro hxint
-    exact hx.2 (interior_mono hKS hxint)
 
 /-- In a locally connected space, the frontier of the filled hull is contained in the frontier of
 the original set. -/

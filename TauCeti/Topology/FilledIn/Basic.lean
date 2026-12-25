@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.MetricSpace.ProperSpace
 public import TauCeti.Topology.FilledHull
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.Frontier
 
 /-!
 # Sets filled in an open set

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Topology.Connected.Basic
+public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Topology.Closure
 
@@ -106,6 +107,9 @@ let alone a holomorphic map.
   complement meets the frontier of that set.
 * `IsPreconnected.subset_of_disjoint_frontier` — a preconnected set that meets a set and misses its
   frontier lies in that set.
+* `TauCeti.frontier_subset_frontier_of_forall_connectedComponentIn_compl_subset` — in a locally
+  connected space, if `K ⊆ S` and every component of `Kᶜ` meeting `S` lies in `S`, then
+  `frontier S ⊆ frontier K`.
 * `TauCeti.frontier_image_subset_image_union_frontier_image` — for a set split into two sides with
   disjoint open images plus a remainder, the frontier of the image of the side lying in that set
   lies on the image of the remainder and on the frontier of the image of the whole.
@@ -223,6 +227,29 @@ theorem connectedComponentIn_subset_of_frontier_subset {F : Set X} {x₀ : X} (h
   obtain ⟨p, hpC, hpf⟩ :=
     isPreconnected_connectedComponentIn.inter_frontier_nonempty ⟨x₀, hx₀, hs⟩ hout
   exact connectedComponentIn_subset _ _ hpC (hfr hpf)
+
+/-- In a locally connected space, if `K ⊆ S` and every component of `Kᶜ` meeting `S` lies in `S`,
+then the frontier of `S` lies in the frontier of `K`. -/
+theorem frontier_subset_frontier_of_forall_connectedComponentIn_compl_subset
+    [LocallyConnectedSpace X] {K S : Set X} (hKS : K ⊆ S)
+    (hS : ∀ y ∈ S, connectedComponentIn Kᶜ y ⊆ S) : frontier S ⊆ frontier K := by
+  intro x hx
+  refine ⟨?_, ?_⟩
+  · by_contra hxclK
+    have hxKc : x ∈ interior Kᶜ := by
+      have hx' : x ∈ (closure K)ᶜ := hxclK
+      simpa [interior_compl] using hx'
+    set W := connectedComponentIn (interior Kᶜ) x
+    have hWopen : IsOpen W := isOpen_interior.connectedComponentIn
+    have hxW : x ∈ W := mem_connectedComponentIn hxKc
+    have hWsubKc : W ⊆ Kᶜ :=
+      (connectedComponentIn_subset (interior Kᶜ) x).trans interior_subset
+    obtain ⟨y, hyW, hyS⟩ := mem_closure_iff.mp hx.1 W hWopen hxW
+    have hWy : W ⊆ connectedComponentIn Kᶜ y :=
+      isPreconnected_connectedComponentIn.subset_connectedComponentIn hyW hWsubKc
+    exact hx.2 (interior_maximal (fun z hz => hS y hyS (hWy hz)) hWopen hxW)
+  · intro hxint
+    exact hx.2 (interior_mono hKS hxint)
 
 end Straddle
 
