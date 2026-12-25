@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Independence.ConvolutionPower
-public import Mathlib.Probability.StrongLaw
+public import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Probability.Moments.ConvolutionPower
 import TauCeti.Probability.StrongLaw
 
@@ -32,8 +32,8 @@ The example of the integers: for the nearest-neighbour walk on `ℤ` that steps 
 * `MeasureTheory.Measure.tendsto_integral_norm_convolutionPower_div`: `E ‖Sₙ‖ / n → ‖∫ x dμ‖`.
 * `MeasureTheory.Measure.tendsto_integral_norm_addMonoidHom_convolutionPower_div`: the same for the
   length `‖φ ·‖` defined by a measurable additive map `φ : α →+ E`.
-* `MeasureTheory.Measure.tendsto_integral_abs_convolutionPower_int_div`: for the walk on `ℤ` with
-  steps `±1` of probabilities `p` and `1 - p`, `E |Sₙ| / n → |2p - 1|`.
+* `MeasureTheory.Measure.tendsto_integral_abs_convolutionPower_bernoulliMeasure_div`: for the walk
+  on `ℤ` with step law `Ber(1, -1, p)`, `E |Sₙ| / n → |2p - 1|`.
 
 ## References
 
@@ -108,33 +108,19 @@ theorem tendsto_integral_norm_addMonoidHom_convolutionPower_div {α : Type*} [Me
 
 end NormedSpace
 
-/-- **The rate of escape of the biased walk on `ℤ`.** For the walk on `ℤ` that steps `+1` with
-probability `p` and `-1` with probability `1 - p`, the expected distance from the origin after `n`
-steps, divided by `n`, tends to `|2p - 1|`. -/
-theorem tendsto_integral_abs_convolutionPower_int_div {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) :
-    Tendsto (fun n : ℕ ↦ (∫ k : ℤ, |(k : ℝ)| ∂(ENNReal.ofReal p • dirac (1 : ℤ) +
-      ENNReal.ofReal (1 - p) • dirac (-1 : ℤ)).convolutionPower n) / n) atTop
-      (𝓝 |2 * p - 1|) := by
-  set μ : Measure ℤ := ENNReal.ofReal p • dirac 1 + ENNReal.ofReal (1 - p) • dirac (-1)
-  have : IsProbabilityMeasure μ := by
-    constructor
-    simp only [μ, add_apply, smul_apply, dirac_apply_of_mem (Set.mem_univ _), smul_eq_mul,
-      mul_one]
-    rw [← ENNReal.ofReal_add hp₀ (sub_nonneg.2 hp₁), add_sub_cancel, ENNReal.ofReal_one]
-  have hp : Integrable (fun k : ℤ ↦ (k : ℝ)) (ENNReal.ofReal p • dirac 1) :=
-    (integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top
-  have hq : Integrable (fun k : ℤ ↦ (k : ℝ)) (ENNReal.ofReal (1 - p) • dirac (-1)) :=
-    (integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top
-  have h := tendsto_integral_norm_addMonoidHom_convolutionPower_div μ (Int.castAddHom ℝ)
-    (measurable_of_countable _) (hp.add_measure hq)
-  have hmean : ∫ k, Int.castAddHom ℝ k ∂μ = 2 * p - 1 := by
-    simp only [Int.coe_castAddHom]
-    rw [integral_add_measure hp hq,
-      integral_smul_measure, integral_smul_measure, integral_dirac, integral_dirac,
-      ENNReal.toReal_ofReal hp₀, ENNReal.toReal_ofReal (sub_nonneg.2 hp₁)]
+/-- **The rate of escape of the biased walk on `ℤ`.** For the walk on `ℤ` with step law
+`Ber(1, -1, p)`, which steps `+1` with probability `p` and `-1` with probability `1 - p`, the
+expected distance from the origin after `n` steps, divided by `n`, tends to `|2p - 1|`. -/
+theorem tendsto_integral_abs_convolutionPower_bernoulliMeasure_div (p : unitInterval) :
+    Tendsto (fun n : ℕ ↦
+      (∫ k : ℤ, |(k : ℝ)| ∂(bernoulliMeasure (1 : ℤ) (-1) p).convolutionPower n) / n) atTop
+      (𝓝 |2 * (p : ℝ) - 1|) := by
+  have h := tendsto_integral_norm_addMonoidHom_convolutionPower_div
+    (bernoulliMeasure (1 : ℤ) (-1) p) (Int.castAddHom ℝ) (measurable_of_countable _)
+    (integrable_bernoulliMeasure _ _ _ _)
+  have hmean : (p : ℝ) • ((1 : ℤ) : ℝ) + (1 - (p : ℝ)) • ((-1 : ℤ) : ℝ) = 2 * p - 1 := by
     simp only [Int.cast_one, Int.cast_neg, smul_eq_mul]
     ring
-  rw [hmean] at h
-  simpa only [Int.coe_castAddHom, Real.norm_eq_abs] using h
+  simpa only [integral_bernoulliMeasure, Int.coe_castAddHom, hmean, Real.norm_eq_abs] using h
 
 end MeasureTheory.Measure
