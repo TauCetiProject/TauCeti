@@ -19,7 +19,7 @@ import TauCeti.NumericalAnalysis.FiniteElement.Polynomial.Green
 # The residual representation of the discretization error
 
 Let `u ∈ H¹(Ω)` satisfy `∫_Ω (A ∇u) · ∇w = ∫_Ω f w` for all `w ∈ H¹₀(Ω)` on the domain `Ω` of a
-simplicial mesh of dimension `d ≥ 2`, with a coefficient matrix `A` that equals a constant matrix
+simplicial mesh of dimension `d ≥ 1`, with a coefficient matrix `A` that equals a constant matrix
 `D_K` on each open cell `K`, and let `u_h ∈ H¹(Ω)` be a polynomial `q_K` on each cell. Integrating
 by parts cell by cell expresses the error `u - u_h` through quantities that can be computed from `f`
 and `u_h`: for every Lagrange function `v` vanishing on `∂Ω`,
@@ -159,7 +159,7 @@ theorem sum_setIntegral_normalComp_eq_sum_normalFluxJump
   rw [hs, ← two_mul, inv_mul_cancel_left₀ two_ne_zero]
 
 /-- Green's formula on a cell for functions that are polynomials there. -/
-private theorem setIntegral_gradient_dotProduct_eq (hd : 2 ≤ d) (B : Matrix (Fin d) (Fin d) ℝ)
+private theorem setIntegral_gradient_dotProduct_eq (B : Matrix (Fin d) (Fin d) ℝ)
     {p : MvPolynomial (Fin d) ℝ} {i : Fin M.numCells} {uh w : W1p volume M.domainOpens 2}
     (huh : W1p.value uh =ᵐ[volume.restrict (M.cell i).closedInterior] polynomialEvalₗ (Fin d) p)
     {m : ℕ} {v : EuclideanSpace ℝ (Fin d) → ℝ} (hv : v ∈ M.lagrangeSpace m)
@@ -173,7 +173,7 @@ private theorem setIntegral_gradient_dotProduct_eq (hd : 2 ≤ d) (B : Matrix (F
   obtain ⟨r, -, rfl⟩ := (mem_polynomialsDegLE_iff _).1 hr
   have hK := (M.cell i).isClosed_closedInterior.measurableSet
   have hguh := M.gradient_ae_eq_of_value_ae_eq i p.contDiff_polynomialEvalₗ.contDiffOn huh
-  have h := (M.cell i).setIntegral_inner_gradient_polynomialEvalₗ_eq (Fintype.card_fin d) hd
+  have h := (M.cell i).setIntegral_inner_gradient_polynomialEvalₗ_eq (Fintype.card_fin d)
     (polyFlux B p) r
   refine Eq.trans ?_ (h.trans (congrArg₂ (fun s t ↦ -s + t)
     (setIntegral_congr_fun hK fun x hx ↦ ?_) (Finset.sum_congr rfl fun a _ ↦
@@ -189,11 +189,11 @@ private theorem setIntegral_gradient_dotProduct_eq (hd : 2 ≤ d) (B : Matrix (F
 
 /-- **The residual representation of the error.** Let `u ∈ H¹(Ω)` solve the weak equation
 `∫_Ω (a ∇u) · ∇w = ∫_Ω f w` for all `w ∈ H¹₀(Ω)`, where `a` equals the constant matrix `D i` on the
-open cell `i` of a mesh of dimension `d ≥ 2`, and let `u_h ∈ H¹(Ω)` equal the polynomial `q i` on
+open cell `i` of a mesh of dimension `d ≥ 1`, and let `u_h ∈ H¹(Ω)` equal the polynomial `q i` on
 the cell `i`. For every Lagrange function `v` vanishing on the frontier of the domain,
 `a(u - u_h, v) = ∑ᵢ ∫_{Kᵢ} (f + div (D i ∇(q i))) v - ½ ∑ᵢ ∑ₐ ∫_{F_{i,a}} J_{i,a} v`, with `J_{i,a}`
 the normal flux jumps of `u_h`. The function `w` is the element of `H¹₀(Ω)` represented by `v`. -/
-theorem energyFormH1_sub_eq_sum_residual (hd : 2 ≤ d)
+theorem energyFormH1_sub_eq_sum_residual
     {a : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (Fin d) ℝ}
     (ha : ∀ i, ∀ x ∈ (M.cell i).cellOpen, a x = D i)
     {f : Lp ℝ 2 (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))}
@@ -213,7 +213,7 @@ theorem energyFormH1_sub_eq_sum_residual (hd : 2 ≤ d)
   have hload := (hu w).trans ((dirichletForcing_apply f w).trans (M.inner_eq_sum_setIntegral_mul
     (u := fun _ ↦ f) (v := fun _ ↦ v) (fun _ ↦ .rfl) (M.ae_restrict_domainOpens_iff.1 hw)))
   have hgreen (i : Fin M.numCells) :=
-    M.setIntegral_gradient_dotProduct_eq hd (D i) (huh i) hv hw
+    M.setIntegral_gradient_dotProduct_eq (D i) (huh i) hv hw
   have hcell (i : Fin M.numCells) : ∫ x in (M.cell i).closedInterior,
         W1p.gradient (w : W1p volume M.domainOpens 2) x ⬝ᵥ (D i *ᵥ W1p.gradient (u - uh) x) =
       (∫ x in (M.cell i).closedInterior,

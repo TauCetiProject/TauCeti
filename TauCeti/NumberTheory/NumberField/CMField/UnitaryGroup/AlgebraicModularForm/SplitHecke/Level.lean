@@ -17,7 +17,7 @@ Let `V` be a hermitian space with an adelic frame, `K` a subgroup of `G_f`, `χ`
 `K` is integral at `w` and `conj w`, then the forms of level `(K, χ)` are spherical at `w`, and the
 Hecke operators `T_{w,j}` (`Representation.splitHeckeOperator`) preserve them: they preserve the
 `χ`-vectors of `K` (`Representation.splitHeckeOperator_apply_mem_weightSpace`) and the smooth
-vectors (`Representation.splitHeckeOperator_apply_mem_toSubmodule`). The operators at two such
+vectors (`Representation.splitHeckeOperator_apply_mem`). The operators at two such
 places commute, and so do their Hecke polynomials
 `H_w(X) = ∑_{0 ≤ i ≤ n} (-X)^i q^{i(i-1)/2} T_{w,i}` (`TauCeti.glnHeckePolynomialOperator`).
 
@@ -77,7 +77,8 @@ theorem splitHeckeOperator_apply_mem_algebraicModularFormsOfLevel
   rw [algebraicModularFormsOfLevel_def, Submodule.mem_inf] at hφ ⊢
   have hsph :=
     weightSpace_le_splitSphericalVectors_of_sphericalSubgroup_le_of_apply_eq_one hw hKw hχw hφ.2
-  exact ⟨splitHeckeOperator_apply_mem_toSubmodule hw _ hsph hφ.1 j,
+  exact ⟨splitHeckeOperator_apply_mem hw
+      (fun _ _ hv ↦ (V.algebraicModularForms ρ).apply_mem_toSubmodule _ hv) j hφ.1,
     splitHeckeOperator_apply_mem_weightSpace hw hsph hK hφ.2 j⟩
 
 /-- `T_{w,j}` on the forms of level `(K, χ)`, for `K` containing `K_w` and integral at `w` and
