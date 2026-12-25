@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Cohomology.Zero
-public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Naturality.SkeletonPair
+public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Naturality
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.ZeroColumn.LocalCoefficients
 
 /-!
@@ -152,6 +152,42 @@ end FirstPageCoefficients
 
 /-! ### The column `s = 0` of the second page -/
 
+/-- To compare a second-page morphism with a map of flat sections, it suffices to
+compare their evaluations at the vertices on classes of first-page cycles. -/
+private lemma secondPageZero_of_fiber_evaluation
+    {E B E' B' : _root_.TopCat.{u}} [T2Space B] [T2Space B'] [CWComplex (univ : Set B)]
+    [CWComplex (univ : Set B')] {p : E ⟶ B} {p' : E' ⟶ B'}
+    (hp : serreFibrations p) (hp' : serreFibrations p') (R : Type u) [Ring R]
+    (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)] (M M' : ModuleCat.{u} R)
+    (q : ℕ) (st : ℤ × ℤ) (hs : st.1 = 0) (ht : st.2 = q)
+    (Φ : serreCohomologySpectralSequence univ p' R k M' ⟶
+      serreCohomologySpectralSequence univ p R k M)
+    (ψ : (serreFiberCohomologyLocalSystem hp' (ModuleCat.of R R) k M' q).cohomology 0 ⟶
+      (serreFiberCohomologyLocalSystem hp (ModuleCat.of R R) k M q).cohomology 0)
+    (h : ∀ b : B, ∀ hb : b ∈ (skeletonLT (univ : Set B) ((0 + 1 : ℕ) : ℕ∞) : Set B),
+      ((serreCohomologySpectralSequence univ p' R k M').page 1 le_rfl).iCycles st ≫
+          (Φ.hom 1).f st ≫
+          (serreCohomologySpectralSequenceFirstPageXZeroIso univ R k M q st hs ht).hom ≫
+          preimageSkeletonZeroCohomologyToFiber p univ R k M q hb =
+        ((serreCohomologySpectralSequence univ p' R k M').page 1 le_rfl).homologyπ st ≫
+          ((serreCohomologySpectralSequence univ p' R k M').iso 1 2 st rfl le_rfl).hom ≫
+          (serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology R k M' hp' q st hs ht).hom ≫
+          ψ ≫ LocalCoefficientSystem.cohomology₀Eval _ b ≫
+          (serreFiberCohomologyLocalSystemObjIso hp (ModuleCat.of R R) k M q (.mk b)).hom) :
+    (Φ.hom 2).f st ≫
+        (serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology R k M hp q st hs ht).hom =
+      (serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology R k M' hp' q st hs ht).hom ≫
+        ψ := by
+  refine LocalCoefficientSystem.cohomology₀_hom_ext_of_mem_skeletonLT fun b hb ↦ ?_
+  rw [← cancel_epi (((serreCohomologySpectralSequence univ p' R k M').page 1 le_rfl).homologyπ st ≫
+      ((serreCohomologySpectralSequence univ p' R k M').iso 1 2 st rfl le_rfl).hom),
+    ← cancel_mono (serreFiberCohomologyLocalSystemObjIso hp (ModuleCat.of R R) k M q (.mk b)).hom]
+  simp only [Category.assoc]
+  rw [← Φ.comm_assoc 1 2 st rfl le_rfl, HomologicalComplex.homologyπ_naturality_assoc,
+    homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom R k M hp q st hs
+      ht hb, HomologicalComplex.cyclesMap_i_assoc]
+  exact h b hb
+
 section Map
 
 variable {E B E' B' : _root_.TopCat.{u}} [T2Space B] [T2Space B'] [CWComplex (univ : Set B)]
@@ -198,19 +234,10 @@ theorem serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_naturali
         LocalCoefficientSystem.cohomologyPullback g _ 0 ≫
         LocalCoefficientSystem.cohomologyCoefficientMap
           (sq.serreFiberCohomologyLocalSystemMap hp hp' (ModuleCat.of R R) k M q) 0 := by
-  refine LocalCoefficientSystem.cohomology₀_hom_ext_of_mem_skeletonLT fun b hb ↦ ?_
-  -- Both sides are compared on the classes of the cycles of the first page, read in the fibre
-  -- over `b`.
-  rw [← cancel_epi (((serreCohomologySpectralSequence univ p' R k M).page 1 le_rfl).homologyπ st ≫
-      ((serreCohomologySpectralSequence univ p' R k M).iso 1 2 st rfl le_rfl).hom),
-    ← cancel_mono (serreFiberCohomologyLocalSystemObjIso hp (ModuleCat.of R R) k M q (.mk b)).hom]
+  refine secondPageZero_of_fiber_evaluation hp hp' R k M M q st hs ht
+    (serreCohomologySpectralSequenceMap univ univ R k M sq.w hg) _ fun b hb ↦ ?_
   simp only [Category.assoc]
-  rw [← (serreCohomologySpectralSequenceMap univ univ R k M sq.w hg).comm_assoc 1 2 st rfl le_rfl,
-    HomologicalComplex.homologyπ_naturality_assoc,
-    homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom R k M hp q st hs
-      ht hb,
-    HomologicalComplex.cyclesMap_i_assoc,
-    serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXZeroIso_hom_comp_toFiber R k M sq hg q
+  rw [serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXZeroIso_hom_comp_toFiber R k M sq hg q
       st hs ht hb,
     ← homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_assoc R k M hp'
       q st hs ht (hg (0 + 1) hb),
@@ -269,20 +296,11 @@ theorem serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_coeffici
       (serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology R k M hp q st hs ht).hom ≫
         LocalCoefficientSystem.cohomologyCoefficientMap
           (serreFiberCohomologyLocalSystemMapCoeff hp (ModuleCat.of R R) k M q ψ) 0 := by
-  refine LocalCoefficientSystem.cohomology₀_hom_ext_of_mem_skeletonLT fun b hb ↦ ?_
-  -- Both sides are compared on the classes of the cycles of the first page, read in the fibre
-  -- over `b`.
-  rw [← cancel_epi (((serreCohomologySpectralSequence univ p R k M).page 1 le_rfl).homologyπ st ≫
-      ((serreCohomologySpectralSequence univ p R k M).iso 1 2 st rfl le_rfl).hom),
-    ← cancel_mono (serreFiberCohomologyLocalSystemObjIso hp (ModuleCat.of R R) k M' q (.mk b)).hom]
-  simp only [Category.assoc]
-  rw [← (serreCohomologySpectralSequenceCoefficientMap univ p R k ψ).comm_assoc 1 2 st rfl le_rfl,
-    HomologicalComplex.homologyπ_naturality_assoc,
-    homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom R k M' hp q st hs
-      ht hb,
-    HomologicalComplex.cyclesMap_i_assoc,
-    serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXZeroIso_hom_comp_toFiber R k
-      ψ q st hs ht hb,
+  refine secondPageZero_of_fiber_evaluation hp hp R k M' M q st hs ht
+    (serreCohomologySpectralSequenceCoefficientMap univ p R k ψ) _ fun b hb ↦ ?_
+  simp only
+  rw [serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXZeroIso_hom_comp_toFiber R
+      k ψ q st hs ht hb,
     ← homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_assoc R k M hp
       q st hs ht hb,
     LocalCoefficientSystem.cohomologyCoefficientMap_cohomology₀Eval_assoc,

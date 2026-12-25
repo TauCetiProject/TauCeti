@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Cochains.Map
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.FiberComponents.SecondPage
-public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Naturality.SkeletonPair
+public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Naturality
 
 /-!
 # Naturality of the row `t = 0` of the cohomological Serre spectral sequence
@@ -34,6 +34,10 @@ the pullbacks along the flat sections which evaluate, at a point `x` of `p⁻¹(
 `H⁰` of the fibre through `x`. The value at `x` of the restriction of a class to the fibre through
 `x` is its value at `f x`, so these maps are natural, first on the relative cohomology of the pairs
 of preimages of skeleta, then on the first page, and on the second page by passing to cohomology.
+
+The fibre-class naturality arguments follow the homological comparison in
+`TauCeti.AlgebraicTopology.Singular.Fibration.FiberComponents.Naturality`, adapted here to
+contravariant evaluation on fibres.
 
 ## Main results
 
@@ -74,16 +78,6 @@ universe u
 namespace TauCeti.TopCat
 
 /-! ### Morphisms on the second page from morphisms on the first page -/
-
-/-- A square `Φ ≫ α.hom = α'.hom ≫ φ`, in which the targets of the isomorphisms `α` and `α'` are
-replaced by equal objects, read through the inverses of `α` and `α'`. -/
-private lemma eqToHom_comp_inv_comp_eq {𝒞 : Type*} [Category 𝒞] {X X' A A' B B' : 𝒞} (α : X ≅ A)
-    (α' : X' ≅ A') (h : A = B) (h' : A' = B') {Φ : X' ⟶ X} {φ : B' ⟶ B}
-    (H : Φ ≫ α.hom ≫ eqToHom h = α'.hom ≫ eqToHom h' ≫ φ) :
-    eqToHom h'.symm ≫ α'.inv ≫ Φ = φ ≫ eqToHom h.symm ≫ α.inv := by
-  subst h h'
-  simp only [eqToHom_refl, Category.comp_id, Category.id_comp] at H ⊢
-  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, H]
 
 section SecondPage
 
@@ -134,25 +128,6 @@ variable {E B E' B' : _root_.TopCat.{u}} [T2Space B] [T2Space B'] {p : E ⟶ B} 
   [RelCWComplex C D] [RelCWComplex C' D'] {gC : _root_.TopCat.of C ⟶ _root_.TopCat.of C'}
   (hp : serreFibrations p) (hp' : serreFibrations p') {R : Type u} [CommRing R]
   (M : ModuleCat.{u} R)
-
-/-- The projection of the pair `(p'⁻¹(X'ⁿ), p'⁻¹(X'ⁿ⁻¹))` to the skeletal pair, precomposed with the
-map of pairs induced by `f`, is the projection of `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` followed by the restriction
-of the map of the bases. -/
-private lemma preimageSkeletonPairMap_comp_preimageSkeletonPairProj_fst (sq : CommSq f p p' g)
-    (hgC : ∀ x : C, (gC x : B') = g x) (hcell : IsCellular C C' gC) (n : ℕ) :
-    TopPair.Hom.fst (preimageSkeletonPairMap C C' sq.w
-        (hcell.mapsTo_skeletonLT hgC) n ≫ preimageSkeletonPairProj p' C' n) =
-      TopPair.Hom.fst (preimageSkeletonPairProj p C n ≫ skeletonPairMap C C' hcell n) := by
-  ext x
-  apply Subtype.ext
-  rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
-    ConcreteCategory.comp_apply, skeletonPairMap_fst]
-  have h₁ := (congrArg p' (coe_preimageSkeletonPairMap_fst_apply sq.w
-    (hcell.mapsTo_skeletonLT hgC) n x)).trans
-      (ConcreteCategory.congr_hom sq.w x.val)
-  have h₂ := hgC ⟨p x.val, (skeletonLT C _).subset_complex x.property⟩
-  have h₃ := congrArg Subtype.val (skeletonMap_apply C C' hcell (n + 1) ⟨p x.val, x.property⟩)
-  exact h₁.trans (h₂.symm.trans h₃.symm)
 
 omit [T2Space B] [T2Space B'] in
 /-- Restricting a class of `H⁰` of the fibre of `p'` over `g (p x)` to the fibre of `p` over `p x`
@@ -206,7 +181,8 @@ theorem serreFiberEvaluationMap_naturality (sq : CommSq f p p' g)
   -- skeletal pair only up to unfolding, so the lemmas are applied as terms.
   refine (TopPair.sectionCohomologyMap_comp_singularCohomologyMap _ _ _ _ n).trans <|
     (TopPair.sectionCohomologyMap_congr _ _
-      (preimageSkeletonPairMap_comp_preimageSkeletonPairProj_fst C C' sq hgC hcell n) n).trans <|
+      (congrArg TopPair.Hom.fst
+        (preimageSkeletonPairMap_comp_preimageSkeletonPairProj C C' sq hgC hcell n)) n).trans <|
     Eq.trans ?_ (_ ≫=
       TopPair.directCohomologyCoefficientMap_comp_sectionCohomologyMap _ _ _ _ n).symm
   refine Eq.trans ?_ (TopPair.directCohomologyMap_comp_sectionCohomologyMap _ _ _ _ n).symm

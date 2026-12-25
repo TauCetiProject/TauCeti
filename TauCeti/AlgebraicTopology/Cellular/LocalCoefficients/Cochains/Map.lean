@@ -156,13 +156,11 @@ lemma directCellularCoboundary_comp_directCellularCochainGroupMap (n : ℕ) :
     -- `erw` is needed to rewrite.
     erw [reassoc_of% hδ, h₁, reassoc_of% key]
   · ext x : 2
-    -- The composites of whiskered functors are matched only up to unfolding, so the components are
-    -- computed with `erw`.
-    erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app,
-      skeletonPairSubspaceSystemIso_inv_app, pullback_map_app, pullback_map_app,
-      TopPair.subspaceSystemPullbackIso_inv_app, skeletonPairSubspaceSystemIso_inv_app,
-      eqToHom_app, eqToHom_app, eqToHom_app, Category.id_comp, Category.comp_id, eqToHom_trans,
-      eqToHom_trans]
+    -- Normalize components before comparing the two transports of the same fibre.
+    simp only [NatTrans.comp_app, eqToHom_app, pullback_map_app,
+      skeletonPairSubspaceSystemIso_inv_app, TopPair.subspaceSystemPullbackIso_inv_app]
+    -- The skeletal inclusions in the fibres agree after unfolding.
+    erw [Category.id_comp, Category.comp_id, eqToHom_trans, eqToHom_trans]
     -- Both sides are now identifications of the same two fibres of `L`, stated over the skeletal
     -- pairs and their unfoldings, so they agree definitionally.
     rfl
@@ -212,9 +210,8 @@ lemma directCellularCochainGroupMap_naturality_coefficient
     rw [skeletonPairMap_fst]
     exact congrArg FundamentalGroupoid.mk
       (ConcreteCategory.congr_hom (skeletonMap_comp_inclusion_complex C C' hf (n + 1)) x.as)
-  -- Both sides are `η` at this point, between identifications of the fibres of `L` and `K`; the
-  -- components of the iterated pullbacks are matched up to unfolding, hence `erw`.
-  erw [NatTrans.comp_app, NatTrans.comp_app, eqToHom_app, eqToHom_app]
+  -- Both sides evaluate η between the same transported fibres.
+  simp only [NatTrans.comp_app, eqToHom_app]
   exact eqToHom_naturality (fun y ↦ η.app y) hx
 
 /-- The cochain map induced by a cellular map is natural in the local coefficient system. -/
@@ -241,11 +238,11 @@ lemma directCellularCochainGroupMap_id
     ← TopPair.directCohomologyCoefficientMap_comp]
   refine congrArg ((skeletonPair C n).directCohomologyCoefficientMap · n) ?_
   ext x : 2
-  -- The fibres of the skeletal systems and of the iterated pullbacks agree only up to unfolding,
-  -- hence `erw`; both sides are then identifications of the same two fibres of `L`, so they agree
-  -- definitionally.
-  erw [NatTrans.comp_app, NatTrans.comp_app, eqToHom_app, eqToHom_app, pullback_map_app,
-    TopPair.fstPullbackIdIso_inv_app, pullbackIdIso_inv_app_app, Category.id_comp, eqToHom_trans]
+  -- Both composites identify the same two fibres.
+  simp only [NatTrans.comp_app, eqToHom_app, pullback_map_app,
+    TopPair.fstPullbackIdIso_inv_app, pullbackIdIso_inv_app_app]
+  -- Pullback along the identity agrees with the original system after unfolding.
+  erw [Category.id_comp, eqToHom_trans]
   rfl
 
 /-- The identity cellular map acts on the cellular cochain complex as the identification of `L` with
@@ -285,12 +282,11 @@ lemma directCellularCochainGroupMap_comp
     ← TopPair.directCohomologyCoefficientMap_comp]
   refine congrArg (fun φ ↦ _ ≫ _ ≫ (skeletonPair C n).directCohomologyCoefficientMap φ n) ?_
   ext x : 2
-  -- The fibres of the skeletal systems and of the iterated pullbacks agree only up to unfolding,
-  -- hence `erw`; both sides are then identifications of the same two fibres of `L`, so they agree
-  -- definitionally.
-  erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, eqToHom_app,
-    eqToHom_app, eqToHom_app, pullback_map_app, pullback_map_app, eqToHom_app,
-    TopPair.fstPullbackCompIso_inv_app, pullbackCompIso_hom_app_app, Category.id_comp,
+  -- Both composites identify the same two fibres.
+  simp only [NatTrans.comp_app, eqToHom_app, pullback_map_app,
+    TopPair.fstPullbackCompIso_inv_app, pullbackCompIso_hom_app_app]
+  -- Iterated pullback agrees with pullback along the composite after unfolding.
+  erw [Category.id_comp,
     Category.comp_id, eqToHom_trans, eqToHom_trans]
   rfl
 

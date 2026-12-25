@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.CharacteristicMap
+public import TauCeti.AlgebraicTopology.Cellular.Map
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Skeleton
 
 /-!
@@ -213,12 +214,10 @@ of `C` into the skeleton of `C'` of the same dimension. -/
 def preimageSkeletonPairMap (hfg : f ≫ p' = p ≫ g)
     (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) (n : ℕ) :
     preimageSkeletonPair p C n ⟶ preimageSkeletonPair p' C' n :=
-  have h (m : ℕ) : MapsTo f (p ⁻¹' (skeletonLT C m : Set B))
-      (p' ⁻¹' (skeletonLT C' m : Set B')) := fun x hx ↦ by
-    rw [mem_preimage, ← TopCat.comp_app, hfg, TopCat.comp_app]
-    exact hg m hx
-  TopPair.ofInclusionMap _ _ ⟨(h (n + 1)).restrict, f.hom.continuous.restrict (h (n + 1))⟩
-    fun _ hx ↦ h n hx
+  TopPair.ofInclusionMap _ _ (f.preimageMapOver hfg (hg (n + 1))).hom fun x hx ↦ by
+    change (f.preimageMapOver hfg (hg (n + 1)) x : E') ∈ p' ⁻¹' (skeletonLT C' n : Set B')
+    rw [f.coe_preimageMapOver_apply]
+    exact f.mapsTo_preimage_of_comp_eq_comp hfg (hg n) hx
 
 /-- On points, the map of the pairs of preimages of consecutive skeleta induced by `f` is `f`. -/
 @[simp]
@@ -226,7 +225,30 @@ lemma coe_preimageSkeletonPairMap_fst_apply (hfg : f ≫ p' = p ≫ g)
     (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) (n : ℕ)
     (x : (preimageSkeletonPair p C n).fst) :
     (TopPair.Hom.fst (preimageSkeletonPairMap C C' hfg hg n) x).val = f x.val :=
-  congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)
+  (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)).trans
+    (f.coe_preimageMapOver_apply hfg (hg (n + 1)) x)
+
+variable {gC : _root_.TopCat.of C ⟶ _root_.TopCat.of C'} in
+variable (C C') in
+/-- The projection of the pair `(p'⁻¹(X'ⁿ), p'⁻¹(X'ⁿ⁻¹))` to the skeletal pair, precomposed with the
+map of pairs induced by `f`, is the projection of `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` followed by the restriction
+of the map of the bases. -/
+lemma preimageSkeletonPairMap_comp_preimageSkeletonPairProj (sq : CommSq f p p' g)
+    (hgC : ∀ x : C, (gC x : B') = g x) (hcell : IsCellular C C' gC) (n : ℕ) :
+    preimageSkeletonPairMap C C' sq.w
+        (hcell.mapsTo_skeletonLT hgC) n ≫ preimageSkeletonPairProj p' C' n =
+      preimageSkeletonPairProj p C n ≫ skeletonPairMap C C' hcell n := by
+  apply TopPair.hom_ext_of_fst
+  ext x
+  apply Subtype.ext
+  rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply, skeletonPairMap_fst]
+  have h₁ := (congrArg p' (coe_preimageSkeletonPairMap_fst_apply sq.w
+    (hcell.mapsTo_skeletonLT hgC) n x)).trans
+      (ConcreteCategory.congr_hom sq.w x.val)
+  have h₂ := hgC ⟨p x.val, (skeletonLT C _).subset_complex x.property⟩
+  have h₃ := congrArg Subtype.val (skeletonMap_apply C C' hcell (n + 1) ⟨p x.val, x.property⟩)
+  exact h₁.trans (h₂.symm.trans h₃.symm)
 
 end Map
 

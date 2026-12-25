@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Naturality
+public import TauCeti.AlgebraicTopology.Cohomology.Fibration.CellFiber
 
 /-!
 # Naturality of the skeletal first page of the cohomological Serre spectral sequence
@@ -60,6 +60,31 @@ variable {E B E' B' : _root_.TopCat.{u}} [T2Space B] [T2Space B'] {C D : Set B}
   [RelCWComplex C D] {C' D' : Set B'} [RelCWComplex C' D'] {p : E ⟶ B} {p' : E' ⟶ B'}
   {f : E ⟶ E'} {g : B ⟶ B'}
 
+variable (C C') in
+/-- **The morphism of cohomological Serre spectral sequences induced by a map of fibrations.** A
+map `f : E ⟶ E'` over a map `g : B ⟶ B'` that carries each skeleton of `C` into the skeleton of
+`C'` of the same dimension induces, by pulling back cochains, a morphism from the cohomological
+Serre spectral sequence of `p'` over `C'` to that of `p` over `C`: the morphism of cohomology
+spectral sequences of the filtrations of `E` and `E'` by the preimages of the skeleta
+(`TauCeti.filteredSpaceCohomologySpectralSequenceMap`). No fibration hypothesis is needed to
+define it. -/
+abbrev serreCohomologySpectralSequenceMap (R : Type u) [Ring R] (k : Type*) [Ring k]
+    [Linear k (ModuleCat.{u} R)] (M : ModuleCat.{u} R) (hfg : f ≫ p' = p ≫ g)
+    (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) :
+    serreCohomologySpectralSequence C' p' R k M ⟶ serreCohomologySpectralSequence C p R k M :=
+  filteredSpaceCohomologySpectralSequenceMap (ModuleCat.of R R) k M f
+    (mapsTo_preimageSkeleton_of_mapsTo_skeletonLT
+      (by rw [← TopCat.coe_comp, hfg, TopCat.coe_comp]) hg)
+    (monotone_preimageSkeleton p) (monotone_preimageSkeleton p')
+
+end Map
+
+section Map
+
+variable {E B E' B' : _root_.TopCat.{u}} [T2Space B] [T2Space B'] {C D : Set B}
+  [RelCWComplex C D] {C' D' : Set B'} [RelCWComplex C' D'] {p : E ⟶ B} {p' : E' ⟶ B'}
+  {f : E ⟶ E'} {g : B ⟶ B'}
+
 variable (R : Type u) [Ring R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)]
   (M : ModuleCat.{u} R)
 
@@ -88,10 +113,10 @@ theorem serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom (hfg : f
     (ModuleCat.of R R) k M f hf (monotone_preimageSkeleton (C := C) p)
     (monotone_preimageSkeleton (C := C') p') s t a (a + 1) (eq_sub_of_add_eq hb) hb m hm
   have e₂ := TopPair.singularCohomologyMap_comp_eqToHom_of_eq (R := ModuleCat.of R R) (k := k)
-    (M := M) (preimageSkeleton_eq_preimage_skeletonLT (C := C) p n a (by lia))
-    (preimageSkeleton_eq_preimage_skeletonLT (C := C) p (n + 1) (a + 1) (by lia))
-    (preimageSkeleton_eq_preimage_skeletonLT (C := C') p' n a (by lia))
-    (preimageSkeleton_eq_preimage_skeletonLT (C := C') p' (n + 1) (a + 1) (by lia))
+    (M := M) (preimageSkeleton_eq_preimage_skeletonLT (C := C) p n a hn)
+    (preimageSkeleton_add_one_eq_preimage_skeletonLT (C := C) p n a hn)
+    (preimageSkeleton_eq_preimage_skeletonLT (C := C') p' n a hn)
+    (preimageSkeleton_add_one_eq_preimage_skeletonLT (C := C') p' n a hn)
     (filteredSpaceStepMap (monotone_preimageSkeleton (C := C) p)
       (monotone_preimageSkeleton (C := C') p') f hf (by lia : a ≤ a + 1))
     (preimageSkeletonPairMap C C' hfg hg n)
@@ -101,6 +126,25 @@ theorem serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom (hfg : f
   exact congrArg _ e₂
 
 end Map
+
+section Coefficients
+
+variable {E B : _root_.TopCat.{u}} [T2Space B] {C D : Set B} [RelCWComplex C D] {p : E ⟶ B}
+  (R : Type u) [Ring R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)]
+  {M M' : ModuleCat.{u} R} (g : M ⟶ M')
+
+variable (C p) in
+/-- **The morphism of cohomological Serre spectral sequences induced by a change of
+coefficients.** Postcomposition of cochains with `g : M ⟶ M'` induces a morphism from the
+cohomological Serre spectral sequence of `p` over `C` with values in `M` to the one with values in
+`M'`: the morphism `TauCeti.filteredSpaceCohomologySpectralSequenceCoefficientMap` of the filtration
+of `E` by the preimages of the skeleta. -/
+abbrev serreCohomologySpectralSequenceCoefficientMap :
+    serreCohomologySpectralSequence C p R k M ⟶ serreCohomologySpectralSequence C p R k M' :=
+  filteredSpaceCohomologySpectralSequenceCoefficientMap (ModuleCat.of R R) k g
+    (monotone_preimageSkeleton p)
+
+end Coefficients
 
 section Coefficients
 
