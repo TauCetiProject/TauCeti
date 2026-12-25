@@ -9,9 +9,9 @@ public import TauCeti.RingTheory.Valuation.PeriodTruncation.Solutions
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.RingTheory.AdicCompletion.Noetherian
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.RingTheory.AdicCompletion.Newton
 
 /-!
 # Unique lifts of Fontaine's truncated period solutions
@@ -31,8 +31,9 @@ over `𝒪` with `x t ^ p = (-p) ^ w t * (Lᵀ *ᵥ x) t` for every `t`
 Both rest on the contraction estimate `Valuation.map_add_pow_sub_pow_lt`: if `v₀ y ≥ w / p` and
 `v₀ d ≥ δ > w / (p - 1)`, then `v₀ ((y + d) ^ p - y ^ p) > w + δ`. Thus `x ↦ x ^ p / (-p) ^ w`
 strictly improves congruences finer than `𝔟`, and invertibility of `L` carries this back to
-the tuple. Over a discrete valuation ring each correction gains a power of a uniformizer, and
-the corrections converge.
+the tuple. Over a complete discrete valuation ring with uniformizer `ϖ` and `𝔟 = (ϖ ^ (k + 1))`,
+this makes `x ↦ ϖ ^ k • (Lᵀ *ᵥ x - x ^ p / (-p) ^ w)` satisfy the hypotheses of Newton's method
+`TauCeti.IsAdicComplete.existsUnique_eq_zero_of_mul_eq_pow_smul`.
 
 For a module `M` killed by `p` with an adapted basis and a permitted lift `L` of its divided
 Frobenius matrix, `Valuation.PeriodTruncation.reduceExactSolution` reduces exact solutions to
@@ -141,7 +142,7 @@ private lemma valuation_mulVec_lt (A : Matrix ι ι v.integer) {z : ι → v.int
 private lemma valuation_lt_of_mulVec_lt [DecidableEq ι] (hL : IsUnit L) {z : ι → v.integer}
     {D : Γ₀} (hD0 : D ≠ 0) (hz : ∀ t, v ((Lᵀ *ᵥ z) t : E) < D) (s : ι) : v (z s : E) < D := by
   have hdet : IsUnit Lᵀ.det := (isUnit_iff_isUnit_det _).1 ((isUnit_transpose _).2 hL)
-  rw [show z = Lᵀ⁻¹ *ᵥ (Lᵀ *ᵥ z) by rw [mulVec_mulVec, nonsing_inv_mul _ hdet, one_mulVec]]
+  rw [← nonsing_inv_mulVec_mulVec hdet z]
   exact valuation_mulVec_lt _ hD0 hz s
 
 /-- The value of `(-p) ^ i * z` for an integer `z`. -/
@@ -207,6 +208,19 @@ theorem eq_of_mem_exactPeriodSolutions [Fact p.Prime] [DecidableEq ι] (hp0 : (p
     exact valuation_sub_lt_of_pow_eq hp1 hr (hw t) (hx' t) (hy' t) hD0 hD (hs t)
   exact (valuation_lt_of_mulVec_lt hL hD0 key s).false
 
+open Classical in
+omit [Fintype ι] in
+variable (p w) in
+/-- A chosen quotient of `x t ^ p` by `(-p) ^ w t`, when one exists. -/
+private noncomputable def divFrob (x : ι → v.integer) (t : ι) : v.integer :=
+  if h : (-(p : v.integer)) ^ w t ∣ x t ^ p then h.choose else 0
+
+omit [Fintype ι] in
+private lemma pow_eq_mul_divFrob {x : ι → v.integer} {t : ι}
+    (h : (-(p : v.integer)) ^ w t ∣ x t ^ p) :
+    x t ^ p = (-(p : v.integer)) ^ w t * divFrob p w x t := by
+  simpa only [divFrob, h, ↓reduceDIte] using h.choose_spec
+
 section Lift
 
 variable [IsDiscreteValuationRing v.integer]
@@ -228,86 +242,33 @@ private lemma mul_dvd_of_valuation_lt {ϖ : v.integer} (hϖ : Irreducible ϖ) {a
   exact mul_dvd_mul_left g hmem
 
 omit [IsDiscreteValuationRing v.integer] in
-private lemma dvd_mulVec (A : Matrix ι ι v.integer) {g : v.integer} {z : ι → v.integer}
-    (hz : ∀ t, g ∣ z t) (s : ι) : g ∣ (A *ᵥ z) s := by
-  rw [mulVec_apply_eq_sum]
-  exact Finset.dvd_sum fun t _ => dvd_mul_of_dvd_right (hz t) _
+/-- An element of `Filⁱ` has `p`-th power divisible by `(-p) ^ i`. -/
+private lemma neg_pow_dvd_pow_of_mem [Fact p.Prime] {i : ℕ} {x : v.integer}
+    (hx : x ∈ v.periodFiltrationIdeal p i) : (-(p : v.integer)) ^ i ∣ x ^ p := by
+  refine (integer.integers v).dvd_of_le ?_
+  simpa [Algebra.algebraMap_ofSubsemiring_apply] using mem_periodFiltrationIdeal.1 hx
 
-/-- One correction step: a tuple solving the equations to precision `g ∈ 𝔟` is moved by a
-multiple of `g` to a tuple solving them to precision `ϖ * g`. -/
-private lemma exists_correction [Fact p.Prime] [DecidableEq ι] (hp0 : (p : E) ≠ 0)
-    (hp1 : v (p : E) < 1) (hr : r < p) (hw : ∀ t, w t ≤ r) (hL : IsUnit L) {ϖ : v.integer}
-    (hϖ : Irreducible ϖ) {g : v.integer} (hg : g ∈ v.periodIdeal p r) (hg0 : g ≠ 0)
-    {x z : ι → v.integer} (hz : ∀ t, x t ^ p = (-(p : v.integer)) ^ w t * z t)
-    (hzx : ∀ t, g ∣ z t - (Lᵀ *ᵥ x) t) :
-    ∃ x' z' : ι → v.integer, (∀ t, x' t ^ p = (-(p : v.integer)) ^ w t * z' t) ∧
-      (∀ t, ϖ * g ∣ z' t - (Lᵀ *ᵥ x') t) ∧ ∀ t, g ∣ x' t - x t := by
-  have hdet : IsUnit Lᵀ.det := (isUnit_iff_isUnit_det _).1 ((isUnit_transpose _).2 hL)
-  set x' := Lᵀ⁻¹ *ᵥ z
-  have hLx' : Lᵀ *ᵥ x' = z := by rw [mulVec_mulVec, mul_nonsing_inv _ hdet, one_mulVec]
-  have hx'x (t : ι) : g ∣ x' t - x t := by
-    have : x' - x = Lᵀ⁻¹ *ᵥ (z - Lᵀ *ᵥ x) := by
-      rw [mulVec_sub, mulVec_mulVec, nonsing_inv_mul _ hdet, one_mulVec]
-    rw [← Pi.sub_apply, this]
-    exact dvd_mulVec _ hzx t
-  have hfil (t : ι) : (-(p : v.integer)) ^ w t ∣ x' t ^ p := by
-    have hx : x t ∈ v.periodFiltrationIdeal p (w t) :=
-      mem_periodFiltrationIdeal.2 (valuation_pow_le_of_pow_eq (hz t))
-    have hd : x' t - x t ∈ v.periodFiltrationIdeal p (w t) :=
-      periodIdeal_le_periodFiltrationIdeal (hw t) (Ideal.mem_of_dvd _ (hx'x t) hg)
-    have := mem_periodFiltrationIdeal.1 (add_mem hx hd)
-    rw [add_sub_cancel] at this
-    refine (integer.integers v).dvd_of_le ?_
-    simpa [Algebra.algebraMap_ofSubsemiring_apply] using this
-  choose z' hz' using hfil
-  refine ⟨x', z', hz', fun t => ?_, hx'x⟩
-  rw [hLx']
-  refine mul_dvd_of_valuation_lt hϖ (valuation_sub_lt_of_pow_eq hp1 hr (hw t) (hz' t) (hz t)
-    (fun h => hg0 (by simpa using h)) ((mem_periodIdeal hp0).1 hg) ?_)
-  simpa [Algebra.algebraMap_ofSubsemiring_apply] using (integer.integers v).le_of_dvd (hx'x t)
-
-private lemma smodEq_pow_iff {ϖ : v.integer} (hϖ : maximalIdeal v.integer = Ideal.span {ϖ})
-    (n : ℕ) {a b : v.integer} :
-    a ≡ b [SMOD (maximalIdeal v.integer ^ n • ⊤ : Submodule v.integer v.integer)] ↔
-      ϖ ^ n ∣ a - b := by
-  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, hϖ, Ideal.span_singleton_pow,
-    Ideal.mem_span_singleton]
-
-/-- Iterating the correction step from an approximate solution `x₀` gives a sequence whose `n`-th
-term solves the equations to precision `ϖ ^ (N + n)` and moves by multiples of `ϖ ^ (N + n)`,
-where `(ϖ ^ N)` is the period ideal. -/
-private lemma exists_seq_corrections [Fact p.Prime] [DecidableEq ι] (hp0 : (p : E) ≠ 0)
-    (hp1 : v (p : E) < 1) (hr : r < p) (hw : ∀ t, w t ≤ r) (hL : IsUnit L) {ϖ : v.integer}
-    (hϖ : Irreducible ϖ) {N : ℕ} (hN : v.periodIdeal p r = Ideal.span {ϖ ^ N})
-    {x₀ : ι → v.integer} (hx₀ : ∀ t, ∃ z : v.integer, x₀ t ^ p = (-(p : v.integer)) ^ w t * z ∧
-      z - (Lᵀ *ᵥ x₀) t ∈ v.periodIdeal p r) :
-    ∃ y : ℕ → ι → v.integer, y 0 = x₀ ∧
-      (∀ n t, ∃ z : v.integer, y n t ^ p = (-(p : v.integer)) ^ w t * z ∧
-        ϖ ^ (N + n) ∣ z - (Lᵀ *ᵥ y n) t) ∧
-      ∀ n t, ϖ ^ (N + n) ∣ y (n + 1) t - y n t := by
-  have hmem (n : ℕ) : ϖ ^ (N + n) ∈ v.periodIdeal p r :=
-    hN ▸ Ideal.mem_span_singleton.2 (pow_dvd_pow ϖ (Nat.le_add_right N n))
-  -- Successive corrections, carrying the quotients `z` of `x ^ p` by `(-p) ^ w`.
-  have step (n : ℕ) (q : (ι → v.integer) × (ι → v.integer))
-      (hq : (∀ t, q.1 t ^ p = (-(p : v.integer)) ^ w t * q.2 t) ∧
-        ∀ t, ϖ ^ (N + n) ∣ q.2 t - (Lᵀ *ᵥ q.1) t) :
-      ∃ q' : (ι → v.integer) × (ι → v.integer),
-        ((∀ t, q'.1 t ^ p = (-(p : v.integer)) ^ w t * q'.2 t) ∧
-          ∀ t, ϖ ^ (N + (n + 1)) ∣ q'.2 t - (Lᵀ *ᵥ q'.1) t) ∧
-        ∀ t, ϖ ^ (N + n) ∣ q'.1 t - q.1 t := by
-    obtain ⟨x', z', hz', hzx', hxx'⟩ := exists_correction hp0 hp1 hr hw hL hϖ (hmem n)
-      (pow_ne_zero _ hϖ.ne_zero) hq.1 hq.2
-    exact ⟨(x', z'), ⟨hz', by simpa [← add_assoc, pow_succ'] using hzx'⟩, hxx'⟩
-  choose! F hF hFd using step
-  choose z₀ hz₀ hz₀' using hx₀
-  let q : ℕ → (ι → v.integer) × (ι → v.integer) := fun n => n.rec (x₀, z₀) fun n q => F n q
-  have hq (n : ℕ) : (∀ t, (q n).1 t ^ p = (-(p : v.integer)) ^ w t * (q n).2 t) ∧
-      ∀ t, ϖ ^ (N + n) ∣ (q n).2 t - (Lᵀ *ᵥ (q n).1) t := by
-    induction n with
-    | zero => exact ⟨hz₀, fun t => Ideal.mem_span_singleton.1 (hN ▸ hz₀' t)⟩
-    | succ n ih => exact hF n (q n) ih
-  exact ⟨fun n => (q n).1, rfl, fun n t => ⟨(q n).2 t, (hq n).1 t, (hq n).2 t⟩,
-    fun n => hFd n (q n) (hq n)⟩
+/-- The Newton step for Fontaine's equations: if `ϖ ^ n` lies in the period ideal and
+`x' ≡ x` modulo `ϖ ^ n`, then `x ↦ ϖ ^ k • (Lᵀ *ᵥ x - x ^ p / (-p) ^ w)` is linearised by
+`ϖ ^ k • Lᵀ` modulo `ϖ ^ (n + k + 1)`. -/
+private lemma pow_dvd_sub_sub_mulVec_divFrob [Fact p.Prime] (hp0 : (p : E) ≠ 0)
+    (hp1 : v (p : E) < 1) (hr : r < p) {ϖ : v.integer} (hϖ : Irreducible ϖ) (k : ℕ) {n : ℕ}
+    (hn : ϖ ^ n ∈ v.periodIdeal p r) {x x' : ι → v.integer} {t : ι} (hw : w t ≤ r)
+    (hx : (-(p : v.integer)) ^ w t ∣ x t ^ p) (hx' : (-(p : v.integer)) ^ w t ∣ x' t ^ p)
+    (hxx' : ϖ ^ n ∣ x' t - x t) :
+    ϖ ^ (n + k + 1) ∣ (ϖ ^ k • (Lᵀ *ᵥ x' - divFrob p w x')) t -
+      (ϖ ^ k • (Lᵀ *ᵥ x - divFrob p w x)) t - ((ϖ ^ k • Lᵀ) *ᵥ (x' - x)) t := by
+  have hd : ϖ ^ n ∣ x t - x' t := by rw [← neg_sub, dvd_neg]; exact hxx'
+  have hlt := valuation_sub_lt_of_pow_eq hp1 hr hw (pow_eq_mul_divFrob hx)
+    (pow_eq_mul_divFrob hx')
+    (by rw [Ne, Valuation.zero_iff, ZeroMemClass.coe_eq_zero]; exact pow_ne_zero n hϖ.ne_zero)
+    ((mem_periodIdeal hp0).1 hn)
+    (by simpa [Algebra.algebraMap_ofSubsemiring_apply] using (integer.integers v).le_of_dvd hd)
+  rw [show (ϖ ^ k • (Lᵀ *ᵥ x' - divFrob p w x')) t - (ϖ ^ k • (Lᵀ *ᵥ x - divFrob p w x)) t -
+      ((ϖ ^ k • Lᵀ) *ᵥ (x' - x)) t = ϖ ^ k * (divFrob p w x t - divFrob p w x' t) by
+    simp only [smul_mulVec, mulVec_sub, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]; ring,
+    show n + k + 1 = k + (n + 1) by ring, pow_add, pow_succ']
+  exact mul_dvd_mul_left _ (mul_dvd_of_valuation_lt hϖ hlt)
 
 /-- **Existence of exact lifts.** If the integers of `v` form a complete discrete valuation
 ring and `L` is invertible, every tuple `x₀` solving Fontaine's equations modulo the period ideal
@@ -318,47 +279,46 @@ theorem exists_mem_exactPeriodSolutions [Fact p.Prime] [DecidableEq ι]
     {x₀ : ι → v.integer} (hx₀ : ∀ t, ∃ z : v.integer, x₀ t ^ p = (-(p : v.integer)) ^ w t * z ∧
       z - (Lᵀ *ᵥ x₀) t ∈ v.periodIdeal p r) :
     ∃ x ∈ v.exactPeriodSolutions p w L, ∀ t, x t - x₀ t ∈ v.periodIdeal p r := by
+  classical
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible v.integer
   have hϖm := (IsDiscreteValuationRing.irreducible_iff_uniformizer ϖ).1 hϖ
-  -- The period ideal is `(ϖ ^ N)` for some `N`.
+  -- The period ideal is `(ϖ ^ (k + 1))` for some `k`.
   obtain ⟨N, hN⟩ := IsDiscreteValuationRing.ideal_eq_span_pow_irreducible
     (periodIdeal_ne_bot hp0 hp1) hϖ
-  obtain ⟨y, rfl, hy, hyd⟩ := exists_seq_corrections hp0 hp1 hr hw hL hϖ hN hx₀
-  have hcauchy (t : ι) {m n : ℕ} (hmn : m ≤ n) : ϖ ^ (N + m) ∣ y n t - y m t := by
-    induction n, hmn using Nat.le_induction with
-    | base => simp
-    | succ n hmn ih =>
-      rw [← sub_add_sub_cancel]
-      exact dvd_add ((pow_dvd_pow ϖ (by omega)).trans (hyd n t)) ih
-  -- The corrections converge to a limit `x`.
-  have hlim (t : ι) : ∃ x : v.integer, ∀ n, ϖ ^ n ∣ y n t - x := by
-    obtain ⟨x, hx⟩ := IsPrecomplete.prec ‹_› (f := fun n => y n t) fun {m n} hmn =>
-      (smodEq_pow_iff hϖm m).2 (by
-        rw [← neg_sub, dvd_neg]
-        exact (pow_dvd_pow ϖ (Nat.le_add_left m N)).trans (hcauchy t hmn))
-    exact ⟨x, fun n => (smodEq_pow_iff hϖm n).1 (hx n)⟩
-  choose x hx using hlim
-  refine ⟨x, mem_exactPeriodSolutions_iff_mulVec.2 fun t => ?_, fun t => ?_⟩
-  · -- The defect of the limit is divisible by every power of `ϖ`, hence zero.
-    rw [← sub_eq_zero]
-    refine IsHausdorff.haus (inferInstance : IsHausdorff (maximalIdeal v.integer) v.integer) _
-      fun n => (smodEq_pow_iff hϖm n).2 ?_
-    obtain ⟨z, hz, hzy⟩ := hy n t
-    have hdx (s : ι) : ϖ ^ n ∣ (x - y n) s := by
-      rw [Pi.sub_apply, ← neg_sub, dvd_neg]
-      exact hx s n
-    rw [sub_zero, show x t ^ p - (-(p : v.integer)) ^ w t * (Lᵀ *ᵥ x) t =
-        -((y n t ^ p - x t ^ p) + (-(p : v.integer)) ^ w t * ((Lᵀ *ᵥ (x - y n)) t)) +
-          (-(p : v.integer)) ^ w t * (z - (Lᵀ *ᵥ y n) t) by
-      rw [mulVec_sub, Pi.sub_apply, hz]; ring]
-    refine dvd_add (dvd_neg.2 (dvd_add ((hx t n).trans (sub_dvd_pow_sub_pow _ _ _))
-      (dvd_mul_of_dvd_right (dvd_mulVec _ hdx t) _))) (dvd_mul_of_dvd_right ?_ _)
-    exact (pow_dvd_pow ϖ (Nat.le_add_left n N)).trans hzy
-  · rw [hN, Ideal.mem_span_singleton, ← sub_add_sub_cancel _ (y N t)]
-    have h0 : ϖ ^ (N + 0) ∣ y N t - y 0 t := hcauchy t (Nat.zero_le N)
-    refine dvd_add ?_ h0
-    rw [← neg_sub, dvd_neg]
-    exact (pow_dvd_pow ϖ le_rfl).trans (hx t N)
+  obtain ⟨k, rfl⟩ : ∃ k, N = k + 1 := Nat.exists_eq_succ_of_ne_zero fun h =>
+    periodIdeal_ne_top hp0 (by simpa [h] using hN)
+  have hmem {a : v.integer} : a ∈ v.periodIdeal p r ↔ ϖ ^ (k + 1) ∣ a := by
+    rw [hN, Ideal.mem_span_singleton]
+  have : IsAdicComplete (Ideal.span {ϖ}) v.integer :=
+    hϖm ▸ { toIsHausdorff := inferInstance, toIsPrecomplete := inferInstance }
+  have hdet : IsUnit Lᵀ.det := (isUnit_iff_isUnit_det _).1 ((isUnit_transpose _).2 hL)
+  -- On the class of `x₀` modulo the period ideal, `x ^ p` is divisible by `(-p) ^ w`.
+  have hfil {x : ι → v.integer} (hx : ∀ t, ϖ ^ (k + 1) ∣ x t - x₀ t) (t : ι) :
+      (-(p : v.integer)) ^ w t ∣ x t ^ p := by
+    obtain ⟨z, hz, -⟩ := hx₀ t
+    refine neg_pow_dvd_pow_of_mem ?_
+    rw [← sub_add_cancel (x t) (x₀ t)]
+    exact add_mem (periodIdeal_le_periodFiltrationIdeal (hw t) (hmem.2 (hx t)))
+      (mem_periodFiltrationIdeal.2 (valuation_pow_le_of_pow_eq hz))
+  -- Fontaine's equations are the zeros of `A x = ϖ ^ k • (Lᵀ *ᵥ x - x ^ p / (-p) ^ w)`, to which
+  -- Newton's method applies with Jacobian `ϖ ^ k • Lᵀ`, inverse up to `ϖ ^ k` by `Lᵀ⁻¹`.
+  have hp0' : (p : v.integer) ≠ 0 := fun h => hp0 (by simpa using congrArg Subtype.val h)
+  have ht (t : ι) : ϖ ^ (2 * k + 1) ∣ (ϖ ^ k • (Lᵀ *ᵥ x₀ - divFrob p w x₀)) t := by
+    obtain ⟨z, hz, hzx⟩ := hx₀ t
+    rw [show 2 * k + 1 = k + (k + 1) by ring, pow_add, Pi.smul_apply, smul_eq_mul]
+    refine mul_dvd_mul_left _ ?_
+    rw [Pi.sub_apply, ← neg_sub, dvd_neg, mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 hp0'))
+      ((pow_eq_mul_divFrob (hfil (fun _ => by simp) t)).symm.trans hz)]
+    exact hmem.1 hzx
+  obtain ⟨x, ⟨hxx₀, hAx⟩, -⟩ := IsAdicComplete.existsUnique_eq_zero_of_mul_eq_pow_smul
+    (fun _ _ h => mul_left_cancel₀ hϖ.ne_zero h) (fun x => ϖ ^ k • (Lᵀ *ᵥ x - divFrob p w x))
+    (by rw [Matrix.mul_smul, nonsing_inv_mul _ hdet]) x₀ ht
+    fun x x' hx hx' n hn hxx' t => pow_dvd_sub_sub_mulVec_divFrob hp0 hp1 hr hϖ k
+      (hmem.2 (pow_dvd_pow ϖ hn)) (hw t) (hfil hx t) (hfil hx' t) (hxx' t)
+  refine ⟨x, mem_exactPeriodSolutions_iff_mulVec.2 fun t => ?_, fun t => hmem.2 (hxx₀ t)⟩
+  have h := congrFun hAx t
+  rw [Pi.smul_apply, smul_eq_mul, Pi.zero_apply, mul_eq_zero, Pi.sub_apply, sub_eq_zero] at h
+  rw [pow_eq_mul_divFrob (hfil hxx₀ t), h.resolve_left (pow_ne_zero _ hϖ.ne_zero)]
 
 end Lift
 
