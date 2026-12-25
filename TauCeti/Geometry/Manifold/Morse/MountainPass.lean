@@ -147,7 +147,7 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g)
     (isConnected_range γ.continuous).isPreconnected ⟨0, γ.source⟩ ⟨1, γ.target⟩ b
     (by rintro _ ⟨t, rfl⟩; exact connectedComponentIn_subset _ _ (hγ t))
   obtain ⟨μ, hxμ, hμ⟩ := exists_gt_forall_isPreconnected_exists_le (s := univ)
-    (by simp) hgc.continuousOn hx hyx'
+    (by simp) hgc.continuousOn (not_isMax _) hx hyx'
   have hlow : ∀ m ∈ S, μ ≤ m := by
     rintro m ⟨K, -, hKc, hxK, hyK, hKm⟩
     obtain ⟨z, hzK, hz⟩ := hμ K hKc hxK hyK
