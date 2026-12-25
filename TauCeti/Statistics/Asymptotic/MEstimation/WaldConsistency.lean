@@ -6,17 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.StrongLaw
-import TauCeti.MeasureTheory.Integral.TruncatedLog
+import TauCeti.MeasureTheory.Integral.Bochner.Sup
+import TauCeti.MeasureTheory.Integral.Log.Truncated
 import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # Wald's consistency theorem for maximum likelihood
 
 Let `Θ` be a compact metric space of parameters and `p θ` positive measurable densities with
-respect to a measure `ν` on `X`, each of total mass at most `1`, identifiable (distinct parameters
-give distinct laws `ν.withDensity (p θ)`), with `θ ↦ log p θ x` upper semicontinuous for
-`ν`-almost every `x`. Suppose that every `θ` has an `r₀ > 0` such that for every ball `U` about
-`θ` of radius at most `r₀` the supremum `sup_{θ' ∈ U} log (p θ' / p θ₀)` is measurable and has
+respect to a measure `ν` on `X`, each of total mass at most `1`, identifiable at `θ₀`
+(no other parameter has the law `ν.withDensity (p θ₀)`). The map `θ ↦ log p θ x` is upper
+semicontinuous for `ν`-almost every `x`. Suppose each `θ` admits `r₀ > 0` such that for each ball
+`U` about `θ` of radius `≤ r₀`, the supremum `sup_{θ' ∈ U} log (p θ' / p θ₀)` is measurable and has
 integrable positive part under the true law `P₀ = ν.withDensity (p θ₀)`. If the estimators
 `θhat n` of samples `x` of size `n` nearly maximize the log-likelihood,
 `∑ᵢ log p θ₀ (xᵢ) ≤ ∑ᵢ log p (θhat n x) (xᵢ) + R n x` with `R n / n → 0` in probability, then
@@ -30,7 +31,7 @@ every `x`. Its positive part is computed in `ℝ≥0∞` so that its integrabili
 condition.
 
 The proof follows Wald. For `θ ≠ θ₀`, the information inequality in the truncated form
-`MeasureTheory.integrable_and_integral_max_log_sub_lt_zero_withDensity` gives
+`MeasureTheory.integral_max_log_sub_lt_zero_withDensity` gives
 `∫ max (log (p θ / p θ₀)) (-1) dP₀ < 0`; this needs no integrability of `log p θ` or `log p θ₀`.
 Upper semicontinuity and monotone convergence carry the strict inequality to the supremum over a
 small ball about `θ`. Finitely many such balls cover the compact set `{θ | ε ≤ dist θ θ₀}`, and
@@ -80,44 +81,6 @@ private theorem bddAbove_range_log_sub [TopologicalSpace Θ] [CompactSpace Θ] {
   rintro _ ⟨θ', rfl⟩
   exact sub_le_sub_right (hM ⟨θ', mem_univ _, rfl⟩) _
 
-/-- On a ball whose log-likelihood-ratio supremum is measurable with integrable positive part,
-the supremum truncated from below at `-1` is integrable under a finite measure. -/
-private theorem integrable_max_iSup_ball [PseudoMetricSpace Θ] {μ : Measure X}
-    [IsFiniteMeasure μ] {r : ℝ}
-    (hball : Measurable (fun x ↦ ⨆ θ' : Metric.ball θ r,
-        Real.log (p (θ' : Θ) x) - Real.log (p θ₀ x)) ∧
-      ∫⁻ x, ⨆ θ' : Metric.ball θ r, ENNReal.ofReal (Real.log (p (θ' : Θ) x) - Real.log (p θ₀ x))
-        ∂μ < ⊤) :
-    Integrable (fun x ↦ max (⨆ θ' : Metric.ball θ r,
-      Real.log (p θ' x) - Real.log (p θ₀ x)) (-1)) μ := by
-  refine ⟨(hball.1.max measurable_const).aestronglyMeasurable,
-    hasFiniteIntegral_iff_eNorm.2 ?_⟩
-  set F : X → ℝ≥0∞ := fun x ↦ ⨆ θ' : Metric.ball θ r,
-    ENNReal.ofReal (Real.log (p θ' x) - Real.log (p θ₀ x))
-  -- The norm is at most the positive part plus `1`; the positive part of a real supremum is at
-  -- most the supremum of the positive parts, also for the junk value `0` of the real supremum.
-  have hb (x : X) : ‖max (⨆ θ' : Metric.ball θ r,
-      Real.log (p θ' x) - Real.log (p θ₀ x)) (-1)‖ₑ ≤ F x + 1 := by
-    set S := ⨆ θ' : Metric.ball θ r, Real.log (p θ' x) - Real.log (p θ₀ x)
-    have hS : ENNReal.ofReal S ≤ F x := by
-      rcases eq_or_ne (F x) ⊤ with hFx | hFx
-      · exact hFx ▸ le_top
-      refine ENNReal.ofReal_le_of_le_toReal (Real.iSup_le (fun θ' ↦ ?_) ENNReal.toReal_nonneg)
-      exact (ENNReal.ofReal_le_iff_le_toReal hFx).1
-        (le_iSup (fun θ' : Metric.ball θ r ↦ ENNReal.ofReal
-          (Real.log (p θ' x) - Real.log (p θ₀ x))) θ')
-    rw [Real.eNorm_eq_ofReal_abs]
-    calc ENNReal.ofReal |max S (-1)| ≤ ENNReal.ofReal (max S 0 + 1) := by
-          refine ENNReal.ofReal_le_ofReal (abs_le.2 ⟨?_, ?_⟩)
-          · linarith [le_max_right S 0, le_max_right S (-1)]
-          · exact max_le (by linarith [le_max_left S 0]) (by linarith [le_max_right S 0])
-      _ ≤ ENNReal.ofReal (max S 0) + ENNReal.ofReal 1 := ENNReal.ofReal_add_le
-      _ ≤ F x + 1 := by simpa using hS
-  calc _ ≤ ∫⁻ x, (F x + 1) ∂μ := lintegral_mono hb
-    _ = (∫⁻ x, F x ∂μ) + μ univ := by rw [lintegral_add_right _ measurable_const, lintegral_const,
-        one_mul]
-    _ < ⊤ := ENNReal.add_lt_top.2 ⟨hball.2, measure_lt_top μ univ⟩
-
 /-- For `θ ≠ θ₀`, on some ball about `θ` of radius at most `r₀` the log-likelihood ratios
 `log (p θ' / p θ₀)` are bounded `P₀`-almost everywhere by one `P₀`-integrable function of negative
 integral, namely the supremum over the ball truncated from below at `-1`. -/
@@ -157,7 +120,8 @@ private theorem exists_ball_integral_lt_zero [MetricSpace Θ] [CompactSpace Θ]
     le_ciSup (f := fun θ' : Metric.ball θ (r k) ↦ Real.log (p θ' x) - Real.log (p θ₀ x))
       (bddAbove_range_log_sub hx _) ⟨θ', hθ'⟩
   have hZi (k : ℕ) : Integrable (Z k) P₀ :=
-    integrable_max_iSup_ball (hball _ (hrr₀ k))
+    integrable_max_ciSup_const (f := fun (t : Metric.ball θ (r k)) x ↦
+      Real.log (p t x) - Real.log (p θ₀ x)) (hball _ (hrr₀ k)).1 (hball _ (hrr₀ k)).2 (-1)
   -- As the balls shrink, the truncated suprema decrease to the truncated ratio at `θ`.
   have hanti : ∀ᵐ x ∂P₀, Antitone fun k ↦ Z k x := by
     filter_upwards [husc₀] with x hx k m hkm
@@ -177,8 +141,9 @@ private theorem exists_ball_integral_lt_zero [MetricSpace Θ] [CompactSpace Θ]
         (hx.upperSemicontinuousAt θ).add upperSemicontinuousAt_const
     exact (UpperSemicontinuousAt.tendsto_ciSup_of_tendsto_smallSets hθ hshrink
       (Eventually.of_forall fun k ↦ Metric.mem_ball_self (hr0 k))).max tendsto_const_nhds
-  obtain ⟨hgi, hglt⟩ :=
-    integrable_and_integral_max_log_sub_lt_zero_withDensity hm hm₀ hpos hpos₀ hnorm hne
+  have hgi := integrable_max_log_sub_withDensity hm hm₀ hpos hpos₀
+    (hnorm.trans_lt ENNReal.one_lt_top)
+  have hglt := integral_max_log_sub_lt_zero_withDensity hm hm₀ hpos hpos₀ hnorm hne
   obtain ⟨k, hk⟩ := ((integral_tendsto_of_tendsto_of_antitone hZi hgi hanti hlim).eventually
     (gt_mem_nhds hglt)).exists
   refine ⟨r k, hr0 k, Z k, hZi k, hk, ?_⟩
@@ -240,8 +205,8 @@ private theorem tendsto_measure_of_mem_ball [PseudoMetricSpace Θ] {P₀ : Measu
 
 /-- **Wald's consistency theorem for maximum likelihood.** Let `Θ` be a compact metric space and
 `p θ` positive measurable densities with respect to `ν`, each of total mass at most `1`, with
-distinct laws `ν.withDensity (p θ)` for distinct `θ` and with `θ ↦ log p θ x` upper semicontinuous
-for `ν`-almost every `x`. Suppose that for every `θ` there is `r₀ > 0` such that for each ball
+`ν.withDensity (p θ) ≠ ν.withDensity (p θ₀)` for every `θ ≠ θ₀` and `θ ↦ log p θ x` upper
+semicontinuous for `ν`-almost every `x`. Suppose each `θ` admits `r₀ > 0` such that for each ball
 about `θ` of radius `r ∈ (0, r₀]` the supremum of `log (p θ' / p θ₀)` over the ball is measurable
 and its positive part, computed in `ℝ≥0∞`, has finite integral under `P₀ = ν.withDensity (p θ₀)`.
 If the estimators `θhat n` of samples of size `n` satisfy

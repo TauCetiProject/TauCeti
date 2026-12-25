@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Integrals of the logarithm truncated from below
@@ -29,10 +29,10 @@ proof for maximum likelihood.
   measure when `y` is.
 * `MeasureTheory.Integrable.integral_max_log_neg_one_lt_zero`: the strict inequality
   `∫ max (log y) (-1) dμ < 0` for positive integrable `y ≠ 1` with `∫ y dμ ≤ μ(X)`.
-* `MeasureTheory.integrable_and_integral_max_log_sub_lt_zero_withDensity`: its form for positive
-  densities `q` and `p` with respect to a measure `ν`, `q` of mass at most `1` and `p ν` a
-  probability measure: `max (log q - log p) (-1)` is `p ν`-integrable, with negative integral
-  unless the laws `q ν` and `p ν` agree.
+* `MeasureTheory.integrable_max_log_sub_withDensity` gives integrability of the truncated
+  log-likelihood ratio for positive densities of finite mass, even when the laws agree.
+* `MeasureTheory.integral_max_log_sub_lt_zero_withDensity` gives strict negativity for distinct
+  laws when the reference law is a probability and the other law has mass at most one.
 
 ## References
 
@@ -107,19 +107,33 @@ namespace MeasureTheory
 
 variable {X : Type*} [MeasurableSpace X] {ν : Measure X} {q p : X → ℝ}
 
-/-- **The strict information inequality for densities, truncated.** Let `q` and `p` be positive
-measurable densities with respect to `ν`, where `q` has mass at most `1` and `p ν` is a
-probability measure `P`. The truncated log-likelihood ratio `max (log q - log p) (-1)` is
-`P`-integrable, and if the laws `q ν` and `p ν` differ, its `P`-integral is negative. -/
-theorem integrable_and_integral_max_log_sub_lt_zero_withDensity (hq : Measurable q)
+/-- The truncated log-likelihood ratio of two positive measurable densities of finite mass
+is integrable under the reference law, including when the two laws coincide. -/
+theorem integrable_max_log_sub_withDensity (hq : Measurable q)
+    (hp : Measurable p) (hqpos : ∀ x, 0 < q x) (hppos : ∀ x, 0 < p x)
+    [IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (p x))]
+    (hnorm : ν.withDensity (fun x ↦ ENNReal.ofReal (q x)) Set.univ < ⊤) :
+    Integrable (fun x ↦ max (log (q x) - log (p x)) (-1))
+      (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) := by
+  let : IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (q x)) := ⟨hnorm⟩
+  have hint : Integrable q ν := TauCeti.MeasureTheory.integrable_of_eq_withDensity
+    rfl hq.aemeasurable (ae_of_all _ fun x ↦ (hqpos x).le)
+  have hy : Integrable (fun x ↦ q x / p x) (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) := by
+    rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hp.aemeasurable
+      (ae_of_all _ fun x ↦ (hppos x).le)]
+    simpa only [smul_eq_mul, mul_div_cancel₀ _ (hppos _).ne'] using hint
+  simpa only [log_div (hqpos _).ne' (hppos _).ne'] using hy.max_log_neg_one
+
+/-- **The strict information inequality for densities, truncated.** For positive measurable
+densities `q` and `p` with `q` of mass at most one and `p ν` a probability, the truncated
+log-likelihood ratio has negative integral under `p ν` if the laws differ. -/
+theorem integral_max_log_sub_lt_zero_withDensity (hq : Measurable q)
     (hp : Measurable p) (hqpos : ∀ x, 0 < q x) (hppos : ∀ x, 0 < p x)
     [IsProbabilityMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (p x))]
     (hnorm : ν.withDensity (fun x ↦ ENNReal.ofReal (q x)) Set.univ ≤ 1)
     (hne : ν.withDensity (fun x ↦ ENNReal.ofReal (q x)) ≠
       ν.withDensity fun x ↦ ENNReal.ofReal (p x)) :
-    Integrable (fun x ↦ max (log (q x) - log (p x)) (-1))
-        (ν.withDensity fun x ↦ ENNReal.ofReal (p x)) ∧
-      ∫ x, max (log (q x) - log (p x)) (-1) ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p x)) < 0 := by
+    ∫ x, max (log (q x) - log (p x)) (-1) ∂(ν.withDensity fun x ↦ ENNReal.ofReal (p x)) < 0 := by
   set P := ν.withDensity fun x ↦ ENNReal.ofReal (p x) with hP
   have hm' : Measurable fun x ↦ ENNReal.ofReal (p x) := hp.ennreal_ofReal
   have hlt : ∀ᵐ x ∂ν, ENNReal.ofReal (p x) < ⊤ := ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top
@@ -137,8 +151,8 @@ theorem integrable_and_integral_max_log_sub_lt_zero_withDensity (hq : Measurable
   have hlog (x : X) : log (q x / p x) = log (q x) - log (p x) :=
     log_div (hqpos x).ne' (hppos x).ne'
   simp only [← hlog]
-  refine ⟨hyint.max_log_neg_one, hyint.integral_max_log_neg_one_lt_zero
-    (ae_of_all _ fun x ↦ div_pos (hqpos x) (hppos x)) ?_ fun h ↦ hne ?_⟩
+  refine hyint.integral_max_log_neg_one_lt_zero
+    (ae_of_all _ fun x ↦ div_pos (hqpos x) (hppos x)) ?_ fun h ↦ hne ?_
   · rw [hP, integral_withDensity_eq_integral_toReal_smul hm' hlt]
     simp only [hy, probReal_univ]
     rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun x ↦ (hqpos x).le)
