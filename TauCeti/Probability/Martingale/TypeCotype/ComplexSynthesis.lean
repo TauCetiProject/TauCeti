@@ -38,33 +38,37 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
+section TypeBound
+
+-- `MartingaleTypeBound` quantifies over finite sample spaces in `Type`.
 variable {K : Type} [Fintype K] {mK : MeasurableSpace K} [DiscreteMeasurableSpace K]
   {ν : Measure K} {F : Filtration ℕ mK} {n : ℕ}
 
 /-- A diagonal martingale type bound controls finite synthesis by twice its constant. -/
-theorem MartingaleTypeBound.norm_finiteSynthesisLp_le {𝕜 E : Type*}
+theorem MartingaleTypeBound.norm_condDiffSynthesisLp_le {𝕜 E : Type*}
     [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] [CompleteSpace E]
     [IsProbabilityMeasure ν] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
     {C : ℝ≥0} (h : MartingaleTypeBound E p.toReal p.toReal C)
     (u : Lp E p (ν.prod (Measure.count : Measure (Fin (n + 1))))) :
-    ‖finiteSynthesisLp (𝕜 := 𝕜) ν F n p u‖ ≤ 2 * C * ‖u‖ := by
-  have havg : (fun z : K × Fin (n + 1) ↦
-      ⨍ a in {z}, u a ∂(ν.prod (Measure.count : Measure (Fin (n + 1)))))
-      =ᵐ[ν.prod Measure.count] u := by
-    apply ae_iff_of_countable.2
-    intro z hz
-    simp only [setAverage_eq, integral_singleton, smul_smul, measureReal_def]
-    rw [inv_mul_cancel₀ (ENNReal.toReal_ne_zero.mpr ⟨hz, measure_ne_top _ _⟩), one_smul]
+    ‖condDiffSynthesisLp (𝕜 := 𝕜) ν F n p u‖ ≤ 2 * C * ‖u‖ := by
+  have havg := ae_setAverage_singleton_eq (ν.prod (Measure.count : Measure (Fin (n + 1))))
+    (u : K × Fin (n + 1) → E)
   have hs := h.eLpNorm_sum_diffCoeff_smul_le (ν := ν) (F := F)
     (by simpa using ENNReal.toReal_mono hp (show 1 ≤ p from Fact.out)) n
     (fun z : K × Fin (n + 1) ↦ ⨍ a in {z}, u a ∂(ν.prod (Measure.count : Measure (Fin (n + 1)))))
   rw [ENNReal.ofReal_toReal hp, eLpNorm_congr_ae havg,
-    ← eLpNorm_congr_ae (coeFn_finiteSynthesisLp (𝕜 := 𝕜) ν F n p u)] at hs
+    ← eLpNorm_congr_ae (coeFn_condDiffSynthesisLp (𝕜 := 𝕜) ν F n p u)] at hs
   have ht := ENNReal.toReal_mono (by finiteness) hs
   simpa [Lp.norm_def] using ht
 
+end TypeBound
+
 namespace CompatibleCouple
+
+variable {K : Type*} [Fintype K] {mK : MeasurableSpace K} [DiscreteMeasurableSpace K]
+
+section Bochner
 
 variable {𝕜 X₀ X₁ V : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
   [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀] [NormedSpace ℝ X₀]
@@ -76,26 +80,26 @@ variable {𝕜 X₀ X₁ V : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebr
   (F : Filtration ℕ mK) (n : ℕ) (p₀ p₁ : ℝ≥0∞) [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)]
 
 /-- Finite synthesis restricted to the upper endpoint of a Bochner couple. -/
-def upperFiniteSynthesisLp :
+def upperCondDiffSynthesisLp :
     bochnerUpperEndpoint 𝕜 X₁ p₁ (ν.prod (Measure.count : Measure (Fin (n + 1)))) →L[𝕜]
       bochnerUpperEndpoint 𝕜 X₁ p₁ ν :=
-  ((finiteSynthesisLp (𝕜 := 𝕜) ν F n p₁).comp
+  ((condDiffSynthesisLp (𝕜 := 𝕜) ν F n p₁).comp
     (bochnerUpperEndpoint 𝕜 X₁ p₁
       (ν.prod (Measure.count : Measure (Fin (n + 1))))).subtypeL).codRestrict _
       fun _ ↦ by simp
 
 /-- The upper-endpoint synthesis has the usual underlying Lᵖ class. -/
 @[simp]
-theorem coe_upperFiniteSynthesisLp (u : bochnerUpperEndpoint 𝕜 X₁ p₁
+theorem coe_upperCondDiffSynthesisLp (u : bochnerUpperEndpoint 𝕜 X₁ p₁
     (ν.prod (Measure.count : Measure (Fin (n + 1))))) :
-    (upperFiniteSynthesisLp (𝕜 := 𝕜) (X₁ := X₁) ν F n p₁ u : Lp X₁ p₁ ν) =
-      finiteSynthesisLp (𝕜 := 𝕜) ν F n p₁
+    (upperCondDiffSynthesisLp (𝕜 := 𝕜) (X₁ := X₁) ν F n p₁ u : Lp X₁ p₁ ν) =
+      condDiffSynthesisLp (𝕜 := 𝕜) ν F n p₁
         (u : Lp X₁ p₁ (ν.prod (Measure.count : Measure (Fin (n + 1))))) :=
   (rfl)
 
 /-- Synthesis on the sum of the input Bochner couple, expressed using singleton averages
 and indicators in the sum of the output couple. -/
-def bochnerSynthesis :
+def bochnerCondDiffSynthesis :
     (C.bochnerCouple p₀ p₁ (ν.prod (Measure.count : Measure (Fin (n + 1))))).SumSpace →L[𝕜]
       (C.bochnerCouple p₀ p₁ ν).SumSpace :=
   ∑ x, (C.bochnerIndicator p₀ p₁ (measurableSet_singleton x) (measure_ne_top ν _)).comp
@@ -105,65 +109,63 @@ def bochnerSynthesis :
 
 /-- On the first endpoint, synthesis on the sum agrees with synthesis on Lᵖ. -/
 @[simp]
-theorem bochnerSynthesis_fstToSum (u : Lp X₀ p₀
+theorem bochnerCondDiffSynthesis_fstToSum (u : Lp X₀ p₀
     (ν.prod (Measure.count : Measure (Fin (n + 1))))) :
-    C.bochnerSynthesis ν F n p₀ p₁
+    C.bochnerCondDiffSynthesis ν F n p₀ p₁
       ((C.bochnerCouple p₀ p₁ (ν.prod (Measure.count : Measure (Fin (n + 1))))).fstToSum u) =
-      (C.bochnerCouple p₀ p₁ ν).fstToSum (finiteSynthesisLp (𝕜 := 𝕜) ν F n p₀ u) := by
-  simp only [bochnerSynthesis, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
+      (C.bochnerCouple p₀ p₁ ν).fstToSum (condDiffSynthesisLp (𝕜 := 𝕜) ν F n p₀ u) := by
+  simp only [bochnerCondDiffSynthesis, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
     Pi.smul_apply, ContinuousLinearMap.comp_apply, bochnerSetAverage_fstToSum]
   simp only [← map_smul, ← map_sum, bochnerIndicator_fstToSum]
-  rw [finiteSynthesisLp_apply]
+  rw [condDiffSynthesisLp_apply]
   simp only [algebraMap_smul]
 
 /-- On the second endpoint, synthesis on the sum agrees with synthesis on the upper
 Bochner endpoint. -/
 @[simp]
-theorem bochnerSynthesis_sndToSum (u : bochnerUpperEndpoint 𝕜 X₁ p₁
+theorem bochnerCondDiffSynthesis_sndToSum (u : bochnerUpperEndpoint 𝕜 X₁ p₁
     (ν.prod (Measure.count : Measure (Fin (n + 1))))) :
-    C.bochnerSynthesis ν F n p₀ p₁
+    C.bochnerCondDiffSynthesis ν F n p₀ p₁
       ((C.bochnerCouple p₀ p₁ (ν.prod (Measure.count : Measure (Fin (n + 1))))).sndToSum u) =
       (C.bochnerCouple p₀ p₁ ν).sndToSum
-        (upperFiniteSynthesisLp (𝕜 := 𝕜) (X₁ := X₁) ν F n p₁ u) := by
-  simp only [bochnerSynthesis, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
+        (upperCondDiffSynthesisLp (𝕜 := 𝕜) (X₁ := X₁) ν F n p₁ u) := by
+  simp only [bochnerCondDiffSynthesis, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
     Pi.smul_apply, ContinuousLinearMap.comp_apply, bochnerSetAverage_sndToSum]
   simp only [← map_smul, ← map_sum, bochnerIndicator_sndToSum]
   congr 1
   apply Subtype.ext
-  rw [coe_upperFiniteSynthesisLp, finiteSynthesisLp_apply]
+  rw [coe_upperCondDiffSynthesisLp, condDiffSynthesisLp_apply]
   simp only [Submodule.coe_sum, coe_bochnerUpperIndicatorL_apply, algebraMap_smul]
 
 /-- The endpoint synthesis maps agree on the intersection of the Bochner couple. -/
-theorem finiteSynthesisLp_compatible
+theorem fstToSum_condDiffSynthesisLp_interFst
     (u : (C.bochnerCouple p₀ p₁
       (ν.prod (Measure.count : Measure (Fin (n + 1))))).inter) :
     (C.bochnerCouple p₀ p₁ ν).fstToSum
-        (finiteSynthesisLp (𝕜 := 𝕜) ν F n p₀
+        (condDiffSynthesisLp (𝕜 := 𝕜) ν F n p₀
           ((C.bochnerCouple p₀ p₁ (ν.prod (Measure.count : Measure (Fin (n + 1))))).interFst u)) =
       (C.bochnerCouple p₀ p₁ ν).sndToSum
-        (upperFiniteSynthesisLp (𝕜 := 𝕜) (X₁ := X₁) ν F n p₁
+        (upperCondDiffSynthesisLp (𝕜 := 𝕜) (X₁ := X₁) ν F n p₁
           ((C.bochnerCouple p₀ p₁
             (ν.prod (Measure.count : Measure (Fin (n + 1))))).interSnd u)) := by
-  rw [← C.bochnerSynthesis_fstToSum ν F n p₀ p₁,
-    ← C.bochnerSynthesis_sndToSum ν F n p₀ p₁,
+  rw [← C.bochnerCondDiffSynthesis_fstToSum ν F n p₀ p₁,
+    ← C.bochnerCondDiffSynthesis_sndToSum ν F n p₀ p₁,
     (C.bochnerCouple p₀ p₁ (ν.prod (Measure.count : Measure (Fin (n + 1))))).fstToSum_interFst]
 
 /-- Synthesis on the sum is the map induced by the two endpoint synthesis maps. -/
-theorem bochnerSynthesis_eq_sumLift :
-    C.bochnerSynthesis ν F n p₀ p₁ =
+theorem bochnerCondDiffSynthesis_eq_sumLift :
+    C.bochnerCondDiffSynthesis ν F n p₀ p₁ =
       (C.bochnerCouple p₀ p₁ (ν.prod (Measure.count : Measure (Fin (n + 1))))).sumLift
         ((C.bochnerCouple p₀ p₁ ν).fstToSum.comp
-          (finiteSynthesisLp (𝕜 := 𝕜) ν F n p₀))
+          (condDiffSynthesisLp (𝕜 := 𝕜) ν F n p₀))
         ((C.bochnerCouple p₀ p₁ ν).sndToSum.comp
-          (upperFiniteSynthesisLp (𝕜 := 𝕜) (X₁ := X₁) ν F n p₁))
-        (C.finiteSynthesisLp_compatible ν F n p₀ p₁) :=
+          (upperCondDiffSynthesisLp (𝕜 := 𝕜) (X₁ := X₁) ν F n p₁))
+        (C.fstToSum_condDiffSynthesisLp_interFst ν F n p₀ p₁) :=
   (C.bochnerCouple p₀ p₁ (ν.prod (Measure.count : Measure (Fin (n + 1))))).sumLift_unique _ _ _
-    (ContinuousLinearMap.ext (C.bochnerSynthesis_fstToSum ν F n p₀ p₁))
-    (ContinuousLinearMap.ext (C.bochnerSynthesis_sndToSum ν F n p₀ p₁))
+    (ContinuousLinearMap.ext (C.bochnerCondDiffSynthesis_fstToSum ν F n p₀ p₁))
+    (ContinuousLinearMap.ext (C.bochnerCondDiffSynthesis_sndToSum ν F n p₀ p₁))
 
-end CompatibleCouple
-
-namespace CompatibleCouple
+end Bochner
 
 section Interpolation
 
@@ -176,44 +178,51 @@ variable {X₀ X₁ V : Type*}
 
 /-- Synthesis between the complex interpolation spaces of two Bochner couples, with
 counting measure on the finite input time index. -/
-def complexMethodSynthesis (θ : ℝ) :
+def complexMethodCondDiffSynthesis (θ : ℝ) :
     (C.bochnerCouple p₀ p₁ (ν.prod (Measure.count : Measure (Fin (n + 1))))).ComplexMethodSpace θ
       →L[ℂ] (C.bochnerCouple p₀ p₁ ν).ComplexMethodSpace θ :=
-  ComplexMethodSpace.map θ (finiteSynthesisLp (𝕜 := ℂ) ν F n p₀)
-    (upperFiniteSynthesisLp (𝕜 := ℂ) (X₁ := X₁) ν F n p₁)
-    (C.finiteSynthesisLp_compatible ν F n p₀ p₁)
+  ComplexMethodSpace.map θ (condDiffSynthesisLp (𝕜 := ℂ) ν F n p₀)
+    (upperCondDiffSynthesisLp (𝕜 := ℂ) (X₁ := X₁) ν F n p₁)
+    (C.fstToSum_condDiffSynthesisLp_interFst ν F n p₀ p₁)
 
 /-- Interpolated synthesis lies over synthesis on the sum spaces. -/
 @[simp]
-theorem toSum_complexMethodSynthesis (θ : ℝ)
+theorem toSum_complexMethodCondDiffSynthesis (θ : ℝ)
     (u : (C.bochnerCouple p₀ p₁
       (ν.prod (Measure.count : Measure (Fin (n + 1))))).ComplexMethodSpace θ) :
-    ComplexMethodSpace.toSum (C.complexMethodSynthesis ν F n p₀ p₁ θ u) =
-      C.bochnerSynthesis ν F n p₀ p₁ (ComplexMethodSpace.toSum u) := by
-  rw [complexMethodSynthesis, ComplexMethodSpace.toSum_map, C.bochnerSynthesis_eq_sumLift]
+    ComplexMethodSpace.toSum (C.complexMethodCondDiffSynthesis ν F n p₀ p₁ θ u) =
+      C.bochnerCondDiffSynthesis ν F n p₀ p₁ (ComplexMethodSpace.toSum u) := by
+  rw [complexMethodCondDiffSynthesis, ComplexMethodSpace.toSum_map,
+    C.bochnerCondDiffSynthesis_eq_sumLift]
 
 /-- At parameter zero, interpolated synthesis agrees with the first endpoint operator. -/
 @[simp]
-theorem toFst_complexMethodSynthesis
+theorem toFst_complexMethodCondDiffSynthesis
     (u : (C.bochnerCouple p₀ p₁
       (ν.prod (Measure.count : Measure (Fin (n + 1))))).ComplexMethodSpace 0) :
-    ComplexMethodSpace.toFst (C.complexMethodSynthesis ν F n p₀ p₁ 0 u) =
-      finiteSynthesisLp (𝕜 := ℂ) ν F n p₀ (ComplexMethodSpace.toFst u) := by
-  simp [complexMethodSynthesis]
+    ComplexMethodSpace.toFst (C.complexMethodCondDiffSynthesis ν F n p₀ p₁ 0 u) =
+      condDiffSynthesisLp (𝕜 := ℂ) ν F n p₀ (ComplexMethodSpace.toFst u) := by
+  simp [complexMethodCondDiffSynthesis]
 
 /-- At parameter one, interpolated synthesis agrees with the second endpoint operator. -/
 @[simp]
-theorem toSnd_complexMethodSynthesis
+theorem toSnd_complexMethodCondDiffSynthesis
     (u : (C.bochnerCouple p₀ p₁
       (ν.prod (Measure.count : Measure (Fin (n + 1))))).ComplexMethodSpace 1) :
-    ComplexMethodSpace.toSnd (C.complexMethodSynthesis ν F n p₀ p₁ 1 u) =
-      upperFiniteSynthesisLp (𝕜 := ℂ) (X₁ := X₁) ν F n p₁
+    ComplexMethodSpace.toSnd (C.complexMethodCondDiffSynthesis ν F n p₀ p₁ 1 u) =
+      upperCondDiffSynthesisLp (𝕜 := ℂ) (X₁ := X₁) ν F n p₁
         (ComplexMethodSpace.toSnd u) := by
-  simp [complexMethodSynthesis]
+  simp [complexMethodCondDiffSynthesis]
 
 end Interpolation
 
-variable {X₀ X₁ V : Type*}
+end CompatibleCouple
+
+namespace CompatibleCouple
+
+-- `MartingaleTypeBound` quantifies over finite sample spaces in `Type`.
+variable {K : Type} [Fintype K] {mK : MeasurableSpace K} [DiscreteMeasurableSpace K]
+  {X₀ X₁ V : Type*}
   [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] [CompleteSpace X₀]
   [NormedAddCommGroup X₁] [NormedSpace ℂ X₁] [CompleteSpace X₁]
   [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
@@ -222,20 +231,20 @@ variable {X₀ X₁ V : Type*}
 
 /-- Diagonal martingale type bounds at finite endpoint exponents give a bound for
 interpolated synthesis by the geometric mean of twice the endpoint constants. -/
-theorem norm_complexMethodSynthesis_le {θ : ℝ}
+theorem norm_complexMethodCondDiffSynthesis_le {θ : ℝ}
     (hθ : θ ∈ Set.Icc 0 1) (hp₀ : p₀ ≠ ∞) (hp₁ : p₁ ≠ ∞) {C₀ C₁ : ℝ≥0}
     (h₀ : MartingaleTypeBound X₀ p₀.toReal p₀.toReal C₀)
     (h₁ : MartingaleTypeBound X₁ p₁.toReal p₁.toReal C₁)
     (u : (C.bochnerCouple p₀ p₁
       (ν.prod (Measure.count : Measure (Fin (n + 1))))).ComplexMethodSpace θ) :
-    ‖C.complexMethodSynthesis ν F n p₀ p₁ θ u‖ ≤
+    ‖C.complexMethodCondDiffSynthesis ν F n p₀ p₁ θ u‖ ≤
       (2 * (C₀ : ℝ)) ^ (1 - θ) * (2 * (C₁ : ℝ)) ^ θ * ‖u‖ := by
   exact ComplexMethodSpace.norm_map_le _ _ _ hθ (by positivity) (by positivity)
-    (h₀.norm_finiteSynthesisLp_le (𝕜 := ℂ) (ν := ν) (F := F) (n := n) hp₀)
+    (h₀.norm_condDiffSynthesisLp_le (𝕜 := ℂ) (ν := ν) (F := F) (n := n) hp₀)
     (fun v ↦ by
-      have hv := h₁.norm_finiteSynthesisLp_le (𝕜 := ℂ) (ν := ν) (F := F) (n := n) hp₁
+      have hv := h₁.norm_condDiffSynthesisLp_le (𝕜 := ℂ) (ν := ν) (F := F) (n := n) hp₁
         (v : Lp X₁ p₁ (ν.prod (Measure.count : Measure (Fin (n + 1)))))
-      simpa only [← coe_upperFiniteSynthesisLp, Submodule.norm_coe] using hv) u
+      simpa only [← coe_upperCondDiffSynthesisLp, Submodule.norm_coe] using hv) u
 
 end CompatibleCouple
 end TauCeti
