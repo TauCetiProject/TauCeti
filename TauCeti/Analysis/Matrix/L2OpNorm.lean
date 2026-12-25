@@ -43,6 +43,8 @@ rather than restricting scalars, so that no algebra diamond arises.
 
 * `Matrix.opNorm_toEuclideanLin`: the operator-norm unitarily invariant seminorm of
   `A.toEuclideanLin` equals the scoped `ℓ²` operator norm of `A`.
+* `Matrix.isometry_toEuclideanLin_trans_toContinuousLinearMap`: sending a matrix to its continuous
+  linear map between Euclidean spaces is an isometry for the operator norms.
 * `Matrix.l2_opNorm_eq_singularValues_zero`: the scoped `ℓ²` operator norm is the largest
   singular value of `Matrix.toEuclideanLin A`.
 * `Matrix.l2_opNorm_le_of_forall_norm_mulVec_le`: an operator norm bound from a bound on every
@@ -127,6 +129,12 @@ theorem opNorm_toEuclideanLin {m : Type*} [Fintype m] (A : Matrix m n 𝕜) :
       ‖A‖ := by
   rw [TauCeti.UnitarilyInvariantSeminorm.opNorm_apply, Matrix.l2_opNorm_def,
     LinearEquiv.trans_apply]
+
+/-- Sending a rectangular matrix to its continuous linear map between Euclidean spaces is an
+isometry from the scoped `ℓ²` operator norm to the operator norm. -/
+theorem isometry_toEuclideanLin_trans_toContinuousLinearMap {m : Type*} [Fintype m] :
+    Isometry (toEuclideanLin (𝕜 := 𝕜) (m := m) (n := n) ≪≫ₗ LinearMap.toContinuousLinearMap) :=
+  AddMonoidHomClass.isometry_of_norm _ fun A ↦ (l2_opNorm_def A).symm
 
 /-- The scoped `ℓ²` operator norm of a rectangular matrix is its largest singular value,
 with singular values indexed from zero and extended by zero. This applies
