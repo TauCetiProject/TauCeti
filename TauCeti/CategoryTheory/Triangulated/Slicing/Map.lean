@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.Map
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Filtration.Map
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Metric
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Relabel
+import TauCeti.CategoryTheory.EssentialImage
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
@@ -151,11 +152,9 @@ theorem phiMinus_map_obj : (s.map F).phiMinus (F.obj E) = s.phiMinus E := by
 /-- Taking images under a triangulated equivalence does not change the distance of two slicings. -/
 @[simp]
 theorem edist_map_map : edist (s.map F) (t.map F) = edist s t := by
-  rw [edist_eq_iSup, edist_eq_iSup]
-  refine le_antisymm (iSup_le fun Y ↦ le_iSup_of_le (F.objPreimage Y) ?_)
-    (iSup_le fun E ↦ le_iSup_of_le (F.obj E) (by simp))
-  have e := F.objObjPreimageIso Y
-  simp [← phiPlus_congr _ e, ← phiMinus_congr _ e]
+  rw [edist_eq_iSup, edist_eq_iSup, ← F.iSup_comp_obj fun _ _ e ↦ by
+    simp only [phiPlus_congr _ e, phiMinus_congr _ e]]
+  simp
 
 /-- `s ↦ s.map F` is an isometry for the generalised metric on slicings. -/
 theorem isometry_map : Isometry fun s : Slicing C ↦ s.map F :=
