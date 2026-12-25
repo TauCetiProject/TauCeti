@@ -49,7 +49,7 @@ transformation by `exp x`.
 * `LieDerivation.expGauge_neg_expGauge` and `LieDerivation.expGauge_expGauge_neg`: `exp (-x)`
   inverts the gauge transformation by `exp x`.
 * `LieDerivation.zero_expGauge`: for `D = 0` the gauge transformation is `exp (ad x)`.
-* `LieDerivation.map_expGauge_add`: affine maps intertwining gauge transformations.
+* `LinearMap.map_expGauge_add`: affine maps intertwining gauge transformations.
 * `LieHom.map_expGauge`: naturality in the Lie algebra with derivation.
 * `LieDerivation.expGauge_eq_exp_mul_mul_exp_neg_sub` and `Derivation.matrixGauge_nilpotentExpUnit`:
   the comparisons with associative algebras and with matrices.
@@ -152,8 +152,8 @@ let `x ∈ L` and `x' ∈ L'` satisfy `T ⁅x, y⁆ = ⁅x', T y⁆` for all `y`
 The map `T` need not preserve brackets. For instance, it may be a homomorphism of Lie algebras
 followed by multiplication by a scalar, as in the pullback of connections along a change of
 coordinate. -/
-theorem map_expGauge_add {L' : Type*} [LieRing L'] [LieAlgebra K L'] (T : L →ₗ[K] L')
-    {D : LieDerivation K L L} {D' : LieDerivation K L' L'} {x : L} {x' z : L'}
+theorem _root_.LinearMap.map_expGauge_add {L' : Type*} [LieRing L'] [LieAlgebra K L']
+    (T : L →ₗ[K] L') {D : LieDerivation K L L} {D' : LieDerivation K L' L'} {x : L} {x' z : L'}
     (hT : ∀ y, T ⁅x, y⁆ = ⁅x', T y⁆) (hD : D' x' = T (D x) + ⁅x', z⁆)
     (hx : IsNilpotent (LieAlgebra.ad K L x)) (hx' : IsNilpotent (LieAlgebra.ad K L' x')) (A : L) :
     T (D.expGauge x A) + z = D'.expGauge x' (T A + z) := by
@@ -177,7 +177,7 @@ theorem _root_.LieHom.map_expGauge {L' : Type*} [LieRing L'] [LieAlgebra K L']
     (hD : D' (g x) = g (D x)) (hx : IsNilpotent (LieAlgebra.ad K L x))
     (hgx : IsNilpotent (LieAlgebra.ad K L' (g x))) (A : L) :
     g (D.expGauge x A) = D'.expGauge (g x) (g A) := by
-  simpa using map_expGauge_add (g : L →ₗ[K] L') (z := 0) (by simp) (by simpa using hD) hx hgx A
+  simpa using (g : L →ₗ[K] L').map_expGauge_add (z := 0) (by simp) (by simpa using hD) hx hgx A
 
 /-! ### The representation by infinitesimal gauge transformations -/
 

@@ -11,9 +11,10 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Weights.Eigenvector
 public import TauCeti.LinearAlgebra.Submodule.EqOn
-import TauCeti.Algebra.DirectSum.BaseChange
+import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.LinearAlgebra.End.DiagonalAction
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # The grading automorphisms attached to an integral semisimple element

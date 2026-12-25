@@ -25,9 +25,6 @@ decomposition as soon as its scalar extensions are (`DirectSum.IsInternal.of_bas
 flatness, an independent family containing the scalar extensions of a family with supremum `⊤`
 consists of these scalar extensions (`iSupIndep.baseChange_eq_of_le`).
 
-A tensor in `M ⊗ N` is a sum of pure tensors whose right factors are homogeneous for a given family
-of submodules spanning `N` (`TensorProduct.inductionOn_iSup`).
-
 Adapted from `Mei/Algebra/DirectSum/BaseChange.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `68536122a97fed8e87bc6870b9427151971b9ab2` (Apache 2.0).
@@ -53,24 +50,6 @@ theorem coe_decompose_baseChange_tmul (s : S) (x : M) (i : ι) :
     (fun _ _ h => Submodule.tmul_mem_baseChange_of_mem s h) i x).symm
 
 end DirectSum
-
-/-- **Induction on homogeneous pure tensors.** If the submodules `p i` span `N`, then a property of
-elements of `M ⊗ N` holds for all of them as soon as it holds for `0` and for the pure tensors
-`m ⊗ n` with `n` in one of the `p i`, and is stable under addition. -/
-@[elab_as_elim]
-theorem TensorProduct.inductionOn_iSup {R M N : Type*} {ι : Sort*} [CommSemiring R]
-    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] {p : ι → Submodule R N}
-    (hp : ⨆ i, p i = ⊤) {motive : M ⊗[R] N → Prop} (z : M ⊗[R] N) (zero : motive 0)
-    (tmul : ∀ (i : ι) (m : M), ∀ n ∈ p i, motive (m ⊗ₜ n))
-    (add : ∀ y z, motive y → motive z → motive (y + z)) : motive z := by
-  induction z with
-  | add y z hy hz => exact add y z hy hz
-  | tmul m n =>
-    have hn : n ∈ ⨆ i, p i := hp ▸ Submodule.mem_top
-    induction hn using Submodule.iSup_induction' with
-    | mem i n hn => exact tmul i m n hn
-    | zero => simpa using zero
-    | add n n' _ _ h h' => simpa only [tmul_add] using add _ _ h h'
 
 section Ring
 

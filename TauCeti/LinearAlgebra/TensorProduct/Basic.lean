@@ -22,11 +22,12 @@ functional, and records its behavior on pure tensors and under tensor-product ma
 Such contractions extract coordinates and test tensor identities, supporting componentwise
 arguments about coactions and weight spaces. The file also proves the tensor identity that makes
 the Casimir element of a trace commute with multiplication, and writes every tensor as a sum of
-pure tensors over a finite spanning family of the right factor. It also expands pure tensors
-with a multiset sum in one factor, and pure tensors of two finite linear combinations. It
-shows that a scalar action which can be moved across `M ⊗[R] N` can also be moved across
-`M ⊗[R] (N ⊗[K] P)`. Finally, it computes the iterates of the tensor product of two semilinear
-endomorphisms on pure tensors and on pure tensors of eigenvectors.
+pure tensors over a finite spanning family of the right factor. More generally, it gives an
+induction principle for tensors by pure tensors whose right factors lie in one of a family of
+spanning submodules. It also expands pure tensors with a multiset sum in one factor, and pure
+tensors of two finite linear combinations. It shows that a scalar action which can be moved across
+`M ⊗[R] N` can also be moved across `M ⊗[R] (N ⊗[K] P)`. Finally, it computes the iterates of the
+tensor product of two semilinear endomorphisms on pure tensors and on pure tensors of eigenvectors.
 
 ## Main declarations
 
@@ -81,6 +82,8 @@ endomorphisms on pure tensors and on pure tensors of eigenvectors.
   `TensorProduct.map` negates the tensor-product map.
 * `TensorProduct.exists_eq_sum_tmul_of_span_eq_top`: over a finite spanning family of the right
   factor, every tensor is a sum of pure tensors with those right factors.
+* `TensorProduct.inductionOn_iSup`: induction on pure tensors whose right factors lie in one of the
+  members of a family of submodules spanning the right factor.
 * `TensorProduct.nontrivial_right`: the right factor is nontrivial when the tensor product is.
 * `TensorProduct.mk_one_eq_rTensor_comp_lid_symm`: the map `M → A ⊗[R] M`, `m ↦ 1 ⊗ m`, is the
   structure map `R → A` tensored with `M`.
@@ -586,6 +589,23 @@ theorem exists_eq_sum_tmul_of_span_eq_top {κ : Type*} [Fintype κ] {n : κ → 
     obtain ⟨m, rfl⟩ := hx
     obtain ⟨m', rfl⟩ := hy
     exact ⟨m + m', by simp [add_tmul, Finset.sum_add_distrib]⟩
+
+/-- **Induction on homogeneous pure tensors.** If the submodules `p i` span `N`, then a property of
+elements of `M ⊗ N` holds for all of them as soon as it holds for `0` and for the pure tensors
+`m ⊗ n` with `n` in one of the `p i`, and is stable under addition. -/
+@[elab_as_elim]
+theorem inductionOn_iSup {ι : Sort*} {p : ι → Submodule R N} (hp : ⨆ i, p i = ⊤)
+    {motive : M ⊗[R] N → Prop} (z : M ⊗[R] N) (zero : motive 0)
+    (tmul : ∀ (i : ι) (m : M), ∀ n ∈ p i, motive (m ⊗ₜ n))
+    (add : ∀ y z, motive y → motive z → motive (y + z)) : motive z := by
+  induction z with
+  | add y z hy hz => exact add y z hy hz
+  | tmul m n =>
+    have hn : n ∈ ⨆ i, p i := hp ▸ Submodule.mem_top
+    induction hn using Submodule.iSup_induction' with
+    | mem i n hn => exact tmul i m n hn
+    | zero => simpa using zero
+    | add n n' _ _ h h' => simpa only [tmul_add] using add _ _ h h'
 
 /-- Splitting `F ⊗ F - id - (D ⊗ id + id ⊗ D)` into the terms in which one factor is the defect
 `F - id - D` and the term `(F - id) ⊗ (F - id)` in which both factors move. -/

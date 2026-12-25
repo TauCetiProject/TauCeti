@@ -10,10 +10,10 @@ public import TauCeti.Algebra.Lie.AdjointAction.GradingAut
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
 public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 public import TauCeti.RingTheory.Derivation.LogDeriv
-import TauCeti.Algebra.DirectSum.BaseChange
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.RestrictScalars
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Rescaled pullback of connections along a change of coordinate
@@ -195,7 +195,7 @@ theorem isNilpotent_ad_gradedPullback (σ : B →ₐ[K] B') (v : B'ˣ) {x : B �
         (ad K (B' ⊗[K] 𝔤) (gradedPullback hρ σ v x) ^ n) (c • u) =
           c • (ad K (B' ⊗[K] 𝔤) (gradedPullback hρ σ v x) ^ n) u := by
       induction n with
-      | zero => rfl
+      | zero => rw [pow_zero, one_apply_eq_self, one_apply_eq_self]
       | succ n ih => rw [pow_succ', mul_apply_eq_comp, ih, mul_apply_eq_comp, ad_apply, lie_smul,
           ad_apply]
     rw [hb, hpow, ← LieHom.map_ad_pow, hN, LinearMap.zero_apply, map_zero, smul_zero,
@@ -254,9 +254,8 @@ theorem connectionPullback_connectionPullback {δ' : Derivation K B' B'}
       connectionPullback hρ (τ.comp σ) (Units.map (τ : B' →* B'') v * w) δ'' a := by
   have hv : δ''.logDeriv (.ofMul (Units.map (τ : B' →* B'') v)) =
       w * τ (δ'.logDeriv (.ofMul v)) := by
-    simp only [Derivation.logDeriv_apply, ← map_inv, Units.coe_map, MonoidHom.coe_ofClass, hτ,
-      smul_eq_mul, map_mul]
-    ring
+    simpa using δ'.logDeriv_map δ'' (σ := (τ : B' →+* B''))
+      (T := (w : B'') • (τ : B' →+* B'').toSemilinearMap) (u := v) (by simpa using hτ v)
   simp only [connectionPullback_def, map_sub, gradedPullback_smul, gradedPullback_gradedPullback,
     gradedPullback_one_tmul_self, ofMul_mul, map_add, hv, Units.val_mul, Units.coe_map,
     MonoidHom.coe_ofClass]
@@ -271,7 +270,7 @@ theorem connectionPullback_expGauge [Algebra ℚ K] {δ : Derivation K B B} {δ'
     connectionPullback hρ σ v δ' ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a) =
       (Lie.Derivation.ofDerivation 𝔤 δ').expGauge (gradedPullback hρ σ v x)
         (connectionPullback hρ σ v δ' a) := by
-  simpa [connectionPullback_def, sub_eq_add_neg] using LieDerivation.map_expGauge_add
+  simpa [connectionPullback_def, sub_eq_add_neg] using LinearMap.map_expGauge_add
     ((v : B') • (gradedPullback hρ σ v : B ⊗[K] 𝔤 →ₗ[K] B' ⊗[K] 𝔤))
     (z := -(δ'.logDeriv (.ofMul v) • (1 : B') ⊗ₜ[K] ρ)) (by simp)
     (by rw [ofDerivation_gradedPullback hρ hσ, lie_neg, lie_smul, ← lie_skew, smul_neg,

@@ -41,12 +41,12 @@ power series `u X + ⋯` with `u` a unit of `R`, on the elements `q ∈ R((X)) �
 (`IsSl2Triple.operCoordChangeHom`). The action is natural in `R` and preserves the elements `q`
 without a pole. It is the action by pullback of connections: the pullback of `d/dX + f + q` along
 `φ`, rescaled by `(φ')^ρ`, has the normal form `d/dX + f + q^φ`
-(`IsSl2Triple.normalForm_connectionPullback_eq_operCoordChange`). To first order, along the vector
-field `a ∂_X`, the action is
+(`IsSl2Triple.normalForm_connectionPullback_eq_one_tmul_f_add_operCoordChange`). To first order,
+along the vector field `a ∂_X`, the action is
 
 `δ_a q = a q' + a' (q + [ρ, q]) - (1/2) a''' e`
 
-(`IsSl2Triple.operDeriv`).
+(`IsSl2Triple.operLieDeriv`).
 
 For `𝔤 = 𝔰𝔩₂` the centralizer of `e` is spanned by `e`, and these are the formulas of
 `TauCeti.ProjectiveGeneralLinear.operPullback` and `TauCeti.ProjectiveGeneralLinear.operLieDeriv`.
@@ -68,9 +68,9 @@ algebraic group.
 * `IsSl2Triple.map_operCoordChange`: naturality in `R`.
 * `IsSl2Triple.operCoordChange_mem_image_iff`: changes of coordinate preserve the representatives
   without a pole.
-* `IsSl2Triple.normalForm_connectionPullback_eq_operCoordChange` and
-  `IsSl2Triple.exists_expGauge_expGauge_connectionPullback_eq_operCoordChange`: comparison with the
-  pullback of connections.
+* `IsSl2Triple.normalForm_connectionPullback_eq_one_tmul_f_add_operCoordChange` and
+  `IsSl2Triple.exists_expGauge_expGauge_connectionPullback_eq_one_tmul_f_add_operCoordChange`:
+  comparison with the pullback of connections.
 * `IsSl2Triple.operCoordChange_infinitesimal_apply`: `q ↦ q + ε δ_a q` is the change of coordinate
   along `X + ε a`, `ε² = 0`.
 
@@ -163,18 +163,22 @@ theorem operCoordChange_eq_sub (φ : FormalCoordinate R) (q : R⸨X⸩ ⊗[K] �
 
 @[simp]
 theorem operCoordChange_one : t.operCoordChange hρ (1 : FormalCoordinate R) = .refl _ :=
-  Equiv.ext (t.operSubst_one hρ)
+  Equiv.ext fun q ↦ by rw [operCoordChange_apply, ← operSubst, operSubst_one, Equiv.refl_apply]
 
 /-- **Changes of coordinate compose contravariantly**: `q^(φ ∘ ψ) = (q^φ)^ψ`. -/
 @[simp]
 theorem operCoordChange_mul (φ ψ : FormalCoordinate R) :
     t.operCoordChange hρ (φ * ψ) = (t.operCoordChange hρ φ).trans (t.operCoordChange hρ ψ) :=
-  Equiv.ext (t.operSubst_mul hρ φ ψ)
+  Equiv.ext fun q ↦ by
+    simpa only [Equiv.trans_apply, operCoordChange_apply, operSubst] using
+      t.operSubst_mul hρ φ ψ q
 
 @[simp]
 theorem operCoordChange_symm (φ : FormalCoordinate R) :
     (t.operCoordChange hρ φ).symm = t.operCoordChange hρ φ⁻¹ :=
-  Equiv.ext fun _ ↦ (rfl)
+  Equiv.ext fun q ↦ by
+    rw [Equiv.symm_apply_eq, ← Equiv.trans_apply, ← operCoordChange_mul, inv_mul_cancel,
+      operCoordChange_one, Equiv.refl_apply]
 
 /-- **The change of coordinate in homogeneous coordinates.** Let `p i` be eigenvectors of `ad ρ`
 with eigenvalues `d i`. The coordinate `u i` of `p i` transforms as a differential of degree
@@ -240,7 +244,7 @@ variable [CharZero K] [FiniteDimensional K 𝔤]
 /-- **The normal form of the pullback of a canonical representative.** For
 `q ∈ R((X)) ⊗ ker (ad e)`, the pullback of the connection `d/dX + f + q` along the coordinate `φ`,
 rescaled by `(φ')^ρ`, has the Drinfeld–Sokolov normal form `d/dX + f + q^φ`. -/
-theorem normalForm_connectionPullback_eq_operCoordChange (φ : FormalCoordinate R)
+theorem normalForm_connectionPullback_eq_one_tmul_f_add_operCoordChange (φ : FormalCoordinate R)
     {q : R⸨X⸩ ⊗[K] 𝔤} (hq : q ∈ (ad K 𝔤 e).ker.baseChange R⸨X⸩) :
     t.normalForm (relativeLaurentSeriesDerivation K R)
         (connectionPullback hρ (LaurentSeries.substAlgEquivRestrictScalars K φ).toAlgHom
@@ -252,8 +256,8 @@ theorem normalForm_connectionPullback_eq_operCoordChange (φ : FormalCoordinate 
 with `a - f` of nonnegative weight and normal form `d/dX + f + q`. Its pullback along the coordinate
 `φ`, rescaled by `(φ')^ρ`, is carried to `d/dX + f + q^φ` by two successive gauge transformations by
 exponentials of elements of weight at least `2`. -/
-theorem exists_expGauge_expGauge_connectionPullback_eq_operCoordChange (φ : FormalCoordinate R)
-    {a : R⸨X⸩ ⊗[K] 𝔤}
+theorem exists_expGauge_expGauge_connectionPullback_eq_one_tmul_f_add_operCoordChange
+    (φ : FormalCoordinate R) {a : R⸨X⸩ ⊗[K] 𝔤}
     (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange R⸨X⸩) :
     ∃ x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R⸨X⸩,
       ∃ y ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R⸨X⸩,
@@ -293,17 +297,20 @@ noncomputable def operCoordChangeHom :
     FormalCoordinate R →* (Equiv.Perm ((ad K 𝔤 e).ker.baseChange R⸨X⸩))ᵐᵒᵖ where
   toFun φ := .op ((t.operCoordChange hρ φ).subtypePerm fun _ ↦
     t.operCoordChange_mem_ker_ad_e_iff hρ)
-  map_one' := MulOpposite.unop_injective <| Equiv.ext fun q ↦ Subtype.ext
-    congr($(t.operCoordChange_one hρ) q)
-  map_mul' φ ψ := MulOpposite.unop_injective <| Equiv.ext fun q ↦ Subtype.ext
-    congr($(t.operCoordChange_mul hρ φ ψ) q)
+  map_one' := MulOpposite.unop_injective <| Equiv.ext fun q ↦ Subtype.ext <| by
+    simp only [MulOpposite.unop_op, Equiv.Perm.subtypePerm_apply, operCoordChange_one,
+      Equiv.refl_apply, MulOpposite.unop_one, Equiv.Perm.one_apply]
+  map_mul' φ ψ := MulOpposite.unop_injective <| Equiv.ext fun q ↦ Subtype.ext <| by
+    simp only [MulOpposite.unop_op, Equiv.Perm.subtypePerm_apply, operCoordChange_mul,
+      Equiv.trans_apply, MulOpposite.unop_mul, Equiv.Perm.mul_apply]
 
 /-- The coordinate action is the change of coordinate `q ↦ q^φ`. -/
 @[simp]
 theorem coe_unop_operCoordChangeHom_apply (φ : FormalCoordinate R)
     (q : (ad K 𝔤 e).ker.baseChange R⸨X⸩) :
-    (((t.operCoordChangeHom hρ φ).unop q : _) : R⸨X⸩ ⊗[K] 𝔤) = t.operCoordChange hρ φ q :=
-  (rfl)
+    (((t.operCoordChangeHom hρ φ).unop q : _) : R⸨X⸩ ⊗[K] 𝔤) = t.operCoordChange hρ φ q := by
+  rw [operCoordChangeHom, MonoidHom.coe_mk, OneHom.coe_mk, MulOpposite.unop_op,
+    Equiv.Perm.subtypePerm_apply]
 
 private theorem operCoordChange_mem_image (φ : FormalCoordinate R) {q : R⸨X⸩ ⊗[K] 𝔤}
     (hq : q ∈ ExtendScalars.map (ofPowerSeriesAlg ℤ K : R⟦X⟧ →ₐ[K] R⸨X⸩) LieHom.id ''
@@ -349,31 +356,31 @@ theorem operCoordChange_mem_image_iff {φ : FormalCoordinate R} {q : R⸨X⸩ �
 `p i` of `ad ρ` with eigenvalue `d i` is carried to `a (u i)' + (d i + 1) a' (u i)`, the Lie
 derivative of a differential of degree `d i + 1`, and `(1/2) a'''` is subtracted from the coordinate
 of `e`. -/
-theorem operDeriv_laurentSeries_sum_tmul (a : R⸨X⸩) {ι : Type*} (s : Finset ι) {d : ι → ℤ}
+theorem operLieDeriv_laurentSeries_sum_tmul (a : R⸨X⸩) {ι : Type*} (s : Finset ι) {d : ι → ℤ}
     {p : ι → 𝔤} (hp : ∀ i ∈ s, p i ∈ (ad K 𝔤 ((2 : K)⁻¹ • h)).eigenspace (d i : K))
     (u : ι → R⸨X⸩) :
-    t.operDeriv (relativeLaurentSeriesDerivation K R) a (∑ i ∈ s, u i ⊗ₜ p i) =
+    t.operLieDeriv (relativeLaurentSeriesDerivation K R) a (∑ i ∈ s, u i ⊗ₜ p i) =
       ∑ i ∈ s, LaurentSeries.lieDerivForm ((d i + 1 : ℤ) : R) a (u i) ⊗ₜ p i -
         (HahnSeries.C ⅟(2 : R) * (_root_.LaurentSeries.derivative R)^[3] a) ⊗ₜ e := by
-  rw [operDeriv_sum_tmul t _ a s hp, HahnSeries.invOf_ofNat, TensorProduct.smul_tmul',
+  rw [operLieDeriv_sum_tmul t _ a s hp, HahnSeries.invOf_ofNat, TensorProduct.smul_tmul',
     smul_eq_mul, mul_one]
   simp only [LaurentSeries.lieDerivForm_apply, map_intCast, relativeLaurentSeriesDerivation_apply,
     Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq]
 
 /-- **The infinitesimal action is the first-order part of the change of coordinate**: along
 `X + ε a`, `ε² = 0`, the change of coordinate is `q ↦ q + ε δ_a q`, where
-`δ_a q = a q' + a' (q + [ρ, q]) - (1/2) a''' e` is `IsSl2Triple.operDeriv` for `d/dX`. -/
+`δ_a q = a q' + a' (q + [ρ, q]) - (1/2) a''' e` is `IsSl2Triple.operLieDeriv` for `d/dX`. -/
 theorem operCoordChange_infinitesimal_apply {ε : R} (hε : ε ^ 2 = 0) {a : R⟦X⟧}
     (ha : ε * constantCoeff a = 0) (q : R⸨X⸩ ⊗[K] 𝔤) :
     t.operCoordChange hρ (FormalCoordinate.infinitesimal ε hε a ha) q =
       q + (HahnSeries.C ε : R⸨X⸩) •
-        t.operDeriv (relativeLaurentSeriesDerivation K R) (a : R⸨X⸩) q := by
+        t.operLieDeriv (relativeLaurentSeriesDerivation K R) (a : R⸨X⸩) q := by
   have hD : relativeLaurentSeriesDerivation K R (HahnSeries.C ε) = 0 := by
     rw [relativeLaurentSeriesDerivation_apply, ← PowerSeries.coe_C, ← PowerSeries.coe_derivative]
     simp
   have hC : (HahnSeries.C ε : R⸨X⸩) ^ 2 = 0 := by rw [← map_pow, hε, map_zero]
   rw [operCoordChange_apply]
-  exact t.operPullback_eq_add_smul_operDeriv hρ (a := (a : R⸨X⸩)) hC hD
+  exact t.operPullback_eq_add_smul_operLieDeriv hρ (a := (a : R⸨X⸩)) hC hD
     (fun b ↦ by
       simp [LaurentSeries.substAlgEquiv_infinitesimal_apply hε ha])
     (by rw [LaurentSeries.val_derivativeUnit_infinitesimal hε ha,

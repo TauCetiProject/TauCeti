@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Pullback
 public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 public import TauCeti.RingTheory.Derivation.Schwarzian
-import TauCeti.Algebra.DirectSum.BaseChange
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Algebra.Ring.SquareZero
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # The pullback of oper normal forms along a change of coordinate
@@ -45,7 +45,7 @@ The case of Laurent series and formal coordinates is in `TauCeti.Algebra.Lie.Ope
 ## Main definitions
 
 * `IsSl2Triple.operPullback hρ σ v δ'`: the map `q ↦ q^σ`.
-* `IsSl2Triple.operDeriv δ a`: its first-order part along the derivation `a δ`.
+* `IsSl2Triple.operLieDeriv δ a`: its first-order part along the derivation `a δ`.
 
 ## Main results
 
@@ -57,7 +57,7 @@ The case of Laurent series and formal coordinates is in `TauCeti.Algebra.Lie.Ope
 * `IsSl2Triple.operPullback_operPullback` and `IsSl2Triple.map_operPullback`: the composition law
   and naturality.
 * `IsSl2Triple.operPullback_sum_tmul`: the formula in homogeneous coordinates.
-* `IsSl2Triple.operPullback_eq_add_smul_operDeriv`: the first-order part.
+* `IsSl2Triple.operPullback_eq_add_smul_operLieDeriv`: the first-order part.
 
 ## References
 
@@ -265,13 +265,12 @@ variable [Invertible (2 : B)] (δ : Derivation K B B)
 
 /-- **The infinitesimal pullback of a canonical representative**, along the derivation `a δ` for
 `a ∈ B`: `q ↦ a δ(q) + δ(a) (q + [ρ, q]) - (1/2) δ³(a) e`, where `ρ = h / 2`. It is the first-order
-part of `IsSl2Triple.operPullback`
-(`IsSl2Triple.operPullback_eq_add_smul_operDeriv`). -/
-noncomputable def operDeriv (_t : IsSl2Triple h e f) (a : B) (q : B ⊗[K] 𝔤) : B ⊗[K] 𝔤 :=
+part of `IsSl2Triple.operPullback` (`IsSl2Triple.operPullback_eq_add_smul_operLieDeriv`). -/
+noncomputable def operLieDeriv (_t : IsSl2Triple h e f) (a : B) (q : B ⊗[K] 𝔤) : B ⊗[K] 𝔤 :=
   a • Lie.Derivation.ofDerivation 𝔤 δ q +
     δ a • (q + ⁅(1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h), q⁆) - (⅟(2 : B) * δ (δ (δ a))) • 1 ⊗ₜ e
 
-theorem operDeriv_def (a : B) (q : B ⊗[K] 𝔤) : t.operDeriv δ a q =
+theorem operLieDeriv_def (a : B) (q : B ⊗[K] 𝔤) : t.operLieDeriv δ a q =
     a • Lie.Derivation.ofDerivation 𝔤 δ q +
       δ a • (q + ⁅(1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h), q⁆) - (⅟(2 : B) * δ (δ (δ a))) • 1 ⊗ₜ e :=
   (rfl)
@@ -296,25 +295,25 @@ private theorem smul_ofDerivation_add_tmul {j : ℤ} {x : 𝔤}
 /-- **The infinitesimal pullback in homogeneous coordinates.** The coordinate `u i` of an
 eigenvector `p i` of `ad (h / 2)` with eigenvalue `d i` is carried to
 `a δ(u i) + (d i + 1) δ(a) (u i)`, and `(1/2) δ³(a)` is subtracted from the coordinate of `e`. -/
-theorem operDeriv_sum_tmul (a : B) {ι : Type*} (s : Finset ι) {d : ι → ℤ} {p : ι → 𝔤}
+theorem operLieDeriv_sum_tmul (a : B) {ι : Type*} (s : Finset ι) {d : ι → ℤ} {p : ι → 𝔤}
     (hp : ∀ i ∈ s, p i ∈ (ad K 𝔤 ((2 : K)⁻¹ • h)).eigenspace (d i : K)) (u : ι → B) :
-    t.operDeriv δ a (∑ i ∈ s, u i ⊗ₜ p i) =
+    t.operLieDeriv δ a (∑ i ∈ s, u i ⊗ₜ p i) =
       ∑ i ∈ s, (a * δ (u i) + ((d i + 1 : ℤ) : B) * (δ a * u i)) ⊗ₜ p i -
         (⅟(2 : B) * δ (δ (δ a))) • 1 ⊗ₜ e := by
-  rw [operDeriv_def, map_sum, lie_sum, ← Finset.sum_add_distrib, Finset.smul_sum,
+  rw [operLieDeriv_def, map_sum, lie_sum, ← Finset.sum_add_distrib, Finset.smul_sum,
     Finset.smul_sum, ← Finset.sum_add_distrib]
   congr 1
   exact Finset.sum_congr rfl fun i hi ↦ smul_ofDerivation_add_tmul δ (hp i hi) a (u i)
 
 /-- **The first-order part of the pullback.** Let `ε ∈ B` be a constant with `ε² = 0`. The pullback
 along `σ b = b + ε a δ(b)` and `v = 1 + ε δ(a)` is `q ↦ q + ε δ_a q`, where `δ_a` is
-`IsSl2Triple.operDeriv`. -/
-theorem operPullback_eq_add_smul_operDeriv {δ : Derivation K B B} {σ : B →ₐ[K] B} {v : Bˣ}
+`IsSl2Triple.operLieDeriv`. -/
+theorem operPullback_eq_add_smul_operLieDeriv {δ : Derivation K B B} {σ : B →ₐ[K] B} {v : Bˣ}
     {ε a : B} (hε : ε ^ 2 = 0) (hδ : δ ε = 0) (hσ : ∀ b, σ b = b + ε * (a * δ b))
     (hv : (v : B) = 1 + ε * δ a) (q : B ⊗[K] 𝔤) :
-    t.operPullback hρ σ v δ q = q + ε • t.operDeriv δ a q := by
+    t.operPullback hρ σ v δ q = q + ε • t.operLieDeriv δ a q := by
   have hx : (ε * δ a) ^ 2 = 0 := by rw [mul_pow, hε, zero_mul]
-  rw [operPullback_def, operDeriv_def, δ.schwarzian_of_val_eq_one_add hε hδ hv, smul_sub,
+  rw [operPullback_def, operLieDeriv_def, δ.schwarzian_of_val_eq_one_add hε hδ hv, smul_sub,
     ← add_sub_assoc, smul_smul, mul_left_comm]
   congr 1
   -- Both sides are additive in `q`; compare them on eigenvectors of `ad (h / 2)`.
