@@ -180,9 +180,7 @@ theorem re_inner_apply_nonneg_of_norm_sub_le {B : E →L[𝕜] E} {c δ : ℝ}
     0 ≤ RCLike.re ⟪B v, v⟫_𝕜 := by
   obtain hδ | hδ := lt_or_ge δ 0
   · have hv : ‖v‖ = 0 := by nlinarith [norm_nonneg (u - v), norm_nonneg v]
-    have h := norm_inner_le_norm (𝕜 := 𝕜) (B v) v
-    rw [hv, mul_zero] at h
-    exact (abs_nonpos_iff.1 ((RCLike.abs_re_le_norm _).trans h)).ge
+    simp [inner_eq_zero_of_right (𝕜 := 𝕜) (B v) hv]
   have hc : 0 ≤ c := by nlinarith [mul_nonneg (norm_nonneg B) hδ]
   have hexp : RCLike.re ⟪B v, v⟫_𝕜 =
       RCLike.re ⟪B u, u⟫_𝕜 - RCLike.re ⟪B (u - v), u⟫_𝕜 - RCLike.re ⟪B v, u - v⟫_𝕜 := by
