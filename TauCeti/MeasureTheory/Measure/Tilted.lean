@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Kernel.WithDensity
 
 import Mathlib.Probability.Kernel.MeasurableIntegral
+import TauCeti.Analysis.SpecialFunctions.Sigmoid
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -23,9 +25,12 @@ members of concrete families of distributions.
   a measurable pushforward, and `MeasureTheory.Measure.tilted_smul_measure` says that rescaling
   the reference measure by a finite nonzero constant does not change the tilt. Together they
   compute images of tilts of Lebesgue measure under dilations.
+* `MeasureTheory.Measure.tilted_add_const`: adding a constant to the potential does not change
+  the tilt.
 * `MeasureTheory.Measure.pi_tilted`: tilting each factor of a finite product measure is tilting
   the product by the sum of the coordinate potentials, so that a coordinatewise tilt of the
   single-site measures of a lattice field is a tilt of its product law.
+  `MeasureTheory.Measure.prod_tilted` is the same statement for a product of two measures.
 * `MeasureTheory.Measure.tilted_eq_withDensity_of_isProbabilityMeasure`: a probability measure
   with density `c * exp f` is the tilt by `f`, which identifies a tilt with a named law given by
   its normalized density.
@@ -33,6 +38,9 @@ members of concrete families of distributions.
   normalized weight, so a tilted law with a density again has an explicit density.
 * `TauCeti.tilted_apply_eq_div`: the mass of a set under a tilted measure is the exponential
   moment restricted to the set over the full exponential moment.
+* `TauCeti.abs_toReal_setLIntegral_exp_div_sub_le_tanh`: if `l ≤ f - g ≤ u` almost everywhere,
+  the normalized exponential weights of `f` and `g` give every measurable set masses within
+  `tanh ((u - l) / 4)`; for integrable weights these are the masses under the tilts.
 * `TauCeti.tilted_singleton`: the mass of a singleton under a tilted measure, which identifies
   tilted laws on countable spaces; `TauCeti.tilted_dirac` records that point masses are fixed.
 * `TauCeti.measurable_tilted` and `MeasureTheory.Measure.measurable_tilted`: a jointly measurable
@@ -82,6 +90,36 @@ theorem tilted_apply_eq_div {μ : Measure α} [SFinite μ] {f : α → ℝ}
     (ae_of_all _ fun x ↦ (exp_pos _).le)]
   simp only [ENNReal.ofReal_div_of_pos hZ, ENNReal.div_eq_inv_mul]
   exact lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hZ).ne')
+
+/-- **Exponential tilts under a bounded change of the potential.** If `l ≤ f - g ≤ u` almost
+everywhere, the normalized exponential weights of `f` and `g` give every null-measurable set masses
+that differ by at most `tanh ((u - l) / 4)`. The masses are written as ratios of lower integrals,
+which for an integrable `exp f` are the masses under `μ.tilted f`
+(`TauCeti.tilted_apply_eq_div`); no measurability or integrability is needed, since a degenerate
+total weight of `f` (zero or infinite) forces the same for `g`, and both ratios vanish. -/
+theorem abs_toReal_setLIntegral_exp_div_sub_le_tanh {μ : Measure α} {f g : α → ℝ} {l u : ℝ}
+    (hlu : l ≤ u) (h : ∀ᵐ x ∂μ, l ≤ f x - g x ∧ f x - g x ≤ u) {s : Set α}
+    (hs : NullMeasurableSet s μ) :
+    |((∫⁻ x in s, ENNReal.ofReal (exp (f x)) ∂μ) /
+          ∫⁻ x, ENNReal.ofReal (exp (f x)) ∂μ).toReal -
+        ((∫⁻ x in s, ENNReal.ofReal (exp (g x)) ∂μ) /
+          ∫⁻ x, ENNReal.ofReal (exp (g x)) ∂μ).toReal| ≤ tanh ((u - l) / 4) := by
+  -- Under any measure on which `l ≤ f - g ≤ u` a.e., the weight of `f` is between `exp l` and
+  -- `exp u` times the weight of `g`.
+  have hcmp (ν : Measure α) (hν : ∀ᵐ x ∂ν, l ≤ f x - g x ∧ f x - g x ≤ u) :
+      ENNReal.ofReal (exp l) * ∫⁻ x, ENNReal.ofReal (exp (g x)) ∂ν ≤
+          ∫⁻ x, ENNReal.ofReal (exp (f x)) ∂ν ∧
+        ∫⁻ x, ENNReal.ofReal (exp (f x)) ∂ν ≤
+          ENNReal.ofReal (exp u) * ∫⁻ x, ENNReal.ofReal (exp (g x)) ∂ν := by
+    simp only [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    constructor <;> refine lintegral_mono_ae (hν.mono fun x hx ↦ ?_) <;>
+      rw [← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add] <;>
+      exact ENNReal.ofReal_le_ofReal (exp_le_exp.2 (by linarith [hx.1, hx.2]))
+  -- Split the total weights over `s` and its complement.
+  rw [← lintegral_add_compl₀ (μ := μ) (fun x ↦ ENNReal.ofReal (exp (f x))) hs,
+    ← lintegral_add_compl₀ (μ := μ) (fun x ↦ ENNReal.ofReal (exp (g x))) hs]
+  exact abs_toReal_div_add_sub_div_add_le_tanh hlu (hcmp _ (ae_restrict_of_ae h))
+    (hcmp _ (ae_restrict_of_ae h))
 
 /-- A point mass is unchanged by every tilt. -/
 @[simp]
@@ -156,14 +194,18 @@ theorem map_tilted {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
   exact map_withDensity_comp hf.aemeasurable ((hg.exp.div_const _).ennreal_ofReal).aemeasurable
 
 /-- **Tilts of the factors of a finite product.** Tilting each factor `μ i` of a finite product
-of σ-finite measures by `f i` is tilting the product measure by `x ↦ ∑ i, f i (x i)`. No
-integrability is needed: if some `exp ∘ f i` is not integrable, both sides are zero. -/
+of σ-finite measures by `f i` is tilting the product measure by `x ↦ ∑ i, f i (x i)`. Neither
+measurability nor integrability is needed: if some `exp ∘ f i` is not integrable, both sides are
+zero.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/Probability/Gibbs/ReplicaProduct.lean`
+(`Measure.pi_tilted_eq_tilted_sum`). -/
 theorem pi_tilted {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
-    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] {f : ∀ i, α i → ℝ}
-    (hf : ∀ i, AEMeasurable (f i) (μ i)) :
+    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (f : ∀ i, α i → ℝ) :
     Measure.pi (fun i ↦ (μ i).tilted (f i)) = (Measure.pi μ).tilted fun x ↦ ∑ i, f i (x i) := by
-  simp_rw [Measure.tilted]
-  rw [TauCeti.pi_withDensity₀ μ fun i ↦ by fun_prop]
+  rw [TauCeti.pi_tilted_eq_withDensity, Measure.tilted]
   congr with x
   have hnorm : ∫ x, exp (∑ i, f i (x i)) ∂Measure.pi μ = ∏ i, ∫ y, exp (f i y) ∂μ i := by
     simp_rw [exp_sum]
@@ -171,6 +213,39 @@ theorem pi_tilted {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measurab
   rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦
       div_nonneg (exp_pos _).le (integral_nonneg fun _ ↦ (exp_pos _).le),
     Finset.prod_div_distrib, hnorm, exp_sum]
+
+/-- **Tilts of the factors of a product.** Tilting `μ` by `f` and `ν` by `g` is tilting `μ.prod ν`
+by `(x, y) ↦ f x + g y`. No measurability or integrability is needed: if `exp ∘ f` or `exp ∘ g` is
+not integrable, both sides are zero. -/
+theorem prod_tilted {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure α) [SFinite μ] (ν : Measure β) [SFinite ν] (f : α → ℝ) (g : β → ℝ) :
+    (μ.tilted f).prod (ν.tilted g) = (μ.prod ν).tilted fun z ↦ f z.1 + g z.2 := by
+  by_cases h : AEMeasurable f μ ∧ AEMeasurable g ν
+  · obtain ⟨hf, hg⟩ := h
+    simp_rw [Measure.tilted]
+    rw [prod_withDensity₀ (by fun_prop) (by fun_prop)]
+    congr with z
+    simp_rw [exp_add]
+    rw [integral_prod_mul (fun x ↦ exp (f x)) (fun y ↦ exp (g y)),
+      ← ENNReal.ofReal_mul (by positivity), div_mul_div_comm]
+  -- Otherwise both sides vanish.
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simp
+  rcases eq_zero_or_neZero ν with rfl | _
+  · simp
+  have h0 : (μ.tilted f).prod (ν.tilted g) = 0 := by
+    rcases not_and_or.1 h with hf | hg
+    · rw [tilted_of_not_aemeasurable hf, Measure.zero_prod]
+    · rw [tilted_of_not_aemeasurable hg, Measure.prod_zero]
+  rw [h0, tilted_of_not_integrable fun hint ↦ h ?_]
+  simp_rw [exp_add] at hint
+  have hf := TauCeti.integrable_left_of_mul_prod_of_ae_ne_zero (f := fun x ↦ exp (f x))
+    (g := fun y ↦ exp (g y)) hint (.of_forall fun _ ↦ exp_ne_zero _)
+  have hg := TauCeti.integrable_left_of_mul_prod_of_ae_ne_zero (f := fun y ↦ exp (g y))
+    (g := fun x ↦ exp (f x)) (hint.swap.congr (.of_forall fun _ ↦ mul_comm _ _))
+    (.of_forall fun _ ↦ exp_ne_zero _)
+  exact ⟨aemeasurable_of_aemeasurable_exp hf.aemeasurable,
+    aemeasurable_of_aemeasurable_exp hg.aemeasurable⟩
 
 /-- Tilting is insensitive to rescaling the reference measure by a finite nonzero constant: the
 normalization absorbs the constant. -/
@@ -187,6 +262,13 @@ theorem tilted_smul_measure {α : Type*} [MeasurableSpace α] (μ : Measure α) 
     rw [← mul_div_assoc, mul_div_mul_left _ _ (ENNReal.toReal_ne_zero.mpr ⟨hc0, hc⟩)]
   rw [Pi.smul_apply, smul_eq_mul, smul_eq_mul, ← hcancel, ENNReal.ofReal_mul ENNReal.toReal_nonneg,
     ENNReal.ofReal_toReal hc]
+
+/-- Tilting is insensitive to adding a constant to the potential: the normalization absorbs the
+factor `exp c`. No integrability is needed, since without it both tilts are zero. -/
+@[simp]
+theorem tilted_add_const {α : Type*} [MeasurableSpace α] (μ : Measure α) (f : α → ℝ) (c : ℝ) :
+    μ.tilted (fun x ↦ f x + c) = μ.tilted f := by
+  simp only [Measure.tilted, exp_add, integral_mul_const, mul_div_mul_right _ _ (exp_pos c).ne']
 
 /-- A probability measure with density `c * exp (f x)` with respect to `μ` is the tilt of `μ` by
 `f`: the normalizing constant `∫ exp f ∂μ` of the tilt is forced to be `c⁻¹`. -/

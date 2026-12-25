@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PicardGroup
-public import TauCeti.RingTheory.DedekindDomain.SteinitzClass
+public import TauCeti.RingTheory.DedekindDomain.Steinitz.Class
 import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
 
 /-!

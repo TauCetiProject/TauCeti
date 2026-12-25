@@ -28,6 +28,9 @@ Mathlib's isomorphism instance `CategoryTheory.conjugateEquiv_iso` specialized t
 
 * `MonoidalClosed.isIso_pre`, whose components are isomorphisms by
   `NatIso.isIso_app_of_isIso`;
+* `Iso.ihomCongrLeft` transports internal Hom functors along an isomorphism between
+  closed objects, even when the ambient category is not closed.
+* `Iso.ihomCongrLeft_hom_app_comp_ev` shows that this transport preserves evaluation.
 * `MonoidalClosed.mono_pre_app`;
 * `MonoidalClosed.pre_eqToHom_app`: precomposition with the transport along an equality of
   objects is the transport along the induced equality of internal Homs.
@@ -55,6 +58,51 @@ instance MonoidalClosed.isIso_pre {A B : C} (f : A ⟶ B) [IsIso f] [Closed A] [
   -- `pre f` is the conjugate of the invertible transformation `(tensoringLeft C).map f`.
   rw [MonoidalClosed.pre]
   infer_instance
+
+namespace Iso
+
+open MonoidalClosed
+
+variable {A B D : C} [Closed A] [Closed B]
+
+/-- Transport internal Homs along an isomorphism of closed source objects.
+The forward map precomposes with the inverse isomorphism. -/
+noncomputable def ihomCongrLeft (e : A ≅ B) : ihom A ≅ ihom B :=
+  conjugateIsoEquiv (ihom.adjunction A) (ihom.adjunction B) ((tensoringLeft C).mapIso e.symm)
+
+/-- The forward map on internal Homs precomposes with the inverse. -/
+@[simp]
+theorem ihomCongrLeft_hom (e : A ≅ B) : e.ihomCongrLeft.hom = pre e.inv := by
+  rw [ihomCongrLeft, conjugateIsoEquiv_apply_hom, Functor.mapIso_hom, symm_hom, pre]
+
+/-- The inverse map on internal Homs precomposes with the forward map. -/
+@[simp]
+theorem ihomCongrLeft_inv (e : A ≅ B) : e.ihomCongrLeft.inv = pre e.hom := by
+  rw [ihomCongrLeft, conjugateIsoEquiv_apply_inv, Functor.mapIso_inv, symm_inv, pre]
+
+/-- Transporting a closed object and its internal Hom along an isomorphism preserves
+evaluation at any target. -/
+@[reassoc]
+theorem ihomCongrLeft_hom_app_comp_ev (e : A ≅ B) (Z : C) :
+    (e.hom ⊗ₘ e.ihomCongrLeft.hom.app Z) ≫ (ihom.ev B).app Z = (ihom.ev A).app Z := by
+  rw [ihomCongrLeft_hom, tensorHom_def_assoc, id_tensor_pre_app_comp_ev,
+    ← comp_whiskerRight_assoc, Iso.hom_inv_id, id_whiskerRight, Category.id_comp]
+
+/-- Transport along the identity acts trivially on internal Homs. -/
+@[simp]
+theorem ihomCongrLeft_refl (A : C) [Closed A] :
+    (Iso.refl A).ihomCongrLeft = Iso.refl (ihom A) := by
+  apply Iso.ext
+  simp
+
+/-- Transport on internal Homs respects composition of isomorphisms. -/
+@[simp]
+theorem ihomCongrLeft_trans [Closed D] (e : A ≅ B) (e' : B ≅ D) :
+    (e ≪≫ e').ihomCongrLeft = e.ihomCongrLeft ≪≫ e'.ihomCongrLeft := by
+  apply Iso.ext
+  simp
+
+end Iso
 
 /-- In a braided closed monoidal category, precomposition of internal Homs with an epimorphism
 `f : B ⟶ A` is a monomorphism `(A ⟶[C] X) ⟶ (B ⟶[C] X)`. -/

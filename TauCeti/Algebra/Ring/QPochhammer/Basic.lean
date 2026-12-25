@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # q-factorials and q-Pochhammer products
@@ -57,6 +58,8 @@ factorial.
   versions are the coefficient-change and evaluation forms on `R[X]`.
 * `TauCeti.qPochhammer_add`: concatenation, `(x; q)_{m + n} = (x; q)_m (x q ^ m; q)_n`, with
   the shift law `TauCeti.qPochhammer_succ'`: `(x; q)_{n + 1} = (1 - x) (x q; q)_n`.
+* `TauCeti.qPochhammer_eq_prod_qPochhammer_pow`: the factors sorted by exponent modulo `d`,
+  `(x; q)_{d N} = ∏_{r < d} (x q ^ r; q ^ d)_N`.
 * `TauCeti.sum_range_mul_pow_mul_qPochhammer`: the telescoping sum
   `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`.
 * `TauCeti.one_sub_pow_mul_qFactorial`: `(1 - q) ^ n [n]_q! = (q; q)_n`.
@@ -73,6 +76,8 @@ factorial.
 * `TauCeti.qPochhammer_inv`, `TauCeti.qPochhammer_inv_self`: for units `x` and `q`,
   `(x⁻¹; q⁻¹)_n = (-1) ^ n x⁻ⁿ q^{-n(n-1)/2} (x; q)_n`, and in particular
   `(q⁻¹; q⁻¹)_n = (-1) ^ n q^{-n(n+1)/2} (q; q)_n`.
+* `TauCeti.ringInverse_qPochhammer_inv_self`: the same inversion of `q` in the reciprocal of
+  `(q; q)_n`.
 * `TauCeti.prod_div_pow_sub_one_eq`: in a field, with `t = x⁻¹`,
   `∏_{j = 1}^{d} x / (x ^ j - 1) = t^{d(d-1)/2} / (t; t)_d`.
 * `TauCeti.qPochhammerInt_natCast`: on natural indices `(a; q)_j` is the finite product.
@@ -125,6 +130,17 @@ theorem qFactorial_zero (q : R) : qFactorial q 0 = 1 := by
 theorem qFactorial_succ (q : R) (n : ℕ) :
     qFactorial q (n + 1) = qFactorial q n * ∑ j ∈ range (n + 1), q ^ j := by
   simp [qFactorial_def, prod_range_succ]
+
+/-- Raising the entry `m v` of a family `m` by one, for `v ∈ s`, multiplies the product of the
+q-factorials `[m b]_q!` over `b ∈ s` by the q-integer `[m v + 1]_q`. -/
+theorem prod_qFactorial_add_ite {ι : Type*} [DecidableEq ι] (q : R) {s : Finset ι} {v : ι}
+    (hv : v ∈ s) (m : ι → ℕ) :
+    ∏ b ∈ s, qFactorial q (m b + if v = b then 1 else 0) =
+      (∏ b ∈ s, qFactorial q (m b)) * ∑ j ∈ range (m v + 1), q ^ j := by
+  rw [← mul_prod_erase s _ hv, ← mul_prod_erase s (fun b ↦ qFactorial q (m b)) hv,
+    ite_eq_left rfl, qFactorial_succ, mul_right_comm]
+  congr 2
+  exact prod_congr rfl fun b hb ↦ by rw [ite_eq_right (ne_of_mem_erase hb).symm, add_zero]
 
 /-- The q-factorial as the product `[n]_q! = ∏_{d = 1}^{n} [d]_q` over `Icc 1 n`. -/
 theorem qFactorial_eq_prod_Icc (q : R) (n : ℕ) :
@@ -243,20 +259,20 @@ theorem qPochhammer_self (q : R) (n : ℕ) :
     qPochhammer q q n = ∏ i ∈ range n, (1 - q ^ (i + 1)) := by
   simp [qPochhammer_def, pow_succ']
 
+/-- Grouping the factors of `(x; q)_{d N}` by exponent modulo `d` gives `d` products of length `N`
+with common base `q ^ d`: `(x; q)_{d N} = ∏_{r < d} (x q ^ r; q ^ d)_N`. -/
+theorem qPochhammer_eq_prod_qPochhammer_pow (x q : R) (d N : ℕ) :
+    qPochhammer x q (d * N) = ∏ r ∈ range d, qPochhammer (x * q ^ r) (q ^ d) N := by
+  simp only [qPochhammer_def, prod_range_mul_eq_prod_prod]
+  rw [prod_comm]
+  exact prod_congr rfl fun r _ ↦ prod_congr rfl fun j _ ↦ by ring
+
 /-- Grouping the factors of `(q; q)_{d*N}` by exponent modulo `d` gives `d` products
 of length `N` with common base `q ^ d`. -/
 theorem prod_qPochhammer_progressions (q : R) (d N : ℕ) :
     (∏ r ∈ range d, qPochhammer (q ^ (r + 1)) (q ^ d) N) =
       qPochhammer q q (d * N) := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-      simp only [qPochhammer_succ, prod_mul_distrib, ih]
-      rw [Nat.mul_succ, qPochhammer_self q (d * N + d), prod_range_add,
-        qPochhammer_self q (d * N)]
-      congr 1
-      refine prod_congr rfl fun r _ ↦ ?_
-      rw [← pow_mul, ← pow_add, add_comm (r + 1), add_assoc]
+  simp only [qPochhammer_eq_prod_qPochhammer_pow, pow_succ']
 
 /-- The factors of `(a q; q)_n` use the powers of `q` from `1` through `n`. -/
 theorem qPochhammer_mul_eq_prod_Icc (a q : R) (n : ℕ) :
@@ -325,6 +341,17 @@ theorem qPochhammer_inv_self (q : Rˣ) (n : ℕ) :
   have hexp : n * (n + 1) / 2 = n + n * (n - 1) / 2 := by
     simpa [mul_comm, add_comm] using Nat.triangle_succ n
   rw [qPochhammer_inv, hexp, pow_add, mul_assoc ((-1 : R) ^ n)]
+
+/-- Inversion of the parameter in the reciprocal of `(q; q)_n`: for a unit `q`,
+`((q⁻¹; q⁻¹)_n)⁻¹ʳ = (-1) ^ n q ^ (n (n + 1) / 2) ((q; q)_n)⁻¹ʳ`. -/
+theorem ringInverse_qPochhammer_inv_self (q : Rˣ) (n : ℕ) :
+    Ring.inverse (qPochhammer (↑q⁻¹ : R) ↑q⁻¹ n) =
+      (-1) ^ n * (q : R) ^ (n * (n + 1) / 2) * Ring.inverse (qPochhammer (q : R) q n) := by
+  have hu : (-1) ^ n * (↑q⁻¹ : R) ^ (n * (n + 1) / 2) =
+      (((-1) ^ n * q ^ (n * (n + 1) / 2))⁻¹ : Rˣ) := by
+    simp [mul_comm, ← inv_pow]
+  rw [qPochhammer_inv_self, hu, Ring.inverse_mul (Or.inl (Units.isUnit _)), Ring.inverse_unit]
+  simp [mul_comm]
 
 /-- At `q = 0`, `(x; 0)_{n + 1} = 1 - x`. -/
 @[simp]

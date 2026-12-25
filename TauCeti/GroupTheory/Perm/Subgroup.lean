@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Complement
 public import Mathlib.GroupTheory.Perm.Subgroup
 public import Mathlib.Order.Sum.Order
+import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Finite
 import TauCeti.Data.Fintype.Sort
 
@@ -34,6 +35,7 @@ that exactly one permutation of a finite linear order sorts the values of an inj
 
 The stabilizer of a point `a` in `Equiv.Perm α` is isomorphic to the permutations of the other
 points, `{x // x ≠ a}`, by restriction and extension by `a ↦ a` (`Equiv.Perm.stabilizerMulEquiv`).
+For a type with `n` elements its order is `(n - 1)!` (`Equiv.Perm.natCard_stabilizer`).
 -/
 
 public section
@@ -227,6 +229,16 @@ theorem stabilizerMulEquiv_symm_apply_coe {a : α} (f : Perm {x // x ≠ a})
 theorem stabilizerMulEquiv_symm_apply_self {a : α} (f : Perm {x // x ≠ a}) :
     ((stabilizerMulEquiv a).symm f : Perm α) a = a :=
   mem_stabilizer_iff.mp ((stabilizerMulEquiv a).symm f).property
+
+omit [DecidableEq α] in
+/-- The stabilizer of a point in the permutations of a finite type with `n` elements has order
+`(n - 1)!`. -/
+theorem natCard_stabilizer [Finite α] (a : α) :
+    Nat.card (MulAction.stabilizer (Perm α) a) = (Nat.card α - 1).factorial := by
+  classical
+  have := Fintype.ofFinite α
+  rw [Nat.card_congr (stabilizerMulEquiv a).toEquiv, Nat.card_perm]
+  simp [Fintype.card_subtype_compl]
 
 end Stabilizer
 

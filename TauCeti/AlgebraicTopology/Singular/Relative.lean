@@ -11,12 +11,14 @@ public import Mathlib.Topology.Category.TopCat.EpiMono
 public import Mathlib.Topology.Category.TopPair
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Vanishing
 public import TauCeti.AlgebraicTopology.SimplicialSet.Restrict
 public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 public import TauCeti.AlgebraicTopology.Singular.Basic
 public import TauCeti.Topology.Category.TopCat.Subspace
 public import TauCeti.Topology.Category.TopCat.Opens
 public import TauCeti.Topology.Category.TopPair
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Excision
 
 /-!
 # Relative singular chains
@@ -32,6 +34,10 @@ coproducts, the relative singular chain complex is identified with the cokernel 
 to a subcomplex of the ambient simplicial set comes from the subspace exactly when its image lies
 in the subspace (`TopPair.mem_range_restrict_hom_app_iff`).
 
+Relative homology only depends on the singular simplices of the ambient space and on which of them
+lie in the subspace: a map of pairs bijective on the former and reflecting the latter induces
+isomorphisms (`TopPair.isIso_singularHomologyMap_of_bijective_toSSet`).
+
 The quotient map on zeroth homology is an epimorphism already for preadditive coefficients with
 coproducts and homology. Degree equalities induce canonical isomorphisms on relative homology
 (`TopPair.singularHomologyCongrDegreeIso`). The relative singular chains are additive in the
@@ -45,8 +51,11 @@ the zero objects of its form modulo a Serre class, in
 `TauCeti.AlgebraicTopology.Singular.SerreClass`.
 
 A morphism of coefficients `φ : R ⟶ R'` induces maps of relative singular homology
-(`TopPair.singularHomologyCoefficientMap`), compatible with the maps induced by maps of pairs and
-with the connecting morphisms (`TopPair.singularHomologyδ_coefficient_naturality`).
+(`TopPair.singularHomologyCoefficientMap`), additive in `φ`
+(`TopPair.singularHomologyCoefficientMap_add`), compatible with the maps induced by maps of pairs
+and with the connecting morphisms (`TopPair.singularHomologyδ_coefficient_naturality`); an
+isomorphism of coefficients induces mutually inverse maps
+(`TopPair.singularHomologyCoefficientMap_hom_inv_id`).
 
 The construction follows the quotient-chain presentation in Eilenberg--Steenrod, *Foundations of
 Algebraic Topology*, Chapters I--III, and is implemented using Mathlib's `SSetPair` relative-chain
@@ -788,6 +797,26 @@ lemma singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id {X : TopCat.{w}
   rw [← singularHomologyπ_naturality, hid]
   exact Category.id_comp _
 
+/-- **Relative homology only depends on the singular simplices.** A map of pairs
+`f : (X, A) ⟶ (Y, B)` that is bijective on the singular simplices of the ambient spaces, and for
+which only points of `A` are sent into `B`, induces isomorphisms on relative singular homology. -/
+theorem isIso_singularHomologyMap_of_bijective_toSSet {P Q : TopPair.{w}} (f : P ⟶ Q)
+    (hf : ∀ n, Function.Bijective ((TopCat.toSSet.map (Hom.fst f)).app n))
+    (hPQ : Hom.fst f ⁻¹' Set.range Q.map ⊆ Set.range P.map) (n : ℕ) :
+    IsIso (TopPair.singularHomologyMap f R n) := by
+  have hmem (n : SimplexCategoryᵒᵖ) (σ : (TopCat.toSSet.obj P.fst).obj n) :
+      σ ∈ Set.range ((toSSetPair.obj P).hom.app n) ↔
+        (TopCat.toSSet.map (Hom.fst f)).app n σ ∈ Set.range ((toSSetPair.obj Q).hom.app n) := by
+    refine (P.isEmbedding_map.isInducing.mem_range_toSSet_map_app_iff n σ).trans
+      (Iff.trans ?_ (Q.isEmbedding_map.isInducing.mem_range_toSSet_map_app_iff n _).symm)
+    rw [TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app, ContinuousMap.coe_comp, Set.range_comp,
+      Set.image_subset_iff]
+    refine ⟨fun h ↦ h.trans ?_, fun h ↦ h.trans hPQ⟩
+    exact mapsTo_range_map f
+  exact SSetPair.isIso_homologyMap_of_relativeSimplex_equiv (toSSetPair.map f) R
+    (fun n ↦ (Equiv.ofBijective _ (hf (.op (.mk n)))).subtypeEquiv fun σ ↦ (hmem _ σ).not)
+    (fun _ _ ↦ rfl) n
+
 end Homology
 
 section LongExactSequence
@@ -831,14 +860,16 @@ lemma singularHomology_exact_relative (n m : ℕ) (h : m + 1 = n := by lia) :
 /-- If `Hₙ₊₁(X, A)` vanishes, the inclusion of the subspace induces a monomorphism
 `Hₙ(A) ⟶ Hₙ(X)`. -/
 lemma mono_homologyMap_map_of_isZero {n : ℕ} (h : IsZero (P.singularHomology R (n + 1))) :
-    Mono (SSet.homologyMap (TopCat.toSSet.map P.map) R n) :=
-  (P.singularHomology_exact_subspace R (n + 1) n).mono_g (h.eq_of_src _ _)
+    Mono (SSet.homologyMap (TopCat.toSSet.map P.map) R n) := by
+  rw [← toSSetPair_obj_hom]
+  exact (((toSSetPair.obj P).isZero_homology_iff R (n + 1)).1 h).2 n rfl
 
 /-- If `Hₙ(X, A)` vanishes, the inclusion of the subspace induces an epimorphism
 `Hₙ(A) ⟶ Hₙ(X)`. -/
 lemma epi_homologyMap_map_of_isZero {n : ℕ} (h : IsZero (P.singularHomology R n)) :
-    Epi (SSet.homologyMap (TopCat.toSSet.map P.map) R n) :=
-  (P.singularHomology_exact_space R n).epi_f (h.eq_of_tgt _ _)
+    Epi (SSet.homologyMap (TopCat.toSSet.map P.map) R n) := by
+  rw [← toSSetPair_obj_hom]
+  exact (((toSSetPair.obj P).isZero_homology_iff R n).1 h).1
 
 /-- If `Hₙ₊₁(X, A)` and `Hₙ(X, A)` vanish, the inclusion of the subspace induces an isomorphism
 `Hₙ(A) ≅ Hₙ(X)`. -/
@@ -861,18 +892,18 @@ lemma isZero_singularHomology_fst_of_isZero {n : ℕ}
 lemma isZero_singularHomology_of_epi_of_mono {n m : ℕ} (h : m + 1 = n)
     (he : Epi (SSet.homologyMap (TopCat.toSSet.map P.map) R n))
     (hm : Mono (SSet.homologyMap (TopCat.toSSet.map P.map) R m)) :
-    IsZero (P.singularHomology R n) :=
-  (P.singularHomology_exact_relative R n m h).isZero_X₂
-    ((P.singularHomology_exact_space R n).epi_f_iff.1 he)
-    ((P.singularHomology_exact_subspace R n m h).mono_g_iff.1 hm)
+    IsZero (P.singularHomology R n) := by
+  rw [← toSSetPair_obj_hom] at he hm
+  exact ((toSSetPair.obj P).isZero_homology_iff R n).2
+    ⟨he, fun k hk ↦ by rwa [Nat.add_right_cancel (hk.trans h.symm)]⟩
 
 /-- If the inclusion of the subspace induces an epimorphism `H₀(A) ⟶ H₀(X)`, then `H₀(X, A)`
 vanishes. -/
 lemma isZero_singularHomology_zero_of_epi
     (he : Epi (SSet.homologyMap (TopCat.toSSet.map P.map) R 0)) :
-    IsZero (P.singularHomology R 0) :=
-  IsZero.of_epi_eq_zero (P.singularHomologyπ R 0)
-    ((P.singularHomology_exact_space R 0).epi_f_iff.1 he)
+    IsZero (P.singularHomology R 0) := by
+  rw [← toSSetPair_obj_hom] at he
+  exact ((toSSetPair.obj P).isZero_homology_iff R 0).2 ⟨he, fun m hm ↦ absurd hm m.succ_ne_zero⟩
 
 /-- A map of pairs `f : (X, A) ⟶ (X', A')` such that `Hₙ` of both pairs and `Hₙ₊₁(X', A')` vanish
 induces an isomorphism `Hₙ(X) ≅ Hₙ(X')` if it induces one on `Hₙ(A) ≅ Hₙ(A')`. -/
@@ -973,6 +1004,49 @@ lemma singularHomologyCoefficientMap_comp {R'' : C} (φ' : R' ⟶ R'') (P : TopP
     P.singularHomologyCoefficientMap (φ ≫ φ') n =
       P.singularHomologyCoefficientMap φ n ≫ P.singularHomologyCoefficientMap φ' n := by
   simp [singularHomologyCoefficientMap, HomologicalComplex.homologyMap_comp]
+
+/-- Changing the coefficients of relative singular homology along an isomorphism `e : R ≅ R'` and
+back along its inverse is the identity. -/
+@[reassoc (attr := simp)]
+lemma singularHomologyCoefficientMap_hom_inv_id (e : R ≅ R') (P : TopPair.{w}) (n : ℕ) :
+    P.singularHomologyCoefficientMap e.hom n ≫ P.singularHomologyCoefficientMap e.inv n = 𝟙 _ := by
+  rw [← singularHomologyCoefficientMap_comp, e.hom_inv_id, singularHomologyCoefficientMap_id]
+
+/-- Changing the coefficients of relative singular homology along the inverse of an isomorphism
+`e : R ≅ R'` and back along `e` is the identity. -/
+@[reassoc (attr := simp)]
+lemma singularHomologyCoefficientMap_inv_hom_id (e : R ≅ R') (P : TopPair.{w}) (n : ℕ) :
+    P.singularHomologyCoefficientMap e.inv n ≫ P.singularHomologyCoefficientMap e.hom n = 𝟙 _ := by
+  rw [← singularHomologyCoefficientMap_comp, e.inv_hom_id, singularHomologyCoefficientMap_id]
+
+/-- Element-wise form of `TopPair.singularHomologyCoefficientMap_hom_inv_id`, in a concrete
+category. -/
+@[simp]
+lemma singularHomologyCoefficientMap_hom_inv_id_apply {FC : C → C → Type*} {CC : C → Type*}
+    [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC] (e : R ≅ R') (P : TopPair.{w})
+    (n : ℕ) (z : ToType (P.singularHomology R n)) :
+    P.singularHomologyCoefficientMap e.inv n (P.singularHomologyCoefficientMap e.hom n z) = z := by
+  rw [← ConcreteCategory.comp_apply, singularHomologyCoefficientMap_hom_inv_id,
+    ConcreteCategory.id_apply]
+
+/-- Element-wise form of `TopPair.singularHomologyCoefficientMap_inv_hom_id`, in a concrete
+category. -/
+@[simp]
+lemma singularHomologyCoefficientMap_inv_hom_id_apply {FC : C → C → Type*} {CC : C → Type*}
+    [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC] (e : R ≅ R') (P : TopPair.{w})
+    (n : ℕ) (z : ToType (P.singularHomology R' n)) :
+    P.singularHomologyCoefficientMap e.hom n (P.singularHomologyCoefficientMap e.inv n z) = z := by
+  rw [← ConcreteCategory.comp_apply, singularHomologyCoefficientMap_inv_hom_id,
+    ConcreteCategory.id_apply]
+
+/-- The map of relative singular homology induced by a morphism of coefficients is additive in
+the morphism. -/
+@[simp]
+lemma singularHomologyCoefficientMap_add (ψ : R ⟶ R') (P : TopPair.{w}) (n : ℕ) :
+    P.singularHomologyCoefficientMap (φ + ψ) n =
+      P.singularHomologyCoefficientMap φ n + P.singularHomologyCoefficientMap ψ n := by
+  simp only [singularHomologyCoefficientMap_def, Functor.map_add, NatTrans.app_add,
+    HomologicalComplex.homologyMap_add]
 
 /-- The maps of relative singular homology induced by maps of pairs commute with changes of
 coefficients. -/

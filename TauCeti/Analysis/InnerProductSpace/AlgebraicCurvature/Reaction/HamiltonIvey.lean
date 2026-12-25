@@ -134,8 +134,8 @@ theorem hamiltonIvey_of_orderedReaction {x y z : ℝ → ℝ} {b : ℝ} (hb : 0 
     · exact hamiltonIveyBarrier_nonneg_at_threshold hxb (htime b hb)
         (hord b (right_mem_Icc.2 hb)).1 (hord b (right_mem_Icc.2 hb)).2 hp
     have hpc : ContinuousOn p (Icc 0 b) := hxc.mul (by fun_prop)
-    obtain ⟨a, ha, hpa, htail⟩ := hpc.exists_last_eq_of_le_of_lt hb (by simpa [p] using h₀)
-      (lt_of_not_ge hp)
+    obtain ⟨a, ha, hpa, htail⟩ := hpc.exists_last_eq_of_le_of_le hb (by simpa [p] using h₀)
+      (lt_of_not_ge hp).le
     have hsub : Icc a b ⊆ Icc 0 b := Icc_subset_Icc_left ha.1
     have hpos (t : ℝ) (ht : t ∈ Icc a b) : 0 < x t := by
       have hpt : 0 < p t := zero_lt_one.trans_le (htail t ht)
@@ -188,13 +188,12 @@ theorem isReactionInvariant_ricci_diagonal_finThree (e : OrthonormalBasis (Fin 3
   have hset : (D : Set (FourTensor V)) = {r | IsAlgebraicCurvature r ∧
       ∀ i j : Fin 3, i ≠ j → ricci r (e i) (e j) = 0} := Set.ext hmem
   rw [← hset]
-  refine (isReactionInvariant_iff_forall_mem_posTangentConeAt D.convex
-    D.isClosed_of_finiteDimensional).2 fun r hr ↦ mem_posTangentConeAt_of_segment_subset ?_
+  refine isReactionInvariant_of_forall_add_reactionTensor_mem D.convex
+    D.isClosed_of_finiteDimensional fun r hr ↦ D.add_mem hr ?_
   obtain ⟨halg, hdiag⟩ := (hmem r).mp hr
-  have hr' : reactionTensor r ∈ D := (hmem _).mpr
+  exact (hmem _).mpr
     ⟨halg.reactionTensor,
       halg.ricci_reactionTensor_apply_eq_zero_of_ricci_diagonal_finThree e hdiag⟩
-  exact D.convex.segment_subset hr (D.add_mem hr hr')
 
 /-- The logarithmic Hamilton–Ivey estimate for an algebraic curvature reaction trajectory
 with an initially ordered Ricci-diagonal orthonormal basis. -/

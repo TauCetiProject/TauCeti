@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.RepresentationTheory.ToMultiplicative
 
 /-!
@@ -35,6 +36,9 @@ finite-rank free lattice, `D(M)` is a split torus.
 * `TauCeti.GaloisDescent.groupAlgebraAction_single`: its value on a monomial.
 * `TauCeti.GaloisDescent.coeff_groupAlgebraAction`: its coefficient formula.
 * `TauCeti.GaloisDescent.groupAlgebraAction_smul`: semilinearity over the coefficient algebra.
+* `Representation.diagonalizablePointsAction`: the induced action on the `L`-points
+  `Multiplicative M →* Lˣ` of `D(M)`, with `Representation.coe_diagonalizablePointsAction_apply`
+  and `Representation.coe_inv_diagonalizablePointsAction_apply`.
 * `Representation.IntertwiningMap.groupAlgebraAction_mapDomainBialgHom`: compatibility with
   equivariant exponent maps.
 * `TauCeti.GaloisDescent.groupAlgebraActionSemilinearEquiv`: the semilinear action.
@@ -158,6 +162,34 @@ theorem groupAlgebraActionSemilinearEquiv_symm_apply
 end Semiring
 
 variable [CommSemiring L] [Algebra k L]
+
+/-- The action of `L ≃ₐ[k] L` on the `L`-points `Multiplicative M →* Lˣ` of the diagonalizable
+group `D(M)`: `(σ • t)(m) = σ (t (σ⁻¹ m))`, with `σ⁻¹` acting on `m` through `rho`. -/
+noncomputable def _root_.Representation.diagonalizablePointsAction
+    (rho : Representation ℤ (L ≃ₐ[k] L) M) :
+    (L ≃ₐ[k] L) →* MulAut (Multiplicative M →* Lˣ) where
+  toFun σ := (rho.toMulAut.dualAction Lˣ σ).trans
+    (MulEquiv.monoidHomCongrRight (Units.mapEquiv σ.toMulEquiv))
+  map_one' := by ext t m; simp [MulAut.one_def]
+  map_mul' σ τ := by ext t m; simp [MulAut.mul_def]
+
+/-- The value of `σ • t` at `m` is `σ (t (σ⁻¹ m))`. -/
+@[simp]
+theorem _root_.Representation.coe_diagonalizablePointsAction_apply
+    (rho : Representation ℤ (L ≃ₐ[k] L) M) (σ : L ≃ₐ[k] L) (t : Multiplicative M →* Lˣ)
+    (m : Multiplicative M) :
+    (rho.diagonalizablePointsAction σ t m : L) = σ (t (.ofAdd (rho σ⁻¹ m.toAdd)) : L) := by
+  simp [Representation.diagonalizablePointsAction]
+
+/-- The inverse of `σ • t` at `m` is `σ` applied to the inverse of `t` at `σ⁻¹ m`. -/
+@[simp]
+theorem _root_.Representation.coe_inv_diagonalizablePointsAction_apply
+    (rho : Representation ℤ (L ≃ₐ[k] L) M) (σ : L ≃ₐ[k] L) (t : Multiplicative M →* Lˣ)
+    (m : Multiplicative M) :
+    (↑(rho.diagonalizablePointsAction σ t m)⁻¹ : L) = σ ↑(t (.ofAdd (rho σ⁻¹ m.toAdd)))⁻¹ := by
+  have h := Representation.coe_diagonalizablePointsAction_apply rho σ t⁻¹ m
+  rwa [map_inv (rho.diagonalizablePointsAction σ) t,
+    inv_apply (rho.diagonalizablePointsAction σ t) m, inv_apply t] at h
 
 section Action
 

@@ -12,7 +12,8 @@ public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
-import TauCeti.LinearAlgebra.Trace.Exact
+import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
 # The augmentation subrepresentation of a free-module action
@@ -25,18 +26,21 @@ representation on `k`: every coordinate of a vector in the line is its scalar co
 
 Over a ring, the coefficient sum is a morphism from the permutation representation to the
 trivial representation. When `X` is nonempty its kernel inclusion gives the short exact sequence
-`0 → ker(sum) → k[X] → k → 0`, whether or not it splits equivariantly.
+`0 → ker(sum) → k[X] → k → 0`, whether or not it splits equivariantly. Over a commutative ring
+and for a group action, multiplying by the coefficient sum gives the constant cochains
+`M ⟶ Homₖ(k[X], M)` of any representation `M`.
 
-For finite `X` over a ring satisfying the strong rank condition, the augmentation subrepresentation
-has rank `|X| - 1`.
+The augmentation subrepresentation is free over any ring. For finite `X` over a ring satisfying
+the strong rank condition, it has rank `|X| - 1`.
 Over any ring where `|X|` is a unit, the invariant line complements it. The equivalence
 `TauCeti.ofMulActionEquivProdAugmentation` expresses this splitting: its first component is the
 average of the coefficients, and its second subtracts that multiple of the sum of the standard
 basis. For empty `X`, both subrepresentations are zero and are still complementary.
 
-For finite nonempty `X` over a commutative ring, the character of the augmentation
-subrepresentation is the character of `k[X]` minus `1`, by additivity of trace in the
-augmentation sequence. This holds even when `|X|` is not a unit in `k`.
+For finite nonempty `X` over a commutative ring, the trivial quotient in the augmentation
+sequence contributes a factor `X - 1` to the characteristic polynomial of each action on `k[X]`.
+Reading off the trace gives the character of the augmentation subrepresentation as the character
+of `k[X]` minus `1`, even when `|X|` is not a unit in `k`.
 These constructions underlie the standard representation of the symmetric group.
 
 ## Main definitions and results
@@ -45,6 +49,7 @@ These constructions underlie the standard representation of the symmetric group.
 * `TauCeti.permutationAugmentation`: the coefficient sum as a representation morphism.
 * `TauCeti.permutationAugmentationSequence_shortExact`: the augmentation sequence is short exact
   when the permutation set is nonempty.
+* `TauCeti.constCochain`: the constant cochains `M ⟶ Homₖ(k[X], M)`, `m ↦ (x ↦ ε(x) • m)`.
 * `TauCeti.permutationSum` and `TauCeti.invariantLine`: the sum of the standard basis and its span.
 * `TauCeti.invariantLineEquivTrivial`: the invariant line as the trivial representation on `k`.
 * `TauCeti.isCompl_invariantLine_augmentationSubrepresentation_iff`: the two subrepresentations
@@ -120,13 +125,11 @@ theorem mem_augmentationSubrepresentation_iff {v : MonoidAlgebra k X} :
     v ∈ augmentationSubrepresentation k G X ↔ (MonoidAlgebra.basis X k).sumCoords v = 0 :=
   Iff.rfl
 
-/-- For finite `X`, the coordinates of a vector of the augmentation subrepresentation sum to
-zero. -/
-theorem sum_coeff_eq_zero_of_mem_augmentationSubrepresentation [Fintype X]
-    {v : MonoidAlgebra k X} (hv : v ∈ augmentationSubrepresentation k G X) :
-    ∑ x, v.coeff x = 0 := by
-  simpa [Module.Basis.coe_sumCoords, Finsupp.sum_fintype] using
-    mem_augmentationSubrepresentation_iff.mp hv
+/-- For finite `X`, a vector lies in the augmentation subrepresentation exactly when its
+coordinates sum to zero. -/
+theorem mem_augmentationSubrepresentation_iff_sum_coeff [Fintype X] {v : MonoidAlgebra k X} :
+    v ∈ augmentationSubrepresentation k G X ↔ ∑ x, v.coeff x = 0 := by
+  simp
 
 end Subrep
 
@@ -176,6 +179,11 @@ theorem single_sub_single_mem_augmentationSubrepresentation (x y : X) :
       augmentationSubrepresentation k G X := by
   rw [mem_augmentationSubrepresentation_iff, map_sub]
   simp
+
+/-- The augmentation subrepresentation is free over any ring, even when `X` is empty. -/
+instance : Module.Free k (augmentationSubrepresentation k G X).toSubmodule := by
+  rw [toSubmodule_augmentationSubrepresentation]
+  infer_instance
 
 /-- The augmentation subrepresentation on a finite set is finitely generated over any ring. -/
 instance [Finite X] :
@@ -305,6 +313,39 @@ theorem permutationAugmentationSequence_shortExact [Nonempty X] :
   simpa only [Subrepresentation.coe_subtype, Set.mem_range, Submodule.coe_subtype] using h
 
 end Sequence
+
+/-! ### Constant cochains -/
+
+section ConstCochain
+
+universe u
+
+variable (k : Type u) [CommRing k] {G : Type u} [Group G] (X : Type u) [MulAction G X]
+
+/-- The constant cochains `M ⟶ Homₖ(k[X], M)`: the identification `M ≅ Homₖ(k, M)` followed by
+precomposition with the augmentation `ε : k[X] ⟶ k`. It sends `m` to `x ↦ ε(x) • m`; on basis
+vectors, `m` goes to the cochain with value `m` at every point. -/
+noncomputable def constCochain (M : Rep.{u} k G) :
+    M ⟶ (Rep.ihom (Rep.ofMulAction k G X)).obj M :=
+  MonoidalClosed.unitNatIso.hom.app M ≫
+    (MonoidalClosed.pre (permutationAugmentation k G X)).app M
+
+/-- The constant cochains are the `k`-dual of the augmentation, with `Homₖ(k, M) ≅ M`. -/
+theorem constCochain_def (M : Rep.{u} k G) :
+    constCochain k X M = MonoidalClosed.unitNatIso.hom.app M ≫
+      (MonoidalClosed.pre (permutationAugmentation k G X)).app M :=
+  (rfl)
+
+@[simp]
+theorem constCochain_hom_apply (M : Rep.{u} k G) (m : M) (x : MonoidAlgebra k X) :
+    DFunLike.coe (F := MonoidAlgebra k X →ₗ[k] M) ((constCochain k X M).hom m) x =
+      (MonoidAlgebra.basis X k).sumCoords x • m :=
+  (Rep.pre_app_hom_apply (permutationAugmentation k G X) M
+    ((MonoidalClosed.unitNatIso.hom.app M).hom m) x).trans <|
+    (Rep.unitNatIso_hom_app_hom_apply M m _).trans <|
+      congrArg (· • m) (permutationAugmentation_apply k G X x)
+
+end ConstCochain
 
 /-! ### The invariant line -/
 
@@ -563,8 +604,7 @@ noncomputable def ofMulActionEquivProdAugmentation (h : IsUnit (Fintype.card X :
       haveI : IsEmpty X := not_nonempty_iff.mp hX
       haveI : Subsingleton k := subsingleton_of_zero_eq_one
         (isUnit_zero_iff.mp (by simpa using h))
-      exact Representation.Equiv.mk (LinearEquiv.ofSubsingleton _ _)
-        fun _ => Subsingleton.elim _ _
+      exact .ofSubsingleton _ _
 
 /-- The splitting adds a multiple of the sum of the standard basis to a vector of the augmentation
 subrepresentation. -/
@@ -709,66 +749,43 @@ theorem range_augmentationLinearCombination {k G X M : Type*} [CommRing k] [Mono
   simp [v, augmentationLinearCombination_apply, sub_smul, Finset.sum_sub_distrib,
     MonoidAlgebra.coeff_single, Finsupp.single_apply, ite_smul, ← Finset.smul_sum, hs]
 
-/-! ### The character of the augmentation subrepresentation -/
+/-! ### The characteristic polynomial and character of the augmentation subrepresentation -/
+
+section Character
+
+variable {k : Type*} [CommRing k] {G X : Type*} [Monoid G] [MulAction G X] [Finite X] [Nonempty X]
+
+/-- **The characteristic polynomial of the augmentation subrepresentation** times `X - 1` is the
+characteristic polynomial of `g` on `k[X]`. The coefficient sum identifies the quotient with `k`,
+on which `g` acts as the identity. No equivariant splitting or invertibility of `|X|` is needed. -/
+theorem charpoly_augmentationSubrepresentation_mul_X_sub_one (g : G) :
+    ((augmentationSubrepresentation k G X).toRepresentation g).charpoly * (Polynomial.X - 1) =
+      (Representation.ofMulAction k G X g).charpoly := by
+  nontriviality k
+  let b := MonoidAlgebra.basis X k
+  let A := augmentationSubrepresentation k G X
+  have h := LinearMap.charpoly_eq_mul_of_exact A.toSubmodule.injective_subtype
+    b.sumCoords_surjective b.sumCoords.exact_subtype_ker_map
+    (f := Representation.ofMulAction k G X g) (fN := A.toRepresentation g) (fQ := 1)
+    (LinearMap.ext fun v ↦ (A.coe_toRepresentation_apply g v).symm)
+    (LinearMap.ext (sumCoords_basis_ofMulAction k G X g))
+  simpa only [LinearMap.charpoly_one, Module.finrank_self, pow_one] using h.symm
 
 /-- **The character of the augmentation subrepresentation** is the character of `k[X]` less `1`.
 The `1` is the trace on the trivial quotient `k`, so no equivariant splitting is needed.
 For a monoid action this gives the number of fixed points of `g` minus one. -/
 @[simp]
-theorem character_augmentationSubrepresentation {k : Type*} [CommRing k] {G X : Type*}
-    [Monoid G] [MulAction G X] [Finite X] [Nonempty X] (g : G) :
-    (augmentationSubrepresentation k G X).toRepresentation.character g
-      = (Representation.ofMulAction k G X).character g - 1 := by
-  nontriviality k
-  let b := MonoidAlgebra.basis X k
-  let A := augmentationSubrepresentation k G X
-  have hfin : Module.Finite k (MonoidAlgebra k X) := Module.Finite.of_basis b
-  have hfree : Module.Free k A.toSubmodule := by
-    rw [toSubmodule_augmentationSubrepresentation]
-    infer_instance
-  have h := LinearMap.trace_eq_add_of_exact A.toSubmodule.injective_subtype
-    b.sumCoords_surjective b.sumCoords.exact_subtype_ker_map
-    (f := Representation.ofMulAction k G X g) (fN := A.toRepresentation g) (fQ := LinearMap.id)
-    (LinearMap.ext fun v ↦ (A.coe_toRepresentation_apply g v).symm)
-    (LinearMap.ext (sumCoords_basis_ofMulAction k G X g))
-  simpa [Representation.character, eq_sub_iff_add_eq] using h.symm
+theorem character_augmentationSubrepresentation (g : G) :
+    (augmentationSubrepresentation k G X).toRepresentation.character g =
+      (Representation.ofMulAction k G X).character g - 1 := by
+  have h := LinearMap.nextCoeff_charpoly_mul_prod_X_sub_C
+    ((augmentationSubrepresentation k G X).toRepresentation g) ({1} : Finset k) id
+  simp [charpoly_augmentationSubrepresentation_mul_X_sub_one] at h
+  simp only [Representation.character,
+    LinearMap.trace_eq_neg_charpoly_nextCoeff (Representation.ofMulAction k G X g), h]
+  ring
 
-section Field
-
-variable {k : Type*} [Field k] {G X : Type*} [Monoid G] [MulAction G X]
-
-/-- **The characteristic polynomial of the augmentation subrepresentation** times `X - 1` is the
-characteristic polynomial of `g` on `k[X]`. The factor `X - 1` is the characteristic polynomial of
-the trivial one-dimensional quotient of `k[X]` by the augmentation subrepresentation, so, as for
-the character, no hypothesis on `|X|` in `k` is needed. -/
-theorem charpoly_augmentationSubrepresentation_mul_X_sub_one [Finite X] [Nonempty X] (g : G) :
-    ((augmentationSubrepresentation k G X).toRepresentation g).charpoly * (Polynomial.X - 1) =
-      (Representation.ofMulAction k G X g).charpoly := by
-  have := Fintype.ofFinite X
-  have : Module.Finite k (MonoidAlgebra k X) := Module.Finite.of_basis (MonoidAlgebra.basis X k)
-  set W := (augmentationSubrepresentation k G X).toSubmodule
-  have hW : W ≤ W.comap (Representation.ofMulAction k G X g) := fun _ hv ↦
-    (augmentationSubrepresentation k G X).apply_mem_toSubmodule g hv
-  -- The action is trivial on the quotient by the augmentation subrepresentation, since it
-  -- preserves the sum of the coefficients.
-  have hQ : W.mapQ W _ hW = 1 := by
-    refine Submodule.linearMap_qext _ (LinearMap.ext fun v ↦ ?_)
-    simp only [LinearMap.coe_comp, Function.comp_apply, Submodule.mkQ_apply, Submodule.mapQ_apply,
-      one_apply_eq_self, Submodule.Quotient.eq, W, toSubmodule_augmentationSubrepresentation,
-      LinearMap.mem_ker, map_sub, sumCoords_basis_ofMulAction, sub_self]
-  have hfin : Module.finrank k (MonoidAlgebra k X ⧸ W) = 1 := by
-    have h := W.finrank_quotient_add_finrank
-    rw [finrank_augmentationSubrepresentation,
-      Module.finrank_eq_card_basis (MonoidAlgebra.basis X k)] at h
-    have := Fintype.card_pos (α := X)
-    omega
-  have hres : (Representation.ofMulAction k G X g).restrict hW =
-      (augmentationSubrepresentation k G X).toRepresentation g :=
-    (Subrepresentation.toRepresentation_apply _ g).symm
-  rw [LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ W _ hW, hQ, hres,
-    LinearMap.charpoly_one, hfin, pow_one]
-
-end Field
+end Character
 
 end TauCeti
 

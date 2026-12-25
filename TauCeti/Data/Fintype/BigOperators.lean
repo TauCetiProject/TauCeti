@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.Order.Sum.Order
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Nat.Factorial.BigOperators
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Logic.Equiv.Sum
@@ -147,6 +148,30 @@ theorem card_filter_piFinset_forall_eq_of_forall_mem {ι : Type*} {κ : ι → T
   rw [hbox, card_piFinset, ← prod_sdiff (subset_univ I),
     Finset.prod_eq_one (s := I) fun m hm ↦ by simp [hm], mul_one]
   exact Finset.prod_congr rfl fun m hm ↦ by simp [(mem_sdiff.1 hm).2]
+
+/-- The number of functions with prescribed values on a set of coordinates is the size of the
+codomain raised to the number of coordinates outside that set. -/
+theorem _root_.Finset.card_filter_forall_mem_eq_pow {ι α : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype α] [DecidableEq α] (S : Finset ι) (u : ι → α) :
+    #{x : ι → α | ∀ i ∈ S, x i = u i} = Fintype.card α ^ (Fintype.card ι - #S) := by
+  simpa only [piFinset_univ, Finset.card_univ, Finset.prod_const, Finset.card_univ_sdiff] using
+    Fintype.card_filter_piFinset_forall_eq_of_forall_mem
+      (fun _ : ι ↦ (univ : Finset α)) S (a := fun i _ ↦ u i) (fun _ _ ↦ mem_univ _)
+
+/-- If every pattern on a fixed coordinate set occurs equally often, its count times
+the number of words equals the size of the sample times the size of a cylinder. -/
+theorem _root_.Finset.card_filter_mul_card_fun_of_uniform {ι α : Type*}
+    [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α] (S : Finset ι) (Y : Finset (ι → α))
+    (h : ∀ u v : ι → α, #{y ∈ Y | ∀ i ∈ S, y i = u i} = #{y ∈ Y | ∀ i ∈ S, y i = v i})
+    (u : ι → α) :
+    #{y ∈ Y | ∀ i ∈ S, y i = u i} * Fintype.card (ι → α) =
+      #Y * Fintype.card α ^ (Fintype.card ι - #S) := by
+  have hc (y : ι → α) :
+      #{v : ι → α | ∀ i ∈ S, y i = v i} = Fintype.card α ^ (Fintype.card ι - #S) := by
+    simpa only [eq_comm] using S.card_filter_forall_mem_eq_pow y
+  rw [Nat.mul_comm, ← card_univ]
+  exact card_mul_eq_card_mul (s := univ) (t := Y) (fun (v y : ι → α) ↦ ∀ i ∈ S, y i = v i)
+    (fun v _ ↦ h v u) (fun y _ ↦ hc y)
 
 /-- A product of a function of two distinct coordinates over a finite box takes each pair
 of values once for every choice of the remaining coordinates. -/
@@ -651,5 +676,17 @@ theorem card_filter_equiv_sigma {ι α : Type*} {κ : ι → Type*} [Fintype ι]
   rw [Finset.card_equiv e.symm (t := {x : (Σ i, κ i) | P x.1}) (by simp), Finset.card_eq_sum_ones,
     Finset.sum_filter, Fintype.sum_sigma, Finset.sum_filter]
   exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> simp
+
+/-! ### Sums against a weight equal to `1` at one index -/
+
+/-- Summing `f a` against the weight `1` at `a = e` and `W` elsewhere gives `W ∑_a f a` plus
+`(1 - W) f e`. -/
+theorem sum_mul_ite_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] (f : ι → R)
+    (e : ι) (W : R) :
+    ∑ a, f a * (if a = e then 1 else W) = W * ∑ a, f a + (1 - W) * f e := by
+  have h (a : ι) : (if a = e then (1 : R) else W) = W + if a = e then 1 - W else 0 := by
+    split_ifs <;> ring
+  simp only [h, mul_add, mul_ite, mul_zero, sum_add_distrib, ← sum_mul, sum_ite_eq']
+  ring
 
 end Fintype

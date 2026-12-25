@@ -9,7 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -45,6 +47,12 @@ norm as the integral of the squared pointwise norm, the analogue of Mathlib's
 
 For a right-invariant measure on an additive group, translation does not change the `Lᵖ` norm
 (`MeasureTheory.lpNorm_comp_sub_right`).
+
+On a finite type with measurable singletons and a finite measure, the `Lᵖ` norm for `0 < p < ∞`
+is the finite sum `(∑ x, μ {x} ‖f x‖ ^ p) ^ (1 / p)`
+(`MeasureTheory.lpNorm_eq_sum_norm_rpow_toReal`).
+For a probability measure, `lpNorm f p μ` is monotone in `p` up to any exponent at which `f` is
+in `Lᵖ` (`MeasureTheory.lpNorm_le_lpNorm_of_exponent_le`).
 
 Additional helpers convert `eLpNorm` estimates into bounds for the Bochner `L¹` integral
 `∫ x, ‖f x‖ ∂μ`:
@@ -231,6 +239,20 @@ theorem lpNorm_two_eq_sqrt_integral_norm_sq {f : α → F} (hf : AEStronglyMeasu
     ENNReal.toReal_ofNat, Real.sqrt_eq_rpow]
   norm_num
 
+/-- For a positive finite exponent, the logarithm of the norm is the logarithm of its moment
+divided by the exponent. The identity also respects the zero and nonintegrable conventions for
+the real-valued norm and the Bochner integral. -/
+theorem log_lpNorm_eq_log_integral_norm_rpow_div {f : α → F}
+    (hf : AEStronglyMeasurable f μ) {p : ℝ} (hp : 0 < p) :
+    Real.log (lpNorm f (.ofReal p) μ) = Real.log (∫ x, ‖f x‖ ^ p ∂μ) / p := by
+  rw [lpNorm_eq_integral_norm_rpow_toReal (by simpa using hp) ENNReal.ofReal_ne_top hf,
+    ENNReal.toReal_ofReal hp.le]
+  have hnonneg : 0 ≤ ∫ x, ‖f x‖ ^ p ∂μ := integral_nonneg fun _ ↦ by positivity
+  rcases hnonneg.eq_or_lt with hzero | hpos
+  · simp [← hzero, hp.ne']
+  · rw [Real.log_rpow hpos]
+    ring
+
 /-- **Cauchy–Schwarz for pointwise norms.** The integral of the product of the norms of two
 square-integrable functions is bounded by the product of their `L²` norms. -/
 theorem MemLp.integral_norm_mul_norm_le_lpNorm_mul_lpNorm {f : α → F} {g : α → G}
@@ -258,6 +280,22 @@ theorem lpNorm_comp_sub_right [AddGroup α] [MeasurableAdd α] [μ.IsAddRightInv
   rw [← toReal_eLpNorm, ← toReal_eLpNorm]
   conv_rhs => rw [← (measurePreserving_sub_right μ c).map_eq]
   rw [(measurableEmbedding_subRight c).eLpNorm_map_measure, Function.comp_def]
+
+/-- **`lpNorm` on a finite space.** On a finite type with measurable singletons and a finite
+measure, the `Lᵖ` norm for `0 < p < ∞` is the finite sum
+`(∑ x, μ {x} ‖f x‖ ^ p) ^ (1 / p)`. -/
+theorem lpNorm_eq_sum_norm_rpow_toReal [Fintype α] [MeasurableSingletonClass α]
+    [IsFiniteMeasure μ] (hp₀ : p ≠ 0) (hp : p ≠ ∞) (f : α → F) :
+    lpNorm f p μ = (∑ x, μ.real {x} * ‖f x‖ ^ p.toReal) ^ p.toReal⁻¹ := by
+  rw [lpNorm_eq_integral_norm_rpow_toReal hp₀ hp .of_discrete, integral_fintype .of_finite]
+  simp only [smul_eq_mul]
+
+/-- For a probability measure, `lpNorm f p μ` is monotone in the exponent `p` up to an exponent
+`q` with `f ∈ L^q(μ)`: the real-valued form of `MeasureTheory.eLpNorm_le_eLpNorm_of_exponent_le`.
+The hypothesis `f ∈ L^q(μ)` is needed because `lpNorm f q μ` is `0` off `L^q`. -/
+theorem lpNorm_le_lpNorm_of_exponent_le [IsProbabilityMeasure μ] {f : α → F} {q : ℝ≥0∞}
+    (hpq : p ≤ q) (hf : MemLp f q μ) : lpNorm f p μ ≤ lpNorm f q μ :=
+  ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_le_eLpNorm_of_exponent_le hpq)
 
 /-- Convergence of scalar norm-power integrals to the product of the factor integrals gives
 convergence of the `Lᵖ` norm of a scalar multiple of a composed function to the product of the

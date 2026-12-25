@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.Limit
+public import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import Mathlib.CategoryTheory.Comma.CardinalArrow
 
 /-!
@@ -19,7 +19,7 @@ inverse maps and their identities.
 
 This is the finite diagram argument of the Stacks Project, Lemma 32.10.2 (01ZR),
 applied to line bundles. We use the object, morphism and equality results of
-`TauCeti.AlgebraicGeometry.LineBundle.Limit`. The intermediate result
+`TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic`. The intermediate result
 `CategoryTheory.Limits.IsLimit.exists_forall_pullback_map_eq_of_invertibleSheaf`
 also applies to a finite family of maps between fixed models, even when the maps
 generate infinitely many composites. For isomorphisms,
@@ -75,10 +75,9 @@ private lemma pullback_map_eq_of_hom_eq {X Y Z : Scheme.{u}} {p : X ⟶ Y} {q : 
   rw [pullbackCompIsoOfEq_rfl, ← cancel_epi ((pullbackComp p q).inv.app L),
     Iso.inv_hom_id_app_assoc]
   apply ObjectProperty.hom_ext
-  -- The object transports in the comparison are identities by `pullback_obj_obj`.
   simp only [Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.trans_refl] at hb
-  simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackComp_inv_app_hom,
-    pullbackComp_hom_app_hom]
+  simp only [ObjectProperty.FullSubcategory.comp_hom,
+    pullbackComp_inv_app_hom, pullbackComp_hom_app_hom]
   exact hb
 
 variable {I : Type u} [SmallCategory I] [IsCofiltered I] {F : I ⥤ Scheme.{u}}

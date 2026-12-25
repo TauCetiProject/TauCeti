@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Topology.Order.Compact
+import TauCeti.Topology.Sets.OuterInnerLimit
 
 /-!
 # Distances to sets
@@ -25,11 +26,15 @@ most the norm, `infDist x s ≤ ‖x‖` (`Metric.infDist_le_norm_of_zero_mem`).
 `r ≤ C * dist x y` at every point `y` of a nonempty set passes to `r ≤ C * infDist x s`
 (`Metric.le_mul_infDist`, and `Metric.le_mul_infDist_add_mul_infDist` for a bound involving two
 sets); this is how quasi-optimality estimates against every element of a
-subspace become estimates against the distance to it. On a bounded set the distance to the
+subspace become estimates against the distance to it. If the points of two nonempty sets are at
+mutual distance at least `δ`, the distances from any point to the two sets add up to at least `δ`
+(`Metric.le_infDist_add_infDist`). On a bounded set the distance to the
 complement is bounded (`Bornology.IsBounded.exists_forall_infDist_compl_le`), and at a point of an
 open set with nonempty complement it is positive (`IsOpen.infDist_compl_pos`).
 The distance from the center to a nonempty sphere is its radius
-(`Metric.infDist_center_sphere`).
+(`Metric.infDist_center_sphere`). For an increasing family of sets `s i`, the distances from a point
+of the closure of `⋃ i, s i` to the sets `s i` tend to `0`
+(`Metric.tendsto_infDist_of_mem_closure_iUnion`).
 
 Hausdorff convergence to zero passes along chains of sets: if `A i` approaches `B i` and `B i`
 approaches `Z` in the Hausdorff extended distance, then `A i` approaches `Z`
@@ -152,6 +157,25 @@ theorem le_mul_infDist_add_mul_infDist {X Y : Type*} [PseudoMetricSpace X]
     have := le_mul_infDist hs fun y hy ↦ sub_le_iff_le_add.2 (h y hy y' hy')
     linarith
   linarith [le_mul_infDist ht h']
+
+/-- For an increasing family of sets `s i`, the distances from a point of the closure of the union
+to the sets `s i` tend to `0`. -/
+theorem tendsto_infDist_of_mem_closure_iUnion {X ι : Type*} [PseudoMetricSpace X] [Preorder ι]
+    {s : ι → Set X} (hs : Monotone s) {x : X} (hx : x ∈ closure (⋃ i, s i)) :
+    Tendsto (fun i ↦ infDist x (s i)) atTop (𝓝 0) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun i ↦ ha.trans_le infDist_nonneg, fun ε hε ↦ ?_⟩
+  filter_upwards [hs.isKuratowskiLimit_closure_iUnion.eventually_inter_nonempty x hx _
+    (ball_mem_nhds x hε)] with i ⟨y, hy, hxy⟩
+  exact (infDist_le_dist_of_mem hy).trans_lt (mem_ball'.1 hxy)
+
+/-- If every point of a nonempty set `s` is at distance at least `δ` from every point of a nonempty
+set `t`, then every point `x` is at total distance at least `δ` from the two sets:
+`δ ≤ infDist x s + infDist x t`. -/
+theorem le_infDist_add_infDist {X : Type*} [PseudoMetricSpace X] {x : X} {s t : Set X} {δ : ℝ}
+    (hs : s.Nonempty) (ht : t.Nonempty) (h : ∀ y ∈ s, ∀ y' ∈ t, δ ≤ dist y y') :
+    δ ≤ infDist x s + infDist x t := by
+  simpa using le_mul_infDist_add_mul_infDist (x' := x) (C := 1) (D := 1) hs ht
+    fun y hy y' hy' ↦ by simpa using (h y hy y' hy').trans (dist_triangle_left y y' x)
 
 /-- On a bounded set the distance to the complement is bounded. If the complement is empty the
 distance is `0`; otherwise it is at most the distance to any point of the complement. -/

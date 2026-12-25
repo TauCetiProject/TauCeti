@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Combinatorics
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Length
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -25,6 +27,9 @@ The main points are:
   `J` (`TauCeti.root_mem_closure_of_isPos_of_mem_leviRoots`), by linear independence of the simple
   roots. So an element of `W` keeping the simple roots of `J` positive keeps every positive root
   of `M_J` positive, and one making them negative makes every positive root of `M_J` negative.
+* Over an ordered field, if a nonnegative integer combination `x` of simple roots plus a simple
+  root `α` lies in the span of `J`, then `α ∈ J` and `x` lies in the span of `J`
+  (`RootPairing.Base.mem_and_mem_span_of_add_root_mem_span`).
 * `u` is the minimal representative of its coset `u W_J` exactly when it keeps the simple roots of
   `J` positive (`TauCeti.isMinimalCosetRep_iff_forall_mem_isPos`).
 * `W_J` permutes the roots of the unipotent radical
@@ -37,7 +42,11 @@ The main points are:
   (`TauCeti.length_le_ncard_unipotentRoots`).
 * The longest element `w₀,J` of `W_J` inverts exactly the positive roots of `M_J`
   (`TauCeti.inversions_eq_posRoots_inter_leviRoots`), so `ℓ(w₀,J) + dim G / P_J = |Φ⁺|`
-  (`TauCeti.length_add_ncard_unipotentRoots`).
+  (`TauCeti.length_add_ncard_unipotentRoots`). Hence the Kostant involution `w ↦ w₀,J w w₀` of the
+  minimal representatives of the cosets `W_J w` sends `ℓ(w)` to `dim G / P_J - ℓ(w)`
+  (`TauCeti.length_mul_mul_longestElement_add_length`).
+* A based automorphism `δ` carries the roots of `M_J` and of the unipotent radical of `P_J` to those
+  for `δ J` (`TauCeti.indexEquiv_mem_leviRoots_iff`, `TauCeti.indexEquiv_mem_unipotentRoots_iff`).
 
 ## Main definitions
 
@@ -82,6 +91,20 @@ variable {P b J} in
 lemma coe_mem_leviRoots {j : b.support} (hj : j ∈ J) : (j : ι) ∈ leviRoots P b J :=
   Submodule.subset_span ⟨j, ⟨j, hj, rfl⟩, rfl⟩
 
+variable {P} in
+/-- Enlarging `J` enlarges the Levi subgroup, hence its set of roots. -/
+theorem leviRoots_mono {J J' : Set b.support} (h : J ⊆ J') : leviRoots P b J ⊆ leviRoots P b J' :=
+  fun _ hi ↦ Submodule.span_mono (image_mono (image_mono h)) hi
+
+/-- The Levi subgroup of the set of all simple roots is the whole group: every root is one of its
+roots. -/
+@[simp]
+theorem leviRoots_univ : leviRoots P b univ = univ := by
+  refine eq_univ_of_forall fun i ↦ ?_
+  rw [mem_leviRoots, image_univ, Subtype.range_coe_subtype, Finset.setOfPred_mem,
+    b.span_root_support]
+  exact Submodule.subset_span (mem_range_self i)
+
 variable {P b J} in
 /-- An additive map sending the simple roots of `J` into the positive root cone sends every
 nonnegative integer combination of them into it. -/
@@ -103,6 +126,18 @@ variable {P b J} in
 lemma mem_unipotentRoots {i : ι} :
     i ∈ unipotentRoots P b J ↔ b.IsPos i ∧ i ∉ leviRoots P b J := by
   rw [unipotentRoots, Set.mem_sdiff, mem_posRoots]
+
+variable {P} in
+/-- Enlarging `J` enlarges the parabolic subgroup `P_J` and shrinks its unipotent radical, hence the
+set of roots of the latter. -/
+theorem unipotentRoots_anti {J J' : Set b.support} (h : J ⊆ J') :
+    unipotentRoots P b J' ⊆ unipotentRoots P b J :=
+  sdiff_subset_sdiff_right (leviRoots_mono b h)
+
+/-- The unipotent radical of the whole group is trivial. -/
+@[simp]
+theorem unipotentRoots_univ : unipotentRoots P b univ = ∅ := by
+  rw [unipotentRoots, leviRoots_univ, sdiff_univ]
 
 variable {P b J} in
 /-- **A positive root in the span of a set of simple roots is a nonnegative integer combination of
@@ -156,7 +191,7 @@ theorem not_isPos_weylGroupToPerm_of_mem_leviRoots {u : P.weylGroup}
   rw [← neg_root_mem_posRootCone_iff, ← weylGroup_apply_root]
   refine map_mem_posRootCone_of_mem_closure (-DistribSMul.toAddMonoidHom M u) (fun j hj ↦ ?_)
     (root_mem_closure_of_isPos_of_mem_leviRoots hi hJ)
-  rw [AddMonoidHom.neg_apply, DistribSMul.toAddMonoidHom_apply, weylGroup_apply_root]
+  rw [neg_apply, DistribSMul.toAddMonoidHom_apply, weylGroup_apply_root]
   exact neg_root_mem_posRootCone_iff.mpr (hu j hj)
 
 end Roots
@@ -273,6 +308,98 @@ theorem length_add_ncard_unipotentRoots :
     unipotentRoots]
   exact Set.ncard_inter_add_ncard_sdiff_eq_ncard _ _
 
+include hw₀ hmax in
+/-- **The Kostant involution complements lengths in `dim G / P_J`**: for a minimal representative
+`w` of its coset `W_J w`, `ℓ(w₀,J w w₀) + ℓ(w) = |Φ_u|`, where `w₀` is the longest element of
+`W`. -/
+theorem length_mul_mul_longestElement_add_length {w : P.weylGroup}
+    (hw : (weylCoxeterSystem P b).IsMinimalCosetRep J w⁻¹) :
+    (weylCoxeterSystem P b).length (w₀ * w * longestElement P b) +
+      (weylCoxeterSystem P b).length w = (unipotentRoots P b J).ncard := by
+  have h₁ :=
+    CoxeterSystem.IsLongest.length_mul_mul_add_length_add_length_of_isMinimalCosetRep_inv
+      (isLongest_longestElement P b) hw₀ hw
+  have h₂ := length_add_ncard_unipotentRoots hw₀ hmax
+  rw [length_weylCoxeterSystem_longestElement] at h₁
+  omega
+
 end Weyl
 
+/-! ### Based automorphisms
+
+A based automorphism `δ` permutes the simple roots, so it carries the Levi data of a set `J` of
+simple roots to those of its image `δ J`, which is the image of `J` under
+`RootPairing.Base.basedAutSupportPerm`. A set is `δ`-stable when `δ J = J`. -/
+
+section BasedAut
+
+variable {P} {b : P.Base} {J : Set b.support} {δ : P.Aut}
+
+/-- An automorphism carrying the simple roots of `J` to those of `J'` carries the roots of the Levi
+subgroup of `J` to those of the Levi subgroup of `J'`. -/
+theorem indexEquiv_mem_leviRoots_iff {J' : Set b.support}
+    (hJ : δ.indexEquiv '' (Subtype.val '' J) = Subtype.val '' J') {i : ι} :
+    δ.indexEquiv i ∈ leviRoots P b J' ↔ i ∈ leviRoots P b J := by
+  have himage : P.root '' (Subtype.val '' J') =
+      DistribMulAction.toLinearEquiv R M δ '' (P.root '' (Subtype.val '' J)) := by
+    rw [← hJ]
+    simp only [image_image, Equiv.root_indexEquiv_eq_smul, DistribMulAction.toLinearEquiv_apply]
+  rw [mem_leviRoots, mem_leviRoots, himage, ← LinearEquiv.coe_toLinearMap, ← Submodule.map_span,
+    Equiv.root_indexEquiv_eq_smul, ← DistribMulAction.toLinearEquiv_apply R,
+    Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
+
+/-- **A based automorphism `δ` carries the roots of the unipotent radical of `P_J` to those of the
+unipotent radical of `P_{δ J}`.** -/
+theorem indexEquiv_mem_unipotentRoots_iff [CharZero R] {δ : b.basedAut} {i : ι} :
+    (δ : P.Aut).indexEquiv i ∈ unipotentRoots P b (b.basedAutSupportPerm δ '' J) ↔
+      i ∈ unipotentRoots P b J := by
+  rw [mem_unipotentRoots, mem_unipotentRoots,
+    b.isPos_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.1 δ.property),
+    indexEquiv_mem_leviRoots_iff (J := J)
+      (by simp only [image_image, Base.coe_basedAutSupportPerm_apply])]
+
+end BasedAut
+
 end TauCeti
+
+namespace RootPairing.Base
+
+variable {ι R M N : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
+
+/-- If the sum of a nonnegative integer combination `x` of simple roots and a simple root `α` lies
+in the span of a set `J` of simple roots, then `α ∈ J` and `x` lies in the span of `J`. -/
+theorem mem_and_mem_span_of_add_root_mem_span (b : P.Base) {J : Set b.support} {x : M}
+    (hx : x ∈ AddSubmonoid.closure (P.root '' b.support)) {j : b.support}
+    (h : x + P.root j ∈ Submodule.span R (P.root '' (Subtype.val '' J))) :
+    j ∈ J ∧ x ∈ Submodule.span R (P.root '' (Subtype.val '' J)) := by
+  classical
+  have hj : j ∈ J := by
+    -- Otherwise the coordinate of `α` vanishes on the span of `J`, but is at least `1` at `x + α`.
+    by_contra hj
+    obtain ⟨y, hy⟩ := b.exists_forall_root'_eq fun k ↦ if k = (j : ι) then (1 : R) else 0
+    set f := P.toLinearMap.flip y
+    -- `P.root' k` is the abbreviation `P.toLinearMap (P.root k)`, so `rw` closes the goal.
+    have hf {k : ι} (hk : k ∈ b.support) : f (P.root k) = if k = (j : ι) then 1 else 0 := by
+      rw [LinearMap.flip_apply, ← hy k hk]
+    have hJ : Submodule.span R (P.root '' (Subtype.val '' J)) ≤ LinearMap.ker f := by
+      refine Submodule.span_le.mpr ?_
+      rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩
+      exact (hf k.property).trans (ite_eq_right fun h ↦ hj ((Subtype.ext h : k = j) ▸ hk))
+    have hx' : 0 ≤ f x := by
+      clear h
+      induction hx using AddSubmonoid.closure_induction with
+      | mem _ hk =>
+        obtain ⟨k, hk, rfl⟩ := hk
+        rw [hf hk]
+        split_ifs <;> simp
+      | zero => simp
+      | add x y _ _ hx hy => exact map_add f x y ▸ add_nonneg hx hy
+    have := LinearMap.mem_ker.mp (hJ h)
+    rw [map_add, hf j.property, ite_eq_left rfl] at this
+    linarith
+  have hj' : P.root j ∈ Submodule.span R (P.root '' (Subtype.val '' J)) :=
+    Submodule.subset_span ⟨j, ⟨j, hj, rfl⟩, rfl⟩
+  exact ⟨hj, (Submodule.add_mem_iff_left _ hj').mp h⟩
+
+end RootPairing.Base

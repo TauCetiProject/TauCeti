@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.FloorHeisenberg
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Heisenberg
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.DualColumnGaussian
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.Volume
 import TauCeti.MeasureTheory.Measure.Lebesgue.GaussianBall
@@ -75,7 +75,7 @@ theorem dualColumnSq_inv (y : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ
   have hinv : (y⁻¹).val.val = splitGram ϱ (middleGram (κ := κ) (1 : ℂ)) * star y.val.val *
       splitGram ϱ (middleGram (κ := κ) 1) := by
     rw [Subgroup.coe_inv, val_inv_of_mem_unitaryGroupOf ⟨⟨_, _, hJ, hJ⟩, rfl⟩ y.property,
-      Matrix.inv_eq_left_inv hJ]
+      inv_splitGram_middleGram_one]
   have hentry (b : Fin ϱ) (i : BesselIndex ϱ κ) :
       ‖(y⁻¹).val.val i (.inr (.inr b))‖ = ‖y.val.val (.inl b) (oppositeSplitIndex i)‖ := by
     rw [hinv]

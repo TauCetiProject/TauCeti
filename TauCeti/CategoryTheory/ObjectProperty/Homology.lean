@@ -76,8 +76,9 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] (P : ObjectProperty 
 cokernels, such as a weak Serre class, whenever all three terms of the short complex do: the
 homology identifies with `cokernel (kernel.lift S.g S.f S.zero)`. -/
 lemma prop_homology_of_prop_X₁_of_prop_X₂_of_prop_X₃ {S : ShortComplex C} [S.HasHomology]
-    [HasKernel S.g] [HasCokernel (kernel.lift S.g S.f S.zero)]
     (h₁ : P S.X₁) (h₂ : P S.X₂) (h₃ : P S.X₃) : P S.homology :=
+  have := ShortComplex.HasLeftHomology.hasKernel S
+  have := ShortComplex.HasLeftHomology.hasCokernel S
   P.prop_of_iso S.homologyIsoCokernelLift.symm
     (P.prop_cokernel (kernel.lift S.g S.f S.zero) h₁ (P.prop_kernel S.g h₂ h₃))
 
@@ -85,7 +86,6 @@ lemma prop_homology_of_prop_X₁_of_prop_X₂_of_prop_X₃ {S : ShortComplex C} 
 homological complex whenever the terms at `c.prev i`, `i`, and `c.next i` lie in the class. -/
 lemma prop_homology_of_prop_X_prev_X_next {ι : Type*} {c : ComplexShape ι}
     (K : HomologicalComplex C c) (i : ι) [K.HasHomology i]
-    [HasKernel (K.sc i).g] [HasCokernel (kernel.lift (K.sc i).g (K.sc i).f (K.sc i).zero)]
     (h₁ : P (K.X (c.prev i))) (h₂ : P (K.X i)) (h₃ : P (K.X (c.next i))) :
     P (K.homology i) :=
   P.prop_homology_of_prop_X₁_of_prop_X₂_of_prop_X₃ (S := K.sc i) h₁ h₂ h₃

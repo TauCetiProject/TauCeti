@@ -57,6 +57,8 @@ conditions agree for homeomorphisms, and we use the simplexwise one, which is Wh
   differentials within that set, preserves immersions of simplices.
 * `TauCeti.IsSimplexImmersion.comp_linear`: precomposing with a map of simplices that is linear
   and injective in barycentric coordinates preserves immersions of simplices.
+* `TauCeti.IsSimplexImmersion.comp_comap`: relabelling the vertices of a simplex injectively
+  preserves immersions of the simplex.
 * `TauCeti.IsSmoothTriangulation.trans_diffeomorph`: a smooth triangulation can be pushed forward
   along a diffeomorphism.
 * `TauCeti.IsSmoothTriangulation.realizationHomeomorph_trans`: relabelling the complex of a smooth
@@ -243,6 +245,47 @@ theorem comp_linear {κ : Type*} {τ : Finset κ} (h : IsSimplexImmersion I n g)
     rw [← hs]
     exact hFs
   exact ⟨F', hFt, fun v hv hv0 => hL v hv (hinj (L v) ((hsum v).trans hv) hv0)⟩
+
+/-- Relabelling the vertices of a simplex along an injective map preserves immersions of the
+simplex: pulling barycentric coordinates back along the relabelling is a linear isomorphism of
+closed simplices. -/
+theorem comp_comap {κ : Type*} [DecidableEq κ] {f : ι ↪ κ} (h : IsSimplexImmersion I n g) :
+    IsSimplexImmersion I n (g ∘ fun x : StandardSimplex (σ.image f) =>
+      StandardSimplex.comap (f := f) x) := by
+  refine h.comp_linear (LinearMap.funLeft ℝ ℝ fun a : σ =>
+      (⟨f a, Finset.mem_image_of_mem f a.property⟩ : σ.image f))
+    (fun x => funext fun a => by simp [LinearMap.funLeft_apply])
+    (fun v _ hv => funext fun b => ?_)
+  obtain ⟨a, ha, hab⟩ := Finset.mem_image.mp b.property
+  have h0 := congrFun hv ⟨a, ha⟩
+  simp only [LinearMap.funLeft_apply, Pi.zero_apply] at h0
+  rw [Pi.zero_apply, ← h0]
+  exact congrArg v (Subtype.ext hab.symm)
+
+/-- Relabelling the vertices of a simplex along an injective map, in the other direction: pushing
+barycentric coordinates forward along the relabelling is a linear isomorphism of closed simplices,
+so it carries immersions of the simplex on the image to immersions of the simplex. -/
+theorem comp_map {κ : Type*} [DecidableEq κ] {f : ι ↪ κ} {g : StandardSimplex (σ.image f) → M}
+    (h : IsSimplexImmersion I n g) :
+    IsSimplexImmersion I n (g ∘ fun x : StandardSimplex σ => StandardSimplex.map x f) := by
+  -- Each vertex of the image simplex has a unique preimage in `σ`.
+  have hpre (b : σ.image f) : ∃ a : σ, f a = b := by
+    obtain ⟨a, ha, hab⟩ := Finset.mem_image.mp b.property
+    exact ⟨⟨a, ha⟩, hab⟩
+  choose pre hpre using hpre
+  have hpre_f (a : σ) : pre ⟨f a, Finset.mem_image_of_mem f a.property⟩ = a :=
+    Subtype.ext (f.injective (hpre _))
+  refine h.comp_linear (LinearMap.funLeft ℝ ℝ pre) (fun x => funext fun b => ?_)
+    (fun v _ hv => funext fun a => ?_)
+  · rw [LinearMap.funLeft_apply, StandardSimplex.map_apply,
+      Finset.sum_eq_single_of_mem (pre b).val (pre b).property fun a ha hne => ?_]
+    · rw [ite_eq_left (hpre b)]
+    · refine ite_eq_right fun hab => absurd ?_ hne
+      have := congrArg pre (Subtype.ext hab : (⟨f a, Finset.mem_image_of_mem f ha⟩ : σ.image f) = b)
+      rw [hpre_f ⟨a, ha⟩] at this
+      exact congrArg Subtype.val this
+  · have h0 := congrFun hv ⟨f a, Finset.mem_image_of_mem f a.property⟩
+    rwa [LinearMap.funLeft_apply, hpre_f] at h0
 
 end IsSimplexImmersion
 

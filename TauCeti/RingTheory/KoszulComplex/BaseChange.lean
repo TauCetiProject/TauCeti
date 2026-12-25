@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import TauCeti.RingTheory.KoszulComplex.Regular
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.TensorProduct
+import TauCeti.LinearAlgebra.SymmetricAlgebra.ExteriorPower
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RegularSequence
 
 /-!
@@ -23,14 +25,22 @@ with differential
 functional `A ⊗ V → A` extending `ℓ`, read through the base change `A ⊗ ⋀ᵏ V ≃ ⋀ᵏ_A (A ⊗ V)` of
 exterior powers, so it squares to zero.
 
-In a basis `(bᵢ)` of `V`, it is the Koszul complex of the sequence `ℓ(bᵢ)` of `A`, so it is exact
-in positive degrees when that sequence is weakly regular
-(`LinearMap.exact_baseChangeKoszulDifferential_of_isWeaklyRegular`). The main example is the
-symmetric algebra `A = Sym V` with its generators `ℓ = ι`: when `V` is free of finite rank, a basis
-of `V` makes `Sym V` a polynomial ring in the `ι bᵢ`, so the complex `Sym V ⊗ ⋀ V` is exact in
-positive degrees (`TauCeti.exact_baseChangeKoszulDifferential_symmetricAlgebra`). This complex is
-the associated graded of the standard complex `U(𝔤) ⊗ ⋀ 𝔤` of a Lie algebra for the PBW
-filtration, and its exactness is the input for the exactness of the standard complex.
+In a finite basis `(bᵢ)` of `V`, it is the Koszul complex of the sequence `ℓ(bᵢ)` of `A`, so it is
+exact in positive degrees when that sequence is weakly regular
+(`LinearMap.exact_baseChangeKoszulDifferential_of_isWeaklyRegular`). For an infinite basis it is
+enough that every finite set of indices lies in a finite list along which the values are weakly
+regular (`LinearMap.exact_baseChangeKoszulDifferential_of_forall_exists_isWeaklyRegular`). When `A`
+is graded and `ℓ` takes values in degree `d`, the differential raises the degree in `A` by `d`
+(`LinearMap.rTensor_proj_baseChangeKoszulDifferential`).
+
+The main example is the symmetric algebra `A = Sym V` with its generators `ℓ = ι`. When `V` is free,
+of any rank, a basis of `V` makes `Sym V` a polynomial ring in the `ι bᵢ`, so the complex
+`Sym V ⊗ ⋀ V` is exact in positive degrees. The same holds for every flat module `V`
+(`TauCeti.exact_baseChangeKoszulDifferential_symmetricAlgebra`), by the equational criterion for
+flatness in the form
+`SymmetricAlgebra.exists_comp_eq_and_tensorProduct_map_exteriorPower_map_eq_zero`. This complex is
+the associated graded of the standard complex `U(𝔤) ⊗ ⋀ 𝔤` of a Lie algebra for the PBW filtration,
+and its exactness is the input for the exactness of the standard complex.
 
 ## Main definitions
 
@@ -42,8 +52,14 @@ filtration, and its exactness is the input for the exactness of the standard com
 * `LinearMap.baseChangeKoszulDifferential_comp_baseChangeKoszulDifferential`: it squares to zero.
 * `LinearMap.exact_baseChangeKoszulDifferential_of_isWeaklyRegular`: exactness in positive degrees
   when `ℓ` sends a basis to a weakly regular sequence.
-* `TauCeti.exact_baseChangeKoszulDifferential_symmetricAlgebra`: for `V` free of finite rank,
-  the Koszul complex `Sym V ⊗ ⋀ V` is exact in positive degrees.
+* `LinearMap.exact_baseChangeKoszulDifferential_of_forall_exists_isWeaklyRegular`: the version for a
+  basis of any size.
+* `LinearMap.baseChangeKoszulDifferential_map`: naturality in the module and the algebra.
+* `LinearMap.rTensor_proj_baseChangeKoszulDifferential`,
+  `LinearMap.rTensor_proj_baseChangeKoszulDifferential_of_not_le`: for `ℓ` with values in degree
+  `d` of a graded algebra, the differential raises degrees by `d`.
+* `TauCeti.exact_baseChangeKoszulDifferential_symmetricAlgebra`: for `V` flat, the Koszul complex
+  `Sym V ⊗ ⋀ V` is exact in positive degrees.
 
 ## References
 
@@ -120,21 +136,80 @@ theorem exact_baseChangeKoszulDifferential_iff (k : ℕ) :
   (Function.Exact.iff_of_ladder_linearEquiv (koszulDifferential_comp_baseChangeEquiv ℓ (k + 1))
     (koszulDifferential_comp_baseChangeEquiv ℓ k)).symm
 
+/-- **Exactness of the Koszul complex with coefficients in `A`, in any rank.** Let `b` be a basis of
+`V`. Suppose that every finite set of indices is contained in a finite list `l` such that the values
+`ℓ (b i)`, for `i` in `l`, form a weakly regular sequence of `A`. Then the Koszul complex of `ℓ`
+with coefficients in `A` is exact in positive degrees. -/
+theorem exact_baseChangeKoszulDifferential_of_forall_exists_isWeaklyRegular {ι : Type*}
+    (b : Module.Basis ι R V)
+    (hb : ∀ s : Finset ι, ∃ l : List ι, (∀ i ∈ s, i ∈ l) ∧
+      RingTheory.Sequence.IsWeaklyRegular A (l.map (ℓ ∘ b))) (k : ℕ) :
+    Function.Exact (baseChangeKoszulDifferential ℓ (k + 1)) (baseChangeKoszulDifferential ℓ k) := by
+  have hℓ : ℓ.liftBaseChange A ∘ b.baseChange A = ℓ ∘ b := by
+    ext i
+    simp
+  rw [exact_baseChangeKoszulDifferential_iff]
+  exact (b.baseChange A).exact_koszulDifferential_of_forall_exists_isWeaklyRegular (by rwa [hℓ]) k
+
 /-- **Exactness of the Koszul complex with coefficients in `A`.** If `ℓ` sends a basis of `V`
 to a weakly regular sequence of `A`, the Koszul complex of `ℓ` with coefficients in `A` is exact in
 positive degrees: in the basis `1 ⊗ bᵢ` of `A ⊗ V`, it is the Koszul complex of that sequence. -/
 theorem exact_baseChangeKoszulDifferential_of_isWeaklyRegular {n : ℕ}
     (b : Module.Basis (Fin n) R V)
     (hb : RingTheory.Sequence.IsWeaklyRegular A (List.ofFn (ℓ ∘ b))) (k : ℕ) :
-    Function.Exact (baseChangeKoszulDifferential ℓ (k + 1)) (baseChangeKoszulDifferential ℓ k) := by
-  let e := (b.baseChange A).equivFun
-  have hφ : Fintype.linearCombination A (ℓ ∘ b) ∘ₗ e.toLinearMap = ℓ.liftBaseChange A :=
-    (b.baseChange A).ext fun i ↦ by
-      simp [e, Fintype.linearCombination_apply, Finsupp.single_apply]
-  rw [exact_baseChangeKoszulDifferential_iff]
-  exact exact_koszulDifferential_of_retract e.toLinearMap e.symm.toLinearMap e.symm_comp
-    (by rw [← hφ, LinearMap.comp_assoc, e.comp_symm, LinearMap.comp_id]) k
-    ((koszulComplex.exactAt_succ_iff _ k).1 (koszulComplex.exactAt_of_isWeaklyRegular _ hb k))
+    Function.Exact (baseChangeKoszulDifferential ℓ (k + 1)) (baseChangeKoszulDifferential ℓ k) :=
+  exact_baseChangeKoszulDifferential_of_forall_exists_isWeaklyRegular ℓ b
+    (fun _ ↦ ⟨List.finRange n, by simp, by rwa [← List.ofFn_eq_map]⟩) k
+
+/-- **Naturality of the Koszul differential in the module and the coefficients.** If an algebra map
+`α : A → B` and a linear map `g : V → W` satisfy `α ∘ ℓ = ℓ' ∘ g`, then the maps `α ⊗ ⋀ g` commute
+with the Koszul differentials of `ℓ` and `ℓ'`. -/
+theorem baseChangeKoszulDifferential_map {W B : Type*} [AddCommGroup W] [Module R W] [CommRing B]
+    [Algebra R B] {ℓ : V →ₗ[R] A} {ℓ' : W →ₗ[R] B} {α : A →ₐ[R] B} {g : V →ₗ[R] W}
+    (h : α.toLinearMap ∘ₗ ℓ = ℓ' ∘ₗ g) (k : ℕ) (x : A ⊗[R] ⋀[R]^(k + 1) V) :
+    baseChangeKoszulDifferential ℓ' k
+        (TensorProduct.map α.toLinearMap (exteriorPower.map (k + 1) g) x) =
+      TensorProduct.map α.toLinearMap (exteriorPower.map k g)
+        (baseChangeKoszulDifferential ℓ k x) := by
+  induction x using TensorProduct.inductionOn_tmul_ιMulti with
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | tmul a v =>
+    have hℓ (i : Fin (k + 1)) : α (ℓ (v i)) = ℓ' (g (v i)) := LinearMap.congr_fun h (v i)
+    have hg (i : Fin (k + 1)) : i.removeNth (g ∘ v) = g ∘ i.removeNth v := Fin.removeNth_comp g i v
+    simp [baseChangeKoszulDifferential_tmul_ιMulti, exteriorPower.map_apply_ιMulti, hℓ, hg]
+
+section Graded
+
+variable {ι : Type*} [DecidableEq ι] {𝒜 : ι → Submodule R A} {d : ι}
+
+/-- If `ℓ` takes values in degree `d` of a graded algebra `A`, the Koszul differential with
+coefficients in `A` raises the degree in `A` by `d`: the component of degree `m + d` of the
+differential of `t` is the differential of the component of degree `m` of `t`. -/
+theorem rTensor_proj_baseChangeKoszulDifferential [AddRightCancelMonoid ι] [GradedAlgebra 𝒜]
+    (hℓ : ∀ v, ℓ v ∈ 𝒜 d) (m : ι) (k : ℕ) (t : A ⊗[R] ⋀[R]^(k + 1) V) :
+    (GradedAlgebra.proj 𝒜 (m + d)).rTensor _ (baseChangeKoszulDifferential ℓ k t) =
+      baseChangeKoszulDifferential ℓ k ((GradedAlgebra.proj 𝒜 m).rTensor _ t) := by
+  induction t using TensorProduct.inductionOn_tmul_ιMulti with
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | tmul a v =>
+    simp only [rTensor_tmul, baseChangeKoszulDifferential_tmul_ιMulti, map_sum, map_zsmul,
+      GradedAlgebra.proj_apply, DirectSum.coe_decompose_mul_add_of_right_mem 𝒜 (hℓ _)]
+
+/-- If `ℓ` takes values in degree `d` of an algebra `A` graded by a canonically ordered monoid,
+the Koszul differential with coefficients in `A` has no component in the degrees `n` with
+`d ≰ n`. -/
+theorem rTensor_proj_baseChangeKoszulDifferential_of_not_le [AddCommMonoid ι] [PartialOrder ι]
+    [CanonicallyOrderedAdd ι] [GradedAlgebra 𝒜] (hℓ : ∀ v, ℓ v ∈ 𝒜 d) {n : ι} (hn : ¬d ≤ n)
+    (k : ℕ) (t : A ⊗[R] ⋀[R]^(k + 1) V) :
+    (GradedAlgebra.proj 𝒜 n).rTensor _ (baseChangeKoszulDifferential ℓ k t) = 0 := by
+  induction t using TensorProduct.inductionOn_tmul_ιMulti with
+  | add a b ha hb => simp only [map_add, ha, hb, add_zero]
+  | tmul a v =>
+    simp only [rTensor_tmul, baseChangeKoszulDifferential_tmul_ιMulti, map_sum, map_zsmul,
+      GradedAlgebra.proj_apply, DirectSum.coe_decompose_mul_of_right_mem_of_not_le 𝒜 (hℓ _) hn,
+      TensorProduct.zero_tmul, smul_zero, Finset.sum_const_zero]
+
+end Graded
 
 end LinearMap
 
@@ -142,15 +217,35 @@ namespace TauCeti
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
-/-- **The Koszul complex of a symmetric algebra is exact in positive degrees.** For a module `V`
-free of finite rank over `R`, the Koszul differentials
+/-- **The Koszul complex of a symmetric algebra is exact in positive degrees.** For a flat module
+`V` over `R`, the Koszul differentials
 `Sym V ⊗ ⋀ᵏ⁺² V → Sym V ⊗ ⋀ᵏ⁺¹ V → Sym V ⊗ ⋀ᵏ V` of the generators `ι : V → Sym V` are exact. -/
-theorem exact_baseChangeKoszulDifferential_symmetricAlgebra [Module.Free R V] [Module.Finite R V]
-    (k : ℕ) :
+theorem exact_baseChangeKoszulDifferential_symmetricAlgebra [Module.Flat R V] (k : ℕ) :
     Function.Exact ((SymmetricAlgebra.ι R V).baseChangeKoszulDifferential (k + 1))
-      ((SymmetricAlgebra.ι R V).baseChangeKoszulDifferential k) :=
-  let b := (Module.Free.chooseBasis R V).reindex (Fintype.equivFin _)
-  (SymmetricAlgebra.ι R V).exact_baseChangeKoszulDifferential_of_isWeaklyRegular b
-    b.isWeaklyRegular_ofFn_symmetricAlgebra_ι k
+      ((SymmetricAlgebra.ι R V).baseChangeKoszulDifferential k) := by
+  let p : (V →₀ R) →ₗ[R] V := Finsupp.linearCombination R id
+  have hp : Function.Surjective p := Finsupp.linearCombination_id_surjective R V
+  have hfree : Function.Exact
+      ((SymmetricAlgebra.ι R (V →₀ R)).baseChangeKoszulDifferential (k + 1))
+      ((SymmetricAlgebra.ι R (V →₀ R)).baseChangeKoszulDifferential k) :=
+    LinearMap.exact_baseChangeKoszulDifferential_of_forall_exists_isWeaklyRegular _
+      Finsupp.basisSingleOne (fun s ↦ ⟨s.toList, by simp,
+        Module.Basis.isWeaklyRegular_map_symmetricAlgebra_ι _ _ s.nodup_toList⟩) k
+  refine LinearMap.exact_of_comp_of_mem_range
+    (LinearMap.baseChangeKoszulDifferential_comp_baseChangeKoszulDifferential _ k) fun z hz ↦ ?_
+  -- Lift the cycle `z` to `Sym F ⊗ ⋀ᵏ⁺¹ F` for the free module `F = V →₀ R`. Some endomorphism `h`
+  -- of `F` over `V` kills the differential of the lift, so it maps the lift to a boundary.
+  have hS : Function.Surjective (SymmetricAlgebra.map R p).toLinearMap := by
+    simpa using SymmetricAlgebra.map_surjective R p hp
+  obtain ⟨z, rfl⟩ := TensorProduct.map_surjective hS (exteriorPower.map_surjective hp) z
+  rw [LinearMap.baseChangeKoszulDifferential_map (SymmetricAlgebra.map_comp_ι R p)] at hz
+  obtain ⟨h, hh, hz⟩ :=
+    SymmetricAlgebra.exists_comp_eq_and_tensorProduct_map_exteriorPower_map_eq_zero hp hz
+  rw [← LinearMap.baseChangeKoszulDifferential_map (SymmetricAlgebra.map_comp_ι R h)] at hz
+  obtain ⟨y, hy⟩ := (hfree _).1 hz
+  refine ⟨TensorProduct.map (SymmetricAlgebra.map R p).toLinearMap (exteriorPower.map (k + 2) p) y,
+    ?_⟩
+  rw [LinearMap.baseChangeKoszulDifferential_map (SymmetricAlgebra.map_comp_ι R p), hy,
+    ← SymmetricAlgebra.tensorProduct_map_exteriorPower_map_comp_apply, hh]
 
 end TauCeti

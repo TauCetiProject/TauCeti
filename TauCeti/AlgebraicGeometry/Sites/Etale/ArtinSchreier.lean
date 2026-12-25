@@ -19,12 +19,12 @@ import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.Algebra.Category.Grp.Abelian
 import TauCeti.Algebra.CharP.ZModCast
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Sites.Small
 import TauCeti.AlgebraicGeometry.Sites.Big.Frobenius
 import TauCeti.RingTheory.LocalRing.ArtinSchreier
 
-import TauCeti.Algebra.Polynomial.Monic
-import TauCeti.RingTheory.Etale.AdjoinRoot
+import TauCeti.RingTheory.Etale.ArtinSchreier
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.AlgebraicGeometry.Cover.MorphismProperty
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
@@ -51,7 +51,7 @@ neighbourhood. This identifies the kernel with the constant sheaf of prime-field
 
 public section
 
-open CategoryTheory Limits Polynomial Opposite
+open CategoryTheory Limits Opposite
 
 open AlgebraicGeometry
 
@@ -66,41 +66,15 @@ theorem exists_etale_specMap_artinSchreier_root (R : CommRingCat.{u}) (p : ℕ)
     (hchar : (p : R) = 0) (a : R) :
     ∃ (B : CommRingCat.{u}) (f : R ⟶ B), Etale (Spec.map f) ∧ Surjective (Spec.map f) ∧
       ∃ b : B, b ^ p - b = f a := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact ⟨R, 𝟙 R, by rw [Spec.map_id]; infer_instance, by rw [Spec.map_id]; infer_instance,
-      0, Subsingleton.elim _ _⟩
-  by_cases hp0 : p = 0
-  · subst p
-    exact ⟨R, 𝟙 R, by rw [Spec.map_id]; infer_instance, by rw [Spec.map_id]; infer_instance,
-      1 - a, by simp⟩
-  have hp : 1 < p := by
-    by_contra! h
-    obtain rfl : p = 1 := by omega
-    simp at hchar
-  let q : R[X] := X ^ p - X - C a
-  have hmonic : q.Monic := monic_X_pow_sub_X_sub_C a hp
-  let B := CommRingCat.of (AdjoinRoot q)
-  let f : R ⟶ B := CommRingCat.ofHom (algebraMap R B)
-  have hdeg : q.natDegree = p := by
-    dsimp [q]
-    rw [natDegree_sub_C, natDegree_X_pow_sub_X hp]
-  -- A monic polynomial of positive degree gives a free algebra of positive rank.
-  have : Module.Free R (AdjoinRoot q) := hmonic.free_adjoinRoot
-  have : Nontrivial (AdjoinRoot q) :=
-    Module.nontrivial_of_finrank_pos (by
-      rw [(AdjoinRoot.powerBasis' hmonic).finrank, AdjoinRoot.powerBasis'_dim, hdeg]
-      exact Nat.zero_lt_of_lt hp)
-  have : Algebra.IsStandardEtale R (AdjoinRoot q) :=
-    isStandardEtale_adjoinRoot_X_pow_sub_X_sub_C hp hchar a
+  obtain ⟨S, _, _, _, _, _, x, hx⟩ :=
+    TauCeti.exists_faithfullyFlat_finite_etale_forall_pow_sub_self_eq hchar (fun _ : Unit ↦ a)
+  let B := CommRingCat.of S
+  let f : R ⟶ B := CommRingCat.ofHom (algebraMap R S)
   have heta : Etale (Spec.map f) := (HasRingHomProperty.Spec_iff (P := @Etale)).mpr
     (RingHom.etale_algebraMap.mpr inferInstance)
   have hsurj : Surjective (Spec.map f) := ((flat_and_surjective_SpecMap_iff f).2
     (RingHom.faithfullyFlat_algebraMap_iff.2 inferInstance)).2
-  have hroot := (AdjoinRoot.aeval_eq (f := q) q).trans AdjoinRoot.mk_self
-  refine ⟨B, f, heta, hsurj, AdjoinRoot.root q, ?_⟩
-  -- The ring-category arrow is the algebra map into the adjoined-root ring.
-  change AdjoinRoot.root q ^ p - AdjoinRoot.root q = AdjoinRoot.of q a
-  exact sub_eq_zero.mp (by simpa [q] using hroot)
+  exact ⟨B, f, heta, hsurj, x (), hx ()⟩
 
 end CommRingCat
 
@@ -209,23 +183,8 @@ private lemma exists_open_artinSchreier_const {X : Scheme.{u}} (p : ℕ) [Fact p
   let g := (X.presheaf.germ ⊤ x (by simp)).hom
   obtain ⟨c, hc⟩ := IsLocalRing.exists_zmod_eq_of_pow_eq_self
     (g.comp (artinSchreierCast p hX)) (g a) (by rw [← map_pow, ha])
-  obtain ⟨V, hx, j, k, h⟩ := X.presheaf.germ_eq x (by simp) (by simp)
-    a (artinSchreierCast p hX c) hc.symm
-  have hj : j = k := Subsingleton.elim _ _
-  subst k
-  let W : X.Opens := V
-  refine ⟨W, hx, c, ?_⟩
-  have he : W.ι.appTop = X.presheaf.map j.op ≫ W.topIso.inv := by
-    rw [Opens.ι_appTop]
-    -- The top-open comparison is the presheaf image of the image-open equality.
-    change X.presheaf.map _ = X.presheaf.map j.op ≫
-      X.presheaf.map ((eqToIso W.ι_image_top.symm).op).inv
-    rw [← Functor.map_comp]
-    exact congrArg X.presheaf.map (Subsingleton.elim _ _)
-  have hw : W.ι.appTop a = W.ι.appTop (artinSchreierCast p hX c) := by
-    rw [he]
-    exact congrArg W.topIso.inv h
-  exact hw.trans (TauCeti.map_zmodCast W.ι.appTop.hom c)
+  obtain ⟨V, hx, hV⟩ := X.exists_mem_opens_appTop_eq_of_germ_eq hc.symm
+  exact ⟨V, hx, c, hV.trans (TauCeti.map_zmodCast V.ι.appTop.hom c)⟩
 
 private noncomputable def artinSchreierKernelFork (p : ℕ) [Fact p.Prime]
     (hchar : (p : Γ(S, ⊤)) = 0) : KernelFork (artinSchreierHom S p hchar).hom :=

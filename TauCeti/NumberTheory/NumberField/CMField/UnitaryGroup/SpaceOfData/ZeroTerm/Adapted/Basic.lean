@@ -37,6 +37,8 @@ vacuum projection `P^S` above a set `S` of finite places.
   to `t`, `T_{(t⁻¹)* y}(ω(g) P^S f)` is `0` unless `α⁻¹ y_f` is integral at every place of
   `S ∪ conj S`, and then it is
   `P^S_{V₀} T_{(t⁻¹)*(y − finVec(e_{S ∪ conj S} α⁻¹ y_f))}(ω(g) P^S f)`.
+* `TauCeti.IsotropicSplitting.IsAdapted.projOn_zeroTerm`: for `1` adapted to `t`, the zero term
+  of a vacuum above `S` is a vacuum above `S`.
 
 ## References
 
@@ -47,7 +49,11 @@ Ported from `New.Space.Splitting.IsMixedLaw.apply_omega_rho_frameAt_mulVec` in
 `src/Lib/Weil/MixedModel/ZeroTerm.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). The source states the vacuum projection law at
-finite points `y = finVec x`; here `y` is any adelic vector.
+finite points `y = finVec x`; here `y` is any adelic vector. The vacuum law of the zero term is
+adapted from `New.SiegelWeil.projOn_homSlice_zero` in
+`src/New/OneLift/FalseLifts/HyperbolicPlaneStep.lean` of the same repository and commit; there it
+is stated for the zero term on spaces of maps to a definite space, here for any splitting at an
+adapted point `1`.
 -/
 
 public section
@@ -197,6 +203,49 @@ theorem IsAdapted.apply_dataWeilRep_projOn_eq_ite (hg : D.IsAdapted g t)
     rw [← star_dotProduct_projectPlaces] at h_one
     rw [← star_star z, star_dotProduct_star, selfDualAddChar_star, AddChar.map_neg_eq_inv,
       h_one, inv_one]
+
+section ZeroTerm
+
+open MeasureTheory ReproducingModel
+
+variable {D t} {S : Set (HeightOneSpectrum (𝓞 E))}
+  {μ : Measure (((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E p).rationalVectors.range)}
+  {θ : W.spaceOfData s →L[ℂ] ℂ} {θ₀ : W.spaceOfData s₀ →L[ℂ] ℂ}
+  {ν₀ : Measure (((n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) ⧸ V₀.rationalVectors.range)}
+  [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant]
+
+/-- **The zero term of a vacuum is a vacuum**: if `1` is adapted to `t` for `D` and `f` is a
+vacuum above `S`, then so is its zero term `ev_D f = D.zeroTerm W μ θ θ₀ f`, for `θ₀` a theta
+functional of `V₀` for a finite right-invariant measure `ν₀` on the core quotient. -/
+theorem IsAdapted.projOn_zeroTerm (hg : D.IsAdapted 1 t)
+    (hθ₀ : IsThetaFunctional V₀.rationalVectors ν₀ θ₀) {f : W.spaceOfData s}
+    (hf : W.projOn s S f = f) :
+    W.projOn s₀ S (D.zeroTerm W μ θ θ₀ f) = D.zeroTerm W μ θ θ₀ f := by
+  -- The finite Heisenberg operator of an integral vector `w` of `V₀` above `S ∪ conj S` acts on
+  -- `ev_D f` as that of the integral frame vector `x⁻¹ ι x₀ w` acts on `f`, which fixes `f`.
+  refine W.map_projOn_eq_const (.id ℂ _) fun z hz ↦ ?_
+  set w := projectPlaces (S ∪ conjPlace ⁻¹' S) z
+  set F := D.finFrameVector 1 t (projectPlaces (S ∪ conjPlace ⁻¹' S) 0) w
+    (projectPlaces (S ∪ conjPlace ⁻¹' S) 0)
+  -- The integral frame vector `F = x⁻¹ ι x₀ w` fixes the vacuum `f`.
+  have h_fix : W.finHeisenbergOp s F f = f := by
+    have h := hg.finHeisenbergOp_finFrameVector_projOn W (S := S) (zero_mem _)
+      ((coe_integralBox_inter_coe_integralBox_compl _).ge hz).1 (zero_mem _) f
+    rwa [hf] at h
+  have h_vec : W.finVec F = D.coreVec (W.finVec w) := by
+    have h := D.smul_adelicMulVec_adelicFramesAt 1 t (W.finVec 0) (W.finVec 0) (W.finVec w)
+    simp only [one_smul, finVec_zero, Prod.fst_zero, Prod.snd_zero, map_zero, zero_add,
+      add_zero] at h
+    simpa only [F, projectPlaces_zero, finVec_finFrameVector, finVec_zero, Prod.fst_zero,
+      Prod.snd_zero] using h
+  have h_char : W.semichar F = W.semichar w := semichar_finFrameVector W w (by simp)
+  have h := congrArg (D.zeroTerm W μ θ θ₀) h_fix
+  rw [finHeisenbergOp_apply, map_smul, h_vec, D.zeroTerm_dataHeisenbergRep_coreVec W μ hθ₀,
+    h_char, ← finHeisenbergOp_apply] at h
+  rw [ContinuousLinearMap.id_apply, h]
+
+end ZeroTerm
 
 end IsotropicSplitting
 

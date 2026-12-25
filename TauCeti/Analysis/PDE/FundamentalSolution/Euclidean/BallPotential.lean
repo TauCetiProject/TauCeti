@@ -75,8 +75,12 @@ give the same conclusion.
 * `TauCeti.setIntegral_ball_newtonianKernel_sub_lt`,
   `TauCeti.setAverage_ball_newtonianKernel_sub_lt`: the kernel exceeds its averages over the balls
   containing its pole off their centre.
+* `TauCeti.setAverage_ball_newtonianKernel_sub_of_le_norm_sub`: the kernel equals its averages
+  over the balls not containing its pole.
 * `TauCeti.setAverage_ball_newtonianKernel_sub_eq_iff`: the mean-value property holds exactly on
   the balls not containing the pole.
+* `TauCeti.setAverage_ball_newtonianKernel_sub_le`: the kernel dominates its averages over the
+  balls not centred at the pole.
 * `TauCeti.setAverage_ball_newtonianKernel_sub_self`,
   `TauCeti.strictAntiOn_setAverage_ball_newtonianKernel_sub`: the averages over the balls centred
   at the pole.
@@ -102,7 +106,7 @@ variable {n : ℕ}
 section Ball
 
 /-- The kernel `y ↦ Gₙ(x - y)` with pole `x` is integrable on every ball. -/
-private theorem integrableOn_ball_newtonianKernel_sub (x c : EuclideanSpace ℝ (Fin n)) (R : ℝ) :
+theorem integrableOn_ball_newtonianKernel_sub (x c : EuclideanSpace ℝ (Fin n)) (R : ℝ) :
     IntegrableOn (fun y ↦ newtonianKernel n (x - y)) (ball c R) :=
   ((locallyIntegrable_newtonianKernel n).comp_sub_left x).integrableOn_isCompact
     (isCompact_closedBall c R) |>.mono_set ball_subset_closedBall
@@ -383,6 +387,15 @@ theorem strictAntiOn_setAverage_ball_newtonianKernel_sub (hn : n ≠ 2) (hn0 : n
   exact mul_lt_mul_of_pos_left (newtonianKernel_lt_newtonianKernel_of_norm_lt n hn
     (norm_pos_iff.1 (hv₁ ▸ hR₁)) (by rw [hv₁, hv₂]; exact hR)) hn'
 
+/-- **The mean-value property of the Newtonian kernel off its pole.** For a ball `B(c, R)`,
+`R > 0`, not containing the pole `x` of `y ↦ Gₙ(x - y)`, the average of the kernel over the ball
+is its value at the centre: `⨍_{B(c, R)} Gₙ(x - y) dy = Gₙ(x - c)`. -/
+theorem setAverage_ball_newtonianKernel_sub_of_le_norm_sub {x c : EuclideanSpace ℝ (Fin n)}
+    {R : ℝ} (hR : 0 < R) (hRx : R ≤ ‖x - c‖) :
+    ⨍ y in ball c R, newtonianKernel n (x - y) = newtonianKernel n (x - c) := by
+  rw [setAverage_eq, setIntegral_ball_newtonianKernel_sub_of_le_norm_sub hRx, smul_eq_mul,
+    inv_mul_cancel_left₀ (Metric.measureReal_ball_pos volume c hR).ne']
+
 /-- **The mean-value property of the Newtonian kernel holds exactly off the pole.** For `n = 1` or
 `n ≥ 3` and `R > 0`, the average of `y ↦ Gₙ(x - y)` over the ball `B(c, R)` equals its value
 `Gₙ(x - c)` at the centre if and only if the ball does not contain the pole `x`. At the pole the
@@ -391,7 +404,6 @@ either. -/
 theorem setAverage_ball_newtonianKernel_sub_eq_iff (hn : n ≠ 2) (hn0 : n ≠ 0)
     {x c : EuclideanSpace ℝ (Fin n)} {R : ℝ} (hR : 0 < R) :
     ⨍ y in ball c R, newtonianKernel n (x - y) = newtonianKernel n (x - c) ↔ R ≤ ‖x - c‖ := by
-  have hpos : 0 < volume.real (ball c R) := Metric.measureReal_ball_pos volume c hR
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · by_contra hlt
     rw [not_le] at hlt
@@ -407,8 +419,21 @@ theorem setAverage_ball_newtonianKernel_sub_eq_iff (hn : n ≠ 2) (hn0 : n ≠ 0
       · norm_num at h
       · exact newtonianKernel_ne_zero n hn (norm_pos_iff.1 (hv ▸ hR)) h
     · exact (setAverage_ball_newtonianKernel_sub_lt hn hxc hlt).ne h
-  · rw [setAverage_eq, setIntegral_ball_newtonianKernel_sub_of_le_norm_sub h, smul_eq_mul,
-      inv_mul_cancel_left₀ hpos.ne']
+  · exact setAverage_ball_newtonianKernel_sub_of_le_norm_sub hR h
+
+/-- **The Newtonian kernel dominates its averages over balls not centred at the pole.** For
+`x ≠ c` and `R > 0`, `⨍_{B(c, R)} Gₙ(x - y) dy ≤ Gₙ(x - c)`. For `n ≠ 2` equality holds exactly
+when the ball does not contain the pole (`TauCeti.setAverage_ball_newtonianKernel_sub_eq_iff`);
+for `n = 2` the totalized kernel is zero. This is the super-mean-value inequality of `Gₙ` across
+its pole. -/
+theorem setAverage_ball_newtonianKernel_sub_le {x c : EuclideanSpace ℝ (Fin n)}
+    {R : ℝ} (hxc : x ≠ c) (hR : 0 < R) :
+    ⨍ y in ball c R, newtonianKernel n (x - y) ≤ newtonianKernel n (x - c) := by
+  rcases eq_or_ne n 2 with rfl | hn
+  · simp [newtonianKernel_two]
+  rcases le_or_gt R ‖x - c‖ with h | h
+  · exact (setAverage_ball_newtonianKernel_sub_of_le_norm_sub hR h).le
+  · exact (setAverage_ball_newtonianKernel_sub_lt hn hxc h).le
 
 end Average
 

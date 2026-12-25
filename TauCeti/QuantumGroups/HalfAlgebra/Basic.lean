@@ -10,7 +10,9 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Pairing
 public import TauCeti.QuantumGroups.HalfAlgebra.Quotient
 
 import Mathlib.LinearAlgebra.Quotient.Bilinear
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.LinearAlgebra.FreeAlgebra
 
 /-!
 # The half quantum algebra
@@ -95,6 +97,19 @@ theorem adjoin_range_halfGenerator : Algebra.adjoin R (Set.range (halfGenerator 
   rw [Algebra.adjoin_range_eq_range_freeAlgebra_lift, hlift,
     (halfMk χ hχ).range_eq_top.mpr (halfMk_surjective χ hχ)]
 
+/-- **Induction on the half algebra**: a property that holds for scalars and for the simple
+generators and is stable under sums and products holds for all elements. -/
+@[elab_as_elim]
+theorem half_induction {P : Half χ hχ → Prop} (algebraMap : ∀ r, P (algebraMap R _ r))
+    (generator : ∀ i, P (halfGenerator χ hχ i)) (add : ∀ x y, P x → P y → P (x + y))
+    (mul : ∀ x y, P x → P y → P (x * y)) (x : Half χ hχ) : P x := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  induction x using FreeAlgebra.induction with
+  | grade0 r => rw [AlgHom.commutes]; exact algebraMap r
+  | grade1 i => rw [halfMk_ι]; exact generator i
+  | add x y hx hy => rw [map_add]; exact add _ _ hx hy
+  | mul x y hx hy => rw [map_mul]; exact mul _ _ hx hy
+
 /-- The quotient map sends a free word to the corresponding word in the simple generators. -/
 theorem halfMk_list_prod_map_ι (w : List I) :
     halfMk χ hχ (w.map (ι R)).prod = (w.map (halfGenerator χ hχ)).prod := by
@@ -141,6 +156,19 @@ theorem half_algHom_ext {A : Type*} [Semiring A] [Algebra R A]
     {f g : Half χ hχ →ₐ[R] A} (h : f.comp (halfMk χ hχ) = g.comp (halfMk χ hχ)) :
     f = g := Ideal.Quotient.algHom_ext R h
 
+variable {χ hχ} in
+/-- Two linear maps out of the half algebra agree if they agree on the products of generators. -/
+theorem half_linearMap_ext_prod {M : Type*} [AddCommMonoid M] [Module R M]
+    {g h : Half χ hχ →ₗ[R] M}
+    (H : ∀ l : List I, g (l.map (halfGenerator χ hχ)).prod = h (l.map (halfGenerator χ hχ)).prod) :
+    g = h := by
+  have key : g ∘ₗ (halfMk χ hχ).toLinearMap = h ∘ₗ (halfMk χ hχ).toLinearMap := by
+    refine (FreeAlgebra.basisFreeMonoid R I).ext fun w => ?_
+    simpa [basisFreeMonoid_apply, map_list_prod, Function.comp_def] using H w.toList
+  refine LinearMap.ext fun x => ?_
+  obtain ⟨a, rfl⟩ := halfMk_surjective χ hχ x
+  exact LinearMap.congr_fun key a
+
 /-- Algebra maps out of the half algebra are determined by their values on simple generators. -/
 @[ext]
 theorem half_algHom_ext_generators {A : Type*} [Semiring A] [Algebra R A]
@@ -148,6 +176,18 @@ theorem half_algHom_ext_generators {A : Type*} [Semiring A] [Algebra R A]
     (h : ∀ i, f (halfGenerator χ hχ i) = g (halfGenerator χ hχ i)) : f = g := by
   apply half_algHom_ext χ hχ
   exact FreeAlgebra.hom_ext (funext h)
+
+/-- Ring homomorphisms out of the half algebra are determined by their values on scalars and on
+simple generators. -/
+theorem half_ringHom_ext {A : Type*} [Semiring A] {f g : Half χ hχ →+* A}
+    (h : ∀ r, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (hg : ∀ i, f (halfGenerator χ hχ i) = g (halfGenerator χ hχ i)) : f = g := by
+  refine RingHom.ext fun x ↦ ?_
+  induction x using half_induction with
+  | algebraMap r => exact h r
+  | generator i => exact hg i
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | mul x y hx hy => rw [map_mul, map_mul, hx, hy]
 
 /-- Constant term descends to the half algebra. -/
 def halfAugmentation : Half χ hχ →ₐ[R] R :=
@@ -232,6 +272,13 @@ theorem halfPairing_generator_generator (i j : I) :
       if i = j then 1 else 0 := by
   simpa only [halfGenerator, halfPairing_halfMk] using freePairing_ι_ι χ i j
 
+/-- Over a nontrivial ring, the generators of the half algebra are nonzero, since they have norm
+`1` for Lusztig's form. -/
+@[simp]
+theorem halfGenerator_ne_zero [Nontrivial R] (i : I) : halfGenerator χ hχ i ≠ 0 := by
+  intro h
+  simpa [h] using halfPairing_generator_generator χ hχ i i
+
 /-- The quotient preserves the coefficient ring faithfully. -/
 theorem half_algebraMap_injective : Function.Injective (algebraMap R (Half χ hχ)) := by
   have h : Function.LeftInverse (halfAugmentation χ hχ) (algebraMap R (Half χ hχ)) :=
@@ -308,6 +355,13 @@ theorem halfRemoveRight_generator (i j : I) :
     halfRemoveRight χ hχ i (halfGenerator χ hχ j) = if i = j then 1 else 0 :=
   HalfQuotient.removeRight_ι _ _ j
 
+/-- **The boson relation** `Lᵢ (θⱼ x) = δᵢⱼ x + χ i j θⱼ Lᵢ x` of the left skew derivative. -/
+theorem halfRemove_generator_mul (i j : I) (x : Half χ hχ) :
+    halfRemove χ hχ i (halfGenerator χ hχ j * x) =
+      (if i = j then x else 0) + χ i j • (halfGenerator χ hχ j * halfRemove χ hχ i x) := by
+  rw [SigmaDerivation.leibniz, halfRemove_generator, halfScale_generator, smul_mul_assoc, add_comm]
+  split_ifs <;> simp
+
 /-- Left multiplication by a generator is adjoint to the left skew derivative. -/
 theorem halfPairing_generator_mul_left (i : I) (x y : Half χ hχ) :
     halfPairing χ hχ (halfGenerator χ hχ i * x) y =
@@ -325,6 +379,47 @@ theorem halfPairing_mul_generator_left (i : I) (x y : Half χ hχ) :
   obtain ⟨y, rfl⟩ := halfMk_surjective χ hχ y
   simpa only [halfGenerator, ← map_mul, halfPairing_halfMk, halfRemoveRight_halfMk]
     using freePairing_mul_ι_left χ (hχ i) x y
+
+/-- The form on two products of two generators. For words of any length on the free algebra see
+`TauCeti.freePairing_prod_ofFn_prod_ofFn`. -/
+@[simp]
+theorem halfPairing_generator_mul_generator (i j k l : I) :
+    halfPairing χ hχ (halfGenerator χ hχ i * halfGenerator χ hχ j)
+        (halfGenerator χ hχ k * halfGenerator χ hχ l) =
+      (if i = k then if j = l then 1 else 0 else 0) +
+        if i = l then if j = k then χ i k else 0 else 0 := by
+  rw [halfPairing_generator_mul_left, SigmaDerivation.leibniz, halfScale_generator,
+    halfRemove_generator, halfRemove_generator]
+  split_ifs <;> simp_all [add_comm]
+
+/-- For `i ≠ j` the norm of `α θᵢ θⱼ + β θⱼ θᵢ` is `α² + β² + 2 α β χ i j`. -/
+theorem halfPairing_smul_add_smul_self {i j : I} (h : i ≠ j) (α β : R) :
+    halfPairing χ hχ
+        (α • (halfGenerator χ hχ i * halfGenerator χ hχ j) +
+          β • (halfGenerator χ hχ j * halfGenerator χ hχ i))
+        (α • (halfGenerator χ hχ i * halfGenerator χ hχ j) +
+          β • (halfGenerator χ hχ j * halfGenerator χ hχ i)) =
+      α ^ 2 + β ^ 2 + 2 * α * β * χ i j := by
+  simp only [map_add, LinearMap.add_apply, map_smul, LinearMap.smul_apply, smul_eq_mul,
+    halfPairing_generator_mul_generator, h, h.symm, hχ j i, ite_true, ite_false]
+  ring
+
+/-- Let `i ≠ j` and `α² + β² = c²`. If `2 α β² ≠ 0`, which over a domain means `2 α β ≠ 0`, then
+`α θᵢ θⱼ + β θⱼ θᵢ` is not `c θᵢ θⱼ`. -/
+theorem smul_halfGenerator_mul_add_smul_ne_smul {i j : I} (h : i ≠ j) {α β c : R}
+    (hc : α ^ 2 + β ^ 2 = c ^ 2) (h0 : 2 * α * β ^ 2 ≠ 0) :
+    α • (halfGenerator χ hχ i * halfGenerator χ hχ j) +
+        β • (halfGenerator χ hχ j * halfGenerator χ hχ i) ≠
+      c • (halfGenerator χ hχ i * halfGenerator χ hχ j) := by
+  intro e
+  -- Compare the norms, and the pairings with `θⱼ θᵢ`.
+  have h1 : c ^ 2 = α ^ 2 + β ^ 2 + 2 * α * β * χ i j := by
+    rw [← halfPairing_smul_add_smul_self χ hχ h α β, e]
+    simp [h, sq]
+  have h2 : α * χ i j + β = c * χ i j := by
+    simpa [h, h.symm] using
+      congrArg (halfPairing χ hχ · (halfGenerator χ hχ j * halfGenerator χ hχ i)) e
+  exact h0 (by linear_combination 2 * α * β * h2 - (c - α) * (h1 + hc))
 
 /-- Left and right skew derivatives commute. -/
 theorem halfRemove_halfRemoveRight (i j : I) (x : Half χ hχ) :
@@ -355,11 +450,63 @@ theorem forall_halfRemoveRight_eq_zero_iff (x : Half χ hχ) :
   simp only [freeRemove_star, star_mem_halfRadical_iff hχ] at hkernel
   rw [hkernel, ← halfMk_eq_zero_iff χ hχ, map_sub, AlgHom.commutes, sub_eq_zero]
 
+/-- Over a nontrivial ring, the structure map from the coefficient ring to the half algebra is
+bijective if and only if there are no generators. -/
+theorem bijective_algebraMap_half_iff [Nontrivial R] :
+    Function.Bijective (algebraMap R (Half χ hχ)) ↔ IsEmpty I := by
+  constructor
+  · rintro ⟨-, h⟩
+    refine ⟨fun i ↦ one_ne_zero (α := R) ?_⟩
+    obtain ⟨r, hr⟩ := h (halfGenerator χ hχ i)
+    have hr0 : r = 0 := by simpa using congrArg (halfAugmentation χ hχ) hr
+    have hp := halfPairing_generator_generator χ hχ i i
+    rw [← hr, hr0] at hp
+    simpa using hp.symm
+  · intro
+    refine ⟨half_algebraMap_injective χ hχ, fun x ↦ ⟨halfAugmentation χ hχ x, ?_⟩⟩
+    exact ((forall_halfRemove_eq_zero_iff χ hχ x).1 isEmptyElim).symm
+
 /-- The right skew Leibniz rule on the half algebra. -/
 theorem halfRemoveRight_mul (i : I) (x y : Half χ hχ) :
     halfRemoveRight χ hχ i (x * y) =
       x * halfRemoveRight χ hχ i y + halfRemoveRight χ hχ i x * halfScale χ hχ (χ i) y :=
   HalfQuotient.removeRight_mul _ _ _ x y
+
+/-- **The boson relation** `Rᵢ (x θⱼ) = δᵢⱼ x + χ i j Rᵢ x θⱼ` of the right skew derivative. -/
+theorem halfRemoveRight_mul_generator (i j : I) (x : Half χ hχ) :
+    halfRemoveRight χ hχ i (x * halfGenerator χ hχ j) =
+      (if i = j then x else 0) + χ i j • (halfRemoveRight χ hχ i x * halfGenerator χ hχ j) := by
+  rw [halfRemoveRight_mul, halfRemoveRight_generator, halfScale_generator, mul_smul_comm]
+  split_ifs <;> simp
+
+variable {χ hχ} in
+/-- The left skew derivative `Lᵢ` is the only linear map that vanishes at `1` and satisfies the
+boson relation for left multiplication by the generators. -/
+theorem eq_halfRemove_of_generator_mul {i : I} {g : Half χ hχ →ₗ[R] Half χ hχ} (h1 : g 1 = 0)
+    (hg : ∀ j x, g (halfGenerator χ hχ j * x) =
+      (if i = j then x else 0) + χ i j • (halfGenerator χ hχ j * g x)) :
+    g = (halfRemove χ hχ i).toLinearMap := by
+  refine half_linearMap_ext_prod fun l => ?_
+  induction l with
+  | nil => simp [h1]
+  | cons j l ih =>
+    rw [SigmaDerivation.coe_toLinearMap] at ih ⊢
+    rw [List.map_cons, List.prod_cons, hg, ih, halfRemove_generator_mul]
+
+variable {χ hχ} in
+/-- The right skew derivative `Rᵢ` is the only linear map that vanishes at `1` and satisfies the
+boson relation for right multiplication by the generators. -/
+theorem eq_halfRemoveRight_of_mul_generator {i : I} {g : Half χ hχ →ₗ[R] Half χ hχ}
+    (h1 : g 1 = 0)
+    (hg : ∀ j x, g (x * halfGenerator χ hχ j) =
+      (if i = j then x else 0) + χ i j • (g x * halfGenerator χ hχ j)) :
+    g = halfRemoveRight χ hχ i := by
+  refine half_linearMap_ext_prod fun l => ?_
+  induction l using List.reverseRecOn with
+  | nil => simp [h1]
+  | append_singleton l j ih =>
+    rw [List.map_append, List.prod_append, List.map_singleton, List.prod_singleton, hg, ih,
+      halfRemoveRight_mul_generator]
 
 /-- Diagonal scaling intertwines the left derivative with its generator coefficient. -/
 theorem halfRemove_halfScale (i : I) (c : I → R) (x : Half χ hχ) :

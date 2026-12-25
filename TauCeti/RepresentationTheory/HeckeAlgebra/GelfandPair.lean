@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FiniteConvolution
 
 /-!
 # Finite Gelfand pairs
 
-For a subgroup `K` of a finite group `G`, a function `f : G → k` is `K`-bi-invariant if
-`f (a * x * b) = f x` for all `a b ∈ K`. Counting convolution
+For a subgroup `K` of a finite group `G`, a function `f : G → k` is `K`-bi-invariant
+(`Subgroup.BiInvariant`) if `f (a * x * b) = f x` for all `a b ∈ K`. Counting convolution
 `(f ⋆ g) x = ∑ y, f (x * y⁻¹) * g y` preserves bi-invariance in every characteristic, and
 `(G, K)` is a **Gelfand pair** over `k` if counting convolution is commutative on the
 bi-invariant functions. When the order of `G` is nonzero in `k`, this is the same as
@@ -28,7 +29,6 @@ functions are the constants, and `(G, G)` is a Gelfand pair over every commutati
 
 ## Main definitions
 
-* `Subgroup.BiInvariant`: invariance under left and right translation by `K`.
 * `Subgroup.IsGelfandPair`: commutativity of counting convolution on the bi-invariant functions.
 
 ## Main results
@@ -38,10 +38,15 @@ functions are the constants, and `(G, G)` is a Gelfand pair over every commutati
 * `Subgroup.convolution_biinvariant`: counting convolution preserves bi-invariance.
 * `Subgroup.gelfand_iff_normalized`: the counting and the normalized Gelfand conditions agree when
   the group order is nonzero in `k`.
+* `Subgroup.isGelfandPair_of_isMulCommutative`, `Subgroup.isGelfandPair_iff_isMulCommutative`:
+  comparison with commutativity of `Subgroup.HeckeFunctionAlgebra`, the converse needing the
+  order of `K` to be left regular in `k`; `Subgroup.isGelfandPair_of_natCast_card_eq_zero`: if
+  the order of `K` vanishes in `k`, every pair is a Gelfand pair over `k`.
 * `Subgroup.isGelfandPair_of_mulEquiv`, `Subgroup.gelfand_trick`: Gelfand's trick, with an
   automorphism and with inversion.
 * `Subgroup.isGelfandPair_bot_iff`, `Subgroup.isGelfandPair_top`: the trivial and the full
-  subgroup.
+  subgroup; `Subgroup.isGelfandPair_of_isMulCommutative_group`: every subgroup of a commutative
+  group.
 
 ## References
 
@@ -55,33 +60,11 @@ open TauCeti
 
 namespace Subgroup
 
-variable {k G : Type*} [Group G]
-
-/-- A function is `K`-bi-invariant if it is invariant under left and right translation by
-elements of `K`. -/
-def BiInvariant (K : Subgroup G) (f : G → k) : Prop :=
-  ∀ a b : K, ∀ x : G, f (a * x * b) = f x
-
-/-- The defining property of `Subgroup.BiInvariant`. -/
-theorem biInvariant_iff {K : Subgroup G} {f : G → k} :
-    K.BiInvariant f ↔ ∀ a b : K, ∀ x : G, f (a * x * b) = f x :=
-  Iff.rfl
-
-variable {K : Subgroup G} {f g : G → k}
-
-/-- A bi-invariant function is left `K`-invariant. -/
-theorem BiInvariant.mul_left (hf : K.BiInvariant f) (x : G) {a : G} (ha : a ∈ K) :
-    f (a * x) = f x := by
-  simpa using hf ⟨a, ha⟩ 1 x
-
-/-- A bi-invariant function is right `K`-invariant. -/
-theorem BiInvariant.mul_right (hf : K.BiInvariant f) (x : G) {b : G} (hb : b ∈ K) :
-    f (x * b) = f x := by
-  simpa using hf 1 ⟨b, hb⟩ x
+variable {k G : Type*} [Group G] {K : Subgroup G} {f g : G → k}
 
 /-- A Hecke function is bi-invariant. -/
 theorem IsHeckeFunction.biInvariant [CommSemiring k] (hf : K.IsHeckeFunction f) :
-    K.BiInvariant f := fun a b x => by
+    K.BiInvariant f := biInvariant_iff.2 fun a b x => by
   rw [hf.mul_right _ b.property, hf.mul_left _ a.property]
 
 /-- On a finite group, a bi-invariant function is a Hecke function. -/
@@ -93,16 +76,6 @@ theorem BiInvariant.isHeckeFunction [CommSemiring k] [Finite G] (hf : K.BiInvari
 theorem biInvariant_iff_isHeckeFunction [CommSemiring k] [Finite G] :
     K.BiInvariant f ↔ K.IsHeckeFunction f :=
   ⟨BiInvariant.isHeckeFunction, IsHeckeFunction.biInvariant⟩
-
-/-- Every function is bi-invariant for the trivial subgroup. -/
-@[simp] theorem biInvariant_bot (f : G → k) : (⊥ : Subgroup G).BiInvariant f := fun a b x => by
-  rw [(mem_bot.1 a.property : (a : G) = 1), (mem_bot.1 b.property : (b : G) = 1), one_mul,
-    mul_one]
-
-/-- The functions that are bi-invariant for the full subgroup are the constant functions. -/
-@[simp] theorem biInvariant_top_iff : (⊤ : Subgroup G).BiInvariant f ↔ ∀ x, f x = f 1 := by
-  refine ⟨fun hf x => by simpa using hf.mul_right 1 (mem_top x), fun hf _ _ x => ?_⟩
-  rw [hf, hf x]
 
 section Fintype
 
@@ -122,10 +95,16 @@ theorem isGelfandPair_iff [AddCommMonoid k] [Mul k] :
       countingConvolution f g = countingConvolution g f :=
   Iff.rfl
 
+/-- In a Gelfand pair, counting convolution of two bi-invariant functions is commutative. -/
+theorem IsGelfandPair.countingConvolution_comm [AddCommMonoid k] [Mul k] (h : K.IsGelfandPair k)
+    (hf : K.BiInvariant f) (hg : K.BiInvariant g) :
+    countingConvolution f g = countingConvolution g f :=
+  h f g hf hg
+
 /-- Counting convolution preserves bi-invariance, in every characteristic. -/
 theorem convolution_biinvariant [AddCommMonoid k] [Mul k] (K : Subgroup G) (f g : G → k)
     (hf : K.BiInvariant f) (hg : K.BiInvariant g) :
-    K.BiInvariant (countingConvolution f g) := fun a b x => by
+    K.BiInvariant (countingConvolution f g) := biInvariant_iff.2 fun a b x => by
   rw [countingConvolution_apply, countingConvolution_apply]
   refine Fintype.sum_equiv (Equiv.mulRight (b : G)⁻¹) _ _ fun y => ?_
   rw [Equiv.coe_mulRight, mul_inv_rev, inv_inv, hg.mul_right y (inv_mem b.property), mul_assoc,
@@ -133,9 +112,10 @@ theorem convolution_biinvariant [AddCommMonoid k] [Mul k] (K : Subgroup G) (f g 
 
 /-- Normalized convolution preserves bi-invariance. -/
 theorem BiInvariant.normalizedConvolution [DivisionSemiring k] (hf : K.BiInvariant f)
-    (hg : K.BiInvariant g) : K.BiInvariant (normalizedConvolution f g) := fun a b x => by
-  rw [normalizedConvolution_apply, normalizedConvolution_apply,
-    convolution_biinvariant K f g hf hg a b x]
+    (hg : K.BiInvariant g) : K.BiInvariant (normalizedConvolution f g) :=
+  biInvariant_iff.2 fun a b x => by
+    rw [normalizedConvolution_apply, normalizedConvolution_apply,
+      biInvariant_iff.1 (convolution_biinvariant K f g hf hg) a b x]
 
 /-- If the order of `G` is nonzero in `k`, the counting and the normalized convolution give the
 same Gelfand condition. -/
@@ -145,6 +125,34 @@ theorem gelfand_iff_normalized [DivisionSemiring k] (K : Subgroup G)
       normalizedConvolution f g = normalizedConvolution g f := by
   simp only [normalizedConvolution_eq_inv_card_smul_countingConvolution,
     (isUnit_iff_ne_zero.2 (inv_ne_zero hcard)).smul_left_cancel, isGelfandPair_iff]
+
+/-- If the algebra of Hecke functions is commutative, then `(G, K)` is a Gelfand pair over `k`.
+No condition on the coefficients is needed. -/
+theorem isGelfandPair_of_isMulCommutative [CommSemiring k]
+    [IsMulCommutative (K.HeckeFunctionAlgebra k)] : K.IsGelfandPair k := fun f g hf hg ↦ by
+  rw [hf.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv hg.isHeckeFunction,
+    hg.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv hf.isHeckeFunction]
+  -- `heckeConv f g` is the coercion of the product of `f` and `g` in the Hecke algebra.
+  have hmul := congrArg DFunLike.coe (mul_comm'
+    (⟨f, hf.isHeckeFunction⟩ : K.HeckeFunctionAlgebra k) ⟨g, hg.isHeckeFunction⟩)
+  simp only [HeckeFunctionAlgebra.coe_mul, HeckeFunctionAlgebra.coe_mk] at hmul
+  rw [hmul]
+
+/-- If the order of `K` is left regular in `k`, for instance a nonzero element of a field, then
+`(G, K)` is a Gelfand pair over `k` exactly when the algebra of Hecke functions is commutative. -/
+theorem isGelfandPair_iff_isMulCommutative [CommSemiring k]
+    (hK : IsLeftRegular (Nat.card K : k)) :
+    K.IsGelfandPair k ↔ IsMulCommutative (K.HeckeFunctionAlgebra k) := by
+  rw [isGelfandPair_iff, ← K.countingConvolution_comm_iff_isMulCommutative hK]
+  simp only [biInvariant_iff_isHeckeFunction]
+
+/-- If the order of `K` vanishes in `k`, then counting convolution of bi-invariant functions is
+zero, so `(G, K)` is a Gelfand pair over `k`. -/
+theorem isGelfandPair_of_natCast_card_eq_zero [CommSemiring k] (hK : (Nat.card K : k) = 0) :
+    K.IsGelfandPair k := fun _ _ hf hg ↦ by
+  rw [hf.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv hg.isHeckeFunction,
+    hg.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv hf.isHeckeFunction, hK,
+    zero_smul, zero_smul]
 
 /-- **Gelfand's trick, with an automorphism.** If an automorphism `τ` of `G` maps every `x⁻¹`
 into the double coset `K x K`, then `(G, K)` is a Gelfand pair over every commutative
@@ -172,6 +180,12 @@ theorem gelfand_trick [CommSemiring k] (K : Subgroup G)
   funext x
   rw [countingConvolution_apply, countingConvolution_apply]
   exact Finset.sum_congr rfl fun y _ => by rw [hf (x * y⁻¹), hg y, hg (x * y⁻¹), hf y, mul_comm]
+
+/-- In a commutative group, every subgroup gives a Gelfand pair over every commutative
+coefficient semiring. -/
+theorem isGelfandPair_of_isMulCommutative_group [IsMulCommutative G] [AddCommMonoid k]
+    [CommMagma k] : K.IsGelfandPair k :=
+  fun f g _ _ ↦ TauCeti.countingConvolution_comm f g
 
 /-- For the trivial subgroup, `(G, ⊥)` is a Gelfand pair over a nontrivial commutative semiring
 exactly when `G` is commutative. -/

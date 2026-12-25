@@ -17,9 +17,9 @@ public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.Quotient.Prod
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Algebra.DirectSum.Component
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
+import TauCeti.RingTheory.Idempotents.Module
 
 import TauCeti.LinearAlgebra.Prod
 
@@ -44,6 +44,9 @@ elements of `M`, on which such structure is defined. The image is represented in
 * `LinearMap.homology`: for square-zero `d`, the kernel of `d` modulo its image.
 * `LinearMap.homologyπ`: the class of an element of the kernel.
 * `LinearMap.homologyEquivOfEqZero`: the homology of the zero endomorphism is the whole module.
+* `LinearMap.homologyEquivOfExact`: the isomorphism from the homology to `N` induced by a linear
+  map `φ : M → N` whose zeros among the cycles are exactly the boundaries and which is onto from
+  the cycles.
 * `LinearMap.finrank_homology_add_two_mul_finrank_range`: over a division ring, the homology of a
   square-zero endomorphism of a finite-dimensional space has dimension `dim V - 2 dim (im d)`.
 * `LinearMap.finrank_homology_add_two_mul_finrank_range_of_conj`: the same count when `d` is
@@ -187,6 +190,38 @@ noncomputable def homologyEquivOfEqZero (hd : d ∘ₗ d = 0) (h : d = 0) : d.ho
 theorem homologyEquivOfEqZero_mk (hd : d ∘ₗ d = 0) (h : d = 0) (z : ker d) :
     d.homologyEquivOfEqZero hd h (Submodule.Quotient.mk z) = z := by
   simp [homologyEquivOfEqZero, Submodule.quotEquivOfEqBot_apply_mk, LinearEquiv.ofTop_apply]
+
+/-- The boundaries of `d` are the cycles killed by `φ`, when `φ` kills the boundaries and every
+cycle killed by `φ` is a boundary. -/
+private theorem boundariesInKer_eq_ker_comp_subtype {N : Type*} [AddCommGroup N] [Module S N]
+    (φ : M →ₗ[S] N) (hφd : ∀ m, φ (d m) = 0) (hexact : ∀ z, d z = 0 → φ z = 0 → ∃ m, d m = z) :
+    d.boundariesInKer = ker (φ ∘ₗ (ker d).subtype) := by
+  ext z
+  rw [mem_boundariesInKer, mem_ker, comp_apply, Submodule.subtype_apply]
+  exact ⟨fun ⟨m, hm⟩ => hm ▸ hφd m, fun h => hexact z (mem_ker.mp z.property) h⟩
+
+/-- **The homology computed by a class map.** A linear map `φ : M → N` that kills the boundaries
+of a square-zero endomorphism `d`, whose zeros among the cycles are exactly the boundaries, and
+which is onto from the cycles, induces an isomorphism from the homology of `d` to `N`. The
+hypotheses are stated elementwise, so that they can be checked on a concrete complex without
+naming its submodules of cycles and boundaries. -/
+noncomputable def homologyEquivOfExact (hd : d ∘ₗ d = 0) {N : Type*} [AddCommGroup N]
+    [Module S N] (φ : M →ₗ[S] N) (hφd : ∀ m, φ (d m) = 0)
+    (hexact : ∀ z, d z = 0 → φ z = 0 → ∃ m, d m = z) (hsurj : ∀ n, ∃ z, d z = 0 ∧ φ z = n) :
+    d.homology hd ≃ₗ[S] N :=
+  (Submodule.quotEquivOfEq _ _ (boundariesInKer_eq_ker_comp_subtype d φ hφd hexact)).trans
+    ((φ ∘ₗ (ker d).subtype).quotKerEquivOfSurjective fun n => by
+      obtain ⟨z, hz, rfl⟩ := hsurj n
+      exact ⟨⟨z, hz⟩, rfl⟩)
+
+/-- `homologyEquivOfExact` sends the class of a cycle `z` to `φ z`. -/
+@[simp]
+theorem homologyEquivOfExact_mk (hd : d ∘ₗ d = 0) {N : Type*} [AddCommGroup N] [Module S N]
+    (φ : M →ₗ[S] N) (hφd : ∀ m, φ (d m) = 0) (hexact : ∀ z, d z = 0 → φ z = 0 → ∃ m, d m = z)
+    (hsurj : ∀ n, ∃ z, d z = 0 ∧ φ z = n) (z : ker d) :
+    d.homologyEquivOfExact hd φ hφd hexact hsurj (Submodule.Quotient.mk z) = φ z := by
+  rw [homologyEquivOfExact, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
+  exact LinearMap.quotKerEquivOfSurjective_apply_mk _ _ z
 
 /-- **The rank of the homology of a square-zero endomorphism.** Over a division ring, a square-zero
 endomorphism `d` of a finite-dimensional space `V` has homology of dimension
@@ -472,15 +507,14 @@ theorem sum_homologyMap_apply_of_sum_eq_id (s : Finset ι)
   exact congrArg _ (Subtype.ext (by simpa using congr($hsum z)))
 
 /-- **Orthogonal idempotent chain maps adding up to the identity split the homology.** If the
-chain maps `p i` are idempotent, `p i ∘ p j = 0` for `i ≠ j`, and the `p i` over a finite set `s`
-add up to the identity, then the homology is the internal direct sum of the images of the maps
-induced by the `p i`. -/
+chain maps `p i` satisfy `p i ∘ p j = 0` for `i ≠ j`, and the `p i` over a finite set `s` add up
+to the identity (so that each `p i` is idempotent), then the homology is the internal direct sum
+of the images of the maps induced by the `p i`. -/
 theorem isInternal_range_homologyMap [DecidableEq ι] (s : Finset ι)
-    (hpp : ∀ i, p i ∘ₗ p i = p i) (hpq : ∀ i j, i ≠ j → p i ∘ₗ p j = 0)
+    (hpq : ∀ i j, i ≠ j → p i ∘ₗ p j = 0)
     (hsum : ∑ i ∈ s, p i = LinearMap.id) :
     DirectSum.IsInternal fun i => range (homologyMap (p i) hd hd (hp i)) :=
-  TauCeti.DirectSum.isInternal_range_of_sum_eq s
-    (fun i => homologyMap_homologyMap_of_comp_eq (hpp i))
+  TauCeti.isInternal_range_of_sum_eq s
     (fun i j hij => homologyMap_homologyMap_of_comp_eq_zero (hpq i j hij))
     (sum_homologyMap_apply_of_sum_eq_id s hsum)
 

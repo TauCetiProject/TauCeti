@@ -655,6 +655,49 @@ theorem IsCubicalRepresentative.eq_zero_iff {c : ((normalizedCubicalChainComplex
     exact ((P.cubicalChainComplex k).moduleCat_homologyπ_eq_zero_iff (m := n + 1) (by simp)
       _).2 ⟨_, rfl⟩
 
+/-- **A representative of the zero class is a relative boundary**, for normalized cubical chains:
+a chain `c` represents the zero class exactly when `c - ∂a` is a chain of the subspace for some
+chain `a` of the ambient space. -/
+theorem IsCubicalRepresentative.eq_zero_iff_exists_map_eq {c : NormalizedCubicalChain P.fst k n}
+    {μ : (P.cubicalChainComplex k).homology n} (h : P.IsCubicalRepresentative k c μ) :
+    μ = 0 ↔ ∃ (a : NormalizedCubicalChain P.fst k (n + 1)) (b : NormalizedCubicalChain P.snd k n),
+      NormalizedCubicalChain.map k P.map.hom n b =
+        c - NormalizedCubicalChain.boundary P.fst k n a := by
+  rw [h.eq_zero_iff]
+  refine exists_congr fun a ↦ exists_congr fun b ↦ ?_
+  -- The two sides agree under the identification of the terms of the chain complex with
+  -- normalized cubical chains.
+  exact ⟨fun hb ↦ (normalizedCubicalChainComplex_map_f_apply ..).symm.trans
+      (hb.trans (congrArg (c - ·) (normalizedCubicalChainComplex_obj_d_apply ..))),
+    fun hb ↦ (normalizedCubicalChainComplex_map_f_apply ..).trans
+      (hb.trans (congrArg (c - ·) (normalizedCubicalChainComplex_obj_d_apply ..).symm))⟩
+
+/-- **Relative cycles represent relative classes**, for normalized cubical chains: a chain whose
+boundary is a chain of the subspace represents a class of the relative homology. -/
+theorem exists_isCubicalRepresentative_of_map_eq_boundary
+    (c : NormalizedCubicalChain P.fst k (n + 1)) (a : NormalizedCubicalChain P.snd k n)
+    (ha : NormalizedCubicalChain.map k P.map.hom n a =
+      NormalizedCubicalChain.boundary P.fst k n c) :
+    ∃ μ, P.IsCubicalRepresentative k c μ :=
+  -- The degree `n + 1 - 1` of the boundary is `n` by definition.
+  exists_isCubicalRepresentative_of_d_mem c
+    ⟨a, (normalizedCubicalChainComplex_map_f_apply ..).trans
+      (ha.trans (normalizedCubicalChainComplex_obj_d_apply ..).symm)⟩
+
+/-- The boundary of a chain representing a relative class is a chain of the subspace. -/
+theorem IsCubicalRepresentative.exists_map_eq_boundary
+    {c : NormalizedCubicalChain P.fst k (n + 1)} {μ : (P.cubicalChainComplex k).homology (n + 1)}
+    (h : P.IsCubicalRepresentative k c μ) :
+    ∃ a, NormalizedCubicalChain.map k P.map.hom n a =
+      NormalizedCubicalChain.boundary P.fst k n c := by
+  obtain ⟨r, hr, -⟩ := (isCubicalRepresentative_iff c μ).1 h
+  have hd := ConcreteCategory.congr_hom ((P.cubicalChainComplex k).iCycles_d (n + 1) n) r
+  simp only [ConcreteCategory.comp_apply, ModuleCat.hom_zero, LinearMap.zero_apply] at hd
+  obtain ⟨a, ha⟩ := (HomologicalComplex.cokernel_d_π_f_apply_eq_zero_iff
+    ((normalizedCubicalChainComplex k).map P.map) (n + 1) n c).1 ((congrArg _ hr).trans hd)
+  exact ⟨a, (normalizedCubicalChainComplex_map_f_apply ..).symm.trans
+    (ha.trans (normalizedCubicalChainComplex_obj_d_apply ..))⟩
+
 /-- **Relative cycles bound when the relative homology vanishes**: if `Hₙ(X, A) = 0`, every
 `n`-chain of `X` whose boundary is a chain of `A` is the boundary of a chain of `X` up to a chain of
 `A`. -/
@@ -1280,7 +1323,7 @@ theorem singularHomologyπ_singularCubicalHomologyIso_inv_eq_zero_iff {X : Type 
   set c := (((normalizedCubicalChainComplex k).obj (TopCat.of X)).iCycles n).hom z
   -- The cycle `z` represents a relative class `μ`, the image of its absolute class.
   have hc : ((normalizedCubicalChainComplex k).obj P.fst).d n (n - 1) c = 0 :=
-    HomologicalComplex.iCycles_d_apply _ _ _ _
+    HomologicalComplex.moduleCat_d_iCycles_apply _ _ _ _
   obtain ⟨μ, hμ⟩ := exists_isCubicalRepresentative_of_d_mem (P := P) c (hc ▸ zero_mem _)
   have hzμ : (HomologicalComplex.homologyMap
         (cokernel.π ((normalizedCubicalChainComplex k).map P.map)) n).hom
