@@ -15,10 +15,11 @@ import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 # Base change of irreducible polynomials over finite fields
 
 Let `k'` be a finite field and `k` a subfield, with `l = [k' : k]`, and let `P ∈ k[X]` be
-irreducible of degree `m` with a root `x` in a ring `K` over `k`, which outside the Frobenius coset
-lemmas is also an algebra over `k'`. The results on minimal polynomials take `K` to be a domain and
-those on common roots only ask it to be nontrivial; the compatible tower `k → k' → K` is needed
-only for the two factorisation theorems. Put `d = gcd(m, l)`.
+irreducible of degree `m` with a root `x` in a semiring `K` over `k`, which outside the Frobenius
+coset lemmas is also an algebra over `k'`. The results on minimal polynomials take `K` to be a
+domain, while those on common roots and Frobenius cosets only ask it to be nontrivial; the
+compatible tower `k → k' → K` is needed only for the two factorisation theorems. Put
+`d = gcd(m, l)`.
 
 Over `k'`, the minimal polynomial of `x` has degree `m / d`
 (`Irreducible.natDegree_minpoly_baseChange`), the `d` polynomials
@@ -74,7 +75,7 @@ namespace Irreducible
 section CommonRoot
 
 variable {k k' K : Type*} [Field k] [Field k'] [Finite k'] [Algebra k k']
-  [Ring K] [Nontrivial K] [Algebra k K] [Algebra k' K]
+  [Semiring K] [Nontrivial K] [Algebra k K] [Algebra k' K]
 
 /-- For irreducible `P` over `k` and `Q` over `k'` with a common root,
 `deg Q ∣ n ↔ deg P ∣ [k' : k] * n`: both say that the root is fixed by `y ↦ y ^ |k'| ^ n`. -/
@@ -84,6 +85,8 @@ theorem natDegree_dvd_iff_of_aeval_eq_zero {P : k[X]} (hP : Irreducible P) {Q : 
   have : Finite k := .of_injective _ (algebraMap k k').injective
   have := Fintype.ofFinite k
   have := Fintype.ofFinite k'
+  -- A semiring which is an algebra over a field is a ring.
+  letI := Algebra.semiringToRing k (A := K)
   rw [← pow_card_pow_eq_self_iff hQ hxQ, Module.card_eq_pow_finrank (K := k) (V := k'),
     ← pow_mul, pow_card_pow_eq_self_iff hP hxP]
 
@@ -228,7 +231,7 @@ end MinimalPolynomial
 section FrobeniusCoset
 
 variable {k k' K : Type*} [Field k] [Fintype k] [Field k'] [Fintype k'] [Algebra k k']
-  [Ring K] [Nontrivial K] [Algebra k K]
+  [Semiring K] [Nontrivial K] [Algebra k K]
 
 /-- Let `x` be a root of the irreducible `P` over `k`, and let every root of `P` be conjugate
 over `k'` to some `x ^ |k| ^ a j` (`a j < deg P`) by an exponent `|k'| ^ v` with `v < f`. If
@@ -242,6 +245,8 @@ theorem surjective_frobeniusAlgEquivOfAlgebraic_pow_of_roots {P : k[X]} (hP : Ir
     Function.Surjective fun i : Fin g × Fin s ↦
       FiniteField.frobeniusAlgEquivOfAlgebraic k k' ^ (a i.1 + P.natDegree * i.2) := by
   refine (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow k k').2.forall.mpr fun u ↦ ?_
+  -- A semiring which is an algebra over a field is a ring.
+  letI := Algebra.semiringToRing k (A := K)
   -- The root `x ^ q ^ u` of `P` is conjugate over `k'` to some `x ^ q ^ a j`.
   have h_root : aeval (x ^ Fintype.card k ^ (u : ℕ)) P = 0 := by
     simpa only [Nat.card_eq_fintype_card] using aeval_pow_card_pow_eq_zero hx (u : ℕ)
