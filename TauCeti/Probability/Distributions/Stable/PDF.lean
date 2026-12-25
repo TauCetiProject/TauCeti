@@ -6,12 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
+public import Mathlib.Probability.Distributions.Cauchy
 public import Mathlib.Probability.HasLaw
 public import TauCeti.MeasureTheory.Measure.Dirac
 public import TauCeti.Probability.Distributions.Stable.Basic
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Gamma
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Distributions.Cauchy.Basic
+import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Distributions.Stable.Operations
 
 /-!
@@ -47,8 +52,12 @@ is a Dirac mass, which has no density; its characteristic function is not integr
 * `TauCeti.Probability.stablePDFReal_add_location`: changing the location translates the density.
 * `TauCeti.Probability.integrable_charFun_stableMeasure`: positive-scale stable characteristic
   functions are integrable.
+* `TauCeti.Probability.integral_norm_pow_mul_norm_charFun_stableMeasure`: for valid shapes,
+  `∫ |t|ⁿ |φ(t)| dt = 2 Γ((n + 1)/α) / (α s ^ (n + 1))`.
 * `TauCeti.Probability.stableMeasure_eq_withDensity`: for positive scale the law is
   `volume.withDensity (stablePDF α β s m)`.
+* `TauCeti.Probability.stablePDFReal_two` and `TauCeti.Probability.stablePDFReal_one_zero`: the
+  normal density at `α = 2`, `|β| ≤ 1` and the Cauchy density at `α = 1`, `β = 0`.
 * `TauCeti.Probability.integrable_stablePDFReal`: the chosen real density is integrable for every
   parameter value.
 * `TauCeti.Probability.stablePDFReal_nonneg`, `TauCeti.Probability.continuous_stablePDFReal` and
@@ -92,6 +101,30 @@ theorem norm_charFun_stableMeasure (hα : α ∈ Ioc 0 2) (hβ : |β| ≤ 1) (s 
   rw [charFun_stableMeasure hα hβ, Complex.norm_exp, add_re,
     stableCharacteristicExponent_re hα.1.ne']
   simp
+
+/-- The weighted integrals of the characteristic function `φ` of a stable law are
+`∫ |t|ⁿ |φ(t)| dt = 2 Γ((n + 1)/α) / (α s ^ (n + 1))`. At scale zero `|φ| = 1`, the integral
+diverges, and both sides are `0` by convention. -/
+theorem integral_norm_pow_mul_norm_charFun_stableMeasure (hα : α ∈ Ioc 0 2) (hβ : |β| ≤ 1)
+    (s : ℝ≥0) (m : ℝ) (n : ℕ) :
+    ∫ t : ℝ, ‖t‖ ^ n * ‖charFun (stableMeasure α β s m) t‖ =
+      2 / α * Real.Gamma ((n + 1) / α) / (s : ℝ) ^ (n + 1) := by
+  have hint (t : ℝ) : ‖t‖ ^ n * ‖charFun (stableMeasure α β s m) t‖ =
+      |t| ^ (n : ℝ) * Real.exp (-(s : ℝ) ^ α * |t| ^ α) := by
+    rw [norm_charFun_stableMeasure hα hβ, Real.rpow_natCast, Real.norm_eq_abs, Real.abs_mul_rpow,
+      NNReal.abs_eq, neg_mul]
+  simp_rw [hint]
+  rcases eq_or_ne s 0 with rfl | hs
+  · have h := (integrable_abs_rpow_mul_exp_neg_mul_abs_rpow_iff (q := n) (b := 0) hα.1).not.2
+      (by simp)
+    simpa [Real.zero_rpow hα.1.ne'] using integral_undef h
+  · have hs' : 0 < (s : ℝ) := by positivity
+    have hpow : ((s : ℝ) ^ α) ^ (-((n : ℝ) + 1) / α) = ((s : ℝ) ^ (n + 1))⁻¹ := by
+      rw [← Real.rpow_mul hs'.le, mul_div_cancel₀ _ hα.1.ne', Real.rpow_neg hs'.le]
+      norm_cast
+    rw [integral_abs_rpow_mul_exp_neg_mul_abs_rpow hα.1 (by linarith [n.cast_nonneg (α := ℝ)])
+      (by positivity), hpow]
+    ring
 
 /-- A stable law of positive scale has an integrable characteristic function. For invalid
 shapes the law and its characteristic function are zero. -/
@@ -142,6 +175,13 @@ theorem stablePDFReal_of_invalid (h : α ≤ 0 ∨ 2 < α ∨ 1 < |β|) (s : ℝ
   simp [stablePDFReal_def, Measure.charFunDensity_def, stableMeasure_of_invalid h,
     charFun_zero_measure]
 
+/-- Failure of the combined shape and skewness validity condition gives the zero density. -/
+-- The disjunctive variant is the simp rule; this hypothesis is not in simp normal form.
+theorem stablePDFReal_of_not_valid (h : ¬(α ∈ Ioc 0 2 ∧ |β| ≤ 1)) (s : ℝ≥0) (m x : ℝ) :
+    stablePDFReal α β s m x = 0 :=
+  stablePDFReal_of_invalid
+    (by simpa only [mem_Ioc, not_and_or, not_lt, not_le, or_assoc] using h) s m x
+
 /-- Changing the location translates the stable density. -/
 theorem stablePDFReal_add_location (α β : ℝ) (s : ℝ≥0) (m a x : ℝ) :
     stablePDFReal α β s (m + a) x = stablePDFReal α β s m (x - a) := by
@@ -159,8 +199,7 @@ theorem stablePDFReal_zero_scale (α β m x : ℝ) : stablePDFReal α β 0 m x =
   · obtain ⟨hα, hβ⟩ := hv
     rw [stablePDFReal_def, stableMeasure_zero_scale hα hβ, Measure.charFunDensity_dirac,
       Pi.zero_apply]
-  · exact stablePDFReal_of_invalid
-      (by simpa only [mem_Ioc, not_and_or, not_lt, not_le, or_assoc] using hv) 0 m x
+  · exact stablePDFReal_of_not_valid hv 0 m x
 
 /-- At scale zero the stable density vanishes. -/
 @[simp]
@@ -246,18 +285,12 @@ convention. -/
 theorem stablePDFReal_le (hα : 0 ≤ α) (β : ℝ) (s : ℝ≥0) (m x : ℝ) :
     stablePDFReal α β s m x ≤ Real.Gamma α⁻¹ / (π * α * s) := by
   by_cases hv : α ∈ Ioc 0 2 ∧ |β| ≤ 1
-  · obtain ⟨hα, hβ⟩ := hv
-    rcases eq_zero_or_pos s with rfl | hs
-    · simp
-    · have h := integral_abs_rpow_mul_exp_neg_abs_rpow hα.1 (q := 0) (by norm_num)
-      simp only [Real.rpow_zero, one_mul, zero_add, one_div] at h
-      refine (Measure.charFunDensity_le _ x).trans_eq ?_
-      simp_rw [norm_charFun_stableMeasure hα hβ]
-      rw [Measure.integral_comp_mul_left (fun t : ℝ ↦ Real.exp (-|t| ^ α)), h, abs_inv,
-        abs_of_pos (NNReal.coe_pos.2 hs), smul_eq_mul]
-      field_simp
-  · rw [stablePDFReal_of_invalid (by simpa only [mem_Ioc, not_and_or, not_lt, not_le, or_assoc]
-      using hv)]
+  · have h := integral_norm_pow_mul_norm_charFun_stableMeasure hv.1 hv.2 s m 0
+    simp only [pow_zero, one_mul, Nat.cast_zero, zero_add, one_div, pow_one] at h
+    refine (Measure.charFunDensity_le _ x).trans_eq ?_
+    rw [h]
+    field_simp
+  · rw [stablePDFReal_of_not_valid hv]
     exact div_nonneg (Real.Gamma_nonneg_of_nonneg (inv_nonneg.2 hα)) (by positivity)
 
 /-- For `0 ≤ α`, the norm of the stable density is at most `Γ(1/α) / (π α s)`. -/
@@ -281,6 +314,41 @@ theorem stableMeasure_eq_withDensity_ofReal (α β : ℝ) (hs : 0 < s) (m : ℝ)
     stableMeasure α β s m =
       volume.withDensity fun x ↦ ENNReal.ofReal (stablePDFReal α β s m x) := by
   rw [stableMeasure_eq_withDensity α β hs, funext (stablePDF_eq_ofReal α β s m)]
+
+/-- At `α = 2` the stable density is the normal density with mean `m` and variance `2 s²`. At scale
+zero both sides are `0`. -/
+@[simp]
+theorem stablePDFReal_two (hβ : |β| ≤ 1) (s : ℝ≥0) (m : ℝ) :
+    stablePDFReal 2 β s m = gaussianPDFReal m (2 * s ^ 2) := by
+  rw [funext (stablePDFReal_def 2 β s m), stableMeasure_two hβ, charFunDensity_gaussianReal]
+
+/-- At `α = 1` and skewness `0` the stable density is the Cauchy density. At scale zero both sides
+are `0`. -/
+@[simp]
+theorem stablePDFReal_one_zero (s : ℝ≥0) (m : ℝ) :
+    stablePDFReal 1 0 s m = cauchyPDFReal m s := by
+  rcases eq_zero_or_pos s with rfl | hs
+  · ext x
+    simp
+  refine continuous_eq_of_withDensity_ofReal_eq (ν := volume) (continuous_stablePDFReal 1 0 s m)
+    (contDiff_cauchyPDFReal m s (n := 0)).continuous (stablePDFReal_nonneg 1 0 s m)
+    (fun x ↦ (cauchyPDF_pos m hs.ne' x).le) ?_
+  rw [← stableMeasure_eq_withDensity_ofReal 1 0 hs, stableMeasure_one_zero,
+    cauchyMeasure_of_scale_ne_zero m hs.ne', funext (cauchyPDF_def m s)]
+
+/-- At `α = 2` the `ℝ≥0∞`-valued stable density is the normal density with mean `m` and variance
+`2 s²`. -/
+@[simp]
+theorem stablePDF_two (hβ : |β| ≤ 1) (s : ℝ≥0) (m : ℝ) :
+    stablePDF 2 β s m = gaussianPDF m (2 * s ^ 2) := by
+  ext x
+  rw [stablePDF_eq_ofReal, stablePDFReal_two hβ, gaussianPDF]
+
+/-- At `α = 1` and skewness `0` the `ℝ≥0∞`-valued stable density is the Cauchy density. -/
+@[simp]
+theorem stablePDF_one_zero (s : ℝ≥0) (m : ℝ) : stablePDF 1 0 s m = cauchyPDF m s := by
+  ext x
+  rw [stablePDF_eq_ofReal, stablePDFReal_one_zero, cauchyPDF_def]
 
 /-- The chosen real stable density is integrable for every parameter value. At zero scale and
 at invalid parameters this uses the library's zero-density convention. -/
