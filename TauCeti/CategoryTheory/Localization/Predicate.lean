@@ -13,9 +13,10 @@ import Mathlib.CategoryTheory.Localization.Opposite
 # Complements on localization functors
 
 This file recognizes localization functors up to isomorphism, and shows that they preserve initial,
-terminal and zero objects. It also records that the natural transformation induced on the localized
-category by a natural isomorphism is an isomorphism, for transformations which are not given as the
-morphism of an `Iso` (compare `CategoryTheory.Localization.liftNatIso`).
+terminal and zero objects. It also records that a localization functor is a localization with
+respect to the class of all morphisms that it inverts, and that the natural transformation induced
+on the localized category by a natural isomorphism is an isomorphism, for transformations which are
+not given as the morphism of an `Iso` (compare `CategoryTheory.Localization.liftNatIso`).
 
 Mathlib characterizes a localization functor `L : C ⥤ D` with respect to `W` by the strict
 universal property of `W.Localization` (`CategoryTheory.Functor.IsLocalization.mk'`). Here a
@@ -38,6 +39,8 @@ morphism to `L X`. In particular a localization of a category with a zero object
 ## Main results
 
 * `CategoryTheory.Functor.IsLocalization.of_exists_comp_iso_Q`: the recognition criterion.
+* `CategoryTheory.Functor.IsLocalization.inverseImage_isomorphisms`: a localization functor is a
+  localization with respect to the class of all morphisms that it inverts.
 * `CategoryTheory.Localization.isZero_obj`: a localization functor preserves zero objects.
 -/
 
@@ -65,6 +68,14 @@ theorem of_exists_comp_iso_Q (hL : W.IsInvertedBy L)
   obtain ⟨e₂⟩ : Nonempty (G ⋙ F ≅ 𝟭 D) := hR _ _ ⟨(Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight e F ≪≫ eqToIso hF ≪≫ (Functor.rightUnitor _).symm⟩
   exact ⟨hL, (CategoryTheory.Equivalence.mk F G e₁.symm e₂).isEquivalence_functor⟩
+
+/-- A localization functor for a class `W` is also a localization functor for the class of all
+morphisms that it sends to isomorphisms. -/
+theorem inverseImage_isomorphisms [L.IsLocalization W] :
+    L.IsLocalization ((MorphismProperty.isomorphisms D).inverseImage L) :=
+  of_equivalence_source L W L _ .refl
+    (fun _ _ f hf ↦ MorphismProperty.le_isoClosure _ _ (Localization.inverts L W f hf))
+    (fun _ _ _ hf ↦ hf) (Iso.refl _)
 
 end CategoryTheory.Functor.IsLocalization
 
