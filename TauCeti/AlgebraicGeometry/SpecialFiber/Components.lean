@@ -17,19 +17,22 @@ import TauCeti.Topology.Sober
 /-!
 # Irreducible components and multiplicities of the special fibre
 
-Let `R` be a local ring of Krull dimension at most one (`Ring.DimensionLEOne R`), for instance a
-discrete valuation ring, and let `X → Spec R` be a scheme over `R`. The special fibre of `X` is
-the fibre over the closed point of `Spec R`. For a nonzero element `π` of the maximal ideal of
-`R`, for instance a uniformizer, the special fibre is the zero locus of the pullback of `π` to
-`X`: a point of `X` lies over the closed point exactly when `π` vanishes there, because the only
-prime of `R` containing `π` is the maximal ideal.
+Let `R` be a local ring, for instance a discrete valuation ring, and let `X → Spec R` be a scheme
+over `R`. The special fibre of `X` is the fibre over the closed point of `Spec R`. Every point of
+the special fibre lies on an irreducible component of it. When `R` has Krull dimension at most one
+(`Ring.KrullDimLE 1 R`), `X` is irreducible and locally Noetherian, and its generic point does not
+lie over the closed point, as when `R` is a domain which is not a field and `X → Spec R` is flat,
+the irreducible components of the special fibre are the closures of the codimension-one points of
+`X` lying over the closed point.
 
-Every point of the special fibre lies on an irreducible component of it. When `X` is irreducible and
-locally Noetherian and its generic point does not lie over the closed point, as when `R` is a domain
-which is not a field and `X → Spec R` is flat, the irreducible components of the special fibre are
-the closures of the codimension-one points of `X` lying over the closed point. For `X` integral and
-Noetherian there are finitely many components, and the divisor of the pullback of `π` is an
-effective Weil divisor on `X` supported exactly on them, so that
+The results about an arbitrary nonzero element `π` of the maximal ideal of `R`, for instance a
+uniformizer, and the finiteness of the set of components use the stronger hypothesis that every
+nonzero prime of `R` is maximal (`Ring.DimensionLEOne R`). The special fibre is then the zero locus
+of the pullback of `π` to `X`: a point of `X` lies over the closed point exactly when `π` vanishes
+there, because the only prime of `R` containing `π` is the maximal ideal. For `X` integral and
+Noetherian with generic point outside the special fibre there are finitely many components, and the
+divisor of the pullback of `π` is an effective Weil divisor on `X` supported exactly on them, so
+that
 
 `div_X(π) = ∑ᵢ mᵢ [Cᵢ]`, with `mᵢ = ord_{Cᵢ}(π) > 0`
 
@@ -43,10 +46,10 @@ For a general nonzero `π` in the maximal ideal the coefficients depend on `π`:
 The statements are phrased for an explicit structure morphism `toBase : X ⟶ Spec R` rather than
 for a bundled model, so that they apply to the total space `M.total` of any
 `TauCeti.Model` through `M.toBase`, whose flatness is an instance. For a discrete valuation
-ring the hypothesis `maximalIdeal R ≠ ⊥` is `IsDiscreteValuationRing.not_a_field R`, and the
-dimension hypothesis is the instance `Ring.DimensionLEOne.principal_ideal_ring`. The results about
-`toBase` are stated in the namespace `AlgebraicGeometry.Scheme.Hom`, so they are available by dot
-notation on the structure morphism.
+ring the hypothesis `maximalIdeal R ≠ ⊥` is `IsDiscreteValuationRing.not_a_field R`, and both
+dimension hypotheses are found by instance search, `Ring.DimensionLEOne R` from
+`Ring.DimensionLEOne.principal_ideal_ring`. The results about `toBase` are stated in the namespace
+`AlgebraicGeometry.Scheme.Hom`, so they are available by dot notation on the structure morphism.
 
 ## Main results
 
@@ -62,9 +65,9 @@ notation on the structure morphism.
   which some point of a scheme lies away from the closed point is not a field;
 * `AlgebraicGeometry.Scheme.Hom.ne_zero_of_base_ne_closedPoint`: under the same hypothesis, a
   generator of the maximal ideal is nonzero;
-* `PrimeSpectrum.mem_asIdeal_iff_eq_closedPoint`: in a local ring of dimension at most one, a
-  nonzero element of the maximal ideal lies in a prime exactly when that prime is the maximal
-  ideal;
+* `PrimeSpectrum.mem_asIdeal_iff_eq_closedPoint`: in a local ring whose nonzero primes are
+  maximal, a nonzero element of the maximal ideal lies in a prime exactly when that prime is the
+  maximal ideal;
 * `AlgebraicGeometry.Scheme.Hom.base_eq_closedPoint_iff_mem_zeroLocus` and
   `AlgebraicGeometry.Scheme.Hom.preimage_closedPoint_eq_zeroLocus`: the special fibre is the zero
   locus of the pullback of a nonzero element of the maximal ideal;
@@ -235,17 +238,6 @@ theorem connectedSpace_specialFiber_iff_isPreconnected :
 
 end UniversallyClosed
 
-/-- The pullback of `π : R` to a scheme over `R` vanishes at a point exactly when `π` lies in the
-prime ideal under that point. -/
-private theorem mem_zeroLocus_appTop_iff {R : Type u} [CommRing R] {X : Scheme.{u}}
-    (toBase : X ⟶ Spec (.of R)) {π : R} {x : X} :
-    x ∈ X.zeroLocus {toBase.appTop ((Scheme.ΓSpecIso (.of R)).inv π)} ↔
-      π ∈ (toBase x).asIdeal := by
-  rw [Scheme.zeroLocus_singleton, Set.mem_compl_iff, SetLike.mem_coe,
-    ← Scheme.preimage_basicOpen_top, Scheme.Hom.mem_preimage,
-    AlgebraicGeometry.basicOpen_eq_of_affine]
-  exact ⟨not_not.mp, fun h hb ↦ hb h⟩
-
 end LocalRing
 
 section KrullDimLEOne
@@ -253,17 +245,21 @@ section KrullDimLEOne
 variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.KrullDimLE 1 R] {X : Scheme.{u}}
   (toBase : X ⟶ Spec (.of R)) [IrreducibleSpace X]
 
-/-- If the generic point of an irreducible scheme over a local ring of dimension at most one does
-not lie in the special fibre, then the special fibre is the zero locus of one global function: the
-pullback of an element of the maximal ideal outside the prime under the generic point. -/
-private theorem exists_base_eq_closedPoint_iff_mem_zeroLocus
-    (hη : toBase (genericPoint X) ≠ closedPoint R) :
+/-- The special fibre of an irreducible scheme over a local ring of dimension at most one is the zero
+locus of one global function: the zero function if the generic point lies in the special fibre, and
+otherwise the pullback of an element of the maximal ideal outside the prime under the generic
+point. -/
+private theorem exists_base_eq_closedPoint_iff_mem_zeroLocus :
     ∃ a : Γ(X, ⊤), ∀ x, toBase x = closedPoint R ↔ x ∈ X.zeroLocus {a} := by
+  by_cases hη : toBase (genericPoint X) = closedPoint R
+  · refine ⟨0, fun x ↦ iff_of_true (((genericPoint_specializes x).map
+      toBase.continuous).mem_closed (isClosed_singleton_closedPoint R) hη) ?_⟩
+    simp
   obtain ⟨π, hπ, hπη⟩ : ∃ π ∈ maximalIdeal R, π ∉ (toBase (genericPoint X)).asIdeal := by
     by_contra! h
     exact hη (PrimeSpectrum.ext (le_antisymm (le_maximalIdeal (toBase _).isPrime.ne_top) h))
   refine ⟨toBase.appTop ((Scheme.ΓSpecIso (.of R)).inv π), fun x ↦ ?_⟩
-  rw [mem_zeroLocus_appTop_iff]
+  rw [toBase.mem_zeroLocus_appTop_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · rw [h]
     exact hπ
@@ -289,7 +285,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.maximal_base_eq_closedPoint_iff
   refine ⟨fun h ↦ ⟨h.prop, le_antisymm ?_ (one_le_iff_pos.mpr (coheight_pos.mpr fun hmax ↦
     hη (Scheme.eq_genericPoint_of_isMax hmax ▸ h.prop)))⟩,
     fun h ↦ toBase.maximal_base_eq_closedPoint_of_coheight_eq_one hη h.1 h.2⟩
-  obtain ⟨a, ha⟩ := exists_base_eq_closedPoint_iff_mem_zeroLocus toBase hη
+  obtain ⟨a, ha⟩ := exists_base_eq_closedPoint_iff_mem_zeroLocus toBase
   simp only [ha] at h
   exact Scheme.coheight_le_one_of_maximal_mem_zeroLocus h
 
@@ -342,7 +338,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.base_eq_closedPoint_iff_mem_zeroLocu
     (hπ : π ∈ maximalIdeal R) (hπ0 : π ≠ 0) (x : X) :
     toBase x = closedPoint R ↔
       x ∈ X.zeroLocus {toBase.appTop ((Scheme.ΓSpecIso (.of R)).inv π)} :=
-  ((toBase x).mem_asIdeal_iff_eq_closedPoint hπ hπ0).symm.trans (mem_zeroLocus_appTop_iff _).symm
+  ((toBase x).mem_asIdeal_iff_eq_closedPoint hπ hπ0).symm.trans
+    toBase.mem_zeroLocus_appTop_iff.symm
 
 /-- The special fibre of a scheme over a local ring of dimension at most one is the zero locus of
 the pullback of a nonzero element of the maximal ideal. -/

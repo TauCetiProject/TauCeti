@@ -48,6 +48,8 @@ points of the total space at which the uniformizer vanishes.
 * `AlgebraicGeometry.Scheme.mem_zeroLocus_singleton_iff` and
   `AlgebraicGeometry.Scheme.mem_zeroLocus_natCast_iff`: a point lies in the zero locus of a section
   over an open containing it exactly when the section vanishes in its residue field;
+* `AlgebraicGeometry.Scheme.Hom.mem_zeroLocus_appTop_iff`: for a morphism `f : X ⟶ Spec R`, a point
+  `x` lies in the zero locus of the pullback of `π : R` exactly when `π` lies in the prime `f x`;
 * `TauCeti.AlgebraicGeometry.Scheme.fromSpecStalk_mem_basicOpen_iff`: a point of the spectrum of
   a local ring of `X` lies in the basic open of a section exactly when the germ of that section
   is outside the corresponding prime ideal;
@@ -94,6 +96,14 @@ its residue field. -/
 theorem mem_zeroLocus_natCast_iff (n : ℕ) (hx : x ∈ U) :
     x ∈ X.zeroLocus {(n : Γ(X, U))} ↔ (n : X.residueField x) = 0 := by
   rw [mem_zeroLocus_singleton_iff _ hx, map_natCast]
+
+/-- The pullback of an element `π` of a ring `R` along a morphism `f : X ⟶ Spec R` vanishes at a
+point `x` exactly when `π` lies in the prime ideal `f x`. -/
+theorem Hom.mem_zeroLocus_appTop_iff {R : CommRingCat} (f : X ⟶ Spec R) {π : R} :
+    x ∈ X.zeroLocus {f.appTop ((ΓSpecIso R).inv π)} ↔ π ∈ (f x).asIdeal := by
+  rw [zeroLocus_singleton, Set.mem_compl_iff, SetLike.mem_coe, ← preimage_basicOpen_top,
+    Hom.mem_preimage, basicOpen_eq_of_affine]
+  exact (PrimeSpectrum.mem_basicOpen _ _).not.trans not_not
 
 end AlgebraicGeometry.Scheme
 

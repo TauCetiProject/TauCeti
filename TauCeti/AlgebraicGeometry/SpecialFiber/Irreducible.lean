@@ -58,8 +58,9 @@ section IrreducibleSpace
 variable [IrreducibleSpace X] (hη : toBase (genericPoint X) ≠ closedPoint R)
 
 include hη in
-/-- **The component of an irreducible special fibre is all of it.** If the special fibre is
-irreducible, the closure of a codimension-one point lying over the closed point is the whole
+/-- **The component of an irreducible special fibre is all of it.** Let `X` be an irreducible scheme
+over a local ring whose generic point does not lie in the special fibre. If the special fibre is
+irreducible, the closure of a codimension-one point of `X` lying over the closed point is the whole
 special fibre. -/
 theorem closure_eq_preimage_closedPoint_of_irreducibleSpace (x : CodimensionOnePoint X)
     (hx : toBase x = closedPoint R) :
@@ -81,8 +82,10 @@ theorem closure_eq_preimage_closedPoint_of_irreducibleSpace (x : CodimensionOneP
   exact hxξ.closure_subset
 
 include hη in
-/-- **An irreducible special fibre has at most one component.** If the special fibre of an
-irreducible scheme is irreducible, at most one codimension-one point lies over the closed point. -/
+/-- **An irreducible special fibre contains at most one codimension-one point.** Let `X` be an
+irreducible scheme over a local ring whose generic point does not lie in the special fibre. If the
+special fibre is irreducible, at most one codimension-one point of `X` lies over the closed
+point. -/
 theorem subsingleton_setOf_base_eq_closedPoint :
     {x : CodimensionOnePoint X | toBase x = closedPoint R}.Subsingleton := by
   refine fun x hx y hy ↦ Subtype.ext (inseparable_iff_closure_eq.mpr ?_).eq
@@ -90,9 +93,11 @@ theorem subsingleton_setOf_base_eq_closedPoint :
     toBase.closure_eq_preimage_closedPoint_of_irreducibleSpace hη _ hy]
 
 include hη in
-/-- **The reduced component of an irreducible reduced special fibre is the special fibre.** If the
-special fibre is irreducible and reduced, the vanishing ideal of its component, the closure of a
-codimension-one point lying over the closed point, is the ideal sheaf of the special fibre. -/
+/-- **The reduced component of an irreducible reduced special fibre is the special fibre.** Let
+`X` be an irreducible scheme over a local ring whose generic point does not lie in the special
+fibre. If the special fibre is irreducible and reduced, the vanishing ideal of its component, the
+closure of a codimension-one point of `X` lying over the closed point, is the ideal sheaf of the
+special fibre. -/
 theorem vanishingIdeal_closure_eq_ker_specialFiberι [IsReduced (specialFiber R toBase).left]
     (x : CodimensionOnePoint X) (hx : toBase x = closedPoint R) :
     vanishingIdeal ⟨closure {(x : X)}, isClosed_closure⟩ = (specialFiberι R toBase).ker := by
@@ -105,9 +110,12 @@ theorem vanishingIdeal_closure_eq_ker_specialFiberι [IsReduced (specialFiber R 
 
 include hη in
 /-- **The component of an irreducible reduced special fibre has order one at regular points.**
-Let the special fibre be irreducible and reduced, and let `z` be a point of it at which both the
-special fibre and `X` have regular local rings. Then the component of the special fibre has order
-one at `z`: its local equation lies in the maximal ideal of `𝒪_{X,z}` but not in its square. -/
+Let `X` be an irreducible scheme over a local ring whose generic point does not lie in the special
+fibre. Let the special fibre be irreducible and reduced, let `x` be a codimension-one point of `X`
+lying over the closed point, and let `z` be a point of the special fibre at which both the special
+fibre and `X` have regular local rings. Then the closure of `x`, which is the component of the
+special fibre, has order one at `z`: its local equation lies in the maximal ideal of `𝒪_{X,z}` but
+not in its square. -/
 theorem stalkOrder_vanishingIdeal_closure_specialFiberι_eq_one
     [IsReduced (specialFiber R toBase).left] (x : CodimensionOnePoint X)
     (hx : toBase x = closedPoint R) (z : (specialFiber R toBase).left)
@@ -133,9 +141,10 @@ theorem stalkOrder_vanishingIdeal_closure_specialFiberι_eq_one
 
 end IrreducibleSpace
 
-/-- The finite set of codimension-one points of `X` lying over the closed point, which indexes the
-components of the special fibre and its intersection matrix, is a subsingleton when the special
-fibre is irreducible. -/
+/-- Let `X` be an integral Noetherian scheme over a local ring whose nonzero primes are maximal, and
+let its generic point not lie in the special fibre. The finite set of codimension-one points of `X`
+lying over the closed point, which indexes the components of the special fibre and its intersection
+matrix, is a subsingleton when the special fibre is irreducible. -/
 theorem subsingleton_toFinset_finite_setOf_base_eq_closedPoint [Ring.DimensionLEOne R]
     [IsIntegral X] [IsNoetherian X] (hη : toBase (genericPoint X) ≠ closedPoint R) :
     Subsingleton (toBase.finite_setOf_base_eq_closedPoint
