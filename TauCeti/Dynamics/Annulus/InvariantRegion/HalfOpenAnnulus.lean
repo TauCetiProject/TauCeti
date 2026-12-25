@@ -18,7 +18,6 @@ import TauCeti.Algebra.AddCircle
 import TauCeti.Topology.Instances.AddCircle.Lift
 import TauCeti.Topology.Instances.AddCircle.PolarMap
 import TauCeti.Topology.IsLocalHomeomorph.Basic
-import TauCeti.Topology.Order.OrderEmbedding
 
 /-!
 # Half-open annuli embedded in an annulus
@@ -44,72 +43,40 @@ namespace TauCeti
 variable {Y : Type*} [LinearOrder Y] [TopologicalSpace Y] [OrderTopology Y] [OrderBot Y]
   [NoMaxOrder Y] {j : Y ↪o ℝ} {ℓ : ℝ} {U : Set (AddCircle ℓ × Y)}
 
-/-- Every interior point of an open subset `U` of the annulus is in the image of a continuous
-injective map from an open subset of the plane to `U`. -/
-private theorem exists_opens_mem_range (hj : (range j).OrdConnected) (hℓ : ℓ ≠ 0) (hU : IsOpen U)
-    (u : U) (hu : (u : AddCircle ℓ × Y).2 ≠ ⊥) :
-    ∃ (D : TopologicalSpace.Opens (ℝ × ℝ)) (f : D → U),
-      Continuous f ∧ Injective f ∧ u ∈ range f := by
-  obtain ⟨x₀, hx₀⟩ := QuotientAddGroup.mk_surjective (u : AddCircle ℓ × Y).1
-  obtain ⟨b, hb⟩ := exists_gt (u : AddCircle ℓ × Y).2
-  have hℓ' : 0 < |ℓ| := abs_pos.2 hℓ
-  -- The map is `(x, t) ↦ (x mod ℓ, j⁻¹ t)` on a box of width `|ℓ|`.
-  set B : Set (ℝ × ℝ) := Ioo (x₀ - |ℓ| / 2) (x₀ + |ℓ| / 2) ×ˢ Ioo (j ⊥) (j b)
-  set σ : ℝ × ℝ → AddCircle ℓ × Y := fun v ↦ (v.1, invFun j v.2)
-  have hjinv {v : ℝ × ℝ} (hv : v ∈ B) : j (invFun j v.2) = v.2 :=
-    invFun_eq (hj.out (mem_range_self _) (mem_range_self _) (Ioo_subset_Icc_self hv.2))
-  have hσc : ContinuousOn σ B := by
-    refine ContinuousOn.prodMk (by fun_prop) ?_
-    exact (j.isEmbedding_of_ordConnected hj).isInducing.continuousOn_iff.2
-      (continuousOn_snd.congr fun v hv ↦ hjinv hv)
-  have hσi : InjOn σ B := by
-    intro v hv w hw h
-    obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
-    refine Prod.ext ?_ (by rw [← hjinv hv, h₂, hjinv hw])
-    obtain ⟨k, hk⟩ := AddCircle.coe_eq_coe_iff_exists_zsmul.1 h₁
-    rw [zsmul_eq_mul] at hk
-    have h3 : |(k : ℝ) * ℓ| < 1 * |ℓ| := by
-      rw [abs_lt]
-      constructor <;> linarith [hv.1.1, hv.1.2, hw.1.1, hw.1.2]
-    rw [abs_mul] at h3
-    have hk0 : k = 0 := by
-      have := lt_of_mul_lt_mul_right h3 hℓ'.le
-      rw [← Int.abs_lt_one_iff]
-      exact_mod_cast this
-    simpa [hk0, sub_eq_zero, eq_comm] using hk
-  have hσu : σ (x₀, j (u : AddCircle ℓ × Y).2) = u :=
-    Prod.ext hx₀ (leftInverse_invFun j.injective _)
-  refine ⟨⟨B ∩ σ ⁻¹' U, hσc.isOpen_inter_preimage (isOpen_Ioo.prod isOpen_Ioo) hU⟩,
-    fun v ↦ ⟨σ v, v.property.2⟩,
-    (hσc.comp_continuous continuous_subtypeVal fun v ↦ v.property.1).subtype_mk _,
-    fun v w h ↦ Subtype.ext (hσi v.property.1 w.property.1 (congrArg Subtype.val h)),
-    ⟨(x₀, j (u : AddCircle ℓ × Y).2), ⟨⟨by linarith, by linarith⟩,
-      j.strictMono (bot_lt_iff_ne_bot.2 hu), j.strictMono hb⟩, ?_⟩, Subtype.ext hσu⟩
-  rw [mem_preimage, hσu]
-  exact u.property
-
 /-- A homeomorphism from a half-open annulus onto an open subset of `AddCircle ℓ × Y` maps the
 boundary circle into the boundary circle, by invariance of domain. -/
 private theorem snd_symm_apply_zero_eq_bot (hj : (range j).OrdConnected) (hℓ : ℓ ≠ 0)
     (hU : IsOpen U) (e : U ≃ₜ AddCircle ℓ × Ico (0 : ℝ) 1) (θ : AddCircle ℓ) :
     (e.symm (θ, ⟨0, le_rfl, one_pos⟩) : AddCircle ℓ × Y).2 = ⊥ := by
   by_contra hne
-  obtain ⟨D, f, hf, hfi, v, hv⟩ := exists_opens_mem_range hj hℓ hU _ hne
-  -- The polar map embeds the half-open annulus in the plane, outside the open unit disc.
+  set u : U := e.symm (θ, ⟨0, le_rfl, one_pos⟩) with hu
+  obtain ⟨b, hb⟩ := exists_gt (u : AddCircle ℓ × Y).2
+  -- The polar maps embed the annulus and the half-open annulus in the plane, the latter outside
+  -- the open unit disc.
+  have hQ : IsEmbedding (polarMap ℓ j) := isEmbedding_polarMap hℓ hj
   set P := polarMap ℓ (OrderEmbedding.subtype (· ∈ Ico (0 : ℝ) 1))
   have hP : IsEmbedding P := isEmbedding_polarMap hℓ
     (by rw [OrderEmbedding.coe_subtype, Subtype.range_coe]; exact ordConnected_Ico)
-  have hopen : IsOpen (range fun v ↦ P (e (f v))) :=
-    ((hP.continuous.comp (e.continuous.comp hf)).isOpenEmbedding_of_injective
-      (E := ℝ × ℝ) (F := ℂ) (hP.injective.comp (e.injective.comp hfi))
-      (by simp [Complex.finrank_real_complex])).isOpen_range
-  -- This open set contains a point of the unit circle and avoids the open unit disc.
-  have hsub : (range fun v ↦ P (e (f v))) ⊆ (Metric.ball (0 : ℂ) 1)ᶜ := by
+  -- The image of `u` is an interior point of the image of `U`.
+  have hint : polarMap ℓ j u ∈ interior (polarMap ℓ j '' U) := by
+    rw [mem_interior_iff_mem_nhds, ← hQ.map_nhds_of_mem _
+      (range_polarMap_mem_nhds hℓ hj (bot_lt_iff_ne_bot.2 hne) hb)]
+    exact Filter.image_mem_map (hU.mem_nhds u.property)
+  -- So a point of the unit circle is an interior point of the image of the half-open annulus.
+  let g : polarMap ℓ j '' U ≃ₜ range P :=
+    (hQ.homeomorphImage U).symm.trans (e.trans hP.toHomeomorph)
+  have hg : (g ⟨polarMap ℓ j u, mem_image_of_mem _ u.property⟩ : ℂ) =
+      P (θ, ⟨0, le_rfl, one_pos⟩) := by
+    have : (hQ.homeomorphImage U).symm ⟨polarMap ℓ j u, mem_image_of_mem _ u.property⟩ = u :=
+      (Homeomorph.symm_apply_eq _).2 (Subtype.ext rfl)
+    simp [g, this, hu]
+  have h := (g.coe_apply_mem_interior_iff (E := ℂ) (F := ℂ) rfl _).2 hint
+  have hsub : range P ⊆ (Metric.ball (0 : ℂ) 1)ᶜ := by
     rintro _ ⟨v, rfl⟩
-    simpa [P] using (e (f v)).2.property.1
-  have hint := interior_maximal hsub hopen ⟨v, rfl⟩
-  rw [interior_compl, closure_ball _ one_ne_zero] at hint
-  simp [hv, P] at hint
+    simpa [P] using v.2.property.1
+  have h' := interior_mono hsub h
+  rw [interior_compl, closure_ball _ one_ne_zero, hg] at h'
+  simp [P] at h'
 
 /-- The boundary circle of a half-open annulus embedded as an open subset of `AddCircle ℓ × Y` is
 mapped homeomorphically onto the boundary circle. -/

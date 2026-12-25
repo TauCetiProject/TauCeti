@@ -121,62 +121,6 @@ section PolarMap
 
 variable {ℓ : ℝ} {Y : Type*} [LinearOrder Y] {j : Y ↪o ℝ}
 
-/-- The retraction of the punctured plane to the closed annulus `a ≤ y ≤ b`: the angle, and the
-logarithm of the modulus clamped to `[j a, j b]`. -/
-private theorem exists_retraction [TopologicalSpace Y] [OrderTopology Y] (hℓ : ℓ ≠ 0)
-    (hj : (range j).OrdConnected) {a b : Y} (hab : a ≤ b) :
-    ∃ r : ℂ → AddCircle ℓ × Y, ContinuousOn r {0}ᶜ ∧
-      (∀ z ≠ 0, j (r z).2 = max (j a) (min (Real.log ‖z‖) (j b))) ∧
-      (∀ z ≠ 0, Real.log ‖z‖ = j (r z).2 → polarMap ℓ j (r z) = z) ∧
-      ∀ p, j (r (polarMap ℓ j p)).2 = j p.2 → r (polarMap ℓ j p) = p := by
-  have hemb : IsEmbedding j := j.isEmbedding_of_ordConnected hj
-  let c : ℝ → range j := fun t ↦ ⟨max (j a) (min t (j b)),
-    hj.out (mem_range_self a) (mem_range_self b)
-      ⟨le_max_left _ _, max_le (j.monotone hab) (min_le_right _ _)⟩⟩
-  have hc : Continuous c := by fun_prop
-  have hangle : ∀ z : ℂ, z ≠ 0 → z / (‖z‖ : ℂ) ∈ Submonoid.unitSphere ℂ := fun z hz ↦ by
-    simp [Submonoid.unitSphere, hz]
-  classical
-  let u : ℂ → Circle := fun z ↦ if hz : z ≠ 0 then ⟨z / (‖z‖ : ℂ), hangle z hz⟩ else 1
-  have hu : ∀ z ≠ 0, (u z : ℂ) = z / (‖z‖ : ℂ) := fun z hz ↦ by simp [u, hz]
-  have huc : ContinuousOn u {0}ᶜ := by
-    have hval : IsInducing ((↑) : Circle → ℂ) := IsInducing.subtypeVal
-    refine hval.continuousOn_iff.2 (ContinuousOn.congr (f := fun z : ℂ ↦ z / (‖z‖ : ℂ)) ?_ hu)
-    exact continuousOn_id.div (by fun_prop) fun z hz ↦ by simpa using hz
-  refine ⟨fun z ↦ ((AddCircle.homeomorphCircle hℓ).symm (u z),
-    hemb.toHomeomorph.symm (c (Real.log ‖z‖))), ?_, ?_, ?_, ?_⟩
-  · refine ((Homeomorph.continuous _).comp_continuousOn huc).prodMk
-      ((hemb.toHomeomorph.symm.continuous.comp hc).comp_continuousOn ?_)
-    exact continuous_norm.continuousOn.log fun z hz ↦ by simpa using hz
-  · exact fun z _ ↦ congrArg Subtype.val (hemb.toHomeomorph.apply_symm_apply (c (Real.log ‖z‖)))
-  · intro z hz h
-    simp only [polarMap_apply] at h ⊢
-    rw [← h, Real.exp_log (norm_pos_iff.2 hz), ← AddCircle.homeomorphCircle_apply hℓ,
-      Homeomorph.apply_symm_apply, hu z hz]
-    exact mul_div_cancel₀ _ (by simpa using hz)
-  · intro p h
-    refine Prod.ext ?_ (j.injective h)
-    simp only
-    rw [Homeomorph.symm_apply_eq, AddCircle.homeomorphCircle_apply hℓ]
-    ext1
-    rw [hu _ (polarMap_ne_zero p), norm_polarMap, polarMap_apply]
-    exact mul_div_cancel_left₀ _ (by simp)
-
-/-- The range of the polar map is a neighbourhood of the image of every interior point. -/
-private theorem range_polarMap_mem_nhds [TopologicalSpace Y] [OrderTopology Y] (hℓ : ℓ ≠ 0)
-    (hj : (range j).OrdConnected) {p : AddCircle ℓ × Y} {a b : Y} (ha : a < p.2) (hb : p.2 < b) :
-    range (polarMap ℓ j) ∈ 𝓝 (polarMap ℓ j p) := by
-  obtain ⟨r, -, hr2, hr, -⟩ := exists_retraction (ℓ := ℓ) hℓ hj (ha.trans hb).le
-  have hopen : IsOpen {z : ℂ | Real.exp (j a) < ‖z‖ ∧ ‖z‖ < Real.exp (j b)} :=
-    (isOpen_lt continuous_const continuous_norm).inter (isOpen_lt continuous_norm continuous_const)
-  refine mem_of_superset (hopen.mem_nhds ?_) ?_
-  · simpa [norm_polarMap] using And.intro ha hb
-  · rintro z ⟨h1, h2⟩
-    have hz : z ≠ 0 := norm_pos_iff.1 ((Real.exp_pos _).trans h1)
-    refine ⟨r z, hr z hz ?_⟩
-    rw [hr2 z hz, min_eq_left ((Real.log_lt_iff_lt_exp (norm_pos_iff.2 hz)).2 h2).le,
-      max_eq_right ((Real.lt_log_iff_exp_lt (norm_pos_iff.2 hz)).2 h1).le]
-
 /-- The preimage under the polar map of a connected set `P` of the punctured plane is preconnected,
 if it is the union of the part between the heights `a` and `b` and of a horizontal band `M` that
 contains whichever of the heights `a`, `b` the set `P` crosses. -/
@@ -187,7 +131,7 @@ private theorem isPreconnected_preimage_polarMap [TopologicalSpace Y] [OrderTopo
     (ha : ∀ z ∈ P, Real.log ‖z‖ ≤ j a → a ∈ M) (hb : ∀ z ∈ P, j b ≤ Real.log ‖z‖ → b ∈ M)
     (hcov : ∀ p : AddCircle ℓ × Y, polarMap ℓ j p ∈ P → p.2 ∈ M ∨ p.2 ∈ Icc a b)
     (hmM : m ∈ M) (hm : m ∈ Icc a b) : IsPreconnected (polarMap ℓ j ⁻¹' P) := by
-  obtain ⟨r, hrc, hr2, hr, hr'⟩ := exists_retraction (ℓ := ℓ) hℓ hj hab
+  obtain ⟨r, hrc, hr2, hr, hr'⟩ := exists_retraction_polarMap (ℓ := ℓ) hℓ hj hab
   have hP0 : ∀ z ∈ P, z ≠ 0 := fun z hz h ↦ h0 (h ▸ hz)
   have hfix : ∀ p : AddCircle ℓ × Y, p.2 ∈ Icc a b → r (polarMap ℓ j p) = p := fun p hp ↦ by
     refine hr' p ?_

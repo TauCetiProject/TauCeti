@@ -263,12 +263,15 @@ theorem eq_of_isPreconnected_of_forall_exp_eq_one {P : Set ℂ} (hP : IsPreconne
   exact hP.constant_of_mapsTo hdisc continuousOn_id (fun w hw => h w hw) h₁ h₂
 
 /-- **Continuous logarithms of functions with constant quotient differ by a constant.** If `f` and
-`g` are continuous on a preconnected set `K` and `exp ∘ f` is a nonzero constant multiple of
-`exp ∘ g` there, then `f - g` is constant on `K`. -/
+`g` are continuous on a preconnected set `K` and `exp ∘ f` is a constant multiple of `exp ∘ g`
+there, then `f - g` is constant on `K`. -/
 theorem sub_eq_sub_of_exp_eq_mul_exp {K : Set X} (hK : IsPreconnected K) {f g : X → ℂ}
-    (hf : ContinuousOn f K) (hg : ContinuousOn g K) {c : ℂ} (hc : c ≠ 0)
+    (hf : ContinuousOn f K) (hg : ContinuousOn g K) {c : ℂ}
     (h : ∀ z ∈ K, Complex.exp (f z) = c * Complex.exp (g z)) {z w : X} (hz : z ∈ K) (hw : w ∈ K) :
     f z - g z = f w - g w := by
+  have hc : c ≠ 0 := by
+    rintro rfl
+    exact Complex.exp_ne_zero (f z) (by simpa using h z hz)
   have hP := hK.image (fun z ↦ f z - g z - Complex.log c) ((hf.sub hg).sub continuousOn_const)
   refine sub_left_injective (eq_of_isPreconnected_of_forall_exp_eq_one hP ?_
     (mem_image_of_mem _ hz) (mem_image_of_mem _ hw))

@@ -21,7 +21,8 @@ element, that deviates the verticals to the right (`TauCeti.DeviatesRight`), and
 with separating verticals (`TauCeti.IsVerticalRegion`) with `F⁻¹(U) = U`. This file proves the
 central step of A. Fathi's proof of Birkhoff's theorem on invariant regions: `F` maps the right part
 of `U` into its own interior (`TauCeti.DeviatesRight.mapsTo_rightPart_interior`), and `F⁻¹` does the
-same for the left part (`TauCeti.DeviatesRight.mapsTo_symm_leftPart_interior`). It also proves that
+same for the left part (`TauCeti.DeviatesRight.mapsTo_symm_leftPart_interior`). These two results
+need that `Y` has no greatest element; the next one does not. The file also proves that
 if `U` has neither a right nor a left part, so that `U` is the region below the graph of a function,
 then this function is upper semicontinuous: a jump would produce a vertical segment of the frontier
 of `U` all of whose images are frontier points, but the images of the neighbouring verticals pass
@@ -199,9 +200,9 @@ private theorem mapsTo_rightPart [NoMaxOrder Y] : MapsTo F (rightPart U) (rightP
   exact disjoint_left.1 disjoint_rightPart_verticalPart (hUZ (hU.mk_bot_mem 0)).1
     (hU.mk_bot_mem_verticalPart 0)
 
-/-- **The right part is mapped into its interior.** Let `F` deviate the verticals to the right, and
-let `U` be a region with separating verticals such that `F p ∈ U ↔ p ∈ U`. Then `F` maps the right
-part of `U` into the interior of the right part. -/
+/-- **The right part is mapped into its interior.** Suppose that `Y` has no greatest element. Let
+`F` deviate the verticals to the right, and let `U` be a region with separating verticals such that
+`F p ∈ U ↔ p ∈ U`. Then `F` maps the right part of `U` into the interior of the right part. -/
 theorem mapsTo_rightPart_interior [NoMaxOrder Y] :
     MapsTo F (rightPart U) (interior (rightPart U)) := by
   intro p hp
@@ -219,7 +220,9 @@ theorem mapsTo_rightPart_interior [NoMaxOrder Y] :
   exact absurd (h' _ hyB' (hF.strictMono_fst_apply p.1 hy)) hyV
 
 /-- **The left part is mapped into its interior by the inverse**, the mirror image of
-`TauCeti.DeviatesRight.mapsTo_rightPart_interior`. -/
+`TauCeti.DeviatesRight.mapsTo_rightPart_interior`. Suppose that `Y` has no greatest element. Let `F`
+deviate the verticals to the right, and let `U` be a region with separating verticals such that
+`F p ∈ U ↔ p ∈ U`. Then `F⁻¹` maps the left part of `U` into the interior of the left part. -/
 theorem mapsTo_symm_leftPart_interior [NoMaxOrder Y] :
     MapsTo F.symm (leftPart U) (interior (leftPart U)) := by
   intro p hp

@@ -64,10 +64,10 @@ theorem continuous_stripSub (hj : (range j).OrdConnected) (p : ℝ × Y) :
 
 variable [OrderBot Y]
 
-/-- Let `p` be a point above the bottom line, and `K` a preconnected set that does not meet the
+/-- Let `p` be a point of the strip, and `K` a preconnected set that does not meet the
 vertical below `p`. If `z ↦ z - p` has a continuous logarithm on a set containing `K` and the bottom
 line, then `K` does not contain points of the bottom line on both sides of `p`. -/
-theorem mk_bot_notMem_of_hasContinuousLogOn (hj : (range j).OrdConnected) (hp : ⊥ < p.2)
+theorem mk_bot_notMem_of_hasContinuousLogOn (hj : (range j).OrdConnected)
     {K E : Set (ℝ × Y)} (hK : IsPreconnected K) (hKE : K ⊆ E) (hKp : ∀ q ∈ K, q.1 = p.1 → p.2 < q.2)
     (hlog : HasContinuousLogOn (stripSub j p) E) {t t' : ℝ} (ht : t < p.1) (ht' : p.1 < t')
     (hE : Icc t t' ×ˢ {⊥} ⊆ E) (htK : (t, ⊥) ∈ K) : (t', ⊥) ∉ K := by
@@ -83,17 +83,21 @@ theorem mk_bot_notMem_of_hasContinuousLogOn (hj : (range j).OrdConnected) (hp : 
     · exact .inl (by simpa using hKp q hq h)
     · exact .inr (by simpa [sub_eq_zero, eq_comm] using h)
   have h₁ := sub_eq_sub_of_exp_eq_mul_exp hK (hL.mono hKE)
-    ((hsm (-Complex.I)).clog hs) Complex.I_ne_zero
+    ((hsm (-Complex.I)).clog hs)
     (fun q hq ↦ by
       rw [hexp q (hKE hq), Complex.exp_log (Complex.slitPlane_ne_zero (hs q hq)), ← mul_assoc]
       simp) htK htK'
   -- The branch cut along the vertical above `p`, on the bottom line.
-  have hp' : j ⊥ < j p.2 := j.lt_iff_lt.2 hp
+  have hp' : j ⊥ < j p.2 := by
+    -- The function `z ↦ z - p` vanishes at `p`, so `p` is not on the bottom line.
+    refine j.lt_iff_lt.2 (bot_lt_iff_ne_bot.2 fun hp ↦ ?_)
+    exact Complex.exp_ne_zero (L p) ((hexp p (hE ⟨⟨ht.le, ht'.le⟩, hp⟩)).trans
+      (stripSub_eq_zero_iff.2 rfl))
   have hs' : ∀ q ∈ Icc t t' ×ˢ ({⊥} : Set Y), Complex.I * stripSub j p q ∈ Complex.slitPlane := by
     rintro ⟨x, y⟩ ⟨-, rfl⟩
     exact Complex.mem_slitPlane_iff.2 (.inl (by simpa using hp'))
   have h₂ := sub_eq_sub_of_exp_eq_mul_exp (isPreconnected_Icc.prod isPreconnected_singleton)
-    (hL.mono hE) ((hsm Complex.I).clog hs') (neg_ne_zero.2 Complex.I_ne_zero)
+    (hL.mono hE) ((hsm Complex.I).clog hs')
     (fun q hq ↦ by
       rw [hexp q (hE hq), Complex.exp_log (Complex.slitPlane_ne_zero (hs' q hq)), ← mul_assoc]
       simp) (z := (t, ⊥)) (w := (t', ⊥)) ⟨⟨le_rfl, (ht.trans ht').le⟩, rfl⟩
@@ -134,7 +138,7 @@ theorem isVerticalRegion_of_hasContinuousLogOn (hj : (range j).OrdConnected) (hU
       rintro rfl
       exact hy₀ hr'.1
     refine mk_bot_notMem_of_hasContinuousLogOn hj (p := (x, y₀)) (E := U)
-      (bot_lt_iff_ne_bot.2 (by rintro rfl; exact hy₀ (hbot x))) (hKc.union q hqK hqK' hKc')
+      (hKc.union q hqK hqK' hKc')
       ((union_subset hKU hKU').trans sdiff_subset) hK (hlog _ hy₀) ht ht' ?_ (.inl htK) (.inr htK')
     rintro ⟨s, _⟩ ⟨-, rfl⟩
     exact hbot s
