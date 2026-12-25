@@ -78,6 +78,8 @@ so their total degrees are bounded.
   total degree at most `d` times the size of the matrix.
 * `MvPolynomial.totalDegree_adjugate_apply_le`: the entries of the adjugate of such a matrix have
   total degree at most `d` times one less than the size of the matrix.
+* `MvPolynomial.degreeOf_multiset_prod_le`: the degree of a product of polynomials in a variable is
+  at most the sum of their degrees in it.
 * `MvPolynomial.totalDegree_X_sub_X`: the difference of two distinct variables has total degree `1`.
 * `Associated.totalDegree_eq`: associated polynomials have the same total degree.
 * `MvPolynomial.totalDegree_multiset_prod_of_ne_zero`: the total degree of a product of nonzero
@@ -262,6 +264,16 @@ theorem degreeOf_sum_C_mul_X_eq_zero {σ R κ : Type*} [CommSemiring R] (s : Fin
   classical
   refine Nat.le_zero.1 ((degreeOf_sum_le i s _).trans (Finset.sup_le fun k _ ↦ ?_))
   exact (degreeOf_C_mul_le _ i _).trans (degreeOf_X_of_ne (h k).symm).le
+
+/-- The degree of a product of polynomials in a variable is at most the sum of their degrees in
+it, the `degreeOf` form of Mathlib's `MvPolynomial.totalDegree_multiset_prod`. -/
+theorem degreeOf_multiset_prod_le {σ R : Type*} [CommSemiring R] (i : σ)
+    (s : Multiset (MvPolynomial σ R)) : s.prod.degreeOf i ≤ (s.map (degreeOf i)).sum := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons q s ih =>
+    rw [Multiset.prod_cons, Multiset.map_cons, Multiset.sum_cons]
+    exact (degreeOf_mul_le i _ _).trans (Nat.add_le_add_left ih _)
 
 /-- The difference of two distinct variables has total degree `1`. -/
 theorem totalDegree_X_sub_X {σ R : Type*} [CommRing R] [Nontrivial R] {i j : σ} (h : i ≠ j) :
