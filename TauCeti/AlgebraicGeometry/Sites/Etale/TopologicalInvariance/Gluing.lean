@@ -24,6 +24,10 @@ scheme étale over `Y`, and `V ≅ U ×_Y X` because a commutative square with �
 universal homeomorphisms as horizontal sides is cartesian
 (`AlgebraicGeometry.Scheme.Hom.isPullback_of_etale_of_universallyInjective_of_surjective`).
 
+Consequently base change along `f` is essentially surjective as soon as this holds for affine étale
+schemes and the ring maps `Γ(Y, U) → Γ(X, f⁻¹ U)`, for the affine opens `U` of `Y`
+(`AlgebraicGeometry.Scheme.Hom.essSurj_smallEtaleBaseChange_of_isAffineOpen`).
+
 ## References
 
 * The Stacks Project, [Tag 04DZ](https://stacks.math.columbia.edu/tag/04DZ), topological
@@ -113,5 +117,45 @@ theorem mem_essImage_smallEtaleBaseChange_of_isBasis (V : X.Etale)
   have : AlgebraicGeometry.Etale (V.hom : V.left ⟶ X) := V.prop
   exact (f.mem_essImage_smallEtaleBaseChange_iff V).mpr
     ⟨U, u, g, hu, f.isPullback_of_etale_of_universallyInjective_of_surjective V.hom u g hgu⟩
+
+/-- **Reduction of essential surjectivity to affine schemes.** Let `f : X ⟶ Y` be a universal
+homeomorphism. If for every affine open `U` of `Y` each affine étale scheme over
+`Spec Γ(X, f⁻¹ U)` is the base change of an étale scheme over `Spec Γ(Y, U)`, then every étale
+`X`-scheme is the base change along `f` of an étale `Y`-scheme. -/
+theorem essSurj_smallEtaleBaseChange_of_isAffineOpen
+    (H : ∀ U : Y.Opens, IsAffineOpen U → ∀ (V : Scheme.{u}) [IsAffine V]
+      (v : V ⟶ Spec Γ(f ⁻¹ᵁ U, ⊤)) [AlgebraicGeometry.Etale v],
+      ∃ (W : Scheme.{u}) (w : W ⟶ Spec Γ(U, ⊤)) (g : V ⟶ W),
+        AlgebraicGeometry.Etale w ∧ IsPullback g v w (Spec.map (f ∣_ U).appTop)) :
+    f.smallEtaleBaseChange.EssSurj where
+  mem_essImage V := by
+    refine f.mem_essImage_smallEtaleBaseChange_of_isBasis V (Opens.isBasis_iff_nbhd.mpr ?_)
+    intro O x hx
+    let q : V.left ⟶ Y := V.hom ≫ f
+    obtain ⟨(Y' : Y.Opens), (hY' : IsAffineOpen Y'), hxY', -⟩ :=
+      Opens.isBasis_iff_nbhd.mp Y.isBasis_affineOpens (Opens.mem_top (q x))
+    obtain ⟨(W : V.left.Opens), (hW : IsAffineOpen W), hxW, hle⟩ :=
+      Opens.isBasis_iff_nbhd.mp V.left.isBasis_affineOpens
+        (show x ∈ O ⊓ q ⁻¹ᵁ Y' from ⟨hx, hxY'⟩)
+    refine ⟨W, (f.mem_essImage_smallEtaleBaseChange_iff _).mpr ?_, hxW, hle.trans inf_le_left⟩
+    have : IsAffine Y' := hY'
+    have : IsAffine (f ⁻¹ᵁ Y') := hY'.preimage f
+    have : IsAffine W := hW
+    have : AlgebraicGeometry.Etale (V.hom : V.left ⟶ X) := V.prop
+    let v : W.toScheme ⟶ f ⁻¹ᵁ Y' := IsOpenImmersion.lift (f ⁻¹ᵁ Y').ι (W.ι ≫ V.hom) (by
+      rintro _ ⟨w, rfl⟩
+      have h : (W.ι ≫ V.hom) w ∈ f ⁻¹ᵁ Y' := (hle w.property).2
+      exact (Scheme.Opens.range_ι (f ⁻¹ᵁ Y')).ge h)
+    have hv : v ≫ (f ⁻¹ᵁ Y').ι = W.ι ≫ V.hom := IsOpenImmersion.lift_fac _ _ _
+    have : AlgebraicGeometry.Etale v :=
+      have : AlgebraicGeometry.Etale (v ≫ (f ⁻¹ᵁ Y').ι) := hv ▸ inferInstance
+      .of_comp v (f ⁻¹ᵁ Y').ι
+    obtain ⟨U, u, g, hu, h⟩ := H Y' hY' W (v ≫ (f ⁻¹ᵁ Y').toScheme.isoSpec.hom)
+    have h' : IsPullback (Spec.map (f ∣_ Y').appTop) (f ⁻¹ᵁ Y').toScheme.isoSpec.inv
+        Y'.toScheme.isoSpec.inv (f ∣_ Y') :=
+      .of_vert_isIso ⟨Scheme.isoSpec_inv_naturality (f ∣_ Y')⟩
+    have h'' := (h.paste_vert h').paste_vert (isPullback_morphismRestrict f Y')
+    simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id, hv] at h''
+    exact ⟨U, u ≫ Y'.toScheme.isoSpec.inv ≫ Y'.ι, g, inferInstance, h''⟩
 
 end AlgebraicGeometry.Scheme.Hom
