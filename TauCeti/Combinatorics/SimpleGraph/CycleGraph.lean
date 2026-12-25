@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Nat.Dist
+public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.Combinatorics.SimpleGraph.Trails
 public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 public import TauCeti.Data.Fin.Basic
@@ -48,6 +49,8 @@ two arcs joining them.
 * `TauCeti.cycleGraph_adj_add_one`: on at least three vertices a vertex is adjacent to its
   successor.
 * `TauCeti.cycleGraph_adj_iff_val`: adjacency in terms of the values of the vertices in `ℕ`.
+* `TauCeti.cycleGraph_adj_finRotate`: unless `m = 1`, a vertex is adjacent to its image under the
+  rotation `finRotate m`.
 * `TauCeti.cycleGraphAddRightIso`, `TauCeti.cycleGraphSubLeftIso`: the rotations `v ↦ v + k` and
   the reflections `v ↦ k - v` are automorphisms of the cycle graph.
 * `TauCeti.isVertexTransitive_cycleGraph`: every cycle graph is vertex-transitive.
@@ -130,6 +133,19 @@ theorem cycleGraph_adj_iff_val (hm : m ≠ 1) {i j : Fin m} :
     omega
   · rw [Fin.sub_val_of_le h.le, Fin.coe_sub_iff_lt.2 h]
     omega
+
+omit [NeZero m] in
+/-- **A vertex of a cycle graph is adjacent to its image under the rotation `finRotate m`**, which
+sends each vertex to the next one around the cycle, unless there is only one vertex. -/
+theorem cycleGraph_adj_finRotate (hm : m ≠ 1) (v : Fin m) :
+    (cycleGraph m).Adj v (finRotate m v) := by
+  obtain _ | k := m
+  · exact v.elim0
+  rw [cycleGraph_adj_iff_val hm, coe_finRotate]
+  split_ifs with h
+  · rw [h, Fin.val_last]
+    omega
+  · omega
 
 omit [NeZero m] in
 /-- **A cycle graph on at least four vertices has no triangle.** -/
