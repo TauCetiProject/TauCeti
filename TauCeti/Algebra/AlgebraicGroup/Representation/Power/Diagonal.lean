@@ -171,16 +171,6 @@ structure DiagonalRepAction (R : Type u) [CommRing R] (H : CommHopfAlgCat.{u} R)
         functor.map ((PowerRep.diagonalComp R H f).hom.app V) =
       functor.map ((PowerRep.diagonalComp R H f).hom.app V) ≫ (ρ I V (γ ∘ f)).asHom
 
-/-- Endomorphisms `r`, `r'` that correspond to `s`, `s'` under a map `c` and an isomorphism `c'`
-commute with a map `t` when `s`, `s'` commute with the corresponding map `p`. -/
-private theorem comp_eq_comp_of_conj {E : Type*} [Category* E] {X X' Y Y' : E}
-    {r : X ⟶ X} {r' : X' ⟶ X'} {s : Y ⟶ Y} {s' : Y' ⟶ Y'}
-    {t : X ⟶ X'} {p : Y ⟶ Y'} {c : X ⟶ Y} (c' : X' ≅ Y')
-    (hr : r ≫ c = c ≫ s) (hr' : r' ≫ c'.hom = c'.hom ≫ s') (ht : t ≫ c'.hom = c ≫ p)
-    (hs : s ≫ p = p ≫ s') : r ≫ t = t ≫ r' := by
-  rw [← cancel_mono c'.hom]
-  simp only [Category.assoc, ht, hr', hs, reassoc_of% hr, reassoc_of% ht]
-
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} {Γ : Type v} [Monoid Γ]
   {E : Type w} [Category.{x} E] [MonoidalCategory E] [Preadditive E] [Linear R E]
 
@@ -485,17 +475,16 @@ theorem diagonalρ_comp_diagonalIso_hom (V : PowerRep R H I) (γ : I → Γ) :
 /-- The functor of a coherent action for one point, with the actions of the powers of `Γ` that the
 comparisons for the maps `I → Unit` transport to it. -/
 -- Exposed: the isomorphisms below need its functor to unfold.
--- The three laws are applications of `comp_eq_comp_of_conj`. The goals are stated for the composite
+-- The three laws are applications of `cube_lemma_of_mono`. The goals are stated for the composite
 -- `T.functor Unit ⋙ Action.forget E _`; `Functor.comp_obj`, `Functor.comp_map`, `Action.forget_obj`
--- and `Action.forget_map` identify them with the statements about `T.functor Unit`. The proofs are
--- in `by exact`, because the exposed body may not contain a private lemma.
+-- and `Action.forget_map` identify them with the statements about `T.functor Unit`.
 @[expose] noncomputable def toDiagonalRepAction : DiagonalRepAction R H Γ E where
   functor := T.functor Unit ⋙ Action.forget E (Unit → Γ)
   ρ _ _ V := T.diagonalρ V
-  ρ_naturality I _ γ V W a := by
-    exact comp_eq_comp_of_conj (T.diagonalIso W) (T.diagonalρ_comp_diagonalIso_hom V γ)
-      (T.diagonalρ_comp_diagonalIso_hom W γ) (T.diagonalIso_hom_naturality a)
-      (((T.functor I).map a).comm γ)
+  ρ_naturality I _ γ V W a :=
+    cube_lemma_of_mono (h0xx := T.diagonalρ_comp_diagonalIso_hom V γ)
+      (h1xx := T.diagonalρ_comp_diagonalIso_hom W γ) (hx0x := T.diagonalIso_hom_naturality a)
+      (hx1x := T.diagonalIso_hom_naturality a) (hxx1 := ((T.functor I).map a).comm γ)
   ρ_tensor I _ γ V W := by
     have hr : ((T.diagonalρ V γ).asHom ⊗ₘ (T.diagonalρ W γ).asHom) ≫
           ((T.diagonalIso V).hom ⊗ₘ (T.diagonalIso W).hom) =
@@ -505,12 +494,14 @@ comparisons for the maps `I → Unit` transport to it. -/
         diagonalρ_comp_diagonalIso_hom]
     have ht := T.μ_comp_diagonalIso_hom V W
     rw [← Action.comp_comp_forget_μ] at ht
-    exact comp_eq_comp_of_conj (T.diagonalIso (V ⊗ W)) hr
-      (T.diagonalρ_comp_diagonalIso_hom (V ⊗ W) γ) ht ((μ (T.functor I) V W).comm γ)
-  ρ_pullback f γ V := by
-    exact comp_eq_comp_of_conj (T.diagonalIso V) (T.diagonalρ_comp_diagonalIso_hom _ γ)
-      (T.diagonalρ_comp_diagonalIso_hom V (γ ∘ f)) (T.map_diagonalComp_comp_diagonalIso_hom f V)
-      (T.ρ_comp_pullbackIso_hom f V γ)
+    exact cube_lemma_of_mono (h0xx := hr) (h1xx := T.diagonalρ_comp_diagonalIso_hom (V ⊗ W) γ)
+      (hx0x := ht) (hx1x := ht) (hxx1 := (μ (T.functor I) V W).comm γ)
+  ρ_pullback f γ V :=
+    cube_lemma_of_mono (h0xx := T.diagonalρ_comp_diagonalIso_hom _ γ)
+      (h1xx := T.diagonalρ_comp_diagonalIso_hom V (γ ∘ f))
+      (hx0x := T.map_diagonalComp_comp_diagonalIso_hom f V)
+      (hx1x := T.map_diagonalComp_comp_diagonalIso_hom f V)
+      (hxx1 := T.ρ_comp_pullbackIso_hom f V γ)
 
 /-- The functor of `toDiagonalRepAction`. -/
 @[simp]

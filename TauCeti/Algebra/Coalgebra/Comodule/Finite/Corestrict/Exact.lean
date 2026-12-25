@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective
 public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Linearity and exactness of corestriction of finite comodules
@@ -51,12 +52,12 @@ instance (f : C →ₗc[R] D) : (corestrict.{u, v, w, x} f).Linear R where
   map_smul _ _ := rfl
 
 /-- Corestriction of finite projective comodules preserves addition of comodule morphisms. -/
-instance (f : C →ₗc[R] D) : (CoalgHom.corestrictProjective.{u, v, w, x} f).Additive where
-  map_add := ObjectProperty.hom_ext _ (corestrict f).map_add
+instance (f : C →ₗc[R] D) : (CoalgHom.corestrictProjective.{u, v, w, x} f).Additive :=
+  inferInstanceAs ((isProjective R D).lift ((isProjective R C).ι ⋙ corestrict f) _).Additive
 
 /-- Corestriction of finite projective comodules is linear over the base ring. -/
-instance (f : C →ₗc[R] D) : (CoalgHom.corestrictProjective.{u, v, w, x} f).Linear R where
-  map_smul g r := ObjectProperty.hom_ext _ ((corestrict f).map_smul r g.hom)
+instance (f : C →ₗc[R] D) : (CoalgHom.corestrictProjective.{u, v, w, x} f).Linear R :=
+  inferInstanceAs (((isProjective R D).lift ((isProjective R C).ι ⋙ corestrict f) _).Linear R)
 
 /-- Corestriction followed by the forgetful functor to modules is the forgetful functor, with
 identity components. -/
