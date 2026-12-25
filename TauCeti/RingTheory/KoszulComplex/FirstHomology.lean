@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.RingTheory.KoszulComplex.Presentation
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # First Koszul homology on representatives
@@ -29,16 +30,28 @@ universe v
 
 variable {R : Type*} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M] (φ : Module.Dual R M)
 
-private theorem cycle_one (x : LinearMap.ker φ) :
+/-- A kernel vector determines a degree-one cycle under the exterior power identification. -/
+theorem d_one_oneEquiv_symm (x : LinearMap.ker φ) :
     (koszulComplex φ).d 1 0 ((exteriorPower.oneEquiv R M).symm x.val) = 0 := by
   rw [koszulComplex_d_apply, koszulDifferential_zero_oneEquiv_symm,
     LinearMap.mem_ker.mp x.property, zero_smul]
+  -- The zeroth exterior power is definitionally the degree-zero object of the complex.
   rfl
 
 /-- Send a vector killed by `φ` to its class in first Koszul homology. -/
 def classOne : LinearMap.ker φ →ₗ[R] (koszulComplex φ).homology 1 :=
   (koszulComplex φ).moduleCatHomologyClass (m := 0) (by simp)
-    ((exteriorPower.oneEquiv R M).symm.toLinearMap ∘ₗ (LinearMap.ker φ).subtype) (cycle_one φ)
+    ((exteriorPower.oneEquiv R M).symm.toLinearMap ∘ₗ (LinearMap.ker φ).subtype)
+    (d_one_oneEquiv_symm φ)
+
+/-- The class is the canonical homology projection of the corresponding cycle. -/
+theorem classOne_apply (x : LinearMap.ker φ) :
+    classOne φ x = (koszulComplex φ).homologyπ 1
+      ((koszulComplex φ).moduleCatCyclesMk (n := 1) ((exteriorPower.oneEquiv R M).symm x.val)
+        0 (by simp) (d_one_oneEquiv_symm φ x)) := by
+  exact (koszulComplex φ).moduleCatHomologyClass_apply (n := 1) (m := 0) (by simp)
+    ((exteriorPower.oneEquiv R M).symm.toLinearMap ∘ₗ (LinearMap.ker φ).subtype)
+    (d_one_oneEquiv_symm φ) x
 
 /-- Every first homology class has a representative in the kernel of the functional. -/
 theorem classOne_surjective : Function.Surjective (classOne φ) := by
@@ -56,12 +69,12 @@ theorem classOne_eq_zero_iff (x : LinearMap.ker φ) :
     classOne φ x = 0 ↔ x.val ∈ koszulRelations φ := by
   refine ((koszulComplex φ).moduleCatHomologyClass_eq_zero_iff (n := 1) (m := 0) (by simp)
     ((exteriorPower.oneEquiv R M).symm.toLinearMap ∘ₗ (LinearMap.ker φ).subtype)
-    (cycle_one φ) (ChainComplex.prev ℕ 1) x).trans ?_
+    (d_one_oneEquiv_symm φ) (ChainComplex.prev ℕ 1) x).trans ?_
   rw [koszulRelations_def, LinearMap.mem_range]
   refine exists_congr fun y ↦ ?_
-  change (koszulComplex φ).d (1 + 1) 1 y = (exteriorPower.oneEquiv R M).symm x.val ↔
-    exteriorPower.oneEquiv R M (koszulDifferential φ 1 y) = x.val
   rw [koszulComplex_d_apply φ 1 y]
+  -- The complex terms are definitionally the exterior powers. With this identification
+  -- the two composites evaluate to the inverse and forward applications of oneEquiv.
   exact (exteriorPower.oneEquiv R M).eq_symm_apply
 
 /-- Exactness in degree one means that the usual pairwise Koszul relations generate
@@ -96,11 +109,13 @@ theorem homologyMap_classOne (f : M →ₗ[R] P) (h : ψ ∘ₗ f = φ) (x : Lin
     exact hy
   refine homologyMap_moduleCatHomologyClass (n := 1) (m := 0) (by simp)
     ((exteriorPower.oneEquiv R M).symm.toLinearMap ∘ₗ (LinearMap.ker φ).subtype)
-    (cycle_one φ) (koszulComplex.map f h)
+    (d_one_oneEquiv_symm φ) (koszulComplex.map f h)
     ((exteriorPower.oneEquiv R P).symm.toLinearMap ∘ₗ (LinearMap.ker ψ).subtype)
-    (cycle_one ψ) (f.restrict hk) ?_ x
+    (d_one_oneEquiv_symm ψ) (f.restrict hk) ?_ x
   intro y
   rw [map_f]
+  -- The terms of the two complexes are definitionally exterior powers. This identifies
+  -- the underlying ModuleCat map with the action on exterior powers and forgets the restriction.
   change exteriorPower.map 1 f ((exteriorPower.oneEquiv R M).symm y.val) =
     (exteriorPower.oneEquiv R P).symm (f y.val)
   rw [LinearEquiv.eq_symm_apply]
@@ -117,17 +132,13 @@ variable {N : Type*} [AddCommGroup N] [Module R N] (p : LinearMap.ker φ →ₗ[
 /-- Identify first homology by a surjection out of the kernel of `φ` which kills
 precisely the Koszul relations. -/
 def homologyOneEquivOfSurjective : (koszulComplex φ).homology 1 ≃ₗ[R] N :=
-  ((classOne φ).quotKerEquivOfSurjective (classOne_surjective φ)).symm ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ (by
-      ext x
-      rw [LinearMap.mem_ker, LinearMap.mem_ker, classOne_eq_zero_iff, h]) ≪≫ₗ
-    p.quotKerEquivOfSurjective hp
+  (classOne φ).equivOfSurjectiveOfKerEq p (classOne_surjective φ) hp (by
+    ext x
+    rw [LinearMap.mem_ker, LinearMap.mem_ker, classOne_eq_zero_iff, h])
 
 @[simp] theorem homologyOneEquivOfSurjective_classOne (x : LinearMap.ker φ) :
     homologyOneEquivOfSurjective φ p hp h (classOne φ x) = p x := by
-  rw [homologyOneEquivOfSurjective, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearMap.quotKerEquivOfSurjective_symm_apply, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk]
+  rw [homologyOneEquivOfSurjective, LinearMap.equivOfSurjectiveOfKerEq_apply]
 
 end Presentation
 

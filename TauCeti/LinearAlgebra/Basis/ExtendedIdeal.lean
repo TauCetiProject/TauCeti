@@ -47,6 +47,7 @@ determinant of an `A`-valued matrix coordinatewise.
 
 ## Main definitions
 
+* `Module.Basis.quotSMulEquiv`: coordinates of a module modulo its multiples by an ideal.
 * `Module.Basis.quotientEquiv`: coordinates modulo an extended ideal in an algebra that may
   be noncommutative, as a linear equivalence over the original scalar ring.
 * `Module.Basis.quotient`: the basis of `A ⧸ J A` over `R ⧸ J` given by the classes of a basis of
@@ -129,6 +130,26 @@ end LinearMap
 
 namespace Module.Basis
 
+section QuotSMulEquiv
+
+variable [CommRing R] {N : Type*} [AddCommGroup N] [Module R N]
+
+/-- Reduce the coordinates of a free module modulo an ideal. This identifies the
+quotient by the ideal times the module with finitely supported residue coordinates. -/
+noncomputable def quotSMulEquiv (b : Basis ι R N) (J : Ideal R) :
+    (N ⧸ J • (⊤ : Submodule R N)) ≃ₗ[R] (ι →₀ R ⧸ J) :=
+  (TensorProduct.quotTensorEquivQuotSMul N J).symm ≪≫ₗ
+    (b.baseChange (R ⧸ J)).repr.restrictScalars R
+
+@[simp]
+theorem quotSMulEquiv_mk (b : Basis ι R N) (J : Ideal R) (x : N) (i : ι) :
+    b.quotSMulEquiv J (Submodule.Quotient.mk x) i = Ideal.Quotient.mk J (b.repr x i) := by
+  rw [quotSMulEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
+    TensorProduct.quotTensorEquivQuotSMul_symm_mk, baseChange_repr_tmul]
+  simp [Algebra.smul_def]
+
+end QuotSMulEquiv
+
 section QuotientEquiv
 
 variable [CommRing R] [Ring A] [Algebra R A]
@@ -139,8 +160,7 @@ noncomputable def quotientEquiv (b : Basis ι R A) (J : Ideal R) :
     (A ⧸ J.map (algebraMap R A)) ≃ₗ[R] (ι →₀ R ⧸ J) :=
   (Submodule.quotEquivOfEqRestrictScalars (J • (⊤ : Submodule R A))
       (J.map (algebraMap R A)) (Ideal.smul_top_eq_restrictScalars_map J)).symm ≪≫ₗ
-    (TensorProduct.quotTensorEquivQuotSMul A J).symm ≪≫ₗ
-      (b.baseChange (R ⧸ J)).repr.restrictScalars R
+    b.quotSMulEquiv J
 
 /-- The quotient coordinates of a representative are its original coordinates reduced
 modulo the scalar ideal. -/
@@ -148,12 +168,11 @@ modulo the scalar ideal. -/
 theorem quotientEquiv_mk (b : Basis ι R A) (J : Ideal R) (x : A) (i : ι) :
     b.quotientEquiv J (Ideal.Quotient.mk _ x) i =
       Ideal.Quotient.mk J (b.repr x i) := by
-  simp only [quotientEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply]
-  rw [← Ideal.Quotient.mk_eq_mk, Submodule.quotEquivOfEqRestrictScalars_symm_mk
+  rw [quotientEquiv, LinearEquiv.trans_apply, ← Ideal.Quotient.mk_eq_mk,
+    Submodule.quotEquivOfEqRestrictScalars_symm_mk
       (J • (⊤ : Submodule R A))
       (J.map (algebraMap R A)) (Ideal.smul_top_eq_restrictScalars_map J) x,
-    TensorProduct.quotTensorEquivQuotSMul_symm_mk, baseChange_repr_tmul]
-  simp [Algebra.smul_def]
+    quotSMulEquiv_mk]
 
 /-- A single residue coefficient corresponds to the class of the scalar multiple of its
 basis vector, also when the algebra is noncommutative. -/

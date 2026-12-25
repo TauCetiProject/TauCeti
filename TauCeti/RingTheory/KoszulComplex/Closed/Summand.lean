@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.RingTheory.KoszulComplex.FirstHomology
 
 /-!
@@ -25,33 +24,6 @@ namespace TauCeti
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] (φ : Module.Dual R M)
   (N : Type*) [AddCommGroup N] [Module R N]
-
-/-- The boundary submodule after adjoining generators with zero differential. -/
-theorem koszulRelations_coprod_zero :
-    koszulRelations (φ.coprod (0 : Module.Dual R N)) =
-      (koszulRelations φ).prod (LinearMap.range φ • (⊤ : Submodule R N)) := by
-  apply le_antisymm
-  · rw [koszulRelations_eq_span, Submodule.span_le]
-    rintro _ ⟨u, v, rfl⟩
-    simp only [LinearMap.coprod_apply, LinearMap.zero_apply, add_zero]
-    exact ⟨smul_sub_smul_mem_koszulRelations φ u.1 v.1, Submodule.sub_mem _
-      (Submodule.smul_mem_smul (LinearMap.mem_range_self φ u.1) Submodule.mem_top)
-      (Submodule.smul_mem_smul (LinearMap.mem_range_self φ v.1) Submodule.mem_top)⟩
-  · rw [Submodule.prod_le_iff, Submodule.map_le_iff_le_comap,
-      Submodule.map_le_iff_le_comap]
-    constructor
-    · rw [koszulRelations_eq_span, Submodule.span_le]
-      rintro _ ⟨u, v, rfl⟩
-      rw [SetLike.mem_coe, Submodule.mem_comap, map_sub, map_smul, map_smul]
-      simpa only [LinearMap.coprod_apply, LinearMap.zero_apply, LinearMap.inl_apply,
-        add_zero] using smul_sub_smul_mem_koszulRelations (φ.coprod (0 : Module.Dual R N))
-          (u, 0) (v, 0)
-    · apply Submodule.smul_le.mpr
-      rintro _ ⟨m, rfl⟩ n _
-      rw [Submodule.mem_comap, map_smul]
-      simpa only [LinearMap.coprod_apply, LinearMap.zero_apply, LinearMap.inr_apply,
-        add_zero, map_zero, zero_smul, sub_zero] using
-          smul_sub_smul_mem_koszulRelations (φ.coprod (0 : Module.Dual R N)) (m, 0) (0, n)
 
 namespace koszulComplex
 
@@ -81,24 +53,23 @@ private theorem splitClass_surjective : Function.Surjective (splitClass φ N) :=
 private theorem splitClass_eq_zero_iff (z : LinearMap.ker (φ.coprod (0 : Module.Dual R N))) :
     splitClass φ N z = 0 ↔ z.val ∈ koszulRelations (φ.coprod (0 : Module.Dual R N)) := by
   rw [splitClass_apply, koszulRelations_coprod_zero, Submodule.mem_prod]
-  change (_, _) = (0, 0) ↔ _
-  rw [Prod.mk.injEq, classOne_eq_zero_iff, Submodule.Quotient.mk_eq_zero]
+  rw [Prod.mk_eq_zero, classOne_eq_zero_iff, Submodule.Quotient.mk_eq_zero]
 
 /-- First Koszul homology splits into the old homology and the closed summand reduced
 modulo the equation ideal. This holds even when the old complex is not exact. -/
-def homologyOneCoprodZero :
+def homologyOneCoprodZeroEquiv :
     (koszulComplex (φ.coprod (0 : Module.Dual R N))).homology 1 ≃ₗ[R]
       (koszulComplex φ).homology 1 × (N ⧸ (LinearMap.range φ • (⊤ : Submodule R N))) :=
   homologyOneEquivOfSurjective _ (splitClass φ N) (splitClass_surjective φ N)
     (splitClass_eq_zero_iff φ N)
 
-@[simp] theorem homologyOneCoprodZero_classOne
+@[simp] theorem homologyOneCoprodZeroEquiv_classOne
     (z : LinearMap.ker (φ.coprod (0 : Module.Dual R N))) :
-    homologyOneCoprodZero φ N (classOne _ z) =
+    homologyOneCoprodZeroEquiv φ N (classOne _ z) =
       (classOne φ ⟨z.val.1, by
         simpa only [LinearMap.mem_ker, LinearMap.coprod_apply, LinearMap.zero_apply, add_zero]
           using z.property⟩, Submodule.Quotient.mk z.val.2) := by
-  rw [homologyOneCoprodZero, homologyOneEquivOfSurjective_classOne, splitClass_apply]
+  rw [homologyOneCoprodZeroEquiv, homologyOneEquivOfSurjective_classOne, splitClass_apply]
 
 end koszulComplex
 
