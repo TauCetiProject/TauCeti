@@ -72,6 +72,7 @@ theorem offspringMean_poissonMeasure : (poissonMeasure c).offspringMean = c := b
 
 /-- The extinction probability `q` of Poisson offspring of mean `c` solves
 `exp (c (q - 1)) = q`. -/
+@[simp]
 theorem exp_mul_extinctionProb_poissonMeasure_sub_one :
     exp (c * ((poissonMeasure c).extinctionProb - 1)) = (poissonMeasure c).extinctionProb := by
   rw [← pgf_poissonMeasure]
