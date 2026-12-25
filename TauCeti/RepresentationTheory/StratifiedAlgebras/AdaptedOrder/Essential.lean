@@ -239,6 +239,14 @@ theorem essentialOrder_eq_iff_nonempty_iso_standardQuotient (s : PartialOrder I)
     have h₂ := (same (essentialOrder hι)).mp le_rfl
     exact PartialOrder.ext fun i j ↦ ⟨h₁ i j, h₂ i j⟩
 
+/-- Taking the essential order of an adapted partial order is idempotent. -/
+theorem essentialOrder_essentialOrder :
+    essentialOrder (r := essentialOrder hι) hι = essentialOrder hι := by
+  obtain ⟨hs, he⟩ := (h.essentialLE_le_iff_isAdapted_and_nonempty_iso_standardQuotient
+    hι (essentialOrder hι)).mp (essentialOrder_le hι).ge
+  exact ((h.essentialOrder_eq_iff_nonempty_iso_standardQuotient hι
+    (essentialOrder hι) hs).mpr he).symm
+
 /-- Among adapted orders, labelled costandards determine and are determined
 by the essential order. -/
 theorem essentialOrder_eq_iff_nonempty_iso_costandard (s : PartialOrder I)
