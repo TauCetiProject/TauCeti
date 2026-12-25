@@ -16,6 +16,7 @@ import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Probability.HasLawExists
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.RandomProjection.Gaussian
 
 /-!
@@ -124,43 +125,24 @@ theorem measureReal_exists_jl_deviation_le [MeasurableSpace Ω] {μ : Measure Ω
     _ = (Fintype.card ι).choose 2 * c := by
         rw [Fintype.card_product_filter_lt, nsmul_eq_mul]
 
-/-- For `N` points and `k g ≥ 4 log N`, the union bound `(N choose 2) · 2 exp (-k g / 2)` is
-below `1`. -/
-private lemma choose_two_mul_exp_lt_one {N : ℕ} {k g : ℝ} (hk : 4 * log N ≤ k * g) :
-    (N.choose 2 : ℝ) * (2 * exp (-k * g / 2)) < 1 := by
-  rcases Nat.eq_zero_or_pos N with rfl | hN
-  · simp
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  -- `exp (-k g / 2) ≤ exp (-2 log N) = 1 / N²`.
-  have hexp : exp (-k * g / 2) ≤ ((N : ℝ) ^ 2)⁻¹ := by
-    rw [← exp_log (pow_pos hN' 2), ← exp_neg, log_pow, exp_le_exp]
-    push_cast
-    linarith
-  calc (N.choose 2 : ℝ) * (2 * exp (-k * g / 2))
-      ≤ N * (N - 1) / 2 * (2 * ((N : ℝ) ^ 2)⁻¹) := by
-        rw [Nat.cast_choose_two]
-        gcongr
-        nlinarith [show (1 : ℝ) ≤ N from Nat.one_le_cast.2 hN]
-    _ = (N - 1) / N := by field_simp
-    _ < 1 := by rw [div_lt_one hN']; linarith
-
 /-- For `N` points and `(4 + 2β) log N ≤ k g`, the union bound `(N choose 2) · 2 exp (-k g / 2)`
-is at most `N ^ (-β)`. -/
-private lemma choose_two_mul_exp_le_rpow_neg {N : ℕ} {k g β : ℝ}
-    (hk : (4 + 2 * β) * log N ≤ k * g) :
-    (N.choose 2 : ℝ) * (2 * exp (-k * g / 2)) ≤ (N : ℝ) ^ (-β) := by
+is at most `(1 - 1 / N) N ^ (-β)`, since `(N choose 2) · 2 = N² (1 - 1 / N)` and
+`exp (-k g / 2) ≤ N ^ (-(2 + β))`. -/
+private lemma choose_two_mul_exp_le {N : ℕ} {k g β : ℝ} (hk : (4 + 2 * β) * log N ≤ k * g) :
+    (N.choose 2 : ℝ) * (2 * exp (-k * g / 2)) ≤ (1 - (N : ℝ)⁻¹) * (N : ℝ) ^ (-β) := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simpa using rpow_nonneg le_rfl (-β)
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  -- `(N choose 2) · 2 ≤ N² = exp (2 log N)`, and `2 log N - k g / 2 ≤ -β log N`.
+  -- `exp (-k g / 2) ≤ exp (log N * (-2 - β)) = N ^ (-2) N ^ (-β)`.
+  have hexp : exp (-k * g / 2) ≤ ((N : ℝ) ^ 2)⁻¹ * (N : ℝ) ^ (-β) := by
+    rw [← rpow_two, ← rpow_neg hN'.le, ← rpow_add hN', rpow_def_of_pos hN', exp_le_exp]
+    nlinarith
   calc (N.choose 2 : ℝ) * (2 * exp (-k * g / 2))
-      ≤ exp (log N * 2) * exp (-k * g / 2) := by
-        rw [← mul_assoc, Nat.cast_choose_two, ← rpow_def_of_pos hN', rpow_two]
+      ≤ N * (N - 1) / 2 * (2 * (((N : ℝ) ^ 2)⁻¹ * (N : ℝ) ^ (-β))) := by
+        rw [Nat.cast_choose_two]
         gcongr
-        nlinarith
-    _ = exp (log N * 2 + -k * g / 2) := (exp_add _ _).symm
-    _ ≤ exp (log N * -β) := exp_le_exp.2 (by linarith)
-    _ = (N : ℝ) ^ (-β) := (rpow_def_of_pos hN' _).symm
+        nlinarith [show (1 : ℝ) ≤ N from Nat.one_le_cast.2 hN]
+    _ = (1 - (N : ℝ)⁻¹) * (N : ℝ) ^ (-β) := by field_simp
 
 /-- **The Johnson–Lindenstrauss lemma for a finite set, from the distributional lemma.** Let `R`
 be a random `k × d` matrix and `x : ι → n → ℝ` a family of `N = Fintype.card ι` points of `ℝ^d`,
@@ -187,17 +169,14 @@ theorem jl_finite_set_of_tail [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabil
         (x i - x j) ⬝ᵥ (x i - x j)|}
   -- Some pair is distorted with probability at most `N ^ (-β)`, by the union bound.
   have hB : μ.real B ≤ (Fintype.card ι : ℝ) ^ (-β) :=
-    (measureReal_exists_jl_deviation_le x htail).trans (choose_two_mul_exp_le_rpow_neg hk)
-  -- Every outcome distorts either no pair or some pair.
-  have hcover : G ∪ B = univ := by
+    (measureReal_exists_jl_deviation_le x htail).trans <| (choose_two_mul_exp_le hk).trans <|
+      mul_le_of_le_one_left (rpow_nonneg (Nat.cast_nonneg _) _)
+        (sub_le_self _ (inv_nonneg.2 (Nat.cast_nonneg _)))
+  -- An outcome distorts some pair exactly when it does not keep every pair.
+  have hGB : Gᶜ = B := by
     ext ω
-    simp only [G, B, mem_union, mem_ofPred_eq, mem_univ, iff_true]
-    by_contra! h
-    obtain ⟨i, j, hij⟩ := h.1
-    exact (h.2 i j).not_gt hij
-  have hunion := measureReal_union_le (μ := μ) G B
-  rw [hcover, probReal_univ] at hunion
-  linarith
+    simp [G, B]
+  linarith [Measure.one_sub_measureReal_compl_le μ G, hGB ▸ hB]
 
 /-- **The Johnson–Lindenstrauss lemma for a finite set, Gaussian matrices.** Let `R` be a random
 `k × d` matrix with independent standard Gaussian entries and `x : ι → n → ℝ` a family of
@@ -209,7 +188,7 @@ within the factor `[1 - ε, 1 + ε]`:
 
 The bound `ε < 3 / 2` is where `ε² / 2 - ε³ / 3` is positive; for `β ≤ 0` the statement says
 nothing. -/
-theorem gaussian_jl_finite_set [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+theorem gaussian_jl_finite_set [MeasurableSpace Ω] {μ : Measure Ω}
     {R : Ω → Matrix m n ℝ} (x : ι → n → ℝ) {ε β : ℝ} (hε₀ : 0 < ε) (hε₁ : ε < 3 / 2)
     (hk : (4 + 2 * β) * log (Fintype.card ι) / (ε ^ 2 / 2 - ε ^ 3 / 3) ≤ Fintype.card m)
     (hind : iIndepFun (fun (p : m × n) ω ↦ R ω p.1 p.2) μ)
@@ -217,6 +196,7 @@ theorem gaussian_jl_finite_set [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabi
     1 - (Fintype.card ι : ℝ) ^ (-β) ≤ μ.real {ω | ∀ i j,
       |(Fintype.card m : ℝ)⁻¹ * ((R ω *ᵥ (x i - x j)) ⬝ᵥ (R ω *ᵥ (x i - x j))) -
           (x i - x j) ⬝ᵥ (x i - x j)| ≤ ε * ((x i - x j) ⬝ᵥ (x i - x j))} := by
+  have := hind.isProbabilityMeasure
   have hg : 0 < ε ^ 2 / 2 - ε ^ 3 / 3 := by nlinarith [pow_pos hε₀ 2]
   exact jl_finite_set_of_tail x ((div_le_iff₀ hg).1 hk)
     fun i j ↦ gaussian_jl_tail (x i - x j) hε₀.le hind hlaw
@@ -248,7 +228,14 @@ theorem exists_jl_embedding (x : ι → n → ℝ) {ε : ℝ} (hε : 0 < ε)
   have hbad := measureReal_exists_jl_deviation_le (R := R) (μ := μ) x
     (c := 2 * exp (-k * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2))
     fun i j ↦ gaussian_jl_tail (x i - x j) hε.le hind hlaw
-  have hlt := hbad.trans_lt (choose_two_mul_exp_lt_one ((div_le_iff₀ hg).1 hk))
+  have hc :
+      ((Fintype.card ι).choose 2 : ℝ) * (2 * exp (-k * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2)) < 1 := by
+    rcases (Fintype.card ι).eq_zero_or_pos with hN | hN
+    · simp [hN]
+    refine (choose_two_mul_exp_le (β := 0) (by simpa using (div_le_iff₀ hg).1 hk)).trans_lt ?_
+    rw [neg_zero, rpow_zero, mul_one]
+    exact sub_lt_self _ (inv_pos.2 (Nat.cast_pos.2 hN))
+  have hlt := hbad.trans_lt hc
   -- So some outcome `R ω` distorts no pair, and `L = R ω / √k` works.
   obtain ⟨ω, hω⟩ := nonempty_compl.2 <| ne_of_apply_ne μ.real (hlt.trans_eq probReal_univ.symm).ne
   refine ⟨(√k)⁻¹ • R ω, fun i j ↦ ?_⟩
