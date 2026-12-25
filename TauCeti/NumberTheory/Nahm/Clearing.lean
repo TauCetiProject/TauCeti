@@ -33,9 +33,9 @@ At a zero `y`, write `x = yᵈ`. The Jacobian matrix of the clearing polynomials
 `Bₘ = diag(1 - x) (M + d diag(x / (1 - x)))`, and at the positive solution of a positive definite
 `A` the second factor is `d` times the positive definite matrix `A + diag(x / (1 - x))`.
 
-The Jacobian criterion (`TauCeti.isIntegral_of_isUnit_aeval_jacobian`) then shows that every
-coordinate of a coherent solution with `det Bₘ` a unit is integral over the field of definition of
-the signs, and that over a field the coordinates generate a finite extension
+The Jacobian criterion (`TauCeti.isSeparable_of_aeval_jacobian_mem_nonZeroDivisors`) then shows that
+every coordinate of a coherent solution with `det Bₘ` a unit is integral over the field of
+definition of the signs, and that over a field the coordinates generate a finite extension
 (`TauCeti.finiteDimensional_adjoin_range_of_det_nahmClearedMatrix_ne_zero`). This is how the
 coordinates of the solutions of the Nahm equations of a rational matrix are shown to be algebraic
 numbers. Multiplying the denominator `d` by `e` and replacing `y` by a tuple of `e`-th roots
@@ -289,8 +289,8 @@ theorem isIntegral_of_isUnit_det_nahmClearedMatrix {K : Type*} [Field K] [Algebr
     (hB : IsUnit (nahmClearedMatrix M d fun k ↦ (y k : S)).det) (i : ι) :
     IsIntegral K (y i : S) := by
   have hy' i := (aeval_nahmClearingPolynomial_eq_zero_iff M d ε y i).mpr (hy i)
-  exact isIntegral_of_isUnit_aeval_jacobian hy'
-    ((isUnit_aeval_jacobian_nahmClearingPolynomial_iff M d ε hy').mpr hB) i
+  have hJ := (isUnit_aeval_jacobian_nahmClearingPolynomial_iff M d ε hy').mpr hB
+  exact (isSeparable_of_aeval_jacobian_mem_nonZeroDivisors hy' hJ.mem_nonZeroDivisors i).isIntegral
 
 /-- **Coherent solutions with nondegenerate cleared matrix generate finite extensions.** Over a
 field `L` containing `K`, the coordinates of a solution of the coherent equations with

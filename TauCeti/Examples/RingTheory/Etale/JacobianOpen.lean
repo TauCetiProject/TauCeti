@@ -10,13 +10,14 @@ public import TauCeti.RingTheory.Etale.JacobianOpen
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 
 /-!
-# Checks for the Jacobian criterion for integrality
+# Checks for the Jacobian criterion
 
 A common zero of a square system of polynomials over a field at which the Jacobian determinant is
-a unit has integral coordinates (`TauCeti.isIntegral_of_isUnit_aeval_jacobian`). For the single
-polynomial `P = X² - 2` at `√2` the Jacobian is `P'(√2) = 2√2`, a unit of `ℝ`, so `√2` is
-integral over `ℚ` and `ℚ(√2)` is a finite extension of `ℚ`. Its degree is two, since `2` is not a
-square in `ℚ`.
+not a zero divisor has separable coordinates
+(`TauCeti.isSeparable_of_aeval_jacobian_mem_nonZeroDivisors`). For the single polynomial
+`P = X² - 2` at `√2` the Jacobian is `P'(√2) = 2√2`, which is nonzero, so `√2` is separable, and in
+particular integral, over `ℚ`, and `ℚ(√2)` is a finite extension of `ℚ`. Its degree is two, since
+`2` is not a square in `ℚ`.
 -/
 
 public section
@@ -33,9 +34,10 @@ theorem aeval_sqrt_two_jacobian :
 
 /-- *test_sqrt_two_finite*: the field `ℚ(√2)` is finite-dimensional over `ℚ`. -/
 example : FiniteDimensional ℚ (IntermediateField.adjoin ℚ {√2}) :=
-  IntermediateField.adjoin.finiteDimensional <| isIntegral_of_isUnit_aeval_jacobian
-    (p := fun _ : Fin 1 ↦ (X 0 ^ 2 - C 2 : MvPolynomial (Fin 1) ℚ)) (x := fun _ ↦ √2)
-    (fun _ ↦ by simp) (by rw [aeval_sqrt_two_jacobian]; simp) 0
+  IntermediateField.adjoin.finiteDimensional <| IsSeparable.isIntegral <|
+    isSeparable_of_aeval_jacobian_mem_nonZeroDivisors
+      (p := fun _ : Fin 1 ↦ (X 0 ^ 2 - C 2 : MvPolynomial (Fin 1) ℚ)) (x := fun _ ↦ √2)
+      (fun _ ↦ by simp) (by rw [aeval_sqrt_two_jacobian]; simp) 0
 
 /-- *test_sqrt_two_degree*: the field `ℚ(√2)` has degree two over `ℚ`. -/
 example : Module.finrank ℚ (IntermediateField.adjoin ℚ {√2}) = 2 :=
