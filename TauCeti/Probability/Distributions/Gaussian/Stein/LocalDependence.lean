@@ -222,7 +222,8 @@ private theorem abs_integral_stein_sum_le [IsProbabilityMeasure P] (hX : ∀ i, 
         √(2 / π) * √(variance (fun ω => ∑ i, X i ω * ∑ j ∈ N i, X j ω) P) / σ ^ 2 := by
   classical
   have hR (i : ι) := (integrable_and_abs_integral_remainder_le hf σ hX (N := N) i).2
-  have hderiv := abs_integral_deriv_mul_sub_le hf (fun ω => (∑ i, X i ω) / σ)
+  have hderiv :=
+    abs_integral_deriv_mul_sub_le_of_mem_steinClass hf (fun ω => (∑ i, X i ω) / σ)
     (memLp_two_sum_mul_sum (N := N) hX)
   rw [integral_sum_mul_sum_eq_variance (fun i => (hX i).mono_exponent (by norm_num)) hc hind,
     hvar] at hderiv
@@ -255,11 +256,7 @@ theorem wassersteinEDist_map_sum_le_of_dependencyNeighbourhoods [IsProbabilityMe
         √(2 / π) * √(variance (fun ω => ∑ i, X i ω * ∑ j ∈ N i, X j ω) P) / σ ^ 2) := by
   have hXm (i : ι) : AEMeasurable (X i) P := (hX i).aestronglyMeasurable.aemeasurable
   have hW : AEMeasurable (fun ω => (∑ i, X i ω) / σ) P := by fun_prop
-  refine (wassersteinEDist_le_iSup_steinClass _).trans (iSup₂_le fun f hf => ?_)
-  obtain ⟨hfd, -, -, hL⟩ := mem_steinClass.1 hf
-  have hcont : Continuous fun x => deriv f x - x * f x :=
-    hL.continuous.sub (continuous_id.mul hfd.continuous)
-  rw [integral_map hW hcont.aestronglyMeasurable, Real.eNorm_eq_ofReal_abs]
-  exact ENNReal.ofReal_le_ofReal (abs_integral_stein_sum_le hX hc hind hσ hvar hf)
+  exact wassersteinEDist_map_le_of_abs_integral_stein_le hW fun f hf =>
+    abs_integral_stein_sum_le hX hc hind hσ hvar hf
 
 end TauCeti.Probability
