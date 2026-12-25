@@ -144,17 +144,10 @@ private theorem bijective_smul_tprod_complementary_wedges (b : Basis (Fin 2) R M
       SymmetricPower.tprodOfSym_ofFn, hd] using
       (Basis.singleton (Sym Unit n) R).equiv_apply (Sym.ofFn (fun _ : Fin n ↦ ()))
         (b' := c.symmetricPower n) (e := Equiv.refl _)
-  let s : Fin n → Rˣ := fun i ↦ if w i = 0 then 1 else -1
+  let s : Fin n → Rˣ := fun i ↦ (-1) ^ (w i : ℕ)
   have hw (i : Fin n) :
       exteriorPower.ιMulti R 2 ![b (w i), b (w i).rev] = (s i : R) • d := by
-    have h (j : Fin 2) : exteriorPower.ιMulti R 2 ![b j, b j.rev] =
-        (↑(if j = 0 then (1 : Rˣ) else -1) : R) • d := by
-      fin_cases j
-      · simp [d]
-      · calc
-          _ = -d := exteriorPower.ιMulti_two_swap (b 0) (b 1)
-          _ = _ := (neg_one_smul R d).symm
-    exact h (w i)
+    simpa [s, d] using exteriorPower.ιMulti_two_rev (R := R) b (w i)
   have hz : (⨂ₛ[R] i, exteriorPower.ιMulti R 2 ![b (w i), b (w i).rev]) =
       (↑(∏ i, s i) : R) • e 1 := by
     have hs : (↑(∏ i, s i) : R) = ∏ i, (s i : R) :=
