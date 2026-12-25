@@ -29,7 +29,8 @@ basis of `Λ_j` and `π⁻¹` times the standard basis of `Λ_{h-j}` (or the sta
 
 So the dual of the standard periodic lattice chain `(Λ_{a i})ᵢ` is the chain `(Λ_{-a i})ᵢ`, read in
 the opposite order. If `e` is a permutation of the indices with `e j = e (j + 1) + 1`, the chain
-`j ↦ -a (e j)` lists the dual lattices in increasing order of inclusion
+`j ↦ -a (e j)` lists the dual lattices in the same decreasing order as the chain,
+`Λ_{-a (e 0)} ⊇ Λ_{-a (e 1)} ⊇ ⋯`
 (`TauCeti.AlgebraicGeometry.isAdjointPair_standardChainTransition`), and taking orthogonals of the
 summands for `Q` is an isomorphism
 
@@ -98,6 +99,7 @@ noncomputable def standardChainPairing : LinearMap.BilinForm R (Fin h → R) :=
 
 variable {R h}
 
+@[simp]
 theorem standardChainPairing_apply (x y : Fin h → R) :
     standardChainPairing R h x y = ∑ k, x k * y k.rev := by
   simp [standardChainPairing, toBilin'_apply', permMatrix_mulVec, dotProduct]
@@ -117,19 +119,13 @@ section Step
 
 variable {a : Fin r → Fin h} {e : Equiv.Perm (Fin r)}
 
-/-- The value of `-x` in `Fin h`. -/
-private theorem val_neg_eq (x : Fin h) : (-x).val = if x.val = 0 then 0 else h - x.val := by
-  rw [Fin.val_neg']
-  split_ifs with hx
-  · simp [hx]
-  · exact Nat.mod_eq_of_lt (by omega)
-
 /-- Reflecting `k ↦ h - 1 - k` reverses the half-open cyclic interval from `x` to `y` into the one
 from `-y` to `-x`. -/
 private theorem rev_mem_cyclicInterval_iff (x y k : Fin h) :
     (if x < y then x ≤ k.rev ∧ k.rev < y else ¬(y ≤ k.rev ∧ k.rev < x)) ↔
       (if -y < -x then -y ≤ k ∧ k < -x else ¬(-x ≤ k ∧ k < -y)) := by
-  simp only [Fin.lt_def, Fin.le_def, Fin.val_rev, val_neg_eq]
+  have : NeZero h := .of_pos x.pos
+  simp only [Fin.lt_def, Fin.le_def, Fin.val_rev, Fin.val_neg, Fin.ext_iff, Fin.val_zero]
   split_ifs <;> omega
 
 /-- **The steps of the dual chain.** If `e j = e (j + 1) + 1` for all `j`, the basis vector `e_k`
@@ -185,6 +181,18 @@ noncomputable def standardChainSchemeDualIso (e : Equiv.Perm (Fin r))
     (fun _ ↦ hql) ((finRotate r).trans e) (fun _ ↦ rfl) he
     (isAdjointPair_standardChainTransition R π he)
 
+/-- The forward map of `standardChainSchemeDualIso` is the duality morphism of transition schemes
+for the antidiagonal pairing: it sends `(F_i)ᵢ` to `(F_{e j}^⊥)ⱼ`. -/
+@[simp]
+theorem standardChainSchemeDualIso_hom (e : Equiv.Perm (Fin r))
+    (he : ∀ j, e j = finRotate r (e (finRotate r j))) {q l : ℕ} (hql : q + l = h) :
+    (standardChainSchemeDualIso R π (a := a) e he hql).hom =
+      (transitionSchemeDualHom (standardChainPairing R h) (Module.rankAtStalk_fin_fun h) e
+        (fun _ ↦ hql) ((finRotate r).trans e) (fun _ ↦ rfl) he
+        (isAdjointPair_standardChainTransition R π he) :
+          standardChainScheme R π q a ⟶ standardChainScheme R π l fun j ↦ -a (e j)) :=
+  transitionSchemeDualIso_hom _ _ _ _ _ _
+
 /-! ### Strictly increasing duals -/
 
 /-- The values of a strictly increasing chain after its first index, or all of them if the first
@@ -199,7 +207,8 @@ private theorem val_neg_apply_of_strictMono {m : ℕ} {a : Fin (m + 1) → Fin h
     · have := ha (Fin.pos_iff_ne_zero.2 hu)
       rw [Fin.lt_def] at this
       omega
-  simp [val_neg_eq, hpos]
+  have : NeZero h := .of_pos (a u).pos
+  simp [Fin.val_neg, Fin.ext_iff, hpos]
 
 /-- If `Λ_0` belongs to a strictly increasing chain, negating the indices gives a strictly
 increasing dual chain. -/
@@ -211,15 +220,17 @@ private theorem strictMono_neg_comp_neg {m : ℕ} {a : Fin (m + 1) → Fin h} (h
   rw [val_neg_apply_of_strictMono ha _ (Or.inr hsucc)]
   by_cases hi : i.val = 0
   · have h0 : -i.castSucc = 0 := neg_eq_zero.2 (Fin.ext hi)
-    have h0' : (-a 0).val = 0 := by simp [val_neg_eq, h₀]
+    have h0' : (-a 0).val = 0 := by
+      have : NeZero h := .of_pos (a 0).pos
+      simp [Fin.val_neg, Fin.ext_iff, h₀]
     rw [h0, h0']
     have := (a (-i.succ)).isLt
     omega
   · have hcast : -i.castSucc ≠ 0 :=
       neg_ne_zero.2 fun h ↦ hi (by simpa using congrArg Fin.val h)
     have hlt : a (-i.succ) < a (-i.castSucc) := ha <| by
-      rw [Fin.lt_def, val_neg_eq, val_neg_eq]
-      simp only [Fin.val_succ, Fin.val_castSucc]
+      simp only [Fin.lt_def, Fin.val_neg, Fin.ext_iff, Fin.val_zero, Fin.val_succ,
+        Fin.val_castSucc]
       split_ifs <;> omega
     rw [val_neg_apply_of_strictMono ha _ (Or.inr hcast)]
     rw [Fin.lt_def] at hlt
@@ -237,22 +248,6 @@ private theorem strictMono_neg_comp_rev {m : ℕ} {a : Fin (m + 1) → Fin h} (h
   have := (a u.rev).isLt
   omega
 
-/-- Reversing the indices `j ↦ m - j` intertwines the rotation `j ↦ j + 1` with its inverse. -/
-private theorem rev_eq_finRotate_rev_finRotate {m : ℕ} (j : Fin (m + 1)) :
-    j.rev = finRotate _ (finRotate _ j).rev := by
-  by_cases hj : j = Fin.last m
-  · subst hj
-    simp
-  · have h₁ : (finRotate _ j).val = j.val + 1 := coe_finRotate_of_ne_last hj
-    have h₂ : (finRotate _ j).rev ≠ Fin.last m := fun h ↦ by
-      have := congrArg Fin.val h
-      simp only [Fin.val_rev, h₁, Fin.val_last] at this
-      omega
-    refine Fin.ext ?_
-    rw [coe_finRotate_of_ne_last h₂, Fin.val_rev, Fin.val_rev, h₁]
-    have := j.isLt
-    omega
-
 /-- **A strictly increasing chain has a strictly increasing dual.** For a strictly increasing
 chain `a`, some permutation `e` of the indices with `e j = e (j + 1) + 1` makes the dual chain
 `j ↦ -a (e j)` strictly increasing: `e j = -j` if `a 0 = 0`, and `e j = r - 1 - j` otherwise. -/
@@ -265,7 +260,9 @@ theorem exists_strictMono_neg_comp (ha : StrictMono a) :
   · refine ⟨Equiv.neg _, fun j ↦ ?_, strictMono_neg_comp_neg ha h₀⟩
     simp only [Equiv.neg_apply, finRotate_apply]
     abel
-  · exact ⟨Fin.revPerm, rev_eq_finRotate_rev_finRotate, strictMono_neg_comp_rev ha h₀⟩
+  · exact ⟨Fin.revPerm, fun j ↦ by
+      simp only [Fin.revPerm_apply, finRotate_apply, Fin.rev_add, sub_add_cancel],
+      strictMono_neg_comp_rev ha h₀⟩
 
 /-! ### Flatness in quotient rank `h - 1` -/
 

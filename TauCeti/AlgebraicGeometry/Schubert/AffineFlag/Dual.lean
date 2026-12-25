@@ -182,6 +182,7 @@ variable {B₁ B₂ : LinearMap.BilinForm R M} [B₁.IsPerfPair] [B₂.IsPerfPai
 /-- **Duality is an involution.** If `B₂` is the flip of `B₁` and `e ∘ e'` is the identity, the
 duality morphism for `B₁` and `e` followed by the duality morphism for `B₂` and `e'` is the
 identity: the orthogonal of the orthogonal of a point is the point. -/
+@[reassoc]
 theorem transitionSchemeDualHom_comp_transitionSchemeDualHom (hB : B₂ = B₁.flip)
     (he : ∀ i, e (e' i) = i) :
     transitionSchemeDualHom B₁ hM e hql σ hs ht hα ≫
@@ -221,12 +222,27 @@ noncomputable def transitionSchemeDualIso (e : Fin n' ≃ Fin n) (hql : ∀ j, q
   inv_hom_id := transitionSchemeDualHom_comp_transitionSchemeDualHom
     (LinearMap.ext₂ fun _ _ ↦ rfl) e.symm_apply_apply
 
+/-- The forward map of `transitionSchemeDualIso` is the duality morphism for `B₁`. -/
 @[simp]
 theorem transitionSchemeDualIso_hom (e : Fin n' ≃ Fin n) (hql : ∀ j, q (e j) + l j = d)
     (σ : ι' ≃ ι) (hs : ∀ b, e (s' b) = t (σ b)) (ht : ∀ b, e (t' b) = s (σ b))
     (hα : ∀ b, LinearMap.IsAdjointPair B₁ B₁ (α (σ b)) (α' b)) :
     (transitionSchemeDualIso B₁ hM e hql σ hs ht hα).hom =
       transitionSchemeDualHom B₁ hM e hql σ hs ht hα :=
+  (rfl)
+
+/-- The inverse of `transitionSchemeDualIso` is the duality morphism for the flipped form and the
+inverse reindexings. -/
+@[simp]
+theorem transitionSchemeDualIso_inv (e : Fin n' ≃ Fin n) (hql : ∀ j, q (e j) + l j = d)
+    (σ : ι' ≃ ι) (hs : ∀ b, e (s' b) = t (σ b)) (ht : ∀ b, e (t' b) = s (σ b))
+    (hα : ∀ b, LinearMap.IsAdjointPair B₁ B₁ (α (σ b)) (α' b)) :
+    (transitionSchemeDualIso B₁ hM e hql σ hs ht hα).inv =
+      transitionSchemeDualHom (LinearMap.flip B₁) hM e.symm
+        (fun i ↦ by simpa [add_comm] using hql (e.symm i)) σ.symm
+        (fun a ↦ e.symm_apply_eq.2 (by simpa using (ht (σ.symm a)).symm))
+        (fun a ↦ e.symm_apply_eq.2 (by simpa using (hs (σ.symm a)).symm))
+        (fun a x y ↦ by simpa using ((hα (σ.symm a)) y x).symm) :=
   (rfl)
 
 end Iso

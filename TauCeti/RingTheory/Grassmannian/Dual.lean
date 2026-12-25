@@ -12,8 +12,8 @@ public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 public import TauCeti.RingTheory.Grassmannian.Basic
 
-import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.Dual.Rank
+import TauCeti.RingTheory.Grassmannian.Isotropic
 import TauCeti.Algebra.Module.Projective.Complement
 
 /-!
@@ -274,24 +274,10 @@ theorem orthogonal_map [Module.Free R M] (ω : LinearMap.BilinForm R M) [ω.IsPe
     (hB : ∀ p, rankAtStalk (R := B) (B ⊗[R] M) p = k + l) (f : A →ₐ[R] B)
     (N : G(k, A ⊗[R] M; A)) :
     (map f N).orthogonal hB (ω.baseChange B) = map f (N.orthogonal hA (ω.baseChange A)) := by
-  refine ((eq_orthogonal_iff hB _ _ _).2 fun x hx y hy ↦ ?_).symm
-  rw [map_toSubmodule_eq_span] at hx hy
-  -- both base changes are spanned by images, on which the base change of `ω` is natural
-  have himage : ∀ x ∈ f.toLinearMap.rTensor M '' N.toSubmodule, ω.baseChange B x y = 0 := by
-    rintro _ ⟨x, hx, rfl⟩
-    induction hy using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨y, hy, rfl⟩ := hy
-      rw [LinearMap.BilinForm.baseChange_rTensor_rTensor,
-        (mem_toSubmodule_orthogonal hA _ N).1 hy x hx, map_zero]
-    | zero => exact map_zero _
-    | add y z _ _ hy hz => rw [map_add, hy, hz, add_zero]
-    | smul c y _ hy => rw [map_smul, hy, smul_zero]
-  induction hx using Submodule.span_induction with
-  | mem x hx => exact himage x hx
-  | zero => rw [map_zero, LinearMap.zero_apply]
-  | add x z _ _ hx hz => rw [map_add, LinearMap.add_apply, hx, hz, add_zero]
-  | smul c x _ hx => rw [map_smul, LinearMap.smul_apply, hx, smul_zero]
+  refine ((eq_orthogonal_iff hB _ _ _).2 ?_).symm
+  -- both points are orthogonal over `B` because their pairing locus is the image of `⊥`
+  rw [← pairingLocus_eq_bot_iff, pairingLocus_map, (pairingLocus_eq_bot_iff _ _ _).2
+    fun x hx y hy ↦ (mem_toSubmodule_orthogonal hA _ N).1 hy x hx, Ideal.map_bot]
 
 end BaseChange
 
