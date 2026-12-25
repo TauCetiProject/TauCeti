@@ -52,6 +52,9 @@ countably carried, which hold under weaker hypotheses.
   `TauCeti.ProjValMeasure.exists_diag_eq_singularContinuousPart`: the absolutely continuous,
   singular and singular continuous parts of every diagonal measure are diagonal measures of
   vectors.
+* `TauCeti.ProjValMeasure.exists_mem_topologicalClosure_span_forall_proj_apply_eq_smul`: pieces
+  `P(A i) (g i)` of vectors on countably many pairwise disjoint sets glue to a single vector that
+  restricts on each `A i` to a nonzero multiple of its piece.
 * `TauCeti.ProjValMeasure.exists_diag_absolutelyContinuous_sum_restrict_forall_diag_ne_zero`:
   vectors charging countably many pairwise disjoint sets glue to a single vector charging all of
   them, whose diagonal measure is dominated by the pieces of the glued diagonal measures.
@@ -188,6 +191,52 @@ theorem exists_diag_eq_singularContinuousPart [MeasurableSingletonClass X]
   exact ⟨g, by rw [hg, P.diag_proj, singularContinuousPart_def, diffusePart_def]⟩
 
 open Function in
+/-- Spectrally disjoint pieces of vectors glue: if `A i`, for `i` in a countable type, are pairwise
+disjoint measurable sets, then a single vector `f` in the closed span of the pieces
+`P(A i) (g i)` restricts on each `A i` to a nonzero multiple of the piece:
+`P(A i) f = c i • P(A i) (g i)` with `c i ≠ 0`. -/
+theorem exists_mem_topologicalClosure_span_forall_proj_apply_eq_smul
+    (P : ProjValMeasure X H) {ι : Type*} [Countable ι] {A : ι → Set X}
+    (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Disjoint on A)) (g : ι → H) :
+    ∃ f ∈ (Submodule.span ℂ (Set.range fun i ↦ P.proj (A i) (hA i) (g i))).topologicalClosure,
+      ∀ i, ∃ c : ℂ, c ≠ 0 ∧ P.proj (A i) (hA i) f = c • P.proj (A i) (hA i) (g i) := by
+  classical
+  let _ : Encodable ι := Encodable.ofCountable ι
+  -- The projected vectors `w i = P(A i) (g i)` are separated by the projections.
+  set w : ι → H := fun i ↦ P.proj (A i) (hA i) (g i)
+  have hPw : ∀ j i, P.proj (A j) (hA j) (w i) = if i = j then w j else 0 := by
+    intro j i
+    split_ifs with hij
+    · subst hij
+      exact P.proj_apply_proj _ _ _
+    · simp only [w, ← mul_apply_eq_comp,
+        P.proj_mul_eq_zero_of_disjoint (hA j) (hA i) (hd (Ne.symm hij)), zero_apply]
+  -- Scale the `w i` to norm at most `2⁻¹ ^ encode i` and sum.
+  set c : ι → ℂ := fun i ↦ ((2 : ℝ) ^ Encodable.encode i * (‖w i‖ + 1) : ℝ)⁻¹
+  have hle : ∀ i, ‖c i • w i‖ ≤ (2⁻¹ : ℝ) ^ Encodable.encode i := by
+    intro i
+    have h1 : 0 < ‖w i‖ + 1 := by positivity
+    simp only [c, norm_smul, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_pow,
+      abs_two, abs_of_pos h1, inv_pow, mul_inv, mul_assoc]
+    refine mul_le_of_le_one_right (by positivity) ?_
+    rw [inv_mul_le_iff₀ h1]
+    linarith
+  have hsum : Summable fun i ↦ c i • w i :=
+    .of_norm_bounded summable_geometric_two_encode fun i ↦ (hle i).trans_eq (by rw [one_div])
+  have hspan : (∑' i, c i • w i) ∈
+      (Submodule.span ℂ (Set.range w)).topologicalClosure := by
+    apply tsum_mem (Submodule.isClosed_topologicalClosure _)
+    intro i
+    exact Submodule.smul_mem _ _
+      (Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨i, rfl⟩))
+  refine ⟨∑' i, c i • w i, hspan, fun j ↦
+    ⟨c j, inv_ne_zero (Complex.ofReal_ne_zero.2 (by positivity)), ?_⟩⟩
+  rw [ContinuousLinearMap.map_tsum _ hsum]
+  simp only [map_smul]
+  rw [tsum_eq_single j fun i hij ↦ by simp [hPw, hij], hPw]
+  simp only [↓reduceIte, w]
+
+open Function in
 /-- Spectrally disjoint vectors glue: if `A i`, for `i` in a countable type, are pairwise disjoint
 measurable sets and each `g i` charges `A i`, then a single vector charges every `A i`, and its
 diagonal measure is absolutely continuous with respect to the sum of the restrictions of the
@@ -198,46 +247,13 @@ theorem exists_diag_absolutelyContinuous_sum_restrict_forall_diag_ne_zero
     (hgA : ∀ i, P.diag (g i) (A i) ≠ 0) :
     ∃ f : H, P.diag f ≪ Measure.sum (fun i ↦ (P.diag (g i)).restrict (A i)) ∧
       ∀ i, P.diag f (A i) ≠ 0 := by
-  classical
-  let _ : Encodable ι := Encodable.ofCountable ι
-  -- The projected vectors `w i = P(A i) (g i)` are nonzero and separated by the projections.
-  set w : ι → H := fun i ↦ P.proj (A i) (hA i) (g i)
-  have hw : ∀ i, w i ≠ 0 := fun i ↦ (P.diag_apply_eq_zero_iff (hA i) (g i)).not.1 (hgA i)
-  have hPw : ∀ j i, P.proj (A j) (hA j) (w i) = if i = j then w j else 0 := by
-    intro j i
-    split_ifs with hij
-    · subst hij
-      exact P.proj_apply_proj _ _ _
-    · simp only [w, ← mul_apply_eq_comp,
-        P.proj_mul_eq_zero_of_disjoint (hA j) (hA i) (hd (Ne.symm hij)), zero_apply]
-  -- Normalise the `w i` to norm `2⁻¹ ^ encode i` and sum.
-  set c : ι → ℂ := fun i ↦ ((2 : ℝ) ^ Encodable.encode i * ‖w i‖ : ℝ)⁻¹
-  have hnorm : ∀ i, ‖c i • w i‖ = (2⁻¹ : ℝ) ^ Encodable.encode i := by
-    intro i
-    have : ‖w i‖ ≠ 0 := norm_ne_zero_iff.2 (hw i)
-    simp only [c, norm_smul, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_mul,
-      abs_pow, abs_two, abs_norm, inv_pow]
-    field_simp
-  have hsum : Summable fun i ↦ c i • w i :=
-    .of_norm_bounded summable_geometric_two_encode fun i ↦ by simp [hnorm]
-  have hproj : ∀ (B : Set X) (hB : MeasurableSet B),
-      P.proj B hB (∑' i, c i • w i) = ∑' i, c i • P.proj B hB (w i) := by
-    intro B hB
-    rw [ContinuousLinearMap.map_tsum _ hsum]
-    simp
-  have hspan : (∑' i, c i • w i) ∈
-      (Submodule.span ℂ (Set.range w)).topologicalClosure := by
-    apply tsum_mem (Submodule.isClosed_topologicalClosure _)
-    intro i
-    exact Submodule.smul_mem _ _
-      (Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨i, rfl⟩))
-  refine ⟨∑' i, c i • w i, ?_, fun j ↦ ?_⟩
-  · simpa only [w, P.diag_proj] using
-      P.absolutelyContinuous_diag_sum_of_mem_topologicalClosure_span w
-        (∑' i, c i • w i) hspan
-  · rw [Ne, P.diag_apply_eq_zero_iff (hA j), hproj,
-      tsum_eq_single j fun i hij ↦ by simp [hPw, hij], hPw]
-    simp [c, hw j]
+  obtain ⟨f, hf, hfA⟩ := P.exists_mem_topologicalClosure_span_forall_proj_apply_eq_smul hA hd g
+  refine ⟨f, ?_, fun i ↦ ?_⟩
+  · simpa only [P.diag_proj] using
+      P.absolutelyContinuous_diag_sum_of_mem_topologicalClosure_span _ f hf
+  · obtain ⟨c, hc, hfi⟩ := hfA i
+    rw [Ne, P.diag_apply_eq_zero_iff (hA i), hfi, smul_eq_zero, not_or]
+    exact ⟨hc, (P.diag_apply_eq_zero_iff (hA i) (g i)).not.1 (hgA i)⟩
 
 open Function in
 /-- Spectrally disjoint vectors glue: if `A i`, for `i` in a countable type, are pairwise disjoint
