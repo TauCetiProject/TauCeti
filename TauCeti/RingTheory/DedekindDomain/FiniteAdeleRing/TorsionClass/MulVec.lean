@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Matrices over the finite adeles acting on the classes of `(𝔸_f/Ô)ⁿ`
@@ -49,8 +50,7 @@ theorem mk_comp_mulVec_eq_zero {M : Matrix m n (FiniteAdeleRing R K)}
     (hM : ∀ i j, M i j ∈ integralAdeles R K) {z : n → FiniteAdeleRing R K}
     (hz : Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ z = 0) :
     Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ (M *ᵥ z) = 0 :=
-  mk_comp_eq_zero_iff.2 fun i ↦
-    sum_mem fun j _ ↦ mul_mem (hM i j) (mk_comp_eq_zero_iff.1 hz j)
+  mk_comp_eq_zero_iff.2 (Matrix.mulVec_apply_mem hM (mk_comp_eq_zero_iff.1 hz))
 
 /-- **Integral matrices that fix a class.** Let `M` be a matrix with integral entries and
 `z ∈ 𝔸_fⁿ`. If at every finite place the component of `M` is `1` or that of `z` is integral, then
@@ -69,7 +69,9 @@ theorem mk_comp_mulVec_eq_self [DecidableEq n] {M : Matrix n n (FiniteAdeleRing 
   rcases h u with h | h
   · rw [h, one_mulVec, sub_self]
     exact zero_mem _
-  · exact sub_mem (sum_mem fun j _ ↦ mul_mem
-      (by simpa using mem_integralAdeles.1 (hM i j) u) (h j)) (h i)
+  · have hz (i : n) : z i u ∈ u.adicCompletionIntegers K :=
+      (HeightOneSpectrum.mem_adicCompletionIntegers ..).2 (h i)
+    exact sub_mem (Matrix.mulVec_apply_mem
+      (fun i j ↦ by simpa using mem_integralAdeles.1 (hM i j) u) hz i) (hz i)
 
 end IsDedekindDomain.FiniteAdeleRing

@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.H
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.CentralScalar
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Multiplier
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass.MulVec
 
@@ -33,8 +32,6 @@ of the abelian varieties in the Shimura variety. This file describes the action.
 
 ## Main results
 
-* `TauCeti.map_proj_inv_heckeElement_of_ne`: the components of `g⁻¹` at the places other than `w`
-  that do not lie above the conjugate of the place of `K₀` below `w` are `1`.
 * `TauCeti.mk_comp_inv_heckeElement_mulVec_eq_self`: `g⁻¹` fixes the classes killed by `𝔑`.
 * `TauCeti.absNorm_pow_nsmul_mk_comp_eq_zero`: `q ^ j` kills the classes killed by `g⁻¹`.
 * `TauCeti.mk_comp_mem_torsionBySet_of_pow_smul_eq_zero`: classes killed by `g⁻¹` and by a power
@@ -42,8 +39,7 @@ of the abelian varieties in the Shimura variety. This file describes the action.
 
 ## Attribution
 
-Adapted from `New.Variety.invHeckeIsogeny_inv_mulVec_of_ne`,
-`New.Variety.torsionClass_inv_mulVec_eq_of_mem_levelTorsion`,
+Adapted from `New.Variety.torsionClass_inv_mulVec_eq_of_mem_levelTorsion`,
 `New.Variety.q_pow_smul_torsionClass_eq_zero`,
 and `New.Variety.mem_torsionBySet_of_pow_smul_eq_zero_of_torsionClass_inv_mulVec_eq_zero` in
 `src/Lib/Shimura/CongruenceRelation/HeckeNeighbours.lean`, of the Riemann Hypothesis project of the
@@ -95,24 +91,6 @@ theorem nsmul_mk_comp_eq_zero_of_smul_star_mul_self_eq {g : GL ι 𝔸ᶠ[E]}
   refine nsmul_mk_comp_eq_zero_iff.2 fun i ↦ ?_
   simpa [smul_mulVec] using h₁ i
 
-/-! ### The components of the Hecke elements away from `w` -/
-
-/-- **The Hecke element at `w` is trivial away from `w` and the places above the conjugate of the
-place of `K₀` below `w`.** The component of
-`(c_w^{-j} j_w(γᵀ))⁻¹` at a finite place `u ≠ w` is `1` when the place of `K₀` below `u` is not the
-conjugate of the one below `w`. -/
-theorem map_proj_inv_heckeElement_of_ne [IsCMField K₀] (hw : w.conjPlace ≠ w)
-    {u : HeightOneSpectrum (𝓞 E)} (hu : u ≠ w)
-    (hu' : u.under (𝓞 K₀) ≠ (w.under (𝓞 K₀)).conjPlace) (π : (w.adicCompletion E)ˣ) (j : ℕ)
-    (γ : GL ι (w.adicCompletion E)) :
-    GeneralLinearGroup.map (FiniteAdeleRing.proj E u : 𝔸ᶠ[E] →+* u.adicCompletion E)
-      (heckeElement K₀ hw π j γ)⁻¹ = 1 := by
-  have h₁ : u.conjPlace.under (𝓞 K₀) ≠ w.under (𝓞 K₀) := fun h ↦
-    hu' (by rw [← h, under_conjPlace_eq_conjPlace_under, conjPlace_conjPlace])
-  have h₂ : u ≠ w.conjPlace := fun h ↦ hu' (by rw [h, under_conjPlace_eq_conjPlace_under])
-  rw [inv_heckeElement, map_mul, map_pow, map_proj_centralScalar_of_under_ne h₁, one_pow, mul_one,
-    ← proj_eq_map, proj_ofSplitPlace_of_ne hw hu h₂]
-
 /-! ### The action on classes -/
 
 section SafePlace
@@ -143,7 +121,7 @@ theorem mk_comp_inv_heckeElement_mulVec_eq_self (hw : w.conjPlace ≠ w) {𝔑 :
   · -- a place containing `𝔑` is neither `w` nor above the conjugate of the place below `w`
     have h := congrArg Units.val (map_proj_inv_heckeElement_of_ne hw (fun h ↦ h𝔑 (h ▸ hu))
       (fun h ↦ h𝔑' u h hu) π j γ)
-    simp only [GeneralLinearGroup.val_map_apply, Units.val_one] at h
+    simp only [GeneralLinearGroup.val_map_apply, RingHom.coe_coe, Units.val_one] at h
     exact Or.inl h
   · obtain ⟨a, ha, hau⟩ := not_le_iff_exists_mem_notMem.1 hu
     exact Or.inr (valued_apply_le_one_of_smul_mk_comp_eq_zero (hz a ha) hau)

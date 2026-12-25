@@ -61,7 +61,9 @@ Hecke operator of `η_j` (`HeckeRing.GLn.minusculeDiag`) that they use.
 * `TauCeti.heckeElement_mem_unitarySimilitudesPlus`: `c_w^{-j} j_w(γᵀ) ∈ GU⁺`;
   `TauCeti.heckeElement_minusculeDiag_mem_unitarySimilitudesPlus`: `c_w^{-j} j_w(η_jᵀ) ∈ GU⁺`.
 * `TauCeti.map_proj_inv_heckeElement`: the component of `(c_w^{-j} j_w(γᵀ))⁻¹` at `w` is `γ` when
-  the place of `K₀` below `w` is split.
+  the place of `K₀` below `w` is split;
+  `TauCeti.map_proj_inv_heckeElement_of_ne`: its components at the places other than `w` that do
+  not lie above the conjugate of the place of `K₀` below `w` are `1`.
 * `TauCeti.tauHecke_eq_zero_of_lt`: `τ_{w,j} = 0` for `j > n`.
 * `TauCeti.tauHecke_mem_supported_unitarySimilitudesPlus`: `τ_{w,j}` is supported on `GU⁺`.
 * `Representation.asAlgebraHom_tauHecke_apply_eq_sum`: `τ_{w,j}` acts as the sum of the actions
@@ -86,7 +88,9 @@ Adapted from `New.Variety.invHeckeIsogeny` and `New.Variety.heckeSum` in
 `New.Variety.tauHecke` in `src/Lib/Shimura/HeckeTower/Model.lean`, of the Riemann Hypothesis
 project of the Lean community (https://github.com/leanprover-community/riemann-hypothesis,
 Apache 2.0, at commit `bc0e48a9c6`), which descends from grh-lean
-(https://github.com/lsernau/grh-lean).
+(https://github.com/lsernau/grh-lean). `TauCeti.map_proj_inv_heckeElement_of_ne` is adapted from
+`New.Variety.invHeckeIsogeny_inv_mulVec_of_ne` in
+`src/Lib/Shimura/CongruenceRelation/HeckeNeighbours.lean` of the same project.
 -/
 
 public section
@@ -139,6 +143,20 @@ theorem map_proj_inv_heckeElement [IsCMField K₀]
       (heckeElement K₀ hw π j γ)⁻¹ = γ := by
   rw [inv_heckeElement, map_mul, map_pow, map_proj_centralScalar_self hu, one_pow, mul_one,
     ← proj_eq_map, proj_ofSplitPlace_self]
+
+/-- **The Hecke element at `w` is trivial away from `w` and the places above the conjugate of the
+place of `K₀` below `w`.** The component of `(c_w^{-j} j_w(γᵀ))⁻¹` at a finite place `u ≠ w` is
+`1` when the place of `K₀` below `u` is not the conjugate of the one below `w`. -/
+theorem map_proj_inv_heckeElement_of_ne [IsCMField K₀] {u : HeightOneSpectrum (𝓞 E)} (hu : u ≠ w)
+    (hu' : u.under (𝓞 K₀) ≠ (w.under (𝓞 K₀)).conjPlace) (π : (w.adicCompletion E)ˣ) (j : ℕ)
+    (γ : GL ι (w.adicCompletion E)) :
+    GeneralLinearGroup.map (FiniteAdeleRing.proj E u : 𝔸ᶠ[E] →+* u.adicCompletion E)
+      (heckeElement K₀ hw π j γ)⁻¹ = 1 := by
+  have h₁ : u.conjPlace.under (𝓞 K₀) ≠ w.under (𝓞 K₀) := fun h ↦
+    hu' (by rw [← h, under_conjPlace_eq_conjPlace_under, conjPlace_conjPlace])
+  have h₂ : u ≠ w.conjPlace := fun h ↦ hu' (by rw [h, under_conjPlace_eq_conjPlace_under])
+  rw [inv_heckeElement, map_mul, map_pow, map_proj_centralScalar_of_under_ne h₁, one_pow, mul_one,
+    ← proj_eq_map, proj_ofSplitPlace_of_ne hw hu h₂]
 
 /-- **The Hecke elements lie in `GU⁺`.** For an imaginary quadratic field `K₀ ⊆ E`, an element
 `ϖ ∈ 𝒪_w` whose image `π` in `E_w` is a unit, and `γ ∈ GL_n(E_w)` the image of an integral
