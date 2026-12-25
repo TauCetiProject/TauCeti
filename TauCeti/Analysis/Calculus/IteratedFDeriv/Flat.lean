@@ -11,7 +11,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 
 /-!
-# Iterated derivatives of functions flat at a point
+# Iterated derivatives of functions flat at a point or on a set
 
 If the derivatives of order `1 ≤ i ≤ k` of a `C^{k+1}` function `f` vanish at `x`, then iterating
 the mean value inequality down the tower of derivatives bounds how far each derivative of order at
@@ -23,10 +23,10 @@ Taylor-type estimate `‖f y - f x‖ ≤ M * ‖y - x‖ ^ (k + 1)`
 
 The derivatives of a function smooth at a point are bounded near it
 (`ContDiffAt.isBigO_iteratedFDeriv_one`). If they vanish along a whole set `A`, then they vanish on
-the closure of `A` too
-(`TauCeti.iteratedFDeriv_eq_zero_of_mem_closure`), and comparing with the points of `A` nearest to
-`y` turns the estimate into a bound by powers of the distance to `A`: if the derivatives of `f` of
-order less than `n + N` vanish on `A`, the `n`-th derivative is `O(infDist y A ^ N)`
+the closure of `A` too (`TauCeti.iteratedFDeriv_eq_zero_of_mem_closure`,
+`TauCeti.iteratedFDeriv_eq_zero_of_mem_inter_closure`), and comparing with the points of `A`
+nearest to `y` turns the estimate into a bound by powers of the distance to `A`: if the derivatives
+of `f` of order less than `n + N` vanish on `A`, the `n`-th derivative is `O(infDist y A ^ N)`
 (`TauCeti.isBigO_iteratedFDeriv_infDist_pow`). A smooth function all of whose derivatives vanish on
 `A` is thus, with all its derivatives, smaller than every power of the distance to `A`.
 -/
@@ -119,6 +119,14 @@ theorem iteratedFDeriv_eq_zero_of_mem_closure {A : Set E} (hf : ContDiffAt 𝕜 
   exact tendsto_nhds_unique
     ((hf.continuousAt_iteratedFDeriv le_rfl).tendsto.mono_left nhdsWithin_le_nhds)
     (tendsto_const_nhds.congr' ((eventually_nhdsWithin_iff.2 hzero).mono fun _ h ↦ h.symm))
+
+/-- If the `n`-th derivative of a map `Cⁿ` on an open set `U` vanishes at the points of `A` in `U`,
+then it vanishes at the points of the closure of `A` in `U`. -/
+theorem iteratedFDeriv_eq_zero_of_mem_inter_closure {A U : Set E} (hU : IsOpen U)
+    (hf : ContDiffOn 𝕜 n f U) (hzero : ∀ y ∈ U ∩ A, iteratedFDeriv 𝕜 n f y = 0)
+    (hx : x ∈ U ∩ closure A) : iteratedFDeriv 𝕜 n f x = 0 :=
+  iteratedFDeriv_eq_zero_of_mem_closure (hf.contDiffAt (hU.mem_nhds hx.1)) hx.2 <| by
+    filter_upwards [hU.mem_nhds hx.1] with y hyU hyA using hzero y ⟨hyU, hyA⟩
 
 end NontriviallyNormedField
 

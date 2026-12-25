@@ -506,8 +506,7 @@ theorem isPuncturedSymbol_log_norm {E : Type*} [NormedAddCommGroup E] [InnerProd
           (innerSL_apply_apply ℝ z z).trans (real_inner_self_eq_norm_sq z))
     have h := (hsq.inv one_pos (Eventually.of_forall fun z ↦ by norm_num)).smul
       (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).isSymbolAlong
-    norm_num at h
-    exact h
+    exact IsPuncturedSymbol.mono h (by norm_num)
   have hfd : ∀ᶠ z in 𝓝[≠] (0 : E), fderiv ℝ (fun z : E ↦ Real.log ‖z‖) =ᶠ[𝓝 z]
       fun z ↦ (‖z‖ ^ 2)⁻¹ • innerSL ℝ z :=
     eventually_nhdsWithin_of_forall fun z hz ↦ by
