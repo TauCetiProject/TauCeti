@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.Bialgebra.Basic
+import TauCeti.Data.Int.SumSquares
 import TauCeti.LinearAlgebra.BilinearForm.BasisToDual
 
 /-!
@@ -124,6 +125,54 @@ theorem deg_pos_iff {α : Ω} : 0 < P.deg α ↔ α ≠ P.one := by
 theorem repr_one : P.basis.repr 1 = Finsupp.single P.one 1 := by
   rw [← P.basis_one, Module.Basis.repr_self]
 
+/-! ### Coordinates of products -/
+
+/-- The coordinates of a product in terms of the structure constants of multiplication. -/
+theorem repr_mul (x y : H) (γ : Ω) :
+    P.basis.repr (x * y) γ = (P.basis.repr x).sum fun α a => (P.basis.repr y).sum fun β b =>
+      a * b * P.basis.repr (P.basis α * P.basis β) γ := by
+  simpa [mul_assoc] using (LinearMap.sum_repr_mul_repr_mul (b₁' := P.basis) (b₂' := P.basis)
+    (B := (LinearMap.mul ℤ H).compr₂ (P.basis.coord γ)) x y).symm
+
+/-- The product of two elements with nonnegative coordinates has nonnegative coordinates. -/
+theorem repr_mul_nonneg {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
+    (hy : ∀ α, 0 ≤ P.basis.repr y α) (γ : Ω) : 0 ≤ P.basis.repr (x * y) γ := by
+  rw [repr_mul]
+  exact Finset.sum_nonneg fun α _ => Finset.sum_nonneg fun β _ =>
+    mul_nonneg (mul_nonneg (hx α) (hy β)) (P.mul_repr_nonneg α β γ)
+
+/-- On the positive cone no cancellation occurs in a product: if `α` occurs in `x`, `β` occurs in
+`y` and `γ` occurs in `basis α * basis β`, then `γ` occurs in `x * y`. -/
+theorem repr_mul_ne_zero {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
+    (hy : ∀ α, 0 ≤ P.basis.repr y α) {α β γ : Ω} (hα : P.basis.repr x α ≠ 0)
+    (hβ : P.basis.repr y β ≠ 0) (hγ : P.basis.repr (P.basis α * P.basis β) γ ≠ 0) :
+    P.basis.repr (x * y) γ ≠ 0 := by
+  have h (α β : Ω) : 0 ≤ P.basis.repr x α * P.basis.repr y β *
+      P.basis.repr (P.basis α * P.basis β) γ :=
+    mul_nonneg (mul_nonneg (hx α) (hy β)) (P.mul_repr_nonneg α β γ)
+  rw [repr_mul]
+  refine (Finset.sum_pos' (fun α _ => Finset.sum_nonneg fun β _ => h α β)
+    ⟨α, Finsupp.mem_support_iff.2 hα, Finset.sum_pos' (fun β _ => h α β)
+      ⟨β, Finsupp.mem_support_iff.2 hβ, (h α β).lt_of_ne' ?_⟩⟩).ne'
+  exact mul_ne_zero (mul_ne_zero hα hβ) hγ
+
+/-- A basis element occurring in `x * y` occurs in `basis α * basis β` for some `α` occurring in
+`x` and some `β` occurring in `y`. -/
+theorem exists_repr_ne_zero_of_repr_mul_ne_zero {x y : H} {γ : Ω}
+    (h : P.basis.repr (x * y) γ ≠ 0) :
+    ∃ α β, P.basis.repr x α ≠ 0 ∧ P.basis.repr y β ≠ 0 ∧
+      P.basis.repr (P.basis α * P.basis β) γ ≠ 0 := by
+  rw [repr_mul] at h
+  obtain ⟨α, -, hα⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  obtain ⟨β, -, hβ⟩ := Finset.exists_ne_zero_of_sum_ne_zero hα
+  exact ⟨α, β, left_ne_zero_of_mul (left_ne_zero_of_mul hβ),
+    right_ne_zero_of_mul (left_ne_zero_of_mul hβ), right_ne_zero_of_mul hβ⟩
+
+/-- Degrees add up in products of basis elements. -/
+theorem deg_eq_add_of_repr_mul_ne_zero {α β γ : Ω}
+    (h : P.basis.repr (P.basis α * P.basis β) γ ≠ 0) : P.deg γ = P.deg α + P.deg β :=
+  not_not.1 fun hne => h (P.mul_repr_eq_zero_of_deg_ne (Ne.symm hne))
+
 /-! ### The orthonormal forms -/
 
 /-- The symmetric bilinear form `⟪x, y⟫` on `H` making `P.basis` orthonormal. -/
@@ -181,6 +230,16 @@ theorem inner_pos {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α) (hy : ∀ α,
     {α : Ω} (hxα : 0 < P.basis.repr x α) (hyα : 0 < P.basis.repr y α) : 0 < P.inner x y :=
   letI := Classical.decEq Ω
   P.basis.toDual_pos hx hy hxα hyα
+
+/-- An element with nonnegative coordinates and `⟪x, x⟫ = 1` is a basis element. -/
+theorem exists_eq_basis_of_inner_self_eq_one {x : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
+    (h : P.inner x x = 1) : ∃ α, x = P.basis α := by
+  have hsq : ((P.basis.repr x).sum fun _ c => c ^ 2) = 1 := by
+    simpa only [inner_apply, Finsupp.sum, sq] using h
+  obtain ⟨α, hα | hα⟩ := finsuppSum_sq_eq_one_iff.1 hsq
+  · exact ⟨α, P.basis.repr.injective (by rw [hα, Module.Basis.repr_self])⟩
+  · have := hx α
+    simp [hα] at this
 
 /-- The form on `H ⊗[ℤ] H` is the tensor square of the form on `H`. The factors are in the order
 of `Module.Basis.tensorProduct_repr_tmul_apply`. -/

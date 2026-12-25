@@ -43,6 +43,7 @@ Along the way we identify the counit with pairing against `1`.
 * `TauCeti.PSHAlgebra.inner_one_left`: the counit is `⟪1, -⟫`.
 * `TauCeti.PSHAlgebra.isPrimitiveElem_basis_iff`: primitivity of a basis element in terms of the
   structure constants.
+* `TauCeti.PSHAlgebra.primitives`: the set of primitive basis elements.
 * `TauCeti.PSHAlgebra.adjoint_mul_of_isPrimitiveElem`, `TauCeti.PSHAlgebra.derivation`: `p*` is
   a derivation for primitive `p`.
 * `TauCeti.PSHAlgebra.adjoint_basis_basis_mul_of_ne`,
@@ -196,6 +197,24 @@ theorem isPrimitiveElem_basis_iff {ρ : Ω} :
     rw [h α β (P.deg_pos_iff.2 hα) (P.deg_pos_iff.2 hβ)]
     simp [Finsupp.single_apply, hα, hβ, eq_comm]
 
+/-- The set `𝒞` of primitive basis elements of a PSH-algebra. -/
+def primitives : Set Ω :=
+  {ρ | Bialgebra.IsPrimitiveElem ℤ (P.basis ρ)}
+
+@[simp]
+theorem mem_primitives {ρ : Ω} :
+    ρ ∈ P.primitives ↔ Bialgebra.IsPrimitiveElem ℤ (P.basis ρ) :=
+  Iff.rfl
+
+/-- The members of `P.primitives` are primitive elements of `H`. -/
+theorem isPrimitiveElem_basis (ρ : P.primitives) :
+    Bialgebra.IsPrimitiveElem ℤ (P.basis ρ) :=
+  ρ.property
+
+/-- Primitive basis elements have positive degree. -/
+theorem deg_primitives_pos (ρ : P.primitives) : 0 < P.deg ρ :=
+  (P.isPrimitiveElem_basis_iff.1 ρ.property).1
+
 /-- For a basis element `ρ` of positive degree and a primitive basis element `ρ' ≠ ρ`,
 `ρ* ρ' = 0`. -/
 theorem adjoint_basis_basis_of_ne {ρ ρ' : Ω} (hρ : 0 < P.deg ρ)
@@ -267,9 +286,7 @@ theorem exists_isPrimitiveElem_adjoint_basis_ne_zero {α : Ω} (hα : 0 < P.deg 
       P.basis.repr (P.basis β * P.basis γ) α ≠ 0 := by
     by_contra! h
     exact hprim (P.isPrimitiveElem_basis_iff.2 ⟨hα, h⟩)
-  have hdeg : P.deg β + P.deg γ = P.deg α := by
-    by_contra hne
-    exact hβγ (P.mul_repr_eq_zero_of_deg_ne hne)
+  have hdeg := P.deg_eq_add_of_repr_mul_ne_zero hβγ
   -- By induction some `ρ*` moves `γ`, so `ρ * δ` contains `γ` for some basis element `δ`.
   obtain ⟨ρ, hρ, hργ⟩ := ih (P.deg γ) (by omega) hγ rfl
   obtain ⟨δ, hδ⟩ := Finsupp.ne_iff.1 ((map_ne_zero_iff _ P.basis.repr.injective).2 hργ)
