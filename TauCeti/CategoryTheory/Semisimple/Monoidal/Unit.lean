@@ -7,18 +7,23 @@ module
 
 public import TauCeti.CategoryTheory.Semisimple.Monoidal.Basic
 public import TauCeti.CategoryTheory.Simple.Classes
+import TauCeti.CategoryTheory.Simple.Basic
 import TauCeti.CategoryTheory.Monoidal.Scalar
 
 /-!
 # Simple constituents of a semisimple tensor unit
 
-Let `C` be a preadditive monoidal category whose tensor unit is semisimple, but not necessarily
-simple. A *unit constituent* is an isomorphism class of simple objects `E` with a nonzero morphism
-`E ⟶ 𝟙_ C`. Distinct unit constituents have zero tensor product, and every simple object `X` has
-exactly one unit constituent `E` with `E ⊗ X ≅ X` and exactly one unit constituent `F` with
-`X ⊗ F ≅ X`. If `U` is a simple constituent of `X ⊗ Y` for simple `X` and `Y`, the right unit
-constituent of `X` is the left one of `Y`, and `U` has the left unit constituent of `X` and the
-right one of `Y`.
+Let `C` be a preadditive monoidal category with kernels whose tensor unit is semisimple, but not
+necessarily simple. A *unit constituent* is an isomorphism class of simple objects `E` with a
+nonzero morphism `E ⟶ 𝟙_ C`. Distinct unit constituents have zero tensor product. If `E` acts as a unit on
+the left of a simple object `X`, it does so on every simple constituent of `X ⊗ Y`, and similarly on
+the right.
+
+Suppose moreover that the tensor product is additive in each variable (`MonoidalPreadditive C`).
+Then every simple object `X` has exactly one unit constituent `E` with `E ⊗ X ≅ X` and exactly one
+unit constituent `F` with `X ⊗ F ≅ X`, and if `X ⊗ Y` has a simple constituent, for simple `X` and
+`Y`, then the right unit constituent of `X` is the left one of `Y`. If the unit is simple, it is the
+only unit constituent, and it acts as a unit on every simple object without this assumption.
 
 Neither rigidity nor semisimplicity of any object other than the unit is used. The condition that
 `E` acts as a unit on `X` is stated as the existence of a nonzero morphism `X ⟶ E ⊗ X`, in the form
@@ -75,11 +80,16 @@ variable {C}
 abbrev UnitConstituent.repr (E : UnitConstituent C) : C := E.toSimpleClass.repr
 
 /-- The unit constituent of a simple object with a nonzero morphism to the tensor unit. -/
-@[expose, simps]
 def UnitConstituent.ofHom {X : C} [Simple X] (j : X ⟶ 𝟙_ C) (hj : j ≠ 0) : UnitConstituent C where
   toSimpleClass := SimpleClasses.classOf X
   exists_hom_ne_zero := ⟨(SimpleClasses.classOfReprIso X).hom ≫ j,
     fun h ↦ hj (by simpa using (SimpleClasses.classOfReprIso X).inv ≫= h)⟩
+
+/-- The simple class of the unit constituent defined by `j : X ⟶ 𝟙_ C` is the class of `X`. -/
+@[simp]
+theorem UnitConstituent.ofHom_toSimpleClass {X : C} [Simple X] (j : X ⟶ 𝟙_ C) (hj : j ≠ 0) :
+    (ofHom j hj).toSimpleClass = SimpleClasses.classOf X :=
+  (rfl)
 
 namespace SimpleClasses
 
@@ -105,6 +115,28 @@ theorem isRightUnit_iff {S : SimpleClasses C} {E : UnitConstituent C} :
 
 end SimpleClasses
 
+section Biproduct
+
+variable {ι : Type*} {S : ι → C} [∀ i, Simple (S i)] [HasBiproduct S]
+
+/-- The summands of a decomposition `𝟙_ C ≅ ⨁ S` of the tensor unit into simple objects are pairwise
+nonisomorphic, since the endomorphisms of the tensor unit commute. -/
+theorem eq_of_tensorUnit_iso_biproduct_of_iso (e : 𝟙_ C ≅ ⨁ S) {i j : ι} (u : S i ≅ S j) :
+    i = j := by
+  by_contra hij
+  -- The endomorphism `n` which moves the summand `i` to the summand `j` commutes with the
+  -- projection `p` to the summand `i`, although `p ≫ n = n` and `n ≫ p = 0`.
+  let p : 𝟙_ C ⟶ 𝟙_ C := e.hom ≫ biproduct.π S i ≫ biproduct.ι S i ≫ e.inv
+  let n : 𝟙_ C ⟶ 𝟙_ C := e.hom ≫ biproduct.π S i ≫ u.hom ≫ biproduct.ι S j ≫ e.inv
+  have hpn : p ≫ n = n := by simp [p, n]
+  have hnp : n ≫ p = 0 := by simp [p, n, biproduct.ι_π_ne_assoc S (Ne.symm hij)]
+  have hn : n = 0 := by rw [← hpn, scalar_comm, hnp]
+  refine id_ne_zero (S i) ?_
+  calc 𝟙 (S i) = (biproduct.ι S i ≫ e.inv) ≫ n ≫ e.hom ≫ biproduct.π S j ≫ u.inv := by simp [n]
+    _ = 0 := by rw [hn, zero_comp, comp_zero]
+
+end Biproduct
+
 end Defs
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasKernels C] [MonoidalCategory C]
@@ -128,13 +160,6 @@ private theorem isSplitMono_whiskerLeft_rightUnitor (h1 : IsSemisimpleObject (�
     {j : E ⟶ 𝟙_ C} (hj : j ≠ 0) (X : C) : IsSplitMono (X ◁ j ≫ (ρ_ X).hom) := by
   have := isSplitMono_of_nonzero_from_simple h1 hj
   exact ⟨⟨(ρ_ X).inv ≫ X ◁ retraction j, by simp [← MonoidalCategory.whiskerLeft_comp]⟩⟩
-
-omit [HasKernels C] [MonoidalCategory C] in
-/-- A monomorphism to a simple object is an isomorphism if its source receives a nonzero
-morphism. -/
-private theorem isIso_of_mono_of_ne_zero_to_source {Y Z : C} [Simple X] {a : Z ⟶ Y} (ha : a ≠ 0)
-    (m : Y ⟶ X) [Mono m] : IsIso m :=
-  isIso_of_mono_of_ne_zero fun h ↦ ha (by rw [← cancel_mono m, h, comp_zero, comp_zero])
 
 end Action
 
@@ -195,23 +220,6 @@ section Decomposition
 
 variable {ι : Type*} {S : ι → C} [∀ i, Simple (S i)] [HasBiproduct S]
 
-omit [HasKernels C] in
-/-- The summands of a decomposition `𝟙_ C ≅ ⨁ S` of the tensor unit into simple objects are pairwise
-nonisomorphic, since the endomorphisms of the tensor unit commute. -/
-theorem eq_of_iso_of_tensorUnit_iso_biproduct (e : 𝟙_ C ≅ ⨁ S) {i j : ι} (u : S i ≅ S j) :
-    i = j := by
-  by_contra hij
-  -- The endomorphism `n` which moves the summand `i` to the summand `j` commutes with the
-  -- projection `p` to the summand `i`, although `p ≫ n = n` and `n ≫ p = 0`.
-  let p : 𝟙_ C ⟶ 𝟙_ C := e.hom ≫ biproduct.π S i ≫ biproduct.ι S i ≫ e.inv
-  let n : 𝟙_ C ⟶ 𝟙_ C := e.hom ≫ biproduct.π S i ≫ u.hom ≫ biproduct.ι S j ≫ e.inv
-  have hpn : p ≫ n = n := by simp [p, n]
-  have hnp : n ≫ p = 0 := by simp [p, n, biproduct.ι_π_ne_assoc S (Ne.symm hij)]
-  have hn : n = 0 := by rw [← hpn, scalar_comm, hnp]
-  refine id_ne_zero (S i) ?_
-  calc 𝟙 (S i) = (biproduct.ι S i ≫ e.inv) ≫ n ≫ e.hom ≫ biproduct.π S j ≫ u.inv := by simp [n]
-    _ = 0 := by rw [hn, zero_comp, comp_zero]
-
 /-- **The unit constituents are the simple summands of the tensor unit**: a decomposition
 `𝟙_ C ≅ ⨁ S` into simple objects indexes the unit constituents, each exactly once. -/
 def UnitConstituent.equivOfIso (e : 𝟙_ C ≅ ⨁ S) : ι ≃ UnitConstituent C :=
@@ -220,7 +228,7 @@ def UnitConstituent.equivOfIso (e : 𝟙_ C ≅ ⨁ S) : ι ≃ UnitConstituent 
     refine ⟨fun i j h ↦ ?_, fun E ↦ ?_⟩
     · obtain ⟨u⟩ := (SimpleClasses.classOf_eq_iff_nonempty_iso _ _).1
         (congrArg UnitConstituent.toSimpleClass h)
-      exact eq_of_iso_of_tensorUnit_iso_biproduct e u
+      exact eq_of_tensorUnit_iso_biproduct_of_iso e u
     · obtain ⟨j, hj⟩ := E.exists_hom_ne_zero
       -- Some component of `j` in the decomposition is nonzero, hence an isomorphism.
       obtain ⟨i, hi⟩ : ∃ i, j ≫ e.hom ≫ biproduct.π S i ≠ 0 := by
@@ -245,6 +253,63 @@ end Decomposition
 namespace SimpleClasses
 
 variable {S T U : SimpleClasses C} {E F : UnitConstituent C}
+
+/-- A unit constituent is its own left unit. -/
+theorem isLeftUnit_self (h1 : IsSemisimpleObject (𝟙_ C)) (E : UnitConstituent C) :
+    IsLeftUnit E E.toSimpleClass := by
+  obtain ⟨j, hj⟩ := E.exists_hom_ne_zero
+  have := isSplitMono_of_nonzero_from_simple h1 hj
+  refine ⟨(λ_ E.repr).inv ≫ retraction j ▷ E.repr, fun h ↦ id_ne_zero E.repr ?_⟩
+  have h' : retraction j ▷ E.repr = 0 := by rwa [← cancel_epi (λ_ E.repr).inv, comp_zero]
+  -- Since `λ_ (𝟙_ C) = ρ_ (𝟙_ C)`, whiskering `j ≫ retraction j = 𝟙 E` factors through this zero.
+  have hz : (λ_ E.repr).hom ≫ j ≫ retraction j = 0 := by
+    rw [← leftUnitor_naturality_assoc, unitors_equal, ← rightUnitor_naturality,
+      whisker_exchange_assoc, h', zero_comp]
+  rwa [IsSplitMono.id, ← comp_zero, cancel_epi] at hz
+
+/-- A unit constituent is its own right unit. -/
+theorem isRightUnit_self (h1 : IsSemisimpleObject (𝟙_ C)) (E : UnitConstituent C) :
+    IsRightUnit E.toSimpleClass E :=
+  -- For a unit constituent both conditions ask for a nonzero morphism `E ⟶ E ⊗ E`.
+  isRightUnit_iff.2 (isLeftUnit_iff.1 (isLeftUnit_self h1 E))
+
+/-- A simple constituent of `S ⊗ T` has the same left unit as `S`. -/
+theorem IsLeftUnit.of_ne_zero (h1 : IsSemisimpleObject (𝟙_ C)) (hS : IsLeftUnit E S)
+    {f : U.repr ⟶ S.repr ⊗ T.repr} (hf : f ≠ 0) : IsLeftUnit E U := by
+  obtain ⟨j, hj⟩ := E.exists_hom_ne_zero
+  have := isSplitMono_of_nonzero_from_simple h1 hj
+  have := hS.isIso_whiskerRight_leftUnitor h1 hj
+  have : IsIso (j ▷ S.repr) := .of_isIso_comp_right _ (λ_ S.repr).hom
+  -- The idempotent `retraction j ≫ j` of the unit acts on `S`, hence on `S ⊗ T`, by the identity.
+  have hS' : retraction j ▷ S.repr ≫ j ▷ S.repr = 𝟙 _ := by
+    rw [← cancel_epi (j ▷ S.repr), ← comp_whiskerRight_assoc, IsSplitMono.id, id_whiskerRight,
+      Category.id_comp, Category.comp_id]
+  have hST : retraction j ▷ (S.repr ⊗ T.repr) ≫ j ▷ (S.repr ⊗ T.repr) = 𝟙 _ := by
+    simp [whiskerRight_tensor, ← comp_whiskerRight_assoc, hS', -comp_whiskerRight]
+  refine ⟨(λ_ U.repr).inv ≫ retraction j ▷ U.repr, fun h ↦ hf ?_⟩
+  have h' : retraction j ▷ U.repr = 0 := by rwa [← cancel_epi (λ_ U.repr).inv, comp_zero]
+  have hf' : 𝟙_ C ◁ f = 0 := by
+    rw [← Category.comp_id (𝟙_ C ◁ f), ← hST, whisker_exchange_assoc, h', zero_comp]
+  rw [← cancel_epi (λ_ U.repr).hom, ← leftUnitor_naturality, hf', zero_comp, comp_zero]
+
+/-- A simple constituent of `S ⊗ T` has the same right unit as `T`. -/
+theorem IsRightUnit.of_ne_zero (h1 : IsSemisimpleObject (𝟙_ C)) (hT : IsRightUnit T E)
+    {f : U.repr ⟶ S.repr ⊗ T.repr} (hf : f ≠ 0) : IsRightUnit U E := by
+  obtain ⟨j, hj⟩ := E.exists_hom_ne_zero
+  have := isSplitMono_of_nonzero_from_simple h1 hj
+  have := hT.isIso_whiskerLeft_rightUnitor h1 hj
+  have : IsIso (T.repr ◁ j) := .of_isIso_comp_right _ (ρ_ T.repr).hom
+  -- The idempotent `retraction j ≫ j` of the unit acts on `T`, hence on `S ⊗ T`, by the identity.
+  have hT' : T.repr ◁ retraction j ≫ T.repr ◁ j = 𝟙 _ := by
+    rw [← cancel_epi (T.repr ◁ j), ← whiskerLeft_comp_assoc, IsSplitMono.id,
+      MonoidalCategory.whiskerLeft_id, Category.id_comp, Category.comp_id]
+  have hST : (S.repr ⊗ T.repr) ◁ retraction j ≫ (S.repr ⊗ T.repr) ◁ j = 𝟙 _ := by
+    simp [tensor_whiskerLeft, ← whiskerLeft_comp_assoc, hT', -MonoidalCategory.whiskerLeft_comp]
+  refine ⟨(ρ_ U.repr).inv ≫ U.repr ◁ retraction j, fun h ↦ hf ?_⟩
+  have h' : U.repr ◁ retraction j = 0 := by rwa [← cancel_epi (ρ_ U.repr).inv, comp_zero]
+  have hf' : f ▷ 𝟙_ C = 0 := by
+    rw [← Category.comp_id (f ▷ 𝟙_ C), ← hST, ← whisker_exchange_assoc, h', zero_comp]
+  rw [← cancel_epi (ρ_ U.repr).hom, ← rightUnitor_naturality, hf', zero_comp, comp_zero]
 
 section Preadditive
 
@@ -324,21 +389,6 @@ theorem IsRightUnit.rightUnit_eq (h1 : IsSemisimpleObject (𝟙_ C)) (h : IsRigh
     rightUnit h1 S = E :=
   (isRightUnit_rightUnit h1 S).unique h1 h
 
-/-- A unit constituent is its own left unit. -/
-theorem isLeftUnit_self (h1 : IsSemisimpleObject (𝟙_ C)) (E : UnitConstituent C) :
-    IsLeftUnit E E.toSimpleClass := by
-  obtain ⟨F, hF, -⟩ := existsUnique_isLeftUnit h1 E.toSimpleClass
-  obtain ⟨e⟩ := hF.nonempty_iso h1
-  by_cases h : F = E
-  · rwa [h] at hF
-  · exact (Simple.not_isZero _ ((UnitConstituent.isZero_tensorObj_of_ne h1 h).of_iso e.symm)).elim
-
-/-- A unit constituent is its own right unit. -/
-theorem isRightUnit_self (h1 : IsSemisimpleObject (𝟙_ C)) (E : UnitConstituent C) :
-    IsRightUnit E.toSimpleClass E :=
-  -- For a unit constituent both conditions ask for a nonzero morphism `E ⟶ E ⊗ E`.
-  isRightUnit_iff.2 (isLeftUnit_iff.1 (isLeftUnit_self h1 E))
-
 /-- The left unit of a unit constituent is itself. -/
 @[simp]
 theorem leftUnit_toSimpleClass (h1 : IsSemisimpleObject (𝟙_ C)) (E : UnitConstituent C) :
@@ -363,42 +413,6 @@ theorem IsRightUnit.eq_of_ne_zero (h1 : IsSemisimpleObject (𝟙_ C)) (hS : IsRi
     (isZero_tensorObj_tensorObj h1 hne S.repr T.repr) ?_) _ _)
   exact (s.symm ⊗ᵢ t.symm) ≪≫ α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _).symm
 
-/-- A simple constituent of `S ⊗ T` has the same left unit as `S`. -/
-theorem IsLeftUnit.of_ne_zero (h1 : IsSemisimpleObject (𝟙_ C)) (hS : IsLeftUnit E S)
-    {f : U.repr ⟶ S.repr ⊗ T.repr} (hf : f ≠ 0) : IsLeftUnit E U := by
-  obtain ⟨F, hF, -⟩ := existsUnique_isLeftUnit h1 U
-  by_cases hne : F = E
-  · rwa [← hne]
-  obtain ⟨s⟩ := hS.nonempty_iso h1
-  obtain ⟨j, hj⟩ := F.exists_hom_ne_zero
-  have := hF.isIso_whiskerRight_leftUnitor h1 hj
-  -- Tensoring `f` with `F` gives a morphism to `F ⊗ (E ⊗ S) ⊗ T`, which is zero.
-  have hz : IsZero (F.repr ⊗ S.repr ⊗ T.repr) :=
-    IsZero.of_iso ((tensorRight (S.repr ⊗ T.repr)).map_isZero
-      (UnitConstituent.isZero_tensorObj_of_ne h1 hne))
-      (whiskerLeftIso _ (whiskerRightIso s.symm _ ≪≫ α_ _ _ _) ≪≫ (α_ _ _ _).symm)
-  refine (hf ?_).elim
-  rw [← cancel_epi (j ▷ U.repr ≫ (λ_ U.repr).hom), comp_zero, Category.assoc,
-    ← leftUnitor_naturality, ← whisker_exchange_assoc, hz.eq_of_tgt (F.repr ◁ f) 0, zero_comp]
-
-/-- A simple constituent of `S ⊗ T` has the same right unit as `T`. -/
-theorem IsRightUnit.of_ne_zero (h1 : IsSemisimpleObject (𝟙_ C)) (hT : IsRightUnit T E)
-    {f : U.repr ⟶ S.repr ⊗ T.repr} (hf : f ≠ 0) : IsRightUnit U E := by
-  obtain ⟨F, hF, -⟩ := existsUnique_isRightUnit h1 U
-  by_cases hne : E = F
-  · rwa [hne]
-  obtain ⟨t⟩ := hT.nonempty_iso h1
-  obtain ⟨j, hj⟩ := F.exists_hom_ne_zero
-  have := hF.isIso_whiskerLeft_rightUnitor h1 hj
-  -- Tensoring `f` with `F` gives a morphism to `(S ⊗ (T ⊗ E)) ⊗ F`, which is zero.
-  have hz : IsZero ((S.repr ⊗ T.repr) ⊗ F.repr) :=
-    IsZero.of_iso ((tensorLeft (S.repr ⊗ T.repr)).map_isZero
-      (UnitConstituent.isZero_tensorObj_of_ne h1 hne))
-      (whiskerRightIso (whiskerLeftIso _ t.symm ≪≫ (α_ _ _ _).symm) _ ≪≫ α_ _ _ _)
-  refine (hf ?_).elim
-  rw [← cancel_epi (U.repr ◁ j ≫ (ρ_ U.repr).hom), comp_zero, Category.assoc,
-    ← rightUnitor_naturality, whisker_exchange_assoc, hz.eq_of_tgt (f ▷ F.repr) 0, zero_comp]
-
 end Preadditive
 
 end SimpleClasses
@@ -419,27 +433,29 @@ instance : Unique (UnitConstituent C) where
       ⟨asIso j ≪≫ (SimpleClasses.classOfReprIso (𝟙_ C)).symm⟩)
 
 /-- If the tensor unit is simple, the unit constituent is the class of the unit. -/
-theorem UnitConstituent.toSimpleClass_eq (E : UnitConstituent C) :
+theorem UnitConstituent.toSimpleClass_eq_classOf_tensorUnit (E : UnitConstituent C) :
     E.toSimpleClass = SimpleClasses.classOf (𝟙_ C) := by
   rw [Unique.eq_default E]
   -- The default unit constituent is defined from the identity of the unit.
   rfl
 
-variable [MonoidalPreadditive C]
-
 /-- If the tensor unit is simple, it is a left unit of every simple class. -/
 @[simp]
 theorem SimpleClasses.isLeftUnit_of_simple_unit (E : UnitConstituent C) (S : SimpleClasses C) :
     IsLeftUnit E S := by
-  obtain ⟨F, hF, -⟩ := existsUnique_isLeftUnit (.of_simple _) S
-  rwa [Subsingleton.elim E F]
+  obtain ⟨j, hj⟩ := E.exists_hom_ne_zero
+  have := isIso_of_hom_simple hj
+  exact ⟨(λ_ S.repr).inv ≫ inv j ▷ S.repr, fun h ↦ id_ne_zero S.repr (by
+    rw [← cancel_mono ((λ_ S.repr).inv ≫ inv j ▷ S.repr), h, comp_zero, comp_zero])⟩
 
 /-- If the tensor unit is simple, it is a right unit of every simple class. -/
 @[simp]
 theorem SimpleClasses.isRightUnit_of_simple_unit (S : SimpleClasses C) (E : UnitConstituent C) :
     IsRightUnit S E := by
-  obtain ⟨F, hF, -⟩ := existsUnique_isRightUnit (.of_simple _) S
-  rwa [Subsingleton.elim E F]
+  obtain ⟨j, hj⟩ := E.exists_hom_ne_zero
+  have := isIso_of_hom_simple hj
+  exact ⟨(ρ_ S.repr).inv ≫ S.repr ◁ inv j, fun h ↦ id_ne_zero S.repr (by
+    rw [← cancel_mono ((ρ_ S.repr).inv ≫ S.repr ◁ inv j), h, comp_zero, comp_zero])⟩
 
 end SimpleUnit
 

@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Groupoid.FreeGroupoid
 public import Mathlib.CategoryTheory.Groupoid.VertexGroup
 public import Mathlib.CategoryTheory.SingleObj
+public import TauCeti.CategoryTheory.Groupoid.FreeGroupoid
 public import TauCeti.CategoryTheory.Monoidal.Grading.Universal
 public import TauCeti.CategoryTheory.Semisimple.Monoidal.Unit
 
@@ -23,16 +23,17 @@ constituent `E` with `E ⊗ S ≅ S` to the unit constituent `F` with `S ⊗ F �
 of the tensor product.
 
 The definition uses only zero morphisms, and so does its universal property as a groupoid given by
-generators and relations. If the tensor unit is semisimple and the tensor product is additive in
-each variable, every simple class has exactly one left and one right unit
-(`TauCeti/CategoryTheory/Semisimple/Monoidal/Unit.lean`), so every simple class has a degree. The
-groupoid then classifies the gradings of `C` by groupoids, on the level of simple objects: a grading
-by `G` assigns to each simple class a morphism of `G`, and for every simple constituent `U` of
-`S ⊗ T` the degrees of `S` and `T` are composable, with composite the degree of `U`. Neither
-rigidity nor semisimplicity of objects other than the unit is needed.
+generators and relations. Suppose that `C` is preadditive with kernels, that the tensor unit is
+semisimple and that the tensor product is additive in each variable. Then every simple class has
+exactly one left and one right unit (`TauCeti/CategoryTheory/Semisimple/Monoidal/Unit.lean`), so
+every simple class has a degree. The groupoid then classifies the gradings of `C` by groupoids, on
+the level of simple objects: a grading by `G` assigns to each simple class a morphism of `G`, and
+for every simple constituent `U` of `S ⊗ T` the degrees of `S` and `T` are composable, with
+composite the degree of `U`. Neither rigidity nor semisimplicity of objects other than the unit is
+needed.
 
-If the tensor unit is simple, the groupoid has one object, and its vertex group is the universal
-grading group.
+If `C` is preadditive with kernels and the tensor unit is simple, the groupoid has one object, and
+its vertex group is the universal grading group. This does not use additivity of the tensor product.
 
 ## Main declarations
 
@@ -134,7 +135,7 @@ theorem of_map_comp {E F G : UnitConstituent C} (S : E ⟶ F) (T : F ⟶ G) (U :
 
 /-- The universal degree of a unit constituent is an identity. -/
 @[simp]
-theorem of_map_unit {E : UnitConstituent C} (hl : E.toSimpleClass.IsLeftUnit E)
+theorem of_map_toSimpleClass {E : UnitConstituent C} (hl : E.toSimpleClass.IsLeftUnit E)
     (hr : E.toSimpleClass.IsRightUnit E) :
     (of C).map (⟨E.toSimpleClass, hl, hr⟩ : E ⟶ E) = 𝟙 ((of C).obj E) := by
   obtain ⟨f, hf⟩ := SimpleClasses.isLeftUnit_iff.1 hl
@@ -190,33 +191,6 @@ section Lift
 
 variable {G : Type u'} [Groupoid.{v'} G]
 
-/-- Equal prefunctors to a category have the same values on arrows, up to the identifications of
-their values on vertices. -/
-private theorem prefunctor_map_eq {V : Type*} [Quiver V] {φ ψ : V ⥤q G} (h : φ = ψ) {a b : V}
-    (f : a ⟶ b) : φ.map f = eqToHom (by rw [h]) ≫ ψ.map f ≫ eqToHom (by rw [h]) := by
-  subst h
-  simp
-
-/-- Prefunctors to a category are equal if they agree on vertices and, up to the resulting
-identifications, on arrows. -/
-private theorem prefunctor_ext {V : Type*} [Quiver V] {φ ψ : V ⥤q G}
-    (hobj : ∀ a, φ.obj a = ψ.obj a) (hmap : ∀ {a b : V} (f : a ⟶ b),
-      φ.map f = eqToHom (hobj a) ≫ ψ.map f ≫ eqToHom (hobj b).symm) : φ = ψ := by
-  obtain ⟨o, m⟩ := φ
-  obtain ⟨o', m'⟩ := ψ
-  obtain rfl : o = o' := funext hobj
-  congr
-  funext a b f
-  simpa using hmap f
-
-/-- The value of the extension to the free groupoid on a generator. -/
-private theorem freeGroupoid_lift_map {V : Type*} [Quiver V] (φ : V ⥤q G) {a b : V} (f : a ⟶ b) :
-    (Quiver.FreeGroupoid.lift φ).map ((Quiver.FreeGroupoid.of V).map f) = φ.map f := by
-  -- The vertices of the free groupoid are those of `V`, and `lift φ` agrees with `φ` on them by
-  -- definition, so the identifications in `prefunctor_map_eq` are identities.
-  exact (prefunctor_map_eq (Quiver.FreeGroupoid.lift_spec φ) f).trans
-    ((Category.id_comp _).trans (Category.comp_id _))
-
 variable (φ : UnitConstituent C ⥤q G)
     (hφ : ∀ {E F K : UnitConstituent C} (S : E ⟶ F) (T : F ⟶ K) (U : E ⟶ K)
       (f : U.val.repr ⟶ S.val.repr ⊗ T.val.repr), f ≠ 0 → φ.map S ≫ φ.map T = φ.map U)
@@ -226,26 +200,31 @@ satisfies the tensor-constituent relations, to a functor from the universal grad
 def lift : UniversalGradingGroupoid C ⥤ G :=
   CategoryTheory.Quotient.lift (Rel C) (Quiver.FreeGroupoid.lift φ) <| by
     rintro _ _ _ _ ⟨S, T, U, f, hf⟩
-    rw [Functor.map_comp, freeGroupoid_lift_map, freeGroupoid_lift_map, freeGroupoid_lift_map]
+    rw [Functor.map_comp, Quiver.FreeGroupoid.lift_map_of, Quiver.FreeGroupoid.lift_map_of,
+      Quiver.FreeGroupoid.lift_map_of]
     exact hφ S T U f hf
 
 /-- The extension has the prescribed values on unit constituents. -/
 @[simp]
 theorem lift_obj_of_obj (E : UnitConstituent C) : (lift φ hφ).obj ((of C).obj E) = φ.obj E := (rfl)
 
+/-- The restriction of the extension to the generators is the prescribed assignment. -/
+@[simp]
+theorem of_comp_lift : of C ⋙q (lift φ hφ).toPrefunctor = φ := by
+  -- The composite of the projection with `lift φ hφ` is the extension of `φ` to the free groupoid.
+  have h : proj C ⋙ lift φ hφ = Quiver.FreeGroupoid.lift φ :=
+    CategoryTheory.Quotient.lift_spec (Rel C) _ _
+  rw [of, Prefunctor.comp_assoc, Functor.toPrefunctor_comp, h, Quiver.FreeGroupoid.lift_spec]
+
 /-- The extension has the prescribed values on simple classes. -/
 @[simp]
 theorem lift_map_of_map {E F : UnitConstituent C} (S : E ⟶ F) :
     (lift φ hφ).map ((of C).map S) =
       eqToHom (lift_obj_of_obj φ hφ E) ≫ φ.map S ≫ eqToHom (lift_obj_of_obj φ hφ F).symm := by
-  -- The functor `lift` is defined by its values on representatives in the free groupoid, so the
-  -- two objects compared by each `eqToHom` agree by definition and the `eqToHom` is an identity.
-  exact (freeGroupoid_lift_map φ S).trans ((Category.id_comp _).trans (Category.comp_id _)).symm
-
-/-- The restriction of the extension to the generators is the prescribed assignment. -/
-@[simp]
-theorem of_comp_lift : of C ⋙q (lift φ hφ).toPrefunctor = φ :=
-  prefunctor_ext (lift_obj_of_obj φ hφ) (lift_map_of_map φ hφ)
+  -- This is the value at `S` of the equality of prefunctors `of_comp_lift`.
+  have h := Prefunctor.congr_hom (of_comp_lift φ hφ) S
+  rw [Prefunctor.comp_map] at h
+  exact (conj_eqToHom_iff_heq' _ _ _ _).2 ((Quiver.homOfEq_heq _ _ _).symm.trans (heq_of_eq h))
 
 /-- **Universal property** of the universal grading groupoid: functors from it to a groupoid `G`
 correspond to assignments of an object of `G` to each unit constituent and of a morphism of `G` to
@@ -276,13 +255,25 @@ end Lift
 /-! ### The functor to the universal grading group -/
 
 variable (C) in
+/-- The assignment of the inverse of its degree in the universal grading group to each simple class.
+The inverse appears because composition in `SingleObj` is multiplication in the opposite order. -/
+@[simps]
+private def degreePrefunctor : UnitConstituent C ⥤q SingleObj (universalGradingGroup C) where
+  obj _ := SingleObj.star _
+  map S := (universalGradingGroup.degree S.val)⁻¹
+
+private theorem degreePrefunctor_map_comp {E F K : UnitConstituent C} (S : E ⟶ F) (T : F ⟶ K)
+    (U : E ⟶ K) (f : U.val.repr ⟶ S.val.repr ⊗ T.val.repr) (hf : f ≠ 0) :
+    (degreePrefunctor C).map S ≫ (degreePrefunctor C).map T = (degreePrefunctor C).map U := by
+  rw [SingleObj.comp_as_mul, degreePrefunctor_map, degreePrefunctor_map, degreePrefunctor_map,
+    universalGradingGroup.degree_mul _ _ _ f hf]
+  exact (mul_inv_rev (G := universalGradingGroup C) _ _).symm
+
+variable (C) in
 /-- The functor from the universal grading groupoid to the universal grading group, as a category
-with one object, which sends the degree of a simple class to the inverse of its degree. The inverse
-appears because composition in `SingleObj` is multiplication in the opposite order. -/
+with one object, which sends the degree of a simple class to the inverse of its degree. -/
 private def toSingleObj : UniversalGradingGroupoid C ⥤ SingleObj (universalGradingGroup C) :=
-  lift { obj := fun _ ↦ SingleObj.star _, map := fun S ↦ (universalGradingGroup.degree S.val)⁻¹ }
-    fun _ _ _ f hf ↦ (mul_inv_rev _ _).symm.trans
-      (congrArg Inv.inv (universalGradingGroup.degree_mul _ _ _ f hf).symm)
+  lift (degreePrefunctor C) degreePrefunctor_map_comp
 
 /-- The element of the universal grading group defined by a morphism of the groupoid. -/
 private def toGroup {x y : UniversalGradingGroupoid C} (f : x ⟶ y) : universalGradingGroup C :=
@@ -290,9 +281,8 @@ private def toGroup {x y : UniversalGradingGroupoid C} (f : x ⟶ y) : universal
 
 private theorem toGroup_of_map {E F : UnitConstituent C} (S : E ⟶ F) :
     toGroup ((of C).map S) = universalGradingGroup.degree S.val := by
-  -- `toSingleObj` is a `lift`, defined by its values on representatives in the free groupoid.
   have h : (toSingleObj C).map ((of C).map S) = (universalGradingGroup.degree S.val)⁻¹ :=
-    freeGroupoid_lift_map _ S
+    eq_of_heq ((conj_eqToHom_iff_heq' _ _ _ _).1 (lift_map_of_map _ degreePrefunctor_map_comp S))
   rw [toGroup, h, inv_inv]
 
 private theorem toGroup_id (x : UniversalGradingGroupoid C) : toGroup (𝟙 x) = 1 := by
@@ -341,7 +331,6 @@ theorem ext {d d' : GroupoidGrading C G} (hs : ∀ S, d.source S = d'.source S)
   rfl
 
 /-- The image of a grading under a functor. -/
-@[expose, simps source target degree]
 def map {H : Type*} [Category* H] (d : GroupoidGrading C G) (F : G ⥤ H) : GroupoidGrading C H where
   source S := F.obj (d.source S)
   target S := F.obj (d.target S)
@@ -350,15 +339,38 @@ def map {H : Type*} [Category* H] (d : GroupoidGrading C G) (F : G ⥤ H) : Grou
     obtain ⟨hs, h, ht, hd⟩ := d.exists_degree_eq S T U f hf
     exact ⟨congrArg F.obj hs, congrArg F.obj h, congrArg F.obj ht, by simp [hd, eqToHom_map]⟩
 
+/-- The sources of the degrees of the image of a grading are the images of the sources. -/
+@[simp]
+theorem map_source {H : Type*} [Category* H] (d : GroupoidGrading C G) (F : G ⥤ H)
+    (S : SimpleClasses C) : (d.map F).source S = F.obj (d.source S) := (rfl)
+
+/-- The targets of the degrees of the image of a grading are the images of the targets. -/
+@[simp]
+theorem map_target {H : Type*} [Category* H] (d : GroupoidGrading C G) (F : G ⥤ H)
+    (S : SimpleClasses C) : (d.map F).target S = F.obj (d.target S) := (rfl)
+
+/-- The degrees of the image of a grading are the images of its degrees. -/
+@[simp]
+theorem map_degree {H : Type*} [Category* H] (d : GroupoidGrading C G) (F : G ⥤ H)
+    (S : SimpleClasses C) : (d.map F).degree S = eqToHom (map_source d F S) ≫ F.map (d.degree S) ≫
+      eqToHom (map_target d F S).symm :=
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
+
 /-- The image of a grading under the identity functor. -/
 @[simp]
-theorem map_id (d : GroupoidGrading C G) : d.map (𝟭 G) = d := rfl
+theorem map_id (d : GroupoidGrading C G) : d.map (𝟭 G) = d := (rfl)
 
 /-- The image of a grading under a composite functor. -/
 theorem map_comp {H K : Type*} [Category* H] [Category* K] (d : GroupoidGrading C G) (F : G ⥤ H)
-    (F' : H ⥤ K) : d.map (F ⋙ F') = (d.map F).map F' := rfl
+    (F' : H ⥤ K) : d.map (F ⋙ F') = (d.map F).map F' := (rfl)
 
 variable (d : GroupoidGrading C G) {S : SimpleClasses C} {E : UnitConstituent C}
+
+/-- Equal simple classes have the same degree, up to the identifications of source and target. -/
+theorem degree_congr {S T : SimpleClasses C} (h : S = T) : d.degree S =
+    eqToHom (congrArg d.source h) ≫ d.degree T ≫ eqToHom (congrArg d.target h.symm) := by
+  subst h
+  simp
 
 /-- The source of the degree of `S` is the source of the degree of its left unit. -/
 theorem source_eq_of_isLeftUnit (h : S.IsLeftUnit E) : d.source E.toSimpleClass = d.source S := by
@@ -418,16 +430,19 @@ private theorem of_map_eq {E E' F F' : UnitConstituent C} (S : E ⟶ F) (S' : E'
   simp
 
 /-- A simple class, as an arrow from its left unit to its right unit. -/
-@[expose, simps]
 def SimpleClasses.toHom (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses C) :
     S.leftUnit h1 ⟶ S.rightUnit h1 :=
   ⟨S, S.isLeftUnit_leftUnit h1, S.isRightUnit_rightUnit h1⟩
+
+/-- The simple class underlying the arrow defined by `S` is `S`. -/
+@[simp]
+theorem SimpleClasses.toHom_coe (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses C) :
+    (S.toHom h1).val = S := (rfl)
 
 namespace GroupoidGrading
 
 /-- The **universal grading** of a monoidal category with semisimple unit, by its universal grading
 groupoid. The degree of a simple class is the corresponding generator. -/
-@[expose, simps source target degree]
 def universal (h1 : IsSemisimpleObject (𝟙_ C)) :
     GroupoidGrading C (UniversalGradingGroupoid C) where
   source S := (of C).obj (S.leftUnit h1)
@@ -450,15 +465,33 @@ def universal (h1 : IsSemisimpleObject (𝟙_ C)) :
       ← of_map_comp (S.toHom h1) T' U' f hf]
     simp
 
+/-- The source of the universal degree of a simple class is its left unit. -/
+@[simp]
+theorem universal_source (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses C) :
+    (universal h1).source S = (of C).obj (S.leftUnit h1) := (rfl)
+
+/-- The target of the universal degree of a simple class is its right unit. -/
+@[simp]
+theorem universal_target (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses C) :
+    (universal h1).target S = (of C).obj (S.rightUnit h1) := (rfl)
+
+/-- The universal degree of a simple class is the corresponding generator. -/
+@[simp]
+theorem universal_degree (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses C) :
+    (universal h1).degree S = eqToHom (universal_source h1 S) ≫ (of C).map (S.toHom h1) ≫
+      eqToHom (universal_target h1 S).symm :=
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
+
 /-- Every generator is the universal degree of its simple class, up to the identifications of the
 unit constituents. -/
 theorem of_map_eq_universal_degree (h1 : IsSemisimpleObject (𝟙_ C)) {E F : UnitConstituent C}
     (S : E ⟶ F) : (of C).map S =
       eqToHom (by rw [universal_source, S.property.1.leftUnit_eq h1]) ≫
         (universal h1).degree S.val ≫
-          eqToHom (by rw [universal_target, S.property.2.rightUnit_eq h1]) :=
-  of_map_eq S (S.val.toHom h1) rfl (S.property.1.leftUnit_eq h1).symm
-    (S.property.2.rightUnit_eq h1).symm
+          eqToHom (by rw [universal_target, S.property.2.rightUnit_eq h1]) := by
+  rw [of_map_eq S (S.val.toHom h1) (SimpleClasses.toHom_coe h1 S.val).symm
+    (S.property.1.leftUnit_eq h1).symm (S.property.2.rightUnit_eq h1).symm]
+  simp
 
 variable {G : Type u'} [Groupoid.{v'} G]
 
@@ -472,25 +505,14 @@ def equivFunctor (h1 : IsSemisimpleObject (𝟙_ C)) :
     refine ext (fun S ↦ ?_) (fun S ↦ ?_) fun S ↦ ?_
     · simp [d.source_eq_of_isLeftUnit (S.isLeftUnit_leftUnit h1)]
     · simp [d.target_eq_of_isRightUnit (S.isRightUnit_rightUnit h1)]
-    · refine (lift_map_of_map _ d.toPrefunctor_map_comp (S.toHom h1)).trans ?_
-      simp only [eqToHom_trans_assoc, Category.assoc, eqToHom_trans]
-      -- The underlying class of `S.toHom h1` is `S` by definition.
-      rfl
+    · simp only [map_degree, universal_degree, Functor.map_comp, eqToHom_map]
+      rw [lift_map_of_map, d.degree_congr (SimpleClasses.toHom_coe h1 S).symm]
+      simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
   right_inv F := by
     refine functor_ext (fun E ↦ ?_) fun S ↦ ?_
     · simp
-    · have h := congrArg F.map (of_map_eq S (S.val.toHom h1) rfl
-        (S.property.1.leftUnit_eq h1).symm (S.property.2.rightUnit_eq h1).symm)
-      simp only [Functor.map_comp, eqToHom_map] at h
-      rw [h]
-      -- By definition the image of the universal grading takes `S` to `F.map` of its generator.
-      have h' : ((universal h1).map F).toPrefunctor.map S =
-          eqToHom (by simp [S.property.1.leftUnit_eq h1]) ≫
-            F.map ((of C).map (S.val.toHom h1)) ≫
-              eqToHom (by simp [S.property.2.rightUnit_eq h1]) := rfl
-      refine (lift_map_of_map _ (toPrefunctor_map_comp _) S).trans ?_
-      rw [h']
-      simp
+    · rw [lift_map_of_map, of_map_eq_universal_degree h1 S]
+      simp [eqToHom_map]
 
 /-- The functor defined by a grading is the extension of its values on the generators. -/
 theorem equivFunctor_apply (h1 : IsSemisimpleObject (𝟙_ C)) (d : GroupoidGrading C G) :
@@ -521,11 +543,14 @@ theorem existsUnique_map_universal_eq (h1 : IsSemisimpleObject (𝟙_ C))
 
 end GroupoidGrading
 
+end Universal
+
 section SimpleUnit
 
 /-! ### Simple unit -/
 
-variable [Simple (𝟙_ C)]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasKernels C] [MonoidalCategory C]
+  [Simple (𝟙_ C)]
 
 namespace UniversalGradingGroupoid
 
@@ -534,9 +559,12 @@ instance : Unique (UniversalGradingGroupoid C) :=
   (objEquiv C).symm.unique
 
 /-- A simple class, as a loop at a unit constituent, if the tensor unit is simple. -/
-@[expose, simps]
 def loop (E : UnitConstituent C) (S : SimpleClasses C) : E ⟶ E :=
   ⟨S, S.isLeftUnit_of_simple_unit E, S.isRightUnit_of_simple_unit E⟩
+
+/-- The simple class underlying the loop defined by `S` is `S`. -/
+@[simp]
+theorem loop_coe (E : UnitConstituent C) (S : SimpleClasses C) : (loop E S).val = S := (rfl)
 
 /-- The homomorphism from the universal grading group to the vertex group. -/
 private def ofGroup (E : UnitConstituent C) :
@@ -600,7 +628,5 @@ theorem vertexGroupEquiv_symm_degree (E : UnitConstituent C) (S : SimpleClasses 
 end UniversalGradingGroupoid
 
 end SimpleUnit
-
-end Universal
 
 end TauCeti
