@@ -11,11 +11,11 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
 public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Basic
 import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Derivative
 import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Comp
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Radial functions on the upper half-plane and the point-pair invariant `g_s`
@@ -271,20 +271,6 @@ private theorem abs_coshDistToIm_le (w : ℍ) {ζ : ℂ} (hζ : 0 < ζ.im) :
   rw [h1, h2, abs_div, abs_of_pos hden]
   exact div_le_div_of_nonneg_right hnum hden.le
 
-/-- `‖a • reCLM + b • imCLM‖ ≤ |a| + |b|`. -/
-private theorem norm_smul_reCLM_add_smul_imCLM_le (a b : ℝ) :
-    ‖a • reCLM + b • imCLM‖ ≤ |a| + |b| := by
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_smul, norm_smul, reCLM_norm, imCLM_norm, Real.norm_eq_abs, Real.norm_eq_abs, mul_one,
-    mul_one]
-
-/-- `‖a • reCLM - b • imCLM‖ ≤ |a| + |b|`. -/
-private theorem norm_smul_reCLM_sub_smul_imCLM_le (a b : ℝ) :
-    ‖a • reCLM - b • imCLM‖ ≤ |a| + |b| := by
-  refine (norm_sub_le _ _).trans ?_
-  rw [norm_smul, norm_smul, reCLM_norm, imCLM_norm, Real.norm_eq_abs, Real.norm_eq_abs, mul_one,
-    mul_one]
-
 /-- The gradient of `cosh d(·, w)` has norm at most `2 cosh d(ζ, w) / y`. -/
 private theorem norm_fderiv_coshDistTo_le (w : ℍ) {ζ : ℂ} (hζ : 0 < ζ.im) :
     ‖fderiv ℝ (coshDistTo w) ζ‖ ≤ 2 * coshDistTo w ζ / ζ.im := by
@@ -394,7 +380,8 @@ theorem norm_fderiv_fderiv_comp_cosh_dist_le {F : ℝ → ℂ} {z w : ℍ}
   have h1 := norm_fderiv_coshDistTo_le w (ζ := z) hy
   have h2 := norm_fderiv_fderiv_coshDistTo_le w (ζ := z) hy
   simp only [coe_im] at h1 h2
-  rw [h2F, ← norm_deriv_eq_norm_fderiv, hq] at *
+  rw [h2F, ← norm_deriv_eq_norm_fderiv, hq]
+  rw [hq] at h1 h2
   calc ‖deriv^[2] F (Real.cosh (dist z w))‖ * ‖fderiv ℝ (coshDistTo w) z‖ ^ 2 +
         ‖deriv F (Real.cosh (dist z w))‖ * ‖fderiv ℝ (fderiv ℝ (coshDistTo w)) z‖
       ≤ ‖deriv^[2] F (Real.cosh (dist z w))‖ * (2 * Real.cosh (dist z w) / z.im) ^ 2 +
@@ -513,12 +500,6 @@ theorem contDiffAt_pointPairInvariant_left (hs : 0 < s.re) (hzw : z ≠ w) {n : 
   exact contDiffAt_comp_cosh_dist (F := fun t ↦ -2 * legendreQ (s - 1) t) (contDiffAt_const.mul
     (contDiffAt_legendreQ n hν (Real.one_lt_cosh.2 (dist_pos.2 hzw).ne')))
 
-/-- `t ^ k * t ^ (-(σ + k)) = t ^ (-σ)` for `t > 0` and a natural number `k`. -/
-private theorem pow_mul_rpow_neg_add {t : ℝ} (ht : 0 < t) (σ : ℝ) (k : ℕ) :
-    t ^ k * t ^ (-(σ + k)) = t ^ (-σ) := by
-  rw [← Real.rpow_natCast, ← Real.rpow_add ht]
-  ring_nf
-
 /-- **The gradient of the point-pair invariant decays like `g_s` itself.** For `0 < re s` and
 `1 < t₀` there is a constant `C > 0` such that the derivative of `τ ↦ g_s(τ, w)`, read through
 `ofComplex`, has norm at most `C (cosh d(z, w)) ^ (-re s) / Im z` whenever
@@ -536,7 +517,7 @@ theorem exists_norm_fderiv_pointPairInvariant_le (hs : 0 < s.re) {t₀ : ℝ} (h
     (contDiffAt_const.mul (contDiffAt_legendreQ 1 hν (ht₀.trans_le hzw))).differentiableAt
       one_ne_zero
   have h := norm_fderiv_comp_cosh_dist_le hF
-  rw [deriv_const_mul_field', norm_mul, norm_neg, Complex.norm_two] at h
+  simp only [deriv_const_mul_field', norm_mul, norm_neg, Complex.norm_two] at h
   have hQ := hC _ (Set.mem_Ici.2 hzw)
   rw [Real.norm_of_nonneg (Real.rpow_nonneg ht0.le _),
     show (s - 1).re + 2 = s.re + 1 by simp; ring] at hQ
@@ -548,7 +529,7 @@ theorem exists_norm_fderiv_pointPairInvariant_le (hs : 0 < s.re) {t₀ : ℝ} (h
     _ = 4 * C * (Real.cosh (dist z w) ^ 1 * Real.cosh (dist z w) ^ (-(s.re + (1 : ℕ)))) / z.im := by
         push_cast
         ring
-    _ = 4 * C * Real.cosh (dist z w) ^ (-s.re) / z.im := by rw [pow_mul_rpow_neg_add ht0]
+    _ = 4 * C * Real.cosh (dist z w) ^ (-s.re) / z.im := by rw [Real.pow_mul_rpow_neg_add ht0.ne']
 
 /-- **The Hessian of the point-pair invariant decays like `g_s` itself.** For `0 < re s` and
 `1 < t₀` there is a constant `C > 0` such that the second derivative of `τ ↦ g_s(τ, w)`, read
@@ -567,14 +548,15 @@ theorem exists_norm_fderiv_fderiv_pointPairInvariant_le (hs : 0 < s.re) {t₀ : 
   have hF : ContDiffAt ℝ 2 (fun t ↦ -2 * legendreQ (s - 1) t) (Real.cosh (dist z w)) :=
     contDiffAt_const.mul (contDiffAt_legendreQ 2 hν (ht₀.trans_le hzw))
   have h := norm_fderiv_fderiv_comp_cosh_dist_le hF
-  rw [Function.iterate_succ_apply', Function.iterate_one, deriv_const_mul_field',
-    deriv_const_mul_field', norm_mul, norm_mul, norm_neg, Complex.norm_two] at h
+  simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq, deriv_const_mul_field',
+    norm_mul, norm_neg, Complex.norm_two] at h
   have hQ₁ := hC₁ _ (Set.mem_Ici.2 hzw)
   have hQ₂ := hC₂ _ (Set.mem_Ici.2 hzw)
   rw [Real.norm_of_nonneg (Real.rpow_nonneg ht0.le _),
     show (s - 1).re + 2 = s.re + (1 : ℕ) by simp; ring] at hQ₁
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg ht0.le _), Function.iterate_succ_apply',
-    Function.iterate_one, show (s - 1).re + 3 = s.re + (2 : ℕ) by simp; ring] at hQ₂
+  simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at hQ₂
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg ht0.le _),
+    show (s - 1).re + 3 = s.re + (2 : ℕ) by simp; ring] at hQ₂
   simp only [pointPairInvariant_def]
   refine h.trans ?_
   have hy2 : 0 < z.im ^ 2 := pow_pos z.im_pos 2
@@ -590,7 +572,7 @@ theorem exists_norm_fderiv_fderiv_pointPairInvariant_le (hs : 0 < s.re) {t₀ : 
         12 * C₁ * (Real.cosh (dist z w) ^ 1 * Real.cosh (dist z w) ^ (-(s.re + (1 : ℕ)))) := by
         ring
     _ = (8 * C₂ + 12 * C₁) * Real.cosh (dist z w) ^ (-s.re) := by
-        rw [pow_mul_rpow_neg_add ht0, pow_mul_rpow_neg_add ht0]
+        rw [Real.pow_mul_rpow_neg_add ht0.ne', Real.pow_mul_rpow_neg_add ht0.ne']
         ring
 
 end PointPair

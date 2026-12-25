@@ -364,6 +364,21 @@ private theorem cosh_dist_rpow_neg_le {τ z : ℍ} {R : ℝ} (hτ : dist τ z < 
   rw [Real.div_rpow (Real.cosh_pos _).le (Real.exp_pos R).le, Real.rpow_neg (Real.exp_pos R).le,
     div_inv_eq_mul, mul_comm]
 
+/-- On the hyperbolic ball of radius `R` about `z`, a bound `C (cosh d(τ, p)) ^ (-σ) / (Im τ) ^ k`
+is at most a constant multiple of `(cosh d(z, p)) ^ (-σ)`. -/
+private theorem mul_cosh_dist_rpow_neg_div_pow_le {τ z : ℍ} {R : ℝ} (hτ : dist τ z < R) (p : ℍ)
+    {σ C : ℝ} (hσ : 0 ≤ σ) (hC : 0 ≤ C) (k : ℕ) :
+    C * Real.cosh (dist τ p) ^ (-σ) / τ.im ^ k ≤
+      C * Real.exp R ^ σ / (z.im / Real.exp R) ^ k * Real.cosh (dist z p) ^ (-σ) := by
+  have him : z.im / Real.exp R ≤ τ.im :=
+    (div_le_div_of_nonneg_left z.im_pos.le (Real.exp_pos _)
+      (Real.exp_le_exp.2 ((dist_comm z τ).trans_lt hτ).le)).trans (im_div_exp_dist_le z τ)
+  calc C * Real.cosh (dist τ p) ^ (-σ) / τ.im ^ k
+      ≤ C * (Real.exp R ^ σ * Real.cosh (dist z p) ^ (-σ)) / (z.im / Real.exp R) ^ k := by
+        gcongr
+        exact cosh_dist_rpow_neg_le hτ _ hσ
+    _ = _ := by ring
+
 /-- The hyperbolic ball of some radius `R > 0` about a point `z` off the orbit `Γ₀(N) w` stays at
 distance at least `R` from the orbit. -/
 private theorem exists_forall_cosh_le_cosh_dist_smul (N : ℕ) {z w : ℍ}
@@ -389,9 +404,6 @@ private theorem laplacian_automorphicGreen_eq_tsum {N : ℕ} (hs : 1 < s.re) {z 
   -- On the hyperbolic ball of radius `R` about `z`, `cosh d(·, γ w)` stays above `cosh R > 1`.
   obtain ⟨R, hR, hfar⟩ := exists_forall_cosh_le_cosh_dist_smul N hzw
   have ht₀ : 1 < Real.cosh R := Real.one_lt_cosh.2 hR.ne'
-  have him (τ : ℍ) (hτ : dist τ z < R) : z.im / Real.exp R ≤ τ.im :=
-    (div_le_div_of_nonneg_left z.im_pos.le (Real.exp_pos _)
-      (Real.exp_le_exp.2 ((dist_comm z τ).trans_lt hτ).le)).trans (im_div_exp_dist_le z τ)
   -- The terms of the series, as functions on `ℂ`, and the disc `U` on which they are bounded.
   set f : Gamma0Projective N → ℂ → ℂ :=
     fun γ ↦ (fun τ ↦ pointPairInvariant s τ ((γ : PSL(2, ℤ)) • w)) ∘ ofComplex
@@ -405,24 +417,15 @@ private theorem laplacian_automorphicGreen_eq_tsum {N : ℕ} (hs : 1 < s.re) {z 
       ‖fderiv ℝ (f γ) ζ‖ ≤ C₁ * Real.exp R ^ s.re / (z.im / Real.exp R) *
         Real.cosh (dist z ((γ : PSL(2, ℤ)) • w)) ^ (-s.re) := by
     obtain ⟨τ, hτ, rfl⟩ := hζ
-    refine (hC₁ τ _ (hfar τ hτ γ)).trans ?_
-    calc C₁ * Real.cosh (dist τ ((γ : PSL(2, ℤ)) • w)) ^ (-s.re) / τ.im
-        ≤ C₁ * (Real.exp R ^ s.re * Real.cosh (dist z ((γ : PSL(2, ℤ)) • w)) ^ (-s.re)) /
-          (z.im / Real.exp R) := by
-          gcongr
-          exacts [cosh_dist_rpow_neg_le hτ _ hs0.le, him τ hτ]
-      _ = _ := by ring
+    have h := mul_cosh_dist_rpow_neg_div_pow_le hτ ((γ : PSL(2, ℤ)) • w) hs0.le hC₁0.le 1
+    rw [pow_one, pow_one] at h
+    exact (hC₁ τ _ (hfar τ hτ γ)).trans h
   have hf2 (γ : Gamma0Projective N) (ζ : ℂ) (hζ : ζ ∈ U) :
       ‖fderiv ℝ (fderiv ℝ (f γ)) ζ‖ ≤ C₂ * Real.exp R ^ s.re / (z.im / Real.exp R) ^ 2 *
         Real.cosh (dist z ((γ : PSL(2, ℤ)) • w)) ^ (-s.re) := by
     obtain ⟨τ, hτ, rfl⟩ := hζ
-    refine (hC₂ τ _ (hfar τ hτ γ)).trans ?_
-    calc C₂ * Real.cosh (dist τ ((γ : PSL(2, ℤ)) • w)) ^ (-s.re) / τ.im ^ 2
-        ≤ C₂ * (Real.exp R ^ s.re * Real.cosh (dist z ((γ : PSL(2, ℤ)) • w)) ^ (-s.re)) /
-          (z.im / Real.exp R) ^ 2 := by
-          gcongr
-          exacts [cosh_dist_rpow_neg_le hτ _ hs0.le, him τ hτ]
-      _ = _ := by ring
+    exact (hC₂ τ _ (hfar τ hτ γ)).trans
+      (mul_cosh_dist_rpow_neg_div_pow_le hτ ((γ : PSL(2, ℤ)) • w) hs0.le hC₂0.le 2)
   have hcd (γ : Gamma0Projective N) : ContDiffOn ℝ 2 (f γ) U := by
     rintro ζ ⟨τ, hτ, rfl⟩
     refine (contDiffAt_pointPairInvariant_left hs0 fun h ↦ ?_).contDiffWithinAt

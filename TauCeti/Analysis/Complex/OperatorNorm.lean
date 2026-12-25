@@ -34,6 +34,10 @@ for an endomorphism `A` with `A² = -1` and `‖A‖ ≤ M`, then `L` is complex
 value at any `a` controls its value at `1`: `‖a‖ * ‖L 1‖ ≤ (1 + M) * ‖L a‖`
 (`ContinuousLinearMap.norm_mul_norm_apply_one_le_of_apply_I_eq`).
 
+A combination `a • reCLM ± b • imCLM` of the real and imaginary parts has operator norm at most
+`|a| + |b|` (`Complex.norm_smul_reCLM_add_smul_imCLM_le`,
+`Complex.norm_smul_reCLM_sub_smul_imCLM_le`).
+
 The norm bounds in terms of the values on `1` and `I` hold over any `RCLike` field and live in
 `TauCeti.Analysis.RCLike.OperatorNorm`.
 -/
@@ -182,5 +186,23 @@ theorem norm_mul_norm_apply_one_le_of_apply_I_eq {V : Type*} [SeminormedAddCommG
     _ = (1 + M) * ‖L a‖ := by field_simp
 
 end ContinuousLinearMap
+
+namespace Complex
+
+/-- `‖a • reCLM + b • imCLM‖ ≤ |a| + |b|`. -/
+theorem norm_smul_reCLM_add_smul_imCLM_le (a b : ℝ) :
+    ‖a • reCLM + b • imCLM‖ ≤ |a| + |b| := by
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, norm_smul, reCLM_norm, imCLM_norm, Real.norm_eq_abs, Real.norm_eq_abs, mul_one,
+    mul_one]
+
+/-- `‖a • reCLM - b • imCLM‖ ≤ |a| + |b|`. -/
+theorem norm_smul_reCLM_sub_smul_imCLM_le (a b : ℝ) :
+    ‖a • reCLM - b • imCLM‖ ≤ |a| + |b| := by
+  refine (norm_sub_le _ _).trans ?_
+  rw [norm_smul, norm_smul, reCLM_norm, imCLM_norm, Real.norm_eq_abs, Real.norm_eq_abs, mul_one,
+    mul_one]
+
+end Complex
 
 end
