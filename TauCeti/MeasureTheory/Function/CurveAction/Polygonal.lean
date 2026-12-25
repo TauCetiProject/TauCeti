@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.CurveAction.Basic
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
+import TauCeti.Algebra.Order.Interval.Set.Ring
 import TauCeti.Analysis.SpecialFunctions.Hat
 
 /-!
@@ -222,7 +223,7 @@ theorem isPolygonalOnInterval_of_eqOn_polygonalInterpolation {f : ℝ → E} (hN
   · simp only [Fin.val_castSucc, Fin.val_succ] at ht ⊢
     push_cast at ht
     have hi : (i : ℕ) < N := i.isLt
-    rw [hgrid hi.le, hgrid hi, hf (Icc_add_natCast_mul_subset_Icc a hh.le hi ht),
+    rw [hgrid hi.le, hgrid hi, hf (Icc_add_mul_subset_Icc_add_mul hi ht),
       polygonalInterpolation_eq_of_mem_Icc x hh hi ht]
     push_cast
     congr 2
@@ -393,7 +394,7 @@ private lemma metricDerivative_of_eqOn_polygonalInterpolation {f : ℝ → E} (h
     (hf : EqOn f (polygonalInterpolation a h N x) (Icc a (a + N * h))) (hk : k < N)
     (ht : t ∈ Ioo (a + k * h) (a + (k + 1) * h)) :
     metricDerivative f t = ‖h⁻¹ • (x (k + 1) - x k)‖ₑ := by
-  have hcell := Icc_add_natCast_mul_subset_Icc a hh.le hk
+  have hcell := Icc_add_mul_subset_Icc_add_mul (a := a) (h := h) hk
   -- Near `t`, the curve is the affine segment of the cell.
   have heq : (fun s ↦ x k + ((s - (a + k * h)) / h) • (x (k + 1) - x k)) =ᶠ[𝓝 t] f := by
     filter_upwards [Icc_mem_nhds ht.1 ht.2] with s hs

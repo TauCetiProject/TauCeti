@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.LocalField.Teichmuller
 public import Mathlib.RingTheory.Frobenius
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.FieldTheory.Galois.Cyclic
-import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # Frobenius in unramified local fields
@@ -35,8 +34,6 @@ requires no choice of valuation on `M`.
   restricts on `L ⊆ L'` to the `f(K'/K)`-th power of the arithmetic Frobenius of `L/K`.
 * `TauCeti.frobeniusAlgEquiv_apply_eq_self_iff`: the fixed elements of arithmetic Frobenius
   are precisely the scalars from the ground field.
-* `TauCeti.exists_fixedField_frobeniusAlgEquiv_pow_algEquiv`: the field fixed by the `[L : K]`-th
-  power of arithmetic Frobenius is `L`, compatibly with arithmetic Frobenius.
 * `TauCeti.frobeniusAlgEquivOver`: the `[M : K]`-th power of arithmetic Frobenius generates
   `Gal(L/M)` and has order `[L : M]`, without any valuation on the intermediate field `M`.
 * `TauCeti.frobeniusAlgEquivOver_eq_frobeniusAlgEquiv`: when the intermediate field
@@ -288,18 +285,6 @@ theorem frobeniusAlgEquiv_apply_eq_self_iff (x : L) :
     frobeniusAlgEquiv (K := K) (L := L) x = x ↔ x ∈ (algebraMap K L).range :=
   (frobeniusAlgEquiv (K := K) (L := L)).apply_eq_self_iff_mem_range_algebraMap
     zpowers_frobeniusAlgEquiv x
-
-/-- The field fixed by the `r`-th power of the arithmetic Frobenius of `L/K`, where `r = [L : K]`,
-is isomorphic to `L`, and the isomorphism commutes with arithmetic Frobenius: this power is `1`, and
-the field it fixes is all of `L`. -/
-theorem exists_fixedField_frobeniusAlgEquiv_pow_algEquiv {r : ℕ} (hr : finrank K L = r) :
-    ∃ e : IntermediateField.fixedField
-        (Subgroup.zpowers (frobeniusAlgEquiv (K := K) (L := L) ^ r)) ≃ₐ[K] L,
-      ∀ x, (e.symm (frobeniusAlgEquiv (K := K) (L := L) (e x)) : L) =
-        frobeniusAlgEquiv (K := K) (L := L) x := by
-  have hσ : frobeniusAlgEquiv (K := K) (L := L) ^ r = 1 := by
-    rw [← hr, ← IsGalois.card_aut_eq_finrank, pow_card_eq_one']
-  exact IntermediateField.exists_fixedField_zpowers_pow_algEquiv _ hσ
 
 /-- The arithmetic Frobenius of `L/K`, raised to the degree of `M/K` and viewed as
 an automorphism over `M`. This construction needs no valuation on `M`. -/

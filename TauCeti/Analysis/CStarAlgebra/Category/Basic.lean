@@ -166,6 +166,16 @@ theorem norm_self_comp_dagger (f : X ⟶ Y) : ‖f ≫ dagger f‖ = ‖f‖ ^ 2
   refine le_antisymm ?_ (norm_mul_self_le f)
   simpa using norm_comp_le f (dagger f)
 
+/-- The squared norm of a sum of arrows pairwise orthogonal on a finite set is at most the sum
+of their squared norms. -/
+theorem norm_sum_sq_le_of_pairwise {ι : Type*} {s : Finset ι} {g : ι → (X ⟶ Y)}
+    (h : (s : Set ι).Pairwise fun i j ↦ g i ≫ dagger (g j) = 0) :
+    ‖∑ i ∈ s, g i‖ ^ 2 ≤ ∑ i ∈ s, ‖g i‖ ^ 2 := by
+  let := normedAddCommGroup X X
+  rw [← norm_self_comp_dagger, sum_comp_dagger_sum_of_pairwise h]
+  exact (norm_sum_le _ _).trans_eq
+    (Finset.sum_congr rfl fun i _ ↦ norm_self_comp_dagger (g i))
+
 /-- The C*-identity for `f f†`, where `f f†` is `dagger f ≫ f`. -/
 theorem norm_dagger_comp_self (f : X ⟶ Y) : ‖dagger f ≫ f‖ = ‖f‖ ^ 2 := by
   simpa using norm_self_comp_dagger (dagger f)

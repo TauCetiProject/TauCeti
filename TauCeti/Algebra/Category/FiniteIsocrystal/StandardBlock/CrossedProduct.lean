@@ -269,7 +269,8 @@ private theorem transport_hypotheses {F : Type*} [Field F] [Algebra E F] [IsGalo
     (e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] F) (hσ : ∀ x, (e.symm (φ (e x)) : L) = σ x) :
     (∀ ρ, ρ ∈ Subgroup.zpowers (e.symm.autCongr φ)) ∧ orderOf (e.symm.autCongr φ) = r ∧
       ∀ x, (e.symm.autCongr φ x : L) = σ x :=
-  ⟨Subgroup.mem_zpowers_apply_of_surjective e.symm.autCongr.surjective hφ,
+  ⟨(Subgroup.eq_top_iff' _).1 (Subgroup.zpowers_apply_eq_top_of_surjective
+      e.symm.autCongr.surjective ((Subgroup.eq_top_iff' _).2 hφ)),
     (e.symm.autCongr.orderOf_eq φ).trans
       ((AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hφ).trans hr),
     fun x ↦ by simpa [AlgEquiv.autCongr_apply] using hσ x⟩

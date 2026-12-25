@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.Analysis.Matrix.GeneralLinearGroup.InverseColumn
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.Group
-import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Analysis.Matrix.Hermitian.IsotropicFrame
@@ -47,22 +46,22 @@ variable {𝕜 : Type*} [RCLike 𝕜] [Fintype X] [DecidableEq X] {N : 𝕜}
 local notation "G" => unitaryGroupOf (gradedGram X s N)
 
 /-- The Bessel frame at `y` is the family of nonnegative-grade string columns of `y⁻¹`,
-viewed as vectors with the Euclidean inner product. -/
+viewed as vectors with the Euclidean inner product (`Matrix.GeneralLinearGroup.invCol`). -/
 def gradedBesselFrameVector (y : G) (i : Fin ((s + 1) / 2)) : EuclideanSpace 𝕜 (X ⊕ Fin s) :=
-  WithLp.toLp 2 fun a ↦ ((y⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix _ _ 𝕜) a (gradedBesselFrameIndex X s i)
+  GeneralLinearGroup.invCol (gradedBesselFrameIndex X s) (y : GL (X ⊕ Fin s) 𝕜) i
 
 /-- The coordinates of a frame vector are the corresponding entries of the inverse matrix. -/
 @[simp] theorem gradedBesselFrameVector_apply (y : G) (i : Fin ((s + 1) / 2)) (a : X ⊕ Fin s) :
     gradedBesselFrameVector y i a =
-      ((y⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix _ _ 𝕜) a (gradedBesselFrameIndex X s i) := (rfl)
+      ((y⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix _ _ 𝕜) a (gradedBesselFrameIndex X s i) :=
+  GeneralLinearGroup.invCol_apply _ _ i a
 
 /-- A Bessel frame vector is the corresponding column of `y⁻¹` in `EuclideanSpace`. -/
 theorem gradedBesselFrameVector_eq_toLp_col (y : G) (i : Fin ((s + 1) / 2)) :
     gradedBesselFrameVector y i =
       WithLp.toLp 2
-        (((y⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix _ _ 𝕜).col (gradedBesselFrameIndex X s i)) := by
-  ext a
-  simp only [gradedBesselFrameVector_apply, Matrix.col_apply]
+        (((y⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix _ _ 𝕜).col (gradedBesselFrameIndex X s i)) :=
+  GeneralLinearGroup.invCol_eq_toLp_col _ _ i
 
 /-- For `a < (s + 1) / 2`, the `a`-th Bessel frame vector is the `(.inr ⟨a, _⟩)`-column of `y⁻¹`
 in `EuclideanSpace`. -/
@@ -91,21 +90,13 @@ theorem inner_gradedBesselFrameVector_toEuclideanLin_gradedGram (y : G)
 
 /-- The inverse columns of the Bessel frame are linearly independent. -/
 theorem linearIndependent_gradedBesselFrameVector (y : G) :
-    LinearIndependent 𝕜 (gradedBesselFrameVector y) := by
-  let A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜 := ↑(y⁻¹ : GL (X ⊕ Fin s) 𝕜)
-  have hA : LinearIndependent 𝕜 A.col :=
-    Matrix.linearIndependent_col_iff_isUnit.mpr (y⁻¹ : GL (X ⊕ Fin s) 𝕜).isUnit
-  let e := (WithLp.linearEquiv 2 𝕜 ((X ⊕ Fin s) → 𝕜)).symm
-  exact ((hA.map' e.toLinearMap (LinearMap.ker_eq_bot.mpr e.injective)).comp _
-    (gradedBesselFrameIndex X s).injective)
+    LinearIndependent 𝕜 (gradedBesselFrameVector y) :=
+  GeneralLinearGroup.linearIndependent_invCol (gradedBesselFrameIndex X s).injective _
 
 /-- Each column of the inverse frame is continuous in the isometry. -/
 theorem continuous_gradedBesselFrameVector (i : Fin ((s + 1) / 2)) :
-    Continuous (fun y : G ↦ gradedBesselFrameVector y i) := by
-  have hval := unitaryGroupOf.continuous_val (A := gradedGram X s N)
-  have hc := hval.comp (continuous_inv : Continuous (fun y : G ↦ y⁻¹))
-  exact (PiLp.continuous_toLp 2 _).comp <| continuous_pi fun a ↦
-    (continuous_apply _).comp ((continuous_apply a).comp hc)
+    Continuous (fun y : G ↦ gradedBesselFrameVector y i) :=
+  (GeneralLinearGroup.continuous_invCol (gradedBesselFrameIndex X s) i).comp continuous_subtypeVal
 
 /-- Each unnormalized Gram–Schmidt residual varies continuously with the isometry. -/
 theorem continuous_gramSchmidt_gradedBesselFrameVector (i : Fin ((s + 1) / 2)) :

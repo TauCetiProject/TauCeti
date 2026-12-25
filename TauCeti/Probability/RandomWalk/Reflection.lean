@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomWalk.Endpoints
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 
 /-!
 # The reflection principle for the simple random walk
@@ -26,7 +27,10 @@ Since every sign vector has the same probability, it gives in turn
 * `IsSimpleRandomWalk.measure_exists_le_partialSum_and_partialSum_eq`, the reflection principle:
   for `b ≤ a`, `P(∃ k ≤ n, a ≤ S k, and S n = b) = P(S n = 2 * a - b)`;
 * `IsSimpleRandomWalk.measure_exists_le_partialSum`, the law of the maximum:
-  `P(max_{k ≤ n} S k ≥ a) = P(S n ≥ a) + P(S n > a)`.
+  `P(max_{k ≤ n} S k ≥ a) = P(S n ≥ a) + P(S n > a)`;
+* `IsSimpleRandomWalk.measureReal_forall_nonneg_and_add_partialSum_eq`, the transition
+  probabilities of the walk killed at `-1`: from `x ≥ 0`, the walk stays nonnegative up to time `n`
+  and ends at `y ≥ 0` with probability `P(S n = y - x) - P(S n = x + y + 2)`.
 
 Applying the law of the maximum to the negated walk gives
 `IsSimpleRandomWalk.measure_forall_nonneg_eq`. At an even horizon, staying nonnegative
@@ -40,6 +44,9 @@ such a path cannot jump over a level `a ≥ 0`, so it is at `a` exactly at its f
 
 * R. Durrett, *Probability: Theory and Examples*, fifth edition, Cambridge University Press,
   2019, §4.9, Theorem 4.9.1 and the proof of Theorem 4.9.6.
+* J.-F. Le Gall and G. Miermont, *Scaling limits of random trees and planar maps*, Clay
+  Mathematics Proceedings 15 (2012), 155–211, arXiv:1101.4856v2, p. 14, for the transition
+  probabilities of the killed walk.
 -/
 
 public section
@@ -275,6 +282,40 @@ theorem IsSimpleRandomWalk.measure_exists_le_partialSum_and_partialSum_eq
     omega
   · intro hω
     exact ⟨⟨n, le_rfl, by omega⟩, by omega⟩
+
+/-- **The transition probabilities of the walk killed at `-1`.** For natural numbers `x` and `y`,
+the walk started at `x` stays nonnegative up to time `n` and ends at `y` with probability
+`P(S n = y - x) - P(S n = x + y + 2)`. -/
+theorem IsSimpleRandomWalk.measureReal_forall_nonneg_and_add_partialSum_eq
+    (h : IsSimpleRandomWalk P ξ) (n x y : ℕ) :
+    P.real {ω | (∀ j ≤ n, 0 ≤ (x : ℤ) + partialSum ξ j ω) ∧ (x : ℤ) + partialSum ξ n ω = y} =
+      P.real {ω | partialSum ξ n ω = (y : ℤ) - x} -
+        P.real {ω | partialSum ξ n ω = (x : ℤ) + y + 2} := by
+  have := (h.hasLaw 0).isProbabilityMeasure
+  -- The paths from `x` to `y` that reach `-1` are counted by reflecting the negated walk.
+  have hbad : P.real {ω | partialSum ξ n ω = (x : ℤ) + y + 2} =
+      P.real {ω | (∃ j ≤ n, (x : ℤ) + partialSum ξ j ω < 0) ∧ (x : ℤ) + partialSum ξ n ω = y} := by
+    have hrefl := h.neg.measure_exists_le_partialSum_and_partialSum_eq n (x + 1)
+      (b := (x : ℤ) - y) (by omega)
+    rw [show 2 * ((x + 1 : ℕ) : ℤ) - (x - y) = x + y + 2 by push_cast; ring] at hrefl
+    simp only [partialSum_neg, Pi.neg_apply, neg_eq_iff_eq_neg, h.measure_partialSum_eq_neg]
+      at hrefl
+    rw [measureReal_def, ← hrefl, ← measureReal_def]
+    congr 1
+    ext ω
+    simp only [Set.mem_ofPred_eq]
+    exact and_congr (exists_congr fun j ↦ and_congr_right fun _ ↦ by omega) (by omega)
+  have hsplit := measureReal_inter_add_sdiff₀ (s := {ω | (x : ℤ) + partialSum ξ n ω = y})
+    (DependsOn.nullMeasurableSet_setOf (Δ := Set.Iic n) (q := fun s ↦ ∀ j ≤ n, 0 ≤ (x : ℤ) + s j)
+      (fun s t hst ↦ propext <| forall₂_congr fun j hj ↦ by rw [hst j hj]) (Set.finite_Iic n)
+      fun j _ ↦ h.aemeasurable_partialSum j)
+  rw [hbad, eq_sub_iff_add_eq]
+  convert hsplit using 3
+  · rw [Set.inter_comm, ← Set.ofPred_and]
+  · ext ω
+    simp [and_comm]
+  · ext ω
+    omega
 
 /-- **The law of the maximum.** For a natural number `a`, the maximum of the positions
 `S 0, …, S n` is at least `a` with probability `P(S n ≥ a) + P(S n > a)`. -/

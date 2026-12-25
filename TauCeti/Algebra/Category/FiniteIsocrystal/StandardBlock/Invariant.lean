@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.CrossedProduct
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Cyclic
 
 /-!
@@ -33,8 +34,9 @@ arithmetic Frobenius. The case where `L` is the completion of the maximal unrami
 * `TauCeti.FiniteIsocrystal.invMap_brauerGroupEquivBr_mk_end_standardBlock`: the invariant of
   `End D(s,r)` is `-s/r`.
 
-The hypotheses on the fixed field hold for `L = F` by
-`TauCeti.exists_fixedField_frobeniusAlgEquiv_pow_algEquiv`; the last example of the file uses this.
+The hypotheses on the fixed field hold for `L = F`, because the `[F : K]`-th power of arithmetic
+Frobenius is `1` (`IntermediateField.exists_fixedField_zpowers_pow_algEquiv`); the last example of
+the file uses this.
 
 ## References
 
@@ -129,7 +131,8 @@ example {r : ℕ} (hr : Module.finrank K F = r) (hπ : IsUniformizer K π) (s : 
       (_ : FiniteDimensional K End_F(s, r)),
       invMap K (brauerGroupEquivBr K (Additive.ofMul (BrauerGroup.mk (CSA.of K End_F(s, r))))) =
         ((-s / r : ℚ) : AddCircle (1 : ℚ)) := by
-  obtain ⟨e, he⟩ := exists_fixedField_frobeniusAlgEquiv_pow_algEquiv K (L := F) hr
+  obtain ⟨e, he⟩ := exists_fixedField_zpowers_pow_algEquiv (frobeniusAlgEquiv (K := K) (L := F))
+    (r := r) (by rw [← hr, ← IsGalois.card_aut_eq_finrank, pow_card_eq_one'])
   have hπ0 := (π.isUnit.map (algebraMap K F)).ne_zero
   obtain ⟨_, _, _⟩ := isSimpleRing_isCentral_finiteDimensional_end_standardBlock (hπ := hπ0)
     (s := s) (mem_zpowers_frobeniusAlgEquiv K F) hr e he

@@ -108,7 +108,8 @@ theorem cyclic_toFun_pow (b : Kˣ) {i j : ℕ} (hi : i < orderOf g) (hj : j < or
 of `b` at the generator `e g e⁻¹` of `Aut_K(M)`. -/
 theorem cyclic_toFun_autCongr {M : Type*} [CommRing M] [Algebra K M] (e : L ≃ₐ[K] M) (b : Kˣ)
     (σ τ : L ≃ₐ[K] L) :
-    (cyclic (Subgroup.mem_zpowers_apply_of_surjective e.autCongr.surjective hg) b).toFun
+    (cyclic ((Subgroup.eq_top_iff' _).1 (Subgroup.zpowers_apply_eq_top_of_surjective
+        e.autCongr.surjective ((Subgroup.eq_top_iff' _).2 hg))) b).toFun
         (e.autCongr σ) (e.autCongr τ) =
       Units.map e.toMonoidHom ((cyclic hg b).toFun σ τ) := by
   -- characters with the same value at `g` and at `e g e⁻¹` correspond, so their carries agree

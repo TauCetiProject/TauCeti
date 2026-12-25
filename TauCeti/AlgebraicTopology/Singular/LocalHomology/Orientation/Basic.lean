@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.System
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
-import TauCeti.Algebra.Group.ZMultiples
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 
 /-!
 # Local orientations from chart homology
@@ -132,7 +132,7 @@ theorem IsLocalOrientation.map {M N : Type w} [TopologicalSpace M] [TopologicalS
       localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({y} : Set N) d') :
     IsLocalOrientation y d' (e.hom z) :=
   (isLocalOrientation_iff_zmultiples_eq_top _ _ _).2 <|
-    zmultiples_apply_eq_top_of_surjective (ConcreteCategory.bijective_of_isIso e.hom).2
+    AddSubgroup.zmultiples_apply_eq_top_of_surjective (ConcreteCategory.bijective_of_isIso e.hom).2
       ((isLocalOrientation_iff_zmultiples_eq_top _ _ _).1 hz)
 
 /-- An isomorphism of integral local homology groups identifies their local orientations. The two
