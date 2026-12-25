@@ -11,7 +11,8 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Quotient.Cyclotomic.Basic
 
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
-import TauCeti.NumberTheory.Padics.FractionField
+import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Quotient.Map
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
@@ -138,11 +139,18 @@ theorem evalZetaSubOne_subst (n : ℕ)
   have hψ' : H.aevalRoot hs (PowerSeries.map (algebraMap O ℤ_[p]) ψ) =
       σ.restrictScalars ℤ_[p] (zeta (p ^ (n + 1)) ℚ_[p] _ - 1) := by
     simpa [evalZetaSubOne] using h
-  have hψ₀ : PowerSeries.HasSubst (ψ.map (algebraMap O ℤ_[p])) :=
-    (congrArg IsNilpotent (MvPowerSeries.constantCoeff_map _ ψ)).mpr (IsNilpotent.map hψ _)
-  have hmap := PowerSeries.map_subst (h := algebraMap O ℤ_[p]) hψ f
+  -- Mathlib states `HasSubst` and `map_subst` with `MvPowerSeries.constantCoeff` and
+  -- `MvPowerSeries.map`; `PowerSeries.constantCoeff` and `PowerSeries.map` are by definition their
+  -- cases of one variable.
+  have hψ₀ : PowerSeries.HasSubst (ψ.map (algebraMap O ℤ_[p])) := by
+    change IsNilpotent (PowerSeries.constantCoeff (ψ.map (algebraMap O ℤ_[p])))
+    rw [PowerSeries.constantCoeff_map]
+    exact hψ.map _
+  have hmap : (f.subst ψ).map (algebraMap O ℤ_[p]) =
+      (f.map (algebraMap O ℤ_[p])).subst (ψ.map (algebraMap O ℤ_[p])) :=
+    PowerSeries.map_subst hψ f
   calc evalZetaSubOne p O n (f.subst ψ)
-      = H.aevalRoot hs (((f.map (algebraMap O ℤ_[p]))).subst (ψ.map (algebraMap O ℤ_[p]))) :=
+      = H.aevalRoot hs ((f.map (algebraMap O ℤ_[p])).subst (ψ.map (algebraMap O ℤ_[p]))) :=
         congrArg (H.aevalRoot hs) hmap
     _ = H.aevalRoot hroot (f.map (algebraMap O ℤ_[p])) := by
         rw [H.aevalRoot_subst hs hψ₀ (hψ'.symm ▸ hroot)]
@@ -211,22 +219,6 @@ end Padic
 
 variable {O} (hO : (Ideal.span {(p : O)}).IsMaximal)
 
-include hO in
-private theorem dvd_of_dvd_algebraMap (a : O)
-    (h : algebraMap O ℤ_[p] p ∣ algebraMap O ℤ_[p] a) : (p : O) ∣ a := by
-  by_contra ha
-  obtain ⟨b, i, hi, hbi⟩ := hO.exists_inv (mt Ideal.mem_span_singleton.1 ha)
-  have hd := (h.mul_left (algebraMap O ℤ_[p] b)).add
-    (map_dvd (algebraMap O ℤ_[p]) (Ideal.mem_span_singleton.1 hi))
-  rw [← map_mul, ← map_add, hbi, map_one, map_natCast] at hd
-  exact PadicInt.prime_p.not_isUnit (isUnit_of_dvd_one hd)
-
-private theorem exists_dvd_sub_algebraMap (b : ℤ_[p]) :
-    ∃ a : O, algebraMap O ℤ_[p] p ∣ b - algebraMap O ℤ_[p] a := by
-  refine ⟨b.zmodRepr, ?_⟩
-  rw [map_natCast, map_natCast, ← Ideal.mem_span_singleton, ← PadicInt.maximalIdeal_eq_span_p]
-  exact b.sub_zmodRepr_mem
-
 variable (S : Type*) [CommRing S] [Algebra O⟦X⟧ S] [IsLocalization.Away (PowerSeries.X : O⟦X⟧) S]
 
 /-- **The cyclotomic factor `S ⧸ (Φ_{p ^ (n + 1)}(1 + X))` is `ℚ_p(ζ_{p ^ (n + 1)})`**, where `S` is
@@ -239,7 +231,8 @@ def quotientEquivCyclotomicField (n : ℕ) :
       (Localization.Away (PowerSeries.X : ℤ_[p]⟦X⟧))
       (constantCoeff_cyclotomic_prime_pow_comp_X_add_one p n)
       (mem_nonZeroDivisors_of_ne_zero (by simpa using hp.out.ne_zero))
-      (dvd_of_dvd_algebraMap p hO) (exists_dvd_sub_algebraMap p)).trans
+      (fun a ↦ by simp [PadicInt.natCast_dvd_map_iff hO])
+      (by simpa using PadicInt.exists_dvd_sub_map (algebraMap O ℤ_[p]))).trans
     (Ideal.quotEquivOfEq (by rw [← polynomial_map_coe, Polynomial.map_comp, map_cyclotomic,
       Polynomial.map_add, map_X, Polynomial.map_one]))).trans
     (.ofBijective _ (bijective_padicQuotientHom p _ n))

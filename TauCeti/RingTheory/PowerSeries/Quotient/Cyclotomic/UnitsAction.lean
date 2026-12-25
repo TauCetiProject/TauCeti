@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
 
+import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
@@ -73,6 +74,7 @@ theorem algebraMap_frobeniusSubst_congr {a b : ℕ} (h : a ≡ b [MOD N]) (f : O
   have hd := sub_dvd_subst_sub_subst (hasSubst_one_add_X_pow_sub_one (R := O) a)
     (hasSubst_one_add_X_pow_sub_one b) f
   have hab : algebraMap O⟦X⟧ T ((1 + X) ^ a - 1 - ((1 + X) ^ b - 1)) = 0 := by
+    -- The homomorphism is named because `map_sub` would rewrite inside the type `T` instead.
     rw [sub_sub_sub_cancel_right, (algebraMap O⟦X⟧ T).map_sub, (algebraMap O⟦X⟧ T).map_pow,
       (algebraMap O⟦X⟧ T).map_pow, sub_eq_zero]
     exact pow_eq_pow_of_modEq h (algebraMap_one_add_X_pow S N)
@@ -80,12 +82,6 @@ theorem algebraMap_frobeniusSubst_congr {a b : ℕ} (h : a ≡ b [MOD N]) (f : O
   exact zero_dvd_iff.1 (hab ▸ map_dvd (algebraMap O⟦X⟧ T) hd)
 
 variable [IsLocalization.Away (X : O⟦X⟧) S]
-
-/-- Two ring homomorphisms out of a quotient of the localization `S` of `O⟦X⟧` away from `X` are
-equal if they agree on the classes of power series. -/
-private theorem ringHom_ext {I : Ideal S} {R : Type*} [Semiring R] {φ ψ : S ⧸ I →+* R}
-    (h : ∀ f : O⟦X⟧, φ (algebraMap _ _ f) = ψ (algebraMap _ _ f)) : φ = ψ :=
-  Ideal.Quotient.ringHom_ext <| IsLocalization.ringHom_ext (.powers (X : O⟦X⟧)) <| RingHom.ext h
 
 /-- For `a` prime to `N`, the substitution `X ↦ (1 + X) ^ a - 1` sends `X` to a unit. -/
 private theorem isUnit_algebraMap_frobeniusSubst_X {a : ℕ} (ha : a.Coprime N) [NeZero N] :
@@ -110,9 +106,8 @@ private def unitsEnd [NeZero N] (a : (ZMod N)ˣ) : T →+* T :=
       have h : frobeniusSubst O (a : ZMod N).val ((1 + X) ^ N - 1) =
           ((1 + X) ^ N) ^ (a : ZMod N).val - 1 := by
         rw [map_sub, map_pow, frobeniusSubst_one_add_X, map_one, pow_right_comm]
-      rw [RingHom.map_mul, IsLocalization.Away.lift_eq, RingHom.comp_apply, RingHom.coe_coe, h,
-        (algebraMap O⟦X⟧ T).map_sub, (algebraMap O⟦X⟧ T).map_pow, (algebraMap O⟦X⟧ T).map_pow,
-        algebraMap_one_add_X_pow, one_pow, (algebraMap O⟦X⟧ T).map_one, sub_self, mul_zero])
+      rw [map_mul, IsLocalization.Away.lift_eq]
+      simp [h, algebraMap_one_add_X_pow, -map_add])
 
 private theorem unitsEnd_algebraMap [NeZero N] (a : (ZMod N)ˣ) (f : O⟦X⟧) :
     unitsEnd (S := S) a (algebraMap O⟦X⟧ T f) =
@@ -122,17 +117,16 @@ private theorem unitsEnd_algebraMap [NeZero N] (a : (ZMod N)ˣ) (f : O⟦X⟧) :
 
 private theorem unitsEnd_one [NeZero N] :
     unitsEnd (O := O) (S := S) (1 : (ZMod N)ˣ) = RingHom.id _ :=
-  ringHom_ext fun f ↦ by
-    rw [unitsEnd_algebraMap, algebraMap_frobeniusSubst_congr (b := 1), frobeniusSubst_one,
-      AlgHom.id_apply, RingHom.id_apply]
+  IsLocalization.ringHom_ext_quotient (.powers (X : O⟦X⟧)) <| RingHom.ext fun f ↦ by
+    rw [RingHom.comp_apply, RingHom.id_comp, unitsEnd_algebraMap,
+      algebraMap_frobeniusSubst_congr (b := 1), frobeniusSubst_one, AlgHom.id_apply]
     rw [← ZMod.natCast_eq_natCast_iff]
     simp
 
 private theorem unitsEnd_mul [NeZero N] (a b : (ZMod N)ˣ) :
     unitsEnd (O := O) (S := S) (a * b) = (unitsEnd a).comp (unitsEnd b) :=
-  ringHom_ext fun f ↦ by
-    rw [RingHom.comp_apply, unitsEnd_algebraMap, unitsEnd_algebraMap, unitsEnd_algebraMap,
-      frobeniusSubst_frobeniusSubst]
+  IsLocalization.ringHom_ext_quotient (.powers (X : O⟦X⟧)) <| RingHom.ext fun f ↦ by
+    simp only [RingHom.comp_apply, unitsEnd_algebraMap, frobeniusSubst_frobeniusSubst]
     refine algebraMap_frobeniusSubst_congr ?_ f
     rw [← ZMod.natCast_eq_natCast_iff]
     simp

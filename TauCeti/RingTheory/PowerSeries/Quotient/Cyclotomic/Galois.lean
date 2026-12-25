@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.Cyclotomic.Irreducible
 public import TauCeti.RingTheory.PowerSeries.Quotient.Cyclotomic.PadicField
 public import TauCeti.RingTheory.PowerSeries.Quotient.Cyclotomic.UnitsAction
 
-import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
+import TauCeti.RingTheory.Localization.Ideal
 
 /-!
 # The action of `(ℤ/p ^ r)ˣ` on `Π_{j < r} ℚ_p(ζ_{p ^ (j + 1)})` is the Galois action
@@ -87,8 +87,8 @@ theorem quotientEquivPiCyclotomicField_unitsRingAut (r : ℕ) (a : (ZMod (p ^ r)
       (ZMod.unitsMap (pow_dvd_pow p j.isLt) a)
   let ev := (Pi.evalRingHom _ j).comp (quotientEquivPiCyclotomicField p hO S r).toRingHom
   have key : ev.comp (unitsRingAut S (p ^ r) a).toRingHom = σ.toRingEquiv.toRingHom.comp ev := by
-    refine Ideal.Quotient.ringHom_ext <|
-      IsLocalization.ringHom_ext (.powers (PowerSeries.X : O⟦X⟧)) <| RingHom.ext fun f ↦ ?_
+    refine IsLocalization.ringHom_ext_quotient (.powers (PowerSeries.X : O⟦X⟧)) <|
+      RingHom.ext fun f ↦ ?_
     have hf := evalZetaSubOne_frobeniusSubst p j σ (c := (a : ZMod (p ^ r)).val) (by
       rw [autEquivPow_symm_apply_zeta]
       refine pow_eq_pow_of_modEq ?_ (zeta_pow _ _ _)

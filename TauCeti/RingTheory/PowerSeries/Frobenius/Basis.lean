@@ -125,16 +125,15 @@ variable (R) in
 @[simp]
 theorem frobeniusSubst_one : frobeniusSubst R 1 = AlgHom.id R R⟦X⟧ := by
   ext1 f
-  rw [frobeniusSubst_apply, pow_one, add_sub_cancel_left, ← map_algebraMap_eq_subst_X,
-    Algebra.algebraMap_self, map_id, id_eq, AlgHom.id_apply]
+  simp [frobeniusSubst_apply]
 
 /-- The substitutions `X ↦ (1 + X) ^ p - 1` compose by multiplying the exponents. -/
 theorem frobeniusSubst_frobeniusSubst (q : ℕ) (f : R⟦X⟧) :
     frobeniusSubst R p (frobeniusSubst R q f) = frobeniusSubst R (p * q) f := by
   rw [frobeniusSubst_apply q, frobeniusSubst_apply p,
     subst_comp_subst_apply (hasSubst_one_add_X_pow_sub_one q) (hasSubst_one_add_X_pow_sub_one p),
-    ← frobeniusSubst_apply p, map_sub, map_pow, frobeniusSubst_one_add_X, map_one, ← pow_mul,
-    ← frobeniusSubst_apply]
+    ← frobeniusSubst_apply p]
+  simp [frobeniusSubst_apply (p * q), pow_mul]
 
 @[simp]
 theorem constantCoeff_frobeniusSubst (f : R⟦X⟧) :
