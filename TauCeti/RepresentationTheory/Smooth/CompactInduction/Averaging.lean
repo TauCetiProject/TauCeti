@@ -173,13 +173,9 @@ noncomputable def averageToCompactInduction (S : CompactOpens G) :
       refine hx (averageFun_of_forall_notMem σ hH μ (fun h hh ↦ hn ⟨_, hh, ?_⟩) v)
       exact QuotientGroup.eq.2 (by simp)⟩⟩
   map_add' v w := Subtype.ext <| Subtype.ext <| funext fun x ↦ by
-    -- `averageFun` is the underlying function
-    change averageFun σ hH μ S (v + w) x = averageFun σ hH μ S v x + averageFun σ hH μ S w x
-    simp only [averageFun, map_add]
+    simp only [Submodule.coe_add, Pi.add_apply, averageFun, map_add]
   map_smul' a v := Subtype.ext <| Subtype.ext <| funext fun x ↦ by
-    -- `averageFun` is the underlying function
-    change averageFun σ hH μ S (a • v) x = a • averageFun σ hH μ S v x
-    simp only [averageFun, map_smul]
+    simp only [RingHom.id_apply, Submodule.coe_smul, Pi.smul_apply, averageFun, map_smul]
 
 private theorem averageToCompactInduction_val (S : CompactOpens G) (v : V) (x : G) :
     (averageToCompactInduction σ hH μ S v).val.val x = averageFun σ hH μ S v x :=
@@ -250,9 +246,8 @@ theorem averageToCompactInduction_smul {U₁ : OpenSubgroup H} (hU₁ : IsCompac
         averageToCompactInduction σ hH μ S (σ h⁻¹ v) := by
   classical
   refine Subtype.ext <| Subtype.ext <| funext fun x ↦ ?_
-  -- `averageFun` is the underlying function
-  change averageFun σ hH μ ((h : G) • S) v x =
-    ((rightTranslationCharacter A hU₁ h₁ h)⁻¹ : Aˣ) • averageFun σ hH μ S (σ h⁻¹ v) x
+  rw [Units.smul_def, Submodule.coe_smul, Submodule.coe_smul, Pi.smul_apply,
+    averageToCompactInduction_val, averageToCompactInduction_val, ← Units.smul_def]
   have key : averageIntegrand σ hH ((h : G) • S) x v =
       compactlySupportedRep A Hᵐᵒᵖ H V (op h⁻¹) (averageIntegrand σ hH S x (σ h⁻¹ v)) := by
     refine LocallyConstant.compactlySupported.ext fun y ↦ ?_
@@ -353,13 +348,13 @@ theorem invariantsCompactInductionEquiv_averageToCompactInduction
   · subst hq
     rw [DFinsupp.single_eq_same, averageToCompactInduction_apply_of_forall_apply_eq σ hH _
       (fun _ ↦ CompactOpens.mem_subgroupTransporter hH) fun h hh ↦ ?_]
-    · rfl
+    · exact (Submodule.coe_smul _ _).symm
     · exact mem_stabilizer.1 <| mem_invariants_comp_subtype_iff.1 w.property <|
         Subgroup.mem_subgroupOf.2 <| mem_mackeySubgroup_iff.2
           ⟨h.property, (CompactOpens.mem_subgroupTransporter_smul_toCompactOpens hH hK).1 hh⟩
   · rw [DFinsupp.single_eq_of_ne (Ne.symm hq),
       averageToCompactInduction_apply_of_forall_notMem]
-    · rfl
+    · exact (ZeroMemClass.coe_zero _).symm
     · intro h hh
       rw [CompactOpens.mem_smul_iff_inv_smul_mem, OpenSubgroup.mem_toCompactOpens] at hh
       refine hq ?_
