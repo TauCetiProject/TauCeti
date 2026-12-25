@@ -43,6 +43,8 @@ every nonzero root has norm `b ^ m`.
 
 ## Main results
 
+* `Polynomial.map_sub_newtonSlopes_reverse_of_aroots_map_div`: if the roots of `P` are stable
+  under `α ↦ q / α`, the slopes of `reverse P` are stable under `s ↦ v q - s`.
 * `Polynomial.newtonSlopes_multiset_prod_X_sub_C`: the finite slopes of `∏ (X - α)` are the
   negated valuations of the nonzero `α`.
 * `Polynomial.newtonSlopes_eq_map_roots`: the finite slopes of a split polynomial are the
@@ -143,6 +145,38 @@ theorem addValuation_eq_neg_of_forall_mem_newtonSlopes_eq {K L : Type*} [Ring K]
   have hmem := neg_untop₀_mem_newtonSlopes_of_isRoot hw hf hα hroot
   rw [newtonSlopes_map f v φ hφ] at hmem
   rw [← WithTop.coe_untop₀_of_ne_top (mt (hw α) hα), ← hq _ hmem, neg_neg]
+
+/-- **Symmetry of the slopes from the stability of the roots.** Let `P` be a polynomial over `R`
+that splits over a field `K` in which `R` embeds, let its roots in `K` be stable under
+`α ↦ q / α`, and let `v q = c`
+and `v (P.coeff 0)` be finite. Then the Newton slopes of `reverse P` are stable under
+`s ↦ c - s`, with multiplicities. -/
+theorem map_sub_newtonSlopes_reverse_of_aroots_map_div {K : Type*} [Field K] [Algebra R K]
+    [FaithfulSMul R K] {q : R} {P : R[X]} {c : ℝ}
+    (hs : (P.map (algebraMap R K)).Splits)
+    (hP : (P.aroots K).map (algebraMap R K q / ·) = P.aroots K) (h0 : v (P.coeff 0) ≠ ⊤)
+    (hc : v q = c) :
+    (P.reverse.newtonSlopes v).map (c - ·) = P.reverse.newtonSlopes v := by
+  have hP0 : P.coeff 0 ≠ 0 := by
+    intro h
+    simp [h] at h0
+  -- the top coefficients of the functional equation show that `v lc(P)` is finite
+  have hl : v P.leadingCoeff ≠ ⊤ := by
+    intro h
+    have heq := C_coeff_zero_mul_reverse_of_aroots_map_div hs hP0 hP
+    have htop := congrArg (fun f : R[X] => v (f.coeff P.natDegree)) heq
+    simp only [coeff_C_mul, comp_C_mul_X_coeff, coeff_reverse, revAt_le (le_refl P.natDegree),
+      Nat.sub_self,
+      coeff_natDegree, v.map_mul, h, top_add] at htop
+    exact WithTop.add_ne_top.2 ⟨h0, h0⟩ htop
+  have h : P.reverse.newtonSlopes v = (P.newtonSlopes v).map (· + c) := by
+    have h := congrArg (·.newtonSlopes v) (C_coeff_zero_mul_reverse_of_aroots_map_div hs hP0 hP)
+    rw [newtonSlopes_C_mul _ v h0, newtonSlopes_C_mul _ v hl,
+      newtonSlopes_comp_C_mul_X _ v (by simp [hc])] at h
+    simpa [hc] using h
+  conv_rhs => rw [h]
+  rw [newtonSlopes_reverse, Multiset.map_map]
+  exact Multiset.map_congr rfl fun s _ => by simp [add_comm]
 
 variable [IsDomain R]
 

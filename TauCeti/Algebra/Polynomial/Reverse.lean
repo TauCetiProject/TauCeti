@@ -721,15 +721,25 @@ theorem coeff_reflect_comp_X_sub_C [Ring R] (a₀ : R) {d : ℕ} {Q : R[X]}
     coeff_taylor_eq_coeff_of_natDegree_le (natDegree_reflect_le_of_natDegree_le hQ),
     coeff_reflect_self, coeff_zero_eq_eval_zero]
 
+/-- The reverse of a split polynomial `f` over a domain is its leading coefficient times the
+product of the factors `1 - α * X` over the roots `α` of `f`. -/
+theorem Splits.reverse_eq_C_mul_prod_roots {R : Type*} [CommRing R] [IsDomain R] {f : R[X]}
+    (hf : f.Splits) :
+    f.reverse = C f.leadingCoeff * (f.roots.map fun α => 1 - C α * X).prod := by
+  conv_lhs => rw [hf.eq_prod_roots]
+  rw [reverse_mul_of_domain, reverse_C,
+    reverse_multiset_prod_of_monic (by simp [monic_X_sub_C]), Multiset.map_map]
+  exact congrArg _ (congrArg _ (Multiset.map_congr rfl fun α _ => by
+    simpa using reverse_X_sub_C_pow α 1))
+
 /-- Over a field, the reverse of a split polynomial splits: each linear factor `X + C a` reverses
 to `1 + C a * X`, of degree at most one. -/
 theorem Splits.reverse {K : Type*} [Field K] {p : K[X]} (hp : p.Splits) : p.reverse.Splits := by
-  obtain ⟨m, hm⟩ := splits_iff_exists_multiset'.mp hp
-  rw [hm, reverse_mul_of_domain, reverse_C,
-    reverse_multiset_prod_of_monic (by simp [monic_X_add_C]), Multiset.map_map]
+  rw [hp.reverse_eq_C_mul_prod_roots]
   refine (Splits.C _).mul (.multisetProd fun q hq ↦ ?_)
   obtain ⟨a, -, rfl⟩ := Multiset.mem_map.mp hq
-  exact .of_natDegree_le_one ((reverse_natDegree_le _).trans (natDegree_X_add_C a).le)
+  exact .of_natDegree_le_one ((natDegree_sub_le _ _).trans
+    (max_le (by simp) ((natDegree_C_mul_le _ _).trans natDegree_X_le)))
 
 /-- Over a field, the reflection of a split polynomial at a bound on its degree splits: it is
 the reverse times a power of `X`. -/
@@ -769,13 +779,6 @@ where `lc(f)` is the leading coefficient. -/
 theorem Splits.C_coeff_zero_mul_reverse_of_roots_map_div {K : Type*} [Field K] {f : K[X]}
     (hf : f.Splits) {q : K} (h0 : f.coeff 0 ≠ 0) (h : f.roots.map (q / ·) = f.roots) :
     C (f.coeff 0) * f.reverse = C f.leadingCoeff * f.comp (C q * X) := by
-  have hrev : f.reverse = C f.leadingCoeff * (f.roots.map fun α => 1 - C α * X).prod := by
-    conv_lhs => rw [hf.eq_prod_roots]
-    rw [reverse_mul_of_domain, reverse_C,
-      reverse_multiset_prod_of_monic (by simp [monic_X_sub_C]), Multiset.map_map]
-    exact congrArg _ (congrArg _ (Multiset.map_congr rfl fun α _ => by
-      simpa using reverse_X_sub_C_pow α 1))
-  rw [hrev]
   have hfac := hf.eq_C_mul_prod_roots_of_coeff_zero_ne_zero h0
   have hcomp : f.comp (C q * X) =
       C (f.coeff 0) * (f.roots.map fun α => 1 - C α * X).prod := by
@@ -785,7 +788,7 @@ theorem Splits.C_coeff_zero_mul_reverse_of_roots_map_div {K : Type*} [Field K] {
     refine congrArg _ (congrArg _ (Multiset.map_congr rfl fun α _ => ?_))
     simp only [Function.comp_apply, sub_comp, one_comp, mul_comp, C_comp, X_comp]
     rw [div_eq_inv_mul, C_mul, mul_assoc]
-  rw [hcomp]
+  rw [hf.reverse_eq_C_mul_prod_roots, hcomp]
   ring
 
 /-- **The functional equation from the stability of the roots.** Let `P` be a polynomial over `R`
