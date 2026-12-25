@@ -6,12 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
+public import Mathlib.Probability.Distributions.Cauchy
 public import Mathlib.Probability.HasLaw
 public import TauCeti.MeasureTheory.Measure.Dirac
 public import TauCeti.Probability.Distributions.Stable.Basic
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.MeasureTheory.Integral.Gamma
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Distributions.Cauchy.Basic
+import TauCeti.Probability.Distributions.Gaussian.CharFun
+import TauCeti.Probability.Distributions.Stable.Operations
 
 /-!
 # The density of a scalar stable law
@@ -45,6 +50,8 @@ is a Dirac mass, which has no density; its characteristic function is not integr
   functions are integrable.
 * `TauCeti.Probability.stableMeasure_eq_withDensity`: for positive scale the law is
   `volume.withDensity (stablePDF α β s m)`.
+* `TauCeti.Probability.stablePDFReal_two` and `TauCeti.Probability.stablePDFReal_one_zero`: the
+  normal density at `α = 2`, `|β| ≤ 1` and the Cauchy density at `α = 1`, `β = 0`.
 * `TauCeti.Probability.integrable_stablePDFReal`: the chosen real density is integrable for every
   parameter value.
 * `TauCeti.Probability.stablePDFReal_nonneg`, `TauCeti.Probability.continuous_stablePDFReal` and
@@ -137,6 +144,13 @@ theorem stablePDFReal_of_invalid (h : α ≤ 0 ∨ 2 < α ∨ 1 < |β|) (s : ℝ
   simp [stablePDFReal_def, Measure.charFunDensity_def, stableMeasure_of_invalid h,
     charFun_zero_measure]
 
+/-- Failure of the combined shape and skewness validity condition gives the zero density. -/
+-- The disjunctive variant is the simp rule; this hypothesis is not in simp normal form.
+theorem stablePDFReal_of_not_valid (h : ¬(α ∈ Ioc 0 2 ∧ |β| ≤ 1)) (s : ℝ≥0) (m x : ℝ) :
+    stablePDFReal α β s m x = 0 :=
+  stablePDFReal_of_invalid
+    (by simpa only [mem_Ioc, not_and_or, not_lt, not_le, or_assoc] using h) s m x
+
 /-- At scale zero the stable density vanishes. For a valid shape the law is a Dirac mass, whose
 characteristic function has modulus one and is not integrable; for an invalid shape the law is
 zero. -/
@@ -146,8 +160,7 @@ theorem stablePDFReal_zero_scale (α β m x : ℝ) : stablePDFReal α β 0 m x =
   · obtain ⟨hα, hβ⟩ := hv
     rw [stablePDFReal_def, stableMeasure_zero_scale hα hβ, Measure.charFunDensity_dirac,
       Pi.zero_apply]
-  · exact stablePDFReal_of_invalid
-      (by simpa only [mem_Ioc, not_and_or, not_lt, not_le, or_assoc] using hv) 0 m x
+  · exact stablePDFReal_of_not_valid hv 0 m x
 
 /-- At scale zero the stable density vanishes. -/
 @[simp]
@@ -238,6 +251,41 @@ theorem stableMeasure_eq_withDensity_ofReal (α β : ℝ) (hs : 0 < s) (m : ℝ)
     stableMeasure α β s m =
       volume.withDensity fun x ↦ ENNReal.ofReal (stablePDFReal α β s m x) := by
   rw [stableMeasure_eq_withDensity α β hs, funext (stablePDF_eq_ofReal α β s m)]
+
+/-- At `α = 2` the stable density is the normal density with mean `m` and variance `2 s²`. At scale
+zero both sides are `0`. -/
+@[simp]
+theorem stablePDFReal_two (hβ : |β| ≤ 1) (s : ℝ≥0) (m : ℝ) :
+    stablePDFReal 2 β s m = gaussianPDFReal m (2 * s ^ 2) := by
+  rw [funext (stablePDFReal_def 2 β s m), stableMeasure_two hβ, charFunDensity_gaussianReal]
+
+/-- At `α = 1` and skewness `0` the stable density is the Cauchy density. At scale zero both sides
+are `0`. -/
+@[simp]
+theorem stablePDFReal_one_zero (s : ℝ≥0) (m : ℝ) :
+    stablePDFReal 1 0 s m = cauchyPDFReal m s := by
+  rcases eq_zero_or_pos s with rfl | hs
+  · ext x
+    simp
+  refine continuous_eq_of_withDensity_ofReal_eq (ν := volume) (continuous_stablePDFReal 1 0 s m)
+    (contDiff_cauchyPDFReal m s (n := 0)).continuous (stablePDFReal_nonneg 1 0 s m)
+    (fun x ↦ (cauchyPDF_pos m hs.ne' x).le) ?_
+  rw [← stableMeasure_eq_withDensity_ofReal 1 0 hs, stableMeasure_one_zero,
+    cauchyMeasure_of_scale_ne_zero m hs.ne', funext (cauchyPDF_def m s)]
+
+/-- At `α = 2` the `ℝ≥0∞`-valued stable density is the normal density with mean `m` and variance
+`2 s²`. -/
+@[simp]
+theorem stablePDF_two (hβ : |β| ≤ 1) (s : ℝ≥0) (m : ℝ) :
+    stablePDF 2 β s m = gaussianPDF m (2 * s ^ 2) := by
+  ext x
+  rw [stablePDF_eq_ofReal, stablePDFReal_two hβ, gaussianPDF]
+
+/-- At `α = 1` and skewness `0` the `ℝ≥0∞`-valued stable density is the Cauchy density. -/
+@[simp]
+theorem stablePDF_one_zero (s : ℝ≥0) (m : ℝ) : stablePDF 1 0 s m = cauchyPDF m s := by
+  ext x
+  rw [stablePDF_eq_ofReal, stablePDFReal_one_zero, cauchyPDF_def]
 
 /-- The chosen real stable density is integrable for every parameter value. At zero scale and
 at invalid parameters this uses the library's zero-density convention. -/
