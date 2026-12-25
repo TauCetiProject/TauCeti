@@ -10,7 +10,6 @@ public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Defs
 public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Star
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Algebra.Order.Group.End
-import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.LineGraph.Whitney
@@ -155,55 +154,51 @@ theorem not_injective_lineGraphAutHom_top_fin_two :
   have := congrArg (· 0) (h (hswap.trans (map_one _).symm))
   simp [Iso.completeGraph] at this
 
-/-- A graph on four vertices `A₀, A₁, A₂, v` in which `v` is adjacent to `A₀, A₁, A₂` and at least
-one chord among `A₀, A₁, A₂` is present is isomorphic to `K₄`, `diamondGraph` or `pawGraph`. -/
-private theorem nonempty_iso_top_or_diamond_or_paw {v A₀ A₁ A₂ : V}
-    (hvA₀ : v ≠ A₀) (hvA₁ : v ≠ A₁) (hvA₂ : v ≠ A₂)
-    (hA₀₁ : A₀ ≠ A₁) (hA₀₂ : A₀ ≠ A₂) (hA₁₂ : A₁ ≠ A₂)
-    (hverts : ∀ x, x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂)
-    (h0 : G.Adj v A₀) (h1 : G.Adj v A₁) (h2 : G.Adj v A₂)
-    (hchord : G.Adj A₀ A₁ ∨ G.Adj A₀ A₂ ∨ G.Adj A₁ A₂) :
+/-- A graph on four vertices enumerated by `e : Fin 4 ≃ V` in which `e 0` is adjacent to
+`e 1, e 2, e 3` and at least one chord among `e 1, e 2, e 3` is present is isomorphic to `K₄`,
+`diamondGraph` or `pawGraph`. -/
+private theorem nonempty_iso_top_or_diamond_or_paw (e : Fin 4 ≃ V)
+    (h1 : G.Adj (e 0) (e 1)) (h2 : G.Adj (e 0) (e 2)) (h3 : G.Adj (e 0) (e 3))
+    (hchord : G.Adj (e 1) (e 2) ∨ G.Adj (e 1) (e 3) ∨ G.Adj (e 2) (e 3)) :
     Nonempty (G ≃g (⊤ : SimpleGraph (Fin 4))) ∨
       Nonempty (G ≃g diamondGraph) ∨ Nonempty (G ≃g pawGraph) := by
-  let f : Fin 4 → V := ![A₀, A₁, A₂, v]
-  have hf : Function.Bijective f :=
-    ⟨fun i j h ↦ by fin_cases i <;> fin_cases j <;> simp_all [f, Ne.symm], fun x ↦ by
-      rcases hverts x with rfl | rfl | rfl | rfl
-      exacts [⟨3, rfl⟩, ⟨0, rfl⟩, ⟨1, rfl⟩, ⟨2, rfl⟩]⟩
-  let e : Fin 4 ≃ V := Equiv.ofBijective f hf
-  let eG : G ≃g G.comap e := { toEquiv := e.symm, map_rel_iff' := fun {_ _} ↦ by simp }
   have mkIso (H : SimpleGraph (Fin 4)) (σ : Equiv.Perm (Fin 4))
-      (hσ : ∀ i j : Fin 4, H.Adj (σ i) (σ j) ↔ G.Adj (f i) (f j)) : Nonempty (G ≃g H) :=
-    ⟨eG.trans { toEquiv := σ, map_rel_iff' := fun {i j} ↦ hσ i j }⟩
-  have h0' := h0.symm; have h1' := h1.symm; have h2' := h2.symm
-  by_cases h01 : G.Adj A₀ A₁ <;> by_cases h02 : G.Adj A₀ A₂ <;> by_cases h12 : G.Adj A₁ A₂
+      (hσ : ∀ i j : Fin 4, H.Adj (σ i) (σ j) ↔ G.Adj (e i) (e j)) : Nonempty (G ≃g H) :=
+    ⟨(Iso.comap e G).symm.trans { toEquiv := σ, map_rel_iff' := fun {i j} ↦ hσ i j }⟩
+  have h1' := h1.symm; have h2' := h2.symm; have h3' := h3.symm
+  by_cases h12 : G.Adj (e 1) (e 2) <;> by_cases h13 : G.Adj (e 1) (e 3) <;>
+    by_cases h23 : G.Adj (e 2) (e 3)
   · exact Or.inl <| mkIso ⊤ (Equiv.refl _) fun i j ↦ by
       fin_cases i <;> fin_cases j <;>
-        simp [f, h0, h0', h1, h1', h2, h2', h01, h01.symm, h02, h02.symm, h12, h12.symm]
+        simp [h1, h1', h2, h2', h3, h3', h12, h12.symm, h13, h13.symm, h23, h23.symm]
+  · exact Or.inr <| Or.inl <| mkIso diamondGraph
+      ((Equiv.swap 0 2).trans (Equiv.swap 1 3)) fun i j ↦ by
+      fin_cases i <;> fin_cases j <;>
+        simp [Equiv.swap_apply_def, h1, h1', h2, h2', h3, h3', h12, h12.symm, h13, h13.symm,
+          h23, mt Adj.symm h23]
+  · exact Or.inr <| Or.inl <| mkIso diamondGraph (Equiv.swap 0 3) fun i j ↦ by
+      fin_cases i <;> fin_cases j <;>
+        simp [Equiv.swap_apply_def, h1, h1', h2, h2', h3, h3', h12, h12.symm, h13,
+          mt Adj.symm h13, h23, h23.symm]
+  · exact Or.inr <| Or.inr <| mkIso pawGraph (Equiv.swap 0 2) fun i j ↦ by
+      fin_cases i <;> fin_cases j <;>
+        simp [Equiv.swap_apply_def, h1, h1', h2, h2', h3, h3', h12, h12.symm, h13,
+          mt Adj.symm h13, h23, mt Adj.symm h23]
   · exact Or.inr <| Or.inl <| mkIso diamondGraph (Equiv.swap 0 2) fun i j ↦ by
       fin_cases i <;> fin_cases j <;>
-        simp [f, Equiv.swap_apply_def, h0, h0', h1, h1', h2, h2', h01, h01.symm, h02, h02.symm,
-          h12, mt Adj.symm h12]
-  · exact Or.inr <| Or.inl <| mkIso diamondGraph (Equiv.swap 1 2) fun i j ↦ by
+        simp [Equiv.swap_apply_def, h1, h1', h2, h2', h3, h3', h12, mt Adj.symm h12, h13,
+          h13.symm, h23, h23.symm]
+  · exact Or.inr <| Or.inr <| mkIso pawGraph
+      ((Equiv.swap 2 3).trans (Equiv.swap 0 2)) fun i j ↦ by
       fin_cases i <;> fin_cases j <;>
-        simp [f, Equiv.swap_apply_def, h0, h0', h1, h1', h2, h2', h01, h01.symm, h02,
-          mt Adj.symm h02, h12, h12.symm]
-  · exact Or.inr <| Or.inr <| mkIso pawGraph (Equiv.swap 2 3) fun i j ↦ by
+        simp [Equiv.swap_apply_def, h1, h1', h2, h2', h3, h3', h12, mt Adj.symm h12, h13,
+          h13.symm, h23, mt Adj.symm h23]
+  · exact Or.inr <| Or.inr <| mkIso pawGraph
+      ((Equiv.swap 1 3).trans (Equiv.swap 0 2)) fun i j ↦ by
       fin_cases i <;> fin_cases j <;>
-        simp [f, Equiv.swap_apply_def, h0, h0', h1, h1', h2, h2', h01, h01.symm, h02,
-          mt Adj.symm h02, h12, mt Adj.symm h12]
-  · exact Or.inr <| Or.inl <| mkIso diamondGraph (Equiv.refl _) fun i j ↦ by
-      fin_cases i <;> fin_cases j <;>
-        simp [f, h0, h0', h1, h1', h2, h2', h01, mt Adj.symm h01, h02, h02.symm, h12, h12.symm]
-  · exact Or.inr <| Or.inr <| mkIso pawGraph ((Equiv.swap 1 2).trans (Equiv.swap 2 3)) fun i j ↦ by
-      fin_cases i <;> fin_cases j <;>
-        simp [f, Equiv.swap_apply_def, h0, h0', h1, h1', h2, h2', h01, mt Adj.symm h01, h02,
-          h02.symm, h12, mt Adj.symm h12]
-  · exact Or.inr <| Or.inr <| mkIso pawGraph ((Equiv.swap 0 2).trans (Equiv.swap 2 3)) fun i j ↦ by
-      fin_cases i <;> fin_cases j <;>
-        simp [f, Equiv.swap_apply_def, h0, h0', h1, h1', h2, h2', h01, mt Adj.symm h01, h02,
-          mt Adj.symm h02, h12, h12.symm]
-  · exact (hchord.elim h01 (·.elim h02 h12)).elim
+        simp [Equiv.swap_apply_def, h1, h1', h2, h2', h3, h3', h12, mt Adj.symm h12, h13,
+          mt Adj.symm h13, h23, h23.symm]
+  · exact (hchord.elim h12 (·.elim h13 h23)).elim
 
 /-- For a preconnected graph not isomorphic to `K₄`, the diamond or the paw, every automorphism of
 its line graph preserves stars. -/
@@ -217,24 +212,10 @@ theorem Iso.starPreserving_of_preconnected (φ : G.lineGraph ≃g G.lineGraph) (
   have : Nonempty V := ⟨v⟩
   obtain ⟨e₀, e₁, e₂, he₀, he₁, he₂, hcover, a, b, c, hab, hac, hbc, hφ₀, hφ₁, hφ₂⟩ :=
     φ.exists_triangle_of_not_star hv
-  obtain ⟨d₀₁, d₀₂, d₁₂⟩ := φ.ne_of_triangle_image hab hac hbc hφ₀ hφ₁ hφ₂
-  obtain ⟨A₀, A₁, A₂, hA₀eq, hA₁eq, hA₂eq, hA₀, hA₁, hA₂, hvA₀, hvA₁, hvA₂,
-    hA₀₁, hA₀₂, hA₁₂⟩ := exists_endpoints_of_three_star he₀ he₁ he₂ d₀₁ d₀₂ d₁₂
-  have hlocal := φ.eq_spoke_or_chord_of_triangle_image hG he₀ he₁ he₂ hcover
-    hab hac hbc hφ₀ hφ₁ hφ₂
-  simp only [← hA₀eq, ← hA₁eq, ← hA₂eq] at hlocal
-  have hverts : ∀ x : V, x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂ :=
-    hG.mem_of_forall_edge_endpoints_mem ⟨e₀, e₀.property⟩
-      (S := {x | x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂}) fun e x hx ↦ by
-        rcases hlocal e with rfl | rfl | rfl | h | h | h
-        · rw [hA₀, Sym2.mem_iff] at hx; grind
-        · rw [hA₁, Sym2.mem_iff] at hx; grind
-        · rw [hA₂, Sym2.mem_iff] at hx; grind
-        · rw [h, Sym2.mem_iff] at hx; grind
-        · rw [h, Sym2.mem_iff] at hx; grind
-        · rw [h, Sym2.mem_iff] at hx; grind
+  obtain ⟨A₀, A₁, A₂, hA₀, hA₁, hA₂, -, -, -, -, -, -, hlocal, -, hf⟩ :=
+    φ.exists_endpoints_of_triangle_image hG he₀ he₁ he₂ hcover hab hac hbc hφ₀ hφ₁ hφ₂
   by_cases hchord : G.Adj A₀ A₁ ∨ G.Adj A₀ A₂ ∨ G.Adj A₁ A₂
-  · rcases nonempty_iso_top_or_diamond_or_paw hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hverts
+  · rcases nonempty_iso_top_or_diamond_or_paw (Equiv.ofBijective _ hf)
       ((mem_edgeSet G).1 (hA₀ ▸ e₀.property)) ((mem_edgeSet G).1 (hA₁ ▸ e₁.property))
       ((mem_edgeSet G).1 (hA₂ ▸ e₂.property)) hchord with h | h | h
     · exact h4.elim h.some
@@ -303,7 +284,7 @@ theorem lineGraphAutEquiv_apply (hG : G.Preconnected)
 /-- Coercing `SimpleGraph.lineGraphAutEquiv` to a monoid homomorphism recovers
 `SimpleGraph.lineGraphAutHom`. -/
 @[simp]
-theorem coe_lineGraphAutEquiv (hG : G.Preconnected)
+theorem toMonoidHom_lineGraphAutEquiv (hG : G.Preconnected)
     (h2 : IsEmpty (G ≃g (⊤ : SimpleGraph (Fin 2))))
     (h4 : IsEmpty (G ≃g (⊤ : SimpleGraph (Fin 4))))
     (hd : IsEmpty (G ≃g diamondGraph)) (hp : IsEmpty (G ≃g pawGraph)) :
