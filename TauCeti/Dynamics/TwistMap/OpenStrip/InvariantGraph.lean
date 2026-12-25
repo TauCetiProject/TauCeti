@@ -73,6 +73,15 @@ def verticalImageSlope (F : ℝ × ℝ → ℝ × ℝ) (p : ℝ × ℝ) : ℝ :=
 theorem verticalImageSlope_def (F : ℝ × ℝ → ℝ × ℝ) (p : ℝ × ℝ) :
     verticalImageSlope F p = (fderiv ℝ F p (0, 1)).2 / (fderiv ℝ F p (0, 1)).1 := (rfl)
 
+/-- Where `F` is differentiable, `verticalImageSlope F (x, y)` is the ratio `∂_yF₂ / ∂_yF₁` of the
+partial derivatives of the coordinates of `F` along the vertical. -/
+theorem verticalImageSlope_eq_deriv_div_deriv {F : ℝ × ℝ → ℝ × ℝ} {x y : ℝ}
+    (hF : DifferentiableAt ℝ F (x, y)) :
+    verticalImageSlope F (x, y) =
+      deriv (fun t ↦ (F (x, t)).2) y / deriv (fun t ↦ (F (x, t)).1) y := by
+  rw [verticalImageSlope_def, (hasDerivAt_fst_slice_right hF).deriv,
+    (hasDerivAt_snd_slice_right hF).deriv]
+
 /-- If `F (q + c) = F q + d` for all `q` near `p`, the slopes of the images of the verticals through
 `p + c` and through `p` are equal. For `c = d = (ℓ, 0)` this is the invariance of the slope under
 the translation by `ℓ`, for a map commuting with this translation near `p`. -/
@@ -220,17 +229,25 @@ protected theorem symm : IsOpenStripInvariantGraph ℓ J F.symm ψ where
     obtain ⟨s, rfl⟩ := h.surjective_fst_apply hF x
     rw [← h.apply_eq s, h.symm_apply_apply hF s]
 
-/-- The inverse of a twist lift maps the part of the strip below an invariant graph into itself. -/
-theorem snd_symm_apply_lt {x w : ℝ} (hw : w ∈ J) (hxw : w < ψ x) :
-    (F.symm (x, w)).2 < ψ (F.symm (x, w)).1 := by
+/-- A point of the strip is above an invariant graph of a twist lift exactly when its image under
+the inverse is. -/
+theorem lt_snd_symm_apply_iff {x w : ℝ} (hw : w ∈ J) :
+    ψ (F.symm (x, w)).1 < (F.symm (x, w)).2 ↔ ψ x < w := by
+  have hp : (x, w) ∈ (univ ×ˢ J : Set (ℝ × ℝ)) := ⟨mem_univ x, hw⟩
+  rw [← h.lt_snd_apply_iff hF (hF.mapsTo_symm hp).2, Prod.mk.eta,
+    F.right_inv (hF.target_eq ▸ hp)]
+
+/-- A point of the strip is below an invariant graph of a twist lift exactly when its image under
+the inverse is. -/
+theorem snd_symm_apply_lt_iff {x w : ℝ} (hw : w ∈ J) :
+    (F.symm (x, w)).2 < ψ (F.symm (x, w)).1 ↔ w < ψ x := by
   have hp : (x, w) ∈ (univ ×ˢ J : Set (ℝ × ℝ)) := ⟨mem_univ x, hw⟩
   rw [← h.snd_apply_lt_iff hF (hF.mapsTo_symm hp).2, Prod.mk.eta,
     F.right_inv (hF.target_eq ▸ hp)]
-  exact hxw
 
 /-- The inverse of a twist lift maps a point `(x, w)` of the strip below an invariant graph to the
 right of the preimage of the point `(x, ψ x)` of the graph. -/
-theorem fst_symm_apply_lt_fst_symm_apply {x w : ℝ} (hw : w ∈ J) (hxw : w < ψ x) :
+private theorem fst_symm_apply_lt_fst_symm_apply {x w : ℝ} (hw : w ∈ J) (hxw : w < ψ x) :
     (F.symm (x, ψ x)).1 < (F.symm (x, w)).1 := by
   have hp : (x, w) ∈ (univ ×ˢ J : Set (ℝ × ℝ)) := ⟨mem_univ x, hw⟩
   have hFq : F ((F.symm (x, w)).1, (F.symm (x, w)).2) = (x, w) :=
@@ -240,7 +257,7 @@ theorem fst_symm_apply_lt_fst_symm_apply {x w : ℝ} (hw : w ∈ J) (hxw : w < �
     exact F.right_inv (hF.target_eq ▸ h.mk_mem_strip x)
   refine (h.strictMono_fst_apply hF).lt_iff_lt.1 ?_
   have := hF.strictMonoOn_fst (F.symm (x, w)).1 (hF.mapsTo_symm hp).2 (h.mem _)
-    (h.snd_symm_apply_lt hF hw hxw)
+    ((h.snd_symm_apply_lt_iff hF hw).2 hxw)
   simp only [hFq] at this
   simpa only [hx] using this
 
@@ -307,7 +324,8 @@ theorem verticalImageSlope_symm_le_upperRightDini (x : ℝ) :
     (hF.fderiv_symm_fst_ne_zero (h.mk_mem_strip x)) ((h.symm hstrip).snd_apply x).symm
     ((hJ.and self_mem_nhdsWithin).mono fun y hy ↦
       h.fst_symm_apply_lt_fst_symm_apply hstrip hy.1 hy.2)
-    ((hJ.and self_mem_nhdsWithin).mono fun y hy ↦ (h.snd_symm_apply_lt hstrip hy.1 hy.2).le)
+    ((hJ.and self_mem_nhdsWithin).mono fun y hy ↦
+      ((h.snd_symm_apply_lt_iff hstrip hy.1).2 hy.2).le)
 
 /-- **Invariant graphs are Lipschitz, with explicit constant.** An invariant graph of a monotone
 twist map `F` is `K`-Lipschitz as soon as, at its points, the slopes of the images of the verticals

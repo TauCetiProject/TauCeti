@@ -63,8 +63,7 @@ theorem verticalImageSlope_nextCollision {s v : ℝ} (hs : ContDiffAt ℝ 2 χ s
     verticalImageSlope χ.nextCollision (s, v) =
       deriv (χ.nextTangential s) v / deriv (χ.nextParam s) v := by
   have hd := χ.differentiableAt_nextCollision (x := (s, v)) hs ht hv
-  rw [verticalImageSlope_def, ← (hasDerivAt_fst_slice_right hd).deriv,
-    ← (hasDerivAt_snd_slice_right hd).deriv]
+  rw [verticalImageSlope_eq_deriv_div_deriv hd]
   simp only [nextCollision_apply]
 
 /-- **Time reversal of the slopes.** For a `C²` table, the slope of the image under `B⁻¹` of the
@@ -79,8 +78,7 @@ theorem verticalImageSlope_nextCollisionPartialDiffeomorph_symm (hn : 1 ≤ n)
   have hd := (χ.isMonotoneTwistMap_nextCollisionPartialDiffeomorph_symm hn hχ).differentiableAt
     (p := (s, v)) ⟨mem_univ s, hv⟩
   rw [verticalImageSlope_nextCollision hχ₂.contDiffAt hχ₂.contDiffAt hv',
-    verticalImageSlope_def, ← (hasDerivAt_fst_slice_right hd).deriv,
-    ← (hasDerivAt_snd_slice_right hd).deriv]
+    verticalImageSlope_eq_deriv_div_deriv hd]
   simp only [nextCollisionPartialDiffeomorph_symm_apply,
     deriv_sub_const_fun, deriv.fun_neg, deriv_comp_neg, neg_neg, div_neg]
 
