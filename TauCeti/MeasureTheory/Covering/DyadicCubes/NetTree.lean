@@ -98,8 +98,7 @@ theorem dist_parentPt_lt (T : NetTree X δ) (k : ℤ) (w : X) :
   · rw [parentPt_of_notMem T k hw, dist_self]
     exact dist_nonneg.trans_lt (T.exists_mem_dist_lt k w).choose_spec.2
 
-/-- A scale `δ` that carries a net tree on a space with a point `x` is positive: some net point
-lies at distance less than `δ ^ (1 : ℤ) = δ` from `x`. -/
+/-- The scale `δ` of a net tree on a nonempty space is positive. -/
 theorem delta_pos (T : NetTree X δ) (x : X) : 0 < δ := by
   obtain ⟨z, -, hz⟩ := T.exists_mem_dist_lt 1 x
   rw [zpow_one] at hz

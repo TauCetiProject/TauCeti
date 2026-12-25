@@ -79,7 +79,7 @@ theorem ancestor_add (T : NetTree X δ) (k : ℤ) (m : ℕ) :
       show k + ((m + n : ℕ) : ℤ) = (k + (m : ℕ)) + (n : ℕ) by omega]
     exact ancestor_add T k m n _
 
-/-- The successor step of the ancestor map, taking the parent first: the `(n + 1)`-step ancestor
+/-- The successor step of the ancestor map, taking the parent last: the `(n + 1)`-step ancestor
 at level `k` is the parent of the `n`-step ancestor at level `k + 1`. -/
 theorem ancestor_succ' (T : NetTree X δ) (k : ℤ) (n : ℕ) (x : X) :
     ancestor T k (n + 1) x = parentPt T k (ancestor T (k + 1) n x) := by
