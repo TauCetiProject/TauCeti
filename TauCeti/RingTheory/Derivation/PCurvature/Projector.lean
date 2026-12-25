@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Module.LinearMap.Basic
 public import Mathlib.LinearAlgebra.Projection
 import Mathlib.Data.Nat.Factorial.NatCast
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Algebra.Module.NatInt
+import TauCeti.Algebra.Ring.Commutator
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.LinearAlgebra.End.Basic
@@ -55,18 +57,6 @@ theorem katzProjector_apply (N : Module.End R M) (x : A) (n : ℕ) (m : M) :
       ∑ k ∈ range n, ((-1 : A) ^ k * (Ring.inverse (k ! : A) * x ^ k)) • (N ^ k) m := by
   simp [katzProjector, LinearMap.sum_apply]
 
-omit [SMulCommClass R A M] in
-/-- An endomorphism commutes with the scalar action of a total inverse of a natural number. -/
-private theorem map_ringInverse_natCast_smul (L : Module.End R M) (n : ℕ) (m : M) :
-    L (Ring.inverse (n : A) • m) = Ring.inverse (n : A) • L m := by
-  by_cases hn : IsUnit (n : A)
-  · apply hn.smul_left_cancel.mp
-    have hmap (y : M) : (n : A) • L y = L ((n : A) • y) := by
-      simpa only [Nat.cast_smul_eq_nsmul] using (map_nsmul L n y).symm
-    rw [hmap]
-    simp only [← mul_smul, Ring.mul_inverse_cancel _ hn, one_smul]
-  · simp [hn]
-
 /-- Applying `N` to the `n + 1` term Taylor sum leaves the boundary term
 `((-1) ^ n * (Ring.inverse (n ! : A) * x ^ n)) • (N ^ (n + 1)) m`. -/
 theorem apply_katzProjector_succ (N : Module.End R M) {x : A}
@@ -74,17 +64,17 @@ theorem apply_katzProjector_succ (N : Module.End R M) {x : A}
     (m : M) {n : ℕ} (hn : IsUnit (n ! : A)) :
     N (N.katzProjector x (n + 1) m) =
       ((-1 : A) ^ n * (Ring.inverse (n ! : A) * x ^ n)) • (N ^ (n + 1)) m := by
+  let : SMulCommClass A R M := SMulCommClass.symm R A M
+  have hX : N * Module.toModuleEnd R M x = Module.toModuleEnd R M x * N + 1 :=
+    LinearMap.ext hN
   have hpow (k : ℕ) (y : M) :
       N (x ^ (k + 1) • y) = x ^ (k + 1) • N y + ((k + 1 : ℕ) : A) • (x ^ k • y) := by
-    induction k with
-    | zero => simpa using hN y
-    | succ k ih =>
-      have hcomm : Commute (((k + 1 : ℕ) : A)) x := Nat.cast_commute _ _
-      rw [pow_succ' x (k + 1), mul_smul, hN, ih, smul_add, ← mul_smul x _ (N y)]
-      rw [← mul_smul x _ (x ^ k • y), hcomm.eq.symm,
-        mul_smul (((k + 1 : ℕ) : A)) x (x ^ k • y), ← mul_smul x (x ^ k) y,
-        ← pow_succ' x k]
-      simp only [Nat.cast_add, Nat.cast_one, add_smul, one_smul, add_assoc]
+    have h := TauCeti.Associative.mul_pow_eq_pow_mul_add_nsmul_of_commutator_eq
+      hX (Commute.one_right _) (k + 1)
+    simp only [Nat.add_sub_cancel, mul_one, ← map_pow (Module.toModuleEnd R M)] at h
+    simpa only [mul_apply_eq_comp, LinearMap.add_apply, LinearMap.smul_apply,
+      Module.toModuleEnd_apply, DistribSMul.toLinearMap_apply, Nat.cast_smul_eq_nsmul]
+      using LinearMap.congr_fun h y
   rw [katzProjector_apply]
   induction n with
   | zero => simp
@@ -92,15 +82,14 @@ theorem apply_katzProjector_succ (N : Module.End R M) {x : A}
     have hn' : IsUnit (n ! : A) := hn.natCast_factorial_of_le n.le_succ
     have hfac : ((n + 1)! : A) = ((n + 1 : ℕ) : A) * n ! := by
       rw [Nat.factorial_succ, Nat.cast_mul]
-    have hu : IsUnit (((n + 1 : ℕ) : A)) :=
-      ((Nat.cast_commute _ _).isUnit_mul_iff.mp (hfac ▸ hn)).1
+    have hu : IsUnit (((n + 1 : ℕ) : A)) := hn.natCast_of_natCast_factorial n.succ_pos le_rfl
     have hcancel : Ring.inverse ((n + 1)! : A) * ((n + 1 : ℕ) : A) =
         Ring.inverse (n ! : A) := by
       rw [hfac, Ring.inverse_mul (.inl hu), mul_assoc, Ring.inverse_mul_cancel _ hu, mul_one]
     rw [sum_range_succ, map_add, ih hn']
     have hsign (k : ℕ) : (-1 : A) ^ k = (((-1 : ℤ) ^ k : ℤ) : A) := by simp
     simp only [mul_smul, hsign, Int.cast_smul_eq_zsmul,
-      map_zsmul, map_ringInverse_natCast_smul, hpow, smul_add]
+      map_zsmul, TauCeti.map_ringInverse_natCast_smul, hpow, smul_add]
     rw [← mul_smul (Ring.inverse ((n + 1)! : A)) (((n + 1 : ℕ) : A)), hcancel,
       ← mul_apply_eq_comp, ← pow_succ']
     simp only [pow_succ (-1 : ℤ), mul_neg_one, neg_zsmul]
@@ -191,15 +180,17 @@ with the Taylor projector. -/
 theorem commute_katzProjector (N L : Module.End R M) {x : A}
     (hL : ∀ m, L (x • m) = x • L m)
     (h : Commute L N) (n : ℕ) : Commute L (N.katzProjector x n) := by
+  let : SMulCommClass A R M := SMulCommClass.symm R A M
+  have hX : Commute L (Module.toModuleEnd R M x) := LinearMap.ext hL
   ext m
   simp only [mul_apply_eq_comp, katzProjector_apply, map_sum]
   have hpow (k : ℕ) (y : M) : L (x ^ k • y) = x ^ k • L y := by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ', mul_smul, hL, ih, smul_smul]
+    have hk : Commute L (Module.toModuleEnd R M (x ^ k)) := by
+      simpa only [map_pow] using hX.pow_right k
+    exact hk.apply_apply y
   refine sum_congr rfl fun k _ ↦ ?_
   have hsign : (-1 : A) ^ k = (((-1 : ℤ) ^ k : ℤ) : A) := by simp
   simp only [mul_smul, hsign, Int.cast_smul_eq_zsmul, map_zsmul,
-    map_ringInverse_natCast_smul, hpow, (h.pow_right k).apply_apply m]
+    TauCeti.map_ringInverse_natCast_smul, hpow, (h.pow_right k).apply_apply m]
 
 end Module.End
