@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.FinitelyPresentedGroup
+import TauCeti.GroupTheory.Index.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Discretization
 public import TauCeti.NumberTheory.LocalField.Tame.Discrete
 
@@ -61,13 +62,12 @@ theorem isFinitelyPresented_quotient_map_ofWild (hΔ : Δ ≤ (weilToTameQuotien
   have : Finite (wildInertiaSubgroup K ⧸ P) := Subgroup.quotient_finite_of_isOpen P hP
   have : P.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   let g := (QuotientGroup.mk' (P.map (ofWild Δ))).comp (ofWild Δ)
-  have : g.ker.FiniteIndex := Subgroup.finiteIndex_of_le (H := P) fun x hx ↦
-    (QuotientGroup.eq_one_iff _).2 (Subgroup.mem_map_of_mem _ hx)
   have hker : f.ker = g.range := by
     rw [QuotientGroup.ker_lift, ← range_ofWild, MonoidHom.map_range]
   have : Finite f.ker := by
     rw [hker]
-    exact Finite.of_equiv _ (QuotientGroup.quotientKerEquivRange g).toEquiv
+    exact (g.finite_range_of_le_ker (H := P) fun x hx ↦
+      (QuotientGroup.eq_one_iff _).2 (Subgroup.mem_map_of_mem _ hx)).to_subtype
   exact Group.IsFinitelyPresented.of_ker hf
 
 /-- **`W_K⁰ / P` is finitely presented** for the discretization attached to an arithmetic Frobenius
