@@ -56,8 +56,9 @@ private noncomputable def riemannLiouvilleKernel (r x y : ℝ) : ℝ≥0∞ :=
     ENNReal.ofReal ((y - x) ^ (r - 1)) else 0
 
 private theorem measurable_uncurry_riemannLiouvilleKernel (r : ℝ) :
-    Measurable (Function.uncurry (riemannLiouvilleKernel r)) :=
-  Measurable.ite (measurableSet_lt measurable_fst measurable_snd)
+    Measurable (Function.uncurry (riemannLiouvilleKernel r)) := by
+  simp only [Function.uncurry_def, riemannLiouvilleKernel]
+  exact Measurable.ite (measurableSet_lt measurable_fst measurable_snd)
     (((measurable_snd.pow_const r).ennreal_ofReal.inv.mul_const _).mul
       ((measurable_snd.sub measurable_fst).pow_const _).ennreal_ofReal) measurable_const
 
@@ -85,25 +86,36 @@ private theorem kernelConstant_riemannLiouvilleKernel {p r : ℝ} (hp : 1 < p) (
   have hbeta := integral_Ioo_sub_rpow_mul_sub_rpow ha hr one_pos
   have hint := integrableOn_Ioo_sub_rpow_mul_sub_rpow ha hr 0 1
   simp only [sub_zero, Real.one_rpow, mul_one] at hbeta hint
+  -- The kernel vanishes for `x ≥ 1`, and the two powers of `x` combine.
+  have hexp : 1 - p⁻¹ - 1 = -p⁻¹ := by ring
   have hind : ∀ x ∈ Ioi (0 : ℝ), riemannLiouvilleKernel r x 1 * ENNReal.ofReal (x ^ (-p⁻¹)) =
       (Iio 1).indicator (fun x ↦ (ENNReal.ofReal (Real.Gamma r))⁻¹ *
         ENNReal.ofReal (x ^ (1 - p⁻¹ - 1) * (1 - x) ^ (r - 1))) x := by
     intro x _
     by_cases h : x < 1
-    · rw [indicator_of_mem (mem_Iio.2 h), riemannLiouvilleKernel, ite_eq_left h, Real.one_rpow,
-        ENNReal.ofReal_one, inv_one, one_mul, mul_assoc, ← ENNReal.ofReal_mul
-          (Real.rpow_nonneg (sub_pos.2 h).le _), show 1 - p⁻¹ - 1 = -p⁻¹ by ring, mul_comm (x ^ _)]
+    · simp only [indicator_of_mem (mem_Iio.2 h), riemannLiouvilleKernel, ite_eq_left h,
+        Real.one_rpow, ENNReal.ofReal_one, inv_one, one_mul, hexp]
+      rw [mul_assoc, ← ENNReal.ofReal_mul (Real.rpow_nonneg (sub_pos.2 h).le _), mul_comm (x ^ _)]
     · rw [indicator_of_notMem (by simpa using h), riemannLiouvilleKernel, ite_eq_right h, zero_mul]
-  rw [kernelConstant_def, setLIntegral_congr_fun measurableSet_Ioi hind,
-    lintegral_indicator measurableSet_Iio, Measure.restrict_restrict measurableSet_Iio,
-    Iio_inter_Ioi, lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hΓ).ne'),
-    ← ofReal_integral_eq_lintegral_ofReal hint, hbeta, ← ENNReal.ofReal_inv_of_pos hΓ,
-    ← ENNReal.ofReal_mul (inv_nonneg.2 hΓ.le), ProbabilityTheory.beta,
-    show 1 - p⁻¹ + r = r + 1 - p⁻¹ by ring]
-  · congr 1
-    field_simp
-  · filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
+  -- So the constant is `Γ(r)⁻¹` times an integral over `(0, 1)`.
+  have hconst : kernelConstant (riemannLiouvilleKernel r) p = (ENNReal.ofReal (Real.Gamma r))⁻¹ *
+      ∫⁻ x in Ioo 0 1, ENNReal.ofReal (x ^ (1 - p⁻¹ - 1) * (1 - x) ^ (r - 1)) := by
+    rw [kernelConstant_def, setLIntegral_congr_fun measurableSet_Ioi hind,
+      lintegral_indicator measurableSet_Iio, Measure.restrict_restrict measurableSet_Iio,
+      Iio_inter_Ioi, lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hΓ).ne')]
+  have hnonneg : 0 ≤ᵐ[volume.restrict (Ioo 0 1)]
+      fun x : ℝ ↦ x ^ (1 - p⁻¹ - 1) * (1 - x) ^ (r - 1) := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
     exact mul_nonneg (Real.rpow_nonneg hx.1.le _) (Real.rpow_nonneg (sub_pos.2 hx.2).le _)
+  -- That integral is `Β(1 - 1/p, r)`.
+  have hint_eq : ∫⁻ x in Ioo 0 1, ENNReal.ofReal (x ^ (1 - p⁻¹ - 1) * (1 - x) ^ (r - 1)) =
+      ENNReal.ofReal (ProbabilityTheory.beta (1 - p⁻¹) r) := by
+    rw [← ofReal_integral_eq_lintegral_ofReal hint hnonneg, hbeta]
+  have harg : 1 - p⁻¹ + r = r + 1 - p⁻¹ := by ring
+  rw [hconst, hint_eq, ← ENNReal.ofReal_inv_of_pos hΓ, ← ENNReal.ofReal_mul (inv_nonneg.2 hΓ.le),
+    ProbabilityTheory.beta, harg]
+  congr 1
+  field_simp
 
 /-- The operator with kernel `riemannLiouvilleKernel r` is `f ↦ y^(-r) f_r(y)`. -/
 private theorem setLIntegral_riemannLiouvilleKernel_mul {r y : ℝ} (hr : 0 < r) (hy : 0 < y)

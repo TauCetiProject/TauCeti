@@ -25,9 +25,10 @@ inequalities with power weights are strict:
 
 The constants cannot be lowered (`TauCeti.hardy_rpow_weight_sharp` and
 `TauCeti.hardy_tail_rpow_weight_sharp`), so they are best possible and never attained. The
-non-strict inequalities, which hold for every `f` and also for `p = 1`, are
-`TauCeti.hardy_rpow_weight_le` and `TauCeti.hardy_tail_rpow_weight_le`. At `p = 1` both
-non-strict inequalities are equalities by Tonelli's theorem, so `p > 1` is needed here.
+non-strict inequalities, which hold for every almost everywhere measurable `f` (with no finiteness
+hypothesis) and also for `p = 1`, are `TauCeti.hardy_rpow_weight_le` and
+`TauCeti.hardy_tail_rpow_weight_le`. At `p = 1` both non-strict inequalities are equalities by
+Tonelli's theorem, so `p > 1` is needed here.
 
 ## Main results
 
@@ -65,9 +66,13 @@ private noncomputable def powerKernel (S : Set ℝ) (ε x y : ℝ) : ℝ≥0∞ 
 private theorem measurable_uncurry_powerKernel {S : Set ℝ} (hS : MeasurableSet S) (ε : ℝ) :
     Measurable (Function.uncurry (powerKernel S ε)) := by
   have hset : MeasurableSet {z : ℝ × ℝ | z.1 / z.2 ∈ S} := (measurable_fst.div measurable_snd) hS
-  exact Measurable.ite hset
-    ((measurable_snd.pow_const _).ennreal_ofReal.mul (measurable_fst.pow_const _).ennreal_ofReal)
-    measurable_const
+  have hker : Function.uncurry (powerKernel S ε) = {z : ℝ × ℝ | z.1 / z.2 ∈ S}.indicator
+      fun z ↦ ENNReal.ofReal (z.2 ^ (ε - 1)) * ENNReal.ofReal (z.1 ^ (-ε)) := by
+    ext z
+    by_cases h : z.1 / z.2 ∈ S <;> simp [Function.uncurry_def, powerKernel, h]
+  rw [hker]
+  exact ((measurable_snd.pow_const _).ennreal_ofReal.mul
+    (measurable_fst.pow_const _).ennreal_ofReal).indicator hset
 
 private theorem powerKernel_mul_mul (S : Set ℝ) (ε : ℝ) {c x y : ℝ} (hc : 0 < c) (hx : 0 < x)
     (hy : 0 < y) :
