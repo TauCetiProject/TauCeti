@@ -9,6 +9,8 @@ public import TauCeti.Examples.Geometry.MeasureTheory.Varifold.Circle
 public import TauCeti.Geometry.MeasureTheory.Varifold.ConvexHull
 public import TauCeti.Geometry.MeasureTheory.Varifold.LineVarifold
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Distribution.TestFunction.Divergence
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Examples.Geometry.MeasureTheory.Varifold.Weight
 import TauCeti.MeasureTheory.Function.AreaFormula.Circle
 import TauCeti.MeasureTheory.Measure.Support
@@ -28,7 +30,8 @@ conclusion on three varifolds.
 * *The unit circle* of the plane is stationary off the closed unit disc
   (`firstVariationMass_circleVarifold_compl_closedBall`), which contains it. It does not lie in the
   convex hull `{0}` of its centre (`not_support_weight_circleVarifold_subset_convexHull`), and it is
-  not stationary off its centre (`firstVariationMass_circleVarifold_compl_zero_ne_zero`).
+  not stationary off its centre (`firstVariationMass_circleVarifold_compl_zero_ne_zero`), which is
+  computed from its first variation and not from the convex hull property.
 * *A point mass* `δ_{(x, P)}` is stationary off `{x}` (`firstVariationMass_dirac_compl`), and its
   support `{x}` is the convex hull of `{x}` (`support_weight_dirac_eq_convexHull`). For `k ≥ 1` it
   is not rectifiable (`TauCeti.Examples.VarifoldRectifiable.not_isRectifiable_dirac`), so the convex
@@ -123,7 +126,7 @@ theorem support_weight_segmentVarifold_subset_segment (a : E) {u : E} (hu : u �
   rw [← convexHull_pair]
   exact support_weight_subset_convexHull one_ne_zero (toFinite _).isCompact
     (firstVariationMass_segmentVarifold_compl a hu h1)
-    (isCompact_support_weight_segmentVarifold a u hu) fun _ _ ↦ Or.inl (mem_univ _)
+    (isCompact_support_weight_segmentVarifold a u hu) fun _ _ ↦ Or.inl (by simp)
 
 /-! ### The unit circle -/
 
@@ -151,7 +154,7 @@ theorem not_support_weight_circleVarifold_subset_convexHull :
   have hempty : (weight circleVarifold).support = ∅ :=
     eq_empty_of_forall_notMem fun x hx ↦ by
       have h1 := support_weight_circleVarifold_subset_sphere hx
-      rw [hsub hx] at h1
+      rw [mem_singleton_iff.1 (hsub hx)] at h1
       simp at h1
   -- But the circle has length `2π`.
   have hzero := Measure.support_eq_empty_iff.1 hempty
@@ -159,14 +162,25 @@ theorem not_support_weight_circleVarifold_subset_convexHull :
     ENNReal.ofReal_eq_zero] at hzero
   linarith [Real.pi_pos]
 
-/-- **The unit circle is not stationary off its centre**: otherwise it would lie in the convex hull
-of its centre. -/
+/-- **The unit circle is not stationary off its centre**: a field `X` that vanishes near the centre
+and is `X(y) = y` on the circle has `δV(X) = 2π`. -/
 theorem firstVariationMass_circleVarifold_compl_zero_ne_zero :
-    firstVariationMass circleVarifold {0}ᶜ ≠ 0 := fun h ↦
-  not_support_weight_circleVarifold_subset_convexHull <| support_weight_subset_convexHull
-    one_ne_zero isCompact_singleton h ((isCompact_sphere 0 1).of_isClosed_subset
-      Measure.isClosed_support support_weight_circleVarifold_subset_sphere)
-    fun _ _ ↦ Or.inl (mem_univ _)
+    firstVariationMass circleVarifold {0}ᶜ ≠ 0 := by
+  intro h
+  obtain ⟨χ, hχ1, hχ0⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (𝕜 := ℝ) (n := 1)
+    (Ω := (⊤ : Opens ℂ)) (W := {0}ᶜ) (isCompact_sphere (0 : ℂ) 1)
+    (isOpen_compl_singleton.mem_nhdsSet.2 (by simp)) (by simp)
+  set X := smulTestField (b := fun y : ℂ ↦ y) contDiff_id.contDiffOn χ with hX
+  have hX0 : tsupport X ⊆ {0}ᶜ := by
+    rw [hX, coe_smulTestField]
+    exact (tsupport_smul_subset_left _ _).trans hχ0
+  have hint (θ : ℝ) : ⟪circleMap 0 1 θ, X (circleMap 0 1 θ)⟫ = 1 := by
+    have hθ : χ (circleMap 0 1 θ) = 1 :=
+      hχ1.self_of_nhdsSet _ (circleMap_mem_sphere 0 zero_le_one θ)
+    simp [hX, hθ]
+  have hzero := firstVariation_eq_zero_of_firstVariationMass_eq_zero h hX0
+  simp only [firstVariation_circleVarifold_apply, hint] at hzero
+  simp [Real.pi_pos.le, Real.pi_ne_zero] at hzero
 
 /-! ### Point masses -/
 
@@ -185,6 +199,6 @@ theorem not_isStationary_dirac (hk : k ≠ 0) (p : (⊤ : Opens E) × grassmanni
     ¬IsStationary (Measure.dirac p) := fun h ↦
   Measure.dirac_ne_zero <| h.eq_zero_of_isCompact_support_weight hk
     (isCompact_singleton.of_isClosed_subset Measure.isClosed_support
-      (VarifoldWeight.support_weight_dirac p).subset) fun _ _ ↦ mem_univ _
+      (VarifoldWeight.support_weight_dirac p).subset) fun _ _ ↦ by simp
 
 end TauCeti.Examples.VarifoldConvexHull
