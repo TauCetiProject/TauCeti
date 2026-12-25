@@ -42,17 +42,18 @@ are about the algebraic model with Frøyshov's values.
   in the other degrees, and zero differential.
 * `TauCeti.Instanton.twoGeneratorReducibleMaps`: its reducible maps with `ν = a` from degree `4`
   to degree `0` and `ν = b` from degree `0` to degree `4`.
-* `TauCeti.Instanton.reducedBoundaries_twoGeneratorReducibleMaps_four`: `B(I)` is everything in
-  degree `4`, so `Î₄ = 0`
+* `TauCeti.Instanton.reducedBoundaries_twoGeneratorReducibleMaps_four_eq_top`: `B(I)` is
+  everything in degree `4`, so `Î₄ = 0`
   (`TauCeti.Instanton.subsingleton_reducedHomology_twoGeneratorReducibleMaps_four`).
 * `TauCeti.Instanton.subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_ne`: `Î`
   vanishes outside degrees `0` and `4`.
 * `TauCeti.Instanton.twoGeneratorReducedHomologyZeroEquiv`: `Î₀ ≅ R ⧸ R a`.
 * `TauCeti.Instanton.twoGeneratorReducedHomologyZeroEquivZMod`: over `ℤ`, `Î₀ ≅ ZMod |a|`; for
-  `a = ±8` this is `ZMod 8` (`TauCeti.Instanton.poincareSphereReducedHomologyZeroEquiv`). Both
-  send the class of a cycle `z` to `z` modulo `|a|`
+  `a = ±8` this is `ZMod 8`
+  (`TauCeti.Instanton.twoGeneratorReducedHomologyZeroEquivZModEight`). Both send the class of a
+  cycle `z` to `z` modulo `|a|`
   (`TauCeti.Instanton.twoGeneratorReducedHomologyZeroEquivZMod_mk`,
-  `TauCeti.Instanton.poincareSphereReducedHomologyZeroEquiv_mk`).
+  `TauCeti.Instanton.twoGeneratorReducedHomologyZeroEquivZModEight_mk`).
 * `TauCeti.Instanton.subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_isUnit`: when
   `a` is a unit, `Î = 0` in every degree. For `a = ±8` this gives
   `subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_eq_eight_or_eq_neg_eight_of_isUnit_two`
@@ -197,7 +198,7 @@ private lemma kerOfRing_coe (z : LinearMap.ker ((twoGeneratorComplex R).d 0 (0 -
 
 /-- `B(I)` is all of the homology in degree `4`: it contains the class `δ'₀` of the generator
 `δ'(1) = 1`. -/
-theorem reducedBoundaries_twoGeneratorReducibleMaps_four :
+theorem reducedBoundaries_twoGeneratorReducibleMaps_four_eq_top :
     (twoGeneratorReducibleMaps a b).reducedBoundaries 4 = ⊤ := by
   refine eq_top_iff.2 fun h _ ↦ ?_
   obtain ⟨z, rfl⟩ := (twoGeneratorComplex R).moduleCatKerHomologyClass_surjective
@@ -214,7 +215,7 @@ theorem reducedBoundaries_twoGeneratorReducibleMaps_four :
 theorem subsingleton_reducedHomology_twoGeneratorReducibleMaps_four :
     Subsingleton ((twoGeneratorReducibleMaps a b).reducedHomology 4) :=
   Submodule.Quotient.subsingleton_iff.2 <| by
-    rw [reducedBoundaries_twoGeneratorReducibleMaps_four, Submodule.comap_top]
+    rw [reducedBoundaries_twoGeneratorReducibleMaps_four_eq_top, Submodule.comap_top]
 
 /-- **`Î` vanishes outside degrees `0` and `4`**, where the model complex is zero. -/
 theorem subsingleton_reducedHomology_twoGeneratorReducibleMaps_of_ne {i : ZMod 8}
@@ -398,24 +399,24 @@ theorem twoGeneratorReducedHomologyZeroEquivZMod_mk (a b : ℤ)
 
 /-- **The integral reduced homology of the two-generator model with Frøyshov's value `a = ±8`**:
 `Î₀ ≅ ZMod 8` as abelian groups. -/
-def poincareSphereReducedHomologyZeroEquiv (a b : ℤ) (ha : a = 8 ∨ a = -8) :
+def twoGeneratorReducedHomologyZeroEquivZModEight (a b : ℤ) (ha : a = 8 ∨ a = -8) :
     (twoGeneratorReducibleMaps a b).reducedHomology 0 ≃+ ZMod 8 :=
   (twoGeneratorReducedHomologyZeroEquivZMod a b).trans
     (ZMod.ringEquivCongr (by rcases ha with rfl | rfl <;> rfl)).toAddEquiv
 
-/-- `TauCeti.Instanton.poincareSphereReducedHomologyZeroEquiv` sends the class of a cycle
+/-- `TauCeti.Instanton.twoGeneratorReducedHomologyZeroEquivZModEight` sends the class of a cycle
 `z ∈ C₀ = ℤ` to `z` modulo `8`. As in
 `TauCeti.Instanton.twoGeneratorReducedHomologyZeroEquivZMod_mk`, the module structure of `Z(I)` is
 passed explicitly. -/
-theorem poincareSphereReducedHomologyZeroEquiv_mk (a b : ℤ) (ha : a = 8 ∨ a = -8)
+theorem twoGeneratorReducedHomologyZeroEquivZModEight_mk (a b : ℤ) (ha : a = 8 ∨ a = -8)
     (z : LinearMap.ker ((twoGeneratorComplex ℤ).d 0 (0 - 1)).hom)
     (hz : (twoGeneratorComplex ℤ).moduleCatKerHomologyClass (ChainComplex.next _ 0) z ∈
       (twoGeneratorReducibleMaps a b).reducedCycles 0) :
-    poincareSphereReducedHomologyZeroEquiv a b ha (@Submodule.Quotient.mk _ _ _ _
+    twoGeneratorReducedHomologyZeroEquivZModEight a b ha (@Submodule.Quotient.mk _ _ _ _
         ((twoGeneratorReducibleMaps a b).reducedCycles 0).module _
         ⟨(twoGeneratorComplex ℤ).moduleCatKerHomologyClass (ChainComplex.next _ 0) z, hz⟩) =
       (((z : (twoGeneratorComplex ℤ).X 0) : ℤ) : ZMod 8) := by
-  rw [poincareSphereReducedHomologyZeroEquiv, AddEquiv.trans_apply,
+  rw [twoGeneratorReducedHomologyZeroEquivZModEight, AddEquiv.trans_apply,
     twoGeneratorReducedHomologyZeroEquivZMod_mk]
   exact ZMod.ringEquivCongr_intCast _ _
 
