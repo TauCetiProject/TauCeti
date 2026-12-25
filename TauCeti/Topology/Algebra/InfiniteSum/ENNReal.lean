@@ -83,6 +83,8 @@ infinite.
 ## Main declarations
 
 * `HasSum.toReal`: a series in `ℝ≥0∞` with finite sum has the termwise `toReal` sum.
+* `ENNReal.tsum_ofReal_ne_top_iff`: a nonnegative real family is summable exactly when the
+  `ℝ≥0∞` sum of its terms is finite.
 * `ENNReal.tsum_sub_add_sub_ne_top`, `ENNReal.toReal_tsum_sub_add_sub`: the `ℓ¹` distance of two
   families written in `ℝ≥0∞` with truncated differences, and read in `ℝ`.
 * `Filter.EventuallyLE.ennreal_tsum_lt_top`: comparison with a cofinitely larger family of finite
@@ -168,6 +170,13 @@ theorem ENNReal.summable_and_tsum_le_of_tsum_ofReal_le {α : Type*} {g : α → 
     CompleteLattice.summable.hasSum.toReal (_root_.ne_top_of_le_ne_top ENNReal.ofReal_ne_top h)
   simp only [ENNReal.toReal_ofReal (hg _)] at hs
   exact ⟨hs.summable, hs.tsum_eq ▸ ENNReal.toReal_le_of_le_ofReal hB h⟩
+
+/-- A family of nonnegative reals has finite `ℝ≥0∞` sum `∑' x, ofReal (g x)` exactly when it is
+summable. -/
+theorem ENNReal.tsum_ofReal_ne_top_iff {α : Type*} {g : α → ℝ} (hg : ∀ x, 0 ≤ g x) :
+    ∑' x, ENNReal.ofReal (g x) ≠ ∞ ↔ Summable g := by
+  refine ⟨fun h ↦ ?_, Summable.tsum_ofReal_ne_top⟩
+  simpa only [ENNReal.toReal_ofReal (hg _)] using ENNReal.summable_toReal h
 
 /-- Every tail of a divergent series of finite nonnegative terms has a nonzero term. -/
 theorem ENNReal.exists_ge_ne_zero_of_tsum_eq_top (f : ℕ → ℝ≥0∞)
