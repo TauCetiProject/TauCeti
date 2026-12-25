@@ -35,6 +35,7 @@ line configurations. `TauCeti.isBrownianGibbs_map_iff` spells it out for a rando
 ## Main definitions
 
 * `TauCeti.restrictLines`: the restriction of a configuration to some curves and times.
+* `TauCeti.restrictTime`: the restriction of a configuration to some times.
 * `TauCeti.upperBarrier`, `TauCeti.lowerBarrier`: the neighbouring curves of a block.
 * `TauCeti.exteriorSigma`: the σ-algebra of the information outside a block.
 * `TauCeti.resampledMeasure`: the avoiding law with the data that a configuration gives to a block.
@@ -48,7 +49,8 @@ line configurations. `TauCeti.isBrownianGibbs_map_iff` spells it out for a rando
 * `TauCeti.isBrownianGibbs_map_iff`: the property for the law of a random configuration.
 * `TauCeti.resampledMeasure_of_subsingleton`: for a single curve the resampled law is the law of a
   Brownian bridge.
-* `TauCeti.IsBrownianGibbs.map_restrictTime`: the property passes to a smaller set of times.
+* `TauCeti.IsBrownianGibbs.map_restrictTime`: the property passes to a smaller
+  σ-compact set of times.
 
 ## References
 
@@ -83,11 +85,32 @@ theorem continuous_restrictLines (K : Set ι) (h : Λ' ⊆ Λ) :
     Continuous (restrictLines (ι := ι) K h) :=
   ContinuousMap.continuous_precomp _
 
+/-- The restriction of a line configuration to the times in `Λ'`, with all its curves. -/
+def restrictTime (h : Λ' ⊆ Λ) (L : C(ι × Λ, ℝ)) : C(ι × Λ', ℝ) :=
+  L.comp (.prodMap (.id ι) (.inclusion h))
+
+/-- The restricted configuration has the same values. -/
+@[simp]
+theorem restrictTime_apply (h : Λ' ⊆ Λ) (L : C(ι × Λ, ℝ)) (p : ι × Λ') :
+    restrictTime h L p = L (p.1, inclusion h p.2) := (rfl)
+
+/-- Restriction in time is continuous. -/
+@[fun_prop]
+theorem continuous_restrictTime (h : Λ' ⊆ Λ) : Continuous (restrictTime (ι := ι) h) :=
+  ContinuousMap.continuous_precomp _
+
+/-- Restriction in time preserves strict ordering. -/
+theorem _root_.ContinuousMap.IsStrictlyOrdered.restrictTime [Preorder ι] {L : C(ι × Λ, ℝ)}
+    (hL : L.IsStrictlyOrdered) (h : Λ' ⊆ Λ) : (restrictTime h L).IsStrictlyOrdered :=
+  .of_strictAnti fun t ↦ by simpa using hL.strictAnti (inclusion h t)
+
 /-- Restricting in time first and then to some curves and times is a single restriction. -/
-theorem restrictLines_comp_inclusion {Λ'' : Set ℝ} (K : Set ι) (h : Λ'' ⊆ Λ') (h' : Λ' ⊆ Λ)
+@[simp]
+theorem restrictLines_restrictTime {Λ'' : Set ℝ} (K : Set ι) (h : Λ'' ⊆ Λ') (h' : Λ' ⊆ Λ)
     (L : C(ι × Λ, ℝ)) :
-    restrictLines K h (L.comp (.prodMap (.id ι) (.inclusion h'))) =
-      restrictLines K (h.trans h') L := (rfl)
+    restrictLines K h (restrictTime h' L) = restrictLines K (h.trans h') L := by
+  ext p
+  simp
 
 end Restriction
 
@@ -169,17 +192,25 @@ theorem lowerBarrier_apply [Preorder ι] [SuccOrder ι] {l : ι} (hl : ¬IsMax l
 
 /-- The upper barrier on `[a, b]` does not change if the configuration is first restricted in
 time. -/
-theorem upperBarrier_comp_inclusion [Preorder ι] [PredOrder ι] {Λ' : Set ℝ} (k : ι)
+@[simp]
+theorem upperBarrier_restrictTime [Preorder ι] [PredOrder ι] {Λ' : Set ℝ} (k : ι)
     (h : Icc a b ⊆ Λ') (h' : Λ' ⊆ Λ) (L : C(ι × Λ, ℝ)) :
-    upperBarrier k h (L.comp (.prodMap (.id ι) (.inclusion h'))) =
-      upperBarrier k (h.trans h') L := (rfl)
+    upperBarrier k h (restrictTime h' L) = upperBarrier k (h.trans h') L := by
+  ext t
+  by_cases hk : IsMin k
+  · simp [hk]
+  · simp [upperBarrier_apply hk]
 
 /-- The lower barrier on `[a, b]` does not change if the configuration is first restricted in
 time. -/
-theorem lowerBarrier_comp_inclusion [Preorder ι] [SuccOrder ι] {Λ' : Set ℝ} (l : ι)
+@[simp]
+theorem lowerBarrier_restrictTime [Preorder ι] [SuccOrder ι] {Λ' : Set ℝ} (l : ι)
     (h : Icc a b ⊆ Λ') (h' : Λ' ⊆ Λ) (L : C(ι × Λ, ℝ)) :
-    lowerBarrier l h (L.comp (.prodMap (.id ι) (.inclusion h'))) =
-      lowerBarrier l (h.trans h') L := (rfl)
+    lowerBarrier l h (restrictTime h' L) = lowerBarrier l (h.trans h') L := by
+  ext t
+  by_cases hl : IsMax l
+  · simp [hl]
+  · simp [lowerBarrier_apply hl]
 
 /-- In a strictly ordered configuration the curves from `k` on lie below the upper barrier. -/
 theorem _root_.ContinuousMap.IsStrictlyOrdered.lt_upperBarrier [Preorder ι] [PredOrder ι]
@@ -229,14 +260,12 @@ instance (θ : ℝ) (k l : ι) (hab : a ≤ b) (h : Icc a b ⊆ Λ) (L : C(ι ×
   infer_instance
 
 /-- Restricting a configuration in time first does not change its resampled laws. -/
-theorem resampledMeasure_comp_inclusion (θ : ℝ) (k l : ι) (hab : a ≤ b) (h : Icc a b ⊆ Λ')
+@[simp]
+theorem resampledMeasure_restrictTime (θ : ℝ) (k l : ι) (hab : a ≤ b) (h : Icc a b ⊆ Λ')
     (h' : Λ' ⊆ Λ) (L : C(ι × Λ, ℝ)) :
-    resampledMeasure θ k l hab h (L.comp (.prodMap (.id ι) (.inclusion h'))) =
+    resampledMeasure θ k l hab h (restrictTime h' L) =
       resampledMeasure θ k l hab (h.trans h') L := by
-  rw [resampledMeasure_def, resampledMeasure_def, upperBarrier_comp_inclusion,
-    lowerBarrier_comp_inclusion]
-  -- Reading a time of `Λ'` as a time of `Λ` does not change its value.
-  rfl
+  simp [resampledMeasure_def]
 
 /-- For a strictly ordered configuration the resampled law is a probability measure. -/
 theorem isProbabilityMeasure_resampledMeasure (hθ : 0 < θ) (k l : ι) (hab : a ≤ b)
@@ -357,24 +386,24 @@ theorem isBrownianGibbs_map_iff [SigmaCompactSpace Λ] {X : Ω → C(ι × Λ, �
       (hP.2 hkl hab h hF hFb)
 
 /-- **Restriction in time.** If the law of a line ensemble on `Λ` has the Brownian Gibbs property,
-then so does the law of its restriction to a smaller set of times `Λ'`. -/
+then so does the law of its restriction to a smaller σ-compact set of times `Λ'`, for instance to
+an interval. -/
 theorem IsBrownianGibbs.map_restrictTime {μ : Measure C(ι × Λ, ℝ)} [IsFiniteMeasure μ]
     [SigmaCompactSpace Λ'] (hμ : IsBrownianGibbs θ μ) (h' : Λ' ⊆ Λ) :
-    IsBrownianGibbs θ (μ.map fun L ↦ L.comp (.prodMap (.id ι) (.inclusion h'))) := by
-  have hR : Measurable fun L : C(ι × Λ, ℝ) ↦ L.comp (.prodMap (.id ι) (.inclusion h')) :=
-    (ContinuousMap.continuous_precomp _).measurable
-  refine (isBrownianGibbs_map_iff hR).2 ⟨hμ.ae_isStrictlyOrdered.mono fun L hL ↦
-    hL.comp (.id ι) (.inclusion h') strictMono_id, fun k l hkl a b hab h F hF hFb ↦ ?_⟩
-  set m := (exteriorSigma k l a b).comap
-    fun L : C(ι × Λ, ℝ) ↦ L.comp (.prodMap (.id ι) (.inclusion h'))
+    IsBrownianGibbs θ (μ.map (restrictTime h')) := by
+  refine (isBrownianGibbs_map_iff (continuous_restrictTime h').measurable).2
+    ⟨hμ.ae_isStrictlyOrdered.mono fun L hL ↦ hL.restrictTime h',
+      fun k l hkl a b hab h F hF hFb ↦ ?_⟩
+  set m := (exteriorSigma k l a b).comap (restrictTime (ι := ι) h')
   have hm : m ≤ exteriorSigma k l a b := by
     let _ : MeasurableSpace C(ι × Λ, ℝ) := exteriorSigma k l a b
-    exact measurable_iff_comap_le.1 (measurable_exteriorSigma_iff.2 fun p hp ↦
-      measurable_eval_exteriorSigma (p := (p.1, inclusion h' p.2)) hp)
-  simp only [resampledMeasure_comp_inclusion, restrictLines_comp_inclusion]
+    refine measurable_iff_comap_le.1 (measurable_exteriorSigma_iff.2 fun p hp ↦ ?_)
+    simp only [restrictTime_apply]
+    exact measurable_eval_exteriorSigma (p := (p.1, inclusion h' p.2)) hp
+  simp only [resampledMeasure_restrictTime, restrictLines_restrictTime]
   have hmeas : StronglyMeasurable[m] fun L : C(ι × Λ, ℝ) ↦
       ∫ z, F z ∂resampledMeasure θ k l hab.le (h.trans h') L := by
-    simp only [← resampledMeasure_comp_inclusion θ k l hab.le h h']
+    simp only [← resampledMeasure_restrictTime θ k l hab.le h h']
     exact (stronglyMeasurable_integral_resampledMeasure θ k l hab.le h hF).comp_measurable
       (comap_measurable _)
   -- The resampled law only sees the restricted configuration, so the tower property applies.
