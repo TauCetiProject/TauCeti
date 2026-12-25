@@ -35,6 +35,11 @@ cochain complexes. The chain complexes `K` and `DL` are therefore regraded to co
 literally the family of components of its duality map, and the complex of pairings is the regraded
 Hom complex (`TauCeti.ModuleWithInvolution.pairingComplexIso`).
 
+The complex of pairings has values in `AddCommGrpCat`, like Mathlib's `CochainComplex.HomComplex`,
+which is therefore the Hom complex used here. For `CochainComplex.linearHomComplex`, with values in
+modules, the comparison with homotopy classes is
+`TauCeti.restrictionLinearHomComplexHomologyLinearEquiv`.
+
 ## Main definitions
 
 * `TauCeti.ModuleWithInvolution.pairingCochain`: a pairing of degree `n` as a cochain of degree
