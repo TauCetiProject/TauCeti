@@ -20,6 +20,8 @@ of invertible matrices over `B`.
 * `TauCeti.GeneralLinear.representationEquiv`: algebra homomorphisms from the representing algebra
   to `B` are homomorphisms `Γ →* GLₙ(B)`.
 * `TauCeti.GeneralLinear.representationEquiv_comp`: this is natural in `B`.
+* `TauCeti.GeneralLinear.map_representationEquiv_symm`: the algebra homomorphism attached to `ρ`
+  carries the universal matrices to the values of `ρ`.
 -/
 
 public section
@@ -55,6 +57,15 @@ theorem representationEquiv_comp (φ : B →ₐ[R] C)
       GeneralLinearGroup.map (φ : B →+* C) (representationEquiv n hs f γ) := by
   rw [representationEquiv_apply, homEquiv_comp, representationEquiv_apply, MonoidHom.comp_apply,
     pointsMulEquiv_mapValue]
+
+/-- **The universal property of the universal matrices.** The algebra homomorphism attached to a
+homomorphism `ρ : Γ →* GLₙ(B)` carries the universal matrix at `γ` to `ρ γ`. -/
+@[simp]
+theorem map_representationEquiv_symm (ρ : Γ →* GL (Fin n) B) (γ : Γ) :
+    GeneralLinearGroup.map (((representationEquiv n hs).symm ρ : RepresentationAlgebra R
+      (coordinateHopfAlgebra R n) s →ₐ[R] B) : _ →+* B)
+        (representationEquiv n hs (AlgHom.id R _) γ) = ρ γ := by
+  rw [← representationEquiv_comp, AlgHom.comp_id, Equiv.apply_symm_apply]
 
 end GeneralLinear
 

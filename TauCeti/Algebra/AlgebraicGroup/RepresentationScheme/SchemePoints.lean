@@ -43,13 +43,19 @@ private theorem exists_equiv_forall_comp_mapMulEquiv (C : Type u) [CommRing C] [
     ∃ e : (C →ₐ[R] ((algΓ (.of R)).obj T).unop) ≃ (T ⟶ (Spec (.of C)).asOver (Spec (.of R))),
       ∀ φ (p : WithConv (A →ₐ[R] C)), e φ ≫ Spec.mapMulEquiv p =
         (CommHopfAlgCat.schemePointsAlgΓMulEquiv A T).symm (AlgHom.mapValue φ p) := by
-  refine ⟨(ConcreteCategory.homEquiv (X := CommAlgCat.of R C)).symm.trans <|
-    (opEquiv _ _).symm.trans <|
-      (algΓAlgSpecAdjunction (.of R)).homEquiv T (.op (.of R C)), fun φ p ↦ ?_⟩
+  let adj := algΓAlgSpecAdjunction (.of R)
+  let e : (C →ₐ[R] ((algΓ (.of R)).obj T).unop) ≃ (T ⟶ (Spec (.of C)).asOver (Spec (.of R))) :=
+    (ConcreteCategory.homEquiv (X := CommAlgCat.of R C)).symm.trans <|
+      (opEquiv _ _).symm.trans <| adj.homEquiv T (.op (.of R C))
+  -- By definition, `e φ` is the image under `adj.homEquiv` of the opposite of the bundled `φ`, and
+  -- the relative spectrum functor sends `C` to `Spec C` over `Spec R`.
+  have he (φ) : e φ = adj.unit.app T ≫ (algSpec (.of R)).map (CommAlgCat.ofHom φ).op :=
+    adj.homEquiv_unit ..
+  refine ⟨e, fun φ p ↦ ?_⟩
   rw [CommHopfAlgCat.schemePointsAlgΓMulEquiv_symm_apply, CommHopfAlgCat.mapMulEquiv_eq_algSpec_map,
-    CommHopfAlgCat.mapMulEquiv_eq_algSpec_map, AlgHom.mapValue_apply, ofConv_toConv]
-  exact ((algΓAlgSpecAdjunction (.of R)).homEquiv_naturality_right (CommAlgCat.ofHom φ).op
-    (CommAlgCat.ofHom p.ofConv).op).symm.trans ((algΓAlgSpecAdjunction (.of R)).homEquiv_unit ..)
+    CommHopfAlgCat.mapMulEquiv_eq_algSpec_map, AlgHom.mapValue_apply, ofConv_toConv, he,
+    CommAlgCat.ofHom_comp, op_comp, Functor.map_comp]
+  exact Category.assoc ..
 
 variable {Γ : Type v} {S : Type u} [Group Γ] [Fintype S] [DecidableEq S] {s : S → Γ}
   (hs : Subgroup.closure (Set.range s) = ⊤)

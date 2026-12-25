@@ -14,22 +14,22 @@ import TauCeti.RingTheory.KrullSchmidt.DirectSum
 /-!
 # Similarity and conjugacy descent over field extensions (Noether–Deuring theorem)
 
-Two square matrices over a field `k₀` that become similar over a finite field extension `k₀ ⊆ k'`
-are already similar over `k₀` (the matrix case of the **Noether–Deuring theorem**); in particular,
-two elements of `GL_n(k₀)` that are conjugate in `GL_n(k')` are already conjugate in `GL_n(k₀)`.
-For the general linear group this holds for each field extension. The entries of a conjugating
-matrix and of its inverse generate an algebra of finite type over `k₀`, and the residue field of a
-maximal ideal of this algebra is a finite extension of `k₀` over which the two elements are
-conjugate.
+Two square matrices over a field `k₀` that become similar over a field extension `k₀ ⊆ k'` are
+already similar over `k₀` (the matrix case of the **Noether–Deuring theorem**); in particular, two
+elements of `GL_n(k₀)` that are conjugate in `GL_n(k')` are already conjugate in `GL_n(k₀)`.
 
-The proof restricts scalars of the associated `k'[X]`-module `Module.AEval'` to `k₀[X]`,
-identifies it with `[k' : k₀]` copies of the base evaluation module
+For a finite extension the proof restricts scalars of the associated `k'[X]`-module `Module.AEval'`
+to `k₀[X]`, identifies it with `[k' : k₀]` copies of the base evaluation module
 (`Matrix.nonempty_aeval_map_linearEquiv_fun`), and cancels the direct-power factor by
 Krull–Schmidt (`LinearEquiv.nonempty_linearEquiv_of_fun_linearEquiv`).
 
+A general extension reduces to this case. The entries of an intertwining invertible matrix and of
+its inverse generate an algebra of finite type over `k₀`, and the residue field of a maximal ideal
+of this algebra is a finite extension of `k₀` over which the two matrices are similar.
+
 ## Main results
 
-* `Matrix.exists_gl_mul_eq_mul_of_map`: similarity descent for square matrices over a finite field
+* `Matrix.exists_gl_mul_eq_mul_of_map`: similarity descent for square matrices over a field
   extension `k₀ ⊆ k'` (Noether–Deuring).
 * `Matrix.GeneralLinearGroup.isConj_of_isConj_map`: conjugacy in `GL_n(k')` implies conjugacy in
   `GL_n(k₀)` for each field extension `k₀ ⊆ k'`.
@@ -50,10 +50,8 @@ namespace Matrix
 
 variable {k₀ k' n : Type*} [Field k₀] [Field k'] [Algebra k₀ k'] [Fintype n] [DecidableEq n]
 
-/-- **Noether–Deuring similarity descent for square matrices.** If `A, B : Matrix n n k₀` are
-intertwined by an invertible matrix over a finite field extension `k₀ ⊆ k'`, then they are
-already intertwined by an invertible matrix over `k₀`. -/
-theorem exists_gl_mul_eq_mul_of_map [Module.Finite k₀ k'] {A B : Matrix n n k₀}
+/-- The case of a finite extension in `Matrix.exists_gl_mul_eq_mul_of_map`. -/
+private theorem exists_gl_mul_eq_mul_of_map_of_finite [Module.Finite k₀ k'] {A B : Matrix n n k₀}
     (h : ∃ P : GL n k', (P : Matrix n n k') * A.map (algebraMap k₀ k') =
       B.map (algebraMap k₀ k') * (P : Matrix n n k')) :
     ∃ Q : GL n k₀, (Q : Matrix n n k₀) * A = B * (Q : Matrix n n k₀) := by
@@ -91,6 +89,30 @@ theorem exists_gl_mul_eq_mul_of_map [Module.Finite k₀ k'] {A B : Matrix n n k�
   simp only [Matrix.toLin'_apply', Matrix.mulVecLin_mul, hQ]
   exact he₀ v
 
+/-- **Noether–Deuring similarity descent for square matrices.** If `A, B : Matrix n n k₀` are
+intertwined by an invertible matrix over a field extension `k₀ ⊆ k'`, then they are already
+intertwined by an invertible matrix over `k₀`. The extension is not necessarily algebraic. -/
+theorem exists_gl_mul_eq_mul_of_map {A B : Matrix n n k₀}
+    (h : ∃ P : GL n k', (P : Matrix n n k') * A.map (algebraMap k₀ k') =
+      B.map (algebraMap k₀ k') * (P : Matrix n n k')) :
+    ∃ Q : GL n k₀, (Q : Matrix n n k₀) * A = B * (Q : Matrix n n k₀) := by
+  obtain ⟨P, hP⟩ := h
+  -- The matrix `P` is defined over a subalgebra `S` of finite type.
+  obtain ⟨S, hS, hle⟩ := GeneralLinearGroup.exists_fg_le_range_map_val (R := k₀)
+    ((Subgroup.fg_iff _).mpr ⟨{P}, (Subgroup.zpowers_eq_closure P).symm, Set.finite_singleton P⟩)
+  obtain ⟨P', rfl⟩ : ∃ P' : GL n S, P'.map (algebraMap S k') = P := hle (Subgroup.mem_zpowers P)
+  have : Algebra.FiniteType k₀ S := S.fg_iff_finiteType.mp hS
+  have hP' : P'.val * A.map (algebraMap k₀ S) = B.map (algebraMap k₀ S) * P'.val := by
+    refine Matrix.map_injective (f := algebraMap S k') Subtype.val_injective ?_
+    simpa [Matrix.map_mul, Function.comp_def, ← IsScalarTower.algebraMap_apply] using hP
+  -- Specialize the intertwining matrix at a maximal ideal of `S`.
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal S
+  let := Ideal.Quotient.field m
+  have : Module.Finite k₀ (S ⧸ m) := finite_of_finite_type_of_isJacobsonRing k₀ (S ⧸ m)
+  refine exists_gl_mul_eq_mul_of_map_of_finite ⟨P'.map (algebraMap S (S ⧸ m)), ?_⟩
+  simpa [Matrix.map_mul, Function.comp_def, ← IsScalarTower.algebraMap_apply] using
+    congrArg (fun M : Matrix n n S ↦ M.map (algebraMap S (S ⧸ m))) hP'
+
 namespace GeneralLinearGroup
 
 /-- Two elements of `GL_n(k₀)` that are conjugate in `GL_n(k')` for a field extension `k₀ ⊆ k'`
@@ -98,29 +120,11 @@ are already conjugate in `GL_n(k₀)`. -/
 theorem isConj_of_isConj_map {γ₁ γ₂ : GL n k₀}
     (h : IsConj (γ₁.map (algebraMap k₀ k')) (γ₂.map (algebraMap k₀ k'))) : IsConj γ₁ γ₂ := by
   obtain ⟨P, hP⟩ := isConj_iff.mp h
-  -- The matrix `P` is defined over a subalgebra `A` of finite type.
-  obtain ⟨A, hA, hle⟩ := exists_fg_le_range_map_val (R := k₀)
-    ((Subgroup.fg_iff _).mpr ⟨{P}, (Subgroup.zpowers_eq_closure P).symm, Set.finite_singleton P⟩)
-  obtain ⟨P', hPA⟩ : ∃ P' : GL n A, P'.map (algebraMap A k') = P :=
-    hle (Subgroup.mem_zpowers P)
-  have : Algebra.FiniteType k₀ A := A.fg_iff_finiteType.mp hA
-  have hPmul : (P' : Matrix n n A) * (γ₁ : Matrix n n k₀).map (algebraMap k₀ A) =
-      (γ₂ : Matrix n n k₀).map (algebraMap k₀ A) * (P' : Matrix n n A) := by
-    refine Matrix.map_injective (f := algebraMap A k') Subtype.val_injective ?_
-    rw [← hPA] at hP
-    have h' := congrArg (fun u : GL n k' ↦ (u : Matrix n n k')) (eq_mul_inv_iff_mul_eq.mp hP.symm)
-    simpa [Matrix.map_mul, Function.comp_def, ← IsScalarTower.algebraMap_apply] using h'.symm
-  -- Specialize the conjugating matrix at a maximal ideal of `A`.
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal A
-  let := Ideal.Quotient.field m
-  have : Module.Finite k₀ (A ⧸ m) := finite_of_finite_type_of_isJacobsonRing k₀ (A ⧸ m)
-  have hPm : (P'.map (algebraMap A (A ⧸ m)) : Matrix n n (A ⧸ m)) *
-      (γ₁ : Matrix n n k₀).map (algebraMap k₀ (A ⧸ m)) =
-        (γ₂ : Matrix n n k₀).map (algebraMap k₀ (A ⧸ m)) * (P'.map (algebraMap A (A ⧸ m))).val := by
-    simpa [Matrix.map_mul, Function.comp_def, ← IsScalarTower.algebraMap_apply] using
-      congrArg (fun M : Matrix n n A ↦ M.map (algebraMap A (A ⧸ m))) hPmul
-  obtain ⟨Q, hQ⟩ := exists_gl_mul_eq_mul_of_map ⟨_, hPm⟩
-  exact isConj_iff.mpr ⟨Q, mul_inv_eq_iff_eq_mul.mpr (Units.ext hQ)⟩
+  obtain ⟨Q, hQ⟩ := exists_gl_mul_eq_mul_of_map (A := γ₁.val) (B := γ₂.val) ⟨P, by
+    simpa only [Units.val_mul, val_map_apply] using
+      congrArg Units.val (mul_inv_eq_iff_eq_mul.mp hP)⟩
+  exact isConj_iff.mpr ⟨Q, mul_inv_eq_iff_eq_mul.mpr
+    (Units.ext (by simpa only [Units.val_mul] using hQ))⟩
 
 /-- Two elements of `GL_n(k₀)` are conjugate in `GL_n(k')` for a field extension `k₀ ⊆ k'`
 if and only if they are already conjugate in `GL_n(k₀)`. -/

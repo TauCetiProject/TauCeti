@@ -19,8 +19,9 @@ coordinate `t`. The equations are `det Y * det X * t = 1` and the `n ^ 2` entrie
 `Y * X = X ^ q * Y`.
 
 Thus there are `2 * n ^ 2 + 1` coordinates and `n ^ 2 + 1` equations, over each commutative ring.
-The difference is `n ^ 2`, the dimension of `GLₙ`. The representation scheme is therefore a complete
-intersection exactly when it has this dimension.
+The difference is `n ^ 2`, the dimension of `GLₙ`. The representation scheme is therefore a relative
+complete intersection of relative dimension `n ^ 2` over the base exactly when its nonempty fibers
+have dimension `n ^ 2`. For this it is sufficient that they have dimension at most `n ^ 2`.
 
 ## Main declarations
 
@@ -102,10 +103,11 @@ private theorem exists_tameQuotient_hom : ∃ ρ : TameGroup q →* GL (Fin n) (
   have h := IsUnit.of_mul_eq_one _ h₁
   refine ⟨TameGroup.lift (x := GeneralLinearGroup.mk'' _ (isUnit_of_mul_isUnit_right h))
     (y := GeneralLinearGroup.mk'' _ (isUnit_of_mul_isUnit_left h))
-    (mul_inv_eq_of_eq_mul (Units.ext h₂)), fun b ↦ ?_⟩
-  cases b
-  · exact congrArg Units.val (TameGroup.lift_τ _)
-  · exact congrArg Units.val (TameGroup.lift_arithFrob _)
+    (mul_inv_eq_of_eq_mul (Units.ext ?_)), fun b ↦ ?_⟩
+  · simpa only [Units.val_mul, Units.val_pow_eq_pow_val, GeneralLinearGroup.val_mk''] using h₂
+  · cases b
+    · rw [Bool.cond_false, TameGroup.lift_τ, GeneralLinearGroup.val_mk'']
+    · rw [Bool.cond_true, TameGroup.lift_arithFrob, GeneralLinearGroup.val_mk'']
 
 /-- The values of the coordinates at a representation of the tame group. -/
 private noncomputable def tameEval (ρ : TameGroup q →* GL (Fin n) B) :
@@ -118,6 +120,10 @@ private theorem tameEval_X_some (ρ : TameGroup q →* GL (Fin n) B) (b : Bool) 
     tameEval (R := R) ρ (.X (some (b, i, j))) = ρ (cond b (.arithFrob q) (.τ q)) i j := by
   simp [tameEval]
 
+private theorem tameEval_X_none (ρ : TameGroup q →* GL (Fin n) B) :
+    tameEval (R := R) ρ (.X none) = ((ρ (.arithFrob q) * ρ (.τ q))⁻¹).val.det := by
+  simp [tameEval]
+
 private theorem tameEval_mapMatrix (ρ : TameGroup q →* GL (Fin n) B) (b : Bool) :
     (tameEval (R := R) ρ).mapMatrix (tameMatrix R n b) =
       (ρ (cond b (.arithFrob q) (.τ q))).val := by
@@ -127,13 +133,11 @@ private theorem tameEval_mapMatrix (ρ : TameGroup q →* GL (Fin n) B) (b : Boo
 private theorem tameEval_tameRelation (ρ : TameGroup q →* GL (Fin n) B) (i) :
     tameEval ρ (tameRelation R n q i) = 0 := by
   refine (forall_map_tameRelation_eq_zero_iff (tameEval ρ)).mpr ⟨?_, ?_⟩ i
-  · rw [tameEval_mapMatrix, tameEval_mapMatrix, tameEval, MvPolynomial.aeval_X, ← det_mul,
-      ← det_mul, Bool.cond_true, Bool.cond_false, ← Units.val_mul, ← Units.val_mul,
-      mul_inv_cancel, Units.val_one, det_one]
-  · rw [tameEval_mapMatrix, tameEval_mapMatrix, ← Units.val_mul, ← Units.val_pow_eq_pow_val,
-      ← Units.val_mul]
-    exact congrArg Units.val <|
-      mul_inv_eq_iff_eq_mul.mp (TameGroup.map_arithFrob_mul_map_τ_mul_inv ρ)
+  · simp only [tameEval_mapMatrix, tameEval_X_none, Bool.cond_true, Bool.cond_false, ← det_mul,
+      ← Units.val_mul, mul_inv_cancel, Units.val_one, det_one]
+  · simpa only [tameEval_mapMatrix, Bool.cond_true, Bool.cond_false, Units.val_mul,
+      Units.val_pow_eq_pow_val] using congrArg Units.val
+        (mul_inv_eq_iff_eq_mul.mp (TameGroup.map_arithFrob_mul_map_τ_mul_inv ρ))
 
 end Relations
 
@@ -153,12 +157,11 @@ private theorem exists_tameQuotient_algEquiv :
         RingHom.mem_ker.mpr (tameEval_tameRelation σ i)) hx
   have hg : g.comp (Ideal.Quotient.mkₐ R _) = tameEval σ := Ideal.Quotient.liftₐ_comp ..
   let f := (representationEquiv (R := R) n hs).symm ρ
-  have hf (γ) : GeneralLinearGroup.map (f : _ →+* _) (σ γ) = ρ γ := by
-    rw [← representationEquiv_comp, AlgHom.comp_id, Equiv.apply_symm_apply]
   have hgρ (b) : GeneralLinearGroup.map (g : _ →+* _) (ρ (cond b (.arithFrob q) (.τ q))) =
       σ (cond b (.arithFrob q) (.τ q)) := by
-    refine Units.ext ((congrArg g.mapMatrix (hρ b)).trans ?_)
-    rw [← AlgHom.comp_apply, AlgHom.mapMatrix_comp, hg, tameEval_mapMatrix]
+    refine Units.ext ?_
+    rw [GeneralLinearGroup.val_map_apply, hρ, AlgHom.coe_toRingHom, ← AlgHom.mapMatrix_apply,
+      ← AlgHom.comp_apply, AlgHom.mapMatrix_comp, hg, tameEval_mapMatrix]
   refine ⟨AlgEquiv.ofAlgHom g f ?_ ?_, fun x ↦ DFunLike.congr_fun hg x⟩
   · refine (representationEquiv n hs).injective (TameGroup.hom_ext ?_ ?_) <;>
       rw [representationEquiv_comp, Equiv.apply_symm_apply]
@@ -166,8 +169,9 @@ private theorem exists_tameQuotient_algEquiv :
   · refine Ideal.Quotient.algHom_ext _ (mvPolynomial_algHom_ext (q := q) (fun i ↦ ?_)
       mkₐ_tameRelation fun b ↦ ?_)
     · rw [AlgHom.comp_apply, mkₐ_tameRelation, map_zero]
-    · rw [AlgHom.comp_assoc, hg, ← AlgHom.mapMatrix_comp, AlgHom.comp_apply, tameEval_mapMatrix]
-      exact (congrArg Units.val (hf _)).trans (hρ b)
+    · rw [AlgHom.comp_assoc, hg, ← AlgHom.mapMatrix_comp, AlgHom.comp_apply, tameEval_mapMatrix,
+        AlgHom.id_comp, ← hρ, ← map_representationEquiv_symm (R := R) n hs ρ,
+        GeneralLinearGroup.val_map_apply, AlgHom.mapMatrix_apply, AlgHom.coe_toRingHom]
 
 variable (R) in
 /-- **A presentation of the scheme of representations of the tame group in `GLₙ`.** Over each
@@ -180,8 +184,10 @@ theorem exists_presentation_representationAlgebra_tameGroup :
       ∀ b i j, P.val (some (b, i, j)) =
         representationEquiv n hs (AlgHom.id R _) (cond b (.arithFrob q) (.τ q)) i j := by
   obtain ⟨e, he⟩ := exists_tameQuotient_algEquiv (R := R) n hs
-  exact ⟨(Algebra.Presentation.naive (v := tameRelation R n q)).ofAlgEquiv e, fun b i j ↦
-    (he _).trans (tameEval_X_some _ b i j)⟩
+  refine ⟨(Algebra.Presentation.naive (v := tameRelation R n q)).ofAlgEquiv e, fun b i j ↦ ?_⟩
+  rw [Algebra.Presentation.ofAlgEquiv_toGenerators, Algebra.Generators.ofAlgEquiv_val,
+    Algebra.Presentation.naive_toGenerators, Function.comp_apply, Algebra.Generators.naive_val, he,
+    tameEval_X_some]
 
 end GeneralLinear
 

@@ -40,8 +40,9 @@ matrix that is conjugate to its `q`-th power, for `q ≠ 1`.
   general linear group.
 * `Matrix.GeneralLinearGroup.exists_isConj_map_of_spectrum_subset_range`: a matrix with eigenvalues
   in a subfield is conjugate to a matrix over this subfield.
-* `Matrix.GeneralLinearGroup.exists_isConj_map_of_mul_mul_inv_eq_pow`: a matrix that is conjugate to
-  its `q`-th power is conjugate to a matrix over each algebraically closed subfield.
+* `Matrix.GeneralLinearGroup.exists_isConj_map_of_mul_mul_inv_eq_pow`: for `q ≠ 1`, an
+  invertible matrix that is conjugate to its `q`-th power is conjugate to a matrix over each
+  algebraically closed subfield.
 
 ## References
 
@@ -106,9 +107,10 @@ theorem exists_isConj_map_of_spectrum_subset_range {ι k L : Type*} [Fintype ι]
     obtain ⟨c, hc⟩ := hB
     rw [← isUnit_map_iff (algebraMap k L), RingHom.map_det, ← Matrix.isUnit_iff_isUnit_det]
     exact c.isUnit_units_mul _ |>.mp (hc.eq ▸ (u * c).isUnit)
-  refine ⟨GeneralLinearGroup.mk'' _ hdet, ?_⟩
-  exact ConjClasses.mk_eq_mk_iff_isConj.mp <| ConjClasses.map_coeHom_injective _ <|
-    ConjClasses.mk_eq_mk_iff_isConj.mpr hB
+  refine ⟨GeneralLinearGroup.mk'' _ hdet, ConjClasses.mk_eq_mk_iff_isConj.mp <|
+    ConjClasses.map_coeHom_injective _ ?_⟩
+  rwa [ConjClasses.map_mk, ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj, Units.coeHom_apply,
+    Units.coeHom_apply, val_map_apply, val_mk'', ← RingHom.mapMatrix_apply]
 
 /-- The case of an algebraically closed field `L` in `exists_isConj_map_of_mul_mul_inv_eq_pow`. -/
 private theorem exists_isConj_map_of_mul_mul_inv_eq_pow_of_isAlgClosed {ι k L : Type*} [Fintype ι]
@@ -116,11 +118,11 @@ private theorem exists_isConj_map_of_mul_mul_inv_eq_pow_of_isAlgClosed {ι k L :
     (hq : q ≠ 1) {g u : GL ι L} (h : g * u * g⁻¹ = u ^ q) :
     ∃ v : GL ι k, IsConj (v.map (algebraMap k L)) u := by
   refine exists_isConj_map_of_spectrum_subset_range u fun μ hμ ↦ ?_
+  have hgu : u * g⁻¹ = g⁻¹ * u ^ q := by rw [← h]; group
   have hmul : u.val.mulVecLin * (g⁻¹).val.mulVecLin =
       (g⁻¹).val.mulVecLin * u.val.mulVecLin ^ q := by
-    rw [← mulVecLin_pow, Module.End.mul_eq_comp, Module.End.mul_eq_comp, ← mulVecLin_mul,
-      ← mulVecLin_mul, ← Units.val_pow_eq_pow_val, ← h, ← Units.val_mul, ← Units.val_mul]
-    simp only [mul_assoc, inv_mul_cancel_left]
+    simpa only [Units.val_mul, Units.val_pow_eq_pow_val, mulVecLin_mul, mulVecLin_pow,
+      ← Module.End.mul_eq_comp] using congrArg (fun v : GL ι L ↦ v.val.mulVecLin) hgu
   have hinj : Function.Injective (g⁻¹).val.mulVecLin :=
     Matrix.mulVec_injective_of_isUnit (g⁻¹).isUnit
   rw [← spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ

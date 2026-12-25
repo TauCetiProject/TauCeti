@@ -36,8 +36,9 @@ algebraic over `k`, and `X` is conjugate to a matrix over `k`. The scheme of pai
 `Y * X * Y⁻¹ = X ^ q` thus has dimension at most the dimension of `GLₙ`.
 
 For `q = 1` the scheme consists of the commuting pairs of invertible matrices. It contains the pairs
-of diagonal matrices and their conjugates, so its dimension is at least `n ^ 2 + n`, and the results
-of this file fail for `n ≠ 0`.
+of diagonal matrices and their conjugates, so over a field its dimension is at least `n ^ 2 + n`.
+Thus over a field, for `n ≠ 0`, its dimension is not `n ^ 2`, and it is not standard syntomic of
+relative dimension `n ^ 2`.
 
 ## Main declarations
 
@@ -70,7 +71,7 @@ variable {q : ℕ}
 
 /-- The upper bound for the dimension over an algebraically closed field. -/
 private theorem ringKrullDim_le_of_isAlgClosed (hq : q ≠ 1) (k : Type u) [Field k]
-    [IsAlgClosed k] (n : ℕ) {S : Type u} [Finite S] [DecidableEq S] {s : S → TameGroup q}
+    [IsAlgClosed k] (n : ℕ) {S : Type*} [Finite S] [DecidableEq S] {s : S → TameGroup q}
     (hs : Subgroup.closure (Set.range s) = ⊤) :
     ringKrullDim (RepresentationAlgebra k (coordinateHopfAlgebra k n) s) ≤ (n ^ 2 : ℕ) := by
   rw [← ringKrullDim_coordinateHopfAlgebra k n]
@@ -79,12 +80,12 @@ private theorem ringKrullDim_le_of_isAlgClosed (hq : q ≠ 1) (k : Type u) [Fiel
     (g := pointsMulEquiv n y) (u := pointsMulEquiv n x)
     (by simp only [← map_mul, ← map_inv, ← map_pow, h])
   refine ⟨(pointsMulEquiv n).symm v, ?_⟩
-  rw [← (pointsMulEquiv n).isConj_apply_iff, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
-  exact hv
+  rwa [← (pointsMulEquiv n).isConj_apply_iff, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply,
+    Algebra.toRingHom_ofId]
 
 /-- The upper bound for the dimension of the fibers. -/
 private theorem ringKrullDim_fiber_le (hq : q ≠ 1) {R : Type u} [CommRing R] (n : ℕ)
-    {S : Type u} [Finite S] [DecidableEq S] {s : S → TameGroup q}
+    {S : Type*} [Finite S] [DecidableEq S] {s : S → TameGroup q}
     (hs : Subgroup.closure (Set.range s) = ⊤) (p : Ideal R) [p.IsPrime] :
     ringKrullDim (p.Fiber (RepresentationAlgebra R (coordinateHopfAlgebra R n) s)) ≤
       (n ^ 2 : ℕ) := by
@@ -110,18 +111,11 @@ theorem isStandardSyntomicOfRelativeDimension_representationAlgebra_tameGroup (R
     [CommRing R] : Algebra.IsStandardSyntomicOfRelativeDimension (n ^ 2) R
       (RepresentationAlgebra R (coordinateHopfAlgebra R n) s) := by
   cases nonempty_fintype S
-  -- The dimension bound needs a generating family in the universe of `R`.
-  have ht : Subgroup.closure (Set.range fun b : ULift.{u} Bool ↦
-      cond b.down (TameGroup.arithFrob q) (TameGroup.τ q)) = ⊤ := by
-    rw [← TameGroup.closure_τ_arithFrob]
-    exact congrArg _ <| (Equiv.ulift.surjective.range_comp
-      fun b ↦ cond b (TameGroup.arithFrob q) (TameGroup.τ q)).trans (Bool.range_eq _)
-  obtain ⟨P, -⟩ := exists_presentation_representationAlgebra_tameGroup R n ht
-  have := P.isStandardSyntomicOfRelativeDimension_of_ringKrullDim_fiber_le (n := n ^ 2)
+  obtain ⟨P, -⟩ := exists_presentation_representationAlgebra_tameGroup R n hs
+  exact P.isStandardSyntomicOfRelativeDimension_of_ringKrullDim_fiber_le (n := n ^ 2)
     (by simp only [Nat.card_eq_fintype_card, Fintype.card_option, Fintype.card_prod,
       Fintype.card_bool, Fintype.card_fin]; ring)
-    fun p _ _ ↦ ringKrullDim_fiber_le hq n ht p
-  exact .of_algEquiv (equivOfGenerators ht hs)
+    fun p _ _ ↦ ringKrullDim_fiber_le hq n hs p
 
 /-- **The scheme of representations of the tame group in `GLₙ` is flat** over each commutative ring,
 for `q ≠ 1`. -/

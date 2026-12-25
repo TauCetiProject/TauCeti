@@ -48,7 +48,8 @@ suffice to generate the ideal (`relationIdeal_eq_span_of_ker_eq_normalClosure`).
 ## Main results
 
 * `TauCeti.RepresentationScheme.homEquiv_comp`: naturality of the points.
-* `TauCeti.RepresentationScheme.instNontrivial`: the representing algebra is nontrivial.
+* `TauCeti.RepresentationScheme.instNontrivial`: the representing algebra over a nontrivial ring is
+  nontrivial.
 * `TauCeti.RepresentationScheme.homEquiv_comp_map`: `map` on points.
 * `TauCeti.RepresentationScheme.map_surjective`: a surjection `Γ' → Γ` and a closed immersion
   `G → G'` induce a closed immersion `Hom(Γ, G) → Hom(Γ', G')`.
