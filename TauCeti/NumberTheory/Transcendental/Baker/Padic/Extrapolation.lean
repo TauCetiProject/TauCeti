@@ -37,14 +37,17 @@ lower bound depends on `R'`, so this inequality limits how large `R'` may be.
 
 * `TauCeti.Baker.auxiliaryValue_eq_zero_of_auxiliaryValue_eq_zero`: one extrapolation step, from
   the orders `≤ S` and points `1, …, R` to the orders `≤ S'` and points `1, …, R'`.
-* `TauCeti.Baker.auxiliaryValue_eq_zero_of_extrapolation`: the steps iterated along sequences
-  `S J` and `R J`, `J ≤ J₀`, with `2 * S (J + 1) ≤ S J`.
+* `TauCeti.Baker.auxiliaryValue_eq_zero_of_auxiliaryValue_eq_zero_of_forall_lt`: the steps
+  iterated along sequences `S J` and `R J`, `J ≤ J₀`, with `2 * S (J + 1) ≤ S J`.
 
 ## References
 
 * A. Baker, *Transcendental Number Theory*, Cambridge University Press, 1975, Chapter 2.
 * B. Rousseau, *Théorème de Baker–Brumer sur les unités d'un corps de nombres algébriques*,
   Séminaire de théorie des nombres de Bordeaux (1968–1969), exposé 11, Lemme 3.
+* M. Karatarakis, `Mathlib/NumberTheory/Transcendental/Baker/Padic/Core.lean` on the
+  `baker-padic` branch of `mkaratarakis/mathlib4` (commit `65cdef5722`), which formalizes
+  this extrapolation induction within `PadicBaker.core`.
 -/
 
 public section
@@ -201,7 +204,7 @@ theorem auxiliaryValue_eq_zero_of_auxiliaryValue_eq_zero
 `(S J, R J)` to `(S (J + 1), R (J + 1))` for each `J < J₀`. If `A_m(l) = 0` for
 `m₀ + ∑ i, m i ≤ S 0` and `1 ≤ l ≤ R 0`, then `A_m(l) = 0` for `m₀ + ∑ i, m i ≤ S J` and
 `1 ≤ l ≤ R J`, for every `J ≤ J₀`. -/
-theorem auxiliaryValue_eq_zero_of_extrapolation
+theorem auxiliaryValue_eq_zero_of_auxiliaryValue_eq_zero_of_forall_lt
     {p : ℕ} [Fact p.Prime] {L₀ : Type*} [NormedField L₀]
     [Algebra ℚ L₀] [NormedAlgebra ℚ_[p] L₀] [CompleteSpace L₀] {ι : Type*} [Fintype ι]
     {K : Type*} [Field K] [NumberField K]
