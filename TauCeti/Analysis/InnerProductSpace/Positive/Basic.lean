@@ -346,8 +346,7 @@ theorem norm_le_norm_of_nonneg_of_le {D C : E →L[𝕜] E} (hD : 0 ≤ D) (hDC 
 /-- An operator lying between `A` and `B` in the Loewner order has norm at most `‖A‖ + ‖B - A‖`. -/
 theorem norm_le_norm_add_norm_sub_of_le_of_le {A S B : E →L[𝕜] E} (hAS : A ≤ S) (hSB : S ≤ B) :
     ‖S‖ ≤ ‖A‖ + ‖B - A‖ :=
-  calc ‖S‖ = ‖A + (S - A)‖ := by rw [add_sub_cancel]
-    _ ≤ ‖A‖ + ‖S - A‖ := norm_add_le _ _
+  calc ‖S‖ ≤ ‖A‖ + ‖S - A‖ := norm_le_norm_add_norm_sub' S A
     _ ≤ ‖A‖ + ‖B - A‖ := by
       gcongr
       exact norm_le_norm_of_nonneg_of_le (sub_nonneg.2 hAS) (sub_le_sub_right hSB _)

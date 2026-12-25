@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.State.TraceKernel
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 
 /-!
@@ -133,13 +134,11 @@ theorem isCountablyDecomposable_of_separableSpace [TopologicalSpace.SeparableSpa
   choose v hv1 hvp using hv
   have horth : Orthonormal ℂ v := by
     refine ⟨hv1, fun p q hpq ↦ ?_⟩
-    have hsym : ⟪(p : H →L[ℂ] H) (v p), (q : H →L[ℂ] H) (v q)⟫_ℂ =
-        ⟪v p, (p : H →L[ℂ] H) ((q : H →L[ℂ] H) (v q))⟫_ℂ :=
-      (p : M.Projection).isStarProjection.isSelfAdjoint.isSymmetric _ _
     dsimp only
-    rw [← hvp p, ← hvp q, hsym, ← mul_apply_eq_comp,
-      hS p.property q.property (Subtype.coe_injective.ne hpq)]
-    simp
+    rw [← hvp p, ← hvp q]
+    exact (((p : M.Projection).isStarProjection.isSelfAdjoint.isStarOrtho_iff_mul_eq_zero
+      (q : M.Projection).isStarProjection.isSelfAdjoint).2
+        (hS p.property q.property (Subtype.coe_injective.ne hpq))).inner_apply_apply_eq_zero _ _
   exact Set.countable_coe_iff.1 horth.countable_of_separableSpace
 
 end VonNeumannAlgebra

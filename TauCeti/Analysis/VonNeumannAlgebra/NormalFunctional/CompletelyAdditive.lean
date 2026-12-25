@@ -114,9 +114,7 @@ theorem IsNormalFunctional.hasSum_iSup {τ : M.toStarSubalgebra →ₗ[ℂ] ℂ}
   -- over the set of nonzero values of `p`.
   let s : Set ι := {i | p i ≠ ⊥}
   have hinj : Set.InjOn p s := Projection.injOn_of_pairwise_mul_eq_zero hp
-  have hS : (p '' s).Pairwise fun q r ↦ (q : H →L[ℂ] H) * r = 0 := by
-    rintro _ ⟨i, -, rfl⟩ _ ⟨j, -, rfl⟩ hne
-    exact hp fun h ↦ hne (congrArg p h)
+  have hS : (p '' s).Pairwise fun q r ↦ (q : H →L[ℂ] H) * r = 0 := (hp.set_pairwise s).image
   have hsup : sSup (p '' s) = ⨆ i, p i := by
     rw [sSup_image']
     exact iSup_ne_bot_subtype p
