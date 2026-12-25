@@ -13,7 +13,8 @@ import TauCeti.Analysis.Contour.Residue.Germ
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Liouville
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Periods
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Zeros
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Complex
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Strip
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -72,26 +73,6 @@ private noncomputable def cosecTerm (b : ℤ) (τ t : ℂ) (n : ℤ) : ℂ :=
 private noncomputable def cosecRegular (b : ℤ) (τ t : ℂ) : ℂ :=
   ∑' n : ℤ, if n = 0 then 0 else cosecTerm b τ t n
 
-/-- The point `π(t − nτ)` has `|Im| ≥ π(|n| Im τ − |Im t|)`. -/
-private lemma le_abs_im_pi_mul_sub (τ : ℍ) (t : ℂ) (n : ℤ) :
-    π * (|(n : ℝ)| * τ.im - |t.im|) ≤ |(π * (t - n * τ)).im| := by
-  have him : (π * (t - n * τ)).im = π * (t.im - n * τ.im) := by simp
-  have h := abs_sub_abs_le_abs_sub (n * τ.im) t.im
-  rw [abs_mul, abs_of_pos τ.im_pos, abs_sub_comm] at h
-  rw [him, abs_mul, abs_of_pos Real.pi_pos]
-  exact mul_le_mul_of_nonneg_left h Real.pi_pos.le
-
-/-- For `|Im t| ≤ 3 Im τ/4`, the point `π(t − nτ)` has `|Im| ≥ |n| π Im τ/4`. -/
-private lemma le_abs_im_pi_mul_sub_of_abs_im_le (τ : ℍ) (n : ℤ) {t : ℂ}
-    (ht : |t.im| ≤ 3 / 4 * τ.im) : π * τ.im / 4 * n.natAbs ≤ |(π * (t - n * τ)).im| := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simpa using mul_nonneg Real.pi_pos.le (abs_nonneg t.im)
-  have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
-  refine le_trans ?_ (le_abs_im_pi_mul_sub τ t n)
-  rw [Nat.cast_natAbs, Int.cast_abs]
-  nlinarith [mul_nonneg (mul_nonneg Real.pi_pos.le (sub_nonneg.2 hn1)) τ.im_pos.le,
-    mul_le_mul_of_nonneg_left ht Real.pi_pos.le]
-
 /-- The ratio `e^{-π Im τ/4}` of the geometric bound is less than `1`. -/
 private lemma exp_neg_pi_mul_im_div_four_lt_one (τ : ℍ) : Real.exp (-(π * τ.im / 4)) < 1 := by
   rw [Real.exp_lt_one_iff]
@@ -110,16 +91,17 @@ private lemma norm_cosecTerm_le (b : ℤ) (τ : ℍ) {n : ℤ} (hn : n ≠ 0) {t
     ‖cosecTerm b τ t n‖ ≤ π * (2 / (1 - Real.exp (-(2 * (π * τ.im / 4))))) *
       Real.exp (-(π * τ.im / 4)) ^ n.natAbs := by
   have ha : 0 < π * τ.im / 4 := by nlinarith [Real.pi_pos, τ.im_pos]
-  have hw := le_abs_im_pi_mul_sub_of_abs_im_le τ n ht
+  have hw := le_abs_im_pi_mul_sub_of_abs_im_le (τ := τ) n ht
+  rw [coe_im] at hw
   have hn1 : (1 : ℝ) ≤ n.natAbs := by exact_mod_cast Int.natAbs_pos.2 hn
   have hs := norm_inv_sin_le_of_le_abs_im ha (le_trans (by nlinarith) hw)
   have he : Real.exp (-|(π * (t - n * τ)).im|) ≤ Real.exp (-(π * τ.im / 4)) ^ n.natAbs := by
     rw [← Real.exp_natCast_mul]
     exact Real.exp_le_exp.2 (by linarith)
-  rw [cosecTerm, div_eq_mul_inv, norm_mul, norm_mul, norm_zpow, norm_neg, norm_one, one_zpow,
-    one_mul, norm_real, Real.norm_of_nonneg Real.pi_pos.le, mul_assoc]
-  gcongr
-  exact hs.trans (mul_le_mul_of_nonneg_left he (cosecConst_nonneg τ))
+  rw [mul_assoc]
+  rw [cosecTerm, div_eq_mul_inv]
+  simpa using mul_le_mul_of_nonneg_left
+    (hs.trans (mul_le_mul_of_nonneg_left he (cosecConst_nonneg τ))) Real.pi_pos.le
 
 /-- Translating `t` by `m + jτ` multiplies the terms by `(−1)^{m + bj}` and shifts the index
 by `j`. -/
@@ -144,22 +126,10 @@ private lemma tsum_cosecTerm_add (b : ℤ) (τ t : ℂ) (m j : ℤ) :
   congr 1
   exact (Equiv.subRight j).tsum_eq (cosecTerm b τ t)
 
-/-- Every point is a translate by a multiple of `τ` of a point with `|Im| ≤ Im τ/2`. -/
-private lemma exists_abs_im_sub_intCast_mul_le (τ : ℍ) (t : ℂ) :
-    ∃ j : ℤ, |(t - j * τ).im| ≤ 1 / 2 * τ.im := by
-  refine ⟨round (t.im / τ.im), ?_⟩
-  have h := abs_sub_round (t.im / τ.im)
-  have hτ := τ.im_pos
-  have e : (t - (round (t.im / τ.im) : ℂ) * τ).im =
-      τ.im * (t.im / τ.im - round (t.im / τ.im)) := by
-    simp only [sub_im, mul_im, intCast_re, intCast_im, zero_mul, add_zero, coe_im]
-    field_simp
-  rw [e, abs_mul, abs_of_pos hτ]
-  nlinarith
-
 /-- The cosecant series converges absolutely at every point. -/
 private lemma summable_cosecTerm (b : ℤ) (τ : ℍ) (t : ℂ) : Summable (cosecTerm b τ t) := by
-  obtain ⟨j, hj⟩ := exists_abs_im_sub_intCast_mul_le τ t
+  obtain ⟨j, hj⟩ := exists_abs_im_sub_intCast_mul_le τ.im_pos t
+  rw [coe_im] at hj
   -- on the strip `|Im t| ≤ 3 Im τ/4` the terms with `n ≠ 0` decay geometrically
   have h : Summable (cosecTerm b τ (t - j * τ)) :=
     Summable.of_norm_bounded_eventually ((summable_pow_natAbs (Real.exp_pos _).le
@@ -169,9 +139,7 @@ private lemma summable_cosecTerm (b : ℤ) (τ : ℍ) (t : ℂ) : Summable (cose
   have e : cosecTerm b τ t =
       fun n ↦ (-1) ^ (0 : ℤ) * (-1) ^ (b * j) * cosecTerm b τ (t - j * τ) (n - j) := by
     funext n
-    rw [← cosecTerm_add]
-    push_cast
-    ring_nf
+    rw [← cosecTerm_add, Int.cast_zero, zero_add, sub_add_cancel]
   rw [e]
   exact ((Equiv.subRight j).summable_iff.2 h).mul_left _
 
@@ -189,16 +157,12 @@ private lemma tsum_cosecTerm_eq_translate (b : ℤ) (τ : ℍ) (t : ℂ) (j : �
   rw [show t - j * τ + (((0 : ℤ) : ℂ) + j * τ) = t by push_cast; ring] at h
   rw [h, tsum_cosecTerm_eq, zpow_zero, one_mul]
 
-/-- The strip `|Im t| < 3 Im τ/4` is open. -/
-private lemma isOpen_cosecStrip (τ : ℍ) : IsOpen {t : ℂ | |t.im| < 3 / 4 * τ.im} :=
-  isOpen_lt (continuous_abs.comp continuous_im) continuous_const
-
 /-- The regular part of the cosecant series is holomorphic on the strip `|Im t| < 3 Im τ/4`. -/
 private lemma differentiableOn_cosecRegular (b : ℤ) (τ : ℍ) :
-    DifferentiableOn ℂ (cosecRegular b τ) {t | |t.im| < 3 / 4 * τ.im} := by
+    DifferentiableOn ℂ (cosecRegular b τ) (cosecantStrip τ) := by
   refine differentiableOn_tsum_of_summable_norm ((summable_pow_natAbs (Real.exp_pos _).le
     (exp_neg_pi_mul_im_div_four_lt_one τ)).mul_left
-    (π * (2 / (1 - Real.exp (-(2 * (π * τ.im / 4))))))) (fun n ↦ ?_) (isOpen_cosecStrip τ)
+    (π * (2 / (1 - Real.exp (-(2 * (π * τ.im / 4))))))) (fun n ↦ ?_) (isOpen_cosecantStrip τ)
     (fun n w hw ↦ ?_)
   · by_cases hn : n = 0
     · simp only [hn, ite_true]
@@ -206,26 +170,28 @@ private lemma differentiableOn_cosecRegular (b : ℤ) (τ : ℍ) :
     simp only [hn, ite_false, cosecTerm]
     refine (differentiableOn_const _).div (by fun_prop) fun w hw ↦ fun h0 ↦ ?_
     -- the point `π(w − nτ)` is off the real axis, where `sin` does not vanish
+    have hτ : 0 < (τ : ℂ).im := τ.im_pos
     have him : 0 < |(π * (w - n * τ)).im| := lt_of_lt_of_le
-      (mul_pos (by nlinarith [Real.pi_pos, τ.im_pos]) (by exact_mod_cast Int.natAbs_pos.2 hn))
-      (le_abs_im_pi_mul_sub_of_abs_im_le τ n (le_of_lt hw))
+      (mul_pos (by positivity) (by exact_mod_cast Int.natAbs_pos.2 hn))
+      (le_abs_im_pi_mul_sub_of_abs_im_le (τ := τ) n (mem_cosecantStrip.mp hw).le)
     obtain ⟨k, hk⟩ := sin_eq_zero_iff.1 h0
     rw [hk] at him
     simp at him
   · split_ifs with hn
     · rw [norm_zero]
       exact mul_nonneg (mul_nonneg Real.pi_pos.le (cosecConst_nonneg τ)) (by positivity)
-    · exact norm_cosecTerm_le b τ hn (le_of_lt hw)
+    · exact norm_cosecTerm_le b τ hn (mem_cosecantStrip.mp hw).le
 
 /-- The regular part, recentred at a suitable `jτ`, is analytic at a given point. -/
 private lemma exists_analyticAt_cosecRegular (b : ℤ) (τ : ℍ) (t₀ : ℂ) :
     ∃ j : ℤ, AnalyticAt ℂ (fun t ↦ cosecRegular b τ (t - j * τ)) t₀ := by
-  obtain ⟨j, hj⟩ := exists_abs_im_sub_intCast_mul_le τ t₀
-  have hmem : t₀ - j * τ ∈ {t : ℂ | |t.im| < 3 / 4 * τ.im} := by
-    rw [Set.mem_ofPred_eq]
+  obtain ⟨j, hj⟩ := exists_abs_im_sub_intCast_mul_le τ.im_pos t₀
+  rw [coe_im] at hj
+  have hmem : t₀ - j * τ ∈ cosecantStrip τ := by
+    rw [mem_cosecantStrip, coe_im]
     linarith [τ.im_pos]
   exact ⟨j, ((differentiableOn_cosecRegular b τ).analyticAt
-    ((isOpen_cosecStrip τ).mem_nhds hmem)).comp_of_eq (by fun_prop) rfl⟩
+    ((isOpen_cosecantStrip τ).mem_nhds hmem)).comp_of_eq (by fun_prop) rfl⟩
 
 /-- The sum of the cosecant series is meromorphic. -/
 private lemma meromorphic_tsum_cosecTerm (b : ℤ) (τ : ℍ) :
@@ -257,15 +223,12 @@ private lemma tendsto_mul_tsum_cosecTerm (b : ℤ) (τ : ℍ) :
       (ofReal_ne_zero.2 Real.pi_ne_zero)
     rw [div_self (ofReal_ne_zero.2 Real.pi_ne_zero)] at h
     refine h.congr fun t ↦ ?_
-    rw [Pi.div_apply, slope_def_field, mul_zero, sin_zero, sub_zero, sub_zero,
-      div_div_eq_mul_div]
+    simp [slope_def_field, div_div_eq_mul_div]
     ring
   -- the regular part is continuous at `0`
-  have h0 : (0 : ℂ) ∈ {t : ℂ | |t.im| < 3 / 4 * τ.im} := by
-    rw [Set.mem_ofPred_eq, zero_im, abs_zero]
-    nlinarith [τ.im_pos]
+  have h0 := zero_mem_cosecantStrip τ.im_pos
   have hR := ((differentiableOn_cosecRegular b τ).differentiableAt
-    ((isOpen_cosecStrip τ).mem_nhds h0)).continuousAt.tendsto.mono_left
+    ((isOpen_cosecantStrip τ).mem_nhds h0)).continuousAt.tendsto.mono_left
     (nhdsWithin_le_nhds (s := {0}ᶜ))
   have h2 : Tendsto (fun t : ℂ ↦ t * cosecRegular b τ t) (𝓝[≠] 0) (𝓝 0) := by
     simpa using (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).mul hR
@@ -275,9 +238,8 @@ private lemma tendsto_mul_tsum_cosecTerm (b : ℤ) (τ : ℍ) :
 private lemma tsum_cosecTerm_zero (b : ℤ) (τ : ℂ) : ∑' n, cosecTerm b τ 0 n = 0 := by
   have h : ∀ n : ℤ, cosecTerm b τ 0 (-n) = -cosecTerm b τ 0 n := by
     intro n
-    rw [cosecTerm, cosecTerm, show b * -n = -(b * n) by ring, zpow_neg, ← inv_zpow, inv_neg,
-      inv_one, show π * (0 - ((-n : ℤ) : ℂ) * τ) = -(π * (0 - n * τ)) by push_cast; ring,
-      sin_neg, div_neg]
+    simp only [cosecTerm, mul_neg, ← Int.cast_negOnePow, Int.negOnePow_neg, Int.cast_neg,
+      zero_sub, neg_mul, neg_neg, sin_neg, div_neg]
   have h2 := (Equiv.neg ℤ).tsum_eq (cosecTerm b τ 0)
   simp only [Equiv.neg_apply, h, tsum_neg] at h2
   exact CharZero.eq_neg_self_iff.1 h2.symm
@@ -297,11 +259,11 @@ private lemma glaisher_s_add (hr : r = .n ∧ b = 0 ∨ r = .d ∧ b = 1) (τ t 
     jacobiGlaisherTau_add_lattice]
   rcases hr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · simp only [JacobiLetter.latticeExponent_n, JacobiLetter.latticeExponent_s, zero_mul,
-      zpow_zero, mul_one, show j - (m + j) = -m by ring, zpow_neg, ← inv_zpow, inv_neg, inv_one]
+      zpow_zero, mul_one, show j - (m + j) = -m by ring, ← Int.cast_negOnePow, Int.negOnePow_neg]
     ring
   · simp only [JacobiLetter.latticeExponent_d, JacobiLetter.latticeExponent_s, one_mul,
-      show 0 - (m + j) = -m + -j by ring, zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0), zpow_neg,
-      ← inv_zpow, inv_neg, inv_one]
+      show 0 - (m + j) = -m + -j by ring, zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0),
+      ← Int.cast_negOnePow, Int.negOnePow_neg]
     ring
 
 /-- `2K rs(2K·)` is meromorphic. -/
@@ -342,11 +304,11 @@ private lemma tendsto_mul_glaisher_s (hr : r ≠ .s) (τ : ℍ) :
   have h := (tendsto_mul_jacobiGlaisherTau_s τ r).comp hg
   have h1 : nevilleTheta r τ 0 = 1 := by
     obtain ⟨-, -, hc, hd, hn⟩ := nevilleTheta_zero τ.im_pos
-    cases r
-    · exact absurd rfl hr
-    · exact hc
-    · exact hd
-    · exact hn
+    cases r with
+    | s => exact absurd rfl hr
+    | c => exact hc
+    | d => exact hd
+    | n => exact hn
   rw [h1] at h
   exact h.congr fun t ↦ by simp only [Function.comp_apply]; ring
 
@@ -478,6 +440,22 @@ private lemma hasSum_cosecTerm_glaisher_s (hr : r = .n ∧ b = 0 ∨ r = .d ∧ 
   rw [h, jacobiGlaisherTau_def, ((nevilleTheta_eq_zero_iff τ.im_pos _).1).2 ⟨m, n, by ring⟩,
     div_zero, mul_zero]
 
+/-- The cosecant expansion of `2K ns(2Kt)`, including the value zero at lattice points. -/
+theorem hasSum_jacobiGlaisherTau_n_s_cosec {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :
+    HasSum (fun n : ℤ ↦ π / sin (π * (t - n * τ)))
+      (2 * jacobiK τ * jacobiGlaisherTau .n .s τ (2 * jacobiK τ * t)) := by
+  convert hasSum_cosecTerm_glaisher_s (b := 0) (Or.inl ⟨rfl, rfl⟩) ⟨τ, hτ⟩ t using 1
+  funext n
+  simp [cosecTerm]
+
+/-- The cosecant expansion of `2K ds(2Kt)`, including the value zero at lattice points. -/
+theorem hasSum_jacobiGlaisherTau_d_s_cosec {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :
+    HasSum (fun n : ℤ ↦ (-1 : ℂ) ^ n * π / sin (π * (t - n * τ)))
+      (2 * jacobiK τ * jacobiGlaisherTau .d .s τ (2 * jacobiK τ * t)) := by
+  convert hasSum_cosecTerm_glaisher_s (b := 1) (Or.inr ⟨rfl, rfl⟩) ⟨τ, hτ⟩ t using 1
+  funext n
+  simp [cosecTerm]
+
 /-! ### The expansions of `sn` and `cn` -/
 
 /-- **The expansions of `sn` and `cn` in cosecants** (DLMF 22.12.2–22.12.3): for `0 < τ.im`, with
@@ -498,22 +476,20 @@ theorem hasSum_jacobiSnTau_cosec {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :
   dsimp only
   have hk := thetaModulus_ne_zero hτ
   have ht : 2 * jacobiK τ * t = 2 * jacobiK τ * (t - τ / 2) + τ * jacobiK τ := by ring
-  have hterm (b : ℤ) (n : ℤ) : cosecTerm b τ (t - τ / 2) n =
-      (-1) ^ (b * n) * π / sin (π * (t - (n + 1 / 2) * τ)) := by
-    rw [cosecTerm, show t - τ / 2 - n * τ = t - (n + 1 / 2) * τ by ring]
+  have hterm (n : ℤ) : t - τ / 2 - n * τ = t - (n + 1 / 2) * τ := by ring
   constructor
-  · have h := hasSum_cosecTerm_glaisher_s (b := 0) (Or.inl ⟨rfl, rfl⟩) ⟨τ, hτ⟩ (t - τ / 2)
+  · have h := hasSum_jacobiGlaisherTau_n_s_cosec hτ (t - τ / 2)
     rw [ht, jacobiSnTau_add_tau_mul_jacobiK]
     convert h using 1
     · funext n
-      rw [UpperHalfPlane.coe_mk, hterm, zero_mul, zpow_zero, one_mul]
+      rw [hterm]
     · generalize jacobiGlaisherTau .n .s τ (2 * jacobiK τ * (t - τ / 2)) = x
       field_simp
-  · have h := hasSum_cosecTerm_glaisher_s (b := 1) (Or.inr ⟨rfl, rfl⟩) ⟨τ, hτ⟩ (t - τ / 2)
+  · have h := hasSum_jacobiGlaisherTau_d_s_cosec hτ (t - τ / 2)
     rw [ht, jacobiCnTau_add_tau_mul_jacobiK]
     convert h using 1
     · funext n
-      rw [UpperHalfPlane.coe_mk, hterm, one_mul]
+      rw [hterm]
     · generalize jacobiGlaisherTau .d .s τ (2 * jacobiK τ * (t - τ / 2)) = x
       field_simp
       linear_combination -jacobiK τ * x * I_sq
