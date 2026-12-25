@@ -54,6 +54,9 @@ numbers with `C` may be computed on `C'`
 
 * Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 9.2 (the projection formula on
   arithmetic surfaces).
+* The proof of `LineBundleClass.exists_intersectionNumber_pullback_eq_mul_of_isDominant` is adapted
+  from `exists_pos_eulerDegree_pullback` in QPainleve (Apache-2.0),
+  [Curves/Degree/Pullback](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Curves/Degree/Pullback.lean).
 -/
 
 public section
