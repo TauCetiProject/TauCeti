@@ -21,12 +21,13 @@ way from one fibre is wrong for the inclusion `{1} → S¹` of the base point of
 (`Circle.notMem_serreFibrations_inclusionOne`).
 
 * The second page built from the fibre `F = {1}` over `1` would have
-  `E²_{1,0} = H₁(S¹; H₀(F; R)) ≅ R` (`Circle.singularHomologyOneFiberInclusionOneIso`).
+  `E²_{1,0} = H₁(S¹; H₀(F; R)) ≅ R` (`TauCeti.Circle.singularHomologyOneFiberInclusionOneIso`).
 * The spectral sequence of the filtration of `{1}` by the preimages of the skeleta vanishes in every
-  total degree other than `0` (`Circle.isZero_serreSpectralSequence_inclusionOne_page_X`), as it has
-  to for a CW structure on the circle: it converges to the homology of the point `{1}`, for which
-  `H₁ = 0`. So for `R ≠ 0` its `E²_{1,0}` is not `H₁(S¹; H₀(F; R))`
-  (`Circle.isEmpty_serreSpectralSequence_inclusionOne_iso`).
+  total degree other than `0` because `{1}` is totally disconnected
+  (`TauCeti.Circle.isZero_serreSpectralSequence_inclusionOne_page_X`). For a CW structure on the
+  circle this agrees with convergence to the homology of a point. So for `R ≠ 0`
+  its `E²_{1,0}` is not `H₁(S¹; H₀(F; R))`
+  (`TauCeti.Circle.isEmpty_serreSpectralSequence_inclusionOne_iso`).
 
 The statements hold for every relative CW complex `C` in the circle. They bear on the fibration
 hypothesis when `C` is the whole circle with an absolute CW structure (`D = ∅`): over a relative
@@ -56,7 +57,11 @@ noncomputable section
 
 open CategoryTheory Limits Set Topology AlgebraicTopology
 
-namespace Circle
+universe u v
+
+namespace TauCeti.Circle
+
+open _root_.Circle
 
 /-- **The spectral sequence of the inclusion of a point into the circle is concentrated in total
 degree `0`.** For every relative CW complex `C` in the circle, the spectral sequence of the
@@ -67,14 +72,26 @@ theorem isZero_serreSpectralSequence_inclusionOne_page_X {C D : Set Circle} [Rel
     IsZero (((TauCeti.TopCat.serreSpectralSequence C inclusionOne R).page r).X pq) :=
   TauCeti.isZero_filteredSpaceSpectralSequence_page_X_of_totallyDisconnectedSpace _ _ r hr pq hpq
 
-/-- **The naive `E²_{1,0}` of the inclusion of a point into the circle**: for the fibre `F = {1}` of
-`{1} → S¹` over `1`, `H₁(S¹; H₀(F; R)) ≅ R`. -/
-def singularHomologyOneFiberInclusionOneIso (R : Type) [Ring R] :
-    ((singularHomologyFunctor (ModuleCat.{0} R) 1).obj
-      (((singularHomologyFunctor (ModuleCat.{0} R) 0).obj (ModuleCat.of R R)).obj
-        (inclusionOne.fiber 1))).obj (TopCat.of Circle) ≅ ModuleCat.of R R :=
+section Coefficients
+
+variable {A : Type u} [Category.{v} A] [Abelian A] [HasCoproducts.{0} A] (M : A)
+
+/-- For the fibre `F` over the base point of the circle, the naive term
+`H₁(S¹; H₀(F; M))` is isomorphic to `M`. -/
+def singularHomologyOneFiberInclusionOneIso :
+    ((singularHomologyFunctor A 1).obj
+      (((singularHomologyFunctor A 0).obj M).obj (inclusionOne.fiber 1))).obj
+        (_root_.TopCat.of Circle) ≅ M :=
   have : Nonempty (inclusionOne.fiber 1) := ⟨⟨⟨1, rfl⟩, inclusionOne_apply _⟩⟩
-  singularHomologyOneIso _ ≪≫ asIso (TopCat.singularHomology₀ε (inclusionOne.fiber 1) _)
+  singularHomologyOneIso _ ≪≫ asIso (_root_.TopCat.singularHomology₀ε (inclusionOne.fiber 1) _)
+
+/-- The comparison is the circle isomorphism followed by the augmentation of the fibre. -/
+lemma singularHomologyOneFiberInclusionOneIso_hom :
+    (singularHomologyOneFiberInclusionOneIso M).hom =
+      (singularHomologyOneIso _).hom ≫ _root_.TopCat.singularHomology₀ε (inclusionOne.fiber 1) M :=
+  (rfl)
+
+end Coefficients
 
 /-- **The term `E²_{1,0}` of the inclusion of a point into the circle is not the naive one.** For
 every nonzero ring `R` and every relative CW complex `C` in the circle, the term `E²_{1,0}` of the
@@ -92,6 +109,7 @@ theorem isEmpty_serreSpectralSequence_inclusionOne_iso {C D : Set Circle} [RelCW
           (inclusionOne.fiber 1))).obj (TopCat.of Circle)) := by
   refine ⟨fun e ↦ not_subsingleton R (ModuleCat.subsingleton_of_isZero (M := ModuleCat.of R R) ?_)⟩
   exact (isZero_serreSpectralSequence_inclusionOne_page_X (C := C) R 3 (by norm_num) (-1, 0)
-    (by norm_num)).of_iso (e ≪≫ singularHomologyOneFiberInclusionOneIso R).symm
+    (by norm_num)).of_iso
+      (e ≪≫ singularHomologyOneFiberInclusionOneIso (ModuleCat.of R R)).symm
 
-end Circle
+end TauCeti.Circle
