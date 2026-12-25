@@ -540,7 +540,7 @@ theorem sum_index_le_sum_of_strictMono {s : ℕ} {ν : Fin s → ℕ} (hν : Str
   intro i _
   have h := hν.add_sub_le_nat (i := ⟨0, i.pos⟩) (j := i)
     (Fin.le_def.mpr (Nat.zero_le _))
-  simp only [Fin.val_mk, Nat.sub_zero] at h
+  simp only [Nat.sub_zero] at h
   omega
 
 /-- The exact Wronskian order is the adapted-order sum minus the universal derivative shift. -/
