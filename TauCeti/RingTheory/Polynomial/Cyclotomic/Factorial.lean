@@ -57,7 +57,8 @@ deeper digits of the factors do not enter.
 
 * `TauCeti.factorialPoly_succ`: `P_{N + 1} = P_N (1 - X ^ (N + 1))`.
 * `TauCeti.X_mul_sum_X_pow_mul_factorialPoly`: the telescoping identity
-  `X ∑_{n < N} X ^ n P_n = 1 - P_N`.
+  `X ∑_{n < N} X ^ n P_n = 1 - P_N`, and `TauCeti.X_mul_sum_sum_mul_X_pow_mul_factorialPoly`: its
+  form with coefficients, a summation by parts.
 * `TauCeti.map_factorialPoly`: coefficient change.
 * `TauCeti.factorialPoly_dvd_factorialPoly`: `P_M ∣ P_N` for `M ≤ N`, and
   `TauCeti.factorialPoly_dvd_sum_Ico_mul_factorialPoly`: `P_M` divides `∑_{M ≤ n < N} c_n P_n`.
@@ -173,6 +174,18 @@ theorem X_mul_sum_X_pow_mul_factorialPoly (N : ℕ) :
     sum_range_mul_pow_mul_qPochhammer (X : R[X]) X N
 
 variable {R}
+
+/-- **Summation by parts for factorial sums.** With the partial sums `s_n = ∑_{m ≤ n} b_m` of the
+coefficients, `X ∑_{n < N} s_n X ^ n P_n = ∑_{n < N} b_n P_n - (∑_{n < N} b_n) P_N`. In a ring where
+`P_N` becomes negligible, dividing `∑ b_n P_n` by `X` thus replaces `b_n` by `s_n X ^ n`. -/
+theorem X_mul_sum_sum_mul_X_pow_mul_factorialPoly (b : ℕ → R[X]) (N : ℕ) :
+    X * ∑ n ∈ range N, (∑ m ∈ range (n + 1), b m) * X ^ n * factorialPoly R n =
+      ∑ n ∈ range N, b n * factorialPoly R n - (∑ n ∈ range N, b n) * factorialPoly R N := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    simp only [sum_range_succ _ N, mul_add, ih, factorialPoly_succ]
+    ring
 
 /-- The factorial polynomial commutes with coefficient change. -/
 @[simp]
