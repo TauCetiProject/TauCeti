@@ -60,7 +60,7 @@ theorem finite_Ioc_inter_support_jump {X E F : Type*} [ConditionallyCompleteLine
   rw [dist_eq_norm']
   exact (half_lt_self hε).trans_le (not_lt.1 fun hlt ↦ hfs (hf0 _ hlt))
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] {x : ℝ≥0 → E}
+variable {E F : Type*} [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {x : ℝ≥0 → E}
 
 /-- Let `J` contain every jump in `(a, b]` larger than `ε / 2`, and let `(u, v] ⊆ (a, b]` be a cell
 holding at most one point of `J`, over which the increment of `x` is smaller than `ε` as soon as
