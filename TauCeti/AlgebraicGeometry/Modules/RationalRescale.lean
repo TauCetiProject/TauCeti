@@ -25,7 +25,7 @@ variable {X : Scheme.{u}} [IrreducibleSpace X] (M : X.Modules)
   (hU : Dense (U : Set X))
 
 /-- A prescribed unit of the generic stalk occurs as the coordinate of a local basis. -/
-theorem exists_trivializationGenerator_rationalFunction_eq (c : X.functionFieldˣ) :
+theorem exists_rationalFunction_trivializationGenerator_eq (c : X.functionFieldˣ) :
     ∃ (W : X.Opens) (_ : Nonempty W)
       (t : SheafOfModules.free (R := X.ringCatSheaf.over W) PUnit ≅ M.over W),
       rationalFunction M e hU W (trivializationGenerator M t) = c := by
@@ -56,7 +56,7 @@ theorem exists_rationalFunction_eq_mul_rationalFunction (c : X.functionFieldˣ) 
       (t : SheafOfModules.free (R := X.ringCatSheaf.over W) PUnit ≅ M.over W)
       (hW : Dense (W : Set X)), ∀ (V : X.Opens) [Nonempty V] (s : Γ(M, V)),
         rationalFunction M t hW V s = c * rationalFunction M e hU V s := by
-  obtain ⟨W, h, t, ht⟩ := M.exists_trivializationGenerator_rationalFunction_eq e hU c⁻¹
+  obtain ⟨W, h, t, ht⟩ := M.exists_rationalFunction_trivializationGenerator_eq e hU c⁻¹
   have hW := W.isOpen.dense (Opens.nonempty_coeSort.mp h)
   refine ⟨W, t, hW, fun V hV s ↦ ?_⟩
   obtain ⟨T, _, i, j, r, hr⟩ := M.exists_restrict_eq_smul_trivializationGenerator t hW s

@@ -150,7 +150,7 @@ theorem _root_.AlgebraicGeometry.Scheme.coe_stalkToPlaceIntegersAlgEquiv (X : Sc
 
 /-- An invertible regular function has order zero at every point of its domain
 whose stalk is a discrete valuation ring. -/
-theorem _root_.AlgebraicGeometry.Scheme.ord_germToFunctionField_of_isUnit (X : Scheme.{u})
+theorem _root_.AlgebraicGeometry.Scheme.ord_germToFunctionField_eq_zero_of_isUnit (X : Scheme.{u})
     [IsIntegral X] [X.Over (Spec (.of k))] {y : X}
     [IsDiscreteValuationRing (X.presheaf.stalk y)] {W : X.Opens} [Nonempty W]
     (hy : y ∈ W) {a : Γ(X, W)} (ha : IsUnit a) :

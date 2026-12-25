@@ -32,27 +32,10 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsInte
   {r s : ℕ} (E : FixedRank X r)
 
 /-- An idele of the local generators of the determinant line, for some rational basis. -/
-def IsDeterminantIdele (x : IdeleGroup k X.functionField) : Prop :=
+@[expose] def IsDeterminantIdele (x : IdeleGroup k X.functionField) : Prop :=
   ∃ (U : X.Opens) (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅
       ((determinant X r).obj E).obj.over U) (hU : Dense (U : Set X)),
     InvertibleSheaf.IsFrameIdele ((determinant X r).obj E) e hU x
-
-/-- A determinant idele is a frame idele of the determinant in some rational basis. -/
-theorem isDeterminantIdele_iff (x : IdeleGroup k X.functionField) :
-    IsDeterminantIdele E x ↔
-  ∃ (U : X.Opens) (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅
-      ((determinant X r).obj E).obj.over U) (hU : Dense (U : Set X)),
-    InvertibleSheaf.IsFrameIdele ((determinant X r).obj E) e hU x := by
-  rw [IsDeterminantIdele]
-
-/-- A frame idele in a given determinant trivialization yields a determinant idele. -/
-theorem _root_.TauCeti.AlgebraicGeometry.InvertibleSheaf.IsFrameIdele.isDeterminantIdele
-    {E : FixedRank X r} {x : IdeleGroup k X.functionField} {U : X.Opens}
-    {e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅
-      ((determinant X r).obj E).obj.over U} {hU : Dense (U : Set X)}
-    (h : InvertibleSheaf.IsFrameIdele ((determinant X r).obj E) e hU x) :
-    IsDeterminantIdele E x :=
-  (isDeterminantIdele_iff E x).mpr ⟨U, e, hU, h⟩
 
 /-- Every vector bundle has a determinant idele. -/
 theorem exists_isDeterminantIdele [IsNoetherian X] [X.IsSeparated] :
@@ -60,7 +43,7 @@ theorem exists_isDeterminantIdele [IsNoetherian X] [X.IsSeparated] :
   let L := (determinant X r).obj E
   obtain ⟨U, _, hU, ⟨e⟩⟩ := TauCeti.SheafOfModules.exists_dense_open_trivialization L.obj
   obtain ⟨x, hx⟩ := InvertibleSheaf.exists_isFrameIdele (k := k) L e hU
-  exact ⟨x, hx.isDeterminantIdele⟩
+  exact ⟨x, U, e, hU, hx⟩
 
 end Integral
 
@@ -77,14 +60,13 @@ theorem iff_divisorClassHom_eq (hx : IsDeterminantIdele E x) (z : IdeleGroup k X
     IsDeterminantIdele E z ↔ IdeleGroup.divisorClassHom
       (Scheme.IsCurveOver.isFunctionField (k := k)) z =
         IdeleGroup.divisorClassHom (Scheme.IsCurveOver.isFunctionField (k := k)) x := by
-  obtain ⟨U, e, hU, h⟩ := (isDeterminantIdele_iff E x).mp hx
-  rw [isDeterminantIdele_iff]
+  obtain ⟨U, e, hU, h⟩ := hx
   exact h.exists_isFrameIdele_iff_divisorClassHom_eq z
 
 /-- Bundle degree is minus the weighted sum of local determinant generator orders. -/
 theorem vectorBundleDegree_eq_neg_degree_divisor (hx : IsDeterminantIdele E x) :
     vectorBundleDegree k E = -Divisor.degree (IdeleGroup.divisor x) := by
-  obtain ⟨_, _, _, h⟩ := (isDeterminantIdele_iff E x).mp hx
+  obtain ⟨_, _, _, h⟩ := hx
   exact (vectorBundleDegree_eq_eulerDegree_determinant_obj k E).trans
     h.eulerDegree_eq_neg_degree_divisor
 

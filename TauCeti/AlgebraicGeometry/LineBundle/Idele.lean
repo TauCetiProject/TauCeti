@@ -50,32 +50,12 @@ variable (L : InvertibleSheaf X) {U : X.Opens}
 
 /-- The order of the idele at each point is the order of the local generator expressed in
 the rational trivialization. Units of the completed local ring do not affect this condition. -/
-def IsFrameIdele (x : IdeleGroup k X.functionField) : Prop :=
+@[expose] def IsFrameIdele (x : IdeleGroup k X.functionField) : Prop :=
   ∀ (V : X.Opens) [Nonempty V]
     (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V)
     (y : CodimensionOnePoint X), (y : X) ∈ V →
     (IdeleGroup.divisor x).coeff (X.toPlace (k := k) (y : X)) =
       (X.toPlace (k := k) (y : X)).ord (trivializationGeneratorRationalUnit L.obj e hU t : _)
-
-/-- A frame idele records the order of every local generator. -/
-theorem isFrameIdele_iff (x : IdeleGroup k X.functionField) :
-    IsFrameIdele L e hU x ↔
-  ∀ (V : X.Opens) [Nonempty V]
-    (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V)
-    (y : CodimensionOnePoint X), (y : X) ∈ V →
-    (IdeleGroup.divisor x).coeff (X.toPlace (k := k) (y : X)) =
-      (X.toPlace (k := k) (y : X)).ord (trivializationGeneratorRationalUnit L.obj e hU t : _) := by
-  rw [IsFrameIdele]
-
-variable {L e hU} in
-/-- Read the divisor coefficient using a specified local trivialization. -/
-theorem IsFrameIdele.coeff_divisor {x : IdeleGroup k X.functionField}
-    (hx : IsFrameIdele L e hU x) {V : X.Opens} [Nonempty V]
-    (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V)
-    {y : CodimensionOnePoint X} (hy : (y : X) ∈ V) :
-    (IdeleGroup.divisor x).coeff (X.toPlace (k := k) (y : X)) =
-      (X.toPlace (k := k) (y : X)).ord (trivializationGeneratorRationalUnit L.obj e hU t : _) :=
-  hx V t y hy
 
 /-- Every rational trivialization admits a frame idele. -/
 theorem exists_isFrameIdele [IsNoetherian X] [X.IsSeparated] :
@@ -102,7 +82,7 @@ theorem isFrameIdele_iff_exists_generator (z : IdeleGroup k X.functionField) :
   · intro hz y
     obtain ⟨V, t, hy⟩ := exists_mem_trivialization L.obj (y : X)
     have : Nonempty V := ⟨⟨y, hy⟩⟩
-    exact ⟨V, hy, t, hz.coeff_divisor t hy⟩
+    exact ⟨V, hy, t, hz V t y hy⟩
   · intro h V _ t y hy
     obtain ⟨W, hw, s, hs⟩ := h y
     have : Nonempty W := ⟨⟨y, hw⟩⟩
@@ -112,7 +92,7 @@ theorem isFrameIdele_iff_exists_generator (z : IdeleGroup k X.functionField) :
       (homOfLE (inf_le_left : W ⊓ V ≤ W)) (homOfLE inf_le_right)
     simp only [rationalFunction_map] at hr
     have hr0 := (r.isUnit.map (X.germToFunctionField (W ⊓ V)).hom).ne_zero
-    have hu := X.ord_germToFunctionField_of_isUnit (k := k) hy' r.isUnit
+    have hu := X.ord_germToFunctionField_eq_zero_of_isUnit (k := k) hy' r.isUnit
     rw [hs, coe_trivializationGeneratorRationalUnit, coe_trivializationGeneratorRationalUnit,
       hr,
       Place.ord_mul _ hr0 (isUnit_rationalFunction_trivializationGenerator L.obj e hU t).ne_zero,
@@ -135,7 +115,7 @@ theorem exists_generator_at_place_of_surjective (hx : IsFrameIdele L e hU x)
   obtain ⟨y, rfl⟩ := hs P
   obtain ⟨V, t, hy⟩ := exists_mem_trivialization L.obj (y : X)
   have : Nonempty V := ⟨⟨y, hy⟩⟩
-  exact ⟨y, V, hy, t, rfl, hx.coeff_divisor t hy⟩
+  exact ⟨y, V, hy, t, rfl, hx V t y hy⟩
 
 /-- Once a rational trivialization is fixed, exactly the local units may vary. -/
 theorem iff_div_mem_unitIdeles_of_surjective (hx : IsFrameIdele L e hU x)
@@ -146,7 +126,7 @@ theorem iff_div_mem_unitIdeles_of_surjective (hx : IsFrameIdele L e hU x)
   refine ⟨fun hz => WeilDivisor.ext fun P => ?_, fun h V _ t y hy => ?_⟩
   · obtain ⟨y, V, hy, t, rfl, ht⟩ := hx.exists_generator_at_place_of_surjective hs P
     have : Nonempty V := ⟨⟨y, hy⟩⟩
-    exact (hz.coeff_divisor t hy).trans ht.symm
+    exact (hz V t y hy).trans ht.symm
   · rw [h, hx V t y hy]
 
 end IsFrameIdele
@@ -253,10 +233,9 @@ theorem exists_isFrameIdele_iff_divisorClassHom_eq (h : IsFrameIdele L e hU x)
     obtain ⟨c, hc⟩ := hz
     obtain ⟨W, t, hW, ht⟩ := L.obj.exists_rationalFunction_eq_mul_rationalFunction e hU c
     refine ⟨W, t, hW, ?_⟩
-    apply (InvertibleSheaf.isFrameIdele_iff L t hW z).mpr
     intro V _ u y hy
     rw [← eq_sub_iff_add_eq.mp hc, WeilDivisor.coeff_add, Divisor.coeff_principal,
-      h.coeff_divisor u hy, Scheme.Modules.coe_trivializationGeneratorRationalUnit,
+      h V u y hy, Scheme.Modules.coe_trivializationGeneratorRationalUnit,
       Scheme.Modules.coe_trivializationGeneratorRationalUnit, ht, Place.ord_mul _ c.ne_zero]
     exact (Scheme.Modules.isUnit_rationalFunction_trivializationGenerator L.obj e hU u).ne_zero
 
