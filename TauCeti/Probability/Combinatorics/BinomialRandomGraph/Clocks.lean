@@ -141,16 +141,8 @@ theorem ae_atTime_zero_eq_bot [Countable V] : ∀ᵐ U ∂clocks V, atTime U 0 =
 
 /-- Reindexing the clocks along any permutation of the unordered pairs preserves their law. -/
 theorem measurePreserving_clocks_comp (π : Equiv.Perm (Sym2 V)) :
-    MeasurePreserving (fun U : Sym2 V → I => U ∘ π) (clocks V) (clocks V) where
-  measurable := by fun_prop
-  map_eq := by
-    have h := Measure.infinitePi_map_piCongrLeft (X := fun _ : Sym2 V => I)
-      (fun _ => (volume : Measure I)) π.symm
-    rw [clocks_def]
-    convert h using 2
-    ext U e
-    rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
-    simp
+    MeasurePreserving (fun U : Sym2 V → I => U ∘ π) (clocks V) (clocks V) :=
+  ⟨by fun_prop, by rw [clocks_def]; exact Measure.map_infinitePi_infinitePi_of_inj π.injective⟩
 
 /-- The graph at time `t` is `G` exactly when, on every non-diagonal pair, the clock has rung
 by time `t` precisely for the edges of `G`. -/
