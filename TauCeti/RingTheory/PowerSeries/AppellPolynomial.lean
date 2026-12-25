@@ -100,11 +100,24 @@ theorem appellPolynomial_one_left (n : ℕ) :
     (1 : R⟦X⟧).appellPolynomial n = Polynomial.X ^ n := by
   rw [appellPolynomial_def, sum_eq_single 0] <;> simp +contextual [coeff_one]
 
+/-- The Appell polynomials of the series `0` are `0`. -/
+@[simp]
+theorem appellPolynomial_zero_left (n : ℕ) : (0 : R⟦X⟧).appellPolynomial n = 0 := by
+  simp [appellPolynomial_def]
+
 /-- The Appell polynomials are additive in the power series. -/
 @[simp]
 theorem appellPolynomial_add (f g : R⟦X⟧) (n : ℕ) :
     (f + g).appellPolynomial n = f.appellPolynomial n + g.appellPolynomial n := by
   simp only [appellPolynomial_def, map_add, mul_add, add_mul, sum_add_distrib]
+
+/-- The Appell polynomials commute with scalar multiplication of the power series. -/
+@[simp]
+theorem appellPolynomial_smul {S : Type*} [Semiring S] [Module S R] (c : S) (f : R⟦X⟧) (n : ℕ) :
+    (c • f).appellPolynomial n = c • f.appellPolynomial n := by
+  ext i
+  simp only [coeff_appellPolynomial, AddMonoidAlgebra.coeff_smul_apply, coeff_smul,
+    ← nsmul_eq_mul, smul_ite, smul_zero, smul_comm c]
 
 /-- Mapping the coefficients of a power series maps those of its Appell polynomials. -/
 theorem appellPolynomial_map {S : Type*} [Semiring S] (φ : R →+* S) (f : R⟦X⟧) (n : ℕ) :

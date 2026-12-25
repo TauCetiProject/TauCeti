@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.Zigzag
 public import TauCeti.NumberTheory.EulerPolynomials.Basic
 public import TauCeti.RingTheory.PowerSeries.AppellPolynomial
 public import TauCeti.RingTheory.PowerSeries.Binomial.Basic
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.NumberTheory.EulerPolynomials.Difference
 import TauCeti.RingTheory.PowerSeries.Rescale
 
@@ -39,6 +40,7 @@ powers of the hyperbolic secant. The corresponding statements for the powers of 
   `TauCeti.two_mul_binomialPow_eulerZeroPowerSeries_neg_one`: `G^a (eᵗ + 1) = 2 G^{a-1}` and
   `2 G^{-1} = eᵗ + 1`.
 * `TauCeti.rescale_neg_one_binomialPow_eulerZeroPowerSeries`: `G(-t)^a = e^{at} G(t)^a`.
+* `TauCeti.map_higherOrderEuler`: compatibility with ring homomorphisms.
 * `TauCeti.egf_aeval_higherOrderEuler`, `TauCeti.higherOrderEuler_generating_function`: the
   generating function, at a point of a commutative `K`-algebra and at a point of `K`.
 * `Nat.higherOrderEuler_zero`, `Nat.higherOrderEuler_one`, `Nat.two_mul_higherOrderEuler_neg_one`:
@@ -109,9 +111,7 @@ variable {A} in
 /-- If `g = 2/u`, then a series `p` with `p u = 2 r` is `g r`. -/
 private theorem eq_mul_of_mul_eq_two {g u p r : A⟦X⟧} (hg : g * u = 2) (hp : p * u = 2 * r) :
     p = g * r := by
-  have h2 : IsUnit (2 : A⟦X⟧) := by
-    simpa only [map_ofNat] using
-      (isUnit_iff_ne_zero.mpr (two_ne_zero' ℚ)).map (algebraMap ℚ A⟦X⟧)
+  have h2 : IsUnit (2 : A⟦X⟧) := (two_ne_zero' ℚ).isUnit.ofNat_of_algebra
   refine h2.mul_left_cancel ?_
   linear_combination g * hp - p * hg
 
@@ -180,6 +180,13 @@ theorem higherOrderEuler_def (a : K) (n : ℕ) :
   (rfl)
 
 variable {K}
+
+/-- Ring homomorphisms map the Euler polynomials of order `a` to those of the order that is the
+image of `a`. -/
+theorem map_higherOrderEuler {L : Type*} [CommRing L] [Algebra ℚ L] [BinomialRing L] (f : K →+* L)
+    (a : K) (n : ℕ) : (higherOrderEuler K a n).map f = higherOrderEuler L (f a) n := by
+  rw [higherOrderEuler_def, higherOrderEuler_def, ← appellPolynomial_map,
+    map_binomialPow (constantCoeff_eulerZeroPowerSeries K), map_eulerZeroPowerSeries]
 
 /-- The **generating function of the Euler polynomials of order `a`** at a point `x` of a
 commutative `K`-algebra `A`: `∑ E_n^{(a)}(x) tⁿ/n! = (2/(eᵗ + 1))^a e^{xt}` in `A⟦t⟧`. -/
