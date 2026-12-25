@@ -62,8 +62,6 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   two lifts, `L_P - L_Q = d ∘ ι_ε + ι_ε ∘ d` for `k`-derivations `P` and `Q` whose difference is an
   `R`-derivation `ε`; `Derivation.deRhamLieDeriv_sub_deRhamLieDeriv_mem_range_extDeriv`: hence
   `L_P x - L_Q x` is exact for every closed form `x`.
-* `Derivation.deRhamLieDeriv_apply_congr`: the Lie derivative depends only on the underlying
-  function of the derivation, not on its ring of scalars.
 * `Derivation.deRhamLieDeriv_congr`, `Derivation.deRhamLieDeriv_zero`,
   `Derivation.deRhamLieDeriv_add`, `Derivation.deRhamLieDeriv_neg`,
   `Derivation.deRhamLieDeriv_sub`, `Derivation.deRhamLieDeriv_sum`,
@@ -379,52 +377,6 @@ theorem smul_deRhamLieDeriv [Algebra k R] [IsScalarTower k R S] (c : k) {δ : De
     rw [← IsScalarTower.algebraMap_smul R c, LinearMap.map_smul, extDeriv_deRhamLieDeriv,
       IsScalarTower.algebraMap_smul]
 
-/-- The Lie derivative on `ExteriorAlgebra S Ω[S⁄R]` depends only on the underlying function of
-the derivation, not on its ring of scalars: if a `k'`-derivation `δ'` and a `k`-derivation `δ` of
-`S` agree pointwise, their Lie derivatives agree. For instance, a `k`-derivation vanishing on the
-image of `R` and the `R`-derivation it defines (`Derivation.ofMapAlgebraMap`) have the same Lie
-derivative. -/
-theorem deRhamLieDeriv_apply_congr {k' : Type*} [CommRing k'] [Algebra k' S]
-    {δ' : Derivation k' S S} {δ : Derivation k S S} (h : ∀ s, δ' s = δ s)
-    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0)
-    (x : ExteriorAlgebra S Ω[S⁄R]) :
-    δ'.deRhamLieDeriv (fun r ↦ by rw [h]; exact hδ r) x = δ.deRhamLieDeriv hδ x := by
-  induction x using TauCeti.KaehlerDeRham.inductionOn with
-  | algebraMap s => simp [h]
-  | ι_D s => simp [h]
-  | mul x y ihx ihy => simp only [deRhamLieDeriv_mul, ihx, ihy]
-  | add x y ihx ihy => simp only [map_add, ihx, ihy]
-
-/-- **The difference of two lifts.** Let `P` and `Q` be `k`-derivations of `S` whose difference is
-an `R`-derivation `ε`, for instance two lifts of the same derivation of `R` in a tower
-`k → R → S`. Then `L_P - L_Q = d ∘ ι_ε + ι_ε ∘ d` on the algebraic de Rham complex, where `ι_ε` is
-contraction with the `S`-linear form `ε.liftKaehlerDifferential` on `Ω[S⁄R]` induced by `ε`. -/
-theorem deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add {P Q : Derivation k S S}
-    {ε : Derivation R S S} (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
-    (hε : ∀ s, P s - Q s = ε s) (x : ExteriorAlgebra S Ω[S⁄R]) :
-    P.deRhamLieDeriv hP x - Q.deRhamLieDeriv (fun r ↦ by
-        rw [← sub_sub_cancel (P _) (Q _), hε, ε.map_algebraMap, sub_zero]; exact hP r) x =
-      extDeriv R S (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential x) +
-        contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential
-          (extDeriv R S x) := by
-  rw [← LinearMap.sub_apply, ← deRhamLieDeriv_sub,
-    ← deRhamLieDeriv_apply_congr (δ' := ε) (fun s ↦ by rw [sub_apply, hε]),
-    deRhamLieDeriv_eq_extDeriv_contractLeft_add]
-
-/-- If the difference of two `k`-derivations `P` and `Q` of `S` is an `R`-derivation `ε`, then for
-a closed form `x` the difference `L_P x - L_Q x` is exact (it is `d (ι_ε x)`). Together with
-`Derivation.extDeriv_deRhamLieDeriv`, this says that `L_P` and `L_Q` induce the same map on de Rham
-cohomology. -/
-theorem deRhamLieDeriv_sub_deRhamLieDeriv_mem_range_extDeriv {P Q : Derivation k S S}
-    {ε : Derivation R S S} (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
-    (hε : ∀ s, P s - Q s = ε s) {x : ExteriorAlgebra S Ω[S⁄R]} (hx : extDeriv R S x = 0) :
-    P.deRhamLieDeriv hP x - Q.deRhamLieDeriv (fun r ↦ by
-        rw [← sub_sub_cancel (P _) (Q _), hε, ε.map_algebraMap, sub_zero]; exact hP r) x ∈
-      LinearMap.range (extDeriv R S) := by
-  rw [deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add hP hε, hx, map_zero,
-    add_zero]
-  exact LinearMap.mem_range_self _ _
-
 /-- **Naturality of `deRhamLieDeriv` along an `R`-algebra homomorphism**: if `f : A →ₐ[R] B`
 intertwines derivations `δA` and `δB`, then `TauCeti.KaehlerDeRham.map f` intertwines their
 de Rham Lie derivatives. -/
@@ -443,6 +395,37 @@ theorem map_deRhamLieDeriv {kA kB R A B : Type*}
     simp only [deRhamLieDeriv_ι, kaehlerLieDeriv_D, map_ι, KaehlerDifferential.mapSemilinear_D, hf]
   | mul x y ihx ihy => simp [ihx, ihy]
   | add x y ihx ihy => simp [ihx, ihy]
+
+/-- **The difference of two lifts.** Let `P` and `Q` be `k`-derivations of `S` whose difference is
+an `R`-derivation `ε`, for instance two lifts of the same derivation of `R` in a tower
+`k → R → S`. Then `L_P - L_Q = d ∘ ι_ε + ι_ε ∘ d` on the algebraic de Rham complex, where `ι_ε` is
+contraction with the `S`-linear form `ε.liftKaehlerDifferential` on `Ω[S⁄R]` induced by `ε`. -/
+theorem deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add {P Q : Derivation k S S}
+    {ε : Derivation R S S} (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (hε : ∀ s, P s - Q s = ε s) (x : ExteriorAlgebra S Ω[S⁄R]) :
+    P.deRhamLieDeriv hP x - Q.deRhamLieDeriv (D_algebraMap_eq_zero_of_sub_eq hP hε) x =
+      extDeriv R S (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential x) +
+        contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential
+          (extDeriv R S x) := by
+  have h := map_deRhamLieDeriv (AlgHom.id R S) (D_apply_algebraMap_eq_zero ε)
+    (D_sub_algebraMap_eq_zero hP (D_algebraMap_eq_zero_of_sub_eq hP hε))
+    (fun s ↦ by simp [sub_apply, hε]) x
+  simp only [TauCeti.KaehlerDeRham.map_id, TauCeti.DGAlgHom.id_apply] at h
+  rw [← LinearMap.sub_apply, ← deRhamLieDeriv_sub, ← h,
+    deRhamLieDeriv_eq_extDeriv_contractLeft_add]
+
+/-- If the difference of two `k`-derivations `P` and `Q` of `S` is an `R`-derivation `ε`, then for
+a closed form `x` the difference `L_P x - L_Q x` is exact (it is `d (ι_ε x)`). Together with
+`Derivation.extDeriv_deRhamLieDeriv`, this says that `L_P` and `L_Q` induce the same map on de Rham
+cohomology. -/
+theorem deRhamLieDeriv_sub_deRhamLieDeriv_mem_range_extDeriv {P Q : Derivation k S S}
+    {ε : Derivation R S S} (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (hε : ∀ s, P s - Q s = ε s) {x : ExteriorAlgebra S Ω[S⁄R]} (hx : extDeriv R S x = 0) :
+    P.deRhamLieDeriv hP x - Q.deRhamLieDeriv (D_algebraMap_eq_zero_of_sub_eq hP hε) x ∈
+      LinearMap.range (extDeriv R S) := by
+  rw [deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add hP hε, hx, map_zero,
+    add_zero]
+  exact LinearMap.mem_range_self _ _
 
 /-- **Lie bracket preservation (`L_{⁅δ₁, δ₂⁆} = [L_{δ₁}, L_{δ₂}]`)**: the Lie derivative of a
 commutator of `k`-derivations of `S` is the commutator of their Lie derivatives on
