@@ -88,29 +88,39 @@ theorem Hom.comp_smul (f : K ⟶ H)
     (K.innerConjugationIso p).hom ≫ f ≫ h) hmap).trans
       (f.innerConjugationIso_hom_comp_assoc g h) |>.symm
 
-/-- A ground-ring point stabilizes an algebraic homomorphism exactly when its extensions
-commute with the image on every algebra of points. The universal source point already
-detects this condition. -/
-theorem Hom.mem_stabilizer_iff (h : H ⟶ L)
+/-- A ground-ring point stabilizes an algebraic homomorphism exactly when its extension to the
+coordinate algebra of the source commutes with the image of the universal point. -/
+theorem Hom.mem_stabilizer_iff_commute_universal (h : H ⟶ L)
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
     g ∈ MulAction.stabilizer _ h ↔
-      ∀ (A : CommAlgCat.{u} R) (s : HopfAlgebra.points (R := R) (H := L) A),
-        Commute (HopfAlgebra.extendPoint H A g) (BialgHom.mapDomain (A := A) h.hom s) := by
+      Commute (HopfAlgebra.extendPoint H (CommAlgCat.of R L) g)
+        (BialgHom.mapDomain (A := CommAlgCat.of R L) h.hom (WithConv.toConv (AlgHom.id R L))) := by
   rw [MulAction.mem_stabilizer_iff]
+  let A := CommAlgCat.of R L
+  let s : HopfAlgebra.points (R := R) (H := L) A := WithConv.toConv (AlgHom.id R L)
   constructor
-  · intro hg A s
+  · intro hg
     exact mul_inv_eq_iff_eq_mul.mp (by rw [← Hom.mapDomain_smul_apply, hg])
   · intro hg
-    let A := CommAlgCat.of R L
-    let s : HopfAlgebra.points (R := R) (H := L) A := WithConv.toConv (AlgHom.id R L)
-    have heval : BialgHom.mapDomain (A := A) (g • h).hom s = BialgHom.mapDomain h.hom s := by
-      rw [h.mapDomain_smul_apply g A s, (hg A s).eq]
-      simp
+    have heval : BialgHom.mapDomain (A := A) (g • h).hom s = BialgHom.mapDomain h.hom s :=
+      (h.mapDomain_smul_apply g A s).trans (mul_inv_eq_iff_eq_mul.mpr hg.eq)
     apply CommHopfAlgCat.hom_ext
     apply BialgHom.ext
     intro x
     simpa only [BialgHom.mapDomain_apply_apply, s, WithConv.ofConv_toConv, AlgHom.id_apply] using
       congrArg (fun p : HopfAlgebra.points (R := R) (H := H) A ↦ p.ofConv x) heval
+
+/-- A ground-ring point stabilizes an algebraic homomorphism exactly when its extensions
+commute with the image on every algebra of points. The universal source point already
+detects this condition (`CommHopfAlgCat.Hom.mem_stabilizer_iff_commute_universal`). -/
+theorem Hom.mem_stabilizer_iff (h : H ⟶ L)
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    g ∈ MulAction.stabilizer _ h ↔
+      ∀ (A : CommAlgCat.{u} R) (s : HopfAlgebra.points (R := R) (H := L) A),
+        Commute (HopfAlgebra.extendPoint H A g) (BialgHom.mapDomain (A := A) h.hom s) :=
+  ⟨fun hg A s ↦ mul_inv_eq_iff_eq_mul.mp <| by
+      rw [← Hom.mapDomain_smul_apply, MulAction.mem_stabilizer_iff.mp hg],
+    fun hg ↦ (h.mem_stabilizer_iff_commute_universal g).mpr (hg _ _)⟩
 
 /-- Conjugation is trivial on homomorphisms into a commutative affine group. -/
 @[simp]
