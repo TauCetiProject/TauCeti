@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.DetDescent
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.Analysis.Matrix.ToComplex
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -83,8 +84,8 @@ some real `s`.
   definite.
 * `Matrix.dotProduct_map_ofReal_mulVec`: the complex quadratic form of a real symmetric matrix at
   `a + i b` is `aᵀ Y a + bᵀ Y b`.
-* `Matrix.PosDef.map_ofReal`: a real positive definite matrix is positive definite as a complex
-  matrix.
+* `Matrix.PosDef.map_ofReal`: a real positive definite matrix, over any index type, is positive
+  definite as a complex matrix.
 * `TauCeti.Matrix.posDef_map_ofReal_iff`: positive definiteness over `ℝ` and over `ℂ` agree,
   for any index type.
 * `Matrix.PosDef.map_re_conjTranspose_mul_self`: the real Gram matrix of a complex matrix with
@@ -413,23 +414,10 @@ theorem dotProduct_map_ofReal_mulVec [Fintype n] {Y : Matrix n n ℝ} (hY : Y.Is
       ring
     rw [this, hcross, Complex.ofReal_im]
 
-/-- A real positive definite matrix is positive definite as a complex matrix: for `x = a + i b`,
-`x* Y x = aᵀ Y a + bᵀ Y b`. -/
-theorem PosDef.map_ofReal [Finite n] {Y : Matrix n n ℝ} (hY : Y.PosDef) :
-    (Y.map ((↑) : ℝ → ℂ)).PosDef := by
-  classical
-  have := Fintype.ofFinite n
-  refine PosDef.of_dotProduct_mulVec_pos hY.isHermitian.map_ofReal fun x hx ↦ ?_
-  have hab : (fun i ↦ (x i).re) ≠ 0 ∨ (fun i ↦ (x i).im) ≠ 0 := by
-    by_contra! h
-    exact hx (funext fun i ↦ Complex.ext (by simpa using congrFun h.1 i)
-      (by simpa using congrFun h.2 i))
-  rw [dotProduct_map_ofReal_mulVec hY.isHermitian, Complex.zero_lt_real]
-  rcases hab with ha | hb
-  · exact add_pos_of_pos_of_nonneg (by simpa using hY.dotProduct_mulVec_pos ha)
-      (by simpa using hY.posSemidef.dotProduct_mulVec_nonneg _)
-  · exact add_pos_of_nonneg_of_pos (by simpa using hY.posSemidef.dotProduct_mulVec_nonneg _)
-      (by simpa using hY.dotProduct_mulVec_pos hb)
+/-- A real positive definite matrix, over any index type, is positive definite as a complex
+matrix. This is `Matrix.PosDef.toComplex` for `𝕜 = ℝ`. -/
+theorem PosDef.map_ofReal {Y : Matrix n n ℝ} (hY : Y.PosDef) : (Y.map ((↑) : ℝ → ℂ)).PosDef := by
+  simpa using hY.toComplex
 
 /-- A real matrix is positive definite exactly when it is positive definite as a complex matrix.
 Wendland, *Scattered Data Approximation*, Theorem 6.3. -/

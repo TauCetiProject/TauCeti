@@ -7,13 +7,25 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.Complex.Basic
-import TauCeti.Analysis.Matrix.Sqrt
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 
 /-!
 # Entrywise embedding of matrices into complex matrices
 
 `Matrix.toComplex` applies `TauCeti.toComplexStarAlgHom` to each entry of a matrix over an
-`RCLike` field. It preserves Hermitian symmetry and positive definiteness on arbitrary index sets.
+`RCLike` field: the identity for `ℂ` and the entrywise inclusion for `ℝ`. It is additive,
+multiplicative and commutes with the conjugate transpose and the determinant, and it preserves
+Hermitian symmetry and positive definiteness on arbitrary index sets.
+
+## Main definitions
+
+* `Matrix.toComplex`: the entrywise embedding of `𝕜`-matrices into complex matrices.
+
+## Main results
+
+* `Matrix.toComplex_complex`, `Matrix.toComplex_real`: the embedding for `𝕜 = ℂ` and `𝕜 = ℝ`.
+* `Matrix.IsHermitian.det_toComplex`: the complex determinant of a Hermitian matrix is real.
+* `Matrix.PosDef.toComplex`: the embedding preserves positive definiteness, for any index type.
 -/
 
 public section
@@ -65,9 +77,21 @@ theorem toComplex_neg (X : Matrix m n 𝕜) : (-X).toComplex = -X.toComplex :=
 theorem toComplex_smul (r : ℝ) (X : Matrix m n 𝕜) :
     (r • X).toComplex = (r : ℂ) • X.toComplex := by
   ext i j
-  simp only [Matrix.toComplex, map_apply, Matrix.smul_apply, smul_eq_mul]
-  rw [← Complex.real_smul]
-  exact (toComplexStarAlgHom 𝕜).toAlgHom.toLinearMap.map_smul r (X i j)
+  simp only [toComplex_apply, Matrix.smul_apply, RCLike.smul_re, RCLike.smul_im, smul_eq_mul,
+    Complex.ofReal_mul]
+  ring
+
+/-- On complex matrices the embedding is the identity. -/
+@[simp]
+theorem toComplex_complex (X : Matrix m n ℂ) : X.toComplex = X := by
+  ext i j
+  simp [Matrix.toComplex, toComplexStarAlgHom_complex]
+
+/-- On real matrices the embedding is the entrywise inclusion. -/
+@[simp]
+theorem toComplex_real (X : Matrix m n ℝ) : X.toComplex = X.map ((↑) : ℝ → ℂ) := by
+  ext i j
+  simp [Matrix.toComplex, toComplexStarAlgHom_real]
 
 /-- The embedding preserves the identity matrix. -/
 @[simp]
@@ -79,15 +103,18 @@ theorem toComplex_injective : Function.Injective (toComplex : Matrix m n 𝕜 �
   Matrix.map_injective (isometry_toComplexStarAlgHom 𝕜).injective
 
 /-- The embedding commutes with the conjugate transpose. -/
+@[simp]
 theorem conjTranspose_toComplex (X : Matrix m n 𝕜) : (toComplex X)ᴴ = toComplex Xᴴ :=
   (conjTranspose_map _ fun a ↦ map_star (toComplexStarAlgHom 𝕜) a).symm
 
 /-- The embedding is multiplicative. -/
+@[simp]
 theorem toComplex_mul [Fintype n] (X : Matrix m n 𝕜) (Y : Matrix n l 𝕜) :
     toComplex (X * Y) = toComplex X * toComplex Y :=
   Matrix.map_mul
 
 /-- The determinant of the embedded matrix is the embedded determinant. -/
+@[simp]
 theorem det_toComplex [Fintype n] [DecidableEq n] (X : Matrix n n 𝕜) :
     (toComplex X).det = toComplexStarAlgHom 𝕜 X.det :=
   ((toComplexStarAlgHom 𝕜).toRingHom.map_det X).symm
@@ -96,6 +123,14 @@ theorem det_toComplex [Fintype n] [DecidableEq n] (X : Matrix n n 𝕜) :
 theorem IsHermitian.toComplex {X : Matrix n n 𝕜} (hX : X.IsHermitian) :
     X.toComplex.IsHermitian := by
   rw [IsHermitian, conjTranspose_toComplex, hX.eq]
+
+/-- The complex determinant of the embedding of a Hermitian matrix is the real part of its
+determinant. -/
+theorem IsHermitian.det_toComplex [Fintype n] [DecidableEq n] {X : Matrix n n 𝕜}
+    (hX : X.IsHermitian) : X.toComplex.det = (RCLike.re X.det : ℂ) := by
+  have h : RCLike.im X.det = 0 :=
+    RCLike.conj_eq_iff_im.1 (by rw [← RCLike.star_def, ← det_conjTranspose, hX.eq])
+  simp [toComplexStarAlgHom_apply, h]
 
 /-- The entrywise embedding preserves positive definiteness. -/
 theorem PosDef.toComplex {X : Matrix n n 𝕜} (hX : X.PosDef) : X.toComplex.PosDef := by
@@ -110,7 +145,9 @@ theorem PosDef.toComplex {X : Matrix n n 𝕜} (hX : X.PosDef) : X.toComplex.Pos
   suffices A.toComplex.PosDef by simpa only [Matrix.toComplex, submatrix_map] using this
   rw [hfactor]
   refine PosDef.conjTranspose_mul_self _ (mulVec_injective_iff_isUnit.2 ?_)
+  have hdet : (CFC.sqrt A).det * (CFC.sqrt A).det = A.det := by
+    rw [← det_mul, CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
   rw [isUnit_iff_isUnit_det, det_toComplex]
-  exact hA.isUnit_det_sqrt.map _
+  exact (isUnit_of_mul_isUnit_left (hdet ▸ (isUnit_iff_isUnit_det _).1 hA.isUnit)).map _
 
 end Matrix

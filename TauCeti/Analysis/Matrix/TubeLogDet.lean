@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 # The logarithm of the determinant on the tube over the positive definite cone
 
 For `𝕜 = ℝ` or `ℂ`, a self-adjoint matrix `X` over `𝕜` is read as a complex matrix through the
-entrywise embedding `z ↦ Re z + i Im z` (`Matrix.toComplex`), and two
+entrywise embedding `z ↦ Re z + i Im z` (`Matrix.toComplex`, from
+`TauCeti.Analysis.Matrix.ToComplex`), and two
 self-adjoint matrices `S`, `T` give the point `S + iT` of the complexification
 (`TauCeti.SelfAdjointMatrix.tubePoint`). The tube over the cone of positive definite matrices
 consists of the points `S + iT` with `S` positive definite.
@@ -31,19 +32,17 @@ point is strictly accretive, hence invertible. At `T = 0` it is the real logarit
 
 ## Main definitions
 
-* `Matrix.toComplex`: the entrywise embedding of `𝕜`-matrices into complex
-  matrices.
 * `TauCeti.SelfAdjointMatrix.tubePoint`: the point `S + iT`.
 * `TauCeti.SelfAdjointMatrix.tubeLogDet`: `log Δ(S) + Σ_τ log (1 + iτ)`.
 
 ## Main results
 
-* `Matrix.PosDef.toComplex`: the embedding preserves positive definiteness.
 * `TauCeti.SelfAdjointMatrix.isStrictlyAccretive_tubePoint`,
   `TauCeti.SelfAdjointMatrix.det_tubePoint_ne_zero`: a tube point is strictly accretive, so its
   determinant does not vanish.
 * `TauCeti.SelfAdjointMatrix.exp_tubeLogDet`: `exp (tubeLogDet (S + iT)) = det (S + iT)`.
-* `TauCeti.SelfAdjointMatrix.tubeLogDet_tubePoint_zero`: `tubeLogDet (S + i0) = log Δ(S)`.
+* `TauCeti.SelfAdjointMatrix.tubeLogDet_toComplex`,
+  `TauCeti.SelfAdjointMatrix.tubeLogDet_tubePoint_zero`: `tubeLogDet (S + i0) = log Δ(S)`.
 
 ## References
 
@@ -75,9 +74,14 @@ theorem tubePoint_def (S T : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
 /-- The conjugate transpose of `S + iT` is `S - iT`. -/
 theorem conjTranspose_tubePoint (S T : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
     (tubePoint S T)ᴴ = toComplex (S : Matrix n n 𝕜) - I • toComplex (T : Matrix n n 𝕜) := by
-  rw [tubePoint_def, conjTranspose_add, conjTranspose_smul, star_def, conj_I, neg_smul,
-    ← sub_eq_add_neg, (Matrix.IsHermitian.toComplex S.property).eq,
-    (Matrix.IsHermitian.toComplex T.property).eq]
+  simp [tubePoint_def, (Matrix.IsHermitian.toComplex S.property).eq,
+    (Matrix.IsHermitian.toComplex T.property).eq, sub_eq_add_neg]
+
+/-- The tube point `S + i0` is `S`, read as a complex matrix. -/
+@[simp]
+theorem tubePoint_zero_right (S : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
+    tubePoint S 0 = toComplex (S : Matrix n n 𝕜) := by
+  simp [tubePoint_def]
 
 /-- The sum of a tube point and its adjoint is twice its Hermitian part. -/
 theorem tubePoint_add_conjTranspose (S T : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
@@ -128,8 +132,7 @@ theorem tubeLogDet_tubePoint [Fintype n] [DecidableEq n]
         fun τ ↦ log (1 + I * τ)).sum := by
   rw [tubeLogDet_def, tubePoint_add_conjTranspose, tubePoint_sub_conjTranspose,
     inv_smul_smul₀ two_ne_zero, inv_smul_smul₀ (mul_ne_zero two_ne_zero I_ne_zero),
-    det_toComplex, toComplexStarAlgHom_apply]
-  simp
+    Matrix.IsHermitian.det_toComplex S.property, ofReal_re]
 
 /-- **The determinant on the tube**: for `S` positive definite and every `T`,
 `exp (tubeLogDet (S + iT)) = det (S + iT)`. -/
@@ -143,8 +146,8 @@ theorem exp_tubeLogDet [Fintype n] [DecidableEq n] {S T : selfAdjoint.submodule 
   have hp : aeval A (1 + C I * X) = 1 + I • A := by
     simp [Algebra.algebraMap_eq_smul_one]
   have hZ : tubePoint S T = S' * aeval A (1 + C I * X) := by
-    rw [hp, mul_add, mul_one, mul_smul_comm, ← mul_assoc,
-      mul_nonsing_inv _ (isUnit_iff_ne_zero.2 hS'.det_pos.ne'), one_mul, tubePoint_def]
+    simp [hp, A, mul_add, ← mul_assoc, mul_nonsing_inv _ (isUnit_iff_ne_zero.2 hS'.det_pos.ne'),
+      tubePoint_def, S']
   have hdet := det_tubePoint_ne_zero hS T
   rw [hZ, det_mul] at hdet
   have hroot (τ : ℂ) (hτ : τ ∈ A.charpoly.roots) : 1 + I * τ ≠ 0 := by
@@ -157,15 +160,23 @@ theorem exp_tubeLogDet [Fintype n] [DecidableEq n] {S T : selfAdjoint.submodule 
       (A.charpoly.roots.map fun τ ↦ 1 + I * τ).prod := by
     rw [Matrix.det_aeval_eq_prod_roots_charpoly]
     simp
-  rw [tubeLogDet_tubePoint, exp_add, hexp, hZ, det_mul, hprod]
-  rw [← ofReal_exp, Real.exp_log hdetS.1, det_toComplex, toComplexStarAlgHom_apply, hdetS.2]
-  simp
+  rw [tubeLogDet_tubePoint, exp_add, hexp, hZ, det_mul, hprod, ← ofReal_exp, Real.exp_log hdetS.1,
+    Matrix.IsHermitian.det_toComplex S.property]
+
+/-- On a self-adjoint matrix `S`, read as a complex matrix, `tubeLogDet` is the real logarithm of
+`Re (det S)`. -/
+@[simp]
+theorem tubeLogDet_toComplex [Fintype n] [DecidableEq n]
+    (S : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
+    tubeLogDet (toComplex (S : Matrix n n 𝕜)) =
+      (Real.log (RCLike.re (S : Matrix n n 𝕜).det) : ℂ) := by
+  rw [← tubePoint_zero_right, tubeLogDet_tubePoint]
+  simp [Multiset.map_nsmul, Multiset.sum_nsmul]
 
 /-- At `T = 0`, `tubeLogDet (S + i0)` is the real logarithm of `Re (det S)`. -/
 theorem tubeLogDet_tubePoint_zero [Fintype n] [DecidableEq n]
     (S : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
     tubeLogDet (tubePoint S 0) = (Real.log (RCLike.re (S : Matrix n n 𝕜).det) : ℂ) := by
-  rw [tubeLogDet_tubePoint]
-  simp [Multiset.map_nsmul, Multiset.sum_nsmul]
+  simp
 
 end TauCeti.SelfAdjointMatrix
