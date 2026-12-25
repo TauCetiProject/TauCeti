@@ -163,12 +163,6 @@ theorem plusOrdinal_obj_eq_of_length {p : plus ⟶ plus} {k : ℕ}
   congr 1
   omega
 
-/-- Every plus endopath is the alternating loop indexed by half its length. -/
-@[simp]
-theorem fg_loopPow_length_div_two (p : plus ⟶ plus) :
-    (f ≫ g).loopPow (p.length / 2) = p := by
-  conv_rhs => rw [← plusSimplex_obj_plusOrdinal_obj p, plusOrdinal_obj_eq, plusSimplex_obj_ofCard]
-
 /-- The generating unit is the unique map from the empty ordinal to a singleton. -/
 @[simp]
 theorem plusOrdinal_map_unit :

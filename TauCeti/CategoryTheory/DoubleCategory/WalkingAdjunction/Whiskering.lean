@@ -44,13 +44,11 @@ open TauCeti.AugmentedSimplexCategory _root_.AugmentedSimplexCategory
 theorem plusSimplex_obj_adjoinBot (X : AugmentedSimplexCategory) :
     plusSimplex.obj ((adjoinBot ⋙ forgetBot).obj X) = (plusSimplex.obj X ≫ f) ≫ g := by
   apply WalkingAdjunctionQuiver.length_injective
-  rw [length_plusSimplex_obj]
+  rw [length_plusSimplex_obj, length_comp, length_comp, length_plusSimplex_obj, length_f,
+    length_g]
   -- The object map of the bottom-vertex adjunction is the nonempty ordinal of length X.card.
   simp only [Functor.comp_obj, adjoinBot_obj, forgetBot_obj, card_of,
     TauCeti.SimplexCategory.BotPreserving.mk]
-  -- Composition in the path bicategory is concatenation; expose it for path lengths.
-  dsimp only [CategoryStruct.comp]
-  rw [Quiver.Path.length_comp, Quiver.Path.length_comp, length_plusSimplex_obj, length_f, length_g]
   omega
 
 private def whiskeringProperty : MorphismProperty AugmentedSimplexCategory := fun _ _ α ↦
@@ -60,8 +58,7 @@ private def whiskeringProperty : MorphismProperty AugmentedSimplexCategory := fu
 private instance : whiskeringProperty.IsMultiplicative where
   id_mem X := by
     dsimp only [whiskeringProperty]
-    -- The two identity cells have equal, but definitionally different, path boundaries.
-    erw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id]
+    rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id]
     congr 1
     exact plusSimplex_obj_adjoinBot X
   comp_mem α β hα hβ := by
@@ -97,7 +94,7 @@ private theorem whiskeringProperty_initial :
   erw [CategoryTheory.Comonad.resolutionFace_succ_app, plusComonad_map]
   -- At stage zero the face is the comonad counit, hence the realized initial unit.
   -- Apply unop to the component equation before whiskering, keeping its endpoints aligned.
-  have h := (plusComonad_ε_app (𝟙 plus)).trans plusSimplex_map_unit.symm
+  have h := (plusComonad_ε_app (op (𝟙 plus))).trans plusSimplex_map_unit.symm
   have hzero := congrArg Quiver.Hom.unop
     (CategoryTheory.Comonad.resolutionFace_zero_app plusComonad 0 (op (𝟙 plus)))
   exact heq_of_eq (congrArg (fun α ↦ (α ▷ f) ▷ g) (hzero.trans h))

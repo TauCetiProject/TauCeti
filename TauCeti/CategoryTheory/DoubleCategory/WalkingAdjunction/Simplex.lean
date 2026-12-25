@@ -52,37 +52,38 @@ def plusComonad : CategoryTheory.Comonad (plus ⟶ plus)ᵒᵖ :=
 
 /-- Appending the generating adjunction once adds one pair of arrows. -/
 @[simp]
-theorem plusComonad_obj (p : plus ⟶ plus) :
-    (plusComonad.obj (op p)).unop = (p ≫ f) ≫ g := (rfl)
+theorem plusComonad_obj (X : (plus ⟶ plus)ᵒᵖ) :
+    (plusComonad.obj X).unop = (X.unop ≫ f) ≫ g := (rfl)
 
-/-- The opposite comonad acts on a cell by appending the identity cells of `f,g`. -/
+/-- The opposite comonad acts on a cell in the opposite category by appending the identity cells
+of `f,g`. -/
 @[simp]
-theorem plusComonad_map {p q : plus ⟶ plus} (α : p ⟶ q) :
-    (plusComonad.map α.op).unop = (α ▷ f) ▷ g := (rfl)
+theorem plusComonad_map {X Y : (plus ⟶ plus)ᵒᵖ} (α : X ⟶ Y) :
+    (plusComonad.map α).unop = (α.unop ▷ f) ▷ g := (rfl)
 
 /-- The opposite comonad counit is the unit of the postcomposition adjunction. -/
-theorem plusComonad_ε_app_eq_unit (p : plus ⟶ plus) :
-    (plusComonad.ε.app (op p)).unop =
-      (adjunction.postcomp plus).unit.app p := (rfl)
+theorem plusComonad_ε_app_eq_unit (X : (plus ⟶ plus)ᵒᵖ) :
+    (plusComonad.ε.app X).unop =
+      (adjunction.postcomp plus).unit.app X.unop := (rfl)
 
 /-- The opposite comonad comultiplication is the postcomposition counit whiskered by `g`. -/
-theorem plusComonad_δ_app_eq_counit (p : plus ⟶ plus) :
-    (plusComonad.δ.app (op p)).unop =
-      ((adjunction.postcomp plus).counit.app (p ≫ f)) ▷ g := (rfl)
+theorem plusComonad_δ_app_eq_counit (X : (plus ⟶ plus)ᵒᵖ) :
+    (plusComonad.δ.app X).unop =
+      ((adjunction.postcomp plus).counit.app (X.unop ≫ f)) ▷ g := (rfl)
 
 /-- Its counit is insertion of the generating adjunction unit. -/
 @[simp]
-theorem plusComonad_ε_app (p : plus ⟶ plus) :
-    (plusComonad.ε.app (op p)).unop =
-      (ρ_ p).inv ≫ p ◁ unit ≫ (α_ p f g).inv := by
+theorem plusComonad_ε_app (X : (plus ⟶ plus)ᵒᵖ) :
+    (plusComonad.ε.app X).unop =
+      (ρ_ X.unop).inv ≫ X.unop ◁ unit ≫ (α_ X.unop f g).inv := by
   rw [plusComonad_ε_app_eq_unit,
     CategoryTheory.Bicategory.Adjunction.postcomp_unit_app, adjunction_unit]
 
 /-- Its comultiplication removes a middle `g,f` using the generating counit. -/
 @[simp]
-theorem plusComonad_δ_app (p : plus ⟶ plus) :
-    (plusComonad.δ.app (op p)).unop =
-      ((α_ (p ≫ f) g f).hom ≫ (p ≫ f) ◁ counit ≫ (ρ_ (p ≫ f)).hom) ▷ g := by
+theorem plusComonad_δ_app (X : (plus ⟶ plus)ᵒᵖ) :
+    (plusComonad.δ.app X).unop =
+      ((α_ (X.unop ≫ f) g f).hom ≫ (X.unop ≫ f) ◁ counit ≫ (ρ_ (X.unop ≫ f)).hom) ▷ g := by
   rw [plusComonad_δ_app_eq_counit,
     CategoryTheory.Bicategory.Adjunction.postcomp_counit_app, adjunction_counit]
   rfl
@@ -94,15 +95,10 @@ theorem plusComonad_resolutionStage_obj (n : ℕ) :
       (f ≫ g).loopPow n := by
   induction n with
   | zero =>
-    rw [CategoryTheory.Comonad.resolutionStage_zero]
-    -- Paths and objects retain the presentation wrapper.
-    erw [Quiver.Path.loopPow_zero]
-    rfl
+    rw [CategoryTheory.Comonad.resolutionStage_zero, Functor.id_obj, Opposite.unop_op, loopPow_zero]
   | succ n ih =>
-    rw [CategoryTheory.Comonad.resolutionStage_succ]
-    -- The functor iterates have opposite path object types.
-    erw [Functor.comp_obj, plusComonad_obj, ih, Quiver.Path.loopPow_succ]
-    exact Quiver.Path.comp_assoc _ _ _
+    rw [CategoryTheory.Comonad.resolutionStage_succ, Functor.comp_obj, plusComonad_obj, ih,
+      fg_loopPow_comp_f_comp_g]
 
 /-- Realize an augmented simplex map as a cell between powers of `f,g`.
 The empty ordinal is sent to the empty path. The body is exposed so the
@@ -129,9 +125,7 @@ theorem plusSimplex_obj_ofCard (n : ℕ) :
       (f ≫ g).loopPow n := by
   cases n with
   | zero =>
-    rw [TauCeti.AugmentedSimplexCategory.ofCard_zero, plusSimplex_obj_star]
-    erw [Quiver.Path.loopPow_zero]
-    rfl
+    rw [TauCeti.AugmentedSimplexCategory.ofCard_zero, plusSimplex_obj_star, loopPow_zero]
   | succ n => exact plusSimplex_obj_of n
 
 /-- Nonempty cofaces realize to the iterated insertions of the generating unit. -/
@@ -170,9 +164,9 @@ theorem plusSimplex_map_unit :
       (ρ_ (𝟙 plus)).inv ≫ (𝟙 plus) ◁ unit ≫ (α_ (𝟙 plus) f g).inv := by
   rw [plusSimplex_map_homTo, CategoryTheory.Comonad.resolutionCounit_succ_app,
     CategoryTheory.Comonad.resolutionCounit_zero_app]
-  -- Remove opposite composition before computing the adjunction component.
-  erw [CategoryTheory.unop_comp, CategoryTheory.unop_id, Category.id_comp]
-  exact plusComonad_ε_app (𝟙 plus)
+  dsimp only [CategoryTheory.Comonad.resolutionStage, Functor.id_obj]
+  rw [Category.comp_id]
+  exact plusComonad_ε_app (op (𝟙 plus))
 
 /-- The first codegeneracy removes the middle `g,f` with the generating
 counit, retaining the strict path coherence at its endpoints. -/
@@ -182,20 +176,19 @@ theorem plusSimplex_map_counit :
       ((α_ ((𝟙 plus) ≫ f) g f).hom ≫ ((𝟙 plus) ≫ f) ◁ counit ≫
         (ρ_ ((𝟙 plus) ≫ f)).hom) ▷ g := by
   rw [plusSimplex_map_σ, CategoryTheory.Comonad.resolutionDegeneracy_zero_app]
-  exact plusComonad_δ_app (𝟙 plus)
+  exact plusComonad_δ_app (op (𝟙 plus))
 
 /-- The path length records exactly twice the cardinality of the ordinal. -/
 @[simp]
 theorem length_plusSimplex_obj (X : AugmentedSimplexCategory) :
     (plusSimplex.obj X).length = 2 * X.card := by
-  have hfg : (f ≫ g).length = 2 := (rfl)
   cases X with
-  | star => rw [plusSimplex_obj_star]; rfl
+  | star =>
+    rw [plusSimplex_obj_star, length_id, _root_.AugmentedSimplexCategory.card_star, Nat.mul_zero]
   | of X =>
     obtain ⟨n⟩ := X
-    rw [plusSimplex_obj_of]
-    erw [Quiver.Path.length_loopPow, hfg]
-    simp [Nat.mul_comm]
+    rw [plusSimplex_obj_of, length_fg_loopPow, _root_.AugmentedSimplexCategory.card_of,
+      _root_.SimplexCategory.len_mk]
 
 /-- The simplex realization is bijective on objects: every endopath at `plus`
 is a unique power of the generating monad. -/
@@ -210,11 +203,7 @@ theorem plusSimplex_obj_bijective : Function.Bijective plusSimplex.obj := by
       ((congrArg TauCeti.AugmentedSimplexCategory.ofCard hcard).trans
         (_root_.AugmentedSimplexCategory.ofCard_card Y))
   · intro p
-    refine ⟨TauCeti.AugmentedSimplexCategory.ofCard (p.length / 2), ?_⟩
-    apply WalkingAdjunctionQuiver.length_injective
-    rw [length_plusSimplex_obj, TauCeti.AugmentedSimplexCategory.card_ofCard]
-    have h := p.walkingAdjunction_length_mod_two
-    erw [ite_eq_left rfl] at h
-    omega
+    exact ⟨TauCeti.AugmentedSimplexCategory.ofCard (p.length / 2),
+      (plusSimplex_obj_ofCard _).trans (fg_loopPow_length_div_two p)⟩
 
 end TauCeti.WalkingAdjunction
