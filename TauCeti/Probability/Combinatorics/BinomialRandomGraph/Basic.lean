@@ -396,10 +396,8 @@ theorem binomialRandom_setOf_le_ncard_edgeSet_le [Finite V] (m : ℕ) :
   have hE (i : Unit) : iIndepSet (E i) G(V, p) := by
     have h := (iIndepFun_mem_edgeSet_binomialRandom (V := V) p).precomp
       (Subtype.val_injective (p := fun e : Sym2 V => ¬ e.IsDiag))
-    refine (iIndepSet_iff_meas_biInter fun e => measurableSet_setOfPred.2
-      (measurable_mem_edgeSet_apply (Subtype.val e))).2 fun S => ?_
-    simpa [E, Set.preimage] using h.measure_inter_preimage_eq_mul S (sets := fun _ => {True})
-      fun _ _ => measurableSet_singleton _
+    simpa [E, Set.preimage] using
+      h.iIndepSet_preimage (s := fun _ => {True}) fun _ => measurableSet_singleton _
   have hp (i : Unit) (e : {e : Sym2 V // ¬ e.IsDiag}) : G(V, p) (E i e) ≤ toNNReal p := by
     obtain ⟨⟨x, y⟩, he⟩ := e
     exact (binomialRandom_setOf_adj p (Sym2.mk_isDiag_iff.not.1 he)).le
