@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.Combinatorics.Matroid.Graphic
 public import TauCeti.Combinatorics.Matroid.TuttePolynomial
 public import TauCeti.Combinatorics.SimpleGraph.Flow.NowhereZero
@@ -48,7 +49,10 @@ theorem flowPolynomial_eq_tuttePolynomial [Finite V] (hM : M.IsGraphicMatroid G)
   have := hM.finite
   have hE := hM.toNat_eRk_add_numComponents hM.ground_eq.subset
   rw [M.eRk_ground, hM.ground_eq] at hE
-  rw [flowPolynomial_def, tuttePolynomial_eq_sum, map_sum, mul_sum]
+  -- Identify the integer algebra in the generic evaluation formula with the one on `ℤ[X]`.
+  have heval := M.aeval_tuttePolynomial ![0, 1 - (X : ℤ[X])]
+  rw [Subsingleton.elim (Ring.toIntAlgebra ℤ[X]) inferInstance] at heval
+  rw [flowPolynomial_def, heval, mul_sum]
   -- Compare the two expansions on the same edge set.
   symm
   have hground : M.ground_finite.toFinset = G.edgeFinset :=
@@ -64,8 +68,7 @@ theorem flowPolynomial_eq_tuttePolynomial [Finite V] (hM : M.IsGraphicMatroid G)
   have h₁ : #A + numComponents (A : Set (Sym2 V)) - Nat.card V = #A - (M.eRk A).toNat := by omega
   have h₂ : #G.edgeFinset + numComponents G.edgeSet - Nat.card V =
       #G.edgeFinset - M.eRank.toNat := by omega
-  simp only [map_mul, map_pow, map_sub, map_one, MvPolynomial.aeval_X, Matrix.cons_val_zero,
-    Matrix.cons_val_one, zero_sub, sub_sub_cancel_left]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, zero_sub, sub_sub_cancel_left]
   rw [h₁, h₂, neg_pow (X : ℤ[X]), ← mul_assoc, ← mul_assoc, ← pow_add, ← pow_add]
   refine congrArg (· * X ^ _) (neg_one_pow_congr ?_)
   simp only [Nat.even_iff]
@@ -81,12 +84,10 @@ theorem natCard_isNowhereZeroFlow [Fintype V] (hM : M.IsGraphicMatroid G) (Γ : 
       (-1) ^ (#G.edgeFinset + numComponents G.edgeSet - Nat.card V) *
         MvPolynomial.eval ![0, 1 - (Nat.card Γ : ℤ)] M.tuttePolynomial := by
   rw [← eval_flowPolynomial, hM.flowPolynomial_eq_tuttePolynomial, eval_mul, eval_pow,
-    eval_neg, eval_one, ← coe_evalRingHom, ← RingHom.coe_coe (MvPolynomial.aeval _),
-    ← RingHom.comp_apply]
-  congr 2
-  ext i
-  · simp
-  · fin_cases i <;> simp
+    eval_neg, eval_one, ← Polynomial.coe_aeval_eq_eval, MvPolynomial.comp_aeval_apply,
+    ← MvPolynomial.aeval_eq_eval]
+  refine congrArg (fun v ↦ _ * MvPolynomial.aeval v M.tuttePolynomial) (_root_.funext fun i ↦ ?_)
+  fin_cases i <;> simp
 
 /-- For `k ≥ 1`, a finite simple graph with `n` vertices, `m` edges, `c` connected components and
 cycle matroid `M` has `(-1) ^ (m + c - n) * T_M(0, 1 - k)` nowhere-zero `ℤ/k`-flows. For `k = 0`

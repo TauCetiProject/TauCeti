@@ -31,36 +31,43 @@ namespace SimpleGraph
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} [G.LocallyFinite] {Γ : Type*}
   [AddCommGroup Γ]
 
-open Classical in
-/-- The function on pairs of vertices that agrees with `σ` on the darts of `G` and is zero on the
-nonadjacent pairs. -/
-private noncomputable def extendDart (σ : G.Dart → Multiplicative Γ) (u v : V) : Γ :=
-  if h : G.Adj u v then (σ ⟨(u, v), h⟩).toAdd else 0
+omit [Fintype V] [G.LocallyFinite] in
+/-- On an edge, the extension by zero of a function on the darts takes the value of the function
+at the dart of that edge. -/
+private lemma extend_toProd_of_adj (g : G.Dart → Γ) {u v : V} (h : G.Adj u v) :
+    Function.extend Dart.toProd g 0 (u, v) = g ⟨(u, v), h⟩ :=
+  Dart.toProd_injective.extend_apply g 0 ⟨(u, v), h⟩
 
 omit [Fintype V] [G.LocallyFinite] in
-private lemma extendDart_of_adj (σ : G.Dart → Multiplicative Γ) {u v : V} (h : G.Adj u v) :
-    extendDart σ u v = (σ ⟨(u, v), h⟩).toAdd :=
-  dite_eq_left h
-
-omit [Fintype V] [G.LocallyFinite] in
-private lemma extendDart_of_not_adj (σ : G.Dart → Multiplicative Γ) {u v : V}
-    (h : ¬G.Adj u v) : extendDart σ u v = 0 :=
-  dite_eq_right h
+/-- On a nonadjacent pair, the extension by zero of a function on the darts is zero. -/
+private lemma extend_toProd_of_not_adj (g : G.Dart → Γ) {u v : V} (h : ¬G.Adj u v) :
+    Function.extend Dart.toProd g 0 (u, v) = 0 := by
+  rw [Function.extend_apply', Pi.zero_apply]
+  rintro ⟨d, hd⟩
+  have hadj := d.adj
+  rw [hd] at hadj
+  exact h hadj
 
 /-- A cochain of zero divergence extends by zero to a flow. -/
-private lemma extendDart_mem_flowGroup {σ : G.oneCochains (Multiplicative Γ)}
-    (hσ : G.unitDivergence σ = 1) : extendDart (σ : G.Dart → Multiplicative Γ) ∈ G.flowGroup Γ := by
-  refine mem_flowGroup_iff.2 ⟨fun u v ↦ extendDart_of_not_adj _, fun u v ↦ ?_, fun u ↦ ?_⟩
+private lemma extend_toProd_mem_flowGroup {σ : G.oneCochains (Multiplicative Γ)}
+    (hσ : G.unitDivergence σ = 1) :
+    (fun u v ↦ Function.extend Dart.toProd
+      (fun d ↦ ((σ : G.Dart → Multiplicative Γ) d).toAdd) 0 (u, v)) ∈ G.flowGroup Γ := by
+  refine mem_flowGroup_iff.2 ⟨fun u v ↦ extend_toProd_of_not_adj _, fun u v ↦ ?_, fun u ↦ ?_⟩
   · by_cases h : G.Adj u v
-    · rw [extendDart_of_adj _ h, extendDart_of_adj _ h.symm, ← toAdd_inv]
-      exact congrArg _ (oneCochains_apply_symm σ ⟨(u, v), h⟩)
-    · rw [extendDart_of_not_adj _ h, extendDart_of_not_adj _ fun h' ↦ h h'.symm, neg_zero]
-  · rw [← Finset.sum_subtype_eq_sum_of_mem (p := (· ∈ G.neighborSet u)) Finset.univ
-      (fun _ _ ↦ Finset.mem_univ _) _ fun w _ hw ↦ extendDart_of_not_adj _ hw]
-    have hu := congrFun (congrArg Multiplicative.toAdd hσ) u
+    · -- The two values are those of the cochain on a dart and on its reverse.
+      simp only [extend_toProd_of_adj _ h, extend_toProd_of_adj _ h.symm]
+      rw [← toAdd_inv, ← oneCochains_apply_symm, Dart.symm_mk]
+      simp only [Prod.swap_prod_mk]
+    · simp only [extend_toProd_of_not_adj _ h, extend_toProd_of_not_adj _ fun h' ↦ h h'.symm,
+        neg_zero]
+  · have hu := congrFun (congrArg Multiplicative.toAdd hσ) u
     rw [unitDivergence_eq_sum, toAdd_one, Pi.zero_apply] at hu
+    refine (Finset.sum_subtype_eq_sum_of_mem (p := (· ∈ G.neighborSet u)) Finset.univ
+      (fun _ _ ↦ Finset.mem_univ _) _ fun w _ hw ↦
+        extend_toProd_of_not_adj _ (mt (G.mem_neighborSet u w).2 hw)).symm.trans ?_
     refine (Finset.sum_congr rfl fun (w : G.neighborSet u) _ ↦ ?_).trans hu
-    exact extendDart_of_adj _ w.property
+    simp only [extend_toProd_of_adj _ ((G.mem_neighborSet u w).1 w.property), dartOfNeighborSet]
 
 variable (G Γ) in
 /-- **Flows are the cochains of zero divergence**: restriction to the darts of `G` identifies the
@@ -73,17 +80,20 @@ noncomputable def flowGroupEquivKerUnitDivergence :
     obtain ⟨hadj, -, hsum⟩ := mem_flowGroup_iff.1 f.property
     refine MonoidHom.mem_ker.2 (Multiplicative.toAdd.injective (funext fun u ↦ ?_))
     rw [unitDivergence_eq_sum, toAdd_one, Pi.zero_apply]
+    simp only [toAdd_ofAdd, dartOfNeighborSet_toProd]
     exact (Finset.sum_subtype_eq_sum_of_mem (p := (· ∈ G.neighborSet u)) Finset.univ
-      (fun _ _ ↦ Finset.mem_univ _) (f.val u) fun w _ hw ↦ hadj u w hw).trans (hsum u)⟩
-  invFun c := ⟨extendDart (c.toMul.val : G.Dart → Multiplicative Γ),
-    extendDart_mem_flowGroup (MonoidHom.mem_ker.1 c.toMul.property)⟩
+      (fun _ _ ↦ Finset.mem_univ _) (f.val u) fun w _ hw ↦
+        hadj u w (mt (G.mem_neighborSet u w).2 hw)).trans (hsum u)⟩
+  invFun c := ⟨fun u v ↦ Function.extend Dart.toProd
+      (fun d ↦ ((c.toMul.val : G.Dart → Multiplicative Γ) d).toAdd) 0 (u, v),
+    extend_toProd_mem_flowGroup (MonoidHom.mem_ker.1 c.toMul.property)⟩
   left_inv f := by
     ext u v
     by_cases h : G.Adj u v
-    · exact extendDart_of_adj _ h
-    · exact (extendDart_of_not_adj _ h).trans ((mem_flowGroup_iff.1 f.property).1 u v h).symm
+    · simp only [toMul_ofMul, extend_toProd_of_adj _ h, toAdd_ofAdd]
+    · simp only [extend_toProd_of_not_adj _ h, (mem_flowGroup_iff.1 f.property).1 u v h]
   right_inv c := Additive.toMul.injective <| Subtype.ext <| Subtype.ext <| funext fun d ↦
-    (congrArg Multiplicative.ofAdd (extendDart_of_adj _ d.adj)).trans (ofAdd_toAdd _)
+    (congrArg Multiplicative.ofAdd (extend_toProd_of_adj _ d.adj)).trans (ofAdd_toAdd _)
   map_add' _ _ := rfl
 
 /-- The cochain of a flow takes the value `f u v` on the dart from `u` to `v`. -/
@@ -98,6 +108,6 @@ theorem flowGroupEquivKerUnitDivergence_symm_apply_of_adj
     (c : Additive (G.unitDivergence (A := Γ)).ker) {u v : V} (h : G.Adj u v) :
     ((G.flowGroupEquivKerUnitDivergence Γ).symm c).val u v =
       ((c.toMul.val : G.Dart → Multiplicative Γ) ⟨(u, v), h⟩).toAdd :=
-  extendDart_of_adj _ h
+  extend_toProd_of_adj (fun d ↦ ((c.toMul.val : G.Dart → Multiplicative Γ) d).toAdd) h
 
 end SimpleGraph

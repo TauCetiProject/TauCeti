@@ -120,6 +120,12 @@ theorem eq_of_le (hF : F.IsSpanningForest G) (hF' : F'.IsSpanningForest G)
 theorem reachable_iff (hF : F.IsSpanningForest G) : F.Reachable u v ↔ G.Reachable u v := by
   rw [hF.reachable_eq]
 
+/-- A spanning forest of `G` is a spanning forest of every graph between it and `G`. -/
+theorem of_le_of_le (hF : F.IsSpanningForest G) (hFH : F ≤ H) (hHG : H ≤ G) :
+    F.IsSpanningForest H :=
+  ⟨hFH, hF.isAcyclic, funext₂ fun _ _ ↦ propext
+    ⟨.mono hFH, fun h ↦ hF.reachable_iff.2 (h.mono hHG)⟩⟩
+
 /-- A spanning forest of a connected graph is a tree. -/
 theorem isTree (hF : F.IsSpanningForest G) (hG : G.Connected) : F.IsTree :=
   ((hG.isSpanningForest_iff_le_and_isTree).mp hF).2
