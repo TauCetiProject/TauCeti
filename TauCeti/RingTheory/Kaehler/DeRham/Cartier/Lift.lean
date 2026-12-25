@@ -39,6 +39,8 @@ We show that:
 
 ## Main results
 
+* `TauCeti.KaehlerDeRham.cartierLift_eq_semilinearMap`: `ℱ` is the exterior algebra map induced by
+  its restriction to `1`-forms.
 * `TauCeti.KaehlerDeRham.cartierLift_algebraMap`, `TauCeti.KaehlerDeRham.cartierLift_ι_basis`,
   `TauCeti.KaehlerDeRham.cartierLift_smul`: action of `ℱ` on scalars, coordinate differentials,
   and scalar multiples.
@@ -81,6 +83,10 @@ noncomputable def cartierLift (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B) :
     ExteriorAlgebra B Ω[B⁄R] →+* ExteriorAlgebra B Ω[B⁄R] :=
   ExteriorAlgebra.semilinearMap (cartierLiftOneForm p b x)
 
+/-- `cartierLift` is the ring endomorphism induced by the semilinear map `cartierLiftOneForm`. -/
+theorem cartierLift_eq_semilinearMap (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B) :
+    cartierLift p b x = ExteriorAlgebra.semilinearMap (cartierLiftOneForm p b x) := (rfl)
+
 @[simp]
 theorem cartierLift_algebraMap (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B) (h : B) :
     cartierLift p b x (algebraMap B _ h) = algebraMap B _ (h ^ p) := by
@@ -111,13 +117,9 @@ theorem eq_cartierLift (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B)
     {f : ExteriorAlgebra B Ω[B⁄R] →+* ExteriorAlgebra B Ω[B⁄R]}
     (hf : ∀ h : B, f (algebraMap B _ h) = algebraMap B _ (h ^ p))
     (hfb : ∀ i, f (ExteriorAlgebra.ι B (b i)) = x i ^ (p - 1) • ExteriorAlgebra.ι B (b i)) :
-    f = cartierLift p b x := by
-  refine ExteriorAlgebra.ringHom_ext (fun h ↦ by rw [hf, cartierLift_algebraMap]) fun η ↦ ?_
-  rw [← b.linearCombination_repr η]
-  simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [LinearMap.map_smul, cartierLift_smul, cartierLift_ι_basis, Algebra.smul_def, map_mul, hf,
-    hfb, ← Algebra.smul_def]
+    f = cartierLift p b x :=
+  ExteriorAlgebra.ringHom_ext_of_span_eq_top b.span_eq
+    (fun h ↦ by rw [hf, cartierLift_algebraMap]) (fun i ↦ by rw [hfb, cartierLift_ι_basis])
 
 /-- The local Cartier lift preserves every exterior power `⋀[B]^n Ω[B⁄R]`. -/
 theorem cartierLift_mem_exteriorPower (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B) {n : ℕ}
@@ -129,18 +131,13 @@ theorem cartierLift_mem_exteriorPower (b : Module.Basis σ B Ω[B⁄R]) (x : σ 
 theorem cartierLift_mem_cycles (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B)
     (hb : ∀ i, b i = D R B (x i)) (ω : ExteriorAlgebra B Ω[B⁄R]) :
     cartierLift p b x ω ∈ (isDGAlgebra R B).cycles := by
-  induction ω using ExteriorAlgebra.induction with
+  induction ω using ExteriorAlgebra.induction_of_span_eq_top b.span_eq with
   | algebraMap h =>
     rw [cartierLift_algebraMap]
     exact algebraMap_pow_mem_cycles (R := R) (CharP.cast_eq_zero B p) h
-  | ι η =>
-    rw [← b.linearCombination_repr η]
-    simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
-    refine Subalgebra.sum_mem _ fun i _ ↦ ?_
-    rw [LinearMap.map_smul, cartierLift_smul, cartierLift_ι_basis, hb i, Algebra.smul_def]
-    exact Subalgebra.mul_mem _
-      (algebraMap_pow_mem_cycles (R := R) (CharP.cast_eq_zero B p) _)
-      (pow_smul_ι_D_mem_cycles (R := R) (x i) (p - 1))
+  | ι i =>
+    rw [cartierLift_ι_basis, hb i]
+    exact pow_smul_ι_D_mem_cycles (R := R) (x i) (p - 1)
   | mul u v hu hv =>
     rw [map_mul]
     exact Subalgebra.mul_mem _ hu hv
@@ -169,12 +166,9 @@ theorem quotientMk_cartierLift (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B)
     simp only [f, RingHom.comp_apply, inverseCartier_algebraMap]
     exact congrArg _ (Subtype.ext (cartierLift_algebraMap p b x h))
   suffices hf : f = inverseCartier p R B from RingHom.congr_fun hf ω
-  refine ExteriorAlgebra.ringHom_ext h_scalar fun η ↦ ?_
-  rw [← b.linearCombination_repr η]
-  simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [LinearMap.map_smul, Algebra.smul_def, map_mul, map_mul, h_scalar, hb i, inverseCartier_ι_D]
-  refine congrArg _ (congrArg _ (Subtype.ext ?_))
+  refine ExteriorAlgebra.ringHom_ext_of_span_eq_top b.span_eq h_scalar fun i ↦ ?_
+  rw [hb i, inverseCartier_ι_D]
+  refine congrArg _ (Subtype.ext ?_)
   rw [RingHom.codRestrict_apply]
   simpa only [hb i] using cartierLift_ι_basis p b x i
 
