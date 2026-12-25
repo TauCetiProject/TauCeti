@@ -14,7 +14,7 @@ import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.LaplaceTransform.Ray
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Limits
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.StretchedDecay
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
@@ -255,14 +255,6 @@ theorem parabolicCylinderU_eq_rotated_integral {a : ℂ} (ha : -1 / 2 < a.re) {�
   rw [← hglue, rayLaplace_zero_angle, exp_log hw, parabolicCylinderU_eq_integral_weberKernel ha]
 
 /-! ### The expansion of `U` -/
-
-/-- The logarithm carries the sector `|arg z + θ| ≤ β` at infinity to the strip
-`|Im ζ + θ| ≤ β` as `Re ζ → ∞`. -/
-private theorem tendsto_log_cobounded_sector (θ β : ℝ) :
-    Tendsto log (cobounded ℂ ⊓ 𝓟 {z | |arg z + θ| ≤ β})
-      (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ β}) := by
-  refine tendsto_log_cobounded.inf (tendsto_principal_principal.2 fun z hz => ?_)
-  rwa [mem_ofPred_eq, log_im]
 
 /-- The expansion of `U` for `Re a > −½` in the sector covered by one ray. -/
 private theorem hasAsymptoticExpansion_parabolicCylinderU_ray {a : ℂ} (ha : -1 / 2 < a.re)
