@@ -34,6 +34,8 @@ Base change of the generating proper surjective coverings is what the topology o
   `(X ×_Z Y)^md ⟶ Y` of a maximally `P`-finite morphism `X ⟶ Z` is maximally `P`-finite.
 * `AlgebraicGeometry.Scheme.Alt.isMaximallyPFinite_of_isPullback`: the same for any fibre product
   square of alt/S.
+* `AlgebraicGeometry.Scheme.Alt.exists_isPNumber_residueDegree_pullbackSnd_of_smooth`: points of
+  `P`-number residue degree lift along smooth base change in alt/S.
 
 ## References
 
@@ -93,6 +95,21 @@ theorem isMaximallyPFinite_pullbackSnd
   refine ⟨p', (pullbackObj f g).isFiniteOverGenericPoints.mem_genericPoints ?_, by simp [ht₂], ?_⟩
   · simpa [← Scheme.Hom.dominantPartι_comp] using hxS
   · simpa using hdt
+
+/-- **Degrees under smooth base change in alt/S.** Suppose that `P` contains no prime, or every
+prime but at most one. If `f : X ⟶ Z` is smooth (for instance étale) and `f x = g y` with
+`[κ(x) : κ(f x)]` a `P`-number, then some point `t` of `(X ×_Z Y)^md` lies over `x` and `y` with
+`[κ(t) : κ(y)]` a `P`-number. -/
+theorem exists_isPNumber_residueDegree_pullbackSnd_of_smooth [Smooth f.hom.left] {x : X.left}
+    {y : Y.left} (h : f.hom.left x = g.hom.left y)
+    (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
+    (hx : IsPNumber P (f.hom.left.residueDegree x)) :
+    ∃ t, (pullbackFst f g).hom.left t = x ∧ (pullbackSnd f g).hom.left t = y ∧
+      IsPNumber P ((pullbackSnd f g).hom.left.residueDegree t) := by
+  have := isIso_dominantPartι_pullback_fst_comp_of_smooth f g
+  obtain ⟨t, ht₁, ht₂, hdt⟩ := Scheme.Hom.exists_isPNumber_residueDegree_pullback_snd h hP hx
+  obtain ⟨p, rfl⟩ := (pullback.fst f.hom.left g.hom.left ≫ X.hom).dominantPartι.surjective t
+  exact ⟨p, by simpa using ht₁, by simpa using ht₂, by simpa using hdt⟩
 
 variable {f g} in
 /-- **Fibre product squares in alt/S.** Suppose that `P` contains no prime, or every prime but at

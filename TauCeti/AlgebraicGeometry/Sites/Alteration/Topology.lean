@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
 public import TauCeti.AlgebraicGeometry.Sites.Alteration.MaximallyPFinite
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.Basic
 
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.CategoryTheory.Sites.Precoverage
 
 /-!
@@ -66,8 +66,14 @@ reduced and maximally dominating over `S`, so nothing is discarded; for a proper
   `alt_ℓ′`-covering is an alteration covering.
 * `AlgebraicGeometry.Scheme.Alt.ofArrows_mem_topology_of_isNisnevichCovering`: Nisnevich coverings
   are `alt_P`-coverings for every `P`.
-* `AlgebraicGeometry.Scheme.Alt.generate_singleton_mem_topology_of_setOf_prime_subset`: when `P`
-  contains every prime, every proper surjective morphism of alt/S is an `alt_P`-covering.
+* `AlgebraicGeometry.Scheme.Alt.ofArrows_mem_decomposedEtalePrecoverage_iff_of_setOf_prime_subset`
+  and, in the same namespace,
+  `ofArrows_mem_decomposedEtalePrecoverage_iff_of_setOf_prime_inter_eq_empty`: when `P` contains
+  every prime the `P`-decomposed étale families are the étale coverings, and when it contains no
+  prime they are the Nisnevich coverings.
+* `AlgebraicGeometry.Scheme.Alt.generate_singleton_mem_topology_of_setOf_prime_subset` and
+  `AlgebraicGeometry.Scheme.Alt.ofArrows_mem_topology_of_etale`: when `P` contains every prime,
+  every proper surjective morphism and every étale covering of alt/S is an `alt_P`-covering.
 * `AlgebraicGeometry.Scheme.Alt.exists_mem_range_of_mem_topology` and
   `AlgebraicGeometry.Scheme.Alt.exists_mem_range_of_ofArrows_mem_topology`: every `alt_P`-covering
   sieve is surjective on points, for every `P`, so that for instance `𝔾_m ⟶ 𝔸¹` is not a covering.
@@ -89,82 +95,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.Alt
 
 variable {S : Scheme.{u}}
-
-section BaseChange
-
-variable {X Y Z : S.Alt} (f : X ⟶ Z) (g : Y ⟶ Z)
-
-/-- The ordinary fibre product of a smooth (for instance étale) morphism of alt/S with any
-morphism of alt/S is reduced and maximally dominating over the base, so it is its own maximally
-dominating part. -/
-theorem isIso_dominantPartι_of_smooth [Smooth f.hom.left] :
-    IsIso (pullback.fst f.hom.left g.hom.left ≫ X.hom).dominantPartι := by
-  have : IsReduced (pullback f.hom.left g.hom.left) :=
-    (pullback.snd f.hom.left g.hom.left).isReduced_of_smooth
-  apply Hom.isIso_dominantPartι
-  rw [← w f, pullback.condition_assoc, w g]
-  exact Y.isMaximallyDominating.comp (Hom.isMaximallyDominating_of_flat (pullback.snd _ _))
-
-variable [IsLocallyNoetherian S]
-
-/-- The base change in alt/S of an étale morphism is étale. -/
-instance etale_pullbackSnd [Etale f.hom.left] : Etale (pullbackSnd f g).hom.left := by
-  have := isIso_dominantPartι_of_smooth f g
-  rw [pullbackSnd_hom_left]
-  infer_instance
-
-/-- The base change in alt/S of a proper morphism is proper. -/
-instance isProper_pullbackSnd [IsProper f.hom.left] : IsProper (pullbackSnd f g).hom.left := by
-  rw [pullbackSnd_hom_left]
-  infer_instance
-
-/-- The base change in alt/S of a universally closed morphism is universally closed. -/
-instance universallyClosed_pullbackSnd [UniversallyClosed f.hom.left] :
-    UniversallyClosed (pullbackSnd f g).hom.left := by
-  rw [pullbackSnd_hom_left]
-  infer_instance
-
-/-- The base change in alt/S of a universally closed surjective (for instance proper surjective)
-morphism is surjective, although `(X ×_Z Y)^md` discards the vertical components of
-`X ×_Z Y`. -/
-instance surjective_pullbackSnd [UniversallyClosed f.hom.left] [Surjective f.hom.left] :
-    Surjective (pullbackSnd f g).hom.left := by
-  -- Every component-generic point of `Y` lies under a point of the generic fibre of `X ×_Z Y`
-  -- over `S`, hence in the image of `(X ×_Z Y)^md`, and this image is closed.
-  refine ⟨Set.range_eq_univ.mp ?_⟩
-  have hgen : genericPoints Y.left ⊆ range (pullbackSnd f g).hom.left := by
-    intro y hy
-    obtain ⟨t, rfl⟩ := (pullback.snd f.hom.left g.hom.left).surjective y
-    have ht : t ∈ range (pullback.fst f.hom.left g.hom.left ≫ X.hom).dominantPartι := by
-      rw [Hom.range_dominantPartι]
-      apply subset_closure
-      rw [mem_preimage, ← w f, pullback.condition_assoc, w g]
-      exact Y.hom.isMaximallyDominating_iff.mp Y.isMaximallyDominating _ hy
-    obtain ⟨p, rfl⟩ := ht
-    exact ⟨p, by simp⟩
-  have hclosed : IsClosed (range (pullbackSnd f g).hom.left) :=
-    (pullbackSnd f g).hom.left.isClosedMap.isClosed_range
-  rw [← univ_subset_iff, ← genericPoints.closure (X := Y.left)]
-  exact hclosed.closure_subset_iff.mpr hgen
-
-variable {P : Set ℕ}
-
-/-- **Degrees under smooth base change in alt/S.** Suppose that `P` contains no prime, or every
-prime but at most one. If `f : X ⟶ Z` is smooth (for instance étale) and `f x = g y` with
-`[κ(x) : κ(f x)]` a `P`-number, then some point `t` of `(X ×_Z Y)^md` lies over `x` and `y` with
-`[κ(t) : κ(y)]` a `P`-number. -/
-theorem exists_isPNumber_residueDegree_pullbackSnd_of_smooth [Smooth f.hom.left] {x : X.left}
-    {y : Y.left} (h : f.hom.left x = g.hom.left y)
-    (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
-    (hx : IsPNumber P (f.hom.left.residueDegree x)) :
-    ∃ t, (pullbackFst f g).hom.left t = x ∧ (pullbackSnd f g).hom.left t = y ∧
-      IsPNumber P ((pullbackSnd f g).hom.left.residueDegree t) := by
-  have := isIso_dominantPartι_of_smooth f g
-  obtain ⟨t, ht₁, ht₂, hdt⟩ := Hom.exists_isPNumber_residueDegree_pullback_snd h hP hx
-  obtain ⟨p, rfl⟩ := (pullback.fst f.hom.left g.hom.left ≫ X.hom).dominantPartι.surjective t
-  exact ⟨p, by simpa using ht₁, by simpa using ht₂, by simpa using hdt⟩
-
-end BaseChange
 
 variable (S) (P : Set ℕ)
 
@@ -234,6 +164,46 @@ theorem ofArrows_mem_decomposedEtalePrecoverage_iff {X : S.Alt} {ι : Type*} {Y 
     refine ⟨fun _ _ ⟨i⟩ ↦ he i, fun x ↦ ?_⟩
     obtain ⟨i, hy⟩ := hx x
     exact ⟨_, _, Presieve.ofArrows.mk i, hy⟩
+
+/-- **Étale coverings are `P`-decomposed** when `P` contains every prime, as for the alteration
+topology: then an indexed family is `P`-decomposed étale exactly when its members are étale and it
+is jointly surjective, since étale morphisms have finite residue field extensions. -/
+theorem ofArrows_mem_decomposedEtalePrecoverage_iff_of_setOf_prime_subset
+    (hP : {q | q.Prime} ⊆ P) {X : S.Alt} {ι : Type*} {Y : ι → S.Alt} {f : ∀ i, Y i ⟶ X} :
+    Presieve.ofArrows Y f ∈ decomposedEtalePrecoverage S P X ↔
+      (∀ i, Etale (f i).hom.left) ∧ ∀ x : X.left, ∃ i, x ∈ range (f i).hom.left := by
+  rw [ofArrows_mem_decomposedEtalePrecoverage_iff]
+  refine and_congr_right fun he ↦ forall_congr' fun x ↦ exists_congr fun i ↦
+    ⟨fun ⟨y, hy, _⟩ ↦ ⟨y, hy⟩, fun ⟨y, hy⟩ ↦ ⟨y, hy, isPNumber_iff.mpr ⟨?_, fun _ hq _ ↦ hP hq⟩⟩⟩
+  have := he i
+  exact ((f i).hom.left.residueDegree_pos_iff y).mpr ((f i).hom.left.finite_residueField y)
+
+/-- **Nisnevich coverings are `P`-decomposed** for every `P`: at a point with the same residue field
+as its image, the residue degree is `1`. -/
+theorem ofArrows_mem_decomposedEtalePrecoverage_of_isNisnevichCovering {X : S.Alt} {ι : Type*}
+    {Y : ι → S.Alt} {f : ∀ i, Y i ⟶ X}
+    (hf : TauCeti.AlgebraicGeometry.Scheme.IsNisnevichCovering fun i ↦ (f i).hom.left) :
+    Presieve.ofArrows Y f ∈ decomposedEtalePrecoverage S P X := by
+  refine ofArrows_mem_decomposedEtalePrecoverage_iff.mpr ⟨hf.etale, fun x ↦ ?_⟩
+  obtain ⟨i, y, hy, hiso⟩ := hf.exists_isIso x
+  refine ⟨i, y, hy, ?_⟩
+  rw [(Hom.residueDegree_eq_one_iff _ _).mpr ((ConcreteCategory.isIso_iff_bijective _).mp hiso)]
+  exact isPNumber_one
+
+/-- **`P`-decomposed families are Nisnevich** when `P` contains no prime: then an indexed family is
+`P`-decomposed étale exactly when its underlying morphisms of schemes form a Nisnevich covering,
+since the only `P`-number is `1`. -/
+theorem ofArrows_mem_decomposedEtalePrecoverage_iff_of_setOf_prime_inter_eq_empty
+    (hP : {q | q.Prime} ∩ P = ∅) {X : S.Alt} {ι : Type*} {Y : ι → S.Alt} {f : ∀ i, Y i ⟶ X} :
+    Presieve.ofArrows Y f ∈ decomposedEtalePrecoverage S P X ↔
+      TauCeti.AlgebraicGeometry.Scheme.IsNisnevichCovering fun i ↦ (f i).hom.left := by
+  refine ⟨fun h ↦ ?_, ofArrows_mem_decomposedEtalePrecoverage_of_isNisnevichCovering⟩
+  rw [ofArrows_mem_decomposedEtalePrecoverage_iff] at h
+  refine ⟨h.1, fun x ↦ ?_⟩
+  obtain ⟨i, y, hy, hd⟩ := h.2 x
+  rw [← isPNumber_inter_setOf_prime_iff, inter_comm, hP, isPNumber_empty_iff] at hd
+  exact ⟨i, y, hy, (ConcreteCategory.isIso_iff_bijective _).mpr
+    ((Hom.residueDegree_eq_one_iff _ _).mp hd)⟩
 
 /-- Membership in the proper, surjective, maximally `P`-finite families. -/
 theorem mem_properPrecoverage_iff {X : S.Alt} {R : Presieve X} :
@@ -398,12 +368,8 @@ sieve. -/
 theorem ofArrows_mem_topology_of_isNisnevichCovering {X : S.Alt} {ι : Type*} {Y : ι → S.Alt}
     {f : ∀ i, Y i ⟶ X}
     (hf : TauCeti.AlgebraicGeometry.Scheme.IsNisnevichCovering fun i ↦ (f i).hom.left) :
-    Sieve.ofArrows Y f ∈ topology S P X := by
-  refine ofArrows_mem_topology_of_decomposed hf.etale fun x ↦ ?_
-  obtain ⟨i, y, hy, hiso⟩ := hf.exists_isIso x
-  refine ⟨i, y, hy, ?_⟩
-  rw [(Hom.residueDegree_eq_one_iff _ _).mpr ((ConcreteCategory.isIso_iff_bijective _).mp hiso)]
-  exact isPNumber_one
+    Sieve.ofArrows Y f ∈ topology S P X :=
+  generate_mem_topology (Or.inl (ofArrows_mem_decomposedEtalePrecoverage_of_isNisnevichCovering hf))
 
 /-- **Maximal finiteness is automatic.** When `P` contains every prime, as for the alteration
 topology, every proper surjective morphism of alt/S is an `alt_P`-covering: the residue field
@@ -413,6 +379,16 @@ theorem generate_singleton_mem_topology_of_setOf_prime_subset (hP : {q | q.Prime
     Sieve.generate (Presieve.singleton f) ∈ topology S P X :=
   generate_singleton_mem_topology f
     ((Hom.isMaximallyPFinite_iff_of_setOf_prime_subset _ hP).mpr fun _ hx ↦ residueDegree_pos f hx)
+
+/-- **Étale coverings are `alt_P`-coverings** when `P` contains every prime, as for the alteration
+topology: a jointly surjective family of étale morphisms of alt/S generates an `alt_P`-covering
+sieve. -/
+theorem ofArrows_mem_topology_of_etale (hP : {q | q.Prime} ⊆ P) {X : S.Alt} {ι : Type*}
+    {Y : ι → S.Alt} {f : ∀ i, Y i ⟶ X} (he : ∀ i, Etale (f i).hom.left)
+    (hx : ∀ x : X.left, ∃ i, x ∈ range (f i).hom.left) :
+    Sieve.ofArrows Y f ∈ topology S P X :=
+  generate_mem_topology
+    (Or.inl ((ofArrows_mem_decomposedEtalePrecoverage_iff_of_setOf_prime_subset hP).mpr ⟨he, hx⟩))
 
 section PointSurjectivity
 
@@ -427,7 +403,7 @@ private theorem exists_mem_range_pullback_generate {X : S.Alt} {R : Presieve X}
   · -- Étale families: the ordinary fibre product is its own maximally dominating part.
     obtain ⟨X', f, hf, x', hx', -⟩ := hx (h.hom.left y)
     have := he f hf
-    have := isIso_dominantPartι_of_smooth f h
+    have := isIso_dominantPartι_pullback_fst_comp_of_smooth f h
     obtain ⟨t, -, ht⟩ := Scheme.Pullback.exists_preimage_pullback x' y hx'
     obtain ⟨p, rfl⟩ := (pullback.fst f.hom.left h.hom.left ≫ X'.hom).dominantPartι.surjective t
     exact ⟨_, pullbackSnd f h, ⟨_, pullbackFst f h, f, hf, (isPullback f h).w⟩, p,
