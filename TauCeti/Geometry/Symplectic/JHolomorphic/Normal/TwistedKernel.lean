@@ -24,13 +24,9 @@ covered tori.
 
 Translations by `Λ` preserve the solutions (`TauCeti.translate_mem_cauchyRiemannKernel`) and
 their `C¹` elements (`TauCeti.contDiffCauchyRiemannKernel`,
-`TauCeti.translate_mem_contDiffCauchyRiemannKernel`). More generally an affine change of variable
-`z ↦ b + a z` carries solutions to solutions of the operator with coefficients multiplied by
-`conj a` (`TauCeti.comp_affine_mem_cauchyRiemannKernel`,
-`TauCeti.comp_affine_mem_contDiffCauchyRiemannKernel`). So the
-splitting of twisted maps on double covers of
-`TauCeti.Algebra.Module.SignTwisted` applies to them. For a nonzero sign character `ι`, defining
-the double cover `ℂ ⧸ ker ι` of `C`, and every sign character `χ`:
+`TauCeti.translate_mem_contDiffCauchyRiemannKernel`). So the splitting of twisted maps on double
+covers of `TauCeti.Algebra.Module.SignTwisted` applies to them. For a nonzero sign character `ι`,
+defining the double cover `ℂ ⧸ ker ι` of `C`, and every sign character `χ`:
 
 * the solutions on the double cover twisted by the restriction of `χ` are the sums of solutions on
   `C` twisted by `χ` and by `χ + ι`
@@ -49,6 +45,11 @@ So for the sign characters of a double cover of `C` that are restrictions of sig
 `C`, whether the twisted operators have kernels is decided by the twisted operators of `C`. The
 kernels here are those of `D` on real-differentiable maps of the plane; the Fredholm realizations,
 the determinant lines and their orientations, which give the labels themselves, are separate.
+
+An affine change of variable `z ↦ b + a z` carries the solutions for `ν` and `μ` to the solutions
+for the coefficients `conj a ν (b + a z)` and `conj a μ (b + a z)`
+(`TauCeti.comp_affine_mem_cauchyRiemannKernel`,
+`TauCeti.comp_affine_mem_contDiffCauchyRiemannKernel`).
 
 Every other sign character `φ` of `ker ι` has `φ (ω₀ + ω₀) = 1` for `ι ω₀ = 1`
 (`AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two`), and the translation by `ω₀` squares to

@@ -52,7 +52,9 @@ label must not depend on these choices. This file proves that it depends only on
 * `TauCeti.NormallyFramedTorus.exists_twistSign_comp_eq_of_range_eq`: the twisted signs depend only
   on the image, up to an isomorphism of lattices.
 * `TauCeti.NormallyFramedTorus.label_eq_of_range_eq`: the label depends only on the image.
-* `TauCeti.NormallyFramedTorus.label_congr_riemannianBundle`: it does not depend on the metric.
+* `TauCeti.NormallyFramedTorus.label_congr_riemannianBundle`: it does not depend on the metric,
+  because the coefficients of the normal operator do not
+  (`TauCeti.NormallyFramedTorus.torusCoeff_congr_riemannianBundle`).
 * `TauCeti.NormallyFramedTorus.label_eq_of_torusConjCoeff_eq_zero`: a nondegenerate torus with
   complex-linear normal operator has label `(+, 0)`.
 
@@ -371,13 +373,17 @@ theorem label_eq_of_torusConjCoeff_eq_zero (h : ∀ x, torusConjCoeff T.normalOp
 
 omit [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)] in
-/-- **The twisted signs of a framed torus do not depend on the metric** of `X` through which its
-normal Cauchy–Riemann operator is defined. -/
-theorem twistSign_congr_riemannianBundle
+/-- **The coefficients of the normal operator of a framed torus do not depend on the metric** of `X`
+through which its normal Cauchy–Riemann operator is defined: the functions `ν` and `μ` of
+`∂bar + ν + μ conj` are the same for any two smooth metrics. -/
+theorem torusCoeff_congr_riemannianBundle
     (g g' : RiemannianBundle (fun y : X ↦ TangentSpace I' y))
     (hg : letI := g; IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y))
     (hg' : letI := g'; IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)) :
-    (letI := g; T.twistSign) = (letI := g'; T.twistSign) := by
+    (letI := g; torusLinearCoeff T.normalOperator) =
+        (letI := g'; torusLinearCoeff T.normalOperator) ∧
+      (letI := g; torusConjCoeff T.normalOperator) =
+        (letI := g'; torusConjCoeff T.normalOperator) := by
   have h1 : (letI := g; IsContMDiffRiemannianBundle I' 1 W (fun y : X ↦ TangentSpace I' y)) :=
     letI := g; .of_le (n := ∞) (by simp)
   have h1' : (letI := g'; IsContMDiffRiemannianBundle I' 1 W (fun y : X ↦ TangentSpace I' y)) :=
@@ -392,9 +398,20 @@ theorem twistSign_congr_riemannianBundle
     exact T.toSmoothEmbedding.normalCauchyRiemannOperator_congr_riemannianBundle (by simp)
       (by simp [hW]) (.of_forall T.isPseudoholomorphic.isPseudoholomorphicAt) _ g g' h1 h1'
       (mdifferentiableAt_const.smul_totalSpace (T.contMDiff_frame.mdifferentiable (by simp) x))
-  exact torusTwistSign_congr _ _ _ _ _
-    (funext fun x ↦ by rw [torusLinearCoeff_apply, torusLinearCoeff_apply, hop, hop])
-    (funext fun x ↦ by rw [torusConjCoeff_apply, torusConjCoeff_apply, hop, hop]) _ _
+  exact ⟨funext fun x ↦ by rw [torusLinearCoeff_apply, torusLinearCoeff_apply, hop, hop],
+    funext fun x ↦ by rw [torusConjCoeff_apply, torusConjCoeff_apply, hop, hop]⟩
+
+omit [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
+  [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)] in
+/-- **The twisted signs of a framed torus do not depend on the metric** of `X` through which its
+normal Cauchy–Riemann operator is defined. -/
+theorem twistSign_congr_riemannianBundle
+    (g g' : RiemannianBundle (fun y : X ↦ TangentSpace I' y))
+    (hg : letI := g; IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y))
+    (hg' : letI := g'; IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)) :
+    (letI := g; T.twistSign) = (letI := g'; T.twistSign) :=
+  torusTwistSign_congr _ _ _ _ _ (T.torusCoeff_congr_riemannianBundle g g' hg hg').1
+    (T.torusCoeff_congr_riemannianBundle g g' hg hg').2 _ _
 
 omit [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)] in

@@ -23,11 +23,13 @@ every real sign line. This file defines this condition for a framed torus `T`
 `∂bar v + ν v + μ conj v = 0` has no nonzero solution `v` on `ℂ` twisted by `χ` along `Λ'`.
 
 * The condition is **a property of the image** of the torus in `X`
-  (`TauCeti.NormallyFramedTorus.isNondegenerateOnCovers_iff_of_range_eq`). For two framed tori with
-  the same image, the normal operators differ by an affine change of variable `z ↦ b + a z` with
-  `a Λ' = Λ` and a change of frame `g`
+  (`TauCeti.NormallyFramedTorus.isNondegenerateOnCovers_iff_of_range_eq`). For framed tori `ℂ ⧸ Λ`
+  and `ℂ ⧸ M` with the same image, the normal operators differ by an affine change of variable
+  `z ↦ b + a z` with `a M = Λ` and a change of frame `g`
   (`TauCeti.NormallyFramedTorus.exists_torusCoeff_eq_of_range_eq`), and `v ↦ g⁻¹ v (b + a z)`
   carries the twisted solutions on a cover of the first to those on a cover of the second.
+* It **does not depend on the metric** of `X` through which the normal operator is defined
+  (`TauCeti.NormallyFramedTorus.isNondegenerateOnCovers_congr_riemannianBundle`).
 * It makes all the **twisted determinant signs** of the torus and of its covers nonzero, so the
   signs of the covers are determined by those of the torus
   (`TauCeti.NormallyFramedTorus.IsNondegenerateOnCovers.torusTwistSign_eq_coverTwistSign`).
@@ -91,6 +93,17 @@ theorem isNondegenerateOnCovers_iff_of_torusCoeff_eq {J' : SmoothAlmostComplexSt
     T'.IsNondegenerateOnCovers ↔ T.IsNondegenerateOnCovers := by
   rw [isNondegenerateOnCovers_iff, isNondegenerateOnCovers_iff, funext hν, funext hμ, hΛ]
 
+omit [RiemannianBundle (fun y : X ↦ TangentSpace I' y)] in
+/-- **Nondegeneracy on all finite covers does not depend on the metric** of `X` through which the
+normal Cauchy–Riemann operator is defined. -/
+theorem isNondegenerateOnCovers_congr_riemannianBundle [I'.Boundaryless]
+    (T : NormallyFramedTorus J hW) (g g' : RiemannianBundle (fun y : X ↦ TangentSpace I' y))
+    (hg : letI := g; IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y))
+    (hg' : letI := g'; IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)) :
+    (letI := g; T.IsNondegenerateOnCovers) ↔ (letI := g'; T.IsNondegenerateOnCovers) := by
+  obtain ⟨hν, hμ⟩ := T.torusCoeff_congr_riemannianBundle g g' hg hg'
+  simp only [isNondegenerateOnCovers_iff, hν, hμ]
+
 variable [I'.Boundaryless] [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)]
 
 /-- One direction of `TauCeti.NormallyFramedTorus.isNondegenerateOnCovers_iff_of_range_eq`. -/
@@ -103,6 +116,7 @@ private theorem IsNondegenerateOnCovers.of_range_eq {T T' : NormallyFramedTorus 
   -- The cover `ℂ ⧸ Λ₁` of `T` corresponds to the cover `ℂ ⧸ Λ₂` of `T'` with `a Λ₂ = Λ₁`.
   let m : ℂ →+ ℂ := DistribMulAction.toAddEquiv₀ ℂ a ha
   let Λ₂ : AddSubgroup ℂ := Λ₁.comap m
+  let ε : Λ₂ ≃+ Λ₁ := torusDilationLatticeEquiv Λ₁ Λ₂ ha fun _ ↦ Iff.rfl
   have hΛ₂ : Λ₂ ≤ T'.lattice := fun z hz ↦ (hΛ z).1 (hΛ₁ hz)
   have hmap : T'.lattice.map m = T.lattice := AddSubgroup.map_equiv_eq_of_forall_mem_iff _ hΛ
   have h₂ : Λ₂.relIndex T'.lattice ≠ 0 := by rwa [AddSubgroup.relIndex_comap, hmap]
@@ -119,18 +133,16 @@ private theorem IsNondegenerateOnCovers.of_range_eq {T T' : NormallyFramedTorus 
         dbarFunction_ofComplexManifold_quotientMk_apply])
     (fun z ↦ by rw [hμ', torusDilation_mk, ← QuotientAddGroup.mk_add]) hv
   have huχ : ((fun z : ℂ ↦ g z)⁻¹ * fun z ↦ v (b + a * z)) ∈
-      signTwisted ℝ Λ₂.subtype (χ.comp (m.addSubgroupComap Λ₁)) := by
+      signTwisted ℝ Λ₂.subtype (χ.comp ε.toAddMonoidHom) := by
     refine mem_signTwisted.2 fun w z ↦ ?_
-    have h₃ := mem_signTwisted.1 hvχ (m.addSubgroupComap Λ₁ w) (b + a * z)
-    -- The point `m.addSubgroupComap Λ₁ w` of `Λ₁` is `a * w` by definition. The `simps` lemma
-    -- `AddMonoidHom.addSubgroupComap_apply_coe` is stated for `AddSubmonoid.comap` and does not
-    -- match the `AddSubgroup.comap` here, so the unfolding is by `rfl`.
-    have hw : Λ₁.subtype (m.addSubgroupComap Λ₁ w) = a * Λ₂.subtype w := rfl
-    have h₄ : b + a * z + Λ₁.subtype (m.addSubgroupComap Λ₁ w) = b + a * (z + Λ₂.subtype w) := by
-      rw [hw, mul_add, add_assoc]
+    have h₃ := mem_signTwisted.1 hvχ (ε w) (b + a * z)
+    have h₄ : b + a * z + Λ₁.subtype (ε w) = b + a * (z + Λ₂.subtype w) := by
+      rw [AddSubgroup.coe_subtype, AddSubgroup.coe_subtype,
+        show (ε w : ℂ) = a * w from coe_torusDilationLatticeEquiv_apply w, mul_add, add_assoc]
     rw [h₄] at h₃
     rw [Pi.mul_apply, Pi.mul_apply, h₃, Pi.inv_apply, Pi.inv_apply, AddSubgroup.coe_subtype,
-      QuotientAddGroup.mk_add_of_mem z (hΛ₂ w.property), AddMonoidHom.comp_apply, Units.smul_def,
+      QuotientAddGroup.mk_add_of_mem z (hΛ₂ w.property), AddMonoidHom.comp_apply,
+      AddEquiv.coe_toAddMonoidHom, Units.smul_def,
       Units.smul_def, mul_smul_comm]
   have h0 := (Submodule.eq_bot_iff _).1 (hT' Λ₂ hΛ₂ h₂ _) _ (Submodule.mem_inf.2 ⟨huχ, hu⟩)
   funext z

@@ -172,9 +172,10 @@ private theorem lineFrameOperator_const_apply_one_eq_add
 
 omit [T2Space X] [SigmaCompactSpace X] [IsZLattice ℝ Λ.toIntSubmodule]
   [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)] in
-/-- **The coefficients of the normal operator after a Cayley change of `J`.** Let `J'` agree with
-`J` along the pseudoholomorphic torus `f` and have the Cayley coordinate `η` near it, where `η`
-vanishes along `f`. If the derivative of `η` in the direction of the normal vector `c e` sends `∂f`
+/-- **The coefficients of the normal operator after a Cayley change of `J`.** Let `η` be a smooth
+section of the endomorphisms that vanishes along the pseudoholomorphic torus `f` and anticommutes
+with `J` near it, and let `J'` satisfy `(1 + η) J' = J (1 + η)` near the torus (so `J' = J` along
+it). If the derivative of `η` in the direction of the normal vector `c e` sends `∂f`
 to a vector with normal class `(a c + b conj c) e`, then `f` is pseudoholomorphic for `J'`, and the
 coefficients `ν` and `μ` of its normal operator change to `ν + a` and `μ + b`. Here the frame `e'`
 for `J'` consists of the same normal vectors as `e`. -/
