@@ -166,10 +166,8 @@ theorem exists_cocharacterWeightSpace_eq_top {k H : Type*} [Field k] [CommRing H
   have hvn := l.cocharacterWeightSpace_le_weightFiltration M le_rfl hv
   have hn' : l.weightFiltration M n = ⊤ :=
     (hF n).resolve_left fun h ↦ hv0 ((Submodule.mem_bot k).mp (h ▸ hvn))
-  have hn1 : l.weightFiltration M (n + 1) = ⊥ := (hF (n + 1)).resolve_right fun h ↦ hv0 <| by
-    rw [← l.cocharacterWeightProj_of_mem hv]
-    exact (l.cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration hvn).mpr
-      (h ▸ Submodule.mem_top)
+  have hn1 : l.weightFiltration M (n + 1) = ⊥ := (hF (n + 1)).resolve_right fun h ↦
+    (l.weightFiltration_eq_top_iff.mp h n hn).not_gt (Int.lt_succ n)
   obtain ⟨w, hw, hmw⟩ := l.exists_eq_cocharacterWeightProj_add (hn' ▸ Submodule.mem_top : m ∈ _)
   rw [hn1, Submodule.mem_bot] at hw
   rw [hmw, hw, add_zero]
