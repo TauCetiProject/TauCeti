@@ -13,9 +13,10 @@ import TauCeti.LinearAlgebra.Eigenspace.Pairing
 # Invariant forms on character eigensubmodules
 
 Let `B` be a bilinear form on `V` invariant under a representation `δ` of a group `A`, and let
-`θ`, `ψ` be linear characters of `A`. Invariance gives `B (δ a x) (δ a y) = θ(a) ψ(a) B x y` for
-`x ∈ V^θ` and `y ∈ V^ψ`, so over a domain the eigensubmodules `V^θ` and `V^ψ` are orthogonal
-unless `θ ψ = 1`. In particular `B` pairs `V^θ` with itself to zero unless `θ² = 1`.
+`θ`, `ψ` be linear characters of `A`. For `x ∈ V^θ` and `y ∈ V^ψ`,
+`B (δ a x) (δ a y) = θ(a) ψ(a) B x y`, while invariance says that the left side is `B x y`. So
+over a domain the eigensubmodules `V^θ` and `V^ψ` are orthogonal unless `θ ψ = 1`. In particular,
+over a domain `B` pairs `V^θ` with itself to zero unless `θ² = 1`.
 
 What survives is the pairing of `V^θ` with `V^{θ⁻¹}`. For a finite group `A`, the character sum
 `S_{θ⁻¹}`, which projects onto `V^{θ⁻¹}` up to the factor `#A`, is adjoint to multiplication by
@@ -102,6 +103,7 @@ theorem IsInvariantForm.separatingLeft_restrict_compl₂ (hB : IsInvariantForm �
     fun y hy ↦ ?_)
   have hwy : w y ∈ δ.charEigenspace θ := by
     simpa using _root_.Representation.apply_mem_charEigenspace_inv hwδ hy
-  simpa [show w (w y) = y from congr($hw y)] using hx ⟨w y, hwy⟩
+  have hwwy : w (w y) = y := by simpa using congr($hw y)
+  simpa [hwwy] using hx ⟨w y, hwy⟩
 
 end TauCeti.Representation

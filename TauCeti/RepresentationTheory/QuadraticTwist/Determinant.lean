@@ -22,8 +22,8 @@ acts through a character `χ`: `B (ρ g x) (ρ g y) = χ(g) B x y`. This is the 
 `ℓ`-adic cohomology `H¹` of a cyclic cover with a reflection, with values in `H²`, the Tate twist
 of the coefficients by `-1`, and `χ` is the inverse cyclotomic character.
 
-The rotations pair the `θ`-eigensubmodule `V^θ` with `V^{θ⁻¹}` only, so `B` vanishes on `V^θ`
-whenever `θ² ≠ 1`. Inserting the reflection repairs this. The form
+When `k` is a domain, the rotations pair the `θ`-eigensubmodule `V^θ` with `V^{θ⁻¹}` only, so `B`
+vanishes on `V^θ` whenever `θ² ≠ 1`. Inserting the reflection repairs this. The form
 
 `[x, y] = B x (w y)`
 
@@ -35,9 +35,9 @@ left-separating, because `w` maps `V^θ` onto `V^{θ⁻¹}`
 (`TauCeti.Representation.IsInvariantForm.separatingLeft_restrict_compl₂`). On a free module of
 rank two a left-separating alternating form scaled by `χ(g)` forces the determinant to be `χ(g)`.
 Hence the twisted action on a rank-two eigensubmodule `V^θ` has determinant `χ`
-(`Representation.det_quadraticTwistCharEigenspace`). For the cohomology of a cyclic cover this is
-the statement that each descended character system has determinant the inverse cyclotomic
-character.
+(`Representation.det_quadraticTwistCharEigenspace`). For the cohomology of a cyclic cover this says
+that the twisted Galois action on each `θ`-eigenspace of dimension two has determinant the inverse
+cyclotomic character.
 
 ## Main results
 

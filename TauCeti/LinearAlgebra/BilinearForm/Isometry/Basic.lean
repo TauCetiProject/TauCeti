@@ -103,7 +103,8 @@ protected theorem comp (hf : IsIsometry B f) (hg : IsIsometry B g) : IsIsometry 
 /-- An isometry `f` with `f * f = 1` is self-adjoint: `B (f x) y = B x (f y)`. -/
 theorem isSelfAdjoint_of_mul_self_eq_one (hf : IsIsometry B f) (h : f * f = 1) :
     B.IsSelfAdjoint f := fun x y ↦ by
-  rw [← hf.apply x (f y), show f (f y) = y from congr($h y)]
+  have hy : f (f y) = y := by simpa using congr($h y)
+  rw [← hf.apply x (f y), hy]
 
 end IsIsometry
 

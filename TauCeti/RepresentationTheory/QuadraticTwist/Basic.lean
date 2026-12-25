@@ -26,9 +26,10 @@ Galois action on `H¹(X)` is `(w^*) ^ e(g) ∘ ρ(g)`.
 
 Suppose further that a group `A` acts on `V` through `δ` (the rotations), that `w` conjugates
 `δ a` to `δ a⁻¹` (a reflection), and that `ρ g` conjugates `δ a` to `δ (a ^ ε(g))`. This is the
-situation of a cyclic cover with a reflection defined over a field `L`, whose rotations by the
-roots of unity `μ_n` are defined over `M = L(μ_n)`, with `ε` the character of `Gal(M / L)` on
-`μ_n`. Then the twisted action commutes with every rotation
+situation of a cyclic cover with a reflection defined over a field `L` that contains `ζ + ζ⁻¹` for
+a primitive `n`-th root of unity `ζ`, whose rotations by the roots of unity `μ_n` are defined over
+`M = L(μ_n)`: each element of `Gal(M / L)` fixes or inverts `μ_n`, and `ε` is the corresponding
+sign. Then the twisted action commutes with every rotation
 (`Representation.commute_quadraticTwist_of_conj`), although `ρ` itself does not. Consequently, for
 each character `θ` of `A`, the `θ`-eigensubmodule of the rotations is stable under the twisted
 action (`Representation.quadraticTwistCharEigenspace`). This fails for `ρ` itself: when `ε g = -1`,
@@ -120,8 +121,10 @@ theorem quadraticTwist_apply_apply_of_apply_eq_self (g : G) {v : V} (hv : w v = 
   · rw [quadraticTwist_apply_of_eq_neg_one ρ w hw ε hρw h, ← (hρw g).eq, mul_apply_eq_comp, hv]
 
 /-- **The involution commutes with the twisted action.** -/
-theorem commute_quadraticTwist (g : G) : Commute (ρ.quadraticTwist w hw ε hρw g) w :=
-  (commute_intUnitsHomOfMulSelfEqOne hw (Commute.refl w) (ε g)).symm.mul_left (hρw g)
+theorem commute_quadraticTwist (g : G) : Commute (ρ.quadraticTwist w hw ε hρw g) w := by
+  rw [quadraticTwist_apply]
+  split_ifs
+  exacts [hρw g, (Commute.refl w).mul_left (hρw g)]
 
 end Twist
 
@@ -205,36 +208,25 @@ theorem coe_quadraticTwistCharEigenspace_apply (θ : A →* kˣ) (g : G) (v : δ
       ρ.quadraticTwist w hw ε hρw g v :=
   (rfl)
 
-/-- The reflection, as a linear map from the `θ`-eigensubmodule to the `θ⁻¹`-eigensubmodule. -/
-private def charEigenspaceReflection (θ : A →* kˣ) :
-    δ.charEigenspace θ →ₗ[k] δ.charEigenspace θ⁻¹ :=
-  w.restrict fun _ ↦ apply_mem_charEigenspace_inv hwδ
-
 /-- **The reflection identifies the twisted actions on the `θ`- and `θ⁻¹`-eigensubmodules.** The
 reflection `w` maps the `θ`-eigensubmodule of the rotations onto the `θ⁻¹`-eigensubmodule, and it
 commutes with the twisted action. -/
 def quadraticTwistCharEigenspaceEquiv (θ : A →* kˣ) :
     (ρ.quadraticTwistCharEigenspace w hw ε hρw δ hwδ hρδ θ).Equiv
       (ρ.quadraticTwistCharEigenspace w hw ε hρw δ hwδ hρδ θ⁻¹) :=
-  .mk (.ofLinearMap (charEigenspaceReflection w δ hwδ θ)
-      ((Submodule.inclusion (congrArg δ.charEigenspace (inv_inv θ)).le).comp
-        (charEigenspaceReflection w δ hwδ θ⁻¹))
-      (by ext v; simpa [charEigenspaceReflection] using congr($hw v))
-      (by ext v; simpa [charEigenspaceReflection] using congr($hw v)))
-    fun g ↦ LinearMap.ext fun v ↦ Subtype.ext <| by
-      simpa [charEigenspaceReflection] using
-        congr($((commute_quadraticTwist ρ w hw ε hρw g).eq) v).symm
+  .mk (δ.charEigenspaceEquivInv θ hw hwδ) fun g ↦ LinearMap.ext fun v ↦ Subtype.ext <| by
+    simpa using congr($((commute_quadraticTwist ρ w hw ε hρw g).eq) v).symm
 
 @[simp]
 theorem coe_quadraticTwistCharEigenspaceEquiv_apply (θ : A →* kˣ) (v : δ.charEigenspace θ) :
-    (ρ.quadraticTwistCharEigenspaceEquiv w hw ε hρw δ hwδ hρδ θ v : V) = w v :=
-  (rfl)
+    (ρ.quadraticTwistCharEigenspaceEquiv w hw ε hρw δ hwδ hρδ θ v : V) = w v := by
+  simp [quadraticTwistCharEigenspaceEquiv]
 
 @[simp]
 theorem coe_quadraticTwistCharEigenspaceEquiv_symm_apply (θ : A →* kˣ)
     (v : δ.charEigenspace θ⁻¹) :
-    ((ρ.quadraticTwistCharEigenspaceEquiv w hw ε hρw δ hwδ hρδ θ).symm v : V) = w v :=
-  (rfl)
+    ((ρ.quadraticTwistCharEigenspaceEquiv w hw ε hρw δ hwδ hρδ θ).symm v : V) = w v := by
+  simp [quadraticTwistCharEigenspaceEquiv]
 
 end Eigenspace
 
