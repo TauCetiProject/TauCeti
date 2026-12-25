@@ -21,16 +21,17 @@ import TauCeti.RingTheory.LaurentSeries.RatFunc
 
 A power series with rational coefficients is algebraic over `ℚ(X)` as soon as it satisfies an
 integrality condition and is uniformized, together with a rational function, along an analytic map
-`φ` whose derivative at `0` is large compared with the radius of the disc of uniformization.
+`φ` whose derivative at `0` exceeds, in absolute value, the reciprocal of the radius of the disc of
+uniformization.
 
 * `TauCeti.isAlgebraic_adjoin_of_uniformizes`: let `p ∈ ℚ(X)` be nonconstant and regular at `0`, and
   let `χ = X + O(X²)` be such that `p(χ)` and `f(χ)` are integral. If `p` and `f` are uniformized
-  along `φ` by functions holomorphic on the open disc of radius `R`, where `φ 0 = 0` and
-  `1 < R |φ'(0)|`, then `f` is algebraic over `ℚ(p)`. Consequently `f` is algebraic over `ℚ(X)`
-  (`TauCeti.isAlgebraic_ratFunc_of_uniformizes`).
+  along `φ` by functions holomorphic on the open disc of radius `R`, where `φ` is analytic at `0`,
+  `φ 0 = 0` and `1 < R |φ'(0)|`, then `f` is algebraic over `ℚ(p)`. Consequently `f` is algebraic
+  over `ℚ(X)` (`TauCeti.isAlgebraic_ratFunc_of_uniformizes`).
 * `TauCeti.isAlgebraic_ratFunc_of_integralSeries_of_uniformizes`: **André's criterion**, the case
   `p = χ = X`. A series `f ∈ ℤ⟦X⟧` is algebraic over `ℚ(X)` if `φ` and `f ∘ φ` are holomorphic on a
-  disc of radius `R` with `1 < R |φ'(0)|`.
+  disc of radius `R`, with `φ 0 = 0` and `1 < R |φ'(0)|`.
 
 The proof applies the arithmetic rank bound `TauCeti.card_le_exp_one_mul_proximity_div_log` to the
 powers `1, f, …, f ^ (m - 1)`. They have integral pullbacks and are uniformized by the powers of the
@@ -58,9 +59,9 @@ namespace TauCeti
 
 /-- **Arithmetic algebraicity over `ℚ(p)`** (Calegari–Dimitrov–Tang, Theorem 2.0.1). Let `p ∈ ℚ(X)`
 be nonconstant and regular at `0`, with expansion `pSeries`, and let `χ = X + O(X²)` be such that
-`p(χ)` and `f(χ)` are integral. If `p` and `f` are uniformized along `φ`, where `φ 0 = 0`, by
-functions `g` and `u` holomorphic on the open disc of radius `R`, and `1 < R |φ'(0)|`, then `f` is
-algebraic over `ℚ(p)`. -/
+`p(χ)` and `f(χ)` are integral. Let `φ` be analytic at `0` with `φ 0 = 0`. If `p` and `f` are
+uniformized along `φ` by functions `g` and `u` holomorphic on the open disc of radius `R`, and
+`1 < R |φ'(0)|`, then `f` is algebraic over `ℚ(p)`. -/
 theorem isAlgebraic_adjoin_of_uniformizes {p : RatFunc ℚ} (hp : ¬∃ c, p = RatFunc.C c)
     {pSeries : ℚ⟦X⟧} (hreg : (pSeries : ℚ⸨X⸩) = p) {χ : ℚ⟦X⟧} (hχ₀ : coeff 0 χ = 0)
     (hχ₁ : coeff 1 χ = 1) (hpχ : IntegralSeries ℤ (pSeries.subst χ)) {f : ℚ⟦X⟧}

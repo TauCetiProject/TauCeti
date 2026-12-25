@@ -18,6 +18,8 @@ import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
 import TauCeti.Analysis.Complex.ValueDistribution.Proximity.Basic
 import TauCeti.Analysis.Complex.ValueDistribution.QuotientRepresentation
 import TauCeti.Analysis.SpecialFunctions.Choose
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 import TauCeti.RingTheory.MvPowerSeries.LowestJet
 
 /-!
@@ -49,9 +51,9 @@ Dimitrov and Tang.
   `log (R |φ'(0)|) ≤ y A + (C + C' y) / (X - 1)`, with constants `C` and `C'` independent of `d`,
   `y`, `h` and `A` (`TauCeti.exists_forall_log_mul_norm_deriv_le`). In the notation of the source,
   `X - 1` is `1 / κ`.
-* If `y > e / m`, then `X → ∞` as `d → ∞`, because `(d / e) ^ d ≤ d!`. Hence
-  `log (R |φ'(0)|) ≤ y A` for all such `y`, and so `m * log (R |φ'(0)|) ≤ e A`
-  (`TauCeti.card_mul_log_mul_norm_deriv_le_exp_one_mul`).
+* For `y = e / m`, Stirling's lower bound for `d!` shows that `X = d! (e / d) ^ d → ∞` as `d → ∞`
+  (`TauCeti.tendsto_factorial_mul_div_pow_atTop`). Hence `log (R |φ'(0)|) ≤ (e / m) A`, that is,
+  `m * log (R |φ'(0)|) ≤ e A` (`TauCeti.card_mul_log_mul_norm_deriv_le_exp_one_mul`).
 * Nevanlinna's quotient representation (`AnalyticOnNhd.exists_log_norm_le_proximity_add`) provides
   multipliers `h` with `A` arbitrarily close to `J`, when `g` is analytic on a neighbourhood of the
   closed disc. The general case follows by letting the radius increase to `R`.
@@ -82,10 +84,11 @@ namespace TauCeti
 /-- **Cauchy extrapolation for sums of separated products.** Let
 `F = ∑ j, a j • ∏ s, G_{j,s}(X_s)` be a nonzero series of order at least `α`, with integer
 coefficients `|a j| ≤ W` and one-variable factors `G j s` uniformized by `v j s` along `φ`, where
-`φ 0 = 0`. Suppose that `F(χ(X_1), χ(X_2), …)` is integral for some `χ = X + O(X²)`. If `H 0 = 1`
-and every `H * v j s` is bounded by `B` on the circle of radius `R`, where `1 ≤ R |φ'(0)|`, then
-`(R |φ'(0)|) ^ α` is at most the number of summands times `W B ^ d`, where `d` is the number of
-variables. -/
+`φ` is analytic at `0` and `φ 0 = 0`. Suppose that `F(χ(X_1), χ(X_2), …)` is integral for some
+`χ = X + O(X²)`. Let `H` be analytic at `0` with `H 0 = 1`, and let every `H * v j s` be holomorphic
+on the open disc of radius `R`, continuous on its closure and bounded by `B` on the circle of radius
+`R`, where `1 ≤ R |φ'(0)|`. Then `(R |φ'(0)|) ^ α` is at most the number of summands times
+`W B ^ d`, where `d` is the number of variables. -/
 theorem mul_norm_deriv_pow_le_card_mul_of_le_order {J σ : Type*} [Fintype J] [Fintype σ]
     {χ : ℚ⟦X⟧} (hχ₀ : coeff 0 χ = 0) (hχ₁ : coeff 1 χ = 1) {φ : ℂ → ℂ} (hφ : AnalyticAt ℂ φ 0)
     (hφ0 : φ 0 = 0) {R : ℝ} (hRφ : 1 ≤ R * ‖deriv φ 0‖) {G : J → σ → ℚ⟦X⟧}
@@ -136,7 +139,8 @@ theorem mul_norm_deriv_pow_le_card_mul_of_le_order {J σ : Type*} [Fintype J] [F
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
         field_simp
 
-/-- If `h 0 = 1` and `|h| ≤ exp A` on a circle about `0`, then `0 ≤ A`. -/
+/-- If `h` is holomorphic on a disc about `0` and continuous on its closure, with `h 0 = 1` and
+`|h| ≤ exp A` on the boundary circle, then `0 ≤ A`. -/
 private theorem nonneg_of_norm_le_exp {h : ℂ → ℂ} {R A : ℝ} (hR : 0 < R)
     (hh : DiffContOnCl ℂ h (ball 0 R)) (hh0 : h 0 = 1)
     (hhA : ∀ z ∈ sphere 0 R, ‖h z‖ ≤ Real.exp A) : 0 ≤ A := by
@@ -182,21 +186,6 @@ private theorem tendsto_card_degree_lt_div_sub {m d : ℕ} {D : ℕ → ℕ} {t 
     simp only [Pi.div_apply]
     rw [← sub_div, div_div_div_cancel_right₀ (by positivity)]
 
-/-- If `D α / α` converges to a positive limit, then `log (c D α) = o(α)` for every `c > 0`. -/
-private theorem tendsto_log_mul_div {c t : ℝ} (hc : 0 < c) (ht : 0 < t) {D : ℕ → ℕ}
-    (hD : Tendsto (fun α ↦ (D α : ℝ) / α) atTop (𝓝 t)) :
-    Tendsto (fun α ↦ Real.log (c * D α) / α) atTop (𝓝 0) := by
-  have hlim := (((hD.const_mul c).log (mul_pos hc ht).ne').div_atTop
-    (tendsto_natCast_atTop_atTop (R := ℝ))).add
-    (Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp tendsto_natCast_atTop_atTop)
-  rw [add_zero] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [hD.eventually_const_lt ht, eventually_ge_atTop 1] with α hDα hα
-  have hα0 : (α : ℝ) ≠ 0 := by positivity
-  have hD0 : (D α : ℝ) ≠ 0 := fun h0 ↦ by simp [h0] at hDα
-  simp only [Function.comp_apply, id]
-  rw [← add_div, ← Real.log_mul (by positivity) hα0, mul_assoc, div_mul_cancel₀ _ hα0]
-
 /-- The logarithm of the comparison between the lowest jet and Cauchy's estimate. -/
 private theorem mul_log_le_of_pow_le {L T Q P B K A ρ : ℝ} {d D α : ℕ} (hL : 0 < L) (hT : 0 < T)
     (hQ : 0 < Q) (hP : 0 < P) (hB : 0 < B) (hK : 0 < K)
@@ -205,12 +194,7 @@ private theorem mul_log_le_of_pow_le {L T Q P B K A ρ : ℝ} {d D α : ℕ} (hL
       ρ * (d * Real.log T + α * Real.log Q + d * D * Real.log P + d * Real.log B) +
       d * (D * A + Real.log K) := by
   have := Real.log_le_log (by positivity) h
-  rw [Real.log_pow, Real.log_mul (by positivity) (by positivity),
-    Real.log_mul (by positivity) (by positivity), Real.log_rpow (by positivity),
-    Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
-    Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow, Real.log_pow,
-    Real.log_pow, Real.log_pow, Real.log_mul (by positivity) (by positivity), Real.log_pow,
-    Real.log_exp] at this
+  simp (disch := positivity) only [Real.log_mul, Real.log_pow, Real.log_rpow, Real.log_exp] at this
   push_cast at this
   linarith
 
@@ -240,7 +224,12 @@ private theorem log_le_of_forall_pow_le {L Q P B K A y : ℝ} {m d : ℕ} (hL : 
     (tendsto_nat_ceil_mul_div_atTop (by positivity)).comp tendsto_natCast_atTop_atTop
   rw [mul_div_assoc] at hX ⊢
   obtain ⟨hcard, hρ⟩ := tendsto_card_degree_lt_div_sub hD hX
-  have hlog := tendsto_log_mul_div hm (by positivity) hD
+  have hmt : Tendsto (fun α : ℕ ↦ (m * ⌈y / d * α⌉₊ : ℝ) / α) atTop (𝓝 (m * (y / d))) := by
+    simpa only [mul_div_assoc] using hD.const_mul (m : ℝ)
+  have hlog : Tendsto (fun α : ℕ ↦ Real.log (m * ⌈y / d * α⌉₊) / α) atTop (𝓝 0) :=
+    ((Real.isEquivalent_log_of_tendsto_div (by positivity) hmt
+      tendsto_natCast_atTop_atTop).trans_isLittleO (Real.isLittleO_log_id_atTop.comp_tendsto
+        tendsto_natCast_atTop_atTop)).tendsto_div_nhds_zero
   have hlim := ((hlog.const_mul (d : ℝ)).add (hρ.mul ((((hlog.const_mul (d : ℝ)).add_const
     (Real.log Q)).add ((hD.const_mul (d : ℝ)).mul_const (Real.log P))).add
       (tendsto_const_div_atTop_nhds_zero_nat (d * Real.log B))))).add
@@ -256,9 +245,9 @@ private theorem log_le_of_forall_pow_le {L Q P B K A y : ℝ} {m d : ℕ} (hL : 
 variable {ι : Type*} [Fintype ι]
 
 /-- The comparison before the passage to the limit: under the hypotheses of
-`TauCeti.exists_forall_log_mul_norm_deriv_le`, Cauchy extrapolation applied to the auxiliary
-function bounds `(R |φ'(0)|) ^ α`, with constants `Q`, `P`, `B` and `K` that depend neither on the
-multiplier `h` nor on `d`, `D` and `α`. -/
+`TauCeti.exists_forall_log_mul_norm_deriv_le` and `1 < R |φ'(0)|`, Cauchy extrapolation applied to
+the auxiliary function bounds `(R |φ'(0)|) ^ α`, with constants `Q`, `P`, `B` and `K` that depend
+neither on the multiplier `h` nor on `d`, `D` and `α`. -/
 private theorem exists_forall_mul_norm_deriv_pow_le {p : RatFunc ℚ} (hp : ¬∃ c, p = RatFunc.C c)
     {pSeries : ℚ⟦X⟧} (hreg : (pSeries : ℚ⸨X⸩) = p) {χ : ℚ⟦X⟧} (hχ₀ : coeff 0 χ = 0)
     (hχ₁ : coeff 1 χ = 1) (hpχ : IntegralSeries ℤ (pSeries.subst χ)) {f : ι → ℚ⟦X⟧}
@@ -310,13 +299,15 @@ private theorem exists_forall_mul_norm_deriv_pow_le {p : RatFunc ℚ} (hp : ¬�
 
 /-- **Cauchy extrapolation with a normalized multiplier** (Calegari–Dimitrov–Tang, §2.2). Let
 `p ∈ ℚ(X)` be nonconstant and regular at `0`, with expansion `pSeries`, and let `χ = X + O(X²)` be
-such that `p(χ)` and every `f i (χ)` are integral. Let `p` and the `f i` be uniformized along `φ`,
-where `φ 0 = 0`, by functions `g` and `u i` holomorphic on the open disc of radius `R` and
-continuous on the closed disc, and let the `f i` be linearly independent over `ℚ(p)`.
+such that `p(χ)` and every `f i (χ)` are integral. Let `φ` be analytic at `0` with `φ 0 = 0`, let
+`p` and the `f i` be uniformized along `φ` by functions `g` and `u i` holomorphic on the open disc
+of radius `R` and continuous on the closed disc, and let the `f i` be linearly independent over
+`ℚ(p)`.
 
-There are constants `C` and `C'` such that every `h` with `h 0 = 1` and `|h|, |h g| ≤ exp A` on the
-circle of radius `R` satisfies `log (R |φ'(0)|) ≤ y A + (C + C' y) / (d! (m y / d) ^ d - 1)`, where
-`m = card ι`, for all `d` and `y > 0` with `d! (m y / d) ^ d > 1`. -/
+There are constants `C` and `C'` such that every `h`, holomorphic on the open disc and continuous on
+the closed disc, with `h 0 = 1` and `|h|, |h g| ≤ exp A` on the circle of radius `R` satisfies
+`log (R |φ'(0)|) ≤ y A + (C + C' y) / (d! (m y / d) ^ d - 1)`, where `m = card ι`, for all `d` and
+`y > 0` with `d! (m y / d) ^ d > 1`. -/
 theorem exists_forall_log_mul_norm_deriv_le {p : RatFunc ℚ} (hp : ¬∃ c, p = RatFunc.C c)
     {pSeries : ℚ⟦X⟧} (hreg : (pSeries : ℚ⸨X⸩) = p) {χ : ℚ⟦X⟧} (hχ₀ : coeff 0 χ = 0)
     (hχ₁ : coeff 1 χ = 1) (hpχ : IntegralSeries ℤ (pSeries.subst χ)) {f : ι → ℚ⟦X⟧}
@@ -341,21 +332,6 @@ theorem exists_forall_log_mul_norm_deriv_le {p : RatFunc ℚ} (hp : ¬∃ c, p =
 
 /-! ### The rank bounds -/
 
-/-- For `b > e`, the quantity `d! (b / d) ^ d` tends to infinity with `d`. -/
-private theorem tendsto_factorial_mul_div_pow_atTop {b : ℝ} (hb : Real.exp 1 < b) :
-    Tendsto (fun d : ℕ ↦ d.factorial * (b / d) ^ d) atTop atTop := by
-  have hb0 : 0 < b := (Real.exp_pos 1).trans hb
-  refine tendsto_atTop_mono' _ ?_
-    (tendsto_pow_atTop_atTop_of_one_lt ((one_lt_div (Real.exp_pos 1)).2 hb))
-  filter_upwards [eventually_ge_atTop 1] with d hd
-  have hd0 : (0 : ℝ) < d := by exact_mod_cast hd
-  have hfac := Real.pow_div_factorial_le_exp _ hd0.le d
-  rw [div_le_comm₀ (by positivity) (by positivity), ← Real.exp_one_pow, ← div_pow] at hfac
-  calc (b / Real.exp 1) ^ d = (d / Real.exp 1) ^ d * (b / d) ^ d := by
-        rw [← mul_pow]
-        field_simp
-    _ ≤ d.factorial * (b / d) ^ d := by gcongr
-
 /-- The rank bound with a holomorphic multiplier, when the uniformizations `u i` are continuous on
 the closed disc. -/
 private theorem card_mul_log_mul_norm_deriv_le_of_diffContOnCl {p : RatFunc ℚ}
@@ -375,41 +351,37 @@ private theorem card_mul_log_mul_norm_deriv_le_of_diffContOnCl {p : RatFunc ℚ}
   obtain ⟨C, C', hC⟩ :=
     exists_forall_log_mul_norm_deriv_le hp hreg hχ₀ hχ₁ hpχ hfχ hf hφ hφ0 hR hg hpg hu hfu
   have hm : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
-  -- let `d → ∞` for fixed `y > e / m`
-  have hy (y : ℝ) (hy : Real.exp 1 / Fintype.card ι < y) :
-      Real.log (R * ‖deriv φ 0‖) ≤ y * A := by
-    have hX := tendsto_factorial_mul_div_pow_atTop ((div_lt_iff₀' hm).1 hy)
-    have hlim := ((tendsto_atTop_add_const_right _ (-1) hX).const_div_atTop
-      (C + C' * y)).const_add (y * A)
-    rw [add_zero] at hlim
-    refine ge_of_tendsto hlim ?_
-    filter_upwards [hX.eventually_gt_atTop 1] with d hd
-    exact hC hh hh0 hhA hhgA ((by positivity : (0 : ℝ) < _).trans hy) hd
-  -- let `y → e / m`
-  have hle : Real.log (R * ‖deriv φ 0‖) ≤ Real.exp 1 / Fintype.card ι * A :=
-    ge_of_tendsto (((continuous_id.mul continuous_const).tendsto _).mono_left nhdsWithin_le_nhds)
-      (eventually_mem_nhdsWithin.mono fun y h ↦ hy y h : ∀ᶠ y in 𝓝[>] _, _ ≤ id y * A)
-  rwa [div_mul_eq_mul_div, le_div_iff₀' hm] at hle
+  -- let `d → ∞` for `y = e / m`
+  have hX : Tendsto (fun d : ℕ ↦
+      d.factorial * (Fintype.card ι * (Real.exp 1 / Fintype.card ι) / d) ^ d) atTop atTop := by
+    simpa only [mul_div_cancel₀ _ hm.ne'] using tendsto_factorial_mul_div_pow_atTop le_rfl
+  have hlim := ((tendsto_atTop_add_const_right _ (-1) hX).const_div_atTop
+    (C + C' * (Real.exp 1 / Fintype.card ι))).const_add (Real.exp 1 / Fintype.card ι * A)
+  rw [add_zero] at hlim
+  rw [← le_div_iff₀' hm, ← div_mul_eq_mul_div]
+  refine ge_of_tendsto hlim ?_
+  filter_upwards [hX.eventually_gt_atTop 1] with d hd
+  exact hC hh hh0 hhA hhgA (by positivity) hd
 
-/-- If `m * log (r L) ≤ B r` for `0 < r < R`, and `B r` tends to a nonnegative limit `b` as `r → R`,
-then `m * log (R L) ≤ b`. -/
-private theorem mul_log_le_of_forall_lt {m R L b : ℝ} (hR : 0 < R) (hb : 0 ≤ b) {B : ℝ → ℝ}
+/-- If `m * log (r L) ≤ B r` for `0 < r < R`, and `B r` tends to `b` as `r → R`, then
+`m * log (R L) ≤ b`. -/
+private theorem mul_log_le_of_forall_lt {m R L b : ℝ} (hR : 0 < R) {B : ℝ → ℝ}
     (hB : Tendsto B (𝓝[<] R) (𝓝 b)) (h : ∀ r, 0 < r → r < R → m * Real.log (r * L) ≤ B r) :
     m * Real.log (R * L) ≤ b := by
-  rcases eq_or_ne L 0 with rfl | hL
-  · simpa using hb
-  have hlog : Tendsto (fun r ↦ m * Real.log (r * L)) (𝓝[<] R) (𝓝 (m * Real.log (R * L))) :=
-    ((((continuous_id.mul continuous_const).tendsto R).log (mul_ne_zero hR.ne' hL)).const_mul
-      m).mono_left nhdsWithin_le_nhds
+  have hlog : Tendsto (fun r ↦ m * Real.log (r * L)) (𝓝[<] R) (𝓝 (m * Real.log (R * L))) := by
+    rcases eq_or_ne L 0 with rfl | hL
+    · simp
+    · exact ((((continuous_id.mul continuous_const).tendsto R).log
+        (mul_ne_zero hR.ne' hL)).const_mul m).mono_left nhdsWithin_le_nhds
   refine le_of_tendsto_of_tendsto hlog hB ?_
   filter_upwards [Ioo_mem_nhdsLT hR] with r hr using h r hr.1 hr.2
 
 /-- **Arithmetic rank bound with a holomorphic multiplier** (Calegari–Dimitrov–Tang, Lemma 2.0.8).
 Let `p ∈ ℚ(X)` be nonconstant and regular at `0`, with expansion `pSeries`, and let `χ = X + O(X²)`
-be such that `p(χ)` and every `f i (χ)` are integral. Let `φ 0 = 0`, let `p` be uniformized along
-`φ` by a function `g` holomorphic on the open disc of radius `R` and continuous on the closed disc,
-and let the `f i` be uniformized along `φ` by functions holomorphic on the open disc. Suppose that
-the `f i` are linearly independent over `ℚ(p)`.
+be such that `p(χ)` and every `f i (χ)` are integral. Let `φ` be analytic at `0` with `φ 0 = 0`, let
+`p` be uniformized along `φ` by a function `g` holomorphic on the open disc of radius `R` and
+continuous on the closed disc, and let the `f i` be uniformized along `φ` by functions holomorphic
+on the open disc. Suppose that the `f i` are linearly independent over `ℚ(p)`.
 
 If `h`, holomorphic on the open disc and continuous on the closed disc, satisfies `h 0 = 1` and
 `|h|, |h g| ≤ exp A` on the circle of radius `R`, then `m * log (R |φ'(0)|) ≤ e A` for
@@ -426,9 +398,7 @@ theorem card_mul_log_mul_norm_deriv_le_exp_one_mul {p : RatFunc ℚ} (hp : ¬∃
     (hhA : ∀ z ∈ sphere 0 R, ‖h z‖ ≤ Real.exp A)
     (hhgA : ∀ z ∈ sphere 0 R, ‖h z * g z‖ ≤ Real.exp A) :
     Fintype.card ι * Real.log (R * ‖deriv φ 0‖) ≤ Real.exp 1 * A := by
-  refine mul_log_le_of_forall_lt hR
-    (mul_nonneg (Real.exp_pos 1).le (nonneg_of_norm_le_exp hR hh hh0 hhA)) tendsto_const_nhds
-    fun r hr hrR ↦ ?_
+  refine mul_log_le_of_forall_lt hR tendsto_const_nhds fun r hr hrR ↦ ?_
   have hsub : ball (0 : ℂ) r ⊆ ball 0 R := ball_subset_ball hrR.le
   -- by the maximum principle, the bounds on the circle of radius `R` hold on that of radius `r`
   have hmax {k : ℂ → ℂ} (hk : DiffContOnCl ℂ k (ball 0 R))
@@ -444,11 +414,12 @@ theorem card_mul_log_mul_norm_deriv_le_exp_one_mul {p : RatFunc ℚ} (hp : ¬∃
 
 /-- **Integrated arithmetic rank bound** (Calegari–Dimitrov–Tang, Theorem 2.0.1). Let `p ∈ ℚ(X)` be
 nonconstant and regular at `0`, with expansion `pSeries`, and let `χ = X + O(X²)` be such that
-`p(χ)` and every `f i (χ)` are integral. Let `φ 0 = 0`, let `p` be uniformized along `φ` by a
-function `g` holomorphic on the open disc of radius `R` and continuous on the closed disc, and let
-the `f i` be uniformized along `φ` by functions holomorphic on the open disc. If the `f i` are
-linearly independent over `ℚ(p)`, then `m * log (R |φ'(0)|) ≤ e J`, where `m = card ι` and
-`J = ValueDistribution.proximity g ⊤ R` is the mean of `log⁺ |g|` over the circle of radius `R`. -/
+`p(χ)` and every `f i (χ)` are integral. Let `φ` be analytic at `0` with `φ 0 = 0`, let `p` be
+uniformized along `φ` by a function `g` holomorphic on the open disc of radius `R` and continuous on
+the closed disc, and let the `f i` be uniformized along `φ` by functions holomorphic on the open
+disc. If the `f i` are linearly independent over `ℚ(p)`, then `m * log (R |φ'(0)|) ≤ e J`, where
+`m = card ι` and `J = ValueDistribution.proximity g ⊤ R` is the mean of `log⁺ |g|` over the circle
+of radius `R`. -/
 theorem card_mul_log_mul_norm_deriv_le_exp_one_mul_proximity {p : RatFunc ℚ}
     (hp : ¬∃ c, p = RatFunc.C c) {pSeries : ℚ⟦X⟧} (hreg : (pSeries : ℚ⸨X⸩) = p) {χ : ℚ⟦X⟧}
     (hχ₀ : coeff 0 χ = 0) (hχ₁ : coeff 1 χ = 1) (hpχ : IntegralSeries ℤ (pSeries.subst χ))
@@ -462,10 +433,8 @@ theorem card_mul_log_mul_norm_deriv_le_exp_one_mul_proximity {p : RatFunc ℚ}
   have hprox : ContinuousOn (ValueDistribution.proximity g ⊤) (Set.Icc 0 R) :=
     ContinuousOn.continuousOn_proximity_top
       (hg.continuousOn_ball.mono fun z hz ↦ mem_closedBall_zero_iff.2 hz.2) fun r hr ↦ hr.1
-  refine mul_log_le_of_forall_lt hR
-    (mul_nonneg (Real.exp_pos 1).le (ValueDistribution.proximity_nonneg R))
-    (((hprox R (Set.right_mem_Icc.2 hR.le)).mono_left
-      (nhdsWithin_le_of_mem (Icc_mem_nhdsLT hR))).const_mul _) fun r hr hrR ↦ ?_
+  refine mul_log_le_of_forall_lt hR (((hprox R (Set.right_mem_Icc.2 hR.le)).mono_left
+    (nhdsWithin_le_of_mem (Icc_mem_nhdsLT hR))).const_mul _) fun r hr hrR ↦ ?_
   have hgr : AnalyticOnNhd ℂ g (closedBall 0 r) :=
     (hg.differentiableOn.analyticOnNhd isOpen_ball).mono (closedBall_subset_ball hrR)
   -- choose a multiplier for which `A` exceeds the mean over the circle of radius `r` by `ε / e`
