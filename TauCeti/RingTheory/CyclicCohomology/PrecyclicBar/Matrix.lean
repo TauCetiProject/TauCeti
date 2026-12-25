@@ -152,6 +152,7 @@ lemma precyclicBarMap_mapMatrix_comp_precyclicBarMatrixTrace {B : Type v} [NonUn
 /-- On Hochschild homology in degree zero, the generalized trace is the map
 `M_ι(A) / [M_ι(A), M_ι(A)] → A / [A, A]` induced by the trace of matrices. If `A` is unital and
 `ι` is nonempty, this is the isomorphism `TauCeti.cyclicQuotientMatrixEquiv`. -/
+@[simp]
 lemma homologyZeroEquiv_homologyMap_precyclicBarMatrixTrace
     (y : (precyclicBar R (Matrix ι ι A)).hochschildComplex.homology 0) :
     precyclicBar.homologyZeroEquiv R A ((HomologicalComplex.homologyMap

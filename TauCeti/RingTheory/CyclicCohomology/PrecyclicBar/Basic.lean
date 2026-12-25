@@ -127,7 +127,13 @@ variable {M : ModuleCat.{max u v} R}
 lemma desc_tprod (a : Fin (n + 1) → A) : (desc φ).hom (tprod R a) = φ a := by
   rw [desc, ModuleCat.hom_ofHom, lift.tprod]
 
+/-- `desc` sends the zero cochain to the zero morphism. -/
+@[simp]
+lemma desc_zero : desc (0 : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M) = 0 :=
+  hom_ext fun a ↦ by simp
+
 /-- `desc` is additive in the cochain. -/
+@[simp]
 lemma desc_add (φ ψ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M) :
     desc (φ + ψ) = desc φ + desc ψ :=
   hom_ext fun a ↦ by simp

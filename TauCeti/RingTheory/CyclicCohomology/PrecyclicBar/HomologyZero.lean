@@ -101,6 +101,7 @@ lemma homologyZeroEquiv_homologyπ (z : (precyclicBar R A).hochschildComplex.cyc
 
 /-- The inverse of `homologyZeroEquiv` sends the class of `x` modulo commutators to the homology
 class of `x`, regarded as a cycle of degree zero. -/
+@[simp]
 lemma homologyZeroEquiv_symm_mk (x : A) :
     (homologyZeroEquiv R A).symm (Submodule.Quotient.mk x) =
       ((precyclicBar R A).hochschildComplex.homologyπ 0).hom
@@ -128,6 +129,7 @@ lemma homologyZeroEquiv_homologyMap {B : Type v} [NonUnitalRing B] [Module R B]
 
 /-- The identification of Hochschild homology in degree zero with the cyclic quotient is natural in
 homomorphisms of nonunital algebras. -/
+@[simp]
 lemma homologyZeroEquiv_homologyMap_precyclicBarMap {B : Type v} [NonUnitalRing B] [Module R B]
     [IsScalarTower R B B] [SMulCommClass R B B] (f : A →ₙₐ[R] B)
     (y : (precyclicBar R A).hochschildComplex.homology 0) :
