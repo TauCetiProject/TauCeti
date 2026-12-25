@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -244,9 +244,8 @@ theorem walkSpectralRadius_le_of_returnProb_le_mul_pow {μ : M → ℝ} {r K : �
   set K' := max K 1
   have hK' : 0 < K' := lt_max_of_lt_right one_pos
   have hv : Tendsto (fun n : ℕ ↦ K' ^ (n : ℝ)⁻¹ * r) atTop (𝓝 r) := by
-    have hc := (Real.continuousAt_const_rpow (a := K') (b := 0) hK'.ne').tendsto.comp
-      (tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop)
-    simpa only [Real.rpow_zero, one_mul, Function.comp_def] using hc.mul_const r
+    simpa only [one_mul, Function.comp_def] using
+      ((Real.tendsto_const_rpow_inv_atTop hK'.ne').comp tendsto_natCast_atTop_atTop).mul_const r
   have hle : ∀ᶠ n : ℕ in atTop, returnProb μ n ^ (n : ℝ)⁻¹ ≤ K' ^ (n : ℝ)⁻¹ * r :=
     (h.and (eventually_ne_atTop 0)).mono fun n ⟨hn, hn0⟩ ↦
       returnProb_rpow_inv_le h0 (by positivity) (by
@@ -288,11 +287,9 @@ theorem le_walkSpectralRadius_of_pow_le_mul_returnProb {μ : M → ℝ}
   set K' := max K 1
   have hK' : 0 < K' := lt_max_of_lt_right one_pos
   have hv : Tendsto (fun n : ℕ ↦ K'⁻¹ ^ (((2 * n : ℕ) : ℝ)⁻¹) * r) atTop (𝓝 r) := by
-    have h2 : Tendsto (fun n : ℕ ↦ (((2 * n : ℕ) : ℝ))⁻¹) atTop (𝓝 0) :=
-      tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp
-        (tendsto_id.const_mul_atTop' two_pos))
-    have hc := (Real.continuousAt_const_rpow (a := K'⁻¹) (b := 0) (by positivity)).tendsto.comp h2
-    simpa only [Real.rpow_zero, one_mul, Function.comp_def] using hc.mul_const r
+    have hc := (Real.tendsto_const_rpow_inv_atTop (inv_ne_zero hK'.ne')).comp
+      (tendsto_natCast_atTop_atTop.comp (tendsto_id.const_mul_atTop' two_pos))
+    simpa only [one_mul, Function.comp_def, id] using hc.mul_const r
   have hle : ∀ᶠ n in atTop, K'⁻¹ ^ (((2 * n : ℕ) : ℝ)⁻¹) * r ≤ u (2 * n) :=
     (h.and (eventually_gt_atTop 0)).mono fun n ⟨hn, hn0⟩ ↦ by
       have hp := returnProb_nonneg h0 (2 * n)
