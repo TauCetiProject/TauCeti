@@ -224,14 +224,16 @@ theorem operPoisson_operFunctional_operFunctional (a b : R[T;T⁻¹]) :
         Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq,
         LaurentPolynomial.derivative_C_mul_T, hmul, map_sub]
       rw [Derivation.map_smul, operPoisson_X_X, ← LaurentPolynomial.single_eq_C_mul_T,
-        AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+        AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
+        show -1 - m + (-1 - n) + 2 = -(m + n) by ring, show -1 - (m - 1 + n) = -(m + n) by ring,
+        show -1 - (m + (n - 1)) = -(m + n) by ring]
       -- the two conditions on the exponents agree, so the mixed cases are impossible
       split_ifs <;> try omega
       all_goals
         simp only [smul_eq_C_mul, map_mul, map_zero, mul_zero, sub_zero, add_zero]
         push_cast
         simp only [map_mul, map_add, map_sub, map_neg, map_ofNat, map_one, map_intCast]
-        ring_nf
+        ring
 
 variable (R) in
 /-- **The Virasoro relations**: `{L_m, L_n} = (m - n) L_(m + n) - (1/2) (m³ - m) δ_(m + n, 0)`. In
@@ -272,16 +274,18 @@ theorem aeval_operPoisson_operFunctional_X (a : R[T;T⁻¹]) (q : S⸨X⸩) (j :
     obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by ring⟩
     rw [operFunctional_C_mul_T, ← LaurentPolynomial.single_eq_C_mul_T,
       LaurentPolynomial.toLaurentSeries_single, HahnSeries.mapRingHom_single, operLieDeriv_single,
-      ← smul_eq_C_mul, map_smul, _root_.smul_apply, operPoisson_X_X]
+      ← smul_eq_C_mul, map_smul, _root_.smul_apply, operPoisson_X_X,
+      show -1 - (n + 1) + j + 2 = j - n by ring]
     simp only [HahnSeries.coeff_sub, HahnSeries.coeff_add, HahnSeries.coeff_single_mul,
-      LaurentSeries.coeff_derivative, HahnSeries.coeff_single]
+      LaurentSeries.coeff_derivative, HahnSeries.coeff_single,
+      show j - (n + 1) + 1 = j - n by ring]
     -- the two conditions on the exponents agree, so the mixed cases are impossible
     split_ifs <;> try omega
     all_goals
       simp only [smul_eq_C_mul, map_mul, map_add, add_zero, aeval_X, algHom_C, h2, map_intCast,
         zsmul_eq_mul]
       push_cast
-      ring_nf
+      ring
 
 /-- **The Hamiltonian operator of the bracket**: `{H_a, H_b}(q) = Res(b P_q(a) dX)`, where
 `P_q(a) = 2 q a' + q' a - (1/2) a'''` is `δ_a q`. -/
