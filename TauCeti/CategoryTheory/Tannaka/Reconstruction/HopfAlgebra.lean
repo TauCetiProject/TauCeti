@@ -152,8 +152,15 @@ theorem exists_hopfAlgebra_braided_equivalence_fgComoduleCat (ω : C ⥤ FGModul
   have : ω.PreservesEpimorphisms := ω.preservesEpimorphisms_of_preservesMonomorphisms
   -- The forgetful functor of `FGModuleCat K` is additive, linear, faithful, braided and exact,
   -- with finite-dimensional values, so reconstruction applies to `ω ⋙ forget₂ _ (ModuleCat K)`.
-  exact ⟨_, _, _, (ω ⋙ forget₂ _ (ModuleCat.{u} K)).reconstructionEquivalence, inferInstance,
-    (ω ⋙ forget₂ _ (ModuleCat.{u} K)).reconstructionFiberIso, inferInstance⟩
+  -- The Hopf algebra structure of its bialgebra extends the bialgebra structure
+  -- (`reconstructionCoalgebra_toBialgebra`, by `rfl`), so its finite comodules are the target of
+  -- the reconstruction equivalence. The functor of that equivalence is the lift
+  -- `toReconstructionComodule` (`reconstructionEquivalence_functor`, by `rfl`), which is the
+  -- source of `reconstructionFiberIso`.
+  exact ⟨(ω ⋙ forget₂ _ (ModuleCat.{u} K)).ReconstructionCoalgebra, inferInstance, inferInstance,
+    (ω ⋙ forget₂ _ (ModuleCat.{u} K)).reconstructionEquivalence, inferInstance,
+    (ω ⋙ forget₂ _ (ModuleCat.{u} K)).reconstructionFiberIso,
+    (ω ⋙ forget₂ _ (ModuleCat.{u} K)).reconstructionFiberIso_hom_isMonoidal⟩
 
 end Recognition
 
