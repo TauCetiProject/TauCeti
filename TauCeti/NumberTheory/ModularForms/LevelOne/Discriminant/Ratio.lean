@@ -124,17 +124,15 @@ theorem discriminantRatio_apply_smul (g : SL(2, ℤ)) (A : FixedDetMatrix (Fin 2
   -- action of `SL(2, ℤ)`
   have hΔ (h : SL(2, ℤ)) : Δ ∣[(12 : ℤ)] Matrix.SpecialLinearGroup.mapGL ℝ h = Δ :=
     _root_.ModularForm.discriminant_slash h
-  have hg : Δ (Matrix.SpecialLinearGroup.mapGL ℝ g • τ) =
-      denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ (12 : ℤ) * Δ τ :=
-    SlashInvariantForm.slash_action_eqn'' CuspForm.discriminant (MonoidHom.mem_range.2 ⟨g, rfl⟩) τ
-  have hd := denom_ne_zero (Matrix.SpecialLinearGroup.mapGL ℝ g) τ
-  have hsmul : g • τ = Matrix.SpecialLinearGroup.mapGL ℝ g • τ := ModularGroup.sl_moeb g τ
+  have hg : Δ (g • τ) * denom g τ ^ (-12 : ℤ) = Δ τ := by
+    rw [← _root_.ModularForm.SL_slash_apply, _root_.ModularForm.discriminant_slash]
+  have hA : ((Δ ∣[(12 : ℤ)] toGLReal (NeZero.ne (n : ℤ)) A) ∣[(12 : ℤ)]
+      Matrix.SpecialLinearGroup.mapGL ℝ g) τ =
+      (Δ ∣[(12 : ℤ)] toGLReal (NeZero.ne (n : ℤ)) A) (g • τ) * denom g τ ^ (-12 : ℤ) :=
+    _root_.ModularForm.SL_slash_apply _ g τ
+  have hd := denom_ne_zero g τ
   rw [discriminantRatio, discriminantRatio, toGLReal_repsRightMul, inv_inv, SlashAction.slash_mul,
-    SlashAction.slash_mul, hΔ,
-    _root_.ModularForm.slash_apply _ (Matrix.SpecialLinearGroup.mapGL ℝ g), hsmul, hg]
-  simp only [zpow_ofNat, σ, SpecialLinearGroup.det_mapGL, Units.val_one, zero_lt_one, ↓reduceIte,
-    ContinuousAlgEquiv.refl_apply, abs_one, ofReal_one, Int.reduceSub, one_pow, mul_one,
-    Int.reduceNeg, _root_.zpow_neg]
+    SlashAction.slash_mul, hΔ, hA, ← hg]
   field_simp
 
 /-- **The discriminant ratio at a fixed point**: if `A τ = τ`, then
@@ -193,13 +191,15 @@ private theorem discriminantRatio_eq_of_mem_reps {A : FixedDetMatrix (Fin 2) ℤ
   have hsplit : cexp (2 * π * I * (((A.val 0 0 : ℂ) / A.val 1 1 - 1) * τ)) =
       cexp (2 * π * I * ((A.val 0 0 : ℂ) / A.val 1 1 * τ)) / cexp (2 * π * I * τ) := by
     rw [← Complex.exp_sub]
-    ring_nf
+    congr 1
+    ring
   have hsplit' :
       cexp (2 * π * I * ((A.val 0 1 : ℂ) / A.val 1 1 + (A.val 0 0 : ℂ) / A.val 1 1 * τ)) =
       cexp (2 * π * I * ((A.val 0 1 : ℂ) / A.val 1 1)) *
         cexp (2 * π * I * ((A.val 0 0 : ℂ) / A.val 1 1 * τ)) := by
     rw [← Complex.exp_add]
-    ring_nf
+    congr 1
+    ring
   simp only [discriminantTprod] at hP ⊢
   rw [discriminantRatio_apply, hden, _root_.ModularForm.discriminant_eq_q_prod,
     _root_.ModularForm.discriminant_eq_q_prod, hq, hq, hsmul, ← had, hsplit, hsplit',
