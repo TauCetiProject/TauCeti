@@ -68,8 +68,8 @@ smooth near `0` whose derivatives of order less than `n` vanish at `0` has order
 (`TauCeti.isPuncturedSymbol_of_iteratedFDeriv_eq_zero`). On a proper space, a map smooth away
 from `0` and positively homogeneous of degree `ℓ` has order `ℓ`
 (`TauCeti.isPuncturedSymbol_of_homogeneous`); in particular, on a proper real inner product
-space, so does `z ↦ ‖z‖ ^ ℓ` (`TauCeti.isPuncturedSymbol_norm_rpow`), and `z ↦ log ‖z‖` has every
-negative order (`TauCeti.isPuncturedSymbol_log_norm`), without properness.
+space, so does `z ↦ ‖z‖ ^ ℓ` (`TauCeti.isPuncturedSymbol_norm_rpow`). On any real inner product
+space, `z ↦ log ‖z‖` has every negative order (`TauCeti.isPuncturedSymbol_log_norm`).
 
 **Removability at the puncture.** Nothing is asked of a symbol at `0`, but a symbol vanishing at
 `0` is as regular across the puncture as its order allows:
