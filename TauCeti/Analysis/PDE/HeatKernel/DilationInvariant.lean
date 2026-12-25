@@ -5,17 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.HeatKernel.HeatEquation
+public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 
 /-!
 # The heat flow of a datum invariant under dilations
 
 Let `g` be a function on a finite-dimensional real inner product space `E` with `g (c • y) = g y`
-for all `c > 0`, for example the indicator of a cone, and let `u(t, x) = (K_t ⋆ g)(x)` be its heat
-flow, with `K_t` the heat kernel. Then `u` is invariant under parabolic scaling,
-`u(c² t, c x) = u(t, x)` (`TauCeti.heatKernel_convolution_sq_mul_smul`). For essentially bounded
-`g`, differentiating this at `c = 1` and using the heat equation `∂ₜu = Δu` gives the elliptic
-equation
+for all `c > 0`, for example the indicator of a cone, and let `u` be its heat flow
+(`TauCeti.heatCauchyPotential`), so that `u(t, x) = (K_t ⋆ g)(x)` for `t > 0`, with `K_t` the heat
+kernel. Then `u` is invariant under parabolic scaling, `u(c² t, c x) = u(t, x)`
+(`TauCeti.heatCauchyPotential_sq_mul_smul`). For essentially bounded `g` and `t > 0`,
+differentiating this at `c = 1` and using the heat equation `∂ₜu = Δu` gives the elliptic equation
 
 `D u(t, ·)(x) x + 2t Δ u(t, ·)(x) = 0`
 
@@ -26,7 +26,7 @@ public section
 
 noncomputable section
 
-open ContinuousLinearMap InnerProductSpace Laplacian MeasureTheory Module
+open InnerProductSpace Laplacian MeasureTheory
 open scoped Convolution
 
 namespace TauCeti
@@ -36,19 +36,11 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   {g : E → F} {t : ℝ}
 
 /-- **Parabolic scaling of the heat flow.** If `g (c • y) = g y` for every `y`, where `c > 0`, then
-`(K_{c² t} ⋆ g)(c x) = (K_t ⋆ g)(x)`. -/
-theorem heatKernel_convolution_sq_mul_smul {c : ℝ} (hc : 0 < c) (hg : ∀ y, g (c • y) = g y)
-    (t : ℝ) (x : E) : (heatKernel (c ^ 2 * t) ⋆ g) (c • x) = (heatKernel t ⋆ g) x := by
-  have hK (z : E) : heatKernel (c ^ 2 * t) z = c⁻¹ ^ finrank ℝ E * heatKernel t (c⁻¹ • z) := by
-    rw [heatKernel_mul_eq_mul_heatKernel_smul (sq_nonneg c), Real.sqrt_sq hc.le]
-  have hz (z : E) : heatKernel (c ^ 2 * t) z • g (c • x - z) =
-      c⁻¹ ^ finrank ℝ E • (fun w => heatKernel t w • g (x - w)) (c⁻¹ • z) := by
-    beta_reduce
-    rw [hK, mul_smul, ← hg (x - c⁻¹ • z), smul_sub, smul_inv_smul₀ hc.ne']
-  simp only [convolution_def, lsmul_apply, hz]
-  rw [integral_smul, Measure.integral_comp_inv_smul_of_nonneg volume
-    (fun w => heatKernel t w • g (x - w)) hc.le, smul_smul, inv_pow,
-    inv_mul_cancel₀ (pow_pos hc _).ne', one_smul]
+the Cauchy heat potential `u` of `g` satisfies `u(c² t, c x) = u(t, x)`. -/
+theorem heatCauchyPotential_sq_mul_smul {c : ℝ} (hc : 0 < c) (hg : ∀ y, g (c • y) = g y)
+    (t : ℝ) (x : E) : heatCauchyPotential g (c ^ 2 * t) (c • x) = heatCauchyPotential g t x := by
+  simp only [heatCauchyPotential_def, Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq hc.le, mul_smul,
+    ← smul_sub, hg]
 
 /-- **The heat flow of a dilation-invariant datum solves `D u(x) x + 2t Δu(x) = 0`.** Let `g` be
 essentially bounded with `g (c • y) = g y` for all `c > 0`, and let `u = K_t ⋆ g` with `t > 0`. -/
@@ -68,7 +60,10 @@ theorem fderiv_add_laplacian_heatKernel_convolution_eq_zero (ht : 0 < t) {M : �
   have hconst : (fun p : ℝ × E => (heatKernel p.1 ⋆ g) p.2) ∘ (fun c : ℝ => (c ^ 2 * t, c • x))
       =ᶠ[nhds 1] fun _ => (heatKernel t ⋆ g) x := by
     filter_upwards [lt_mem_nhds one_pos] with c hc
-    exact heatKernel_convolution_sq_mul_smul hc (hg c hc) t x
+    have hc' : 0 < c ^ 2 * t := mul_pos (pow_pos hc 2) ht
+    simpa only [Function.comp_apply, heatCauchyPotential_eq_convolution g hc',
+      heatCauchyPotential_eq_convolution g ht] using
+        heatCauchyPotential_sq_mul_smul hc (hg c hc) t x
   have h0 := hcomp.unique ((hasDerivAt_const (1 : ℝ) _).congr_of_eventuallyEq hconst)
   simpa [add_comm] using h0
 

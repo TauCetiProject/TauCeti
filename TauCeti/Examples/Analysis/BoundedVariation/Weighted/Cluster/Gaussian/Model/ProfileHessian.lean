@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Profile.Hessian
-import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.CellMeasure
-import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian.Basic
 import TauCeti.Examples.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.ThreeCells
 
 /-!
@@ -17,8 +15,9 @@ import TauCeti.Examples.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Mode
   derivative of `I_m` along `u` is `t/√2` (`fderiv_modelProfile_two`), which is `I'(v_0)/√2` with
   `I' = −Φ⁻¹`, and the second derivative along `u` is `−1/(2 φ(t))`
   (`fderiv_fderiv_modelProfile_two`), which is `I''(v_0)/2` with `I'' = −1/I`.
-* **Three cells at the symmetric point.** `Ψ(0) = (1/3, 1/3, 1/3)` (`modelMeasureMap_zero_apply`).
-  There the gradient of `I_m` vanishes (`fderiv_modelProfile_zero`), and the Hessian is
+* **Three cells at the symmetric point.** `Ψ(0) = (1/3, 1/3, 1/3)`
+  (`TauCeti.modelMeasureMap_zero_apply`). There the gradient of `I_m` vanishes
+  (`TauCeti.fderiv_modelProfile_zero`), and the Hessian is
   `−(3A)⁻¹ Id` with `A = 1/(2√(2π))` (`fderiv_fderiv_modelProfile_three_zero`), where
   `(3A)⁻¹ = 1.67108…` (`inv_three_mul_area_mem`).
 -/
@@ -85,19 +84,6 @@ theorem fderiv_fderiv_modelProfile_two (t : ℝ) :
   simp only [neg_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, h,
     map_smul, FunLike.coe_smul, Pi.smul_apply, inner_modelInterfaceNormal_self_two, smul_eq_mul]
   ring
-
-/-- The symmetric point: `Ψ(0) = (1/q, …, 1/q)`. -/
-theorem modelMeasureMap_zero_apply {q : ℕ} (hq : 2 ≤ q) (i : Fin q) :
-    modelMeasureMap q 0 i = 1 / q := by
-  rw [modelMeasureMap_apply, translatedModelCell_zero, ← withDensity_exp_neg_gaussianWeight,
-    ← weightedMeasure_def, weightedMeasure_modelCell hq]
-  simp
-
-/-- The gradient of the model profile vanishes at the symmetric point `Ψ(0)`. -/
-theorem fderiv_modelProfile_zero (q : ℕ) :
-    fderiv ℝ (fun w : simplexTangent (Fin q) =>
-      modelProfile q (modelMeasureMap q 0 + w)) 0 = 0 := by
-  rw [(hasFDerivAt_modelProfile 0).fderiv, map_zero, smul_zero]
 
 /-- For three cells, `L_{A^m(0)} = 3A Id` with `A = 1/(2√(2π))`. -/
 theorem modelInterfaceOperatorEquiv_three_zero (w : simplexTangent (Fin 3)) :

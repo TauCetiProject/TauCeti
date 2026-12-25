@@ -173,8 +173,7 @@ theorem sum_inner_interfaceOperator {κ : Type*} [Fintype κ]
         one_mul, conj_trivial]
     have hnn : ‖n‖ ^ 2 = 2 := by
       rw [← real_inner_self_eq_norm_sq, hn]
-      simp [n, h.ne, h.ne']
-      norm_num
+      norm_num [n, h.ne, h.ne']
     rw [← hnn, ← b.sum_sq_inner_right n]
     simp only [hn]
   simp only [inner_interfaceOperator_self]

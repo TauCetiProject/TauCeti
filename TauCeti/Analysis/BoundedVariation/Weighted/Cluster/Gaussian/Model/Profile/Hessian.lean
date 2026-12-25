@@ -32,7 +32,8 @@ the open simplex, in the directions of the tangent space,
 * `TauCeti.hasFDerivAt_sum_modelInterfaceArea`: the total area `S(x) = Σ_{i<j} A^m_ij(x)` of the
   model interfaces has gradient `−L_{A^m(x)} x/2`.
 * `TauCeti.hasFDerivAt_modelProfile`: `∇I_m(Ψ(x)) = x/√2`, and
-  `TauCeti.hasFDerivAt_modelProfile_of_pos`: `∇I_m(v) = Ψ⁻¹(v)/√2`.
+  `TauCeti.hasFDerivAt_modelProfile_of_pos`: `∇I_m(v) = Ψ⁻¹(v)/√2`. In particular the gradient
+  vanishes at the symmetric point `Ψ(0)` (`TauCeti.fderiv_modelProfile_zero`).
 * `TauCeti.hasFDerivAt_fderiv_modelProfile`: `∇²I_m(Ψ(x)) = −L_{A^m(x)}⁻¹`.
 * `TauCeti.modelProfile_hessian`: both identities, the second one tested against vectors
   `L_{A^m(x)} u`.
@@ -85,7 +86,7 @@ theorem trace_modelInterfaceOperatorEquiv (x : simplexTangent (Fin q)) :
   rw [modelProfile_modelMeasureMap,
     ← sum_inner_modelInterfaceOperatorEquiv (stdOrthonormalBasis ℝ (simplexTangent (Fin q))) x,
     LinearMap.trace_eq_sum_inner _ (stdOrthonormalBasis ℝ (simplexTangent (Fin q)))]
-  rfl
+  simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 /-- The derivative of the measure map in terms of `TauCeti.modelInterfaceOperatorEquiv`:
 `DΨ(x) w = −L_{A^m(x)} w/√2`. -/
@@ -163,14 +164,9 @@ private theorem eventually_modelMeasureMap_invFun (x : simplexTangent (Fin q)) :
         modelMeasureMap q x + w := by
   obtain rfl | hq0 := q.eq_zero_or_pos
   · exact .of_forall fun _ => Subsingleton.elim _ _
-  have hpos : ∀ᶠ w : simplexTangent (Fin q) in 𝓝 0, ∀ i, 0 < (modelMeasureMap q x + w.val) i :=
-    eventually_all.2 fun i => (show Continuous fun w : simplexTangent (Fin q) =>
-      (modelMeasureMap q x + w.val) i by fun_prop).continuousAt.eventually_const_lt
-        (by simpa [-modelMeasureMap_apply] using modelMeasureMap_pos x i)
-  filter_upwards [hpos] with w hw
-  refine modelMeasureMap_invFun hw ?_
-  simp [Finset.sum_add_distrib, sum_modelMeasureMap hq0 x, mem_simplexTangent.1 w.property,
-    -modelMeasureMap_apply]
+  filter_upwards [simplexTangent.eventually_forall_add_pos_and_sum_eq_one (modelMeasureMap_pos x)
+    (sum_modelMeasureMap hq0 x)] with w hw
+  exact modelMeasureMap_invFun hw.1 hw.2
 
 /-- **The gradient of the model profile** at `Ψ(x)`, in the directions of the tangent space, is
 `x/√2`. -/
@@ -201,6 +197,13 @@ theorem hasFDerivAt_modelProfile (x : simplexTangent (Fin q)) :
     simp only [ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
       ContinuousLinearEquiv.coe_coe, map_smul, hsymm, smul_eq_mul, h2]
     ring
+
+/-- The gradient of the model profile vanishes at the symmetric point `Ψ(0) = (1/q, …, 1/q)`
+(`TauCeti.modelMeasureMap_zero_apply`). -/
+theorem fderiv_modelProfile_zero (q : ℕ) :
+    fderiv ℝ (fun w : simplexTangent (Fin q) =>
+      modelProfile q (modelMeasureMap q 0 + w)) 0 = 0 := by
+  rw [(hasFDerivAt_modelProfile 0).fderiv, map_zero, smul_zero]
 
 /-- **The gradient of the model profile on the open simplex** is `∇I_m(v) = Ψ⁻¹(v)/√2`, in the
 directions of the tangent space. -/
