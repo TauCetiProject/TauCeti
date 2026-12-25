@@ -86,8 +86,8 @@ private theorem IsTSSequence.abs_mul_localDiscrepancy_le {x : ℕ → Fin s → 
       ∑ i ∈ range N, f (A + i) := by
     rw [natCast_mul_localDiscrepancy, ← Fin.sum_univ_eq_sum_range fun i ↦ f (A + i)]
   have h := abs_sum_range_le_of_blocks (b := b) (f := f)
-    (β := fun m ↦ ((m : ℝ) + 1) ^ (s - 1) * b ^ (t + s))
-    (fun m ℓ ↦ by rw [← hf]; exact hx.abs_mul_localDiscrepancy_block_le hb hy m ℓ) M 0 n hM
+    (β := fun m ↦ ((m : ℝ) + 1) ^ (s - 1) * b ^ (t + s)) M
+    (fun m _ ℓ ↦ by rw [← hf]; exact hx.abs_mul_localDiscrepancy_block_le hb hy m ℓ) 0 n hM
   rw [← hf] at h
   simp only [zero_mul, zero_add, nsmul_eq_mul] at h
   refine h.trans ?_

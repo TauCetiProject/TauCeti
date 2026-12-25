@@ -22,7 +22,7 @@ public section
 
 namespace Finset
 
-variable {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
+variable {G : Type*} [AddCommGroup G] [Lattice G] [IsOrderedAddMonoid G]
 
 /-- A sum over `q` consecutive blocks of length `B` and a remainder of length `r` is bounded by
 `q` times a common bound for the blocks plus the modulus of the remainder. -/
@@ -36,10 +36,10 @@ theorem abs_sum_range_mul_add_le {f : ℕ → G} {β : G} {A B q : ℕ} (r : ℕ
     fun j hj ↦ h j (mem_range.1 hj)
 
 /-- **Splitting along the digits.** If the sums of `f` over the blocks `ℓ b^m ≤ i < (ℓ + 1) b^m`
-are bounded by `β m`, then the sum over the first `n < b^M` indices of such a block for `m = M` is
-bounded by `(b - 1) ∑_{m < M} β m`. -/
-theorem abs_sum_range_le_of_blocks {b : ℕ} {f : ℕ → G} {β : ℕ → G}
-    (h : ∀ m ℓ, |∑ i ∈ range (b ^ m), f (ℓ * b ^ m + i)| ≤ β m) (M : ℕ) :
+are bounded by `β m` for every `m < M`, then the sum over the first `n < b^M` indices of such a
+block for `m = M` is bounded by `(b - 1) ∑_{m < M} β m`. -/
+theorem abs_sum_range_le_of_blocks {b : ℕ} {f : ℕ → G} {β : ℕ → G} (M : ℕ)
+    (h : ∀ m < M, ∀ ℓ, |∑ i ∈ range (b ^ m), f (ℓ * b ^ m + i)| ≤ β m) :
     ∀ ℓ n, n < b ^ M →
       |∑ i ∈ range n, f (ℓ * b ^ M + i)| ≤ (b - 1) • ∑ m ∈ range M, β m := by
   induction M with
@@ -53,10 +53,12 @@ theorem abs_sum_range_le_of_blocks {b : ℕ} {f : ℕ → G} {β : ℕ → G}
       Nat.le_sub_one_of_lt ((Nat.div_lt_iff_lt_mul hpos).2 (by rwa [pow_succ'] at hn))
     have hstart (j : ℕ) : ℓ * b ^ (M + 1) + j * b ^ M = (ℓ * b + j) * b ^ M := by ring
     have hsplit := abs_sum_range_mul_add_le (f := f) (β := β M) (A := ℓ * b ^ (M + 1))
-      (B := b ^ M) (q := n / b ^ M) (n % b ^ M) fun j _ ↦ by rw [hstart]; exact h M _
+      (B := b ^ M) (q := n / b ^ M) (n % b ^ M) fun j _ ↦ by rw [hstart]; exact h M M.lt_succ_self _
     rw [Nat.div_add_mod', hstart] at hsplit
-    have hrest := ih (ℓ * b + n / b ^ M) (n % b ^ M) (Nat.mod_lt _ hpos)
+    have hrest := ih (fun m hm ↦ h m (hm.trans M.lt_succ_self)) (ℓ * b + n / b ^ M) (n % b ^ M)
+      (Nat.mod_lt _ hpos)
     rw [sum_range_succ, smul_add, add_comm _ ((b - 1) • β M)]
-    exact hsplit.trans (add_le_add (nsmul_le_nsmul_left ((abs_nonneg _).trans (h M 0)) hq) hrest)
+    exact hsplit.trans (add_le_add
+      (nsmul_le_nsmul_left ((abs_nonneg _).trans (h M M.lt_succ_self 0)) hq) hrest)
 
 end Finset
