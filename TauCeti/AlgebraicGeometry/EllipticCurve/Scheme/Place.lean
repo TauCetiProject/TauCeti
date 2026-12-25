@@ -22,7 +22,8 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Vert
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.XYIdealMaximal
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ZeroSection
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
-import TauCeti.AlgebraicGeometry.WeilDivisor.Principal.Congr
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.FunctionField
+import TauCeti.FieldTheory.FunctionField.Divisor.Equiv
 
 /-!
 # Points of the projective model and places of the function field
@@ -196,16 +197,11 @@ theorem domCongr_projModelCodimensionOnePointEquivPlace_principal
           (Additive.ofMul z)) =
       Divisor.principal W.toAffine.isFunctionField
         (Units.map W.projModelFunctionFieldEquiv z) := by
-  have hord (y : CodimensionOnePoint W.projModel) (g : Additive W.projModel.functionFieldˣ) :
-      (Place.orderSystem W.toAffine.isFunctionField).ord
-          (projModelCodimensionOnePointEquivPlace W y) ((Units.map (W.projModelFunctionFieldEquiv :
-            W.projModel.functionField →* W.toAffine.FunctionField)).toAdditive g) =
-        (AlgebraicGeometry.WeilDivisor.OrderSystem.ofScheme W.projModel).ord y g := by
-    rw [MonoidHom.toAdditive_apply_apply, Place.orderSystem_ord, Units.coe_map,
-      MonoidHom.coe_ofClass, ord_projModelCodimensionOnePointEquivPlace_apply,
-      AlgebraicGeometry.WeilDivisor.OrderSystem.ofScheme_ord, SchemeWeilDivisor.orderAt_apply]
-  rw [AlgebraicGeometry.WeilDivisor.OrderSystem.domCongr_principalDivisor _ _ hord,
-    Divisor.principalDivisor_eq, MonoidHom.toAdditive_apply_apply, toMul_ofMul, toMul_ofMul]
+  rw [projModelCodimensionOnePointEquivPlace, ← Finsupp.domCongr_trans, AddEquiv.trans_apply,
+    ← SchemeWeilDivisor.equivFunctionFieldDivisor_eq_domCongr,
+    SchemeWeilDivisor.equivFunctionFieldDivisor_principal _ _
+      (isFunctionField_functionField_projModel W),
+    Divisor.domCongr_equivOfRingEquiv_principal _ _ _ _ W.toAffine.isFunctionField]
 
 /-- **The local ring of a point is the valuation ring of its place**, as `K`-algebras: a germ at a
 codimension-one point `y` of `projModel W` goes to its rational function, read in `K(W)` through
