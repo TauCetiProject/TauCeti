@@ -139,7 +139,7 @@ private theorem idealContactBoundaryMk_comp_eq (hgZ : ∀ n, g n ∉ liouvilleSk
       hσ.idealBoundaryDiffeomorph hZ hc ∘ fun n ↦ hσ.projection ⟨g n, hgZ n⟩ := by
   let := hσ.chartedSpace hZ hc
   funext n
-  rw [comp_apply, idealBoundaryDiffeomorph_apply, mk_projection]
+  rw [comp_apply, idealBoundaryDiffeomorph_apply, idealContactBoundaryMk_projection]
 
 /-- **The projection to the ideal contact boundary is smooth**, for the charts of every section,
 tested on a smooth map `g : N → M` which avoids the skeleton. -/
@@ -223,7 +223,7 @@ theorem idealBoundaryDiffeomorph_transition (s : S) :
     hσ'.idealBoundaryDiffeomorph hZ hc (hσ.transition hσ' hZ hc s) =
       .mk ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩ := by
   let := hσ'.chartedSpace hZ hc
-  rw [transition_apply, idealBoundaryDiffeomorph_apply, mk_projection]
+  rw [transition_apply, idealBoundaryDiffeomorph_apply, idealContactBoundaryMk_projection]
 
 /-- The map `s ↦ [ι s]` from a section to the ideal contact boundary is a local diffeomorphism for
 the charts of every section. -/
@@ -242,7 +242,7 @@ omit [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [BoundarylessManifold I M] [IsM
 private theorem exists_idealContactBoundaryMk_eq (q : IdealContactBoundary Z) :
     ∃ (_ : Unit) (s : S), .mk ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩ = q := by
   induction q with | mk x
-  exact ⟨(), hσ.projection x, hσ.mk_projection x⟩
+  exact ⟨(), hσ.projection x, hσ.idealContactBoundaryMk_projection x⟩
 
 /-- **The smooth structure of the ideal contact boundary does not depend on the section**: the
 identity map, as a diffeomorphism from the structure of one section to that of another. -/
@@ -369,7 +369,7 @@ theorem mpullback_idDiffeomorph_idealContactForm_apply (hα : mextDeriv α.val =
     rw [comp_apply, comp_apply, coe_idDiffeomorph, id_eq,
       hσ.idealBoundaryDiffeomorph_transition hZ hc hσ', idealBoundaryDiffeomorph_apply]
   -- Pull both sides back to the first section, where this is the statement for the transition.
-  rw [← hσ.mk_projection x, ← hσ.idealBoundaryDiffeomorph_apply hZ hc,
+  rw [← hσ.idealContactBoundaryMk_projection x, ← hσ.idealBoundaryDiffeomorph_apply hZ hc,
     ← SmoothForm.mpullback_apply_eq_smul_iff, Diffeomorph.isStrictContactomorphism_def.1
       (hσ.isStrictContactomorphism_idealBoundaryDiffeomorph hZ hc),
     ← hσ.mpullback_transition_mpullback_apply hσ' hZ hc hα hZα,

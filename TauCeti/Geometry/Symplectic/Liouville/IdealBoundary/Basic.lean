@@ -286,7 +286,7 @@ variable {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Topolog
 omit [IsManifold I (⊤ : ℕ∞) M] [T2Space M] in
 /-- A point off the skeleton has the same class as its projection to a section. -/
 @[simp]
-theorem mk_projection (x : ↥(liouvilleSkeleton Z)ᶜ) :
+theorem idealContactBoundaryMk_projection (x : ↥(liouvilleSkeleton Z)ᶜ) :
     IdealContactBoundary.mk ⟨ι (hσ.projection x), hσ.notMem_liouvilleSkeleton _⟩ = .mk x :=
   mk_eq_mk_of_flowOf_eq (hσ.flowOf_crossingTime_projection x)
 
@@ -304,7 +304,7 @@ noncomputable def idealBoundaryHomeomorph : S ≃ₜ IdealContactBoundary Z :=
     (fun x y t ht ↦ by
       simp only [r, ContinuousMap.coe_mk,
         ← hσ.projection_flowOf (hZ.of_le (by simp)) hc x (ht ▸ y.property), ht])
-    hσ.projection_apply hσ.mk_projection
+    hσ.projection_apply hσ.idealContactBoundaryMk_projection
 
 /-- The homeomorphism from a section to the ideal contact boundary sends a point to its class. -/
 @[simp]
