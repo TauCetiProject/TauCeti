@@ -24,6 +24,11 @@ equalities between maps with the same source.
 ## Main definitions
 
 * `Representation.Coinvariants.compMap ρ ψ h`: the map `V_{G'} → V_G` for `h : ρ' = ρ.comp ψ`.
+
+## Main results
+
+* `Representation.Coinvariants.compMap_bijective`: this map is bijective if `ρ'` and `ρ` have the
+  same operators, for instance if `ψ` is surjective.
 -/
 
 public section
@@ -53,6 +58,18 @@ theorem compMap_comp_mk : compMap ρ ψ h ∘ₗ mk ρ' = mk ρ :=
 /-- The map from the coinvariants of a restriction is surjective. -/
 theorem compMap_surjective : Function.Surjective (compMap ρ ψ h) :=
   .of_comp (g := mk ρ') <| by simpa [Function.comp_def] using mk_surjective ρ
+
+/-- If every operator `ρ g` is one of the operators `ρ' g'`, the map from the coinvariants of the
+restriction is bijective. This holds in particular if `ψ` is surjective. -/
+theorem compMap_bijective (hψ : ∀ g, ∃ g', ρ' g' = ρ g) :
+    Function.Bijective (compMap ρ ψ h) := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x ↦ ?_, compMap_surjective ρ ψ h⟩
+  induction x using induction_on with | _ v => ?_
+  rw [compMap_mk, mk_eq_zero, mk_eq_zero]
+  refine fun hv ↦ Submodule.span_le.2 ?_ hv
+  rintro _ ⟨⟨g, w⟩, rfl⟩
+  obtain ⟨g', hg'⟩ := hψ g
+  exact mem_ker_of_eq g' w _ (by rw [hg'])
 
 /-- Restriction along the identity induces the identity on coinvariants. -/
 @[simp]

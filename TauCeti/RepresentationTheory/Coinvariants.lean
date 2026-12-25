@@ -66,6 +66,8 @@ the identity of `B` induces the natural map `Rep.coinvariantsCoresNatTrans f : (
   the augmentation submodule.
 * `Representation.coinvariantsKer_comp_of_surjective`: surjective precomposition preserves
   the augmentation submodule.
+* `Representation.IntertwiningMap.coinvariantsMap_bijective`: a bijective intertwining map induces
+  a bijection on coinvariants.
 * `Representation.apply_mem_coinvariantsKer` and `Representation.coinvariantsKerSubrepresentation`:
   the coinvariant kernel is stable under the action, so it is a subrepresentation.
 * `Representation.coinvariantsKer_ofMulAction_eq_ker`: the coinvariant kernel of the permutation
@@ -244,6 +246,16 @@ theorem ker_coinvariantsMap_of_surjective (f : IntertwiningMap ρ σ) (hf : Func
   simp only [Coinvariants.mk, ← h, Submodule.comap_map_eq, Submodule.map_sup,
     Submodule.mkQ_map_self, bot_sup_eq]
   rfl
+
+/-- A bijective intertwining map induces a bijection on coinvariants. -/
+theorem coinvariantsMap_bijective (f : IntertwiningMap ρ σ) (hf : Function.Bijective f) :
+    Function.Bijective (Coinvariants.map ρ σ f) := by
+  have hker : LinearMap.ker f.toLinearMap = ⊥ := LinearMap.ker_eq_bot.2 hf.1
+  refine ⟨LinearMap.ker_eq_bot.1 ?_, fun y ↦ ?_⟩
+  · rw [f.ker_coinvariantsMap_of_surjective hf.2, hker, Submodule.map_bot]
+  · induction y using Coinvariants.induction_on with | _ y => ?_
+    obtain ⟨x, rfl⟩ := hf.2 y
+    exact ⟨Coinvariants.mk ρ x, Coinvariants.map_mk f x⟩
 
 end IntertwiningMap
 
