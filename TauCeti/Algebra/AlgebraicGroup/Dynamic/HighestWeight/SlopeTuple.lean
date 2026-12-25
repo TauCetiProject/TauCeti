@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Vector
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 public import TauCeti.LinearAlgebra.RootSystem.NewtonOrbit
 public import Mathlib.RingTheory.Smooth.Basic
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Top
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ExteriorPower
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
@@ -162,9 +163,11 @@ theorem sum_filter_le_sum_filter_of_forall_dominates_slopeTuple
     (fun i ↦ π.weightSpace_le_cocharacterWeightSpace_cocharacter U ψ _ (hb i))
     (s := ⟨s, rfl⟩) (a := a) (fun i ↦ by simp [s])
   have hwt := b.exteriorPower_mem_diagonalizableGroupWeightSpace π hb ⟨s, rfl⟩
-  rw [← ofAdd_sum] at hwt
-  simpa only [map_sum] using
-    (htop.isHighestWeightVector hwt).apply_le_apply_of_dominates_slopeTuple_cyclic hν' (h _)
+  have hv := isHighestWeightVector_of_forall_cocharacterWeightSpace_eq_bot htop.ne_zero hwt
+    (ψ := ψ) fun m hm ↦ htop.cocharacterWeightSpace_eq_bot m <| by
+      simpa only [pairing_def, map_prod, toAdd_prod] using hm
+  rw [← ofAdd_sum] at hv
+  simpa only [map_sum] using hv.apply_le_apply_of_dominates_slopeTuple_cyclic hν' (h _)
 
 /-- **The trace form of a representation pairs `ν' - ν` nonnegatively** with each rational
 cocharacter `μ` which is positive on the adjoint weights on which `ν'` is positive, if the slope
