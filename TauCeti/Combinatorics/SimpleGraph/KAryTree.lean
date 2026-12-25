@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Data.List.TakeDrop
 import TauCeti.SetTheory.Descriptive.Tree
 
 /-!
@@ -79,22 +80,13 @@ theorem nil : IsOpenWord ω [] := fun _ hk ↦ absurd hk (Nat.not_lt_zero _)
 @[simp]
 theorem append_singleton_iff {u : List α} {i : α} :
     IsOpenWord ω (u ++ [i]) ↔ IsOpenWord ω u ∧ (u, i) ∈ ω := by
-  refine ⟨fun h ↦ ⟨fun k hk ↦ ?_, ?_⟩, fun ⟨hu, hi⟩ k hk ↦ ?_⟩
-  · have := h k (by simp; omega)
-    rwa [List.take_append_of_le_length hk.le, List.getElem_append_left hk] at this
-  · simpa using h u.length (by simp)
-  · simp only [List.length_append, List.length_singleton] at hk
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hk with hk | rfl
-    · rw [List.take_append_of_le_length hk.le, List.getElem_append_left hk]
-      exact hu k hk
-    · simpa using hi
+  rw [isOpenWord_iff, isOpenWord_iff]
+  exact List.forall_take_getElem_append_singleton_iff (P := fun u i ↦ (u, i) ∈ ω)
 
 /-- Every prefix of an open word is open. -/
-theorem take (h : IsOpenWord ω w) (m : ℕ) : IsOpenWord ω (w.take m) := by
-  intro k hk
-  have hkw : k < w.length := by simp at hk; omega
-  have hkm : k < m := by simp at hk; omega
-  simpa [List.take_take, Nat.min_eq_left hkm.le] using h k hkw
+theorem take (h : IsOpenWord ω w) (m : ℕ) : IsOpenWord ω (w.take m) :=
+  isOpenWord_iff.2 <| List.forall_take_getElem_take (P := fun u i ↦ (u, i) ∈ ω)
+    (isOpenWord_iff.1 h) m
 
 end IsOpenWord
 

@@ -43,6 +43,11 @@ are at least `r` (`List.val_lt_of_mem_take_finRange`, `List.le_val_of_mem_drop_f
 The values of a function `f` into a preorder at the prefixes of `l ++ [a]` are monotone in the
 prefix length exactly when those at the prefixes of `l` are and `f l ≤ f (l ++ [a])`
 (`List.monotone_take_append_singleton_iff`).
+
+For a relation `P` between lists and entries, say that `l` satisfies `P` along its prefixes when
+`P (l.take k) l[k]` holds at every position `k`. Then `l ++ [a]` does exactly when `l` does and
+`P l a` holds (`List.forall_take_getElem_append_singleton_iff`), and every prefix `l.take n` of
+such a list does too (`List.forall_take_getElem_take`).
 -/
 
 public section
@@ -193,5 +198,30 @@ theorem monotone_take_append_singleton_iff {γ : Type*} [Preorder γ] {f : List 
       exact hf (Nat.le_succ n)
     · rwa [hlow _ le_rfl, hhigh _ (Nat.lt_succ_self _), take_length]
     · rw [hhigh _ hn, hhigh _ (Nat.lt_succ_of_lt hn)]
+
+/-- For a relation `P` between lists and entries, `P (p, x)` holds for each prefix `p` of
+`l ++ [a]` and the entry `x` following it exactly when it does for the prefixes of `l` and
+`P l a` holds. -/
+theorem forall_take_getElem_append_singleton_iff {P : List α → α → Prop} {l : List α} {a : α} :
+    (∀ k (hk : k < (l ++ [a]).length), P ((l ++ [a]).take k) (l ++ [a])[k]) ↔
+      (∀ k (hk : k < l.length), P (l.take k) l[k]) ∧ P l a := by
+  refine ⟨fun h ↦ ⟨fun k hk ↦ ?_, ?_⟩, fun ⟨hl, ha⟩ k hk ↦ ?_⟩
+  · have := h k (by simp only [length_append, length_singleton]; omega)
+    rwa [take_append_of_le_length hk.le, getElem_append_left hk] at this
+  · simpa using h l.length (by simp)
+  · simp only [length_append, length_singleton] at hk
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hk with hk | rfl
+    · rw [take_append_of_le_length hk.le, getElem_append_left hk]
+      exact hl k hk
+    · simpa using ha
+
+/-- If `P (l.take k) l[k]` holds at every position `k` of `l`, the same holds for every prefix
+`l.take n` of `l`. -/
+theorem forall_take_getElem_take {P : List α → α → Prop} {l : List α}
+    (h : ∀ k (hk : k < l.length), P (l.take k) l[k]) (n : ℕ) :
+    ∀ k (hk : k < (l.take n).length), P ((l.take n).take k) (l.take n)[k] := by
+  intro k hk
+  simp only [length_take, lt_min_iff] at hk
+  simpa only [take_take, min_eq_left hk.1.le, getElem_take] using h k hk.2
 
 end List

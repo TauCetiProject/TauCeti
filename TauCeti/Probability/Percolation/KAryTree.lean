@@ -194,33 +194,26 @@ private theorem setBernoulli_level_eq_gen_succ {n : ℕ}
   congr 1
   exact congrArg _ (ext fun ω ↦ hE'n ω)
 
-/-- The words of length `n`. -/
-private def wordsOfLength (b n : ℕ) : Finset (List (Fin b)) :=
-  (List.finite_length_eq (Fin b) n).toFinset
-
-/-- **Splitting by the open words of length `n`.** The probability of a measurable event is the sum,
-over the sets `A` of words of length `n`, of the probabilities of the event together with the event
-that the open words of length `n` are those of `A`. -/
-private theorem setBernoulli_eq_sum_level {S : Set (Set (List (Fin b) × Fin b))}
-    (hS : MeasurableSet S) (n : ℕ) :
-    setBer(univ, p) S = ∑ A ∈ (wordsOfLength b n).powerset,
+/-- **Splitting by the open words of length `n`.** The probability of any event is the sum, over
+the finite sets `A` of words, of the probabilities of the event together with the event that the
+open words of length `n` are those of `A`. -/
+private theorem setBernoulli_eq_tsum_level (S : Set (Set (List (Fin b) × Fin b))) (n : ℕ) :
+    setBer(univ, p) S = ∑' A : Finset (List (Fin b)),
       setBer(univ, p) {ω | ω ∈ S ∧ {w | w.length = n ∧ IsOpenWord ω w} = ↑A} := by
-  classical
-  have hsplit :
-      S = ⋃ A ∈ (wordsOfLength b n).powerset,
-        {ω | ω ∈ S ∧ {w | w.length = n ∧ IsOpenWord ω w} = ↑A} := by
-    ext ω
-    simp only [mem_iUnion, mem_ofPred_eq, exists_prop]
-    refine ⟨fun h ↦ ⟨(finite_level ω n).toFinset, Finset.mem_powerset.2 fun x hx ↦ ?_, h,
-      by simp⟩, fun ⟨_, _, h, _⟩ ↦ h⟩
-    simp only [Finite.mem_toFinset, mem_ofPred_eq] at hx
-    simpa [wordsOfLength] using hx.1
-  conv_lhs => rw [hsplit]
-  refine measure_biUnion_finset (fun A _ A' _ hAA' ↦ disjoint_left.2 fun ω hω hω' ↦
-    hAA' (Finset.coe_injective (hω.2.symm.trans hω'.2))) fun A _ ↦ ?_
-  rw [ofPred_and, ofPred_mem_eq]
-  exact hS.inter <| measurableSet_of_inter_mem_iff (finite_below b n) fun ω ↦ by
-    simp only [mem_ofPred_eq, level_inter_below]
+  -- Label each `ω` by the finite set of its open words of length `n`.
+  set a : Set (List (Fin b) × Fin b) → Finset (List (Fin b)) := fun ω ↦ (finite_level ω n).toFinset
+  have hfib (A : Finset (List (Fin b))) :
+      a ⁻¹' {A} = {ω | {w | w.length = n ∧ IsOpenWord ω w} = ↑A} :=
+    ext fun ω ↦ by simp [a, ← Finset.coe_inj]
+  have hmeas (A : Finset (List (Fin b))) : MeasurableSet (a ⁻¹' {A}) := by
+    rw [hfib]
+    exact measurableSet_of_inter_mem_iff (finite_below b n) fun ω ↦ by
+      simp only [mem_ofPred_eq, level_inter_below]
+  rw [← Measure.restrict_apply_univ, ← preimage_univ (f := a),
+    ← tsum_measure_preimage_singleton countable_univ fun A _ ↦ hmeas A,
+    tsum_univ (f := fun A ↦ setBer(univ, p).restrict S (a ⁻¹' {A}))]
+  refine tsum_congr fun A ↦ ?_
+  rw [Measure.restrict_apply (hmeas A), hfib, inter_comm, ofPred_and, ofPred_mem_eq]
 
 /-- The transition of the generation sizes: given the sizes of the generations up to `n`, the
 size of generation `n + 1` has law `Bin(w_n * b, p)`, where `w_n` is the size of generation `n`. -/
@@ -232,25 +225,20 @@ private theorem setBernoulli_gen_succ (n : ℕ) (w : Fin (n + 1) → ℕ) (k : �
   set H := {ω : Set (List (Fin b) × Fin b) | ∀ i : Fin (n + 1), gen ω i = w i}
   have hHn : ∀ ω, ω ∩ below b n ∈ H ↔ ω ∈ H := fun ω ↦
     forall_congr' fun i ↦ by rw [gen_inter_below (Fin.is_le i)]
-  have hHmeas : MeasurableSet H := measurableSet_of_inter_mem_iff (finite_below b n) hHn
-  have hHk : MeasurableSet {ω : Set (List (Fin b) × Fin b) |
-      (∀ i : Fin (n + 1), gen ω i = w i) ∧ gen ω (n + 1) = k} := by
-    rw [ofPred_and]
-    exact hHmeas.inter (measurable_gen (n + 1) (measurableSet_singleton k))
-  rw [setBernoulli_eq_sum_level p hHk n, setBernoulli_eq_sum_level p hHmeas n, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun A hA ↦ ?_
-  by_cases hcard : A.card = w (Fin.last n)
-  · have hAn : ∀ x ∈ A, x.length = n := fun x hx ↦ by
-      simpa [wordsOfLength] using Finset.mem_powerset.1 hA hx
+  rw [setBernoulli_eq_tsum_level p _ n, setBernoulli_eq_tsum_level p H n, ← ENNReal.tsum_mul_right]
+  refine tsum_congr fun A ↦ ?_
+  by_cases hA : A.card = w (Fin.last n) ∧ ∀ x ∈ A, x.length = n
+  · obtain ⟨hcard, hAn⟩ := hA
     rw [← hcard, ← setBernoulli_level_eq_gen_succ p hHn hAn k]
     exact congrArg _ (ext fun ω ↦ by simp only [H, mem_ofPred_eq]; tauto)
-  · -- On `H`, generation `n` has `w_n` open words, so the set of them cannot be `A`.
+  · -- On `H`, generation `n` consists of `w_n` words of length `n`, so it cannot be `A`.
     have hempty : {ω | ω ∈ H ∧ {w | w.length = n ∧ IsOpenWord ω w} = ↑A} = ∅ :=
-      eq_empty_of_forall_notMem fun ω ⟨hω, hA⟩ ↦ hcard <| by
+      eq_empty_of_forall_notMem fun ω ⟨hω, hlevel⟩ ↦ hA ⟨by
         have := hω (Fin.last n)
-        rwa [Fin.val_last, gen, hA, ncard_coe_finset] at this
+        rwa [Fin.val_last, gen, hlevel, ncard_coe_finset] at this,
+        fun x hx ↦ ((Set.ext_iff.1 hlevel x).2 (Finset.mem_coe.2 hx)).1⟩
     rw [hempty, measure_empty, zero_mul]
-    exact measure_mono_null (fun ω hω ↦ hempty ▸ ⟨hω.1.1, hω.2⟩) measure_empty
+    exact measure_mono_null (fun ω hω ↦ hempty.subset ⟨hω.1.1, hω.2⟩) measure_empty
 
 /-- The cylinder formula for the generation sizes: their first `n + 1` values are `w` with the
 probability that the Galton–Watson chain with offspring law `Bin(b, p)` follows `w`. -/
