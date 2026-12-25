@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Torus
-import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.GeometricCharacter
+public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.GeometricCharacter
 
 /-!
 # The Galois module of characters of a descended group algebra
@@ -50,9 +50,44 @@ noncomputable def geometricCharacterRepresentationDescendedIso
         (AddEquiv.additiveMultiplicative V)).toIntLinearEquiv
   Rep.mkIso <| Representation.Equiv.mk e fun σ ↦ by
     ext x
-    exact (congrArg e (CommHopfAlgCat.ofMulDistribMulAction_geometricCharacterGroup_apply_apply
-      (descendedCoordinateRing ρ).obj σ x)).trans <| congrArg Multiplicative.toAdd <|
-        groupAlgebraInvariantsGeometricCharacterEquiv_smul
-          (K := AlgebraicClosure k) ρ σ (r σ) (hr σ) x.toMul
+    -- `e` sends an additive character to the exponent of the underlying multiplicative character.
+    have he (y : CommHopfAlgCat.additiveCharacterGroup (descendedCoordinateRing ρ).obj) :
+        e y = (groupAlgebraInvariantsGeometricCharacterEquiv
+          (K := AlgebraicClosure k) ρ y.toMul).toAdd :=
+      rfl
+    refine (congrArg e (CommHopfAlgCat.ofMulDistribMulAction_geometricCharacterGroup_apply_apply
+      (descendedCoordinateRing ρ).obj σ x)).trans ?_
+    change e (σ • x) = ρ (r σ) (e x)
+    rw [he, he]
+    -- `toMul (σ • x)` is `σ • toMul x` (`toMul_smul`), where `σ` acts on the group-like element
+    -- of `AlgebraicClosure k ⊗[k] groupAlgebraInvariants ρ` underlying the geometric character.
+    exact congrArg Multiplicative.toAdd <| groupAlgebraInvariantsGeometricCharacterEquiv_smul
+      (K := AlgebraicClosure k) ρ σ (r σ) (hr σ) x.toMul
+
+/-- The isomorphism `geometricCharacterRepresentationDescendedIso` sends a geometric character to
+its exponent. -/
+@[simp]
+theorem geometricCharacterRepresentationDescendedIso_hom_apply
+    (ρ : Representation ℤ Gal(L/k) V) (r : Field.absoluteGaloisGroup k →* Gal(L/k))
+    (hr : ∀ σ a, AlgEquiv.toAlgHom σ (algebraMap L (AlgebraicClosure k) a) =
+      algebraMap L (AlgebraicClosure k) (r σ a))
+    (x : CommHopfAlgCat.additiveCharacterGroup (descendedCoordinateRing ρ).obj) :
+    (geometricCharacterRepresentationDescendedIso ρ r hr).hom.hom x =
+      (groupAlgebraInvariantsGeometricCharacterEquiv
+        (K := AlgebraicClosure k) ρ x.toMul).toAdd :=
+  (rfl)
+
+/-- The inverse of `geometricCharacterRepresentationDescendedIso` sends an exponent to the
+geometric character with that exponent. -/
+@[simp]
+theorem geometricCharacterRepresentationDescendedIso_inv_apply
+    (ρ : Representation ℤ Gal(L/k) V) (r : Field.absoluteGaloisGroup k →* Gal(L/k))
+    (hr : ∀ σ a, AlgEquiv.toAlgHom σ (algebraMap L (AlgebraicClosure k) a) =
+      algebraMap L (AlgebraicClosure k) (r σ a))
+    (v : V) :
+    (geometricCharacterRepresentationDescendedIso ρ r hr).inv.hom v =
+      Additive.ofMul ((groupAlgebraInvariantsGeometricCharacterEquiv
+        (K := AlgebraicClosure k) ρ).symm (Multiplicative.ofAdd v)) :=
+  (rfl)
 
 end TauCeti.GaloisDescent

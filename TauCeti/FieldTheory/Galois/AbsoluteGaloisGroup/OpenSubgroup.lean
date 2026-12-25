@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
+import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.FieldTheory.Normal.Embeddings
 
 /-!
@@ -32,12 +33,12 @@ this open subgroup.
 
 Every open subgroup of `Gal(L/K)` contains the fixing subgroup of a finite subextension, which can
 be taken normal if `L/K` is
-(`Field.absoluteGaloisGroup.exists_finiteDimensional_normal_fixingSubgroup_le`). Hence a
-homomorphism with open kernel factors through a finite Galois subextension
-(`Field.absoluteGaloisGroup.exists_isGalois_comp_restrictNormalHom_eq`). So open subgroups
+(`Field.absoluteGaloisGroup.exists_finiteDimensional_normal_fixingSubgroup_le`). So open subgroups
 have finite quotient (`Field.absoluteGaloisGroup.finite_quotient_of_isOpen`), and the open subgroups
 of any subgroup of `Gal(L/K)` have finite index there
-(`Field.absoluteGaloisGroup.finiteIndex_of_isOpen`).
+(`Field.absoluteGaloisGroup.finiteIndex_of_isOpen`). If `L/K` is normal, a homomorphism from
+`Gal(L/K)` with open kernel factors through the restriction to a finite Galois subextension
+(`Field.absoluteGaloisGroup.exists_isGalois_comp_restrictNormalHom_eq`).
 
 This refines `TauCeti.intermediateFieldEquivClosedSubgroup`, using its fixed-field identities
 and restriction to the separable closure, as in the fundamental theorem of infinite Galois theory.
@@ -170,16 +171,15 @@ theorem exists_isGalois_comp_restrictNormalHom_eq {M : Type*} [Monoid M]
       (IntermediateField.inclusion (inf_le_left : F ≤ E)).toRingHom.injective
   have : Algebra.IsSeparable K F := (le_separableClosure_iff K L F).mp inf_le_right
   have : IsGalois K F := {}
-  have hF : (AlgEquiv.restrictNormalHom (K₁ := L) F).ker ≤ f.ker := by
-    rw [F.restrictNormalHom_ker, IntermediateField.fixingSubgroup_inf_separableClosure]
+  have hF : F.fixingSubgroup ≤ f.ker := by
+    rw [IntermediateField.fixingSubgroup_inf_separableClosure]
     exact hE
-  have hsurj : Function.Surjective (AlgEquiv.restrictNormalHom (F := K) (K₁ := L) F) :=
-    AlgEquiv.restrictNormalHom_surjective L
-  exact ⟨F, inferInstance, inferInstance,
-    (QuotientGroup.lift _ f hF).comp
-      (QuotientGroup.quotientKerEquivOfSurjective _ hsurj).symm.toMonoidHom,
-    MonoidHom.ext fun σ ↦ congrArg (QuotientGroup.lift _ f hF)
-      ((QuotientGroup.quotientKerEquivOfSurjective _ hsurj).symm_apply_apply σ)⟩
+  refine ⟨F, inferInstance, inferInstance, (QuotientGroup.lift F.fixingSubgroup f hF).comp
+    (TauCeti.quotientFixingSubgroupEquiv K L F).symm.toMulEquiv.toMonoidHom,
+    MonoidHom.ext fun σ ↦ ?_⟩
+  change QuotientGroup.lift F.fixingSubgroup f hF
+    ((TauCeti.quotientFixingSubgroupEquiv K L F).symm (AlgEquiv.restrictNormalHom F σ)) = f σ
+  rw [TauCeti.quotientFixingSubgroupEquiv_symm_restrictNormalHom, QuotientGroup.lift_mk]
 
 omit [Normal K L] in
 /-- Every open subgroup of the automorphism group of an extension has finite quotient. -/

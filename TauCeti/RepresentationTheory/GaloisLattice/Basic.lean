@@ -74,14 +74,10 @@ instance (k : Type u) [Field k] :
     let _ : Module.Free ℤ X := hX.1.1
     let _ : Module.Finite ℤ X := hX.1.2
     let f := Representation.equivOfIso e
-    refine ⟨⟨Module.Free.of_equiv f.toLinearEquiv, Module.Finite.equiv f.toLinearEquiv⟩, ?_⟩
-    intro y
-    have hfixed (g : Field.absoluteGaloisGroup k) :
-        Y.ρ g y = y ↔ X.ρ g (f.symm y) = f.symm y := by
-      rw [← f.symm.toLinearEquiv.injective.eq_iff]
-      simp only [Representation.Equiv.toLinearEquiv_apply,
-        f.symm.toIntertwiningMap.isIntertwining, Representation.Equiv.coe_toIntertwiningMap]
-    simpa only [hfixed] using hX.2 (f.symm y)
+    have hY := (fgGaloisModuleProperty k).prop_of_iso e
+      ((fgGaloisModuleProperty_iff k X).mpr ⟨hX.1.2, hX.2⟩)
+    rw [fgGaloisModuleProperty_iff] at hY
+    exact ⟨⟨Module.Free.of_equiv f.toLinearEquiv, hY.1⟩, hY.2⟩
 
 /-- The category of finite free integral representations of the absolute Galois group whose
 vectors have open stabilizers. -/

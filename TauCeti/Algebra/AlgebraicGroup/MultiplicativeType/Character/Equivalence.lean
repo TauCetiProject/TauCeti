@@ -75,6 +75,8 @@ with its absolute-Galois action. -/
 theorem characterFunctor_obj_obj (T : MultiplicativeTypeCommHopfAlgCat k) :
     ((characterFunctor (k := k)).obj T).obj =
       CommHopfAlgCat.geometricCharacterRepresentation T.obj.obj :=
+  -- Unfolding `characterFunctor`, `ObjectProperty.lift` and the inclusions `ι` leaves the object
+  -- map of `geometricCharacterFunctor` at the underlying Hopf algebra `T.obj.obj`.
   CommHopfAlgCat.geometricCharacterFunctor_obj T.obj.obj
 
 /-- The morphism part of `characterFunctor` is the induced equivariant character map. -/
@@ -84,6 +86,8 @@ theorem characterFunctor_map_hom {S T : MultiplicativeTypeCommHopfAlgCat k} (f :
       eqToHom (characterFunctor_obj_obj S) ≫
         CommHopfAlgCat.geometricCharacterRepresentationMap f.hom.hom ≫
           eqToHom (characterFunctor_obj_obj T).symm :=
+  -- The same unfolding as for objects leaves the morphism map of `geometricCharacterFunctor` at
+  -- `f.hom.hom`. The `eqToHom` terms agree with those there by proof irrelevance.
   CommHopfAlgCat.geometricCharacterFunctor_map f.hom.hom
 
 /-- A morphism of coordinate Hopf algebras of groups of multiplicative type is determined by its
