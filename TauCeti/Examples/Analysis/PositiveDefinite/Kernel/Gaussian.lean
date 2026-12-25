@@ -32,7 +32,7 @@ statement.
 ## References
 
 * I. Steinwart, *On the influence of the kernel on the consistency of support vector machines*,
-  J. Mach. Learn. Res. 2 (2001), 67--93, Definition 4 and Example 1.
+  J. Mach. Learn. Res. 2 (2001), 67--93, Definition 4, p. 72, and Example 1, p. 76.
 -/
 
 public section
