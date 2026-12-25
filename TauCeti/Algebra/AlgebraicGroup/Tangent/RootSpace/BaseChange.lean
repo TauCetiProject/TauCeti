@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 
 /-!
 # Base change of adjoint weight spaces and roots
@@ -107,12 +107,10 @@ direct summand of the Lie algebra. -/
 noncomputable def adjointWeightSpaceBaseChangeEquiv (π : H →ₐc[R] MonoidAlgebra R M)
     (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M)
     (hπ : ∀ h, πS (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)) (α : M) :
-    S ⊗[R] adjointWeightSpace π α ≃ₗ[S] adjointWeightSpace πS α :=
-  (LinearEquiv.ofBijective ((adjointWeightSpace π α).toBaseChange S) <| by
-    classical
-    exact DirectSum.IsInternal.toBaseChange_bijective _ (isInternal_adjointWeightSpace π) α).trans
-    (((cotangentDualBaseChangeEquiv R S H).submoduleMap _).trans
-      (LinearEquiv.ofEq _ _ (adjointWeightSpace_baseChange π πS hπ α).symm))
+    S ⊗[R] adjointWeightSpace π α ≃ₗ[S] adjointWeightSpace πS α := by
+  classical
+  exact (isInternal_adjointWeightSpace π).summandBaseChangeEquiv
+    (cotangentDualBaseChangeEquiv R S H) (adjointWeightSpace_baseChange π πS hπ α).symm
 
 /-- The equivalence `S ⊗[R] 𝔤_α ≃ₗ[S] 𝔤_{S,α}` is the comparison of Lie algebras. -/
 @[simp]
@@ -124,9 +122,8 @@ theorem coe_adjointWeightSpaceBaseChangeEquiv_tmul (π : H →ₐc[R] MonoidAlge
         Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) =
       cotangentDualBaseChangeEquiv R S H (s ⊗ₜ (x : Module.Dual R
         (Bialgebra.CotangentSpace R H))) := by
-  simp only [adjointWeightSpaceBaseChangeEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.coe_ofEq_apply, LinearEquiv.submoduleMap_apply]
-  rw [LinearEquiv.ofBijective_apply, Submodule.coe_toBaseChange_tmul]
+  simp only [adjointWeightSpaceBaseChangeEquiv,
+    DirectSum.IsInternal.coe_summandBaseChangeEquiv_tmul]
 
 /-- **A free adjoint weight space keeps its rank under base change** to a nontrivial ring. In
 particular the dimension of a root space does not change under extension of the base field. -/
