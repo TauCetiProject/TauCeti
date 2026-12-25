@@ -300,8 +300,8 @@ private theorem exists_subseq_tendsto_end {u : ℕ → ℝ × ℝ → M} {x : �
       (fun _ s t x hs ↦ hJe q s t x ((le_max_left _ _).trans hs)) hR hsm
       (fun k ↦ (hu k).isComplexLinearMap) hA0 hAl
   refine ⟨φ, v, hφ, hv, hvper, hvfl, hvint, fun z ↦ ?_, fun r ↦ ?_⟩
-  · exact hemb.isEmbedding.tendsto_nhds_iff.2 <| (hconv.comp_tendsto tendsto_fst).tendsto_comp
-      (hemb.continuous.comp hv.continuous).continuousAt tendsto_snd
+  · exact hemb.isInducing.tendsto_prod_nhds_of_tendstoLocallyUniformly hconv
+      hv.continuous.continuousAt
   · exact exists_isCap_and_tendsto_contractibleLoopAction_add_of_contMDiffOn hωe
       (contMDiff_uncurry_positiveEndHamiltonian (hHs q)).continuous hemb.continuous hemb.injective
       (u := fun n ↦ u (φ n) ∘ positiveEndChart q) (a := 0)
@@ -476,11 +476,10 @@ private theorem exists_isFloerTrajectory_of_tendsto {u : ℕ → ℝ × ℝ → 
   have hend {l : Filter ℝ} (hl : ∀ᶠ s in l, s ∉ B) {c : ℝ → M} (hc : Continuous c)
       (h : TendstoUniformly (fun s t ↦ e (w₀ (s, t))) (e ∘ c) l) (t : ℝ) :
       Tendsto v (l ×ˢ 𝓝 t) (𝓝 (c t)) :=
-    he.tendsto_nhds_iff.2 <| TendstoUniformly.tendsto_comp
-      (F := fun (z : ℝ × ℝ) t ↦ e (v (z.1, t)))
-      (fun V hV ↦ tendsto_fst.eventually (p := fun s ↦ ∀ t, (e (c t), e (v (s, t))) ∈ V) <|
-        ((h V hV).and hl).mono fun s hs t ↦ by rw [hvw hs.2]; exact hs.1 t)
-      (he.continuous.comp hc).continuousAt tendsto_snd
+    he.isInducing.tendsto_prod_nhds_of_tendstoLocallyUniformly
+      (h.tendstoLocallyUniformly.congr_inseparable <|
+        hl.mono fun s hs t ↦ .of_eq (congrArg e (hvw hs t).symm))
+      hc.continuousAt
   -- Hence all these limits are `v`, and the whole sequence converges.
   have key' {n : ℕ → ℕ} (hn : Tendsto n atTop atTop) : ∃ ψ : ℕ → ℕ, StrictMono ψ ∧
       (∀ z, Tendsto (fun p : ℕ × (ℝ × ℝ) ↦ u (n (ψ p.1)) (positiveEndChart q
@@ -663,10 +662,8 @@ theorem exists_isFloerPairOfPants
         (h₁.mono (prod_mono_left (Ioi_subset_Ioi (le_max_of_le_right zero_le_two))))
         (fun s _ ↦ h₂ s) (fun z hz ↦ h₃ z (by simpa using hz.1.le))
         (hE.trans_lt hint.setLIntegral_lt_top).ne
-    exact ⟨y, hy, fun t ↦ hemb.isEmbedding.tendsto_nhds_iff.2 <| TendstoUniformly.tendsto_comp
-      (F := fun (z : ℝ × ℝ) t ↦ e (u (positiveEndChart q (z.1, t))))
-      (fun V hV ↦ tendsto_fst.eventually (hyu V hV))
-      (hemb.continuous.comp (continuous_of_mem_periodicSolutions hy)).continuousAt tendsto_snd⟩
+    exact ⟨y, hy, fun t ↦ hemb.isInducing.tendsto_prod_nhds_of_tendstoLocallyUniformly
+      hyu.tendstoLocallyUniformly (continuous_of_mem_periodicSolutions hy).continuousAt⟩
   choose y hy hyu using hend
   exact ⟨y, hy, hu, hfl, hint, hyu⟩
 

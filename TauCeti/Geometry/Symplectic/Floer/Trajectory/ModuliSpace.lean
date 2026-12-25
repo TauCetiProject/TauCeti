@@ -17,6 +17,7 @@ import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
@@ -745,9 +746,8 @@ theorem exists_subseq_forall_tendsto_translationFlow (hne : x₀ ≠ x₁) {u : 
   have hend {v : ℝ × ℝ → M} {l : Filter ℝ} {i : Fin (ℓ + 2)}
       (h : TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ y i) l) (t : ℝ) :
       Tendsto v (l ×ˢ 𝓝 t) (𝓝 (y i t)) :=
-    hemb.isEmbedding.tendsto_nhds_iff.2 <| TendstoUniformly.tendsto_comp
-      (F := fun (z : ℝ × ℝ) t ↦ e (v (z.1, t))) (fun V hV ↦ tendsto_fst.eventually (h V hV))
-      (hemb.continuous.comp (hyc i)).continuousAt tendsto_snd
+    hemb.isInducing.tendsto_prod_nhds_of_tendstoLocallyUniformly h.tendstoLocallyUniformly
+      (hyc i).continuousAt
   have hgT (j : Fin (ℓ + 1)) : IsFloerTrajectory ω H J (y j.castSucc) (y j.succ) (g j) :=
     { contMDiff_one := (hgsm j).of_le one_le_two
       apply_add_one := hgper j
