@@ -100,8 +100,8 @@ the charted space, holomorphic over `ℂ`, and morphisms of schemes are analytic
 * `TauCeti.SchemePointTopology.contMDiffAt_iff_isAnalyticFamilyAt_of_eq_sectionValue`: for
   charts given by regular functions, analytic families of points are the analytic maps into the
   charted space.
-* `TauCeti.SchemePointTopology.contMDiff_map_of_eq_sectionValue`: morphisms of schemes are analytic on
-  points, when the charts on the source have analytic families as inverses and the charts on the
+* `TauCeti.SchemePointTopology.contMDiff_map_of_eq_sectionValue`: morphisms of schemes are analytic
+  on points, when the charts on the source have analytic families as inverses and the charts on the
   target are given by regular functions.
 -/
 
