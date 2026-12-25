@@ -19,7 +19,7 @@ left: it produces a closed set `A` containing `⊥` and `⊤` such that `f` take
 distinct points of `A` exactly when `A` has no point strictly between them. The complement of `A`
 is the union of the open intervals that are cut out. Collapsing the closures of those intervals
 identifies two points of `A` exactly when `f` does, so `f` restricted to `A` descends to an
-injective map. For a path this gives an arc inside the path, see
+injective map. For a path between distinct points this gives an arc inside the path, see
 `TauCeti.Topology.Path.LoopCancellation`.
 
 The hypothesis on `f` is that it *permits loop deletion*: whenever `s < t` and loops of `f` have
@@ -66,11 +66,11 @@ variable {α : Type*} [CompleteLinearOrder α] [DenselyOrdered α] [TopologicalS
   [OrderTopology α]
 
 /-- **Maximal loop cancellation.** Let `f` be a map, continuous or not, from a complete, densely
-ordered linear order, and suppose that `f` permits loop deletion: if `s < t` and `f` takes equal
-values at points arbitrarily close to `s` from the right and to `t` from the left, then
-`f s = f t`. Then there is a closed set `A` containing both ends of the order such that `f` takes
-equal values at two distinct points of `A` exactly when no point of `A` lies strictly between
-them. -/
+ordered linear order with the order topology, and suppose that `f` permits loop deletion: if `s < t`
+and `f` takes equal values at points arbitrarily close to `s` from the right and to `t` from the
+left, then `f s = f t`. Then there is a closed set `A` containing both ends of the order such that
+`f` takes equal values at two distinct points of `A` exactly when no point of `A` lies strictly
+between them. -/
 theorem exists_isClosed_forall_eq_iff {X : Type*} {f : α → X}
     (hf : ∀ s t, s < t → (∃ᶠ p in 𝓝[≥] s ×ˢ 𝓝[≤] t, f p.1 = f p.2) → f s = f t) :
     ∃ A : Set α, IsClosed A ∧ ⊥ ∈ A ∧ ⊤ ∈ A ∧

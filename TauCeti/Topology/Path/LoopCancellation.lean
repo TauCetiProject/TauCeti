@@ -104,16 +104,16 @@ theorem exists_injective_path_range_subset_of_loopDeletion (γ : Path x y)
     obtain ⟨s, rfl⟩ := hp a
     exact ⟨s, (hg s).symm⟩
 
-/-- **A path contains an arc.** In a Hausdorff space, every path between distinct points contains
-the range of an injective path between them. -/
+/-- **A path contains an arc.** In a Hausdorff space, the range of every path between distinct
+points contains the range of an injective path between them. -/
 theorem exists_injective_path_range_subset [T2Space X] (γ : Path x y) (hxy : x ≠ y) :
     ∃ γ' : Path x y, Injective γ' ∧ range γ' ⊆ range γ :=
   γ.exists_injective_path_range_subset_of_loopDeletion
     (fun _ _ _ ↦ γ.continuous.eq_of_frequently_nhdsGE_prod_nhdsLE) hxy
 
 /-- **A path contains an arc**, for spaces that need not be Hausdorff. If the range of every path in
-`X` is closed, every path between distinct points contains the range of an injective path between
-them. -/
+`X` is closed, the range of every path between distinct points contains the range of an injective
+path between them. -/
 theorem exists_injective_path_range_subset_of_isClosed_range
     (hX : ∀ (a b : X) (γ : Path a b), IsClosed (range γ)) (γ : Path x y) (hxy : x ≠ y) :
     ∃ γ' : Path x y, Injective γ' ∧ range γ' ⊆ range γ :=

@@ -63,7 +63,8 @@ theorem PathConnectedSpace.exists_injective_path [PathConnectedSpace X] (hxy : x
   (PathConnectedSpace.joined x y).exists_injective_path hxy
 
 /-- In a locally path-connected Hausdorff space every point has arbitrarily small open
-neighbourhoods in which any two distinct points are joined by an injective path. -/
+neighbourhoods any two distinct points of which are joined by an injective path inside the
+neighbourhood. -/
 theorem LocallyPathConnectedSpace.exists_isOpen_forall_exists_injective_path
     [LocallyPathConnectedSpace X] {U : Set X} (hU : U ∈ 𝓝 x) :
     ∃ V : Set X, IsOpen V ∧ x ∈ V ∧ V ⊆ U ∧ ∀ y ∈ V, ∀ z ∈ V, y ≠ z →

@@ -34,10 +34,12 @@ theorem IsClosed.exists_gap_of_mem_Icc {α : Type*} [ConditionallyCompleteLinear
   exact ⟨_, hl.1.1, _, hr.1.1, hl.2 ⟨ha, hx.1⟩, hr.2 ⟨hb, hx.2⟩, ⟨hl.1.2, hr.1.2⟩,
     fun z hz ↦ (le_total z x).imp (fun h ↦ hl.2 ⟨hz, h⟩) (fun h ↦ hr.2 ⟨hz, h⟩)⟩
 
-/-- Let `c` be a family of closed sets directed by reverse inclusion, for instance a chain, and let
-`s < t` be points of its intersection with no point of the intersection strictly between them. Then
-some member of `c` has two points `s' < t'`, with `s'` arbitrarily close to `s` from the right and
-`t'` arbitrarily close to `t` from the left, and no point strictly between them. -/
+/-- In a conditionally complete, densely ordered linear order with the order topology, let `c` be a
+family of closed sets directed by reverse inclusion, for instance a chain, and let `s < t` be points
+of its intersection with no point of the intersection strictly between them. Then for all
+neighbourhoods `U` of `s` from the right and `V` of `t` from the left, some member of `c` has two
+points `s' < t'`, with `s'` in `U` and `t'` in `V`, and no point of that member strictly between
+them. -/
 theorem DirectedOn.exists_gap_of_sInter {α : Type*} [ConditionallyCompleteLinearOrder α]
     [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α] {c : Set (Set α)}
     (hc : DirectedOn (· ⊇ ·) c) (hcl : ∀ A ∈ c, IsClosed A) {s t : α} (hs : s ∈ ⋂₀ c)
