@@ -67,8 +67,9 @@ theorem hasGoodReductionAt_ker_inf_ker_iff [IsIntegral S] [IsSeparated p]
     exact Scheme.Hom.preimage_subset_smoothLocus_ker_inf_ker_iff_apply_ne hσ hτ hne
   exact hasGoodReductionAt_iff.trans (key _ (map_ker_inf_ker_eq ha hb))
 
-/-- A pair of points extending to different sections has good reduction over the whole base exactly
-when the sections are disjoint. -/
+/-- For a separated `p : X ⟶ S` over an integral scheme, a pair of points of the generic fibre
+extending to different sections has good reduction over the whole base exactly when the sections are
+disjoint. -/
 theorem hasGoodReduction_ker_inf_ker_iff [IsIntegral S] [IsSeparated p]
     [IsSchemeTheoreticallyDominant j]
     (hσ : σ ≫ p = 𝟙 S) (hτ : τ ≫ p = 𝟙 S) (hne : σ ≠ τ)
@@ -78,8 +79,9 @@ theorem hasGoodReduction_ker_inf_ker_iff [IsIntegral S] [IsSeparated p]
   simp only [hasGoodReduction_iff_forall_hasGoodReductionAt,
     hasGoodReductionAt_ker_inf_ker_iff hσ hτ hne ha hb]
 
-/-- When a pair of points extending to sections has good reduction over the whole base, its closure
-is étale over the base, and not only smooth. Here `j : η ⟶ S` need not be dominant. -/
+/-- When a pair of points extending to sections of a separated morphism has good reduction over the
+whole base, its closure is étale over the base, and not only smooth. Here `j : η ⟶ S` need not be
+dominant. -/
 theorem HasGoodReduction.etale_map_ker_inf_ker_subschemeι_comp [IsSeparated p]
     (h : (a.ker ⊓ b.ker).HasGoodReduction p ι) (hσ : σ ≫ p = 𝟙 S) (hτ : τ ≫ p = 𝟙 S)
     (ha : a ≫ ι = j ≫ σ) (hb : b ≫ ι = j ≫ τ) :

@@ -37,9 +37,10 @@ namespace TauCeti.GroupScheme
 variable {S Y T : Scheme.{u}} {G : Over S} [GrpObj G] {i : Y ⟶ G.left} {j : T ⟶ S} {a b : T ⟶ Y}
 
 /-- **Good reduction of `{P} ⊔ {P⁻¹}`.** Let `P` be a section of a separated group scheme `G` over
-an integral scheme, with `P ^ 2 ≠ 1`, and let `a` and `b` be points of `Y` that extend to `P` and
-`P⁻¹`. The closed subscheme `{a} ⊔ {b}` of `Y` has good reduction at `s` exactly when `P ^ 2` does
-not meet the unit section at `s`. -/
+an integral scheme `S`, with `P ^ 2 ≠ 1`, and let `a` and `b` be points of `Y` over a
+scheme-theoretically dominant `j : T ⟶ S` that extend to `P` and `P⁻¹`. The closed subscheme
+`{a} ⊔ {b}` of `Y` has good reduction at `s` exactly when `P ^ 2` does not meet the unit section
+at `s`. -/
 theorem hasGoodReductionAt_ker_inf_ker_inv_iff [IsIntegral S] [IsSeparated G.hom]
     [IsSchemeTheoreticallyDominant j] {P : 𝟙_ (Over S) ⟶ G} (hP : P ^ 2 ≠ 1)
     (ha : a ≫ i = j ≫ P.left) (hb : b ≫ i = j ≫ P⁻¹.left)

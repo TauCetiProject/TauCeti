@@ -14,9 +14,10 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 # Smooth quasi-finite morphisms are étale
 
 A smooth morphism whose fibres are discrete is smooth of relative dimension zero, that is, étale
-(`TauCeti.AlgebraicGeometry.etale_of_smooth_of_locallyQuasiFinite`). For a flat closed subscheme
-that is quasi-finite over the base, such as the closure of finitely many points of the generic
-fibre, smoothness over the base therefore means étaleness.
+(`TauCeti.AlgebraicGeometry.etale_of_smooth_of_locallyQuasiFinite`). For a closed subscheme that is
+quasi-finite over the base, smoothness over the base therefore means étaleness. An example is the
+union of two sections of a separated morphism locally of finite type
+(`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_subschemeι_comp_of_ker_inf_ker_le`).
 -/
 
 public section
