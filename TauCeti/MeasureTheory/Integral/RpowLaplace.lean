@@ -52,6 +52,9 @@ normalization of the inverse-gamma density; averaging Gaussians `exp (-π ‖z�
   `(s + a)⁻¹ - s⁻¹ + a / (1 + s ^ 2)` of the real sine-compensated kernel.
 * `TauCeti.norm_setIntegral_Ioc_exp_neg_mul_smul_le`: Euler's integral bounds the Laplace
   integral over `(0, δ]` of a function with `‖G t‖ ≤ K t ^ (s - 1)` there by `K Γ(s) x ^ (-s)`.
+* `TauCeti.integral_rpow_mul_exp_neg_le`, `TauCeti.integral_sub_rpow_mul_exp_neg_le`: the
+  special case `∫₀ᵗ u ^ (-α) exp (-x u) du ≤ (1 / x) ^ (1 - α) Γ(1 - α)` for `α < 1`, and its
+  reflection by `u = t - s`.
 -/
 
 public section
@@ -309,5 +312,30 @@ theorem norm_setIntegral_Ioc_exp_neg_mul_smul_le {G : ℝ → E} {s x K δ : ℝ
         rw [integral_const_mul, integral_rpow_mul_exp_neg_mul_Ioi_eq (by linarith) hx,
           sub_add_cancel]
         ring
+
+/-- For `α < 1`, `x > 0` and `t ≥ 0`,
+`∫₀ᵗ u ^ (-α) exp (-x u) du ≤ (1 / x) ^ (1 - α) Γ(1 - α)`, by Euler's integral
+(`TauCeti.norm_setIntegral_Ioc_exp_neg_mul_smul_le` with `G u = u ^ (-α)`). -/
+theorem integral_rpow_mul_exp_neg_le (hα : α < 1) {x t : ℝ} (hx : 0 < x) (ht : 0 ≤ t) :
+    ∫ u in (0 : ℝ)..t, u ^ (-α) * Real.exp (-(x * u)) ≤
+      (1 / x) ^ (1 - α) * Real.Gamma (1 - α) := by
+  have h := norm_setIntegral_Ioc_exp_neg_mul_smul_le (G := fun u : ℝ ↦ u ^ (-α)) (K := 1)
+    (δ := t) (sub_pos.2 hα) hx zero_le_one fun u hu ↦ by
+      rw [Real.norm_of_nonneg (Real.rpow_nonneg hu.1.le _), one_mul, sub_sub_cancel_left]
+  rw [one_mul, Real.rpow_neg hx.le, ← Real.inv_rpow hx.le, ← one_div, mul_comm] at h
+  rw [intervalIntegral.integral_of_le ht]
+  refine le_trans (le_of_eq ?_) ((Real.le_norm_self _).trans h)
+  refine setIntegral_congr_fun measurableSet_Ioc fun u _ ↦ ?_
+  rw [smul_eq_mul, neg_mul, mul_comm]
+
+/-- For `α < 1`, `x > 0` and `t ≥ 0`,
+`∫₀ᵗ (t - s) ^ (-α) exp (-x (t - s)) ds ≤ (1 / x) ^ (1 - α) Γ(1 - α)`: the bound
+`TauCeti.integral_rpow_mul_exp_neg_le` after the substitution `u = t - s`. -/
+theorem integral_sub_rpow_mul_exp_neg_le (hα : α < 1) {x t : ℝ} (hx : 0 < x) (ht : 0 ≤ t) :
+    ∫ s in (0 : ℝ)..t, (t - s) ^ (-α) * Real.exp (-(x * (t - s))) ≤
+      (1 / x) ^ (1 - α) * Real.Gamma (1 - α) := by
+  rw [intervalIntegral.integral_comp_sub_left (fun u ↦ u ^ (-α) * Real.exp (-(x * u))) t,
+    sub_self, sub_zero]
+  exact integral_rpow_mul_exp_neg_le hα hx ht
 
 end TauCeti
