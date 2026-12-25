@@ -186,22 +186,17 @@ theorem reducedPower_one_mul_reducedPower [NeZero p] (j : ℕ) :
     exact Subsingleton.elim _ _
   rcases j with - | j
   · simp
-  · obtain ⟨q, rfl⟩ : ∃ q, p = q + 2 := ⟨p - 2, by lia⟩
+  · have hcoeff : (((p - 1) * (j + 1) - 1 : ℕ) : ZMod p) = -(j + 2) := by
+      have h : (p - 1) * (j + 1) - 1 + (j + 2) = p * (j + 1) := by
+        obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le' hp
+        rw [show q + 2 - 1 = q + 1 by lia]
+        lia
+      have h' := congrArg (Nat.cast : ℕ → ZMod p) h
+      push_cast [ZMod.natCast_self] at h'
+      linear_combination h'
     rw [reducedPower_mul_reducedPower (by nlinarith), Nat.div_eq_of_lt (by lia), zero_add,
-      sum_range_one, ← Int.cast_smul_eq_zsmul (ZMod (q + 2)),
-      ← Nat.cast_smul_eq_nsmul (ZMod (q + 2))]
-    have hq : (q : ZMod (q + 2)) = -2 := by
-      have := ZMod.natCast_self (q + 2)
-      push_cast at this
-      linear_combination this
-    rw [show (q + 2 - 1) * (j + 1 - 0) - 1 = q * (j + 1) + j by
-      rw [show q + 2 - 1 = q + 1 by lia, Nat.sub_zero]; lia]
-    rw [mul_zero, Nat.sub_zero, Nat.sub_zero, Nat.choose_one_right, reducedPower_zero, mul_one,
-      add_comm 1 (j + 1)]
-    congr 1
-    push_cast
-    rw [hq]
-    ring
+      sum_range_one, ← Int.cast_smul_eq_zsmul (ZMod p), ← Nat.cast_smul_eq_nsmul (ZMod p)]
+    simp [hcoeff, add_comm, add_left_comm]
 
 section Lift
 

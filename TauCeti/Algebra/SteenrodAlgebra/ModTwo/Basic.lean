@@ -9,6 +9,7 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.Algebra.RingQuot
 public import TauCeti.Algebra.SteenrodAlgebra.AdemFamily
+import TauCeti.Algebra.Module.ZMod.Sign
 
 /-!
 # The mod 2 Steenrod algebra
@@ -202,13 +203,8 @@ theorem sum_antidiagonal_choose_smul_steenrodSq_smul_eq (n s : ℕ) (r : ℤ) (x
       ∑ kl ∈ antidiagonal n, (if 2 * kl.2 ≤ s then Ring.choose (r - kl.2) (s - 2 * kl.2) else 0) •
         steenrodSq kl.1 • steenrodSq kl.2 • x := by
   let _ : Module (ZMod 2) M := AddCommGroup.zmodModule ModTwoSteenrodAlgebra.two_nsmul_eq_zero
-  have hsign (c : Prop) [Decidable c] (e : ℕ) (z : ℤ) (y : M) :
-      (if c then (-1) ^ e * z else 0) • y = (if c then z else 0) • y := by
-    split_ifs
-    · rw [← Int.cast_smul_eq_zsmul (ZMod 2), ← Int.cast_smul_eq_zsmul (ZMod 2)]
-      simp [CharTwo.neg_eq]
-    · rfl
-  simpa only [hsign, Nat.cast_ofNat, Int.reduceSub, one_mul] using
+  simpa only [ite_smul, mul_smul, ZModModule.neg_one_pow_zsmul, Nat.cast_ofNat, Int.reduceSub,
+    one_mul] using
     (isAdemFamily_steenrodSq_smul x).sum_antidiagonal_choose_smul_eq n s r
 
 /-- An additive map between modules over the mod 2 Steenrod algebra which commutes with the

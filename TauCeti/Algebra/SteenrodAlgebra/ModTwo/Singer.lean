@@ -461,10 +461,11 @@ private theorem seriesSq_apply_neg_one (s : ℕ) (F : ℤ → M) :
   · rintro ⟨i, k⟩ hik hne
     rw [mem_antidiagonal] at hik
     have hi : i ≠ 0 := fun h ↦ hne (by simp only [Prod.mk.injEq]; lia)
-    obtain ⟨c, hc⟩ := Ring.natCast_dvd_choose_neg_natCast_sub_one (R := ℤ) 1 hi
+    obtain ⟨c, hc⟩ : (2 : ℤ) ∣ Ring.choose (-1 - (i : ℤ)) i := by
+      simpa only [one_mul, Nat.reduceAdd, Nat.cast_ofNat, neg_sub_comm] using
+        Ring.natCast_dvd_choose_neg_natCast_sub_one (R := ℤ) 1 hi
     dsimp only
-    rw [show (-1 - (i : ℕ) : ℤ) = -((1 * i : ℕ) : ℤ) - 1 by push_cast; ring, hc,
-      mul_comm, mul_smul, natCast_zsmul, ModTwoSteenrodAlgebra.two_nsmul_eq_zero, smul_zero]
+    rw [hc, mul_comm, mul_smul, ofNat_zsmul, ModTwoSteenrodAlgebra.two_nsmul_eq_zero, smul_zero]
   · intro h
     exact (h (by simp)).elim
 

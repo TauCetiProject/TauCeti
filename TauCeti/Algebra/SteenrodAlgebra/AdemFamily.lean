@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Binomial
-import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.Module.ZMod
@@ -14,6 +13,7 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.PowerSeries.Binomial
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Module.ZMod.Sign
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -85,11 +85,9 @@ theorem isAdemFamily_two_iff {M : Type*} [AddCommGroup M] (hM : ∀ x : M, 2 •
     {a : ℕ → ℕ → M} :
     IsAdemFamily 2 a ↔ ∀ i j, i < 2 * j →
       a i j = ∑ c ∈ range (i / 2 + 1), (j - c - 1).choose (i - 2 * c) • a (i + j - c) c := by
-  have h (n k : ℕ) (x : M) : ((-1 : ℤ) ^ n * k) • x = k • x := by
-    let _ : Module (ZMod 2) M := AddCommGroup.zmodModule hM
-    rw [← Int.cast_smul_eq_zsmul (ZMod 2), ← Nat.cast_smul_eq_nsmul (ZMod 2)]
-    simp [CharTwo.neg_eq]
-  simp only [isAdemFamily_iff, h, Nat.add_one_sub_one, one_mul]
+  let _ : Module (ZMod 2) M := AddCommGroup.zmodModule hM
+  simp only [isAdemFamily_iff, mul_smul, ZModModule.neg_one_pow_zsmul, natCast_zsmul,
+    Nat.reduceSub, one_mul]
 
 namespace IsAdemFamily
 
