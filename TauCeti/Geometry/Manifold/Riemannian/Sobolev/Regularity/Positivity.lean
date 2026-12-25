@@ -15,15 +15,16 @@ import TauCeti.MeasureTheory.Measure.OpenPos
 # The strong maximum principle for weak solutions on a closed manifold
 
 Let `M` be a closed manifold with a continuous Riemannian metric, Riemannian volume `dV` and
-Sobolev space `H¹(M)` (`TauCeti.Manifold.SobolevH1`), and let `V : M → ℝ` be continuous. Suppose
-that `w ∈ H¹(M)` weakly solves the Schrödinger equation `Δ⁺w + V w = 0`, that is
+Sobolev space `H¹(M)` (`TauCeti.Manifold.SobolevH1`), let `V : M → ℝ` be continuous and let
+`f ∈ L²(M)` be nonnegative. Suppose that `w ∈ H¹(M)` weakly solves the Schrödinger equation
+`Δ⁺w + V w = f`, that is
 
-`D(w, φ) + ∫ V w φ dV = 0` for every smooth `φ`,
+`D(w, φ) + ∫ V w φ dV = ∫ f φ dV` for every smooth `φ`,
 
 where `D` is the Dirichlet form, and that `w` agrees almost everywhere with a continuous
 nonnegative function `u`. If `M` is connected, then either `u` vanishes identically or `u` is
-positive everywhere
-(`TauCeti.Manifold.SobolevH1.eq_zero_or_forall_pos_of_dirichletForm_add_eq_zero`).
+positive everywhere (`TauCeti.Manifold.SobolevH1.eq_zero_or_forall_pos_of_dirichletForm_add_eq`).
+Thus `w` need only be a weak supersolution, `Δ⁺w + V w ≥ 0`.
 
 No sign condition on `V` is needed, and `u` is only assumed continuous, not `C²`: this is the
 weak counterpart of the classical strong maximum principle
@@ -33,9 +34,9 @@ variational problems such as the Yamabe problem, where it is applied with the po
 `V = aₙ⁻¹ (Scal_g - μ u^(pₙ - 2))` before any further regularity is available.
 
 The proof is local. In the coordinates of a chart (`TauCeti.Manifold.SobolevH1.IsChartPDEData`),
-`w` weakly solves the divergence-form equation `-div(a ∇w) + ρ V w = 0` with a uniformly elliptic
-`a` and a bounded mass coefficient `ρ V` on a coordinate ball, and its chart reading has the
-continuous representative `u ∘ ψ`. If `u` vanishes at a point, its essential infimum on every
+`w` weakly solves the divergence-form equation `-div(a ∇w) + ρ V w = ρ f ≥ 0` with a uniformly
+elliptic `a` and a bounded mass coefficient `ρ V` on a coordinate ball, and its chart reading has
+the continuous representative `u ∘ ψ`. If `u` vanishes at a point, its essential infimum on every
 ball about that point is `0`, so Moser's strong minimum principle for weak supersolutions
 (`TauCeti.PDE.UniformlyEllipticOn.ae_value_eq_of_frequently_lt_add_lowerOrder`) gives `u = 0`
 almost everywhere, hence everywhere, on a neighbourhood of the point. The zero set of `u` is
@@ -43,9 +44,9 @@ therefore open and closed.
 
 ## Main results
 
-* `TauCeti.Manifold.SobolevH1.eq_zero_or_forall_pos_of_dirichletForm_add_eq_zero`: on a connected
-  closed manifold, a continuous nonnegative weak solution of `Δ⁺w + V w = 0` is either identically
-  zero or everywhere positive.
+* `TauCeti.Manifold.SobolevH1.eq_zero_or_forall_pos_of_dirichletForm_add_eq`: on a connected
+  closed manifold, a continuous nonnegative weak solution of `Δ⁺w + V w = f` with `f ≥ 0` is either
+  identically zero or everywhere positive.
 
 ## References
 
@@ -77,14 +78,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The strong minimum principle in the coordinates of a chart. Let `w` weakly solve
-`Δ⁺w + V w = 0` and let `g ≥ 0` represent its chart reading on a connected open `B ⊆ Ω`. If `g` is
-continuous at a point `y₀ ∈ B` where it vanishes, then `g = 0` almost everywhere on `B`. -/
-private theorem IsChartPDEData.ae_eq_zero_of_dirichletForm_add_eq_zero
+`Δ⁺w + V w = f` with `f ≥ 0` and let `g ≥ 0` represent its chart reading on a connected open
+`B ⊆ Ω`. If `g` is continuous at a point `y₀ ∈ B` where it vanishes, then `g = 0` almost everywhere
+on `B`. -/
+private theorem IsChartPDEData.ae_eq_zero_of_dirichletForm_add_eq
     [Nonempty (Fin (finrank ℝ E))] {q : M} {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     {T : SobolevH1 I M →L[ℝ] W1p volume Ω 2} (d : IsChartPDEData (I := I) q Ω T)
-    {V : M → ℝ} (hV : Continuous V) {w : SobolevH1 I M}
+    {V f : M → ℝ} (hV : Continuous V) (hf : MemLp f 2 (riemannianVolume I M))
+    (hf0 : ∀ x, 0 ≤ f x) {w : SobolevH1 I M}
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯, dirichletForm w (ofSmooth φ) +
-      ∫ x, V x * toLp w x * φ x ∂riemannianVolume I M = 0)
+        ∫ x, V x * toLp w x * φ x ∂riemannianVolume I M =
+      ∫ x, f x * φ x ∂riemannianVolume I M)
     {B : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))} (hB : B ≤ Ω)
     (hBc : IsPreconnected (B : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))))
     {g : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ}
@@ -95,12 +99,15 @@ private theorem IsChartPDEData.ae_eq_zero_of_dirichletForm_add_eq_zero
   have hBΩ : (B : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))) ⊆ Ω := hB
   have hBm : volume.restrict (B : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))) ≤
       volume.restrict (Ω : Set _) := Measure.restrict_mono hBΩ le_rfl
-  -- In coordinates `w` solves `-div(a ∇w) + ρ V w = 0` against every `v ∈ H¹₀(Ω)`.
-  have heq (v : W1p0 volume Ω 2) : PDE.energyFormH1 (chartMatrix (I := I) q) 0
-      (chartWeighted (I := I) q V) (T w) (v : W1p volume Ω 2) = 0 := by
-    rw [d.energyFormH1_eq_setIntegral_of_dirichletForm_add_eq hV (f := 0) MemLp.zero
-      fun φ ↦ by simpa using hw φ]
-    simp
+  -- In coordinates `w` is a supersolution of `-div(a ∇w) + ρ V w ≥ 0` on `Ω`, since `ρ f ≥ 0`.
+  have hsuper (v : W1p0 volume Ω 2)
+      (hv : ∀ᵐ y ∂volume.restrict (Ω : Set _), 0 ≤ W1p.value (v : W1p volume Ω 2) y) :
+      0 ≤ PDE.energyFormH1 (chartMatrix (I := I) q) 0 (chartWeighted (I := I) q V) (T w)
+        (v : W1p volume Ω 2) := by
+    rw [d.energyFormH1_eq_setIntegral_of_dirichletForm_add_eq hV hf hw]
+    refine integral_nonneg_of_ae (hv.mono fun y hy ↦ mul_nonneg ?_ hy)
+    rw [chartWeighted_apply]
+    exact mul_nonneg (chartVolumeDensity_nonneg _ _) (hf0 _)
   obtain ⟨lam, Lam, hell⟩ := d.exists_uniformlyEllipticOn
   obtain ⟨C, hC⟩ := d.exists_norm_chartWeighted_le hV
   -- Since `g` vanishes at `y₀`, the essential infimum of the reading of `w` on balls about `y₀`
@@ -120,17 +127,22 @@ private theorem IsChartPDEData.ae_eq_zero_of_dirichletForm_add_eq_zero
     (((continuousOn_chartWeighted q d.mapsTo_target hV.continuousOn).aestronglyMeasurable
       Ω.isOpen.measurableSet).mono_measure hBm)
     (fun _ _ ↦ by simp) (fun y hy ↦ hC y (hBΩ hy)) hBc
-    (fun v _ ↦ by rw [PDE.energyFormH1_restrictL, heq])
+    (fun v hv ↦ by
+      rw [PDE.energyFormH1_restrictL]
+      exact hsuper _ (W1p0.ae_nonneg_value_extendByZeroL hB hv))
     (hval.mono fun y hy ↦ hy ▸ hg0 _) (.of_forall fun _ ↦ by simp) hy₀ hfreq
   exact hval.symm.trans hzero
 
 /-- The local step of the strong maximum principle: a continuous nonnegative representative of a
-weak solution of `Δ⁺w + V w = 0` which vanishes at a point vanishes on a neighbourhood of it. -/
-private theorem eventually_eq_zero_of_dirichletForm_add_eq_zero [Nonempty (Fin (finrank ℝ E))]
-    {V : M → ℝ} (hV : Continuous V) {w : SobolevH1 I M} {u : M → ℝ} (hu : Continuous u)
+weak solution of `Δ⁺w + V w = f` with `f ≥ 0` which vanishes at a point vanishes on a
+neighbourhood of it. -/
+private theorem eventually_eq_zero_of_dirichletForm_add_eq [Nonempty (Fin (finrank ℝ E))]
+    {V f : M → ℝ} (hV : Continuous V) (hf : MemLp f 2 (riemannianVolume I M))
+    (hf0 : ∀ x, 0 ≤ f x) {w : SobolevH1 I M} {u : M → ℝ} (hu : Continuous u)
     (hwu : toLp w =ᵐ[riemannianVolume I M] u) (hu0 : ∀ x, 0 ≤ u x)
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯, dirichletForm w (ofSmooth φ) +
-      ∫ x, V x * toLp w x * φ x ∂riemannianVolume I M = 0)
+        ∫ x, V x * toLp w x * φ x ∂riemannianVolume I M =
+      ∫ x, f x * φ x ∂riemannianVolume I M)
     {q : M} (hq : u q = 0) : ∀ᶠ x in 𝓝 q, u x = 0 := by
   obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) q
   set y₀ := (finBasis ℝ E).euclideanEquivL (extChartAt I q q)
@@ -144,8 +156,9 @@ private theorem eventually_eq_zero_of_dirichletForm_add_eq_zero [Nonempty (Fin (
       fun y ↦ u (chartInvMap (I := I) q y) :=
     (d.value_restrictL_ae hB w).trans (ae_restrict_of_ae_restrict_of_subset hRΩ
       ((ae_eq_restrict_chartSet_iff q d.mapsTo_target).1 (ae_restrict_of_ae hwu)))
-  have hzero := d.ae_eq_zero_of_dirichletForm_add_eq_zero hV hw hB (convex_ball y₀ R).isPreconnected
-    hval (fun _ ↦ hu0 _) (mem_ball_self hR) (hcont.continuousAt (Ω.isOpen.mem_nhds d.mem_domain))
+  have hzero := d.ae_eq_zero_of_dirichletForm_add_eq hV hf hf0 hw hB
+    (convex_ball y₀ R).isPreconnected hval (fun _ ↦ hu0 _) (mem_ball_self hR)
+    (hcont.continuousAt (Ω.isOpen.mem_nhds d.mem_domain))
     (by rw [chartInvMap_euclideanEquivL_extChartAt (mem_extChartAt_source q), hq])
   -- Hence `u ∘ ψ` vanishes on `B`, and `u` on the neighbourhood `chartSet q B` of `q`.
   have hEq : EqOn (fun y ↦ u (chartInvMap (I := I) q y)) 0 (B : Set _) :=
@@ -157,15 +170,18 @@ private theorem eventually_eq_zero_of_dirichletForm_add_eq_zero [Nonempty (Fin (
   rwa [chartInvMap_euclideanEquivL_extChartAt (chartSet_subset_source q B hx)] at h
 
 /-- **The strong maximum principle for weak solutions on a closed manifold.** Let `M` be a
-connected closed manifold with a continuous Riemannian metric, let `V : M → ℝ` be continuous, and
-let `w ∈ H¹(M)` weakly solve `Δ⁺w + V w = 0`, that is `D(w, φ) + ∫ V w φ dV = 0` for every
-smooth `φ`. If `w` agrees almost everywhere with a continuous nonnegative function `u`, then
-either `u = 0` or `u` is positive everywhere. No sign condition on `V` is needed. -/
-theorem eq_zero_or_forall_pos_of_dirichletForm_add_eq_zero [PreconnectedSpace M] {V : M → ℝ}
-    (hV : Continuous V) {w : SobolevH1 I M} {u : M → ℝ} (hu : Continuous u)
+connected closed manifold with a continuous Riemannian metric, let `V : M → ℝ` be continuous, let
+`f ∈ L²(M)` be nonnegative, and let `w ∈ H¹(M)` weakly solve `Δ⁺w + V w = f`, that is
+`D(w, φ) + ∫ V w φ dV = ∫ f φ dV` for every smooth `φ`. If `w` agrees almost everywhere with a
+continuous nonnegative function `u`, then either `u = 0` or `u` is positive everywhere. No sign
+condition on `V` is needed. -/
+theorem eq_zero_or_forall_pos_of_dirichletForm_add_eq [PreconnectedSpace M] {V f : M → ℝ}
+    (hV : Continuous V) (hf : MemLp f 2 (riemannianVolume I M)) (hf0 : ∀ x, 0 ≤ f x)
+    {w : SobolevH1 I M} {u : M → ℝ} (hu : Continuous u)
     (hwu : toLp w =ᵐ[riemannianVolume I M] u) (hu0 : ∀ x, 0 ≤ u x)
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯, dirichletForm w (ofSmooth φ) +
-      ∫ x, V x * toLp w x * φ x ∂riemannianVolume I M = 0) :
+        ∫ x, V x * toLp w x * φ x ∂riemannianVolume I M =
+      ∫ x, f x * φ x ∂riemannianVolume I M) :
     u = 0 ∨ ∀ x, 0 < u x := by
   -- The zero set of `u` is closed, and open by the local step.
   have hopen : IsOpen {x | u x = 0} := by
@@ -177,7 +193,7 @@ theorem eq_zero_or_forall_pos_of_dirichletForm_add_eq_zero [PreconnectedSpace M]
       exact isOpen_discrete _
     · have : Nonempty (Fin (finrank ℝ E)) := Fin.pos_iff_nonempty.1 hdim
       exact isOpen_iff_mem_nhds.2 fun q hq ↦
-        eventually_eq_zero_of_dirichletForm_add_eq_zero hV hu hwu hu0 hw hq
+        eventually_eq_zero_of_dirichletForm_add_eq hV hf hf0 hu hwu hu0 hw hq
   rcases isClopen_iff.1 ⟨isClosed_eq hu continuous_const, hopen⟩ with h | h
   · exact .inr fun x ↦ (hu0 x).lt_of_ne' fun hx ↦ (eq_empty_iff_forall_notMem.1 h) x hx
   · exact .inl (funext fun x ↦ (eq_univ_iff_forall.1 h) x)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Yamabe.Compactness
+import TauCeti.Analysis.SpecialFunctions.Pow.PowSign
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.BrezisKato
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Positivity
@@ -30,7 +31,7 @@ shows that `w` has a continuous representative `u`.
 
 With `u` continuous, the equation reads `Δ⁺ w + V w = 0` for the continuous potential
 `V = aₙ⁻¹ (Scal_g - μ |u| ^ (pₙ - 2))`. On a connected manifold the strong maximum principle for
-weak solutions (`TauCeti.Manifold.SobolevH1.eq_zero_or_forall_pos_of_dirichletForm_add_eq_zero`)
+weak solutions (`TauCeti.Manifold.SobolevH1.eq_zero_or_forall_pos_of_dirichletForm_add_eq`)
 then shows that a nonnegative `u` is either identically zero or positive everywhere; this is the
 positivity part of Lee–Parker, Theorem 4.1.
 
@@ -209,8 +210,7 @@ private theorem energyForm_eq_abs_rpow_of_nonneg (hn : 2 < finrank ℝ E) {μ₀
   congr 1
   refine integral_congr_ae (hw0.mono fun x hx ↦ ?_)
   dsimp only
-  rw [abs_of_nonneg hx, ← Real.rpow_add_one' hx (by linarith)]
-  ring_nf
+  rw [Real.abs_rpow_sub_two_mul_of_nonneg (one_lt_two.trans hP).ne' hx]
 
 /-- **A continuous minimizer of the Yamabe quotient.** If the infimum `Y` of the weak Yamabe
 quotient on a closed manifold of dimension `n > 2` satisfies `Y < Y(Sⁿ)`, there is a nonnegative
@@ -248,12 +248,14 @@ theorem eq_zero_or_forall_pos_of_energyForm_eq [PreconnectedSpace M] (hn : 2 < f
   have hS := (CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature
   -- `w` weakly solves `Δ⁺ w + V w = 0` for the continuous potential
   -- `V = aₙ⁻¹ (Scal_g - μ |u| ^ (pₙ - 2))`.
-  refine SobolevH1.eq_zero_or_forall_pos_of_dirichletForm_add_eq_zero
+  refine SobolevH1.eq_zero_or_forall_pos_of_dirichletForm_add_eq
     (V := fun x ↦ (conformalCoefficient (finrank ℝ E))⁻¹ *
       ((CovariantDerivative.leviCivitaConnection I M).scalarCurvature x -
-        μ₀ * |u x| ^ (criticalExponent (finrank ℝ E) - 2)))
+        μ₀ * |u x| ^ (criticalExponent (finrank ℝ E) - 2))) (f := 0)
     (continuous_const.mul (hS.sub (continuous_const.mul
-      (hu.abs.rpow_const fun _ ↦ .inr (by linarith))))) hu hwu hu0 fun φ ↦ ?_
+      (hu.abs.rpow_const fun _ ↦ .inr (by linarith))))) MemLp.zero (fun _ ↦ le_rfl) hu hwu hu0
+    fun φ ↦ ?_
+  simp only [Pi.zero_apply, zero_mul, integral_zero]
   rw [dirichletForm_eq_of_energyForm_eq hn hw, add_eq_zero_iff_eq_neg, ← integral_neg]
   refine integral_congr_ae ?_
   filter_upwards [hwu, SobolevH1.toLp_ofSmooth_ae_eq φ] with x hx hφ

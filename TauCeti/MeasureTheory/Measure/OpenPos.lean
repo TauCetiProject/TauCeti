@@ -110,14 +110,13 @@ theorem neBot_nhdsWithin_inf_ae (hs : IsOpen s) {x : X} (hx : x ∈ closure s) :
 
 /-- A property of the points near `x` holds on a non-null part of every open set `s` whose
 closure contains `x`, for a measure positive on nonempty open sets. -/
-theorem frequently_ae_restrict_of_eventually_nhds [OpensMeasurableSpace X] (hs : IsOpen s)
-    {x : X} (hx : x ∈ closure s) {p : X → Prop} (h : ∀ᶠ y in 𝓝 x, p y) :
+theorem frequently_ae_restrict_of_eventually_nhds (hs : IsOpen s) {x : X} (hx : x ∈ closure s)
+    {p : X → Prop} (h : ∀ᶠ y in 𝓝 x, p y) :
     ∃ᵐ y ∂μ.restrict s, p y := by
   have := hs.neBot_nhdsWithin_inf_ae (μ := μ) hx
   have h' : ∀ᶠ y in 𝓝[s] x ⊓ ae μ, p y := h.filter_mono (inf_le_left.trans nhdsWithin_le_nhds)
-  refine h'.frequently.filter_mono ?_
-  rw [ae_restrict_eq hs.measurableSet]
-  exact le_inf inf_le_right (inf_le_left.trans (le_principal_iff.2 self_mem_nhdsWithin))
+  refine h'.frequently.filter_mono ((le_inf inf_le_right ?_).trans le_ae_restrict)
+  exact inf_le_left.trans (le_principal_iff.2 self_mem_nhdsWithin)
 
 /-- Almost-everywhere equal open sets have the same closure for a measure positive on nonempty
 open sets. The open sets themselves need not be equal. -/
