@@ -51,8 +51,13 @@ is `C¹` with `‖h' x‖ ≤ P₁ x * Φ x * exp (Ψ x)`. Neither kernel is eva
 If `P` is a constant `P₀`, `‖J‖ ≤ ‖ψ‖` almost everywhere and `Q * ‖ψ‖` is integrable on every
 tail, then every continuous solution bounded at infinity satisfies
 `‖h x‖ ≤ exp (P₀ * ∫ v in Ioi x, Q v * ‖ψ v‖) - 1`, which sharpens the bound
-`P x * Φ x * exp (Ψ x)` when `J = ψ`. The error bounds also hold, at a point `x > a`, for every
-solution on `[x, ∞)` that is `O(P)` (respectively bounded) almost everywhere on `(x, ∞)`.
+`P x * Φ x * exp (Ψ x)` when `J = ψ`. More generally, for `P > 0` and a function `G` integrable
+on `(x, ∞)` with `P * Q * ‖ψ‖ ≤ G` and `Q * ‖J‖ ≤ c * G` almost everywhere, a solution that is
+`O(P)` satisfies
+`‖h x‖ ≤ P x * c * (exp (∫ v in Ioi x, G v) - 1)`, and its derivative obeys the same bound with
+`P₁` in place of `P x` when `‖K₁ x v‖ ≤ P₁ * Q v` (Olver, Chapter 6, Theorem 10.2).
+The error bounds also hold, at a point `x > a`, for every solution on `[x, ∞)` that is `O(P)`
+(respectively bounded) almost everywhere on `(x, ∞)`.
 No continuity or measurability of that solution is needed.
 The existence and error-bound theorems for
 the Liouville–Green approximation and for the solutions of linear differential equations at an
@@ -84,6 +89,12 @@ incomplete `E`, where the equation forces `h` to vanish on `(a, ∞)` and the de
   `‖h x‖ ≤ exp (P₀ * ∫ v in Ioi x, Q v * ‖ψ v‖) - 1` for continuous `h` bounded at infinity,
   constant `P = P₀`, `‖J‖ ≤ ‖ψ‖` almost everywhere and `Q * ‖ψ‖` integrable on `(x, ∞)`.
   Bounds on compact intervals in `[x, ∞)` suffice in place of continuity.
+* `TauCeti.norm_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae` and
+  `TauCeti.norm_deriv_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae`: Olver's sharpened bounds
+  `‖h x‖ ≤ P x * c * (exp (∫ v in Ioi x, G v) - 1)` and
+  `‖h' x‖ ≤ P₁ * c * (exp (∫ v in Ioi x, G v) - 1)` with a variable weight `P > 0`, for a
+  solution `h = O(P)` and `G` integrable on `(x, ∞)` with `P * Q * ‖ψ‖ ≤ G` and
+  `Q * ‖J‖ ≤ c * G` almost everywhere.
 * `TauCeti.exists_volterra_solution_exp_sub_one`: existence of a continuous solution with the
   sharper bound when `‖K x v‖ ≤ Q v`, `‖J‖ ≤ ‖ψ‖` almost everywhere and `Q * ‖ψ‖` has
   integrable tails.
@@ -930,6 +941,138 @@ section SharpBound
 
 variable [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
 
+/-- The kernel bound with `P > 0` forces `Q ≥ 0`, and a function `G` dominating the coefficient
+weight `P * Q * ‖ψ‖` is then nonnegative, almost everywhere on `(x, ∞)`. -/
+private lemma ae_nonneg_of_kernel_bound {x : ℝ} {G : ℝ → ℝ} (hP : ∀ y ∈ Ici x, 0 < P y)
+    (hKle : ∀ y, x ≤ y → ∀ᵐ v ∂volume.restrict (Ioi y), ‖K y v‖ ≤ P y * Q v)
+    (hψG : ∀ᵐ v ∂volume.restrict (Ioi x), P v * Q v * ‖ψ v‖ ≤ G v) :
+    ∀ᵐ v ∂volume.restrict (Ioi x), 0 ≤ Q v ∧ 0 ≤ G v := by
+  filter_upwards [ae_restrict_mem measurableSet_Ioi, hKle x le_rfl, hψG] with v (hv : x < v) hKv hψv
+  have hQv := (mul_nonneg_iff_of_pos_left (hP x le_rfl)).1 ((norm_nonneg _).trans hKv)
+  exact ⟨hQv, (mul_nonneg (mul_nonneg (hP v hv.le).le hQv) (norm_nonneg _)).trans hψv⟩
+
+omit [NormedSpace ℝ E] in
+/-- The Volterra integrand weighted by `Q` splits as `Q * ‖J‖ + P * Q * ‖ψ‖ * (‖h‖ / P)`. -/
+private lemma weight_add_le_div {p q : ℝ} (hp : 0 < p) (hq : 0 ≤ q) (j : E) (z : 𝕜) (g : E) :
+    q * ‖j + z • g‖ ≤ q * ‖j‖ + p * q * ‖z‖ * (‖g‖ / p) := by
+  calc q * ‖j + z • g‖ ≤ q * (‖j‖ + ‖z‖ * ‖g‖) := by
+        gcongr
+        exact (norm_add_le _ _).trans (by grw [norm_smul_le])
+    _ = q * ‖j‖ + p * q * ‖z‖ * (‖g‖ / p) := by field_simp
+
+/-- **Volterra integral equations, sharper bound with a variable weight.** Let `P > 0` on
+`[x, ∞)` and `‖K y v‖ ≤ P y * Q v` for each `y ≥ x` and almost every `v > y`. Suppose that for
+almost every `v > x` the coefficient and forcing weights are dominated by a function `G`
+integrable on `(x, ∞)`: `P v * Q v * ‖ψ v‖ ≤ G v` and `Q v * ‖J v‖ ≤ c * G v`. Then every
+solution of `h y = ∫ v in Ioi y, K y v • (J v + ψ v • h v)` on `[x, ∞)` that is `O(P)` almost
+everywhere on `(x, ∞)` satisfies `‖h x‖ ≤ P x * c * (exp (∫ v in Ioi x, G v) - 1)`.
+
+This is Olver's sharpened bound (Chapter 6, Theorem 10.2): for the equation with `J = φ • j` and
+`ψ = φ`, where `Q * ‖j‖ ≤ κ` and `P * Q ≤ κ₀` with `κ₀ > 0`, take `G = κ₀ * ‖φ‖` and
+`c = κ / κ₀`. With `P = 1`, `c = 1` and `G = Q * ‖ψ‖` it is
+`norm_volterra_solution_le_exp_sub_one_of_isBigO_ae`. The proof applies Grönwall's inequality
+for tails to `‖h‖ / P + c`. -/
+theorem norm_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae {x c : ℝ} {G : ℝ → ℝ}
+    (hP : ∀ y ∈ Ici x, 0 < P y)
+    (hKle : ∀ y, x ≤ y → ∀ᵐ v ∂volume.restrict (Ioi y), ‖K y v‖ ≤ P y * Q v)
+    (hψG : ∀ᵐ v ∂volume.restrict (Ioi x), P v * Q v * ‖ψ v‖ ≤ G v)
+    (hJG : ∀ᵐ v ∂volume.restrict (Ioi x), Q v * ‖J v‖ ≤ c * G v)
+    (hG : IntegrableOn G (Ioi x)) {h : ℝ → E}
+    (h_eq : ∀ y ∈ Ici x, h y = ∫ v in Ioi y, K y v • (J v + ψ v • h v))
+    (h_isBigO : h =O[ae (volume.restrict (Ioi x))] P) :
+    ‖h x‖ ≤ P x * c * (Real.exp (∫ v in Ioi x, G v) - 1) := by
+  have h0 := ae_nonneg_of_kernel_bound hP hKle hψG
+  -- `h = O(P)` on the closed ray `[x, ∞)`, through the majorant `(c + |C₀|) * G`
+  obtain ⟨C₀, hC₀⟩ := h_isBigO.bound
+  have hM : ∀ᵐ v ∂volume.restrict (Ioi x), ‖Q v‖ * ‖J v + ψ v • h v‖ ≤ (c + |C₀|) * G v := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi, h0, hψG, hJG, hC₀]
+      with v (hv : x < v) ⟨hQv, hGv⟩ hψv hJv hCv
+    have hPv := hP v hv.le
+    have hh : ‖h v‖ / P v ≤ |C₀| := by
+      rw [div_le_iff₀ hPv]
+      exact hCv.trans (by rw [Real.norm_of_nonneg hPv.le]; gcongr; exact le_abs_self _)
+    rw [Real.norm_of_nonneg hQv]
+    refine (weight_add_le_div hPv hQv _ _ _).trans ?_
+    calc Q v * ‖J v‖ + P v * Q v * ‖ψ v‖ * (‖h v‖ / P v) ≤ c * G v + G v * |C₀| := by
+          gcongr
+      _ = (c + |C₀|) * G v := by ring
+  obtain ⟨C, hC⟩ := isBigO_principal.1
+    (isBigO_principal_Ici_of_volterra_solution hKle h_eq (hG.const_mul (c + |C₀|)) hM)
+  -- Grönwall's inequality for tails applies to `‖h‖ / P + c`, with weight `G`
+  have hle := le_mul_exp_integral_Ioi_of_le_mul_add_integral_Ioi
+    (u := fun y ↦ ‖h y‖ / P y + c) (P := fun _ ↦ 1) (g := G) (A := c) (C := C + c)
+    (by simpa only [one_mul] using hG)
+    (fun y hy ↦ by
+      have hCy := hC y hy
+      rw [Real.norm_of_nonneg (hP y hy).le, ← div_le_iff₀ (hP y hy)] at hCy
+      linarith)
+    fun y (hy : x ≤ y) b hb hbi ↦ by
+      have hPy := hP y hy
+      suffices ‖h y‖ ≤ P y * ∫ v in Ioi y, G v * b v by
+        rw [one_mul, add_comm c]
+        gcongr
+        rwa [div_le_iff₀ hPy, mul_comm]
+      rw [h_eq y hy, ← integral_const_mul]
+      refine norm_integral_le_of_norm_le (hbi.const_mul (P y)) ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi, hKle y hy,
+        ae_restrict_of_ae_restrict_of_subset (Ioi_subset_Ioi hy) (h0.and (hψG.and hJG))]
+        with v (hv : y < v) hKv ⟨⟨hQv, hGv⟩, hψv, hJv⟩
+      have hPv := hP v (hy.trans hv.le)
+      refine (norm_smul_le_of_norm_le_mul hKv _).trans ?_
+      refine mul_le_mul_of_nonneg_left ((weight_add_le_div hPv hQv _ _ _).trans ?_) hPy.le
+      calc Q v * ‖J v‖ + P v * Q v * ‖ψ v‖ * (‖h v‖ / P v) ≤ c * G v + G v * (‖h v‖ / P v) := by
+            gcongr
+        _ = G v * (‖h v‖ / P v + c) := by ring
+        _ ≤ G v * b v := by gcongr; exact hb v hv
+  have hPx := hP x le_rfl
+  simp only [one_mul] at hle
+  have hdiv : ‖h x‖ / P x ≤ c * (Real.exp (∫ v in Ioi x, G v) - 1) := by linarith
+  rw [div_le_iff₀ hPx] at hdiv
+  linarith
+
+/-- **Volterra integral equations, sharper derivative bound with a variable weight.** Under the
+hypotheses of `norm_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae`, suppose that `h` has the
+derivative `∫ v in Ioi x, K₁ v • (J v + ψ v • h v)` at `x`, where `‖K₁ v‖ ≤ P₁ * Q v` for almost
+every `v > x` and `P₁ ≥ 0`. Then `‖h' x‖ ≤ P₁ * c * (exp (∫ v in Ioi x, G v) - 1)`.
+Here `K₁ v` is the derivative of `y ↦ K y v` at `y = x`, as computed by
+`hasDerivAt_volterra_solution`; the bound is Olver's (Chapter 6, Theorem 10.2) for `h'`. -/
+theorem norm_deriv_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae {x c P₁ : ℝ} {G : ℝ → ℝ}
+    {K₁ : ℝ → 𝕜} (hP : ∀ y ∈ Ici x, 0 < P y)
+    (hKle : ∀ y, x ≤ y → ∀ᵐ v ∂volume.restrict (Ioi y), ‖K y v‖ ≤ P y * Q v)
+    (hψG : ∀ᵐ v ∂volume.restrict (Ioi x), P v * Q v * ‖ψ v‖ ≤ G v)
+    (hJG : ∀ᵐ v ∂volume.restrict (Ioi x), Q v * ‖J v‖ ≤ c * G v)
+    (hG : IntegrableOn G (Ioi x)) {h : ℝ → E}
+    (h_eq : ∀ y ∈ Ici x, h y = ∫ v in Ioi y, K y v • (J v + ψ v • h v))
+    (h_isBigO : h =O[ae (volume.restrict (Ioi x))] P) (hP₁ : 0 ≤ P₁)
+    (hK₁le : ∀ᵐ v ∂volume.restrict (Ioi x), ‖K₁ v‖ ≤ P₁ * Q v)
+    (hd : HasDerivAt h (∫ v in Ioi x, K₁ v • (J v + ψ v • h v)) x) :
+    ‖deriv h x‖ ≤ P₁ * c * (Real.exp (∫ v in Ioi x, G v) - 1) := by
+  have hint : IntegrableOn (fun v ↦ G v * Real.exp (∫ u in Ioi v, G u)) (Ioi x) :=
+    hG.mul_comp_integral_Ioi Real.continuous_exp.continuousOn
+  rw [hd.deriv, ← hG.integral_Ioi_mul_exp_integral_Ioi, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le (hint.const_mul _) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi, ae_nonneg_of_kernel_bound hP hKle hψG,
+    hK₁le, hψG, hJG] with v (hv : x < v) ⟨hQv, hGv⟩ hKv hψv hJv
+  have hPv := hP v hv.le
+  have hsub := Ioi_subset_Ioi hv.le
+  -- the sharper bound at `v`
+  have hbound : ‖h v‖ / P v ≤ c * (Real.exp (∫ u in Ioi v, G u) - 1) := by
+    rw [div_le_iff₀ hPv]
+    refine (norm_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae
+      (fun y hy ↦ hP y (hv.le.trans hy)) (fun y hy ↦ hKle y (hv.le.trans hy))
+      (ae_restrict_of_ae_restrict_of_subset hsub hψG)
+      (ae_restrict_of_ae_restrict_of_subset hsub hJG) (hG.mono_set hsub)
+      (fun y hy ↦ h_eq y (hv.le.trans hy))
+      (h_isBigO.mono (ae_mono (Measure.restrict_mono hsub le_rfl)))).trans_eq ?_
+    ring
+  calc ‖K₁ v • (J v + ψ v • h v)‖ ≤ P₁ * (Q v * ‖J v + ψ v • h v‖) :=
+        norm_smul_le_of_norm_le_mul hKv _
+    _ ≤ P₁ * (c * G v + G v * (c * (Real.exp (∫ u in Ioi v, G u) - 1))) := by
+        gcongr
+        refine (weight_add_le_div hPv hQv _ _ _).trans ?_
+        gcongr
+    _ = P₁ * c * (G v * Real.exp (∫ u in Ioi v, G u)) := by ring
+
 /-- **Volterra integral equations, sharper bound on a ray.** Let `‖K y v‖ ≤ Q v` for
 each `y ≥ x` and almost every `v > y`. Assume `‖J v‖ ≤ ‖ψ v‖` for almost every `v > x` and
 `Φ x = ∫ v in Ioi x, Q v * ‖ψ v‖` converges. Then every solution of the Volterra equation
@@ -943,7 +1086,8 @@ solutions bounded on compact intervals is `norm_volterra_solution_le_exp_sub_one
 `norm_volterra_solution_le_of_isBigO_ae` gives with `P = 1`, since `e^t - 1 ≤ t e^t`
 for `t ≥ 0`. For a forcing `J` with `‖J v‖ < ‖ψ v‖` the comparison is with that bound after
 replacing `‖J‖` by `‖ψ‖`, which only enlarges it; the general bound itself can then be smaller,
-for example `0` when `J = 0`. -/
+for example `0` when `J = 0`. It is the case `P = 1`, `c = 1`, `G = Q * ‖ψ‖` of
+`norm_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae`. -/
 theorem norm_volterra_solution_le_exp_sub_one_of_isBigO_ae
     {x : ℝ} (hKle : ∀ y, x ≤ y → ∀ᵐ v ∂volume.restrict (Ioi y), ‖K y v‖ ≤ Q v)
     (hJψ : ∀ᵐ v ∂volume.restrict (Ioi x), ‖J v‖ ≤ ‖ψ v‖) {h : ℝ → E}
@@ -951,34 +1095,15 @@ theorem norm_volterra_solution_le_exp_sub_one_of_isBigO_ae
     (hΦ : IntegrableOn (fun v ↦ Q v * ‖ψ v‖) (Ioi x))
     (h_isBigO : h =O[ae (volume.restrict (Ioi x))] fun _ ↦ (1 : ℝ)) :
     ‖h x‖ ≤ Real.exp (∫ v in Ioi x, Q v * ‖ψ v‖) - 1 := by
-  have hΨ : IntegrableOn (fun v ↦ 1 * Q v * ‖ψ v‖) (Ioi x) := by simpa only [one_mul] using hΦ
-  obtain ⟨M, hM, hle⟩ := exists_integrableOn_volterra_majorant (J := J)
-    (integrableOn_forcing_norm hΦ)
-    (hJψ.mono fun _ hv ↦ mul_le_mul_of_nonneg_left hv (norm_nonneg _)) hΨ h_isBigO
   have hK : ∀ y, x ≤ y → ∀ᵐ v ∂volume.restrict (Ioi y), ‖K y v‖ ≤ (fun _ : ℝ ↦ 1) y * Q v := by
     simpa only [one_mul] using hKle
-  obtain ⟨C, hC⟩ := isBigO_principal.1 (isBigO_principal_Ici_of_volterra_solution hK h_eq hM hle)
-  -- Grönwall's inequality applies to `1 + ‖h‖`, with `P = 1`
-  have hle := le_mul_exp_integral_Ioi_of_le_mul_add_integral_Ioi (u := fun y ↦ 1 + ‖h y‖)
-    (P := fun _ ↦ 1)
-    (g := fun v ↦ Q v * ‖ψ v‖) (A := 1) (C := 1 + C) (by simpa only [mul_assoc] using hΨ)
-    (fun y hy ↦ by have := hC y hy; rw [norm_one, mul_one] at this; linarith)
-    fun y (hy : x ≤ y) b hb hgb ↦ by
-    rw [one_mul, h_eq y hy]
-    gcongr
-    refine norm_integral_le_of_norm_le hgb ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi, hKle y hy,
-      ae_restrict_of_ae_restrict_of_subset (Ioi_subset_Ioi hy) hJψ] with v (hv : y < v) hKv hJv
-    have hQv : 0 ≤ Q v := (norm_nonneg _).trans hKv
-    have hF : ‖J v + ψ v • h v‖ ≤ ‖ψ v‖ * (1 + ‖h v‖) := by
-      refine (norm_add_le _ _).trans ?_
-      rw [mul_add, mul_one]
-      exact add_le_add hJv (norm_smul_le _ _)
-    refine (norm_smul_le _ _).trans ?_
-    rw [mul_assoc]
-    exact mul_le_mul hKv (hF.trans (by gcongr; exact hb v hv)) (norm_nonneg _) hQv
-  simp only [one_mul] at hle
-  linarith
+  have hJG : ∀ᵐ v ∂volume.restrict (Ioi x), Q v * ‖J v‖ ≤ 1 * (Q v * ‖ψ v‖) := by
+    filter_upwards [hKle x le_rfl, hJψ] with v hKv hJv
+    rw [one_mul]
+    exact mul_le_mul_of_nonneg_left hJv ((norm_nonneg _).trans hKv)
+  simpa only [one_mul] using norm_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae
+    (G := fun v ↦ Q v * ‖ψ v‖) (fun _ _ ↦ one_pos) hK
+    (ae_of_all _ fun v ↦ (by rw [one_mul])) hJG hΦ h_eq h_isBigO
 
 /-- **Volterra integral equations, sharper bound.** Suppose `‖K y v‖ ≤ P₀ * Q v` for each
 `y ≥ x` and almost every `v > y`. Assume `‖J v‖ ≤ ‖ψ v‖` for almost every `v > x` and

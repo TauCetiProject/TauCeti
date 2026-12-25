@@ -138,6 +138,9 @@ variable {n : ℕ∞ω} {G M : Type*} [Group G] [TopologicalSpace M] [ChartedSpa
 variable (I n G M) in
 /-- An action by `C^n` maps defines a homomorphism into the group of `C^n` self-diffeomorphisms.
 The individual maps are `Diffeomorph.constSmul`, with inverses given by the inverse elements. -/
+-- The body is exposed for the reason given at `Diffeomorph.constSmul`: fibres of bundles at the
+-- values of the action must reduce.
+@[expose]
 def smulMonoidHom : G →* (M ≃ₘ^n⟮I, I⟯ M) where
   toFun := constSmul I n
   map_one' := constSmul_one.trans one_def.symm

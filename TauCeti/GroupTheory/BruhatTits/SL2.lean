@@ -401,8 +401,7 @@ theorem mem_sl2_weylNormalizer_iff {g : SL(2, K)} :
     induction hg using Subgroup.closure_induction with
     | mem x hx =>
       rcases hx with hx | hx
-      · have hx' := _root_.Matrix.SpecialLinearGroup.mem_diagonalTorus_iff.mp hx
-        exact Or.inl ⟨hx' (by decide), hx' (by decide)⟩
+      · exact Or.inl (_root_.Matrix.SpecialLinearGroup.mem_diagonalTorus_two_iff.mp hx)
       · obtain ⟨_, hx⟩ := Set.mem_iUnion.mp hx
         exact Or.inr hx
     | one => simp
@@ -412,10 +411,8 @@ theorem mem_sl2_weylNormalizer_iff {g : SL(2, K)} :
     | inv x _ hx =>
       rw [_root_.Matrix.SpecialLinearGroup.coe_inv, adjugate_fin_two]
       rcases hx with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [h1, h2]
-  · rintro (⟨h1, h2⟩ | h)
-    · refine T_le_weylNormalizer (_root_.Matrix.SpecialLinearGroup.mem_diagonalTorus_iff.mpr ?_)
-      intro i j hij
-      fin_cases i <;> fin_cases j <;> simp_all
+  · rintro (h | h)
+    · exact T_le_weylNormalizer (_root_.Matrix.SpecialLinearGroup.mem_diagonalTorus_two_iff.mpr h)
     · exact reflectionCoset_subset_weylNormalizer (typeAIndexEquiv 1 ⟨(0, 1), zero_ne_one⟩) h
 
 end RootDatum

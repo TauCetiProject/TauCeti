@@ -26,6 +26,8 @@ for injective representations, see `TauCeti.RepresentationTheory.Continuous.Hom`
 
 ## Main definitions and results
 
+* `ContRepresentation.IsUnitary.toLinearIsometryEquivMonoidHom`: the action by linear isometric
+  equivalences, also on incomplete inner product spaces. Each vector has its original orbit.
 * `ContRepresentation.IsUnitary.toUnitaryMonoidHom`,
   `ContRepresentation.IsUnitary.toUnitaryContinuousMonoidHom`: homomorphism into
   `unitary (V →L[𝕜] V)`.
@@ -44,6 +46,35 @@ noncomputable section
 namespace ContRepresentation
 
 namespace IsUnitary
+
+section InnerProductSpace
+
+variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup V]
+  [InnerProductSpace 𝕜 V] {π : ContRepresentation 𝕜 G V}
+
+/-- The action maps of a unitary group representation, bundled as a homomorphism into the
+group of linear isometric equivalences of the representation space. -/
+def toLinearIsometryEquivMonoidHom (hπ : π.IsUnitary) : G →* (V ≃ₗᵢ[𝕜] V) :=
+  MonoidHom.mk' hπ.toLinearIsometryEquiv fun g h => by
+    ext v
+    simp [mul_apply_eq_comp]
+
+/-- The linear isometry at `g` acts on vectors as `π g`. -/
+@[simp]
+theorem coe_toLinearIsometryEquivMonoidHom_apply (hπ : π.IsUnitary) (g : G) :
+    ⇑(hπ.toLinearIsometryEquivMonoidHom g) = π g := by
+  simp [toLinearIsometryEquivMonoidHom]
+
+/-- Conjugation by the isometry at `g` acts on operators by `x ↦ π g * x * π g⁻¹`. -/
+@[simp]
+theorem conjStarAlgEquiv_toLinearIsometryEquivMonoidHom_apply [CompleteSpace V]
+    (hπ : π.IsUnitary) (g : G) (x : V →L[𝕜] V) :
+    (hπ.toLinearIsometryEquivMonoidHom g).conjStarAlgEquiv x = π g * x * π g⁻¹ := by
+  ext v
+  rw [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, ← LinearIsometryEquiv.inv_def, ← map_inv]
+  simp only [coe_toLinearIsometryEquivMonoidHom_apply, mul_apply_eq_comp]
+
+end InnerProductSpace
 
 section HilbertSpace
 
