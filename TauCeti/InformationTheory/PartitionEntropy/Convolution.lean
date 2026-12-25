@@ -5,9 +5,13 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Probability.UniformOn
 public import TauCeti.InformationTheory.PartitionEntropy
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.InformationTheory.PartitionEntropy.Mixture
+import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.MarkovChain.RandomWalk
 
 /-!
@@ -29,8 +33,12 @@ for the Shannon entropy of a probability measure in natural units, with `H(0) = 
 * `MeasureTheory.Measure.monotone_countablePartitionEntropy_mconvolutionPower` deduces that
   the entropies of the convolution powers of a probability measure or the zero measure are
   nondecreasing.
+* `MeasureTheory.Measure.countablePartitionEntropy_mconvolutionPower_uniformOn_univ` computes
+  `H(μ^{*n}) = log |G|` for `n ≥ 1` when `μ` is the uniform law on a finite group `G`, which is
+  its own convolution power at every positive time.
 
-These bounds also hold for additive convolution on countable discrete additive monoids.
+These bounds also hold for additive convolution on countable discrete additive monoids, and the
+uniform-law formula for additive convolution on finite additive groups.
 For walks on groups, subadditivity and monotonicity underlie the limit formula for Avez
 entropy, the second one taking care of steps of infinite entropy.
 
@@ -131,5 +139,17 @@ theorem monotone_countablePartitionEntropy_mconvolutionPower [IsLeftCancelMul M]
   refine monotone_nat_of_le_succ fun n ↦ ?_
   rw [mconvolutionPower_succ']
   exact countablePartitionEntropy_le_countablePartitionEntropy_mconv_left _ _
+
+/-- On a finite group, the walk with uniform steps has the uniform law at every positive time, so
+its entropy at time `n ≥ 1` is `log |G|`. -/
+@[to_additive countablePartitionEntropy_convolutionPower_uniformOn_univ
+  /-- On a finite additive group, the walk with uniform steps has the uniform law at every positive
+  time, so its entropy at time `n ≥ 1` is `log |G|`. -/]
+theorem countablePartitionEntropy_mconvolutionPower_uniformOn_univ {G : Type*} [Group G]
+    [MeasurableSpace G] [MeasurableSingletonClass G] [Fintype G] {n : ℕ} (hn : n ≠ 0) :
+    countablePartitionEntropy ((uniformOn (Set.univ : Set G)).mconvolutionPower n) id =
+      ENNReal.ofReal (Real.log (Fintype.card G)) := by
+  rw [mconvolutionPower_eq_self_of_isMulLeftInvariant _ hn,
+    countablePartitionEntropy_uniformOn_univ_id]
 
 end MeasureTheory.Measure
