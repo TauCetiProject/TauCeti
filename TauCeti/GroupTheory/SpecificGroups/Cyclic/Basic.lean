@@ -49,6 +49,8 @@ by the powers of a generator.
 * `Subgroup.card_le_card_mul_of_forall_pow_eq_one`: if `G ⧸ T` is cyclic, a subgroup of a finite
   commutative group `G` all of whose elements satisfy `x ^ e = 1` has at most `Nat.card T * e`
   elements.
+* `Subgroup.fst_eq_pow_of_isCyclic`: in a cyclic group of pairs killed by `m`, a power relation
+  between second coordinates of order `m` also holds between the first coordinates.
 
 ## References
 
@@ -190,6 +192,26 @@ theorem card_le_card_mul_of_forall_pow_eq_one {G : Type*} [CommGroup G] [Finite 
     exact (Nat.card_le_card_of_injective _ (Subgroup.inclusion_injective hle)).trans
       ((IsCyclic.card_powMonoidHom_ker (G ⧸ T) e).trans_le (Nat.gcd_le_right _ he))
   exact (Subgroup.card_ker_mul_card_range f).symm.trans_le (Nat.mul_le_mul hker hrange)
+
+/-- In a cyclic group `H` of pairs killed by `m`, if the second coordinate of `x` has order `m`
+and that of `y` is its `b`-th power, then the first coordinate of `y` is the `b`-th power of that
+of `x`. -/
+theorem fst_eq_pow_of_isCyclic {M N : Type*} [Group M] [Group N] {H : Subgroup (M × N)}
+    [IsCyclic H] {m : ℕ} (hm : ∀ x ∈ H, x ^ m = 1) {x y : M × N} (hx : x ∈ H) (hy : y ∈ H)
+    (hxo : orderOf x.2 = m) {b : ℕ} (hb : y.2 = x.2 ^ b) : y.1 = x.1 ^ b := by
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := H)
+  obtain ⟨k, hk⟩ := mem_zpowers_iff.mp (hg ⟨x, hx⟩)
+  obtain ⟨n, hn⟩ := mem_zpowers_iff.mp (hg ⟨y, hy⟩)
+  obtain rfl : (g : M × N) ^ k = x := congrArg Subtype.val hk
+  obtain rfl : (g : M × N) ^ n = y := congrArg Subtype.val hn
+  -- the order of the first coordinate of the generator divides that of the second, which is `m`
+  have ho : orderOf (g : M × N).1 ∣ orderOf (g : M × N).2 :=
+    (orderOf_dvd_of_pow_eq_one (congrArg Prod.fst (hm g g.property))).trans
+      (hxo ▸ orderOf_dvd_of_mem_zpowers ⟨k, rfl⟩)
+  have hdvd : (orderOf (g : M × N).2 : ℤ) ∣ n - k * b :=
+    orderOf_dvd_sub_iff_zpow_eq_zpow.mpr (by simpa [zpow_mul] using hb)
+  simpa [zpow_mul] using
+    orderOf_dvd_sub_iff_zpow_eq_zpow.mp ((Int.natCast_dvd_natCast.mpr ho).trans hdvd)
 
 end Subgroup
 
