@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Coordinate.Metri
 import Mathlib.LinearAlgebra.Basis.Fin
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
+import TauCeti.LinearAlgebra.BilinearForm.ContinuousProd
 
 /-!
 # A Hermitian metric without osculating holomorphic coordinates
@@ -76,8 +77,7 @@ private def stretchedLinear : ℂ × ℂ →L[ℝ] ℂ × ℂ →L[ℝ] ℂ × �
 
 /-- The coefficients `(1 + 2 Re z₂) Re(conj u₁ * v₁) + Re(conj u₂ * v₂)` of the metric. -/
 private def stretchedForm (z : ℂ × ℂ) : ℂ × ℂ →L[ℝ] ℂ × ℂ →L[ℝ] ℝ :=
-  (rePairing.bilinearComp (.fst ℝ ℂ ℂ) (.fst ℝ ℂ ℂ) +
-    rePairing.bilinearComp (.snd ℝ ℂ ℂ) (.snd ℝ ℂ ℂ)) + stretchedLinear z
+  rePairing.prodForm rePairing + stretchedLinear z
 
 private theorem stretchedLinear_apply (x u v : ℂ × ℂ) :
     stretchedLinear x u v = 2 * x.2.re * (conj u.1 * v.1).re := by
@@ -87,8 +87,8 @@ private theorem stretchedLinear_apply (x u v : ℂ × ℂ) :
 private theorem stretchedForm_apply (z u v : ℂ × ℂ) :
     stretchedForm z u v =
       (1 + 2 * z.2.re) * (conj u.1 * v.1).re + (conj u.2 * v.2).re := by
-  rw [stretchedForm, add_apply, add_apply, stretchedLinear_apply]
-  simp [rePairing_apply]
+  rw [stretchedForm, add_apply, add_apply, stretchedLinear_apply,
+    ContinuousLinearMap.prodForm_apply, rePairing_apply, rePairing_apply]
   ring
 
 private theorem hasFDerivAt_stretchedForm (z : ℂ × ℂ) :
@@ -125,15 +125,28 @@ theorem stretchedMetric_inner_I_smul (z : stretchedDomain) (u v : ℂ × ℂ) :
   refine (stretchedMetric_inner z _ _).trans (.trans ?_ (stretchedMetric_inner z u v).symm)
   simp
 
+/-- The preferred charts of the domain are its preferred extended charts, whose model with corners
+is the identity. -/
+private theorem coe_chartAt_stretchedDomain (p : stretchedDomain) :
+    ⇑(chartAt (ℂ × ℂ) p) = extChartAt 𝓘(ℝ, ℂ × ℂ) p := by
+  rw [extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp]
+
+/-- The inverses of the preferred charts of the domain are those of its preferred extended charts,
+whose model with corners is the identity. -/
+private theorem coe_chartAt_stretchedDomain_symm (p : stretchedDomain) :
+    ⇑(chartAt (ℂ × ℂ) p).symm = (extChartAt 𝓘(ℝ, ℂ × ℂ) p).symm := by
+  rw [extChartAt_coe_symm, modelWithCornersSelf_coe_symm, Function.comp_id]
+
 /-- In the preferred chart, the inclusion into `ℂ²`, the metric is given by its coefficients. -/
 private theorem coordinateForm_stretchedMetric (p : stretchedDomain) {z : ℂ × ℂ}
     (hz : z ∈ stretchedDomain) :
     stretchedMetric.coordinateForm (chartAt (ℂ × ℂ) p).symm z = stretchedForm z := by
   have h (v : ℂ × ℂ) :
-      mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) (chartAt (ℂ × ℂ) p).symm z v = v :=
-    stretchedDomain.mfderiv_extChartAt_opens_model_space_symm_apply p hz v
-  have hz' : (((chartAt (ℂ × ℂ) p).symm z : stretchedDomain) : ℂ × ℂ) = z :=
-    congrArg Subtype.val (Opens.extChartAt_opens_model_space_symm_apply (𝕜 := ℝ) p hz)
+      mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) (chartAt (ℂ × ℂ) p).symm z v = v := by
+    rw [coe_chartAt_stretchedDomain_symm]
+    exact stretchedDomain.mfderiv_extChartAt_opens_model_space_symm_apply p hz v
+  have hz' : (((chartAt (ℂ × ℂ) p).symm z : stretchedDomain) : ℂ × ℂ) = z := by
+    rw [coe_chartAt_stretchedDomain_symm, Opens.extChartAt_opens_model_space_symm_apply p hz]
   refine ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun v ↦ ?_
   refine (stretchedMetric.coordinateForm_apply (chartAt (ℂ × ℂ) p).symm z u v).trans ?_
   refine (ofContDiffOnBilin_inner _ _ _ _ _ _).trans ?_
@@ -159,7 +172,8 @@ theorem mextDeriv_fundamentalForm_stretchedMetric_ne_zero :
   let c := chartAt (ℂ × ℂ) p
   have hc : c ∈ IsManifold.maximalAtlas 𝓘(ℂ, ℂ × ℂ) ∞ stretchedDomain :=
     IsManifold.chart_mem_maximalAtlas p
-  have hcp : c p = 0 := stretchedDomain.extChartAt_opens_apply (𝕜 := ℝ) p p
+  have hcp : c p = 0 :=
+    (congrFun (coe_chartAt_stretchedDomain p) p).trans (stretchedDomain.extChartAt_opens_apply p p)
   have h0 : (0 : ℂ × ℂ) ∈ c.target := hcp ▸ mem_chart_target _ p
   have hp : c.symm 0 = p := by rw [← hcp]; exact c.left_inv (mem_chart_source _ p)
   have hd : fderiv ℝ (stretchedMetric.coordinateForm c.symm) 0 = stretchedLinear := by

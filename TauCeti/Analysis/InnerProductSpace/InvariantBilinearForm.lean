@@ -21,7 +21,6 @@ finite-dimensional, this form has an orthonormal complex basis.
 
 ## Main results
 
-* `LinearMap.BilinForm.apply_I_smul_right`: `B(u, i v) = -B(i u, v)`.
 * `LinearMap.BilinForm.IsSymm.exists_basis_hermitian_orthonormal`: a complex basis orthonormal for
   the Hermitian form of `B`.
 -/
@@ -34,28 +33,15 @@ namespace LinearMap.BilinForm
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [Module ℂ V] {B : LinearMap.BilinForm ℝ V}
 
-/-- For a real bilinear form invariant under `i`, multiplication by `i` moves from the second slot
-to the first with a sign. -/
-theorem apply_I_smul_right (hI : ∀ u v, B (I • u) (I • v) = B u v) (u v : V) :
-    B u (I • v) = -B (I • u) v := by
-  have h := hI (I • u) v
-  rw [smul_smul, I_mul_I, neg_one_smul, map_neg, LinearMap.neg_apply] at h
-  rw [← h, neg_neg]
-
 /-- A positive definite symmetric real bilinear form `B` invariant under `i` has a complex basis
 which is orthonormal for the Hermitian form `B(u, v) + i B(i u, v)`. -/
 theorem IsSymm.exists_basis_hermitian_orthonormal [IsScalarTower ℝ ℂ V] [FiniteDimensional ℂ V]
     (hB : B.IsSymm) (hpos : ∀ v, v ≠ 0 → 0 < B v v) (hI : ∀ u v, B (I • u) (I • v) = B u v) :
     ∃ b : Module.Basis (Fin (Module.finrank ℂ V)) ℂ V, ∀ i j,
       (⟨B (b i) (b j), B (I • b i) (b j)⟩ : ℂ) = if i = j then 1 else 0 := by
-  -- For an invariant form, the Levi form of `2 B` is `B(u, v) + i B(i u, v)`.
-  have h (u v : V) : ((2 : ℝ) • B).leviForm u v = ⟨B u v, B (I • u) v⟩ := by
-    apply Complex.ext
-    · simp [hI]; ring
-    · simp [apply_I_smul_right hI]; ring
   have hs : ((2 : ℝ) • B).IsSymm := ⟨fun u v ↦ by simp [hB.eq u v]⟩
   obtain ⟨b, hb⟩ := (isSymm_leviForm hs).exists_basis_orthonormal fun v hv ↦ by
-    rw [h]; exact hpos v hv
-  exact ⟨b, fun i j ↦ (h _ _).symm.trans (hb i j)⟩
+    rw [leviForm_two_smul_apply hI]; exact hpos v hv
+  exact ⟨b, fun i j ↦ (leviForm_two_smul_apply hI _ _).symm.trans (hb i j)⟩
 
 end LinearMap.BilinForm

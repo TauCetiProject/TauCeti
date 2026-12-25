@@ -5,20 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Geometry.Manifold.Complex.KahlerMetric
 public import TauCeti.Geometry.Manifold.Complex.TwoFormHermitianForm
-public import TauCeti.Geometry.Manifold.Riemannian.Pullback.CoordinateForm
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Coordinate.Form
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Complex.HermitianOsculation
 import TauCeti.Analysis.InnerProductSpace.InvariantBilinearForm
 import TauCeti.Geometry.Manifold.Complex.InverseFunction
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ModelSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.LinearAlgebra.Complex.BasisExt
+import TauCeti.LinearAlgebra.Complex.LeviForm
 
 /-!
 # Osculating holomorphic coordinates
@@ -50,6 +55,10 @@ The metric read in coordinates is the field of real bilinear forms
 
 ## Main results
 
+* `Bundle.ContMDiffRiemannianMetric.isHermitian_hermitianMatrix` and
+  `Bundle.ContMDiffRiemannianMetric.posDef_hermitianMatrix`: the matrix of a Hermitian metric in
+  holomorphic coordinates is Hermitian, and positive definite for linearly independent vectors where
+  the coordinates are immersive.
 * `Bundle.ContMDiffRiemannianMetric.mextDeriv_fundamentalForm_apply_mfderiv`: `dω` in a holomorphic
   chart, through the first derivative of the metric.
 * `Bundle.ContMDiffRiemannianMetric.mextDeriv_fundamentalForm_eq_zero_iff`: `dω = 0` at a point as
@@ -123,6 +132,59 @@ theorem hermitianMatrix_apply_eq_ofReal_add (ψ : E → M) (w : E) (j k : ι) :
       Complex.I * (g.coordinateForm ψ w (Complex.I • b j) (b k) : ℂ) := by
   rw [hermitianMatrix_apply, Complex.mk_eq_add_mul_I, mul_comm]
 
+variable {g} in
+/-- In holomorphic coordinates, the entries of the matrix of a Hermitian metric are the values of a
+sesquilinear form, the Levi form of twice the metric. -/
+private theorem hermitianMatrix_apply_eq_leviForm
+    (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
+    {ψ : E → M} {w : E} (hψ : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) ψ w) (j k : ι) :
+    g.hermitianMatrix b ψ w j k =
+      ((2 : ℝ) • (g.coordinateForm ψ w).toBilinForm).leviForm (b j) (b k) :=
+  (LinearMap.BilinForm.leviForm_two_smul_apply (B := (g.coordinateForm ψ w).toBilinForm)
+    (coordinateForm_I_smul_I_smul hg hψ) _ _).symm
+
+variable {g} in
+/-- In holomorphic coordinates, the matrix of a Hermitian metric is Hermitian. -/
+theorem isHermitian_hermitianMatrix
+    (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
+    {ψ : E → M} {w : E} (hψ : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) ψ w) :
+    (g.hermitianMatrix b ψ w).IsHermitian := by
+  have hs : ((2 : ℝ) • (g.coordinateForm ψ w).toBilinForm).IsSymm :=
+    ⟨fun u v ↦ by simp [g.coordinateForm_comm ψ w u v]⟩
+  ext j k
+  rw [Matrix.conjTranspose_apply, hermitianMatrix_apply_eq_leviForm b hg hψ,
+    hermitianMatrix_apply_eq_leviForm b hg hψ]
+  exact (LinearMap.BilinForm.isSymm_leviForm hs).eq _ _
+
+open scoped ComplexOrder in
+variable {g b} in
+/-- In holomorphic coordinates that are immersive at `w`, the matrix of a Hermitian metric in a
+linearly independent family of vectors is positive definite at `w`. -/
+theorem posDef_hermitianMatrix
+    (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
+    {ψ : E → M} {w : E} (hψ : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) ψ w)
+    (hinj : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)) (hb : LinearIndependent ℂ b) :
+    (g.hermitianMatrix b ψ w).PosDef := by
+  refine ⟨isHermitian_hermitianMatrix b hg hψ, fun x hx ↦ ?_⟩
+  -- The quadratic form of the matrix at `x` is the Hermitian form at `v = ∑ x j • b j`.
+  set v := Finsupp.linearCombination ℂ b x with hv
+  have hv0 : v ≠ 0 := fun h ↦ hx (linearIndependent_iff.1 hb x h)
+  have hI := coordinateForm_I_smul_I_smul hg hψ
+  have hsum : (x.sum fun i xi ↦ x.sum fun j xj ↦ star xi * g.hermitianMatrix b ψ w i j * xj) =
+      ((2 : ℝ) • (g.coordinateForm ψ w).toBilinForm).leviForm v v := by
+    simp only [hv, Finsupp.linearCombination_apply, Finsupp.sum, map_sum, LinearMap.sum_apply,
+      map_smul, LinearMap.map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, Finset.mul_sum,
+      hermitianMatrix_apply_eq_leviForm b hg hψ]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+      simp only [starRingEnd_apply]; ring
+  rw [hsum, LinearMap.BilinForm.leviForm_two_smul_apply
+    (B := (g.coordinateForm ψ w).toBilinForm) hI, Complex.pos_iff]
+  refine ⟨g.coordinateForm_apply_self_pos hinj hv0, ?_⟩
+  have h := LinearMap.BilinForm.apply_I_smul_right (B := (g.coordinateForm ψ w).toBilinForm) hI v v
+  simp only [ContinuousLinearMap.toBilinForm_apply, g.coordinateForm_comm ψ w v] at h ⊢
+  linarith
+
 /-- The matrix of the metric near `w` depends only on `ψ` near `w`. -/
 theorem _root_.Filter.EventuallyEq.hermitianMatrix {ψ ψ' : E → M} {w : E} (h : ψ =ᶠ[𝓝 w] ψ') :
     g.hermitianMatrix b ψ =ᶠ[𝓝 w] g.hermitianMatrix b ψ' := by
@@ -172,17 +234,14 @@ private theorem derivative_coordinateForm_symmetries
     fderiv ℝ (g.coordinateForm e.symm) w x u v = fderiv ℝ (g.coordinateForm e.symm) w x v u ∧
       fderiv ℝ (g.coordinateForm e.symm) w x (Complex.I • u) (Complex.I • v) =
         fderiv ℝ (g.coordinateForm e.symm) w x u v := by
+  refine ⟨fderiv_apply_apply_comm (.of_forall fun y ↦ g.coordinateForm_comm _ y u v) x, ?_⟩
   have hd := g.hasFDerivAt_coordinateForm_apply (g.differentiableAt_coordinateForm_symm he hw)
   have hI : (fun y ↦ g.coordinateForm e.symm y (Complex.I • u) (Complex.I • v)) =ᶠ[𝓝 w]
       fun y ↦ g.coordinateForm e.symm y u v := by
     filter_upwards [e.open_target.mem_nhds hw] with y hy
     exact coordinateForm_I_smul_I_smul hg
       ((contMDiffAt_symm_of_mem_maximalAtlas he hy).mdifferentiableAt (by simp)) u v
-  have hc : (fun y ↦ g.coordinateForm e.symm y u v) = fun y ↦ g.coordinateForm e.symm y v u :=
-    funext fun y ↦ g.coordinateForm_comm _ y u v
-  constructor
-  · exact DFunLike.congr_fun ((hd u v).unique (hc ▸ hd v u)) x
-  · exact DFunLike.congr_fun ((hd _ _).unique ((hd u v).congr_of_eventuallyEq hI)) x
+  exact DFunLike.congr_fun ((hd _ _).unique ((hd u v).congr_of_eventuallyEq hI)) x
 
 omit [FiniteDimensional ℂ E] in
 include hg in
@@ -254,9 +313,9 @@ theorem mextDeriv_fundamentalForm_apply_mfderiv (he : e ∈ IsManifold.maximalAt
   have hsm := (g.fundamentalForm hg).contMDiff (e.symm w)
   let φ : E → E [⋀^Fin 2]→L[ℝ] ℝ := mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (g.fundamentalForm hg).val
   have hφ : DifferentiableAt ℝ φ w :=
-    (RoughForm.contDiffWithinAt_of_contMDiffWithinAt_modelSpace (n := 1) (s := univ)
-      ((hsm.of_le (by simp)).mpullback_form hψℝ (by simp)).contMDiffWithinAt).contDiffAt univ_mem
-        |>.differentiableAt one_ne_zero
+    (((g.fundamentalForm hg).contDiffOn_mpullback e.open_target
+      (contMDiffOn_symm_of_mem_maximalAtlas (IsManifold.maximalAtlas_subset_restrictScalars ℝ he)))
+        |>.contDiffAt (e.open_target.mem_nhds hw)).differentiableAt (by simp)
   have hd := g.hasFDerivAt_coordinateForm_apply (g.differentiableAt_coordinateForm_symm he hw)
   have hφA (t u v : E) : fderiv ℝ φ w t ![u, v] = A t (Complex.I • u) v := by
     have heq : (fun y ↦ φ y ![u, v]) =ᶠ[𝓝 w]
@@ -367,32 +426,40 @@ theorem exists_mem_maximalAtlas_quadratic (he₀ : e₀ ∈ IsManifold.maximalAt
         e.symm =ᶠ[𝓝 0] (fun w ↦ e₀.symm (w - (2⁻¹ : ℂ) • Γ w w)) ∧
         g.coordinateForm e.symm 0 = g.coordinateForm e₀.symm 0 ∧
         fderiv ℝ (g.coordinateForm e.symm) 0 = 0 := by
-  have hA := (g.differentiableAt_coordinateForm_symm he₀ h₀).hasFDerivAt
   have hAs := fun x u v ↦ (g.derivative_coordinateForm_symmetries hg he₀ h₀ x u v).1
   have hAI := fun x u v ↦ (g.derivative_coordinateForm_symmetries hg he₀ h₀ x u v).2
   obtain ⟨hGs, hGI, hG⟩ := g.coordinateForm_symm_properties hg he₀ h₀
-  obtain ⟨Γ, hΓ⟩ := exists_apply_apply_eq_add_div_two hG hGI hAI
+  have hGn : (g.coordinateForm e₀.symm 0).toBilinForm.Nondegenerate :=
+    ⟨fun u hu ↦ by_contra fun h ↦ (hG u h).ne' (hu u),
+      fun v hv ↦ by_contra fun h ↦ (hG v h).ne' (hv v)⟩
+  obtain ⟨Γ, hΓ⟩ := exists_apply_apply_eq_add_div_two hGn hGI hAI
   have hΓs : ∀ u v, Γ u v = Γ v u :=
-    (forall_apply_comm_iff_cyclic_sum_eq_zero hGs hG hGI hAs hAI hΓ).2
+    (forall_apply_comm_iff_cyclic_sum_eq_zero hGs hGn hGI hAs hAI hΓ).2
       ((g.mextDeriv_fundamentalForm_eq_zero_iff hg he₀ h₀).1 hω)
   let φ : E → E := fun w ↦ w - (2⁻¹ : ℂ) • Γ w w
   have hφ (w : E) : HasFDerivAt (𝕜 := ℂ) φ (.id ℂ E - Γ w) w :=
     Γ.hasFDerivAt_sub_half_smul_apply_apply hΓs w
   have hφ0 : φ 0 = 0 := by simp [φ]
-  obtain ⟨e, he, h0, heq, hform'⟩ := g.exists_mem_maximalAtlas_coordinateForm_eq he₀ hφ
+  -- The real differential of `φ`, and its derivative at the origin.
+  have hφ' : fderiv ℝ φ = fun w ↦ (.id ℂ E - Γ w : E →L[ℂ] E).restrictScalars ℝ :=
+    funext fun w ↦ ((hφ w).restrictScalars ℝ).fderiv
+  have hφ'' : HasFDerivAt (fderiv ℝ φ)
+      ((ContinuousLinearMap.restrictScalarsL ℂ E E ℝ ℝ).comp (-Γ.restrictScalars ℝ)) 0 :=
+    hφ' ▸ (ContinuousLinearMap.restrictScalarsL ℂ E E ℝ ℝ).hasFDerivAt.comp 0
+      (((Γ.hasFDerivAt (x := 0)).restrictScalars ℝ).const_sub (.id ℂ E))
+  obtain ⟨e, he, h0, heq, hform⟩ := g.exists_mem_maximalAtlas_coordinateForm_eq he₀ hφ
     (by rw [map_zero, sub_zero]; exact bijective_id) (by rwa [hφ0])
-  -- The form in the new chart, near the origin.
-  have hform (u v : E) : (fun w ↦ g.coordinateForm e.symm w u v) =ᶠ[𝓝 0]
-      fun w ↦ g.coordinateForm e₀.symm (φ w) (u - Γ w u) (v - Γ w v) :=
-    hform'.mono fun w hw ↦ hw u v
   refine ⟨Γ, hΓs, hΓ, e, he, h0, heq, ?_, ?_⟩
   · ext u v
-    simpa [hφ0] using (hform u v).eq_of_nhds
+    simpa [hφ0] using hform.self_of_nhds u v
   · ext x u v
-    have h₁ := g.hasFDerivAt_coordinateForm_apply (g.differentiableAt_coordinateForm_symm he h0) u v
-    have h₂ := (hasFDerivAt_apply_sub_apply_sub hA
-      (apply_apply_left_add_apply_apply_right hGs hAs hAI hΓ) u v).congr_of_eventuallyEq (hform u v)
-    exact DFunLike.congr_fun (h₁.unique h₂) x
+    have h := DifferentiableAt.fderiv_apply_of_bilinear_pullback (B := g.coordinateForm e.symm)
+      (hφ0.symm ▸ g.differentiableAt_coordinateForm_symm he₀ h₀)
+      ((hφ 0).restrictScalars ℝ).differentiableAt hφ''.differentiableAt
+      (hform.mono fun w hw u v ↦ by
+        simp only [hw, hφ', ContinuousLinearMap.coe_restrictScalars']) x u v
+    rw [h, hφ''.fderiv, hφ', hφ0]
+    simp [← apply_apply_left_add_apply_apply_right hGs hAs hAI hΓ x u v]
 
 include hg in
 /-- Around every point there are centred holomorphic coordinates in which the matrix of a Hermitian
