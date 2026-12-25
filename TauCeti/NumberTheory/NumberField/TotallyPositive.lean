@@ -66,7 +66,8 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   (`not_isReal_of_isTotallyComplex` makes `IsTotallyPositive` `simp` to `True`).
 * `NumberField.totallyPositiveIntegerUnits`: the corresponding subgroup of the arithmetic
   units `(𝓞 K)ˣ`, the preimage of `totallyPositiveUnits` under `(𝓞 K)ˣ → Kˣ`, with
-  `mem_totallyPositiveIntegerUnits` and `sq_mem_totallyPositiveIntegerUnits`.
+  `mem_totallyPositiveIntegerUnits`, `sq_mem_totallyPositiveIntegerUnits` and
+  `square_le_totallyPositiveIntegerUnits`.
 * `NumberField.exists_isTotallyPositive_sub_mem`: every residue class modulo a nonzero ideal of
   `𝓞 K` contains a nonzero totally positive integer.
 * `NumberField.ratCast_norm_eq_prod_dite`: the signed product formula, writing the norm
@@ -91,7 +92,9 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   `M` of `K`, the totally positive units `u` with `u M = M`, with membership criterion
   `Submodule.mem_multiplierUnits`. They do not change when `M` is rescaled
   (`Submodule.multiplierUnits_smul`), and for an `𝓞 K`-submodule they contain the image of
-  `totallyPositiveIntegerUnits` (`Submodule.units_map_mem_multiplierUnits_restrictScalars`).
+  `totallyPositiveIntegerUnits` (`Submodule.units_map_mem_multiplierUnits_restrictScalars`). For
+  the ring of integers itself, `U⁺` is exactly the image of `totallyPositiveIntegerUnits`
+  (`Submodule.multiplierUnits_toSubmodule_integralClosure`).
 -/
 
 public section
@@ -307,6 +310,14 @@ theorem sq_mem_totallyPositiveIntegerUnits (u : (𝓞 K)ˣ) :
     u ^ 2 ∈ totallyPositiveIntegerUnits := by
   rw [totallyPositiveIntegerUnits, Subgroup.mem_comap, map_pow]
   exact sq_mem_totallyPositiveUnits _
+
+omit [NumberField K] in
+/-- The squares of integer units are totally positive integer units. -/
+theorem square_le_totallyPositiveIntegerUnits :
+    Subgroup.square (𝓞 K)ˣ ≤ totallyPositiveIntegerUnits := by
+  intro u hu
+  obtain ⟨v, rfl⟩ := Subgroup.mem_square.mp hu
+  simpa only [sq] using sq_mem_totallyPositiveIntegerUnits v
 
 omit [NumberField K] in
 /-- For a totally complex field every integer unit is (vacuously) totally positive:
@@ -588,5 +599,30 @@ theorem units_map_mem_multiplierUnits_restrictScalars (I : Submodule (𝓞 K) K)
   refine mem_multiplierUnits.mpr ⟨NumberField.mem_totallyPositiveIntegerUnits.mp hu, fun m ↦ ?_⟩
   simp only [Units.coe_map, MonoidHom.coe_ofClass, restrictScalars_mem]
   simpa [Units.smul_def, Algebra.smul_def] using (I.smul_mem_iff' u).symm
+
+/-- **`U⁺` of the ring of integers.** The totally positive multiplier units of the ring of integers
+`𝓞 K` of a field `K`, viewed as a `ℤ`-submodule of `K`, are the images of the totally positive
+units of `𝓞 K`: a unit `u` of `K` with `u 𝓞 K = 𝓞 K` lies in `𝓞 K` together with its inverse. -/
+theorem multiplierUnits_toSubmodule_integralClosure :
+    (Subalgebra.toSubmodule (integralClosure ℤ K)).multiplierUnits =
+      NumberField.totallyPositiveIntegerUnits.map
+        (Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K)) := by
+  ext u
+  simp only [mem_multiplierUnits, Subalgebra.mem_toSubmodule, Subgroup.mem_map,
+    NumberField.mem_totallyPositiveIntegerUnits]
+  constructor
+  · rintro ⟨hpos, hmul⟩
+    have h₁ : (u : K) ∈ integralClosure ℤ K := by simpa using (hmul 1).1 (one_mem _)
+    have h₂ : ((u⁻¹ : Kˣ) : K) ∈ integralClosure ℤ K := (hmul ((u⁻¹ : Kˣ) : K)).2 (by simp)
+    have h₃ : (⟨_, h₁⟩ : 𝓞 K) * ⟨_, h₂⟩ = 1 := by ext; simp
+    have h₄ : (⟨_, h₂⟩ : 𝓞 K) * ⟨_, h₁⟩ = 1 := by ext; simp
+    let v : (𝓞 K)ˣ := ⟨_, _, h₃, h₄⟩
+    exact ⟨v, by simpa [v] using hpos, Units.ext (by simp [v])⟩
+  · rintro ⟨v, hv, rfl⟩
+    -- The image of an element of `𝓞 K` lies in the integral closure of `ℤ` in `K`.
+    have hint (w : 𝓞 K) : algebraMap (𝓞 K) K w ∈ integralClosure ℤ K :=
+      (mem_integralClosure_iff ℤ K).2 (RingOfIntegers.isIntegral_coe w)
+    refine ⟨hv, fun m => ⟨fun hm => mul_mem (hint _) hm, fun hm => ?_⟩⟩
+    simpa [← mul_assoc, ← map_mul] using mul_mem (hint ↑v⁻¹) hm
 
 end Submodule

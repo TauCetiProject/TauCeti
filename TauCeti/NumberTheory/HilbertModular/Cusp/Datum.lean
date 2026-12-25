@@ -122,6 +122,9 @@ repeated in the resolution cycle of the cusp. -/
 noncomputable def repetition : ℕ :=
   D.V.relIndex D.M.multiplierUnits
 
+theorem repetition_def : D.repetition = D.V.relIndex D.M.multiplierUnits :=
+  (rfl)
+
 theorem repetition_ne_zero : D.repetition ≠ 0 :=
   D.relIndex_ne_zero
 
@@ -130,7 +133,7 @@ theorem repetition_pos : 0 < D.repetition :=
 
 /-- The repetition is one exactly when `V` is the whole group `U_M⁺`. -/
 theorem repetition_eq_one_iff : D.repetition = 1 ↔ D.V = D.M.multiplierUnits := by
-  rw [repetition, Subgroup.relIndex_eq_one]
+  rw [repetition_def, Subgroup.relIndex_eq_one]
   exact ⟨fun h => le_antisymm D.V_le h, fun h => h.ge⟩
 
 /-- The cusp datum `G(M, U_M⁺)` of a lattice `M` of rank two, whose multiplier group is the whole
@@ -165,9 +168,11 @@ a real quadratic field this is the type of the cusp `∞` of the Hilbert modular
 `GL₂⁺(R)` (Hirzebruch 1973, §2). -/
 noncomputable def levelOne [NumberField F] (hF : finrank ℚ F = 2) : CuspDatum F :=
   ofLattice (Subalgebra.toSubmodule (integralClosure ℤ F))
-    (Module.Finite.iff_fg.1 <| inferInstanceAs (Module.Finite ℤ (NumberField.RingOfIntegers F)))
+    (Module.Finite.iff_fg.1 <|
+      have := IsIntegralClosure.finite ℤ ℚ F (integralClosure ℤ F)
+      .equiv (Subalgebra.toSubmoduleEquiv (integralClosure ℤ F)))
     (by
-      rw [← hF, ← NumberField.RingOfIntegers.rank]
+      rw [← hF, ← IsIntegralClosure.rank ℤ ℚ F (integralClosure ℤ F)]
       exact (Subalgebra.toSubmoduleEquiv (integralClosure ℤ F)).finrank_eq)
 
 @[simp]
@@ -198,14 +203,14 @@ noncomputable def levelOneSquare [NumberField F] (hF : finrank ℚ F = 2) : Cusp
   V := (Subgroup.square (𝓞 F)ˣ).map (Units.map (algebraMap (𝓞 F) F : 𝓞 F →* F))
   V_le := by
     rw [Submodule.multiplierUnits_toSubmodule_integralClosure]
-    exact Subgroup.map_mono TauCeti.NumberField.square_le_totallyPositiveIntegerUnits
+    exact Subgroup.map_mono NumberField.square_le_totallyPositiveIntegerUnits
   relIndex_ne_zero := by
     rw [Submodule.multiplierUnits_toSubmodule_integralClosure,
       Subgroup.relIndex_map_map_of_injective _ _
         (Units.map_injective (f := (algebraMap (𝓞 F) F : 𝓞 F →* F)) RingOfIntegers.coe_injective)]
     refine ne_zero_of_dvd_ne_zero ?_
       (Subgroup.relIndex_dvd_index_of_le
-        TauCeti.NumberField.square_le_totallyPositiveIntegerUnits)
+        NumberField.square_le_totallyPositiveIntegerUnits)
     rw [units_sq_index_eq]
     positivity
 
@@ -225,7 +230,7 @@ of units in the totally positive units of the ring of integers. -/
 theorem repetition_levelOneSquare [NumberField F] (hF : finrank ℚ F = 2) :
     (levelOneSquare hF).repetition =
       (Subgroup.square (𝓞 F)ˣ).relIndex totallyPositiveIntegerUnits := by
-  rw [repetition, levelOneSquare_V, levelOneSquare_M,
+  rw [repetition_def, levelOneSquare_V, levelOneSquare_M,
     Submodule.multiplierUnits_toSubmodule_integralClosure,
     Subgroup.relIndex_map_map_of_injective _ _
         (Units.map_injective (f := (algebraMap (𝓞 F) F : 𝓞 F →* F)) RingOfIntegers.coe_injective)]
@@ -294,22 +299,27 @@ self-intersection `2 - b₁`). -/
 noncomputable def resolutionCycle (v₁ : F →+* ℝ) (x y : F) : List ℤ :=
   (List.replicate D.repetition ((hjPeriod v₁ (x / y)).map fun b => -b)).flatten
 
+theorem resolutionCycle_def (v₁ : F →+* ℝ) (x y : F) :
+    D.resolutionCycle v₁ x y =
+      (List.replicate D.repetition ((hjPeriod v₁ (x / y)).map fun b => -b)).flatten :=
+  (rfl)
+
 @[simp]
 theorem length_resolutionCycle (v₁ : F →+* ℝ) (x y : F) :
     (D.resolutionCycle v₁ x y).length = D.repetition * (hjPeriod v₁ (x / y)).length := by
-  simp [resolutionCycle]
+  simp [resolutionCycle_def]
 
 @[simp]
 theorem mem_resolutionCycle {v₁ : F →+* ℝ} {x y : F} {c : ℤ} :
     c ∈ D.resolutionCycle v₁ x y ↔ -c ∈ hjPeriod v₁ (x / y) := by
-  simp [resolutionCycle, D.repetition_ne_zero]
+  simp [resolutionCycle_def, D.repetition_ne_zero]
 
 /-- The sum `∑ (2 - bᵢ)` over the resolution cycle read from a basis is `k` times the sum over one
 period. -/
 theorem sum_map_resolutionCycle (v₁ : F →+* ℝ) (x y : F) :
     ((D.resolutionCycle v₁ x y).map ((2 : ℤ) + ·)).sum =
       (D.repetition : ℤ) * ((hjPeriod v₁ (x / y)).map (2 - ·)).sum := by
-  simp [resolutionCycle, List.sum_flatten, Function.comp_def, sub_eq_add_neg]
+  simp [resolutionCycle_def, List.sum_flatten, Function.comp_def, sub_eq_add_neg]
 
 namespace IsReducedBasis
 
@@ -321,7 +331,7 @@ theorem isRotated_resolutionCycle (h : D.IsReducedBasis v₁ v₂ x y)
     (h' : D.IsReducedBasis v₁ v₂ x' y') :
     D.resolutionCycle v₁ x y ~r D.resolutionCycle v₁ x' y' := by
   obtain ⟨n, hn⟩ := (h.isRotated_hjPeriod h').map fun b => -b
-  exact ⟨n, by rw [resolutionCycle, resolutionCycle, List.rotate_flatten_replicate, hn]⟩
+  exact ⟨n, by rw [resolutionCycle_def, resolutionCycle_def, List.rotate_flatten_replicate, hn]⟩
 
 /-- **The cusp cycle is negative definite.** The intersection form of the resolution cycle read
 from a reduced basis of a cusp datum is negative definite, so the cycle contracts to a normal
@@ -357,28 +367,36 @@ length `d` of the period times the repetition `k`. -/
 noncomputable def cycleLength (v₁ v₂ : F →+* ℝ) : ℕ :=
   D.repetition * (D.period v₁ v₂).length
 
+theorem cycleLength_def (v₁ v₂ : F →+* ℝ) :
+    D.cycleLength v₁ v₂ = D.repetition * (D.period v₁ v₂).length :=
+  (rfl)
+
 /-- The **cycle sum** of a cusp datum: the sum of `2 - bᵢ` over the `dk` curves of the resolution
 cycle, that is, of `2 + Sᵢ²` over its curves `Sᵢ` when `dk ≥ 2`. -/
 noncomputable def cycleSum (v₁ v₂ : F →+* ℝ) : ℤ :=
   (D.repetition : ℤ) * ((D.period v₁ v₂).map (2 - ·)).sum
 
+theorem cycleSum_def (v₁ v₂ : F →+* ℝ) :
+    D.cycleSum v₁ v₂ = (D.repetition : ℤ) * ((D.period v₁ v₂).map (2 - ·)).sum :=
+  (rfl)
+
 /-- The cycle length of a cusp datum is the length of its resolution cycle read from any reduced
 basis. -/
 theorem IsReducedBasis.length_resolutionCycle (h : D.IsReducedBasis v₁ v₂ x y) :
     (D.resolutionCycle v₁ x y).length = D.cycleLength v₁ v₂ := by
-  rw [CuspDatum.length_resolutionCycle, cycleLength, h.isRotated_period.perm.length_eq]
+  rw [CuspDatum.length_resolutionCycle, cycleLength_def, h.isRotated_period.perm.length_eq]
 
 /-- The cycle sum of a cusp datum is the sum of `2 + c` over the entries `c = -bᵢ` of its
 resolution cycle read from any reduced basis. -/
 theorem IsReducedBasis.sum_map_resolutionCycle (h : D.IsReducedBasis v₁ v₂ x y) :
     ((D.resolutionCycle v₁ x y).map ((2 : ℤ) + ·)).sum = D.cycleSum v₁ v₂ := by
-  rw [CuspDatum.sum_map_resolutionCycle, cycleSum, ((h.isRotated_period.map _).perm.sum_eq)]
+  rw [CuspDatum.sum_map_resolutionCycle, cycleSum_def, ((h.isRotated_period.map _).perm.sum_eq)]
 
 /-- The resolution cycle consists of a single nodal curve exactly when the period has length one
 and every totally positive multiplier unit lies in `V`. -/
 theorem cycleLength_eq_one_iff :
     D.cycleLength v₁ v₂ = 1 ↔ (D.period v₁ v₂).length = 1 ∧ D.V = D.M.multiplierUnits := by
-  rw [cycleLength, mul_eq_one, D.repetition_eq_one_iff, and_comm]
+  rw [cycleLength_def, mul_eq_one, D.repetition_eq_one_iff, and_comm]
 
 /-! ### The multiplier group of a reduced basis -/
 
@@ -401,7 +419,7 @@ theorem V_eq_zpowers [CharZero F] (hF : finrank ℚ F = 2) (h : D.IsReducedBasis
     h.isReduced.orderOf_mk0_hjMultiplier (h.isReduced.mem_periodicPts_of_finrank_le_two hF.le)
   obtain ⟨n, hn⟩ := (Subgroup.le_zpowers_iff ε D.V).1 (hU ▸ D.V_le)
   have hk : D.repetition = n := by
-    rw [repetition, hU, hn, ← zpow_natCast, Subgroup.relIndex_zpowers_zpow, hε]
+    rw [repetition_def, hU, hn, ← zpow_natCast, Subgroup.relIndex_zpowers_zpow, hε]
     simp
   rw [hk, hn]
 
