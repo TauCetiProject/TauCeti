@@ -228,6 +228,16 @@ theorem _root_.AffineMap.coe_mem_polynomialsDegLE [Finite ι]
   simpa using (MultilinearMap.ofSubsingleton (RingHom.id ℝ) (EuclideanSpace ℝ ι) ℝ (0 : Fin 1)
     f.linear).apply_const_mem_polynomialsDegLE
 
+/-- Polynomial functions of degree at most one are exactly the affine functions. -/
+theorem mem_polynomialsDegLE_one_iff {ι : Type*} [Finite ι] {f : EuclideanSpace ℝ ι → ℝ} :
+    f ∈ polynomialsDegLE ι 1 ↔ ∃ g : EuclideanSpace ℝ ι →ᵃ[ℝ] ℝ, ⇑g = f := by
+  classical
+  refine ⟨fun hf ↦ ?_, fun ⟨g, hg⟩ ↦ hg ▸ g.coe_mem_polynomialsDegLE⟩
+  let := Fintype.ofFinite ι
+  obtain ⟨p, hp, rfl⟩ := (mem_polynomialsDegLE_iff ι).1 hf
+  obtain ⟨ℓ, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hp
+  exact ⟨ℓ.comp (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap.toAffineMap, by ext; simp⟩
+
 /-- Every partial sum `p.partialSum N` of a real formal multilinear series on Euclidean space is a
 polynomial function of degree at most `N - 1`. -/
 theorem _root_.FormalMultilinearSeries.partialSum_mem_polynomialsDegLE {ι : Type*} [Finite ι]
@@ -555,16 +565,6 @@ theorem fderiv_apply_mem_polynomialsDegLE {ι : Type*} [Finite ι] {m : ℕ}
   refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ (v i) ?_
   rw [polynomialEvalₗ_mem_polynomialsDegLE_iff]
   exact (p.totalDegree_pderiv_le i).trans (Nat.sub_le_sub_right hp 1)
-
-/-- Polynomial functions of degree at most one are exactly the affine functions. -/
-theorem mem_polynomialsDegLE_one_iff {ι : Type*} [Finite ι] {f : EuclideanSpace ℝ ι → ℝ} :
-    f ∈ polynomialsDegLE ι 1 ↔ ∃ g : EuclideanSpace ℝ ι →ᵃ[ℝ] ℝ, ⇑g = f := by
-  classical
-  refine ⟨fun hf ↦ ?_, fun ⟨g, hg⟩ ↦ hg ▸ g.coe_mem_polynomialsDegLE⟩
-  let := Fintype.ofFinite ι
-  obtain ⟨p, hp, rfl⟩ := (mem_polynomialsDegLE_iff ι).1 hf
-  obtain ⟨ℓ, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hp
-  exact ⟨ℓ.comp (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap.toAffineMap, by ext; simp⟩
 
 /-- Every iterated Fréchet derivative of order strictly above `m` vanishes on
 `polynomialsDegLE ι m`. -/

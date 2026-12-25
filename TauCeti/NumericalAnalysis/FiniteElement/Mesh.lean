@@ -233,6 +233,7 @@ def internalEdgeVectors (i : Fin M.numCells) : Set (EuclideanSpace ℝ (Fin d)) 
   {w | ∃ a b, ¬segment ℝ ((M.cell i).points a) ((M.cell i).points b) ⊆ frontier M.domain ∧
     (M.cell i).points a - (M.cell i).points b = w}
 
+@[simp]
 theorem mem_internalEdgeVectors {i : Fin M.numCells} {w : EuclideanSpace ℝ (Fin d)} :
     w ∈ M.internalEdgeVectors i ↔ ∃ a b,
       ¬segment ℝ ((M.cell i).points a) ((M.cell i).points b) ⊆ frontier M.domain ∧
@@ -438,6 +439,14 @@ theorem ae_restrict_domainOpens_iff {s : EuclideanSpace ℝ (Fin d) → Prop} :
   rw [M.restrict_domainOpens, M.domain_eq_iUnion]
   exact ae_restrict_iUnion_iff _ _
 
+/-- In positive dimension, the integral over the open mesh domain is the sum of the integrals over
+the closed cells. -/
+theorem setIntegral_domainOpens_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : EuclideanSpace ℝ (Fin d) → F} (hf : IntegrableOn f M.domainOpens) :
+    ∫ x in M.domainOpens, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
+  rw [IntegrableOn, M.restrict_domainOpens, M.restrict_domain] at hf
+  rw [M.restrict_domainOpens, M.restrict_domain, integral_sum_measure hf, tsum_fintype]
+
 open scoped RealInnerProductSpace in
 /-- Compute an L² pairing using any representatives on the individual cells. -/
 theorem inner_eq_sum_setIntegral_mul
@@ -449,8 +458,7 @@ theorem inner_eq_sum_setIntegral_mul
   have hint : Integrable (fun x ↦ f x * g x) (volume.restrict M.domainOpens) :=
     (Lp.memLp f).integrable_mul (Lp.memLp g)
   rw [L2.inner_eq_integral_mul (Filter.EventuallyEq.refl _ _)]
-  simp only [M.restrict_domainOpens, M.restrict_domain] at hint ⊢
-  rw [integral_sum_measure hint, tsum_fintype]
+  rw [M.setIntegral_domainOpens_eq_sum hint]
   exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ((hf i).mul (hg i))
 
 /-- In positive dimension, integrating a nonnegative function on the mesh region amounts to
@@ -458,14 +466,6 @@ summing its integrals on the closed cells, with shared faces counted only up to 
 theorem lintegral_domain_eq_sum (f : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) :
     ∫⁻ x in M.domain, f x = ∑ i, ∫⁻ x in (M.cell i).closedInterior, f x := by
   rw [M.restrict_domain, lintegral_sum_measure, tsum_fintype]
-
-/-- In positive dimension, the integral over the open mesh domain is the sum of the integrals over
-the closed cells. -/
-theorem setIntegral_domainOpens_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {f : EuclideanSpace ℝ (Fin d) → F} (hf : IntegrableOn f M.domainOpens) :
-    ∫ x in M.domainOpens, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
-  rw [IntegrableOn, M.restrict_domainOpens, M.restrict_domain] at hf
-  rw [M.restrict_domainOpens, M.restrict_domain, integral_sum_measure hf, tsum_fintype]
 
 end SimplicialMesh
 

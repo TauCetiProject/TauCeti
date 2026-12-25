@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
 public import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 public import TauCeti.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Calculus.Rademacher
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Integration by parts in `W^{1,p}`
@@ -44,6 +45,11 @@ functions, `LipschitzWith.integral_lineDeriv_mul_eq`.
 
 * `TauCeti.W1p.setIntegral_lineDeriv_mul_value_eq_neg`: integration by parts against a Lipschitz
   function with compact support in `Ω`.
+* `TauCeti.W1p.directionalProductIntegrand`: the directional product-rule integrand
+  `⟪v, ∇w⟫ u + w ⟪v, ∇u⟫` of `u ∈ W^{1,p}(Ω)` and `w ∈ W^{1,q}(Ω)`, which for Hölder conjugate
+  exponents is integrable with integral the sum of two `Lᵖ`-`L^q` pairings.
+* `TauCeti.W1p.setIntegral_directionalProductIntegrand_eq_zero`: this integral vanishes for
+  `w ∈ W^{1,q}_0(Ω)`.
 * `TauCeti.W1p.setIntegral_sum_gradient_mul_value_eq_neg`: integration by parts for the divergence,
   `∫_Ω (div v) u = -∫_Ω ∇u · v` for `u ∈ W^{1,p}(Ω)` and `v` with components in `W^{1,q}_0(Ω)`, for
   Hölder conjugate exponents.
@@ -208,24 +214,100 @@ theorem W1p.continuous_setIntegral_fderiv_mul_value_add_mul_inner_gradient
     (G.comp (W1p.gradient (p := p)))).continuous.congr fun w ↦ by
       simp only [add_apply, ContinuousLinearMap.comp_apply]
 
+namespace W1p
+
+section DirectionalProduct
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [MeasurableSpace F]
+  [OpensMeasurableSpace F] {mu : Measure F} [mu.IsAddHaarMeasure] {Omega : Opens F}
+  {q : ENNReal} [Fact (1 ≤ q)]
+
+/-- The directional product-rule integrand `⟪v, ∇w⟫ u + w ⟪v, ∇u⟫` for two Sobolev functions,
+the bulk term of the Gauss–Green formula. -/
+def directionalProductIntegrand (v : F) (u : W1p mu Omega p) (w : W1p mu Omega q) (x : F) : ℝ :=
+  ⟪v, W1p.gradient w x⟫_ℝ * W1p.value u x + W1p.value w x * ⟪v, W1p.gradient u x⟫_ℝ
+
+theorem directionalProductIntegrand_apply (v : F) (u : W1p mu Omega p) (w : W1p mu Omega q)
+    (x : F) :
+    directionalProductIntegrand v u w x =
+      ⟪v, W1p.gradient w x⟫_ℝ * W1p.value u x + W1p.value w x * ⟪v, W1p.gradient u x⟫_ℝ :=
+  (rfl)
+
+/-- The directional product-rule integrand is integrable by Hölder's inequality. -/
+theorem integrable_directionalProductIntegrand (v : F) [p.HolderConjugate q]
+    (u : W1p mu Omega p) (w : W1p mu Omega q) :
+    Integrable (directionalProductIntegrand v u w) (mu.restrict Omega) := by
+  have h1 := (Lp.memLp (W1p.value u)).integrable_mul (Lp.memLp (W1p.directionalGradientL v w))
+  have h2 := (Lp.memLp (W1p.directionalGradientL v u)).integrable_mul (Lp.memLp (W1p.value w))
+  apply (h1.add h2).congr
+  filter_upwards [W1p.coeFn_directionalGradientL v u, W1p.coeFn_directionalGradientL v w]
+    with x hu hw
+  simp only [directionalProductIntegrand, Pi.add_apply, Pi.mul_apply, hu, hw]
+  ring
+
+/-- The integral of the directional product-rule integrand is the sum of the two `Lᵖ`-`L^q`
+pairings of values against directional derivatives. -/
+theorem lpPairing_add_lpPairing_eq_integral_directionalProductIntegrand (v : F)
+    [p.HolderConjugate q] (u : W1p mu Omega p) (w : W1p mu Omega q) :
+    (ContinuousLinearMap.mul ℝ ℝ).lpPairing (mu.restrict Omega) p q (W1p.value u)
+        (W1p.directionalGradientL v w) +
+      (ContinuousLinearMap.mul ℝ ℝ).lpPairing (mu.restrict Omega) p q
+        (W1p.directionalGradientL v u) (W1p.value w) =
+      ∫ x in Omega, directionalProductIntegrand v u w x ∂mu := by
+  rw [ContinuousLinearMap.lpPairing_mul_eq_integral, ContinuousLinearMap.lpPairing_mul_eq_integral,
+    ← integral_add]
+  · apply integral_congr_ae
+    filter_upwards [W1p.coeFn_directionalGradientL v u, W1p.coeFn_directionalGradientL v w]
+      with x hu hw
+    simp only [directionalProductIntegrand, hu, hw]
+    ring
+  · exact (Lp.memLp (W1p.value u)).integrable_mul (Lp.memLp (W1p.directionalGradientL v w))
+  · exact (Lp.memLp (W1p.directionalGradientL v u)).integrable_mul (Lp.memLp (W1p.value w))
+
+end DirectionalProduct
+
+end W1p
+
+/-- **Integration by parts in a direction.** For Hölder conjugate exponents, `u ∈ W^{1,p}(Ω)` and
+`w ∈ W^{1,q}_0(Ω)`, `∫_Ω (⟪v, ∇w⟫ u + w ⟪v, ∇u⟫) = 0`. The open set `Ω` may be unbounded and its
+frontier arbitrary. -/
+theorem W1p.setIntegral_directionalProductIntegrand_eq_zero {q : ENNReal} [Fact (1 ≤ q)]
+    [p.HolderConjugate q] (v : E) (u : W1p mu Omega p) (w : W1p0 mu Omega q) :
+    ∫ x in Omega, W1p.directionalProductIntegrand v u (w : W1p mu Omega q) x ∂mu = 0 := by
+  -- The integral is continuous in `w ∈ W^{1,q}(Ω)`, so it suffices to take a test function `w`, for
+  -- which the identity defines the weak gradient of `u`.
+  let P := (ContinuousLinearMap.mul ℝ ℝ).lpPairing (mu.restrict Omega) p q
+  let L : W1p mu Omega q →L[ℝ] ℝ := (P (W1p.value u)).comp (W1p.directionalGradientL v) +
+    (P (W1p.directionalGradientL v u)).comp W1p.value
+  have hL (w : W1p mu Omega q) :
+      L w = ∫ x in Omega, W1p.directionalProductIntegrand v u w x ∂mu :=
+    W1p.lpPairing_add_lpPairing_eq_integral_directionalProductIntegrand v u w
+  suffices h : (w1p0Submodule mu Omega q : Set (W1p mu Omega q)) ⊆ {w | L w = 0} from
+    (hL w).symm.trans (h w.property)
+  refine w1p0Submodule_subset_of_isClosed (isClosed_eq L.continuous continuous_const) fun φ ↦ ?_
+  rw [Set.mem_ofPred_eq, hL, ← (mem_w1pSubmodule_iff u.val).1 u.property φ v]
+  refine integral_congr_ae ?_
+  filter_upwards [W1p.value_ofTestFunctionₗ_ae (mu := mu) (p := q) φ,
+    gradientTestFunctionLp_apply_ae (mu := mu) q φ] with x hx hg
+  simp only [W1p.directionalProductIntegrand_apply, hx, W1p.gradient_ofTestFunctionₗ, hg,
+    inner_gradient_right, conj_trivial, TestFunction.lineDeriv_eq_fderiv _ le_top,
+    Sobolev1JetLp.candidateWeakFDeriv_apply, ← W1p.value_coe, ← W1p.gradient_coe]
+
 section Divergence
 
 variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)}
   [mu.IsAddHaarMeasure] {Omega : Opens (EuclideanSpace ℝ ι)} {q : ENNReal} [Fact (1 ≤ q)]
   [p.HolderConjugate q]
 
-private theorem integrable_gradient_apply_mul_value (u : W1p mu Omega p) (w : W1p mu Omega q)
-    (i : ι) : Integrable (fun x ↦ W1p.gradient u x i * W1p.value w x) (mu.restrict Omega) := by
-  classical
-  simpa [EuclideanSpace.inner_single_right, Pi.mul_def] using
-    ((Lp.memLp (W1p.gradient u)).inner_const
-      (EuclideanSpace.single i (1 : ℝ))).integrable_mul (Lp.memLp (W1p.value w))
-
 /-- For Hölder conjugate exponents, the product `∇u · v` of the weak gradient of
 `u ∈ W^{1,p}(Ω)` and a vector field `v` with components in `W^{1,q}(Ω)` is integrable on `Ω`. -/
 theorem W1p.integrable_sum_gradient_mul_value (u : W1p mu Omega p) (v : ι → W1p mu Omega q) :
-    Integrable (fun x ↦ ∑ i, W1p.gradient u x i * W1p.value (v i) x) (mu.restrict Omega) :=
-  integrable_finsetSum _ fun i _ ↦ integrable_gradient_apply_mul_value u (v i) i
+    Integrable (fun x ↦ ∑ i, W1p.gradient u x i * W1p.value (v i) x) (mu.restrict Omega) := by
+  classical
+  refine integrable_finsetSum _ fun i _ ↦ ?_
+  simpa [EuclideanSpace.inner_single_right, Pi.mul_def] using
+    ((Lp.memLp (W1p.gradient u)).inner_const
+      (EuclideanSpace.single i (1 : ℝ))).integrable_mul (Lp.memLp (W1p.value (v i)))
 
 /-- **Integration by parts for the divergence.** For Hölder conjugate exponents, `u ∈ W^{1,p}(Ω)`
 and a vector field `v` with components in `W^{1,q}_0(Ω)`, `∫_Ω (div v) u = -∫_Ω ∇u · v`. The open
@@ -235,46 +317,21 @@ theorem W1p.setIntegral_sum_gradient_mul_value_eq_neg (u : W1p mu Omega p)
     ∫ x in Omega, (∑ i, W1p.gradient (v i : W1p mu Omega q) x i) * W1p.value u x ∂mu =
       -∫ x in Omega, ∑ i, W1p.gradient u x i * W1p.value (v i : W1p mu Omega q) x ∂mu := by
   classical
-  let _ : q.HolderConjugate p := ENNReal.HolderConjugate.symm
-  simp only [Finset.sum_mul]
-  rw [integral_finsetSum _ fun i _ ↦ integrable_gradient_apply_mul_value (v i).val u i,
-    integral_finsetSum _ fun i _ ↦ integrable_gradient_apply_mul_value u (v i).val i,
-    ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  -- Both sides are continuous in the component `w ∈ W^{1,q}(Ω)`, so it suffices to take a test
-  -- function, for which the identity defines the weak gradient of `u`.
-  let P := ContinuousLinearMap.mul ℝ ℝ
-  let e : EuclideanSpace ℝ ι := EuclideanSpace.single i 1
-  let L : W1p mu Omega q →L[ℝ] ℝ :=
-    (P.lpPairing (mu.restrict Omega) p q (W1p.value u)).comp (W1p.directionalGradientL e) +
-      (P.lpPairing (mu.restrict Omega) p q (W1p.directionalGradientL e u)).comp W1p.value
-  have hL (w : W1p mu Omega q) : L w =
-      ∫ x in Omega, W1p.gradient w x i * W1p.value u x ∂mu +
-        ∫ x in Omega, W1p.gradient u x i * W1p.value w x ∂mu := by
-    simp only [L, P, add_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.lpPairing_eq_integral]
-    congr 1 <;> refine integral_congr_ae ?_
-    · filter_upwards [W1p.coeFn_directionalGradientL e w] with x hx
-      simp [hx, e, EuclideanSpace.inner_single_left, mul_comm]
-    · filter_upwards [W1p.coeFn_directionalGradientL e u] with x hx
-      simp [hx, e, EuclideanSpace.inner_single_left]
-  suffices h : (w1p0Submodule mu Omega q : Set (W1p mu Omega q)) ⊆ {w | L w = 0} from
-    eq_neg_of_add_eq_zero_left ((hL _).symm.trans (h (v i).property))
-  refine w1p0Submodule_subset_of_isClosed (isClosed_eq L.continuous continuous_const) fun φ ↦ ?_
-  rw [Set.mem_ofPred_eq, hL, ← integral_add (integrable_gradient_apply_mul_value _ u i)
-    (integrable_gradient_apply_mul_value u _ i),
-    ← (mem_w1pSubmodule_iff u.val).1 u.property φ e]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.value_ofTestFunctionₗ_ae (mu := mu) (p := q) φ,
-    gradientTestFunctionLp_apply_ae (mu := mu) q φ] with x hx hg
-  have h1 : ∇ (φ : EuclideanSpace ℝ ι → ℝ) x i = lineDeriv ℝ φ x e := by
-    rw [TestFunction.lineDeriv_eq_fderiv _ le_top, ← inner_gradient_left,
-      EuclideanSpace.inner_single_right]
-    simp
-  have h2 : W1p.gradient u x i = ⟪e, W1p.gradient u x⟫_ℝ := by
+  let e (i : ι) : EuclideanSpace ℝ ι := EuclideanSpace.single i 1
+  have hD (i : ι) : Integrable (W1p.directionalProductIntegrand (e i) u (v i : W1p mu Omega q))
+      (mu.restrict Omega) := W1p.integrable_directionalProductIntegrand (e i) u _
+  have hv := W1p.integrable_sum_gradient_mul_value u fun i ↦ (v i : W1p mu Omega q)
+  have h : ∫ x in Omega, ∑ i, W1p.directionalProductIntegrand (e i) u (v i : W1p mu Omega q) x ∂mu =
+      0 := by
+    rw [integral_finsetSum _ fun i _ ↦ hD i]
+    exact Finset.sum_eq_zero fun i _ ↦
+      W1p.setIntegral_directionalProductIntegrand_eq_zero (e i) u (v i)
+  rw [← zero_sub, ← h, ← integral_sub (integrable_finsetSum _ fun i _ ↦ hD i) hv]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  have he (i : ι) (y : EuclideanSpace ℝ ι) : ⟪e i, y⟫_ℝ = y i := by
     simp [e, EuclideanSpace.inner_single_left]
-  rw [hx, W1p.gradient_ofTestFunctionₗ, hg, h1, h2, mul_comm ⟪e, _⟫_ℝ,
-    Sobolev1JetLp.candidateWeakFDeriv_apply, W1p.value_coe, W1p.gradient_coe]
+  simp [W1p.directionalProductIntegrand_apply, he, Finset.sum_add_distrib, Finset.sum_mul,
+    mul_comm (W1p.gradient u x _)]
 
 end Divergence
 

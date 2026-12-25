@@ -43,6 +43,8 @@ equivalence between the Lagrange space and `lagrangeSubmoduleW1p`.
   and `lagrangeSubmoduleW1p` of the open mesh domain, so that at positive degree the dimension of
   `lagrangeSubmoduleW1p` is the number of global nodes
   (`TauCeti.SimplicialMesh.finrank_lagrangeSubmoduleW1p`).
+* `TauCeti.SimplicialMesh.exists_gradient_ae_eq_const_of_mem_lagrangeSpace_one`: the weak gradient
+  of a piecewise affine function is constant on every cell.
 
 ## References
 
@@ -57,7 +59,7 @@ public section
 noncomputable section
 
 open Set MeasureTheory TopologicalSpace
-open scoped ENNReal Gradient Topology
+open scoped ENNReal Gradient InnerProductSpace Topology
 
 namespace TauCeti
 
@@ -282,6 +284,39 @@ theorem exists_cellPolynomial_ae_eq_value_gradient
   refine ⟨hv'.trans ((hvq.mono interior_subset).aeEq_restrict isOpen_interior.measurableSet),
     hg'.trans (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun x hx => ?_)⟩
   exact (hvq.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.mp hx)).gradient_eq
+
+/-- **Piecewise affine functions have piecewise constant gradient.** If a Lagrange function `Q` of
+degree one represents `u ∈ W^{1,p}` of the open mesh domain, then on every closed cell the weak
+gradient of `u` is almost everywhere a constant `g`, which gives the increments of `Q`. -/
+theorem exists_gradient_ae_eq_const_of_mem_lagrangeSpace_one
+    {Q : EuclideanSpace ℝ (Fin d) → ℝ} (hQ : Q ∈ M.lagrangeSpace 1)
+    {u : W1p volume M.domainOpens p} (hu : W1p.value u =ᵐ[volume.restrict M.domainOpens] Q)
+    (i : Fin M.numCells) :
+    ∃ g : EuclideanSpace ℝ (Fin d),
+      (∀ᵐ x ∂volume.restrict (M.cell i).closedInterior, W1p.gradient u x = g) ∧
+        ∀ x ∈ (M.cell i).closedInterior, ∀ y ∈ (M.cell i).closedInterior,
+          Q x - Q y = ⟪g, x - y⟫_ℝ := by
+  obtain ⟨r, hr, hur, hgr⟩ := M.exists_cellPolynomial_ae_eq_value_gradient
+    (M.mem_lagrangeSubmoduleW1p_iff.2 ⟨Q, hQ, hu⟩) i
+  -- `Q` is the polynomial `r` on the whole closed cell, since they agree almost everywhere there.
+  have hQr : EqOn Q r (M.cell i).closedInterior := by
+    obtain ⟨s, hs, hQs⟩ := (M.mem_lagrangeSpace_iff.1 hQ).2 i
+    have huQ : W1p.value u =ᵐ[volume.restrict (M.cell i).closedInterior] Q :=
+      M.ae_restrict_domainOpens_iff.1 hu i
+    have hsr : s =ᵐ[volume.restrict (M.cell i).closedInterior] r :=
+      (huQ.trans (hQs.aeEq_restrict
+        (M.cell i).isClosed_closedInterior.measurableSet)).symm.trans hur
+    rwa [← eq_of_mem_polynomialsDegLE_of_ae_eq_isOpen hs hr (M.cell i).cellOpen.isOpen
+      ((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i))
+      (ae_restrict_of_ae_restrict_of_subset (M.cell i).cellOpen_subset_closedInterior hsr)]
+  obtain ⟨A, rfl⟩ := mem_polynomialsDegLE_one_iff.1 hr
+  refine ⟨(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d))).symm
+    A.linear.toContinuousLinearMap, hgr.mono fun x hx ↦ ?_, fun x hx y hy ↦ ?_⟩
+  · have h : HasFDerivAt A A.linear.toContinuousLinearMap x :=
+      ContinuousAffineMap.hasFDerivAt ⟨A, A.continuous_of_finiteDimensional⟩
+    rw [hx, gradient, h.fderiv]
+  · rw [hQr hx, hQr hy, InnerProductSpace.toDual_symm_apply, LinearMap.coe_toContinuousLinearMap',
+      ← vsub_eq_sub, ← AffineMap.linear_apply_vsub, vsub_eq_sub]
 
 /-- For `p < ∞`, the Sobolev version of a Lagrange function vanishing on the frontier of the mesh
 region lies in `W^{1,p}_0` of the open mesh domain. -/

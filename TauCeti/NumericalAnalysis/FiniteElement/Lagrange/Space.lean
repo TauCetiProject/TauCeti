@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Element
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
+import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology
 
 /-!
@@ -28,6 +29,8 @@ of `TauCeti.CiarletElement`, and the dimension of the space is the number of glo
 
 A function of pairs of points defines a Lagrange function of degree two through the products of the
 barycentric coordinates of the cells (`TauCeti.SimplicialMesh.exists_mem_lagrangeSpace_two_eq_sum`).
+It vanishes on the frontier of the mesh region if the given function vanishes on the edges contained
+in the frontier (`TauCeti.SimplicialMesh.eqOn_zero_frontier_of_eq_sum`).
 
 ## References
 
@@ -408,6 +411,38 @@ theorem exists_mem_lagrangeSpace_two_eq_sum
     _ = q j x := Finset.sum_congr rfl fun a _ ↦ by
           rw [Finset.sum_mul]
           exact Finset.sum_congr rfl fun b _ ↦ by ring
+
+/-- A function equal to `∑ₐ ∑_b G(vₐ, v_b) λₐ λ_b` on every cell, as in
+`TauCeti.SimplicialMesh.exists_mem_lagrangeSpace_two_eq_sum`, vanishes on the frontier of the mesh
+region if `G` vanishes on the edges contained in that frontier. -/
+theorem eqOn_zero_frontier_of_eq_sum
+    {G : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ}
+    (hG : ∀ y z, segment ℝ y z ⊆ frontier M.domain → G y z = 0)
+    {f : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : ∀ i, ∀ x ∈ (M.cell i).closedInterior,
+      f x = ∑ a, ∑ b, G ((M.cell i).points a) ((M.cell i).points b) *
+        (((M.cell i).affineBasis (M.affineSpan_cell_eq_top i)).coord a x *
+          ((M.cell i).affineBasis (M.affineSpan_cell_eq_top i)).coord b x)) :
+    EqOn f 0 (frontier M.domain) := by
+  intro x hx
+  obtain rfl | hd := eq_or_ne d 0
+  · simp at hx
+  have : NeZero d := ⟨hd⟩
+  obtain ⟨i, j, hxj, hj⟩ := M.mem_frontier_domain_iff.1 hx
+  have hxj' := ((M.cell i).mem_closedInterior_faceOpposite_iff_coord
+    (M.affineSpan_cell_eq_top i) j).1 hxj
+  rw [hf i x (((M.cell i).mem_closedInterior_iff_coord_nonneg (M.affineSpan_cell_eq_top i)).2
+    hxj'.1)]
+  refine Finset.sum_eq_zero fun a _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
+  by_cases ha : a = j
+  · simp [ha, hxj'.2]
+  by_cases hb : b = j
+  · simp [hb, hxj'.2]
+  have hmem {c : Fin (d + 1)} (hc : c ≠ j) :
+      (M.cell i).points c ∈ ((M.cell i).faceOpposite j).closedInterior :=
+    (Affine.Simplex.point_mem_closedInterior_faceOpposite_iff _).2 hc
+  rw [hG _ _ (((Affine.Simplex.convex_closedInterior _).segment_subset (hmem ha) (hmem hb)).trans
+    hj), zero_mul]
 
 /-- At positive degree, every assignment of global nodal values is attained by a Lagrange
 function. -/
