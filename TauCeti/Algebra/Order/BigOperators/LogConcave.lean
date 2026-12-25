@@ -64,6 +64,9 @@ variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {w : �
 /-- The tail `∑_{u ≤ k < n} w k` of a finite sequence. -/
 private def tailSum (w : ℕ → R) (n u : ℕ) : R := ∑ k ∈ Ico u n, w k
 
+omit [LinearOrder R] [IsStrictOrderedRing R] in
+private theorem tailSum_def (w : ℕ → R) (n u : ℕ) : tailSum w n u = ∑ k ∈ Ico u n, w k := rfl
+
 private theorem tailSum_nonneg (hw : ∀ k < n, 0 ≤ w k) (u : ℕ) : 0 ≤ tailSum w n u :=
   sum_nonneg fun k hk ↦ hw k (mem_Ico.1 hk).2
 
@@ -80,8 +83,8 @@ private theorem tailSum_mul_tailSum_le (hw : ∀ k < n, 0 ≤ w k)
     obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
     have key : w b * tailSum w (n + 1) (b + 2) ≤ w (b + 1) * tailSum w (n + 1) (b + 1) := by
       have hshift : tailSum w (n + 1) (b + 2) = ∑ l ∈ Ico (b + 1) n, w (l + 1) := by
-        rw [tailSum, sum_Ico_add' (c := 1)]
-      rw [hshift, mul_sum, tailSum, mul_sum]
+        rw [tailSum_def, sum_Ico_add' (c := 1)]
+      rw [hshift, mul_sum, tailSum_def, mul_sum]
       calc ∑ l ∈ Ico (b + 1) n, w b * w (l + 1) ≤ ∑ l ∈ Ico (b + 1) n, w (b + 1) * w l :=
             sum_le_sum fun l hl ↦ by
               rw [mem_Ico] at hl
@@ -89,10 +92,12 @@ private theorem tailSum_mul_tailSum_le (hw : ∀ k < n, 0 ≤ w k)
         _ ≤ ∑ l ∈ Ico (b + 1) (n + 1), w (b + 1) * w l :=
             sum_le_sum_of_subset_of_nonneg (Ico_subset_Ico_right (by omega))
               fun l hl _ ↦ mul_nonneg (hw _ hb) (hw l (mem_Ico.1 hl).2)
-    have e₀ : tailSum w (n + 1) b = w b + tailSum w (n + 1) (b + 1) :=
-      sum_eq_sum_Ico_succ_bot (by omega) w
-    have e₁ : tailSum w (n + 1) (b + 1) = w (b + 1) + tailSum w (n + 1) (b + 2) :=
-      sum_eq_sum_Ico_succ_bot hb w
+    have e₀ : tailSum w (n + 1) b = w b + tailSum w (n + 1) (b + 1) := by
+      simp only [tailSum_def]
+      exact sum_eq_sum_Ico_succ_bot (by omega) w
+    have e₁ : tailSum w (n + 1) (b + 1) = w (b + 1) + tailSum w (n + 1) (b + 2) := by
+      simp only [tailSum_def]
+      exact sum_eq_sum_Ico_succ_bot hb w
     calc tailSum w (n + 1) b * tailSum w (n + 1) (b + 2)
         = w b * tailSum w (n + 1) (b + 2) +
             tailSum w (n + 1) (b + 1) * tailSum w (n + 1) (b + 2) := by rw [e₀]; ring
@@ -100,10 +105,27 @@ private theorem tailSum_mul_tailSum_le (hw : ∀ k < n, 0 ≤ w k)
             tailSum w (n + 1) (b + 1) * tailSum w (n + 1) (b + 2) := by linarith
       _ = tailSum w (n + 1) (b + 1) ^ 2 := by
             linear_combination (-tailSum w (n + 1) (b + 1)) * e₁
-  · have h0 : tailSum w n (b + 2) = 0 := sum_eq_zero fun k hk ↦ by
-      rw [mem_Ico] at hk
-      omega
+  · have h0 : tailSum w n (b + 2) = 0 := by
+      rw [tailSum_def]
+      exact sum_eq_zero fun k hk ↦ by
+        rw [mem_Ico] at hk
+        omega
     rw [h0, mul_zero]
+    positivity
+
+/-- The cancellation step shared by the inductions below: from `c y ≤ d e` and `e x ≤ z c`,
+multiply through by the pivot `c` and cancel it, or, if `c = 0`, use `0 ≤ y ≤ c`. -/
+private theorem mul_le_mul_of_pivot {x y z c d e : R}
+    (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0 ≤ z) (hd : 0 ≤ d) (hyc : y ≤ c)
+    (h₁ : c * y ≤ d * e) (h₂ : e * x ≤ z * c) : y * x ≤ z * d := by
+  rcases (hy.trans hyc).lt_or_eq with hc | hc
+  · refine le_of_mul_le_mul_left ?_ hc
+    calc c * (y * x) = (c * y) * x := by ring
+      _ ≤ (d * e) * x := mul_le_mul_of_nonneg_right h₁ hx
+      _ = d * (e * x) := by ring
+      _ ≤ d * (z * c) := mul_le_mul_of_nonneg_left h₂ hd
+      _ = c * (z * d) := by ring
+  · rw [le_antisymm (hc ▸ hyc) hy, zero_mul]
     positivity
 
 /-- **The tails of a log-concave sequence are log-concave.** For nonnegative weights
@@ -115,27 +137,16 @@ theorem sum_Ico_mul_sum_Ico_add_one_le (hw : ∀ k < n, 0 ≤ w k)
     (hab : a ≤ b) :
     (∑ k ∈ Ico a n, w k) * ∑ k ∈ Ico (b + 1) n, w k ≤
       (∑ k ∈ Ico (a + 1) n, w k) * ∑ k ∈ Ico b n, w k := by
-  change tailSum w n a * tailSum w n (b + 1) ≤ tailSum w n (a + 1) * tailSum w n b
+  simp only [← tailSum_def]
   induction b, hab using Nat.le_induction with
   | base => rw [mul_comm]
   | succ b _ ih =>
-    have hlog := tailSum_mul_tailSum_le hw hlc b
-    have ha := tailSum_nonneg hw (n := n) a
-    have ha1 := tailSum_nonneg hw (n := n) (a + 1)
-    have hb1 := tailSum_nonneg hw (n := n) (b + 1)
-    rcases (tailSum_nonneg hw (n := n) b).lt_or_eq with hb | hb
-    · refine le_of_mul_le_mul_left ?_ hb
-      calc tailSum w n b * (tailSum w n a * tailSum w n (b + 1 + 1))
-          = tailSum w n a * (tailSum w n b * tailSum w n (b + 2)) := by ring
-        _ ≤ tailSum w n a * tailSum w n (b + 1) ^ 2 := mul_le_mul_of_nonneg_left hlog ha
-        _ = tailSum w n (b + 1) * (tailSum w n a * tailSum w n (b + 1)) := by ring
-        _ ≤ tailSum w n (b + 1) * (tailSum w n (a + 1) * tailSum w n b) :=
-            mul_le_mul_of_nonneg_left ih hb1
-        _ = tailSum w n b * (tailSum w n (a + 1) * tailSum w n (b + 1)) := by ring
-    · have : tailSum w n (b + 1 + 1) = 0 :=
-        le_antisymm (hb ▸ tailSum_anti hw (by omega)) (tailSum_nonneg hw _)
-      rw [this, mul_zero]
-      positivity
+    -- Pivot on `T b`, using `T b T (b + 2) ≤ T (b + 1)²` and the induction hypothesis.
+    rw [mul_comm]
+    refine mul_le_mul_of_pivot (tailSum_nonneg hw a) (tailSum_nonneg hw _) (tailSum_nonneg hw _)
+      (tailSum_nonneg hw _) (tailSum_anti hw (Nat.le_add_right b 2)) ?_ (by rw [mul_comm]; exact ih)
+    rw [← sq]
+    exact tailSum_mul_tailSum_le hw hlc b
 
 /-- **Log-concave sequences are new better than used.** For nonnegative weights
 `w 0, …, w (n - 1)` with `w a * w (b + 1) ≤ w (a + 1) * w b` whenever `a ≤ b` and `b + 1 < n`, the
@@ -144,30 +155,16 @@ theorem sum_Ico_add_mul_sum_range_le (hw : ∀ k < n, 0 ≤ w k)
     (hlc : ∀ a b, a ≤ b → b + 1 < n → w a * w (b + 1) ≤ w (a + 1) * w b) (i j : ℕ) :
     (∑ k ∈ Ico (i + j) n, w k) * ∑ k ∈ range n, w k ≤
       (∑ k ∈ Ico i n, w k) * ∑ k ∈ Ico j n, w k := by
-  rw [range_eq_Ico]
-  change tailSum w n (i + j) * tailSum w n 0 ≤ tailSum w n i * tailSum w n j
+  simp only [range_eq_Ico, ← tailSum_def]
   induction j with
   | zero => rfl
   | succ j ih =>
-    have hr : tailSum w n j * tailSum w n (i + j + 1) ≤ tailSum w n (j + 1) * tailSum w n (i + j) :=
-      sum_Ico_mul_sum_Ico_add_one_le hw hlc (Nat.le_add_left j i)
-    have h0 := tailSum_nonneg hw (n := n) 0
-    have hi := tailSum_nonneg hw (n := n) i
-    have hj1 := tailSum_nonneg hw (n := n) (j + 1)
-    rcases (tailSum_nonneg hw (n := n) j).lt_or_eq with hj | hj
-    · refine le_of_mul_le_mul_left ?_ hj
-      calc tailSum w n j * (tailSum w n (i + (j + 1)) * tailSum w n 0)
-          = (tailSum w n j * tailSum w n (i + j + 1)) * tailSum w n 0 := by ring_nf
-        _ ≤ (tailSum w n (j + 1) * tailSum w n (i + j)) * tailSum w n 0 :=
-            mul_le_mul_of_nonneg_right hr h0
-        _ = tailSum w n (j + 1) * (tailSum w n (i + j) * tailSum w n 0) := by ring
-        _ ≤ tailSum w n (j + 1) * (tailSum w n i * tailSum w n j) :=
-            mul_le_mul_of_nonneg_left ih hj1
-        _ = tailSum w n j * (tailSum w n i * tailSum w n (j + 1)) := by ring
-    · have : tailSum w n (i + (j + 1)) = 0 :=
-        le_antisymm (hj ▸ tailSum_anti hw (by omega)) (tailSum_nonneg hw _)
-      rw [this, zero_mul]
-      positivity
+    -- Pivot on `T j`, using the log-concavity of the tails and the induction hypothesis.
+    have hr := sum_Ico_mul_sum_Ico_add_one_le hw hlc (Nat.le_add_left j i)
+    simp only [← tailSum_def] at hr
+    rw [← add_assoc]
+    exact mul_le_mul_of_pivot (tailSum_nonneg hw 0) (tailSum_nonneg hw _) (tailSum_nonneg hw i)
+      (tailSum_nonneg hw _) (tailSum_anti hw (by omega : j ≤ i + j + 1)) hr ih
 
 /-- Summing `T (i + j) T 0 ≤ T i T j` over the pairs with `i + j < n`. -/
 private theorem tailSum_zero_mul_sum_le (hw : ∀ k < n, 0 ≤ w k)
@@ -188,9 +185,8 @@ private theorem tailSum_zero_mul_sum_le (hw : ∀ k < n, 0 ≤ w k)
   calc ∑ u ∈ Ico i n, tailSum w n (i + (u - i)) * tailSum w n 0
       ≤ ∑ u ∈ Ico i n, tailSum w n i * tailSum w n (u - i) :=
         sum_le_sum fun u _ ↦ by
-          have h := sum_Ico_add_mul_sum_range_le hw hlc i (u - i)
-          rw [range_eq_Ico] at h
-          exact h
+          simpa only [range_eq_Ico, ← tailSum_def] using
+            sum_Ico_add_mul_sum_range_le hw hlc i (u - i)
     _ = ∑ k ∈ range (n - i), tailSum w n i * tailSum w n k := by
         rw [sum_Ico_eq_sum_range]
         simp
@@ -235,7 +231,7 @@ theorem sum_mul_sum_range_add_one_mul_add_two_le (hw : ∀ k < n, 0 ≤ w k)
       2 * (∑ k ∈ range n, ((k : R) + 1) * w k) ^ 2 := by
   have h := tailSum_zero_mul_sum_le hw hlc
   rw [sum_tailSum] at h
-  have h0 : tailSum w n 0 = ∑ k ∈ range n, w k := by rw [tailSum, range_eq_Ico]
+  have h0 : tailSum w n 0 = ∑ k ∈ range n, w k := by rw [tailSum_def, range_eq_Ico]
   rw [h0] at h
   rw [← two_mul_sum_add_one_mul_tailSum]
   linear_combination 2 * h
