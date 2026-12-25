@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.ToralEndomorphism
+import TauCeti.Dynamics.TopologicalEntropy.ToralEndomorphism.Spectral
 
 /-!
 # Check: the entropy of the cat map
@@ -53,6 +54,6 @@ theorem measureEntropy_toralEndomorphism_catMap :
 Haar measure. -/
 theorem coverEntropy_toralEndomorphism_catMap :
     Dynamics.coverEntropy (toralEndomorphism catMap) Set.univ = Real.log ((3 + √5) / 2) := by
-  rw [coverEntropy_toralEndomorphism (by simp), sum_log_norm_aroots_catMap]
+  rw [coverEntropy_toralEndomorphism, sum_log_norm_aroots_catMap]
 
 end TauCeti

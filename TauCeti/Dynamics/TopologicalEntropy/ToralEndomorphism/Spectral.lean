@@ -12,14 +12,15 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.Dynamics.TopologicalEntropy.LinearBowenVolume
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.Order.CompleteLattice.Basic
 
 /-!
-# The spectral entropy bound for toral endomorphisms
+# The topological entropy of toral endomorphisms
 
-For an integer matrix `A`, the topological entropy of the toral endomorphism of `A` is at most
-the sum of `log ‖λ‖` over the complex roots `λ` of the characteristic polynomial of `A` with
-`1 < ‖λ‖`, counted with multiplicity
-(`TauCeti.coverEntropy_toralEndomorphism_le_sum_log_norm_aroots`).
+For an integer matrix `A`, the topological entropy of the toral endomorphism of `A` is the sum of
+`log ‖λ‖` over the complex roots `λ` of the characteristic polynomial of `A` with `1 < ‖λ‖`, counted
+with multiplicity (`TauCeti.coverEntropy_toralEndomorphism`). The determinant of `A` may be zero.
 
 The volume of the Bowen balls of a real endomorphism decays at an exponential rate given by its
 characteristic roots of modulus greater than one
@@ -27,12 +28,12 @@ characteristic roots of modulus greater than one
 `MeasureTheory.Measure.expGrowthSup_measure_linearBowenBall`). For the real matrix action of `A`
 these are roots of the characteristic polynomial of `A`
 (`TauCeti.expGrowthInf_volume_bowenBall_mulVec`,
-`TauCeti.expGrowthSup_volume_bowenBall_mulVec`), which bounds the entropy through the toral
-covering estimate
-(`TauCeti.coverEntropy_toralEndomorphism_le_of_expGrowthInf_volume_bowenBall_mulVec`).
+`TauCeti.expGrowthSup_volume_bowenBall_mulVec`).
 
 For small radii the Bowen balls of the toral endomorphism, about any point, have the same volume
-growth rates (`TauCeti.exists_forall_expGrowth_volume_bowenBall_toralEndomorphism`).
+growth rates (`TauCeti.exists_forall_expGrowth_volume_bowenBall_toralEndomorphism`). They determine
+the entropy
+(`MeasureTheory.Measure.coverEntropy_eq_iSup_expGrowthSup_inv_measure_dynEntourage_ball`).
 
 ## References
 
@@ -114,14 +115,23 @@ theorem exists_forall_expGrowth_volume_bowenBall_toralEndomorphism (A : Matrix �
   rw [expGrowthInf_congr heq, expGrowthSup_congr heq]
   exact ⟨expGrowthInf_volume_bowenBall_mulVec A hr, expGrowthSup_volume_bowenBall_mulVec A hr⟩
 
-/-- **Entropy of toral endomorphisms is bounded by the expanding eigenvalues.** For an integer
-matrix `A`, the topological entropy of the toral endomorphism of `A` is at most
-`∑ log ‖λ‖` over the complex characteristic roots `λ` of `A` with `1 < ‖λ‖`, counted with
-multiplicity. -/
-theorem coverEntropy_toralEndomorphism_le_sum_log_norm_aroots (A : Matrix ι ι ℤ) :
-    coverEntropy (toralEndomorphism A) univ ≤
-      (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum :=
-  coverEntropy_toralEndomorphism_le_of_expGrowthInf_volume_bowenBall_mulVec A fun _ hr _ ↦ by
-    rw [expGrowthInf_volume_bowenBall_mulVec A hr, EReal.coe_neg]
+/-- **Topological entropy of toral endomorphisms.** For an integer matrix `A`, the topological
+entropy of the toral endomorphism of `A` is `∑ log ‖λ‖`, over the complex characteristic roots `λ`
+of `A` with `1 < ‖λ‖`, counted with multiplicity. -/
+theorem coverEntropy_toralEndomorphism (A : Matrix ι ι ℤ) :
+    coverEntropy (toralEndomorphism A) univ =
+      (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum := by
+  obtain ⟨r₀, hr₀, h⟩ := exists_forall_expGrowth_volume_bowenBall_toralEndomorphism A 0
+  refine (Measure.coverEntropy_eq_iSup_expGrowthSup_inv_measure_dynEntourage_ball
+    (volume : Measure (UnitAddTorus ι)) (toralEndomorphism A).toAddMonoidHom
+    (toralEndomorphism A).continuous).trans
+    (Antitone.biSup_gt_eq_of_eqOn_Ioc (fun r r' hr ↦ expGrowthSup_monotone fun n ↦
+      ENNReal.inv_le_inv.2 (measure_mono (SetRel.ball_mono (dynEntourage_monotone _ n
+        fun _ hp ↦ lt_of_lt_of_le hp hr) 0))) hr₀ fun r hr ↦ ?_)
+  have hrate := (h r hr.1 hr.2).1
+  simp only [← ball_dynEntourage_eq_setOf_forall_dist_lt] at hrate
+  exact (expGrowthSup_inv (u := fun n ↦ volume
+    ((dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball 0))).trans
+      (by rw [hrate, ← EReal.coe_neg, neg_neg])
 
 end TauCeti

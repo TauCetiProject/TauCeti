@@ -12,7 +12,6 @@ public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Polynomial.MahlerMeasure
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.BrinKatok
-import TauCeti.Dynamics.Ergodic.MeasureEntropy.Goodwyn
 import TauCeti.Dynamics.TopologicalEntropy.ToralEndomorphism.Spectral
 import TauCeti.InformationTheory.ConditionalLabelEntropy.ExtendedLog
 import TauCeti.Order.CompleteLattice.Basic
@@ -23,8 +22,8 @@ import TauCeti.Order.CompleteLattice.Basic
 Let `A` be an integer matrix with `det A ≠ 0`, and let `s = ∑ log ‖λ‖` over the complex roots `λ` of
 the characteristic polynomial of `A` with `1 < ‖λ‖`, counted with multiplicity. The toral
 endomorphism of `A` has entropy `s` for the Haar measure `volume` of the torus
-(`TauCeti.measureEntropy_toralEndomorphism`), and topological entropy `s`
-(`TauCeti.coverEntropy_toralEndomorphism`). So `volume` is a measure of maximal entropy
+(`TauCeti.measureEntropy_toralEndomorphism`). This is also its topological entropy
+(`TauCeti.coverEntropy_toralEndomorphism`), so `volume` is a measure of maximal entropy
 (`TauCeti.isMeasureOfMaximalEntropy_volume_toralEndomorphism`).
 
 All Bowen balls of the same radius and horizon are translates of the one at `0`. For small radii
@@ -32,13 +31,12 @@ its volume is that of the Bowen ball at `0` of the real matrix action, which dec
 exponential rate `s`. So both local entropies of `volume` are equal to `s` at every point of the
 torus, for every integer matrix (`TauCeti.lowerLocalEntropy_toralEndomorphism`,
 `TauCeti.upperLocalEntropy_toralEndomorphism`). The Brin–Katok formula then gives the measure
-entropy. The topological entropy is at most `s` by the same volume estimate, and at least the
-measure entropy by Goodwyn's inequality.
+entropy.
 
 ## Main results
 
 * `TauCeti.lowerLocalEntropy_toralEndomorphism`, `TauCeti.upperLocalEntropy_toralEndomorphism`.
-* `TauCeti.measureEntropy_toralEndomorphism`, `TauCeti.coverEntropy_toralEndomorphism`.
+* `TauCeti.measureEntropy_toralEndomorphism`.
 * `TauCeti.isMeasureOfMaximalEntropy_volume_toralEndomorphism`.
 
 ## References
@@ -97,18 +95,6 @@ theorem measureEntropy_toralEndomorphism {A : Matrix ι ι ℤ} (hA : A.det ≠ 
   rw [← (measurePreserving_toralEndomorphism hA).lintegral_lowerLocalEntropy]
   simp only [lowerLocalEntropy_toralEndomorphism, lintegral_const, measure_univ, mul_one]
 
-/-- **Topological entropy of toral endomorphisms.** For an integer matrix `A` with `det A ≠ 0`, the
-topological entropy of the toral endomorphism of `A` is `∑ log ‖λ‖`, over the complex
-characteristic roots `λ` of `A` with `1 < ‖λ‖`, counted with multiplicity. -/
-theorem coverEntropy_toralEndomorphism {A : Matrix ι ι ℤ} (hA : A.det ≠ 0) :
-    coverEntropy (toralEndomorphism A) univ =
-      (((A.charpoly.aroots ℂ).filter fun z ↦ 1 < ‖z‖).map fun z ↦ Real.log ‖z‖).sum := by
-  refine le_antisymm (coverEntropy_toralEndomorphism_le_sum_log_norm_aroots A) ?_
-  have h := measureEntropy_le_coverEntropy (measurePreserving_toralEndomorphism hA)
-    (toralEndomorphism A).continuous
-  rwa [measureEntropy_toralEndomorphism hA, EReal.coe_ennreal_ofReal,
-    max_eq_left (sum_log_norm_aroots_nonneg A.charpoly)] at h
-
 /-- **Haar measure has maximal entropy.** For an integer matrix `A` with `det A ≠ 0`, `volume` is a
 measure of maximal entropy for the toral endomorphism of `A`. -/
 theorem isMeasureOfMaximalEntropy_volume_toralEndomorphism {A : Matrix ι ι ℤ} (hA : A.det ≠ 0) :
@@ -116,6 +102,6 @@ theorem isMeasureOfMaximalEntropy_volume_toralEndomorphism {A : Matrix ι ι ℤ
   refine .of_mem_invariantProbabilities
     (mem_invariantProbabilities.2 (measurePreserving_toralEndomorphism hA)) ?_
   rw [ProbabilityMeasure.coe_mk, measureEntropy_toralEndomorphism hA, EReal.coe_ennreal_ofReal,
-    max_eq_left (sum_log_norm_aroots_nonneg A.charpoly), coverEntropy_toralEndomorphism hA]
+    max_eq_left (sum_log_norm_aroots_nonneg A.charpoly), coverEntropy_toralEndomorphism]
 
 end TauCeti

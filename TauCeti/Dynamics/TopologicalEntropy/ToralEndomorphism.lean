@@ -141,8 +141,8 @@ theorem coverEntropy_toralEndomorphism_le_of_expGrowthInf_volume_bowenBall_mulVe
         (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)
         {p | dist p.1 p.2 < r} n).ball 0)) :
     coverEntropy (toralEndomorphism A) univ ≤ h := by
-  refine (coverEntropy_le_iSup_expGrowthSup_inv_measure_dynEntourage_ball
-    volume (toralEndomorphism A).toAddMonoidHom (toralEndomorphism A).continuous).trans ?_
+  refine (coverEntropy_eq_iSup_expGrowthSup_inv_measure_dynEntourage_ball
+    volume (toralEndomorphism A).toAddMonoidHom (toralEndomorphism A).continuous).trans_le ?_
   refine iSup₂_le fun r hr ↦ ?_
   let s := min r (1 / 2 : ℝ)
   have hs : 0 < s := lt_min hr (by norm_num)

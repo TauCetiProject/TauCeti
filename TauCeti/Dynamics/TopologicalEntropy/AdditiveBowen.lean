@@ -20,7 +20,11 @@ The Bowen ball at zero of a map fixing zero consists of the points whose iterate
 norm. Every Bowen ball of a continuous additive endomorphism is a translate of the ball at zero.
 A dynamical net packs disjoint translates of this ball. Its cardinality is therefore bounded by
 the reciprocal of the ball's Haar probability. The comparison between dynamical nets and covers
-also bounds the cardinality of a spanning set at twice the radius.
+also bounds the cardinality of a spanning set at twice the radius. Conversely, the translates
+centered at the points of a dynamical cover fill the group, so its cardinality is at least this
+reciprocal. Hence the topological entropy is given by the growth rates of the reciprocal
+probabilities
+(`MeasureTheory.Measure.coverEntropy_eq_iSup_expGrowthSup_inv_measure_dynEntourage_ball`).
 -/
 
 public section
@@ -122,14 +126,44 @@ theorem coverMincard_dist_lt_two_mul_toENNReal_le_inv_measure_dynEntourage_ball
     (coverMincard_le_netMaxcard T univ n))).trans
       (netMaxcard_dist_lt_toENNReal_le_inv_measure_dynEntourage_ball μ T hT r n)
 
-/-- The upper topological entropy is bounded by the upper growth rates of reciprocal
-Bowen-ball probabilities as the entourage shrinks. -/
-theorem coverEntropy_le_iSup_expGrowthSup_inv_measure_dynEntourage_ball
+/-- The Bowen balls centered at the points of a finite dynamical cover have the same measure and
+fill the group. -/
+theorem measure_univ_le_card_mul_measure_dynEntourage_dist_lt_ball (T : G →+ G) {r : ℝ} {n : ℕ}
+    {s : Finset G} (hs : IsDynCoverOf T univ {p | dist p.1 p.2 < r} n s) :
+    μ univ ≤ s.card * μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball 0) := by
+  have hcover : univ ⊆ ⋃ x ∈ s, (dynEntourage T {p | dist p.1 p.2 < r} n).ball x := by
+    simpa only [Finset.mem_coe] using SetRel.IsCover.subset_iUnion_ball hs
+  calc μ univ ≤ ∑ x ∈ s, μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball x) :=
+        (measure_mono hcover).trans (measure_biUnion_finset_le s _)
+    _ = s.card * μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball 0) := by
+        simp only [measure_dynEntourage_dist_lt_ball μ T r n, Finset.sum_const, nsmul_eq_mul]
+
+/-- The minimal cardinality of a dynamical cover is at least the reciprocal Bowen-ball
+probability. -/
+theorem inv_measure_dynEntourage_ball_le_coverMincard_dist_lt_toENNReal [IsProbabilityMeasure μ]
+    (T : G →+ G) (r : ℝ) (n : ℕ) :
+    (μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball 0))⁻¹ ≤
+      (coverMincard T univ {p | dist p.1 p.2 < r} n).toENNReal := by
+  rcases eq_top_or_lt_top (coverMincard T univ {p | dist p.1 p.2 < r} n) with h | h
+  · simp [h]
+  · obtain ⟨s, hs, hcard⟩ := (coverMincard_finite_iff _ _ _ _).1 h
+    rw [← hcard, ENat.toENNReal_coe, ← one_div]
+    exact ENNReal.div_le_of_le_mul <| measure_univ.symm.trans_le
+      (measure_univ_le_card_mul_measure_dynEntourage_dist_lt_ball μ T hs)
+
+/-- **The entropy of an additive endomorphism from the volumes of Bowen balls.** The topological
+entropy is the supremum over the radii of the upper growth rates of reciprocal Bowen-ball
+probabilities. -/
+theorem coverEntropy_eq_iSup_expGrowthSup_inv_measure_dynEntourage_ball
     [IsProbabilityMeasure μ] (T : G →+ G) (hT : Continuous T) :
-    coverEntropy T univ ≤ ⨆ (r : ℝ) (_ : 0 < r),
+    coverEntropy T univ = ⨆ (r : ℝ) (_ : 0 < r),
       expGrowthSup fun n ↦ (μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball 0))⁻¹ := by
-  rw [coverEntropy_eq_iSup_basis_netEntropyEntourage Metric.uniformity_basis_dist]
-  exact iSup₂_mono fun r _ ↦ expGrowthSup_monotone fun n ↦
-    netMaxcard_dist_lt_toENNReal_le_inv_measure_dynEntourage_ball μ T hT r n
+  refine le_antisymm ?_ ?_
+  · rw [coverEntropy_eq_iSup_basis_netEntropyEntourage Metric.uniformity_basis_dist]
+    exact iSup₂_mono fun r _ ↦ expGrowthSup_monotone fun n ↦
+      netMaxcard_dist_lt_toENNReal_le_inv_measure_dynEntourage_ball μ T hT r n
+  · rw [coverEntropy_eq_iSup_basis Metric.uniformity_basis_dist]
+    exact iSup₂_mono fun r _ ↦ expGrowthSup_monotone fun n ↦
+      inv_measure_dynEntourage_ball_le_coverMincard_dist_lt_toENNReal μ T r n
 
 end MeasureTheory.Measure
