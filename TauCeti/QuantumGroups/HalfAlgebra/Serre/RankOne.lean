@@ -7,6 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Decomposition
 
+import TauCeti.Algebra.Module.LinearMap.LoweringString
+
 /-!
 # The rank-one calculation in the Serre half algebra
 
@@ -69,16 +71,6 @@ theorem halfSerreRemove_halfSerreAd (i : I) (x : HalfSerre D q) :
     smul_mul_assoc, mul_one, one_mul]
   abel
 
-/-- The recursion of the lowering coefficients `(1 + χ + ⋯ + χⁿ) (1 - s² χⁿ)`. -/
-private theorem lowering_coeff_succ (χ s : K) (n : ℕ) :
-    χ * ((∑ k ∈ range (n + 1), χ ^ k) * (1 - s ^ 2 * χ ^ n)) + 1 -
-        χ ^ (n + 1) * s * (χ ^ (n + 1) * s) =
-      (∑ k ∈ range (n + 1 + 1), χ ^ k) * (1 - s ^ 2 * χ ^ (n + 1)) := by
-  have h : ∑ k ∈ range (n + 1), χ ^ k + χ ^ (n + 1) = χ * ∑ k ∈ range (n + 1), χ ^ k + 1 := by
-    rw [← sum_range_succ, geom_sum_succ]
-  rw [sum_range_succ _ (n + 1)]
-  linear_combination -h
-
 /-- **Lowering an adjoint string.** If `Lᵢ x = 0` and `σᵢ x = s x`, then, with `χ = χ i i`,
 `Lᵢ (eᵢ^(n + 1) x) = (1 + χ + ⋯ + χⁿ) (1 - s² χⁿ) eᵢ^n x`. For `χ = t²` and `s = t^m` the
 coefficient is `t^n [n + 1]_t (1 - t^(2(m + n)))`. -/
@@ -88,18 +80,10 @@ theorem halfSerreRemove_halfSerreAd_iterate_succ {i : I} {s : K} {x : HalfSerre 
     halfSerreRemove D q hfac i ((halfSerreAd D q i)^[n + 1] x) =
       ((∑ k ∈ range (n + 1), cartanBraiding D q i i ^ k) *
         (1 - s ^ 2 * cartanBraiding D q i i ^ n)) • (halfSerreAd D q i)^[n] x := by
-  induction n with
-  | zero =>
-    rw [Function.iterate_one, halfSerreRemove_halfSerreAd, hL, map_zero, smul_zero, zero_add, hσ,
-      map_smul, hσ]
-    simp only [Function.iterate_zero_apply, zero_add, sum_range_one, pow_zero]
-    module
-  | succ n ih =>
-    rw [Function.iterate_succ_apply' _ (n + 1), halfSerreRemove_halfSerreAd, ih, map_smul,
-      ← Function.iterate_succ_apply' (halfSerreAd D q i),
-      halfSerreScale_halfSerreAd_iterate_of_eq_smul i hσ, map_smul,
-      halfSerreScale_halfSerreAd_iterate_of_eq_smul i hσ, ← lowering_coeff_succ]
-    module
+  exact lower_iterate_succ (A := (halfSerreAd D q i).toLinearMap)
+    (L := (halfSerreRemove D q hfac i).toLinearMap)
+    (S := (halfSerreScale D q (cartanBraiding D q i)).toLinearMap)
+    (halfSerreRemove_halfSerreAd hfac i) (halfSerreScale_halfSerreAd _ i) hL hσ n
 
 /-- **The rank-one bound.** Let `t = qᵢ` not be a root of unity, let `Lᵢ x = 0` and
 `σᵢ x = t^m x`, and let `r` be maximal with `eᵢ^r x ≠ 0`. Then `m = -r`; in particular `m ≤ 0`. -/

@@ -24,7 +24,7 @@ its Hilbert-sum lift in both orders. The existing finite-approximation theorem f
 martingale type and cotype then retains the same coefficient on general filtrations.
 The statements use real Hilbert spaces; complex Hilbert spaces are covered by supplying
 `InnerProductSpace.rclikeToReal`. At exponent two these bounds give equality on a cover
-because the coefficient is one. For ordinary square-integrable martingales, see also
+because the coefficient is one. For ordinary martingales, see also
 `MeasureTheory.Martingale.eLpNorm_jumpNorm_two` for Parseval's identity. Optimality of
 the constants away from exponent two is not asserted here.
 

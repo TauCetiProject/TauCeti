@@ -26,6 +26,10 @@ of `E ⊗ F*`: the pairing `⟨φ ⊗ w, v ⊗ ℓ⟩ = φ v * ℓ w` is a conti
 Bases `b` of `E` and `c` of `F` give the basis `b i ⊗ c j` of `ProjectiveTensor 𝕜 E F`
 (`TauCeti.ProjectiveTensor.basis`).
 
+For APIs on the algebraic tensor product itself, `open scoped TensorProduct.Norms.Projective`
+transports the projective norm to `E ⊗[𝕜] F` when `E` is finite-dimensional. This scope
+keeps the choice separate from the tensor product norm for inner product spaces.
+
 ## References
 
 * R. A. Ryan, *Introduction to Tensor Products of Banach Spaces*, Springer, 2002, §§2.1, 3.1.
@@ -272,3 +276,33 @@ end DualTensorEquiv
 end ProjectiveTensor
 
 end TauCeti
+
+namespace TensorProduct
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The projective norm on the algebraic tensor product. Opt in with
+`open scoped TensorProduct.Norms.Projective` when an API requires the unwrapped carrier. -/
+noncomputable abbrev projectiveNormedAddCommGroup : NormedAddCommGroup (E ⊗[𝕜] F) :=
+  NormedAddCommGroup.induced _ _ (TauCeti.ProjectiveTensor.linearEquiv 𝕜 E F).symm
+    (TauCeti.ProjectiveTensor.linearEquiv 𝕜 E F).symm.injective
+
+attribute [local instance] projectiveNormedAddCommGroup
+
+/-- Scalar multiplication for the projective norm on the algebraic tensor product. -/
+noncomputable abbrev projectiveNormedSpace : NormedSpace 𝕜 (E ⊗[𝕜] F) :=
+  NormedSpace.induced 𝕜 _ _ (TauCeti.ProjectiveTensor.linearEquiv 𝕜 E F).symm
+
+namespace Norms.Projective
+attribute [scoped instance] projectiveNormedAddCommGroup projectiveNormedSpace
+end Norms.Projective
+
+/-- The induced norm is the projective seminorm. -/
+theorem projective_norm_def (x : E ⊗[𝕜] F) : ‖x‖ = projectiveSeminorm 𝕜 E F x :=
+  -- The induced norm is the norm of the image under the inverse linear equivalence.
+  (TauCeti.ProjectiveTensor.norm_def
+    ((TauCeti.ProjectiveTensor.linearEquiv 𝕜 E F).symm x)).trans (by simp)
+
+end TensorProduct

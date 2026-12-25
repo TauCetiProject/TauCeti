@@ -356,6 +356,22 @@ theorem cast_comp_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
     cast h₃ (α' ≫ β') = cast h₁ α' ≫ cast h₂ β' := by
   subst ha hb; cases hf; cases hg; cases hk; rfl
 
+/-- Identities of heterogeneously equal 1-morphisms are heterogeneously equal. -/
+theorem id₂_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂) : HEq (𝟙 f₁) (𝟙 f₂) := by
+  exact heq_of_cast_eq (hom_type_eq_of_heq ha hb hf hf) (cast_id_of_heq ha hb hf _)
+
+/-- Vertical composition respects heterogeneous equality of boundaries and factors. -/
+theorem comp₂_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {f₁ g₁ h₁ : a₁ ⟶ b₁} {f₂ g₂ h₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂) (hg : HEq g₁ g₂)
+    (hh : HEq h₁ h₂) {η₁ : f₁ ⟶ g₁}
+    {η₂ : f₂ ⟶ g₂} {θ₁ : g₁ ⟶ h₁} {θ₂ : g₂ ⟶ h₂} (hη : HEq η₁ η₂) (hθ : HEq θ₁ θ₂) :
+    HEq (η₁ ≫ θ₁) (η₂ ≫ θ₂) := by
+  exact heq_of_cast_eq (hom_type_eq_of_heq ha hb hf hh)
+    ((cast_comp_of_heq ha hb hf hg hh (hom_type_eq_of_heq ha hb hf hg)
+      (hom_type_eq_of_heq ha hb hg hh) _ η₁ θ₁).trans
+      (congrArg₂ (· ≫ ·) (cast_eq_iff_heq.2 hη) (cast_eq_iff_heq.2 hθ)))
+
 /-- Composition of `1`-morphisms respects heterogeneous equality of their boundaries
 and factors. This applies without strict associativity of the bicategory. -/
 theorem comp_heq {C : Type*} [Bicategory C] {X Y Z X' Y' Z' : C}

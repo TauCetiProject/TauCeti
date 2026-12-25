@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Pi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
+import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
 # Products over the infinite places of kernels on the archimedean unitary group
@@ -38,13 +39,16 @@ hypotheses there and are not proved for the discrete series kernels.
 
 ## Main results
 
-* `TauCeti.infiniteAdelicUnitaryGroup.norm_placeKernel_mul_size_pow`: the size-weighted norm of a
-  place kernel is the product of those of its factors.
+* `TauCeti.infiniteAdelicUnitaryGroup.norm_prod_mul_size_pow`: the size-weighted norm of a
+  product `∏_w e_w(P(x)_w)` of kernels is the product of those of its factors, for components
+  `P(x)_w` with the operator norms of the components of `x`, such as those of the place kernel.
 * `TauCeti.infiniteAdelicUnitaryGroup.isIdempotentKernel_placeKernel_of_measurePreserving`: the
   place kernel of idempotent kernels is an idempotent kernel for a measure that `placeEquiv`
   carries to the product measure.
 * `TauCeti.infiniteAdelicUnitaryGroup.isIdempotentKernel_placeKernel`: the same for the
   transported product measure.
+* `TauCeti.infiniteAdelicUnitaryGroup.integral_placeKernel_inv_mul_mul`: the integral of a place
+  kernel over a conjugacy class is the product of the integrals of its factors.
 
 ## Provenance
 
@@ -55,10 +59,15 @@ Anthropic, PBC). There `G_∞(s)` is by definition the product of the complex un
 its Haar measure and the factors are the discrete series kernels; here the factors are arbitrary
 idempotent kernels and the measure is the product measure transported along `placeEquiv`.
 
-`norm_placeKernel_mul_size_pow` is a step in the proof of `New.isCuspKernel_typeKernel` in
+`norm_prod_mul_size_pow` is a step in the proof of `New.isCuspKernel_typeKernel` in
 `src/Lib/Adelic/AutomorphicForms/RealConvolution.lean` of
 <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
 which descends from grh-lean, stated there for the discrete series kernels.
+
+`integral_placeKernel_inv_mul_mul` is the archimedean product step of
+`New.Space.orbitalIntegral_eq_prod_mul` in `src/Lib/Adelic/TraceFormula/TraceComparison.lean` of
+<https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
+stated there for the discrete series kernels.
 -/
 
 public section
@@ -92,12 +101,17 @@ theorem continuous_placeKernel (he : ∀ w, Continuous (e w)) : Continuous (plac
   continuous_finsetProd _ fun w _ ↦ (he w).comp (continuous_proj w)
 
 open scoped Matrix.Norms.L2Operator in
-/-- The size-weighted norm of a place kernel is the product of those of its factors:
-`|e(x)| ‖x‖ ^ n = ∏_w |e_w(x_w)| ‖x_w‖ ^ n`. -/
-theorem norm_placeKernel_mul_size_pow (x : infiniteAdelicUnitaryGroup E s) (n : ℕ) :
-    ‖placeKernel s e x‖ * size x ^ n =
-      ∏ w, ‖e w (proj s w x)‖ * ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ n := by
-  rw [placeKernel_apply, size_def, norm_prod, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
+/-- The size-weighted norm of a product of kernels is the product of those of its factors: if the
+components `P(x)_w` have the operator norms of the components `x_w` of `x`, as the components
+`x_w` of the place kernel do, then `|∏_w e_w(P(x)_w)| ‖x‖ ^ n = ∏_w |e_w(P(x)_w)| ‖P(x)_w‖ ^ n`. -/
+theorem norm_prod_mul_size_pow
+    {P : infiniteAdelicUnitaryGroup E s → InfinitePlace E →
+      unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))}
+    (hP : ∀ x w, ‖((P x w : GL ι ℂ) : Matrix ι ι ℂ)‖ = ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ)‖)
+    (x : infiniteAdelicUnitaryGroup E s) (n : ℕ) :
+    ‖∏ w, e w (P x w)‖ * size x ^ n =
+      ∏ w, ‖e w (P x w)‖ * ‖((P x w : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ n := by
+  simp only [size_def, ← hP, norm_prod, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
 
 variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [BorelSpace (infiniteAdelicUnitaryGroup E s)]
@@ -127,5 +141,17 @@ theorem isIdempotentKernel_placeKernel [∀ w, SigmaFinite (μ w)]
     IsIdempotentKernel (placeKernel s e) ((Measure.pi μ).map (placeEquiv E s).symm) :=
   isIdempotentKernel_placeKernel_of_measurePreserving he
     ((placeEquiv E s).symm.toHomeomorph.toMeasurableEquiv.measurePreserving_symm _)
+
+/-- For a measure `ν` on `G_∞(s)` that `placeEquiv E s : G_∞(s) ≃ ∏_w U(diag s)(ℂ)` carries to the
+product measure `∏_w μ_w`, the integral of the place kernel `∏_w e_w` at `h⁻¹ t h` over `h` is the
+product over the infinite places `w` of the integrals of `e_w (h⁻¹ t_w h)`. -/
+theorem integral_placeKernel_inv_mul_mul
+    [∀ w, SigmaFinite (μ w)] {ν : Measure (infiniteAdelicUnitaryGroup E s)}
+    (hν : MeasurePreserving (placeEquiv E s) ν (Measure.pi μ))
+    (t : infiniteAdelicUnitaryGroup E s) :
+    ∫ h, placeKernel s e (h⁻¹ * t * h) ∂ν = ∏ w, ∫ h, e w (h⁻¹ * proj s w t * h) ∂μ w := by
+  rw [← integral_fintype_prod_eq_prod,
+    ← hν.integral_comp (placeEquiv E s).toHomeomorph.measurableEmbedding]
+  simp
 
 end TauCeti.infiniteAdelicUnitaryGroup

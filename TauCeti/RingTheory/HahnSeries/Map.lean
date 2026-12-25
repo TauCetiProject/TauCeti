@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.HahnSeries.PowerSeries
 public import TauCeti.RingTheory.HahnSeries.Multiplication
+import TauCeti.RingTheory.HahnSeries.PowerSeries
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -41,11 +42,14 @@ constructions on Laurent series are natural.
 
 * `HahnSeries.map_embDomain`: coefficientwise maps commute with exponent embeddings.
 * `HahnSeries.map_ofPowerSeries`: coefficientwise maps commute with the inclusion of power
-  series, `PowerSeries.map` on the source side.
+  series, `PowerSeries.map` on the source side; `HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg` is
+  the form for algebra homomorphisms.
 * `HahnSeries.mapRingHom_ofPowerSeries_eq_ofPowerSeries_iff`: comparing a mapped power series
   with another power series inside Hahn series, coefficient by coefficient.
 * `HahnSeries.map_aeval`: coefficientwise algebra maps commute with evaluating multivariate
   polynomials at Hahn series.
+* `HahnSeries.exists_map_eq_iff`: a series is in the image of a coefficientwise map exactly when
+  all its coefficients are in the range of the coefficient map.
 * `HahnSeries.mem_map_rangeS`: the range of a coefficientwise map consists of the series
   with all coefficients in the range of the coefficient map.
 * `HahnSeries.eqLocusS_mapRingHom`: coefficientwise maps preserve equalizers; for a faithfully
@@ -144,6 +148,20 @@ theorem order_map_of_injective [Zero Γ] (x : R⟦Γ⟧) {g : F} (hg : Function.
     (x.map g).order = x.order :=
   order_map_eq x fun _ ↦ (map_eq_zero_iff g hg).mp
 
+/-- A Hahn series is the image of a series under a coefficientwise map exactly when all its
+coefficients are in the range of the coefficient map. -/
+theorem exists_map_eq_iff {f : F} {x : S⟦Γ⟧} :
+    (∃ y : R⟦Γ⟧, y.map f = x) ↔ ∀ g, x.coeff g ∈ Set.range f := by
+  classical
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨y, rfl⟩ g
+    exact ⟨y.coeff g, (map_coeff y f g).symm⟩
+  choose c hc using h
+  refine ⟨⟨fun g ↦ if x.coeff g = 0 then 0 else c g, x.isPWO_support.mono fun g hg hx ↦ ?_⟩, ?_⟩
+  · exact Function.mem_support.1 hg (ite_eq_left hx)
+  · ext g
+    by_cases hx : x.coeff g = 0 <;> simp [hx, hc]
+
 end Zero
 
 section NonAssocSemiring
@@ -235,15 +253,7 @@ theorem mapRingHom_single (f : R →+* S) (a : Γ) (r : R) :
 in the range of the coefficient map. Compare `Polynomial.mem_map_rangeS`. -/
 theorem mem_map_rangeS {f : R →+* S} {x : S⟦Γ⟧} :
     x ∈ (mapRingHom f : R⟦Γ⟧ →+* S⟦Γ⟧).rangeS ↔ ∀ g, x.coeff g ∈ f.rangeS := by
-  classical
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨y, rfl⟩ g
-    exact ⟨y.coeff g, rfl⟩
-  choose c hc using h
-  refine ⟨⟨fun g ↦ if x.coeff g = 0 then 0 else c g, x.isPWO_support.mono fun g hg hx ↦ ?_⟩, ?_⟩
-  · exact hg (ite_eq_left hx)
-  · ext g
-    by_cases hx : x.coeff g = 0 <;> simp [hx, hc]
+  simp only [RingHom.mem_rangeS, mapRingHom_apply, exists_map_eq_iff, Set.mem_range]
 
 /-- **Coefficientwise maps preserve equalizers.** If `f : R →+* S` maps onto the equalizer of
 `g₁ g₂ : S →+* T`, then `mapRingHom f` maps onto the equalizer of `mapRingHom g₁` and
@@ -432,6 +442,15 @@ theorem mapRingHom_ofPowerSeries_eq_ofPowerSeries_iff {f : R →+* S} {p : R⟦X
       ∀ n, f (p.coeff n) = q.coeff n := by
   rw [mapRingHom_apply, map_ofPowerSeries, ofPowerSeries_injective.eq_iff, PowerSeries.ext_iff]
   simp only [PowerSeries.coeff_map]
+
+/-- Coefficientwise algebra maps commute with the inclusion of power series into Hahn series. -/
+theorem mapAlgHom_comp_ofPowerSeriesAlg {k A B : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
+    [Semiring B] [Algebra k B] (f : A →ₐ[k] B) :
+    (mapAlgHom f).comp (ofPowerSeriesAlg Γ k) =
+      (ofPowerSeriesAlg Γ k).comp (PowerSeries.mapAlgHom f) := by
+  ext1 p
+  simp only [AlgHom.comp_apply, coe_ofPowerSeriesAlg, mapAlgHom_apply, PowerSeries.mapAlgHom_apply]
+  exact map_ofPowerSeries (f : A →+* B) p
 
 end PowerSeries
 
