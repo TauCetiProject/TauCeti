@@ -373,6 +373,23 @@ lemma trivialOverEndEquiv_symm_apply_asHom_hom_hom_app (g : G.obj.obj (op U)) (T
     (congrArg (p * ·) ((congrArg (·⁻¹) (overSectionsMulEquiv_symm_apply_val G U g T)).trans
       (map_inv (G.obj.map T.unop.hom.op).hom g).symm))
 
+/-- Restriction of the automorphism of the trivial torsor given by a section is the
+automorphism given by the restricted section. -/
+@[simp]
+lemma overMapPullback_map_trivialOverEndEquiv_symm_apply_asHom (a : V ⟶ U)
+    (g : G.obj.obj (op U)) :
+    (overMapPullback a).map ((trivialOverEndEquiv G U).symm g).asHom =
+      ((trivialOverEndEquiv G V).symm (G.obj.map a.op g)).asHom := by
+  ext T y
+  refine (overMapPullback_map_hom_hom_app a ((trivialOverEndEquiv G U).symm g).asHom
+    T y).trans ?_
+  refine (trivialOverEndEquiv_symm_apply_asHom_hom_hom_app g
+    (op ((Over.map a).obj T.unop)) y).trans ?_
+  refine Eq.trans ?_ (trivialOverEndEquiv_symm_apply_asHom_hom_hom_app (G.obj.map a.op g) T y).symm
+  simp only [unop_op, Over.map_obj_hom, op_comp, Functor.map_comp_apply, map_inv]
+  -- The sections over T and over its image under Over.map a agree by definition.
+  rfl
+
 end Torsor
 
 variable (G : Sheaf J GrpCat.{w})

@@ -7,9 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClassifyingStack
 public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.BaseChange
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
-import TauCeti.CategoryTheory.Sites.Descent.DirectImage
+import TauCeti.CategoryTheory.Comma.Over.Post
+import TauCeti.CategoryTheory.Sites.Descent.Precomposition
 
 /-!
 # The fppf stack of bundles
@@ -24,12 +25,13 @@ For a smooth projective curve over a field this is the stack of bundles consider
 Heinloth, *Uniformization of G-bundles*, Proposition 1, and Arasteh Rad and Hartl,
 *Uniformizing the moduli stacks of global G-shtukas*, Theorem 2.5. The stack condition
 alone requires no smoothness or properness. It follows by direct image of the stack of
-torsors along `p`, since base change preserves covers and pullbacks.
+torsors along `p` by `Pseudofunctor.isStack_comp`. Base change preserves covers and
+pullbacks, so `Over.representablyFlat_post` gives flatness on slices.
 
-We use `TauCeti.GroupScheme.torsorPseudofunctor` on the big site of `X` and follow
-`TauCeti.GroupScheme.classifyingStack` for the extension to all schemes. The equivalence
-`bunG.autTrivialEquiv` identifies automorphisms of the trivial bundle with sections
-of `G`, compatibly with pullback. It transports `Sheaf.Torsor.trivialOverEndEquiv`
+We use `TauCeti.GroupScheme.torsorPseudofunctor` on the big site of `X` and share
+the extension `StackInGroupoids.sigmaOver` with `TauCeti.GroupScheme.classifyingStack`.
+The equivalence `bunG.autTrivialEquiv` identifies automorphisms of the trivial bundle with
+sections of `G`, compatibly with pullback. It transports `Sheaf.Torsor.trivialOverEndEquiv`
 along the comparison between sheaf torsors and geometric torsors. For a constant
 group on a smooth projective geometrically connected curve over a field `k`, this
 gives the group of `k`-points, finite when `k` is finite and the group has finite type.
@@ -75,18 +77,15 @@ instance (S : LocallyDiscrete (Over B)ᵒᵖ) : IsGroupoid ((bundlePseudofunctor
 /-- Objects and arrows of the groupoids of bundles satisfy effective fppf descent. -/
 instance isStack_bundlePseudofunctor :
     (bundlePseudofunctor p G).IsStack (Scheme.fppfTopology.over B) :=
-  Pseudofunctor.isStack_comp_of_preservesPullbacks (torsorPseudofunctor G)
+  Pseudofunctor.isStack_comp (torsorPseudofunctor G)
     (Scheme.fppfTopology.coverPreserving_overPullback p)
 
 /-- The stack of bundles on `X` under `G`. Over a scheme `S` an object is a map `S ⟶ B`
 and a bundle on the corresponding base change of `X`. -/
 -- The projection uses the description as a dependent sum.
 @[expose]
-noncomputable def bunG : AlgebraicGeometry.StackInGroupoids.{u} where
-  toSchPseudofunctor := Pseudofunctor.sigmaOver (bundlePseudofunctor p G)
-  isGroupoid _ := inferInstanceAs (IsGroupoid (Pseudofunctor.sigmaOver.Obj _ _))
-  isStack := Pseudofunctor.isStack_sigmaOver.{u, u + 1} _
-    (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)
+noncomputable def bunG : AlgebraicGeometry.StackInGroupoids.{u} :=
+  AlgebraicGeometry.StackInGroupoids.sigmaOver (bundlePseudofunctor p G)
 
 /-- Over all schemes the bundle stack is the dependent sum over maps to the base. -/
 @[simp]
@@ -100,7 +99,12 @@ open TauCeti.AlgebraicGeometry.StackInGroupoids
 
 /-- The projection of the bundle stack to the base of the family. -/
 noncomputable def toBase : (bunG p G).Hom (ofScheme B) :=
-  Pseudofunctor.sigmaOver.fst.{u + 1} (bundlePseudofunctor p G)
+  -- bunG is the sigmaOver stack by definition, with the same projection to ofScheme B.
+  sigmaOver.toBase (bundlePseudofunctor p G)
+
+/-- The bundle stack projects to the base by the first projection of the dependent sum. -/
+lemma toBase_def : toBase p G = Pseudofunctor.sigmaOver.fst.{u + 1} (bundlePseudofunctor p G) :=
+  sigmaOver.toBase_def _
 
 /-- The projection recovers the structure map of the test scheme. -/
 @[simp]
@@ -108,8 +112,9 @@ lemma objEquiv_toBase_app_toFunctor_obj {S : Scheme.{u}}
     (x : (bunG p G).toSchPseudofunctor.obj (.mk (op S))) :
     ofScheme.objEquiv B S (((toBase p G).app (.mk (op S))).toFunctor.obj x) =
       Pseudofunctor.sigmaOver.Obj.base x := by
-  rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv]
-  exact Pseudofunctor.sigmaOver.objEquiv_fst_app_toFunctor_obj _ x
+  rw [toBase_def, ← sigmaOver.toBase_def]
+  -- The source and target agree by bunG_toSchPseudofunctor and ofScheme_toSchPseudofunctor.
+  exact sigmaOver.objEquiv_toBase_app_toFunctor_obj (bundlePseudofunctor p G) x
 
 open scoped MonObj
 
@@ -138,7 +143,6 @@ noncomputable def autTrivialEquiv :
 
 /-- The automorphism attached to a section is the transport of the corresponding
 translation on the trivial sheaf torsor. -/
-@[simp]
 lemma autTrivialEquiv_symm_apply_asIso_hom (g : (Over.pullback p).obj S ⟶ G.X) :
     ((autTrivialEquiv p G S).symm g).asIso.hom =
       (torsorOverEquivalence.{u + 1} G ((Over.pullback p).obj S)).functor.map
@@ -197,22 +201,16 @@ lemma map_autTrivialEquiv_symm_comp_pullbackTrivialIso_hom (g : (Over.pullback p
     apply (GrothendieckTopology.uliftYonedaGrpObjEquiv G _).injective
     rw [GrothendieckTopology.uliftYonedaGrpObjEquiv_map, MulEquiv.apply_symm_apply,
       MulEquiv.apply_symm_apply, Quiver.Hom.unop_op]
-  -- Restriction commutes with right translation by the inverse section.
-  have hφ : F.map φ =
-      ((Sheaf.Torsor.trivialOverEndEquiv H T').symm (H.obj.map a.op x)).asHom := by
-    ext U y
-    refine (Sheaf.Torsor.overMapPullback_map_hom_hom_app a φ U y).trans ?_
-    refine (Sheaf.Torsor.trivialOverEndEquiv_symm_apply_asHom_hom_hom_app x
-      (op ((Over.map a).obj U.unop)) y).trans ?_
-    refine Eq.trans ?_ (Sheaf.Torsor.trivialOverEndEquiv_symm_apply_asHom_hom_hom_app
-      (H.obj.map a.op x) U y).symm
-    simp only [unop_op, Over.map_obj_hom, op_comp, Functor.map_comp_apply, map_inv]
-    -- The sections over U and its image under Over.map a agree by definition.
-    rfl
+  have hφ := Sheaf.Torsor.overMapPullback_map_trivialOverEndEquiv_symm_apply_asHom a x
   rw [hx] at hφ
   -- Transport this equality across the naturality square of the inverse unit.
   have h := congrArg (F ⋙ e'.functor).map (e.unitInv.naturality φ)
   simp only [Functor.map_comp, Functor.comp_map, Functor.id_map] at h
+  rw [autTrivialEquiv_symm_apply_asIso_hom, autTrivialEquiv_symm_apply_asIso_hom,
+    pullbackTrivialIso_hom]
+  -- The source of the comparison depends on the pullback functor. By
+  -- bundlePseudofunctor_map_toFunctor and torsorPseudofunctor_map_toFunctor this is
+  -- e.inverse ⋙ F ⋙ e'.functor by definition, and trivial is the image under e.functor.
   exact h.trans (congrArg (e'.functor.map (F.map (e.unitInv.app _)) ≫ ·)
     (congrArg e'.functor.map hφ))
 
@@ -222,13 +220,35 @@ section Constant
 
 open scoped CategoryTheory.Obj
 
-variable {k : Type u} [Field k] [IsAffine B] (H : Grp (Over B)) [IsAffineHom H.X.hom]
+variable (H : Grp (Over B)) [IsAffineHom H.X.hom]
+
+/-- Suppose `H` is affine over `B` and `S` is affine. If projection from `S ×[B] X` to
+`S` induces an isomorphism on global functions, automorphisms of the trivial bundle
+under the pullback of `H` are the `S`-points of `H`. -/
+noncomputable def autTrivialEquivOfIsIsoAppTop [IsAffine S.left]
+    (h : IsIso (Limits.pullback.fst S.hom p).appTop) :
+    Aut (trivial p ((Over.pullback p).mapGrp.obj H) S) ≃* (S ⟶ H.X) :=
+  (autTrivialEquiv p ((Over.pullback p).mapGrp.obj H) S).trans
+    (MulEquiv.ofBijective (Over.pullback p).homMonoidHom
+      (TauCeti.AlgebraicGeometry.overPullback_map_bijective_of_isAffineHom_of_isIso_appTop p
+        (Y := S) (Y' := H.X) h)).symm
+
+/-- An `S`-point acts through its pullback to `S ×[B] X`. -/
+@[simp]
+lemma autTrivialEquivOfIsIsoAppTop_symm_apply [IsAffine S.left]
+    (h : IsIso (Limits.pullback.fst S.hom p).appTop) (g : S ⟶ H.X) :
+    (autTrivialEquivOfIsIsoAppTop p S H h).symm g =
+      (autTrivialEquiv p ((Over.pullback p).mapGrp.obj H) S).symm ((Over.pullback p).map g) :=
+  (rfl)
+
+variable {k : Type u} [Field k]
   [UniversallyClosed p] [GeometricallyReduced p] [GeometricallyConnected p]
   (s : Spec (.of k) ⟶ B)
 
-/-- For a group pulled back from the base, the automorphisms of the trivial bundle
-over a field-valued point `s` are precisely the points of the original group above `s`.
-Indeed the fibre of `p` at `s` has only constant global functions. -/
+/-- Let `p` be universally closed, geometrically reduced and geometrically connected,
+and let `H` be affine over `B`. The fibre of `p` at `s` then has global functions `k`,
+so automorphisms of the trivial bundle under the pullback of `H` over `s` identify
+with points of `H` above `s`. -/
 noncomputable def autTrivialEquivOfBaseChange :
     Aut (trivial p ((Over.pullback p).mapGrp.obj H) (Over.mk s)) ≃* (Over.mk s ⟶ H.X) := by
   have h : IsIso (Limits.pullback.fst s p).appTop := by
@@ -238,11 +258,8 @@ noncomputable def autTrivialEquivOfBaseChange :
         _ k _ ov (inferInstanceAs (UniversallyClosed (Limits.pullback.fst s p)))
         (inferInstanceAs (GeometricallyReduced (Limits.pullback.fst s p)))
         (inferInstanceAs (GeometricallyConnected (Limits.pullback.fst s p))))
-  have : IsAffine H.X.left := isAffine_of_isAffineHom H.X.hom
-  exact (autTrivialEquiv p ((Over.pullback p).mapGrp.obj H) (Over.mk s)).trans
-    (MulEquiv.ofBijective (Over.pullback p).homMonoidHom
-      (TauCeti.AlgebraicGeometry.overPullback_map_bijective_of_isIso_appTop p
-        (Y := Over.mk s) (Y' := H.X) h)).symm
+  have : IsAffine (Over.mk s).left := inferInstanceAs (IsAffine (Spec (.of k)))
+  exact autTrivialEquivOfIsIsoAppTop p (Over.mk s) H h
 
 /-- The section of the pulled back group giving a constant automorphism is the pullback
 of the point of the original group. -/
@@ -255,19 +272,31 @@ lemma autTrivialEquivOfBaseChange_symm_apply (g : Over.mk s ⟶ H.X) :
 
 end Constant
 
-/-- For a constant affine group of finite type, the trivial bundle has only finitely
-many automorphisms over each finite field of definition. -/
-theorem finite_aut_trivial_of_baseChange {R k : Type u} [CommRing R] [Field k] [Finite k]
-    [Algebra R k] (p : X ⟶ Spec (.of R)) [UniversallyClosed p] [GeometricallyReduced p]
-    [GeometricallyConnected p] (H : Grp (Over (Spec (.of R)))) [IsAffineHom H.X.hom]
-    [LocallyOfFiniteType H.X.hom] :
-    Finite (Aut (trivial p ((Over.pullback p).mapGrp.obj H) (Over.mk (Spec.algebraMap R k)))) := by
-  have := H.X.hom.finite_points (L := k)
-  let e := autTrivialEquivOfBaseChange p H (Spec.algebraMap R k)
-  exact Finite.of_injective (fun a ↦
-    (⟨(e a).left, Over.w (e a)⟩ :
-      {x : Spec (.of k) ⟶ H.X.left // x ≫ H.X.hom = Spec.algebraMap R k}))
-    fun _ _ h ↦ e.injective (Over.OverMorphism.ext (congrArg Subtype.val h))
+/-- Let `p : X ⟶ B` be universally closed, geometrically reduced and geometrically
+connected, and let `H` be an affine group scheme of finite type over `B`. For every
+point `s` of `B` valued in a finite field, the trivial bundle under the pullback
+of `H` to `X` has only finitely many automorphisms over `s`. -/
+theorem finite_aut_trivial_of_baseChange {k : Type u} [Field k] [Finite k]
+    [UniversallyClosed p] [GeometricallyReduced p] [GeometricallyConnected p]
+    (H : Grp (Over B)) [IsAffineHom H.X.hom] [LocallyOfFiniteType H.X.hom]
+    (s : Spec (.of k) ⟶ B) :
+    Finite (Aut (trivial p ((Over.pullback p).mapGrp.obj H) (Over.mk s))) := by
+  let e := autTrivialEquivOfBaseChange p H s
+  have := (Limits.pullback.snd H.X.hom s).finite_points (L := k)
+  have hid : Spec.algebraMap k k = 𝟙 _ := by
+    -- The algebra map from k to itself is the identity by definition.
+    exact Spec.map_id (CommRingCat.of k)
+  -- The structure map of Over.mk s in Over.w is s by definition.
+  refine Finite.of_injective (fun a ↦
+    (⟨Limits.pullback.lift (e a).left (𝟙 _) ((Over.w (e a)).trans (Category.id_comp s).symm),
+      by rw [Limits.pullback.lift_snd, hid]⟩ :
+      {x : Spec (.of k) ⟶ Limits.pullback H.X.hom s //
+        x ≫ Limits.pullback.snd _ _ = Spec.algebraMap k k})) ?_
+  intro a b h
+  apply e.injective
+  apply Over.OverMorphism.ext
+  simpa only [Limits.pullback.lift_fst] using
+    congrArg (fun x ↦ x.val ≫ Limits.pullback.fst H.X.hom s) h
 
 end bunG
 
