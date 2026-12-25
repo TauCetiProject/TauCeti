@@ -67,8 +67,8 @@ of `TauCeti.finiteIntermediateFieldValuativeRel`.
 * `TauCeti.finrank_unramifiedExtension_of_isPrimitiveRoot`,
   `TauCeti.finrank_unramifiedExtension`: it has degree `f` over `K`.
 * `TauCeti.natCard_algEquiv_unramifiedExtension`: its Galois group over `K` has cardinality `f`.
-* `TauCeti.algHom_ext_unramifiedExtension`: a `K`-algebra map from it to a field is determined by
-  its values on the roots of `X^{q^f} − X`.
+* `TauCeti.algHom_ext_unramifiedExtension`: a `K`-algebra map from it to a `K`-algebra is
+  determined by its values on the roots of `X^{q^f} − X`.
 * `TauCeti.unramifiedExtensionFrobenius_apply_of_pow_natCard_pow_eq_self`: its Frobenius raises the
   roots of the polynomials `X^{q^g} − X` (`g ≠ 0`) in it to the `q`-th power.
 * `TauCeti.unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv`: its Frobenius is
@@ -407,9 +407,9 @@ theorem _root_.AlgHom.fieldRange_eq_unramifiedExtension {F : Type*} [Field F] [V
     ← ι.equivFieldRange.toLinearEquiv.finrank_eq, IsUnramified.inertiaDegree_eq_finrank]
 
 variable {K Ω} in
-/-- Two `K`-algebra maps from the unramified extension of degree `f` to a field that agree on the
-roots of `X^{q^f} − X` are equal. -/
-theorem algHom_ext_unramifiedExtension {f : ℕ} {A : Type*} [Field A] [Algebra K A]
+/-- Two `K`-algebra maps from the unramified extension of degree `f` to a `K`-algebra that agree
+on the roots of `X^{q^f} − X` are equal. -/
+theorem algHom_ext_unramifiedExtension {f : ℕ} {A : Type*} [Semiring A] [Algebra K A]
     {φ ψ : unramifiedExtension K Ω f →ₐ[K] A}
     (h : ∀ x : unramifiedExtension K Ω f, (x : Ω) ^ Nat.card 𝓀[K] ^ f = x → φ x = ψ x) :
     φ = ψ :=
