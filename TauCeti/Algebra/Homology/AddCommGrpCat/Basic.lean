@@ -28,6 +28,10 @@ connecting map of a short exact sequence of complexes of abelian groups is compu
 (`CategoryTheory.ShortComplex.ShortExact.addCommGrpCat_δ_homologyπ`). These are the
 `AddCommGrpCat` counterparts of the corresponding lemmas for complexes of modules in
 `TauCeti.Algebra.Homology.ModuleCat.Basic`.
+
+On elements one can also say when a homology map vanishes
+(`HomologicalComplex.addCommGrpCat_homologyMap_eq_zero_iff`), and run the diagram chase which
+corrects a lift to a cycle (`HomologicalComplex.addCommGrpCat_exists_d_eq_zero_and_f_eq`).
 -/
 
 public section
@@ -114,7 +118,56 @@ lemma addCommGrpCat_homologyπ_eq_zero_iff {m : ι} (hm : c.prev n = m) (z : K.c
       (K.addCommGrpCat_iCycles_injective n).eq_iff] at hy
     rw [← hy, ← AddCommGrpCat.comp_apply, toCycles_comp_homologyπ, AddCommGrpCat.zero_apply]
 
+/-- A chain map of complexes of abelian groups vanishes on the homology of degree `n` exactly when
+it sends every cycle of degree `n` to a boundary, on elements. -/
+lemma addCommGrpCat_homologyMap_eq_zero_iff {L : HomologicalComplex AddCommGrpCat c} (φ : K ⟶ L)
+    {k m : ι} (hk : c.prev n = k) (hm : c.next n = m) :
+    homologyMap φ n = 0 ↔
+      ∀ z : K.X n, (K.d n m).hom z = 0 → ∃ v : L.X k, (L.d k n).hom v = (φ.f n).hom z := by
+  refine ⟨fun hφ z hz ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨y, rfl⟩ := K.addCommGrpCat_exists_iCycles_eq hm z hz
+    have hy : (L.homologyπ n).hom ((cyclesMap φ n).hom y) = 0 := by
+      rw [← addCommGrpCat_homologyMap_homologyπ_apply, hφ, AddCommGrpCat.zero_apply]
+    obtain ⟨v, hv⟩ := (L.addCommGrpCat_homologyπ_eq_zero_iff hk _).1 hy
+    exact ⟨v, by rw [hv, addCommGrpCat_iCycles_cyclesMap_apply]⟩
+  · ext x
+    obtain ⟨y, rfl⟩ := K.addCommGrpCat_homologyπ_surjective n x
+    obtain ⟨v, hv⟩ := h _ (K.addCommGrpCat_d_iCycles_apply n m y)
+    rw [addCommGrpCat_homologyMap_homologyπ_apply, AddCommGrpCat.zero_apply]
+    exact (L.addCommGrpCat_homologyπ_eq_zero_iff hk _).2
+      ⟨v, by rw [hv, addCommGrpCat_iCycles_cyclesMap_apply]⟩
+
 end Homology
+
+/-- A diagram chase in complexes of abelian groups. Let `a : K₁ ⟶ K₂` and `b : K₂ ⟶ K₃` compose
+to zero, with `a` injective in degree `l` and exact at `K₂` in degree `j`, and let `α`, `β`, `γ` be
+compatible endomorphisms such that `α` sends the elements of degree `j` killed by the differential
+to boundaries. If `c` is an element of `K₂` of degree `i` whose image in `K₃` is killed by the
+differential, then `γ (b c)` is the image under `b` of an element of `K₂` killed by the
+differential. -/
+lemma addCommGrpCat_exists_d_eq_zero_and_f_eq {ι : Type*} {c' : ComplexShape ι}
+    {K₁ K₂ K₃ : HomologicalComplex AddCommGrpCat c'} (a : K₁ ⟶ K₂) (b : K₂ ⟶ K₃)
+    (α : K₁ ⟶ K₁) (β : K₂ ⟶ K₂) (γ : K₃ ⟶ K₃) (hab : a ≫ b = 0) (haβ : α ≫ a = a ≫ β)
+    (hbγ : β ≫ b = b ≫ γ) {i j l : ι} (ha : Function.Injective (a.f l).hom)
+    (hex : ∀ x : K₂.X j, (b.f j).hom x = 0 → ∃ z, (a.f j).hom z = x)
+    (hα : ∀ z : K₁.X j, (K₁.d j l).hom z = 0 → ∃ v : K₁.X i, (K₁.d i j).hom v = (α.f j).hom z)
+    (c : K₂.X i) (hc : (K₃.d i j).hom ((b.f i).hom c) = 0) :
+    ∃ w : K₂.X i, (K₂.d i j).hom w = 0 ∧ (b.f i).hom w = (γ.f i).hom ((b.f i).hom c) := by
+  have comm {K L : HomologicalComplex AddCommGrpCat c'} (f : K ⟶ L) (i j : ι) (x : K.X i) :
+      (L.d i j).hom ((f.f i).hom x) = (f.f j).hom ((K.d i j).hom x) := by
+    rw [← AddCommGrpCat.comp_apply, f.comm, AddCommGrpCat.comp_apply]
+  obtain ⟨z, hz⟩ := hex ((K₂.d i j).hom c) (by rw [← comm b, hc])
+  have hdz : (K₁.d j l).hom z = 0 := by
+    apply ha
+    rw [map_zero, ← comm a, hz, addCommGrpCat_d_comp_d_apply]
+  obtain ⟨v, hv⟩ := hα z hdz
+  refine ⟨(β.f i).hom c - (a.f i).hom v, ?_, ?_⟩
+  · rw [map_sub, comm β, comm a, hv, ← hz, sub_eq_zero, ← AddCommGrpCat.comp_apply,
+      ← AddCommGrpCat.comp_apply (α.f _), ← comp_f, ← comp_f, haβ]
+  · have h₁ : (b.f i).hom ((a.f i).hom v) = 0 := by
+      rw [← AddCommGrpCat.comp_apply, ← comp_f, hab, zero_f, AddCommGrpCat.zero_apply]
+    rw [map_sub, h₁, sub_zero, ← AddCommGrpCat.comp_apply, ← comp_f, hbγ, comp_f,
+      AddCommGrpCat.comp_apply]
 
 end HomologicalComplex
 

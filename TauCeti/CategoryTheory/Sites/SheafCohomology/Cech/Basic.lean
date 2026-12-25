@@ -291,6 +291,45 @@ lemma cechComplexFunctor_map_f_comp_cechXIso_hom_π (V : ι → C) {P P' : Cᵒ�
   (_ ≫= Category.id_comp _).trans <|
     (cechComplexFunctor_map_f_π V P α n a).trans (Category.id_comp _).symm
 
+section Elements
+
+variable {FA : A → A → Type*} {CA : A → Type max w v'} [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)]
+  [ConcreteCategory.{max w v'} A FA]
+
+/-- The elementwise form of `cechComplexFunctor_map_f_comp_cechXIso_hom_π`. -/
+lemma cechComplexFunctor_map_f_π_apply {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ) (a : Fin (n + 1) → ι)
+    (x : ToType (((cechComplexFunctor U).obj P).X n)) :
+    Pi.π (fun a : Fin (n + 1) → ι ↦ Q.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+        ((cechXIso U Q n).hom (((cechComplexFunctor U).map α).f n x)) =
+      α.app _ (Pi.π (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+        ((cechXIso U P n).hom x)) :=
+  by simpa only [ConcreteCategory.comp_apply] using
+    ConcreteCategory.congr_hom (cechComplexFunctor_map_f_comp_cechXIso_hom_π U α n a) x
+
+/-- A Čech cochain lifts along a morphism of presheaves if all its product coordinates lift, when
+the forgetful functor preserves the products of the Čech complex. -/
+lemma exists_cechComplexFunctor_map_f_eq {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ)
+    [PreservesLimit (Discrete.functor fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j))))
+      (forget A)]
+    [PreservesLimit (Discrete.functor fun a : Fin (n + 1) → ι ↦ Q.obj (op (∏ᶜ fun j ↦ U (a j))))
+      (forget A)]
+    (y : ToType (((cechComplexFunctor U).obj Q).X n))
+    (hy : ∀ a : Fin (n + 1) → ι, ∃ t : ToType (P.obj (op (∏ᶜ fun j ↦ U (a j)))),
+      α.app _ t = Pi.π (fun a : Fin (n + 1) → ι ↦ Q.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+        ((cechXIso U Q n).hom y)) :
+    ∃ c : ToType (((cechComplexFunctor U).obj P).X n),
+      ((cechComplexFunctor U).map α).f n c = y := by
+  choose t ht using hy
+  let z : ToType (∏ᶜ fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) :=
+    (Concrete.productEquiv _).symm t
+  refine ⟨(cechXIso U P n).inv z, cechComplexFunctor_obj_X_ext U Q fun a ↦ ?_⟩
+  have hz : (cechXIso U P n).hom ((cechXIso U P n).inv z) = z := by
+    rw [← ConcreteCategory.comp_apply, Iso.inv_hom_id, ConcreteCategory.id_apply]
+  rw [cechComplexFunctor_map_f_π_apply, hz]
+  exact (congrArg _ (Concrete.productEquiv_symm_apply_π _ t a)).trans (ht a)
+
+end Elements
+
 /-- The degree `n` component of `(cechComplexFunctor U).map α` is the product of the components of
 `α` at the products `U (a 0) × ⋯ × U (a n)`. -/
 theorem cechComplexFunctor_map_f {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ) :
@@ -872,6 +911,20 @@ lemma cechAugmentation₀_comp_π (a : Fin 1 → ι) :
       P.map (hT.from (∏ᶜ fun j ↦ U (a j))).op :=
   (Category.assoc _ _ _).trans <| (_ ≫= cechAugmentation_f_zero_comp_π U hT P a).trans
     (Category.id_comp _)
+
+/-- The elementwise form of `cechAugmentation₀_comp_π`. -/
+lemma cechAugmentation₀_comp_π_apply {FA : A → A → Type*} {CA : A → Type*}
+    [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA] (a : Fin 1 → ι)
+    (x : ToType (P.obj (op T))) :
+    Pi.π (fun a : Fin 1 → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+        ((cechXIso U P 0).hom (cechAugmentation₀ U hT P x)) =
+      P.map (hT.from (∏ᶜ fun j ↦ U (a j))).op x := by
+  have h : cechAugmentation₀ U hT P ≫ (cechXIso U P 0).hom ≫
+      Pi.π (fun a : Fin 1 → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a =
+        P.map (hT.from (∏ᶜ fun j ↦ U (a j))).op := by
+    rw [cechXIso_hom_π]
+    exact cechAugmentation₀_comp_π U hT P a
+  simpa only [ConcreteCategory.comp_apply] using ConcreteCategory.congr_hom h x
 
 @[reassoc]
 private lemma cechAugmentation₀_comp_restrict (a : Fin 1 → ι) :
