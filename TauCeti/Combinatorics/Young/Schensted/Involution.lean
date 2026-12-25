@@ -171,9 +171,9 @@ private theorem sum_neg_one_pow_mul_length_getD_robinsonSchenstedKnuth_fst {ws :
   -- The transpose `(b, a)` of the last pair is at most the last pair, so `b ≤ a`.
   have hle : b ≤ a := by
     have hmem : (b, a) ∈ ws ++ [(a, b)] := hsymm.symm.subset (mem_map.mpr ⟨(a, b), by simp, rfl⟩)
-    rw [map_append, map_singleton, sortedLE_iff_pairwise, pairwise_append] at hws
     rcases mem_append.mp hmem with h | h
-    · exact Prod.Lex.monotone_fst _ _ (hws.2.2 _ (mem_map_of_mem h) _ (mem_singleton_self _))
+    · exact le_of_mem_flatten_robinsonSchenstedKnuth_snd hws <|
+        (flatten_robinsonSchenstedKnuth_snd_perm ws).symm.subset (mem_map_of_mem (f := Prod.fst) h)
     · exact (Prod.ext_iff.mp (mem_singleton.mp h)).1.le
   obtain rfl | hba := hle.eq_or_lt
   · -- The last pair is diagonal and adds a cell to the first row.
