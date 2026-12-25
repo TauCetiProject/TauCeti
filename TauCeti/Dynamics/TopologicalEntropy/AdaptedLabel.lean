@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.TopologicalEntropy.NetEntropy
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
 import TauCeti.Dynamics.TopologicalEntropy.NetCover
+import TauCeti.MeasureTheory.Function.MeasurableSelection
 
 /-!
 # Measurable labels adapted to Bowen balls
@@ -40,56 +41,29 @@ namespace TauCeti
 
 variable {X : Type*} [PseudoMetricSpace X] {T : X → X}
 
-/-- The relation `{p | dist p.1 p.2 < r}` is symmetric, so its dynamical ball about `x` is also
-its inverse ball. -/
-private theorem inv_ball_dynEntourage_dist_lt (T : X → X) (r : ℝ) (n : ℕ) (x : X) :
-    (dynEntourage T {p : X × X | dist p.1 p.2 < r} n).inv.ball x =
-      (dynEntourage T {p : X × X | dist p.1 p.2 < r} n).ball x := by
-  ext y
-  simp only [SetRel.mem_ball, SetRel.mem_inv, mem_dynEntourage, mem_ofPred_eq, dist_comm]
-
 /-- **A measurable label refining disjoint sets.** Let `B i ⊆ B₂ i` be measurable sets, the `B i`
-pairwise disjoint and the `B₂ i` covering. A point gets the first index whose set `B i` contains
-it or, if there is none, the first index whose set `B₂ i` contains it. -/
+pairwise disjoint and the `B₂ i` covering. A measurable selector of the cover by the sets
+`B i ∪ ((⋃ j, B j)ᶜ ∩ B₂ i)` (`MeasureTheory.exists_measurable_mem_fin_cover`) labels every point
+of `B i` by `i` and every point `y` by an index whose set `B₂` contains `y`. -/
 private theorem exists_measurable_label_of_pairwise_disjoint {α : Type*} [MeasurableSpace α]
     {N : ℕ} {B B₂ : Fin N → Set α} (hB : ∀ i, MeasurableSet (B i))
     (hB₂ : ∀ i, MeasurableSet (B₂ i)) (hBB₂ : ∀ i, B i ⊆ B₂ i)
     (hdisj : Pairwise (Function.onFun Disjoint B))
     (hcov : ∀ y, ∃ i, y ∈ B₂ i) :
     ∃ ℓ : α → Fin N, Measurable ℓ ∧ (∀ i, B i ⊆ ℓ ⁻¹' {i}) ∧ ∀ y, y ∈ B₂ (ℓ y) := by
-  classical
-  set D : Set α := ⋃ i, B i
-  let p : α → ℕ → Prop := fun y k ↦ ∃ h : k < N, y ∈ B ⟨k, h⟩ ∨ (y ∉ D ∧ y ∈ B₂ ⟨k, h⟩)
-  have hp (y : α) : ∃ k, p y k := by
-    by_cases hy : y ∈ D
-    · obtain ⟨i, hi⟩ := mem_iUnion.1 hy
-      exact ⟨i, i.isLt, Or.inl hi⟩
-    · obtain ⟨i, hi⟩ := hcov y
-      exact ⟨i, i.isLt, Or.inr ⟨hy, hi⟩⟩
-  have hpm (k : ℕ) : MeasurableSet {y | p y k} := by
-    by_cases hk : k < N
-    · simp only [p, hk, exists_true_left, ofPred_or]
-      exact (hB _).union ((MeasurableSet.iUnion hB).compl.inter (hB₂ _))
-    · simp [p, hk]
-  let ℓ : α → Fin N := fun y ↦ ⟨Nat.find (hp y), (Nat.find_spec (hp y)).1⟩
-  have hℓ : Measurable ℓ := by
-    refine measurable_to_countable' fun i ↦ ?_
-    have : ℓ ⁻¹' {i} = (fun y ↦ Nat.find (hp y)) ⁻¹' {(i : ℕ)} := by
-      ext y
-      simp [ℓ, Fin.ext_iff]
-    rw [this]
-    exact measurable_find hp hpm (measurableSet_singleton _)
-  refine ⟨ℓ, hℓ, fun i z hz ↦ ?_, fun y ↦ ?_⟩
-  · -- A point of `B i` lies in no other `B j`, so its label is `i`.
-    have hzD : z ∈ D := mem_iUnion.2 ⟨i, hz⟩
-    refine Fin.ext ((Nat.find_eq_iff (hp z)).2 ⟨⟨i.isLt, Or.inl hz⟩, fun j hj ⟨hjN, hzj⟩ ↦ ?_⟩)
-    have hzj : z ∈ B ⟨j, hjN⟩ := hzj.resolve_right fun h ↦ h.1 hzD
-    have hne : (⟨j, hjN⟩ : Fin N) ≠ i := fun h ↦ (Fin.ext_iff.1 h ▸ hj).false
-    exact (hdisj hne).ne_of_mem hzj hz rfl
-  · obtain ⟨hk, hy⟩ := Nat.find_spec (hp y)
-    rcases hy with hy | hy
-    · exact hBB₂ _ hy
-    · exact hy.2
+  obtain ⟨ℓ, hℓ, hF⟩ := MeasureTheory.exists_measurable_mem_fin_cover
+    (F := fun i ↦ B i ∪ ((⋃ j, B j)ᶜ ∩ B₂ i))
+    (fun i ↦ (hB i).union ((MeasurableSet.iUnion hB).compl.inter (hB₂ i))) fun y ↦ by
+      by_cases hy : y ∈ ⋃ j, B j
+      · obtain ⟨i, hi⟩ := mem_iUnion.1 hy
+        exact ⟨i, Or.inl hi⟩
+      · obtain ⟨i, hi⟩ := hcov y
+        exact ⟨i, Or.inr ⟨hy, hi⟩⟩
+  refine ⟨ℓ, hℓ, fun i z hz ↦ ?_, fun y ↦ (hF y).elim (fun h ↦ hBB₂ _ h) fun h ↦ h.2⟩
+  -- A point of `B i` lies in no other `B j`, so its label is `i`.
+  have hzℓ : z ∈ B (ℓ z) := (hF z).resolve_right fun h ↦ h.1 (mem_iUnion.2 ⟨i, hz⟩)
+  by_contra hne
+  exact (hdisj hne).ne_of_mem hzℓ hz rfl
 
 /-- **Labels adapted to Bowen balls.** For a continuous map `T` of a compact pseudometric space,
 `r > 0` and `n : ℕ`, there are finitely many points `x i` and a measurable label `ℓ` with values in
@@ -126,7 +100,7 @@ theorem exists_measurable_label_ball_dynEntourage [CompactSpace X] [MeasurableSp
       (show dist p.1 p.2 < r from hp).trans (by linarith)) _)
     (fun i j hij ↦ by
       have := hnet.2 (hxs i) (hxs j) (hxinj.ne hij)
-      simpa only [Function.onFun, hU, inv_ball_dynEntourage_dist_lt] using this)
+      simpa only [Function.onFun, SetRel.inv_eq_self] using this)
     fun y ↦ by
       obtain ⟨z, hz, hyz⟩ := hcov (mem_univ y)
       refine ⟨s.equivFin ⟨z, hz⟩, ?_⟩

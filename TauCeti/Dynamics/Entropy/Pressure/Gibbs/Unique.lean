@@ -21,6 +21,7 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.Pressure.Basic
 import TauCeti.Dynamics.Expansive.Entropy
 import TauCeti.Dynamics.Expansive.FiniteWindow
 import TauCeti.Dynamics.TopologicalEntropy.AdaptedLabel
+import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.InformationTheory.LabelEntropy.Weighted
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
@@ -135,14 +136,6 @@ private theorem labelEntropy_add_integral_le_log_add_mul_log {X ι : Type*} [Mea
 
 variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
 
-omit [CompactSpace X] [MeasurableSpace X] [BorelSpace X] in
-/-- Membership in the Bowen ball `B_n(z, ρ)`. -/
-private theorem mem_ball_dynEntourage_dist_lt {T : X → X} {n : ℕ} {ρ : ℝ} {z w : X} :
-    w ∈ (dynEntourage T {p : X × X | dist p.1 p.2 < ρ} n).ball z ↔
-      ∀ k < n, dist (T^[k] z) (T^[k] w) < ρ := by
-  simp only [SetRel.mem_ball, mem_dynEntourage, mem_ofPred_eq]
-  exact forall₂_congr fun k _ ↦ by rw [dist_comm]
-
 /-- **Bowen's estimate along an adapted partition.** Let `T` be an expansive homeomorphism with
 constant `δ`, `ν` an invariant probability, and `μ` a probability satisfying the lower Gibbs bound
 at scale `r` with constant `K_G`, for a potential with the Bowen property at scale `2 r` with
@@ -166,6 +159,7 @@ private theorem natCast_mul_measureEntropy_add_integral_le {T : Equiv.Perm X} {�
       n * (topologicalPressure T φ).toReal + K_B + log (2 * K_G) +
         ν.real (ℓ ⁻¹' J) * log (μ.real (ℓ ⁻¹' J)) := by
   set P := (topologicalPressure T φ).toReal
+  simp only [ball_dynEntourage_eq_setOf_forall_dist_lt, mem_ofPred_eq] at hmem
   let e : X ≃ᵐ X := (hT.homeoOfEquivCompactToT2 (f := T)).toMeasurableEquiv
   have he : ⇑e = ⇑T := rfl
   -- Entropy: the fibers of `ℓ` stay `4 r`-close for `n` steps, so `n h_ν(T) ≤ H_ν(ℓ)`.
@@ -173,8 +167,8 @@ private theorem natCast_mul_measureEntropy_add_integral_le {T : Equiv.Perm X} {�
     h.natCast_mul_measureEntropy_le_countablePartitionEntropy (e := e) hνT hℓ
       fun y z hyz k hk ↦ by
         rw [he]
-        have hy := mem_ball_dynEntourage_dist_lt.1 (hmem y) k hk
-        have hz := mem_ball_dynEntourage_dist_lt.1 (hmem z) k hk
+        have hy := hmem y k hk
+        have hz := hmem z k hk
         rw [hyz] at hy
         linarith [dist_triangle_left (T^[k] y) (T^[k] z) (T^[k] (x (ℓ z)))]
   have hHr : n * (measureEntropy ν T).toReal ≤ labelEntropy ν ℓ := by
@@ -198,7 +192,7 @@ private theorem natCast_mul_measureEntropy_add_integral_le {T : Equiv.Perm X} {�
     rw [← hconst]
     refine integral_mono (integrable_birkhoffSum hνT hφi)
       ((haint.add (integrable_const _)).add (integrable_const _)) fun y ↦ ?_
-    have := hB n fun j hj ↦ (mem_ball_dynEntourage_dist_lt.1 (hmem y) j hj).le
+    have := hB n fun j hj ↦ (hmem y j hj).le
     simp only [a]
     linarith [neg_abs_le (birkhoffSum T φ n (x (ℓ y)) - birkhoffSum T φ n y)]
   rw [hνT.integral_birkhoffSum hφi, nsmul_eq_mul] at hS
@@ -227,13 +221,14 @@ private theorem exists_iterate_mem_of_label_eq {T : Equiv.Perm X} {δ : ℝ} (h 
   obtain ⟨m, hm⟩ := h.exists_window hT hT' hρ
   refine ⟨m, fun {N x ℓ} hmem y z hyz hz ↦
     hρU (Metric.mem_thickening_iff.2 ⟨_, hz, hm _ _ fun j hj ↦ ?_⟩)⟩
+  simp only [ball_dynEntourage_eq_setOf_forall_dist_lt, mem_ofPred_eq] at hmem
   obtain ⟨hj₁, hj₂⟩ := abs_le.1 hj
   have hit (w : X) : (T ^ j) (T^[m] w) = T^[(j + m).toNat] w := by
     rw [← Equiv.Perm.coe_pow, ← Equiv.Perm.mul_apply, ← zpow_natCast, ← zpow_add,
       ← Equiv.Perm.coe_pow, ← zpow_natCast, Int.toNat_of_nonneg (by omega)]
   have hk : (j + m).toNat < 2 * m + 1 := by omega
-  have hy := mem_ball_dynEntourage_dist_lt.1 (hmem y) _ hk
-  have hz' := mem_ball_dynEntourage_dist_lt.1 (hmem z) _ hk
+  have hy := hmem y _ hk
+  have hz' := hmem z _ hk
   rw [hit, hit]
   rw [hyz] at hy
   linarith [dist_triangle_left (T^[(j + m).toNat] y) (T^[(j + m).toNat] z)
