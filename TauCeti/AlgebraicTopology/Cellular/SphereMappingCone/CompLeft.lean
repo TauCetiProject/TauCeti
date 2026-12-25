@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cellular.Naturality
 public import TauCeti.AlgebraicTopology.Cellular.Permutation
 public import TauCeti.AlgebraicTopology.Cellular.SphereMappingCone.Cohomology
 public import TauCeti.Topology.CWComplex.Classical.Sphere.Map
@@ -18,9 +17,11 @@ For `f : Sᵏ → Sⁿ⁺¹` and a self-map `g` of `Sⁿ⁺¹`, the map
 `(p, e) ↦ (C g p, e)`, is `g` on `Sⁿ⁺¹` and carries the attached disk identically onto the
 attached disk. For `n + 1 < k`, its action on the two cell generators of the cohomology is:
 
-* if `g` has degree `b`, it pulls the generator `u` of `Hⁿ⁺¹` back to `b • u'`
+* if `g` has degree `b`, it pulls the generator of `Hⁿ⁺¹(Sⁿ⁺¹ ∪_{g ∘ f} Dᵏ⁺¹)` back to `b` times
+  the generator of `Hⁿ⁺¹(Sⁿ⁺¹ ∪_f Dᵏ⁺¹)`
   (`TauCeti.singularCohomologyMap_sphereMappingConeCompLeftMap_sphereMappingConeSphereClass`);
-* if `g` fixes the pole of `Sⁿ⁺¹`, it pulls the generator `v` of `Hᵏ⁺¹` back to the generator `v'`
+* if `g` fixes the pole of `Sⁿ⁺¹`, it pulls the generator of `Hᵏ⁺¹(Sⁿ⁺¹ ∪_{g ∘ f} Dᵏ⁺¹)` back to
+  the generator of `Hᵏ⁺¹(Sⁿ⁺¹ ∪_f Dᵏ⁺¹)`
   (`TauCeti.singularCohomologyMap_sphereMappingConeCompLeftMap_sphereMappingConeTopCellClass`).
 
 The first statement holds for every `g`: the inclusion of `Sⁿ⁺¹` into each of the two complexes is
@@ -130,8 +131,7 @@ theorem isCellular_sphereMappingConeCompLeftMap (hg : g (spherePolePoint h) = sp
     have hp' : (⟨_, hpC⟩ : sphereMappingCone f) = sphereMappingConeIncl f ⟨_, ha⟩ :=
       Subtype.ext ((map_sphereMappingConeSphereCell_apply h hk f i y).trans
         (coe_sphereMappingConeIncl_apply f ⟨_, ha⟩).symm)
-    rw [TopCat.ofHom_apply, hp', ← ContinuousMap.comp_apply,
-      sphereMappingConeCompLeftMap_comp_sphereMappingConeIncl, ContinuousMap.comp_apply]
+    rw [TopCat.ofHom_apply, hp', sphereMappingConeCompLeftMap_sphereMappingConeIncl_apply]
     exact isCellular_sphereMappingConeIncl h hk (g.comp f) m
       (hgc m (CWComplex.mem_skeletonLT_iff.2 ⟨l, hl, i, y, hy, rfl⟩))
 
@@ -158,25 +158,6 @@ section Homology
 variable {ι : Type} [Fintype ι] {n k : ℕ} (h : Fintype.card ι = n + 1 + 1) (hk : n + 1 < k)
   (R : Type) [Ring R]
 
-/-- The cellular differential of `Sⁿ⁺¹` out of degree `n + 1` vanishes. For `n ≥ 1` its target
-carries no cell, and for `n = 0` both ends of the `1`-cell lie at the single `0`-cell. -/
-private lemma cellularChainComplex_sphere_d_succ_eq_zero :
-    letI := sphereCWComplex h
-    (cellularChainComplex (sphere (0 : EuclideanSpace ℝ ι) 1) (ModuleCat.of R R)).d (n + 1) n =
-      0 := by
-  let _ := sphereCWComplex h
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · let _ := uniqueCellZeroSphereCWComplex h one_ne_zero
-    rw [cellularChainComplex_d, (cellularDifferential_eq_zero_iff _ R 0).2 fun i j ↦
-      cellularIncidence_zero_eq_zero_of_subsingleton R i j]
-    simp
-  · refine cellularChainComplex_d_eq_zero_of_isEmpty_or _ _ (.inr ?_)
-    have := finite_sphereCWComplex h
-    have : Finite (cell (sphere (0 : EuclideanSpace ℝ ι) 1) n) :=
-      RelCWComplex.FiniteType.finite_cell n
-    rw [← Finite.card_eq_zero_iff, nat_card_cell_sphereCWComplex h n]
-    simp [hn.ne']
-
 /-- The class of `r` times the `(n + 1)`-cell of `Sⁿ⁺¹` is carried, by the inclusion of `Sⁿ⁺¹` into
 `Sⁿ⁺¹ ∪_f Dᵏ⁺¹`, to the class corresponding to `r` in `H_{n+1}(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; R) ≅ R`, for every
 `f`. -/
@@ -188,31 +169,19 @@ private lemma exists_map_sphereMappingConeIncl_eq (r : R) :
             (ModuleCat.of R R)).map (TopCat.ofHom (sphereMappingConeIncl f)) x =
           (sphereMappingConeSingularHomologySphereLinearEquiv h R hk f).symm r := by
   let _ := sphereCWComplex h
-  have := finite_sphereCWComplex h
   let _ := uniqueCellSphereCWComplex h n.succ_ne_zero
   let K := cellularChainComplex (sphere (0 : EuclideanSpace ℝ ι) 1) (ModuleCat.of R R)
   let z := K.moduleCatCyclesMk (eqToHom (cellularChainComplex_X _ (ModuleCat.of R R) (n + 1)).symm
     (r • cellularChainBasis _ R (n + 1)
       (default : cell (sphere (0 : EuclideanSpace ℝ ι) 1) (n + 1)))) n (by simp)
-    (by rw [cellularChainComplex_sphere_d_succ_eq_zero h R]; rfl)
+    (by rw [cellularChainComplex_sphereCWComplex_d_succ_eq_zero h R]; rfl)
   refine ⟨(cellularSingularHomologyIsoOfCWComplex _ (ModuleCat.of R R) (n + 1)).hom
     (K.homologyπ (n + 1) z), fun f ↦ ?_⟩
   let _ := sphereMappingConeCWComplex h hk.le f
-  have := finite_sphereMappingConeCWComplex h hk.le f
-  let c := sphereMappingConeSphereCell h hk.le f
-    (default : cell (sphere (0 : EuclideanSpace ℝ ι) 1) (n + 1))
-  let K' := cellularChainComplex (sphereMappingCone f) (ModuleCat.of R R)
-  let z' := K'.moduleCatCyclesMk (eqToHom (cellularChainComplex_X _ (ModuleCat.of R R) (n + 1)).symm
-    (r • cellularChainBasis _ R (n + 1) c)) n (by simp)
-    (by rw [cellularChainComplex_sphereMappingCone_d_succ_eq_zero]; rfl)
-  rw [sphereMappingConeSingularHomologySphereLinearEquiv_symm_apply h R hk f r c z'
-    (K'.iCycles_moduleCatCyclesMk _ _ _ _ _)]
-  refine singularHomologyMap_cellularSingularHomologyIsoOfCWComplex_hom_homologyπ _ _
-    (isCellular_sphereMappingConeIncl h hk.le f) R (n + 1) z
-    (K.iCycles_moduleCatCyclesMk _ _ _ _ _) z' ?_
-  rw [K'.iCycles_moduleCatCyclesMk]
-  congr 1
-  rw [map_smul, cellularChainGroupMap_sphereMappingConeIncl_cellularChainBasis]
+  exact singularHomologyMap_homologyπ_eq_sphereMappingConeSingularHomologySphereLinearEquiv_symm h R
+    hk f _ (isCellular_sphereMappingConeIncl h hk.le f) r
+    (sphereMappingConeSphereCell h hk.le f default) z (K.iCycles_moduleCatCyclesMk _ _ _ _ _)
+    (by rw [map_smul, cellularChainGroupMap_sphereMappingConeIncl_cellularChainBasis])
 
 variable (f : C(sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1, sphere (0 : EuclideanSpace ℝ ι) 1))
   (g : C(sphere (0 : EuclideanSpace ℝ ι) 1, sphere (0 : EuclideanSpace ℝ ι) 1))
@@ -251,26 +220,17 @@ theorem map_sphereMappingConeCompLeftMap_sphereMappingConeSingularHomologyTopCel
   let _ := sphereMappingConeCWComplex h hk.le f
   let _ := sphereMappingConeCWComplex h hk.le (g.comp f)
   have := finite_sphereMappingConeCWComplex h hk.le f
-  have := finite_sphereMappingConeCWComplex h hk.le (g.comp f)
   let K := cellularChainComplex (sphereMappingCone f) (ModuleCat.of R R)
-  let K' := cellularChainComplex (sphereMappingCone (g.comp f)) (ModuleCat.of R R)
   let z := K.moduleCatCyclesMk (eqToHom (cellularChainComplex_X _ (ModuleCat.of R R) (k + 1)).symm
     (r • cellularChainBasis _ R (k + 1) (sphereMappingConeTopCell h hk.le f))) k
     (by simp) (by rw [cellularChainComplex_sphereMappingCone_d_top_eq_zero h R hk]; rfl)
-  let z' := K'.moduleCatCyclesMk (eqToHom (cellularChainComplex_X _ (ModuleCat.of R R) (k + 1)).symm
-    (r • cellularChainBasis _ R (k + 1) (sphereMappingConeTopCell h hk.le (g.comp f)))) k
-    (by simp) (by rw [cellularChainComplex_sphereMappingCone_d_top_eq_zero h R hk]; rfl)
   rw [sphereMappingConeSingularHomologyTopCellLinearEquiv_symm_apply h R hk f r z
-      (K.iCycles_moduleCatCyclesMk _ _ _ _ _),
-    sphereMappingConeSingularHomologyTopCellLinearEquiv_symm_apply h R hk (g.comp f) r z'
-      (K'.iCycles_moduleCatCyclesMk _ _ _ _ _)]
-  refine singularHomologyMap_cellularSingularHomologyIsoOfCWComplex_hom_homologyπ _ _
-    (isCellular_sphereMappingConeCompLeftMap h hk.le f g hg) R (k + 1) z
-    (K.iCycles_moduleCatCyclesMk _ _ _ _ _) z' ?_
-  rw [K'.iCycles_moduleCatCyclesMk]
-  congr 1
-  rw [map_smul,
-    cellularChainGroupMap_sphereMappingConeCompLeftMap_sphereMappingConeTopCell h hk.le f g R hg]
+    (K.iCycles_moduleCatCyclesMk _ _ _ _ _)]
+  exact singularHomologyMap_homologyπ_eq_sphereMappingConeSingularHomologyTopCellLinearEquiv_symm h
+    R hk (g.comp f) _ (isCellular_sphereMappingConeCompLeftMap h hk.le f g hg) r z
+    (K.iCycles_moduleCatCyclesMk _ _ _ _ _)
+    (by rw [map_smul,
+      cellularChainGroupMap_sphereMappingConeCompLeftMap_sphereMappingConeTopCell h hk.le f g R hg])
 
 end Homology
 

@@ -245,12 +245,20 @@ theorem coe_sphereMappingConeCompLeftMap_apply (p : sphereMappingCone f) :
     (sphereMappingConeCompLeftMap f g p : F × E) = (g.sphereCone (p : F × E).1, (p : F × E).2) :=
   (rfl)
 
+/-- On the sphere, `TauCeti.sphereMappingConeCompLeftMap f g` is `g`: it sends `(a, 0)` to
+`(g a, 0)`. -/
+@[simp]
+theorem sphereMappingConeCompLeftMap_sphereMappingConeIncl_apply (a : sphere (0 : F) 1) :
+    sphereMappingConeCompLeftMap f g (sphereMappingConeIncl f a) =
+      sphereMappingConeIncl (g.comp f) (g a) := by
+  apply Subtype.ext
+  simp
+
 /-- On the sphere, `TauCeti.sphereMappingConeCompLeftMap f g` is `g`. -/
 theorem sphereMappingConeCompLeftMap_comp_sphereMappingConeIncl :
     (sphereMappingConeCompLeftMap f g).comp (sphereMappingConeIncl f) =
-      (sphereMappingConeIncl (g.comp f)).comp g := by
-  ext a : 2
-  simp
+      (sphereMappingConeIncl (g.comp f)).comp g :=
+  ContinuousMap.ext (sphereMappingConeCompLeftMap_sphereMappingConeIncl_apply f g)
 
 end CompLeft
 
