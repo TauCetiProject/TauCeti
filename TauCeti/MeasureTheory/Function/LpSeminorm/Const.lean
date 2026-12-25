@@ -13,7 +13,7 @@ import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
-# A constant bounded almost everywhere by a function in `Lᵖ`
+# Constants and almost-everywhere bounds in the `Lᵖ` seminorm
 
 In the averaging bounds of this file, let `p ≠ 0`. If a real number `t` satisfies `t ≤ ‖u y‖` for almost every `y`
 with respect to a nonzero measure `μ` and `u` has finite `Lᵖ(μ)` seminorm, then taking `Lᵖ(μ)`
@@ -37,10 +37,10 @@ For a planar disc `B(x, r) ⊆ ℂ` of radius `r > 0`, whose area `π r²` is at
 finite `Lᵖ(B(x, r))` seminorm and `t ≤ ‖u y‖` almost everywhere on `B(x, r)`, then
 `t ≤ r^{-2/p} ‖u‖_{Lᵖ(B(x, r))}` (`Complex.le_rpow_neg_mul_toReal_eLpNorm_restrict_ball_of_ae_le`).
 
-## Main declarations
-
-* `MeasureTheory.eLpNorm_const_inv_measure_univ_le`: the constant `μ(univ)⁻¹` has `eLpNorm` at most
-  `μ(univ) ^ (1 / q.toReal - 1)`, for every measure `μ` and every exponent `q`.
+The constant `μ(X)⁻¹` (`0` if `μ(X)` is `0` or `∞`) has `Lᵖ(μ)` seminorm at most `μ(X)^{1/p - 1}`,
+for every measure `μ` and every exponent `p`
+(`MeasureTheory.eLpNorm_const_inv_measure_univ_le`). This is the size bound of a ball atom with `X`
+in place of the ball, so it bounds the constant atom of a Hardy space.
 -/
 
 public section
