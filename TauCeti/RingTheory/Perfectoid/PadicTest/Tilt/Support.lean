@@ -73,6 +73,8 @@ theorem precomp_whiskerRight_ι_surjective_tiltTensorCoeff (M : ModuleCat.{u} B)
     (c.tiltQuotientMap I) (c.existsUnique_tiltQuotientMap_comp_eq I)
     (c.mem_killingMaps_of_tiltQuotientMap_comp_eq I)
     (fun n ↦ (h.bijective n).surjective)
+    -- the map of `tiltTensorCoeff M` along the quotient map is `rTensor M` of the quotient map
+    -- by definition, unfolding `tensorModule`, `forget₂` and `AlgebraTensorModule.rTensor`
     (LinearMap.rTensor_surjective M (Ideal.Quotient.mk_surjective (I := J))) n
 
 /-- If the comparison for the points of the quotient `c♭ ⧸ c.tiltNearZeros I` is bijective, then a

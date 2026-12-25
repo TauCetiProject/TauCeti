@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.SubtreeIndependence
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Examples: independence of the subtrees of the Bienaymé–Galton–Watson tree
@@ -76,8 +77,10 @@ theorem map_rootDegree_twinLaw : twinLaw.map rootDegree = binary := by
   have htwin : ((bgwLaw binary).map twin).map rootDegree = dirac 2 := by
     have h : rootDegree ∘ twin = fun _ ↦ 2 := funext fun T ↦ by simp [twin]
     simp [map_map measurable_rootDegree measurable_twin, h]
-  simp [twinLaw, Measure.map_add, Measure.map_smul, measurable_rootDegree,
-    measurable_rootDegree.aemeasurable, hleaf, htwin]
+  rw [twinLaw, Measure.map_add _ _ measurable_rootDegree,
+    Measure.map_smul _ measurable_rootDegree.aemeasurable,
+    Measure.map_smul _ measurable_rootDegree.aemeasurable, hleaf, htwin]
+  simp [bernoulliMeasure_def, ENNReal.smul_def]
 
 /-- The BGW tree has the truncation `node [node [leaf, leaf], leaf]` at height `2` with
 probability `⅛`. -/

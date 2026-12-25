@@ -18,8 +18,8 @@ primitive comparison uses: prime torsion, Zariski descent, and, for an ideal of 
 surjectivity of restriction to the sieve of maps killing it together with local support of
 sections vanishing on the sieve. Acyclicity on perfect algebras gives the last two properties, so
 almost descent makes `N ⊗ 𝔪` a tilted theory for every module `N` killed by a choice of `p♭`.
-For this, `O♭` is a valuation domain whose maximal ideal `𝔪` lies in the radical of every nonzero
-principal ideal, and the chosen `p♭` is nonzero.
+For this, `O♭` is a valuation domain whose maximal ideal `𝔪` lies in the radical of `(p♭)`, and
+the chosen `p♭` is nonzero.
 
 * `TauCeti.PadicTest.IsTiltTheory`: the tilted theory.
 * `TauCeti.PadicTest.isTiltTheory_of_isTiltAcyclic`: a theory from acyclicity on perfect algebras.
@@ -94,17 +94,19 @@ theorem isTiltTheory_of_isTiltAcyclic
     c.precomp_whiskerRight_ι_surjective_tiltTensorCoeff I M
       (hacyclic _ (c.perfectRing_quotient_tiltNearZeros I))
   exists_notMem_forall_map_eq_zero c I x hx m hm hIm :=
+    -- the map of `tiltTensorCoeff M` along `c.tiltQuotientMap I` is `rTensor M` of the quotient
+    -- map by definition, unfolding `tensorModule`, `forget₂` and `AlgebraTensorModule.rTensor`
     c.exists_notMem_forall_map_eq_zero_of_tiltQuotientMap_eq_zero M I m hm hIm x
       (c.map_tiltQuotientMap_eq_zero_of_forall_mem_killingMaps I M
         (hacyclic _ (c.perfectRing_quotient_tiltNearZeros I)) x hx)
 
 /-- Tensoring a module killed by a nonzero choice `t₀` of `p♭` with the maximal ideal `𝔪` gives a
-tilted coefficient theory, when `𝔪` lies in the radical of every nonzero principal ideal of the
-valuation domain `O♭`. -/
+tilted coefficient theory, when `𝔪` lies in the radical of `(t₀)` in the valuation domain
+`O♭`. -/
 theorem isTiltTheory_almostCoeff (N : ModuleCat.{u} B) {t₀ : B}
     (ht₀ : Associated t₀.untilt (p : R)) (hnt : t₀ ≠ 0)
     (hN : ∀ x : N, t₀ • x = 0)
-    (hrad : ∀ t : B, t ≠ 0 → maximalIdeal B ≤ (Ideal.span {t}).radical) :
+    (hrad : maximalIdeal B ≤ (Ideal.span {t₀}).radical) :
     IsTiltTheory.{u, t'} (ModuleCat.of B (N ⊗[B] maximalIdeal B)) :=
   let _ := HasExt.standard (CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})
   isTiltTheory_of_isTiltAcyclic _ fun A hA ↦ by

@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.Perfectoid.PadicTest.AlmostDescent.Cover
 
 Let `R` be an integral perfectoid ring, `O♭ = PreTilt R p` with maximal ideal `𝔪`, and `N` an
 `O♭`-module killed by a nonzero element `p♭` whose untilt is associated to `p`. Assume that `O♭`
-is a valuation domain whose maximal ideal lies in the radical of every nonzero principal ideal; it
+is a valuation domain whose maximal ideal lies in the radical of `(p♭)`; it
 is then not finitely generated, since `O♭` is perfect. For every perfect `O♭`-algebra `b`,
 restriction from the cohomology of the points of `b` on all `O♭`-algebras to the cohomology of its
 points in tilts of tests is bijective, with coefficients `D ↦ D ⊗ (N ⊗ 𝔪)`.
@@ -113,12 +113,11 @@ local notation "F[" N "]" => moduleCoeff (perfectAlmostCoeff (p := p) (S := B) N
 
 /-- The points of a perfect algebra in the tilts of tests are acyclic for the almost
 coefficients of any module killed by a nonzero element `t₀` whose untilt is associated to `p`,
-when the maximal ideal of the valuation domain `O♭` lies in the radical of every nonzero principal
-ideal. -/
+when the maximal ideal of the valuation domain `O♭` lies in the radical of `(t₀)`. -/
 theorem isTiltAcyclic_almostCoeff (N : ModuleCat.{u} B)
     {t₀ : B} (ht₀ : Associated t₀.untilt (p : R)) (hnt : t₀ ≠ 0)
     (hN : ∀ x : N, t₀ • x = 0)
-    (hrad : ∀ t : B, t ≠ 0 → 𝔪 ≤ (Ideal.span {t}).radical)
+    (hrad : 𝔪 ≤ (Ideal.span {t₀}).radical)
     (A : CommAlgCat.{u} B) [PerfectRing A p] :
     IsTiltAcyclic.{u, t, t'}
       (CommAlgCat.tensorModule (S := B) B (ModuleCat.of B (N ⊗[B] 𝔪)) ⋙

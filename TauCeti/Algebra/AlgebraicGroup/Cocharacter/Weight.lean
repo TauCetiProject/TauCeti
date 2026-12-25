@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+public import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.LinearMap.Ker
@@ -194,9 +195,8 @@ variable {V}
 This is a rewrite rule for computing a projection from the coaction. -/
 theorem cocharacterWeightProj_apply (n : ℤ) (v : V) :
     l.cocharacterWeightProj V n v =
-      LinearMap.tensorComponent (FunLike.evalLinearMap R (ℤ →₀ R) n ∘ₗ
-        (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap)
-          (TensorProduct.map LinearMap.id l.toLinearMap (Comodule.coact v)) := by
+      LinearMap.tensorComponent (LaurentPolynomial.lcoeff R n)
+        (TensorProduct.map LinearMap.id l.toLinearMap (Comodule.coact v)) := by
   rw [cocharacterWeightProj_def, Comodule.convolutionAction_apply,
     LinearMap.tensorComponent_map, LinearMap.id_apply]
   -- Compare the two coefficient functionals on H after relabelling the exponents.
@@ -204,6 +204,17 @@ theorem cocharacterWeightProj_apply (n : ℤ) (v : V) :
   ext h
   simp [AddMonoidAlgebra.coeff_toMultiplicativeBialgEquiv_apply,
     Finsupp.mapDomain_apply_of_injective Multiplicative.ofAdd.injective]
+
+omit [Comodule R H V] in
+/-- The counit of the weight-`n` component of a function `h` is the coefficient of `Tⁿ` in the
+restriction of `h` to the cocharacter. -/
+theorem counit_comp_cocharacterWeightProj_self (n : ℤ) :
+    Coalgebra.counit ∘ₗ l.cocharacterWeightProj H n =
+      LaurentPolynomial.lcoeff R n ∘ₗ l.toLinearMap := by
+  ext h
+  rw [LinearMap.comp_apply, cocharacterWeightProj_apply, LinearMap.tensorComponent_map,
+    LinearMap.id_apply, ← Comodule.coactComponent_apply, ← LinearMap.apply_matrixCoefficient,
+    Comodule.matrixCoefficient_counit_self]
 
 /-- The weight-`a` projection takes values in the weight-`a` space. -/
 theorem cocharacterWeightProj_mem (a : ℤ) (v : V) :

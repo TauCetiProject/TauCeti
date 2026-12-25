@@ -20,18 +20,21 @@ import TauCeti.Algebra.CharP.Lemmas
 
 Let `R` be an integral perfectoid ring with tilt `O♭ = PreTilt R p`, with maximal ideal `𝔪`, and
 `N` an `O♭`-module killed by a choice `p♭` of an element whose untilt is associated to `p`.
-Throughout, `O♭` is a valuation domain whose maximal ideal lies in the radical of every nonzero
-principal ideal, and `p♭ ≠ 0`; the maximal ideal is then not finitely generated
-(`PreTilt.not_fg_maximalIdeal`). Let `y : b ⟶ b'` be a map of perfect
+Throughout, `O♭` is a valuation domain whose maximal ideal lies in the radical of `(p♭)`, and
+`p♭ ≠ 0`; the maximal ideal is then not finitely generated (`PreTilt.not_fg_maximalIdeal`) and lies
+in the radical of every nonzero principal ideal
+(`PreTilt.maximalIdeal_le_radical_span_of_associated_untilt`). Let `y : b ⟶ b'` be a map of perfect
 `O♭`-algebras such that every map from `b` to the tilt of a `p`-adic test factors through `y`.
 Then the image of the points of `b'` in the points of `b` has the same cohomology as the points of
 `b`, for the coefficients `D ↦ D ⊗ (N ⊗ 𝔪)`. This is the v-descent statement of almost descent for
 perfect algebras.
 
 The proof is by contradiction from a nonzero relative class of least degree: it survives in a
-perfect valuation ring `W`. For a map from `W` to the tilt of a test, the quotient of `W` by the
-kernel maps faithfully flatly to that tilt; the class survives in this quotient because `p♭`
-divides every element of the kernel, and it vanishes in the tilt because the point lifts
+perfect valuation ring `W`. The image of `p♭` in `W` is neither zero nor a unit, since otherwise
+the class would vanish. So there is a map from `W` to the tilt of some test such that the quotient
+of `W` by its kernel maps faithfully flatly to the tilt and `p♭` divides every element of the
+kernel (`TauCeti.PadicTest.exists_faithfullyFlat_kerLift_tiltRing`). The class survives in this
+quotient by the divisibility, but its relative cohomology group vanishes because the point lifts
 along `y`.
 
 * `TauCeti.PadicTest.isCoverFor_of_surjective_tiltPoints`: the points of `b'` cover the points
@@ -81,26 +84,28 @@ tilts of tests has trivial relative cohomology for these almost coefficients in 
 private theorem subsingleton_ext_relativeFreeOfHom_perfectAlmostCoeff_of_surjective_tiltPoints
     (N : ModuleCat.{u} B) {t₀ : B} (ht₀ : Associated t₀.untilt (p : R)) (hnt : t₀ ≠ 0)
     (hN : ∀ x : N, t₀ • x = 0)
-    (hrad : ∀ t : B, t ≠ 0 → maximalIdeal B ≤ (Ideal.span {t}).radical)
+    (hrad : maximalIdeal B ≤ (Ideal.span {t₀}).radical)
     {D : PerfectAlgCat p S} (y : I₀ ⟶ D)
     (hcover : ∀ (c : PadicTest p R) (s : S →ₐ[B] c.TiltRing),
       ∃ g : D.obj →ₐ[B] c.TiltRing, g.toRingHom.comp (algebraMap S D.obj) = s.toRingHom)
     (hflat : HasFlatBaseChange.{t} (relativeFreeOfHom y)) (n : ℕ) (A : PerfectAlgCat p S) :
     Subsingleton (Ext.{t} (relativeFreeOfHom y) (tensorCoeff (perfectAlmostCoeff N) A.obj) n) := by
   have hfg := PreTilt.not_fg_maximalIdeal ht₀ hnt
+  have hrad' := fun t (ht : t ≠ 0) ↦
+    PreTilt.maximalIdeal_le_radical_span_of_associated_untilt ht₀ hrad ht
   let K := relativeFreeOfHom y
   induction n using Nat.strong_induction_on generalizing A with
   | _ n ih =>
     refine subsingleton_of_forall_eq 0 fun z ↦ ?_
     by_contra hz
-    obtain ⟨W, hW, hWval, α, hα⟩ := exists_valuationRing_tensorPush_ne_zero N K hp hfg hrad hflat
+    obtain ⟨W, hW, hWval, α, hα⟩ := exists_valuationRing_tensorPush_ne_zero N K hp hfg hrad' hflat
       (fun m hm E ↦ ih m hm E) hz
     have : IsDomain W.obj := hW
     have : ValuationRing W.obj := hWval
     have hnrad : ¬ IsRadical (algebraMap B W.obj t₀) := by
       intro h
       have hne := tensorPush_perfectAlmostCoeff_quotient_ne_zero N K
-        (ValuationRing.isIdempotentElem_maximalIdeal_of_not_fg hfg) (hrad t₀ hnt)
+        (ValuationRing.isIdempotentElem_maximalIdeal_of_not_fg hfg) hrad
         hN hα ⊤ (.inr h)
       exact hne (by
         simp [Subsingleton.eq_zero ((Ideal.Quotient.mkₐ S (⊤ : Ideal W.obj)).toLinearMap)])
@@ -128,7 +133,7 @@ private theorem subsingleton_ext_relativeFreeOfHom_perfectAlmostCoeff_of_surject
       hp (ModuleCat.of B (N ⊗[B] maximalIdeal B)) (PerfectAlgCat.isInitialSelf hp) y g' hflat
       (L := W.obj ⧸ J) n
     exact tensorPush_perfectAlmostCoeff_quotient_ne_zero N K
-      (ValuationRing.isIdempotentElem_maximalIdeal_of_not_fg hfg) (hrad t₀ hnt)
+      (ValuationRing.isIdempotentElem_maximalIdeal_of_not_fg hfg) hrad
       hN hα J (.inl hker) (hs.elim _ _)
 
 end TauCeti.PadicTest
@@ -154,13 +159,13 @@ private noncomputable def almostCoeffOverIso (A : PerfectAlgCat p B) (N : Module
       NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ rfl)
 
 /-- Let `N` be killed by `t₀`, whose untilt is associated to `p`, with `t₀ ≠ 0`, and let the
-maximal ideal of the valuation domain `O♭` lie in the radical of every nonzero principal ideal. If
+maximal ideal of the valuation domain `O♭` lie in the radical of `(t₀)`. If
 every map from `A` to the tilt of a test factors through `y : A ⟶ D`, then the range of the points
 of `D` in the points of `A` is a cover for the almost coefficients of `N`. -/
 theorem isCoverFor_of_surjective_tiltPoints
     (N : ModuleCat.{u} B) {t₀ : B} (ht₀ : Associated t₀.untilt (p : R)) (hnt : t₀ ≠ 0)
     (hN : ∀ x : N, t₀ • x = 0)
-    (hrad : ∀ t : B, t ≠ 0 → maximalIdeal B ≤ (Ideal.span {t}).radical)
+    (hrad : maximalIdeal B ≤ (Ideal.span {t₀}).radical)
     {A D : PerfectAlgCat p B} (y : A ⟶ D)
     (hcover : ∀ (c : PadicTest p R) (s : A.obj →ₐ[B] c.TiltRing),
       ∃ g : D.obj →ₐ[B] c.TiltRing, g.comp y.hom.hom = s) :
@@ -185,6 +190,8 @@ theorem isCoverFor_of_surjective_tiltPoints
     have hbase (b : B) : g₀ (y.hom.hom (algebraMap B A.obj b)) = algebraMap B c.TiltRing b :=
       (congrArg g₀ (y.hom.hom.commutes b)).trans (g.commutes b)
     let _ : Algebra B D'.obj := Algebra.compHom D'.obj (algebraMap B A.obj)
+    -- `algebraMap A.obj D'.obj` is `y.hom.hom` by definition of `over y`, and the structure map
+    -- of `Algebra.compHom` is `y.hom.hom ∘ algebraMap B A.obj`; so `hbase` and `hg₀` apply as is
     let f : D'.obj →ₐ[B] c.TiltRing :=
       { toRingHom := g₀
         commutes' := hbase }

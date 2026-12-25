@@ -8,7 +8,10 @@ module
 public import Mathlib.RingTheory.Perfectoid.Untilt
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 import TauCeti.RingTheory.Perfect.LocalRing
+public import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.RingTheory.Perfectoid.Untilt
+import TauCeti.RingTheory.AdicCompletion.Perfection
+import TauCeti.RingTheory.Valuation.AdicSeparated
 
 /-!
 # The maximal ideal of a local tilt
@@ -18,6 +21,8 @@ local. If it has a nonzero element whose untilt is associated to `p`, its maxima
 hence not finitely generated because the tilt is perfect.
 
 * `PreTilt.not_fg_maximalIdeal`: the maximal ideal of the tilt is not finitely generated.
+* `PreTilt.maximalIdeal_le_radical_span_of_associated_untilt`: from the radical of `(t₀)` to the
+  radical of every nonzero principal ideal, for a valuation domain tilt.
 -/
 
 public section
@@ -34,3 +39,19 @@ theorem PreTilt.not_fg_maximalIdeal {A : Type*} [CommRing A] {p : ℕ} [hp : Fac
     have ht' : t ∈ maximalIdeal (PreTilt A p) := (mem_maximalIdeal t).2 fun hu ↦
       Fact.out (p := ¬IsUnit (p : A)) (ht.isUnit (PreTilt.isUnit_untilt_iff.2 hu))
     simpa [h] using ht'
+
+/-- Let the tilt `PreTilt A p` be a valuation domain and `t₀.untilt` be associated to `p`. If the
+maximal ideal lies in the radical of `(t₀)`, then it lies in the radical of every nonzero principal
+ideal: the tilt is `t₀`-adically separated, so every nonzero `t` divides a power of `t₀`. -/
+theorem PreTilt.maximalIdeal_le_radical_span_of_associated_untilt {A : Type*} [CommRing A] {p : ℕ}
+    [Fact p.Prime] [Fact ¬IsUnit (p : A)] [IsAdicComplete (Ideal.span {(p : A)}) A]
+    [IsDomain (PreTilt A p)] [ValuationRing (PreTilt A p)] {t₀ : PreTilt A p}
+    (ht₀ : Associated t₀.untilt (p : A))
+    (hrad : maximalIdeal (PreTilt A p) ≤ (Ideal.span {t₀}).radical)
+    {t : PreTilt A p} (ht : t ≠ 0) : maximalIdeal (PreTilt A p) ≤ (Ideal.span {t}).radical := by
+  have : IsAdicComplete (Ideal.span {t₀}) (PreTilt A p) :=
+    PreTilt.isAdicComplete_span_singleton_of_dvd_untilt_pow (n := 1) (by simpa using ht₀.symm.dvd)
+  obtain ⟨n, hn⟩ := TauCeti.PreValuationRing.exists_dvd_pow_of_isHausdorff (ϖ := t₀) ht
+  refine hrad.trans (Ideal.radical_le_radical_iff.2 ?_)
+  rw [Ideal.span_le, Set.singleton_subset_iff]
+  exact ⟨n, Ideal.mem_span_singleton.2 hn⟩

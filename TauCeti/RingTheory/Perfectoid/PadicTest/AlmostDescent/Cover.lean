@@ -76,6 +76,8 @@ theorem exists_isTiltAcyclic_cover (M : ModuleCat.{u} (PreTilt R p))
     intro d g
     obtain ⟨f, hf⟩ := hy d g.hom
     refine ⟨tilt.map f, CommAlgCat.hom_ext ?_⟩
+    -- `tilt.map f` is `ofHom (c.tiltAlgHom f)` and composition in `CommAlgCat` composes the
+    -- underlying maps (`tilt_map`, `CommAlgCat.hom_comp`, which does not fire on `tilt.obj d`)
     exact hf
   · let D := CommAlgCat.of (PreTilt R p) PUnit.{u + 1}
     let y : A ⟶ D := CommAlgCat.ofHom default

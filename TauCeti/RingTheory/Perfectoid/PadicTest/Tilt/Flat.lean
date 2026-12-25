@@ -8,15 +8,16 @@ module
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Basic
 public import TauCeti.RingTheory.Valuation.AdicSeparated
 import TauCeti.RingTheory.Flat.TorsionFree
+import TauCeti.RingTheory.AdicCompletion.Perfection
 
 /-!
 # Flatness of tilts of tests
 
-When the tilt `PreTilt R p` is a valuation domain, separated for a choice `p♭` of a tilt of `p`, the
-tilt of every `p`-adic test is a flat module over it: `p♭` is a nonzero divisor on the tilt of a
-test, so the tilt is torsion free over the valuation domain.
+When the tilt `PreTilt R p` is a valuation domain, the tilt of every `p`-adic test is a flat module
+over it: for `p♭` with untilt associated to `p`, the tilt is `p♭`-adically separated and `p♭` is a
+nonzero divisor on the tilt of a test, so the tilt is torsion free over the valuation domain.
 
-* `TauCeti.PadicTest.flat_tiltRing_of_isHausdorff`: flatness of tilts of tests.
+* `TauCeti.PadicTest.flat_tiltRing_of_associated_untilt`: flatness of tilts of tests.
 
 ## Provenance
 
@@ -35,12 +36,14 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] [Fact ¬IsUnit (p : 
 
 local notation "B" => PreTilt R p
 
-/-- Over a valuation domain separated for a choice of `p♭`, tilts of tests are flat
-over the base tilt. -/
-theorem flat_tiltRing_of_isHausdorff [IsAdicComplete (Ideal.span {(p : R)}) R]
-    [IsDomain B] [ValuationRing B] {t : B} [IsHausdorff (Ideal.span {t}) B]
+/-- If the base tilt is a valuation domain, tilts of tests are flat over it. The element `t`,
+whose untilt is associated to `p`, makes the base tilt `t`-adically separated. -/
+theorem flat_tiltRing_of_associated_untilt [IsAdicComplete (Ideal.span {(p : R)}) R]
+    [IsDomain B] [ValuationRing B] {t : B}
     (ht : Associated t.untilt (p : R)) (c : PadicTest p R) :
     Module.Flat B c.TiltRing := by
+  have : IsAdicComplete (Ideal.span {t}) B :=
+    PreTilt.isAdicComplete_span_singleton_of_dvd_untilt_pow (n := 1) (by simpa using ht.symm.dvd)
   have ha : Associated (algebraMap B c.TiltRing t).untilt (p : c.ProdRing) := by
     rw [c.algebraMap_tiltRing, PreTilt.untilt_natural]
     simpa only [map_natCast] using ht.map c.structureMap

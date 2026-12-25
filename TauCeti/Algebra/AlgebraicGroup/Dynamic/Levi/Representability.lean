@@ -19,6 +19,7 @@ isomorphism identifies quotient points with their ambient points, over every com
 algebra, including nonreduced ones. Restriction to the Levi identifies each function with
 the constant coefficient of its conjugation family
 (`BialgHom.mkQuotient_leviDefiningHopfIdeal_conjugationCoeff_zero_apply`).
+A cocharacter factors through its own dynamic Levi (`BialgHom.leviDefiningHopfIdeal_le_ker`).
 
 No field, smoothness, reductivity, or finite-type hypothesis is needed. When the ambient
 coordinate algebra is of finite type, its Levi quotient is of finite type by the existing
@@ -78,6 +79,15 @@ theorem quotientPointsSubgroup_leviDefiningHopfIdeal (l : H →ₐc[R] LaurentPo
   rw [leviDefiningHopfIdeal_def, CommHopfAlgCat.quotientPointsSubgroup_sup,
     quotientPointsSubgroup_parabolicDefiningHopfIdeal,
     quotientPointsSubgroup_parabolicDefiningHopfIdeal, parabolic_inf_oppositeCocharacter]
+
+/-- A cocharacter factors through its own dynamic Levi, so it kills every function vanishing
+there. -/
+theorem _root_.BialgHom.leviDefiningHopfIdeal_le_ker (l : H →ₐc[R] LaurentPolynomial R) :
+    (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom := by
+  have h : genericPoint R l ∈ levi (LaurentPolynomial R) l := genericPoint_mem_levi l
+  rwa [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R (LaurentPolynomial R)),
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, l.genericPoint_self,
+    ofConv_toConv] at h
 
 /-- The universal point of the closed subgroup defined by the Levi ideal lies in the dynamic
 Levi. -/

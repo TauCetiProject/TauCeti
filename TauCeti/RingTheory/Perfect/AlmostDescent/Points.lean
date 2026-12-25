@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.CommAlgCat.Perfect.RestrictScalars
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.Relative.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Elements
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.Adjunction
-import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.CategoryTheory.Limits.Shapes.IsTerminal
 
 /-!
