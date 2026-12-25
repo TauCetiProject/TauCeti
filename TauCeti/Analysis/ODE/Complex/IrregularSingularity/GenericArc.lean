@@ -17,6 +17,11 @@ decays fastest, as `z → 0`, in the directions `α` with `r α ≡ arg (ev i - 
 anti-Stokes directions, and it is flat in the open arc of length `π / r` bisected by `α`. The closed
 arc is the Stokes arc of `α`. An open arc is generic when it contains no Stokes arc.
 
+On a generic arc, one can glue sectorial solutions asymptotic to the same formal solution
+even when the arc is longer than `π / r`. For a family of systems, a common margin at both
+ends of the arc allows the anti-Stokes directions to move with the parameter while the arc
+remains generic. Constant leading eigenvalues fix these directions, so no margin is needed.
+
 Directions are real numbers, not classes modulo `2π`, so that arcs may be longer than a full turn.
 Statements without a hypothesis on `r` hold for `r = 0` as well, with the convention `π / 0 = 0`; in
 that case a Stokes arc is a single point.
@@ -119,8 +124,7 @@ theorem isAntiStokes_iff_im_eq_zero {α : ℝ} : IsAntiStokes r ev α ↔
     · exact ⟨i, j, hij, h⟩
     · exact ⟨j, i, hij.symm, by rwa [neg_sub] at h⟩
 
-/-- The anti-Stokes directions are invariant under translation by `π / r`: those of the pair
-`(j, i)` are those of `(i, j)` translated by `π / r`. -/
+/-- The anti-Stokes directions are invariant under translation by `π / r`. -/
 theorem periodic_isAntiStokes (r : ℕ) (ev : ι → ℂ) :
     Function.Periodic (IsAntiStokes r ev) (π / r) := fun α ↦ by
   obtain rfl | hr := eq_or_ne r 0
