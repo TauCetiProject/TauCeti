@@ -106,8 +106,9 @@ theorem isPiSystem_cylinder_fixed (x : G → A) :
   rintro _ ⟨U, rfl⟩ _ ⟨V, rfl⟩ -
   exact ⟨U ∪ V, (cylinder_union U V x).symm⟩
 
-/-- A cylinder on `V \ Λ` partitions into the cylinders on `V` obtained by fixing the coordinates
-on `Λ`. -/
+/-- A cylinder on `V \ Λ` is the union of the cylinders on `V` obtained by prescribing the
+coordinates in `Λ`; see `SymbolicDynamics.FullShift.pairwise_disjoint_cylinder_updateFinset` for
+pairwise disjointness when `Λ ⊆ V`. -/
 theorem cylinder_sdiff_eq_iUnion_updateFinset [DecidableEq G] (Λ V : Finset G) (y : G → A) :
     FullShift.cylinder (V \ Λ) y =
       ⋃ ζ : Λ → A, FullShift.cylinder V (Function.updateFinset y Λ ζ) := by
