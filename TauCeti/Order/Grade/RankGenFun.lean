@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Data.Finset.Grade
 public import TauCeti.Order.Grade
+public import TauCeti.Order.Grade.Sum
 import Mathlib.Algebra.Polynomial.Coeff
 
 /-!
@@ -17,8 +18,9 @@ The rank-generating function of a finite order `P` graded by `ℕ` is the polyno
 `∑ a : P, X ^ grade ℕ a`. Its coefficient of `X ^ k` is the number of elements of grade `k`, as an
 element of the semiring of coefficients, so over `ℕ` it records the sizes of all the ranks of `P`
 at once; and it turns products of graded orders into products of polynomials. This file defines it
-over any semiring, describes its coefficients and its values, proves the product formulas, and
-computes it for finite chains and for the lattice of subsets of a finite type.
+over any semiring, describes its coefficients and its values, proves the formulas for products,
+disjoint sums and ordinal sums, and computes it for finite chains and for the lattice of subsets of
+a finite type.
 
 The grading is any `GradeOrder ℕ P`, so minimal elements need not have grade `0`: shifting all
 grades by `1` multiplies the polynomial by `X`. When they do have grade `0`, as for a
@@ -36,6 +38,10 @@ grades by `1` multiplies the polynomial by `X`. When they do have grade `0`, as 
 * `TauCeti.rankGenFun_prod`, `TauCeti.rankGenFun_pi`: the rank-generating function of a product,
   graded by the sum of the grades of the coordinates, is the product of the rank-generating
   functions.
+* `TauCeti.rankGenFun_sum`: the rank-generating function of a disjoint sum is the sum of the
+  rank-generating functions.
+* `TauCeti.rankGenFun_sumLex`: the rank-generating function of an ordinal sum `P ⊕ₗ Q` is that of
+  `P` plus `X ^ (m + 1)` times that of `Q`, where `m` is the grade of a maximal element of `P`.
 * `TauCeti.rankGenFun_fin`: for `Fin n` it is `1 + X + ⋯ + X ^ (n - 1)`.
 * `TauCeti.rankGenFun_finset`: for the finite subsets of a type with `n` elements it is
   `(1 + X) ^ n`.
@@ -116,6 +122,12 @@ theorem rankGenFun_eq_of_grade_apply_eq (e : P ≃ Q) (he : ∀ a, grade ℕ (e 
   simp only [rankGenFun_def]
   exact Fintype.sum_equiv e _ _ fun a ↦ by rw [he]
 
+/-- The rank-generating function of a disjoint sum is the sum of the rank-generating functions of
+the summands. -/
+@[simp]
+theorem rankGenFun_sum : rankGenFun R (P ⊕ Q) = rankGenFun R P + rankGenFun R Q := by
+  simp [rankGenFun_def]
+
 /-- The rank-generating function of the chain `Fin n` is `1 + X + ⋯ + X ^ (n - 1)`. -/
 @[simp]
 theorem rankGenFun_fin (n : ℕ) : rankGenFun R (Fin n) = ∑ i ∈ range n, X ^ i := by
@@ -132,6 +144,16 @@ theorem rankGenFun_finset (α : Type*) [Fintype α] :
     simpa [rankGenFun_def, add_comm] using Fintype.sum_pow_mul_eq_add_pow α (X : ℕ[X]) 1
   rw [← map_rankGenFun ℕ _ (Nat.castRingHom R), h]
   simp
+
+/-- Let `a` be a maximal element of `P`. For the grading of the ordinal sum `P ⊕ₗ Q` with minimal
+elements in grade zero, the rank-generating function of `P ⊕ₗ Q` is that of `P` plus
+`X ^ (grade ℕ a + 1)` times that of `Q`. -/
+theorem rankGenFun_sumLex {P : Type*} (Q : Type*) [Preorder P] [Preorder Q] [Fintype P]
+    [Fintype Q] [GradeMinOrder ℕ P] [GradeMinOrder ℕ Q] [GradeMinOrder ℕ (P ⊕ₗ Q)] {a : P}
+    (ha : IsMax a) :
+    rankGenFun R (P ⊕ₗ Q) = rankGenFun R P + X ^ (grade ℕ a + 1) * rankGenFun R Q := by
+  simp only [rankGenFun_def, ← toLex.sum_comp fun x : P ⊕ₗ Q ↦ (X : R[X]) ^ grade ℕ x,
+    Fintype.sum_sum_type, Sum.Lex.grade_inl, Sum.Lex.grade_inr ha, pow_add, mul_sum]
 
 end Semiring
 

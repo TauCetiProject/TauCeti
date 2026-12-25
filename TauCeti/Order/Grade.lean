@@ -49,12 +49,15 @@ maxima as an upper bound for this rank.
   is strictly monotone if it increases along covers.
 * `GradeMinOrder.ofCovBy`: the grading given by a function that vanishes on minimal elements and
   rises by one along covers.
+* `TauCeti.grade_le_of_forall_isMax`: if all maximal elements of a finite order have grade `m`, then
+  all grades are at most `m`.
 * `Finset.exists_mem_grade_eq_of_covBy`: along a saturated finite set in an `ℕ`-graded order, the
   grade takes every value between the grades of two comparable elements.
 * `OrderEmbedding.grade_apply_eq_add_card`, `OrderIso.grade_eq_add_card`: along an interval
   isomorphic to the lattice of subsets of a finite set, the grade increases by the cardinality.
 * `Pi.gradeOrder`, `Pi.gradeMinOrder`: the coordinate-sum grading of a finite product.
-* `Prod.gradeOrder`: the grading of a product of two graded orders by the sum of the grades.
+* `Prod.gradeOrder`, `Prod.gradeMinOrder`: the grading of a product of two graded orders by the
+  sum of the grades.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
   coordinate maxima.
 * `RelSeries.grade_apply_of_covBy`: along a saturated chain `RelSeries {(a, b) | a ⋖ b}`, the
@@ -70,7 +73,8 @@ maxima as an upper bound for this rank.
 * `TauCeti.strictMono_of_covBy` and `GradeMinOrder.ofCovBy` are adapted from
   `EnumerativeCombinatorics/Poset/Graded.lean` by Colin Defant in
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
-  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0).
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0). `Prod.gradeMinOrder` and
+  `Prod.grade_eq_add_of_isMax` correspond to `EnumerativeCombinatorics.isGradedOfRank_prod` there.
 -/
 
 public section
@@ -135,6 +139,16 @@ theorem GradeMinOrder.grade_ofCovBy (ρ : P → ℕ) (h0 : ∀ a, IsMin a → ρ
     @grade ℕ P _ _ (GradeMinOrder.ofCovBy ρ h0 hcov).toGradeOrder a = ρ a := (rfl)
 
 end OfCovBy
+
+/-- If an order has no infinite ascending chain, for instance because it is finite, and all its
+maximal elements have grade `m`, then all grades are at most `m`. -/
+theorem TauCeti.grade_le_of_forall_isMax {𝕆 α : Type*} [Preorder 𝕆] [Preorder α] [GradeOrder 𝕆 α]
+    [WellFoundedGT α] {m : 𝕆} (hm : ∀ a : α, IsMax a → grade 𝕆 a = m) (a : α) : grade 𝕆 a ≤ m := by
+  obtain ⟨c, hac, hc⟩ := exists_maximal_ge_of_wellFoundedGT (fun _ : α ↦ True) a trivial
+  have hc : IsMax c := maximal_true.1 hc
+  by_cases hca : c ≤ a
+  · exact (hm a (hc.mono hca)).le
+  · exact (grade_strictMono (hac.lt_of_not_ge hca)).le.trans_eq (hm c hc)
 
 /-- An order embedding `f` of the finite subsets of `α` with order-connected range, into any
 `ℕ`-graded order, raises the grade by the cardinality. -/
@@ -267,7 +281,23 @@ instance gradeOrder : GradeOrder ℕ (α × β) where
 /-- The natural grade of a pair is the sum of the grades of its coordinates. -/
 @[simp] theorem grade_eq_add (x : α × β) : grade ℕ x = grade ℕ x.1 + grade ℕ x.2 := rfl
 
+/-- If the maximal elements of two graded orders have grades `m` and `n`, then those of the product
+have grade `m + n`. -/
+theorem grade_eq_add_of_isMax {m n : ℕ} (hm : ∀ a : α, IsMax a → grade ℕ a = m)
+    (hn : ∀ b : β, IsMax b → grade ℕ b = n) {x : α × β} (hx : IsMax x) : grade ℕ x = m + n := by
+  rw [grade_eq_add, hm _ (Prod.isMax_iff.1 hx).1, hn _ (Prod.isMax_iff.1 hx).2]
+
 end Prod
+
+/-- In a product of two orders, minimal elements have grade zero if they do in both factors. -/
+instance Prod.gradeMinOrder {α β : Type*} [PartialOrder α] [PartialOrder β] [GradeMinOrder ℕ α]
+    [GradeMinOrder ℕ β] : GradeMinOrder ℕ (α × β) where
+  toGradeOrder := Prod.gradeOrder
+  isMin_grade x hx := by
+    have h₁ : grade ℕ x.1 = 0 := isMin_iff_eq_bot.1 ((Prod.isMin_iff.1 hx).1.grade ℕ)
+    have h₂ : grade ℕ x.2 = 0 := isMin_iff_eq_bot.1 ((Prod.isMin_iff.1 hx).2.grade ℕ)
+    have hgrade : grade ℕ x = 0 := by rw [Prod.grade_eq_add, h₁, h₂]
+    exact isMin_iff_eq_bot.2 hgrade
 
 namespace Pi
 
