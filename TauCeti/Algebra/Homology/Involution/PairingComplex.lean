@@ -280,6 +280,7 @@ theorem pairingComplex_XIsoOfEq_hom_apply {n n' : ℤ} (h : n = n') (f : (J.pair
   rfl
 
 /-- The values of a pairing do not depend on how its degrees are written. -/
+@[simp]
 theorem pairingComplex_X_apply_XIsoOfEq {n : ℤ} (f : (J.pairingComplex K L).X n) {a a' b b' : ℤ}
     (ha : a = a') (hb : b = b') (h : a' + b' + n = 0) (x : K.X a) (y : L.X b) :
     f a' b' ⟨h⟩ ((K.XIsoOfEq ha).hom.hom x) ((L.XIsoOfEq hb).hom.hom y) =

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.Additive
+import TauCeti.Algebra.Homology.Homotopy
 
 /-!
 # Complexes with zero differentials
@@ -190,8 +191,9 @@ lemma homotopyEquivalences_iff_isIso_f_of_d_eq_zero {C : Type*} [Category* C] [P
     (hL : ∀ i j, L.d i j = 0) : homotopyEquivalences C c f ↔ ∀ i, IsIso (f.f i) := by
   refine ⟨?_, fun _ ↦ ?_⟩
   · rintro ⟨e, rfl⟩ i
-    exact ⟨e.inv.f i, by simpa [dNext, prevD, hK] using e.homotopyHomInvId.comm i,
-      by simpa [dNext, prevD, hL] using e.homotopyInvHomId.comm i⟩
+    exact ⟨e.inv.f i, by simpa using
+        e.homotopyHomInvId.f_eq_of_dFrom_eq_zero_of_dTo_eq_zero (hK _ _) (hK _ _),
+      by simpa using e.homotopyInvHomId.f_eq_of_dFrom_eq_zero_of_dTo_eq_zero (hL _ _) (hL _ _)⟩
   · have := Hom.isIso_of_components f
     exact homotopyEquivalences.of_isIso f
 

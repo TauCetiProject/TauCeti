@@ -331,6 +331,7 @@ variable (J) in
 /-- An **`n`-dimensional symmetric Poincaré complex** with coefficients in `J`: a chain complex `C`
 of finitely generated projective modules concentrated in degrees `0, …, n`, with a symmetric
 structure `q ∈ H_n(Hom_R(DC, DDC)^{hC₂})` satisfying the Poincaré condition. -/
+@[ext]
 structure SymmetricPoincareComplex (n : ℕ) where
   /-- The underlying chain complex `C`. -/
   complex : ChainComplex (ModuleCat.{v} R) ℤ
@@ -397,9 +398,8 @@ theorem neg_form : X.neg.form = -X.form :=
 
 /-- Negating a symmetric Poincaré complex twice gives it back. -/
 @[simp]
-protected theorem neg_neg : X.neg.neg = X := by
-  obtain ⟨C, _, _, _, q, _⟩ := X
-  exact congr(mk C _ _ _ $(_root_.neg_neg q) _)
+protected theorem neg_neg : X.neg.neg = X :=
+  SymmetricPoincareComplex.ext rfl (heq_of_eq (_root_.neg_neg X.form))
 
 /-- The **orthogonal sum** `(C ⊞ C', q ⊞ q')` of two symmetric Poincaré complexes `(C, q)` and
 `(C', q')`. Its symmetric structure is the sum of the images of `q` and `q'` under the injections of
