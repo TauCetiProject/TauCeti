@@ -88,15 +88,19 @@ private theorem apply_awayLift (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMa
     (z : Away (φ.eigenspaceRingGrade π) f) :
     φ' (coeffSubalgebra.awayLift hf hu z) = coeffSubalgebra.awayLift hf hu z := by
   obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ hf z
-  have key := coeffSubalgebra.awayLift_mk_mul_pow hf hu hx
-  have h := congrArg φ' key
-  have hfn : φ' (algebraMap B L ((f : B[X]).coeff d)) ^ n =
-      π ^ (n • d) • algebraMap B L ((f : B[X]).coeff d) ^ n := by
-    rw [hφ', AlgHom.mem_eigenspaceRing_iff.mp f.property, algebraMap.smul, smul_pow, ← pow_mul,
-      smul_eq_mul, mul_comm n]
-  rw [map_mul, map_pow, hφ' ((x : B[X]).coeff _), AlgHom.mem_eigenspaceRing_iff.mp x.property,
-    algebraMap.smul, ← key, ← mul_smul_comm, ← hfn] at h
-  exact ((hu.map φ').pow n).mul_left_inj.mp h
+  set a := algebraMap B L ((f : B[X]).coeff d)
+  set y := coeffSubalgebra.awayLift hf hu (Away.mk _ hf n x hx)
+  have hy : y * a ^ n = algebraMap B L ((x : B[X]).coeff (n • d)) :=
+    coeffSubalgebra.awayLift_mk_mul_pow hf hu hx
+  have ha : φ' a = π ^ d • a := by
+    rw [hφ', AlgHom.mem_eigenspaceRing_iff.mp f.property, algebraMap.smul]
+  -- `φ'` multiplies both `y aⁿ` and `aⁿ` by `πⁿᵈ`, and the unit `φ' aⁿ` cancels
+  refine ((hu.map φ').pow n).mul_left_inj.mp ?_
+  calc φ' y * φ' a ^ n = φ' (y * a ^ n) := by rw [map_mul, map_pow]
+    _ = π ^ (n • d) • (y * a ^ n) := by
+      rw [hy, hφ', AlgHom.mem_eigenspaceRing_iff.mp x.property, algebraMap.smul]
+    _ = y * (π ^ d • a) ^ n := by rw [smul_pow, mul_smul_comm, ← pow_mul, smul_eq_mul, mul_comm n]
+    _ = y * φ' a ^ n := by rw [ha]
 
 /-- Let `L` be a `B`-algebra with an endomorphism `φ'` compatible with `φ`, in which
 `f ∈ B^{φ = πᵈ}` is invertible. This is the homomorphism from the homogeneous localization of

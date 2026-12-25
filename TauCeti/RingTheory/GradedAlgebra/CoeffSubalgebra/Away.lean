@@ -137,7 +137,7 @@ theorem map_awayLift {L' : Type*} [CommRing L'] [Algebra B L'] [Algebra R L']
     ψ (awayLift hf hu z) = awayLift hf hu' z := by
   obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ hf z
   refine ((awayLift_mk_eq_iff hf hu' hx).mpr ?_).symm
-  rw [← ψ.commutes, ← ψ.commutes, ← map_pow, ← map_mul, awayLift_mk_mul_pow]
+  simpa only [map_mul, map_pow, ψ.commutes] using congrArg ψ (awayLift_mk_mul_pow hf hu hx)
 
 /-- `TauCeti.coeffSubalgebra.awayLift` is compatible with graded ring homomorphisms
 `F : ⨁ₙ Mₙ Xⁿ → ⨁ₙ Nₙ Xⁿ`: here `ψ : L → L'` is a ring homomorphism compatible with the action of

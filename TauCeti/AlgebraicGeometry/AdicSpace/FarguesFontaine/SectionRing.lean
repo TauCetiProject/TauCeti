@@ -91,13 +91,6 @@ abbrev sectionRing : Subalgebra ℤ (PreimageSections P hI (op ⊤))[X] :=
 abbrev sectionRingGrade (n : ℕ) : Submodule ℤ (sectionRing P hI) :=
   (frobeniusSections P hI (op ⊤)).eigenspaceRingGrade (p : ℤ) n
 
-/-- Membership in the section ring: the `n`-th coefficient satisfies `φ b = pⁿ b`. -/
-theorem mem_sectionRing_iff {f : (PreimageSections P hI (op ⊤))[X]} :
-    f ∈ sectionRing P hI ↔
-      ∀ n, frobeniusSections P hI (op ⊤) (f.coeff n) = (p : PreimageSections P hI (op ⊤)) ^ n *
-        f.coeff n := by
-  simp
-
 /-- The degree-zero part of the section ring is the ring `𝒪_𝒳(𝒳)` of global sections. -/
 def sectionRingGradeZeroEquiv :
     (spaXPresheaf P hI).obj (op ⊤) ≃+* sectionRingGrade P hI 0 :=
@@ -191,20 +184,10 @@ theorem spaXPresheaf_map_sectionRingAwayToSections (h : V ≤ U)
     ((spaXPresheaf P hI).map (homOfLE h).op).hom.val (sectionRingAwayToSections hf hu z) =
       sectionRingAwayToSections hf hv z := by
   obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ hf z
-  have hres (s : PreimageSections P hI (op ⊤)) :
-      restrictSections P hI (homOfLE h).op
-          (restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op s) =
-        restrictSections P hI (homOfLE le_top : V ⟶ ⊤).op s :=
-    (ConcreteCategory.congr_hom (((TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj
-      (spaYPresheaf P ϖ)).map_comp (homOfLE le_top : U ⟶ ⊤).op (homOfLE h).op) s).symm
-  have hnat (t : (spaXPresheaf P hI).obj (op U)) :
-      ((spaXPresheafι P hI).app (op V)).hom.val
-          (((spaXPresheaf P hI).map (homOfLE h).op).hom.val t) =
-        restrictSections P hI (homOfLE h).op (((spaXPresheafι P hI).app (op U)).hom.val t) :=
-    ConcreteCategory.congr_hom ((spaXPresheafι P hI).naturality (homOfLE h).op) t
   refine ((sectionRingAwayToSections_mk_eq_iff hf hv hx).mpr ?_).symm
-  rw [hnat, ← hres, ← hres, ← map_pow, ← map_mul,
-    spaXPresheafι_sectionRingAwayToSections_mk_mul_pow]
+  simpa only [map_mul, map_pow, restrictSections_restrictSections, ← spaXPresheafι_map, ← op_comp,
+    homOfLE_comp] using congrArg (restrictSections P hI (homOfLE h).op)
+      (spaXPresheafι_sectionRingAwayToSections_mk_mul_pow hf hu hx)
 
 /-- The homomorphisms `P_(f) → 𝒪_𝒳(U)` are compatible with the overlap maps `P_(f) → P_(x)`, for
 a product `x = f * g`. -/

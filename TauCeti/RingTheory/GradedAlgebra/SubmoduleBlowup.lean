@@ -427,11 +427,10 @@ private theorem range_awayToLocalization (hS : (S : Set B) ⊆ F) :
   classical
   refine le_antisymm ?_ (fractionSubalgebra_le_iff.mpr fun f hf f' hf' z hz ↦ ?_)
   · intro y hy
-    obtain ⟨w, rfl⟩ := (AlgHom.mem_range _).mp hy
-    obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ (monomialProd_mem_gradedRing C hS) w
-    obtain ⟨z, hz, hzx⟩ := exists_mem_prod_pow_mul_eq (L := L)
-      (by simpa using mem_coeffSubalgebra_iff.mp x.property (n • #S))
-    rwa [(awayToLocalization_mk_eq_iff hS hx).mpr (by rwa [smul_eq_mul])]
+    obtain ⟨n, b, hb, hyb⟩ := (coeffSubalgebra.mem_range_awayLift_iff _ _).mp hy
+    obtain ⟨z, hz, hzb⟩ := exists_mem_prod_pow_mul_eq (L := L) (by rwa [smul_eq_mul] at hb)
+    rw [coe_monomialProd, coeff_monomial_same, ← hzb, mul_comm] at hyb
+    rwa [((IsLocalization.Away.algebraMap_isUnit (∏ g ∈ S, g)).pow n).mul_left_cancel hyb]
   · exact ⟨_, awayToLocalization_mk_monomialDegreeOne_mul hS hf hf' hz⟩
 
 variable (C L) in
@@ -468,17 +467,8 @@ a localization `L` of `B` away from `t` lies in `C[F/S]` exactly when `tⁿ z �
 theorem mem_fractionSubalgebra_iff (hS : (S : Set B) ⊆ F) {z : L} :
     z ∈ fractionSubalgebra C F S L ↔ ∃ n : ℕ, ∃ y ∈ Submodule.span C F ^ (n * #S),
       algebraMap B L (∏ g ∈ S, g) ^ n * z = algebraMap B L y := by
-  rw [← range_awayToLocalization hS, AlgHom.mem_range]
-  constructor
-  · rintro ⟨w, rfl⟩
-    obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ (monomialProd_mem_gradedRing C hS) w
-    exact ⟨n, _, smul_eq_mul n #S ▸ mem_coeffSubalgebra_iff.mp x.property (n • #S),
-      pow_mul_awayToLocalization_mk hS hx⟩
-  · rintro ⟨n, y, hy, hz⟩
-    have hx : coeffSubalgebra.monomial _ (n • #S) y (by rwa [smul_eq_mul]) ∈
-        gradedRing C F (n • #S) :=
-      coeffSubalgebra.monomial_mem_grade _ _ _
-    exact ⟨_, (awayToLocalization_mk_eq_iff hS hx).mpr (by simpa using hz)⟩
+  rw [← range_awayToLocalization hS, coeffSubalgebra.mem_range_awayLift_iff]
+  simp only [coe_monomialProd, coeff_monomial_same, smul_eq_mul, mul_comm z]
 
 /-- **The generators of the chart.** For `f ∈ F` and `f' ∈ S`, the generator `f/f'` of `C[F/S]`
 corresponds to the homogeneous fraction `(f T)/(f' T)`, written over the denominator

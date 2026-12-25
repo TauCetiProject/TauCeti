@@ -396,6 +396,20 @@ abbrev restrictSections {U V : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V) :
     PreimageSections P hI U →+* PreimageSections P hI V :=
   (((TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj (spaYPresheaf P ϖ)).map i).hom.val
 
+/-- Restricting functions twice is restricting them once. -/
+theorem restrictSections_restrictSections {U V W : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V) (j : V ⟶ W)
+    (s : PreimageSections P hI U) :
+    restrictSections P hI j (restrictSections P hI i s) = restrictSections P hI (i ≫ j) s :=
+  (ConcreteCategory.congr_hom (((TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj
+    (spaYPresheaf P ϖ)).map_comp i j) s).symm
+
+/-- The inclusion `𝒪_𝒳(U) → 𝒪_𝒴(q⁻¹U)` commutes with restriction. -/
+theorem spaXPresheafι_map {U V : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V)
+    (t : (spaXPresheaf P hI).obj U) :
+    ((spaXPresheafι P hI).app V).hom.val (((spaXPresheaf P hI).map i).hom.val t) =
+      restrictSections P hI i (((spaXPresheafι P hI).app U).hom.val t) :=
+  ConcreteCategory.congr_hom ((spaXPresheafι P hI).naturality i) t
+
 /-- Restriction of functions commutes with Frobenius. -/
 theorem frobeniusSections_restrictSections {U V : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V)
     (s : PreimageSections P hI U) :
