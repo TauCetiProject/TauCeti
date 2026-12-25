@@ -9,10 +9,9 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.RepresentationCount
 import TauCeti.FieldTheory.Finite.NormOne
 import TauCeti.FieldTheory.Finite.PowAddSelf
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Hermitian.LocalRing
-import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.Hermitian.OrthogonalComplement
-import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.FieldSimp
@@ -221,16 +220,25 @@ variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 orthogonal to it. -/
 private def conjTransposeMulMulEqOneEquiv {G : Matrix m m F} (hG : G.IsHermitian) (i₀ : n) :
     {X : Matrix m n F // Xᴴ * G * X = 1} ≃
-      Σ P : {P : Matrix m Unit F // Pᴴ * G * P = 1},
+      Σ P : {P : Matrix m {j // j = i₀} F // Pᴴ * G * P = 1},
         {Y : Matrix m {j // j ≠ i₀} F // Yᴴ * G * Y = 1 ∧ (P.valᴴ * G) * Y = 0} :=
-  ((splitColEquiv i₀).subtypeEquiv (q := fun Y ↦ Y.fstᴴ * G * Y.fst = 1 ∧
-      (Y.sndᴴ * G * Y.snd = 1 ∧ Y.fstᴴ * G * Y.snd = 0)) fun X ↦ by
-    rw [IsHermitian.eq_one_iff_submatrix (isHermitian_conjTranspose_mul_mul X hG) i₀]
-    simp only [splitColEquiv_apply_fst, splitColEquiv_apply_snd, conjTranspose_submatrix,
-      submatrix_mul_mul_submatrix]).trans
-  { toFun c := ⟨⟨c.val.fst, c.property.1⟩, ⟨c.val.snd, c.property.2⟩⟩
-    invFun s := ⟨(s.fst.val, s.snd.val), s.fst.property, s.snd.property⟩
-    left_inv _ := rfl
+  have gram (P : Matrix m {j // j = i₀} F) (Y : Matrix m {j // j ≠ i₀} F) :
+      (fromCols P Y)ᴴ * G * fromCols P Y = 1 ↔
+        Pᴴ * G * P = 1 ∧ Yᴴ * G * Y = 1 ∧ (Pᴴ * G) * Y = 0 := by
+    rw [hG.conjTranspose_fromCols_mul_mul_fromCols, ← fromBlocks_one, fromBlocks_inj,
+      conjTranspose_eq_zero]
+    tauto
+  ((reindex (Equiv.refl m) (Equiv.sumCompl (· = i₀)).symm).subtypeEquiv
+      (q := fun X ↦ Xᴴ * G * X = 1) fun X ↦ by
+    simp only [reindex_apply, conjTranspose_submatrix, Equiv.refl_symm, Equiv.coe_refl,
+      submatrix_mul_mul_submatrix, Equiv.symm_symm]
+    rw [← submatrix_one_equiv (Equiv.sumCompl (· = i₀))]
+    exact (reindex (Equiv.sumCompl (· = i₀)).symm (Equiv.sumCompl (· = i₀)).symm).injective.eq_iff
+      |>.symm).trans
+  { toFun X := ⟨⟨X.val.toCols₁, ((gram _ _).1 (by rw [fromCols_toCols, X.property])).1⟩,
+      ⟨X.val.toCols₂, ((gram _ _).1 (by rw [fromCols_toCols, X.property])).2⟩⟩
+    invFun s := ⟨fromCols s.fst.val s.snd.val, (gram _ _).2 ⟨s.fst.property, s.snd.property⟩⟩
+    left_inv X := Subtype.ext (fromCols_toCols X.val)
     right_inv _ := rfl }
 
 /-- **Orthonormal frames in a hermitian space over a finite field.** Let `F` be a field with
@@ -258,7 +266,7 @@ theorem hermitianRepresentationCount_one_of_star_eq_pow (hF : Nat.card F = q ^ 2
     have hM : Fintype.card m = Fintype.card m - 1 + 1 := by omega
     -- the fibre over a first column `P` of norm `1` is the set of orthonormal frames in the
     -- orthogonal complement of `P`, of dimension `M - 1`, indexed by the `a ≠ a₀`
-    have hfib (P : {P : Matrix m Unit F // Pᴴ * G * P = 1}) :
+    have hfib (P : {P : Matrix m {j // j = i₀} F // Pᴴ * G * P = 1}) :
         Nat.card {Y : Matrix m {j // j ≠ i₀} F // Yᴴ * G * Y = 1 ∧ (P.valᴴ * G) * Y = 0} =
           ∏ j ∈ Finset.Ico (Fintype.card m - (N + 1)) (Fintype.card m - 1),
             ((q : ℤ) ^ (2 * j + 1) + (-(q : ℤ)) ^ j) := by
@@ -270,12 +278,13 @@ theorem hermitianRepresentationCount_one_of_star_eq_pow (hF : Nat.card F = q ^ 2
         ih (isHermitian_conjTranspose_mul_mul K hG) hKdet
           (by simp [Fintype.card_subtype_compl]; omega) (by simp [Fintype.card_subtype_compl, hN])]
       simp [Fintype.card_subtype_compl, Nat.sub_sub, add_comm]
-    rw [hermitianRepresentationCount_def, Nat.card_congr (conjTransposeMulMulEqOneEquiv hG i₀),
-      Nat.card_sigma, Nat.cast_sum, Finset.sum_congr rfl fun P _ ↦ hfib P, Finset.sum_const,
-      Finset.card_univ, ← Nat.card_eq_fintype_card, ← hermitianRepresentationCount_def,
-      nsmul_eq_mul]
     -- the first columns are the vectors of norm `1`
-    rw [hermitianRepresentationCount_of_unique_of_star_eq_pow hF hstar hG hdet hM isHermitian_one]
+    have hbase := hermitianRepresentationCount_of_unique_of_star_eq_pow (n := {j // j = i₀})
+      hF hstar hG hdet hM isHermitian_one
+    rw [hermitianRepresentationCount_def, Nat.card_eq_fintype_card] at hbase
+    rw [hermitianRepresentationCount_def, Nat.card_congr (conjTransposeMulMulEqOneEquiv hG i₀)]
+    simp only [Nat.card_sigma, Nat.cast_sum, hfib, Finset.sum_const, Finset.card_univ,
+      nsmul_eq_mul, hbase]
     simp only [one_ne_zero, ↓reduceIte, add_zero]
     rw [mul_comm,
       ← Finset.prod_Ico_succ_top (by omega) (fun j ↦ (q : ℤ) ^ (2 * j + 1) + (-(q : ℤ)) ^ j),
