@@ -48,8 +48,6 @@ to normalized convolution. -/
 theorem mconvolution_eq_measureReal_smul_normalizedConvolution [IsFiniteMeasure μ]
     (f g : G → 𝕜) :
     f ⋆ₘ[μ] g = μ.real Set.univ • normalizedConvolution f g := by
-  have : MeasurableMul₂ G := ⟨measurable_of_countable _⟩
-  have : MeasurableInv G := ⟨measurable_of_countable _⟩
   have hμ := measure_eq_div_smul μ count (count_ne_zero Set.univ_nonempty)
     (measure_ne_top _ _)
   calc
