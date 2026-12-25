@@ -238,14 +238,18 @@ theorem integrable_bilin_subtype [OpensMeasurableSpace E] {𝕜 F₂ F₃ : Type
     (A := B ∘ f) (B.continuous.comp f.continuous).continuousOn
     (f.hasCompactSupport.comp_left (map_zero B)) (Set.subset_univ _)
 
-/-- Testing a locally integrable Banach-valued function after subtracting a constant
-subtracts the constant scaled by the integral of the test function. -/
+/-- Testing a Banach-valued function, integrable on a set containing the support of the test
+function, after subtracting a constant subtracts the constant scaled by the integral of the test
+function. -/
 theorem integral_smul_sub_const [OpensMeasurableSpace E] [CompleteSpace F] {μ : Measure E}
-    [IsFiniteMeasureOnCompacts μ] (ψ : 𝓓^{n}(Ω, ℝ)) {f : E → F} (hf : LocallyIntegrable f μ)
-    (c : F) :
+    [IsFiniteMeasureOnCompacts μ] (ψ : 𝓓^{n}(Ω, ℝ)) {f : E → F} {s : Set E}
+    (hf : IntegrableOn f s μ) (hψ : tsupport ψ ⊆ s) (c : F) :
     ∫ y, ψ y • (f y - c) ∂μ = (∫ y, ψ y • f y ∂μ) - (∫ y, ψ y ∂μ) • c := by
   have hcont := ψ.contDiff.continuous
-  have hint := hf.integrable_smul_left_of_hasCompactSupport hcont ψ.hasCompactSupport
+  have hint : Integrable (fun y ↦ ψ y • f y) μ :=
+    ((hf.mono_set hψ).continuousOn_smul hcont.continuousOn
+      ψ.hasCompactSupport.isCompact).integrable_of_forall_notMem_eq_zero
+      fun x hx ↦ by rw [image_eq_zero_of_notMem_tsupport hx, zero_smul]
   simp only [smul_sub]
   rw [integral_sub hint ((hcont.integrable_of_hasCompactSupport ψ.hasCompactSupport).smul_const c),
     integral_smul_const]
