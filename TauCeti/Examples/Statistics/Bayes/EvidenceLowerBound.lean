@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.UniformOn
 import TauCeti.InformationTheory.KullbackLeibler.Finite
 import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Evidence lower bounds on a two-point latent space
@@ -72,14 +73,14 @@ instance : IsProbabilityMeasure runningModel :=
   inferInstanceAs (IsProbabilityMeasure (ProbabilityTheory.bernoulliMeasure _ _ _))
 
 private theorem uniformProposal_singleton (b : Bool) : uniformProposal {b} = 2⁻¹ := by
-  rw [uniformProposal, ProbabilityTheory.uniformOn_univ, count_singleton, Fintype.card_bool,
-    Nat.cast_ofNat, one_div]
+  rw [uniformProposal, ← Finset.coe_univ, Finset.uniformOn_coe_finset_apply_singleton]
+  simp
 
 /-- The uniform proposal gives each point of `Bool` the mass `1/2`. -/
 @[simp]
 theorem measureReal_uniformProposal_singleton (b : Bool) :
     uniformProposal.real {b} = 2⁻¹ := by
-  simp [measureReal_def, uniformProposal_singleton]
+  simpa [uniformProposal] using Finset.uniformOn_univ_real_finset {b}
 
 private theorem uniformProposal_singleton_ne_zero (b : Bool) : uniformProposal {b} ≠ 0 := by
   simp [uniformProposal_singleton]

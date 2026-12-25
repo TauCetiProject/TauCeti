@@ -143,8 +143,8 @@ bound `L_k` with `k ≥ 1` is `log c`: almost surely the average of the first `k
 theorem iwElbo_eq_log_of_isWeight_ae_eq {p q : Measure Z} [IsProbabilityMeasure q] {c : ℝ}
     (hw : isWeight p q =ᵐ[q] fun _ ↦ c) {k : ℕ} (hk : k ≠ 0) : iwElbo p q k = Real.log c := by
   have h (i : ℕ) := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw
-  rw [iwElbo_def, integral_congr_ae (g := fun _ ↦ Real.log c), integral_const, probReal_univ,
-    one_smul]
+  rw [iwElbo_def]
+  refine integral_eq_const ?_
   filter_upwards [ae_all_iff.2 fun i ↦ (h i).ae hw] with ω hω
   rw [isEstimator_one, Finset.sum_congr rfl fun i _ ↦ hω i, sum_const, card_range, nsmul_eq_mul,
     inv_mul_cancel_left₀ (Nat.cast_ne_zero.2 hk)]
