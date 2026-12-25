@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.CompactOperator
-public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
+public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 public import TauCeti.Examples.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Examples.Analysis.Normed.Lp.Diagonal.HarmonicDiagonal

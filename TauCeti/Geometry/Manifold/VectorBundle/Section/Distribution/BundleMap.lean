@@ -34,8 +34,8 @@ A smooth section `A` of the hom bundle `Hom(V, W)` acts on the distributional se
 `V* ⊗ |Λ|`: a dual-density test `τ` of `W` gives the dual-density test `x ↦ τ x ∘ A x` of `V`
 (`TauCeti.BundleTest.precompCLM`), and the distributional section `A T` of `W` is
 `τ ↦ T (τ ∘ A)` (`TauCeti.BundleDistribution.mapCLM`), the transpose of this local operator
-(`TauCeti.BundleTest.localOperatorDualCLM`). On the distribution of a continuous
-section `u` it is the distribution of the section `x ↦ A x (u x)`
+(`TauCeti.BundleTest.localOperatorDualCLM`). On the distribution of a locally
+integrable section `u` it is the distribution of the section `x ↦ A x (u x)`
 (`TauCeti.BundleDistribution.mapCLM_ofSection`). This is the smooth multiplication of
 distributional sections by bundle maps (Hörmander I, §6.3): for instance a section `ε` of the dual
 bundle `V*` contracts a distributional section of `V` to a scalar distribution, and a section `s`
@@ -390,8 +390,8 @@ variable [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)] 
 /-- A **smooth bundle map acting on distributional sections**: a smooth section `A` of the hom
 bundle `Hom(V, W)` sends a distributional section `T` of `V` to the distributional section
 `A T : τ ↦ T (τ ∘ A)` of `W`, the transpose of the local operator `τ ↦ τ ∘ A` on dual-density
-tests. On the distribution of a continuous section `u` it is the distribution of `x ↦ A x (u x)`
-(`TauCeti.BundleDistribution.mapCLM_ofSection`). -/
+tests. On the distribution of a locally integrable section `u` it is the distribution of
+`x ↦ A x (u x)` (`TauCeti.BundleDistribution.mapCLM_ofSection`). -/
 def mapCLM : BundleDistribution I M F V →L[ℝ] BundleDistribution I M G W :=
   localOperatorDualCLM (ContMDiffSection.mapLinearMap (precompLinearMap A)
     (contMDiff_precompLinearMap hA)) fun _ _ ↦
@@ -490,17 +490,13 @@ theorem mapCLM_smulLeftDualCLM (g : C^∞⟮I, M; ℝ⟯) (T : BundleDistributio
   ext x
   simp
 
-/-- On a continuous section `u` of `V`, the action of `A` is the distribution of the section
-`x ↦ A x (u x)` of `W`. -/
+/-- On the distribution of a locally integrable section `u` of `V`, the action of `A` is the
+distribution of the section `x ↦ A x (u x)` of `W`. -/
 theorem mapCLM_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactSpace M]
-    {u : (x : M) → V x}
-    (hu : Continuous fun x ↦ TotalSpace.mk' F x (u x)) :
+    {u : (x : M) → V x} (hu : LocallyIntegrableSection I F u) :
     mapCLM hA (ofSection I F u) = ofSection I G fun x ↦ A x (u x) := by
-  have hAu : Continuous fun x ↦ TotalSpace.mk' G x (A x (u x)) :=
-    hA.continuous.clm_bundle_apply hu
   refine DFunLike.ext _ _ fun τ ↦ ?_
-  rw [mapCLM_apply, ofSection_apply (hu.locallyIntegrableSection I),
-    ofSection_apply (hAu.locallyIntegrableSection I)]
+  rw [mapCLM_apply, ofSection_apply hu, ofSection_apply (hu.clm_bundle_apply hA.continuous)]
   congr 1
   ext x
   simp
