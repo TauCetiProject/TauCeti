@@ -17,6 +17,8 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Holder.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Flat
@@ -66,7 +68,8 @@ smooth near `0` whose derivatives of order less than `n` vanish at `0` has order
 (`TauCeti.isPuncturedSymbol_of_iteratedFDeriv_eq_zero`). On a proper space, a map smooth away
 from `0` and positively homogeneous of degree `ℓ` has order `ℓ`
 (`TauCeti.isPuncturedSymbol_of_homogeneous`); in particular, on a proper real inner product
-space, so does `z ↦ ‖z‖ ^ ℓ` (`TauCeti.isPuncturedSymbol_norm_rpow`).
+space, so does `z ↦ ‖z‖ ^ ℓ` (`TauCeti.isPuncturedSymbol_norm_rpow`), and `z ↦ log ‖z‖` has every
+negative order (`TauCeti.isPuncturedSymbol_log_norm`), without properness.
 
 **Removability at the puncture.** Nothing is asked of a symbol at `0`, but a symbol vanishing at
 `0` is as regular across the puncture as its order allows:
@@ -427,8 +430,7 @@ theorem isPuncturedSymbol_of_iteratedFDeriv_eq_zero {n : ℕ}
     IsPuncturedSymbol n f := by
   -- every derivative is continuous at `0`, hence bounded near `0`
   have hbdd (k : ℕ) : iteratedFDeriv ℝ k f =O[𝓝 (0 : E)] fun _ ↦ (1 : ℝ) :=
-    (hf.self_of_nhds.iteratedFDeriv_right (m := 0) (i := k) (by simp)).continuousAt.tendsto
-      |>.isBigO_one ℝ
+    (contDiffAt_infty.1 hf.self_of_nhds k).isBigO_iteratedFDeriv_one
   refine isPuncturedSymbol_iff.2 ⟨hf.filter_mono nhdsWithin_le_nhds, fun k ↦ ?_⟩
   rcases lt_or_ge k n with hkn | hnk
   · -- Below the order of vanishing, iterate the mean value inequality from `0`.
@@ -490,6 +492,36 @@ theorem isPuncturedSymbol_norm_rpow {E : Type*} [NormedAddCommGroup E] [InnerPro
     (contDiffAt_norm_rpow_of_ne (n := ∞) ℓ hx).contDiffWithinAt)
     fun t ht x _ ↦ by
       rw [norm_smul, Real.norm_of_nonneg ht.le, Real.mul_rpow ht.le (norm_nonneg x), smul_eq_mul]
+
+/-- On a real inner product space, the logarithm `z ↦ log ‖z‖` of the norm is a punctured symbol of
+every negative order. On a nonzero space it is not one of order `0`, being unbounded at the
+puncture. -/
+theorem isPuncturedSymbol_log_norm {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (hℓ : ℓ < 0) : IsPuncturedSymbol ℓ fun z : E ↦ Real.log ‖z‖ := by
+  -- `D (log ‖·‖) z = ‖z‖⁻² ⟪z, ·⟫` is a product of symbols of orders `-2` and `1`.
+  have hD : IsPuncturedSymbol (-1) fun z : E ↦ (‖z‖ ^ 2)⁻¹ • innerSL ℝ z := by
+    have hsq : IsPuncturedSymbol (1 + 1) fun z : E ↦ ‖z‖ ^ 2 :=
+      IsPuncturedSymbol.congr (isPuncturedSymbol_id.bilinear isPuncturedSymbol_id
+        (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ)) (.of_forall fun z ↦
+          (innerSL_apply_apply ℝ z z).trans (real_inner_self_eq_norm_sq z))
+    have h := (hsq.inv one_pos (Eventually.of_forall fun z ↦ by norm_num)).smul
+      (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).isSymbolAlong
+    norm_num at h
+    exact h
+  have hfd : ∀ᶠ z in 𝓝[≠] (0 : E), fderiv ℝ (fun z : E ↦ Real.log ‖z‖) =ᶠ[𝓝 z]
+      fun z ↦ (‖z‖ ^ 2)⁻¹ • innerSL ℝ z :=
+    eventually_nhdsWithin_of_forall fun z hz ↦ by
+      filter_upwards [isOpen_ne.mem_nhds hz] with y hy
+      exact (hasFDerivAt_log_norm_of_ne hy).fderiv
+  refine isPuncturedSymbol_iff.2 ⟨eventually_nhdsWithin_of_forall fun z hz ↦
+    (contDiffAt_norm ℝ hz).log (norm_ne_zero_iff.2 hz), fun j ↦ ?_⟩
+  cases j with
+  | zero =>
+    simpa [Function.comp_def] using (isLittleO_log_rpow_nhdsGT_zero hℓ).isBigO.comp_tendsto
+      (tendsto_norm_nhdsNE_zero (E := E))
+  | succ j =>
+    exact isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq hfd
+      ((hD.mono (by linarith)).isBigO_iteratedFDeriv j) (sub_add_cancel ℓ 1)
 
 end Examples
 

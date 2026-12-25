@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import Mathlib.Analysis.Calculus.ContDiff.Comp
 
 /-!
 # Iterated derivatives of functions flat at a point
@@ -18,11 +20,21 @@ most `k` moves away from `x`: on a convex set where `‖D^{k+1} f‖ ≤ M`, the
 (`TauCeti.norm_iteratedFDeriv_sub_le_of_iteratedFDeriv_eq_zero`). For `j = k` this is the
 Taylor-type estimate `‖f y - f x‖ ≤ M * ‖y - x‖ ^ (k + 1)`
 (`TauCeti.norm_sub_le_pow_of_iteratedFDeriv_eq_zero`).
+
+The derivatives of a function smooth at a point are bounded near it
+(`ContDiffAt.isBigO_iteratedFDeriv_one`). If they vanish along a whole set `A`, then they vanish on
+the closure of `A` too
+(`TauCeti.iteratedFDeriv_eq_zero_of_mem_closure`), and comparing with the points of `A` nearest to
+`y` turns the estimate into a bound by powers of the distance to `A`: if the derivatives of `f` of
+order less than `n + N` vanish on `A`, the `n`-th derivative is `O(infDist y A ^ N)`
+(`TauCeti.isBigO_iteratedFDeriv_infDist_pow`). A smooth function all of whose derivatives vanish on
+`A` is thus, with all its derivatives, smaller than every power of the distance to `A`.
 -/
 
 public section
 
-open Function
+open Asymptotics Filter Function Metric
+open scoped Topology
 
 namespace TauCeti
 
@@ -87,5 +99,77 @@ theorem norm_sub_le_pow_of_iteratedFDeriv_eq_zero {M : ℝ} {x y : E}
   rw [Nat.sub_self] at key
   rwa [iteratedFDeriv_zero_eq_comp, comp_apply, comp_apply, ← LinearIsometryEquiv.map_sub,
     LinearIsometryEquiv.norm_map] at key
+
+section NontriviallyNormedField
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {x : E} {n : ℕ}
+
+/-- The `n`-th derivative of a map `Cⁿ` at `x` is bounded near `x`. -/
+theorem _root_.ContDiffAt.isBigO_iteratedFDeriv_one (hf : ContDiffAt 𝕜 n f x) :
+    iteratedFDeriv 𝕜 n f =O[𝓝 x] fun _ ↦ (1 : ℝ) :=
+  (hf.continuousAt_iteratedFDeriv le_rfl).tendsto.isBigO_one ℝ
+
+/-- If the `n`-th derivative of a map `Cⁿ` at `x` vanishes on a set `A` near `x`, and `x` lies in
+the closure of `A`, then the `n`-th derivative vanishes at `x`. -/
+theorem iteratedFDeriv_eq_zero_of_mem_closure {A : Set E} (hf : ContDiffAt 𝕜 n f x)
+    (hx : x ∈ closure A) (hzero : ∀ᶠ y in 𝓝 x, y ∈ A → iteratedFDeriv 𝕜 n f y = 0) :
+    iteratedFDeriv 𝕜 n f x = 0 := by
+  have : (𝓝[A] x).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hx
+  exact tendsto_nhds_unique
+    ((hf.continuousAt_iteratedFDeriv le_rfl).tendsto.mono_left nhdsWithin_le_nhds)
+    (tendsto_const_nhds.congr' ((eventually_nhdsWithin_iff.2 hzero).mono fun _ h ↦ h.symm))
+
+end NontriviallyNormedField
+
+/-- **Flat functions decay like powers of the distance.** If `f` is `C^{n+N}` at `x` and its
+derivatives of order less than `n + N` vanish on a nonempty set `A` near `x`, then its `n`-th
+derivative is `O(infDist y A ^ N)` as `y → x`. -/
+theorem isBigO_iteratedFDeriv_infDist_pow {A : Set E} {x : E} {n N : ℕ} (hA : A.Nonempty)
+    (hf : ContDiffAt ℝ (n + N : ℕ) f x)
+    (hzero : ∀ᶠ y in 𝓝 x, y ∈ A → ∀ i < n + N, iteratedFDeriv ℝ i f y = 0) :
+    iteratedFDeriv ℝ n f =O[𝓝 x] fun y ↦ infDist y A ^ N := by
+  have hbdd {m : ℕ} (hm : m ≤ n + N) : iteratedFDeriv ℝ m f =O[𝓝 x] fun _ ↦ (1 : ℝ) :=
+    (hf.of_le (by exact_mod_cast hm)).isBigO_iteratedFDeriv_one
+  by_cases hx : x ∈ closure A
+  · cases N with
+    | zero => simpa using hbdd (Nat.le_add_right n 0)
+    | succ M =>
+      -- On a ball about `x` all hypotheses hold and the top derivative is bounded by `C`.
+      obtain ⟨C, hC0, hC⟩ := (hbdd le_rfl).exists_pos
+      obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1
+        ((hf.eventually (by exact_mod_cast ENat.natCast_ne_top _)).and (hzero.and hC.bound))
+      refine IsBigO.of_bound C ?_
+      filter_upwards [ball_mem_nhds x (half_pos hr)] with y hy
+      have hyA : infDist y A < r / 2 := by
+        rw [← infDist_closure]
+        exact (infDist_le_dist_of_mem hx).trans_lt hy
+      rw [Real.norm_of_nonneg (pow_nonneg infDist_nonneg _)]
+      -- Compare `y` with points `a ∈ A` whose distance to `y` is less than `t`, and let `t`
+      -- decrease to `infDist y A`.
+      have hcont : Continuous fun t : ℝ ↦ C * t ^ (M + 1) := by fun_prop
+      refine ge_of_tendsto (hcont.continuousWithinAt (s := Set.Ioi (infDist y A))) ?_
+      filter_upwards [Ioo_mem_nhdsGT hyA] with t ht
+      obtain ⟨a, haA, hat⟩ := (infDist_lt_iff hA).1 ht.1
+      have har : a ∈ ball x r := by
+        rw [mem_ball] at hy ⊢
+        linarith [dist_triangle_left a x y, ht.2]
+      have key := norm_iteratedFDeriv_sub_le_of_iteratedFDeriv_eq_zero (k := n + M) (M := C)
+        (fun z hz ↦ (hball z hz).1) (convex_ball x r) har
+        (fun z hz ↦ by rw [add_assoc]; simpa using (hball z hz).2.2)
+        (fun i _ hi ↦ (hball a har).2.1 haA i (by omega)) M (by omega) y
+        (ball_subset_ball (half_le_self hr.le) hy)
+      rw [Nat.add_sub_cancel, (hball a har).2.1 haA n (by omega), sub_zero, ← dist_eq_norm] at key
+      exact key.trans (by gcongr)
+  · -- Away from the closure of `A` the distance to `A` is bounded below near `x`.
+    have hpos : 0 < infDist x A := by
+      rw [← infDist_closure]
+      exact (isClosed_closure.notMem_iff_infDist_pos hA.closure).1 hx
+    refine (hbdd (Nat.le_add_right n N)).trans
+      ((isBigO_const_left_iff_pos_le_norm one_ne_zero).2 ⟨(infDist x A / 2) ^ N, by positivity, ?_⟩)
+    filter_upwards [(continuous_infDist_pt A).continuousAt.eventually_const_lt
+      (half_lt_self hpos)] with y hy
+    rw [Real.norm_of_nonneg (pow_nonneg infDist_nonneg _)]
+    gcongr
 
 end TauCeti
