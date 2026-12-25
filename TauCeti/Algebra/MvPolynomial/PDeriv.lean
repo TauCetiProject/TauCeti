@@ -268,16 +268,14 @@ theorem exists_forall_pderiv_eq_zero (p : MvPolynomial σ R) (level : σ → ℕ
 /-- Every `R`-linear derivation `D` on `MvPolynomial σ R` (with `σ` possibly infinite) expands in
 the variables of `p`: `D p = ∑ i ∈ p.vars, pderiv i p • D (X i)`. -/
 theorem derivation_apply_eq_sum_vars {M : Type*} [AddCommMonoid M] [Module R M]
-    [Module (MvPolynomial σ R) M] [IsScalarTower R (MvPolynomial σ R) M]
-    (D : Derivation R (MvPolynomial σ R) M) (p : MvPolynomial σ R) :
+    [Module (MvPolynomial σ R) M] (D : Derivation R (MvPolynomial σ R) M) (p : MvPolynomial σ R) :
     D p = ∑ i ∈ p.vars, pderiv i p • D (X i) := by
   simpa [aeval_X_left_apply] using D.map_aeval_eq_sum_of_vars_subset X (subset_refl p.vars)
 
 /-- For finitely many variables, every `R`-linear derivation `D` on `MvPolynomial σ R` expands
 over all variables: `D p = ∑ i, pderiv i p • D (X i)`. -/
 theorem derivation_apply_eq_sum [Fintype σ] {M : Type*} [AddCommMonoid M] [Module R M]
-    [Module (MvPolynomial σ R) M] [IsScalarTower R (MvPolynomial σ R) M]
-    (D : Derivation R (MvPolynomial σ R) M) (p : MvPolynomial σ R) :
+    [Module (MvPolynomial σ R) M] (D : Derivation R (MvPolynomial σ R) M) (p : MvPolynomial σ R) :
     D p = ∑ i, pderiv i p • D (X i) := by
   simpa [aeval_X_left_apply] using D.map_aeval_eq_sum X p
 
