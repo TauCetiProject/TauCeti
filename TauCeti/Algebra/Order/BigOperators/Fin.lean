@@ -15,6 +15,7 @@ public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.GroupWithZero.Basic
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -67,6 +68,8 @@ of the squared consecutive gaps it crosses when the vertices are ordered by valu
   `cᵢ ^ (n - i) ≤ ∏ⱼ cⱼ`.
 * `Fin.le_of_prod_le_pow_of_monotone`: if moreover `∏ⱼ cⱼ ≤ B ^ k` with `0 ≤ B` and `k ≠ 0`, then
   `cᵢ ≤ B` whenever `i + k ≤ n`.
+* `Fin.forall_pos_of_prod_filter_val_lt_pos`: if all initial products `∏_{i < k} fᵢ` are positive,
+  then so are all entries `fᵢ`.
 * `Fin.monovary_sum_of_le`: if the sums of `f` and `g` over samples of size `m` vary together,
   so do their sums over samples of every size `n ≤ m`.
 * `Monotone.sum_sq_succ_sub_castSucc_le` shows that for monotone `g`, the sum of squared
@@ -119,6 +122,15 @@ theorem prod_pow_le_prod_of_monotone {R : Type*} [CommMonoidWithZero R] [Preorde
   refine Finset.prod_le_prod_of_nonneg_of_le (fun _ _ ↦ hc0 _) fun t _ ↦ hc ?_
   rw [Fin.le_iff_val_le_val, he]
   exact (hs j).trans (Nat.le_add_left _ _)
+
+/-- A finite sequence all of whose initial products `∏_{i < k} fᵢ` are positive has positive
+entries. -/
+theorem forall_pos_of_prod_filter_val_lt_pos {R : Type*} [CommMonoidWithZero R] [Preorder R]
+    [PosMulReflectLT R] {n : ℕ} {f : Fin n → R}
+    (h : ∀ k ≤ n, 0 < ∏ i : Fin n with i.val < k, f i) (i : Fin n) : 0 < f i := by
+  have hi := h (i + 1) i.isLt
+  rw [prod_filter_val_lt_succ f i.isLt] at hi
+  exact pos_of_mul_pos_right hi (h i i.isLt.le).le
 
 /-- The partial products of entries at least `1` are monotone. -/
 @[to_additive /-- The partial sums of nonnegative entries are monotone. -/]

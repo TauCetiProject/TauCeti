@@ -13,22 +13,23 @@ public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Basic.NNReal.Defs
 import Mathlib.Basic.NNReal.Basic
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Algebra.BigOperators.Finset.PartialSum
 
 /-!
 # Sums and products of antitone sequences over finite sets of indices
 
 For a nonnegative antitone sequence `f : ℕ → R` in an ordered commutative monoid with zero, the
 product of `f` over a finite set `s` of indices is largest when `s` is an initial segment: it is
-at most the product over `range #s` (`Finset.prod_le_prod_range_card`). More generally, the
-product over `s` is at most the product over any set `t` of the same size having, below every
-threshold, at least as many indices as `s` (`Finset.prod_le_prod_of_card_filter_lt_le`). If `s`
+at most the product over `range #s` (`Finset.prod_le_prod_range_card`), and for a finite sequence
+`f : Fin n → R` at most the product over the indices below `#s`
+(`Finset.prod_le_prod_filter_val_lt_card`). More generally, the product over `s` is at most the
+product over any set `t` of the same size having, below every threshold, at least as many indices
+as `s` (`Finset.prod_le_prod_of_card_filter_lt_le`). If `s`
 has `n + 1` elements and is not the initial segment `range (n + 1)`, then it contains an index at
 least `n + 1`, and its product is at most `(∏ i ∈ range n, f i) * f (n + 1)`
 (`Finset.prod_le_prod_range_mul_of_not_subset`). For a strictly decreasing positive sequence the
 right-hand side is strictly smaller than the product over `range (n + 1)`, which gives an explicit
-gap between the initial segment and every other set of the same size. For a finite sequence
-`f : Fin n → R` the product over `s` is at most the product over the indices below `#s`
-(`Finset.prod_le_prod_filter_val_lt_card`). This is how a dominant term
+gap between the initial segment and every other set of the same size. This is how a dominant term
 is singled out among the products of `n` entries of a decreasing sequence of norms.
 
 The additive counterpart holds in any ordered additive commutative monoid, with no sign condition:
@@ -135,13 +136,8 @@ theorem prod_le_prod_filter_val_lt_card {n : ℕ} {f : Fin n → R} (hf₀ : ∀
       · omega
       · exact hf₀ _
       · exact le_rfl) (s.map Fin.valEmbedding)
-  have hrange : ({i | i.val < #s} : Finset (Fin n)).map Fin.valEmbedding = range #s := by
-    ext i
-    have := card_le_univ s
-    rw [Fintype.card_fin] at this
-    simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply, mem_range]
-    exact ⟨fun ⟨_, ha, hai⟩ ↦ hai ▸ ha, fun hi ↦ ⟨⟨i, by omega⟩, hi, rfl⟩⟩
-  rw [card_map, ← hrange, prod_map, prod_map] at h
+  have hs : #s ≤ n := by simpa using card_le_univ s
+  rw [card_map, prod_map, ← min_eq_left hs, ← TauCeti.prod_filter_val_lt_eq_prod_range] at h
   simpa [hg] using h
 
 /-- For a nonnegative antitone sequence `f`, a set `s` of `n + 1` indices that is not contained in

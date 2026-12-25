@@ -86,12 +86,23 @@ theorem det_ne_zero_iff_forall_singularValues_ne_zero (A : Matrix ι ι 𝕜) :
   rw [← norm_ne_zero_iff, A.norm_det_eq_prod_singularValues]
   simp [Finset.prod_ne_zero_iff]
 
-/-- A `k × k` minor of a matrix is at most the product of its `k` largest singular values. -/
+/-- A `k × k` minor of a matrix is at most the product of its `k` largest singular values. The
+selected rows and columns may repeat; the minor is then zero. -/
 theorem norm_det_submatrix_le_prod_singularValues {m : Type*} [Fintype m] (A : Matrix m κ 𝕜)
-    {k : ℕ} {f : Fin k → m} {g : Fin k → κ} (hf : Function.Injective f)
-    (hg : Function.Injective g) :
+    {k : ℕ} (f : Fin k → m) (g : Fin k → κ) :
     ‖(A.submatrix f g).det‖ ≤ ∏ i ∈ Finset.range k, (toEuclideanLin A).singularValues i := by
   classical
+  have h0 : 0 ≤ ∏ i ∈ Finset.range k, (toEuclideanLin A).singularValues i :=
+    Finset.prod_nonneg fun i _ ↦ (toEuclideanLin A).singularValues_nonneg i
+  -- If `f` or `g` repeats an index, the minor has two equal rows or columns and vanishes.
+  by_cases hf : Function.Injective f
+  swap
+  · obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.1 hf
+    rwa [det_zero_of_row_eq hne (by ext; simp [hij]), norm_zero]
+  by_cases hg : Function.Injective g
+  swap
+  · obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.1 hg
+    rwa [det_zero_of_column_eq hne (by simp [hij]), norm_zero]
   have h := (toEuclideanLin A).norm_det_compression_le
     ((EuclideanSpace.basisFun m 𝕜).orthonormal.comp f hf)
     ((EuclideanSpace.basisFun κ 𝕜).orthonormal.comp g hg)

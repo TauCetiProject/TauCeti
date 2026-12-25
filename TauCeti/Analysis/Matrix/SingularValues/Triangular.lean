@@ -37,8 +37,9 @@ together, and it needs no order on the diagonal.
 
 ## Main results
 
-* `Matrix.IsUpperTriangular.prod_norm_diag_le_prod_singularValues`: the bound for the diagonal of an
-  upper triangular matrix.
+* `Matrix.IsUpperTriangular.prod_norm_diag_le_prod_singularValues`,
+  `Matrix.IsUpperTriangular.prod_norm_diag_eq_prod_singularValues`: the bound for the diagonal of an
+  upper triangular matrix, and the equality for the product of all diagonal entries.
 * `Matrix.exists_unitary_mul_mul_unitary_isUpperTriangular_iff`: the possible diagonals of the upper
   triangular matrices in the two-sided unitary orbit of a square matrix.
 * `Matrix.exists_isUpperTriangular_singularValues_eq`,
@@ -231,13 +232,21 @@ product of as many of the largest singular values: it is the modulus of a princi
 theorem IsUpperTriangular.prod_norm_diag_le_prod_singularValues {ι : Type*} [Fintype ι]
     [LinearOrder ι] {T : Matrix ι ι 𝕜} (hT : T.IsUpperTriangular) (s : Finset ι) :
     ∏ i ∈ s, ‖T i i‖ ≤ ∏ i ∈ range #s, (toEuclideanLin T).singularValues i := by
-  have h := T.norm_det_submatrix_le_prod_singularValues (s.orderEmbOfFin rfl).injective
-    (s.orderEmbOfFin rfl).injective
+  have h := T.norm_det_submatrix_le_prod_singularValues (s.orderEmbOfFin rfl)
+    (s.orderEmbOfFin rfl)
   rw [det_of_isUpperTriangular (hT.submatrix_of_strictMono (s.orderEmbOfFin rfl).strictMono),
     norm_prod] at h
   refine le_of_eq_of_le ?_ h
   rw [← Finset.prod_coe_sort s (fun i ↦ ‖T i i‖)]
   exact ((s.orderIsoOfFin rfl).toEquiv.prod_comp fun i : s ↦ ‖T i i‖).symm
+
+/-- For an upper triangular matrix, the product of the moduli of all diagonal entries is the product
+of all singular values: both are the modulus of the determinant. -/
+theorem IsUpperTriangular.prod_norm_diag_eq_prod_singularValues {ι : Type*} [Fintype ι]
+    [LinearOrder ι] {T : Matrix ι ι 𝕜} (hT : T.IsUpperTriangular) :
+    ∏ i, ‖T i i‖ = ∏ i ∈ range (Fintype.card ι), (toEuclideanLin T).singularValues i := by
+  rw [← norm_prod, ← det_of_isUpperTriangular hT, norm_det_eq_prod_singularValues,
+    Fin.prod_univ_eq_prod_range (toEuclideanLin T).singularValues]
 
 /-- The upper triangular `2 × 2` matrix with rows `(d, x)` and `(0, z)` has the same singular values
 as `diag(a, b)` as soon as the determinants have the same modulus and the Frobenius norms agree. -/
@@ -245,19 +254,16 @@ private theorem singularValues_toEuclideanLin_fin_two {z : 𝕜} {a b d x : ℝ}
     (hx : x ^ 2 = a ^ 2 + b ^ 2 - ‖z‖ ^ 2 - d ^ 2) :
     (toEuclideanLin !![(d : 𝕜), (x : 𝕜); 0, z]).singularValues =
       (toEuclideanLin !![(a : 𝕜), 0; 0, (b : 𝕜)]).singularValues := by
-  have hgram (A : Matrix (Fin 2) (Fin 2) 𝕜) :
-      LinearMap.adjoint (toEuclideanLin A) ∘ₗ toEuclideanLin A = toEuclideanLin (Aᴴ * A) := by
-    rw [← toEuclideanLin_conjTranspose_eq_adjoint, toEuclideanLin, toLpLin_mul_same]
   have htr (A : Matrix (Fin 2) (Fin 2) 𝕜) :
       LinearMap.trace 𝕜 _ (LinearMap.adjoint (toEuclideanLin A) ∘ₗ toEuclideanLin A) =
         star (A 0 0) * A 0 0 + star (A 1 0) * A 1 0 +
           (star (A 0 1) * A 0 1 + star (A 1 1) * A 1 1) := by
-    rw [hgram, toEuclideanLin_eq_toLin_orthonormal, trace_toLin_eq, trace_fin_two, Matrix.mul_apply,
-      Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two]
+    rw [trace_adjoint_comp_toEuclideanLin, trace_fin_two, Matrix.mul_apply, Matrix.mul_apply,
+      Fin.sum_univ_two, Fin.sum_univ_two]
     simp only [conjTranspose_apply]
   have hdet (A : Matrix (Fin 2) (Fin 2) 𝕜) :
       (LinearMap.adjoint (toEuclideanLin A) ∘ₗ toEuclideanLin A).det = star A.det * A.det := by
-    rw [hgram, LinearMap.det_toLpLin, det_mul, det_conjTranspose]
+    rw [← toEuclideanLin_conjTranspose_mul, LinearMap.det_toLpLin, det_mul, det_conjTranspose]
   have hz : star z * z = (‖z‖ : 𝕜) ^ 2 := RCLike.conj_mul z
   have hreal (r : ℝ) : star (r : 𝕜) = r := RCLike.conj_ofReal r
   rw [LinearMap.singularValues_eq_iff_trace_eq_and_det_eq _ _ (by simp) (by simp), htr, htr,
@@ -399,11 +405,7 @@ theorem exists_unitary_mul_mul_unitary_isUpperTriangular_iff (A : Matrix (Fin n)
     have hσ := (exists_unitary_mul_mul_unitary_iff_singularValues_eq A _).1 ⟨U, V, rfl⟩
     refine ⟨fun s ↦ ?_, ?_⟩
     · simpa only [hμ, ← hσ] using hT.prod_norm_diag_le_prod_singularValues s
-    · have h := norm_det_eq_prod_singularValues
-        ((U : Matrix (Fin n) (Fin n) 𝕜) * A * (V : Matrix (Fin n) (Fin n) 𝕜))
-      rw [det_of_isUpperTriangular hT, norm_prod, ← hσ,
-        Fin.prod_univ_eq_prod_range (toEuclideanLin A).singularValues, Fintype.card_fin] at h
-      simpa only [hμ] using h
+    · simpa only [hμ, ← hσ, Fintype.card_fin] using hT.prod_norm_diag_eq_prod_singularValues
   · rintro ⟨hle, heq⟩
     obtain ⟨T, hT, hTμ, hTσ⟩ := exists_isUpperTriangular_singularValues_eq_diagonal
       (toEuclideanLin A).singularValues_antitone (toEuclideanLin A).singularValues_nonneg hle heq
