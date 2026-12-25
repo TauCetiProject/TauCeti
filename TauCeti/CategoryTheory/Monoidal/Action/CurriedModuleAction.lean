@@ -17,7 +17,7 @@ functors, action transformations, inverse unitor and inverse associator are `D`-
 and the monoidal coherence of alpha-induction and the double-dual comparison.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -36,11 +36,39 @@ variable (R : Type*) [Semiring R] (C D : Type*) [Category* C] [MonoidalCategory 
     NatTrans.IsLeftLinear ((curriedAction C M).map f) D)
 
 /-- Lift the curried `C`-action to `D`-module endofunctors using the given lineators. -/
-def curriedModuleAction : C ⥤ ModuleFunctor R D M M where
+@[expose] def curriedModuleAction : C ⥤ ModuleFunctor R D M M where
   obj c := ⟨actionLeft M c, inferInstance, inferInstance, L c⟩
   map f := ⟨(curriedAction C M).map f, hmap f⟩
   map_id c := ModuleFunctor.hom_ext ((curriedAction C M).map_id c)
   map_comp f g := ModuleFunctor.hom_ext ((curriedAction C M).map_comp f g)
+
+variable {R C D M L hmap}
+
+/-- The underlying functor of the lifted action at `c` is the action functor of `c`. -/
+@[simp] theorem curriedModuleAction_obj_toFunctor (c : C) :
+    ((curriedModuleAction R C D M L hmap).obj c).toFunctor = actionLeft M c := (rfl)
+
+/-- The lax lineator at `c` is the one supplied by `L c`. -/
+@[simp] theorem curriedModuleAction_obj_μₗ (c : C) (d : D) (m : M) :
+    letI := L c
+    Functor.LaxLeftLinear.μₗ ((curriedModuleAction R C D M L hmap).obj c).toFunctor d m =
+      Functor.LaxLeftLinear.μₗ (actionLeft M c) d m := (rfl)
+
+/-- The oplax lineator at `c` is the one supplied by `L c`. -/
+@[simp] theorem curriedModuleAction_obj_δₗ (c : C) (d : D) (m : M) :
+    letI := L c
+    Functor.OplaxLeftLinear.δₗ ((curriedModuleAction R C D M L hmap).obj c).toFunctor d m =
+      Functor.OplaxLeftLinear.δₗ (actionLeft M c) d m := (rfl)
+
+/-- The lifted action sends a morphism to its action natural transformation. -/
+@[simp] theorem curriedModuleAction_map_val {c c' : C} (f : c ⟶ c') :
+    ((curriedModuleAction R C D M L hmap).map f).val = (curriedAction C M).map f := (rfl)
+
+variable (R C D M L hmap)
+
+/-- Forgetting the lineators of the lifted action recovers the curried action. -/
+theorem curriedModuleAction_comp_forget :
+    curriedModuleAction R C D M L hmap ⋙ ModuleFunctor.forget = curriedAction C M := (rfl)
 
 attribute [local instance] endofunctorMonoidalCategory in
 /-- The inverse action unitor and associator give the monoidal structure of the lifted
@@ -97,5 +125,75 @@ def curriedModuleActionCoreMonoidal
     ext m
     exact congrArg (fun t => t.unmop.app m)
       (Functor.LaxMonoidal.right_unitality (curriedActionMop C M) c)
+
+variable {R C D M L hmap}
+
+/-- The unit of the core monoidal structure is the inverse action unitor. -/
+@[simp] theorem curriedModuleActionCoreMonoidal_εIso_hom_val_app
+    (hunit : letI := L (𝟙_ C)
+      ∀ (d : D) (m : M), (λₗ[C] (d ⊙ₗ m)).inv =
+        d ⊴ₗ (λₗ[C] m).inv ≫ μₗ (actionLeft M (𝟙_ C)) d m)
+    (htensor : ∀ (c c' : C),
+      letI := L c
+      letI := L c'
+      letI := L (c ⊗ c')
+      ∀ (d : D) (m : M),
+        (μₗ (actionLeft M c) d (c' ⊙ₗ m) ≫ c ⊴ₗ μₗ (actionLeft M c') d m) ≫
+          (αₗ c c' (d ⊙ₗ m)).inv = d ⊴ₗ (αₗ c c' m).inv ≫
+            μₗ (actionLeft M (c ⊗ c')) d m)
+    (m : M) :
+    (curriedModuleActionCoreMonoidal R C D M L hmap hunit htensor).εIso.hom.val.app m =
+      (λₗ[C] m).inv := (rfl)
+
+/-- The inverse unit of the core monoidal structure is the action unitor. -/
+@[simp] theorem curriedModuleActionCoreMonoidal_εIso_inv_val_app
+    (hunit : letI := L (𝟙_ C)
+      ∀ (d : D) (m : M), (λₗ[C] (d ⊙ₗ m)).inv =
+        d ⊴ₗ (λₗ[C] m).inv ≫ μₗ (actionLeft M (𝟙_ C)) d m)
+    (htensor : ∀ (c c' : C),
+      letI := L c
+      letI := L c'
+      letI := L (c ⊗ c')
+      ∀ (d : D) (m : M),
+        (μₗ (actionLeft M c) d (c' ⊙ₗ m) ≫ c ⊴ₗ μₗ (actionLeft M c') d m) ≫
+          (αₗ c c' (d ⊙ₗ m)).inv = d ⊴ₗ (αₗ c c' m).inv ≫
+            μₗ (actionLeft M (c ⊗ c')) d m)
+    (m : M) :
+    (curriedModuleActionCoreMonoidal R C D M L hmap hunit htensor).εIso.inv.val.app m =
+      (λₗ[C] m).hom := (rfl)
+
+/-- The tensorator of the core monoidal structure is the inverse action associator. -/
+@[simp] theorem curriedModuleActionCoreMonoidal_μIso_hom_val_app
+    (hunit : letI := L (𝟙_ C)
+      ∀ (d : D) (m : M), (λₗ[C] (d ⊙ₗ m)).inv =
+        d ⊴ₗ (λₗ[C] m).inv ≫ μₗ (actionLeft M (𝟙_ C)) d m)
+    (htensor : ∀ (c c' : C),
+      letI := L c
+      letI := L c'
+      letI := L (c ⊗ c')
+      ∀ (d : D) (m : M),
+        (μₗ (actionLeft M c) d (c' ⊙ₗ m) ≫ c ⊴ₗ μₗ (actionLeft M c') d m) ≫
+          (αₗ c c' (d ⊙ₗ m)).inv = d ⊴ₗ (αₗ c c' m).inv ≫
+            μₗ (actionLeft M (c ⊗ c')) d m)
+    (c c' : C) (m : M) :
+    ((curriedModuleActionCoreMonoidal R C D M L hmap hunit htensor).μIso c c').hom.val.app m =
+      (αₗ c c' m).inv := (rfl)
+
+/-- The inverse tensorator of the core monoidal structure is the action associator. -/
+@[simp] theorem curriedModuleActionCoreMonoidal_μIso_inv_val_app
+    (hunit : letI := L (𝟙_ C)
+      ∀ (d : D) (m : M), (λₗ[C] (d ⊙ₗ m)).inv =
+        d ⊴ₗ (λₗ[C] m).inv ≫ μₗ (actionLeft M (𝟙_ C)) d m)
+    (htensor : ∀ (c c' : C),
+      letI := L c
+      letI := L c'
+      letI := L (c ⊗ c')
+      ∀ (d : D) (m : M),
+        (μₗ (actionLeft M c) d (c' ⊙ₗ m) ≫ c ⊴ₗ μₗ (actionLeft M c') d m) ≫
+          (αₗ c c' (d ⊙ₗ m)).inv = d ⊴ₗ (αₗ c c' m).inv ≫
+            μₗ (actionLeft M (c ⊗ c')) d m)
+    (c c' : C) (m : M) :
+    ((curriedModuleActionCoreMonoidal R C D M L hmap hunit htensor).μIso c c').inv.val.app m =
+      (αₗ c c' m).hom := (rfl)
 
 end TauCeti

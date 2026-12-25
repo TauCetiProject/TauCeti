@@ -321,22 +321,26 @@ open Functor.LaxMonoidal Functor.OplaxMonoidal
 /-- The unit of alpha-induction is the inverse action unitor. -/
 @[simp] theorem alphaInductionPlus_ε_val_app (m : M) :
     (ε (alphaInductionPlus R B M)).val.app m = (λₗ m).inv := by
-  rfl
+  change (alphaInductionPlusCoreMonoidal R B M).εIso.hom.val.app m = _
+  apply curriedModuleActionCoreMonoidal_εIso_hom_val_app
 
 /-- The tensorator of alpha-induction is the inverse action associator. -/
 @[simp] theorem alphaInductionPlus_μ_val_app (X Y : B) (m : M) :
     (μ (alphaInductionPlus R B M) X Y).val.app m = (αₗ X Y m).inv := by
-  rfl
+  change ((alphaInductionPlusCoreMonoidal R B M).μIso X Y).hom.val.app m = _
+  apply curriedModuleActionCoreMonoidal_μIso_hom_val_app
 
 /-- The inverse unit of alpha-induction is the action unitor. -/
 @[simp] theorem alphaInductionPlus_η_val_app (m : M) :
     (η (alphaInductionPlus R B M)).val.app m = (λₗ m).hom := by
-  rfl
+  change (alphaInductionPlusCoreMonoidal R B M).εIso.inv.val.app m = _
+  apply curriedModuleActionCoreMonoidal_εIso_inv_val_app
 
 /-- The inverse tensorator of alpha-induction is the action associator. -/
 @[simp] theorem alphaInductionPlus_δ_val_app (X Y : B) (m : M) :
     (δ (alphaInductionPlus R B M) X Y).val.app m = (αₗ X Y m).hom := by
-  rfl
+  change ((alphaInductionPlusCoreMonoidal R B M).μIso X Y).inv.val.app m = _
+  apply curriedModuleActionCoreMonoidal_μIso_inv_val_app
 
 section Minus
 
@@ -386,22 +390,30 @@ variable {B M}
 /-- The unit of the negative alpha-induction functor is the inverse action unitor. -/
 @[simp] theorem alphaInductionMinus_ε_val_app (m : M) :
     (ε (alphaInductionMinus R B M)).val.app m = (λₗ m).inv := by
-  rfl
+  let _ := reverseBraiding B
+  simpa only [alphaInductionMinus, instMonoidalAlphaInductionMinus] using
+    (alphaInductionPlus_ε_val_app (R := R) (B := B) (M := M) m)
 
 /-- The tensorator of the negative alpha-induction functor is the inverse action associator. -/
 @[simp] theorem alphaInductionMinus_μ_val_app (X Y : B) (m : M) :
     (μ (alphaInductionMinus R B M) X Y).val.app m = (αₗ X Y m).inv := by
-  rfl
+  let _ := reverseBraiding B
+  simpa only [alphaInductionMinus, instMonoidalAlphaInductionMinus] using
+    (alphaInductionPlus_μ_val_app (R := R) (B := B) (M := M) X Y m)
 
 /-- The inverse unit of the negative alpha-induction functor is the action unitor. -/
 @[simp] theorem alphaInductionMinus_η_val_app (m : M) :
     (η (alphaInductionMinus R B M)).val.app m = (λₗ m).hom := by
-  rfl
+  let _ := reverseBraiding B
+  simpa only [alphaInductionMinus, instMonoidalAlphaInductionMinus] using
+    (alphaInductionPlus_η_val_app (R := R) (B := B) (M := M) m)
 
 /-- The inverse tensorator of the negative alpha-induction functor is the action associator. -/
 @[simp] theorem alphaInductionMinus_δ_val_app (X Y : B) (m : M) :
     (δ (alphaInductionMinus R B M) X Y).val.app m = (αₗ X Y m).hom := by
-  rfl
+  let _ := reverseBraiding B
+  simpa only [alphaInductionMinus, instMonoidalAlphaInductionMinus] using
+    (alphaInductionPlus_δ_val_app (R := R) (B := B) (M := M) X Y m)
 
 variable (B M)
 

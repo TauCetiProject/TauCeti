@@ -43,7 +43,7 @@ The equivalence theorem is not proved here; the construction below only assumes 
   §7.12, especially Theorem 7.12.11, pp. 155–157.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -125,7 +125,7 @@ variable (R M)
 
 /-- The lax lineator of `c ⊙ₗ -` for the evaluation action of the module endofunctors: at a module
 endofunctor `F` it is the oplax lineator `F (c ⊙ₗ m) ⟶ c ⊙ₗ F m` of `F`. -/
-@[instance_reducible] def actionLeftDualLaxLeftLinear (c : C) :
+@[instance_reducible] private def actionLeftDualLaxLeftLinear (c : C) :
     (actionLeft M c).LaxLeftLinear (ModuleFunctor R C M M) where
   μₗ F m := δₗ F.toFunctor c m
   μₗ_naturality_left τ m := NatTrans.IsLeftLinear.app_comp_δₗ τ.val c m
@@ -147,7 +147,7 @@ endofunctor `F` it is the oplax lineator `F (c ⊙ₗ m) ⟶ c ⊙ₗ F m` of `F
 
 /-- The lineators of `actionLeftDualLaxLeftLinear` are invertible, with inverses the lax lineators
 of the module endofunctors. -/
-theorem isIso_actionLeftDualLaxLeftLinear_μₗ (c : C) :
+private theorem isIso_actionLeftDualLaxLeftLinear_μₗ (c : C) :
     letI := actionLeftDualLaxLeftLinear R M c
     ∀ (F : ModuleFunctor R C M M) (m : M), IsIso (μₗ (actionLeft M c) F m) := fun F m =>
   ⟨⟨μₗ F.toFunctor c m, Functor.LeftLinear.δₗ_comp_μₗ F.toFunctor c m,
@@ -162,18 +162,27 @@ endofunctors of `M`. -/
   Functor.LeftLinear.ofLaxLeftLinear (C := ModuleFunctor R C M M) (actionLeft M c)
 
 /-- The lax lineator of `actionLeftDualLeftLinear R M c` at `F` is the oplax lineator of `F`. -/
-theorem actionLeftDualLeftLinear_μₗ (c : C) (F : ModuleFunctor R C M M) (m : M) :
+@[simp] theorem actionLeftDualLeftLinear_μₗ (c : C) (F : ModuleFunctor R C M M) (m : M) :
     letI := actionLeftDualLeftLinear R M c
     μₗ (actionLeft M c) F m = δₗ F.toFunctor c m :=
   letI := actionLeftDualLaxLeftLinear R M c
   haveI := isIso_actionLeftDualLaxLeftLinear_μₗ R M c
   Functor.LeftLinear.ofLaxLeftLinear_μₗ (C := ModuleFunctor R C M M) (actionLeft M c) F m
 
+/-- The oplax lineator of `actionLeftDualLeftLinear R M c` at `F` is the lax lineator of `F`. -/
+@[simp] theorem actionLeftDualLeftLinear_δₗ (c : C) (F : ModuleFunctor R C M M) (m : M) :
+    letI := actionLeftDualLeftLinear R M c
+    δₗ (actionLeft M c) F m = μₗ F.toFunctor c m :=
+  letI := actionLeftDualLaxLeftLinear R M c
+  haveI := isIso_actionLeftDualLaxLeftLinear_μₗ R M c
+  (Functor.LeftLinear.ofLaxLeftLinear_δₗ (C := ModuleFunctor R C M M) (actionLeft M c)
+    F m).trans (IsIso.inv_eq_of_hom_inv_id (Functor.LeftLinear.δₗ_comp_μₗ F.toFunctor c m))
+
 variable [∀ X : C, (actionLeft M X).Additive] [∀ X : C, (actionLeft M X).Linear R]
 
 /-- The action functor `c ⊙ₗ -` as a module endofunctor of `M` over the module endofunctors of
 `M`: its lineator at `F` is the oplax lineator of `F`. -/
-noncomputable def actionDualModuleFunctor (c : C) :
+@[expose] noncomputable def actionDualModuleFunctor (c : C) :
     ModuleFunctor R (ModuleFunctor R C M M) M M where
   toFunctor := actionLeft M c
   isAdditive := inferInstance
@@ -195,11 +204,8 @@ variable {R M}
 /-- The oplax lineator of `actionDualModuleFunctor R M c` at `F` is the lax lineator
 `c ⊙ₗ F m ⟶ F (c ⊙ₗ m)` of `F`. -/
 @[simp] theorem actionDualModuleFunctor_δₗ (c : C) (F : ModuleFunctor R C M M) (m : M) :
-    δₗ (actionDualModuleFunctor R M c).toFunctor F m = μₗ F.toFunctor c m := by
-  let := actionLeftDualLaxLeftLinear R M c
-  have := isIso_actionLeftDualLaxLeftLinear_μₗ R M c
-  exact (Functor.LeftLinear.ofLaxLeftLinear_δₗ (C := ModuleFunctor R C M M) (actionLeft M c)
-    F m).trans (IsIso.inv_eq_of_hom_inv_id (Functor.LeftLinear.δₗ_comp_μₗ F.toFunctor c m))
+    δₗ (actionDualModuleFunctor R M c).toFunctor F m = μₗ F.toFunctor c m :=
+  actionLeftDualLeftLinear_δₗ R M c F m
 
 /-- For `f : c ⟶ c'`, the transformation `f ⊵ₗ -` is left-linear over the module endofunctors:
 the oplax lineators of module endofunctors are natural in the acting object. -/
@@ -215,7 +221,7 @@ variable (R C M)
 
 /-- The canonical functor `C ⥤ ModuleFunctor R (ModuleFunctor R C M M) M M` from `C` to the
 module endofunctors of `M` over the dual category: it sends `c` to the action functor `c ⊙ₗ -`. -/
-noncomputable def toDoubleDual : C ⥤ ModuleFunctor R (ModuleFunctor R C M M) M M :=
+@[expose] noncomputable def toDoubleDual : C ⥤ ModuleFunctor R (ModuleFunctor R C M M) M M :=
   curriedModuleAction R C (ModuleFunctor R C M M) M (actionLeftDualLeftLinear R M)
     (isLeftLinear_curriedAction_map_dual)
 
@@ -268,22 +274,26 @@ open Functor.LaxMonoidal Functor.OplaxMonoidal
 /-- The unit of the canonical functor is the inverse action unitor. -/
 @[simp] theorem toDoubleDual_ε_val_app (m : M) :
     (ε (toDoubleDual R C M)).val.app m = (λₗ m).inv := by
-  rfl
+  change (toDoubleDualCoreMonoidal R C M).εIso.hom.val.app m = _
+  apply curriedModuleActionCoreMonoidal_εIso_hom_val_app
 
 /-- The tensorator of the canonical functor is the inverse action associator. -/
 @[simp] theorem toDoubleDual_μ_val_app (c c' : C) (m : M) :
     (μ (toDoubleDual R C M) c c').val.app m = (αₗ c c' m).inv := by
-  rfl
+  change ((toDoubleDualCoreMonoidal R C M).μIso c c').hom.val.app m = _
+  apply curriedModuleActionCoreMonoidal_μIso_hom_val_app
 
 /-- The inverse unit of the canonical functor is the action unitor. -/
 @[simp] theorem toDoubleDual_η_val_app (m : M) :
     (η (toDoubleDual R C M)).val.app m = (λₗ m).hom := by
-  rfl
+  change (toDoubleDualCoreMonoidal R C M).εIso.inv.val.app m = _
+  apply curriedModuleActionCoreMonoidal_εIso_inv_val_app
 
 /-- The inverse tensorator of the canonical functor is the action associator. -/
 @[simp] theorem toDoubleDual_δ_val_app (c c' : C) (m : M) :
     (δ (toDoubleDual R C M) c c').val.app m = (αₗ c c' m).hom := by
-  rfl
+  change ((toDoubleDualCoreMonoidal R C M).μIso c c').inv.val.app m = _
+  apply curriedModuleActionCoreMonoidal_μIso_inv_val_app
 
 end DoubleDual
 
