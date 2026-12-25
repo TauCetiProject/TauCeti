@@ -122,8 +122,8 @@ theorem derivWronskian_apply (f : Fin n → 𝕜 → 𝕜) (x : 𝕜) :
   rfl
 
 /-- Cramer's determinant quotients solve a nonsingular square linear system. -/
-theorem _root_.Matrix.sum_mul_updateCol_det_div_det (A : Matrix (Fin n) (Fin n) 𝕜)
-    (b : Fin n → 𝕜) (hA : A.det ≠ 0) (i : Fin n) :
+theorem _root_.Matrix.sum_mul_updateCol_det_div_det {K : Type*} [Field K]
+    (A : Matrix (Fin n) (Fin n) K) (b : Fin n → K) (hA : A.det ≠ 0) (i : Fin n) :
     ∑ j, A i j * ((A.updateCol j b).det / A.det) = b i := by
   have hcramer := congrFun (Matrix.mulVec_cramer A b) i
   have hdiv : (∑ j, A i j * Matrix.cramer A b j) / A.det = b i := by
