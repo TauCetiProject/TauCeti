@@ -112,8 +112,6 @@ private theorem exists_seminorm_le_basis_step
     (fun _ _ ↦ apply_nonneg _ _)
     (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ i, Finset.mem_image_of_mem _ hp'⟩)
 
-variable [CompleteSpace E]
-
 omit [Fintype ι] in
 /-- A Schwartz seminorm is bounded by finitely many Schwartz seminorms along words in a basis, with
 the same exponent. -/
@@ -122,6 +120,8 @@ private theorem exists_seminorm_le_basis [Finite ι] (w v : List (GroupLieAlgebr
       ∀ (r : ℕ) (f : LieSchwartzFunction I H),
         seminorm r w v f ≤ C * ∑ p ∈ s, seminorm r (p.1.map b) (p.2.map b) f := by
   have := Fintype.ofFinite ι
+  have : FiniteDimensional ℝ E := Module.Finite.of_basis (M := GroupLieAlgebra I G) b
+  have := FiniteDimensional.completeSpace ℝ E
   induction w using List.reverseRecOn with
   | nil =>
     induction v using List.reverseRecOn with
@@ -160,7 +160,6 @@ end Basis
 variable [FiniteDimensional ℝ E]
 
 instance instFirstCountableTopology : FirstCountableTopology (LieSchwartzFunction I H) :=
-  have := FiniteDimensional.completeSpace ℝ E
   (withSeminorms_basis (H := H)
     (Module.finBasis ℝ (GroupLieAlgebra I G))).firstCountableTopology
 
@@ -229,9 +228,10 @@ private theorem IsSmoothLimit.rightDeriv [I.Boundaryless] (hu : CauchySeq u)
 
 /-- All iterated invariant derivatives of a Cauchy sequence converge pointwise to those of its
 smooth limit. -/
-private theorem IsSmoothLimit.tendsto_invariantDeriv [CompleteSpace E] [I.Boundaryless]
-    (hu : CauchySeq u) (hh : IsSmoothLimit u h) (w v : List (GroupLieAlgebra I G)) (g : G) :
+private theorem IsSmoothLimit.tendsto_invariantDeriv [I.Boundaryless] (hu : CauchySeq u)
+    (hh : IsSmoothLimit u h) (w v : List (GroupLieAlgebra I G)) (g : G) :
     Tendsto (fun n ↦ invariantDeriv w v (u n) g) atTop (𝓝 (invariantDeriv w v h g)) := by
+  have := FiniteDimensional.completeSpace ℝ E
   induction w using List.reverseRecOn generalizing u h with
   | nil =>
     induction v using List.reverseRecOn generalizing u h with
@@ -252,7 +252,6 @@ end Complete
 /-- **The space of Schwartz functions is complete.** With `instLocallyConvexSpace` and
 `instMetrizableSpace`, this says that it is a Fréchet space. -/
 instance instCompleteSpace [I.Boundaryless] : CompleteSpace (LieSchwartzFunction I H) := by
-  have := FiniteDimensional.completeSpace ℝ E
   have : (uniformity (LieSchwartzFunction I H)).IsCountablyGenerated :=
     IsUniformAddGroup.uniformity_countably_generated
   refine UniformSpace.complete_of_cauchySeq_tendsto fun u hu ↦ ?_

@@ -21,7 +21,7 @@ function has moderate growth if it is bounded by a power of `H`, and it is rapid
 product with every power of `H` is bounded.
 
 The main source of heights is `TauCeti.GroupHeight.ofMonoidHom`: a continuous homomorphism
-`ρ : G → R` into the multiplicative monoid of a normed ring gives the height
+`ρ : G → R` into the multiplicative monoid of a seminormed ring gives the height
 `1 + ‖ρ x‖ + ‖ρ x⁻¹‖`. For a matrix representation this is the *dual-augmented* matrix height: the
 summand `‖ρ x⁻¹‖` accounts for the entries of the dual representation, and makes the height
 symmetric under inversion.
@@ -34,7 +34,8 @@ Growth conditions that allow every exponent see a height only up to polynomial e
 ## Main definitions
 
 * `TauCeti.GroupHeight G`: heights on a topological group `G`.
-* `TauCeti.GroupHeight.ofMonoidHom`: the height of a continuous homomorphism into a normed ring.
+* `TauCeti.GroupHeight.ofMonoidHom`: the height of a continuous homomorphism into a seminormed
+  ring.
 * `TauCeti.GroupHeight.rapidlyDecreasing`: the space of functions which decrease faster than every
   power of a height.
 * `TauCeti.GroupHeight.PolyLE`: polynomial domination of heights.
@@ -111,10 +112,10 @@ instance instInhabited : Inhabited (GroupHeight G) :=
   ⟨1⟩
 
 /-- **The height of a continuous homomorphism** `ρ : G → R` into the multiplicative monoid of a
-normed ring, `x ↦ 1 + ‖ρ x‖ + ‖ρ x⁻¹‖`. For a matrix representation of `G` this is its
+seminormed ring, `x ↦ 1 + ‖ρ x‖ + ‖ρ x⁻¹‖`. For a matrix representation of `G` this is its
 dual-augmented matrix height. -/
-def ofMonoidHom [ContinuousInv G] {R : Type*} [NormedRing R] (ρ : G →* R) (hρ : Continuous ρ) :
-    GroupHeight G where
+def ofMonoidHom [ContinuousInv G] {R : Type*} [SeminormedRing R] (ρ : G →* R)
+    (hρ : Continuous ρ) : GroupHeight G where
   toFun x := 1 + ‖ρ x‖ + ‖ρ x⁻¹‖
   continuous' := (continuous_const.add hρ.norm).add (hρ.comp continuous_inv).norm
   one_le' x := by linarith [norm_nonneg (ρ x), norm_nonneg (ρ x⁻¹)]
@@ -129,7 +130,7 @@ def ofMonoidHom [ContinuousInv G] {R : Type*} [NormedRing R] (ρ : G →* R) (h�
   exists_inv_le' := ⟨1, 1, fun x ↦ by rw [inv_inv, one_mul, pow_one, add_right_comm]⟩
 
 @[simp]
-theorem ofMonoidHom_apply [ContinuousInv G] {R : Type*} [NormedRing R] (ρ : G →* R)
+theorem ofMonoidHom_apply [ContinuousInv G] {R : Type*} [SeminormedRing R] (ρ : G →* R)
     (hρ : Continuous ρ) (x : G) : ofMonoidHom ρ hρ x = 1 + ‖ρ x‖ + ‖ρ x⁻¹‖ :=
   (rfl)
 
