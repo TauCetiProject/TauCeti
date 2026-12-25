@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import Mathlib.Topology.VectorBundle.Riemannian
 public import TauCeti.Analysis.Normed.Module.Seminorm.Comparison
+public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 public import TauCeti.Topology.VectorBundle.Trivialization
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Continuous fibre norms on a vector bundle
@@ -34,17 +36,23 @@ infinite-dimensional Banach space; no smoothness and no inner product is require
   the model fibre, and its uniform version
   `TauCeti.IsContinuousFiberNorm.exists_bounds_of_isCompact` on a compact set of base points,
   through finitely many trivializations.
+* `TauCeti.IsContinuousFiberNorm.exists_eventually_le_smul`,
+  `TauCeti.IsContinuousFiberNorm.exists_forall_le_smul_of_isCompact`: two continuous fibre norms
+  on the same bundle are comparable near every point, and uniformly on compact sets.
 * `TauCeti.IsContinuousFiberNorm.continuous_totalSpace`: evaluation of the norm is continuous on
   the total space; in particular each `ν b` is continuous (`continuous_fiber`) and definite
   (`eq_zero_of_apply_eq_zero`).
 * `TauCeti.isContinuousFiberNorm_trivial`: the norm of `F` on the trivial bundle.
 * `TauCeti.isContinuousFiberNorm_norm`: the norms of a continuous Riemannian bundle
   (`IsContinuousRiemannianBundle`).
+* `Bundle.ContinuousRiemannianMetric.isContinuousFiberNorm_seminorm`: the same for a continuous
+  Riemannian metric given as an argument, with the norms `Bundle.RiemannianMetric.seminorm`.
 -/
 
 @[expose] public section
 
 open Bundle Filter Topology
+open scoped NNReal
 
 namespace TauCeti
 
@@ -156,6 +164,34 @@ theorem exists_bounds_of_isCompact {K : Set B} (hK : IsCompact K) :
   · refine (hv v).2.trans ?_
     gcongr
     exact (le_abs_self _).trans (Finset.single_le_sum (fun y _ ↦ abs_nonneg (C y)) hxt)
+
+/-- **Comparison near a point.** Near every point, a continuous fibre norm is at most a constant
+multiple of any other. -/
+theorem exists_eventually_le_smul {ν' : ∀ b, Seminorm ℝ (E b)}
+    (hν' : IsContinuousFiberNorm F E ν') (b₀ : B) :
+    ∃ a : ℝ≥0, ∀ᶠ b in 𝓝 b₀, ν b ≤ a • ν' b := by
+  set e := trivializationAt F E b₀
+  have hb₀ : b₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' b₀
+  obtain ⟨_, _, C, hC⟩ := hν.eventually_bounds e hb₀
+  obtain ⟨c, hc, _, hc'⟩ := hν'.eventually_bounds e hb₀
+  refine ⟨(C / c).toNNReal, ?_⟩
+  filter_upwards [hC, hc', e.open_baseSet.mem_nhds hb₀] with b h h' hb v
+  -- Both norms are compared with the model norm of the coordinate `w` of `v`.
+  set w := e.continuousLinearMapAt ℝ b v
+  rw [← e.symmL_continuousLinearMapAt (R := ℝ) hb v, smul_apply, NNReal.smul_def,
+    smul_eq_mul]
+  calc ν b (e.symmL ℝ b w) ≤ C / c * (c * ‖w‖) := (h w).2.trans_eq (by field_simp)
+    _ ≤ (C / c).toNNReal * ν' b (e.symmL ℝ b w) :=
+        mul_le_mul (Real.le_coe_toNNReal _) (h' w).1 (by positivity) (NNReal.coe_nonneg _)
+
+/-- **Comparison on compact sets.** On a compact set of base points, a continuous fibre norm is at
+most a constant multiple of any other. Exchanging the two norms gives the reverse bound. -/
+theorem exists_forall_le_smul_of_isCompact {ν' : ∀ b, Seminorm ℝ (E b)}
+    (hν' : IsContinuousFiberNorm F E ν') {K : Set B} (hK : IsCompact K) :
+    ∃ a : ℝ≥0, ∀ b ∈ K, ν b ≤ a • ν' b :=
+  hK.exists_forall_of_forall_exists_eventually (r := (· ≤ ·)) (p := fun a b ↦ ν b ≤ a • ν' b)
+    (fun _ _ hab _ h v ↦ (h v).trans (by simp only [smul_apply]; gcongr))
+    fun b _ ↦ (hν.exists_eventually_le_smul hν' b).imp fun _ h ↦ nhdsWithin_le_nhds h
 
 /-- Evaluation of a continuous fibre norm is continuous on the total space. -/
 theorem continuous_totalSpace : Continuous fun p : TotalSpace F E ↦ ν p.proj p.snd := by
@@ -306,3 +342,25 @@ theorem isContinuousFiberNorm_norm :
 end Riemannian
 
 end TauCeti
+
+namespace Bundle
+
+section RiemannianMetric
+
+variable {B : Type*} {E : B → Type*} [∀ b, TopologicalSpace (E b)] [∀ b, AddCommGroup (E b)]
+  [∀ b, Module ℝ (E b)] [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)]
+
+/-- The norms of a continuous Riemannian metric form a continuous fibre norm. -/
+theorem ContinuousRiemannianMetric.isContinuousFiberNorm_seminorm [TopologicalSpace B]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace (TotalSpace F E)]
+    [FiberBundle F E] [VectorBundle ℝ F E] (g : ContinuousRiemannianMetric F E) :
+    TauCeti.IsContinuousFiberNorm F E g.toRiemannianMetric.seminorm := by
+  let _ : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
+  have h : g.toRiemannianMetric.seminorm = fun b ↦ normSeminorm ℝ (E b) :=
+    funext fun b ↦ RiemannianMetric.seminorm_riemannianBundle b
+  rw [h]
+  exact TauCeti.isContinuousFiberNorm_norm F E
+
+end RiemannianMetric
+
+end Bundle
