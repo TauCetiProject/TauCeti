@@ -27,6 +27,8 @@ detects which characters occur.
   weight `χ`.
 * `Representation.weightSpace_ofLinearCharacter_eq_bot`: the line of `ψ` has no nonzero vector on
   which `G` acts through a different linear character.
+* `Representation.weightSpace_ofLinearCharacter_eq_bot_iff`: over a domain, the line of `ψ` has no
+  nonzero vector of weight `χ` exactly when `ψ ≠ χ`.
 * `Representation.weightSpace_directSum_ofLinearCharacter_ne_bot`: a direct sum of lines has a
   nonzero vector of weight each of its characters.
 * `Representation.weightSpace_directSum_ofLinearCharacter_eq_bot`: a direct sum of lines has no
@@ -75,6 +77,16 @@ theorem weightSpace_ofLinearCharacter_self [CommSemiring k] (χ : G →* kˣ) :
   eq_top_iff.mpr fun x _ ↦ mem_weightSpace.mpr fun g ↦ by
     simp [ofLinearCharacter_apply, mul_comm]
 
+/-- Over a domain, the line of `ψ` has no nonzero vector of weight `χ` exactly when `ψ` and `χ` are
+different. -/
+@[simp]
+theorem weightSpace_ofLinearCharacter_eq_bot_iff [CommRing k] [IsDomain k] {ψ χ : G →* kˣ} :
+    (ofLinearCharacter ψ).weightSpace ((Units.coeHom k).comp χ) = ⊥ ↔ ψ ≠ χ := by
+  refine ⟨?_, weightSpace_ofLinearCharacter_eq_bot⟩
+  rintro h rfl
+  rw [weightSpace_ofLinearCharacter_self] at h
+  exact top_ne_bot h
+
 /-- In the direct sum of the lines of a family `ψ` of linear characters, `G` acts through each
 `ψ i` on some nonzero vector: the vector `1` of the summand of `ψ i`. -/
 theorem weightSpace_directSum_ofLinearCharacter_ne_bot [CommSemiring k] [Nontrivial k]
@@ -114,23 +126,20 @@ variable [CommRing k] [IsDomain k] {χ₁ χ₂ ψ₁ ψ₂ ψ : G →* kˣ}
 theorem weightSpace_prod_ofLinearCharacter_eq_bot_iff :
     ((ofLinearCharacter χ₁).prod (ofLinearCharacter χ₂)).weightSpace
         ((Units.coeHom k).comp ψ) = ⊥ ↔ χ₁ ≠ ψ ∧ χ₂ ≠ ψ := by
-  have h (χ : G →* kˣ) :
-      (ofLinearCharacter χ).weightSpace ((Units.coeHom k).comp ψ) = ⊥ ↔ χ ≠ ψ := by
-    refine ⟨fun h hχ ↦ ?_, weightSpace_ofLinearCharacter_eq_bot⟩
-    rw [hχ, weightSpace_ofLinearCharacter_self] at h
-    exact top_ne_bot h
-  rw [weightSpace_prod, Submodule.prod_eq_bot_iff, h, h]
+  rw [weightSpace_prod, Submodule.prod_eq_bot_iff, weightSpace_ofLinearCharacter_eq_bot_iff,
+    weightSpace_ofLinearCharacter_eq_bot_iff]
 
 /-- **The characters of a sum of two lines are determined up to order.** Over a domain, the sums
 of the lines of `χ₁, χ₂` and of `ψ₁, ψ₂` are equivalent exactly when the two pairs of linear
-characters agree up to order: the weights of nonzero weight vectors are the same on both sides. -/
+characters agree up to order. -/
 @[simp]
 theorem nonempty_equiv_prod_ofLinearCharacter_iff :
     Nonempty (((ofLinearCharacter χ₁).prod (ofLinearCharacter χ₂)).Equiv
         ((ofLinearCharacter ψ₁).prod (ofLinearCharacter ψ₂))) ↔
       χ₁ = ψ₁ ∧ χ₂ = ψ₂ ∨ χ₁ = ψ₂ ∧ χ₂ = ψ₁ := by
   refine ⟨fun ⟨e⟩ ↦ ?_, ?_⟩
-  · have h (ψ : G →* kˣ) : (χ₁ ≠ ψ ∧ χ₂ ≠ ψ) ↔ (ψ₁ ≠ ψ ∧ ψ₂ ≠ ψ) := by
+  · -- The weights of nonzero weight vectors are the same on both sides.
+    have h (ψ : G →* kˣ) : (χ₁ ≠ ψ ∧ χ₂ ≠ ψ) ↔ (ψ₁ ≠ ψ ∧ ψ₂ ≠ ψ) := by
       simpa only [weightSpace_prod_ofLinearCharacter_eq_bot_iff] using
         weightSpace_eq_bot_iff_of_equiv e (c := (Units.coeHom k).comp ψ)
     have h₁ := h ψ₁

@@ -54,14 +54,16 @@ apply to any model of the Galois groups.
   semisimplification of `ρ` is the sum of the lines of two different linear characters. For a
   two-dimensional representation with a stable line on which the group acts through `χ₁`, with
   quotient `χ₂`, it says `χ₁ ≠ χ₂` (`Representation.distinctCharacters_iff_ne_of_finrank_eq_two`);
-  the pair of characters is determined by `ρ`, so this does not depend on the chosen line.
+  the pair of characters is determined by `ρ`, so this does not depend on the chosen line. Both
+  (dist) and scalar exclusion, below, depend only on the semisimplification of `ρ`
+  (`Representation.distinctCharacters_congr`, `Representation.scalarExclusion_congr`).
 * `Representation.ScalarExclusion ρ`, the scalar exclusion condition at `p`: the
   semisimplification of `ρ` is not `χ ⊕ χ` for a linear character `χ`. It holds for every
   irreducible `ρ` (`Representation.scalarExclusion_of_isIrreducible`), and (dist) is the same as
   scalar exclusion for a representation whose semisimplification is a sum of two lines
-  (`Representation.distinctCharacters_iff_scalarExclusion`). For `ω ≠ 1` the pair `(1, ω)`
-  satisfies it (`Representation.scalarExclusion_prod_ofLinearCharacter_iff`) but fails local
-  exclusion relative to `ω` (`MonoidHom.not_localExclusion_mul`).
+  (`Representation.distinctCharacters_iff_exists_and_scalarExclusion`). For `ω ≠ 1` the pair
+  `(1, ω)` satisfies it (`Representation.scalarExclusion_prod_ofLinearCharacter_iff`) but fails
+  local exclusion relative to `ω` (`MonoidHom.not_localExclusion_mul`).
 
 Irreducibility of `ρ₀` is Mathlib's `Representation.IsIrreducible`, and ramification of a global
 Galois representation at a finite place is the negation of
@@ -282,6 +284,40 @@ theorem distinctCharacters_iff : ρ.DistinctCharacters ↔ ∃ χ₁ χ₂ : G �
     Nonempty (ρ.semisimplification.Equiv ((ofLinearCharacter χ₁).prod (ofLinearCharacter χ₂))) :=
   Iff.rfl
 
+section Congr
+
+variable {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+  {σ : Representation k G W}
+
+/-- Scalar exclusion depends only on the semisimplification: it holds for both or neither of two
+representations with equivalent semisimplifications, such as the reductions of two stable
+lattices. -/
+theorem scalarExclusion_congr (h : Nonempty (ρ.semisimplification.Equiv σ.semisimplification)) :
+    ρ.ScalarExclusion ↔ σ.ScalarExclusion :=
+  let ⟨e⟩ := h
+  forall_congr' fun _ ↦ ⟨fun H ↦ ⟨fun e' ↦ H.false (e.trans e')⟩,
+    fun H ↦ ⟨fun e' ↦ H.false (e.symm.trans e')⟩⟩
+
+/-- The condition (dist) depends only on the semisimplification: it holds for both or neither of
+two representations with equivalent semisimplifications, such as the reductions of two stable
+lattices. -/
+theorem distinctCharacters_congr (h : Nonempty (ρ.semisimplification.Equiv σ.semisimplification)) :
+    ρ.DistinctCharacters ↔ σ.DistinctCharacters :=
+  let ⟨e⟩ := h
+  exists₂_congr fun _ _ ↦ and_congr_right fun _ ↦
+    ⟨fun ⟨e'⟩ ↦ ⟨e.symm.trans e'⟩, fun ⟨e'⟩ ↦ ⟨e.trans e'⟩⟩
+
+/-- Equivalent representations satisfy scalar exclusion together. -/
+theorem Equiv.scalarExclusion_iff (e : ρ.Equiv σ) : ρ.ScalarExclusion ↔ σ.ScalarExclusion :=
+  scalarExclusion_congr (nonempty_equiv_semisimplification_of_equiv e)
+
+/-- Equivalent representations satisfy (dist) together. -/
+theorem Equiv.distinctCharacters_iff (e : ρ.Equiv σ) :
+    ρ.DistinctCharacters ↔ σ.DistinctCharacters :=
+  distinctCharacters_congr (nonempty_equiv_semisimplification_of_equiv e)
+
+end Congr
+
 /-- If the semisimplification of `ρ` is `χ₁ ⊕ χ₂`, scalar exclusion says that `χ₁ ≠ χ₂`. -/
 theorem scalarExclusion_iff_ne
     (h : Nonempty (ρ.semisimplification.Equiv
@@ -305,7 +341,7 @@ theorem distinctCharacters_iff_ne
 /-- **(dist) is scalar exclusion for a representation with two Jordan–Hölder characters**: `ρ` has
 distinct characters exactly when its semisimplification is a sum of the lines of two linear
 characters and `ρ` satisfies scalar exclusion. -/
-theorem distinctCharacters_iff_scalarExclusion :
+theorem distinctCharacters_iff_exists_and_scalarExclusion :
     ρ.DistinctCharacters ↔ (∃ χ₁ χ₂ : G →* kˣ, Nonempty (ρ.semisimplification.Equiv
       ((ofLinearCharacter χ₁).prod (ofLinearCharacter χ₂)))) ∧ ρ.ScalarExclusion := by
   refine ⟨fun ⟨χ₁, χ₂, hne, h⟩ ↦ ⟨⟨χ₁, χ₂, h⟩, (scalarExclusion_iff_ne h).2 hne⟩, ?_⟩
@@ -314,17 +350,18 @@ theorem distinctCharacters_iff_scalarExclusion :
 
 /-- A representation with distinct characters satisfies scalar exclusion. -/
 theorem DistinctCharacters.scalarExclusion (h : ρ.DistinctCharacters) : ρ.ScalarExclusion :=
-  (distinctCharacters_iff_scalarExclusion.1 h).2
+  (distinctCharacters_iff_exists_and_scalarExclusion.1 h).2
 
-/-- **An irreducible representation satisfies scalar exclusion**: its semisimplification is
-itself, which is not a sum of two lines. -/
+/-- **An irreducible representation satisfies scalar exclusion**: if `ρ` is irreducible, its
+semisimplification is not `χ ⊕ χ` for any linear character `χ`. -/
 theorem scalarExclusion_of_isIrreducible [ρ.IsIrreducible] : ρ.ScalarExclusion :=
-  fun χ ↦ isEmpty_equiv_semisimplification_prod_ofLinearCharacter χ χ
+  fun χ ↦ isEmpty_equiv_semisimplification_prod_ofLinearCharacter_of_isIrreducible χ χ
 
-/-- An irreducible representation does not have distinct characters, since its semisimplification
-is not a sum of two lines. So scalar exclusion does not imply (dist). -/
+/-- An irreducible representation does not have distinct characters. So scalar exclusion does not
+imply (dist). -/
 theorem not_distinctCharacters_of_isIrreducible [ρ.IsIrreducible] : ¬ ρ.DistinctCharacters :=
-  fun ⟨χ₁, χ₂, _, ⟨e⟩⟩ ↦ (isEmpty_equiv_semisimplification_prod_ofLinearCharacter χ₁ χ₂).false e
+  fun ⟨χ₁, χ₂, _, ⟨e⟩⟩ ↦
+    (isEmpty_equiv_semisimplification_prod_ofLinearCharacter_of_isIrreducible χ₁ χ₂).false e
 
 /-- **(dist) for a two-dimensional representation with a stable line.** If `ρ` is two-dimensional
 with a nonzero vector `v` of weight `χ₁` such that `G` acts on the quotient by the line through
@@ -354,7 +391,8 @@ particular the scalar pair `(1, 1)` fails it, while the pair `(1, ω)` passes it
 theorem scalarExclusion_prod_ofLinearCharacter_iff :
     ((ofLinearCharacter χ₁).prod (ofLinearCharacter χ₂)).ScalarExclusion ↔ χ₁ ≠ χ₂ :=
   scalarExclusion_iff_ne
-    (nonempty_equiv_semisimplification_prod_ofLinearCharacter_self_iff.2 (.inl ⟨rfl, rfl⟩))
+    (nonempty_semisimplification_prod_ofLinearCharacter_equiv_prod_ofLinearCharacter_iff.2
+      (.inl ⟨rfl, rfl⟩))
 
 /-- The sum of the lines of `χ₁` and `χ₂` has distinct characters exactly when `χ₁ ≠ χ₂`; in
 particular the condition does not depend on the order of the two characters. -/
@@ -362,7 +400,8 @@ particular the condition does not depend on the order of the two characters. -/
 theorem distinctCharacters_prod_ofLinearCharacter_iff :
     ((ofLinearCharacter χ₁).prod (ofLinearCharacter χ₂)).DistinctCharacters ↔ χ₁ ≠ χ₂ :=
   distinctCharacters_iff_ne
-    (nonempty_equiv_semisimplification_prod_ofLinearCharacter_self_iff.2 (.inl ⟨rfl, rfl⟩))
+    (nonempty_semisimplification_prod_ofLinearCharacter_equiv_prod_ofLinearCharacter_iff.2
+      (.inl ⟨rfl, rfl⟩))
 
 /-- **A witness for (dist).** Let `kˣ` act on `k²` through its trivial and its tautological
 character. If `k` has a unit other than `1` (for instance `k = 𝔽₇`), this representation has
