@@ -19,7 +19,8 @@ Let `p` be a seminorm on a real seminormed space `E`, bounded by a multiple of t
 `p x ≤ a / (1 - δ) * ‖x‖` for every `x`; if moreover `b ≤ p` on `N`, then
 `(b - δ a / (1 - δ)) ‖x‖ ≤ p x`. Thus two-sided bounds on finitely many points of a net give
 two-sided bounds on the whole space, losing only a factor depending on `δ`. For a net of radius
-`η / 4` with `η ≤ 2`, bounds `|p z - θ| < η θ / 4` on the net give `|p x - θ ‖x‖| ≤ η θ ‖x‖`.
+at most `η / 4` with `η ≤ 2`, bounds `|p z - θ| ≤ η θ / 4` on the net give
+`|p x - θ ‖x‖| ≤ η θ ‖x‖`.
 
 This is the step that turns concentration of measure at single points of the sphere into
 uniform estimates on a whole subspace, as in the proof of Dvoretzky's theorem on almost Euclidean
@@ -36,7 +37,7 @@ where `|f|` lies in a given interval of positive length form a `δ`-net for ever
 * `Seminorm.mul_norm_le_apply_of_isCover_sphere`: the lower bound
   `(b - δ * (a / (1 - δ))) * ‖x‖ ≤ p x`.
 * `Seminorm.abs_sub_mul_norm_le_of_isCover_sphere`: the two-sided bound
-  `|p x - θ * ‖x‖| ≤ η * θ * ‖x‖` from `|p z - θ| < η * θ / 4` on an `η / 4`-net.
+  `|p x - θ * ‖x‖| ≤ η * θ * ‖x‖` from `|p z - θ| ≤ η * θ / 4` on a net of radius at most `η / 4`.
 
 ## References
 
@@ -140,11 +141,11 @@ private theorem net_constants {θ η : ℝ} (hθ : 0 ≤ θ) (hη₀ : 0 ≤ η)
     nlinarith [mul_le_mul_of_nonneg_left h3 (by linarith : (0 : ℝ) ≤ η / 4)]
 
 /-- **Two-sided bound from a net of the sphere.** Let `p` be a seminorm bounded by a multiple of
-the norm, and `N` an `η / 4`-net of the unit sphere with `η ≤ 2`. If `p` is within `η θ / 4` of `θ`
-on `N`, then `|p x - θ ‖x‖| ≤ η θ ‖x‖` for every `x`. -/
+the norm, and `N` a `δ`-net of the unit sphere with `δ ≤ η / 4` and `η ≤ 2`. If `p` is within
+`η θ / 4` of `θ` on `N`, then `|p x - θ ‖x‖| ≤ η θ ‖x‖` for every `x`. -/
 theorem abs_sub_mul_norm_le_of_isCover_sphere {θ η : ℝ} (hC : ∀ x, p x ≤ C * ‖x‖) (hη : η ≤ 2)
-    (hδ : (δ : ℝ) = η / 4) (hN : IsCover δ (sphere (0 : E) 1) N)
-    (hp : ∀ z ∈ N, |p z - θ| < η * θ / 4) (x : E) :
+    (hδ : (δ : ℝ) ≤ η / 4) (hN : IsCover δ (sphere (0 : E) 1) N)
+    (hp : ∀ z ∈ N, |p z - θ| ≤ η * θ / 4) (x : E) :
     |p x - θ * ‖x‖| ≤ η * θ * ‖x‖ := by
   have hη₀ : 0 ≤ η := by linarith [δ.coe_nonneg]
   by_cases hx : ‖x‖ = 0
@@ -152,15 +153,19 @@ theorem abs_sub_mul_norm_le_of_isCover_sphere {θ η : ℝ} (hC : ∀ x, p x ≤
     simp [hx, hpx]
   -- Some point of the net is near `‖x‖⁻¹ • x`, and the bound there forces `0 ≤ θ`.
   obtain ⟨z, hz, -⟩ := hN.exists_norm_sub_le (x := ‖x‖⁻¹ • x) (by simp [norm_smul, hx])
-  have hθ : 0 ≤ θ := by nlinarith [abs_nonneg (p z - θ), hp z hz]
-  have hδ1 : δ < 1 := by
-    rw [← NNReal.coe_lt_coe, hδ, NNReal.coe_one]
+  have hθ : 0 ≤ θ := by nlinarith [apply_nonneg p z, (abs_le.1 (hp z hz)).2]
+  -- Enlarge the radius of the net to `ε = η / 4`.
+  set ε : ℝ≥0 := ⟨η / 4, by positivity⟩
+  have hε : (ε : ℝ) = η / 4 := NNReal.coe_mk _ _
+  have hNε : IsCover ε (sphere (0 : E) 1) N := hN.mono_radius (by rwa [← NNReal.coe_le_coe, hε])
+  have hε1 : ε < 1 := by
+    rw [← NNReal.coe_lt_coe, hε, NNReal.coe_one]
     linarith
-  have ha : ∀ z ∈ N, p z ≤ θ + η * θ / 4 := fun z hz ↦ by linarith [(abs_lt.1 (hp z hz)).2]
-  have hb : ∀ z ∈ N, θ - η * θ / 4 ≤ p z := fun z hz ↦ by linarith [(abs_lt.1 (hp z hz)).1]
-  have hup := p.apply_le_div_mul_norm_of_isCover_sphere hC hN hδ1 ha x
-  have hlow := p.mul_norm_le_apply_of_isCover_sphere hC hN hδ1 ha hb x
-  rw [hδ] at hup hlow
+  have ha : ∀ z ∈ N, p z ≤ θ + η * θ / 4 := fun z hz ↦ by linarith [(abs_le.1 (hp z hz)).2]
+  have hb : ∀ z ∈ N, θ - η * θ / 4 ≤ p z := fun z hz ↦ by linarith [(abs_le.1 (hp z hz)).1]
+  have hup := p.apply_le_div_mul_norm_of_isCover_sphere hC hNε hε1 ha x
+  have hlow := p.mul_norm_le_apply_of_isCover_sphere hC hNε hε1 ha hb x
+  rw [hε] at hup hlow
   obtain ⟨hc₁, hc₂⟩ := net_constants hθ hη₀ hη
   have h₁ := hup.trans (mul_le_mul_of_nonneg_right hc₁ (norm_nonneg x))
   have h₂ := (mul_le_mul_of_nonneg_right hc₂ (norm_nonneg x)).trans hlow

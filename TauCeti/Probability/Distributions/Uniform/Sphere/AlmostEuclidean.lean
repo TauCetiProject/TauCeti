@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 import TauCeti.Analysis.Normed.Module.Seminorm.Net
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Probability.Distributions.Uniform.Sphere.Concentration
 
 /-!
@@ -125,11 +126,6 @@ private theorem exists_unitary_forall_abs_sub_lt (p : Seminorm ℝ Y) {L : ℝ�
           exact (ENNReal.ofReal_lt_ofReal_iff one_pos).2 hcard
   exact lt_irrefl _ this
 
-/-- For `0 < η ≤ 1`, `log (3 / η) > 1`, since `3 / η ≥ 3 > e`. -/
-private theorem one_lt_log_three_div {η : ℝ} (hη₀ : 0 < η) (hη₁ : η ≤ 1) : 1 < log (3 / η) := by
-  rw [Real.lt_log_iff_exp_lt (by positivity)]
-  linarith [Real.exp_one_lt_d9, le_div_self (by norm_num : (0 : ℝ) ≤ 3) hη₀ hη₁]
-
 /-- The numerical condition of the union bound: under the dimension bound, a net of size
 `(1 + 8 / η) ^ k` times the concentration bound at `t = η θ / 4` is less than one. -/
 private theorem one_add_pow_mul_two_mul_exp_lt_one {k m : ℕ} {θ η : ℝ} {L : ℝ≥0} (hk : 1 ≤ k)
@@ -137,7 +133,7 @@ private theorem one_add_pow_mul_two_mul_exp_lt_one {k m : ℕ} {θ η : ℝ} {L 
     (hkF : (k : ℝ) ≤ m * θ ^ 2 * η ^ 2 / (10 ^ 6 * L ^ 2 * log (3 / η))) :
     (1 + 8 / η) ^ k * (2 * exp (-(m : ℝ) * (η * θ / 4) ^ 2 / (16 * π ^ 2 * L ^ 2))) < 1 := by
   have hk1 : (1 : ℝ) ≤ k := mod_cast hk
-  have hℓ := one_lt_log_three_div hη₀ hη₁
+  have hℓ := Real.one_lt_log_of_three_le (le_div_self (by norm_num) hη₀ hη₁)
   have hL : (L : ℝ) ≠ 0 := by
     rintro hL
     have : (k : ℝ) ≤ 0 := by simpa [hL] using hkF
@@ -187,7 +183,7 @@ private theorem finrank_le_finrank_of_le_div (p : Seminorm ℝ Y) {L : ℝ≥0}
       (10 ^ 6 * L ^ 2 * log (3 / η))) :
     finrank ℝ F ≤ finrank ℝ Y := by
   set θ := ∫ u, p (u : Y) ∂uniformSphereMeasure Y
-  have hℓ := (one_lt_log_three_div hη₀ hη₁).le
+  have hℓ := (Real.one_lt_log_of_three_le (le_div_self (by norm_num) hη₀ hη₁)).le
   have hθη : θ ^ 2 * η ^ 2 ≤ L ^ 2 * log (3 / η) :=
     calc θ ^ 2 * η ^ 2 ≤ L ^ 2 * 1 := by
           gcongr
@@ -252,7 +248,7 @@ theorem exists_linearIsometry_abs_sub_integral_mul_norm_le (p : Seminorm ℝ Y) 
     exact hp _
   refine ⟨W, fun x ↦ ?_⟩
   rw [← hq]
-  exact q.abs_sub_mul_norm_le_of_isCover_sphere hqC (by linarith) hδ hN
-    (fun z hz ↦ by simpa [hq, hW] using hU z hz) x
+  exact q.abs_sub_mul_norm_le_of_isCover_sphere hqC (by linarith) hδ.le hN
+    (fun z hz ↦ by simpa [hq, hW] using (hU z hz).le) x
 
 end Seminorm
