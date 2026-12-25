@@ -11,6 +11,7 @@ import TauCeti.Analysis.Contour.Cauchy.Circle
 import TauCeti.Analysis.Contour.Cauchy.SingularitySubtraction
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.LaplaceTransform.Fourier
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Integral.Circle.Integral
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -69,9 +70,10 @@ theorem hasLaplace_circleIntegral_cexp_mul_smul (F : ℂ → E) {c s : ℂ} {R :
   swap
   · simpa only [circleIntegral.integral_of_not_completeSpace hE] using hasLaplace_fun_zero s
   have hre (θ : ℝ) : (circleMap c R θ).re ≤ c.re + |R| := by
-    have h := (re_le_norm _).trans_eq (mem_sphere_iff_norm.1 (circleMap_mem_sphere' c R θ))
-    rw [sub_re] at h
-    linarith
+    have h := RCLike.abs_re_sub_le_of_mem_closedBall
+      (sphere_subset_closedBall (circleMap_mem_sphere' c R θ))
+    simp only [RCLike.re_to_complex] at h
+    linarith [(abs_le.1 h).2]
   by_cases hF : CircleIntegrable F c R
   swap
   · rw [Contour.circleIntegral_sub_inv_smul_left_eq_zero_of_not_circleIntegrable hF]
@@ -126,9 +128,9 @@ theorem ae_eq_sum_circleIntegral_of_hasLaplace (hf : ∀ s : ℂ, x₀ < s.re �
   have hsZ : s ∈ (⋃ w ∈ Z, closedBall w r)ᶜ := by
     simp only [mem_compl_iff, mem_iUnion, not_exists]
     intro w hw hsw
-    have h := (re_le_norm (s - w)).trans (mem_closedBall_iff_norm.1 hsw)
-    rw [sub_re] at h
-    linarith [hx w hw]
+    have h := RCLike.abs_re_sub_le_of_mem_closedBall hsw
+    simp only [RCLike.re_to_complex] at h
+    linarith [(abs_le.1 h).2, hx w hw]
   rw [Contour.eqOn_sum_circleIntegral_of_tendsto_cobounded hr hZ hF hlim hsZ]
   refine hasLaplace_sum fun w hw ↦ (hasLaplace_circleIntegral_cexp_mul_smul F ?_).const_smul _
   rw [abs_of_pos hr, hs]

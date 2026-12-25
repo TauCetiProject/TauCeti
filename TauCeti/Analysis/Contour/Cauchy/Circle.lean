@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Calculus.DSlope
 import TauCeti.Analysis.Calculus.DSlope.Basic
+import TauCeti.Analysis.Contour.Curve.IntegralBound
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
 import TauCeti.Topology.MetricSpace.EBall
 
@@ -182,31 +183,18 @@ If `f` is not circle integrable, the integral is `0` for every `s`. -/
 theorem tendsto_circleIntegral_sub_inv_smul_left_cobounded (f : ℂ → E) (c : ℂ) (r : ℝ) :
     Tendsto (fun s ↦ ∮ w in C(c, r), (s - w)⁻¹ • f w) (cobounded ℂ) (𝓝 0) := by
   by_cases hf : CircleIntegrable f c r
-  · -- dominated convergence: outside `ball c (|r| + 1)` the kernel is at most `1` in norm
-    have hlim (w : ℂ) : Tendsto (fun s ↦ (s - w)⁻¹) (cobounded ℂ) (𝓝 0) :=
-      tendsto_inv₀_cobounded.comp (tendsto_sub_const_cobounded w)
-    simp only [circleIntegral]
-    rw [← intervalIntegral.integral_zero (E := E) (a := 0) (b := 2 * π) (μ := MeasureTheory.volume)]
-    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
-      (fun θ ↦ ‖deriv (circleMap c r) θ • f (circleMap c r θ)‖) ?_ ?_ hf.out.norm ?_
-    · filter_upwards [isBounded_def.1 (isBounded_closedBall (x := c) (r := |r|))] with s hs
-      have hk : ContinuousOn (fun w ↦ (s - w)⁻¹) (sphere c |r|) :=
-        (continuousOn_const.sub continuousOn_id).inv₀ fun w hw ↦
-          sub_ne_zero.2 (ne_of_mem_of_not_mem (sphere_subset_closedBall hw) hs).symm
-      exact (hf.fun_continuousOn_smul hk).out.def'.aestronglyMeasurable
-    · filter_upwards [isBounded_def.1 (isBounded_ball (x := c) (r := |r| + 1))] with s hs
-      refine .of_forall fun θ _ ↦ ?_
-      have h1 : 1 ≤ ‖s - circleMap c r θ‖ := by
-        rw [mem_compl_iff, mem_ball, not_lt] at hs
-        have := dist_triangle s (circleMap c r θ) c
-        rw [mem_sphere.1 (circleMap_mem_sphere' c r θ)] at this
-        rw [← dist_eq_norm]
-        linarith
-      rw [smul_comm, norm_smul, norm_inv]
-      exact mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ h1)
-    · refine .of_forall fun θ _ ↦ ?_
-      simpa using ((hlim (circleMap c r θ)).smul_const (f (circleMap c r θ))).const_smul
-        (deriv (circleMap c r) θ)
+  · let R := ‖c‖ + |r|
+    have hlim : Tendsto (fun s : ℂ ↦ ‖s‖ - R) (cobounded ℂ) atTop := by
+      simpa only [sub_eq_add_neg] using
+        tendsto_atTop_add_const_right _ (-R) (tendsto_norm_cobounded_atTop (E := ℂ))
+    refine squeeze_zero_norm' ?_ (hlim.const_div_atTop
+      (∫ θ in uIoc 0 (2 * π), ‖deriv (circleMap c r) θ • f (circleMap c r θ)‖))
+    filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop R] with s hs
+    rw [circleIntegral_sub_inv_smul_eq_neg, norm_neg, circleIntegral]
+    simp_rw [smul_comm (deriv (circleMap c r) _)]
+    exact norm_integral_inv_sub_smul_le (γ := circleMap c r) hf.out
+      (fun θ _ ↦ norm_le_of_mem_closedBall (sphere_subset_closedBall
+        (circleMap_mem_sphere' c r θ))) hs
   · simpa only [circleIntegral_sub_inv_smul_left_eq_zero_of_not_circleIntegrable hf] using
       tendsto_const_nhds
 
