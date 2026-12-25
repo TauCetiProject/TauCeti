@@ -9,15 +9,17 @@ public import TauCeti.Analysis.Calculus.Morse.SquaredDistance
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 -- Private: used only inside proofs.
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Morse.Hessian
 
 /-!
 # Squared distance from almost every point is a Morse function on an immersed manifold
 
-Let `i : M → V` be an immersion of a second-countable boundaryless finite-dimensional manifold
-into a finite-dimensional real inner product space. For almost every point `a ∈ V`, with respect
-to any Haar measure, the squared distance `x ↦ ‖i x - a‖²` has only nondegenerate critical points:
-for a `C²` immersion every critical point is nondegenerate
+Let `i : M → V` be an immersion of a second-countable boundaryless manifold into a
+finite-dimensional real inner product space. The model space of `M` is not assumed
+finite-dimensional: when `M` is nonempty, the injective differential into `V` forces it. For almost
+every point `a ∈ V`, with respect to any Haar measure, the squared distance `x ↦ ‖i x - a‖²` has
+only nondegenerate critical points: for a `C²` immersion every critical point is nondegenerate
 (`TauCeti.ae_forall_isManifoldNondegenerateCriticalPoint_norm_sq_sub_comp`), and for a smooth
 immersion the squared distance is a Morse function (`TauCeti.ae_isMorse_norm_sq_sub_comp`).
 
@@ -44,7 +46,7 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-variable {E H M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M] [SecondCountableTopology M]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -59,6 +61,11 @@ theorem ae_forall_isManifoldNondegenerateCriticalPoint_norm_sq_sub_comp (μ : Me
     (hinj : ∀ x, Injective (mfderiv I 𝓘(ℝ, V) i x)) :
     ∀ᵐ a ∂μ, ∀ x ∈ criticalPoints I (fun y ↦ ‖i y - a‖ ^ 2),
       IsManifoldNondegenerateCriticalPoint I (fun y ↦ ‖i y - a‖ ^ 2) x := by
+  -- An injective differential forces the model space to be finite-dimensional.
+  cases isEmpty_or_nonempty M
+  · exact .of_forall fun a ↦ isEmptyElim
+  have : FiniteDimensional ℝ E :=
+    finiteDimensional_of_injective_mfderiv (hinj (Classical.arbitrary M))
   -- In each chart, `i` reads as a `C²` map with injective differential on the chart target.
   have hF : ∀ x₀ z, z ∈ (extChartAt I x₀).target →
       ContDiffAt ℝ 2 (i ∘ (extChartAt I x₀).symm) z := fun x₀ z hz ↦ by

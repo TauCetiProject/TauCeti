@@ -17,14 +17,15 @@ import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 /-!
 # Squared distance from almost every point is Morse along an immersion
 
-Let `F : E → V` be a `C²` map from an open subset `U` of a finite-dimensional real normed space
-into a finite-dimensional real inner product space, whose differential is injective at every
-point of `U`. For almost every point `a` of `V`, with respect to any Haar measure, every critical
-point in `U` of the squared distance `u ↦ ‖F u - a‖²` is nondegenerate
-(`TauCeti.ae_hasNondegenerateCriticalPointsOn_norm_sq_sub_comp`). This is the genericity that
-makes the squared distance from a point a Morse function on an immersed or embedded submanifold
-of Euclidean space; combined with properness along closed embeddings, it gives the Morse
-exhaustions used to build CW models of affine varieties and Stein manifolds.
+Let `F : E → V` be a `C²` map from an open subset `U` of a real normed space into a
+finite-dimensional real inner product space, whose differential is injective at every point of `U`.
+The space `E` is not assumed finite-dimensional: when `U` is nonempty, injectivity of the
+differential at one of its points forces it. For almost every point `a` of `V`, with respect to any
+Haar measure, every critical point in `U` of the squared distance `u ↦ ‖F u - a‖²` is nondegenerate
+(`TauCeti.ae_hasNondegenerateCriticalPointsOn_norm_sq_sub_comp`). This is the genericity that makes
+the squared distance from a point a Morse function on an immersed or embedded submanifold of
+Euclidean space; combined with properness along closed embeddings, it gives the Morse exhaustions
+used to build CW models of affine varieties and Stein manifolds.
 
 The proof is local. Near a point `u₀`, let `R` be the image of the differential of `F` at `u₀`.
 The orthogonal projection of `F` to `R` is a local diffeomorphism, so in its coordinate `w ∈ R`
@@ -58,7 +59,7 @@ open Function MeasureTheory MeasureTheory.Measure Set Filter Topology InnerProdu
 
 namespace TauCeti
 
-variable {E V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {F : E → V} {U : Set E}
 
@@ -71,6 +72,7 @@ private theorem exists_isOpen_ae_hasNondegenerateCriticalPointsOn_norm_sq_sub_co
     (hinj : Injective (fderiv ℝ F u₀)) :
     ∃ N, IsOpen N ∧ u₀ ∈ N ∧
       ∀ᵐ a ∂μ, HasNondegenerateCriticalPointsOn (fun u ↦ ‖F u - a‖ ^ 2) N := by
+  have : FiniteDimensional ℝ E := .of_injective (fderiv ℝ F u₀).toLinearMap hinj
   obtain ⟨e₀, Φ, hu₀Φ, hΦU, hΦe, hΦd, hsymm⟩ :=
     hF.exists_openPartialHomeomorph_starProjection hU one_le_two hu₀ hinj
   let R : Submodule ℝ V := LinearMap.range (fderiv ℝ F u₀ : E →ₗ[ℝ] V)
@@ -121,6 +123,10 @@ theorem ae_hasNondegenerateCriticalPointsOn_norm_sq_sub_comp [MeasurableSpace V]
     (μ : Measure V) [μ.IsAddHaarMeasure] (hU : IsOpen U) (hF : ContDiffOn ℝ 2 F U)
     (hinj : ∀ u ∈ U, Injective (fderiv ℝ F u)) :
     ∀ᵐ a ∂μ, HasNondegenerateCriticalPointsOn (fun u ↦ ‖F u - a‖ ^ 2) U := by
+  rcases U.eq_empty_or_nonempty with rfl | ⟨u₀, hu₀⟩
+  · simp [hasNondegenerateCriticalPointsOn_iff]
+  have : FiniteDimensional ℝ E :=
+    .of_injective (fderiv ℝ F u₀).toLinearMap (hinj u₀ hu₀)
   choose! N hNo hmem hae using fun u (hu : u ∈ U) ↦
     exists_isOpen_ae_hasNondegenerateCriticalPointsOn_norm_sq_sub_comp μ hU hF hu (hinj u hu)
   obtain ⟨T, hTU, hTc, hcover⟩ := TopologicalSpace.isOpen_biUnion_countable U N hNo
