@@ -27,6 +27,12 @@ index.
 * `Fin.forall_eq_prod_Iio_iff`, `Fin.forall_eq_sum_Iio_iff`: a family on `Fin k` is the family of
   partial products (sums) over `Finset.Iio` of `f` exactly when it starts at `1` (`0`) and each
   step multiplies by (adds) the corresponding value of `f`.
+* `Fin.eq_partialProd_iff`, `Fin.eq_partialSum_iff`: a tuple is the tuple of partial products (sums)
+  of `f` exactly when it starts at `1` (`0`) and its `i`-th step multiplies by (adds) `f i` on the
+  right, in any monoid.
+* `Fin.partialProd_succ_div_partialProd_castSucc`, `Fin.partialSum_succ_sub_partialSum_castSucc`:
+  in a commutative group, the quotient (difference) of consecutive partial products (sums) is the
+  corresponding entry.
 * `Fin.partialProd_one`, `Fin.partialSum_one`: the first partial product (sum) of a tuple in a
   monoid is its first entry.
 * `Fin.partialProd_const`, `Fin.partialSum_const`: the partial products (sums) of a constant tuple
@@ -52,6 +58,27 @@ index.
 public section
 
 namespace Fin
+
+/-- A tuple `p` is the tuple of partial products of `f` exactly when it starts at `1` and each
+successive term is the previous one times the corresponding entry of `f`. -/
+@[to_additive /-- A tuple `p` is the tuple of partial sums of `f` exactly when it starts at `0` and
+each successive term is the previous one plus the corresponding entry of `f`. -/]
+theorem eq_partialProd_iff {M : Type*} [Monoid M] {n : ℕ} {p : Fin (n + 1) → M} {f : Fin n → M} :
+    p = partialProd f ↔ p 0 = 1 ∧ ∀ i : Fin n, p i.succ = p i.castSucc * f i := by
+  refine ⟨?_, fun ⟨h0, hs⟩ ↦ funext fun i ↦ ?_⟩
+  · rintro rfl
+    exact ⟨partialProd_zero f, partialProd_succ f⟩
+  · induction i using Fin.induction with
+    | zero => rw [h0, partialProd_zero]
+    | succ i ih => rw [hs, ih, partialProd_succ]
+
+/-- In a commutative group, the quotient of consecutive partial products of a tuple is its
+corresponding entry. -/
+@[to_additive (attr := simp) /-- In a commutative additive group, the difference of consecutive
+partial sums of a tuple is its corresponding entry. -/]
+theorem partialProd_succ_div_partialProd_castSucc {G : Type*} [CommGroup G] {n : ℕ} (f : Fin n → G)
+    (i : Fin n) : partialProd f i.succ / partialProd f i.castSucc = f i := by
+  rw [partialProd_succ, mul_div_cancel_left]
 
 /-- The partial products of a constant tuple are the powers of its value. -/
 @[to_additive (attr := simp) /-- The partial sums of a constant tuple are the multiples of its
