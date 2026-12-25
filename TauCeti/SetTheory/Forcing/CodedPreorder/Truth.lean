@@ -52,6 +52,10 @@ meets them. They are
   them.
 * `TauCeti.Forcing.CodedPreorder.realize_toExtension_iff_exists_forces`: the truth lemma for
   filters generic over the ground.
+* `TauCeti.Forcing.CodedPreorder.isGeneric_atomicTests`,
+  `TauCeti.Forcing.CodedPreorder.mem_mk_val_iff_exists_forcesMem_decodeName_checkCode`: such a
+  filter meets the atomic tests, so a ground set belongs to the valuation of a ground name exactly
+  when some condition of the filter forces its canonical name into that name.
 * `TauCeti.Forcing.CodedPreorder.forces_iff_forall_realize_toExtension`: over a countable ground,
   forcing is truth in every extension by a filter generic over the ground.
 
@@ -260,6 +264,26 @@ theorem realize_toExtension_iff_exists_forces [Finite α] {G : PFilter P.Cond}
       ∃ p ∈ G, PName.Forces P.groundNames φ v xs p :=
   PName.realize_toExtension_iff_exists_forces (subnameClosed_groundNames hM)
     (isGeneric_truthTests hM hG v φ) xs
+
+/-- A filter generic over a transitive model `M` of ZF meets the atomic tests of the ground
+names. -/
+theorem isGeneric_atomicTests {G : PFilter P.Cond} (hG : G.IsGeneric P.codedDenseSets) :
+    G.IsGeneric (PName.atomicTests P.groundNames) :=
+  hG.subset fun _ hD ↦ mem_codedDenseSets.2
+    ⟨isCoded_of_mem_atomicTests hM hD, PName.isCoinitial_of_mem_atomicTests hD⟩
+
+/-- **The truth lemma for the membership of a ground set.** Let `M` be a transitive model of ZF,
+`G` a filter generic over `M`, `o` a member of `G`, and `σ` a ground name. An element `w` of `M`
+belongs to the valuation of `σ` at `G` exactly when some condition of `G` forces the canonical name
+of `w` built from `o` to belong to `σ`. -/
+theorem mem_mk_val_iff_exists_forcesMem_decodeName_checkCode {G : PFilter P.Cond}
+    (hG : G.IsGeneric P.codedDenseSets) {σ : PName.{u + 1, u} P.Cond} (hσ : σ ∈ P.groundNames)
+    {o : P.Cond} (ho : o ∈ G) {w : ZFSet.{u}} (hw : w ∈ M) :
+    w ∈ ZFSet.mk (σ.val G) ↔ ∃ q ∈ G, (P.decodeName (checkCode o.val w)).ForcesMem σ q := by
+  conv_lhs => rw [← mk_val_decodeName_checkCode ho w]
+  rw [ZFSet.mk_mem_iff]
+  exact PName.val_mem_val_iff_exists_forcesMem (subnameClosed_groundNames hM)
+    (isGeneric_atomicTests hM hG) (decodeName_checkCode_mem_groundNames hM o.mem_carrier hw) hσ
 
 /-- **Forcing is truth in the generic extensions of a countable ground.** Let `M` be a countable
 transitive model of ZF and `P` a preorder coded in `M`. A condition `p` forces a bounded formula

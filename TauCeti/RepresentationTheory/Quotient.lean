@@ -34,6 +34,8 @@ the kernel of a product is the intersection of the kernels (`Representation.ker_
 * `Representation.ker_trivial` and `Representation.ker_prod`: kernels of trivial and product
   representations.
 * `Representation.isTrivial_comp_ker`: restriction to the kernel is trivial.
+* `Representation.isTrivial_comp_subtype_iff_le_ker`: restriction to a subgroup is trivial
+  exactly when the subgroup lies in the kernel.
 * `Representation.instIsTrivialOfMulActionQuotientCompSubtype`: a normal subgroup `N` acts
   trivially on `R[G ⧸ N]`.
 * `Representation.ofQuotient_comp_mk'`: restricting `ofQuotient` along the quotient map recovers
@@ -72,6 +74,12 @@ theorem ker_prod {N : Type*} [AddCommMonoid N] [Module R N] (σ : Representation
 /-- Restriction to the kernel is a trivial representation. -/
 instance isTrivial_comp_ker : IsTrivial (ρ.comp ρ.ker.subtype) where
   out g := MonoidHom.mem_ker.mp g.property
+
+/-- The restriction to a subgroup is trivial exactly when the subgroup lies in the kernel. -/
+theorem isTrivial_comp_subtype_iff_le_ker {H : Subgroup G} :
+    IsTrivial (ρ.comp H.subtype) ↔ H ≤ ρ.ker :=
+  ⟨fun _ g hg ↦ MonoidHom.mem_ker.mpr (isTrivial_def (ρ.comp H.subtype) ⟨g, hg⟩),
+    fun h ↦ ⟨fun g ↦ MonoidHom.mem_ker.mp (h g.property)⟩⟩
 
 /-- For a normal subgroup `N` of `G`, the restriction of the coset permutation representation
 `R[G ⧸ N]` to `N` is trivial. -/

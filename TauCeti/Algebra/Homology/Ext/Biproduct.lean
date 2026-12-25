@@ -13,7 +13,8 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 In a linear abelian category, Ext from or to a finite biproduct is the product of the
 corresponding Ext modules. These linear refinements of Mathlib's `Ext.biproductAddEquiv` and
 `Ext.addEquivBiproduct` allow dimension and support calculations summand by summand. They apply
-to any limiting bicone, including one transported through an additive equivalence.
+to any limiting bicone, including one transported through an additive equivalence. The components
+of `Ext.biproductAddEquiv` itself are computed by `Ext.biproductAddEquiv_apply`.
 -/
 
 public section
@@ -24,8 +25,24 @@ open CategoryTheory.Limits
 
 universe w v u t
 
-variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
-  (R : Type t) [Ring R] [Linear R C] {J : Type*} [Fintype J]
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] {J : Type*} [Fintype J]
+
+/-- The component of `Ext.biproductAddEquiv` at a summand is restriction along its inclusion. -/
+@[simp]
+theorem biproductAddEquiv_apply {X : J → C} {c : Bicone X}
+    (hc : c.IsBilimit) (Y : C) (n : ℕ) (x : Ext.{w} c.pt Y n) (i : J) :
+    biproductAddEquiv hc Y n x i = (mk₀ (c.ι i)).comp x (zero_add n) :=
+  (rfl)
+
+omit [Fintype J] in
+/-- Two Ext classes on a finite biproduct are equal if their restrictions to the summands are. -/
+theorem ext_of_isBilimit [Finite J] {X : J → C} {c : Bicone X} (hc : c.IsBilimit) {Y : C} {n : ℕ}
+    {x y : Ext.{w} c.pt Y n}
+    (h : ∀ i, (mk₀ (c.ι i)).comp x (zero_add n) = (mk₀ (c.ι i)).comp y (zero_add n)) : x = y :=
+  have := Fintype.ofFinite J
+  (biproductAddEquiv hc Y n).injective (funext fun i ↦ by simpa using h i)
+
+variable (R : Type t) [Ring R] [Linear R C]
 
 /-- Ext from a finite biproduct is linearly equivalent to the product of Ext from its
 summands. This refines `Ext.biproductAddEquiv`. -/

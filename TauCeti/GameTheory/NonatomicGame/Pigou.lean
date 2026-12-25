@@ -1,0 +1,139 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.GameTheory.NonatomicGame
+
+/-!
+# Sharpness of the affine Wardrop bound
+
+In `TauCeti.NonatomicGame.pigou ℓ`, a unit of demand can take either a link of constant
+latency `1` or a link of latency `ℓ x` at load `x`. Each route uses just one link, so
+`TauCeti.NonatomicGame.routeLatency_pigou` evaluates its latency at the flow on that route.
+The flow `(u, v)` costs `u + v * ℓ v` by `TauCeti.NonatomicGame.totalLatency_pigou`.
+`TauCeti.NonatomicGame.isFeasible_pigou_iff` and `TauCeti.NonatomicGame.isWardrop_pigou_iff`
+characterize feasibility and equilibrium in terms of the two route flows.
+Sending all demand along the second link is a Wardrop equilibrium exactly when `ℓ 1 ≤ 1`
+(`TauCeti.NonatomicGame.isWardrop_pigou_zero_one_iff`).
+
+For `ℓ = id`, the flow `(0, 1)` is therefore a Wardrop equilibrium
+(`TauCeti.NonatomicGame.isWardrop_pigou`). The total latency is `1` at this equilibrium
+and `3/4` at the feasible equal split
+(`TauCeti.NonatomicGame.totalLatency_pigou_zero_one` and
+`TauCeti.NonatomicGame.totalLatency_pigou_half`).
+
+For affine latencies with nonnegative coefficients,
+`TauCeti.NonatomicGame.isLeast_affine_wardrop_bound` shows that the factor `4/3` in
+`TauCeti.NonatomicGame.totalLatency_le_of_affine` is optimal even with one commodity,
+two routes and two resources. The comparison with every feasible flow also covers
+flows of zero total latency.
+
+## References
+
+* A. C. Pigou, *The Economics of Welfare* (1920), for the two-road model.
+* T. Roughgarden and É. Tardos, *How Bad Is Selfish Routing?* (2002), for the affine bound.
+  See also T. Roughgarden, *Selfish Routing* (2002), Theorem 3.2.6.
+-/
+
+public section
+
+namespace TauCeti.NonatomicGame
+
+variable (ℓ : ℝ → ℝ)
+
+/-- Pigou's network has unit demand and two parallel links with latencies `1` and `ℓ x`
+at load `x`. -/
+def pigou : NonatomicGame Unit (Fin 2) (fun _ ↦ Fin 2) where
+  uses _ p := {p}
+  demand _ := 1
+  latency e x := if e = 0 then 1 else ℓ x
+
+/-- Each route in Pigou's network uses just the corresponding link. -/
+@[simp]
+theorem pigou_uses (k : Unit) (p : Fin 2) : (pigou ℓ).uses k p = {p} := (rfl)
+
+/-- The single commodity in Pigou's network has unit demand. -/
+@[simp]
+theorem pigou_demand (k : Unit) : (pigou ℓ).demand k = 1 := (rfl)
+
+/-- The first link has constant latency one and the second has latency function `ℓ`. -/
+@[simp]
+theorem pigou_latency (e : Fin 2) (x : ℝ) :
+    (pigou ℓ).latency e x = if e = 0 then 1 else ℓ x := (rfl)
+
+/-- Each link in Pigou's network carries exactly the flow on its own route. -/
+@[simp]
+theorem load_pigou (f : Unit → Fin 2 → ℝ) (e : Fin 2) : (pigou ℓ).load f e = f () e := by
+  simp [load_def, Finset.filter_eq]
+
+/-- Each route costs the latency of its single link at the flow on that route. -/
+@[simp]
+theorem routeLatency_pigou (f : Unit → Fin 2 → ℝ) (k : Unit) (p : Fin 2) :
+    (pigou ℓ).routeLatency f k p = (pigou ℓ).latency p (f () p) := by
+  simp [routeLatency_def]
+
+/-- A flow in Pigou's network is feasible exactly when the two route flows are nonnegative
+and sum to one. -/
+@[simp]
+theorem isFeasible_pigou_iff (f : Unit → Fin 2 → ℝ) :
+    (pigou ℓ).IsFeasible f ↔ 0 ≤ f () 0 ∧ 0 ≤ f () 1 ∧ f () 0 + f () 1 = 1 := by
+  simp [isFeasible_iff, Unique.forall_iff, Fin.forall_fin_two, Fin.sum_univ_two, and_assoc]
+
+/-- An equal split meets the unit demand in Pigou's network. -/
+theorem isFeasible_pigou_half : (pigou ℓ).IsFeasible (fun _ _ ↦ 1 / 2) := by
+  norm_num
+
+/-- A flow in Pigou's network is a Wardrop equilibrium exactly when it is feasible
+and each link carrying positive flow costs at most as much per unit as the other. -/
+@[simp]
+theorem isWardrop_pigou_iff (f : Unit → Fin 2 → ℝ) :
+    (pigou ℓ).IsWardrop f ↔ (pigou ℓ).IsFeasible f ∧
+      (0 < f () 0 → 1 ≤ ℓ (f () 1)) ∧ (0 < f () 1 → ℓ (f () 1) ≤ 1) := by
+  simp [isWardrop_iff, Unique.forall_iff, Fin.forall_fin_two]
+
+/-- Sending all demand along the second link is a Wardrop equilibrium exactly when its
+latency at unit load is at most the cost of the first link. -/
+theorem isWardrop_pigou_zero_one_iff :
+    (pigou ℓ).IsWardrop (fun _ ↦ ![0, 1]) ↔ ℓ 1 ≤ 1 := by
+  simp
+
+/-- When the second link's latency equals its load, sending the entire demand along it
+is a Wardrop equilibrium. -/
+theorem isWardrop_pigou : (pigou id).IsWardrop (fun _ ↦ ![0, 1]) :=
+  (isWardrop_pigou_zero_one_iff id).mpr le_rfl
+
+/-- The total latency of a flow `(u, v)` in `pigou ℓ` is `u + v * ℓ v`. -/
+@[simp]
+theorem totalLatency_pigou (f : Unit → Fin 2 → ℝ) :
+    (pigou ℓ).totalLatency f = f () 0 + f () 1 * ℓ (f () 1) := by
+  simp [totalLatency_def, Fin.sum_univ_two]
+
+/-- The Wardrop flow `(0, 1)` in `pigou id` costs one. -/
+theorem totalLatency_pigou_zero_one : (pigou id).totalLatency (fun _ ↦ ![0, 1]) = 1 := by
+  simp
+
+/-- The equal split in `pigou id` costs three quarters. -/
+theorem totalLatency_pigou_half : (pigou id).totalLatency (fun _ _ ↦ 1 / 2) = 3 / 4 := by
+  norm_num
+
+/-- For one commodity, two routes and two resources with affine latencies of nonnegative
+slope and intercept, `4/3` is the least uniform factor bounding the total latency of a
+Wardrop equilibrium by that of any feasible flow. -/
+theorem isLeast_affine_wardrop_bound :
+    IsLeast {c : ℝ | ∀ (G : NonatomicGame Unit (Fin 2) (fun _ ↦ Fin 2))
+        (α β : Fin 2 → ℝ), (∀ e, 0 ≤ α e) → (∀ e, 0 ≤ β e) →
+        (∀ e x, G.latency e x = α e * x + β e) →
+        ∀ f g : Unit → Fin 2 → ℝ, G.IsWardrop f → G.IsFeasible g →
+          G.totalLatency f ≤ c * G.totalLatency g} (4 / 3) := by
+  refine ⟨fun G α β hα hβ hG _ _ hf hg ↦ G.totalLatency_le_of_affine α β hα hβ hG hf hg, ?_⟩
+  intro c hc
+  have hbound : 1 ≤ c * (3 / 4) := by
+    rw [← totalLatency_pigou_zero_one, ← totalLatency_pigou_half]
+    refine hc (pigou id) ![0, 1] ![1, 0] ?_ ?_ ?_ _ _ isWardrop_pigou (isFeasible_pigou_half id) <;>
+      simp [Fin.forall_fin_two]
+  linarith only [hbound]
+
+end TauCeti.NonatomicGame

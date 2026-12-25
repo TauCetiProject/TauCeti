@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.CutDeterminant
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IdealCharacter
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.NumberTheory.NumberField.Global.Ideles.WeakApproximation
 
@@ -30,6 +32,12 @@ a Hecke character `χ` of shift `σ`
 (`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_mul_normPow_of_mem_integralUnits`), and
 `(χ |·|^{−1/2})(x) = χ(x) [x]^{1/2}`
 (`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_mul_normPow_neg_half_apply`).
+At the determinant of a matrix cut at a set `S` of finite places, `|·|^s` is the `s`-th power
+of the product of the local absolute values over `S`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_normPow_det_cutGL`).
+A character unramified at every finite place outside a set `T` is trivial at the integral finite
+ideles with components `1` at the places of `T`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_eq_one_of_conductorExponent_eq_zero`).
 
 The angular nontriviality application is that of `New.IsHeckeOfType.ne_one` and
 `New.IsHeckeOfType.pow` in `Lib/ClassField/HeckeL/ContinuationAtOne.lean` of
@@ -67,6 +75,15 @@ theorem finitePart_unitsOfAdicCompletion (χ : HeckeCharacter K) (v : HeightOneS
   rw [finitePart_apply, ← v.ofAdicCompletion_eq_ofFiniteIdele, finiteComponent_apply,
     IdeleClassGroup.ofAdicCompletion_apply]
 
+/-- The Euler coefficients of the finite restriction of a Hecke character `χ` are the values of its
+finite components at the chosen uniformizers. -/
+theorem heckeCoeff_finitePart (χ : HeckeCharacter K)
+    (ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ) (v : HeightOneSpectrum (𝓞 K)) :
+    (χ.finitePart : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ).heckeCoeff ϖ v =
+      (χ.finiteComponent v (ϖ v) : ℂ) := by
+  rw [MonoidHom.heckeCoeff_def]
+  exact congrArg Units.val (finitePart_unitsOfAdicCompletion χ v (ϖ v))
+
 /-- A Hecke character is determined by its finite restriction. -/
 theorem finitePart_injective : Function.Injective (finitePart (K := K)) := by
   intro χ ψ h
@@ -102,6 +119,24 @@ theorem finitePart_pow_ne_one_of_complexAngularFrequency_ne_zero (χ : HeckeChar
   χ.not_isOfFinOrder_finitePart_of_complexAngularFrequency_ne_zero hw
     (isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, h⟩)
 
+/-- **An unramified character on integral units.** A Hecke character unramified at every finite
+place outside a set `T` is trivial at the ideles with infinite part `1` and finite part an
+everywhere-integral finite idele whose components at the places of `T` are `1`. -/
+theorem finitePart_eq_one_of_conductorExponent_eq_zero (χ : HeckeCharacter K)
+    {T : Set (HeightOneSpectrum (𝓞 K))} (hχ : ∀ v ∉ T, χ.conductorExponent v = 0)
+    {x : (FiniteAdeleRing (𝓞 K) K)ˣ} (hx : x ∈ FiniteAdeleRing.integralUnits (𝓞 K) K)
+    (hT : ∀ v ∈ T, FiniteAdeleRing.unitsProj K v x = 1) : χ.finitePart x = 1 := by
+  have h := χ.finitePart_eq_one_of_forall_mem_unitFiltration
+    (IdeleGroup.ofFiniteIdele (𝓞 K) K x) fun v ↦ ?_
+  · rwa [IdeleGroup.toFiniteIdele_ofFiniteIdele, ← finitePart_apply] at h
+  rw [HeightOneSpectrum.ideleFiniteCoord_ofFiniteIdele]
+  by_cases hv : v ∈ T
+  · rw [hT v hv]
+    exact one_mem _
+  · rw [hχ v hv, HeightOneSpectrum.mem_unitFiltration_zero_adicCompletion_iff,
+      FiniteAdeleRing.coe_unitsProj_apply]
+    exact FiniteAdeleRing.mem_integralUnits_iff.1 hx v
+
 /-! ### The norm twists `χ |·|^s` on finite ideles -/
 
 section NormPow
@@ -117,6 +152,18 @@ theorem finitePart_normPow_apply (s : ℂ) (x : 𝔸ᶠ[K]ˣ) :
     exact Real.pi_pos.ne
   rw [finitePart_apply, normPow_apply, coe_ideleClassNorm_ofFiniteIdele, Complex.ofReal_inv,
     Complex.inv_cpow _ _ h_arg, Complex.cpow_neg]
+
+/-- **`|·|^s` at the determinant of a cut matrix.** For an invertible matrix `g` over the finite
+adeles and a set `S` of finite places, `|det g_S|^s = (∏_{v ∈ S} |det g_v|)^s`, where `g_S` has
+the components of `g` at the places of `S` and `1` elsewhere; the product has finitely many factors
+different from `1`. -/
+theorem finitePart_normPow_det_cutGL {n : Type*} [Fintype n] [DecidableEq n]
+    {S : Set (HeightOneSpectrum (𝓞 K))} (s : ℂ) (g : GL n 𝔸ᶠ[K]) :
+    ((normPow K s).finitePart (Matrix.GeneralLinearGroup.det
+      ((FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL g)) : ℂ) =
+      ((∏ᶠ w : S, ‖(Matrix.GeneralLinearGroup.det g : 𝔸ᶠ[K]) w‖ : ℝ) : ℂ) ^ s := by
+  rw [finitePart_apply, normPow_apply, ideleClassNorm_mk, coe_ideleNorm_ofFiniteIdele,
+    norm_det_cutGL_indicatorOne]
 
 /-- **The modulus of a Hecke character on finite ideles.** At the idele with finite part `x` and
 infinite part `1`, `|χ(x)| = [x]^{−σ}`, where `σ` is the shift of `χ` and `[x] = |x|⁻¹` is the

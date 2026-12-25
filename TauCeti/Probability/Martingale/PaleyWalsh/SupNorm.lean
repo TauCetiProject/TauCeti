@@ -317,7 +317,7 @@ theorem rademacherELpNorm_paleyWalshSupAmplitudes_le (n : ℕ)
       (fun _ ↦ (1 : ℝ)), Units.smul_def, zsmul_eq_mul] using h
   have hmax : eLpNorm M (.ofReal p) (uniformOn Set.univ) ≤
       ENNReal.ofReal (2 ^ (1 / p) * kahaneConst 2 p * Real.sqrt n) := by
-    refine (eLpNorm_partial_sum_units_smul_le hp0 (fun i : Fin n ↦ (-1 : ℝ) ^ (i : ℕ))).trans ?_
+    refine (eLpNorm_partial_sum_units_smul_le p (fun i : Fin n ↦ (-1 : ℝ) ^ (i : ℕ))).trans ?_
     have h2 : (2 : ℝ≥0∞) ^ (1 / p) = ENNReal.ofReal ((2 : ℝ) ^ (1 / p)) := by
       simpa only [ENNReal.ofReal_ofNat] using
         ENNReal.ofReal_rpow_of_nonneg (by norm_num : (0 : ℝ) ≤ 2) (by positivity : 0 ≤ 1 / p)

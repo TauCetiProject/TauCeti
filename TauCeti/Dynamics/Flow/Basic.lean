@@ -25,6 +25,8 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.apply_comm`: the maps of a flow by a commutative time monoid commute.
 * `Flow.map_neg_apply_map`, `Flow.map_apply_map_neg`: the time-`(-t)` map undoes the time-`t` map
   and conversely.
+* `Flow.apply_mem_of_le_of_apply_mem`: a trajectory in a backward-invariant set at a given time
+  lies in that set at every earlier time.
 * `Flow.apply_eq_self_of_forall_pos`: a point fixed at every positive time is fixed at every time.
 * `Flow.orbit_apply`: flowing a point does not change its orbit.
 * `Flow.orbit_eq_iff`: two points have the same orbit exactly when one lies on the orbit of the
@@ -38,6 +40,8 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   identity.
 * `Flow.tendstoUniformly_nhds`: on a compact uniform space, the time-`r` maps converge uniformly
   to the time-`s` map as `r → s`.
+* `Flow.exists_pos_forall_abs_le_dist_apply_le`: on a compact pseudometric space, a flow of `ℝ`
+  moves no point far in a short time.
 * `Flow.exists_nhds_isOpen_mapsTo`: near any time, a fixed nonempty open set flows into a given
   nonempty open set.
 * `Flow.continuousVAdd`: the action `ϕ.toAddAction` of a flow is jointly continuous.
@@ -45,11 +49,21 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
   the time-`t` map, with inverse the time-`(-t)` map.
 * `Flow.timeChange`: the time change `t ↦ ϕ (c * t)` of a flow by a factor `c`.
+* `Flow.timeChange_one`, `Flow.timeChange_timeChange`: the time change by `1` is the flow, and time
+  changes compose by multiplying the factors.
+* `Flow.reverse_reverse`: reversing a flow twice gives it back.
 * `Flow.reverse_eq_timeChange_neg_one`: the reversed flow is the time change by `-1`.
+* `Flow.reverse_timeChange`, `Flow.timeChange_neg`: reversing a time change by `c` is the time
+  change by `c` of the reversed flow, and the time change by `-c` is that of the reversed flow
+  by `c`.
 * `IsInvariant.flow_reverse`, `IsInvariant.flow_timeChange`: a set invariant under a flow is
   invariant under its reversal and under its time changes.
 * `Flow.exists_forall_exists_mem_Ioo_apply_mem`: if the forward orbits of the points of a compact
   set all meet an open set, they all meet it before a common time.
+* `Flow.exists_mapsTo_neg_interior_of_isCompact`: if the interior of a backward-invariant set
+  meets every orbit through a compact set, one nonpositive time map carries the compact set into it.
+* `Flow.exists_apply_mem_of_add_le_of_isCompact`: under the same hypotheses, a trajectory in the
+  compact set sufficiently long after time `s` is in the backward-invariant set at time `s`.
 * `Flow.tendsto_abs_atTop_of_forall_apply_ne`: times between points converging to two points that
   no time joins tend to infinity in absolute value.
 * `Flow.homotopic_of_eq_apply`: maps sending each point to two times of its flow line are homotopic.
@@ -85,6 +99,15 @@ theorem map_neg_apply_map [AddGroup τ] (ϕ : Flow τ α) (t : τ) (x : α) : ϕ
 @[simp]
 theorem map_apply_map_neg [AddGroup τ] (ϕ : Flow τ α) (t : τ) (x : α) : ϕ t (ϕ (-t) x) = x := by
   rw [← ϕ.map_add, add_neg_cancel, ϕ.map_zero_apply]
+
+/-- If `W` is invariant under the backward flow, a trajectory in `W` at time `t` is in `W` at
+any earlier time `s`. -/
+theorem apply_mem_of_le_of_apply_mem [AddGroup τ] [Preorder τ] [AddRightMono τ]
+    (ϕ : Flow τ α) {W : Set α} (hW : IsForwardInvariant (fun t ↦ ϕ (-t)) W)
+    {s t : τ} (hst : s ≤ t) {x : α} (hx : ϕ t x ∈ W) : ϕ s x ∈ W := by
+  have h := hW (sub_nonneg.mpr hst) hx
+  dsimp only at h
+  rwa [← ϕ.map_add, neg_sub, sub_add_cancel] at h
 
 /-- A point fixed by the flow at every positive time is fixed at every time. -/
 theorem apply_eq_self_of_forall_pos [AddCommGroup τ] [LinearOrder τ] [IsOrderedAddMonoid τ]
@@ -165,6 +188,17 @@ theorem tendstoUniformly_nhds {X : Type*} [UniformSpace X] [CompactSpace X] [Add
   ContinuousMap.tendsto_iff_tendstoUniformly.1
     ((ContinuousMap.curry ⟨_, ϕ.cont'⟩).continuous.tendsto s)
 
+/-- On a compact space a flow moves no point far in a short time. -/
+theorem exists_pos_forall_abs_le_dist_apply_le {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
+    (g : Flow ℝ X) {η : ℝ} (hη : 0 < η) :
+    ∃ τ > (0 : ℝ), ∀ u : ℝ, |u| ≤ τ → ∀ a, dist (g u a) a ≤ η := by
+  obtain ⟨τ, hτ, hball⟩ := Metric.eventually_nhds_iff.1
+    (Metric.tendstoUniformly_iff.1 (g.tendstoUniformly_nhds 0) η hη)
+  refine ⟨τ / 2, half_pos hτ, fun u hu a ↦ ?_⟩
+  have := hball (y := u) (by rw [Real.dist_eq, sub_zero]; linarith) a
+  rw [g.map_zero_apply, dist_comm] at this
+  exact this.le
+
 open scoped Topology in
 /-- **Flowing an open set into `V` near a time `r`.** For a point `v` of an open set `V` and a time
 `r`, there are a neighbourhood `I` of `r` and a nonempty open set `W` that the time-`s` map sends
@@ -220,6 +254,18 @@ theorem timeChange_apply [NonUnitalNonAssocSemiring τ] [ContinuousMul τ] (ϕ :
     (c t : τ) : ϕ.timeChange c t = ϕ (c * t) :=
   (rfl)
 
+/-- The time change by `1` of a flow is the flow. -/
+@[simp]
+theorem timeChange_one [NonAssocSemiring τ] [ContinuousMul τ] (ϕ : Flow τ α) :
+    ϕ.timeChange 1 = ϕ :=
+  Flow.ext fun t x ↦ by rw [timeChange_apply, one_mul]
+
+/-- The time change by `b` of the time change by `a` is the time change by `a * b`. -/
+@[simp]
+theorem timeChange_timeChange [NonUnitalSemiring τ] [ContinuousMul τ] (ϕ : Flow τ α) (a b : τ) :
+    (ϕ.timeChange a).timeChange b = ϕ.timeChange (a * b) :=
+  Flow.ext fun t x ↦ by rw [timeChange_apply, timeChange_apply, timeChange_apply, mul_assoc]
+
 /-- The time-`t` map of the reversed flow is the time-`(-t)` map. -/
 @[simp]
 theorem coe_reverse_apply [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) (t : τ) :
@@ -232,10 +278,27 @@ theorem coe_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ 
     ⇑ϕ.reverse = fun t ↦ ϕ (-t) :=
   funext ϕ.coe_reverse_apply
 
+/-- Reversing a flow twice gives it back. -/
+@[simp]
+theorem reverse_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) :
+    ϕ.reverse.reverse = ϕ :=
+  Flow.ext fun t x ↦ by rw [reverse_apply, reverse_apply, neg_neg]
+
 /-- The reversed flow is the time change by `-1`. -/
 theorem reverse_eq_timeChange_neg_one [Ring τ] [IsTopologicalRing τ] (ϕ : Flow τ α) :
     ϕ.reverse = ϕ.timeChange (-1) :=
   Flow.ext fun t x ↦ by rw [reverse_apply, timeChange_apply, neg_one_mul]
+
+/-- Reversing the time change by `c` of a flow gives the time change by `c` of the reversed flow. -/
+theorem reverse_timeChange [NonUnitalNonAssocRing τ] [IsTopologicalRing τ] (ϕ : Flow τ α)
+    (c : τ) : (ϕ.timeChange c).reverse = ϕ.reverse.timeChange c :=
+  Flow.ext fun t x ↦ by rw [reverse_apply, timeChange_apply, timeChange_apply, reverse_apply,
+    mul_neg]
+
+/-- The time change by `-c` of a flow is the time change by `c` of the reversed flow. -/
+theorem timeChange_neg [NonUnitalNonAssocRing τ] [IsTopologicalRing τ] (ϕ : Flow τ α) (c : τ) :
+    ϕ.timeChange (-c) = ϕ.reverse.timeChange c :=
+  Flow.ext fun t x ↦ by rw [timeChange_apply, timeChange_apply, reverse_apply, neg_mul]
 
 /-- A set invariant under a flow is invariant under the reversed flow. -/
 theorem _root_.IsInvariant.flow_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ]
@@ -264,6 +327,40 @@ theorem exists_forall_exists_mem_Ioo_apply_mem [AddZero τ] [Preorder τ] [IsDir
   obtain ⟨σ, hσ, hσW⟩ := h x hx
   obtain ⟨T, hT⟩ := exists_gt σ
   exact Set.mem_iUnion.2 ⟨T, σ, ⟨hσ, hT⟩, hσW⟩
+
+/-- If `W` is backward-invariant and its interior meets every orbit through a compact set `K`,
+then `K` is carried into `interior W` by a single nonpositive time map. -/
+theorem exists_mapsTo_neg_interior_of_isCompact [AddGroup τ] [Preorder τ] [AddLeftMono τ]
+    [IsDirectedOrder τ] (ϕ : Flow τ α) {W : Set α} (hW : IsForwardInvariant (fun t ↦ ϕ (-t)) W)
+    {K : Set α} (hcover : ∀ x ∈ K, ∃ t : τ, ϕ (-t) x ∈ interior W) (hK : IsCompact K) :
+    ∃ t : τ, 0 ≤ t ∧ Set.MapsTo (ϕ (-t)) K (interior W) := by
+  let U : τ → Set α := fun t ↦ ϕ (-t) ⁻¹' interior W
+  have hmono : Monotone U := by
+    intro a b hab x hx
+    have hback : IsForwardInvariant (fun t ↦ ϕ (-t)) (interior W) :=
+      fun t ht ↦ (ϕ.toHomeomorph (-t)).isOpenMap.mapsTo_interior (hW ht)
+    simp only [U, Set.mem_preimage] at hx ⊢
+    have h := hback (le_neg_add_iff_le.mpr hab) hx
+    dsimp only at h
+    rwa [← ϕ.map_add, neg_add_rev, neg_neg, add_neg_cancel_right] at h
+  obtain ⟨t, ht⟩ := hK.elim_directed_cover U
+    (fun t ↦ isOpen_interior.preimage (ϕ.continuous_toFun (-t)))
+    (fun x hx ↦ Set.mem_iUnion.mpr (hcover x hx)) hmono.directed_le
+  obtain ⟨u, hu, htu⟩ := exists_ge_ge (0 : τ) t
+  exact ⟨u, hu, ht.trans (hmono htu)⟩
+
+/-- If `W` is backward-invariant and its interior meets every orbit through a compact set `K`,
+then a trajectory in `K` sufficiently far after time `s` must already be in `W` at time `s`. -/
+theorem exists_apply_mem_of_add_le_of_isCompact [AddGroup τ] [Preorder τ] [AddLeftMono τ]
+    [AddRightMono τ] [IsDirectedOrder τ] (ϕ : Flow τ α) {W : Set α}
+    (hW : IsForwardInvariant (fun t ↦ ϕ (-t)) W)
+    {K : Set α} (hcover : ∀ x ∈ K, ∃ t : τ, ϕ (-t) x ∈ interior W) (hK : IsCompact K) :
+    ∃ T : τ, 0 ≤ T ∧ ∀ (s t : τ) (x : α), T + s ≤ t → ϕ t x ∈ K → ϕ s x ∈ W := by
+  obtain ⟨T, hT₀, hT⟩ := ϕ.exists_mapsTo_neg_interior_of_isCompact hW hcover hK
+  refine ⟨T, hT₀, fun s t x hst hx ↦ ?_⟩
+  have h := interior_subset (hT hx)
+  rw [← ϕ.map_add] at h
+  exact ϕ.apply_mem_of_le_of_apply_mem hW (le_neg_add_iff_add_le.mpr hst) h
 
 /-- **Times between converging points diverge when no time joins the limits.** Let `y n → y₀` and
 `ϕ (t n) (y n) → z₀` along a filter. If no time carries `y₀` to `z₀`, then `|t n| → ∞`. Indeed, the

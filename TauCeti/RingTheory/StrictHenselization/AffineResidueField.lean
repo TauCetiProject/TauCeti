@@ -27,11 +27,11 @@ open IsLocalRing Polynomial TauCeti.Polynomial
 
 namespace TauCeti.StrictHenselization
 
-universe u
+universe u v
 
 section CommRing
 
-variable (R Ω : Type u) [CommRing R] [CommRing Ω] [Algebra R Ω]
+variable (R : Type u) (Ω : Type v) [CommRing R] [CommRing Ω] [Algebra R Ω]
 
 private theorem exists_toTarget_eq_algebraMap_residueField
     (p : Ideal R) [p.IsPrime] [Algebra p.ResidueField Ω] [IsScalarTower R p.ResidueField Ω]
@@ -84,7 +84,7 @@ theorem toTarget_surjective_of_residueField (p : Ideal R) [p.IsPrime]
 
 end CommRing
 
-variable (R Ω : Type u) [CommRing R] [Field Ω] [Algebra R Ω]
+variable (R : Type u) (Ω : Type v) [CommRing R] [Field Ω] [Algebra R Ω]
 
 /-- For a separably closed target separable over the residue field of the base prime,
 the colimit of pointed étale neighbourhoods is strictly henselian. -/

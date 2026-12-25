@@ -264,6 +264,34 @@ lemma relativePicardDegreeZeroToFppfSheafOfMul_app_apply {T : (Over S)ᵒᵖ}
   rw [relativePicardDegreeZeroToFppfSheafOfMul]
   rfl
 
+/-- Sheafification followed by the multiplicative presentation agrees with the map on
+underlying sets, after any natural transformation to the degree-zero presheaf. -/
+theorem whiskerRight_relativePicardDegreeZeroToFppfSheaf_eq
+    {F : (Over S)ᵒᵖ ⥤ CommGrpCat.{u + 1}} (φ : F ⟶ relativePicardDegreeZeroFunctor f) :
+    Functor.whiskerRight
+        (Functor.whiskerRight φ CommGrpCat.toAddCommGrp ≫
+          eqToHom (relativePicardDegreeZeroAddPresheaf_eq f).symm ≫
+          relativePicardDegreeZeroToFppfSheaf f)
+        (AddCommGrpCat.toCommGrp ⋙ forget CommGrpCat) =
+      Functor.whiskerRight φ (forget CommGrpCat) ≫ relativePicardDegreeZeroToFppfSheafOfMul f := by
+  ext T a
+  -- Normalize the carrier of the additive and multiplicative presentations before rewriting.
+  change ↑(F.obj T) at a
+  -- The two presentations have definitionally equal carriers, but the concrete-category
+  -- composition rewrite cannot match across the unreduced Additive and Multiplicative tags.
+  change Multiplicative.ofAdd
+      ((relativePicardDegreeZeroToFppfSheaf f).app T
+        ((eqToHom (relativePicardDegreeZeroAddPresheaf_eq f).symm).app T
+          (Additive.ofMul (φ.app T a)))) =
+    Multiplicative.ofAdd ((relativePicardDegreeZeroToFppfSheafOfMul f).app T (φ.app T a))
+  have happ := ConcreteCategory.congr_hom
+    (eqToHom_app (relativePicardDegreeZeroAddPresheaf_eq f).symm T) (Additive.ofMul (φ.app T a))
+  have htransport := happ.trans
+    (relativePicardDegreeZeroAddPresheaf_eqToHom_symm_app f T (Additive.ofMul (φ.app T a)))
+  have h := congrArg (fun c ↦ (relativePicardDegreeZeroToFppfSheaf f).app T c) htransport
+  exact congrArg Multiplicative.ofAdd
+    (h.trans (relativePicardDegreeZeroToFppfSheafOfMul_app_apply f (φ.app T a)).symm)
+
 /-- Every section of the degree-zero relative Picard fppf sheaf is fppf-locally represented by a
 section of the degree-zero relative Picard presheaf. -/
 instance isLocallySurjective_relativePicardDegreeZeroToFppfSheaf :
@@ -315,6 +343,25 @@ theorem relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf {T : (Over S)ᵒ
       (relativePicardToFppfSheaf f).app T ((relativePicardDegreeZeroAddPresheafι f).app T c) :=
   ConcreteCategory.congr_hom (NatTrans.congr_app
     (relativePicardDegreeZeroToFppfSheaf_comp_relativePicardDegreeZeroFppfSheafι_hom f) T) c
+
+/-- The image in the full Picard fppf sheaf of a class sheafified in degree zero agrees with
+its sheafification as a class in the full relative Picard presheaf. -/
+@[simp↓]
+theorem relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf_mk {T : (Over S)ᵒᵖ}
+    (c : (relativePicardPresheaf f).obj T)
+    (hc : c ∈ (relativePicardDegreeZeroSubfunctor f).obj T) :
+    (relativePicardDegreeZeroFppfSheafι f).hom.app T
+        ((relativePicardDegreeZeroToFppfSheaf f).app T
+          (relativePicardDegreeZeroAddPresheafAddEquiv f T
+            (Additive.ofMul (relativePicardDegreeZeroFunctor.mk f c hc)))) =
+      (relativePicardToFppfSheafOfMul f).app T c := by
+  obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective c
+  have hclass : (relativePicardDegreeZeroFunctorι f).app T
+      (relativePicardDegreeZeroFunctor.mk f c hc) = QuotientGroup.mk a := by
+    rw [relativePicardDegreeZeroFunctorι_app_mk, ha]
+  rw [relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf,
+    relativePicardDegreeZeroAddPresheafι_app_addEquiv_ofMul f _ _ hclass,
+    ← relativePicardToFppfSheafOfMul_app_mk, ha]
 
 /-- **Universal property of the degree-zero relative Picard fppf sheaf.** Maps from its
 sheafification to an fppf sheaf `F` are naturally equivalent to maps from the additive

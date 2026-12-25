@@ -275,6 +275,14 @@ theorem kummerCoeffPairing_kummerCupPairing_of_eq_pow {x : KummerCoeff F n} {i :
   rw [galRepOfModuleEquiv_kummerCoeffPairing, map_zsmul]
   exact kummerCupPairing_bil_apply ζ hζ (by simpa only [AddEquiv.symm_apply_apply] using hx) _
 
+/-- On explicit Kummer coefficients, pairing the chosen root `ζ` with `y` gives `y`. -/
+@[simp]
+theorem kummerCoeffPairing_kummerCupPairing_generator (y : KummerCoeff F n) :
+    kummerCoeffPairing (kummerCupPairing ζ hζ)
+      ((galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm (muNRepGenerator ζ hζ)) y = y := by
+  rw [kummerCoeffPairing_kummerCupPairing_of_eq_pow ζ hζ (i := 1), one_zsmul]
+  rw [zpow_one, coe_galRepOfModuleEquiv_symm_muNRepGenerator hζ]
+
 /-- The Kummer coefficient pairing is scalar multiplication by the chosen-root coordinate. -/
 @[simp]
 theorem kummerCupPairing_bil (x y : (muNRep n F).V) :
