@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 
@@ -21,10 +19,10 @@ Let `F(z) = ∑ aₙ e^{-nz}` converge on the vertical line `Re z = t`. The func
 circle `‖q‖ = e^{-t}` written in the coordinate `q = e^{-z}`; for a series converging on the right
 half-plane it holds on every line `Re z = t > 0`.
 
-In the circle method the circle is split into the major arc `|θ| ≤ t` and the minor arcs
-`t ≤ |θ| ≤ π`. A bound `‖F(t + iθ)‖ ≤ B` on the minor arcs bounds their contribution by
+In the circle method the circle is split into a major arc `|θ| ≤ δ` and the minor arcs
+`δ ≤ |θ| ≤ π`. A bound `‖F(t + iθ)‖ ≤ B` on the minor arcs bounds their contribution by
 `B e^{nt}`. If `F` is smaller than `t^β e^{A/t}` on the minor arcs by a factor `e^{-c/t}`, then at
-the saddle-point radius `t = √(A/n)` the minor arcs are negligible against
+the saddle-point radius `t = √(A/n)`, with `δ = t`, the minor arcs are negligible against
 `e^{2√(An)} n^{-β/2-3/4}`, the order of the major-arc integral when `F(z)` behaves like
 `z^β e^{A/z}` as `z → 0`. What remains of `aₙ` is the major-arc integral, which a Gaussian
 approximation evaluates.
@@ -33,12 +31,12 @@ approximation evaluates.
 
 * `TauCeti.integral_mul_cexp_eq_two_pi_mul`: if `F(t + iθ) = ∑ aₘ e^{-m(t + iθ)}` for every real
   `θ`, then `∫_{-π}^{π} F(t + iθ) e^{n(t + iθ)} dθ = 2π aₙ`.
-* `TauCeti.differentiableOn_of_hasSum_mul_cexp_neg_pow`: a series converging on the right
-  half-plane has a holomorphic sum there.
-* `TauCeti.norm_sub_inv_two_pi_mul_integral_le`: for `0 ≤ t ≤ π`, the minor arcs contribute at
-  most `B e^{nt}`.
-* `TauCeti.isLittleO_sub_inv_two_pi_mul_integral`: for a series converging on the right
-  half-plane, at `t = √(A/n)` the minor arcs are `o(e^{2√(An)} n^{-β/2-3/4})`.
+* `TauCeti.norm_sub_inv_two_pi_mul_integral_le`: for `0 ≤ δ ≤ π`, if `‖F(t + iθ)‖ ≤ B` on the
+  minor arcs `δ ≤ |θ| ≤ π`, then the minor arcs contribute at most `B e^{nt}`.
+* `TauCeti.isLittleO_sub_inv_two_pi_mul_integral`: if the series converges on the right
+  half-plane and `‖F(t + iθ)‖ ≤ M t^β e^{(A - c)/t}` on the minor arcs `t ≤ |θ| ≤ π` for some
+  `c > 0` and all small `t > 0`, then at `t = √(A/n)` the minor arcs contribute
+  `o(e^{2√(An)} n^{-β/2-3/4})`.
 
 ## References
 
@@ -71,8 +69,8 @@ private lemma norm_mul_cexp_neg_pow (a : ℂ) (t θ : ℝ) (m : ℕ) :
     ‖a * cexp (-(t + θ * I)) ^ m‖ = ‖a * cexp (-t) ^ m‖ := by
   simp [norm_pow, Complex.norm_exp]
 
-/-- On a line `Re z = t` of convergence, `∑ aₘ e^{-mz}` converges absolutely: a convergent
-series of complex numbers is absolutely convergent. -/
+/-- On a line `Re z = t` of convergence, `∑ aₘ e^{-mz}` converges absolutely: an unconditionally
+convergent series of complex numbers (`HasSum`) is absolutely convergent. -/
 private lemma summable_norm_mul_cexp_neg_pow {a : ℕ → ℂ} {F : ℂ → ℂ} {t : ℝ}
     (hF : ∀ θ : ℝ, HasSum (fun m ↦ a m * cexp (-(t + θ * I)) ^ m) (F (t + θ * I))) :
     Summable fun m ↦ ‖a m * cexp (-t) ^ m‖ :=
@@ -105,28 +103,6 @@ theorem integral_mul_cexp_eq_two_pi_mul {a : ℕ → ℂ} {F : ℂ → ℂ} {t :
   simp_rw [hint] at hsum
   exact hsum.unique (hasSum_ite_eq n _)
 
-/-- **Holomorphy on the right half-plane.** If `F(z) = ∑ aₙ e^{-nz}` for `Re z > 0`, then `F` is
-holomorphic on the right half-plane: on each half-plane `Re z > t > 0` the series is dominated by
-the absolutely convergent series `∑ ‖aₙ e^{-nt}‖`. -/
-theorem differentiableOn_of_hasSum_mul_cexp_neg_pow {a : ℕ → ℂ} {F : ℂ → ℂ}
-    (hF : ∀ z : ℂ, 0 < z.re → HasSum (fun n ↦ a n * cexp (-z) ^ n) (F z)) :
-    DifferentiableOn ℂ F {z : ℂ | 0 < z.re} := by
-  rintro z (hz : 0 < z.re)
-  have ht : 0 < z.re / 2 := half_pos hz
-  set U : Set ℂ := {w : ℂ | z.re / 2 < w.re}
-  have hU : IsOpen U := isOpen_lt continuous_const continuous_re
-  have hs : Summable fun n ↦ ‖a n * cexp (-((z.re / 2 : ℝ) : ℂ)) ^ n‖ :=
-    summable_norm_iff.2 (hF _ (by simpa using ht)).summable
-  have hd : DifferentiableOn ℂ (fun w ↦ ∑' n, a n * cexp (-w) ^ n) U :=
-    differentiableOn_tsum_of_summable_norm hs (fun n ↦ by fun_prop) hU fun n w hw ↦ by
-      simp only [norm_mul, norm_pow, Complex.norm_exp, neg_re, ofReal_re]
-      gcongr
-      exact hw.le
-  have hFU : DifferentiableOn ℂ F U :=
-    hd.congr fun w hw ↦ (hF w (ht.trans hw)).tsum_eq.symm
-  have hzU : z ∈ U := by simpa [U] using half_lt_self hz
-  exact (hFU.differentiableAt (hU.mem_nhds hzU)).differentiableWithinAt
-
 /-- On a line `Re z = t` of convergence, the sum of `∑ aₘ e^{-mz}` is continuous. -/
 private lemma continuous_of_hasSum {a : ℕ → ℂ} {F : ℂ → ℂ} {t : ℝ}
     (hF : ∀ θ : ℝ, HasSum (fun m ↦ a m * cexp (-(t + θ * I)) ^ m) (F (t + θ * I))) :
@@ -137,14 +113,14 @@ private lemma continuous_of_hasSum {a : ℕ → ℂ} {F : ℂ → ℂ} {t : ℝ}
   exact continuous_tsum (fun m ↦ by fun_prop) (summable_norm_mul_cexp_neg_pow hF)
     fun m θ ↦ (norm_mul_cexp_neg_pow _ _ _ _).le
 
-/-- **The minor arcs.** Let `0 ≤ t ≤ π` and `F(t + iθ) = ∑ aₘ e^{-m(t + iθ)}` for every real
-`θ`. If `‖F(t + iθ)‖ ≤ B` on the minor arcs `t ≤ |θ| ≤ π`, then `aₙ` differs from the major-arc
-integral `(2π)⁻¹ ∫_{-t}^{t} F(t + iθ) e^{n(t + iθ)} dθ` by at most `B e^{nt}`. -/
-theorem norm_sub_inv_two_pi_mul_integral_le {a : ℕ → ℂ} {F : ℂ → ℂ} {t B : ℝ} (ht : 0 ≤ t)
-    (htπ : t ≤ π)
+/-- **The minor arcs.** Let `0 ≤ δ ≤ π` and `F(t + iθ) = ∑ aₘ e^{-m(t + iθ)}` for every real
+`θ`. If `‖F(t + iθ)‖ ≤ B` on the minor arcs `δ ≤ |θ| ≤ π`, then `aₙ` differs from the major-arc
+integral `(2π)⁻¹ ∫_{-δ}^{δ} F(t + iθ) e^{n(t + iθ)} dθ` by at most `B e^{nt}`. -/
+theorem norm_sub_inv_two_pi_mul_integral_le {a : ℕ → ℂ} {F : ℂ → ℂ} {t δ B : ℝ} (hδ : 0 ≤ δ)
+    (hδπ : δ ≤ π)
     (hF : ∀ θ : ℝ, HasSum (fun m ↦ a m * cexp (-(t + θ * I)) ^ m) (F (t + θ * I)))
-    (hB : ∀ θ : ℝ, t ≤ |θ| → |θ| ≤ π → ‖F (t + θ * I)‖ ≤ B) (n : ℕ) :
-    ‖a n - (2 * π)⁻¹ * ∫ θ in -t..t, F (t + θ * I) * cexp (n * (t + θ * I))‖ ≤
+    (hB : ∀ θ : ℝ, δ ≤ |θ| → |θ| ≤ π → ‖F (t + θ * I)‖ ≤ B) (n : ℕ) :
+    ‖a n - (2 * π)⁻¹ * ∫ θ in -δ..δ, F (t + θ * I) * cexp (n * (t + θ * I))‖ ≤
       B * Real.exp (n * t) := by
   set f : ℝ → ℂ := fun θ ↦ F (t + θ * I) * cexp (n * (t + θ * I))
   have hf : Continuous f := (continuous_of_hasSum hF).mul (by fun_prop)
@@ -152,7 +128,7 @@ theorem norm_sub_inv_two_pi_mul_integral_le {a : ℕ → ℂ} {F : ℂ → ℂ} 
     (abs_of_pos Real.pi_pos).le)
   -- Each of the two minor arcs has length at most `π`, and `‖f‖ ≤ B e^{nt}` on it.
   have hside (u v : ℝ) (huv : u ≤ v) (hlen : v - u ≤ π)
-      (hθ : ∀ θ ∈ Set.Ioc u v, t ≤ |θ| ∧ |θ| ≤ π) :
+      (hθ : ∀ θ ∈ Set.Ioc u v, δ ≤ |θ| ∧ |θ| ≤ π) :
       ‖∫ θ in u..v, f θ‖ ≤ B * Real.exp (n * t) * π := by
     refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := B * Real.exp (n * t))
       fun θ hθ' ↦ ?_).trans ?_
@@ -163,28 +139,28 @@ theorem norm_sub_inv_two_pi_mul_integral_le {a : ℕ → ℂ} {F : ℂ → ℂ} 
       · simp
     · rw [abs_of_nonneg (sub_nonneg.2 huv)]
       gcongr
-  have hleft := hside (-π) (-t) (by linarith) (by linarith) fun θ hθ ↦
+  have hleft := hside (-π) (-δ) (by linarith) (by linarith) fun θ hθ ↦
     ⟨by rw [abs_of_nonpos (by linarith [hθ.2])]; linarith [hθ.2],
       by rw [abs_le]; constructor <;> linarith [hθ.1, hθ.2]⟩
-  have hright := hside t π htπ (by linarith) fun θ hθ ↦
+  have hright := hside δ π hδπ (by linarith) fun θ hθ ↦
     ⟨by rw [abs_of_pos (by linarith [hθ.1])]; exact hθ.1.le,
       by rw [abs_le]; constructor <;> linarith [hθ.1, hθ.2]⟩
-  -- Split `[-π, π]` into `[-π, -t]`, the major arc `[-t, t]` and `[t, π]`.
+  -- Split `[-π, π]` into `[-π, -δ]`, the major arc `[-δ, δ]` and `[δ, π]`.
   have hsplit : ∫ θ in -π..π, f θ =
-      (∫ θ in -π..-t, f θ) + (∫ θ in -t..t, f θ) + ∫ θ in t..π, f θ := by
+      (∫ θ in -π..-δ, f θ) + (∫ θ in -δ..δ, f θ) + ∫ θ in δ..π, f θ := by
     rw [intervalIntegral.integral_add_adjacent_intervals (hf.intervalIntegrable _ _)
         (hf.intervalIntegrable _ _),
       intervalIntegral.integral_add_adjacent_intervals (hf.intervalIntegrable _ _)
         (hf.intervalIntegrable _ _)]
-  have heq : a n - (2 * π)⁻¹ * ∫ θ in -t..t, f θ =
-      (2 * π)⁻¹ * ((∫ θ in -π..-t, f θ) + ∫ θ in t..π, f θ) := by
+  have heq : a n - (2 * π)⁻¹ * ∫ θ in -δ..δ, f θ =
+      (2 * π)⁻¹ * ((∫ θ in -π..-δ, f θ) + ∫ θ in δ..π, f θ) := by
     have hcore : ∫ θ in -π..π, f θ = 2 * π * a n := integral_mul_cexp_eq_two_pi_mul hF n
     rw [hsplit] at hcore
     push_cast
     field_simp
     linear_combination -hcore
   rw [heq, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-  calc (2 * π)⁻¹ * ‖(∫ θ in -π..-t, f θ) + ∫ θ in t..π, f θ‖
+  calc (2 * π)⁻¹ * ‖(∫ θ in -π..-δ, f θ) + ∫ θ in δ..π, f θ‖
       ≤ (2 * π)⁻¹ * (B * Real.exp (n * t) * π + B * Real.exp (n * t) * π) := by
         gcongr
         exact (norm_add_le _ _).trans (add_le_add hleft hright)
