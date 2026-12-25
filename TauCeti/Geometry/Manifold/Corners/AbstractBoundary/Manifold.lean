@@ -50,8 +50,10 @@ the manifold one dimension down.
 * `ModelWithCorners.AbstractBoundary.contMDiff_point`: the map from the abstract boundary to `M`
   is `C^n`.
 * `ModelWithCorners.AbstractBoundary.isImmersion_point`: the map from the abstract boundary to `M`
-  is a `C^n` immersion. Together with `ModelWithCorners.AbstractBoundary.isProperMap_point` it is
-  a proper immersion whose image is the boundary of `M`.
+  is a `C^n` immersion. For `n ≠ 0`, together with
+  `ModelWithCorners.AbstractBoundary.isProperMap_point` and
+  `ModelWithCorners.AbstractBoundary.range_point`, it is a proper immersion onto
+  `(𝓡c (m + 1)).boundary M`.
 
 ## References
 
@@ -144,6 +146,14 @@ theorem faceChart_source : (faceChart he i hs).source =
   rw [mem_preimage, faceCoordChart, OpenPartialHomeomorph.subtypeCoord_source, mem_preimage]
   exact (fun p : {p : M // p ∈ e.source ∧ e.extend (𝓡c (m + 1)) p i = 0} ↦ p.property.1) _
 
+/-- A point of the source of a face chart lies over the source of the chart of `M` it comes
+from. -/
+theorem point_mem_source_of_mem_faceChart_source {b : (𝓡c (m + 1)).AbstractBoundary M}
+    (hb : b ∈ (faceChart he i hs).source) : b.point ∈ e.source := by
+  obtain ⟨p, hp⟩ := faceChart_source (hs := hs) ▸ hb
+  rw [← hp, point_faceSection]
+  exact p.property.1
+
 /-- The target of a face chart is the preimage of the target of the chart of `M` under the
 inclusion of the quadrant onto the face `z i = 0`. -/
 @[simp]
@@ -222,6 +232,17 @@ theorem point_extend_faceChart_symm {y : EuclideanSpace ℝ (Fin m)}
     point_faceChart_symm hy, OpenPartialHomeomorph.extend_coe_symm, comp_apply,
     modelWithCornersEuclideanQuadrant_apply,
     modelWithCornersEuclideanQuadrant_symm_euclideanQuadrantFaceParam]
+
+/-- On the target of an extended face chart, the map from the abstract boundary to `M`, read in
+that face chart and the extended chart of `M` it comes from, is the insertion of a zero
+coordinate in slot `i`. -/
+theorem extend_point_extend_faceChart_symm {y : EuclideanSpace ℝ (Fin m)}
+    (hy : y ∈ ((faceChart he i hs).extend (𝓡c m)).target) :
+    e.extend (𝓡c (m + 1)) (((faceChart he i hs).extend (𝓡c m)).symm y).point =
+      euclideanQuadrantFaceParam i y := by
+  rw [point_extend_faceChart_symm hy]
+  rw [extend_faceChart_target] at hy
+  exact (e.extend (𝓡c (m + 1))).right_inv hy
 
 /-! ### The manifold structure -/
 
@@ -338,14 +359,6 @@ instance isManifold [IsManifold (𝓡c (m + 1)) n M] :
     obtain ⟨e', he', j, hs', rfl⟩ := mem_atlas_iff.1 hc'
     exact contDiffOn_faceChart_symm_trans he' hs'
 
-/-- A point of the source of a face chart lies over the source of the chart of `M` it comes
-from. -/
-private theorem point_mem_source_of_mem_faceChart_source {b : (𝓡c (m + 1)).AbstractBoundary M}
-    (hb : b ∈ (faceChart he i hs).source) : b.point ∈ e.source := by
-  obtain ⟨p, hp⟩ := faceChart_source (hs := hs) ▸ hb
-  rw [← hp, point_faceSection]
-  exact p.property.1
-
 /-- **The map from the abstract boundary to `M` is `C^n`.** In a face chart and the chart of `M`
 it comes from, it is the insertion of a zero coordinate. -/
 theorem contMDiff_point [IsManifold (𝓡c (m + 1)) n M] :
@@ -362,9 +375,7 @@ theorem contMDiff_point [IsManifold (𝓡c (m + 1)) n M] :
   refine (euclideanQuadrantFaceParam i).contDiff.contDiffWithinAt.congr_of_eventuallyEq_of_mem
     ?_ (by rw [OpenPartialHomeomorph.extend_coe]; exact mem_range_self _)
   filter_upwards [(faceChart he i hs).extend_target_mem_nhdsWithin hb] with y hy
-  rw [comp_apply, comp_apply, point_extend_faceChart_symm hy]
-  rw [extend_faceChart_target] at hy
-  exact (e.extend (𝓡c (m + 1))).right_inv hy
+  exact extend_point_extend_faceChart_symm hy
 
 /-- **The map from the abstract boundary to `M` is a `C^n` immersion.** In a face chart along the
 coordinate `i` and the chart of `M` it comes from, it is the insertion of a zero coordinate in
@@ -383,9 +394,7 @@ theorem isImmersion_point [IsManifold (𝓡c (m + 1)) n M] :
     (point_mem_source_of_mem_faceChart_source hb)
     (IsManifold.subset_maximalAtlas (mem_atlas_iff.2 ⟨e, he, i, hs, rfl⟩))
     (IsManifold.subset_maximalAtlas he) fun y hy ↦ ?_
-  rw [comp_apply, comp_apply, point_extend_faceChart_symm hy, comp_apply,
-    euclideanQuadrantFaceNormalEquiv_apply_zero]
-  rw [extend_faceChart_target] at hy
-  exact (e.extend (𝓡c (m + 1))).right_inv hy
+  rw [comp_apply, comp_apply, extend_point_extend_faceChart_symm hy, comp_apply,
+    euclideanQuadrantFaceNormalEquiv_apply_zero_eq_faceParam]
 
 end ModelWithCorners.AbstractBoundary

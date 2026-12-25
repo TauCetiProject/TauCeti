@@ -446,39 +446,6 @@ theorem point_mem_boundary (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (hn : n
   rw [← range_point hJ hn]
   exact mem_range_self b
 
-/-- **The abstract boundary of a Hausdorff manifold with corners is Hausdorff.** -/
-theorem t2Space [T2Space M] (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (hn : n ≠ 0) :
-    T2Space (J.AbstractBoundary M) := by
-  refine ⟨fun b₁ b₂ hb ↦ ?_⟩
-  by_cases hx : b₁.point = b₂.point
-  · obtain ⟨e, he, i, hi, ⟨x, hxe, hix⟩, rfl⟩ := exists_faceSection_eq b₁
-    obtain ⟨e', he', j, hj, ⟨y, hye, hjy⟩, rfl⟩ := exists_faceSection_eq b₂
-    obtain rfl : x = y := hx
-    -- The second face is, near `x`, a face `k ≠ i` of the first chart.
-    obtain ⟨k, hk, hkx, hjk⟩ := exists_faceGerm_eq hJ hn (IsManifold.subset_maximalAtlas he)
-      (IsManifold.subset_maximalAtlas he') hxe hye ((forall_mem_range_nonneg_iff hJ).1 hj) hjy
-    refine ⟨range (faceSection he hi),
-      range (faceSection he' hj) ∩
-        point ⁻¹' (e.source ∩ {y | J.faceGerm e' j y = J.faceGerm e k y}),
-      isOpen_range_faceSection, isOpen_range_faceSection.inter
-        ((e.open_source.inter (isOpen_setOf_faceGerm_eq e' e j k)).preimage continuous_point),
-      mem_range_self _, ⟨mem_range_self _, hxe, hjk⟩, ?_⟩
-    rw [Set.disjoint_left]
-    rintro _ ⟨⟨p, hp⟩, rfl⟩ ⟨⟨⟨q, hq⟩, hpq⟩, _, hp'⟩
-    obtain ⟨hpq, hgerm⟩ := faceSection_eq_faceSection_iff.1 hpq.symm
-    obtain rfl : p = q := hpq
-    simp only [point_faceSection, mem_ofPred_eq] at hp'
-    -- At `p` the faces `i` and `k` of `e` have the same germ, so `i = k`; then `b₁ = b₂`.
-    have hik : i = k := eq_of_faceGerm_eq hJ hp.1 hp.2
-      (extend_apply_eq_zero_of_faceGerm_eq hp'.symm hq.2) (hgerm.trans hp')
-    subst hik
-    exact hb (faceSection_eq_faceSection_iff.2 ⟨rfl, hjk.symm⟩)
-  · obtain ⟨U, V, hU, hV, hbU, hbV, hUV⟩ := t2_separation hx
-    exact ⟨_, _, hU.preimage continuous_point, hV.preimage continuous_point, hbU, hbV,
-      hUV.preimage _⟩
-
-/-! #### Properness and second countability -/
-
 /-- **A chart sees every point of the abstract boundary over its source.** On a `C¹` manifold,
 every point `b` of the abstract boundary lying over the source of a chart `e` of the atlas lies on
 the face section of `e` along some coordinate. -/
@@ -492,6 +459,29 @@ theorem exists_faceSection_eq_of_mem_source (hJ : range J = {z | ∀ i ∈ S, 0 
     (IsManifold.subset_maximalAtlas he') hb hxe' ((forall_mem_range_nonneg_iff hJ).1 hj) hjx
   exact ⟨k, (forall_mem_range_nonneg_iff hJ).2 hk, hkx,
     faceSection_eq_faceSection_iff.2 ⟨rfl, hjk.symm⟩⟩
+
+/-- **The abstract boundary of a Hausdorff manifold with corners is Hausdorff.** -/
+theorem t2Space [T2Space M] (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (hn : n ≠ 0) :
+    T2Space (J.AbstractBoundary M) := by
+  refine ⟨fun b₁ b₂ hb ↦ ?_⟩
+  by_cases hx : b₁.point = b₂.point
+  · obtain ⟨e, he, i, hi, ⟨x, hxe, hix⟩, rfl⟩ := exists_faceSection_eq b₁
+    replace hx : x = b₂.point := hx
+    -- The second point lies on a face section of the same chart, along a coordinate `k`.
+    obtain ⟨k, hk, hkx, hb₂⟩ := exists_faceSection_eq_of_mem_source hJ hn he (hx ▸ hxe)
+    refine ⟨range (faceSection he hi), range (faceSection he hk), isOpen_range_faceSection,
+      isOpen_range_faceSection, mem_range_self _, ⟨_, hb₂⟩, ?_⟩
+    rw [Set.disjoint_left]
+    rintro _ ⟨⟨p, hp⟩, rfl⟩ ⟨⟨q, hq⟩, hqp⟩
+    obtain ⟨rfl, hgerm⟩ := faceSection_eq_faceSection_iff.1 hqp
+    -- At `q` the faces `i` and `k` of `e` have the same germ, so `i = k`; then `b₁ = b₂`.
+    obtain rfl : i = k := eq_of_faceGerm_eq hJ hp.1 hp.2 hq.2 hgerm.symm
+    exact hb ((faceSection_eq_faceSection_iff.2 ⟨hx, rfl⟩).trans hb₂)
+  · obtain ⟨U, V, hU, hV, hbU, hbV, hUV⟩ := t2_separation hx
+    exact ⟨_, _, hU.preimage continuous_point, hV.preimage continuous_point, hbU, hbV,
+      hUV.preimage _⟩
+
+/-! #### Properness and second countability -/
 
 /-- Every fibre of the map from the abstract boundary to `M` is finite. -/
 theorem finite_preimage_point (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (hn : n ≠ 0) (x : M) :
@@ -538,11 +528,11 @@ private theorem isClosedMap_restrictPreimage_source (hJ : range J = {z | ∀ i �
     exact isClosed_singleton.preimage hcont
   exact hg.isClosedMap _ (hC.preimage ((continuous_faceSection).subtype_mk _))
 
-/-- **The map from the abstract boundary to `M` is proper.** It is closed, as it is over the
-source of each chart, and its fibres are finite. In particular the preimage of a compact subset
-of `M`, such as the support of a compactly supported form, is compact. -/
+/-- **The map from the abstract boundary to `M` is proper.** In particular the preimage of a
+compact subset of `M`, such as the support of a compactly supported form, is compact. -/
 theorem isProperMap_point (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (hn : n ≠ 0) :
     IsProperMap (point : J.AbstractBoundary M → M) := by
+  -- The map is closed, as it is over the source of each chart, and its fibres are finite.
   refine isProperMap_iff_isClosedMap_and_compact_fibers.2
     ⟨continuous_point, ?_, fun x ↦ (finite_preimage_point hJ hn x).isCompact⟩
   have hU : IsOpenCover fun x : M ↦ (⟨(chartAt H x).source, (chartAt H x).open_source⟩ : Opens M) :=
@@ -551,12 +541,12 @@ theorem isProperMap_point (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (hn : n 
   exact hU.isClosedMap_iff_restrictPreimage.2 fun x ↦
     isClosedMap_restrictPreimage_source hJ hn (chart_mem_atlas H x)
 
-/-- **The abstract boundary of a second-countable manifold with corners is second countable.**
-Countably many charts cover `M`, and the finitely many face sections of each are second-countable
-open pieces covering the abstract boundary over its source. -/
+/-- **The abstract boundary of a second-countable manifold with corners is second countable.** -/
 theorem secondCountableTopology [SecondCountableTopology M]
     (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (hn : n ≠ 0) :
     SecondCountableTopology (J.AbstractBoundary M) := by
+  -- Countably many charts cover `M`, and the finitely many face sections of each are
+  -- second-countable open pieces covering the abstract boundary over its source.
   obtain ⟨s, hsc, hsU⟩ :=
     TopologicalSpace.countable_cover_nhds fun x : M ↦ chart_source_mem_nhds H x
   have := hsc.to_subtype

@@ -94,8 +94,8 @@ theorem euclideanQuadrantFaceParam_faceProj {i : Fin (m + 1)}
 /-- Identify `EuclideanSpace ℝ (Fin m) × ℝ` with `EuclideanSpace ℝ (Fin (m + 1))` by placing the
 real factor in slot `i` and the first factor in the other slots. The first factor parametrizes the
 coordinate hyperplane `z i = 0` through `TauCeti.euclideanQuadrantFaceParam i`
-(`TauCeti.euclideanQuadrantFaceNormalEquiv_apply_zero`), and the second is the normal coordinate
-`z i`. -/
+(`TauCeti.euclideanQuadrantFaceNormalEquiv_apply_zero_eq_faceParam`), and the second is the
+normal coordinate `z i`. -/
 def euclideanQuadrantFaceNormalEquiv (i : Fin (m + 1)) :
     (EuclideanSpace ℝ (Fin m) × ℝ) ≃L[ℝ] EuclideanSpace ℝ (Fin (m + 1)) :=
   .ofContinuousLinearMap
@@ -112,12 +112,26 @@ def euclideanQuadrantFaceNormalEquiv (i : Fin (m + 1)) :
       · simp [Fin.succAbove_ne]
       · simp)
 
-@[simp]
 theorem euclideanQuadrantFaceNormalEquiv_apply (i : Fin (m + 1))
     (p : EuclideanSpace ℝ (Fin m) × ℝ) :
     euclideanQuadrantFaceNormalEquiv i p =
       euclideanQuadrantFaceParam i p.1 + p.2 • EuclideanSpace.single i 1 :=
   (rfl)
+
+/-- The equivalence `TauCeti.euclideanQuadrantFaceNormalEquiv i` places the normal coordinate in
+slot `i`. -/
+@[simp]
+theorem euclideanQuadrantFaceNormalEquiv_apply_self (i : Fin (m + 1))
+    (p : EuclideanSpace ℝ (Fin m) × ℝ) : euclideanQuadrantFaceNormalEquiv i p i = p.2 := by
+  simp [euclideanQuadrantFaceNormalEquiv_apply]
+
+/-- The equivalence `TauCeti.euclideanQuadrantFaceNormalEquiv i` places the coordinates of the
+first factor in the slots other than `i`. -/
+@[simp]
+theorem euclideanQuadrantFaceNormalEquiv_apply_succAbove (i : Fin (m + 1))
+    (p : EuclideanSpace ℝ (Fin m) × ℝ) (k : Fin m) :
+    euclideanQuadrantFaceNormalEquiv i p (i.succAbove k) = p.1 k := by
+  simp [euclideanQuadrantFaceNormalEquiv_apply, Fin.succAbove_ne]
 
 @[simp]
 theorem euclideanQuadrantFaceNormalEquiv_symm_apply (i : Fin (m + 1))
@@ -127,10 +141,11 @@ theorem euclideanQuadrantFaceNormalEquiv_symm_apply (i : Fin (m + 1))
 
 /-- On the hyperplane `EuclideanSpace ℝ (Fin m) × {0}` the equivalence
 `TauCeti.euclideanQuadrantFaceNormalEquiv i` is the insertion of a zero coordinate in slot `i`. -/
-theorem euclideanQuadrantFaceNormalEquiv_apply_zero (i : Fin (m + 1))
+theorem euclideanQuadrantFaceNormalEquiv_apply_zero_eq_faceParam (i : Fin (m + 1))
     (q : EuclideanSpace ℝ (Fin m)) :
     euclideanQuadrantFaceNormalEquiv i (q, 0) = euclideanQuadrantFaceParam i q := by
-  simp
+  ext j
+  refine Fin.succAboveCases i ?_ (fun k ↦ ?_) j <;> simp
 
 /-- On the quadrant, `TauCeti.euclideanQuadrantFaceParam i` takes values in the quadrant. -/
 theorem euclideanQuadrantFaceParam_nonneg (i : Fin (m + 1)) (q : EuclideanQuadrant m)
