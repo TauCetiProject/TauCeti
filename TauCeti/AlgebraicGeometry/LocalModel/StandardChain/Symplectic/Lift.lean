@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.IsotropicFlag.Antidiagonal.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.Data.Fin.Rev
-import TauCeti.Data.Fin.Sub
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection.Basic
 import TauCeti.LinearAlgebra.Dimension.BaseChange
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
@@ -168,9 +168,10 @@ private def stepDiag (i : Fin r) (k : Fin (m + m)) : R := if i = s k then π els
 
 /-- The diagonal matrices that carry a vector `f` with `f_j = 1` in the `s j`th submodule to vectors
 `f_i` with `j`th coordinate `1` in all the submodules: the entry at `k` is `π` if there are fewer
-steps from `i` to `s k` than to `s j`, and `1` otherwise. -/
-private def pivotDiag (j : Fin (m + m)) (i : Fin r) (k : Fin (m + m)) : R :=
-  if (s k - i).val < (s j - i).val then π else 1
+steps from `i` to `s k` than to `s j`, and `1` otherwise. The number of steps from `i` to `l` is the
+number of points of the half-open cyclic interval `Grid.cIco i l`. -/
+private noncomputable def pivotDiag (j : Fin (m + m)) (i : Fin r) (k : Fin (m + m)) : R :=
+  if (Grid.cIco i (s k)).card < (Grid.cIco i (s j)).card then π else 1
 
 private theorem pivotDiag_self (j : Fin (m + m)) (i : Fin r) : pivotDiag π s j i j = 1 := by
   simp [pivotDiag]
@@ -195,23 +196,27 @@ section Steps
 variable [NeZero r] {s : Fin (m + m) → Fin r} {c : Fin r}
 
 /-- Duality reverses the numbers of steps. -/
-private theorem val_rev_sub (hs : ∀ k, s k.rev = c - 1 - s k) (i : Fin r) (k : Fin (m + m)) :
-    (s k.rev - (c - i)).val + (s k - i).val + 1 = r := by
+private theorem card_cIco_rev (hs : ∀ k, s k.rev = c - 1 - s k) (i : Fin r) (k : Fin (m + m)) :
+    (Grid.cIco (c - i) (s k.rev)).card + (Grid.cIco i (s k)).card + 1 = r := by
   have h : s k.rev - (c - i) = (s k - i).rev := by
     rw [hs, ← Fin.neg_sub_one]
     abel
-  rw [h, Fin.val_rev]
+  rw [Grid.card_cIco_eq_val_sub, Grid.card_cIco_eq_val_sub, h, Fin.val_rev]
   omega
 
 /-- The numbers of steps from `i` to `s k` and to `s (rev k)` have the same sum for all `k`, up to
 the length of the chain. -/
-private theorem val_sub_add_val_rev_sub (hs : ∀ k, s k.rev = c - 1 - s k) (i : Fin r)
+private theorem card_cIco_add_card_cIco_rev (hs : ∀ k, s k.rev = c - 1 - s k) (i : Fin r)
     (j k : Fin (m + m)) :
-    (s k - i).val + (s k.rev - i).val = (s j - i).val + (s j.rev - i).val ∨
-      (s k - i).val + (s k.rev - i).val = (s j - i).val + (s j.rev - i).val + r ∨
-      (s k - i).val + (s k.rev - i).val + r = (s j - i).val + (s j.rev - i).val := by
+    (Grid.cIco i (s k)).card + (Grid.cIco i (s k.rev)).card =
+        (Grid.cIco i (s j)).card + (Grid.cIco i (s j.rev)).card ∨
+      (Grid.cIco i (s k)).card + (Grid.cIco i (s k.rev)).card =
+        (Grid.cIco i (s j)).card + (Grid.cIco i (s j.rev)).card + r ∨
+      (Grid.cIco i (s k)).card + (Grid.cIco i (s k.rev)).card + r =
+        (Grid.cIco i (s j)).card + (Grid.cIco i (s j.rev)).card := by
   have h : (s k - i) + (s k.rev - i) = (s j - i) + (s j.rev - i) := by rw [hs, hs]; abel
   have := congr_arg Fin.val h
+  simp only [Grid.card_cIco_eq_val_sub]
   rw [Fin.val_add_eq_ite, Fin.val_add_eq_ite] at this
   split_ifs at this <;> omega
 
@@ -220,19 +225,23 @@ variable {R : Type*} [CommRing R] (π : R)
 /-- The diagonal matrices `pivotDiag` are compatible with the transitions of the chain. -/
 private theorem stepDiag_mul_pivotDiag (j : Fin (m + m)) (i : Fin r) (k : Fin (m + m)) :
     stepDiag π s i k * pivotDiag π s j (i + 1) k = stepDiag π s i j * pivotDiag π s j i k := by
-  have := (s k - (i + 1)).isLt
-  have := (s j - (i + 1)).isLt
-  have hr := Fin.val_sub_add_one_self i
-  by_cases hik : i = s k <;> by_cases hij : i = s j
-  · simp [stepDiag, pivotDiag, ← hik, ← hij]
-  · have h := Fin.val_sub_add_one hij
-    rw [stepDiag, stepDiag, ite_eq_left hik, ite_eq_right hij, pivotDiag, pivotDiag, ← hik,
-      ite_eq_right (by omega), ite_eq_left (by rw [sub_self, Fin.val_zero]; omega), mul_comm]
-  · have h := Fin.val_sub_add_one hik
-    rw [stepDiag, stepDiag, ite_eq_right hik, ite_eq_left hij, pivotDiag, pivotDiag, ← hij,
-      ite_eq_left (by omega), ite_eq_right (by simp), mul_comm]
-  · simp only [stepDiag, ite_eq_right hik, ite_eq_right hij, pivotDiag, ← Fin.val_sub_add_one hik,
-      ← Fin.val_sub_add_one hij, Nat.add_lt_add_iff_right]
+  -- the number of steps to `s p` drops by one, or jumps from `0` to `r - 1` if `i = s p`
+  have hstep (p : Fin (m + m)) : (Grid.cIco (i + 1) (s p)).card + 1 =
+      if i = s p then r else (Grid.cIco i (s p)).card := by
+    rw [← finRotate_apply]
+    split_ifs with h
+    · rw [← h, Grid.card_cIco_finRotate_self_add_one]
+    · exact Grid.card_cIco_finRotate_add_one h
+  have hself (p : Fin (m + m)) (h : i = s p) : (Grid.cIco i (s p)).card = 0 := by
+    rw [← h, Grid.cIco_self, Finset.card_empty]
+  have hk := hstep k
+  have hj := hstep j
+  have := hself k
+  have := hself j
+  have := Grid.card_cIco_lt i (s k)
+  have := Grid.card_cIco_lt i (s j)
+  simp only [stepDiag, pivotDiag]
+  split_ifs at * <;> first | rfl | omega | ring
 
 private theorem stepDiag_rev (hs : ∀ k, s k.rev = c - 1 - s k) (i : Fin r) (k : Fin (m + m)) :
     stepDiag π s (c - (i + 1)) k.rev = stepDiag π s i k := by
@@ -242,22 +251,23 @@ private theorem stepDiag_rev (hs : ∀ k, s k.rev = c - 1 - s k) (i : Fin r) (k 
 
 private theorem pivotDiag_rev (hs : ∀ k, s k.rev = c - 1 - s k) (j : Fin (m + m)) (i : Fin r)
     (k : Fin (m + m)) : pivotDiag π s j (c - i) k.rev =
-      if (s j.rev - i).val < (s k - i).val then π else 1 := by
-  have h1 := val_rev_sub hs i k
-  have h2 := val_rev_sub hs i j.rev
+      if (Grid.cIco i (s j.rev)).card < (Grid.cIco i (s k)).card then π else 1 := by
+  have h1 := card_cIco_rev hs i k
+  have h2 := card_cIco_rev hs i j.rev
   rw [Fin.rev_rev] at h2
   exact if_congr (by omega) rfl rfl
 
 private theorem pivotDiag_mul_rev (hs : ∀ k, s k.rev = c - 1 - s k) (j : Fin (m + m)) (i : Fin r)
     (k : Fin (m + m)) : pivotDiag π s j i k * pivotDiag π s j (c - i) k.rev =
       pivotDiag π s j i k.rev * pivotDiag π s j (c - i) k := by
-  nth_rw 4 [← Fin.rev_rev k]
-  rw [pivotDiag_rev π hs, pivotDiag_rev π hs, pivotDiag, pivotDiag]
-  have := val_sub_add_val_rev_sub hs i j k
-  have := (s k - i).isLt
-  have := (s j - i).isLt
-  have := (s k.rev - i).isLt
-  have := (s j.rev - i).isLt
+  have h := pivotDiag_rev π hs j i k.rev
+  rw [Fin.rev_rev] at h
+  rw [h, pivotDiag_rev π hs, pivotDiag, pivotDiag]
+  have := card_cIco_add_card_cIco_rev hs i j k
+  have := Grid.card_cIco_lt i (s k)
+  have := Grid.card_cIco_lt i (s j)
+  have := Grid.card_cIco_lt i (s k.rev)
+  have := Grid.card_cIco_lt i (s j.rev)
   split_ifs <;> first | rfl | omega | simp
 
 /-! ### The transformations of the pivot step -/
@@ -520,15 +530,17 @@ private theorem IsOrthogonalChain.apply_rev_eq_zero (hF : IsOrthogonalChain π s
 private theorem IsOrthogonalChain.pivotDiag_mul_mem (hF : IsOrthogonalChain π s c F)
     {j : Fin (m + m)} {x : Fin (m + m) → k} (hx : x ∈ F (s j)) (i : Fin r) :
     pivotDiag π s j i * x ∈ F i := by
-  induction hn : (s j - i).val generalizing i with
+  induction hn : (Grid.cIco i (s j)).card generalizing i with
   | zero =>
-    obtain rfl : s j = i := sub_eq_zero.1 (Fin.ext hn)
+    obtain rfl : s j = i := (Grid.cIco_eq_empty_iff.1 (Finset.card_eq_zero.1 hn)).symm
     convert hx using 1
     ext k
     simp [pivotDiag]
   | succ n ih =>
     have hij : i ≠ s j := by rintro rfl; simp at hn
-    convert hF.stepDiag_mul_mem i _ (ih (i + 1) (by have := Fin.val_sub_add_one hij; omega)) using 1
+    have hcard := Grid.card_cIco_finRotate_add_one hij
+    rw [finRotate_apply] at hcard
+    convert hF.stepDiag_mul_mem i _ (ih (i + 1) (by omega)) using 1
     ext k
     rw [Pi.mul_apply, Pi.mul_apply, Pi.mul_apply, ← mul_assoc, stepDiag_mul_pivotDiag, stepDiag,
       ite_eq_right hij, one_mul]
@@ -710,12 +722,13 @@ nonzero coordinate at a free `j`. Then `F` contains the correction terms of the 
 free `p` and `q` with `n` steps from `s q` to `s p`. -/
 private theorem IsLagrangianChain.single_mem (hs : ∀ k, s k.rev = c - 1 - s k)
     (hF : IsLagrangianChain π s c F) (hn : 0 < n)
-    (hmin : ∀ i, ∀ x ∈ F i, ∀ j ∉ S, x j ≠ 0 → n ≤ (s j - i).val) {p q : Fin (m + m)}
-    (hp : p ∉ S) (hq : q.rev ∉ S) (hpq : (s p - s q).val = n) (i : Fin r) {x : Fin (m + m) → k}
-    (hx : x ∈ F (i + 1)) :
+    (hmin : ∀ i, ∀ x ∈ F i, ∀ j ∉ S, x j ≠ 0 → n ≤ (Grid.cIco i (s j)).card) {p q : Fin (m + m)}
+    (hp : p ∉ S) (hq : q.rev ∉ S) (hpq : (Grid.cIco (s q) (s p)).card = n) (i : Fin r)
+    {x : Fin (m + m) → k} (hx : x ∈ F (i + 1)) :
     Pi.single q (x p * (stepDiag π s i q - stepDiag π s i p)) ∈ F i := by
   have hne : s q ≠ s p := by rintro h; simp [h] at hpq; omega
-  have h1 := Fin.val_sub_add_one hne
+  have h1 := Grid.card_cIco_finRotate_add_one hne
+  rw [finRotate_apply] at h1
   by_cases hiq : i = s q
   · -- the coordinate `x p` vanishes by minimality
     have : x p = 0 := by
@@ -730,11 +743,10 @@ private theorem IsLagrangianChain.single_mem (hs : ∀ k, s k.rev = c - 1 - s k)
     have : y q.rev = 0 := by
       by_contra h
       have h2 := hmin _ y hy _ hq h
-      have h3 := val_rev_sub hs i q
-      have h4 := Fin.val_add_eq_ite (s q - s p) (s p - s q)
-      rw [sub_add_sub_cancel, sub_self, Fin.val_zero] at h4
+      have h3 := card_cIco_rev hs i q
+      have h4 := Grid.card_cIco_add_card_cIco_swap hne
       rw [hip] at h2 h3
-      split_ifs at h4 <;> omega
+      omega
     rw [← mul_one (x p * _), ← smul_eq_mul, Pi.single_smul, map_smul, LinearMap.smul_apply,
       toBilin'_JAntidiag_single_left, this, mul_zero, smul_zero]
   · simp [stepDiag, hiq, hip]
@@ -743,9 +755,9 @@ private theorem IsLagrangianChain.single_mem (hs : ∀ k, s k.rev = c - 1 - s k)
 free basis vector. -/
 private theorem IsLagrangianChain.exists_notMem (hF : IsLagrangianChain π s c F)
     (hS : ∀ l ∈ S, ∀ i, Pi.single l 1 ∈ F i) (hn : 0 < n)
-    (hmin : ∀ i, ∀ x ∈ F i, ∀ j ∉ S, x j ≠ 0 → n ≤ (s j - i).val) {i : Fin r}
+    (hmin : ∀ i, ∀ x ∈ F i, ∀ j ∉ S, x j ≠ 0 → n ≤ (Grid.cIco i (s j)).card) {i : Fin r}
     {x : Fin (m + m) → k} (hx : x ∈ F i) {j : Fin (m + m)} (hj : j ∉ S) (hxj : x j ≠ 0)
-    (hij : (s j - i).val = n) : ∃ l ∉ S, l.rev ∉ S ∧ s l = i := by
+    (hij : (Grid.cIco i (s j)).card = n) : ∃ l ∉ S, l.rev ∉ S ∧ s l = i := by
   by_contra! h
   -- otherwise `F (i + 1) = F i`, as the transition changes a vector `y` only at the indices in `S`
   have hle : F (i + 1) ≤ F i := fun y hy ↦ by
@@ -769,7 +781,9 @@ private theorem IsLagrangianChain.exists_notMem (hF : IsLagrangianChain π s c F
   have hF' := Submodule.eq_of_le_of_finrank_eq hle
     ((hF.finrank_eq _).trans (hF.finrank_eq _).symm)
   have h1 := hmin _ x (hF' ▸ hx) j hj hxj
-  have h2 := Fin.val_sub_add_one (i := i) (j := s j) (by rintro rfl; simp at hij; omega)
+  have h2 := Grid.card_cIco_finRotate_add_one (a := i) (b := s j)
+    (by rintro rfl; simp at hij; omega)
+  rw [finRotate_apply] at h2
   omega
 
 end Minimal
@@ -810,28 +824,29 @@ private theorem liftsAll [𝔮.IsPrime] (hs : ∀ k, s k.rev = c - 1 - s k) (n :
       simpa using hF.apply_rev_eq_zero (hS j hj) (hS j.rev hj' 0)
     -- take a nonzero free coordinate `x j` with the minimal number of steps from `i` to `s j`
     push Not at h0
-    have hex : ∃ d, ∃ i, ∃ x ∈ F i, ∃ j ∉ S, x j ≠ 0 ∧ (s j - i).val = d := by
+    have hex : ∃ d, ∃ i, ∃ x ∈ F i, ∃ j ∉ S, x j ≠ 0 ∧ (Grid.cIco i (s j)).card = d := by
       obtain ⟨i, x, hx, j, hj, hxj⟩ := h0
       exact ⟨_, i, x, hx, j, hj, hxj, rfl⟩
     classical
     obtain ⟨i, x, hx, j, hj, hxj, hij⟩ := Nat.find_spec hex
-    have hmin : ∀ i, ∀ x ∈ F i, ∀ j ∉ S, x j ≠ 0 → Nat.find hex ≤ (s j - i).val :=
+    have hmin : ∀ i, ∀ x ∈ F i, ∀ j ∉ S, x j ≠ 0 → Nat.find hex ≤ (Grid.cIco i (s j)).card :=
       fun i x hx j hj hxj ↦ Nat.find_min' hex ⟨i, x, hx, j, hj, hxj, rfl⟩
     rcases Nat.eq_zero_or_pos (Nat.find hex) with hd | hd
-    · obtain rfl : s j = i := sub_eq_zero.1 (Fin.ext (hij.trans hd))
+    · obtain rfl : s j = i :=
+        (Grid.cIco_eq_empty_iff.1 (Finset.card_eq_zero.1 (hij.trans hd))).symm
       exact ih.hasLift_of_apply_ne_zero hs h𝔮 hF hS hn hj hx hxj
     obtain ⟨l, hl, hl', rfl⟩ := hF.exists_notMem hS hd hmin hx hj hxj hij
     have hxl : x l = 0 := by
       by_contra h
       have := hmin _ x hx l hl h
-      rw [sub_self, Fin.val_zero] at this
+      rw [Grid.cIco_self, Finset.card_empty] at this
       omega
     refine .of_deformation hF hS hj hl' hx hxj hxl
       (fun i x hx ↦ hF.single_mem hs hd hmin hj hl' hij i hx)
       (fun i x hx ↦ hF.single_mem hs hd hmin hl' (by rwa [Fin.rev_rev]) ?_ i hx)
       fun G hG hG' ⟨y, hy, hyl⟩ ↦
         ih.hasLift_of_apply_ne_zero hs (h𝔮.trans fun a ha ↦ ?_) hG hG' hn hl hy hyl
-    · rw [← hij, hs, hs]
+    · rw [← hij, Grid.card_cIco_eq_val_sub, Grid.card_cIco_eq_val_sub, hs, hs]
       congr 1
       abel
     · rw [RingHom.mem_ker, IsScalarTower.algebraMap_apply A k, RingHom.mem_ker.1 ha, map_zero]

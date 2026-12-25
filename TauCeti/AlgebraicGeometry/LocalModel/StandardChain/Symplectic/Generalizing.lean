@@ -74,52 +74,37 @@ namespace TauCeti.AlgebraicGeometry
 variable {r m : ℕ} {O : Type u} [CommRing O] (π : O) {a : Fin r → Fin (m + m)}
 
 /-- Every point of the symplectic incidence scheme over a field `k` lifts to a point over a domain.
-For a ring `A` over `O` that maps to `k` and a prime `𝔮` of `A` below the kernel of this map, the
+For an `O`-algebra `A` that maps to `k` and a prime `𝔮` of `A` below the kernel of this map, the
 domain can be chosen to be an `A`-algebra with kernel `𝔮`. -/
-private theorem exists_lift (ha : StrictMono a) (hdual : ∀ i, ∃ j, a j = -a i)
-    {A : CommRingCat.{u}} {k : Type u} [Field k] (α : .of O ⟶ A) (κ : A ⟶ .of k)
-    {𝔮 : Ideal A} [𝔮.IsPrime] (h𝔮 : 𝔮 ≤ RingHom.ker κ.hom)
-    (g : Spec (.of k) ⟶ (standardSymplecticChainScheme O π m a).left)
-    (hg : g ≫ (standardSymplecticChainScheme O π m a).hom = Spec.map κ ≫ Spec.map α) :
-    ∃ (R : CommRingCat.{u}) (_ : IsDomain R) (φ : A ⟶ R) (ψ : R ⟶ .of k)
-      (p : Spec R ⟶ (standardSymplecticChainScheme O π m a).left),
-        RingHom.ker φ.hom = 𝔮 ∧ φ ≫ ψ = κ ∧ Spec.map ψ ≫ p = g ∧
-          p ≫ (standardSymplecticChainScheme O π m a).hom = Spec.map φ ≫ Spec.map α := by
-  let : Algebra O A := α.hom.toAlgebra
-  let : Algebra A k := κ.hom.toAlgebra
-  let : Algebra O k := (κ.hom.comp α.hom).toAlgebra
-  have : IsScalarTower O A k := .of_algebraMap_eq' rfl
-  let g' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O k))) ⟶
-      standardSymplecticChainScheme O π m a := Over.homMk g (by
-    simp only [hg, Over.mk_hom, ← Spec.map_comp, RingHom.algebraMap_toAlgebra,
-      CommRingCat.ofHom_comp, CommRingCat.ofHom_hom])
-  obtain ⟨⟨N, hstep, horth⟩, hN⟩ :=
-    standardSymplecticChainSchemeHomEquivPi.symm.surjective g'
+private theorem exists_lift (ha : StrictMono a) (hdual : ∀ i, ∃ j, a j = -a i) {A k : Type u}
+    [CommRing A] [Field k] [Algebra O A] [Algebra A k] [Algebra O k] [IsScalarTower O A k]
+    {𝔮 : Ideal A} [𝔮.IsPrime] (h𝔮 : 𝔮 ≤ RingHom.ker (algebraMap A k))
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O k))) ⟶
+      standardSymplecticChainScheme O π m a) :
+    ∃ (R : Type u) (_ : CommRing R) (_ : IsDomain R) (_ : Algebra A R) (_ : Algebra O R)
+      (_ : IsScalarTower O A R) (f : R →ₐ[A] k)
+      (p : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O R))) ⟶
+        standardSymplecticChainScheme O π m a), RingHom.ker (algebraMap A R) = 𝔮 ∧
+        Spec.map (CommRingCat.ofHom (f : R →+* k)) ≫ p.left = g.left := by
+  obtain ⟨⟨N, hstep, horth⟩, rfl⟩ := standardSymplecticChainSchemeHomEquivPi.symm.surjective g
   rw [IsScalarTower.algebraMap_apply O A k] at hstep
   obtain ⟨R, _, _, _, _, f, M, -, hker, hM, hM', hMN⟩ :=
     exists_isLocalRing_lift_symplecticChain h𝔮 ha hdual hstep horth
   let : Algebra O R := ((algebraMap A R).comp (algebraMap O A)).toAlgebra
   have : IsScalarTower O A R := .of_algebraMap_eq' rfl
   rw [← IsScalarTower.algebraMap_apply] at hM
-  refine ⟨.of R, inferInstance, CommRingCat.ofHom (algebraMap A R), CommRingCat.ofHom f,
-    (standardSymplecticChainSchemeHomEquivPi.symm ⟨M, hM, hM'⟩).left, hker,
-    CommRingCat.hom_ext f.comp_algebraMap, ?_, ?_⟩
-  · exact (SpecMap_comp_standardSymplecticChainSchemeHomEquivPi_symm_left (f.restrictScalars O)
-      hMN).trans congr(($hN).left)
-  · rw [← Spec.map_comp, ← CommRingCat.ofHom_hom α, ← CommRingCat.ofHom_comp,
-      ← RingHom.algebraMap_toAlgebra α.hom, ← IsScalarTower.algebraMap_eq O A R]
-    exact Over.w _
+  exact ⟨R, _, inferInstance, _, _, inferInstance, f,
+    standardSymplecticChainSchemeHomEquivPi.symm ⟨M, hM, hM'⟩, hker,
+    SpecMap_comp_standardSymplecticChainSchemeHomEquivPi_symm_left (f.restrictScalars O) hMN⟩
 
 /-- **The symplectic incidence scheme is universally generalizing.** For a strictly increasing and
 self-dual lattice chain, all base changes of the symplectic incidence scheme are generalizing over
 the base, as they would be if it were flat. There is no hypothesis on `O` or `π`. -/
 theorem universally_generalizingMap_standardSymplecticChainScheme_hom (ha : StrictMono a)
     (hdual : ∀ i, ∃ j, a j = -a i) :
-    (topologically GeneralizingMap).universally (standardSymplecticChainScheme O π m a).hom := by
-  refine Scheme.Hom.universally_generalizingMap_of_forall_exists_lift _
-    fun κ g b hg 𝔮 _ h𝔮 ↦ ?_
-  obtain ⟨α, rfl⟩ := Spec.map_surjective b
-  exact exists_lift π ha hdual α κ h𝔮 g hg
+    (topologically GeneralizingMap).universally (standardSymplecticChainScheme O π m a).hom :=
+  Scheme.Hom.universally_generalizingMap_of_forall_exists_algHom_lift
+    fun _ _ h𝔮 g ↦ exists_lift π ha hdual h𝔮 g
 
 /-- The symplectic incidence scheme of a strictly increasing and self-dual lattice chain is
 generalizing over the base. -/
