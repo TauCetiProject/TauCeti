@@ -13,6 +13,7 @@ import Mathlib.Probability.Kernel.Composition.RadonNikodym
 import TauCeti.InformationTheory.KullbackLeibler.DataProcessing
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Data processing for the Hellinger integral
@@ -44,6 +45,10 @@ skew symmetry.
   `0 ≤ α ≤ 1`.
 * `TauCeti.hellingerIntegral_compProd_left`: `H_α(P ⊗ₘ κ, Q ⊗ₘ κ) = H_α(P, Q)` for a Markov
   kernel `κ`.
+* `TauCeti.hellingerIntegral_map_of_eq_withDensity_comp`: `H_α(P.map g, Q.map g) = H_α(P, Q)` for
+  every `α`, if `P` and `Q` have the densities `p ∘ g` and `q ∘ g` with respect to a measure `μ`,
+  the images of `P`, `Q` and `μ` under `g` are σ-finite, and `g`, `p` and `q` are almost everywhere
+  measurable, `g` for `μ`, and `p` and `q` for the image of `μ`.
 
 ## References
 
@@ -79,6 +84,26 @@ theorem hellingerIntegral_compProd_left (α : ℝ) (P Q : Measure X) [IsFiniteMe
     _ = ∫⁻ x, P.rnDeriv (P + Q) x ^ α * Q.rnDeriv (P + Q) x ^ (1 - α) ∂(P + Q) := by
         rw [Measure.lintegral_compProd (by fun_prop)]
         simp only [lintegral_const, measure_univ, mul_one]
+
+/-- A map through which the densities factor preserves the Hellinger integral, for every order `α`:
+if `P` and `Q` have the densities `p ∘ g` and `q ∘ g` with respect to `μ`, then
+`H_α(P.map g, Q.map g) = H_α(P, Q)`. The images of `P`, `Q` and `μ` under `g` are assumed
+σ-finite, `g` almost everywhere measurable for `μ`, and `p` and `q` almost everywhere measurable
+for the image of `μ`. -/
+theorem hellingerIntegral_map_of_eq_withDensity_comp {P Q μ : Measure X} {g : X → Y}
+    [SigmaFinite (P.map g)] [SigmaFinite (Q.map g)] [SigmaFinite (μ.map g)] {p q : Y → ℝ≥0∞}
+    (hg : AEMeasurable g μ) (hP : P = μ.withDensity (p ∘ g)) (hQ : Q = μ.withDensity (q ∘ g))
+    (hp : AEMeasurable p (μ.map g)) (hq : AEMeasurable q (μ.map g)) (α : ℝ) :
+    hellingerIntegral α (P.map g) (Q.map g) = hellingerIntegral α P Q := by
+  have : SigmaFinite μ := .of_map μ hg ‹_›
+  have : SigmaFinite P := .of_map P (hP ▸ hg.withDensity (p ∘ g)) ‹_›
+  have : SigmaFinite Q := .of_map Q (hQ ▸ hg.withDensity (q ∘ g)) ‹_›
+  rw [hellingerIntegral_eq_lintegral_of_eq_withDensity
+      (hP ▸ Measure.map_withDensity_comp hg hp) (hQ ▸ Measure.map_withDensity_comp hg hq) hp hq,
+    hellingerIntegral_eq_lintegral_of_eq_withDensity hP hQ (hp.comp_aemeasurable hg)
+      (hq.comp_aemeasurable hg),
+    lintegral_map' (f := fun y ↦ p y ^ α * q y ^ (1 - α)) (by fun_prop) hg]
+  simp only [Function.comp_apply]
 
 variable {P Q : Measure X} [IsFiniteMeasure P] [IsFiniteMeasure Q] {g : X → Y}
 
