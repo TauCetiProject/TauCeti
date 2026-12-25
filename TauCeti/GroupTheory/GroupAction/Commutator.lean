@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Action.Defs
-public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.Order.Filter.Tendsto
@@ -30,8 +28,10 @@ Let a group `G` act on a type `X`, and let `K` act on a type `Y` by commuting sc
 
 ## Fixed points of commutators
 
-A commutator fixes the points at which its two entries commute. We record this for elements of a
-commutator subgroup along a filter, and for two elements with disjoint supports on an invariant set.
+The commutator `⁅g, h⁆ = g * h * g⁻¹ * h⁻¹` fixes `x` exactly when `g` and `h` commute at
+`g⁻¹ • h⁻¹ • x`. So if `g⁻¹` and `h⁻¹` preserve a set or a filter, and `g` and `h` commute on it,
+then `⁅g, h⁆` is the identity on it. We record this for the commutator of two subgroups that
+preserve a filter, and for two elements with disjoint supports on an invariant set.
 
 ## Main results
 
@@ -78,7 +78,7 @@ theorem eventually_smul_eq_of_mem_commutator {H₁ H₂ : Subgroup G} {l : Filte
   -- `w` is the identity along `l` exactly when it stabilizes the germ of `id` along `l`
   have hmem (w : G) : w ∈ stabilizer G ((id : X → X) : l.Germ X) ↔ ∀ᶠ x in l, w • x = x := by
     rw [mem_stabilizer_iff, ← Germ.coe_smul, Germ.coe_eq]
-    rfl
+    simp only [EventuallyEq, Pi.smul_apply, id_eq]
   refine (hmem w).1 (Subgroup.commutator_le.2 (fun g hg h hh ↦ (hmem _).2 ?_) hw)
   have ht : Tendsto (fun x ↦ g⁻¹ • h⁻¹ • x) l l :=
     (h₁ _ (H₁.inv_mem hg)).comp (h₂ _ (H₂.inv_mem hh))
@@ -90,12 +90,17 @@ commutator fixes `s` pointwise. -/
 theorem commutatorElement_smul_eq_self_of_smul_eq_or_smul_eq {g h : G} {s : Set X}
     (hg : g ∈ stabilizer G s) (hh : h ∈ stabilizer G s)
     (hfix : ∀ x ∈ s, g • x = x ∨ h • x = x) {x : X} (hx : x ∈ s) : ⁅g, h⁆ • x = x := by
+  lift g to stabilizer G s using hg
+  lift h to stabilizer G s using hh
+  lift x to s using hx
   -- on `s`, the elements `g` and `h` act as disjoint permutations, which commute
-  let g' : stabilizer G s := ⟨g, hg⟩
-  let h' : stabilizer G s := ⟨h, hh⟩
-  have hdisj : (toPerm g' : Equiv.Perm s).Disjoint (toPerm h') := fun y ↦
-    (hfix y y.property).imp Subtype.ext Subtype.ext
-  exact congrArg Subtype.val <| commutatorElement_smul_eq_self (z := h') (g := g')
-    (Equiv.ext_iff.1 hdisj.commute.symm.eq) ⟨x, hx⟩
+  have hdisj : (toPerm g : Equiv.Perm s).Disjoint (toPerm h) :=
+    Equiv.Perm.disjoint_iff_eq_or_eq.2 fun y ↦ by
+      simpa only [toPerm_apply, Subtype.ext_iff, SMul.smul_stabilizer_def] using hfix y y.property
+  have hcomm (y : s) : h • g • y = g • h • y := by
+    simpa only [Equiv.Perm.mul_apply, toPerm_apply] using
+      DFunLike.congr_fun hdisj.commute.symm.eq y
+  simpa only [SMul.smul_stabilizer_def, commutatorElement_def, Subgroup.coe_mul,
+    Subgroup.coe_inv] using congrArg Subtype.val (commutatorElement_smul_eq_self hcomm x)
 
 end TauCeti

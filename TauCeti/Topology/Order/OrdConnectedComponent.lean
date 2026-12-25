@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Interval.Set.OrdConnectedComponent
-public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Order.Basic
 import Mathlib.Topology.Order.T5
 

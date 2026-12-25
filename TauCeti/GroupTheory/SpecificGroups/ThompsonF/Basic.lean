@@ -66,8 +66,8 @@ Multiplication is composition, `(f * g) t = f (g t)`.
   `TauCeti.ThompsonF.isDyadic_apply_iff`: every element of `F` fixes `0` and `1`, maps `[0, 1]`
   onto itself, and maps dyadic numbers exactly to dyadic numbers.
 * `TauCeti.ThompsonF.exists_eventually_nhdsGE_apply_eq`,
-  `TauCeti.ThompsonF.exists_eventually_nhdsLE_apply_eq`: to the right and to the left of every
-  point, an element of `F` is affine with slope a power of `2`.
+  `TauCeti.ThompsonF.exists_eventually_nhdsLE_apply_eq`: near every point, an element of `F` is
+  affine with slope a power of `2` to the right of the point, and also to the left of it.
 * `TauCeti.ThompsonF.ext`: elements of `F` agreeing on `[0, 1]` are equal.
 * `TauCeti.ThompsonF.restrictUnitInterval_injective`,
   `TauCeti.ThompsonF.mem_range_restrictUnitInterval_iff`: restriction to `[0, 1]` is injective,
@@ -379,7 +379,8 @@ theorem apply_of_one_le {t : ℝ} (ht : 1 ≤ t) : (f : ℝ ≃o ℝ) t = t := b
   · exact apply_of_notMem f fun h ↦ ht.not_ge h.2
   · exact apply_one f
 
-/-- To the right of every point, an element of `F` is affine with slope a power of `2`. -/
+/-- Near every point `x`, an element of `F` is affine with slope a power of `2` to the right
+of `x`. -/
 theorem exists_eventually_nhdsGE_apply_eq (x : ℝ) :
     ∃ k : ℤ, ∀ᶠ t in 𝓝[≥] x, (f : ℝ ≃o ℝ) t = (f : ℝ ≃o ℝ) x + (2 : ℝ) ^ k * (t - x) := by
   rcases lt_or_ge x 0 with h0 | h0
@@ -398,7 +399,8 @@ theorem exists_eventually_nhdsGE_apply_eq (x : ℝ) :
     hi.1.ne' (hNp ⟨hab ⟨hax.trans hi.1, hi.2.trans_le (min_le_left _ _)⟩, mem_range_self i⟩)
   exact ⟨k, mem_of_superset (Icc_mem_nhdsGE (lt_min hxb h1)) hk⟩
 
-/-- To the left of every point, an element of `F` is affine with slope a power of `2`. -/
+/-- Near every point `x`, an element of `F` is affine with slope a power of `2` to the left
+of `x`. -/
 theorem exists_eventually_nhdsLE_apply_eq (x : ℝ) :
     ∃ k : ℤ, ∀ᶠ t in 𝓝[≤] x, (f : ℝ ≃o ℝ) t = (f : ℝ ≃o ℝ) x + (2 : ℝ) ^ k * (t - x) := by
   rcases le_or_gt x 0 with h0 | h0

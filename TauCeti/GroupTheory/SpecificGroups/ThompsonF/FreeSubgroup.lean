@@ -15,9 +15,9 @@ import TauCeti.Dynamics.OrderIso.FreeSubgroup
 
 Brin and Squier proved that a group of piecewise linear homeomorphisms of an interval contains no
 free group of rank two. We deduce this for Thompson's group `F` from
-`TauCeti.isMulCommutative_of_isFreeGroup_of_injective_of_eventually_comm`. The input is that an
-element of `F` is affine on each side of every point, so two elements that fix a point commute near
-it.
+`TauCeti.isMulCommutative_of_isFreeGroup_of_injective_of_eventually_comm`. The input is that near
+every point an element of `F` is affine on each side of the point, so two elements that fix a point
+commute near it.
 
 ## Main results
 
@@ -72,9 +72,11 @@ theorem isMulCommutative_of_isFreeGroup_of_injective {H : Type*} [Group H] [IsFr
     {φ : H →* ThompsonF} (hφ : Function.Injective φ) : IsMulCommutative H := by
   refine isMulCommutative_of_isFreeGroup_of_injective_of_eventually_comm
     (φ := ThompsonF.subtype.comp φ) (ThompsonF.subtype_injective.comp hφ) (fun a b ↦ ?_)
-    fun p hp a b ↦ eventually_apply_apply_comm (hp a) (hp b)
-  filter_upwards [isCompact_Icc.compl_mem_cocompact (s := Icc (0 : ℝ) 1)] with t ht
-  simp [apply_of_notMem _ ht]
+    fun p hp a b ↦ ?_
+  · filter_upwards [isCompact_Icc.compl_mem_cocompact (s := Icc (0 : ℝ) 1)] with t ht
+    simp [apply_of_notMem _ ht]
+  · simp only [MonoidHom.comp_apply, Subgroup.subtype_apply] at hp ⊢
+    exact eventually_apply_apply_comm (hp a) (hp b)
 
 /-- **Brin–Squier.** Thompson's group `F` contains no free group on two or more generators. -/
 theorem not_injective_freeGroup_hom {ι : Type*} [Nontrivial ι] (φ : FreeGroup ι →* ThompsonF) :

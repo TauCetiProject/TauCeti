@@ -8,12 +8,9 @@ module
 public import Mathlib.Algebra.Order.Group.End
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
-public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Order.Basic
 import Mathlib.Algebra.Order.Group.Action.End
 import Mathlib.GroupTheory.FreeGroup.Center
-import Mathlib.Order.ConditionallyCompleteLattice.Indexed
-import Mathlib.Order.Interval.Set.OrdConnectedComponent
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.MonotoneContinuity
 import TauCeti.Algebra.Order.Group.End
@@ -26,8 +23,8 @@ import TauCeti.Topology.Order.OrdConnectedComponent
 
 Let `G` be a group of order automorphisms of a conditionally complete linear order `α`, for
 instance of the real line. Suppose that any two elements of `G` commute near infinity and near
-every common fixed point of `G`. This holds for groups of piecewise linear homeomorphisms of a
-compact interval, because near a common fixed point every element is linear on each side.
+every common fixed point of `G`. This holds for groups of increasing piecewise linear homeomorphisms
+of a compact interval, because near a common fixed point every element is linear on each side.
 Brin and Squier proved that such a group contains no nonabelian free group.
 
 The argument produces two commuting elements. Every element `w` of the commutator subgroup is the
@@ -43,8 +40,8 @@ fewer components than `w`, and we replace `w` by it.
   commutative, there are `w ∈ ⁅G, G⁆` and `h ∈ G` such that `w` commutes with `h * w * h⁻¹`, and a
   point moved by `w` and fixed by `h * w * h⁻¹`.
 * `TauCeti.isMulCommutative_of_isFreeGroup_of_injective_of_eventually_comm`: a free group acting
-  faithfully on `α` by order automorphisms that commute near infinity and near every common fixed
-  point is commutative.
+  faithfully on `α` by order automorphisms, any two of which commute near infinity and near every
+  common fixed point of the group, is commutative.
 
 ## References
 
@@ -74,6 +71,10 @@ private theorem mem_movedSet {G : Subgroup (α ≃o α)} {x : α} :
     x ∈ movedSet G ↔ ∃ h ∈ G, h x ≠ x := by
   simp [movedSet, Subgroup.smul_def]
 
+private theorem notMem_movedSet {G : Subgroup (α ≃o α)} {x : α} :
+    x ∉ movedSet G ↔ ∀ h ∈ G, h x = x := by
+  simp [mem_movedSet]
+
 variable {G : Subgroup (α ≃o α)}
 
 /-- `G` preserves each order-connected component of the set of points it moves. -/
@@ -81,22 +82,13 @@ private theorem apply_mem_ordConnectedComponent {h : α ≃o α} (hh : h ∈ G) 
     (hx : x ∈ movedSet G) : h x ∈ ordConnectedComponent (movedSet G) x := by
   rw [mem_ordConnectedComponent]
   intro p hp
-  by_contra hfix
-  have hfix' : h p = p := by
-    by_contra hne
-    exact hfix (mem_movedSet.2 ⟨h, hh, hne⟩)
-  -- A fixed point between `x` and `h x` is equal to `x`.
-  have hxp : x = p := by
-    rcases le_total x p with hle | hle
-    · have h₁ : h x ≤ p := (h.monotone hle).trans_eq hfix'
-      rcases mem_uIcc.1 hp with hp | hp
-      · exact h.injective ((h₁.antisymm hp.2).trans hfix'.symm)
-      · exact hle.antisymm hp.2
-    · have h₁ : p ≤ h x := hfix'.symm.trans_le (h.monotone hle)
-      rcases mem_uIcc.1 hp with hp | hp
-      · exact hp.1.antisymm hle
-      · exact h.injective ((hp.1.antisymm h₁).trans hfix'.symm)
-  exact hfix (hxp ▸ hx)
+  by_contra hpU
+  have hfix : h p = p := notMem_movedSet.1 hpU h hh
+  -- `h` fixes `p`, so `x` and `h x` lie on the same side of `p`.
+  rcases lt_trichotomy x p with hxp | rfl | hpx
+  · exact notMem_uIcc_of_gt hxp ((h.strictMono hxp).trans_eq hfix) hp
+  · exact hpU hx
+  · exact notMem_uIcc_of_lt hpx (hfix.symm.trans_lt (h.strictMono hpx)) hp
 
 private theorem apply_mem_ordConnectedComponent_of_mem {h : α ≃o α} (hh : h ∈ G) {x y : α}
     (hy : y ∈ ordConnectedComponent (movedSet G) x) :
@@ -104,11 +96,10 @@ private theorem apply_mem_ordConnectedComponent_of_mem {h : α ≃o α} (hh : h 
   mem_ordConnectedComponent_trans hy
     (apply_mem_ordConnectedComponent hh (ordConnectedComponent_subset hy))
 
-private theorem mem_stabilizer_ordConnectedComponent {h : α ≃o α} (hh : h ∈ G) (x : α) :
-    h ∈ MulAction.stabilizer (α ≃o α) (ordConnectedComponent (movedSet G) x) :=
-  MulAction.mem_stabilizer_set.2 fun y ↦
-    ⟨fun hy ↦ by simpa using apply_mem_ordConnectedComponent_of_mem (G.inv_mem hh) hy,
-      apply_mem_ordConnectedComponent_of_mem hh⟩
+private theorem le_stabilizer_ordConnectedComponent (x : α) :
+    G ≤ MulAction.stabilizer (α ≃o α) (ordConnectedComponent (movedSet G) x) :=
+  (MulAction.le_stabilizer_iff_smul_le _ G).2 fun _ hh ↦ smul_set_subset_iff.2 fun _ hy ↦ by
+    simpa only [RelIso.smul_def] using apply_mem_ordConnectedComponent_of_mem hh hy
 
 end LinearOrder
 
@@ -118,21 +109,18 @@ variable [ConditionallyCompleteLinearOrder α] {G : Subgroup (α ≃o α)}
 private theorem exists_lt_apply {c d : α}
     (hd : d ∈ ordConnectedComponent (movedSet G) c) : ∃ h ∈ G, d < h c := by
   by_contra! hle
-  set S : Set α := (fun h : α ≃o α ↦ h c) '' G with hS
-  have hne : S.Nonempty := ⟨c, 1, G.one_mem, rfl⟩
-  have hbdd : BddAbove S := ⟨d, forall_mem_image.2 hle⟩
-  -- The supremum of the orbit is fixed by `G`, and lies between `c` and `d`.
-  have hfix : ∀ g ∈ G, g (sSup S) = sSup S := by
-    intro g hg
-    rw [g.map_csSup' hne hbdd]
-    congr 1
-    ext y
-    simp only [hS, mem_image, SetLike.mem_coe, exists_exists_and_eq_and]
-    exact ⟨fun ⟨h, hh, e⟩ ↦ ⟨g * h, G.mul_mem hg hh, e⟩,
-      fun ⟨h, hh, e⟩ ↦ ⟨g⁻¹ * h, G.mul_mem (G.inv_mem hg) hh, by simpa using e⟩⟩
-  obtain ⟨g, hg, hne'⟩ := mem_movedSet.1 (hd (mem_uIcc.2 (Or.inl
-    ⟨le_csSup hbdd ⟨1, G.one_mem, rfl⟩, csSup_le hne (forall_mem_image.2 hle)⟩)))
-  exact hne' (hfix g hg)
+  have hle' : ∀ y ∈ MulAction.orbit G c, y ≤ d := fun y hy ↦ by
+    obtain ⟨g, rfl⟩ := MulAction.mem_orbit_iff.1 hy
+    simpa only [Subgroup.smul_def, RelIso.smul_def] using hle g g.property
+  have hne : (MulAction.orbit G c).Nonempty := MulAction.nonempty_orbit c
+  have hbdd : BddAbove (MulAction.orbit G c) := ⟨d, hle'⟩
+  -- The supremum of the orbit lies between `c` and `d`, and is fixed by `G`.
+  obtain ⟨g, hg, hgs⟩ := mem_movedSet.1 (hd (mem_uIcc.2 (Or.inl
+    ⟨le_csSup hbdd (MulAction.mem_orbit_self c), csSup_le hne hle'⟩)))
+  have hgo : g '' MulAction.orbit G c = MulAction.orbit G c := by
+    simpa only [← Set.image_smul, Subgroup.mk_smul, RelIso.smul_def] using
+      MulAction.smul_orbit (⟨g, hg⟩ : G) c
+  exact hgs (by rw [g.map_csSup' hne hbdd, hgo])
 
 variable [TopologicalSpace α] [OrderTopology α]
 
@@ -163,8 +151,9 @@ private theorem exists_conj_disjoint {K : Set α} (hK : IsCompact K) (hKU : K �
   have h₃ : h c ≤ y := by simpa using h.monotone h₂
   exact (hlt.trans_le (h₃.trans h₁)).false
 
-/-- The closure of the support of an element of the commutator subgroup is compact, and contains no
-common fixed point. -/
+/-- If any two elements of `G` commute near infinity and near every common fixed point of `G`, then
+the closure of the support of an element of the commutator subgroup is compact and contains no
+common fixed point of `G`. -/
 private theorem isCompact_closure_support_of_mem_commutator
     (hinf : ∀ f ∈ G, ∀ g ∈ G, ∀ᶠ t in cocompact α, f (g t) = g (f t))
     (hfix : ∀ p, (∀ h ∈ G, h p = p) → ∀ f ∈ G, ∀ g ∈ G, ∀ᶠ t in 𝓝 p, f (g t) = g (f t))
@@ -173,20 +162,16 @@ private theorem isCompact_closure_support_of_mem_commutator
   constructor
   · have ht : ∀ f ∈ G, Tendsto (f • ·) (cocompact α) (cocompact α) :=
       fun f _ ↦ f.toHomeomorph.isClosedEmbedding.tendsto_cocompact
-    obtain ⟨K, hK, hKw⟩ := mem_cocompact.1 (eventually_smul_eq_of_mem_commutator ht ht hinf hw)
-    refine hK.closure_of_subset fun t ht ↦ ?_
-    by_contra htK
-    exact ht (hKw htK)
+    -- Here and below, `f • t` is `f t` by definition, see `RelIso.smul_def`.
+    obtain ⟨K, hK, hKw⟩ := mem_cocompact'.1 (eventually_smul_eq_of_mem_commutator ht ht hinf hw)
+    exact hK.closure_of_subset fun t ht ↦ hKw ht
   · intro p hp
     by_contra hpU
-    have hp' : ∀ h ∈ G, h p = p := fun h hh ↦ by
-      by_contra hne
-      exact hpU (mem_movedSet.2 ⟨h, hh, hne⟩)
+    have hfixp := notMem_movedSet.1 hpU
     have ht : ∀ f ∈ G, Tendsto (f • ·) (𝓝 p) (𝓝 p) := fun f hf ↦ by
-      have h := f.continuous.tendsto p
-      rwa [hp' f hf] at h
+      simpa only [RelIso.smul_def, hfixp f hf] using f.continuous.tendsto p
     exact mem_closure_iff_frequently.1 hp ((eventually_smul_eq_of_mem_commutator ht ht
-      (hfix p hp') hw).mono fun t ht ↦ not_not.2 ht)
+      (hfix p hfixp) hw).mono fun t ht ↦ not_not.2 ht)
 
 /-- **Brin–Squier.** Let `G` be a group of order automorphisms of a conditionally complete linear
 order, any two elements of which commute near infinity and near every common fixed point of `G`. If
@@ -200,10 +185,8 @@ theorem exists_commute_conj_of_eventually_comm_of_not_isMulCommutative
     ∃ w ∈ ⁅G, G⁆, ∃ h ∈ G, Commute w (h * w * h⁻¹) ∧
       ∃ x, w x ≠ x ∧ (h * w * h⁻¹) x = x := by
   have hle : ⁅G, G⁆ ≤ G := G.commutator_le_self
-  obtain ⟨w, hw, hw1⟩ : ∃ w ∈ ⁅G, G⁆, w ≠ 1 := by
-    by_contra! h
-    exact hG (Subgroup.le_centralizer_iff_isMulCommutative.1
-      (Subgroup.commutator_eq_bot_iff_le_centralizer.1 ((Subgroup.eq_bot_iff_forall _).2 h)))
+  obtain ⟨w, hw, hw1⟩ : ∃ w ∈ ⁅G, G⁆, w ≠ 1 :=
+    (Subgroup.bot_or_exists_ne_one _).resolve_left (mt Subgroup.commutator_self_eq_bot_iff.1 hG)
   clear hG
   -- Induct on the number of components that meet the support of `w`.
   induction hn : (ordConnectedComponent (movedSet G) '' {t | w t ≠ t}).ncard
@@ -211,42 +194,42 @@ theorem exists_commute_conj_of_eventually_comm_of_not_isMulCommutative
   | _ n ih =>
     obtain ⟨hK, hKU⟩ := isCompact_closure_support_of_mem_commutator hinf hfix hw
     obtain ⟨x, hx⟩ : ∃ x, w x ≠ x := by
-      by_contra! h
-      exact hw1 (OrderIso.ext (funext h))
+      simpa only [RelIso.one_apply] using DFunLike.exists_ne hw1
     obtain ⟨h, hh, hdisj⟩ := exists_conj_disjoint hK hKU
       (fun _ ht ↦ subset_closure ht) (subset_closure hx)
-    have hxU := self_mem_ordConnectedComponent.2 (hKU (subset_closure hx))
     have hv : h * w * h⁻¹ ∈ G := G.mul_mem (G.mul_mem hh (hle hw)) (G.inv_mem hh)
     by_cases hu : ⁅w, h * w * h⁻¹⁆ = 1
     · exact ⟨w, hw, h, hh, commutatorElement_eq_one_iff_commute.1 hu, x, hx,
-        (hdisj x hxU).resolve_left hx⟩
+        (hdisj x (self_mem_ordConnectedComponent.2 (hKU (subset_closure hx)))).resolve_left hx⟩
     have huG : ⁅w, h * w * h⁻¹⁆ ∈ ⁅G, G⁆ := Subgroup.commutator_mem_commutator (hle hw) hv
+    have huU {y : α} (hy : ⁅w, h * w * h⁻¹⁆ y ≠ y) : y ∈ ordConnectedComponent (movedSet G) y :=
+      self_mem_ordConnectedComponent.2 (mem_movedSet.2 ⟨_, hle huG, hy⟩)
+    -- The commutator is the identity on each component where `w` and its conjugate have disjoint
+    -- supports.
+    have hone {z : α} (hz : ∀ y ∈ ordConnectedComponent (movedSet G) z,
+        w y = y ∨ (h * w * h⁻¹) y = y) {y : α} (hy : y ∈ ordConnectedComponent (movedSet G) z) :
+        ⁅w, h * w * h⁻¹⁆ y = y := by
+      simpa only [RelIso.smul_def] using commutatorElement_smul_eq_self_of_smul_eq_or_smul_eq
+        (le_stabilizer_ordConnectedComponent z (hle hw))
+        (le_stabilizer_ordConnectedComponent z hv) (by simpa only [RelIso.smul_def] using hz) hy
     refine ih _ ?_ _ huG hu rfl
     rw [← hn]
     refine ncard_lt_ncard ⟨?_, fun hsub ↦ ?_⟩
       ((hK.finite_image_ordConnectedComponent isOpen_movedSet hKU).subset
         (image_mono subset_closure))
-    · -- The commutator is the identity on the components that do not meet the support of `w`.
+    · -- A component that meets the support of the commutator meets the support of `w`.
       rintro _ ⟨y, hy, rfl⟩
-      have hyU := (isCompact_closure_support_of_mem_commutator hinf hfix huG).2 (subset_closure hy)
       obtain ⟨z, hz, hwz⟩ : ∃ z ∈ ordConnectedComponent (movedSet G) y, w z ≠ z := by
         by_contra! hall
-        exact hy (commutatorElement_smul_eq_self_of_smul_eq_or_smul_eq
-          (mem_stabilizer_ordConnectedComponent (hle hw) y)
-          (mem_stabilizer_ordConnectedComponent hv y) (fun z hz ↦ Or.inl (hall z hz))
-          (self_mem_ordConnectedComponent.2 hyU))
+        exact hy (hone (fun z hz ↦ Or.inl (hall z hz)) (huU hy))
       exact ⟨z, hwz, (ordConnectedComponent_eq hz).symm⟩
-    · -- It is also the identity on the component of `x`.
+    · -- The component of `x` meets the support of `w`, but not that of the commutator.
       obtain ⟨y, hy, hyx⟩ := hsub (mem_image_of_mem _ hx)
-      have hyU := (isCompact_closure_support_of_mem_commutator hinf hfix huG).2 (subset_closure hy)
-      exact hy (commutatorElement_smul_eq_self_of_smul_eq_or_smul_eq
-        (mem_stabilizer_ordConnectedComponent (hle hw) x)
-        (mem_stabilizer_ordConnectedComponent hv x) hdisj
-        (hyx ▸ self_mem_ordConnectedComponent.2 hyU))
+      exact hy (hone hdisj (hyx ▸ huU hy))
 
 /-- **Brin–Squier.** Let a free group act faithfully on a conditionally complete linear order by
-order automorphisms, any two of which commute near infinity and near every common fixed point. Then
-the free group is commutative, that is, trivial or infinite cyclic. -/
+order automorphisms, any two of which commute near infinity and near every common fixed point of
+the group. Then the free group is commutative, that is, trivial or infinite cyclic. -/
 theorem isMulCommutative_of_isFreeGroup_of_injective_of_eventually_comm {H : Type*} [Group H]
     [IsFreeGroup H] {φ : H →* (α ≃o α)} (hφ : Function.Injective φ)
     (hinf : ∀ a b, ∀ᶠ t in cocompact α, φ a (φ b t) = φ b (φ a t))
