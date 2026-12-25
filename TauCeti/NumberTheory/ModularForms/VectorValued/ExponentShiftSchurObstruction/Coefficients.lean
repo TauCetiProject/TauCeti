@@ -331,9 +331,10 @@ theorem shiftedPrincipalSplit_added_apply (K : Type*) [Semiring K] {I : Type*}
 /-- Data of the chosen principal-part theorem used by the exponent-shift construction.
 
 The strong equivalence is deliberately a field: this file does not assert its existence for an
-arbitrary representation.  The coefficient fields are arbitrary linear functionals agreeing with `principal` at exponents
-at most zero. `added` supplies finitely supported window data; when the carrier is infinite, this
-is an extra support hypothesis. Convergence belongs to `AnalyticCoefficientModel`. -/
+arbitrary representation.  The coefficient fields are arbitrary linear functionals agreeing
+with `principal` at exponents at most zero. `added` supplies finitely supported window data;
+when the carrier is infinite, this is an extra support hypothesis. Convergence belongs to
+`AnalyticCoefficientModel`. -/
 structure CoefficientModel (K : Type u) [Semiring K] (I : Type v) (W : Type w)
     [AddCommMonoid W] [Module K W] where
   /-- The chosen principal-part equivalence for the supplied function space. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocallyFree
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
@@ -120,6 +121,27 @@ does not find on its own because it cannot solve for the universe levels of the 
 instance isClosedUnderBinaryProducts_isFinitePresentation (X : FormalScheme.{u}) :
     (SheafOfModules.isFinitePresentation X.ringCatSheaf).IsClosedUnderBinaryProducts :=
   TauCeti.SheafOfModules.isClosedUnderBinaryProducts_isFinitePresentation.{u, u, u}
+
+/-! ### Finite locally free modules -/
+
+/-- The zero module is finite locally free. This is
+`TauCeti.SheafOfModules.containsZero_isFiniteLocallyFree`, which instance search does not find on
+its own because it cannot solve for the universe levels of the site. -/
+instance containsZero_isFiniteLocallyFree (X : FormalScheme.{u}) :
+    (SheafOfModules.isFiniteLocallyFree X.ringCatSheaf).ContainsZero :=
+  TauCeti.SheafOfModules.containsZero_isFiniteLocallyFree.{u, u, u}
+
+/-- A direct sum of finite locally free modules is finite locally free. This is
+`TauCeti.SheafOfModules.isClosedUnderBinaryProducts_isFiniteLocallyFree`, which instance search does
+not find on its own because it cannot solve for the universe levels of the site. -/
+instance isClosedUnderBinaryProducts_isFiniteLocallyFree (X : FormalScheme.{u}) :
+    (SheafOfModules.isFiniteLocallyFree X.ringCatSheaf).IsClosedUnderBinaryProducts :=
+  TauCeti.SheafOfModules.isClosedUnderBinaryProducts_isFiniteLocallyFree.{u, u, u}
+
+/-- The structure sheaf is finite locally free. -/
+theorem isFiniteLocallyFree_unit (X : FormalScheme.{u}) :
+    SheafOfModules.isFiniteLocallyFree X.ringCatSheaf (SheafOfModules.unit X.ringCatSheaf) :=
+  (SheafOfModules.isFiniteLocallyFree (TauCeti.SheafOfModules.ringCatSheaf X.sheaf)).prop_unit
 
 /-! ### Direct and inverse images -/
 

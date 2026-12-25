@@ -16,15 +16,16 @@ public import TauCeti.NumberTheory.ModularForms.VectorValued.ExponentShiftSchurO
 # The finite Schur block of a shifted principal part
 
 Given the coefficient dictionary of
-`TauCeti.NumberTheory.ModularForms.VectorValued.ExponentShiftSchurObstruction.Coefficients`, this file
-identifies the shifted principal map with its coefficient block and computes its kernel,
-cokernel, index (`LinearMap.index`), range and inverse.
+`TauCeti.NumberTheory.ModularForms.VectorValued.ExponentShiftSchurObstruction.Coefficients`,
+this file identifies the shifted principal map with its coefficient block and computes its
+kernel, cokernel, index (`LinearMap.index`), range and inverse.
 
-The full coefficient block `(x, z) ↦ (x, A x + B z)` is the shear `LinearEquiv.skewProd` composed with
-`LinearMap.id.prodMap B`, so its kernel, cokernel and bijectivity are read off from the product-map
-API (`LinearMap.kerProdMapEquivOfInjective`, `LinearMap.cokerProdMapEquivOfSurjective`,
-`Prod.map_injective`, `Prod.map_surjective`); the shifted principal map is the full block
-composed with linear equivalences on both sides, and its results are transported from the block.
+The full coefficient block `(x, z) ↦ (x, A x + B z)` is the shear `LinearEquiv.skewProd`
+composed with `LinearMap.id.prodMap B`, so its kernel, cokernel and bijectivity are read off
+from the product-map API (`LinearMap.kerProdMapEquivOfInjective`,
+`LinearMap.cokerProdMapEquivOfSurjective`, `Prod.map_injective`, `Prod.map_surjective`); the
+shifted principal map is the full block composed with linear equivalences on both sides, and
+its results are transported from the block.
 
 ## References
 
