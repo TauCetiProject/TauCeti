@@ -109,10 +109,6 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Algebra.TensorProduct.map_comp_map_of_comp_eq_left`,
   `Algebra.TensorProduct.map_comp_map_of_comp_eq_right`: `g ⊗ id` and `id ⊗ g` commute with
   tensor maps when `g` commutes with their factors.
-* `Algebra.TensorProduct.map_lTensor_mulLeft`, `Algebra.TensorProduct.map_lTensor_mulRight`:
-  `f ⊗ g` sends multiplication of the second factor by `b` to multiplication by `1 ⊗ g b`.
-* `Algebra.TensorProduct.commute_one_tmul_map`: if `d` commutes with the range of `g`, then `1 ⊗ d`
-  commutes with the range of `f ⊗ g`.
 * `Algebra.TensorProduct.mapRingHom_id_eq_map`, `Algebra.TensorProduct.mapRingHom_id_surjective`,
   `Algebra.TensorProduct.ker_mapRingHom_id`: over the identity of the base, `mapRingHom` is
   `Algebra.TensorProduct.map`; for surjective maps it is surjective, and its kernel is generated
@@ -493,34 +489,6 @@ theorem map_comp_map_of_comp_eq_right {φ : A →ₐ[R] B} {g : A →ₐ[R] C} {
   rw [← map_comp, ← map_comp, ← hg, AlgHom.id_comp, AlgHom.comp_id]
 
 end MapInclude
-
-section MapMul
-
-variable {R A B C D : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
-  [Semiring C] [Algebra R C] [Semiring D] [Algebra R D]
-
-/-- The map `f ⊗ g` sends left multiplication of the second factor by `b` to left multiplication
-by `1 ⊗ g b`. -/
-theorem map_lTensor_mulLeft (f : A →ₐ[R] C) (g : B →ₐ[R] D) (b : B) (t : A ⊗[R] B) :
-    map f g ((LinearMap.mulLeft R b).lTensor A t) = (1 ⊗ₜ[R] g b) * map f g t := by
-  rw [LinearMap.lTensor_def, ← LinearMap.mulLeft_one, ← LinearMap.mulLeft_tmul,
-    LinearMap.mulLeft_apply, map_mul, map_tmul, map_one]
-
-/-- The map `f ⊗ g` sends right multiplication of the second factor by `b` to right multiplication
-by `1 ⊗ g b`. -/
-theorem map_lTensor_mulRight (f : A →ₐ[R] C) (g : B →ₐ[R] D) (b : B) (t : A ⊗[R] B) :
-    map f g ((LinearMap.mulRight R b).lTensor A t) = map f g t * (1 ⊗ₜ[R] g b) := by
-  rw [LinearMap.lTensor_def, ← LinearMap.mulRight_one, ← LinearMap.mulRight_tmul,
-    LinearMap.mulRight_apply, map_mul, map_tmul, map_one]
-
-/-- If `d` commutes with the range of `g`, then `1 ⊗ d` commutes with the range of `f ⊗ g`. -/
-theorem commute_one_tmul_map (f : A →ₐ[R] C) {g : B →ₐ[R] D} {d : D} (hd : ∀ b, Commute d (g b))
-    (t : A ⊗[R] B) : Commute (1 ⊗ₜ[R] d) (map f g t) := by
-  induction t using TensorProduct.inductionOn with
-  | tmul a b => exact (Commute.one_left (f a)).tmul (hd b)
-  | add s t hs ht => rw [map_add]; exact hs.add_right ht
-
-end MapMul
 
 /-- Applying `liftRingHom` after tensor reassociation separates the first factor from the
 remaining two factors. -/

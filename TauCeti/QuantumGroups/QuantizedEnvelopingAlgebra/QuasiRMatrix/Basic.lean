@@ -11,7 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.InverseHalves
 import TauCeti.Data.Finsupp.Antidiagonal
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.QuantumGroups.HalfAlgebra.Braiding
-import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.TensorProduct.SecondFactor
 
 /-!
 # The quasi-R-matrix
