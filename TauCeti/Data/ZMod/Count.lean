@@ -17,6 +17,7 @@ public import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.MulCastHom
@@ -441,14 +442,16 @@ theorem card_filter_range_natCast_add_one_eq (n : ℕ) (a : ZMod d) :
   rw [h, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card n (NeZero.pos d),
     Nat.mod_eq_of_lt (val_lt _)]
 
-/-- For `r ≤ d`, exactly `r` residues `a` modulo `d` have `(a - 1).val < r`. -/
+/-- For `r ≤ d`, exactly `r` residues `a` modulo `d` have `(a - 1).val < r`: this is the translate
+by `1` of `ZMod.ncard_setOf_val_lt`. -/
 theorem card_filter_val_sub_one_lt {r : ℕ} (hr : r ≤ d) :
     #{a : ZMod d | (a - 1).val < r} = r := by
-  -- `a ↦ a - 1` permutes the residues, and the representatives are `0, …, d - 1`.
-  rw [card_filter, ← Equiv.sum_comp (Equiv.addRight (1 : ZMod d))]
-  simp only [Equiv.coe_addRight, add_sub_cancel_right]
-  rw [sum_val_eq_sum_range (fun i => if i < r then 1 else 0), ← card_filter,
-    range_eq_Ico, Ico_filter_lt_of_le_right hr, Nat.card_Ico, Nat.sub_zero]
+  -- `a ↦ a - 1` permutes the residues and carries these onto those with representative below `r`.
+  have h := Set.ncard_preimage_of_injective_subset_range (Equiv.subRight (1 : ZMod d)).injective
+    (s := {x : ZMod d | x.val < r}) (by simp)
+  rw [ncard_setOf_val_lt hr] at h
+  rw [← Set.ncard_coe_finset]
+  simpa using h
 
 /-- For `r ≤ d`, exactly `d - r` residues `a` modulo `d` have `r ≤ (a - 1).val`. -/
 theorem card_filter_not_val_sub_one_lt {r : ℕ} (hr : r ≤ d) :

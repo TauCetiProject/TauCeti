@@ -140,7 +140,8 @@ theorem natCast_finRotate {n : ℕ} (i : Fin n) :
   rw [pow_one] at h
   rw [h, natCast_mod, Nat.cast_add_one]
 
-/-- For `k ≤ n`, exactly `k` residues modulo `n` have a representative below `k`. -/
+/-- For `k ≤ n`, exactly `k` residues modulo `n` have a representative below `k`. The count of
+its translate by `1` is `ZMod.card_filter_val_sub_one_lt`. -/
 theorem ncard_setOf_val_lt {n k : ℕ} (hk : k ≤ n) : {x : ZMod n | x.val < k}.ncard = k := by
   rcases eq_or_ne n 0 with rfl | hn
   · obtain rfl := Nat.le_zero.1 hk

@@ -62,14 +62,6 @@ namespace TauCeti.Probability
 
 variable {n : ℕ} [NeZero n]
 
-omit [NeZero n] in
-/-- The uniform law on the cycle gives a set of states its proportion of the `n` states; this is
-`TauCeti.Probability.uniformOn_toReal` for the whole cycle. -/
-private theorem uniformOn_univ_real (A : Set (ZMod n)) :
-    (uniformOn (univ : Set (ZMod n))).real A = A.ncard / n := by
-  rw [measureReal_def, uniformOn_toReal, univ_inter, Nat.card_coe_set_eq, Nat.card_coe_set_eq,
-    ncard_univ, Nat.card_zmod]
-
 /-- From a state of `A`, the lazy walk leaves `A` by stepping to `x + 1 ∉ A` with probability
 `p / 2` and to `x - 1 ∉ A` with probability `(1 - p) / 2`. -/
 private theorem cycleWalk_real_compl_of_mem (p : I) {A : Set (ZMod n)} {x : ZMod n} (hx : x ∈ A) :
@@ -122,7 +114,7 @@ theorem measureReal_compProd_cycleWalk_prod_compl (A : Set (ZMod n)) :
             ∑ y, Aᶜ.indicator 1 y * (cycleWalk n p x).real {y} := by
         rw [Finset.mul_sum]
         exact Finset.sum_congr rfl fun y _ ↦ by simp [indicator_of_mem hx, mul_left_comm]
-      rw [hsum, ← hκ, uniformOn_univ_real, ncard_singleton, Nat.cast_one]
+      rw [hsum, ← hκ, uniformOn_univ_real, Nat.card_zmod, ncard_singleton, Nat.cast_one]
       simp only [indicator_of_mem hx, Pi.one_apply]
       ring
     · simp [hx]
@@ -137,7 +129,7 @@ theorem bottleneckRatioOf_cycleWalk (A : Set (ZMod n)) :
     (cycleWalk n p).bottleneckRatioOf (uniformOn univ) A =
       {x | x ∈ A ∧ x + 1 ∉ A}.ncard / (2 * A.ncard) := by
   rw [Kernel.bottleneckRatioOf_def, measureReal_compProd_cycleWalk_prod_compl,
-    uniformOn_univ_real]
+    uniformOn_univ_real, Nat.card_zmod]
   have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
   rcases eq_or_ne (A.ncard : ℝ) 0 with hA | hA
   · simp [hA]
@@ -187,7 +179,7 @@ private theorem one_div_le_bottleneckRatioOf_cycleWalk {A : Set (ZMod n)}
     (h₁ : (uniformOn (univ : Set (ZMod n))).real A ≤ 1 / 2) :
     1 / (2 * ((n / 2 : ℕ) : ℝ)) ≤ (cycleWalk n p).bottleneckRatioOf (uniformOn univ) A := by
   have hn : (0 : ℝ) < n := Nat.cast_pos.2 (NeZero.pos n)
-  rw [uniformOn_univ_real] at h₀ h₁
+  rw [uniformOn_univ_real, Nat.card_zmod] at h₀ h₁
   have hA₀ : 0 < A.ncard := by
     rcases Nat.eq_zero_or_pos A.ncard with h | h
     · simp [h] at h₀
@@ -220,7 +212,7 @@ theorem bottleneckRatio_cycleWalk :
   · -- On one state, every set of positive mass is everything.
     rw [hm, Nat.cast_zero, mul_zero, div_zero]
     refine Kernel.bottleneckRatio_eq_zero_of_forall fun A _ h₀ ↦ ?_
-    rw [uniformOn_univ_real] at h₀ ⊢
+    rw [uniformOn_univ_real, Nat.card_zmod] at h₀ ⊢
     have h₁ : (1 : ℝ) ≤ A.ncard := by
       exact_mod_cast Nat.one_le_iff_ne_zero.2 fun h ↦ by simp [h] at h₀
     have hn₂ : (n : ℝ) < 2 := by exact_mod_cast (Nat.div_eq_zero_iff_lt two_pos).1 hm
@@ -229,10 +221,10 @@ theorem bottleneckRatio_cycleWalk :
   -- The arc of `⌊n/2⌋` points is an admissible set.
   have hmn : n / 2 < n := Nat.div_lt_self (NeZero.pos n) one_lt_two
   have harc₀ : 0 < (uniformOn (univ : Set (ZMod n))).real {x : ZMod n | x.val < n / 2} := by
-    rw [uniformOn_univ_real, ZMod.ncard_setOf_val_lt hmn.le]
+    rw [uniformOn_univ_real, Nat.card_zmod, ZMod.ncard_setOf_val_lt hmn.le]
     positivity
   have harc₁ : (uniformOn (univ : Set (ZMod n))).real {x : ZMod n | x.val < n / 2} ≤ 1 / 2 := by
-    rw [uniformOn_univ_real, ZMod.ncard_setOf_val_lt hmn.le, div_le_iff₀ hn]
+    rw [uniformOn_univ_real, Nat.card_zmod, ZMod.ncard_setOf_val_lt hmn.le, div_le_iff₀ hn]
     have : ((2 * (n / 2) : ℕ) : ℝ) ≤ n := by exact_mod_cast Nat.mul_div_le n 2
     push_cast at this
     linarith
