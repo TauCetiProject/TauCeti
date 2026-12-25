@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
@@ -28,6 +29,10 @@ composites (`FiniteLocallyFreeSheaf.freeMatrixHom_mul`), and its pullback along 
 schemes `f : Y ⟶ X` is, through the identification `f^* 𝒪_X^I ≅ 𝒪_Y^I`, the morphism of the
 matrix obtained by pulling back every entry of `A` along `f`
 (`FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_comp_pullbackObjFreeIso_hom`).
+
+Every morphism `𝒪_X^I ⟶ 𝒪_X^J` has a matrix (`FiniteLocallyFreeSheaf.freeMatrixHomEquiv`), so the
+automorphism group of `𝒪_X^I` is the general linear group of the ring of global functions
+(`FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree`).
 
 These are the coordinate descriptions used for the geometric vector bundles of free sheaves,
 which are affine spaces.
@@ -223,7 +228,106 @@ lemma freeMatrixHom_mul {K : Type u} [Fintype K] (A : Matrix K J Γ(X, ⊤))
           (congrArg (A *ᵥ ·) ((unitHomFreeEquiv X J).apply_symm_apply _))).symm).trans
       (ιFree_freeMatrixHom_assoc B i (freeMatrixHom A).hom).symm
 
+/-- Morphisms of free sheaves `𝒪_X^I ⟶ 𝒪_X^J` correspond to matrices of global functions, by
+`freeMatrixHom`. -/
+def freeMatrixHomEquiv : Matrix J I Γ(X, ⊤) ≃ (free X I ⟶ free X J) where
+  toFun := freeMatrixHom
+  invFun f := .of fun j i ↦ unitHomFreeEquiv X J (SheafOfModules.ιFree i ≫ f.hom) j
+  left_inv A := by
+    ext j i
+    exact congrFun ((unitHomFreeEquiv X J).symm_apply_eq.1 (ιFree_freeMatrixHom A i).symm).symm j
+  right_inv f := free_hom_ext fun i ↦ (ιFree_freeMatrixHom _ i).trans
+    ((unitHomFreeEquiv X J).symm_apply_apply _)
+
+/-- The morphism with matrix `A` is `freeMatrixHom A`. -/
+@[simp]
+lemma freeMatrixHomEquiv_apply (A : Matrix J I Γ(X, ⊤)) :
+    freeMatrixHomEquiv A = freeMatrixHom A :=
+  (rfl)
+
+/-- The matrix of a morphism `f` of free sheaves has as its `i`-th column the coordinates of the
+image of the `i`-th basis vector. -/
+lemma freeMatrixHomEquiv_symm_apply (f : free X I ⟶ free X J) (j : J) (i : I) :
+    freeMatrixHomEquiv.symm f j i = unitHomFreeEquiv X J (SheafOfModules.ιFree i ≫ f.hom) j :=
+  (rfl)
+
+/-- The endomorphism ring of `𝒪_X^I` is the ring of matrices of global functions, as a monoid. -/
+def matrixMulEquivEndFree : Matrix I I Γ(X, ⊤) ≃* End (free X I) where
+  toEquiv := freeMatrixHomEquiv.trans ⟨End.of, End.asHom, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  map_mul' A B := End.ext (freeMatrixHom_mul A B)
+
+/-- The endomorphism with matrix `A` is `freeMatrixHom A`. -/
+@[simp]
+lemma matrixMulEquivEndFree_apply_asHom (A : Matrix I I Γ(X, ⊤)) :
+    (matrixMulEquivEndFree A).asHom = freeMatrixHom A :=
+  (rfl)
+
+/-- **Automorphisms of a free sheaf.** The automorphism group of `𝒪_X^I` is the general linear group
+of the ring of global functions, acting by `freeMatrixHom`. -/
+def generalLinearGroupMulEquivAutFree [DecidableEq I] : GL I Γ(X, ⊤) ≃* Aut (free X I) :=
+  (Units.mapEquiv matrixMulEquivEndFree).trans (Aut.unitsEndEquivAut _)
+
+/-- The automorphism given by an invertible matrix `A` is `freeMatrixHom A`. -/
+@[simp]
+lemma generalLinearGroupMulEquivAutFree_apply_asIso_hom [DecidableEq I] (A : GL I Γ(X, ⊤)) :
+    (generalLinearGroupMulEquivAutFree A).asIso.hom = freeMatrixHom A.val :=
+  (rfl)
+
+/-- The inverse of the automorphism given by an invertible matrix `A` is `freeMatrixHom A⁻¹`. -/
+@[simp]
+lemma generalLinearGroupMulEquivAutFree_apply_asIso_inv [DecidableEq I] (A : GL I Γ(X, ⊤)) :
+    (generalLinearGroupMulEquivAutFree A).asIso.inv = freeMatrixHom (A⁻¹).val :=
+  (rfl)
+
 end Matrix
+
+section PullbackComp
+
+/-- The identification `𝒪_X^I ≅ (f ≫ g)^* 𝒪_Z^I` is the composite of `𝒪_X^I ≅ f^* 𝒪_Y^I` and
+`f^* (𝒪_Y^I ≅ g^* 𝒪_Z^I)`, through the composition isomorphism of pullback. -/
+lemma pullbackObjFreeIso_inv_comp {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) (I : Type u)
+    [Finite I] :
+    (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom I).inv ≫
+        (Scheme.Modules.pullback f).map
+          (SheafOfModules.pullbackObjFreeIso g.toRingCatSheafHom I).inv ≫
+        (Scheme.Modules.pullbackComp f g).hom.app (free Z I).obj =
+      (SheafOfModules.pullbackObjFreeIso (f ≫ g).toRingCatSheafHom I).inv := by
+  -- Mathlib's `ιFree` and `pullbackObjFreeIso`, stated in the categories `S.Modules`.
+  let e {S T : Scheme.{u}} (h : S ⟶ T) :
+      (Scheme.Modules.pullback h).obj (free T I).obj ≅ (free S I).obj :=
+    SheafOfModules.pullbackObjFreeIso h.toRingCatSheafHom I
+  let ι (S : Scheme.{u}) (i : I) : 𝟙_ S.Modules ⟶ (free S I).obj := SheafOfModules.ιFree i
+  have hι {S T : Scheme.{u}} (h : S ⟶ T) (i : I) :
+      ι S i ≫ (e h).inv = (pullbackObjUnitIso h).inv ≫ (Scheme.Modules.pullback h).map (ι T i) :=
+    ιFree_pullbackObjFreeIso_inv h i
+  refine free_obj_hom_ext fun i ↦ ?_
+  change ι X i ≫ (e f).inv ≫ (Scheme.Modules.pullback f).map (e g).inv ≫ _ = ι X i ≫ (e (f ≫ g)).inv
+  rw [reassoc_of% hι f i, ← Functor.map_comp_assoc, hι g i, hι (f ≫ g) i, Functor.map_comp_assoc,
+    ← pullbackObjUnitIso_inv_comp]
+  simp only [Category.assoc]
+  congr 2
+  exact (Scheme.Modules.pullbackComp f g).hom.naturality (ι Z i)
+
+/-- The identification `(f ≫ g)^* 𝒪_Z^I ≅ 𝒪_X^I` is the composite of `f^* (g^* 𝒪_Z^I ≅ 𝒪_Y^I)` and
+`f^* 𝒪_Y^I ≅ 𝒪_X^I`, through the composition isomorphism of pullback. -/
+lemma pullbackObjFreeIso_comp {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) (I : Type u) [Finite I] :
+    (Scheme.Modules.pullbackComp f g).inv.app (free Z I).obj ≫
+        (Scheme.Modules.pullback f).map
+          (SheafOfModules.pullbackObjFreeIso g.toRingCatSheafHom I).hom ≫
+        (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom I).hom =
+      (SheafOfModules.pullbackObjFreeIso (f ≫ g).toRingCatSheafHom I).hom := by
+  let e {S T : Scheme.{u}} (h : S ⟶ T) :
+      (Scheme.Modules.pullback h).obj (free T I).obj ≅ (free S I).obj :=
+    SheafOfModules.pullbackObjFreeIso h.toRingCatSheafHom I
+  have h : (e f).inv ≫ (Scheme.Modules.pullback f).map (e g).inv ≫
+      (Scheme.Modules.pullbackComp f g).hom.app _ = (e (f ≫ g)).inv :=
+    pullbackObjFreeIso_inv_comp f g I
+  change _ ≫ (Scheme.Modules.pullback f).map (e g).hom ≫ (e f).hom = (e (f ≫ g)).hom
+  refine (Iso.comp_inv_eq_id _).1 ?_
+  rw [← h]
+  simp
+
+end PullbackComp
 
 section Pullback
 

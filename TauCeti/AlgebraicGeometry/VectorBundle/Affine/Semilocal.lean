@@ -11,7 +11,9 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Tensor
+import TauCeti.Algebra.Module.Projective.Semilocal
 import TauCeti.AlgebraicGeometry.Modules.Biprod
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Pullback
 
 /-!
 # Vector bundles on semilocal affine schemes are free
@@ -30,6 +32,10 @@ constant rank is trivial. For schemes finite over a field this is the higher-ran
 triviality of line bundles on discrete schemes
 (`TauCeti.AlgebraicGeometry.LineBundleClass.subsingleton_of_discreteTopology`).
 
+More generally, for a finite morphism `f : X ⟶ Y` a vector bundle of constant rank on `X` is trivial
+over `f ⁻¹ W` for small enough neighbourhoods `W` of any point `y` of `Y`: the base change of `X` to
+the local ring of `Y` at `y` is semilocal, and a basis over it extends to a neighbourhood.
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.nonempty_iso_free_of_finite_maximalSpectrum`:
@@ -39,6 +45,9 @@ triviality of line bundles on discrete schemes
   same on an affine scheme with semilocal ring of global functions;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.nonempty_iso_free_of_isFinite`: on a
   scheme finite over a field, every vector bundle of constant rank `r` is `𝒪^r`;
+* `FiniteLocallyFreeSheaf.FixedRank.exists_mem_nonempty_pullback_iso_free`:
+  for a finite morphism `f : X ⟶ Y`, a vector bundle of constant rank on `X` is trivial on the
+  preimages of the members of an open cover of `Y`;
 * `AlgebraicGeometry.Scheme.Hom.tensorPushforwardIsoBiproduct`: for a morphism `f : Z ⟶ X` from
   such an affine scheme `Z` and a vector bundle `E` of constant rank `r` on `X`,
   `E ⊗ f_* G ≅ (f_* G)^{⊕r}` for every sheaf of modules `G` on `Z`, by the projection formula.
@@ -97,16 +106,13 @@ rank `r` is isomorphic to the free sheaf `𝒪_X^r`. -/
 theorem nonempty_iso_free_of_isAffine [IsAffine X] [Finite (MaximalSpectrum Γ(X, ⊤))]
     (E : FixedRank X r) : Nonempty (E ≅ free X r) := by
   let φ := X.isoSpec
-  obtain ⟨e⟩ := nonempty_iso_free_of_finite_maximalSpectrum
-    ((FiniteLocallyFreeSheaf.pullback φ.inv).obj E.obj)
-    fun x ↦ by rw [← pullback_obj_obj]; exact rank_apply _ x
+  obtain ⟨e⟩ := nonempty_iso_free_of_finite_maximalSpectrum ((pullback φ.inv).obj E).obj
+    (rank_apply _)
   -- Pulling the trivialisation on `Spec Γ(X, ⊤)` back along `X ≅ Spec Γ(X, ⊤)` trivialises `E`.
-  exact ⟨ObjectProperty.isoMk _ (((FiniteLocallyFreeSheaf.pullbackId X).app E.obj).symm ≪≫
-    eqToIso (congrArg (fun f ↦ (FiniteLocallyFreeSheaf.pullback f).obj E.obj)
-      φ.hom_inv_id.symm) ≪≫
-    ((FiniteLocallyFreeSheaf.pullbackComp φ.hom φ.inv).app E.obj).symm ≪≫
-    (FiniteLocallyFreeSheaf.pullback φ.hom).mapIso e ≪≫
-    FiniteLocallyFreeSheaf.pullbackFreeIso φ.hom _ ≪≫ eqToIso (free_obj X r).symm)⟩
+  have h := nonempty_pullback_comp_iso_free φ.hom φ.inv E
+    ⟨ObjectProperty.isoMk _ (e ≪≫ eqToIso (free_obj _ r).symm)⟩
+  rw [φ.hom_inv_id] at h
+  exact h.map (((pullbackId X r).app E).symm ≪≫ ·)
 
 /-- **Vector bundles on a scheme finite over a field are free.** If `X` is finite over a field
 `k`, every finite locally free sheaf of constant rank `r` on `X` is isomorphic to `𝒪_X^r`: the
@@ -119,6 +125,43 @@ theorem nonempty_iso_free_of_isFinite (k : Type u) [Field k] [X.Over (Spec (.of 
   have : Module.Finite k Γ(X, ⊤) := (X ↘ Spec (.of k)).moduleFinite_appTop rfl
   have : IsArtinianRing Γ(X, ⊤) := .of_finite k Γ(X, ⊤)
   exact nonempty_iso_free_of_isAffine E
+
+/-- **Vector bundles are free locally on the base of a finite morphism.** Let `f : X ⟶ Y` be a
+finite morphism and `E` a finite locally free sheaf of constant rank `r` on `X`. Every point of `Y`
+has an open neighbourhood `W` such that `E` is isomorphic to the free sheaf of rank `r` on
+`f ⁻¹ W`. -/
+theorem exists_mem_nonempty_pullback_iso_free (f : X ⟶ Y) [IsFinite f] (E : FixedRank X r) (y : Y) :
+    ∃ W : Y.Opens, y ∈ W ∧ Nonempty ((pullback (f ⁻¹ᵁ W).ι).obj E ≅ free _ r) := by
+  obtain ⟨U, hU, hy, _⟩ := exists_isAffineOpen_mem_and_subset (x := y) (U := ⊤) trivial
+  have hV := hU.preimage f
+  let A := Γ(Y, U)
+  let S := Γ(X, f ⁻¹ᵁ U)
+  let : Algebra A S := (f.app U).hom.toAlgebra
+  have : Module.Finite A S := f.finite_app U hU
+  let E' := (pullback hV.fromSpec).obj E
+  obtain ⟨_, _⟩ := finite_projective_moduleSpecΓ E'.obj
+  obtain ⟨a, ha, ⟨b⟩⟩ := Module.exists_notMem_nonempty_basis_tensorProduct_away (A := A) (S := S)
+    (moduleSpecΓFunctor.obj E'.obj.obj) (hU.primeIdealOf ⟨y, hy⟩) (n := r)
+    fun q _ ↦ (rank_apply_eq_rankAtStalk E'.obj q).symm.trans (rank_apply E' q)
+  let φ : S ⟶ CommRingCat.of (Localization.Away (algebraMap A S a)) :=
+    CommRingCat.ofHom (algebraMap _ _)
+  have h : Nonempty ((pullback (Spec.map φ ≫ hV.fromSpec)).obj E ≅ free _ r) :=
+    ⟨((pullbackComp _ _).app E).symm ≪≫ ObjectProperty.isoMk _ (eqToIso (pullback_obj_obj _ _) ≪≫
+      pullbackSpecMapIsoFreeOfBasis _ E'.obj (b.reindex Equiv.ulift.symm) ≪≫
+        eqToIso (free_obj _ r).symm)⟩
+  -- The preimage of `D(a)` is the image of `Spec S_a`.
+  refine ⟨Y.basicOpen a, (hU.mem_basicOpen_iff_notMem_primeIdealOf ⟨y, hy⟩ a).mpr ha, ?_⟩
+  have : IsOpenImmersion hV.fromSpec := hV.isOpenImmersion_fromSpec
+  have : IsOpenImmersion (Spec.map φ) :=
+    inferInstanceAs (IsOpenImmersion (Spec.map (CommRingCat.ofHom _)))
+  have hr : Set.range (f ⁻¹ᵁ Y.basicOpen a).ι ⊆ Set.range (Spec.map φ ≫ hV.fromSpec) := by
+    rw [Scheme.Opens.range_ι, f.preimage_basicOpen, ← hV.fromSpec_image_basicOpen]
+    rintro _ ⟨x, hx, rfl⟩
+    obtain ⟨z, rfl⟩ := (PrimeSpectrum.localization_away_comap_range (Localization.Away
+      (algebraMap A S a)) (algebraMap A S a)).ge hx
+    exact ⟨z, Scheme.Hom.comp_apply _ _ _⟩
+  rw [← IsOpenImmersion.lift_fac (Spec.map φ ≫ hV.fromSpec) (f ⁻¹ᵁ Y.basicOpen a).ι hr]
+  exact nonempty_pullback_comp_iso_free _ _ E h
 
 end FixedRank
 

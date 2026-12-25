@@ -65,6 +65,8 @@ The fibers of `pi F` for `I : Type w` and `F i` with values in `Cat.{v', u'}` li
   restrictions.
 * `TauCeti.Stack.terminal`: the terminal pseudofunctor, with `terminal.lift`, `terminal.homMk`,
   `terminal.hom_ext` and `terminal.isEquivalence_lift_app`.
+* `TauCeti.Stack.terminal.point`: the strong transformation from the terminal pseudofunctor given by
+  a family of objects of the fibers that is compatible with pullback.
 -/
 
 open CategoryTheory Bicategory Opposite
@@ -560,6 +562,59 @@ def homMk : φ ⟶ ψ :=
 /-- Any two modifications between strong transformations to the terminal pseudofunctor agree. -/
 lemma hom_ext (m n : φ ⟶ ψ) : m = n :=
   pi.hom_ext fun i ↦ i.elim
+
+section point
+
+variable (s : ∀ X, K.obj X)
+  (e : ∀ {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y), s Y ≅ (K.map f).toFunctor.obj (s X))
+  (e_id : ∀ X, (e (𝟙 X)).hom ≫ (K.mapId X).hom.toNatTrans.app (s X) = 𝟙 (s X))
+  (e_comp : ∀ {X Y Z : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z),
+    (e (f ≫ g)).hom ≫ (K.mapComp f g).hom.toNatTrans.app (s X) =
+      (e g).hom ≫ (K.map g).toFunctor.map (e f).hom)
+
+/-- The naturality isomorphism of `terminal.point` at `f`, with components `e f`. -/
+abbrev pointNaturality {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) :
+    (terminal (C := C)).map f ≫ ((Functor.const _).obj (s Y)).toCatHom ≅
+      ((Functor.const _).obj (s X)).toCatHom ≫ K.map f :=
+  Cat.Hom.isoMk (NatIso.ofComponents (F := (Functor.const _).obj (s Y))
+    (G := (Functor.const (terminal.obj X)).obj (s X) ⋙ (K.map f).toFunctor) fun _ ↦ e f)
+
+/-- The strong transformation from the terminal pseudofunctor to `K` given by an object `s X` of
+each fiber and isomorphisms of `s Y` with the pullback of `s X`, compatible with the unit and
+composition comparisons of `K`. -/
+def point : terminal ⟶ K where
+  app X := ((Functor.const _).obj (s X)).toCatHom
+  naturality f := pointNaturality s e f
+  naturality_naturality η := Pseudofunctor.naturality_naturality_of_locallyDiscrete terminal K
+    (fun X ↦ ((Functor.const _).obj (s X)).toCatHom) (pointNaturality s e) η
+  naturality_id X :=
+    Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv _ _ _ fun _ ↦
+      e_id X
+  naturality_comp f g :=
+    Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ fun _ ↦
+      (e_comp f g).trans (Category.id_comp _).symm
+
+/-- Over `X`, `terminal.point` is the constant functor at `s X`. -/
+@[simp]
+lemma point_app_toFunctor (X : LocallyDiscrete Cᵒᵖ) :
+    ((point s e e_id e_comp).app X).toFunctor = (Functor.const _).obj (s X) :=
+  rfl
+
+/-- The naturality isomorphism of `terminal.point` at `f` is `e f`. -/
+@[simp]
+lemma point_naturality_hom_app {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
+    (x : (terminal (C := C)).obj X) :
+    ((point s e e_id e_comp).naturality f).hom.toNatTrans.app x = (e f).hom :=
+  rfl
+
+/-- The inverse of the naturality isomorphism of `terminal.point` at `f` is the inverse of `e f`. -/
+@[simp]
+lemma point_naturality_inv_app {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
+    (x : (terminal (C := C)).obj X) :
+    ((point s e e_id e_comp).naturality f).inv.toNatTrans.app x = (e f).inv :=
+  rfl
+
+end point
 
 end terminal
 
