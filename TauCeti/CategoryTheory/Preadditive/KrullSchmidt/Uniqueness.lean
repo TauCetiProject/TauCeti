@@ -284,20 +284,17 @@ This holds even when idempotents do not split in `C`. -/
 theorem exists_iso_biproduct_comp_of_retract {κ : Type w} [Finite κ] (Y : κ → C)
     (hY : ∀ j, IsLocalRing (End (Y j))) {X : C} (h : Retract X (⨁ Y)) :
     ∃ (n : ℕ) (σ : Fin n → κ), Function.Injective σ ∧ Nonempty (X ≅ ⨁ fun i ↦ Y (σ i)) := by
-  -- Reindex in Type 0 to use preservation of finite biproducts by additive functors.
   have := Fintype.ofFinite κ
-  let f := (Fintype.equivFin κ).symm
-  let e : ⨁ (Y ∘ f) ≅ ⨁ Y := biproduct.whiskerEquiv f fun _ ↦ Iso.refl _
   let F := toKaroubi C
-  let r := ((h.trans (Retract.ofIso e.symm)).map F).trans (Retract.ofIso (F.mapBiproduct (Y ∘ f)))
-  obtain ⟨ι, _, σ, hσ, ⟨φ⟩⟩ := exists_iso_biproduct_of_retract_aux _ (F.obj ∘ (Y ∘ f)) rfl
-    (fun j ↦ (F.isLocalRing_end_obj_iff _).2 (hY (f j))) r
+  let r := (h.map F).trans (Retract.ofIso (F.mapBiproduct Y))
+  obtain ⟨ι, _, σ, hσ, ⟨φ⟩⟩ := exists_iso_biproduct_of_retract_aux _ (F.obj ∘ Y) rfl
+    (fun j ↦ (F.isLocalRing_end_obj_iff _).2 (hY j)) r
   -- Every selected summand lies in the image of the fully faithful embedding.
-  let ψ : X ≅ ⨁ fun i ↦ Y (f (σ i)) := (fullyFaithfulToKaroubi C).preimageIso
-    (φ ≪≫ (F.mapBiproduct fun i ↦ Y (f (σ i))).symm)
+  let ψ : X ≅ ⨁ fun i ↦ Y (σ i) := (fullyFaithfulToKaroubi C).preimageIso
+    (φ ≪≫ (F.mapBiproduct fun i ↦ Y (σ i)).symm)
   have := Fintype.ofFinite ι
   let g := Fintype.equivFin ι
-  exact ⟨Fintype.card ι, f ∘ σ ∘ g.symm, f.injective.comp (hσ.comp g.symm.injective),
+  exact ⟨Fintype.card ι, σ ∘ g.symm, hσ.comp g.symm.injective,
     ⟨ψ ≪≫ biproduct.whiskerEquiv g fun i ↦ eqToIso (by simp)⟩⟩
 
 end TauCeti
