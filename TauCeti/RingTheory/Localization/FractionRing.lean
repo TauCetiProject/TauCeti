@@ -8,13 +8,18 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
 
+import Mathlib.RingTheory.Localization.NumDen
+import Mathlib.RingTheory.PrincipalIdealDomain
+import Mathlib.Tactic.LinearCombination
+
 /-!
 # Fraction rings of a localization, the base ring, and fields
 
 Let `S` be the localization of `R` at a submonoid `M`, and let `T` receive compatible algebra maps
 from `R` and `S` (`IsScalarTower R S T`). This file compares total rings of fractions of `R` and
 of `S`, one direction per theorem, and records a criterion for when a field is the fraction field
-of a commutative ring via injectivity and field generation.
+of a commutative ring via injectivity and field generation. It also shows that a ring homomorphism
+from a commutative ring to a field extends to the fraction field exactly when it is injective.
 
 ## Main results
 
@@ -38,8 +43,13 @@ of a commutative ring via injectivity and field generation.
   ring exactly when `s ∣ c`, for nonzero `s`.
 * `TauCeti.IsFractionRing.surjective_smul_quotient_one`: a nonzero element of a domain acts
   surjectively on the quotient `K/R` of its fraction field, by division on representatives.
+* `TauCeti.IsFractionRing.mem_span_singleton_of_forall_smul_eq_zero`: over a principal ideal
+  domain `R`, if every scalar that kills `q : K/R` also kills `q'`, then `q'` is a multiple of `q`.
 * `TauCeti.IsFractionRing.map_eq_algebraMap`: for a tower `A ⊆ B`, `K ⊆ L` of rings and fraction
   rings, the map of fraction rings induced by `A → B` is `algebraMap K L`.
+* `IsFractionRing.exists_comp_algebraMap_eq_iff_injective`: a ring homomorphism from `A` to a field
+  extends to the fraction field of `A` exactly when it is injective. The extension is Mathlib's
+  `IsFractionRing.lift`, and it is unique by `IsFractionRing.ringHom_ext`.
 
 The file also records how a ring isomorphism acts on fraction rings of quotients:
 
@@ -108,6 +118,35 @@ theorem surjective_smul_quotient_one {K : Type*} [Field K] [Algebra R K] [IsFrac
   dsimp only
   rw [← Submodule.Quotient.mk_smul, Algebra.smul_def, ← mul_assoc, mul_inv_cancel₀ ha', one_mul]
 
+/-- **Cyclic submodules of `K ⧸ R` are determined by annihilators.**
+Let `R` be a principal ideal domain with fraction field `K`. If every scalar that kills
+`q : K ⧸ R` also kills `q'`, then `q' ∈ R ∙ q`. -/
+theorem mem_span_singleton_of_forall_smul_eq_zero {R K : Type*} [CommRing R] [IsDomain R]
+    [IsPrincipalIdealRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {q q' : K ⧸ (1 : Submodule R K)}
+    (h : ∀ r : R, r • q = 0 → r • q' = 0) : q' ∈ Submodule.span R {q} := by
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ q'
+  obtain ⟨u, v, huv⟩ := (IsFractionRing.num_den_reduced R x).isCoprime
+  have hd := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (K := K)
+    (IsFractionRing.den R x).prop
+  have hx := (div_eq_iff hd).mp (IsFractionRing.mk'_num_den' R x)
+  have hy : (IsFractionRing.den R x : R) •
+      Submodule.Quotient.mk (p := (1 : Submodule R K)) y = 0 := h _ <| by
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_one,
+      Algebra.smul_def]
+    exact ⟨_, hx.trans (mul_comm _ _)⟩
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_one,
+    Algebra.smul_def] at hy
+  obtain ⟨e, he⟩ := hy
+  have huv' := congr(algebraMap R K $huv)
+  rw [map_add, map_mul, map_mul, map_one] at huv'
+  refine Submodule.mem_span_singleton.mpr ⟨e * u, ?_⟩
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.eq, Submodule.mem_one]
+  refine ⟨-(e * v), mul_left_cancel₀ hd ?_⟩
+  rw [Algebra.smul_def, map_neg, map_mul, map_mul]
+  linear_combination -algebraMap R K e * huv' - he + algebraMap R K e * algebraMap R K u * hx
+
 /-- The induced map of fraction rings agrees with the original map on integral inputs. -/
 @[simp]
 theorem map_algebraMap {A B K L : Type*} [CommRing A] [CommRing B]
@@ -129,6 +168,20 @@ theorem map_eq_algebraMap {A B K L : Type*} [CommRing A] [CommRing B] [IsDomain 
     simp [← IsScalarTower.algebraMap_apply]
 
 end TauCeti.IsFractionRing
+
+namespace IsFractionRing
+
+/-- A ring homomorphism from a commutative ring `A` to a field extends to the fraction field `F` of
+`A` if and only if it is injective. -/
+theorem exists_comp_algebraMap_eq_iff_injective {A F K : Type*} [CommRing A] [Field F] [Algebra A F]
+    [IsFractionRing A F] [Field K] (φ : A →+* K) :
+    (∃ g : F →+* K, g.comp (algebraMap A F) = φ) ↔ Function.Injective φ := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact g.injective.comp (IsFractionRing.injective A F)
+  · exact fun h => ⟨lift h, IsLocalization.lift_comp _⟩
+
+end IsFractionRing
 
 namespace Submonoid
 

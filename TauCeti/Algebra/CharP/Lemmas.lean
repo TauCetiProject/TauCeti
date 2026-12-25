@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Algebra.Algebra.Defs
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Choose.Dvd
@@ -49,6 +50,8 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
 
 ## Main results
 
+* `TauCeti.nontrivial_of_expChar`: an additive monoid with one which has an exponential
+  characteristic is nontrivial.
 * `TauCeti.one_lt_expChar_of_ne_one`: an exponential characteristic other than one exceeds one.
 * `TauCeti.natCast_pow_expChar_eq_zero`: the natural-number cast of `p ^ n` vanishes when
   `1 < p ^ n`.
@@ -63,6 +66,8 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
   number with nonzero cast is prime to it.
 * `TauCeti.ringChar_pow_dvd_iff_le_factorization`: in a nontrivial ring without zero divisors,
   `ringChar R ^ k ∣ n ↔ k ≤ n.factorization (ringChar R)` for `n ≠ 0`.
+* `TauCeti.subsingleton_or_charP_of_natCast_eq_zero`: a ring in which a prime `p` vanishes is the
+  zero ring or has characteristic `p`.
 * `TauCeti.charP_of_ringHom_of_prime`: a nontrivial ring receiving a ring map from a ring of prime
   characteristic `p` has characteristic `p`.
 * `TauCeti.sum_pow_expChar_pow_of_ringHom`: `(∑ i ∈ s, f i) ^ p ^ k = ∑ i ∈ s, f i ^ p ^ k` in a
@@ -84,11 +89,22 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
 * `TauCeti.natCast_dvd_sum_pow_sub_sum_pow`: `p ∣ (∑ i, f i) ^ p - ∑ i, f i ^ p` for a prime `p`.
 * `TauCeti.exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow`: for `π ∣ p` and `m` prime to `p`, if
   `m x` is a `p`-th power modulo `π`, then so is `x`.
+* `TauCeti.natCast_eq_zero_of_algebra`: if `p = 0` in `R`, then `p = 0` in every `R`-algebra.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- An additive monoid with one which has an exponential characteristic is nontrivial. This is not
+an instance, since `p` cannot be inferred. -/
+theorem nontrivial_of_expChar (R : Type*) [AddMonoidWithOne R] (p : ℕ) [h : ExpChar R p] :
+    Nontrivial R := by
+  cases h with
+  | zero => infer_instance
+  | prime hp =>
+    refine ⟨1, 0, fun h1 ↦ hp.one_lt.ne' (Nat.dvd_one.mp ?_)⟩
+    rwa [← CharP.cast_eq_zero_iff R p, Nat.cast_one]
 
 /-- An exponential characteristic other than one is greater than one, since it is then prime. -/
 theorem one_lt_expChar_of_ne_one (R : Type*) [AddMonoidWithOne R] {p : ℕ} [ExpChar R p]
@@ -142,6 +158,12 @@ theorem ringChar_pow_dvd_iff_le_factorization (R : Type*) [NonAssocSemiring R] [
     rcases eq_or_ne k 0 with rfl | hk
     · simp
     · simp [zero_pow hk, hn, hk]
+
+/-- A ring in which a prime `p` vanishes is either the zero ring or has characteristic `p`. -/
+theorem subsingleton_or_charP_of_natCast_eq_zero {R : Type*} [NonAssocSemiring R] {p : ℕ}
+    (hp : p.Prime) (h : (p : R) = 0) : Subsingleton R ∨ CharP R p :=
+  (subsingleton_or_nontrivial R).imp_right fun (_ : Nontrivial R) ↦
+    (CharP.charP_iff_prime_eq_zero hp).mpr h
 
 /-- A nontrivial ring receiving a ring map from a ring of prime characteristic `p` has
 characteristic `p`: the image of `p` vanishes, and only the characteristic can vanish among the
@@ -276,5 +298,10 @@ theorem exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow {R : Type*} [CommRing R] {
     ring
   rw [hx]
   exact dvd_sub (h.mul_left _) (dvd_add ((hπ.trans h1).mul_right _) ((hπ.trans h2).mul_right _))
+
+/-- If `p = 0` in `R`, then `p = 0` in every `R`-algebra `A`. -/
+theorem natCast_eq_zero_of_algebra {R : Type*} [CommSemiring R] {p : ℕ} (hp : (p : R) = 0)
+    (A : Type*) [Semiring A] [Algebra R A] : (p : A) = 0 := by
+  rw [← map_natCast (algebraMap R A), hp, map_zero]
 
 end TauCeti

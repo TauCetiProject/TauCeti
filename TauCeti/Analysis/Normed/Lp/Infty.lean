@@ -102,7 +102,7 @@ def piAlgHom (f : ∀ i, C →ₐ[𝕜] B i) (hf : ∀ c, Memℓp (fun i ↦ f i
   commutes' r := lp.ext (funext fun i ↦ AlgHom.commutes (f i) r)
 
 @[simp]
-theorem piAlgHom_apply (f : ∀ i, C →ₐ[𝕜] B i) (hf : ∀ c, Memℓp (fun i ↦ f i c) ∞) (c : C)
+theorem piAlgHom_apply_apply (f : ∀ i, C →ₐ[𝕜] B i) (hf : ∀ c, Memℓp (fun i ↦ f i c) ∞) (c : C)
     (i : ι) : piAlgHom f hf c i = f i c := (rfl)
 
 end BoundedFamilies

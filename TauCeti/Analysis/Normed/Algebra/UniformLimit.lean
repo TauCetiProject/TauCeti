@@ -205,7 +205,7 @@ def lift (f : ∀ i, B →A[𝕜] A i) (hf : ∀ ⦃i j : ι⦄ (h : i ≤ j), (
     obtain ⟨C, hC⟩ := hb
     refine AddMonoidHomClass.continuous_of_bound (AlgHom.codRestrict _ _ _) (max C 0) fun b ↦ ?_
     refine (norm_le_iff (by positivity)).mpr fun i ↦ ?_
-    rw [← coe_apply, AlgHom.coe_codRestrict, lp.piAlgHom_apply]
+    rw [← coe_apply, AlgHom.coe_codRestrict, lp.piAlgHom_apply_apply]
     exact (hC i b).trans <| mul_le_mul_of_nonneg_right (le_max_left C 0) (norm_nonneg b)
 
 variable (f : ∀ i, B →A[𝕜] A i) (hf : ∀ ⦃i j : ι⦄ (h : i ≤ j), (φ h).comp (f j) = f i)
@@ -213,7 +213,7 @@ variable (f : ∀ i, B →A[𝕜] A i) (hf : ∀ ⦃i j : ι⦄ (h : i ≤ j), (
 
 @[simp]
 theorem proj_lift (i : ι) (b : B) : proj φ i (lift f hf hb b) = f i b :=
-  lp.piAlgHom_apply _ _ b i
+  lp.piAlgHom_apply_apply _ _ b i
 
 @[simp]
 theorem proj_comp_lift (i : ι) : (proj φ i).comp (lift f hf hb) = f i :=
@@ -266,6 +266,7 @@ theorem map_id : map (φ := φ) (φ' := φ) (fun i ↦ .id 𝕜 (A i)) (fun _ _ 
   simp
 
 /-- The map induced by a composite of morphisms of systems is the composite of the induced maps. -/
+@[simp]
 theorem map_comp_map {A'' : ι → Type*} [∀ i, NormedRing (A'' i)] [∀ i, NormOneClass (A'' i)]
     [∀ i, NormedAlgebra 𝕜 (A'' i)] {φ'' : ∀ ⦃i j : ι⦄, i ≤ j → A'' j →A[𝕜] A'' i}
     {ψ : ∀ i, A i →A[𝕜] A' i} {ψ' : ∀ i, A' i →A[𝕜] A'' i}

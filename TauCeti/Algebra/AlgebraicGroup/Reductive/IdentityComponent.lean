@@ -1,0 +1,64 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.FieldTheory.Perfect
+public import TauCeti.Algebra.AlgebraicGroup.Connected.GroupScheme
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
+import TauCeti.Algebra.AlgebraicGroup.Connected.Normal
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Descent
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.NormalSubgroup
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
+import TauCeti.RingTheory.TensorProduct.Reduced
+
+/-!
+# Reductivity of the identity component
+
+Let `G` be a reduced affine group of finite type over a perfect field, not assumed to be connected.
+If the unipotent radical of `G` is trivial, then the identity component of `G` is reductive.
+
+Over a perfect field the unipotent radical commutes with extension to the algebraic closure, so the
+geometric unipotent radical of `G` is trivial. The identity component is a normal subgroup, so its
+geometric unipotent radical is trivial too.
+
+## Main results
+
+* `reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation`, in the namespace
+  `TauCeti.FiniteTypeCommHopfAlgCat`: the identity component of a reduced finite-type group with
+  trivial unipotent radical over a perfect field is reductive.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), §§6.45–6.46 and 19.
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace TauCeti.FiniteTypeCommHopfAlgCat
+
+universe u
+
+/-- Over a perfect field, the identity component of a reduced finite-type affine group with trivial
+unipotent radical is reductive, in every characteristic. -/
+theorem reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation
+    {k : Type u} [Field k] [PerfectField k] (H : FiniteTypeCommHopfAlgCat.{u, u} k) [IsReduced H]
+    (h : unipotentRadicalDefiningIdeal H = HopfIdeal.augmentation k H) :
+    reductiveCommHopfAlgProperty k (identityComponent H) := by
+  let _ : IsReduced (baseChange (K := AlgebraicClosure k) H) :=
+    inferInstanceAs (IsReduced (AlgebraicClosure k ⊗[k] H))
+  rw [reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_baseChange_eq_augmentation]
+  exact ⟨(smoothCommHopfAlgProperty_iff _).mp
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _),
+    geometricallyConnected_identityComponent H,
+    H.unipotentRadicalDefiningIdeal_baseChange_quotient_eq_augmentation_of_isNormal _
+      HopfAlgebra.isNormal_identityComponentHopfIdeal
+      ((unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_iff H).mpr h)⟩
+
+end TauCeti.FiniteTypeCommHopfAlgCat

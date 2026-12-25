@@ -236,6 +236,26 @@ theorem restrictScalarsEquiv_changeBasepointPullbackHom_tmul (m : (pullback R f 
   (congrArg _ (changeBasepointPullbackHom_tmul m c)).trans
     (restrictScalarsEquiv_changeBasepointPullbackBilin f M m c)
 
+/-- On a finite sum of pure tensors, `changeBasepointPullbackHom` pushes each path factor forward
+along `f`: `Σ_x m x ⊗ c x ↦ Σ_x m x ⊗ f_* (c x)`. -/
+theorem restrictScalarsEquiv_changeBasepointPullbackHom_sum {Q : Type*} [Fintype Q]
+    (m : Q → (pullback R f rfl).obj M)
+    (c : Q → cubicalChainModule (MoorePathBetween B' a b) (MooreLoopSpace B' b) R) :
+    restrictScalarsEquiv (loopChainMap R f (rfl : f b = f b))
+        (tensorBimoduleObj M (pathChainBimodule B (f a) (f b) R))
+        (changeBasepointPullbackHom f M
+          (∑ x, tmul R (loopChainAlgebra B' a R) (m x) (c x) :
+            tensorBimoduleObj ((pullback R f rfl).obj M) (pathChainBimodule B' a b R))) =
+      ∑ x, tmul R (loopChainAlgebra B (f a) R)
+        (restrictScalarsEquiv (loopChainMap R f rfl) M (m x))
+        (cubicalChainModuleLinearMap (G' := MooreLoopSpace B (f b)) R (MoorePathBetween.map f)
+          (c x)) := by
+  -- Additivity of the morphism is read through the underlying modules, whose instances are found.
+  refine (congrArg _ (map_sum
+    (forgetToModuleCat.map (changeBasepointPullbackHom f M)).hom _ _)).trans ?_
+  exact (map_sum _ _ _).trans (Finset.sum_congr rfl fun x _ ↦
+    restrictScalarsEquiv_changeBasepointPullbackHom_tmul _ _)
+
 /-- The left side of `changeBasepointPullbackHom_naturality` on a pure tensor `m ⊗ c`, after
 restriction: `e (φ_N (g m ⊗ c)) = g (e m) ⊗ f_* c`. -/
 private theorem restrictScalarsEquiv_tensorBimoduleMap_comp_changeBasepointPullbackHom_tmul

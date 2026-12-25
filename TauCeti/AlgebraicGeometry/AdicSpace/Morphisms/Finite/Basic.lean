@@ -44,6 +44,8 @@ under isomorphisms of the source and of the target; so isomorphisms are finite
 * `TauCeti.AdicSpace.isFinite_presentationLimitPreAdicSpaceComap`: the morphism
   `Spa(B, B⁺) ⟶ Spa(A, A⁺)` induced by a finite morphism of complete Hausdorff Huber pairs is
   finite.
+* `TauCeti.AdicSpace.IsFinite.exists_spaComap_chart`: near each point of the target, a finite
+  morphism is, up to homeomorphisms, the map of adic spectra of a finite morphism of Huber pairs.
 * `TauCeti.AdicSpace.IsFinite.chartLocally`: a finite morphism is chart-locally induced by finite
   morphisms of Huber pairs.
 * `TauCeti.AdicSpace.IsFinite.locallyOfFiniteType`: finite morphisms are locally of finite type.
@@ -123,64 +125,79 @@ theorem IsFinite.locallyOfFiniteType {f : X ⟶ Y} (hf : IsFinite f) :
   (locallyOfFiniteType_iff_chartLocally f).mpr <|
     chartLocally_mono (fun _ hφ ↦ hφ.isTopologicallyFiniteType) hf.chartLocally
 
-/-- Over each neighbourhood `V` supplied by the definition, the preimage under a finite morphism
-of a quasi-compact open subset of `V` is quasi-compact: over `V` the morphism is, up to
-isomorphisms, the morphism induced by a finite morphism of Huber pairs, whose map of adic spectra
-is spectral. -/
-private theorem IsFinite.exists_isCompact_preimage {f : X ⟶ Y} (hf : IsFinite f) (y : Y.obj) :
-    ∃ V : Opens Y.obj, y ∈ V ∧ ∀ W : Opens Y.obj, W ≤ V → IsCompact (W : Set Y.obj) →
-      IsCompact (f.hom.base ⁻¹' W) := by
+/-- **Charts of a finite morphism.** Over a neighbourhood `V` of `y` supplied by the definition,
+a finite morphism `f` is, up to homeomorphisms of the underlying spaces, the map of adic spectra
+`φ.spaComap` induced by a finite morphism `φ` of Huber pairs. This map is spectral. -/
+theorem IsFinite.exists_spaComap_chart {f : X ⟶ Y} (hf : IsFinite f) (y : Y.obj) :
+    ∃ (V : Opens Y.obj) (_ : y ∈ V) (A : Type u) (_ : CommRing A) (_ : TopologicalSpace A)
+      (_ : IsTopologicalRing A) (_ : IsHuberRing A) (S : Pair A) (B : Type u) (_ : CommRing B)
+      (_ : TopologicalSpace B) (_ : IsTopologicalRing B) (_ : IsHuberRing B) (T : Pair B)
+      (φ : Pair.Hom S T) (e : (Opens.map f.hom.base).obj V ≃ₜ spa T.plus)
+      (e' : spa S.plus ≃ₜ V), φ.IsFinite ∧ IsSpectralMap φ.spaComap ∧
+        ∀ x, (e' (φ.spaComap (e x))).val = f.hom.base x.val := by
   obtain ⟨V, hy, A, _, _, _, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P', hP', φ, hφ,
     hsheaf, eV, eU, hfac⟩ :=
     (targetLocally_iff f).mp ((isFinite_iff f).mp hf) y
-  refine ⟨V, hy, fun W hWV hW ↦ ?_⟩
-  -- the morphism induced by `φ` has spectral underlying map, `φ` being adic
+  -- on points, the morphism induced by `φ` is `φ.spaComap`
+  have hbase : ⇑(presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom
+      φ.map_mem_plus S.isRingOfIntegralElements.isPowerBounded_of_mem
+      T.isRingOfIntegralElements.isPowerBounded_of_mem hP hP' hsheaf).base = φ.spaComap := by
+    funext z
+    rw [← presentationLimitPreAdicSpacePairComap_def]
+    exact presentationLimitPreAdicSpacePairComap_base_apply P P' hP hP' hsheaf φ z
+  -- this map is spectral, `φ` being adic
   have hA : PreAdicSpace.isAdic (presentationLimitPreAdicSpace P S.plus
       S.isRingOfIntegralElements.isPowerBounded_of_mem hP) :=
     ObjectProperty.prop_of_iso PreAdicSpace.isAdic eV (isAdic_restrict _ Y.property)
   have hc := (quasiCompact_iff_isSpectralMap _).mp
     (quasiCompact_presentationLimitPreAdicSpaceComap P P' hP hP' hsheaf hA φ fun _ hJ ↦
       hφ.isTopologicallyFiniteType.isTopologicallyFiniteType_toRingHom.isAdicHom.isOpen_map hJ)
-  rw [ObjectProperty.homMk_hom] at hc
+  rw [ObjectProperty.homMk_hom, hbase] at hc
   -- the defining square, on underlying spaces
   have hfac' := congrArg (fun g ↦ ConcreteCategory.hom (forgetToTop.map g)) hfac
   simp only [Functor.map_comp, TopCat.hom_comp] at hfac'
-  -- over `V`, `f` is a spectral map up to the homeomorphisms `eU` and `eV`
-  have hg := (TopCat.homeoOfIso (forgetToTop.mapIso eV.symm)).isProperMap.isSpectralMap.comp
-    (hc.comp (TopCat.homeoOfIso (forgetToTop.mapIso eU)).isProperMap.isSpectralMap)
+  refine ⟨V, hy, A, inferInstance, inferInstance, inferInstance, inferInstance, S, B,
+    inferInstance, inferInstance, inferInstance, inferInstance, T, φ,
+    TopCat.homeoOfIso (forgetToTop.mapIso eU), TopCat.homeoOfIso (forgetToTop.mapIso eV.symm),
+    hφ, hc, fun x ↦ ?_⟩
+  rw [← hbase]
+  -- `hfac'` at `x` is this equation: `homeoOfIso (forgetToTop.mapIso _)` applies the underlying map
+  -- of the isomorphism, and composition and the inclusion of an open subspace evaluate
+  -- definitionally
+  exact (congrArg (fun g ↦ g x) hfac').symm
+
+/-- Over each neighbourhood `V` supplied by the definition, the preimage under a finite morphism
+of a quasi-compact open subset of `V` is quasi-compact: over `V` the morphism is, up to
+homeomorphisms, the spectral map of adic spectra induced by a finite morphism of Huber pairs. -/
+private theorem IsFinite.exists_isCompact_preimage {f : X ⟶ Y} (hf : IsFinite f) (y : Y.obj) :
+    ∃ V : Opens Y.obj, y ∈ V ∧ ∀ W : Opens Y.obj, W ≤ V → IsCompact (W : Set Y.obj) →
+      IsCompact (f.hom.base ⁻¹' W) := by
+  obtain ⟨V, hy, A, _, _, _, _, S, B, _, _, _, _, T, φ, e, e', -, hc, hsq⟩ :=
+    hf.exists_spaComap_chart y
+  refine ⟨V, hy, fun W hWV hW ↦ ?_⟩
+  -- over `V`, `f` is a spectral map up to the homeomorphisms `e` and `e'`
+  have hg := e'.isProperMap.isSpectralMap.comp (hc.comp e.isProperMap.isSpectralMap)
   -- `W` is a quasi-compact open subset of `V`, and `f⁻¹(W) ⊆ f⁻¹(V)` is the image of its
   -- preimage in `f⁻¹(V)`, which is the preimage under the spectral map above
   have hWc : IsCompact (V.inclusion' ⁻¹' (W : Set Y.obj)) :=
     (V.isOpenEmbedding.isInducing.isCompact_preimage_iff
       (by rw [Opens.set_range_inclusion']; exact hWV)).mpr hW
   have hpre : ((Opens.map f.hom.base).obj V).inclusion' ⁻¹' (f.hom.base ⁻¹' W) =
-      (⇑(TopCat.homeoOfIso (forgetToTop.mapIso eV.symm)) ∘
-        ⇑(presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom φ.map_mem_plus
-          S.isRingOfIntegralElements.isPowerBounded_of_mem
-          T.isRingOfIntegralElements.isPowerBounded_of_mem hP hP' hsheaf).base ∘
-        ⇑(TopCat.homeoOfIso (forgetToTop.mapIso eU))) ⁻¹' (V.inclusion' ⁻¹' W) := by
+      (⇑e' ∘ φ.spaComap ∘ ⇑e) ⁻¹' (V.inclusion' ⁻¹' W) := by
     ext x
-    exact iff_of_eq (congrArg (· ∈ (W : Set Y.obj)) (congrArg (fun g ↦ g x) hfac'))
+    exact iff_of_eq (congrArg (· ∈ (W : Set Y.obj)) (hsq x).symm)
   rw [← Set.image_preimage_eq_of_subset (f := ((Opens.map f.hom.base).obj V).inclusion')
     (s := f.hom.base ⁻¹' W) (by rw [Opens.set_range_inclusion']; exact fun x hx ↦ hWV hx), hpre]
   exact (hg.isCompact_preimage_of_isOpen (W.isOpen.preimage V.inclusion'.hom.continuous)
     hWc).image ((Opens.map f.hom.base).obj V).inclusion'.hom.continuous
 
-/-- **Finite morphisms are quasi-compact**: the quasi-compact opens lying in a neighbourhood
-supplied by the definition form a basis of the target, and their preimages are quasi-compact. -/
-theorem IsFinite.quasiCompact {f : X ⟶ Y} (hf : IsFinite f) : QuasiCompact f := by
-  choose V hV hpre using hf.exists_isCompact_preimage
-  refine (quasiCompact_iff_isSpectralMap f).mpr <| isSpectralMap_of_isTopologicalBasis
-    (B := {W | ∃ (W' : Opens Y.obj) (y : Y.obj), (W' : Set Y.obj) = W ∧ W' ≤ V y ∧ IsCompact W})
-    (isTopologicalBasis_of_isOpen_of_nhds ?_ fun y u hy hu ↦ ?_) f.hom.base.hom.continuous ?_
-  · rintro _ ⟨W, -, rfl, -⟩
-    exact W.isOpen
-  · obtain ⟨W, hWa, hyW, hWu⟩ := Opens.isBasis_iff_nbhd.mp
-      (isBasis_affinoidOpens Y.property.isLocallyAffinoid) (U := ⟨u, hu⟩ ⊓ V y) ⟨hy, hV y⟩
-    exact ⟨W, ⟨W, y, rfl, hWu.trans inf_le_right, isCompact_of_mem_affinoidOpens hWa⟩, hyW,
-      hWu.trans inf_le_left⟩
-  · rintro _ ⟨W, y, rfl, hWV, hW⟩
-    exact hpre y W hWV hW
+/-- **Finite morphisms are quasi-compact**: the preimage of a quasi-compact open lying in a
+neighbourhood supplied by the definition is quasi-compact, and open affinoid subspaces are
+quasi-compact and form a basis of the target. -/
+theorem IsFinite.quasiCompact {f : X ⟶ Y} (hf : IsFinite f) : QuasiCompact f :=
+  quasiCompact_of_isBasis_of_forall_exists (isBasis_affinoidOpens Y.property.isLocallyAffinoid)
+    fun y ↦ (hf.exists_isCompact_preimage y).imp fun _ ⟨hyV, hpre⟩ ↦
+      ⟨hyV, fun W hW hWV ↦ hpre W hWV (isCompact_of_mem_affinoidOpens hW)⟩
 
 /-- **Finite morphisms are of weakly finite type**: they are locally of finite type and
 quasi-compact. -/

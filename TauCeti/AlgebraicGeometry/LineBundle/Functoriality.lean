@@ -271,6 +271,24 @@ theorem pullbackCompIsoOfEq_rfl (f : X ⟶ Y) (g : Y ⟶ Z) :
     pullbackCompIsoOfEq (rfl : f ≫ g = f ≫ g) = pullbackComp f g := by
   simp [pullbackCompIsoOfEq_def]
 
+-- Expose `pullback_obj_obj` so that the underlying morphism of a pullback composes with the
+-- comparison of module pullback.
+attribute [local implicit_reducible] pullback in
+/-- Conjugating the pullback of a morphism `b` of line bundles by `pullbackCompIsoOfEq` gives `a`
+exactly when conjugating the underlying morphism of modules by the composition comparison of module
+pullback gives the morphism of modules underlying `a`. -/
+theorem pullbackCompIsoOfEq_conj_eq_iff {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h)
+    {L K : InvertibleSheaf Z} (b : (pullback g).obj L ⟶ (pullback g).obj K)
+    (a : (pullback h).obj L ⟶ (pullback h).obj K) :
+    (pullbackCompIsoOfEq w).inv.app L ≫ (pullback f).map b ≫ (pullbackCompIsoOfEq w).hom.app K = a ↔
+      let e := Scheme.Modules.pullbackComp f g ≪≫ Scheme.Modules.pullbackCongr w
+      e.inv.app L.obj ≫ ((pullback f).map b).hom ≫ e.hom.app K.obj = a.hom := by
+  subst w
+  rw [ObjectProperty.hom_ext_iff]
+  simp only [pullbackCompIsoOfEq_rfl, ObjectProperty.FullSubcategory.comp_hom,
+    pullbackComp_hom_app_hom, pullbackComp_inv_app_hom, Scheme.Modules.pullbackCongr, eqToIso_refl,
+    Iso.trans_refl]
+
 /-- For the triangle `𝟙 X ≫ g = g`, the comparison `pullbackCompIsoOfEq` is the identity
 comparison `pullbackId`. -/
 @[simp]
