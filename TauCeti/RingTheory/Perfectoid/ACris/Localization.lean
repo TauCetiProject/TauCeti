@@ -43,7 +43,7 @@ variable (p : ℕ) [Fact p.Prime] {O : Type*} [CommRing O] [Fact ¬IsUnit (p : O
   (hξ : RingHom.ker (fontaineTheta O p) = Ideal.span {ξ})
   {ε : PreTilt O p} (hε : PreTilt.IsPrimitiveRootSystem ε)
 
-local notation "comparison" => RingHom.comp (toBMaxPlus p ε)
+local notation "comparison" => RingHom.comp (TauCeti.Perfectoid.toBMaxPlus p ε)
   (map p hξ (hε.ker_fontaineTheta_eq_span_xi_of_ker_eq_span hξ) (RingHom.id O))
 local notation "periods" =>
   Set.ofPred (fun x ↦ x ∈ LinearMap.range (rationalTateLogarithm p hξ) ∧ x ≠ 0)
