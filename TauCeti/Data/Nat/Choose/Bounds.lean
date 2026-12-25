@@ -42,6 +42,8 @@ for nonnegative `u` and `v`.
   `(m+n choose m) uᵐ vⁿ ≤ (u+v)^(m+n)` for `u, v ≥ 0`.
 * `Nat.add_two_le_add_choose`: `n + 2 ≤ C(n + d, d)` for `d ≥ 2` and `n ≥ 1`, so there are at
   least `n + 2` monomials of degree `d` in `n + 1` variables.
+* `Nat.le_add_choose_succ`: `n ≤ k + C(n, k + 1)`, so a set of `n` elements has at least `n - k`
+  subsets of `k + 1` elements.
 * `Nat.mul_succ_div_two_add_one_le_two_pow`: `n (n + 1) / 2 + 1 ≤ 2 ^ n`.
 * `Nat.sum_Icc_choose_mul_pow_le`: `∑_{j = k}^{d} choose j k · A ^ (j - k) ≤
   (d + 1) 2 ^ d max(1, A) ^ d` for `0 ≤ A` in a linearly ordered semiring.
@@ -77,6 +79,19 @@ theorem Nat.add_two_le_add_choose {n d : ℕ} (hd : 2 ≤ d) (hn : 1 ≤ n) :
     _ = (n + 2).choose n := Nat.choose_symm_add.symm
     _ ≤ (n + d).choose n := Nat.choose_le_choose n (by omega)
     _ = (n + d).choose d := Nat.choose_symm_add
+
+/-- `n ≤ k + C(n, k + 1)`: a set of `n` elements has at least `n - k` subsets of `k + 1`
+elements. -/
+theorem Nat.le_add_choose_succ (n k : ℕ) : n ≤ k + n.choose (k + 1) := by
+  induction n with
+  | zero => exact Nat.zero_le _
+  | succ n ih =>
+    -- By Pascal's rule the right side grows by `C(n, k)`, which is positive for `k ≤ n`.
+    rw [Nat.choose_succ_succ']
+    rcases Nat.lt_or_ge n k with h | h
+    · omega
+    · have := Nat.choose_pos h
+      omega
 
 /-- `n (n + 1) / 2 + 1 ≤ 2 ^ n`: the triangular number `n (n + 1) / 2 = C(n + 1, 2)` plus one is
 at most `2 ^ n`. -/
