@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Big.Comonad
 
+import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.Data.PNat.PrimesLift
 
 /-!
@@ -57,6 +58,8 @@ coaction, and is a weaker notion: its Adams operations need not be multiplicativ
   and 1.23 and Lemma 1.24 of arXiv:1006.3125v3.
 * J. Borger, *The basic geometry of Witt vectors, I: The affine case*, Algebra Number Theory 5
   (2011), §1.17.
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
+  Lemma 2.28, for the `δ`-ring version of the argument that Adams operations kill torsion.
 -/
 
 public section
@@ -194,19 +197,11 @@ theorem adams_eq_zero_of_natCast_mul_eq_zero {n : ℕ+} {a : A} (h : (n : A) * a
 /-- If the Adams operations at the primes are injective, then the additive group of the ring is
 torsion-free. -/
 theorem hasUniqueDiv_of_injective_adams_prime
-    (h : ∀ p : ℕ+, p.Prime → Function.Injective (Λ.adams p)) : HasUniqueDiv A where
-  nsmul_right_injective n hn := by
-    lift n to ℕ+ using Nat.pos_of_ne_zero hn
-    clear hn
-    have hn : n ∈ Submonoid.closure {p : ℕ+ | p.Prime} := by simp [PNat.closure_setOf_prime]
-    induction hn using Submonoid.closure_induction with
-    | mem p hp =>
-      refine (injective_iff_map_eq_zero (nsmulAddMonoidHom (α := A) (p : ℕ))).2 fun a ha ↦ ?_
-      exact (injective_iff_map_eq_zero _).1 (h p hp) a
+    (h : ∀ p : ℕ+, p.Prime → Function.Injective (Λ.adams p)) : HasUniqueDiv A :=
+  hasUniqueDiv_of_forall_prime fun p hp ↦
+    (injective_iff_map_eq_zero (nsmulAddMonoidHom (α := A) p)).2 fun a ha ↦
+      (injective_iff_map_eq_zero _).1 (h ⟨p, hp.pos⟩ hp) a
         (Λ.adams_eq_zero_of_natCast_mul_eq_zero (by simpa using ha))
-    | one => exact fun _ _ h ↦ by simpa using h
-    | mul m n _ _ hm hn =>
-      simpa [Function.comp_def, mul_smul] using hm.comp hn
 
 include Λ in
 /-- A nonzero ring with a `Λ`-structure has characteristic zero. -/

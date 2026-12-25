@@ -30,6 +30,8 @@ elements.
 * `TauCeti.ArithmeticLambdaStructure.mvPolynomialC`: the inclusion of the constants, as a `Λ`-map.
 * `TauCeti.ArithmeticLambdaStructure.mvPolynomialLift`: the `Λ`-map out of `A[X_i : i ∈ σ]` given by
   a `Λ`-map on the constants and by values of rank one at the variables.
+* `TauCeti.ArithmeticLambdaStructure.mvPolynomialHomEquiv`: the universal property, as a bijection
+  between `Λ`-maps out of `A[X_i : i ∈ σ]` and such data.
 
 ## Main results
 
@@ -37,6 +39,8 @@ elements.
   `Λ`-structure.
 * `TauCeti.ArithmeticLambdaStructure.mvPolynomial_int`: over `ℤ` this is the toric `Λ`-structure
   constructed from its Adams operations.
+* `TauCeti.ArithmeticLambdaStructure.coaction_mvPolynomialHom_X`: every `Λ`-map out of
+  `A[X_i : i ∈ σ]` sends the variables to elements of rank one.
 
 ## References
 
@@ -150,6 +154,7 @@ variable {Λ : ArithmeticLambdaStructure A} {Λ' : ArithmeticLambdaStructure B} 
 
 /-- `Λ`-maps out of `A[X_i : i ∈ σ]` agree once they agree on the constants and on the
 variables. -/
+@[ext 1100]
 theorem mvPolynomial_hom_ext {f g : ArithmeticLambdaHom (Λ.mvPolynomial σ) Λ'}
     (hC : ∀ a, f (C a) = g (C a)) (hX : ∀ i, f (X i) = g (X i)) : f = g :=
   ArithmeticLambdaHom.ext <| RingHom.congr_fun <|
@@ -170,6 +175,8 @@ def mvPolynomialLift (f : ArithmeticLambdaHom Λ Λ') (x : σ → B)
       simp
     · simp [hx]
 
+section Lift
+
 variable (f : ArithmeticLambdaHom Λ Λ') (x : σ → B)
   (hx : ∀ i, Λ'.coaction (x i) = teichmuller ⊤ (x i))
 
@@ -178,12 +185,55 @@ theorem mvPolynomialLift_apply (p : MvPolynomial σ A) :
   (rfl)
 
 @[simp]
-theorem mvPolynomialLift_C (a : A) : mvPolynomialLift f x hx (C a) = f a :=
-  MvPolynomial.eval₂_C _ _ a
+theorem mvPolynomialLift_C (a : A) : mvPolynomialLift f x hx (C a) = f a := by
+  rw [mvPolynomialLift_apply, MvPolynomial.eval₂_C, RingHom.coe_coe]
 
 @[simp]
-theorem mvPolynomialLift_X (i : σ) : mvPolynomialLift f x hx (X i) = x i :=
-  MvPolynomial.eval₂_X _ _ i
+theorem mvPolynomialLift_X (i : σ) : mvPolynomialLift f x hx (X i) = x i := by
+  rw [mvPolynomialLift_apply, MvPolynomial.eval₂_X]
+
+@[simp]
+theorem mvPolynomialLift_comp_mvPolynomialC :
+    (mvPolynomialLift f x hx).comp (Λ.mvPolynomialC σ) = f := by
+  ext a
+  simp
+
+end Lift
+
+/-- A `Λ`-map out of `A[X_i : i ∈ σ]` sends every variable to an element of rank one. -/
+theorem coaction_mvPolynomialHom_X (g : ArithmeticLambdaHom (Λ.mvPolynomial σ) Λ') (i : σ) :
+    Λ'.coaction (g (X i)) = teichmuller ⊤ (g (X i)) := by
+  rw [← g.map_coaction, mvPolynomial_coaction_X, map_teichmuller, RingHom.coe_coe]
+
+variable (Λ Λ' σ) in
+/-- **The universal property of the toric `Λ`-structure**: `Λ`-maps `A[X_i : i ∈ σ] → B` correspond
+to pairs of a `Λ`-map `f : A → B` and a family of elements `x i` of `B` with `s(x i) = [x i]`, by
+restriction to the constants and evaluation at the variables. -/
+def mvPolynomialHomEquiv :
+    ArithmeticLambdaHom (Λ.mvPolynomial σ) Λ' ≃
+      {fx : ArithmeticLambdaHom Λ Λ' × (σ → B) //
+        ∀ i, Λ'.coaction (fx.2 i) = teichmuller ⊤ (fx.2 i)} where
+  toFun g := ⟨(g.comp (Λ.mvPolynomialC σ), fun i ↦ g (X i)), coaction_mvPolynomialHom_X g⟩
+  invFun fx := mvPolynomialLift fx.val.1 fx.val.2 fx.property
+  left_inv g := by ext <;> simp
+  right_inv fx := by ext <;> simp
+
+@[simp]
+theorem mvPolynomialHomEquiv_apply_fst (g : ArithmeticLambdaHom (Λ.mvPolynomial σ) Λ') :
+    (mvPolynomialHomEquiv Λ Λ' σ g).val.1 = g.comp (Λ.mvPolynomialC σ) :=
+  (rfl)
+
+@[simp]
+theorem mvPolynomialHomEquiv_apply_snd (g : ArithmeticLambdaHom (Λ.mvPolynomial σ) Λ') (i : σ) :
+    (mvPolynomialHomEquiv Λ Λ' σ g).val.2 i = g (X i) :=
+  (rfl)
+
+@[simp]
+theorem mvPolynomialHomEquiv_symm_apply
+    (fx : {fx : ArithmeticLambdaHom Λ Λ' × (σ → B) //
+      ∀ i, Λ'.coaction (fx.2 i) = teichmuller ⊤ (fx.2 i)}) :
+    (mvPolynomialHomEquiv Λ Λ' σ).symm fx = mvPolynomialLift fx.val.1 fx.val.2 fx.property :=
+  (rfl)
 
 end UniversalProperty
 

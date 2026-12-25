@@ -299,13 +299,9 @@ theorem flat_expand (hn : 0 < n) : (expand n : MvPolynomial σ R →ₐ[R] _).to
 /-- **`MvPolynomial.expand n` is faithfully flat** for `0 < n`: `R[X_i]` is free over `R[X_i]` along
 `X_i ↦ X_i ^ n`, on the nonempty basis `TauCeti.MvPolynomial.basisExpand`. -/
 theorem faithfullyFlat_expand (hn : 0 < n) :
-    (expand n : MvPolynomial σ R →ₐ[R] _).toRingHom.FaithfullyFlat := by
-  cases subsingleton_or_nontrivial R
-  · exact .of_bijective ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+    (expand n : MvPolynomial σ R →ₐ[R] _).toRingHom.FaithfullyFlat :=
   have : NeZero n := ⟨hn.ne'⟩
-  let := (expand n : MvPolynomial σ R →ₐ[R] _).toRingHom.toAlgebra.toModule
-  have := Module.Free.of_basis (basisExpand σ R n)
-  exact inferInstanceAs (Module.FaithfullyFlat _ _)
+  RingHom.faithfullyFlat_of_addEquiv _ _ expandRepr_expand_mul
 
 /-- `MvPolynomial.expand n` is of finite presentation for finitely many variables. -/
 theorem finitePresentation_expand [Finite σ] (n : ℕ) :
