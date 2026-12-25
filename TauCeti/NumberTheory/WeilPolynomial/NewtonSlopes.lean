@@ -11,7 +11,9 @@ public import TauCeti.NumberTheory.Padics.LogGauge
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Supersingular
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.NumberTheory.WeilPolynomial.Reciprocal
+import TauCeti.RingTheory.Valuation.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
@@ -50,8 +52,8 @@ open Polynomial
 
 /-- **Symmetry of the slopes from the stability of the roots.** Let `P` split over a field `K`
 of characteristic zero, let its roots in `K` be stable under `α ↦ q / α`, and let `v q = c`
-and `v (P.coeff 0)` be finite. Then the Newton slopes of `P` are stable under `s ↦ c - s`, with
-multiplicities. -/
+and `v (P.coeff 0)` be finite. Then the Newton slopes of `reverse P` are stable under
+`s ↦ c - s`, with multiplicities. -/
 theorem map_sub_newtonSlopes_reverse_of_aroots_map_div {K : Type*} [Field K] [CharZero K]
     {q : ℕ} {P : ℤ[X]} {v : AddValuation ℤ (WithTop ℝ)} {c : ℝ}
     (hs : (P.map (algebraMap ℤ K)).Splits)
@@ -80,7 +82,8 @@ theorem map_sub_newtonSlopes_reverse_of_aroots_map_div {K : Type*} [Field K] [Ch
   exact Multiset.map_congr rfl fun s _ => by simp [add_comm]
 
 /-- **Symmetry of the slopes of a symmetric polynomial.** If `v q = c` is finite, the Newton
-slopes of a `q`-symmetric polynomial are stable under `s ↦ c - s`. -/
+slopes of `reverse P`, for `P` a `q`-symmetric polynomial, are stable under `s ↦ c - s`, with
+multiplicities. -/
 theorem IsWeilSymmetric.map_sub_newtonSlopes_reverse {q g : ℕ} {P : ℤ[X]}
     {v : AddValuation ℤ (WithTop ℝ)} {c : ℝ} (hP : IsWeilSymmetric q g P) (hc : v q = c) :
     (P.reverse.newtonSlopes v).map (c - ·) = P.reverse.newtonSlopes v := by
@@ -144,7 +147,8 @@ theorem map_sub_newtonSlopes_reverse (hP : IsWeilPolynomial q P) (hc : v q = c) 
 theorem mem_Icc_of_mem_newtonSlopes_reverse (hP : IsWeilPolynomial q P) (hc : v q = c) {s : ℝ}
     (hs : s ∈ P.reverse.newtonSlopes v) : s ∈ Set.Icc 0 c := by
   have hnonneg (x : ℤ) : 0 ≤ v x := by
-    obtain ⟨n, rfl | rfl⟩ := x.eq_nat_or_neg <;> simpa using v.le_map_nsmul n 1
+    rw [← AddValuation.mem_integer_toValuation_iff, Valuation.mem_integer_iff]
+    simpa only [Int.cast_id] using (AddValuation.toValuation v).map_intCast_le_one x
   have h : ∀ t ∈ P.reverse.newtonSlopes v, 0 ≤ t := fun t ht =>
     nonneg_of_mem_newtonSlopes (fun n => by
       rw [reverse_trailingCoeff, hP.monic.leadingCoeff, v.map_one]
@@ -221,14 +225,13 @@ theorem forall_mem_newtonSlopes_map_reverse_padicRealValuation_eq_iff {p r : ℕ
     · simp [coeff_eq_zero_of_natDegree_lt hj]
   have hc : (padicRealValuation p).comap (Int.castRingHom ℚ_[p]) ((p ^ r : ℕ) : ℤ) =
       ((r : ℝ) : WithTop ℝ) := by
-    rw [AddValuation.comap_apply, eq_intCast, Int.cast_natCast, Nat.cast_pow, AddValuation.map_pow,
-      padicRealValuation_p, nsmul_one, WithTop.coe_natCast]
+    simp [padicRealValuation_p]
   rw [newtonSlopes_map P.reverse ((padicRealValuation p).comap (Int.castRingHom ℚ_[p]))
       (Int.castRingHom ℚ_[p]) fun _ => (AddValuation.comap_apply _ _ _).symm,
     hP.forall_mem_newtonSlopes_reverse_eq_iff hc]
   refine forall₂_congr fun j _ => ?_
-  rw [AddValuation.comap_apply, eq_intCast, ← AddValuation.map_pow, ← Int.cast_pow, ← pow_mul,
-    pow_dvd_iff_le_padicRealValuation_intCast, Nat.mul_comm, Nat.cast_mul]
+  rw [← pow_mul, pow_dvd_iff_le_padicRealValuation_intCast]
+  simp [mul_comm]
 
 end IsWeilPolynomial
 

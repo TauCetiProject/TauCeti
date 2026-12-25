@@ -567,32 +567,23 @@ theorem le_of_mem_newtonSlopes {σ : ℝ}
     hk'.1 (f.newtonPolygon_eq_top_of_lt_natTrailingDegree v hka)
   have htr : v f.trailingCoeff ≠ ⊤ := fun htr =>
     hk'.1 (top_le_iff.mp (le_newtonPolygon isConvexSeq_top (fun n => by simpa [htr] using h n) k))
-  obtain ⟨c, hc⟩ := WithTop.ne_top_iff_exists.mp htr
-  have hline : (fun n : ℕ => ((c - σ * f.natTrailingDegree + σ * n : ℝ) : WithTop ℝ)) ≤
-      f.newtonPolygon v :=
-    le_newtonPolygon (isConvexSeq_affine _ σ) fun n => by
-      have heq : ((c - σ * f.natTrailingDegree + σ * n : ℝ) : WithTop ℝ) =
-          v f.trailingCoeff + ((σ * ((n : ℝ) - f.natTrailingDegree) : ℝ) : WithTop ℝ) := by
-        rw [← hc, ← WithTop.coe_add]
-        congr 1
-        ring
-      exact heq.trans_le (h n)
-  have hle : ((c + σ : ℝ) : WithTop ℝ) ≤ f.newtonPolygon v (f.natTrailingDegree + 1) := by
-    refine le_of_eq_of_le ?_ (hline (f.natTrailingDegree + 1))
-    congr 1
-    push_cast
-    ring
   have ha : f.newtonPolygon v f.natTrailingDegree ≠ ⊤ := by
     rwa [newtonPolygon_natTrailingDegree]
   have ha1 : f.newtonPolygon v (f.natTrailingDegree + 1) ≠ ⊤ :=
     (f.isConvexSeq_newtonPolygon v).ordConnected.out ha hk'.2 ⟨by omega, by omega⟩
-  refine le_trans ?_ ((f.isConvexSeq_newtonPolygon v).monotoneOn
-    (mem_finiteEdges.mpr ⟨ha, ha1⟩) hk hak)
-  obtain ⟨d, hd⟩ := WithTop.ne_top_iff_exists.mp ha1
-  rw [← hd, WithTop.coe_le_coe] at hle
-  rw [unitSlope_def, newtonPolygon_natTrailingDegree, ← hc, ← hd, WithTop.untop₀_coe,
-    WithTop.untop₀_coe]
-  linarith
+  -- the line of slope `σ` through the trailing point supports the Newton polygon
+  have hline : IsSupportingLine (f.newtonPolygon v) σ
+      ((f.newtonPolygon v f.natTrailingDegree).untop₀ - σ * f.natTrailingDegree) := by
+    rw [(f.isLowerConvexEnvelope_newtonPolygon v).isSupportingLine_iff,
+      isSupportingLine_iff_forall, newtonPolygon_natTrailingDegree]
+    intro n
+    refine le_of_eq_of_le ?_ (h n)
+    obtain ⟨c, hc⟩ := WithTop.ne_top_iff_exists.mp htr
+    rw [← hc, WithTop.untop₀_coe, ← WithTop.coe_add]
+    congr 1
+    ring
+  exact ((((f.isConvexSeq_newtonPolygon v).isSupportingLine_iff_unitSlope ha σ).mp hline).2
+    ha1).trans ((f.isConvexSeq_newtonPolygon v).monotoneOn (mem_finiteEdges.mpr ⟨ha, ha1⟩) hk hak)
 
 /-- If no coefficient of `f` has smaller valuation than the trailing coefficient, every finite
 Newton slope of `f` is nonnegative. -/
