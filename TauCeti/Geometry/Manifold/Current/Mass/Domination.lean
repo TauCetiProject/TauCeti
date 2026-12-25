@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Current.Measure
 import Mathlib.Geometry.Manifold.PartitionOfUnity
-import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Geometry.Manifold.Current.SmulLeft
+import TauCeti.MeasureTheory.Measure.LevelSetCover
 
 /-!
 # Domination of a current by its mass measure
@@ -43,85 +43,6 @@ open scoped ContDiff ENNReal Manifold NNReal
 
 namespace TauCeti
 
-/-- For `g ≥ 0` measurable, `ε > 0` and a measurable set `K`, the sum over `j < N` of
-`(j + 2) ε` times the measure of the level set `{x ∈ K | ⌊g x / ε⌋ = j}` is at most the integral of
-`g + 2 ε` over `K`. -/
-private theorem sum_measure_floor_eq_mul_le {X : Type*} [MeasurableSpace X] (μ : Measure X)
-    {g : X → ℝ≥0} (hg : Measurable g) {K : Set X} (hK : MeasurableSet K) {ε : ℝ≥0} (hε : 0 < ε)
-    (N : ℕ) : ∑ j : Fin N, μ (K ∩ {x | ⌊g x / ε⌋₊ = j}) * ((j + 2) * ε : ℝ≥0) ≤
-      ∫⁻ x in K, g x ∂μ + ε * (2 * μ K) := by
-  let L (j : Fin N) : Set X := K ∩ {x | ⌊g x / ε⌋₊ = j}
-  have hLm (j : Fin N) : MeasurableSet (L j) :=
-    hK.inter (Nat.measurable_floor.comp (hg.div_const ε) (measurableSet_singleton _))
-  have hdisj : Pairwise (Function.onFun Disjoint L) := fun i j hij ↦
-    disjoint_left.2 fun x hi hj ↦ hij (Fin.ext (hi.2.symm.trans hj.2))
-  -- On the level set `L j` the constant exceeds `g` by at most `2 ε`.
-  have hlevel (j : Fin N) :
-      μ (L j) * ((j + 2) * ε : ℝ≥0) ≤ ∫⁻ x in L j, (g x + 2 * ε : ℝ≥0) ∂μ := by
-    rw [mul_comm, ← setLIntegral_const]
-    refine setLIntegral_mono' (hLm j) fun x hx ↦ ENNReal.coe_le_coe.2 ?_
-    have : (j : ℝ≥0) * ε ≤ g x := by
-      rw [← hx.2]
-      exact (le_div_iff₀ hε).1 (Nat.floor_le zero_le)
-    rw [add_mul]
-    gcongr
-  calc ∑ j, μ (L j) * ((j + 2) * ε : ℝ≥0) ≤ ∑ j, ∫⁻ x in L j, (g x + 2 * ε : ℝ≥0) ∂μ :=
-        Finset.sum_le_sum fun j _ ↦ hlevel j
-    _ = ∫⁻ x in ⋃ j, L j, (g x + 2 * ε : ℝ≥0) ∂μ := by
-        rw [lintegral_iUnion hLm hdisj, tsum_fintype]
-    _ ≤ ∫⁻ x in K, (g x + 2 * ε : ℝ≥0) ∂μ :=
-        lintegral_mono_set (iUnion_subset fun j ↦ inter_subset_left)
-    _ = ∫⁻ x in K, g x ∂μ + ε * (2 * μ K) := by
-        simp only [ENNReal.coe_add]
-        rw [lintegral_add_right _ measurable_const, setLIntegral_const]
-        push_cast
-        ring
-
-/-- A compact set `K` is covered by finitely many open sets on which a continuous function
-`g ≥ 0` has upper bounds `c j`, in such a way that `∑ c j μ(V j)` is at most the integral of `g`
-over `K` up to a small error. -/
-private theorem exists_open_cover_sum_mul_measure_le {X : Type*} [TopologicalSpace X] [T2Space X]
-    [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [μ.OuterRegular]
-    [IsFiniteMeasureOnCompacts μ] {g : X → ℝ≥0} (hg : Continuous g) {K : Set X} (hK : IsCompact K)
-    {η : ℝ≥0∞} (hη : 0 < η) :
-    ∃ (N : ℕ) (V : Fin N → Set X) (c : Fin N → ℝ≥0), (∀ j, IsOpen (V j)) ∧ K ⊆ ⋃ j, V j ∧
-      (∀ j, ∀ x ∈ V j, g x ≤ c j) ∧ ∑ j, μ (V j) * c j ≤ ∫⁻ x in K, g x ∂μ + η := by
-  have hKμ : μ K ≠ ⊤ := hK.measure_lt_top.ne
-  -- The mesh `ε` of the levels.
-  obtain ⟨ε, hε, hεη⟩ := ENNReal.exists_nnreal_pos_mul_lt (a := 2 * μ K) (b := η / 2)
-    (by finiteness) (ENNReal.half_pos hη.ne').ne'
-  obtain ⟨B, hB⟩ := hK.bddAbove_image hg.continuousOn
-  let N := ⌊B / ε⌋₊ + 1
-  let c (j : Fin N) : ℝ≥0 := (j + 2) * ε
-  let L (j : Fin N) : Set X := K ∩ {x | ⌊g x / ε⌋₊ = j}
-  -- Open neighbourhoods of the level sets, of almost the same measure.
-  obtain ⟨δ, hδ, hδη⟩ := ENNReal.exists_nnreal_pos_mul_lt (a := ∑ j, (c j : ℝ≥0∞))
-    (ENNReal.sum_ne_top.2 fun _ _ ↦ ENNReal.coe_ne_top) (ENNReal.half_pos hη.ne').ne'
-  have hG (j : Fin N) : ∃ G ⊇ L j, IsOpen G ∧ μ G < μ (L j) + δ :=
-    (L j).exists_isOpen_lt_of_lt _ <| ENNReal.lt_add_right
-      (ne_top_of_le_ne_top hKμ (measure_mono inter_subset_left)) (by simpa using hδ.ne')
-  choose G hLG hGo hGμ using hG
-  refine ⟨N, fun j ↦ G j ∩ {x | g x < c j}, c,
-    fun j ↦ (hGo j).inter (isOpen_lt hg continuous_const), fun x hx ↦ ?_,
-    fun j x hx ↦ hx.2.le, ?_⟩
-  · have hj : ⌊g x / ε⌋₊ < N := Nat.lt_succ_of_le <|
-      Nat.floor_mono (div_le_div_of_nonneg_right (hB (mem_image_of_mem _ hx)) hε.le)
-    refine mem_iUnion.2 ⟨⟨_, hj⟩, hLG _ ⟨hx, rfl⟩,
-      ((div_lt_iff₀ hε).1 (Nat.lt_floor_add_one (g x / ε))).trans_le ?_⟩
-    dsimp only [c]
-    gcongr
-    norm_num
-  calc ∑ j, μ (G j ∩ {x | g x < c j}) * c j ≤ ∑ j, (μ (L j) + δ) * c j := by
-        gcongr with j
-        exact (measure_mono inter_subset_left).trans (hGμ j).le
-    _ = ∑ j, μ (L j) * c j + δ * ∑ j, (c j : ℝ≥0∞) := by
-        simp only [add_mul, Finset.sum_add_distrib, Finset.mul_sum]
-    _ ≤ ∫⁻ x in K, g x ∂μ + η / 2 + η / 2 := by
-        gcongr
-        exact (sum_measure_floor_eq_mul_le μ hg.measurable hK.measurableSet hε N).trans
-          (by gcongr)
-    _ = ∫⁻ x in K, g x ∂μ + η := by rw [add_assoc, ENNReal.add_halves]
-
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -141,9 +62,7 @@ theorem measurable_enorm_formEquiv (s : TestForm I M k) : Measurable fun x ↦ �
 /-- The comass of a test form is integrable with respect to every locally finite measure. -/
 theorem integrable_norm_formEquiv [T2Space M] (s : TestForm I M k) (μ : Measure M)
     [IsLocallyFiniteMeasure μ] : Integrable (fun x ↦ ‖formEquiv s x‖) μ :=
-  s.continuous_norm_formEquiv.integrable_of_hasCompactSupport <|
-    .intro s.isCompact_tsupport fun _ hx ↦
-      norm_formEquiv_eq_zero (not_not.1 fun h ↦ hx (subset_closure h))
+  s.continuous_norm_formEquiv.integrable_of_hasCompactSupport s.hasCompactSupport_norm_formEquiv
 
 end TestForm
 
@@ -181,11 +100,12 @@ variable [MeasurableSpace M] [BorelSpace M]
 a continuous Riemannian metric, `|T s| ≤ ∫ ‖s x‖ d‖T‖(x)` for every test form `s`. -/
 theorem enorm_apply_le_lintegral_massMeasure (hT : T.HasLocallyFiniteMass) (s : TestForm I M k) :
     ‖T s‖ₑ ≤ ∫⁻ x, ‖TestForm.formEquiv s x‖ₑ ∂T.massMeasure := by
-  let g (x : M) : ℝ≥0 := ⟨‖TestForm.formEquiv s x‖, norm_nonneg (TestForm.formEquiv s x)⟩
+  let g (x : M) : ℝ≥0 := ‖TestForm.formEquiv s x‖₊
   have hg : Continuous g := NNReal.isEmbedding_coe.continuous_iff.2 s.continuous_norm_formEquiv
   refine ENNReal.le_of_forall_pos_le_add fun η hη _ ↦ ?_
-  obtain ⟨N, V, c, hV, hsV, hc, hsum⟩ := exists_open_cover_sum_mul_measure_le T.massMeasure hg
-    s.isCompact_tsupport (ENNReal.coe_pos.2 hη)
+  obtain ⟨N, V, c, hV, hsV, hc, hsum⟩ :=
+    T.massMeasure.exists_isOpen_cover_sum_measure_mul_le hg s.isCompact_tsupport
+      (ENNReal.coe_pos.2 hη)
   calc ‖T s‖ₑ ≤ ∑ j, T.localMass (V j) * c j :=
         enorm_apply_le_sum_localMass_mul s hV hsV fun j x hx ↦ NNReal.coe_le_coe.2 (hc j x hx)
     _ = ∑ j, T.massMeasure (V j) * c j := by simp only [T.massMeasure_apply_of_isOpen hT (hV _)]
@@ -193,7 +113,8 @@ theorem enorm_apply_le_lintegral_massMeasure (hT : T.HasLocallyFiniteMass) (s : 
     _ ≤ ∫⁻ x, g x ∂T.massMeasure + η := by
         gcongr
         exact Measure.restrict_le_self
-    _ = ∫⁻ x, ‖TestForm.formEquiv s x‖ₑ ∂T.massMeasure + η := rfl
+    _ = ∫⁻ x, ‖TestForm.formEquiv s x‖ₑ ∂T.massMeasure + η := by
+        simp only [g, eNorm_eq_nnNorm]
 
 /-- **Domination by the mass measure**, with a Bochner integral. -/
 theorem abs_apply_le_integral_massMeasure (hT : T.HasLocallyFiniteMass) (s : TestForm I M k) :

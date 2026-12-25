@@ -8,17 +8,20 @@ module
 public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.InnerProductSpace.Dual
-import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.Normed.Operator.Extend
+import TauCeti.MeasureTheory.Function.LocallyIntegrable.WithDensity
 
 /-!
 # Integrals against smooth compactly supported functions on a manifold
 
-Let `μ` be a locally finite Borel measure on a σ-compact Hausdorff manifold `M` of finite
-dimension. Integrals against the smooth compactly supported functions determine inequalities
-between locally integrable functions, and a linear functional on these functions that is dominated
+Let `μ` be a Borel measure on a σ-compact Hausdorff manifold `M` of finite dimension. Integrals
+against the smooth compactly supported functions determine inequalities between locally integrable
+functions. If `μ` is locally finite, a linear functional on the smooth functions that is dominated
 by an integral is itself an integral.
+
+For test functions on an open subset of a normed space, the first statement is
+`TauCeti.ae_nonneg_of_forall_integral_mul_nonneg`.
 
 ## Main results
 
@@ -38,17 +41,6 @@ open Filter Function MeasureTheory Metric Set Topology
 open scoped ContDiff Manifold ENNReal
 
 namespace TauCeti
-
-/-- A linear functional bounded by the norm of a linear map into `L²` is an inner product with a
-fixed function. -/
-private theorem exists_forall_eq_inner {M X : Type*} [MeasurableSpace M]
-    {μ : Measure M} [AddCommGroup X] [Module ℝ X] (j : X →ₗ[ℝ] Lp ℝ 2 μ) (ℓ : X →ₗ[ℝ] ℝ)
-    {C : ℝ} (hℓ : ∀ g, ‖ℓ g‖ ≤ C * ‖j g‖) :
-    ∃ w : Lp ℝ 2 μ, ∀ g, ℓ g = inner ℝ w (j g) := by
-  obtain ⟨L, hL, -⟩ := exists_extension_norm_eq (LinearMap.range j) (ℓ.compLeftInverse j)
-  refine ⟨(InnerProductSpace.toDual ℝ (Lp ℝ 2 μ)).symm L, fun g ↦ ?_⟩
-  rw [InnerProductSpace.toDual_symm_apply, hL ⟨j g, g, rfl⟩]
-  exact (LinearMap.compLeftInverse_apply_of_bdd _ _ ⟨_, hℓ⟩ g _ rfl).symm
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
@@ -102,8 +94,7 @@ private theorem exists_seq_tendsto_integral_mul {u : M → ℝ} (hu : LocallyInt
 /-- **Smooth tests detect nonnegativity.** A locally integrable function whose integrals against
 the nonnegative smooth compactly supported functions are nonnegative is nonnegative almost
 everywhere. -/
-theorem ae_nonneg_of_forall_integral_contMDiff_mul_nonneg [IsLocallyFiniteMeasure μ] {u : M → ℝ}
-    (hu : LocallyIntegrable u μ)
+theorem ae_nonneg_of_forall_integral_contMDiff_mul_nonneg {u : M → ℝ} (hu : LocallyIntegrable u μ)
     (h : ∀ g : M → ℝ, CMDiff ∞ g → HasCompactSupport g → (∀ x, 0 ≤ g x) →
       0 ≤ ∫ x, g x * u x ∂μ) :
     ∀ᵐ x ∂μ, 0 ≤ u x := by
@@ -126,8 +117,16 @@ theorem ae_nonneg_of_forall_integral_contMDiff_mul_nonneg [IsLocallyFiniteMeasur
     rw [hx]
     exact not_lt.1 hxv
   by_contra hne
-  obtain ⟨K, hKv, hKc, hKμ⟩ := hv.exists_lt_isCompact (pos_iff_ne_zero.2 hne)
-  refine hKμ.ne' ?_
+  -- The measure `|v| μ` is locally finite, hence inner regular, also when `μ` is not.
+  let ν := μ.withDensity fun x ↦ ‖v x‖ₑ
+  have hνμ : ν ≪ μ := withDensity_absolutelyContinuous _ _
+  have : IsLocallyFiniteMeasure ν := (hu.congr huv).isLocallyFiniteMeasure_withDensity_enorm
+  have hνne : ν {x | v x < 0} ≠ 0 := fun h₀ ↦ hne <| by
+    rw [withDensity_apply_eq_zero'
+      hu.aestronglyMeasurable.stronglyMeasurable_mk.measurable.eNorm.aemeasurable] at h₀
+    exact measure_mono_null (fun x (hx : v x < 0) ↦ mem_inter (eNorm_ne_zero.2 hx.ne) hx) h₀
+  obtain ⟨K, hKv, hKc, hKν⟩ := hv.exists_lt_isCompact (pos_iff_ne_zero.2 hνne)
+  refine hKν.ne' (hνμ ?_)
   have hint : IntegrableOn v K μ :=
     (hu.integrableOn_isCompact hKc).congr (ae_restrict_of_ae huv)
   have hneg : ∀ᵐ x ∂μ.restrict K, 0 ≤ -v x :=
@@ -144,7 +143,7 @@ theorem ae_nonneg_of_forall_integral_contMDiff_mul_nonneg [IsLocallyFiniteMeasur
 
 /-- **Smooth tests detect pointwise bounds.** If `|∫ g u dμ| ≤ ∫ |g| v dμ` for every smooth
 compactly supported `g`, then `|u| ≤ v` almost everywhere. -/
-theorem ae_abs_le_of_forall_abs_integral_contMDiff_mul_le [IsLocallyFiniteMeasure μ]
+theorem ae_abs_le_of_forall_abs_integral_contMDiff_mul_le
     {u v : M → ℝ} (hu : LocallyIntegrable u μ) (hv : LocallyIntegrable v μ)
     (h : ∀ g : M → ℝ, CMDiff ∞ g → HasCompactSupport g →
       |∫ x, g x * u x ∂μ| ≤ ∫ x, |g x| * v x ∂μ) :
@@ -188,27 +187,30 @@ theorem exists_integrable_forall_eq_integral_mul [IsLocallyFiniteMeasure μ] {v 
     { toFun g := (hmem g).toLp g
       map_add' g g' := MemLp.toLp_add (hmem g) (hmem g')
       map_smul' a g := MemLp.toLp_const_smul a (hmem g) }
+  have hj (g : C^∞⟮I, M; ℝ⟯) : j g =ᵐ[ν] g := (hmem g).coeFn_toLp
   -- By the Cauchy-Schwarz inequality `ℓ` is bounded for the norm of `L²(μ|K)`.
   have hbound (g : C^∞⟮I, M; ℝ⟯) : ‖ℓ g‖ ≤ ‖hvmem.toLp v‖ * ‖j g‖ := by
     have hinner : ∫ x, |g x| * v x ∂μ = inner ℝ (hvmem.toLp v) |j g| := by
       rw [L2.inner_def, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K)
         fun x hx ↦ by rw [hvK x hx, mul_zero]]
       refine integral_congr_ae ?_
-      filter_upwards [hvmem.coeFn_toLp, (hmem g).coeFn_toLp, Lp.coeFn_abs (j g)] with x h₁ h₂ h₃
-      rw [h₁, h₃, show j g x = g x from h₂]
-      rfl
+      filter_upwards [hvmem.coeFn_toLp, hj g, Lp.coeFn_abs (j g)] with x h₁ h₂ h₃
+      rw [h₁, h₃, h₂, RCLike.inner_apply, conj_trivial]
     calc ‖ℓ g‖ ≤ inner ℝ (hvmem.toLp v) |j g| := (hℓ g).trans_eq hinner
       _ ≤ ‖hvmem.toLp v‖ * ‖|j g|‖ := real_inner_le_norm _ _
       _ = ‖hvmem.toLp v‖ * ‖j g‖ := by rw [norm_abs_eq_norm]
   -- So it is an inner product with a function `w`.
-  obtain ⟨w, hwj⟩ := exists_forall_eq_inner j ℓ hbound
+  obtain ⟨L, hL, -⟩ := LinearMap.exists_comp_eq_of_norm_le ℓ j (norm_nonneg _) hbound
+  let w : Lp ℝ 2 ν := (InnerProductSpace.toDual ℝ (Lp ℝ 2 ν)).symm L
+  have hwj (g : C^∞⟮I, M; ℝ⟯) : ℓ g = inner ℝ w (j g) := by
+    rw [InnerProductSpace.toDual_symm_apply, ← hL, LinearMap.comp_apply,
+      ContinuousLinearMap.coe_coe]
   have hw (g : C^∞⟮I, M; ℝ⟯) : ℓ g = ∫ x, g x * K.indicator w x ∂μ := by
     rw [hwj, L2.inner_def, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K)
       (f := fun x ↦ g x * K.indicator w x) fun x hx ↦ by rw [indicator_of_notMem hx, mul_zero]]
     refine integral_congr_ae ?_
-    filter_upwards [(hmem g).coeFn_toLp, ae_restrict_mem hK.measurableSet] with x h₂ hx
-    rw [show j g x = g x from h₂, indicator_of_mem hx]
-    rfl
+    filter_upwards [hj g, ae_restrict_mem hK.measurableSet] with x h₂ hx
+    rw [h₂, indicator_of_mem hx, RCLike.inner_apply, conj_trivial]
   have hint : Integrable (K.indicator w) μ :=
     (integrable_indicator_iff hK.measurableSet).2 ((Lp.memLp w).integrable one_le_two)
   have hvint : Integrable v μ := by

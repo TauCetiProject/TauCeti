@@ -8,12 +8,13 @@ module
 public import TauCeti.Geometry.Manifold.Current.Measure
 import Mathlib.Data.Finsupp.Encodable
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.Analysis.Distribution.AELeOfIntegral.ContMDiff
+import TauCeti.Analysis.Normed.Operator.DenseRange
 import TauCeti.Geometry.Manifold.Current.Mass.Compactness
 import TauCeti.Geometry.Manifold.Current.Mass.DenseTests
 import TauCeti.Geometry.Manifold.Current.Mass.Domination
 import TauCeti.Geometry.Manifold.Current.SmulLeft
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
-import TauCeti.MeasureTheory.Integral.SmoothTests
+import TauCeti.MeasureTheory.Function.AEAdditiveFamily
 
 /-!
 # Currents given by a measure and a field of `k`-vectors
@@ -32,8 +33,6 @@ norm `‖σ x‖`, and the integrals `∫ σ x (s x) dν(x)` determine `σ` almo
 
 ## Main declarations
 
-* `TauCeti.Current.continuous_of_forall_isCompact`: a linear functional on test forms that is
-  bounded on the unit-comass tests supported in each compact set is continuous.
 * `TauCeti.IsLocallyIntegrableMultivector`: locally integrable fields of `k`-vectors.
 * `TauCeti.IsLocallyIntegrableMultivector.aemeasurable_enorm`: their dual norm is measurable.
 * `TauCeti.IsLocallyIntegrableMultivector.ae_eq_of_forall_integral_eq`: they are determined almost
@@ -55,43 +54,14 @@ open scoped ContDiff ENNReal Manifold NNReal
 
 namespace TauCeti
 
-section DenseRange
+section StrongDual
 
-variable {W D : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-
-/-- A bound for a functional on a dense range of vectors is a bound for its norm. -/
-private theorem norm_le_of_denseRange {e : D → W} (he : DenseRange e) {τ : StrongDual ℝ W} {C : ℝ}
-    (hC : 0 ≤ C) (h : ∀ d, ‖τ (e d)‖ ≤ C * ‖e d‖) : ‖τ‖ ≤ C :=
-  τ.opNorm_le_bound hC fun w ↦ he.induction_on w
-    (isClosed_le (by fun_prop) (by fun_prop)) h
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
 /-- The operator norm bound `|τ w| ≤ ‖τ‖ ‖w‖`, stated for a normed space so that it applies to the
 fibres of the bundle of alternating forms. -/
 private theorem enorm_apply_le (τ : StrongDual ℝ W) (w : W) : ‖τ w‖ₑ ≤ ‖τ‖ₑ * ‖w‖ₑ :=
   τ.le_opENorm w
-
-/-- The norm of a functional is a supremum over a dense range of vectors. -/
-private theorem enorm_eq_iSup_of_denseRange {e : D → W} (he : DenseRange e) (τ : StrongDual ℝ W) :
-    ‖τ‖ₑ = ⨆ d, ‖τ (e d)‖ₑ / ‖e d‖ₑ := by
-  refine le_antisymm ?_ (iSup_le fun d ↦ ENNReal.div_le_of_le_mul (τ.le_opENorm _))
-  by_cases htop : ⨆ d, ‖τ (e d)‖ₑ / ‖e d‖ₑ = ⊤
-  · exact htop ▸ le_top
-  rw [← ENNReal.ofReal_toReal htop, ← ofReal_norm]
-  refine ENNReal.ofReal_le_ofReal (norm_le_of_denseRange he ENNReal.toReal_nonneg fun d ↦ ?_)
-  by_cases hd : e d = 0
-  · simp [hd]
-  rw [← div_le_iff₀ (norm_pos_iff.2 hd), ← toReal_eNorm, ← toReal_eNorm, ← ENNReal.toReal_div]
-  exact ENNReal.toReal_mono htop (le_iSup (fun d ↦ ‖τ (e d)‖ₑ / ‖e d‖ₑ) d)
-
-/-- The norm of a field of functionals is measurable if its values and the norms are measurable for
-countably many fields of vectors with dense values. -/
-private theorem aemeasurable_enorm_of_denseRange {X ι : Type*} [MeasurableSpace X] [Countable ι]
-    {ν : Measure X} {W : X → Type*} [∀ x, NormedAddCommGroup (W x)] [∀ x, NormedSpace ℝ (W x)]
-    {σ : ∀ x, StrongDual ℝ (W x)} {e : ι → ∀ x, W x} (he : ∀ x, DenseRange fun i ↦ e i x)
-    (hσ : ∀ i, AEMeasurable (fun x ↦ ‖σ x (e i x)‖ₑ) ν)
-    (hnorm : ∀ i, AEMeasurable (fun x ↦ ‖e i x‖ₑ) ν) : AEMeasurable (fun x ↦ ‖σ x‖ₑ) ν := by
-  simp only [fun x ↦ enorm_eq_iSup_of_denseRange (he x) (σ x)]
-  exact .iSup fun i ↦ (hσ i).div (hnorm i)
 
 /-- The norm on the dual of a normed space `W`, with `W` an explicit argument. Instance search does
 not unify the topologies involved when `W` is a space of alternating forms on a tangent space. -/
@@ -106,7 +76,7 @@ def strongDualNormedSpace (W : Type*) [NormedAddCommGroup W] [NormedSpace ℝ W]
     @NormedSpace ℝ (StrongDual ℝ W) _ (strongDualNormedAddCommGroup W).toSeminormedAddCommGroup :=
   inferInstance
 
-end DenseRange
+end StrongDual
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
@@ -123,48 +93,6 @@ instance instNormedAddCommGroupDualForm (x : M) :
 instance instNormedSpaceDualForm (x : M) :
     NormedSpace ℝ (StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) :=
   strongDualNormedSpace (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
-
-/-! ### Continuity of functionals of locally finite mass -/
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
-/-- Continuity along a family of test forms may be checked after multiplying the forms by a
-function that does not change them. -/
--- The topology of `X` is an implicit argument rather than an instance: it is applied to the
--- fixed-support stages of test forms, whose frame topology is not an instance.
-private theorem continuous_comp_of_smulLeftCLM_eq {X : Type*} {_ : TopologicalSpace X}
-    {ι : X → TestForm I M k} (hι : Continuous ι) {χ : C^∞⟮I, M; ℝ⟯} {t : TestForm I M k → ℝ}
-    (ht : Continuous fun s ↦ t (BundleTest.smulLeftCLM χ s))
-    (hχ : ∀ σ, BundleTest.smulLeftCLM χ (ι σ) = ι σ) : Continuous (t ∘ ι) :=
-  (ht.comp hι).congr fun σ ↦ congrArg t (hχ σ)
-
-/-- **Functionals of order zero are continuous.** A linear functional on the test `k`-forms which,
-for every compact set `K`, is bounded on the tests of comass at most one supported in `K` is
-continuous for the test topology. -/
-theorem Current.continuous_of_forall_isCompact [T2Space M]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {t : TestForm I M k →ₗ[ℝ] ℝ}
-    (ht : ∀ K : Set M, IsCompact K → ∃ C : ℝ, ∀ s : TestForm I M k, closure {x | s x ≠ 0} ⊆ K →
-      (∀ x, ‖TestForm.formEquiv s x‖ ≤ 1) → |t s| ≤ C) :
-    Continuous t := by
-  refine (BundleTest.continuous_iff_continuous_comp t).2 fun K ↦ ?_
-  -- Cut off by a smooth function which is one on `K`.
-  obtain ⟨ρ, hρ, hone, hρc, -, hρ₁⟩ :=
-    K.isCompact.exists_contMDiff_one_nhds_tsupport_subset I isOpen_univ (subset_univ _)
-  let χ : C^∞⟮I, M; ℝ⟯ := ⟨ρ, hρ⟩
-  obtain ⟨C, hC⟩ := ht (tsupport ρ) hρc
-  have hcont : Continuous (t ∘ₗ (BundleTest.smulLeftCLM χ).toLinearMap) := by
-    refine Current.continuous_of_abs_apply_le (C := C) fun s hs ↦
-      hC _ ((BundleTest.tsupport_smulLeftCLM_subset χ s).trans inter_subset_left) fun x ↦ ?_
-    change ‖TestForm.formEquiv (BundleTest.smulLeftCLM χ s) x‖ ≤ 1
-    rw [TestForm.norm_formEquiv_smulLeftCLM, abs_of_nonneg (show 0 ≤ χ x from (hρ₁ x).1)]
-    exact (mul_le_of_le_one_left (norm_nonneg (TestForm.formEquiv s x)) (hρ₁ x).2).trans (hs x)
-  refine continuous_comp_of_smulLeftCLM_eq (BundleTest.continuous_ofSupportedIn K) hcont
-    fun s ↦ BundleTest.ext fun x ↦ (BundleTest.smulLeftCLM_apply χ _ x).trans ?_
-  by_cases hx : x ∈ (K : Set M)
-  · have h₁ : χ x = 1 := (eventually_nhdsSet_iff_forall.1 hone x hx).self_of_nhds
-    rw [h₁, one_smul]
-  · have h₀ := not_not.1 fun h ↦ hx (BundleTest.tsupport_ofSupportedIn_subset K s
-      (subset_closure h))
-    exact ((congrArg (χ x • ·) h₀).trans (smul_zero _)).trans h₀.symm
 
 /-! ### Locally integrable fields of `k`-vectors -/
 
@@ -214,9 +142,7 @@ theorem lintegral_enorm_apply_le_mul (ν : Measure M)
               (mul_le_mul_right ?_ _)
           rw [← ofReal_norm]
           exact (ENNReal.ofReal_le_ofReal (hC x)).trans_eq (ENNReal.ofReal_coe_nnreal)
-        · have h₀ : TestForm.formEquiv s x = 0 := TestForm.formEquiv_apply_eq_zero_iff.2
-            (not_not.1 fun h ↦ hx (subset_closure h))
-          rw [h₀, map_zero, eNorm_zero]
+        · rw [TestForm.formEquiv_eq_zero_of_notMem_tsupport hx, map_zero, eNorm_zero]
           exact zero_le
     _ = C * ∫⁻ x in closure {x | s x ≠ 0}, ‖σ x‖ₑ ∂ν := by
         rw [lintegral_indicator hK, lintegral_const_mul' _ _ ENNReal.coe_ne_top]
@@ -263,7 +189,8 @@ theorem ae_norm_le_of_forall {b : M → ℝ} (hb : ∀ᵐ x ∂ν, 0 ≤ b x)
     ∀ᵐ x ∂ν, ‖σ x‖ ≤ b x := by
   filter_upwards [hb, ae_exists_denseRange (p := fun x a ↦ ‖σ x a‖ ≤ b x * ‖a‖) h]
     with x hx ⟨e, he, hσe⟩
-  exact norm_le_of_denseRange (W := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) he hx hσe
+  exact ContinuousLinearMap.opNorm_le_of_denseRange (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
+    he hx hσe
 
 /-- **Fields of `k`-vectors are determined by their integrals.** Two locally integrable fields of
 `k`-vectors with the same integrals against every test form agree almost everywhere. -/
@@ -329,11 +256,12 @@ def ofMultivector (ν : Measure M) (σ : ∀ x : M, StrongDual ℝ (TangentSpace
         exact ENNReal.toReal_mono (hσ.setLIntegral_enorm_lt_top hK).ne h⟩ }
 
 /-- The current `σ ν` evaluates a test form by integration. -/
+@[simp]
 theorem ofMultivector_apply (hσ : IsLocallyIntegrableMultivector ν σ) (s : TestForm I M k) :
     ofMultivector ν σ hσ s = ∫ x, σ x (TestForm.formEquiv s x) ∂ν :=
   (rfl)
 
-/-- The local mass of `σ ν` on a set `U` contained in a set `K` is at most `∫_K ‖σ‖ dν`. -/
+/-- The local mass of `σ ν` on a set `K` is at most `∫_K ‖σ‖ dν`. -/
 theorem localMass_ofMultivector_le (hσ : IsLocallyIntegrableMultivector ν σ) (K : Set M) :
     (ofMultivector ν σ hσ).localMass K ≤ ∫⁻ x in K, ‖σ x‖ₑ ∂ν := by
   refine localMass_le_iff.2 fun s hs h₁ ↦ ?_
@@ -342,6 +270,7 @@ theorem localMass_ofMultivector_le (hσ : IsLocallyIntegrableMultivector ν σ) 
   simpa using IsLocallyIntegrableMultivector.lintegral_enorm_apply_le_mul ν σ hs (C := 1) h₁
 
 /-- The current `σ ν` has locally finite mass. -/
+@[simp]
 theorem hasLocallyFiniteMass_ofMultivector (hσ : IsLocallyIntegrableMultivector ν σ) :
     (ofMultivector ν σ hσ).HasLocallyFiniteMass :=
   hasLocallyFiniteMass_iff_localMass_ne_top.2 fun K hK ↦
@@ -366,6 +295,7 @@ private theorem massMeasure_ofMultivector_le (hσ : IsLocallyIntegrableMultivect
     (IsLocallyIntegrableMultivector.lintegral_enorm_apply_le ν σ s)
 
 /-- **The mass measure of `σ ν` is `‖σ‖ ν`**, for the norm of `k`-vectors dual to the comass. -/
+@[simp]
 theorem massMeasure_ofMultivector (hσ : IsLocallyIntegrableMultivector ν σ) :
     (ofMultivector ν σ hσ).massMeasure = ν.withDensity fun x ↦ ‖σ x‖ₑ := by
   have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
@@ -382,9 +312,8 @@ theorem massMeasure_ofMultivector (hσ : IsLocallyIntegrableMultivector ν σ) :
     refine IsLocallyIntegrableMultivector.ae_norm_le_of_forall
       (.of_forall fun _ ↦ ENNReal.toReal_nonneg) fun s ↦ ?_
     have hv : Integrable (fun x ↦ ‖TestForm.formEquiv s x‖ • r x) ν :=
-      hr.integrable_smul_left_of_hasCompactSupport s.continuous_norm_formEquiv <|
-        .intro s.isCompact_tsupport fun _ hx ↦
-          TestForm.norm_formEquiv_eq_zero (not_not.1 fun h ↦ hx (subset_closure h))
+      hr.integrable_smul_left_of_hasCompactSupport s.continuous_norm_formEquiv
+        s.hasCompactSupport_norm_formEquiv
     have hv' : LocallyIntegrable (fun x ↦ r x * ‖TestForm.formEquiv s x‖) ν :=
       (hv.congr (.of_forall fun x ↦ mul_comm _ _)).locallyIntegrable
     refine ae_abs_le_of_forall_abs_integral_contMDiff_mul_le I
@@ -404,6 +333,7 @@ theorem massMeasure_ofMultivector (hσ : IsLocallyIntegrableMultivector ν σ) :
   exact (ENNReal.ofReal_le_ofReal hx).trans ENNReal.ofReal_toReal_le
 
 /-- The total mass of `σ ν` is the integral of `‖σ‖`. -/
+@[simp]
 theorem mass_ofMultivector (hσ : IsLocallyIntegrableMultivector ν σ) :
     (ofMultivector ν σ hσ).mass = ∫⁻ x, ‖σ x‖ₑ ∂ν := by
   rw [← massMeasure_univ _ (hasLocallyFiniteMass_ofMultivector hσ), massMeasure_ofMultivector,

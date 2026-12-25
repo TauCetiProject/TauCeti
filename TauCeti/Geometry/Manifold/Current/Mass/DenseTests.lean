@@ -50,6 +50,8 @@ private theorem exists_nhds_countable_forall_dense (x : M) :
     ⟨fun z ↦ χ z • a, hχ.smul contDiff_const, hχc.smul_right,
       (tsupport_smul_subset_left χ fun _ ↦ a).trans
         (hχs.trans_eq (coe_extChartTargetOpens x).symm)⟩
+  have hφ (a : E [⋀^Fin k]→L[ℝ] ℝ) (z : E) : φ a z = χ z • a := by
+    simp only [φ, TestFunction.coe_mk]
   refine ⟨(extChartAt I x).source ∩ {y | χ (extChartAt I x y) ≠ 0}, ?_,
     range fun n ↦ chartExtendCLM x (φ (denseSeq _ n)), countable_range _, fun y ⟨hy, hyχ⟩ ↦ ?_⟩
   · refine Filter.inter_mem (extChartAt_source_mem_nhds x) ?_
@@ -58,22 +60,28 @@ private theorem exists_nhds_countable_forall_dense (x : M) :
   · obtain ⟨L, hL⟩ := isInvertible_mfderiv_extChartAt hy
     -- The value at `y` of the form with coefficients `a` is the image of `a` under a
     -- surjective continuous linear map.
+    let D : TangentSpace I y →L[ℝ] E := mfderiv I 𝓘(ℝ, E) (extChartAt I x) y
     let P : (E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] TangentSpace I y [⋀^Fin k]→L[ℝ] ℝ :=
-      χ (extChartAt I x y) • ContinuousAlternatingMap.compContinuousLinearMapCLM
-        (mfderiv I 𝓘(ℝ, E) (extChartAt I x) y)
+      χ (extChartAt I x y) • ContinuousAlternatingMap.compContinuousLinearMapCLM D
+    have hPa (a : E [⋀^Fin k]→L[ℝ] ℝ) :
+        P a = χ (extChartAt I x y) • a.compContinuousLinearMap D := by
+      simp only [P, smul_apply, ContinuousAlternatingMap.compContinuousLinearMapCLM_apply]
     have hP (a : E [⋀^Fin k]→L[ℝ] ℝ) : formEquiv (chartExtendCLM x (φ a)) y = P a := by
-      rw [formEquiv_chartExtendCLM_apply_of_mem x _ hy]
-      rfl
+      have hD : formEquiv (chartExtendCLM x (φ a)) y =
+          (φ a (extChartAt I x y)).compContinuousLinearMap D :=
+        formEquiv_chartExtendCLM_apply_of_mem x _ hy
+      rw [hD, hφ, hPa, ← ContinuousAlternatingMap.compContinuousLinearMapCLM_apply,
+        ← ContinuousAlternatingMap.compContinuousLinearMapCLM_apply, map_smul]
     have hsurj : Surjective P := fun η ↦ by
       let b : E [⋀^Fin k]→L[ℝ] ℝ := η.compContinuousLinearMap
         (L.symm : TangentSpace 𝓘(ℝ, E) (extChartAt I x y) →L[ℝ] _)
       refine ⟨(χ (extChartAt I x y))⁻¹ • b, (P.map_smul _ b).trans ?_⟩
       have hb : P b = χ (extChartAt I x y) • η := by
+        rw [hPa]
+        congr 1
         ext v
-        change χ (extChartAt I x y) • b (mfderiv I 𝓘(ℝ, E) (extChartAt I x) y ∘ v) = _
-        rw [← hL]
-        exact congrArg (χ (extChartAt I x y) • ·)
-          (congrArg η (funext fun i ↦ L.symm_apply_apply (v i)))
+        simp only [b, D, ← hL]
+        exact congrArg η (funext fun i ↦ L.symm_apply_apply (v i))
       rw [hb, inv_smul_smul₀ hyχ]
     rw [← range_comp]
     refine (hsurj.denseRange.comp (denseRange_denseSeq _) P.continuous).mono ?_

@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Current.Mass.VectorDensity
-import Mathlib.Algebra.Module.LinearMap.Rat
-import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Data.Finsupp.Encodable
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
-import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.Analysis.Distribution.AELeOfIntegral.ContMDiff
+import TauCeti.Analysis.Normed.Operator.DenseRange
 import TauCeti.Geometry.Manifold.Current.Mass.DenseTests
 import TauCeti.Geometry.Manifold.Current.Mass.Domination
 import TauCeti.Geometry.Manifold.Current.SmulLeft
-import TauCeti.MeasureTheory.Integral.SmoothTests
+import TauCeti.MeasureTheory.Function.AEAdditiveFamily
 
 /-!
 # Polar representation of a current of locally finite mass
@@ -58,49 +57,6 @@ open scoped ContDiff ENNReal Manifold NNReal
 
 namespace TauCeti
 
-/-- An additive function on a dense additive family of vectors, bounded by the norm, extends to a
-continuous linear functional of norm at most one. -/
-private theorem exists_strongDual_of_denseRange {W D : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℝ W] [AddCommGroup D] [Module ℚ D] {e : D →+ W} (he : DenseRange e) (u : D →+ ℝ)
-    (hu : ∀ d, |u d| ≤ ‖e d‖) : ∃ τ : StrongDual ℝ W, ‖τ‖ ≤ 1 ∧ ∀ d, τ (e d) = u d := by
-  let _ : NormedSpace ℚ W := NormedSpace.restrictScalars ℚ ℝ W
-  have hbound (d : D) : ‖u.toRatLinearMap d‖ ≤ 1 * ‖e.toRatLinearMap d‖ :=
-    (hu d).trans_eq (one_mul _).symm
-  let f : W →L[ℚ] ℝ := u.toRatLinearMap.extendOfNorm e.toRatLinearMap
-  have hf (d : D) : f (e d) = u d := LinearMap.extendOfNorm_eq he ⟨1, hbound⟩ d
-  refine ⟨f.toAddMonoidHom.toRealLinearMap f.continuous,
-    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun w ↦ ?_, hf⟩
-  exact LinearMap.norm_extendOfNorm_apply_le he 1 hbound w
-
-/-- Countably many functions `u c` which are almost everywhere additive in `c` and bounded by the
-norms of a dense additive family of vectors `e c x` are the values on `e c x` of a field of
-functionals of norm at most one. -/
-private theorem exists_strongDual_field {X D : Type*} [MeasurableSpace X] {ν : Measure X}
-    [AddCommGroup D] [Module ℚ D] [Countable D] {W : X → Type*} [∀ x, NormedAddCommGroup (W x)]
-    [∀ x, NormedSpace ℝ (W x)] {e : D → ∀ x, W x} (he : ∀ x, DenseRange fun c ↦ e c x)
-    (hadd : ∀ c c' x, e (c + c') x = e c x + e c' x) {u : D → X → ℝ}
-    (hu : ∀ c c', ∀ᵐ x ∂ν, u (c + c') x = u c x + u c' x)
-    (hle : ∀ c, ∀ᵐ x ∂ν, |u c x| ≤ ‖e c x‖) :
-    ∃ τ : ∀ x, StrongDual ℝ (W x), ∀ᵐ x ∂ν, ‖τ x‖ ≤ 1 ∧ ∀ c, τ x (e c x) = u c x := by
-  classical
-  have h : ∀ᵐ x ∂ν, ∃ τ : StrongDual ℝ (W x), ‖τ‖ ≤ 1 ∧ ∀ c, τ (e c x) = u c x := by
-    filter_upwards [ae_all_iff.2 fun c ↦ ae_all_iff.2 (hu c), ae_all_iff.2 hle] with x hx hxle
-    exact exists_strongDual_of_denseRange (e := AddMonoidHom.mk' (e · x) (hadd · · x)) (he x)
-      (AddMonoidHom.mk' (u · x) hx) hxle
-  refine ⟨fun x ↦ if hx : ∃ τ : StrongDual ℝ (W x), ‖τ‖ ≤ 1 ∧ ∀ c, τ (e c x) = u c x then hx.choose
-    else 0, h.mono fun x hx ↦ ?_⟩
-  simp only [dite_eq_left hx]
-  exact hx.choose_spec
-
-/-- A number `v` with `|v - τ (e d)| ≤ ‖w - e d‖` for a dense family of vectors `e d` is `τ w`. -/
-private theorem eq_apply_of_denseRange {W D : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    {e : D → W} (he : DenseRange e) (τ : StrongDual ℝ W) {v : ℝ} {w : W}
-    (h : ∀ d, |v - τ (e d)| ≤ ‖w - e d‖) : v = τ w := by
-  have hw : |v - τ w| ≤ ‖w - w‖ := he.induction_on (p := fun w' ↦ |v - τ w'| ≤ ‖w - w'‖) w
-    (isClosed_le (by fun_prop) (by fun_prop)) h
-  rw [sub_self, norm_zero, abs_nonpos_iff, sub_eq_zero] at hw
-  exact hw
-
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -124,15 +80,14 @@ private theorem exists_scalarDensity (hT : T.HasLocallyFiniteMass) (s : TestForm
     s.continuous_norm_formEquiv.aestronglyMeasurable
     (fun x ↦ (abs_of_nonneg (norm_nonneg (TestForm.formEquiv s x))).trans_le (hC x))
     s.isCompact_tsupport
-    (fun x hx ↦ TestForm.norm_formEquiv_eq_zero (not_not.1 fun h ↦ hx (subset_closure h)))
+    (fun x hx ↦ TestForm.norm_formEquiv_eq_zero (Bundle.apply_eq_zero_of_notMem_closure hx))
     { toFun g := T (BundleTest.smulLeftCLM g s)
       map_add' g g' := by rw [BundleTest.smulLeftCLM_add, add_apply, map_add]
       map_smul' a g := by
         rw [RingHom.id_apply, ← map_smul]
         refine congrArg T (BundleTest.ext fun x ↦ ?_)
         rw [BundleTest.smul_apply, BundleTest.smulLeftCLM_apply, BundleTest.smulLeftCLM_apply,
-          ← smul_assoc]
-        rfl } fun g ↦ ?_
+          ← smul_assoc, ContMDiffMap.coe_smul, Pi.smul_apply] } fun g ↦ ?_
   have h := abs_apply_le_integral_massMeasure hT (BundleTest.smulLeftCLM g s)
   simp only [TestForm.norm_formEquiv_smulLeftCLM] at h
   exact h
@@ -153,8 +108,8 @@ private theorem ae_abs_sub_le (hT : T.HasLocallyFiniteMass) {s s' : TestForm I M
     hv.locallyIntegrable.integrable_smul_left_of_hasCompactSupport hg.continuous hgc
   have hG : ∫ x, g x * (u x - u' x) ∂T.massMeasure = T (BundleTest.smulLeftCLM G (s - s')) := by
     simp only [mul_sub]
-    rw [integral_sub (hint hu) (hint hu'), map_sub, map_sub, h G hgc, h' G hgc]
-    rfl
+    rw [integral_sub (hint hu) (hint hu'), map_sub, map_sub, h G hgc, h' G hgc,
+      ContMDiffMap.coeFn_mk]
   have hbound := abs_apply_le_integral_massMeasure hT (BundleTest.smulLeftCLM G (s - s'))
   simp only [TestForm.norm_formEquiv_smulLeftCLM] at hbound
   exact (congrArg abs hG).trans_le hbound
@@ -185,17 +140,18 @@ private theorem exists_density (hT : T.HasLocallyFiniteMass) :
       TestForm.norm_formEquiv_eq_zero (by rw [map_add, sub_self, BundleTest.zero_apply])
     exact sub_eq_zero.1 (abs_nonpos_iff.1 (hx.trans_eq h₀))
   -- So at almost every point they are the values of a functional.
-  obtain ⟨τ, hτ⟩ := exists_strongDual_field
+  obtain ⟨τ, hτ⟩ := exists_strongDual_ae_forall_apply_eq (C := 1)
     (W := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) hΦ
     (fun c c' x ↦ by rw [map_add, TestForm.formEquiv.map_add, BundleTest.add_apply]) hadd
-    fun c ↦ hule (Φ c)
-  refine ⟨τ, hτ.mono fun x hx ↦ hx.1, fun s ↦ ?_⟩
+    fun c ↦ by simpa only [NNReal.coe_one, one_mul] using hule (Φ c)
+  refine ⟨τ, hτ.mono fun x hx ↦ hx.1.trans_eq NNReal.coe_one, fun s ↦ ?_⟩
   -- The density of an arbitrary test form is the value of `τ` on it, by approximation.
   have hs : ∀ᵐ x ∂T.massMeasure, u s x = τ x (TestForm.formEquiv s x) := by
     filter_upwards [hτ, ae_all_iff.2 fun c ↦ ae_abs_sub_le hT (hu s) (hu (Φ c))
       (fun g _ ↦ hTu s g) fun g _ ↦ hTu (Φ c) g] with x hx hxs
-    refine eq_apply_of_denseRange (W := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) (hΦ x) (τ x) fun c ↦ ?_
-    rw [hx.2 c, ← BundleTest.sub_apply, ← TestForm.formEquiv.map_sub]
+    refine ContinuousLinearMap.eq_apply_of_denseRange (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
+      (C := 1) (hΦ x) (τ x) fun c ↦ ?_
+    rw [one_mul, Real.norm_eq_abs, hx.2 c, ← BundleTest.sub_apply, ← TestForm.formEquiv.map_sub]
     exact hxs c
   refine ⟨(hu s).aestronglyMeasurable.congr hs, ?_⟩
   have h₁ := hTu s 1

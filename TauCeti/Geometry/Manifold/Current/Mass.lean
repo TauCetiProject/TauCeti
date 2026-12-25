@@ -52,6 +52,18 @@ theorem norm_formEquiv_eq_zero {s : TestForm I M k} {x : M} (hx : s x = 0) :
   (congrArg norm (formEquiv_apply_eq_zero_iff.2 hx)).trans
     (norm_zero (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ))
 
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
+/-- The form of a test form vanishes off the support of the test. -/
+theorem formEquiv_eq_zero_of_notMem_tsupport {s : TestForm I M k} {x : M}
+    (hx : x ∉ closure {x | s x ≠ 0}) : formEquiv s x = 0 :=
+  formEquiv_apply_eq_zero_iff.2 (Bundle.apply_eq_zero_of_notMem_closure hx)
+
+/-- The comass of a test form has compact support. -/
+theorem hasCompactSupport_norm_formEquiv [R1Space M] (s : TestForm I M k) :
+    HasCompactSupport fun x ↦ ‖formEquiv s x‖ :=
+  .intro s.isCompact_tsupport fun _ hx ↦
+    norm_formEquiv_eq_zero (Bundle.apply_eq_zero_of_notMem_closure hx)
+
 /-- The comass of a test form is a continuous function when the Riemannian metric is
 continuous. -/
 theorem continuous_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
