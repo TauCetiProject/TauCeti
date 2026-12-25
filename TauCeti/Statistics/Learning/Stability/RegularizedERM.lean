@@ -114,7 +114,7 @@ theorem uniformStability_strongConvexOn (hm : 0 < m) (hℓ : ∀ z, LipschitzOnW
   have hne : Nonempty (Fin n) := ⟨i⟩
   refine uniformStability_regularized (R := 0) hm hℓ (fun S ↦ ?_) hA (by simpa using hmin) S i w z
   simp only [Pi.zero_apply, add_zero, empiricalMean_eq_expect]
-  exact UniformConvexOn.expect Finset.univ_nonempty fun j _ ↦ hconv (S j)
+  exact uniformConvexOn_expect Finset.univ_nonempty fun j _ ↦ hconv (S j)
 
 end NormedSpace
 
@@ -143,7 +143,7 @@ theorem uniformStability_rkhs_regularized_vector {X Y V H : Type*} [NormedAddCom
       empiricalMean (fun z ↦ c z.2 (h z.1)) S + lam * ‖h‖ ^ 2 := by
     rw [strongConvexOn_iff_convex, ← strongConvexOn_zero]
     simp only [mul_div_cancel_left₀ lam two_ne_zero, add_sub_cancel_right, empiricalMean_eq_expect]
-    refine UniformConvexOn.expect Finset.univ_nonempty fun j _ ↦ strongConvexOn_zero.2 ?_
+    refine uniformConvexOn_expect Finset.univ_nonempty fun j _ ↦ strongConvexOn_zero.2 ?_
     simpa [comp_def] using (hconv (S j).2).comp_linearMap (RKHS.eval H (S j).1 : H →ₗ[ℝ] V)
   have h := uniformStability_regularized (K := G * ‖r‖₊) (by positivity) hℓ hobj
     (fun _ ↦ mem_univ _) (by simpa only [empiricalMean_def] using hA) S i w z
