@@ -23,7 +23,8 @@ linear (`TauCeti.KLR.QuiverHeckeAlgebra.shuffleConcatEquiv_symm_mul_concat`), so
 `c = e_ν ⊗ e_ν′`, with `ι(c) = e(ν, ν′)`, this is the all-content form of the freeness of
 `R(ν + ν′)e(ν, ν′)` over `R(ν) ⊗ R(ν′)` on the `ψ_û e(ν, ν′)`, the input for exactness of
 induction. This is the ungraded right-module counterpart of Khovanov–Lauda, Proposition 2.16,
-which is stated for the left modules `e(ν, ν′)R(ν + ν′)`.
+which is stated for the left modules `e(ν, ν′)R(ν + ν′)`. The coordinate at `u = 1` shows that
+`ι` is injective (`TauCeti.KLR.QuiverHeckeAlgebra.concat_injective`).
 
 Reflecting diagrams horizontally (`TauCeti.KLR.QuiverHeckeAlgebra.reverseOpEquiv`), which
 reverses products of crossings and reflects both factors of a concatenation, gives the left-module
@@ -172,6 +173,21 @@ theorem shuffleConcatEquiv_symm_psi
     (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u}) :
     (shuffleConcatEquiv P ω hω hprod).symm ((ω u).map psi).prod = Pi.single u 1 := by
   simpa only [map_one, mul_one] using shuffleConcatEquiv_symm_psi_mul_concat ω hω hprod u 1
+
+/-- **Concatenation `Rₙ ⊗ Rₘ → Rₙ₊ₘ` is injective.** -/
+theorem concat_injective (P : Parameters A k) (n m : ℕ) : Function.Injective (concat P n m) := by
+  classical
+  have hone := (permCoxeterSystem (n + m)).isMinimalCosetRep_one (blockParabolicSet n m)
+  let ω := (permCoxeterSystem (n + m)).reducedWord
+  have hω (u) (_ : (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u) :=
+    (permCoxeterSystem (n + m)).isReduced_reducedWord u
+  have hprod (u) (_ : (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u) :=
+    (permCoxeterSystem (n + m)).wordProd_reducedWord u
+  intro s t hst
+  have h (x) : (shuffleConcatEquiv P ω hω hprod).symm (concat P n m x) = Pi.single ⟨1, hone⟩ x := by
+    simpa only [ω, CoxeterSystem.reducedWord_one, List.map_nil, List.prod_nil, one_mul] using
+      shuffleConcatEquiv_symm_psi_mul_concat (P := P) ω hω hprod ⟨1, hone⟩ x
+  exact Pi.single_injective (Subtype.mk 1 hone) ((h s).symm.trans ((congrArg _ hst).trans (h t)))
 
 open scoped Classical in
 /-- **Unique expansion over the shuffle crossings.** For any choice of reduced expressions `ω u`
