@@ -34,14 +34,19 @@ image of `μ` under a homomorphism `S → T`, necessarily unique, if and only if
 (σ - 1)(τ + 1) μ_T = 0 = (τ + 1)(σ - 1) μ_T   for all σ ∈ Gal(ℚ^al/ℚ).
 ```
 The two relations imply that `στ μ_T = τσ μ_T` for all `σ`, and this weaker condition already forces
-`μ_T` to be defined over a finite Galois CM field `L`
-(`exists_galoisCMSubfield_characterDualRepresentation_eq_of_smul_embedding_eq`). The universal
-property of `S` thus follows from that of the `(S^L, μ^L)`.
+`μ_T` to be defined over a finite Galois CM field `L`, since the stabilizer of `μ_T` is open and
+contains all products of two complex conjugations
+(`TauCeti.NumberField.cmSubgroup_le_iff_forall_commutatorElement_mem`,
+`TauCeti.NumberField.GaloisCMSubfield.exists_fixingSubgroup_le`). The universal property of `S` thus
+follows from that of the `(S^L, μ^L)`.
 
 ## Main definitions
 
 * `TauCeti.SerreProtorus.protorus`: the coordinate Hopf algebra of the Serre protorus `S`.
 * `TauCeti.SerreProtorus.proj L`: the projection `S → S^L`.
+* `TauCeti.SerreProtorus.protorusIso`: the coordinate Hopf algebra of `S` is the directed colimit of
+  those of the `S^L`. Through it the results on directed colimits of Hopf algebras, for instance the
+  description `DirectLimit.pointsMulEquiv` of the points, apply to `S`.
 * `TauCeti.SerreProtorus.lift`: the homomorphism into `S` attached to a compatible family of
   homomorphisms into the `S^L`.
 * `TauCeti.SerreProtorus.cocharacter` and `TauCeti.SerreProtorus.weight`: the universal cocharacter
@@ -145,6 +150,26 @@ noncomputable def protorus : _root_.CommHopfAlgCat.{0} ℚ :=
 noncomputable def proj (L : GaloisCMSubfield (AlgebraicClosure ℚ)) :
     (torus L.val).obj.obj ⟶ protorus :=
   directLimitι (fun L L' h ↦ (levelMap L L' h).hom.hom.hom) L
+
+/-- The coordinate Hopf algebra of the Serre protorus is the directed colimit of the coordinate Hopf
+algebras of the Serre tori `S^L` along the norm maps. -/
+noncomputable def protorusIso : protorus ≅
+    .of ℚ (DirectLimit (fun L : GaloisCMSubfield (AlgebraicClosure ℚ) ↦ (torus L.val).obj.obj)
+      fun L L' h ↦ (levelMap L L' h).hom.hom.hom) :=
+  Iso.refl _
+
+/-- `protorusIso` identifies the projection `S → S^L` with the coprojection of the colimit. -/
+@[reassoc (attr := simp)]
+theorem proj_comp_protorusIso_hom (L : GaloisCMSubfield (AlgebraicClosure ℚ)) :
+    proj L ≫ protorusIso.hom = directLimitι (fun L L' h ↦ (levelMap L L' h).hom.hom.hom) L :=
+  Category.comp_id _
+
+/-- The inverse of `protorusIso` identifies the coprojection of the colimit with the projection
+`S → S^L`. -/
+@[reassoc (attr := simp)]
+theorem directLimitι_comp_protorusIso_inv (L : GaloisCMSubfield (AlgebraicClosure ℚ)) :
+    directLimitι (fun L L' h ↦ (levelMap L L' h).hom.hom.hom) L ≫ protorusIso.inv = proj L := by
+  rw [Iso.comp_inv_eq, proj_comp_protorusIso_hom]
 
 /- `protorus` and `proj` are by definition the colimit and the coprojections of the directed system
 of the `levelMap`s, so the general results on inverse limits of affine groups are applied to them
@@ -266,6 +291,16 @@ theorem characterDualRepresentation_weight (σ : Field.absoluteGaloisGroup ℚ) 
     rw [← characterDualRepresentation_comp_additiveCharacterMap,
       weight_comp_additiveCharacterMap_proj, characterDualRepresentation_weightCocharacter]
 
+/-- On the characters of `S^L`, the conjugate of the universal cocharacter by `σ` is the universal
+cocharacter of `S^L` attached to the restriction of `σ` to `L`. -/
+@[simp]
+theorem characterDualRepresentation_cocharacter_comp_additiveCharacterMap_proj
+    (σ : Field.absoluteGaloisGroup ℚ) (L : GaloisCMSubfield (AlgebraicClosure ℚ)) :
+    characterDualRepresentation protorus σ cocharacter ∘ₗ additiveCharacterMap (proj L) =
+      SerreTorus.cocharacter L.val (σ • L.embedding) := by
+  rw [← characterDualRepresentation_comp_additiveCharacterMap,
+    cocharacter_comp_additiveCharacterMap_proj, characterDualRepresentation_cocharacter]
+
 variable {v : InfinitePlace ℚ} {τ : Field.absoluteGaloisGroup ℚ}
 
 /-- **The weight relation.** Every Galois conjugate of the universal cocharacter and its complex
@@ -277,44 +312,10 @@ theorem characterDualRepresentation_cocharacter_add_characterDualRepresentation_
       characterDualRepresentation protorus τ (characterDualRepresentation protorus σ cocharacter) =
         weight :=
   dual_ext fun L ↦ by
-    rw [LinearMap.add_comp]
-    simp only [← characterDualRepresentation_comp_additiveCharacterMap,
-      cocharacter_comp_additiveCharacterMap_proj, characterDualRepresentation_cocharacter,
-      smul_eq_conjEmbedding hτ, cocharacter_add_cocharacter_conjEmbedding,
-      weight_comp_additiveCharacterMap_proj]
-
-/-- Let `H` be an affine group over `ℚ` whose geometric characters are finitely generated, for
-instance a torus. A functional `μ` on them with `στμ = τσμ` for all `σ`, where `τ` is a complex
-conjugation, is defined over a finite Galois CM field. -/
-theorem exists_galoisCMSubfield_characterDualRepresentation_eq_of_smul_embedding_eq
-    {H : _root_.CommHopfAlgCat.{0} ℚ} [Module.Finite ℤ (additiveCharacterGroup H)]
-    (hτ : GaloisRep.IsComplexConjugation v τ)
-    {μ : Module.Dual ℤ (additiveCharacterGroup H)}
-    (hcomm : ∀ σ, characterDualRepresentation H σ (characterDualRepresentation H τ μ) =
-      characterDualRepresentation H τ (characterDualRepresentation H σ μ)) :
-    ∃ L : GaloisCMSubfield (AlgebraicClosure ℚ), ∀ σ : Field.absoluteGaloisGroup ℚ,
-      σ • L.embedding = L.embedding → characterDualRepresentation H σ μ = μ := by
-  -- `Field.absoluteGaloisGroup ℚ` is by definition `Gal(ℚ^al/ℚ)`; work with the latter.
-  let ρ : Representation ℤ Gal(AlgebraicClosure ℚ/ℚ)
-    (Module.Dual ℤ (additiveCharacterGroup H)) := characterDualRepresentation H
-  let t : Gal(AlgebraicClosure ℚ/ℚ) := τ
-  have hcomm' (σ) : ρ σ (ρ t μ) = ρ t (ρ σ μ) := hcomm σ
-  -- Every complex conjugation acts on `μ` as `τ` does.
-  have hconj (c) (hc : c ∈ complexConjugations (AlgebraicClosure ℚ)) : ρ c μ = ρ t μ := by
-    obtain ⟨g, hg⟩ : ∃ g, g * t * g⁻¹ = c := isConj_iff.1
-      (hτ.isConj (GaloisRep.isComplexConjugation_iff_mem_complexConjugations.2 hc))
-    rw [← hg, map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, ← hcomm',
-      ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-  have hcm : cmSubgroup (AlgebraicClosure ℚ) ≤ ρ.stabilizer μ :=
-    cmSubgroup_le_iff.2 fun c₁ h₁ c₂ h₂ ↦ Representation.mem_stabilizer.2 <| by
-      rw [map_mul, mul_apply_eq_comp, hconj c₂ h₂, ← hconj c₁ h₁, ← mul_apply_eq_comp, ← map_mul,
-        mul_self_eq_one_of_mem_complexConjugations h₁, map_one, one_apply_eq_self]
-  obtain ⟨L, hL⟩ := GaloisCMSubfield.exists_fixingSubgroup_le
-    (isOpen_stabilizer_characterDualRepresentation H μ) hcm
-  refine ⟨L, fun σ hσ ↦ Representation.mem_stabilizer.1 (hL ?_)⟩
-  refine (IntermediateField.mem_fixingSubgroup_iff _ _).2 fun x hx ↦ ?_
-  have h := congr($hσ ⟨x, hx⟩)
-  rwa [Field.absoluteGaloisGroup.smul_algHom_apply, IntermediateField.coe_val] at h
+    rw [LinearMap.add_comp, ← characterDualRepresentation_comp_additiveCharacterMap _ τ,
+      characterDualRepresentation_cocharacter_comp_additiveCharacterMap_proj,
+      characterDualRepresentation_cocharacter, smul_eq_conjEmbedding hτ,
+      cocharacter_add_cocharacter_conjEmbedding, weight_comp_additiveCharacterMap_proj]
 
 /-- **The cocharacters coming from the Serre protorus.** Let `τ` be a complex conjugation. A
 cocharacter `μ` of a `ℚ`-torus `T` is the image of the universal cocharacter under a homomorphism
@@ -337,13 +338,35 @@ theorem exists_cocharacter_comp_additiveCharacterMap_iff (T : TorusCommHopfAlgCa
     simp only [characterDualRepresentation_comp_additiveCharacterMap, ← LinearMap.add_comp, h, h1,
       characterDualRepresentation_weight, and_self]
   · intro h
-    obtain ⟨L, hL⟩ :=
-      exists_galoisCMSubfield_characterDualRepresentation_eq_of_smul_embedding_eq hτ (μ := μ)
-        fun σ ↦ by
-          have := (h σ).1.trans (h σ).2.symm
-          rwa [map_add, add_right_inj] at this
+    -- `Field.absoluteGaloisGroup ℚ` is by definition `Gal(ℚ^al/ℚ)`; work with the latter.
+    let ρ : Representation ℤ Gal(AlgebraicClosure ℚ/ℚ)
+      (Module.Dual ℤ (additiveCharacterGroup T.obj.obj)) := characterDualRepresentation T.obj.obj
+    let t : Gal(AlgebraicClosure ℚ/ℚ) := τ
+    have ht : t ∈ complexConjugations (AlgebraicClosure ℚ) :=
+      GaloisRep.isComplexConjugation_iff_mem_complexConjugations.1 hτ
+    have ht2 : t * t = 1 := mul_self_eq_one_of_mem_complexConjugations ht
+    have hcomm (σ) : ρ σ (ρ t μ) = ρ t (ρ σ μ) := by
+      have := (h σ).1.trans (h σ).2.symm
+      rwa [map_add, add_right_inj] at this
+    -- The stabilizer of `μ` contains the products of two complex conjugations, since `τ` commutes
+    -- with the Galois group on `μ`.
+    have hcm : cmSubgroup (AlgebraicClosure ℚ) ≤ ρ.stabilizer μ :=
+      (cmSubgroup_le_iff_forall_commutatorElement_mem ht).2 fun σ ↦
+        Representation.mem_stabilizer.2 <| by
+          rw [commutatorElement_def, inv_eq_of_mul_eq_one_left ht2, map_mul, map_mul, map_mul,
+            mul_apply_eq_comp, mul_apply_eq_comp, mul_apply_eq_comp, ← hcomm,
+            ← mul_apply_eq_comp (ρ σ), ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self,
+            ← mul_apply_eq_comp, ← map_mul, ht2, map_one, one_apply_eq_self]
+    obtain ⟨L, hL⟩ := GaloisCMSubfield.exists_fixingSubgroup_le
+      (isOpen_stabilizer_characterDualRepresentation T.obj.obj μ) hcm
+    have hstab (σ : Field.absoluteGaloisGroup ℚ) (hσ : σ • L.embedding = L.embedding) :
+        characterDualRepresentation T.obj.obj σ μ = μ := by
+      refine Representation.mem_stabilizer.1
+        (hL <| (IntermediateField.mem_fixingSubgroup_iff _ _).2 fun x hx ↦ ?_)
+      have h := congr($hσ ⟨x, hx⟩)
+      rwa [Field.absoluteGaloisGroup.smul_algHom_apply, IntermediateField.coe_val] at h
     obtain ⟨f, hf, -⟩ := existsUnique_cocharacter_comp_additiveCharacterMap T
-      (smul_eq_conjEmbedding hτ L.embedding) hL fun σ ↦ (h σ).1
+      (smul_eq_conjEmbedding hτ L.embedding) hstab fun σ ↦ (h σ).1
     exact ⟨f.hom.hom ≫ proj L, by
       rw [additiveCharacterMap_comp, ← LinearMap.comp_assoc,
         cocharacter_comp_additiveCharacterMap_proj, hf]⟩

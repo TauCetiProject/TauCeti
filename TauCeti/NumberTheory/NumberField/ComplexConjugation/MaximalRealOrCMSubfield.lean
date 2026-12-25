@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.FieldTheory.Galois.Profinite
 public import TauCeti.FieldTheory.Normal.Embeddings
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.AlgebraicClosure
@@ -57,6 +58,8 @@ on the restriction of `τ` to `E_K`, and satisfies `2 • m(τ) = w` when `K` ha
 * `TauCeti.NumberField.isCMField_of_le_maximalRealOrCMIntermediateField`: a subfield of `E_K`
   containing a CM field is CM.
 * `TauCeti.NumberField.isCMField_sup`: the compositum of two CM fields is CM.
+* `TauCeti.NumberField.cmSubgroup_le_iff_forall_commutatorElement_mem`: `cmSubgroup Ω` is generated
+  by the commutators with a single complex conjugation.
 * `TauCeti.NumberField.isCMField_maximalRealOrCMSubfield_iff_exists` and
   `TauCeti.NumberField.isCMField_maximalRealOrCMSubfield_iff_ne_maximalRealSubfield`: `E_K` is CM
   if and only if `K`
@@ -95,7 +98,7 @@ on the restriction of `τ` to `E_K`, and satisfies `2 • m(τ) = w` when `K` ha
 public section
 
 open NumberField NumberField.InfinitePlace NumberField.ComplexEmbedding IntermediateField
-open scoped Pointwise
+open scoped Pointwise commutatorElement
 
 namespace TauCeti.NumberField
 
@@ -137,6 +140,30 @@ theorem cmSubgroup_le_iff {P : Subgroup Gal(Ω/ℚ)} :
       ∀ c₁ ∈ complexConjugations Ω, ∀ c₂ ∈ complexConjugations Ω, c₁ * c₂ ∈ P := by
   rw [cmSubgroup, Subgroup.closure_le, Set.mul_subset_iff]
   simp only [SetLike.mem_coe]
+
+/-- For `Ω` normal over `ℚ` and a complex conjugation `c`, `cmSubgroup Ω` lies in a subgroup `P` if
+and only if `P` contains all commutators `⁅c, σ⁆ = c (σ c σ⁻¹)⁻¹`, because the complex conjugations
+of `Ω` are the conjugates of `c`. -/
+theorem cmSubgroup_le_iff_forall_commutatorElement_mem [Normal ℚ Ω] {P : Subgroup Gal(Ω/ℚ)}
+    {c : Gal(Ω/ℚ)} (hc : c ∈ complexConjugations Ω) : cmSubgroup Ω ≤ P ↔ ∀ σ, ⁅c, σ⁆ ∈ P := by
+  have hinv {d : Gal(Ω/ℚ)} (hd : d ∈ complexConjugations Ω) : d⁻¹ = d :=
+    inv_eq_of_mul_eq_one_left (mul_self_eq_one_of_mem_complexConjugations hd)
+  have hcomm (σ : Gal(Ω/ℚ)) : ⁅c, σ⁆ = c * (σ * c * σ⁻¹) := by
+    rw [commutatorElement_def, hinv hc]
+    group
+  have : IsGalois ℚ Ω := ⟨⟩
+  rw [cmSubgroup_le_iff]
+  refine ⟨fun h σ ↦ hcomm σ ▸ h c hc _ (mul_mul_inv_mem_complexConjugations hc σ),
+    fun h c₁ hc₁ c₂ hc₂ ↦ ?_⟩
+  have hmem {d : Gal(Ω/ℚ)} (hd : d ∈ complexConjugations Ω) : c * d ∈ P := by
+    -- Two embeddings of `Ω` into `ℂ` differ by an automorphism `σ`, which conjugates `c` into `d`.
+    obtain ⟨ι, hι⟩ := mem_complexConjugations_iff.1 hc
+    obtain ⟨ι', hι'⟩ := mem_complexConjugations_iff.1 hd
+    obtain ⟨σ, rfl⟩ := exists_comp_symm_eq_of_comp_eq (k := ℚ) ι ι' (Subsingleton.elim _ _)
+    exact (hι.comp σ.symm).ext hι' ▸ hcomm σ ▸ h σ
+  have := P.mul_mem (P.inv_mem (hmem hc₁)) (hmem hc₂)
+  rwa [mul_inv_rev, hinv hc₁, hinv hc, mul_assoc, ← mul_assoc c,
+    mul_self_eq_one_of_mem_complexConjugations hc, one_mul] at this
 
 /-- An element of `Ω` is fixed by `cmSubgroup Ω` if and only if every product of two complex
 conjugations fixes it. -/
@@ -285,13 +312,6 @@ theorem isCMField_of_le_maximalRealOrCMIntermediateField {L L' : IntermediateFie
   have : IsTotallyComplex L' := isTotallyComplex_of_algebra L L'
   exact (le_maximalRealOrCMIntermediateField_iff.1 hL').resolve_left
     IsTotallyComplex.not_isTotallyReal
-
-/-- **The compositum of two CM fields is CM.** -/
-instance isCMField_sup (L L' : IntermediateField ℚ K) [IsCMField L] [IsCMField L'] :
-    IsCMField ↥(L ⊔ L') :=
-  isCMField_of_le_maximalRealOrCMIntermediateField le_sup_left <|
-    sup_le (le_maximalRealOrCMIntermediateField_iff.2 (.inr ‹_›))
-      (le_maximalRealOrCMIntermediateField_iff.2 (.inr ‹_›))
 
 variable (K) in
 /-- `E_K` is totally real or CM. -/
@@ -548,6 +568,30 @@ theorem exists_mem_topologicalClosure_cmSubgroup_iff_eqOn_maximalRealOrCMSubfiel
 end Galois
 
 end Algebraic
+
+/-- **The compositum of two CM fields is CM**, for CM fields algebraic over `ℚ` in any field of
+characteristic zero. -/
+instance isCMField_sup [CharZero K] (L L' : IntermediateField ℚ K)
+    [Algebra.IsIntegral ℚ L] [Algebra.IsIntegral ℚ L'] [IsCMField L] [IsCMField L'] :
+    IsCMField ↥(L ⊔ L') := by
+  have : Algebra.IsIntegral ℚ ↥(L ⊔ L') := by
+    have hle : L ⊔ L' ≤ algebraicClosure ℚ K :=
+      sup_le (le_algebraicClosure ℚ K L) (le_algebraicClosure ℚ K L')
+    exact .of_injective (inclusion hle) (inclusion_injective hle)
+  let τ := toAlgebraicClosure ↥(L ⊔ L')
+  -- The largest totally real or CM subfield of `L ⊔ L'` contains `L` and `L'`.
+  have key (F : IntermediateField ℚ K) [IsCMField F] (hF : F ≤ L ⊔ L') :
+      F ≤ lift (maximalRealOrCMIntermediateField ↥(L ⊔ L')) := fun x hx ↦
+    (mem_lift (⟨x, hF hx⟩ : ↥(L ⊔ L'))).2 <| mem_maximalRealOrCMIntermediateField.2 <|
+      (mem_maximalRealOrCMSubfield_iff τ).2 fun c₁ hc₁ c₂ hc₂ ↦
+        (isTotallyReal_or_isCMField_iff (τ.comp (inclusion hF).toRingHom)).1 (.inr ‹_›)
+          c₁ hc₁ c₂ hc₂ ⟨x, hx⟩
+  let := (inclusion (le_sup_left : L ≤ L ⊔ L')).toRingHom.toAlgebra
+  have : IsTotallyComplex ↥(L ⊔ L') := isTotallyComplex_of_algebra L _
+  refine (maximalRealOrCMSubfield_eq_top_iff.1 <| top_unique fun x _ ↦ ?_).resolve_left
+    IsTotallyComplex.not_isTotallyReal
+  exact mem_maximalRealOrCMIntermediateField.1 <|
+    (mem_lift x).1 (sup_le (key L le_sup_left) (key L' le_sup_right) x.property)
 
 section NumberField
 

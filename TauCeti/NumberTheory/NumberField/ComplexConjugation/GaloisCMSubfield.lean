@@ -12,11 +12,12 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 
 /-!
-# The finite Galois CM subfields of an algebraic extension of `ℚ`
+# The finite Galois CM subfields of a field of characteristic zero
 
-Let `Ω` be an algebraic extension of `ℚ`. The compositum of two CM subfields of `Ω` is CM
-(`TauCeti.NumberField.isCMField_sup`), so the subfields of `Ω` that are CM and finite Galois over
-`ℚ` form a directed set. If `Ω` is algebraically closed this set is nonempty, as it contains `ℚ(i)`.
+Let `Ω` be a field of characteristic zero. The compositum of two CM subfields of `Ω` that are
+algebraic over `ℚ` is CM (`TauCeti.NumberField.isCMField_sup`), so the subfields of `Ω` that are CM
+and finite Galois over `ℚ` form a directed set. If `Ω` is algebraically closed this set is nonempty,
+as it contains `ℚ(i)`.
 
 Suppose that `Ω` is normal over `ℚ`, for instance an algebraic closure. By Milne's criterion a
 subfield of `Ω` is totally real or CM exactly when it is fixed by all the products `c₁ c₂` of two
@@ -65,8 +66,10 @@ abbrev embedding (L : GaloisCMSubfield Ω) : L.val →ₐ[ℚ] Ω :=
   L.val.toIntermediateField.val
 
 /-- Any two finite Galois CM subfields are contained in a third one, their compositum. -/
-instance [Algebra.IsIntegral ℚ Ω] : IsDirectedOrder (GaloisCMSubfield Ω) where
+instance : IsDirectedOrder (GaloisCMSubfield Ω) where
   directed L L' :=
+    have : Algebra.IsIntegral ℚ L.val.toIntermediateField := .of_finite ℚ L.val
+    have : Algebra.IsIntegral ℚ L'.val.toIntermediateField := .of_finite ℚ L'.val
     ⟨⟨L.val ⊔ L'.val, isCMField_sup L.val.toIntermediateField L'.val.toIntermediateField⟩,
       le_sup_left (a := L.val), le_sup_right (a := L.val)⟩
 

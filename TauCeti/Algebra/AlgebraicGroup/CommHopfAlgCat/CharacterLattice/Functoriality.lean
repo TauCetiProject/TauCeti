@@ -214,6 +214,13 @@ theorem ofMulDistribMulAction_geometricCharacterGroup_apply_apply (H : _root_.Co
       (geometricCharacterGroup H) sigma x = sigma • x := by
   rw [Representation.ofMulDistribMulAction_apply_apply, ← toMul_smul, ofMul_toMul]
 
+/-- The Galois action of `geometricCharacterRepresentation H` is the scalar action on additive
+characters. -/
+theorem geometricCharacterRepresentation_ρ_apply_apply (H : _root_.CommHopfAlgCat.{u} k)
+    (sigma : Field.absoluteGaloisGroup k) (x : additiveCharacterGroup H) :
+    (geometricCharacterRepresentation H).ρ sigma x = sigma • x :=
+  ofMulDistribMulAction_geometricCharacterGroup_apply_apply H sigma x
+
 /-- The contragredient action of the absolute Galois group on the integral functionals on the
 geometric characters. For a torus these functionals are the geometric cocharacters; see
 `TauCeti.MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual`. -/

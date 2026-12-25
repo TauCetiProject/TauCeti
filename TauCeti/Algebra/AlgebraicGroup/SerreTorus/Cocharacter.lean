@@ -54,27 +54,6 @@ open CategoryTheory NumberField TauCeti.CommHopfAlgCat TauCeti.TorusCommHopfAlgC
 
 namespace TauCeti.SerreTorus
 
-/-- Functionals on the character lattice of a torus are functionals on its geometric characters. -/
-private noncomputable def dualEquiv (T : TorusCommHopfAlgCat ℚ) :
-    Module.Dual ℤ (characterLatticeFunctor.obj T).obj ≃ₗ[ℤ]
-      Module.Dual ℤ (additiveCharacterGroup T.obj.obj) :=
-  (Representation.equivOfIso (eqToIso (characterLatticeFunctor_obj_obj T))).dual.toLinearEquiv
-
-private theorem dualEquiv_apply (T : TorusCommHopfAlgCat ℚ)
-    (μ : Module.Dual ℤ (characterLatticeFunctor.obj T).obj)
-    (x : additiveCharacterGroup T.obj.obj) :
-    dualEquiv T μ x = μ ((eqToHom (characterLatticeFunctor_obj_obj T).symm).hom x) :=
-  (Representation.equivOfIso (eqToIso (characterLatticeFunctor_obj_obj T))).dual_apply_apply μ x
-
-private theorem characterDualRepresentation_dualEquiv (T : TorusCommHopfAlgCat ℚ)
-    (σ : Field.absoluteGaloisGroup ℚ) (μ : Module.Dual ℤ (characterLatticeFunctor.obj T).obj) :
-    characterDualRepresentation T.obj.obj σ (dualEquiv T μ) =
-      dualEquiv T ((characterLatticeFunctor.obj T).obj.ρ.dual σ μ) := by
-  rw [characterDualRepresentation_eq_dual]
-  exact (Representation.IntertwiningMap.isIntertwining _ _
-    (Representation.equivOfIso (eqToIso (characterLatticeFunctor_obj_obj T))).dual.toIntertwiningMap
-      σ μ).symm
-
 variable (L : Type) [Field L] [NumberField L] [IsCMField L]
 
 /-- The geometric characters of the Serre torus `S^L`, with their Galois action, are
@@ -132,8 +111,7 @@ theorem characterEquiv_smul (σ : Field.absoluteGaloisGroup ℚ)
     (x : additiveCharacterGroup (torus L).obj.obj) :
     characterEquiv L (σ • x) = (characterSubrep L).toRepresentation σ (characterEquiv L x) := by
   rw [characterEquiv_apply, characterEquiv_apply,
-    ← (Rep.of_ρ _ _ : (characterLattice L).obj.ρ = (characterSubrep L).toRepresentation),
-    ← ofMulDistribMulAction_geometricCharacterGroup_apply_apply]
+    ← characterLattice_obj_ρ, ← geometricCharacterRepresentation_ρ_apply_apply]
   exact Rep.hom_comm_apply (geometricCharacterIso L).hom σ x
 
 /-- **Comparison with `homEquiv`.** For a homomorphism `f : S^L → T`, the map induced by `f` on
@@ -158,11 +136,11 @@ theorem characterEquiv_additiveCharacterMap {T : TorusCommHopfAlgCat ℚ} (f : T
 private theorem cocharacter_comp_additiveCharacterMap (ι₀ : L →ₐ[ℚ] AlgebraicClosure ℚ)
     {T : TorusCommHopfAlgCat ℚ} (f : T ⟶ torus L) :
     cocharacter L ι₀ ∘ₗ additiveCharacterMap f.hom.hom =
-      dualEquiv T (universalCocharacter L ι₀ ∘ₗ (homEquiv L T f).toLinearMap) :=
+      characterLatticeDualEquiv T (universalCocharacter L ι₀ ∘ₗ (homEquiv L T f).toLinearMap) :=
   LinearMap.ext fun x ↦ by
-    rw [dualEquiv_apply, LinearMap.comp_apply, LinearMap.comp_apply, cocharacter,
-      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, characterEquiv_additiveCharacterMap,
-      Representation.IntertwiningMap.coe_toLinearMap]
+    rw [characterLatticeDualEquiv_apply_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+      cocharacter, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      characterEquiv_additiveCharacterMap, Representation.IntertwiningMap.coe_toLinearMap]
 
 /-- The norm map `S^{L'} → S^L` along `i : L → L'` sends the universal cocharacter at `ι` to the one
 at `ι ∘ i`. -/
@@ -195,7 +173,8 @@ theorem eq_of_cocharacter_comp_additiveCharacterMap_eq {T : TorusCommHopfAlgCat 
     (h : cocharacter L ι ∘ₗ additiveCharacterMap f.hom.hom =
       cocharacter L ι ∘ₗ additiveCharacterMap g.hom.hom) : f = g := by
   rw [cocharacter_comp_additiveCharacterMap, cocharacter_comp_additiveCharacterMap] at h
-  exact (homEquiv L T).injective (eq_of_universalCocharacter_comp_eq _ ((dualEquiv T).injective h))
+  exact (homEquiv L T).injective
+    (eq_of_universalCocharacter_comp_eq _ ((characterLatticeDualEquiv T).injective h))
 
 /-- **The universal property of the Serre torus**, on geometric characters. Let `τ` restrict to
 complex conjugation on `ι₀(L)`. A cocharacter `μ` of a `ℚ`-torus `T` which is defined over
@@ -210,9 +189,9 @@ theorem existsUnique_cocharacter_comp_additiveCharacterMap (T : TorusCommHopfAlg
       (μ + characterDualRepresentation T.obj.obj τ μ) =
         μ + characterDualRepresentation T.obj.obj τ μ) :
     ∃! f : T ⟶ torus L, cocharacter L ι₀ ∘ₗ additiveCharacterMap f.hom.hom = μ := by
-  obtain ⟨μ, rfl⟩ := (dualEquiv T).surjective μ
-  simp only [characterDualRepresentation_dualEquiv, ← map_add, EmbeddingLike.apply_eq_iff_eq]
-    at hstab hrel
+  obtain ⟨μ, rfl⟩ := (characterLatticeDualEquiv T).surjective μ
+  simp only [characterDualRepresentation_characterLatticeDualEquiv, ← map_add,
+    EmbeddingLike.apply_eq_iff_eq] at hstab hrel
   simp only [cocharacter_comp_additiveCharacterMap, EmbeddingLike.apply_eq_iff_eq]
   exact existsUnique_universalCocharacter_comp_homEquiv T hτ hstab hrel
 
@@ -238,11 +217,9 @@ theorem cocharacter_add_cocharacter_conjEmbedding (ι : L →ₐ[ℚ] AlgebraicC
 theorem characterDualRepresentation_weightCocharacter (σ : Field.absoluteGaloisGroup ℚ) :
     characterDualRepresentation (torus L).obj.obj σ (weightCocharacter L) =
       weightCocharacter L := by
-  obtain ⟨ι⟩ := (inferInstance : Nonempty (L →ₐ[ℚ] AlgebraicClosure ℚ))
-  rw [← cocharacter_add_cocharacter_conjEmbedding ι, map_add,
-    characterDualRepresentation_cocharacter, characterDualRepresentation_cocharacter,
-    ← conjEmbedding_smul, cocharacter_add_cocharacter_conjEmbedding,
-    cocharacter_add_cocharacter_conjEmbedding]
+  ext x
+  rw [characterDualRepresentation_apply_apply, weightCocharacter_apply, weightCocharacter_apply,
+    characterEquiv_smul, weight_apply_toRepresentation]
 
 /-- The norm maps preserve the weights. -/
 @[simp]
@@ -250,9 +227,8 @@ theorem weightCocharacter_comp_additiveCharacterMap_normMap {L' : Type} [Field L
     [IsCMField L'] (i : L →ₐ[ℚ] L') :
     weightCocharacter L' ∘ₗ additiveCharacterMap (normMap L L' i).hom.hom =
       weightCocharacter L := by
-  obtain ⟨ι⟩ := (inferInstance : Nonempty (L' →ₐ[ℚ] AlgebraicClosure ℚ))
-  rw [← cocharacter_add_cocharacter_conjEmbedding ι, LinearMap.add_comp,
-    cocharacter_comp_additiveCharacterMap_normMap, cocharacter_comp_additiveCharacterMap_normMap,
-    conjEmbedding_comp, cocharacter_add_cocharacter_conjEmbedding]
+  ext x
+  rw [LinearMap.comp_apply, weightCocharacter_apply, weightCocharacter_apply,
+    characterEquiv_additiveCharacterMap_normMap, weight_characterMap]
 
 end TauCeti.SerreTorus

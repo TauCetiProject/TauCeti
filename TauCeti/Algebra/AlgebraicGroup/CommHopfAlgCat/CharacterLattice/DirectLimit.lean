@@ -80,29 +80,41 @@ instance directedSystem_additiveCharacterGroup :
     exact _root_.CommHopfAlgCat.hom_ext
       (BialgHom.ext fun x ↦ DirectedSystem.map_map' (f · · ·) hij hjk x)
 
+/-- The map `colim X^*(Gᵢ) → X^*(lim Gᵢ)` underlying `additiveCharacterDirectLimitEquiv`. -/
+private noncomputable def additiveCharacterDirectLimitHom :
+    DirectLimit (fun i ↦ additiveCharacterGroup (_root_.CommHopfAlgCat.of k (A i)))
+        (fun i j h ↦ additiveCharacterMap (_root_.CommHopfAlgCat.ofHom (f i j h))) →ₗ[ℤ]
+      additiveCharacterGroup (_root_.CommHopfAlgCat.of k (DirectLimit A f)) :=
+  DirectLimit.Module.lift _ _ _ _ (fun i ↦ additiveCharacterMap (directLimitι f i))
+    fun i j h x ↦ by
+      rw [← LinearMap.comp_apply, ← additiveCharacterMap_comp, ofHom_comp_directLimitι]
+
+private theorem additiveCharacterDirectLimitHom_mk (i : ι)
+    (x : additiveCharacterGroup (_root_.CommHopfAlgCat.of k (A i))) :
+    additiveCharacterDirectLimitHom f ⟦⟨i, x⟩⟧ = additiveCharacterMap (directLimitι f i) x :=
+  DirectLimit.Module.lift_of ..
+
 /-- **The geometric characters of an inverse limit of affine groups** are the directed colimit of
 the geometric characters of its terms. -/
 noncomputable def additiveCharacterDirectLimitEquiv :
     DirectLimit (fun i ↦ additiveCharacterGroup (_root_.CommHopfAlgCat.of k (A i)))
         (fun i j h ↦ additiveCharacterMap (_root_.CommHopfAlgCat.ofHom (f i j h))) ≃ₗ[ℤ]
       additiveCharacterGroup (_root_.CommHopfAlgCat.of k (DirectLimit A f)) :=
-  .ofBijective
-    (DirectLimit.Module.lift _ _ _ _ (fun i ↦ additiveCharacterMap (directLimitι f i))
-      fun i j h x ↦ by
-        rw [← LinearMap.comp_apply, ← additiveCharacterMap_comp, ofHom_comp_directLimitι])
+  .ofBijective (additiveCharacterDirectLimitHom f)
     ⟨fun x y h ↦ by
       induction x, y using DirectLimit.induction₂ with | _ i x y
+      rw [additiveCharacterDirectLimitHom_mk, additiveCharacterDirectLimitHom_mk] at h
       obtain ⟨j, hij, hj⟩ := exists_additiveCharacterMap_eq_of_directLimitι_eq f h
       exact Quotient.sound ⟨j, hij, hij, hj⟩,
     fun x ↦ by
       obtain ⟨i, y, rfl⟩ := exists_additiveCharacterMap_directLimitι_eq f x
-      exact ⟨⟦⟨i, y⟩⟧, rfl⟩⟩
+      exact ⟨⟦⟨i, y⟩⟧, additiveCharacterDirectLimitHom_mk f i y⟩⟩
 
 @[simp]
 theorem additiveCharacterDirectLimitEquiv_mk (i : ι)
     (x : additiveCharacterGroup (_root_.CommHopfAlgCat.of k (A i))) :
     additiveCharacterDirectLimitEquiv f ⟦⟨i, x⟩⟧ = additiveCharacterMap (directLimitι f i) x :=
-  (rfl)
+  (LinearEquiv.ofBijective_apply _ _).trans (additiveCharacterDirectLimitHom_mk f i x)
 
 @[simp]
 theorem additiveCharacterDirectLimitEquiv_symm_directLimitι (i : ι)
