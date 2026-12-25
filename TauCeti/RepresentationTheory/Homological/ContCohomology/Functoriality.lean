@@ -751,11 +751,7 @@ theorem resMap_hom_eq_zero {k : Type w} {G H : Type u} [Ring k] [TopologicalSpac
     (F : TopRep.res (φ : H →* G) X ⟶ W) (n : ℕ) {z : continuousCohomology n X}
     (hz : (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom z = 0) :
     (_root_.ContinuousCohomology.resMap φ F n).hom z = 0 := by
-  have hid : _root_.ContinuousCohomology.resMap φ (𝟙 (TopRep.res (φ : H →* G) X)) n =
-      (_root_.ContinuousCohomology.resNatTrans k φ n).app X :=
-    (_root_.ContinuousCohomology.resMap_eq_comp φ (𝟙 _) n).trans
-      ((congrArg (_ ≫ ·) ((continuousCohomologyFunctor k H n).map_id _)).trans (Category.comp_id _))
-  rw [hid] at hz
+  rw [← _root_.ContinuousCohomology.resNatTrans_app_eq_resMap] at hz
   rw [_root_.ContinuousCohomology.resMap_eq_comp, TopModuleCat.hom_comp,
     ContinuousLinearMap.comp_apply, hz, map_zero]
 

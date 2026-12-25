@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Rep.Basic
+import TauCeti.Algebra.GroupAction.Equiv
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
 
 /-!
@@ -137,9 +138,11 @@ theorem exists_discreteTopRep_res_iso (X : TopRep.{w} R H) [DiscreteTopology X.V
 
 end Quotient
 
+end TauCeti
+
 namespace TopRep
 
-universe u₁
+open CategoryTheory
 
 /-- An additive map between topological representations that commutes with the scalars and with the
 group is a morphism if the source is discrete. -/
@@ -168,9 +171,7 @@ def isoOfAddEquiv {k G : Type*} [Ring k] [TopologicalSpace k] [Monoid G]
     (hρ : ∀ (h : G) (m : Y.V), q (Y.ρ h m) = W.ρ h (q m)) : Y ≅ W where
   hom := homOfAddMonoidHom q.toAddMonoidHom hq hρ
   inv := homOfAddMonoidHom q.symm.toAddMonoidHom
-    (fun c m ↦ q.injective <| by
-      change q (q.symm (c • m)) = q (c • q.symm m)
-      rw [hq, q.apply_symm_apply, q.apply_symm_apply])
+    (q.symm_map_smul_of_map_smul hq)
     fun h m ↦ q.injective <| by
       change q (q.symm (W.ρ h m)) = q (Y.ρ h (q.symm m))
       rw [hρ, q.apply_symm_apply, q.apply_symm_apply]
@@ -196,5 +197,3 @@ theorem isoOfAddEquiv_inv_apply {k G : Type*} [Ring k] [TopologicalSpace k] [Mon
   (rfl)
 
 end TopRep
-
-end TauCeti
