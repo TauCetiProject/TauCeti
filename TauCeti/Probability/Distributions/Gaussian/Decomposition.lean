@@ -25,8 +25,9 @@ direction is Mathlib's `ProbabilityTheory.iIndepFun.hasGaussianLaw_add`; this fi
 forward one (H. Cramér, 1936). Theorems characterizing the normal law by independence properties,
 such as Pólya's theorem and the Darmois–Skitovich theorem, reduce to it.
 
-Two statements about a single real random variable `X` used along the way are of independent use,
-for instance in Marcinkiewicz's theorem on characteristic functions of the form `exp ∘ Q`:
+Two statements about a single real random variable `X` used along the way are of independent use;
+the second also identifies the law in Marcinkiewicz's theorem on characteristic functions of the
+form `exp ∘ Q` (`TauCeti.eq_gaussianReal_of_charFun_eventuallyEq_cexp_eval`):
 
 * `TauCeti.exists_complexMGF_eq_cexp_eval_of_integrable_exp_mul_sq` (in
   `TauCeti.Probability.Moments.ComplexMGF`): if `exp (a X²)` is integrable for some `a > 0` and

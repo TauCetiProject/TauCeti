@@ -6,10 +6,10 @@ Authors: Matteo Cipollina, OpenAI Codex
 module
 
 public import Mathlib.Analysis.Polynomial.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.SpecificLimits.RCLike
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Polynomial.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # Real-part growth of a complex polynomial on large circles
@@ -24,7 +24,6 @@ this is the obstruction behind Marcinkiewicz's theorem.
 
 ## Main results
 
-* `Complex.exists_norm_eq_one_mul_pow_eq_norm`: every `c` has a unit `w` with `c wⁿ = ‖c‖`.
 * `Polynomial.exists_norm_eq_re_eval_ge`: the lower bound for the real part on large circles.
 * `Polynomial.natDegree_le_two_of_eventually_re_eval_le`: the ridge inequality bounds the degree.
 
@@ -43,15 +42,6 @@ public section
 
 open Filter
 open scoped Topology
-
-/-- Every complex number `c` is rotated onto the nonnegative real axis by the `n`-th power of a
-unit, for `n ≠ 0`: `c wⁿ = ‖c‖`. -/
-theorem Complex.exists_norm_eq_one_mul_pow_eq_norm (c : ℂ) {n : ℕ} (hn : n ≠ 0) :
-    ∃ w : ℂ, ‖w‖ = 1 ∧ c * w ^ n = ‖c‖ := by
-  obtain ⟨u, hu, huc⟩ := Complex.exists_norm_eq_mul_self c
-  have hw : (u ^ (n⁻¹ : ℂ)) ^ n = u := Complex.cpow_nat_inv_pow u hn
-  refine ⟨u ^ (n⁻¹ : ℂ), ?_, by rw [hw, huc, mul_comm]⟩
-  rw [← pow_eq_one_iff_of_nonneg (norm_nonneg _) hn, ← norm_pow, hw, hu]
 
 namespace Polynomial
 
