@@ -45,13 +45,19 @@ variable {R L : Type*} (A : Type*) [CommRing R] [CommRing A] [Algebra R A] [Modu
 /-- For a flat `R`-algebra `A`, the extension of scalars `A ⊗[R] I` of a Lie ideal `I` of `L` is the
 ideal `I.baseChange A` of `A ⊗[R] L`. -/
 noncomputable def baseChangeEquiv : A ⊗[R] I ≃ₗ⁅A⁆ I.baseChange A where
-  __ := Submodule.toBaseChange.toLinearEquiv A I.toSubmodule
+  __ := (Submodule.toBaseChange.toLinearEquiv A I.toSubmodule).trans
+    (LinearEquiv.ofEq _ _ (LieSubmodule.coe_baseChange R A L L I).symm)
   map_lie' {x y} := by
     have h (z : A ⊗[R] I) :
-        I.toLieSubalgebra.incl.baseChange A z = (I.toSubmodule.toBaseChange A z : A ⊗[R] L) :=
-      LinearMap.congr_fun (LieHom.coe_baseChange A I.toLieSubalgebra.incl) z
-    exact Subtype.ext <| (h _).symm.trans <|
-      ((I.toLieSubalgebra.incl.baseChange A).map_lie x y).trans <| congrArg₂ _ (h x) (h y)
+        (I.toSubmodule.toBaseChange A z : A ⊗[R] L) = I.incl.baseChange A z := by
+      induction z with
+      | tmul a x =>
+        rw [LieHom.baseChange_tmul, LieIdeal.incl_apply, Submodule.coe_toBaseChange_tmul]
+      | add x y hx hy => rw [map_add, map_add, Submodule.coe_add, hx, hy]
+    refine Subtype.ext ?_
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
+      LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket, LinearEquiv.trans_apply,
+      LinearEquiv.coe_ofEq_apply, Submodule.toBaseChange.toLinearEquiv_apply, h, LieHom.map_lie]
 
 @[simp]
 theorem coe_baseChangeEquiv_tmul (a : A) (x : I) :

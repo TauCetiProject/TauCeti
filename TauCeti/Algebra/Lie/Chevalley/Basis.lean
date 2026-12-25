@@ -76,9 +76,8 @@ algebra. -/
 theorem tmul_cartan_lie_derivedCoroot (y : Y) (j : ι) :
     ⁅(1 ⊗ₜ[ℤ] cartan c y : A₀), c.derivedCoroot A j⁆ = 0 :=
   Subtype.ext <| by
-    refine (LieSubmodule.coe_bracket (derivedSeries A A₀ 1) _ _).trans ?_
-    rw [coe_derivedCoroot, ExtendScalars.bracket_tmul, cartan_lie_cartan, tmul_zero,
-      LieSubmodule.coe_zero]
+    rw [LieSubmodule.coe_bracket, coe_derivedCoroot, ExtendScalars.bracket_tmul, cartan_lie_cartan,
+      tmul_zero, LieSubmodule.coe_zero]
 
 variable [Invertible (2 : A)]
 
@@ -103,9 +102,8 @@ theorem tmul_cartan_lie_derivedRoot (y : Y) (j : ι) :
     ⁅(1 ⊗ₜ[ℤ] cartan c y : A₀), c.derivedRoot A j⁆ =
       P.toLinearMap (P.root j) y • c.derivedRoot A j :=
   Subtype.ext <| by
-    refine (LieSubmodule.coe_bracket (derivedSeries A A₀ 1) _ _).trans ?_
-    rw [coe_derivedRoot, ExtendScalars.bracket_tmul, mul_one, cartan_lie_root, tmul_zsmul,
-      coe_zsmul_derivedRoot]
+    rw [LieSubmodule.coe_bracket, coe_derivedRoot, ExtendScalars.bracket_tmul, mul_one,
+      cartan_lie_root, tmul_zsmul, coe_zsmul_derivedRoot]
 
 /-- A root vector acts on a coroot by minus the pairing of the root and the coroot. -/
 @[simp]
@@ -113,9 +111,9 @@ theorem tmul_root_lie_derivedCoroot (i j : ι) :
     ⁅(1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i : A₀), c.derivedCoroot A j⁆ =
       -(P.pairing i j • c.derivedRoot A i) :=
   Subtype.ext <| by
-    refine (LieSubmodule.coe_bracket (derivedSeries A A₀ 1) _ _).trans ?_
-    rw [coe_derivedCoroot, ExtendScalars.bracket_tmul, mul_one, root_lie_cartan,
-      root_coroot_eq_pairing, tmul_neg, tmul_zsmul, LieSubmodule.coe_neg, coe_zsmul_derivedRoot]
+    rw [LieSubmodule.coe_bracket, coe_derivedCoroot, ExtendScalars.bracket_tmul, mul_one,
+      root_lie_cartan, root_coroot_eq_pairing, tmul_neg, tmul_zsmul, LieSubmodule.coe_neg,
+      coe_zsmul_derivedRoot]
 
 /-- The bracket of the root vectors of a root and of its negative is the coroot. -/
 @[simp]
@@ -123,27 +121,26 @@ theorem tmul_root_lie_derivedRoot_reflectionPerm (i : ι) :
     ⁅(1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i : A₀), c.derivedRoot A (P.reflectionPerm i i)⁆ =
       c.derivedCoroot A i :=
   Subtype.ext <| by
-    refine (LieSubmodule.coe_bracket (derivedSeries A A₀ 1) _ _).trans ?_
-    rw [coe_derivedRoot, coe_derivedCoroot, ExtendScalars.bracket_tmul, mul_one,
-      root_lie_root_reflectionPerm]
+    rw [LieSubmodule.coe_bracket, coe_derivedRoot, coe_derivedCoroot, ExtendScalars.bracket_tmul,
+      mul_one, root_lie_root_reflectionPerm]
 
 /-- If the sum of two roots is a root, the bracket of their root vectors is the structure constant
 times the root vector of the sum. -/
 theorem lie_derivedRoot_of_root_eq_add {i j k : ι} (h : P.root k = P.root i + P.root j) :
     ⁅c.derivedRoot A i, c.derivedRoot A j⁆ = c.structConst i j • c.derivedRoot A k :=
   Subtype.ext <| by
-    refine (LieSubalgebra.coe_bracket (derivedSeries A A₀ 1 : LieSubalgebra A A₀) _ _).trans ?_
-    rw [coe_derivedRoot, coe_derivedRoot, ExtendScalars.bracket_tmul, mul_one,
-      root_lie_root_of_root_eq_add c h, tmul_zsmul, coe_zsmul_derivedRoot]
+    rw [LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket, coe_derivedRoot, coe_derivedRoot,
+      ExtendScalars.bracket_tmul, mul_one, root_lie_root_of_root_eq_add c h, tmul_zsmul,
+      coe_zsmul_derivedRoot]
 
 /-- If the sum of two roots is neither zero nor a root, their root vectors commute. -/
 theorem lie_derivedRoot_of_notMem_of_add_ne_zero {i j : ι}
     (hnot : P.root i + P.root j ∉ range P.root) (hne : P.root i + P.root j ≠ 0) :
     ⁅c.derivedRoot A i, c.derivedRoot A j⁆ = 0 :=
   Subtype.ext <| by
-    refine (LieSubalgebra.coe_bracket (derivedSeries A A₀ 1 : LieSubalgebra A A₀) _ _).trans ?_
-    rw [coe_derivedRoot, coe_derivedRoot, ExtendScalars.bracket_tmul,
-      root_lie_root_of_notMem_of_add_ne_zero c hnot hne, tmul_zero, LieSubmodule.coe_zero]
+    rw [LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket, coe_derivedRoot, coe_derivedRoot,
+      ExtendScalars.bracket_tmul, root_lie_root_of_notMem_of_add_ne_zero c hnot hne, tmul_zero,
+      LieSubmodule.coe_zero]
 
 end RootPairing.ChevalleyConstants
 
