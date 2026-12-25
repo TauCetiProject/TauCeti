@@ -31,7 +31,8 @@ For `n : ι → ℤ`, the straight loop `TauCeti.torusLoop p n` is the image in 
 segment from `0` to `(n i • p i)ᵢ`: it winds `n i` times around the `i`-th circle. Integer
 matrices act on these loops through `Matrix.mulVec` (`Matrix.smulVecHom_comp_torusLoop`). They are
 the representatives used to compute the fundamental group and first homology of a torus
-naturally in the matrix.
+naturally in the matrix. For every period `p`, the map induced by `A` is zero only for `A = 0`
+(`Matrix.smulVecHom_addCircle_eq_zero_iff`).
 
 The covering map `(ι → ℝ) → ∀ i, AddCircle (p i)`, `t ↦ ([t i])ᵢ`, is surjective
 (`AddCircle.surjective_coe_pi`). The covering map `(ι → K) → (ι → AddCircle p)`, for a period `p`
@@ -191,6 +192,38 @@ theorem smulVecHom_comp_torusLoop (n : ι → ℤ) :
   simp only [TauCeti.torusLoop_apply, Pi.smul_apply, smul_eq_mul, zsmul_eq_mul]
   congr 1
   ring
+
+/-- An integer matrix induces the zero map of tori only if it is zero: a nonzero entry `A k i`
+does not kill every point of the circle. -/
+@[simp]
+theorem smulVecHom_addCircle_eq_zero_iff {A : Matrix κ ι ℤ} :
+    A.smulVecHom (AddCircle p) = 0 ↔ A = 0 := by
+  classical
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · ext k i
+    by_contra hne
+    -- A point `[t]` of the circle with `A k i • [t] ≠ 0`.
+    obtain ⟨t, ht⟩ : ∃ t : ℝ, ((A k i * t : ℝ) : AddCircle p) ≠ 0 := by
+      rcases eq_or_ne p 0 with rfl | hp
+      · refine ⟨1, fun h0 ↦ hne ?_⟩
+        obtain ⟨m, hm⟩ := (AddCircle.coe_eq_zero_iff 0).1 h0
+        simpa using hm.symm
+      · refine ⟨p / (2 * A k i), fun h0 ↦ ?_⟩
+        obtain ⟨m, hm⟩ := (AddCircle.coe_eq_zero_iff p).1 h0
+        have hA : (A k i : ℝ) ≠ 0 := by exact_mod_cast hne
+        rw [show (A k i : ℝ) * (p / (2 * A k i)) = p / 2 by field_simp, zsmul_eq_mul] at hm
+        have h2 : ((2 * m : ℤ) : ℝ) * p = 1 * p := by
+          push_cast
+          linear_combination 2 * hm
+        have h1 := Int.cast_eq_one.1 (mul_right_cancel₀ hp h2)
+        omega
+    have hx := congrFun (DFunLike.congr_fun h (Pi.single i (t : AddCircle p))) k
+    simp only [smulVecHom_apply, Pi.single_apply, smul_ite, smul_zero, Finset.sum_ite_eq',
+      Finset.mem_univ, ↓reduceIte, zero_apply] at hx
+    exact ht (by rwa [← zsmul_eq_mul, AddCircle.coe_zsmul])
+  · subst h
+    ext x k
+    simp
 
 end Matrix
 
