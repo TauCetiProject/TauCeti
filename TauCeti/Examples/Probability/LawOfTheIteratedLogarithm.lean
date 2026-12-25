@@ -10,6 +10,7 @@ public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -133,28 +134,23 @@ private theorem integrable_heavyTailDensity_mul_iff {r : ℝ} :
 /-- The moment `∫ |x| ^ r` of `heavyTail` is finite exactly for `r < 3 / 2`. -/
 theorem integrable_abs_rpow_heavyTail_iff {r : ℝ} :
     Integrable (fun x : ℝ ↦ |x| ^ r) heavyTail ↔ r < 3 / 2 := by
-  rw [heavyTail, integrable_withDensity_iff_integrable_smul'
-    measurable_heavyTailDensity.ennreal_ofReal (.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
-    ← integrable_heavyTailDensity_mul_iff]
-  simp only [ENNReal.toReal_ofReal (heavyTailDensity_nonneg _), smul_eq_mul]
+  rw [heavyTail, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
+    measurable_heavyTailDensity.aemeasurable (.of_forall heavyTailDensity_nonneg)]
+  simpa only [smul_eq_mul] using integrable_heavyTailDensity_mul_iff
 
 instance : IsProbabilityMeasure heavyTail := by
-  have hint : Integrable heavyTailDensity := by
-    simpa using (integrable_heavyTailDensity_mul_iff (r := 0)).2 (by norm_num)
   have h1 : ∫ x, heavyTailDensity x = 1 := by
     simp only [heavyTailDensity]
     rw [integral_comp_abs, setIntegral_indicator measurableSet_Ioi, Set.Ioi_inter_Ioi,
       max_eq_right zero_le_one, integral_const_mul, integral_Ioi_rpow_of_lt (by norm_num) one_pos]
     norm_num
-  refine ⟨?_⟩
-  rw [heavyTail, withDensity_apply _ .univ, Measure.restrict_univ,
-    ← ofReal_integral_eq_lintegral_ofReal hint (.of_forall heavyTailDensity_nonneg), h1,
-    ENNReal.ofReal_one]
+  exact TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
+    (.of_forall heavyTailDensity_nonneg) h1
 
 /-- The law `heavyTail` has mean `0`. -/
 theorem integral_id_heavyTail : ∫ x, x ∂heavyTail = 0 := by
-  rw [heavyTail, integral_withDensity_eq_integral_toReal_smul
-    measurable_heavyTailDensity.ennreal_ofReal (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  rw [heavyTail, TauCeti.MeasureTheory.integral_withDensity_ofReal
+    measurable_heavyTailDensity.aemeasurable (.of_forall heavyTailDensity_nonneg)]
   exact integral_eq_zero_of_odd (.of_forall fun x ↦ by simp [heavyTailDensity])
 
 /-- For independent variables with the law `heavyTail`, which are integrable with mean `0`, the
