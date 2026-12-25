@@ -62,9 +62,10 @@ variable {E B : _root_.TopCat.{u}} {p : E ⟶ B}
 /-- Postcomposition preserves Serre fibrations on mapping spaces out of any space
 homeomorphic to a finite simplex. -/
 theorem mem_serreFibrations_mappingSpace_map_of_homeomorph (hp : serreFibrations p)
-    {K : _root_.TopCat.{u}} [LocallyCompactSpace K] {ι : Type} [Finite ι]
+    {K : _root_.TopCat.{u}} {ι : Type*} [Finite ι]
     (e : K ≃ₜ Convexity.StdSimplex ℝ ι) :
     serreFibrations ((_root_.TopCat.mappingSpace K).map p) := by
+  have : LocallyCompactSpace K := e.isOpenEmbedding.locallyCompactSpace
   refine mem_serreFibrations_iff_cube.2 fun m ↦ ?_
   have hmap : ⇑((_root_.TopCat.mappingSpace K).map p) =
       p.hom.comp :=
