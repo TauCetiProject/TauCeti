@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Variational.PolynomialJet.Electromagnetic.MetricVariation
+public import TauCeti.Geometry.Variational.PolynomialJet.Maxwell.MetricVariation
 public import TauCeti.MeasureTheory.Integral.DivergenceTheorem.CompactSupport
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # Energy of the Maxwell field
@@ -20,8 +22,9 @@ needed. In three spatial dimensions `∑ᵢⱼ Fᵢⱼ² = 2 |B|²`.
 
 ## Main results
 
-* `PolynomialJet.maxwellStress_none_none` expresses the improved energy as a sum of squares.
-* `PolynomialJet.maxwellTranslationCurrent_none_none_sub` gives the discrepancy
+* `PolynomialJet.maxwellStress_maxwellMinkowskiMetric_none_none` expresses the improved
+  energy as a sum of squares.
+* `PolynomialJet.maxwellTranslationCurrent_sub_maxwellStress_none_none` gives the discrepancy
   `E · ∇Φ` for the canonical density. Its sign is unrestricted.
 * `PolynomialJet.integral_maxwellTranslationCurrent_eq` proves equality of the energies
   on a spatial slice satisfying the free Gauss constraint, assuming integrability of the
@@ -53,13 +56,23 @@ theorem isSymm_maxwellMinkowskiMetric [DecidableEq ι] :
 
 variable [Fintype ι]
 
-theorem raisedFieldStrength_diagonal [DecidableEq ι] (d : ι → R) (i j : ι) :
-    raisedFieldStrength (β := β) (Matrix.diagonal d) i j = (d i * d j) • fieldStrength i j := by
-  simp [raisedFieldStrength_def, Matrix.diagonal_apply, ite_mul, mul_ite, ite_smul]
+theorem isUnit_det_maxwellMinkowskiMetric [DecidableEq ι] :
+    IsUnit (maxwellMinkowskiMetric R ι).det := by
+  rw [maxwellMinkowskiMetric_def, Matrix.det_diagonal, IsUnit.prod_univ_iff]
+  rintro (_ | _) <;> simp
+
+@[simp]
+theorem maxwellMinkowskiMetric_inv [DecidableEq ι] :
+    (maxwellMinkowskiMetric R ι)⁻¹ = maxwellMinkowskiMetric R ι := by
+  apply Matrix.inv_eq_left_inv
+  rw [maxwellMinkowskiMetric_def, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext i
+  cases i <;> simp
 
 /-- The difference between the two energy densities, in terms of the spatial gradient of
 the electric potential. No equations of motion are assumed. -/
-theorem maxwellTranslationCurrent_none_none_sub [Invertible (2 : R)]
+theorem maxwellTranslationCurrent_sub_maxwellStress_none_none [Invertible (2 : R)]
     (g : Matrix (Option ι) (Option ι) R) :
     maxwellTranslationCurrent (β := β) g none none - maxwellStress g none none =
       ∑ i, raisedFieldStrength g (some i) none *
@@ -75,20 +88,26 @@ private theorem maxwell_energy_arithmetic [Invertible (2 : R)] {M : Type*} [AddC
     [Module R M] (a b : M) :
     a - (-(⅟2 * ⅟2 : R) • (-a + (-a + b))) =
       (⅟2 : R) • a + (⅟2 * ⅟2 : R) • b := by
-  rw [neg_smul, sub_neg_eq_add, ← add_assoc (-a), ← neg_add, ← smul_smul, ← smul_smul,
-    smul_add, smul_neg, smul_add, smul_neg, smul_add, invOf_two_smul_add_invOf_two_smul,
-    ← add_assoc, ← sub_eq_add_neg]
-  congr 1
-  rw [sub_eq_iff_eq_add, invOf_two_smul_add_invOf_two_smul]
+  have h : (⅟2 + ⅟2 : R) = 1 := invOf_two_add_invOf_two
+  linear_combination (norm := module) (-(⅟2 + 1 : R)) • (h • a)
 
 variable [DecidableEq ι]
 
 /-- Raising both indices turns the electric components `F₀ᵢ` into `Fⁱ⁰` in signature
 `(+, -, …, -)`. -/
+@[simp]
 theorem raisedFieldStrength_maxwellMinkowskiMetric_some_none (i : ι) :
     raisedFieldStrength (β := β) (maxwellMinkowskiMetric R ι) (some i) none =
       fieldStrength none (some i) := by
   rw [maxwellMinkowskiMetric, raisedFieldStrength_diagonal, fieldStrength_swap]
+  simp
+
+/-- The two spatial signs cancel when raising the magnetic components. -/
+@[simp]
+theorem raisedFieldStrength_maxwellMinkowskiMetric_some_some (i j : ι) :
+    raisedFieldStrength (β := β) (maxwellMinkowskiMetric R ι) (some i) (some j) =
+      fieldStrength (some i) (some j) := by
+  rw [maxwellMinkowskiMetric_def, raisedFieldStrength_diagonal]
   simp
 
 private theorem maxwell_minkowski_time_contraction :
@@ -107,14 +126,13 @@ private theorem maxwell_minkowski_space_contraction (i : ι) :
     fieldStrength_swap none (some i), neg_mul, ← sq]
   congr 1
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [maxwellMinkowskiMetric, raisedFieldStrength_diagonal, sq]
-  simp
+  rw [raisedFieldStrength_maxwellMinkowskiMetric_some_some, sq]
 
 variable [Invertible (2 : R)]
 
 /-- The Maxwell energy density. The factor `1/4` in the magnetic term compensates for
 counting both orderings of each spatial pair. -/
-theorem maxwellStress_none_none :
+theorem maxwellStress_maxwellMinkowskiMetric_none_none :
     maxwellStress (β := β) (maxwellMinkowskiMetric R ι) none none =
       (⅟2 : R) • ∑ i, fieldStrength none (some i) ^ 2 +
         (⅟2 * ⅟2 : R) • ∑ i, ∑ j, fieldStrength (some i) (some j) ^ 2 := by
@@ -130,20 +148,18 @@ theorem maxwellStress_none_none :
 
 /-- For the time-positive flat metric, lowering the time index does not change the energy.
 In particular the sum of squares for the improved current is the Hilbert energy density. -/
-theorem maxwellHilbertStress_none_none :
+theorem maxwellHilbertStress_maxwellMinkowskiMetric_none_none :
     maxwellHilbertStress (β := β) (maxwellMinkowskiMetric R ι) none none =
       maxwellStress (maxwellMinkowskiMetric R ι) none none := by
-  have hu : IsUnit (maxwellMinkowskiMetric R ι).det := by
-    rw [maxwellMinkowskiMetric, Matrix.det_diagonal, IsUnit.prod_univ_iff]
-    rintro (_ | _) <;> simp
-  rw [← sum_smul_maxwellHilbertStress isSymm_maxwellMinkowskiMetric hu]
+  rw [← sum_smul_maxwellHilbertStress isSymm_maxwellMinkowskiMetric
+    isUnit_det_maxwellMinkowskiMetric]
   simp [maxwellMinkowskiMetric, Matrix.diagonal_apply, ite_smul]
 
 /-- Pointwise nonnegativity holds for the improved energy at every real jet. -/
-theorem aeval_maxwellStress_nonneg
+theorem aeval_maxwellStress_maxwellMinkowskiMetric_none_none_nonneg
     (z : Option ι ⊕ (Option ι ⊕ β) × (Option ι →₀ ℕ) → ℝ) :
     0 ≤ aeval z (maxwellStress (maxwellMinkowskiMetric ℝ ι) none none) := by
-  rw [maxwellStress_none_none]
+  rw [maxwellStress_maxwellMinkowskiMetric_none_none]
   simp only [map_add, map_smul, map_sum, map_pow, smul_eq_mul, invOf_eq_inv]
   positivity
 
@@ -162,7 +178,7 @@ theorem aeval_maxwellTranslationCurrent_eq_add_divergence
         Φ x * ∑ i, fderiv ℝ E x (Pi.single i 1) i) := by
   have h := (hΦ.hasFDerivAt.smul hE.hasFDerivAt).fderiv
   rw [add_comm (aeval _ _), ← sub_eq_iff_eq_add, ← map_sub,
-    maxwellTranslationCurrent_none_none_sub, h]
+    maxwellTranslationCurrent_sub_maxwellStress_none_none, h]
   simp only [map_sum, map_mul, aeval_X, add_apply, smul_apply,
     ContinuousLinearMap.smulRight_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
     Finset.sum_add_distrib, ← Finset.mul_sum, add_sub_cancel_left, hdΦ, hEz]

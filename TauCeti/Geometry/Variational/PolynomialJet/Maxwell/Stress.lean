@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Variational.PolynomialJet.Maxwell
+public import TauCeti.Geometry.Variational.PolynomialJet.Maxwell.Basic
 public import TauCeti.Geometry.Variational.PolynomialJet.Substitution
 
 /-!
@@ -21,7 +21,6 @@ momentum term, reversing the sign of the diagonal contribution in this conventio
 
 ## Main results
 
-* `PolynomialJet.pderiv_maxwellLagrangian`: the canonical momentum is `-Fⁱᵃ`.
 * `PolynomialJet.maxwellGaugeShift_maxwellStress`: finite gauge invariance by substitution.
 * `PolynomialJet.maxwellTranslationCurrent_sub_maxwellStress`: the canonical current minus
   the gauge-invariant stress is the Maxwell gauge current with parameter `Aⱼ`.
@@ -36,8 +35,9 @@ Neither the improvement nor the balance law needs a nondegenerate inverse metric
 ## References
 
 * E. Noether, *Invariante Variationsprobleme* (1918), for currents of variational symmetries.
-* *Quantum Field Theory - Borcherds.pdf* (121-page edition), p. 47, for the comparison
-  of the canonical and gauge-invariant tensors.
+* *Quantum Field Theory* (handwritten lecture notes, 2001), physical p. 47 of the 121-page
+  scan listed as *Quantum Field Theory - Borcherds* in the LocalVariationalFieldTheory
+  source inventory, for the comparison of the canonical and gauge-invariant tensors.
 -/
 
 public section
@@ -50,23 +50,7 @@ noncomputable section
 
 variable {R ι β : Type*} [CommRing R]
 
-/-- The differential Bianchi identity for a field strength built from a potential. -/
-theorem totalDeriv_fieldStrength (j μ ν : ι) :
-    totalDeriv j (fieldStrength μ ν : PolynomialJet R ι (ι ⊕ β)) =
-      totalDeriv μ (fieldStrength j ν) - totalDeriv ν (fieldStrength j μ) := by
-  simp only [fieldStrength_eq_sub_totalDeriv, map_sub]
-  rw [totalDeriv_comm μ j, totalDeriv_comm ν j, totalDeriv_comm μ ν]
-  abel
-
 variable [Fintype ι]
-
-/-- Covariant translation along `j` acts on the field strength by the total derivative. -/
-theorem evolutionaryDeriv_fieldStrength_fieldStrength (j μ ν : ι) :
-    evolutionaryDeriv (Sum.elim (fieldStrength j) 0)
-        (fieldStrength μ ν : PolynomialJet R ι (ι ⊕ β)) =
-      totalDeriv j (fieldStrength μ ν) := by
-  rw [evolutionaryDeriv_fieldStrength, totalDeriv_fieldStrength j]
-  rfl
 
 /-- Finite gauge substitution `A ↦ A + dε`, prolonged to every jet. Extra fields
 are fixed. The parameter can itself be a differential polynomial. -/
@@ -79,11 +63,34 @@ theorem maxwellGaugeShift_def (ε : PolynomialJet R ι (ι ⊕ β)) :
   (rfl)
 
 @[simp]
+theorem maxwellGaugeShift_X_base (ε : PolynomialJet R ι (ι ⊕ β)) (j : ι) :
+    maxwellGaugeShift ε (X (Sum.inl j)) = X (Sum.inl j) :=
+  substitution_X_base _ _
+
+@[simp]
+theorem maxwellGaugeShift_X_inl (ε : PolynomialJet R ι (ι ⊕ β)) (a : ι) (K : ι →₀ ℕ) :
+    maxwellGaugeShift ε (X (Sum.inr (Sum.inl a, K))) =
+      X (Sum.inr (Sum.inl a, K)) + iteratedTotalDeriv K (totalDeriv a ε) := by
+  rw [maxwellGaugeShift_def, substitution_X_field, map_add, iteratedTotalDeriv_X_field,
+    zero_add, maxwellGauge_inl]
+
+@[simp]
+theorem maxwellGaugeShift_X_inr (ε : PolynomialJet R ι (ι ⊕ β)) (b : β) (K : ι →₀ ℕ) :
+    maxwellGaugeShift ε (X (Sum.inr (Sum.inr b, K))) = X (Sum.inr (Sum.inr b, K)) := by
+  rw [maxwellGaugeShift_def, substitution_X_field, maxwellGauge_inr, add_zero,
+    iteratedTotalDeriv_X_field, zero_add]
+
+@[simp]
+theorem totalDeriv_maxwellGaugeShift (ε : PolynomialJet R ι (ι ⊕ β)) (j : ι)
+    (p : PolynomialJet R ι (ι ⊕ β)) :
+    totalDeriv j (maxwellGaugeShift ε p) = maxwellGaugeShift ε (totalDeriv j p) :=
+  totalDeriv_substitution _ _ _
+
+@[simp]
 theorem maxwellGaugeShift_fieldStrength (ε : PolynomialJet R ι (ι ⊕ β)) (μ ν : ι) :
     maxwellGaugeShift ε (fieldStrength μ ν) = fieldStrength μ ν := by
-  simp only [maxwellGaugeShift, fieldStrength_def, map_sub, substitution_X_field,
-    iteratedTotalDeriv_single, pow_one, Derivation.coeFn_coe, map_add, totalDeriv_X_field,
-    zero_add, maxwellGauge_inl]
+  simp only [fieldStrength_def, map_sub, maxwellGaugeShift_X_inl, iteratedTotalDeriv_single,
+    pow_one, Derivation.coeFn_coe]
   rw [totalDeriv_comm μ ν, add_sub_add_right_eq_sub]
 
 @[simp]
@@ -107,45 +114,30 @@ def maxwellStress (g : Matrix ι ι R) (j : ι) : ι →₀ PolynomialJet R ι (
   maxwellBoundaryTerm g (Sum.elim (fieldStrength j) 0) -
     Finsupp.single j (maxwellLagrangian g)
 
+theorem maxwellTranslationCurrent_def (g : Matrix ι ι R) (j : ι) :
+    maxwellTranslationCurrent (β := β) g j =
+      maxwellBoundaryTerm g (fun a ↦ X (Sum.inr (a, Finsupp.single j 1))) -
+        Finsupp.single j (maxwellLagrangian g) :=
+  (rfl)
+
+theorem maxwellStress_def (g : Matrix ι ι R) (j : ι) :
+    maxwellStress (β := β) g j =
+      maxwellBoundaryTerm g (Sum.elim (fieldStrength j) 0) -
+        Finsupp.single j (maxwellLagrangian g) :=
+  (rfl)
+
 theorem maxwellTranslationCurrent_apply [DecidableEq ι] (g : Matrix ι ι R) (j i : ι) :
     maxwellTranslationCurrent (β := β) g j i =
       -(∑ a, raisedFieldStrength g i a * X (Sum.inr (Sum.inl a, Finsupp.single j 1))) -
         if i = j then maxwellLagrangian g else 0 := by
-  rw [maxwellTranslationCurrent, sub_apply, maxwellBoundaryTerm_apply, Finsupp.single_apply]
+  rw [maxwellTranslationCurrent_def, sub_apply, maxwellBoundaryTerm_apply, Finsupp.single_apply]
 
 theorem maxwellStress_apply [DecidableEq ι] (g : Matrix ι ι R) (j i : ι) :
     maxwellStress (β := β) g j i =
       -(∑ a, raisedFieldStrength g i a * fieldStrength j a) -
         if i = j then maxwellLagrangian g else 0 := by
-  rw [maxwellStress, sub_apply, maxwellBoundaryTerm_apply, Finsupp.single_apply]
+  rw [maxwellStress_def, sub_apply, maxwellBoundaryTerm_apply, Finsupp.single_apply]
   rfl
-
-/-- The canonical momentum conjugate to `Dᵢ Aₐ` is `-Fⁱᵃ`. On first derivatives of
-the potential, this partial derivative agrees with the prolonged variation `Qₐ = xⁱ`
-supported on component `a`. -/
-theorem pderiv_maxwellLagrangian {g : Matrix ι ι R} (hg : g.IsSymm) (i a : ι) :
-    pderiv (Sum.inr (Sum.inl a, Finsupp.single i 1)) (maxwellLagrangian (β := β) g) =
-      -raisedFieldStrength g i a := by
-  classical
-  let Q : ι ⊕ β → PolynomialJet R ι (ι ⊕ β) :=
-    Sum.elim (fun b ↦ if b = a then X (Sum.inl i) else 0) 0
-  have he (μ ν : ι) :
-      pderiv (Sum.inr (Sum.inl a, Finsupp.single i 1))
-        (X (Sum.inr (Sum.inl ν, Finsupp.single μ 1)) : PolynomialJet R ι (ι ⊕ β)) =
-        totalDeriv μ (Q (Sum.inl ν)) := by
-    by_cases h : ν = a <;>
-      simp [Q, h, Pi.single_apply, Finsupp.single_left_inj one_ne_zero]
-  have hf (μ ν : ι) :
-      pderiv (Sum.inr (Sum.inl a, Finsupp.single i 1))
-        (fieldStrength (R := R) (β := β) μ ν) = evolutionaryDeriv Q (fieldStrength μ ν) := by
-    rw [evolutionaryDeriv_fieldStrength, fieldStrength_def, map_sub, he, he]
-  calc
-    _ = evolutionaryDeriv Q (maxwellLagrangian g) := by
-      simp only [maxwellLagrangian_def, raisedFieldStrength_def, map_sum, Derivation.map_smul,
-        Derivation.leibniz, hf]
-    _ = _ := by
-      rw [evolutionaryDeriv_maxwellLagrangian_eq_neg_sum hg]
-      simp [Q, apply_ite (totalDeriv _), mul_ite]
 
 /-- The translation current is the usual canonical tensor built from the partial
 derivatives of the Lagrangian. In particular, the diagonal term is `-L = +F²/4`. -/
@@ -185,8 +177,8 @@ theorem maxwellGaugeShift_maxwellTranslationCurrent (ε : PolynomialJet R ι (ι
   have hx (a : ι) :
       maxwellGaugeShift ε (X (Sum.inr (Sum.inl a, Finsupp.single j 1))) =
         X (Sum.inr (Sum.inl a, Finsupp.single j 1)) + totalDeriv a (totalDeriv j ε) := by
-    simp only [maxwellGaugeShift, substitution_X_field, iteratedTotalDeriv_single, pow_one,
-      Derivation.coeFn_coe, map_add, totalDeriv_X_field, zero_add, maxwellGauge_inl]
+    simp only [maxwellGaugeShift_X_inl, iteratedTotalDeriv_single, pow_one,
+      Derivation.coeFn_coe]
     rw [totalDeriv_comm j a]
   have h : maxwellGaugeShift ε (if i = j then maxwellLagrangian g else 0) =
       if i = j then maxwellLagrangian g else 0 := by split <;> simp
@@ -244,29 +236,16 @@ theorem evolutionaryDeriv_maxwellGauge_maxwellTranslationCurrent (g : Matrix ι 
   exact congrArg Neg.neg (Finset.sum_congr rfl fun a _ ↦
     congrArg (raisedFieldStrength g i a * ·) (totalDeriv_comm j a ε))
 
-/-- A covariant translation changes the Maxwell Lagrangian by a total derivative. -/
-theorem evolutionaryDeriv_fieldStrength_maxwellLagrangian (g : Matrix ι ι R) (j : ι) :
-    evolutionaryDeriv (Sum.elim (fieldStrength j) 0)
-        (maxwellLagrangian (β := β) g) =
-      totalDeriv j (maxwellLagrangian g) := by
-  simp only [maxwellLagrangian_def, raisedFieldStrength_def, Derivation.map_smul, map_sum,
-    Derivation.leibniz, smul_eq_mul, evolutionaryDeriv_fieldStrength_fieldStrength]
-
 /-- **Local balance of Maxwell stress.** Before imposing the equations of motion, the
 divergence of the stress column in direction `j` is `-∑ₐ Fⱼₐ Eᵃ`. -/
 theorem totalDivergence_maxwellStress {g : Matrix ι ι R} (hg : g.IsSymm) (j : ι) :
     totalDivergence R ι (ι ⊕ β) (maxwellStress g j) =
       -∑ a, fieldStrength j a * euler (Sum.inl a) (maxwellLagrangian g) := by
-  classical
-  rw [maxwellStress, totalDivergence_sub_eq_neg_finsum_mul_euler
+  rw [maxwellStress_def, totalDivergence_sub_eq_neg_finsum_mul_euler
     (evolutionaryDeriv_maxwellLagrangian hg (Sum.elim (fieldStrength j) 0))
     (by rw [totalDivergence_single, evolutionaryDeriv_fieldStrength_maxwellLagrangian])]
-  rw [finsum_eq_sum_of_support_subset (s := Finset.univ.map Function.Embedding.inl),
-    Finset.sum_map]
-  · rfl
-  · rintro (a | b) ha
-    · simp
-    · simp at ha
+  rw [finsum_mul_euler_maxwellLagrangian]
+  rfl
 
 /-- The corresponding canonical balance uses `Dⱼ Aₐ` in place of `Fⱼₐ`. -/
 theorem totalDivergence_maxwellTranslationCurrent {g : Matrix ι ι R} (hg : g.IsSymm)

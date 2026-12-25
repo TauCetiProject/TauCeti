@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Variational.PolynomialJet.Electromagnetic.Stress
+public import TauCeti.Geometry.Variational.PolynomialJet.Maxwell.Stress
 public import TauCeti.Analysis.Calculus.FDeriv.Det.Rpow
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
 /-!
@@ -18,16 +19,16 @@ the density divided by that factor, with sign corresponding to signature `(+,-,�
 
 ## Main results
 
-* `PolynomialJet.hasDerivAt_maxwellDensity` obtains the covariant tensor
-  `-Fᵢₐ Fⱼᵃ - (g⁻¹)ᵢⱼ L` from the derivative of the density.
-* `PolynomialJet.maxwellHilbertStress_swap` and `PolynomialJet.sum_smul_maxwellHilbertStress`
-  relate this symmetric tensor to the gauge-invariant current obtained by improving the
-  canonical translation current.
-* `PolynomialJet.hasDerivAt_maxwellDensity_inv` gives the equivalent variation with respect
-  to the covariant metric.
+* `PolynomialJet.hasDerivAt_abs_det_rpow_mul_maxwellLagrangian` obtains the covariant
+  tensor `-Fᵢₐ Fⱼᵃ - (g⁻¹)ᵢⱼ L` from the derivative of the density.
+* `PolynomialJet.maxwellHilbertStress_swap` proves symmetry for a symmetric inverse metric.
+* `PolynomialJet.sum_smul_maxwellHilbertStress` recovers the improved translation current
+  by raising the first index. This requires symmetry and invertibility of the determinant.
+* `PolynomialJet.hasDerivAt_abs_det_rpow_mul_maxwellLagrangian_inv` gives the equivalent
+  variation with respect to the covariant metric.
 
-The algebraic identities hold over commutative rings with two invertible. The analytic
-variation requires symmetry and nonsingularity only at the point of differentiation.
+The algebraic results allow commutative rings with two invertible. The real matrix curves
+need symmetry and nonsingularity only at the point of differentiation.
 -/
 
 public section
@@ -49,6 +50,19 @@ theorem maxwellFieldContraction_def (g : Matrix ι ι R) (i j : ι) :
     maxwellFieldContraction (β := β) g i j =
       ∑ a, ∑ b, g a b • (fieldStrength i a * fieldStrength j b) :=
   (rfl)
+
+@[simp]
+theorem maxwellGaugeShift_maxwellFieldContraction (ε : PolynomialJet R ι (ι ⊕ β))
+    (g : Matrix ι ι R) (i j : ι) :
+    maxwellGaugeShift ε (maxwellFieldContraction g i j) = maxwellFieldContraction g i j := by
+  simp only [maxwellFieldContraction_def, map_sum, map_smul, map_mul,
+    maxwellGaugeShift_fieldStrength]
+
+@[simp]
+theorem evolutionaryDeriv_maxwellGauge_maxwellFieldContraction (g : Matrix ι ι R)
+    (ε : PolynomialJet R ι (ι ⊕ β)) (i j : ι) :
+    evolutionaryDeriv (maxwellGauge ε) (maxwellFieldContraction g i j) = 0 := by
+  simp [maxwellFieldContraction_def, Derivation.leibniz]
 
 theorem maxwellFieldContraction_swap {g : Matrix ι ι R} (hg : g.IsSymm) (i j : ι) :
     maxwellFieldContraction (β := β) g j i = maxwellFieldContraction g i j := by
@@ -96,9 +110,16 @@ theorem maxwellHilbertStress_def [DecidableEq ι] (g : Matrix ι ι R) (i j : ι
 theorem maxwellGaugeShift_maxwellHilbertStress [DecidableEq ι]
     (ε : PolynomialJet R ι (ι ⊕ β)) (g : Matrix ι ι R) (i j : ι) :
     maxwellGaugeShift ε (maxwellHilbertStress g i j) = maxwellHilbertStress g i j := by
-  simp only [maxwellHilbertStress, maxwellFieldContraction, map_sub, map_neg, map_sum, map_smul,
-    map_mul, maxwellGaugeShift_fieldStrength, maxwellGaugeShift_maxwellLagrangian]
+  simp [maxwellHilbertStress_def]
 
+/-- The Hilbert stress is invariant also under the infinitesimal gauge action. -/
+@[simp]
+theorem evolutionaryDeriv_maxwellGauge_maxwellHilbertStress [DecidableEq ι]
+    (g : Matrix ι ι R) (ε : PolynomialJet R ι (ι ⊕ β)) (i j : ι) :
+    evolutionaryDeriv (maxwellGauge ε) (maxwellHilbertStress g i j) = 0 := by
+  simp [maxwellHilbertStress_def]
+
+/-- The Hilbert stress is symmetric when the inverse metric is symmetric. -/
 theorem maxwellHilbertStress_swap [DecidableEq ι] {g : Matrix ι ι R} (hg : g.IsSymm) (i j : ι) :
     maxwellHilbertStress (β := β) g j i = maxwellHilbertStress g i j := by
   rw [maxwellHilbertStress, maxwellHilbertStress, maxwellFieldContraction_swap hg, hg.inv.apply]
@@ -122,20 +143,22 @@ theorem sum_smul_maxwellHilbertStress [DecidableEq ι] {g : Matrix ι ι R} (hg 
     Finset.sum_neg_distrib, h, ← Finset.sum_smul, ← Matrix.mul_apply, Matrix.mul_nonsing_inv g hdet,
     Matrix.one_apply, ite_smul, one_smul, zero_smul, maxwellStress_apply]
 
-variable (z : ι ⊕ (ι ⊕ β) × (ι →₀ ℕ) → ℝ) {g : ℝ → Matrix ι ι ℝ} {H : Matrix ι ι ℝ}
-  {t : ℝ}
-
 /-- The Hilbert tensor vanishes on jets with symmetric first derivatives of the
 potential, in particular on the second derivatives of a gauge parameter. -/
-theorem aeval_maxwellHilbertStress_of_symmetric [DecidableEq ι] (u : Matrix ι ι ℝ)
+theorem aeval_maxwellHilbertStress_eq_zero_of_symmetric [DecidableEq ι]
+    {A : Type*} [CommRing A] [Algebra R A] (z : ι ⊕ (ι ⊕ β) × (ι →₀ ℕ) → A)
+    (u : Matrix ι ι R)
     (hs : ∀ i j : ι, z (Sum.inr (Sum.inl j, Finsupp.single i 1)) =
       z (Sum.inr (Sum.inl i, Finsupp.single j 1))) (i j : ι) :
     aeval z (maxwellHilbertStress u i j) = 0 := by
-  have hf (a b : ι) : aeval z (fieldStrength (R := ℝ) a b) = 0 := by
+  have hf (a b : ι) : aeval z (fieldStrength (R := R) a b) = 0 := by
     rw [fieldStrength_def, map_sub, aeval_X, aeval_X, hs a b, sub_self]
   simp only [maxwellHilbertStress, maxwellFieldContraction, maxwellLagrangian_def,
     map_sub, map_neg, map_sum, map_smul, map_mul, hf, zero_mul, smul_zero, Finset.sum_const_zero,
     neg_zero, sub_zero]
+
+variable (z : ι ⊕ (ι ⊕ β) × (ι →₀ ℕ) → ℝ) {g : ℝ → Matrix ι ι ℝ} {H : Matrix ι ι ℝ}
+  {t : ℝ}
 
 /-- Differentiate the Maxwell Lagrangian with respect to the inverse metric, at fixed jet.
 Both inverse metrics in the raised field strength are varied. -/
@@ -143,9 +166,8 @@ theorem hasDerivAt_maxwellLagrangian (h : HasDerivAt g H t) :
     HasDerivAt (fun s ↦ aeval z (maxwellLagrangian (g s)))
       (-(1 / 2) * ∑ i, ∑ j, H i j * aeval z (maxwellFieldContraction (g t) i j)) t := by
   have entry (i j : ι) : HasDerivAt (fun s ↦ g s i j) (H i j) t := by
-    let e : Matrix ι ι ℝ →L[ℝ] ℝ :=
-      ⟨Matrix.entryLinearMap ℝ ℝ i j, continuous_id.matrix_elem i j⟩
-    exact e.hasFDerivAt.comp_hasDerivAt t h
+    simpa only [Function.comp_def, Matrix.coe_entryContinuousLinearMap] using!
+      (Matrix.entryContinuousLinearMap ℝ ℝ i j).hasFDerivAt.comp_hasDerivAt t h
   have contraction (i j : ι) :
       HasDerivAt (fun s ↦ aeval z (maxwellFieldContraction (g s) i j))
         (aeval z (maxwellFieldContraction H i j)) t := by
@@ -168,7 +190,7 @@ theorem hasDerivAt_maxwellLagrangian (h : HasDerivAt g H t) :
 
 /-- **Metric variation of the Maxwell density.** Twice its derivative divided by the density
 factor pairs the variation of the inverse metric with the symmetric Hilbert stress. -/
-theorem hasDerivAt_maxwellDensity [DecidableEq ι] (h : HasDerivAt g H t)
+theorem hasDerivAt_abs_det_rpow_mul_maxwellLagrangian [DecidableEq ι] (h : HasDerivAt g H t)
     (hs : (g t).IsSymm) (hne : (g t).det ≠ 0) :
     HasDerivAt (fun s ↦ |(g s).det| ^ (-(1 : ℝ) / 2) * aeval z (maxwellLagrangian (g s)))
       (|(g t).det| ^ (-(1 : ℝ) / 2) / 2 *
@@ -186,7 +208,7 @@ theorem hasDerivAt_maxwellDensity [DecidableEq ι] (h : HasDerivAt g H t)
 /-- The equivalent **covariant metric variation**. Here `g` is the metric itself, so
 the Lagrangian takes its inverse. Varying the inverse introduces a minus sign, and both
 indices of the stress contracted with `H` are now raised. -/
-theorem hasDerivAt_maxwellDensity_inv [DecidableEq ι] (h : HasDerivAt g H t)
+theorem hasDerivAt_abs_det_rpow_mul_maxwellLagrangian_inv [DecidableEq ι] (h : HasDerivAt g H t)
     (hs : (g t).IsSymm) (hne : (g t).det ≠ 0) :
     HasDerivAt (fun s ↦ |(g s).det| ^ ((1 : ℝ) / 2) * aeval z (maxwellLagrangian (g s)⁻¹))
       (-(|(g t).det| ^ ((1 : ℝ) / 2) / 2) * ∑ a, ∑ b, H a b *
@@ -195,7 +217,7 @@ theorem hasDerivAt_maxwellDensity_inv [DecidableEq ι] (h : HasDerivAt g H t)
   have hvol (u : Matrix ι ι ℝ) : |u⁻¹.det| ^ (-(1 : ℝ) / 2) = |u.det| ^ ((1 : ℝ) / 2) := by
     rw [Matrix.det_nonsing_inv, Ring.inverse_eq_inv, abs_inv, ← Real.rpow_neg_eq_inv_rpow,
       neg_div, neg_neg]
-  have hv := hasDerivAt_maxwellDensity z (h.matrix_inv hne.isUnit) hs.inv
+  have hv := hasDerivAt_abs_det_rpow_mul_maxwellLagrangian z (h.matrix_inv hne.isUnit) hs.inv
     ((g t).isUnit_nonsing_inv_det hne.isUnit).ne_zero
   simp only [hvol, Matrix.neg_apply, neg_mul, Finset.sum_neg_distrib] at hv
   let T := Matrix.of (fun i j ↦ aeval z (maxwellHilbertStress (g t)⁻¹ i j))
