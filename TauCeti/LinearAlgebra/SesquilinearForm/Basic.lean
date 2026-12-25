@@ -34,6 +34,11 @@ A nonzero `σ`-Hermitian form over a commutative semiring without zero divisors 
 involutive: `σ (σ (B x y)) = B x y` for all `x` and `y`, and scaling `y` by `a` cancels a nonzero
 value `B x y`.
 
+Symmetry, nonnegativity and positive semidefiniteness pass to the pullback
+`(x, y) ↦ B (f x) (f y)` of a sesquilinear form along any linear map `f`. For the inclusion of a
+submodule this is the restriction of the form, and for the inverse of a linear equivalence it is
+the form written in new coordinates.
+
 ## Main results
 
 * `LinearMap.isSymm_iff_eq_star`: `a.IsSymm` holds if and only if `∀ u v, a u v = star (a v u)`.
@@ -46,6 +51,9 @@ value `B x y`.
 * `LinearMap.eq_zero_of_forall_apply_self_eq_zero`: over a commutative ring with an involution
   moving some `z` with `z - σ z` cancellable, a sesquilinear form vanishing on the diagonal is
   zero.
+* `LinearMap.IsSymm.comp_compl₂`, `LinearMap.IsNonneg.comp_compl₂`,
+  `LinearMap.IsPosSemidef.comp_compl₂`: the pullback `(x, y) ↦ B (f x) (f y)` along a linear map
+  `f` keeps symmetry, nonnegativity and positive semidefiniteness.
 * `TauCeti.scalarSesqForm R a`: the sesquilinear form `(x, y) ↦ star x * a * y` on `R`, for any
   `a` in a commutative star semiring.
 -/
@@ -114,6 +122,33 @@ theorem eq_zero_of_forall_apply_self_eq_zero {K V : Type*} [CommRing K] [AddComm
   simp only [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, hswap x y, RingHom.id_apply] at h
   have h' : (z - σ z) * B x y = 0 := by linear_combination h
   simpa using (mul_right_mem_nonZeroDivisors_eq_zero_iff hz).1 (by rwa [mul_comm] at h')
+
+/-! ### Pullback along a linear map -/
+
+section Pullback
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N]
+
+/-- The pullback `(x, y) ↦ B (f x) (f y)` of a symmetric sesquilinear form along a linear map is
+symmetric. -/
+theorem IsSymm.comp_compl₂ {I : R →+* R} {B : M →ₛₗ[I] M →ₗ[R] R} (hB : B.IsSymm)
+    (f : N →ₗ[R] M) : ((B.comp f).compl₂ f).IsSymm :=
+  ⟨fun x y ↦ hB.eq (f x) (f y)⟩
+
+/-- The pullback `(x, y) ↦ B (f x) (f y)` of a nonnegative sesquilinear form along a linear map is
+nonnegative. -/
+theorem IsNonneg.comp_compl₂ [LE R] {I₁ I₂ : R →+* R} {B : M →ₛₗ[I₁] M →ₛₗ[I₂] R}
+    (hB : B.IsNonneg) (f : N →ₗ[R] M) : ((B.comp f).compl₂ f).IsNonneg :=
+  ⟨fun x ↦ hB.nonneg (f x)⟩
+
+/-- The pullback `(x, y) ↦ B (f x) (f y)` of a positive semidefinite sesquilinear form along a
+linear map is positive semidefinite. -/
+theorem IsPosSemidef.comp_compl₂ [LE R] {I : R →+* R} {B : M →ₛₗ[I] M →ₗ[R] R}
+    (hB : B.IsPosSemidef) (f : N →ₗ[R] M) : ((B.comp f).compl₂ f).IsPosSemidef :=
+  ⟨hB.isSymm.comp_compl₂ f, hB.isNonneg.comp_compl₂ f⟩
+
+end Pullback
 
 end LinearMap
 
