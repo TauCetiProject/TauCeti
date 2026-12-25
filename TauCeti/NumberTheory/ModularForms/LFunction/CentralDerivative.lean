@@ -13,9 +13,10 @@ import TauCeti.NumberTheory.LSeries.CentralDerivative
 /-!
 # The derivative of the level-`N` completed L-function at a zero
 
-The level-`N` completed L-function `CuspForm.frickeCompletedL f N` of a cusp form `f` is
+Away from the zeros of `Gammaℂ` (the non-positive integers), the level-`N` completed
+L-function `CuspForm.frickeCompletedL f N` of a cusp form `f` is
 `N^(s/2) (2π)^(-s) Γ(s) L(s, f)`. Its archimedean factor is half of Mathlib's
-`Complex.Gammaℂ s = 2 (2π)^(-s) Γ(s)`, so it is half of the completion
+`Complex.Gammaℂ s = 2 (2π)^(-s) Γ(s)`, so away from those points it is half of the completion
 `N^(s/2) Γ_ℂ(s) L(s, f)`.
 
 At a zero `s₀` of `L(·, f)` with `Γ_ℂ(s₀) ≠ 0`, its derivative is
