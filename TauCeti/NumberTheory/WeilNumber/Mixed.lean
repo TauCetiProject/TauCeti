@@ -139,9 +139,7 @@ theorem isMixed_of_subsingleton [Subsingleton V] : IsMixed q F :=
 `q`-number of some integer weight. -/
 theorem isMixed_iff_forall_hasEigenvalue [IsAlgClosed K] :
     IsMixed q F ↔ ∀ α, F.HasEigenvalue α → ∃ n : ℤ, IsWeilNumber q n α := by
-  simp only [isMixed_iff_forall_mem_aroots K, LinearMap.mem_aroots_charpoly_iff,
-    End.hasEigenvalue_iff_isRoot_charpoly, IsRoot.def, aeval_def, eval₂_eq_eval_map,
-    Algebra.algebraMap_self, map_id]
+  simp only [isMixed_iff_forall_mem_aroots K, End.hasEigenvalue_iff_mem_aroots_charpoly]
 
 /-- Mixedness depends only on the characteristic polynomial, up to an extension `f : K → L` of the
 coefficient field: if the characteristic polynomial of `G` is the image under `f` of that of `F`,
