@@ -94,9 +94,11 @@ theorem pgf_binomial (n : ℕ) (p : unitInterval) (t : ℝ) :
 /-- If `f · k : unitInterval → E` is continuous for every `k ≤ n`, then the binomial expectation
 `p ↦ ∫ k, f p k ∂Bin(n, p)` is continuous on `unitInterval`. -/
 theorem continuous_integral_binomial {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (n : ℕ) {f : unitInterval → ℕ → E}
+    (n : ℕ) {f : unitInterval → ℕ → E}
     (hf : ∀ k ≤ n, Continuous fun p ↦ f p k) :
     Continuous fun p : unitInterval ↦ ∫ k, f p k ∂Bin(n, p) := by
+  by_cases hE : CompleteSpace E; swap
+  · simpa [integral_of_not_completeSpace hE] using continuous_const
   simp_rw [integral_binomial]
   refine continuous_finsetSum _ fun k hk ↦ Continuous.smul ?_ (hf k (Finset.mem_Iic.1 hk))
   fun_prop
@@ -104,7 +106,7 @@ theorem continuous_integral_binomial {E : Type*} [NormedAddCommGroup E] [NormedS
 /-- If `f · k : unitInterval → E` is continuous for every `k ≤ n`, then the binomial expectation
 `p ↦ ∫ k, f p k ∂Bin(n, p)` is integrable against every finite measure on `unitInterval`. -/
 theorem integrable_integral_binomial {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (n : ℕ) {f : unitInterval → ℕ → E}
+    (n : ℕ) {f : unitInterval → ℕ → E}
     (hf : ∀ k ≤ n, Continuous fun p ↦ f p k) (π : Measure unitInterval) [IsFiniteMeasure π] :
     Integrable (fun p : unitInterval ↦ ∫ k, f p k ∂Bin(n, p)) π :=
   (continuous_integral_binomial n hf).integrable_of_compactSpace

@@ -12,6 +12,7 @@ public import TauCeti.Statistics.LinearModel.OneWay
 import TauCeti.Algebra.BigOperators.Finset.SquaredDeviation
 import TauCeti.Data.Fintype.BoolFun
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Probability.Distributions.BetaBinomial.Posterior
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 import TauCeti.Probability.Moments.Variance
@@ -42,7 +43,7 @@ and every Bayes rule for any probability prior on `[0, 1]` has Bayes risk at mos
 minimax risk and `Beta(√n / 2, √n / 2)` as a least favorable prior.
 
 The exact conditional-variance decomposition for randomized rules
-(`TauCeti.risk_sub_sq_eq_add_integral_variance_of_abs_le`)
+(`TauCeti.risk_sub_sq_eq_add_integral_variance_of_memLp`)
 and the exact Pythagorean fiberwise decomposition over the success count for independent Bernoulli
 samples (`TauCeti.integral_pi_bernoulliMeasure_sub_sq_eq_add`) transfer all three conclusions—Bayes
 optimality, admissibility, and minimaxity—to randomized rules with actions in `[0, 1]` and to
@@ -275,13 +276,11 @@ theorem isAdmissibleRisk_binomial_add_div (n : ℕ) {a b : ℝ} (ha : 0 < a) (hb
     IsAdmissibleRisk (fun (δ : ℕ → ℝ) (p : I) ↦ ∫ k, (δ k - (p : ℝ)) ^ 2 ∂Bin(n, p))
       (fun k ↦ ((k : ℝ) + a) / (n + a + b)) := by
   have := isProbabilityMeasureBeta ha hb
-  refine (isBayesRule_binomial_betaMeasure n ha hb).isAdmissibleRisk_of_unique
-    (fun δ _ ↦ integrable_integral_binomial n (fun _ _ ↦ by fun_prop) _)
-    fun δ hδ ↦ funext fun p ↦ ?_
-  have heq := eq_add_div_of_isBayesRule_binomial_betaMeasure n ha hb hδ
-  refine integral_congr_ae ?_
-  filter_upwards [ae_le_of_hasLaw_binomial (HasLaw.id (μ := Bin(n, p)))] with k hk
-  rw [heq k hk]
+  have := isOpenPosMeasure_map_projIcc_betaMeasure ha hb
+  exact (isBayesRule_binomial_betaMeasure n ha hb).isAdmissibleRisk_of_continuous
+    (continuous_integral_binomial n fun _ _ ↦ by fun_prop)
+    fun δ _ ↦ ⟨integrable_integral_binomial n (fun _ _ ↦ by fun_prop) _,
+      continuous_integral_binomial n fun _ _ ↦ by fun_prop⟩
 
 /-- **Minimax estimation of a binomial proportion.** For `n ≠ 0`, the constant-risk estimator
 `k ↦ (k + √n / 2) / (n + √n)` is minimax under squared-error loss, and every Bayes rule for any
@@ -313,21 +312,22 @@ private theorem risk_binomial_unitInterval_eq_add_variance (n : ℕ) (κ : Kerne
     risk (binomial n) (fun p a : I ↦ ((a : ℝ) - p) ^ 2) κ p =
       (∫ k, ((∫ a : I, (a : ℝ) ∂κ k) - (p : ℝ)) ^ 2 ∂Bin(n, p)) +
         ∫ k, Var[(Subtype.val : I → ℝ); κ k] ∂Bin(n, p) :=
-  risk_sub_sq_eq_add_integral_variance_of_abs_le (P := binomial n) (θ := p) (C := 1)
-    Subtype.val continuous_subtypeVal.aestronglyMeasurable
-    (ae_of_all _ fun a ↦ by rw [abs_of_nonneg a.property.1]; exact a.property.2)
+  risk_sub_sq_eq_add_integral_variance_of_memLp (P := binomial n) (θ := p) Subtype.val
+    (MemLp.of_bound continuous_subtypeVal.aestronglyMeasurable 1
+      (ae_of_all _ fun a ↦ by
+        rw [Real.norm_eq_abs, abs_of_nonneg a.property.1]
+        exact a.property.2))
 
-private theorem integrable_risk_binomial_unitInterval (n : ℕ) (κ : Kernel ℕ I) [IsMarkovKernel κ]
-    (π : Measure I) [IsFiniteMeasure π] :
-    Integrable (risk (binomial n) (fun p d : I ↦ ((d : ℝ) - p) ^ 2) κ) π := by
+private theorem continuous_risk_binomial_unitInterval (n : ℕ) (κ : Kernel ℕ I) [IsMarkovKernel κ] :
+    Continuous (risk (binomial n) (fun p d : I ↦ ((d : ℝ) - p) ^ 2) κ) := by
   have heq : risk (binomial n) (fun p d : I ↦ ((d : ℝ) - p) ^ 2) κ =
       (fun p : I ↦ ∫ k, ((∫ d : I, (d : ℝ) ∂κ k) - (p : ℝ)) ^ 2 ∂Bin(n, p)) +
         fun p : I ↦ ∫ k, Var[(Subtype.val : I → ℝ); κ k] ∂Bin(n, p) :=
     funext (risk_binomial_unitInterval_eq_add_variance n κ)
   rw [heq]
-  exact (integrable_integral_binomial n (fun _ _ ↦ by fun_prop) π).add
-    (integrable_integral_binomial n
-      (f := fun _ k ↦ Var[(Subtype.val : I → ℝ); κ k]) (fun _ _ ↦ continuous_const) π)
+  exact (continuous_integral_binomial n fun _ _ ↦ by fun_prop).add
+    (continuous_integral_binomial n
+      (f := fun _ k ↦ Var[(Subtype.val : I → ℝ); κ k]) fun _ _ ↦ continuous_const)
 
 /-- For nonnegative `a, b ≥ 0`, the deterministic Markov kernel obtained by projecting
 `k ↦ (k + a) / (n + a + b)` onto `[0, 1]` has the same binomial squared-error risk as the
@@ -363,7 +363,8 @@ theorem isBayesRule_risk_binomial_betaMeasure (n : ℕ) {a b : ℝ} (ha : 0 < a)
       ((betaMeasure a b).map (Set.projIcc (0 : ℝ) 1 zero_le_one)) δ₀ := by
   intro δ₀
   have := isProbabilityMeasureBeta ha hb
-  refine ⟨integrable_risk_binomial_unitInterval n δ₀.val _, fun ⟨κ, hκ⟩ hκi ↦ ?_⟩
+  refine ⟨(continuous_risk_binomial_unitInterval n δ₀.val).integrable_of_compactSpace,
+    fun ⟨κ, hκ⟩ hκi ↦ ?_⟩
   simp_rw [δ₀, risk_binomial_projIcc_add_div n ha.le hb.le]
   refine ((isBayesRule_binomial_betaMeasure n ha hb).integral_le
     (fun k ↦ ∫ d : I, (d : ℝ) ∂κ k)
@@ -371,20 +372,6 @@ theorem isBayesRule_risk_binomial_betaMeasure (n : ℕ) {a b : ℝ} (ha : 0 < a)
   refine integral_mono (integrable_integral_binomial n (fun _ _ ↦ by fun_prop) _) hκi fun p ↦ ?_
   rw [risk_binomial_unitInterval_eq_add_variance n κ p]
   exact le_add_of_nonneg_right (integral_nonneg fun _ ↦ variance_nonneg _ _)
-
-private theorem variance_eq_zero_of_integral_variance_eq_zero {n : ℕ} {a b : ℝ}
-    (ha : 0 < a) (hb : 0 < b) (κ : Kernel ℕ I)
-    (hzero : ∫ q : I, ∫ k, Var[(Subtype.val : I → ℝ); κ k] ∂Bin(n, q)
-      ∂((betaMeasure a b).map (Set.projIcc (0 : ℝ) 1 zero_le_one)) = 0)
-    {k : ℕ} (hk : k ≤ n) : Var[(Subtype.val : I → ℝ); κ k] = 0 := by
-  have := isProbabilityMeasureBeta ha hb
-  rw [integral_map continuous_projIcc.measurable.aemeasurable
-      (continuous_integral_binomial n (f := fun _ k ↦ Var[(Subtype.val : I → ℝ); κ k])
-        (fun _ _ ↦ continuous_const)).aestronglyMeasurable,
-    ← integral_betaBinomialMeasure_eq_integral ha hb] at hzero
-  have hae := (integral_eq_zero_iff_of_nonneg (fun _ ↦ variance_nonneg _ _)
-    (integrable_betaBinomialMeasure _ n a b)).1 hzero
-  exact ae_iff_of_countable.1 hae k ((betaBinomialMeasure_singleton_ne_zero_iff ha hb n k).2 hk)
 
 /-- For `a, b > 0`, the deterministic posterior-mean rule `k ↦ (k + a) / (n + a + b)` is
 admissible among all randomized rules with actions in `[0, 1]`. -/
@@ -396,34 +383,12 @@ theorem isAdmissibleRisk_risk_binomial_add_div (n : ℕ) {a b : ℝ} (ha : 0 < a
     IsAdmissibleRisk (fun κ : {κ : Kernel ℕ I // IsMarkovKernel κ} ↦
         risk (binomial n) (fun p d : I ↦ ((d : ℝ) - p) ^ 2) κ.val) δ₀ := by
   intro δ₀
-  set π := (betaMeasure a b).map (Set.projIcc (0 : ℝ) 1 zero_le_one)
   have := isProbabilityMeasureBeta ha hb
-  refine (isBayesRule_risk_binomial_betaMeasure n ha hb).isAdmissibleRisk_of_unique
-    (fun κ _ ↦ let _ := κ.property; integrable_risk_binomial_unitInterval n κ.val π)
-    fun ⟨κ, hκ⟩ hBayes ↦ funext fun p ↦ ?_
-  have hle : ∫ q, ((∫ k, ((∫ d : I, (d : ℝ) ∂κ k) - (q : ℝ)) ^ 2 ∂Bin(n, q)) +
-      ∫ k, Var[(Subtype.val : I → ℝ); κ k] ∂Bin(n, q)) ∂π ≤
-      ∫ q, ∫ k, (((k : ℝ) + a) / (n + a + b) - q) ^ 2 ∂Bin(n, q) ∂π := by
-    simpa only [δ₀, risk_binomial_projIcc_add_div n ha.le hb.le,
-      risk_binomial_unitInterval_eq_add_variance n κ] using
-      hBayes.integral_le δ₀ (integrable_risk_binomial_unitInterval n δ₀.val π)
-  obtain ⟨hmean_bayes, hvar_zero⟩ :=
-    (isBayesRule_binomial_betaMeasure n ha hb).isBayesRule_and_integral_eq_zero
-      (integrable_integral_binomial n (fun _ _ ↦ by fun_prop) π)
-      (integrable_integral_binomial n
-        (f := fun _ k ↦ Var[(Subtype.val : I → ℝ); κ k]) (fun _ _ ↦ continuous_const) π)
-      (ae_of_all _ fun _ ↦ integral_nonneg fun _ ↦ variance_nonneg _ _) hle
-  have hmean_eq := eq_add_div_of_isBayesRule_binomial_betaMeasure n ha hb hmean_bayes
-  rw [risk_binomial_unitInterval_eq_add_variance n κ p,
-    risk_binomial_projIcc_add_div n ha.le hb.le p]
-  have hv0 : ∫ k, Var[(Subtype.val : I → ℝ); κ k] ∂Bin(n, p) = 0 :=
-    integral_eq_zero_of_ae <|
-      (ae_le_of_hasLaw_binomial (HasLaw.id (μ := Bin(n, p)))).mono fun k hk ↦
-        variance_eq_zero_of_integral_variance_eq_zero ha hb κ hvar_zero hk
-  rw [hv0, add_zero]
-  refine integral_congr_ae ?_
-  filter_upwards [ae_le_of_hasLaw_binomial (HasLaw.id (μ := Bin(n, p)))] with k hk
-  rw [hmean_eq k hk]
+  have := isOpenPosMeasure_map_projIcc_betaMeasure ha hb
+  exact (isBayesRule_risk_binomial_betaMeasure n ha hb).isAdmissibleRisk_of_continuous
+    (continuous_risk_binomial_unitInterval n δ₀.val)
+    fun ⟨κ, hκ⟩ _ ↦ ⟨(continuous_risk_binomial_unitInterval n κ).integrable_of_compactSpace,
+      continuous_risk_binomial_unitInterval n κ⟩
 
 /-- **Minimax estimation among randomized rules.** For `n ≠ 0`, the deterministic shrinkage rule
 `k ↦ (k + √n / 2) / (n + √n)` is minimax among all Markov kernels `κ : Kernel ℕ I` under
@@ -453,7 +418,8 @@ theorem isMinimaxRule_risk_binomial_sqrt {n : ℕ} (hn : n ≠ 0) :
     funext fun k ↦ by congr 1; ring
   refine IsMinimaxRule.of_isBayesRule_of_const
     (by simpa only [δ₀, halg] using isBayesRule_risk_binomial_betaMeasure n hpos hpos)
-    (fun ⟨κ, hκ⟩ _ ↦ integrable_risk_binomial_unitInterval n κ _) fun p ↦ ?_
+    (fun ⟨κ, hκ⟩ _ ↦ (continuous_risk_binomial_unitInterval n κ).integrable_of_compactSpace)
+    fun p ↦ ?_
   have hr := risk_binomial_projIcc_add_div n hpos.le hpos.le p
   simp only [show (n : ℝ) + √n / 2 + √n / 2 = n + √n by ring] at hr
   exact hr.trans (integral_sqrt_div_sub_sq_binomial hn p)

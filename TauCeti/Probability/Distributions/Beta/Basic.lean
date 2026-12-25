@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
@@ -38,6 +39,9 @@ that the beta law is carried by `[0, 1]`, so every exponential moment exists.
 * `TauCeti.Probability.ae_mem_Ioo_map_projIcc_betaMeasure` — pushing a beta law onto `[0, 1]` via
   `Set.projIcc` gives a measure concentrated on `(0, 1)`;
 * `TauCeti.Probability.support_betaMeasure` — the exact topological support at positive shapes;
+* `TauCeti.Probability.isOpenPosMeasure_map_projIcc_betaMeasure` — pushing a beta law with
+  positive shapes onto `[0, 1]` via `Set.projIcc` gives a measure positive on every nonempty open
+  set;
 * `TauCeti.Probability.integrable_pow_betaMeasure` and
   `TauCeti.Probability.integrable_pow_abs_betaMeasure` — integrability of natural powers;
 * `TauCeti.Probability.withDensity_rpow_mul_one_sub_rpow_betaMeasure` — without normalizing,
@@ -257,6 +261,18 @@ theorem support_betaMeasure {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) :
     Measure.support_withDensity_eq_closure (f := betaPDF α β)
       (measurable_betaPDFReal α β).ennreal_ofReal isOpen_Ioo hsupp,
     closure_Ioo zero_ne_one]
+
+/-- Pushing a beta law with positive shape parameters onto `[0, 1]` via `Set.projIcc` gives a
+measure positive on every nonempty open subset of `unitInterval`. -/
+theorem isOpenPosMeasure_map_projIcc_betaMeasure {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) :
+    ((betaMeasure α β).map (Set.projIcc (0 : ℝ) 1 zero_le_one)).IsOpenPosMeasure where
+  open_pos U hU hne := by
+    obtain ⟨p, hpU⟩ := hne
+    have hp_supp : p ∈ ((betaMeasure α β).map (Set.projIcc (0 : ℝ) 1 zero_le_one)).support := by
+      rw [← (Set.projIcc_of_mem zero_le_one p.property).trans (p.coe_eta _)]
+      exact Measure.mem_support_map_of_continuousAt continuous_projIcc.measurable.aemeasurable
+        continuous_projIcc.continuousAt (by rw [support_betaMeasure hα hβ]; exact p.property)
+    exact ((Measure.mem_support_iff_forall p).1 hp_supp U (hU.mem_nhds hpU)).ne'
 
 private lemma betaPDFReal_mul_rpow_mul_one_sub_rpow {α β q s x : ℝ}
     (hx : x ∈ Ioo (0 : ℝ) 1) :

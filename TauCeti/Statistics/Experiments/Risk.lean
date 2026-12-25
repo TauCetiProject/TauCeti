@@ -19,11 +19,11 @@ import Mathlib.Probability.Kernel.MeasurableIntegral
 The risk of a randomized decision rule is the expected loss under the action distribution
 induced by the sampling law. For squared-error loss on an a.e. strongly measurable real feature of
 the action under a Markov rule—assuming almost everywhere finite conditional second moments and
-integrability of the squared conditional-mean error and conditional variance, or more simply an
-almost surely bounded feature under a finite sampling measure—the risk decomposes into the
+integrability of the squared conditional-mean error and conditional variance, or more simply a
+feature in `L²(κ ∘ₘ P θ)` under a finite sampling measure—the risk decomposes into the
 squared-error risk of the conditional expectation plus the expected conditional variance
 (`TauCeti.risk_sub_sq_eq_add_integral_variance` and
-`TauCeti.risk_sub_sq_eq_add_integral_variance_of_abs_le`). A garbling is a parameter-independent
+`TauCeti.risk_sub_sq_eq_add_integral_variance_of_memLp`). A garbling is a parameter-independent
 kernel applied to the observation. A rule for the garbled experiment can be composed with that
 kernel to preserve its action law and hence its risk at every parameter.
 
@@ -135,20 +135,18 @@ theorem risk_sub_sq_eq_add_integral_variance [IsMarkovKernel κ]
   filter_upwards [hκ] with x hx
   simpa only [add_comm] using integral_sub_sq_eq_variance_add hx (g θ)
 
-/-- **Conditional-variance decomposition of squared-error risk for bounded actions.** Under a
-finite sampling measure `P θ`, any Markov rule `κ` and `(κ ∘ₘ P θ)`-almost surely bounded a.e.
-strongly measurable real action feature `φ` automatically satisfy the finite-moment and
-integrability hypotheses of `TauCeti.risk_sub_sq_eq_add_integral_variance`. -/
-theorem risk_sub_sq_eq_add_integral_variance_of_abs_le [IsFiniteMeasure (P θ)]
-    [IsMarkovKernel κ] (g : Θ → ℝ) {φ : A → ℝ} (hφ : AEStronglyMeasurable φ (κ ∘ₘ P θ))
-    {C : ℝ} (hC : ∀ᵐ a ∂(κ ∘ₘ P θ), |φ a| ≤ C) :
+/-- **Conditional-variance decomposition of squared-error risk for square-integrable actions.**
+Under a finite sampling measure `P θ`, any Markov rule `κ` and real action feature `φ` in
+`L²(κ ∘ₘ P θ)` automatically satisfy the finite-moment and integrability hypotheses of
+`TauCeti.risk_sub_sq_eq_add_integral_variance`. -/
+theorem risk_sub_sq_eq_add_integral_variance_of_memLp [IsFiniteMeasure (P θ)]
+    [IsMarkovKernel κ] (g : Θ → ℝ) {φ : A → ℝ} (hφ : MemLp φ 2 (κ ∘ₘ P θ)) :
     risk P (fun θ a ↦ (φ a - g θ) ^ 2) κ θ =
-      (∫ x, ((∫ a, φ a ∂κ x) - g θ) ^ 2 ∂P θ) + ∫ x, Var[φ; κ x] ∂P θ := by
-  have h : MemLp φ 2 (κ ∘ₘ P θ) :=
-    MemLp.of_bound hφ C (hC.mono fun a ha ↦ by simpa only [Real.norm_eq_abs] using ha)
-  exact risk_sub_sq_eq_add_integral_variance g hφ (Measure.ae_memLp_bind κ.aemeasurable h)
-    ((κ.memLp_integral one_le_two h).sub (memLp_const (g θ))).integrable_sq
-    (κ.integrable_variance h)
+      (∫ x, ((∫ a, φ a ∂κ x) - g θ) ^ 2 ∂P θ) + ∫ x, Var[φ; κ x] ∂P θ :=
+  risk_sub_sq_eq_add_integral_variance g hφ.aestronglyMeasurable
+    (Measure.ae_memLp_bind κ.aemeasurable hφ)
+    ((κ.memLp_integral one_le_two hφ).sub (memLp_const (g θ))).integrable_sq
+    (κ.integrable_variance hφ)
 
 /-- `Q` is a garbling of `P` if one Markov kernel transforms every sampling law of `P` into the
 corresponding sampling law of `Q`. -/
