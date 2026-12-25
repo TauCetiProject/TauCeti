@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Basic
 
 import Mathlib.Topology.Maps.Strict.Basic
 import TauCeti.Analysis.AbsoluteValue.Complex
+import TauCeti.Analysis.Normed.Algebra.RealField
 import TauCeti.Analysis.Normed.Field.Archimedean
 
 /-!
@@ -28,10 +29,10 @@ they are equal or complex conjugate. So the fibre of `(Spec A / ℤ)^an` over th
 
 * `TauCeti.AffineAnalytification.toSpectrum_ofComplexPoint`: `a ↦ ‖φ a‖` lies over `|·|_∞`.
 * `TauCeti.AffineAnalytification.exists_ofComplexPoint_eq`: every point over `|·|_∞` is of this
-  form. Its completed residue field is a complete normed field in which `‖2‖ = 2`, hence `ℝ` or `ℂ`
-  with the usual absolute value by Ostrowski's theorem
-  (`NormedField.exists_ringEquiv_real_or_complex_norm_eq_rpow`), and the complex point is the
-  residue map followed by an isometric embedding into `ℂ`.
+  form. Its completed residue field is a complete normed field in which `‖2‖ = 2`, so it contains
+  `ℝ` isometrically (`NormedField.exists_ringHom_real_norm_eq_rpow`) and hence embeds isometrically
+  in `ℂ` (`RingHom.exists_comp_eq_ofRealHom_and_norm_eq`). The complex point is the residue map
+  followed by this embedding.
 * `TauCeti.AffineAnalytification.ofComplexPoint_eq_ofComplexPoint_iff`: `φ` and `ψ` give the same
   point exactly when `ψ = φ` or `ψ = conj ∘ φ`, by `RingHom.forall_norm_apply_eq_iff`.
 * `TauCeti.AffineAnalytification.isProperMap_ofComplexPoint`: the map from complex points to the
@@ -118,14 +119,11 @@ theorem exists_ofComplexPoint_eq {x : AffineAnalytification ℤ A}
     simp only [toSpectrum_apply, Spectrum.normPoint_apply, map_ofNat] at h
     rw [← map_ofNat p.residueMap 2, MulRingSeminorm.norm_residueMap, coe_toMulRingSeminorm, h]
     norm_num [Int.norm_eq_abs]
-  -- By Ostrowski's theorem it embeds isometrically in `ℂ`.
-  obtain ⟨ψ, hψ⟩ : ∃ ψ : p.ResidueField →+* ℂ, ∀ z, ‖ψ z‖ = ‖z‖ := by
-    have hα : Real.logb 2 ‖(2 : p.ResidueField)‖ = 1 := by
-      rw [h2, Real.logb_self_eq_one one_lt_two]
-    rcases NormedField.exists_ringEquiv_real_or_complex_norm_eq_rpow (h2 ▸ one_lt_two) with
-      ⟨e, he⟩ | ⟨e, he⟩
-    · exact ⟨Complex.ofRealHom.comp e.toRingHom, fun z ↦ by simp [he z, hα]⟩
-    · exact ⟨e.toRingHom, fun z ↦ by simp [he z, hα]⟩
+  -- So it contains `ℝ` isometrically, and hence embeds isometrically in `ℂ`.
+  have hα : Real.logb 2 ‖(2 : p.ResidueField)‖ = 1 := by
+    rw [h2, Real.logb_self_eq_one one_lt_two]
+  obtain ⟨ι, hι⟩ := NormedField.exists_ringHom_real_norm_eq_rpow (h2 ▸ one_lt_two)
+  obtain ⟨ψ, -, hψ⟩ := ι.exists_comp_eq_ofRealHom_and_norm_eq fun r ↦ by simp [hι r, hα]
   exact ⟨(ψ.comp p.residueMap).toIntAlgHom, ext fun a ↦ by simp [hψ, p]⟩
 
 /-- The image of the complex points in `(Spec A / ℤ)^an` is the fibre of the structure map over the
