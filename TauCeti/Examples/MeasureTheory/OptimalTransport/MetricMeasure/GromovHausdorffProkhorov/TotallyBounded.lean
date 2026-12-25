@@ -45,7 +45,7 @@ example : ghpEDist ((volume : Measure I).map id)
   simpa using AEMeasurable.ghpEDist_map_le_of_denseRange (m := (volume : Measure I)) (η := 0)
     aemeasurable_id measurable_up.aemeasurable denseRange_id
     ULift.up_surjective.denseRange fun s t ↦ by
-      simp [ULift.dist_eq]
+      simp [ULift.edist_eq]
 
 /-- The density hypothesis is needed: the constant maps of a point to a point and to `0 : I` have
 the same induced distances, but the two images are at positive distance. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Away
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 
 /-!
 # Integral ideals of integral finite ideles
@@ -24,6 +24,12 @@ Restricting further to ideles that are local units on a finite set `S` gives
 
 A nonzero integral ideal `N` is defined by an integral finite idele that is `1` at the places
 not dividing `N` (`IsDedekindDomain.FiniteAdeleRing.exists_toIntegralIdeal_eq_and_apply_eq_one`).
+
+A finite idele `t` whose fractional ideal is a nonzero integral ideal `N` is a local unit at the
+places not dividing `N`
+(`IsDedekindDomain.FiniteAdeleRing.valued_coe_units_apply_eq_one_of_toFractionalIdeal_eq`), so if
+`t y` is integral then `y` is integral away from any set `S` containing the places that divide `N`
+(`one_sub_indicatorOne_mul_mem_integralAdeles_of_toFractionalIdeal_eq`).
 
 An element of `K` lies in the fractional ideal of a finite idele `x` exactly when it is
 divisible by `x_v` in `𝒪_v` at every finite place `v`.
@@ -84,6 +90,33 @@ theorem toFractionalIdeal_le_one_iff (x : 𝔸ᶠ[R, K]ˣ) :
     rw [Units.val_zpow_eq_zpow_val, coe_unitOfPrime,
       ← Int.toNat_of_nonneg hv, zpow_natCast]
     exact pow_le_one FractionalIdeal.coeIdeal_le_one _
+
+/-- A finite idele whose fractional ideal is a nonzero integral ideal `N` is a local unit at every
+finite place that does not divide `N`. -/
+theorem valued_coe_units_apply_eq_one_of_toFractionalIdeal_eq {N : Ideal R} (hN : N ≠ ⊥)
+    {t : 𝔸ᶠ[R, K]ˣ}
+    (ht : toFractionalIdeal t = FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)
+    {v : HeightOneSpectrum R} (hv : ¬v.asIdeal ∣ N) : Valued.v ((t : 𝔸ᶠ[R, K]) v) = 1 := by
+  rw [← adicOrd_eq_zero_iff, ← count_coe_toFractionalIdeal, ht, FractionalIdeal.coe_mk0,
+    FractionalIdeal.count_coeIdeal_eq_zero_iff hN]
+  exact hv
+
+/-- Let `t` be a finite idele whose fractional ideal is a nonzero integral ideal `N`, and let `S`
+contain the finite places that divide `N`. If `t y` is integral, then `y` is integral away from
+`S`. -/
+theorem one_sub_indicatorOne_mul_mem_integralAdeles_of_toFractionalIdeal_eq {N : Ideal R}
+    (hN : N ≠ ⊥) {t : 𝔸ᶠ[R, K]ˣ}
+    (ht : toFractionalIdeal t = FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)
+    {S : Set (HeightOneSpectrum R)} (hS : ∀ v : HeightOneSpectrum R, v.asIdeal ∣ N → v ∈ S)
+    {y : 𝔸ᶠ[R, K]} (hy : (t : 𝔸ᶠ[R, K]) * y ∈ integralAdeles R K) :
+    (1 - indicatorOne (K := K) S) * y ∈ integralAdeles R K := by
+  rw [one_sub_indicatorOne, indicatorOne_mul_mem_integralAdeles_iff]
+  intro v hv
+  have h := mem_integralAdeles.1 hy v
+  rw [mem_adicCompletionIntegers]
+  rwa [mul_apply, mem_adicCompletionIntegers, map_mul,
+    valued_coe_units_apply_eq_one_of_toFractionalIdeal_eq hN ht fun h ↦ hv (hS v h),
+    one_mul] at h
 
 /-- **Membership in the fractional ideal of a finite idele.** An element `a` of `K` lies in the
 fractional ideal of `x` exactly when `x_v⁻¹ a` is integral at every finite place, that is, when
