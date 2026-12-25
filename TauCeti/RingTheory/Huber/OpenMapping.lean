@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Huber.ZeroSequenceOfUnits
 public import TauCeti.Topology.Algebra.OpenMapping.Henkel
 public import TauCeti.Topology.Algebra.Module.Bounded
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
-public import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # The open mapping theorem over a Tate ring
@@ -68,6 +67,10 @@ Mathlib's `IsModuleTopology.continuous_of_linearMap`.
   closedness of the range from `TauCeti.Huber.isClosed_of_isNoetherian`.
 * L. Henkel, *An Open Mapping Theorem for rings which have a zero sequence of units*,
   [arXiv:1407.5647](https://arxiv.org/abs/1407.5647).
+* P. Scholze, *Perfectoid spaces*, Publ. Math. IHÉS 116 (2012), §6, proof of
+  Proposition 6.10(iii): the open-mapping step giving bounded torsion, used by
+  `LinearMap.eventually_pow_smul_inter_range_subset_image_of_isTateRing` and
+  `LinearMap.eventually_pow_smul_inter_ker_subset_image_of_isTateRing`.
 
 ## Provenance
 
@@ -153,10 +156,8 @@ theorem eventually_pow_smul_inter_range_subset_image_of_isTateRing
     (ha : IsTopologicallyNilpotent a) {S : Set N} (hS : TauCeti.IsModuleBounded A S)
     {V : Set M} (hV : V ∈ 𝓝 0) :
     ∀ᶠ n : ℕ in atTop, a ^ n • (S ∩ (f.range : Set N)) ⊆ f '' V := by
-  have : TopologicalSpace.IsCompletelyMetrizableSpace f.range := hr.isCompletelyMetrizableSpace
-  have ho : IsOpenMap f.rangeRestrict :=
-    f.rangeRestrict.isOpenMap_of_isTateRing f.surjective_rangeRestrict
-      (Topology.IsInducing.subtypeVal.continuousAt_iff.mpr hfc)
+  have ho := (LinearMap.isStrictMap_iff_isOpenQuotientMap_rangeRestrict.mp
+    (f.isStrictMap_of_isClosed_range_of_isTateRing hfc hr)).isOpenMap
   have hU := ho.image_mem_nhds hV
   rw [map_zero, mem_nhds_subtype, ZeroMemClass.coe_zero] at hU
   obtain ⟨W, hW, hWU⟩ := hU
@@ -171,7 +172,7 @@ theorem eventually_pow_smul_inter_range_subset_image_of_isTateRing
 /-- **Bounded torsion from exactness over a Tate ring.** The exact-pair form of
 `LinearMap.eventually_pow_smul_inter_range_subset_image_of_isTateRing`: if `f` and `g` are exact
 and `g` is continuous, then all large powers of a topologically nilpotent `a` carry the bounded
-part `S ∩ ker g` of the cocycles into `f '' V`. Continuity of `g` gives the closed range. -/
+part `S ∩ ker g` of the cocycles into `f '' V`. Here `g` maps into a `T1` module. -/
 theorem eventually_pow_smul_inter_ker_subset_image_of_isTateRing
     [TopologicalSpace.IsCompletelyMetrizableSpace N] {P : Type*} [AddCommGroup P]
     [TopologicalSpace P] [T1Space P] [Module A P] (f : M →ₗ[A] N) {g : N →ₗ[A] P}
