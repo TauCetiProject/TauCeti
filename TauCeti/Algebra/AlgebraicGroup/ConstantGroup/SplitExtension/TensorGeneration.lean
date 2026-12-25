@@ -191,17 +191,17 @@ theorem nonempty_retract_biproduct {ι : Type*} [Finite ι] {E : FGComoduleCat.{
       by_cases hk : k = j
       · subst hk; simpa using hv k
       · simp [hk]
-  let r (j : ι) : X j ⟶ E := ofHom <| h.averageHom (φ j) (hb.mem j)
+  let r (j : ι) : X j ⟶ E := ofHom <| h.sumConjHom (φ j) (hb.mem j)
   refine ⟨⟨biproduct.lift i, biproduct.desc r, ?_⟩⟩
   rw [biproduct.lift_desc]
   have hj (j k : ι) : r j (i j (b (k, 1))) = if j = k then b (k, 1) else 0 := by
     have hi : i j (b (k, 1)) = Pi.single (M := fun _ ↦ X j) j (v j) k :=
       (ofHom_apply _ _).trans <| by rw [h.orbitHom_basis, map_one, map_one, one_apply_eq_self]
-    have hr (x : X j) : r j x = h.averageHom (φ j) (hb.mem j) x := ofHom_apply _ x
+    have hr (x : X j) : r j x = h.sumConjHom (φ j) (hb.mem j) x := ofHom_apply _ x
     rw [hi, hr]
     split_ifs with hjk
     · subst hjk
-      rw [Pi.single_eq_same, h.averageHom_apply_of_dual (hv j) (hφ j) (hφ' j) (hb.mem j)]
+      rw [Pi.single_eq_same, h.sumConjHom_apply_of_dual (hv j) (hφ j) (hφ' j) (hb.mem j)]
     · rw [Pi.single_eq_of_ne (Ne.symm hjk), map_zero]
   have key := hb.hom_ext (φ := (∑ j, i j ≫ r j).hom) (ψ := (𝟙 E : E ⟶ E).hom) fun k ↦ by
     rw [← Comodule.Hom.coe_toLinearMap, ← Comodule.Hom.coe_toLinearMap, hom_toLinearMap_apply,

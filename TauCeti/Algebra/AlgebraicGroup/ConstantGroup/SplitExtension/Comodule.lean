@@ -131,9 +131,13 @@ theorem map_restrictMulRight_comul (γ δ : Γ) (x : C) :
       (comul (R := R) x) = comul (f.restrictMulRight (s (γ * δ)) x) := by
   have hcomul (y : C) : comul (R := R) (f y) =
       (f : C →ₐ[R] D).toLinearMap.rTensor D (corestrictCoact f.toCoalgHom y) := by
-    rw [corestrictCoact_apply, instSelf_coact, ← LinearMap.comp_apply, LinearMap.rTensor_comp_map,
-      LinearMap.comp_id, BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
-      AlgHom.toLinearMap_eq_coe, BialgHom.toAlgHom_toLinearMap, CoalgHomClass.map_comp_comul_apply]
+    -- This is the statement that `f` is a morphism from the corestriction of `C` to `D`.
+    let : Comodule R D C := Corestrict f.toCoalgHom
+    have hy := LinearMap.congr_fun f.toCoalgHom.toComoduleHom.map_coact y
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, CoalgHom.toComoduleHom_toLinearMap,
+      corestrict_coact, instSelf_coact, ← LinearMap.rTensor_def,
+      BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap] at hy
+    exact hy.symm
   have hL : (f.restrictMulRight (s γ)).toLinearMap =
       (f : C →ₐ[R] D).toLinearMap ∘ₗ basePointsRepresentation (H := C) C (s γ) := by
     ext y

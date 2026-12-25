@@ -25,10 +25,10 @@ spaces are those of `TauCeti.DiagonalizableGroup.weightSpace`.
 The building blocks are the representations with a basis `b (i, γ)`, for `i` in a set `ι` and `γ` in
 `Γ`, such that `δ • b (i, γ) = b (i, δ * γ)` and `b (i, 1)` has a given weight `wt i`. A morphism
 from such a representation to `V` is a choice of a vector of weight `wt i` in `V` for each `i`. In
-the opposite direction, averaging over `Γ` gives morphisms into every `V` from each representation
+the opposite direction, sums over `Γ` give morphisms into every `V` from each representation
 in which the `Γ`-orbit of some vector `v` of weight `wt i` is split off freely: there is a linear
-functional which is `1` on `v` and `0` on `γ • v` for `γ ≠ 1`. No division by the order of `Γ` is
-needed.
+functional which is `1` on `v` and `0` on `γ • v` for `γ ≠ 1`. These are sums of conjugates of a
+linear map, without a division by the order of `Γ`.
 
 ## Main definitions
 
@@ -36,14 +36,14 @@ needed.
 * `TauCeti.ConstantGroup.HasSplitOrbitWeight`: the orbit of some vector of weight `g` is split off
   freely.
 * `TauCeti.ConstantGroup.IsSplitExtension.orbitHom` and
-  `TauCeti.ConstantGroup.IsSplitExtension.averageHom`: the two kinds of morphisms.
+  `TauCeti.ConstantGroup.IsSplitExtension.sumConjHom`: the two kinds of morphisms.
 * `TauCeti.ConstantGroup.IsSplitExtension.orbitComodule`: the representation with a basis as above,
   for each family `wt` of weights.
 
 ## Main results
 
-* `TauCeti.ConstantGroup.IsSplitExtension.averageHom_apply_of_dual`: the average sends `v` to the
-  chosen vector.
+* `TauCeti.ConstantGroup.IsSplitExtension.sumConjHom_apply_of_dual`: the sum of conjugates sends `v`
+  to the chosen vector.
 * `TauCeti.ConstantGroup.HasSplitOrbitWeight.tensor`: tensoring with a representation of which the
   weight `g'` splits off multiplies the weight of a free orbit by `g'`.
 
@@ -200,7 +200,7 @@ end Orbit
 
 end FreeOrbit
 
-section Average
+section SumConj
 
 variable {R C G Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C] [CommMonoid G]
   [Group Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G} {s : Γ →* WithConv (C →ₐ[R] R)}
@@ -240,22 +240,22 @@ theorem convolutionAction_convPrecomp_monoidCoeff_smul_basePointsRepresentation 
       corestrict_coact]
   rw [hp, hp, h.corestrictCoact_basePointsRepresentation, LinearMap.tensorComponent_map, hc]
 
-/-- The linear map `averageHom`, which is shown below to be a morphism. -/
-private noncomputable def average [Fintype Γ] (f : C →ₐc[R] MonoidAlgebra R G)
+/-- The linear map `sumConjHom`, which is shown below to be a morphism. -/
+private noncomputable def sumConj [Fintype Γ] (f : C →ₐc[R] MonoidAlgebra R G)
     (s : Γ →* WithConv (C →ₐ[R] R)) (g : G) (φ : Module.Dual R M) (u : N) : M →ₗ[R] N :=
   ∑ γ : Γ, (φ ∘ₗ convolutionAction (f.toCoalgHom.convPrecomp (toConv (monoidCoeff R G g))) ∘ₗ
     basePointsRepresentation (H := C) M (s γ⁻¹)).smulRight
       (basePointsRepresentation (H := C) N (s γ) u)
 
-/-- The average commutes with the coactions of `R[G]`: each summand is the morphism given by a
-linear functional and a vector of weight `γ • g`. -/
-private theorem rTensor_average [Fintype Γ] {g : G} (φ : Module.Dual R M) {u : N}
+/-- The sum of conjugates commutes with the coactions of `R[G]`: each summand is the morphism
+given by a linear functional and a vector of weight `γ • g`. -/
+private theorem rTensor_sumConj [Fintype Γ] {g : G} (φ : Module.Dual R M) {u : N}
     (hu : u ∈ DiagonalizableGroup.weightSpace N f.toCoalgHom g) :
-    (average f s g φ u).rTensor (MonoidAlgebra R G) ∘ₗ corestrictCoact f.toCoalgHom =
-      corestrictCoact f.toCoalgHom ∘ₗ average f s g φ u := by
+    (sumConj f s g φ u).rTensor (MonoidAlgebra R G) ∘ₗ corestrictCoact f.toCoalgHom =
+      corestrictCoact f.toCoalgHom ∘ₗ sumConj f s g φ u := by
   let : Comodule R (MonoidAlgebra R G) M := Corestrict f.toCoalgHom
   let : Comodule R (MonoidAlgebra R G) N := Corestrict f.toCoalgHom
-  rw [average, LinearMap.rTensor_sum]
+  rw [sumConj, LinearMap.rTensor_sum]
   ext m
   simp only [LinearMap.comp_apply, LinearMap.sum_apply, map_sum]
   refine Finset.sum_congr rfl fun γ _ ↦ ?_
@@ -275,13 +275,13 @@ private theorem rTensor_average [Fintype Γ] {g : G} (φ : Module.Dual R M) {u :
   exact LinearMap.congr_fun F.map_coact m
 
 omit h [MulAction Γ G] in
-/-- The average commutes with the actions of `Γ`. -/
-private theorem average_comp_basePointsRepresentation [Fintype Γ] (g : G) (φ : Module.Dual R M)
+/-- The sum of conjugates commutes with the actions of `Γ`. -/
+private theorem sumConj_comp_basePointsRepresentation [Fintype Γ] (g : G) (φ : Module.Dual R M)
     (u : N) (δ : Γ) :
-    average f s g φ u ∘ₗ basePointsRepresentation (H := C) M (s δ) =
-      basePointsRepresentation (H := C) N (s δ) ∘ₗ average f s g φ u := by
+    sumConj f s g φ u ∘ₗ basePointsRepresentation (H := C) M (s δ) =
+      basePointsRepresentation (H := C) N (s δ) ∘ₗ sumConj f s g φ u := by
   ext m
-  simp only [average, LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.smulRight_apply, map_sum,
+  simp only [sumConj, LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.smulRight_apply, map_sum,
     map_smul]
   refine Fintype.sum_equiv (Equiv.mulLeft δ⁻¹) _ _ fun γ ↦ ?_
   have hM : basePointsRepresentation (H := C) M (s γ⁻¹)
@@ -294,32 +294,32 @@ private theorem average_comp_basePointsRepresentation [Fintype Γ] (g : G) (φ :
     rw [← mul_apply_eq_comp, ← map_mul, ← map_mul, mul_inv_cancel_left]
   rw [Equiv.coe_mulLeft, hM, hN]
 
-/-- **Averages over `Γ`.** For a linear functional `φ` on `M` and a vector `u` of weight `g` in `N`,
-the sum over `γ` of the conjugates of the map `m ↦ φ (m_g) • u` is a morphism `M → N`. Here `m_g` is
-the component of `m` of weight `g`. -/
-noncomputable def averageHom [Fintype Γ] {g : G} (φ : Module.Dual R M) {u : N}
+/-- **Sums of conjugates over `Γ`.** For a linear functional `φ` on `M` and a vector `u` of weight
+`g` in `N`, the sum over `γ` of the conjugates of the map `m ↦ φ (m_g) • u` is a morphism `M → N`.
+Here `m_g` is the component of `m` of weight `g`. -/
+noncomputable def sumConjHom [Fintype Γ] {g : G} (φ : Module.Dual R M) {u : N}
     (hu : u ∈ DiagonalizableGroup.weightSpace N f.toCoalgHom g) : Comodule.Hom R C M N :=
-  h.homOfCommute (average f s g φ u) (h.rTensor_average φ hu)
-    (average_comp_basePointsRepresentation g φ u)
+  h.homOfCommute (sumConj f s g φ u) (h.rTensor_sumConj φ hu)
+    (sumConj_comp_basePointsRepresentation g φ u)
 
-/-- The formula for the average. -/
-theorem averageHom_apply [Fintype Γ] {g : G} (φ : Module.Dual R M) {u : N}
+/-- The formula for the sum of conjugates. -/
+theorem sumConjHom_apply [Fintype Γ] {g : G} (φ : Module.Dual R M) {u : N}
     (hu : u ∈ DiagonalizableGroup.weightSpace N f.toCoalgHom g) (m : M) :
-    h.averageHom φ hu m = ∑ γ : Γ,
+    h.sumConjHom φ hu m = ∑ γ : Γ,
       φ (convolutionAction (f.toCoalgHom.convPrecomp (toConv (monoidCoeff R G g)))
         (basePointsRepresentation (H := C) M (s γ⁻¹) m)) •
         basePointsRepresentation (H := C) N (s γ) u := by
-  rw [averageHom, homOfCommute_apply]
-  simp [average]
+  rw [sumConjHom, homOfCommute_apply]
+  simp [sumConj]
 
-/-- If `φ` is `1` at a vector `v` of weight `g` and `0` at `γ • v` for `γ ≠ 1`, then the average
-sends `v` to `u`. -/
-theorem averageHom_apply_of_dual [Fintype Γ] {g : G} {φ : Module.Dual R M} {v : M}
+/-- If `φ` is `1` at a vector `v` of weight `g` and `0` at `γ • v` for `γ ≠ 1`, then the sum of
+conjugates sends `v` to `u`. -/
+theorem sumConjHom_apply_of_dual [Fintype Γ] {g : G} {φ : Module.Dual R M} {v : M}
     (hv : v ∈ DiagonalizableGroup.weightSpace M f.toCoalgHom g) (hφ : φ v = 1)
     (hφ' : ∀ γ ≠ 1, φ (basePointsRepresentation (H := C) M (s γ) v) = 0) {u : N}
     (hu : u ∈ DiagonalizableGroup.weightSpace N f.toCoalgHom g) :
-    h.averageHom φ hu v = u := by
-  rw [averageHom_apply, Finset.sum_eq_single 1]
+    h.sumConjHom φ hu v = u := by
+  rw [sumConjHom_apply, Finset.sum_eq_single 1]
   · simp [DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff_of_mem hv, hφ]
   · intro γ _ hγ
     have hγv := h.basePointsRepresentation_mem_weightSpace γ⁻¹ hv
@@ -331,7 +331,7 @@ theorem averageHom_apply_of_dual [Fintype Γ] {g : G} {φ : Module.Dual R M} {v 
         hγv, map_zero, zero_smul]
   · simp
 
-end Average
+end SumConj
 
 section OrbitComodule
 
