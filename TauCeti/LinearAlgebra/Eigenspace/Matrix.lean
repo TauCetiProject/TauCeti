@@ -22,8 +22,10 @@ import TauCeti.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Submodule.EqOn
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Transpose
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
@@ -150,22 +152,15 @@ theorem spectrum_subset_of_mul_eq_mul {m R : Type*} [Fintype m] [DecidableEq m] 
   have hMN : M * Q = Q * N := by
     simp only [M, N, Matrix.sub_mul, Matrix.mul_sub, h, Algebra.algebraMap_eq_smul_one,
       Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one]
-  -- By Cayley–Hamilton `M * q(M)` is a unit scalar `c`, hence so is `N * q(N)`.
-  set q := M.charpoly.divX
-  have hc : IsUnit (M.charpoly.coeff 0) := by
-    have hdet := (isUnit_iff_isUnit_det M).1 hA
-    rw [det_eq_sign_charpoly_coeff] at hdet
-    exact isUnit_of_mul_isUnit_right hdet
-  have hM : aeval M (q * X) = -algebraMap R (Matrix n n R) (M.charpoly.coeff 0) := by
-    rw [eq_neg_iff_add_eq_zero, ← aeval_C, ← map_add, divX_mul_X_add, aeval_self_charpoly]
-  have hN : aeval N q * N = -algebraMap R (Matrix m m R) (M.charpoly.coeff 0) := by
-    have hQN : Q * aeval N (q * X) = Q * -algebraMap R (Matrix m m R) (M.charpoly.coeff 0) := by
-      rw [← aeval_mul_eq_mul_aeval hMN, hM]
-      simp [Algebra.algebraMap_eq_smul_one]
-    rw [map_mul, aeval_X] at hQN
-    refine Matrix.ext_col fun j ↦ hQ ?_
-    simpa only [col_mul_eq_mulVec_col] using congrArg (fun P ↦ P.col j) hQN
-  exact isUnit_of_mul_isUnit_right (hN ▸ (hc.map _).neg)
+  -- The inverse of `M` is a polynomial `q(M)`, and `q(N)` is then a left inverse of `N`.
+  obtain ⟨q, hq⟩ := (AlgHom.mem_range _).1
+    (nonsing_inv_mem (S := (aeval (R := R) M).range) ⟨X, aeval_X M⟩)
+  replace hq : aeval M q = M⁻¹ := hq
+  have hN : aeval N q * N = 1 := mul_left_cancel_of_mulVec_injective hQ <| by
+    rw [← Matrix.mul_assoc, ← aeval_mul_eq_mul_aeval hMN, Matrix.mul_assoc, ← hMN,
+      ← Matrix.mul_assoc, hq, nonsing_inv_mul M ((isUnit_iff_isUnit_det M).1 hA),
+      Matrix.one_mul, Matrix.mul_one]
+  exact isUnit_iff_exists_inv'.2 ⟨_, hN⟩
 
 /-- A scalar `μ` is a root of the minimal polynomial of a square matrix `A` over a field exactly
 when it is an eigenvalue of `A.mulVecLin`. -/

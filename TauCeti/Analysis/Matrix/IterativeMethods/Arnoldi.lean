@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.Hessenberg.Defs
 public import TauCeti.LinearAlgebra.Matrix.Krylov
 
+import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -41,6 +43,8 @@ The vectors are defined for every index `j`. The *grade* of `b` is the dimension
   nonzero exactly when `j` is below the grade, and `Q_mᴴ Q_m = 1` if `dim K_m(A, b) = m`. The parts
   are `Matrix.span_range_lanczosVec`, `Matrix.lanczosVec_ne_zero_iff` and
   `Matrix.conjTranspose_mul_arnoldiBasis_self_eq_one_iff`.
+* `Matrix.exists_pos_pow_mulVec_sub_smul_lanczosVec_mem`: `A ^ j b` is a positive multiple of `q_j`
+  up to an element of `K_j(A, b)`.
 * `Matrix.arnoldiBasis_mulVec_conjTranspose_mulVec`: `Q_m Q_mᴴ v = v` for `v` in `K_m(A, b)`.
 * `Matrix.exists_krylovColumns_eq_arnoldiBasis_mul`: the matrix with columns `b, A b, …, A^(m-1) b`
   is `Q_m R` with `R` upper triangular with positive diagonal.
@@ -122,28 +126,23 @@ theorem lanczosVec_mem_krylov {j k : ℕ} (hjk : j < k) : lanczosVec A b j ∈ k
 /-- Different Arnoldi vectors are orthogonal. -/
 theorem star_lanczosVec_dotProduct_of_ne {i j : ℕ} (hij : i ≠ j) :
     star (lanczosVec A b i) ⬝ᵥ lanczosVec A b j = 0 := by
-  rw [dotProduct_comm, lanczosVec_def, lanczosVec_def, ← EuclideanSpace.inner_eq_star_dotProduct,
-    gramSchmidtNormed, gramSchmidtNormed, inner_smul_left, inner_smul_right,
-    gramSchmidt_orthogonal 𝕜 _ hij, mul_zero, mul_zero]
+  rw [dotProduct_comm, lanczosVec_def, lanczosVec_def, ← EuclideanSpace.inner_eq_star_dotProduct]
+  simp [gramSchmidtNormed, inner_smul_left, inner_smul_right, gramSchmidt_orthogonal 𝕜 _ hij]
 
 /-- A nonzero Arnoldi vector is a unit vector. -/
 theorem star_lanczosVec_dotProduct_self {j : ℕ} (hj : lanczosVec A b j ≠ 0) :
     star (lanczosVec A b j) ⬝ᵥ lanczosVec A b j = 1 := by
   rw [lanczosVec_def, ne_eq, ofLp_eq_zero] at hj
-  rw [dotProduct_comm, lanczosVec_def, ← EuclideanSpace.inner_eq_star_dotProduct,
-    inner_self_eq_norm_sq_to_K, gramSchmidtNormed_unit_length' hj, RCLike.ofReal_one, one_pow]
+  rw [dotProduct_comm, lanczosVec_def, ← EuclideanSpace.inner_eq_star_dotProduct]
+  simp [inner_self_eq_norm_sq_to_K, gramSchmidtNormed_unit_length' hj]
 
 /-- The `i`-th Arnoldi vector is orthogonal to `K_i(A, b)`. -/
 theorem star_lanczosVec_dotProduct_eq_zero_of_mem_krylov {i : ℕ} {v : ι → 𝕜}
     (hv : v ∈ krylov A b i) : star (lanczosVec A b i) ⬝ᵥ v = 0 := by
   rw [← span_range_lanczosVec] at hv
-  induction hv using span_induction with
-  | mem v hv =>
-    obtain ⟨j, rfl⟩ := hv
-    exact star_lanczosVec_dotProduct_of_ne j.isLt.ne'
-  | zero => exact dotProduct_zero _
-  | add v w _ _ hv hw => rw [dotProduct_add, hv, hw, add_zero]
-  | smul c v _ hv => rw [dotProduct_smul, hv, smul_zero]
+  refine dotProduct_eq_zero_of_mem_span ?_ hv
+  rintro _ ⟨j, rfl⟩
+  exact star_lanczosVec_dotProduct_of_ne j.isLt.ne'
 
 /-- The `j`-th Arnoldi vector is zero exactly when the Krylov spaces stop growing at `j`. -/
 theorem lanczosVec_eq_zero_iff_krylov_succ_eq {j : ℕ} :
@@ -171,7 +170,7 @@ theorem lanczosVec_ne_zero_iff {j : ℕ} :
 
 /-- `A ^ j b` is a positive multiple of the `j`-th Arnoldi vector up to an element of
 `K_j(A, b)`. -/
-private theorem exists_pos_pow_mulVec_sub_smul_lanczosVec_mem (j : ℕ) :
+theorem exists_pos_pow_mulVec_sub_smul_lanczosVec_mem (j : ℕ) :
     ∃ r : 𝕜, 0 < r ∧ (A ^ j) *ᵥ b - r • lanczosVec A b j ∈ krylov A b j := by
   set f := fun i : ℕ ↦ (toLp 2 ((A ^ i) *ᵥ b) : EuclideanSpace 𝕜 ι)
   obtain ⟨r, hr, hrf⟩ : ∃ r : 𝕜, 0 < r ∧ r • gramSchmidtNormed 𝕜 f j = gramSchmidt 𝕜 f j := by
@@ -179,10 +178,7 @@ private theorem exists_pos_pow_mulVec_sub_smul_lanczosVec_mem (j : ℕ) :
     · exact ⟨1, one_pos, by simp [gramSchmidtNormed, h0]⟩
     · exact ⟨‖gramSchmidt 𝕜 f j‖, RCLike.ofReal_pos.2 (norm_pos_iff.2 h0),
         smul_inv_smul₀ (RCLike.ofReal_ne_zero.2 (norm_ne_zero_iff.2 h0)) _⟩
-  have hmem : f j - gramSchmidt 𝕜 f j ∈ span 𝕜 (f '' Set.Iio j) := by
-    rw [gramSchmidt_def, sub_sub_cancel, ← span_gramSchmidt_Iio]
-    exact sum_mem fun i hi ↦ span_mono (Set.singleton_subset_iff.2
-      (Set.mem_image_of_mem _ (Finset.mem_Iio.1 hi))) (starProjection_apply_mem _ _)
+  have hmem := sub_gramSchmidt_mem_span_Iio (𝕜 := 𝕜) f j
   refine ⟨r, hr, ?_⟩
   rw [← map_span_image_Iio]
   refine ⟨_, hmem, ?_⟩
@@ -223,23 +219,21 @@ theorem conjTranspose_arnoldiBasis_mulVec_apply (m : ℕ) (v : ι → 𝕜) (i :
 theorem arnoldiBasis_mulVec_conjTranspose_mulVec {m : ℕ} {v : ι → 𝕜} (hv : v ∈ krylov A b m) :
     arnoldiBasis A b m *ᵥ ((arnoldiBasis A b m)ᴴ *ᵥ v) = v := by
   rw [← span_range_lanczosVec] at hv
-  induction hv using span_induction with
-  | mem v hv =>
-    obtain ⟨j, rfl⟩ := hv
-    have h : (arnoldiBasis A b m)ᴴ *ᵥ lanczosVec A b j =
-        Pi.single j (star (lanczosVec A b j) ⬝ᵥ lanczosVec A b j) := by
-      ext i
-      rw [conjTranspose_arnoldiBasis_mulVec_apply]
-      rcases eq_or_ne i j with rfl | hij
-      · rw [Pi.single_eq_same]
-      · rw [Pi.single_eq_of_ne hij, star_lanczosVec_dotProduct_of_ne (Fin.val_ne_of_ne hij)]
-    rw [h, mulVec_single, col_arnoldiBasis]
-    rcases eq_or_ne (lanczosVec A b j) 0 with h0 | h0
-    · simp [h0]
-    · simp [star_lanczosVec_dotProduct_self h0]
-  | zero => simp
-  | add v w _ _ hv hw => rw [mulVec_add, mulVec_add, hv, hw]
-  | smul c v _ hv => rw [mulVec_smul, mulVec_smul, hv]
+  refine LinearMap.eqOn_span (g := LinearMap.id)
+    (f := (arnoldiBasis A b m).mulVecLin ∘ₗ (arnoldiBasis A b m)ᴴ.mulVecLin) ?_ hv
+  rintro _ ⟨j, rfl⟩
+  have h : (arnoldiBasis A b m)ᴴ *ᵥ lanczosVec A b j =
+      Pi.single j (star (lanczosVec A b j) ⬝ᵥ lanczosVec A b j) := by
+    ext i
+    rw [conjTranspose_arnoldiBasis_mulVec_apply]
+    rcases eq_or_ne i j with rfl | hij
+    · rw [Pi.single_eq_same]
+    · rw [Pi.single_eq_of_ne hij, star_lanczosVec_dotProduct_of_ne (Fin.val_ne_of_ne hij)]
+  simp only [LinearMap.comp_apply, mulVecLin_apply, LinearMap.id_apply]
+  rw [h, mulVec_single, col_arnoldiBasis]
+  rcases eq_or_ne (lanczosVec A b j) 0 with h0 | h0
+  · simp [h0]
+  · simp [star_lanczosVec_dotProduct_self h0]
 
 /-- If the columns of `M` lie in `K_m(A, b)`, then `M = Q_m (Q_mᴴ M)`. -/
 theorem arnoldiBasis_mul_conjTranspose_mul {κ : Type*} {m : ℕ} {M : Matrix ι κ 𝕜}
@@ -254,16 +248,13 @@ variable (A b)
 /-- The first `m` Arnoldi vectors are orthonormal if and only if `K_m(A, b)` has dimension `m`. -/
 theorem conjTranspose_mul_arnoldiBasis_self_eq_one_iff {m : ℕ} :
     (arnoldiBasis A b m)ᴴ * arnoldiBasis A b m = 1 ↔ finrank 𝕜 (krylov A b m) = m := by
-  rw [finrank_krylov, min_eq_left_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ Matrix.ext fun i j ↦ ?_⟩
-  · rcases Nat.eq_zero_or_pos m with rfl | hm
-    · exact Nat.zero_le _
-    have hlast := congrFun (congrFun h ⟨m - 1, by omega⟩) ⟨m - 1, by omega⟩
-    rw [conjTranspose_arnoldiBasis_mul_apply, col_arnoldiBasis, one_apply_eq] at hlast
-    have hne : lanczosVec A b (m - 1) ≠ 0 := fun h0 ↦ by simp [h0] at hlast
-    have := lanczosVec_ne_zero_iff.1 hne
-    omega
-  · rw [conjTranspose_arnoldiBasis_mul_apply, col_arnoldiBasis]
+  · have hrank : (arnoldiBasis A b m).rank = finrank 𝕜 (krylov A b m) := by
+      rw [← span_range_lanczosVec, ← finrank_span_range_col]
+      rfl
+    rw [← hrank, ← rank_conjTranspose_mul_self, h, rank_one, Fintype.card_fin]
+  · rw [finrank_krylov, min_eq_left_iff] at h
+    rw [conjTranspose_arnoldiBasis_mul_apply, col_arnoldiBasis]
     rcases eq_or_ne i j with rfl | hij
     · rw [one_apply_eq, star_lanczosVec_dotProduct_self
         (lanczosVec_ne_zero_iff.2 (i.isLt.trans_le h))]
@@ -376,9 +367,9 @@ private theorem exists_pos_star_lanczosVec_succ_dotProduct_mulVec (j : ℕ) :
     exists_pos_pow_mulVec_sub_smul_lanczosVec_mem (A := A) (b := b) (j + 1)
   have h := star_lanczosVec_dotProduct_eq_zero_of_mem_krylov (mulVec_mem_krylov_succ hmem)
   have h' := star_lanczosVec_dotProduct_eq_zero_of_mem_krylov hmem'
-  rw [mulVec_sub, mulVec_mulVec, ← pow_succ', mulVec_smul, dotProduct_sub, dotProduct_smul,
-    sub_eq_zero, smul_eq_mul] at h
-  rw [dotProduct_sub, dotProduct_smul, sub_eq_zero, smul_eq_mul, h] at h'
+  simp only [mulVec_sub, mulVec_mulVec, ← pow_succ', mulVec_smul, dotProduct_sub, dotProduct_smul,
+    sub_eq_zero, smul_eq_mul] at h h'
+  rw [h] at h'
   refine ⟨r⁻¹ * s, mul_pos (RCLike.inv_pos_of_pos hr) hs, ?_⟩
   rw [mul_assoc, ← h', inv_mul_cancel_left₀ hr.ne']
 
