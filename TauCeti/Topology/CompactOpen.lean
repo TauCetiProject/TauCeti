@@ -52,6 +52,11 @@ For an open subset `W` of `X × Y` and a compact subset `K` of a locally compact
 whose graph over `K` lies in `W` form an open set
 (`ContinuousMap.isOpen_setOfPred_forall_prodMk_mem`). For compact `X` and `K = univ` these sets are
 the neighbourhoods of maps on which charts of mapping spaces are defined.
+
+Composition `(f, g) ↦ g ∘ f` is jointly continuous when the middle space is locally compact, which
+is Mathlib's `ContinuousMap.continuous_comp'`. When `f` only runs through a continuous family
+`F : A × X → Y` over a locally compact parameter space `A`, for instance a homotopy, no hypothesis
+on `X`, `Y` or `Z` is needed (`ContinuousMap.continuous_comp_curry`).
 -/
 
 public section
@@ -121,6 +126,23 @@ theorem isOpenEmbedding_postcomp [CompactSpace X] (g : C(Y, Z))
   refine ⟨isEmbedding_postcomp g hg.isEmbedding, ?_⟩
   rw [range_postcomp g hg.isInducing]
   simpa only [Set.range_subset_iff] using isOpen_setOfPred_range_subset (X := X) hg.isOpen_range
+
+/-- **Precomposition with a continuous family of maps is jointly continuous.** For a continuous
+family `F : A × X → Y` of maps `X → Y` over a locally compact space `A`, for instance a homotopy,
+the map `(a, g) ↦ g ∘ F (a, ·)` is continuous on `A × C(Y, Z)`, for all spaces `X`, `Y` and `Z`. -/
+theorem continuous_comp_curry {A : Type*} [TopologicalSpace A] [LocallyCompactSpace A]
+    (F : C(A × X, Y)) : Continuous fun p : A × C(Y, Z) ↦ p.2.comp (F.curry p.1) := by
+  refine continuous_iff_continuousAt.2 fun ⟨a, g⟩ ↦
+    tendsto_nhds_compactOpen.2 fun K hK U hU hKU ↦ ?_
+  obtain ⟨V, W, hV, -, haV, hKW, hVW⟩ := generalized_tube_lemma (isCompact_singleton (x := a)) hK
+    (hU.preimage (g.comp F).continuous) (by rintro ⟨_, x⟩ ⟨rfl, hx⟩; exact hKU hx)
+  obtain ⟨L, hL, hLV, hLc⟩ := local_compact_nhds (hV.mem_nhds (haV rfl))
+  -- `F` maps the compact set `L ×ˢ K` into `g ⁻¹' U`, and this is an open condition on `g`.
+  have hg : Set.MapsTo g (F '' L ×ˢ K) U :=
+    Set.mapsTo_image_iff.2 fun _ hy ↦ hVW ⟨hLV hy.1, hKW hy.2⟩
+  filter_upwards [prod_mem_nhds hL (eventually_mapsTo ((hLc.prod hK).image F.continuous) hU hg)]
+    with q hq x hx
+  exact hq.2 ⟨(q.1, x), ⟨hq.1, hx⟩, rfl⟩
 
 /-! ### Convergence in the compact-open topology -/
 

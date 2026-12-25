@@ -21,6 +21,7 @@ normalises the functions `a ↦ sin (a + i p)` of a real variable: the modulus o
 ## Main results
 
 * `TauCeti.resonanceFactor_sq_mul_sinh`: `γ(p)² sinh 2p = 2`.
+* `TauCeti.resonanceFactor_mul_resonanceFactor`: `γ(p) γ(p') = 2 / √(sinh 2p sinh 2p')`.
 * `TauCeti.isEquivalent_resonanceFactor`: `γ(p) ~ 2 e^{-p}` as `p → ∞`.
 * `TauCeti.sq_norm_resonanceFactor_mul_sin`:
   `|γ(p) sin (a + ip)|² = 2 (sin² a + sinh² p) / sinh 2p`.
@@ -77,6 +78,13 @@ theorem resonanceFactor_sq (hp : 0 ≤ p) : resonanceFactor p ^ 2 = 2 / Real.sin
 theorem resonanceFactor_sq_mul_sinh (hp : 0 < p) :
     resonanceFactor p ^ 2 * Real.sinh (2 * p) = 2 := by
   rw [resonanceFactor_sq hp.le, div_mul_cancel₀ _ (Real.sinh_pos_iff.2 (by positivity)).ne']
+
+/-- `γ(p) γ(p') = 2 / √(sinh 2p sinh 2p')` for `p ≥ 0`. -/
+theorem resonanceFactor_mul_resonanceFactor (hp : 0 ≤ p) (p' : ℝ) :
+    resonanceFactor p * resonanceFactor p' =
+      2 / √(Real.sinh (2 * p) * Real.sinh (2 * p')) := by
+  rw [resonanceFactor_def, resonanceFactor_def, div_mul_div_comm,
+    Real.mul_self_sqrt zero_le_two, Real.sqrt_mul (Real.sinh_nonneg_iff.2 (by positivity))]
 
 /-- The closed form `γ(p) = 2 e^{-p} / √(1 - e^{-4p})` for `p > 0`. -/
 private theorem resonanceFactor_eq_exp_div (hp : 0 < p) :
