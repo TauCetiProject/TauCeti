@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.NonUnitalHom
 public import Mathlib.FieldTheory.IsRealClosed.Real
 public import TauCeti.Algebra.Group.Action.Basic
 public import TauCeti.Algebra.Jordan.Spectral
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Ring.IsFormallyReal
 
 /-!
@@ -26,8 +27,9 @@ multiplication operators commute with its multiplication operator.
 * `spectralMapLinearMap` evaluates the Lagrange interpolant by `Polynomial.smeval.linearMap`.
   In the formally real finite-dimensional setting, `spectralMapHom` also preserves products
   and `spectralMap_one` gives preservation of the unit.
-* `spectralMap_eq_sum_of_isCompleteSystem` gives the coefficient formula.
-  `spectralMap_eq_iff` and `range_spectralMap` describe its fibers and image.
+* `spectralMap_eq_sum_spectralIdempotent` expands `spectralMap` in the canonical spectral
+  idempotents, and `spectralMap_eq_sum_of_isCompleteSystem` gives the coefficient formula in any
+  complete system. `spectralMap_eq_iff` and `range_spectralMap` describe its fibers and image.
 * `jordanInv` sends zero eigenvalues to zero. It is an inverse exactly when zero is absent.
 * `jordanSqrt` applies `Real.sqrt`, sending negative eigenvalues to zero. It squares to the
   original element precisely on the cone of squares.
@@ -45,92 +47,6 @@ open Polynomial
 
 namespace TauCeti.Jordan
 
-/-! ## Calculus on a given complete system -/
-
-namespace IsCompleteSystem
-
-/-- A spectral coefficient occurs exactly when its grouped idempotent is nonzero. -/
-theorem sum_filter_ne_zero_iff {ι β A : Type*} [Fintype ι] [DecidableEq β]
-    [NonAssocSemiring A] {p : ι → A} (hp : IsCompleteSystem p) (a : ι → β) (t : β) :
-    ∑ i with a i = t, p i ≠ 0 ↔ t ∈ Set.range a := by
-  classical
-  constructor
-  · intro hn
-    obtain ⟨i, hi, -⟩ := Finset.exists_ne_zero_of_sum_ne_zero hn
-    exact ⟨i, (Finset.mem_filter.mp hi).2⟩
-  · rintro ⟨i, rfl⟩ hz
-    apply hp.nonzero i
-    simpa [Finset.mul_sum, hp.mul_eq] using congrArg (p i * ·) hz
-
-section Field
-
-variable {ι κ K A : Type*} [Fintype ι] [Fintype κ] [Field K] [NonAssocSemiring A]
-  [Module K A] [SMulCommClass K A A] [IsScalarTower K A A]
-  {p : ι → A} {q : κ → A} {a : ι → K} {b : κ → K}
-
-/-- Interpolation on any set containing the coefficients acts coordinatewise. -/
-theorem smeval_interpolate_sum_smul [DecidableEq K] (hp : IsCompleteSystem p)
-    {s : Finset K} (ha : ∀ i, a i ∈ s) (f : K → K) :
-    let _ : Pow A ℕ := ⟨fun x n ↦ npowRec n x⟩
-    (Lagrange.interpolate s id f).smeval (∑ i, a i • p i) = ∑ i, f (a i) • p i := by
-  intro _
-  rw [hp.smeval_sum_smul]
-  exact Finset.sum_congr rfl fun i _ ↦
-    congrArg (· • p i) (Lagrange.eval_interpolate_at_node f (Set.injOn_id _) (ha i))
-
-/-- The range of coefficients is intrinsic, including for repeated coefficients. -/
-theorem range_eq_of_sum_smul_eq_sum_smul (hp : IsCompleteSystem p) (hq : IsCompleteSystem q)
-    (h : ∑ i, a i • p i = ∑ j, b j • q j) : Set.range a = Set.range b := by
-  classical
-  ext t
-  rw [← hp.sum_filter_ne_zero_iff, ← hq.sum_filter_ne_zero_iff,
-    hp.sum_filter_eq_of_sum_smul_eq_sum_smul hq h]
-
-/-- A scalar function has the same value on any two representations of the same element. -/
-theorem sum_smul_comp_eq_of_sum_smul_eq (hp : IsCompleteSystem p) (hq : IsCompleteSystem q)
-    (h : ∑ i, a i • p i = ∑ j, b j • q j) (f : K → K) :
-    ∑ i, f (a i) • p i = ∑ j, f (b j) • q j := by
-  classical
-  have hab := hp.range_eq_of_sum_smul_eq_sum_smul hq h
-  have ha (i) : a i ∈ Finset.univ.image a := Finset.mem_image_of_mem _ (Finset.mem_univ i)
-  have hb (j) : b j ∈ Finset.univ.image a := by
-    simpa only [Finset.mem_image, Finset.mem_univ, true_and, ← Set.mem_range, hab] using
-      Set.mem_range_self (f := b) j
-  rw [← hp.smeval_interpolate_sum_smul ha, ← hq.smeval_interpolate_sum_smul hb, h]
-
-end Field
-
-attribute [local instance] IsScalarTower.of_commMagma
-
-variable {ι R A : Type*} [Fintype ι] [CommSemiring R] [NonAssocCommRing A]
-  [Module R A] [SMulCommClass R A A] [IsCommJordan A] {p : ι → A}
-
-/-- Left multiplication operators of two combinations of one complete system commute. -/
-theorem commute_mulLeft_sum_smul (hp : IsCompleteSystem p) (h2 : IsSMulRegular A (2 : ℕ))
-    (a b : ι → R) :
-    Commute (LinearMap.mulLeft R (∑ i, a i • p i)) (LinearMap.mulLeft R (∑ j, b j • p j)) := by
-  have hL (x : A) : LinearMap.mulLeft R x = LinearMap.mul R A x :=
-    LinearMap.ext fun y ↦ by simp
-  simp only [hL, map_sum, map_smul]
-  refine Commute.sum_left _ _ _ fun i _ ↦ Commute.sum_right _ _ _ fun j _ ↦ ?_
-  apply Commute.smul_left
-  apply Commute.smul_right
-  by_cases hij : i = j
-  · subst j
-    exact Commute.refl _
-  · exact LinearMap.ext (mul_left_comm_of_mul_eq_self_or_zero h2 (hp.isIdempotentElem i).eq
-      (Or.inr (hp.orthogonal hij)))
-
-/-- The pointwise commutation law for linear combinations of a complete system. -/
-theorem mul_left_comm_sum_smul (hp : IsCompleteSystem p) (h2 : IsSMulRegular A (2 : ℕ))
-    (a b : ι → R) (w : A) :
-    (∑ i, a i • p i) * ((∑ j, b j • p j) * w) =
-      (∑ j, b j • p j) * ((∑ i, a i • p i) * w) := by
-  simpa only [mul_apply_eq_comp, LinearMap.mulLeft_apply] using
-    LinearMap.congr_fun (hp.commute_mulLeft_sum_smul h2 a b).eq w
-
-end IsCompleteSystem
-
 attribute [local instance] IsScalarTower.of_commMagma
 
 variable {K A : Type*} [Field K] [NonAssocCommRing A] [Module K A] [SMulCommClass K A A]
@@ -141,6 +57,15 @@ variable {K A : Type*} [Field K] [NonAssocCommRing A] [Module K A] [SMulCommClas
 section Eigenvalues
 
 variable [NeZero (2 : K)]
+
+private theorem pow_eq_npowRec (K : Type*) [Field K] [NeZero (2 : K)] [Module K A]
+    [P : Pow A ℕ] [NatPowAssoc A] :
+    P = ⟨fun y n ↦ npowRec n y⟩ := by
+  let : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne _)
+  have hp (y : A) (n : ℕ) : y ^ n = npowRec n y :=
+    @NatPowAssoc.map_npow A A _ _ P _ _ ⟨fun z n ↦ npowRec n z⟩
+      (natPowAssoc (TauCeti.isSMulRegular_two K A)) _ _ (MonoidHom.id A) y n
+  exact congrArg Pow.mk (funext fun y ↦ funext (hp y))
 
 variable (K) in
 open Classical in
@@ -155,12 +80,7 @@ noncomputable def spectralEigenvalues (x : A) : Finset K :=
 /-- The spectrum agrees with the minimal-polynomial spectrum for any power-associative power. -/
 theorem spectralEigenvalues_eq_eigenvalues [DecidableEq K] [P : Pow A ℕ] [NatPowAssoc A]
     (x : A) : spectralEigenvalues K x = NatPowAssoc.eigenvalues K x := by
-  have h : P = ⟨fun y n ↦ npowRec n y⟩ := by
-    let : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne _)
-    have hp (y : A) (n : ℕ) : y ^ n = npowRec n y :=
-      @NatPowAssoc.map_npow A A _ _ P _ _ ⟨fun x n ↦ npowRec n x⟩
-        (natPowAssoc (TauCeti.isSMulRegular_two K A)) _ _ (MonoidHom.id A) y n
-    exact congrArg Pow.mk (funext fun y ↦ funext (hp y))
+  have hP : P = ⟨fun y n ↦ npowRec n y⟩ := pow_eq_npowRec K
   subst P
   have hd : ‹DecidableEq K› = Classical.typeDecidableEq K := Subsingleton.elim _ _
   rw [spectralEigenvalues, hd]
@@ -206,7 +126,9 @@ theorem spectralEigenvalues_zero [Nontrivial A] : spectralEigenvalues K (0 : A) 
 
 variable (K) in
 open Classical in
-/-- Interpolation followed by evaluation is linear even before assuming a spectral theorem. -/
+/-- The functional calculus at `x` as a `K`-linear map in the function: `f` is sent to the
+value at `x` of the Lagrange interpolant of `f` on `spectralEigenvalues K x`. No spectral
+theorem is needed for linearity. -/
 noncomputable def spectralMapLinearMap (x : A) : (K → K) →ₗ[K] A :=
   let _ : Pow A ℕ := ⟨fun y n ↦ npowRec n y⟩
   (smeval.linearMap K x).comp (Lagrange.interpolate (spectralEigenvalues K x) id)
@@ -230,6 +152,20 @@ theorem spectralMap_def [DecidableEq K] (f : K → K) (x : A) :
   have hd : ‹DecidableEq K› = Classical.typeDecidableEq K := Subsingleton.elim _ _
   rw [hd]
   rfl
+
+/-- The functional calculus expands as a linear combination of the canonical spectral
+idempotents weighted by the values of `f` on the spectrum. -/
+theorem spectralMap_eq_sum_spectralIdempotent [DecidableEq K] [P : Pow A ℕ] [NatPowAssoc A]
+    (f : K → K) (x : A) :
+    spectralMap K f x =
+      ∑ μ ∈ spectralEigenvalues K x, f μ • NatPowAssoc.spectralIdempotent K x μ := by
+  rw [spectralEigenvalues_eq_eigenvalues]
+  have hP : P = ⟨fun y n ↦ npowRec n y⟩ := pow_eq_npowRec K
+  subst P
+  let : Pow A ℕ := ⟨fun y n ↦ npowRec n y⟩
+  rw [spectralMap_def, spectralEigenvalues_eq_eigenvalues, Lagrange.interpolate_apply,
+    ← NatPowAssoc.smevalRingHom_apply (R := K)]
+  simp only [map_sum, C_mul', NatPowAssoc.smevalRingHom_smul, NatPowAssoc.spectralIdempotent_def]
 
 /-- The coefficient formula works for every complete system, even with repeated coefficients. -/
 theorem spectralMap_eq_sum_of_isCompleteSystem {ι : Type*} [Fintype ι] {p : ι → A} {a : ι → K}
@@ -287,7 +223,7 @@ theorem commute_mulLeft_spectralMap (f g : K → K) (x : A) :
 
 /-- Evaluating at a scalar multiple of the unit applies the function to that scalar. -/
 @[simp]
-theorem spectralMap_smul_one (f : K → K) (c : K) :
+theorem spectralMap_apply_smul_one (f : K → K) (c : K) :
     spectralMap K f (c • (1 : A)) = f c • (1 : A) := by
   classical
   cases subsingleton_or_nontrivial A with
@@ -302,11 +238,11 @@ theorem spectralMap_smul_one (f : K → K) (c : K) :
 
 @[simp]
 theorem spectralMap_apply_zero (f : K → K) : spectralMap K f (0 : A) = f 0 • (1 : A) := by
-  simpa only [zero_smul] using spectralMap_smul_one (A := A) f (0 : K)
+  simpa only [zero_smul] using spectralMap_apply_smul_one (A := A) f (0 : K)
 
 @[simp]
 theorem spectralMap_apply_one (f : K → K) : spectralMap K f (1 : A) = f 1 • (1 : A) := by
-  simpa only [one_smul] using spectralMap_smul_one (A := A) f (1 : K)
+  simpa only [one_smul] using spectralMap_apply_smul_one (A := A) f (1 : K)
 
 /-- Left multiplication by a function of `x` commutes with left multiplication by `x`. -/
 theorem commute_mulLeft_spectralMap_self (f : K → K) (x : A) :
@@ -439,36 +375,38 @@ theorem range_spectralMap (x : A) :
 section Map
 
 variable {B F : Type*} [NonAssocCommRing B] [Module K B] [SMulCommClass K B B]
-  [IsCommJordan B] [Module.Finite K B] [IsFormallyReal B] [FunLike F A B]
-  [NonUnitalRingHomClass F A B] [MulActionHomClass F K A B]
+  [IsCommJordan B] [FunLike F A B] [NonUnitalRingHomClass F A B] [MulActionHomClass F K A B]
 
 /-- For a possibly nonunital Jordan homomorphism, the missing summand is the value at zero
 times the complementary idempotent. -/
 theorem spectralMap_map (φ : F) (f : K → K) (x : A) :
     spectralMap K f (φ x) = φ (spectralMap K f x) + f 0 • (1 - φ 1) := by
   classical
-  let : Pow A ℕ := ⟨fun y n ↦ npowRec n y⟩
-  let : Pow B ℕ := ⟨fun y n ↦ npowRec n y⟩
-  have : NatPowAssoc A := natPowAssoc (nsmul_right_injective two_ne_zero)
-  have : NatPowAssoc B := natPowAssoc (nsmul_right_injective two_ne_zero)
-  let s := insert 0 (spectralEigenvalues K x ∪ spectralEigenvalues K (φ x))
-  let p := Lagrange.interpolate s id f
-  have he (t) (ht : t ∈ s) : p.eval t = f t :=
-    Lagrange.eval_interpolate_at_node f (Set.injOn_id _) ht
-  have hA : spectralMap K p.eval x = spectralMap K f x :=
-    spectralMap_eq_iff.mpr fun t ht ↦ he t (Finset.mem_insert_of_mem (Finset.mem_union_left _ ht))
-  have hB : spectralMap K p.eval (φ x) = spectralMap K f (φ x) :=
-    spectralMap_eq_iff.mpr fun t ht ↦ he t (Finset.mem_insert_of_mem (Finset.mem_union_right _ ht))
-  rw [← hA, ← hB, ← he 0 (Finset.mem_insert_self _ _),
-    spectralMap_eval_eq_smevalRingHom, spectralMap_eval_eq_smevalRingHom]
-  have hz : (1 - φ 1) * φ x = 0 := by rw [sub_mul, one_mul, ← map_mul, one_mul, sub_self]
-  induction p using Polynomial.induction_on with
-  | C c => simp [smul_sub]
-  | add p q hp hq => simp only [map_add, hp, hq, eval_add, add_smul, add_add_add_comm]
-  | monomial n c ih =>
-    rw [pow_succ, ← mul_assoc]
-    simp only [map_mul, NatPowAssoc.smevalRingHom_X, ih, add_mul, smul_mul_assoc, hz, smul_zero,
-      add_zero, eval_mul, eval_X, mul_zero, zero_smul]
+  obtain ⟨n, p, a, hp, -, hx⟩ := spectralResolution K x
+  let q : Option (Fin n) → B := Option.elim' (1 - φ 1) (fun i ↦ φ (p i))
+  let b : Option (Fin n) → K := Option.elim' 0 a
+  have hq : IsCompleteSystem (fun k : {k : Option (Fin n) // q k ≠ 0} ↦ q k.val) := by
+    refine ⟨fun k ↦ k.property, fun j k hjk ↦ ?_, ?_⟩
+    · have hne : j.val ≠ k.val := Subtype.coe_ne_coe.mpr hjk
+      rcases j with ⟨_ | i₁, _⟩ <;> rcases k with ⟨_ | i₂, _⟩
+      · exact (hne rfl).elim
+      · simp only [q, Option.elim'_none, Option.elim'_some, sub_mul, one_mul, ← map_mul, sub_self]
+      · simp only [q, Option.elim'_none, Option.elim'_some, mul_sub, mul_one, ← map_mul, sub_self]
+      · simp only [q, Option.elim'_some, ← map_mul,
+          hp.orthogonal (fun h ↦ hne (congrArg some h)), map_zero]
+    · rw [Finset.sum_subtype_eq_sum_of_mem Finset.univ (fun _ _ ↦ Finset.mem_univ _) q (by simp),
+        Fintype.sum_option]
+      simp only [q, Option.elim'_none, Option.elim'_some, ← map_sum, hp.sum_eq_one, sub_add_cancel]
+  have hsum (g : K → K) :
+      ∑ k : {k : Option (Fin n) // q k ≠ 0}, g (b k.val) • q k.val =
+        g 0 • (1 - φ 1) + φ (∑ i, g (a i) • p i) := by
+    rw [Finset.sum_subtype_eq_sum_of_mem Finset.univ (fun _ _ ↦ Finset.mem_univ _)
+        (fun k ↦ g (b k) • q k) (fun _ _ hk ↦ by rw [not_not.mp hk, smul_zero]), Fintype.sum_option]
+    simp only [q, b, Option.elim'_none, Option.elim'_some, map_sum, map_smul]
+  have hφx : φ x = ∑ k : {k : Option (Fin n) // q k ≠ 0}, b k.val • q k.val := by
+    simpa [hx] using (hsum id).symm
+  rw [spectralMap_eq_sum_of_isCompleteSystem hq hφx, hsum,
+    ← spectralMap_eq_sum_of_isCompleteSystem hp hx, add_comm]
 
 /-- Unital Jordan homomorphisms commute with every scalar function. -/
 theorem map_spectralMap (φ : F) (h1 : φ 1 = 1) (f : K → K) (x : A) :
@@ -512,7 +450,8 @@ theorem jordanInv_zero : jordanInv K (0 : A) = 0 := by simp [jordanInv_def]
 @[simp]
 theorem jordanInv_one : jordanInv K (1 : A) = 1 := by simp [jordanInv_def]
 
-/-- The inverse operator commutes with multiplication by the original element. -/
+/-- Left multiplication by the spectral inverse of `x` commutes with left multiplication
+by `x`. -/
 theorem commute_mulLeft_jordanInv (x : A) :
     Commute (LinearMap.mulLeft K (jordanInv K x)) (LinearMap.mulLeft K x) := by
   rw [jordanInv_def]
@@ -541,22 +480,21 @@ theorem mul_self_mul_jordanInv (x : A) : x * x * jordanInv K x = x := by
 
 /-- The dual quadratic cancellation law. -/
 @[simp]
-theorem mul_jordanInv_mul_self (x : A) :
+theorem mul_jordanInv_mul_jordanInv (x : A) :
     x * (jordanInv K x * jordanInv K x) = jordanInv K x := by
   rw [mul_comm]
   simpa only [jordanInv_jordanInv] using mul_self_mul_jordanInv (K := K) (jordanInv K x)
 
 /-- Away from zero in the spectrum the spectral inverse multiplies back to the unit. -/
-theorem mul_jordanInv_eq_one {x : A} (hx : ∀ μ ∈ spectralEigenvalues K x, μ ≠ 0) :
+theorem mul_jordanInv_eq_one {x : A} (hx : (0 : K) ∉ spectralEigenvalues K x) :
     x * jordanInv K x = 1 := by
   have h : spectralMap K (id * Inv.inv) x = spectralMap K 1 x :=
-    spectralMap_eq_iff.mpr fun t ht ↦ mul_inv_cancel₀ (hx t ht)
+    spectralMap_eq_iff.mpr fun t ht ↦ mul_inv_cancel₀ (fun h0 ↦ hx (h0 ▸ ht))
   simpa only [spectralMap_mul, spectralMap_id, spectralMap_one, jordanInv_def] using h
 
 /-- Jordan homomorphisms preserve the spectral inverse, even without preserving the unit. -/
 theorem map_jordanInv {B F : Type*} [NonAssocCommRing B] [Module K B] [SMulCommClass K B B]
-    [IsCommJordan B] [Module.Finite K B] [IsFormallyReal B] [FunLike F A B]
-    [NonUnitalRingHomClass F A B] [MulActionHomClass F K A B]
+    [IsCommJordan B] [FunLike F A B] [NonUnitalRingHomClass F A B] [MulActionHomClass F K A B]
     (φ : F) (x : A) : φ (jordanInv K x) = jordanInv K (φ x) := by
   simp [jordanInv_def, spectralMap_map]
 
@@ -578,10 +516,8 @@ theorem zero_notMem_spectralEigenvalues_of_mul_eq_one {x y : A} (hxy : x * y = 1
 /-- **Uniqueness of the Jordan inverse.** Both product equations identify the spectral inverse. -/
 theorem eq_jordanInv_of_mul_eq_one_of_mul_self_mul_eq {x y : A} (h1 : x * y = 1)
     (h2 : x * x * y = x) : y = jordanInv K x := by
-  have hn : ∀ μ ∈ spectralEigenvalues K x, μ ≠ 0 := fun _ h e ↦
-    zero_notMem_spectralEigenvalues_of_mul_eq_one h1 (e ▸ h)
   let z := jordanInv K x
-  have hz : x * z = 1 := mul_jordanInv_eq_one hn
+  have hz : x * z = 1 := mul_jordanInv_eq_one (zero_notMem_spectralEigenvalues_of_mul_eq_one h1)
   -- The two commutators involving x * y vanish since x * y is the unit.
   have hc (w : A) : y * (x * x * w) = x * x * (y * w) := by
     have h := mul_mul_mul_sub_add_add_eq_zero (nsmul_right_injective two_ne_zero) x x y w
@@ -603,18 +539,16 @@ theorem eq_jordanInv_of_mul_eq_one_of_mul_self_mul_eq {x y : A} (h1 : x * y = 1)
         (mul_mem_span_range_npowRec hr hm hm) y
     _ = z := by
       rw [h2, mul_comm]
-      exact mul_jordanInv_mul_self x
+      exact mul_jordanInv_mul_jordanInv x
 
-/-- A Jordan inverse exists exactly when no spectral coefficient vanishes. -/
+/-- A Jordan inverse exists exactly when zero is not in the spectrum. -/
 theorem exists_jordanInv_iff (x : A) :
-    (∃ y : A, x * y = 1 ∧ x * x * y = x) ↔ ∀ μ ∈ spectralEigenvalues K x, μ ≠ 0 := by
-  constructor
-  · rintro ⟨y, h1, -⟩ μ hμ e
-    exact zero_notMem_spectralEigenvalues_of_mul_eq_one h1 (e ▸ hμ)
-  · exact fun hx ↦ ⟨jordanInv K x, mul_jordanInv_eq_one hx, mul_self_mul_jordanInv x⟩
+    (∃ y : A, x * y = 1 ∧ x * x * y = x) ↔ (0 : K) ∉ spectralEigenvalues K x :=
+  ⟨fun ⟨_, h1, _⟩ ↦ zero_notMem_spectralEigenvalues_of_mul_eq_one h1,
+    fun hx ↦ ⟨jordanInv K x, mul_jordanInv_eq_one hx, mul_self_mul_jordanInv x⟩⟩
 
-/-- On the nonvanishing spectrum the two Jordan inverse equations have a unique solution. -/
-theorem existsUnique_jordanInv {x : A} (hx : ∀ μ ∈ spectralEigenvalues K x, μ ≠ 0) :
+/-- When zero is not in the spectrum the two Jordan inverse equations have a unique solution. -/
+theorem existsUnique_jordanInv {x : A} (hx : (0 : K) ∉ spectralEigenvalues K x) :
     ∃! y : A, x * y = 1 ∧ x * x * y = x :=
   ⟨jordanInv K x, ⟨mul_jordanInv_eq_one hx, mul_self_mul_jordanInv x⟩,
     fun _ hy ↦ eq_jordanInv_of_mul_eq_one_of_mul_self_mul_eq hy.1 hy.2⟩
@@ -734,8 +668,7 @@ theorem jordanSqrt_spec {x : J} (hx : IsSquare x) :
 
 /-- Real Jordan homomorphisms preserve principal square roots, even without preserving the unit. -/
 theorem map_jordanSqrt {B F : Type*} [NonAssocCommRing B] [Module ℝ B] [SMulCommClass ℝ B B]
-    [IsCommJordan B] [Module.Finite ℝ B] [IsFormallyReal B] [FunLike F J B]
-    [NonUnitalRingHomClass F J B] [MulActionHomClass F ℝ J B]
+    [IsCommJordan B] [FunLike F J B] [NonUnitalRingHomClass F J B] [MulActionHomClass F ℝ J B]
     (φ : F) (x : J) : φ (jordanSqrt x) = jordanSqrt (φ x) := by
   simp [jordanSqrt_def, spectralMap_map]
 
