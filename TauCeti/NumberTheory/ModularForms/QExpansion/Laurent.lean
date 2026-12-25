@@ -665,11 +665,6 @@ private theorem cuspFunction_eventuallyEq_of_laurentQExpansion_eq
   filter_upwards [cuspFunction_map₂_eventuallyEq (· - ·) f g, hzero] with q hq hz
   exact sub_eq_zero.mp (hq.symm.trans hz)
 
-private theorem tendsto_qParam_atImInfty_nhdsNE (hh : 0 < h) :
-    Tendsto (fun τ : ℍ ↦ 𝕢 h τ) atImInfty (𝓝[≠] 0) :=
-  tendsto_nhdsWithin_iff.mpr
-    ⟨qParam_tendsto_atImInfty hh, .of_forall fun τ ↦ Periodic.qParam_ne_zero (τ : ℂ)⟩
-
 /-- **The `q`-expansion principle.** Two periodic functions whose cusp functions are meromorphic
 at `0` have the same Laurent `q`-expansion exactly when they agree sufficiently high in the upper
 half-plane. -/
@@ -678,7 +673,7 @@ theorem laurentQExpansion_eq_laurentQExpansion_iff (hh : 0 < h)
     (hf : MeromorphicAt (cuspFunction h f) 0) (hg : MeromorphicAt (cuspFunction h g) 0) :
     laurentQExpansion h f = laurentQExpansion h g ↔ f =ᶠ[atImInfty] g := by
   refine ⟨fun H ↦ ?_, laurentQExpansion_eq_of_eventuallyEq hh⟩
-  have hq := tendsto_qParam_atImInfty_nhdsNE hh
+  have hq := TauCeti.UpperHalfPlane.tendsto_qParam_atImInfty hh
   filter_upwards [hq.eventually (cuspFunction_eventuallyEq_of_laurentQExpansion_eq hf hg H)]
     with τ hτ
   rwa [eq_cuspFunction τ hh.ne' hfper, eq_cuspFunction τ hh.ne' hgper] at hτ
@@ -689,37 +684,28 @@ positive period are equal if their Laurent `q`-expansions agree. Agreement on th
 theorem eq_of_laurentQExpansion_eq (hh : 0 < h) (hfhol : MDiff f) (hghol : MDiff g)
     (hf : MeromorphicAt (cuspFunction h f) 0) (hg : MeromorphicAt (cuspFunction h g) 0)
     (hfg : laurentQExpansion h f = laurentQExpansion h g) : f = g := by
-  have hq := tendsto_qParam_atImInfty_nhdsNE hh
+  have hq := TauCeti.UpperHalfPlane.tendsto_qParam_atImInfty hh
   obtain ⟨R, hR⟩ := (atImInfty_mem _).mp
     (hq.eventually (cuspFunction_eventuallyEq_of_laurentQExpansion_eq hf hg hfg))
-  let τ₀ : ℍ := ⟨⟨0, max R 0 + 1⟩, by dsimp; linarith [le_max_right R 0]⟩
-  have hR₀ : R < τ₀.im := by dsimp [τ₀]; linarith [le_max_left R 0]
-  have hl : -h / 2 < τ₀.re := by change -h / 2 < 0; linarith
-  have hr : τ₀.re < h / 2 := by change 0 < h / 2; positivity
+  let q : ℂ := (Real.exp (-2 * Real.pi * (max R 0 + 1) / h) : ℝ)
+  have hqmem : q ∈ Complex.slitPlane := by
+    apply Complex.ofReal_mem_slitPlane.2
+    positivity
+  have him : (Periodic.invQParam h q).im = max R 0 + 1 := by
+    rw [Periodic.im_invQParam]
+    simp only [q, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.log_exp]
+    field_simp [hh.ne', Real.pi_ne_zero]
+  let τ₀ : ℍ := ⟨Periodic.invQParam h q, by rw [him]; linarith [le_max_right R 0]⟩
+  have hR₀ : R < τ₀.im := by dsimp [τ₀]; rw [him]; linarith [le_max_left R 0]
+  have hinv := Periodic.invQParam_qParam_eventuallyEq hh.ne' hqmem
   apply eq_of_eventuallyEq (τ := τ₀)
     ((UpperHalfPlane.mdifferentiable_iff.mp hfhol).analyticOnNhd isOpen_upperHalfPlaneSet)
     ((UpperHalfPlane.mdifferentiable_iff.mp hghol).analyticOnNhd isOpen_upperHalfPlaneSet)
   filter_upwards [(isOpen_lt continuous_const UpperHalfPlane.continuous_im).mem_nhds hR₀,
-    (isOpen_lt continuous_const UpperHalfPlane.continuous_re).mem_nhds hl,
-    (isOpen_lt UpperHalfPlane.continuous_re continuous_const).mem_nhds hr]
-    with τ hτ hleft hright
-  have him : (2 * (Real.pi : ℂ) * Complex.I * (τ : ℂ) / (h : ℂ)).im =
-      (2 * Real.pi / h) * τ.re := by
-    simp [Complex.div_ofReal_im, Complex.mul_im, Complex.mul_re]
-    ring
-  have hπ : 0 < Real.pi := Real.pi_pos
-  have hlog : Periodic.invQParam h (𝕢 h (τ : ℂ)) = τ := by
-    unfold Periodic.invQParam Periodic.qParam
-    have hlt : -Real.pi < (2 * (Real.pi : ℂ) * Complex.I * (τ : ℂ) / (h : ℂ)).im := by
-      rw [him, div_mul_eq_mul_div, lt_div_iff₀ hh]
-      nlinarith [mul_lt_mul_of_pos_left (show -h < 2 * τ.re by linarith) hπ]
-    have hle : (2 * (Real.pi : ℂ) * Complex.I * (τ : ℂ) / (h : ℂ)).im ≤ Real.pi := by
-      rw [him, div_mul_eq_mul_div, div_le_iff₀ hh]
-      nlinarith [mul_lt_mul_of_pos_left (show 2 * τ.re < h by linarith) hπ]
-    rw [Complex.log_exp hlt hle]
-    field_simp [Complex.ofReal_ne_zero.mpr hh.ne', Complex.I_ne_zero, Real.pi_ne_zero]
+    UpperHalfPlane.continuous_coe.continuousAt.eventually hinv] with τ hτ hτinv
   have he : cuspFunction h f (𝕢 h (τ : ℂ)) = cuspFunction h g (𝕢 h (τ : ℂ)) := hR τ hτ.le
-  simpa only [cuspFunction_of_ne_zero (Periodic.qParam_ne_zero (τ : ℂ)), hlog, ofComplex_apply]
+  simpa only [cuspFunction_of_ne_zero (Periodic.qParam_ne_zero (τ : ℂ)), hτinv, id_eq,
+    ofComplex_apply]
     using he
 
 /-! ### Changing the period -/
