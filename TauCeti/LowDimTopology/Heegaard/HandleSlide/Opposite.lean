@@ -52,6 +52,9 @@ gives the multiplicity of `R` to the bigon `Sum.inr c` cut off from it
 the old region to the *left* of that arc
 (`TauCeti.HeegaardRegionSystem.handleSlideDomain_reverseAlpha_inr_of_ne`). So:
 
+* the generators of the new diagram are those of the handle slide of the reversed diagram
+  (`TauCeti.HeegaardRegionSystem.oppositeHandleSlideGeneratorEquiv`), joined by the same domains
+  with the same Maslov indices;
 * a domain of the new diagram connects two old generators exactly when it is the transport of its
   restriction to the old regions and that restriction connects them
   (`TauCeti.HeegaardRegionSystem.isDomainBetween_oppositeHandleSlide_iff`);
@@ -84,6 +87,8 @@ reflects lying in the same `ε`-class
 
 * `TauCeti.HeegaardRegionSystem.oppositeHandleSlide`: the handle slide over a curve oriented
   oppositely along the region of the slide.
+* `TauCeti.HeegaardRegionSystem.oppositeHandleSlideGeneratorEquiv`: the generators of the new
+  diagram are those of the handle slide of the reversed diagram.
 * `TauCeti.HeegaardRegionSystem.oppositeHandleSlideGenerator`: an old generator in the new
   diagram.
 * `TauCeti.HeegaardRegionSystem.oppositeHandleSlidePeriodicDomainsEquiv`: the periodic domains of
@@ -424,12 +429,73 @@ theorem oppositeHandleSlide_alphaRight_inr_of_ne
 
 /-! ### Generators -/
 
+/-- **The generators of the new diagram** are those of the handle slide of the reversed diagram:
+reversing `α₂` back does not change the curve labels of the intersection points. -/
+noncomputable def oppositeHandleSlideGeneratorEquiv :
+    ((H.reverseAlpha {H.alpha c}).handleSlide h).Generator ≃ (H.oppositeHandleSlide h).Generator :=
+  ((H.reverseAlpha {H.alpha c}).handleSlide h).reverseAlphaGeneratorEquiv {H.alpha c}
+
+@[simp]
+theorem oppositeHandleSlideGeneratorEquiv_fst
+    (g : ((H.reverseAlpha {H.alpha c}).handleSlide h).Generator) :
+    (H.oppositeHandleSlideGeneratorEquiv h g).1 = g.1 :=
+  ((H.reverseAlpha {H.alpha c}).handleSlide h).reverseAlphaGeneratorEquiv_fst _ g
+
+@[simp]
+theorem coe_oppositeHandleSlideGeneratorEquiv_snd_apply
+    (g : ((H.reverseAlpha {H.alpha c}).handleSlide h).Generator) (i : Fin n) :
+    ((H.oppositeHandleSlideGeneratorEquiv h g).2 i : Point ⊕
+        {q // (H.reverseAlpha {H.alpha c}).alpha q = (H.reverseAlpha {H.alpha c}).alpha c}) =
+      g.2 i :=
+  ((H.reverseAlpha {H.alpha c}).handleSlide h).coe_reverseAlphaGeneratorEquiv_snd_apply _ g i
+
+@[simp]
+theorem oppositeHandleSlideGeneratorEquiv_symm_fst (g : (H.oppositeHandleSlide h).Generator) :
+    ((H.oppositeHandleSlideGeneratorEquiv h).symm g).1 = g.1 :=
+  ((H.reverseAlpha {H.alpha c}).handleSlide h).reverseAlphaGeneratorEquiv_symm_fst _ g
+
+@[simp]
+theorem coe_oppositeHandleSlideGeneratorEquiv_symm_snd_apply
+    (g : (H.oppositeHandleSlide h).Generator) (i : Fin n) :
+    (((H.oppositeHandleSlideGeneratorEquiv h).symm g).2 i : Point ⊕
+        {q // (H.reverseAlpha {H.alpha c}).alpha q = (H.reverseAlpha {H.alpha c}).alpha c}) =
+      g.2 i :=
+  ((H.reverseAlpha {H.alpha c}).handleSlide h).coe_reverseAlphaGeneratorEquiv_symm_snd_apply _ g i
+
+/-- The generators of the new diagram come from those of the handle slide of the reversed diagram by
+reversing `α₂` back. The two sides are generators of `H.oppositeHandleSlide h` and of the diagram it
+is by `TauCeti.HeegaardRegionSystem.oppositeHandleSlide_def`. -/
+theorem oppositeHandleSlideGeneratorEquiv_heq
+    (g : ((H.reverseAlpha {H.alpha c}).handleSlide h).Generator) :
+    H.oppositeHandleSlideGeneratorEquiv h g ≍
+      ((H.reverseAlpha {H.alpha c}).handleSlide h).reverseAlphaGeneratorEquiv {H.alpha c} g :=
+  HEq.rfl
+
 /-- A generator of the original diagram is a generator of the diagram after the slide, using none
 of the copies of the points of `α₂`. -/
 noncomputable def oppositeHandleSlideGenerator (x : H.Generator) :
     (H.oppositeHandleSlide h).Generator :=
-  ((H.reverseAlpha {H.alpha c}).handleSlide h).reverseAlphaGeneratorEquiv {H.alpha c}
+  H.oppositeHandleSlideGeneratorEquiv h
     (handleSlideGenerator h (H.reverseAlphaGeneratorEquiv {H.alpha c} x))
+
+/-- An old generator of the handle slide of the reversed diagram is an old generator of the new
+diagram. -/
+theorem oppositeHandleSlideGeneratorEquiv_handleSlideGenerator
+    (x : (H.reverseAlpha {H.alpha c}).Generator) :
+    H.oppositeHandleSlideGeneratorEquiv h (handleSlideGenerator h x) =
+      H.oppositeHandleSlideGenerator h ((H.reverseAlphaGeneratorEquiv {H.alpha c}).symm x) := by
+  rw [oppositeHandleSlideGenerator, Equiv.apply_symm_apply]
+
+/-- The old generators of the new diagram are the images of the old generators of the handle slide
+of the diagram with `α₂` reversed. -/
+theorem range_oppositeHandleSlideGenerator :
+    Set.range (H.oppositeHandleSlideGenerator h) =
+      H.oppositeHandleSlideGeneratorEquiv h '' Set.range (handleSlideGenerator h) := by
+  rw [← Set.range_comp,
+    ← (H.reverseAlphaGeneratorEquiv {H.alpha c}).symm.surjective.range_comp
+      (H.oppositeHandleSlideGenerator h)]
+  exact congrArg _
+    (funext fun x => (H.oppositeHandleSlideGeneratorEquiv_handleSlideGenerator h x).symm)
 
 @[simp]
 theorem oppositeHandleSlideGenerator_fst (x : H.Generator) :
@@ -447,7 +513,7 @@ theorem oppositeHandleSlideGenerator_val (x : H.Generator) (i : Fin n) :
 
 theorem oppositeHandleSlideGenerator_injective :
     Function.Injective (H.oppositeHandleSlideGenerator h) :=
-  (((H.reverseAlpha {H.alpha c}).handleSlide h).reverseAlphaGeneratorEquiv _).injective.comp <|
+  (H.oppositeHandleSlideGeneratorEquiv h).injective.comp <|
     (handleSlideGenerator_injective h).comp (H.reverseAlphaGeneratorEquiv _).injective
 
 /-- Two old generators agree in the new diagram exactly when they agree. -/
@@ -492,6 +558,17 @@ theorem handleSlideDomain_reverseAlpha_inr_of_ne (ha : H.alpha a ≠ H.alpha c) 
     alphaBoundary_reverseAlpha_apply_of_notMem _ ha']
 
 variable {h} {x y : H.Generator}
+
+/-- A domain connects two generators in the new diagram exactly when it connects them in the handle
+slide of the reversed diagram. -/
+theorem isDomainBetween_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv
+    {g g' : ((H.reverseAlpha {H.alpha c}).handleSlide h).Generator}
+    {D : Region ⊕
+      {q // (H.reverseAlpha {H.alpha c}).alpha q = (H.reverseAlpha {H.alpha c}).alpha c} → ℤ} :
+    (H.oppositeHandleSlide h).IsDomainBetween (H.oppositeHandleSlideGeneratorEquiv h g)
+        (H.oppositeHandleSlideGeneratorEquiv h g') D ↔
+      ((H.reverseAlpha {H.alpha c}).handleSlide h).IsDomainBetween g g' D :=
+  isDomainBetween_reverseAlpha _ _
 
 /-- A transported domain connects the old generators `x` and `y` in the new diagram exactly when
 it connects them in the old one. -/
@@ -715,6 +792,17 @@ theorem maslovIndex_oppositeHandleSlide_handleSlideDomain (χ : Region → ℤ) 
       (((H.reverseAlpha {H.alpha c}).handleSlide h).maslovIndex_reverseAlpha _ _ _ _) _).trans <|
     (maslovIndex_handleSlide_handleSlideDomain h χ _ _ E).trans <|
       DFunLike.congr_fun (H.maslovIndex_reverseAlpha _ χ x y) E
+
+/-- The Maslov indices of the new diagram are those of the handle slide of the reversed diagram. -/
+@[simp]
+theorem maslovIndex_oppositeHandleSlide_oppositeHandleSlideGeneratorEquiv
+    (χ' : Region ⊕
+      {q // (H.reverseAlpha {H.alpha c}).alpha q = (H.reverseAlpha {H.alpha c}).alpha c} → ℤ)
+    (g g' : ((H.reverseAlpha {H.alpha c}).handleSlide h).Generator) :
+    (H.oppositeHandleSlide h).maslovIndex χ' (H.oppositeHandleSlideGeneratorEquiv h g)
+        (H.oppositeHandleSlideGeneratorEquiv h g') =
+      ((H.reverseAlpha {H.alpha c}).handleSlide h).maslovIndex χ' g g' :=
+  ((H.reverseAlpha {H.alpha c}).handleSlide h).maslovIndex_reverseAlpha _ χ' g g'
 
 variable (h) in
 /-- The periodic Maslov indices at an old generator are unchanged by the slide. -/
