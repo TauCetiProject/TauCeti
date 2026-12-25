@@ -196,6 +196,7 @@ theorem Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset
 
 open Subgroup.HeckeFunctionAlgebra in
 /-- Linear maps on Hecke functions agree if they agree on double coset indicators. -/
+@[ext]
 theorem Subgroup.HeckeFunctionAlgebra.linearMap_ext
     {V : Type*} [AddCommMonoid V] [Module A V]
     {p q : K.HeckeFunctionAlgebra A →ₗ[A] V}

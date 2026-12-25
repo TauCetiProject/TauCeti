@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.Antipode
 public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
@@ -27,6 +28,8 @@ Over a field every injective comodule is a direct summand of a cofree comodule. 
 * `TauCeti.Comodule.tensorCofreeHom`: the morphism `M ⊗ (W ⊗ C) → (M ⊗ W) ⊗ C`.
 * `TauCeti.Comodule.tensorCofreeEquiv`: the same map as a linear equivalence.
 * `TauCeti.ComoduleCat.tensorCofreeIso`: the isomorphism of comodules.
+* `TauCeti.ComoduleCat.retractTensor`: an injective comodule `V` over a bialgebra `H` is a retract
+  of `H ⊗ V` with the diagonal coaction, through `v ↦ 1 ⊗ v`.
 
 ## Main results
 
@@ -211,6 +214,40 @@ theorem injective_tensor {k : Type u} [Field k] {C : Type v} [CommSemiring C] [H
       ((fun (N : ModuleCat.{max v w} k) (_ : Injective N) ↦
         (inferInstance : Injective (cofree k C N))) (ModuleCat.of k (M ⊗[k] V)) inferInstance)
   exact Retract.injective { i := a, r := b, retract := hab }
+
+section RetractTensor
+
+variable {k : Type u} [CommSemiring k] {H : Type v} [Semiring H] [Bialgebra k H]
+
+-- The diagonal coaction on a tensor product is not a global instance; see `Comodule.tensor`.
+attribute [local instance] Comodule.tensor
+
+/-- **An injective comodule is a retract of `H ⊗ V`.** An injective comodule `V` over a
+bialgebra `H` is a retract of `H ⊗ V` with the diagonal coaction, through the morphism
+`v ↦ 1 ⊗ v`. -/
+noncomputable def retractTensor (V : ComoduleCat.{u, v, max v w} k H) [Injective V] :
+    Retract V (.of k H (H ⊗[k] V)) :=
+  let η : Comodule.Hom k H V (H ⊗[k] V) :=
+    { toLinearMap := TensorProduct.mk k H V 1
+      map_coact := LinearMap.ext fun v ↦ by
+        rw [LinearMap.comp_apply, LinearMap.comp_apply, TensorProduct.mk_apply,
+          Comodule.tensor_coact]
+        exact (Comodule.tensorCoact_one_tmul (R := k) (H := H) (A := H) v).symm }
+  let ι : V ⟶ .of k H (H ⊗[k] V) := ofHom (R := k) (C := H) η
+  -- The counit of `H` gives a linear left inverse of `v ↦ 1 ⊗ v`.
+  have : Mono ι := ConcreteCategory.mono_of_injective ι <| Function.LeftInverse.injective
+    (g := fun x ↦ TensorProduct.lid k V ((Coalgebra.counit (R := k) (A := H)).rTensor V x))
+    fun v ↦ (by simp : TensorProduct.lid k V
+      ((Coalgebra.counit (R := k) (A := H)).rTensor V ((1 : H) ⊗ₜ[k] v)) = v)
+  { i := ι, r := Injective.factorThru (𝟙 V) ι, retract := Injective.comp_factorThru _ _ }
+
+/-- The inclusion of `retractTensor` is the linear map `v ↦ 1 ⊗ v`. -/
+@[simp]
+theorem retractTensor_i (V : ComoduleCat.{u, v, max v w} k H) [Injective V] :
+    (ComoduleCat.hom k H (retractTensor V).i).toLinearMap = TensorProduct.mk k H V 1 :=
+  (rfl)
+
+end RetractTensor
 
 end ComoduleCat
 

@@ -198,7 +198,9 @@ end Subgroup
 
 open Subgroup.HeckeFunctionAlgebra in
 /-- The Hecke operator of the indicator of a single double coset is the double coset
-operator, on every vector of the representation. -/
+operator, on every vector of the representation. Simplify before the coercion of the
+indicator expands into a set indicator. -/
+@[simp↓]
 theorem Representation.heckeOp_indicatorDoubleCoset {G A V : Type*} [Group G] [CommSemiring A]
     [AddCommMonoid V] [Module A V] (π : Representation A G V) (K : Subgroup G) (g : G)
     [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] (v : V) :
