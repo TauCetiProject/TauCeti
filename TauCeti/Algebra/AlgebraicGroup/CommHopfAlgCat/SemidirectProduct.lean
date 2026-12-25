@@ -29,6 +29,7 @@ algebra-valued points.
   to the acting factor.
 * `TauCeti.GrpObj.Action.map_coordinateInl_coordinateInr_comul`: the two factor inclusions and the
   comultiplication give the tensor decomposition of the coordinate algebra.
+* `TauCeti.GrpObj.Action.ofConv_pointMulEquiv_symm`: the point with given components.
 * `TauCeti.GrpObj.Action.pointMulEquiv_mapDomain_coordinateInl` and
   `pointMulEquiv_mapDomain_coordinateInr`: their formulas under the semidirect-product point
   equivalence.
@@ -143,6 +144,28 @@ private theorem grpObjPointsMulEquiv_symm_mapDomain {B C : _root_.CommHopfAlgCat
   apply (CommHopfAlgCat.grpObjPointsMulEquiv B (op L)).injective
   simpa only [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, BialgHom.mapDomain_apply,
     MulEquiv.apply_symm_apply] using hnat.symm
+
+/-- The point of a semidirect product with components `x.left` and `x.right` is their product on
+the tensor-product coordinate algebra. -/
+theorem ofConv_pointMulEquiv_symm
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
+    (L : CommAlgCat.{u} k)
+    (x : (op L ⟶ CommHopfAlgCat.grpObj H) ⋊[A.toMulAutHom (op L)]
+      (op L ⟶ CommHopfAlgCat.grpObj K)) :
+    letI := A.semidirectProductGrpObj
+    (((CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op L)).symm.trans
+        (A.pointMulEquiv (op L))).symm x).ofConv =
+      (Algebra.TensorProduct.lift x.left.unop.hom x.right.unop.hom fun _ _ ↦ .all _ _).comp
+        A.coordinateAlgEquiv.toAlgHom := by
+  let _ := A.semidirectProductGrpObj
+  have h := congrArg (fun f : op L ⟶ CommHopfAlgCat.grpObj A.coordinateHopfAlgebra ↦
+    (CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op L) f).ofConv)
+    (A.pointMulEquiv_symm_apply x)
+  -- The composite equivalence and `coordinateAlgEquiv`, which is the identity of the tensor
+  -- product, both unfold across the hidden carrier of `A.semidirectProduct`.
+  refine h.trans ?_
+  rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply]
+  exact CommAlgCat.lift_unop_hom x.left x.right
 
 /-- Under the point equivalence for a semidirect product, precomposition with `coordinateInl`
 is the ordinary inclusion of the normal factor. -/
@@ -334,6 +357,47 @@ theorem map_coordinateInl_coordinateInr_comul
       AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply,
       Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
       one_mul]) _
+
+/-- On coordinate algebras, the inclusion of the normal factor is evaluation of the right tensor
+factor at the identity. -/
+theorem coordinateInl_apply
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
+    (c : A.coordinateHopfAlgebra) :
+    A.coordinateInl.hom c = Algebra.TensorProduct.rid k k H
+      (Algebra.TensorProduct.map (AlgHom.id k H) (Bialgebra.counitAlgHom k K)
+        (A.coordinateAlgEquiv c)) := by
+  have hcounit (t : A.coordinateHopfAlgebra ⊗[k] A.coordinateHopfAlgebra) :
+      Algebra.TensorProduct.map (AlgHom.id k H) (Bialgebra.counitAlgHom k K)
+        (Algebra.TensorProduct.map (A.coordinateInl.hom : A.coordinateHopfAlgebra →ₐ[k] H)
+          (A.coordinateInr.hom : A.coordinateHopfAlgebra →ₐ[k] K) t) =
+      (A.coordinateInl.hom : A.coordinateHopfAlgebra →ₐ[k] H).toLinearMap.rTensor k
+        (Coalgebra.counit.lTensor A.coordinateHopfAlgebra t) := by
+    induction t with
+    | add s t hs ht => simp only [map_add, hs, ht]
+    | tmul a b =>
+      rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul, LinearMap.lTensor_tmul,
+        LinearMap.rTensor_tmul, AlgHom.id_apply, Bialgebra.counitAlgHom_apply]
+      exact congrArg _ (CoalgHomClass.counit_comp_apply A.coordinateInr.hom b)
+  rw [← A.map_coordinateInl_coordinateInr_comul, hcounit, Bialgebra.comulAlgHom_apply,
+    Coalgebra.lTensor_counit_comul, LinearMap.rTensor_tmul, Algebra.TensorProduct.rid_tmul,
+    one_smul]
+  -- What remains is the coercion of the bialgebra morphism to a linear map.
+  rfl
+
+/-- On coordinate algebras, the inclusion of the normal factor is surjective: it is a closed
+immersion. -/
+theorem coordinateInl_surjective
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)) :
+    Function.Surjective A.coordinateInl.hom := fun h ↦
+  ⟨A.coordinateAlgEquiv.symm (h ⊗ₜ 1), by
+    rw [coordinateInl_apply, AlgEquiv.apply_symm_apply, Algebra.TensorProduct.map_tmul, map_one,
+      Algebra.TensorProduct.rid_tmul, one_smul, AlgHom.id_apply]⟩
+
+/-- On coordinate algebras, the projection to the acting factor is injective. -/
+theorem coordinateRightHom_injective
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)) :
+    Function.Injective A.coordinateRightHom.hom :=
+  Function.LeftInverse.injective A.coordinateInr_coordinateRightHom
 
 end
 

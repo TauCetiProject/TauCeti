@@ -53,28 +53,6 @@ namespace HopfIdeal
 
 variable {R H K : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing K] [HopfAlgebra R K]
 
-/-- **Coinvariants of a closed subgroup.** If `i : H → K` is surjective, an element `h` is a
-coinvariant of its kernel exactly when `(id ⊗ i) (Δ h) = h ⊗ 1`. -/
-theorem mem_coinvariants_kerOfSurjective_iff (i : H →ₐc[R] K) (hi : Function.Surjective i)
-    {h : H} : h ∈ (kerOfSurjective i hi).coinvariants ↔
-      (i.toCoalgHom : H →ₗ[R] K).lTensor H (Coalgebra.comul h) = h ⊗ₜ[R] (1 : K) := by
-  let e : (H ⧸ (kerOfSurjective i hi).toIdeal) ≃ₐ[R] K := (kerLiftBialgEquiv i hi).toAlgEquiv
-  have he (t : H ⊗[R] H) : Algebra.TensorProduct.congr (AlgEquiv.refl : H ≃ₐ[R] H) e
-      (Algebra.TensorProduct.map (AlgHom.id R H)
-        (Ideal.Quotient.mkₐ R (kerOfSurjective i hi).toIdeal) t) =
-      (i.toCoalgHom : H →ₗ[R] K).lTensor H t := by
-    induction t with
-    | add s t hs ht => simp only [map_add, hs, ht]
-    | tmul a b =>
-      have hb : e (Ideal.Quotient.mk (kerOfSurjective i hi).toIdeal b) = i b :=
-        (kerLiftBialgEquiv_apply i hi _).trans (kerLiftBialgHom_mk i hi b)
-      rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.congr_apply,
-        Algebra.TensorProduct.map_tmul, LinearMap.lTensor_tmul, Ideal.Quotient.mkₐ_eq_mk]
-      exact congrArg (a ⊗ₜ[R] ·) hb
-  rw [mem_coinvariants_iff, ← he,
-    ← (Algebra.TensorProduct.congr (AlgEquiv.refl : H ≃ₐ[R] H) e).injective.eq_iff]
-  simp
-
 /-- **The antipode exchanges left and right invariant functions.** The tensor `1 ⊗ c` lies in the
 comodule induced from the trivial comodule of a closed subgroup exactly when the antipode of `c` is
 a coinvariant of the subgroup. -/

@@ -29,7 +29,7 @@ namespace TauCeti.AlgebraicGeometry.Spaces.QuotientSheafExample
 /-- **`U/Δ ≅ h_U`.** The quotient sheaf of the diagonal relation on a scheme `U` is the
 representable sheaf of `U`, through the projection. -/
 def diagonalQuotientSheafIso (U : Scheme.{u}) :
-    Scheme.fppfTopology.uliftYoneda.{u + 1}.obj U ≅ quotientSheaf (𝟙 U) (𝟙 U) :=
+    Scheme.fppfTopology.uliftYoneda.{0}.obj U ≅ quotientSheaf (𝟙 U) (𝟙 U) :=
   asIso (TauCeti.CategoryTheory.quotientSheaf.π _ (𝟙 U) (𝟙 U))
 
 /-- The isomorphism `h_U ≅ U/Δ` is the projection onto the quotient sheaf. -/

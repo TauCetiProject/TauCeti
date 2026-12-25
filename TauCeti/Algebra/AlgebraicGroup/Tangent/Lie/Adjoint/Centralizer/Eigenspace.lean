@@ -225,8 +225,8 @@ theorem range_differential_flip_eigenspace_two_eq_top_of_lieSubalgebra_le [CharZ
         ← (Derivation.cotangentDualLieEquiv (R := k) (H := H)).map_lie, hy', map_zero]
   let d := (HopfIdeal.quotientLieEquiv (B := k) J).symm ⟨_, hmem⟩
   have hd : J.quotientLieHom d =
-      Derivation.cotangentDualLieEquiv (R := k) (H := H) (-y) := by
-    rw [← HopfIdeal.quotientLieEquiv_apply_coe, LieEquiv.apply_symm_apply]
+      Derivation.cotangentDualLieEquiv (R := k) (H := H) (-y) :=
+    J.quotientLieHom_quotientLieEquiv_symm _
   refine ⟨d, Subtype.ext ?_⟩
   rw [LinearMap.flip_apply, LieHom.coe_toLinearMap, differential_centralizerAdHom_eigenspace,
     hd, LieEquiv.symm_apply_apply, neg_lie, ← lie_skew, neg_neg]

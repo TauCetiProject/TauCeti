@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
@@ -86,6 +87,9 @@ and the inner product together.
 * `Matrix.frobenius_norm_mul_one_sub_le_norm_lie` and `Matrix.frobenius_norm_mul_one_sub_sub_le` —
   the crossing block `P * A * (1 - P)` of a star projection is bounded by `‖⁅P, A⁆‖`, and moves by
   at most `2 ‖Q - P‖ ‖A‖` when `P` moves to `Q`.
+* `IsStarProjection.frobenius_norm_half_smul_sub_conj_eq_norm_lie` — for the reflection
+  `U = 2 P - 1` of a star projection `P`, the part `½ (A - U A U)` of `A` crossing `P` has the
+  Frobenius norm of `⁅P, A⁆`.
 * `Matrix.frobenius_norm_lie_le` — `‖⁅A, B⁆‖ ≤ 2 ‖A‖ ‖B‖`.
   (Adapted from [Tau Ceti PR #50374](https://github.com/TauCetiProject/TauCeti/pull/50374) by
   @sqrt-of-2, at commit `3b96e8da672318d62adcdf5fcd27ec0d5d784083`.)
@@ -148,7 +152,8 @@ and the inner product together.
 * `TauCeti.reTraceForm`, `TauCeti.isSymm_reTraceForm`, `TauCeti.posDef_reTraceForm`: the real
   part `(X, Y) ↦ Re tr(X Yᴴ)` of the trace pairing as a symmetric positive-definite real bilinear
   form, equal to the real Frobenius inner product (`TauCeti.reTraceForm_eq_frobenius_real_inner`)
-  and to a sum over the entries (`TauCeti.reTraceForm_eq_sum`).
+  and to a sum over the entries (`TauCeti.reTraceForm_eq_sum`). It is positive definite on every
+  real subspace (`TauCeti.posDef_reTraceForm_restrict`).
 * `Matrix.frobenius_norm_mul_le_norm_mul_of_posSemidef_conjTranspose_mul_self_sub` and
   `Matrix.PosSemidef.frobenius_norm_sub_one_le_norm_mul_self_sub_one` — if `Aᴴ * A - Bᴴ * B` is
   positive semidefinite, then `‖B * X‖ ≤ ‖A * X‖` in Frobenius norm for rectangular `A`, `B`, `X`;
@@ -361,6 +366,11 @@ theorem frobenius_inner_eq_trace_conjTranspose_mul (A B : Matrix m n 𝕜) :
     conjTranspose_apply,
     RCLike.star_def]
   exact Finset.sum_comm
+
+/-- The Frobenius inner product of real matrices is the trace of `Aᵀ * B`. -/
+theorem frobenius_real_inner_eq_trace_transpose_mul (A B : Matrix m n ℝ) :
+    ⟪A, B⟫_ℝ = (Aᵀ * B).trace := by
+  rw [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_eq_transpose_of_trivial]
 
 /-- **Matrices with orthogonal rows.** If every row of `X` is orthogonal to every row of `Y`, that
 is `X * Yᴴ = 0`, then `‖X + Y‖² = ‖X‖² + ‖Y‖²` in the Frobenius norm. -/
@@ -918,6 +928,26 @@ theorem frobenius_norm_mul_one_sub_sub_le [DecidableEq n] (P Q A : Matrix n n �
       · exact hP.frobenius_norm_mul_le_left A
     _ = _ := by rw [norm_sub_rev P Q]; ring
 
+/-- For a star projection `Q` and the reflection `U = 2 Q - 1`, the part `½ (A - U A U)` of `A`
+that crosses `Q` is `-[Q, A] U`, so its Frobenius norm is that of the commutator `[Q, A]`. -/
+theorem _root_.IsStarProjection.frobenius_norm_half_smul_sub_conj_eq_norm_lie [DecidableEq n]
+    {Q : Matrix n n 𝕜} (hQ : IsStarProjection Q) (A : Matrix n n 𝕜) :
+    ‖(2⁻¹ : 𝕜) • (A - (2 * Q - 1) * A * (2 * Q - 1))‖ = ‖⁅Q, A⁆‖ := by
+  let U : unitaryGroup n 𝕜 := ⟨2 * Q - 1, hQ.two_mul_sub_one_mem_unitary⟩
+  have hUh : (U : Matrix n n 𝕜)ᴴ = (U : Matrix n n 𝕜) :=
+    (star_eq_conjTranspose (U : Matrix n n 𝕜)).symm.trans
+      hQ.isSelfAdjoint.two_mul_sub_one.star_eq
+  have hlie : ⁅A, (U : Matrix n n 𝕜)⁆ = (-2 : 𝕜) • ⁅Q, A⁆ := by
+    rw [Ring.lie_def, Ring.lie_def, neg_smul, two_smul]
+    simp only [U]
+    noncomm_ring
+  rw [norm_smul, norm_inv, RCLike.norm_ofNat, norm_sub_rev,
+    show (2 * Q - 1) * A * (2 * Q - 1) - A = (U : Matrix n n 𝕜) * A * (U : Matrix n n 𝕜)ᴴ - A by
+      rw [hUh],
+    UnitaryGroup.frobenius_norm_conj_sub_eq_norm_lie U A, hlie, norm_smul, norm_neg,
+    RCLike.norm_ofNat]
+  ring
+
 /-- The commutator `⁅A, B⁆` has Frobenius norm at most `2 ‖A‖ ‖B‖`. -/
 theorem frobenius_norm_lie_le {K : Type*} [NonUnitalSeminormedRing K] (A B : Matrix n n K) :
     ‖⁅A, B⁆‖ ≤ 2 * ‖A‖ * ‖B‖ := by
@@ -1005,6 +1035,11 @@ theorem posDef_reTraceForm : (reTraceForm 𝕜 m n).toQuadraticMap.PosDef := by
   exact Finset.sum_pos' (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity)
     ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun _ _ ↦ by positivity)
       ⟨j, Finset.mem_univ _, pow_pos (norm_pos_iff.mpr hij) 2⟩⟩
+
+/-- `Re tr(X Yᴴ)` is positive definite on every real subspace of matrices. -/
+theorem posDef_reTraceForm_restrict (t : Submodule ℝ (Matrix m n 𝕜)) :
+    ((reTraceForm 𝕜 m n).restrict t).toQuadraticMap.PosDef := fun X hX ↦
+  posDef_reTraceForm 𝕜 m n X (Submodule.coe_eq_zero.not.mpr hX)
 
 /-- For a skew-Hermitian matrix `Y` and any square matrix `N`, the pairing `Re tr(X Yᴴ)` of the
 skew-Hermitian part of `N` with `Y` is `-Re tr(Y N)`. -/

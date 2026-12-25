@@ -11,7 +11,9 @@ import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Prime
 import TauCeti.Algebra.Polynomial.BigOperators
-import TauCeti.Data.Fintype.Fiber
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.Degree.Comp
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Splitting from the degrees of irreducible factors, and evaluating split polynomials
@@ -37,6 +39,10 @@ by `g`.
   factors all have degree at most one splits.
 * `Polynomial.Splits.of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow`: if every irreducible
   polynomial has degree a power of `p`, every polynomial of degree less than `p` splits.
+* `Polynomial.Splits.dvd_of_forall_exists_dvd_mul`: divisibility by a split polynomial can be
+  checked at each of its roots, up to a factor that does not vanish there.
+* `Polynomial.Splits.dvd_of_comp_mul_eq_comp_mul`: a split `q` divides `p` if `p / q` is invariant
+  under a substitution whose iterates move every root of `q` off the roots of `q`.
 * `Polynomial.Splits.eval₂_eq_prod_roots`: evaluated along any ring homomorphism, a split
   polynomial is its leading coefficient times the product of the linear factors over its roots.
 * `Polynomial.Splits.map_aroots_algHom`: the roots of a polynomial split over `A` in a domain `B`
@@ -112,6 +118,63 @@ theorem Splits.of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow {p : ℕ}
   · rw [hk, pow_zero]
   · have : p ≤ p ^ (k + 1) := Nat.le_self_pow k.succ_ne_zero p
     omega
+
+/-- **Divisibility by a split polynomial is local at its roots.** A split polynomial `q` divides
+`p` as soon as, for each root `a` of `q`, it divides some multiple `v * p` with `v(a) ≠ 0`. -/
+theorem Splits.dvd_of_forall_exists_dvd_mul {p q : K[X]} (hq : q.Splits)
+    (h : ∀ a, q.IsRoot a → ∃ v : K[X], ¬v.IsRoot a ∧ q ∣ v * p) : q ∣ p := by
+  classical
+  rcases eq_or_ne p 0 with rfl | hp
+  · exact dvd_zero q
+  have hmul {v : K[X]} {a : K} (hv : ¬v.IsRoot a) : v * p ≠ 0 :=
+    mul_ne_zero (by rintro rfl; exact hv eval_zero) hp
+  rcases eq_or_ne q 0 with rfl | hq0
+  · obtain ⟨v, hv, hdvd⟩ := h 0 eval_zero
+    exact absurd (zero_dvd_iff.1 hdvd) (hmul hv)
+  rw [hq.dvd_iff_roots_le_roots hq0 hp, Multiset.le_iff_count]
+  intro a
+  rw [count_roots, count_roots]
+  by_cases ha : q.IsRoot a
+  · obtain ⟨v, hv, hdvd⟩ := h a ha
+    have hle := rootMultiplicity_le_rootMultiplicity_of_dvd (hmul hv) hdvd a
+    rwa [rootMultiplicity_mul (hmul hv), rootMultiplicity_eq_zero hv, zero_add] at hle
+  · rw [rootMultiplicity_eq_zero ha]
+    exact Nat.zero_le _
+
+/-- **Divisibility from invariance of a quotient.** Let `q` be a split polynomial, and suppose that
+`p / q` is invariant under a substitution `r`, in the form `p(r(X)) q(X) = q(r(X)) p(X)`. If
+iterating `r` moves each root of `q` to a point which is not a root of `q`, then `q ∣ p`. -/
+theorem Splits.dvd_of_comp_mul_eq_comp_mul {p q r : K[X]} (hq : q.Splits)
+    (h : p.comp r * q = q.comp r * p)
+    (horb : ∀ a, q.IsRoot a → ∃ s : ℕ, ¬q.IsRoot (r.eval^[s] a)) : q ∣ p := by
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    obtain ⟨s, hs⟩ := horb 0 eval_zero
+    exact hs eval_zero
+  refine hq.dvd_of_forall_exists_dvd_mul fun a ha ↦ ?_
+  obtain ⟨s, hs⟩ := horb a ha
+  rcases eq_or_ne r.natDegree 0 with hr | hr
+  · -- A constant `r` moves `a` to its value, so that value is not a root of `q`.
+    obtain ⟨c, rfl⟩ := natDegree_eq_zero.1 hr
+    refine ⟨q.comp (C c), fun hc ↦ ?_, p.comp (C c), by rw [← h, mul_comm]⟩
+    cases s with
+    | zero => exact hs ha
+    | succ s => exact hs (by simpa [IsRoot, Function.iterate_succ_apply', eval_comp] using hc)
+  -- The relation holds for every iterate of `r`.
+  have hiter (s : ℕ) : p.comp (r.comp^[s] X) * q = q.comp (r.comp^[s] X) * p := by
+    induction s with
+    | zero => simp [mul_comm]
+    | succ s ih =>
+      have hdeg : 0 < (r.comp^[s] X).natDegree := by
+        simpa [natDegree_iterate_comp] using pow_pos (Nat.pos_of_ne_zero hr) s
+      have hne : q.comp (r.comp^[s] X) ≠ 0 := fun h0 ↦
+        hq0 (comp_left_injective hdeg (h0.trans zero_comp.symm))
+      have hs := congrArg (fun f : K[X] ↦ f.comp (r.comp^[s] X)) h
+      simp only [mul_comp, comp_assoc, ← Function.iterate_succ_apply' r.comp] at hs
+      refine mul_left_cancel₀ hne ?_
+      linear_combination q * hs + q.comp (r.comp^[s + 1] X) * ih
+  refine ⟨q.comp (r.comp^[s] X), ?_, p.comp (r.comp^[s] X), by rw [← hiter s, mul_comm]⟩
+  rwa [IsRoot, eval_comp, iterate_comp_eval, eval_X]
 
 /-- **Evaluating a split polynomial along a ring homomorphism**: the value at `x` is the image of
 the leading coefficient times the product of `x - φ a` over the roots `a`. This is

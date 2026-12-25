@@ -53,37 +53,6 @@ variable {k : Type u} [CommRing k]
 variable {H K : _root_.CommHopfAlgCat.{u} k}
 variable (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
 
-/-- On coordinate algebras, the inclusion of the normal factor is evaluation of the right tensor
-factor at the identity. -/
-theorem coordinateInl_apply (c : A.coordinateHopfAlgebra) :
-    A.coordinateInl.hom c = Algebra.TensorProduct.rid k k H
-      (Algebra.TensorProduct.map (AlgHom.id k H) (Bialgebra.counitAlgHom k K)
-        (A.coordinateAlgEquiv c)) := by
-  have hcounit (t : A.coordinateHopfAlgebra ⊗[k] A.coordinateHopfAlgebra) :
-      Algebra.TensorProduct.map (AlgHom.id k H) (Bialgebra.counitAlgHom k K)
-        (Algebra.TensorProduct.map (A.coordinateInl.hom : A.coordinateHopfAlgebra →ₐ[k] H)
-          (A.coordinateInr.hom : A.coordinateHopfAlgebra →ₐ[k] K) t) =
-      (A.coordinateInl.hom : A.coordinateHopfAlgebra →ₐ[k] H).toLinearMap.rTensor k
-        (Coalgebra.counit.lTensor A.coordinateHopfAlgebra t) := by
-    induction t with
-    | add s t hs ht => simp only [map_add, hs, ht]
-    | tmul a b =>
-      rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul, LinearMap.lTensor_tmul,
-        LinearMap.rTensor_tmul, AlgHom.id_apply, Bialgebra.counitAlgHom_apply]
-      exact congrArg _ (CoalgHomClass.counit_comp_apply A.coordinateInr.hom b)
-  rw [← A.map_coordinateInl_coordinateInr_comul, hcounit, Bialgebra.comulAlgHom_apply,
-    Coalgebra.lTensor_counit_comul, LinearMap.rTensor_tmul, Algebra.TensorProduct.rid_tmul,
-    one_smul]
-  -- What remains is the coercion of the bialgebra morphism to a linear map.
-  rfl
-
-/-- On coordinate algebras, the inclusion of the normal factor is surjective: it is a closed
-immersion. -/
-theorem coordinateInl_surjective : Function.Surjective A.coordinateInl.hom := fun h ↦
-  ⟨A.coordinateAlgEquiv.symm (h ⊗ₜ 1), by
-    rw [coordinateInl_apply, AlgEquiv.apply_symm_apply, Algebra.TensorProduct.map_tmul, map_one,
-      Algebra.TensorProduct.rid_tmul, one_smul, AlgHom.id_apply]⟩
-
 /-- **The normal factor is the kernel of the projection.** The Hopf ideal of the normal factor of a
 semidirect product is the kernel Hopf ideal of the projection to the acting factor. -/
 theorem kerOfSurjective_coordinateInl :
@@ -120,10 +89,6 @@ theorem kerOfSurjective_coordinateInl :
     rw [HopfIdeal.mem_augmentation] at hx
     rw [HopfIdeal.mem_kerOfSurjective, coordinateInl_coordinateRightHom, hx,
       map_zero]
-
-/-- On coordinate algebras, the projection to the acting factor is injective. -/
-theorem coordinateRightHom_injective : Function.Injective A.coordinateRightHom.hom :=
-  Function.LeftInverse.injective A.coordinateInr_coordinateRightHom
 
 variable [Module.Flat k A.coordinateHopfAlgebra]
 
