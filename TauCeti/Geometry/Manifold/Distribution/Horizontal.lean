@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import Mathlib.Analysis.Normed.Group.Quotient
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 
@@ -29,6 +30,8 @@ differentiable, so the predicate is meaningful for differentiable maps.
 * `TauCeti.IsHorizontalMap.comp`: precomposing a horizontal map keeps it horizontal.
 * `TauCeti.IsHorizontalMap.comp_left`: postcomposing with a map whose differential preserves the
   distributions keeps it horizontal.
+* `TauCeti.isHorizontalMap_subtypeVal_comp_iff`: a map into an open subset is horizontal for the
+  restricted distribution exactly when, followed by the inclusion, it is horizontal.
 * `TauCeti.IsHorizontalMap.eventually_sub_mem`: coordinates whose differential takes the
   distribution into a closed subspace are locally constant modulo that subspace along
   horizontal differentiable maps.
@@ -120,6 +123,15 @@ theorem IsHorizontalMap.comp_left {D' : Π z : P, Submodule 𝕜 (TangentSpace K
   rw [mfderiv_comp y (hg y) (hf' y)]
   rintro _ ⟨v, rfl⟩
   exact hgD y _ (hf.mfderiv_mem y v)
+
+/-- **Restriction to an open subset.** A map into an open subset `U` of `M`, followed by the
+inclusion, is horizontal for `D` exactly when it is horizontal for the restriction of `D` to `U`.
+The tangent spaces of `U` are those of `M`, and the inclusion has the identity as differential. -/
+theorem isHorizontalMap_subtypeVal_comp_iff {U : TopologicalSpace.Opens M} {g : P → U} :
+    IsHorizontalMap K D (Subtype.val ∘ g) ↔ IsHorizontalMap K (I := I) (fun y : U ↦ D y) g := by
+  refine isHorizontalMap_iff.trans (Iff.trans ?_ isHorizontalMap_iff.symm)
+  exact forall₂_congr fun y v ↦
+    Iff.of_eq (congrArg (· ∈ D (g y)) (Manifold.mfderiv_subtype_val_comp_apply v))
 
 /-- **Independence of the parametrization.** Precomposing with a diffeomorphism of the source
 does not change whether a map is horizontal. -/

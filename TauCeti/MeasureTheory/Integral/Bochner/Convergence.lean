@@ -32,9 +32,10 @@ The conversion is `MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm`, whose
 * `TendstoUniformlyOn.tendsto_setLIntegral_enorm_sub`: uniform convergence on a set of finite
   measure sends the lower integrals `∫⁻_s ‖f i - g‖ₑ` to `0`, which is `L¹` convergence on that set
   when the differences are almost everywhere strongly measurable.
-* `TendstoUniformlyOn.tendsto_setIntegral_norm_sub_of_eqOn_compl`: if moreover `s` is measurable
-  and eventually `f i = g` off `s`, then `∫_{t i} ‖f i - g‖ → 0` for any sets `t i`, which may
-  vary with `i`, as when the domain of integration is rescaled with the index.
+* `TendstoUniformlyOn.tendsto_setIntegral_norm_sub_of_ae_eq_of_notMem`: if moreover `s` is
+  measurable and eventually `f i = g` almost everywhere on `t i` off `s`, then
+  `∫_{t i} ‖f i - g‖ → 0`, for sets `t i` which may vary with `i`, as when the domain of
+  integration is rescaled with the index.
 * `TendstoUniformly.tendsto_integral_smul_of_integrable`: integrals against a fixed integrable
   weight `w` converge along any filter when scalar multipliers, in a space acting boundedly on the
   codomain of `w`, converge uniformly to `f`, with `f • w` integrable and the products `fs i • w`
@@ -46,6 +47,11 @@ The conversion is `MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm`, whose
   set pass to uniform limits of maps eventually continuous on that set.
 * `norm_integral_smul_sub_integral_smul_le` and `norm_integral_smul_sub_le` bound the change of
   such an integral when the weight is perturbed uniformly on a finite-measure or compact set.
+
+## Termwise integration
+
+* `hasSum_integral_smul_of_tsum_norm_le`: a series of functions whose sum of norms is bounded can
+  be integrated term by term against an integrable function.
 
 ## Integrals against measures of small mass
 
@@ -98,6 +104,34 @@ theorem tendsto_lintegral_enorm_of_tendsto_integral_norm {α E ι : Type*} {m : 
   · filter_upwards [hf] with j hj
     exact ofReal_integral_norm_eq_lintegral_eNorm hj
   · rw [ENNReal.ofReal_zero]
+
+/-- **Termwise integration of a bounded series against an integrable function.** Let `f` be
+integrable, and let `W i` be countably many almost everywhere strongly measurable functions with
+`∑ i, ‖W i x‖` convergent and at most `C` for almost all `x`. Then `∑ i, ∫ f • W i` converges to
+`∫ f • ∑ i, W i`. -/
+theorem hasSum_integral_smul_of_tsum_norm_le {α 𝕜 F J : Type*} [MeasurableSpace α] [NormedRing 𝕜]
+    [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] [NormedSpace ℝ F] [Countable J]
+    {μ : Measure α} {f : α → 𝕜} (hf : Integrable f μ) {W : J → α → F} {C : ℝ}
+    (hW : ∀ i, AEStronglyMeasurable (W i) μ) (hs : ∀ᵐ x ∂μ, Summable fun i ↦ ‖W i x‖)
+    (hC : ∀ᵐ x ∂μ, ∑' i, ‖W i x‖ ≤ C) :
+    HasSum (fun i ↦ ∫ x, f x • W i x ∂μ) (∫ x, f x • ∑' i, W i x ∂μ) := by
+  by_cases hF : CompleteSpace F; swap
+  · simp [integral_of_not_completeSpace hF, hasSum_zero]
+  have hi i : Integrable (fun x ↦ f x • W i x) μ := hf.smul_bdd C (hW i) <| by
+    filter_upwards [hs, hC] with x hsx hCx
+    exact (hsx.le_tsum i fun _ _ ↦ norm_nonneg _).trans hCx
+  rw [integral_congr_ae (g := fun x ↦ ∑' i, f x • W i x) <| by
+    filter_upwards [hs] with x hsx
+    exact (hsx.of_norm.tsum_const_smul (f x)).symm]
+  refine hasSum_integral_of_summable_integral_norm hi
+    (summable_of_sum_le (c := ∫ x, ‖f x‖ * C ∂μ) (fun _ ↦ by positivity) fun t ↦ ?_)
+  rw [← integral_finsetSum _ fun i _ ↦ (hi i).norm]
+  refine integral_mono_ae (integrable_finsetSum _ fun i _ ↦ (hi i).norm) (hf.norm.mul_const C) ?_
+  filter_upwards [hs, hC] with x hsx hCx
+  refine (Finset.sum_le_sum fun i _ ↦ norm_smul_le (f x) (W i x)).trans ?_
+  rw [← Finset.mul_sum]
+  gcongr
+  exact (hsx.sum_le_tsum t fun _ _ ↦ norm_nonneg _).trans hCx
 
 /-- Integrals against measures `ν i` carried by a set `s`, whose masses tend to zero, of functions
 eventually bounded on `s` by a common constant tend to zero. -/
@@ -185,29 +219,34 @@ theorem _root_.TendstoUniformlyOn.tendsto_setLIntegral_enorm_sub {α E ι : Type
     _ ≤ ε := hηε.le
 
 /-- **`L¹` convergence from uniform convergence on a set carrying the differences.** If `f i → g`
-uniformly on a measurable set `K` of finite measure and eventually `f i = g` off `K`, then
-`∫_{s i} ‖f i - g‖ → 0` for every family of sets `s i`, which may vary with `i`. -/
-theorem _root_.TendstoUniformlyOn.tendsto_setIntegral_norm_sub_of_eqOn_compl {X F ι : Type*}
+uniformly on a measurable set `K` of finite measure and eventually `f i = g` almost everywhere on
+`s i` off `K`, then `∫_{s i} ‖f i - g‖ → 0`, for sets `s i` which may vary with `i`, as when the
+domain of integration is rescaled with the index. -/
+theorem _root_.TendstoUniformlyOn.tendsto_setIntegral_norm_sub_of_ae_eq_of_notMem {X F ι : Type*}
     [MeasurableSpace X] [NormedAddCommGroup F] {μ : Measure X} {l : Filter ι} {f : ι → X → F}
     {g : X → F} {K : Set X} (h : TendstoUniformlyOn f g l K) (hK : MeasurableSet K)
-    (hμK : μ K ≠ ∞) (hf : ∀ᶠ i in l, Set.EqOn (f i) g Kᶜ) (s : ι → Set X) :
+    (hμK : μ K ≠ ∞) {s : ι → Set X}
+    (hf : ∀ᶠ i in l, ∀ᵐ x ∂μ.restrict (s i), x ∉ K → f i x = g x) :
     Tendsto (fun i ↦ ∫ x in s i, ‖f i x - g x‖ ∂μ) l (𝓝 0) := by
   have hlim := h.tendsto_setLIntegral_enorm_sub hμK
   refine squeeze_zero' (.of_forall fun i ↦ integral_nonneg fun _ ↦ norm_nonneg _) ?_
     ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim)
   filter_upwards [hf, hlim.eventually_ne ENNReal.zero_ne_top] with i hi hfin
-  -- The integrand vanishes off `K`, so its integral over `s i` is at most its integral over `K`.
-  have hind : (fun x ↦ ‖f i x - g x‖ₑ) = K.indicator fun x ↦ ‖f i x - g x‖ₑ := by
-    ext x
-    by_cases hx : x ∈ K
-    · rw [Set.indicator_of_mem hx]
-    · rw [Set.indicator_of_notMem hx, hi hx, sub_self, eNorm_zero]
+  -- The integrand vanishes on `s i` off `K`, so its integral over `s i` is at most its integral
+  -- over `K`.
+  have hind : ∀ᵐ x ∂μ.restrict (s i),
+      ‖f i x - g x‖ₑ ≤ K.indicator (fun x ↦ ‖f i x - g x‖ₑ) x := hi.mono fun x hx ↦ by
+    by_cases hxK : x ∈ K
+    · rw [Set.indicator_of_mem hxK]
+    · rw [hx hxK, sub_self, eNorm_zero]
+      exact zero_le
   calc ∫ x in s i, ‖f i x - g x‖ ∂μ ≤ (∫⁻ x in s i, ‖f i x - g x‖ₑ ∂μ).toReal := by
         simpa only [norm_norm, ofReal_norm] using (Real.le_norm_self _).trans
           (norm_integral_le_lintegral_norm (μ := μ.restrict (s i)) fun x ↦ ‖f i x - g x‖)
     _ ≤ (∫⁻ x in K, ‖f i x - g x‖ₑ ∂μ).toReal := by
-        refine ENNReal.toReal_mono hfin (setLIntegral_le_lintegral _ _ |>.trans_eq ?_)
-        rw [← lintegral_indicator hK, ← hind]
+        refine ENNReal.toReal_mono hfin ((lintegral_mono_ae hind).trans ?_)
+        rw [← lintegral_indicator hK]
+        exact setLIntegral_le_lintegral _ _
 
 /-- **Integrals against a compactly supported weight pass to uniform limits.** Let `a` be a
 weight, with values in a normed ring acting boundedly on `F`, with compact support that is

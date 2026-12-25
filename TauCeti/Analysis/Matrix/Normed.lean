@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
+import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Asymptotics.Lemmas
+import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Topology.UniformSpace.Matrix
 import TauCeti.Data.Matrix.Mul
 import TauCeti.Topology.Instances.Matrix
@@ -30,6 +34,8 @@ that equality to the topology selected here.
 
 The operator uniformity also agrees with the complete product uniformity when the entries are
 complete. Its completeness instance is activated by `Matrix.Norms.Operator`, alongside the norm.
+Hence the invertible matrices over a complete normed ring, not necessarily commutative, are open
+and carry the subspace topology for the entrywise topology.
 Similarly, the entrywise sup norm makes finite matrices over a proper space a proper space; this
 instance is activated by `Matrix.Norms.Elementwise`, alongside the norm.
 
@@ -52,8 +58,12 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
 * `Matrix.linftyOpTopologicalSpace_eq`: that topology is the entrywise topology on matrices.
 * `Matrix.linftyOpContinuousStar`: conjugate transposition is continuous for that topology.
 * `Matrix.linftyOpCompleteSpace`: completeness for the operator uniformity, scoped with the norm.
+* `Matrix.instIsOpenUnitsOfCompleteSpace`: square matrices over a complete normed ring have open
+  units, for the entrywise topology.
 * `Matrix.ofContinuousLinearEquiv`: `Matrix.of` as a continuous linear equivalence from entry
   functions to matrices with the topology of the `L∞` operator norm.
+* `Matrix.analyticAt_apply_apply`: each entry of a matrix is an analytic function of the matrix, for
+  the `L∞` operator norm.
 * `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
 * `Matrix.norm_mul_le_card_mul_norm`, `Matrix.norm_mul_le_two_mul_norm`: entrywise norm bounds on
   products, with a factor given by the inner dimension.
@@ -263,6 +273,14 @@ namespace Norms.Operator
 attribute [scoped instance] Matrix.linftyOpCompleteSpace
 end Norms.Operator
 
+/-- Over a complete normed ring, not necessarily commutative, the invertible matrices are open in
+the space of all matrices, and `GL n A` has the subspace topology, for the entrywise topology. -/
+instance instIsOpenUnitsOfCompleteSpace {n : Type*} [Fintype n] [DecidableEq n] {A : Type*}
+    [NormedRing A] [CompleteSpace A] : IsOpenUnits (Matrix n n A) := by
+  -- The operator-norm topology is the entrywise one by `rfl` (`linftyOpTopologicalSpace_eq`), so
+  -- the statement for the units of a complete normed ring applies as is.
+  open scoped Matrix.Norms.Operator in exact ⟨Units.isOpenEmbedding_val⟩
+
 section
 
 attribute [local instance] Matrix.linftyOpTopologicalSpace
@@ -301,6 +319,15 @@ theorem coe_ofContinuousLinearEquiv_symm :
   (rfl)
 
 end
+
+open scoped Norms.Operator in
+/-- Each entry `N ↦ N i j` of a matrix is an analytic function of the matrix, for the `L∞` operator
+norm. -/
+theorem analyticAt_apply_apply {𝕜 F m n : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Fintype m] [Fintype n] (i : m) (j : n)
+    (M : Matrix m n F) : AnalyticAt 𝕜 (fun N : Matrix m n F ↦ N i j) M :=
+  (((ContinuousLinearMap.proj (R := 𝕜) j).comp (ContinuousLinearMap.proj i)).comp
+    (ofContinuousLinearEquiv 𝕜).symm.toContinuousLinearMap).analyticAt M
 
 section
 

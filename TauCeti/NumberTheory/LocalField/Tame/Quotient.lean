@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LocalField.Tame.Character
 public import TauCeti.NumberTheory.LocalField.Unramified.ZHat
 public import TauCeti.Topology.Algebra.Group.Profinite.Rank
-import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.NumberTheory.LocalField.TamelyRamified.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Finite
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -166,13 +165,13 @@ instance : TotallyDisconnectedSpace (tameQuotient K) :=
 
 /-- The quotient map `G_K →ₜ* G_K^t` onto the tame quotient. -/
 def toTameQuotient : Field.absoluteGaloisGroup K →ₜ* tameQuotient K :=
-  Subgroup.quotientMkContinuousMonoidHom _
+  QuotientTopGroup.mk _
 
 variable {K} in
 /-- The quotient map onto the tame quotient sends `σ` to its class modulo wild inertia. -/
 theorem toTameQuotient_apply (σ : Field.absoluteGaloisGroup K) :
     toTameQuotient K σ = (σ : tameQuotient K) :=
-  Subgroup.quotientMkContinuousMonoidHom_apply _ σ
+  QuotientTopGroup.mk_apply _ σ
 
 variable {K} in
 /-- An element of `G_K` has trivial image in the tame quotient exactly when it is wild. -/
@@ -195,15 +194,7 @@ that topologically generates `ℤ̂^{(p')}(1)`. -/
 theorem exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top :
     ∃ τ : inertiaSubgroup K,
       (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤ := by
-  have : CompactSpace (inertiaSubgroup K) :=
-    isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
-  have hp := CharP.prime_ringChar 𝓀[K]
-  -- `K^{alg}` has a primitive `m`-th root of unity for each `m` prime to `p`, as `m ≠ 0` in `K`.
-  obtain ⟨τ, hτ⟩ := PrimeToPTateModule.exists_forall_isPrimitiveRoot_proj
-    (inertiaTameCharacter K).continuous (proj_inertiaTameCharacter_surjective K) fun m ↦ by
-      have : NeZero ((m : ℕ) : K) := ⟨natCast_ne_zero_of_isUnit
-        (IsLocalRing.isUnit_natCast_iff_not_dvd.2 (hp.coprime_iff_not_dvd.1 m.property.2.symm))⟩
-      exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m
+  obtain ⟨τ, hτ⟩ := exists_forall_isPrimitiveRoot_proj_inertiaTameCharacter K
   exact ⟨τ, PrimeToPTateModule.topologicalClosure_zpowers_eq_top hτ⟩
 
 variable {K} in

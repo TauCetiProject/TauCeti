@@ -126,7 +126,7 @@ over paths `y = y₀ → ⋯ → yᵢ` and `y'₀ → ⋯ → y'ⱼ = y'`, with 
 Otherwise `M ⊠ F` is zero by convention. -/
 noncomputable def typeABoxTypeDMap (F : Matrix Y Y' (A ⊗[R] B)) :
     Matrix (N.boxGenerators σ) (N'.boxGenerators σ) B :=
-  boxRowMatrix N N' σ bM (typeABoxMap N N' (Mm.lTensor hB) F)
+  boxRowMatrix N N' σ bM σ bM (typeABoxMap N N' (Mm.lTensor hB) F)
 
 /-- The matrix of the composite-homotopy operator
 `TauCeti.TypeDStructure.typeABoxCompHomotopy` of `T_F` and `T_G`. For homomorphisms `F` and `G`
@@ -134,7 +134,7 @@ and a bounded module this is a homotopy between `(M ⊠ F) * (M ⊠ G)` and `M �
 (`TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDCompHomotopy`). -/
 noncomputable def typeABoxTypeDCompHomotopy [DecidableEq Y''] (F : Matrix Y Y' (A ⊗[R] B))
     (G : Matrix Y' Y'' (A ⊗[R] B)) : Matrix (N.boxGenerators σ) (N''.boxGenerators σ) B :=
-  boxRowMatrix N N'' σ bM (typeABoxCompHomotopy N N' N'' (Mm.lTensor hB) F G)
+  boxRowMatrix N N'' σ bM σ bM (typeABoxCompHomotopy N N' N'' (Mm.lTensor hB) F G)
 
 /-- The entry of `M ⊠ F` at `(e_x ⊗ y, e_{x'} ⊗ y')` is the coefficient of `e_{x'}` in the entry at
 `y'` of `T_F (ι_t ⊗ e_x)`. -/
@@ -143,7 +143,7 @@ theorem typeABoxTypeDMap_apply (F : Matrix Y Y' (A ⊗[R] B)) (p : N.boxGenerato
     typeABoxTypeDMap hB Mm N N' σ bM F p q = (Algebra.TensorProduct.basis B bM).repr
       (typeABoxMap N N' (Mm.lTensor hB) F
         (Pi.single p.val.2 (ιB (N.idem p.val.2).2 ⊗ₜ[R] bM p.val.1)) q.val.2) q.val.1 :=
-  boxRowMatrix_apply N N' σ bM _ p q
+  boxRowMatrix_apply N N' σ bM σ bM _ p q
 
 /-- The entry of the composite homotopy at `(e_x ⊗ y, e_{x''} ⊗ y'')` is the coefficient of
 `e_{x''}` in the entry at `y''` of the composite-homotopy operator applied to `ι_t ⊗ e_x`. -/
@@ -152,7 +152,7 @@ theorem typeABoxTypeDCompHomotopy_apply [DecidableEq Y''] (F : Matrix Y Y' (A �
     typeABoxTypeDCompHomotopy hB Mm N N' N'' σ bM F G p q =
       (Algebra.TensorProduct.basis B bM).repr (typeABoxCompHomotopy N N' N'' (Mm.lTensor hB) F G
         (Pi.single p.val.2 (ιB (N.idem p.val.2).2 ⊗ₜ[R] bM p.val.1)) q.val.2) q.val.1 :=
-  boxRowMatrix_apply N N'' σ bM _ p q
+  boxRowMatrix_apply N N'' σ bM σ bM _ p q
 
 /-- The zero matrix induces the zero matrix. -/
 @[simp]
@@ -218,7 +218,7 @@ theorem toBoxRow_continuationMap_typeABoxTypeDMap {F : Matrix Y Y' (A ⊗[R] B)}
     (hφ : ∀ p, φ p * ιB (N.idem p.val.2).2 = φ p) :
     N'.toBoxRow σ bM (continuationMap R B (typeABoxTypeDMap hB Mm N N' σ bM F) φ) =
       typeABoxMap N N' (Mm.lTensor hB) F (N.toBoxRow σ bM φ) :=
-  toBoxRow_continuationMap_boxRowMatrix hB hbM (typeABoxMap_lTensor_smul hB Mm N N' F)
+  toBoxRow_continuationMap_boxRowMatrix hB hbM hbM (typeABoxMap_lTensor_smul hB Mm N N' F)
     (fun ψ _ => typeABoxMap_lTensor_mem hB hMm hιA hF ψ) hφ
 
 /-- The product of induced matrices represents the composite of the row maps when the intermediate
@@ -226,7 +226,7 @@ idempotents fix the columns of `F`. -/
 private theorem typeABoxTypeDMap_mul_typeABoxTypeDMap [DecidableEq Y''] {F : Matrix Y Y' (A ⊗[R] B)}
     (G : Matrix Y' Y'' (A ⊗[R] B)) (hF : F * N'.idMorphism = F) :
     typeABoxTypeDMap hB Mm N N' σ bM F * typeABoxTypeDMap hB Mm N' N'' σ bM G =
-      boxRowMatrix N N'' σ bM (typeABoxMap N' N'' (Mm.lTensor hB) G ∘ₗ
+      boxRowMatrix N N'' σ bM σ bM (typeABoxMap N' N'' (Mm.lTensor hB) G ∘ₗ
         typeABoxMap N N' (Mm.lTensor hB) F) :=
   boxRowMatrix_mul_boxRowMatrix hB hbM (fun _ => typeABoxMap_lTensor_mem hB hMm hιA hF _)
     (typeABoxMap_lTensor_smul hB Mm N' N'' G)
@@ -247,8 +247,8 @@ theorem typeABoxTypeDMap_mem_morphisms {F : Matrix Y Y' (A ⊗[R] B)}
     (hF : F * N'.idMorphism = F) :
     typeABoxTypeDMap hB Mm N N' σ bM F ∈ morphisms (N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM)
       (N'.typeABoxTypeD hB hMm hbd' hιA hidemB hιB hbM) :=
-  boxRowMatrix_mem_morphisms hB hidemB hbM (typeABoxMap_lTensor_smul hB Mm N N' F)
-    (fun ψ _ => typeABoxMap_lTensor_mem hB hMm hιA hF ψ) hMm hιA hιB
+  boxRowMatrix_mem_morphisms hB hidemB hbM hbM (typeABoxMap_lTensor_smul hB Mm N N' F)
+    (fun ψ _ => typeABoxMap_lTensor_mem hB hMm hιA hF ψ) hMm hMm hιA hιB
 
 /-- When the endpoint box products are defined and the target idempotents fix the columns of
 `G`, the composite-homotopy matrix is a morphism from `M ⊠ N` to `M ⊠ N''` for every `F`. -/
@@ -258,8 +258,9 @@ theorem typeABoxTypeDCompHomotopy_mem_morphisms [DecidableEq Y'']
     typeABoxTypeDCompHomotopy hB Mm N N' N'' σ bM F G ∈
       morphisms (N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM)
         (N''.typeABoxTypeD hB hMm hbd'' hιA hidemB hιB hbM) :=
-  boxRowMatrix_mem_morphisms hB hidemB hbM (typeABoxCompHomotopy_lTensor_smul hB Mm N N' N'' F G)
-    (fun ψ _ => typeABoxCompHomotopy_lTensor_mem hB hMm hιA F hG ψ) hMm hιA hιB
+  boxRowMatrix_mem_morphisms hB hidemB hbM hbM
+    (typeABoxCompHomotopy_lTensor_smul hB Mm N N' N'' F G)
+    (fun ψ _ => typeABoxCompHomotopy_lTensor_mem hB hMm hιA F hG ψ) hMm hMm hιA hιB
 
 /-- The identity induces the identity whenever the box product is defined. -/
 theorem typeABoxTypeDMap_idMorphism :
@@ -287,10 +288,10 @@ theorem morphismDifferential_typeABoxTypeDMap {F : Matrix Y Y' (A ⊗[R] B)}
         (N'.typeABoxTypeD hB hMm (N'.lTensorFinite_of_act_eq_zero hB Mm hK) hιA hidemB hιB hbM)
         (typeABoxTypeDMap hB Mm N N' σ bM F) =
       typeABoxTypeDMap hB Mm N N' σ bM (morphismDifferential N N' F) := by
-  rw [typeABoxTypeDMap, morphismDifferential_boxRowMatrix hB hidemB hbM
+  rw [typeABoxTypeDMap, morphismDifferential_boxRowMatrix hB hidemB hbM hbM
     (typeABoxMap_lTensor_smul hB Mm N N' F)
-    (fun ψ _ => typeABoxMap_lTensor_mem hB hMm hιA hF ψ) hMm hιA hιB, typeABoxTypeDMap]
-  refine congrArg (boxRowMatrix N N' σ bM) (LinearMap.ext fun φ => ?_)
+    (fun ψ _ => typeABoxMap_lTensor_mem hB hMm hιA hF ψ) hMm hMm hιA hιB, typeABoxTypeDMap]
+  refine congrArg (boxRowMatrix N N' σ bM σ bM) (LinearMap.ext fun φ => ?_)
   exact typeABoxDifferential_typeABoxMap_of_act_eq_zero N N' _
     (Mm.lTensor_act_eq_zero_of_le hB hK) F φ
 
@@ -320,12 +321,12 @@ theorem morphismDifferential_typeABoxTypeDCompHomotopy [DecidableEq Y'']
         (typeABoxTypeDCompHomotopy hB Mm N N' N'' σ bM F G) =
       typeABoxTypeDMap hB Mm N N' σ bM F * typeABoxTypeDMap hB Mm N' N'' σ bM G +
         typeABoxTypeDMap hB Mm N N'' σ bM (F * G) := by
-  rw [typeABoxTypeDCompHomotopy, morphismDifferential_boxRowMatrix hB hidemB hbM
+  rw [typeABoxTypeDCompHomotopy, morphismDifferential_boxRowMatrix hB hidemB hbM hbM
     (typeABoxCompHomotopy_lTensor_smul hB Mm N N' N'' F G)
-    (fun ψ _ => typeABoxCompHomotopy_lTensor_mem hB hMm hιA F hG ψ) hMm hιA hιB,
+    (fun ψ _ => typeABoxCompHomotopy_lTensor_mem hB hMm hιA F hG ψ) hMm hMm hιA hιB,
     typeABoxTypeDMap_mul_typeABoxTypeDMap hB hMm hιA hbM G hF, typeABoxTypeDMap,
     ← boxRowMatrix_add]
-  refine congrArg (boxRowMatrix N N'' σ bM) (LinearMap.ext fun φ => ?_)
+  refine congrArg (boxRowMatrix N N'' σ bM σ bM) (LinearMap.ext fun φ => ?_)
   exact (typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero N N' N'' _
     (Mm.lTensor_act_eq_zero_of_le hB hK) hF' hG' φ).symm
 

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.QuadraticForm.Global.HasseSupport
 public import TauCeti.NumberTheory.QuadraticForm.Global.Invariants
 public import TauCeti.NumberTheory.QuadraticForm.Global.RealHasse
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Data.Fin.Basic
 import TauCeti.NumberTheory.QuadraticForm.Global.HilbertSymbol
 
 /-!
@@ -47,7 +48,12 @@ of coefficients.
   product over the pairs of coefficients of a diagonalization.
 * `QuadraticForm.isAdmissible_globalInvariants_iff`: the system is admissible exactly when the rank
   is positive and the Hasse product is one.
+* `QuadraticForm.globalInvariants_weightedSumSquares`: the system of a diagonal form
+  `⟨a₁, …, aₙ⟩`.
 * `QuadraticForm.globalInvariants_weightedSumSquares_fin_one`: the system of the line `⟨c⟩`.
+* `QuadraticForm.globalInvariants_weightedSumSquares_const`,
+  `QuadraticForm.globalInvariants_weightedSumSquares_one`: the systems of `⟨c, …, c⟩` and of the
+  sum of `n` squares `⟨1, …, 1⟩`.
 * `TauCeti.NumberField.QuadraticForm.globalInvariants_weightedSumSquares_one_self_neg`: the system
   of `⟨1, a, -a⟩` does not depend on `a`.
 
@@ -182,6 +188,52 @@ theorem isAdmissible_globalInvariants_iff :
     rw [globalInvariants_finiteHasse]
     exact finiteHasse_eq_one_of_finrank_eq_two Q hQ h2 hd
 
+/-- **The local invariants of a diagonal form** `⟨a₁, …, aₙ⟩`: rank `n`, discriminant the class
+of `a₁ ⋯ aₙ`, Hasse sign `∏_{i<j} (aᵢ, aⱼ)_v` at a finite place `v`, and positive index at a real
+place the number of coefficients that are positive there. -/
+theorem globalInvariants_weightedSumSquares {n : ℕ} (a : Fin n → Kˣ)
+    (h : (QuadraticMap.weightedSumSquares K fun i => (a i : K)).Nondegenerate) :
+    globalInvariants (QuadraticMap.weightedSumSquares K fun i => (a i : K)) h =
+      { rank := n, discr := squareClass (∏ i, a i),
+        finiteHasse := fun v =>
+          ∏ i, ∏ j ∈ Ioi i, hilbertSymbol (v.unitAtFinitePlace (a i)) (v.unitAtFinitePlace (a j)),
+        realPositiveIndex := fun w =>
+          {i | 0 < embedding_of_isReal w.property (a i : K)}.ncard } := by
+  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  refine GlobalFormInvariants.ext ?_ ?_ ?_ ?_
+  · simp
+  · rw [globalInvariants_discr, discr_formClass_weightedSumSquares a h]
+  · funext v
+    rw [globalInvariants_finiteHasse,
+      finiteHasse_eq_prod_hilbertSymbol _ h (QuadraticMap.Equivalent.refl _) v]
+  · funext w
+    rw [globalInvariants_realPositiveIndex, realPositiveIndex_weightedSumSquares]
+
+/-- **The local invariants of `n⟨c⟩ = ⟨c, …, c⟩`.** The form `⟨c, …, c⟩` of rank `n` has
+discriminant `n` times the class of `c`, Hasse sign `(c, c)_v ^ C(n, 2)` at a finite place `v`
+(one symbol `(c, c)_v` for each pair `i < j`), and positive index `n` or `0` at a real place
+according to the sign of `c` there. -/
+theorem globalInvariants_weightedSumSquares_const (n : ℕ) (c : Kˣ)
+    (h : (QuadraticMap.weightedSumSquares K fun _ : Fin n => (c : K)).Nondegenerate) :
+    globalInvariants (QuadraticMap.weightedSumSquares K fun _ : Fin n => (c : K)) h =
+      { rank := n, discr := n • squareClass c,
+        finiteHasse := fun v =>
+          hilbertSymbol (v.unitAtFinitePlace c) (v.unitAtFinitePlace c) ^ n.choose 2,
+        realPositiveIndex := fun w =>
+          if 0 < embedding_of_isReal w.property (c : K) then n else 0 } := by
+  refine (globalInvariants_weightedSumSquares (fun _ => c) h).trans
+    (GlobalFormInvariants.ext rfl ?_ ?_ ?_)
+  · rw [prod_const, card_univ, Fintype.card_fin, squareClass_pow]
+  · funext v
+    -- The pairs `i < j` of `Fin n` number `n.choose 2`.
+    have hpairs : ∑ i : Fin n, #(Ioi i) = n.choose 2 := by
+      simpa [Fin.card_Ioi, Fin.val_rev, Nat.sub_sub, Nat.add_comm] using
+        Fin.sum_rev_castLE n n le_rfl
+    simp only [prod_const, prod_pow_eq_pow_sum, hpairs]
+  · funext w
+    dsimp only
+    split_ifs with hc <;> simp [hc]
+
 /-- **The local invariants of a line** `⟨c⟩`: rank one, discriminant the class of `c`, trivial
 Hasse sign at every finite place, and positive index `1` or `0` at a real place according to the
 sign of `c` there. -/
@@ -191,24 +243,26 @@ theorem globalInvariants_weightedSumSquares_fin_one (c : Kˣ)
       { rank := 1, discr := squareClass c, finiteHasse := 1,
         realPositiveIndex := fun w => if 0 < embedding_of_isReal w.property (c : K) then 1 else 0 }
             := by
-  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  refine GlobalFormInvariants.ext ?_ ?_ ?_ ?_
-  · simp
-  · have hw : (fun i => ((![c] i : Kˣ) : K)) = ![(c : K)] := by
-      funext i
-      fin_cases i
-      rfl
-    rw [globalInvariants_discr]
-    convert discr_formClass_weightedSumSquares ![c] (hw ▸ h) using 3
-    · rw [hw]
-    · simp
-  · funext v
-    rw [globalInvariants_finiteHasse]
-    exact finiteHasse_eq_one_of_finrank_le_one _ h (by simp) v
-  · funext w
-    rw [globalInvariants_realPositiveIndex, realPositiveIndex_weightedSumSquares]
-    dsimp only
-    split_ifs with hc <;> simp [hc]
+  revert h
+  rw [Matrix.vec_single_eq_const]
+  intro h
+  rw [globalInvariants_weightedSumSquares_const]
+  exact GlobalFormInvariants.ext rfl (one_nsmul _) (funext fun v => pow_zero _) rfl
+
+/-- **The local invariants of a sum of squares.** The form `⟨1, …, 1⟩` of rank `n` has trivial
+discriminant, trivial Hasse sign at every finite place, and positive index `n` at every real
+place. -/
+theorem globalInvariants_weightedSumSquares_one (n : ℕ)
+    (h : (QuadraticMap.weightedSumSquares K fun _ : Fin n => (1 : K)).Nondegenerate) :
+    globalInvariants (QuadraticMap.weightedSumSquares K fun _ : Fin n => (1 : K)) h =
+      { rank := n, discr := 0, finiteHasse := 1, realPositiveIndex := fun _ => n } := by
+  have h' : (QuadraticMap.weightedSumSquares K fun _ : Fin n => ((1 : Kˣ) : K)).Nondegenerate := by
+    simpa using h
+  have := globalInvariants_weightedSumSquares_const n 1 h'
+  simp only [Units.val_one] at this
+  rw [this]
+  refine GlobalFormInvariants.ext rfl (by simp) (funext fun v => by simp) (funext fun w => ?_)
+  simp
 
 end QuadraticForm
 

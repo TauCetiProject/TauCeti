@@ -92,7 +92,7 @@ theorem isPerfPair_splitPairing [Module.Finite F V] : H.splitPairing.IsPerfPair 
       rw [← H.form_fst_smul_idempotents v w, mem_splitSnd_iff.mp v.property]
       exact hw
     · have hz : ((1, 0) : F × F) • (v : V) = 0 :=
-        smul_eq_zero_of_mul_eq_zero_of_mem_smul_top
+        smul_eq_zero_of_mul_eq_zero_of_mem_smul
           (S := F) (e := ((0, 1) : F × F)) (by ext <;> simp) v.property
       rw [H.form_snd_eq_smul_fst, ← H.form_fst_smul_idempotents w v, hz]
       simp
@@ -104,7 +104,7 @@ theorem isPerfPair_splitPairing [Module.Finite F V] : H.splitPairing.IsPerfPair 
       rw [← H.form_fst_smul_idempotents v w, mem_splitFst_iff.mp w.property]
       exact hv
     · have hz : ((0, 1) : F × F) • (w : V) = 0 :=
-        smul_eq_zero_of_mul_eq_zero_of_mem_smul_top
+        smul_eq_zero_of_mul_eq_zero_of_mem_smul
           (S := F) (e := ((1, 0) : F × F)) (by ext <;> simp) w.property
       rw [H.form_snd_eq_smul_fst, ← H.form_fst_smul_idempotents w v, hz, H.form.map_zero]
       simp

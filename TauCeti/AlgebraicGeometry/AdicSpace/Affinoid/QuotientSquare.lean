@@ -211,9 +211,7 @@ theorem exists_ofPair_quotient_open_square (S : Pair A)
       hu₀_range]
     simpa only [Pair.Hom.toRingHom_quotientHom, F', O, Opens.coe_mk] using
       (comapOfPair_base_preimage_spaBasicOpen hS hSJ (Pair.quotientHom S J) F s).symm
-  have hψπ : hq.quotientKerInverse.comp π = Pair.quotientHom S₁ K := by
-    rw [← Pair.Hom.quotientLift_comp_quotientHom K π le_rfl, ← Pair.Hom.comp_assoc,
-      hq.quotientKerInverse_comp_quotientLift, Pair.Hom.id_comp]
+  have hψπ : hq.quotientKerInverse.comp π = Pair.quotientHom S₁ K := hq.quotientKerInverse_comp
   have hpair_sq : (Pair.quotientHom S₁ K).comp (P.toCompletionLocHom S hP F s L hden) =
       (hq.quotientKerInverse.comp
         ((P.quotient J).toCompletionLocHom (S.quotient J) hPq F' _ L' hden')).comp

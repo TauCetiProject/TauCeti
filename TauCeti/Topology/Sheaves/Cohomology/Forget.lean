@@ -614,6 +614,7 @@ private lemma moduleCycleClass_restriction {F : X.Sheaf (ModuleCat.{u} R)}
   dsimp only [moduleCycleClass]
   rw [Sheaf.H'.cohomologyPresheaf_map_resolutionClass,
     cohomologyPresheafObjIsoSheafRestrictH_resolutionClass U (forgetModuleComplex I.cocomplex)]
+  simp only [forgottenIota, Functor.mapInjectiveResolution_ι_f_zero]
   congr 2
   -- The general theorem states its cocycle proof for the restricted forgotten complex, and the
   -- restricted resolution states it for the forgotten restricted complex; proofs are irrelevant.

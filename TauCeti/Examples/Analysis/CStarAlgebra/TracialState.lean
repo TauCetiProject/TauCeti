@@ -118,7 +118,8 @@ theorem isFaithfulTrace_midpointState : midpointState.IsFaithfulTrace := by
   simp only [midpointState_apply, div_eq_zero_iff, OfNat.ofNat_ne_zero, or_false,
     Pi.mul_apply, Pi.star_apply] at hx
   obtain ⟨h0, h1⟩ :=
-    add_eq_zero_iff_of_nonneg (star_mul_self_nonneg (x 0)) (star_mul_self_nonneg (x 1)) |>.mp hx
+    add_eq_zero_iff_of_nonneg_left (star_mul_self_nonneg (x 0))
+      (star_mul_self_nonneg (x 1)) |>.mp hx
   ext i
   fin_cases i <;> exact star_mul_self_eq_zero.mp ‹_›
 

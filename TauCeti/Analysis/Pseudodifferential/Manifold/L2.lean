@@ -259,8 +259,9 @@ pseudodifferential operator of order `m ≥ 0`, its realization in `L²(M, μ)` 
 is a closed operator: by the elliptic estimate, the norm of the Hilbert space `H^m(M)` is bounded
 by the graph norm. -/
 theorem IsClassicalElliptic.isClosed_chartSobolevRealization
-    (hP : P ∈ classicalPseudodifferentialOperators m) (hPe : IsClassicalElliptic m P) :
+    (hPe : IsClassicalElliptic m P) :
     (chartSobolevRealization hμ hc ψ hψ P hm).IsClosed := by
+  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   rw [chartSobolevRealization_def]
   set J₀ := chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ
   -- The norm on `H⁰(M)` is bounded by that on `L²`.
@@ -368,7 +369,7 @@ theorem IsClassicalElliptic.mem_domain_chartSobolevRealization_comp_iff
   obtain rfl : m' = r - m := by linarith
   -- By elliptic regularity, `x` lies in `H^r(M)`.
   have h₀ : (0 : ℝ) ≤ m - m := by simp
-  obtain ⟨x', rfl⟩ := hPe.exists_chartSobolevInclusion_eq hP hψ hψ (by linarith : m ≤ r) (x := x)
+  obtain ⟨x', rfl⟩ := hPe.exists_chartSobolevInclusion_eq hψ hψ (by linarith : m ≤ r) (x := x)
     (y := y) <| chartSobolevInclusion_injective hc ψ h₀ <| by
       rw [chartSobolevInclusion_chartSobolevInclusion_apply, hy, ← ContinuousLinearMap.comp_apply,
         ← chartSobolevExtension_comp_chartSobolevInclusion_eq_chartSobolevInclusion_comp_of_mem hP

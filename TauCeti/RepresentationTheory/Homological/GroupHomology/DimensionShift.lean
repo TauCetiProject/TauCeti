@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSequence
 public import TauCeti.RepresentationTheory.Induction.DimensionShift
-import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Basic
 
 /-!
 # Dimension shifting in group homology after restriction to a subgroup

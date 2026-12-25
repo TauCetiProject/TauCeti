@@ -34,7 +34,8 @@ elements `f ∈ I` (`Ideal.derivativeIdeal_def`). It satisfies the universal pro
 `Ideal.derivativeIdeal_le_iff`, commutes with suprema (`Ideal.derivativeIdeal_iSup`,
 `Ideal.derivativeIdeal_sup`), has explicit generators `Ideal.derivativeIdeal_span`, satisfies the
 Leibniz inclusion `Ideal.derivativeIdeal_mul_le`, and lowers ideal powers by at most one
-(`Ideal.derivativeIdeal_le_pow_of_le_pow_succ`).
+(`Ideal.derivativeIdeal_le_pow_of_le_pow_succ`), so that its `m`-th iterate lowers them by at most
+`m` (`Ideal.iterate_derivativeIdeal_le_pow`).
 -/
 
 public section
@@ -185,15 +186,8 @@ theorem derivativeIdeal_span (s : Set R) :
     (span s).derivativeIdeal k = span (s ∪ ⋃ D : Derivation k R R, D '' s) := by
   refine le_antisymm ((derivativeIdeal_le_iff k).mpr ⟨span_mono Set.subset_union_left, ?_⟩) ?_
   · intro D f hf
-    induction hf using Submodule.span_induction with
-    | mem x hx =>
-      exact subset_span (Or.inr (Set.mem_iUnion.mpr ⟨D, Set.mem_image_of_mem _ hx⟩))
-    | zero => simp
-    | add x y _ _ hx hy => simpa using add_mem hx hy
-    | smul a x hx' hx =>
-      rw [smul_eq_mul, D.leibniz, smul_eq_mul, smul_eq_mul]
-      exact add_mem (mul_mem_left _ _ hx)
-        (mul_mem_right _ _ (span_mono Set.subset_union_left hx'))
+    exact D.apply_mem_of_mem_span (span_mono Set.subset_union_left)
+      (fun x hx ↦ subset_span (Or.inr (Set.mem_iUnion.mpr ⟨D, Set.mem_image_of_mem _ hx⟩))) hf
   · refine span_le.mpr (Set.union_subset (subset_span.trans (le_derivativeIdeal k _)) ?_)
     simp only [Set.iUnion_subset_iff, Set.image_subset_iff]
     exact fun D f hf ↦ apply_mem_derivativeIdeal k D (subset_span hf)
@@ -238,5 +232,15 @@ theorem derivativeIdeal_le_pow_of_le_pow_succ {n : ℕ} (h : I ≤ J ^ (n + 1)) 
   refine (derivativeIdeal_le_iff k).mpr ⟨h.trans (Ideal.pow_le_pow_right n.le_succ), ?_⟩
   intro D f hf
   simpa using D.apply_mem_pow_smul_top_of_mem_pow_succ (h hf)
+
+/-- The `m`-th iterated derivative ideal lowers ideal powers by at most `m`: if
+`I ≤ J ^ (n + m)` then `(derivativeIdeal k)^[m] I ≤ J ^ n`. -/
+theorem iterate_derivativeIdeal_le_pow {m n : ℕ} (h : I ≤ J ^ (n + m)) :
+    (derivativeIdeal k)^[m] I ≤ J ^ n := by
+  induction m generalizing I with
+  | zero => simpa using h
+  | succ m ih =>
+    rw [Function.iterate_succ_apply]
+    exact ih (derivativeIdeal_le_pow_of_le_pow_succ k (by rwa [← add_assoc] at h))
 
 end Ideal

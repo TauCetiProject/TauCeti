@@ -23,7 +23,9 @@ induced map on homology, written on representatives; the first condition alone i
 (`HomologicalComplex.moduleCat_epi_homologyMap_iff`). Read through these conditions, homology
 commutes with directed unions: a chain map which restricts to quasi-isomorphisms on the stages of a
 directed exhaustion of its source and target by subcomplexes is a quasi-isomorphism
-(`HomologicalComplex.moduleCat_quasiIso_of_forall_exists`).
+(`HomologicalComplex.moduleCat_quasiIso_of_forall_exists`). For chain complexes indexed by `ℤ`,
+the two conditions in all degrees combine into one: every relative cycle `(x, y)`, with `d x = 0`
+and `φ x = d y`, is a relative boundary `(d u, φ u + d v)` (`ChainComplex.moduleCat_quasiIso_iff`).
 
 For the cochain complexes `TauCeti.gradedCochainComplex` assembled from graded modules, the two
 conditions in all degrees combine into one statement about homogeneous elements
@@ -41,6 +43,8 @@ homogeneous ones (`TauCeti.quasiIso_gradedCochainComplexHom_iff_forall_exists`).
 * `HomologicalComplex.moduleCat_quasiIsoAt_iff`: quasi-isomorphisms in one degree, on elements.
 * `CochainComplex.moduleCat_quasiIsoAt_iff`: the same for cochain complexes indexed by `ℤ`, with
   neighbouring degrees `n - 1` and `n + 1`.
+* `ChainComplex.moduleCat_quasiIso_iff`: quasi-isomorphisms of chain complexes indexed by `ℤ` are
+  the maps whose relative cycles are relative boundaries.
 * `ChainComplex.quasiIsoAt_of_surjective_of_injective`: a chain map of complexes indexed by `ℕ`
   that is bijective in degree `q`, surjective in degree `q + 1` and injective in degree `q - 1` is
   a quasi-isomorphism in degree `q`.
@@ -201,6 +205,44 @@ end CochainComplex
 namespace ChainComplex
 
 variable {R : Type*} [Ring R]
+
+/-- **Quasi-isomorphisms of `ℤ`-indexed chain complexes of modules, on relative cycles.** A chain
+map `φ : K ⟶ L` is a quasi-isomorphism exactly when every relative cycle is a relative boundary:
+for degrees with `h = i + 1`, `i = j + 1` and `j = k + 1`, whenever `x : K.X j` and `y : L.X i`
+satisfy `d x = 0` and `d y = φ x`, there are `u : K.X i` and `v : L.X h` with `d u = x` and
+`φ u + d v = y`. This is the acyclicity of the mapping cone of `φ`, written without constructing
+the cone. The degrees are arbitrary integers subject to the three equations, so the criterion
+applies to complexes whose terms are indexed by expressions in the degree. -/
+theorem moduleCat_quasiIso_iff {K L : ChainComplex (ModuleCat R) ℤ} (φ : K ⟶ L) :
+    QuasiIso φ ↔ ∀ h i j k : ℤ, h = i + 1 → i = j + 1 → j = k + 1 →
+      ∀ x : K.X j, K.d j k x = 0 → ∀ y : L.X i, L.d i j y = φ.f j x →
+        ∃ u : K.X i, K.d i j u = x ∧ ∃ v : L.X h, φ.f i u + L.d h i v = y := by
+  rw [quasiIso_iff]
+  constructor
+  · intro hq h i j k hh hi hj x hx y hy
+    -- `x` is a cycle whose image is a boundary, hence a boundary `d a`; then `y - φ a` is a
+    -- cycle, hence `φ c + d v` for a cycle `c`, and `u = a + c` works.
+    obtain ⟨a, ha⟩ := ((HomologicalComplex.moduleCat_quasiIsoAt_iff φ
+      ((ComplexShape.down ℤ).prev_eq' hi.symm) ((ComplexShape.down ℤ).next_eq' hj.symm)).1
+        (hq j)).2 x hx y hy
+    have hcyc : L.d i j (y - φ.f i a) = 0 := by
+      rw [map_sub, hy, HomologicalComplex.Hom.comm_apply, ha, sub_self]
+    obtain ⟨c, hc, v, hv⟩ := ((HomologicalComplex.moduleCat_quasiIsoAt_iff φ
+      ((ComplexShape.down ℤ).prev_eq' hh.symm) ((ComplexShape.down ℤ).next_eq' hi.symm)).1
+        (hq i)).1 _ hcyc
+    refine ⟨a + c, by rw [map_add, ha, hc, add_zero], v, ?_⟩
+    rw [hv, map_add]
+    abel
+  · intro H n
+    refine (HomologicalComplex.moduleCat_quasiIsoAt_iff φ (ChainComplex.prev ℤ n)
+      (ChainComplex.next ℤ n)).2 ⟨fun y hy ↦ ?_, fun x hx b hb ↦ ?_⟩
+    · -- A cycle `y`: the relative cycle `(0, y)` is a relative boundary.
+      obtain ⟨u, hu, v, hv⟩ := H (n + 1) n (n - 1) (n - 1 - 1) rfl (by omega) (by omega) 0
+        (map_zero _) y (by rw [hy, map_zero])
+      exact ⟨u, hu, v, by rw [← hv, add_sub_cancel_left]⟩
+    · -- A cycle `x` with `φ x = d b`: the relative cycle `(x, b)` is a relative boundary.
+      obtain ⟨u, hu, -⟩ := H (n + 1 + 1) (n + 1) n (n - 1) rfl rfl (by omega) x hx b hb
+      exact ⟨u, hu⟩
 
 /-- A chain map of complexes of modules that is bijective in degree `q`, surjective in degree
 `q + 1` and injective in degree `q - 1` is a quasi-isomorphism in degree `q`. This is

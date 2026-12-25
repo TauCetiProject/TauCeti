@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import Mathlib.AlgebraicGeometry.Stalk
 public import TauCeti.Algebra.Category.CommAlgCat.Localization
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # The spectrum of a localization as a limit of principal opens
@@ -58,45 +59,32 @@ instance (s : (Finset M)ᵒᵖ) : IsAffine ((M.localizationAwaySpecDiagram).obj 
   rw [localizationAwaySpecDiagram_obj]
   infer_instance
 
-/-- The open immersion `Spec R[1/∏ s] ⟶ Spec R` of a member of
-`Submonoid.localizationAwaySpecDiagram`. -/
-abbrev localizationAwaySpecToSpec (s : (Finset M)ᵒᵖ) :
-    (M.localizationAwaySpecDiagram).obj s ⟶ Spec (.of R) :=
-  Spec.map (CommRingCat.ofHom (algebraMap R (M.localizationAwayDiagram.obj s.unop)))
-
 /-- The transition maps of `Submonoid.localizationAwaySpecDiagram` commute with the open
 immersions into `Spec R`. -/
 @[reassoc]
-lemma localizationAwaySpecDiagram_map_localizationAwaySpecToSpec {s s' : (Finset M)ᵒᵖ}
+lemma localizationAwaySpecDiagram_map_comp_algebraMap {s s' : (Finset M)ᵒᵖ}
     (f : s ⟶ s') :
-    (M.localizationAwaySpecDiagram).map f ≫ M.localizationAwaySpecToSpec s' =
-      M.localizationAwaySpecToSpec s := by
-  dsimp only [localizationAwaySpecDiagram, localizationAwaySpecToSpec, Functor.comp_map,
-    Functor.op_map, Scheme.Spec_map]
-  rw [← Spec.map_comp]
-  congr 1
-  ext x
-  exact (M.localizationAwayDiagram.map f.unop).hom.commutes x
+    (M.localizationAwaySpecDiagram).map f ≫
+        Spec.algebraMap R (M.localizationAwayDiagram.obj s'.unop) =
+      Spec.algebraMap R (M.localizationAwayDiagram.obj s.unop) := by
+  simpa only [localizationAwaySpecDiagram, Functor.comp_map, Functor.op_map, Scheme.Spec_map,
+    Quiver.Hom.unop_op, CommAlgCat.forget₂_commRingCat_map, Spec.algebraMap] using
+    Spec.map_algHom_comp_map_algebraMap (M.localizationAwayDiagram.map f.unop).hom
 
 /-- The maps `Spec R[1/∏ s] ⟶ Spec R` are open immersions. -/
-instance (s : (Finset M)ᵒᵖ) : IsOpenImmersion (M.localizationAwaySpecToSpec s) := by
-  -- The stage is `Localization.Away (∏ x ∈ s, x)` up to the identification of its object.
-  have h : CommRingCat.ofHom (algebraMap R (M.localizationAwayDiagram.obj s.unop)) =
-      CommRingCat.ofHom (algebraMap R (Localization.Away (∏ x ∈ s.unop, (x : R)))) ≫
-        (forget₂ (CommAlgCat.{u} R) CommRingCat.{u}).map
-          (eqToHom (M.localizationAwayDiagram_obj s.unop).symm) := by
-    ext x
-    exact ((eqToHom (M.localizationAwayDiagram_obj s.unop).symm).hom.commutes x).symm
-  rw [localizationAwaySpecToSpec, h, Spec.map_comp]
+instance (s : Finset M) :
+    IsOpenImmersion (Spec.algebraMap R (M.localizationAwayDiagram.obj s)) := by
+  rw [localizationAwayDiagram_obj]
   infer_instance
 
 /-- The transition maps of `Submonoid.localizationAwaySpecDiagram` are open immersions. -/
 instance {s s' : (Finset M)ᵒᵖ} (f : s ⟶ s') :
     IsOpenImmersion ((M.localizationAwaySpecDiagram).map f) :=
   have : IsOpenImmersion ((M.localizationAwaySpecDiagram).map f ≫
-      M.localizationAwaySpecToSpec s') := by
-    rw [localizationAwaySpecDiagram_map_localizationAwaySpecToSpec]; infer_instance
-  .of_comp _ (M.localizationAwaySpecToSpec s')
+      Spec.algebraMap R (M.localizationAwayDiagram.obj s'.unop)) := by
+    rw [localizationAwaySpecDiagram_map_comp_algebraMap]
+    infer_instance
+  .of_comp _ (Spec.algebraMap R (M.localizationAwayDiagram.obj s'.unop))
 
 /-- The transition maps of `Submonoid.localizationAwaySpecDiagram` are affine. -/
 instance {s s' : (Finset M)ᵒᵖ} (f : s ⟶ s') :
@@ -126,16 +114,33 @@ localizations, as `Spec` turns the filtered colimit `M⁻¹R = colim R[1/∏ s]`
 def localizationAwaySpecConeIsLimit : IsLimit (M.localizationAwaySpecCone S) :=
   isLimitOfPreserves Scheme.Spec (M.localizationAwayRingCoconeIsColimit S).op
 
-/-- The legs of `Submonoid.localizationAwaySpecCone`, followed by the open immersions into
-`Spec R`, are the map `Spec S ⟶ Spec R`. -/
+/-- Composing a leg of `Submonoid.localizationAwaySpecCone` with the structure map of its
+stage to `Spec R` gives `Spec.algebraMap R S`. -/
 @[reassoc]
-lemma localizationAwaySpecCone_π_app_localizationAwaySpecToSpec (s : (Finset M)ᵒᵖ) :
-    (M.localizationAwaySpecCone S).π.app s ≫ M.localizationAwaySpecToSpec s =
-      Spec.map (CommRingCat.ofHom (algebraMap R S)) := by
-  rw [localizationAwaySpecCone_π_app, localizationAwaySpecToSpec]
+lemma localizationAwaySpecCone_π_app_comp_algebraMap (s : (Finset M)ᵒᵖ) :
+    (M.localizationAwaySpecCone S).π.app s ≫
+        Spec.algebraMap R (M.localizationAwayDiagram.obj s.unop) = Spec.algebraMap R S := by
+  dsimp only [localizationAwaySpecCone_π_app, Spec.algebraMap]
   refine (Spec.map_comp _ _).symm.trans (congrArg Spec.map ?_)
   ext1
+  dsimp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom]
   exact M.localizationAwayRingCocone_ι_app_comp_algebraMap S s.unop
+
+/-- A property `P` of a leg of `Submonoid.localizationAwaySpecCone` holds for a map
+`Spec S ⟶ Spec R[1/f]` over `Spec R`, for some `f ∈ M`. Here `P` is stated for all `R`-algebras `C`
+and maps `Spec S ⟶ Spec C`, so it can include data over the member of the diagram. -/
+theorem exists_localizationAway_of_stage
+    (P : ∀ C : CommAlgCat.{u} R, (Spec (.of S) ⟶ Spec (.of C)) → Prop) (s : (Finset M)ᵒᵖ)
+    (h : P (M.localizationAwayDiagram.obj s.unop) ((M.localizationAwaySpecCone S).π.app s)) :
+    ∃ (f : M) (k : Spec (.of S) ⟶ Spec (.of (Localization.Away (f : R)))),
+      k ≫ Spec.algebraMap R (Localization.Away (f : R)) = Spec.algebraMap R S ∧
+        P (.of R (Localization.Away (f : R))) k := by
+  have hs : ∃ k : Spec (.of S) ⟶ Spec (.of (M.localizationAwayDiagram.obj s.unop)),
+      k ≫ Spec.algebraMap R (M.localizationAwayDiagram.obj s.unop) = Spec.algebraMap R S ∧
+        P (M.localizationAwayDiagram.obj s.unop) k :=
+    ⟨_, M.localizationAwaySpecCone_π_app_comp_algebraMap S s, h⟩
+  rw [M.localizationAwayDiagram_obj] at hs
+  exact ⟨⟨∏ x ∈ s.unop, (x : R), M.prod_mem fun x _ ↦ x.property⟩, hs⟩
 
 end Submonoid
 
@@ -166,12 +171,16 @@ def specStalkConeIsLimit : IsLimit (hU.specStalkCone hx) :=
 /-- The open immersion of a principal open neighbourhood of `x` in `U` into `X`. -/
 def specStalkDiagramι (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ) :
     (hU.specStalkDiagram hx).obj t ⟶ X :=
-  Submonoid.localizationAwaySpecToSpec _ t ≫ hU.fromSpec
+  Spec.algebraMap Γ(X, U)
+    ((hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl.localizationAwayDiagram.obj t.unop) ≫ hU.fromSpec
 
 /-- The stage map `AlgebraicGeometry.IsAffineOpen.specStalkDiagramι` is the inclusion of a
 principal open of `Spec Γ(X, U)` followed by `AlgebraicGeometry.IsAffineOpen.fromSpec`. -/
 lemma specStalkDiagramι_def (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ) :
-    hU.specStalkDiagramι hx t = Submonoid.localizationAwaySpecToSpec _ t ≫ hU.fromSpec := by
+    hU.specStalkDiagramι hx t =
+      Spec.algebraMap Γ(X, U)
+        ((hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl.localizationAwayDiagram.obj t.unop) ≫
+        hU.fromSpec := by
   rw [specStalkDiagramι]
 
 /-- The stage maps `AlgebraicGeometry.IsAffineOpen.specStalkDiagramι` are open immersions. -/
@@ -194,8 +203,9 @@ open immersions into `X`. -/
 @[reassoc]
 lemma specStalkDiagram_map_specStalkDiagramι
     {t t' : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ} (a : t ⟶ t') :
-    (hU.specStalkDiagram hx).map a ≫ hU.specStalkDiagramι hx t' = hU.specStalkDiagramι hx t :=
-  Submonoid.localizationAwaySpecDiagram_map_localizationAwaySpecToSpec_assoc _ a _
+    (hU.specStalkDiagram hx).map a ≫ hU.specStalkDiagramι hx t' = hU.specStalkDiagramι hx t := by
+  simp only [specStalkDiagramι_def, specStalkDiagram, Submonoid.localizationAwaySpecDiagram,
+    Functor.comp_map, Submonoid.localizationAwaySpecDiagram_map_comp_algebraMap_assoc]
 
 /-- The legs of `AlgebraicGeometry.IsAffineOpen.specStalkCone`, followed by the open immersions
 into `X`, are `AlgebraicGeometry.Scheme.fromSpecStalk`. -/
@@ -203,10 +213,10 @@ into `X`, are `AlgebraicGeometry.Scheme.fromSpecStalk`. -/
 lemma specStalkCone_π_app_specStalkDiagramι
     (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ) :
     (hU.specStalkCone hx).π.app t ≫ hU.specStalkDiagramι hx t = X.fromSpecStalk x := by
-  rw [specStalkDiagramι_def,
-    Submonoid.localizationAwaySpecCone_π_app_localizationAwaySpecToSpec_assoc,
-    ← hU.fromSpecStalk_eq_fromSpecStalk hx, IsAffineOpen.fromSpecStalk,
-    TopCat.Presheaf.stalk_open_algebraMap X.presheaf ⟨x, hx⟩, CommRingCat.ofHom_hom]
+  rw [specStalkDiagramι_def, Submonoid.localizationAwaySpecCone_π_app_comp_algebraMap_assoc]
+  rw [← hU.fromSpecStalk_eq_fromSpecStalk hx, IsAffineOpen.fromSpecStalk,
+    ← CommRingCat.ofHom_hom (X.presheaf.germ U x hx),
+    ← X.presheaf.stalk_open_algebraMap (U := U) ⟨x, hx⟩]
 
 /-- Every principal open neighbourhood of `x` in `AlgebraicGeometry.IsAffineOpen.specStalkDiagram`
 contains `x`. -/

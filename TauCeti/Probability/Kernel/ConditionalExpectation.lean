@@ -79,6 +79,14 @@ theorem measure_eq_lintegral_condExpKernel (hm : m ≤ mX) {s : Set X} (hs : Mea
     lintegral_trim hm (Kernel.measurable_coe _ hs)] at h
   exact h.symm
 
+/-- The average of the conditional laws, regarded as a kernel on the ambient σ-algebra, is the
+measure. Compare `condExpKernel_comp_trim`, which averages over the trimmed measure. -/
+theorem comap_condExpKernel_comp (hm : m ≤ mX) :
+    ((condExpKernel μ m).comap id (measurable_id'' hm) : Kernel X X) ∘ₘ μ = μ := by
+  ext s hs
+  rw [Measure.bind_apply hs (Kernel.aemeasurable _), measure_eq_lintegral_condExpKernel hm hs]
+  simp only [Kernel.comap_apply, id_eq]
+
 /-- Suppose `f` is measurable for the sub-σ-algebra `m` and its target has measurable
 equality. Assume that the event `{x | p x (f x)}` is measurable. If `p y (f x)` holds
 for almost every `y` under almost every conditional law at `x`, then `p x (f x)` holds

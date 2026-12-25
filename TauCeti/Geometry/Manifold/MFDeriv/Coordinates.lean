@@ -12,6 +12,7 @@ import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Topology.VectorBundle.Coordinates
+import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 
 /-!
 # Regularity of the differential in fixed tangent charts
@@ -26,15 +27,27 @@ These operator families give the ranges whose quotients are the intrinsic normal
 fibres of an embedding. Their regularity on one chart overlap permits a single
 smooth family of fixed complementary coordinates for that normal bundle.
 
+At order zero, the differential of a map that is `C¹` at `x₀` is continuous at `x₀` in the
+coordinates of the two tangent bundles (`ContMDiffAt.continuousAt_inCoordinates_mfderiv`).
+
 Pointwise, `MDifferentiableAt.trivializationAt_mfderiv_apply` reads the differential at `x`
 in the target tangent trivialization at `f x₀` as the Fréchet derivative of the coordinate
 expression `writtenInExtChartAt I I' x₀ f` at the chart image of `x`, and
 `MDifferentiableAt.fderiv_writtenInExtChartAt_trivializationAt_snd` says the same with the source
 vector also given in the tangent trivialization at `x₀`.
 
-On a boundaryless source this operator family is the derivative of the coordinate expression of
-`f` in the charts at `x₀` and `f x₀`, at every point of the chart overlap
+This operator family is the derivative within the model range of the coordinate expression of `f`
+in the charts at `x₀` and `f x₀`, at every point of the chart overlap where `f` is differentiable
+(`MDifferentiableAt.fderivWithin_writtenInExtChartAt_eq_inTangentCoordinates`); on a boundaryless
+source it is the derivative
 (`MDifferentiableAt.fderiv_writtenInExtChartAt_eq_inTangentCoordinates`).
+Read in the tangent-bundle charts at `p` and at its image, the tangent map of `f` sends `(z, v)` to
+the coordinate expression of `f` at `z` and this operator, at the point with coordinate `z`, applied
+to `v` (`TauCeti.writtenInExtChartAt_tangentMap`). Over a set `S` of chart coordinates where `f` is
+differentiable and maps into the target chart, the products `S ×ˢ univ` lie in the domain of this
+representative (`TauCeti.prod_univ_subset_extChartAt_tangent_target_inter_preimage`), and there it
+is `(z, v) ↦ (f̂ z, Df̂(z) v)` with `Df̂` the derivative within the model range
+(`TauCeti.eqOn_writtenInExtChartAt_tangentMap`).
 
 For a diffeomorphism `h`, conjugating an endomorphism of `T_(h y) M'` by the differential of `h` at
 `y` reads, in the tangent charts at `x₀` and `h x₀`, as composition with the differentials of `h`
@@ -122,6 +135,15 @@ theorem ContMDiff.mfderiv_inTangentCoordinates (hf : ContMDiff I I' n f)
       ((chartAt H x₀).source ∩ f ⁻¹' (chartAt H' (f x₀)).source) := by
   simpa using hf.contMDiffOn.mfderiv_inTangentCoordinates hmn isOpen_univ x₀
 
+/-- The differential of a map that is `C¹` at `x₀` is continuous at `x₀` when read in the tangent
+trivializations at `x₀` and `f x₀`. This is `ContMDiffAt.mfderiv_const` at order `0`, stated with
+`ContinuousLinearMap.inCoordinates`, the form taken by lemmas on maps of vector bundles. -/
+theorem ContMDiffAt.continuousAt_inCoordinates_mfderiv [IsManifold I 1 M] [IsManifold I' 1 M']
+    (hf : ContMDiffAt I I' 1 f x₀) :
+    ContinuousAt (fun x ↦ ContinuousLinearMap.inCoordinates E (TangentSpace I) E' (TangentSpace I')
+      x₀ x (f x₀) (f x) (mfderiv I I' f x)) x₀ :=
+  (hf.mfderiv_const (m := 0) (by simp)).continuousAt
+
 /-- Away from the chart centre `x₀`, the tangent trivialization at `f x₀` reads `mfderiv f x w`
 as the Fréchet derivative of the coordinate expression `writtenInExtChartAt I I' x₀ f` at the chart
 image of `x`, applied to the chart image of `w`. At `x = x₀` on a boundaryless manifold this is
@@ -163,43 +185,113 @@ theorem MDifferentiableAt.fderiv_writtenInExtChartAt_trivializationAt_snd [IsMan
 
 section Chart
 
-variable [IsManifold I 1 M] [IsManifold I' 1 M'] [I.Boundaryless]
+variable [IsManifold I 1 M] [IsManifold I' 1 M']
+
+/-- The derivative within `range I` of the coordinate expression of `f` in the extended charts at
+`x₀` and `f x₀`, at the chart image of a point `x` of the source chart with `f x` in the target
+chart, is the derivative of `f` at `x` in the tangent coordinates at `x₀` and `f x₀`. Boundary and
+corners are allowed. -/
+theorem MDifferentiableAt.fderivWithin_writtenInExtChartAt_eq_inTangentCoordinates
+    (hf : MDifferentiableAt I I' f x) (hx : x ∈ (chartAt H x₀).source)
+    (hy : f x ∈ (chartAt H' (f x₀)).source) :
+    fderivWithin 𝕜 (writtenInExtChartAt I I' x₀ f) (range I) (extChartAt I x₀ x) =
+      inTangentCoordinates I I' id f (mfderiv I I' f) x₀ x := by
+  have hz : extChartAt I x₀ x ∈ (extChartAt I x₀).target :=
+    (extChartAt I x₀).map_source (by rwa [extChartAt_source])
+  rw [inTangentCoordinates_eq_mfderiv_comp_abuse (f := id) hx hy]
+  exact (hf.hasMFDerivAt.hasFDerivWithinAt_of_mem_source hx hy).fderivWithin
+    (I.uniqueDiffOn _ (extChartAt_target_subset_range x₀ hz))
 
 /-- On a boundaryless source, the derivative of the coordinate expression of `f` in the extended
 charts at `x₀` and `f x₀`, at the chart image of a point `x` of the source chart with `f x` in the
 target chart, is the derivative of `f` at `x` in the tangent coordinates at `x₀` and `f x₀`. -/
-theorem MDifferentiableAt.fderiv_writtenInExtChartAt_eq_inTangentCoordinates
+theorem MDifferentiableAt.fderiv_writtenInExtChartAt_eq_inTangentCoordinates [I.Boundaryless]
     (hf : MDifferentiableAt I I' f x) (hx : x ∈ (chartAt H x₀).source)
     (hy : f x ∈ (chartAt H' (f x₀)).source) :
     fderiv 𝕜 (writtenInExtChartAt I I' x₀ f) (extChartAt I x₀ x) =
       inTangentCoordinates I I' id f (mfderiv I I' f) x₀ x := by
-  have hx' : x ∈ (extChartAt I x₀).source := by rwa [extChartAt_source]
-  have hz : extChartAt I x₀ x ∈ (extChartAt I x₀).target := (extChartAt I x₀).map_source hx'
-  have hsymm : MDifferentiableAt 𝓘(𝕜, E) I (extChartAt I x₀).symm (extChartAt I x₀ x) :=
-    (mdifferentiableWithinAt_extChartAt_symm hz).mdifferentiableAt
-      (by simp [I.range_eq_univ])
-  have hfx : MDifferentiableAt 𝓘(𝕜, E) I' (f ∘ (extChartAt I x₀).symm) (extChartAt I x₀ x) := by
-    refine MDifferentiableAt.comp _ ?_ hsymm
-    rwa [(extChartAt I x₀).left_inv hx']
-  have hchart : MDifferentiableAt I' 𝓘(𝕜, E') (extChartAt I' (f x₀))
-      ((f ∘ (extChartAt I x₀).symm) (extChartAt I x₀ x)) := by
-    rw [Function.comp_apply, (extChartAt I x₀).left_inv hx']
-    exact mdifferentiableAt_extChartAt hy
-  have key : mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E') (writtenInExtChartAt I I' x₀ f) (extChartAt I x₀ x) =
-      inTangentCoordinates I I' id f (mfderiv I I' f) x₀ x := by
-    rw [inTangentCoordinates_eq_mfderiv_comp_abuse (f := id) hx hy, writtenInExtChartAt,
-      mfderiv_comp _ hchart hfx, mfderiv_comp _ (by rwa [(extChartAt I x₀).left_inv hx']) hsymm,
-      I.range_eq_univ, mfderivWithin_univ]
-    -- The point `φ⁻¹ (φ x)` occurs in the types of the tangent spaces, so it is replaced by `x`
-    -- through the equation, not by rewriting.
-    have e := (extChartAt I x₀).left_inv hx'
-    simp only [Function.comp_apply, id]
-    generalize (extChartAt I x₀).symm (extChartAt I x₀ x) = y at e ⊢
-    subst e
-    rfl
-  rw [mfderiv_eq_fderiv] at key
-  ext v
-  exact congr($key v)
+  rw [← fderivWithin_univ, ← I.range_eq_univ]
+  exact hf.fderivWithin_writtenInExtChartAt_eq_inTangentCoordinates hx hy
+
+namespace TauCeti
+
+/-- Read in the tangent-bundle charts at `p` and at its image, the tangent map of `f` sends the
+point with coordinates `(z, v)` to the point with coordinates `(f̂ z, A v)`, where `f̂` is the
+coordinate expression of `f` in the extended charts at `p.proj` and `f p.proj`, and `A` is the
+derivative of `f` at the point `(extChartAt I p.proj).symm z` in the tangent coordinates at
+`p.proj` and `f p.proj`. -/
+theorem writtenInExtChartAt_tangentMap (f : M → M') (p : TangentBundle I M) {z : E}
+    (hz : z ∈ (extChartAt I p.proj).target)
+    (hfz : f ((extChartAt I p.proj).symm z) ∈ (chartAt H' (f p.proj)).source) (v : E) :
+    writtenInExtChartAt I.tangent I'.tangent p (tangentMap I I' f) (z, v) =
+      (writtenInExtChartAt I I' p.proj f z,
+        inTangentCoordinates I I' id f (mfderiv I I' f) p.proj ((extChartAt I p.proj).symm z)
+          v) := by
+  have hb : (extChartAt I p.proj).symm z ∈ (trivializationAt E (TangentSpace I) p.proj).baseSet :=
+    by simpa using (extChartAt I p.proj).map_target hz
+  have hfb : f ((extChartAt I p.proj).symm z) ∈
+      (trivializationAt E' (TangentSpace I') (f p.proj)).baseSet := by simpa using hfz
+  simp only [writtenInExtChartAt, ModelWithCorners.tangent, Function.comp_apply,
+    Bundle.extChartAt_symm_apply_of_mem_baseSet p hb v]
+  rw [Bundle.extChartAt_apply_of_mem_baseSet _ (by simpa only [tangentMap_proj] using hfb)]
+  -- Both sides are now pairs with the same first component; the second is the fibre coordinate
+  -- of the differential of `f` applied to the vector with coordinate `v`.
+  congr 1
+  rw [← Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ (by rwa [tangentMap_proj])]
+  simp only [tangentMap_proj, tangentMap_snd, inTangentCoordinates,
+    ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply, id_eq,
+    Trivialization.symmL_apply _ hb]
+  -- The two sides differ only in instance arguments: those of the tangent spaces against those of
+  -- the model space, which they unfold to.
+  rfl
+
+/-- Over a set `S` of the target of the extended chart at `p.proj` whose points are sent by its
+inverse into the preimage under `f` of the source of the extended chart at `f p.proj`, the
+product `S ×ˢ univ` lies in the target of the tangent-bundle chart at `p`, and the inverse of that
+chart sends it into the preimage under the tangent map of the source of the tangent-bundle chart
+at the image of `p`: it is in the domain of the representative of the tangent map in these
+charts. -/
+theorem prod_univ_subset_extChartAt_tangent_target_inter_preimage {f : M → M'}
+    {p : TangentBundle I M} {S : Set E}
+    (hS : S ⊆ (extChartAt I p.proj).target ∩
+      (extChartAt I p.proj).symm ⁻¹' (f ⁻¹' (extChartAt I' (f p.proj)).source)) :
+    S ×ˢ univ ⊆ (extChartAt I.tangent p).target ∩ (extChartAt I.tangent p).symm ⁻¹'
+        (tangentMap I I' f ⁻¹' (extChartAt I'.tangent (tangentMap I I' f p)).source) := by
+  rintro ⟨z, v⟩ ⟨hz, -⟩
+  obtain ⟨hzt, hfz⟩ := hS hz
+  have hb : (extChartAt I p.proj).symm z ∈ (trivializationAt E (TangentSpace I) p.proj).baseSet :=
+    by simpa using (extChartAt I p.proj).map_target hzt
+  refine ⟨?_, ?_⟩
+  · rw [ModelWithCorners.tangent, FiberBundle.extChartAt_target]
+    exact ⟨⟨hzt, hb⟩, mem_univ v⟩
+  · simp only [mem_preimage, ModelWithCorners.tangent,
+      Bundle.extChartAt_symm_apply_of_mem_baseSet p hb v, extChartAt_source,
+      TangentBundle.mem_chart_source_iff, tangentMap_proj]
+    rwa [← extChartAt_source (I := I')]
+
+/-- Over a set `S` of the target of the extended chart at `p.proj` whose points are sent by its
+inverse to points where `f` is differentiable and lands in the source of the extended chart at
+`f p.proj`, the representative of the tangent map of `f` in the tangent-bundle charts at `p` and
+at its image is `(z, v) ↦ (f̂ z, Df̂(z) v)` on `S ×ˢ univ`, where `f̂` is the coordinate expression
+of `f` in the extended charts at `p.proj` and `f p.proj` and `Df̂` its derivative within
+`range I`. -/
+theorem eqOn_writtenInExtChartAt_tangentMap {f : M → M'} {p : TangentBundle I M} {S : Set E}
+    (hS : S ⊆ (extChartAt I p.proj).target ∩ (extChartAt I p.proj).symm ⁻¹'
+      (f ⁻¹' (extChartAt I' (f p.proj)).source ∩ {y | MDifferentiableAt I I' f y})) :
+    EqOn (writtenInExtChartAt I.tangent I'.tangent p (tangentMap I I' f))
+      (fun q : E × E ↦ (writtenInExtChartAt I I' p.proj f q.1,
+        fderivWithin 𝕜 (writtenInExtChartAt I I' p.proj f) (range I) q.1 q.2)) (S ×ˢ univ) := by
+  rintro ⟨z, v⟩ ⟨hz, -⟩
+  obtain ⟨hzt, hfz, hzU⟩ := hS hz
+  have hfz' : f ((extChartAt I p.proj).symm z) ∈ (chartAt H' (f p.proj)).source := by
+    rwa [← extChartAt_source (I := I')]
+  have hy : (extChartAt I p.proj).symm z ∈ (chartAt H p.proj).source := by
+    simpa using (extChartAt I p.proj).map_target hzt
+  rw [writtenInExtChartAt_tangentMap f p hzt hfz' v,
+    ← MDifferentiableAt.fderivWithin_writtenInExtChartAt_eq_inTangentCoordinates hzU hy hfz',
+    (extChartAt I p.proj).right_inv hzt]
+
+end TauCeti
 
 end Chart
 

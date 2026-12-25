@@ -12,7 +12,8 @@ import TauCeti.Data.Matrix.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.Definite
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GenusGram
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Standard
-import TauCeti.NumberTheory.NumberField.CMField.GramData
+import TauCeti.NumberTheory.NumberField.CMField.Gram.Data
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Counting Hermitian genus classes from short bases
@@ -103,9 +104,8 @@ theorem finite_and_natCard_doubleCosetQuotient_standard_le_of_mem_differentIdeal
     let c : ℝ := 6 * N * ((Fintype.card (InfinitePlace E) : ℝ) * Fintype.card ι) ^ 2
     Finite C ∧ (Nat.card C : ℝ) ≤
       (1 + 2 * c ^ 3) ^ (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2) := by
-  have hd : Module.finrank ℚ E = 2 * Fintype.card (InfinitePlace E) := by
-    rw [IsTotallyComplex.finrank, InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
-      IsTotallyComplex.nrRealPlaces_eq_zero, zero_add]
+  have hd : Module.finrank ℚ E = 2 * Fintype.card (InfinitePlace E) :=
+    IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace E
   have hN₀ : (0 : ℝ) ≤ N := Nat.cast_nonneg _
   refine finite_and_natCard_doubleCosetQuotient_standard_le_of_short_bases N (fun g ↦ ?_)
     fun z ↦ ?_

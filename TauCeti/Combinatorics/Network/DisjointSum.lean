@@ -17,9 +17,9 @@ summands. Exact- and interval-excess assignments on it split into their two comp
 `TauCeti.ExcessFlow.restrictEquiv` and `TauCeti.ExcessIntervalFlow.restrictEquiv`.
 
 This file adds the remaining componentwise facts used when assignments on disconnected
-components are combined or restricted: extensionality through both restrictions, bounds of an
-arbitrary assignment against combined bounds, arrow sums over arbitrary vertex sets of the
-disjoint sum, and restriction of circulations.
+components are combined or restricted: bounds of an arbitrary assignment against combined bounds,
+arrow sums over arbitrary vertex sets of the disjoint sum, and restriction of circulations.
+Extensionality through both restrictions is `TauCeti.Assignment.eq_iff_restrictLeft_restrictRight`.
 
 Bounded terminal assignments (`TauCeti.BoundedFlow`) split over the summands too. With both
 terminals in one summand, they are exactly pairs of a bounded terminal assignment on that summand,
@@ -49,11 +49,6 @@ universe u u' v v' w
 variable {V : Type u} {W : Type u'} {Q : V → V → Type v} {R : W → W → Type v'} {K : Type w}
 
 namespace Assignment
-
-/-- Assignments on a disjoint sum agree when their restrictions to both summands agree. -/
-theorem ext_restrictLeft_restrictRight {f g : Assignment (DisjointUnionHom Q R) K}
-    (hl : f.restrictLeft = g.restrictLeft) (hr : f.restrictRight = g.restrictRight) : f = g :=
-  eq_iff_restrictLeft_restrictRight.2 ⟨hl, hr⟩
 
 /-- An assignment on a disjoint sum respects combined bounds exactly when both of its
 restrictions respect the corresponding bounds. -/
