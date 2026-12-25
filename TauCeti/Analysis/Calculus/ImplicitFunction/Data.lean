@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.Implicit
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
+-- Mathlib does not export equations relating the two implicit functions to the data.
+import all Mathlib.Analysis.Calculus.Implicit
+
 /-!
 # Charts on level sets from implicit-function data
 
@@ -22,6 +25,9 @@ through `pt` shows that `rightFun` is a chart of that level set at `pt`
 
 * `ImplicitFunctionData.levelSetChart`: on a level set of the left function of implicit-function
   data, the right function as an open partial homeomorphism whose source contains the base point.
+* `HasStrictFDerivAt.exists_mem_nhds_injOn_implicitFunctionOfComplemented` and
+  `HasStrictFDerivAt.exists_mem_nhds_injOn_implicitFunction` give injective local
+  parametrizations of the central level by the kernel of the derivative.
 -/
 
 public section
@@ -95,3 +101,69 @@ theorem mem_levelSetChart_source : ⟨φ.pt, hc⟩ ∈ (φ.levelSetChart hc).sou
   exact φ.pt_mem_toOpenPartialHomeomorph_source
 
 end ImplicitFunctionData
+
+namespace HasStrictFDerivAt
+
+open Set Filter
+open scoped Topology
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {f : E → F} {D : E →L[𝕜] F} {a : E}
+
+section Complemented
+
+variable [CompleteSpace F] (hd : HasStrictFDerivAt f D a) (hr : D.range = ⊤)
+  (hker : D.ker.ClosedComplemented)
+
+/-- The implicit function for a complemented kernel is the implicit function of the
+data obtained by projecting onto that kernel. -/
+theorem implicitFunctionOfComplemented_def :
+    hd.implicitFunctionOfComplemented f D hr hker =
+      (hd.implicitFunctionDataOfComplemented f D hr hker).implicitFunction := by
+  rfl
+
+/-- For a surjective derivative with complemented kernel, the implicit function
+parametrizes the central level injectively near zero. -/
+theorem exists_mem_nhds_injOn_implicitFunctionOfComplemented :
+    ∃ t ∈ 𝓝 (0 : D.ker), InjOn (hd.implicitFunctionOfComplemented f D hr hker (f a)) t ∧
+      ∀ y ∈ t, f (hd.implicitFunctionOfComplemented f D hr hker (f a) y) = f a := by
+  rw [hd.implicitFunctionOfComplemented_def]
+  let φ := hd.implicitFunctionDataOfComplemented f D hr hker
+  have h := φ.prodFun_implicitFunction
+  have hpt : φ.prodFun φ.pt = (f a, 0) := by simp [φ, ImplicitFunctionData.prodFun_apply]
+  rw [hpt] at h
+  refine ⟨{y | φ.prodFun (φ.implicitFunction (f a) y) = (f a, y)},
+    h.curry_nhds.self_of_nhds, ?_, ?_⟩
+  · intro x hx y hy hxy
+    exact congrArg Prod.snd (hx.out.symm.trans ((congrArg φ.prodFun hxy).trans hy))
+  · intro y hy
+    simpa [φ, ImplicitFunctionData.prodFun_apply] using congrArg Prod.fst hy
+
+end Complemented
+
+variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
+
+/-- The implicit function for a finite-dimensional target uses the complement
+provided by finite dimensionality of the range. -/
+theorem implicitFunction_eq_implicitFunctionOfComplemented (hd : HasStrictFDerivAt f D a)
+    (hr : D.range = ⊤) :
+    hd.implicitFunction f D hr =
+      (have := FiniteDimensional.completeSpace 𝕜 F
+       hd.implicitFunctionOfComplemented f D hr
+         D.ker_closedComplemented_of_finiteDimensional_range) := by
+  rfl
+
+/-- Near zero, the implicit function at the central level gives an injective
+parametrization with values in the level set. -/
+theorem exists_mem_nhds_injOn_implicitFunction (hd : HasStrictFDerivAt f D a)
+    (hr : D.range = ⊤) :
+    ∃ t ∈ 𝓝 (0 : D.ker), InjOn (hd.implicitFunction f D hr (f a)) t ∧
+      ∀ y ∈ t, f (hd.implicitFunction f D hr (f a) y) = f a := by
+  have := FiniteDimensional.completeSpace 𝕜 F
+  rw [hd.implicitFunction_eq_implicitFunctionOfComplemented]
+  exact hd.exists_mem_nhds_injOn_implicitFunctionOfComplemented hr
+    D.ker_closedComplemented_of_finiteDimensional_range
+
+end HasStrictFDerivAt

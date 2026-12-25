@@ -7,16 +7,18 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import TauCeti.Analysis.Analytic.ImplicitFunction
+public import Mathlib.LinearAlgebra.Dimension.Basic
+import TauCeti.Analysis.Analytic.Inverse
+import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Calculus.ImplicitFunction.Data
 import TauCeti.Analysis.Complex.Conformal.Rouche
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Analytic discs in a complex hypersurface
 
-In complex dimension at least two, every open set meeting the zero locus of a scalar
-holomorphic function contains an injectively parametrized analytic disc in that locus.
+In a complex Banach space of dimension at least two, every open set meeting the zero locus
+of a scalar holomorphic function contains an injectively parametrized analytic disc in that locus.
 The disc need not pass through the given zero. This is useful for ruling out critical
 points of injective holomorphic maps by applying the result to their Jacobian.
 
@@ -33,41 +35,42 @@ open scoped Topology ContDiff
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- If the zeros of a holomorphic germ at the origin are confined to the coordinate
-hyperplane and include the origin, then they fill that hyperplane near the origin. -/
-theorem AnalyticAt.eventually_eq_zero_of_eq_zero_imp_fst_eq_zero {f : ℂ × E → ℂ}
-    (hf : AnalyticAt ℂ f (0, 0)) (h0 : f (0, 0) = 0)
-    (hz : ∀ᶠ p in 𝓝 ((0 : ℂ), (0 : E)), f p = 0 → p.1 = 0) :
-    ∀ᶠ y in 𝓝 (0 : E), f (0, y) = 0 := by
-  have ht : Tendsto (fun z : ℂ ↦ (z, (0 : E))) (𝓝 0) (𝓝 (0, 0)) :=
+/-- If the zeros of a holomorphic germ at a zero `u` are confined to the hyperplane
+`p.1 = u.1`, then they fill that hyperplane near `u`. -/
+theorem AnalyticAt.eventually_eq_zero_of_eq_zero_imp_fst_eq {f : ℂ × E → ℂ} {u : ℂ × E}
+    (hf : AnalyticAt ℂ f u) (h0 : f u = 0)
+    (hz : ∀ᶠ p in 𝓝 u, f p = 0 → p.1 = u.1) :
+    ∀ᶠ y in 𝓝 u.2, f (u.1, y) = 0 := by
+  have ht : Tendsto (fun z : ℂ ↦ (z, u.2)) (𝓝 u.1) (𝓝 u) :=
     tendsto_id.prodMk_nhds tendsto_const_nhds
   obtain ⟨r, hr, hball⟩ := nhds_basis_closedBall.eventually_iff.mp
     (ht.eventually (hf.eventually_analyticAt.and (eventually_eventually_nhds.mpr hz)))
-  have hnear : ∀ᶠ y in 𝓝 (0 : E), ∀ z ∈ closedBall (0 : ℂ) r,
-      AnalyticAt ℂ f (z, y) ∧ (f (z, y) = 0 → z = 0) := by
+  have hnear : ∀ᶠ y in 𝓝 u.2, ∀ z ∈ closedBall u.1 r,
+      AnalyticAt ℂ f (z, y) ∧ (f (z, y) = 0 → z = u.1) := by
     apply (isCompact_closedBall _ _).eventually_forall_of_forall_eventually
     intro z h
-    exact (continuous_swap.tendsto (0, z)).eventually
+    exact (continuous_swap.tendsto (u.2, z)).eventually
       ((hball h).1.eventually_analyticAt.and (hball h).2)
-  have hbound : ∀ᶠ y in 𝓝 (0 : E), ∀ z ∈ sphere (0 : ℂ) r,
-      ‖f (z, 0) - f (z, y)‖ < ‖f (z, 0)‖ := by
+  have hbound : ∀ᶠ y in 𝓝 u.2, ∀ z ∈ sphere u.1 r,
+      ‖f (z, u.2) - f (z, y)‖ < ‖f (z, u.2)‖ := by
     apply (isCompact_sphere _ _).eventually_forall_of_forall_eventually
     intro z h
     obtain ⟨ha, he⟩ := hball (sphere_subset_closedBall h)
-    have hn : f (z, 0) ≠ 0 := fun e ↦ (ne_of_mem_sphere h hr.ne') (he.self_of_nhds e)
-    have hc : ContinuousAt (fun p : E × ℂ ↦ f (p.2, 0)) (0, z) :=
-      ha.continuousAt.comp (f := fun p : E × ℂ ↦ (p.2, 0)) (by fun_prop)
-    have hc' : ContinuousAt (fun p : E × ℂ ↦ f p.swap) (0, z) :=
+    have hn : f (z, u.2) ≠ 0 := fun e ↦ (ne_of_mem_sphere h hr.ne') (he.self_of_nhds e)
+    have hc : ContinuousAt (fun p : E × ℂ ↦ f (p.2, u.2)) (u.2, z) :=
+      ha.continuousAt.comp (f := fun p : E × ℂ ↦ (p.2, u.2)) (by fun_prop)
+    have hc' : ContinuousAt (fun p : E × ℂ ↦ f p.swap) (u.2, z) :=
       ha.continuousAt.comp (f := Prod.swap) continuous_swap.continuousAt
     exact (hc.sub hc').norm.eventually_lt
       hc.norm (by simpa using norm_pos_iff.mpr hn)
   filter_upwards [hnear, hbound] with y hy hb
-  have ha (w : E) (hw : ∀ z ∈ closedBall (0 : ℂ) r,
-      AnalyticAt ℂ f (z, w) ∧ (f (z, w) = 0 → z = 0)) :
-      AnalyticOnNhd ℂ (fun z ↦ f (z, w)) (closedBall 0 r) :=
+  have ha (w : E) (hw : ∀ z ∈ closedBall u.1 r,
+      AnalyticAt ℂ f (z, w) ∧ (f (z, w) = 0 → z = u.1)) :
+      AnalyticOnNhd ℂ (fun z ↦ f (z, w)) (closedBall u.1 r) :=
     fun z h ↦ (hw z h).1.comp₂ analyticAt_id analyticAt_const
-  obtain ⟨z, h, he⟩ := (TauCeti.rouche_exists_eq_zero_iff (ha 0 hnear.self_of_nhds) (ha y hy) hb).mp
-    ⟨0, mem_ball_self hr, h0⟩
+  obtain ⟨z, h, he⟩ :=
+    (TauCeti.rouche_exists_eq_zero_iff (ha u.2 hnear.self_of_nhds) (ha y hy) hb).mp
+      ⟨u.1, mem_ball_self hr, h0⟩
   rwa [(hy z (ball_subset_closedBall h)).2 he] at he
 
 variable {f : E → ℂ} {U : Set E} {a : E}
@@ -91,13 +94,9 @@ private theorem exists_regular_equation (hf : AnalyticOnNhd ℂ f U)
           (ha' x hx)
       rw [h _ p hg hp hz (ih (Fin.tail v))]
       simp
-  obtain ⟨q, r, hq⟩ := hf a ha
-  apply hne
-  have ht : Tendsto (fun x ↦ x - a) (𝓝 a) (𝓝 0) := by
-    simpa using (tendsto_id (α := E) (x := 𝓝 a)).sub_const a
-  filter_upwards [ht.eventually (eball_mem_nhds _ hq.r_pos)] with x hx
-  have hs := hq.hasSum_iteratedFDeriv hx
-  simpa [hd _ _ a ha h0] using hs.unique (by simp [hd _ _ a ha h0] : HasSum _ (0 : ℂ))
+  exact hne ((hf a ha).eventuallyEq_zero_iff_forall_iteratedFDeriv_eq_zero.2 fun n ↦ by
+    ext v
+    exact hd n v a ha h0)
 
 -- In implicit function coordinates the auxiliary equation cuts out the coordinate
 -- hyperplane. The slice theorem above gives the reverse inclusion of germs.
@@ -115,7 +114,7 @@ private theorem eventually_zero_in_implicit_chart [CompleteSpace E] {g : E → �
   obtain ⟨s, hs, hi, -⟩ := hd.exists_mem_nhds_injOn_implicitFunction hr
   rw [hga] at ha he hm hi
   refine ⟨_, s, he, ha.comp₂ analyticAt_const analyticAt_id, hs, hi, ?_⟩
-  apply (hf.comp_of_eq ha he).eventually_eq_zero_of_eq_zero_imp_fst_eq_zero
+  apply (hf.comp_of_eq ha he).eventually_eq_zero_of_eq_zero_imp_fst_eq
   · simp [uncurry, he, h0]
   have ht := ha.continuousAt.tendsto
   simp only [uncurry, he] at ht
@@ -140,14 +139,13 @@ private theorem disc_of_parametrization {V : Type*} [NormedAddCommGroup V] [Norm
 /-- In complex dimension at least two an open set meeting the zero locus of a holomorphic
 function contains an injectively parametrized analytic disc in that locus. The centre
 of the disc may be a different zero from the one supplied. -/
-theorem AnalyticOnNhd.exists_injOn_ball_eq_zero [FiniteDimensional ℂ E]
+theorem AnalyticOnNhd.exists_injOn_ball_eq_zero [CompleteSpace E]
     (hf : AnalyticOnNhd ℂ f U) (hU : IsOpen U) (ha : a ∈ U) (h0 : f a = 0)
-    (hdim : 1 < finrank ℂ E) :
+    (hdim : 1 < Module.rank ℂ E) :
     ∃ (γ : ℂ → E) (r : ℝ), 0 < r ∧ AnalyticOnNhd ℂ γ (ball 0 r) ∧
       InjOn γ (ball 0 r) ∧ ∀ z ∈ ball 0 r, γ z ∈ U ∧ f (γ z) = 0 := by
-  have := FiniteDimensional.completeSpace ℂ E
   by_cases h : ∀ᶠ x in 𝓝 a, f x = 0
-  · obtain ⟨v, hv⟩ := finrank_pos_iff_exists_ne_zero.mp (zero_lt_one.trans hdim)
+  · obtain ⟨v, hv⟩ := rank_pos_iff_exists_ne_zero.mp (zero_lt_one.trans hdim)
     have ht : Tendsto (fun y ↦ a + y) (𝓝 0) (𝓝 a) := by
       simpa using (show Continuous (fun y ↦ a + y) by fun_prop).tendsto 0
     exact disc_of_parametrization (φ := fun y ↦ a + y) (analyticAt_const.add analyticAt_id)
@@ -158,10 +156,13 @@ theorem AnalyticOnNhd.exists_injOn_ball_eq_zero [FiniteDimensional ℂ E]
     (ContinuousLinearMap.surjective_iff_ne_zero.mpr hne)
   obtain ⟨φ, s, he, hφ, hs, hi, hzero⟩ := eventually_zero_in_implicit_chart
     (hf p hp) hz (hg p hp) (eventually_of_mem (hU.mem_nhds hp) hsub) hr
-  have hk := Dual.finrank_ker_add_one_of_ne_zero
-    (ContinuousLinearMap.toLinearMap_eq_zero.not.mpr hne)
-  obtain ⟨v, hv⟩ := finrank_pos_iff_exists_ne_zero.mp
-    (show 0 < finrank ℂ (fderiv ℂ g p).ker by omega)
+  have : Nontrivial (fderiv ℂ g p).ker := by
+    apply Submodule.nontrivial_iff_ne_bot.mpr
+    intro hk
+    have hle := (fderiv ℂ g p).toLinearMap.lift_rank_le_of_injective
+      (LinearMap.ker_eq_bot.mp hk)
+    exact hdim.not_ge (by simpa using hle)
+  obtain ⟨v, hv⟩ := exists_ne (0 : (fderiv ℂ g p).ker)
   exact disc_of_parametrization hφ hs hi
     ((hφ.continuousAt.eventually (eventually_mem_set.mpr (hU.mem_nhds (he.symm ▸ hp)))).and
       hzero) hv

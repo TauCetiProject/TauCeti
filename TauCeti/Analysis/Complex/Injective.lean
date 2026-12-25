@@ -10,9 +10,10 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
-import TauCeti.Analysis.Analytic.ImplicitFunction
+import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
+import TauCeti.Analysis.Calculus.ImplicitFunction.Data
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
 import TauCeti.Analysis.Complex.Hypersurface
@@ -134,12 +135,12 @@ private theorem injective_fderiv_of_singular_rank_zero
     exact (ContinuousLinearMap.contDiff_det.contDiffAt.comp x h.contDiffAt).analyticAt
   have iffJ (x : E) : J x ≠ 0 ↔ Injective (fderiv ℂ f x) := by
     dsimp only [J]
-    rw [← isUnit_iff_ne_zero, ← LinearMap.isUnit_iff_isUnit_det,
-      LinearMap.isUnit_iff_ker_eq_bot, LinearMap.ker_eq_bot]
+    rw [Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, LinearMap.ker_eq_bot]
     exact ⟨fun h ↦ Injective.of_comp h, fun h ↦ e.injective.comp h⟩
   by_contra h
   obtain ⟨γ, r, hr', hγ, hiγ, hz⟩ :=
-    hJ.exists_injOn_ball_eq_zero hs ha (by_contra fun hn ↦ h ((iffJ a).mp hn)) hn
+    hJ.exists_injOn_ball_eq_zero hs ha (by_contra fun hn ↦ h ((iffJ a).mp hn))
+      (Module.one_lt_rank_of_one_lt_finrank hn)
   have hd : ∀ z ∈ ball (0 : ℂ) r, HasFDerivAt (f ∘ γ) (0 : ℂ →L[ℂ] F) z := by
     intro z hmem
     obtain ⟨hm, h0⟩ := hz z hmem
@@ -193,6 +194,5 @@ theorem DifferentiableOn.bijective_fderiv_of_injOn (hf : DifferentiableOn ℂ f 
 theorem DifferentiableOn.det_fderiv_ne_zero_of_injOn {g : E → E}
     (hg : DifferentiableOn ℂ g s) (hs : s ∈ 𝓝 a) (hi : InjOn g s) :
     LinearMap.det (fderiv ℂ g a).toLinearMap ≠ 0 := by
-  rw [← isUnit_iff_ne_zero, ← LinearMap.isUnit_iff_isUnit_det, LinearMap.isUnit_iff_ker_eq_bot,
-    LinearMap.ker_eq_bot]
+  rw [Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, LinearMap.ker_eq_bot]
   exact (hg.bijective_fderiv_of_injOn hs hi rfl).injective
