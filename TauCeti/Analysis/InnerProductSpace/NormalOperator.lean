@@ -11,10 +11,12 @@ public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.Analysis.CStarAlgebra.Fuglede
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Charpoly.Roots
+import TauCeti.LinearAlgebra.Eigenspace.KernelChain
 
 /-!
 # Spectral theorems for commuting normal operators
@@ -65,6 +67,10 @@ dimensionality.
 * `IsStarNormal.orthogonalFamily_eigenspaces` and `IsStarNormal.orthogonalFamily_iInf_eigenspaces`:
   the eigenspaces of a normal bounded operator and the joint eigenspaces of a family of such
   operators are mutually orthogonal.
+
+* `ContinuousLinearMap.isStarNormal_iff_forall_adjoint_apply_eq_smul`: in finite complex
+  dimension it suffices that each eigenvector of the operator is an eigenvector of the
+  adjoint for the conjugate eigenvalue.
 
 ## References
 
@@ -177,6 +183,45 @@ open Function Module Module.End ComplexStarModule LinearMap
 
 variable {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
   [FiniteDimensional ℂ E]
+
+namespace ContinuousLinearMap
+
+open scoped ComplexConjugate
+
+/-- A finite-dimensional complex operator is normal exactly when every eigenvector for
+`μ` is an eigenvector of the adjoint for `conj μ`. No diagonalizability assumption is needed. -/
+theorem isStarNormal_iff_forall_adjoint_apply_eq_smul [CompleteSpace E] (T : E →L[ℂ] E) :
+    IsStarNormal T ↔ ∀ (μ : ℂ) (x : E), T x = μ • x → adjoint T x = conj μ • x := by
+  refine ⟨fun h μ x ↦ (h.adjoint_apply_eq_smul_iff μ x).2, fun h ↦ ?_⟩
+  -- The range of each shift is orthogonal to its kernel, ruling out Jordan chains.
+  have hss (μ : ℂ) : maxGenEigenspace T.toLinearMap μ = eigenspace T.toLinearMap μ := by
+    rw [maxGenEigenspace_eq_maxGenEigenspace_zero, eigenspace_def]
+    apply maxGenEigenspace_zero_eq_ker_of_ker_sq_eq
+    rw [sq, Module.End.mul_eq_comp]
+    refine le_antisymm (fun x hx ↦ ?_) (LinearMap.ker_le_ker_comp _ _)
+    let S := T - μ • 1
+    have hy : T (S x) = μ • S x := by
+      simpa [S, sub_eq_zero] using hx
+    have hzero (y : E) (hy : T y = μ • y) : adjoint S y = 0 := by
+      rw [← star_eq_adjoint]
+      simp [S, star_eq_adjoint, h μ y hy]
+    rw [← toLinearMap_one, ← toLinearMap_smul, ← toLinearMap_sub, ← ker_adjoint_comp_self]
+    exact LinearMap.mem_ker.mpr (hzero _ hy)
+  -- The two products agree on each eigenspace, and these now span.
+  have htop := iSup_maxGenEigenspace_eq_top T.toLinearMap
+  simp_rw [hss] at htop
+  rw [isStarNormal_iff, commute_iff_eq, star_eq_adjoint]
+  refine ContinuousLinearMap.ext fun x ↦ ?_
+  induction (htop ▸ Submodule.mem_top : x ∈ ⨆ μ, eigenspace T.toLinearMap μ)
+      using Submodule.iSup_induction' with
+  | zero => simp
+  | add x y _ _ hx hy => rw [map_add, map_add, hx, hy]
+  | mem μ x hx =>
+    have hx' : T x = μ • x := mem_eigenspace_iff.mp hx
+    simp only [mul_apply_eq_comp, hx', h μ x hx', map_smul]
+    exact smul_comm _ _ _
+
+end ContinuousLinearMap
 
 namespace LinearMap
 
