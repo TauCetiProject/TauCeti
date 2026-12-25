@@ -112,8 +112,7 @@ variable [SmoothOfRelativeDimension 1 f] [SmoothOfRelativeDimension 1 g]
 between smooth curves acts on `K`-points by an analytic map; over `ℂ` it is holomorphic. -/
 theorem contMDiff_map_of_smoothCurve (φ : X ⟶ Y) (hφ : φ ≫ g = f) :
     ContMDiff 𝓘(K) 𝓘(K) ω (map (R := K) φ hφ) :=
-  contMDiff_map_of_eq_sectionValue (fun _ he ↦ (mem_atlas_iff_of_smoothCurve.mp he).left)
-    (fun _ he ↦ (mem_atlas_iff_of_smoothCurve.mp he).right)
+  contMDiff_map_of_eq_sectionValue (fun _ he ↦ (mem_atlas_iff_of_smoothCurve.mp he).right)
     (fun _ he ↦ (mem_atlas_iff_of_smoothCurve.mp he).left) φ hφ
 
 /-- **Isomorphic smooth curves have diffeomorphic points.** An isomorphism of schemes over `Spec K`
