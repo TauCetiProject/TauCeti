@@ -33,8 +33,8 @@ surrogate and misclassification risks to pointwise inequalities in `η(x)` and `
 
 ## Main results
 
-* `TauCeti.ofReal_classificationError_signClassifier_le_surrogateRisk`: for a measurable margin
-  loss at least `1` at nonnegative arguments and a measurable score `h`, the misclassification
+* `TauCeti.ofReal_classificationError_signClassifier_le_surrogateRisk`: for a margin loss at
+  least `1` at nonnegative arguments and a measurable score `h`, the misclassification
   risk of `signClassifier h` is at most the surrogate risk of `h`.
 * `TauCeti.IsRegressionFunction.surrogateRisk_eq_lintegral`: for a measurable nonnegative loss
   and a measurable score, the surrogate risk is the integral of the conditional surrogate risk
@@ -111,23 +111,23 @@ theorem surrogateRisk_def (P : Measure (X × Bool)) (Φ : ℝ → ℝ) (h : X �
   (rfl)
 
 /-- **Misclassification risk is at most surrogate risk.** For every measure `P` on `X × Bool`,
-every measurable margin loss `Φ` with `Φ u ≥ 1` for `u ≥ 0`, and every measurable score `h`, the
+every margin loss `Φ` with `Φ u ≥ 1` for `u ≥ 0`, and every measurable score `h`, the
 misclassification risk of `signClassifier h` is at most the surrogate risk of `h`: a wrong sign
 means a margin `labelSign y * h x ≤ 0`, of loss at least `1`. -/
 theorem ofReal_classificationError_signClassifier_le_surrogateRisk (P : Measure (X × Bool))
-    {Φ : ℝ → ℝ} (hΦ : Measurable Φ) (hΦ1 : ∀ u, 0 ≤ u → 1 ≤ Φ u) (hh : Measurable h) :
+    {Φ : ℝ → ℝ} (hΦ1 : ∀ u, 0 ≤ u → 1 ≤ Φ u) (hh : Measurable h) :
     ENNReal.ofReal (classificationError P (signClassifier h)) ≤ surrogateRisk P Φ h := by
-  have hf : Measurable fun z : X × Bool ↦ ENNReal.ofReal (Φ (-(labelSign z.2 * h z.1))) :=
-    (hΦ.comp ((measurable_labelSign.comp measurable_snd).mul
-      (hh.comp measurable_fst)).neg).ennreal_ofReal
+  have hs : MeasurableSet {z : X × Bool | signClassifier h z.1 ≠ z.2} :=
+    (measurableSet_eq_fun (hh.signClassifier.comp measurable_fst) measurable_snd).compl
   calc ENNReal.ofReal (classificationError P (signClassifier h))
       ≤ P {z | signClassifier h z.1 ≠ z.2} := by
         rw [classificationError_def, measureReal_def]
         exact ENNReal.ofReal_toReal_le
     _ ≤ surrogateRisk P Φ h := by
-        rw [surrogateRisk_def]
-        exact meas_le_lintegral₀ hf.aemeasurable fun z hz ↦ ENNReal.one_le_ofReal.2
-          (hΦ1 _ (neg_nonneg.2 (labelSign_mul_nonpos_of_signClassifier_ne hz)))
+        rw [surrogateRisk_def, ← setLIntegral_one]
+        exact (setLIntegral_mono' hs fun z hz ↦ ENNReal.one_le_ofReal.2
+          (hΦ1 _ (neg_nonneg.2 (labelSign_mul_nonpos_of_signClassifier_ne hz)))).trans
+          (setLIntegral_le_lintegral _ _)
 
 /-- **The conditional form of the surrogate risk.** For a finite law `P` with regression
 function `η`, a measurable nonnegative loss `Φ` and a measurable score `h`, the surrogate risk is

@@ -159,8 +159,7 @@ risk of `h`. -/
 theorem ofReal_classificationError_signClassifier_le_surrogateRisk_hingeLoss {X : Type*}
     [MeasurableSpace X] (P : Measure (X × Bool)) {h : X → ℝ} (hh : Measurable h) :
     ENNReal.ofReal (classificationError P (signClassifier h)) ≤ surrogateRisk P hingeLoss h :=
-  ofReal_classificationError_signClassifier_le_surrogateRisk P continuous_hingeLoss.measurable
-    (fun _ ↦ one_le_hingeLoss) hh
+  ofReal_classificationError_signClassifier_le_surrogateRisk P (fun _ ↦ one_le_hingeLoss) hh
 
 /-- Pointwise, the integrand of the excess misclassification risk of `signClassifier h` plus
 `2 min(η, 1 - η)` is at most the conditional hinge risk of `h`. -/
