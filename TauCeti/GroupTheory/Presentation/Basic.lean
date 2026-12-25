@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Presentation
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # Group presentations as data
@@ -27,8 +28,7 @@ theorem Group.Presentation.presentedGroupEquiv_mk {Γ I : Type*} [Group Γ]
     (QuotientGroup.quotientKerEquivOfSurjective P.lift P.lift_surjective))
       (QuotientGroup.mk w) = _
   rw [MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk]
-  -- On elements the surjective kernel equivalence is the kernel lift.
-  exact QuotientGroup.kerLift_mk P.lift w
+  exact TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk P.lift P.lift_surjective w
 
 /-- The equivalence associated to a group presentation sends each presented generator to
 the corresponding element of the generating family. -/
