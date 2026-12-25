@@ -25,6 +25,9 @@ total-space section to `DifferentiableWithinAt` and `ContDiffWithinAt` regularit
   differentiable readings have differentiable readings.
 * `TauCeti.Manifold.contDiffWithinAt_sectionCoord_iff`: the `C^n` coordinate characterization
   for a section along a `C^n` base curve.
+* `MDifferentiableAt.differentiableAt_sectionCoord_fst`,
+  `MDifferentiableAt.differentiableAt_sectionCoord_snd`: a section along a map of the plane,
+  differentiable into the total space, has differentiable readings along the coordinate lines.
 -/
 
 public section
@@ -120,5 +123,35 @@ theorem differentiableAt_sectionCoord_iff {x : M} {t : 𝕜}
         (fun r ↦ TotalSpace.mk' F (γ r) (W r)) t := by
   rw [← mdifferentiableAt_iff_differentiableAt]
   exact mdifferentiableAt_sectionCoord_iff γ W hγ hx
+
+/-! ### Sections along maps of the plane, read along the coordinate lines -/
+
+/-- A section along a map `u` of the plane which is differentiable at `(s, t)` as a map into the
+total space has a differentiable coordinate reading at `s` along the horizontal line through
+`(s, t)`. -/
+theorem _root_.MDifferentiableAt.differentiableAt_sectionCoord_fst [ContMDiffVectorBundle 1 F V I]
+    {u : 𝕜 × 𝕜 → M} {ξ : ∀ w, V (u w)} {z : 𝕜 × 𝕜}
+    (h : MDifferentiableAt 𝓘(𝕜, 𝕜 × 𝕜) (I.prod 𝓘(𝕜, F))
+      (fun w ↦ TotalSpace.mk' F (u w) (ξ w)) z) :
+    DifferentiableAt 𝕜 (sectionCoord 𝕜 (F := F) (fun s ↦ u (s, z.2)) (fun s ↦ ξ (s, z.2)) (u z))
+      z.1 :=
+  differentiableAt_sectionCoord (fun s ↦ u (s, z.2)) (fun s ↦ ξ (s, z.2))
+    (h.comp z.1 (f := fun s : 𝕜 ↦ (s, z.2))
+      (differentiableAt_id.prodMk (differentiableAt_const _)).mdifferentiableAt)
+    (FiberBundle.mem_baseSet_trivializationAt F V (u z))
+
+/-- A section along a map `u` of the plane which is differentiable at `(s, t)` as a map into the
+total space has a differentiable coordinate reading at `t` along the vertical line through
+`(s, t)`. -/
+theorem _root_.MDifferentiableAt.differentiableAt_sectionCoord_snd [ContMDiffVectorBundle 1 F V I]
+    {u : 𝕜 × 𝕜 → M} {ξ : ∀ w, V (u w)} {z : 𝕜 × 𝕜}
+    (h : MDifferentiableAt 𝓘(𝕜, 𝕜 × 𝕜) (I.prod 𝓘(𝕜, F))
+      (fun w ↦ TotalSpace.mk' F (u w) (ξ w)) z) :
+    DifferentiableAt 𝕜 (sectionCoord 𝕜 (F := F) (fun t ↦ u (z.1, t)) (fun t ↦ ξ (z.1, t)) (u z))
+      z.2 :=
+  differentiableAt_sectionCoord (fun t ↦ u (z.1, t)) (fun t ↦ ξ (z.1, t))
+    (h.comp z.2 (f := fun t : 𝕜 ↦ (z.1, t))
+      ((differentiableAt_const _).prodMk differentiableAt_id).mdifferentiableAt)
+    (FiberBundle.mem_baseSet_trivializationAt F V (u z))
 
 end TauCeti.Manifold
