@@ -9,10 +9,10 @@ public import TauCeti.NumberTheory.ModularForms.EllipticIntegral.SecondKind.Thet
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Normalized
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Analytic
 import TauCeti.Analysis.Analytic.TaylorSeries
-import TauCeti.Analysis.Calculus.EulerDeriv.Second
+public import TauCeti.Analysis.Calculus.EulerDeriv.Second
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.DerivativesAtZero
-import TauCeti.Analysis.SpecialFunctions.JacobiTheta.HeatEquation
+public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.HeatEquation
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
@@ -42,6 +42,8 @@ gives `A ∘ X⁻¹ = K₀`. The second identity then follows from
 `E₀(x) = (1 - 16 x) (K₀(x) + 2 x K₀′(x))`.
 
 ## Main results
+* `TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction_qParam_two`: the width-two cusp Euler
+  operator equals the nome derivative of a local germ representative.
 * `TauCeti.ModularForm.eventually_ellipticFirstKindK0_modularLambda_div_sixteen`:
   `K₀(λ/16) = θ₃²` near the cusp.
 * `TauCeti.ModularForm.eventually_ellipticSecondKindE0_modularLambda_div_sixteen`:
@@ -62,6 +64,24 @@ private theorem two_div_two_pi_mul_I : ((2 : ℝ) : ℂ) / (2 * π * I) = (π * 
   have hpi : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   push_cast
   field_simp
+
+end TauCeti.ModularForm
+
+namespace TauCeti.UpperHalfPlane
+open _root_.UpperHalfPlane
+open scoped Topology
+/-- At width two, the Euler derivative of a periodic cusp function is the nome derivative
+of any function representing its local germ. -/
+theorem eulerDeriv_cuspFunction_qParam_two (f : ℍ → ℂ) {g : ℂ → ℂ}
+    (hfper : Function.Periodic (f ∘ ofComplex) 2) {τ : ℂ}
+    (hfg : f ∘ ofComplex =ᶠ[𝓝 τ] g) :
+    TauCeti.eulerDeriv (cuspFunction 2 f) (Function.Periodic.qParam 2 τ) = nomeDeriv g τ := by
+  rw [eulerDeriv_cuspFunction_qParam (h := (2 : ℝ)) f hfper hfg, nomeDeriv_def]
+  rw [TauCeti.ModularForm.two_div_two_pi_mul_I]
+
+end TauCeti.UpperHalfPlane
+
+namespace TauCeti.ModularForm
 
 /-! ### The cusp functions of `λ/16` and `θ₃²` -/
 /-- The cusp function `X` of `λ/16` of width `2`. -/

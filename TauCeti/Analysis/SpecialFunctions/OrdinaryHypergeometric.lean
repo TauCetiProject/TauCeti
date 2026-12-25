@@ -5,6 +5,8 @@ Authors: Tau Ceti
 -/
 module
 
+import Mathlib.Analysis.Normed.Group.InfiniteSum
+
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.RingTheory.PowerSeries.Derivative
@@ -16,6 +18,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
+import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -41,6 +44,7 @@ transformations, are proved.
 
 ## Main statements
 
+* `Complex.ofReal_ordinaryHypergeometric`: the real and the complex `₂F₁` agree at real arguments.
 * `TauCeti.one_le_radius_ordinaryHypergeometricSeries`: the radius of convergence of
   `ordinaryHypergeometricSeries 𝔸 a b c` is at least `1`.
 * `TauCeti.analyticOnNhd_ordinaryHypergeometric`: `₂F₁ a b c` is analytic on the open unit ball.
@@ -56,6 +60,7 @@ transformations, are proved.
   `TauCeti.one_add_sq_mul_le_ordinaryHypergeometric`, `TauCeti.exists_ordinaryHypergeometric_le`:
   `₂F₁(a, a; 1; x) = 1 + a² x + O(x²)`, with the explicit tail on the open unit disc and two-sided
   bounds for real `0 ≤ x ≤ r < 1`.
+* `TauCeti.ordinaryHypergeometricCoefficient_self_add_one`: coefficients of `₂F₁(a, c; a + 1; ·)`.
 * `TauCeti.ordinaryHypergeometricCoefficient_self_one_self_add_one`,
   `TauCeti.hasSum_ordinaryHypergeometric_self_one_self_add_one`: the coefficients and series of
   `₂F₁(a, 1; a + 1; z)`.
@@ -117,6 +122,15 @@ theorem ordinaryHypergeometric_eq_ofScalarsSum {𝕂 𝔸 : Type*} [Field 𝕂] 
       FormalMultilinearSeries.ofScalarsSum (ordinaryHypergeometricCoefficient a b c) :=
   rfl
 
+/-- The real and the complex `₂F₁` agree at real parameters and argument. Both are the sum of the
+same series, so this needs no convergence. -/
+@[simp, norm_cast]
+theorem _root_.Complex.ofReal_ordinaryHypergeometric (a b c x : ℝ) :
+    ((₂F₁ a b c x : ℝ) : ℂ) = ₂F₁ (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ) := by
+  simp only [ordinaryHypergeometric_eq_tsum, Complex.ofReal_tsum, smul_eq_mul, Complex.ofReal_mul,
+    Complex.ofReal_inv, Complex.ofReal_natCast, Complex.ofReal_pow,
+    Complex.ascPochhammer_eval_ofReal]
+
 /-- The coefficient `cₙ` of `₂F₁(a, b; c; ·)` written as the quotient
 `(a)ₙ (b)ₙ / ((c)ₙ n!)`, the form in which DLMF 15.2.1 prints the terms of the series. -/
 theorem ordinaryHypergeometricCoefficient_eq_div {K : Type*} [Field K] (a b c : K) (n : ℕ) :
@@ -156,6 +170,17 @@ theorem ordinaryHypergeometricCoefficient_self_one_self_add_one {K : Type*} [Fie
     push_cast
     field_simp
     ring
+
+/-- The hypergeometric coefficients of `₂F₁(a, c; a + 1; ·)` are `a / (a + n) · (c)ₙ / n!`
+when `a` is none of `0, -1, …, -n`. -/
+theorem ordinaryHypergeometricCoefficient_self_add_one {K : Type*} [Field K] [CharZero K]
+    {a : K} {n : ℕ} (ha : ∀ k ≤ n, a ≠ -(k : K)) (c : K) :
+    ordinaryHypergeometricCoefficient a c (a + 1) n = a / (a + n) * Ring.multichoose c n := by
+  have hfac : (n.factorial : K) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
+  rw [← ordinaryHypergeometricCoefficient_self_one_self_add_one ha,
+    Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer, ordinaryHypergeometricCoefficient,
+    ordinaryHypergeometricCoefficient, ascPochhammer_eval_one]
+  field_simp
 
 /-- The hypergeometric coefficient recurrence without division:
 `cₙ₊₁ ((n + 1) (c + n)) = (a + n) (b + n) cₙ` when `n + 1` and `c + n` are nonzero in `K`. -/
@@ -653,5 +678,41 @@ theorem mk_ordinaryHypergeometricCoefficient_gaussEquation (a b c : K)
   linear_combination hθ
 
 end FormalGaussEquation
+
+end TauCeti
+
+namespace TauCeti
+
+/-- The native series totalization is zero beyond the convergence radius. -/
+theorem ordinaryHypergeometric_eq_zero_of_one_lt_norm {a b c z : ℂ}
+    (habc : ∀ n : ℕ, (n : ℂ) ≠ -a ∧ (n : ℂ) ≠ -b ∧ (n : ℂ) ≠ -c)
+    (hz : 1 < ‖z‖) : ordinaryHypergeometric a b c z = 0 := by
+  rw [ordinaryHypergeometric_eq_tsum]
+  apply tsum_eq_zero_of_not_summable
+  intro hs
+  have hn := hs.tendsto_atTop_zero.norm
+  have hrad := (ordinaryHypergeometricSeries ℂ a b c).le_radius_of_tendsto
+    (r := ‖z‖₊) (by simpa [ordinaryHypergeometricSeries,
+      FormalMultilinearSeries.ofScalars_norm, norm_smul, norm_pow] using hn)
+  rw [ordinaryHypergeometricSeries_radius_eq_one ℂ a b c habc] at hrad
+  have hle : ‖z‖ ≤ 1 := by exact_mod_cast hrad
+  exact not_le_of_gt hz hle
+
+end TauCeti
+
+namespace TauCeti
+
+/-- Casting a real Gauss coefficient into `ℂ` gives the coefficient at the cast parameters. -/
+theorem ofReal_ordinaryHypergeometricCoefficient (a b c : ℝ) (n : ℕ) :
+    ((ordinaryHypergeometricCoefficient a b c n : ℝ) : ℂ) =
+      ordinaryHypergeometricCoefficient (a : ℂ) (b : ℂ) (c : ℂ) n := by
+  induction n with
+  | zero => simp [ordinaryHypergeometricCoefficient]
+  | succ n ih =>
+    simp only [ordinaryHypergeometricCoefficient_add_one]
+    simp only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_add,
+      Complex.ofReal_natCast, Complex.ofReal_one]
+    rw [← ih]
+    simp only [ordinaryHypergeometricCoefficient, Complex.ofReal_mul, Complex.ofReal_inv]
 
 end TauCeti

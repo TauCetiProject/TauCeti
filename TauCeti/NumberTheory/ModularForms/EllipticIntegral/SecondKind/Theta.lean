@@ -122,7 +122,7 @@ theorem secondKindE2Combination_apply (z : ℍ) :
 /-- **`P` through the corrected Eisenstein series**: at `w = τ/2`,
 `5 E₂(τ) - E₂(τ/2) - 4 E₂(2τ) = E₂(w)/2 - (5/2) E₂⁽²⁾(w) + E₂⁽⁴⁾(w)`, where
 `E₂⁽ᵗ⁾(w) = E₂(w) - t E₂(t w)` is `TauCeti.EisensteinSeries.correctedE2 t`. -/
-theorem secondKindE2Combination_eq_correctedE2 (z : ℍ) :
+theorem secondKindE2Combination_eq_E2_div_sub_correctedE2_add_correctedE2 (z : ℍ) :
     secondKindE2Combination z =
       EisensteinSeries.E2 ((scaleGL 2)⁻¹ • z) / 2 -
         5 / 2 * TauCeti.EisensteinSeries.correctedE2 2 ((scaleGL 2)⁻¹ • z) +
@@ -149,7 +149,7 @@ theorem mdifferentiable_secondKindE2Combination :
 `P(γ τ) = (c τ + d)² P(τ) + 6 c (c τ + d) / (π i)`, the anomaly of `E₂`. With `b = 2 b'`, the
 conjugate `δ = (a, b'; 2c, d)` lies in `Γ₀(4)` and sends `τ/2` to `γ τ / 2`; the corrected
 series `E₂⁽²⁾` and `E₂⁽⁴⁾` are invariant under `δ`, and only `E₂(w)/2` contributes an anomaly
-(`TauCeti.ModularForm.secondKindE2Combination_eq_correctedE2`). -/
+(`TauCeti.ModularForm.secondKindE2Combination_eq_E2_div_sub_correctedE2_add_correctedE2`). -/
 theorem secondKindE2Combination_smul_of_mem_Gamma_two {γ : SL(2, ℤ)}
     (hγ : γ ∈ CongruenceSubgroup.Gamma 2) (z : ℍ) :
     secondKindE2Combination (γ • z) =
@@ -160,7 +160,9 @@ theorem secondKindE2Combination_smul_of_mem_Gamma_two {γ : SL(2, ℤ)}
   have hδ10 : conjInvScale 2 γ b hb 1 0 = 2 * γ 1 0 := conjInvScale_apply_one_zero 2 γ b hb
   have hδ (t : ℕ) (ht : t ∣ 4) : conjInvScale 2 γ b hb ∈ CongruenceSubgroup.Gamma0 t := by
     exact CongruenceSubgroup.Gamma0_le_Gamma0_of_dvd ht
-      (conjInvScale_two_mem_Gamma0_four hγ b hb)
+      (conjInvScale_mem_Gamma0 2 2
+        ((ZMod.intCast_zmod_eq_zero_iff_dvd (γ 1 0) 2).mp
+          (CongruenceSubgroup.Gamma_mem.mp hγ).2.2.1) b hb)
   -- `δ` sends `τ/2` to `γ τ / 2`, with the automorphy factor of `γ` at `τ`
   have hact := conjInvScale_smul_inv_scaleGL_smul γ b hb z
   have hdenom := denom_conjInvScale_inv_scaleGL_smul γ b hb z
@@ -173,7 +175,8 @@ theorem secondKindE2Combination_smul_of_mem_Gamma_two {γ : SL(2, ℤ)}
   have hE := TauCeti.EisensteinSeries.E2_smul_eq (conjInvScale 2 γ b hb) ((scaleGL 2)⁻¹ • z)
   rw [hact, hδ10] at hE
   simp only [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, hdenom] at hE
-  rw [secondKindE2Combination_eq_correctedE2, secondKindE2Combination_eq_correctedE2, hE,
+  rw [secondKindE2Combination_eq_E2_div_sub_correctedE2_add_correctedE2,
+    secondKindE2Combination_eq_E2_div_sub_correctedE2_add_correctedE2, hE,
     hC 2 (by norm_num), hC 4 (by norm_num)]
   simp only [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL]
   push_cast
@@ -386,7 +389,7 @@ theorem hasSum_secondKindE2Combination (z : ℍ) :
       Function.Periodic.qParam 2 z ^ n) (EisensteinSeries.E2 ((scaleGL 2)⁻¹ • z)) := by
     rw [← hq]
     simpa [Function.Periodic.qParam] using hE
-  rw [secondKindE2Combination_eq_correctedE2]
+  rw [secondKindE2Combination_eq_E2_div_sub_correctedE2_add_correctedE2]
   convert ((hE'.div_const 2).sub (h2.mul_left (5 / 2))).add h4 using 1
   funext n
   -- compare coefficients, according to the divisibility of `n` by `2` and `4`

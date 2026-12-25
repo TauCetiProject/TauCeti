@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.RingTheory.Binomial
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 /-!
 # The complete elliptic integrals of the first and second kind as power series
 
@@ -64,8 +65,7 @@ the integral being taken along the straight segment from `0` to `x`.
   between `E` and the integral of `K` is printed as
   `(2/π) E(16x) = (16x - 1) (2/π) K(16x) - 8 ∫₀ˣ (2/π) K(16t) dt`, whose right-hand side is
   `-1` at `x = 0`, whereas its normalized `E` has value `1`; the sign of the whole right-hand
-  side is reversed here. This verifies the versioned HTML formula, not a PDF printed page or
-  an endpoint extension of the integral identity. The surrounding §7.4.2 paragraphs use theta
+  side is reversed here. The surrounding §7.4.2 paragraphs use theta
   constants without zeros on the upper half-plane and a theta quotient there, together with
   formal power series. They do not specify an analytic branch or integration path for this
   printed integral formula; the straight-segment integral here is a separate native definition.
@@ -173,13 +173,10 @@ theorem hasDerivAt_ellipticFirstKindK0Primitive {x : ℂ} (hx : ‖16 * x‖ < 1
     TauCeti.analyticOnNhd_ordinaryHypergeometric ℂ (1 / 2 : ℂ) (1 / 2) 1
       (16 * x) (by simpa [Metric.mem_ball, dist_zero_right] using hx)
   -- Gauss's equation `z (1 - z) F′′ + (1 - 2 z) F′ - F / 4 = 0` at `z = 16 x`
-  have hreg (a b : ℂ) : regularizedGaussHGFun a b 1 = ₂F₁ a b 1 := by
-    funext z
-    simpa using (Gamma_mul_regularizedGaussHGFun (a := a) (b := b) (c := 1) (z := z)
-      (fun j ↦ by exact_mod_cast (by omega : (1 : ℤ) ≠ -(j : ℤ))))
-  have hode := Complex.regularizedGaussHGFun_ode (1 / 2) (1 / 2) 1 hx
-  rw [hreg] at hode
-  simp only [Function.iterate_succ_apply, Function.iterate_zero_apply] at hode
+  have hc : ∀ j : ℕ, (j : ℂ) ≠ -1 := fun j ↦ by
+    exact_mod_cast (by omega : (j : ℤ) ≠ -1)
+  have hode := ordinaryHypergeometric_gaussEquation_of_norm_lt_one
+    (1 / 2 : ℂ) (1 / 2) 1 hc hx
   have hP : HasDerivAt (fun z : ℂ ↦ z * (1 - z) * deriv (₂F₁ (1 / 2 : ℂ) (1 / 2) 1) z / 4)
       (₂F₁ (1 / 2 : ℂ) (1 / 2) 1 (16 * x) / 16) (16 * x) := by
     convert ((((hasDerivAt_id' (16 * x)).fun_mul ((hasDerivAt_id' (16 * x)).const_sub 1)).fun_mul
@@ -260,12 +257,10 @@ for `₂F₁(1/2, 1/2; 1)`. -/
 theorem ellipticSecondKindE0_eq_one_sub_mul_add_deriv {x : ℂ} (hx : ‖16 * x‖ < 1) :
     ellipticSecondKindE0 x =
       (1 - 16 * x) * (ellipticFirstKindK0 x + 2 * x * deriv ellipticFirstKindK0 x) := by
-  have hreg (a b : ℂ) : regularizedGaussHGFun a b 1 = ₂F₁ a b 1 := by
-    funext z
-    simpa using (Gamma_mul_regularizedGaussHGFun (a := a) (b := b) (c := 1) (z := z)
-      (fun j ↦ by exact_mod_cast (by omega : (1 : ℤ) ≠ -(j : ℤ))))
-  have h := Complex.mul_one_sub_mul_deriv_regularizedGaussHGFun (1 / 2) (1 / 2) 1 hx
-  simp only [hreg] at h
+  have hc : ∀ j : ℕ, (1 : ℂ) ≠ -j := fun j ↦ by
+    exact_mod_cast (by omega : (1 : ℤ) ≠ -(j : ℤ))
+  have h := Complex.mul_one_sub_mul_deriv_ordinaryHypergeometric
+    (1 / 2) (1 / 2) hc hx
   rw [(hasDerivAt_ellipticFirstKindK0 hx).deriv, ellipticSecondKindE0_apply,
     ellipticFirstKindK0_apply, TauCeti.ordinaryHypergeometric_symm (-1 / 2 : ℂ) (1 / 2)]
   norm_num at h ⊢
@@ -295,6 +290,7 @@ private theorem integral_term (x : ℂ) (n : ℕ) :
     simp_rw [← Complex.ofReal_pow]
     rw [intervalIntegral.integral_ofReal, integral_pow]
     simp
+  -- Expose the local `term` abbreviation before applying the monomial integral rule.
   change (∫ t : ℝ in 0..1,
     (x * ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 1 n * (16 * x) ^ n) *
       (t : ℂ) ^ n) = _
@@ -329,6 +325,7 @@ private theorem tsum_term (x : ℂ) (t : ℝ) :
   rw [ellipticFirstKindK0_apply, ordinaryHypergeometric_eq_tsum, ← tsum_mul_left]
   apply tsum_congr
   intro n
+  -- Expose the local monomial abbreviation in this integral identity.
   change x * ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 1 n *
     (16 * x) ^ n * (t : ℂ) ^ n = _
   simp only [mul_pow]
@@ -344,6 +341,7 @@ theorem ellipticFirstKindK0Integral_eq_hypergeometric (x : ℂ) (hx : ‖16 * x�
         (b := (1 / 2 : ℂ)) (c := (2 : ℂ)) hx (by norm_num)
   have hi (n : ℕ) : IntervalIntegrable (term x n) volume 0 1 := by
     apply Continuous.intervalIntegrable
+    -- Expose the local monomial abbreviation in this continuity goal.
     change Continuous (fun t : ℝ =>
       x * ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 1 n * (16 * x) ^ n * (t : ℂ) ^ n)
     fun_prop
@@ -376,43 +374,27 @@ theorem ellipticFirstKindK0Integral_one_div_sixteen :
     ellipticFirstKindK0Integral (1 / 16) = (1 / (4 * Real.pi) : ℂ) := by
   rw [ellipticFirstKindK0Integral_eq_hypergeometric (1 / 16) (by norm_num)]
   norm_num
-  have hc : ∀ k : ℕ, (2 : ℂ) ≠ -k := by
-    intro k hk
-    have hr := congrArg Complex.re hk
-    norm_num at hr
-    have _hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-    linarith
+  have hc : ∀ k : ℕ, (2 : ℂ) ≠ -k := fun k ↦ by
+    exact_mod_cast (by omega : (2 : ℤ) ≠ -(k : ℤ))
   rw [Complex.ordinaryHypergeometric_one hc (by norm_num)]
   norm_num
-  have hg := Complex.Gamma_add_one (1 / 2 : ℂ) (by norm_num)
-  norm_num at hg
-  rw [hg, Complex.Gamma_one_half_eq]
-  have hp : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hpow : (Real.pi : ℂ) ^ (1 / 2 : ℂ) * (Real.pi : ℂ) ^ (1 / 2 : ℂ) = Real.pi := by
-    rw [← Complex.cpow_add _ _ hp]
-    norm_num
+  rw [Complex.Gamma_three_halves]
+  have hpow : (Real.sqrt Real.pi : ℂ) * (Real.sqrt Real.pi : ℂ) = Real.pi := by
+    exact_mod_cast Real.mul_self_sqrt Real.pi_pos.le
   field_simp
   linear_combination -16 * hpow
 /-- The native second-kind endpoint has the finite value 2/π. -/
 theorem ellipticSecondKindE0_one_div_sixteen :
     ellipticSecondKindE0 (1 / 16) = (2 / Real.pi : ℂ) := by
-  have hc : ∀ k : ℕ, (1 : ℂ) ≠ -k := by
-    intro k hk
-    have hr := congrArg Complex.re hk
-    norm_num at hr
-    have _hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-    linarith
+  have hc : ∀ k : ℕ, (1 : ℂ) ≠ -k := fun k ↦ by
+    exact_mod_cast (by omega : (1 : ℤ) ≠ -(k : ℤ))
   rw [ellipticSecondKindE0_apply]
   norm_num
   rw [Complex.ordinaryHypergeometric_one hc (by norm_num)]
   norm_num
-  have hg := Complex.Gamma_add_one (1 / 2 : ℂ) (by norm_num)
-  norm_num at hg
-  rw [hg, Complex.Gamma_one_half_eq]
-  have hp : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hpow : (Real.pi : ℂ) ^ (1 / 2 : ℂ) * (Real.pi : ℂ) ^ (1 / 2 : ℂ) = Real.pi := by
-    rw [← Complex.cpow_add _ _ hp]
-    norm_num
+  rw [Complex.Gamma_three_halves, Complex.Gamma_one_half_eq_sqrt]
+  have hpow : (Real.sqrt Real.pi : ℂ) * (Real.sqrt Real.pi : ℂ) = Real.pi := by
+    exact_mod_cast Real.mul_self_sqrt Real.pi_pos.le
   field_simp
   linear_combination -hpow
 /-- **The second-kind integral identity**: on `‖16 x‖ < 1` or at `x = 1/16`,

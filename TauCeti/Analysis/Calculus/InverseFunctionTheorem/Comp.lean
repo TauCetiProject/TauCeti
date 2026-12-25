@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
+public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 
 /-!
 # Regularity read through a local diffeomorphism
@@ -75,3 +76,26 @@ theorem differentiableAt_comp_iff {f : F → G} {φ : E → F} {L : E ≃L[𝕜]
   exact congrArg f hw.symm
 
 end HasStrictFDerivAt
+
+namespace HasStrictDerivAt
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- Precomposition with a nonzero strict scalar derivative preserves and reflects
+differentiability of a normed-space-valued function. -/
+theorem differentiableAt_comp_iff {F : 𝕜 → E} {Q : 𝕜 → 𝕜} {a q' : 𝕜}
+    (hQ : HasStrictDerivAt Q q' a) (hq' : q' ≠ 0) :
+    DifferentiableAt 𝕜 (F ∘ Q) a ↔ DifferentiableAt 𝕜 F (Q a) :=
+  (hQ.hasStrictFDerivAt_equiv hq').differentiableAt_comp_iff
+
+/-- The totalized derivative chain rule under a nonzero strict scalar derivative. -/
+theorem deriv_comp {F : 𝕜 → E} {Q : 𝕜 → 𝕜} {a q' : 𝕜}
+    (hQ : HasStrictDerivAt Q q' a) (hq' : q' ≠ 0) :
+    deriv (F ∘ Q) a = q' • deriv F (Q a) := by
+  by_cases hF : DifferentiableAt 𝕜 F (Q a)
+  · exact (hF.hasDerivAt.scomp a hQ.hasDerivAt).deriv
+  · rw [deriv_zero_of_not_differentiableAt hF, smul_zero,
+      deriv_zero_of_not_differentiableAt (mt (hQ.differentiableAt_comp_iff hq').mp hF)]
+
+end HasStrictDerivAt

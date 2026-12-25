@@ -11,7 +11,6 @@ public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.Periodic.Basic
 import Mathlib.Analysis.Analytic.IsolatedZeros
-import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Topology.LimUnder
 
 /-!

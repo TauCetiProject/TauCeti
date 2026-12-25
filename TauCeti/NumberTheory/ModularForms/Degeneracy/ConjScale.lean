@@ -184,18 +184,16 @@ lemma conjInvScale_apply_one_zero (d : ℕ) (γ : SL(2, ℤ)) (b : ℤ) (hb : γ
     conjInvScale d γ b hb 1 0 = d * γ 1 0 := by
   simp
 
-/-- Conjugating an element of `Γ(2)` by `diag(2, 1)⁻¹` gives an element of `Γ₀(4)`. -/
-lemma conjInvScale_two_mem_Gamma0_four {γ : SL(2, ℤ)}
-    (hγ : γ ∈ CongruenceSubgroup.Gamma 2) (b : ℤ) (hb : γ 0 1 = 2 * b) :
-    conjInvScale 2 γ b hb ∈ CongruenceSubgroup.Gamma0 4 := by
-  have hγm := CongruenceSubgroup.Gamma_mem.mp hγ
-  obtain ⟨c, hc⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd (γ 1 0) 2).mp hγm.2.2.1
+/-- Conjugation by `diag(d, 1)⁻¹` multiplies the lower-left divisibility modulus by `d`. -/
+lemma conjInvScale_mem_Gamma0 (d N : ℕ) {γ : SL(2, ℤ)}
+    (hγ : (N : ℤ) ∣ γ 1 0) (b : ℤ) (hb : γ 0 1 = d * b) :
+    conjInvScale d γ b hb ∈ CongruenceSubgroup.Gamma0 (d * N) := by
+  obtain ⟨c, hc⟩ := hγ
   rw [CongruenceSubgroup.Gamma0_mem]
-  refine (ZMod.intCast_zmod_eq_zero_iff_dvd _ 4).mpr ⟨c, ?_⟩
+  refine (ZMod.intCast_zmod_eq_zero_iff_dvd _ (d * N)).mpr ⟨c, ?_⟩
   rw [conjInvScale_apply_one_zero, hc]
   push_cast
   ring
-
 /-- `conjScale` undoes `conjInvScale`. -/
 lemma conjScale_conjInvScale (d : ℕ) (γ : SL(2, ℤ)) (b : ℤ) (hb : γ 0 1 = d * b) :
     conjScale d (conjInvScale d γ b hb) (γ 1 0) (conjInvScale_apply_one_zero d γ b hb) = γ :=

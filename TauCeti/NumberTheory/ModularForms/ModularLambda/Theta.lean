@@ -44,11 +44,8 @@ complementary identity then follows from `k² + k′² = 1`, which is Jacobi's q
 * `TauCeti.ModularForm.one_sub_modularLambda_eq_thetaComplModulus_sq`: `1 - λ = k′²`.
 * `TauCeti.ModularForm.one_sub_modularLambda_eq_jacobiThetaFour_div_jacobiThetaThree_pow_four`:
   `1 - λ = (θ₄/θ₃)⁴`.
-* `TauCeti.nomeDeriv`: the Euler operator `q d/dq = (π i)⁻¹ d/dτ` in the nome
-  `q = e^{π i τ}`, with `TauCeti.nomeDeriv_jacobiThetaThree_zero`, the heat equation
-  `q d/dq θ₃(0|τ) = -θ₃′′(0|τ)/4`, and `TauCeti.ModularForm.nomeDeriv_modularLambda`,
-  `q dλ/dq = λ θ₄(0|τ)⁴`. The latter follows from `λ = 1 - (θ₄/θ₃)⁴`, the heat equation, and the
-  relation `θ₄′′(0)/θ₄(0) - θ₃′′(0)/θ₃(0) = θ₂(0)⁴` between the second derivatives at `0`.
+* `TauCeti.ModularForm.nomeDeriv_modularLambda`: `q dλ/dq = λ θ₄(0|τ)⁴`, using
+  the `TauCeti.nomeDeriv` operator from `JacobiTheta/HeatEquation`.
 
 ## References
 

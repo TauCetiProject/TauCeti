@@ -493,7 +493,9 @@ theorem jacobiThetaThree_zero_sq_smul_of_mem_Gamma_two {γ : SL(2, ℤ)}
   obtain ⟨b, hb⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd (γ 0 1) 2).mp hγm.2.1
   let δ := conjInvScale 2 γ b hb
   let w : ℍ := (scaleGL 2)⁻¹ • z
-  have hδ : δ ∈ Gamma0 4 := conjInvScale_two_mem_Gamma0_four hγ b hb
+  have hδ : δ ∈ Gamma0 4 := conjInvScale_mem_Gamma0 2 2
+        ((ZMod.intCast_zmod_eq_zero_iff_dvd (γ 1 0) 2).mp
+          (CongruenceSubgroup.Gamma_mem.mp hγ).2.2.1) b hb
   have hθ := jacobiTheta_two_mul_smul δ w
   have hj := thetaAutomorphy_sq_of_mem_Gamma0 hδ w
   have hlinear : (δ 1 0 : ℂ) * w + δ 1 1 = UpperHalfPlane.denom γ z := by

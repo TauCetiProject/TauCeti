@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
-public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import Mathlib.Tactic.Module
 /-!
 # Derivatives and composition of the Euler operator
 
@@ -29,49 +30,32 @@ namespace TauCeti
 section EulerOperator
 /-! ### The Euler operator `z d/dz` -/
 
-private theorem differentiableAt_deriv_of_contDiffAt_two {𝕜 : Type*}
-    [NontriviallyNormedField 𝕜] {f : 𝕜 → 𝕜} {x : 𝕜} (hf : ContDiffAt 𝕜 2 f x) :
-    DifferentiableAt 𝕜 (deriv f) x := by
-  have hf' : ContDiffAt 𝕜 ((1 : ℕ) + 1) f x := by
-    convert hf using 1
-    norm_num
-  obtain ⟨f', ⟨u, hu, hfu⟩, hcf'⟩ := contDiffAt_succ_iff_hasFDerivAt.mp hf'
-  have hc : ContDiffAt 𝕜 1 (fun y ↦ f' y 1) x := by fun_prop
-  have hev : Filter.EventuallyEq (nhds x) (deriv f) (fun y ↦ f' y 1) := by
-    filter_upwards [hu] with y hy
-    exact (hfu y hy).hasDerivAt.deriv
-  exact (hc.differentiableAt one_ne_zero).congr_of_eventuallyEq hev
-/-- **The derivative of the Euler operator**: the derivative of `z f′(z)` is
-`f′ + z f′′`. -/
-theorem deriv_eulerDeriv {𝕜 : Type*} [NontriviallyNormedField 𝕜] {f : 𝕜 → 𝕜} {x : 𝕜}
-    (hf : DifferentiableAt 𝕜 (deriv f) x) :
-    deriv (eulerDeriv f) x = deriv f x + x * deriv (deriv f) x := by
-  simpa only [eulerDeriv_def, smul_eq_mul, one_mul] using
-    ((hasDerivAt_id' x).fun_mul hf.hasDerivAt).deriv
 
-/-- **The Euler operator under composition**, second order: writing `θ = z d/dz`, if
-`F ∘ X = A` near `x`, with `X` twice continuously differentiable at `x` and `F` twice
-continuously differentiable at `X x`, then
-`θ² A = F′′(X) (θ X) ² + F′(X) θ² X` at `x`. -/
-theorem eulerDeriv_eulerDeriv_of_comp_eventuallyEq {𝕜 : Type*}
-    [NontriviallyNormedField 𝕜] {F X A : 𝕜 → 𝕜} {x : 𝕜}
+/-- The derivative of the Euler operator on a normed-space-valued function. -/
+theorem deriv_eulerDeriv {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {x : 𝕜}
+    (hf : DifferentiableAt 𝕜 (deriv f) x) :
+    deriv (eulerDeriv f) x = deriv f x + x • deriv (deriv f) x := by
+  simpa only [eulerDeriv_def, Pi.smul_apply, one_smul, add_comm] using
+    ((hasDerivAt_id' x).fun_smul hf.hasDerivAt).deriv
+/-- The second-order Euler chain rule for a normed-space-valued map and a scalar inner map. -/
+theorem eulerDeriv_eulerDeriv_of_comp_eventuallyEq {𝕜 E : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {F A : 𝕜 → E} {X : 𝕜 → 𝕜} {x : 𝕜}
     (hX : ContDiffAt 𝕜 2 X x) (hF : ContDiffAt 𝕜 2 F (X x))
     (hcomp : Filter.EventuallyEq (nhds x) (F ∘ X) A) :
     eulerDeriv (eulerDeriv A) x =
-      deriv (deriv F) (X x) * (eulerDeriv X x) ^ 2 +
-        deriv F (X x) * eulerDeriv (eulerDeriv X) x := by
-  simp only [eulerDeriv_def, smul_eq_mul]
-  have deriv_raw {g : 𝕜 → 𝕜} (hg : DifferentiableAt 𝕜 (deriv g) x) :
-      deriv (fun z ↦ z * deriv g z) x = deriv g x + x * deriv (deriv g) x := by
-    simpa only [eulerDeriv_def, smul_eq_mul] using deriv_eulerDeriv hg
+      (eulerDeriv X x) ^ 2 • deriv (deriv F) (X x) +
+        eulerDeriv (eulerDeriv X) x • deriv F (X x) := by
   have hA : ContDiffAt 𝕜 2 A x := (hF.comp x hX).congr_of_eventuallyEq hcomp.symm
-  have hsecond := iteratedDeriv_comp_two hF hX
+  have hsecond := iteratedDeriv_scomp_two hF hX
   simp only [iteratedDeriv_succ, iteratedDeriv_zero] at hsecond
-  rw [deriv_raw (differentiableAt_deriv_of_contDiffAt_two hA),
-    deriv_raw (differentiableAt_deriv_of_contDiffAt_two hX),
+  rw [eulerDeriv_apply, deriv_eulerDeriv hA.differentiableAt_deriv_two,
     ← hcomp.deriv_eq, ← hcomp.deriv.deriv_eq, hsecond,
-    deriv_comp x (hF.differentiableAt two_ne_zero) (hX.differentiableAt two_ne_zero)]
-  ring
+    ((hF.differentiableAt two_ne_zero).hasDerivAt.scomp x
+      (hX.differentiableAt two_ne_zero).hasDerivAt).deriv]
+  simp only [eulerDeriv_apply, deriv_eulerDeriv hX.differentiableAt_deriv_two, smul_eq_mul]
+  module
 /-- **The iterated Euler operator of a square.** Writing `θ = z d/dz`, for `f` twice
 continuously differentiable at `x`, `θ²(f ²) = 2 (θ f) ² + 2 f θ² f` at `x`. -/
 theorem eulerDeriv_eulerDeriv_fun_sq {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -82,6 +66,7 @@ theorem eulerDeriv_eulerDeriv_fun_sq {𝕜 : Type*} [NontriviallyNormedField �
     (F := fun w : 𝕜 ↦ w * w) (X := f) (A := fun w ↦ f w ^ 2) hf
     ((contDiffAt_id : ContDiffAt 𝕜 2 id (f x)).mul contDiffAt_id)
     (Filter.Eventually.of_forall fun w ↦ by simp [Function.comp_apply, pow_two])
+  simp only [smul_eq_mul] at h
   have hd : deriv (fun w : 𝕜 ↦ w * w) = fun w ↦ 2 * w := by
     funext w
     simpa only [one_mul, mul_one, two_mul] using
@@ -90,17 +75,28 @@ theorem eulerDeriv_eulerDeriv_fun_sq {𝕜 : Type*} [NontriviallyNormedField �
   have hd2 : deriv (fun w : 𝕜 ↦ 2 * w) (f x) = 2 := by
     simpa only [mul_one] using ((hasDerivAt_id' (f x)).const_mul 2).deriv
   rw [hd2] at h
-  exact h
+  exact h.trans (by ring)
 
-/-- **The Euler operator under composition**, first order: if `F ∘ X = A` near `x`, with `X`
-and `F` differentiable at the relevant points, then `x A′(x) = F′(X x) · x X′(x)`. -/
-theorem eulerDeriv_of_comp_eventuallyEq {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {F X A : 𝕜 → 𝕜} {x : 𝕜} (hX : DifferentiableAt 𝕜 X x)
-    (hF : DifferentiableAt 𝕜 F (X x)) (hcomp : F ∘ X =ᶠ[𝓝 x] A) :
-    eulerDeriv A x = deriv F (X x) * eulerDeriv X x := by
-  simp only [eulerDeriv_def, smul_eq_mul]
-  rw [← hcomp.deriv_eq, (hF.hasDerivAt.comp x hX.hasDerivAt).deriv]
-  ring
-
+/-- The first-order Euler chain rule for a normed-space-valued map. -/
+theorem eulerDeriv_of_comp_eventuallyEq {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {F A : 𝕜 → E} {X : 𝕜 → 𝕜} {x : 𝕜}
+    (hX : DifferentiableAt 𝕜 X x) (hF : DifferentiableAt 𝕜 F (X x))
+    (hcomp : F ∘ X =ᶠ[𝓝 x] A) :
+    eulerDeriv A x = eulerDeriv X x • deriv F (X x) := by
+  rw [eulerDeriv_apply, ← hcomp.deriv_eq, (hF.hasDerivAt.scomp x hX.hasDerivAt).deriv]
+  simp only [eulerDeriv_apply, smul_eq_mul, smul_smul]
 end EulerOperator
+end TauCeti
+
+namespace TauCeti
+
+/-- Away from zero, differentiability of the Euler derivative implies differentiability
+of the derivative itself. -/
+theorem differentiableAt_deriv_of_eulerDeriv {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {G : 𝕜 → 𝕜} {q : 𝕜} (hq : q ≠ 0)
+    (ht : DifferentiableAt 𝕜 (eulerDeriv G) q) : DifferentiableAt 𝕜 (deriv G) q := by
+  apply (ht.div differentiableAt_id hq).congr_of_eventuallyEq
+  filter_upwards [eventually_ne_nhds hq] with z hz
+  simp [eulerDeriv_def, smul_eq_mul, hz]
+
 end TauCeti

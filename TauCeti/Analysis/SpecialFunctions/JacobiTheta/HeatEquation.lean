@@ -39,6 +39,9 @@ value `0` near `τ`, so both sides vanish. This lower-half-plane identity concer
 functions. On the real axis `σ ↦ θ(0, σ)` is not even
 continuous (it is `0` at `σ = 0` and at least `1` at `σ = it`, `t > 0`).
 
+The nome operator `nomeDeriv = (π i)⁻¹ d/dτ` has sum, product and period rules,
+and its theta heat equation.
+
 ## Main results
 
 * `TauCeti.hasDerivAt_jacobiThetaOne_snd`, …, `TauCeti.hasDerivAt_jacobiThetaFour_snd`: the heat
@@ -48,6 +51,10 @@ continuous (it is `0` at `σ = 0` and at least `1` at `σ = it`, `t > 0`).
   `z` derivative. One weighted series supplies the derivatives in both variables.
 * `TauCeti.deriv_deriv_jacobiTheta_eq_iteratedDeriv_four_jacobiThetaThree`: the `z = 0`
   specialization for the theta constant, also under `τ.im ≠ 0`.
+
+* `TauCeti.nomeDeriv`, `nomeDeriv_add`, `nomeDeriv_mul`, `Function.Periodic.nomeDeriv`:
+  the nome operator and its calculus rules.
+* `TauCeti.nomeDeriv_jacobiThetaThree_zero`: the theta-constant nome heat equation.
 
 ## References
 
