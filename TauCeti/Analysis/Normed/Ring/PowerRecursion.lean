@@ -9,7 +9,8 @@ public import Mathlib.Analysis.Normed.Ring.Basic
 
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import Mathlib.Analysis.Normed.Group.Continuity
-import TauCeti.Order.Filter.AtTopBot.IntSequence
+import Mathlib.Order.Filter.AtTopBot.Archimedean
+import TauCeti.Algebra.Group.Pow
 
 /-!
 # Sequences with a power recursion that decay at the negative end
@@ -26,8 +27,6 @@ less than one. This bounds the coefficients of the sections of a positive twist.
 
 ## Main results
 
-* `TauCeti.apply_sub_mul_eq_pow_of_pow_eq`: if `x i ^ Q = x (i - d)` for all `i`, then
-  `x (i - k * d) = x i ^ Q ^ k`.
 * `TauCeti.norm_lt_one_of_pow_eq_of_tendsto_atBot`: the terms of a sequence with
   `x i ^ Q = x (i - d)` for all `i` that tends to zero at `-∞` have norm less than one, if the norm
   is power-multiplicative.
@@ -46,35 +45,25 @@ namespace TauCeti
 
 public section
 
-/-- Going back by `k` steps of length `d` in a sequence with `x i ^ Q = x (i - d)` raises the term
-to the power `Q ^ k`. The integer `d` may be negative. -/
-theorem apply_sub_mul_eq_pow_of_pow_eq {M : Type*} [Monoid M] {x : ℤ → M} {Q : ℕ} {d : ℤ}
-    (hx : ∀ i, x i ^ Q = x (i - d)) (i : ℤ) (k : ℕ) : x (i - k * d) = x i ^ Q ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, pow_mul, ← ih, hx]
-    congr 1
-    push_cast
-    ring
-
 /-- If the norm is power-multiplicative and a sequence with `x i ^ Q = x (i - d)` for all `i` and
 some `d > 0` tends to zero at `-∞`, then all its terms have norm less than one. -/
 theorem norm_lt_one_of_pow_eq_of_tendsto_atBot {R : Type*} [SeminormedRing R]
     (hR : IsPowMul (‖·‖ : R → ℝ)) {Q d : ℕ} (hd : 0 < d) {x : ℤ → R}
     (hx : ∀ i, x i ^ Q = x (i - d)) (hdecay : Tendsto x atBot (𝓝 0)) (i : ℤ) : ‖x i‖ < 1 := by
-  have hback := tendsto_sub_nsmul_atBot (Int.natCast_pos.2 hd) i
-  obtain ⟨k, hk⟩ := ((hdecay.comp hback).norm.eventually
-    (gt_mem_nhds (by simp : ‖(0 : R)‖ < 1))).exists
-  rw [Function.comp_apply, nsmul_eq_mul] at hk
-  rcases Nat.eq_zero_or_pos Q with rfl | hQ
-  · -- For `Q = 0` every term of the sequence is `1`.
-    have h1 (j : ℤ) : x j = 1 := by
-      rw [← add_sub_cancel_right j (d : ℤ), ← hx, pow_zero]
-    simpa only [h1] using hk
-  · rw [apply_sub_mul_eq_pow_of_pow_eq hx] at hk
-    have hpow : ‖x i ^ Q ^ k‖ = ‖x i‖ ^ Q ^ k := hR _ (pow_pos hQ k)
-    exact lt_of_not_ge fun h ↦ (hpow ▸ hk).not_ge (one_le_pow₀ h)
+  by_contra! h
+  -- Otherwise the norms along the backward progression `i - k * d` stay at least one.
+  have hbound (k : ℕ) : 1 ≤ ‖x (i - k * (d : ℤ))‖ := by
+    rw [apply_sub_mul_eq_pow_of_pow_eq hx]
+    rcases Nat.eq_zero_or_pos Q with rfl | hQ
+    · -- For `Q = 0` every term of the sequence is `1`.
+      have h1 : x i = 1 := by rw [← add_sub_cancel_right i (d : ℤ), ← hx, pow_zero]
+      rwa [h1, one_pow, ← h1]
+    · exact (one_le_pow₀ h).trans_eq (hR _ (pow_pos hQ k)).symm
+  have hback := tendsto_atBot_add_const_left _ i
+    (tendsto_id.atTop_nsmul_neg_const (neg_neg_of_pos (Int.natCast_pos.2 hd)))
+  have hle := ge_of_tendsto' (hdecay.comp hback).norm fun k ↦ by
+    simpa [← sub_eq_add_neg] using hbound k
+  exact (norm_zero.trans_lt one_pos).not_ge hle
 
 variable {R : Type*} [NormedRing R]
 
@@ -100,13 +89,12 @@ is zero as soon as it tends to zero at `-∞`. -/
 theorem eq_zero_of_pow_eq_of_tendsto_atBot {Q d : ℕ} (hd : 0 < d) {x : ℤ → R}
     (hx : ∀ i, x i ^ Q = x (i + d)) (hdecay : Tendsto x atBot (𝓝 0)) : x = 0 := by
   funext i
-  by_contra hi
-  have hm : 0 < min 1 ‖x i‖ := lt_min one_pos (norm_pos_iff.2 hi)
-  have hback := tendsto_sub_nsmul_atBot (Int.natCast_pos.2 hd) i
-  obtain ⟨k, hk⟩ := ((hdecay.comp hback).norm.eventually
-    (gt_mem_nhds (by rwa [norm_zero]))).exists
-  rw [Function.comp_apply, nsmul_eq_mul] at hk
-  exact hk.not_ge (min_one_norm_le_norm_of_pow_eq hx i k)
+  have hback := tendsto_atBot_add_const_left _ i
+    (tendsto_id.atTop_nsmul_neg_const (neg_neg_of_pos (Int.natCast_pos.2 hd)))
+  have hle := ge_of_tendsto' (hdecay.comp hback).norm fun k ↦ by
+    simpa [← sub_eq_add_neg, -min_le_iff] using min_one_norm_le_norm_of_pow_eq hx i k
+  rw [norm_zero, min_le_iff, norm_le_zero_iff] at hle
+  exact hle.resolve_left one_pos.not_ge
 
 end
 

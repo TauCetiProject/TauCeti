@@ -48,10 +48,11 @@ open OpenAnnulusRing
 variable {R : Type*} [NormedCommRing R] {p : ℕ} [ExpChar R p] {n : ℕ}
 
 /-- A formal Laurent series whose coefficients are fixed by the `p ^ n`-th power map converges on
-the punctured open unit disc, as those coefficients have norm at most one. -/
+the punctured open unit disc. -/
 private theorem coeff_mem_annularCoeff (hR : IsPowMul (‖·‖ : R → ℝ)) (hq : 1 < p ^ n)
     (f : LaurentSeries (frobeniusFixedSubring R p n)) :
     (fun i ↦ (f.coeff i : R)) ∈ annularCoeff R 0 := by
+  -- The coefficients have norm at most one.
   refine mem_annularCoeff.2 fun ρ h₀ _ h₁ ↦ laurentConvergesAt_of_tendsto_atBot (C := 1)
     (by rwa [abs_of_pos h₀]) ?_ (.of_forall fun i ↦
       hR.apply_le_one_of_pow_eq_self hq (mem_frobeniusFixedSubring.1 (f.coeff i).property))
@@ -61,11 +62,11 @@ private theorem coeff_mem_annularCoeff (hR : IsPowMul (‖·‖ : R → ℝ)) (h
 
 variable [IsUltrametricDist R] [CompleteSpace R]
 
-/-- A series fixed by the coefficient Frobenius has finitely many terms of negative degree, as its
-nonzero coefficients have norm at least one, while all coefficients tend to zero at `-∞`. -/
+/-- A series fixed by the coefficient Frobenius has finitely many terms of negative degree. -/
 private theorem bddBelow_support_of_mem_fixedRing (hq : 1 < p ^ n)
     {f : PuncturedDiscRing R} (hf : f ∈ fixedRing R p n) :
     BddBelow (Function.support (f : ℤ → R)) := by
+  -- Nonzero coefficients have norm at least one, while all coefficients tend to zero at `-∞`.
   obtain ⟨N, hN⟩ := eventually_atBot.1 (f.tendsto_coeff_atBot.norm.eventually
     (gt_mem_nhds (by simp : ‖(0 : R)‖ < 1)))
   refine ⟨N, fun i hi ↦ le_of_not_ge fun hiN ↦ hi ?_⟩

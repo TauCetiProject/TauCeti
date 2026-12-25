@@ -19,7 +19,6 @@ import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Group.Pi
-import TauCeti.Analysis.Normed.Ring.PowerRecursion
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.DoublingGrowth
 
@@ -557,10 +556,10 @@ theorem mem_annularCoeff_of_pow_eq (hR : IsPowMul (‖·‖ : R → ℝ)) {x : �
     x ∈ annularCoeff R 0 := by
   have hnorm (y : R) (k : ℕ) : ‖y ^ Q ^ k‖ = ‖y‖ ^ Q ^ k := hR y (Nat.pow_pos (by omega))
   have hd : 0 < (d : ℤ) := Int.natCast_pos.2 (NeZero.pos d)
-  have hdiv (i : ℤ) : ∃ j : Fin d, i = i / d * d + (j : ℕ) := by
-    have h₀ := Int.emod_nonneg i hd.ne'
-    have h₁ := Int.emod_lt_of_pos i hd
-    exact ⟨⟨(i % d).toNat, by omega⟩, by rw [Int.toNat_of_nonneg h₀, Int.ediv_mul_add_emod]⟩
+  have hdiv (i : ℤ) : ∃ j : Fin d, i = i / d * d + (j : ℕ) :=
+    ⟨(Int.divModEquiv d i).2, by
+      simpa only [Int.divModEquiv_symm_apply, Int.divModEquiv_apply] using
+        ((Int.divModEquiv d).symm_apply_apply i).symm⟩
   have hquot : Tendsto (fun i : ℤ ↦ (-(i / d)).toNat) atBot atTop :=
     tendsto_atTop.2 fun k ↦ (eventually_le_atBot (-(k * d : ℤ))).mono fun i hi ↦ by
       have := Int.ediv_le_ediv hd hi
@@ -674,8 +673,7 @@ theorem tendsto_atBot_of_mem_robbaCoeff {a : ℤ → R} (ha : a ∈ robbaCoeff R
   exact ha.tendsto_atBot h₀ (le_of_lt h₁)
 
 /-- An additive map that carries the series converging on `r < |t| < 1` to series converging on
-`s < |t| < 1`, for some `s < 1`, is continuous: a sequence with fast decay, placed in negative
-degrees, gives a convergent series. -/
+`s < |t| < 1`, for some `s < 1`, is continuous. -/
 theorem continuous_of_comp_mem_annularCoeff {S : Type*} [SeminormedRing S] {r s : ℝ} (hs : s < 1)
     (σ : R →+ S) (h : ∀ a ∈ annularCoeff R r, ⇑σ ∘ a ∈ annularCoeff S s) : Continuous σ := by
   refine continuous_of_continuousAt_zero σ (Metric.continuousAt_iff.2 ?_)
@@ -685,6 +683,7 @@ theorem continuous_of_comp_mem_annularCoeff {S : Type*} [SeminormedRing S] {r s 
   simp only [map_zero, dist_zero_right] at hx hσx
   have hnat : Tendsto Int.natAbs atBot atTop :=
     tendsto_atTop.2 fun k ↦ (eventually_le_atBot (-k : ℤ)).mono fun n hn ↦ by omega
+  -- A sequence with fast decay, placed in negative degrees, gives a convergent series.
   let a : ℤ → R := fun n ↦ if n < 0 then x n.natAbs else 0
   have ha : a ∈ annularCoeff R r := fun ρ h₀ _ h₁ ↦ by
     refine laurentConvergesAt_of_tendsto_atBot (C := 0) (by rwa [abs_of_pos h₀]) ?_

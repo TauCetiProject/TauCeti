@@ -27,6 +27,8 @@ import TauCeti.Data.Nat.Periodic.Basic
   `k ≥ n`.
 * `TauCeti.pow_pow_eq_self_of_pow_sq_eq_self`: if `a ^ (q ^ 2) = a` then `(a ^ q) ^ q = a`.
 * `TauCeti.pow_pow_eq_self`: if `a ^ q = a`, then `a ^ q ^ k = a` for every `k : ℕ`.
+* `TauCeti.apply_sub_mul_eq_pow_of_pow_eq`: if `x i ^ q = x (i - d)` for all `i : ℤ`, then
+  `x (i - k * d) = x i ^ q ^ k`.
 * `TauCeti.pow_eq_self_of_pow_sub_one_eq_one`: if `n ≠ 0` and `a ^ (n - 1) = 1`, then `a ^ n = a`.
 * `TauCeti.pow_eq_one_or_pow_eq_self_of_sq_eq_one`: if `x ^ 2 = 1`, every power of `x` is `1`
   or `x`.
@@ -101,6 +103,14 @@ theorem pow_pow_eq_self_of_pow_sq_eq_self (ha : a ^ q ^ 2 = a) : (a ^ q) ^ q = a
 theorem pow_pow_eq_self (ha : a ^ q = a) (k : ℕ) : a ^ q ^ k = a := by
   have h := Function.IsFixedPt.iterate (f := (· ^ q)) ha k
   rwa [pow_iterate, Function.IsFixedPt] at h
+
+/-- Going back by `k` steps of length `d` in a sequence with `x i ^ q = x (i - d)` raises the term
+to the power `q ^ k`. The integer `d` may be negative. -/
+theorem apply_sub_mul_eq_pow_of_pow_eq {x : ℤ → M} {d : ℤ} (hx : ∀ i, x i ^ q = x (i - d)) (i : ℤ)
+    (k : ℕ) : x (i - k * d) = x i ^ q ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [Nat.cast_succ, add_one_mul, ← sub_sub, ← hx, ih, ← pow_mul, ← pow_succ]
 
 /-- If `n ≠ 0` and `a ^ (n - 1) = 1`, then `a ^ n = a`. -/
 theorem pow_eq_self_of_pow_sub_one_eq_one {n : ℕ} (hn : n ≠ 0) (ha : a ^ (n - 1) = 1) :

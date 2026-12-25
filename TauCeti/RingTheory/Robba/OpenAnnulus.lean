@@ -26,7 +26,7 @@ compact-window Gauss seminorms give the chart its Fréchet topology. The coeffic
 uniformly continuous into the pointwise product by `OpenAnnulusRing.uniformContinuous_coeff`
 and `uniformContinuous_pi`. Use `OpenAnnulusRing.tendsto_iff` for convergence in the Gauss
 topology. A homomorphism of coefficient rings that preserves convergence induces
-`OpenAnnulusRing.mapCoeff`. Rational endpoints suffice to induce the uniformity. The cofinality
+`OpenAnnulusRing.map`. Rational endpoints suffice to induce the uniformity. The cofinality
 proof follows the closed-disc argument in
 `TauCeti.PowerSeries.GaussFamily.isUniformInducing_restrictSubfamily`, using restriction of
 closed annuli to control both Laurent tails.
@@ -241,7 +241,7 @@ theorem coe_sum {ι : Type*} (S : Finset ι) (f : ι → OpenAnnulusRing R r) :
     ((annulus R r).val.toLinearMap.comp (toAnnulusAlgEquiv (R := R) (r := r)).toLinearMap)
   exact map_sum coeLinearMap f S
 
-section MapCoeff
+section Map
 
 variable {S T : Type*} [NormedCommRing S] [IsUltrametricDist S] [CompleteSpace S]
   [NormedCommRing T] [IsUltrametricDist T] [CompleteSpace T] {s t : Set.Iio (1 : ℝ)}
@@ -250,7 +250,7 @@ variable {S T : Type*} [NormedCommRing S] [IsUltrametricDist S] [CompleteSpace S
 converging on `r < |t| < 1` to series converging on `s < |t| < 1` induces the ring homomorphism
 `∑ aₙ tⁿ ↦ ∑ σ(aₙ) tⁿ`. Such a `σ` is continuous (`continuous_of_comp_mem_annularCoeff`). By
 `mem_annularCoeff_of_norm_le`, every norm-nonincreasing `σ` qualifies for `r = s`. -/
-def mapCoeff (σ : R →+* S) (h : ∀ a ∈ annularCoeff R r, ⇑σ ∘ a ∈ annularCoeff S s) :
+def map (σ : R →+* S) (h : ∀ a ∈ annularCoeff R r, ⇑σ ∘ a ∈ annularCoeff S s) :
     OpenAnnulusRing R r →+* OpenAnnulusRing S s where
   toFun f := ofCoeffs (⇑σ ∘ (f : ℤ → R)) (h _ f.coeff_mem)
   map_zero' := by ext n; simp
@@ -266,32 +266,32 @@ def mapCoeff (σ : R →+* S) (h : ∀ a ∈ annularCoeff R r, ⇑σ ∘ a ∈ a
 variable {σ : R →+* S} {h : ∀ a ∈ annularCoeff R r, ⇑σ ∘ a ∈ annularCoeff S s}
 
 @[simp]
-theorem coe_mapCoeff (f : OpenAnnulusRing R r) :
-    (mapCoeff σ h f : ℤ → S) = ⇑σ ∘ (f : ℤ → R) := (rfl)
+theorem coe_map (f : OpenAnnulusRing R r) :
+    (map σ h f : ℤ → S) = ⇑σ ∘ (f : ℤ → R) := (rfl)
 
 @[simp]
-theorem mapCoeff_monomial (n : ℤ) (c : R) :
-    mapCoeff σ h (monomial n c) = monomial n (σ c) := by
+theorem map_monomial (n : ℤ) (c : R) :
+    map σ h (monomial n c) = monomial n (σ c) := by
   ext m
   simp [Pi.single_apply, apply_ite σ]
 
 @[simp]
-theorem mapCoeff_algebraMap (c : R) :
-    mapCoeff σ h (algebraMap R _ c) = algebraMap S _ (σ c) := by
-  rw [← monomial_zero_left, mapCoeff_monomial, monomial_zero_left]
+theorem map_algebraMap (c : R) :
+    map σ h (algebraMap R _ c) = algebraMap S _ (σ c) := by
+  rw [← monomial_zero_left, map_monomial, monomial_zero_left]
 
 @[simp]
-theorem mapCoeff_id : mapCoeff (r := r) (RingHom.id R) (fun _ ha ↦ ha) =
+theorem map_id : map (r := r) (RingHom.id R) (fun _ ha ↦ ha) =
     RingHom.id (OpenAnnulusRing R r) :=
   RingHom.ext fun f ↦ ext fun n ↦ by simp
 
-theorem mapCoeff_comp_mapCoeff {τ : S →+* T}
+theorem map_comp_map {τ : S →+* T}
     {h' : ∀ a ∈ annularCoeff S s, ⇑τ ∘ a ∈ annularCoeff T t} :
-    (mapCoeff τ h').comp (mapCoeff σ h) =
-      mapCoeff (τ.comp σ) (fun a ha ↦ h' _ (h a ha)) :=
+    (map τ h').comp (map σ h) =
+      map (τ.comp σ) (fun a ha ↦ h' _ (h a ha)) :=
   RingHom.ext fun f ↦ ext fun n ↦ by simp
 
-end MapCoeff
+end Map
 
 /-- Restriction to a smaller open annulus preserves the Laurent series. -/
 noncomputable def restrict {s : Set.Iio (1 : ℝ)} (hrs : r ≤ s) :

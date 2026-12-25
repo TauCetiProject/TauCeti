@@ -225,7 +225,8 @@ private theorem range_smul_pow_sub_one_le_comap :
   rintro _ ⟨m, rfl⟩
   rw [Submodule.mem_comap, ← Submodule.ker_mkQ (LinearMap.range _), LinearMap.mem_ker,
     LinearMap.sub_apply, map_sub, map_sub, sub_eq_zero]
-  exact mk_single_zero_eq_mk_single T u n 0 m
+  simpa only [Fin.val_zero, Nat.sub_zero, one_apply_eq_self, LinearMap.coe_single] using
+    mk_single_zero_eq_mk_single T u n 0 m
 
 /-- **Cyclic elimination in degree one.** The cokernel of `cyclicDifference T u n - 1` is the
 cokernel of `u • T ^ (n + 1) - 1`: the class of `y` corresponds to the class of
@@ -235,15 +236,17 @@ def cyclicCokerEquiv :
       M ⧸ LinearMap.range (u • T ^ (n + 1) - 1) :=
   .ofLinearMap (Submodule.mapQ _ _ _ (range_cyclicDifference_sub_one_le_comap T u n))
     (Submodule.mapQ _ _ _ (range_smul_pow_sub_one_le_comap T u n))
-    (Submodule.linearMap_qext _ <| LinearMap.ext fun m ↦
-      (Submodule.Quotient.eq _).2 ⟨m, by simp [Fin.sum_univ_succ]⟩)
+    (Submodule.linearMap_qext _ <| LinearMap.ext fun m ↦ by
+      rw [LinearMap.id_comp, LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
+        Submodule.mapQ_apply, Submodule.mapQ_apply, Submodule.Quotient.eq]
+      exact ⟨m, by simp [Fin.sum_univ_succ]⟩)
     (Submodule.linearMap_qext _ <| LinearMap.pi_ext fun i m ↦ by
       have h : (∑ j : Fin (n + 1), (u • T ^ (n + 1 - (j : ℕ))) ∘ₗ LinearMap.proj j)
           (Pi.single i m) = (u • T ^ (n + 1 - (i : ℕ))) m := by
         rw [LinearMap.sum_apply, Fintype.sum_eq_single i fun j hj ↦ by simp [hj]]
         simp
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
-        Submodule.mapQ_apply, h, Submodule.mapQ_apply]
+      rw [LinearMap.id_comp, LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
+        Submodule.mapQ_apply, h, Submodule.mapQ_apply, LinearMap.coe_single]
       exact mk_single_zero_eq_mk_single T u n i m)
 
 @[simp]
