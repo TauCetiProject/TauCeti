@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Hom.Defs
+public import Mathlib.Data.Set.Operations
 
 /-!
 # Multiplicative maps applied entrywise
@@ -98,3 +99,11 @@ theorem MonoidHom.map_eq_mul_iff_existsUnique_fixed {G : Type*} [Group G] (φ : 
       fun p hp ↦ mul_left_cancel (hp.2.symm.trans hmul)⟩
   · rintro ⟨p, ⟨hp, rfl⟩, _⟩
     rw [map_mul, hy, hp, mul_assoc]
+
+/-- A multiplicative map of unital magmas preserves the unit precisely when it hits it.
+In particular, every surjective multiplicative map is unital. -/
+theorem MulHomClass.map_one_iff_one_mem_range {F A B : Type*} [MulOneClass A] [MulOneClass B]
+    [FunLike F A B] [MulHomClass F A B] (f : F) : f 1 = 1 ↔ 1 ∈ Set.range f := by
+  refine ⟨fun h ↦ ⟨1, h⟩, ?_⟩
+  rintro ⟨x, hx⟩
+  simpa only [one_mul, hx, mul_one] using (map_mul f 1 x).symm

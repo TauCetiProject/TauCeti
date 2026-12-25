@@ -37,6 +37,10 @@ In a formally real Jordan ring, an element with `x ∘ (x ∘ x) = x ∘ x` is i
 
 * Faraut and Korányi, *Analysis on Symmetric Cones*, Proposition IV.1.1.
 * McCrimmon, *A Taste of Jordan Algebras*, §II.8.
+
+A family of commutative Jordan magmas, finite or infinite, has a Jordan product
+with pointwise multiplication (`Pi.instIsCommJordan`). This includes the binary product
+of two such magmas (`Prod.instIsCommJordan`).
 -/
 
 public section
@@ -103,3 +107,15 @@ theorem isIdempotentElem_of_mul_mul_self_eq_mul_self {J : Type*} [NonUnitalNonAs
   rw [sub_mul, mul_sub, mul_sub, h₂, mul_comm (x * x) x, h, sub_self]
 
 end TauCeti.Jordan
+
+/-- A dependent product of commutative Jordan magmas is Jordan. -/
+instance Pi.instIsCommJordan {ι : Type*} {A : ι → Type*}
+    [∀ i, CommMagma (A i)] [∀ i, IsCommJordan (A i)] : IsCommJordan (∀ i, A i) where
+  lmul_comm_rmul_rmul x y := funext fun i ↦ IsCommJordan.lmul_comm_rmul_rmul (x i) (y i)
+
+/-- A binary product of commutative Jordan magmas is Jordan. -/
+instance Prod.instIsCommJordan {A B : Type*} [CommMagma A] [CommMagma B]
+    [IsCommJordan A] [IsCommJordan B] : IsCommJordan (A × B) where
+  lmul_comm_rmul_rmul x y :=
+    Prod.ext (IsCommJordan.lmul_comm_rmul_rmul x.1 y.1)
+      (IsCommJordan.lmul_comm_rmul_rmul x.2 y.2)
