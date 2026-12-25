@@ -14,9 +14,10 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 
 For real `x`, the Taylor polynomial of degree `n - 1` approximates `exp (x * I)` to within
 `|x| ^ n / n !` (`TauCeti.norm_exp_ofReal_mul_I_sub_sum_le`), by the Taylor bound on the closed
-left half-plane. The two cases used to estimate a characteristic function near the origin are
-spelled out for the second-order remainder: it is at most `|x| ^ 3 / 6`
-(`TauCeti.norm_exp_ofReal_mul_I_sub_le_cube`) and at most `x ^ 2`
+left half-plane. In particular the first-order remainder `exp (x * I) - 1 - x * I` is at most
+`x ^ 2 / 2` (`TauCeti.norm_exp_ofReal_mul_I_sub_one_sub_le`). The two cases used to estimate a
+characteristic function near the origin are spelled out for the second-order remainder: it is
+at most `|x| ^ 3 / 6` (`TauCeti.norm_exp_ofReal_mul_I_sub_le_cube`) and at most `x ^ 2`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_le_sq`). The first is sharp as `x → 0`. The second has the
 right order of growth for large `|x|`, where the remainder is asymptotic to `x ^ 2 / 2`. In
 particular `(exp (t x I) - 1 - t x I) / x ^ 2 → -t ^ 2 / 2` as `x → 0`
@@ -51,6 +52,14 @@ theorem norm_exp_ofReal_mul_I_sub_sum_le (n : ℕ) (x : ℝ) :
     ‖exp (x * I) - ∑ k ∈ range n, ((x : ℂ) * I) ^ k / (k ! : ℂ)‖ ≤ |x| ^ n / (n ! : ℝ) := by
   simpa only [norm_mul, norm_real, Real.norm_eq_abs, norm_I, mul_one] using
     (((x : ℂ) * I).norm_exp_sub_sum_range_le_of_re_nonpos n (by simp))
+
+/-- The first-order Taylor remainder of `x ↦ exp (x * I)` is at most `x ^ 2 / 2`. -/
+theorem norm_exp_ofReal_mul_I_sub_one_sub_le (x : ℝ) :
+    ‖exp (x * I) - 1 - x * I‖ ≤ x ^ 2 / 2 := by
+  have h := norm_exp_ofReal_mul_I_sub_sum_le 2 x
+  simp only [sum_range_succ, range_zero, sum_empty, pow_zero, pow_one, factorial_zero,
+    factorial_one, cast_one, div_one, zero_add, factorial_two, cast_ofNat, sq_abs] at h
+  rwa [sub_sub]
 
 /-- The second-order Taylor remainder of `x ↦ exp (x * I)` is at most `|x| ^ 3 / 6`. -/
 theorem norm_exp_ofReal_mul_I_sub_le_cube (x : ℝ) :

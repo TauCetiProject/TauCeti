@@ -132,19 +132,13 @@ private theorem one_le_sq_mul_sq_of_mem_smallJumpShell {n : ℕ} {r : ℝ}
 theorem measure_smallJumpShell_lt_top {ν : Measure ℝ}
     (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (n : ℕ) :
     ν (smallJumpShell n) < ∞ := by
-  calc ν (smallJumpShell n) = ∫⁻ _ in smallJumpShell n, 1 ∂ν := (setLIntegral_one _).symm
-    _ ≤ ∫⁻ r in smallJumpShell n, ENNReal.ofReal (((n : ℝ) + 1) ^ 2) * ENNReal.ofReal (r ^ 2)
-          ∂ν := by
-        refine setLIntegral_mono' (measurableSet_smallJumpShell n) fun r hr ↦ ?_
-        rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_one]
-        exact ENNReal.ofReal_le_ofReal (one_le_sq_mul_sq_of_mem_smallJumpShell hr)
-    _ = ENNReal.ofReal (((n : ℝ) + 1) ^ 2) * ∫⁻ r in smallJumpShell n, ENNReal.ofReal (r ^ 2) ∂ν :=
-        lintegral_const_mul _ (by fun_prop)
-    _ ≤ ENNReal.ofReal (((n : ℝ) + 1) ^ 2) *
-          ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν := by
-        gcongr
-        exact smallJumpShell_subset n
-    _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hν
+  rw [← Measure.restrict_eq_self _ (smallJumpShell_subset n)]
+  refine (meas_le_lintegral₀ (f := fun r ↦ ENNReal.ofReal (((n : ℝ) + 1) ^ 2) *
+    ENNReal.ofReal (r ^ 2)) (by fun_prop) fun r hr ↦ ?_).trans_lt ?_
+  · rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal (one_le_sq_mul_sq_of_mem_smallJumpShell hr)
+  · rw [lintegral_const_mul _ (by fun_prop)]
+    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hν
 
 /-- **Integrals over the shells.** For `g` integrable on `{|r| ≤ 1}` with `g 0 = 0`, the
 integrals of `g` over the shells `S_n` tend to its integral over `{|r| ≤ 1}`. -/
@@ -200,6 +194,7 @@ section Measurable
 variable [MeasurableSpace Ω]
 
 /-- The shell sums are measurable when the random measure is. -/
+@[fun_prop]
 theorem measurable_compensatedShellSum (hN : Measurable N) (ν : Measure ℝ) (n : ℕ) (t : ℝ≥0) :
     Measurable (compensatedShellSum N ν n t) := by
   simp_rw [funext (compensatedShellSum_def N ν n t)]
@@ -374,6 +369,7 @@ theorem compensatedSmallJumps_time_zero (N : Ω → Measure (ℝ≥0 × ℝ)) (�
   exact compensatedSmallJumps_eq_of_tendsto (by simp)
 
 /-- The compensated sum of the small marks is measurable when the random measure is. -/
+@[fun_prop]
 theorem measurable_compensatedSmallJumps [MeasurableSpace Ω] (hN : Measurable N)
     (ν : Measure ℝ) (t : ℝ≥0) :
     Measurable (compensatedSmallJumps N ν t) := by
