@@ -19,10 +19,6 @@ mass almost everywhere for an outer measure, integrating a jointly measurable fu
 an almost everywhere measurable function of the parameter. The Bochner version applies to
 jointly strongly measurable functions with values in any normed real vector space.
 
-When the measure itself is the parameter, the integral of a jointly measurable function is jointly
-measurable in the measure and in a further parameter on the measures that are finite on each set of
-a fixed countable cover.
-
 The outer measure is arbitrary, and the finite-mass hypothesis is only almost everywhere:
 exceptional slices may have infinite mass. In particular, no uniform mass bound or integrability
 of the total mass is required. These results apply to spatial integrals of measure-valued curves
@@ -33,12 +29,14 @@ For parameter-independent integrands `g : β → ℝ≥0∞` or `g : β → F`, 
 measurable on every measurable set `t`, then `y ↦ ∫⁻ x, g x ∂κ y` is `ν`-almost everywhere
 measurable and `y ↦ ∫ x, g x ∂κ y` is `ν`-almost everywhere strongly measurable.
 
+When the measure itself is the parameter, the integral of a jointly measurable function is jointly
+measurable in the measure and in a further parameter on the measures that are finite on each set of
+a fixed countable cover.
+
 ## Main results
 
 * `Measurable.aemeasurable_lintegral_measure`: measurability of nonnegative integrals against a
   measurable family with almost everywhere finite slices.
-* `Measurable.indicator_lintegral_measure`: joint measurability of `(a, μ) ↦ ∫⁻ y, f a y ∂μ` on
-  the measures `μ` that are finite on each set of a countable measurable cover.
 * `MeasureTheory.StronglyMeasurable.aestronglyMeasurable_integral_measure`: strong measurability
   of Bochner integrals against such a family.
 * `Measurable.aemeasurable_lintegral_of_aemeasurable_measure`,
@@ -46,6 +44,8 @@ measurable and `y ↦ ∫ x, g x ∂κ y` is `ν`-almost everywhere strongly mea
   almost-everywhere (strong) measurability of integrals of fixed integrands against families of
   measures with almost-everywhere measurable set evaluations, without finiteness or σ-finiteness
   hypotheses.
+* `Measurable.indicator_lintegral_measure`: joint measurability of `(a, μ) ↦ ∫⁻ y, f a y ∂μ` on
+  the measures `μ` that are finite on each set of a countable measurable cover.
 -/
 
 public section
