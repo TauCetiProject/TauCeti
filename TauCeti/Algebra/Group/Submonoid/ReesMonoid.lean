@@ -181,13 +181,9 @@ theorem nsmul_mem_saturatedMultiple_mul_iff {c : ℕ} (hc : c ≠ 0) :
 every element of the multiset `t` lies in `(nJ)^sat`, then `t.sum ∈ ((card t) nJ)^sat`. -/
 theorem multiset_sum_mem_saturatedMultiple {t : Multiset M}
     (ht : ∀ x ∈ t, x ∈ s.saturatedMultiple n) :
-    t.sum ∈ s.saturatedMultiple (Multiset.card t * n) := by
-  induction t using Multiset.induction_on with
-  | empty => simp
-  | cons x t ih =>
-    rw [Multiset.sum_cons, Multiset.card_cons, add_comm (Multiset.card t), add_mul, one_mul]
-    exact add_mem_saturatedMultiple_add (ht x (Multiset.mem_cons_self x t))
-      (ih fun y hy ↦ ht y (Multiset.mem_cons_of_mem hy))
+    t.sum ∈ s.saturatedMultiple (Multiset.card t * n) :=
+  nsmul_saturatedMultiple_subset (Multiset.card t) n
+    (by simpa using Set.multiset_sum_mem_multiset_sum t (fun _ ↦ s.saturatedMultiple n) id ht)
 
 /-- If the generators `s'` of an ideal `J'` lie in `(nJ)^sat`, then `(kJ')^sat ⊆ (knJ)^sat` for
 every `k`. -/
