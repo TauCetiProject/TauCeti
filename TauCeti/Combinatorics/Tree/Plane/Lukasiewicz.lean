@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Address
 public import TauCeti.Combinatorics.Words.Primitive
 public import Mathlib.Data.List.Rotate
 public import Mathlib.Logic.Function.DependsOn
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.List.GetD
 import TauCeti.Combinatorics.Enumerative.CycleLemma
 import TauCeti.Combinatorics.Enumerative.FirstHit
@@ -464,6 +465,13 @@ theorem lukasiewiczPath_eq_sum_range {w : List ℕ} {j : ℕ} (hj : j ≤ w.leng
   | zero => simp
   | succ j ih =>
     rw [lukasiewiczPath_succ hj, ih (by omega), Finset.sum_range_succ, getD_eq_getElem _ _ hj]
+
+/-- The Łukasiewicz path of the word `x 0, …, x (n - 1)` at time `j` is the sum of `x i - 1` over
+the letters `i < j`. For `j ≥ n` this is the sum over all letters. -/
+theorem lukasiewiczPath_ofFn {n : ℕ} (x : Fin n → ℕ) (j : ℕ) :
+    (ofFn x).lukasiewiczPath j = ∑ i : Fin n with i.val < j, ((x i : ℤ) - 1) := by
+  rw [lukasiewiczPath_def, map_take, map_ofFn, sum_take_ofFn]
+  rfl
 
 /-- A word is a forest code for `r` exactly when the walk started at `r`, with the steps
 `w.getD i 0 - 1`, first hits `0` at time `w.length`. -/
