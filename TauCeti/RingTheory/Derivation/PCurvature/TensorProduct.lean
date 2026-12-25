@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Connection.TensorProduct
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
 import TauCeti.Algebra.CharP.LinearMaps
-import TauCeti.Data.Nat.Choose.Dvd
+import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
 # `p`-curvature of tensor product connections
@@ -54,11 +54,12 @@ theorem pCurvature_tensor_tmul (c₁ : ModuleConnection (KaehlerDifferential.D R
   obtain _ | ⟨hp⟩ := ‹ExpChar A p›
   · simp
   · have : CharP A p := (expChar_prime_iff A hp).mp ‹ExpChar A p›
-    rw [pCurvature_apply, evalDerivation_tensor_pow_tmul, evalDerivation_tensor_tmul,
+    have : Fact p.Prime := ⟨hp⟩
+    have hpow := Module.End.pow_apply_of_leibniz_of_nsmul_eq_zero (B := (· ⊗ₜ[A] ·))
+      (evalDerivation_tensor_tmul c₁ c₂ D)
+      (fun _ ↦ Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p) _) m n
+    rw [pCurvature_apply, hpow, evalDerivation_tensor_tmul,
       pCurvature_apply, pCurvature_apply, sub_tmul, tmul_sub]
-    rw [hp.sum_range_choose_nsmul_eq_add fun _ ↦
-      Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p) _]
-    simp only [pow_zero, one_apply_eq_self, Nat.sub_zero, Nat.sub_self]
     abel
 
 /-- **Katz's tensor-product `p`-curvature formula** ([Kat72, Remark 6.0.1]) as an `A`-linear
