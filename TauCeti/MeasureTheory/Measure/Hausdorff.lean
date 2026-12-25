@@ -52,6 +52,12 @@ open neighbourhood gives `H_r ≤ G_r ≤ H_r'` for `r' < r`. Hence
 `μH[d] (s) = ⨆ r > 0, H_r (s)` is the countable supremum `⨆ k, G_(1 / k) (s)` of upper
 semicontinuous functions of `y`.
 
+The comparison of `H_r` with `G_r` also shows that covers by open sets compute `μH[d]`: if
+`μH[d] s < M`, then `s` has countable covers by arbitrarily small open sets with
+`∑ i, diam (t i) ^ d < M` (`TauCeti.exists_isOpen_cover_tsum_ediam_rpow_lt`). A compact `s` has a
+finite cover whose sum stays less than `M` when its sets are slightly thickened
+(`IsCompact.exists_finset_cover_sum_ediam_add_rpow_lt`).
+
 ## Covers by closed balls
 
 In a metric space, `μH[d] A ≤ M` as soon as `A` has countable covers by closed balls of arbitrarily
@@ -435,6 +441,50 @@ end Compact
 universe u
 
 namespace TauCeti
+
+/-- **Efficient covers by open sets.** If `μH[d] s < M`, then for every `r > 0` the set `s` has a
+countable cover by open sets of diameter at most `r` whose `d`-dimensional sum is less than `M`;
+empty sets of the cover contribute `0` to the sum. -/
+theorem exists_isOpen_cover_tsum_ediam_rpow_lt {d : ℝ} {s : Set X} {M : ℝ≥0∞} (h : μH[d] s < M)
+    {r : ℝ≥0∞} (hr : 0 < r) :
+    ∃ t : ℕ → Set X, (∀ n, IsOpen (t n)) ∧ s ⊆ ⋃ n, t n ∧ (∀ n, ediam (t n) ≤ r) ∧
+      ∑' n, ⨆ _ : (t n).Nonempty, ediam (t n) ^ d < M := by
+  obtain ⟨k, hk⟩ := ENNReal.exists_inv_nat_lt hr.ne'
+  rw [hausdorffMeasure_eq_iSup_openContent] at h
+  have hc := (le_iSup (fun k : ℕ ↦ openContent d (k : ℝ≥0∞)⁻¹ s) k).trans_lt h
+  simp only [openContent, iInf_lt_iff] at hc
+  obtain ⟨t, hto, hst, htr, ht⟩ := hc
+  exact ⟨t, hto, hst, fun n ↦ (htr n).trans hk.le, ht⟩
+
+/-- **Efficient finite covers with slack.** If the `d`-dimensional Hausdorff measure of a compact
+set `K` is less than `M`, then `K` has a finite cover whose `d`-dimensional sum stays less than `M`
+when a small amount `2 * δ` is added to the diameters of all its sets, which is a bound for the
+diameters of their `δ`-thickenings. -/
+theorem _root_.IsCompact.exists_finset_cover_sum_ediam_add_rpow_lt {K : Set X}
+    (hK : IsCompact K) {d : ℝ} {M : ℝ≥0∞} (hM : μH[d] K < M) :
+    ∃ (t : ℕ → Set X) (J : Finset ℕ), K ⊆ ⋃ n : J, t n ∧
+      ∃ δ : ℝ≥0, 0 < δ ∧ ∑ n ∈ J, (ediam (t n) + 2 * δ) ^ d < M := by
+  classical
+  obtain ⟨t, hto, hKt, -, hsum⟩ := exists_isOpen_cover_tsum_ediam_rpow_lt hM one_pos
+  obtain ⟨J, hJ⟩ := hK.elim_finite_subcover t hto hKt
+  -- Discard the empty sets, which contribute `0` to the first sum.
+  have hJsum : ∑ n ∈ J with (t n).Nonempty, ediam (t n) ^ d < M := by
+    refine lt_of_le_of_lt ?_ hsum
+    rw [Finset.sum_filter]
+    refine (Finset.sum_le_sum fun n _ ↦ ?_).trans (sum_le_tsum J)
+    split_ifs with h <;> simp [h]
+  have hlim : Tendsto (fun δ : ℝ≥0 ↦ ∑ n ∈ J with (t n).Nonempty, (ediam (t n) + 2 * δ) ^ d)
+      (𝓝[>] 0) (𝓝 (∑ n ∈ J with (t n).Nonempty, ediam (t n) ^ d)) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds (tendsto_finsetSum _ fun n _ ↦ ?_)
+    have h : Tendsto (fun δ : ℝ≥0 ↦ ediam (t n) + 2 * (δ : ℝ≥0∞)) (𝓝 0) (𝓝 (ediam (t n))) := by
+      have h₂ : Tendsto (fun δ : ℝ≥0 ↦ 2 * (δ : ℝ≥0∞)) (𝓝 0) (𝓝 (2 * ((0 : ℝ≥0) : ℝ≥0∞))) :=
+        ENNReal.Tendsto.const_mul (ENNReal.tendsto_coe.2 tendsto_id) (.inr ENNReal.ofNat_ne_top)
+      simpa using h₂.const_add (ediam (t n))
+    exact h.ennrpow_const d
+  obtain ⟨δ, hδ, hδ₀⟩ := ((hlim.eventually_lt_const hJsum).and self_mem_nhdsWithin).exists
+  refine ⟨t, {n ∈ J | (t n).Nonempty}, fun x hx ↦ ?_, δ, hδ₀, hδ⟩
+  obtain ⟨n, hn, hxn⟩ := mem_iUnion₂.1 (hJ hx)
+  exact mem_iUnion.2 ⟨⟨n, Finset.mem_filter.2 ⟨hn, x, hxn⟩⟩, hxn⟩
 
 /-- **Hausdorff measure from closed-ball covers.** If for every `δ > 0` and `ε > 0` the set `A` is
 covered by countably many closed balls of radii at most `δ` with `∑ (2 rᵢ) ^ d ≤ M + ε`, then
