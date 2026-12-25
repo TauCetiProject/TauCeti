@@ -636,6 +636,17 @@ theorem Equivalence.isMonoidal_of_isMonoidal_unit (e : C ≌ D) [e.functor.Monoi
   have : NatTrans.IsMonoidal e.toAdjunction.unit := inferInstanceAs (NatTrans.IsMonoidal e.unit)
   e.toAdjunction.isMonoidal_of_isMonoidal_unit
 
+/-- The inverse counit at a tensor product, computed by the two tensorators. -/
+@[reassoc]
+theorem Equivalence.counitIso_inv_app_tensor (e : C ≌ D)
+    [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoidal] (V W : D) :
+    e.counitIso.inv.app (V ⊗ W) = (e.counitIso.inv.app V ⊗ₘ e.counitIso.inv.app W) ≫
+      μ e.functor _ _ ≫ e.functor.map (μ e.inverse V W) := by
+  rw [← cancel_mono (e.counitIso.hom.app (V ⊗ W)), Iso.inv_hom_id_app, Category.assoc,
+    Category.assoc, e.functor_map_μ_inverse_comp_counit_app_tensor, Functor.Monoidal.μ_δ_assoc,
+    tensorHom_comp_tensorHom]
+  simp
+
 end MonoidalUnit
 
 /-- Precomposition by a lax monoidal functor, on bundled lax monoidal functors and

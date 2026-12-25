@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Center
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # Basic identities for half-braidings
@@ -16,7 +17,16 @@ these axioms that Mathlib does not state: the component at the unit object is fo
 composite of the unitors, the inverse components are again monoidal and natural in `U`, and
 contracting `U ⊗ X ⊗ V` against the unit does not depend on which way `X` is moved out.
 
+The basic constructions also transport half-braidings along an isomorphism and pull them back
+along a fully faithful monoidal functor. Commutation can be checked on an essentially surjective
+family of objects or reflected along a faithful monoidal functor.
+
 ## Main declarations
+
+* `CategoryTheory.HalfBraiding.ofIso` and `CategoryTheory.HalfBraiding.comap`: transport and
+  pullback of half-braidings;
+* `CategoryTheory.HalfBraiding.comm_of_essSurj` and `CategoryTheory.HalfBraiding.comm_of_map_comm`:
+  verify commutation on an image or reflect it through a faithful monoidal functor;
 
 * `CategoryTheory.HalfBraiding.β_tensorUnit_hom`: a half-braiding at the unit is the composite of
   the unitors;
@@ -42,7 +52,7 @@ contracting `U ⊗ X ⊗ V` against the unit does not depend on which way `X` is
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
 
 universe v u
 
@@ -131,7 +141,161 @@ theorem inv_whiskerRight_comp_whiskerLeft {U V : C} (g : U ⊗ V ⟶ 𝟙_ C) :
 
 end HalfBraiding
 
+namespace HalfBraiding
+
+section
+variable {D : Type*} [Category D] [MonoidalCategory D]
+/-- The half-braiding on `Y` transported from a half-braiding on `Y'` along `i : Y ≅ Y'`. -/
+@[expose]
+def ofIso {Y Y' : D} (i : Y ≅ Y') (c : HalfBraiding Y') : HalfBraiding Y where
+  β V := whiskerRightIso i V ≪≫ c.β V ≪≫ whiskerLeftIso V i.symm
+  monoidal V W := by
+    simp only [Iso.trans_hom, whiskerRightIso_hom, whiskerLeftIso_hom, Iso.symm_hom, c.monoidal]
+    simp only [Category.assoc, MonoidalCategory.whiskerLeft_comp, comp_whiskerRight]
+    rw [associator_inv_naturality_left_assoc, ← associator_inv_naturality_right,
+      associator_naturality_middle_assoc,
+      ← MonoidalCategory.whiskerLeft_comp_assoc V (i.inv ▷ W) (i.hom ▷ W),
+      ← comp_whiskerRight i.inv i.hom W, Iso.inv_hom_id, id_whiskerRight,
+      MonoidalCategory.whiskerLeft_id,
+      Category.id_comp]
+  naturality f := by
+    simp only [Iso.trans_hom, whiskerRightIso_hom, whiskerLeftIso_hom, Iso.symm_hom,
+      Category.assoc]
+    rw [whisker_exchange_assoc, c.naturality_assoc, whisker_exchange]
+
+/-- The forward component of a half-braiding transported along an isomorphism. -/
+@[simp]
+lemma ofIso_β_hom {Y Y' : D} (i : Y ≅ Y') (c : HalfBraiding Y') (V : D) :
+    ((ofIso i c).β V).hom = i.hom ▷ V ≫ (c.β V).hom ≫ V ◁ i.inv := rfl
+
+/-- The inverse component of a half-braiding transported along an isomorphism. -/
+@[simp]
+lemma ofIso_β_inv {Y Y' : D} (i : Y ≅ Y') (c : HalfBraiding Y') (V : D) :
+    ((ofIso i c).β V).inv = V ◁ i.hom ≫ (c.β V).inv ≫ i.inv ▷ V := by
+  simp [ofIso, Category.assoc]
+
+end
+
+section
+variable {C D : Type*} [Category C] [MonoidalCategory C] [Category D] [MonoidalCategory D]
+variable (F : C ⥤ D) [F.Monoidal] [F.Full] [F.Faithful]
+/-- The half-braiding on `A` whose image under a fully faithful monoidal functor `F` is a given
+half-braiding on `F.obj A`, conjugated by the tensorators of `F`. -/
+@[expose]
+noncomputable def comap {A : C} (c : HalfBraiding (F.obj A)) : HalfBraiding A where
+  β U := F.preimageIso ((Functor.Monoidal.μIso F A U).symm ≪≫ c.β (F.obj U) ≪≫
+    Functor.Monoidal.μIso F U A)
+  monoidal U U' := by
+    apply F.map_injective
+    simp only [Functor.preimageIso_hom, Functor.map_preimage, Iso.trans_hom, Iso.symm_hom,
+      Functor.Monoidal.μIso_hom, Functor.Monoidal.μIso_inv, Functor.map_comp,
+      Functor.Monoidal.map_whiskerRight, Functor.Monoidal.map_whiskerLeft,
+      Functor.Monoidal.map_associator, Functor.Monoidal.map_associator_inv, Category.assoc,
+      Functor.Monoidal.μ_δ_assoc, comp_whiskerRight,
+      MonoidalCategory.whiskerLeft_comp, Functor.Monoidal.whiskerRight_μ_δ_assoc,
+      Functor.Monoidal.whiskerLeft_μ_δ_assoc]
+    rw [← c.monoidal_assoc, ← c.naturality_assoc, Functor.Monoidal.whiskerLeft_δ_μ_assoc]
+  naturality {U U'} f := by
+    apply F.map_injective
+    simp only [Functor.preimageIso_hom, Functor.map_preimage, Iso.trans_hom, Iso.symm_hom,
+      Functor.Monoidal.μIso_hom, Functor.Monoidal.μIso_inv, Functor.map_comp,
+      Functor.Monoidal.map_whiskerRight, Functor.Monoidal.map_whiskerLeft, Category.assoc,
+      Functor.Monoidal.μ_δ_assoc]
+    rw [c.naturality_assoc]
+
+/-- The image of `comap F c` under `F`. -/
+@[simp]
+lemma map_comap_β_hom {A : C} (c : HalfBraiding (F.obj A)) (U : C) :
+    F.map ((comap F c).β U).hom = δ F A U ≫ (c.β (F.obj U)).hom ≫ μ F U A := by
+  simp [comap]
+
+/-- The image of the inverse component of `comap F c`. -/
+@[simp]
+lemma map_comap_β_inv {A : C} (c : HalfBraiding (F.obj A)) (U : C) :
+    F.map ((comap F c).β U).inv = δ F U A ≫ (c.β (F.obj U)).inv ≫ μ F A U := by
+  simp [comap, Category.assoc]
+
+end
+
+section
+variable {C D : Type*} [Category C] [Category D] [MonoidalCategory D]
+
+/-- A morphism commutes with two half-braidings as soon as it does so on the image of an
+essentially surjective functor. -/
+theorem comm_of_essSurj {Y Y' : D} (b : HalfBraiding Y) (b' : HalfBraiding Y') (g : Y ⟶ Y')
+    (F : C ⥤ D) [F.EssSurj] (h : ∀ U, g ▷ F.obj U ≫ (b'.β (F.obj U)).hom =
+      (b.β (F.obj U)).hom ≫ F.obj U ◁ g) (V : D) :
+    g ▷ V ≫ (b'.β V).hom = (b.β V).hom ≫ V ◁ g := by
+  let i := F.objObjPreimageIso V
+  rw [← cancel_epi (Y ◁ i.hom), whisker_exchange_assoc, b'.naturality, reassoc_of% (h _),
+    b.naturality_assoc, whisker_exchange]
+/-- Half-braidings agreeing on the image of an essentially surjective functor agree. -/
+theorem β_hom_eq_of_essSurj {Y : D} (b b' : HalfBraiding Y) (F : C ⥤ D) [F.EssSurj]
+    (h : ∀ U, (b.β (F.obj U)).hom = (b'.β (F.obj U)).hom) (V : D) :
+    (b.β V).hom = (b'.β V).hom := by
+  simpa using comm_of_essSurj b' b (𝟙 Y) F (fun U ↦ by simpa using h U) V
+end
+
+section
+variable {C D : Type*} [Category C] [MonoidalCategory C] [Category D] [MonoidalCategory D]
+
+/-- A morphism `f` commutes with half-braidings at `U` as soon as `F.map f` commutes with
+their images, conjugated by the tensorators. -/
+theorem comm_of_map_comm {F : C ⥤ D} [F.Monoidal] [F.Faithful]
+    {A B : C} (bA : HalfBraiding A) (bB : HalfBraiding B) (f : A ⟶ B)
+    (U : C)
+    (h : F.map f ▷ F.obj U ≫
+        (μ F B U ≫ F.map (bB.β U).hom ≫ δ F U B) =
+      (μ F A U ≫ F.map (bA.β U).hom ≫ δ F U A) ≫
+        F.obj U ◁ F.map f) :
+    f ▷ U ≫ (bB.β U).hom = (bA.β U).hom ≫ U ◁ f := by
+  apply F.map_injective
+  rw [F.map_comp, F.map_comp, Functor.Monoidal.map_whiskerRight,
+    Functor.Monoidal.map_whiskerLeft, ← cancel_epi (μ F A U)]
+  have h' := h =≫ μ F U B
+  simp only [Category.assoc, Functor.Monoidal.δ_μ, Category.comp_id] at h'
+  simp only [Category.assoc, Functor.Monoidal.μ_δ_assoc]
+  exact h'
+
+/-- The components of a monoidal natural isomorphism `F ≅ G` commute with the
+half-braidings at objects `F.obj U`, given the image formula for the target. -/
+theorem whiskerRight_app_comp_β_hom_functor_obj {F G : C ⥤ D} [F.Monoidal] [G.Monoidal]
+    (φ : F ≅ G) [NatTrans.IsMonoidal φ.hom] {A : C}
+    (b : HalfBraiding A) (c : HalfBraiding (G.obj A)) (U : C)
+    (hc : (c.β (G.obj U)).hom = μ G A U ≫ G.map (b.β U).hom ≫ δ G U A) :
+    φ.hom.app A ▷ F.obj U ≫ (c.β (F.obj U)).hom =
+      (μ F A U ≫ F.map (b.β U).hom ≫ δ F U A) ≫
+        F.obj U ◁ φ.hom.app A := by
+  have hn := c.naturality (φ.hom.app U)
+  have hμ := NatTrans.IsMonoidal.tensor (τ := φ.hom) A U
+  rw [← cancel_mono (φ.hom.app U ▷ G.obj A), Category.assoc, ← hn, hc,
+    ← tensorHom_def_assoc, ← reassoc_of% hμ, ← φ.hom.naturality_assoc,
+    ← NatTrans.IsMonoidal.δ_comp_tensorHom_app φ.hom U A]
+  simp only [Category.assoc, ← tensorHom_def']
+
+end
+
+end HalfBraiding
+
 namespace Center
+
+/-- An identity commutes with equal components of half-braidings. -/
+lemma id_whiskerRight_comp_eq {X U : C} {f g : X ⊗ U ⟶ U ⊗ X} (h : f = g) :
+    𝟙 X ▷ U ≫ f = g ≫ U ◁ 𝟙 X := by
+  simp [h]
+
+/-- The associativity equation for identity tensorator components. -/
+lemma id_associativity (X Y Z : C) :
+    𝟙 (X ⊗ Y) ▷ Z ≫ 𝟙 _ ≫ (α_ X Y Z).hom = (α_ X Y Z).hom ≫ X ◁ 𝟙 (Y ⊗ Z) ≫ 𝟙 _ := by
+  simp
+
+/-- The left unit equation for identity unit and tensorator components. -/
+lemma id_left_unitality (X : C) : (λ_ X).hom = 𝟙 (𝟙_ C) ▷ X ≫ 𝟙 _ ≫ (λ_ X).hom := by
+  simp
+
+/-- The right unit equation for identity unit and tensorator components. -/
+lemma id_right_unitality (X : C) : (ρ_ X).hom = X ◁ 𝟙 (𝟙_ C) ≫ 𝟙 _ ≫ (ρ_ X).hom := by
+  simp
 
 /-- Construct an isomorphism in the Drinfeld centre from an isomorphism of underlying objects
 commuting with the half-braidings. Unlike `CategoryTheory.Center.isoMk`, whose inverse has
