@@ -8,8 +8,6 @@ module
 public import Mathlib.CategoryTheory.Category.Cat.Colimit
 public import Mathlib.CategoryTheory.Limits.Types.ColimitTypeFiltered
 
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Tactic.FinCases
 
 /-!
 # A concrete filtered-colimit model in `Cat`
@@ -42,6 +40,76 @@ abbrev TotalArrows (C : Cat.{v, v}) := Σ X Y : C, (X ⟶ Y)
 /-- Map a total morphism along a functor. -/
 def TotalArrows.map {C E : Cat.{v, v}} (F : C ⟶ E) (f : TotalArrows C) : TotalArrows E :=
   ⟨F.toFunctor.obj f.1, F.toFunctor.obj f.2.1, F.toFunctor.map f.2.2⟩
+
+/-- Compose two total morphisms using an equality between the middle objects. -/
+def TotalArrows.comp {C : Cat.{v, v}} {f g : TotalArrows C}
+    (h : f.2.1 = g.1) : TotalArrows C :=
+  ⟨f.1, g.2.1, f.2.2 ≫ eqToHom h ≫ g.2.2⟩
+
+@[simp] lemma TotalArrows.comp_src {C : Cat.{v, v}} {f g : TotalArrows C}
+    (h : f.2.1 = g.1) : (TotalArrows.comp h).1 = f.1 := rfl
+
+@[simp] lemma TotalArrows.comp_tgt {C : Cat.{v, v}} {f g : TotalArrows C}
+    (h : f.2.1 = g.1) : (TotalArrows.comp h).2.1 = g.2.1 := rfl
+
+@[simp] lemma TotalArrows.map_map {C E F : Cat.{v, v}} (f : C ⟶ E) (g : E ⟶ F)
+    (a : TotalArrows C) : TotalArrows.map g (TotalArrows.map f a) = TotalArrows.map (f ≫ g) a :=
+  rfl
+
+/-- Mapping a functor preserves composition of total morphisms. -/
+lemma TotalArrows.map_comp {C E : Cat.{v, v}} (F : C ⟶ E) {f g : TotalArrows C}
+    (h : f.2.1 = g.1) :
+    TotalArrows.map F (TotalArrows.comp h) =
+      TotalArrows.comp (f := TotalArrows.map F f) (g := TotalArrows.map F g)
+        (congrArg F.toFunctor.obj h) := by
+  simp [TotalArrows.map, TotalArrows.comp, eqToHom_map]
+
+/-- Composition of total morphisms respects equality of both factors. -/
+lemma TotalArrows.comp_congr {C : Cat.{v, v}} {f f' g g' : TotalArrows C}
+    (hf : f = f') (hg : g = g') {h : f.2.1 = g.1} :
+    TotalArrows.comp h = TotalArrows.comp (f := f') (g := g')
+      (by rw [← hf, ← hg]; exact h) := by
+  subst f'
+  subst g'
+  rfl
+
+/-- Associativity of composition of total morphisms. -/
+lemma TotalArrows.comp_assoc {C : Cat.{v, v}} {f g h : TotalArrows C}
+    (hf : f.2.1 = g.1) (hg : g.2.1 = h.1) :
+    TotalArrows.comp (f := TotalArrows.comp hf) (g := h) hg =
+      TotalArrows.comp (f := f) (g := TotalArrows.comp hg) hf := by
+  simp [TotalArrows.comp, Category.assoc]
+
+/-- The identity total morphism at an object. -/
+def TotalArrows.id {C : Cat.{v, v}} (X : C) : TotalArrows C := ⟨X, X, 𝟙 X⟩
+
+@[simp] lemma TotalArrows.map_id {C E : Cat.{v, v}} (F : C ⟶ E) (X : C) :
+    TotalArrows.map F (TotalArrows.id X) = TotalArrows.id (F.toFunctor.obj X) := by
+  simp [TotalArrows.map, TotalArrows.id]
+
+/-- Equality of objects gives equality of their identity total morphisms. -/
+lemma TotalArrows.id_congr {C : Cat.{v, v}} {X Y : C} (h : X = Y) :
+    TotalArrows.id X = TotalArrows.id Y := by subst Y; rfl
+
+/-- Right composition with an identity total morphism. -/
+lemma TotalArrows.comp_id {C : Cat.{v, v}} {f : TotalArrows C} {X : C}
+    (h : f.2.1 = X) : TotalArrows.comp (g := TotalArrows.id X) h = f := by
+  rcases f with ⟨X, Y, f⟩
+  dsimp only at h
+  subst Y
+  simp [TotalArrows.comp, TotalArrows.id]
+
+/-- Left composition with an identity total morphism. -/
+lemma TotalArrows.id_comp {C : Cat.{v, v}} {f : TotalArrows C} {X : C}
+    (h : X = f.1) : TotalArrows.comp (f := TotalArrows.id X) h = f := by
+  rcases f with ⟨X, Y, f⟩
+  dsimp only at h
+  subst X
+  simp [TotalArrows.comp, TotalArrows.id]
+
+/-- Mapping along an identity functor is the identity on total morphisms. -/
+lemma TotalArrows.map_id_functor {C : Cat.{v, v}} (f : TotalArrows C) :
+    TotalArrows.map (𝟙 C) f = f := rfl
 
 /-- The total-morphism functor from categories to types. -/
 @[simps]
@@ -208,44 +276,6 @@ lemma exists_finite_cocone {ι κ : Type*} [Finite ι] [Finite κ]
   exact ⟨k, fun i ↦ u (by simp [O']), fun a ↦
     hu _ _ (Finset.mem_image_of_mem _ (Finset.mem_univ a))⟩
 
-/-- Compose two total morphisms using an equality between the middle objects. -/
-def TotalArrows.comp {C : Cat.{v, v}} {f g : TotalArrows C}
-    (h : f.2.1 = g.1) : TotalArrows C :=
-  ⟨f.1, g.2.1, f.2.2 ≫ eqToHom h ≫ g.2.2⟩
-
-@[simp] lemma TotalArrows.comp_src {C : Cat.{v, v}} {f g : TotalArrows C}
-    (h : f.2.1 = g.1) : (TotalArrows.comp h).1 = f.1 := rfl
-
-@[simp] lemma TotalArrows.comp_tgt {C : Cat.{v, v}} {f g : TotalArrows C}
-    (h : f.2.1 = g.1) : (TotalArrows.comp h).2.1 = g.2.1 := rfl
-
-@[simp] lemma TotalArrows.map_map {C E F : Cat.{v, v}} (f : C ⟶ E) (g : E ⟶ F)
-    (a : TotalArrows C) : TotalArrows.map g (TotalArrows.map f a) = TotalArrows.map (f ≫ g) a :=
-  rfl
-
-/-- Mapping a functor preserves composition of total morphisms. -/
-lemma TotalArrows.map_comp {C E : Cat.{v, v}} (F : C ⟶ E) {f g : TotalArrows C}
-    (h : f.2.1 = g.1) :
-    TotalArrows.map F (TotalArrows.comp h) =
-      TotalArrows.comp (f := TotalArrows.map F f) (g := TotalArrows.map F g)
-        (congrArg F.toFunctor.obj h) := by
-  simp [TotalArrows.map, TotalArrows.comp, eqToHom_map]
-
-/-- Composition of total morphisms respects equality of both factors. -/
-lemma TotalArrows.comp_congr {C : Cat.{v, v}} {f f' g g' : TotalArrows C}
-    (hf : f = f') (hg : g = g') {h : f.2.1 = g.1} {h' : f'.2.1 = g'.1} :
-    TotalArrows.comp h = TotalArrows.comp h' := by
-  subst f'
-  subst g'
-  rfl
-
-/-- Associativity of composition of total morphisms. -/
-lemma TotalArrows.comp_assoc {C : Cat.{v, v}} {f g h : TotalArrows C}
-    (hf : f.2.1 = g.1) (hg : g.2.1 = h.1) :
-    TotalArrows.comp (f := TotalArrows.comp hf) (g := h) hg =
-      TotalArrows.comp (f := f) (g := TotalArrows.comp hg) hf := by
-  simp [TotalArrows.comp, Category.assoc]
-
 /-- Data exhibiting a composite of two quotient morphisms at one stage. -/
 structure CompData {X Y Z : Obj D} (f : Hom D X Y) (g : Hom D Y Z) where
   /-- A representative of the first morphism. -/
@@ -403,33 +433,6 @@ lemma comp_eq {X Y Z : Obj D} {f : Hom D X Y} {g : Hom D Y Z}
     (c : CompData D f g) : comp D f g = c.hom :=
   CompData.hom_eq D (compData D f g) c
 
-/-- The identity total morphism at an object. -/
-def TotalArrows.id {C : Cat.{v, v}} (X : C) : TotalArrows C := ⟨X, X, 𝟙 X⟩
-
-@[simp] lemma TotalArrows.map_id {C E : Cat.{v, v}} (F : C ⟶ E) (X : C) :
-    TotalArrows.map F (TotalArrows.id X) = TotalArrows.id (F.toFunctor.obj X) := by
-  simp [TotalArrows.map, TotalArrows.id]
-
-/-- Equality of objects gives equality of their identity total morphisms. -/
-lemma TotalArrows.id_congr {C : Cat.{v, v}} {X Y : C} (h : X = Y) :
-    TotalArrows.id X = TotalArrows.id Y := by subst Y; rfl
-
-/-- Right composition with an identity total morphism. -/
-lemma TotalArrows.comp_id {C : Cat.{v, v}} {f : TotalArrows C} {X : C}
-    (h : f.2.1 = X) : TotalArrows.comp (g := TotalArrows.id X) h = f := by
-  rcases f with ⟨X, Y, f⟩
-  dsimp only at h
-  subst Y
-  simp [TotalArrows.comp, TotalArrows.id]
-
-/-- Left composition with an identity total morphism. -/
-lemma TotalArrows.id_comp {C : Cat.{v, v}} {f : TotalArrows C} {X : C}
-    (h : X = f.1) : TotalArrows.comp (f := TotalArrows.id X) h = f := by
-  rcases f with ⟨X, Y, f⟩
-  dsimp only at h
-  subst X
-  simp [TotalArrows.comp, TotalArrows.id]
-
 namespace ObjRep
 
 /-- The identity arrow represented by an object representative. -/
@@ -502,10 +505,6 @@ lemma id_comp {X Y : Obj D} (f : Hom D X Y) : comp D (id D X) f = f := by
           TotalArrows.map] using c.mid))
   rw [ha]
   exact ((D ⋙ totalArrowsFunctor).ιColimitType_map c.v (rep D f).mor).trans (rep D f).eq
-
-/-- Mapping along an identity functor is the identity on total morphisms. -/
-lemma TotalArrows.map_id_functor {C : Cat.{v, v}} (f : TotalArrows C) :
-    TotalArrows.map (𝟙 C) f = f := rfl
 
 /-- Data exhibiting a threefold composite at one stage. -/
 structure TripleData {W X Y Z : Obj D} (f : Hom D W X) (g : Hom D X Y)

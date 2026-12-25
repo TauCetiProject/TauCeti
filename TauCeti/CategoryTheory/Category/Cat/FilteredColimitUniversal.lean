@@ -21,6 +21,45 @@ noncomputable section
 
 universe v
 
+namespace CategoryTheory.Cat
+
+/-- Transporting a total morphism to prescribed endpoints recovers it. -/
+lemma totalArrows_eq_transport {C : Cat.{v, v}} {X Y : C} (a : TotalArrows C)
+    (hs : a.1 = X) (ht : a.2.1 = Y) :
+    (⟨X, Y, eqToHom hs.symm ≫ a.2.2 ≫ eqToHom ht⟩ : TotalArrows C) = a := by
+  rcases a with ⟨A, B, g⟩
+  dsimp only at hs ht
+  subst A
+  subst B
+  simp
+
+/-- Two ordinary morphisms with the same endpoints are equal when their total arrows are. -/
+lemma totalArrows_hom_ext {C : Cat.{v, v}} {X Y : C} {f g : X ⟶ Y}
+    (h : (⟨X, Y, f⟩ : TotalArrows C) = ⟨X, Y, g⟩) : f = g := by
+  cases h
+  rfl
+
+/-- Equality of total arrows gives heterogeneous equality of their morphisms. -/
+lemma hom_heq_of_totalArrows_eq {C : Cat.{v, v}} {X Y X' Y' : C}
+    {f : X ⟶ Y} {g : X' ⟶ Y'}
+    (h : (⟨X, Y, f⟩ : TotalArrows C) = ⟨X', Y', g⟩) : HEq f g := by
+  cases h
+  rfl
+
+/-- Transporting the two factors of a composite computes its total arrow. -/
+lemma totalArrows_comp_transport {C : Cat.{v, v}} {X Y Z : C}
+    (a b : TotalArrows C) (f : X ⟶ Y) (g : Y ⟶ Z)
+    (hf : (⟨X, Y, f⟩ : TotalArrows C) = a) (hg : (⟨Y, Z, g⟩ : TotalArrows C) = b) :
+    (⟨X, Z, f ≫ g⟩ : TotalArrows C) =
+      TotalArrows.comp (f := a) (g := b)
+        (((congrArg (fun z : TotalArrows C ↦ z.2.1) hf).symm).trans
+          (congrArg (fun z : TotalArrows C ↦ z.1) hg)) := by
+  subst a
+  subst b
+  simp [TotalArrows.comp]
+
+end CategoryTheory.Cat
+
 namespace CategoryTheory.Cat.FilteredColimitModel
 
 open CategoryTheory Limits
@@ -70,7 +109,7 @@ def stageFunctor (j : J) : D.obj j ⥤ Obj D where
     have hr : c.rightMap = ⟨Y, Z, g⟩ := TotalArrows.map_id_stage D j _
     have e₁ : c.arrow = TotalArrows.comp (f := ⟨X, Y, f⟩) (g := ⟨Y, Z, g⟩)
         (show Y = Y from rfl) :=
-      TotalArrows.comp_congr (h := c.mid) (h' := show Y = Y from rfl) hl hr
+      TotalArrows.comp_congr (h := c.mid) hl hr
     have e₂ : TotalArrows.comp (f := ⟨X, Y, f⟩) (g := ⟨Y, Z, g⟩)
         (show Y = Y from rfl) = ⟨X, Z, f ≫ g⟩ := by
       simp [TotalArrows.comp]
@@ -164,16 +203,6 @@ def descMap (s : Cocone D) {X Y : Obj D} (f : Hom D X Y) :
   eqToHom (descArr_source_hom D s f).symm ≫ (descArr D s f.val).2.2 ≫
     eqToHom (descArr_target_hom D s f)
 
-/-- Transporting a total morphism to prescribed endpoints recovers it. -/
-lemma totalArrows_eq_transport {C : Cat.{v, v}} {X Y : C} (a : TotalArrows C)
-    (hs : a.1 = X) (ht : a.2.1 = Y) :
-    (⟨X, Y, eqToHom hs.symm ≫ a.2.2 ≫ eqToHom ht⟩ : TotalArrows C) = a := by
-  rcases a with ⟨A, B, g⟩
-  dsimp only at hs ht
-  subst A
-  subst B
-  simp
-
 omit [IsFiltered J] in
 /-- The induced morphism has the same total-arrow representative as the input. -/
 lemma descMap_total (s : Cocone D) {X Y : Obj D} (f : Hom D X Y) :
@@ -181,31 +210,6 @@ lemma descMap_total (s : Cocone D) {X Y : Obj D} (f : Hom D X Y) :
       descArr D s f.val :=
   totalArrows_eq_transport (descArr D s f.val) (descArr_source_hom D s f)
     (descArr_target_hom D s f)
-
-/-- Two ordinary morphisms with the same endpoints are equal when their total arrows are. -/
-lemma totalArrows_hom_ext {C : Cat.{v, v}} {X Y : C} {f g : X ⟶ Y}
-    (h : (⟨X, Y, f⟩ : TotalArrows C) = ⟨X, Y, g⟩) : f = g := by
-  cases h
-  rfl
-
-/-- Equality of total arrows gives heterogeneous equality of their morphisms. -/
-lemma hom_heq_of_totalArrows_eq {C : Cat.{v, v}} {X Y X' Y' : C}
-    {f : X ⟶ Y} {g : X' ⟶ Y'}
-    (h : (⟨X, Y, f⟩ : TotalArrows C) = ⟨X', Y', g⟩) : HEq f g := by
-  cases h
-  rfl
-
-/-- Transporting the two factors of a composite computes its total arrow. -/
-lemma totalArrows_comp_transport {C : Cat.{v, v}} {X Y Z : C}
-    (a b : TotalArrows C) (f : X ⟶ Y) (g : Y ⟶ Z)
-    (hf : (⟨X, Y, f⟩ : TotalArrows C) = a) (hg : (⟨Y, Z, g⟩ : TotalArrows C) = b) :
-    (⟨X, Z, f ≫ g⟩ : TotalArrows C) =
-      TotalArrows.comp (f := a) (g := b)
-        (((congrArg (fun z : TotalArrows C ↦ z.2.1) hf).symm).trans
-          (congrArg (fun z : TotalArrows C ↦ z.1) hg)) := by
-  subst a
-  subst b
-  simp [TotalArrows.comp]
 
 omit [IsFiltered J] in
 /-- The induced map preserves the first factor of a composition datum. -/
@@ -250,6 +254,7 @@ def descFunctor (s : Cocone D) : Obj D ⥤ s.pt where
   obj := descObj D s
   map := descMap D s
   map_id X := by
+    -- Expose the identity law of the induced functor on total arrows.
     change descMap D s (id D X) = 𝟙 (descObj D s X)
     let r := objectRep D X
     rw [id_eq D r]
@@ -260,6 +265,7 @@ def descFunctor (s : Cocone D) : Obj D ⥤ s.pt where
       _ = TotalArrows.id (descObj D s X) := congrArg TotalArrows.id
         ((descObj_objι D s r.j r.obj).symm.trans (congrArg (descObj D s) r.eq))
   map_comp {X Y Z} f g := by
+    -- Expose the composition law of the induced functor on total arrows.
     change descMap D s (comp D f g) = descMap D s f ≫ descMap D s g
     let c := compData D f g
     rw [comp_eq D c]

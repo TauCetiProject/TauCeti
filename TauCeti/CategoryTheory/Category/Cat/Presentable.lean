@@ -9,7 +9,6 @@ public import TauCeti.CategoryTheory.Category.Cat.FinitePresentable
 public import Mathlib.AlgebraicTopology.SimplicialSet.CoherentIso
 public import Mathlib.CategoryTheory.Presentable.StrongGenerator
 
-import Mathlib.CategoryTheory.IsoCat
 
 /-!
 # `Cat` is locally finitely presentable
@@ -45,7 +44,7 @@ def arrowObjRec {motive : ULift.{v} (Fin 2) → Sort*}
   | ⟨0⟩ => zero
   | ⟨1⟩ => one
 
-/-- The functor determined by an arrow of `C`. -/
+/-- The canonical functor from the lifted two-object type to `Fin 2`. -/
 def arrowCatDown : ULift.{v} (Fin 2) ⥤ Fin 2 where
   obj X := _root_.ULift.down X
   map f := homOfLE f.down.down
@@ -135,7 +134,7 @@ private lemma arrow_obj_injective_of_mono {X Y : Cat.{v, v}} (i : X ⟶ Y) [Mono
   have hp' := (cancel_mono i).1 hp
   exact Functor.congr_obj (congrArg Cat.Hom.toFunctor hp') pointObj
 
-private lemma arrow_faithful_of_mono {X Y : Cat.{v, v}} (i : X ⟶ Y) [Mono i] :
+private instance arrow_faithful_of_mono {X Y : Cat.{v, v}} (i : X ⟶ Y) [Mono i] :
     i.toFunctor.Faithful where
   map_injective := by
     intro A B f g hfg
@@ -210,12 +209,13 @@ lemma arrow_isStrongGenerator : (ObjectProperty.singleton arrowCat.{v}).IsStrong
   exact ⟨arrow_isSeparating, fun X Y i _ hi ↦ arrow_isIso_of_mono i hi⟩
 
 /-- `Cat` is locally small in its own universe. -/
-instance : LocallySmall.{v} Cat.{v, v} where
+instance locallySmallCat : LocallySmall.{v} Cat.{v, v} where
   hom_small _C _D := small_of_injective (f := Cat.Hom.toFunctor)
     (fun _ _ h ↦ Cat.Hom.ext h)
 
 /-- `Cat` is locally finitely presentable at the finite cardinal. -/
-instance : IsLocallyFinitelyPresentable.{v} Cat.{v, v} := by
+instance isLocallyFinitelyPresentableCat : IsLocallyFinitelyPresentable.{v} Cat.{v, v} := by
+  -- Unfold local finite presentability as presentability at the finite cardinal.
   change IsCardinalLocallyPresentable Cat.{v, v} Cardinal.aleph0
   rw [IsCardinalLocallyPresentable.iff_exists_isStrongGenerator]
   refine ⟨.singleton arrowCat, inferInstance, arrow_isStrongGenerator, ?_⟩
@@ -242,22 +242,22 @@ instance finCategoryWalkingIso : FinCategory WalkingIso where
 /-- The category with two objects and one isomorphism between them. -/
 abbrev walkingIsoCat : Cat.{v, v} := Cat.of (ULiftHom.{v} (ULift.{v} WalkingIso))
 
-instance : IsFinitelyPresentable.{v} emptyCat.{v} :=
+instance isFinitelyPresentableEmptyCat : IsFinitelyPresentable.{v} emptyCat.{v} :=
   isFinitelyPresentable_of_finCategory _
 
-instance : IsFinitelyPresentable.{v} pointCat.{v} :=
+instance isFinitelyPresentablePointCat : IsFinitelyPresentable.{v} pointCat.{v} :=
   isFinitelyPresentable_of_finCategory _
 
-instance : IsFinitelyPresentable.{v} twoPointDiscreteCat.{v} :=
+instance isFinitelyPresentableTwoPointDiscreteCat : IsFinitelyPresentable.{v} twoPointDiscreteCat.{v} :=
   isFinitelyPresentable_of_finCategory _
 
-instance : IsFinitelyPresentable.{v} arrowCat.{v} :=
+instance isFinitelyPresentableArrowCat : IsFinitelyPresentable.{v} arrowCat.{v} :=
   isFinitelyPresentable_of_finCategory _
 
-instance : IsFinitelyPresentable.{v} parallelPairCat.{v} :=
+instance isFinitelyPresentableParallelPairCat : IsFinitelyPresentable.{v} parallelPairCat.{v} :=
   isFinitelyPresentable_of_finCategory _
 
-instance : IsFinitelyPresentable.{v} walkingIsoCat.{v} :=
+instance isFinitelyPresentableWalkingIsoCat : IsFinitelyPresentable.{v} walkingIsoCat.{v} :=
   isFinitelyPresentable_of_finCategory _
 
 end CategoryTheory.Cat

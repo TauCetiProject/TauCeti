@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Category.Cat.FilteredColimitFinite
-public import Mathlib.CategoryTheory.FinCategory.Basic
 public import Mathlib.CategoryTheory.Presentable.Finite
 
 import Mathlib.Basic.Finite.Sigma
@@ -92,6 +91,7 @@ omit [IsFiltered J] in
 lemma map_isId {l : J} (u : k ⟶ l) (L : FiniteData D G k) (h : L.IsId) :
     (L.map D u).IsId := by
   intro X
+  -- Expose the identity equation after transporting the finite data.
   change TotalArrows.map (D.map u) (L.arr (TotalArrows.id X)) =
     TotalArrows.id ((D.map u).toFunctor.obj (L.obj X))
   rw [h]
@@ -103,6 +103,7 @@ lemma map_isComp {l : J} (u : k ⟶ l) (L : FiniteData D G k)
     FiniteData.IsComp D (L.map D u) (FiniteData.map_isSource D u L hs)
       (FiniteData.map_isTarget D u L ht) := by
   intro X Y Z f g
+  -- Expose the composition equation after transporting the finite data.
   change TotalArrows.map (D.map u) (L.arr ⟨X, Z, f ≫ g⟩) = _
   rw [h, TotalArrows.map_comp]
   rfl
@@ -335,7 +336,7 @@ lemma exists_stage_eq_of_finCategory {C : Type v} [SmallCategory C] [FinCategory
 
 /-- A category with finitely many objects and finitely many morphisms is finitely
 presentable in `Cat`. -/
-theorem isFinitelyPresentable_of_finCategory (C : Type v) [SmallCategory C] [FinCategory C] :
+instance isFinitelyPresentable_of_finCategory (C : Type v) [SmallCategory C] [FinCategory C] :
     IsFinitelyPresentable.{v} (Cat.of C) := by
   apply IsCardinalPresentable.mk
   intro J _ _ D c hc
