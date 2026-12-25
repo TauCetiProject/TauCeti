@@ -24,6 +24,7 @@ degrees of `s`. This file studies that word and the resulting factorization of p
 
 * `TauCeti.PlaneTree.degreesOffSubtree_node_succ_cons`: the recursion of `degreesOffSubtree` over
   the children of the root.
+* `TauCeti.PlaneTree.degreesOffSubtree_graft`: grafting at `x` does not change this word.
 * `TauCeti.PlaneTree.degrees_graft_perm`: the degrees of a graft at a vertex, up to order.
 * `TauCeti.PlaneTree.sum_degreesOffSubtree`: when `x` is a vertex, the vertices that do not extend
   `x` have as many children in total as there are such vertices.
@@ -147,6 +148,21 @@ extend `u`. When there is no `j`-th child, these are all the vertices. -/
   · simp
   · intro k t ht v
     simp [add_comm 1 k, ht]
+
+/-- Grafting at `x` does not change the degrees of the vertices that do not extend `x`. When `x` is
+not a vertex, the graft is `t` itself. -/
+@[simp] theorem degreesOffSubtree_graft (t s : PlaneTree α) (x : List ℕ) :
+    (t.graft x s).degreesOffSubtree x = t.degreesOffSubtree x := by
+  induction x generalizing t with
+  | nil => simp
+  | cons j u ih =>
+    obtain ⟨a, ts⟩ := t
+    cases j with
+    | zero => simp
+    | succ j =>
+      have htake : (ts.modify j (·.graft u s)).take j = ts.take j := by
+        rw [List.take_modify, List.modify_eq_self (List.length_take_le j ts)]
+      cases h : ts[j]? <;> simp [h, htake, ih, List.drop_modify_of_lt]
 
 /-- A product over the entries of `degreesOffSubtree` is a product over the vertices that do not
 extend `x`. -/

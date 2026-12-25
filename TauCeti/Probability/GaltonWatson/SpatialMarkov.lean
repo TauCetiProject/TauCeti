@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Tree.Plane.OffSubtree
 public import TauCeti.Probability.GaltonWatson.ConditionedTree
 
 import TauCeti.Analysis.SpecificLimits.NatCastDivSub
+import TauCeti.Combinatorics.Tree.Plane.FirstPassage
 import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Graft
 import TauCeti.Probability.GaltonWatson.OffspringSum.Conditioning
 
@@ -151,18 +152,10 @@ theorem sizeConditionedLaw_range_graft_eq (ν : Measure ℕ) [IsProbabilityMeasu
         PiNat.wordCylinder (t.degreesOffSubtree x) = ∅ := by
       refine Set.eq_empty_of_forall_notMem fun y ⟨hy, hyd⟩ ↦ ?_
       rw [Set.mem_ofPred_eq] at hy
-      rw [PiNat.mem_wordCylinder_iff] at hyd
-      have hpath (k : ℕ) (hk : k ≤ n) : (t.degreesOffSubtree x).lukasiewiczPath k =
-          (∑ i ∈ Finset.range k, y i : ℕ) - k := by
-        induction k with
-        | zero => simp
-        | succ k ih =>
-          rw [List.lukasiewiczPath_succ (hk.trans hn), ih (by omega), Finset.sum_range_succ,
-            hyd k (hk.trans hn)]
-          push_cast
-          ring
       have := lukasiewiczPath_degreesOffSubtree_nonneg hx n
-      rw [hpath n le_rfl] at this
+      rw [lukasiewiczPath_eq_forestWalk hyd hn, forestWalk_eq_sum, Finset.sum_sub_distrib,
+        ← Nat.cast_sum] at this
+      simp only [Finset.sum_const, Finset.card_range, nsmul_one] at this
       omega
     rw [sizeConditionedLaw_range_graft_of_le ν hx hn,
       cond_apply (measurableSet_eq_fun (by fun_prop) measurable_const), hempty]
