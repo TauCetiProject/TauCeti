@@ -62,19 +62,18 @@ variable {D : Type u'} [Category.{v'} D] [Abelian D]
 faithful additive functor to a finite semisimple category. -/
 theorem of_faithful [IsFiniteSemisimpleCategory C] [SplitMonoCategory D] (F : D ⥤ C)
     [F.Faithful] [F.Additive] : IsFiniteSemisimpleCategory D where
-  exists_biproduct_simples X := by
+  isSemisimpleObject X := by
     let _ : HasFiniteBiproducts D := Abelian.hasFiniteBiproducts
     -- Induct on the total simple multiplicity of `F.obj X`.
     suffices ∀ (n : ℕ) (X : D), (simpleMultiplicities (F.obj X)).degree = n →
-        ∃ (ι : Type) (_ : Fintype ι) (f : ι → D) (_ : ∀ i, Simple (f i))
-          (_ : HasBiproduct f), Nonempty (X ≅ ⨁ f) from this _ X rfl
+        IsSemisimpleObject X from this _ X rfl
     intro n
     induction n using Nat.strong_induction_on with | _ n ih => ?_
     intro X hn
     by_cases hX : IsZero X
-    · exact exists_biproduct_simples_of_isZero hX
+    · exact hX.isSemisimpleObject
     by_cases hXs : Simple X
-    · exact exists_biproduct_simples_of_simple X
+    · exact IsSemisimpleObject.of_simple X
     -- Otherwise `X` has a nonzero subobject `f : Y ⟶ X` which is not an isomorphism.
     obtain ⟨Y, f, _, hf, hfi⟩ : ∃ (Y : D) (f : Y ⟶ X) (_ : Mono f), f ≠ 0 ∧ ¬IsIso f := by
       by_contra! H
@@ -99,9 +98,8 @@ theorem of_faithful [IsFiniteSemisimpleCategory C] [SplitMonoCategory D] (F : D 
         (simpleMultiplicities (F.obj Z)).degree := by
       rw [← hn, simpleMultiplicities_eq_of_iso (F.mapIso e ≪≫ F.mapBiprod Y Z),
         simpleMultiplicities_biprod, map_add]
-    obtain ⟨ι, hι, g, hg, hbg, ⟨d⟩⟩ := exists_biproduct_simples_biprod
-      (ih _ (by have := hF hZ; omega) Y rfl) (ih _ (by have := hF hY; omega) Z rfl)
-    exact ⟨ι, hι, g, hg, hbg, ⟨e ≪≫ d⟩⟩
+    exact IsSemisimpleObject.prop_of_iso e.symm
+      ((ih _ (by have := hF hZ; omega) Y rfl).biprod (ih _ (by have := hF hY; omega) Z rfl))
 
 /-- A Maschke-type criterion for finite semisimplicity. Let `F : D ⥤ C` be an additive functor
 which preserves monomorphisms, from an abelian category to a finite semisimple category. If the
