@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Projective
-public import TauCeti.AlgebraicTopology.Cohomology.FilteredSpace
+public import TauCeti.AlgebraicTopology.Cohomology.FilteredSpace.Basic
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Convergence
 
 /-!

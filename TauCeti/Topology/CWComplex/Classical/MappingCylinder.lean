@@ -132,9 +132,21 @@ private def endsMap : C(Ends X Y, MappingCylinder g) :=
 private def cylMap : C(↥((univ : Set X) ×ˢ (univ : Set I)), MappingCylinder g) :=
   (mkCyl g).comp ⟨fun p ↦ (p.val.2, p.val.1), by fun_prop⟩
 
+private theorem glue_apply (p : cylBase X) :
+    glue g p = if p.val.2 = 0 then leftEnd X Y p.val.1 else rightEnd X Y (g p.val.1) := rfl
+
+@[simp] private theorem cylMap_apply (p : ↥((univ : Set X) ×ˢ (univ : Set I))) :
+    cylMap g p = mkCyl g (p.val.2, p.val.1) := rfl
+
+@[simp] private theorem endsMap_leftEnd (x : X) :
+    endsMap g (leftEnd X Y x) = incl g x := rfl
+
+@[simp] private theorem endsMap_rightEnd (y : Y) :
+    endsMap g (rightEnd X Y y) = mkBase g y := rfl
+
 private theorem cylMap_eq_endsMap_glue (p : cylBase X) :
     cylMap g ⟨p, mem_univ _, mem_univ _⟩ = endsMap g (glue g p) := by
-  change mkCyl g (p.val.2, p.val.1) = endsMap g (glue g p)
+  rw [cylMap_apply]
   by_cases hp : p.val.2 = 0
   · simp [glue, hp, endsMap, leftEnd, inEnd]
   · simp [glue, snd_eq_one_of_ne hp, endsMap, rightEnd, inEnd]
@@ -189,20 +201,12 @@ private theorem isPushout :
     · exact (ConcreteCategory.congr_hom hr ⟨⟨true⟩, y⟩).trans (desc_endsMap g _ _ hs _).symm
 
 /-- The mapping cylinder of a map from a Hausdorff CW complex to a Hausdorff space is Hausdorff. -/
-theorem t2Space [T2Space Y] : T2Space (MappingCylinder g) :=
+instance t2Space [T2Space Y] : T2Space (MappingCylinder g) :=
   (isPushout g).t2Space
 
 variable [T2Space Y] [CWComplex (univ : Set Y)]
 variable {g} (hg : ∀ n : ℕ, MapsTo g (skeletonLT (univ : Set X) (n : ℕ∞))
   (skeletonLT (univ : Set Y) (n : ℕ∞)))
-
-/-- The inclusion of an end into the disjoint union of the ends preserves the skeleta. -/
-private theorem mk_mem_skeletonLT (b : ULift.{u} Bool) {n : ℕ} {x : End X Y b}
-    (hx : x ∈ skeletonLT (univ : Set (End X Y b)) (n : ℕ∞)) :
-    (⟨b, x⟩ : Ends X Y) ∈ skeletonLT (univ : Set (Ends X Y)) (n : ℕ∞) :=
-  isCellular_univ_iff.1 (isCellular_univ_of_cwComplex_of_map_eq
-    (f := inEnd X Y b) fun n i ↦
-      ⟨(CWComplex.sigmaUnivCellEquiv n).symm ⟨b, i⟩, fun x _ ↦ by simp [inEnd]⟩) n hx
 
 include hg in
 private theorem glue_mem_skeletonLT (n : ℕ) (c : cell ((univ : Set X) ×ˢ (univ : Set I)) n)
@@ -216,10 +220,10 @@ private theorem glue_mem_skeletonLT (n : ℕ) (c : cell ((univ : Set X) ×ˢ (un
         (skeletonLT_mono (by norm_cast)) ?_
       rw [cellFrontier_relCWComplexCylinder] at hp
       exact hp.elim (fun h ↦ cellFrontier_subset_closedCell _ _ h.1) fun h ↦ h.1
-    change (if p.val.2 = 0 then _ else _ : Ends X Y) ∈ _
+    rw [glue_apply]
     split_ifs
-    · exact mk_mem_skeletonLT ⟨false⟩ hx
-    · exact mk_mem_skeletonLT ⟨true⟩ (hg _ hx)
+    · exact CWComplex.sigmaMk_mem_skeletonLT (X := End X Y) ⟨false⟩ hx
+    · exact CWComplex.sigmaMk_mem_skeletonLT (X := End X Y) ⟨true⟩ (hg _ hx)
 
 variable (g) in
 /-- **The mapping cylinder of a cellular map is a CW complex.** The source at the bottom and the
@@ -247,7 +251,7 @@ theorem coe_map_inclCell (n : ℕ) (c : cell (univ : Set X) n) :
   funext x
   refine ((isPushout g).cwComplexOfMapsToSkeletonLT_map_inl (glue_mem_skeletonLT hg) n _ x).trans ?_
   rw [CWComplex.coe_map_sigmaUniv]
-  rfl
+  exact endsMap_leftEnd g _
 
 /-- The cell of the mapping cylinder given by a cell of the target. -/
 def mkBaseCell (n : ℕ) (c : cell (univ : Set Y) n) :
@@ -265,7 +269,7 @@ theorem coe_map_mkBaseCell (n : ℕ) (c : cell (univ : Set Y) n) :
   funext x
   refine ((isPushout g).cwComplexOfMapsToSkeletonLT_map_inl (glue_mem_skeletonLT hg) n _ x).trans ?_
   rw [CWComplex.coe_map_sigmaUniv]
-  rfl
+  exact endsMap_rightEnd g _
 
 /-- The cells of the two ends are those of the source and those of the target. -/
 private def endsCellEquiv (n : ℕ) :
@@ -296,7 +300,8 @@ theorem map_cylCell_apply (n : ℕ) (c : cell (univ : Set X) n)
         map n c (Fin.init x.val)) := by
   refine ((isPushout g).cwComplexOfMapsToSkeletonLT_map_inr (glue_mem_skeletonLT hg)
     (n + 1) _ x).trans ?_
-  change mkCyl g (_, _) = _
+  -- The underlying map of TopCat.ofHom is the given continuous map.
+  refine (cylMap_apply g _).trans ?_
   simp only [map_relCWComplexCylinder_apply, Equiv.apply_symm_apply]
 
 /-- The `0`-cells of the mapping cylinder are those of the source and those of the target. -/
@@ -341,6 +346,31 @@ theorem cellSuccEquiv_symm_inl_inr (n : ℕ) (c : cell (univ : Set Y) (n + 1)) :
 @[simp]
 theorem cellSuccEquiv_symm_inr (n : ℕ) (c : cell (univ : Set X) n) :
     (cellSuccEquiv hg n).symm (.inr c) = cylCell hg n c := (rfl)
+
+@[simp]
+theorem cellZeroEquiv_inclCell (c : cell (univ : Set X) 0) :
+    (cellZeroEquiv hg) (inclCell hg 0 c) = .inl c := by
+  rw [← Equiv.eq_symm_apply, cellZeroEquiv_symm_inl]
+
+@[simp]
+theorem cellZeroEquiv_mkBaseCell (c : cell (univ : Set Y) 0) :
+    (cellZeroEquiv hg) (mkBaseCell hg 0 c) = .inr c := by
+  rw [← Equiv.eq_symm_apply, cellZeroEquiv_symm_inr]
+
+@[simp]
+theorem cellSuccEquiv_inclCell (n : ℕ) (c : cell (univ : Set X) (n + 1)) :
+    (cellSuccEquiv hg n) (inclCell hg (n + 1) c) = .inl (.inl c) := by
+  rw [← Equiv.eq_symm_apply, cellSuccEquiv_symm_inl_inl]
+
+@[simp]
+theorem cellSuccEquiv_mkBaseCell (n : ℕ) (c : cell (univ : Set Y) (n + 1)) :
+    (cellSuccEquiv hg n) (mkBaseCell hg (n + 1) c) = .inl (.inr c) := by
+  rw [← Equiv.eq_symm_apply, cellSuccEquiv_symm_inl_inr]
+
+@[simp]
+theorem cellSuccEquiv_cylCell (n : ℕ) (c : cell (univ : Set X) n) :
+    (cellSuccEquiv hg n) (cylCell hg n c) = .inr c := by
+  rw [← Equiv.eq_symm_apply, cellSuccEquiv_symm_inr]
 
 end Ends
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.CWComplex.Classical.Image
+import TauCeti.Topology.CWComplex.Classical.Map
 
 /-!
 # Disjoint unions of CW complexes
@@ -236,6 +237,14 @@ def sigmaUnivCellEquiv (n : ℕ) :
 theorem coe_map_sigmaUniv (n : ℕ) (i : ι) (j : cell (univ : Set (X i)) n) :
     ⇑(map n ((sigmaUnivCellEquiv n).symm ⟨i, j⟩)) = Sigma.mk i ∘ map n j :=
   coe_map_sigma (fun i ↦ (univ : Set (X i))) n i j
+
+/-- The inclusion of any summand into a disjoint union preserves the skeleta. -/
+theorem sigmaMk_mem_skeletonLT [∀ i, T2Space (X i)] (i : ι) {n : ℕ} {x : X i}
+    (hx : x ∈ skeletonLT (univ : Set (X i)) (n : ℕ∞)) :
+    Sigma.mk i x ∈ skeletonLT (univ : Set (Σ i, X i)) (n : ℕ∞) :=
+  TauCeti.isCellular_univ_iff.1 (TauCeti.isCellular_univ_of_cwComplex_of_map_eq
+    (f := (⟨Sigma.mk i, continuous_sigmaMk⟩ : C(X i, Σ i, X i))) fun n j ↦
+      ⟨(sigmaUnivCellEquiv n).symm ⟨i, j⟩, fun x _ ↦ by simp⟩) n hx
 
 /-- Whole-space open cells are the summand images of the original open cells. -/
 @[simp]
