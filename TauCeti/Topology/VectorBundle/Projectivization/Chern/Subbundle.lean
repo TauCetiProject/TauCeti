@@ -174,7 +174,7 @@ theorem totalChernClass_eq_mul_of_isCompl {m : ℕ} {W' : Π x, Submodule ℂ (E
   have : Fact (finrank ℂ V = finrank ℂ ((Fin n → ℂ) × (Fin m → ℂ))) :=
     ⟨by simp [(Fact.out : finrank ℂ V = finrank ℂ F), ← hnm]⟩
   -- The bundle `E` is isomorphic to the direct sum by `(v, w) ↦ v + w`.
-  obtain ⟨Φ, hΦ⟩ := exists_continuousLinearEquiv_hermitianSum_of_isCompl h hemb.continuous
+  obtain ⟨Φ, -, hΦ⟩ := exists_continuousLinearEquiv_hermitianSum_of_isCompl h hemb.continuous
     hemb'.continuous
   rw [← totalChernClass_eq_of_continuousLinearEquiv (V' := V) hΦ]
   exact totalChernClass_hermitianSum

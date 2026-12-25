@@ -170,7 +170,7 @@ theorem totalStiefelWhitneyClass_eq_mul_of_isCompl {m : ℕ} {W' : Π x, Submodu
   have : Fact (finrank ℝ V = finrank ℝ ((Fin n → ℝ) × (Fin m → ℝ))) :=
     ⟨by simp [(Fact.out : finrank ℝ V = finrank ℝ F), ← hnm]⟩
   -- The bundle `E` is isomorphic to the direct sum by `(v, w) ↦ v + w`.
-  obtain ⟨Φ, hΦ⟩ := exists_continuousLinearEquiv_hermitianSum_of_isCompl h hemb.continuous
+  obtain ⟨Φ, -, hΦ⟩ := exists_continuousLinearEquiv_hermitianSum_of_isCompl h hemb.continuous
     hemb'.continuous
   rw [← totalStiefelWhitneyClass_eq_of_continuousLinearEquiv hΦ]
   exact totalStiefelWhitneyClass_hermitianSum
