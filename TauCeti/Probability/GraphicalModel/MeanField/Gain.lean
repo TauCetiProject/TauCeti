@@ -205,10 +205,10 @@ theorem meanFieldFreeEntropy_update (r : X v → ℝ) :
         ∑ w ∈ univ.erase v, entropy (q w) := by
   rw [meanFieldFreeEntropy_def, add_assoc]
   refine congrArg₂ (· + ·) ?_ ?_
-  · -- The payoff is the log weight, with the identity action at the selected coordinate.
+  · -- The payoff is the log weight, and its expected utility is linear in the factor at `v`.
     classical
-    simpa only [id_eq, update_eq_self, update_self, update_idem, expectedLog_eq_expectedUtility]
-      using sum_prod_mul_update_eq (fun _ y ↦ Real.log (p y)) (update q v r) v id
+    simpa only [dotProduct, expectedUtility_def, expectedLog_apply] using
+      expectedUtility_update_eq_dotProduct (fun _ y ↦ Real.log (p y)) q v v r
   · simp only [apply_update (fun i (s : X i → ℝ) ↦ entropy s) q v r,
       sum_update_of_mem (mem_univ v), sdiff_singleton_eq_erase]
 
