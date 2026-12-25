@@ -91,8 +91,12 @@ theorem existsUnique_nonempty_standardBlock_one_iso (hD : finrank L D = 1) {Γ�
     rw [map_smulₛₗ, ← ha, smul_smul, smul_smul, RingHom.coe_coe, hσz, mul_right_comm,
       inv_mul_cancel_right₀ ha0]
   refine ⟨m, ⟨z • x, hzx0, hzx⟩, fun m' ⟨y, hy0, hy⟩ ↦ ?_⟩
-  have h := LinearMap.valuation_eq_of_apply_eq_smul_of_finrank_eq_one hD hv hy0 hzx0 hy hzx
-  rw [map_zpow₀, map_zpow₀] at h
-  exact zpow_right_injective₀ hπ.val_pos hπ.val_lt_one.ne h
+  -- The scalars of two nonzero vectors differ by some `σ(c) / c`, which has valuation `1`.
+  obtain ⟨c, hc0, hc⟩ :=
+    LinearMap.exists_ne_zero_map_mul_eq_mul_of_finrank_eq_one hD hy0 hzx0 hy hzx
+  have h := congrArg v hc
+  rw [map_mul, map_mul, RingHom.coe_coe, hv, mul_comm (v (π ^ m)), map_zpow₀, map_zpow₀] at h
+  exact zpow_right_injective₀ hπ.val_pos hπ.val_lt_one.ne
+    (mul_left_cancel₀ (v.ne_zero_iff.2 hc0) h)
 
 end TauCeti.FiniteIsocrystal

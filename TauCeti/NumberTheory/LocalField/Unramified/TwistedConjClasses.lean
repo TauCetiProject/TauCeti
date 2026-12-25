@@ -19,7 +19,7 @@ torus `G = 𝔾ₘ`, so this is the bijection `B(𝔾ₘ) ≃ ℤ`.
 
 The Frobenius preserves the valuation, so `σ`-conjugate elements have the same valuation.
 Conversely, two elements of the same valuation differ by a unit of `𝒪[Breve E]`, and every such
-unit has the form `σ(z) / z` by `TauCeti.MaxUnramifiedCompletion.exists_frobenius_pow_eq_mul`.
+unit has the form `σ(z) / z` by `TauCeti.MaxUnramifiedCompletion.exists_frobenius_eq_mul`.
 The statements are the case of `Breve E` of the general results in
 `TauCeti/RingTheory/Valuation/Discrete/TwistedConjClasses.lean`.
 
@@ -60,7 +60,7 @@ theorem mk_unitsMap_frobenius_eq_mk_iff {a b : (Breve E)ˣ} :
         TwistedConjClasses.mk (Units.map (frobenius E : Breve E →* Breve E)) b ↔
       valuation (Breve E) a = valuation (Breve E) b :=
   (valuation (Breve E)).mk_unitsMap_eq_mk_iff (frobenius_valuation_eq (E := E))
-    fun _ ↦ exists_ne_zero_frobenius_eq_mul (E := E)
+    fun _ ↦ exists_frobenius_eq_mul (E := E)
 
 variable (E) in
 /-- **The bijection `B(𝔾ₘ) ≃ ℤ`.** The normalized valuation, with value `1` on uniformizers,
@@ -68,7 +68,7 @@ identifies the `σ`-conjugacy classes of `(Breve E)ˣ` with the integers. -/
 def twistedConjClassesEquivInt :
     (Units.map (frobenius E : Breve E →* Breve E)).TwistedConjClasses ≃ ℤ :=
   (valuation (Breve E)).twistedConjClassesEquivInt frobenius_valuation_eq
-    fun _ ↦ exists_ne_zero_frobenius_eq_mul
+    fun _ ↦ exists_frobenius_eq_mul
 
 /-- The integer attached to the class of `b` is the normalized order of `b`. -/
 @[simp]

@@ -70,6 +70,6 @@ theorem existsUnique_nonempty_standardBlock_one_iso_breve
     ∃! m : ℤ, Nonempty
       (standardBlock (MaxUnramifiedCompletion.frobenius E) hϖ.ne_zero m 1 ≅ D) :=
   existsUnique_nonempty_standardBlock_one_iso hD frobenius_valuation_eq
-    (fun _ ↦ exists_ne_zero_frobenius_eq_mul) hϖ
+    (fun _ ↦ exists_frobenius_eq_mul) hϖ
 
 end TauCeti.FiniteIsocrystal

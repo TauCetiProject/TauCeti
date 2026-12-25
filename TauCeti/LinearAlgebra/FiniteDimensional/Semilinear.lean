@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-public import Mathlib.RingTheory.Valuation.Basic
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Quotient.Basic
@@ -28,28 +27,24 @@ If every scalar difference polynomial with at least one nonzero coefficient acts
 a linear dependence among iterates transfers this solvability to the equation `Φ x - x = v`
 for semilinear endomorphisms.
 
-In a vector space of rank one, let a `σ`-semilinear endomorphism multiply a nonzero vector by `a`.
-If `σ` preserves a valuation, then the valuation of `a` does not depend on the vector
-(`LinearMap.valuation_eq_of_apply_eq_smul_of_finrank_eq_one`).
+In a vector space of rank one, let a `σ`-semilinear endomorphism multiply two nonzero vectors by `a`
+and `b`. Then `σ c * a = b * c` for some nonzero scalar `c`
+(`LinearMap.exists_ne_zero_map_mul_eq_mul_of_finrank_eq_one`).
 -/
 
 public section
 
 namespace LinearMap
 
-/-- Let `Φ` be a `σ`-semilinear endomorphism of a vector space of rank one, and let `σ` preserve the
-valuation `v`. If `Φ` multiplies nonzero vectors `x` and `y` by `a` and `b`, then `v a = v b`. -/
-theorem valuation_eq_of_apply_eq_smul_of_finrank_eq_one {K V Γ₀ : Type*} [DivisionRing K]
-    [AddCommGroup V] [Module K V] [LinearOrderedCommGroupWithZero Γ₀] {σ : K →+* K}
-    {Φ : V →ₛₗ[σ] V} (hV : Module.finrank K V = 1) {v : Valuation K Γ₀}
-    (hv : ∀ x, v (σ x) = v x) {a b : K} {x y : V} (hx0 : x ≠ 0) (hy0 : y ≠ 0)
-    (hx : Φ x = a • x) (hy : Φ y = b • y) : v a = v b := by
+/-- Let `Φ` be a `σ`-semilinear endomorphism of a vector space of rank one. If `Φ` multiplies
+nonzero vectors `x` and `y` by `a` and `b`, then `σ c * a = b * c` for some nonzero scalar `c`. -/
+theorem exists_ne_zero_map_mul_eq_mul_of_finrank_eq_one {K V : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] {σ : K →+* K} {Φ : V →ₛₗ[σ] V}
+    (hV : Module.finrank K V = 1) {a b : K} {x y : V} (hx0 : x ≠ 0) (hy0 : y ≠ 0)
+    (hx : Φ x = a • x) (hy : Φ y = b • y) : ∃ c : K, c ≠ 0 ∧ σ c * a = b * c := by
   obtain ⟨c, rfl⟩ := exists_smul_eq_of_finrank_eq_one hV hx0 y
   rw [map_smulₛₗ, hx, smul_smul, smul_smul] at hy
-  have h : σ c * a = b * c := smul_left_injective K hx0 hy
-  have hvc := congrArg v h
-  rw [map_mul, map_mul, hv, mul_comm (v b)] at hvc
-  exact mul_left_cancel₀ (v.ne_zero_iff.2 (left_ne_zero_of_smul hy0)) hvc
+  exact ⟨c, left_ne_zero_of_smul hy0, smul_left_injective K hx0 hy⟩
 
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   {σ : K →+* K} [RingHomSurjective σ]
