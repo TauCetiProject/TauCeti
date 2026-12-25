@@ -41,8 +41,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `mem_range_morseLatourCellComp_of_snd_apply_mem_unstableSet`,
   `mem_range_morseLatourCellComp_of_snd_apply_mem_stableSet`: a half-trajectory breaks at the
   critical points from which its end and its recorded points come, and to which these go.
-* `eq_of_forall_exists_snd_apply_eq`: a half-trajectory is determined by its end and one recorded
-  point in each gap between its breaks.
+* `morseLatourCell_eq_of_forall_exists_snd_apply_eq`: a half-trajectory is determined by its end
+  and one recorded point in each gap between its breaks.
 * `IsMorseSmale.eventually_forall_mem_range_imp_mem_range_morseLatourCellComp`: nearby
   half-trajectories break only where the given one does.
 
@@ -93,56 +93,11 @@ theorem morseLatourCell_induction [Finite (criticalPoints 𝓘(ℝ, E) f)]
 
 /-! ### The faces of a composite -/
 
-/-- If the second factor of a composite breaks at `q`, so does the composite. -/
-theorem mem_range_morseLatourCellComp_of_snd {z : criticalPoints 𝓘(ℝ, E) f}
-    {a : hX.morseBrokenTrajectorySpace c x z} {b : hX.morseLatourCell c z}
-    (hb : b ∈ range (hX.morseLatourCellComp hc z q)) :
-    hX.morseLatourCellComp hc x z (a, b) ∈ range (hX.morseLatourCellComp hc x q) := by
-  obtain ⟨⟨b₁, b₂⟩, rfl⟩ := hb
-  exact ⟨(hX.morseBrokenTrajectorySpaceComp hc x z q (a, b₁), b₂),
-    hX.morseLatourCellComp_assoc hc x z q a b₁ b₂⟩
-
 /-- A break of a half-trajectory leaving `x` lies strictly below `x` in value. -/
 theorem value_lt_of_mem_range_morseLatourCellComp {w : hX.morseLatourCell c x}
     (hw : w ∈ range (hX.morseLatourCellComp hc x q)) : f q < f x := by
   obtain ⟨⟨a, -⟩, -⟩ := hw
   exact value_lt_of_mem_morseBrokenTrajectorySpace a.property
-
-/-- A composite ends where its second factor does. -/
-theorem fst_morseLatourCellComp {z : criticalPoints 𝓘(ℝ, E) f}
-    (w : hX.morseBrokenTrajectorySpace c x z × hX.morseLatourCell c z) :
-    (hX.morseLatourCellComp hc x z w).val.1 = w.2.val.1 := by
-  rw [coe_morseLatourCellComp_apply]
-
-/-- Below the level of `z`, the recorded points of a composite at `z` are those of the second
-factor. -/
-theorem snd_apply_morseLatourCellComp_of_lt {z : criticalPoints 𝓘(ℝ, E) f}
-    (w : hX.morseBrokenTrajectorySpace c x z × hX.morseLatourCell c z) {i : c ⁻¹' Iio (f x)}
-    (hi : c i < f z) : (hX.morseLatourCellComp hc x z w).val.2 i = w.2.val.2 ⟨i, hi⟩ := by
-  rw [coe_morseLatourCellComp_apply]
-  exact concatUnstableRecords_of_gt _ _ _ hi
-
-/-- Above the level of `z`, the recorded points of a composite at `z` are those of the first
-factor. -/
-theorem snd_apply_morseLatourCellComp_of_gt {z : criticalPoints 𝓘(ℝ, E) f}
-    (w : hX.morseBrokenTrajectorySpace c x z × hX.morseLatourCell c z) {i : c ⁻¹' Iio (f x)}
-    (hi : f z < c i) :
-    (hX.morseLatourCellComp hc x z w).val.2 i = w.1.val ⟨i, hi, i.property⟩ := by
-  rw [coe_morseLatourCellComp_apply]
-  exact concatUnstableRecords_of_lt _ _ _ hi
-
-/-- The recorded points of an unbroken trajectory from `x` to `z` lie on one orbit from `x` to
-`z`. -/
-private theorem exists_forall_flow_eq {z : criticalPoints 𝓘(ℝ, E) f}
-    {a : hX.morseBrokenTrajectorySpace c x z}
-    (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z) :
-    ∃ p ∈ hX.flow.unstableSet x ∩ hX.flow.stableSet z, ∀ i, f (a.val i) = c i ∧
-      (∃ t, hX.flow t p = a.val i) ∧ a.val i ∈ hX.flow.unstableSet x ∩ hX.flow.stableSet z := by
-  obtain ⟨p, hp, hap⟩ :=
-    hX.mem_morseTrajectoryRecords.1 (notMem_morseBrokenTrajectorySpaceBoundary.1 ha)
-  refine ⟨p, hp, fun i ↦ ⟨(hap i).1, (hap i).2, ?_⟩⟩
-  obtain ⟨t, ht⟩ := (hap i).2
-  exact ht ▸ hX.flow.isInvariant_unstableSet_inter_stableSet _ _ t hp
 
 /-! ### Reading the breaks off the end and the recorded points -/
 
@@ -181,15 +136,16 @@ theorem mem_range_morseLatourCellComp_of_snd_apply_mem_unstableSet {w : hX.morse
         (hX.fst_mem_unstableSet_of_notMem_morseLatourCellBoundary hwb))
   | comp x z a b ha ih =>
     rcases (hc i z).lt_or_gt with hi | hi
-    · rw [snd_apply_morseLatourCellComp_of_lt hc _ hi] at hw
+    · rw [snd_apply_morseLatourCellComp_of_gt hc _ hi] at hw
       by_cases hqz : q = z
       · subst hqz
         exact ⟨(a, b), rfl⟩
       · exact mem_range_morseLatourCellComp_of_snd hc (ih hqz hw)
-    · rw [snd_apply_morseLatourCellComp_of_gt hc _ hi] at hw
-      obtain ⟨p, -, hp⟩ := exists_forall_flow_eq ha
+    · rw [snd_apply_morseLatourCellComp_of_lt hc _ hi] at hw
       exact absurd hw ((Flow.disjoint_unstableSet
-        (Subtype.coe_injective.ne hqx.symm)).notMem_of_mem_left (hp _).2.2.1)
+        (Subtype.coe_injective.ne hqx.symm)).notMem_of_mem_left
+          (hX.apply_mem_unstableSet_inter_stableSet_of_mem_morseTrajectoryRecords
+            (notMem_morseBrokenTrajectorySpaceBoundary.1 ha) _).1)
 
 /-- **A half-trajectory breaks at the critical points to which its recorded points go**, if these
 lie above its end. -/
@@ -205,16 +161,17 @@ theorem mem_range_morseLatourCellComp_of_snd_apply_mem_stableSet {w : hX.morseLa
   | comp x z a b ha ih =>
     rw [fst_morseLatourCellComp] at hq
     rcases (hc i z).lt_or_gt with hi | hi
-    · rw [snd_apply_morseLatourCellComp_of_lt hc _ hi] at hw
-      exact mem_range_morseLatourCellComp_of_snd hc (ih hq hw)
     · rw [snd_apply_morseLatourCellComp_of_gt hc _ hi] at hw
-      obtain ⟨p, -, hp⟩ := exists_forall_flow_eq ha
+      exact mem_range_morseLatourCellComp_of_snd hc (ih hq hw)
+    · rw [snd_apply_morseLatourCellComp_of_lt hc _ hi] at hw
       obtain rfl : z = q := Subtype.ext <| by_contra fun hne ↦
-        (Flow.disjoint_stableSet hne).notMem_of_mem_left (hp _).2.2.2 hw
+        (Flow.disjoint_stableSet hne).notMem_of_mem_left
+          (hX.apply_mem_unstableSet_inter_stableSet_of_mem_morseTrajectoryRecords
+            (notMem_morseBrokenTrajectorySpaceBoundary.1 ha) _).2 hw
       exact ⟨(a, b), rfl⟩
 
 /-- The end of a half-trajectory comes from its start or from one of its breaks. -/
-theorem exists_fst_mem_unstableSet (w : hX.morseLatourCell c x) :
+theorem exists_fst_morseLatourCell_mem_unstableSet (w : hX.morseLatourCell c x) :
     ∃ q : criticalPoints 𝓘(ℝ, E) f, (q = x ∨ w ∈ range (hX.morseLatourCellComp hc x q)) ∧
       w.val.1 ∈ hX.flow.unstableSet q := by
   obtain ⟨q, hq, hw⟩ := hX.exists_tendsto_atBot w.val.1
@@ -223,7 +180,8 @@ theorem exists_fst_mem_unstableSet (w : hX.morseLatourCell c x) :
   exact mem_range_morseLatourCellComp_of_fst_mem_unstableSet hc hqx (Flow.mem_unstableSet.2 hw)
 
 /-- The recorded points of a half-trajectory come from its start or from one of its breaks. -/
-theorem exists_snd_apply_mem_unstableSet (w : hX.morseLatourCell c x) (i : c ⁻¹' Iio (f x)) :
+theorem exists_snd_apply_morseLatourCell_mem_unstableSet (w : hX.morseLatourCell c x)
+    (i : c ⁻¹' Iio (f x)) :
     ∃ q : criticalPoints 𝓘(ℝ, E) f, (q = x ∨ w ∈ range (hX.morseLatourCellComp hc x q)) ∧
       w.val.2 i ∈ hX.flow.unstableSet q := by
   obtain ⟨q, hq, hw⟩ := hX.exists_tendsto_atBot (w.val.2 i)
@@ -238,7 +196,7 @@ include hc in
 /-- **A half-trajectory contains the orbits of its recorded points.** If the orbit of the recorded
 point on the level `c j` crosses the level `c i`, both above the end, it does so at the recorded
 point there. -/
-theorem snd_apply_eq_flow_snd_apply {w : hX.morseLatourCell c x} {i j : c ⁻¹' Iio (f x)}
+theorem snd_apply_morseLatourCell_eq_flow {w : hX.morseLatourCell c x} {i j : c ⁻¹' Iio (f x)}
     (hi : f w.val.1 ≤ c i) {t : ℝ} (ht : f (hX.flow t (w.val.2 j)) = c i) :
     w.val.2 i = hX.flow t (w.val.2 j) := by
   induction x, w using morseLatourCell_induction hc with
@@ -250,29 +208,31 @@ theorem snd_apply_eq_flow_snd_apply {w : hX.morseLatourCell c x} {i j : c ⁻¹'
       (mem_morseLatourCell.1 w.property) (ht.trans (max_eq_right hi).symm)
   | comp x z a b ha ih =>
     rw [fst_morseLatourCellComp] at hi
-    obtain ⟨p, hp, hap⟩ := exists_forall_flow_eq ha
+    have ha := notMem_morseBrokenTrajectorySpaceBoundary.1 ha
+    obtain ⟨p, hp, hap⟩ := hX.mem_morseTrajectoryRecords.1 ha
     rcases (hc i z).lt_or_gt with hiz | hiz <;> rcases (hc j z).lt_or_gt with hjz | hjz
-    · rw [snd_apply_morseLatourCellComp_of_lt hc _ hjz] at ht ⊢
-      rw [snd_apply_morseLatourCellComp_of_lt hc _ hiz]
+    · rw [snd_apply_morseLatourCellComp_of_gt hc _ hjz] at ht ⊢
+      rw [snd_apply_morseLatourCellComp_of_gt hc _ hiz]
       exact ih hi ht
     · -- The orbit of a point above `z` goes to `z`.
-      rw [snd_apply_morseLatourCellComp_of_gt hc _ hjz] at ht
+      rw [snd_apply_morseLatourCellComp_of_lt hc _ hjz] at ht
       have := Flow.le_of_mem_stableSet_of_antitone ((Flow.apply_mem_stableSet_iff _ t).2
-        (hap ⟨j, hjz, j.property⟩).2.2.2) hX.mdifferentiable.continuous.continuousAt
+        (hX.apply_mem_unstableSet_inter_stableSet_of_mem_morseTrajectoryRecords ha
+          ⟨j, hjz, j.property⟩).2) hX.mdifferentiable.continuous.continuousAt
           (hX.antitone_flow _)
       exact absurd (ht ▸ this) hiz.not_ge
     · -- The orbit of a point below `z` comes from `z` or from below.
-      rw [snd_apply_morseLatourCellComp_of_lt hc _ hjz] at ht
-      obtain ⟨r, hr, hbr⟩ := exists_snd_apply_mem_unstableSet hc b ⟨j, hjz⟩
+      rw [snd_apply_morseLatourCellComp_of_gt hc _ hjz] at ht
+      obtain ⟨r, hr, hbr⟩ := exists_snd_apply_morseLatourCell_mem_unstableSet hc b ⟨j, hjz⟩
       have hrz : f r ≤ f z := hr.elim (fun h ↦ h ▸ le_rfl) fun h ↦
         (value_lt_of_mem_range_morseLatourCellComp hc h).le
       have := Flow.le_of_mem_unstableSet_of_antitone ((Flow.apply_mem_unstableSet_iff _ t).2 hbr)
         hX.mdifferentiable.continuous.continuousAt (hX.antitone_flow _)
       exact absurd ((ht ▸ this).trans hrz) hiz.not_ge
-    · rw [snd_apply_morseLatourCellComp_of_gt hc _ hjz] at ht ⊢
-      rw [snd_apply_morseLatourCellComp_of_gt hc _ hiz]
-      obtain ⟨hi', ⟨s, hs⟩, -⟩ := hap ⟨i, hiz, i.property⟩
-      obtain ⟨-, ⟨s', hs'⟩, -⟩ := hap ⟨j, hjz, j.property⟩
+    · rw [snd_apply_morseLatourCellComp_of_lt hc _ hjz] at ht ⊢
+      rw [snd_apply_morseLatourCellComp_of_lt hc _ hiz]
+      obtain ⟨hi', s, hs⟩ := hap ⟨i, hiz, i.property⟩
+      obtain ⟨-, s', hs'⟩ := hap ⟨j, hjz, j.property⟩
       dsimp only at hs hs' ht hi' ⊢
       rw [← hs', ← Flow.map_add] at ht ⊢
       rw [← hs] at hi' ⊢
@@ -283,7 +243,7 @@ theorem snd_apply_eq_flow_snd_apply {w : hX.morseLatourCell c x} {i j : c ⁻¹'
 `w₂` be half-trajectories leaving `x` with the same end. If each level above some break of `w₁` is
 separated by no break of `w₁` from a level above the end on which `w₁` and `w₂` have the same point,
 then `w₁ = w₂`. Below its breaks, `w₁` is determined by its end. -/
-theorem eq_of_forall_exists_snd_apply_eq {w₁ w₂ : hX.morseLatourCell c x}
+theorem morseLatourCell_eq_of_forall_exists_snd_apply_eq {w₁ w₂ : hX.morseLatourCell c x}
     (hend : w₁.val.1 = w₂.val.1)
     (hgap : ∀ (i : c ⁻¹' Iio (f x)) (q : criticalPoints 𝓘(ℝ, E) f),
       w₁ ∈ range (hX.morseLatourCellComp hc x q) → f q < c i →
@@ -319,7 +279,7 @@ theorem eq_of_forall_exists_snd_apply_eq {w₁ w₂ : hX.morseLatourCell c x}
           (mem_range_morseLatourCellComp_of_snd_apply_mem_stableSet hc (hi.trans_le hir) hwr)
           (by rw [uIcc_of_le hij.le]; exact ⟨hir, hrj⟩)
       · exact ⟨0, by rw [Flow.map_zero_apply, hfj, hij]⟩
-      · obtain ⟨r, hr, hwr⟩ := exists_snd_apply_mem_unstableSet hc w₁ j
+      · obtain ⟨r, hr, hwr⟩ := exists_snd_apply_morseLatourCell_mem_unstableSet hc w₁ j
         have hrj : c j ≤ f r := hfj ▸ Flow.le_of_mem_unstableSet_of_antitone hwr
           hX.mdifferentiable.continuous.continuousAt (hX.antitone_flow _)
         refine hX.exists_flow_eq_of_mem_unstableSet hwr ?_ (hfj ▸ hij)
@@ -328,10 +288,11 @@ theorem eq_of_forall_exists_snd_apply_eq {w₁ w₂ : hX.morseLatourCell c x}
         · exact not_le.1 fun hri ↦ hno r hr (by rw [uIcc_of_ge hij.le]; exact ⟨hrj, hri⟩)
     have ht₂ : f (hX.flow t (w₂.val.2 j)) = c i := hjeq ▸ ht
     have hi₂ : f w₂.val.1 ≤ c i := hend ▸ hi.le
-    rw [snd_apply_eq_flow_snd_apply hc hi.le ht, snd_apply_eq_flow_snd_apply hc hi₂ ht₂, hjeq]
+    rw [snd_apply_morseLatourCell_eq_flow hc hi.le ht, snd_apply_morseLatourCell_eq_flow hc hi₂ ht₂,
+      hjeq]
   · -- Without a break below, the level is crossed by the orbit of the end.
     push Not at hq
-    obtain ⟨r, hr, hwr⟩ := exists_fst_mem_unstableSet hc w₁
+    obtain ⟨r, hr, hwr⟩ := exists_fst_morseLatourCell_mem_unstableSet hc w₁
     obtain ⟨t, ht⟩ := hX.exists_flow_eq_of_mem_unstableSet hwr
       (hr.elim (fun h ↦ h ▸ i.property) fun h ↦ (hq r h).lt_of_ne (hc i r)) hi
     rw [horb w₁ i (ht.trans (max_eq_right hi.le).symm),

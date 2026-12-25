@@ -119,4 +119,40 @@ theorem exists_homeomorph_cornerBall_of_injOn [Finite ι] {Ξ : L → (ι → �
       (cornerBall_def δ).symm)
     hNw hNc hcont hinj hnonneg (setOf_forall_nonneg_fst_subset_closure fun _ ↦ le_rfl) hΛ hΞΛ
 
+/-- **A corner-ball chart with reindexed depth coordinates.** The criterion
+`TauCeti.exists_homeomorph_cornerBall_of_injOn` for a map `Ξ : L → (κ → ℝ) × F` whose depth
+coordinates are indexed by `κ`, transported along an equivalence `e : κ ≃ ι`: the chart takes values
+in the corner ball indexed by `ι`, and its coordinate at `i` is the coordinate of `Ξ` at
+`e.symm i`. -/
+theorem exists_homeomorph_cornerBall_of_injOn_of_equiv {κ : Type*} [Finite ι] (e : κ ≃ ι)
+    {Ξ : L → (κ → ℝ) × F} {w : L} {N : Set L}
+    (hNw : N ∈ 𝓝 w) (hNc : IsCompact N) (hcont : ContinuousOn Ξ N) (hinj : InjOn Ξ N)
+    (hnonneg : ∀ ρ ∈ N, ∀ j, 0 ≤ (Ξ ρ).1 j) {Λ : (κ → ℝ) × F → L}
+    (hΛ : Tendsto Λ (𝓝[{s | ∀ j, 0 < s.1 j}] 0) (𝓝 w))
+    (hΞΛ : ∀ᶠ s in 𝓝[{s | ∀ j, 0 < s.1 j}] 0, Ξ (Λ s) = s) :
+    ∃ (O : Set L) (δ : ℝ) (χ : O ≃ₜ cornerBall ι F δ),
+      IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧
+        ∀ ρ, (χ ρ : (ι → ℝ) × F) = ((Ξ ρ).1 ∘ e.symm, (Ξ ρ).2) := by
+  -- Reindex the depth coordinates by `e`.
+  let σ : (κ → ℝ) × F ≃ₜ (ι → ℝ) × F :=
+    (Homeomorph.piCongrLeft (Y := fun _ ↦ ℝ) e).prodCongr (Homeomorph.refl _)
+  have hσ (s : (κ → ℝ) × F) : σ s = (s.1 ∘ e.symm, s.2) := by
+    refine Prod.ext (funext fun i ↦ ?_) rfl
+    obtain ⟨j, rfl⟩ := e.surjective i
+    simp only [comp_apply, e.symm_apply_apply]
+    exact Homeomorph.piCongrLeft_apply_apply (Y := fun _ ↦ ℝ) e s.1 j
+  have hσ0 : Tendsto σ.symm (𝓝[{s | ∀ i, 0 < s.1 i}] 0) (𝓝[{s | ∀ j, 0 < s.1 j}] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨(σ.symm.continuous.tendsto' 0 0 ?_).mono_left
+      nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun s hs j ↦ ?_⟩
+    · rw [σ.symm_apply_eq, hσ]
+      ext <;> simp
+    · have := congrArg (fun s ↦ s.1 (e j)) (hσ (σ.symm s))
+      simp only [σ.apply_symm_apply, comp_apply, e.symm_apply_apply] at this
+      exact this ▸ hs (e j)
+  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ := exists_homeomorph_cornerBall_of_injOn hNw hNc
+    (σ.continuous.comp_continuousOn hcont) (σ.injective.comp_injOn hinj)
+    (fun ρ hρ i ↦ by simpa only [comp_apply, hσ] using hnonneg ρ hρ (e.symm i)) (hΛ.comp hσ0)
+    ((hσ0.eventually hΞΛ).mono fun s hs ↦ (congrArg σ hs).trans (σ.apply_symm_apply s))
+  exact ⟨O, δ, χ, hO, hwO, hON, hδ, fun ρ ↦ (hχ ρ).trans (hσ _)⟩
+
 end TauCeti

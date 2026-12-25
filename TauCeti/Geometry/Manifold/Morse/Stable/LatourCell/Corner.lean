@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Breaks
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Breaks
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Equations
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face
+import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -22,10 +23,11 @@ import TauCeti.Topology.Order.OrderClosed
 
 Let `f` be a Morse function on a compact boundaryless manifold `M`, `X` a pseudo-gradient adapted
 to `f` satisfying the Morse–Smale condition, and record broken half-trajectories on countably many
-levels `c i` that avoid the critical values and are dense between them. For a critical point `x`,
-let `Ū(x)` be its Latour cell, the compactified unstable manifold of `x`
-(`TauCeti.IsAdaptedPseudoGradient.morseLatourCell`), and `∂Ū(x)` its boundary, the half-trajectories
-that break (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary`).
+levels `c i` that avoid the critical values. For a critical point `x` such that the levels are dense
+between `f x` and every lower critical value, let `Ū(x)` be its Latour cell, the compactified
+unstable manifold of `x` (`TauCeti.IsAdaptedPseudoGradient.morseLatourCell`), and `∂Ū(x)` its
+boundary, the half-trajectories that break
+(`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary`).
 
 This file charts `Ū(x)` near every point, in every index. If `w` breaks at exactly `k` critical
 points, an open neighbourhood of `w` is homeomorphic to the corner ball `[0, δ)^k × B(0, δ)` in
@@ -48,7 +50,7 @@ between `x i` and `x (i + 1)`, and read a half-trajectory by its points on these
 
 * Near `w` the reading is injective: a half-trajectory near `w` breaks only where `w` does, and it
   is determined by its end and one recorded point in each gap
-  (`TauCeti.IsAdaptedPseudoGradient.eq_of_forall_exists_snd_apply_eq`).
+  (`TauCeti.IsAdaptedPseudoGradient.morseLatourCell_eq_of_forall_exists_snd_apply_eq`).
 * The readings of unbroken half-trajectories are the pairs of a point `z` of the unstable manifold
   of `x` and points of its orbit on the levels, and the unbroken half-trajectories are dense in
   `Ū(x)`. So all readings near that of `w` have the coordinates of
@@ -96,9 +98,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*}
   {hX : IsAdaptedPseudoGradient f X} {c : ι → ℝ}
   (hf : IsMorse 𝓘(ℝ, E) f)
-  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-  {x : criticalPoints 𝓘(ℝ, E) f} {n : ℕ}
+  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x) {x : criticalPoints 𝓘(ℝ, E) f}
+  (hdense : ∀ y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c)) {n : ℕ}
 
 /-- The points of the half-trajectory `w` on the levels `c (μ i)`, and its end. -/
 private def reading (μ : Fin (n + 1) → c ⁻¹' Iio (f x)) (w : hX.morseLatourCell c x) :
@@ -172,12 +173,11 @@ private theorem eq_of_reading_eq [Finite (criticalPoints 𝓘(ℝ, E) f)] (h : F
       w ∈ range (hX.morseLatourCellComp hc x q))
     (hlt : ∀ i, f w₁.val.1 < c (μ i)) (heq : reading μ w₁ = reading μ w₂) : w₁ = w₂ := by
   obtain ⟨hl, he⟩ := Prod.ext_iff.1 heq
-  refine eq_of_forall_exists_snd_apply_eq hc he fun i q hq hqi ↦ ?_
+  refine morseLatourCell_eq_of_forall_exists_snd_apply_eq hc he fun i q hq hqi ↦ ?_
   -- The level `c i` lies above the last critical point of the chain, so in one of the gaps.
-  have hcrit (j : Fin (n + 2)) : D.x j ∈ criticalPoints 𝓘(ℝ, E) f := by
-    refine mem_criticalPoints_iff_mfderiv_eq_zero.2 (Fin.cases ?_ (fun i ↦ ?_) j)
-    · exact hX.mfderiv_eq_zero_of_mem_unstableSet (D.mem 0).1
-    · exact hX.mfderiv_eq_zero_of_mem_stableSet (D.mem i).2
+  have hcrit (j : Fin (n + 2)) : D.x j ∈ criticalPoints 𝓘(ℝ, E) f :=
+    Fin.cases (hX.mem_criticalPoints_of_mem_unstableSet (D.mem 0).1)
+      (fun i ↦ hX.mem_criticalPoints_of_mem_stableSet (D.mem i).2) j
   obtain ⟨j, hj⟩ := (h.mem_range_iff q).1 (hsub q hq)
   obtain ⟨k, hk₁, hk₂⟩ := Fin.exists_succ_lt_lt_castSucc (g := fun j ↦ f (D.x j)) (c := c i)
     (fun j ↦ (hc i ⟨_, hcrit j⟩).symm) (by rw [h.x_zero]; exact i.property)
@@ -205,8 +205,8 @@ private theorem mem_range_iff_snd_apply [Finite (criticalPoints 𝓘(ℝ, E) f)]
   refine ⟨fun hw' ↦ ?_, mem_range_morseLatourCellComp_of_snd_apply_mem_unstableSet hc hqx⟩
   have hval := (apply_snd_apply w' (μ j.succ)).trans (max_eq_right (hlt _).le)
   obtain ⟨⟨a, b⟩, rfl⟩ := hw'
-  rw [snd_apply_morseLatourCellComp_of_lt hc _ hI.2] at hval ⊢
-  obtain ⟨r, hr, hb⟩ := exists_snd_apply_mem_unstableSet hc b ⟨μ j.succ, hI.2⟩
+  rw [snd_apply_morseLatourCellComp_of_gt hc _ hI.2] at hval ⊢
+  obtain ⟨r, hr, hb⟩ := exists_snd_apply_morseLatourCell_mem_unstableSet hc b ⟨μ j.succ, hI.2⟩
   rcases hr with rfl | hr
   · exact hb
   · -- Another break above this point would lie between consecutive critical points of the chain.
@@ -231,7 +231,7 @@ private theorem mem_range_iff_fst [Finite (criticalPoints 𝓘(ℝ, E) f)] (h : 
   refine ⟨fun hw' ↦ ?_, mem_range_morseLatourCellComp_of_fst_mem_unstableSet hc hqx⟩
   obtain ⟨⟨a, b⟩, rfl⟩ := hw'
   rw [fst_morseLatourCellComp]
-  obtain ⟨r, rfl | hr, hb⟩ := exists_fst_mem_unstableSet hc b
+  obtain ⟨r, rfl | hr, hb⟩ := exists_fst_morseLatourCell_mem_unstableSet hc b
   · exact hb
   · -- No break of `w` lies below the last critical point of the chain.
     obtain ⟨j, hj⟩ := (h.mem_range_iff r).1 (hsub r (mem_range_morseLatourCellComp_of_snd hc hr))
@@ -276,20 +276,6 @@ private theorem exists_reading_eq (h : Follows hc D μ w) {p : (Fin (n + 1) → 
   exact hX.upperLevelPoint_eq_of_apply_eq_max hz (μ i).property ht
     (hfi.trans ((h.apply_m i).trans (max_eq_right (hlt i).le).symm))
 
-/-- The breaks of `w`, listed along the chain. -/
-private theorem exists_equiv (h : Follows hc D μ w) :
-    ∃ e : Fin (n + 1) ≃ {q : criticalPoints 𝓘(ℝ, E) f //
-        w ∈ range (hX.morseLatourCellComp hc x q)}, ∀ j, D.x j.succ = (e j).val := by
-  have hcrit (j : Fin (n + 1)) : D.x j.succ ∈ criticalPoints 𝓘(ℝ, E) f :=
-    mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX.mfderiv_eq_zero_of_mem_stableSet (D.mem j).2)
-  refine ⟨Equiv.ofBijective (fun j ↦ ⟨⟨_, hcrit j⟩, (h.mem_range_iff _).2 ⟨j, rfl⟩⟩)
-    ⟨fun j j' hjj' ↦ ?_, fun q ↦ ?_⟩, fun _ ↦ rfl⟩
-  · have : D.x j.succ = D.x j'.succ := congrArg (fun q : {q : criticalPoints 𝓘(ℝ, E) f //
-      w ∈ range (hX.morseLatourCellComp hc x q)} ↦ (q.val : M)) hjj'
-    exact Fin.succ_injective _ (h.strictAnti.injective (congrArg f this))
-  · obtain ⟨j, hj⟩ := (h.mem_range_iff q).1 q.property
-    exact ⟨j, Subtype.ext (Subtype.ext hj)⟩
-
 end Follows
 
 include hf hdense in
@@ -327,20 +313,22 @@ private theorem exists_x_succ_eq_of_mem_range {w : hX.morseLatourCell c x}
       | succ i ih => exact not_le.1 fun h ↦ (hgap i h).not_gt ih
     refine (hall (Fin.last _)).not_ge (hle hy ?_)
     rw [fst_morseLatourCellComp]
-    exact exists_fst_mem_unstableSet hc b
+    exact exists_fst_morseLatourCell_mem_unstableSet hc b
   rcases (hc (μ i) q).lt_or_gt with hlt | hgt
   · -- Below `q` the point in the gap belongs to the second factor.
     have hmi := (hm i).1
-    rw [snd_apply_morseLatourCellComp_of_lt hc _ hlt] at hmi
-    exact hi₂.not_ge (hle hmi (exists_snd_apply_mem_unstableSet hc b _))
+    rw [snd_apply_morseLatourCellComp_of_gt hc _ hlt] at hmi
+    exact hi₂.not_ge (hle hmi (exists_snd_apply_morseLatourCell_mem_unstableSet hc b _))
   · -- Above `q` it belongs to the first factor, whose points go to `q` or stop above.
     have hmi := (hm i).2
-    rw [snd_apply_morseLatourCellComp_of_gt hc _ hgt] at hmi
-    have hd := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x q)
+    rw [snd_apply_morseLatourCellComp_of_lt hc _ hgt] at hmi
+    have hd := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense q)
     obtain ⟨_, r, -, hr, -, har⟩ := exists_morseLevelPoint_mem_unstableSet_inter_stableSet hc
-      hdense hf a ⟨hgt, (μ i).property⟩ fun q' hq' ↦ absurd hq'.symm (hc (μ i) q')
-    rw [show c (μ i) = (c ⁻¹' Ioo (f q) (f x)).domRestrict c ⟨μ i, hgt, (μ i).property⟩ from rfl,
-      hX.morseLevelPoint_apply_level hf hd (mem_morseBrokenTrajectorySpace.1 a.property).2] at har
+      (hdense q) hf a ⟨hgt, (μ i).property⟩ fun q' hq' ↦ absurd hq'.symm (hc (μ i) q')
+    have hlev := hX.morseLevelPoint_apply_level hf hd
+      (mem_morseBrokenTrajectorySpace.1 a.property).2 ⟨μ i, hgt, (μ i).property⟩
+    simp only [domRestrict_apply] at hlev
+    rw [hlev] at har
     have hri : D.x i.succ = r := by_contra fun hne ↦
       (Flow.disjoint_stableSet hne).notMem_of_mem_left hmi har.2
     rcases hr with rfl | hr
@@ -366,7 +354,8 @@ private theorem exists_follows {w : hX.morseLatourCell c x}
     hX.mdifferentiable.continuous.continuousAt (hX.antitone_flow _)
   -- A level in each gap of the chain.
   choose μ hμ using fun i : Fin (n + 1) ↦ exists_mem_Ioo_of_Ioo_subset_closure_range
-    (hanti i.castSucc_lt_succ) (hdense ⟨_, hcrit i.castSucc⟩ ⟨_, hcrit i.succ⟩)
+    (hanti i.castSucc_lt_succ) ((Ioo_subset_Ioo_right (hx0 ▸ hanti.antitone (Fin.zero_le _))).trans
+      (hdense ⟨_, hcrit i.succ⟩))
   have hμx (i) : c (μ i) < f x := by
     rw [← hx0]
     exact (hμ i).2.trans_le (hanti.antitone (Fin.zero_le _))
@@ -460,8 +449,8 @@ private theorem exists_coordinates (hMS : hX.IsMorseSmale) [Countable ι]
     have h₁ := hv.continuousAt_comp hcont.continuousAt
     have h₂ : Tendsto (reading μ ∘ Λ) (𝓝[{s | ∀ j, 0 < s.1 j}] 0) (𝓝 (D.m, w.val.1)) :=
       (hL.mono_left nhdsWithin_le_nhds).congr' (hΛ.mono fun _ hs ↦ hs.symm)
-    have hvr : reading μ v = (D.m, w.val.1) :=
-      eq_of_nhds_neBot (h₁.clusterPt.neBot.mono (inf_le_inf_left _ h₂))
+    have := (hv.clusterPt.neBot.mono inf_le_right).of_map
+    have hvr : reading μ v = (D.m, w.val.1) := h₂.mapClusterPt_iff_eq.1 h₁
     exact (h.eq_of_reading_eq (fun _ hq ↦ hq) (hread.eventually hlt).self_of_nhds
       (h.reading_eq.trans hvr.symm)).symm
   · filter_upwards [hΛ, hLs] with s hs hs'
@@ -524,10 +513,10 @@ private theorem exists_homeomorph_cornerBall_of_notMem_morseLatourCellBoundary
 include hf hdense in
 /-- **The Latour cells are manifolds with corners.** Let `X` satisfy the Morse–Smale condition, and
 record broken half-trajectories on countably many levels that avoid the critical values and are
-dense between them. Near every half-trajectory `w` leaving `x`, the Latour cell `Ū(x)` is
-homeomorphic to a corner ball `[0, δ)^k × B(0, δ)` in `ℝ^k × ℝ^m`, where `k` is the number of breaks
-of `w` and `m + k = ind x`. A half-trajectory near `w` breaks only at breaks `q` of `w`, and it
-breaks at `q` exactly when its coordinate at `q` vanishes. -/
+dense between `f x` and every lower critical value. Near every half-trajectory `w` leaving `x`, the
+Latour cell `Ū(x)` is homeomorphic to a corner ball `[0, δ)^k × B(0, δ)` in `ℝ^k × ℝ^m`, where `k`
+is the number of breaks of `w` and `m + k = ind x`. A half-trajectory near `w` breaks only at breaks
+`q` of `w`, and it breaks at `q` exactly when its coordinate at `q` vanishes. -/
 theorem exists_homeomorph_cornerBall_morseLatourCell (h : hX.IsMorseSmale) [Countable ι]
     (w : hX.morseLatourCell c x) :
     ∃ (m : ℕ) (O : Set (hX.morseLatourCell c x)) (δ : ℝ)
@@ -547,17 +536,18 @@ theorem exists_homeomorph_cornerBall_morseLatourCell (h : hX.IsMorseSmale) [Coun
   · have hno {w' : hX.morseLatourCell c x} (hw' : w' ∉ hX.morseLatourCellBoundary c x)
         (q : criticalPoints 𝓘(ℝ, E) f) : w' ∉ range (hX.morseLatourCellComp hc x q) :=
       fun ⟨ab, hab⟩ ↦ hw' (hab ▸
-        hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x q) ab)
+        hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense q) ab)
     have : IsEmpty {q : criticalPoints 𝓘(ℝ, E) f // w ∈ range (hX.morseLatourCellComp hc x q)} :=
       ⟨fun q ↦ hno hw q q.property⟩
     obtain ⟨O, δ, χ, hO, hwO, hδ, hsub⟩ :=
       h.exists_homeomorph_cornerBall_of_notMem_morseLatourCellBoundary hf hc hw
-        (h.isClosed_morseLatourCellBoundary hc hf hdense x)
+        (h.isClosed_morseLatourCellBoundary hc hf hdense)
         {q : criticalPoints 𝓘(ℝ, E) f // w ∈ range (hX.morseLatourCellComp hc x q)}
     exact ⟨_, O, δ, χ, by rw [Nat.card_of_isEmpty, add_zero], hO, hwO, hδ,
       fun w' hw' q hq ↦ absurd hq (hno (hsub hw') q), fun _ q ↦ isEmptyElim q⟩
   obtain ⟨n, D, μ, hD⟩ := exists_follows hf hc hdense hw
-  obtain ⟨e, he⟩ := hD.exists_equiv
+  obtain ⟨e, he⟩ :=
+    MorseBoxChain.exists_equiv_of_injective (g := fun j ↦ j) injective_id hD.mem_range_iff
   have hcard := (Nat.card_congr e).symm.trans (Nat.card_fin (n + 1))
   have hle := h.add_manifoldMorseIndex_le_of_chain hf hD.x_zero rfl D.ne D.mem
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' ((Nat.le_add_right _ _).trans hle)
@@ -565,28 +555,12 @@ theorem exists_homeomorph_cornerBall_morseLatourCell (h : hX.IsMorseSmale) [Coun
     (F := EuclideanSpace ℝ (Fin m)) (by rw [finrank_euclideanSpace_fin, hm])
   have := Finite.of_equiv _ e
   -- Index the gluing parameters by the breaks.
-  let σ : (Fin (n + 1) → ℝ) × EuclideanSpace ℝ (Fin m) ≃ₜ ({q : criticalPoints 𝓘(ℝ, E) f //
-      w ∈ range (hX.morseLatourCellComp hc x q)} → ℝ) × EuclideanSpace ℝ (Fin m) :=
-    (Homeomorph.piCongrLeft (Y := fun _ ↦ ℝ) e).prodCongr (Homeomorph.refl _)
-  have hσ (s) (q) : (σ s).1 q = s.1 (e.symm q) := by
-    obtain ⟨j, rfl⟩ := e.surjective q
-    rw [e.symm_apply_apply, Homeomorph.coe_prodCongr, Prod.map_fst]
-    exact Homeomorph.piCongrLeft_apply_apply (Y := fun _ ↦ ℝ) e s.1 j
-  have hσ0 : Tendsto σ.symm (𝓝[{s | ∀ q, 0 < s.1 q}] 0) (𝓝[{s | ∀ j, 0 < s.1 j}] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨(σ.symm.continuous.tendsto' 0 0 ?_).mono_left
-      nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun s hs j ↦ ?_⟩
-    · refine σ.symm_apply_eq.2 (Prod.ext (funext fun q ↦ ?_) rfl)
-      rw [hσ]; rfl
-    · have := hσ (σ.symm s) (e j)
-      rw [σ.apply_symm_apply, e.symm_apply_apply] at this
-      exact this ▸ hs (e j)
-  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ := exists_homeomorph_cornerBall_of_injOn hN hNc
-    (σ.continuous.comp_continuousOn hcont) (σ.injective.comp_injOn hinj)
-    (fun w' hw' q ↦ (hσ _ q).symm ▸ (hprop w' hw').1 _) (hΛ.comp hσ0)
-    ((hσ0.eventually hΞΛ).mono fun s hs ↦ (congrArg σ hs).trans (σ.apply_symm_apply s))
+  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ :=
+    exists_homeomorph_cornerBall_of_injOn_of_equiv e hN hNc hcont hinj
+      (fun w' hw' ↦ (hprop w' hw').1) hΛ hΞΛ
   refine ⟨m, O, δ, χ, by rw [hcard, hm], hO, hwO, hδ,
     fun w' hw' ↦ (hprop w' (hON hw')).2.1, fun w' q ↦ ?_⟩
-  rw [hχ, comp_apply, hσ]
+  rw [hχ]
   exact (hprop w' (hON w'.property)).2.2 q _ (by rw [he, e.apply_symm_apply])
 
 include hf hc hdense in
@@ -602,7 +576,7 @@ theorem isLocallyCollared_morseLatourCellBoundary (h : hX.IsMorseSmale) [Countab
     h.exists_homeomorph_cornerBall_morseLatourCell hf hc hdense w.val
   -- The faces of the corner ball are the broken half-trajectories.
   have hB (w' : O) : w'.val ∈ hX.morseLatourCellBoundary c x ↔ ∃ q, (χ w').val.1 q = 0 := by
-    refine ((Set.ext_iff.1 (hX.morseLatourCellBoundary_eq_iUnion_range hc x (hdense x)) _).trans
+    refine ((Set.ext_iff.1 (hX.morseLatourCellBoundary_eq_iUnion_range hc x hdense) _).trans
       mem_iUnion).trans ⟨fun ⟨q, hq⟩ ↦ ⟨⟨q, hsub w' w'.property q hq⟩, (hχ w' _).1 hq⟩,
       fun ⟨q, hq⟩ ↦ ⟨q, (hχ w' q).2 hq⟩⟩
   exact ⟨_, hO.preimage continuous_subtypeVal, hwO,
@@ -610,17 +584,17 @@ theorem isLocallyCollared_morseLatourCellBoundary (h : hX.IsMorseSmale) [Countab
 
 /-- **The boundary of a Latour cell is collared**, in every index. Let `X` satisfy the Morse–Smale
 condition, and record broken half-trajectories on countably many levels `c i` that avoid the
-critical values and are dense between them. Then the boundary `∂Ū(x)` of the Latour cell of `x`, its
-half-trajectories that break, has a collar: an open embedding `∂Ū(x) × [0, 1) → Ū(x)` which is the
-inclusion at depth `0`. -/
+critical values and are dense between `f x` and every lower critical value. Then the boundary
+`∂Ū(x)` of the Latour cell of `x`, its half-trajectories that break, has a collar: an open embedding
+`∂Ū(x) × [0, 1) → Ū(x)` which is the inclusion at depth `0`. -/
 theorem isCollared_morseLatourCellBoundary [Countable ι] (h : hX.IsMorseSmale)
     (hf : IsMorse 𝓘(ℝ, E) f) (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    (x : criticalPoints 𝓘(ℝ, E) f) :
+    {x : criticalPoints 𝓘(ℝ, E) f}
+    (hdense : ∀ y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c)) :
     IsCollared (Subtype.val : hX.morseLatourCellBoundary c x → hX.morseLatourCell c x) := by
   have := h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) x
   have : CompactSpace (hX.morseLatourCellBoundary c x) :=
-    isCompact_iff_compactSpace.1 (h.isClosed_morseLatourCellBoundary hc hf hdense x).isCompact
+    isCompact_iff_compactSpace.1 (h.isClosed_morseLatourCellBoundary hc hf hdense).isCompact
   exact (h.isLocallyCollared_morseLatourCellBoundary hf hc hdense).isCollared
     Subtype.val_injective
 

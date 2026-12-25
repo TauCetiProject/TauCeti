@@ -51,9 +51,9 @@ levels that is dense between `f x` and the lower critical values.
   boundary point, would have no collar.
 
 From index `2` on the boundary has corners, where a half-trajectory breaks several times. For
-countably many levels that are dense between all critical values, the boundary is collared in every
-index (`IsMorseSmale.isCollared_morseLatourCellBoundary`), by the corner charts of
-`TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Corner`.
+countably many levels with the same density, between `f x` and every lower critical value, the
+boundary is collared in every index (`IsMorseSmale.isCollared_morseLatourCellBoundary`), by the
+corner charts of `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Corner`.
 
 ## Main results
 

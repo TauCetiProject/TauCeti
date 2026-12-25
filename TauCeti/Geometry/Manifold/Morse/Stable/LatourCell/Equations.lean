@@ -273,6 +273,9 @@ private theorem eventually_exists_isGlued (hf : IsMorse 𝓘(ℝ, E) f) :
       simpa only [Pi.smul_apply, smul_eq_mul, T.low_of_ne hk, exit, entry_apply] using hneg k hk
   · simpa only [Fin.snoc_last, entry_apply, exit] using hpos
 
+private theorem init_param (p : (Fin (n + 1) → M) × M) : Fin.init (T.param p) = D.param p.1 :=
+  Fin.init_snoc (α := fun _ ↦ ℝ) _ _
+
 /-- Limits of solutions with positive parameters are solutions with nonnegative parameters. -/
 private theorem IsNear.isGlued_param_of_mem_closure (hp : T.IsNear p)
     (hcl : p ∈ closure {p | ∃ t, (∀ j, 0 < t j) ∧ T.IsGlued t p}) :
@@ -285,11 +288,10 @@ private theorem IsNear.isGlued_param_of_mem_closure (hp : T.IsNear p)
     rw [hg.param_eq hn]
     exact ⟨ht, hg⟩
   have hlast := (continuousAt_pi.1 hp.continuousAt_param (Fin.last n)).tendsto.mono_left hle
-  have hinit : Fin.init (T.param p) = D.param p.1 := Fin.init_snoc (α := fun _ ↦ ℝ) _ _
   refine ⟨fun j ↦ ge_of_tendsto
     ((continuousAt_pi.1 hp.continuousAt_param j).tendsto.mono_left hle)
       (hev.mono fun p' h ↦ (h.1 j).le), ?_, fun k hk ↦ ?_⟩
-  · rw [hinit]
+  · rw [init_param]
     refine (hp.fst.isGlued_param_of_mem_closure (mem_closure_of_tendsto
       ((hlast.smul (hp.continuousAt_low.tendsto.mono_left hle)).prodMk_nhds
         ((continuous_fst.tendsto p).mono_left hle)) (hev.mono fun p' h ↦ ?_))).2
@@ -322,9 +324,6 @@ private theorem value_self : T.value (D.m, T.y) = (0, D.m) := by
   have hexit : T.exit T.y (index (D := D)) = 0 :=
     T.isNear.snd_mem_unstableSet_iff.1 T.mem _ weight_index
   simp only [value, param, Fin.snoc_last, hexit, zero_div, zero_smul]
-
-private theorem init_param (p : (Fin (n + 1) → M) × M) : Fin.init (T.param p) = D.param p.1 :=
-  Fin.init_snoc (α := fun _ ↦ ℝ) _ _
 
 variable (T) in
 /-- Near the half-trajectory, the points in the closure of the readings of the unbroken

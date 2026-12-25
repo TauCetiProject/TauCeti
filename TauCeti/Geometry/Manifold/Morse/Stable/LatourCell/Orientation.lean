@@ -587,7 +587,7 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_trajectorySign_mul_a
         (w : hX.morseLatourCell c x) =
             hX.morseLatourCellComp hc x z (u, hX.morseLatourCellBase c z) →
           (τ.boundary (F := B) hD (IsOpen.isOpenEmbedding_subtypeVal
-              (h.isClosed_morseLatourCellBoundary hc hf hdense x).isOpen_compl)
+              (h.isClosed_morseLatourCellBoundary hc hf (hdense x)).isOpen_compl)
               (by rw [Subtype.range_coe, Subtype.range_coe])
               (h.isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one hf hc hx
                 (hdense x)) rfl w).val =
@@ -608,7 +608,7 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_trajectorySign_mul_a
   -- Orient the cell by its coordinate.
   have hG := isOrientingCoordinates_latourCellCoord h hf hc hx hj₀ hφ hv
   have hι := IsOpen.isOpenEmbedding_subtypeVal
-    (h.isClosed_morseLatourCellBoundary hc hf hdense x).isOpen_compl
+    (h.isClosed_morseLatourCellBoundary hc hf (hdense x)).isOpen_compl
   refine ⟨(hG.comp hι.continuous hι.injective).homologicalOrientation hD,
     fun z hxz u w hw ↦ ?_⟩
   -- The boundary point is extreme for the coordinate, on the side of the sign of its trajectory.

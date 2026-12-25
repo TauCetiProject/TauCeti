@@ -529,6 +529,32 @@ theorem coe_morseLatourCellComp_apply (x y : criticalPoints 𝓘(ℝ, E) f)
         (w.2 : M × (c ⁻¹' Iio (f y) → M)).2) :=
   (rfl)
 
+variable {hX} in
+/-- A composite ends where its second factor does. -/
+theorem fst_morseLatourCellComp {x z : criticalPoints 𝓘(ℝ, E) f}
+    (w : hX.morseBrokenTrajectorySpace c x z × hX.morseLatourCell c z) :
+    (hX.morseLatourCellComp hc x z w).val.1 = w.2.val.1 := by
+  rw [coe_morseLatourCellComp_apply]
+
+variable {hX} in
+/-- Above the level of `z`, the recorded points of a composite at `z` are those of the first
+factor. -/
+theorem snd_apply_morseLatourCellComp_of_lt {x z : criticalPoints 𝓘(ℝ, E) f}
+    (w : hX.morseBrokenTrajectorySpace c x z × hX.morseLatourCell c z) {i : c ⁻¹' Iio (f x)}
+    (hi : f z < c i) :
+    (hX.morseLatourCellComp hc x z w).val.2 i = w.1.val ⟨i, hi, i.property⟩ := by
+  rw [coe_morseLatourCellComp_apply]
+  exact concatUnstableRecords_of_lt (fun i ↦ hc i z) _ _ hi
+
+variable {hX} in
+/-- Below the level of `z`, the recorded points of a composite at `z` are those of the second
+factor. -/
+theorem snd_apply_morseLatourCellComp_of_gt {x z : criticalPoints 𝓘(ℝ, E) f}
+    (w : hX.morseBrokenTrajectorySpace c x z × hX.morseLatourCell c z) {i : c ⁻¹' Iio (f x)}
+    (hi : c i < f z) : (hX.morseLatourCellComp hc x z w).val.2 i = w.2.val.2 ⟨i, hi⟩ := by
+  rw [coe_morseLatourCellComp_apply]
+  exact concatUnstableRecords_of_gt (fun i ↦ hc i z) _ _ hi
+
 /-- **The composition maps of the Latour cells are associative** with those of the trajectory
 spaces, in the form of the hypothesis on the composition maps of a cell chain system
 (`TauCeti.cubicalChainDifferential_cellChainSum`). -/
@@ -541,6 +567,16 @@ theorem morseLatourCellComp_assoc (x y z : criticalPoints 𝓘(ℝ, E) f)
     simp only [coe_morseLatourCellComp_apply, coe_morseBrokenTrajectorySpaceComp_apply]
     exact concatUnstableRecords_assoc _ _
       (value_lt_of_mem_morseBrokenTrajectorySpace b.property).le _ _ _
+
+variable {hX} in
+/-- If the second factor of a composite breaks at `q`, so does the composite. -/
+theorem mem_range_morseLatourCellComp_of_snd {x z q : criticalPoints 𝓘(ℝ, E) f}
+    {a : hX.morseBrokenTrajectorySpace c x z} {b : hX.morseLatourCell c z}
+    (hb : b ∈ range (hX.morseLatourCellComp hc z q)) :
+    hX.morseLatourCellComp hc x z (a, b) ∈ range (hX.morseLatourCellComp hc x q) := by
+  obtain ⟨⟨b₁, b₂⟩, rfl⟩ := hb
+  exact ⟨(hX.morseBrokenTrajectorySpaceComp hc x z q (a, b₁), b₂),
+    hX.morseLatourCellComp_assoc hc x z q a b₁ b₂⟩
 
 /-- **The composition maps take values in the boundary.** If the levels of `c` are dense between
 `f y` and `f x`, a broken trajectory from `x` to `y` followed by a broken half-trajectory leaving

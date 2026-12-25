@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Corners.CornerBall
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Equations
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Breaks
+import TauCeti.Topology.MapClusterPt
 
 /-!
 # The trajectory spaces are manifolds with corners
@@ -297,7 +298,7 @@ private theorem mem_range_iff_param_eq_zero {D : MorseBoxChain hX n} (h : Follow
     have hlev := hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense p r)
       (hdense q r) hf (a, b) hlt.le
     obtain ⟨q₁, _, hq₁, -, ha, hm₁⟩ := exists_morseLevelPoint_mem_unstableSet_inter_stableSet hc
-      hdense hf b ⟨(h.mem_Ioo j.succ).1, hlt⟩ fun q' hq' hb ↦ hreg q' hq'
+      (hdense q r) hf b ⟨(h.mem_Ioo j.succ).1, hlt⟩ fun q' hq' hb ↦ hreg q' hq'
         (hX.mem_range_morseBrokenTrajectorySpaceComp_of_snd hc hb)
     rw [levels_apply, hlev]
     rcases hq₁ with rfl | hq₁
@@ -314,24 +315,6 @@ private theorem mem_range_iff_param_eq_zero {D : MorseBoxChain hX n} (h : Follow
   · exact mem_range_morseBrokenTrajectorySpaceComp_of_morseLevelPoint_mem_unstableSet hc hdense hf
       (fun h' ↦ hqI.2.ne (congrArg (fun q : criticalPoints 𝓘(ℝ, E) f ↦ f q) h')) (h.mem_Ioo j.succ)
       hreg (hj ▸ hw')
-
-/-- The breaks of `w`, listed along the chain. -/
-private theorem exists_equiv {D : MorseBoxChain hX n} (h : Follows hc D w) :
-    ∃ e : Fin n ≃ {q : criticalPoints 𝓘(ℝ, E) f //
-        w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r)},
-      ∀ j, D.x j.castSucc.succ = (e j).val := by
-  have hanti := hX.strictAnti_apply_of_chain D.ne D.mem
-  have hcrit (j : Fin n) : D.x j.castSucc.succ ∈ criticalPoints 𝓘(ℝ, E) f :=
-    mem_criticalPoints_iff_mfderiv_eq_zero.2
-      (hX.mfderiv_eq_zero_of_mem_stableSet (D.mem j.castSucc).2)
-  refine ⟨Equiv.ofBijective (fun j ↦ ⟨⟨_, hcrit j⟩, (h.mem_range_iff _).2 ⟨j, rfl⟩⟩)
-    ⟨fun j j' hjj' ↦ ?_, fun q ↦ ?_⟩, fun _ ↦ rfl⟩
-  · have : D.x j.castSucc.succ = D.x j'.castSucc.succ :=
-      congrArg (fun q : {q : criticalPoints 𝓘(ℝ, E) f //
-        w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r)} ↦ (q.val : M)) hjj'
-    exact Fin.castSucc_injective _ (Fin.succ_injective _ (hanti.injective (congrArg f this)))
-  · obtain ⟨j, hj⟩ := (h.mem_range_iff q).1 q.property
-    exact ⟨j, Subtype.ext (Subtype.ext hj)⟩
 
 include hf hdense in
 /-- Solutions of the gluing equations with the value `0` at the end, on the levels of the points of
@@ -418,8 +401,9 @@ private theorem exists_coordinates (hMS : hX.IsMorseSmale) [Countable ι]
     refine tendsto_nhds_of_unique_mapClusterPt fun y hy ↦ ?_
     have hΛm : Tendsto (levels D ∘ Λ) (𝓝[{s | ∀ j, 0 < s.1 j}] 0) (𝓝 D.m) :=
       (hL.mono_left nhdsWithin_le_nhds).congr' (hΛ.mono fun _ hs ↦ hs.symm)
-    have hly : levels D y = D.m := eq_of_nhds_neBot
-      ((hy.continuousAt_comp hcont.continuousAt).clusterPt.neBot.mono (inf_le_inf_left _ hΛm))
+    have := (hy.clusterPt.neBot.mono inf_le_right).of_map
+    have hly : levels D y = D.m :=
+      hΛm.mapClusterPt_iff_eq.1 (hy.continuousAt_comp hcont.continuousAt)
     refine (eq_of_forall_morseLevelPoint_eq hc hdense hf hA (fun _ hq ↦ hq) ?_).symm
     exact forall_mem_range.2 fun i ↦ congrFun (h.levels_eq.trans hly.symm) i
   · filter_upwards [hΛ, nhdsWithin_le_nhds hLs,
@@ -452,7 +436,8 @@ theorem exists_homeomorph_cornerBall_morseBrokenTrajectorySpace (h : hX.IsMorseS
           w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r)}),
         w'.val ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r) ↔ (χ w').val.1 q = 0 := by
   obtain ⟨n, D, hD⟩ := exists_follows hf hc hdense w
-  obtain ⟨e, he⟩ := hD.exists_equiv
+  obtain ⟨e, he⟩ :=
+    MorseBoxChain.exists_equiv_of_injective (Fin.castSucc_injective n) hD.mem_range_iff
   have hcard := (Nat.card_congr e).symm.trans (Nat.card_fin n)
   have hle := h.add_manifoldMorseIndex_le_of_chain hf hD.x_zero hD.x_last D.ne D.mem
   obtain ⟨m, hm⟩ : ∃ m, m + n + 1 + manifoldMorseIndex 𝓘(ℝ, E) f r =
@@ -462,28 +447,12 @@ theorem exists_homeomorph_cornerBall_morseBrokenTrajectorySpace (h : hX.IsMorseS
     (F := EuclideanSpace ℝ (Fin m)) (by rwa [finrank_euclideanSpace_fin])
   have := Finite.of_equiv _ e
   -- Index the gluing parameters by the breaks.
-  let σ : (Fin n → ℝ) × EuclideanSpace ℝ (Fin m) ≃ₜ ({q : criticalPoints 𝓘(ℝ, E) f //
-      w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r)} → ℝ) × EuclideanSpace ℝ (Fin m) :=
-    (Homeomorph.piCongrLeft (Y := fun _ ↦ ℝ) e).prodCongr (Homeomorph.refl _)
-  have hσ (s) (q) : (σ s).1 q = s.1 (e.symm q) := by
-    obtain ⟨j, rfl⟩ := e.surjective q
-    rw [e.symm_apply_apply, Homeomorph.coe_prodCongr, Prod.map_fst]
-    exact Homeomorph.piCongrLeft_apply_apply (Y := fun _ ↦ ℝ) e s.1 j
-  have hσ0 : Tendsto σ.symm (𝓝[{s | ∀ q, 0 < s.1 q}] 0) (𝓝[{s | ∀ j, 0 < s.1 j}] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨(σ.symm.continuous.tendsto' 0 0 ?_).mono_left
-      nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun s hs j ↦ ?_⟩
-    · refine σ.symm_apply_eq.2 (Prod.ext (funext fun q ↦ ?_) rfl)
-      rw [hσ]; rfl
-    · have := hσ (σ.symm s) (e j)
-      rw [σ.apply_symm_apply, e.symm_apply_apply] at this
-      exact this ▸ hs (e j)
-  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ := exists_homeomorph_cornerBall_of_injOn hN hNc
-    (σ.continuous.comp_continuousOn hcont) (σ.injective.comp_injOn hinj)
-    (fun w' hw' q ↦ (hσ _ q).symm ▸ (hprop w' hw').1 _) (hΛ.comp hσ0)
-    ((hσ0.eventually hΞΛ).mono fun s hs ↦ (congrArg σ hs).trans (σ.apply_symm_apply s))
+  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ :=
+    exists_homeomorph_cornerBall_of_injOn_of_equiv e hN hNc hcont hinj
+      (fun w' hw' ↦ (hprop w' hw').1) hΛ hΞΛ
   refine ⟨m, O, δ, χ, by rw [hcard]; exact hm, hO, hwO, hδ,
     fun w' hw' ↦ (hprop w' (hON hw')).2.1, fun w' q ↦ ?_⟩
-  rw [hχ, comp_apply, hσ]
+  rw [hχ]
   exact (hprop w' (hON w'.property)).2.2 q _ (by rw [he, e.apply_symm_apply])
 
 include hf hc hdense in

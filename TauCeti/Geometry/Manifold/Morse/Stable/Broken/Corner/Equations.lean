@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Crossing
 import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
+import TauCeti.Geometry.Manifold.Morse.Stable.Stratum
 
 /-!
 # The gluing equations of a broken trajectory
@@ -241,6 +242,25 @@ theorem isGlued_iff {τ : Fin n → ℝ} {v : Fin (finrank ℝ E) → ℝ} {l : 
 @[simp] theorem fromBelow_zero_zero (l : Fin (n + 1) → M) : D.fromBelow 0 0 l = 0 := by
   funext i
   refine Fin.lastCases (by simp) (fun j ↦ by simp) i
+
+variable {D} in
+/-- **Critical points of a chain listed by an injective index map.** If a predicate `P` on the
+critical points of `f` holds exactly at the critical points `x (g j + 1)` of the chain, for an
+injective `g : Fin k → Fin (n + 1)`, then `j ↦ x (g j + 1)` is an equivalence from `Fin k` onto the
+critical points satisfying `P`. The critical points along a chain decrease strictly in value, so
+they are distinct. -/
+theorem exists_equiv_of_injective {k : ℕ} {g : Fin k → Fin (n + 1)} (hg : Injective g)
+    {P : criticalPoints 𝓘(ℝ, E) f → Prop} (hP : ∀ q, P q ↔ ∃ j, D.x (g j).succ = q) :
+    ∃ e : Fin k ≃ {q // P q}, ∀ j, D.x (g j).succ = (e j).val := by
+  have hcrit (j : Fin k) : D.x (g j).succ ∈ criticalPoints 𝓘(ℝ, E) f :=
+    hX.mem_criticalPoints_of_mem_stableSet (D.mem (g j)).2
+  refine ⟨Equiv.ofBijective (fun j ↦ ⟨⟨_, hcrit j⟩, (hP _).2 ⟨j, rfl⟩⟩)
+    ⟨fun j j' hjj' ↦ ?_, fun q ↦ ?_⟩, fun _ ↦ rfl⟩
+  · have : D.x (g j).succ = D.x (g j').succ := congrArg (fun q : {q // P q} ↦ (q.val : M)) hjj'
+    exact hg (Fin.succ_injective _
+      ((hX.strictAnti_apply_of_chain D.ne D.mem).injective (congrArg f this)))
+  · obtain ⟨j, hj⟩ := (hP q).1 q.property
+    exact ⟨j, Subtype.ext (Subtype.ext hj)⟩
 
 /-- The space of values of the gluing equations at the piece `i`, together with its level. -/
 private abbrev Eqn (i : Fin (n + 1)) : Type :=
@@ -678,7 +698,8 @@ private theorem IsGlued.exists_flow_eq {τ : Fin n → ℝ} {v : Fin (finrank �
     (D.mem_target _) hτ (hl.entry_mem _) (hl.norm_entry_lt _) (hl.exit_mem j.succ)
     (hl.norm_exit_lt j.succ)
     (fun k hk ↦ ((h j.succ).1 k (by rw [← Fin.succ_castSucc]; exact hk)).trans (by simp [entry]))
-    fun k hk ↦ ((h j.castSucc).2 k hk).trans (by rw [fromBelow_castSucc]; rfl)
+    fun k hk ↦ ((h j.castSucc).2 k hk).trans
+      (by rw [fromBelow_castSucc, Pi.smul_apply, smul_eq_mul, D.exit_succ_apply])
 
 /-- **Solutions of the gluing equations with positive parameters lie on one orbit**, which comes
 from the first critical point. -/
@@ -700,7 +721,8 @@ theorem IsGlued.last_mem_stableSet {τ : Fin n → ℝ} {l : Fin (n + 1) → M} 
   (hl.mem_stableSet_iff (Fin.last n)).2 fun k hk ↦ by simpa using (h (Fin.last n)).2 k hk
 
 /-- **Points on one orbit near a broken trajectory solve the gluing equations** with positive
-parameters, for every `v` with the coordinates of negative weight of the last entry point. -/
+parameters, if the orbit comes from the first critical point `D.x 0`, for every `v` with the
+coordinates of negative weight of the last entry point. -/
 theorem eventually_exists_isGlued (D : MorseBoxChain hX n) (hf : IsMorse 𝓘(ℝ, E) f) :
     ∀ᶠ l in 𝓝 D.m, l 0 ∈ hX.flow.unstableSet (D.x 0) → (∀ i, ∃ T, hX.flow T (l 0) = l i) →
       ∃ τ, (∀ j, 0 < τ j) ∧ ∀ v : Fin (finrank ℝ E) → ℝ,
@@ -724,7 +746,8 @@ theorem eventually_exists_isGlued (D : MorseBoxChain hX n) (hf : IsMorse 𝓘(�
     · exact fun k hk ↦ (hexit j k hk).trans (by simp [entry])
   · refine Fin.lastCases ?_ (fun j ↦ ?_) i
     · exact fun k hk ↦ by simpa using hv k hk
-    · exact fun k hk ↦ (hentry j k hk).trans (by rw [fromBelow_castSucc]; rfl)
+    · exact fun k hk ↦ (hentry j k hk).trans
+        (by rw [fromBelow_castSucc, Pi.smul_apply, smul_eq_mul, D.exit_succ_apply])
 
 /-! ### The gluing parameters of solutions -/
 

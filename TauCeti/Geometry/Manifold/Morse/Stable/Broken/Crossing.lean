@@ -57,8 +57,8 @@ overlap, and together they cover the whole crossing.
   a broken trajectory cross the Morse chart at the break along its linear flow.
 * `TauCeti.IsAdaptedPseudoGradient.eventually_exists_pos_forall_coord_eq`: so two points on such an
   orbit, before and after the crossing, solve the *gluing equations*: in the coordinates of the
-  chart, each is `e ^ (-t)` times the other in the coordinates that contract from it to the other,
-  where `t` is the crossing time.
+  chart, each is `τ` times the other in the coordinates that contract from the other to it, for
+  some `τ > 0` (the construction takes `τ = e ^ (-t)` for the crossing time `t`).
 * `TauCeti.IsAdaptedPseudoGradient.exists_flow_eq_of_forall_coord_eq`: conversely, solutions of the
   gluing equations with a positive parameter lie on one orbit.
 
@@ -237,8 +237,8 @@ theorem exists_flow_eq_of_forall_coord_eq {ρ : ℝ}
 of `W^s(x)` with a time `a` of linear forward flow in the Morse chart `φ` at `x`, and `z₀` a point
 of `W^u(x)` below it with a time `b` of linear backward flow. If `y` near `y₀` and `z` near `z₀`
 lie on one orbit, the coordinates `w` of `Φ_a y` and `ζ` of `Φ_{-b} z` satisfy `ζ = τ • w` in the
-coordinates of positive weight and `w = τ • ζ` in those of negative weight, where `τ = e ^ (-t) > 0`
-for the time `t` that the orbit takes from `Φ_a y` to `Φ_{-b} z`. -/
+coordinates of positive weight and `w = τ • ζ` in those of negative weight, for some `τ > 0`. The
+proof takes `τ = e ^ (-t)` for the time `t` that the orbit takes from `Φ_a y` to `Φ_{-b} z`. -/
 theorem eventually_exists_pos_forall_coord_eq (hf : IsMorse 𝓘(ℝ, E) f) {y₀ z₀ : M} {a b : ℝ}
     (hy₀ : y₀ ∈ hX.flow.stableSet x) (ha : a ∈ hX.linearForwardTimes φ y₀)
     (hz₀ : z₀ ∈ hX.flow.unstableSet x) (hb : b ∈ hX.linearBackwardTimes φ z₀)

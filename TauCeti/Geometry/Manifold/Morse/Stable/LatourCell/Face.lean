@@ -389,17 +389,18 @@ theorem isEmpty_morseLatourCellBoundary_of_manifoldMorseIndex_eq_zero
   rw [h.morseLatourCellBoundary_eq_empty_of_manifoldMorseIndex_eq_zero hc hf hx]
   infer_instance
 
-variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-
-include h hf hc hdense in
-/-- **The boundary of a Latour cell is closed**, for countably many levels, dense between the
-critical values, none of which is a critical value. It is the union of the faces, finitely many
-since a Morse function on a compact manifold has finitely many critical points. -/
-theorem isClosed_morseLatourCellBoundary [Countable ι] (x : criticalPoints 𝓘(ℝ, E) f) :
+include h hf hc in
+/-- **The boundary of a Latour cell is closed**, for countably many levels, none of which is a
+critical value, dense between the critical values below `f x`. It is the union of the faces,
+finitely many since a Morse function on a compact manifold has finitely many critical points. -/
+theorem isClosed_morseLatourCellBoundary [Countable ι] {x : criticalPoints 𝓘(ℝ, E) f}
+    (hdense : ∀ y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c)) :
     IsClosed (hX.morseLatourCellBoundary c x) := by
   have := hf.finite_criticalPoints.to_subtype
-  rw [hX.morseLatourCellBoundary_eq_iUnion_range hc x (hdense x)]
+  rw [hX.morseLatourCellBoundary_eq_iUnion_range hc x hdense]
   exact isClosed_iUnion_of_finite fun z ↦ h.isClosed_range_morseLatourCellComp hc hf x z
+
+variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 
 include h hf hc hdense in
 /-- **Concatenation is an open embedding of the product of the unbroken trajectories and the
