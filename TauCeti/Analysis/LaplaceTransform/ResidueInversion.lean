@@ -46,7 +46,7 @@ its transform is assumed for the almost everywhere statement.
 * J. L. Schiff, *The Laplace Transform: Theory and Applications*, Springer (1999), Theorem 4.3,
   p. 157, for `f` continuous with piecewise continuous derivative and of exponential order.
 * G. Doetsch, *Introduction to the Theory and Application of the Laplace Transformation*, Springer
-  (1974), Theorem 24.4, pp. 157–158, and §26, pp. 170–171.
+  (1974), §26, pp. 170–171.
 -/
 
 public section
