@@ -20,8 +20,9 @@ on the half-open annulus `AddCircle 1 × [0, 2)` or its strip, and the third is 
 
 * for the shear `(x, y) ↦ (x + y, y)` and the region `y < 1` all the hypotheses hold, and the
   frontier of the region is the graph of the constant `1`;
-* relative compactness cannot be dropped: the whole half-open annulus is an open connected set
-  invariant under the shear, with empty frontier;
+* relative compactness cannot be dropped: the whole half-open annulus is open, homeomorphic to
+  `AddCircle 1 × [0, 1)` and invariant under the shear, all its points are non-wandering, and its
+  frontier is empty, so it is not a graph;
 * the curve `t ↦ (t + sin (8πt) / 10, 1 + sin (8πt) / 10)` in `AddCircle 1 × ℝ` is invariant under
   the rotation `x ↦ x + 1/4`, which does not twist the verticals, and it is not a graph;
 * the lift condition excludes the homeomorphism `(x, y) ↦ (-x - y, y)`, which reverses the
@@ -133,11 +134,28 @@ example : frontier lowRegion = {z | (z.2 : ℝ) = 1} := by
     fun _ ↦ ⟨⟨0, le_rfl, two_pos⟩, Subtype.mk_lt_mk.2 one_pos⟩
   refine Eq.trans h (ext fun z ↦ Subtype.ext_iff)
 
-/-- Relative compactness cannot be dropped: the whole annulus is invariant, open, and all its points
-are non-wandering, but its frontier is empty. -/
-example : annulusShear '' univ = univ ∧ univ ⊆ nonwanderingSet annulusShear ∧
+/-- The whole annulus `AddCircle 1 × [0, 2)` is homeomorphic to `AddCircle 1 × [0, 1)`, by halving
+the heights. -/
+noncomputable def univHomeomorph :
+    (univ : Set (AddCircle (1 : ℝ) × Ico (0 : ℝ) 2)) ≃ₜ AddCircle (1 : ℝ) × Ico (0 : ℝ) 1 where
+  toFun z := (z.val.1, ⟨z.val.2 / 2, by linarith [z.val.2.property.1],
+    by linarith [z.val.2.property.2]⟩)
+  invFun w := ⟨(w.1, ⟨2 * w.2, by linarith [w.2.property.1], by linarith [w.2.property.2]⟩),
+    mem_univ _⟩
+  left_inv z := Subtype.ext (Prod.ext rfl (Subtype.ext (mul_div_cancel₀ _ two_ne_zero)))
+  right_inv w := Prod.ext rfl (Subtype.ext (mul_div_cancel_left₀ _ two_ne_zero))
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+/-- Relative compactness cannot be dropped: for the shear, the whole annulus is open, homeomorphic
+to `AddCircle 1 × [0, 1)` and invariant, and all its points are non-wandering, but its frontier is
+empty, so it is not the graph of a function. -/
+example : IsOpen (univ : Set (AddCircle (1 : ℝ) × Ico (0 : ℝ) 2)) ∧
+    Nonempty ((univ : Set (AddCircle (1 : ℝ) × Ico (0 : ℝ) 2)) ≃ₜ
+      AddCircle (1 : ℝ) × Ico (0 : ℝ) 1) ∧
+    annulusShear '' univ = univ ∧ univ ⊆ nonwanderingSet annulusShear ∧
     frontier (univ : Set (AddCircle (1 : ℝ) × Ico (0 : ℝ) 2)) = ∅ :=
-  ⟨by simp, nonwanderingSet_annulusShear.ge, frontier_univ⟩
+  ⟨isOpen_univ, ⟨univHomeomorph⟩, by simp, nonwanderingSet_annulusShear.ge, frontier_univ⟩
 
 /-- A closed curve in `AddCircle 1 × ℝ` invariant under the rotation by `1/4`. -/
 noncomputable def wavyCurve (t : ℝ) : AddCircle (1 : ℝ) × ℝ :=

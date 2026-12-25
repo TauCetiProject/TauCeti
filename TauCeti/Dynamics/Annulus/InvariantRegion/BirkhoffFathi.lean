@@ -18,15 +18,15 @@ import TauCeti.Topology.Order.LocalExtr
 /-!
 # The Birkhoff–Fathi theorem on invariant regions
 
-Let `H` be a homeomorphism of the half-open annulus `AddCircle ℓ × [a, b)` with a lift `F`, a
-homeomorphism of the strip `ℝ × [a, b)` commuting with the deck translation `(x, y) ↦ (x + ℓ, y)`,
-that deviates the verticals: the first coordinate of `F` is
-strictly increasing on every vertical, or strictly decreasing on every vertical. Let `U` be a
-relatively compact open subset, homeomorphic to `AddCircle ℓ × [0, 1)`, with `H(U) = U`, all of
-whose points are non-wandering for `H`. Then `U` is the region below the graph of a continuous
+Let `H` be a homeomorphism of the half-open annulus `AddCircle ℓ × [a, b)`, where `ℓ ≠ 0`, with a
+lift `F`, a homeomorphism of the strip `ℝ × [a, b)` commuting with the deck translation
+`(x, y) ↦ (x + ℓ, y)`, that deviates the verticals: the first coordinate of `F` is strictly
+increasing on every vertical, or strictly decreasing on every vertical. Let `U` be a relatively
+compact open subset, homeomorphic to `AddCircle ℓ × [0, 1)`, with `H(U) = U`, all of whose points
+are non-wandering for `H`. Then `U` is the region below the graph of a continuous
 function `ψ : AddCircle ℓ → (a, b)`, and its frontier is that graph
-(`TauCeti.exists_continuousMap_frontier_eq_graph`). This is Birkhoff's theorem on invariant regions
-of twist maps, with A. Fathi's proof.
+(`TauCeti.exists_continuousMap_Ioo_frontier_eq_graph`). This is Birkhoff's theorem on invariant
+regions of twist maps, with A. Fathi's proof.
 
 The proof has three steps. The preimage of `U` in the strip is a region with separating verticals
 (`TauCeti.isVerticalRegion_of_homeomorph_halfOpenAnnulus`). Its right part is mapped into its own
@@ -44,7 +44,8 @@ separating verticals (`TauCeti.IsVerticalRegion.exists_continuousMap_eq_setOfPre
 
 As in `TauCeti.Dynamics.Annulus.Sides`, the interval is a linear order `Y` with an order embedding
 `j : Y ↪o ℝ` with order-connected range; here it has a least element and no greatest element, so it
-is a half-open interval `[a, b)` or `[a, ∞)`.
+is a half-open interval `[a, b)` or `[a, ∞)`. The theorem for such a `Y`, with a function `ψ` with
+values above the least element, is `TauCeti.exists_continuousMap_frontier_eq_graph`.
 
 ## References
 
