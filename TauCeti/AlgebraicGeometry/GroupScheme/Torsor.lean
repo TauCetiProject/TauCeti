@@ -16,6 +16,7 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Torsors under a group scheme
@@ -62,7 +63,13 @@ and no flatness of `G` is needed.
 * `TauCeti.GroupScheme.isTorsor_pullback_obj`: the base change of a torsor is a torsor under the
   base change of `G`.
 * `TauCeti.GroupScheme.mk_toTorsor_eq_one_iff`: a torsor has the trivial class if and only if its
-  structure morphism has a section.
+  structure morphism has a section, and
+  `TauCeti.GroupScheme.mk_toTorsor_isTorsor_pullback_obj_eq_one_iff`: its base change along `p` has
+  the trivial class if and only if `p` lifts to the torsor.
+* `TauCeti.GroupScheme.exists_comp_hom_eq_of_isTorsor`: a torsor has a section over a single fppf
+  covering `Z ⟶ S`.
+* `TauCeti.GroupScheme.subsingleton_nonabelianH1_iff`: for `G` affine over `S`, there is a single
+  class of torsors under the sheaf of points of `G` if and only if every `G`-torsor has a section.
 * `TauCeti.GroupScheme.not_isTorsor_of_isEmpty`: the empty scheme over a nonempty base is not a
   torsor.
 * `TauCeti.GroupScheme.exists_isTorsor_nonempty_toTorsor_iso`: for `G` affine over `S`, every
@@ -134,9 +141,9 @@ theorem not_isTorsor_of_isEmpty [Nonempty S] [IsEmpty X.left] :
   obtain ⟨x, -⟩ := hRX f hf
   exact isEmptyElim (x z)
 
-/-- A torsor `X` has a section over a single fppf covering `q : Z ⟶ S`: the coproduct of members
-of a covering family through which the points of `S` are reached. -/
-private lemma exists_cover_section
+/-- A torsor `X` has a section `x` over a single fppf covering `q : Z ⟶ S`, a flat, surjective
+morphism locally of finite presentation. -/
+theorem exists_comp_hom_eq_of_isTorsor
     (h : (Scheme.fppfTopology.over S).IsTorsor G X) :
     ∃ (Z : Scheme.{u}) (q : Z ⟶ S) (x : Z ⟶ X.left), Flat q ∧ Surjective q ∧
       LocallyOfFinitePresentation q ∧ x ≫ X.hom = q := by
@@ -168,7 +175,7 @@ group scheme `G` has `P`, so does that of every `G`-torsor `X`: over an fppf cov
 theorem of_isTorsor (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange]
     [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] (hG : P G.X.hom)
     (h : (Scheme.fppfTopology.over S).IsTorsor G X) : P X.hom := by
-  obtain ⟨Z, q, x, _, _, _, hx⟩ := TauCeti.GroupScheme.exists_cover_section h
+  obtain ⟨Z, q, x, _, _, _, hx⟩ := TauCeti.GroupScheme.exists_comp_hom_eq_of_isTorsor h
   have : P.RespectsIso := IsStableUnderBaseChange.respectsIso
   have := h.isIso_leftSMul
   -- The trivialisation `(g, z) ↦ (g • x z, z)` of `X ×_S Z` over `Z`.
@@ -282,6 +289,21 @@ theorem isTorsor_pullback_obj {S' : Scheme.{u}} (p : S' ⟶ S)
     rintro Z g ⟨_, x, _, ⟨⟩, hx⟩
     exact ⟨_, Limits.pullback.lift x g hx, _, Presieve.singleton.mk, by simp⟩
 
+open scoped Obj in
+/-- The base change along `p : S' ⟶ S` of a `G`-torsor `X` over `S` has the trivial class if and
+only if `p` lifts to a morphism `S' ⟶ X`. -/
+theorem mk_toTorsor_isTorsor_pullback_obj_eq_one_iff {S' : Scheme.{u}} (p : S' ⟶ S)
+    (h : (Scheme.fppfTopology.over S).IsTorsor G X) :
+    letI : ModObj ((Over.pullback p).mapGrp.obj G).X ((Over.pullback p).obj X) :=
+      (Over.pullback p).modObjObj G.X X
+    Sheaf.NonabelianH1.mk (GrothendieckTopology.IsTorsor.toTorsor.{w}
+      (isTorsor_pullback_obj p h)) = 1 ↔ ∃ s : S' ⟶ X.left, s ≫ X.hom = p := by
+  let : ModObj ((Over.pullback p).mapGrp.obj G).X ((Over.pullback p).obj X) :=
+    (Over.pullback p).modObjObj G.X X
+  refine (mk_toTorsor_eq_one_iff (isTorsor_pullback_obj p h)).trans
+    ((Over.exists_comp_pullback_obj_hom_eq_iff p X (𝟙 S')).trans ?_)
+  rw [Category.id_comp]
+
 section Representability
 
 variable [IsAffineHom G.X.hom]
@@ -310,6 +332,19 @@ theorem isAffineHom_of_isTorsor (h : (Scheme.fppfTopology.over S).IsTorsor G X) 
       ((sheafToPresheaf _ _).mapIso (eqToIso h.toTorsor_sheaf.symm))
   rw [← Over.w (e'.uniqueUpToIso e).hom]
   infer_instance
+
+/-- For a group scheme `G` affine over `S`, there is a single class of torsors under the sheaf of
+points of `G` if and only if every `G`-torsor has a section over `S`. -/
+theorem subsingleton_nonabelianH1_iff :
+    Subsingleton (Sheaf.NonabelianH1 ((Scheme.fppfTopology.over S).uliftYonedaGrp.{w}.obj G)) ↔
+      ∀ (X : Over S) [ModObj G.X X], (Scheme.fppfTopology.over S).IsTorsor G X →
+        ∃ s : S ⟶ X.left, s ≫ X.hom = 𝟙 S := by
+  refine ⟨fun _ X _ h ↦ (mk_toTorsor_eq_one_iff.{w} h).1 (Subsingleton.elim _ _), fun H ↦
+    subsingleton_of_forall_eq 1 fun c ↦ ?_⟩
+  obtain ⟨P, rfl⟩ := Sheaf.NonabelianH1.mk_surjective c
+  obtain ⟨X, _, h, -, ⟨e⟩⟩ := exists_isTorsor_nonempty_toTorsor_iso P
+  rw [← Sheaf.NonabelianH1.mk_eq_mk_iff.2 ⟨e⟩]
+  exact (mk_toTorsor_eq_one_iff h).2 (H X h)
 
 /-- An object of the category of `G`-torsors, for `G` affine over `S`, is affine over `S`. -/
 instance isAffineHom_torsorProperty
