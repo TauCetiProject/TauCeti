@@ -34,6 +34,10 @@ def incl (n : ℕ) (i j : κ) :
     Power R (restrictArrows e V) n i j →ₗ[R] Power R V n (e i) (e j) :=
   map e (fun _ _ => LinearMap.id) n i j
 
+/-- Inclusion acts on each arrow by the identity over the embedding of vertices. -/
+theorem incl_eq_map (n : ℕ) (i j : κ) :
+    incl e V R n i j = map (W := V) e (fun _ _ => LinearMap.id) n i j := (rfl)
+
 @[simp]
 theorem incl_arrow (i j : κ) (a : V (e i) (e j)) :
     incl e V R 0 i j (arrow (V := restrictArrows e V) R a) = arrow R a :=
@@ -140,13 +144,14 @@ variable (d : σ ↪ κ)
 
 /-- Inclusion along nested full subquivers is inclusion along the composite. -/
 theorem incl_trans (n : ℕ) (i j : σ) :
-    incl e V R n (d i) (d j) ∘ₗ incl d (restrictArrows e V) R n i j =
-      incl (d.trans e) V R n i j :=
+    incl (d.trans e) V R n i j =
+      incl e V R n (d i) (d j) ∘ₗ incl d (restrictArrows e V) R n i j :=
   map_comp (V := restrictArrows (d.trans e) V) (W := restrictArrows e V) (U := V)
     d (fun _ _ => LinearMap.id) e (fun _ _ => LinearMap.id) n i j
 
-/-- Two successive projections retain exactly the paths of the smallest subquiver. -/
-theorem proj_trans (n : ℕ) (i j : σ) :
+-- Induct with the nested restrictions as the codomain so the two projection
+-- formulas apply directly at every intermediate vertex.
+private theorem proj_comp_proj (n : ℕ) (i j : σ) :
     proj d (restrictArrows e V) R n i j ∘ₗ proj e V R n (d i) (d j) =
       proj (d.trans e) V R n i j := by
   induction n generalizing j with
@@ -179,6 +184,12 @@ theorem proj_trans (n : ℕ) (i j : σ) :
         exact hx ⟨d z, rfl⟩
       rw [proj_step_of_notMem e V R n _ _ hx, map_zero]
       exact (proj_step_of_notMem (d.trans e) V R n i j h a b).symm
+
+/-- Two successive projections retain exactly the paths of the smallest subquiver. -/
+theorem proj_trans (n : ℕ) (i j : σ) :
+    proj (d.trans e) V R n i j =
+      proj d (restrictArrows e V) R n i j ∘ₗ proj e V R n (d i) (d j) :=
+  (proj_comp_proj e V R d n i j).symm
 
 end
 end TauCeti.Quadratic.Power

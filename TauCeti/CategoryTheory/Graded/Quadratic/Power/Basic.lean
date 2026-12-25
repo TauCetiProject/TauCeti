@@ -38,12 +38,17 @@ variable (R : Type*) [CommSemiring R] {ι : Type u} (V : ι → ι → Type v)
   [∀ i j, AddCommMonoid (V i j)] [∀ i j, Module R (V i j)]
 
 /-- Composable tensors with n internal vertices. At each step split off the last arrow. -/
-@[expose] def Power (n : ℕ) (i j : ι) : SemimoduleCat.{max u v} R :=
+def Power (n : ℕ) (i j : ι) : SemimoduleCat.{max u v} R :=
   Nat.rec (motive := fun _ => ι → SemimoduleCat.{max u v} R)
     (fun x => SemimoduleCat.of R (ULift.{u} (V i x)))
     (fun _ P y => SemimoduleCat.of R (⨁ x, V x y ⊗[R] P x)) n j
 
 namespace Power
+
+/-- Split off the last arrow, grouping terms by the vertex where it starts. -/
+def stepEquiv (n : ℕ) (i j : ι) :
+    Power R V (n + 1) i j ≃ₗ[R] ⨁ x, V x j ⊗[R] Power R V n i x :=
+  LinearEquiv.refl R _
 
 variable {V} {i j : ι} {n : ℕ}
 
@@ -53,12 +58,22 @@ def arrow : V i j ≃ₗ[R] Power R V 0 i j := ULift.moduleEquiv.symm
 /-- Adjoin a last arrow to a tensor ending at x. -/
 def step (x : ι) : V x j →ₗ[R] Power R V n i x →ₗ[R] Power R V (n + 1) i j :=
   letI := Classical.typeDecidableEq ι
-  (TensorProduct.mk R _ _).compr₂ (lof R ι (fun x => V x j ⊗[R] Power R V n i x) x)
+  (TensorProduct.mk R _ _).compr₂ ((stepEquiv R V n i j).symm.toLinearMap ∘ₗ
+    lof R ι (fun x => V x j ⊗[R] Power R V n i x) x)
 
-theorem step_eq_lof [d : DecidableEq ι] (x : ι) (a : V x j) (b : Power R V n i x) :
-    step R x a b = lof R ι (fun x => V x j ⊗[R] Power R V n i x) x (a ⊗ₜ[R] b) := by
+@[simp]
+theorem stepEquiv_symm_lof_tmul [d : DecidableEq ι] (x : ι) (a : V x j)
+    (b : Power R V n i x) :
+    (stepEquiv R V n i j).symm (lof R ι (fun x => V x j ⊗[R] Power R V n i x) x (a ⊗ₜ[R] b)) =
+      step R x a b := by
   rw [Subsingleton.elim d (Classical.typeDecidableEq ι)]
   rfl
+
+@[simp]
+theorem stepEquiv_step [DecidableEq ι] (x : ι) (a : V x j) (b : Power R V n i x) :
+    stepEquiv R V n i j (step R x a b) =
+      lof R ι (fun x => V x j ⊗[R] Power R V n i x) x (a ⊗ₜ[R] b) :=
+  (stepEquiv R V n i j).eq_symm_apply.mp (stepEquiv_symm_lof_tmul R x a b).symm
 
 variable {R} {P : Type*} [AddCommMonoid P] [Module R P]
 
@@ -66,14 +81,16 @@ variable {R} {P : Type*} [AddCommMonoid P] [Module R P]
 def lift (f : ∀ x, V x j →ₗ[R] Power R V n i x →ₗ[R] P) :
     Power R V (n + 1) i j →ₗ[R] P :=
   letI := Classical.typeDecidableEq ι
-  toModule R ι P fun x => TensorProduct.lift (f x)
+  (toModule R ι P (M := fun x => V x j ⊗[R] Power R V n i x) fun x => TensorProduct.lift (f x)) ∘ₗ
+    (stepEquiv R V n i j).toLinearMap
 
 @[simp]
 theorem lift_step (f : ∀ x, V x j →ₗ[R] Power R V n i x →ₗ[R] P)
     (x : ι) (a : V x j) (b : Power R V n i x) :
     lift f (step R x a b) = f x a b := by
   let _ := Classical.typeDecidableEq ι
-  erw [step_eq_lof, lift, toModule_lof, TensorProduct.lift.tmul]
+  rw [lift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, stepEquiv_step,
+    toModule_lof, TensorProduct.lift.tmul]
 
 /-- Induction on sums of tensors with a distinguished last arrow. -/
 @[elab_as_elim]
@@ -82,13 +99,15 @@ theorem step_induction_on {p : Power R V (n + 1) i j → Prop}
     (cons : ∀ x (a : V x j) (b : Power R V n i x), p (step R x a b))
     (add : ∀ x y, p x → p y → p (x + y)) : p t := by
   classical
-  refine DirectSum.induction_on t zero (fun x z => ?_) add
-  induction z using TensorProduct.inductionOn with
-  | tmul a b =>
-    have h := cons x a b
-    erw [step_eq_lof, lof_eq_of] at h
-    exact h
-  | add z w hz hw => rw [map_add]; exact add _ _ hz hw
+  obtain ⟨s, rfl⟩ := (stepEquiv R V n i j).symm.surjective t
+  induction s using DirectSum.induction_on with
+  | zero => rwa [map_zero]
+  | add y z hy hz => rw [map_add]; exact add _ _ hy hz
+  | of x z =>
+    rw [← lof_eq_of R]
+    induction z using TensorProduct.inductionOn with
+    | tmul a b => rw [stepEquiv_symm_lof_tmul]; exact cons x a b
+    | add z w hz hw => rw [map_add, map_add]; exact add _ _ hz hw
 
 /-- Testing on a final arrow and an arbitrary preceding tensor suffices. -/
 theorem step_ext {f g : Power R V (n + 1) i j →ₗ[R] P}

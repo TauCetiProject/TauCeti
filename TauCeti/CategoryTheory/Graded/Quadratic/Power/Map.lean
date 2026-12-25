@@ -59,8 +59,8 @@ theorem map_id (n : ℕ) (i j : ι) :
 /-- Composition acts letter by letter, even when vertices are identified. -/
 theorem map_comp (g : κ → σ) (G : ∀ i j, W i j →ₗ[R] U (g i) (g j))
     (n : ℕ) (i j : ι) :
-    map g G n (f i) (f j) ∘ₗ map f F n i j =
-      map (g ∘ f) (fun x y => G (f x) (f y) ∘ₗ F x y) n i j := by
+    map (g ∘ f) (fun x y => G (f x) (f y) ∘ₗ F x y) n i j =
+      map g G n (f i) (f j) ∘ₗ map f F n i j := by
   apply word_ext
   intro w
   induction w with
