@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.InnerProductSpace.NormPow
@@ -198,39 +199,6 @@ theorem integral_trace_fderiv_eq_zero_of_hasCompactSupport {F : E → E}
       ((hFc.comp_homeomorph e.symm.toHomeomorph).comp_left e.map_zero)
       (hdiv.congr (.of_forall fun y ↦ (hGtr y).symm)), smul_zero]
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- Dilated smooth bump cutoffs on a finite-dimensional real normed space: compactly supported
-`C¹` functions `w n` with `0 ≤ w n ≤ 1`, `w n x → 1` pointwise, and `‖Dw n x‖ ≤ C / (n + 1)`. -/
-private theorem exists_dilated_contDiff_cutoff :
-    ∃ (C : ℝ) (w : ℕ → E → ℝ), 0 ≤ C ∧
-      (∀ n, ContDiff ℝ 1 (w n)) ∧ (∀ n, HasCompactSupport (w n)) ∧
-      (∀ n x, 0 ≤ w n x ∧ w n x ≤ 1) ∧
-      (∀ n x, ‖fderiv ℝ (w n) x‖ ≤ C / ((n : ℝ) + 1)) ∧
-      (∀ x, Tendsto (fun n ↦ w n x) atTop (𝓝 1)) := by
-  let b : ContDiffBump (0 : E) := ⟨1, 2, zero_lt_one, one_lt_two⟩
-  have hb : ContDiff ℝ 1 b := b.contDiff (n := (1 : ℕ∞))
-  obtain ⟨C, hC⟩ := (hb.continuous_fderiv one_ne_zero).bounded_above_of_compact_support
-    (b.hasCompactSupport.fderiv (𝕜 := ℝ))
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
-  refine ⟨C, fun n x ↦ b (((n : ℝ) + 1)⁻¹ • x), hC0,
-    fun n ↦ hb.comp (contDiff_id.const_smul ((n : ℝ) + 1)⁻¹),
-    fun n ↦ b.hasCompactSupport.comp_smul (inv_ne_zero (by positivity)),
-    fun _ _ ↦ ⟨b.nonneg, b.le_one⟩, fun n x ↦ ?_, fun x ↦ ?_⟩
-  · have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-    have hd : HasFDerivAt (fun y : E ↦ b (((n : ℝ) + 1)⁻¹ • y)) _ x :=
-      ((hb.differentiable one_ne_zero) (((n : ℝ) + 1)⁻¹ • x)).hasFDerivAt.comp x
-        ((hasFDerivAt_id x).const_smul ((n : ℝ) + 1)⁻¹)
-    dsimp only
-    rw [hd.fderiv, div_eq_mul_inv]
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans <|
-      mul_le_mul (hC _) ((norm_smul_le _ _).trans ?_) (norm_nonneg _) hC0
-    rw [Real.norm_eq_abs, abs_inv, abs_of_pos hpos]
-    exact mul_le_of_le_one_right (inv_nonneg.2 hpos.le) ContinuousLinearMap.norm_id_le
-  · have hcomp := b.continuous.continuousAt.tendsto.comp
-      (by simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).smul_const x)
-    simpa [Function.comp_def,
-      b.one_of_mem_closedBall (Metric.mem_closedBall_self zero_le_one)] using hcomp
-
 /-- Integration by parts for a compactly supported `C¹` weight `w` against a differentiable field
 `F` whose weighted derivative and weighted divergence are integrable. -/
 private theorem integral_fderiv_apply_add_mul_trace_eq_zero {w : E → ℝ} {F : E → E}
@@ -250,45 +218,44 @@ private theorem integral_fderiv_apply_add_mul_trace_eq_zero {w : E → ℝ} {F :
 /-- **The divergence theorem on the whole space.** On a finite-dimensional real normed space, if
 a differentiable vector field `F` is integrable against an additive Haar measure, then the
 integral of its divergence `trace (DF)` vanishes (trivially by `MeasureTheory.integral_undef`
-if `trace (DF)` is not integrable). -/
+if `trace (DF)` is not integrable).
+
+On an inner product space, the analogous whole-space statement for weak divergences is
+`TauCeti.HasWeakDivergenceOn.integral_eq_zero`; here we keep the normed-space generality and
+pass to the limit directly using the expanding cutoffs of `TauCeti.exists_expanding_cutoff`. -/
 theorem integral_trace_fderiv_eq_zero_of_integrable {F : E → E}
     (hF : Differentiable ℝ F) (hFi : Integrable F μ) :
     ∫ x, LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) ∂μ = 0 := by
   by_cases hdiv : Integrable (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E)) μ
   swap
   · exact integral_undef hdiv
-  obtain ⟨C, w, hC0, hw_cd, hw_supp, hw_mem, hw_deriv, hw_lim⟩ :=
-    exists_dilated_contDiff_cutoff (E := E)
-  have hbound_dw (n : ℕ) (x : E) : ‖fderiv ℝ (w n) x (F x)‖ ≤ C / ((n : ℝ) + 1) * ‖F x‖ :=
+  obtain ⟨w, C, hC, hw, hlim⟩ := exists_expanding_cutoff (E := E)
+  have hbound_dw (n : ℕ) (x : E) : ‖fderiv ℝ (w n) x (F x)‖ ≤ C n * ‖F x‖ :=
     (ContinuousLinearMap.le_opNorm _ _).trans
-      (mul_le_mul_of_nonneg_right (hw_deriv n x) (norm_nonneg _))
+      (mul_le_mul_of_nonneg_right ((hw n).2.2 x).2 (norm_nonneg _))
   have hbound_w (n : ℕ) (x : E) :
       ‖w n x * LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E)‖ ≤
         ‖LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E)‖ := by
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hw_mem n x).1]
-    exact mul_le_of_le_one_left (abs_nonneg _) (hw_mem n x).2
+    rw [norm_mul]
+    exact mul_le_of_le_one_left (norm_nonneg _) ((hw n).2.2 x).1
   have hzero (n : ℕ) :
       ∫ x, fderiv ℝ (w n) x (F x) ∂μ +
         ∫ x, w n x * LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) ∂μ = 0 :=
-    integral_fderiv_apply_add_mul_trace_eq_zero (hw_cd n) (hw_supp n) hF
-      ((hFi.norm.const_mul _).mono' (((hw_cd n).continuous_fderiv one_ne_zero).clm_apply
-        hF.continuous).aestronglyMeasurable (.of_forall (hbound_dw n)))
-      (hdiv.norm.mono' ((hw_cd n).continuous.aestronglyMeasurable.mul hdiv.aestronglyMeasurable)
+    integral_fderiv_apply_add_mul_trace_eq_zero ((hw n).1.of_le (by simp)) (hw n).2.1 hF
+      ((hFi.norm.const_mul _).mono'
+        (((hw n).1.continuous_fderiv (by simp)).clm_apply hF.continuous).aestronglyMeasurable
+        (.of_forall (hbound_dw n)))
+      (hdiv.norm.mono' ((hw n).1.continuous.aestronglyMeasurable.mul hdiv.aestronglyMeasurable)
         (.of_forall (hbound_w n)))
   have ht1 : Tendsto (fun n ↦ ∫ x, fderiv ℝ (w n) x (F x) ∂μ) atTop (𝓝 0) := by
-    rw [← integral_zero (α := E) (G := ℝ) (μ := μ)]
-    refine tendsto_integral_of_dominated_convergence (fun x ↦ C * ‖F x‖)
-      (fun n ↦ (((hw_cd n).continuous_fderiv one_ne_zero).clm_apply
-        hF.continuous).aestronglyMeasurable) (hFi.norm.const_mul C)
-      (fun n ↦ .of_forall fun x ↦ (hbound_dw n x).trans (mul_le_mul_of_nonneg_right
-        (div_le_self hC0 (by linarith [Nat.cast_nonneg (α := ℝ) n])) (norm_nonneg _)))
-      (.of_forall fun x ↦ squeeze_zero_norm (fun n ↦ hbound_dw n x) (by simpa [div_eq_mul_inv]
-        using ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul C).mul_const ‖F x‖))
+    refine squeeze_zero_norm (fun n ↦ ?_) (by simpa using hC.mul_const (∫ x, ‖F x‖ ∂μ))
+    rw [← integral_const_mul]
+    exact norm_integral_le_of_norm_le (hFi.norm.const_mul _) (.of_forall (hbound_dw n))
   have ht2 : Tendsto (fun n ↦ ∫ x, w n x * LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) ∂μ)
       atTop (𝓝 (∫ x, LinearMap.trace ℝ E (fderiv ℝ F x : E →ₗ[ℝ] E) ∂μ)) :=
-    tendsto_integral_of_dominated_convergence _ (fun n ↦ (hw_cd n).continuous.aestronglyMeasurable
+    tendsto_integral_of_dominated_convergence _ (fun n ↦ (hw n).1.continuous.aestronglyMeasurable
       |>.mul hdiv.aestronglyMeasurable) hdiv.norm (fun n ↦ .of_forall (hbound_w n))
-      (.of_forall fun x ↦ by simpa using (hw_lim x).mul_const _)
+      (.of_forall fun x ↦ by simpa using (hlim x).mul_const _)
   exact tendsto_nhds_unique (by simpa only [hzero, zero_add] using ht1.add ht2) tendsto_const_nhds
 
 end NormedSpace
