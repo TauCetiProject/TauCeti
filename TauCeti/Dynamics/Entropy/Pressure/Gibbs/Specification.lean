@@ -12,6 +12,7 @@ public import TauCeti.Dynamics.Expansive
 public import TauCeti.Dynamics.Specification.Basic
 public import TauCeti.InformationTheory.LabelEntropy.Gibbs
 import Mathlib.MeasureTheory.Measure.Prokhorov
+import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.Dynamics.Entropy.Pressure.Gibbs.EquilibriumState
 import TauCeti.Dynamics.Entropy.Pressure.Perturbation
 import TauCeti.Dynamics.Entropy.Pressure.Separated
@@ -170,10 +171,7 @@ private theorem add_add_le_birkhoffSum {M : ℝ} (hM : ∀ x, 0 ≤ φ x + M) {a
         birkhoffSum T φ b (T^[a + g + n + g'] y) ≤
       birkhoffSum T φ N y + (N - a - n - b) * M := by
   have hlow (k : ℕ) (z : X) : -(k * M) ≤ birkhoffSum T φ k z := by
-    have h := Finset.sum_nonneg (s := Finset.range k) fun i _ ↦ hM (T^[i] z)
-    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul] at h
-    rw [birkhoffSum]
-    linarith
+    simpa using nsmul_le_birkhoffSum (f := T) (fun x ↦ neg_le_iff_add_nonneg.2 (hM x)) k z
   obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le hN
   simp only [birkhoffSum_add_right_apply]
   push_cast
@@ -368,59 +366,6 @@ private theorem gibbsFinset_real_preimage_le [CompactSpace X] (hT : Continuous T
           (c * ∑ y ∈ s, Real.exp (birkhoffSum T φ (j + n + b) y)) := by gcongr
     _ = _ := by ring
 
-/-- The upper bound for orbit averages: the `n` times at the end of the orbit segment contribute at
-most `n / N`. -/
-private theorem measureOrbitAverage_real_le (hT : Continuous T) {D : ℝ} {n N : ℕ} (hN : 0 < N)
-    (hn : n ≤ N) (σ : ProbabilityMeasure X) {B : Set X} (hB : MeasurableSet B) (hD : 0 ≤ D)
-    (h : ∀ j, j + n ≤ N → (σ : Measure X).real (T^[j] ⁻¹' B) ≤ D) :
-    (measureOrbitAverage T (σ : Measure X) N).real B ≤ D + n / N := by
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  rw [measureReal_measureOrbitAverage hT.measurable _ _ hB, inv_mul_le_iff₀ hN']
-  obtain ⟨L, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  rw [Finset.sum_range_add]
-  have h₁ : ∑ j ∈ Finset.range L, (σ : Measure X).real (T^[j] ⁻¹' B) ≤ L * D := by
-    refine (Finset.sum_le_card_nsmul _ _ D fun j hj ↦
-      h j (by have := Finset.mem_range.1 hj; omega)).trans_eq (by simp)
-  have h₂ : ∑ i ∈ Finset.range n, (σ : Measure X).real (T^[L + i] ⁻¹' B) ≤ n :=
-    (Finset.sum_le_card_nsmul _ _ 1 fun _ _ ↦ measureReal_le_one).trans_eq (by simp)
-  rw [mul_add, mul_div_cancel₀ _ hN'.ne']
-  push_cast
-  nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) n) hD]
-
-/-- The lower bound for orbit averages: if every `τ + 1` consecutive times away from the ends of the
-orbit segment carry a total mass at least `E`, the average mass is at least about
-`E / (τ + 1)`. -/
-private theorem le_measureOrbitAverage_real (hT : Continuous T) {E : ℝ} {τ l q N : ℕ}
-    (σ : ProbabilityMeasure X) {B : Set X} (hB : MeasurableSet B) (hq : l + τ ≤ q) (hN : q < N)
-    (h : ∀ a, l ≤ a → a + q < N + l →
-      E ≤ ∑ g ∈ Finset.range (τ + 1), (σ : Measure X).real (T^[a + g] ⁻¹' B)) :
-    (N - q) * E ≤ (τ + 1) * (N * (measureOrbitAverage T (σ : Measure X) N).real B) := by
-  have hN' : (N : ℝ) ≠ 0 := by exact_mod_cast (Nat.zero_lt_of_lt hN).ne'
-  let t (j : ℕ) : ℝ := (σ : Measure X).real (T^[j] ⁻¹' B)
-  rw [measureReal_measureOrbitAverage hT.measurable _ _ hB, mul_inv_cancel_left₀ hN']
-  have hcol (g : ℕ) (hg : g ∈ Finset.range (τ + 1)) :
-      ∑ i ∈ Finset.range (N - q), t (l + i + g) ≤ ∑ j ∈ Finset.range N, t j := by
-    have hg := Finset.mem_range.1 hg
-    calc ∑ i ∈ Finset.range (N - q), t (l + i + g)
-        = ∑ i ∈ Finset.range (N - q), t (l + g + i) :=
-          Finset.sum_congr rfl fun i _ ↦ by rw [add_right_comm]
-      _ ≤ ∑ j ∈ Finset.range (l + g + (N - q)), t j := by
-          rw [Finset.sum_range_add]
-          exact le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ ↦ measureReal_nonneg)
-      _ ≤ ∑ j ∈ Finset.range N, t j :=
-          Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_subset_range.2 (by omega))
-            fun _ _ _ ↦ measureReal_nonneg
-  calc ((N : ℝ) - q) * E = ∑ _i ∈ Finset.range (N - q), E := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_sub hN.le]
-    _ ≤ ∑ i ∈ Finset.range (N - q), ∑ g ∈ Finset.range (τ + 1), t (l + i + g) :=
-        Finset.sum_le_sum fun i hi ↦
-          h (l + i) (by omega) (by have := Finset.mem_range.1 hi; omega)
-    _ ≤ ∑ _g ∈ Finset.range (τ + 1), ∑ j ∈ Finset.range N, t j := by
-        rw [Finset.sum_comm]
-        exact Finset.sum_le_sum hcol
-    _ = _ := by
-        simp only [t, Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add_one]
-
 /-- The lower bound over a window of `τ + 1` times: the Gibbs probability of a spanning set gives
 the preimages under `T^[a + g]`, `g ≤ τ`, of a set containing a Bowen ball around `x` a total mass
 at least `D⁻¹ exp (-n p + S_n φ x)`. -/
@@ -532,9 +477,9 @@ private theorem exists_real_le_of_mapClusterPt (hT : Continuous T) {r c p : ℝ}
     ((tendsto_const_div_atTop_nhds_zero_nat (n : ℝ)).comp
       (tendsto_add_atTop_nat 1)).eventually_lt_const (by positivity)
   refine ProbabilityMeasure.measureReal_le_of_mapClusterPt_of_isOpen hν hB (hF ?_)
-  filter_upwards [hlim, eventually_ge_atTop n] with N hN hnN
-  refine (measureOrbitAverage_real_le hT N.succ_pos (hnN.trans N.le_succ) _ hB.measurableSet
-    (D := D * E) (by positivity) fun j hj ↦ ?_).trans (by linarith)
+  filter_upwards [hlim] with N hN
+  refine (measureReal_measureOrbitAverage_le_add_div hT.measurable _ hB.measurableSet
+    (D := D * E) (n := n) (N := N + 1) (by positivity) fun j hj ↦ ?_).trans (by linarith)
   refine gibbsFinset_real_preimage_le hT hr hC₀.le hK hC hj (hne N) (hs N) (hc N) x
     hB.measurableSet fun y hy i hi ↦ ?_
   simp only [SetRel.mem_ball, mem_dynEntourage, mem_ofPred_eq] at hy
@@ -583,9 +528,9 @@ private theorem exists_le_real_of_mapClusterPt (hT : Continuous T) (hspec : HasW
   have hle : E / (2 * (τ + 1) * D) ≤ (ν : Measure X).real B := by
     refine ProbabilityMeasure.le_measureReal_of_mapClusterPt_of_isClosed hν hB (hF ?_)
     filter_upwards [eventually_ge_atTop (2 * q)] with N hN
-    have h := le_measureOrbitAverage_real hT (E := E / D) (τ := τ) (l := m) (q := q) (N := N + 1)
-      (gibbsFinsetProbability (s N) (hne N) (birkhoffSum T φ (N + 1))) hB.measurableSet
-      (by omega) (by omega) fun a ha haN ↦ by
+    have h := sub_mul_le_mul_measureReal_measureOrbitAverage hT.measurable
+      (gibbsFinsetProbability (s N) (hne N) (birkhoffSum T φ (N + 1)) : Measure X) hB.measurableSet
+      (E := E / D) (τ := τ) (l := m) (q := q) (N := N + 1) (by omega) (by omega) fun a ha haN ↦ by
         obtain ⟨b, hb⟩ := Nat.exists_eq_add_of_le (show a + n + 2 * τ ≤ N + 1 by omega)
         rw [div_le_iff₀' hD]
         exact exp_le_mul_sum_gibbsFinset_real_preimage hT hc₀.le (min_le_left _ _) hτ hK hM hm hE
