@@ -5,18 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
+public import Mathlib.Topology.Algebra.Order.Archimedean
 
-import Mathlib.Algebra.QuadraticDiscriminant
-import Mathlib.Topology.Algebra.Order.Archimedean
-import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
 
 /-!
 # Increments of functions whose rational quadratic combinations are monotone
 
 If `f + 2 q g + q² h` is monotone for every rational `q`, then the increments of `g` are controlled
 by those of `f` and `h`: the quadratic polynomial `(f b - f a) + 2 x (g b - g a) + x² (h b - h a)`
-is nonnegative for rational `x`, hence for real `x` by density, so its discriminant is nonpositive.
+is nonnegative for rational `x`, so `TauCeti.sq_le_mul_of_forall_rat_nonneg` applies to it.
 Only countably many functions are involved, so the hypothesis can hold almost surely for the paths
 of processes.
 
@@ -37,19 +35,15 @@ public section
 namespace TauCeti
 
 /-- If `f + 2 q g + q² h` is monotone for every rational `q`, then the increments of `g` satisfy
-`(g b - g a) ^ 2 ≤ (f b - f a) (h b - h a)`. -/
-theorem sq_sub_le_mul_of_forall_rat_monotone {ι : Type*} [LinearOrder ι] {f g h : ι → ℝ}
+`(g b - g a) ^ 2 ≤ (f b - f a) (h b - h a)`. The functions take values in an Archimedean ordered
+field with its order topology, for instance `ℝ`. -/
+theorem sq_sub_le_mul_of_forall_rat_monotone {ι K : Type*} [LinearOrder ι] [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] [Archimedean K] [TopologicalSpace K] [OrderTopology K]
+    {f g h : ι → K}
     (hmono : ∀ q : ℚ, Monotone fun t ↦ f t + 2 * q * g t + q ^ 2 * h t) (a b : ι) :
     (g b - g a) ^ 2 ≤ (f b - f a) * (h b - h a) := by
   wlog hab : a ≤ b generalizing a b
   · linarith [this b a (le_of_not_ge hab)]
-  have key (x : ℝ) : 0 ≤ (h b - h a) * (x * x) + 2 * (g b - g a) * x + (f b - f a) := by
-    refine Rat.denseRange_cast.induction_on
-      (p := fun x : ℝ ↦ 0 ≤ (h b - h a) * (x * x) + 2 * (g b - g a) * x + (f b - f a)) x
-      (isClosed_le (by fun_prop) (by fun_prop)) fun q ↦ ?_
-    linarith [hmono q hab]
-  have := discrim_le_zero key
-  rw [discrim] at this
-  linarith
+  exact sq_le_mul_of_forall_rat_nonneg fun q ↦ by linarith [hmono q hab]
 
 end TauCeti

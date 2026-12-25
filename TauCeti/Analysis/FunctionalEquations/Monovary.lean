@@ -8,8 +8,7 @@ module
 public import Mathlib.Algebra.Order.Monovary
 public import Mathlib.Topology.Algebra.Order.Archimedean
 public import TauCeti.Algebra.Order.BigOperators.Fin
-import Mathlib.Algebra.QuadraticDiscriminant
-import Mathlib.Topology.Algebra.Order.Field
+import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
 
 /-!
 # Monovarying sums force an affine relation
@@ -92,15 +91,10 @@ theorem sub_mul_sub_eq_sub_mul_sub_of_monovary_sum
     (h : ∀ n, Monovary (fun x : Fin n → X ↦ ∑ i, f (x i))
       (fun x : Fin n → X ↦ ∑ i, g (x i))) (a b c d : X) :
     (f b - f a) * (g d - g c) = (g b - g a) * (f d - f c) := by
-  have hp (t : K) :
-      0 ≤ (t * (f b - f a) + (f d - f c)) *
-        (t * (g b - g a) + (g d - g c)) := by
-    refine Rat.denseRange_cast.induction_on t (isClosed_le continuous_const (by fun_prop)) ?_
-    exact monovary_sum_rat_increments h a b c d
-  have hd := discrim_le_zero (a := (f b - f a) * (g b - g a))
-    (b := (f b - f a) * (g d - g c) + (g b - g a) * (f d - f c))
-    (c := (f d - f c) * (g d - g c)) (fun t ↦ by nlinarith only [hp t])
-  dsimp [discrim] at hd
+  have hd := sq_le_mul_of_forall_rat_nonneg (a := (f d - f c) * (g d - g c))
+    (b := ((f b - f a) * (g d - g c) + (g b - g a) * (f d - f c)) / 2)
+    (c := (f b - f a) * (g b - g a)) fun q ↦ by
+      linarith [monovary_sum_rat_increments h a b c d q]
   nlinarith [sq_nonneg ((f b - f a) * (g d - g c) - (g b - g a) * (f d - f c))]
 
 /-- The case of `exists_mul_add_of_monovary_sum_of_infinite` in which the sample sums vary
