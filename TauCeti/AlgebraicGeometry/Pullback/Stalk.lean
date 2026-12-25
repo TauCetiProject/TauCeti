@@ -41,9 +41,9 @@ gives the local comparisons at `x'`:
 * `π` has ramification index one at `x'`, with no condition on the local rings
   (`CategoryTheory.IsPullback.ramificationIdxAt_eq_one_of_field`).
 
-For a morphism `f : X ⟶ Y` and a morphism `f' : X' ⟶ Y'` of base changes lying over it, flat
-at `x'`, the multiplicativity of ramification indices then shows that `f'` has the same
-ramification index at `x'` as `f` at `x`
+For a morphism `f : X ⟶ Y` and a morphism `f' : X' ⟶ Y'` of base changes lying over it, the
+same maximal-ideal generation at `x'` and at `f' x'` shows that `f'` has the same ramification
+index at `x'` as `f` at `x`, with no flatness assumption on `f'`
 (`CategoryTheory.IsPullback.ramificationIdxAt_eq_of_field`). The residue comparison, that
 `κ(x')` is a quotient of `κ(x) ⊗[K] K'` when `κ(x)` is algebraic over `K`, is
 `AlgebraicGeometry.Scheme.Pullback.ofPointTensor_surjective` in
@@ -204,24 +204,23 @@ theorem ramificationIdxAt_eq_one_of_field (x' : X')
 include hX in
 /-- **Ramification indices are unchanged by extending the constants at separable points.** Let
 `f : X ⟶ Y` be a morphism between schemes over `K` and `f' : X' ⟶ Y'` a morphism between their base
-changes to `K'` lying over it. At a point `x'` of `X'` where `f'` is flat, suppose that `κ(x)` and
-`κ(y)` are algebraic over `K` with `K' ⊗[K] κ(x)` and `K' ⊗[K] κ(y)` reduced, where `x = π x'` and
+changes to `K'` lying over it. At a point `x'` of `X'`, suppose that `κ(x)` and `κ(y)` are
+algebraic over `K` with `K' ⊗[K] κ(x)` and `K' ⊗[K] κ(y)` reduced, where `x = π x'` and
 `y = π_Y (f' x')`. Then `f'` has the same ramification index at `x'` as `f` at `x`. -/
 theorem ramificationIdxAt_eq_of_field {Y Y' : Scheme.{u}} [Y.Over (Spec (.of K))]
     [Y'.Over (Spec (.of K'))] {πY : Y' ⟶ Y}
     (hY : IsPullback πY (Y' ↘ Spec (.of K')) (Y ↘ Spec (.of K))
       (Spec.map (CommRingCat.ofHom (algebraMap K K'))))
     {f : X ⟶ Y} {f' : X' ⟶ Y'} (hf : f' ≫ πY = π ≫ f) (x' : X')
-    (hflat : (f'.stalkMap x').hom.Flat)
     [Algebra.IsAlgebraic K (X.residueField (π x'))]
     [IsReduced (K' ⊗[K] X.residueField (π x'))]
     [Algebra.IsAlgebraic K (Y.residueField (πY (f' x')))]
     [IsReduced (K' ⊗[K] Y.residueField (πY (f' x')))] :
     f'.ramificationIdxAt x' = f.ramificationIdxAt (π x') := by
   have : Flat π := MorphismProperty.of_isPullback hX.flip inferInstance
-  have h := f'.ramificationIdxAt_comp_of_flat_stalkMap πY x' hflat
-  rw [hf, π.ramificationIdxAt_comp f x', hX.ramificationIdxAt_eq_one_of_field x',
-    hY.ramificationIdxAt_eq_one_of_field (f' x'), one_mul, mul_one] at h
+  have h := f'.ramificationIdxAt_comp_of_map_maximalIdeal_eq πY x'
+    (hY.map_maximalIdeal_stalkMap_eq_of_field (f' x'))
+  rw [hf, π.ramificationIdxAt_comp f x', hX.ramificationIdxAt_eq_one_of_field x', one_mul] at h
   exact h.symm
 
 end CategoryTheory.IsPullback
