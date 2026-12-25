@@ -10,6 +10,7 @@ import TauCeti.LinearAlgebra.Monomial
 public import TauCeti.RingTheory.HahnSeries.Twist
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 import TauCeti.RingTheory.HahnSeries.Map
+import TauCeti.RingTheory.PowerSeries.CyclotomicSeries
 
 /-!
 # Rescaling formal Laurent series
@@ -50,6 +51,8 @@ Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series resca
   via `zpowersRescaleAction q` is `rescale (q ^ a.toAdd)`.
 * `TauCeti.LaurentSeries.rescale_eq_self_iff_mem_range_C`: under multiplicative cancellation,
   the fixed series for an infinite-order unit are exactly the constants.
+* `TauCeti.LaurentSeries.rescale_mapRingHom_C_eq_self_iff_mem_range_C`: over any commutative
+  semiring, the series fixed by the generic rescaling `X ↦ (1 + Y) X` are exactly the constants.
 * `TauCeti.LaurentSeries.rescale_single`: rescaling a monomial.
 * `TauCeti.LaurentSeries.orderTop_rescale` and `TauCeti.LaurentSeries.leadingCoeff_rescale`:
   rescaling preserves the order and multiplies the leading coefficient by `a` to the power of the
@@ -188,6 +191,36 @@ theorem mapRingHom_rescale {S : Type*} [CommSemiring S] (φ : R →+* S) (a : R�
     mapRingHom φ (rescale a f) = rescale (Units.map φ.toMonoidHom a) (mapRingHom φ f) := by
   ext n
   simp [← map_zpow]
+
+/-- After adjoining a variable `Y` to the coefficients, the Laurent series over `R` fixed by the
+rescaling `X ↦ (1 + Y) X` are exactly the constants. In contrast to
+`TauCeti.LaurentSeries.rescale_eq_self_iff_mem_range_C`, nonzero coefficients need not be
+cancellable. -/
+theorem rescale_mapRingHom_C_eq_self_iff_mem_range_C {u : R⟦X⟧ˣ}
+    (hu : (u : R⟦X⟧) = 1 + PowerSeries.X) (f : R⸨X⸩) :
+    rescale u (mapRingHom PowerSeries.C f) = mapRingHom PowerSeries.C f ↔
+      f ∈ Set.range HahnSeries.C := by
+  refine ⟨fun h ↦ ⟨f.coeff 0, HahnSeries.ext <| funext fun n ↦ ?_⟩, ?_⟩
+  · obtain rfl | hn := eq_or_ne n 0
+    · rw [HahnSeries.C_apply, coeff_single_same]
+    rw [HahnSeries.C_apply, coeff_single_of_ne hn]
+    -- `u ^ n` fixes the coefficient `a` of degree `n`, and hence so does `u ^ m` for `m = |n|`.
+    have hfix : ((u ^ n : R⟦X⟧ˣ) : R⟦X⟧) * PowerSeries.C (f.coeff n) =
+        PowerSeries.C (f.coeff n) := by
+      simpa using congrArg (HahnSeries.coeff · n) h
+    obtain ⟨m, hm, hfix⟩ : ∃ m : ℕ, m ≠ 0 ∧
+        (u : R⟦X⟧) ^ m * PowerSeries.C (f.coeff n) = PowerSeries.C (f.coeff n) := by
+      obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
+      · exact ⟨m, by simpa using hn, by simpa using hfix⟩
+      · refine ⟨m, by simpa using hn, ?_⟩
+        conv_lhs => rw [← hfix]
+        rw [← mul_assoc, zpow_neg, zpow_natCast, ← Units.val_pow_eq_pow_val, Units.mul_inv,
+          one_mul]
+    -- The coefficient of `Y ^ m` in `(1 + Y) ^ m a = a` is `a = 0`.
+    simpa [hu, PowerSeries.coeff_mul_C, PowerSeries.coeff_C, hm, PowerSeries.coeff_one_add_X_pow]
+      using (congrArg (PowerSeries.coeff m) hfix).symm
+  · rintro ⟨r, rfl⟩
+    simp [HahnSeries.C_apply]
 
 /-- A rescaling of a refined parameter is compatible with the original rescaling
 when its `d`-th power is the image of the original unit. -/
