@@ -40,8 +40,6 @@ recorded in `TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiSplit`.
   multiple of `J(g, z)`, then `J(g, z)` is invertible.
 * `Matrix.blockConjDenom_eq_map_star_blockDenom`: `J'(g, z)` is the entrywise conjugate of
   `J(g, zᴴ)`.
-* `Matrix.mul_nonsing_inv_sub_conjTranspose`: the skew-hermitian part of a quotient,
-  `P Q⁻¹ - (P Q⁻¹)ᴴ = Q⁻ᴴ (Qᴴ P - Pᴴ Q) Q⁻¹`.
 
 ## References
 
@@ -183,17 +181,6 @@ end CommRing
 section StarRing
 
 variable [CommRing R] [StarRing R]
-
-/-- For square matrices `P` and `Q`, `P Q⁻¹ - (P Q⁻¹)ᴴ = Q⁻ᴴ (Qᴴ P - Pᴴ Q) Q⁻¹`. If `Q` is not
-invertible, both sides are `0`. -/
-theorem mul_nonsing_inv_sub_conjTranspose [DecidableEq n] (P Q : Matrix n n R) :
-    P * Q⁻¹ - (P * Q⁻¹)ᴴ = Q⁻¹ᴴ * (Qᴴ * P - Pᴴ * Q) * Q⁻¹ := by
-  by_cases hQ : IsUnit Q.det
-  · have hQh : IsUnit Qᴴ.det := by rwa [det_conjTranspose, isUnit_star]
-    rw [Matrix.mul_sub, Matrix.sub_mul, ← Matrix.mul_assoc _ Pᴴ,
-      mul_nonsing_inv_cancel_right _ _ hQ, conjTranspose_mul, conjTranspose_nonsing_inv,
-      nonsing_inv_mul_cancel_left _ _ hQh]
-  · simp [nonsing_inv_apply_not_isUnit _ hQ]
 
 /-- The **conjugate automorphy factor** `J'(g, z) = conj C zᵀ + conj D` of a block matrix
 `g = [[A, B], [C, D]]` at a square matrix `z`, where `conj` is the entrywise involution. It is the
