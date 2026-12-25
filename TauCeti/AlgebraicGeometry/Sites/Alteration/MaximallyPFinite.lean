@@ -102,12 +102,11 @@ theorem isMaximallyPFinite_of_isPullback {W : S.Alt} {fst : W ⟶ X} {snd : W �
     (h : IsPullback fst snd f g)
     (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
     (hf : f.hom.left.IsMaximallyPFinite P) : snd.hom.left.IsMaximallyPFinite P := by
-  let e := h.isoIsPullback _ _ (isPullback f g)
-  have : IsIso e.hom.hom.left := ((forget S ⋙ Over.forget S).mapIso e).isIso_hom
-  rw [← h.isoIsPullback_hom_snd _ _ (isPullback f g)]
+  obtain ⟨e, he, he₂⟩ := exists_isIso_comp_pullbackSnd h
+  rw [← he₂]
   exact (isMaximallyPFinite_pullbackSnd f g hP hf).comp
     (Scheme.Hom.isMaximallyPFinite_of_isIso _ P)
     (Scheme.Hom.isMaximallyDominating_of_isOpenImmersion _)
-    (fun y _ ↦ e.hom.hom.left.surjective y)
+    (fun y _ ↦ e.surjective y)
 
 end AlgebraicGeometry.Scheme.Alt

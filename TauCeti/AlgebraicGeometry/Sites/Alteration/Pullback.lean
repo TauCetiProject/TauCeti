@@ -31,6 +31,8 @@ product in alt/S keeps only the closure of the diagonal generic part.
   projections `AlgebraicGeometry.Scheme.Alt.pullbackFst` and
   `AlgebraicGeometry.Scheme.Alt.pullbackSnd`.
 * `AlgebraicGeometry.Scheme.Alt.isPullback`: these projections form a fibre product square.
+* `AlgebraicGeometry.Scheme.Alt.exists_isIso_comp_pullbackSnd`: in any fibre product square of
+  alt/S, a side is an isomorphism followed by the chosen projection.
 * `AlgebraicGeometry.Scheme.Alt.hasFiniteLimits`: alt/S has finite limits.
 
 ## References
@@ -122,6 +124,18 @@ theorem isPullback : IsPullback (pullbackFst f g) (pullbackSnd f g) f g :=
         apply pullback.hom_ext
         · simpa using congrArg (fun φ ↦ φ.hom.left) h₁
         · simpa using congrArg (fun φ ↦ φ.hom.left) h₂)
+
+variable {f g} in
+/-- In a fibre product square of alt/S, the side parallel to `f` is an isomorphism of schemes
+followed by the chosen projection `pullbackSnd f g`. -/
+theorem exists_isIso_comp_pullbackSnd {W : S.Alt} {fst : W ⟶ X} {snd : W ⟶ Y}
+    (h : IsPullback fst snd f g) :
+    ∃ e : W.left ⟶ (pullbackObj f g).left, IsIso e ∧
+      e ≫ (pullbackSnd f g).hom.left = snd.hom.left := by
+  let e := h.isoIsPullback _ _ (isPullback f g)
+  refine ⟨e.hom.hom.left, ((forget S ⋙ Over.forget S).mapIso e).isIso_hom, ?_⟩
+  rw [← h.isoIsPullback_hom_snd _ _ (isPullback f g), ObjectProperty.FullSubcategory.comp_hom,
+    Over.comp_left]
 
 /-- Over a locally noetherian base, alt/S has fibre products. -/
 instance : HasPullbacks S.Alt :=

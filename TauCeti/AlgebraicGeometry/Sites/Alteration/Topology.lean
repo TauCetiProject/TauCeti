@@ -68,8 +68,9 @@ reduced and maximally dominating over `S`, so nothing is discarded; for a proper
   are `alt_P`-coverings for every `P`.
 * `AlgebraicGeometry.Scheme.Alt.generate_singleton_mem_topology_of_setOf_prime_subset`: when `P`
   contains every prime, every proper surjective morphism of alt/S is an `alt_P`-covering.
-* `AlgebraicGeometry.Scheme.Alt.exists_mem_range_of_mem_topology`: every `alt_P`-covering sieve is
-  surjective on points, for every `P`, so that for instance `𝔾_m ⟶ 𝔸¹` is not a covering.
+* `AlgebraicGeometry.Scheme.Alt.exists_mem_range_of_mem_topology` and
+  `AlgebraicGeometry.Scheme.Alt.exists_mem_range_of_ofArrows_mem_topology`: every `alt_P`-covering
+  sieve is surjective on points, for every `P`, so that for instance `𝔾_m ⟶ 𝔸¹` is not a covering.
 
 ## References
 
@@ -117,9 +118,16 @@ instance isProper_pullbackSnd [IsProper f.hom.left] : IsProper (pullbackSnd f g)
   rw [pullbackSnd_hom_left]
   infer_instance
 
-/-- The base change in alt/S of a proper surjective morphism is surjective, although
-`(X ×_Z Y)^md` discards the vertical components of `X ×_Z Y`. -/
-instance surjective_pullbackSnd [IsProper f.hom.left] [Surjective f.hom.left] :
+/-- The base change in alt/S of a universally closed morphism is universally closed. -/
+instance universallyClosed_pullbackSnd [UniversallyClosed f.hom.left] :
+    UniversallyClosed (pullbackSnd f g).hom.left := by
+  rw [pullbackSnd_hom_left]
+  infer_instance
+
+/-- The base change in alt/S of a universally closed surjective (for instance proper surjective)
+morphism is surjective, although `(X ×_Z Y)^md` discards the vertical components of
+`X ×_Z Y`. -/
+instance surjective_pullbackSnd [UniversallyClosed f.hom.left] [Surjective f.hom.left] :
     Surjective (pullbackSnd f g).hom.left := by
   -- Every component-generic point of `Y` lies under a point of the generic fibre of `X ×_Z Y`
   -- over `S`, hence in the image of `(X ×_Z Y)^md`, and this image is closed.
@@ -245,6 +253,21 @@ theorem singleton_mem_properPrecoverage_iff {X Y : S.Alt} (f : Y ⟶ X) :
   rintro _ _ ⟨⟩
   exact h
 
+/-- A nonempty indexed family is a proper generating family exactly when its members are proper,
+surjective and maximally `P`-finite. -/
+@[simp]
+theorem ofArrows_mem_properPrecoverage_iff {X : S.Alt} {ι : Type*} {Y : ι → S.Alt}
+    {f : ∀ i, Y i ⟶ X} :
+    Presieve.ofArrows Y f ∈ properPrecoverage S P X ↔
+      Nonempty ι ∧ ∀ i, IsProper (f i).hom.left ∧ Surjective (f i).hom.left ∧
+        (f i).hom.left.IsMaximallyPFinite P := by
+  rw [mem_properPrecoverage_iff]
+  constructor
+  · rintro ⟨⟨_, _, ⟨i⟩⟩, hR⟩
+    exact ⟨⟨i⟩, fun i ↦ hR _ (Presieve.ofArrows.mk i)⟩
+  · rintro ⟨⟨i⟩, hR⟩
+    exact ⟨⟨_, _, Presieve.ofArrows.mk i⟩, fun _ _ ⟨i⟩ ↦ hR i⟩
+
 /-- Membership in the generating families of the topology of `P`-alterations. -/
 theorem mem_precoverage_iff {X : S.Alt} {R : Presieve X} :
     R ∈ precoverage S P X ↔
@@ -262,17 +285,6 @@ theorem precoverage_mono {P Q : Set ℕ} (hPQ : P ⊆ Q) : precoverage S P ≤ p
 section BaseChange
 
 variable [IsLocallyNoetherian S]
-
-/-- In a fibre product square of alt/S, the side parallel to `f` is an isomorphism followed by
-the chosen projection `pullbackSnd f g`. -/
-private theorem exists_isIso_comp_pullbackSnd {W X Y Z : S.Alt} {f : X ⟶ Z} {g : Y ⟶ Z}
-    {fst : W ⟶ X} {snd : W ⟶ Y} (h : IsPullback fst snd f g) :
-    ∃ e : W.left ⟶ (pullbackObj f g).left, IsIso e ∧
-      e ≫ (pullbackSnd f g).hom.left = snd.hom.left := by
-  let e := h.isoIsPullback _ _ (isPullback f g)
-  refine ⟨e.hom.hom.left, ((forget S ⋙ Over.forget S).mapIso e).isIso_hom, ?_⟩
-  rw [← h.isoIsPullback_hom_snd _ _ (isPullback f g), ObjectProperty.FullSubcategory.comp_hom,
-    Over.comp_left]
 
 /-- **Base change of `P`-decomposed étale families.** Suppose that `P` contains no prime, or every
 prime but at most one. Then the `P`-decomposed étale families are stable under base change in
@@ -303,11 +315,9 @@ theorem isStableUnderBaseChange_properPrecoverage
     (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton) :
     (properPrecoverage S P).IsStableUnderBaseChange where
   mem_coverings_of_isPullback {ι X'} Xs f hf Y g Ps p₁ p₂ h := by
-    rw [mem_properPrecoverage_iff] at hf ⊢
-    obtain ⟨⟨_, _, ⟨i⟩⟩, hR⟩ := hf
-    refine ⟨⟨_, _, Presieve.ofArrows.mk i⟩, ?_⟩
-    rintro _ _ ⟨j⟩
-    obtain ⟨hp, hs, hm⟩ := hR _ (Presieve.ofArrows.mk j)
+    rw [ofArrows_mem_properPrecoverage_iff] at hf ⊢
+    refine ⟨hf.1, fun j ↦ ?_⟩
+    obtain ⟨hp, hs, hm⟩ := hf.2 j
     obtain ⟨e, he, he₂⟩ := exists_isIso_comp_pullbackSnd (h j).flip
     have := hp
     have := hs
@@ -404,7 +414,7 @@ theorem generate_singleton_mem_topology_of_setOf_prime_subset (hP : {q | q.Prime
   generate_singleton_mem_topology f
     ((Hom.isMaximallyPFinite_iff_of_setOf_prime_subset _ hP).mpr fun _ hx ↦ residueDegree_pos f hx)
 
-section JointlySurjective
+section PointSurjectivity
 
 variable [IsLocallyNoetherian S]
 
@@ -453,12 +463,12 @@ theorem exists_mem_range_of_mem_topology {X : S.Alt} {R : Sieve X} (hR : R ∈ t
   exact ⟨Y, f, by simpa using hf, hx⟩
 
 /-- Every `alt_P`-covering family is jointly surjective on points. -/
-theorem jointlySurjective_of_mem_topology {X : S.Alt} {ι : Type*} {Y : ι → S.Alt}
+theorem exists_mem_range_of_ofArrows_mem_topology {X : S.Alt} {ι : Type*} {Y : ι → S.Alt}
     {f : ∀ i, Y i ⟶ X} (h : Sieve.ofArrows Y f ∈ topology S P X) (x : X.left) :
     ∃ i, x ∈ range (f i).hom.left := by
   obtain ⟨Z, g, ⟨W, a, b, ⟨i⟩, rfl⟩, z, rfl⟩ := exists_mem_range_of_mem_topology h x
   exact ⟨i, a.hom.left z, by simp⟩
 
-end JointlySurjective
+end PointSurjectivity
 
 end AlgebraicGeometry.Scheme.Alt
