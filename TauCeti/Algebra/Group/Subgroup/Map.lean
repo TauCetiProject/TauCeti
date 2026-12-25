@@ -78,6 +78,8 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
 * `Subgroup.map_map_conj`: the image of a conjugate subgroup is the conjugate of the image.
 * `Subgroup.comap_map_conj`: the preimage of a conjugate subgroup is the conjugate of the
   preimage.
+* `Subgroup.mem_normalizer_iff_comap_conj_eq`: `g` normalizes `R` if and only if the preimage of
+  `R` under conjugation by `g` is `R`.
 * `Subgroup.normal_subgroupOf_map_range`, `AddSubgroup.normal_addSubgroupOf_map_range`: the image
   of a normal subgroup is normal in the range of the homomorphism.
 * `Subgroup.map_quotientGroupMap_map_mk'`: taking images in quotients commutes with the maps
@@ -573,6 +575,13 @@ theorem _root_.Subgroup.comap_map_conj (R : Subgroup H) (f : G →* H) (g : G) :
   ext x
   rw [Subgroup.mem_comap, Subgroup.mem_map_equiv, Subgroup.mem_map_equiv, Subgroup.mem_comap,
     MulAut.conj_symm_apply, MulAut.conj_symm_apply, map_mul, map_mul, map_inv]
+
+/-- An element `g` normalizes a subgroup `R` if and only if the preimage of `R` under conjugation
+by `g` is `R`. This is the preimage form of Mathlib's `Subgroup.mem_normalizer_iff_map_conj_eq`. -/
+theorem _root_.Subgroup.mem_normalizer_iff_comap_conj_eq {R : Subgroup G} {g : G} :
+    g ∈ Subgroup.normalizer (R : Set G) ↔ R.comap (MulAut.conj g).toMonoidHom = R := by
+  rw [← inv_mem_iff, Subgroup.mem_normalizer_iff_map_conj_eq, map_inv, MulAut.inv_def,
+    MulEquiv.toMonoidHom_eq_coe, Subgroup.comap_equiv_eq_map_symm]
 
 /-- The image of a normal subgroup is normal in the range of the homomorphism: the range is the
 image of the whole group, which normalizes the image. -/

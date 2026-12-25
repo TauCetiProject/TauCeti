@@ -23,7 +23,8 @@ with no restriction on characteristic or reducedness. The weight characterizatio
 do not require connectedness of the base.
 
 The positive-root and simple-root characterizations identify the intrinsic definitions
-with the base of `SpecialLinear.diagonalRootDatum`. The construction uses
+with the base of `SpecialLinear.diagonalRootDatum`; in particular the simple roots are linearly
+independent (`SpecialLinear.linearIndepOn_isSimpleRoot`). The construction uses
 `SpecialLinear.rootSpaceEquiv`, `SpecialLinear.splitMaximalTorus`, and the existing
 upper-triangular tangent calculation. Indecomposability of the base is supplied by
 `TauCeti.mem_support_iff_isPos_and_forall_ne_add`.
@@ -128,6 +129,33 @@ theorem isSimpleRoot_iff_exists_diagonalSimpleRoot (α : ULift.{u} (Fin r) →�
   · rintro ⟨i, rfl⟩
     exact (isSimpleRoot_diagonalRoot_iff _).mpr
       ((mem_diagonalRootBase_support.{u} r _).mpr ⟨i, rfl⟩)
+
+omit [Nontrivial R] in
+variable (R r) in
+/-- Over every commutative ring, the simple roots of `SL_{r+1}` for the diagonal torus and the
+upper-triangular Borel are linearly independent over `ℤ` in the character lattice of the torus. -/
+theorem linearIndepOn_isSimpleRoot :
+    LinearIndepOn ℤ id {α | (splitMaximalTorus R r).IsSimpleRoot
+      (UpperTriangular.definingHopfIdeal R (r + 1)) α} := by
+  cases subsingleton_or_nontrivial R
+  · -- Over the zero ring there are no nontrivial weights, hence no simple roots.
+    have h : {α | (splitMaximalTorus R r).IsSimpleRoot
+        (UpperTriangular.definingHopfIdeal R (r + 1)) α} = ∅ := by
+      refine Set.eq_empty_iff_forall_notMem.mpr fun α hα ↦ ?_
+      have hpos := (((splitMaximalTorus R r).isSimpleRoot_iff _ α).mp hα).1
+      have hweight := (((splitMaximalTorus R r).isPositiveRoot_iff _ α).mp hpos).1
+      refine (Derivation.mem_nontrivialAdjointWeights.mp hweight).2 ?_
+      exact (Submodule.eq_bot_iff _).mpr fun x _ ↦ (Module.subsingleton R _).elim x 0
+    rw [h]
+    exact linearIndepOn_empty ℤ id
+  · have h : {α | (splitMaximalTorus R r).IsSimpleRoot
+        (UpperTriangular.definingHopfIdeal R (r + 1)) α} =
+        (diagonalRootDatum.{u} r).root '' (diagonalRootBase.{u} r).support := by
+      ext α
+      simp only [Set.mem_ofPred_eq, isSimpleRoot_iff_exists_diagonalSimpleRoot, Set.mem_image,
+        SetLike.mem_coe, mem_diagonalRootBase_support, exists_exists_eq_and, eq_comm (a := α)]
+    rw [h]
+    exact (diagonalRootBase.{u} r).linearIndepOn_root.id_image
 
 /-- Bourbaki numbering as an equivalence onto the intrinsic simple roots of the standard
 special-linear torus and Borel. -/

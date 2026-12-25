@@ -31,6 +31,8 @@ multiplied by `a_w⁻¹`; it has the root `1` exactly when `c` has the root `a_w
 ## Main results
 
 * `TauCeti.ThetaLift.DescentPair.thetaCharHom_namingUnit`: the naming unit names the tame part.
+* `TauCeti.ThetaLift.DescentPair.namingUnit_pow_eq_one_iff`: a power of the naming unit is `1`
+  exactly when the same power of the tame part is.
 * `TauCeti.ThetaLift.DescentPair.isRoot_one_scaledLabel_iff`: the scaled label has the root `1`
   iff the label has the root `a_w`.
 * `TauCeti.ThetaLift.DescentPair.scaledLabel_def`: the scaled label is `c.scaleRoots a_w⁻¹`.
@@ -75,6 +77,17 @@ theorem thetaCharHom_namingUnit :
     T.thetaCharHom (O.namingUnit w T hT) =
       MulChar.ofUnitHom (Circle.toUnits.comp (O.chosenTamePart w)) :=
   T.thetaCharHom_thetaCharMulEquiv _ _
+
+/-- A power of the naming unit `a_w` is `1` exactly when the same power of the tame part of `O` at
+`w` is: `T` names characters injectively. -/
+theorem namingUnit_pow_eq_one_iff (x : ℕ) :
+    O.namingUnit w T hT ^ x = 1 ↔ O.chosenTamePart w ^ x = 1 := by
+  have hinj := T.thetaCharHom_injective hT
+  rw [← hinj.eq_iff, map_pow, map_one, thetaCharHom_namingUnit, MulChar.ofUnitHom_eq,
+    ← MulChar.mulEquivToUnitHom_symm_apply, ← map_pow, MulEquiv.map_eq_one_iff]
+  simp only [MonoidHom.ext_iff, pow_apply, MonoidHom.comp_apply, one_apply]
+  refine forall_congr' fun g ↦ ?_
+  rw [← map_pow, map_eq_one_iff Circle.toUnits (by exact unitSphereToUnits_injective)]
 
 /-- The scaled label at `w` of a polynomial `c`: `c` with its roots multiplied by the inverse of
 the naming unit `a_w`. -/

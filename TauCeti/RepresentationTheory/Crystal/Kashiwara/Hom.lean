@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Option.NAry
 public import Mathlib.Logic.Equiv.Option
+public import Mathlib.Logic.Relation
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Tensor.Basic
 
 /-!
@@ -52,6 +53,9 @@ product is associative up to a strict isomorphism, and the crystals `T_λ` satis
 
 * `TauCeti.KashiwaraCrystal.Hom.isEmbedding_iff`: a morphism is an embedding exactly when it sends
   no element to `0` and is injective.
+* `TauCeti.KashiwaraCrystal.Hom.apply_eq_of_reflTransGen`: two morphisms which commute with the
+  lowering operators and agree at `u` agree at every element obtained from `u` by lowering
+  operators.
 * `TauCeti.KashiwaraCrystal.StrictIso.eq_transport`: the target of a strict isomorphism is the
   transport of its source.
 * `TauCeti.KashiwaraCrystal.StrictIso.ofBijective`: a strict morphism inducing a bijection
@@ -200,6 +204,20 @@ theorem IsStrict.comp {χ : Hom c₂ c₃} {ψ : Hom c₁ c₂} (hχ : χ.IsStri
   map_f i x := by
     simp only [comp_apply, ← Option.bind_assoc, hψ.map_f]
     simp only [Option.bind_assoc, hχ.map_f]
+
+/-- **Morphisms are determined by their value at one element**, on everything obtained from it by
+lowering operators: if two morphisms commute with the lowering operators and agree at `u`, then they
+agree at every `x` obtained from `u` by lowering operators. -/
+theorem apply_eq_of_reflTransGen {ψ χ : Hom c₁ c₂}
+    (hψ : ∀ i x, (c₁.f i x).bind ψ = (ψ x).bind (c₂.f i))
+    (hχ : ∀ i x, (c₁.f i x).bind χ = (χ x).bind (c₂.f i)) {u x : B₁}
+    (hx : Relation.ReflTransGen (fun x y => ∃ i, c₁.f i x = some y) u x) (hu : ψ u = χ u) :
+    ψ x = χ x := by
+  induction hx with
+  | refl => exact hu
+  | @tail y _ _ hy ih =>
+    obtain ⟨i, hi⟩ := hy
+    simpa only [hi, Option.bind_some, ih, ← hχ i y] using hψ i y
 
 /-! ### Embeddings -/
 

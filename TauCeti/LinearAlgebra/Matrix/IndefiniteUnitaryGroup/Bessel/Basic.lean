@@ -10,7 +10,9 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SplitGram
 import TauCeti.Algebra.GroupWithZero.Pi
+import TauCeti.Data.Matrix.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -24,6 +26,9 @@ block, the **split form** `TauCeti.splitGram ϱ T` pairs `e_a` with `e*_b` by `�
 hyperbolic pairs orthogonal to the middle block, and has Gram matrix `T` on the middle block. Its
 unitary group is `Matrix.unitaryGroupOf (TauCeti.splitGram ϱ T)`.
 
+The basis, the split form and the middle Gram matrix `diag(1_κ, -N)` are in
+`TauCeti/LinearAlgebra/Matrix/IndefiniteUnitaryGroup/Bessel/SplitGram.lean`.
+
 The basis vectors carry a **level** (`a` for `e_a`, `ϱ` on the middle block, `2ϱ - a` for `e*_a`)
 and a **floor** (`a` for `e_a` and `e*_a`, `ϱ` for `z`, `ϱ + 1` for `x_i`). The **frame** is
 `(e₀, …, e_{ϱ-1}, z)`, and the **frame Gram matrix** `T.frameGram γ` of `γ` is the matrix of the
@@ -31,12 +36,6 @@ products of the frame with its image under `γ`.
 
 ## Main definitions
 
-* `TauCeti.SplitIndex`, `TauCeti.BesselIndex`, `TauCeti.BesselIndex.z`: the index types for the
-  split form and the Bessel basis.
-* `TauCeti.hyperbolicGram`: the Gram matrix of hyperbolic planes indexed by any type and a middle
-  block `T`.
-* `TauCeti.splitGram`, `TauCeti.middleGram`: the split Gram matrix attached to a middle block `T`,
-  and the standard middle Gram matrix `diag(1_κ, -N)`.
 * `TauCeti.splitLevel`, `TauCeti.besselFloor`, `TauCeti.splitFloor`, `TauCeti.oppositeSplitIndex`,
   `TauCeti.besselFrame`: the level, floor, floor-preserving involution, and frame functions on
   `SplitIndex ϱ μ` and `BesselIndex ϱ κ`.
@@ -54,26 +53,10 @@ products of the frame with its image under `γ`.
 ## Main results
 
 * `TauCeti.card_subtype_le_splitFloor`: the number of basis vectors of floor at least `l`.
-* `TauCeti.isHermitian_hyperbolicGram`: the Gram matrix of hyperbolic planes and a hermitian `T`,
-  in particular the split form, is hermitian.
-* `TauCeti.star_dotProduct_splitGram_mulVec`: the value `h(v, v)` of the split form for `ϱ = 1`.
-* `TauCeti.isHermitian_middleGram`: `middleGram N` is hermitian when `star N = N`.
-* `TauCeti.map_middleGram`: `(middleGram N).map f = middleGram (f N)` for a ring map `f`.
-* `TauCeti.isUnit_splitGram`, `TauCeti.isUnit_middleGram`: the split form of an invertible middle
-  block is invertible, and `middleGram N` is invertible for a unit `N`.
-* `TauCeti.det_middleGram`: the determinant of `middleGram N` is `-N`.
-* `TauCeti.isHermitian_splitGram_middleGram_one`: the split form with middle Gram matrix
-  `diag(1_κ, -1)` is hermitian.
-* `TauCeti.splitGram_middleGram_one_mul_self`, `TauCeti.inv_splitGram_middleGram_one`: the split
-  form with middle Gram matrix `diag(1_κ, -1)` is an involution, and so its own inverse.
-* `TauCeti.conjTranspose_splitGram_middleGram_one`,
-  `TauCeti.splitGram_middleGram_one_mul_one_sub`, `TauCeti.one_sub_mul_splitGram_middleGram_one`:
-  the split form `J` with middle Gram matrix `diag(1_κ, -1)` satisfies `Jᴴ = J` and
-  `J (1 - J) = (1 - J) J = -(1 - J)`.
-* `TauCeti.splitGram_middleGram_one_mem_unitary`: the split form with middle Gram matrix
-  `diag(1_κ, -1)` is unitary.
 * `TauCeti.splitGram_middleGram_one_mulVec_eq_self_iff`: the vectors fixed by this split form,
   by the equations at the frame indices.
+* `Matrix.frameGram_map`: the frame Gram matrix commutes with applying a ring homomorphism
+  entrywise to the middle form and to the matrix.
 * `Matrix.frameGram_one`: the frame Gram matrix of `1` has the single entry `T z z`.
 * `Matrix.submatrix_castSucc_frameGram`: the first `ϱ` rows of `frameGram T γ` are the
   `e*`-coordinates of the image frame, for every `T`; `Matrix.frameGram_middleGram_apply_last`: for
@@ -154,6 +137,10 @@ products of the frame with its image under `γ`.
 
 ## References
 
+`Matrix.frameGram_map` is adapted from `New.Filling.leadingMinor_frameGram_map` in
+`src/New/Spanning/MainTerm/EnergyEstimate.lean` of leanprover-community/riemann-hypothesis
+at `bc0e48a9c6`, from lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic, PBC).
+
 The definitions are adapted from the Lean project grh-lean, also called riemann-hypothesis
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/General/Groups/BesselGroups.lean` (declarations `New.Shape.Form.splitGram`,
@@ -174,196 +161,7 @@ open Matrix
 
 namespace TauCeti
 
-/-! ### The basis, the split form, levels, floors, and the frame -/
-
-/-- The index set made of `ϱ` indices, a middle set `μ`, and `ϱ` further indices. -/
-abbrev SplitIndex (ϱ : ℕ) (μ : Type*) : Type _ := Fin ϱ ⊕ μ ⊕ Fin ϱ
-
-/-- The index set of the basis `e₀, …, e_{ϱ-1}, x_i (i ∈ κ), z, e*₀, …, e*_{ϱ-1}`. -/
-abbrev BesselIndex (ϱ : ℕ) (κ : Type*) : Type _ := SplitIndex ϱ (κ ⊕ Unit)
-
-/-- The index of the vector `z`. -/
-abbrev BesselIndex.z (ϱ : ℕ) (κ : Type*) : BesselIndex ϱ κ := Sum.inr (Sum.inl (Sum.inr ()))
-
-section HyperbolicGram
-
-variable {R : Type*} [Zero R] [One R] (κ : Type*) [DecidableEq κ] {μ : Type*} (T : Matrix μ μ R)
-
-/-- The Gram matrix of hyperbolic planes indexed by `κ` and a middle block with Gram matrix `T`:
-identity blocks pair the first and the last `κ`, `T` is the middle block, all else is zero. -/
-def hyperbolicGram : Matrix (κ ⊕ μ ⊕ κ) (κ ⊕ μ ⊕ κ) R :=
-  fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (fromBlocks T 0 0 0)
-
-/-- The matrix `hyperbolicGram κ T` as nested block matrices, with the outer identity blocks
-pairing the two isotropic summands. -/
-theorem hyperbolicGram_eq_fromBlocks :
-    hyperbolicGram κ T = fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (fromBlocks T 0 0 0) := (rfl)
-
-variable {κ}
-
-@[simp] lemma hyperbolicGram_inl_inl (a b : κ) :
-    hyperbolicGram κ T (.inl a) (.inl b) = 0 := (rfl)
-@[simp] lemma hyperbolicGram_inl_middle (a : κ) (j : μ) :
-    hyperbolicGram κ T (.inl a) (.inr (.inl j)) = 0 := (rfl)
-@[simp] lemma hyperbolicGram_middle_inl (i : μ) (b : κ) :
-    hyperbolicGram κ T (.inr (.inl i)) (.inl b) = 0 := (rfl)
-@[simp] lemma hyperbolicGram_middle_middle (i j : μ) :
-    hyperbolicGram κ T (.inr (.inl i)) (.inr (.inl j)) = T i j := (rfl)
-@[simp] lemma hyperbolicGram_inl_eStar (a b : κ) :
-    hyperbolicGram κ T (.inl a) (.inr (.inr b)) = (1 : Matrix κ κ R) a b := (rfl)
-@[simp] lemma hyperbolicGram_eStar_inl (a b : κ) :
-    hyperbolicGram κ T (.inr (.inr a)) (.inl b) = (1 : Matrix κ κ R) a b := (rfl)
-@[simp] lemma hyperbolicGram_middle_eStar (i : μ) (b : κ) :
-    hyperbolicGram κ T (.inr (.inl i)) (.inr (.inr b)) = 0 := (rfl)
-@[simp] lemma hyperbolicGram_eStar_middle (a : κ) (j : μ) :
-    hyperbolicGram κ T (.inr (.inr a)) (.inr (.inl j)) = 0 := (rfl)
-@[simp] lemma hyperbolicGram_eStar_eStar (a b : κ) :
-    hyperbolicGram κ T (.inr (.inr a)) (.inr (.inr b)) = 0 := (rfl)
-
-end HyperbolicGram
-
-/-- The Gram matrix of hyperbolic planes and a hermitian matrix is hermitian. In particular, the
-split form `splitGram ϱ T` of a hermitian matrix `T` is hermitian. -/
-theorem isHermitian_hyperbolicGram {R : Type*} [NonAssocSemiring R] [StarRing R] {κ : Type*}
-    [DecidableEq κ] {μ : Type*} {T : Matrix μ μ R} (hT : T.IsHermitian) :
-    (hyperbolicGram κ T).IsHermitian := by
-  ext (a | i | a) (b | j | b) <;> simp [hT.apply, (isHermitian_one (n := κ) (α := R)).apply]
-
-/-- The Gram matrix of `ϱ` hyperbolic planes and a middle block with Gram matrix `T`: the matrix
-`hyperbolicGram` for pairs indexed by `Fin ϱ`. -/
-abbrev splitGram {R : Type*} [Zero R] [One R] (ϱ : ℕ) {μ : Type*} (T : Matrix μ μ R) :
-    Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R := hyperbolicGram (Fin ϱ) T
-
-/-- Mapping a split Gram matrix maps its middle block and leaves the hyperbolic pairs unchanged. -/
-@[simp]
-theorem map_splitGram {R A F : Type*} [Zero R] [One R] [Zero A] [One A] [FunLike F R A]
-    [ZeroHomClass F R A] [OneHomClass F R A] (f : F) (ϱ : ℕ) {μ : Type*}
-    (T : Matrix μ μ R) : (splitGram ϱ T).map f = splitGram ϱ (T.map f) := by
-  have h (a b : Fin ϱ) : f ((1 : Matrix (Fin ϱ) (Fin ϱ) R) a b) =
-      (1 : Matrix (Fin ϱ) (Fin ϱ) A) a b :=
-    congrFun₂ (Matrix.map_one f (map_zero f) (map_one f)) a b
-  ext (a | i | a) (b | j | b) <;> simp [Matrix.map_apply, h]
-
-/-- The value of the split form for `ϱ = 1`, that is of a hyperbolic plane `(e, e')` plus `T`:
-for `v = xe + w + te'`, `h(v, v) = star x * t + star t * x + w*Tw`. -/
-theorem star_dotProduct_splitGram_mulVec {R : Type*} [Semiring R] [StarRing R] {μ : Type*}
-    [Fintype μ] (T : Matrix μ μ R) (v : SplitIndex 1 μ → R) :
-    star v ⬝ᵥ splitGram 1 T *ᵥ v =
-      star (v (.inl 0)) * v (.inr (.inr 0)) + star (v (.inr (.inr 0))) * v (.inl 0) +
-        star (fun i ↦ v (.inr (.inl i))) ⬝ᵥ T *ᵥ fun i ↦ v (.inr (.inl i)) := by
-  simp [dotProduct, mulVec, Fintype.sum_sum_type, Finset.mul_sum]
-  abel
-
-/-- The product of two split Gram matrices is the identity on the hyperbolic summands and
-has middle block `A * B`. -/
-theorem splitGram_mul_splitGram {R : Type*} [NonAssocSemiring R] {μ : Type*} [Fintype μ]
-    (ϱ : ℕ) (A B : Matrix μ μ R) :
-    splitGram ϱ A * splitGram ϱ B = fromBlocks 1 0 0 (fromBlocks (A * B) 0 0 1) := by
-  ext (i | i | i) (j | j | j) <;> simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
-
-/-- The split Gram matrix of an invertible middle block is invertible: its inverse is the split
-Gram matrix of the inverse block. -/
-theorem isUnit_splitGram {R : Type*} [Semiring R] {μ : Type*} [Fintype μ] [DecidableEq μ]
-    (ϱ : ℕ) {T : Matrix μ μ R} (hT : IsUnit T) : IsUnit (splitGram ϱ T) := by
-  obtain ⟨u, rfl⟩ := hT
-  exact ⟨⟨splitGram ϱ u, splitGram ϱ ↑u⁻¹, by simp [splitGram_mul_splitGram, fromBlocks_one],
-    by simp [splitGram_mul_splitGram, fromBlocks_one]⟩, rfl⟩
-
-section MiddleGram
-
-variable {R : Type*} [Zero R] [One R] [Neg R] {κ : Type*} [DecidableEq κ]
-
-/-- The Gram matrix `diag(1_κ, -N)` on the middle block `κ ⊕ {z}`. -/
-def middleGram (N : R) : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R := fromBlocks 1 0 0 (of fun _ _ ↦ -N)
-
-@[simp] lemma middleGram_inl_inl (N : R) (i j : κ) :
-    middleGram (κ := κ) N (.inl i) (.inl j) = (1 : Matrix κ κ R) i j := (rfl)
-@[simp] lemma middleGram_inl_inr (N : R) (i : κ) (u : Unit) :
-    middleGram (κ := κ) N (.inl i) (.inr u) = 0 := (rfl)
-@[simp] lemma middleGram_inr_inl (N : R) (u : Unit) (j : κ) :
-    middleGram (κ := κ) N (.inr u) (.inl j) = 0 := (rfl)
-@[simp] lemma middleGram_inr_inr (N : R) (u v : Unit) :
-    middleGram (κ := κ) N (.inr u) (.inr v) = -N := (rfl)
-
-end MiddleGram
-
-/-- Mapping `middleGram N` entrywise along a ring map gives `middleGram (f N)`. -/
-@[simp]
-theorem map_middleGram {R S : Type*} [Ring R] [Ring S] {κ : Type*} [DecidableEq κ]
-    (f : R →+* S) (N : R) : (middleGram (κ := κ) N).map f = middleGram (f N) := by
-  ext (i | u) (j | v) <;> simp [Matrix.one_apply, apply_ite f]
-
-/-- The middle Gram matrix `diag(1_κ, -N)` is hermitian when `N` is self-adjoint. -/
-theorem isHermitian_middleGram {R : Type*} [Ring R] [StarRing R] {κ : Type*} [DecidableEq κ]
-    {N : R} (hN : star N = N) : (middleGram (κ := κ) N).IsHermitian := by
-  ext (i | u) (j | v) <;> simp [hN, (isHermitian_one (n := κ) (α := R)).apply]
-
-/-- The middle Gram matrix `diag(1_κ, -N)` of a unit `N` is invertible, with inverse
-`diag(1_κ, -N⁻¹)`. -/
-theorem isUnit_middleGram {R : Type*} [Ring R] {κ : Type*} [Fintype κ] [DecidableEq κ] {N : R}
-    (hN : IsUnit N) : IsUnit (middleGram (κ := κ) N) := by
-  obtain ⟨n, rfl⟩ := hN
-  exact ⟨⟨middleGram n, middleGram ↑n⁻¹,
-    by ext (i | ⟨⟩) (j | ⟨⟩) <;> simp [Matrix.mul_apply, Matrix.one_apply],
-    by ext (i | ⟨⟩) (j | ⟨⟩) <;> simp [Matrix.mul_apply, Matrix.one_apply]⟩, rfl⟩
-
-/-- The determinant of `diag(1_κ, -N)` is `-N`. -/
-@[simp]
-theorem det_middleGram {R : Type*} [CommRing R] {κ : Type*} [Fintype κ] [DecidableEq κ] (N : R) :
-    (middleGram (κ := κ) N).det = -N := by
-  have h : middleGram (κ := κ) N = fromBlocks 1 0 0 (of fun _ _ ↦ -N) := by
-    ext (i | ⟨⟩) (j | ⟨⟩) <;> simp
-  simp [h]
-
-/-- The split form with middle Gram matrix `diag(1_κ, -1)` is an involution. -/
-theorem splitGram_middleGram_one_mul_self {R : Type*} [Ring R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
-    [DecidableEq κ] :
-    splitGram ϱ (middleGram (κ := κ) (1 : R)) * splitGram ϱ (middleGram (κ := κ) (1 : R)) = 1 := by
-  rw [splitGram_mul_splitGram]
-  ext (a | (k | u) | a) (b | (l | v) | b) <;>
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
-
-/-- The split form with middle Gram matrix `diag(1_κ, -1)` is its own inverse. -/
-@[simp]
-theorem inv_splitGram_middleGram_one {R : Type*} [CommRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
-    [DecidableEq κ] :
-    (splitGram ϱ (middleGram (κ := κ) (1 : R)))⁻¹ = splitGram ϱ (middleGram (κ := κ) (1 : R)) :=
-  Matrix.inv_eq_left_inv splitGram_middleGram_one_mul_self
-
-/-- The split form with middle Gram matrix `diag(1_κ, -1)` is hermitian. -/
-theorem isHermitian_splitGram_middleGram_one {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ}
-    {κ : Type*} [DecidableEq κ] : (splitGram ϱ (middleGram (κ := κ) (1 : R))).IsHermitian :=
-  isHermitian_hyperbolicGram (isHermitian_middleGram (star_one R))
-
-/-- The split form with middle Gram matrix `diag(1_κ, -1)` is its own conjugate transpose. -/
-@[simp]
-theorem conjTranspose_splitGram_middleGram_one {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ}
-    {κ : Type*} [DecidableEq κ] :
-    (splitGram ϱ (middleGram (κ := κ) (1 : R)))ᴴ = splitGram ϱ (middleGram (κ := κ) (1 : R)) :=
-  isHermitian_splitGram_middleGram_one.eq
-
-/-- For the split form `J` with middle Gram matrix `diag(1_κ, -1)`, `J (1 - J) = -(1 - J)`: the
-columns of `1 - J` lie in the `-1` eigenspace of `J`. -/
-theorem splitGram_middleGram_one_mul_one_sub {R : Type*} [Ring R] {ϱ : ℕ} {κ : Type*}
-    [Fintype κ] [DecidableEq κ] :
-    splitGram ϱ (middleGram (κ := κ) (1 : R)) * (1 - splitGram ϱ (middleGram (κ := κ) (1 : R))) =
-      -(1 - splitGram ϱ (middleGram (κ := κ) (1 : R))) := by
-  rw [Matrix.mul_sub, Matrix.mul_one, splitGram_middleGram_one_mul_self, neg_sub]
-
-/-- For the split form `J` with middle Gram matrix `diag(1_κ, -1)`, `(1 - J) J = -(1 - J)`. -/
-theorem one_sub_mul_splitGram_middleGram_one {R : Type*} [Ring R] {ϱ : ℕ} {κ : Type*}
-    [Fintype κ] [DecidableEq κ] :
-    (1 - splitGram ϱ (middleGram (κ := κ) (1 : R))) * splitGram ϱ (middleGram (κ := κ) (1 : R)) =
-      -(1 - splitGram ϱ (middleGram (κ := κ) (1 : R))) := by
-  rw [Matrix.sub_mul, Matrix.one_mul, splitGram_middleGram_one_mul_self, neg_sub]
-
-/-- The split form of `diag(1_κ, -1)` is unitary: it is hermitian and squares to `1`. -/
-theorem splitGram_middleGram_one_mem_unitary {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ}
-    {κ : Type*} [Fintype κ] [DecidableEq κ] :
-    splitGram ϱ (middleGram (κ := κ) (1 : R)) ∈
-      unitary (Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
-  rw [Unitary.mem_iff, star_eq_conjTranspose, conjTranspose_splitGram_middleGram_one]
-  exact ⟨splitGram_middleGram_one_mul_self, splitGram_middleGram_one_mul_self⟩
+/-! ### Levels, floors, and the frame -/
 
 section LevelFloorFrame
 
@@ -903,6 +701,12 @@ def frameGram : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) R :=
 @[simp] lemma frameGram_apply (a b : Fin (ϱ + 1)) :
     frameGram T γ a b = (splitGram ϱ T * γ) (besselFrame a) (besselFrame b) := (rfl)
 
+/-- A frame Gram matrix commutes with applying a ring homomorphism entrywise. -/
+@[simp] theorem frameGram_map {R' : Type*} [NonAssocSemiring R'] (f : R →+* R') :
+    frameGram (T.map f) (γ.map f) = (frameGram T γ).map f := by
+  ext a b
+  simp only [frameGram_apply, ← map_splitGram f ϱ T, ← Matrix.map_mul, Matrix.map_apply]
+
 /-- The frame Gram matrix of `1` has the single entry `T z z`, at the corner of `z`. -/
 @[simp] theorem frameGram_one [DecidableEq κ] :
     frameGram T 1 = single (Fin.last ϱ) (Fin.last ϱ) (T (.inr ()) (.inr ())) := by
@@ -1018,7 +822,7 @@ theorem conjTranspose_mul_splitGram_mul_of_besselFrame_orthogonal
     rw [hX]
     simp only [A, Z, Y, fromRows_toRows]
   have hJD : splitGram ϱ (middleGram N) * D = fromRows Y (fromRows (fromRows X (M * Z)) A) := by
-    rw [hrows, splitGram, hyperbolicGram_eq_fromBlocks, middleGram]
+    rw [hrows, splitGram, hyperbolicGram_eq_fromBlocks, middleGram_eq_fromBlocks]
     simp [fromBlocks_mul_fromRows, fromCols_mul_fromRows, M]
   have hY : Y = 0 := by
     ext a j
@@ -1294,6 +1098,21 @@ theorem frameOrbitPoint_mul_of_mem_floorFixingSubgroup {l : ℕ} {b : Fin (ϱ + 
     (hs : s ∈ floorFixingSubgroup ϱ T l) (σ : unitaryGroupOf (splitGram ϱ T)) :
     frameOrbitPoint b (s * σ) = frameOrbitPoint b σ := by
   rw [frameOrbitPoint_mul, frameOrbitPoint_of_mem_floorFixingSubgroup hb hs, frameOrbitPoint_def]
+
+variable {ϱ T} in
+/-- An isometry `s` fixing the frame fixes each frame vector: `s⁻¹ f_b = f_b`. -/
+theorem frameOrbitPoint_of_mem_frameFixingSubgroup (b : Fin (ϱ + 1))
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ frameFixingSubgroup ϱ T) :
+    frameOrbitPoint b s = Pi.single (besselFrame b) 1 :=
+  mulVec_single_one_eq_single_one_iff.2 fun i ↦
+    (mem_frameFixingSubgroup ϱ T).1 (inv_mem hs) i _ ⟨b, rfl⟩
+
+variable {ϱ T} in
+/-- For an isometry `s` fixing the frame, `(s σ)⁻¹ f_b = σ⁻¹ f_b`. -/
+theorem frameOrbitPoint_mul_of_mem_frameFixingSubgroup (b : Fin (ϱ + 1))
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ frameFixingSubgroup ϱ T)
+    (σ : unitaryGroupOf (splitGram ϱ T)) : frameOrbitPoint b (s * σ) = frameOrbitPoint b σ := by
+  rw [frameOrbitPoint_mul, frameOrbitPoint_of_mem_frameFixingSubgroup b hs, frameOrbitPoint_def]
 
 theorem besselU0_le_besselU : besselU0 ϱ T ≤ besselU ϱ T := inf_le_left
 

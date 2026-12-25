@@ -116,22 +116,12 @@ theorem freePairing_inv_freeHalfBraidedReverse (x y : FreeAlgebra R I) :
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.compl₂_apply,
     AlgHom.toLinearMap_apply, basisFreeMonoid_apply, freeHalfBraidedReverse_word,
     LinearMap.map_smul₂, smul_eq_mul]
-  have hpair := freePairing_prod_ofFn_eq_mul_freePairing_inv_star χ
-    (fun p : Fin w.toList.length => w.toList[p]) y
-  simp only [Fin.getElem_fin, List.ofFn_getElem_eq_map] at hpair
   have hstar : freePairing χ₋ (star (word(w.toList))) y =
       freePairing χ₋ (word(w.toList)) (star y) := by
     simpa using freePairing_star_star χ₋ symm₋ (word(w.toList)) (star y)
-  rw [← hstar] at hpair
-  rw [← freePairing_diagScale_left, diagScale_signs_word, LinearMap.map_smul₂,
-    smul_eq_mul, hpair, mul_assoc]
-  rw [List.pairProd_eq_prod_prod_Ioi]
-  have hweight : (∏ p ∈ univ.filter (fun p : Fin w.toList.length × Fin w.toList.length =>
-      p.1 < p.2), χ w.toList[p.1.val] w.toList[p.2.val]) =
-      ∏ i : Fin w.toList.length, ∏ j ∈ Ioi i, χ w.toList[i.val] w.toList[j.val] := by
-    rw [Finset.prod_filter, Fintype.prod_prod_type]
-    simp_rw [← Finset.prod_filter, Finset.filter_lt_eq_Ioi]
-  simp [hweight, star_list_prod, List.map_reverse, Function.comp_def]
+  rw [← freePairing_diagScale_left, diagScale_signs_word, LinearMap.map_smul₂, smul_eq_mul,
+    freePairing_list_prod_eq_mul_freePairing_inv_star χ, ← hstar, mul_assoc]
+  simp [star_list_prod, List.map_reverse, Function.comp_def]
 
 include hχ in
 /-- An element is in the radical exactly when its free braided reversal is in the radical. -/

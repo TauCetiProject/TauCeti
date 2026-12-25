@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Submodule
 public import Mathlib.RingTheory.Nakayama
 public import TauCeti.Algebra.Module.GradedModule.Generated
-import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
 # Graded Nakayama and detection of generating degrees
@@ -55,26 +54,6 @@ namespace TauCeti.InternalGrading
 open _root_.DirectSum
 
 universe uk uA uM
-
-section Semiring
-
-variable {k : Type uk} [Semiring k] {A : Type uA} [Semiring A] [Module k A]
-  {M : Type uM} [AddCommMonoid M] [Module k M] [Module A M]
-  (𝒜 : ℤ → Submodule k A) [DirectSum.Decomposition 𝒜]
-  {G : InternalGrading k M ℤ} [SetLike.GradedSMul 𝒜 G.piece]
-
-/-- Over a nonnegatively graded scalar semiring, an internally graded module finitely generated
-over `A` has grading bounded below: all homogeneous pieces strictly below some degree vanish. -/
-theorem exists_piece_eq_bot_of_lt_of_moduleFinite [Module.Finite A M]
-    (h𝒜 : ∀ i < 0, 𝒜 i = ⊥) :
-    ∃ b : ℤ, ∀ p < b, G.piece p = ⊥ := by
-  obtain ⟨b, hb⟩ := GradedModule.exists_forall_lt_forall_mem_piece_eq_zero 𝒜 G.piece id
-    (fun i hi ↦ (Submodule.eq_bot_iff _).mp (h𝒜 i hi)) fun i j a ha x hx ↦ by
-      rw [id_eq, add_comm]
-      exact SetLike.GradedSMul.smul_mem ha hx
-  exact ⟨b, fun p hp ↦ (Submodule.eq_bot_iff _).mpr (hb p hp)⟩
-
-end Semiring
 
 variable {k : Type uk} [CommSemiring k] {A : Type uA} [Semiring A] [Algebra k A]
   {M : Type uM} [AddCommMonoid M] [Module k M] [Module A M] [IsScalarTower k A M]
