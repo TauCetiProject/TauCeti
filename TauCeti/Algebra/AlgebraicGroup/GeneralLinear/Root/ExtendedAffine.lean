@@ -97,8 +97,7 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_inr (w : Perm (Fin n)) :
   obtain ⟨y, rfl⟩ := ((diagonalWeylGroupMulEquivCoordinateWeylGroup n).symm
     (SplitTorus.coordinatePermMulEquivWeylGroup
       (Equiv.ulift.symm.permCongrHom w))).val.coweightEquiv.surjective x
-  simp [RootPairing.coweightAffineHom_apply,
-    diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_coweightMap_apply, Equiv.permCongr_apply]
+  simp [RootPairing.coweightAffineHom_apply, Equiv.permCongr_apply]
 
 /-- The affine reflection at level `c` for the root indexed by `p = (i, j)` has
 coordinates `(c (e_i - e_j), swap i j)`. Taking level zero gives the finite simple
