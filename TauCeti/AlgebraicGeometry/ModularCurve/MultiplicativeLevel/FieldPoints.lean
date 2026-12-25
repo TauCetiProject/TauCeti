@@ -142,6 +142,23 @@ theorem projModelPointsEquiv_symm_multiplicativeLevelPointsEquiv
     Equiv.symm_apply_apply]
   simp only [Over.comp_left, Category.assoc]
 
+omit [DecidableEq F] [IsSepClosed F] in
+-- On the projective models, a change of variables carries the value of the pulled-back immersion at
+-- a point `s` of `μ_N` to the value of the original immersion at `s`.
+private theorem comp_multiplicativeLevelEquiv_map_comp_projModelVariableChangeIso_hom
+    (C : VariableChange F) (α : (multiplicativeLevel (Spec (.of F)) N).obj (op W.toEllObj))
+    {Z : Scheme.{u}} (s : Z ⟶ (GroupScheme.mu (Spec (.of F)) N).X.left) :
+    (s ≫ (multiplicativeLevelEquiv (C • W).toEllObj ((multiplicativeLevel (Spec (.of F)) N).map
+        (W.toEllObjVariableChangeIso C).hom.op α)).val.left ≫
+      ((C • W).toEllipticCurveGeom.torsionι N).left ≫ (C • W).toEllipticCurveGeomIso.hom) ≫
+        (W.projModelVariableChangeIso C).hom =
+      s ≫ (multiplicativeLevelEquiv W.toEllObj α).val.left ≫
+        (W.toEllipticCurveGeom.torsionι N).left ≫ W.toEllipticCurveGeomIso.hom := by
+  rw [multiplicativeLevelEquiv_map]
+  simp only [Category.assoc, ← toEllObjVariableChangeIso_hom_total,
+    EllipticCurveGeom.muHomPullback_left_torsionι_assoc, EllObj.Hom.toEllObj_hom_base,
+    GroupScheme.diagonalizableBaseChangeMap_id, Category.id_comp]
+
 /-- A change of variables carries the points of the pulled-back immersion to the
 original marked points. -/
 @[simp]
@@ -157,10 +174,7 @@ theorem equivVariableChange_multiplicativeLevelPointsEquiv_map (C : VariableChan
   rw [← projModelPointsEquiv_symm_projModelVariableChangeIso_hom,
     projModelPointsEquiv_symm_multiplicativeLevelPointsEquiv,
     projModelPointsEquiv_symm_multiplicativeLevelPointsEquiv,
-    multiplicativeLevelEquiv_map]
-  simp only [Category.assoc, ← toEllObjVariableChangeIso_hom_total,
-    EllipticCurveGeom.muHomPullback_left_torsionι_assoc, EllObj.Hom.toEllObj_hom_base,
-    GroupScheme.diagonalizableBaseChangeMap_id, Category.id_comp]
+    comp_multiplicativeLevelEquiv_map_comp_projModelVariableChangeIso_hom]
 
 /-! ### Evaluation at a primitive root of unity -/
 
@@ -200,6 +214,19 @@ theorem toEllipticCurveGeomPointsMulEquiv_symm_ofAdd_coe_multiplicativeLevelEqui
   simp only [multiplicativeLevelEquivExactOrder, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
     MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, ofAdd_toAdd, Iso.toEquiv_fun, Iso.app_hom]
 
+/-- The projective section of the value at `ζ` is obtained by evaluating the immersion at `ζ`. -/
+theorem projModelPointsEquiv_symm_multiplicativeLevelEquivExactOrder
+    (α : (multiplicativeLevel (Spec (.of F)) N).obj (op W.toEllObj)) :
+    (W.projModelPointsEquiv.symm (W.multiplicativeLevelEquivExactOrder hζ α).val).val =
+      ((GroupScheme.muPointsMulEquiv F N).symm hζ.toRootsOfUnity).left ≫
+        (multiplicativeLevelEquiv W.toEllObj α).val.left ≫
+        (W.toEllipticCurveGeom.torsionι N).left ≫ W.toEllipticCurveGeomIso.hom := by
+  rw [← cancel_mono W.toEllipticCurveGeomIso.inv,
+    ← toAdd_ofAdd (W.multiplicativeLevelEquivExactOrder hζ α).val,
+    ← toEllipticCurveGeomPointsMulEquiv_symm_apply_left,
+    toEllipticCurveGeomPointsMulEquiv_symm_ofAdd_coe_multiplicativeLevelEquivExactOrder]
+  simp only [Over.comp_left, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+
 /-- Over a separably closed field, `multiplicativeLevelEquivExactOrder` evaluates the embedding
 of the group of roots of unity into the point group at `ζ`. -/
 theorem coe_multiplicativeLevelEquivExactOrder [IsSepClosed F]
@@ -235,23 +262,12 @@ theorem equivVariableChange_multiplicativeLevelEquivExactOrder_map (C : Variable
       (((C • W).multiplicativeLevelEquivExactOrder hζ ((multiplicativeLevel (Spec (.of F)) N).map
         (W.toEllObjVariableChangeIso C).hom.op α)).val) =
       (W.multiplicativeLevelEquivExactOrder hζ α).val := by
-  -- the value at `ζ` as a section of the projective model
-  have key (V : WeierstrassCurve F) [V.IsElliptic]
-      (β : (multiplicativeLevel (Spec (.of F)) N).obj (op V.toEllObj)) :
-      (V.projModelPointsEquiv.symm (V.multiplicativeLevelEquivExactOrder hζ β).val).val =
-        ((GroupScheme.muPointsMulEquiv F N).symm hζ.toRootsOfUnity).left ≫
-          (multiplicativeLevelEquiv V.toEllObj β).val.left ≫
-          (V.toEllipticCurveGeom.torsionι N).left ≫ V.toEllipticCurveGeomIso.hom := by
-    have h := congrArg (fun P ↦ P.left ≫ V.toEllipticCurveGeomIso.hom)
-      (V.toEllipticCurveGeomPointsMulEquiv_symm_ofAdd_coe_multiplicativeLevelEquivExactOrder hζ β)
-    simpa using h
   apply W.projModelPointsEquiv.symm.injective
   apply Subtype.ext
-  rw [← projModelPointsEquiv_symm_projModelVariableChangeIso_hom, key, key,
-    multiplicativeLevelEquiv_map]
-  simp only [Category.assoc, ← toEllObjVariableChangeIso_hom_total,
-    EllipticCurveGeom.muHomPullback_left_torsionι_assoc, EllObj.Hom.toEllObj_hom_base,
-    GroupScheme.diagonalizableBaseChangeMap_id, Category.id_comp]
+  rw [← projModelPointsEquiv_symm_projModelVariableChangeIso_hom,
+    projModelPointsEquiv_symm_multiplicativeLevelEquivExactOrder,
+    projModelPointsEquiv_symm_multiplicativeLevelEquivExactOrder,
+    comp_multiplicativeLevelEquiv_map_comp_projModelVariableChangeIso_hom]
 
 end PrimitiveRoot
 
