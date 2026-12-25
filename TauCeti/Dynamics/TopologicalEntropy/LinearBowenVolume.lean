@@ -13,12 +13,12 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
-import Mathlib.LinearAlgebra.Projection
 import TauCeti.Analysis.Normed.Operator.Spectral.Power
 import TauCeti.LinearAlgebra.Charpoly.Roots
 import TauCeti.LinearAlgebra.Charpoly.Spectral.Split
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.Prod
+import TauCeti.LinearAlgebra.Projection.ProdEquiv
 
 /-!
 # Volumes of real linear Bowen balls

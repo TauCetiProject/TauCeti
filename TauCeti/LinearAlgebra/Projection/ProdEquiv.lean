@@ -18,8 +18,9 @@ import TauCeti.LinearAlgebra.LinearMap.Comp
 Mathlib's `Submodule.prodEquivOfIsCompl` identifies `p × q` with `E` when `q` is a complement of
 `p`. This file records that it carries the horizontal subspace of `p × q`, the kernel of the second
 projection, onto `p`, and that in finite dimension every subspace is carried onto the horizontal
-subspace of a product `P × Q` of the complementary dimensions. Disjoint submodules also admit a
-product equivalence onto their supremum.
+subspace of a product `P × Q` of the complementary dimensions. It also conjugates the product of the
+restrictions of an endomorphism preserving `p` and `q` to that endomorphism. Disjoint submodules
+also admit a product equivalence onto their supremum.
 
 ## Main results
 
@@ -27,6 +28,8 @@ product equivalence onto their supremum.
 
 * `Submodule.map_ker_snd_prodEquivOfIsCompl`: the splitting carries the kernel of the second
   projection onto `p`.
+* `Submodule.conj_prodEquivOfIsCompl_prodMap_restrict`: an endomorphism preserving two
+  complementary submodules is conjugate to the product of its restrictions.
 * `Submodule.exists_linearEquiv_map_eq_ker_snd`: a subspace of a finite-dimensional space is the
   preimage of the horizontal subspace `P × {0}` under a linear equivalence onto `P × Q`, as soon
   as `P` has its dimension and `P × Q` that of the space.
@@ -51,6 +54,14 @@ theorem map_ker_snd_prodEquivOfIsCompl (p q : Submodule R E) (h : IsCompl p q) :
     (LinearMap.ker (LinearMap.snd R p q)).map (prodEquivOfIsCompl p q h).toLinearMap = p := by
   ext v
   simp
+
+/-- An endomorphism `f` preserving two complementary submodules `p` and `q` is the conjugate by
+`p.prodEquivOfIsCompl q h` of the product of its restrictions to `p` and `q`. -/
+theorem conj_prodEquivOfIsCompl_prodMap_restrict {S M : Type*} [CommRing S] [AddCommGroup M]
+    [Module S M] {p q : Submodule S M} (h : IsCompl p q) {f : Module.End S M}
+    (hp : p ∈ f.invtSubmodule) (hq : q ∈ f.invtSubmodule) :
+    (p.prodEquivOfIsCompl q h).conj ((f.restrict hp).prodMap (f.restrict hq)) = f := by
+  rw [← conj_symm_prodEquivOfIsCompl_eq_prodMap_restrict h hp hq, LinearEquiv.conj_conj_symm]
 
 /-- A subspace `p` of a finite-dimensional space `V` is carried onto the horizontal subspace
 `P × {0}`, the kernel of the second projection, by some linear equivalence `V ≃ P × Q`, as soon as
