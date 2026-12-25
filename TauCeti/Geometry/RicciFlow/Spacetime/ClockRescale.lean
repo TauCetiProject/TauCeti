@@ -16,7 +16,8 @@ Parabolic rescaling of a Ricci flow spacetime by `λ > 0` multiplies the metric 
 function by `λ²` and the time vector field `∂ₜ` by `λ⁻²`. This file develops its temporal half
 over `TauCeti.SpacetimeClock`, where no metric is involved. We parametrize by the time factor
 `Q = λ² > 0`: `SpacetimeClock.parabolicRescale` multiplies the time by `Q` and `∂ₜ` by `Q⁻¹`, and
-keeps the underlying manifold and its initial slice.
+keeps the underlying manifold and its initial slice. The differential of time scales by
+`Q`, so its kernel, the spatial tangent space at each point, is unchanged.
 
 Integral curves of `∂ₜ` correspond to integral curves of `Q⁻¹ ∂ₜ` by reparametrizing time by `Q`
 (`SpacetimeClock.isMIntegralCurveOn_parabolicRescale_iff`). Hence the survival interval of each
@@ -86,6 +87,21 @@ theorem parabolicRescale_timeVector (hQ : 0 < Q) (x : M) :
 
 variable (C)
 
+/-- The differential of absolute time transforms by the same factor as time. -/
+@[simp]
+theorem mvfderiv_parabolicRescale_time (hQ : 0 < Q) (x : M) :
+    mvfderiv (𝓡∂ (n + 1)) (C.parabolicRescale hQ).time x =
+      Q • mvfderiv (𝓡∂ (n + 1)) C.time x :=
+  mvfderiv_const_smul (C.contMDiff_time.mdifferentiable (by simp) x) Q
+
+/-- The spatial tangent spaces are invariant under parabolic rescaling. -/
+@[simp↓]
+theorem ker_mvfderiv_parabolicRescale_time (hQ : 0 < Q) (x : M) :
+    LinearMap.ker (mvfderiv (𝓡∂ (n + 1)) (C.parabolicRescale hQ).time x).toLinearMap =
+      LinearMap.ker (mvfderiv (𝓡∂ (n + 1)) C.time x).toLinearMap := by
+  rw [mvfderiv_parabolicRescale_time]
+  exact LinearMap.ker_smul _ Q hQ.ne'
+
 /-- Rescaling by `1` leaves a clock unchanged. -/
 @[simp]
 theorem parabolicRescale_one : C.parabolicRescale one_pos = C := by
@@ -100,6 +116,7 @@ theorem parabolicRescale_parabolicRescale (hQ : 0 < Q) (hQ' : 0 < Q') :
   · simp only [parabolicRescale_timeVector, smul_smul, mul_inv]
 
 /-- Rescaling by `Q⁻¹` undoes rescaling by `Q`. -/
+@[simp high]
 theorem parabolicRescale_parabolicRescale_inv (hQ : 0 < Q) :
     (C.parabolicRescale hQ).parabolicRescale (inv_pos.2 hQ) = C := by
   ext <;> simp [hQ.ne']
@@ -137,6 +154,7 @@ private theorem mul_mem_worldlineInterval_parabolicRescale (hQ : 0 < Q)
 
 /-- A point survives to time `t` for the clock rescaled by `Q` exactly when it survives to
 time `Q⁻¹ t` for the original clock. -/
+@[simp↓]
 theorem mem_worldlineInterval_parabolicRescale_iff (hQ : 0 < Q) :
     t ∈ (C.parabolicRescale hQ).worldlineInterval x ↔ Q⁻¹ * t ∈ C.worldlineInterval x := by
   refine ⟨fun ht ↦ ?_, fun ht ↦ ?_⟩
@@ -177,8 +195,8 @@ theorem worldline_parabolicRescale [T2Space M] (hQ : 0 < Q) (x : M) (t : ℝ) :
 @[simp]
 theorem isBadWorldline_parabolicRescale_iff (hQ : 0 < Q) :
     (C.parabolicRescale hQ).IsBadWorldline x ↔ C.IsBadWorldline x := by
-  rw [isBadWorldline_iff, isBadWorldline_iff, worldlineInterval_parabolicRescale,
-    Real.sInf_smul_of_nonneg hQ.le, smul_eq_mul, mul_pos_iff_of_pos_left hQ]
+  simp only [isBadWorldline_iff, worldlineInterval_parabolicRescale,
+    Real.sInf_smul_of_nonneg hQ.le, smul_pos_iff_of_pos_left hQ]
 
 /-! ## Worldline images and product domains -/
 
