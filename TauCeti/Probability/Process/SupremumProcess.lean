@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.Filtration.Progressive
 public import TauCeti.Probability.Process.Stopping
+import TauCeti.Order.CompleteLattice.Basic
 import TauCeti.Probability.Process.Debut
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Topology.Order.WithTop
@@ -60,7 +61,7 @@ In the namespace `MeasureTheory.IsProgressive`, under the assumptions above:
 
 In the namespace `MeasureTheory.IsStronglyProgressive`, the same for the extended norm of a process:
 `isStronglyPredictable_biSup_eNorm_lt`, `isStronglyProgressive_biSup_eNorm_le` and
-`stronglyMeasurable_biSup_eNorm_le`.
+`stronglyMeasurable_uncurry_biSup_eNorm_le`.
 
 ## References
 
@@ -103,8 +104,7 @@ theorem measurable_biSup_lt [Preorder ι] [OrderClosedTopology ι] {𝓕 : Filtr
     (hf : IsProgressive 𝓕 f) (P : Measure Ω) [SFinite P] (t : ι) [(P.trim (𝓕.le t)).IsComplete] :
     Measurable[𝓕 t] fun ω ↦ ⨆ s < t, f s ω := by
   refine measurable_of_Ioi (mδ := 𝓕 t) fun a ↦ ?_
-  have hs := (𝓕.measurable_progressive_iff (f := Function.uncurry f)).2 hf
-    (measurableSet_Ioi (a := a))
+  have hs := hf.measurableSet_progressive_preimage (measurableSet_Ioi (a := a))
   convert hs.measurableSet_exists_lt P t using 1
   ext ω
   simp [lt_iSup_iff]
@@ -229,7 +229,7 @@ theorem isStronglyProgressive_biSup_eNorm_le (hX : IsStronglyProgressive 𝓕 X)
 
 /-- For a complete filtration, the supremum process `(t, ω) ↦ ⨆ s ≤ t, ‖X s ω‖ₑ` of the norm of a
 strongly progressive process is jointly strongly measurable. -/
-theorem stronglyMeasurable_biSup_eNorm_le (hX : IsStronglyProgressive 𝓕 X) (P : Measure Ω)
+theorem stronglyMeasurable_uncurry_biSup_eNorm_le (hX : IsStronglyProgressive 𝓕 X) (P : Measure Ω)
     [SFinite P] [∀ t, (P.trim (𝓕.le t)).IsComplete] :
     StronglyMeasurable fun p : ι × Ω ↦ ⨆ s ≤ p.1, ‖X s p.2‖ₑ :=
   (hX.isProgressive_eNorm.measurable_uncurry_biSup_le P).stronglyMeasurable

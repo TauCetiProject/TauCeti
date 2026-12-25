@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.CompleteLattice.Basic
 public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Data.Finset.Range
+public import Mathlib.Order.WithBot
 
 import Mathlib.Data.Fin.Basic
 import TauCeti.Data.Fin.Rev
@@ -38,6 +39,9 @@ This file adds supremum and infimum identities for complete lattices that are no
   `m ↦ (m.toNat + 1) / 2` over the integers `m ≤ 2 n` reaches exactly the indices `k ≤ n`.
 * `TauCeti.iInf_mem_range_succ_eq_iInf`: for a family with `S j₀ ≤ S j` for all `j ≥ j₀`, the
   infimum of the first `j₀ + 1` members is the infimum of all members.
+* `WithTop.lt_biSup_lt_iff_exists_mem`: if `S` contains a point of `[s, t)` for all `s < t`, a
+  supremum over `s < t` exceeds `a` if and only if the supremum over `s ≤ q` does for some `q ∈ S`
+  with `q < t`.
 -/
 
 public section
@@ -131,3 +135,22 @@ theorem iInf_mem_range_succ_eq_iInf {α : Type*} [CompleteLattice α] (S : ℕ �
   · exact (iInf₂_le j₀ (Finset.mem_range.2 (by omega))).trans (hS j h)
 
 end TauCeti
+
+namespace WithTop
+
+/-- If `S` contains a point of `[s, t)` for all `s < t`, then the supremum of `g` strictly before
+`t` exceeds `a` if and only if its supremum up to some `q ∈ S` with `q < t` does. A countable `S`
+with this property for all `t` is provided by `WithTop.exists_countable_forall_lt_exists_mem`. -/
+theorem lt_biSup_lt_iff_exists_mem {ι β : Type*} [Preorder ι] [CompleteLinearOrder β] {S : Set ι}
+    {t : WithTop ι} (hS : ∀ s : ι, s < t → ∃ q ∈ S, s ≤ q ∧ q < t) {g : ι → β} {a : β} :
+    a < ⨆ (s : ι) (_ : (s : WithTop ι) < t), g s ↔
+      ∃ q ∈ S, (q : WithTop ι) < t ∧ a < ⨆ s ≤ q, g s := by
+  simp only [lt_iSup_iff, exists_prop]
+  constructor
+  · rintro ⟨s, hst, hs⟩
+    obtain ⟨q, hq, hsq, hqt⟩ := hS s hst
+    exact ⟨q, hq, hqt, s, hsq, hs⟩
+  · rintro ⟨q, -, hqt, s, hsq, hs⟩
+    exact ⟨s, (coe_le_coe.2 hsq).trans_lt hqt, hs⟩
+
+end WithTop

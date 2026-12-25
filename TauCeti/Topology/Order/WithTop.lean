@@ -14,7 +14,7 @@ import Mathlib.Topology.Order.CountableSeparating
 # Points isolated from the right, approximations of `⊤` and countable cuts in `WithTop`
 
 Random times take values in `WithTop ι` for a linearly ordered time set `ι` with the order
-topology. This file collects four order-topological facts about `WithTop ι` that are used to
+topology. This file collects three order-topological facts about `WithTop ι` that are used to
 handle time sets which are not densely ordered or have a greatest element, such as `ℕ` or a
 closed interval.
 
@@ -29,8 +29,6 @@ closed interval.
 * `WithTop.exists_countable_forall_lt_exists_mem`: if `ι` is second-countable, countably many
   points of `ι` suffice to separate `s : ι` from `t : WithTop ι` whenever `s < t`, by a point `q`
   with `s ≤ q < t`.
-* `WithTop.lt_biSup_lt_iff_exists_mem`: for such a set of points, a supremum over `s < t` exceeds
-  `a` if and only if the supremum over `s ≤ q` does for one of the points `q < t`.
 -/
 
 public section
@@ -90,20 +88,5 @@ theorem exists_countable_forall_lt_exists_mem (ι : Type*) [LinearOrder ι] [Top
   refine ⟨fun hs ↦ hs.trans hst, fun ht ↦ ?_⟩
   lift q to ι using (lt_top_of_lt ht).ne
   exact lt_of_not_ge fun hsq ↦ (h q hA (coe_le_coe.1 hsq)).not_gt ht
-
-/-- If `S` contains a point of `[s, t)` for all `s < t`, then the supremum of `g` strictly before
-`t` exceeds `a` if and only if its supremum up to some `q ∈ S` with `q < t` does. A countable `S`
-with this property for all `t` is provided by `WithTop.exists_countable_forall_lt_exists_mem`. -/
-theorem lt_biSup_lt_iff_exists_mem [Preorder ι] {β : Type*} [CompleteLinearOrder β] {S : Set ι}
-    {t : WithTop ι} (hS : ∀ s : ι, s < t → ∃ q ∈ S, s ≤ q ∧ q < t) {g : ι → β} {a : β} :
-    a < ⨆ (s : ι) (_ : (s : WithTop ι) < t), g s ↔
-      ∃ q ∈ S, (q : WithTop ι) < t ∧ a < ⨆ s ≤ q, g s := by
-  simp only [lt_iSup_iff, exists_prop]
-  constructor
-  · rintro ⟨s, hst, hs⟩
-    obtain ⟨q, hq, hsq, hqt⟩ := hS s hst
-    exact ⟨q, hq, hqt, s, hsq, hs⟩
-  · rintro ⟨q, -, hqt, s, hsq, hs⟩
-    exact ⟨s, (coe_le_coe.2 hsq).trans_lt hqt, hs⟩
 
 end WithTop
