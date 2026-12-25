@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.KLR.Content.DisjointColours
 import TauCeti.RepresentationTheory.KLR.DisconnectedColours
 import TauCeti.RepresentationTheory.KLR.Content.Induction.Exact
-import TauCeti.RepresentationTheory.KLR.Grading
 import TauCeti.RingTheory.Idempotents.Corner.MatrixUnits
 
 /-!
@@ -26,22 +25,11 @@ For two single strands this gives the isomorphism of
 `R(α_c + α_d)` with `2 × 2` matrices over a polynomial ring in two variables, which
 `TauCeti.KLR.QuiverHeckeAlgebra.cornerMatrixEquiv` gives in explicit generators.
 
-The proof has three steps.
-
-* Disconnected colours are distinct, so concatenation identifies `R(β) ⊗ R(ν)` with the corner
-  `e(β, ν) R(β + ν) e(β, ν)`
-  (`TauCeti.KLR.QuiverHeckeAlgebra.contentConcatAlgEquiv`).
-* The square of a crossing of two disconnected colours is a unit of the coefficient ring. Hence a
-  reduced crossing word all of whose inversions are pairs of disconnected colours is invertible
-  between the idempotents of its two colour sequences, the inverse being a multiple of the reversed
-  word. An `(n, m)`-shuffle only inverts letters of different blocks, so this applies to the
-  shuffle crossings `ψ_u e(β, ν)`.
-* A sequence of content `β + ν` is `(ij) ∘ u⁻¹` for exactly one shuffle `u` and sequences `i` of
-  content `β` and `j` of content `ν`. Therefore `e(β + ν)` is the sum over the shuffles `u` of
-  orthogonal idempotents, each equivalent to `e(β, ν)` through `ψ_u e(β, ν)`.
-
-An algebra whose unit decomposes in this way through an idempotent is a matrix algebra over the
-corner of that idempotent (`IsIdempotentElem.algEquivMatrixCorner`).
+The matrix entries describe left multiplication on the shuffle crossings `ψ_u e(β, ν)`
+in the induction bimodule. Concatenation identifies the coefficient algebra
+`R(β) ⊗ R(ν)` with the corner `e(β, ν) R(β + ν) e(β, ν)`.
+Use the shuffle-indexed equivalence to compute the matrices of concatenated elements, sequence
+idempotents, and crossings, or the size-only result when only the matrix dimension matters.
 
 ## Main definitions
 

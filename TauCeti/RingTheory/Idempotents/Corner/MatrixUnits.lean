@@ -35,8 +35,6 @@ of `R` with `Mₙ(f R f)`.
 
 * `IsIdempotentElem.algEquivMatrixCorner`: the isomorphism `R ≃ₐ[A] Mₙ(f R f)`,
   `x ↦ (rᵢ x cⱼ)ᵢⱼ`, for `rᵢ cⱼ = δᵢⱼ f` and `∑ cᵢ rᵢ = 1`.
-* `TauCeti.IsMatrixUnits.algEquivMatrixCorner`: the isomorphism `R ≃ₐ[A] Mₙ(E_{bb} R E_{bb})`,
-  `x ↦ (E_{bi} x E_{jb})ᵢⱼ`.
 
 ## Main results
 
@@ -192,47 +190,6 @@ section Algebra
 variable {A : Type*} [CommSemiring A] [Semiring R] [Algebra A R] {E : n → n → R}
   (hE : IsMatrixUnits E)
 
-variable (A) in
-/-- **A semiring with a complete system of matrix units is a matrix algebra over a diagonal
-corner**: for every index `b`, the map `x ↦ (E_{bi} x E_{jb})ᵢⱼ` is an isomorphism
-`R ≃ₐ[A] Mₙ(E_{bb} R E_{bb})`, with inverse `(cᵢⱼ) ↦ ∑ E_{ib} cᵢⱼ E_{bj}`. It is the isomorphism
-of `IsIdempotentElem.algEquivMatrixCorner` for the columns `E_{ib}` and the rows `E_{bi}`. -/
-noncomputable def algEquivMatrixCorner (b : n) :
-    R ≃ₐ[A] Matrix n n (hE.isIdempotentElem b).Corner :=
-  (hE.isIdempotentElem b).algEquivMatrixCorner A (c := fun i ↦ E i b) (r := fun i ↦ E b i)
-    (fun i j ↦ hE.mul_eq b i j b) (by simp only [hE.mul_same, hE.sum_eq_one])
-
-@[simp]
-theorem val_algEquivMatrixCorner_apply (b : n) (x : R) (i j : n) :
-    (hE.algEquivMatrixCorner A b x i j).val = E b i * x * E j b :=
-  IsIdempotentElem.val_algEquivMatrixCorner_apply ..
-
-@[simp]
-theorem algEquivMatrixCorner_symm_apply (b : n) (c : Matrix n n (hE.isIdempotentElem b).Corner) :
-    (hE.algEquivMatrixCorner A b).symm c = ∑ i, ∑ j, E i b * (c i j).val * E b j :=
-  IsIdempotentElem.algEquivMatrixCorner_symm_apply ..
-
-/-- The isomorphism with the matrix algebra over the corner of `E_{bb}` sends `Eᵢⱼ` to the matrix
-unit `Matrix.single i j 1`. -/
-@[simp]
-theorem algEquivMatrixCorner_apply_eq_single_one (b i j : n) :
-    hE.algEquivMatrixCorner A b (E i j) = single i j 1 := by
-  simpa only [algEquivMatrixCorner, hE.mul_same] using
-    ((hE.isIdempotentElem b).algEquivMatrixCorner_apply_mul (A := A)
-      (c := fun i ↦ E i b) (r := fun i ↦ E b i) (fun i j ↦ hE.mul_eq b i j b)
-      (by simp only [hE.mul_same, hE.sum_eq_one]) i j)
-
-/-- Through the isomorphism `R ≃ₐ[A] Mₙ(E_{bb} R E_{bb})`, the map `(aᵢⱼ) ↦ ∑ aᵢⱼ Eᵢⱼ` becomes
-the entrywise scalar map `(aᵢⱼ) ↦ (aᵢⱼ E_{bb})ᵢⱼ`. -/
-theorem algEquivMatrixCorner_liftAlgHom (b : n) (M : Matrix n n A) :
-    hE.algEquivMatrixCorner A b (hE.liftAlgHom A M) = M.map (algebraMap A _) := by
-  induction M using Matrix.induction_on' with
-  | h_zero => simp
-  | h_add p q hp hq => simp [hp, hq, Matrix.map_add]
-  | h_std_basis i j a =>
-    rw [liftAlgHom_single, map_smul, algEquivMatrixCorner_apply_eq_single_one, map_single,
-      smul_single, Algebra.algebraMap_eq_smul_one]
-
 /-- **Reconstruction from rank-one corners.** For a complete system of matrix units `E` in an
 `A`-algebra `R` and any index `b`, the map `Mₙ(A) → R`, `(aᵢⱼ) ↦ ∑ aᵢⱼ Eᵢⱼ`, is bijective, hence
 an isomorphism of `A`-algebras, if and only if `a ↦ a E_{bb}` is a bijection of `A` onto the
@@ -241,11 +198,24 @@ distinct scalars give distinct multiples of `E_{bb}`. -/
 theorem liftAlgHom_bijective_iff (b : n) :
     Function.Bijective (hE.liftAlgHom A) ↔
       Function.Bijective (algebraMap A (hE.isIdempotentElem b).Corner) := by
-  have h : ⇑(hE.liftAlgHom A) =
-      (hE.algEquivMatrixCorner A b).symm ∘ fun M ↦ M.map (algebraMap A _) := by
+  have hmul (i j : n) : E b i * E j b = if i = j then E b b else 0 :=
+    hE.mul_eq b i j b
+  have hsum : ∑ i, E i b * E b i = 1 := by simp only [hE.mul_same, hE.sum_eq_one]
+  let e := (hE.isIdempotentElem b).algEquivMatrixCorner A hmul hsum
+  have he (M : Matrix n n A) : e (hE.liftAlgHom A M) = M.map (algebraMap A _) := by
+    induction M using Matrix.induction_on' with
+    | h_zero => simp
+    | h_add p q hp hq => simp [hp, hq, Matrix.map_add]
+    | h_std_basis i j a =>
+      have hij : e (E i j) = single i j 1 := by
+        simpa only [e, hE.mul_same] using
+          (hE.isIdempotentElem b).algEquivMatrixCorner_apply_mul (A := A) hmul hsum i j
+      rw [liftAlgHom_single, map_smul, hij, map_single, smul_single,
+        Algebra.algebraMap_eq_smul_one]
+  have h : ⇑(hE.liftAlgHom A) = e.symm ∘ fun M ↦ M.map (algebraMap A _) := by
     funext M
-    rw [Function.comp_apply, ← hE.algEquivMatrixCorner_liftAlgHom b M, AlgEquiv.symm_apply_apply]
-  rw [h, (hE.algEquivMatrixCorner A b).symm.bijective.of_comp_iff']
+    rw [Function.comp_apply, ← he M, AlgEquiv.symm_apply_apply]
+  rw [h, e.symm.bijective.of_comp_iff']
   refine ⟨fun hf ↦ ⟨fun a a' haa' ↦ ?_, fun c ↦ ?_⟩, fun hf ↦ ?_⟩
   · -- Compare the constant matrices with entries `a` and `a'`.
     have := @hf.1 (of fun _ _ ↦ a) (of fun _ _ ↦ a') (by ext; simp [haa'])
