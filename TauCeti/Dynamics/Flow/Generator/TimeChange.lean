@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.Generator
-public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.Calculus.IntervalIntegral.Inverse
@@ -123,7 +122,10 @@ theorem apply_intervalIntegral_inv (hg : MDifferentiable (𝓘(ℝ).prod I) I (u
     have hσt : mvfderiv 𝓘(ℝ) (fun t ↦ -∫ s in 0..t, (h (g s x))⁻¹) t (1 : ℝ) =
         -(h (g t x))⁻¹ := by
       rw [mvfderiv_eq_fderiv]
-      exact (hσ t).deriv
+      -- `comp_apply` does not rewrite here, since `1 : ℝ` is a tangent vector only after unfolding
+      -- `TangentSpace`. State the value of the composition with `fromTangentSpace`, the identity.
+      change fderiv ℝ (fun t ↦ -∫ s in 0..t, (h (g s x))⁻¹) t 1 = _
+      rw [fderiv_apply_one_eq_deriv, (hσ t).deriv]
     refine ContinuousLinearMap.ext_ring ?_
     refine (mfderiv_apply_comp_apply (hψ _) (hσ t).differentiableAt.mdifferentiableAt (horb t)
       (1 : ℝ)).trans ?_
@@ -180,17 +182,15 @@ theorem _root_.IsInvariant.flow_of_generator_eq_smul {Λ : Set M} (hΛ : IsInvar
   rw [ht]
   exact hΛ t hx
 
-
 /-- **The linearized time change.** Let the generator of the flow `ψ` be `h X`, for the generator
 `X` of the `C¹` flow `g` and a nowhere vanishing `C¹` function `h`, and let
 `σ = ∫₀ᵗ ds / h(g^s x)` be the time at which `ψ` reaches `g^t x` from `x`. Then
-`Dψ^σ v = Dg^t v - (∫₀ᵗ d(1/h ∘ g^s)(v) ds) h X` in the tangent space at `ψ^σ x = g^t x`, for an
-interior point `x`. -/
+`Dψ^σ v = Dg^t v - (∫₀ᵗ d(1/h ∘ g^s)(v) ds) h X` in the tangent space at `ψ^σ x = g^t x`. -/
 theorem tangentMap_intervalIntegral_inv
     (hg : ContMDiff (𝓘(ℝ).prod I) I 1 (uncurry g.toFun))
     (hψ : MDifferentiable (𝓘(ℝ).prod I) I (uncurry ψ.toFun)) (hh : ContMDiff I 𝓘(ℝ) 1 h)
     (h0 : ∀ x, h x ≠ 0) (hgen : ∀ x, ψ.generator I x = h x • g.generator I x) (t : ℝ) {x : M}
-    (hx : I.IsInteriorPoint x) (v : TangentSpace I x) :
+    (v : TangentSpace I x) :
     tangentMap I I (ψ (∫ s in 0..t, (h (g s x))⁻¹)) ⟨x, v⟩ =
       ⟨g t x, mfderiv I I (g t) x v -
         (∫ s in 0..t, mvfderiv I (fun y ↦ (h (g s y))⁻¹) x v) • ψ.generator I (g t x)⟩ := by
@@ -209,7 +209,7 @@ theorem tangentMap_intervalIntegral_inv
     rw [← heq]
     refine congrArg (TotalSpace.mk _) ((mfderiv_apply_comp_apply (hψ _) hσ mdifferentiableAt_id
       v).trans ?_)
-    rw [TauCeti.Manifold.mvfderiv_intervalIntegral_apply hG 0 t hx, ← hc, mfderiv_id,
+    rw [TauCeti.Manifold.mvfderiv_intervalIntegral_apply hG 0 t, ← hc, mfderiv_id,
       ContinuousLinearMap.id_apply]
     simp only [id_eq]
   -- Subtract `c h X` in the fibres.

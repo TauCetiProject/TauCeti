@@ -118,29 +118,18 @@ namespace FlowHyperbolicSplitting
 
 variable (S : FlowHyperbolicSplitting I g Λ)
 
-omit [IsManifold I 1 M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- `t ↦ e^(-κt)` is integrable on `(0, ∞)`. -/
-private theorem integrableOn_exp_rate {κ : ℝ} (hκ : 0 < κ) :
-    IntegrableOn (fun t ↦ Real.exp (-(κ * t))) (Ioi 0) := by
-  simpa only [neg_mul] using exp_neg_integrableOn_Ioi 0 hκ
-
-section Convergence
-
-variable [BoundarylessManifold I M]
-
-omit [BoundarylessManifold I M] in
 /-- The derivatives `d(1/h ∘ g^t)(v)` of a stable vector `v` decay exponentially, with constants
 independent of the vector. -/
 private theorem exists_abs_mvfderiv_inv_comp_flow_le_exp (hΛ : IsFlowHyperbolicSet I g Λ)
     (hh : ContMDiff I 𝓘(ℝ) 1 h) (h0 : ∀ x, h x ≠ 0) :
     ∃ B, 0 ≤ B ∧ ∀ x ∈ Λ, ∀ v ∈ S.stable x, ∀ t, 0 ≤ t →
-      |mvfderiv I (fun y ↦ (h (g t y))⁻¹) x v| ≤ B * Real.exp (-(S.rate * t)) * ‖v‖ := by
+      |mvfderiv I (fun y ↦ (h (g t y))⁻¹) x v| ≤ B * Real.exp (-S.rate * t) * ‖v‖ := by
   obtain ⟨A, hA, hAv⟩ := exists_abs_mvfderiv_inv_comp_flow_le hΛ hh h0
   refine ⟨A * S.C, mul_nonneg hA S.C_pos.le, fun x hx v hv t ht ↦ (hAv x hx t v).trans ?_⟩
   calc A * ‖mfderiv I I (g t) x v‖ ≤ A * (S.C * Real.exp (-(S.rate * t)) * ‖v‖) := by
         gcongr
         exact S.norm_stable_le x hx t ht v hv
-    _ = _ := by ring
+    _ = _ := by rw [neg_mul]; ring
 
 /-- **Convergence of the time-change integral.** For a stable vector `v` at `x`, the function
 `t ↦ d(1/h ∘ g^t)(v) = d(1/h)(Dg^t v)` is integrable on `(0, ∞)`, by exponential contraction. -/
@@ -150,17 +139,15 @@ theorem integrableOn_mvfderiv_inv_comp_flow (hΛ : IsFlowHyperbolicSet I g Λ)
     IntegrableOn (fun t ↦ mvfderiv I (fun y ↦ (h (g t y))⁻¹) x v) (Ioi 0) := by
   by_cases hx : x ∈ Λ
   · obtain ⟨B, -, hB⟩ := S.exists_abs_mvfderiv_inv_comp_flow_le_exp hΛ hh h0
-    refine Integrable.mono' (((integrableOn_exp_rate S.rate_pos).const_mul B).mul_const ‖v‖)
+    refine Integrable.mono' (((exp_neg_integrableOn_Ioi 0 S.rate_pos).const_mul B).mul_const ‖v‖)
       (Manifold.continuous_mvfderiv_apply
-        (Flow.contMDiff_uncurry_inv_comp hΛ.contMDiff hh h0)
-        BoundarylessManifold.isInteriorPoint v).aestronglyMeasurable ?_
+        (Flow.contMDiff_uncurry_inv_comp hΛ.contMDiff hh h0) v).aestronglyMeasurable ?_
     exact (ae_restrict_iff' measurableSet_Ioi).2
       (.of_forall fun t ht ↦ hB x hx v hv t (le_of_lt ht))
   · have hv0 : v = 0 := by simpa only [S.stable_eq_bot x hx, Submodule.mem_bot] using hv
     simp only [hv0, map_zero]
     exact integrableOn_zero
 
-omit [BoundarylessManifold I M] in
 /-- The integrals `h(x) ∫₀^∞ d(1/h ∘ g^t)(v) dt` are bounded by a multiple of `|v|`, uniformly over
 the stable vectors of the hyperbolic set. -/
 private theorem exists_abs_mul_integral_mvfderiv_inv_comp_flow_le (hΛ : IsFlowHyperbolicSet I g Λ)
@@ -169,7 +156,7 @@ private theorem exists_abs_mul_integral_mvfderiv_inv_comp_flow_le (hΛ : IsFlowH
       |h x * ∫ t in Ioi (0 : ℝ), mvfderiv I (fun y ↦ (h (g t y))⁻¹) x v| ≤ B * ‖v‖ := by
   obtain ⟨B, hB0, hB⟩ := S.exists_abs_mvfderiv_inv_comp_flow_le_exp hΛ hh h0
   obtain ⟨b, hb⟩ := hΛ.isCompact.bddAbove_image hh.continuous.abs.continuousOn
-  set J := ∫ t in Ioi (0 : ℝ), Real.exp (-(S.rate * t))
+  set J := ∫ t in Ioi (0 : ℝ), Real.exp (-S.rate * t)
   have _ : 0 ≤ J := integral_nonneg fun _ ↦ (Real.exp_pos _).le
   refine ⟨max b 0 * (B * J), by positivity, fun x v hv ↦ ?_⟩
   by_cases hx : x ∈ Λ
@@ -177,9 +164,9 @@ private theorem exists_abs_mul_integral_mvfderiv_inv_comp_flow_le (hΛ : IsFlowH
     gcongr
     · exact (hb (mem_image_of_mem _ hx)).trans (le_max_left _ _)
     · calc |∫ t in Ioi (0 : ℝ), mvfderiv I (fun y ↦ (h (g t y))⁻¹) x v|
-          ≤ ∫ t in Ioi (0 : ℝ), B * Real.exp (-(S.rate * t)) * ‖v‖ :=
+          ≤ ∫ t in Ioi (0 : ℝ), B * Real.exp (-S.rate * t) * ‖v‖ :=
             (Real.norm_eq_abs _).symm.trans_le <| norm_integral_le_of_norm_le
-              (((integrableOn_exp_rate S.rate_pos).const_mul B).mul_const ‖v‖)
+              (((exp_neg_integrableOn_Ioi 0 S.rate_pos).const_mul B).mul_const ‖v‖)
               ((ae_restrict_iff' measurableSet_Ioi).2
                 (.of_forall fun t ht ↦ hB x hx v hv t (le_of_lt ht)))
         _ = B * J * ‖v‖ := by rw [integral_mul_const, integral_const_mul]
@@ -278,9 +265,7 @@ private theorem tangentMap_timeChange
       ⟨g t x, mfderiv I I (g t) x v + S.timeChangeFunctional hΛ hh h0 (g t x)
         ⟨mfderiv I I (g t) x v, S.mfderiv_mem_stable hx t v.property⟩ • g.generator I (g t x)⟩ := by
   have hψd := hψ.mdifferentiable one_ne_zero
-  have hgd := hΛ.contMDiff.mdifferentiable one_ne_zero
   have hco := S.intervalIntegral_add_timeChangeFunctional hΛ hh h0 hx t v
-  have horb := Flow.apply_intervalIntegral_inv hgd hψd hh.continuous h0 hgen t x
   set σ := ∫ s in 0..t, (h (g s x))⁻¹
   set c := ∫ s in 0..t, mvfderiv I (fun y ↦ (h (g s y))⁻¹) x (v : TangentSpace I x)
   set a := S.timeChangeFunctional hΛ hh h0 x v
@@ -288,8 +273,7 @@ private theorem tangentMap_timeChange
     ⟨mfderiv I I (g t) x v, S.mfderiv_mem_stable hx t v.property⟩
   have hv : tangentMap I I (ψ σ) ⟨x, (v : TangentSpace I x)⟩ =
       ⟨g t x, mfderiv I I (g t) x v - c • ψ.generator I (g t x)⟩ :=
-    Flow.tangentMap_intervalIntegral_inv hΛ.contMDiff hψd hh h0 hgen t (x := x)
-      BoundarylessManifold.isInteriorPoint v
+    Flow.tangentMap_intervalIntegral_inv hΛ.contMDiff hψd hh h0 hgen t (x := x) v
   have hX : mfderiv I I (ψ σ) x (g.generator I x) = (h x)⁻¹ • ψ.generator I (ψ σ x) := by
     rw [← Flow.mfderiv_time_generator hψd, ← map_smul, hgen, inv_smul_smul₀ (h0 _)]
   -- Add `a / h(x)` times the generator of `ψ` in the fibres.
@@ -430,11 +414,9 @@ private theorem exists_norm_timeChangeStable_le [FiniteDimensional ℝ E] (hpos 
         gcongr
     _ = _ := by ring
 
-end Convergence
-
 /-! ### The splitting of the time change -/
 
-variable [BoundarylessManifold I M] [FiniteDimensional ℝ E]
+variable [FiniteDimensional ℝ E]
 
 /-- **The splitting of a variable time change.** Let `S` be a hyperbolic splitting of the flow `g`
 with generator `X` over a hyperbolic set `Λ`, let `h` be a positive `C¹` function, and let `ψ` be a
@@ -496,7 +478,7 @@ end FlowHyperbolicSplitting
 
 /-! ### Hyperbolic sets and Anosov flows -/
 
-variable [BoundarylessManifold I M] [FiniteDimensional ℝ E]
+variable [FiniteDimensional ℝ E]
 
 /-- **Hyperbolicity passes to variable time changes.** Let `Λ` be a hyperbolic set of the flow `g`
 with generator `X`, and let `h` be a positive `C¹` function. Then `Λ` is a hyperbolic set of every
@@ -556,7 +538,7 @@ theorem IsAnosovFlow.of_generator_eq_smul (hA : IsAnosovFlow I g) (hh : ContMDif
   isAnosovFlow_iff.2
     ⟨hA.compactSpace, hA.isFlowHyperbolicSet.of_generator_eq_smul hh hpos hψ hgen⟩
 
-variable [T2Space M]
+variable [T2Space M] [BoundarylessManifold I M]
 
 /-- **Time changes of Anosov flows are Anosov.** Let `g` be an Anosov flow with generator `X`, and
 let `h` be a positive `C¹` function such that the field `h X` is `C¹`. Then the flow of `h X` is

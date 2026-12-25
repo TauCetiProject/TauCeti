@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Interval
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 
 /-!
 # Differentiating integrals of time-dependent functions along maps of the plane
@@ -23,8 +25,9 @@ Let `G : ℝ → M → F` be a time-dependent function on a manifold `M`, jointl
 `TauCeti.hasDerivAt_intervalIntegral_of_contDiffOn`, whose partial derivative `∂_s` is identified
 with the manifold differential of `G_t` applied to the partial derivative `∂_s w`.
 
-Applied along a curve with prescribed velocity, this computes the differential of the function
-`x ↦ ∫_a^b G(t, x) dt` on `M`: it sends `v` to `∫_a^b dG_t(v) dt`.
+The differential of the function `x ↦ ∫_a^b G(t, x) dt` on `M` sends `v` to `∫_a^b dG_t(v) dt`. This
+is proved in a chart, by differentiating under the integral within a convex subset of the model
+range, so it also holds at boundary points.
 
 ## Main results
 
@@ -33,14 +36,14 @@ Applied along a curve with prescribed velocity, this computes the differential o
 * `TauCeti.Manifold.continuous_mvfderiv_apply_mfderiv`: this partial derivative is continuous
   in `t`.
 * `TauCeti.Manifold.hasDerivAt_intervalIntegral_apply_comp`: differentiation under the integral.
-* `TauCeti.Manifold.mvfderiv_intervalIntegral_apply`: the differential of `x ↦ ∫_a^b G(t, x) dt` at
-  an interior point.
+* `TauCeti.Manifold.continuous_mvfderiv_apply`: `t ↦ dG_t(v)` is continuous.
+* `TauCeti.Manifold.mvfderiv_intervalIntegral_apply`: the differential of `x ↦ ∫_a^b G(t, x) dt`.
 -/
 
 public section
 
-open Function Set
-open scoped Manifold Interval ContDiff
+open Function MeasureTheory Set
+open scoped Manifold Interval ContDiff Topology
 
 namespace TauCeti.Manifold
 
@@ -97,30 +100,65 @@ section Slice
 
 variable [IsManifold I 1 M] {x : M}
 
-/-- For a jointly `C¹` time-dependent function `G` and a tangent vector `v` at an interior point,
-the function `t ↦ dG_t(v)` is continuous. -/
+/-- For a jointly `C¹` time-dependent function `G` and a tangent vector `v`, the function
+`t ↦ dG_t(v)` is continuous. -/
 theorem continuous_mvfderiv_apply (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, F) 1 (uncurry G))
-    (hx : I.IsInteriorPoint x) (v : TangentSpace I x) :
-    Continuous fun t ↦ mvfderiv I (G t) x v := by
-  obtain ⟨γ, rfl, hγ, rfl⟩ := exists_contMDiff_curveVelocity_eq (n := 1) x hx v 0
-  simpa only [mfderiv_comp_fst_apply_one_zero] using
-    continuous_mvfderiv_apply_mfderiv hG (w := fun z ↦ γ z.1) (hγ.comp contDiff_fst.contMDiff) 0
+    (v : TangentSpace I x) : Continuous fun t ↦ mvfderiv I (G t) x v :=
+  (ContinuousLinearMap.apply ℝ F (show E from v)).continuous.comp <|
+    continuous_iff_continuousAt.2 fun t ↦
+      (contMDiffAt_mvfderiv_of_contMDiffAt_uncurry (m := 0) (hG (t, x)) (by simp)).continuousAt
 
 /-- **Differentiation under the integral on a manifold.** For a jointly `C¹` time-dependent
-function `G`, the differential of `x ↦ ∫_a^b G(t, x) dt` at an interior point sends a tangent
-vector `v` to `∫_a^b dG_t(v) dt`. -/
+function `G`, the differential of `x ↦ ∫_a^b G(t, x) dt` sends a tangent vector `v` to
+`∫_a^b dG_t(v) dt`. The point `x` may lie on the boundary. -/
 theorem mvfderiv_intervalIntegral_apply
-    (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, F) 1 (uncurry G)) (a b : ℝ)
-    (hx : I.IsInteriorPoint x) (v : TangentSpace I x) :
+    (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, F) 1 (uncurry G)) (a b : ℝ) (v : TangentSpace I x) :
     mvfderiv I (fun x ↦ ∫ t in a..b, G t x) x v = ∫ t in a..b, mvfderiv I (G t) x v := by
-  -- Differentiate along a curve with velocity `v`.
-  obtain ⟨γ, rfl, hγ, rfl⟩ := exists_contMDiff_curveVelocity_eq (n := 1) x hx v 0
-  have hd := hasDerivAt_intervalIntegral_apply_comp hG (w := fun z ↦ γ z.1)
-    (hγ.comp contDiff_fst.contMDiff) 0 a b
-  have hc := hasDerivAt_comp_curve
-    (((contMDiff_intervalIntegral (n := 1) hG a b) (γ 0)).mdifferentiableAt one_ne_zero)
-    (hasMFDerivAt_curveVelocity (hγ.mdifferentiableAt one_ne_zero))
-  simpa only [mfderiv_comp_fst_apply_one_zero] using hc.unique hd
+  wlog hab : a ≤ b with h
+  · have hneg : (fun x ↦ ∫ t in a..b, G t x) = -fun x ↦ ∫ t in b..a, G t x :=
+      funext fun x ↦ intervalIntegral.integral_symm b a
+    rw [hneg, mvfderiv_neg, neg_apply, h hG b a v (le_of_not_ge hab),
+      ← intervalIntegral.integral_symm]
+  set φ := extChartAt I x
+  -- Near `φ x` the target of the chart contains a convex set `s` with unique derivatives.
+  obtain ⟨ε, hε, hεt⟩ := Metric.mem_nhdsWithin_iff.1 (extChartAt_target_mem_nhdsWithin (I := I) x)
+  set s := range I ∩ Metric.ball (φ x) ε
+  have hs : UniqueDiffOn ℝ s := I.uniqueDiffOn.inter Metric.isOpen_ball
+  have hxs : φ x ∈ s := ⟨mem_range_self _, Metric.mem_ball_self hε⟩
+  have hF : ContDiffOn ℝ 1 (fun p : E × ℝ ↦ G p.2 (φ.symm p.1)) (s ×ˢ univ) :=
+    contMDiffOn_iff_contDiffOn.1 <| hG.comp_contMDiffOn <|
+      contDiff_snd.contMDiff.contMDiffOn.prodMk <|
+        (contMDiffOn_extChartAt_symm x).comp contDiff_fst.contMDiff.contMDiffOn
+          fun p (hp : p ∈ s ×ˢ univ) ↦ hεt ⟨hp.1.2, hp.1.1⟩
+  let D (t : ℝ) : E →L[ℝ] F := fderivWithin ℝ (fun y ↦ G t (φ.symm y)) s (φ x)
+  have hD (t : ℝ) : D t = mvfderiv I (G t) x :=
+    (fderivWithin_inter (Metric.ball_mem_nhds _ hε)).trans (mvfderiv_eq_fderivWithin_range
+      ((hG.comp (contMDiff_const.prodMk contMDiff_id) x).mdifferentiableAt one_ne_zero)).symm
+  have hDc : Continuous D := continuous_iff_continuousAt.2 fun t ↦
+    (contMDiffAt_mvfderiv_of_contMDiffAt_uncurry (m := 0) (hG (t, x)) (by simp)).continuousAt.congr
+      (.of_forall fun t ↦ (hD t).symm)
+  -- Differentiate within `s`, for parameters in the compact space `[a, b]`.
+  set μ : Measure (Icc a b) := (volume.restrict (Icc a b)).comap Subtype.val
+  have hμ (f : ℝ → F) : ∫ t : Icc a b, f t ∂μ = ∫ t in a..b, f t := by
+    rw [integral_subtype_comap measurableSet_Icc, Measure.restrict_restrict measurableSet_Icc,
+      inter_self, integral_Icc_eq_integral_Ioc, intervalIntegral.integral_of_le hab]
+  have hd := ((I.convex_range.inter (convex_ball _ _)).hasFDerivWithinAt_integral_smul_of_contDiffOn
+    (μ := μ) (g := fun _ ↦ (1 : ℝ)) (integrable_const 1) continuous_subtypeVal
+    (hs.prod uniqueDiffOn_univ) hF (fun _ hx _ ↦ ⟨hx, mem_univ _⟩) hxs
+    (hs _ hxs)).mono_of_mem_nhdsWithin (inter_mem_nhdsWithin _ (Metric.ball_mem_nhds _ hε))
+  simp only [one_smul] at hd
+  have hd' : HasFDerivWithinAt (fun y ↦ ∫ t in a..b, G t (φ.symm y)) (∫ t : Icc a b, D t ∂μ)
+      (range I) (φ x) :=
+    hd.congr (fun y _ ↦ (hμ fun t ↦ G t (φ.symm y)).symm) (hμ fun t ↦ G t (φ.symm (φ x))).symm
+  rw [mvfderiv_eq_fderivWithin_range
+    ((contMDiff_intervalIntegral (n := 1) hG a b x).mdifferentiableAt one_ne_zero)]
+  calc _ = (∫ t : Icc a b, D t ∂μ) v :=
+        congrArg (· v) (hd'.fderivWithin (I.uniqueDiffOn _ (mem_range_self _)))
+    _ = ∫ t : Icc a b, D t v ∂μ :=
+        ContinuousLinearMap.integral_apply ((hDc.comp continuous_subtypeVal)
+          |>.integrable_of_hasCompactSupport (.of_compactSpace _)) v
+    _ = _ := (hμ fun t ↦ D t v).trans <|
+        intervalIntegral.integral_congr fun t _ ↦ congrArg (· v) (hD t)
 
 end Slice
 
