@@ -31,6 +31,8 @@ an additive constant, which is what bounds the entropy of a measure on `G` by it
 
 * `Group.Generators.growth`: the growth function `n ↦ |B(n)|`.
 * `Group.Generators.growthExponent`: the volume growth exponent `inf_{n ≥ 1} log |B(n)| / n`.
+* `Group.Generators.growth_zero` and `Group.Generators.growth_mono`: `|B(0)| = 1`, and over a
+  finite family `n ↦ |B(n)|` is monotone.
 * `Group.Generators.growth_add_le_mul`: `|B(m + n)| ≤ |B(m)| |B(n)|`.
 * `Group.Generators.tendsto_log_growth_div`: `log |B(n)| / n` tends to the growth exponent.
 * `Group.Generators.exists_log_growth_le_mul_add`: for every `ε > 0` there is `C` with
@@ -63,12 +65,25 @@ noncomputable def growth (n : ℕ) : ℕ :=
 theorem growth_def (n : ℕ) : P.growth n = {g : G | P.wordLength g ≤ n}.ncard :=
   (rfl)
 
+/-- The ball of radius `0` is `{1}`, so it has one element. -/
+@[to_additive (attr := simp) /-- The ball of radius `0` is `{0}`, so it has one element. -/]
+theorem growth_zero : P.growth 0 = 1 := by
+  simp [growth_def]
+
 /-- Over a finite family every ball contains the identity and is finite, so it has at least one
 element. -/
-@[to_additive /-- Over a finite family every ball contains the identity and is finite, so it has
-at least one element. -/]
+@[to_additive one_le_growth /-- Over a finite family every ball contains the identity and is
+finite, so it has at least one element. -/]
 theorem one_le_growth [Finite ι] (n : ℕ) : 1 ≤ P.growth n :=
   (Set.ncard_pos (P.finite_setOf_wordLength_le n)).2 ⟨1, by simp⟩
+
+/-- Over a finite family the growth function is monotone. Finiteness of the family is needed:
+over an infinite family a ball may be infinite and then has the junk cardinality `0`. -/
+@[to_additive /-- Over a finite family the growth function is monotone. Finiteness of the family
+is needed: over an infinite family a ball may be infinite and then has the junk cardinality
+`0`. -/]
+theorem growth_mono [Finite ι] : Monotone P.growth := fun _ n hmn ↦
+  Set.ncard_le_ncard (fun _ (hg : _ ≤ _) ↦ hg.trans hmn) (P.finite_setOf_wordLength_le n)
 
 /-- The ball of radius `m + n` is contained in the set of products of an element of the ball of
 radius `m` with an element of the ball of radius `n`. -/
@@ -99,7 +114,7 @@ theorem growth_add_le_mul (m n : ℕ) : P.growth (m + n) ≤ P.growth m * P.grow
     exact Nat.zero_le _
 
 /-- The logarithm of the growth function is subadditive. -/
-@[to_additive]
+@[to_additive /-- The logarithm of the growth function is subadditive. -/]
 theorem subadditive_log_growth : Subadditive fun n ↦ Real.log (P.growth n) := by
   intro m n
   dsimp only
@@ -125,18 +140,19 @@ theorem growthExponent_def :
     P.growthExponent = ⨅ n : ℕ, Real.log (P.growth (n + 1)) / (n + 1) :=
   (rfl)
 
-@[to_additive]
+@[to_additive bddBelow_range_log_growth_div]
 private theorem bddBelow_range_log_growth_div :
     BddBelow (Set.range fun n : ℕ ↦ Real.log (P.growth n) / n) :=
   ⟨0, by rintro _ ⟨n, rfl⟩; exact div_nonneg (Real.log_natCast_nonneg _) n.cast_nonneg⟩
 
 /-- The growth exponent is nonnegative. -/
-@[to_additive]
+@[to_additive /-- The growth exponent is nonnegative. -/]
 theorem growthExponent_nonneg : 0 ≤ P.growthExponent :=
   le_ciInf fun _ ↦ div_nonneg (Real.log_natCast_nonneg _) (by positivity)
 
 /-- The growth exponent is at most `log |B(n)| / n` for every `n ≥ 1`. -/
-@[to_additive]
+@[to_additive growthExponent_le_div /-- The growth exponent is at most `log |B(n)| / n` for every
+`n ≥ 1`. -/]
 theorem growthExponent_le_div {n : ℕ} (hn : n ≠ 0) :
     P.growthExponent ≤ Real.log (P.growth n) / n := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
@@ -146,7 +162,8 @@ theorem growthExponent_le_div {n : ℕ} (hn : n ≠ 0) :
 
 /-- **The volume growth exponent is a limit**: `log |B(n)| / n` tends to
 `v = inf_{n ≥ 1} log |B(n)| / n`. -/
-@[to_additive]
+@[to_additive tendsto_log_growth_div /-- **The volume growth exponent is a limit**:
+`log |B(n)| / n` tends to `v = inf_{n ≥ 1} log |B(n)| / n`. -/]
 theorem tendsto_log_growth_div :
     Tendsto (fun n : ℕ ↦ Real.log (P.growth n) / n) atTop (𝓝 P.growthExponent) := by
   -- Fekete's lemma gives a limit, which is the infimum over `n ≥ 1`.
@@ -161,7 +178,8 @@ theorem tendsto_log_growth_div :
 
 /-- For every `ε > 0` the logarithm of the growth function is at most `(v + ε) n` up to an
 additive constant, where `v` is the growth exponent. -/
-@[to_additive]
+@[to_additive exists_log_growth_le_mul_add /-- For every `ε > 0` the logarithm of the growth
+function is at most `(v + ε) n` up to an additive constant, where `v` is the growth exponent. -/]
 theorem exists_log_growth_le_mul_add {ε : ℝ} (hε : 0 < ε) :
     ∃ C, ∀ n : ℕ, Real.log (P.growth n) ≤ (P.growthExponent + ε) * n + C := by
   obtain ⟨N, hN⟩ := eventually_atTop.1 <| (P.tendsto_log_growth_div.eventually

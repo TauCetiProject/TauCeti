@@ -27,6 +27,8 @@ finite first moment for the word length has finite entropy. Applied to the convo
 a step law, the uniformity of `C_ε` in `μ` is what bounds the Avez entropy of the random walk by
 `v` times its speed (the fundamental inequality `h ≤ l v`).
 
+The results also hold for additive groups (`AddGroup.Generators`), under the same names.
+
 ## Main results
 
 * `Group.Generators.countablePartitionEntropy_le_lintegral_atomInformation_add_log_growth`: for
@@ -55,6 +57,7 @@ variable {G ι : Type*} [Group G] [Finite ι] (P : Group.Generators G ι)
 
 /-- The weight `a (|g|) / |B(|g|)|` spreads the weight `a k` of each radius uniformly over the
 ball `B(k)`; its total mass is at most that of `a`. -/
+@[to_additive tsum_div_growth_le]
 private theorem tsum_div_growth_le {a : ℕ → ℝ≥0∞} :
     ∑' g : G, a (P.wordLength g) / P.growth (P.wordLength g) ≤ ∑' k, a k := by
   rw [← tsum_fiberwise _ P.wordLength]
@@ -77,6 +80,10 @@ private theorem tsum_div_growth_le {a : ℕ → ℝ≥0∞} :
 mass at most one, the entropy of a probability measure `μ` on `G` is at most the mean of
 `-log a (|g|) + log |B(|g|)|`: an element is described by its length, at cost `-log a (|g|)`, and
 by its position in the ball of that radius. -/
+@[to_additive /-- **Entropy bound by word length and ball counting.** For weights `a k` on the
+radii with total mass at most one, the entropy of a probability measure `μ` on an additive group
+`G` is at most the mean of `-log a (|g|) + log |B(|g|)|`: an element is described by its length,
+at cost `-log a (|g|)`, and by its position in the ball of that radius. -/]
 theorem countablePartitionEntropy_le_lintegral_atomInformation_add_log_growth
     [MeasurableSpace G] [MeasurableSingletonClass G] (μ : Measure G)
     [IsZeroOrProbabilityMeasure μ] {a : ℕ → ℝ≥0∞} (ha : ∑' k, a k ≤ 1) :
@@ -100,6 +107,7 @@ omit [Finite ι] in
 /-- The cost of describing an element of length `k` with the geometric weights `(1 - r) r ^ k`,
 `r = exp (-δ)`, when `log |B(k)| ≤ (v + δ) k + C₀` for every `k`: it is at most
 `(v + 2 δ) k + (-log (1 - r) + C₀)`. -/
+@[to_additive]
 private theorem atomInformation_geometric_add_log_growth_le {δ C₀ : ℝ} (hδ : 0 < δ)
     (hC₀ : ∀ n : ℕ, Real.log (P.growth n) ≤ (P.growthExponent + δ) * n + C₀) (k : ℕ) :
     atomInformation ((1 - ENNReal.ofReal (Real.exp (-δ))) * ENNReal.ofReal (Real.exp (-δ)) ^ k) +
@@ -129,6 +137,10 @@ private theorem atomInformation_geometric_add_log_growth_le {δ C₀ : ℝ} (hδ
 /-- **Entropy and mean word length.** For a finite generating family with growth exponent `v` and
 every `ε > 0`, there is a constant `C` such that every probability measure `μ` on `G` has entropy
 `H(μ) ≤ (v + ε) ∫ |g| dμ + C`. -/
+@[to_additive exists_countablePartitionEntropy_le_mul_lintegral_wordLength_add
+/-- **Entropy and mean word length.** For a finite additive generating family with growth
+exponent `v` and every `ε > 0`, there is a constant `C` such that every probability measure `μ` on
+`G` has entropy `H(μ) ≤ (v + ε) ∫ |g| dμ + C`. -/]
 theorem exists_countablePartitionEntropy_le_mul_lintegral_wordLength_add
     [MeasurableSpace G] [MeasurableSingletonClass G] {ε : ℝ} (hε : 0 < ε) :
     ∃ C : ℝ≥0, ∀ (μ : Measure G) [IsZeroOrProbabilityMeasure μ],
@@ -159,6 +171,8 @@ theorem exists_countablePartitionEntropy_le_mul_lintegral_wordLength_add
 
 /-- **Finite first moment gives finite entropy.** For a finite generating family, a probability
 measure on `G` whose word length is integrable has finite entropy. -/
+@[to_additive /-- **Finite first moment gives finite entropy.** For a finite additive generating
+family, a probability measure on `G` whose word length is integrable has finite entropy. -/]
 theorem countablePartitionEntropy_ne_top_of_integrable_wordLength
     [MeasurableSpace G] [MeasurableSingletonClass G] (μ : Measure G)
     [IsZeroOrProbabilityMeasure μ] (hint : Integrable (fun g ↦ (P.wordLength g : ℝ)) μ) :
