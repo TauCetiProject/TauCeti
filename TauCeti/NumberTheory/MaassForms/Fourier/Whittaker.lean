@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.MaassForms.Fourier.Mode
 public import TauCeti.NumberTheory.MaassForms.SpectralParameter
 import TauCeti.Analysis.Convex.Deriv
-import TauCeti.Analysis.Convex.HermiteHadamard
+import TauCeti.Analysis.Convex.Integral
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.SolutionSpace
 import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.K
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
@@ -40,8 +40,8 @@ cusp. For a cusp form there is no constant term.
 Since `f` is square-integrable, `∫_w^∞ |g_ν(y)|² y⁻² dy < ∞`
 (`TauCeti.MaassForms.IsSquareIntegrable.integrableOn_norm_sq_fourierModeAt_div_sq`). Let `ν ≠ 0` be
 an allowed frequency. For large `y` the coefficient `(2πν/w)² - λ/y²` is nonnegative, so `|g_ν|²` is
-convex there, and a convex function integrable against `y⁻²` is `O(y²)`. Hence `g_ν(y) = O(y)`,
-which excludes the exponentially growing solutions of the equation.
+convex there, and a convex function integrable against `y⁻²` is nonincreasing. Hence `g_ν` is
+bounded as `y → ∞`, which excludes the exponentially growing solutions of the equation.
 
 ## The coefficients
 
@@ -100,11 +100,11 @@ variable {N : ℕ} {χ : DirichletCharacter ℂ N} {σ : SL(2, ℤ)} {f g : ℍ 
 
 /-! ### The modes are Whittaker functions -/
 
-/-- **The modes of nonzero frequency of a Maass form do not grow exponentially**: at a frequency
-`ν ≠ 0` with `e(ν) = cuspMultiplier χ σ`, `g_ν(y) = O(y)` as `y → ∞`. -/
+/-- **The modes of nonzero frequency of a Maass form are bounded at the cusp**: at a frequency
+`ν ≠ 0` with `e(ν) = cuspMultiplier χ σ`, `g_ν(y) = O(1)` as `y → ∞`. -/
 theorem IsMaassForm.isBigO_fourierModeAt [NeZero N] (hf : IsMaassForm N χ lam f)
     (hν : cexp (2 * π * I * ν) = cuspMultiplier χ σ) (hν0 : ν ≠ 0) :
-    fourierModeAt N σ f ν =O[atTop] fun y ↦ y := by
+    fourierModeAt N σ f ν =O[atTop] fun _ ↦ (1 : ℝ) := by
   set w : ℝ := (cuspWidthGamma0 N σ : ℝ) with hw
   have hw0 : 0 < w := Nat.cast_pos.mpr (cuspWidthGamma0_pos N σ)
   set G := fourierModeAt N σ f ν
@@ -139,9 +139,11 @@ theorem IsMaassForm.isBigO_fourierModeAt [NeZero N] (hf : IsMaassForm N χ lam f
       positivity
   have hint := hf.isSquareIntegrable.integrableOn_norm_sq_fourierModeAt_div_sq hf.isAutomorphic
     hf.continuous.aestronglyMeasurable σ ν
-  have h := hconv.isBigO_sq_of_integrableOn_div_sq
+  have hanti := hconv.antitoneOn_of_integrableOn_div_sq
     (hint.mono_set (Ioi_subset_Ioi (le_max_right _ _)))
-  exact ((h.congr_left fun y ↦ (norm_pow (G y) 2).symm).of_norm_left).of_pow two_ne_zero
+  refine IsBigO.of_bound ‖G Y‖ ((eventually_ge_atTop Y).mono fun y hy ↦ ?_)
+  rw [norm_one, mul_one]
+  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (hanti self_mem_Ici hy hy)
 
 /-- At a frequency `ν ≠ 0` with `e(ν) = cuspMultiplier χ σ`, the mode of a Maass form is a multiple
 of `√y K_μ(2π|ν|y/w)`. -/
@@ -158,9 +160,7 @@ private theorem IsMaassForm.exists_fourierModeAt_eq [NeZero N] (hf : IsMaassForm
     hG.deriv_of_isOpen isOpen_Ioi (by norm_num)
   refine exists_eqOn_mul_sqrt_mul_positiveAxisBesselK_of_deriv_deriv_eq_of_isBigO hc
     (hG.differentiableOn two_ne_zero) (hG'.differentiableOn one_ne_zero) (fun y hy ↦ ?_)
-    (half_lt_self hc)
-    ((hf.isBigO_fourierModeAt hν hν0).trans
-      (by simpa using (isLittleO_pow_exp_pos_mul_atTop (k := 1) (half_pos hc)).isBigO))
+    hc (by simpa using hf.isBigO_fourierModeAt hν hν0)
   have habs : ((|ν| : ℝ) : ℂ) ^ 2 = (ν : ℂ) ^ 2 := by rw [← ofReal_pow, sq_abs, ofReal_pow]
   rw [hf.deriv_deriv_fourierModeAt hν hy, besselOrder_sq, ← ofReal_natCast, ← hw]
   push_cast
