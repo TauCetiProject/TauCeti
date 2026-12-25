@@ -64,9 +64,11 @@ lower bound on the dimension is needed: in dimension one, both measures count po
   `TauCeti.ae_toSphere_volume_iff`, `TauCeti.lintegral_toSphere_volume` and
   `TauCeti.integrable_toSphere_volume_iff`.
 * `TauCeti.ae_restrict_sphere_iff_ae_toSphere`,
-  `TauCeti.setLIntegral_sphere_eq_mul_lintegral_toSphere` and
-  `TauCeti.integrableOn_sphere_iff_integrable_toSphere`: the same forms on `sphere c r`, `r > 0`,
-  parametrized by the unit sphere through `u ↦ c + r • u`.
+  `TauCeti.setLIntegral_sphere_eq_mul_lintegral_toSphere`,
+  `TauCeti.setIntegral_sphere_eq_smul_integral_toSphere` and
+  `TauCeti.integrableOn_sphere_iff_integrable_toSphere`: the almost-everywhere, lower-integral,
+  integral and integrability forms on `sphere c r`, `r > 0`, parametrized by the unit sphere through
+  `u ↦ c + r • u`.
 * `TauCeti.euclideanHausdorffMeasure_sphere_zero_one_eq_ofReal`: the unit sphere has
   `(n - 1)`-dimensional Hausdorff measure `2 π ^ (n / 2) / Γ(n / 2)`.
 * `TauCeti.toSphere_volume_apply_univ`: the same value `2 π ^ (n / 2) / Γ(n / 2)` for the total
@@ -454,6 +456,18 @@ theorem setLIntegral_sphere_eq_mul_lintegral_toSphere (c : E) {r : ℝ} (hr : 0 
         ∫⁻ u : sphere (0 : E) 1, f (c + r • (u : E)) ∂(volume : Measure E).toSphere := by
   rw [setLIntegral_sphere_eq_mul_setLIntegral_sphere_zero_one _ c hr,
     lintegral_toSphere_volume fun u ↦ f (c + r • u)]
+
+/-- The integral over `sphere c r`, `r > 0`, for normalized `(n - 1)`-dimensional Hausdorff measure
+is `r ^ (n - 1)` times the integral of the pullback by `u ↦ c + r • u` for Mathlib's surface measure
+`Measure.toSphere volume` on the unit sphere. -/
+theorem setIntegral_sphere_eq_smul_integral_toSphere {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (c : E) {r : ℝ} (hr : 0 < r) (f : E → F) :
+    ∫ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] =
+      r ^ (finrank ℝ E - 1) •
+        ∫ u : sphere (0 : E) 1, f (c + r • (u : E)) ∂(volume : Measure E).toSphere := by
+  rw [setIntegral_sphere_eq_smul_setIntegral_sphere_zero_one _ c hr,
+    euclideanHausdorffMeasure_restrict_sphere,
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integral_map]
 
 /-- A function is integrable on `sphere c r`, `r > 0`, for normalized `(n - 1)`-dimensional
 Hausdorff measure exactly when its pullback by `u ↦ c + r • u` is integrable on the unit sphere for
