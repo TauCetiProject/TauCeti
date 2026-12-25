@@ -28,6 +28,10 @@ a potential harmonic away from two vertices is determined by its values there.
 
 * R. L. Brooks, C. A. B. Smith, A. H. Stone and W. T. Tutte, *The dissection of rectangles
   into squares*, Duke Math. J. 7 (1940), 312–340, (2.13), p. 316.
+* B. Blander and D. Lo, *Tilings*, University of Washington REU notes (1997),
+  `sites.math.washington.edu/~reu/papers/1997/lo/lo.pdf`, the proof of
+  Theorem 2.2, p. 5, for the effective resistance, and the remark after the proof of Theorem 2.1,
+  p. 5, for the levels as voltages.
 -/
 
 public section

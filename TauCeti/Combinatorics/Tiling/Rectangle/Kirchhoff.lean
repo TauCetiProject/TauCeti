@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Harmonic
 public import TauCeti.Combinatorics.Tiling.Rectangle.SmithNetwork
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Combinatorics.Tiling.Rectangle.Poles
 
 /-!
@@ -39,6 +40,9 @@ both families cover the same part of `[0, W)`
 
 * R. L. Brooks, C. A. B. Smith, A. H. Stone and W. T. Tutte, *The dissection of rectangles
   into squares*, Duke Math. J. 7 (1940), 312–340, (1.21), p. 314, and (1.23), p. 315.
+* B. Blander and D. Lo, *Tilings*, University of Washington REU notes (1997),
+  `sites.math.washington.edu/~reu/papers/1997/lo/lo.pdf`, Theorem 2.1, p. 4, for
+  the node law, and the proof of Theorem 2.2, p. 5, for the currents at the two edges.
 -/
 
 public section
@@ -54,6 +58,10 @@ namespace RectTiling
 variable {ι : Type*} (D : RectTiling ι)
 
 /-! ### The horizontal ranges of the tiles at a segment -/
+
+/-- The horizontal range of each tile lies in the horizontal range `[0, W)` of the rectangle. -/
+private theorem Ico_x_subset_Ico_W (i : ι) : Ico (D.x i) (D.x i + D.a i) ⊆ Ico 0 D.W :=
+  Ico_subset_Ico (D.x_nonneg i) (D.x_add_a_le i)
 
 /-- If the top side of one tile is at the height of the bottom side of another, and the horizontal
 ranges of the two tiles share a point, then these two sides lie on the same segment. -/
@@ -90,14 +98,12 @@ theorem biUnion_Ico_topOf_eq_biUnion_Ico_bottomOf [Finite ι] {p : D.SmithVertex
     (h0 : 0 < D.level p) (hH : D.level p < D.H) :
     ⋃ i ∈ {i | D.topOf i = p}, Ico (D.x i) (D.x i + D.a i) =
       ⋃ i ∈ {i | D.bottomOf i = p}, Ico (D.x i) (D.x i + D.a i) := by
-  have hrange {i : ι} {u : ℝ} (hu : u ∈ Ico (D.x i) (D.x i + D.a i)) : u ∈ Ico 0 D.W :=
-    ⟨(D.x_nonneg i).trans hu.1, hu.2.trans_le (D.x_add_a_le i)⟩
   refine Subset.antisymm (iUnion₂_subset ?_) (iUnion₂_subset ?_)
   · rintro j rfl u hu
     rw [level_topOf] at h0 hH
     -- The tile containing the point of the segment above `u` starts at the segment: otherwise
     -- it would share this point with `j` when both are closed at the top.
-    obtain ⟨k, huk, hk⟩ := D.exists_mem_tile (hrange hu) ⟨h0.le, hH⟩
+    obtain ⟨k, huk, hk⟩ := D.exists_mem_tile (D.Ico_x_subset_Ico_W j hu) ⟨h0.le, hH⟩
     have hjk : D.y j + D.b j = D.y k := by
       refine hk.1.antisymm' (not_lt.1 fun hlt => ?_)
       have hne : j ≠ k := by rintro rfl; exact lt_irrefl _ hk.2
@@ -108,7 +114,7 @@ theorem biUnion_Ico_topOf_eq_biUnion_Ico_bottomOf [Finite ι] {p : D.SmithVertex
     rw [level_bottomOf] at h0 hH
     -- The tile closed at the top containing this point ends at the segment: otherwise it would
     -- share the point with `k`.
-    obtain ⟨j, huj, hj⟩ := D.exists_mem_Ico_prod_Ioc (hrange hu) ⟨h0, hH.le⟩
+    obtain ⟨j, huj, hj⟩ := D.exists_mem_Ico_prod_Ioc (D.Ico_x_subset_Ico_W k hu) ⟨h0, hH.le⟩
     have hjk : D.y j + D.b j = D.y k := by
       refine hj.2.antisymm' (not_lt.1 fun hlt => ?_)
       obtain rfl := D.eq_of_mem_tile huj hu ⟨hj.1.le, hlt⟩
@@ -129,6 +135,15 @@ private theorem sum_a_eq_volume_real {P : ι → Prop} [DecidablePred P]
     (by simpa using hP) fun _ _ => measurableSet_Ico
   simpa [(D.a_pos _).le] using h.symm
 
+/-- Tiles whose horizontal ranges are pairwise disjoint and cover `[0, W)` have total width `W`. -/
+private theorem sum_a_eq_W_of_subset {P : ι → Prop} [DecidablePred P]
+    (hP : {i | P i}.PairwiseDisjoint fun i => Ico (D.x i) (D.x i + D.a i))
+    (hcov : Ico 0 D.W ⊆ ⋃ i ∈ {i | P i}, Ico (D.x i) (D.x i + D.a i)) :
+    ∑ i with P i, D.a i = D.W := by
+  have h : ⋃ i ∈ {i | P i}, Ico (D.x i) (D.x i + D.a i) = Ico 0 D.W :=
+    Subset.antisymm (iUnion₂_subset fun i _ => D.Ico_x_subset_Ico_W i) hcov
+  rw [D.sum_a_eq_volume_real hP, h, Real.volume_real_Ico_of_le D.W_pos.le, sub_zero]
+
 /-- The tiles below a segment strictly between the bottom and the top edge have the same total
 width as the tiles above it. -/
 theorem sum_a_topOf_eq_sum_a_bottomOf {p : D.SmithVertex} (h0 : 0 < D.level p)
@@ -141,22 +156,14 @@ theorem sum_a_topOf_eq_sum_a_bottomOf {p : D.SmithVertex} (h0 : 0 < D.level p)
 /-- The tiles touching the top edge have total width `W`. -/
 theorem sum_a_topOf_eq_W {p : D.SmithVertex} (hp : D.level p = D.H) :
     ∑ i with D.topOf i = p, D.a i = D.W := by
-  suffices h : ⋃ i ∈ {i | D.topOf i = p}, Ico (D.x i) (D.x i + D.a i) = Ico 0 D.W by
-    rw [D.sum_a_eq_volume_real (D.pairwiseDisjoint_Ico_topOf p), h,
-      Real.volume_real_Ico_of_le D.W_pos.le, sub_zero]
-  refine Subset.antisymm (iUnion₂_subset fun i _ =>
-    Ico_subset_Ico (D.x_nonneg i) (D.x_add_a_le i)) fun u hu => ?_
+  refine D.sum_a_eq_W_of_subset (D.pairwiseDisjoint_Ico_topOf p) fun u hu => ?_
   obtain ⟨j, huj, hj⟩ := D.exists_mem_Ico_prod_Ioc hu ⟨D.H_pos, le_rfl⟩
   exact mem_biUnion (x := j) ((D.level_eq_H_iff ((D.y_add_b_le j).antisymm hj.2)).1 hp).symm huj
 
 /-- The tiles touching the bottom edge have total width `W`. -/
 theorem sum_a_bottomOf_eq_W {p : D.SmithVertex} (hp : D.level p = 0) :
     ∑ i with D.bottomOf i = p, D.a i = D.W := by
-  suffices h : ⋃ i ∈ {i | D.bottomOf i = p}, Ico (D.x i) (D.x i + D.a i) = Ico 0 D.W by
-    rw [D.sum_a_eq_volume_real (D.pairwiseDisjoint_Ico_bottomOf p), h,
-      Real.volume_real_Ico_of_le D.W_pos.le, sub_zero]
-  refine Subset.antisymm (iUnion₂_subset fun i _ =>
-    Ico_subset_Ico (D.x_nonneg i) (D.x_add_a_le i)) fun u hu => ?_
+  refine D.sum_a_eq_W_of_subset (D.pairwiseDisjoint_Ico_bottomOf p) fun u hu => ?_
   obtain ⟨j, huj, hj⟩ := D.exists_mem_tile hu ⟨le_rfl, D.H_pos⟩
   exact mem_biUnion (x := j) ((D.level_eq_zero_iff (hj.1.antisymm (D.y_nonneg j))).1 hp).symm huj
 
@@ -168,16 +175,12 @@ theorem sum_smithCond_mul (p : D.SmithVertex) (f : D.SmithVertex → ℝ) :
     ∑ q, D.smithCond p q * f q =
       ∑ i with D.topOf i = p, D.aspectRatio i * f (D.bottomOf i) +
         ∑ i with D.bottomOf i = p, D.aspectRatio i * f (D.topOf i) := by
-  simp_rw [smithCond_def, add_mul, Finset.sum_add_distrib, downwardCond_def, Finset.sum_mul]
+  simp_rw [smithCond_def, add_mul, Finset.sum_add_distrib, downwardCond_def]
   congr 1
-  · rw [← Finset.sum_fiberwise _ D.bottomOf]
-    refine Finset.sum_congr rfl fun q _ => ?_
-    rw [Finset.filter_filter]
-    exact Finset.sum_congr rfl fun i hi => by rw [(Finset.mem_filter.1 hi).2.2]
-  · rw [← Finset.sum_fiberwise _ D.topOf]
-    refine Finset.sum_congr rfl fun q _ => ?_
-    simp_rw [Finset.filter_filter, and_comm (a := D.topOf _ = q)]
-    exact Finset.sum_congr rfl fun i hi => by rw [(Finset.mem_filter.1 hi).2.2]
+  · simp_rw [← Finset.filter_filter]
+    exact sum_sum_filter_mul_eq_sum_mul_comp (fun _ _ => Finset.mem_univ _) D.aspectRatio f
+  · simp_rw [and_comm (b := D.bottomOf _ = p), ← Finset.filter_filter]
+    exact sum_sum_filter_mul_eq_sum_mul_comp (fun _ _ => Finset.mem_univ _) D.aspectRatio f
 
 /-- With the level as potential, the current leaving a segment is the total width of the tiles
 below the segment minus the total width of the tiles above it. -/
@@ -187,9 +190,9 @@ theorem sum_smithCond_mul_level_sub (p : D.SmithVertex) :
   rw [D.sum_smithCond_mul p fun q => D.level p - D.level q, sub_eq_add_neg,
     ← Finset.sum_neg_distrib]
   congr 1 <;> refine Finset.sum_congr rfl fun i hi => ?_ <;>
-    obtain rfl := (Finset.mem_filter.1 hi).2 <;>
-    have := (D.b_pos i).ne' <;>
-    rw [aspectRatio_apply, level_topOf, level_bottomOf] <;> field_simp <;> ring
+    rw [← (Finset.mem_filter.1 hi).2, aspectRatio_apply, level_topOf, level_bottomOf]
+  · rw [add_sub_cancel_left, div_mul_cancel₀ _ (D.b_pos i).ne']
+  · rw [sub_add_cancel_left, mul_neg, div_mul_cancel₀ _ (D.b_pos i).ne']
 
 /-- **Kirchhoff's node law.** The level is harmonic for the Smith network at every segment
 strictly between the bottom and the top edge. -/
@@ -239,11 +242,8 @@ theorem sum_mul_eq_W_mul_H : ∑ i, D.a i * D.b i = D.W * D.H := by
         simp_rw [← Finset.sum_sub_distrib, ← mul_sub, level_topOf, level_bottomOf,
           add_sub_cancel_left]
     _ = ∑ p, (∑ i with D.topOf i = p, D.a i - ∑ i with D.bottomOf i = p, D.a i) * D.level p := by
-        rw [← Finset.sum_fiberwise _ D.topOf, ← Finset.sum_fiberwise _ D.bottomOf,
-          ← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun p _ => ?_
-        rw [sub_mul, Finset.sum_mul, Finset.sum_mul]
-        congr 1 <;> exact Finset.sum_congr rfl fun i hi => by rw [(Finset.mem_filter.1 hi).2]
+        simp_rw [sub_mul, Finset.sum_sub_distrib,
+          sum_sum_filter_mul_eq_sum_mul_comp (fun _ _ => Finset.mem_univ _) D.a D.level]
     _ = D.W * D.H := by
         rw [Finset.sum_eq_single_of_mem _ (Finset.mem_univ (D.topOf i₀)) fun p _ hp => ?_, hlevel,
           ← sum_smithCond_mul_level_sub]
