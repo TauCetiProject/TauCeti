@@ -22,9 +22,9 @@ viewed as the `k`-algebra structure `σ.toAlgebra` on `ℂ`, and let `E` be a do
   isomorphism `E ≃ₐ[k] ℂ`.
 * In both cases a prescribed element `α ∈ E` transcendental over `k` may be sent to any
   prescribed `z ∈ ℂ` transcendental over `k`.
-* If `k` and `E` are fields, `#E ≤ 𝔠` and `α ∈ E` is algebraic over `k`, then `α` may be sent to
-  any complex root of its minimal polynomial over `k`: the embeddings of `E` see every conjugate
-  of `α`.
+* If `k` is a field, `E` is a domain with `#E ≤ 𝔠` and `α ∈ E` is algebraic over `k`, then `α`
+  may be sent to any complex root of its minimal polynomial over `k`: the embeddings of `E` see
+  every conjugate of `α`.
 
 The proofs extend a transcendence basis: `ℂ` has transcendence degree `𝔠` over every countable
 subring, while `E` has transcendence degree at most `#E`. These embeddings are the
@@ -127,12 +127,13 @@ theorem exists_algEquiv_apply_eq [Field E] [IsAlgClosed E] [Algebra k E] (hE : #
 
 end CommRing
 
-/-- For a field `E` over a countable field `k` with `#E ≤ 𝔠`, an element `α ∈ E` algebraic over `k`
-and a complex root `z` of its minimal polynomial over `k`, some `k`-algebra homomorphism
-`E →ₐ[k] ℂ` sends `α` to `z`. -/
+/-- For a domain `E` over a countable field `k` with `#E ≤ 𝔠`, an element `α ∈ E` algebraic over
+`k` and a complex root `z` of its minimal polynomial over `k`, some injective `k`-algebra
+homomorphism `E →ₐ[k] ℂ` sends `α` to `z`. -/
 theorem exists_algHom_apply_eq_of_isAlgebraic {k : Type*} {E : Type u} [Field k] [Countable k]
-    [Algebra k ℂ] [Field E] [Algebra k E] (hE : #E ≤ 𝔠) {α : E} (hα : IsAlgebraic k α) {z : ℂ}
-    (hz : Polynomial.aeval z (minpoly k α) = 0) : ∃ φ : E →ₐ[k] ℂ, φ α = z :=
+    [Algebra k ℂ] [CommRing E] [IsDomain E] [Algebra k E] (hE : #E ≤ 𝔠) {α : E}
+    (hα : IsAlgebraic k α) {z : ℂ} (hz : Polynomial.aeval z (minpoly k α) = 0) :
+    ∃ φ : E →ₐ[k] ℂ, Function.Injective φ ∧ φ α = z :=
   hα.exists_algHom_apply_eq hz (lift_trdeg_le hE)
 
 /-- The orbit of a single field element under complex automorphisms is the set of all its

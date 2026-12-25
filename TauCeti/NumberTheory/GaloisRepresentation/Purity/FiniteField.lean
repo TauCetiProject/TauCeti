@@ -48,11 +48,12 @@ An algebraic Frobenius eigenvalue can moreover be `ι`-pure of an integer weight
 `ι` and not for another. For a character `χ` of `ℤ̂` with values in a field of characteristic zero
 and cardinality at most `𝔠`, with `χ gen` algebraic over `ℚ`, the embeddings `ι` send `χ gen` to
 every complex root of its minimal polynomial, so the `ι`-weights of its line are those of the
-complex conjugates of `χ gen`. The irreducible quartic `X⁴ - X³ - X² - X + 1` has a root `u` in
-`ℤ_43`, by Hensel's lemma at `3`, and `u` is a unit; the complex roots of the quartic are a
-conjugate pair of absolute value `1` and two reciprocal positive reals. So the line of
-`padicCharacter u` is `ι`-pure of weight `0` for an embedding sending `u` to the unit circle, it is
-not for one sending `u` to the real root greater than `1`, and it is pure of no integer weight.
+complex conjugates of `χ gen`. The complex roots of the irreducible quartic
+`X⁴ - X³ - X² - X + 1` are a conjugate pair of absolute value `1` and two reciprocal positive
+reals. So if `χ gen` is a root of it, the line of `χ` is `ι`-pure of weight `0` for an embedding
+sending `χ gen` to the unit circle, it is not for one sending `χ gen` to the real root greater than
+`1`, and it is pure of no integer weight. The quartic has a root `u` in `ℤ_43`, by Hensel's lemma
+at `3`, and `u` is a unit, so `padicCharacter u` is such a character.
 
 ## Main definitions
 
@@ -82,6 +83,9 @@ not for one sending `u` to the real root greater than `1`, and it is pure of no 
 * `Representation.exists_isIotaPureOutside_ofLinearCharacter_zHat_iff_of_aeval_minpoly_eq_zero`:
   for an algebraic value `χ gen`, each complex conjugate `z` of it is `ι (χ gen)` for some `ι`, and
   the line of `χ` is then `ι`-pure of weight `r` exactly when `‖z‖ = q ^ (r / 2)`.
+* `exists_isIotaPureOutside_zero_not_isPureOutside_ofLinearCharacter_zHat_of_aeval_eq_zero`:
+  if `χ gen` is a root of `X⁴ - X³ - X² - X + 1`, the line of `χ` is `ι`-pure of weight `0` for
+  some embedding `ι` and not for another, and pure of no integer weight.
 * `Representation.exists_padicCharacter_isIotaPureOutside_zero_not_isPureOutside`: for `ℓ = 43`,
   the character of a root `u ∈ ℤ_ℓˣ` of `X⁴ - X³ - X² - X + 1` is `ι`-pure of weight `0` for some
   embedding `ι : ℚ_ℓ →+* ℂ` and not for another, and pure of no integer weight.
@@ -186,8 +190,42 @@ theorem exists_isIotaPureOutside_ofLinearCharacter_zHat_iff_of_aeval_minpoly_eq_
     ∃ ι : E →+* ℂ, ι (χ gen) = z ∧ ∀ r : ℝ,
       (ofLinearCharacter χ).IsIotaPureOutside ι (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ r ↔
         ‖z‖ = (q : ℝ) ^ (r / 2) := by
-  obtain ⟨φ, hφ⟩ := Complex.exists_algHom_apply_eq_of_isAlgebraic hE hχ hz
+  obtain ⟨φ, -, hφ⟩ := Complex.exists_algHom_apply_eq_of_isAlgebraic hE hχ hz
   exact ⟨φ, hφ, fun r ↦ by rw [isIotaPureOutside_ofLinearCharacter_zHat_iff]; simp [hφ]⟩
+
+/-- **`ι`-purity for one embedding does not give purity.** Let `χ` be a character of `ℤ̂` with
+values in a field `E` of characteristic zero with `#E ≤ 𝔠`, such that `χ gen` is a root of the
+irreducible quartic `X⁴ - X³ - X² - X + 1`. The line of `χ` is pure of no integer weight, since
+`χ gen` is not a Weil number. Yet it is `ι`-pure of weight `0` for an embedding `ι : E →+* ℂ`
+sending `χ gen` to a complex root of absolute value `1`, and it is not `ι`-pure of weight `0` for an
+embedding sending `χ gen` to the real root greater than `1`. -/
+theorem exists_isIotaPureOutside_zero_not_isPureOutside_ofLinearCharacter_zHat_of_aeval_eq_zero
+    [Algebra ℚ E] (hE : #E ≤ 𝔠) (χ : zHat.{v} →* Eˣ)
+    (hχ : aeval (χ gen : E) (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0) :
+    (∀ w : ℤ, ¬(ofLinearCharacter χ).IsPureOutside (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q)
+        ∅ w) ∧
+      (∃ ι : E →+* ℂ, (ofLinearCharacter χ).IsIotaPureOutside ι (fun _ : Unit ↦ ⊥) (fun _ ↦ gen)
+        (fun _ ↦ q) ∅ 0) ∧
+      ∃ ι : E →+* ℂ, ¬(ofLinearCharacter χ).IsIotaPureOutside ι (fun _ : Unit ↦ ⊥) (fun _ ↦ gen)
+        (fun _ ↦ q) ∅ 0 := by
+  have hmin : X ^ 4 - X ^ 3 - X ^ 2 - X + 1 = minpoly ℚ (χ gen : E) :=
+    minpoly.eq_of_irreducible_of_monic
+      irreducible_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one hχ (by monicity!)
+  have halg : IsAlgebraic ℚ (χ gen : E) := ⟨_, Monic.ne_zero (by monicity!), hχ⟩
+  obtain ⟨z, hz, hz1⟩ :=
+    exists_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero_and_norm_eq_one
+  obtain ⟨r, hr1, hr⟩ :=
+    exists_one_lt_and_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero
+  obtain ⟨ι₁, -, h₁⟩ := exists_isIotaPureOutside_ofLinearCharacter_zHat_iff_of_aeval_minpoly_eq_zero
+    (q := q) hE χ halg (hmin ▸ hz)
+  obtain ⟨ι₂, -, h₂⟩ := exists_isIotaPureOutside_ofLinearCharacter_zHat_iff_of_aeval_minpoly_eq_zero
+    (q := q) hE χ halg (hmin ▸ hr)
+  refine ⟨fun w ↦ ?_, ⟨ι₁, (h₁ 0).mpr (by simp [hz1])⟩, ι₂, fun h ↦ ?_⟩
+  · rw [isPureOutside_ofLinearCharacter_zHat_iff]
+    exact not_isWeilNumber_of_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero hχ
+  · have := (h₂ 0).mp h
+    rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)] at this
+    simp [hr1.ne'] at this
 
 end LinearCharacter
 
@@ -308,12 +346,12 @@ private theorem exists_padicInt_forty_three_aeval_eq_zero :
   refine ⟨hunit.unit, ?_⟩
   simpa using congrArg ((↑) : ℤ_[43] → ℚ_[43]) hx
 
-/-- **`ι`-purity for one embedding does not give purity.** For the prime `ℓ = 43`, some unit `u`
-of `ℤ_ℓ` is a root of the irreducible quartic `X⁴ - X³ - X² - X + 1`. The line of the continuous
-character `padicCharacter u` of `ℤ̂`, the absolute Galois group of `𝔽_q`, is pure of no integer
-weight, since `u` is not a Weil number. Yet it is `ι`-pure of weight `0` for an embedding
-`ι : ℚ_ℓ →+* ℂ` sending `u` to a complex root of absolute value `1`, and it is not `ι`-pure of
-weight `0` for an embedding sending `u` to the real root greater than `1`. -/
+/-- For the prime `ℓ = 43`, some unit `u` of `ℤ_ℓ` is a root of the irreducible quartic
+`X⁴ - X³ - X² - X + 1`. The line of the continuous character `padicCharacter u` of `ℤ̂`, the
+absolute Galois group of `𝔽_q`, is pure of no integer weight, since `u` is not a Weil number. Yet
+it is `ι`-pure of weight `0` for an embedding `ι : ℚ_ℓ →+* ℂ` sending `u` to a complex root of
+absolute value `1`, and it is not `ι`-pure of weight `0` for an embedding sending `u` to the real
+root greater than `1`. -/
 theorem exists_padicCharacter_isIotaPureOutside_zero_not_isPureOutside :
     letI : Fact (Nat.Prime 43) := ⟨by norm_num⟩
     ∃ u : ℤ_[43]ˣ, aeval ((u : ℤ_[43]) : ℚ_[43]) (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0 ∧
@@ -325,27 +363,9 @@ theorem exists_padicCharacter_isIotaPureOutside_zero_not_isPureOutside :
         ι (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ 0 := by
   have : Fact (Nat.Prime 43) := ⟨by norm_num⟩
   obtain ⟨u, hu⟩ := exists_padicInt_forty_three_aeval_eq_zero
-  set χ := (padicCharacter.{v} u).toMonoidHom
-  have hχ : (χ gen : ℚ_[43]) = ((u : ℤ_[43]) : ℚ_[43]) := by simp [χ]
-  have hmin : X ^ 4 - X ^ 3 - X ^ 2 - X + 1 = minpoly ℚ (χ gen : ℚ_[43]) :=
-    minpoly.eq_of_irreducible_of_monic
-      irreducible_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one (hχ ▸ hu) (by monicity!)
-  have halg : IsAlgebraic ℚ (χ gen : ℚ_[43]) :=
-    ⟨_, Monic.ne_zero (by monicity!), hχ ▸ hu⟩
-  obtain ⟨z, hz, hz1⟩ :=
-    exists_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero_and_norm_eq_one
-  obtain ⟨r, hr1, hr⟩ :=
-    exists_one_lt_and_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero
-  have hE := (Padic.cardinalMk_eq_continuum 43).le
-  obtain ⟨ι₁, -, h₁⟩ := exists_isIotaPureOutside_ofLinearCharacter_zHat_iff_of_aeval_minpoly_eq_zero
-    (q := q) hE χ halg (hmin ▸ hz)
-  obtain ⟨ι₂, -, h₂⟩ := exists_isIotaPureOutside_ofLinearCharacter_zHat_iff_of_aeval_minpoly_eq_zero
-    (q := q) hE χ halg (hmin ▸ hr)
-  refine ⟨u, hu, fun w ↦ ?_, ⟨ι₁, (h₁ 0).mpr (by simp [hz1])⟩, ι₂, fun h ↦ ?_⟩
-  · rw [isPureOutside_padicCharacter_iff]
-    exact not_isWeilNumber_of_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero hu
-  · have := (h₂ 0).mp h
-    rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)] at this
-    simp [hr1.ne'] at this
+  have hχ : ((padicCharacter.{v} u).toMonoidHom gen : ℚ_[43]) = ((u : ℤ_[43]) : ℚ_[43]) := by simp
+  exact ⟨u, hu,
+    exists_isIotaPureOutside_zero_not_isPureOutside_ofLinearCharacter_zHat_of_aeval_eq_zero
+      (Padic.cardinalMk_eq_continuum 43).le _ (hχ ▸ hu)⟩
 
 end Representation
