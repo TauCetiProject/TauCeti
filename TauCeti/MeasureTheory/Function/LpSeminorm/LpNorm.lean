@@ -66,6 +66,9 @@ norm of scalar multiples of composed functions
 (`MeasureTheory.tendsto_lpNorm_smul_comp_of_tendsto_integral`). This applies to arbitrary
 measures and index filters and requires only eventual strong measurability of the products.
 
+An `eLpNorm` bound by a finite constant `C` gives both `f ∈ Lᵖ(μ)` and
+`lpNorm f p μ ≤ C.toReal` (`MeasureTheory.memLp_and_lpNorm_le_of_eLpNorm_le`).
+
 An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm,
 `(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`).
 -/
@@ -79,6 +82,14 @@ namespace MeasureTheory
 
 variable {α F G : Type*} {m : MeasurableSpace α} [NormedAddCommGroup F] [NormedAddCommGroup G]
   {p : ℝ≥0∞} {μ : Measure α}
+
+/-- An `eLpNorm` bound by a finite constant `C` puts `f` in `Lᵖ(μ)`, for `p ≠ 0`, and bounds its
+real-valued norm: `lpNorm f p μ ≤ C.toReal`. -/
+theorem memLp_and_lpNorm_le_of_eLpNorm_le {f : α → F} {C : ℝ≥0∞} (hp : p ≠ 0) (hC : C ≠ ⊤)
+    (hf : eLpNorm f p μ ≤ C) : MemLp f p μ ∧ lpNorm f p μ ≤ C.toReal := by
+  refine ⟨(memLp_iff_eLpNorm_of_ne_zero hp).2 (hf.trans_lt hC.lt_top), ?_⟩
+  rw [← toReal_eLpNorm]
+  exact ENNReal.toReal_mono hC hf
 
 /-- **A pointwise bound bounds `lpNorm`.** If `g ∈ Lᵖ(μ)` and `‖f x‖ ≤ c ‖g x‖` for almost every
 `x`, then `lpNorm f p μ ≤ c * lpNorm g p μ`. -/

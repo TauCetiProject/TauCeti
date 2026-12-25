@@ -12,6 +12,7 @@ import TauCeti.Analysis.Fourier.FourierType.ComplexMethod
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Density
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.SemicontinuousMajorant
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # Fourier type and the complex method: Peetre's embedding of the real method
@@ -87,20 +88,6 @@ theorem peetreConst_def (θ : ℝ) (q : ℝ≥0∞) (A : ℝ≥0) :
 theorem peetreConst_nonneg (θ : ℝ) (q : ℝ≥0∞) (A : ℝ≥0) : 0 ≤ peetreConst θ q A :=
   mul_nonneg lpNorm_nonneg (by positivity)
 
-/-- A bounded continuous function whose `L^q` norm is at most `ofReal c * A * m`, with `m` finite,
-is in `L^q` with real `L^q` norm at most `c * A * m.toReal`. -/
-private theorem memLp_and_lpNorm_le_of_eLpNorm_le {X : Type*} [NormedAddCommGroup X] {q : ℝ≥0∞}
-    [Fact (1 ≤ q)] {c : ℝ} (hc : 0 ≤ c) {A : ℝ≥0} {m : ℝ≥0∞} (hm : m ≠ ⊤) (g : ℝ →ᵇ X)
-    (hg : eLpNorm g q volume ≤ ENNReal.ofReal c * A * m) :
-    MemLp g q ∧ lpNorm g q volume ≤ c * A * m.toReal := by
-  have hfin : ENNReal.ofReal c * A * m ≠ ⊤ :=
-    ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.coe_ne_top) hm
-  refine ⟨(memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).2 (hg.trans_lt hfin.lt_top),
-    ?_⟩
-  rw [← toReal_eLpNorm]
-  refine (ENNReal.toReal_mono hfin hg).trans_eq ?_
-  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal hc, ENNReal.coe_toReal]
-
 namespace CompatibleCouple
 
 variable {X₀ X₁ V : Type*}
@@ -129,9 +116,11 @@ private theorem norm_le_of_isMeanRepresentation_of_support_subset_Icc (hθ : θ 
   have := ENNReal.HolderConjugate.conjExponent (Fact.out : 1 ≤ q₁)
   -- The `L^q` norms of the traces are bounded by the weighted norms of `u`.
   obtain ⟨hm₀, hl₀⟩ := memLp_and_lpNorm_le_of_eLpNorm_le
-    (Real.rpow_nonneg (by positivity) _) h₀ g.1 hg₀
+    (one_pos.trans_le (Fact.out : 1 ≤ q₀)).ne' (by finiteness) hg₀
   obtain ⟨hm₁, hl₁⟩ := memLp_and_lpNorm_le_of_eLpNorm_le
-    (Real.rpow_nonneg (by positivity) _) h₁ g.2 hg₁
+    (one_pos.trans_le (Fact.out : 1 ≤ q₁)).ne' (by finiteness) hg₁
+  simp (disch := positivity) only [ENNReal.toReal_mul, ENNReal.coe_toReal,
+    ENNReal.toReal_ofReal] at hl₀ hl₁
   calc ‖y‖ ≤ lpNorm (stripPoissonKernel θ) q₀.conjExponent volume * lpNorm g.1 q₀ volume +
         lpNorm (stripPoissonKernel (1 - θ)) q₁.conjExponent volume * lpNorm g.2 q₁ volume :=
         norm_le_stripPoisson_lp hθ hF hFθ.symm hm₀ hm₁
