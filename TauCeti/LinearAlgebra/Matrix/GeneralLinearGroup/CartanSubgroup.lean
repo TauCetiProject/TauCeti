@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus.Normalizer
-import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
+import TauCeti.GroupTheory.Index.Two
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.KleinFour
@@ -31,59 +31,65 @@ public section
 open Matrix Subgroup
 open scoped Pointwise
 
-namespace Subgroup
+namespace TauCeti
 
 variable {R : Type*} [CommRing R] [NoZeroDivisors R]
   {C H : Subgroup (GL (Fin 2) R)} {x : GL (Fin 2) R}
-
-/-- In a self-centralizing subgroup of GL₂, each nonscalar element has the
-whole subgroup as its centralizer. -/
-theorem centralizer_singleton_eq_of_mem_of_notMem_center
-    (hC : centralizer (C : Set (GL (Fin 2) R)) = C) (hx : x ∈ C)
-    (hne : x ∉ center (GL (Fin 2) R)) : centralizer {x} = C := by
-  have := TauCeti.isMulCommutative_centralizer_of_notMem_range_scalar
-    (g := x) (mt GeneralLinearGroup.mem_center_iff_val_mem_range_scalar.mpr hne)
-  apply eq_of_centralizer_eq_self_of_le_of_isMulCommutative hC
-  exact hC.ge.trans (centralizer_le (Set.singleton_subset_iff.mpr hx))
 
 /-- An abelian subgroup of an index-two normalizer lies in the self-centralizing
 subgroup if one of its elements has nonscalar square. This applies in particular
 to a split half-Cartan containing a diagonal element with eigenvalue ratio of
 order greater than two. -/
-theorem le_of_le_normalizer_of_sq_notMem_center [IsMulCommutative H]
+theorem le_GL_fin_two_of_le_normalizer_of_sq_notMem_center [IsMulCommutative H]
     (hC : centralizer (C : Set (GL (Fin 2) R)) = C)
     (hi : C.relIndex (normalizer C) = 2) (h : H ≤ normalizer C)
     (hx : x ∈ H) (hne : x ^ 2 ∉ center (GL (Fin 2) R)) : H ≤ C := by
-  have hs : x ^ 2 ∈ C := sq_mem_of_index_two (H := C.subgroupOf (normalizer C))
-    hi ⟨x, h hx⟩
+  have hs : x ^ 2 ∈ C := by
+    rw [pow_two]
+    exact (mul_mem_iff_of_relIndex_eq_two hi (h hx) (h hx)).2 Iff.rfl
   exact ((le_centralizer H).trans
     (centralizer_le (Set.singleton_subset_iff.mpr (H.pow_mem hx 2)))).trans
-      (centralizer_singleton_eq_of_mem_of_notMem_center hC hs hne).le
+      (centralizer_singleton_eq_GL_fin_two_of_mem_of_notMem_center hC hs hne).le
 
 /-- Outside a self-centralizing subgroup of index two in its normalizer, every
 normalizing element has scalar square. -/
-theorem sq_mem_center_of_mem_normalizer_of_notMem
+theorem sq_mem_center_GL_fin_two_of_mem_normalizer_of_notMem
     (hC : centralizer (C : Set (GL (Fin 2) R)) = C)
     (hi : C.relIndex (normalizer C) = 2) (hx : x ∈ normalizer C) (hn : x ∉ C) :
     x ^ 2 ∈ center (GL (Fin 2) R) := by
   by_contra hne
-  exact hn (le_of_le_normalizer_of_sq_notMem_center hC hi (zpowers_le.mpr hx)
+  exact hn (le_GL_fin_two_of_le_normalizer_of_sq_notMem_center hC hi (zpowers_le.mpr hx)
     (mem_zpowers x) hne (mem_zpowers x))
 
 /-- The nonidentity coset of an index-two Cartan normalizer is traceless,
 including in characteristic two. -/
-theorem trace_eq_zero_of_mem_normalizer_of_notMem {K : Type*} [Field K]
+theorem trace_eq_zero_GL_fin_two_of_mem_normalizer_of_notMem {K : Type*} [Field K]
     {D : Subgroup (GL (Fin 2) K)} {g : GL (Fin 2) K}
     (hD : centralizer (D : Set (GL (Fin 2) K)) = D)
     (hi : D.relIndex (normalizer D) = 2) (hg : g ∈ normalizer D) (hn : g ∉ D) :
     (g : Matrix (Fin 2) (Fin 2) K).trace = 0 := by
   apply ProjGenLinGroup.trace_eq_zero_of_mk_sq_eq_one
   · rw [← map_pow, ProjGenLinGroup.mk_eq_one]
-    exact sq_mem_center_of_mem_normalizer_of_notMem hD hi hg hn
+    exact sq_mem_center_GL_fin_two_of_mem_normalizer_of_notMem hD hi hg hn
   · rw [Ne, ProjGenLinGroup.mk_eq_one]
     exact fun h ↦ hn (hD.le (center_le_centralizer _ h))
 
-end Subgroup
+/-- Two self-centralizing subgroups of GL₂ agree if one contains an element
+with nonscalar square normalizing the other, which has index two in its normalizer. -/
+theorem eq_GL_fin_two_of_mem_normalizer_of_sq_notMem_center
+    (hC : centralizer (C : Set (GL (Fin 2) R)) = C)
+    (hi : C.relIndex (normalizer C) = 2)
+    (hH : centralizer (H : Set (GL (Fin 2) R)) = H)
+    (hx : x ∈ H) (hxN : x ∈ normalizer C) (hne : x ^ 2 ∉ center (GL (Fin 2) R)) :
+    H = C := by
+  have hs : x ^ 2 ∈ C := by
+    rw [pow_two]
+    exact (mul_mem_iff_of_relIndex_eq_two hi hxN hxN).2 Iff.rfl
+  exact (centralizer_singleton_eq_GL_fin_two_of_mem_of_notMem_center hH
+    (H.pow_mem hx 2) hne).symm.trans
+      (centralizer_singleton_eq_GL_fin_two_of_mem_of_notMem_center hC hs hne)
+
+end TauCeti
 
 namespace MulAut
 
@@ -102,16 +108,10 @@ theorem smul_eq_of_smul_mem_normalizer_of_sq_notMem_center
     (h : e • x ∈ normalizer C) : e • H = C := by
   have hc : centralizer (↑(e • H) : Set (GL (Fin 2) R)) = e • H := by
     rw [coe_pointwise_smul, centralizer_pointwise_smul, hH]
-  have hn : (e • x) ^ 2 ∉ center (GL (Fin 2) R) := by
-    have he : e • center (GL (Fin 2) R) = center (GL (Fin 2) R) := by
-      rw [← centralizer_univ, ← centralizer_pointwise_smul, Set.smul_set_univ]
-    rw [← smul_pow', ← he, smul_mem_pointwise_smul_iff]
-    exact hne
-  have hs : (e • x) ^ 2 ∈ C := sq_mem_of_index_two (H := C.subgroupOf (normalizer C))
-    hi ⟨e • x, h⟩
-  exact (centralizer_singleton_eq_of_mem_of_notMem_center hc
-    ((e • H).pow_mem (smul_mem_pointwise_smul _ _ _ hx) 2) hn).symm.trans
-      (centralizer_singleton_eq_of_mem_of_notMem_center hC hs hn)
+  apply TauCeti.eq_GL_fin_two_of_mem_normalizer_of_sq_notMem_center hC hi hc
+    (smul_mem_pointwise_smul _ _ _ hx) h
+  rw [← smul_pow']
+  exact fun h ↦ hne (characteristic_iff_comap_le.mp centerCharacteristic e h)
 
 end MulAut
 
@@ -119,25 +119,6 @@ namespace TauCeti
 
 variable {K E : Type*} [Field K] [Field E] [Algebra K E]
   [Algebra.IsQuadraticExtension K E]
-
-/-- The non-split Cartan is self-centralizing, even for an inseparable quadratic
-extension. -/
-theorem GL2NonSplitTorus.centralizer_eq :
-    centralizer (GL2NonSplitTorus K E : Set (GL (Fin 2) K)) = GL2NonSplitTorus K E := by
-  obtain ⟨x, hx⟩ := Algebra.IsQuadraticExtension.exists_notMem_range_algebraMap K E
-  have hx0 : x ≠ 0 := fun h ↦ hx ⟨0, by rw [map_zero, h]⟩
-  let u := Units.mk0 x hx0
-  refine le_antisymm ?_ (le_centralizer _)
-  exact (centralizer_le (Set.singleton_subset_iff.mpr
-    (GL2NonSplitTorus.mem_iff.mpr ⟨u, rfl⟩))).trans
-      (GL2NonSplitTorus.centralizer_gl2NonSplitTorusHom (x := u) hx).le
-
-/-- Over a finite field with more than two elements the split Cartan has
-index two in its normalizer. -/
-theorem relIndex_diagonalTorus_normalizer_two [Finite K] [Nontrivial Kˣ] :
-    (diagonalTorus K 2).relIndex (normalizer (diagonalTorus K 2)) = 2 := by
-  rw [normalizer_diagonalTorus_eq_monomialGL, relIndex_diagonalTorus_monomialGL,
-    Nat.factorial_two]
 
 /-- A finite split Cartan over a field of order at least four contains an
 element with nonscalar square, already in the first coordinate half-Cartan. -/

@@ -234,6 +234,13 @@ theorem monomialGLQuotientMulEquivPerm_mk_eq_of_eq_diagGL_mul_permutationGL [Non
   rw [mk_eq_mk_permutationMonomialGL_of_eq_diagGL_mul_permutationGL g hg,
     monomialGLQuotientMulEquivPerm_mk_permutationMonomialGL]
 
+/-- The diagonal torus has index `n!` in the monomial subgroup over any nontrivial
+semiring, since the quotient is the permutation group. -/
+theorem relIndex_diagonalTorus_monomialGL [Nontrivial k] :
+    (diagonalTorus k n).relIndex (monomialGL k n) = n.factorial := by
+  rw [Subgroup.relIndex, Subgroup.index_eq_card,
+    Nat.card_congr (monomialGLQuotientMulEquivPerm k n).toEquiv, Nat.card_perm, Nat.card_fin]
+
 end Quotient
 
 section Normalizer
@@ -265,15 +272,6 @@ theorem natCard_monomialGL :
     Nat.card_fin]
   exact mul_comm _ _
 
-/-- **The index of the diagonal torus in the monomial subgroup** is `n!`, the number of
-permutation matrices, over a finite division semiring. -/
-theorem relIndex_diagonalTorus_monomialGL [Finite k] :
-    (diagonalTorus k n).relIndex (monomialGL k n) = n.factorial := by
-  have hq : 0 < (Nat.card k - 1) ^ n := pow_pos (Nat.sub_pos_of_lt Finite.one_lt_card) n
-  have h := (diagonalTorus k n).relIndex_mul_card (monomialGL k n)
-  rw [inf_of_le_left diagonalTorus_le_monomialGL, natCard_diagonalTorus, natCard_monomialGL] at h
-  exact Nat.eq_of_mul_eq_mul_right hq h
-
 end DivisionSemiring
 
 section Field
@@ -281,6 +279,13 @@ section Field
 variable (k) [Field k]
 
 /-! ### Rank two: the split Cartan subgroups `C_s` and `C_s⁺` -/
+
+/-- Over a field with more than two elements the split Cartan has
+index two in its normalizer. -/
+theorem relIndex_diagonalTorus_normalizer_two [Nontrivial kˣ] :
+    (diagonalTorus k 2).relIndex (Subgroup.normalizer (diagonalTorus k 2)) = 2 := by
+  rw [normalizer_diagonalTorus_eq_monomialGL, relIndex_diagonalTorus_monomialGL,
+    Nat.factorial_two]
 
 /-- **The index of the split Cartan subgroup** `C_s` of `GL₂(𝔽_q)` is `q(q + 1)`. -/
 theorem index_diagonalTorus_two [Finite k] :

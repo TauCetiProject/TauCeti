@@ -24,6 +24,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarUnipotent
 -- proofs, so downstream importers do not pay for it.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.GroupTheory.Index.Basic
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 -- Non-public: `Algebra.leftMulMatrix_algebraMap` is used only inside a proof.
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -149,6 +151,18 @@ theorem isMulCommutative_centralizer_of_notMem_range_scalar
     (mem_centralizer_singleton_iff_commute_val.mp x.property)
     (mem_centralizer_singleton_iff_commute_val.mp y.property))).eq⟩⟩
 
+open _root_.Subgroup in
+/-- In a self-centralizing subgroup of GL₂, each nonscalar element has the
+whole subgroup as its centralizer. -/
+theorem centralizer_singleton_eq_GL_fin_two_of_mem_of_notMem_center
+    {C : Subgroup (GL (Fin 2) R)} {x : GL (Fin 2) R}
+    (hC : centralizer (C : Set (GL (Fin 2) R)) = C) (hx : x ∈ C)
+    (hne : x ∉ center (GL (Fin 2) R)) : centralizer {x} = C := by
+  have := isMulCommutative_centralizer_of_notMem_range_scalar
+    (g := x) (mt GeneralLinearGroup.mem_center_iff_val_mem_range_scalar.mpr hne)
+  apply eq_of_centralizer_eq_self_of_le_of_isMulCommutative hC
+  exact hC.ge.trans (centralizer_le (Set.singleton_subset_iff.mpr hx))
+
 end GeneralLinearGroup
 
 section SplitTorus
@@ -253,6 +267,19 @@ theorem centralizer_gl2NonSplitTorusHom (hx : (x : E) ∉ Set.range (algebraMap 
     exact ⟨Units.mk0 _ hy0, Units.ext (by rw [coe_gl2NonSplitTorusHom, Units.val_mk0, hmat])⟩
   · rintro ⟨z, rfl⟩
     exact Commute.units_val_iff.mpr ((Commute.all x z).map (GL2NonSplitTorusHom F E))
+
+open _root_.Subgroup in
+/-- The non-split Cartan is self-centralizing, even for an inseparable quadratic
+extension. -/
+theorem centralizer_eq :
+    centralizer (GL2NonSplitTorus F E : Set (GL (Fin 2) F)) = GL2NonSplitTorus F E := by
+  obtain ⟨x, hx⟩ := Algebra.IsQuadraticExtension.exists_notMem_range_algebraMap F E
+  have hx0 : x ≠ 0 := fun h ↦ hx ⟨0, by rw [map_zero, h]⟩
+  let u := Units.mk0 x hx0
+  refine le_antisymm ?_ (le_centralizer _)
+  exact (centralizer_le (Set.singleton_subset_iff.mpr
+    (mem_iff.mpr ⟨u, rfl⟩))).trans
+      (centralizer_gl2NonSplitTorusHom (x := u) hx).le
 
 /-- **The order of the centralizer of an element of `GL₂` coming from a quadratic extension**: the
 centralizer is `TauCeti.GL2NonSplitTorus F E`, a copy of `Eˣ`, so over a field with `q` elements
