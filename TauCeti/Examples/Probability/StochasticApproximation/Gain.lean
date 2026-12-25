@@ -68,6 +68,10 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-! ### Scalar matrices with a constant step -/
 
+/-- The `L²` operator norm of a scalar matrix `c • 1` is `|c|`. -/
+private theorem norm_smul_one [Nonempty n] (c : ℝ) : ‖(c • 1 : Matrix n n ℝ)‖ = |c| := by
+  rw [norm_smul, CStarRing.norm_one, mul_one, Real.norm_eq_abs]
+
 /-- For a scalar matrix `a • 1` with `a ≠ 0` and a constant step `η`, the gain error is the scalar
 matrix `-(a⁻¹ (1 - η a) ^ (t - i))`. -/
 theorem gainMatrix_smul_one_const_sub_inv {a : ℝ} (ha : a ≠ 0) (η : ℝ) (t i : ℕ) :
@@ -77,9 +81,9 @@ theorem gainMatrix_smul_one_const_sub_inv {a : ℝ} (ha : a ≠ 0) (η : ℝ) (t
     (isUnit_iff_isUnit_det _).mpr (by simp [ha])
   have hstep : (1 - η • (a • 1) : Matrix n n ℝ) = (1 - η * a) • 1 := by
     rw [smul_smul, sub_smul, one_smul]
-  rw [gainMatrix_const hU, inv_eq_left_inv (B := a⁻¹ • 1) (by simp [smul_smul, ha]),
-    hstep, smul_pow, one_pow, mul_sub, mul_one, smul_mul_smul_comm, mul_one, sub_sub_cancel_left,
-    neg_smul]
+  rw [gainMatrix_const hU, inv_eq_left_inv (B := a⁻¹ • 1) (by simp [smul_smul, ha]), hstep]
+  simp only [smul_pow, one_pow, smul_mul_smul_comm, mul_one, mul_sub]
+  module
 
 /-- For a scalar matrix `a • 1` with `a > 0` and a constant step `η`, the gain error has norm
 `|1 - η a| ^ (t - i) / a`. -/
@@ -87,8 +91,8 @@ theorem norm_gainMatrix_smul_one_const_sub_inv [Nonempty n] {a : ℝ} (ha : 0 < 
     (t i : ℕ) :
     ‖(a • 1 : Matrix n n ℝ).gainMatrix (fun _ ↦ η) t i - (a • 1)⁻¹‖ =
       |1 - η * a| ^ (t - i) / a := by
-  rw [gainMatrix_smul_one_const_sub_inv ha.ne', norm_smul, CStarRing.norm_one, mul_one,
-    norm_neg, Real.norm_eq_abs, abs_mul, abs_inv, abs_of_pos ha, abs_pow, inv_mul_eq_div]
+  rw [gainMatrix_smul_one_const_sub_inv ha.ne', norm_smul_one]
+  simp [abs_div, abs_of_pos ha, inv_mul_eq_div]
 
 /-- **The Cesàro bound for a scalar matrix with a constant step.** For `A = a • 1` with `a > 0` and
 a constant step `η` with `|1 - η a| < 1`, the Cesàro mean of the gain errors is at most
@@ -176,7 +180,6 @@ theorem gainMatrix_one_two_div_add_one (t i : ℕ) :
   have hsum := mul_sum_prod_one_sub_two_div i (m + 1)
   rw [show i + m + 1 - i = m + 1 by omega]
   push_cast at hsum ⊢
-  generalize ∑ m ∈ range (m + 1), ∏ k ∈ range m, (1 - 2 / ((i : ℝ) + 1 + k + 1)) = S at hsum ⊢
   rw [div_mul_eq_mul_div, div_eq_div_iff (by positivity) (by positivity)]
   linear_combination 2 * hsum
 
@@ -225,12 +228,15 @@ theorem tendsto_inv_mul_sum_norm_gainMatrix_one_two_div_add_one_sub_inv [Nonempt
         ‖(1 : Matrix n n ℝ).gainMatrix (fun k ↦ 2 / ((k : ℝ) + 1)) t i - 1⁻¹‖ =
           |(t : ℝ) - 2 * i| / t := fun i hi ↦ by
       have hit : i ≤ t := (mem_range.mp hi).le
-      rw [gainMatrix_one_two_div_add_one, inv_one,
-        show ((2 * ((t - i : ℕ) : ℝ) / t) • (1 : Matrix n n ℝ) - 1) =
-          (2 * ((t - i : ℕ) : ℝ) / t - 1) • 1 by rw [sub_smul, one_smul], norm_smul,
-        CStarRing.norm_one, mul_one, Real.norm_eq_abs, Nat.cast_sub hit,
-        show 2 * ((t : ℝ) - i) / t - 1 = ((t : ℝ) - 2 * i) / t by field_simp; ring,
-        abs_div, abs_of_pos ht0]
+      have hscalar : 2 * ((t - i : ℕ) : ℝ) / t - 1 = ((t : ℝ) - 2 * i) / t := by
+        rw [Nat.cast_sub hit]
+        field_simp
+        ring
+      have hmat : (2 * ((t - i : ℕ) : ℝ) / t) • (1 : Matrix n n ℝ) - 1 =
+          (((t : ℝ) - 2 * i) / t) • 1 := by
+        rw [← hscalar]
+        module
+      rw [gainMatrix_one_two_div_add_one, inv_one, hmat, norm_smul_one, abs_div, abs_of_pos ht0]
     rw [sum_congr rfl hterm, ← sum_div, sq]
     field_simp
   have hupper : Tendsto (fun t : ℕ ↦ 1 / 2 + (t : ℝ)⁻¹) atTop (𝓝 (1 / 2)) := by
