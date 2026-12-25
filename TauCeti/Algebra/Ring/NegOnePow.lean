@@ -25,6 +25,7 @@ This file provides the cast to a ground ring of Mathlib's unit-valued sign chara
 
 ## Main results
 
+* `TauCeti.map_val_neg_one_zpow`: ring homomorphisms preserve the integer powers of the unit `-1`.
 * `TauCeti.negOnePowCast_eq_of_even_sub`: exponents of the same parity give the same sign.
 * `TauCeti.negOnePowCast_mul_finsum`: multiplication by a ground-ring sign commutes with `finsum`.
 * `TauCeti.negOnePowCast_sum`: the sign of a finite sum is the product of the signs of its terms.
@@ -85,6 +86,11 @@ theorem val_neg_one_zpow_eq_negOnePowCast (k : ℤ) :
   have hpow : φ (k.negOnePow) = (-1 : Rˣ) ^ k := by rw [Int.negOnePow_def, map_zpow, hφ]
   rw [negOnePowCast_eq_intCast]
   exact (congrArg (fun u : Rˣ ↦ (u : R)) hpow).symm
+
+/-- A ring homomorphism sends the integer powers of the unit `-1` to those of the unit `-1`. -/
+theorem map_val_neg_one_zpow {S F : Type*} [Ring S] [FunLike F R S] [RingHomClass F R S] (f : F)
+    (k : ℤ) : f ↑((-1 : Rˣ) ^ k) = ↑((-1 : Sˣ) ^ k) := by
+  simp only [val_neg_one_zpow_eq_negOnePowCast, negOnePowCast_eq_intCast, map_intCast]
 
 @[simp]
 theorem negOnePowCast_zero : negOnePowCast R 0 = 1 := by simp [negOnePowCast]

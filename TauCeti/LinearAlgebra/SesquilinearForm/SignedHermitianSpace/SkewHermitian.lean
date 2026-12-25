@@ -95,11 +95,6 @@ theorem map_units_inv_eq_smul {c : Kˣ} (hc : σ c = (ε' * ε) • (c : K)) :
   · simp [← map_mul]
   · simp [hc, smul_mul_smul_comm]
 
-/-- If `σ` fixes a unit `c`, it fixes `c⁻¹`: the case of `map_units_inv_eq_smul` for hermitian
-forms. -/
-theorem map_units_inv_of_map_eq {c : Kˣ} (hc : σ c = c) : σ ↑c⁻¹ = ↑c⁻¹ :=
-  Units.eq_inv_of_mul_eq_one_left (by rw [← hc, ← map_mul, Units.mul_inv, map_one])
-
 /-- If `σ c = ε' ε c` and `σ d = ε'' ε' d` for units `c` and `d`, then `σ (d c) = ε'' ε (d c)`. -/
 theorem map_units_mul_eq_smul {ε'' : ℤˣ} {c d : Kˣ} (hc : σ c = (ε' * ε) • (c : K))
     (hd : σ d = (ε'' * ε') • (d : K)) : σ ↑(d * c) = (ε'' * ε) • (↑(d * c) : K) := by

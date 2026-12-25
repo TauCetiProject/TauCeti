@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Action.Units
 public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Units.Equiv
+import Mathlib.Algebra.Group.Commute.Units
 
 /-!
 # Units in monoids
@@ -34,6 +35,7 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
   sends `u⁻¹` to `B u⁻¹ * A u⁻¹`.
 * `Units.mul_mul_inv_eq_iff_eq_of_commute`: for `z` commuting with a unit `u`, the conjugate of
   `a` by `u` equals `z` exactly when `a` does.
+* `Units.inv_mul_cancel_comm`: in a commutative monoid, `u⁻¹ * a * u = a` for a unit `u`.
 * `Units.inv_pow_mul_eq_iff_eq_pow_mul`: for a unit `u`, `u⁻¹ ^ n * a = b ↔ a = u ^ n * b`,
   the cancellation used to read off the coefficient laws of a change of Weierstrass variables.
 * `Units.map_coeHom_bijective`: `Units.map (Units.coeHom M) : Mˣˣ →* Mˣ` is bijective: it is
@@ -133,6 +135,12 @@ when `a` does. -/
 theorem mul_mul_inv_eq_iff_eq_of_commute {A : Type*} [Monoid A] {a z : A} (u : Aˣ)
     (hz : Commute z u) : (u : A) * a * ↑u⁻¹ = z ↔ a = z := by
   rw [Units.mul_inv_eq_iff_eq_mul, hz.eq, Units.mul_right_inj]
+
+/-- In a commutative monoid, conjugation by a unit is trivial: `u⁻¹ * a * u = a`. -/
+@[simp]
+theorem inv_mul_cancel_comm {M : Type*} [CommMonoid M] (u : Mˣ) (a : M) :
+    (↑u⁻¹ : M) * a * u = a :=
+  Units.commute_iff_inv_mul_cancel.mp (.all _ _)
 
 /-- Multiplication by the `n`-th power of the inverse of a unit `u` is undone by multiplication by
 `u ^ n`: `u⁻¹ ^ n * a = b` exactly when `a = u ^ n * b`. -/
