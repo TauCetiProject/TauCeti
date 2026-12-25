@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
+import TauCeti.Algebra.GroupWithZero.Power
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.QuantumGroups.QuantumInteger.Injective
+import TauCeti.QuantumGroups.QuantumInteger.Semilinear
 
 /-!
 # Lusztig's operators on integrable modules
@@ -73,13 +75,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   {D : CartanDatum ι X Y} {q : K}
   {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] {i : ι}
-
-/-- The scalars `t^(a(b+1))` and `t^(b(a+1))` of the string formula for `Tᵢ` at the two ends of a
-string differ by the factor `t^(a-b)`, for `t ≠ 0`. -/
-theorem zpow_sub_mul_pow_mul_add_one {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0)
-    (a b : ℕ) : t ^ ((a : ℤ) - b) * t ^ (b * (a + 1)) = t ^ (a * (b + 1)) := by
-  rw [← zpow_natCast t (b * (a + 1)), ← zpow_natCast t (a * (b + 1)), ← zpow_add₀ ht]
-  exact congrArg (t ^ ·) (by push_cast; ring)
 
 /-! ### The operator `Tᵢ` -/
 
@@ -349,14 +344,11 @@ theorem moduleBraidOperator_apply_of_intertwines {N : Type*} [AddCommGroup N] [M
     (he : ∀ m, Θ (e D q i • m) = e D q y • Θ m) (hf : ∀ m, Θ (f D q i • m) = f D q y • Θ m)
     (hd : D.symmetrizer i = D.symmetrizer y) (m : M) :
     moduleBraidOperator D q N y hy hgy (Θ m) = Θ (moduleBraidOperator D q M i hi hgi m) := by
-  have hpow (n : ℕ) (v : M) : Θ (f D q i ^ n • v) = f D q y ^ n • Θ v := by
-    simpa only [smul_iterate_apply] using
-      (show Function.Semiconj Θ (f D q i • ·) (f D q y • ·) from hf).iterate_right n v
   have hdiv (n : ℕ) (v : M) :
       Θ (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • v) =
         quantumDividedPower (q ^ D.symmetrizer y) (f D q y) n • Θ v := by
-    rw [quantumDividedPower_def, quantumDividedPower_def, smul_assoc, map_smul, hpow, smul_assoc,
-      hd]
+    simpa only [hd, RingHom.id_apply] using
+      Θ.map_quantumDividedPower_smul hf (q ^ D.symmetrizer i) n v
   suffices h : (moduleBraidOperator D q N y hy hgy).toLinearMap ∘ₗ Θ =
       Θ ∘ₗ (moduleBraidOperator D q M i hi hgi).toLinearMap from LinearMap.congr_fun h m
   refine hi.linearMap_ext hgi fun lam u n m hu hu0 hnm => ?_

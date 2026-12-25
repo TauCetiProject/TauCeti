@@ -8,10 +8,9 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyTwist
+import TauCeti.Algebra.GroupWithZero.Power
 import TauCeti.Algebra.Ring.Parity
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.AdString
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
-import TauCeti.QuantumGroups.QuantumInteger.Binomial
 
 /-!
 # Lusztig's operators intertwine the braid automorphisms
@@ -218,12 +217,11 @@ private theorem e_smul_dividedPower_smul_dividedPower_smul {j : ι} (hij : i ≠
         if r ≤ l then quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (l - r) • e D q j • u
         else 0 := by
   split_ifs with h
-  · obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le' h
-    rw [quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq i
-        (quantumFactorial_ne_zero hgen _) hu he (k := r)
-      (by rw [hl]; push_cast; ring), quantumBinomial_self, one_smul,
-      Nat.add_sub_cancel, ← mul_smul, ← mul_smul,
-      ((commute_e_f D q hij.symm).symm.quantumDividedPower_left _ b).eq]
+  · have hE := quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul i hu he hl
+      (quantumFactorial_ne_zero hgen _) (Nat.sub_le l r)
+    rw [Nat.sub_sub_self h] at hE
+    rw [hE, ← mul_smul, ← mul_smul,
+      ((commute_e_f D q hij.symm).symm.quantumDividedPower_left _ (l - r)).eq]
   · rw [quantumDividedPower_e_smul_quantumDividedPower_f_smul_eq_zero i he (not_le.mp h), smul_zero]
 
 /-- `Tᵢ (Eⱼ u) = Tᵢ(Eⱼ) Tᵢ u` for `u ∈ M_λ` with `Eᵢ u = 0`. -/
@@ -333,10 +331,10 @@ private theorem chevalleyTwist_moduleBraidOperator {mu : X} {v : M}
   have hlow (a b : ℕ) (hab : b + a = n + m) :
       quantumDividedPower (q ^ D.symmetrizer i) (f D q i) a • chevalleyTwist D q M w =
         chevalleyTwist D q M (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b • us n) := by
-    rw [smul_chevalleyTwist, map_quantumDividedPower, chevalleyInvolution_f, hw, ← hab,
-      quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq i
-          (quantumFactorial_ne_zero hgen _) hu he (k := a)
-        (by rw [← hm]; omega), quantumBinomial_self, one_smul]
+    have hE := quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul i hu he (p := n + m)
+      (by rw [← hm, Nat.cast_add]) (quantumFactorial_ne_zero hgen _) (n := b) (by omega)
+    rw [show n + m - b = a by omega] at hE
+    rw [smul_chevalleyTwist, map_quantumDividedPower, chevalleyInvolution_f, hw, hE]
   have hwt : chevalleyTwist D q M w ∈ weightSpace D q (ChevalleyTwist D q M)
       (-(mu + n • D.root i - (n + m) • D.root i)) := by
     rw [chevalleyTwist_mem_weightSpace_iff, neg_neg]
