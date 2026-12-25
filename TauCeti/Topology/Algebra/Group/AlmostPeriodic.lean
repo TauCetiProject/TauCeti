@@ -93,6 +93,26 @@ theorem rightTranslate_const [Mul G] [SeparatelyContinuousMul G] (x : G) (c : E)
     rightTranslate x (const G c) = const G c := by
   ext; simp
 
+/-- The right translates of `0` are `0`. -/
+@[simp]
+theorem rightTranslate_zero [Mul G] [SeparatelyContinuousMul G] [Zero E] (x : G) :
+    rightTranslate x (0 : G →ᵇ E) = 0 := by
+  ext; simp
+
+/-- Right translation commutes with negation. -/
+@[simp]
+theorem rightTranslate_neg [Mul G] [SeparatelyContinuousMul G]
+    {E : Type*} [SeminormedAddCommGroup E] (x : G) (f : G →ᵇ E) :
+    rightTranslate x (-f) = -rightTranslate x f := by
+  ext; simp
+
+/-- Right translation commutes with subtraction. -/
+@[simp]
+theorem rightTranslate_sub [Mul G] [SeparatelyContinuousMul G]
+    {E : Type*} [SeminormedAddCommGroup E] (x : G) (f g : G →ᵇ E) :
+    rightTranslate x (f - g) = rightTranslate x f - rightTranslate x g := by
+  ext; simp
+
 /-- Right translation is additive. -/
 @[simp]
 theorem rightTranslate_add [Mul G] [SeparatelyContinuousMul G]
@@ -158,6 +178,23 @@ theorem leftTranslate_leftTranslate (x y : G) (f : G →ᵇ E) :
 theorem leftTranslate_const (x : G) (c : E) : leftTranslate x (const G c) = const G c := by
   ext; simp
 
+/-- The left translates of `0` are `0`. -/
+@[simp]
+theorem leftTranslate_zero [Zero E] (x : G) : leftTranslate x (0 : G →ᵇ E) = 0 := by
+  ext; simp
+
+/-- Left translation commutes with negation. -/
+@[simp]
+theorem leftTranslate_neg {E : Type*} [SeminormedAddCommGroup E] (x : G) (f : G →ᵇ E) :
+    leftTranslate x (-f) = -leftTranslate x f := by
+  ext; simp
+
+/-- Left translation commutes with subtraction. -/
+@[simp]
+theorem leftTranslate_sub {E : Type*} [SeminormedAddCommGroup E] (x : G) (f g : G →ᵇ E) :
+    leftTranslate x (f - g) = leftTranslate x f - leftTranslate x g := by
+  ext; simp
+
 /-- Left translation is additive. -/
 @[simp]
 theorem leftTranslate_add {E : Type*} [SeminormedAddCommGroup E] (x : G) (f g : G →ᵇ E) :
@@ -206,15 +243,13 @@ theorem dist_rightTranslate (x : G) (f g : G →ᵇ E) :
 @[simp]
 theorem norm_leftTranslate {E : Type*} [SeminormedAddCommGroup E] (x : G) (f : G →ᵇ E) :
     ‖leftTranslate x f‖ = ‖f‖ := by
-  have h : leftTranslate x (0 : G →ᵇ E) = 0 := by ext; simp
-  simpa [h] using dist_leftTranslate x f 0
+  simpa using dist_leftTranslate x f 0
 
 /-- Right translation preserves the supremum norm. -/
 @[simp]
 theorem norm_rightTranslate {E : Type*} [SeminormedAddCommGroup E] (x : G) (f : G →ᵇ E) :
     ‖rightTranslate x f‖ = ‖f‖ := by
-  have h : rightTranslate x (0 : G →ᵇ E) = 0 := by ext; simp
-  simpa [h] using dist_rightTranslate x f 0
+  simpa using dist_rightTranslate x f 0
 
 /-- Left and right translations commute. -/
 theorem leftTranslate_rightTranslate (x y : G) (f : G →ᵇ E) :
