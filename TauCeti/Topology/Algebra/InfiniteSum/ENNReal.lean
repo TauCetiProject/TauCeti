@@ -596,6 +596,27 @@ theorem tsum_le_tsum_card_sub_one_mul {c : I → ℝ≥0∞} {e : Finset I → �
           Finset.sum_ite_of_true fun j hj ↦ hj, Finset.sum_const, nsmul_eq_mul,
           Finset.card_erase_of_mem B.property]
 
+/-- The total weight of sets crossing the boundary of `Λ` is bounded by the sum of the
+cardinality-weighted rows over `Λ`. Each crossing set meets a row and has at least two elements.
+This is the counting step in Georgii's oscillation criterion (Proposition 8.8). -/
+theorem tsum_crossing_le_sum_tsum_card_sub_one_mul (w : Finset I → ℝ≥0∞) (Λ : Finset I) :
+    ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ ¬B ⊆ Λ}, w B ≤
+      ∑ i ∈ Λ, ∑' B : {B : Finset I // i ∈ B}, (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * w B := by
+  let v : Finset I → ℝ≥0∞ := fun B ↦ ((B.card - 1 : ℕ) : ℝ≥0∞) * w B
+  have hsub : {B : Finset I | ¬Disjoint B Λ ∧ ¬B ⊆ Λ} ⊆ ⋃ i ∈ Λ, {B : Finset I | i ∈ B} := by
+    intro B hB
+    rw [Set.mem_ofPred_eq] at hB
+    obtain ⟨i, hiB, hiΛ⟩ := Finset.not_disjoint_iff.1 hB.1
+    exact Set.mem_biUnion hiΛ (by simpa only [Set.mem_ofPred_eq] using hiB)
+  refine le_trans ?_ ((tsum_mono_subtype v hsub).trans
+    (tsum_biUnion_le v Λ fun i ↦ {B : Finset I | i ∈ B}))
+  refine tsum_le_tsum fun B ↦ ?_
+  obtain ⟨i, hiB, hiΛ⟩ := Finset.not_disjoint_iff.1 B.property.1
+  obtain ⟨j, hjB, hjΛ⟩ := Finset.not_subset.1 B.property.2
+  have : 2 ≤ B.val.card := Finset.one_lt_card.2 ⟨i, hiB, j, hjB, fun h ↦ hjΛ (h ▸ hiΛ)⟩
+  apply le_mul_of_one_le_left'
+  exact_mod_cast (show 1 ≤ B.val.card - 1 by omega)
+
 end ENNReal
 
 /-- Summing the decay `a (k + 1) ≤ q (a k + b k)` against the weights `Mᵏ`, with `q M < 1`:
