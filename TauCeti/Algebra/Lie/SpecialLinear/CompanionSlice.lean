@@ -124,8 +124,7 @@ theorem slCharpolyCoeffHom_mem_lieInvariants (P : MvPolynomial (Fin m) R) :
       SymmetricAlgebra.lieInvariants R (sl (Fin (m + 1)) R) (sl (Fin (m + 1)) R) := by
     rw [slCharpolyCoeffHom, ← Algebra.adjoin_range_eq_range_aeval, Algebra.adjoin_le_iff]
     rintro _ ⟨i, rfl⟩
-    exact SymmetricAlgebra.mem_lieInvariants.2
-      (lieModuleDerivation_charpoly_coeff_genericSlMatrix · i)
+    exact charpoly_coeff_genericSlMatrix_mem_lieInvariants i
   exact h (AlgHom.mem_range_self _ P)
 
 /-- On the slice, the `i`-th coefficient of the characteristic polynomial restricts to `-Xᵢ`. -/

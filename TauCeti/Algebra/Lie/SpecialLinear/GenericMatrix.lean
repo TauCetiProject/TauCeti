@@ -8,7 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
-import TauCeti.RingTheory.Derivation.Determinant
+import TauCeti.Algebra.Lie.SpecialLinear.TraceForm
+import TauCeti.Algebra.Lie.TracePowerPolynomial
 
 /-!
 # The generic trace-zero matrix
@@ -16,8 +17,9 @@ import TauCeti.RingTheory.Derivation.Determinant
 The symmetric algebra `S(sl_n)` is the algebra of polynomial functions on the dual of `sl_n`. When
 `n` is invertible in the commutative ring `R`, identify `sl_n` with its dual by the trace form. The
 coordinate functions then form a trace-zero matrix `TauCeti.genericSlMatrix` with entries in
-`S(sl_n)`. An element `x` of `sl_n` acts on it by a commutator, so the coefficients of its
-characteristic polynomial are invariant under the adjoint action.
+`S(sl_n)`. It is the image under this identification of the generic action matrix
+`TauCeti.genericActionMatrix` of the standard module, so the coefficients of its characteristic
+polynomial are invariant under the adjoint action.
 
 ## Main definitions
 
@@ -25,8 +27,8 @@ characteristic polynomial are invariant under the adjoint action.
 
 ## Main results
 
-* `TauCeti.map_lieModuleDerivation_genericSlMatrix`: the adjoint action on the generic matrix.
-* `TauCeti.lieModuleDerivation_charpoly_coeff_genericSlMatrix`: the coefficients of the
+* `TauCeti.genericSlMatrix_apply`: the entries are the trace-zero parts of the matrix units.
+* `TauCeti.charpoly_coeff_genericSlMatrix_mem_lieInvariants`: the coefficients of the
   characteristic polynomial are invariant.
 -/
 
@@ -43,17 +45,22 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable (R n : Type*) [CommRing R] [Fintype n] [DecidableEq n] [Invertible (Fintype.card n : R)]
 
 /-- The **generic trace-zero matrix**, with entries in the symmetric algebra of `sl n R`: the matrix
-of coordinate functions on the dual of `sl n R`, identified with `sl n R` by the trace form. The
+of coordinate functions on the dual of `sl n R`, identified with `sl n R` by the trace form. It is
+the image of the generic action matrix of the standard module `n → R` under the trace duality. The
 entry `(i, j)` is the element of `sl n R` representing `z ↦ zᵢⱼ`, which is the trace-zero part of
-the matrix unit `Eⱼᵢ`. -/
+the matrix unit `Eⱼᵢ` (`TauCeti.genericSlMatrix_apply`). -/
 def genericSlMatrix : Matrix n n (SymmetricAlgebra R (sl n R)) :=
-  of fun i j ↦ SymmetricAlgebra.ι R (sl n R) (slProjection R n (single j i 1))
+  (genericActionMatrix R (sl n R) (Pi.basisFun R n)).map
+    (SymmetricAlgebra.map R ((traceDuality R n).symm : Module.Dual R (sl n R) →ₗ[R] sl n R))
 
 variable {R n}
 
 theorem genericSlMatrix_apply (i j : n) :
-    genericSlMatrix R n i j = SymmetricAlgebra.ι R (sl n R) (slProjection R n (single j i 1)) :=
-  (rfl)
+    genericSlMatrix R n i j = SymmetricAlgebra.ι R (sl n R) (slProjection R n (single j i 1)) := by
+  rw [genericSlMatrix, map_apply, genericActionMatrix_apply, SymmetricAlgebra.map_apply_ι]
+  congr 1
+  refine (LieModuleEquiv.symm_apply_eq _).2 (LinearMap.ext fun z ↦ ?_)
+  simp [sub_mul, mem_sl_iff.1 z.property, trace_single_mul]
 
 /-- The generic trace-zero matrix has trace zero. -/
 @[simp]
@@ -61,35 +68,12 @@ theorem trace_genericSlMatrix : (genericSlMatrix R n).trace = 0 := by
   simp only [trace, diag_apply, genericSlMatrix_apply, ← map_sum, sum_single_one,
     slProjection_one, map_zero]
 
-/-- An element `x` of `sl n R` acts on the generic trace-zero matrix `A` by `A ↦ A * x - x * A`. -/
-theorem map_lieModuleDerivation_genericSlMatrix (x : sl n R) :
-    (genericSlMatrix R n).map (SymmetricAlgebra.lieModuleDerivation R (sl n R) (sl n R) x) =
-      genericSlMatrix R n * (x : Matrix n n R).map (algebraMap R _) -
-        (x : Matrix n n R).map (algebraMap R _) * genericSlMatrix R n := by
-  have h₁ (i j : n) : (x : Matrix n n R) * single j i 1 = ∑ k, x.val k j • single k i 1 := by
-    ext a b
-    simp [Matrix.sum_apply, Matrix.mul_apply, single_apply, ite_and]
-  have h₂ (i j : n) : single j i 1 * (x : Matrix n n R) = ∑ k, x.val i k • single j k 1 := by
-    ext a b
-    simp [Matrix.sum_apply, Matrix.mul_apply, single_apply, ite_and]
-  -- the projection onto `sl n R` commutes with the bracket by `x`
-  have hx (A : Matrix n n R) :
-      ⁅x, slProjection R n A⁆ = slProjection R n ⁅(x : Matrix n n R), A⁆ := by
-    rw [LieHom.map_lie, slProjection_coe]
-  ext i j
-  rw [map_apply, genericSlMatrix_apply, SymmetricAlgebra.lieModuleDerivation_ι,
-    hx, Ring.lie_def, h₁, h₂]
-  simp only [map_sub, map_sum, map_smul, Matrix.sub_apply, Matrix.mul_apply, map_apply,
-    genericSlMatrix_apply]
-  simp only [Algebra.smul_def, mul_comm]
-
 /-- **The coefficients of the characteristic polynomial are invariant** under the adjoint action. -/
-theorem lieModuleDerivation_charpoly_coeff_genericSlMatrix (x : sl n R) (i : ℕ) :
-    SymmetricAlgebra.lieModuleDerivation R (sl n R) (sl n R) x
-      ((genericSlMatrix R n).charpoly.coeff i) = 0 := by
-  refine Derivation.map_charpoly_coeff_eq_zero_of_map_eq_mul_sub_mul _ (M := genericSlMatrix R n)
-    (B := -(x : Matrix n n R).map (algebraMap R _)) ?_ i
-  rw [map_lieModuleDerivation_genericSlMatrix]
-  simp [sub_eq_add_neg, add_comm]
+theorem charpoly_coeff_genericSlMatrix_mem_lieInvariants (i : ℕ) :
+    (genericSlMatrix R n).charpoly.coeff i ∈
+      SymmetricAlgebra.lieInvariants R (sl n R) (sl n R) := by
+  have h := (traceDuality R n).symm.map_mem_lieInvariants_iff.2
+    (charpoly_coeff_genericActionMatrix_mem_lieInvariants R (sl n R) (Pi.basisFun R n) i)
+  rwa [← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map] at h
 
 end TauCeti

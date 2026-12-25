@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Dual
 public import TauCeti.Algebra.Lie.GeneralLinear.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 public import Mathlib.Algebra.Lie.Classical
@@ -21,7 +22,9 @@ A scalar correction to each matrix multiplied by the size allows testing against
 
 More generally, a matrix `Y` over an `R`-algebra `B` defines a linear function `z ↦ tr (Y z)` on
 `sl n R` with values in `B` (`LieAlgebra.SpecialLinear.tracePairing`). When the matrix size is
-invertible in `R`, every such function arises in this way from a matrix `Y` of trace zero.
+invertible in `R`, every such function arises in this way from a matrix `Y` of trace zero. For
+`B = R` this makes the trace form an equivalence of Lie modules between `sl n R` and its dual
+(`LieAlgebra.SpecialLinear.traceDuality`).
 -/
 
 public section
@@ -58,6 +61,10 @@ theorem traceForm_isSymm : (traceForm K ι).IsSymm := by
 theorem traceForm_comm (X Y : sl ι K) :
     traceForm K ι X Y = traceForm K ι Y X :=
   (traceForm_isSymm K ι).eq X Y
+
+/-- The trace form on the special linear Lie algebra is invariant. -/
+theorem traceForm_lieInvariant : (traceForm K ι).lieInvariant (sl ι K) := fun X Y Z ↦ by
+  simpa [traceBilinForm_apply] using traceBilinForm_lieInvariant K ι X.val Y.val Z.val
 
 end
 
@@ -151,5 +158,36 @@ theorem tracePairing_commutator (C : Matrix n n B) (A : Matrix n n R) (z : sl n 
     trace_mul_comm (A.map (algebraMap R B))]
 
 end TracePairing
+
+section TraceDuality
+
+variable (R n : Type*) [CommRing R] [Fintype n] [DecidableEq n] [Invertible (Fintype.card n : R)]
+
+/-- **The trace duality** of `sl n R`, for the matrix size invertible in `R`: the equivalence
+`X ↦ (Y ↦ tr (X Y))` of the adjoint module with the coadjoint module. -/
+noncomputable def traceDuality : sl n R ≃ₗ⁅R, sl n R⁆ Module.Dual R (sl n R) where
+  __ := LinearEquiv.ofBijective (traceForm R n) <| by
+    refine ⟨LinearMap.ker_eq_bot.1 <| LinearMap.separatingLeft_iff_ker_eq_bot.1
+      (traceForm_nondegenerate R n (isUnit_of_invertible _).isRegular.left).1, fun ψ ↦ ?_⟩
+    obtain ⟨Y, hY, hψ⟩ := exists_trace_eq_zero_and_tracePairing_eq ψ
+    exact ⟨⟨Y, mem_sl_iff.2 hY⟩, by rw [← hψ, ← tracePairing_coe]⟩
+  map_lie' {X Y} := LinearMap.BilinForm.map_lie_of_lieInvariant (traceForm_lieInvariant R n) X Y
+
+variable {R n}
+
+/-- The trace duality sends `X` to the linear form `Y ↦ tr (X Y)`. -/
+@[simp]
+theorem traceDuality_apply (X Y : sl n R) :
+    traceDuality R n X Y = (X.val * Y.val).trace :=
+  traceForm_apply R n X Y
+
+/-- The inverse of the trace duality sends a linear form `φ` to the `X` with `tr (X Y) = φ Y` for
+all `Y`. -/
+@[simp]
+theorem trace_traceDuality_symm_mul (φ : Module.Dual R (sl n R)) (Y : sl n R) :
+    (((traceDuality R n).symm φ).val * Y.val).trace = φ Y := by
+  rw [← traceDuality_apply, LieModuleEquiv.apply_symm_apply]
+
+end TraceDuality
 
 end LieAlgebra.SpecialLinear
