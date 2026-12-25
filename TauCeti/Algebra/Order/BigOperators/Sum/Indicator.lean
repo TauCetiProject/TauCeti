@@ -58,16 +58,17 @@ section Unique
 variable {α R : Type*} [AddCommMonoid R] [PartialOrder R] {𝓕 𝓖 : Finset (Set α)}
   {c d : Set α → R}
 
-/-- A sum `∑_{F ∈ 𝓕} c_F 1_F` with positive coefficients is nonzero exactly on the union of the
-members of `𝓕`. -/
-theorem Finset.sum_indicator_apply_ne_zero_iff [IsOrderedAddMonoid R] (hc : ∀ F ∈ 𝓕, 0 < c F)
-    {e : α} :
-    (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) e ≠ 0 ↔ ∃ F ∈ 𝓕, e ∈ F := by
-  have h := Finset.sum_eq_zero_iff_of_nonneg (f := fun F ↦ F.indicator (fun _ ↦ c F) e) fun F hF ↦
-    Set.indicator_apply_nonneg (f := fun _ ↦ c F) fun _ ↦ (hc F hF).le
+/-- A sum `∑_{i ∈ s} c_i 1_{t i}` with positive coefficients is nonzero exactly on the union of the
+sets `t i`. -/
+theorem Finset.sum_indicator_apply_ne_zero_iff {ι : Type*} [IsOrderedAddMonoid R]
+    {s : Finset ι} {t : ι → Set α} {c : ι → R} (hc : ∀ i ∈ s, 0 < c i) {e : α} :
+    (∑ i ∈ s, (t i).indicator fun _ ↦ c i) e ≠ 0 ↔ ∃ i ∈ s, e ∈ t i := by
+  have h := Finset.sum_eq_zero_iff_of_nonneg
+    (f := fun i ↦ (t i).indicator (fun _ ↦ c i) e) fun i hi ↦
+    Set.indicator_apply_nonneg (f := fun _ ↦ c i) fun _ ↦ (hc i hi).le
   rw [Finset.sum_apply, Ne, h]
   simp only [Set.indicator_apply_eq_zero, not_forall, exists_prop]
-  exact exists_congr fun F ↦ and_congr_right fun hF ↦ and_iff_left (hc F hF).ne'
+  exact exists_congr fun i ↦ and_congr_right fun hi ↦ and_iff_left (hc i hi).ne'
 
 /-- For a chain `𝓕` of subsets of a nonempty set `E` and positive coefficients `c`, the sum
 `∑_{F ∈ 𝓕} c_F 1_F` is nonzero on all of `E` if and only if `E ∈ 𝓕`. -/
@@ -75,7 +76,7 @@ theorem IsChain.forall_sum_indicator_apply_ne_zero_iff [IsOrderedAddMonoid R] {E
     (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) (hE : E.Nonempty) (hsub : ∀ F ∈ 𝓕, F ⊆ E)
     (hc : ∀ F ∈ 𝓕, 0 < c F) :
     (∀ e ∈ E, (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) e ≠ 0) ↔ E ∈ 𝓕 := by
-  simp only [Finset.sum_indicator_apply_ne_zero_iff hc]
+  simp only [Finset.sum_indicator_apply_ne_zero_iff (t := fun F ↦ F) hc]
   refine ⟨fun h ↦ ?_, fun h e he ↦ ⟨E, h, he⟩⟩
   obtain ⟨e, he⟩ := hE
   obtain ⟨F, hF, -⟩ := h e he
@@ -106,7 +107,8 @@ theorem IsChain.eq_of_sum_indicator_eq [IsOrderedCancelAddMonoid R]
   have he : ∀ G ∈ 𝓕, p ⟨F, hF⟩ ∈ G ↔ F ⊆ G := fun G hG ↦ hp ⟨F, hF⟩ ⟨G, hG⟩
   set e := p ⟨F, hF⟩
   obtain ⟨G₀, hG₀⟩ : ∃ G ∈ 𝓖, e ∈ G := by
-    rw [← Finset.sum_indicator_apply_ne_zero_iff hd, ← h, Finset.sum_indicator_apply_ne_zero_iff hc]
+    rw [← Finset.sum_indicator_apply_ne_zero_iff (t := fun F ↦ F) hd, ← h,
+      Finset.sum_indicator_apply_ne_zero_iff (t := fun F ↦ F) hc]
     exact ⟨F, hF, (he F hF).2 subset_rfl⟩
   obtain ⟨G, ⟨hG, heG⟩, hleast⟩ := (h𝓖.mono fun _ h ↦ h.1 :
     IsChain (· ≤ ·) {G | G ∈ 𝓖 ∧ e ∈ G}).exists_isLeast

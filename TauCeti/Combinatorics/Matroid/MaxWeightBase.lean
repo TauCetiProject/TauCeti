@@ -492,7 +492,8 @@ theorem maxBaseWeight_sum_indicator [IsOrderedAddMonoid R] {𝓕 : Finset (Set �
   -- A base `B` has weight `∑_{F ∈ 𝓕} |B ∩ F| c_F`.
   have hsum {B : Set α} (hB : M.IsBase B) :
       ∑ᶠ e ∈ B, (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) e = ∑ F ∈ 𝓕, (B ∩ F).ncard • c F := by
-    rw [finsum_mem_eq_finite_toFinset_sum _ hB.finite, Finset.sum_sum_indicator_apply,
+    rw [finsum_mem_eq_finite_toFinset_sum _ hB.finite,
+      Finset.sum_sum_indicator_apply (t := fun F ↦ F),
       Set.Finite.coe_toFinset]
   -- A base adapted to the chain attains the bound `|B ∩ F| ≤ r(F)` at every member.
   obtain ⟨B, hB⟩ := M.exists_isMaxWeightBase (∑ F ∈ 𝓕, F.indicator fun _ ↦ 1 : α → ℕ)

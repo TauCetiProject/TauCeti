@@ -106,10 +106,10 @@ theorem mk_sum_piAntidiag_eq_sum_chains [DecidableEq α] (E : Finset α)
     obtain ⟨h𝓕, ⟨-, hsum⟩, hl⟩ := hx
     have hE := fun F hF ↦ (((hS 𝓕).1 h𝓕).2 F hF).2
     refine mem_piAntidiag.2 ⟨?_, fun e he ↦ ?_⟩
-    · rw [sum_sum_indicator_apply, ← hsum]
+    · rw [sum_sum_indicator_apply (t := fun F ↦ F), ← hsum]
       exact sum_congr rfl fun F hF ↦ by
         rw [Set.inter_eq_self_of_subset_right (hE F hF), hm h𝓕 hF, smul_eq_mul]
-    · obtain ⟨F, hF, heF⟩ := (sum_indicator_apply_ne_zero_iff
+    · obtain ⟨F, hF, heF⟩ := (sum_indicator_apply_ne_zero_iff (t := fun F ↦ F)
         fun F hF ↦ Nat.pos_of_ne_zero (hl F hF)).1 he
       exact hE F hF heF
   · rintro ⟨𝓕, l⟩ hx ⟨𝓖, l'⟩ hy hxy
@@ -124,7 +124,7 @@ theorem mk_sum_piAntidiag_eq_sum_chains [DecidableEq α] (E : Finset α)
     refine ⟨⟨𝓕, l⟩, ?_, hlw⟩
     simp only [mem_sigma, mem_filter, mem_weightedFinsuppAntidiag]
     refine ⟨h𝓕, ⟨hls, ?_⟩, hl⟩
-    rw [← hsum, ← hlw, sum_sum_indicator_apply]
+    rw [← hsum, ← hlw, sum_sum_indicator_apply (t := fun F ↦ F)]
     exact sum_congr rfl fun F h ↦ by
       rw [Set.inter_eq_self_of_subset_right (hF F h).2, hm h𝓕 h, smul_eq_mul]
   · rintro ⟨𝓕, l⟩ hx
