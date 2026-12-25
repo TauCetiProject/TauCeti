@@ -13,11 +13,9 @@ import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.StarConvex
 import TauCeti.Data.ENNReal.Holder
-import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.NumericalAnalysis.FiniteElement.Cell
 
 /-!
@@ -29,8 +27,10 @@ is the Sobolev trace of the weak derivative in its outward normal direction. In 
 the formula applies to a Poisson solution of class `H²` tested against a different polynomial
 on each cell, as required for consistency of the symmetric interior penalty method.
 
-We use the simplex divergence theorem on restrictions of smooth functions and extend the
-identity by density on convex domains. All three pairings are continuous by Hölder's inequality.
+We first integrate by parts in a fixed direction for two first-order Sobolev functions.
+The simplex divergence theorem gives the identity for smooth restrictions, and density on
+convex domains extends it by continuity of the Hölder pairings. Summing over an orthonormal
+basis gives Green's identity.
 
 ## References
 
@@ -51,58 +51,82 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
   (hp : p ≠ ⊤) (hq : q ≠ ⊤)
 
-private theorem green_ofTestFunction (hn : 2 ≤ n + 1) [p.HolderConjugate q]
-    (φ ψ : 𝓓((⊤ : Opens E), ℝ)) :
-    let u := Wkp.restrictL (le_top : K.cellOpen ≤ ⊤) 2
-      (Wkp.ofTestFunctionₗ (mu := volume) (p := p) 2 φ)
+private theorem integrationByParts_ofTestFunction (hn : 2 ≤ n + 1) [p.HolderConjugate q]
+    (e : E) (φ ψ : 𝓓((⊤ : Opens E), ℝ)) :
+    let u := W1p.restrictL (le_top : K.cellOpen ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ p φ)
     let v := W1p.restrictL (le_top : K.cellOpen ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ q ψ)
-    (∫ x in K.cellOpen, ⟪W1p.gradient (Wkp.firstOrder 1 u) x, W1p.gradient v x⟫) +
-        (∫ x in K.cellOpen, Wkp.value 0 (Wkp.laplacianL 0 u) x * W1p.value v x) =
-      ∑ i, ∫ x in (K.faceOpposite i).closedInterior,
-        K.facetTrace hE hp i (Wkp.lineDerivL (K.facetNormal i) 1 u) x *
-          K.facetTrace hE hq i v x ∂μHE[n] := by
+    (∫ x in K.cellOpen, W1p.value u x * ⟪W1p.gradient v x, e⟫) +
+        (∫ x in K.cellOpen, W1p.value v x * ⟪W1p.gradient u x, e⟫) =
+      ∑ i, ⟪e, K.facetNormal i⟫ * ∫ x in (K.faceOpposite i).closedInterior,
+        K.facetTrace hE hp i u x * K.facetTrace hE hq i v x ∂μHE[n] := by
   intro u v
-  have hφ : W1p.gradient (Wkp.firstOrder 1 u) =ᵐ[volume.restrict K.cellOpen]
-      ∇ (φ : E → ℝ) := by
-    rw [Wkp.firstOrder_one, Wkp.lowerOrder_restrictL, Wkp.lowerOrder_ofTestFunctionₗ,
-      Wkp.restrictL_one, Wkp.ofTestFunctionₗ_one]
-    exact W1p.gradient_restrictL_ofTestFunctionₗ_ae le_top φ
-  have hΔ : Wkp.value 0 (Wkp.laplacianL 0 u) =ᵐ[volume.restrict K.cellOpen]
-      Δ (φ : E → ℝ) := by
-    refine (Wkp.value_laplacianL_zero_ae_eq_trace u).trans ?_
-    filter_upwards [Wkp.iteratedGradient_restrictL_ae (le_top : K.cellOpen ≤ ⊤) 1
-      (Wkp.ofTestFunctionₗ (mu := volume) (p := p) 2 φ),
-      ae_restrict_of_ae_restrict_of_subset (Set.subset_univ (K.cellOpen : Set E))
-        (Wkp.trace_iteratedGradient_ofTestFunctionₗ_ae_eq (mu := volume) (p := p) φ)]
-      with x hx hy using (congrArg (fun A : E →L[ℝ] E ↦ LinearMap.trace ℝ E A) hx).trans hy
+  have hφ := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := p)
+    (le_top : K.cellOpen ≤ ⊤) φ
   have hψ := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := q)
     (le_top : K.cellOpen ≤ ⊤) ψ
-  have hg := contDiff_gradient_testFunction φ
+  -- Apply the divergence theorem to the product times the constant direction.
   have hdiv := K.setIntegral_trace_fderiv_eq_sum_setIntegral_inner hE hn
-    (u := fun x ↦ ψ x • ∇ (φ : E → ℝ) x)
-    (fun _ _ ↦ ((ψ.contDiff.smul hg).of_le (by simp)).contDiffAt)
-  rw [← integral_add ((Lp.memLp _).integrable_inner_of_holderConjugate (Lp.memLp _))
-    ((Lp.memLp _).integrable_mul (Lp.memLp _))]
+    (u := fun x ↦ (φ x * ψ x) • e)
+    (fun _ _ ↦ (((φ.contDiff.mul ψ.contDiff).smul contDiff_const).of_le (by simp)).contDiffAt)
+  have : q.HolderConjugate p := ENNReal.HolderConjugate.symm
+  rw [← integral_add ((Lp.memLp _).integrable_mul ((Lp.memLp _).inner_const e))
+    ((Lp.memLp _).integrable_mul ((Lp.memLp _).inner_const e))]
   refine Eq.trans ?_ (hdiv.trans ?_)
   · rw [← setIntegral_congr_set K.interior_ae_eq_closedInterior,
       ← K.coe_cellOpen_eq_interior (K.affineSpan_eq_top hE)]
     refine integral_congr_ae ?_
-    filter_upwards [hφ, hΔ, hψ, W1p.gradient_restrictL_ofTestFunctionₗ_ae
-      (mu := volume) (p := q) (le_top : K.cellOpen ≤ ⊤) ψ] with x h₁ h₂ h₃ h₄
-    rw [h₁, h₂, h₃, h₄, real_inner_comm, inner_gradient_left]
-    rw [trace_fderiv_smul (ψ.contDiff.differentiable (by simp) x)
-      (hg.differentiable (by simp) x), ← laplacian_eq_trace_fderiv_gradient]
-    ac_rfl
-  · refine Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ?_
-    have ht := K.facetTrace_ae_eq_of_continuousOn hE hp i
-      (hg.continuous.inner continuous_const).continuousOn
-      (u := Wkp.lineDerivL (K.facetNormal i) 1 u) (by
-        rw [← Wkp.value_one]
-        filter_upwards [Wkp.value_lineDerivL_ae (K.facetNormal i) 1 u, hφ] with x hx hy
-        rw [hx, hy])
-    filter_upwards [ht, K.facetTrace_ae_eq_of_continuousOn hE hq i
-      ψ.continuous.continuousOn hψ] with x hx hy
+    filter_upwards [hφ, hψ, W1p.gradient_restrictL_ofTestFunctionₗ_ae
+      (mu := volume) (p := p) (le_top : K.cellOpen ≤ ⊤) φ,
+      W1p.gradient_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := q)
+        (le_top : K.cellOpen ≤ ⊤) ψ] with x h₁ h₂ h₃ h₄
+    have hdφ := φ.contDiff.differentiable (by simp) x
+    have hdψ := ψ.contDiff.differentiable (by simp) x
+    rw [h₁, h₂, h₃, h₄, inner_gradient_left, inner_gradient_left]
+    rw [trace_fderiv_smul_const (hdφ.fun_mul hdψ), fderiv_fun_mul hdφ hdψ]
+    simp only [add_apply, smul_apply, smul_eq_mul]
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← integral_const_mul]
+    refine integral_congr_ae ?_
+    filter_upwards [K.facetTrace_ae_eq_of_continuousOn hE hp i φ.continuous.continuousOn hφ,
+      K.facetTrace_ae_eq_of_continuousOn hE hq i ψ.continuous.continuousOn hψ] with x hx hy
     rw [hx, hy, real_inner_smul_left, mul_comm]
+
+/-- **Directional integration by parts on a simplex** in dimension at least two. For two
+first-order Sobolev functions with finite conjugate exponents, the boundary term pairs their
+traces on each facet, weighted by the outward normal component of the direction `e`. -/
+theorem setIntegral_value_mul_inner_gradient_add_swap_eq_sum_facetTrace
+    (hn : 2 ≤ n + 1) [p.HolderConjugate q] (e : E)
+    (u : W1p volume K.cellOpen p) (v : W1p volume K.cellOpen q) :
+    (∫ x in K.cellOpen, W1p.value u x * ⟪W1p.gradient v x, e⟫) +
+        (∫ x in K.cellOpen, W1p.value v x * ⟪W1p.gradient u x, e⟫) =
+      ∑ i, ⟪e, K.facetNormal i⟫ * ∫ x in (K.faceOpposite i).closedInterior,
+        K.facetTrace hE hp i u x * K.facetTrace hE hq i v x ∂μHE[n] := by
+  -- Bundle the integrand (a, w) ↦ a * ⟪w, e⟫ for the continuous Hölder pairing.
+  let B := (ContinuousLinearMap.id ℝ ℝ).smulRight
+    ((innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).flip e)
+  have hB (a : ℝ) (w : E) : B a w = a * ⟪w, e⟫ := by
+    simp only [B, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply,
+      smul_apply, ContinuousLinearMap.flip_apply, smul_eq_mul, innerSL_apply_apply]
+  let L := fun z : W1p volume K.cellOpen p × W1p volume K.cellOpen q ↦
+    B.lpPairing _ p q (W1p.value z.1) (W1p.gradient z.2) +
+    B.flip.lpPairing _ p q (W1p.gradient z.1) (W1p.value z.2)
+  let R := fun z : W1p volume K.cellOpen p × W1p volume K.cellOpen q ↦
+    ∑ i, ⟪e, K.facetNormal i⟫ * (ContinuousLinearMap.mul ℝ ℝ).lpPairing _ p q
+      (K.facetTrace hE hp i z.1) (K.facetTrace hE hq i z.2)
+  have hd := Wkp.denseRange_restrictL_ofTestFunctionₗ_top_of_convex
+    (mu := volume) hp 1 K.convex_cellOpen
+  have hd' := Wkp.denseRange_restrictL_ofTestFunctionₗ_top_of_convex
+    (mu := volume) hq 1 K.convex_cellOpen
+  rw [Wkp.restrictL_one, Wkp.ofTestFunctionₗ_one] at hd hd'
+  -- Both functions can be approximated independently by smooth restrictions.
+  have heq : L = R := by
+    refine (hd.prodMap hd').equalizer (by unfold L; fun_prop) (by unfold R; fun_prop) ?_
+    funext ⟨φ, ψ⟩
+    simp only [L, R, ContinuousLinearMap.lpPairing_eq_integral,
+      ContinuousLinearMap.flip_apply, hB, ContinuousLinearMap.mul_apply']
+    exact K.integrationByParts_ofTestFunction hE hp hq hn e φ ψ
+  simpa only [L, R, ContinuousLinearMap.lpPairing_eq_integral,
+    ContinuousLinearMap.flip_apply, hB, ContinuousLinearMap.mul_apply'] using congrFun heq (u, v)
 
 /-- **Green's first identity on a simplex** in dimension at least two. For finite conjugate
 exponents, pairing the weak Laplacian of `u` with `v` and adding the gradient pairing gives
@@ -116,39 +140,45 @@ theorem setIntegral_inner_gradient_add_setIntegral_laplacian_eq_sum_facetTrace
       ∑ i, ∫ x in (K.faceOpposite i).closedInterior,
         K.facetTrace hE hp i (Wkp.lineDerivL (K.facetNormal i) 1 u) x *
           K.facetTrace hE hq i v x ∂μHE[n] := by
-  -- Use the continuous Hölder pairings on the product of the two Sobolev spaces.
-  let L := fun z : Wkp volume K.cellOpen p 2 × W1p volume K.cellOpen q ↦
-    (innerSL ℝ).lpPairing _ p q
-      (W1p.gradient (Wkp.firstOrderL 1 z.1)) (W1p.gradient z.2) +
-    (ContinuousLinearMap.mul ℝ ℝ).lpPairing _ p q
-      (Wkp.valueL 0 (Wkp.laplacianL 0 z.1)) (W1p.value z.2)
-  let R := fun z : Wkp volume K.cellOpen p 2 × W1p volume K.cellOpen q ↦
-    ∑ i, (ContinuousLinearMap.mul ℝ ℝ).lpPairing _ p q
-      (K.facetTrace hE hp i (Wkp.lineDerivL (K.facetNormal i) 1 z.1))
-      (K.facetTrace hE hq i z.2)
-  have hd := Wkp.denseRange_restrictL_ofTestFunctionₗ_top_of_convex
-    (mu := volume) hp 2 K.convex_cellOpen
-  have hd' := Wkp.denseRange_restrictL_ofTestFunctionₗ_top_of_convex
-    (mu := volume) hq 1 K.convex_cellOpen
-  rw [Wkp.restrictL_one, Wkp.ofTestFunctionₗ_one] at hd'
-  -- The pairing takes a real bilinear map, while innerSL is stated for sesquilinear maps.
-  have hinner (a b : E) : (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) a b = ⟪a, b⟫ :=
-    innerSL_apply_apply ℝ a b
-  -- The two restrictions can be approximated independently.
-  have heq : L = R := by
-    refine (hd.prodMap hd').equalizer (by unfold L; fun_prop) (by unfold R; fun_prop) ?_
-    funext ⟨φ, ψ⟩
-    have h := K.green_ofTestFunction hE hp hq hn φ ψ
-    dsimp only at h
-    rw [← Wkp.firstOrderL_apply, ← Wkp.valueL_apply] at h
-    simp only [L, R, ContinuousLinearMap.lpPairing_eq_integral, hinner,
-      ContinuousLinearMap.mul_apply']
-    exact h
-  rw [← Wkp.firstOrderL_apply, ← Wkp.valueL_apply]
-  have h := congrFun heq (u, v)
-  simp only [L, R, ContinuousLinearMap.lpPairing_eq_integral, hinner,
-    ContinuousLinearMap.mul_apply'] at h
-  exact h
+  let b := stdOrthonormalBasis ℝ E
+  let D := fun j ↦ Wkp.lineDerivL (b j) 1 u
+  have h := Finset.sum_congr (s₁ := Finset.univ) rfl (fun j _ ↦
+    K.setIntegral_value_mul_inner_gradient_add_swap_eq_sum_facetTrace hE hp hq hn (b j) (D j) v)
+  rw [Finset.sum_add_distrib, Finset.sum_comm] at h
+  refine Eq.trans ?_ (h.trans ?_)
+  · congr 1
+    · -- The first sum contracts the two gradients.
+      rw [← integral_finsetSum _ fun j _ ↦
+        (Lp.memLp _).integrable_mul ((Lp.memLp _).inner_const (b j))]
+      refine integral_congr_ae ?_
+      filter_upwards [ae_all_iff.2 fun j ↦ Wkp.value_lineDerivL_ae (b j) 1 u] with x hx
+      rw [← b.sum_inner_mul_inner]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [← Wkp.value_one, hx, real_inner_comm (b j) (W1p.gradient v x)]
+    · -- The second sum is the weak Laplacian paired with the test.
+      have : q.HolderConjugate p := ENNReal.HolderConjugate.symm
+      rw [← integral_finsetSum _ fun j _ ↦
+        (Lp.memLp _).integrable_mul ((Lp.memLp _).inner_const (b j))]
+      simp only [Wkp.laplacianL_eq_sum b, sum_apply, ContinuousLinearMap.comp_apply]
+      refine integral_congr_ae ?_
+      filter_upwards [Wkp.value_finsetSum_ae 0 Finset.univ fun j ↦
+        Wkp.lineDerivL (b j) 0 (D j),
+        ae_all_iff.2 fun j ↦ Wkp.value_lineDerivL_ae (b j) 0 (D j)] with x hx hy
+      rw [hx, mul_comm, Finset.mul_sum]
+      simp only [hy, Wkp.firstOrder_zero]
+  · -- Each facet pairing is linear in the direction, so the basis sum recovers its normal.
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    let F := ((ContinuousLinearMap.mul ℝ ℝ).lpPairing _ p q).flip (K.facetTrace hE hq i v)
+    let d : E →L[ℝ] W1p volume K.cellOpen p := (Wkp.lineDerivBilinL 1).flip u
+    have hd (w : E) : d w = Wkp.lineDerivL w 1 u := by
+      have hw := ContinuousLinearMap.flip_apply (Wkp.lineDerivBilinL 1) w u
+      rw [Wkp.lineDerivBilinL_apply] at hw
+      exact hw
+    have ht := congrArg (fun w ↦ F (K.facetTrace hE hp i (d w)))
+      (b.sum_repr' (K.facetNormal i))
+    simp only [map_sum, map_smul, smul_eq_mul] at ht
+    simpa only [D, F, hd, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lpPairing_eq_integral,
+      ContinuousLinearMap.mul_apply'] using ht
 
 /-- **Cellwise consistency for Poisson's equation with Sobolev tests.** If `u ∈ W^{2,p}(Ω)`
 solves `-Δu = f` distributionally, then the gradient pairing minus the outward flux equals
