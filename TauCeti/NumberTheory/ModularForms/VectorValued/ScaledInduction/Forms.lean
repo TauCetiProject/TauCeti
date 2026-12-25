@@ -47,6 +47,7 @@ def fullWidthCuspBlock (M : ℕ) (g : SL(2, ℤ)) :
     rw [TauCeti.conj_T_zpow_mem_Gamma0_iff]
     exact ⟨g 1 0 ^ 2, by ring⟩⟩
 
+/-- The full-width cusp block has underlying matrix conjugate to the M-th power of translation. -/
 @[simp]
 theorem fullWidthCuspBlock_coe (M : ℕ) (g : SL(2, ℤ)) :
     (fullWidthCuspBlock M g : SL(2, ℤ)) = g * ModularGroup.T ^ M * g⁻¹ := by
@@ -98,6 +99,7 @@ noncomputable def fullWidthCuspDiagonal (M : ℕ)
   LinearMap.pi fun q ↦
     scaledRepresentation M ρ (fullWidthCuspBlock M (Quotient.out q)) ∘ₗ LinearMap.proj q
 
+/-- The diagonal cusp action applies the scaled representation in each right-coset coordinate. -/
 @[simp]
 theorem fullWidthCuspDiagonal_apply (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) (x : RightCosetIndex M → V)
@@ -169,6 +171,7 @@ def coinducedForm (M : ℕ) [NeZero M] (k : ℤ)
     rw [hγ, linearMap_vslash]
     ⟩
 
+/-- Each group coordinate of the coinduced form is the corresponding slash translate of the scaled form. -/
 @[simp]
 theorem coinducedForm_apply (M : ℕ) [NeZero M] (k : ℤ)
     (ρ : Representation ℂ SL(2, ℤ) V) (F : ℍ → V)
@@ -191,6 +194,7 @@ def coinducedTopRepresentation (M : ℕ)
     Representation ℂ (⊤ : Subgroup SL(2, ℤ)) (CoinducedCarrier M ρ) :=
   (coinducedRepresentation M ρ).comp (⊤ : Subgroup SL(2, ℤ)).subtype
 
+/-- Restricting the coinduced representation to the top subgroup preserves its action. -/
 theorem coinducedTopRepresentation_apply (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) (g : (⊤ : Subgroup SL(2, ℤ))) :
     coinducedTopRepresentation M ρ g = coinducedRepresentation M ρ g := by

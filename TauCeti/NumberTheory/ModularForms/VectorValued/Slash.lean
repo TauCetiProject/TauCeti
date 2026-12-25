@@ -73,22 +73,26 @@ theorem linearMap_vslashGL {W : Type*} [AddCommMonoid W] [Module ℂ W]
   ext τ
   simp [vslashGL]
 
+/-- The vector-valued slash action evaluates using the weight automorphy factor. -/
 @[simp]
 theorem vslash_apply (k : ℤ) (f : ℍ → V) (γ : SL(2, ℤ)) (τ : ℍ) :
     (f ∣ᵥ[k] γ) τ = (UpperHalfPlane.denom γ τ ^ (-k)) • f (γ • τ) := by rfl
 
+/-- The slash action preserves the zero coefficient-valued function. -/
 @[simp]
 theorem zero_vslash (k : ℤ) (γ : SL(2, ℤ)) :
     ((0 : ℍ → V) ∣ᵥ[k] γ) = 0 := by
   ext τ
   simp [vslash_apply]
 
+/-- The slash action preserves addition of coefficient-valued functions. -/
 @[simp]
 theorem add_vslash (k : ℤ) (f₁ f₂ : ℍ → V) (γ : SL(2, ℤ)) :
     ((f₁ + f₂) ∣ᵥ[k] γ) = f₁ ∣ᵥ[k] γ + f₂ ∣ᵥ[k] γ := by
   ext τ
   simp [vslash_apply, smul_add]
 
+/-- The slash action commutes with complex scalar multiplication. -/
 @[simp]
 theorem smul_vslash (k : ℤ) (c : ℂ) (f : ℍ → V) (γ : SL(2, ℤ)) :
     ((c • f) ∣ᵥ[k] γ) = c • (f ∣ᵥ[k] γ) := by
@@ -96,12 +100,14 @@ theorem smul_vslash (k : ℤ) (c : ℂ) (f : ℍ → V) (γ : SL(2, ℤ)) :
   simp only [vslash_apply, Pi.smul_apply]
   exact smul_comm _ _ _
 
+/-- A complex coefficient linear map commutes with the vector-valued slash action. -/
 @[simp]
 theorem linearMap_vslash {W : Type*} [AddCommMonoid W] [Module ℂ W]
     (k : ℤ) (L : V →ₗ[ℂ] W) (f : ℍ → V) (γ : SL(2, ℤ)) :
     (fun τ ↦ L (f τ)) ∣ᵥ[k] γ = fun τ ↦ L ((f ∣ᵥ[k] γ) τ) :=
   linearMap_vslashGL k L f γ
 
+/-- The identity group element acts trivially under the vector-valued slash action. -/
 @[simp]
 theorem vslash_one (k : ℤ) (f : ℍ → V) : f ∣ᵥ[k] (1 : SL(2, ℤ)) = f := by
   ext τ

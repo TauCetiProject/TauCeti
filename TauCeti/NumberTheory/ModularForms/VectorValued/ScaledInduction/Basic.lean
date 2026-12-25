@@ -53,6 +53,7 @@ def scaledRepresentation (M : ℕ)
     Representation ℂ (CongruenceSubgroup.Gamma0 M) V :=
   ρ.comp (conjScaleGamma0 (dvd_refl M))
 
+/-- The scaled representation evaluates through the integral scale-conjugation map. -/
 @[simp]
 theorem scaledRepresentation_apply (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) (γ : CongruenceSubgroup.Gamma0 M) :
@@ -63,23 +64,27 @@ def scale (M : ℕ) [NeZero M] (f : ℍ → V) : ℍ → V :=
   fun τ ↦ f (TauCeti.scaleGL M • τ)
 
 omit [NormedAddCommGroup V] [NormedSpace ℂ V] in
+/-- The scaled function evaluates the original function at the scaled upper-half-plane point. -/
 @[simp]
 theorem scale_apply (M : ℕ) [NeZero M] (f : ℍ → V) (τ : ℍ) :
     scale M f τ = f (TauCeti.scaleGL M • τ) := by rfl
 
 omit [NormedSpace ℂ V] in
+/-- Scaling the zero coefficient-valued function gives the zero function. -/
 @[simp]
 theorem scale_zero (M : ℕ) [NeZero M] : scale M (0 : ℍ → V) = 0 := by
   ext τ
   rfl
 
 omit [NormedSpace ℂ V] in
+/-- Scaling preserves addition of coefficient-valued functions. -/
 @[simp]
 theorem scale_add (M : ℕ) [NeZero M] (f g : ℍ → V) :
     scale M (f + g) = scale M f + scale M g := by
   ext τ
   rfl
 
+/-- Scaling commutes with complex scalar multiplication. -/
 @[simp]
 theorem scale_smul (M : ℕ) [NeZero M] (c : ℂ) (f : ℍ → V) :
     scale M (c • f) = c • scale M f := by
@@ -281,6 +286,7 @@ def coinducedCoordinate (M : ℕ)
   LinearMap.proj g ∘ₗ (Representation.coindV
     (CongruenceSubgroup.Gamma0 M).subtype (scaledRepresentation M ρ)).subtype
 
+/-- A coinduced coordinate evaluates the carrier function at the specified group element. -/
 theorem coinducedCoordinate_apply (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) (g : SL(2, ℤ))
     (x : CoinducedCarrier M ρ) : coinducedCoordinate M ρ g x = x g := by rfl
@@ -321,6 +327,7 @@ noncomputable def inducedCoordinate (M : ℕ) [NeZero M]
     (Representation.indCoindEquiv (scaledRepresentation M ρ)).toLinearEquiv.toLinearMap
 
 open Classical in
+/-- An induced coordinate evaluates its image under the native induction–coinduction equivalence. -/
 theorem inducedCoordinate_apply (M : ℕ) [NeZero M]
     (ρ : Representation ℂ SL(2, ℤ) V) (g : SL(2, ℤ)) (x : InducedCarrier M ρ) :
     inducedCoordinate M ρ g x =
