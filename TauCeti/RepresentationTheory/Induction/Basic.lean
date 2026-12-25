@@ -81,7 +81,8 @@ on the groups or on the representations.
   is the resulting `N`-equivariance for subgroups `N ≤ H` of `G` with `N` normal, twisted by
   conjugation `n ↦ s n s⁻¹`.
 * `Representation.indMapOfConj_mk` and `Representation.indMapOfConj_ind`: evaluation on generators
-  and naturality of `Representation.indMapOfConj`.
+  and naturality of `Representation.indMapOfConj`, and `Rep.indMap_comp_ofHom_indMapOfConj`: the
+  naturality as a commutative square of morphisms of representations.
 * `Representation.le_ker_ind`: a normal subgroup `N ≤ H` acting trivially on `ρ` acts trivially on
   `Ind_H^G ρ`.
 * `Rep.indMap_injective`: induction along an injective homomorphism is injective on intertwining
@@ -730,6 +731,25 @@ theorem indMap_injective {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Gr
   ext x
   apply IndV.mk_injective hφ W.ρ 1
   simpa using congrArg (fun m : ind φ V ⟶ ind φ W ↦ m.hom (IndV.mk φ V.ρ 1 x)) h
+
+/-- **Naturality of the map of induced representations attached to a square**, for morphisms of
+representations: `Representation.indMapOfConj` commutes with the morphisms induced from `f` and `g`
+if `f` and `g` have the same underlying function. This is `Representation.indMapOfConj_ind` in
+`Rep`. -/
+theorem indMap_comp_ofHom_indMapOfConj {k : Type u} {G : Type v} {G' : Type t} {H H' : Type w}
+    [CommRing k] [Group G] [Group G'] [Group H] [Group H'] {φ : G →* H} {ψ : G' →* H'}
+    (α : G' →* G) (β : H' →* H) (s : H) (hs : ∀ x, β (ψ x) = s * φ (α x) * s⁻¹)
+    {A B : Type w'} [AddCommGroup A] [Module k A] [AddCommGroup B] [Module k B]
+    {ρ : Representation k G A} {ρ' : Representation k G B} {σ : Representation k G' A}
+    {σ' : Representation k G' B} (hσ : ∀ x, σ x = ρ (α x)) (hσ' : ∀ x, σ' x = ρ' (α x))
+    (f : of σ ⟶ of σ') (g : of ρ ⟶ of ρ') (hfg : ∀ a, f.hom a = g.hom a) :
+    indMap ψ f ≫ ofHom (indMapOfConj α β s hs hσ') =
+      ofHom (indMapOfConj α β s hs hσ) ≫ resMap β (indMap (A := of ρ) (B := of ρ') φ g) := by
+  refine hom_ext (IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_))
+  simp only [IntertwiningMap.toLinearMap_apply, hom_comp, IntertwiningMap.comp_apply, indMap_hom,
+    hom_ofHom]
+  rw [resMap_hom_apply, indMap_hom]
+  exact indMapOfConj_ind α β s hs hσ hσ' f.hom g.hom hfg x
 
 /-- Induction from a subgroup is a faithful functor, the functorial form of
 `Rep.indMap_injective`. -/

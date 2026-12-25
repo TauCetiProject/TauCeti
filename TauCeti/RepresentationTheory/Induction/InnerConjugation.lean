@@ -45,6 +45,11 @@ its conjugacy class.
 * `TauCeti.indConjRepIso`: for a subgroup `K` of `H` and `s : H`, the natural isomorphism
   `Ind_{sKs⁻¹}^H {}^s A ≅ Ind_K^H A`.
 
+## Main statements
+
+* `Rep.indMap_comp_mkIso_indEquivOfConj_hom`, `Rep.indMap_comp_mkIso_indCongr_hom`: the two
+  equivalences are natural in the representation.
+
 ## Implementation notes
 
 As in `TauCeti/RepresentationTheory/Induction/Basic.lean`, the generator lemmas of
@@ -123,15 +128,6 @@ theorem indEquivOfConj_symm_mk (h : H) (a : A) :
   (IndV.lift_mk φ (IndV.mk ψ σ s) (indV_mk_comp_apply_of_conj he s hs hσ) h a).trans
     (by rw [ind_mk, inv_inv])
 
-/-- `Representation.indEquivOfConj` is natural in the representation: it commutes with the maps
-induced from intertwining maps `f : σ → σ'` and `g : ρ → ρ'` with the same underlying function. -/
-theorem indEquivOfConj_ind {B : Type*} [AddCommGroup B] [Module k B] {ρ' : Representation k G B}
-    {σ' : Representation k G' B} (hσ' : ∀ x, σ' x = ρ' (e x)) (f : IntertwiningMap σ σ')
-    (g : IntertwiningMap ρ ρ') (hfg : ∀ a, f a = g a) (x : IndV ψ σ) :
-    indEquivOfConj he s hs hσ' (f.ind ψ x) = g.ind φ (indEquivOfConj he s hs hσ x) := by
-  rw [indEquivOfConj_apply, indEquivOfConj_apply]
-  exact indMapOfConj_ind e (MonoidHom.id H) s hs hσ hσ' f g hfg x
-
 /-- **Induced representations along isomorphic homomorphisms.** If an isomorphism `e : G' ≃* G`
 carries `ψ` to `φ` and `σ` to `ρ`, then the representations induced from `σ` along `ψ` and from `ρ`
 along `φ` are equivalent, by `⟦h ⊗ₜ a⟧ ↦ ⟦h ⊗ₜ a⟧`. This is `Representation.indEquivOfConj` for
@@ -149,15 +145,6 @@ theorem indCongr_mk (e : G' ≃* G) (hψ : ∀ x, φ (e x) = ψ x) (hσ : ∀ x,
 theorem indCongr_symm_mk (e : G' ≃* G) (hψ : ∀ x, φ (e x) = ψ x) (hσ : ∀ x, ρ (e x) = σ x)
     (h : H) (a : A) : (indCongr e hψ hσ).symm (IndV.mk φ ρ h a) = IndV.mk ψ σ h a :=
   (indEquivOfConj_symm_mk ..).trans (by rw [one_mul])
-
-/-- `Representation.indCongr` is natural in the representation: it commutes with the maps induced
-from intertwining maps `f : σ → σ'` and `g : ρ → ρ'` with the same underlying function. -/
-theorem indCongr_ind {B : Type*} [AddCommGroup B] [Module k B] {ρ' : Representation k G B}
-    {σ' : Representation k G' B} (e : G' ≃* G) (hψ : ∀ x, φ (e x) = ψ x)
-    (hσ : ∀ x, ρ (e x) = σ x) (hσ' : ∀ x, ρ' (e x) = σ' x) (f : IntertwiningMap σ σ')
-    (g : IntertwiningMap ρ ρ') (hfg : ∀ a, f a = g a) (x : IndV ψ σ) :
-    indCongr e hψ hσ' (f.ind ψ x) = g.ind φ (indCongr e hψ hσ x) :=
-  indEquivOfConj_ind _ _ _ _ _ f g hfg x
 
 variable (φ) in
 /-- **Induction along a homomorphism precomposed with an isomorphism.** For `e : G' ≃* G`,
@@ -189,6 +176,30 @@ variable {k : Type u} [CommRing k] {G : Type v} {G' : Type v'} {H : Type w} [Gro
   [Group H] {φ : G →* H} {ψ : G' →* H} {e : G' →* G} (he : Function.Surjective e) (s : H)
   (hs : ∀ x, ψ x = s * φ (e x) * s⁻¹)
 
+variable {A B : Type t} [AddCommGroup A] [Module k A] [AddCommGroup B] [Module k B]
+  {ρ : Representation k G A} {ρ' : Representation k G B} {σ : Representation k G' A}
+  {σ' : Representation k G' B}
+
+/-- `Representation.indEquivOfConj` is natural in the representation: it commutes with the
+morphisms induced from `f` and `g` if `f` and `g` have the same underlying function. -/
+theorem indMap_comp_mkIso_indEquivOfConj_hom (hσ : ∀ x, σ x = ρ (e x)) (hσ' : ∀ x, σ' x = ρ' (e x))
+    (f : of σ ⟶ of σ') (g : of ρ ⟶ of ρ') (hfg : ∀ a, f.hom a = g.hom a) :
+    indMap ψ f ≫ (mkIso (Representation.indEquivOfConj he s hs hσ')).hom =
+      (mkIso (Representation.indEquivOfConj he s hs hσ)).hom ≫
+        indMap (A := of ρ) (B := of ρ') φ g :=
+  -- By definition, `indEquivOfConj` has the underlying map `indMapOfConj` of the square with the
+  -- identity of `H`, and restriction along the identity is the identity (`Rep.resMap_id`).
+  indMap_comp_ofHom_indMapOfConj e (MonoidHom.id H) s hs hσ hσ' f g hfg
+
+/-- `Representation.indCongr` is natural in the representation: it commutes with the morphisms
+induced from `f` and `g` if `f` and `g` have the same underlying function. -/
+theorem indMap_comp_mkIso_indCongr_hom (e : G' ≃* G) (hψ : ∀ x, φ (e x) = ψ x)
+    (hσ : ∀ x, ρ (e x) = σ x) (hσ' : ∀ x, ρ' (e x) = σ' x) (f : of σ ⟶ of σ') (g : of ρ ⟶ of ρ')
+    (hfg : ∀ a, f.hom a = g.hom a) :
+    indMap ψ f ≫ (mkIso (Representation.indCongr e hψ hσ')).hom =
+      (mkIso (Representation.indCongr e hψ hσ)).hom ≫ indMap (A := of ρ) (B := of ρ') φ g :=
+  indMap_comp_mkIso_indEquivOfConj_hom _ _ _ _ _ f g hfg
+
 /-- **Induction along conjugate homomorphisms, functorially.** For group homomorphisms
 `φ : G →* H` and `ψ : G' →* H` with `ψ x = s * φ (e x) * s⁻¹` for a surjective homomorphism
 `e : G' →* G`, restricting along `e` and then inducing along `ψ` is naturally isomorphic to
@@ -196,12 +207,7 @@ inducing along `φ`. -/
 noncomputable def indFunctorIsoOfConj : resFunctor e ⋙ indFunctor k ψ ≅ indFunctor.{t} k φ :=
   NatIso.ofComponents
       (fun A ↦ mkIso (Representation.indEquivOfConj he s hs (ρ := A.ρ) fun _ ↦ rfl))
-      fun {A B} f ↦ by
-    refine hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_))
-    simp only [Representation.IntertwiningMap.toLinearMap_apply, hom_comp,
-      Representation.IntertwiningMap.comp_apply, Functor.comp_map, indFunctor_map, indMap_hom,
-      mkIso_hom_hom, Representation.Equiv.coe_toIntertwiningMap]
-    exact Representation.indEquivOfConj_ind he s hs _ _ _ _ (resMap_hom_apply e f) x
+    fun f ↦ indMap_comp_mkIso_indEquivOfConj_hom he s hs _ _ (resMap e f) f (resMap_hom_apply e f)
 
 /-- The isomorphism `Rep.indFunctorIsoOfConj` sends `⟦h ⊗ₜ a⟧` to `⟦s⁻¹ * h ⊗ₜ a⟧`. -/
 @[simp↓]

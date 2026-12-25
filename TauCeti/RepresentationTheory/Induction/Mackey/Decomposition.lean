@@ -177,22 +177,23 @@ noncomputable abbrev mackeySummandFunctor (s : G) : Rep.{u} k H ⥤ Rep.{u} k K 
   resFunctor (TauCeti.mackeyToH s H K) ⋙
     indFunctor k ((TauCeti.mackeySubgroup s H K).subgroupOf K).subtype
 
-/-- `Rep.mackeySummandEquiv` is natural in the representation of `H`. -/
-theorem mackeySummandEquiv_map (s : G) {A B : Rep.{u} k H} (f : A ⟶ B)
-    (x : mackeySummand H K s A) :
-    mackeySummandEquiv H K s B (((mackeySummandFunctor H K s).map f).hom x) =
-      ((mackeyComapSummandFunctor k H K.subtype s).map f).hom (mackeySummandEquiv H K s A x) := by
-  simp only [Functor.comp_map, indFunctor_map, indMap_hom]
-  exact indCongr_ind _ _ _ _ _ _ (fun a ↦ by rw [resMap_hom_apply, resMap_hom_apply]) x
-
 variable (H K) in
 /-- `Rep.mackeySummandEquiv` as a natural isomorphism of functors of the representation of `H`. -/
 noncomputable def mackeySummandNatIso (s : G) :
     mackeySummandFunctor.{u} (k := k) H K s ≅ mackeyComapSummandFunctor k H K.subtype s :=
   NatIso.ofComponents (fun A ↦ mkIso (mackeySummandEquiv H K s A)) fun f ↦
-    hom_ext (IntertwiningMap.ext (LinearMap.ext fun x ↦ by
-      simpa only [IntertwiningMap.toLinearMap_apply, hom_comp, IntertwiningMap.comp_apply,
-        mkIso_hom_hom, Equiv.coe_toIntertwiningMap] using mackeySummandEquiv_map s f x))
+    indMap_comp_mkIso_indCongr_hom _ _ _ _ (resMap (TauCeti.mackeyToH s H K) f)
+      (resMap (TauCeti.mackeyComapToH K.subtype s H) f) fun a ↦ by
+        rw [resMap_hom_apply, resMap_hom_apply]
+
+/-- `Rep.mackeySummandEquiv` is natural in the representation of `H`. -/
+theorem mackeySummandEquiv_map (s : G) {A B : Rep.{u} k H} (f : A ⟶ B)
+    (x : mackeySummand H K s A) :
+    mackeySummandEquiv H K s B (((mackeySummandFunctor H K s).map f).hom x) =
+      ((mackeyComapSummandFunctor k H K.subtype s).map f).hom (mackeySummandEquiv H K s A x) :=
+  -- The naturality square at `x`: a composite in `Rep` is evaluated by `Rep.hom_comp`, and the
+  -- components are the maps underlying `mackeySummandEquiv`, both by definition.
+  congr($((mackeySummandNatIso H K s).hom.naturality f).hom x)
 
 /-- The components of `Rep.mackeySummandNatIso` are given by `Rep.mackeySummandEquiv`. -/
 @[simp]

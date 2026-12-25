@@ -276,13 +276,9 @@ variable (k H) in
 noncomputable def mackeyComapInclusionNatTrans (s : G) :
     mackeyComapSummandFunctor.{u, v, w} k (H := H) f s ⟶ indFunctor k H.subtype ⋙ resFunctor f where
   app A := mackeyComapInclusion f s A
-  naturality A B φ := by
-    refine hom_ext (IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_))
-    simp only [IntertwiningMap.toLinearMap_apply, hom_comp, IntertwiningMap.comp_apply,
-      Functor.comp_map, indFunctor_map, indMap_hom, mackeyComapInclusion, hom_ofHom]
-    refine (indMapOfConj_ind _ f s (apply_subtype_eq_conj f s) (fun _ ↦ rfl) (fun _ ↦ rfl) _ _
-      (resMap_hom_apply _ φ) x).trans ?_
-    rw [resMap_hom_apply, indMap_hom]
+  naturality _ _ φ :=
+    indMap_comp_ofHom_indMapOfConj _ f s (apply_subtype_eq_conj f s) (fun _ ↦ rfl) (fun _ ↦ rfl)
+      (resMap _ φ) φ (resMap_hom_apply _ φ)
 
 @[simp]
 theorem mackeyComapInclusionNatTrans_app (s : G) (A : Rep.{w} k H) :

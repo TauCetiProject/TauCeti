@@ -205,14 +205,11 @@ noncomputable def legwiseFusion :
     resFunctor.{w} (funLeftMonoidHom Q ζ) ⋙ legwiseInd k p J ⟶
       legwiseInd k p I ⋙ resFunctor (funLeftMonoidHom L ζ) where
   app V := legwiseFusionApp p ζ V
-  naturality V W φ := by
-    refine hom_ext (IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_))
-    simp only [IntertwiningMap.toLinearMap_apply, hom_comp, IntertwiningMap.comp_apply,
-      Functor.comp_map, indFunctor_map, indMap_hom, legwiseFusionApp, hom_ofHom]
-    refine (indMapOfConj_ind _ _ 1 (funLeftMonoidHom_subtype ζ) (comp_legwiseHom p ζ V)
-      (comp_legwiseHom p ζ W) _ ((resFunctor (legwiseHom p I)).map φ).hom (fun v ↦ ?_) x).trans ?_
-    · rw [resMap_hom_apply, resMap_hom_apply, resMap_hom_apply]
-    · rw [resMap_hom_apply, indMap_hom]
+  naturality V W φ :=
+    indMap_comp_ofHom_indMapOfConj _ _ 1 (funLeftMonoidHom_subtype ζ) (comp_legwiseHom p ζ V)
+      (comp_legwiseHom p ζ W) (resMap (legwiseHom p J) (resMap (funLeftMonoidHom Q ζ) φ))
+      (resMap (legwiseHom p I) φ) fun v ↦ by
+        rw [resMap_hom_apply, resMap_hom_apply, resMap_hom_apply]
 
 /-- The fusion map on generators: `⟦l ⊗ₜ v⟧ ↦ ⟦l ∘ ζ ⊗ₜ v⟧`. -/
 @[simp↓]
@@ -255,12 +252,11 @@ representation, by `⟦l ⊗ₜ v⟧ ↦ ⟦l ⊗ₜ v⟧`. The two are induced 
 noncomputable def legwiseFusionSummandIso :
     resFunctor.{w} (legwiseHom p I) ⋙ mackeyComapSummandFunctor k _ (funLeftMonoidHom L ζ) 1 ≅
       resFunctor (funLeftMonoidHom Q ζ) ⋙ legwiseInd k p J :=
-  NatIso.ofComponents (fun V ↦ mkIso (legwiseFusionSummandEquiv p hζ V)) fun {V W} φ ↦ by
-    refine hom_ext (IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_))
-    simp only [IntertwiningMap.toLinearMap_apply, hom_comp, IntertwiningMap.comp_apply,
-      Functor.comp_map, indFunctor_map, indMap_hom, mkIso_hom_hom, Equiv.coe_toIntertwiningMap]
-    exact indCongr_ind _ _ _ _ _ _ (fun v ↦ by
-      rw [resMap_hom_apply, resMap_hom_apply, resMap_hom_apply, resMap_hom_apply]) x
+  NatIso.ofComponents (fun V ↦ mkIso (legwiseFusionSummandEquiv p hζ V)) fun φ ↦
+    indMap_comp_mkIso_indCongr_hom _ _ _ _
+      (resMap (mackeyComapToH (funLeftMonoidHom L ζ) 1 _) (resMap (legwiseHom p I) φ))
+      (resMap (legwiseHom p J) (resMap (funLeftMonoidHom Q ζ) φ)) fun v ↦ by
+        rw [resMap_hom_apply, resMap_hom_apply, resMap_hom_apply, resMap_hom_apply]
 
 /-- `Rep.legwiseFusionSummandIso` on generators: `⟦l ⊗ₜ v⟧ ↦ ⟦l ⊗ₜ v⟧`. -/
 @[simp↓]
