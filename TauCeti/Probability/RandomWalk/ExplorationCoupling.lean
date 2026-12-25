@@ -43,11 +43,11 @@ total progeny.
 
 ## Main results
 
-* `TauCeti.Probability.measure_symmDiff_forall_lt_one_add_sum_le`: for pairwise coupled offspring
-  numbers with independent pairs, the two walk events differ with probability at most
+* `ProbabilityTheory.iIndepFun.measure_symmDiff_forall_lt_one_add_sum_le`: for pairwise coupled
+  offspring numbers with independent pairs, the two walk events differ with probability at most
   `ε ∑_{s=1}^{k-1} P(the walk of the Yᵢ stays positive before time s)`.
-* `TauCeti.Probability.abs_measureReal_forall_lt_one_add_sum_sub_le`: the same bound for the
-  difference of the two probabilities.
+* `ProbabilityTheory.iIndepFun.abs_measureReal_forall_lt_one_add_sum_sub_le`: the same bound for
+  the difference of the two probabilities.
 * `TauCeti.Probability.abs_infinitePi_real_forall_lt_one_add_sum_sub_le`: the comparison for
   i.i.d. offspring numbers of laws `ν` and `ν'`, with the disagreement probability of a coupling
   of `ν` and `ν'` as `ε`.
@@ -111,7 +111,7 @@ let `Xᵢ ≠ Yᵢ` have probability at most `ε` for every `i`. Then the events
 walks `1 + X₀ + ⋯ + X_{s-1} - s` and `1 + Y₀ + ⋯ + Y_{s-1} - s` stay positive before time `k`
 differ with probability at most `ε` times the sum over `1 ≤ s < k` of the probability that the walk
 of the `Yᵢ` stays positive before time `s`. -/
-theorem measure_symmDiff_forall_lt_one_add_sum_le
+theorem _root_.ProbabilityTheory.iIndepFun.measure_symmDiff_forall_lt_one_add_sum_le
     (hind : iIndepFun (fun i ω ↦ (X i ω, Y i ω)) P) (hX : ∀ i, AEMeasurable (X i) P)
     (hY : ∀ i, AEMeasurable (Y i) P) {ε : ℝ≥0∞} (hε : ∀ i, P {ω | X i ω ≠ Y i ω} ≤ ε) (k : ℕ) :
     P ({ω | ∀ s < k, s < 1 + ∑ i ∈ range s, X i ω} ∆
@@ -153,7 +153,7 @@ theorem measure_symmDiff_forall_lt_one_add_sum_le
 probability at most `ε` for every `i`. Then the probabilities that the exploration walks of the
 `Xᵢ` and of the `Yᵢ` stay positive before time `k` differ by at most `ε` times the sum over
 `1 ≤ s < k` of the probability that the walk of the `Yᵢ` stays positive before time `s`. -/
-theorem abs_measureReal_forall_lt_one_add_sum_sub_le
+theorem _root_.ProbabilityTheory.iIndepFun.abs_measureReal_forall_lt_one_add_sum_sub_le
     (hind : iIndepFun (fun i ω ↦ (X i ω, Y i ω)) P) (hX : ∀ i, AEMeasurable (X i) P)
     (hY : ∀ i, AEMeasurable (Y i) P) {ε : ℝ} (hε : ∀ i, P.real {ω | X i ω ≠ Y i ω} ≤ ε) (k : ℕ) :
     |P.real {ω | ∀ s < k, s < 1 + ∑ i ∈ range s, X i ω} -
@@ -166,7 +166,7 @@ theorem abs_measureReal_forall_lt_one_add_sum_sub_le
     (AEMeasurable.of_eval hZ).nullMeasurableSet_preimage
       (measurableSet_forall_lt_one_add_sum k)
   refine (abs_measureReal_sub_le_measureReal_symmDiff (hnull hX) (hnull hY)).trans ?_
-  have h := measure_symmDiff_forall_lt_one_add_sum_le hind hX hY (ε := ENNReal.ofReal ε)
+  have h := hind.measure_symmDiff_forall_lt_one_add_sum_le hX hY (ε := ENNReal.ofReal ε)
     (fun i ↦ (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) hε0).2 (hε i)) k
   refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
     (ENNReal.sum_ne_top.2 fun _ _ ↦ measure_ne_top _ _)) h).trans_eq ?_
@@ -204,7 +204,7 @@ theorem abs_infinitePi_real_forall_lt_one_add_sum_sub_le {ν ν' : Measure ℕ}
     rw [← hρ, ← Measure.infinitePi_map_pi _ fun _ ↦ hf,
       map_measureReal_apply (by fun_prop) (measurableSet_forall_lt_one_add_sum s),
       Set.preimage_ofPred_eq]
-  have h := abs_measureReal_forall_lt_one_add_sum_sub_le hind
+  have h := hind.abs_measureReal_forall_lt_one_add_sum_sub_le
     (fun i ↦ (measurable_fst.comp (measurable_pi_apply i)).aemeasurable)
     (fun i ↦ (measurable_snd.comp (measurable_pi_apply i)).aemeasurable) (fun i ↦ (hne i).le) k
   rwa [hmarg measurable_fst hγ.fst_eq, hmarg measurable_snd hγ.snd_eq,
