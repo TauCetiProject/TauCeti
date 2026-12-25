@@ -58,8 +58,9 @@ theorem norm_le_max_mul_rpow_of_mem_verticalClosedStrip {E : Type*}
 
 section ExpSubMulLog
 
-/-- The entire function `z ↦ σ ^ ((z - θ) k)` for `σ > 0`, written as `exp ((z - θ) k log σ)`.
-Since `Real.log 0 = 0`, it is the constant `1` for `σ = 0`. -/
+/-- The entire function `z ↦ σ ^ ((z - θ) k)` for `σ > 0` (`expSubMulLog_eq_cpow`), written as
+`exp ((z - θ) k log σ)`. Since `Real.log 0 = 0`, it is the constant `1` for `σ = 0`
+(`expSubMulLog_zero`). -/
 noncomputable def expSubMulLog (θ k σ : ℝ) (z : ℂ) : ℂ :=
   exp ((z - θ) * ((k * Real.log σ : ℝ) : ℂ))
 
@@ -68,6 +69,18 @@ theorem expSubMulLog_def (θ k σ : ℝ) (z : ℂ) :
 
 @[simp]
 theorem expSubMulLog_self (θ k σ : ℝ) : expSubMulLog θ k σ θ = 1 := by
+  simp [expSubMulLog]
+
+/-- For `σ > 0`, `expSubMulLog θ k σ z` is the complex power `σ ^ ((z - θ) k)`. -/
+theorem expSubMulLog_eq_cpow (θ k : ℝ) {σ : ℝ} (hσ : 0 < σ) (z : ℂ) :
+    expSubMulLog θ k σ z = (σ : ℂ) ^ ((z - θ) * k) := by
+  rw [expSubMulLog, cpow_def_of_ne_zero (ofReal_ne_zero.2 hσ.ne'), ← ofReal_log hσ.le]
+  push_cast
+  ring_nf
+
+/-- For `σ = 0`, `expSubMulLog θ k σ` is the constant `1`. -/
+@[simp]
+theorem expSubMulLog_zero (θ k : ℝ) (z : ℂ) : expSubMulLog θ k 0 z = 1 := by
   simp [expSubMulLog]
 
 theorem differentiable_expSubMulLog (θ k σ : ℝ) : Differentiable ℂ (expSubMulLog θ k σ) := by

@@ -322,10 +322,23 @@ def toSpanSingletonFamily (z : ℂ) : (refl ℂ ℂ).SumSpace →L[ℂ] C.SumSpa
   (refl ℂ ℂ).sumSpaceEmbed.smulRight (∑ i ∈ S, φ i z • C.fstToSum (C.interFst (x i)))
 
 omit [T1Space V] in
+@[simp]
+theorem toSpanSingletonFamily_apply (z : ℂ) (u : (refl ℂ ℂ).SumSpace) :
+    toSpanSingletonFamily C S φ x z u =
+      (refl ℂ ℂ).sumSpaceEmbed u • ∑ i ∈ S, φ i z • C.fstToSum (C.interFst (x i)) :=
+  (rfl)
+
+omit [T1Space V] in
 theorem toSpanSingletonFamily_apply_fstToSum (z c : ℂ) :
     toSpanSingletonFamily C S φ x z ((refl ℂ ℂ).fstToSum c) =
       c • ∑ i ∈ S, φ i z • C.fstToSum (C.interFst (x i)) := by
-  simp [toSpanSingletonFamily, sumSpaceEmbed_fstToSum]
+  simp
+
+omit [T1Space V] in
+theorem toSpanSingletonFamily_apply_sndToSum (z c : ℂ) :
+    toSpanSingletonFamily C S φ x z ((refl ℂ ℂ).sndToSum c) =
+      c • ∑ i ∈ S, φ i z • C.fstToSum (C.interFst (x i)) := by
+  simp
 
 omit [T1Space V] in
 /-- If the coefficients `φ i` are entire and bounded on the closed strip, `toSpanSingletonFamily`
