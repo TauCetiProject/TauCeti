@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 public import TauCeti.RingTheory.TensorProduct.AlgEquiv
 

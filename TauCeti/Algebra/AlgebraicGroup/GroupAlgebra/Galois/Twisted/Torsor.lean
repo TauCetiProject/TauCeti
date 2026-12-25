@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Hopf
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Twisted
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GaloisDescent
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Descent
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.OfInjective
 import TauCeti.RingTheory.TensorProduct.Injective
 
