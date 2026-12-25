@@ -22,10 +22,8 @@ The intervals `[n, n + 1]`, `n ∈ ℤ`, form a tessellation of `ℝ`
 meet in a common endpoint or not at all, and it is normal
 (`TauCeti.isNormal_range_unitIntervalCell`): its vertices are the integers, each of which lies in
 exactly the `2 = 1 - 0 + 1` cells `[j - 1, j]` and `[j, j + 1]`, and each cell is its own
-`1`-face, which lies in one cell. Every face of a cell is the cell or one of its two endpoints
-(`TauCeti.faces_unitIntervalCell_subset`), so the tessellation has countably many faces of each
-dimension (`TauCeti.countable_tessFaces_range_unitIntervalCell`). Translating it by an integer
-permutes its cells (`TauCeti.image_shift_intCast_range_unitIntervalCell`).
+`1`-face, which lies in one cell. Translating it by an integer permutes its cells
+(`TauCeti.image_shift_intCast_range_unitIntervalCell`).
 -/
 
 public section
@@ -50,12 +48,6 @@ theorem unitIntervalCell_injective : Function.Injective unitIntervalCell := by
   simp only [coe_unitIntervalCell] at h'
   exact_mod_cast ((Icc_eq_Icc_iff (by linarith)).1 h').1
 
-/-- The unit interval `[m, m + 1]` has nonempty interior. -/
-theorem interior_nonempty_unitIntervalCell (m : ℤ) :
-    (interior (unitIntervalCell m : Set ℝ)).Nonempty := by
-  rw [coe_unitIntervalCell, interior_Icc]
-  exact nonempty_Ioo.2 (by linarith)
-
 /-- The unit intervals form a locally finite family. -/
 theorem locallyFinite_unitIntervalCell :
     LocallyFinite fun n : ℤ ↦ (unitIntervalCell n : Set ℝ) :=
@@ -70,7 +62,8 @@ theorem isTessellation_range_unitIntervalCell : IsTessellation (range unitInterv
     simpa using convex_Icc (n : ℝ) (n + 1)
   interior_nonempty := by
     rintro _ ⟨n, rfl⟩
-    exact interior_nonempty_unitIntervalCell n
+    rw [coe_unitIntervalCell, interior_Icc]
+    exact nonempty_Ioo.2 (by linarith)
   biUnion_eq_univ := by
     simpa only [biUnion_range, coe_unitIntervalCell] using iUnion_Icc_intCast ℝ
   pairwise_disjoint_interior := by
@@ -126,30 +119,6 @@ theorem eq_or_eq_of_mem_faces_zero_unitIntervalCell {m : ℤ} {F : NonemptyCompa
   have hF : F = {z} := NonemptyCompacts.ext (by rw [hFz, NonemptyCompacts.coe_singleton])
   rcases hext with rfl | rfl
   exacts [Or.inl hF, Or.inr hF]
-
-/-- Every `k`-face of the unit interval `[m, m + 1]` is the interval itself or one of its two
-endpoints. -/
-theorem faces_unitIntervalCell_subset (k : ℕ) (m : ℤ) :
-    faces k (unitIntervalCell m) ⊆ {unitIntervalCell m, {(m : ℝ)}, {(m : ℝ) + 1}} := by
-  intro F hF
-  obtain hk | rfl | rfl : 1 < k ∨ k = 0 ∨ k = 1 := by omega
-  · rw [faces_eq_empty_of_finrank_lt (by rwa [Module.finrank_self])] at hF
-    exact absurd hF (notMem_empty F)
-  · exact Or.inr (eq_or_eq_of_mem_faces_zero_unitIntervalCell hF)
-  · -- A `1`-face of a cell of the line is the cell itself.
-    have h := faces_finrank (interior_nonempty_unitIntervalCell m)
-    rw [Module.finrank_self] at h
-    rw [h, mem_singleton_iff] at hF
-    exact Or.inl hF
-
-/-- The tessellation of the line by unit intervals has countably many `k`-faces. -/
-theorem countable_tessFaces_range_unitIntervalCell (k : ℕ) :
-    (tessFaces k (range unitIntervalCell)).Countable := by
-  refine (countable_iUnion fun m : ℤ ↦ (toFinite
-    ({unitIntervalCell m, {(m : ℝ)}, {(m : ℝ) + 1}} : Set (NonemptyCompacts ℝ))).countable).mono
-    fun F hF ↦ ?_
-  obtain ⟨_, ⟨m, rfl⟩, hFm⟩ := mem_tessFaces.1 hF
-  exact mem_iUnion.2 ⟨m, faces_unitIntervalCell_subset k m hFm⟩
 
 /-- Translating the unit intervals by an integer permutes them. -/
 theorem image_shift_intCast_range_unitIntervalCell (n : ℤ) :

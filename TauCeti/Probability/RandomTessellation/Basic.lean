@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.Geometry.Convex.Tessellation.Map
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.NonemptyCompacts
 
+import TauCeti.MeasureTheory.Measure.Count.Basic
 import TauCeti.MeasureTheory.Measure.Count.MeasurePreserving
 import TauCeti.MeasureTheory.Measure.Measurability
 
@@ -33,8 +34,10 @@ action of the translations on families of measures
 counting measure of a stationary random tessellation is translation invariant
 (`TauCeti.IsStationaryTessellation.map_shift_count_restrict_eq`).
 
-A deterministic face-to-face tessellation with s-finite face counting measures, translated by a
-random vector, is a random tessellation (`TauCeti.isRandomTessellation_image_shift_const`). If the
+A tessellation of a Hausdorff real topological vector space has countably many faces, so its face
+counting measures are s-finite (`TauCeti.IsTessellation.sFinite_faceMeasure`). A deterministic
+face-to-face tessellation, translated by a random vector, is a random tessellation
+(`TauCeti.isRandomTessellation_image_shift_const`). If the
 tessellation is invariant under the translations by a countable subgroup `Λ` and the random vector
 is distributed according to a translation-invariant measure restricted to a fundamental domain of
 `Λ`, the translate is stationary
@@ -58,6 +61,8 @@ translated by a uniform random variable on `[0, 1)`, is an instance
 * `TauCeti.faceMeasure_image_shift`: the same for translations.
 * `TauCeti.IsTessellation.faceMeasure_finrank`: the top-dimensional face counting measure of a
   tessellation is the counting measure of its cells.
+* `TauCeti.IsTessellation.sFinite_faceMeasure`: the face counting measures of a tessellation are
+  s-finite.
 * `TauCeti.isRandomTessellation_const`: a deterministic face-to-face tessellation is a random
   tessellation.
 * `TauCeti.IsRandomTessellation.image_map` and `TauCeti.IsRandomTessellation.image_shift`: the
@@ -65,8 +70,8 @@ translated by a uniform random variable on `[0, 1)`, is an instance
   is a random tessellation.
 * `TauCeti.measurable_faceMeasure_image_shift`: for s-finite face counting measures, those of the
   translate by `u` depend measurably on `u`.
-* `TauCeti.isRandomTessellation_image_shift_const`: a deterministic face-to-face tessellation with
-  s-finite face counting measures, translated by a random vector, is a random tessellation.
+* `TauCeti.isRandomTessellation_image_shift_const`: a deterministic face-to-face tessellation,
+  translated by a random vector, is a random tessellation.
 * `TauCeti.isStationaryTessellation_image_shift_of_isAddFundamentalDomain`: a tessellation with
   s-finite face counting measures invariant under a countable group of translations, translated by
   a random vector uniform on a fundamental domain, is stationary.
@@ -193,6 +198,15 @@ theorem IsTessellation.faceMeasure_finrank [IsTopologicalAddGroup E] [Continuous
     faceMeasure (finrank ℝ E) T = Measure.count.restrict T := by
   rw [faceMeasure_def, hT.tessFaces_finrank]
 
+/-- The face counting measures of a tessellation of a Hausdorff real topological vector space are
+s-finite, since it has countably many faces. -/
+theorem IsTessellation.sFinite_faceMeasure [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+    [T2Space E] {T : Set (NonemptyCompacts E)} (hT : IsTessellation T) (k : ℕ) :
+    SFinite (faceMeasure k T) := by
+  have := borelSpace_nonemptyCompacts E
+  rw [faceMeasure_def]
+  exact Measure.sFinite_count_restrict (hT.countable_tessFaces k)
+
 end FaceMeasure
 
 section Random
@@ -298,15 +312,6 @@ theorem measurable_faceMeasure_image_shift (k : ℕ) [SFinite (faceMeasure k T)]
   exact MeasureTheory.measurable_map_of_measurable_uncurry
     (f := fun u K ↦ NonemptyCompacts.shift (u, K)) NonemptyCompacts.measurable_shift
 
-/-- A deterministic face-to-face tessellation with s-finite face counting measures, translated by a
-random vector `U`, is a random tessellation. -/
-theorem isRandomTessellation_image_shift_const (hT : IsTessellation T) (hT' : IsFaceToFace T)
-    [∀ k, SFinite (faceMeasure k T)] (hU : Measurable U) :
-    IsRandomTessellation P fun ω ↦ (fun K ↦ NonemptyCompacts.shift (U ω, K)) '' T where
-  ae_isTessellation := .of_forall fun ω ↦ hT.image_shift (U ω)
-  ae_isFaceToFace := .of_forall fun ω ↦ hT'.image_shift (U ω)
-  measurable_faceMeasure k := (measurable_faceMeasure_image_shift k).comp hU
-
 /-- **A randomly translated periodic tessellation is stationary.** Let `T` be a set of cells with
 s-finite face counting measures which is invariant under the translations by the vectors of a
 countable subgroup `Λ`, let `D` be a fundamental domain of `Λ` for a translation-invariant measure
@@ -348,5 +353,25 @@ theorem isStationaryTessellation_image_shift_of_isAddFundamentalDomain [Measurab
   simp [AddSubgroup.vadd_def, ← hper g (y + x), add_assoc]
 
 end RandomTranslate
+
+section RandomTranslateTessellation
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E] [T2Space E] [MeasurableSpace E] [OpensMeasurableSpace E]
+  [SecondCountableTopologyEither E (NonemptyCompacts E)]
+  {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : Set (NonemptyCompacts E)} {U : Ω → E}
+
+/-- A deterministic face-to-face tessellation of a Hausdorff real topological vector space,
+translated by a random vector `U`, is a random tessellation. -/
+theorem isRandomTessellation_image_shift_const (hT : IsTessellation T) (hT' : IsFaceToFace T)
+    (hU : Measurable U) :
+    IsRandomTessellation P fun ω ↦ (fun K ↦ NonemptyCompacts.shift (U ω, K)) '' T where
+  ae_isTessellation := .of_forall fun ω ↦ hT.image_shift (U ω)
+  ae_isFaceToFace := .of_forall fun ω ↦ hT'.image_shift (U ω)
+  measurable_faceMeasure k :=
+    have := hT.sFinite_faceMeasure k
+    (measurable_faceMeasure_image_shift k).comp hU
+
+end RandomTranslateTessellation
 
 end TauCeti

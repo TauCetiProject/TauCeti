@@ -10,7 +10,6 @@ public import TauCeti.Examples.Geometry.Convex.Tessellation.UnitIntervals
 public import TauCeti.Probability.RandomTessellation.Basic
 
 import TauCeti.MeasureTheory.Measure.AEMeasurable
-import TauCeti.MeasureTheory.Measure.Count.Basic
 
 /-!
 # Examples: the randomly shifted tessellation of the line by unit intervals
@@ -26,10 +25,6 @@ this is an instance of
 `TauCeti.isStationaryTessellation_image_shift_of_isAddFundamentalDomain`. This is the
 one-dimensional case of the randomly shifted lattice tessellation `ℤ^d + U`. Without the random
 shift the tessellation is not stationary, since its vertices are the integers.
-
-The unit intervals have only countably many faces, since every face is a cell or an endpoint of
-one (`TauCeti.faces_unitIntervalCell_subset`), so their face counting measures are s-finite
-(`TauCeti.sFinite_faceMeasure_range_unitIntervalCell`).
 -/
 
 public section
@@ -42,20 +37,11 @@ attribute [local instance] compactsMeasurableSpace
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {U : Ω → ℝ}
 
-/-- The face counting measures of the unit intervals are s-finite: the unit intervals have only
-countably many faces. -/
-theorem sFinite_faceMeasure_range_unitIntervalCell (k : ℕ) :
-    SFinite (faceMeasure k (range unitIntervalCell)) := by
-  have := borelSpace_nonemptyCompacts ℝ
-  rw [faceMeasure_def]
-  exact Measure.sFinite_count_restrict (countable_tessFaces_range_unitIntervalCell k)
-
 /-- The tessellation of the line by unit intervals, translated by a random variable `U`, is a random
 tessellation. -/
 theorem isRandomTessellation_image_shift_range_unitIntervalCell (hU : Measurable U) :
     IsRandomTessellation P fun ω ↦
       (fun K ↦ NonemptyCompacts.shift (U ω, K)) '' range unitIntervalCell :=
-  have := sFinite_faceMeasure_range_unitIntervalCell
   isRandomTessellation_image_shift_const isTessellation_range_unitIntervalCell
     isFaceToFace_range_unitIntervalCell hU
 
@@ -67,7 +53,7 @@ theorem isStationaryTessellation_image_shift_range_unitIntervalCell
     (hUlaw : P.map U = volume.restrict (Ico 0 1)) :
     IsStationaryTessellation P fun ω ↦
       (fun K ↦ NonemptyCompacts.shift (U ω, K)) '' range unitIntervalCell := by
-  have := sFinite_faceMeasure_range_unitIntervalCell
+  have := isTessellation_range_unitIntervalCell.sFinite_faceMeasure
   -- `P.map U` is not a Dirac mass, so `U` is almost everywhere measurable.
   have hU : AEMeasurable U P := Measure.aemeasurable_of_forall_map_ne_dirac fun b h ↦ by
     simpa [hUlaw] using congrArg (fun μ : Measure ℝ ↦ μ {b}) h
