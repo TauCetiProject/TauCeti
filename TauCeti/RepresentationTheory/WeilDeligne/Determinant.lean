@@ -108,6 +108,13 @@ theorem tensorOfCharacterIso_tmul [SeparatelyContinuousMul W]
     (v : V) (x : E) : D.tensorOfCharacterIso χ hχ (v ⊗ₜ[E] x) = x • v :=
   (congrFun (Iso.coe_ofBijective _ _) _).trans (TensorProduct.rid_tmul v x)
 
+open scoped TensorProduct in
+@[simp]
+theorem tensorOfCharacterIso_symm_apply [SeparatelyContinuousMul W]
+    (D : WeilDeligneParameter E W V deg q) (χ : W →* Eˣ) (hχ : IsOpen (χ.ker : Set W)) (v : V) :
+    (D.tensorOfCharacterIso χ hχ).symm v = v ⊗ₜ[E] (1 : E) :=
+  (D.tensorOfCharacterIso χ hχ).injective (by simp)
+
 /-! ### Determinant characters -/
 
 /-- The **determinant character** `w ↦ det r(w)` of a raw Weil–Deligne parameter. -/

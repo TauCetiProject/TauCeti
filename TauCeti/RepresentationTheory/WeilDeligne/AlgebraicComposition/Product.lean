@@ -42,6 +42,8 @@ For a representation of one factor it is the composite
 ## Main results
 
 * `TauCeti.WeilDeligneParameter.iInf_ker_r_le_ker_algebraicCompPi_r`: the kernel of the composite.
+* `TauCeti.WeilDeligneParameter.finite_image_algebraicCompPi_r_ker`: composition preserves
+  finiteness of the inertia images.
 * `TauCeti.WeilDeligneParameter.exp_smul_algebraicCompPi_N`: the exponential of the monodromy.
 * `TauCeti.WeilDeligneParameter.isFrobeniusSemisimple_algebraicCompPi`: composition preserves
   Frobenius semisimplicity.
@@ -129,6 +131,16 @@ given actions. -/
 theorem iInf_ker_r_le_ker_algebraicCompPi_r :
     ⨅ i, (D i).r.ker ≤ (algebraicCompPi D b M).r.ker := fun w hw ↦ by
   rw [MonoidHom.mem_ker, algebraicCompPi_r, matrixHom_eq_one_of_mem_iInf_ker D b hw, map_one]
+
+/-- The composite of a finite family of parameters with finite inertia images has finite inertia
+image. -/
+theorem finite_image_algebraicCompPi_r_ker
+    (hI : ∀ i, ((D i).r '' (deg.ker : Set W)).Finite) :
+    ((algebraicCompPi D b M).r '' (deg.ker : Set W)).Finite := by
+  refine ((Set.Finite.pi' fun i ↦ (D i).finite_image_matrixHom_ker (b i) (hI i)).image
+    (matrixActionPi M)).subset ?_
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨_, fun i ↦ ⟨w, hw, rfl⟩, (algebraicCompPi_r D b M w).symm⟩
 
 /-- **The monodromy of the composite through exponentials**:
 `ρ(exp(tN₁), …, exp(tNₖ)) = exp(t dρ(N₁, …, Nₖ))` for every `t` in the coefficient field. -/

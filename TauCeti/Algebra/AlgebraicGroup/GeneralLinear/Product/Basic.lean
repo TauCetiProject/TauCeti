@@ -102,6 +102,15 @@ theorem eq_matrixTuplePoint {p : WithConv (coordinateHopfAlgebraPi R n →ₐ[R]
     ((h i).trans (mapDomain_includeFactor_matrixTuplePoint g i).symm)
   rwa [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply] at hx
 
+/-- The matrix at `i` of a point of `∏ᵢ GLₙᵢ` is the matrix of its image in the factor `GLₙᵢ`. -/
+@[simp]
+theorem matrixTuplePoint_symm_apply (p : WithConv (coordinateHopfAlgebraPi R n →ₐ[R] R)) (i : ι) :
+    matrixTuplePoint.symm p i =
+      pointToGeneralLinear (n i) (BialgHom.mapDomain (includeGLFactor R n i).hom p) := by
+  obtain ⟨g, rfl⟩ := matrixTuplePoint.surjective p
+  rw [MulEquiv.symm_apply_apply, mapDomain_includeFactor_matrixTuplePoint,
+    pointToGeneralLinear_generalLinearToPoint]
+
 /-! ### Tuples of matrices as tangent vectors -/
 
 /-- The tangent vector to `∏ᵢ GLₙᵢ` at the identity given by a tuple of matrices, as an isomorphism
@@ -147,6 +156,17 @@ theorem eq_matrixTupleTangent
   derivation_ext_of_includeFactor fun i ↦ by
     rw [derivationComp_includeFactor_matrixTupleTangent, ← h i, ← tangentLieEquivMatrix_apply,
       LieEquiv.symm_apply_apply]
+
+/-- The matrix at `i` of a tangent vector to `∏ᵢ GLₙᵢ` is the matrix of its image in the Lie algebra
+of the factor `GLₙᵢ`. -/
+@[simp]
+theorem matrixTupleTangent_symm_apply
+    (d : Derivation R (coordinateHopfAlgebraPi R n)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebraPi R n) R)) (i : ι) :
+    matrixTupleTangent.symm d i =
+      tangentMatrix (n i) (derivationComp (includeGLFactor R n i).hom d) := by
+  rw [← tangentMatrix_derivationComp_includeFactor_matrixTupleTangent (matrixTupleTangent.symm d) i,
+    LieEquiv.apply_symm_apply]
 
 /-- Conjugation by the point of a tuple `g` is componentwise conjugation by the matrices `g i`. -/
 theorem adDerivation_matrixTupleTangent (g : ∀ i, Matrix.GeneralLinearGroup (Fin (n i)) R)

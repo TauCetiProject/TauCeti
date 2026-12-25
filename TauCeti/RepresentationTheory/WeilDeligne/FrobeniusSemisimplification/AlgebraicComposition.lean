@@ -25,9 +25,6 @@ equality of parameters: both have monodromy `dρ(N)`, and `ρ` carries the semis
   product `∏ᵢ GL(Vᵢ)`.
 * `TauCeti.WeilDeligneParameter.frobeniusSemisimplification_algebraicComp`: representations of
   `GL(V)`.
-* `TauCeti.WeilDeligneParameter.finite_image_algebraicCompPi_r_ker`,
-  `.finite_image_algebraicComp_r_ker`: the composite has finite inertia image if the given
-  parameters have.
 
 ## References
 
@@ -49,16 +46,6 @@ variable {E : Type u} [Field E] {W : Type*} [Group W] [TopologicalSpace W]
 section Matrix
 
 variable {V : Type*} [AddCommGroup V] [Module E V] {n : ℕ}
-
-omit [SeparatelyContinuousMul W] in
-/-- The matrices of a parameter have finite inertia image if the parameter has. -/
-theorem finite_image_matrixHom_ker (D : WeilDeligneParameter E W V deg q)
-    (b : Module.Basis (Fin n) E V) (hI : (D.r '' (deg.ker : Set W)).Finite) :
-    (D.matrixHom b '' (deg.ker : Set W)).Finite := by
-  refine Set.Finite.of_finite_image ((hI.image (LinearMap.toMatrix b b)).subset ?_)
-    Units.val_injective.injOn
-  rintro _ ⟨_, ⟨w, hw, rfl⟩, rfl⟩
-  exact ⟨_, ⟨w, hw, rfl⟩, (D.coe_matrixHom b w).symm⟩
 
 /-- The matrices of the Frobenius semisimplification are the semisimple factors of the matrices of
 the parameter. -/
@@ -83,13 +70,6 @@ variable {V : Type*} [AddCommGroup V] [Module E V] {n : ℕ} (D : WeilDelignePar
   (b : Module.Basis (Fin n) E V) (M : Type*) [AddCommGroup M] [Module E M]
   [Comodule E (coordinateHopfAlgebra E n) M] [FiniteDimensional E M]
 
-/-- The composite of a parameter with finite inertia image has finite inertia image. -/
-theorem finite_image_algebraicComp_r_ker (hI : (D.r '' (deg.ker : Set W)).Finite) :
-    ((D.algebraicComp b M).r '' (deg.ker : Set W)).Finite := by
-  refine ((D.finite_image_matrixHom_ker b hI).image (matrixAction M)).subset ?_
-  rintro _ ⟨w, hw, rfl⟩
-  exact ⟨_, ⟨w, hw, rfl⟩, (algebraicComp_r D b M w).symm⟩
-
 /-- **Frobenius semisimplification commutes with algebraic representations of `GL(V)`.** -/
 theorem frobeniusSemisimplification_algebraicComp [CharZero E] [FiniteDimensional E V]
     (hI : (D.r '' (deg.ker : Set W)).Finite)
@@ -111,16 +91,6 @@ variable {ι : Type*} [Finite ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
   {n : ι → ℕ} (D : ∀ i, WeilDeligneParameter E W (V i) deg q)
   (b : ∀ i, Module.Basis (Fin (n i)) E (V i)) (M : Type*) [AddCommGroup M] [Module E M]
   [Comodule E (coordinateHopfAlgebraPi E n) M] [FiniteDimensional E M]
-
-/-- The composite of a finite family of parameters with finite inertia images has finite inertia
-image. -/
-theorem finite_image_algebraicCompPi_r_ker
-    (hI : ∀ i, ((D i).r '' (deg.ker : Set W)).Finite) :
-    ((algebraicCompPi D b M).r '' (deg.ker : Set W)).Finite := by
-  refine ((Set.Finite.pi' fun i ↦ (D i).finite_image_matrixHom_ker (b i) (hI i)).image
-    (matrixActionPi M)).subset ?_
-  rintro _ ⟨w, hw, rfl⟩
-  exact ⟨_, fun i ↦ ⟨w, hw, rfl⟩, (algebraicCompPi_r D b M w).symm⟩
 
 /-- **Frobenius semisimplification commutes with algebraic representations of `∏ᵢ GL(Vᵢ)`.** -/
 theorem frobeniusSemisimplification_algebraicCompPi [CharZero E] [∀ i, FiniteDimensional E (V i)]

@@ -15,7 +15,6 @@ import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.Basic
 
 /-!
@@ -102,10 +101,8 @@ theorem _root_.LinearMap.GeneralLinearGroup.unitsMap_toMatrixAlgEquiv_semisimple
         (Units.map (LinearMap.toMatrixAlgEquiv b : Module.End K V →* Matrix n n K) g) := by
   apply toLin.injective
   rw [toLin_semisimplePart]
-  refine Units.ext ((LinearMap.cancel_right b.equivFun.surjective).1 ?_)
-  exact (b.toLin_unitsMap_toMatrixAlgEquiv_comp_equivFun _).trans
-    (LinearMap.GeneralLinearGroup.comp_semisimplePart_eq_of_comp_eq _ _ _
-      (b.toLin_unitsMap_toMatrixAlgEquiv_comp_equivFun g).symm)
+  exact (LinearMap.GeneralLinearGroup.semisimplePart_unitsMap
+    ((LinearMap.toMatrixAlgEquiv b).trans Matrix.toLinAlgEquiv').toAlgHom g).symm
 
 /-- The semisimple and unipotent factors multiply to the original matrix. -/
 @[simp]

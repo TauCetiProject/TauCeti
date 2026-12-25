@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Factor
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.Lie.Pi.Basic
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Factor
 import TauCeti.RingTheory.Derivation.LocallyNilpotent
 
 /-!
@@ -30,6 +29,9 @@ that of each of its components is.
 
 ## Main results
 
+* `CommHopfAlgCat.derivationPiLieEquiv_derivationComp_projectFactor`,
+  `CommHopfAlgCat.derivationPiLieEquiv_symm_apply`: the differential of the embedding of a factor,
+  and the inverse isomorphism as a sum of these.
 * `CommHopfAlgCat.exists_iterate_leftInvariantDerivation_eq_zero_iff_forall`: local nilpotence is
   tested on the components.
 
@@ -78,6 +80,15 @@ private theorem derivationComp_includeFactor_projectFactor_self (i : ι)
   derivationComp_derivationComp_eq_self_of_comp_eq_id _ _
     (congrArg CommHopfAlgCat.Hom.hom (includeFactor_projectFactor_self R H i)) d
 
+private theorem derivationComp_includeFactor_sum_projectFactor [Fintype ι]
+    (d : ∀ i, Derivation R (H i) (Bialgebra.CounitAlgebra R (H i) B)) (j : ι) :
+    derivationComp (B := B) (includeFactor R H j).hom
+      (∑ i, derivationComp (B := B) (projectFactor R H i).hom (d i)) = d j := by
+  rw [map_sum, Finset.sum_eq_single j
+    (fun i _ hi ↦ derivationComp_includeFactor_projectFactor_of_ne R H B hi.symm _)
+    (fun h ↦ absurd (Finset.mem_univ j) h),
+    derivationComp_includeFactor_projectFactor_self]
+
 /-- **The Lie algebra of a finite product of affine groups is the product of the Lie algebras.** The
 component at `i` is the differential of the projection to the factor `i`. -/
 noncomputable def derivationPiLieEquiv :
@@ -93,18 +104,12 @@ noncomputable def derivationPiLieEquiv :
     ∑ i, derivationComp (projectFactor R H i).hom (d i)
   left_inv d := derivation_ext_of_includeFactor fun j ↦ by
     let _ := Fintype.ofFinite ι
-    rw [map_sum, Finset.sum_eq_single j
-      (fun i _ hi ↦ derivationComp_includeFactor_projectFactor_of_ne R H B hi.symm _)
-      (fun h ↦ absurd (Finset.mem_univ j) h),
-      derivationComp_includeFactor_projectFactor_self]
+    rw [derivationComp_includeFactor_sum_projectFactor]
     exact derivationCompLieHom_apply _ d
   right_inv d := funext fun j ↦ by
     let _ := Fintype.ofFinite ι
-    refine (derivationCompLieHom_apply _ _).trans ?_
-    rw [map_sum, Finset.sum_eq_single j
-      (fun i _ hi ↦ derivationComp_includeFactor_projectFactor_of_ne R H B hi.symm _)
-      (fun h ↦ absurd (Finset.mem_univ j) h),
-      derivationComp_includeFactor_projectFactor_self]
+    exact (derivationCompLieHom_apply _ _).trans
+      (derivationComp_includeFactor_sum_projectFactor R H B d j)
 
 /-- The component at `i` of a tangent vector to a product is its image under the projection. -/
 @[simp]
@@ -120,6 +125,28 @@ theorem derivationComp_includeFactor_derivationPiLieEquiv_symm
     (d : ∀ i, Derivation R (H i) (Bialgebra.CounitAlgebra R (H i) B)) (i : ι) :
     derivationComp (includeFactor R H i).hom ((derivationPiLieEquiv R H B).symm d) = d i := by
   rw [← derivationPiLieEquiv_apply, LieEquiv.apply_symm_apply]
+
+/-- The image of a tangent vector to the factor `i` under the embedding of this factor has component
+`d` at `i` and `0` at the other indices. -/
+@[simp]
+theorem derivationPiLieEquiv_derivationComp_projectFactor [DecidableEq ι] (i : ι)
+    (d : Derivation R (H i) (Bialgebra.CounitAlgebra R (H i) B)) :
+    derivationPiLieEquiv R H B (derivationComp (projectFactor R H i).hom d) = Pi.single i d := by
+  refine funext fun j ↦ (derivationPiLieEquiv_apply R H B _ j).trans ?_
+  obtain rfl | h := eq_or_ne j i
+  · rw [derivationComp_includeFactor_projectFactor_self, Pi.single_eq_same]
+  · rw [derivationComp_includeFactor_projectFactor_of_ne R H B h, Pi.single_eq_of_ne h]
+
+/-- The tangent vector with given components is the sum of their images under the embeddings of the
+factors. -/
+theorem derivationPiLieEquiv_symm_apply (R : Type u) [CommRing R] {ι : Type*} [Fintype ι]
+    (H : ι → CommHopfAlgCat.{max u w} R) (B : Type*) [CommRing B] [Algebra R B]
+    (d : ∀ i, Derivation R (H i) (Bialgebra.CounitAlgebra R (H i) B)) :
+    (derivationPiLieEquiv R H B).symm d =
+      ∑ i, derivationComp (projectFactor R H i).hom (d i) :=
+  derivation_ext_of_includeFactor fun j ↦ by
+    rw [derivationComp_includeFactor_derivationPiLieEquiv_symm,
+      derivationComp_includeFactor_sum_projectFactor]
 
 variable {R H} in
 /-- **The invariant vector field of a tangent vector to a product is locally nilpotent exactly when

@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 
 /-!
 # The determinant representation of `GLₙ` on matrices

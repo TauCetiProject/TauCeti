@@ -32,6 +32,8 @@ on the field in both cases, and there the two parameters are equal.
 
 ## Main results
 
+* `TauCeti.WeilDeligneParameter.algebraicCompPi_standardFactorComodule`: the composite with the
+  standard representation of a factor is a composite with a representation of a single group.
 * `TauCeti.WeilDeligneParameter.algebraicComp_determinantComodule`,
   `.algebraicCompPi_determinantComodule`: the determinant as a composite.
 
@@ -99,23 +101,35 @@ theorem algebraicCompPi_determinantComodule :
 
 attribute [local instance] standardFactorComodule
 
+/-- The composite with the standard representation of the factor `i` is the composite of the
+parameter at `i` with the standard representation of `GLₙᵢ`. -/
+theorem algebraicCompPi_standardFactorComodule :
+    letI : Comodule E (coordinateHopfAlgebra E (n i)) (Fin (n i) → E) := standardComodule E (n i)
+    algebraicCompPi D b (Fin (n i) → E) = (D i).algebraicComp (b i) (Fin (n i) → E) :=
+  WeilDeligneParameter.ext
+    (MonoidHom.ext fun w ↦ by
+      rw [algebraicCompPi_r, algebraicComp_r, matrixActionPi_standardFactorComodule,
+        matrixAction_standardComodule])
+    (by rw [algebraicCompPi_N, algebraicComp_N, matrixDifferentialPi_standardFactorComodule,
+      matrixDifferential_standardComodule])
+
 /-- **Composition with the standard representation of the factor `i`** is the parameter at `i`: the
 coordinates in the basis are an isomorphism onto the composite. -/
 def algebraicCompPiStandardIso : Iso (D i) (algebraicCompPi D b (Fin (n i) → E)) :=
-  Iso.ofBijective
-    { toLinearMap := (b i).equivFun.toLinearMap
-      isIntertwining' w := LinearMap.ext fun v ↦ by
-        rw [algebraicCompPi_r, matrixActionPi_standardFactorComodule, coe_matrixHom]
-        exact (LinearMap.toMatrix_mulVec_repr (b i) (b i) ((D i).r w) v).symm
-      comp_N := LinearMap.ext fun v ↦ by
-        rw [algebraicCompPi_N, matrixDifferentialPi_standardFactorComodule]
-        exact (LinearMap.toMatrix_mulVec_repr (b i) (b i) (D i).N v).symm }
-    (b i).equivFun.bijective
+  letI : Comodule E (coordinateHopfAlgebra E (n i)) (Fin (n i) → E) := standardComodule E (n i)
+  let f := (D i).algebraicCompStandardIso (b i)
+  { toLinearEquiv := f.toLinearEquiv
+    isIntertwining' w := by
+      rw [algebraicCompPi_standardFactorComodule]
+      exact f.comp_r w
+    comp_N := by
+      rw [algebraicCompPi_standardFactorComodule]
+      exact f.comp_N }
 
 @[simp]
 theorem algebraicCompPiStandardIso_apply (v : V i) :
     algebraicCompPiStandardIso D b i v = (b i).equivFun v :=
-  congrFun (Iso.coe_ofBijective _ _) v
+  (D i).algebraicCompStandardIso_apply (b i) v
 
 /-- **The direct sum is a composite**, with the representation `Vᵢ ⊕ Vⱼ` of `∏ᵢ GL(Vᵢ)`. The
 isomorphism is given by the coordinates in the bases. -/
@@ -203,10 +217,8 @@ theorem twistIsoAlgebraicCompPi_apply {χ : W →* Eˣ} {hχ : IsOpen (χ.ker : 
     (e : Iso (D j) (ofCharacter deg q χ hχ)) (v : V i) :
     twistIsoAlgebraicCompPi D b i j e v =
       (b i).equivFun v ⊗ₜ[E] (b j).equivFun (e.symm 1) := by
-  have h : ((D i).tensorOfCharacterIso χ hχ).symm v = v ⊗ₜ[E] (1 : E) :=
-    ((D i).tensorOfCharacterIso χ hχ).injective (by simp)
-  rw [twistIsoAlgebraicCompPi, Iso.trans_apply, Iso.trans_apply, h, Iso.tensor_tmul,
-    tensorIsoAlgebraicCompPi_tmul, Iso.refl_apply]
+  rw [twistIsoAlgebraicCompPi, Iso.trans_apply, Iso.trans_apply, tensorOfCharacterIso_symm_apply,
+    Iso.tensor_tmul, tensorIsoAlgebraicCompPi_tmul, Iso.refl_apply]
 
 end Family
 
