@@ -421,6 +421,10 @@ private theorem laplacian_automorphicGreen_eq_tsum {N : ℕ} (hs : 1 < s.re) {z 
   have hsum : Summable fun γ ↦ f γ z :=
     (summable_norm_pointPairInvariant_smul N hs z w).of_norm.congr fun γ ↦ by
       simp [f, ofComplex_apply]
+  have hG : (fun τ ↦ automorphicGreen N s τ w) ∘ ofComplex = fun ζ ↦ ∑' γ, f γ ζ := by
+    ext ζ
+    simp only [Function.comp_apply, automorphicGreen_def, f]
+  rw [hG]
   exact laplacian_tsum_of_isPreconnected (ha.mul_left _) (ha.mul_left _)
     (hUeq ▸ Metric.isOpen_ball) (hUeq ▸ (convex_ball _ _).isPreconnected) hcd hf1 hf2 hzU hsum hzU
 
