@@ -10,7 +10,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Combinatorics.Additive.SumFree.ZMod
 import TauCeti.Data.ZMod.Icc
 import TauCeti.GroupTheory.Coset.Fiber
-import TauCeti.GroupTheory.Index.PrimeQuotient
+import TauCeti.GroupTheory.Index.Prime.Quotient
 
 /-!
 # Large sum-free sets in finite abelian groups

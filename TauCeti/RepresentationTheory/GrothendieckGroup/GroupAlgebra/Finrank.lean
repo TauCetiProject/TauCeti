@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Finrank
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Induction
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Ring
-public import TauCeti.GroupTheory.Index.PrimePart
+public import TauCeti.GroupTheory.Index.Prime.Part
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
 
