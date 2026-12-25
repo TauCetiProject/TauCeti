@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.Ancestors
+import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.Data.Set.Infinite
 
 /-!
 # Preliminary closed cubes in a net tree
 
 For a net tree `T`, `closedCube T k z` is the closure of all descendants of the level-`k` point
-`z`. These are the preliminary closed cubes of Hytönen–Kairema, from which the half-open cubes
-of the `DyadicSystem` are built. The closed cubes of one level cover the space as soon as the scale
+`z`. These are the preliminary closed cubes of Hytönen–Kairema, from which the disjoint cubes
+of a dyadic system are built. The closed cubes of one level cover the space as soon as the scale
 `δ` of the net tree is less than `1`; the inner balls and the decomposition into the closed cubes of
 the children are proved for `δ ≤ 1 / 7`.
 
@@ -48,13 +49,6 @@ namespace TauCeti.DyadicSystem.Construction.NetTree
 
 variable {X : Type*} [PseudoMetricSpace X] {δ : ℝ}
 
-/-- For `0 < δ < 1`, `δ ^ (k + n) → 0` as `n → ∞`. -/
-private theorem tendsto_zpow_add_natCast (hδ₀ : 0 < δ) (hδ₁ : δ < 1) (k : ℤ) :
-    Tendsto (fun n : ℕ ↦ δ ^ (k + (n : ℤ))) atTop (nhds 0) := by
-  have h0 : Tendsto (fun n : ℕ ↦ δ ^ k * δ ^ n) atTop (nhds (δ ^ k * 0)) :=
-    (tendsto_pow_atTop_nhds_zero_of_lt_one hδ₀.le hδ₁).const_mul _
-  simpa only [mul_zero, ← zpow_natCast, ← zpow_add₀ hδ₀.ne'] using h0
-
 /-- Preliminary closed cube: closure of all descendants of `(k, z)`. -/
 def closedCube (T : NetTree X δ) (k : ℤ) (z : X) : Set X :=
   closure (⋃ n : ℕ, {w ∈ centers T (k + n) | ancestor T k n w = z})
@@ -81,11 +75,6 @@ theorem mem_centers_of_mem_closedCube (T : NetTree X δ) {k : ℤ} {x z : X}
 /-- `closedCube T k z` is closed. -/
 theorem isClosed_closedCube (T : NetTree X δ) (k : ℤ) (z : X) : IsClosed (closedCube T k z) :=
   isClosed_closure
-
-/-- Level `k + (m + 1)` is the level `m` steps finer than `k + 1`. -/
-private theorem mem_centers_add_succ (T : NetTree X δ) {k : ℤ} {m : ℕ} {u : X} :
-    u ∈ centers T (k + (m + 1 : ℕ)) ↔ u ∈ centers T (k + 1 + m) := by
-  rw [show k + ((m + 1 : ℕ) : ℤ) = k + 1 + (m : ℤ) by omega]
 
 /-- For `δ < 1`, the preliminary closed cube `closedCube T k z` lies in the closed ball of radius
 `δ ^ k / (1 - δ)` around `z`. -/
@@ -138,7 +127,7 @@ theorem exists_mem_closedCube (T : NetTree X δ) (hδ₁ : δ < 1) (k : ℤ) (x 
     (fun n _ ↦ ha_sub n) (finite_inter_ball T k x (δ ^ k + δ ^ k / (1 - δ)))
   refine ⟨z, hzZ, Metric.mem_closure_iff.2 fun ε hε ↦ ?_⟩
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.1
-    ((tendsto_zpow_add_natCast hδ₀ hδ₁ k).eventually_lt_const hε)
+    ((tendsto_zpow_add_natCast_atTop_nhds_zero_of_lt_one hδ₀.le hδ₁ k).eventually_lt_const hε)
   obtain ⟨n, ⟨-, hn_mem⟩, hnN⟩ := hinf.exists_gt N
   refine ⟨w n, mem_iUnion.2 ⟨n, hwZ n, hn_mem⟩, (hwd n).trans ?_⟩
   exact hN n hnN.le
@@ -153,8 +142,8 @@ theorem ball_subset_closedCube (T : NetTree X δ) (hδ₇ : δ ≤ 1 / 7) {k : �
   · rwa [← h]
   · exact absurd hxq (Set.disjoint_left.1 (disjoint_ball_closedCube T hδ₇ hz h) hx)
 
-/-- Every `z ∈ centers T k` lies in the closure of the union of the closed cubes of its children at
-level `k + 1`. -/
+/-- For `δ ≤ 1 / 7`, every `z ∈ centers T k` lies in the closure of the union of the closed cubes of
+its children at level `k + 1`. -/
 private theorem mem_closure_biUnion_children (T : NetTree X δ) (hδ₇ : δ ≤ 1 / 7) {k : ℤ} {z : X}
     (hz : z ∈ centers T k) :
     z ∈ closure (⋃ w ∈ {w ∈ centers T (k + 1) | parentPt T k w = z}, closedCube T (k + 1) w) := by
@@ -162,7 +151,8 @@ private theorem mem_closure_biUnion_children (T : NetTree X δ) (hδ₇ : δ ≤
   refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
   have hmin : 0 < min ε ((1 / 3) * δ ^ k) := lt_min hε (by linarith [zpow_pos hδ₀ k])
   obtain ⟨m, hm⟩ := Filter.eventually_atTop.1
-    ((tendsto_zpow_add_natCast hδ₀ (by linarith) (k + 1)).eventually_lt_const hmin)
+    ((tendsto_zpow_add_natCast_atTop_nhds_zero_of_lt_one hδ₀.le (by linarith)
+      (k + 1)).eventually_lt_const hmin)
   obtain ⟨hmε, hmk⟩ := lt_min_iff.1 (hm m le_rfl)
   obtain ⟨v, hvZ, hvd⟩ := T.exists_mem_dist_lt (k + 1 + m) z
   have hanc : parentPt T k (ancestor T (k + 1) m v) = z := by

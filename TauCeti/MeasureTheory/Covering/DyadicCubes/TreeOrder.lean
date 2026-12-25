@@ -14,10 +14,10 @@ import Mathlib.Order.PiLex
 # Tree order and nested partitions in a net tree
 
 The closed cubes `closedCube T k z` of a net tree `T` of scale `δ < 1` cover the space at every
-level `k`, but they overlap. This file makes them disjoint without losing the nesting of the levels.
-It orders the points of every level by a strict total order `treeLT T k` that is compatible with the
-parent map, and removes from each closed cube the closed cubes of the smaller centres of its level.
-The resulting cubes `cube T k z` are the cubes of the dyadic system.
+level `k`, but they may overlap. This file makes them disjoint without losing the nesting of the
+levels. It orders the points of every level by a strict total order `treeLT T k` that is compatible
+with the parent map, and removes from each closed cube the closed cubes of the smaller centres of
+its level. The resulting cubes `cube T k z` are the cubes of the dyadic system.
 
 The order compares two points first by the trees they lie in, that is by the germs at `-∞` of their
 sequences of ancestors, and inside one tree by their ancestors at the coarsest level at which
@@ -86,12 +86,6 @@ private theorem exists_ancestor_eq (T : NetTree X δ) {k : ℤ} {x y : X}
   refine ⟨(k + m).toNat, ?_⟩
   rw [show k - ((k + (m : ℤ)).toNat : ℤ) = -(m : ℤ) by omega]
   exact hM m hm
-
-/-- The `(n + 1)`-step ancestor of `w` is the `n`-step ancestor of its parent. -/
-private theorem ancestor_sub_succ (T : NetTree X δ) (k : ℤ) (n : ℕ) (w : X) :
-    ancestor T (k + 1 - (n + 1 : ℕ)) (n + 1) w = ancestor T (k - n) n (parentPt T k w) := by
-  rw [show k + 1 - ((n + 1 : ℕ) : ℤ) = k - (n : ℤ) by omega, ancestor_succ,
-    show k - (n : ℤ) + (n : ℤ) = k by omega]
 
 /-- The tree order on the points of level `k`: points of different trees are compared by a
 well-order of the trees, and points of one tree by a well-order of their ancestors at the coarsest

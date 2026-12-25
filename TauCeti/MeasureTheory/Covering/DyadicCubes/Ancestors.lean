@@ -16,9 +16,10 @@ by applying the parent map `n` times. In the construction of a dyadic system the
 `z ∈ centers k` is built from the net points at finer levels whose ancestor at level `k` is `z`; the
 bounds here give the outer and the inner ball of that cube.
 
-The parent map moves a point of level `k + 1` by at most `δ ^ k`, so an ancestor lies within the sum
-of a geometric series. The bound by this sum holds for every scale `δ`, and the closed-form bounds
-hold for `0 < δ < 1`. For `0 < δ ≤ 1 / 7`, a point of `centers (k + n)` within `δ ^ k / 3` of
+The parent map moves a point of level `k + 1` by less than `δ ^ k`, so the distance to an ancestor
+is at most the sum of a geometric progression. The bound by this sum holds for every scale `δ`, its
+closed form for `δ ≠ 1`, and the bound `δ ^ k / (1 - δ)`, which does not depend on the number of
+steps, for `0 < δ < 1`. For `0 < δ ≤ 1 / 7`, a point of `centers (k + n)` within `δ ^ k / 3` of
 `z ∈ centers k` has ancestor `z`, which gives the inner ball of the cube.
 
 ## Main results
@@ -93,6 +94,13 @@ theorem ancestor_succ' (T : NetTree X δ) (k : ℤ) (n : ℕ) (x : X) :
     ancestor T k (n + 1) x = parentPt T k (ancestor T (k + 1) n x) := by
   rw [Nat.add_comm, ancestor_add, ancestor_one, Nat.cast_one]
 
+/-- For a point `w` of level `k + 1`, the `(n + 1)`-step ancestor of `w` is the `n`-step ancestor of
+its parent; both are at level `k - n`. -/
+theorem ancestor_sub_succ (T : NetTree X δ) (k : ℤ) (n : ℕ) (w : X) :
+    ancestor T (k + 1 - (n + 1 : ℕ)) (n + 1) w = ancestor T (k - n) n (parentPt T k w) := by
+  rw [show k + 1 - ((n + 1 : ℕ) : ℤ) = k - (n : ℤ) by omega, ancestor_succ,
+    show k - (n : ℤ) + (n : ℤ) = k by omega]
+
 /-- Ancestors of points of `centers (k + n)` lie in `centers k`. -/
 theorem ancestor_mem (T : NetTree X δ) (k : ℤ) :
     ∀ (n : ℕ) {w : X}, w ∈ centers T (k + n) → ancestor T k n w ∈ centers T k
@@ -160,9 +168,8 @@ theorem ancestor_eq_of_dist_lt (T : NetTree X δ) (hδ₇ : δ ≤ 1 / 7)
     nlinarith
   have huz : dist (ancestor T (k + 1) m w) z < (1 / 2) * δ ^ k := by
     linarith [dist_triangle (ancestor T (k + 1) m w) w z]
-  rw [show k + ((m + 1 : ℕ) : ℤ) = k + 1 + (m : ℤ) by omega] at hw
   rw [ancestor_succ']
-  exact parentPt_eq_of_dist_lt T k (ancestor_mem T (k + 1) m hw) hz huz
+  exact parentPt_eq_of_dist_lt T k (ancestor_mem T (k + 1) m (T.mem_centers_add_succ.1 hw)) hz huz
 
 end NetTree
 

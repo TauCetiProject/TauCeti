@@ -22,11 +22,12 @@ argument for the small-boundary estimate of the dyadic cubes: every subcube two 
 ## Main results
 
 * `TauCeti.DyadicSystem.Construction.NetTree.measure_boundaryLayer_two_mul_le`:
-  `μ (boundaryLayer T k z (2 * n)) ≤ (1 - (max D 2)⁻⁴) ^ n * μ (cube T k z)`.
-* `TauCeti.DyadicSystem.Construction.NetTree.measure_infEDist_compl_le`: if the measure of the
-  layers of depth `2 * n` decays like `η ^ n` with `η = (δ ^ 2) ^ κ`, then the points of the cube
-  within distance `t * δ ^ k` of the complement have measure at most
-  `6 ^ κ * η⁻¹ * t ^ κ` times that of the cube.
+  `μ (boundaryLayer T k z (2 * n)) ≤ (1 - (max D 2)⁻⁴) ^ n * μ (cube T k z)` for `δ ≤ 1 / 7` and a
+  locally finite doubling measure `μ` with constant `D`.
+* `TauCeti.DyadicSystem.Construction.NetTree.measure_infEDist_compl_le`: for `δ < 1`, if the
+  measure of the layers of depth `2 * n` is at most `η ^ n` times that of the cube, with
+  `η = (δ ^ 2) ^ κ` and `κ > 0`, then for `t > 0` the points of the cube within distance
+  `t * δ ^ k` of the complement have measure at most `6 ^ κ * η⁻¹ * t ^ κ` times that of the cube.
 
 ## References
 
@@ -133,27 +134,17 @@ private theorem measure_cube_diff_ball_le (T : NetTree X δ) (hδ₇ : δ ≤ 1 
     ne_top_of_le_ne_top (hD'.measure_ball_ne_top w _) (measure_mono hcube)
   rw [measure_sdiff hball_sub measurableSet_ball.nullMeasurableSet
     (ne_top_of_le_ne_top hfin (measure_mono hball_sub))]
-  have hlb : ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) * μ (cube T l w) ≤ μ (ball w r) := by
-    have hD'0 : (D' : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (NNReal.coe_pos.1 hD'pos).ne'
-    have hofReal : ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) = ((D' : ℝ≥0∞) ^ 4)⁻¹ := by
-      rw [zpow_neg, zpow_ofNat, ENNReal.ofReal_inv_of_pos (pow_pos hD'pos 4),
-        ENNReal.ofReal_pow hD'pos.le, ENNReal.ofReal_coe_nnreal]
-    rw [hofReal]
-    exact (ENNReal.inv_mul_le_iff (pow_ne_zero 4 hD'0) (ENNReal.pow_ne_top ENNReal.coe_ne_top)).2
-      hdoub
-  have hsum : ENNReal.ofReal (1 - (D' : ℝ) ^ (-4 : ℤ)) +
-      ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) = 1 := by
-    rw [← ENNReal.ofReal_add (one_sub_max_zpow_mem_Ioo D).1.le (zpow_nonneg hD'pos.le _),
-      sub_add_cancel, ENNReal.ofReal_one]
-  refine tsub_le_iff_right.2 ?_
-  calc μ (cube T l w)
-      = ENNReal.ofReal (1 - (D' : ℝ) ^ (-4 : ℤ)) * μ (cube T l w) +
-          ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) * μ (cube T l w) := by
-          rw [← add_mul, hsum, one_mul]
-    _ ≤ ENNReal.ofReal (1 - (D' : ℝ) ^ (-4 : ℤ)) * μ (cube T l w) + μ (ball w r) :=
-        add_le_add le_rfl hlb
+  have hD'0 : (D' : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (NNReal.coe_pos.1 hD'pos).ne'
+  have hofReal : ENNReal.ofReal (1 - (D' : ℝ) ^ (-4 : ℤ)) = 1 - ((D' : ℝ≥0∞) ^ 4)⁻¹ := by
+    rw [ENNReal.ofReal_sub _ (zpow_nonneg hD'pos.le _), ENNReal.ofReal_one, zpow_neg, zpow_ofNat,
+      ENNReal.ofReal_inv_of_pos (pow_pos hD'pos 4), ENNReal.ofReal_pow hD'pos.le,
+      ENNReal.ofReal_coe_nnreal]
+  rw [hofReal, ENNReal.sub_mul fun _ _ ↦ hfin, one_mul]
+  exact tsub_le_tsub_left ((ENNReal.inv_mul_le_iff (pow_ne_zero 4 hD'0)
+    (ENNReal.pow_ne_top ENNReal.coe_ne_top)).2 hdoub) _
 
-/-- Going down two levels contracts the measure of the boundary layers. -/
+/-- Going down two levels contracts the measure of the boundary layers by the factor
+`1 - (max D 2)⁻⁴`. -/
 private theorem measure_boundaryLayer_add_two_le (T : NetTree X δ) (hδ₇ : δ ≤ 1 / 7)
     [MeasurableSpace X] [OpensMeasurableSpace X]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D)
@@ -165,25 +156,21 @@ private theorem measure_boundaryLayer_add_two_le (T : NetTree X δ) (hδ₇ : δ
   set W : Set X := {w ∈ centers T l |
     cube T l w ⊆ cube T k z ∧ (cube T l w ∩ boundaryLayer T k z (j + 2)).Nonempty}
   have hW_count : W.Countable := (countable_centers T l).mono fun _ h ↦ h.1
+  have hdisj (m : ℤ) : (centers T m).PairwiseDisjoint (cube T m) :=
+    (pairwise_subtype_iff_pairwise_set (centers T m) (Function.onFun Disjoint (cube T m))).1
+      (pairwiseDisjoint_cube T m)
   have hcov :
       boundaryLayer T k z (j + 2) ⊆ ⋃ w ∈ W, cube T l w \ ball w ((1 / 6) * δ ^ l) := by
     intro x hx
     obtain ⟨w, hxw⟩ := mem_iUnion.1 ((iUnion_cube T (by linarith) l).ge (mem_univ x))
     have hsub_anc : cube T l w.val ⊆ cube T k (ancestor T k (j + 2) w.val) :=
       cube_subset_ancestor T hδ₇ k (j + 2) w.val
-    have heq : ancestor T k (j + 2) w.val = z := by
-      by_contra hne
-      exact Set.disjoint_left.1
-        ((pairwise_subtype_iff_pairwise_set (centers T k)
-            (Function.onFun Disjoint (cube T k))).1 (pairwiseDisjoint_cube T k)
-          (ancestor_mem T k _ w.property) (T.mem_centers_of_mem_cube hx.1) hne)
+    have heq : ancestor T k (j + 2) w.val = z :=
+      (hdisj k).elim_set (ancestor_mem T k _ w.property) (T.mem_centers_of_mem_cube hx.1) x
         (hsub_anc hxw) hx.1
     have hsub : cube T l w.val ⊆ cube T k z := heq ▸ hsub_anc
     exact mem_biUnion ⟨w.property, hsub, ⟨x, hxw, hx⟩⟩
       ⟨hxw, Set.disjoint_right.1 (disjoint_ball_boundaryLayer T hδ₇ w.property hsub) hx⟩
-  have hdisj : W.PairwiseDisjoint (cube T l) :=
-    Set.PairwiseDisjoint.subset ((pairwise_subtype_iff_pairwise_set (centers T l)
-      (Function.onFun Disjoint (cube T l))).1 (pairwiseDisjoint_cube T l)) fun _ h ↦ h.1
   have hW_sub : (⋃ w ∈ W, cube T l w) ⊆ boundaryLayer T k z j :=
     iUnion₂_subset fun _ hw ↦ subcube_subset_boundaryLayer T hδ₇ hw.2.1 hw.2.2
   have : Countable W := hW_count.to_subtype
@@ -195,7 +182,8 @@ private theorem measure_boundaryLayer_add_two_le (T : NetTree X δ) (hδ₇ : δ
         tsum_le_tsum fun w ↦ measure_cube_diff_ball_le T hδ₇ hD
     _ = ENNReal.ofReal η * ∑' w : W, μ (cube T l w.val) := ENNReal.tsum_mul_left
     _ = ENNReal.ofReal η * μ (⋃ w ∈ W, cube T l w) := by
-        rw [measure_biUnion hW_count hdisj (fun _ _ ↦ measurableSet_cube T l _)]
+        rw [measure_biUnion hW_count ((hdisj l).subset fun _ h ↦ h.1)
+          fun _ _ ↦ measurableSet_cube T l _]
     _ ≤ ENNReal.ofReal η * μ (boundaryLayer T k z j) := by gcongr
 
 /-- **Decay of the boundary layers.** For `δ ≤ 1 / 7` and a locally finite doubling measure `μ`
