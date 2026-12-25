@@ -30,6 +30,8 @@ measure: `a(T, ·) → a(∞, ·)` and `b(T, ·) → b(∞, ·)` in measure for 
 
 ## Main results
 
+* `TauCeti.lintegral_eNorm_diracNonlinearFourierBoundary_comp_add_sq_le`: the tail Plancherel
+  inequality `‖ρ₂‖²_{L²(ℝ)} ≤ π ∫_T^∞ |q|²` for the transform `ρ₂` of the tail `q(T + ·)`;
 * `TauCeti.lintegral_eNorm_diracNonlinearFourierBoundary_sub_diracScatteringRho_sq_le`: the
   rate `‖q^* - ρ(T, ·)‖²_{L²(ℝ)} ≤ 4π ∫_T^∞ |q|²`;
 * `TauCeti.tendsto_lintegral_eNorm_diracNonlinearFourierBoundary_sub_diracScatteringRho_sq` and
@@ -120,6 +122,38 @@ theorem ae_norm_diracNonlinearFourierBoundary_sub_diracScatteringRho_le {T : ℝ
   rw [hx]
   nlinarith [norm_nonneg ρ₂]
 
+/-- **The tail Plancherel inequality.** For a potential square-integrable on `[0, ∞)` and
+`T ≥ 0`, the boundary function `ρ₂` of the non-linear Fourier transform of the tail `q(T + ·)`
+satisfies `‖ρ₂‖²_{L²(ℝ)} ≤ π ∫_T^∞ |q|²`. -/
+theorem lintegral_eNorm_diracNonlinearFourierBoundary_comp_add_sq_le {T : ℝ} (hT : 0 ≤ T) :
+    ∫⁻ x : ℝ, ‖diracNonlinearFourierBoundary (fun u ↦ q (T + u)) x‖ₑ ^ 2 ≤
+      ENNReal.ofReal (π * ∫ s in Ioi T, ‖q s‖ ^ 2) := by
+  have hq₂ := hq.comp_add_left_restrict_Ici_of_nonneg hT
+  have hL := ae_neg_log_one_sub_norm_diracNonlinearFourierBoundary_sq_le hq₂
+  have hint := (integrable_log_norm_diracScatteringABoundary hq₂).const_mul 2
+  have hnn : 0 ≤ᵐ[volume] fun x ↦
+      2 * Real.log ‖diracScatteringABoundary (fun u ↦ q (T + u)) x‖ :=
+    hL.mono fun x hx ↦ by
+      simp only [Pi.zero_apply]
+      linarith [hx.1, hx.2]
+  calc ∫⁻ x : ℝ, ‖diracNonlinearFourierBoundary (fun u ↦ q (T + u)) x‖ₑ ^ 2
+      ≤ ∫⁻ x : ℝ, ENNReal.ofReal
+          (2 * Real.log ‖diracScatteringABoundary (fun u ↦ q (T + u)) x‖) := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [ae_norm_diracNonlinearFourierBoundary_lt_one hq₂, hL] with x hlt hLx
+        rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+        refine ENNReal.ofReal_le_ofReal ?_
+        -- `|ρ₂|² ≤ -log (1 - |ρ₂|²) ≤ 2 log |a₂|`
+        linarith [hLx.2, Real.neg_log_one_sub_sub_nonneg
+          (pow_lt_one₀ (norm_nonneg _) hlt two_ne_zero)]
+    _ = ENNReal.ofReal
+          (∫ x, 2 * Real.log ‖diracScatteringABoundary (fun u ↦ q (T + u)) x‖) :=
+        (ofReal_integral_eq_lintegral_ofReal hint hnn).symm
+    _ ≤ ENNReal.ofReal (π * ∫ s in Ioi T, ‖q s‖ ^ 2) := by
+        refine ENNReal.ofReal_le_ofReal ?_
+        rw [integral_const_mul]
+        linarith [integral_log_norm_diracScatteringABoundary_comp_add_le hq hT]
+
 /-- **The rate of convergence of truncations.** For a potential square-integrable on `[0, ∞)`
 and `T ≥ 0`, the boundary function `q^*` of the non-linear Fourier transform and the transform
 `ρ(T, ·) = b(T, ·) / a(T, ·)` of the truncation `q · 1_{(0, T)}` satisfy
@@ -128,34 +162,24 @@ theorem lintegral_eNorm_diracNonlinearFourierBoundary_sub_diracScatteringRho_sq_
     (hT : 0 ≤ T) :
     ∫⁻ x : ℝ, ‖diracNonlinearFourierBoundary q x - diracScatteringRho q T x‖ₑ ^ 2 ≤
       ENNReal.ofReal (4 * π * ∫ s in Ioi T, ‖q s‖ ^ 2) := by
-  have hq₂ := hq.comp_add_left_restrict_Ici_of_nonneg hT
-  have hL := ae_neg_log_one_sub_norm_diracNonlinearFourierBoundary_sq_le hq₂
-  have hint := (integrable_log_norm_diracScatteringABoundary hq₂).const_mul 8
-  have hnn : 0 ≤ᵐ[volume] fun x ↦
-      8 * Real.log ‖diracScatteringABoundary (fun u ↦ q (T + u)) x‖ :=
-    hL.mono fun x hx ↦ by
-      simp only [Pi.zero_apply]
-      linarith [hx.1, hx.2]
   calc ∫⁻ x : ℝ, ‖diracNonlinearFourierBoundary q x - diracScatteringRho q T x‖ₑ ^ 2
-      ≤ ∫⁻ x : ℝ, ENNReal.ofReal
-          (8 * Real.log ‖diracScatteringABoundary (fun u ↦ q (T + u)) x‖) := by
+      ≤ ∫⁻ x : ℝ, 4 * ‖diracNonlinearFourierBoundary (fun u ↦ q (T + u)) x‖ₑ ^ 2 := by
         refine lintegral_mono_ae ?_
-        filter_upwards [ae_norm_diracNonlinearFourierBoundary_sub_diracScatteringRho_le hq hT,
-          ae_norm_diracNonlinearFourierBoundary_lt_one hq₂, hL] with x hx hlt hLx
-        rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+        filter_upwards [ae_norm_diracNonlinearFourierBoundary_sub_diracScatteringRho_le hq hT]
+          with x hx
+        -- `|q^* - ρ₁|² ≤ (2 |ρ₂|)² = 4 |ρ₂|²`
+        rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+          ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_ofNat 4,
+          ← ENNReal.ofReal_mul (by norm_num)]
         refine ENNReal.ofReal_le_ofReal ?_
-        -- `|q^* - ρ₁|² ≤ 4 |ρ₂|² ≤ 4 (-log (1 - |ρ₂|²)) ≤ 8 log |a₂|`
-        have hsq := pow_le_pow_left₀ (norm_nonneg _) hx 2
-        have hlog := Real.neg_log_one_sub_sub_nonneg
-          (pow_lt_one₀ (norm_nonneg _) hlt two_ne_zero)
-        nlinarith [hLx.2]
-    _ = ENNReal.ofReal
-          (∫ x, 8 * Real.log ‖diracScatteringABoundary (fun u ↦ q (T + u)) x‖) :=
-        (ofReal_integral_eq_lintegral_ofReal hint hnn).symm
-    _ ≤ ENNReal.ofReal (4 * π * ∫ s in Ioi T, ‖q s‖ ^ 2) := by
-        refine ENNReal.ofReal_le_ofReal ?_
-        rw [integral_const_mul]
-        nlinarith [integral_log_norm_diracScatteringABoundary_comp_add_le hq hT]
+        nlinarith [norm_nonneg (diracNonlinearFourierBoundary q x - diracScatteringRho q T x)]
+    _ = 4 * ∫⁻ x : ℝ, ‖diracNonlinearFourierBoundary (fun u ↦ q (T + u)) x‖ₑ ^ 2 :=
+        lintegral_const_mul' _ _ ENNReal.ofNat_ne_top
+    _ ≤ 4 * ENNReal.ofReal (π * ∫ s in Ioi T, ‖q s‖ ^ 2) := by
+        gcongr
+        exact lintegral_eNorm_diracNonlinearFourierBoundary_comp_add_sq_le hq hT
+    _ = ENNReal.ofReal (4 * π * ∫ s in Ioi T, ‖q s‖ ^ 2) := by
+        rw [mul_assoc, ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 4), ENNReal.ofReal_ofNat]
 
 /-- **Convergence of truncations in `L²(ℝ)`.** For a potential square-integrable on `[0, ∞)`,
 the transforms `ρ(T, ·)` of the truncations converge to `q^*` in `L²(ℝ)` as `T → ∞`. -/
@@ -331,18 +355,10 @@ private theorem tendstoInMeasure_inv_diracScatteringABoundary_comp_add :
   refine tendstoInMeasure_of_tendsto_integral_norm_sq ?_ ?_
   · filter_upwards [eventually_ge_atTop 0] with T hT
     have hq₂ := hq.comp_add_left_restrict_Ici_of_nonneg hT
-    have hF := differentiableOn_inv_diracScatteringALimit hq₂
-    have hS := norm_inv_diracScatteringALimit_le_one_of_memLp hq₂
     simp only [diracScatteringABoundary_def, inv_inv]
-    refine Integrable.of_bound ((((aestronglyMeasurable_upperHalfPlaneBoundaryFun hF hS).mono_ac
-      upperHalfPlanePoissonMeasure_absolutelyContinuous).sub aestronglyMeasurable_const).norm.pow
-        2) 4 ?_
-    filter_upwards [upperHalfPlanePoissonMeasure_absolutelyContinuous.ae_le
-      (ae_norm_upperHalfPlaneBoundaryFun_le hF hS)] with x hx
-    rw [norm_pow, norm_norm]
-    have h1 := (norm_sub_le _ _).trans (add_le_add hx (norm_one (α := ℂ)).le)
-    nlinarith [norm_nonneg (upperHalfPlaneBoundaryFun
-      (fun z ↦ (diracScatteringALimit (fun u ↦ q (T + u)) z)⁻¹) x - 1)]
+    exact integrable_norm_upperHalfPlaneBoundaryFun_sub_sq
+      (differentiableOn_inv_diracScatteringALimit hq₂)
+      (norm_inv_diracScatteringALimit_le_one_of_memLp hq₂) 1
   · have hlim : Tendsto (fun T ↦ 2 * π *
         (1 - ((diracScatteringALimit (fun u ↦ q (T + u)) I)⁻¹).re)) atTop (𝓝 0) := by
       have h := ((tendsto_diracScatteringALimit_comp_add hq (z := I) (by simp)).inv₀ one_ne_zero)
@@ -360,36 +376,24 @@ the Poisson measure `dx / (1 + x²)`, as `T → ∞`. -/
 private theorem tendstoInMeasure_diracNonlinearFourierBoundary_comp_add :
     TendstoInMeasure upperHalfPlanePoissonMeasure
       (fun T x ↦ diracNonlinearFourierBoundary (fun u ↦ q (T + u)) x) atTop 0 := by
-  refine TendstoInMeasure.mono_ac ?_ upperHalfPlanePoissonMeasure_absolutelyContinuous
-  -- `|ρ₂|² ≤ -log (1 - |ρ₂|²) ≤ 2 log |a₂|`, whose integral is at most `π ∫_T^∞ |q|²`
-  have hpt (T : ℝ) (hT : 0 ≤ T) :
-      (fun x ↦ ‖diracNonlinearFourierBoundary (fun u ↦ q (T + u)) x - (0 : ℝ → ℂ) x‖ ^ 2)
-        ≤ᵐ[volume] fun x ↦ 2 * Real.log ‖diracScatteringABoundary (fun u ↦ q (T + u)) x‖ := by
-    have hq₂ := hq.comp_add_left_restrict_Ici_of_nonneg hT
-    filter_upwards [ae_neg_log_one_sub_norm_diracNonlinearFourierBoundary_sq_le hq₂,
-      ae_norm_diracNonlinearFourierBoundary_lt_one hq₂] with x hL hlt
-    rw [Pi.zero_apply, sub_zero]
-    linarith [hL.2, Real.neg_log_one_sub_sub_nonneg (pow_lt_one₀ (norm_nonneg _) hlt two_ne_zero)]
-  have hint (T : ℝ) (hT : 0 ≤ T) : Integrable
-      (fun x ↦ ‖diracNonlinearFourierBoundary (fun u ↦ q (T + u)) x - (0 : ℝ → ℂ) x‖ ^ 2) := by
-    have hq₂ := hq.comp_add_left_restrict_Ici_of_nonneg hT
-    refine ((integrable_log_norm_diracScatteringABoundary hq₂).const_mul 2).mono'
-      (((aestronglyMeasurable_diracNonlinearFourierBoundary hq₂).sub
-        aestronglyMeasurable_const).norm.pow 2) ((hpt T hT).mono fun x hx ↦ ?_)
-    rwa [Real.norm_of_nonneg (by positivity)]
-  refine tendstoInMeasure_of_tendsto_integral_norm_sq ((eventually_ge_atTop 0).mono hint) ?_
-  have hlim : Tendsto (fun T : ℝ ↦ π * ∫ s in Ioi T, ‖q s‖ ^ 2) atTop (𝓝 0) := by
-    simpa using (tendsto_integral_Ioi_zero (f := fun s ↦ ‖q s‖ ^ 2) (μ := volume)
-      tendsto_id).const_mul π
-  refine squeeze_zero' (.of_forall fun _ ↦ integral_nonneg fun _ ↦ by positivity) ?_ hlim
+  refine TendstoInMeasure.mono_ac (tendstoInMeasure_of_tendsto_eLpNorm (p := 2) two_ne_zero ?_)
+    upperHalfPlanePoissonMeasure_absolutelyContinuous
+  have hlim : Tendsto (fun T : ℝ ↦
+      ENNReal.ofReal (π * ∫ s in Ioi T, ‖q s‖ ^ 2) ^ (1 / (2 : ℝ))) atTop (𝓝 0) := by
+    have h := ENNReal.tendsto_ofReal ((tendsto_integral_Ioi_zero (f := fun s ↦ ‖q s‖ ^ 2)
+      (μ := volume) tendsto_id).const_mul π)
+    rw [mul_zero, ENNReal.ofReal_zero] at h
+    have h₁ := ((ENNReal.continuous_rpow_const (y := 1 / (2 : ℝ))).tendsto 0).comp h
+    rwa [ENNReal.zero_rpow_of_pos (by norm_num)] at h₁
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+    (.of_forall fun _ ↦ zero_le) ?_
   filter_upwards [eventually_ge_atTop 0] with T hT
-  have hq₂ := hq.comp_add_left_restrict_Ici_of_nonneg hT
-  calc _ ≤ ∫ x, 2 * Real.log ‖diracScatteringABoundary (fun u ↦ q (T + u)) x‖ :=
-        integral_mono_ae (hint T hT)
-          ((integrable_log_norm_diracScatteringABoundary hq₂).const_mul 2) (hpt T hT)
-    _ ≤ _ := by
-        rw [integral_const_mul]
-        linarith [integral_log_norm_diracScatteringABoundary_comp_add_le hq hT]
+  have hm := aestronglyMeasurable_diracNonlinearFourierBoundary
+    (hq.comp_add_left_restrict_Ici_of_nonneg hT)
+  rw [sub_zero, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hm]
+  simp_rw [ENNReal.toReal_ofNat, ENNReal.rpow_two]
+  gcongr
+  exact lintegral_eNorm_diracNonlinearFourierBoundary_comp_add_sq_le hq hT
 
 /-- For `T ≥ 0` and almost every real `x`, with `a₂`, `ρ₂` the boundary values of the
 transmission and of the transform of the tail `q(T + ·)`, one has `|ρ₂| < 1` and
