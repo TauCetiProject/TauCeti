@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
 
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
+
 /-!
 # Maps between the rings of relative period annuli
 
@@ -18,13 +20,15 @@ continuous map of interval rings. This file constructs the following maps in thi
 
 * *Restriction* `B_[r,s] → B_[r',s']` to a subinterval `[r', s'] ⊆ [r, s]`. It is contractive
   because the Gauss norms are log-convex in the exponent, and its image is dense.
-* The *Frobenius* `B_[q r, q s] → B_[r,s]`, with `π ↦ π` and `[a] ↦ [a ^ q]`. It is isometric, and
-  an isomorphism if `A` is perfect. So the Frobenius of the period domain multiplies exponents by
-  `q` and does not change the value of `π`.
+* The *Frobenius* `B_[q r, q s] → B_[r,s]`, with `π ↦ π` and `[a] ↦ [a ^ q]`. It is an isometric
+  isomorphism. This is the normalization in which the Frobenius of the period domain multiplies
+  exponents by `q` and does not change the value of `π`.
 * The map `B_[r,s](A) → B_[r,s](A')` of a contractive map `A → A'` of coefficient algebras.
 
-These maps are functorial and commute with each other. They are the restriction maps, the Frobenius
-and the base change maps of the structure sheaf of the relative period domain, on closed annuli.
+These maps are functorial and commute with each other. If `(A, A⁺)` is a perfectoid Tate pair, so
+that `B_[r,s]` is the ring of functions on a closed annulus of the relative period domain, they are
+the restriction maps, the Frobenius and the base change maps of its structure sheaf. That
+identification is not proved here.
 
 ## Main definitions
 
@@ -43,7 +47,8 @@ and the base change maps of the structure sheaf of the relative period domain, o
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_self`,
   `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingRestrict`: restriction is
   functorial.
-* `TauCeti.RamifiedWittVector.norm_intervalRingFrobenius`: the Frobenius is isometric.
+* `TauCeti.RamifiedWittVector.norm_intervalRingFrobenius`: the Frobenius is isometric. It is an
+  isomorphism for every `A`, perfect or not, because `F V = π` for the Verschiebung `V`.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingFrobenius`,
   `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingFrobenius`,
   `TauCeti.RamifiedWittVector.intervalRingMap_intervalRingRestrict`: the three kinds of maps
@@ -205,25 +210,27 @@ theorem norm_intervalRingExtend {φ : Wᵇ →ₐ[O] Wᵇ'}
       (hr' := hr') (hs' := hs') hc φ x
     exact mul_left_cancel₀ hd.ne' (hx'.trans ((h a).trans hx.symm))
 
-/-- The extension of a surjective map has dense image. -/
+/-- The extension of a map that is surjective up to powers of `π` has dense image. -/
 theorem denseRange_intervalRingExtend {φ : Wᵇ →ₐ[O] Wᵇ'}
     (hφ : ∀ x, max (gaussNorm f' c r' (φ x : W A')) (gaussNorm f' c s' (φ x : W A')) ≤
       max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A)))
-    (h : Function.Surjective φ) :
+    (h : ∀ y, ∃ (n : ℕ) (x : Wᵇ), φ x = algebraMap O Wᵇ' π ^ n * y) :
     DenseRange (intervalRingExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ hφ) := by
   refine Completion.denseRange_coe.mono ?_
   rintro _ ⟨y, rfl⟩
-  obtain ⟨n, a', ha'⟩ :=
+  obtain ⟨m, a', ha'⟩ :=
     IntervalLocalization.exists_algebraMap_self_pow_mul_eq hpow' hπ' hc hr' hs' y
-  obtain ⟨a, rfl⟩ := h a'
-  have hu := (IntervalLocalization.isUnit_algebraMap_self hpow hπ hc hr hs).pow n
+  obtain ⟨n, a, ha⟩ := h a'
+  have hu := (IntervalLocalization.isUnit_algebraMap_self hpow hπ hc hr hs).pow (n + m)
   obtain ⟨x, hx⟩ := hu.dvd (a := algebraMap Wᵇ L a)
   refine ⟨x, ?_⟩
   rw [intervalRingExtend, Completion.mapAlgHom_coe]
   congr 1
-  have hu' := (IntervalLocalization.isUnit_algebraMap_self hpow' hπ' hc hr' hs').pow n
+  have hu' := (IntervalLocalization.isUnit_algebraMap_self hpow' hπ' hc hr' hs').pow (n + m)
   refine hu'.mul_left_cancel ?_
-  rw [ha', ← localizationExtend_algebraMap hpow hπ hc hr hs, hx, map_mul, map_pow, AlgHom.commutes]
+  rw [← AlgHom.commutes (localizationExtend hpow hπ hc hr hs hpow' hπ' hr' hs' φ), ← map_pow,
+    ← map_mul, ← hx, localizationExtend_algebraMap, ha, map_pow, AlgHom.commutes, pow_add,
+    mul_assoc, ha', map_mul, map_pow, ← IsScalarTower.algebraMap_apply]
 
 end Extend
 
@@ -233,21 +240,20 @@ section Restrict
 
 variable {r' s' r'' s'' : ℝ}
 
-include hc hr hs in
+include hc hr in
 private theorem max_gaussNorm_le (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' ≤ s) (x : Wᵇ) :
     max (gaussNorm f c r' (x : W A)) (gaussNorm f c s' (x : W A)) ≤
       max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A)) := by
-  have h {ρ : ℝ} (hρ : ρ ∈ Set.Icc r s) := gaussNorm_le_max_of_mem_Icc (apply_nonneg f) hc.1.le
-    hr.le hρ (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ x.property hc.1.le hc.2.le hr.le)
-    (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ x.property hc.1.le hc.2.le hs.le)
-  exact max_le (h ⟨h₁, h₁₂.trans h₂⟩) (h ⟨h₁.trans h₁₂, h₂⟩)
+  have hs := ((hr.trans_le h₁).trans_le h₁₂).trans_le h₂
+  simpa using gaussSeminormIcc_inclusion_le _ _ hπ hc.1 hc.2.le hr hs h₁ h₁₂ h₂
+    (Subalgebra.inclusion (boundedSubalgebra_le_gaussSubalgebraIcc _ _ hπ hc.1 hc.2.le hr hs) x)
 
 /-- **Restriction to a subinterval** `[r', s'] ⊆ [r, s]`: the map `B_[r,s] → B_[r',s']` which is the
 identity on bounded vectors. -/
 noncomputable def intervalRingRestrict (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' ≤ s) :
     B →ₐ[Wᵇ] IntervalRing hpow hπ hc (hr.trans_le h₁) ((hr.trans_le h₁).trans_le h₁₂) where
   toRingHom := (intervalRingExtend hpow hπ hc hr hs hpow hπ _ _ (.id O Wᵇ)
-    (max_gaussNorm_le hpow hπ hc hr hs h₁ h₁₂ h₂)).toRingHom
+    (max_gaussNorm_le hpow hπ hc hr h₁ h₁₂ h₂)).toRingHom
   commutes' := intervalRingExtend_algebraMap _
 
 variable {hpow hπ hc hr hs} (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' ≤ s)
@@ -256,7 +262,7 @@ variable {hpow hπ hc hr hs} (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' 
 private theorem coe_intervalRingRestrict :
     ⇑(intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂) =
       intervalRingExtend hpow hπ hc hr hs hpow hπ _ _ (.id O Wᵇ)
-        (max_gaussNorm_le hpow hπ hc hr hs h₁ h₁₂ h₂) :=
+        (max_gaussNorm_le hpow hπ hc hr h₁ h₁₂ h₂) :=
   rfl
 
 @[fun_prop]
@@ -275,7 +281,7 @@ theorem norm_intervalRingRestrict_le (x : B) :
 theorem denseRange_intervalRingRestrict :
     DenseRange (intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂) := by
   rw [coe_intervalRingRestrict]
-  exact denseRange_intervalRingExtend _ fun x ↦ ⟨x, rfl⟩
+  exact denseRange_intervalRingExtend _ fun x ↦ ⟨0, x, by simp⟩
 
 /-- Restriction to a subinterval is the identity on fractions `x / πⁿ` of bounded vectors. -/
 @[simp]
@@ -324,9 +330,8 @@ private theorem max_gaussNorm_boundedFrobenius (x : Wᵇ) :
   simp [gaussNorm_frobenius hpow hπ]
 
 /-- **The Frobenius `B_[q r, q s] → B_[r,s]`**, the extension of the Frobenius of bounded ramified
-Witt vectors. It fixes `π` and sends `[a]` to `[a ^ q]`. As a map of functions, it is the pullback
-along the map from the annulus with exponents in `[r, s]` to the one with exponents in
-`[q r, q s]`. -/
+Witt vectors. It fixes `π` and sends `[a]` to `[a ^ q]`, and it carries functions on the annulus
+with exponents in `[q r, q s]` to functions on the one with exponents in `[r, s]`. -/
 noncomputable def intervalRingFrobenius :
     IntervalRing hpow hπ hc (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
       (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s) →ₐ[O] B :=
@@ -370,20 +375,19 @@ theorem intervalRingRestrict_intervalRingFrobenius {r' s' : ℝ} (h₁ : r ≤ r
     (continuous_intervalRingRestrict ..) continuous_intervalRingFrobenius (fun x ↦ by simp) x
 
 variable (hpow hπ hc hr hs) in
-/-- **If `A` is perfect, the Frobenius `B_[q r, q s] → B_[r,s]` is an isomorphism.** -/
-noncomputable def intervalRingFrobeniusEquiv [PerfectRing A q] :
+/-- **The Frobenius `B_[q r, q s] → B_[r,s]` is an isomorphism.** The algebra `A` need not be
+perfect: the Frobenius of `W(A)` is already surjective after inverting `π`. -/
+noncomputable def intervalRingFrobeniusEquiv :
     IntervalRing hpow hπ hc (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
       (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s) ≃ₐ[O] B :=
   .ofBijective (intervalRingFrobenius hpow hπ hc hr hs) <| by
-    have h : Isometry (intervalRingFrobenius hpow hπ hc hr hs) :=
-      AddMonoidHomClass.isometry_of_norm _ norm_intervalRingFrobenius
-    refine ⟨h.injective, Set.range_eq_univ.1 ?_⟩
-    rw [← h.isClosedEmbedding.isClosed_range.closure_eq]
-    exact (denseRange_intervalRingExtend _
-      (boundedFrobenius_bijective _ _ hπ hpow).surjective).closure_range
+    let i : _ →ₗᵢ[O] B :=
+      ⟨(intervalRingFrobenius hpow hπ hc hr hs).toLinearMap, norm_intervalRingFrobenius⟩
+    exact ⟨i.injective, i.surjective_of_denseRange <| denseRange_intervalRingExtend _ fun y ↦
+      ⟨1, by simpa using exists_boundedFrobenius_eq_algebraMap_self_mul _ _ hπ y⟩⟩
 
 @[simp]
-theorem intervalRingFrobeniusEquiv_apply [PerfectRing A q] (x : IntervalRing hpow hπ hc
+theorem intervalRingFrobeniusEquiv_apply (x : IntervalRing hpow hπ hc
     (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
     (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s)) :
     intervalRingFrobeniusEquiv hpow hπ hc hr hs x = intervalRingFrobenius hpow hπ hc hr hs x :=
@@ -399,8 +403,7 @@ variable {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*} [FunLike F' A' �
   [RingSeminormClass F' A' ℝ] {f' : F'} (hpow' : IsPowMul f') (hπ' : algebraMap O A' π = 0)
 
 /-- **Functoriality of the interval ring in the coefficient algebra**: a contractive map `A → A'`
-induces a map `B_[r,s](A) → B_[r,s](A')`. For a map of perfectoid Tate pairs, this is the pullback
-of functions on relative period annuli. -/
+induces a map `B_[r,s](A) → B_[r,s](A')`. -/
 noncomputable def intervalRingMap (g : A →ₐ[O] A') (hg : ∀ a, f' (g a) ≤ f a) :
     B →ₐ[O] IntervalRing hpow' hπ' hc hr hs :=
   intervalRingExtend hpow hπ hc hr hs hpow' hπ' hr hs (boundedMap _ _ hπ _ _ hπ' g hg) fun x ↦ by

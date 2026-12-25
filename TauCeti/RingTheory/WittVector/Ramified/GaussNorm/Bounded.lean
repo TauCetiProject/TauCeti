@@ -48,6 +48,8 @@ localization depends neither on `A⁺` nor on `ϖ`.
   one that is no larger at smaller exponents and one that is no larger at larger exponents.
 * `TauCeti.RamifiedWittVector.boundedFrobenius_bijective`: the Frobenius is bijective if `A` is
   perfect.
+* `TauCeti.RamifiedWittVector.exists_boundedFrobenius_eq_algebraMap_self_mul`: the image of the
+  Frobenius contains all multiples of `π`, for every `A`.
 * `TauCeti.RamifiedWittVector.isLocalizationAway_boundedSubalgebra`: the bounded vectors are
   `W(A⁺)[1 / [ϖ]]`.
 
@@ -251,6 +253,15 @@ theorem boundedFrobenius_boundedTeichmuller (a : A) :
     boundedFrobenius (π := π) (f := f) hf hO hπ (boundedTeichmuller hf hO hπ a) =
       boundedTeichmuller hf hO hπ (a ^ q) :=
   Subtype.ext (by simp)
+
+/-- **The image of the Frobenius contains all multiples of `π`**, because `F (V x) = π x` for the
+Verschiebung `V`. So the Frobenius is surjective on bounded vectors after inverting `π`. -/
+theorem exists_boundedFrobenius_eq_algebraMap_self_mul
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    ∃ y, boundedFrobenius hf hO hπ y = algebraMap O _ π * x :=
+  ⟨⟨verschiebung x, (mem_boundedSubalgebra ..).2 <| .verschiebung zero_le_one <|
+    hasGaussNorm_of_mem_boundedSubalgebra hf hO hπ x.property zero_le_one le_rfl (by positivity)⟩,
+    Subtype.ext (by simp)⟩
 
 /-- If `A` is perfect and `f` is power-multiplicative, the Frobenius is bijective on bounded
 vectors. -/

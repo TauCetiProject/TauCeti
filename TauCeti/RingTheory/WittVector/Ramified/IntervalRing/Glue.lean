@@ -25,10 +25,11 @@ of functions on the two annuli: the sequence
 0 → B_[r,t] → B_[r,s] × B_[s,t] → B_[s,s] → 0
 ```
 
-is exact, where the second map is the difference of the two restrictions. So the Čech complex of the
-structure sheaf for this cover is exact in positive degrees. Moreover the first map is isometric for
-the maximum norm on the product, and the second is strict: every `w` has a preimage of norm at most
-`‖w‖`.
+is exact, where the second map is the difference of the two restrictions. Moreover the first map is
+isometric for the maximum norm on the product, and the second is strict: every `w` has a preimage of
+norm at most `‖w‖`. If `(A, A⁺)` is a perfectoid Tate pair, so that these rings are the rings of
+functions on closed annuli of the relative period domain, this is the exactness of the Čech complex
+of the structure sheaf for this cover. That identification is not proved here.
 
 A bounded ramified Witt vector `x` is a sum `u + v` of bounded vectors such that on `[r, s]` the
 norm of `u`, and on `[s, t]` the norm of `v`, is at most the norm of `x` on the circle
@@ -92,15 +93,6 @@ theorem norm_eq_max_norm_intervalRingRestrict
     have := pow_pos hc.1 n
     rw [max_div_div_right this.le]
     exact div_le_div_of_nonneg_right (max_le_max (le_max_left _ _) (le_max_right _ _)) this.le
-
-/-- A function on an annulus is determined by its restrictions to two annuli that cover it. -/
-theorem intervalRing_ext {x y : B[hr, (hr.trans_le hrs).trans_le hst]}
-    (h₁ : intervalRingRestrict hpow hπ hc hr _ le_rfl hrs hst x =
-      intervalRingRestrict hpow hπ hc hr _ le_rfl hrs hst y)
-    (h₂ : intervalRingRestrict hpow hπ hc hr _ hrs hst le_rfl x =
-      intervalRingRestrict hpow hπ hc hr _ hrs hst le_rfl y) : x = y := by
-  rw [← sub_eq_zero, ← norm_eq_zero, norm_eq_max_norm_intervalRingRestrict hrs hst, map_sub,
-    map_sub, h₁, h₂, sub_self, sub_self, norm_zero, norm_zero, max_self]
 
 variable (hpow hc hr) in
 /-- **Splitting functions on a circle**, for fractions `x / πⁿ` of bounded vectors: these are sums
@@ -247,8 +239,6 @@ theorem existsUnique_intervalRingRestrict_eq
     obtain ⟨x, hx⟩ := exists_dist_intervalRingRestrict_lt hrs hst h hε
     exact ⟨x, max_lt hx.1 hx.2⟩
   obtain ⟨x, hx⟩ := hyz
-  exact ⟨x, Prod.ext_iff.1 hx, fun x' hx' ↦
-    intervalRing_ext hrs hst (hx'.1.trans (Prod.ext_iff.1 hx).1.symm)
-      (hx'.2.trans (Prod.ext_iff.1 hx).2.symm)⟩
+  exact ⟨x, Prod.ext_iff.1 hx, fun x' hx' ↦ hρ.injective ((Prod.ext_iff.2 hx').trans hx.symm)⟩
 
 end TauCeti.RamifiedWittVector
