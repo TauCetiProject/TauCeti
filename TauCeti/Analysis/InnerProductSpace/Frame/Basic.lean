@@ -489,19 +489,20 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {v : ι �
 
 /-- **Pairing a weighted decomposition of the identity.** If `∑ᵢ cᵢ ⟪vᵢ, x⟫ vᵢ = x` for every
 `x`, then `⟪x, y⟫ = ∑ᵢ cᵢ ⟪vᵢ, x⟫ ⟪vᵢ, y⟫` for all `x` and `y`. -/
-theorem inner_eq_sum_mul_inner_mul_inner (hdec : ∀ x, ∑ i, (c i * ⟪v i, x⟫_ℝ) • v i = x)
+theorem inner_eq_sum_mul_inner_mul_inner (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫_ℝ • v i = x)
     (x y : F) : ⟪x, y⟫_ℝ = ∑ i, c i * ⟪v i, x⟫_ℝ * ⟪v i, y⟫_ℝ := by
   conv_lhs => rw [← hdec x]
-  simp only [sum_inner, real_inner_smul_left]
+  simp only [sum_inner, real_inner_smul_left, mul_assoc]
 
 /-- **The weights of a decomposition of the identity add up to the dimension.** If
 `∑ᵢ cᵢ ⟪vᵢ, x⟫ vᵢ = x` for every `x`, then `∑ᵢ cᵢ ‖vᵢ‖² = finrank ℝ F`: this is the trace of the
 identity. The decomposition forces `F` to be finite-dimensional. -/
-theorem sum_mul_norm_sq_eq_finrank (hdec : ∀ x, ∑ i, (c i * ⟪v i, x⟫_ℝ) • v i = x) :
+theorem sum_mul_norm_sq_eq_finrank (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫_ℝ • v i = x) :
     ∑ i, c i * ‖v i‖ ^ 2 = finrank ℝ F := by
   -- `F` is finite-dimensional, being spanned by the finitely many `v i`.
   have : FiniteDimensional ℝ F := Module.Finite.of_surjective (Fintype.linearCombination ℝ v)
-    fun x ↦ ⟨fun i ↦ c i * ⟪v i, x⟫_ℝ, by rw [Fintype.linearCombination_apply, hdec x]⟩
+    fun x ↦ ⟨fun i ↦ c i * ⟪v i, x⟫_ℝ, by
+      simpa only [Fintype.linearCombination_apply, smul_smul] using hdec x⟩
   let b := stdOrthonormalBasis ℝ F
   -- Expand `‖v i‖²` in `b`, then pair the decomposition of each `b k` with itself.
   calc ∑ i, c i * ‖v i‖ ^ 2 = ∑ i, c i * ∑ k, ⟪v i, b k⟫_ℝ * ⟪v i, b k⟫_ℝ := by

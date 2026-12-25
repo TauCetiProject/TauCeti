@@ -67,7 +67,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type
 decompose the identity, `∑ i, c i ⟪v i, y⟫ v i = y` for every `y`, and `|⟪v i, x⟫| ≤ 1` whenever
 `c i > 0`, then `⟪x, u⟫ ≤ ∑ i, c i |⟪v i, u⟫|` for every direction `u`. -/
 theorem inner_le_sum_mul_abs_inner (hc : ∀ i, 0 ≤ c i)
-    (hdec : ∀ x, ∑ i, (c i * ⟪v i, x⟫) • v i = x) {x : E}
+    (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫ • v i = x) {x : E}
     (hx : ∀ i, 0 < c i → |⟪v i, x⟫| ≤ 1) (u : E) :
     ⟪x, u⟫ ≤ ∑ i, c i * |⟪v i, u⟫| := by
   calc ⟪x, u⟫ = ∑ i, c i * ⟪v i, x⟫ * ⟪v i, u⟫ := inner_eq_sum_mul_inner_mul_inner hdec x u
@@ -88,7 +88,7 @@ private theorem continuous_sum_mul_abs_inner (v : ι → E) (c : ι → ℝ) :
 `∑ i, c i |⟪v i, v t⟫| ≤ 1` holds at every unit vector `v t` of positive weight, then any two
 vectors of positive weight are orthogonal or equal up to sign. -/
 private theorem inner_eq_zero_or_eq_or_eq_neg (hv : ∀ i, ‖v i‖ = 1) (hc : ∀ i, 0 ≤ c i)
-    (hdec : ∀ x, ∑ i, (c i * ⟪v i, x⟫) • v i = x)
+    (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫ • v i = x)
     (hg : ∀ t, 0 < c t → ∑ i, c i * |⟪v i, v t⟫| ≤ 1) {i t : ι} (hi : 0 < c i) (ht : 0 < c t) :
     ⟪v i, v t⟫ = 0 ∨ v i = v t ∨ v i = -v t := by
   have habs (j : ι) : |⟪v j, v t⟫| ≤ 1 := by
@@ -168,7 +168,7 @@ private theorem exists_finset_orthonormal_cover [Finite ι] (hv : ∀ i, ‖v i�
 equal up to sign, then the constraints `|⟪v i, x⟫| ≤ 1` for the vectors of positive weight cut out
 the cube of an orthonormal basis. -/
 private theorem exists_orthonormalBasis_setOf_abs_inner_le_one
-    (hv : ∀ i, ‖v i‖ = 1) (hc : ∀ i, 0 ≤ c i) (hdec : ∀ x, ∑ i, (c i * ⟪v i, x⟫) • v i = x)
+    (hv : ∀ i, ‖v i‖ = 1) (hc : ∀ i, 0 ≤ c i) (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫ • v i = x)
     (hpair : ∀ i t, 0 < c i → 0 < c t → ⟪v i, v t⟫ = 0 ∨ v i = v t ∨ v i = -v t) :
     ∃ b : OrthonormalBasis (Fin (finrank ℝ E)) ℝ E,
       {x | ∀ i, 0 < c i → |⟪v i, x⟫| ≤ 1} = {x | ∀ j, |⟪b j, x⟫| ≤ 1} := by
@@ -181,7 +181,7 @@ private theorem exists_orthonormalBasis_setOf_abs_inner_le_one
     rcases (hc i).eq_or_lt with h | hi
     · simp [← h]
     · obtain ⟨y, hy, hy'⟩ := hcover i hi
-      refine Submodule.smul_mem _ _ ?_
+      refine Submodule.smul_mem _ _ (Submodule.smul_mem _ _ ?_)
       rcases hy' with h | h <;> rw [h]
       · exact Submodule.subset_span hy
       · exact Submodule.neg_mem _ (Submodule.subset_span hy)
@@ -215,7 +215,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type
 `c i` decompose the identity, `∑ i, c i ⟪v i, x⟫ v i = x`, and `|⟪v i, x⟫| ≤ 1` for every `i` and
 every `x ∈ S`, then `h_S(u) ≤ ∑ i, c i |⟪v i, u⟫|`. -/
 theorem realSupportFunction_le_of_isotropic (hc : ∀ i, 0 ≤ c i)
-    (hdec : ∀ x, ∑ i, (c i * ⟪v i, x⟫) • v i = x) (hS : ∀ i, ∀ x ∈ S, |⟪v i, x⟫| ≤ 1) (u : E) :
+    (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫ • v i = x) (hS : ∀ i, ∀ x ∈ S, |⟪v i, x⟫| ≤ 1) (u : E) :
     realSupportFunction S u ≤ ∑ i, c i * |⟪v i, u⟫| := by
   have hle (x : E) (hx : x ∈ S) : ⟪x, u⟫ ≤ ∑ i, c i * |⟪v i, u⟫| :=
     inner_le_sum_mul_abs_inner hc hdec (fun i _ ↦ hS i x hx) u
@@ -225,14 +225,14 @@ theorem realSupportFunction_le_of_isotropic (hc : ∀ i, 0 ≤ c i)
 
 /-- A set satisfying the constraints `|⟪v i, x⟫| ≤ 1` of a decomposition of the identity is
 bounded: it lies in the closed ball of radius `∑ i, |c i| ‖v i‖`. -/
-theorem isBounded_of_isotropic (hdec : ∀ x, ∑ i, (c i * ⟪v i, x⟫) • v i = x)
+theorem isBounded_of_isotropic (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫ • v i = x)
     (hS : ∀ i, ∀ x ∈ S, |⟪v i, x⟫| ≤ 1) : IsBounded S := by
   refine (isBounded_closedBall (x := (0 : E)) (r := ∑ i, |c i| * ‖v i‖)).subset fun x hx ↦ ?_
   rw [mem_closedBall_zero_iff, ← hdec x]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [norm_smul, Real.norm_eq_abs, abs_mul]
-  calc |c i| * |⟪v i, x⟫| * ‖v i‖ ≤ |c i| * 1 * ‖v i‖ := by gcongr; exact hS i x hx
-    _ = |c i| * ‖v i‖ := by rw [mul_one]
+  rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+  calc |c i| * (|⟪v i, x⟫| * ‖v i‖) ≤ |c i| * (1 * ‖v i‖) := by gcongr; exact hS i x hx
+    _ = |c i| * ‖v i‖ := by rw [one_mul]
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
@@ -241,7 +241,7 @@ variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 width of `S` is at most `2 d m_d`, the mean width of the cube `[-1, 1]^d`, where `d = finrank ℝ E`
 and `m_d = sphereAbsMean d`. -/
 theorem meanWidth_le_of_isotropic (hv : ∀ i, ‖v i‖ = 1) (hc : ∀ i, 0 ≤ c i)
-    (hdec : ∀ x, ∑ i, (c i * ⟪v i, x⟫) • v i = x) (hS : ∀ i, ∀ x ∈ S, |⟪v i, x⟫| ≤ 1) :
+    (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫ • v i = x) (hS : ∀ i, ∀ x ∈ S, |⟪v i, x⟫| ≤ 1) :
     meanWidth S ≤ 2 * finrank ℝ E * sphereAbsMean (finrank ℝ E) := by
   have hsum : ∑ i, c i = finrank ℝ E := by
     simpa [hv] using sum_mul_norm_sq_eq_finrank hdec
@@ -260,7 +260,7 @@ theorem meanWidth_le_of_isotropic (hv : ∀ i, ‖v i‖ = 1) (hc : ∀ i, 0 ≤
 /-- If the cube bound is attained, the support function of `S` equals `u ↦ ∑ i, c i |⟪v i, u⟫|`
 everywhere. -/
 private theorem realSupportFunction_eq_of_meanWidth_eq (hv : ∀ i, ‖v i‖ = 1)
-    (hc : ∀ i, 0 ≤ c i) (hdec : ∀ x, ∑ i, (c i * ⟪v i, x⟫) • v i = x)
+    (hc : ∀ i, 0 ≤ c i) (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫ • v i = x)
     (hS : ∀ i, ∀ x ∈ S, |⟪v i, x⟫| ≤ 1)
     (h : meanWidth S = 2 * finrank ℝ E * sphereAbsMean (finrank ℝ E)) (y : E) :
     realSupportFunction S y = ∑ i, c i * |⟪v i, y⟫| := by
@@ -312,7 +312,7 @@ with `|⟪v i, x⟫| ≤ 1` for every `i` and every `x ∈ S`. Then `S` has mean
 `d = finrank ℝ E` and `m_d = sphereAbsMean d`, exactly when `S` is the cube
 `{x | ∀ j, |⟪b j, x⟫| ≤ 1}` of an orthonormal basis `b`. -/
 theorem meanWidth_eq_iff_of_isotropic (hSc : IsClosed S) (hconv : Convex ℝ S) (hne : S.Nonempty)
-    (hv : ∀ i, ‖v i‖ = 1) (hc : ∀ i, 0 ≤ c i) (hdec : ∀ x, ∑ i, (c i * ⟪v i, x⟫) • v i = x)
+    (hv : ∀ i, ‖v i‖ = 1) (hc : ∀ i, 0 ≤ c i) (hdec : ∀ x, ∑ i, c i • ⟪v i, x⟫ • v i = x)
     (hS : ∀ i, ∀ x ∈ S, |⟪v i, x⟫| ≤ 1) :
     meanWidth S = 2 * finrank ℝ E * sphereAbsMean (finrank ℝ E) ↔
       ∃ b : OrthonormalBasis (Fin (finrank ℝ E)) ℝ E, S = {x | ∀ j, |⟪b j, x⟫| ≤ 1} := by
