@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.Modular
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
 /-!
 # Growth bounds on the upper half-plane
@@ -40,7 +41,7 @@ is the translate of a point of the strip by an integer multiple of `h`.
 
 public section
 
-open Asymptotics Filter Set UpperHalfPlane
+open Asymptotics Filter Function Set UpperHalfPlane
 
 namespace TauCeti.UpperHalfPlane
 
@@ -61,6 +62,33 @@ theorem isBigO_exp_of_le {E : Type*} [Norm E] {l : Filter ℍ} {w : ℝ} (hw : 0
     f =O[l] fun z ↦ Real.exp (2 * Real.pi * k' * z.im / w) := by
   simp only [mul_div_right_comm _ (UpperHalfPlane.im _) w] at hf ⊢
   exact isBigO_exp_mul_im_of_le (div_le_div_of_nonneg_right (by gcongr) hw) hf
+
+/-- Every value of a positive-width periodic function is attained at the same height
+in the standard half-open period strip. -/
+theorem exists_re_mem_Ico_im_eq_of_periodic {α : Type*} {f : ℍ → α} {w : ℝ}
+    (hw : 0 < w) (hper : Periodic (f ∘ ofComplex) w) (τ : ℍ) :
+    ∃ τ' : ℍ, τ'.re ∈ Ico 0 w ∧ τ'.im = τ.im ∧ f τ = f τ' := by
+  have htranslate := periodic_comp_ofComplex_iff.mp hper
+  have hperiodic : Periodic (fun x : ℝ ↦ f (x +ᵥ τ)) w := fun x ↦ by
+    simpa only [add_comm x w, add_vadd] using htranslate (x +ᵥ τ)
+  obtain ⟨x, hx, hval⟩ := hperiodic.exists_mem_Ico hw 0 (-τ.re)
+  refine ⟨x +ᵥ τ, ?_, vadd_im x τ, by simpa only [zero_vadd] using hval⟩
+  rw [vadd_re]
+  exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
+
+/-- A periodic function with an exponential bound on one period strip has the same growth rate
+globally at `i∞`. -/
+theorem isBigO_exp_of_isBigO_exp_strip {E : Type*} [Norm E] {f : ℍ → E} {w C : ℝ}
+    (hw : 0 < w) (hper : Periodic (f ∘ ofComplex) w)
+    (hbound : f =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Ico 0 w}]
+      fun τ ↦ Real.exp (C * τ.im)) :
+    f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+  obtain ⟨A, hA⟩ := hbound.bound
+  obtain ⟨Y, hY⟩ := (atImInfty_mem _).mp (eventually_inf_principal.mp hA)
+  refine IsBigO.of_bound A ((atImInfty_mem _).mpr ⟨Y, fun τ hτ ↦ ?_⟩)
+  obtain ⟨τ', hre, him, heq⟩ := exists_re_mem_Ico_im_eq_of_periodic hw hper τ
+  simp only [mem_ofPred_eq, heq, ← him]
+  exact hY τ' (him ▸ hτ) hre
 
 /-- At `i∞`, `1 = O(Im z)`. -/
 theorem isBigO_one_im : (fun _ : ℍ ↦ (1 : ℝ)) =O[atImInfty] fun z ↦ z.im := by

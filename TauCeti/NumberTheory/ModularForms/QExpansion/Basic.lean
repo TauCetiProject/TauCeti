@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 public import Mathlib.NumberTheory.ModularForms.QExpansion
@@ -23,6 +24,10 @@ Alongside it, `TauCeti.UpperHalfPlane.hasFPowerSeriesAt_cuspFunction`, the state
 function `f : ℍ → ℂ` that the `q`-expansion is the power series of an analytic cusp function at
 `0`. `qExpansionFormalMultilinearSeries` needs `[FunLike F ℍ ℂ]`, so the series is spelled out as
 `FormalMultilinearSeries.ofScalars`.
+
+An eventual natural-power `q`-series representation near `i∞` reconstructs the power series
+of the raw cusp function at zero
+(`TauCeti.UpperHalfPlane.hasFPowerSeriesAt_cuspFunction_of_eventually`).
 
 Alongside them, the `n`-th coefficient bundled as a `ℂ`-linear functional on *cusp* forms,
 `CuspForm.qExpansionCoeffₗ` — the linear map above, composed with the inclusion of cusp forms
@@ -228,6 +233,33 @@ theorem UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt {ψ : ℂ 
   simp only [cuspFunction]
   rw [Function.Periodic.cuspFunction_zero_eq_limUnder_nhds_ne]
   exact ((hψ.tendsto.mono_left nhdsWithin_le_nhds).congr' hf.symm).limUnder_eq
+
+open Function in
+/-- For a positive width, if the natural-power series with coefficients `c` sums to `f τ`
+at sufficiently large heights, that same series is the power series of `cuspFunction h f` at zero.
+This is the germ-level version of Mathlib's `UpperHalfPlane.hasFPowerSeriesOnBall_cuspFunction`
+and its private helper `hasFPowerSeriesOnBall_update` in
+`Mathlib/NumberTheory/ModularForms/QExpansion.lean`. -/
+theorem UpperHalfPlane.hasFPowerSeriesAt_cuspFunction_of_eventually {c : ℕ → ℂ}
+    (hh : 0 < h)
+    (hf : ∀ᶠ τ : ℍ in atImInfty,
+      HasSum (fun m ↦ c m • Function.Periodic.qParam h τ ^ m) (f τ)) :
+    HasFPowerSeriesAt (cuspFunction h f) (.ofScalars ℂ c) 0 := by
+  have hpunct : ∀ᶠ q : ℂ in 𝓝[≠] 0,
+      HasSum (fun m ↦ c m * q ^ m) (cuspFunction h f q) := by
+    filter_upwards [self_mem_nhdsWithin,
+      eventually_nhdsWithin_of_eventually_nhds (Metric.ball_mem_nhds 0 one_pos),
+      (tendsto_comap_im_ofComplex.comp (Function.Periodic.invQParam_tendsto hh)).eventually hf]
+      with q hq hqball hsum
+    have hqnorm : ‖q‖ < 1 := by simpa [Metric.mem_ball] using hqball
+    have hq0 : q ≠ 0 := Set.mem_compl_singleton_iff.mp hq
+    have hqim := Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hqnorm hq0
+    rw [cuspFunction_of_ne_zero hq0]
+    simpa only [smul_eq_mul, Function.comp_apply, ofComplex_apply_of_im_pos hqim,
+      Function.Periodic.qParam_right_inv hh.ne' hq0] using hsum
+  have hs := TauCeti.hasFPowerSeriesAt_tsum_mul_pow (hpunct.mono fun _ hq ↦ hq.summable)
+  exact hs.congr (cuspFunction_eventuallyEq_nhds_of_continuousAt
+    (hpunct.mono fun _ hq ↦ hq.tsum_eq.symm) hs.continuousAt).symm
 
 /-- Pulling a function continuous at zero back along the local parameter recovers its germ
 as the cusp function. -/
@@ -649,6 +681,7 @@ theorem hasDerivAt_cuspFunction_of_mem_slitPlane {h : ℝ} {F : ℍ → ℂ} {q 
         simp [Function.Periodic.invQParam]
       simp only [Complex.ofReal_zero, zero_div, zero_mul, mul_zero]
       exact (hasDerivAt_const q _).congr_of_eventuallyEq hcusp
+
 
 
 

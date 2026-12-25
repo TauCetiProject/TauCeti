@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
@@ -22,6 +23,9 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
 * `periodic_exponentGauge_comp_ofComplex_iff` characterizes periodicity at nonzero width
   by the translation multiplier of `f`. The gauge preserves linear combinations, and
   `exp_mul_exponentGauge` recovers the original function pointwise.
+* The exponent gauge preserves holomorphy and adjusts strip growth by the real part of the
+  exponent. An eventually convergent shifted Laurent series with lower-bounded support has the
+  Laurent coefficients of the gauge.
 * `laurentQExpansion_exponentGauge_intCast` multiplies the expansion by `X ^ (-m)` for a gauge
   with integral exponent `m`, so `laurentQExpansion_coeff_exponentGauge_intCast` moves the
   coefficient at `n + m` to `n`. Only meromorphy at the cusp is needed.
@@ -43,7 +47,7 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
 
 public section
 
-open UpperHalfPlane Complex Real Function
+open Asymptotics UpperHalfPlane Complex Real Function Filter Set
 open scoped Manifold
 
 namespace TauCeti.UpperHalfPlane
@@ -62,6 +66,69 @@ noncomputable def exponentGauge (h : ℝ) (r : ℂ) (f : ℍ → ℂ) (τ : ℍ)
     Complex.exp (2 * π * I * r * τ / h) * exponentGauge h r f τ = f τ := by
   rw [exponentGauge_apply, ← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero,
     one_mul]
+
+/-- Removing the exponential factor preserves holomorphy at each point. -/
+theorem mdifferentiableAt_exponentGauge (h : ℝ) (r : ℂ) {f : ℍ → ℂ} {τ : ℍ}
+    (hf : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f τ) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (exponentGauge h r f) τ := by
+  let a : ℂ := -(2 * (Real.pi : ℂ) * Complex.I * r / h)
+  have hinner : MDiff (fun z : ℍ ↦ a * (z : ℂ)) :=
+    mdifferentiable_const.mul UpperHalfPlane.mdifferentiable_coe
+  have hg : exponentGauge h r f = (Complex.exp ∘ fun z : ℍ ↦ a * (z : ℂ)) * f := by
+    funext z
+    rw [exponentGauge_apply]
+    simp only [Pi.mul_apply, Function.comp_apply]
+    congr 2
+    dsimp [a]
+    ring
+  rw [hg]
+  exact ((Complex.differentiable_exp.comp_mdifferentiable hinner) τ).mul hf
+
+/-- On the standard strip, the exponent gauge changes an exponential growth rate `C` to
+`C + 2π Re(r) / w`. -/
+theorem isBigO_exponentGauge_strip {w C : ℝ} (r : ℂ) {f : ℍ → ℂ}
+    (hf : f =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Ico 0 w}] fun τ ↦ Real.exp (C * τ.im)) :
+    exponentGauge w r f =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Ico 0 w}]
+      fun τ ↦ Real.exp ((C + 2 * π * r.re / w) * τ.im) := by
+  have hexp : (fun τ : ℍ ↦ Complex.exp (-(2 * π * I * r * (τ : ℂ) / w))) =O[
+      atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Ico 0 w}] fun τ ↦ Real.exp ((2 * π * r.re / w) * τ.im) := by
+    refine IsBigO.of_bound (Real.exp (2 * π * |r.im|)) ?_
+    filter_upwards [mem_inf_of_right (mem_principal_self {τ : ℍ | τ.re ∈ Ico 0 w})]
+      with τ hτ
+    have hw : 0 < w := hτ.1.trans_lt hτ.2
+    have hx0 := div_nonneg hτ.1 hw.le
+    have hx1 := (div_le_one hw).mpr hτ.2.le
+    have him : r.im * (τ.re / w) ≤ |r.im| :=
+      (mul_le_mul_of_nonneg_right (le_abs_self r.im) hx0).trans
+        (mul_le_of_le_one_right (abs_nonneg _) hx1)
+    have hre : (-(2 * (π : ℂ) * I * r * (τ : ℂ) / w)).re =
+        2 * π * (r.im * (τ.re / w)) + 2 * π * r.re / w * τ.im := by
+      simp only [Complex.neg_re, Complex.div_ofReal_re, Complex.mul_re, Complex.mul_im,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
+        mul_zero, sub_zero, add_zero, zero_add, mul_one]
+      norm_num
+      ring
+    rw [Complex.norm_exp, Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add, Real.exp_le_exp,
+      hre]
+    exact add_le_add (mul_le_mul_of_nonneg_left him (by positivity : 0 ≤ 2 * π)) le_rfl
+  refine ((hexp.mul hf).congr_left fun τ ↦ (exponentGauge_apply w r f τ).symm).congr_right ?_
+  intro τ
+  rw [← Real.exp_add]
+  congr 1
+  ring
+
+/-- A lower-supported shifted series representing a function at sufficiently large heights
+has the Laurent coefficients of its exponent gauge. -/
+theorem laurentQExpansion_exponentGauge_coeff_unique_of_eventually {h : ℝ} (hh : 0 < h)
+    (r : ℂ) {f : ℍ → ℂ} {k : ℕ} {c : ℤ → ℂ} (hc : ∀ n < -(k : ℤ), c n = 0)
+    (hsum : ∀ᶠ τ : ℍ in atImInfty, HasSum
+      (fun n : ℤ ↦ Complex.exp (2 * Real.pi * Complex.I * r * (τ : ℂ) / h) *
+        (c n * Function.Periodic.qParam h τ ^ n)) (f τ))
+    (n : ℤ) : c n = (laurentQExpansion h (exponentGauge h r f)).coeff n := by
+  apply laurentQExpansion_coeff_unique_of_eventually hh hc _ n
+  filter_upwards [hsum] with τ hτ
+  rw [← exp_mul_exponentGauge h r f τ] at hτ
+  exact (hasSum_mul_left_iff (Complex.exp_ne_zero _)).mp hτ
 
 @[simp] theorem exponentGauge_zero (h : ℝ) (r : ℂ) : exponentGauge h r 0 = 0 := by
   funext τ
