@@ -44,23 +44,12 @@ def innerLimit (l : Filter ι) (H : ι → Subgroup G) : Subgroup G where
   carrier := TauCeti.innerLimit l fun i ↦ (H i : Set G)
   one_mem' := TauCeti.mem_innerLimit_of_tendsto
     (Eventually.of_forall fun i ↦ (H i).one_mem) tendsto_const_nhds
-  mul_mem' := by
-    intro x y hx hy
-    rw [TauCeti.mem_innerLimit_iff] at hx hy ⊢
-    intro U hU
-    obtain ⟨A, hA, B, hB, h⟩ := mem_nhds_prod_iff.mp
-      (continuous_mul.continuousAt.preimage_mem_nhds (x := (x, y)) hU)
-    filter_upwards [hx A hA, hy B hB] with i hi hj
-    obtain ⟨a, ha, ha'⟩ := hi
-    obtain ⟨b, hb, hb'⟩ := hj
-    exact ⟨a * b, (H i).mul_mem ha hb, h (Set.mk_mem_prod ha' hb')⟩
-  inv_mem' := by
-    intro x hx
-    rw [TauCeti.mem_innerLimit_iff] at hx ⊢
-    intro U hU
-    filter_upwards [hx _ (continuous_inv.continuousAt.preimage_mem_nhds (x := x) hU)] with i hi
-    obtain ⟨a, ha, ha'⟩ := hi
-    exact ⟨a⁻¹, (H i).inv_mem ha, ha'⟩
+  mul_mem' hx hy := TauCeti.map_mem_innerLimit₂ (f := (· * ·))
+    (C := fun i ↦ (H i : Set G)) (A := fun i ↦ (H i : Set G))
+    continuous_mul.continuousAt (Eventually.of_forall fun i _ ha _ hb ↦ (H i).mul_mem ha hb) hx hy
+  inv_mem' hx := TauCeti.map_mem_innerLimit (f := Inv.inv)
+    (C := fun i ↦ (H i : Set G)) continuous_inv.continuousAt
+    (Eventually.of_forall fun i _ ha ↦ (H i).inv_mem ha) hx
 
 @[to_additive (attr := simp)]
 theorem coe_innerLimit (l : Filter ι) (H : ι → Subgroup G) :
@@ -104,20 +93,18 @@ theorem mem_normalizer_innerLimit_map_conj (V : Subgroup G)
       rw [← SetLike.mem_coe, coe_innerLimit] at hx ⊢
       simpa only [Function.comp_def] using
         TauCeti.innerLimit_subset_innerLimit_comp (fun t ↦ (H t : Set G)) ht hx
-    rw [mem_innerLimit_iff] at hx' ⊢
-    intro U hU
-    have hf : Continuous (MulAut.conj (w a)) := IsTopologicalGroup.continuous_conj (w a)
-    filter_upwards [hx' _ (hf.continuousAt.preimage_mem_nhds (x := x) hU)] with t ht'
-    obtain ⟨_, ⟨v, hv, rfl⟩, hv'⟩ := ht'
-    refine ⟨_, ⟨v, hv, rfl⟩, ?_⟩
-    simp only [Set.mem_preimage, MulEquiv.coe_toMonoidHom] at hv' ⊢
-    rwa [← MulAut.mul_apply, ← map_mul, ← hm, add_comm t, add_neg_cancel_left] at hv'
-  refine mem_normalizer_iff.mpr fun x ↦ ?_
-  rw [← MulAut.conj_apply]
-  refine ⟨hc s, fun h ↦ ?_⟩
-  have h0 : w 0 = 1 := by simpa using hm 0 0
-  have he : w (-s) = (w s)⁻¹ := eq_inv_of_mul_eq_one_left (by rw [← hm, neg_add_cancel, h0])
-  have h' := hc (-s) h
-  rwa [he, map_inv, MulAut.inv_apply_self] at h'
+    refine TauCeti.map_mem_innerLimit (C := fun t ↦ (H (t + -a) : Set G))
+      (E := fun t ↦ (H t : Set G)) (IsTopologicalGroup.continuous_conj (w a)).continuousAt
+      (Eventually.of_forall fun t ↦ ?_) hx'
+    rintro _ ⟨v, hv, rfl⟩
+    refine ⟨v, hv, ?_⟩
+    simp only [MulEquiv.coe_toMonoidHom, ← MulAut.mul_apply, ← map_mul, ← hm, add_comm t,
+      add_neg_cancel_left]
+  let φ : Multiplicative T →* G := MonoidHom.mk' (fun t ↦ w t.toAdd) fun _ _ ↦ hm _ _
+  have hφ : φ.range ≤ normalizer (innerLimit atTop H : Set G) := by
+    apply le_normalizer_iff.mpr
+    rintro _ ⟨a, rfl⟩ x hx
+    exact hc a.toAdd hx
+  exact hφ ⟨Multiplicative.ofAdd s, rfl⟩
 
 end Subgroup
