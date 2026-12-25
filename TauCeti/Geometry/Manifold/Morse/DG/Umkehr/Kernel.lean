@@ -37,14 +37,17 @@ is a compact domain in `T^*Q` and `ψ` is the projection `π`. It has two steps.
   (`TauCeti.IsAdaptedPseudoGradient.isIso_dgMorseStrictSublevelShortComplex_g`).
 * **Degree.** `(ψ ∘ φ)_* (ψ ∘ φ)_! = d · Id`. Hence `(ψ|_W)_!` followed by `φ_!` and `(ψ ∘ φ)_*` is
   chain homotopic to `d · Id`, and `d` kills its kernel on homology
-  (`HomologicalComplex.smul_eq_zero_of_homologyMap_eq_zero`).
+  (`Homotopy.smul_eq_zero_of_homologyMap_eq_zero`).
 
 The manifold `W` is presented as a sublevel of a Morse function on a closed manifold `M'`, and `ψ`
 is defined on all of `M'`. The hypotheses on the chain systems are those of the two laws which are
 combined, in the same three forms: conditions on augmentations, over any ring; chain systems signed
 by orientation data, over any ring, with `d` the integral mapping degree
 (`TauCeti.continuousDegree`); and chains of fundamental classes, over a ring whose only unit is `1`,
-such as `ZMod 2`, with `d` the degree with coefficients in that ring.
+such as `ZMod 2`, with `d` the degree with coefficients in that ring. In all three forms the DG
+Morse complexes of `f₀`, `f₁`, `f₂` and `-f₂` with coefficients in the loop chains are assumed to be
+Brown models, through cell chain systems `Γ₀`, `Γ₁`, `Γ₂` and `Γ` on their Latour cells; the
+composition law needs this only for `f₀`, `f₁` and `f₂`.
 
 ## Main results
 
@@ -60,8 +63,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   `smul_eq_zero_of_homologyMap_dgMorseComplexSublevelUmkehrHom_eq_zero`: the kernel of `(ψ|_W)_!` on
   DG Morse homology is killed by `d`.
 * `homologyMap_dgMorseComplexSublevelUmkehrHom_injective_of_isUnit_continuousDegree`,
-  `homologyMap_dgMorseComplexSublevelUmkehrHom_injective`: `(ψ|_W)_!` is injective on DG Morse
-  homology when `d` is a unit.
+  `homologyMap_dgMorseComplexSublevelUmkehrHom_injective_of_eq_one`: `(ψ|_W)_!` is injective on DG
+  Morse homology when `d` is a unit.
 
 ## References
 
@@ -81,7 +84,7 @@ namespace TauCeti
 
 namespace IsAdaptedPseudoGradient
 
-/-! ### The retraction up to a scalar, for abstract complexes -/
+/-! ### Shifted maps of abstract complexes -/
 
 section Abstract
 
@@ -99,23 +102,14 @@ private theorem nonempty_homotopy_comp_shift_map
   rw [e]
   exact ⟨hF.compRight _⟩
 
-/-- If `u`, read through isomorphisms, factors up to homotopy through `s'`, and `u ≫ z` is homotopic
-to `r • 𝟙`, then `s'` has a retraction up to homotopy and the scalar `r`. -/
-private theorem exists_homotopy_comp_smul_id (hk : k₁ + k₂ = k) {r : R}
-    {A D₀ D B' D' : CochainComplex (ModuleCat R) ℤ} {u : A ⟶ D₀⟦k⟧} {e : D₀ ⟶ D}
-    {s' : A ⟶ B'⟦k₂⟧} {q₀ : D ⟶ D'} {t' : B' ⟶ D'⟦k₁⟧} {z : D₀⟦k⟧ ⟶ A}
-    (h : Homotopy
-      ((u ≫ e⟦k⟧' ≫
-        (shiftFunctorAdd' (CochainComplex (ModuleCat R) ℤ) k₁ k₂ k hk).hom.app _) ≫
-          (q₀⟦k₁⟧')⟦k₂⟧') (s' ≫ t'⟦k₂⟧'))
-    (he : IsIso e) (hq₀ : IsIso q₀) (hz : Homotopy (u ≫ z) (r • 𝟙 A)) :
-    ∃ ρ : B'⟦k₂⟧ ⟶ A, Nonempty (Homotopy (s' ≫ ρ) (r • 𝟙 A)) := by
-  let w := e⟦k⟧' ≫ (shiftFunctorAdd' (CochainComplex (ModuleCat R) ℤ) k₁ k₂ k hk).hom.app _ ≫
-    (q₀⟦k₁⟧')⟦k₂⟧'
-  refine ⟨t'⟦k₂⟧' ≫ inv w ≫ z, ⟨((Homotopy.ofEq (Category.assoc _ _ _).symm).trans
-    (h.symm.compRight (inv w ≫ z))).trans ((Homotopy.ofEq ?_).trans hz)⟩⟩
-  have hw : u ≫ w ≫ inv w ≫ z = u ≫ z := by rw [IsIso.hom_inv_id_assoc]
-  simpa only [w, Category.assoc] using hw
+/-- The shift by `k = k₁ + k₂` of an isomorphism `e`, followed by the identification of the shifts
+and the iterated shift of an isomorphism `q₀`, is an isomorphism. -/
+private theorem isIso_shift_map_comp_shiftFunctorAdd'_comp (hk : k₁ + k₂ = k)
+    {D₀ D D' : CochainComplex (ModuleCat R) ℤ} {e : D₀ ⟶ D} {q₀ : D ⟶ D'}
+    (_ : IsIso e) (_ : IsIso q₀) :
+    IsIso ((e⟦k⟧' ≫ (shiftFunctorAdd' (CochainComplex (ModuleCat R) ℤ) k₁ k₂ k hk).hom.app D) ≫
+      (q₀⟦k₁⟧')⟦k₂⟧') :=
+  inferInstance
 
 end Abstract
 
@@ -361,15 +355,16 @@ omit [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] [DecidableEq (criticalPoin
 include φ h₀ hf₀ hc₀ hdense₀ hθ₀ hθφ hθψφ g hg H H'' Tm₀ T T'' K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ Tmd Td Γ hε
   hdim hb in
 /-- **The Umkehr map of the restriction to a sublevel has a retraction up to a scalar.** Let
-`φ : M → M'` have image in `W = {f₁ ≤ b}`, and let `dim M = dim M''`. Suppose that the chain systems
-satisfy the conditions on augmentations which give `(ψ ∘ φ)_! = φ_! ∘ ψ_!`
+`φ : M → M'` have image in `W = {f₁ ≤ b}`, and let `dim M = dim M''`. Let the DG Morse complexes of
+`f₀`, `f₁`, `f₂` and `-f₂` with coefficients in the loop chains be Brown models, through cell chain
+systems `Γ₀`, `Γ₁`, `Γ₂` and `Γ` on their Latour cells. Suppose that the chain systems satisfy the
+conditions on augmentations which give `(ψ ∘ φ)_! = φ_! ∘ ψ_!`
 (`nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augment_eq`) and
 `(ψ ∘ φ)_* (ψ ∘ φ)_! = r · Id`
 (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
 `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq`).
 Then there is a chain map `ρ` such that `(ψ|_W)_!` followed by `ρ` is chain homotopic to
-multiplication by `r`; it is built from the relative Umkehr map of `φ` and the direct map of
-`ψ ∘ φ`. -/
+multiplication by `r`. -/
 theorem exists_homotopy_dgMorseComplexSublevelUmkehrHom_comp_smul_id_of_augment_eq
     (hnorm : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
       NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
@@ -410,7 +405,10 @@ theorem exists_homotopy_dgMorseComplexSublevelUmkehrHom_comp_smul_id_of_augment_
     nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_smul_id_of_augment_eq
       hX₀ (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂ hθ₀ hθψφ hθ₂ (g'.comp g)
       (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'' Tmd Td K Γ hε hdim r hr 𝓕
-  exact exists_homotopy_comp_smul_id _ h (Functor.map_isIso _ _) hg₀ hd
+  -- The isomorphism is given explicitly: the source of the projection is the complex of `-f₀` only
+  -- after unfolding `dgMorseStrictSublevelShortComplex`, which instance search does not do.
+  exact ⟨_, ⟨((Homotopy.ofEq (Category.assoc _ _ _).symm).trans h).compInvComp
+    (hw := isIso_shift_map_comp_shiftFunctorAdd'_comp _ (Functor.map_isIso _ _) hg₀) hd⟩⟩
 
 /-! ### Oriented manifolds, over any ring -/
 
@@ -463,11 +461,15 @@ include φ h₀ hf₀ hc₀ hdense₀ hθ₀ hθφ hθψφ g hg H H'' Tm₀ T T'
 /-- **The Umkehr map of the restriction to a sublevel has a retraction up to the degree.** Let
 `φ : M → M'` have image in `W = {f₁ ≤ b}`, and let `M` and `M''` be oriented of the same dimension,
 with `M''` connected. Let the maps `φ`, `ψ` and `ψ ∘ φ` be Morse–Smale, the last also for the
-opposite pseudo-gradients, and let the chain systems be signed by orientation data: all three
-continuation chain systems at the minima, the one along `ψ ∘ φ` also at the maxima, and the one
-along `ψ ∘ φ` for the opposite pseudo-gradients at the minima for the dual orientation data. Then,
-over any commutative ring and for every DG local system, there is a chain map `ρ` such that
-`(ψ|_W)_!` followed by `ρ` is chain homotopic to multiplication by the mapping degree of `ψ ∘ φ`. -/
+opposite pseudo-gradients. Let the DG Morse complexes of `f₀`, `f₁`, `f₂` and `-f₂` with
+coefficients in the loop chains be Brown models, through cell chain systems `Γ₀`, `Γ₁`, `Γ₂` and `Γ`
+on their Latour cells. Let the chain systems be signed by orientation data: all three continuation
+chain systems at the minima, the one along `ψ ∘ φ` also at the maxima, and the one along `ψ ∘ φ` for
+the opposite pseudo-gradients at the minima for the dual orientation data; and let the chains of
+`Γ₀`, `Γ₁`, `Γ₂` at the minima have the augmentation signs as augmentations, and those of `Γ` the
+signs of the dual orientation data. Then, over any commutative ring and for every DG local system,
+there is a chain map `ρ` such that `(ψ|_W)_!` followed by `ρ` is chain homotopic to multiplication
+by the mapping degree of `ψ ∘ φ`. -/
 theorem exists_homotopy_dgMorseComplexSublevelUmkehrHom_comp_continuousDegree_smul_id
     (𝓕 : DGLocalSystem Y₂ z₀ R) :
     ∃ ρ, Nonempty (Homotopy
@@ -502,7 +504,7 @@ theorem continuousDegree_smul_eq_zero_of_homologyMap_dgMorseComplexSublevelUmkeh
     h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H
     H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ Tmd Td Γ hε hdim hb 𝔬₀ 𝔬₁ 𝔬₂
     hφ hψ hψφ hψφ' hT hT' hT'' hΓ₀ hΓ₁ hΓ₂ oM oM'' hTmax hTd hΓ 𝓕
-  exact smul_eq_zero_of_homologyMap_eq_zero h hα
+  exact h.smul_eq_zero_of_homologyMap_eq_zero hα
 
 omit [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] [DecidableEq (criticalPoints 𝓘(ℝ, E) (-f₀))] in
 include φ h₀ hf₀ hc₀ hdense₀ hθ₀ hθφ hθψφ g hg H H'' Tm₀ T T'' K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ Tmd Td Γ hε
@@ -521,7 +523,7 @@ theorem homologyMap_dgMorseComplexSublevelUmkehrHom_injective_of_isUnit_continuo
     h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H
     H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ Tmd Td Γ hε hdim hb 𝔬₀ 𝔬₁ 𝔬₂
     hφ hψ hψφ hψφ' hT hT' hT'' hΓ₀ hΓ₁ hΓ₂ oM oM'' hTmax hTd hΓ 𝓕
-  exact homologyMap_injective_of_isUnit h hd k
+  exact h.homologyMap_injective_of_isUnit hd k
 
 end Oriented
 
@@ -637,10 +639,14 @@ include φ h₀ hf₀ hc₀ hdense₀ hθ₀ hθφ hθψφ g hg H H'' Tm₀ T T'
 Over a commutative ring whose only unit is `1`, such as `ZMod 2`, let `φ : M → M'` have image in
 `W = {f₁ ≤ b}`, let `M` and `M''` have the same dimension, with `M''` connected, and let `ψ ∘ φ` be
 of class `C¹`. Let the maps `φ`, `ψ` and `ψ ∘ φ` be Morse–Smale, the last also for the opposite
-pseudo-gradients, and let the chain systems represent fundamental classes. Let `d` be the degree of
-`ψ ∘ φ` with coefficients in `R`, `(ψ ∘ φ)_* μ = d • ν` for fundamental classes `μ` of `M` and `ν`
-of `M''`. Then, for every DG local system, there is a chain map `ρ` such that `(ψ|_W)_!` followed by
-`ρ` is chain homotopic to multiplication by `d`. -/
+pseudo-gradients. Let the DG Morse complexes of `f₀`, `f₁`, `f₂` and `-f₂` with coefficients in the
+loop chains be Brown models, through cell chain systems `Γ₀`, `Γ₁`, `Γ₂` and `Γ` on their Latour
+cells, and let the continuation chain systems and these cell chain systems represent classes, those
+of the cell chain systems fundamental at the minima and those of the continuation chain systems
+wherever the difference of the indices is nonnegative. Let `d` be the degree of `ψ ∘ φ` with
+coefficients in `R`, `(ψ ∘ φ)_* μ = d • ν` for fundamental classes `μ` of `M` and `ν` of `M''`.
+Then, for every DG local system, there is a chain map `ρ` such that `(ψ|_W)_!` followed by `ρ` is
+chain homotopic to multiplication by `d`. -/
 theorem exists_homotopy_dgMorseComplexSublevelUmkehrHom_comp_smul_id
     (𝓕 : DGLocalSystem Y₂ z₀ R) :
     ∃ ρ, Nonempty (Homotopy
@@ -674,7 +680,7 @@ theorem smul_eq_zero_of_homologyMap_dgMorseComplexSublevelUmkehrHom_eq_zero
     h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H
     H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ Tmd Td Γ hε hdim hb hφ hψ hψφ
     hψφ' hψφc hT hμT hT' hμT' hT'' hμT'' hμ₀ hΓ₀ hμ₁ hΓ₁ hμ₂ hΓ₂ hTd hμTd hμΓ hΓ hμ hν hd 𝓕
-  exact smul_eq_zero_of_homologyMap_eq_zero h hα
+  exact h.smul_eq_zero_of_homologyMap_eq_zero hα
 
 omit [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] [DecidableEq (criticalPoints 𝓘(ℝ, E) (-f₀))] in
 include φ h₀ hf₀ hc₀ hdense₀ hθ₀ hθφ hθψφ g hg H H'' Tm₀ T T'' K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ Tmd Td Γ hε
@@ -684,7 +690,7 @@ include φ h₀ hf₀ hc₀ hdense₀ hθ₀ hθφ hθψφ g hg H H'' Tm₀ T T'
 Under the hypotheses of `exists_homotopy_dgMorseComplexSublevelUmkehrHom_comp_smul_id`, over a ring
 whose only unit is `1`, if `φ : M → M'` has image in `W = {f₁ ≤ b}` and `ψ ∘ φ` has degree `1`, then
 `(ψ|_W)_! : H_*(M''; 𝓕) → H_*(W, ∂W; g'^* 𝓕)` is injective in every degree. -/
-theorem homologyMap_dgMorseComplexSublevelUmkehrHom_injective (hd₁ : d = 1)
+theorem homologyMap_dgMorseComplexSublevelUmkehrHom_injective_of_eq_one (hd₁ : d = 1)
     (𝓕 : DGLocalSystem Y₂ z₀ R) (k : ℤ) :
     Function.Injective (homologyMap (hX₁.dgMorseComplexSublevelUmkehrHom ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁ hc₂
       hdense₁ hdense₂ hθ hθψ hθ₂ g' hg' H' Tm₁ T' b 𝓕) k).hom := by
@@ -692,7 +698,7 @@ theorem homologyMap_dgMorseComplexSublevelUmkehrHom_injective (hd₁ : d = 1)
     h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H
     H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ Tmd Td Γ hε hdim hb hφ hψ hψφ
     hψφ' hψφc hT hμT hT' hμT' hT'' hμT'' hμ₀ hΓ₀ hμ₁ hΓ₁ hμ₂ hΓ₂ hTd hμTd hμΓ hΓ hμ hν hd 𝓕
-  exact homologyMap_injective_of_isUnit h (hd₁ ▸ isUnit_one) k
+  exact h.homologyMap_injective_of_isUnit (hd₁ ▸ isUnit_one) k
 
 end FundamentalClass
 

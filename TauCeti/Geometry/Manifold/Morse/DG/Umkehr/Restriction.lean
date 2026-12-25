@@ -201,12 +201,19 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexSublevelUmkehrHom_f_apply (a :
           (∑ z, MulOpposite.op ((hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
               hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν z (Set.equivOfEq criticalPoints_neg x)) •
             (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k u :
-              criticalPoints 𝓘(ℝ, E') (-f₁) → 𝓕) ((Set.equivOfEq criticalPoints_neg).symm z)) :=
+              criticalPoints 𝓘(ℝ, E') (-f₁) → 𝓕) ((Set.equivOfEq criticalPoints_neg).symm z)) := by
+  rw [dgMorseComplexSublevelUmkehrHom_def]
+  -- In degree `k` the composite is the component of the Umkehr map in degree `k` followed by that
+  -- of the projection in degree `k + (n' - n)`: this is `HomologicalComplex.comp_f`,
+  -- `ModuleCat.hom_comp` and `CochainComplex.shiftFunctor_map_f'`, all definitional. They are used
+  -- by unfolding, since the proofs on `-f₀` in the statement are type-correct only after unfolding
+  -- `Set.equivOfEq`, and `rw` and `simp` do not rewrite under them.
   -- The projection restricts a family to the critical points of `f₀` at or below `a`.
-  ((hX₀.neg hf₀).twistedCochainComplexXEquiv_dgMorseStrictSublevelShortComplex_g_f_apply
-      _ _ _ _ _ _ _ _ _ x).trans
-    (congrFun (hX₀.twistedCochainComplexXEquiv_dgMorseComplexUmkehrHom_f_apply φ hX₁ h₀ h₁ hf₀
-      hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 k u) x)
+  refine ((hX₀.neg hf₀).twistedCochainComplexXEquiv_dgMorseStrictSublevelShortComplex_g_f_apply
+    hf₀.neg _ _ _ _ (-a) ((DGLocalSystem.pullback R g hg).obj 𝓕)
+    (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)) _ x).trans ?_
+  exact congrFun (hX₀.twistedCochainComplexXEquiv_dgMorseComplexUmkehrHom_f_apply φ hX₁ h₀ h₁ hf₀
+    hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 k u) x
 
 end IsAdaptedPseudoGradient
 
