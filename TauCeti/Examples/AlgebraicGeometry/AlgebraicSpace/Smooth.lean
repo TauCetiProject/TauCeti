@@ -41,11 +41,10 @@ example {F : SchemePresheaf.{u}} {U : Scheme.{u}} {a : yoneda.obj U ⟶ F} (ha :
   have h : IsEtaleSpace a := .of_etale ha.etale
   ⟨h, h.smoothSpace.flatSpace⟩
 
--- The projection onto the quotient by an étale equivalence relation is étale, when the quotient is
--- an algebraic space.
-example {R U : Scheme.{u}} {s t : R ⟶ U} (h : EtaleEquivRel s t)
-    (hF : IsAlgebraicSpace (quotientSpace s t)) : IsEtaleSpace (quotientSpace.π s t) :=
-  .of_etale (quotientSpace.etaleAtlas_π h hF.representableDiagonal).etale
+-- The projection onto the quotient by an étale equivalence relation is étale.
+example {R U : Scheme.{u}} {s t : R ⟶ U} (h : EtaleEquivRel s t) :
+    IsEtaleSpace (quotientSpace.π s t) :=
+  .of_etale (quotientSpace.etaleAtlas_π h).etale
 
 -- The second projection of a fibre product along a smooth morphism of algebraic spaces is smooth.
 example {F G H : AlgSpace.{u}} (f : F ⟶ H) (g : G ⟶ H) (hf : SmoothSpace f.hom) :
