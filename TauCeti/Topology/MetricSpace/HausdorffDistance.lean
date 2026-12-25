@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Topology.Order.Compact
+import TauCeti.Topology.Closure
 import TauCeti.Topology.Sets.OuterInnerLimit
 
 /-!
@@ -46,7 +47,8 @@ points `y i` holds at some point of `Z`. If the `A i` eventually lie in a closed
 does `Z` (`Metric.subset_of_tendsto_hausdorffEDist`).
 The Hausdorff extended distance between `range T` and `range S` is
 `max (⨆ x, ⨅ y, edist (T x) (S y)) (⨆ y, ⨅ x, edist (T x) (S y))`
-(`Metric.hausdorffEDist_range_eq_max`).
+(`Metric.hausdorffEDist_range_eq_max`). For continuous `T` and `S`, it does not change when they are
+restricted to the points of dense ranges (`DenseRange.hausdorffEDist_range_comp`).
 
 The distance functions to two sets with finite Hausdorff extended distance differ pointwise by at
 most their Hausdorff distance (`Metric.abs_infDist_sub_infDist_le_hausdorffDist`). For nonempty
@@ -302,6 +304,16 @@ theorem iSup_abs_infDist_sub_eq_hausdorffDist {X : Type*} [PseudoMetricSpace X] 
   · exact hB' x hx ▸ le_ciSup hbdd x
 
 end Metric
+
+open Metric in
+/-- The Hausdorff edistance between the ranges of two continuous maps does not change when each map
+is restricted to the points of a dense range. -/
+theorem DenseRange.hausdorffEDist_range_comp {A B X Y Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [PseudoEMetricSpace Z] {g : A → X} {h : B → Y} (hg : DenseRange g)
+    (hh : DenseRange h) {T : X → Z} {S : Y → Z} (hT : Continuous T) (hS : Continuous S) :
+    hausdorffEDist (range (T ∘ g)) (range (S ∘ h)) = hausdorffEDist (range T) (range S) := by
+  rw [← hausdorffEDist_closure, range_comp, range_comp, hT.closure_image_of_dense hg,
+    hS.closure_image_of_dense hh, hausdorffEDist_closure]
 
 namespace LipschitzWith
 
