@@ -55,6 +55,7 @@ separate chains `E(-(j/n) x)` of the source. That comparison is not proved here.
 * `IsIwahoriChain.isEffectiveCartier`: the `Dᵢ` are effective Cartier divisors;
 * `IwahoriBundle D n`: the category of Iwahori bundles;
 * `IwahoriBundle.toFixedRank D n d`: the vector bundle `E(d)`, functorially in `E`;
+* `IwahoriBundle.toFixedRankMap`: the inclusion `E(d) ⟶ E(d')` of vector bundles;
 * `IwahoriBundle.periodIso`: the isomorphism `E(d) ≅ E(d + n·i)(-Dᵢ)`;
 * `IwahoriBundle.faithful_toFixedRank`: a morphism is determined by its component on any `E(d)`;
 * `IwahoriBundle.full_toFixedRank_one`: in rank one there is no choice of flags, in the sense that
@@ -255,6 +256,28 @@ theorem toFixedRank_map_eq_iff {E F : IwahoriBundle D n} {φ : E ⟶ F}
   -- The two sides are now the same equality of morphisms of sheaves of modules, stated between the
   -- members `E(d)`, `F(d)` and between the values of `toFixedRank`, which are these by definition.
   exact ⟨fun h ↦ h ▸ rfl, fun h ↦ by ext : 2; exact h⟩
+
+/-- The inclusion `E(d) ⟶ E(d')` of members of an Iwahori bundle, as a morphism of vector bundles of
+rank `n`. -/
+def toFixedRankMap (E : IwahoriBundle D n) (f : d ⟶ d') :
+    (toFixedRank D n d).obj E ⟶ (toFixedRank D n d').obj E :=
+  ObjectProperty.homMk (ObjectProperty.homMk (E.obj.map f))
+
+/-- The morphism of sheaves of modules underlying `toFixedRankMap`. -/
+@[simp]
+theorem toFixedRankMap_hom_hom (E : IwahoriBundle D n) (f : d ⟶ d') :
+    (E.toFixedRankMap f).hom.hom = E.obj.map f :=
+  (rfl)
+
+/-- The inclusions of the members of an Iwahori bundle compose. -/
+@[reassoc]
+theorem toFixedRankMap_comp (E : IwahoriBundle D n) {d'' : σ →₀ ℤ} (f : d ⟶ d') (g : d' ⟶ d'') :
+    E.toFixedRankMap f ≫ E.toFixedRankMap g = E.toFixedRankMap (f ≫ g) := by
+  ext : 2
+  exact (E.obj.map_comp f g).symm
+
+instance (E : IwahoriBundle D n) (f : d ⟶ d') : Mono (E.toFixedRankMap f).hom.hom :=
+  inferInstanceAs (Mono (E.obj.map f))
 
 section Period
 

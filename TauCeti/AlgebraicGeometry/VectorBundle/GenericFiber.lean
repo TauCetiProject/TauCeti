@@ -790,6 +790,14 @@ theorem genericFiber_map_injective {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F
   rw [← ModuleCat.mono_iff_injective, genericFiber_map_hom]
   infer_instance
 
+/-- The generic fiber sends a monomorphism between vector bundles of the same generic rank to a
+bijective map. -/
+theorem genericFiber_map_bijective {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) [Mono f.hom]
+    (h : E.rank (genericPoint X) = F.rank (genericPoint X)) :
+    Function.Bijective ((genericFiber X).map f).hom.hom :=
+  ⟨genericFiber_map_injective f, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (by rw [finrank_genericFiber, finrank_genericFiber, h])).mp (genericFiber_map_injective f)⟩
+
 /-- The generic fiber sends an epimorphism of sheaves to a surjective map. -/
 theorem genericFiber_map_surjective {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) [Epi f.hom] :
     Function.Surjective ((genericFiber X).map f).hom := by

@@ -311,6 +311,16 @@ instance : Mono (E.saturatedSubbundleι W hX).hom := by
   rw [saturatedSubbundleι_hom]
   exact inferInstanceAs (Mono (E.saturatedSubsheaf W).ι)
 
+/-- The quotient of a vector bundle on a normal curve by a saturated subbundle is a vector
+bundle. -/
+theorem isFiniteLocallyFree_cokernel_saturatedSubbundleι :
+    Scheme.Modules.isFiniteLocallyFree X (Limits.cokernel (E.saturatedSubbundleι W hX).hom) := by
+  rw [saturatedSubbundleι_hom]
+  exact (Scheme.Modules.isFiniteLocallyFree X).prop_of_iso
+    ((E.saturatedSubsheaf W).isColimit.coconePointUniqueUpToIso (Limits.colimit.isColimit _))
+    ((Scheme.Modules.AffineSubmoduleData.isLocallySplit_iff_isFiniteLocallyFree_quotient
+      E.property).mp (E.isLocallySplit_saturatedSubsheaf W hX))
+
 /-- **The generic fiber of a saturated subbundle**: the inclusion of the saturated subbundle of `W`
 identifies its generic fiber with `W`. -/
 theorem range_genericFiber_map_saturatedSubbundleι :
