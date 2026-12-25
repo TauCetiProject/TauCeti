@@ -12,9 +12,10 @@ import TauCeti.Data.Nat.GCD
 /-!
 # Weighted circle actions with a common weight factor
 
-Let `a` and `b` be positive weights, not necessarily coprime, and let `g = gcd(a, b)`. The circle
-acts on `ℂ²` by `u • (z₁, z₂) = (u ^ a z₁, u ^ b z₂)` (`TauCeti.Toric.weightedRotation a b u`) and
-preserves the ellipsoid `E : a |z₁|² + b |z₂|² = 2 ε` (`TauCeti.Toric.weightedEllipsoid a b ε`).
+Let `a` and `b` be natural numbers, the weights, not necessarily coprime, and let `g = gcd(a, b)`.
+The circle acts on `ℂ²` by `u • (z₁, z₂) = (u ^ a z₁, u ^ b z₂)`
+(`TauCeti.Toric.weightedRotation a b u`) and preserves the ellipsoid `E : a |z₁|² + b |z₂|² = 2 ε`
+(`TauCeti.Toric.weightedEllipsoid a b ε`).
 When `g > 1` this action is not effective: the stabilizer of every point off the two axes is the
 cyclic group of `g`-th roots of unity
 (`TauCeti.Toric.natCard_stabilizer_weightedEllipsoid_of_ne_zero`), so the generic isotropy is
@@ -40,8 +41,8 @@ coprime weights `a / g` and `b / g`, keeping the two actions distinct.
   line by the reduced power map `[z] ↦ [z₁ ^ (b / g) : z₂ ^ (a / g)]`
   (`TauCeti.Toric.reducedWeightedOrbitHomeomorph`). The axis `z₂ = 0` is the fibre over `[1 : 0]`
   and the axis `z₁ = 0` the fibre over `[0 : 1]`. The reduction is needed: the power map
-  `[z₁ ^ b : z₂ ^ a]` with the original weights separates the orbits exactly when the weights are
-  coprime (`TauCeti.Toric.forall_weightedHopf_eq_imp_mem_orbit_iff`).
+  `[z₁ ^ b : z₂ ^ a]` with the original weights, not both zero, separates the orbits exactly when
+  they are coprime (`TauCeti.Toric.forall_weightedHopf_eq_imp_mem_orbit_iff`).
 
 These are statements about the topology of the quotient and the isotropy of the action. The
 homeomorphism with the coprime quotient is the identity on points, but the original action retains
@@ -235,7 +236,7 @@ theorem forall_weightedHopf_eq_imp_mem_orbit_iff (h₀ : a ≠ 0 ∨ b ≠ 0) (h
         ∀ u : Circle, weightedRotation a b u z ≠ w by
     obtain ⟨z, hz, w, hw, hzw, hu⟩ := this
     obtain ⟨u, hu'⟩ := h ⟨w, hw⟩ ⟨z, hz⟩ (by simp only [weightedHopf_def, hzw])
-    exact hu u (congrArg Subtype.val hu')
+    exact hu u ((coe_smul_weightedEllipsoid u ⟨z, hz⟩).symm.trans (congrArg Subtype.val hu'))
   obtain ha | hb := h₀
   · exact exists_weightedHopfVector_eq_forall_weightedRotation_ne ha hab hε
   · obtain ⟨z, hz, w, hw, hzw, hu⟩ :=

@@ -18,7 +18,7 @@ import TauCeti.Analysis.Complex.Circle.Basic
 /-!
 # The weighted circle action on `ℂ²` and its ellipsoid quotient
 
-Let `a` and `b` be positive natural numbers. The circle acts on `ℂ²` with weights `a` and `b`,
+Let `a` and `b` be natural numbers. The circle acts on `ℂ²` with weights `a` and `b`,
 
 `u • (z₁, z₂) = (u ^ a z₁, u ^ b z₂)`
 
@@ -30,8 +30,9 @@ Let `a` and `b` be positive natural numbers. The circle acts on `ℂ²` with wei
 
 `E = {z ∈ ℂ² | a |z₁|² + b |z₂|² = 2 ε}`
 
-(`TauCeti.Toric.weightedEllipsoid a b ε`). It is compact and preserved by the action, which acts
-on it continuously. For `a = b = 1` this is the Hopf action on a round three-sphere.
+(`TauCeti.Toric.weightedEllipsoid a b ε`). It is preserved by the action, which acts on it
+continuously, and it is compact for positive weights. For `a = b = 1` this is the Hopf action on a
+round three-sphere.
 
 The isotropy of the action is read off from the weights:
 
@@ -47,20 +48,21 @@ The isotropy of the action is read off from the weights:
   points off the axes (`TauCeti.Toric.isLeast_weightedRotation_exp_neg_eq_self`), and least
   periods `2π / a` and `2π / b` on the axes `z₂ = 0` and `z₁ = 0`.
 
-When `a` and `b` are coprime and `ε > 0`, the reduced space `E / S¹` is a topological sphere with
-two isotropy points, whose cyclic stabilizers have orders `a` and `b` (nontrivial exactly when the
-weight exceeds `1`). Weights with a common factor are reduced to this case in
+When `a` and `b` are positive and coprime and `ε > 0`, the reduced space `E / S¹` is a topological
+sphere with two isotropy points, whose cyclic stabilizers have orders `a` and `b` (nontrivial
+exactly when the weight exceeds `1`). Weights with a common factor are reduced to this case in
 `TauCeti.Geometry.Toric.WeightedCircle.CommonFactor`.
 
 * **The quotient.** The weighted Hopf map `z ↦ [z₁ ^ b : z₂ ^ a]` to the complex projective line
   is invariant, because `u` multiplies both homogeneous coordinates by `u ^ (a b)`. Its fibres on
-  `E` are exactly the orbits: if `(z₁ ^ b, z₂ ^ a) = c (w₁ ^ b, w₂ ^ a)` for `z, w ∈ E`, comparing
-  the two sides of the defining equation of `E` forces `|c| = 1` and `|z_j| = |w_j|`, and the
-  quotients `z_j / w_j` are circle elements `u₁, u₂` with `u₁ ^ b = u₂ ^ a`. Since `a` and `b` are
+  `E` are exactly the orbits: for coprime weights, including `(0, 1)` and `(1, 0)`, and `ε > 0`, if
+  `(z₁ ^ b, z₂ ^ a) = c (w₁ ^ b, w₂ ^ a)` for `z, w ∈ E`, comparing the two sides of the defining
+  equation of `E` forces `|c| = 1` and `|z_j| = |w_j|`, and the quotients `z_j / w_j` are circle
+  elements `u₁, u₂` with `u₁ ^ b = u₂ ^ a`. Since `a` and `b` are
   coprime, a Bézout identity produces `v` with `v ^ a = u₁` and `v ^ b = u₂`
-  (`TauCeti.pow_eq_pow_iff_of_coprime'`), so that `z = v • w`. Every line is reached,
-  by scaling a choice of roots `(r₁, r₂)` with `r₁ ^ b = v₁` and `r₂ ^ a = v₂` along the weighted
-  real dilation `λ ↦ (λ ^ a r₁, λ ^ b r₂)` until it meets `E`. Since `E` is compact and the
+  (`TauCeti.pow_eq_pow_iff_of_coprime'`), so that `z = v • w`. For positive weights every line is
+  reached, by scaling a choice of roots `(r₁, r₂)` with `r₁ ^ b = v₁` and `r₂ ^ a = v₂` along the
+  weighted real dilation `λ ↦ (λ ^ a r₁, λ ^ b r₂)` until it meets `E`. Since `E` is compact and the
   projective line is Hausdorff, the induced continuous bijection is a homeomorphism
   `E / S¹ ≃ₜ ℂℙ¹` (`TauCeti.Toric.weightedOrbitHomeomorph`).
 * **The isotropy points.** The axis `z₂ = 0` of `E`, with stabilizers of order `a`, is the fibre
@@ -90,7 +92,7 @@ over the two poles are recorded separately and are not erased.
   `TauCeti.Toric.isLeast_weightedRotation_exp_neg_eq_self_of_snd_eq_zero`,
   `TauCeti.Toric.isLeast_weightedRotation_exp_neg_eq_self_of_fst_eq_zero`: the least periods
   `2π / gcd(a, b)`, `2π / a` and `2π / b` of the rotations off the axes and on the two axes.
-* `TauCeti.Toric.isCompact_weightedEllipsoid`: the ellipsoid is compact.
+* `TauCeti.Toric.isCompact_weightedEllipsoid`: the ellipsoid is compact for positive weights.
 * `TauCeti.Toric.natCard_stabilizer_weightedEllipsoid_of_ne_zero`: off the axes the stabilizer has
   order `gcd(a, b)`; `TauCeti.Toric.stabilizer_weightedEllipsoid_eq_bot`: for coprime weights the
   action is free off the axes.
@@ -99,9 +101,10 @@ over the two poles are recorded separately and are not erased.
   have orders `a` and `b`; `TauCeti.Toric.finite_stabilizer_weightedEllipsoid` and
   `TauCeti.Toric.isCyclic_stabilizer_weightedEllipsoid`: every stabilizer on the ellipsoid is
   finite cyclic.
-* `TauCeti.Toric.weightedHopf_eq_weightedHopf_iff`: the fibres of the weighted Hopf map are the
-  orbits.
-* `TauCeti.Toric.weightedHopf_surjective`: the weighted Hopf map is surjective.
+* `TauCeti.Toric.weightedHopf_eq_weightedHopf_iff`: for coprime weights, the fibres of the weighted
+  Hopf map are the orbits.
+* `TauCeti.Toric.weightedHopf_surjective`: for positive weights, the weighted Hopf map is
+  surjective.
 * `TauCeti.Toric.weightedHopf_eq_mk_iff_snd_eq_zero`,
   `TauCeti.Toric.weightedHopf_eq_mk_iff_fst_eq_zero`: the fibres over the two poles are the axes.
 
@@ -418,7 +421,6 @@ theorem finite_stabilizer_weightedEllipsoid (hε : 0 < ε) (z : weightedEllipsoi
   have : NeZero n := ⟨hn⟩
   have hle : MulAction.stabilizer Circle z ≤ (powMonoidHom n : Circle →* Circle).ker :=
     fun u h ↦ by simpa using hu u h
-  have := Finite.of_equiv _ (powMonoidHomKerEquivRootsOfUnity (G := Circle) n).toEquiv.symm
   exact Finite.of_injective _ (Subgroup.inclusion_injective hle)
 
 /-- **Every stabilizer on the ellipsoid is cyclic** for `ε > 0`, being a finite subgroup of the
@@ -464,9 +466,7 @@ theorem weightedHopfVector_ne_zero (hε : 0 < ε) {z : ℂ × ℂ} (hz : z ∈ w
   linarith
 
 /-- If the weighted Hopf vectors of two points of the ellipsoid are proportional and the weights are
-not both zero, the two points have coordinates of equal moduli. Comparing
-`|z₁| ^ b = |c| |w₁| ^ b` and `|z₂| ^ a = |c| |w₂| ^ a` with the defining equation of the ellipsoid
-forces `|c| = 1`. -/
+not both zero, the two points have coordinates of equal moduli. -/
 theorem norm_eq_of_weightedHopfVector_eq_smul (hab : a ≠ 0 ∨ b ≠ 0) {z w : ℂ × ℂ}
     (hz : z ∈ weightedEllipsoid a b ε) (hw : w ∈ weightedEllipsoid a b ε) {c : ℂ}
     (h : weightedHopfVector a b z = c • weightedHopfVector a b w) :
@@ -528,8 +528,8 @@ theorem exists_weightedRotation_eq_of_weightedHopfVector_eq_smul (hab : a.Coprim
     (hw : w ∈ weightedEllipsoid a b ε) {c : ℂ}
     (h : weightedHopfVector a b z = c • weightedHopfVector a b w) :
     ∃ u : Circle, weightedRotation a b u w = z := by
-  have h₀ : a ≠ 0 ∨ b ≠ 0 := not_and_or.1 fun h ↦ by simp [h] at hab
-  obtain ⟨n₁, n₂⟩ := norm_eq_of_weightedHopfVector_eq_smul h₀ hz hw h
+  obtain ⟨n₁, n₂⟩ := norm_eq_of_weightedHopfVector_eq_smul
+    (Nat.coprime_iff_isRelPrime.1 hab).ne_zero_or_ne_zero hz hw h
   have h₁ : z.1 ^ b = c * w.1 ^ b := by simpa using congrFun h 0
   have h₂ : z.2 ^ a = c * w.2 ^ a := by simpa using congrFun h 1
   -- A circle element `v` with `v ^ a = z₁ / w₁` (when `w₁ ≠ 0`) and `v ^ b = z₂ / w₂`
@@ -632,7 +632,7 @@ theorem weightedHopf_eq_weightedHopf_iff (hab : a.Coprime b) (hε : 0 < ε)
     obtain ⟨u, hu⟩ := exists_weightedRotation_eq_of_weightedHopfVector_eq_smul hab z.property
         w.property
       hc.symm
-    exact ⟨u, Subtype.ext hu⟩
+    exact ⟨u, Subtype.ext (by rw [coe_smul_weightedEllipsoid, hu])⟩
   · rintro ⟨u, rfl⟩
     exact weightedHopf_smul hε u w
 
