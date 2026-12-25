@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.PowerSeries.Borel
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Data.Nat.Factorial.Field
-import TauCeti.Order.Partition.Finpartition
+import TauCeti.Order.Partition.Equiv
 import TauCeti.Order.Partition.MarkedPart
 import TauCeti.Order.Partition.Surjection
 import TauCeti.RingTheory.Derivation.Basic
