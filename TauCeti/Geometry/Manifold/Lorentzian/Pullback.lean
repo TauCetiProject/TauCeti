@@ -9,9 +9,10 @@ public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import TauCeti.Geometry.Manifold.Lorentzian.Restriction
 public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
 public import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Pullback
 
 /-!
-# Pulling back and restricting time orientations
+# Pulling back Lorentzian metrics and time orientations
 
 Let `g` and `g'` be Lorentzian metrics on `M` and `N`, of any classes `C^k`, continuous metrics
 included, and let `f : M → N` be a `C¹` map whose differential is invertible at every point and
@@ -21,6 +22,8 @@ pulls `g'` back to `g`:
 
 A smooth local isometry `ContMDiffNondegenerateMetric.IsLocalIsometry` between smooth Lorentzian
 metrics is such a map, and so is the inclusion of an open submanifold with the restricted metric.
+If `f` is of class `C^(k+1)` with invertible differentials and `g'` is of class `C^k`, then the
+pullback `TauCeti.Manifold.LorentzianMetric.pullback` of `g'` is such a metric `g`.
 A timelike vector field `T` of `g'` then pulls back to the timelike vector field
 `x ↦ (df_x)⁻¹ (T (f x))` of `g`, which is continuous because the inverse of the differential of a
 `C¹` map depends continuously on the point. Equivalent fields have equivalent pullbacks, so every
@@ -37,6 +40,7 @@ restriction to a nonempty open set, loses no information.
 
 ## Main definitions
 
+* `TauCeti.Manifold.LorentzianMetric.pullback`: the pullback of a Lorentzian metric.
 * `TauCeti.Manifold.LorentzianMetric.TimelikeVectorField.pullback`: the pullback of a timelike
   vector field.
 * `TauCeti.Manifold.LorentzianMetric.TimelikeVectorField.restrict`: the restriction of a timelike
@@ -87,6 +91,42 @@ namespace TauCeti.Manifold.LorentzianMetric
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {k : ℕ∞ω}
+
+/-! ### Pullback of Lorentzian metrics -/
+
+section Metric
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] {f : M → N}
+
+/-- The pullback of a Lorentzian metric `g` of class `C^k` along a map `f` of class `C^(k+1)` with
+invertible differentials: the Lorentzian metric pairing `v` and `w` as `g` pairs `df_x v` and
+`df_x w`. -/
+def pullback (g : LorentzianMetric J N k) (hf : ContMDiff I J (k + 1) f)
+    (hdf : ∀ x, (mfderiv I J f x).IsInvertible) : LorentzianMetric I M k :=
+  ⟨g.val.pullback hf hdf, (ContMDiffNondegenerateMetric.isLorentzian_iff_signature _).mpr
+    fun x ↦ by
+      rw [ContMDiffNondegenerateMetric.signature_pullback]
+      exact (g.val.isLorentzian_iff_signature.mp g.property) (f x)⟩
+
+variable (g : LorentzianMetric J N k) (hf : ContMDiff I J (k + 1) f)
+  (hdf : ∀ x, (mfderiv I J f x).IsInvertible)
+
+/-- The nondegenerate metric underlying the pullback of a Lorentzian metric is the pullback of the
+underlying nondegenerate metric. -/
+@[simp]
+theorem val_pullback : (g.pullback hf hdf).val = g.val.pullback hf hdf :=
+  (rfl)
+
+/-- The pullback metric pairs two tangent vectors as `g` pairs their images under the
+differential. -/
+@[simp]
+theorem pullback_apply (x : M) (v w : TangentSpace I x) :
+    g.pullback hf hdf x v w = g (f x) (mfderiv I J f x v) (mfderiv I J f x w) := by
+  rw [← val_apply, val_pullback, ContMDiffNondegenerateMetric.pullback_apply, val_apply]
+
+end Metric
 
 variable [CompleteSpace E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]

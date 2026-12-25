@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Covering.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.Basic
 public import TauCeti.Logic.Function.Fiber
+import TauCeti.Topology.Covering.TwoSheeted
 
 /-!
 # The orientation double cover of a real vector bundle
@@ -485,36 +486,9 @@ theorem exists_section_of_isClopen [PreconnectedSpace B] (hι : Fintype.card ι 
     {C : Set (VectorBundleOrientationCover F E ι)} (hC : IsClopen C) (hC₀ : C.Nonempty)
     (hCuniv : C ≠ univ) :
     ∃ s : B → VectorBundleOrientationCover F E ι,
-      Continuous s ∧ (∀ b, (s b).proj = b) ∧ range s = C := by
-  classical
-  have hdeck := deck_mem_iff_notMem_of_isClopen hι hC hC₀ hCuniv
-  -- Choose any point over `b`, and replace it by the other point of its fibre if it is not
-  -- in `C`.
-  let r := Function.surjInv (surjective_proj (F := F) (E := E) hι)
-  let s : B → VectorBundleOrientationCover F E ι := fun b ↦ if r b ∈ C then r b else deck (r b)
-  have hsC (b : B) : s b ∈ C := by
-    by_cases h : r b ∈ C
-    · simp only [s, h, ↓reduceIte]
-    · simpa only [s, h, ↓reduceIte] using (hdeck _).2 h
-  have hsproj (b : B) : (s b).proj = b := by
-    by_cases h : r b ∈ C
-    · simpa only [s, h, ↓reduceIte] using Function.surjInv_eq _ b
-    · simpa only [s, h, ↓reduceIte, proj_deck] using Function.surjInv_eq _ b
-  have hsunique (q) (hq : q ∈ C) : s q.proj = q := by
-    rcases eq_or_eq_deck hι (hsproj q.proj) with h | h
-    · exact h
-    · exact absurd (h ▸ hsC q.proj) ((hdeck q).1 · hq)
-  refine ⟨s, continuous_def.2 fun V hV ↦ ?_, hsproj, (range_subset_iff.2 hsC).antisymm
-    fun q hq ↦ ⟨q.proj, hsunique q hq⟩⟩
-  -- The preimage of an open set `V` is the image of the open set `V ∩ C` under the projection,
-  -- which is an open map.
-  have hpre : s ⁻¹' V = proj '' (V ∩ C) := by
-    ext b
-    refine ⟨fun hb ↦ ⟨s b, ⟨hb, hsC b⟩, hsproj b⟩, ?_⟩
-    rintro ⟨q, ⟨hqV, hqC⟩, rfl⟩
-    rwa [mem_preimage, hsunique q hqC]
-  rw [hpre]
-  exact (isCoveringMap_proj (F := F) (E := E) hι).isOpenMap _ (hV.inter hC.isOpen)
+      Continuous s ∧ (∀ b, (s b).proj = b) ∧ range s = C :=
+  (isCoveringMap_proj (F := F) (E := E) hι).exists_rightInverse_of_isClopen (ncard_fiber hι) hC hC₀
+    hCuniv
 
 /-- **Paths over a trivializing set stay in a sheet**: a path in the orientation double cover over
 the base set of a trivialization `e` of the atlas, starting in the sheet read as `ω`, stays in that
@@ -839,24 +813,10 @@ variable [FiniteDimensional ℝ F]
 double cover is disconnected. -/
 theorem nonempty_iff_not_connectedSpace [ConnectedSpace B] (hι : Fintype.card ι = finrank ℝ F) :
     Nonempty (VectorBundleOrientation F E ι) ↔
-      ¬ ConnectedSpace (VectorBundleOrientationCover F E ι) := by
-  obtain ⟨b₀⟩ := ‹ConnectedSpace B›.toNonempty
-  refine ⟨fun ⟨o⟩ hconn ↦ ?_, fun hnc ↦ ?_⟩
-  · -- The image of the section given by `o` is a nonempty proper clopen subset of the cover.
-    rcases isClopen_iff.1 (o.isClopen_setOf_orientation_eq hι) with h | h
-    · exact (h.subset (show (⟨b₀, o b₀⟩ : VectorBundleOrientationCover F E ι) ∈ _ from rfl)).elim
-    · have hmem : VectorBundleOrientationCover.deck
-          (⟨b₀, o b₀⟩ : VectorBundleOrientationCover F E ι) ∈
-          {p : VectorBundleOrientationCover F E ι | p.orientation = o p.proj} := h ▸ mem_univ _
-      exact Module.Ray.ne_neg_self (o b₀) hmem.symm
-  · -- A nonempty proper clopen subset of the cover is the image of a continuous section.
-    obtain ⟨p₀, -⟩ := VectorBundleOrientationCover.surjective_proj (F := F) (E := E) hι b₀
-    rw [connectedSpace_iff_clopen] at hnc
-    push Not at hnc
-    obtain ⟨C, hC, hC₀, hCuniv⟩ := hnc ⟨p₀⟩
-    obtain ⟨s, hs, hsproj, -⟩ :=
-      VectorBundleOrientationCover.exists_section_of_isClopen hι hC hC₀ hCuniv
-    exact (nonempty_iff_exists_section hι).2 ⟨s, hs, hsproj⟩
+      ¬ ConnectedSpace (VectorBundleOrientationCover F E ι) :=
+  (nonempty_iff_exists_section hι).trans
+    ((VectorBundleOrientationCover.isCoveringMap_proj (F := F) (E := E)
+      hι).exists_rightInverse_iff_not_connectedSpace (VectorBundleOrientationCover.ncard_fiber hι))
 
 end VectorBundleOrientation
 
