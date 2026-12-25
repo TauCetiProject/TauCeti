@@ -8,6 +8,8 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import TauCeti.Combinatorics.SimpleGraph.ExtensionProperty
 
+import TauCeti.Logic.Function.Update
+
 /-!
 # Bounded extension properties of simple graphs
 
@@ -157,12 +159,9 @@ theorem HasExtensionPropertyUpTo.nonempty_embedding {G : SimpleGraph V} {n : ℕ
         ⟨hzadj ⟨u, hu⟩, hzne ⟨u, hu⟩⟩
       have hne {u : W} (hu : u ∈ s) : u ≠ w := ne_of_mem_of_not_mem hu hw
       refine ⟨Function.update f w z, ?_, ?_⟩
-      · rw [coe_insert, Set.injOn_insert (by simpa using hw)]
-        refine ⟨fun u hu v hv huv ↦ hf hu hv ?_, ?_⟩
-        · simpa [Function.update_of_ne (hne hu), Function.update_of_ne (hne hv)] using huv
-        · rintro ⟨u, hu, hzu⟩
-          simp only [Function.update_self, Function.update_of_ne (hne hu)] at hzu
-          exact (hz u hu).2 hzu.symm
+      · exact Set.injOn_update_of_injOn_diff
+          (hf.mono fun u hu ↦ mem_of_mem_insert_of_ne (mem_coe.mp hu.1) hu.2)
+          fun u hu huw ↦ ((hz u (mem_of_mem_insert_of_ne (mem_coe.mp hu) huw)).2).symm
       · simp only [mem_insert]
         rintro u (rfl | hu) v (rfl | hv)
         · simp

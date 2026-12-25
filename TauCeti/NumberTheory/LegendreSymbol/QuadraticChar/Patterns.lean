@@ -209,9 +209,7 @@ theorem exists_notMem_forall_quadraticChar_sub_eq (hF : ringChar F ≠ 2) {n : �
       rwa [hM, mul_pow, ← pow_mul, mul_comm (m - 1) 2, pow_mul, show (2 : ℝ) ^ 2 = 4 by norm_num]
     exact Real.lt_sqrt (by positivity) |>.mpr hsq
   -- Since `2 ^ m ≥ 2`, the coefficient of `√q` in the error term is at most `M - 1`.
-  have h2m : (2 : ℝ) ≤ 2 ^ m := by
-    calc (2 : ℝ) = 2 ^ 1 := (pow_one 2).symm
-      _ ≤ 2 ^ m := pow_le_pow_right₀ (by norm_num) hm₁
+  have h2m : (2 : ℝ) ≤ 2 ^ m := le_self_pow₀ (by norm_num) (by omega)
   have hcoef : (M - 2 ^ m + 1) * √(Nat.card F) ≤ (M - 1) * √(Nat.card F) :=
     mul_le_mul_of_nonneg_right (by linarith) (Real.sqrt_nonneg _)
   have hsqrt := Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) (Nat.card F))
