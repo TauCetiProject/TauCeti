@@ -120,7 +120,8 @@ theorem TauCeti.exists_forall_smul_ne {G α : Type*} [Group G] [MulAction G α]
     (mt Subgroup.conjugatesOfSet_eq_univ_iff.mp hne)
   refine ⟨g, fun b hb ↦ hg ?_⟩
   obtain ⟨c, rfl⟩ := exists_smul_eq G a b
-  refine Group.mem_conjugatesOfSet_iff.mpr ⟨c⁻¹ * g * c, ?_, isConj_iff.mpr ⟨c, by simp [mul_assoc]⟩⟩
+  refine Group.mem_conjugatesOfSet_iff.mpr
+    ⟨c⁻¹ * g * c, ?_, isConj_iff.mpr ⟨c, by simp [mul_assoc]⟩⟩
   rw [SetLike.mem_coe, mem_stabilizer_iff, mul_smul, mul_smul, hb, inv_smul_smul]
 
 namespace Group
