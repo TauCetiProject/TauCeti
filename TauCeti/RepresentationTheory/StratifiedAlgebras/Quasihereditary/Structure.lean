@@ -110,6 +110,17 @@ variable {hι}
 def toStructure (X : EssentialPresentation hι) : QuasihereditaryStructure D :=
   ofOrder X.order X.quasihereditary
 
+/-- Forgetting the presentation gives the structure of its underlying order. -/
+theorem toStructure_eq_ofOrder (X : EssentialPresentation hι) :
+    X.toStructure = QuasihereditaryStructure.ofOrder X.order X.quasihereditary :=
+  (rfl)
+
+@[simp]
+theorem standardFiltered_toStructure (X : EssentialPresentation hι) :
+    X.toStructure.standardFiltered =
+      (ExactStructure.abelian _).hasFiniteFlag (letI := X.order; standardObjects D.P Set.univ) :=
+  (rfl)
+
 /-- Essential presentations are determined by their filtered classes. -/
 theorem toStructure_injective : Function.Injective (toStructure (hι := hι)) := by
   intro X Y e
@@ -132,13 +143,8 @@ def ofOrder (r : PartialOrder I) (hr : letI := r; IsQuasihereditary D) :
     EssentialPresentation hι where
   order := essentialOrder (r := r) hι
   quasihereditary := IsQuasihereditary.isQuasihereditary_essentialOrder (r := r) hr hι
-  essential := by
-    let := r
-    have ha := IsQuasihereditary.isAdapted (r := r) hr
-    obtain ⟨hs, he⟩ := (ha.essentialLE_le_iff_isAdapted_and_nonempty_iso_standardQuotient
-      (r := r) hι (essentialOrder hι)).mp (essentialOrder_le hι).ge
-    exact ((ha.essentialOrder_eq_iff_nonempty_iso_standardQuotient (r := r) hι
-      (essentialOrder hι) hs).mpr he).symm
+  essential := (IsQuasihereditary.isAdapted (r := r) hr).essentialOrder_essentialOrder
+    (r := r) hι
 
 @[simp]
 theorem order_ofOrder (r : PartialOrder I) (hr : letI := r; IsQuasihereditary D) :
