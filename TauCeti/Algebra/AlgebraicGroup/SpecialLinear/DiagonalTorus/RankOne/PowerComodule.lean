@@ -33,7 +33,8 @@ All of the following are in the namespace `TauCeti.SpecialLinear`.
 
 * `powerRepresentation`: the representation `W_n`, for `n ≥ 1`.
 * `torusNormalizerSign`: the sign character `a d + b c`.
-* `finrank_cocharacterWeightSpace_powerRepresentation`: the weights of `W_n`.
+* `finrank_cocharacterWeightSpace_powerRepresentation`,
+  `cocharacterWeightSpace_powerRepresentation_eq_bot_iff`: the weights of `W_n`.
 
 ## References
 
@@ -192,15 +193,23 @@ theorem finrank_cocharacterWeightSpace_powerRepresentation (n : ℕ+) (m : ℤ) 
   simp only [cons_val_zero, cons_val_one]
   grind
 
+/-- An integer `m` is not a weight of `W_n` exactly when `m` is different from `n` and `-n`. -/
+@[simp]
+theorem cocharacterWeightSpace_powerRepresentation_eq_bot_iff (n : ℕ+) (m : ℤ) :
+    (torusNormalizerCocharacter k).cocharacterWeightSpace (powerRepresentation k n) m = ⊥ ↔
+      m.natAbs ≠ n := by
+  rw [← Submodule.finrank_eq_zero, finrank_cocharacterWeightSpace_powerRepresentation]
+  simp
+
 /-- The trivial character has weight `0`. -/
-theorem cocharacterWeightSpace_one_line (m : ℤ) :
+theorem cocharacterWeightSpace_line_one (m : ℤ) :
     (torusNormalizerCocharacter k).cocharacterWeightSpace
       (1 : GroupLike k (torusNormalizer k)).line m = if m = 0 then ⊤ else ⊥ :=
   -- The line of `g` is by definition `k` with the comodule structure `Comodule.groupLike g`.
   BialgHom.cocharacterWeightSpace_groupLike _ k _ (by simp) m
 
 /-- The sign character has weight `0`, like the trivial character. -/
-theorem cocharacterWeightSpace_torusNormalizerSign_line (m : ℤ) :
+theorem cocharacterWeightSpace_line_torusNormalizerSign (m : ℤ) :
     (torusNormalizerCocharacter k).cocharacterWeightSpace (torusNormalizerSign k).line m =
       if m = 0 then ⊤ else ⊥ :=
   -- The line of `g` is by definition `k` with the comodule structure `Comodule.groupLike g`.

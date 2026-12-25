@@ -127,9 +127,8 @@ theorem map_torusNormalizerWeylPoint_cocharacterWeightSpace :
   rw [neg_neg] at hw
   refine ⟨((-1 : kˣ) ^ n : kˣ) • Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v,
     Submodule.smul_mem _ _ hw, ?_⟩
-  rw [Units.smul_def, map_smul, basePointsRepresentation_torusNormalizerWeylPoint_apply_apply hv,
-    smul_smul, ← Units.val_mul, ← _root_.zpow_add, add_neg_cancel, zpow_zero, Units.val_one,
-    one_smul]
+  rw [Units.smul_def, map_smul, basePointsRepresentation_torusNormalizerWeylPoint_apply_apply hv]
+  simp [smul_smul]
 
 variable (k V) in
 /-- Every nonzero representation of the normalizer of the diagonal torus has a nonzero vector of
@@ -227,14 +226,14 @@ noncomputable def powerRepresentationLift (n : ℕ+) (v : V)
 
 /-- The morphism `W_n → V` given by `v` sends the first basis vector to `v`. -/
 @[simp]
-theorem powerRepresentationLift_basis_zero (n : ℕ+) (v : V)
+theorem powerRepresentationLift_powerRepresentationBasis_zero (n : ℕ+) (v : V)
     (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V (n : ℕ)) :
     powerRepresentationLift n v hv (powerRepresentationBasis k n 0) = v :=
   (powerRepresentationBasis k n).constr_basis k _ 0
 
 /-- The morphism `W_n → V` given by `v` sends the second basis vector to `w v`. -/
 @[simp]
-theorem powerRepresentationLift_basis_one (n : ℕ+) (v : V)
+theorem powerRepresentationLift_powerRepresentationBasis_one (n : ℕ+) (v : V)
     (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V (n : ℕ)) :
     powerRepresentationLift n v hv (powerRepresentationBasis k n 1) =
       Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v :=
@@ -290,12 +289,12 @@ instance isSimpleOrder_powerRepresentation (n : ℕ+) :
     rw [Subcomodule.subtype_apply] at hv'
     exact ⟨m, v, v.property, fun h ↦ hv0 (Subtype.ext h), hv'⟩
   -- The only such weight is `n`, and its weight space is the line spanned by `b 0`.
-  have hfin := finrank_cocharacterWeightSpace_powerRepresentation (k := k) n m
   have hm : m = n := by
     by_contra h
-    rw [Int.natAbs_natCast, ite_eq_right h, Submodule.finrank_eq_zero] at hfin
-    exact hp0 ((Submodule.eq_bot_iff _).mp hfin p hp)
+    exact hp0 ((Submodule.eq_bot_iff _).mp
+      ((cocharacterWeightSpace_powerRepresentation_eq_bot_iff n m).mpr h) p hp)
   subst hm
+  have hfin := finrank_cocharacterWeightSpace_powerRepresentation (k := k) n (n : ℕ)
   rw [Int.natAbs_natCast, ite_eq_left rfl] at hfin
   obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (⟨p, hp⟩ : (torusNormalizerCocharacter
     k).cocharacterWeightSpace (powerRepresentation k n) (n : ℕ))
@@ -322,7 +321,7 @@ theorem powerRepresentationLift_bijective (n : ℕ+) {v : L} (hv0 : v ≠ 0)
     (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace L (n : ℕ)) :
     Function.Bijective (powerRepresentationLift n v hv) :=
   Comodule.Hom.bijective_of_ne_zero fun h ↦ hv0 <| by
-    rw [← powerRepresentationLift_basis_zero n v hv, h, Comodule.Hom.zero_apply]
+    rw [← powerRepresentationLift_powerRepresentationBasis_zero n v hv, h, Comodule.Hom.zero_apply]
 
 variable (L) in
 /-- **The simple representations of the normalizer of the diagonal torus of `SL₂`.** Over every
@@ -377,16 +376,15 @@ theorem torusNormalizer_exists_forall_cocharacterWeightSpace_ne_bot_iff :
     ⟨f, hf⟩ | ⟨f, hf⟩ | ⟨n, f, hf⟩
   · refine ⟨0, fun m ↦ ?_⟩
     rw [Ne, ← BialgHom.cocharacterWeightSpace_eq_bot_iff_of_bijective _ f hf,
-      cocharacterWeightSpace_one_line]
+      cocharacterWeightSpace_line_one]
     simp
   · refine ⟨0, fun m ↦ ?_⟩
     rw [Ne, ← BialgHom.cocharacterWeightSpace_eq_bot_iff_of_bijective _ f hf,
-      cocharacterWeightSpace_torusNormalizerSign_line]
+      cocharacterWeightSpace_line_torusNormalizerSign]
     simp
   · refine ⟨n, fun m ↦ ?_⟩
     rw [Ne, ← BialgHom.cocharacterWeightSpace_eq_bot_iff_of_bijective _ f hf,
-      ← Submodule.finrank_eq_zero, finrank_cocharacterWeightSpace_powerRepresentation]
-    simp
+      cocharacterWeightSpace_powerRepresentation_eq_bot_iff, not_not]
 
 variable (L) in
 /-- **A simple representation of the normalizer of the diagonal torus of `SL₂` has a single
@@ -403,9 +401,6 @@ theorem exists_hom_powerRepresentation_bijective_iff {m n : ℕ+} :
   constructor
   · rintro ⟨f, hf⟩
     have h := (torusNormalizerCocharacter k).cocharacterWeightSpace_eq_bot_iff_of_bijective f hf m
-    rw [← Submodule.finrank_eq_zero, ← Submodule.finrank_eq_zero,
-      finrank_cocharacterWeightSpace_powerRepresentation,
-      finrank_cocharacterWeightSpace_powerRepresentation, Int.natAbs_natCast] at h
     simpa using h
   · rintro rfl
     exact ⟨Comodule.Hom.id _ _ _, Function.bijective_id⟩
@@ -422,8 +417,8 @@ theorem torusNormalizer_exists_hom_line_bijective
   · exact .inl h
   · exact .inr h
   · rw [Ne, ← BialgHom.cocharacterWeightSpace_eq_bot_iff_of_bijective _ f hf,
-      ← Submodule.finrank_eq_zero, finrank_cocharacterWeightSpace_powerRepresentation] at hL
-    simp [n.ne_zero.symm] at hL
+      cocharacterWeightSpace_powerRepresentation_eq_bot_iff, not_not] at hL
+    exact absurd hL.symm n.ne_zero
 
 /-- **Simple representations with the same highest weight.** Two simple representations of the
 normalizer of the diagonal torus of `SL₂` with a common weight `n ≥ 0` are isomorphic if `n` is
@@ -459,7 +454,7 @@ theorem torusNormalizer_exists_hom_bijective_of_ne_bot {L' : Type w} [AddCommGro
 end Classification
 
 /-- **The trivial and the sign character are isomorphic exactly in characteristic two.** -/
-theorem exists_hom_one_line_torusNormalizerSign_line_bijective_iff :
+theorem exists_hom_line_one_line_torusNormalizerSign_bijective_iff :
     (∃ f : Comodule.Hom k (torusNormalizer k) (1 : GroupLike k (torusNormalizer k)).line
       (torusNormalizerSign k).line, Function.Bijective f) ↔ (2 : k) = 0 := by
   rw [GroupLike.exists_hom_line_bijective_iff, eq_comm, torusNormalizerSign_eq_one_iff]
@@ -476,10 +471,10 @@ theorem torusNormalizer_forall_exists_hom_bijective_iff :
           ∃ f : Comodule.Hom k (torusNormalizer k) L L', Function.Bijective f) ↔ (2 : k) = 0 := by
   refine ⟨fun h ↦ ?_, fun h2 L L' _ _ n hL hL' ↦
     torusNormalizer_exists_hom_bijective_of_ne_bot (.inr h2) hL hL'⟩
-  refine exists_hom_one_line_torusNormalizerSign_line_bijective_iff.mp (h _ _ 0 ?_ ?_)
-  · rw [Nat.cast_zero, cocharacterWeightSpace_one_line, ite_eq_left rfl]
+  refine exists_hom_line_one_line_torusNormalizerSign_bijective_iff.mp (h _ _ 0 ?_ ?_)
+  · rw [Nat.cast_zero, cocharacterWeightSpace_line_one, ite_eq_left rfl]
     exact top_ne_bot
-  · rw [Nat.cast_zero, cocharacterWeightSpace_torusNormalizerSign_line, ite_eq_left rfl]
+  · rw [Nat.cast_zero, cocharacterWeightSpace_line_torusNormalizerSign, ite_eq_left rfl]
     exact top_ne_bot
 
 end TauCeti.SpecialLinear
