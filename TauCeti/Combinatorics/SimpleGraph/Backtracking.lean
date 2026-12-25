@@ -32,10 +32,14 @@ of a graph and by the traces of the powers of its Hashimoto matrix.
 
 * `SimpleGraph.exists_nonBacktrackingDartAdj_iff`: a dart has a non-backtracking successor exactly
   when its end has degree at least `2`.
+* `SimpleGraph.NonBacktrackingDartAdj.snd_sub_fst_eq_of_cycleGraph` shows that a non-backtracking
+  step on a cycle preserves the signed difference between the endpoints of a dart.
 * `SimpleGraph.Walk.isChain_ne_edges_iff`: no two consecutive edges of a walk coincide exactly
   when no dart of the walk is followed by its reverse.
 * `SimpleGraph.Walk.isChain_ne_edges_iff_getVert_ne`: no two consecutive edges of a walk coincide
   exactly when no vertex of the walk equals the vertex two steps further along.
+* `SimpleGraph.Walk.isChain_ne_edges_map`: a homomorphism that is injective on neighbourhoods
+  maps walks without backtracking to walks without backtracking.
 * `SimpleGraph.Walk.IsTrail.isChain_ne_symm_darts`: a trail does not backtrack.
 * `SimpleGraph.IsAcyclic.isPath_iff_isChain_darts`: in an acyclic graph a walk is a path exactly
   when it does not backtrack.
@@ -110,6 +114,19 @@ theorem exists_nonBacktrackingDartAdj_iff {d : G.Dart} [Fintype (G.neighborSet d
     obtain ⟨z, hz, hzd⟩ := Finset.exists_mem_ne h d.fst
     exact ⟨_, nonBacktrackingDartAdj_mk ((mem_neighborFinset _ _ _).mp hz) hzd⟩
 
+/-- A non-backtracking step on a cycle preserves the signed displacement of the dart. -/
+theorem NonBacktrackingDartAdj.snd_sub_fst_eq_of_cycleGraph {n : ℕ}
+    {a b : (cycleGraph n).Dart}
+    (h : (cycleGraph n).NonBacktrackingDartAdj a b) :
+    b.snd - b.fst = a.snd - a.fst := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le'
+    (Fin.nontrivial_iff_two_le.mp a.adj.nontrivial)
+  obtain ⟨hfst, hne⟩ := nonBacktrackingDartAdj_iff.mp h
+  have ha := cycleGraph_adj.mp a.adj
+  have hb := cycleGraph_adj.mp b.adj
+  have hrev : b.snd - b.fst ≠ a.fst - a.snd := by simpa [hfst] using hne
+  grind [neg_sub]
+
 namespace Walk
 
 /-- A nonempty walk and any walk with the same darts have the same starting vertex. -/
@@ -162,6 +179,25 @@ theorem isChain_ne_edges_iff_getVert_ne {u v : V} (p : G.Walk u v) :
         simp [h.ne, this]
       · simp only [length_cons] at hi ⊢
         omega
+
+/-- A homomorphism that is injective on every neighbourhood maps a walk whose consecutive edges
+are distinct to a walk whose consecutive edges are distinct. -/
+theorem isChain_ne_edges_map {W : Type*} {H : SimpleGraph W} {f : G →g H}
+    (hf : ∀ x, Set.InjOn f (G.neighborSet x)) {u v : V} {p : G.Walk u v}
+    (hp : p.edges.IsChain (· ≠ ·)) : (p.map f).edges.IsChain (· ≠ ·) := by
+  induction p with
+  | nil => simp
+  | cons h p ih =>
+    cases p with
+    | nil => simp
+    | cons h' p =>
+      rw [edges_cons, edges_cons, List.isChain_cons_cons] at hp
+      rw [map_cons, map_cons, edges_cons, edges_cons, List.isChain_cons_cons]
+      refine ⟨fun heq ↦ hp.1 ?_, by simpa using ih hp.2⟩
+      have hne : f _ ≠ f _ := (f.map_adj h).ne
+      have hfuw := (Sym2.eq_iff.mp heq).resolve_left fun h ↦ hne h.1
+      rw [hf _ (G.mem_neighborSet _ _ |>.2 h.symm) (G.mem_neighborSet _ _ |>.2 h') hfuw.1,
+        Sym2.eq_swap]
 
 /-- A closed walk is a *non-backtracking cycle* when none of its darts is followed by its reverse,
 including across the closing step: no dart of `p.darts ++ p.darts.take 1` is followed by its

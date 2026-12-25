@@ -161,6 +161,29 @@ theorem inertiaPadicKummerCharacter_eq_one_of_mem_unitFiltration_zero {u : Kˣ}
   simp [inertiaPadicKummerCharacter_apply,
     tameKummerCharacter_eq_one_of_mem_unitFiltration_zero hu]
 
+/-- For `p` prime to the residue characteristic, the level-`p` Kummer character of `a` is
+trivial on inertia exactly when `p` divides the normalized valuation of `a`. -/
+@[simp]
+theorem inertiaKummerCharacter_eq_one_iff_dvd {p : ℕ} (hp : p.Coprime (ringChar 𝓀[K])) (a : Kˣ) :
+    inertiaKummerCharacter K p hp a = 1 ↔ (p : ℤ) ∣ (normalizedValuation K a).toAdd := by
+  have : NeZero p := ⟨ne_zero_of_coprime_ringChar hp⟩
+  let := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar K hp
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) p
+  constructor
+  · intro h
+    obtain ⟨σ, hσ⟩ := proj_inertiaTameCharacter_surjective K
+      ⟨p, ne_zero_of_coprime_ringChar hp, hp⟩ hζ.toRootsOfUnity
+    have hr : IsPrimitiveRoot hζ.toRootsOfUnity p :=
+      IsPrimitiveRoot.coe_submonoidClass_iff.mp (IsPrimitiveRoot.coe_units_iff.mp hζ)
+    dsimp only at hσ
+    have he := inertiaKummerCharacter_apply_eq_proj_zpow hp a σ
+    rw [h, one_apply, hσ, eq_comm, hr.zpow_eq_one_iff_dvd] at he
+    exact he
+  · rintro ⟨n, hn⟩
+    ext σ : 1
+    rw [inertiaKummerCharacter_apply_eq_proj_zpow, hn, zpow_mul, zpow_natCast,
+      rootsOfUnity.pow_eq_one, one_zpow, one_apply]
+
 /-- A prime-to-residue-characteristic `ℓ`-adic Kummer tower is unramified exactly when its
 parameter has valuation zero. Divisibility of the valuation by `ℓ` does not suffice. -/
 @[simp]

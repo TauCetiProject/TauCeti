@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.SimpleGraph
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+public import Mathlib.MeasureTheory.Order.Lattice
 public import TauCeti.Combinatorics.SimpleGraph.Maps
+public import TauCeti.MeasureTheory.PiSystem
 
 /-!
 # Measurability of individual simple graphs and of relabelling
@@ -41,6 +43,8 @@ its cylinder masses are.
 * `SimpleGraph.measurable_comap` — pulling back along a map of vertex types is measurable;
 * `SimpleGraph.measurable_restrictFin` — taking a window is measurable;
 * `SimpleGraph.measurable_compl` — taking the complement is measurable;
+* `SimpleGraph.instMeasurableSup₂` and `SimpleGraph.instMeasurableInf₂` — the union and the
+  intersection of two graphs depend measurably on the pair;
 * `SimpleGraph.measurable_mem_edgeSet_apply` and `SimpleGraph.measurable_mem_edgeSet` — reading
   the edge indicator of one pair, or of all pairs, is measurable;
 * `SimpleGraph.measurable_fromEdgeSet_setOf` — the graph spanned by a family of truth values
@@ -112,6 +116,20 @@ theorem measurable_compl : Measurable (compl : SimpleGraph V → SimpleGraph V) 
     simp only [compl_adj]
     exact measurable_const.and (measurable_iff_adj.1 measurable_id v w).not
 
+/-- The union of two simple graphs depends measurably on the pair: each adjacency coordinate of
+the union is the disjunction of the two coordinates. -/
+instance instMeasurableSup₂ : MeasurableSup₂ (SimpleGraph V) where
+  measurable_sup := measurable_iff_adj.2 fun v w => by
+    simp only [sup_adj]
+    exact (measurable_iff_adj.1 measurable_fst v w).or (measurable_iff_adj.1 measurable_snd v w)
+
+/-- The intersection of two simple graphs depends measurably on the pair: each adjacency
+coordinate of the intersection is the conjunction of the two coordinates. -/
+instance instMeasurableInf₂ : MeasurableInf₂ (SimpleGraph V) where
+  measurable_inf := measurable_iff_adj.2 fun v w => by
+    simp only [inf_adj]
+    exact (measurable_iff_adj.1 measurable_fst v w).and (measurable_iff_adj.1 measurable_snd v w)
+
 /-- Reading the membership of a pair in the edge set is measurable. -/
 @[fun_prop]
 theorem measurable_mem_edgeSet_apply (e : Sym2 V) :
@@ -167,26 +185,10 @@ theorem measurableSet_of_mem_restrictFinCylinders {s : Set (SimpleGraph ℕ)}
 
 /-- **The window cylinders are a π-system.** Of two cylinders that meet, the one at the longer
 window is contained in the other, because the shorter window is a window of the longer one. -/
-theorem isPiSystem_restrictFinCylinders : IsPiSystem restrictFinCylinders := by
-  -- The ordered case; the general case follows by symmetry.
-  have key : ∀ {m n : ℕ} (_ : m ≤ n) (H : SimpleGraph (Fin m)) (H' : SimpleGraph (Fin n)),
-      ((fun G : SimpleGraph ℕ => G.restrictFin m) ⁻¹' {H} ∩
-          (fun G : SimpleGraph ℕ => G.restrictFin n) ⁻¹' {H'}).Nonempty →
-      (fun G : SimpleGraph ℕ => G.restrictFin m) ⁻¹' {H} ∩
-          (fun G : SimpleGraph ℕ => G.restrictFin n) ⁻¹' {H'} =
-        (fun G : SimpleGraph ℕ => G.restrictFin n) ⁻¹' {H'} := by
-    rintro m n hmn H H' ⟨G₀, hG₀m, hG₀n⟩
-    simp only [Set.mem_preimage, Set.mem_singleton_iff] at hG₀m hG₀n
-    refine Set.inter_eq_right.2 fun G hG => ?_
-    simp only [Set.mem_preimage, Set.mem_singleton_iff] at hG ⊢
-    rw [← comap_restrictFin_castLE G hmn, hG, ← hG₀n, comap_restrictFin_castLE, hG₀m]
-  rintro _ ⟨m, H, rfl⟩ _ ⟨n, H', rfl⟩ hne
-  rcases le_total m n with hmn | hnm
-  · rw [key hmn H H' hne]
-    exact ⟨n, H', rfl⟩
-  · rw [Set.inter_comm] at hne ⊢
-    rw [key hnm H' H hne]
-    exact ⟨m, H, rfl⟩
+theorem isPiSystem_restrictFinCylinders : IsPiSystem restrictFinCylinders :=
+  TauCeti.isPiSystem_setOf_preimage_singleton (f := fun n (G : SimpleGraph ℕ) => G.restrictFin n)
+    fun m n hmn G G' h => by
+      rw [← comap_restrictFin_castLE G hmn, h, comap_restrictFin_castLE]
 
 /-- **The window cylinders generate the sigma-algebra on infinite graphs.** Every adjacency
 coordinate is read off the window spanned by the first `max u v + 1` labels, and that window takes

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.MvPolynomial.RaviartThomasTrace
+public import TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace
 public import TauCeti.Geometry.Euclidean.Altitude
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments.Basic
 import TauCeti.Analysis.Convex.Topology
@@ -68,6 +68,34 @@ theorem eqOn_normalComp_zero_of_raviartThomas_moments (hv : v ∈ raviartThomas 
   apply setIntegral_congr_fun (K.faceOpposite i).isCompact_closedInterior.measurableSet
   intro x hx
   simp only [he hx, mul_comm]
+
+/-- Two Raviart–Thomas fields have the same normal trace on a facet if and only if
+their normal moments through degree `k` agree there. -/
+theorem eqOn_normalComp_iff_integral_eq {w : ι → MvPolynomial ι ℝ}
+    (hv : v ∈ raviartThomas ι ℝ k) (hw : w ∈ raviartThomas ι ℝ k) (i : Fin (d + 1)) :
+    Set.EqOn (normalComp v (K.facetNormal i)) (normalComp w (K.facetNormal i))
+        (K.faceOpposite i).closedInterior ↔
+      ∀ q ∈ restrictTotalDegree ι ℝ k,
+        (∫ x in (K.faceOpposite i).closedInterior,
+          normalComp v (K.facetNormal i) x * polynomialEvalₗ ι q x ∂μHE[d - 1]) =
+        ∫ x in (K.faceOpposite i).closedInterior,
+          normalComp w (K.facetNormal i) x * polynomialEvalₗ ι q x ∂μHE[d - 1] := by
+  constructor
+  · intro h q _
+    exact setIntegral_congr_fun (K.faceOpposite i).isCompact_closedInterior.measurableSet
+      fun x hx ↦ congrArg (· * polynomialEvalₗ ι q x) (h hx)
+  intro h x hx
+  rw [← sub_eq_zero, ← normalComp_sub]
+  refine K.eqOn_normalComp_zero_of_raviartThomas_moments (Submodule.sub_mem _ hv hw) i ?_ hx
+  intro q hq
+  have hi (u : ι → MvPolynomial ι ℝ) :
+      IntegrableOn (fun x ↦ normalComp u (K.facetNormal i) x * polynomialEvalₗ ι q x)
+        (K.faceOpposite i).closedInterior μHE[d - 1] :=
+    (K.faceOpposite i).integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior
+      ((continuous_normalComp u (K.facetNormal i)).mul
+        (q.contDiff_polynomialEvalₗ (n := 0)).continuous).continuousOn
+  simp only [normalComp_sub, sub_mul]
+  rw [integral_sub (hi v) (hi w), h q hq, sub_self]
 
 -- The scaled normal components are the linear parts of the barycentric coordinates on v.
 private noncomputable def fluxCoord (v : ι → MvPolynomial ι ℝ) (i : Fin (d + 1))

@@ -73,6 +73,8 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
   of every filling is a weight vector, the diagonal matrices acting through its content.
 * `TauCeti.mem_dualWeylModule`: the defining conditions, as two statements about the monomials
   and about the column operations.
+* `TauCeti.DualWeylModule.monomial_mem_dualWeylModule_of_degree_eq`: single-column monomials of
+  degree `d` lie in `dualWeylModule R N (fun _ : Fin 1 ↦ d)` over any commutative semiring `R`.
 * `TauCeti.DualWeylModule.aeval_ite_mul_eq_pow_mul_aeval` and
   `TauCeti.DualWeylModule.aeval_add_ite_mul_eq_aeval`: the conditions specialised to any matrix
   over any commutative algebra.
@@ -191,6 +193,19 @@ theorem mem_dualWeylModule :
   simp [dualWeylModule, mem_restrictSupport_iff, Set.subset_def]
 
 namespace DualWeylModule
+
+/-- Every monomial of degree `d` in the single-column polynomial ring
+`MvPolynomial (Fin N × Fin 1) R` lies in `dualWeylModule R N (fun _ : Fin 1 ↦ d)`, over every
+commutative semiring `R`. -/
+theorem monomial_mem_dualWeylModule_of_degree_eq {R : Type*} [CommSemiring R] {N d : ℕ}
+    {δ : Fin N × Fin 1 →₀ ℕ} (c : R) (hδ : δ.degree = d) :
+    monomial δ c ∈ dualWeylModule R N (fun _ : Fin 1 ↦ d) := by
+  refine mem_dualWeylModule.mpr
+    ⟨fun m hm s ↦ ?_, fun s t hst ↦ (hst.ne (Subsingleton.elim s t)).elim⟩
+  obtain rfl : m = δ := Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hm)
+  obtain rfl : s = 0 := Subsingleton.elim s 0
+  simpa only [Finsupp.degree_eq_sum, Fintype.sum_prod_type, Fintype.sum_unique,
+    Fin.default_eq_zero] using hδ
 
 open Matrix in
 /-- The upper triangular semi-invariance identity over commutative algebras in the
