@@ -96,11 +96,7 @@ theorem exists_isIsogeny_isKernelPair (A : AbelianVariety K) [GrpObj H] (i : H �
   have : Mono i' := ‹Mono i›
   -- multiplication by the nonzero integer `n` is an isogeny, hence affine
   have : IsAffineHom (A'.mulBy n).left := by
-    have h : A'.mulBy n = Hom.toOverHom (mulBy A n) := by
-      rw [AbelianScheme.mulBy_eq_zpow, ← Category.id_comp (Hom.toOverHom (mulBy A n)),
-        comp_toOverHom_mulBy]
-      rfl
-    rw [h]
+    rw [← AbelianScheme.toOverHom_mulBy_toAbelianVariety A' n]
     exact (isIsogeny_mulBy A hn).isFinite.toIsAffineHom
   obtain ⟨B, q, -, hq, hk⟩ := A'.exists_isIsogeny_isKernelPair_of_finrank i' hH
   obtain ⟨q', hq'⟩ : ∃ q' : A ⟶ B.toAbelianVariety, Hom.toOverHom q' = AbelianScheme.toOverHom q :=
