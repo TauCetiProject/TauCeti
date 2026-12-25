@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Interval.Set.Group
 public import Mathlib.Algebra.Order.Floor.Ring
 public import Mathlib.Algebra.Order.ToIntervalMod
-import Mathlib.Order.Interval.Set.Union
+import TauCeti.Order.SuccPred.IntervalSucc
 
 /-!
 # Uniform interval grids on the real line
@@ -91,13 +91,12 @@ theorem iUnion_gridCell {ε : ℝ} (hε : 0 < ε) :
 `[0, k * u)`. For `u ≤ 0` all of these intervals are empty. -/
 theorem iUnion_Ico_natCast_mul (u : ℝ) (k : ℕ) :
     ⋃ r : Fin k, Ico (r * u) (r * u + u) = Ico 0 (k * u) := by
-  refine Subset.antisymm (iUnion_subset fun r => ?_) fun t ht => ?_
-  · rcases le_or_gt u 0 with hu | hu
-    · simp [hu.not_gt]
-    have hrk : (r + 1 : ℝ) ≤ k := mod_cast r.isLt
-    exact Ico_subset_Ico (by positivity) (by rw [← add_one_mul]; gcongr)
-  · simpa [Fin.exists_iff, add_one_mul] using
-      Ico_subset_biUnion_Ico k (fun n : ℕ => n * u) (by simpa using ht)
+  rcases le_total u 0 with hu | hu
+  · rw [Ico_eq_empty_of_le (mul_nonpos_of_nonneg_of_nonpos k.cast_nonneg hu)]
+    simp [hu.not_gt]
+  · rw [← zero_mul u, ← Nat.cast_zero, ← (Nat.mono_cast.mul_const hu).biUnion_Ico_Ico_map_succ 0 k]
+    ext s
+    simp [Fin.exists_iff, add_one_mul, and_left_comm]
 
 /-- A cell containing a point must have strictly positive width. -/
 theorem pos_of_mem_gridCell {ε : ℝ} {k : ℤ} {s : ℝ}
