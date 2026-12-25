@@ -14,7 +14,7 @@ public import TauCeti.GroupTheory.OrderOfElement.Basic
 # Summing by element order in a finite cyclic group
 
 For a finite cyclic group `α`, grouping the terms by element order gives
-`∑ τ : α, f (orderOf τ) = ∑ d ∈ (Nat.card α).divisors, φ d • f d`.
+`∑ τ : α, f (orderOf τ) = ∑ d ∈ (Fintype.card α).divisors, φ d • f d`.
 Each divisor `d` contributes `φ d` copies of `f d` by `IsCyclic.card_orderOf_eq_totient`.
 
 Taking `f` to be the indicator of a predicate `p` counts the elements whose order satisfies `p`.

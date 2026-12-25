@@ -16,8 +16,17 @@ import Mathlib.Data.ZMod.QuotientGroup
 `Function.periodicEquiv` identifies functions of period `c` with functions on the quotient by
 `AddSubgroup.zmultiples c`. On finite groups, `Function.card_periodic` counts them.
 
-For an abelian group, `DomAddAct.fixedBy_translation` identifies these functions with the fixed
-points of translation by `c`, giving the count in `DomAddAct.card_fixedBy_translation`.
+On a commutative additive monoid, `DomAddAct.fixedBy_mk` identifies the functions of period `c` with
+the fixed points of translation by `c`. `DomAddAct.card_fixedBy_mk` counts these fixed points on any
+finite additive group.
+
+## Implementation notes
+
+`Function.Periodic` is a simp definition, so `simp` unfolds it inside the type
+`{f : G → β // Function.Periodic f c}` before it visits an application of `periodicEquiv`. A plain
+simp lemma about `periodicEquiv` would then no longer match, and `simpNF` would reject it. The
+evaluation lemmas are therefore pre-simplification lemmas (`simp↓`), in applied form, and with them
+`simp` also computes the values of both round trips of `periodicEquiv`.
 -/
 
 public section
@@ -36,9 +45,15 @@ def periodicEquiv (c : G) (β : Type*) :
   right_inv g := funext fun q ↦ q.inductionOn fun _ ↦ rfl
 
 /-- The function on the quotient attached to a periodic function `f` is the lift of `f`. -/
-@[simp↓]
 theorem periodicEquiv_apply (c : G) (f : {f : G → β // Periodic f c}) :
     periodicEquiv c β f = f.property.lift :=
+  (rfl)
+
+/-- The function on the quotient attached to a periodic function `f` takes the value `f x` at the
+class of `x`. -/
+@[simp↓]
+theorem periodicEquiv_apply_coe (c : G) (f : {f : G → β // Periodic f c}) (x : G) :
+    periodicEquiv c β f (x : G ⧸ AddSubgroup.zmultiples c) = f.val x :=
   (rfl)
 
 /-- The periodic function attached to a function on the quotient is its composition with the
@@ -60,20 +75,23 @@ end Function
 
 namespace DomAddAct
 
-variable {G : Type*} [AddCommGroup G]
-
-/-- Translation by `c` fixes precisely the functions with period `c`. -/
-theorem fixedBy_translation (c : G) (β : Type*) :
+/-- On a commutative additive monoid, translation by `c` fixes precisely the functions with
+period `c`. -/
+theorem fixedBy_mk {G : Type*} [AddCommMonoid G] (c : G) (β : Type*) :
     AddAction.fixedBy (G → β) (DomAddAct.mk c) = {f | Function.Periodic f c} := by
   ext f
   simp only [AddAction.mem_fixedBy, Set.mem_ofPred_eq, funext_iff, DomAddAct.vadd_apply,
     Equiv.symm_apply_apply, vadd_eq_add, add_comm c, Function.Periodic]
 
-/-- Count functions on a finite abelian group fixed by translation by `c`. -/
-theorem card_fixedBy_translation [Finite G] (c : G) (β : Type*) :
+/-- On a finite additive group `G`, which need not be commutative, there are
+`(#β) ^ (#G / ord c)` functions with values in `β` fixed by translation by `c`. -/
+theorem card_fixedBy_mk {G : Type*} [AddGroup G] [Finite G] (c : G) (β : Type*) :
     Nat.card (AddAction.fixedBy (G → β) (DomAddAct.mk c)) =
       Nat.card β ^ (Nat.card G / addOrderOf c) := by
-  rw [fixedBy_translation]
-  exact Function.card_periodic c β
+  -- `DomAddAct` translates on the left, `Function.Periodic` on the right: negation swaps them
+  rw [← addOrderOf_neg, ← Function.card_periodic]
+  refine Nat.card_congr ((Equiv.arrowCongr (.neg G) (.refl β)).subtypeEquiv fun f ↦ ?_)
+  rw [AddAction.mem_fixedBy, funext_iff, ← (Equiv.neg G).forall_congr_right]
+  simp [Function.Periodic, DomAddAct.vadd_apply]
 
 end DomAddAct

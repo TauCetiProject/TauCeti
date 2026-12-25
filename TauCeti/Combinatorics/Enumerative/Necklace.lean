@@ -11,6 +11,9 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
+import Mathlib.Data.Vector.Basic
+import TauCeti.Data.List.RotateZMod
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.GroupTheory.QuotientGroup.Periodic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.OrderCount
 
@@ -22,6 +25,11 @@ Mathlib's `Cycle α` of length `n`. The number of necklaces over an alphabet of 
 `(1 / n) ∑_{d ∣ n} φ(d) k ^ (n / d)`, stated here without the division
 (`TauCeti.card_cycle_length_mul`). The necklaces need not be primitive; the primitive ones
 correspond to the Lyndon words of `TauCeti.Combinatorics.Words.Necklace`.
+
+## Main definitions
+
+* `TauCeti.orbitRelQuotientEquivCycle α n`: for `n ≥ 1`, the orbits of the functions on `ZMod n`
+  with values in `α` under translation are the cycles of length `n`.
 
 ## Main results
 
@@ -53,77 +61,69 @@ namespace TauCeti
 
 variable {α : Type*} {n : ℕ}
 
-/-- The list of the values of a function on `ZMod n`. -/
-private def listOfFun (F : ZMod n → α) : List α :=
-  List.ofFn fun i : Fin n ↦ F (i : ℕ)
-
-private theorem length_listOfFun (F : ZMod n → α) : (listOfFun F).length = n := by
-  simp [listOfFun]
-
-private theorem getElem_listOfFun (F : ZMod n → α) (i : ℕ) (hi : i < (listOfFun F).length) :
-    (listOfFun F)[i] = F i := by
-  simp [listOfFun]
-
-/-- Rotating the list of values is translating the function. -/
-private theorem listOfFun_rotate (F : ZMod n → α) (k : ℕ) :
-    (listOfFun F).rotate k = listOfFun (DomAddAct.mk (k : ZMod n) +ᵥ F) := by
-  refine List.ext_getElem (by simp [length_listOfFun]) fun i _ _ ↦ ?_
-  simp [List.getElem_rotate, getElem_listOfFun, length_listOfFun, DomAddAct.vadd_apply,
-    add_comm]
-
 variable [NeZero n]
 
-private theorem listOfFun_injective : Injective (listOfFun : (ZMod n → α) → List α) := by
-  intro F F' h
-  ext x
-  have hx (G : ZMod n → α) : x.val < (listOfFun G).length := by
-    rw [length_listOfFun]
-    exact x.val_lt
-  simpa [getElem_listOfFun] using List.getElem_of_eq h (hx F)
+/-- The functions on `ZMod n` are the lists of length `n`, through their values in residue
+order. -/
+private def funEquivList (α : Type*) (n : ℕ) [NeZero n] :
+    (ZMod n → α) ≃ {l : List α // l.length = n} :=
+  (Equiv.arrowCongr (ZMod.finEquiv n).toEquiv.symm (.refl α)).trans (Equiv.vectorEquivFin α n).symm
+
+private theorem coe_funEquivList (F : ZMod n → α) :
+    (funEquivList α n F).val = List.ofFn fun i : Fin n ↦ F (i : ℕ) := by
+  simp only [← ZMod.finEquiv_apply]
+  exact List.Vector.toList_ofFn _
 
 /-- The lists of values of two functions are rotations of each other exactly when the functions are
-translates of each other. -/
-private theorem isRotated_listOfFun_iff {F F' : ZMod n → α} :
-    listOfFun F ~r listOfFun F' ↔ AddAction.orbitRel (ZMod n)ᵈᵃᵃ (ZMod n → α) F' F := by
-  rw [AddAction.orbitRel_apply, AddAction.mem_orbit_iff]
-  constructor
-  · rintro ⟨k, hk⟩
-    exact ⟨DomAddAct.mk (k : ZMod n), listOfFun_injective (by rw [← listOfFun_rotate, hk])⟩
-  · rintro ⟨c, rfl⟩
-    refine ⟨(DomAddAct.mk.symm c).val, ?_⟩
-    rw [listOfFun_rotate, ZMod.natCast_zmod_val, Equiv.apply_symm_apply]
+in one orbit of the translation action. -/
+private theorem orbitRel_iff_isRotated (F F' : ZMod n → α) :
+    AddAction.orbitRel (ZMod n)ᵈᵃᵃ (ZMod n → α) F F' ↔
+      (funEquivList α n F).val ~r (funEquivList α n F').val := by
+  rw [List.isRotated_comm, coe_funEquivList, coe_funEquivList, List.isRotated_ofFn_natCast_iff]
+  exact DomAddAct.mk.symm.exists_congr_left.trans Iff.rfl
 
 /-- The orbit quotient of functions on `ZMod n` under translation is the space of cycles of
 length `n`. -/
-noncomputable def orbitRelQuotientEquivCycle (α : Type*) (n : ℕ) [NeZero n] :
-    AddAction.orbitRel.Quotient (ZMod n)ᵈᵃᵃ (ZMod n → α) ≃ {c : Cycle α // c.length = n} := by
-  refine Equiv.ofBijective (fun q ↦ q.lift
-    (fun F ↦ (⟨listOfFun F, by rw [Cycle.length_coe, length_listOfFun]⟩ :
-      {c : Cycle α // c.length = n}))
-    fun F F' h ↦ Subtype.ext (Cycle.coe_eq_coe.2 (isRotated_listOfFun_iff.2 h).symm))
-    ⟨fun q q' ↦ ?_, fun c ↦ ?_⟩
-  · refine Quotient.inductionOn₂ q q' fun F F' h ↦ (Quotient.sound ?_).symm
-    exact isRotated_listOfFun_iff.1 (Cycle.coe_eq_coe.1 (congrArg Subtype.val h))
-  · obtain ⟨c, hc⟩ := c
-    obtain ⟨l, h⟩ := Quot.exists_rep c
-    rw [Cycle.mk_eq_coe] at h
-    subst c
-    rw [Cycle.length_coe] at hc
-    have hl : listOfFun (fun x : ZMod n ↦ l[x.val]'(hc ▸ x.val_lt)) = l := by
-      refine List.ext_getElem (by rw [length_listOfFun, hc]) fun i _ hi ↦ ?_
-      simp only [getElem_listOfFun, ZMod.val_cast_of_lt (hi.trans_eq hc)]
-    exact ⟨Quotient.mk _ _, Subtype.ext (congrArg ((↑) : List α → Cycle α) hl)⟩
+def orbitRelQuotientEquivCycle (α : Type*) (n : ℕ) [NeZero n] :
+    AddAction.orbitRel.Quotient (ZMod n)ᵈᵃᵃ (ZMod n → α) ≃ {c : Cycle α // c.length = n} :=
+  (Quotient.congr (funEquivList α n) orbitRel_iff_isRotated).trans
+    (Equiv.subtypeQuotientEquivQuotientSubtype (s₁ := List.IsRotated.setoid α)
+      (s₂ := (List.IsRotated.setoid α).comap Subtype.val) (fun l : List α ↦ l.length = n)
+      (fun c : Cycle α ↦ c.length = n) (fun _ ↦ Iff.rfl) fun _ _ ↦ Iff.rfl).symm
 
 /-- The class of `F` corresponds to the cycle of its values in residue order. -/
 @[simp] theorem coe_orbitRelQuotientEquivCycle_mk (F : ZMod n → α) :
     (orbitRelQuotientEquivCycle α n (Quotient.mk _ F)).val =
       (List.ofFn (fun i : Fin n ↦ F (i : ℕ)) : Cycle α) :=
-  (rfl)
+  congrArg ((↑) : List α → Cycle α) (coe_funEquivList F)
 
-/-- The count of necklaces over a finite alphabet, summed over the rotations. -/
-private theorem card_cycle_length_mul_eq_sum_addOrderOf [Finite α] :
+/-- The cycle of a list `l` of length `n` corresponds to the class of the function on `ZMod n` whose
+value at `x` is the entry of `l` at the least nonnegative representative of `x`. -/
+theorem orbitRelQuotientEquivCycle_symm_coe (l : List α) (hl : l.length = n) :
+    (orbitRelQuotientEquivCycle α n).symm ⟨(l : Cycle α), hl⟩ =
+      Quotient.mk _ fun x : ZMod n ↦ l[x.val]'(hl ▸ x.val_lt) := by
+  rw [Equiv.symm_apply_eq]
+  refine Subtype.ext ?_
+  rw [coe_orbitRelQuotientEquivCycle_mk]
+  refine congrArg _ (List.ext_getElem (by simp [hl]) fun i hi _ ↦ ?_)
+  simp [Nat.mod_eq_of_lt (hi.trans_eq hl)]
+
+/-- The count of necklaces, summed over the rotations. -/
+private theorem card_cycle_length_mul_eq_sum_addOrderOf :
     Nat.card {c : Cycle α // c.length = n} * n =
       ∑ r : ZMod n, Nat.card α ^ (n / addOrderOf r) := by
+  rcases finite_or_infinite α with _ | _
+  swap
+  · -- Over an infinite alphabet there are infinitely many constant necklaces.
+    have hinj : Injective fun a : α ↦ (⟨(List.replicate n a : Cycle α), List.length_replicate⟩ :
+        {c : Cycle α // c.length = n}) := fun a b h ↦ by
+      have hab := (Cycle.coe_eq_coe.1 (congrArg Subtype.val h)).mem_iff (a := a)
+      simpa [NeZero.ne n] using hab
+    have := Infinite.of_injective _ hinj
+    rw [Nat.card_eq_zero_of_infinite, zero_mul, Nat.card_eq_zero_of_infinite]
+    refine (Finset.sum_eq_zero fun r _ ↦ zero_pow ?_).symm
+    have hr : addOrderOf r ∣ n := by simpa using addOrderOf_dvd_natCard r
+    exact (Nat.div_pos (Nat.le_of_dvd (NeZero.pos n) hr) (addOrderOf_pos r)).ne'
   classical
   have := Fintype.ofFinite α
   let := Fintype.ofEquiv (ZMod n) DomAddAct.mk
@@ -132,7 +132,7 @@ private theorem card_cycle_length_mul_eq_sum_addOrderOf [Finite α] :
     Nat.card_zmod] at h
   rw [← Nat.card_congr (orbitRelQuotientEquivCycle α n)]
   refine h.symm.trans (Fintype.sum_equiv DomAddAct.mk.symm _ _ fun c ↦ ?_)
-  rw [← Equiv.apply_symm_apply DomAddAct.mk c, DomAddAct.card_fixedBy_translation,
+  rw [← Equiv.apply_symm_apply DomAddAct.mk c, DomAddAct.card_fixedBy_mk,
     Nat.card_zmod, Equiv.symm_apply_apply]
 
 /-- **Counting necklaces** (Flajolet–Sedgewick, (64)–(65)): `n` times the number of cycles of length
@@ -144,19 +144,8 @@ theorem card_cycle_length_mul (α : Type*) (n : ℕ) :
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   have : NeZero n := ⟨hn⟩
-  rcases finite_or_infinite α with _ | _
-  · rw [mul_comm, card_cycle_length_mul_eq_sum_addOrderOf,
-      IsAddCyclic.sum_comp_addOrderOf fun d ↦ Nat.card α ^ (n / d), ZMod.card]
-    simp only [smul_eq_mul]
-  -- Over an infinite alphabet there are infinitely many constant necklaces.
-  have hinj : Injective fun a : α ↦
-      (⟨(List.replicate n a : Cycle α), List.length_replicate⟩ : {c : Cycle α // c.length = n}) :=
-    fun a b h ↦ by
-      have hab := (Cycle.coe_eq_coe.1 (congrArg Subtype.val h)).mem_iff (a := a)
-      simpa [hn] using hab
-  have := Infinite.of_injective _ hinj
-  rw [Nat.card_eq_zero_of_infinite, mul_zero, Nat.card_eq_zero_of_infinite]
-  refine (Finset.sum_eq_zero fun d hd ↦ ?_).symm
-  rw [zero_pow (Nat.div_pos (Nat.divisor_le hd) (Nat.pos_of_mem_divisors hd)).ne', mul_zero]
+  rw [mul_comm, card_cycle_length_mul_eq_sum_addOrderOf,
+    IsAddCyclic.sum_comp_addOrderOf fun d ↦ Nat.card α ^ (n / d), ZMod.card]
+  simp only [smul_eq_mul]
 
 end TauCeti
