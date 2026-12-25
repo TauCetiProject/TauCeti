@@ -26,8 +26,8 @@ the quotient measure by its multiple by `c⁻¹`
 
 The hypothesis on the modular characters is necessary: if `H \ G` has any nonzero right invariant
 measure that is finite on compact sets, then the modular characters agree on `H`
-(`Subgroup.modularCharacter_eq_of_invariant`). When they agree, every such measure is a multiple
-of the quotient measure (`Subgroup.exists_eq_smul_quotientMeasure`).
+(`Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`). When they agree, every such measure is
+a multiple of the quotient measure (`Subgroup.exists_eq_smul_quotientMeasure`).
 
 A right Haar measure is a measure that is right invariant, finite on compact sets and positive on
 nonempty open sets. Since `G` is second countable, a measure on `H \ G` that is finite on compact
@@ -41,12 +41,14 @@ invariance of a measure `ρ` on `H \ G` is
 ## Main results
 
 * `Subgroup.exists_unique_quotientMeasure`: existence and uniqueness of the quotient measure.
-* `Subgroup.lintegral_quotientMeasure`, `Subgroup.integral_quotientMeasure`: Weil's integration
-  formula for nonnegative measurable and for integrable functions.
+* `Subgroup.lintegral_quotientMeasure_lintegral`, `Subgroup.integral_quotientMeasure_integral`:
+  Weil's integration formula for nonnegative measurable and for integrable functions.
+* `Subgroup.ae_integrable_smul_out`, `Subgroup.integrable_integral_smul_out`: for an integrable
+  function, the inner integral of the formula exists almost everywhere and is integrable.
 * `Subgroup.smulInvariantMeasure_quotientMeasure`: right invariance.
-* `Subgroup.modularCharacter_eq_of_invariant`, `Subgroup.exists_eq_smul_quotientMeasure`: the
-  condition on the modular characters is necessary, and the invariant measure is unique up to
-  scaling.
+* `Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`,
+  `Subgroup.exists_eq_smul_quotientMeasure`: the condition on the modular characters is necessary,
+  and the invariant measure is unique up to scaling.
 
 ## References
 
@@ -85,24 +87,40 @@ theorem measurePreserving_smul_cutoffMeasure
 
 /-- **Weil's integration formula for nonnegative functions**:
 `∫_{H \ G} ∫_H f(h g) dν(h) = ∫_G f dμ` for measurable `f` with values in `[0, ∞]`. -/
-theorem lintegral_quotientMeasure (hmod : ∀ h : H, modularCharacter (h : G) = modularCharacter h)
+theorem lintegral_quotientMeasure_lintegral
+    (hmod : ∀ h : H, modularCharacter (h : G) = modularCharacter h)
     {f : G → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ q, ∫⁻ h : H, f (h * q.out) ∂ν ∂ν.quotientMeasure μ = ∫⁻ g, f g ∂μ := by
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
-  exact lintegral_quotientMeasure_lintegral (measurePreserving_smul_cutoffMeasure hmod) hf
+  exact Measure.lintegral_quotientMeasure_lintegral (measurePreserving_smul_cutoffMeasure hmod) hf
 
-/-- **Weil's integration formula for integrable functions.** For `f` integrable on `G`, the function
-`h ↦ f(h g)` is integrable on `H` for almost every coset `H g`, its integral is integrable over
-`H \ G`, and `∫_{H \ G} ∫_H f(h g) dν(h) = ∫_G f dμ`. -/
-theorem integral_quotientMeasure (hmod : ∀ h : H, modularCharacter (h : G) = modularCharacter h)
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E} (hf : Integrable f μ) :
-    (∀ᵐ q ∂ν.quotientMeasure μ, Integrable (fun h : H ↦ f (h * q.out)) ν) ∧
-      Integrable (fun q ↦ ∫ h : H, f (h * q.out) ∂ν) (ν.quotientMeasure μ) ∧
-      ∫ q, ∫ h : H, f (h * q.out) ∂ν ∂ν.quotientMeasure μ = ∫ g, f g ∂μ := by
+/-- For `f` integrable on `G`, the function `h ↦ f(h g)` is integrable on `H` for almost every coset
+`H g`. -/
+theorem ae_integrable_smul_out
+    (hmod : ∀ h : H, modularCharacter (h : G) = modularCharacter h)
+    {E : Type*} [NormedAddCommGroup E] {f : G → E} (hf : Integrable f μ) :
+    ∀ᵐ q ∂ν.quotientMeasure μ, Integrable (fun h : H ↦ f (h * q.out)) ν := by
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
-  have hμ := measurePreserving_smul_cutoffMeasure (μ := μ) (ν := ν) hmod
-  exact ⟨ae_integrable_smul_out hμ hf, integrable_integral_smul_out hμ hf,
-    integral_quotientMeasure_integral hμ hf⟩
+  exact Measure.ae_integrable_smul_out (measurePreserving_smul_cutoffMeasure hmod) hf
+
+/-- For `f` integrable on `G`, the integral `∫_H f(h g) dν(h)` is integrable over `H \ G`. -/
+theorem integrable_integral_smul_out
+    (hmod : ∀ h : H, modularCharacter (h : G) = modularCharacter h)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E} (hf : Integrable f μ) :
+    Integrable (fun q ↦ ∫ h : H, f (h * q.out) ∂ν) (ν.quotientMeasure μ) := by
+  have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
+  exact Measure.integrable_integral_smul_out (measurePreserving_smul_cutoffMeasure hmod) hf
+
+/-- **Weil's integration formula for integrable functions**:
+`∫_{H \ G} ∫_H f(h g) dν(h) = ∫_G f dμ` for `f` integrable on `G`. The inner integral exists for
+almost every coset (`Subgroup.ae_integrable_smul_out`) and is integrable over `H \ G`
+(`Subgroup.integrable_integral_smul_out`). -/
+theorem integral_quotientMeasure_integral
+    (hmod : ∀ h : H, modularCharacter (h : G) = modularCharacter h)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E} (hf : Integrable f μ) :
+    ∫ q, ∫ h : H, f (h * q.out) ∂ν ∂ν.quotientMeasure μ = ∫ g, f g ∂μ := by
+  have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
+  exact Measure.integral_quotientMeasure_integral (measurePreserving_smul_cutoffMeasure hmod) hf
 
 /-- **Right invariance of the quotient measure**: the right translations `H x ↦ H (x g)`, that is
 the action of `Gᵐᵒᵖ` on `H \ G`, preserve it. -/
@@ -136,7 +154,7 @@ theorem exists_unique_quotientMeasure (H : Subgroup G) (hH : IsClosed (H : Set G
         (congrArg _ q.out_eq)
     rw [h_smul]
     exact (measurePreserving_smul (MulOpposite.op g) _).map_eq
-  · exact (integral_quotientMeasure hmod (hf.integrable_of_hasCompactSupport hfc)).2.2.symm
+  · exact (integral_quotientMeasure_integral hmod (hf.integrable_of_hasCompactSupport hfc)).symm
   · exact eq_quotientMeasure_of_integral_eq fun f hf hfc ↦ (hρ f hf hfc).symm
 
 end Matching
@@ -170,7 +188,7 @@ variable [IsFiniteMeasureOnCompacts ρ]
 /-- **The condition on the modular characters is necessary.** If `H \ G` has a nonzero right
 invariant measure that is finite on compact sets, then the modular characters of `G` and of `H`
 agree on `H`. -/
-theorem modularCharacter_eq_of_invariant [NeZero ρ]
+theorem modularCharacter_coe_eq_of_smulInvariantMeasure [NeZero ρ]
     [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] (h : H) :
     modularCharacter (h : G) = modularCharacter h := by
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)

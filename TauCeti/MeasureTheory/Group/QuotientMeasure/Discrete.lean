@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Quotient.Measure
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import TauCeti.Topology.Algebra.Group.Quotient.RightRel
+public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
@@ -34,11 +35,10 @@ measure on `Γ \ G` to the one on `G ⧸ Γ`, and the unfolding
 
 * `Subgroup.quotientMeasure_count_eq`: agreement with Mathlib's quotient measure on `Γ \ G`.
 * `Subgroup.integral_quotientMeasure_count_tsum`: the unfolding formula on `Γ \ G`.
-* `Subgroup.quotientMeasureEqMeasurePreimage_map_inv`: inversion carries the quotient measure on
-  `Γ \ G` to that on `G ⧸ Γ`.
-* `QuotientGroup.automorphize_quotientRightRelHomeomorphQuotientLeftRel`,
-  `Subgroup.integral_automorphize_map_inv`: inversion carries the unfolding formula on `Γ \ G` to
-  that on `G ⧸ Γ`.
+* `Subgroup.quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientLeftRel`:
+  inversion carries the quotient measure on `Γ \ G` to that on `G ⧸ Γ`.
+* `Subgroup.integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel`: inversion carries
+  the unfolding formula on `Γ \ G` to that on `G ⧸ Γ`.
 
 ## References
 
@@ -50,20 +50,6 @@ public section
 open MeasureTheory Measure MulAction Set
 
 open scoped ENNReal NNReal
-
-/-- Under `Γ g ↦ g⁻¹ Γ`, Mathlib's sum `∑_γ f(x γ)` over a left coset `x Γ` becomes the sum of
-`f((γ g)⁻¹)` over the right coset `Γ g`. -/
-theorem QuotientGroup.automorphize_quotientRightRelHomeomorphQuotientLeftRel {G M : Type*}
-    [Group G] [TopologicalSpace G] [ContinuousInv G] [AddCommMonoid M] [TopologicalSpace M]
-    (Γ : Subgroup G) (f : G → M) (g : G) :
-    automorphize f (quotientRightRelHomeomorphQuotientLeftRel Γ (Quotient.mk _ g)) =
-      ∑' γ : Γ, f (γ * g)⁻¹ := by
-  rw [quotientRightRelHomeomorphQuotientLeftRel_mk]
-  -- `automorphize f` at the coset of `x` is by definition the sum over `γ ∈ Γ.op` of `f (γ • x)`.
-  change ∑' γ : Γ.op, f (γ • g⁻¹) = _
-  rw [← ((Equiv.inv Γ).trans Γ.equivOp).tsum_eq]
-  refine tsum_congr fun γ ↦ congrArg f ?_
-  simp [Subgroup.smul_def]
 
 namespace Subgroup
 
@@ -88,35 +74,35 @@ instance quotientMeasureEqMeasurePreimage_quotientMeasure_count [μ.IsMulLeftInv
   have h := hs.quotientMeasureEqMeasurePreimage_quotientMeasure
   rwa [Γ.quotientMeasure_count_eq μ ((μ.restrict s).map (Quotient.mk (orbitRel Γ G)))]
 
-variable [μ.IsHaarMeasure] [μ.IsMulRightInvariant]
-
-include μ in
-omit [SecondCountableTopology G] [T2Space G] in
-/-- A discrete subgroup of a unimodular group satisfies the condition on modular characters under
-which the quotient measure exists: both characters are trivial on it. -/
-theorem modularCharacter_coe_eq_of_discreteTopology (γ : Γ) :
+omit [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G] in
+/-- If the modular character of `G` is trivial on a discrete subgroup `Γ`, for instance if `G` is
+unimodular, then it agrees on `Γ` with the modular character of `Γ`, which is trivial. This is the
+condition under which the quotient measure exists. -/
+theorem modularCharacter_coe_eq_of_discreteTopology
+    (hΓ : ∀ γ : Γ, modularCharacter (γ : G) = 1) (γ : Γ) :
     modularCharacter (γ : G) = modularCharacter γ := by
-  rw [modularCharacter_eq_one_of_isMulRightInvariant μ, one_apply,
-    TauCeti.modularCharacter_eq_one_of_discreteTopology]
+  rw [hΓ, TauCeti.modularCharacter_eq_one_of_discreteTopology]
 
-/-- **Unfolding over a discrete subgroup of a unimodular group**, on `Γ \ G`:
-`∫_{Γ \ G} ∑_γ f(γ g) = ∫_G f` for integrable `f`. -/
-theorem integral_quotientMeasure_count_tsum {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : G → E} (hf : Integrable f μ) :
+/-- **Unfolding over a discrete subgroup**, on `Γ \ G`: `∫_{Γ \ G} ∑_γ f(γ g) = ∫_G f` for
+integrable `f`, for any s-finite `μ` preserved by left multiplication by `Γ`. -/
+theorem integral_quotientMeasure_count_tsum [SMulInvariantMeasure Γ G μ] [SFinite μ]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E} (hf : Integrable f μ) :
     ∫ q, ∑' γ : Γ, f (γ * q.out) ∂(count : Measure Γ).quotientMeasure μ = ∫ g, f g ∂μ := by
   by_cases hE : CompleteSpace E; swap; · simp [integral_of_not_completeSpace hE]
   have : Countable Γ := Γ.countable_of_discreteTopology
   have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
-  obtain ⟨h_ae, -, h_eq⟩ := integral_quotientMeasure (ν := (count : Measure Γ))
-    (Γ.modularCharacter_coe_eq_of_discreteTopology μ) hf
-  rw [← h_eq]
-  exact integral_congr_ae (h_ae.mono fun q hq ↦ (integral_count_eq_tsum hq).symm)
+  have hμ := measurePreserving_cutoffMeasure (ν := (count : Measure Γ)) (μ := μ)
+  rw [← Measure.integral_quotientMeasure_integral hμ hf]
+  exact integral_congr_ae ((Measure.ae_integrable_smul_out hμ hf).mono fun q hq ↦
+    (integral_count_eq_tsum hq).symm)
+
+variable [μ.IsHaarMeasure] [μ.IsMulRightInvariant]
 
 /-- **Inversion exchanges the two quotient conventions.** For a discrete subgroup `Γ` of a
 unimodular group `G`, the homeomorphism `Γ \ G ≃ₜ G ⧸ Γ`, `Γ g ↦ g⁻¹ Γ`, carries the quotient
 measure for left multiplication by `Γ` to Mathlib's quotient measure on `G ⧸ Γ`, for right
 multiplication by `Γ`. -/
-theorem quotientMeasureEqMeasurePreimage_map_inv :
+theorem quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientLeftRel :
     QuotientMeasureEqMeasurePreimage (G := Γ.op) μ
       (((count : Measure Γ).quotientMeasure μ).map
         (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ)) := by
@@ -144,8 +130,8 @@ theorem quotientMeasureEqMeasurePreimage_map_inv :
 /-- **Inversion carries the unfolding over `Γ \ G` to that over `G ⧸ Γ`**: the integral over
 `G ⧸ Γ`, for the image of the quotient measure on `Γ \ G`, of Mathlib's
 `QuotientGroup.automorphize f`, whose value at `x Γ` is `∑_γ f(x γ)`, is `∫_G f`. -/
-theorem integral_automorphize_map_inv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : G → E} (hf : Integrable f μ) :
+theorem integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E} (hf : Integrable f μ) :
     ∫ q : G ⧸ Γ, QuotientGroup.automorphize f q ∂((count : Measure Γ).quotientMeasure μ).map
       (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Γ) = ∫ g, f g ∂μ := by
   by_cases hE : CompleteSpace E; swap; · simp [integral_of_not_completeSpace hE]

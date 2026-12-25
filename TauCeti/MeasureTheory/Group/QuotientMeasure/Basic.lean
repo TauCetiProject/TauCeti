@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -25,7 +26,7 @@ sets up the correspondence between measures on `H \ X` and measures on `X`.
 
 If the action has an orbit cutoff, then `ν.quotientMeasure (ν.orbitUnfold ρ) = ρ`
 (`MeasureTheory.Measure.quotientMeasure_orbitUnfold`). So at most one measure on `H \ X` unfolds
-to a given `μ`, and it is `ν.quotientMeasure μ` if it exists. It exists exactly when
+to a given `μ`, and it is `ν.quotientMeasure μ` if it exists. It exists when
 `(x, h) ↦ h • x` carries `ν.cutoffMeasure μ × ν` to `μ`
 (`MeasureTheory.Measure.orbitUnfold_quotientMeasure`). That hypothesis holds if `ν` is inversion
 invariant and `μ` is `H`-invariant (`MeasureTheory.measurePreserving_cutoffMeasure`), and if `H`
@@ -50,7 +51,7 @@ of `ν` it does not depend on the representative (`MeasureTheory.lintegral_smul_
 * `MeasureTheory.Measure.eq_quotientMeasure_iff`: uniqueness.
 * `MeasureTheory.Measure.quotientMeasure_smul_left`,
   `MeasureTheory.Measure.quotientMeasure_smul_right`: scaling in `ν` and in `μ`.
-* `MeasureTheory.Measure.measurePreserving_quotientMeasure`,
+* `MeasureTheory.Measure.measurePreserving_orbitRelQuotientMap_quotientMeasure`,
   `MeasureTheory.Measure.smulInvariantMeasure_quotientMeasure`: an equivariant map of `X`, or an
   action on `X` commuting with that of `H`, that preserves `μ` induces a map of `H \ X`, or an
   action on it, that preserves the quotient measure.
@@ -150,6 +151,11 @@ theorem orbitUnfold_def (ρ : Measure (orbitRel.Quotient H X)) :
     ν.orbitUnfold ρ = ρ.bind fun q ↦ ν.map (· • q.out) :=
   (rfl)
 
+/-- The zero measure on the orbit space unfolds to the zero measure. -/
+@[simp]
+theorem orbitUnfold_zero : ν.orbitUnfold (0 : Measure (orbitRel.Quotient H X)) = 0 := by
+  rw [orbitUnfold_def, bind_zero_left]
+
 /-- The **quotient measure** on the orbit space `H \ X` of a measure `μ` on `X`, for a measure `ν`
 on `H`: the image of `μ` weighted by an orbit cutoff. When the action has an orbit cutoff and
 `(x, h) ↦ h • x` carries `ν.cutoffMeasure μ × ν` to `μ`, it is the only measure on `H \ X` with
@@ -172,16 +178,26 @@ theorem quotientMeasure_zero : ν.quotientMeasure (0 : Measure X) = 0 := by
   rw [quotientMeasure_def, cutoffMeasure_zero, Measure.map_zero]
 
 /-- The quotient measure is additive in the measure on `X`. -/
+@[simp]
 theorem quotientMeasure_add (μ μ' : Measure X) :
     ν.quotientMeasure (μ + μ') = ν.quotientMeasure μ + ν.quotientMeasure μ' := by
   rw [quotientMeasure_def, cutoffMeasure_add, Measure.map_add _ _ measurable_quotient_mk'',
     ← quotientMeasure_def, ← quotientMeasure_def]
 
 /-- Scaling the measure on `X` scales the quotient measure by the same factor. -/
+@[simp]
 theorem quotientMeasure_smul_right (c : ℝ≥0∞) (μ : Measure X) :
     ν.quotientMeasure (c • μ) = c • ν.quotientMeasure μ := by
   rw [quotientMeasure_def, cutoffMeasure_smul,
     Measure.map_smul _ measurable_quotient_mk''.aemeasurable, ← quotientMeasure_def]
+
+/-- The quotient measure of a measurable set `U` of orbits is the cutoff measure of the union of the
+orbits in `U`. -/
+@[simp]
+theorem quotientMeasure_apply (μ : Measure X) {U : Set (orbitRel.Quotient H X)}
+    (hU : MeasurableSet U) :
+    ν.quotientMeasure μ U = ν.cutoffMeasure μ (Quotient.mk (orbitRel H X) ⁻¹' U) := by
+  rw [quotientMeasure_def, map_apply measurable_quotient_mk'' hU]
 
 variable {ν} {μ : Measure X} {ρ : Measure (orbitRel.Quotient H X)}
 
@@ -211,13 +227,30 @@ theorem lintegral_orbitUnfold (ρ : Measure (orbitRel.Quotient H X)) {f : X → 
   rw [orbitUnfold_def, lintegral_bind measurable_map_smul_out.aemeasurable hf.aemeasurable]
   simp only [lintegral_map_smul hf]
 
+/-- The unfolding of `ρ` gives a measurable set `s` the integral over `ρ` of the mass of the part
+of each orbit in `s`. -/
+theorem orbitUnfold_apply (ρ : Measure (orbitRel.Quotient H X)) {s : Set X}
+    (hs : MeasurableSet s) :
+    ν.orbitUnfold ρ s = ∫⁻ q, ν {h | h • q.out ∈ s} ∂ρ := by
+  rw [orbitUnfold_def, bind_apply hs measurable_map_smul_out.aemeasurable]
+  exact lintegral_congr fun q ↦ map_apply (measurable_smul_const q.out) hs
+
+/-- Unfolding is additive in the measure on the orbit space. -/
+@[simp]
+theorem orbitUnfold_add (ρ ρ' : Measure (orbitRel.Quotient H X)) :
+    ν.orbitUnfold (ρ + ρ') = ν.orbitUnfold ρ + ν.orbitUnfold ρ' := by
+  refine ext_of_lintegral _ fun f hf ↦ ?_
+  simp only [lintegral_add_measure, lintegral_orbitUnfold _ hf]
+
 /-- Unfolding commutes with scaling the measure on the orbit space. -/
+@[simp]
 theorem orbitUnfold_smul_right (c : ℝ≥0∞) (ρ : Measure (orbitRel.Quotient H X)) :
     ν.orbitUnfold (c • ρ) = c • ν.orbitUnfold ρ := by
   refine ext_of_lintegral _ fun f hf ↦ ?_
   simp only [lintegral_smul_measure, lintegral_orbitUnfold _ hf]
 
 /-- Unfolding commutes with scaling the measure on `H`. -/
+@[simp]
 theorem orbitUnfold_smul_left (c : ℝ≥0∞) (ρ : Measure (orbitRel.Quotient H X)) :
     (c • ν).orbitUnfold ρ = c • ν.orbitUnfold ρ := by
   refine ext_of_lintegral _ fun f hf ↦ ?_
@@ -385,7 +418,7 @@ theorem integral_quotientMeasure_integral [SFinite μ]
 omit [MeasurableMul H] [ν.IsMulRightInvariant] in
 /-- An `H`-equivariant map `φ : X → X` that preserves `μ` induces a map of the orbit space that
 preserves the quotient measure. -/
-theorem measurePreserving_quotientMeasure [HasOrbitCutoff ν X]
+theorem measurePreserving_orbitRelQuotientMap_quotientMeasure [HasOrbitCutoff ν X]
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ)
     (φ : X →[H] X) (hφ : MeasurePreserving φ μ μ) :
     MeasurePreserving φ.orbitRelQuotientMap (ν.quotientMeasure μ) (ν.quotientMeasure μ) := by
@@ -402,13 +435,6 @@ theorem measurePreserving_quotientMeasure [HasOrbitCutoff ν X]
   rw [quotientMeasure_def, Measure.map_map h_meas hπ, φ.orbitRelQuotientMap_comp_mk]
   exact h_dist.map_eq.symm
 
-/-- An action on `X` by measurable maps that commutes with the action of `H` descends to an action
-on the orbit space by measurable maps. -/
-instance _root_.MulAction.orbitRel.Quotient.instMeasurableConstSMul {L : Type*} [SMul L X]
-    [SMulCommClass L H X] [MeasurableConstSMul L X] :
-    MeasurableConstSMul L (orbitRel.Quotient H X) :=
-  ⟨fun l ↦ measurable_from_quotient.2 (measurable_quotient_mk''.comp (measurable_const_smul l))⟩
-
 omit [MeasurableMul H] [ν.IsMulRightInvariant] in
 /-- If an action on `X` commutes with the action of `H` and preserves `μ`, then the induced action
 on the orbit space preserves the quotient measure. -/
@@ -422,8 +448,8 @@ theorem smulInvariantMeasure_quotientMeasure [HasOrbitCutoff ν X]
     funext q
     induction q using Quotient.inductionOn with
     | h x => exact MulActionHom.orbitRelQuotientMap_mk _ x
-  have h := measurePreserving_quotientMeasure hμ (SMulCommClass.toMulActionHom H X l)
-    (measurePreserving_smul l μ)
+  have h := measurePreserving_orbitRelQuotientMap_quotientMeasure hμ
+    (SMulCommClass.toMulActionHom H X l) (measurePreserving_smul l μ)
   rw [h_map] at h
   exact h.measure_preimage hs.nullMeasurableSet
 

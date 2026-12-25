@@ -9,11 +9,15 @@ public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.MeasureTheory.MeasurableSpace.Prod
 
 /-!
-# Measurable graphs of families of subgroups
+# Measurability and subgroups
 
 A measurable embedding carries the graph of a family of subgroups to the graph
 of their images. This applies to stabilizers of measures and to other subgroups
 that depend on a parameter.
+
+For subgroups `H ≤ K`, the isomorphism between `H` as a subgroup of `K` and `H` is measurable in
+both directions (`Subgroup.measurable_subgroupOfEquivOfLe`,
+`Subgroup.measurable_subgroupOfEquivOfLe_symm`).
 -/
 
 public section
@@ -35,5 +39,19 @@ theorem measurableSet_mem_map_of_measurableSet {H : Ω → Subgroup G}
   convert he.measurableSet_image.mpr hH using 1
   ext ⟨y, x⟩
   simp [Subgroup.mem_map, Set.mem_image]
+
+/-- For `H ≤ K`, the isomorphism from `H` as a subgroup of `K` to `H` is measurable. -/
+@[to_additive /-- For `H ≤ K`, the isomorphism from `H` as an additive subgroup of `K` to `H` is
+measurable. -/]
+theorem measurable_subgroupOfEquivOfLe {H K : Subgroup G} (h : H ≤ K) :
+    Measurable (subgroupOfEquivOfLe h) :=
+  (measurable_subtypeVal.comp measurable_subtypeVal).subtype_mk
+
+/-- For `H ≤ K`, the isomorphism from `H` to `H` as a subgroup of `K` is measurable. -/
+@[to_additive /-- For `H ≤ K`, the isomorphism from `H` to `H` as an additive subgroup of `K` is
+measurable. -/]
+theorem measurable_subgroupOfEquivOfLe_symm {H K : Subgroup G} (h : H ≤ K) :
+    Measurable (subgroupOfEquivOfLe h).symm :=
+  (measurable_subtypeVal.subtype_mk (h := fun a : H ↦ h a.property)).subtype_mk
 
 end Subgroup

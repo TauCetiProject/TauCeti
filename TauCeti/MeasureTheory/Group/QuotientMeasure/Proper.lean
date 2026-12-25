@@ -16,8 +16,10 @@ import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 Let a locally compact group `H` act on a second countable locally compact Hausdorff space `X`.
 `TauCeti/MeasureTheory/Group/QuotientMeasure/Basic.lean` relates measures on the orbit space
-`H \ X` and on `X`. This file shows that both directions respect finiteness on compact sets, and
-that compactly supported continuous functions are enough to determine the quotient measure.
+`H \ X` and on `X`. This file shows that both directions respect finiteness on compact sets: the
+quotient measure under the unfolding hypothesis of that file, and the unfolding if the action is
+proper. For proper actions, compactly supported continuous functions are enough to determine the
+quotient measure.
 
 ## Main results
 
@@ -61,7 +63,9 @@ variable [IsTopologicalGroup H] [MeasurableSpace H] [BorelSpace H] {ν : Measure
   [ν.IsMulRightInvariant] [SFinite ν] [MeasurableSMul₂ H X] {μ : Measure X}
 
 omit [LocallyCompactSpace X] [SecondCountableTopology X] in
-/-- The quotient measure of a measure finite on compact sets is finite on compact sets. -/
+/-- Let `ν` be positive on nonempty open sets. If `(x, h) ↦ h • x` carries `ν.cutoffMeasure μ × ν`
+to `μ`, and `μ` is finite on compact sets, then the quotient measure of `μ` is finite on compact
+sets. -/
 theorem isFiniteMeasureOnCompacts_quotientMeasure [LocallyCompactSpace H] [ContinuousSMul H X]
     [WeaklyLocallyCompactSpace X] [ν.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ]
     (hμ : MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ) :
@@ -109,24 +113,20 @@ theorem isFiniteMeasureOnCompacts_orbitUnfold [ProperSMul H X] [IsFiniteMeasureO
   have hS : IsCompact {h : H | ((h • ·) '' K ∩ K).Nonempty} :=
     ProperSMul.isCompact_setOfPred_inter_nonempty hK hK
   set S : Set H := {h : H | ((h • ·) '' K ∩ K).Nonempty}
-  have h_ind : Measurable (K.indicator (1 : X → ℝ≥0∞)) :=
-    measurable_one.indicator hK.measurableSet
-  have h_le (q : orbitRel.Quotient H X) : ∫⁻ h, K.indicator 1 (h • q.out) ∂ν ≤
+  have h_le (q : orbitRel.Quotient H X) : ν {h : H | h • q.out ∈ K} ≤
       (Quotient.mk (orbitRel H X) '' K).indicator (fun _ ↦ ν S) q := by
     by_cases hq : q ∈ Quotient.mk (orbitRel H X) '' K
     · obtain ⟨x, hx, rfl⟩ := hq
-      rw [indicator_of_mem (mem_image_of_mem _ hx), lintegral_smul_out (K.indicator 1)]
-      -- The first step: a composite with an indicator is by definition that of the preimage.
-      calc ∫⁻ h, K.indicator 1 (h • x) ∂ν = ∫⁻ h, {h : H | h • x ∈ K}.indicator 1 h ∂ν := rfl
-        _ = ν {h : H | h • x ∈ K} :=
-            lintegral_indicator_one (measurable_smul_const x hK.measurableSet)
-        _ ≤ ν S := measure_mono fun h hh ↦ ⟨h • x, mem_image_of_mem _ hx, hh⟩
-    · have h_zero (h : H) : K.indicator (1 : X → ℝ≥0∞) (h • q.out) = 0 :=
-        indicator_of_notMem (fun hh ↦ hq ⟨_, hh,
-          (Quotient.sound (mem_orbit q.out h)).trans q.out_eq⟩) _
-      simp [h_zero]
-  calc ν.orbitUnfold ρ K = ∫⁻ q, ∫⁻ h, K.indicator 1 (h • q.out) ∂ν ∂ρ := by
-        rw [← lintegral_orbitUnfold ρ h_ind, lintegral_indicator_one hK.measurableSet]
+      obtain ⟨a, ha⟩ := TauCeti.MulAction.exists_smul_out_eq (G := H) (y := x) rfl
+      rw [indicator_of_mem (mem_image_of_mem _ hx), ← measure_preimage_mul_right ν a]
+      refine measure_mono fun h hh ↦ ⟨h • x, mem_image_of_mem _ hx, ?_⟩
+      rwa [mem_preimage, mem_ofPred_eq, mul_smul, ha] at hh
+    · have h_empty : {h : H | h • q.out ∈ K} = ∅ := eq_empty_of_forall_notMem fun h hh ↦
+        hq ⟨_, hh, (Quotient.sound (mem_orbit q.out h)).trans q.out_eq⟩
+      rw [h_empty, measure_empty]
+      exact zero_le
+  calc ν.orbitUnfold ρ K = ∫⁻ q, ν {h | h • q.out ∈ K} ∂ρ :=
+        orbitUnfold_apply ρ hK.measurableSet
     _ ≤ ∫⁻ q, (Quotient.mk (orbitRel H X) '' K).indicator (fun _ ↦ ν S) q ∂ρ :=
         lintegral_mono h_le
     _ ≤ ν S * ρ (Quotient.mk (orbitRel H X) '' K) := lintegral_indicator_const_le _ _

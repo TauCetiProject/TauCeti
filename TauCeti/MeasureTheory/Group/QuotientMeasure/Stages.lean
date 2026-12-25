@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -83,10 +84,6 @@ theorem measureSubgroupOf_def (h : H₁ ≤ H₂) (ν₁ : Measure H₁) :
     measureSubgroupOf h ν₁ = ν₁.map (subgroupOfEquivOfLe h).symm :=
   (rfl)
 
-private theorem measurable_subgroupOfEquivOfLe_symm (h : H₁ ≤ H₂) :
-    Measurable (subgroupOfEquivOfLe h).symm :=
-  (measurable_subtypeVal.subtype_mk (h := fun a : H₁ ↦ h a.property)).subtype_mk
-
 /-- The inclusion of `H₁` into `H₂` carries `ν₁` to `Subgroup.measureSubgroupOf h ν₁`. -/
 theorem measurePreserving_subgroupOfEquivOfLe_symm (h : H₁ ≤ H₂) (ν₁ : Measure H₁) :
     MeasurePreserving (subgroupOfEquivOfLe h).symm ν₁ (measureSubgroupOf h ν₁) :=
@@ -120,12 +117,12 @@ variable [IsTopologicalGroup G] [LocallyCompactSpace G] [LocallyCompactSpace H�
 
 /-- If the modular character of `G` agrees with those of `H₁ ≤ H₂` on both subgroups, then the
 modular characters of `H₂` and `H₁` agree on `H₁`. -/
-theorem modularCharacter_subgroupOf_eq (h : H₁ ≤ H₂)
+theorem modularCharacter_coe_eq_of_le (h : H₁ ≤ H₂)
     (hmod₁ : ∀ a : H₁, modularCharacter (a : G) = modularCharacter a)
     (hmod₂ : ∀ a : H₂, modularCharacter (a : G) = modularCharacter a) (a : H₁.subgroupOf H₂) :
     modularCharacter (a : H₂) = modularCharacter a := by
-  rw [← hmod₂, ← (subgroupOfContinuousMulEquivOfLe h).modularCharacter_apply a, ← hmod₁]
-  rfl
+  rw [← hmod₂, ← (subgroupOfContinuousMulEquivOfLe h).modularCharacter_apply a, ← hmod₁,
+    subgroupOfContinuousMulEquivOfLe_apply, subgroupOfEquivOfLe_apply_coe]
 
 variable [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
   [IsClosed (H₁ : Set G)] [IsClosed (H₂ : Set G)]
@@ -148,7 +145,7 @@ private theorem measurePreserving_quotientMk_mul (h : H₁ ≤ H₂)
   -- Unfold `H₂` along `H₁`, then `G` along `H₂`.
   have h_H₂ : MeasurePreserving (fun p : H₂ × H₁ ↦ (subgroupOfEquivOfLe h).symm p.2 • p.1)
       (((measureSubgroupOf h ν₁).cutoffMeasure ν₂).prod ν₁) ν₂ :=
-    (measurePreserving_smul_cutoffMeasure (modularCharacter_subgroupOf_eq h hmod₁ hmod₂)).comp
+    (measurePreserving_smul_cutoffMeasure (modularCharacter_coe_eq_of_le h hmod₁ hmod₂)).comp
       ((MeasurePreserving.id _).prod (measurePreserving_subgroupOfEquivOfLe_symm h ν₁))
   have h_unfold : MeasurePreserving (fun p : (G × H₂) × H₁ ↦ p.2 • ((p.1.2 : G) * p.1.1))
       (((ν₂.cutoffMeasure μ).prod ((measureSubgroupOf h ν₁).cutoffMeasure ν₂)).prod ν₁) μ := by
@@ -161,7 +158,8 @@ private theorem measurePreserving_quotientMk_mul (h : H₁ ≤ H₂)
   have h_mk : Measurable (Quotient.mk (orbitRel H₁ G)) := measurable_quotient_mk''
   have h_dist := identDistrib_cutoffMeasure_of_measurePreserving (.id ν₁) h_unfold h_mk hT
     fun a x ↦ Quotient.sound (mem_orbit x a)
-  exact ⟨h_mk.comp hT, by rw [quotientMeasure_def, h_dist.map_eq]; rfl⟩
+  exact ⟨h_mk.comp hT, by
+    simp only [quotientMeasure_def, h_dist.map_eq, Function.comp_def]⟩
 
 omit [IsClosed (H₂ : Set G)] [ν₂.IsOpenPosMeasure] in
 /-- The integrals over `H₁ \ H₂` in `lintegral_quotientMeasure_stages` and
@@ -180,7 +178,7 @@ private theorem exists_measurePreserving_quotientMk_out (h : H₁ ≤ H₂)
     TopologicalSpace.Subtype.secondCountableTopology (H₂ : Set G)
   obtain ⟨a, ha⟩ := TauCeti.MulAction.exists_smul_out_eq (G := H₂) (y := g) rfl
   have := smulInvariantMeasure_quotientMeasure (μ := ν₂) (ν := measureSubgroupOf h ν₁)
-    (modularCharacter_subgroupOf_eq h hmod₁ hmod₂)
+    (modularCharacter_coe_eq_of_le h hmod₁ hmod₂)
   refine ⟨_, (measurePreserving_smul (MulOpposite.op a) _).comp
     (measurePreserving_quotientMk_quotientMeasure _ ν₂), fun b ↦ ?_⟩
   rw [Function.comp_apply, orbitRel.Quotient.smul_mk, quotientMk_out_mul]
@@ -201,6 +199,24 @@ private theorem lintegral_quotientMk_out_mul (h : H₁ ≤ H₂)
   have h_meas (g : G) : Measurable fun p : orbitRel.Quotient (H₁.subgroupOf H₂) H₂ ↦
       F (Quotient.mk (orbitRel H₁ G) (p.out * g)) := hF.comp (measurable_quotientMk_out_mul g)
   rw [← hT.map_eq, lintegral_map (h_meas _) hT.measurable]
+  simp only [hT_mk]
+
+omit [IsClosed (H₂ : Set G)] [ν₂.IsOpenPosMeasure] in
+private theorem integral_quotientMk_out_mul (h : H₁ ≤ H₂)
+    (hmod₁ : ∀ a : H₁, modularCharacter (a : G) = modularCharacter a)
+    (hmod₂ : ∀ a : H₂, modularCharacter (a : G) = modularCharacter a)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {K : orbitRel.Quotient H₁ G → E} (hK : StronglyMeasurable K) (g : G) :
+    ∫ p, K (Quotient.mk (orbitRel H₁ G) (p.out * (Quotient.mk (orbitRel H₂ G) g).out))
+        ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ =
+      ∫ b : H₂, K (Quotient.mk (orbitRel H₁ G) (b * g))
+        ∂(measureSubgroupOf h ν₁).cutoffMeasure ν₂ := by
+  obtain ⟨T, hT, hT_mk⟩ :=
+    exists_measurePreserving_quotientMk_out (ν₁ := ν₁) (ν₂ := ν₂) h hmod₁ hmod₂ g
+  have h_meas (g : G) : StronglyMeasurable fun p : orbitRel.Quotient (H₁.subgroupOf H₂) H₂ ↦
+      K (Quotient.mk (orbitRel H₁ G) (p.out * g)) :=
+    hK.comp_measurable (measurable_quotientMk_out_mul g)
+  rw [← hT.map_eq, integral_map hT.measurable.aemeasurable (h_meas _).aestronglyMeasurable]
   simp only [hT_mk]
 
 omit [IsClosed (H₂ : Set G)] [ν₂.IsOpenPosMeasure] in
@@ -280,24 +296,12 @@ theorem integral_quotientMeasure_stages (h : H₁ ≤ H₂)
     ((ae_ae_quotientMeasure_stages (ν₂ := ν₂) h hmod₁ hmod₂ hFK).mono fun q hq ↦
       integral_congr_ae hq)]
   have hπ := measurePreserving_quotientMk_mul (μ := μ) (ν₁ := ν₁) (ν₂ := ν₂) h hmod₁ hmod₂
-  have h_inner (g : G) : ∫ p, K (Quotient.mk (orbitRel H₁ G)
-        (p.out * (Quotient.mk (orbitRel H₂ G) g).out))
-        ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ =
-      ∫ b : H₂, K (Quotient.mk (orbitRel H₁ G) (b * g))
-        ∂(measureSubgroupOf h ν₁).cutoffMeasure ν₂ := by
-    obtain ⟨T, hT, hT_mk⟩ :=
-      exists_measurePreserving_quotientMk_out (ν₁ := ν₁) (ν₂ := ν₂) h hmod₁ hmod₂ g
-    have h_meas (g : G) : StronglyMeasurable
-        fun p : orbitRel.Quotient (H₁.subgroupOf H₂) H₂ ↦
-          K (Quotient.mk (orbitRel H₁ G) (p.out * g)) :=
-      hK.comp_measurable (measurable_quotientMk_out_mul g)
-    rw [← hT.map_eq, integral_map hT.measurable.aemeasurable (h_meas _).aestronglyMeasurable]
-    simp only [hT_mk]
   have h_outer : StronglyMeasurable fun q : orbitRel.Quotient H₂ G ↦
       ∫ p, K (Quotient.mk (orbitRel H₁ G) (p.out * q.out))
         ∂(measureSubgroupOf h ν₁).quotientMeasure ν₂ := by
     refine stronglyMeasurable_from_quotient.2 ?_
-    simp only [Function.comp_def, Quotient.mk''_eq_mk, h_inner]
+    simp only [Function.comp_def, Quotient.mk''_eq_mk,
+      integral_quotientMk_out_mul h hmod₁ hmod₂ hK]
     exact (hK.comp_measurable hπ.measurable).integral_prod_right'
   have h_prod : Integrable (fun p : G × H₂ ↦ K (Quotient.mk (orbitRel H₁ G) (p.2 * p.1)))
       ((ν₂.cutoffMeasure μ).prod ((measureSubgroupOf h ν₁).cutoffMeasure ν₂)) :=
@@ -305,6 +309,6 @@ theorem integral_quotientMeasure_stages (h : H₁ ≤ H₂)
   rw [quotientMeasure_def ν₂, integral_map measurable_quotient_mk''.aemeasurable
     h_outer.aestronglyMeasurable, ← hπ.map_eq,
     integral_map hπ.measurable.aemeasurable hK.aestronglyMeasurable, integral_prod _ h_prod]
-  simp only [h_inner]
+  simp only [integral_quotientMk_out_mul h hmod₁ hmod₂ hK]
 
 end Subgroup

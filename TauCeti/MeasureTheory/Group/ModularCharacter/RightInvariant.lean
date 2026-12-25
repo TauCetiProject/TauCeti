@@ -86,7 +86,7 @@ theorem IsOrbitCutoff.measurePreserving_smul_of_map_smul_eq (hβ : IsOrbitCutoff
         rw [lintegral_map hf h_smul, lintegral_prod_symm' _ (by fun_prop)]
         refine lintegral_congr fun h ↦ ?_
         rw [lintegral_withDensity_eq_lintegral_mul _ hβm (by fun_prop)]
-        rfl
+        simp only [Pi.mul_apply]
     _ = ∫⁻ x, ∫⁻ h, modularCharacter h⁻¹ * β (h⁻¹ • x) * f x ∂ν ∂μ := by
         simp only [h_slice]
         exact lintegral_lintegral_swap (by fun_prop)

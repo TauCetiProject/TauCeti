@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Group.TypeTags
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Checks for Weil's quotient measures
@@ -57,8 +58,9 @@ noncomputable abbrev lebesgue : Measure (Multiplicative ℝ) := (volume : Measur
 instance discreteTopology_int : DiscreteTopology int :=
   inferInstanceAs (DiscreteTopology (AddSubgroup.zmultiples (1 : ℝ)))
 
-/-- Instance search does not see through the abbreviation `lebesgue` here, so the instance for
-`volume` on the type tag is restated. -/
+-- Instance search does not see through the abbreviation `lebesgue` here, so the instance for
+-- `volume` on the type tag is restated.
+/-- Lebesgue measure on `Multiplicative ℝ` is a Haar measure. -/
 instance isHaarMeasure_lebesgue : lebesgue.IsHaarMeasure :=
   instIsHaarMeasureMultiplicative (volume : Measure ℝ)
 
@@ -87,9 +89,10 @@ theorem quotientMeasure_two_smul_int_univ :
     ((2 : ℝ≥0∞) • (count : Measure int)).quotientMeasure lebesgue univ = 1 / 2 := by
   have : Countable int := int.countable_of_discreteTopology
   have : IsClosed (int : Set (Multiplicative ℝ)) := int.isClosed_of_discreteTopology
-  rw [quotientMeasure_smul_left (Subgroup.measurePreserving_smul_cutoffMeasure
-    (int.modularCharacter_coe_eq_of_discreteTopology lebesgue)) two_ne_zero ENNReal.ofNat_ne_top,
-    smul_apply, quotientMeasure_int_univ, smul_eq_mul, mul_one, one_div]
+  have hmod := int.modularCharacter_coe_eq_of_discreteTopology fun _ ↦ by
+    rw [modularCharacter_eq_one_of_isMulRightInvariant lebesgue, one_apply]
+  rw [quotientMeasure_smul_left (Subgroup.measurePreserving_smul_cutoffMeasure hmod) two_ne_zero
+    ENNReal.ofNat_ne_top, smul_apply, quotientMeasure_int_univ, smul_eq_mul, mul_one, one_div]
 
 /-- Weil's formula for `ℤ ≤ ℝ`: summing over the translates by `ℤ` and integrating over `ℤ \ ℝ`
 gives the integral over `ℝ`. -/
@@ -113,7 +116,8 @@ private theorem measurePreserving_smul_count :
       (((count : Measure H).cutoffMeasure count).prod count) (count : Measure G) :=
   have : IsClosed (H : Set G) := isClosed_discrete _
   Subgroup.measurePreserving_smul_cutoffMeasure
-    (H.modularCharacter_coe_eq_of_discreteTopology count)
+    (H.modularCharacter_coe_eq_of_discreteTopology fun _ ↦
+      TauCeti.modularCharacter_eq_one_of_discreteTopology _)
 
 /-- In a countable discrete group with counting measure, every right coset of a subgroup with
 counting measure has mass `1`. -/
@@ -178,7 +182,8 @@ theorem rightCoset_ne_leftCoset :
         (swapSubgroup : Set (Equiv.Perm (Fin 3))) :=
     ⟨Equiv.swap 0 1, Subgroup.mem_zpowers _, rfl⟩
   rw [h, mem_smul_set_iff_inv_smul_mem, SetLike.mem_coe] at h_mem
-  -- Every element of `H` fixes `2`, but `(1 3)⁻¹ (1 2) (1 3)` sends `2` to `1`.
+  -- Every element of `H` fixes `3`, but `(1 3)⁻¹ (1 2) (1 3)` sends `3` to `2`. In `Fin 3` these
+  -- points are `2` and `1`.
   have h_le : swapSubgroup ≤ MulAction.stabilizer (Equiv.Perm (Fin 3)) (2 : Fin 3) :=
     Subgroup.zpowers_le.2 (MulAction.mem_stabilizer_iff.2 (by decide))
   exact absurd (MulAction.mem_stabilizer_iff.1 (h_le h_mem)) (by decide)
@@ -187,9 +192,7 @@ theorem rightCoset_ne_leftCoset :
 theorem inv_rightCoset_perm :
     QuotientGroup.quotientRightRelEquivQuotientLeftRel swapSubgroup
       (Quotient.mk _ (Equiv.swap 0 2)) = (Equiv.swap 0 2 : Equiv.Perm (Fin 3)) := by
-  -- The bijection sends the right coset of `g` to the left coset of `g⁻¹` by definition.
-  change (((Equiv.swap 0 2)⁻¹ : Equiv.Perm (Fin 3)) : _ ⧸ swapSubgroup) = _
-  rw [Equiv.swap_inv]
+  rw [QuotientGroup.quotientRightRelEquivQuotientLeftRel_mk, Equiv.swap_inv]
 
 end Discrete
 
@@ -221,7 +224,7 @@ theorem eq_zero_of_invariant_dilations (ρ : Measure (orbitRel.Quotient dilation
   have h_comm : g ∈ Subgroup.center dilations := Subgroup.mem_center_iff.2 fun h ↦
     Subtype.ext <| AxB.ext (by simp [mul_comm])
       (by simp [mem_dilations.1 h.property, mem_dilations.1 g.property])
-  have h_eq := Subgroup.modularCharacter_eq_of_invariant (ρ := ρ) g
+  have h_eq := Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure (ρ := ρ) g
   rw [modularCharacter_eq_one_of_mem_center h_comm] at h_eq
   have h_two := AxB.coe_modularCharacter (g : AxB)
   rw [h_eq] at h_two
