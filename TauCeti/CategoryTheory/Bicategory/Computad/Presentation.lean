@@ -164,7 +164,9 @@ abbrev presentedLift (h : I.Satisfies rels) : S.Presented rels ⥤ᵖ C :=
 interpretation in a strict bicategory satisfying the relations. -/
 abbrev strictPresentedLift [Bicategory.Strict C] (h : I.Satisfies rels) :
     StrictPseudofunctor (S.Presented rels) C :=
-  (TwoIdeal.span rels).strictLift (I.strictLinearLift R) (I.satisfies_iff_span_le.1 h)
+  (TwoIdeal.span rels).strictLift (I.strictLinearLift R) (by
+    simpa only [Linearization.strictLift_toPseudofunctor, Interpretation.strictLift_toPseudofunctor]
+      using I.satisfies_iff_span_le.1 h)
 
 end Interpretation
 
@@ -184,7 +186,8 @@ def presentedInterpretationEquiv [Bicategory.Strict C] (rels : S.LinearRelations
       TwoIdeal.span rels ≤ F.val.toPseudofunctor.kerTwoIdeal)
     (fun I ↦ by
       rw [Pseudofunctor.span_le_kerTwoIdeal_iff, linearInterpretationEquiv_apply_val]
-      rfl)).trans
+      simpa only [Linearization.strictLift_toPseudofunctor,
+        Interpretation.strictLift_toPseudofunctor] using I.satisfies_iff (rels := rels))).trans
     ((Equiv.subtypeSubtypeEquivSubtypeExists _ _).trans ((TwoIdeal.span rels).strictLiftEquiv R C))
 
 @[simp]
@@ -192,9 +195,9 @@ theorem presentedInterpretationEquiv_apply_val [Bicategory.Strict C] (rels : S.L
     (I : {I : S.Interpretation C // I.Satisfies rels}) :
     (presentedInterpretationEquiv C rels I).val =
       Interpretation.strictPresentedLift I.property := by
-  simp only [presentedInterpretationEquiv, Equiv.trans_apply, TwoIdeal.strictLiftEquiv_apply_val]
-  congr 1
-  exact linearInterpretationEquiv_apply_val R I.val
+  simp only [presentedInterpretationEquiv, Equiv.trans_apply, TwoIdeal.strictLiftEquiv_apply_val,
+    Equiv.subtypeSubtypeEquivSubtypeExists_apply_coe, Equiv.subtypeEquiv_apply,
+    linearInterpretationEquiv_apply_val, Interpretation.strictPresentedLift]
 
 @[simp]
 theorem presentedInterpretationEquiv_symm_apply_val [Bicategory.Strict C]
@@ -202,11 +205,10 @@ theorem presentedInterpretationEquiv_symm_apply_val [Bicategory.Strict C]
     (F : {F : StrictPseudofunctor (S.Presented rels) C // F.toPrelaxFunctor.LocallyLinear R}) :
     ((presentedInterpretationEquiv C rels).symm F).val = .ofStrictPseudofunctor
       ((Linearization.embedding R).comp ((Presented.quotientFunctor rels).comp F.val)) := by
-  simp only [presentedInterpretationEquiv, Equiv.symm_trans_apply]
-  change (linearInterpretationEquiv R S C).symm _ = _
-  rw [linearInterpretationEquiv_symm_apply]
-  congr 2
-  exact TwoIdeal.strictLiftEquiv_symm_apply_val _ R C F
+  simp only [presentedInterpretationEquiv, Equiv.symm_trans_apply, Equiv.subtypeEquiv_symm,
+    Equiv.subtypeEquiv_apply, linearInterpretationEquiv_symm_apply,
+    Equiv.subtypeSubtypeEquivSubtypeExists_symm_apply_coe_coe,
+    TwoIdeal.strictLiftEquiv_symm_apply_val, Presented.quotientFunctor]
 
 /-- The interpretation of the generators in `C` obtained by restricting a locally `R`-linear strict
 pseudofunctor out of the presented `2`-category satisfies the relations. -/
