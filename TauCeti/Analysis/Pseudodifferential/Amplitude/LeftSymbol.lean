@@ -527,8 +527,11 @@ theorem leftSymbol_smul (c : ℂ) {a : Amplitude n V W m} (ha : a.HasProperInput
     (c • a).leftSymbol (ha.smul c) = c • a.leftSymbol ha := by
   ext1
   funext ⟨x, ξ⟩
-  simp only [coefficient_leftSymbol, Symbol.coefficient_smul, Pi.smul_apply, coefficient_smul,
-    Real.fourier_eq, smul_comm _ c, integral_smul]
+  have h (θ : CoordinateSpace n) : 𝓕 (fun y ↦ c • a.coefficient (x, y, ξ + (2 * π) • θ)) θ =
+      c • 𝓕 (fun y ↦ a.coefficient (x, y, ξ + (2 * π) • θ)) θ :=
+    congrFun (Real.fourier_const_smul c _) θ
+  simp only [coefficient_leftSymbol, Symbol.coefficient_smul, Pi.smul_apply, coefficient_smul, h,
+    smul_comm _ c, integral_smul]
 
 /-- The left symbol of a difference of amplitudes is the difference of the left symbols. -/
 @[simp]

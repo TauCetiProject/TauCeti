@@ -168,11 +168,8 @@ theorem seminorm_spatialDerivFst (j : Fin n)
     Amplitude.seminorm K α γ β (spatialDerivFst j a) =
       Amplitude.seminorm K (α ++ [j]) γ β a := by
   refine seminorm_congr K ?_ rfl
-  rw [coefficient_spatialDerivFst_eq_iteratedFDerivAlong, ← iteratedFDerivAlong_append]
-  refine List.Perm.iteratedFDerivAlong_eq ?_ a.contDiff_coefficient (by simp)
-  simp only [amplitudeDirections_def, List.map_append, List.map_cons, List.map_nil,
-    List.append_assoc]
-  exact List.Perm.append_left _ (by rw [← List.append_assoc]; exact List.perm_append_comm)
+  rw [coefficient_spatialDerivFst_eq_iteratedFDerivAlong,
+    iteratedFDerivAlong_amplitudeDirections_iteratedFDerivAlong_fst]
 
 /-- The seminorms of `∂_{y_j} a` are seminorms of `a` with one more derivative in the input
 position. -/
@@ -183,11 +180,8 @@ theorem seminorm_spatialDerivSnd (j : Fin n)
     Amplitude.seminorm K α γ β (spatialDerivSnd j a) =
       Amplitude.seminorm K α (γ ++ [j]) β a := by
   refine seminorm_congr K ?_ rfl
-  rw [coefficient_spatialDerivSnd_eq_iteratedFDerivAlong, ← iteratedFDerivAlong_append]
-  refine List.Perm.iteratedFDerivAlong_eq ?_ a.contDiff_coefficient (by simp)
-  simp only [amplitudeDirections_def, List.map_append, List.map_cons, List.map_nil,
-    List.append_assoc]
-  exact List.Perm.append_left _ (List.Perm.append_left _ List.perm_append_comm)
+  rw [coefficient_spatialDerivSnd_eq_iteratedFDerivAlong,
+    iteratedFDerivAlong_amplitudeDirections_iteratedFDerivAlong_snd]
 
 /-- The seminorms of `∂_{ξ_j} a` are seminorms of `a` with one more frequency derivative. -/
 @[simp]
@@ -199,8 +193,7 @@ theorem seminorm_frequencyDeriv (j : Fin n)
   refine seminorm_congr K ?_ ?_
   · rw [coefficient_frequencyDeriv_eq_iteratedFDerivAlong, ← iteratedFDerivAlong_append,
       amplitudeDirections_append_singleton_right]
-  · simp only [List.length_append, List.length_singleton, Nat.cast_add, Nat.cast_one]
-    ring
+  · exact Symbol.order_sub_one_sub_length m β j
 
 end Seminorm
 

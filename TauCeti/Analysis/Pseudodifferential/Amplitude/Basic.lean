@@ -340,19 +340,41 @@ private theorem contDiff_iteratedFDerivAlong_singleton (a : Amplitude n V W m)
     ContDiff ℝ ∞ (iteratedFDerivAlong ℝ [d] a.coefficient) :=
   a.contDiff_coefficient.iteratedFDerivAlong [d] (by simp)
 
+/-- Differentiating along `∂_x^α ∂_y^γ ∂_ξ^β` after `∂_{x_j}` is differentiating along
+`∂_x^(α ++ [j]) ∂_y^γ ∂_ξ^β`. -/
+theorem iteratedFDerivAlong_amplitudeDirections_iteratedFDerivAlong_fst (a : Amplitude n V W m)
+    (α γ β : List (Fin n)) (j : Fin n) :
+    iteratedFDerivAlong ℝ (amplitudeDirections α γ β)
+        (iteratedFDerivAlong ℝ [(EuclideanSpace.single j 1, 0)] a.coefficient) =
+      iteratedFDerivAlong ℝ (amplitudeDirections (α ++ [j]) γ β) a.coefficient := by
+  rw [← iteratedFDerivAlong_append]
+  refine List.Perm.iteratedFDerivAlong_eq ?_ a.contDiff_coefficient (by simp)
+  simp only [amplitudeDirections_def, List.map_append, List.map_cons, List.map_nil,
+    List.append_assoc]
+  exact List.Perm.append_left _ (by rw [← List.append_assoc]; exact List.perm_append_comm)
+
+/-- Differentiating along `∂_x^α ∂_y^γ ∂_ξ^β` after `∂_{y_j}` is differentiating along
+`∂_x^α ∂_y^(γ ++ [j]) ∂_ξ^β`. -/
+theorem iteratedFDerivAlong_amplitudeDirections_iteratedFDerivAlong_snd (a : Amplitude n V W m)
+    (α γ β : List (Fin n)) (j : Fin n) :
+    iteratedFDerivAlong ℝ (amplitudeDirections α γ β)
+        (iteratedFDerivAlong ℝ [(0, EuclideanSpace.single j 1, 0)] a.coefficient) =
+      iteratedFDerivAlong ℝ (amplitudeDirections α (γ ++ [j]) β) a.coefficient := by
+  rw [← iteratedFDerivAlong_append]
+  refine List.Perm.iteratedFDerivAlong_eq ?_ a.contDiff_coefficient (by simp)
+  simp only [amplitudeDirections_def, List.map_append, List.map_cons, List.map_nil,
+    List.append_assoc]
+  exact List.Perm.append_left _ (List.Perm.append_left _ List.perm_append_comm)
+
 /-- The derivative `∂_{x_j} a` in the output position, an amplitude of the same order. -/
 def spatialDerivFst (j : Fin n) (a : Amplitude n V W m) : Amplitude n V W m where
   coefficient := iteratedFDerivAlong ℝ [(EuclideanSpace.single j 1, 0)] a.coefficient
   contDiff_coefficient := a.contDiff_iteratedFDerivAlong_singleton _
   exists_bound K hK α γ β := by
     obtain ⟨C, hC0, hC⟩ := a.exists_bound K hK (α ++ [j]) γ β
-    refine ⟨C, hC0, fun x y hxy ξ ↦ ?_⟩
-    rw [← iteratedFDerivAlong_append, List.Perm.iteratedFDerivAlong_eq _ a.contDiff_coefficient
-      (by simp)]
-    · exact hC x y hxy ξ
-    · simp only [amplitudeDirections_def, List.map_append, List.map_cons, List.map_nil,
-        List.append_assoc]
-      exact List.Perm.append_left _ (by rw [← List.append_assoc]; exact List.perm_append_comm)
+    exact ⟨C, hC0, fun x y hxy ξ ↦ by
+      rw [a.iteratedFDerivAlong_amplitudeDirections_iteratedFDerivAlong_fst]
+      exact hC x y hxy ξ⟩
 
 /-- The derivative `∂_{y_j} a` in the input position, an amplitude of the same order. -/
 def spatialDerivSnd (j : Fin n) (a : Amplitude n V W m) : Amplitude n V W m where
@@ -360,13 +382,9 @@ def spatialDerivSnd (j : Fin n) (a : Amplitude n V W m) : Amplitude n V W m wher
   contDiff_coefficient := a.contDiff_iteratedFDerivAlong_singleton _
   exists_bound K hK α γ β := by
     obtain ⟨C, hC0, hC⟩ := a.exists_bound K hK α (γ ++ [j]) β
-    refine ⟨C, hC0, fun x y hxy ξ ↦ ?_⟩
-    rw [← iteratedFDerivAlong_append, List.Perm.iteratedFDerivAlong_eq _ a.contDiff_coefficient
-      (by simp)]
-    · exact hC x y hxy ξ
-    · simp only [amplitudeDirections_def, List.map_append, List.map_cons, List.map_nil,
-        List.append_assoc]
-      exact List.Perm.append_left _ (List.Perm.append_left _ (List.perm_append_comm))
+    exact ⟨C, hC0, fun x y hxy ξ ↦ by
+      rw [a.iteratedFDerivAlong_amplitudeDirections_iteratedFDerivAlong_snd]
+      exact hC x y hxy ξ⟩
 
 /-- The derivative `∂_{ξ_j} a` in the frequency, an amplitude of order `m - 1`. -/
 def frequencyDeriv (j : Fin n) (a : Amplitude n V W m) : Amplitude n V W (m - 1) where
