@@ -16,7 +16,19 @@ import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 /-!
 # Shifted integer p-series
 
-Convergence and duplication for the sums of inverse powers of `m + w` over all integers.
+The sums `∑_{m ∈ ℤ} (m + w)^{−k}` of inverse powers over all integers. With `w = nτ + c` they are the
+inner rows of the lattice sums `∑_n ∑_m (m + nτ + c)^{−k}` over `ℤ + ℤτ`, summed in
+`TauCeti.Analysis.SpecialFunctions.JacobiTheta.LatticeSums`.
+
+For `k < 2` the series diverges, and `∑'` is `0` by convention. So the duplication formula, stated
+with `∑'`, holds for every `k`.
+
+## Main results
+
+* `TauCeti.summable_inv_intCast_add_pow`: for `k ≥ 2` the series converges absolutely.
+* `TauCeti.tsum_inv_intCast_add_pow_eq_zero`: for `k < 2` its sum is `0` by convention.
+* `TauCeti.two_pow_mul_tsum_inv_intCast_add_two_mul_pow`: the duplication formula.
+
 The duplication argument is adapted from B. Braams, `lean-DLMF`, `DLMF/Theta/PowerSeries.lean`.
 -/
 
@@ -50,8 +62,8 @@ theorem tsum_inv_intCast_add_pow_eq_zero (hk : k < 2) (w : ℂ) :
     push_cast
     ring_nf
 
-/-- The terms with even and with odd `m` of `2^k ∑_m (m + 2w)^{−k}` give `∑_m (m + w)^{−k}` and
-`∑_m (m + w + ½)^{−k}`. -/
+/-- **Duplication formula**: `2^k ∑_m (m + 2w)^{−k} = ∑_m (m + w)^{−k} + ∑_m (m + w + ½)^{−k}`.
+For `k < 2` the series diverge and both sides are `0` by convention. -/
 theorem two_pow_mul_tsum_inv_intCast_add_two_mul_pow (k : ℕ) (w : ℂ) :
     2 ^ k * ∑' m : ℤ, (((m : ℂ) + 2 * w) ^ k)⁻¹ =
       ∑' m : ℤ, (((m : ℂ) + w) ^ k)⁻¹ + ∑' m : ℤ, (((m : ℂ) + (w + 1 / 2)) ^ k)⁻¹ := by

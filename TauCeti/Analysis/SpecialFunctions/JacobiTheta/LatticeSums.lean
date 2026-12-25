@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
-import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
+public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
+public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Defs
 import TauCeti.Analysis.PSeries
 public import TauCeti.Analysis.PSeries.Integer
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Legendre
 
 /-!
@@ -46,6 +47,9 @@ defines them and proves that for `Im τ ≠ 0` and every `c`
 * `TauCeti.hasSum_iteratedLatticeSum`: absolute convergence for `k ≥ 3`.
 * `TauCeti.hasSum_tsum_iteratedLatticeSum`: convergence of the outer sum.
 * `TauCeti.not_summable_inv_lattice_add_sq`: failure of absolute convergence for `k = 2`.
+* `TauCeti.iteratedLatticeSum_eq_sumInvPow`, `TauCeti.thetaDelta_eq_G`,
+  `TauCeti.thetaDelta_two_eq_G2`: for `k ≥ 3` the sums are Mathlib's `PeriodPair.sumInvPow` and
+  `PeriodPair.G` of the lattice `ℤ + ℤτ`, and `δ₂` is the Eisenstein series `G₂`.
 * `TauCeti.two_pow_mul_iteratedLatticeSum`: the duplication formula.
 * `TauCeti.thetaAlpha_eq_two_pow_mul_thetaDelta_sub`,
   `TauCeti.thetaBeta_eq_two_pow_mul_thetaGamma_sub`: DLMF 20.6.10.
@@ -119,6 +123,7 @@ theorem thetaGamma_def (k : ℕ) (τ : ℂ) : thetaGamma k τ = iteratedLatticeS
 theorem thetaDelta_eq_tsum_ite (k : ℕ) (τ : ℂ) :
     thetaDelta k τ =
       ∑' n : ℤ, ∑' m : ℤ, if m = 0 ∧ n = 0 then 0 else ((m + n * τ) ^ k : ℂ)⁻¹ := by
+  rw [thetaDelta_def, iteratedLatticeSum_def]
   refine tsum_congr fun n ↦ ?_
   rcases eq_or_ne k 0 with rfl | hk
   · -- both inner series diverge, so their sums are `0` by convention
@@ -135,28 +140,32 @@ theorem thetaDelta_eq_tsum_ite (k : ℕ) (τ : ℂ) :
 
 /-- **DLMF 20.6.7**: `α_k(τ) = ∑_n ∑_m (m − ½ + nτ)^{−k}`. -/
 theorem thetaAlpha_eq_tsum (k : ℕ) (τ : ℂ) :
-    thetaAlpha k τ = ∑' n : ℤ, ∑' m : ℤ, ((m - 1 / 2 + n * τ) ^ k : ℂ)⁻¹ :=
-  tsum_congr fun n ↦ tsum_congr fun m ↦ by ring_nf
+    thetaAlpha k τ = ∑' n : ℤ, ∑' m : ℤ, ((m - 1 / 2 + n * τ) ^ k : ℂ)⁻¹ := by
+  rw [thetaAlpha_def, iteratedLatticeSum_def]
+  exact tsum_congr fun n ↦ tsum_congr fun m ↦ by ring_nf
 
 /-- **DLMF 20.6.8**: `β_k(τ) = ∑_n ∑_m (m − ½ + (n − ½)τ)^{−k}`. -/
 theorem thetaBeta_eq_tsum (k : ℕ) (τ : ℂ) :
-    thetaBeta k τ = ∑' n : ℤ, ∑' m : ℤ, ((m - 1 / 2 + (n - 1 / 2) * τ) ^ k : ℂ)⁻¹ :=
-  tsum_congr fun n ↦ tsum_congr fun m ↦ by ring_nf
+    thetaBeta k τ = ∑' n : ℤ, ∑' m : ℤ, ((m - 1 / 2 + (n - 1 / 2) * τ) ^ k : ℂ)⁻¹ := by
+  rw [thetaBeta_def, iteratedLatticeSum_def]
+  exact tsum_congr fun n ↦ tsum_congr fun m ↦ by ring_nf
 
 /-- **DLMF 20.6.9**: `γ_k(τ) = ∑_n ∑_m (m + (n − ½)τ)^{−k}`. -/
 theorem thetaGamma_eq_tsum (k : ℕ) (τ : ℂ) :
-    thetaGamma k τ = ∑' n : ℤ, ∑' m : ℤ, ((m + (n - 1 / 2) * τ) ^ k : ℂ)⁻¹ :=
-  tsum_congr fun n ↦ tsum_congr fun m ↦ by ring_nf
+    thetaGamma k τ = ∑' n : ℤ, ∑' m : ℤ, ((m + (n - 1 / 2) * τ) ^ k : ℂ)⁻¹ := by
+  rw [thetaGamma_def, iteratedLatticeSum_def]
+  exact tsum_congr fun n ↦ tsum_congr fun m ↦ by ring_nf
 
 /-! ### Convergence -/
 
 /-- For `k ≥ 3` and `Im τ ≠ 0` the double series `∑_{m,n} (m + nτ + c)^{−k}` converges
-absolutely. -/
-private theorem summable_inv_lattice_add_pow (hk : 3 ≤ k) (hτ : τ.im ≠ 0) (c : ℂ) :
-    Summable fun p : ℤ × ℤ ↦ ((p.1 + p.2 * τ + c) ^ k)⁻¹ := by
+absolutely, to Mathlib's shifted lattice sum of the lattice `ℤ + ℤτ`. -/
+private theorem hasSum_inv_lattice_add_pow (hk : 3 ≤ k) (hτ : τ.im ≠ 0) (c : ℂ) :
+    HasSum (fun p : ℤ × ℤ ↦ ((p.1 + p.2 * τ + c) ^ k)⁻¹)
+      ((PeriodPair.ofReal 1 τ one_ne_zero hτ).sumInvPow (-c) k) := by
   let L := PeriodPair.ofReal 1 τ one_ne_zero hτ
-  refine (L.latticeEquivProd.symm.toEquiv.summable_iff.2
-    (L.hasSum_sumInvPow (-c) hk).summable).congr fun p ↦ ?_
+  refine (L.latticeEquivProd.symm.toEquiv.hasSum_iff.2
+    (L.hasSum_sumInvPow (-c) hk)).congr_fun fun p ↦ ?_
   simp only [Function.comp_apply, LinearEquiv.coe_toEquiv, PeriodPair.latticeEquiv_symm_apply,
     sub_neg_eq_add, L, PeriodPair.ofReal_ω₁, PeriodPair.ofReal_ω₂, ofReal_one, mul_one]
 
@@ -166,7 +175,7 @@ private theorem summable_tsum_inv_lattice_add_pow (k : ℕ) (hτ : τ.im ≠ 0) 
   rcases lt_or_ge k 2 with hk | hk
   · simp only [add_assoc, tsum_inv_intCast_add_pow_eq_zero hk, summable_zero]
   rcases hk.lt_or_eq with hk | rfl
-  · exact (summable_inv_lattice_add_pow hk hτ c).prod_symm.prod
+  · exact (hasSum_inv_lattice_add_pow hk hτ c).summable.prod_symm.prod
   have rows (z : UpperHalfPlane) :
       Summable fun n : ℤ ↦ UpperHalfPlane.rowSum (c - n * (z : ℂ)) := by
     simpa only [sub_add_cancel] using
@@ -182,7 +191,7 @@ private theorem summable_tsum_inv_lattice_add_pow (k : ℕ) (hτ : τ.im ≠ 0) 
 the double series converges to `iteratedLatticeSum k c τ` in every order. -/
 theorem hasSum_iteratedLatticeSum (hk : 3 ≤ k) (hτ : τ.im ≠ 0) (c : ℂ) :
     HasSum (fun p : ℤ × ℤ ↦ ((p.1 + p.2 * τ + c) ^ k)⁻¹) (iteratedLatticeSum k c τ) := by
-  have hs := (summable_inv_lattice_add_pow hk hτ c).prod_symm
+  have hs := (hasSum_inv_lattice_add_pow hk hτ c).summable.prod_symm
   rw [iteratedLatticeSum_def, ← (Equiv.prodComm ℤ ℤ).hasSum_iff]
   exact (hs.hasSum_iff.2 hs.tsum_prod)
 
@@ -191,8 +200,31 @@ the inner sums `∑_m (m + nτ + c)^{−k}` add up to `iteratedLatticeSum k c τ
 The inner series converge absolutely for `k ≥ 2`. For `k ≤ 1` they
 diverge, and all sums are `0` by convention. -/
 theorem hasSum_tsum_iteratedLatticeSum (k : ℕ) (hτ : τ.im ≠ 0) (c : ℂ) :
-    HasSum (fun n : ℤ ↦ ∑' m : ℤ, ((m + n * τ + c) ^ k)⁻¹) (iteratedLatticeSum k c τ) :=
-  (summable_tsum_inv_lattice_add_pow k hτ c).hasSum
+    HasSum (fun n : ℤ ↦ ∑' m : ℤ, ((m + n * τ + c) ^ k)⁻¹) (iteratedLatticeSum k c τ) := by
+  rw [iteratedLatticeSum_def]
+  exact (summable_tsum_inv_lattice_add_pow k hτ c).hasSum
+
+/-! ### Comparison with the lattice sums of a period pair and with the Eisenstein series `G₂` -/
+
+/-- For `k ≥ 3` and `Im τ ≠ 0` the iterated sum is Mathlib's shifted lattice sum
+`PeriodPair.sumInvPow` of the lattice `ℤ + ℤτ`, at the point `-c`. -/
+theorem iteratedLatticeSum_eq_sumInvPow (hk : 3 ≤ k) (hτ : τ.im ≠ 0) (c : ℂ) :
+    iteratedLatticeSum k c τ = (PeriodPair.ofReal 1 τ one_ne_zero hτ).sumInvPow (-c) k :=
+  (hasSum_iteratedLatticeSum hk hτ c).unique (hasSum_inv_lattice_add_pow hk hτ c)
+
+/-- For `k ≥ 3` and `Im τ ≠ 0`, `δ_k(τ)` is the lattice sum `PeriodPair.G k` of `ℤ + ℤτ`. -/
+theorem thetaDelta_eq_G (hk : 3 ≤ k) (hτ : τ.im ≠ 0) :
+    thetaDelta k τ = (PeriodPair.ofReal 1 τ one_ne_zero hτ).G k := by
+  rw [thetaDelta_def, iteratedLatticeSum_eq_sumInvPow hk hτ, neg_zero, PeriodPair.sumInvPow_zero]
+
+/-- On the upper half-plane, `δ₂` is the Eisenstein series `G₂`. -/
+theorem thetaDelta_two_eq_G2 (z : UpperHalfPlane) :
+    thetaDelta 2 z = EisensteinSeries.G2 z := by
+  rw [← UpperHalfPlane.quasiPeriod_ω₂_periodPair,
+    ← (UpperHalfPlane.hasSum_quasiPeriod_ω₂_periodPair z).tsum_eq, thetaDelta_def,
+    iteratedLatticeSum_def]
+  refine tsum_congr fun n ↦ ?_
+  simp [UpperHalfPlane.rowSum_def, one_div, add_comm]
 
 /-- The double series `∑_{m,n} (m + nτ + c)^{−2}` is not summable for real `τ`: for every `n` there
 is an `m` with `1 ≤ Re (m + nτ + c) < 2`, so the terms do not tend to `0`. -/
@@ -298,6 +330,7 @@ theorem thetaAlpha_eq_two_pow_mul_thetaDelta_sub (k : ℕ) (hτ : τ.im ≠ 0) :
     thetaAlpha k τ = 2 ^ k * thetaDelta k (2 * τ) - thetaDelta k τ := by
   have h := two_pow_mul_iteratedLatticeSum k hτ 0
   rw [mul_zero, show (0 + 1 / 2 : ℂ) = -1 / 2 + 1 by ring, iteratedLatticeSum_add_one] at h
+  rw [thetaAlpha_def, thetaDelta_def, thetaDelta_def]
   exact eq_sub_of_add_eq' h.symm
 
 /-- **DLMF 20.6.10**: `β_k(τ) = 2^k γ_k(2τ) − γ_k(τ)` for `Im τ ≠ 0`. -/
@@ -306,6 +339,7 @@ theorem thetaBeta_eq_two_pow_mul_thetaGamma_sub (k : ℕ) (hτ : τ.im ≠ 0) :
   have h := two_pow_mul_iteratedLatticeSum k hτ (-τ / 2)
   rw [show 2 * (-τ / 2) = -(2 * τ) / 2 by ring,
     show -τ / 2 + 1 / 2 = -1 / 2 - τ / 2 + 1 by ring, iteratedLatticeSum_add_one] at h
+  rw [thetaBeta_def, thetaGamma_def, thetaGamma_def]
   exact eq_sub_of_add_eq' h.symm
 
 end TauCeti

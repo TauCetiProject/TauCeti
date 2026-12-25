@@ -53,6 +53,8 @@ dyadic annuli and compares their contributions with a geometric series.
   an `RCLike` field for an integer exponent `n > 1`.
 * `TauCeti.not_summable_norm_zpow_neg_add_mul` — along a nonvanishing arithmetic progression
   `w + v n` in `ℂ`, the norms of the inverse `k`-th powers are not summable for `k < 2`.
+* `TauCeti.not_summable_one_div_add_add_two_sq` — the double series `∑_{a, b ≥ 0} (a + b + 2)⁻²`
+  over `ℕ × ℕ` diverges; it is the comparison series for lattice sums of weight two.
 * `TauCeti.tsum_Ioi_le_of_le_rpow` — a nonnegative sequence bounded by `E (m + n₀) ^ (e - s)`
   with `e ≤ 0` and `1 < s` has tails `∑_{m > n}` bounded by a multiple of `(n + 1 + n₀) ^ e`.
 -/
