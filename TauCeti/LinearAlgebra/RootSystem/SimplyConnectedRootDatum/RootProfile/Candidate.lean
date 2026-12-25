@@ -114,7 +114,8 @@ theorem two_mem_candidateCharacteristics_of_card_le {p : ℕ} (P : Fin p → Fin
   rw [mem_candidateCharacteristics_iff_of_le t ht hb hB]
   refine ⟨fun _ ↦ rfl, fun m ↦ ?_⟩
   -- The constant labelling `2` evaluates to the natural number `2` at every node.
-  have h2 : (fun i ↦ (((2 : Fin t.rank → Fin 3) i : ℕ) : ℤ)) = fun _ ↦ ((2 : ℕ) : ℤ) := rfl
+  have h2 : (fun i ↦ (((2 : Fin t.rank → Fin 3) i : ℕ) : ℤ)) = fun _ ↦ ((2 : ℕ) : ℤ) :=
+    funext fun _ ↦ by simp
   rw [h2]
   -- In positive degree the profile counts the rows of the table taking that value.
   have hpos {n : ℤ} (hn : 0 < n) :

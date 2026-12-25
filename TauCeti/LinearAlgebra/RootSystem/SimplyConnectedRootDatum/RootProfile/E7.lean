@@ -72,7 +72,7 @@ theorem adjointRootProfile_E7_injective (ht : E7.Valid) :
   -- The modulus `208123` comes from a search; the kernel checks that the remainders modulo it of
   -- the profile codes of the `2187` label vectors are pairwise distinct.
   E7.adjointRootProfile_injective_of_setBits?_isSome ht e7PositiveCoroot
-    (fun k i ↦ by simpa [e7Coroot_apply] using e7Coroot_nonneg k i)
+    e7PositiveCoroot_nonneg
     (sum_comp_simpleRootCoefficients_E7 ht) (by decide +kernel) (M := 208123) (by decide +kernel)
 
 /-- In E₇ the adjoint root profile is injective on the candidate characteristics. -/
@@ -86,7 +86,7 @@ numbers of positive roots of the successive heights do not increase. -/
 theorem two_mem_candidateCharacteristics_E7 (ht : E7.Valid) :
     2 ∈ E7.candidateCharacteristics ht :=
   E7.two_mem_candidateCharacteristics_of_card_le ht e7PositiveCoroot
-    (fun k i ↦ by simpa [e7Coroot_apply] using e7Coroot_nonneg k i)
+    e7PositiveCoroot_nonneg
     (sum_comp_simpleRootCoefficients_E7 ht) (simpleRootCoefficients_E7_le ht) (B := 34)
     (by decide) (by decide +kernel) (by decide +kernel)
 
