@@ -172,13 +172,8 @@ theorem isWeakHomotopyEquivalence_of_bijective_mapπ₀_of_bijective_π_map [Kan
   let tY := stdSimplex.isTerminalObj₀.from Y
   have : Fibration tX := (isFibrant_iff_of_isTerminal tX stdSimplex.isTerminalObj₀).1 inferInstance
   have : Fibration tY := (isFibrant_iff_of_isTerminal tY stdSimplex.isTerminalObj₀).1 inferInstance
-  obtain ⟨T, i, a, b, hia, rfl, -, ha, hi, hb⟩ := hasGraphFactorization_iff.1
-    (hasGraphFactorization_of_hasFactorization (f := f) anodyneExtensions (fibrations SSet.{u})
-      (mem_fibrations tX) (mem_fibrations tY) (stdSimplex.isTerminalObj₀.hom_ext _ _)
-      fun a ha i hi hia ↦ by
-        have : Fibration a := ⟨ha⟩
-        exact rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp hi.isWeakHomotopyEquivalence hia)
-  have : Fibration b := ⟨hb⟩
+  obtain ⟨T, i, a, b, hia, rfl, -, ha, hi, _⟩ :=
+    exists_graph_factorization (stdSimplex.isTerminalObj₀.hom_ext (f ≫ tY) tX)
   have : IsWeakHomotopyEquivalence i := hi.isWeakHomotopyEquivalence
   -- The Kan fibration `b` induces a bijection on connected components ...
   have hb₀ : Function.Bijective (mapπ₀ b) := by
