@@ -15,7 +15,7 @@ import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Projective
 The cyclotomic algebra on finitely many colours and each of its content blocks are finite
 projective over the coefficient ring. This follows by restricting scalars along the
 successive initial-block actions, starting with the ground ring on zero strands. For
-homogeneous parameters, the homogeneous pieces of each block are projective as well.
+homogeneous parameters, each homogeneous piece of the algebra and of each block is projective.
 
 ## References
 
@@ -52,13 +52,19 @@ instance instProjectiveContent {n : ℕ} (ν : I →₀ ℕ) :
   Module.Projective.of_split h.cornerValLinearMap h.compressLinearMap
     h.compressLinearMap_comp_cornerValLinearMap
 
+/-- For homogeneous parameters, each degree of the cyclotomic algebra is projective over the
+coefficient ring. -/
+instance instProjectiveGradedPiece [Fact P.IsHomogeneous] (n : ℕ) (d : ℤ) :
+    Module.Projective k (gradedPiece P n Λ d) :=
+  Module.Projective.directSum_iff.mp
+    (Module.Projective.of_equiv' (DirectSum.decomposeLinearEquiv (gradedPiece P n Λ))) d
+
 /-- For homogeneous parameters, each degree of a fixed-content cyclotomic block is projective
 over the coefficient ring. -/
 instance instProjectiveContentGradedPiece [Fact P.IsHomogeneous] {n : ℕ} (ν : I →₀ ℕ) (d : ℤ) :
     Module.Projective k (contentGradedPiece P Λ (n := n) ν d) :=
-  Module.Projective.of_split (contentGradedPiece P Λ (n := n) ν d).subtype
-    (DirectSum.component k ℤ _ d ∘ₗ
-      (DirectSum.decomposeLinearEquiv (contentGradedPiece P Λ (n := n) ν)).toLinearMap)
-    (LinearMap.ext fun x => by simp)
+  Module.Projective.directSum_iff.mp
+    (Module.Projective.of_equiv'
+      (DirectSum.decomposeLinearEquiv (contentGradedPiece P Λ (n := n) ν))) d
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
