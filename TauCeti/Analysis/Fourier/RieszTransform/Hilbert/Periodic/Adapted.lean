@@ -8,10 +8,14 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.FrequencySeparation
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Transference
 public import Mathlib.Analysis.Fourier.AddCircleMulti
+import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.Analysis.Fourier.Torus.Fejer
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.FrequencySeparation
+import TauCeti.Analysis.Fourier.Torus.Uniqueness
 
 /-!
-# Signed coordinate Hilbert transforms of adapted polynomials
+# Signed coordinate Hilbert transforms of adapted families
 
 A trigonometric polynomial on the torus `𝕋ᵈ = (ℝ / ℤ)ᵈ` is *adapted at stage `j`* when each
 of its frequencies `k` has `kⱼ ≠ 0` and `kᵢ = 0` for `i > j`: it depends only on the first
@@ -32,6 +36,15 @@ transform `∑ⱼ εⱼ fⱼ` of adapted polynomials by `C² ‖∑ⱼ fⱼ‖�
 the inequality `β ≤ h²` between the UMD constant and the Hilbert transform norm. Both estimates
 also hold with `C` any Fourier multiplier bound of the line Hilbert transform.
 
+Both estimates extend to adapted families `f : Fin d → 𝕋ᵈ → E` in `Lᵖ`, `p < ∞`, whose stage
+`f j` has Fourier coefficients vanishing at every `k` with `kⱼ = 0` or `kᵢ ≠ 0` for some `i > j`.
+The Fejér means `UnitAddTorus.fejerMean` of each stage are adapted polynomials converging
+to it in `Lᵖ`. The polynomial estimate on their differences makes the coordinate Hilbert
+transforms of the Fejér means of `f j` a Cauchy sequence, whose limit `g j` is the coordinate
+Hilbert transform of `f j`, and the signed estimate passes to the limit. Applying it twice, with
+uniqueness of Fourier coefficients, gives the martingale transform bound `C²` for adapted `Lᵖ`
+families.
+
 ## Main results
 
 * `LinearMap.eLpNorm_sum_mFourier_smul_periodicHilbertSymbol_le_of_periodicHilbert`: the
@@ -41,6 +54,12 @@ also hold with `C` any Fourier multiplier bound of the line Hilbert transform.
 * `TauCeti.FourierMultiplierBound.eLpNorm_sum_mFourier_smul_periodicHilbertSymbol_le` and
   `TauCeti.FourierMultiplierBound.eLpNorm_sum_mFourier_smul_units_smul_le`: the same estimates
   from a bound of the line Hilbert multiplier.
+* `LinearMap.exists_mFourierCoeff_eq_periodicHilbertSymbol_smul_of_periodicHilbert` and
+  `TauCeti.FourierMultiplierBound.exists_mFourierCoeff_eq_periodicHilbertSymbol_smul`: adapted
+  `Lᵖ` families have coordinate Hilbert transforms in `Lᵖ`, with the signed estimate.
+* `LinearMap.eLpNorm_sum_units_smul_le_of_periodicHilbert` and
+  `TauCeti.FourierMultiplierBound.eLpNorm_sum_units_smul_le`: martingale transforms of adapted
+  `Lᵖ` families by signs are bounded by `C ^ 2`.
 
 ## References
 
@@ -170,5 +189,368 @@ theorem FourierMultiplierBound.eLpNorm_sum_mFourier_smul_units_smul_le {C : ℝ�
     ((fourierMultiplierBound_hilbert_iff_periodicHilbertSum hp1 hp).mp hC)
   exact H.toLinearMap.eLpNorm_sum_mFourier_smul_units_smul_le_of_periodicHilbert
     hH hp C (fun f _ ↦ H.le_of_opNorm_le hHC f) s j k c hk hupper ε
+
+
+/-! ### Adapted `Lᵖ` inputs
+
+Stage `j` of a family `f : Fin d → 𝕋ᵈ → E` is *adapted* when the Fourier coefficient of `f j`
+vanishes at every frequency `k` with `k j = 0` or `k i ≠ 0` for some `i > j`. The Fejér means of
+an adapted stage are adapted polynomials converging to it in `Lᵖ`, which carries the polynomial
+estimates above over to all adapted `Lᵖ` families. -/
+
+section AdaptedLp
+
+open TauCeti.UnitAddTorus
+
+/-- A sum over the adapted pairs `(j, k)` with `k ∈ t` of a function vanishing off them is the
+full double sum. -/
+private theorem sum_filter_adapted {M : Type*} [AddCommMonoid M] (t : Finset (Fin d → ℤ))
+    (F : Fin d → (Fin d → ℤ) → M)
+    (hF : ∀ j k, (k j = 0 ∨ ∃ i, j < i ∧ k i ≠ 0) → F j k = 0) :
+    ∑ b ∈ (Finset.univ ×ˢ t).filter (fun b : Fin d × (Fin d → ℤ) ↦
+        b.2 b.1 ≠ 0 ∧ ∀ i, b.1 < i → b.2 i = 0), F b.1 b.2 = ∑ j, ∑ k ∈ t, F j k := by
+  rw [Finset.sum_filter_of_ne fun b _ hb ↦ ⟨fun h0 ↦ hb (hF _ _ (.inl h0)), fun i hi ↦
+    by_contra fun hne ↦ hb (hF _ _ (.inr ⟨i, hi, hne⟩))⟩, Finset.sum_product]
+
+/-- The signed estimate for adapted polynomials, written as a double sum over stages and
+frequencies of a box. -/
+private theorem eLpNorm_sum_sum_mFourier_smul_periodicHilbertSymbol_le
+    (H : Lp E p (haarAddCircle (T := (1 : ℝ))) →ₗ[ℂ] Lp E p (haarAddCircle (T := (1 : ℝ))))
+    (hH : ∀ f n, AddCircle.fourierCoeff (H f) n =
+      periodicHilbertSymbol n • AddCircle.fourierCoeff f n)
+    (hp : p ≠ ∞) (C : ℝ≥0) (hC : ∀ f : Lp E p (haarAddCircle (T := (1 : ℝ))),
+      AddCircle.fourierCoeff f 0 = 0 → ‖H f‖ ≤ C * ‖f‖)
+    (t : Finset (Fin d → ℤ)) (φ : Fin d → (Fin d → ℤ) → E)
+    (hφ : ∀ j k, (k j = 0 ∨ ∃ i, j < i ∧ k i ≠ 0) → φ j k = 0) (ε : Fin d → ℤˣ) :
+    eLpNorm (fun x : UnitAddTorus (Fin d) ↦ ∑ j, ∑ k ∈ t,
+        mFourier k x • ε j • periodicHilbertSymbol (k j) • φ j k) p volume ≤
+      C * eLpNorm (fun x : UnitAddTorus (Fin d) ↦ ∑ j, ∑ k ∈ t, mFourier k x • φ j k)
+        p volume := by
+  set s := (Finset.univ ×ˢ t).filter (fun b : Fin d × (Fin d → ℤ) ↦
+    b.2 b.1 ≠ 0 ∧ ∀ i, b.1 < i → b.2 i = 0)
+  have h := H.eLpNorm_sum_mFourier_smul_periodicHilbertSymbol_le_of_periodicHilbert hH hp C hC
+    s Prod.fst Prod.snd (fun b ↦ φ b.1 b.2) (fun b hb ↦ (Finset.mem_filter.1 hb).2.1)
+    (fun b hb ↦ (Finset.mem_filter.1 hb).2.2) ε
+  calc _ = eLpNorm (fun x : UnitAddTorus (Fin d) ↦ ∑ b ∈ s,
+        mFourier b.2 x • ε b.1 • periodicHilbertSymbol (b.2 b.1) • φ b.1 b.2) p volume := by
+        congr 1
+        funext x
+        exact (sum_filter_adapted t (fun j k ↦ mFourier k x • ε j • periodicHilbertSymbol (k j) •
+          φ j k) fun j k hjk ↦ by rw [hφ j k hjk]; simp).symm
+    _ ≤ _ := h
+    _ = _ := by
+        congr 2
+        funext x
+        exact sum_filter_adapted t (fun j k ↦ mFourier k x • φ j k) fun j k hjk ↦ by
+          rw [hφ j k hjk, smul_zero]
+
+/-- The coordinate Hilbert transform in the `j`-th variable of the Fejér mean of order `N` of `f`:
+the trigonometric polynomial with coefficients `-i sign(kⱼ) K̂_N(k) f̂(k)`. -/
+private def fejerHilbert (N : ℕ) (j : Fin d) (f : UnitAddTorus (Fin d) → E) :
+    UnitAddTorus (Fin d) → E :=
+  fun x ↦ ∑ k ∈ Fintype.piFinset fun _ ↦ Finset.Icc (-(N : ℤ)) N, mFourier k x •
+    periodicHilbertSymbol (k j) • mFourierCoeff (fun x ↦ (UnitAddTorus.fejerKernel N x : ℂ)) k •
+      mFourierCoeff f k
+
+omit [CompleteSpace E] in
+private theorem continuous_fejerHilbert (N : ℕ) (j : Fin d) (f : UnitAddTorus (Fin d) → E) :
+    Continuous (fejerHilbert N j f) := by
+  unfold fejerHilbert
+  fun_prop
+
+private theorem mFourierCoeff_fejerHilbert (N : ℕ) (j : Fin d) (f : UnitAddTorus (Fin d) → E)
+    (k : Fin d → ℤ) : mFourierCoeff (fejerHilbert N j f) k = periodicHilbertSymbol (k j) •
+      mFourierCoeff (fun x ↦ (UnitAddTorus.fejerKernel N x : ℂ)) k • mFourierCoeff f k := by
+  unfold fejerHilbert
+  rw [mFourierCoeff_sum_mFourier_smul]
+  split_ifs with hk
+  · rfl
+  · rw [mFourierCoeff_fejerKernel_eq_zero hk, zero_smul, smul_zero]
+
+omit [CompleteSpace E] in
+/-- A trigonometric polynomial whose coefficients carry the Fejér weights of order `N` is
+unchanged by summing over any larger set of frequencies than the box `[-N, N]ᵈ`. -/
+private theorem sum_piFinset_eq_of_subset {N : ℕ} {t : Finset (Fin d → ℤ)}
+    (ht : (Fintype.piFinset fun _ ↦ Finset.Icc (-(N : ℤ)) N) ⊆ t) (x : UnitAddTorus (Fin d))
+    (c : (Fin d → ℤ) → ℂ) (v : (Fin d → ℤ) → E) :
+    ∑ k ∈ Fintype.piFinset (fun _ ↦ Finset.Icc (-(N : ℤ)) N), mFourier k x • c k •
+        mFourierCoeff (fun x ↦ (UnitAddTorus.fejerKernel N x : ℂ)) k • v k =
+      ∑ k ∈ t, mFourier k x • c k •
+        mFourierCoeff (fun x ↦ (UnitAddTorus.fejerKernel N x : ℂ)) k • v k :=
+  Finset.sum_subset ht fun k _ hk ↦ by
+    rw [mFourierCoeff_fejerKernel_eq_zero hk, zero_smul, smul_zero, smul_zero]
+
+variable (H : Lp E p (haarAddCircle (T := (1 : ℝ))) →ₗ[ℂ] Lp E p (haarAddCircle (T := (1 : ℝ))))
+  (hH : ∀ f n, AddCircle.fourierCoeff (H f) n =
+    periodicHilbertSymbol n • AddCircle.fourierCoeff f n)
+  (hp : p ≠ ∞) (C : ℝ≥0) (hC : ∀ f : Lp E p (haarAddCircle (T := (1 : ℝ))),
+    AddCircle.fourierCoeff f 0 = 0 → ‖H f‖ ≤ C * ‖f‖)
+
+include hH hp hC in
+/-- The signed coordinate Hilbert transforms of the Fejér means of an adapted integrable family
+are bounded by `C` times the `Lᵖ` norm of its sum. -/
+private theorem eLpNorm_sum_units_smul_fejerHilbert_le (f : Fin d → UnitAddTorus (Fin d) → E)
+    (hf : ∀ j, Integrable (f j))
+    (had : ∀ j k, (k j = 0 ∨ ∃ i, j < i ∧ k i ≠ 0) → mFourierCoeff (f j) k = 0)
+    (N : ℕ) (ε : Fin d → ℤˣ) :
+    eLpNorm (fun x ↦ ∑ j, ε j • fejerHilbert N j (f j) x) p volume ≤
+      C * eLpNorm (fun x ↦ ∑ j, f j x) p volume := by
+  have hsum : Integrable fun x ↦ ∑ j, f j x := integrable_finsetSum _ fun j _ ↦ hf j
+  have h := eLpNorm_sum_sum_mFourier_smul_periodicHilbertSymbol_le H hH hp C hC
+    (Fintype.piFinset fun _ ↦ Finset.Icc (-(N : ℤ)) N)
+    (fun j k ↦ mFourierCoeff (fun x ↦ (UnitAddTorus.fejerKernel N x : ℂ)) k • mFourierCoeff (f j) k)
+    (fun j k hjk ↦ by rw [had j k hjk, smul_zero]) ε
+  have hfej : (fun x ↦ ∑ j, ∑ k ∈ Fintype.piFinset (fun _ ↦ Finset.Icc (-(N : ℤ)) N),
+      mFourier k x • mFourierCoeff (fun x ↦ (UnitAddTorus.fejerKernel N x : ℂ)) k •
+        mFourierCoeff (f j) k) =
+      fejerMean N fun x ↦ ∑ j, f j x := by
+    funext x
+    rw [fejerMean_apply hsum, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [← Finset.sum_fn, mFourierCoeff_sum fun j _ ↦ hf j, Finset.smul_sum, Finset.smul_sum]
+  rw [hfej] at h
+  refine le_trans (le_of_eq ?_) (h.trans (by
+    gcongr
+    exact eLpNorm_fejerMean_le N _ Fact.out))
+  congr 1
+  funext x
+  simp only [fejerHilbert, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ smul_comm _ _ _
+
+include hH hp hC in
+/-- On one adapted stage, coordinate Hilbert transforms of Fejér means differ by at most `C` times
+the difference of the Fejér means. -/
+private theorem eLpNorm_fejerHilbert_sub_le {g : UnitAddTorus (Fin d) → E} (hg : Integrable g)
+    (j : Fin d) (had : ∀ k, (k j = 0 ∨ ∃ i, j < i ∧ k i ≠ 0) → mFourierCoeff g k = 0)
+    (N M : ℕ) :
+    eLpNorm (fejerHilbert N j g - fejerHilbert M j g) p volume ≤
+      C * eLpNorm (fejerMean N g - fejerMean M g) p volume := by
+  classical
+  set t := (Fintype.piFinset fun _ : Fin d ↦ Finset.Icc (-(N : ℤ)) N) ∪
+    Fintype.piFinset fun _ : Fin d ↦ Finset.Icc (-(M : ℤ)) M
+  have h := eLpNorm_sum_sum_mFourier_smul_periodicHilbertSymbol_le H hH hp C hC t
+    (fun i k ↦ if i = j then (mFourierCoeff (fun x ↦ (UnitAddTorus.fejerKernel N x : ℂ)) k -
+      mFourierCoeff (fun x ↦ (UnitAddTorus.fejerKernel M x : ℂ)) k) • mFourierCoeff g k else 0)
+    (fun i k hik ↦ by
+      split_ifs with hij
+      exacts [by subst hij; rw [had k hik, smul_zero], rfl]) 1
+  have hN := sum_piFinset_eq_of_subset (E := E) (N := N) (t := t) Finset.subset_union_left
+  have hM := sum_piFinset_eq_of_subset (E := E) (N := M) (t := t) Finset.subset_union_right
+  have hj {F : Fin d → E} (hF : ∀ i, i ≠ j → F i = 0) : ∑ i, F i = F j :=
+    Fintype.sum_eq_single j hF
+  have hL : fejerHilbert N j g - fejerHilbert M j g = fun x ↦ ∑ i, ∑ k ∈ t, mFourier k x •
+      (1 : Fin d → ℤˣ) i • periodicHilbertSymbol (k i) •
+        (if i = j then (mFourierCoeff (fun x ↦ (UnitAddTorus.fejerKernel N x : ℂ)) k -
+          mFourierCoeff (fun x ↦ (UnitAddTorus.fejerKernel M x : ℂ)) k) • mFourierCoeff g k
+        else 0) := by
+    funext x
+    rw [hj fun i hi ↦ by simp [hi]]
+    simp only [Pi.sub_apply, fejerHilbert, Pi.one_apply, one_smul, ite_true, sub_smul, smul_sub,
+      Finset.sum_sub_distrib]
+    rw [hN x (fun k ↦ periodicHilbertSymbol (k j)), hM x (fun k ↦ periodicHilbertSymbol (k j))]
+  have hR : fejerMean N g - fejerMean M g = fun x ↦ ∑ i, ∑ k ∈ t, mFourier k x •
+        (if i = j then (mFourierCoeff (fun x ↦ (UnitAddTorus.fejerKernel N x : ℂ)) k -
+          mFourierCoeff (fun x ↦ (UnitAddTorus.fejerKernel M x : ℂ)) k) • mFourierCoeff g k
+        else 0) := by
+    funext x
+    rw [hj fun i hi ↦ by simp [hi]]
+    have h₁ := hN x (fun _ ↦ 1) (mFourierCoeff g)
+    have h₂ := hM x (fun _ ↦ 1) (mFourierCoeff g)
+    simp only [one_smul] at h₁ h₂
+    simp only [Pi.sub_apply, fejerMean_apply hg, ite_true, sub_smul, smul_sub,
+      Finset.sum_sub_distrib]
+    rw [h₁, h₂]
+  rw [hL, hR]
+  exact h
+
+include hH hp hC in
+/-- On one adapted stage `g ∈ Lᵖ`, the coordinate Hilbert transforms of the Fejér means of `g`
+converge in `Lᵖ`: they form a Cauchy sequence because the Fejér means converge. -/
+private theorem exists_tendsto_eLpNorm_fejerHilbert_sub {g : UnitAddTorus (Fin d) → E}
+    (hg : MemLp g p volume) (j : Fin d)
+    (had : ∀ k, (k j = 0 ∨ ∃ i, j < i ∧ k i ≠ 0) → mFourierCoeff g k = 0) :
+    ∃ G : Lp E p (volume : Measure (UnitAddTorus (Fin d))),
+      Tendsto (fun N ↦ eLpNorm (fejerHilbert N j g - ⇑G) p volume) atTop (𝓝 0) := by
+  have hp1 : 1 ≤ p := Fact.out
+  have hQ (N : ℕ) : MemLp (fejerHilbert N j g) p volume :=
+    (continuous_fejerHilbert N j g).memLp_of_hasCompactSupport (.of_compactSpace _)
+  have hCP : Tendsto (fun N ↦ (C : ℝ≥0∞) * eLpNorm (fejerMean N g - g) p volume) atTop (𝓝 0) := by
+    simpa using ENNReal.Tendsto.const_mul (hg.tendsto_eLpNorm_fejerMean_sub hp)
+      (Or.inr ENNReal.coe_ne_top)
+  have hcauchy : CauchySeq fun N ↦ (hQ N).toLp (fejerHilbert N j g) := by
+    refine EMetric.cauchySeq_iff.2 fun ε hε ↦ ?_
+    obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 (hCP.eventually (gt_mem_nhds (ENNReal.half_pos hε.ne')))
+    refine ⟨N₀, fun m hm n hn ↦ ?_⟩
+    rw [Lp.edist_toLp_toLp]
+    calc eLpNorm (fejerHilbert m j g - fejerHilbert n j g) p volume
+        ≤ C * eLpNorm (fejerMean m g - fejerMean n g) p volume :=
+          eLpNorm_fejerHilbert_sub_le H hH hp C hC (hg.integrable hp1) j had m n
+      _ ≤ C * eLpNorm (fejerMean m g - g) p volume + C * eLpNorm (fejerMean n g - g) p volume := by
+          rw [← mul_add, ← sub_sub_sub_cancel_right _ _ g]
+          gcongr
+          exact eLpNorm_sub_le hp1
+      _ < ε / 2 + ε / 2 := ENNReal.add_lt_add (hN₀ m hm) (hN₀ n hn)
+      _ = ε := ENNReal.add_halves ε
+  obtain ⟨G, hG⟩ := cauchySeq_tendsto_of_complete hcauchy
+  exact ⟨G, ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ G).1 hG).congr fun N ↦
+    eLpNorm_congr_ae ((hQ N).coeFn_toLp.sub (EventuallyEq.refl _ _))⟩
+
+/-- An `Lᵖ` limit of the coordinate Hilbert transforms of the Fejér means of `g`
+has the Fourier coefficients `-i sign(kⱼ) ĝ(k)`. -/
+private theorem mFourierCoeff_eq_of_tendsto_eLpNorm_fejerHilbert_sub
+    {g G : UnitAddTorus (Fin d) → E} (hG : MemLp G p volume) (j : Fin d)
+    (hlim : Tendsto (fun N ↦ eLpNorm (fejerHilbert N j g - G) p volume) atTop (𝓝 0))
+    (k : Fin d → ℤ) :
+    mFourierCoeff G k = periodicHilbertSymbol (k j) • mFourierCoeff g k := by
+  have hp1 : 1 ≤ p := Fact.out
+  have hcoeff := ((tendsto_mFourierCoeff_fejerKernel k).smul_const
+    (mFourierCoeff g k)).const_smul (periodicHilbertSymbol (k j))
+  rw [one_smul] at hcoeff
+  replace hcoeff := hcoeff.congr fun N ↦ (mFourierCoeff_fejerHilbert N j g k).symm
+  refine tendsto_nhds_unique (tendsto_iff_edist_tendsto_0.2 ?_) hcoeff
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
+    fun N ↦ ?_
+  have hQ : Integrable (fejerHilbert N j g) :=
+    (continuous_fejerHilbert N j g).integrable_of_hasCompactSupport (.of_compactSpace _)
+  rw [eDist_eq_eNorm_sub, ← mFourierCoeff_sub hQ (hG.integrable hp1)]
+  exact (eNorm_mFourierCoeff_le_eLpNorm_one _ k).trans
+    (eLpNorm_le_eLpNorm_of_exponent_le hp1)
+
+include hH hp hC in
+/-- **Signed coordinate Hilbert transforms of adapted `Lᵖ` families.** Let `H` be a periodic
+Hilbert transform on `Lᵖ` of the unit circle, `p < ∞`, with bound `C` on mean-zero functions.
+Let `f : Fin d → 𝕋ᵈ → E` be an adapted family in `Lᵖ`: the coefficient of `f j` at `k` vanishes
+when `k j = 0` or `k i ≠ 0` for some `i > j`. Then each `f j` has a coordinate Hilbert transform
+`g j ∈ Lᵖ` in the `j`-th variable, with coefficients `-i sign(kⱼ) f̂ⱼ(k)`, and every signed sum
+`∑ⱼ εⱼ gⱼ` has `Lᵖ` norm at most `C ‖∑ⱼ fⱼ‖ₚ`. -/
+theorem _root_.LinearMap.exists_mFourierCoeff_eq_periodicHilbertSymbol_smul_of_periodicHilbert
+    (f : Fin d → UnitAddTorus (Fin d) → E) (hf : ∀ j, MemLp (f j) p volume)
+    (had : ∀ j k, (k j = 0 ∨ ∃ i, j < i ∧ k i ≠ 0) → mFourierCoeff (f j) k = 0) :
+    ∃ g : Fin d → UnitAddTorus (Fin d) → E, (∀ j, MemLp (g j) p volume) ∧
+      (∀ j k, mFourierCoeff (g j) k = periodicHilbertSymbol (k j) • mFourierCoeff (f j) k) ∧
+      ∀ ε : Fin d → ℤˣ, eLpNorm (fun x ↦ ∑ j, ε j • g j x) p volume ≤
+        C * eLpNorm (fun x ↦ ∑ j, f j x) p volume := by
+  have hp1 : 1 ≤ p := Fact.out
+  choose G hG using fun j ↦
+    exists_tendsto_eLpNorm_fejerHilbert_sub H hH hp C hC (hf j) j (had j)
+  refine ⟨fun j ↦ G j, fun j ↦ Lp.memLp (G j), fun j k ↦
+    mFourierCoeff_eq_of_tendsto_eLpNorm_fejerHilbert_sub (Lp.memLp (G j))
+      j (hG j) k, fun ε ↦ ?_⟩
+  -- Compare with the signed sums of the coordinate Hilbert transforms of the Fejér means.
+  have hlim : Tendsto (fun N ↦ C * eLpNorm (fun x ↦ ∑ j, f j x) p volume +
+      ∑ j, eLpNorm (fejerHilbert N j (f j) - ⇑(G j)) p volume) atTop
+        (𝓝 (C * eLpNorm (fun x ↦ ∑ j, f j x) p volume + ∑ _ : Fin d, 0)) :=
+    tendsto_const_nhds.add (tendsto_finsetSum _ fun j _ ↦ hG j)
+  rw [Finset.sum_const_zero, add_zero] at hlim
+  refine ge_of_tendsto' hlim fun N ↦ ?_
+  have hsplit : (fun x ↦ ∑ j, ε j • (G j : UnitAddTorus (Fin d) → E) x) =
+      (fun x ↦ ∑ j, ε j • fejerHilbert N j (f j) x) +
+        ∑ j, fun x ↦ ε j • -(fejerHilbert N j (f j) - ⇑(G j)) x := by
+    funext x
+    simp only [Pi.add_apply, Finset.sum_apply, Pi.sub_apply, smul_sub,
+      ← Finset.sum_add_distrib, neg_sub, add_sub_cancel]
+  rw [hsplit]
+  refine (eLpNorm_add_le hp1).trans (add_le_add
+    (eLpNorm_sum_units_smul_fejerHilbert_le H hH hp C hC f (fun j ↦ (hf j).integrable hp1) had
+      N ε) ((eLpNorm_sum_le hp1).trans (Finset.sum_le_sum fun j _ ↦ ?_)))
+  rcases Int.units_eq_one_or (ε j) with h | h
+  · simp only [h, one_smul]
+    exact (eLpNorm_neg _ _ _).le
+  · simp only [h, Units.neg_smul, one_smul, neg_neg, le_refl]
+
+include hH hp hC in
+/-- **Martingale transforms of adapted `Lᵖ` families.** If a periodic Hilbert transform on `Lᵖ`
+of the unit circle, `p < ∞`, has bound `C` on mean-zero functions, then changing the signs of
+the stages of an adapted family `f : Fin d → 𝕋ᵈ → E` in `Lᵖ` increases the `Lᵖ` norm of its sum
+by at most the factor `C ^ 2`. Stage `j` is adapted when its coefficient at `k` vanishes for
+`k j = 0` and for `k i ≠ 0` with some `i > j`. -/
+theorem _root_.LinearMap.eLpNorm_sum_units_smul_le_of_periodicHilbert
+    (f : Fin d → UnitAddTorus (Fin d) → E) (hf : ∀ j, MemLp (f j) p volume)
+    (had : ∀ j k, (k j = 0 ∨ ∃ i, j < i ∧ k i ≠ 0) → mFourierCoeff (f j) k = 0)
+    (ε : Fin d → ℤˣ) :
+    eLpNorm (fun x ↦ ∑ j, ε j • f j x) p volume ≤
+      C ^ 2 * eLpNorm (fun x ↦ ∑ j, f j x) p volume := by
+  have hp1 : 1 ≤ p := Fact.out
+  have hε (j : Fin d) (y : E) : ε j • y = ((ε j : ℤ) : ℂ) • y := by
+    rw [Units.smul_def, Int.cast_smul_eq_zsmul]
+  -- Apply the Hilbert estimate to `f` with the signs `ε`, then to `ε • g` with all signs one.
+  obtain ⟨g, hg, hgf, hgε⟩ :=
+    H.exists_mFourierCoeff_eq_periodicHilbertSymbol_smul_of_periodicHilbert hH hp C hC f hf had
+  obtain ⟨h, hh, hhg, hh1⟩ :=
+    H.exists_mFourierCoeff_eq_periodicHilbertSymbol_smul_of_periodicHilbert hH hp C hC
+      (fun j ↦ ((ε j : ℤ) : ℂ) • g j) (fun j ↦ (hg j).const_smul _)
+      (fun j k hjk ↦ by rw [mFourierCoeff_smul, hgf, had j k hjk, smul_zero, smul_zero])
+  -- The second output is `-∑ εⱼ fⱼ`, by uniqueness of Fourier coefficients.
+  have hae : (fun x ↦ ∑ j, h j x) =ᵐ[volume] fun x ↦ ∑ j, (-((ε j : ℤ) : ℂ)) • f j x := by
+    have e₁ : (fun x ↦ ∑ j, h j x) = ∑ j, h j := (Finset.sum_fn _ _).symm
+    have e₂ : (fun x ↦ ∑ j, (-((ε j : ℤ) : ℂ)) • f j x) = ∑ j, (-((ε j : ℤ) : ℂ)) • f j := by
+      funext x
+      simp [Finset.sum_apply]
+    rw [e₁, e₂]
+    refine (integrable_finsetSum' _ fun j _ ↦ (hh j).integrable hp1
+      ).ae_eq_of_forall_mFourierCoeff_eq
+        (integrable_finsetSum' _ fun j _ ↦ ((hf j).integrable hp1).smul _) fun k ↦ ?_
+    rw [mFourierCoeff_sum fun j _ ↦ (hh j).integrable hp1,
+      mFourierCoeff_sum fun j _ ↦ ((hf j).integrable hp1).smul _]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [hhg, mFourierCoeff_smul, mFourierCoeff_smul, hgf]
+    by_cases hk : k j = 0
+    · rw [had j k (.inl hk), smul_zero, smul_zero, smul_zero, smul_zero]
+    · rw [smul_smul, smul_smul]
+      congr 1
+      linear_combination ((ε j : ℤ) : ℂ) * Int.periodicHilbertSymbol_mul_self hk
+  have hneg : (fun x ↦ ∑ j, ε j • f j x) = -fun x ↦ ∑ j, (-((ε j : ℤ) : ℂ)) • f j x := by
+    funext x
+    simp [hε, neg_smul, Finset.sum_neg_distrib]
+  have h2 := hgε ε
+  simp only [hε] at h2
+  calc eLpNorm (fun x ↦ ∑ j, ε j • f j x) p volume = eLpNorm (fun x ↦ ∑ j, h j x) p volume := by
+        rw [hneg, eLpNorm_neg, eLpNorm_congr_ae hae]
+    _ ≤ C * eLpNorm (fun x ↦ ∑ j, ((ε j : ℤ) : ℂ) • g j x) p volume := by
+        simpa using hh1 1
+    _ ≤ C * (C * eLpNorm (fun x ↦ ∑ j, f j x) p volume) := by gcongr
+    _ = C ^ 2 * eLpNorm (fun x ↦ ∑ j, f j x) p volume := by rw [← mul_assoc, ← pow_two]
+
+end AdaptedLp
+
+omit [Fact (1 ≤ p)] in
+/-- **Signed coordinate Hilbert transforms of adapted `Lᵖ` families**, from a bound `C` of the
+line Hilbert multiplier on `Lᵖ(ℝ; E)`, `1 < p < ∞`: each stage `f j` of an adapted family has a
+coordinate Hilbert transform `g j ∈ Lᵖ(𝕋ᵈ; E)` with coefficients `-i sign(kⱼ) f̂ⱼ(k)`, and every
+signed sum `∑ⱼ εⱼ gⱼ` has `Lᵖ` norm at most `C ‖∑ⱼ fⱼ‖ₚ`. -/
+theorem FourierMultiplierBound.exists_mFourierCoeff_eq_periodicHilbertSymbol_smul {C : ℝ≥0}
+    (hC : FourierMultiplierBound p
+      (fun ξ : ℝ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ E) C)
+    (hp1 : 1 < p) (hp : p ≠ ∞) (f : Fin d → UnitAddTorus (Fin d) → E)
+    (hf : ∀ j, MemLp (f j) p volume)
+    (had : ∀ j k, (k j = 0 ∨ ∃ i, j < i ∧ k i ≠ 0) → mFourierCoeff (f j) k = 0) :
+    ∃ g : Fin d → UnitAddTorus (Fin d) → E, (∀ j, MemLp (g j) p volume) ∧
+      (∀ j k, mFourierCoeff (g j) k = periodicHilbertSymbol (k j) • mFourierCoeff (f j) k) ∧
+      ∀ ε : Fin d → ℤˣ, eLpNorm (fun x ↦ ∑ j, ε j • g j x) p volume ≤
+        C * eLpNorm (fun x ↦ ∑ j, f j x) p volume := by
+  have : Fact (1 ≤ p) := ⟨hp1.le⟩
+  obtain ⟨H, hHC, hH, -⟩ := exists_periodicHilbertTransform_of_bound hp C
+    ((fourierMultiplierBound_hilbert_iff_periodicHilbertSum hp1 hp).mp hC)
+  exact H.toLinearMap.exists_mFourierCoeff_eq_periodicHilbertSymbol_smul_of_periodicHilbert hH hp
+    C (fun f _ ↦ H.le_of_opNorm_le hHC f) f hf had
+
+omit [Fact (1 ≤ p)] in
+/-- **Martingale transforms of adapted `Lᵖ` families**, from a bound `C` of the line Hilbert
+multiplier on `Lᵖ(ℝ; E)`, `1 < p < ∞`: changing the signs of the stages of an adapted family in
+`Lᵖ(𝕋ᵈ; E)` increases the `Lᵖ` norm of its sum by at most the factor `C ^ 2`. -/
+theorem FourierMultiplierBound.eLpNorm_sum_units_smul_le {C : ℝ≥0}
+    (hC : FourierMultiplierBound p
+      (fun ξ : ℝ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ E) C)
+    (hp1 : 1 < p) (hp : p ≠ ∞) (f : Fin d → UnitAddTorus (Fin d) → E)
+    (hf : ∀ j, MemLp (f j) p volume)
+    (had : ∀ j k, (k j = 0 ∨ ∃ i, j < i ∧ k i ≠ 0) → mFourierCoeff (f j) k = 0)
+    (ε : Fin d → ℤˣ) :
+    eLpNorm (fun x ↦ ∑ j, ε j • f j x) p volume ≤
+      C ^ 2 * eLpNorm (fun x ↦ ∑ j, f j x) p volume := by
+  have : Fact (1 ≤ p) := ⟨hp1.le⟩
+  obtain ⟨H, hHC, hH, -⟩ := exists_periodicHilbertTransform_of_bound hp C
+    ((fourierMultiplierBound_hilbert_iff_periodicHilbertSum hp1 hp).mp hC)
+  exact H.toLinearMap.eLpNorm_sum_units_smul_le_of_periodicHilbert hH hp C
+    (fun f _ ↦ H.le_of_opNorm_le hHC f) f hf had ε
 
 end TauCeti
