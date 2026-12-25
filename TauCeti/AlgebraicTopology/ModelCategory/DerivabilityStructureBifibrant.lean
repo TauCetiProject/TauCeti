@@ -40,25 +40,17 @@ variable {C : Type u} [Category.{v} C] [ModelCategory C]
 
 namespace BifibrantObject
 
-private def bifibrantOpEquivalence : BifibrantObject Cᵒᵖ ≌ (BifibrantObject C)ᵒᵖ :=
-  (ObjectProperty.fullSubcategoryCongr (bifibrantObjects_op C)).trans
-    (bifibrantObjects C).opEquivalence
-
-private def cofibrantOpEquivalence : CofibrantObject Cᵒᵖ ≌ (FibrantObject C)ᵒᵖ :=
-  (ObjectProperty.fullSubcategoryCongr (cofibrantObjects_op C)).trans
-    (fibrantObjects C).opEquivalence
-
 private def bifibrantOpLocalizerMorphism :
     LocalizerMorphism (weakEquivalences (BifibrantObject Cᵒᵖ))
       (weakEquivalences (BifibrantObject C)).op :=
-  LocalizerMorphism.ofEq (F := bifibrantOpEquivalence.functor) (by
+  LocalizerMorphism.ofEq (F := (bifibrantOpEquivalence C).functor) (by
     ext X Y f
     rfl)
 
 private def cofibrantOpLocalizerMorphism :
     LocalizerMorphism (weakEquivalences (CofibrantObject Cᵒᵖ))
       (weakEquivalences (FibrantObject C)).op :=
-  LocalizerMorphism.ofEq (F := cofibrantOpEquivalence.functor) (by
+  LocalizerMorphism.ofEq (F := (cofibrantOpEquivalence C).functor) (by
     ext X Y f
     rfl)
 
@@ -116,9 +108,9 @@ instance isLeftDerivabilityStructure_ιFibrantObjectLocalizerMorphism :
     ext X Y f
     rfl⟩
   let _ : (bifibrantOpLocalizerMorphism (C := C)).functor.IsEquivalence :=
-    (bifibrantOpEquivalence (C := C)).isEquivalence_functor
+    (bifibrantOpEquivalence C).isEquivalence_functor
   let _ : (cofibrantOpLocalizerMorphism (C := C)).functor.IsEquivalence :=
-    (cofibrantOpEquivalence (C := C)).isEquivalence_functor
+    (cofibrantOpEquivalence C).isEquivalence_functor
   exact LocalizerMorphism.isRightDerivabilityStructure_of_equivalences
     (T := ιCofibrantObjectLocalizerMorphism Cᵒᵖ)
     (L := bifibrantOpLocalizerMorphism (C := C))
