@@ -98,6 +98,13 @@ theorem changeGeneratorHomEquiv_map {T U : C} {N P : ModuleCat.{v} (End T)ᵐᵒ
     changeGeneratorHomEquiv ((changeGenerator T U).map f x) =
       changeGeneratorHomEquiv x ≫ f := (rfl)
 
+private theorem changeGeneratorHomEquiv_map_apply {T U : C} {N P : ModuleCat.{v} (End T)ᵐᵒᵖ}
+    (f : N ⟶ P) (x : (changeGenerator T U).obj N) (a : T ⟶ U) :
+    changeGeneratorHomEquiv ((changeGenerator T U).map f x) a =
+      f (changeGeneratorHomEquiv x a) := by
+  rw [changeGeneratorHomEquiv_map]
+  exact ModuleCat.comp_apply (changeGeneratorHomEquiv x) f a
+
 /-- The natural transformation from `Hom(U, -)` to `Hom(T, -)` followed by
 `changeGenerator T U`. Its component at `X` is the `(End U)ᵐᵒᵖ`-linear map sending
 `f : U ⟶ X` to postcomposition with `f`, an `(End T)ᵐᵒᵖ`-linear map from `Hom(T,U)`
@@ -188,11 +195,11 @@ noncomputable def changeGeneratorUnit :
     refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
     refine changeGenerator_ext fun b ↦ changeGenerator_ext fun a ↦ ?_
     -- The components reduce to unitAt through ofHom. Evaluate the two mapped
-    -- morphisms in turn, using composition in ModuleCat as function composition.
-    have h := changeGeneratorHomEquiv_map ((changeGenerator T U).map f) (unitAt T U x)
-    refine Eq.trans ?_ (congrArg (fun y ↦ changeGeneratorHomEquiv (y.hom b) a) h).symm
-    refine Eq.trans ?_ (congrArg (fun y ↦ y.hom a)
-      (changeGeneratorHomEquiv_map f (changeGeneratorHomEquiv (unitAt T U x) b))).symm
+    -- morphisms in turn.
+    refine Eq.trans ?_ (congrArg (fun y ↦ changeGeneratorHomEquiv y a)
+      (changeGeneratorHomEquiv_map_apply ((changeGenerator T U).map f) (unitAt T U x) b)).symm
+    refine Eq.trans ?_ (changeGeneratorHomEquiv_map_apply f
+      (changeGeneratorHomEquiv (unitAt T U x) b) a).symm
     -- The remaining composite applies f to the value at a.
     refine (congrArg (fun y ↦ changeGeneratorHomEquiv y a) (unitAt_apply T U (f x) b)).trans ?_
     refine (unitAtArrow_apply T U (f x) b a).trans ?_
@@ -221,10 +228,11 @@ theorem changeGeneratorComparison_app_comp_map_app (X : C) :
         (changeGeneratorUnit T U).app ((H T).obj X) := by
   refine ModuleCat.hom_ext (LinearMap.ext fun (f : T ⟶ X) ↦ ?_)
   refine changeGenerator_ext fun b ↦ changeGenerator_ext fun a ↦ ?_
-  have h := changeGeneratorHomEquiv_map (U := T) ((changeGeneratorComparison T U).app X)
-    ((changeGeneratorComparison U T).app X f)
-  erw [changeGeneratorHomEquiv_changeGeneratorComparison_app U T X f] at h
-  refine (congrArg (fun y ↦ changeGeneratorHomEquiv (y.hom b) a) h).trans ?_
+  have h := changeGeneratorHomEquiv_map_apply ((changeGeneratorComparison T U).app X)
+    ((changeGeneratorComparison U T).app X f) b
+  refine (congrArg (fun y ↦ changeGeneratorHomEquiv y a) h).trans ?_
+  refine (congrArg (fun y ↦ changeGeneratorHomEquiv ((changeGeneratorComparison T U).app X
+    (y.hom b)) a) (changeGeneratorHomEquiv_changeGeneratorComparison_app U T X f)).trans ?_
   -- Composition applies the comparison to b ≫ f, by the coyoneda action on b.
   refine (congrArg (fun y ↦ y.hom a)
     (changeGeneratorHomEquiv_changeGeneratorComparison_app T U X (b ≫ f))).trans ?_
@@ -336,9 +344,9 @@ noncomputable def changeGeneratorEquivalence
     refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
     refine changeGenerator_ext fun a ↦ changeGenerator_ext fun b ↦ ?_
     refine changeGenerator_ext fun c ↦ ?_
-    have h := changeGeneratorHomEquiv_map ((changeGeneratorUnit T U).app N) x
+    have h := changeGeneratorHomEquiv_map_apply ((changeGeneratorUnit T U).app N) x a
     refine (congrArg (fun y ↦
-      changeGeneratorHomEquiv (changeGeneratorHomEquiv (y.hom a) b) c) h).trans ?_
+      changeGeneratorHomEquiv (changeGeneratorHomEquiv y b) c) h).trans ?_
     refine (changeGeneratorUnit_app_apply T U N (changeGeneratorHomEquiv x a) b c).trans ?_
     refine (smul_changeGeneratorHomEquiv_apply x c a b).trans ?_
     refine (changeGeneratorHomEquiv_smul_apply
