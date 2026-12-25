@@ -101,8 +101,8 @@ def sectionRingGradeZeroEquiv :
   (fixedSectionsEquiv P hI (op ⊤)).trans
     ((frobeniusSections P hI (op ⊤)).eigenspaceRingGradeZeroEquiv (p : ℤ)).toRingEquiv
 
--- in this lemma and the next, `dsimp%` puts the ring `𝒪_𝒴(q⁻¹𝒳)` in simp-normal form, so that
--- `simp` can apply them
+-- in the simp lemmas of this file, `dsimp%` puts the rings `𝒪_𝒴(q⁻¹U)` in simp-normal form, so
+-- that `simp` can apply the lemmas
 @[simp]
 theorem coe_sectionRingGradeZeroEquiv_apply (s : (spaXPresheaf P hI).obj (op ⊤)) :
     dsimp% ((sectionRingGradeZeroEquiv P hI s : sectionRing P hI) :
@@ -166,7 +166,6 @@ theorem sectionRingAwayToSections_mk_eq_iff
 
 /-- The image of the fraction `b / fⁿ` in `𝒪_𝒳(U)` is the function `b / fⁿ` on `q⁻¹U`: multiplied
 by `fⁿ` it is `b`. -/
--- `dsimp%` puts the ring `𝒪_𝒴(q⁻¹U)` in simp-normal form, so that `simp` can apply the lemma
 @[simp]
 theorem spaXPresheafι_sectionRingAwayToSections_mk_mul_pow
     (hu : IsUnit (restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op
@@ -182,10 +181,11 @@ theorem spaXPresheafι_sectionRingAwayToSections_mk_mul_pow
 
 /-- On the degree-zero part `𝒪_𝒳(𝒳)` of the section ring, the homomorphism `P_(f) → 𝒪_𝒳(U)` is
 restriction of sections. -/
+@[simp]
 theorem sectionRingAwayToSections_algebraMap_sectionRingGradeZeroEquiv
     (hu : IsUnit (restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op
       ((f : (PreimageSections P hI (op ⊤))[X]).coeff d))) (s : (spaXPresheaf P hI).obj (op ⊤)) :
-    sectionRingAwayToSections hf hu
+    dsimp% sectionRingAwayToSections hf hu
         ((algebraMap (sectionRingGrade P hI 0) (Away (sectionRingGrade P hI) f) : _ →+* _)
           (sectionRingGradeZeroEquiv P hI s)) =
       ((spaXPresheaf P hI).map (homOfLE le_top : U ⟶ ⊤).op).hom.val s := by

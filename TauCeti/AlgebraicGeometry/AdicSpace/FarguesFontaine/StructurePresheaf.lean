@@ -422,8 +422,8 @@ abbrev restrictSections {U V : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V) :
   (((TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj (spaYPresheaf P ϖ)).map i).hom.val
 
 -- The next three lemmas apply functoriality and naturality to an element. Their terms match the
--- statements because a composite of morphisms of topological rings is by definition the composite of
--- the underlying functions.
+-- statements because a composite of morphisms of topological rings is by definition the composite
+-- of the underlying functions.
 /-- Restricting functions twice is restricting them once. -/
 theorem restrictSections_restrictSections {U V W : (Opens (spaX hI))ᵒᵖ} (i : U ⟶ V) (j : V ⟶ W)
     (s : PreimageSections P hI U) :

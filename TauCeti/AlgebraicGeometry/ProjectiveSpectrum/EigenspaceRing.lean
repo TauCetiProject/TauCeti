@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 public import TauCeti.RingTheory.GradedAlgebra.EigenspaceRing.Away
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 
 /-!
 # The standard charts of `Proj` of the graded ring of eigenspaces
@@ -98,14 +99,8 @@ theorem SpecMap_eigenspaceRingChart {L' : Type u} [CommRing L'] [Algebra B L'] [
     (hxm : x ∈ φ.eigenspaceRingGrade π m) (hm : 0 < m) (hx : x = f * g) :
     Spec.map (CommRingCat.ofHom θ) ≫ eigenspaceRingChart hφ' hf hd =
       eigenspaceRingChart hφ'' hxm hm := by
-  -- the inclusion of `D₊(x)` does not depend on whether `x` is regarded as an element of degree
-  -- `m` or of degree `d + e`
-  have hxde : x ∈ φ.eigenspaceRingGrade π (d + e) := hx ▸ SetLike.mul_mem_graded hf hg
-  have hι : Proj.awayι (φ.eigenspaceRingGrade π) x hxm hm =
-      Proj.awayι (φ.eigenspaceRingGrade π) x hxde (Nat.add_pos_left hd e) := by
-    rw [Proj.awayι, Proj.awayι, Iso.inv_comp_eq, Proj.basicOpenIsoSpec_hom,
-      ← Proj.basicOpenIsoSpec_hom _ x hxde (Nat.add_pos_left hd e), Iso.hom_inv_id_assoc]
-  rw [eigenspaceRingChart_def, eigenspaceRingChart_def, hι,
+  rw [eigenspaceRingChart_def, eigenspaceRingChart_def,
+    Proj.awayι_eq_awayι _ hxm hm (hx ▸ SetLike.mul_mem_graded hf hg) (Nat.add_pos_left hd e),
     ← Proj.SpecMap_awayMap_awayι (φ.eigenspaceRingGrade π) hf hd hg hx, ← Spec.map_comp_assoc,
     ← Spec.map_comp_assoc]
   -- it remains to compare two ring homomorphisms `P_(f) → L'^{φ = 1}`
