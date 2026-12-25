@@ -182,7 +182,7 @@ theorem exists_pos_forall_eq_zero_of_injective_floerConformalW1pOperator
       HasFDerivAt (ω.floerConformalZerothOrder ρ (U.indicator J) (U.indicator Ks) (U.indicator Kt)
         z) (U.indicator G' z y) y := by
     rw [floerConformalZerothOrder_indicator]
-    exact hasFDerivAt_indicator_apply hG z y
+    exact hasFDerivAt_indicator_apply (hG z · y)
   have hK₀ {K' : ℝ × ℝ → V → ℝ} (hK' : ∀ z ∈ U, ∀ y, DifferentiableAt ℝ
       (ω.hamiltonianVectorField (K' z)) y) (z : ℝ × ℝ) (y : V) :
       DifferentiableAt ℝ (ω.hamiltonianVectorField (U.indicator K' z)) y := by
@@ -196,10 +196,13 @@ theorem exists_pos_forall_eq_zero_of_injective_floerConformalW1pOperator
     (J := U.indicator J) (Ks := U.indicator Ks) (Kt := U.indicator Kt) (J' := U.indicator J')
     (G' := U.indicator G') (B := B) hρ hU hp hpt (hcongr hJc)
     (floerConformalZerothOrder_indicator (ω := ω) ▸ hcongr hGc) (hcongr hJ'c) (hcongr hG'c)
-    (norm_indicator_apply_le hJC) (hasFDerivAt_indicator_apply hJ)
-    (fun z y ↦ (norm_indicator_apply_le (f := J') hJ'K z y).trans_eq (max_eq_left K.coe_nonneg))
+    (fun z y ↦ norm_indicator_apply_le (hJC z · y))
+    (fun z y ↦ hasFDerivAt_indicator_apply (hJ z · y))
+    (fun z y ↦ (norm_indicator_apply_le (f := J') (hJ'K z · y)).trans_eq
+      (max_eq_left K.coe_nonneg))
     hJ'u.indicator hG₀
-    (fun z y ↦ (norm_indicator_apply_le (f := G') hG'K z y).trans_eq (max_eq_left L.coe_nonneg))
+    (fun z y ↦ (norm_indicator_apply_le (f := G') (hG'K z · y)).trans_eq
+      (max_eq_left L.coe_nonneg))
     hG'u.indicator (hK₀ hKs) (hK₀ hKt) hu huB huF' (hD ▸ hinj) (hD ▸ hclosed)
   refine ⟨r, hr, fun x hxr hx ↦ h x hxr ?_⟩
   filter_upwards [hx, hUae] with z hz hzU

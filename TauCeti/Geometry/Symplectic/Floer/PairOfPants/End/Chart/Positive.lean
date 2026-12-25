@@ -40,7 +40,11 @@ apply to all three ends.
   `t`, so loops read far out in it have period one
   (`TauCeti.Floer.periodic_of_forall_positiveEndChart_eq`,
   `TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`), as smooth as the data they are
-  read off (`TauCeti.Floer.contDiff_uncurry_of_forall_positiveEndChart_eq`).
+  read off (`TauCeti.Floer.contDiff_uncurry_of_forall_positiveEndChart_eq`). In particular end
+  structures `J_e(t, x)` read off almost complex structures `J(z, x)` are as smooth as `J`, and
+  tamed by `ω` on `ℝ × B` if `J` is on `S × B`
+  (`TauCeti.Floer.contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq`,
+  `TauCeti.SymplecticForm.tames_of_forall_positiveEndChart_eq`).
 * `TauCeti.Floer.positiveEndChart_eq_realChart`: the positive end chart is the real chart of
   `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign of the end.
 * `TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_ne_endCenter`,
@@ -470,6 +474,35 @@ theorem contDiff_uncurry_of_forall_positiveEndChart_eq {E F : Type*} [NormedAddC
     (fun t ↦ positiveEndChart_mem_thricePuncturedSphereReal (z := (max T₀ 1, t))
       (zero_lt_one.trans_le (le_max_right _ _)))
     fun t ↦ hJeq (max T₀ 1, t) (le_max_left _ _)
+
+/-- **End structures read off smooth structures are as smooth.** If the almost complex structures
+`J(z, x)` are `Cⁿ` jointly in `(z, x)` on `S × V`, and beyond `T₀` their readings in the positive
+end chart `φ'_q` are `J_e(t, x)`, then `J_e` is `Cⁿ` jointly in `(t, x)`. This is
+`TauCeti.Floer.contDiff_uncurry_of_forall_positiveEndChart_eq` for almost complex structures. -/
+theorem contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq [FiniteDimensional ℝ V]
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+    {q : Puncture} {T₀ : ℝ} {n : WithTop ℕ∞}
+    (hJ : ContDiffOn ℝ n (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2) :
+    ContDiff ℝ n (fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap) :=
+  contDiff_uncurry_of_forall_positiveEndChart_eq
+    (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+    (Je := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) hJ
+    fun ζ hζ ↦ congrArg (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap) (hJeq ζ hζ)
+
+/-- **End structures read off tame structures are tame.** If the almost complex structures `J(z, x)`
+are tamed by `ω` for `z ∈ S` and `x ∈ B`, and beyond `T₀` their readings in the positive end chart
+`φ'_q` are `J_e(t, x)`, then `J_e(t, x)` is tamed by `ω` for every `t` and every `x ∈ B`. -/
+theorem _root_.TauCeti.SymplecticForm.tames_of_forall_positiveEndChart_eq {ω : SymplecticForm V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {B : Set V}
+    {q : Puncture}
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J z x))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2) :
+    ∀ t, ∀ x ∈ B, ω.Tames (Je t x) := fun t x hx ↦ by
+  have h := hJt _ (positiveEndChart_mem_thricePuncturedSphereReal (q := q) (z := (max T₀ 1, t))
+    (zero_lt_one.trans_le (le_max_right _ _))) x hx
+  rwa [hJeq (max T₀ 1, t) (le_max_left _ _)] at h
 
 /-- The positive end chart inverts the signed end coordinates `(±Re ζ_q, ±Im ζ_q)` at every point
 `z` other than the center of the end `q`. -/

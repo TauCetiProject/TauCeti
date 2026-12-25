@@ -621,7 +621,8 @@ theorem exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_floer
     (fun ζ hζ ↦ ?_) hvd hv hdv hvper hvF
   -- The Floer equation on `S` reads, in the positive end chart, as the cylinder equation.
   have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q) (hT₀.trans hζ.1)
-  exact floerOperator_comp_positiveEndChart_eq_zero (ω := ω) hKH hH hHd hζ.1.le (hJq ζ hζ.1.le)
+  exact floerOperator_comp_positiveEndChart_eq_zero (ω := ω) (hKH q) (hH q) (hHd q) hζ.1.le
+    (hJq ζ hζ.1.le)
     ((hu _ hS).differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)) (hfloer _ hS)
 
 /-- **The pre-glued pair of pants solves the Floer equation far out on the glued end.** Let

@@ -24,14 +24,15 @@ open Set
 namespace TauCeti
 
 /-- Replacing a family of maps `f i` and their derivatives `f' i y` by `0` for the indices `i ∉ s`
-keeps the derivatives: `s.indicator f i` has derivative `s.indicator f' i y` at `y` for every
-index `i`. -/
+keeps the derivatives: if `f i` has derivative `f' i y` at `y` whenever `i ∈ s`, then
+`s.indicator f i` has derivative `s.indicator f' i y` at `y`. -/
 theorem hasFDerivAt_indicator_apply {ι 𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {s : Set ι}
-    {f : ι → E → F} {f' : ι → E → E →L[𝕜] F} (hf : ∀ i ∈ s, ∀ y, HasFDerivAt (f i) (f' i y) y)
-    (i : ι) (y : E) : HasFDerivAt (s.indicator f i) (s.indicator f' i y) y := by
+    {f : ι → E → F} {f' : ι → E → E →L[𝕜] F} {i : ι} {y : E}
+    (hf : i ∈ s → HasFDerivAt (f i) (f' i y) y) :
+    HasFDerivAt (s.indicator f i) (s.indicator f' i y) y := by
   by_cases hi : i ∈ s
-  · simpa only [indicator_of_mem hi] using hf i hi y
+  · simpa only [indicator_of_mem hi] using hf hi
   · rw [indicator_of_notMem hi, indicator_of_notMem hi]
     exact hasFDerivAt_const 0 y
 

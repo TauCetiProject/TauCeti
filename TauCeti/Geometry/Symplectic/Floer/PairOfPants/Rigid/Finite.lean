@@ -19,9 +19,10 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 On the pair of pants `S = ℂ ∖ {0, 1}`, in the real coordinates `ℝ × ℝ ≃ ℂ`, fix a perturbation `K`
 which is `H_q(t) dt` far out on every end `q`, and almost complex structures `J(z, x)` on a
-symplectic vector space `V`. This file proves that the regular rigid solutions of the Floer equation
+symplectic vector space `V`. This file proves that the rigid solutions of the Floer equation
 `(du - X_K)^{0,1} = 0` with values in a compact set `B ⊆ V`, with bounded energy and with fixed
 actions at the ends (`TauCeti.SymplecticForm.floerPairsOfPants`) are finite in number, provided that
+every one of them is regular (its linearized operator `D_u` is injective with closed range) and
 no energy can be lost at the ends. The counts of such solutions, mod `2` or with signs, are the
 coefficients of the pair-of-pants product.
 
@@ -33,7 +34,9 @@ coefficients of the pair-of-pants product.
 * **Finiteness.** A sequence of distinct solutions has a subsequence converging in `C¹`, locally
   uniformly on `S`, to a solution with actions `b_r ∈ [a_r - E, a_r]` at the ends, where `E` bounds
   the energy and `a_r` are the actions of the sequence. If no solution has such actions `b ≠ a`,
-  then the limit is isolated among the members of the sequence, a contradiction.
+  then the limit is itself one of the solutions, so its linearized operator is also assumed
+  injective with closed range. It is therefore isolated among the members of the sequence, a
+  contradiction.
 * **Excluding breaking.** The actions `b_r` are those of `1`-periodic orbits in `B` of the end
   Hamiltonians. So they agree with the `a_r` if no such orbit has action in `[a_r - E, a_r)`.
 * **Index zero.** A surjective Fredholm operator of index zero is bijective. So the finiteness holds
@@ -46,10 +49,10 @@ The solutions are considered as maps on `S`: their values at the two punctures a
 * `TauCeti.SymplecticForm.eventually_eqOn_of_mem_floerPairsOfPants_of_injective`: regular rigid
   pairs of pants are isolated.
 * `TauCeti.SymplecticForm.finite_image_domRestrict_floerPairsOfPants_of_injective`: finiteness when
-  no solution has the actions of a broken limit.
+  every `D_u` is injective with closed range and no solution has the actions of a broken limit.
 * In the same namespace,
   `finite_image_domRestrict_floerPairsOfPants_of_forall_hamiltonianAction_notMem`: finiteness when
-  no orbit has action in `[a_r - E, a_r)`.
+  every `D_u` is injective with closed range and no orbit has action in `[a_r - E, a_r)`.
 * In the same namespace,
   `finite_image_domRestrict_floerPairsOfPants_of_surjective_of_index_eq_zero`: the same for
   surjective linearized operators of index zero.
@@ -116,7 +119,8 @@ private theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub
         (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0) := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hS := isOpen_thricePuncturedSphereReal
-  have hws (k : ι) := contDiffOn_of_mem_floerPairsOfPants hKs hKt hJ (hw k)
+  have hws (k : ι) := contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp))
+    (hKt.of_le (by simp)) hJ (hw k)
   -- The end Hamiltonians are smooth, as `K` is.
   have hHs (q : Puncture) := contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hH q)
     (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3)))
@@ -125,7 +129,6 @@ private theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub
     exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH r) (hH r) hB
       (hJet r) (hJeq r) (hL r) (hnd r) hKs hKt hJ hv
   choose y hyper hy hyB hyv hA using fun r ↦ (hends r).1
-  simp only [mem_floerPairsOfPants] at hv hw
   -- The end structures are smooth and periodic, as `J` is.
   have hJe (r : Puncture) :=
     (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (n := 2) (hJ.of_le (hle (n := 2)))
@@ -138,20 +141,23 @@ private theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub
       (zero_lt_one.trans_le ((le_max_right _ _).trans hζ))
   have hHd (q : Puncture) (t : ℝ) : Differentiable ℝ (H q t) :=
     ((hHs q).differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
-  refine ⟨exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le hv.1 fun r ↦ (hends r).2,
+  have hv₁ := contDiffOn_one_of_mem_floerPairsOfPants hv
+  refine ⟨exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le hv₁ fun r ↦ (hends r).2,
     eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_tendsto
       (fun r ↦ contDiff_uncurry_positiveEndHamiltonian (hHs r))
       (fun r ↦ periodic_positiveEndHamiltonian (hH r)) isOpen_univ hJe hJeper hB (subset_univ _)
-      hJet hL hnd hy hyper hyB hv.1 (fun r ↦ (hyv r).tendsto_at 0)
-      (fun r ↦ (hA r).symm ▸ hv.2.2.2.2 r)
+      hJet hL hnd hy hyper hyB hv₁ (fun r ↦ (hyv r).tendsto_at 0)
+      (fun r ↦ (hA r).symm ▸ tendsto_hamiltonianAction_of_mem_floerPairsOfPants hv r)
       (fun k ↦ (hws k).of_le (hle (n := 3))) (R₁ := max T₀ 1)
-      (fun r k ζ hζ ↦ (hw k).2.1 (hmem r ζ hζ)) (fun r k ζ hζ ↦ ?_)
-      (fun r ↦ .of_forall fun k ↦ (hA r).symm ▸ (hw k).2.2.2.2 r) hwv hdwv p hpt⟩
+      (fun r k ζ hζ ↦ mapsTo_of_mem_floerPairsOfPants (hw k) (hmem r ζ hζ)) (fun r k ζ hζ ↦ ?_)
+      (fun r ↦ .of_forall fun k ↦
+        (hA r).symm ▸ tendsto_hamiltonianAction_of_mem_floerPairsOfPants (hw k) r) hwv hdwv p hpt⟩
   have hζT : T₀ ≤ ζ.1 := (le_max_left _ _).trans hζ
   rw [← hJeq r ζ hζT]
   exact isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart (hKH r) (hH r) (hHd r) hζT
-    (((hw k).1.contDiffAt (hS.mem_nhds (hmem r ζ hζ))).differentiableAt one_ne_zero)
-    ((hw k).2.2.1 _ (hmem r ζ hζ))
+    (((contDiffOn_one_of_mem_floerPairsOfPants (hw k)).contDiffAt
+      (hS.mem_nhds (hmem r ζ hζ))).differentiableAt one_ne_zero)
+    (isComplexLinearMap_of_mem_floerPairsOfPants (hw k) (hmem r ζ hζ))
 
 /-- **A regular rigid Floer pair of pants is isolated.** Let `K` be equal to `H_q(t) dt` beyond `T₀`
 on each end `q`, for `1`-periodic Hamiltonians `H_q`, and let the perturbation and `J(z, x)` be
@@ -227,9 +233,9 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective
   -- No energy is lost at the ends, so `w_k → v` in `W^{1,p}`, and `v` has bounded derivative.
   obtain ⟨⟨C, hC⟩, hjet, hlim⟩ := exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub hKH
     hH hB hJet hJeq hL hnd hKs hKt hJ hv hw hwv hdwv p hpt
-  have hvs := contDiffOn_of_mem_floerPairsOfPants hKs hKt hJ hv
-  have hws (k : ι) := contDiffOn_of_mem_floerPairsOfPants hKs hKt hJ (hw k)
-  simp only [mem_floerPairsOfPants] at hv hw
+  have hvs := contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hv
+  have hws (k : ι) := contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp))
+    (hKt.of_le (by simp)) hJ (hw k)
   -- The derivatives `J'` and `G'` are continuous on `S × V`, as `J` and `K` are smooth there.
   obtain ⟨hJ'c, hG'c⟩ := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder
     (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) hS
@@ -256,9 +262,11 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective
     (B := C * ‖((0, 1) : ℝ × ℝ)‖) (fun z hz ↦
       ((((√(cylindricalWeight z))⁻¹ • fderiv ℝ v z).le_opNorm (0, 1)).trans
         (by gcongr; exact hC z hz)))
-    (fun z hz ↦ (ω.floerOperator_eq_zero_iff J _ _ v z).2 (hv.2.2.1 z hz)) hinj hclosed
+    (fun z hz ↦ (ω.floerOperator_eq_zero_iff J _ _ v z).2
+      (isComplexLinearMap_of_mem_floerPairsOfPants hv hz)) hinj hclosed
     (fun k ↦ (hws k).of_le (hle (n := 2)))
-    (fun k z hz ↦ (ω.floerOperator_eq_zero_iff J _ _ (w k) z).2 ((hw k).2.2.1 z hz)) hjet hlim
+    (fun k z hz ↦ (ω.floerOperator_eq_zero_iff J _ _ (w k) z).2
+      (isComplexLinearMap_of_mem_floerPairsOfPants (hw k) hz)) hjet hlim
 
 /-- **Finiteness of rigid Floer pairs of pants.** For data as in
 `TauCeti.SymplecticForm.eventually_eqOn_of_mem_floerPairsOfPants_of_injective`, in particular with

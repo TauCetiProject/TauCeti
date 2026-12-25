@@ -40,8 +40,10 @@ with `s → ∞` at the puncture.
 
 * `TauCeti.SymplecticForm.mem_floerPairsOfPants_congr`: membership only depends on the values on
   `S`.
-* `TauCeti.SymplecticForm.contDiffOn_of_mem_floerPairsOfPants`: Floer pairs of pants for smooth
-  data are smooth.
+* `TauCeti.SymplecticForm.floerPairsOfPants_mono`: the set of Floer pairs of pants is monotone in
+  the target set and the energy bound.
+* `TauCeti.SymplecticForm.contDiffOn_of_mem_floerPairsOfPants`: Floer pairs of pants are as regular
+  as the data.
 * In the same namespace,
   `exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants`: along an end `r`
   with nondegenerate orbits a Floer pair of pants converges to an orbit of action `a_r`.
@@ -116,6 +118,50 @@ theorem mem_floerPairsOfPants {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ �
         (fun t ↦ (u ∘ positiveEndChart r) (s, t))) atTop (𝓝 (a r)) :=
   Iff.rfl
 
+/-- A Floer pair of pants is of class `C¹` on `S = ℂ ∖ {0, 1}`. -/
+theorem contDiffOn_one_of_mem_floerPairsOfPants {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V}
+    (hu : u ∈ ω.floerPairsOfPants K J H B E a) : ContDiffOn ℝ 1 u thricePuncturedSphereReal :=
+  (mem_floerPairsOfPants.1 hu).1
+
+/-- A Floer pair of pants in `B` maps `S = ℂ ∖ {0, 1}` to `B`. -/
+theorem mapsTo_of_mem_floerPairsOfPants {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V}
+    (hu : u ∈ ω.floerPairsOfPants K J H B E a) : MapsTo u thricePuncturedSphereReal B :=
+  (mem_floerPairsOfPants.1 hu).2.1
+
+/-- A Floer pair of pants solves the Floer equation `(du - X_K)^{0,1} = 0` for the almost complex
+structures `J(z, u z)` on `S = ℂ ∖ {0, 1}`. -/
+theorem isComplexLinearMap_of_mem_floerPairsOfPants {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V}
+    (hu : u ∈ ω.floerPairsOfPants K J H B E a) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V) :=
+  (mem_floerPairsOfPants.1 hu).2.2.1 z hz
+
+/-- A Floer pair of pants of energy at most `E` has energy at most `E` over `S = ℂ ∖ {0, 1}`. -/
+theorem setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants {E : ℝ} {a : Puncture → ℝ}
+    {u : ℝ × ℝ → V} (hu : u ∈ ω.floerPairsOfPants K J H B E a) :
+    ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤ ENNReal.ofReal E :=
+  (mem_floerPairsOfPants.1 hu).2.2.2.1
+
+/-- Along every end `r` the actions of the loops of a Floer pair of pants with prescribed actions
+`a`, read in the positive end chart `φ'_r`, tend to `a_r`. -/
+theorem tendsto_hamiltonianAction_of_mem_floerPairsOfPants {E : ℝ} {a : Puncture → ℝ}
+    {u : ℝ × ℝ → V} (hu : u ∈ ω.floerPairsOfPants K J H B E a) (r : Puncture) :
+    Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian H r)
+      (fun t ↦ (u ∘ positiveEndChart r) (s, t))) atTop (𝓝 (a r)) :=
+  (mem_floerPairsOfPants.1 hu).2.2.2.2 r
+
+/-- The set of Floer pairs of pants is monotone in the target set `B` and the energy bound `E`. -/
+theorem floerPairsOfPants_mono {B' : Set V} {E E' : ℝ} {a : Puncture → ℝ} (hB : B ⊆ B')
+    (hE : E ≤ E') : ω.floerPairsOfPants K J H B E a ⊆ ω.floerPairsOfPants K J H B' E' a :=
+  fun _ hu ↦ mem_floerPairsOfPants.2 ⟨contDiffOn_one_of_mem_floerPairsOfPants hu,
+    (mapsTo_of_mem_floerPairsOfPants hu).mono_right hB,
+    fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu,
+    (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hu).trans
+      (ENNReal.ofReal_le_ofReal hE), tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu⟩
+
 /-- **Floer pairs of pants are maps on `S`.** Membership in the set of Floer pairs of pants only
 depends on the values on `S = ℂ ∖ {0, 1}`. -/
 theorem mem_floerPairsOfPants_congr {E : ℝ} {a : Puncture → ℝ} {u v : ℝ × ℝ → V}
@@ -151,25 +197,25 @@ theorem domRestrict_mem_image_domRestrict_floerPairsOfPants_iff {E : ℝ} {a : P
   ⟨fun ⟨_, hv, hvu⟩ ↦ (mem_floerPairsOfPants_congr (domRestrict_eq_domRestrict_iff.1 hvu)).1 hv,
     fun hu ↦ ⟨u, hu, rfl⟩⟩
 
-/-- **Floer pairs of pants are smooth.** If the perturbation and `J(z, x)` are smooth on `S × V`,
-then every Floer pair of pants is smooth on `S`. -/
-theorem contDiffOn_of_mem_floerPairsOfPants
-    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+/-- **Floer pairs of pants are as regular as the data.** If `J(z, x)` is of class `C^ℓ` and the
+perturbation of class `C^{ℓ + 1}` on `S × V`, `ℓ ≤ ∞`, then every Floer pair of pants is of class
+`C^ℓ` on `S`. This is elliptic regularity,
+`TauCeti.SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv`. -/
+theorem contDiffOn_of_mem_floerPairsOfPants {ℓ : ℕ∞}
+    (hKs : ContDiffOn ℝ (ℓ + 1) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (thricePuncturedSphereReal ×ˢ univ))
-    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+    (hKt : ContDiffOn ℝ (ℓ + 1)
       (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
       (thricePuncturedSphereReal ×ˢ univ))
-    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+    (hJ : ContDiffOn ℝ ℓ
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ))
     {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V} (hu : u ∈ ω.floerPairsOfPants K J H B E a) :
-    ContDiffOn ℝ (⊤ : ℕ∞) u thricePuncturedSphereReal := by
-  obtain ⟨hu₁, -, hfl, -⟩ := mem_floerPairsOfPants.1 hu
-  have hS := isOpen_thricePuncturedSphereReal.prod (isOpen_univ (X := V))
-  exact contDiffOn_of_fderiv_stdComplexLineImag_sub isOpen_thricePuncturedSphereReal hS hJ
-    (ω.contDiffOn_uncurry_hamiltonianOneForm hS hKs hKt) (fun _ hz ↦ ⟨hz, mem_univ _⟩)
-    (fun _ _ w ↦ AlmostComplexStructure.apply_apply _ w) hu₁ fun z hz ↦
-      ω.isComplexLinearMap_perturbedFDeriv_iff_fderiv_stdComplexLineImag_sub.1 (hfl z hz)
+    ContDiffOn ℝ ℓ u thricePuncturedSphereReal :=
+  ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv isOpen_thricePuncturedSphereReal
+    (isOpen_thricePuncturedSphereReal.prod isOpen_univ) hJ hKs hKt (fun _ hz ↦ ⟨hz, mem_univ _⟩)
+    (contDiffOn_one_of_mem_floerPairsOfPants hu) fun _ ↦
+      isComplexLinearMap_of_mem_floerPairsOfPants hu
 
 /-- **The action `a_r` is the action of an orbit.** Let `K` be equal to `H_r(t) dt` beyond `T₀` on
 the end `r`, for a `1`-periodic Hamiltonian `H_r`, and let the perturbation and `J(z, x)` be smooth
@@ -206,8 +252,8 @@ theorem exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPant
       ω.hamiltonianAction (positiveEndHamiltonian H r) y = a r) ∧
       ∃ b C, ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → ‖fderiv ℝ (v ∘ positiveEndChart r) ζ‖ ≤ C := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hvs := (contDiffOn_of_mem_floerPairsOfPants hKs hKt hJ hv).of_le (hle (n := 3))
-  rw [mem_floerPairsOfPants] at hv
+  have hvs := (contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ
+    hv).of_le (hle (n := 3))
   -- The end Hamiltonian and the end structure are smooth, as `K` and `J` are.
   have hHs := contDiff_uncurry_of_forall_eq_smul_endAngularForm hKH hH
     (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3)))
@@ -215,9 +261,12 @@ theorem exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPant
     (hJ.of_le (hle (n := 2))) hJeq).contDiffOn (s := univ)
   obtain ⟨⟨y, hyper, hy, hyB, hyv, hyA⟩, hC⟩ :=
     exists_tendstoUniformly_comp_positiveEndChart_and_norm_fderiv_le hKH hH hHs isOpen_univ hJe hB
-      (subset_univ _) hJet hJeq hL hnd hvs hv.2.1 hv.2.2.1
-      (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hv.2.2.2.1)
-  exact ⟨⟨y, hyper, hy, hyB, hyv, tendsto_nhds_unique hyA (hv.2.2.2.2 r)⟩, hC⟩
+      (subset_univ _) hJet hJeq hL hnd hvs (mapsTo_of_mem_floerPairsOfPants hv)
+      (fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hv)
+      (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+        (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hv))
+  exact ⟨⟨y, hyper, hy, hyB, hyv,
+    tendsto_nhds_unique hyA (tendsto_hamiltonianAction_of_mem_floerPairsOfPants hv r)⟩, hC⟩
 
 /-- **The actions on an end of a Floer pair of pants.** Let `K` be equal to `H_r(t) dt` beyond `T₀`
 on the end `r`, for a `1`-periodic `C¹` Hamiltonian `H_r`, and suppose that beyond `T₀` the
@@ -238,22 +287,24 @@ theorem hamiltonianAction_comp_positiveEndChart_mem_Icc
     (hs : max T₀ 0 < s) :
     ω.hamiltonianAction (positiveEndHamiltonian H r) (fun t ↦ (u ∘ positiveEndChart r) (s, t)) ∈
       Icc (a r - E) (a r) := by
-  obtain ⟨-, huB, hfl, hE, hA⟩ := mem_floerPairsOfPants.1 hu
   have hH' := contDiff_uncurry_positiveEndHamiltonian hHs
   have hHd (t : ℝ) : Differentiable ℝ (H r t) :=
     (hHs.differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
   obtain ⟨hv, hvper, hvB, hvfl, hvE⟩ := floer_comp_positiveEndChart_of_forall_positiveEndChart_eq
-    hKH hH hHd hu₂ (by norm_num) (fun z hz ↦ huB hz) hfl hJeq
+    hKH hH hHd hu₂ (by norm_num) (fun _ hz ↦ mapsTo_of_mem_floerPairsOfPants hu hz)
+    (fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu) hJeq
   have hJt (z : ℝ × ℝ) (hz : z ∈ Ioi (max T₀ 0) ×ˢ Icc (0 : ℝ) 1) :=
     hJet z.2 _ (hvB z.1 hz.1 z.2)
   constructor
   · have h := setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction hH' hv
-      hvper hJt hvfl hs (hA r)
-    have hle := (h.symm.le.trans (lintegral_mono_set
-      (prod_mono (Ici_subset_Ioi.2 hs) subset_rfl))).trans (hvE.trans hE)
+      hvper hJt hvfl hs (tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu r)
+    have hle := (h.symm.le.trans (lintegral_mono_set (prod_mono (Ici_subset_Ioi.2 hs)
+      subset_rfl))).trans
+        (hvE.trans (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hu))
     linarith [(ENNReal.ofReal_le_ofReal_iff hE₀).1 hle]
   · have hmono := ω.monotoneOn_hamiltonianAction_of_floer isOpen_Ioi hH' hv hvper hJt hvfl
-    exact ge_of_tendsto (hA r) ((eventually_ge_atTop s).mono fun s' hs' ↦
+    exact ge_of_tendsto (tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu r)
+      ((eventually_ge_atTop s).mono fun s' hs' ↦
       hmono hs (hs.trans_le hs') hs')
 
 /-- **Compactness of Floer pairs of pants, up to breaking at the ends.** Let `K` be equal to
@@ -309,10 +360,17 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants
     (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (n := 2) (hJ.of_le (hle (n := 2)))
       (hJeq r)).contDiffOn (s := univ)
   have hJet (r : Puncture) := tames_of_forall_positiveEndChart_eq hJt (hJeq r)
-  choose hu₁ huB hufl huE _ using fun n ↦ mem_floerPairsOfPants.1 (hu n)
+  have huE (n : ℕ) := setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants (hu n)
   obtain ⟨φ, v, hφ, hv, hvB, hvfl, hvE, hconv, hdconv⟩ :=
     ω.exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_setLIntegral_floerEnergyDensity_le
-      isOpen_thricePuncturedSphereReal hB hKs hKt hJ hJt hu₁ huB hufl huE
+      isOpen_thricePuncturedSphereReal hB hKs hKt hJ hJt
+      (fun n ↦ contDiffOn_one_of_mem_floerPairsOfPants (hu n))
+      (fun n ↦ mapsTo_of_mem_floerPairsOfPants (hu n))
+      (fun n _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants (hu n))
+      fun C hC _ ↦ ⟨E, fun n ↦ (lintegral_mono_set hC).trans (huE n)⟩
+  -- The energy is lower semicontinuous.
+  replace hvE := (hvE _ subset_rfl isOpen_thricePuncturedSphereReal.measurableSet).trans
+    (liminf_le_of_frequently_le' (.of_forall fun n ↦ huE (φ n)))
   choose y _ _ _ _ hyA using fun r ↦
     (exists_tendstoUniformly_comp_positiveEndChart_and_norm_fderiv_le (hKH r) (hH r) (hHs r)
       isOpen_univ (hJe r) hB (subset_univ _) (hJet r) (hJeq r) (hL r) (hnd r) (hv.of_le h3) hvB hvfl
@@ -324,12 +382,14 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants
   refine isClosed_Icc.mem_of_tendsto
     (ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn
       (contDiff_uncurry_positiveEndHamiltonian (hHs r)).continuous isOpen_thricePuncturedSphereReal
-      (hv.of_le h1) (fun n ↦ hu₁ (φ n)) hconv hdconv (contDiff_positiveEndChart r 1)
+      (hv.of_le h1) (fun n ↦ contDiffOn_one_of_mem_floerPairsOfPants (hu (φ n))) hconv hdconv
+      (contDiff_positiveEndChart r 1)
       (fun z hz ↦ positiveEndChart_mem_thricePuncturedSphereReal
         ((le_max_right _ _).trans_lt hz.1)) hs).2 (.of_forall fun n ↦ ?_)
   exact hamiltonianAction_comp_positiveEndChart_mem_Icc (hKH r) (hH r)
     ((hHs r).of_le (by norm_num)) (hJet r) (hJeq r) hE₀ (hu (φ n))
-    ((contDiffOn_of_mem_floerPairsOfPants hKs hKt hJ (hu (φ n))).of_le (hle (n := 2))) hs
+    (contDiffOn_of_mem_floerPairsOfPants (ℓ := 2) (hKs.of_le (by simp)) (hKt.of_le (by simp))
+      (hJ.of_le (hle (n := 2))) (hu (φ n))) hs
 
 end SymplecticForm
 
