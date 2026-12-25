@@ -15,6 +15,10 @@ import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 The identity `shiftedLegendre 1 = 1 - 2X` distinguishes the substitution `1 - 2X` from
 `2X - 1`. The product integrals alone cannot distinguish them, since reflecting `[0, 1]`
 preserves the integral. We check the squared norms and orthogonality through degree three.
+
+The identity `Polynomial.shiftedLegendre_map_eq_jacobi_comp` between shifted Legendre and Jacobi
+polynomials holds over every commutative `ℚ`-algebra. We evaluate it in degree two at an element of
+such an algebra. We also pass from real to complex Jacobi polynomials with `Polynomial.map_jacobi`.
 -/
 
 open Polynomial
@@ -26,6 +30,17 @@ example : (jacobi (0 : ℝ) 0 1).comp (2 * X - 1) = 2 * X - 1 := by
   apply Polynomial.funext
   intro x
   simp [jacobi_zero_zero_eq_shiftedLegendre_comp]
+
+example {R : Type*} [CommRing R] [Algebra ℚ R] (x : R) :
+    (jacobi (0 : R) 0 2).eval (1 - 2 * x) = 1 - 6 * x + 6 * x ^ 2 := by
+  have h := congrArg (eval x) (shiftedLegendre_map_eq_jacobi_comp (R := R) 2)
+  simp only [eval_comp, eval_sub, eval_one, eval_mul, eval_ofNat, eval_X] at h
+  rw [← h]
+  simp [shiftedLegendre, Finset.sum_range_succ, Nat.choose]
+  ring
+
+example (n : ℕ) : (jacobi (0 : ℝ) 0 n).map Complex.ofRealHom = jacobi 0 0 n := by
+  simp
 
 example : ∫ x in (0 : ℝ)..1, (1 - 2 * x) ^ 2 = 1 / 3 := by
   simpa [pow_two, map_ofNat, two_add_one_eq_three] using

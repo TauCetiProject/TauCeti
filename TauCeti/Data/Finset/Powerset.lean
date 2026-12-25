@@ -7,14 +7,16 @@ module
 
 public import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Finset.Preimage
-import Mathlib.Data.Finset.Prod
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 /-!
-# Counting subsets by intersection size, and subsets of an image
+# Counting subsets of a fixed size, and subsets of an image
 
 `Finset.card_filter_powersetCard_card_inter` counts the subsets of a fixed size meeting a
 marked set in exactly a prescribed number of points. Splitting a subset into its marked and
 unmarked parts gives the product of binomial coefficients used in sampling without replacement.
+`Finset.card_filter_powersetCard_succ_insert` counts the subsets of `insert a s` of a fixed size
+with a given property by splitting them according to whether they contain `a`.
 
 For `S ∈ powersetCard a U`, `Finset.card_sdiff_of_mem_powersetCard` computes the size of the
 complement `U \ S` when `#U = a + b`. A subset `S` of `U` meets the complement in `U` of any other
@@ -78,6 +80,15 @@ theorem card_filter_powersetCard_card_inter (s t : Finset α) {n k : ℕ} (hkn :
       apply Prod.ext <;> ext x <;> simp only [mem_inter, mem_union, mem_sdiff] <;>
         grind [disjoint_left.mp hbt]
   simpa only [card_product, card_powersetCard] using hcard
+
+/-- For `a ∉ s`, the `n + 1`-element subsets of `insert a s` with a property `p` are the
+`n + 1`-element subsets of `s` with that property, together with the sets `insert a u` with that
+property for `u` an `n`-element subset of `s`. This is their count. -/
+theorem card_filter_powersetCard_succ_insert {s : Finset α} {a : α} (ha : a ∉ s) (n : ℕ)
+    (p : Finset α → Prop) [DecidablePred p] :
+    #{u ∈ (insert a s).powersetCard (n + 1) | p u} =
+      #{u ∈ s.powersetCard (n + 1) | p u} + #{u ∈ s.powersetCard n | p (insert a u)} := by
+  simp only [card_filter, sum_powersetCard_succ_insert ha]
 
 /-- The complement in a set `U` of `a + b` elements of an `a`-element subset has `b` elements. -/
 theorem card_sdiff_of_mem_powersetCard {U S : Finset α} {a b : ℕ} (hU : #U = a + b)

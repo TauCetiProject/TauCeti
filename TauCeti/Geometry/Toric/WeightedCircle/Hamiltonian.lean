@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linea
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.LocallyFree
 public import TauCeti.Geometry.Symplectic.Prod.Basic
 public import TauCeti.Geometry.Toric.WeightedCircle.Basic
+public import TauCeti.Geometry.Toric.WeightedCircle.Sphere
 
 import TauCeti.RepresentationTheory.Stabilizer
 
@@ -46,7 +47,10 @@ does not clash with the action of the circle by scalar multiplication. With the 
 * **Levels.** The level of `-ε ψ₀` is the ellipsoid `E : a |z₁|² + b |z₂|² = 2 ε`
   (`TauCeti.Toric.WeightedPlane.levelHomeomorph`), equivariantly for the coadjoint stabilizer
   `G_c` of `c = -ε ψ₀`, which is the whole circle since the coadjoint action of a commutative group
-  is trivial.
+  is trivial. The inclusion of `E` into the weighted plane is smooth
+  (`TauCeti.Toric.WeightedPlane.contMDiff_equivProd_symm_coe`), equivariant
+  (`TauCeti.Toric.WeightedPlane.equivProd_symm_smul_coe`) and has values in this level
+  (`TauCeti.Toric.WeightedPlane.momentMap_equivProd_symm_coe`).
 * **Local freeness and regularity.** For positive weights, the stabilizer of every nonzero point is
   finite (`TauCeti.Toric.WeightedPlane.finite_stabilizer`), so every positive value `ε > 0` is a
   regular value (`TauCeti.Toric.WeightedPlane.differential_surjective_of_apply_eq`), although the
@@ -365,6 +369,23 @@ theorem coe_levelHomeomorph_apply
 theorem coe_levelHomeomorph_symm_apply (y : weightedEllipsoid a b ε) :
     ((levelHomeomorph a b ε).symm y : WeightedPlane a b) = (equivProd a b).symm y :=
   (rfl)
+
+/-- The inclusion of the ellipsoid into the weighted plane is smooth. -/
+theorem contMDiff_equivProd_symm_coe [NeZero ε] {n : ℕ∞ω} :
+    ContMDiff 𝓘(ℝ, Fin 3 → ℝ) 𝓘(ℝ, WeightedPlane a b) n
+      (fun z : weightedEllipsoid a b ε ↦ (equivProd a b).symm z) :=
+  (equivProd a b).symm.contDiff.contMDiff.comp contMDiff_coe_weightedEllipsoid
+
+/-- The inclusion of the ellipsoid into the weighted plane is equivariant. -/
+theorem equivProd_symm_smul_coe (u : Circle) (z : weightedEllipsoid a b ε) :
+    (equivProd a b).symm (u • z : weightedEllipsoid a b ε) = u • (equivProd a b).symm z :=
+  (equivProd a b).injective (by simp)
+
+/-- The ellipsoid `a |z₁|² + b |z₂|² = 2 ε` lies in the level of `-ε ψ₀`. -/
+theorem momentMap_equivProd_symm_coe (z : weightedEllipsoid a b ε) :
+    momentMap a b ((equivProd a b).symm z) = (-ε) • imCircleLieAlgebra :=
+  (isEquivariantMomentMap_momentMap a b).mem_levelSubMulAction.1
+    (mem_levelSubMulAction_iff.2 (by simp))
 
 /-- The identification of the level with the ellipsoid is equivariant: the coadjoint stabilizer
 acts on the level through its inclusion into the circle. -/
