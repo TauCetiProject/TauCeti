@@ -81,15 +81,9 @@ theorem eq_of_mk_toInvertibleSheaf_eq_of_genus_pos
   let y : CodimensionOnePoint Y := ⟨_, coheight_eq_of_isClosed_of_smoothOfRelativeDimension
     (Y ↘ Spec (.of K)) (isClosed_singleton_of_section ht)⟩
   -- The ideal line bundle of a rational point is the divisor line bundle of `-p`.
-  have hclass (r : Spec (.of K) ⟶ Y) [IsClosedImmersion r] (p : CodimensionOnePoint Y)
-      (hp : (p : Y) = r (IsLocalRing.closedPoint K)) (hIr : r.ker.IsEffectiveCartier) :
-      SchemeWeilDivisor.toLineBundleClass hX (-WeilDivisor.ofPoint p) =
-        LineBundleClass.mk hIr.toInvertibleSheaf :=
-    (SchemeWeilDivisor.toLineBundleClass_eq_mk_iff hX).mpr
-      ⟨eqToIso (SchemeWeilDivisor.toInvertibleSheaf_obj hX _) ≪≫
-        (kerSheafIsoNegPoint r hp hX).symm ≪≫ eqToIso hIr.toInvertibleSheaf_obj.symm⟩
   have hlin := (SchemeWeilDivisor.toLineBundleClass_eq_iff hX).mp
-    ((hclass s x rfl _).trans (h.trans (hclass t y rfl _).symm))
+    ((s.toLineBundleClass_neg_ofPoint_eq_mk (x := x) rfl hX _).trans
+      (h.trans (t.toLineBundleClass_neg_ofPoint_eq_mk (x := y) rfl hX _).symm))
   rw [WeilDivisor.OrderSystem.linearlyEquivalent_iff, neg_sub_neg,
     ← WeilDivisor.OrderSystem.linearlyEquivalent_iff] at hlin
   have hxy : x = y := SchemeWeilDivisor.eq_of_linearlyEquivalent_ofPoint_of_genus_pos K hg
