@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 import TauCeti.RingTheory.QCalculus.FormalProduct
 
