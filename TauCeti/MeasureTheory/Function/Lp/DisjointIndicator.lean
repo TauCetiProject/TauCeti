@@ -306,9 +306,9 @@ theorem exists_norm_sum_smul_eq_of_not_finiteDimensional [Nontrivial E] {r : ℝ
   -- Spread the unit vector `u = ‖v‖⁻¹ v` over `A i`, normalized by `μ(A i) ^ (-1 / r)`.
   set u : E := algebraMap ℝ 𝕜 ‖v‖⁻¹ • v
   have hu : ‖u‖ = 1 := by simp [u, norm_smul, hv]
-  refine ⟨fun i ↦ indicatorConstLp r (hA i) (hA₁ i)
+  refine ⟨fun i ↦ indicatorConstLp r (hA i).nullMeasurableSet (hA₁ i)
     (algebraMap ℝ 𝕜 (μ.real (A i) ^ r.toReal⁻¹)⁻¹ • u), fun c ↦ ?_⟩
-  simp_rw [← indicatorConstLp_smul, smul_comm (c _)]
+  simp_rw [← indicatorConstLp_smul (hA _) (hA₁ _), smul_comm (c _)]
   rw [norm_sum_indicatorConstLp_normalized (𝕜 := 𝕜) hr₀ hr (fun i : Fin n ↦ hA i)
     (fun i ↦ hA₁ i) (fun i ↦ hA₀ i) (hd.comp_of_injective Fin.val_injective),
     PiLp.norm_eq_sum (ENNReal.toReal_pos hr₀ hr)]

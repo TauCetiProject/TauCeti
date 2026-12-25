@@ -82,7 +82,8 @@ theorem separableSpace_of_separableSpace_Lp [Fact (1 ≤ p)] [SeparableSpace (Lp
     rw [← isSeparable_univ_iff, ← preimage_univ (f := f)]
     exact (Dilation.isUniformInducing f).isInducing.isSeparable_preimage (.of_separableSpace univ)
   · obtain ⟨-, s, hs, hμs0, hμs⟩ := (nontrivial_Lp_iff (E := ℝ) (μ := μ) hp).1 inferInstance
-    rw [← isSeparable_univ_iff, ← preimage_univ (f := indicatorConstLp (μ := μ) p hs hμs)]
+    rw [← isSeparable_univ_iff,
+      ← preimage_univ (f := indicatorConstLp (μ := μ) p hs.nullMeasurableSet hμs)]
     exact (isUniformEmbedding_indicatorConstLp hs hμs0
       hμs).isUniformInducing.isInducing.isSeparable_preimage (.of_separableSpace univ)
 

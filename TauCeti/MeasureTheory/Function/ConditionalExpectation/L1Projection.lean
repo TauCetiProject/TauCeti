@@ -523,15 +523,17 @@ theorem condExpL1Proj_nonneg {f : α →₁[μ] E} (hf : 0 ≤ f) : 0 ≤ condEx
   rw [condExpL1Proj]
   refine L1.setToL1_nonneg _ (fun s hs hμs x hx => ?_) hf
   -- The projection of the real indicator of `s` has nonnegative set integrals.
-  have h0 : 0 ≤ᵐ[μ] (condExpL2 ℝ ℝ hm (indicatorConstLp 2 hs hμs.ne 1) : α → ℝ) := by
+  have h0 : 0 ≤ᵐ[μ]
+      (condExpL2 ℝ ℝ hm (indicatorConstLp 2 hs.nullMeasurableSet hμs.ne 1) : α → ℝ) := by
     refine ae_nonneg_of_forall_setIntegral_nonneg_of_aestronglyMeasurable hm
-      (integrable_condExpL2_of_integrable hm (integrable_indicatorConstLp hs hμs.ne 1))
+      (integrable_condExpL2_of_integrable hm
+        (integrable_indicatorConstLp hs.nullMeasurableSet hμs.ne 1))
       (aestronglyMeasurable_condExpL2 hm _) fun t ht hμt => ?_
-    rw [setIntegral_condExpL2_indicator ht hs hμt.ne hμs.ne]
+    rw [setIntegral_condExpL2_indicator ht hs.nullMeasurableSet hμt.ne hμs.ne]
     exact measureReal_nonneg
   rw [← Lp.coeFn_nonneg]
-  filter_upwards [condExpL1ProjInd_ae_eq hm hs hμs.ne x, condExpIndSMul_ae_eq_smul hm hs hμs.ne x,
-    h0] with a h₁ h₂ h₃
+  filter_upwards [condExpL1ProjInd_ae_eq hm hs hμs.ne x,
+    condExpIndSMul_ae_eq_smul hm hs.nullMeasurableSet hμs.ne x, h0] with a h₁ h₂ h₃
   rw [h₁, h₂]
   exact smul_nonneg h₃ hx
 

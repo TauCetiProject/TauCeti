@@ -173,7 +173,7 @@ theorem indicatorConstLp_eq_zero_iff {s : Set α} {hs : NullMeasurableSet s μ} 
 /-- Indicator classes of almost everywhere equal sets are equal. -/
 theorem indicatorConstLp_congr_ae {s t : Set α} (hs : MeasurableSet s) (ht : MeasurableSet t)
     (hμs : μ s ≠ ∞) (hμt : μ t ≠ ∞) (hst : s =ᵐ[μ] t) (c : E) :
-    indicatorConstLp p hs hμs c = indicatorConstLp p ht hμt c :=
+    indicatorConstLp p hs.nullMeasurableSet hμs c = indicatorConstLp p ht.nullMeasurableSet hμt c :=
   Lp.ext <| indicatorConstLp_coeFn.trans <|
     (indicator_ae_eq_of_ae_eq_set hst).trans indicatorConstLp_coeFn.symm
 
@@ -189,7 +189,7 @@ theorem eNorm_indicatorConstLp (hp0 : p ≠ 0) (hp : p ≠ ∞) {s : Set α} (hs
 indicator class `c 𝟙_s` in `Lᵖ` is `‖c‖ μ(s)^(1/p)`. This includes `p = ∞`. -/
 theorem eNorm_indicatorConstLp' (hp0 : p ≠ 0) {s : Set α} (hs : MeasurableSet s)
     (hμs : μ s ≠ ∞) (hμs0 : μ s ≠ 0) (c : E) :
-    ‖indicatorConstLp p hs hμs c‖ₑ = ‖c‖ₑ * μ s ^ (1 / p.toReal) := by
+    ‖indicatorConstLp p hs.nullMeasurableSet hμs c‖ₑ = ‖c‖ₑ * μ s ^ (1 / p.toReal) := by
   rw [Lp.eNorm_def, eLpNorm_congr_ae indicatorConstLp_coeFn,
     eLpNorm_indicator_const' hs.nullMeasurableSet hμs0 hp0]
 
@@ -221,11 +221,12 @@ theorem dist_indicatorConstLp_eq_dist_mul (hp0 : p ≠ 0) (hs : MeasurableSet s)
 embedding of `E` into `Lᵖ(μ; E)`. -/
 theorem isUniformEmbedding_indicatorConstLp [Fact (1 ≤ p)] (hs : MeasurableSet s)
     (hμs0 : μ s ≠ 0) (hμs : μ s ≠ ∞) :
-    IsUniformEmbedding (indicatorConstLp (μ := μ) p hs hμs : E → Lp E p μ) := by
+    IsUniformEmbedding (indicatorConstLp (μ := μ) p hs.nullMeasurableSet hμs : E → Lp E p μ) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hpos : 0 < μ.real s ^ (1 / p.toReal) :=
     Real.rpow_pos_of_pos (ENNReal.toReal_pos hμs0 hμs) _
-  refine Dilation.isUniformEmbedding <| Dilation.mkOfDistEq (indicatorConstLp p hs hμs)
+  refine Dilation.isUniformEmbedding <|
+    Dilation.mkOfDistEq (indicatorConstLp p hs.nullMeasurableSet hμs)
     ⟨Real.toNNReal (μ.real s ^ (1 / p.toReal)), (Real.toNNReal_pos.2 hpos).ne', fun a b ↦ ?_⟩
   rw [dist_indicatorConstLp_eq_dist_mul hp0 hs hμs hμs0, Real.coe_toNNReal _ hpos.le, mul_comm]
 
@@ -234,10 +235,10 @@ theorem isUniformEmbedding_indicatorConstLp [Fact (1 ≤ p)] (hs : MeasurableSet
 theorem eLpNorm_indicatorConstLp_comp' [Fact (1 ≤ p)] {Ω : Type*} [MeasurableSpace Ω]
     {μ₀ : Measure Ω} {q : ℝ≥0∞} (hs : MeasurableSet s) (hμs0 : μ s ≠ 0) (hμs : μ s ≠ ∞)
     (f : Ω → E) :
-    eLpNorm (fun ω ↦ indicatorConstLp p hs hμs (f ω)) q μ₀ =
+    eLpNorm (fun ω ↦ indicatorConstLp p hs.nullMeasurableSet hμs (f ω)) q μ₀ =
       μ s ^ (1 / p.toReal) * eLpNorm f q μ₀ := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hae : AEStronglyMeasurable (fun ω ↦ indicatorConstLp p hs hμs (f ω)) μ₀ ↔
+  have hae : AEStronglyMeasurable (fun ω ↦ indicatorConstLp p hs.nullMeasurableSet hμs (f ω)) μ₀ ↔
       AEStronglyMeasurable f μ₀ :=
     (isUniformEmbedding_indicatorConstLp hs hμs0 hμs).isEmbedding.aestronglyMeasurable_comp_iff
   by_cases hf : AEStronglyMeasurable f μ₀
@@ -251,11 +252,11 @@ theorem eLpNorm_indicatorConstLp_comp' [Fact (1 ≤ p)] {Ω : Type*} [Measurable
 by the norm factor of the indicator, for `1 ≤ p < ∞`. -/
 theorem eLpNorm_indicatorConstLp_comp [Fact (1 ≤ p)] {Ω : Type*} [MeasurableSpace Ω]
     {μ₀ : Measure Ω} {q : ℝ≥0∞} (hp : p ≠ ∞) (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (f : Ω → E) :
-    eLpNorm (fun ω ↦ indicatorConstLp p hs hμs (f ω)) q μ₀ =
+    eLpNorm (fun ω ↦ indicatorConstLp p hs.nullMeasurableSet hμs (f ω)) q μ₀ =
       μ s ^ (1 / p.toReal) * eLpNorm f q μ₀ := by
   rcases eq_or_ne (μ s) 0 with h0 | h0
   · have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-    have hfun : (fun ω ↦ indicatorConstLp p hs hμs (f ω)) = 0 := by
+    have hfun : (fun ω ↦ indicatorConstLp p hs.nullMeasurableSet hμs (f ω)) = 0 := by
       funext ω
       exact indicatorConstLp_eq_zero_iff.2 (.inl h0)
     rw [hfun, eLpNorm_zero, h0,
@@ -267,8 +268,8 @@ all `1 ≤ p ≤ ∞`: its common norm factor cancels. -/
 theorem eLpNorm_indicatorConstLp_comp_le_mul_iff [Fact (1 ≤ p)] {Ω : Type*} [MeasurableSpace Ω]
     {μ₀ : Measure Ω} {q : ℝ≥0∞} (hs : MeasurableSet s) (hμs0 : μ s ≠ 0) (hμs : μ s ≠ ∞)
     (f g : Ω → E) (C : ℝ≥0∞) :
-    eLpNorm (fun ω ↦ indicatorConstLp p hs hμs (f ω)) q μ₀ ≤
-        C * eLpNorm (fun ω ↦ indicatorConstLp p hs hμs (g ω)) q μ₀ ↔
+    eLpNorm (fun ω ↦ indicatorConstLp p hs.nullMeasurableSet hμs (f ω)) q μ₀ ≤
+        C * eLpNorm (fun ω ↦ indicatorConstLp p hs.nullMeasurableSet hμs (g ω)) q μ₀ ↔
       eLpNorm f q μ₀ ≤ C * eLpNorm g q μ₀ := by
   rw [eLpNorm_indicatorConstLp_comp' hs hμs0 hμs,
     eLpNorm_indicatorConstLp_comp' hs hμs0 hμs, mul_left_comm C]
@@ -476,7 +477,7 @@ theorem eNorm_sum_indicatorConstLp_eq_eLpNorm (hs : ∀ i, MeasurableSet (s i))
 of finite measure is `(∑ i, μ(s i) * ‖c i‖ₑ ^ p) ^ (1 / p)`. -/
 theorem eNorm_sum_indicatorConstLp (hp₀ : p ≠ 0) (hp : p ≠ ∞) (hs : ∀ i, MeasurableSet (s i))
     (hμs : ∀ i, μ (s i) ≠ ∞) (hd : Pairwise (Function.onFun Disjoint s)) (c : ι → E) :
-    ‖∑ i, indicatorConstLp p (hs i) (hμs i) (c i)‖ₑ =
+    ‖∑ i, indicatorConstLp p (hs i).nullMeasurableSet (hμs i) (c i)‖ₑ =
       (∑ i, μ (s i) * ‖c i‖ₑ ^ p.toReal) ^ (1 / p.toReal) := by
   rw [eNorm_sum_indicatorConstLp_eq_eLpNorm hs hμs hd, eLpNorm_sum_indicator_const hp₀ hp hs hd,
     one_div]
@@ -485,7 +486,8 @@ theorem eNorm_sum_indicatorConstLp (hp₀ : p ≠ 0) (hp : p ≠ ∞) (hs : ∀ 
 sum of the norms of the constants, weighted by the measures of the sets. -/
 theorem norm_sum_indicatorConstLp_one (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
     (hd : Pairwise (Function.onFun Disjoint s)) (c : ι → E) :
-    ‖∑ i, indicatorConstLp 1 (hs i) (hμs i) (c i)‖ = ∑ i, μ.real (s i) * ‖c i‖ := by
+    ‖∑ i, indicatorConstLp 1 (hs i).nullMeasurableSet (hμs i) (c i)‖ =
+      ∑ i, μ.real (s i) * ‖c i‖ := by
   simpa using norm_sum_indicatorConstLp one_ne_zero ENNReal.one_ne_top hs hμs hd c
 
 /-- **Mixed seminorms of `Lᵖ`-valued cell functions.** For pairwise disjoint sets `s i` of finite
@@ -515,17 +517,20 @@ finite outer measure, with constants of norm at most `C`, has `Lᵖ` norm at mos
 theorem norm_sum_indicatorConstLp_le (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
     (hd : Pairwise (Function.onFun Disjoint s)) {t : Set α} (hμt : μ t ≠ ∞) (hst : ∀ i, s i ⊆ t)
     {c : ι → E} {C : ℝ} (hC : 0 ≤ C) (hc : ∀ i, ‖c i‖ ≤ C) :
-    ‖∑ i, indicatorConstLp p (hs i) (hμs i) (c i)‖ ≤ C * μ.real t ^ (1 / p.toReal) := by
+    ‖∑ i, indicatorConstLp p (hs i).nullMeasurableSet (hμs i) (c i)‖ ≤
+      C * μ.real t ^ (1 / p.toReal) := by
   have ht : MeasurableSet (toMeasurable μ t) := measurableSet_toMeasurable μ t
   have hμt' : μ (toMeasurable μ t) ≠ ∞ := by rwa [measure_toMeasurable]
-  calc ‖∑ i, indicatorConstLp p (hs i) (hμs i) (c i)‖
-      ≤ ‖indicatorConstLp p ht hμt' C‖ := by
+  calc ‖∑ i, indicatorConstLp p (hs i).nullMeasurableSet (hμs i) (c i)‖
+      ≤ ‖indicatorConstLp p ht.nullMeasurableSet hμt' C‖ := by
         refine Lp.norm_le_norm_of_ae_le ?_
         filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-            fun i ↦ indicatorConstLp p (hs i) (hμs i) (c i),
-          ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := hs i) (hμs := hμs i)
-            (c := c i),
-          indicatorConstLp_coeFn (p := p) (hs := ht) (hμs := hμt') (c := C)] with x h₁ h₂ h₃
+            fun i ↦ indicatorConstLp p (hs i).nullMeasurableSet (hμs i) (c i),
+          ae_all_iff.2 fun i ↦
+            indicatorConstLp_coeFn (p := p) (hs := (hs i).nullMeasurableSet) (hμs := hμs i)
+              (c := c i),
+          indicatorConstLp_coeFn (p := p) (hs := ht.nullMeasurableSet) (hμs := hμt') (c := C)]
+          with x h₁ h₂ h₃
         rw [h₁, h₃]
         simp only [h₂]
         by_cases hx : ∃ k, x ∈ s k
@@ -536,7 +541,7 @@ theorem norm_sum_indicatorConstLp_le (hs : ∀ i, MeasurableSet (s i)) (hμs : �
           simp [hx]
     _ ≤ C * μ.real (toMeasurable μ t) ^ (1 / p.toReal) := by
         simpa only [Real.norm_of_nonneg hC] using
-          norm_indicatorConstLp_le (p := p) (hs := ht) (hμs := hμt') (c := C)
+          norm_indicatorConstLp_le (p := p) (hs := ht.nullMeasurableSet) (hμs := hμt') (c := C)
     _ = C * μ.real t ^ (1 / p.toReal) := by
         rw [measureReal_def, measure_toMeasurable, ← measureReal_def]
 
@@ -563,7 +568,7 @@ theorem norm_sum_indicatorConstLp_smul_le {𝕜 : Type*} [SeminormedAddGroup �
     [IsBoundedSMul 𝕜 E] (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
     (hd : Pairwise (Function.onFun Disjoint s)) {c : ι → 𝕜}
     (hc : ∀ i, μ.real (s i) ^ p.toReal⁻¹ * ‖c i‖ ≤ 1) (x : PiLp p fun _ : ι ↦ E) :
-    ‖∑ i, indicatorConstLp p (hs i) (hμs i) (c i • x i)‖ ≤ ‖x‖ := by
+    ‖∑ i, indicatorConstLp p (hs i).nullMeasurableSet (hμs i) (c i • x i)‖ ≤ ‖x‖ := by
   rcases eq_or_ne p 0 with rfl | hp₀
   · rw [Lp.norm_exponent_zero, PiLp.norm_eq_card]
     positivity
@@ -727,8 +732,8 @@ theorem indicatorConstLp_iUnion_mem [Countable ι] [Fact (1 ≤ p)] {S : Type*}
     [SetLike S (Lp E p μ)] [AddSubmonoidClass S (Lp E p μ)] {V : S}
     (hV : IsClosed (V : Set (Lp E p μ))) (hp : p ≠ ∞) (hs : ∀ i, MeasurableSet (s i))
     (hd : Pairwise (Function.onFun Disjoint s)) (hμ : μ (⋃ i, s i) ≠ ∞) {c : E}
-    (hsV : ∀ i (hμi : μ (s i) ≠ ∞), indicatorConstLp p (hs i) hμi c ∈ V) :
-    indicatorConstLp p (MeasurableSet.iUnion hs) hμ c ∈ V :=
+    (hsV : ∀ i (hμi : μ (s i) ≠ ∞), indicatorConstLp p (hs i).nullMeasurableSet hμi c ∈ V) :
+    indicatorConstLp p (MeasurableSet.iUnion hs).nullMeasurableSet hμ c ∈ V :=
   (hasSum_indicatorConstLp hp hs hd hμ c).mem hV fun i ↦ hsV i _
 
 end Countable
@@ -794,11 +799,11 @@ theorem linearIndependent_indicatorConstLp [NormedRing 𝕜] [Module 𝕜 E] [Is
     [NoZeroSMulDivisors 𝕜 E] (hs : ∀ i, MeasurableSet (s i))
     (hμs : ∀ i, μ (s i) ≠ ∞) (hμs₀ : ∀ i, μ (s i) ≠ 0) (hd : Pairwise (Function.onFun Disjoint s))
     {c : E} (hc : c ≠ 0) :
-    LinearIndependent 𝕜 fun i ↦ indicatorConstLp p (hs i) (hμs i) c := by
+    LinearIndependent 𝕜 fun i ↦ indicatorConstLp p (hs i).nullMeasurableSet (hμs i) c := by
   refine linearIndependent_iff'.2 fun t g hg j hj ↦ ?_
-  have hg' : ∑ i : t, indicatorConstLp p (hs i) (hμs i) (g i • c) = 0 := by
-    simp_rw [indicatorConstLp_smul]
-    rwa [Finset.sum_coe_sort t fun i ↦ g i • indicatorConstLp p (hs i) (hμs i) c]
+  have hg' : ∑ i : t, indicatorConstLp p (hs i).nullMeasurableSet (hμs i) (g i • c) = 0 := by
+    simp_rw [indicatorConstLp_smul (hs _) (hμs _)]
+    rwa [Finset.sum_coe_sort t fun i ↦ g i • indicatorConstLp p (hs i).nullMeasurableSet (hμs i) c]
   have hzero : g j • c = 0 :=
     eq_zero_of_sum_indicatorConstLp_eq_zero (s := fun i : t ↦ s i)
       (hd.comp_of_injective Subtype.val_injective) hg' (i := ⟨j, hj⟩) (hμs₀ j)
@@ -1096,7 +1101,7 @@ theorem eNorm_apply_indicatorConstLp_one_le {α 𝕜 𝕜' F : Type*} [Measurabl
     [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜'] [SeminormedAddCommGroup F]
     [NormedSpace 𝕜' F] {σ : 𝕜 →+* 𝕜'} [RingHomIsometric σ]
     (T : Lp 𝕜 1 μ →SL[σ] F) {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) :
-    ‖T (indicatorConstLp 1 hs hμs (1 : 𝕜))‖ₑ ≤ ‖T‖ₑ * μ s := by
+    ‖T (indicatorConstLp 1 hs.nullMeasurableSet hμs (1 : 𝕜))‖ₑ ≤ ‖T‖ₑ * μ s := by
   simpa using T.eNorm_apply_indicatorConstLp_le hs hμs (1 : 𝕜)
 
 /-- Two continuous semilinear maps out of counting-measure `Lᵖ`, `1 ≤ p < ∞`, that agree on all
@@ -1109,12 +1114,14 @@ theorem ext_indicatorConstLp_singleton
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
     {S T : Lp E p (Measure.count : Measure α) →SL[σ₁₂] F}
     (h : ∀ (i : α) (v : E),
-      S (indicatorConstLp p (measurableSet_singleton i) (by simp) v) =
-        T (indicatorConstLp p (measurableSet_singleton i) (by simp) v)) : S = T := by
+      S (indicatorConstLp p (measurableSet_singleton i).nullMeasurableSet (by simp) v) =
+        T (indicatorConstLp p (measurableSet_singleton i).nullMeasurableSet (by simp) v)) :
+    S = T := by
   refine ext_indicatorConstLp hp fun s hs hμs c ↦ ?_
   obtain ⟨t, rfl⟩ := (Measure.count_apply_lt_top.mp hμs.lt_top).exists_finset_coe
   have hsum : ∑ i ∈ t, indicatorConstLp (μ := (Measure.count : Measure α)) p
-      (measurableSet_singleton i) (by simp) c = indicatorConstLp p hs hμs c := by
+      (measurableSet_singleton i).nullMeasurableSet (by simp) c =
+        indicatorConstLp p hs.nullMeasurableSet hμs c := by
     refine (TauCeti.sum_indicatorConstLp t (fun i ↦ measurableSet_singleton i)
       (fun i ↦ by simp) (fun i _ j _ hij ↦ Set.disjoint_singleton.2 hij) c).trans ?_
     congr 1
@@ -1133,7 +1140,8 @@ theorem eq_zero_of_apply_indicatorConstLp_singleton
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
     (T : Lp E p (Measure.count : Measure α) →SL[σ₁₂] F)
     (h : ∀ (i : α) (v : E),
-      T (indicatorConstLp p (measurableSet_singleton i) (by simp) v) = 0) : T = 0 :=
+      T (indicatorConstLp p (measurableSet_singleton i).nullMeasurableSet (by simp) v) = 0) :
+    T = 0 :=
   ext_indicatorConstLp_singleton hp fun i v ↦ by
     rw [zero_apply]
     exact h i v
