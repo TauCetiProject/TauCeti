@@ -140,8 +140,9 @@ fundamental classes of the continuation spaces, in
 `TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.Representing`. The shriek-map form of
 Proposition 2.6, that `i_! α` vanishes exactly when `α` vanishes on the top column of the index
 spectral sequence, and its ordinary top class with classical coefficients are in
-`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.LivesOver`. Bases with boundary are not
-treated.
+`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.LivesOver`. The same characterizations for a
+sublevel of a Morse function relative to its boundary, on the component at the maximum of the
+superlevel, are in `TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.Relative`.
 
 ## Main definitions
 
@@ -178,6 +179,11 @@ treated.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelMaxComponent_eq_zero_iff`: on the superlevel,
   the component at the only critical point of maximal index at or above `b` vanishes exactly on the
   classes coming from the critical points of lower index.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelMaxComponent_eq_zero_iff_of_forall_eq`: when it
+  is the only critical point at or above `b`, the component vanishes only on the zero class.
+* `indexToTopColumnEInfty_eq_zero_iff_dgMorseSuperlevelMaxComponent_eq_zero` (in the namespace
+  `TauCeti.IsAdaptedPseudoGradient`): the component at the only critical point of maximal index at
+  or above `b` detects the top column of the index spectral sequence of the superlevel.
 * `TauCeti.IsAdaptedPseudoGradient.injective_dgMorseMaxComponent_classical`,
   `TauCeti.IsAdaptedPseudoGradient.surjective_dgMorseMaxComponent_classical`: with classical
   coefficients, in the top degree, the component at a unique maximum is injective, and surjective
@@ -353,21 +359,10 @@ critical points of lower index from which a class could come
 theorem dgMorseMaxComponent_eq_zero_iff_of_forall_eq
     (hall : ∀ x : criticalPoints 𝓘(ℝ, E) f, x = xmax) {k : ℤ}
     (α : (hX.dgMorseComplex hf hdense hθ hc S 𝓕).homology k) :
-    hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k α = 0 ↔ α = 0 := by
-  rw [hX.dgMorseMaxComponent_eq_zero_iff hf hdense hθ hc S 𝓕 hmax (fun x _ ↦ hall x)]
-  refine ⟨fun ⟨β, hβ⟩ ↦ ?_, fun h ↦ h ▸ Submodule.zero_mem _⟩
-  -- Every generator has index `n`, so the stage `F_{n-1}` of the index filtration is zero, and so
-  -- is its cohomology.
-  have hZ : Limits.IsZero (((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedIndexCochainComplex
-      𝓕.isDGRightModule ((finrank ℝ E : ℤ) - 1)).homology k) :=
-    (HomologicalComplex.homologyFunctor _ _ k).map_isZero
-      (((hX.barraudCorneaCocycle hf hdense hθ hc S).isZero_twistedIndexFiltrationFunctor_obj _
-        𝓕.isDGRightModule (p := (finrank ℝ E : ℤ) - 1) fun x ↦ by rw [hall x, hmax]; omega).of_iso
-        ((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedIndexFiltrationFunctorObjIso _
-          𝓕.isDGRightModule _).symm)
-  -- So the map from it to the cohomology of the whole complex is zero.
-  rw [← hβ]
-  exact congrArg (fun φ ↦ ModuleCat.Hom.hom φ β) (hZ.eq_of_src _ 0)
+    hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k α = 0 ↔ α = 0 :=
+  (hX.dgMorseMaxComponent_eq_zero_iff_topComponentCohomology hf hdense hθ hc S 𝓕 hmax α).trans
+    ((hX.barraudCorneaCocycle hf hdense hθ hc S).topComponentCohomology_eq_zero_iff_of_forall_eq
+      _ _ _ _ hall α)
 
 /-- **A single critical point: every class of the coefficients is a component.** If the critical
 point `x_max` of index `n`, the dimension of `M`, is the only critical point of `f`, every class of
@@ -605,6 +600,41 @@ theorem dgMorseSuperlevelMaxComponent_eq_zero_iff
   exact TwistingCocycle.topComponentCohomology_eq_zero_iff _ _ _ _ _
     (fun y ↦ Subtype.ext (Subtype.ext (huniq _ y.val.property
       (by exact_mod_cast y.property.trans (sub_add_cancel _ _))))) α
+
+omit [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] in
+/-- **A single critical point in a superlevel detects every class.** If the critical point `x_max`
+of index `n`, the dimension of `M`, is the only critical point of `f` at or above a level
+`b ≤ f(x_max)`, as when `{f ≥ b}` is a small ball around a maximum, a class of the superlevel DG
+Morse complex vanishes exactly when its component at `x_max` does. -/
+theorem dgMorseSuperlevelMaxComponent_eq_zero_iff_of_forall_eq
+    (hall : ∀ x : criticalPoints 𝓘(ℝ, E) f, b ≤ f x → x = xmax)
+    {k : ℤ} (α : (hX.dgMorseSuperlevelComplex hf hdense hθ hc S b 𝓕).homology k) :
+    hX.dgMorseSuperlevelMaxComponent hf hdense hθ hc S 𝓕 hmax hb k α = 0 ↔ α = 0 := by
+  rw [← Submodule.coe_eq_zero, coe_dgMorseSuperlevelMaxComponent, Submodule.coe_eq_zero]
+  exact TwistingCocycle.topComponentCohomology_eq_zero_iff_of_forall_eq _ _ _ _ _
+    (fun y ↦ Subtype.ext (hall _ y.property)) α
+
+omit [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] in
+/-- **The component at the only critical point of maximal index of a superlevel detects its top
+column.** If `x_max` is the only critical point of index `n`, the dimension of `M`, at or above a
+level `b ≤ f(x_max)`, a class of the superlevel DG Morse complex vanishes on the top column
+`E^∞_{n,*}` of the index spectral sequence of that complex exactly when its component at `x_max`
+vanishes. -/
+theorem indexToTopColumnEInfty_eq_zero_iff_dgMorseSuperlevelMaxComponent_eq_zero
+    (huniq : ∀ x : criticalPoints 𝓘(ℝ, E) f, b ≤ f x →
+      manifoldMorseIndex 𝓘(ℝ, E) f x = finrank ℝ E → x = xmax)
+    {k : ℤ} (α : (hX.dgMorseSuperlevelComplex hf hdense hθ hc S b 𝓕).homology k) :
+    (((hX.barraudCorneaCocycle hf hdense hθ hc S).restrict {x | b ≤ f x}
+        ((hX.barraudCorneaCocycle hf hdense hθ hc S).mul_eq_zero_of_forall_eq_zero'
+          (hX.barraudCorneaCocycle_m_eq_zero_of_notMem_setOf_le hf hdense hθ hc S
+            b))).indexToTopColumnEInfty 𝓕.differential 𝓕.isDGRightModule
+      (fun x ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one (f := f) x.val) k).hom α = 0 ↔
+      hX.dgMorseSuperlevelMaxComponent hf hdense hθ hc S 𝓕 hmax hb k α = 0 := by
+  rw [← Submodule.coe_eq_zero (x := hX.dgMorseSuperlevelMaxComponent hf hdense hθ hc S 𝓕 hmax hb k
+    α), coe_dgMorseSuperlevelMaxComponent, Submodule.coe_eq_zero]
+  exact TwistingCocycle.indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero _ _ _ _ _
+    (fun y ↦ Subtype.ext (Subtype.ext (huniq _ y.val.property
+      (manifoldMorseIndex_eq_finrank_of_natCast_eq y.property)))) α
 
 omit [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] in
 /-- **The component at the maximum of a superlevel is natural in the coefficients**: for a
