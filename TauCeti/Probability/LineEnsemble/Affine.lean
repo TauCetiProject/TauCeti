@@ -64,10 +64,10 @@ theorem continuous_affineTransformLines (c : ℝ) (φ : C(T, ℝ)) :
   (continuous_const_smul c).add continuous_const
 
 /-- The transformation commutes with the restriction to some curves and times. -/
-theorem restrictLines_affineTransformLines {Λ Λ' : Set T} (K : Set ι) (h : Λ' ⊆ Λ) (c : ℝ)
+theorem restrictBlock_affineTransformLines {Λ Λ' : Set T} (K : Set ι) (h : Λ' ⊆ Λ) (c : ℝ)
     (φ : C(Λ, ℝ)) (L : C(ι × Λ, ℝ)) :
-    restrictLines K h (affineTransformLines c φ L) =
-      affineTransformLines c (φ.comp (.inclusion h)) (restrictLines K h L) := by
+    restrictBlock K h (affineTransformLines c φ L) =
+      affineTransformLines c (φ.comp (.inclusion h)) (restrictBlock K h L) := by
   ext p
   simp [ContinuousMap.inclusion]
 

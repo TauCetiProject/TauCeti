@@ -101,7 +101,7 @@ theorem IsBrownianGibbs.map_affineTransformLines (hμ : IsBrownianGibbs θ μ) (
   have hA := (continuous_affineTransformLines (ι := Icc k l) c
     (affineTime (Icc a b) α γ)).measurable
   rw [comap_affineTransformLines_exteriorEvents hc.ne']
-  simp only [restrictLines_affineTransformLines, affineTime_comp_inclusion,
+  simp only [restrictBlock_affineTransformLines, affineTime_comp_inclusion,
     resampledMeasure_affineTransformLines hc, integral_map hA.aemeasurable hF.aestronglyMeasurable]
   exact hμ.condExp_ae_eq hkl hab h (hF.comp hA) (hFb.imp fun C hC z ↦ hC _)
 

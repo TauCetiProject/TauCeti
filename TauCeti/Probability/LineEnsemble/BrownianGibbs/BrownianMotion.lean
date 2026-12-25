@@ -25,7 +25,7 @@ bridge which is uncorrelated with, and hence independent of, the values outside 
 
 ## Main results
 
-* `TauCeti.restrictLines_brownianLine`: on a time interval the curve is made of its end values and
+* `TauCeti.restrictBlock_brownianLine`: on a time interval the curve is made of its end values and
   the bridge cut out of the path.
 * `TauCeti.isBrownianGibbs_map_wienerMeasure`: `√θ` times a standard Brownian motion has the
   Brownian Gibbs property of rate `θ`.
@@ -64,9 +64,9 @@ theorem continuous_brownianLine (θ : ℝ) : Continuous (brownianLine (ι := ι)
   (ContinuousMap.continuous_precomp _).const_smul √θ
 
 /-- On `[r, r + s]` the curve is made of its end values and the bridge cut out of the path. -/
-theorem restrictLines_brownianLine [DiscreteTopology ι] (θ : ℝ) (K : Set ι) (r s : ℝ≥0)
+theorem restrictBlock_brownianLine [DiscreteTopology ι] (θ : ℝ) (K : Set ι) (r s : ℝ≥0)
     (h : Icc (r : ℝ) (r + s) ⊆ Ici 0) (ω : C(ℝ≥0, ℝ)) :
-    restrictLines K h (brownianLine θ ω) =
+    restrictBlock K h (brownianLine θ ω) =
       bridgeEnsemble r (r + s) θ (fun _ ↦ √θ * ω r) (fun _ ↦ √θ * ω (r + s))
         fun _ ↦ standardBrownianBridgePathOn r s ω := by
   ext ⟨i, t, ht⟩
@@ -136,7 +136,7 @@ theorem isBrownianGibbs_map_wienerMeasure [Subsingleton ι] (θ : ℝ) :
       (ae_of_all _ fun ω ↦ hC _)
   have hcond := Probability.condExp_comp_prodMk_ae_eq_integral_of_indep hle hends
     hbridge (indep_standardBrownianBridgePathOn_exteriorEvents θ hkl a s) hG hint
-  simp only [restrictLines_brownianLine θ]
+  simp only [restrictBlock_brownianLine θ]
   refine hcond.trans (ae_of_all _ fun ω ↦ ?_)
   have hlaw := (hasLaw_bridgeEnsemble a (a + s) θ (fun _ : Icc k l ↦ √θ * ω a)
     fun _ ↦ √θ * ω (a + s)).comp (iIndepFun.hasLaw_pi

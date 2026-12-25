@@ -328,7 +328,7 @@ structure IsBrownianGibbs (θ : ℝ) (μ : Measure C(ι × Λ, ℝ)) : Prop wher
   /-- Given the values outside a block, the block has the resampled law. -/
   condExp_ae_eq ⦃k l : ι⦄ (hkl : k ≤ l) ⦃a b : ℝ⦄ (hab : a < b) (h : Icc a b ⊆ Λ)
     ⦃F : C(Icc k l × Icc a b, ℝ) → ℝ⦄ (hF : Measurable F) (hFb : ∃ C, ∀ z, |F z| ≤ C) :
-    μ[fun L ↦ F (restrictLines (Icc k l) h L) | exteriorEvents k l a b] =ᵐ[μ]
+    μ[fun L ↦ F (restrictBlock (Icc k l) h L) | exteriorEvents k l a b] =ᵐ[μ]
       fun L ↦ ∫ z, F z ∂resampledMeasure θ k l hab.le h L
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -337,12 +337,12 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 on the probability space where `X` is defined. -/
 theorem condExp_map_ae_eq_integral_resampledMeasure_iff {X : Ω → C(ι × Λ, ℝ)} (hX : Measurable X)
     (hab : a ≤ b) (h : Icc a b ⊆ Λ) {F : C(Icc k l × Icc a b, ℝ) → ℝ} (hF : Measurable F) :
-    (P.map X)[fun L ↦ F (restrictLines (Icc k l) h L) | exteriorEvents k l a b] =ᵐ[P.map X]
+    (P.map X)[fun L ↦ F (restrictBlock (Icc k l) h L) | exteriorEvents k l a b] =ᵐ[P.map X]
         (fun L ↦ ∫ z, F z ∂resampledMeasure θ k l hab h L) ↔
-      P[fun ω ↦ F (restrictLines (Icc k l) h (X ω)) | (exteriorEvents k l a b).comap X] =ᵐ[P]
+      P[fun ω ↦ F (restrictBlock (Icc k l) h (X ω)) | (exteriorEvents k l a b).comap X] =ᵐ[P]
         fun ω ↦ ∫ z, F z ∂resampledMeasure θ k l hab h (X ω) :=
   ((hX.measurePreserving P).condExp_comap_ae_eq_comp_iff exteriorEvents_le
-    (hF.comp (continuous_restrictLines _ h).measurable).aestronglyMeasurable
+    (hF.comp (continuous_restrictBlock _ h).measurable).aestronglyMeasurable
     ((stronglyMeasurable_integral_resampledMeasure θ k l hab h hF).mono
       exteriorEvents_le).aestronglyMeasurable).symm
 
@@ -354,7 +354,7 @@ theorem isBrownianGibbs_map_iff [SigmaCompactSpace Λ] {X : Ω → C(ι × Λ, �
       (∀ᵐ ω ∂P, (X ω).IsStrictlyOrdered) ∧
         ∀ ⦃k l : ι⦄, k ≤ l → ∀ ⦃a b : ℝ⦄ (hab : a < b) (h : Icc a b ⊆ Λ)
           ⦃F : C(Icc k l × Icc a b, ℝ) → ℝ⦄, Measurable F → (∃ C, ∀ z, |F z| ≤ C) →
-          P[fun ω ↦ F (restrictLines (Icc k l) h (X ω)) | (exteriorEvents k l a b).comap X] =ᵐ[P]
+          P[fun ω ↦ F (restrictBlock (Icc k l) h (X ω)) | (exteriorEvents k l a b).comap X] =ᵐ[P]
             fun ω ↦ ∫ z, F z ∂resampledMeasure θ k l hab.le h (X ω) := by
   have hord : (∀ᵐ L ∂P.map X, L.IsStrictlyOrdered) ↔ ∀ᵐ ω ∂P, (X ω).IsStrictlyOrdered :=
     ae_map_iff hX.aemeasurable ContinuousMap.measurableSet_isStrictlyOrdered
@@ -379,7 +379,7 @@ theorem IsBrownianGibbs.map_restrictTime {μ : Measure C(ι × Λ, ℝ)} [IsFini
     refine comap_exteriorEvents_le_iff.2 fun p hp ↦ ?_
     simp only [restrictTime_apply]
     exact measurable_eval_exteriorEvents (p := (p.1, inclusion h' p.2)) hp
-  simp only [resampledMeasure_restrictTime, restrictLines_restrictTime]
+  simp only [resampledMeasure_restrictTime, restrictBlock_restrictTime]
   have hmeas : StronglyMeasurable[m] fun L : C(ι × Λ, ℝ) ↦
       ∫ z, F z ∂resampledMeasure θ k l hab.le (h.trans h') L := by
     simp only [← resampledMeasure_restrictTime θ k l hab.le h h']
