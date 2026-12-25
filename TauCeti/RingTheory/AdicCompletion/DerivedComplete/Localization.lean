@@ -829,6 +829,7 @@ theorem derivedCompletionAtObjIso_self (h : derivedCompleteAt S ((derivedComplet
 
 /-- The inverse of the comparison of two derived completions of `M` is the comparison in the other
 direction. -/
+@[simp]
 theorem derivedCompletionAtObjIso_symm :
     (derivedCompletionAtObjIso hS hT).symm = derivedCompletionAtObjIso hT hS :=
   Iso.ext (derivedCompletionAt_hom_ext hS (by simp))

@@ -180,6 +180,7 @@ theorem isoOfIsLocal_self : isoOfIsLocal hf hf hY hY = Iso.refl Y :=
 
 /-- The inverse of the isomorphism between the targets of two local morphisms is the isomorphism for
 the two morphisms in the other order. -/
+@[simp]
 theorem isoOfIsLocal_symm : (isoOfIsLocal hf hf' hY hY').symm = isoOfIsLocal hf' hf hY' hY :=
   Iso.ext ((hf' Y hY).1 (by simp))
 
