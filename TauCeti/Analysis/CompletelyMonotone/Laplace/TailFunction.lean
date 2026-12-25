@@ -34,6 +34,7 @@ the Abelian estimate `TauCeti.tendsto_one_sub_laplaceTransform_div_tailFn` in
   is nonincreasing and right-continuous.
 * `TauCeti.measurable_tailFn`, `TauCeti.tendsto_tailFn_atTop`: every tail function is measurable
   and tends to zero at `∞`.
+* `TauCeti.locallyIntegrable_tailFn`: the tail of a finite measure is locally integrable.
 * `TauCeti.laplaceTransform_eq_sub_mul_integral_tailFn`: the Laplace transform in terms of the
   tail.
 
@@ -129,6 +130,11 @@ theorem measurable_tailFn (μ : Measure ℝ≥0) : Measurable (tailFn μ) := by
     funext fun x ↦ by rw [tailFn_def, measureReal_def]
   rw [he]
   exact hm.measurable.ennreal_toReal
+
+/-- The tail function of a finite measure is locally integrable, since it is nonincreasing. -/
+theorem locallyIntegrable_tailFn (μ : Measure ℝ≥0) [IsFiniteMeasure μ] :
+    LocallyIntegrable (tailFn μ) :=
+  (antitone_tailFn μ).locallyIntegrable
 
 /-- The tail function of a finite measure is continuous from the right, including at atoms. -/
 theorem continuousWithinAt_tailFn (μ : Measure ℝ≥0) [IsFiniteMeasure μ] (x : ℝ) :

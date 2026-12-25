@@ -48,7 +48,7 @@ theorem tendsto_one_sub_laplaceTransform_div_tailFn (F : Measure ℝ≥0) [IsPro
     Tendsto (fun s ↦ (1 - laplaceTransform F s) / tailFn F s⁻¹) (𝓝[>] 0)
       (𝓝 (Real.Gamma (1 - α))) := by
   have hint (x : ℝ) : IntegrableOn (tailFn F) (Ioc 0 x) :=
-    (((antitone_tailFn F).antitoneOn _).integrableOn_isCompact isCompact_Icc).mono_set
+    ((locallyIntegrable_tailFn F).integrableOn_isCompact isCompact_Icc).mono_set
       Ioc_subset_Icc_self
   have hlim := (hF.tendsto_integral_mul_exp_neg_div_div_mul (measurable_tailFn F) hint
     (by linarith)).comp tendsto_inv_nhdsGT_zero
