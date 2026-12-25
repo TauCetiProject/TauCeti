@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Sheaf
+import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
 /-!
 # Global sections of the sheaf of an invariant divisor
@@ -27,9 +28,9 @@ The fan must be nonempty: the empty fan gives the empty scheme, whose sections v
 
 ## Main declarations
 
-* `TauCeti.Toric.Fan.divisorSheafGlobalSectionsAddEquiv`: `Γ(X_{Φ,R}, O(D)) ≃ S_R(D)` as abelian
-  groups.
-* `TauCeti.Toric.Fan.toOpen_divisorSectionsRestrict_divisorSheafGlobalSectionsAddEquiv`: the
+* `TauCeti.Toric.Fan.divisorSheafGlobalSectionsLinearEquiv`: `Γ(X_{Φ,R}, O(D)) ≃ S_R(D)` as
+  `R`-modules.
+* `TauCeti.Toric.Fan.toOpen_divisorSectionsRestrict_divisorSheafGlobalSectionsLinearEquiv`: the
   projection of a global section of `O(D)` to the chart of `σ` is the section of the
   corresponding Laurent polynomial in `S_σ(D)`.
 
@@ -93,6 +94,37 @@ private theorem toGlobalSections_add (a : Φ.Ray → ℤ) (g h : Φ.divisorSecti
     -- `S_σ(D)~` over the preimage, which are the same abelian group up to unfolding.
     rfl
 
+/-- Constants of the chart ring act on the monomial sections of a cone as scalars of `R`. -/
+private theorem algebraMap_smul_coneDivisorSections {a : Φ.Ray → ℤ} {σ : Φ.cones} (r : R)
+    (x : Φ.coneDivisorSections R σ a) :
+    algebraMap R (affineChartRing R Φ.lattice σ.val) r • x = r • x := by
+  apply Subtype.ext
+  rw [AddSubmonoid.coe_smul_supportedModule]
+  simp [Algebra.smul_def]
+
+/-- Over an open of the chart of `σ`, the section of a monomial section is `R`-linear in it. -/
+private theorem toOpen_smul {a : Φ.Ray → ℤ} {σ : Φ.cones}
+    (U : (affineChart R Φ.lattice σ.val).Opens) (r : R) (x : Φ.coneDivisorSections R σ a) :
+    tilde.toOpen (Φ.coneDivisorSectionsModuleCat R σ a) U (r • x) =
+      ((affineChart R Φ.lattice σ.val).baseRingToStructurePresheaf R).app (.op U) r •
+        show Γ(tilde (Φ.coneDivisorSectionsModuleCat R σ a), U) from
+          tilde.toOpen (Φ.coneDivisorSectionsModuleCat R σ a) U x := by
+  rw [← algebraMap_smul_coneDivisorSections,
+    AlgebraicGeometry.Scheme.baseRingToStructurePresheaf_Spec_app_apply]
+  exact (tilde.toOpen (Φ.coneDivisorSectionsModuleCat R σ a) U).hom.map_smul _ x
+
+private theorem toGlobalSections_smul (a : Φ.Ray → ℤ) (r : R) (g : Φ.divisorSections R a) :
+    Φ.toGlobalSections R a (r • g) =
+      r • show Γ(Φ.divisorSheaf R a, ⊤) from Φ.toGlobalSections R a g :=
+  (Φ.divisorSheafGlueData R a).π_ext fun σ ↦ by
+    rw [π_app_toGlobalSections, map_smul,
+      Scheme.Modules.base_smul_globalSections_eq_baseRingToStructurePresheaf_smul]
+    refine Eq.trans ?_ (Scheme.Modules.Hom.app_smul _ _ _).symm
+    rw [π_app_toGlobalSections]
+    exact (Φ.toOpen_smul R (Φ.affineChartι R σ ⁻¹ᵁ ⊤) r _).trans
+      (Scheme.Modules.pushforward_baseRingToStructurePresheaf_smul R (Φ.affineChartι R σ)
+        (tilde (Φ.coneDivisorSectionsModuleCat R σ a)) ⊤ r _).symm
+
 private theorem injective_toGlobalSections [Nonempty Φ.cones] (a : Φ.Ray → ℤ) :
     Function.Injective (Φ.toGlobalSections R a) := by
   intro g h hgh
@@ -127,36 +159,42 @@ private theorem surjective_toGlobalSections [Nonempty Φ.cones] (a : Φ.Ray → 
 
 variable [Nonempty Φ.cones]
 
-/-- **Global sections of `O(D)`.** For a nonempty fan, the abelian group of global sections of the
-sheaf `O(D)` of the invariant divisor with integer ray coefficients `a` on `X_{Φ,R}` is the group
+/-- **Global sections of `O(D)`.** For a nonempty fan, the `R`-module of global sections of the
+sheaf `O(D)` of the invariant divisor with integer ray coefficients `a` on `X_{Φ,R}` is the module
 of Laurent polynomials supported on the characters `u` with `u v_ρ ≥ -a_ρ` for every ray `ρ`. A
 global section corresponds to the Laurent polynomial whose sections on the affine charts are its
-projections (`TauCeti.Toric.Fan.toOpen_divisorSectionsRestrict_divisorSheafGlobalSectionsAddEquiv`).
+projections
+(`TauCeti.Toric.Fan.toOpen_divisorSectionsRestrict_divisorSheafGlobalSectionsLinearEquiv`).
 -/
-def divisorSheafGlobalSectionsAddEquiv (a : Φ.Ray → ℤ) :
-    Γ(Φ.divisorSheaf R a, ⊤) ≃+ Φ.divisorSections R a :=
-  (AddEquiv.ofBijective (AddMonoidHom.mk' (Φ.toGlobalSections R a) (Φ.toGlobalSections_add R a))
+def divisorSheafGlobalSectionsLinearEquiv (a : Φ.Ray → ℤ) :
+    Γ(Φ.divisorSheaf R a, ⊤) ≃ₗ[R] Φ.divisorSections R a :=
+  (LinearEquiv.ofBijective
+    ({ toFun := Φ.toGlobalSections R a
+       map_add' := Φ.toGlobalSections_add R a
+       map_smul' := Φ.toGlobalSections_smul R a } :
+      Φ.divisorSections R a →ₗ[R] Γ(Φ.divisorSheaf R a, ⊤))
     ⟨Φ.injective_toGlobalSections R a, Φ.surjective_toGlobalSections R a⟩).symm
 
 /-- The global section of `O(D)` of a Laurent polynomial in `S_R(D)` projects on the chart of `σ`
 to the section of the same Laurent polynomial, regarded in `S_σ(D)`. -/
 -- Not `@[simp]`: simp rewrites the pushforward in the implicit codomain of the projection.
-theorem π_app_divisorSheafGlobalSectionsAddEquiv_symm (a : Φ.Ray → ℤ)
+theorem π_app_divisorSheafGlobalSectionsLinearEquiv_symm (a : Φ.Ray → ℤ)
     (g : Φ.divisorSections R a) (σ : Φ.cones) :
-    ((Φ.divisorSheafGlueData R a).π σ).app ⊤ ((Φ.divisorSheafGlobalSectionsAddEquiv R a).symm g) =
+    ((Φ.divisorSheafGlueData R a).π σ).app ⊤
+        ((Φ.divisorSheafGlobalSectionsLinearEquiv R a).symm g) =
       tilde.toOpen (Φ.coneDivisorSectionsModuleCat R σ a)
         (colimit.ι (Φ.affineChartDiagram R) σ ⁻¹ᵁ ⊤) (divisorSectionsRestrict σ a g) :=
   Φ.π_app_toGlobalSections R a g σ
 
 /-- A global section of `O(D)` projects on the chart of `σ` to the section of its Laurent
 polynomial, regarded in `S_σ(D)`. This characterizes the Laurent polynomial of a global section. -/
-theorem toOpen_divisorSectionsRestrict_divisorSheafGlobalSectionsAddEquiv (a : Φ.Ray → ℤ)
+theorem toOpen_divisorSectionsRestrict_divisorSheafGlobalSectionsLinearEquiv (a : Φ.Ray → ℤ)
     (s : Γ(Φ.divisorSheaf R a, ⊤)) (σ : Φ.cones) :
     tilde.toOpen (Φ.coneDivisorSectionsModuleCat R σ a)
         (colimit.ι (Φ.affineChartDiagram R) σ ⁻¹ᵁ ⊤)
-        (divisorSectionsRestrict σ a (Φ.divisorSheafGlobalSectionsAddEquiv R a s)) =
+        (divisorSectionsRestrict σ a (Φ.divisorSheafGlobalSectionsLinearEquiv R a s)) =
       ((Φ.divisorSheafGlueData R a).π σ).app ⊤ s := by
-  conv_rhs => rw [← (Φ.divisorSheafGlobalSectionsAddEquiv R a).symm_apply_apply s]
-  rw [π_app_divisorSheafGlobalSectionsAddEquiv_symm]
+  conv_rhs => rw [← (Φ.divisorSheafGlobalSectionsLinearEquiv R a).symm_apply_apply s]
+  rw [π_app_divisorSheafGlobalSectionsLinearEquiv_symm]
 
 end TauCeti.Toric.Fan
