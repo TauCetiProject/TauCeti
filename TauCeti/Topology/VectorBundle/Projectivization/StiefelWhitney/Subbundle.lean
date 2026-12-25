@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney.Total
 public import TauCeti.Topology.VectorBundle.Subbundle.Map
 public import TauCeti.Topology.VectorBundle.Subbundle.Orthogonal
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # The Stiefel–Whitney class of a subbundle
