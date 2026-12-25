@@ -77,7 +77,8 @@ in every period is the case `T = a` of its version below the cutoff.
 These are the counts at a block almost complex structure, for any weights that take on the orbit
 tori the values prescribed by their return maps. The weights defined by the determinant signs of the
 twisted normal operators are treated in
-`TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.TorusWeight`.
+`TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.TorusWeight`, when the vertical restriction
+of the structure does not depend on `s` along the orbit tori.
 
 ## Main results
 

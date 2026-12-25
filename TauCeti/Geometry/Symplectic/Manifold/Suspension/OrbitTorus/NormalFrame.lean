@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Label
-public import TauCeti.Geometry.Symplectic.Manifold.Suspension.NormalOperator
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.NormalOperator
 public import TauCeti.Geometry.Symplectic.Manifold.Torus.RiemannSurface
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 
@@ -110,43 +110,6 @@ private def coverVertical (u : ℝ → E) (c : ℝ × ℝ) : ℝ × (ℝ × E) :
     ((0, u c.2) : (ℝ × ℝ) × E)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- The covering map along the fibre `{c} × M` has the vertical part of its differential. -/
-private theorem hasMFDerivAt_suspensionCover_prodMk (c : ℝ × ℝ) (y : M) :
-    HasMFDerivAt I (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (fun y : M ↦ suspensionCover φ (c, y)) y
-      ((mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) (c, y)).comp
-        (ContinuousLinearMap.inr ℝ (ℝ × ℝ) E)) :=
-  (((isLocalDiffeomorph_suspensionCover φ).contMDiff.mdifferentiable (by simp) (c, y)).hasMFDerivAt
-    ).comp y ((hasMFDerivAt_const _ _).prodMk (hasMFDerivAt_id y))
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [Fact (0 < (d : ℝ))] in
-include hx in
-/-- Across the seam, the covering map sends the vertical vector `u` at `((s, t + d), x)` to the
-image of the vertical vector `R u` at `((s, t), x)`, for the return map `R = dφ^d_x`. -/
-private theorem mfderiv_suspensionCover_add_natCast {R : E →L[ℝ] E}
-    (hR : HasMFDerivAt I I (⇑φ)^[d] x R) (s t : ℝ) (u : E) :
-    (mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) ((s, t + d), x)
-        ((0, u) : (ℝ × ℝ) × E) : ℝ × (ℝ × E)) =
-      mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) ((s, t), x)
-        ((0, R u) : (ℝ × ℝ) × E) := by
-  -- The vertical vectors `(0, v)` are read in the tangent spaces of the product `(ℝ × ℝ) × M`.
-  have e (c : ℝ × ℝ) (v : TangentSpace I x) := congrArg
-    (mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) (c, x))
-    ((Manifold.tangentSpaceProdEquiv_symm_apply (c, x)
-      ((0 : TangentSpace 𝓘(ℝ, ℝ × ℝ) c), v)).symm)
-  have hseam : mfderiv I (𝓘(ℝ).prod I) (mk φ t) ((⇑φ)^[d] x) (mfderiv I I (⇑φ)^[d] x u) =
-      mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (R u) := by
-    rw [hR.mfderiv]
-    exact congrArg (fun T : E →L[ℝ] ℝ × E ↦ T (R u)) (mfderiv_congr_point hx.eq)
-  have key := (mfderiv_mk_apply φ (by simp) (t + d) x u).symm.trans
-    ((mfderiv_mk_add_natCast φ (by simp) t d x u).trans
-      (hseam.trans (mfderiv_mk_apply φ (by simp) t x (R u))))
-  refine (e _ u).trans ((mfderiv_suspensionCover_mk_zero φ s (t + d) x u).trans (Eq.trans ?_
-    ((mfderiv_suspensionCover_mk_zero φ s t x (R u)).symm.trans (e _ (R u)).symm)))
-  exact (Manifold.tangentSpaceProdEquiv_symm_apply (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) _ _).trans
-    ((congrArg (fun w ↦ ((0 : ℝ), w)) key).trans
-      (Manifold.tangentSpaceProdEquiv_symm_apply (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) _ _).symm)
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 include hx in
 /-- A path `u` of vertical vectors at `x` compatible with the seam, `R (u (t + d)) = u t`, has
 an image in the suspension that is periodic for the lattice of the orbit torus. -/
@@ -155,15 +118,15 @@ private theorem coverVertical_add {R : E →L[ℝ] E} (hR : HasMFDerivAt I I (�
     (hg : g ∈ rectangularLattice 1 d) :
     coverVertical φ x u ((z + g).re, (z + g).im) = coverVertical φ x u (z.re, z.im) := by
   have h₁ : Periodic (fun z : ℂ ↦ coverVertical φ x u (z.re, z.im)) 1 := fun z ↦ by
-    have h := hasMFDerivAt_suspensionCover_prodMk (φ := φ) (z.re + 1, z.im) x
+    have h := hasMFDerivAt_suspensionCover_prodMk φ (z.re + 1, z.im) x
     have heq : (fun y : M ↦ suspensionCover φ ((z.re + 1, z.im), y)) =
         fun y : M ↦ suspensionCover φ ((z.re, z.im), y) := funext fun y ↦ by simp
     rw [heq] at h
     refine (congrArg (coverVertical φ x u) (by simp : _ = (z.re + 1, z.im))).trans ?_
     exact congrArg (fun L : E →L[ℝ] ℝ × (ℝ × E) ↦ L (u z.im))
-      (hasMFDerivAt_unique h (hasMFDerivAt_suspensionCover_prodMk (φ := φ) (z.re, z.im) x))
+      (hasMFDerivAt_unique h (hasMFDerivAt_suspensionCover_prodMk φ (z.re, z.im) x))
   have h₂ : Periodic (fun z : ℂ ↦ coverVertical φ x u (z.re, z.im)) (d * Complex.I) := fun z ↦ by
-    have h := mfderiv_suspensionCover_add_natCast hx hR z.re z.im (u (z.im + d))
+    have h := mfderiv_suspensionCover_add_natCast φ hx hR z.re z.im (u (z.im + d))
     rw [hu] at h
     exact (congrArg (coverVertical φ x u) (by simp : _ = (z.re, z.im + d))).trans h
   obtain ⟨m, n, rfl⟩ := (mem_rectangularLattice_iff_exists_int 1 d).1 hg
@@ -230,23 +193,6 @@ local notation "gS" => SmoothEmbedding.prodMkLeft 𝓘(ℝ, ℝ × ℝ) I (B := 
 /-- The covering map `(s, t) ↦ [s + t i]` of the uniformized orbit torus. -/
 local notation "πU" => ((↑) : ℂ → ℂ ⧸ rectangularLattice 1 d) ∘ Complex.equivRealProdCLM.symm
 
-/-- The covering map `(s, t) ↦ [s + t i]` has derivative `(a, b) ↦ a + b i`. -/
-private theorem mfderiv_mk_comp_equivRealProdCLM_symm (z : ℝ × ℝ) :
-    mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) πU z = (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ) :=
-  (((rectangularLattice 1 d).hasMFDerivAt_quotientMk (𝕜 := ℝ)
-    (Complex.equivRealProdCLM.symm z)).comp z
-      (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ).hasMFDerivAt).mfderiv
-
-private theorem mfderiv_mk_comp_equivRealProdCLM_symm_stdComplexLineReal (z : ℝ × ℝ) :
-    mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) πU z stdComplexLineReal = (1 : ℂ) := by
-  rw [mfderiv_mk_comp_equivRealProdCLM_symm]
-  exact (Complex.equivRealProdCLM_symm_apply _).trans (by simp [stdComplexLineReal_eq])
-
-private theorem surjective_mfderiv_mk_comp_equivRealProdCLM_symm (z : ℝ × ℝ) :
-    Surjective (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) πU z) := by
-  rw [mfderiv_mk_comp_equivRealProdCLM_symm]
-  exact Complex.equivRealProdCLM.symm.surjective
-
 /-- **The descent of a path of vertical vectors to a normal section of the orbit torus.** For a
 path `u : ℝ → T_x M` compatible with the seam, `R (u (t + d)) = u t`, this is the section of the
 normal bundle of the uniformized orbit torus whose value at `[s + t i]` is the class of the image
@@ -269,7 +215,7 @@ theorem injective_orbitTorusNormalMap (z : ℝ × ℝ) :
     Injective (orbitTorusNormalMap hx hmin hn z) := by
   rw [orbitTorusNormalMap, ← SmoothEmbedding.normalSpaceEquiv_toContinuousLinearMap (gS) fU hn hn
     ((isLocalDiffeomorph_suspensionCover φ _).isInvertible_mfderiv (by simp))
-    (surjective_mfderiv_mk_comp_equivRealProdCLM_symm z)]
+    ((rectangularLattice 1 d).surjective_mfderiv_quotientMk_comp_equivRealProdCLM_symm z)]
   exact ContinuousLinearEquiv.injective _
 
 /-- **The descended normal section on the cover.** The normal map of the covering square sends the
@@ -339,15 +285,6 @@ theorem isPseudoholomorphic_orbitTorusUniformization :
   rw [coe_orbitTorusUniformization, ← periodicTorus_eq_orbitTorus]
   exact (isPseudoholomorphic_periodicTorus_suspensionAlmostComplexStructure hx).comp
     (isPseudoholomorphic_rectangularLatticeQuotientAddEquiv 1 d)
-
-/-- The covering map `(s, t) ↦ [s + t i]` is pseudoholomorphic. -/
-private theorem isPseudoholomorphicAt_mk_comp_equivRealProdCLM_symm (z : ℝ × ℝ) :
-    IsPseudoholomorphicAt j₀
-      (SmoothAlmostComplexStructure.ofComplexManifold ℂ (ℂ ⧸ rectangularLattice 1 d)) πU z :=
-  (isPseudoholomorphicAt_ofComplexManifold_iff.2
-    (((rectangularLattice 1 d).isLocalDiffeomorph_quotientMk (I := 𝓘(ℂ)) (n := ∞)
-      ).contMDiff.mdifferentiable (by simp) (Complex.equivRealProdCLM.symm z))).comp
-    (isPseudoholomorphic_iff.1 isPseudoholomorphic_equivRealProdCLM_symm z)
 
 /-- The tangent planes of the uniformized orbit torus are invariant under the descended block
 structure. -/
@@ -472,10 +409,12 @@ theorem fiberEquiv_normalCauchyRiemannOperator_orbitTorusNormalSection_apply_one
     hdim hdim' ((isLocalDiffeomorph_suspensionCover φ).contMDiff.of_le (by simp))
     (.of_forall (SmoothEmbedding.isPseudoholomorphicAt_prodMkLeft j₀ K hK x))
     (.of_forall (isPseudoholomorphic_suspensionCover φ hK hs ht).isPseudoholomorphicAt)
-    (isPseudoholomorphicAt_mk_comp_equivRealProdCLM_symm z)
+    ((rectangularLattice 1 d).isPseudoholomorphic_quotientMk_comp_equivRealProdCLM_symm
+      |>.isPseudoholomorphicAt z)
     (Eventually.of_forall fun y ↦
       (isLocalDiffeomorph_suspensionCover φ _).isInvertible_mfderiv (by simp))
-    (Eventually.of_forall surjective_mfderiv_mk_comp_equivRealProdCLM_symm)
+    (Eventually.of_forall
+      (rectangularLattice 1 d).surjective_mfderiv_quotientMk_comp_equivRealProdCLM_symm)
     (mapsTo_tangentRange_orbitTorusUniformization hx hmin hn K hK hs ht)
     (SmoothEmbedding.mapsTo_tangentRange_prodMkLeft hn j₀ K hK x)
     (hν.mdifferentiable (by simp) _) (hν'.mdifferentiable (by simp) z)
@@ -490,7 +429,7 @@ theorem fiberEquiv_normalCauchyRiemannOperator_orbitTorusNormalSection_apply_one
         (hν'.mdifferentiable (by simp) z))
     (v := fun y ↦ u y.2) (Eventually.of_forall fun y ↦
       (ContinuousLinearEquiv.apply_symm_apply (JS.fiberEquiv y) _).symm)
-  rw [mfderiv_mk_comp_equivRealProdCLM_symm_stdComplexLineReal] at h
+  rw [AddSubgroup.mfderiv_quotientMk_comp_equivRealProdCLM_symm_stdComplexLineReal] at h
   refine h.symm.trans ((congrArg (orbitTorusNormalMap hx hmin hn z) h₂).trans ?_)
   rw [orbitTorusVerticalOperator_comp_snd K x (hus.differentiable (by simp) z.2)]
   exact map_smul _ _ _

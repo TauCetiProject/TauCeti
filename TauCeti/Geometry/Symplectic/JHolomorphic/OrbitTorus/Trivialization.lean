@@ -100,8 +100,10 @@ recorded as quasi-periodicity conditions. The determinant signs of the twisted o
 Fredholm realization and a homotopy to a complex-linear reference.
 `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Frame.Orientation` reads off from the return
 map the signs of the Sobolev model operators in a frame, for the two twists periodic along the
-circle factor; identifying these model operators with a Fredholm realization of the actual normal
-operator is not done.
+circle factor. These model operators are identified with the actual normal operator of the orbit
+torus in `TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Label`, for block structures
+whose vertical family does not depend on `s` along the orbit; for other block structures the
+identification is not done.
 
 ## References
 

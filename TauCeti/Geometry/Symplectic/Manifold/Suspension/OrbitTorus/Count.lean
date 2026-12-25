@@ -66,7 +66,7 @@ whose signs are the local Lefschetz indices of the periodic points.
 
 The weights here are an input on the candidates and are arbitrary elsewhere. The weights defined
 from the determinant signs of the twisted normal operators of the orbit tori take these values when
-`J` does not depend on `s` along the tori
+the vertical restriction of `J` does not depend on `s` along the tori
 (`TauCeti.SmoothMappingTorus.embeddedTorusWeight_range_orbitTorus_of_block`, in
 `TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Label`). That the configurations in a
 class with zero `ω_v`-period consist of orbit tori is a separate statement.

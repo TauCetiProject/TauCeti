@@ -21,8 +21,8 @@ of embedded `J`-holomorphic curves in the cross classes `χ c = -[ℝ / ℤ] × 
 
 The orbit torus of a periodic point `x` of least period `d` has the label that its linearized return
 map `D = d(φ^[d])_x` prescribes, `σ = sgn det (1 - D)` and `i = 1` or `0` according as
-`det (1 + D) < 0` or not, when `J` does not depend on `s` along the torus
-(`TauCeti.SmoothMappingTorus.embeddedTorusWeight_range_orbitTorus_of_block`). So the counts of
+`det (1 + D) < 0` or not, when the vertical restriction of `J` does not depend on `s` along the
+torus (`TauCeti.SmoothMappingTorus.embeddedTorusWeight_range_orbitTorus_of_block`). So the counts of
 `TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.EmbeddedCount` and
 `TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Lefschetz`, which assume that a weight
 function takes these values on the orbit tori, hold for the weights of the normal operators, with no

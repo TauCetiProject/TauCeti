@@ -48,9 +48,11 @@ the orbit tori of a symplectic suspension enter Taubes's count.
   of `P` (`TauCeti.exists_unitary_frame_forall_torusTwistSign_eq_orbitTorusTwistSign`).
 
 These are statements about the model operator of the connection. The frame lives on the cover
-`(ℝ × ℝ) × M` of the suspension. It descends to a frame of the normal line of the embedded orbit
-torus, in which the normal operator of the torus is this model operator, so that the label of the
-torus is that of `P`: see `TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Label`.
+`(ℝ × ℝ) × M` of the suspension. When the vertical family of the block structure does not depend on
+`s` along the orbit, the frame descends to a frame of the normal line of the embedded orbit torus,
+in which the normal operator of the torus is this model operator, so that the label of the torus is
+that of `P`: see `TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Label`. For other block
+structures this identification is not done.
 
 ## Main results
 

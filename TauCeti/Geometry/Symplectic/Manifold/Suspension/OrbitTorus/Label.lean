@@ -200,16 +200,16 @@ private theorem finrank_normal : finrank ℝ ℂ = finrank ℝ (ℝ × (ℝ × E
 `Φ(t) : ℂ → T_x M` compatible with the seam, `R Φ(t + d) = Φ(t)`, frames the normal line of the
 uniformized orbit torus by the normal section descended from `Φ(t) 1`. The frame `Φ` need not be
 complex linear for the vertical structures here; the normal operator is computed when it is. -/
-def framedOrbitTorus : NormallyFramedTorus JX hW where
+@[expose] def framedOrbitTorus : NormallyFramedTorus JX hW where
   lattice := rectangularLattice 1 d
   toSmoothEmbedding := fU
   isPseudoholomorphic := isPseudoholomorphic_orbitTorusUniformization hx hmin K hK hs ht
   frame p :=
-    letI := (fU).normalSpaceFiberBundle (P := ℂ) smoothness_ne_zero (finrank_normal hW)
-    letI := (fU).normalSpaceVectorBundle (P := ℂ) smoothness_ne_zero (finrank_normal hW)
-    ((SmoothEmbedding.normalComplexStructure (P := ℂ) fU smoothness_ne_zero JX (finrank_normal hW)
+    letI := (fU).normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    letI := (fU).normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    ((SmoothEmbedding.normalComplexStructure (P := ℂ) fU (by simp) JX (by simp [hW])
       (mapsTo_tangentRange_orbitTorusUniformization hx hmin _ K hK hs ht)).fiberEquiv p).symm
-        (orbitTorusNormalSection hx hmin _ (fun t ↦ Φ t 1) p)
+        (orbitTorusNormalSection hx hmin (by simp) (fun t ↦ Φ t 1) p)
   frame_ne_zero p := by
     let := (fU).normalSpaceFiberBundle (P := ℂ) smoothness_ne_zero (finrank_normal hW)
     let := (fU).normalSpaceVectorBundle (P := ℂ) smoothness_ne_zero (finrank_normal hW)
@@ -231,7 +231,25 @@ def framedOrbitTorus : NormallyFramedTorus JX hW where
 local notation "TΦ" => framedOrbitTorus hx hmin hK hs ht hR hΦ hΦs hseam hW
 
 /-- The framed orbit torus is parametrized by `ℂ ⧸ (ℤ + d i ℤ)`. -/
+@[simp]
 theorem lattice_framedOrbitTorus : (TΦ).lattice = rectangularLattice 1 d :=
+  (rfl)
+
+/-- The embedding of the framed orbit torus is the uniformized orbit torus. -/
+@[simp]
+theorem toSmoothEmbedding_framedOrbitTorus : (TΦ).toSmoothEmbedding = fU :=
+  (rfl)
+
+/-- The frame of the framed orbit torus at `p` is the value at `p` of the normal section descended
+from `Φ(t) 1`, read in the complex normal line. -/
+@[simp]
+theorem frame_framedOrbitTorus (p : ℂ ⧸ rectangularLattice 1 d) :
+    letI := (fU).normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    letI := (fU).normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    (TΦ).frame p =
+      ((SmoothEmbedding.normalComplexStructure (P := ℂ) fU (by simp) JX (by simp [hW])
+        (mapsTo_tangentRange_orbitTorusUniformization hx hmin _ K hK hs ht)).fiberEquiv p).symm
+          (orbitTorusNormalSection hx hmin (by simp) (fun t ↦ Φ t 1) p) :=
   (rfl)
 
 /-- The framed orbit torus has the image of the orbit torus. -/
