@@ -62,8 +62,7 @@ exact form of the bounded-overlap count.
   whose error term carries a factor `μ (B(0, R)) ^ e` with `e < 0`, which vanishes as `R → ∞`,
   give a global estimate without that term.
 * `MeasureTheory.Measure.measure_ball_rpow_mul_eLpNorm_restrict_ball_le`: Hölder's
-  inequality on a ball, scaled
-  by the volume of a concentric smaller ball.
+  inequality on a ball, scaled by the volume of a concentric smaller ball.
 -/
 
 public section

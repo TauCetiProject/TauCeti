@@ -50,7 +50,8 @@ is finite. For uniformly elliptic coefficients the assumption is removed, by app
 If `a` is also uniformly elliptic on `B(x₀, 2R)`, Caccioppoli's inequality
 (`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_forall_testFunction`) and Hölder's inequality
 (`MeasureTheory.Measure.measure_ball_rpow_mul_eLpNorm_restrict_ball_le`) turn the `L²` norm of
-`∇u` into the `Lᵖ` norm of `u` on a larger ball: if `B(x₀, 2R) ⊆ Ω`, `4 R ≤ r₀` and `∇u ∈ Lᵖ(B_R)`, then
+`∇u` into the `Lᵖ` norm of `u` on a larger ball: if `B(x₀, 2R) ⊆ Ω`, `4 R ≤ r₀` and
+`∇u ∈ Lᵖ(B_R)`, then
 
 `‖∇u‖_{Lᵖ(B_{R/2})} ≤ C (‖G‖_{Lᵖ(B_{2R})} + R⁻¹ ‖u‖_{Lᵖ(B_{2R})})`
 
