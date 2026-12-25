@@ -91,7 +91,7 @@ theorem binomialRandom_real_setOf_neighborSet_eq_and_neighborSet_eq (p : I) {u v
       ↑(s.map (Sym2.mkEmbedding u) ∪ t.map (Sym2.mkEmbedding v)) := by
     rw [coe_union, coe_map, coe_map]
   simp_rw [neighborSet_eq_and_neighborSet_eq_iff_edgeSet_inter_incidenceSet_top _ huv
-    (mem_coe.not.2 hu) (mem_coe.not.2 hv) (by simpa only [mem_coe] using hst), hI, hA]
+    (s := s) (t := t) (by simpa only [mem_coe] using hst), hI, hA]
   rw [binomialRandom_real_setOf_edgeSet_inter_eq p hS
     (union_subset_union (map_mkEmbedding_subset_incidenceFinset_top hu)
       (map_mkEmbedding_subset_incidenceFinset_top hv)),

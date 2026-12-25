@@ -13,12 +13,12 @@ import TauCeti.Combinatorics.SimpleGraph.Basic
 
 The pairs containing a vertex `u` are the incidence set of `u` in the complete graph,
 `(⊤ : SimpleGraph V).incidenceSet u`. The neighbour set of `u` in a graph `G` is read off the edges
-of `G` among these pairs: it is a given set `s ∌ u` exactly when those edges are the pairs joining
+of `G` among these pairs: it is a given set `s` exactly when those edges are the pairs joining
 `u` to `s`.
 
 The same applies to two distinct vertices `u` and `v`, whose neighbour sets are read off the
 edges among the pairs containing one of them, the pair `s(u, v)` being shared. The prescribed
-neighbour sets `s ∌ u` and `t ∌ v` have to agree on whether `u` and `v` are adjacent. For a finite
+neighbour sets `s` and `t` have to agree on whether `u` and `v` are adjacent. For a finite
 vertex type with `n = |V|`, there are `2 n - 3` such pairs.
 
 ## Main results
@@ -87,17 +87,22 @@ private theorem mem_image_mkEmbedding_of_mem_incidenceSet_top {u v : V} (huv : u
   obtain rfl := Sym2.congr_right.1 hxv
   exact ⟨u, hst hx, by rw [Sym2.mkEmbedding_apply, Sym2.eq_swap]⟩
 
-/-- For two distinct vertices `u` and `v` and sets `s ∌ u` and `t ∌ v` that agree on whether `u`
-and `v` are adjacent, the neighbour sets of `u` and `v` are `s` and `t` exactly when the edges among
+/-- An edge of `G` among the pairs joining `u` to a set contains `u`. -/
+private theorem mem_incidenceSet_top_of_mem_image_mkEmbedding {G : SimpleGraph V} {u : V}
+    {s : Set V} {e : Sym2 V} (hE : e ∈ G.edgeSet) (he : e ∈ Sym2.mkEmbedding u '' s) :
+    e ∈ (⊤ : SimpleGraph V).incidenceSet u := by
+  obtain ⟨x, -, rfl⟩ := he
+  rw [Sym2.mkEmbedding_apply, mem_incidenceSet, top_adj]
+  exact (G.mem_edgeSet.1 hE).ne
+
+/-- For two distinct vertices `u` and `v` and sets `s` and `t` that agree on whether `u` and `v` are
+adjacent, the neighbour sets of `u` and `v` are `s` and `t` exactly when the edges among
 the pairs containing `u` or `v` are the pairs joining `u` to `s` and `v` to `t`. -/
 theorem neighborSet_eq_and_neighborSet_eq_iff_edgeSet_inter_incidenceSet_top
-    (G : SimpleGraph V) {u v : V} (huv : u ≠ v) {s t : Set V} (hu : u ∉ s) (hv : v ∉ t)
-    (hst : v ∈ s ↔ u ∈ t) :
+    (G : SimpleGraph V) {u v : V} (huv : u ≠ v) {s t : Set V} (hst : v ∈ s ↔ u ∈ t) :
     G.neighborSet u = s ∧ G.neighborSet v = t ↔ G.edgeSet ∩
       ((⊤ : SimpleGraph V).incidenceSet u ∪ (⊤ : SimpleGraph V).incidenceSet v) =
       Sym2.mkEmbedding u '' s ∪ Sym2.mkEmbedding v '' t := by
-  have hA := image_mkEmbedding_subset_incidenceSet_top hu
-  have hB := image_mkEmbedding_subset_incidenceSet_top hv
   rw [neighborSet_eq_iff_edgeSet_inter_incidenceSet_top G u,
     neighborSet_eq_iff_edgeSet_inter_incidenceSet_top G v]
   simp only [Set.ext_iff, Set.mem_inter_iff, Set.mem_union]
@@ -108,16 +113,20 @@ theorem neighborSet_eq_and_neighborSet_eq_iff_edgeSet_inter_incidenceSet_top
       · exact .inl ((h₁ e).1 ⟨hE, hI⟩)
       · exact .inr ((h₂ e).1 ⟨hE, hJ⟩)
     · rintro (he | he)
-      · exact ⟨((h₁ e).2 he).1, .inl (hA he)⟩
-      · exact ⟨((h₂ e).2 he).1, .inr (hB he)⟩
+      · exact ⟨((h₁ e).2 he).1, .inl ((h₁ e).2 he).2⟩
+      · exact ⟨((h₂ e).2 he).1, .inr ((h₂ e).2 he).2⟩
   · intro h
-    refine ⟨fun e => ⟨fun ⟨hE, hI⟩ => ?_, fun he => ⟨((h e).2 (.inl he)).1, hA he⟩⟩,
-      fun e => ⟨fun ⟨hE, hJ⟩ => ?_, fun he => ⟨((h e).2 (.inr he)).1, hB he⟩⟩⟩
+    refine ⟨fun e => ⟨fun ⟨hE, hI⟩ => ?_, fun he => ?_⟩,
+      fun e => ⟨fun ⟨hE, hJ⟩ => ?_, fun he => ?_⟩⟩
     · rcases (h e).1 ⟨hE, .inl hI⟩ with he | he
       · exact he
       · exact mem_image_mkEmbedding_of_mem_incidenceSet_top huv.symm hst.2 he hI
+    · have hE := ((h e).2 (.inl he)).1
+      exact ⟨hE, mem_incidenceSet_top_of_mem_image_mkEmbedding hE he⟩
     · rcases (h e).1 ⟨hE, .inr hJ⟩ with he | he
       · exact mem_image_mkEmbedding_of_mem_incidenceSet_top huv hst.1 he hJ
       · exact he
+    · have hE := ((h e).2 (.inr he)).1
+      exact ⟨hE, mem_incidenceSet_top_of_mem_image_mkEmbedding hE he⟩
 
 end SimpleGraph
