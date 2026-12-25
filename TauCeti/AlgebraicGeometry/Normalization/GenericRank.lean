@@ -22,37 +22,21 @@ namespace TauCeti.AlgebraicGeometry
 
 universe u
 
-private noncomputable def normalizationIsoOfIsoSource {X Y Z : Scheme.{u}}
-    (f : X ⟶ Z) (g : Y ⟶ Z) [QuasiCompact f] [QuasiSeparated f] [QuasiCompact g]
-    [QuasiSeparated g] (e : X ≅ Y) (he : e.hom ≫ g = f) : f.normalization ≅ g.normalization where
-  hom := f.normalizationMap g e.hom he
-  inv := g.normalizationMap f e.inv (by rw [← he, Iso.inv_hom_id_assoc])
-  hom_inv_id := by
-    rw [Scheme.Hom.normalizationMap_comp]
-    simp only [Iso.hom_inv_id, Scheme.Hom.normalizationMap_id]
-  inv_hom_id := by
-    rw [Scheme.Hom.normalizationMap_comp]
-    simp only [Iso.inv_hom_id, Scheme.Hom.normalizationMap_id]
-
 private theorem exists_normalizationIso_of_isFractionRing (A B : Type u)
     [CommRing A] [IsDomain A] [CommRing B] [IsIntegrallyClosed B]
-    [Algebra A B] [Algebra.IsIntegral A B] [IsFractionRing A (FractionRing B)] :
-    let g := (Spec (.of A)).fromSpecStalk (genericPoint (Spec (.of A)))
+    [Algebra A B] [Algebra.IsIntegral A B] [IsFractionRing A (FractionRing B)]
+    (F : Type u) [CommRing F] [Algebra A F] [IsFractionRing A F]
+    (g : Spec (.of F) ⟶ Spec (.of A)) [QuasiCompact g] [QuasiSeparated g]
+    (hg : g = Spec.algebraMap A F) :
     ∃ e : Spec (.of B) ≅ g.normalization, e.hom ≫ g.fromNormalization = Spec.algebraMap A B := by
-  let L := FractionRing B
-  let f := Spec.algebraMap A L
-  let g := (Spec (.of A)).fromSpecStalk (genericPoint (Spec (.of A)))
-  let i := normalizationSpecIso A L B
-  let e := specFractionRingIsoFunctionField A L
-  let j := normalizationIsoOfIsoSource f g e
-    (specFractionRingIsoFunctionField_hom_fromSpecStalk A L)
-  refine ⟨i.symm ≪≫ j, ?_⟩
-  change (i.inv ≫ j.hom) ≫ g.fromNormalization = _
-  rw [Category.assoc, show j.hom ≫ g.fromNormalization = f.fromNormalization from
-    Scheme.Hom.normalizationMap_fromNormalization ..]
-  change i.inv ≫ (Spec.algebraMap A L).fromNormalization = _
-  rw [← normalizationSpecIso_hom_algebraMap (A := A) (B := L) (C := B)]
-  exact i.inv_hom_id_assoc _
+  let e : FractionRing B ≃ₐ[A] F := IsLocalization.algEquiv A⁰ _ _
+  let _ : Algebra B F := (e.toRingHom.comp (algebraMap B (FractionRing B))).toAlgebra
+  have : IsScalarTower A B F := .of_algebraMap_eq fun a ↦ by
+    change algebraMap A F a = e (algebraMap B (FractionRing B) (algebraMap A B a))
+    rw [← IsScalarTower.algebraMap_apply, e.commutes]
+  have : IsIntegralClosure B A F := IsIntegralClosure.of_algEquiv B e fun _ ↦ rfl
+  let i := overNormalizationSpecIso A F B hg
+  exact ⟨(Over.forget _).mapIso i.symm, Over.w i.inv⟩
 
 /-- A morphism `f : Spec B ⟶ Spec A` over `Spec R`, with `A` a domain and `B` normal and finite
 over `R`, is the normalization of `Spec A` in its function field when `B` embeds into its generic
@@ -76,6 +60,10 @@ theorem exists_normalizationIso_of_genericFiber_finrank_le
   have : IsDomain B := isDomain_of_genericFiber_finrank_le K (IsScalarTower.toAlgHom R A B) hB hd
   have : IsIntegrallyClosed B := (isNormalScheme_Spec_iff (.of B)).mp inferInstance
   have := isFractionRing_of_genericFiber_finrank_le (A := A) K hB hd
-  exact exists_normalizationIso_of_isFractionRing A B
+  let F := (Spec (.of A)).functionField
+  have H := exists_normalizationIso_of_isFractionRing A B F
+  exact H
+    ((Spec (.of A)).fromSpecStalk (genericPoint (Spec (.of A))))
+    ((Spec.fromSpecStalk_eq' _ _).trans rfl)
 
 end TauCeti.AlgebraicGeometry

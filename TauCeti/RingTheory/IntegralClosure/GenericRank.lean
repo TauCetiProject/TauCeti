@@ -55,6 +55,15 @@ private theorem isField_genericFiber (h : 0 < Module.finrank K (K ⊗[R] A)) :
   have : IsDomain (K ⊗[R] A) := IsLocalization.isDomain_of_le_nonZeroDivisors _ hM
   exact IsField.of_isDomain_of_finite K _
 
+attribute [local instance] Algebra.TensorProduct.rightAlgebra
+
+private theorem isFractionRing_genericFiber (h : 0 < Module.finrank K (K ⊗[R] A)) :
+    IsFractionRing A (K ⊗[R] A) := by
+  let _ := (isField_genericFiber h).toField
+  have : IsLocalization (Algebra.algebraMapSubmonoid A R⁰) (K ⊗[R] A) :=
+    IsLocalization.tensorRight K R⁰
+  exact IsFractionRing.of_semifield_isLocalization (Algebra.algebraMapSubmonoid A R⁰) _
+
 variable (K) (f : A →ₐ[R] B) [Nontrivial B] [Module.Finite K (K ⊗[R] B)]
   (hB : Function.Injective (Algebra.TensorProduct.includeRight : B →ₐ[R] K ⊗[R] B))
   (hd : Module.finrank K (K ⊗[R] B) ≤ Module.finrank K (K ⊗[R] A))
@@ -109,15 +118,9 @@ theorem exists_smul_mem_range_of_genericFiber_finrank_le (b : B) :
 
 /-- The original map is injective as well. -/
 theorem injective_of_genericFiber_finrank_le : Function.Injective f := by
-  have := faithfulSMul_of_finrank_genericFiber_pos (finrank_genericFiber_pos K hB hd)
-  let _ := Algebra.TensorProduct.rightAlgebra (R := R) (A := K) (B := A)
-  have : IsLocalization (Algebra.algebraMapSubmonoid A R⁰) (K ⊗[R] A) :=
-    IsLocalization.tensorRight K R⁰
-  have hM : Algebra.algebraMapSubmonoid A R⁰ ≤ A⁰ :=
-    map_le_nonZeroDivisors_of_injective _ (FaithfulSMul.algebraMap_injective R A) le_rfl
-  have hi : Function.Injective (algebraMap A (K ⊗[R] A)) := IsLocalization.injective _ hM
+  have := isFractionRing_genericFiber (finrank_genericFiber_pos K hB hd)
   intro x y e
-  apply hi
+  apply IsFractionRing.injective A (K ⊗[R] A)
   apply (bijective_genericFiber_of_finrank_le K f hB hd).injective
   change (1 : K) ⊗ₜ[R] f x = 1 ⊗ₜ[R] f y
   rw [e]
@@ -126,38 +129,17 @@ omit f in
 /-- The fraction field of the target is also a fraction field of the source algebra. -/
 theorem isFractionRing_of_genericFiber_finrank_le [Algebra A B] [IsScalarTower R A B] :
     IsFractionRing A (FractionRing B) := by
-  have : Nontrivial R := (algebraMap R K).domain_nontrivial
-  have := faithfulSMul_of_finrank_genericFiber_pos (finrank_genericFiber_pos K hB hd)
   let f := IsScalarTower.toAlgHom R A B
   have : IsDomain B := isDomain_of_genericFiber_finrank_le K f hB hd
-  have hf := injective_of_genericFiber_finrank_le K f hB hd
-  have hAB : Function.Injective (algebraMap A B) := hf
-  have hAR : Function.Injective (algebraMap A (FractionRing B)) := by
-    rw [IsScalarTower.algebraMap_eq A B (FractionRing B)]
-    exact (IsFractionRing.injective B _).comp hAB
-  let _ := (faithfulSMul_iff_algebraMap_injective A (FractionRing B)).mpr hAR
-  apply IsFractionRing.of_field
-  intro z
-  obtain ⟨b, c, _, hz⟩ := IsFractionRing.div_surjective (A := B) z
-  obtain ⟨r, a, ha⟩ := exists_smul_mem_range_of_genericFiber_finrank_le K f hB hd b
-  obtain ⟨s, d, he⟩ := exists_smul_mem_range_of_genericFiber_finrank_le K f hB hd c
-  change (r : R) • b = algebraMap A B a at ha
-  change (s : R) • c = algebraMap A B d at he
-  refine ⟨a * algebraMap R A s, d * algebraMap R A r, ?_⟩
-  have h₁ : algebraMap A (FractionRing B) a =
-      algebraMap R (FractionRing B) r * algebraMap B (FractionRing B) b := by
-    rw [IsScalarTower.algebraMap_apply A B (FractionRing B), ← ha]
-    simp [Algebra.smul_def, IsScalarTower.algebraMap_apply R B (FractionRing B)]
-  have h₂ : algebraMap A (FractionRing B) d =
-      algebraMap R (FractionRing B) s * algebraMap B (FractionRing B) c := by
-    rw [IsScalarTower.algebraMap_apply A B (FractionRing B), ← he]
-    simp [Algebra.smul_def, IsScalarTower.algebraMap_apply R B (FractionRing B)]
-  have hR : Function.Injective (algebraMap R (FractionRing B)) := by
-    rw [IsScalarTower.algebraMap_eq R A (FractionRing B)]
-    exact hAR.comp (FaithfulSMul.algebraMap_injective R A)
-  rw [← hz, map_mul, map_mul, h₁, h₂, ← IsScalarTower.algebraMap_apply,
-    ← IsScalarTower.algebraMap_apply]
-  field_simp [map_ne_zero_of_mem_nonZeroDivisors _ hR r.property,
-    map_ne_zero_of_mem_nonZeroDivisors _ hR s.property]
+  have : Nontrivial (K ⊗[R] B) := hB.nontrivial
+  have := isFractionRing_genericFiber (finrank_genericFiber_pos K hB hd)
+  have := isFractionRing_genericFiber (Module.finrank_pos (R := K) (M := K ⊗[R] B))
+  let e := AlgEquiv.ofBijective (Algebra.TensorProduct.map (AlgHom.id K K) f)
+    (bijective_genericFiber_of_finrank_le K f hB hd)
+  let i := IsLocalization.algEquiv B⁰ (K ⊗[R] B) (FractionRing B)
+  apply IsFractionRing.of_algEquiv (K := K ⊗[R] A)
+  refine AlgEquiv.ofCommutes (e.toRingEquiv.trans i.toRingEquiv) fun a ↦ ?_
+  change i (algebraMap B (K ⊗[R] B) (algebraMap A B a)) = _
+  rw [i.commutes, ← IsScalarTower.algebraMap_apply]
 
 end TauCeti
