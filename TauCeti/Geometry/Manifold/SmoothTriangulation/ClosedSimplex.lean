@@ -16,7 +16,7 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 /-!
 # Closed top simplices of smooth triangulations
 
-Let `κ : |K| ≃ₜ M` be a `Cⁿ` triangulation, `1 ≤ n ≤ ∞`, of a manifold modelled on a
+Let `κ : |K| ≃ₜ M` be a `Cⁿ` triangulation, `n ≤ ∞`, of a manifold modelled on a
 finite-dimensional real space `E`, and let `σ` be a top simplex, one with `dim E + 1` vertices. This
 file shows that `κ⁻¹` is regular on the whole closed simplex `κ(σ)`, boundary points included: the
 set `κ(σ)` has unique derivatives, the barycentric coordinates of `κ⁻¹` on the vertices of `σ` are
@@ -73,12 +73,14 @@ namespace IsSimplexImmersion
 of the closed simplex on `σ`, `|σ| = dim E + 1`, into a manifold modelled on `E` can be read as a
 map `Φ` of a set `D` with unique derivatives in the space of vectors with coordinate sum zero, the
 direction `v ∈ D` corresponding to the point with barycentric coordinates `w₀ + v`. The map `Φ` is
-`Cⁿ` on `D`, with invertible derivative within `D` at every point. -/
+`Cⁿ` on `D`, with invertible derivative within `D` at every point, also for `n = 0`. -/
 private theorem exists_parametrization {n : WithTop ℕ∞} {σ : Finset ι} {g : StandardSimplex σ → M}
     (h : IsSimplexImmersion I n g) (hcard : σ.card = finrank ℝ E + 1) :
     ∃ (w₀ : σ → ℝ) (D : Set (singleParityCheckCode ℝ σ)) (Φ : singleParityCheckCode ℝ σ → M),
       UniqueDiffOn ℝ D ∧ ContMDiffOn 𝓘(ℝ, singleParityCheckCode ℝ σ) I n Φ D ∧
-      (∀ v ∈ D, (mfderivWithin 𝓘(ℝ, singleParityCheckCode ℝ σ) I Φ D v).IsInvertible) ∧
+      (∀ v ∈ D, ∃ A : singleParityCheckCode ℝ σ ≃L[ℝ] TangentSpace I (Φ v),
+        HasMFDerivWithinAt 𝓘(ℝ, singleParityCheckCode ℝ σ) I Φ D v
+          (A : singleParityCheckCode ℝ σ →L[ℝ] TangentSpace I (Φ v))) ∧
       (∀ v ∈ D, ∃ x : StandardSimplex σ, (fun a : σ ↦ x.val a) = w₀ + (v : σ → ℝ) ∧ Φ v = g x) ∧
       Φ '' D = range g := by
   obtain ⟨F, hFg, hF, hF'⟩ := isSimplexImmersion_iff.mp h
@@ -111,14 +113,14 @@ private theorem exists_parametrization {n : WithTop ℕ∞} {σ : Finset ι} {g 
       HasMFDerivWithinAt.comp (f := fun v : V ↦ w₀ + (v : σ → ℝ)) v (ht ▸ hF'd)
         (V.subtypeL.hasFDerivAt.const_add w₀).hasMFDerivAt.hasMFDerivWithinAt
         hmaps.subset_preimage
-    rw [hd.mfderivWithin (hD v hv).uniqueMDiffWithinAt]
     have hinj : Injective (F'.comp V.subtypeL).toLinearMap :=
       (injective_iff_map_eq_zero _).2 fun u hu ↦
         Subtype.ext (hF'inj u ((mem_singleParityCheckCode ℝ σ).mp u.property) hu)
     have hdim : finrank ℝ V = finrank ℝ E := by
       rw [finrank_singleParityCheckCode, Fintype.card_coe]
       omega
-    exact (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2 hinj
+    obtain ⟨A, hA⟩ := (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2 hinj
+    exact ⟨A, hA ▸ hd⟩
   · rintro _ ⟨v, hv, rfl⟩
     obtain ⟨x, -, hx⟩ := hsurj v (hmaps hv)
     exact ⟨x, hx.symm⟩
@@ -134,28 +136,25 @@ private theorem exists_parametrization {n : WithTop ℕ∞} {σ : Finset ι} {g 
 
 variable {n : ℕ∞} {σ : Finset ι} {g : StandardSimplex σ → M}
 
-/-- The image of a `C¹` immersion of a closed simplex with `dim E + 1` vertices into a manifold
-modelled on `E` has unique derivatives, also at the images of boundary points. -/
+/-- The image of an immersion of a closed simplex with `dim E + 1` vertices into a manifold modelled
+on `E` has unique derivatives, also at the images of boundary points. -/
 theorem uniqueMDiffOn_range {n : WithTop ℕ∞} (h : IsSimplexImmersion I n g)
-    (hn : 1 ≤ n) (hcard : σ.card = finrank ℝ E + 1) : UniqueMDiffOn I (range g) := by
-  obtain ⟨w₀, D, Φ, hD, hΦ, hΦ', -, himg⟩ := h.exists_parametrization hcard
+    (hcard : σ.card = finrank ℝ E + 1) : UniqueMDiffOn I (range g) := by
+  obtain ⟨w₀, D, Φ, hD, -, hΦ', -, himg⟩ := h.exists_parametrization hcard
   rw [← himg]
-  exact hD.uniqueMDiffOn.image_denseRange (hΦ.mdifferentiableOn (one_pos.trans_le hn).ne')
-    fun v hv ↦ (hΦ' v hv).surjective.denseRange
+  rintro _ ⟨v, hv, rfl⟩
+  obtain ⟨A, hA⟩ := hΦ' v hv
+  exact (hD v hv).uniqueMDiffWithinAt.image_denseRange hA A.surjective.denseRange
 
-/-- The regularity of the coordinates of the inverse of a top simplex immersion, with the range of
-their derivative. -/
-private theorem coordinates_aux [IsManifold I n M] (h : IsSimplexImmersion I n g) (hn : 1 ≤ n)
-    (hcard : σ.card = finrank ℝ E + 1) {G : M → σ → ℝ} (hG : ∀ x, G (g x) = fun a : σ ↦ x.val a)
-    (hGc : ContinuousOn G (range g)) :
-    ContMDiffOn I 𝓘(ℝ, σ → ℝ) n G (range g) ∧ ∀ y ∈ range g,
-      (mfderivWithin I 𝓘(ℝ, σ → ℝ) G (range g) y).range = singleParityCheckCode ℝ σ := by
-  have hn' : (1 : ℕ∞ω) ≤ n := mod_cast hn
-  have : IsManifold I 1 M := .of_le hn'
-  have hunique := h.uniqueMDiffOn_range hn' hcard
+/-- The regularity of the coordinates of the inverse of a top simplex immersion, and their
+derivative. -/
+private theorem coordinates_aux (h : IsSimplexImmersion I n g) (hcard : σ.card = finrank ℝ E + 1)
+    {G : M → σ → ℝ} (hG : ∀ x, G (g x) = fun a : σ ↦ x.val a) (hGc : ContinuousOn G (range g)) :
+    (IsManifold I n M → ContMDiffOn I 𝓘(ℝ, σ → ℝ) n G (range g)) ∧ ∀ y ∈ range g,
+      ∃ G' : TangentSpace I y →L[ℝ] (σ → ℝ), HasMFDerivWithinAt I 𝓘(ℝ, σ → ℝ) G (range g) y G' ∧
+        G'.range = singleParityCheckCode ℝ σ := by
   obtain ⟨w₀, D, Φ, hD, hΦ, hΦ', hΦg, himg⟩ := h.exists_parametrization hcard
   let V := singleParityCheckCode ℝ σ
-  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
   -- A linear projection `P` onto the directions turns `G` into a left inverse of `Φ`.
   obtain ⟨P₀, hP₀⟩ := V.subtype.exists_leftInverse_of_injective V.ker_subtype
   let P : (σ → ℝ) →L[ℝ] V := P₀.toContinuousLinearMap
@@ -166,25 +165,24 @@ private theorem coordinates_aux [IsManifold I n M] (h : IsSimplexImmersion I n g
     rw [hxΦ, hG, hx]
   have hG₀ : LeftInvOn G₀ Φ D := fun v hv ↦ by
     simp only [G₀, hGΦ v hv, add_sub_cancel_left, hP]
-  have hG₀c : ContinuousOn G₀ (Φ '' D) := himg ▸ P.continuous.comp_continuousOn
-    (hGc.sub continuousOn_const)
-  have hGG₀ : EqOn G (fun y ↦ w₀ + (G₀ y : σ → ℝ)) (range g) := by
-    rw [← himg]
+  rw [← himg] at hGc ⊢
+  have hG₀c : ContinuousOn G₀ (Φ '' D) :=
+    P.continuous.comp_continuousOn (hGc.sub continuousOn_const)
+  have hGG₀ : EqOn G (fun y ↦ w₀ + (G₀ y : σ → ℝ)) (Φ '' D) := by
     rintro _ ⟨v, hv, rfl⟩
     simp only [hGΦ v hv, hG₀ hv]
-  refine ⟨((contMDiff_const_add_singleParityCheckCode w₀).comp_contMDiffOn
-    (himg ▸ hG₀.contMDiffOn_image hn hD hΦ hΦ' hG₀c)).congr hGG₀, ?_⟩
-  rw [← himg]
+  refine ⟨fun _ ↦ ((contMDiff_const_add_singleParityCheckCode w₀).comp_contMDiffOn
+    (hG₀.contMDiffOn_image hD hΦ (fun v hv ↦ ?_) hG₀c)).congr hGG₀, ?_⟩
+  · obtain ⟨A, hA⟩ := hΦ' v hv
+    rw [hA.mfderivWithin (hD v hv).uniqueMDiffWithinAt]
+    exact ContinuousLinearMap.isInvertible_equiv
   rintro _ ⟨v, hv, rfl⟩
-  obtain ⟨A, hA⟩ : ∃ A : V ≃L[ℝ] TangentSpace I (Φ v),
-    (A : V →L[ℝ] TangentSpace I (Φ v)) = mfderivWithin 𝓘(ℝ, V) I Φ D v := hΦ' v hv
-  have hd := hG₀.hasMFDerivWithinAt_image hn hD hΦ hΦ' hG₀c hv (A := A)
-    (hA ▸ ((hΦ.mdifferentiableOn (one_pos.trans_le hn').ne') v hv).hasMFDerivWithinAt)
-  have hd' : HasMFDerivWithinAt I 𝓘(ℝ, σ → ℝ) G (Φ '' D) (Φ v)
-      (V.subtypeL ∘L (A.symm : TangentSpace I (Φ v) →L[ℝ] V)) :=
+  obtain ⟨A, hA⟩ := hΦ' v hv
+  have hmem := mem_image_of_mem Φ hv
+  refine ⟨V.subtypeL ∘L (A.symm : TangentSpace I (Φ v) →L[ℝ] V),
     (((V.subtypeL.hasFDerivAt.const_add w₀).hasMFDerivAt (x := G₀ (Φ v))).comp_hasMFDerivWithinAt
-      (Φ v) hd).congr_mono (himg ▸ hGG₀) (hGG₀ (himg ▸ mem_image_of_mem Φ hv)) subset_rfl
-  rw [hd'.mfderivWithin (himg ▸ hunique _ (himg ▸ mem_image_of_mem Φ hv))]
+      (Φ v) (hG₀.hasMFDerivWithinAt_image hv (hG₀c _ hmem) hA)).congr_mono hGG₀ (hGG₀ hmem)
+        subset_rfl, ?_⟩
   ext w
   constructor
   · rintro ⟨u, rfl⟩
@@ -193,24 +191,33 @@ private theorem coordinates_aux [IsManifold I n M] (h : IsSimplexImmersion I n g
     exact ⟨A ⟨w, hw⟩, congrArg Subtype.val (A.symm_apply_apply ⟨w, hw⟩)⟩
 
 /-- **The inverse of a top simplex immersion is regular up to the boundary.** Let `g` be a `Cⁿ`
-immersion, `1 ≤ n ≤ ∞`, of the closed simplex on `σ` into a manifold modelled on `E`, with
+immersion, `n ≤ ∞`, of the closed simplex on `σ` into a manifold modelled on `E`, with
 `|σ| = dim E + 1`, and let `G` recover the barycentric coordinates of `x` from `g x`, continuously
 on the image. Then `G` is `Cⁿ` on the image of `g`, also at the images of boundary points. -/
-theorem contMDiffOn_coordinates [IsManifold I n M] (h : IsSimplexImmersion I n g) (hn : 1 ≤ n)
+theorem contMDiffOn_coordinates [IsManifold I n M] (h : IsSimplexImmersion I n g)
     (hcard : σ.card = finrank ℝ E + 1) {G : M → σ → ℝ} (hG : ∀ x, G (g x) = fun a : σ ↦ x.val a)
     (hGc : ContinuousOn G (range g)) : ContMDiffOn I 𝓘(ℝ, σ → ℝ) n G (range g) :=
-  (h.coordinates_aux hn hcard hG hGc).1
+  (h.coordinates_aux hcard hG hGc).1 inferInstance
+
+/-- In the situation of `TauCeti.IsSimplexImmersion.contMDiffOn_coordinates`, the coordinates `G`
+are differentiable within the image of `g`, also for `n = 0`. -/
+theorem mdifferentiableOn_coordinates (h : IsSimplexImmersion I n g)
+    (hcard : σ.card = finrank ℝ E + 1) {G : M → σ → ℝ} (hG : ∀ x, G (g x) = fun a : σ ↦ x.val a)
+    (hGc : ContinuousOn G (range g)) : MDifferentiableOn I 𝓘(ℝ, σ → ℝ) G (range g) := fun y hy ↦
+  let ⟨_, hG', _⟩ := (h.coordinates_aux hcard hG hGc).2 y hy
+  hG'.mdifferentiableWithinAt
 
 /-- In the situation of `TauCeti.IsSimplexImmersion.contMDiffOn_coordinates`, the derivative of the
 coordinates `G` within the image of `g`, at each of its points, maps the tangent space onto the
 directions of the simplex, the vectors with coordinate sum zero. As both have dimension `dim E`,
 it is an isomorphism onto them. -/
-theorem range_mfderivWithin_coordinates [IsManifold I n M] (h : IsSimplexImmersion I n g)
-    (hn : 1 ≤ n) (hcard : σ.card = finrank ℝ E + 1) {G : M → σ → ℝ}
+theorem range_mfderivWithin_coordinates (h : IsSimplexImmersion I n g)
+    (hcard : σ.card = finrank ℝ E + 1) {G : M → σ → ℝ}
     (hG : ∀ x, G (g x) = fun a : σ ↦ x.val a) (hGc : ContinuousOn G (range g)) {y : M}
     (hy : y ∈ range g) :
-    (mfderivWithin I 𝓘(ℝ, σ → ℝ) G (range g) y).range = singleParityCheckCode ℝ σ :=
-  (h.coordinates_aux hn hcard hG hGc).2 y hy
+    (mfderivWithin I 𝓘(ℝ, σ → ℝ) G (range g) y).range = singleParityCheckCode ℝ σ := by
+  obtain ⟨G', hG', hrange⟩ := (h.coordinates_aux hcard hG hGc).2 y hy
+  rw [hG'.mfderivWithin (h.uniqueMDiffOn_range hcard y hy), hrange]
 
 end IsSimplexImmersion
 
@@ -232,23 +239,31 @@ private theorem coordinates_symm_comp_faceInclusion (σ : Face K) (x : StandardS
 /-- In a smooth triangulation of a manifold modelled on `E`, the image of a closed simplex with
 `dim E + 1` vertices has unique derivatives, also at its boundary points. -/
 theorem uniqueMDiffOn_image_range_faceInclusion {n : WithTop ℕ∞}
-    (h : IsSmoothTriangulation I n κ) (hn : 1 ≤ n) (σ : Face K)
-    (hcard : σ.val.card = finrank ℝ E + 1) :
+    (h : IsSmoothTriangulation I n κ) (σ : Face K) (hcard : σ.val.card = finrank ℝ E + 1) :
     UniqueMDiffOn I (κ '' range (faceInclusion K σ)) := by
   rw [← range_comp]
-  exact (isSmoothTriangulation_iff.mp h σ).uniqueMDiffOn_range hn hcard
+  exact (isSmoothTriangulation_iff.mp h σ).uniqueMDiffOn_range hcard
 
 /-- **The barycentric coordinates of `κ⁻¹` are `Cⁿ` on a closed top simplex.** In a `Cⁿ`
-triangulation `κ`, `1 ≤ n ≤ ∞`, of a manifold modelled on a finite-dimensional space `E`, let `σ` be
-a face with `dim E + 1` vertices. The barycentric coordinates of `κ⁻¹` on the vertices of `σ` are
+triangulation `κ`, `n ≤ ∞`, of a manifold modelled on a finite-dimensional space `E`, let `σ` be a
+face with `dim E + 1` vertices. The barycentric coordinates of `κ⁻¹` on the vertices of `σ` are
 `Cⁿ` on the image of the closed simplex of `σ`, boundary points included. -/
 theorem contMDiffOn_coordinates_symm_image_range_faceInclusion [IsManifold I n M]
-    (h : IsSmoothTriangulation I n κ) (hn : 1 ≤ n) (σ : Face K)
-    (hcard : σ.val.card = finrank ℝ E + 1) :
+    (h : IsSmoothTriangulation I n κ) (σ : Face K) (hcard : σ.val.card = finrank ℝ E + 1) :
     ContMDiffOn I 𝓘(ℝ, σ.val → ℝ) n (fun y : M ↦ fun a : σ.val ↦ (κ.symm y).val a)
       (κ '' range (faceInclusion K σ)) := by
   rw [← range_comp]
-  exact (isSmoothTriangulation_iff.mp h σ).contMDiffOn_coordinates hn hcard
+  exact (isSmoothTriangulation_iff.mp h σ).contMDiffOn_coordinates hcard
+    (coordinates_symm_comp_faceInclusion σ) (continuous_coordinates_symm σ.val).continuousOn
+
+/-- The barycentric coordinates of `κ⁻¹` on the vertices of a top simplex `σ` are differentiable
+within the closed simplex `κ(σ)`, whatever the class of the triangulation. -/
+theorem mdifferentiableOn_coordinates_symm_image_range_faceInclusion
+    (h : IsSmoothTriangulation I n κ) (σ : Face K) (hcard : σ.val.card = finrank ℝ E + 1) :
+    MDifferentiableOn I 𝓘(ℝ, σ.val → ℝ) (fun y : M ↦ fun a : σ.val ↦ (κ.symm y).val a)
+      (κ '' range (faceInclusion K σ)) := by
+  rw [← range_comp]
+  exact (isSmoothTriangulation_iff.mp h σ).mdifferentiableOn_coordinates hcard
     (coordinates_symm_comp_faceInclusion σ) (continuous_coordinates_symm σ.val).continuousOn
 
 /-- In the situation of
@@ -256,13 +271,12 @@ theorem contMDiffOn_coordinates_symm_image_range_faceInclusion [IsManifold I n M
 point `y` of the closed simplex `κ(σ)` the derivative of the barycentric coordinates of `κ⁻¹` within
 `κ(σ)` maps the tangent space at `y` onto the directions of `σ`, the vectors with coordinate sum
 zero. -/
-theorem range_mfderivWithin_coordinates_symm [IsManifold I n M]
-    (h : IsSmoothTriangulation I n κ) (hn : 1 ≤ n) (σ : Face K)
+theorem range_mfderivWithin_coordinates_symm (h : IsSmoothTriangulation I n κ) (σ : Face K)
     (hcard : σ.val.card = finrank ℝ E + 1) {y : M} (hy : y ∈ κ '' range (faceInclusion K σ)) :
     (mfderivWithin I 𝓘(ℝ, σ.val → ℝ) (fun y : M ↦ fun a : σ.val ↦ (κ.symm y).val a)
       (κ '' range (faceInclusion K σ)) y).range = singleParityCheckCode ℝ σ.val := by
   rw [← range_comp] at hy ⊢
-  exact (isSmoothTriangulation_iff.mp h σ).range_mfderivWithin_coordinates hn hcard
+  exact (isSmoothTriangulation_iff.mp h σ).range_mfderivWithin_coordinates hcard
     (coordinates_symm_comp_faceInclusion σ) (continuous_coordinates_symm σ.val).continuousOn hy
 
 end IsSmoothTriangulation

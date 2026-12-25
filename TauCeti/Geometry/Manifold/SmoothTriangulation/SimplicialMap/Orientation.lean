@@ -138,14 +138,14 @@ theorem map_orientationAt_eq (h : IsOrientationPreservingSimplicialMap oM oN κ�
         mfderivWithin I J (simplicialManifoldMap κ₁ κ₂ s) (κ₁ '' range (faceInclusion K₁ σ)) y ∧
       _root_.Orientation.map ι D.toLinearEquiv (oM.orientationAt y) =
         oN.orientationAt (simplicialManifoldMap κ₁ κ₂ s y) := by
-  obtain ⟨D, hD⟩ := h₁.isInvertible_mfderivWithin_simplicialManifoldMap h₂ hnd
+  obtain ⟨D, hD⟩ := h₁.isInvertible_mfderivWithin_simplicialManifoldMap (n := 1) (m := 1) h₂ hnd
     (oM.card_eq.symm.trans oN.card_eq) σ hcard hy
   have hsub : κ₁ '' {x : Realization K₁ | x.val.support = σ.val} ⊆
       κ₁ '' range (faceInclusion K₁ σ) :=
     image_mono fun x hx ↦ (mem_range_faceInclusion_iff K₁ σ x).2 (Eq.subset hx)
   refine ⟨D, hD, map_orientationAt_eq_of_mem_closure
-    (h₁.uniqueMDiffOn_image_range_faceInclusion le_rfl σ hcard) hsub hy ?_
-    (h₁.contMDiffOn_simplicialManifoldMap (n := 1) h₂ le_rfl σ hcard y hy) oM oN
+    (h₁.uniqueMDiffOn_image_range_faceInclusion σ hcard) hsub hy ?_
+    (h₁.contMDiffOn_simplicialManifoldMap (n := 1) h₂ σ hcard y hy) oM oN
     (fun z hz ↦ ?_) D hD⟩
   · rwa [← κ₁.image_closure, closure_setOf_support_eq]
   · -- On the open simplex, which is open in `M`, the derivative within `κ₁(σ)` is the derivative.

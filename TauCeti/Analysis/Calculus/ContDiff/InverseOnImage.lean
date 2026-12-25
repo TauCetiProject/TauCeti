@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
+import TauCeti.Analysis.Calculus.ContDiff.InverseOperator
 
 /-!
 # Regularity of an inverse on the image of a set
@@ -57,7 +58,7 @@ theorem hasFDerivWithinAt_image (hgf : LeftInvOn g f s) {x : E} (hx : x ∈ s) {
 /-- **An inverse on an image is as regular as the map.** Let `f` be `C^n` on a set `s` with unique
 derivatives, with invertible derivative within `s` at every point of `s`. A left inverse `g` of `f`
 on `s` which is continuous on `f '' s` is `C^n` there. -/
-theorem contDiffOn_image [CompleteSpace E] {n : ℕ∞} (hgf : LeftInvOn g f s)
+theorem contDiffOn_image {n : ℕ∞} (hgf : LeftInvOn g f s)
     (hs : UniqueDiffOn 𝕜 s) (hf : ContDiffOn 𝕜 n f s)
     (hf' : ∀ x ∈ s, (fderivWithin 𝕜 f s x).IsInvertible) (hg : ContinuousOn g (f '' s)) :
     ContDiffOn 𝕜 n g (f '' s) := by
@@ -89,8 +90,8 @@ theorem contDiffOn_image [CompleteSpace E] {n : ℕ∞} (hgf : LeftInvOn g f s)
     refine (contDiffOn_succ_iff_fderivWithin himg).2
       ⟨fun y hy ↦ (hd y hy).differentiableWithinAt, by simp, ?_⟩
     have hfm' := ((contDiffOn_succ_iff_fderivWithin hs).1 hfm).2.2
-    refine ContDiffOn.congr (fun y hy ↦ ?_) fun y hy ↦ (hd y hy).fderivWithin (himg y hy)
-    exact (hf' _ (hmaps hy)).contDiffAt_map_inverse.comp_contDiffWithinAt y
-      ((hfm'.comp (ih (hfm.of_le (mod_cast m.le_succ))) hmaps) y hy)
+    refine ContDiffOn.congr ?_ fun y hy ↦ (hd y hy).fderivWithin (himg y hy)
+    exact (ContinuousLinearMap.contDiffOn_inverse (n := m)).comp
+      (hfm'.comp (ih (hfm.of_le (mod_cast m.le_succ))) hmaps) fun y hy ↦ hf' _ (hmaps hy)
 
 end Set.LeftInvOn
