@@ -11,8 +11,10 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
+import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Calculus.FDeriv.Galilean
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.Algebra.Support
 
@@ -139,15 +141,6 @@ section Jump
 
 variable {φ : ℝ × ℝ → ℝ}
 
-/-- The shear `(t, x) ↦ (t, x + s t)`, which moves the line `x = 0` to the line `x = s t`. -/
-private def shear (s : ℝ) : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ :=
-  (ContinuousLinearEquiv.refl ℝ ℝ).skewProd (.refl ℝ ℝ) (s • ContinuousLinearMap.id ℝ ℝ)
-
-/-- The coordinates of the shear. -/
-@[simp]
-private theorem shear_apply (s : ℝ) (p : ℝ × ℝ) : shear s p = (p.1, p.2 + s * p.1) := by
-  simp [shear]
-
 /-- A step `x ↦ g x • (l or r)`, against an integrable weight `g` on the half-plane `t > 0`, is
 integrable; here `g` is a partial derivative of a test function. -/
 private theorem integrable_fderiv_smul_step (hφ : ContDiff ℝ 1 φ) (hφs : HasCompactSupport φ)
@@ -210,17 +203,6 @@ private theorem integral_stationaryJump_space [CompleteSpace E] (hφ : ContDiff 
   rw [hsplit, hgs.integral_Iic_deriv_eq hgc 0, hgs.integral_Ioi_deriv_eq hgc 0]
   module
 
-/-- In the sheared coordinates the time derivative is the material derivative
-`∂ₜφ + s ∂ₓφ`, and the space derivative is unchanged. -/
-private theorem fderiv_comp_shear (s t x : ℝ) :
-    fderiv ℝ (φ ∘ shear s) (t, x) (1, 0) = fderiv ℝ φ (t, x + s * t) (1, 0) +
-      s * fderiv ℝ φ (t, x + s * t) (0, 1) ∧
-    fderiv ℝ (φ ∘ shear s) (t, x) (0, 1) = fderiv ℝ φ (t, x + s * t) (0, 1) := by
-  simp only [ContinuousLinearEquiv.comp_right_fderiv, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, shear_apply, mul_one, mul_zero, zero_add, add_zero, and_true]
-  rw [show ((1 : ℝ), s) = ((1 : ℝ), (0 : ℝ)) + s • ((0 : ℝ), (1 : ℝ)) by ext <;> simp, map_add,
-    map_smul, smul_eq_mul]
-
 /-- **The weak residual of a single jump.** For the jump from `l` to `r` along the line
 `x = s t`, carrying the fluxes `fl` and `fr` on its two sides, the weak residual
 `∫₀^∞ ∫ (∂ₜφ u + ∂ₓφ g) dx dt + ∫ φ(0, x) u(0, x) dx` is the integral of the test function along
@@ -234,9 +216,10 @@ theorem integral_singleJump_eq [CompleteSpace E] (hφ : ContDiff ℝ 1 φ)
       fderiv ℝ φ (t, x) (0, 1) • (if x < s * t then fl else fr))) +
       ∫ x, φ (0, x) • (if x < 0 then l else r) =
       (∫ t in Ioi 0, φ (t, s * t)) • ((fl - fr) - s • (l - r)) := by
-  set ψ := φ ∘ shear s
-  have hψ : ContDiff ℝ 1 ψ := hφ.comp (shear s).contDiff
-  have hψs : HasCompactSupport ψ := hφs.comp_homeomorph (shear s).toHomeomorph
+  set G := galileanEquiv (.refl ℝ ℝ) s 0
+  set ψ := φ ∘ G
+  have hψ : ContDiff ℝ 1 ψ := hφ.comp G.toContinuousAffineMap.contDiff
+  have hψs : HasCompactSupport ψ := hφs.comp_homeomorph G.toHomeomorph
   -- Translating `x` by `s t` moves the interface to `x = 0`.
   have htranslate (t : ℝ) :
       (∫ x, (fderiv ℝ φ (t, x) (1, 0) • (if x < s * t then l else r) +
@@ -247,17 +230,19 @@ theorem integral_singleJump_eq [CompleteSpace E] (hφ : ContDiff ℝ 1 φ)
     refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
     have hlt : x + s * t < s * t ↔ x < 0 := by constructor <;> intro h <;> linarith
     have h₁ : fderiv ℝ ψ (t, x) (1, 0) = fderiv ℝ φ (t, x + s * t) (1, 0) +
-        s * fderiv ℝ φ (t, x + s * t) (0, 1) := (fderiv_comp_shear s t x).1
-    have h₂ : fderiv ℝ ψ (t, x) (0, 1) = fderiv ℝ φ (t, x + s * t) (0, 1) :=
-      (fderiv_comp_shear s t x).2
+        s * fderiv ℝ φ (t, x + s * t) (0, 1) := by
+      simpa [ψ, G, mul_comm] using
+        fderiv_comp_galileanEquiv_apply_one_zero (.refl ℝ ℝ) s 0 φ (t, x)
+    have h₂ : fderiv ℝ ψ (t, x) (0, 1) = fderiv ℝ φ (t, x + s * t) (0, 1) := by
+      simpa [ψ, G, mul_comm] using fderiv_comp_galileanEquiv (.refl ℝ ℝ) s 0 φ (t, x) (0, 1)
     simp only [hlt, h₁, h₂]
     by_cases hx : x < 0 <;> simp only [hx, ite_true, ite_false] <;> module
   simp_rw [htranslate]
   rw [integral_integral_add (integrable_fderiv_smul_step hψ hψs (1, 0) l r)
       (integrable_fderiv_smul_step hψ hψs (0, 1) (fl - s • l) (fr - s • r)),
     integral_stationaryJump_time hψ hψs, integral_stationaryJump_space hψ hψs]
-  have h₀ (x : ℝ) : ψ (0, x) = φ (0, x) := by simp [ψ]
-  have hs (t : ℝ) : ψ (t, 0) = φ (t, s * t) := by simp [ψ]
+  have h₀ (x : ℝ) : ψ (0, x) = φ (0, x) := by simp [ψ, G]
+  have hs (t : ℝ) : ψ (t, 0) = φ (t, s * t) := by simp [ψ, G, mul_comm]
   simp only [h₀, hs, smul_sub]
   abel
 
@@ -275,13 +260,14 @@ theorem exists_nonneg_integral_line_pos (s : ℝ) :
     rcases hy with h | h
     · simp only [ψ, image_eq_zero_of_notMem_tsupport h, zero_mul]
     · simp only [ψ, image_eq_zero_of_notMem_tsupport h, mul_zero]
-  refine ⟨ψ ∘ shear (-s), ((b.contDiff.comp contDiff_fst).mul (c.contDiff.comp contDiff_snd)).comp
-    (shear (-s)).contDiff, hψs.comp_homeomorph (shear (-s)).toHomeomorph,
+  let G := galileanLinearEquiv (.refl ℝ ℝ) (-s)
+  refine ⟨ψ ∘ G, ((b.contDiff.comp contDiff_fst).mul (c.contDiff.comp contDiff_snd)).comp
+    G.contDiff, hψs.comp_homeomorph G.toHomeomorph,
     fun z ↦ mul_nonneg (b.nonneg' _) (c.nonneg' _), ?_⟩
   have hc : c 0 = 1 := c.one_of_mem_closedBall (Metric.mem_closedBall_self (by norm_num [c]))
   have hb : b 1 = 1 := b.one_of_mem_closedBall (Metric.mem_closedBall_self (by norm_num [b]))
-  have he (t : ℝ) : (ψ ∘ shear (-s)) (t, s * t) = b t := by
-    simp [ψ, hc]
+  have he (t : ℝ) : (ψ ∘ G) (t, s * t) = b t := by
+    simp [ψ, G, hc, mul_comm]
   simp_rw [he]
   have hbi : Integrable b := b.continuous.integrable_of_hasCompactSupport b.hasCompactSupport
   rw [integral_pos_iff_support_of_nonneg b.nonneg' hbi.integrableOn,

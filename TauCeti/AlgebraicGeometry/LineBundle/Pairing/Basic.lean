@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import Mathlib.Tactic.Abel
 import TauCeti.CategoryTheory.Comma.Over.Pullback
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # The pairing of a line bundle class on a group scheme
@@ -249,8 +249,8 @@ lemma pairing_pullback_fst (c : LineBundleClass G.left) {T : Over S'}
       pullback p.left (pullback (Limits.pullback.fst G.hom s) c) =
         pullback (((Over.mapPullbackAdj s).homEquiv T G).symm p).left c := by
     rw [Over.mapPullbackAdj_homEquiv_symm_left, pullback_comp]
-  simp only [pairing_def, hcomp, Over.mapPullbackAdj_homEquiv_symm_mul,
-    Over.mapPullbackAdj_homEquiv_symm_one]
+  simp only [pairing_def, hcomp, (Over.mapPullbackAdj s).homEquiv_symm_mul,
+    (Over.mapPullbackAdj s).homEquiv_symm_one]
 
 end BaseChange
 
