@@ -76,6 +76,8 @@ not treated in this file.
   as a chart of `V` (`TauCeti.FunctorOfPoints.EtaleChart.mem_locus_codRestrict_obj_iff`).
 * `TauCeti.FunctorOfPoints.EtaleChart.hom_ext_of_comp_eq`: two maps out of the algebra of a chart
   agree once they agree on the coordinates and after a map with nilpotent kernel.
+* `TauCeti.FunctorOfPoints.EtaleChart.exists_map_pt_eq_of_surjective`: along a surjection with
+  nilpotent kernel, a point over `F(ζ)` of the point of a chart is `F(χ)` of it for a lift `χ`.
 
 ## References
 
@@ -157,6 +159,19 @@ lemma hom_ext_of_comp_eq {C D : CommAlgCat.{u} k} (π : C ⟶ D)
     α = β :=
   CommAlgCat.hom_ext (c.etale_aeval.formallyUnramified.algHom_ext_aeval (π := π.hom) hπ
     (CommAlgCat.hom_ext_iff.1 h_comp) h_coord)
+
+/-- Let `π : A ⟶ B` be onto with kernel in the nilradical. A point `z` of `F(A)` whose image in
+`F(B)` is `F(ζ)` of the point of the chart is `F(χ)` of that point, for a lift `χ` of `ζ`. -/
+lemma exists_map_pt_eq_of_surjective {A B : CommAlgCat.{u} k} (π : A ⟶ B)
+    (hπ : Function.Surjective π.hom) (hker : RingHom.ker (π.hom : A →+* B) ≤ nilradical A)
+    {ζ : c.R ⟶ B} {z : F.obj (op (op A))} (hz : F.map π.op.op z = F.map ζ.op.op c.pt) :
+    ∃ χ : c.R ⟶ A, F.map χ.op.op c.pt = z ∧ χ ≫ π = ζ := by
+  -- `z` lies in the open locus of the chart, since its image does
+  obtain ⟨χ, hχ⟩ := c.mem_locus_obj_iff.1
+    (c.isOpenSubfunctor_locus.mem_of_map_mem π hπ hker (hz ▸ c.mem_locus_obj_iff.2 ⟨ζ, rfl⟩))
+  refine ⟨χ, hχ, c.map_injective ?_⟩
+  dsimp only
+  rw [op_comp, op_comp, Functor.map_comp_apply, hχ, hz]
 
 /-- The maps `R ⟶ A` out of the algebra of an étale chart correspond bijectively to the points of
 its locus with values in `A`, through `φ ↦ F(φ)(y)`. Stated on its own so that the equivalence of

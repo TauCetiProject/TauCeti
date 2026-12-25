@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 
 /-!
 # The discrete Poincaré inequality from a cochain projection
@@ -126,21 +127,10 @@ theorem infSup_flip_restrict_of_cochainProjection {B : V₀ →L[ℝ] StrongDual
     (cP * ‖π₀‖)⁻¹ * ‖q‖ ≤ ‖(B.flip q).comp Vh₀.subtypeL‖ := by
   obtain ⟨v, hv, hdv, hnorm⟩ := exists_mem_apply_eq_and_norm_le_of_cochainProjection hP hπ₀ hπ₁
     hcomm q.property (hrange q.property)
-  set F := (B.flip q).comp Vh₀.subtypeL
-  -- Testing with the lift `v` of `q`: `‖q‖² = b(v, q) ≤ ‖F‖ ‖v‖ ≤ ‖F‖ c_P ‖π₀‖ ‖q‖`.
-  have hsq : ‖(q : V₁)‖ ^ 2 ≤ ‖F‖ * (cP * ‖π₀‖ * ‖(q : V₁)‖) :=
-    calc ‖(q : V₁)‖ ^ 2 = F ⟨v, hv⟩ := by simp [F, hB, hdv]
-      _ ≤ ‖F ⟨v, hv⟩‖ := Real.le_norm_self _
-      _ ≤ ‖F‖ * ‖v‖ := F.le_opNorm _
-      _ ≤ ‖F‖ * (cP * ‖π₀‖ * ‖(q : V₁)‖) := by gcongr
   rw [← Submodule.norm_coe]
-  rcases (norm_nonneg (q : V₁)).eq_or_lt with hq | hq
-  · rw [← hq, mul_zero]
-    exact norm_nonneg F
-  rcases le_or_gt (cP * ‖π₀‖) 0 with hc | hc
-  · exact (mul_nonpos_of_nonpos_of_nonneg (inv_nonpos.2 hc) hq.le).trans (norm_nonneg F)
-  rw [inv_mul_le_iff₀ hc]
-  nlinarith
+  refine ContinuousLinearMap.inv_mul_le_norm_of_sq_le (v := ⟨v, hv⟩) ?_ ?_
+  · simpa only [← Submodule.norm_coe, Subtype.coe_mk] using hnorm
+  · simp [hB, hdv]
 
 end Real
 

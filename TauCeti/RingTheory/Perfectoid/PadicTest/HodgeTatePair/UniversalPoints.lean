@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.BasisPoint
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.Restrict
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.UliftPoints
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.UniversalPoints
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
 public import TauCeti.RingTheory.Etale.Coordinates
@@ -22,7 +22,7 @@ chart with `n` coordinates is `W(ζ)(y)` for a map `ζ` out of the algebra of th
 values of the coordinates to `B_S` and add the basis vectors of `T ^ n`, and étaleness gives a lift
 `s` of `ζ` to `B_{S, T ^ n}`. Every point over a `B_{S', M'}` lying over the given point lies in the
 chart, the chart being open and `B_{S', M'} → T'` a nilpotent thickening
-(`exists_map_pt_eq_of_pairAlgToGeneric`, from `IsOpenSubfunctor.mem_of_map_mem`), and it comes
+(`TauCeti.FunctorOfPoints.EtaleChart.exists_map_pt_eq_of_surjective`), and it comes
 from `s` by exactly one map of pairs (`existsUnique_hom_map_pt_eq`, from
 `existsUnique_hom_pairRingMap_basisPoint` and the uniqueness of lifts
 `TauCeti.FunctorOfPoints.EtaleChart.hom_ext_of_comp_eq`). The coefficient of `(S, T ^ n)` is the
@@ -44,23 +44,6 @@ universe u
 
 open CategoryTheory Opposite TrivSqZeroExt WittVector TauCeti.FunctorOfPoints
 
-namespace TauCeti.FunctorOfPoints
-
-variable {k : Type u} [CommRing k] (W : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u)
-
-/-- The points of `W`, lifted to `Type (u + 1)`, the universe of the categories of tests and
-pairs. -/
-abbrev uliftPoints : CommAlgCat.{u} k ⥤ Type (u + 1) :=
-  opOp _ ⋙ W ⋙ uliftFunctor.{u + 1}
-
-/-- On maps, `uliftPoints W` acts as `W`. -/
-@[simp]
-lemma uliftPoints_map_up {A B : CommAlgCat.{u} k} (φ : A ⟶ B) (x : W.obj (op (op A))) :
-    (uliftPoints W).map φ (ULift.up x) = ULift.up (W.map φ.op.op x) :=
-  rfl
-
-end TauCeti.FunctorOfPoints
-
 namespace TauCeti.PadicTest.HodgeTatePair
 
 variable {p : ℕ} [Fact p.Prime] {R k : Type u} [CommRing R] [CommRing k]
@@ -71,28 +54,6 @@ variable {p : ℕ} [Fact p.Prime] {R k : Type u} [CommRing R] [CommRing k]
   (ρ : k →+* fontaineThickening R p 2)
 
 variable (W : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u)
-
-/-- A point `z` of `W(B_{S,M})` whose image in `W(T)` is `W(ζ)` of the point of an étale chart
-is `W(χ)` of that point, for a lift `χ` of `ζ` to `B_{S,M}`. -/
-theorem exists_map_pt_eq_of_pairAlgToGeneric {n : ℕ} (a : EtaleChart W n) {P : HodgeTatePair p R}
-    {ζ : a.R ⟶ (forgetTest p R ⋙
-      genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ)).obj P}
-    {z : W.obj (op (op ((pairAlg hker hτ ρ).obj P)))}
-    (hz : W.map ((pairAlgToGeneric hker hτ ρ).app P).op.op z = W.map ζ.op.op a.pt) :
-    ∃ χ : a.R ⟶ (pairAlg hker hτ ρ).obj P,
-      W.map χ.op.op a.pt = z ∧ χ ≫ (pairAlgToGeneric hker hτ ρ).app P = ζ := by
-  -- `z` lies in the open locus of the chart, since its image does and `B_{S,M} → T` is onto with
-  -- nilpotent kernel
-  have hzmem : z ∈ a.locus.obj (op (op ((pairAlg hker hτ ρ).obj P))) :=
-    a.isOpenSubfunctor_locus.mem_of_map_mem ((pairAlgToGeneric hker hτ ρ).app P)
-      (pairAlgToGeneric_app_surjective hker hτ ρ P)
-      (fun x hx ↦ have ⟨m, hm⟩ := isNilpotent_ker_pairAlgToGeneric_app hker hτ ρ P
-        ⟨m, hm ▸ Ideal.pow_mem_pow hx m⟩)
-      (hz ▸ a.mem_locus_obj_iff.2 ⟨ζ, rfl⟩)
-  obtain ⟨χ, hχ⟩ := a.mem_locus_obj_iff.1 hzmem
-  refine ⟨χ, hχ, a.map_injective ?_⟩
-  dsimp only
-  rw [op_comp, op_comp, Functor.map_comp_apply, hχ, hz]
 
 /-- **The universal property of `(S, T ^ n)`.** Let `a` be an étale chart of `W` with `n`
 coordinates, `ζ : a.R ⟶ T` with lifts `b i` to `B_S` of the values at the coordinates, and
@@ -112,7 +73,10 @@ theorem existsUnique_hom_map_pt_eq {n : ℕ} (a : EtaleChart W n) {c : PadicTest
       W.map (ζ ≫ (genericAlgFunctor _).map f).op.op a.pt) :
     ∃! g : (⟨c, n⟩ : HodgeTatePair p R) ⟶ D,
       W.map (s ≫ (pairAlg hker hτ ρ).map g).op.op a.pt = z ∧ g.testHom = f := by
-  obtain ⟨χ, hχ, hχπ⟩ := exists_map_pt_eq_of_pairAlgToGeneric hker hτ ρ W a hz
+  obtain ⟨χ, hχ, hχπ⟩ := a.exists_map_pt_eq_of_surjective ((pairAlgToGeneric hker hτ ρ).app D)
+    (pairAlgToGeneric_app_surjective hker hτ ρ D)
+    (fun x hx ↦ have ⟨m, hm⟩ := isNilpotent_ker_pairAlgToGeneric_app hker hτ ρ D
+      ⟨m, hm ▸ Ideal.pow_mem_pow hx m⟩) hz
   have hχ' (i : Fin n) : D.pairRingToGeneric (χ.hom (a.coord i)) =
       genericRingMap (c := c) f (c.thickeningProj (b i)) := by
     have h := congrArg (fun φ ↦ φ.hom (a.coord i)) hχπ

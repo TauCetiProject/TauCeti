@@ -47,43 +47,6 @@ universe t t' u
 
 open CategoryTheory Opposite Abelian WittVector TauCeti.FunctorOfPoints
 
-namespace TauCeti.FunctorOfPoints
-
-variable {k : Type u} [CommRing k]
-
-/-- The map `uliftPoints X ⟶ uliftPoints Y` induced by a map `f : X ⟶ Y` of functors on
-`k`-algebras. -/
-abbrev uliftPointsMap {X Y : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} (f : X ⟶ Y) :
-    uliftPoints X ⟶ uliftPoints Y :=
-  Functor.whiskerLeft (opOp _) (Functor.whiskerRight f uliftFunctor.{u + 1})
-
-/-- On components, `uliftPointsMap f` acts as `f`. -/
-@[simp]
-lemma uliftPointsMap_app_up {X Y : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} (f : X ⟶ Y)
-    (A : CommAlgCat.{u} k) (x : X.obj (op (op A))) :
-    (uliftPointsMap f).app A (ULift.up x) = ULift.up (f.app (op (op A)) x) :=
-  rfl
-
-/-- The inclusion of a subfunctor is injective on lifted points. -/
-lemma uliftPointsMap_ι_app_injective {X : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} (V : Subfunctor X)
-    (A : CommAlgCat.{u} k) : Function.Injective ((uliftPointsMap V.ι).app A) :=
-  fun _ _ h ↦ ULift.ext (Subtype.ext (congrArg ULift.down h))
-
-/-- If `V` is Zariski-locally everything, so is the range of its lifted points in `G ⋙ X`, for
-the rings of `G`. -/
-theorem isZariskiLocallyTop_range_uliftPointsMap {C : Type*} [Category* C]
-    (G : C ⥤ CommAlgCat.{u} k) {X : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {V : Subfunctor X}
-    (hV : (V.whiskerLeft (opOp _)).IsZariskiLocallyTop
-      (forget₂ (CommAlgCat.{u} k) CommRingCat.{u})) :
-    (Subfunctor.range (Functor.whiskerLeft G (uliftPointsMap V.ι))).IsZariskiLocallyTop
-      (G ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u}) := by
-  refine (hV.ulift.{u + 1}.whiskerLeft G).mono fun A x hx ↦ ?_
-  exact ⟨ULift.up ⟨x.down, (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).1
-    ((Subfunctor.mem_ulift_obj_iff _ _).1 ((Subfunctor.mem_whiskerLeft_obj_iff _ _ _).1 hx))⟩,
-    uliftPointsMap_app_up V.ι _ _⟩
-
-end TauCeti.FunctorOfPoints
-
 namespace TauCeti.PadicTest.HodgeTatePair
 
 variable {p : ℕ} [Fact p.Prime] {R k : Type u} [CommRing R] [CommRing k]
