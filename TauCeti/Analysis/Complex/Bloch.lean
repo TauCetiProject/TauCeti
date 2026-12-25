@@ -16,16 +16,16 @@ import TauCeti.Analysis.Hofer
 
 **Bloch's theorem**: a function `f` holomorphic on the disc of radius `R` about `c` takes, on that
 disc, all the values in some disc of radius `R ‖f'(c)‖ / 128`
-(`TauCeti.exists_ball_subset_image_ball`). The centre of the disc of values is `f(z)` for some `z`
-in the disc, which need not be `c`: the functions `(exp (n z) - 1) / n` have derivative `1` at `0`
-and omit the values `-1 / n`. The best constant is not known; `1 / 128` is not close to it.
+(`DifferentiableOn.exists_ball_subset_image_ball`). The centre of the disc of values is `f(z)` for
+some `z` in the disc, which need not be `c`: the functions `(exp (n z) - 1) / n` have derivative `1`
+at `0` and omit the values `-1 / n`. The best constant is not known; `1 / 128` is not close to it.
 
 The proof first treats the case in which `‖f'‖ ≤ 2 ‖f'(c)‖` on the disc
-(`TauCeti.ball_subset_image_ball_of_norm_deriv_le`). There the Schwarz lemma for `f'` shows that `f`
-is close to its linearization on the disc of radius `R / 8`, so that `f` moves the boundary circle
-of that disc away from `f(c)`, and the quantitative open mapping theorem applies. Hofer's lemma
-moves the centre to a point at which the additional hypothesis holds on a smaller disc, without
-decreasing the product of the radius and the norm of the derivative.
+(`DifferentiableOn.ball_subset_image_ball_of_norm_deriv_le`). There the Schwarz lemma for `f'` shows
+that `f` is close to its linearization on the disc of radius `R / 8`, so that `f` moves the boundary
+circle of that disc away from `f(c)`, and the quantitative open mapping theorem applies. Hofer's
+lemma moves the centre to a point at which the additional hypothesis holds on a smaller disc,
+without decreasing the product of the radius and the norm of the derivative.
 
 ## References
 
@@ -77,7 +77,8 @@ private theorem half_norm_deriv_mul_norm_sub_le (hR : 0 < R) (hf : Differentiabl
 /-- **Bloch's theorem under a derivative bound.** If `f` is holomorphic on the disc of radius `R`
 about `c` and `‖f'‖ ≤ 2 ‖f'(c)‖` there, then `f` takes on that disc all the values in the disc of
 radius `R ‖f'(c)‖ / 32` about `f(c)`. -/
-theorem ball_subset_image_ball_of_norm_deriv_le (hf : DifferentiableOn ℂ f (ball c R))
+theorem _root_.DifferentiableOn.ball_subset_image_ball_of_norm_deriv_le
+    (hf : DifferentiableOn ℂ f (ball c R))
     (hbound : ∀ z ∈ ball c R, ‖deriv f z‖ ≤ 2 * ‖deriv f c‖) :
     ball (f c) (R * ‖deriv f c‖ / 32) ⊆ f '' ball c R := by
   rcases le_or_gt (R * ‖deriv f c‖) 0 with h0 | h0
@@ -106,7 +107,8 @@ theorem ball_subset_image_ball_of_norm_deriv_le (hf : DifferentiableOn ℂ f (ba
 
 /-- **Bloch's theorem.** A function holomorphic on the disc of radius `R` about `c` takes on that
 disc all the values in some disc of radius `R ‖f'(c)‖ / 128`, centred at one of its values. -/
-theorem exists_ball_subset_image_ball (hR : 0 < R) (hf : DifferentiableOn ℂ f (ball c R)) :
+theorem _root_.DifferentiableOn.exists_ball_subset_image_ball
+    (hf : DifferentiableOn ℂ f (ball c R)) (hR : 0 < R) :
     ∃ z ∈ ball c R, ball (f z) (R * ‖deriv f c‖ / 128) ⊆ f '' ball c R := by
   have hsub : closedBall c (3 * (R / 4)) ⊆ ball c R := closedBall_subset_ball (by linarith)
   obtain ⟨ε, hε, z, hεR, hzc, hle, hbound⟩ := hofer_of_continuousOn_closedBall c
@@ -115,7 +117,7 @@ theorem exists_ball_subset_image_ball (hR : 0 < R) (hf : DifferentiableOn ℂ f 
   have hball : ball z ε ⊆ ball c R := ball_subset_ball' (by linarith)
   refine ⟨z, hball (mem_ball_self hε), ?_⟩
   refine (ball_subset_ball (by linarith)).trans
-    ((ball_subset_image_ball_of_norm_deriv_le (hf.mono hball) fun w hw ↦ ?_).trans
+    (((hf.mono hball).ball_subset_image_ball_of_norm_deriv_le fun w hw ↦ ?_).trans
       (image_mono hball))
   exact hbound w (by rw [dist_comm]; exact (mem_ball.1 hw).le)
 

@@ -15,7 +15,6 @@ import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Geometry.Contact.Symplectization.Energy.Stokes
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
-import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
 /-!
 # Holomorphic planes and cylinders without ω-energy
@@ -38,14 +37,15 @@ Finiteness of the end energy cannot be dropped: if `γ` is an integral curve of 
 entire function, then `(Re F, γ (Im F))` is holomorphic and has no ω-energy. The first step of the
 proof is a converse. Where the ω-energy density vanishes, the differential of `f` has values in the
 line of `R` (`TauCeti.SmoothForm.apply_snd_eq_smul_of_omegaEnergyDensity_eq_zero`), so
-`f^*dα = 0`, and `da + i f^*α` is the differential of an entire function `F`
+`f^*dα = 0` (`TauCeti.SmoothForm.IsStableHamiltonian.omegaEnergyDensity_mextDerivₗ_eq_zero`), and
+`da + i f^*α` is the differential of an entire function `F`
 (`TauCeti.SmoothForm.IsStableHamiltonian.exists_hasDerivAt_re_eq`).
 
 The end-energy density is then `‖F'‖²`, and the second step bounds `F'` by the end energy. By
-Bloch's theorem (`TauCeti.exists_ball_subset_image_ball`), `F` maps the disc of radius `r` about `c`
-onto a set containing a disc of radius `ρ = r ‖F'(c)‖ / 128`. A test function `φ` which is at least
-`1 / (4 ρ)` on the real parts of this disc has `∫ φ(Re F) ‖F'‖² ≥ π ρ / 4`, so `r ‖F'(c)‖` is
-bounded by a multiple of the end energy over the disc
+Bloch's theorem (`DifferentiableOn.exists_ball_subset_image_ball`), `F` maps the disc of radius `r`
+about `c` onto a set containing a disc of radius `ρ = r ‖F'(c)‖ / 128`. A test function `φ` which is
+at least `1 / (4 ρ)` on the real parts of this disc has `∫ φ(Re F) ‖F'‖² ≥ π ρ / 4`, so `r ‖F'(c)‖`
+is bounded by a multiple of the end energy over the disc
 (`TauCeti.exists_mem_endEnergyTestFunctions_ofReal_le_setLIntegral`). On the plane `r` is arbitrary,
 so `F' = 0`. On a cylinder `r = 1 / 2` gives a bound for `F'`, which is constant by Liouville's
 theorem.
@@ -80,7 +80,7 @@ theorem exists_mem_endEnergyTestFunctions_ofReal_le_setLIntegral {F : ℂ → �
   rcases (norm_nonneg (deriv F c)).eq_or_lt with h0 | h0
   · obtain ⟨φ, hφ⟩ := endEnergyTestFunctions_nonempty
     exact ⟨φ, hφ, by simp [← h0]⟩
-  obtain ⟨z₀, -, hz₀⟩ := exists_ball_subset_image_ball hR hF
+  obtain ⟨z₀, -, hz₀⟩ := hF.exists_ball_subset_image_ball hR
   set ρ := R * ‖deriv F c‖ / 128
   have hρ : 0 < ρ := by positivity
   obtain ⟨φ, hφ, hφρ⟩ := exists_mem_endEnergyTestFunctions_le (F z₀).re hρ
@@ -160,43 +160,49 @@ theorem apply_snd_eq_smul_of_omegaEnergyDensity_eq_zero
   rw [← hr, ← degreeOneEquiv_coe_apply, map_smul, degreeOneEquiv_coe_apply,
     apply_characteristicVectorField hc, smul_eq_mul, mul_one]
 
-variable {J : ∀ x : M, AlmostComplexStructure (ℝ × TangentSpace I x)} {z : ℝ × ℝ}
+/-- **Where the ω-energy density of a holomorphic map vanishes, so does the density of `f^*dα`**,
+for a stable Hamiltonian structure `(α, ω)`: the kernel of `ω` lies in the kernel of `dα`. -/
+theorem IsStableHamiltonian.omegaEnergyDensity_mextDerivₗ_eq_zero (h : α.IsStableHamiltonian ω)
+    {du : ∀ z, (ℝ × ℝ) →ₗ[ℝ] ℝ × TangentSpace I (f z)} {z : ℝ × ℝ}
+    {J : AlmostComplexStructure (ℝ × TangentSpace I (f z))}
+    (hJ : Module.Dual.IsCylindricalComplexStructure
+      (degreeOneEquiv α (f z) : TangentSpace I (f z) →ₗ[ℝ] ℝ) (ω.bilinFormAt (f z)) J)
+    (hdu : du z stdComplexLineImag = J (du z stdComplexLineReal))
+    (h0 : ω.omegaEnergyDensity f du z = 0) :
+    (mextDerivₗ I 1 α).omegaEnergyDensity f du z = 0 := by
+  have hker : (du z stdComplexLineReal).2 ∈ LinearMap.ker (ω.bilinFormAt (f z)) := by
+    rw [ker_bilinFormAt_eq_span_characteristicVectorField (h.isContact _)]
+    exact Submodule.mem_span_singleton.2 ⟨_, (apply_snd_eq_smul_of_omegaEnergyDensity_eq_zero
+      (h.isContact _) hJ hdu h0 _).symm⟩
+  rw [omegaEnergyDensity_def, LinearMap.mem_ker.1 (h.ker_le_ker _ hker), LinearMap.zero_apply]
 
-/-- The Cauchy–Riemann equations of a holomorphic map `(a, f)` for the function `a`:
-`α(∂_s f) = -∂_t a`. -/
-theorem IsStableHamiltonian.apply_mfderiv_real (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J)
+/-- At a point where the ω-energy density of a holomorphic map `(a, f)` vanishes, the differential
+of `f` is `v ↦ (v₂ ∂_s a - v₁ ∂_t a) R`. -/
+theorem mfderiv_eq_of_omegaEnergyDensity_eq_zero {z : ℝ × ℝ}
+    {J : AlmostComplexStructure (ℝ × TangentSpace I (f z))}
+    (hc : Module.Dual.IsContact (degreeOneEquiv α (f z) : TangentSpace I (f z) →ₗ[ℝ] ℝ)
+      (ω.bilinFormAt (f z)))
+    (hJ : Module.Dual.IsCylindricalComplexStructure
+      (degreeOneEquiv α (f z) : TangentSpace I (f z) →ₗ[ℝ] ℝ) (ω.bilinFormAt (f z)) J)
     (hu : cylinderMapDeriv I a f z stdComplexLineImag =
-      J (f z) (cylinderMapDeriv I a f z stdComplexLineReal)) :
-    α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((1, 0) : ℝ × ℝ)] = -fderiv ℝ a z (0, 1) := by
-  have h1 := congrArg Prod.fst hu
-  rw [cylinderMapDeriv_apply, cylinderMapDeriv_apply,
-    (isCylindricalComplexStructure_def.1 hJ (f z)).fst_apply (h.isContact _)] at h1
-  rw [stdComplexLineReal_eq, stdComplexLineImag_eq, degreeOneEquiv_coe_apply] at h1
-  exact neg_eq_iff_eq_neg.1 h1.symm
-
-/-- The Cauchy–Riemann equations of a holomorphic map `(a, f)` for the function `a`:
-`α(∂_t f) = ∂_s a`. -/
-theorem IsStableHamiltonian.apply_mfderiv_imag (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J)
-    (hu : cylinderMapDeriv I a f z stdComplexLineImag =
-      J (f z) (cylinderMapDeriv I a f z stdComplexLineReal)) :
-    α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((0, 1) : ℝ × ℝ)] = fderiv ℝ a z (1, 0) := by
-  have h2 := congrArg (fun x ↦ (degreeOneEquiv α (f z) : TangentSpace I (f z) →ₗ[ℝ] ℝ) x.2) hu
-  simp only [cylinderMapDeriv_apply,
-    (isCylindricalComplexStructure_def.1 hJ (f z)).apply_snd_apply (h.isContact _)] at h2
-  rw [stdComplexLineReal_eq, stdComplexLineImag_eq] at h2
-  rw [← degreeOneEquiv_coe_apply, h2]
-
-/-- The end-energy density of a holomorphic map `(a, f)` is `(∂_s a)² + (∂_t a)²`. -/
-theorem IsStableHamiltonian.endEnergyDensity_eq (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J)
-    (hu : cylinderMapDeriv I a f z stdComplexLineImag =
-      J (f z) (cylinderMapDeriv I a f z stdComplexLineReal)) :
-    α.endEnergyDensity f (cylinderMapDeriv I a f) z =
-      fderiv ℝ a z (1, 0) ^ 2 + fderiv ℝ a z (0, 1) ^ 2 := by
-  rw [endEnergyDensity_cylinderMapDeriv, h.apply_mfderiv_real hJ hu, h.apply_mfderiv_imag hJ hu]
-  ring
+      J (cylinderMapDeriv I a f z stdComplexLineReal))
+    (h0 : ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z = 0) (v : ℝ × ℝ) :
+    mfderiv 𝓘(ℝ, ℝ × ℝ) I f z v =
+      (v.2 * fderiv ℝ a z (1, 0) - v.1 * fderiv ℝ a z (0, 1)) •
+        α.characteristicVectorField ω (f z) := by
+  have hv (w : ℝ × ℝ) := apply_snd_eq_smul_of_omegaEnergyDensity_eq_zero hc hJ hu h0 w
+  have hs := hv (1, 0)
+  have ht := hv (0, 1)
+  rw [cylinderMapDeriv_apply] at hs ht
+  dsimp only at hs ht
+  rw [apply_mfderiv_real_eq_neg_fderiv hc hJ hu] at hs
+  rw [apply_mfderiv_imag_eq_fderiv hc hJ hu] at ht
+  have hsum := congrArg Prod.snd ((cylinderMapDeriv I a f z).apply_stdComplexLine v)
+  rw [Prod.snd_add, Prod.smul_snd, Prod.smul_snd, stdComplexLineReal_eq, stdComplexLineImag_eq,
+    cylinderMapDeriv_apply, cylinderMapDeriv_apply, cylinderMapDeriv_apply] at hsum
+  dsimp only at hsum
+  rw [hsum, hs, ht]
+  module
 
 end Pointwise
 
@@ -207,25 +213,13 @@ section Plane
 variable [IsManifold I 2 M] {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2}
   {J : ∀ x : M, AlmostComplexStructure (ℝ × TangentSpace I x)} {f : ℝ × ℝ → M} {a : ℝ × ℝ → ℝ}
 
-/-- Where the ω-energy density of a holomorphic map vanishes, so does the density of `f^*dα`. -/
-private theorem omegaEnergyDensity_mextDerivₗ_eq_zero (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J) {z : ℝ × ℝ}
-    (hu : cylinderMapDeriv I a f z stdComplexLineImag =
-      J (f z) (cylinderMapDeriv I a f z stdComplexLineReal))
-    (h0 : ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z = 0) :
-    (mextDerivₗ I 1 α).omegaEnergyDensity f (cylinderMapDeriv I a f) z = 0 := by
-  have hker : (cylinderMapDeriv I a f z stdComplexLineReal).2 ∈
-      LinearMap.ker (ω.bilinFormAt (f z)) := by
-    rw [ker_bilinFormAt_eq_span_characteristicVectorField (h.isContact _)]
-    exact Submodule.mem_span_singleton.2 ⟨_, (apply_snd_eq_smul_of_omegaEnergyDensity_eq_zero
-      (h.isContact _) (isCylindricalComplexStructure_def.1 hJ _) hu h0 _).symm⟩
-  rw [omegaEnergyDensity_def, LinearMap.mem_ker.1 (h.ker_le_ker _ hker), LinearMap.zero_apply]
-
 /-- **A holomorphic plane without ω-energy is governed by an entire function.** If the ω-energy
-density of a holomorphic map `(a, f)` of the plane vanishes, then `f^*α` is closed, and `a` is the
-real part of an entire function `F` with `dF = da + i f^*α`. -/
+density of a holomorphic map `(a, f)` of the plane vanishes, then `a` is the real part of an entire
+function `F` with derivative `F' = ∂_s a - i ∂_t a`. By the Cauchy–Riemann equations
+(`TauCeti.SmoothForm.apply_mfderiv_real_eq_neg_fderiv`,
+`TauCeti.SmoothForm.apply_mfderiv_imag_eq_fderiv`), this says that `dF = da + i f^*α`. -/
 theorem IsStableHamiltonian.exists_hasDerivAt_re_eq (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J) (ha : ContDiff ℝ 1 a)
+    (hJ : α.IsCylindricalComplexStructure ω J) (ha : Differentiable ℝ a)
     (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f)
     (hu : ∀ z, cylinderMapDeriv I a f z stdComplexLineImag =
       J (f z) (cylinderMapDeriv I a f z stdComplexLineReal))
@@ -243,7 +237,8 @@ theorem IsStableHamiltonian.exists_hasDerivAt_re_eq (h : α.IsStableHamiltonian 
   have hQd : Differentiable ℝ Q := hcoeff (0, 1)
   have hcurl (z : ℝ × ℝ) : fderiv ℝ Q z (1, 0) = fderiv ℝ P z (0, 1) := by
     rw [← sub_eq_zero, ← omegaEnergyDensity_mextDerivₗ_cylinderMapDeriv (a := a) hf z]
-    exact omegaEnergyDensity_mextDerivₗ_eq_zero h hJ (hu z) (h0 z)
+    exact h.omegaEnergyDensity_mextDerivₗ_eq_zero (isCylindricalComplexStructure_def.1 hJ _) (hu z)
+      (h0 z)
   let η : ℝ × ℝ → (ℝ × ℝ) →L[ℝ] ℝ := fun z ↦
     P z • ContinuousLinearMap.fst ℝ ℝ ℝ + Q z • ContinuousLinearMap.snd ℝ ℝ ℝ
   have hη (z : ℝ × ℝ) : HasFDerivAt η
@@ -263,15 +258,18 @@ theorem IsStableHamiltonian.exists_hasDerivAt_re_eq (h : α.IsStableHamiltonian 
   -- `F = a + i k` has the complex-linear differential `da + i f^*α`.
   refine ⟨fun w ↦ Complex.equivRealProdCLM.symm (a (Complex.equivRealProdCLM w),
     k (Complex.equivRealProdCLM w)), fun w ↦ ⟨by simp, ?_⟩⟩
-  have hre := ((ha.differentiable one_ne_zero (Complex.equivRealProdCLM w)).hasFDerivAt.comp w
+  have hre := ((ha (Complex.equivRealProdCLM w)).hasFDerivAt.comp w
     Complex.equivRealProdCLM.hasFDerivAt)
   have him := (hk (Complex.equivRealProdCLM w) (mem_univ _)).comp w
     Complex.equivRealProdCLM.hasFDerivAt
   refine hasFDerivAt_of_restrictScalars ℝ
     (Complex.equivRealProdCLM.symm.hasFDerivAt.comp w (hre.prodMk him)) ?_
   ext v
-  have hP : P (w.re, w.im) = -fderiv ℝ a (w.re, w.im) (0, 1) := h.apply_mfderiv_real hJ (hu _)
-  have hQ : Q (w.re, w.im) = fderiv ℝ a (w.re, w.im) (1, 0) := h.apply_mfderiv_imag hJ (hu _)
+  have hP : P (w.re, w.im) = -fderiv ℝ a (w.re, w.im) (0, 1) :=
+    apply_mfderiv_real_eq_neg_fderiv (h.isContact _) (isCylindricalComplexStructure_def.1 hJ _)
+      (hu _)
+  have hQ : Q (w.re, w.im) = fderiv ℝ a (w.re, w.im) (1, 0) :=
+    apply_mfderiv_imag_eq_fderiv (h.isContact _) (isCylindricalComplexStructure_def.1 hJ _) (hu _)
   apply Complex.ext
   · simp [hbasis (fderiv ℝ a (w.re, w.im)) (v.re, v.im)]
   · simp [η, hP, hQ, mul_comm]
@@ -295,7 +293,8 @@ private theorem ofReal_mul_norm_deriv_le_endEnergy (h : α.IsStableHamiltonian �
   have hdensity (w : ℂ) : ENNReal.ofReal (φ (F w).re * ‖deriv F w‖ ^ 2) =
       ENNReal.ofReal (φ (a (Complex.measurableEquivRealProd w)) *
         α.endEnergyDensity f (cylinderMapDeriv I a f) (Complex.measurableEquivRealProd w)) := by
-    rw [Complex.measurableEquivRealProd_apply, h.endEnergyDensity_eq hJ (hu _), (hF w).1,
+    rw [Complex.measurableEquivRealProd_apply, endEnergyDensity_cylinderMapDeriv_eq_sq_add_sq
+      (h.isContact _) (isCylindricalComplexStructure_def.1 hJ _) (hu _), (hF w).1,
       (hF w).2.deriv, Complex.sq_norm, Complex.normSq_mk]
     ring_nf
   simp_rw [hdensity]
@@ -305,51 +304,10 @@ private theorem ofReal_mul_norm_deriv_le_endEnergy (h : α.IsStableHamiltonian �
     Complex.measurableEquivRealProd.measurableEmbedding
     (fun z ↦ ENNReal.ofReal (φ (a z) * α.endEnergyDensity f (cylinderMapDeriv I a f) z)) S
 
-/-- At a point where the ω-energy density of a holomorphic map `(a, f)` vanishes, the differential
-of `f` is `v ↦ (v₂ ∂_s a - v₁ ∂_t a) R`. -/
-theorem IsStableHamiltonian.mfderiv_eq_of_omegaEnergyDensity_eq_zero (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J) {z : ℝ × ℝ}
-    (hu : cylinderMapDeriv I a f z stdComplexLineImag =
-      J (f z) (cylinderMapDeriv I a f z stdComplexLineReal))
-    (h0 : ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z = 0) (v : ℝ × ℝ) :
-    mfderiv 𝓘(ℝ, ℝ × ℝ) I f z v =
-      (v.2 * fderiv ℝ a z (1, 0) - v.1 * fderiv ℝ a z (0, 1)) •
-        α.characteristicVectorField ω (f z) := by
-  have hv (w : ℝ × ℝ) := apply_snd_eq_smul_of_omegaEnergyDensity_eq_zero (h.isContact _)
-    (isCylindricalComplexStructure_def.1 hJ _) hu h0 w
-  have hs := hv (1, 0)
-  have ht := hv (0, 1)
-  rw [cylinderMapDeriv_apply] at hs ht
-  dsimp only at hs ht
-  rw [h.apply_mfderiv_real hJ hu] at hs
-  rw [h.apply_mfderiv_imag hJ hu] at ht
-  have hsum := congrArg Prod.snd ((cylinderMapDeriv I a f z).apply_stdComplexLine v)
-  rw [Prod.snd_add, Prod.smul_snd, Prod.smul_snd, stdComplexLineReal_eq, stdComplexLineImag_eq,
-    cylinderMapDeriv_apply, cylinderMapDeriv_apply, cylinderMapDeriv_apply] at hsum
-  dsimp only at hsum
-  rw [hsum, hs, ht]
-  module
-
-omit [FiniteDimensional ℝ E] in
-/-- If the ω-energy of a `C¹` map over an open set `U` vanishes and its density is nonnegative, then
-the density vanishes on `U`. -/
-private theorem omegaEnergyDensity_eq_zero_of_omegaEnergy_eq_zero
-    (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f)
-    (hnonneg : ∀ z, 0 ≤ ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z) {U : Set (ℝ × ℝ)}
-    (hU : IsOpen U)
-    (h : ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict U) = 0) {z : ℝ × ℝ}
-    (hz : z ∈ U) : ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z = 0 := by
-  have hc : Continuous fun z ↦ ENNReal.ofReal (ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z) :=
-    ENNReal.continuous_ofReal.comp (continuous_omegaEnergyDensity_cylinderMapDeriv ω a hf)
-  rw [omegaEnergy_def, lintegral_eq_zero_iff hc.measurable] at h
-  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  exact (ENNReal.ofReal_eq_zero.1 (Measure.eqOn_open_of_ae_eq h hU hc.continuousOn
-    continuous_zero.continuousOn hz)).antisymm (hnonneg z)
-
 /-- **Holomorphic planes without ω-energy are constant.** A holomorphic map `(a, f)` of the plane
 into `ℝ × V` with vanishing ω-energy and finite end energy is constant. -/
 theorem IsStableHamiltonian.apply_eq_of_omegaEnergy_eq_zero (h : α.IsStableHamiltonian ω)
-    (hJ : α.IsCylindricalComplexStructure ω J) (ha : ContDiff ℝ 1 a)
+    (hJ : α.IsCylindricalComplexStructure ω J) (ha : Differentiable ℝ a)
     (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f)
     (hu : ∀ z, cylinderMapDeriv I a f z stdComplexLineImag =
       J (f z) (cylinderMapDeriv I a f z stdComplexLineReal))
@@ -357,10 +315,9 @@ theorem IsStableHamiltonian.apply_eq_of_omegaEnergy_eq_zero (h : α.IsStableHami
     (hE : α.endEnergy f (cylinderMapDeriv I a f) a volume ≠ ∞) (z w : ℝ × ℝ) :
     a z = a w ∧ f z = f w := by
   have h0 (z : ℝ × ℝ) : ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z = 0 :=
-    omegaEnergyDensity_eq_zero_of_omegaEnergy_eq_zero (hf.of_le one_le_two)
-      (fun z ↦ omegaEnergyDensity_nonneg (h.isContact _)
-        (isCylindricalComplexStructure_def.1 hJ _) (hu z))
-      isOpen_univ (by rwa [Measure.restrict_univ]) (mem_univ z)
+    (omegaEnergy_restrict_eq_zero_iff (hf.of_le one_le_two) isOpen_univ fun z _ ↦
+      omegaEnergyDensity_nonneg (h.isContact _) (isCylindricalComplexStructure_def.1 hJ _)
+        (hu z)).1 (by rwa [Measure.restrict_univ]) z (mem_univ z)
   obtain ⟨F, hF⟩ := h.exists_hasDerivAt_re_eq hJ ha hf hu h0
   -- The end energy bounds `R ‖F'‖` for every radius `R`, so `F' = 0`.
   have hderiv (c : ℂ) : deriv F c = 0 := by
@@ -375,10 +332,11 @@ theorem IsStableHamiltonian.apply_eq_of_omegaEnergy_eq_zero (h : α.IsStableHami
   have hpartial (z : ℝ × ℝ) : fderiv ℝ a z (1, 0) = 0 ∧ fderiv ℝ a z (0, 1) = 0 := by
     have hz := (hF ⟨z.1, z.2⟩).2.deriv.symm.trans (hderiv _)
     exact ⟨congrArg Complex.re hz, neg_eq_zero.1 (congrArg Complex.im hz)⟩
-  refine ⟨is_const_of_fderiv_eq_zero (𝕜 := ℝ) (ha.differentiable one_ne_zero)
+  refine ⟨is_const_of_fderiv_eq_zero (𝕜 := ℝ) ha
     (fun z ↦ ?_) z w, MDifferentiable.apply_eq_of_mfderiv_eq_zero
       (hf.mdifferentiable two_ne_zero) (fun z ↦ ContinuousLinearMap.ext fun v ↦
-        (h.mfderiv_eq_of_omegaEnergyDensity_eq_zero hJ (hu z) (h0 z) v).trans ?_) z w⟩
+        (mfderiv_eq_of_omegaEnergyDensity_eq_zero (h.isContact _)
+          (isCylindricalComplexStructure_def.1 hJ _) (hu z) (h0 z) v).trans ?_) z w⟩
   · ext <;> simp [hpartial z]
   · rw [(hpartial z).1, (hpartial z).2, mul_zero, mul_zero, sub_zero, zero_smul]
     -- The zero map is typed between tangent spaces, so its value at `v` is `0` by `rfl`.
@@ -393,62 +351,6 @@ section Cylinder
 variable [IsManifold I 2 M] {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2}
   {J : ∀ x : M, AlmostComplexStructure (ℝ × TangentSpace I x)} {f : ℝ × ℝ → M} {a : ℝ × ℝ → ℝ}
 
-omit [FiniteDimensional ℝ E] in
-/-- **The ω-energy of a cylinder does not depend on the choice of a period.** -/
-theorem _root_.TauCeti.IsContDiffCylinderOn.omegaEnergy_restrict_Icc_add
-    (hu : IsContDiffCylinderOn I a f univ) (τ : ℝ) :
-    ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict (univ ×ˢ Icc τ (τ + 1))) =
-      ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict (univ ×ˢ Icc 0 1)) := by
-  have hf := hu.contMDiff_snd.of_le one_le_two
-  have hadd (w : ℝ × ℝ) : w + (0, 1) = (w.1, w.2 + 1) := Prod.ext (add_zero _) rfl
-  have hper : (fun w : ℝ × ℝ ↦ f (w + (0, 1))) = f := funext fun w ↦ by
-    rw [hadd]
-    exact hu.periodic_snd w.1 (mem_univ _) w.2
-  rw [omegaEnergy_def, omegaEnergy_def, Measure.volume_eq_prod]
-  refine setLIntegral_univ_prod_Icc_add_eq_of_periodic one_pos
-    (ENNReal.continuous_ofReal.comp
-      (continuous_omegaEnergyDensity_cylinderMapDeriv ω a hf)).measurable (fun s t ↦ ?_) τ
-  have h := congrArg (fun u : ℝ × ℝ → M ↦ ω.val (u (s, t))
-    ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) ((1, 0) : ℝ × ℝ),
-      mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) ((0, 1) : ℝ × ℝ)]) hper
-  simp only [mfderiv_comp_add_right] at h
-  rw [hadd (s, t)] at h
-  simp only [Function.comp_apply, omegaEnergyDensity_cylinderMapDeriv]
-  exact congrArg ENNReal.ofReal h
-
-omit [FiniteDimensional ℝ E] in
-/-- **The end energy of a cylinder does not depend on the choice of a period.** -/
-theorem _root_.TauCeti.IsContDiffCylinderOn.endEnergy_restrict_Icc_add
-    (hu : IsContDiffCylinderOn I a f univ) (τ : ℝ) :
-    α.endEnergy f (cylinderMapDeriv I a f) a (volume.restrict (univ ×ˢ Icc τ (τ + 1))) =
-      α.endEnergy f (cylinderMapDeriv I a f) a (volume.restrict (univ ×ˢ Icc 0 1)) := by
-  have ha := hu.contDiff_fst
-  have hf := hu.contMDiff_snd.of_le one_le_two
-  have hadd (w : ℝ × ℝ) : w + (0, 1) = (w.1, w.2 + 1) := Prod.ext (add_zero _) rfl
-  have hpera : (fun w : ℝ × ℝ ↦ a (w + (0, 1))) = a := funext fun w ↦ by
-    rw [hadd]
-    exact hu.periodic_fst w.1 (mem_univ _) w.2
-  have hperf : (fun w : ℝ × ℝ ↦ f (w + (0, 1))) = f := funext fun w ↦ by
-    rw [hadd]
-    exact hu.periodic_snd w.1 (mem_univ _) w.2
-  rw [endEnergy_def, endEnergy_def, Measure.volume_eq_prod]
-  refine biSup_congr fun φ hφ ↦ setLIntegral_univ_prod_Icc_add_eq_of_periodic one_pos
-    (ENNReal.continuous_ofReal.comp
-      (((mem_endEnergyTestFunctions.1 hφ).1.continuous.comp ha.continuous).mul
-        (continuous_endEnergyDensity_cylinderMapDeriv α ha hf))).measurable (fun s t ↦ ?_) τ
-  have hd (v : ℝ × ℝ) : fderiv ℝ a (s, t + 1) v = fderiv ℝ a (s, t) v := by
-    have h := congrArg (fun u : ℝ × ℝ → ℝ ↦ fderiv ℝ u (s, t) v) hpera
-    simp only [fderiv_comp_add_right] at h
-    rwa [hadd (s, t)] at h
-  have hα (v : ℝ × ℝ) : α.val (f (s, t + 1)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f (s, t + 1) v] =
-      α.val (f (s, t)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f (s, t) v] := by
-    have h := congrArg (fun u : ℝ × ℝ → M ↦ α.val (u (s, t))
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) v]) hperf
-    simp only [mfderiv_comp_add_right] at h
-    rwa [hadd (s, t)] at h
-  simp only [Pi.mul_apply, Function.comp_apply, endEnergyDensity_cylinderMapDeriv, hd, hα,
-    hu.periodic_fst s (mem_univ _) t]
-
 /-- For a holomorphic cylinder `(a, f)` with vanishing ω-energy and finite end energy there are
 constants `T` and `c` with `a(s, t) = T s + c` and `df = T dt ⊗ R`. -/
 private theorem exists_forall_eq_and_mfderiv_eq (h : α.IsStableHamiltonian ω)
@@ -462,13 +364,13 @@ private theorem exists_forall_eq_and_mfderiv_eq (h : α.IsStableHamiltonian ω)
   have hCR (z : ℝ × ℝ) := hu.apply_imag z.1 (mem_univ _) z.2
   have h0 (z : ℝ × ℝ) : ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z = 0 := by
     rw [← hu.omegaEnergy_restrict_Icc_add (z.2 - 1 / 2)] at hω
-    refine omegaEnergyDensity_eq_zero_of_omegaEnergy_eq_zero (hf.of_le one_le_two)
-      (fun z ↦ omegaEnergyDensity_nonneg (h.isContact _)
-        (isCylindricalComplexStructure_def.1 hJ _) (hCR z)) (isOpen_univ.prod isOpen_Ioo)
+    refine (omegaEnergy_restrict_eq_zero_iff (hf.of_le one_le_two) (isOpen_univ.prod isOpen_Ioo)
+      fun z _ ↦ omegaEnergyDensity_nonneg (h.isContact _)
+        (isCylindricalComplexStructure_def.1 hJ _) (hCR z)).1
       (nonpos_iff_eq_zero.1 (hω ▸ omegaEnergy_mono_measure (Measure.restrict_mono
-        (prod_mono subset_rfl Ioo_subset_Icc_self) le_rfl)))
+        (prod_mono subset_rfl Ioo_subset_Icc_self) le_rfl))) z
       ⟨mem_univ _, by constructor <;> linarith⟩
-  obtain ⟨F, hF⟩ := h.exists_hasDerivAt_re_eq hJ ha hf hCR h0
+  obtain ⟨F, hF⟩ := h.exists_hasDerivAt_re_eq hJ (ha.differentiable one_ne_zero) hf hCR h0
   -- The end energy over a period bounds `‖F'‖`, which is constant by Liouville's theorem.
   have hbound (c : ℂ) : ‖deriv F c‖ ≤ 512 *
       (α.endEnergy f (cylinderMapDeriv I a f) a (volume.restrict (univ ×ˢ Icc 0 1))).toReal := by
@@ -502,7 +404,8 @@ private theorem exists_forall_eq_and_mfderiv_eq (h : α.IsStableHamiltonian ω)
     rw [haff, haff (0, 0)] at hp
     simpa using hp
   refine ⟨T, a 0, fun z ↦ by rw [haff z, hκ]; ring, fun z v ↦ ?_⟩
-  refine (h.mfderiv_eq_of_omegaEnergyDensity_eq_zero hJ (hCR z) (h0 z) v).trans ?_
+  refine (mfderiv_eq_of_omegaEnergyDensity_eq_zero (h.isContact _)
+    (isCylindricalComplexStructure_def.1 hJ _) (hCR z) (h0 z) v).trans ?_
   rw [(hconst z).1, (hconst z).2, hκ, mul_zero, sub_zero]
 
 /-- **Holomorphic cylinders without ω-energy are trivial.** A holomorphic cylinder `(a, f)` over `ℝ`
@@ -525,16 +428,9 @@ theorem IsStableHamiltonian.eq_const_or_exists_eq_trivialCylinder (h : α.IsStab
     -- The zero map is typed between tangent spaces, so its value at `v` is `0` by `rfl`.
     rfl
   -- `f` does not depend on `s`.
-  have hfs (s t : ℝ) : f (s, t) = f (0, t) := by
-    have hline (r : ℝ) := (hfd (r, t)).hasMFDerivAt.comp r
-      (hasFDerivAt_prodMk_left (𝕜 := ℝ) r t).hasMFDerivAt
-    refine MDifferentiable.apply_eq_of_mfderiv_eq_zero (I := 𝓘(ℝ, ℝ)) (J := I)
-      (f := fun r ↦ f (r, t)) (fun r ↦ (hline r).mdifferentiableAt)
-      (fun r ↦ (hline r).mfderiv.trans (ContinuousLinearMap.ext fun v ↦
-        (hfT (r, t) (v, 0)).trans ?_)) s 0
-    rw [zero_mul, zero_smul]
-    -- As above, this is the value of the zero map between tangent spaces.
-    rfl
+  have hper := (hfd.forall_periodic_smul_iff (v := ((1, 0) : ℝ × ℝ))).2 fun z ↦
+    (hfT z (1, 0)).trans (by rw [zero_mul, zero_smul])
+  have hfs (s t : ℝ) : f (s, t) = f (0, t) := by simpa using hper s (0, t)
   refine .inr ⟨T, c, fun r ↦ f (0, T⁻¹ * r), hT, fun r ↦ ?_, fun r ↦ ?_, fun z ↦ ⟨haT z, ?_⟩⟩
   · have hline : HasFDerivAt (fun r : ℝ ↦ ((0 : ℝ), T⁻¹ * r))
         ((0 : ℝ →L[ℝ] ℝ).prod (T⁻¹ • ContinuousLinearMap.id ℝ ℝ)) r :=
