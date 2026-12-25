@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.Basic
 public import TauCeti.QuantumGroups.QuantumPlane.HomogeneousModule
 
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IntegralForm

@@ -152,16 +152,10 @@ theorem integralFormGenerators_subset_smul_mem_span [Module ℤ[T;T⁻¹] M]
       fun y c m _ => smul_mem_span_of_forall_smul_mem
         (htorus _ (toralBinomial_mem_integralFormTorus D y c m))⟩
   -- For general `v` the simple-coroot binomials need not lie in the toral part.
-  by_cases hm : quantumFactorial (v ^ D.symmetrizer i) m = 0
-  · rw [simpleToralBinomial_def, toralBinomial_eq_zero_of_quantumFactorial_eq_zero D v hm,
-      zero_smul]
-    exact Submodule.zero_mem _
-  · obtain ⟨mu, hmu⟩ := hs w hw
-    rw [simpleToralBinomial_def, toralBinomial_simpleTorus_smul_eq_laurentEval_smul
-      (val_laurentParameterUnit K) hmu i 0 hm, ← zpow_natCast,
-      ← laurentEval_comp_mapDomainAlgHom_mulRight, AlgHom.comp_apply,
-      ← algebraMap_eq_laurentEval_laurentParameter, algebraMap_smul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span hw)
+  obtain ⟨mu, hmu⟩ := hs w hw
+  obtain ⟨a, ha⟩ := exists_toralBinomial_simpleTorus_smul_eq hmu i 0 m
+  rw [simpleToralBinomial_def, ha, algebraMap_smul]
+  exact Submodule.smul_mem _ a (Submodule.subset_span hw)
 
 end IntegralForm
 
