@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Function.L2Space
@@ -72,6 +73,8 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
 * `MeasureTheory.Measure.measure_le_mul_add_measure_lt_rnDeriv`,
   `MeasureTheory.Measure.measureReal_le_mul_add_measureReal_lt_rnDeriv`: for `μ ≪ ν`,
   `μ(A) ≤ C ν(A) + μ{dμ/dν > C}`.
+* `MeasureTheory.Measure.measureReal_eq_setIntegral_rnDeriv_add_singularPart`: the mass of a set
+  under a finite `μ` is the integral of `dμ/dν` plus the mass of the singular part.
 -/
 
 public section
@@ -280,5 +283,13 @@ theorem measureReal_le_mul_add_measureReal_lt_rnDeriv {μ ν : Measure α} [IsFi
   have h := ENNReal.toReal_mono (by finiteness) (measure_le_mul_add_measure_lt_rnDeriv hμν hA C)
   rwa [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul,
     ENNReal.coe_toReal] at h
+
+/-- For a finite measure `μ` and a σ-finite measure `ν`, the `μ`-mass of a set splits into the
+integral of `dμ/dν` and the mass of the singular part. -/
+theorem measureReal_eq_setIntegral_rnDeriv_add_singularPart (μ ν : Measure α) [IsFiniteMeasure μ]
+    [SigmaFinite ν] (s : Set α) :
+    μ.real s = ∫ x in s, (μ.rnDeriv ν x).toReal ∂ν + (μ.singularPart ν).real s := by
+  rw [setIntegral_toReal_rnDeriv_eq_withDensity, add_comm, ← measureReal_add_apply,
+    ← haveLebesgueDecomposition_add]
 
 end MeasureTheory.Measure
