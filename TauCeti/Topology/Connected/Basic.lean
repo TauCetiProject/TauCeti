@@ -78,6 +78,9 @@ point `s` either vanishes identically or has no zero other than that point
 (`TauCeti.eq_zero_of_eventually_eq_zero_of_forall_eventually`). No continuity is needed: the set
 of points near which `s` vanishes is open and closed.
 
+The quotient of a preconnected space by any setoid, such as an orbit space, is preconnected
+(`Quotient.instPreconnectedSpace`).
+
 In a `T₁` space, the connected component `connectedComponentIn s x` of a point isolated in `s` is
 the point itself (`TauCeti.connectedComponentIn_eq_singleton`): the component is covered by the
 open sets `{x}ᶜ` and a neighbourhood of `x` meeting `s` only at `x`, whose intersection misses `s`.
@@ -448,6 +451,12 @@ theorem IsOpenMap.isPreconnected_preimage {β : Type*} [TopologicalSpace β] {f 
   obtain ⟨z, hz, hzuv⟩ := hfib _ hcs u v hu hv (fun z hz ↦ hsuv (hfs hz))
     ⟨c, rfl, hcu⟩ ⟨d, hdc, hdv⟩
   exact hne ⟨z, hfs hz, hzuv⟩
+
+/-- The quotient of a preconnected space by any setoid is preconnected, as the image of the
+quotient map. This is the preconnected analogue of Mathlib's `Quotient.instConnectedSpace`. -/
+instance Quotient.instPreconnectedSpace {s : Setoid α} [PreconnectedSpace α] :
+    PreconnectedSpace (Quotient s) :=
+  Quotient.mk_surjective.denseRange.preconnectedSpace continuous_quot_mk
 
 namespace TauCeti
 

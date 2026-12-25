@@ -214,14 +214,14 @@ theorem _root_.ProperSMul.exists_isCompl_orbitTangent_forall_mfderiv_smul_eq {x 
     rw [hstab] at hku
     obtain ⟨k', hk', rfl⟩ := hku
     exact hk'
-  -- As `k` acts linearly on `V`, it fixes all of `V`.
-  have hc : Tendsto (fun c : ℝ ↦ c • u) (𝓝[≠] 0) (𝓝 0) :=
-    ((continuous_id.smul continuous_const).tendsto' (0 : ℝ) (0 : V) (zero_smul ℝ u)).mono_left
-      nhdsWithin_le_nhds
-  obtain ⟨c, hcu, hc0⟩ := ((hc.eventually hfix).and self_mem_nhdsWithin).exists
-  have h := hVK ⟨k, hk⟩ (c • u)
-  rw [hcu, map_smul] at h
-  exact (smul_right_injective _ hc0 (h.trans (map_smul _ c _))).symm
+  -- The tangent map of `k` agrees with the inclusion of `V` near `0`, hence on all of `V`.
+  have htop : LinearMap.eqLocus
+      ((mfderiv I' I' (fun y : M ↦ k • y) x).toLinearMap ∘ₗ V.subtype : V →ₗ[ℝ] E') V.subtype =
+        ⊤ := by
+    refine Submodule.eq_top_of_nonempty_interior' _ ⟨0, mem_interior_iff_mem_nhds.2 ?_⟩
+    filter_upwards [hfix] with u hu
+    exact (hVK ⟨k, hk⟩ u).symm.trans (congrArg V.subtypeL hu)
+  exact LinearMap.mem_eqLocus.1 (Submodule.eq_top_iff'.1 htop u)
 
 include I I' in
 /-- **At a principal point the slice representation is trivial.** Let `x` be a principal point of a
@@ -237,15 +237,17 @@ theorem _root_.ProperSMul.exists_mem_orbitTangent_mfderiv_smul_eq_add {x : M}
   obtain ⟨_, hw, u, hu, rfl⟩ :=
     Submodule.mem_sup.mp (hVc.sup_eq_top.symm ▸ Submodule.mem_top : v ∈ _ ⊔ _)
   obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ x).mp hw
-  -- The tangent map of `k` sends `ξ_M(x)` to `(Ad_k ξ)_M(k • x)`, and `k • x = x`. The tangent
-  -- spaces at `k • x` and at `x` are both the model space `E'` by definition.
+  -- As `k` fixes `x`, its tangent map at `x` sends `ξ_M(x)` to `(Ad_k ξ)_M(x)`.
+  have hd (g : G) (_ : g ∈ stabilizer G x) : MDifferentiableAt I' I' (fun y : M ↦ g • y) x :=
+    (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := 1) g).mdifferentiableAt
+      one_ne_zero
   have hξ : mfderiv I' I' (fun y : M ↦ k • y) x (InfinitesimalAction.fundamental I G I' M ξ x) =
       (InfinitesimalAction.fundamental I G I' M (Lie.adjointContinuousLinearMap (I := I) k ξ) x :
         E') := by
+    have h := tangentRepresentation_fundamentalVectorField hd ⟨k, hk⟩ ξ
+    rw [tangentRepresentation_apply] at h
     simp only [InfinitesimalAction.fundamental_apply]
-    exact (mfderiv_smul_fundamentalVectorField k ξ x).trans <|
-      congrArg (fun y : M ↦ (fundamentalVectorField I'
-        (Lie.adjointContinuousLinearMap (I := I) k ξ) y : E')) (mem_stabilizer_iff.mp hk)
+    exact h
   refine ⟨_, sub_mem (InfinitesimalAction.mem_orbitTangent _ x
     (Lie.adjointContinuousLinearMap (I := I) k ξ)) hw, ?_⟩
   refine (map_add _ _ _).trans ((congrArg₂ (fun a b : E' ↦ a + b) hξ (hV k hk u hu)).trans ?_)

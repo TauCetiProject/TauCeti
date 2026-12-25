@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.ReducedSpa
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure.Integral
 public import TauCeti.Geometry.Symplectic.Manifold.Volume.Polynomial
 
-import TauCeti.Topology.Algebra.GroupAction.ConnectedComponents
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Reduced volumes are polynomial over a star-shaped set of regular values

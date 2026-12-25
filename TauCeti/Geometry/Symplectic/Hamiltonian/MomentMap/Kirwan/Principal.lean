@@ -114,23 +114,21 @@ private abbrev CrossSectionAt (h : σ.IsEquivariantMomentMap μ) (p : GroupLieAl
   {x : M // x ∈ h.kirillovOpens (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) ∧
     μ x ∈ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)).dualAnnihilator}
 
-include hD hB hsep hF in
-omit [I.Boundaryless] [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M] in
+include hD hT hB hsep hF ht hX in
+omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M] in
 /-- The stabilizer of a point `y` lies in `G_p` as soon as some `k` in `G_p` moves `y` to a point
-with value `B q`, for a point `q` of the open star of `p`. -/
+with value `B q`, for a point `q` of the closed Weyl chamber in the open star of `p`. -/
 private theorem stabilizer_le_of_apply_smul_eq (h : σ.IsEquivariantMomentMap μ) {p q : t} {k : G}
     (hk : k ∈ (coadjointRepresentation ℝ I G).stabilizer (B p))
-    (hpq : ∀ i, α i p ≠ 0 → α i q ≠ 0) {y : M} (hy : μ (k • y) = B q) :
+    (hpq : ∀ i, α i p ≠ 0 → α i q ≠ 0) (hq : q ∈ closedChamber α X) {y : M}
+    (hy : μ (k • y) = B q) :
     stabilizer G y ≤ (coadjointRepresentation ℝ I G).stabilizer (B p) := by
   intro g hg
-  have hV (i : ι) : F i ≠ ⊥ := Submodule.one_le_finrank_iff.mp (one_le_two.trans (hF i).ge)
-  have hle := (hD.stabilizer_coadjointRepresentation_apply_le_iff hB hsep hV q p).2
-    fun i hi ↦ not_not.mp fun hp ↦ hpq i hp hi
-  -- `k g k⁻¹` fixes `k • y`, hence its value `B q`.
-  have hconj : k * g * k⁻¹ ∈ (coadjointRepresentation ℝ I G).stabilizer (B q) := by
-    rw [Representation.mem_stabilizer, ← hy, ← h.apply_smul, smul_smul, inv_mul_cancel_right,
-      mul_smul, mem_stabilizer_iff.mp hg]
-  simpa [mul_assoc] using mul_mem (mul_mem (inv_mem hk) (hle hconj)) hk
+  -- `k g k⁻¹` fixes `k • y`, whose value is `B q`.
+  have hconj := hD.mem_stabilizer_of_apply_smul_eq_of_forall_apply_ne_zero hT hB hsep hF ht hX
+    h.apply_smul hpq hq hq hy (g := k * g * k⁻¹)
+    (by rw [smul_smul, inv_mul_cancel_right, mul_smul, mem_stabilizer_iff.mp hg, hy])
+  simpa [mul_assoc] using mul_mem (mul_mem (inv_mem hk) hconj) hk
 
 include hD hT hB hsep hF ht hX in
 /-- **The isotropy algebra is constant on the cross-section near a principal point.** Let `p` be a
@@ -171,11 +169,11 @@ private theorem eventually_isotropy_eq (h : σ.IsEquivariantMomentMap μ)
   filter_upwards [hD.eventually_exists_mem_stabilizer_apply_smul_eq hT hB hsep hF ht hX p h hσ hp z
       hz,
     continuous_subtypeVal.continuousAt.preimage_mem_nhds (hU.mem_nhds hzU)]
-    with y ⟨k', hk', q, _, hpq, hkq⟩ hyU
+    with y ⟨k', hk', q, hq, hpq, hkq⟩ hyU
   obtain ⟨⟨k, hk⟩, hkmin, hkle⟩ := hstab y hyU
   -- The stabilizer of `k • y` lies in `G_p`, so it is contained in `G_z`, and it equals `G_z`.
   have hleK : stabilizer G (k • (y : M)) ≤ K :=
-    hD.stabilizer_le_of_apply_smul_eq hB hsep hF h (mul_mem hk' (inv_mem hk)) hpq
+    hD.stabilizer_le_of_apply_smul_eq hT hB hsep hF ht hX h (mul_mem hk' (inv_mem hk)) hpq hq
       (by rwa [mul_smul, inv_smul_smul])
   -- The action of an element `⟨g, _⟩` of `K` is that of `g` (`Subgroup.mk_smul`, true by `rfl`),
   -- so `g ∈ G_{k • y}` is membership of `⟨g, _⟩` in the stabilizer for `K`.

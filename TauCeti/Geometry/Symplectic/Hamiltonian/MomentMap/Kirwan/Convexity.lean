@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.ClosedCha
 
 import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType.Principal.Connected
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Principal
-import TauCeti.Topology.Algebra.GroupAction.ConnectedComponents
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Kirwan's convexity theorem
