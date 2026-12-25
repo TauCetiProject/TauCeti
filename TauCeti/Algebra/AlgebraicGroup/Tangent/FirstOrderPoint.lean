@@ -41,6 +41,9 @@ public section
 
 open TauCeti WithConv TrivSqZeroExt DualNumber
 
+-- The commutator bracket on the convolution algebra, used by `Derivation.toConvLieHom`.
+attribute [local instance 100] LieRing.ofAssociativeRing
+
 namespace Derivation
 
 variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing B] [Algebra R B]
@@ -117,27 +120,15 @@ private theorem toConv_toLinearMap_firstOrderPoint_inv
   rw [← firstOrderPoint_neg, toConv_toLinearMap_firstOrderPoint, Derivation.coe_neg_linearMap,
     LinearMap.comp_neg, toConv_neg, smul_neg, ← sub_eq_add_neg]
 
-/-- Scalar multiplication of tangent vectors, in the convolution algebra. -/
-private theorem toConv_algEquivSelf_comp_smul (b : B)
-    (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
-        (↑(b • x) : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) =
-      b • toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
-        (x : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) := by
-  refine ofConv_injective (LinearMap.ext fun a ↦ ?_)
-  simpa [-Bialgebra.CounitAlgebra.algEquivSelf_apply] using
-    algEquivSelf_derivation_smul_apply b x a
-
 /-- **The adjoint action of a first-order point**: `Ad (1 + s x) d = d + s ⁅x, d⁆`. -/
 theorem adDerivation_firstOrderPoint (x d : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     adDerivation B
         ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm (firstOrderPoint s hs x)) d =
       d + s • ⁅x, d⁆ := by
-  apply toConv_algEquivSelf_comp_injective
-  beta_reduce
-  rw [toConv_algEquivSelf_comp_adDerivation, toConv_toLinearMap_firstOrderPoint,
-    toConv_toLinearMap_firstOrderPoint_inv, Derivation.coe_add_linearMap, LinearMap.comp_add,
-    toConv_add, toConv_algEquivSelf_comp_smul, toConv_algEquivSelf_comp_lie]
+  apply toConvLieHom_injective
+  rw [map_add, _root_.map_smul, LieHom.map_lie, LieRing.of_associative_ring_bracket,
+    toConvLieHom_apply, toConv_algEquivSelf_comp_adDerivation, toConv_toLinearMap_firstOrderPoint,
+    toConv_toLinearMap_firstOrderPoint_inv, ← toConvLieHom_apply, ← toConvLieHom_apply]
   simp only [add_mul, mul_sub, one_mul, mul_one, smul_mul_assoc, mul_smul_comm, smul_add, smul_smul,
     hs, zero_smul, smul_sub]
   abel
@@ -156,12 +147,10 @@ theorem pointRightLogDeriv_firstOrderPoint (D : Derivation R B B) (hD : s * D s 
     refine ofConv_injective (LinearMap.ext fun a ↦ ?_)
     simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply, algEquivSelf_tangentDeriv_apply, add_comm,
       mul_comm]
-  apply toConv_algEquivSelf_comp_injective
-  beta_reduce
-  rw [toConv_algEquivSelf_comp_pointRightLogDeriv, h, toConv_toLinearMap_firstOrderPoint_inv,
-    tangentDeriv_smul, Derivation.coe_add_linearMap, LinearMap.comp_add, toConv_add,
-    toConv_algEquivSelf_comp_smul, toConv_algEquivSelf_comp_smul]
-  simp only [add_mul, mul_sub, mul_one, smul_mul_assoc, mul_smul_comm, smul_add, smul_smul, hs,
-    hD, zero_smul, add_zero, sub_zero]
+  apply toConvLieHom_injective
+  rw [tangentDeriv_smul, map_add, _root_.map_smul, _root_.map_smul, toConvLieHom_apply,
+    toConv_algEquivSelf_comp_pointRightLogDeriv, h, toConv_toLinearMap_firstOrderPoint_inv]
+  simp only [← toConvLieHom_apply, add_mul, mul_sub, mul_one, smul_mul_assoc, mul_smul_comm,
+    smul_add, smul_smul, hs, hD, zero_smul, add_zero, sub_zero]
 
 end Derivation

@@ -100,8 +100,7 @@ theorem mul_envelopingι_mem_orderLeftIdeal {M : ℤ} {x : C} (hx : x ∈ orderS
 def orderQuotientMulRight (M : ℤ) (x : orderLieSubalgebra R L 0) :
     Module.End U (U ⧸ orderLeftIdeal Φ hΦ hΦs a M) :=
   Submodule.mapQ _ _ (LinearMap.toSpanSingleton U U (envelopingι c a x)) fun _ hb ↦
-    mul_envelopingι_mem_orderLeftIdeal
-      (by simpa using (mem_orderLieSubalgebra R L 0 _).mp x.property) hb
+    mul_envelopingι_mem_orderLeftIdeal (coe_mem_orderSubmodule_zero x) hb
 
 /-- Right multiplication by `x` sends the class of `b` to the class of `b * ι(x)`. -/
 @[simp]
@@ -150,8 +149,7 @@ def orderQuotientAdjoint (M : ℤ) :
     -- The generators of two positive currents commute up to the generator of their bracket.
     have h := envelopingι_mul_sub_mul_residuePairing Φ hΦ hΦs a (x : C) y
     rw [residuePairing_eq_zero_of_mem_orderSubmodule_zero R L Φ
-      (by simpa using (mem_orderLieSubalgebra R L 0 _).mp x.property)
-      (by simpa using (mem_orderLieSubalgebra R L 0 _).mp y.property), mul_zero, map_zero,
+      (coe_mem_orderSubmodule_zero x) (coe_mem_orderSubmodule_zero y), mul_zero, map_zero,
       add_zero] at h
     rw [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, mul_apply_eq_comp,
       mul_apply_eq_comp]
@@ -241,8 +239,7 @@ theorem orderQuotientAdjoint_eq_lsmul_iff {M : ℤ} (x : orderLieSubalgebra K L 
     orderQuotientAdjoint_apply_of_mem_orderSubmodule hx q⟩
   -- For `M < 0` every positive current has order at least `M`.
   rcases lt_or_ge M 0 with hM | hM
-  · exact orderSubmodule_antitone K L hM.le
-      (by simpa using (mem_orderLieSubalgebra K L 0 _).mp x.property)
+  · exact orderSubmodule_antitone K L hM.le (coe_mem_orderSubmodule_zero x)
   -- Compare the two actions on the class of `1`, which the adjoint action kills.
   have h₁ := LinearMap.congr_fun h (Submodule.Quotient.mk 1)
   rw [orderQuotientAdjoint_mk_one, Algebra.lsmul_coe] at h₁

@@ -59,9 +59,9 @@ constructed here. A bound on the length of words alone would not suffice: in `Q_
 The adjoint action is rational in the same sense, now for all the positive currents and for every
 `M`: every vector of `Q_M` lies in a finitely generated submodule stable under the adjoint action,
 which factors on it through a finite jet and is nilpotent on the currents of positive order
-(`TauCeti.CurrentAlgebra.exists_mem_fg_submodule_orderQuotientAdjoint`). The left action
-has this property only for the currents of order at least `M`: over a field, the vectors `x_mᵏ v`,
-for `k ≥ 0`, a mode of order `0 ≤ m < M` and `x ≠ 0`, are linearly independent.
+(`TauCeti.CurrentAlgebra.exists_mem_fg_submodule_orderQuotientAdjoint_jet_nilpotent`). The left
+action has this property only for the currents of order at least `M`: over a field, the vectors
+`x_mᵏ v`, for `k ≥ 0`, a mode of order `0 ≤ m < M` and `x ≠ 0`, are linearly independent.
 
 ## Main definitions
 
@@ -79,9 +79,10 @@ for `k ≥ 0`, a mode of order `0 ≤ m < M` and `x ≠ 0`, are linearly indepen
 * `TauCeti.CurrentAlgebra.exists_mem_fg_submodule_jet_nilpotent`: every vector of `U / I_M`, for
   `M > 0`, lies in a finitely generated stable submodule on which the action of the currents of
   order at least `M` factors through a finite jet and is nilpotent.
-* `TauCeti.CurrentAlgebra.exists_mem_fg_submodule_orderQuotientAdjoint`: every vector of `U / I_M`
-  lies in a finitely generated submodule stable under the adjoint action of the positive currents,
-  on which that action factors through a finite jet.
+* `TauCeti.CurrentAlgebra.exists_mem_fg_submodule_orderQuotientAdjoint_jet_nilpotent`: every vector
+  of `U / I_M` lies in a finitely generated submodule stable under the adjoint action of the
+  positive currents, on which that action factors through a finite jet and is nilpotent on the
+  currents of positive order.
 * `TauCeti.CurrentAlgebra.exists_orderQuotientAdjoint_pow_apply_eq_zero`: the adjoint operators of
   the currents of positive order are locally nilpotent.
 
@@ -244,8 +245,8 @@ private theorem orderQuotientAdjoint_mk_list_prod_mem {M : ℤ} (hM : 0 ≤ M) (
       refine depthSubmodule_mono Φ hΦ hΦs a M (by omega)
         (envelopingι_smul_mem_depthSubmodule_of_forall hM hq (fun N' hN' u hu ↦ ?_)
           (lie_mem_orderSubmodule R L hx hy))
-      have hu' : u ∈ orderLieSubalgebra R L 0 := (mem_orderLieSubalgebra R L 0 u).mpr
-        (by simpa using orderSubmodule_antitone R L (hM.trans hN') hu)
+      have hu' : u ∈ orderLieSubalgebra R L 0 := (mem_orderLieSubalgebra_zero R L u).mpr
+        (orderSubmodule_antitone R L (hM.trans hN') hu)
       rw [← orderQuotientAdjoint_apply_of_mem_orderSubmodule (x := ⟨u, hu'⟩)
         (orderSubmodule_antitone R L hN' hu)]
       exact ih hl' hu le_rfl
@@ -276,8 +277,8 @@ theorem envelopingι_smul_mem_depthSubmodule_sub {M N n : ℤ} (hM : 0 ≤ M) (h
     (hu : u ∈ orderSubmodule R L N) {q : U ⧸ orderLeftIdeal Φ hΦ hΦs a M}
     (hq : q ∈ depthSubmodule Φ hΦ hΦs a M n) :
     envelopingι c a u • q ∈ depthSubmodule Φ hΦ hΦs a M (n - N) := by
-  have hu' : u ∈ orderLieSubalgebra R L 0 := (mem_orderLieSubalgebra R L 0 u).mpr
-    (by simpa using orderSubmodule_antitone R L (hM.trans hN) hu)
+  have hu' : u ∈ orderLieSubalgebra R L 0 := (mem_orderLieSubalgebra_zero R L u).mpr
+    (orderSubmodule_antitone R L (hM.trans hN) hu)
   rw [← orderQuotientAdjoint_apply_of_mem_orderSubmodule (x := ⟨u, hu'⟩)
     (orderSubmodule_antitone R L hN hu)]
   exact orderQuotientAdjoint_mem_depthSubmodule_sub hM hu hq
@@ -455,8 +456,8 @@ theorem orderQuotientAdjoint_mem_depthSubmodule {M n : ℤ} (hM : 0 ≤ M)
     (x : orderLieSubalgebra R L 0) {q : U ⧸ orderLeftIdeal Φ hΦ hΦs a M}
     (hq : q ∈ depthSubmodule Φ hΦ hΦs a M n) :
     orderQuotientAdjoint Φ hΦ hΦs a M x q ∈ depthSubmodule Φ hΦ hΦs a M n := by
-  simpa using orderQuotientAdjoint_mem_depthSubmodule_sub (N := 0) hM
-    (by simpa using (mem_orderLieSubalgebra R L 0 _).mp x.property) hq
+  simpa using
+    orderQuotientAdjoint_mem_depthSubmodule_sub hM (coe_mem_orderSubmodule_zero x) hq
 
 /-- A product of `k` adjoint operators of currents of order at least `N` lowers the depth by `k N`,
 when `M ≥ 0`. -/
@@ -488,12 +489,24 @@ private theorem factor_list_prod_orderQuotientAdjoint {M N : ℤ} (h : M ≤ N)
     rw [List.map_cons, List.prod_cons, List.map_cons, List.prod_cons, mul_apply_eq_comp,
       mul_apply_eq_comp, factor_orderQuotientAdjoint Φ hΦ hΦs a h, ih]
 
+/-- Products of more than `n` adjoint operators of currents of positive order kill the image in
+`U / I_M` of the depth-`n` submodule of `U / I_(max M 0)`. -/
+private theorem list_prod_orderQuotientAdjoint_factor_eq_zero {M n : ℤ}
+    {xs : List (orderLieSubalgebra R L 0)} (hxs : ∀ x ∈ xs, (x : C) ∈ orderSubmodule R L 1)
+    (hn : n < xs.length) {q : U ⧸ orderLeftIdeal Φ hΦ hΦs a (max M 0)}
+    (hq : q ∈ depthSubmodule Φ hΦ hΦs a (max M 0) n) :
+    (xs.map (orderQuotientAdjoint Φ hΦ hΦs a M)).prod
+      (Submodule.factor (orderLeftIdeal_antitone Φ hΦ hΦs a (le_max_left M 0)) q) = 0 := by
+  have h := list_prod_orderQuotientAdjoint_mem_depthSubmodule (le_max_right M 0) hxs hq
+  rw [depthSubmodule_eq_bot (by omega), Submodule.mem_bot] at h
+  rw [← factor_list_prod_orderQuotientAdjoint (le_max_left M 0), h, map_zero]
+
 /-- **Every vector of a congruence quotient lies in a finite window of the adjoint action.** For `L`
 a finite `R`-module, every vector of `U / I_M` lies in a finitely generated `R`-submodule `W` which
 is stable under the adjoint action of all positive currents, and for some `N` is killed by the
 adjoint operators of the currents of order at least `N` and by every product of `N` adjoint
 operators of currents of positive order. -/
-theorem exists_mem_fg_submodule_orderQuotientAdjoint {M : ℤ} [Module.Finite R L]
+theorem exists_mem_fg_submodule_orderQuotientAdjoint_jet_nilpotent {M : ℤ} [Module.Finite R L]
     (q : U ⧸ orderLeftIdeal Φ hΦ hΦs a M) :
     ∃ W : Submodule R (U ⧸ orderLeftIdeal Φ hΦ hΦs a M), q ∈ W ∧ W.FG ∧
       (∀ x, ∀ w ∈ W, orderQuotientAdjoint Φ hΦ hΦs a M x w ∈ W) ∧
@@ -518,9 +531,7 @@ theorem exists_mem_fg_submodule_orderQuotientAdjoint {M : ℤ} [Module.Finite R 
     rw [depthSubmodule_eq_bot (by omega), Submodule.mem_bot] at h
     exact (factor_orderQuotientAdjoint Φ hΦ hΦs a hM x w).symm.trans (by rw [h, map_zero])
   · rintro xs hxs hlen _ ⟨w, hw, rfl⟩
-    have h := list_prod_orderQuotientAdjoint_mem_depthSubmodule h0 hxs hw
-    rw [depthSubmodule_eq_bot (by omega), Submodule.mem_bot] at h
-    exact (factor_list_prod_orderQuotientAdjoint hM xs w).symm.trans (by rw [h, map_zero])
+    exact list_prod_orderQuotientAdjoint_factor_eq_zero hxs (by omega) hw
 
 /-- **The adjoint operators of the currents of positive order are locally nilpotent** on
 `U / I_M`, for every `M`. -/
@@ -529,15 +540,12 @@ theorem exists_orderQuotientAdjoint_pow_apply_eq_zero {M : ℤ}
     (q : U ⧸ orderLeftIdeal Φ hΦ hΦs a M) :
     ∃ k : ℕ, (orderQuotientAdjoint Φ hΦ hΦs a M x ^ k) q = 0 := by
   -- For `M < 0` project from `U / I_0`, where the depth filtration is available.
-  have hM : M ≤ max M 0 := le_max_left M 0
-  have h0 : 0 ≤ max M 0 := le_max_right M 0
-  obtain ⟨q, rfl⟩ := Submodule.factor_surjective (orderLeftIdeal_antitone Φ hΦ hΦs a hM) q
-  obtain ⟨n, hq⟩ := exists_mem_depthSubmodule h0 q
-  have h := list_prod_orderQuotientAdjoint_mem_depthSubmodule h0
-    (xs := List.replicate (n.toNat + 1) x) (fun y hy ↦ List.eq_of_mem_replicate hy ▸ hx) hq
-  rw [List.length_replicate, depthSubmodule_eq_bot (by omega), Submodule.mem_bot] at h
+  obtain ⟨q, rfl⟩ :=
+    Submodule.factor_surjective (orderLeftIdeal_antitone Φ hΦ hΦs a (le_max_left M 0)) q
+  obtain ⟨n, hq⟩ := exists_mem_depthSubmodule (le_max_right M 0) q
   refine ⟨n.toNat + 1, ?_⟩
-  rw [← List.prod_replicate, ← List.map_replicate, ← factor_list_prod_orderQuotientAdjoint hM, h,
-    map_zero]
+  rw [← List.prod_replicate, ← List.map_replicate]
+  exact list_prod_orderQuotientAdjoint_factor_eq_zero
+    (fun y hy ↦ List.eq_of_mem_replicate hy ▸ hx) (by rw [List.length_replicate]; omega) hq
 
 end TauCeti.CurrentAlgebra

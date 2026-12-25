@@ -180,10 +180,9 @@ theorem loopCompletedEnvelopingAut_firstOrderLoop (x : C) :
       derivationLieAlgebra.firstOrderAlgEquiv_apply, coe_innerDerivation, LieAlgebra.ad_apply,
       Ring.lie_def]
   · -- On a current, both sides are the image of the action on `U`.
-    rw [← loopEnvelopingAut_envelopingι, loopEnvelopingAut_firstOrderLoop, AlgEquiv.coe_toAlgHom,
-      derivationLieAlgebra.firstOrderAlgEquiv_apply, derivationLieAlgebra.firstOrderAlgEquiv_apply,
-      coe_innerDerivation, coe_innerDerivation, LieAlgebra.ad_apply, LieAlgebra.ad_apply,
-      Ring.lie_def, Ring.lie_def, map_add, map_smul, map_sub, map_mul, map_mul]
+    rw [← loopEnvelopingAut_envelopingι, loopEnvelopingAut_firstOrderLoop]
+    simp only [AlgEquiv.coe_toAlgHom, derivationLieAlgebra.firstOrderAlgEquiv_apply,
+      coe_innerDerivation, LieAlgebra.ad_apply, Ring.lie_def, map_add, map_smul, map_sub, map_mul]
 
 /-- **The derivative of the action of the loops without poles on the congruence quotient** `U / I_M`
 is the adjoint action `ad(x) = left(x) - right(x)`: the class of `(1 + e x) · b` is `q + e ad(x) q`,
