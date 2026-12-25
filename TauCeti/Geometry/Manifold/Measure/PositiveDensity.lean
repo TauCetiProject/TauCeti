@@ -61,6 +61,8 @@ positive constant factor.
 * `TauCeti.IsPositiveDensityMeasure.exists_eq_withDensity`: conversely, on a second countable
   manifold any two positive continuous density measures differ by a strictly positive continuous
   weight, `μ' = ρ μ`.
+* `TauCeti.IsPositiveDensityMeasure.exists_restrict_le_smul_of_isCompact`: on a compact set, any
+  two positive continuous density measures are bounded by constant multiples of each other.
 
 ## References
 
@@ -276,6 +278,34 @@ private theorem IsPositiveDensityMeasure.exists_restrict_extChartAt_source_eq_wi
   refine withDensity_congr_ae ?_
   filter_upwards [ae_restrict_mem (measurableSet_extChartAt_target x)] with y hy
   rw [div_mul_cancel₀ _ (hwpos y hy).ne']
+
+/-- **Comparison on compact sets.** On a compact set, a positive continuous density measure is at
+most a constant multiple of any other. Exchanging the two measures gives the reverse bound. -/
+theorem IsPositiveDensityMeasure.exists_restrict_le_smul_of_isCompact [FiniteDimensional ℝ E]
+    {μ' : Measure M} (hμ : IsPositiveDensityMeasure I μ) (hμ' : IsPositiveDensityMeasure I μ')
+    {K : Set M} (hK : IsCompact K) : ∃ C : ℝ≥0, μ'.restrict K ≤ C • μ.restrict K := by
+  refine hK.induction_on (p := fun s ↦ ∃ C : ℝ≥0, μ'.restrict s ≤ C • μ.restrict s)
+    ⟨0, by simp⟩ (fun s t hst ⟨C, hC⟩ ↦ ⟨C, ?_⟩) ?_ fun x _ ↦ ?_
+  · simpa only [Measure.restrict_smul, Measure.restrict_restrict_of_subset hst] using
+      Measure.restrict_mono_measure hC s
+  · rintro s t ⟨C, hC⟩ ⟨C', hC'⟩
+    refine ⟨C + C', (Measure.restrict_union_le s t).trans ?_⟩
+    rw [add_smul]
+    exact add_le_add (hC.trans (by gcongr; exact subset_union_left))
+      (hC'.trans (by gcongr; exact subset_union_right))
+  · -- Near `x` the density of `μ'` with respect to `μ` is less than its value at `x` plus one.
+    obtain ⟨r, hrc, -, hr⟩ := hμ.exists_restrict_extChartAt_source_eq_withDensity hμ' x
+    have hsrc := extChartAt_source_mem_nhds (I := I) x
+    obtain ⟨V, hV, hVo, hxV⟩ := mem_nhds_iff.1 <| Filter.inter_mem hsrc <|
+      (hrc.continuousAt hsrc).eventually_lt_const (lt_add_one (r x))
+    refine ⟨V, mem_nhdsWithin_of_mem_nhds (hVo.mem_nhds hxV), (r x + 1).toNNReal, ?_⟩
+    rw [← Measure.restrict_restrict_of_subset fun z hz ↦ (hV hz).1, hr,
+      restrict_withDensity hVo.measurableSet,
+      Measure.restrict_restrict_of_subset fun z hz ↦ (hV hz).1]
+    refine (withDensity_mono (g := fun _ ↦ ENNReal.ofReal (r x + 1)) <|
+      ae_restrict_of_forall_mem hVo.measurableSet fun z hz ↦
+        ENNReal.ofReal_le_ofReal (hV hz).2.le).trans_eq ?_
+    rw [withDensity_const, ENNReal.ofReal, Measure.coe_nnreal_smul]
 
 /-- **Comparison of density measures.** On a second countable manifold, any two positive
 continuous density measures differ by a strictly positive continuous weight: `μ' = ρ μ`. -/

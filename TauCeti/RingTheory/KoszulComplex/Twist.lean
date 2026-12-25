@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.KoszulComplex.Commuting
+public import TauCeti.RingTheory.KoszulComplex.CochainComplex
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 
 /-!
 # Twisting a Koszul complex by commuting automorphisms
@@ -20,7 +21,8 @@ If the `u i` are automorphisms, the twist is a linear equivalence
 (`TauCeti.koszulCochainTwistEquiv`). It maps the cochains of each degree onto themselves and the
 cocycles and coboundaries of `D` onto those of the twisted family, so it induces an isomorphism of
 Koszul cohomology (`TauCeti.koszulCohomologyTwistEquiv`). If the `D i` commute pairwise, so do
-the `u i * D i` (`Pairwise.pairwise_commute_mul` in `TauCeti.Algebra.Group.Commute.Pairwise`).
+the `u i * D i` (`Pairwise.pairwise_commute_mul` in `TauCeti.Algebra.Group.Commute.Pairwise`), and
+the twist is an isomorphism of cochain complexes (`TauCeti.koszulCochainComplexTwistIso`).
 
 No commutation of `u i` with `D i` is assumed. In the comparison of framed q-de Rham and de Rham
 complexes after rationalisation, `D i` is the partial derivative `∂ᵢ` and `u i` is a power series
@@ -33,6 +35,7 @@ in `∂ᵢ ∘ Tᵢ`, which does not commute with `∂ᵢ`.
 * `TauCeti.koszulCochainTwistEquiv u hu`: the twist by a pairwise commuting family of
   automorphisms, as a linear equivalence.
 * `TauCeti.koszulCohomologyTwistEquiv`: the isomorphism of Koszul cohomology induced by the twist.
+* `TauCeti.koszulCochainComplexTwistIso`: the twist as an isomorphism of cochain complexes.
 
 ## Main results
 
@@ -51,7 +54,7 @@ in `∂ᵢ ∘ Tᵢ`, which does not commute with `∂ᵢ`.
 
 public section
 
-open Finset Function
+open CategoryTheory Finset Function
 
 namespace TauCeti
 
@@ -120,6 +123,17 @@ theorem map_koszulCochainTwistEquiv_koszulCochains (u : ι → (Module.End R M)�
   · simpa using koszulCochainTwist_mem_koszulCochains _ (hu.mono fun _ _ h ↦ h.units_val) hω
   · rw [Submodule.mem_map_equiv]
     simp_all [mem_koszulCochains]
+
+/-- The twist by a family of automorphisms maps the cochains of integer degree `n` onto
+themselves. -/
+theorem map_koszulCochainTwistEquiv_koszulCochainsInt (u : ι → (Module.End R M)ˣ)
+    (hu : Pairwise (Commute on u)) (n : ℤ) :
+    (koszulCochainsInt R ι M n).map
+        (koszulCochainTwistEquiv u hu : (Finset ι → M) →ₗ[R] Finset ι → M) =
+      koszulCochainsInt R ι M n := by
+  obtain ⟨q, rfl⟩ | hn := (le_or_gt 0 n).imp_left Int.eq_ofNat_of_zero_le
+  · simpa using map_koszulCochainTwistEquiv_koszulCochains u hu q
+  · rw [koszulCochainsInt_eq_bot hn, Submodule.map_bot]
 
 variable [LinearOrder ι]
 
@@ -215,11 +229,9 @@ noncomputable def koszulCohomologyTwistEquiv (q : ℕ) :
       (koszulCocycles (fun i ↦ (u i : Module.End R M) * D i) q ⧸
         (koszulCoboundaries (fun i ↦ (u i : Module.End R M) * D i) q).comap
           (koszulCocycles (fun i ↦ (u i : Module.End R M) * D i) q).subtype) :=
-  Submodule.Quotient.equiv _ _
-    (((koszulCochainTwistEquiv u hu).submoduleMap (koszulCocycles D q)).trans
-      (LinearEquiv.ofEq _ _ (map_koszulCochainTwistEquiv_koszulCocycles u hu D huD q))) (by
-    ext ω
-    simp [Submodule.mem_map_equiv, ← map_koszulCochainTwistEquiv_koszulCoboundaries u hu D huD])
+  Submodule.Subquotient.congr (koszulCochainTwistEquiv u hu)
+    (map_koszulCochainTwistEquiv_koszulCocycles u hu D huD q)
+    (map_koszulCochainTwistEquiv_koszulCoboundaries u hu D huD q)
 
 /-- The isomorphism `TauCeti.koszulCohomologyTwistEquiv` sends the class of a cocycle `ω` to the
 class of its twist. -/
@@ -228,12 +240,60 @@ theorem koszulCohomologyTwistEquiv_mk (q : ℕ) (ω : koszulCocycles D q) :
     koszulCohomologyTwistEquiv u hu D huD q (Submodule.Quotient.mk ω) =
       Submodule.Quotient.mk ⟨koszulCochainTwistEquiv u hu ω, by
         rw [← map_koszulCochainTwistEquiv_koszulCocycles u hu D huD q]
-        exact Submodule.mem_map_of_mem ω.prop⟩ := by
-  simp only [koszulCohomologyTwistEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
-  exact congrArg _ (Subtype.ext (by
-    simp only [LinearEquiv.coe_ofEq_apply, LinearEquiv.submoduleMap_apply]))
+        exact Submodule.mem_map_of_mem ω.prop⟩ :=
+  Submodule.Subquotient.congr_mk _ _ _ ω
 
 end Ring
+
+section Complex
+
+universe u v w
+
+variable {R : Type u} [Ring R] {ι : Type w} [LinearOrder ι] {M : Type v} [AddCommGroup M]
+  [Module R M] (u : ι → (Module.End R M)ˣ) (hu : Pairwise (Commute on u))
+  {D D' : ι → Module.End R M} (hD : Pairwise fun i j ↦ Commute (D i) (D j))
+  (hD' : Pairwise fun i j ↦ Commute (D' i) (D' j))
+
+/-- The twist of the cochains of degree `n`, between the terms of the two Koszul complexes. -/
+private noncomputable def koszulCochainComplexTwistX (n : ℤ) :
+    (koszulCochainComplex D hD).X n ≅ (koszulCochainComplex D' hD').X n :=
+  (((koszulCochainTwistEquiv u hu).submoduleMap (koszulCochainsInt R ι M n)).trans
+    (LinearEquiv.ofEq _ _ (map_koszulCochainTwistEquiv_koszulCochainsInt u hu n))).toModuleIso
+
+-- The terms of both complexes are, by definition, the module of cochains of degree `n`.
+private theorem val_koszulCochainComplexTwistX_hom (n : ℤ)
+    (ω : (koszulCochainComplex D hD).X n) :
+    Subtype.val ((koszulCochainComplexTwistX u hu hD hD' n).hom ω) =
+      koszulCochainTwistEquiv u hu (Subtype.val ω) :=
+  rfl
+
+/-- **Twisting by commuting automorphisms does not change the Koszul complex.** Let `u` be a
+pairwise commuting family of automorphisms such that `u i` commutes with `D j` whenever `i ≠ j`,
+and let `D' i = u i * D i`. Multiplying the coefficient of each index set `J` by `∏_{i ∈ J} u i` is
+an isomorphism from the Koszul complex of `D` to that of `D'`. -/
+noncomputable def koszulCochainComplexTwistIso
+    (huD : Pairwise fun i j ↦ Commute (u i : Module.End R M) (D j))
+    (h : ∀ i, D' i = u i * D i) :
+    koszulCochainComplex D hD ≅ koszulCochainComplex D' hD' :=
+  HomologicalComplex.Hom.isoOfComponents (koszulCochainComplexTwistX u hu hD hD')
+    fun i j hij ↦ by
+      obtain rfl : D' = fun i ↦ (u i : Module.End R M) * D i := funext h
+      ext ω
+      refine Subtype.ext ?_
+      rw [ModuleCat.comp_apply, ModuleCat.comp_apply, val_koszulCochainComplexTwistX_hom,
+        koszulCochainComplex_d_apply _ _ hij, koszulCochainComplex_d_apply _ _ hij,
+        val_koszulCochainComplexTwistX_hom,
+        koszulCochainTwistEquiv_koszulCochainDifferential u hu D huD]
+
+/-- The isomorphism `TauCeti.koszulCochainComplexTwistIso` is the twist in every degree. -/
+@[simp]
+theorem koszulCochainComplexTwistIso_hom_f_val
+    (huD : Pairwise fun i j ↦ Commute (u i : Module.End R M) (D j))
+    (h : ∀ i, D' i = u i * D i) (n : ℤ) (ω : (koszulCochainComplex D hD).X n) :
+    Subtype.val ((koszulCochainComplexTwistIso u hu hD hD' huD h).hom.f n ω) =
+      koszulCochainTwistEquiv u hu (Subtype.val ω) :=
+  val_koszulCochainComplexTwistX_hom u hu hD hD' n ω
+
+end Complex
 
 end TauCeti

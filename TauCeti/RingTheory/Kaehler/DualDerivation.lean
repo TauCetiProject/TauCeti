@@ -34,7 +34,8 @@ combination `D = ∑ i, D (s i) • ∂_i` when the coordinates are finite in nu
 * `KaehlerDifferential.exists_basis_D`: over a field `k`, `Ω[k⁄R]` has a basis of exact
   differentials.
 * `Module.Basis.lie_dualDerivation_eq_zero`: the derivations dual to a basis of exact
-  differentials commute.
+  differentials commute; `Module.Basis.pairwise_commute_dualDerivation` is the same statement for
+  the underlying endomorphisms.
 * `Module.Basis.sum_dualDerivation_smul`, `Module.Basis.sum_smul_dualDerivation`: a derivation
   is the combination of the dual derivations with coefficients its values on the coordinates;
   conversely a combination `∑ i, c i • ∂_i` takes the value `c j` at `s_j`
@@ -95,6 +96,17 @@ theorem dualDerivation_apply_of_kaehlerD_eq [DecidableEq ι]
     b.dualDerivation i (s j) = if j = i then 1 else 0 := by
   simp [hs, Finsupp.single_apply, eq_comm]
 
+/-- If `b` is the basis `ds_i` of exact differentials, `∂_i s_i = 1`. -/
+theorem dualDerivation_apply_self_of_kaehlerD_eq
+    (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i) (i : ι) : b.dualDerivation i (s i) = 1 := by
+  simp [hs]
+
+/-- If `b` is the basis `ds_i` of exact differentials, `∂_i s_j = 0` for `i ≠ j`. -/
+theorem pairwise_dualDerivation_apply_eq_zero
+    (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i) :
+    Pairwise fun i j ↦ b.dualDerivation i (s j) = 0 := fun i j h ↦ by
+  simp [hs, h.symm]
+
 /-- If `b` is the basis `ds_i` of exact differentials, a derivation `∂_i` dual to `b` kills the
 value at `s_k` of any derivation `∂_j` dual to `b`, which is `0` or `1`. -/
 theorem dualDerivation_apply_dualDerivation_apply_of_kaehlerD_eq
@@ -124,6 +136,15 @@ theorem lie_dualDerivation_eq_zero (hs : ∀ i, KaehlerDifferential.D R A (s i) 
     simp only [Derivation.commutator_apply,
       dualDerivation_apply_dualDerivation_apply_of_kaehlerD_eq hs, sub_self,
       zero_apply]
+
+/-- If `b` is the basis `ds_i` of exact differentials, the dual derivations commute pairwise as
+endomorphisms. -/
+theorem pairwise_commute_dualDerivation (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i) :
+    Pairwise fun i j ↦
+      Commute (b.dualDerivation i : Module.End R A) (b.dualDerivation j) := fun i j _ ↦
+  commute_iff_lie_eq.2 <| by
+    rw [← Derivation.commutator_coe_linear_map, lie_dualDerivation_eq_zero hs,
+      Derivation.coe_zero_linearMap]
 
 /-- **A derivation in coordinates.** If `b` is a finite basis `ds_i` of exact differentials,
 every derivation `D` of `A` into an `A`-module satisfies `D a = ∑ i, ∂_i a • D (s i)`. -/

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Seminorm
 public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.Topology.MetricSpace.Ultra.Pi
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Ultrametric
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
 

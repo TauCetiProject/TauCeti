@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.CrossProduct
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.GrothendieckSymbol.DegreeOne
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.RelativeProduct
+import TauCeti.Algebra.Homology.Ext.SignComm
 import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.UniversalPoints
@@ -683,9 +684,9 @@ private theorem splitRelative_comp_externalProduct_cocycleClass
   -- Let `S` be the short exact sequence `ℤ[𝔸^1 ∖ 0] ⟶ ℤ[𝔸^1] ⟶ ℤ[𝔸^1] / ℤ[𝔸^1 ∖ 0]`. Up to
   -- `(-1)^d`, `[dT/T]` in dimension `d` commutes with the connecting classes of the sequences
   -- `K ⊗ S`, obtained by tensoring `S` with `K` on the left.
-  have hsign := Witnessed.extClass_sign_comm_cocycleClass _
+  have hsign := Ext.extClass_sign_comm _
     (objectwiseTensor.shortExact_map_flip_evaluation (𝟭 _) (𝕌₁ k).shortExact_free)
-    (exists_symbolRel d) exteriorAddCommGrp d (symbolCocycle d)
+    (Witnessed.cocycleClass.{t} (exists_symbolRel d) exteriorAddCommGrp d (symbolCocycle d))
   -- Move `δ` past `[dT/T]` in dimension `d`, at the cost of the sign `(-1)^d`.
   rw [Ext.externalProduct_extClass_comp_of_sign_comm (𝕌₁ k).shortExact_free _ _ ω rfl hsign,
     Ext.comp_zsmul]

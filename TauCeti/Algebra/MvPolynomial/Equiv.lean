@@ -55,6 +55,8 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
   `MvPolynomial σ R` by `(f)` is `AdjoinRoot (uniqueAlgEquiv R σ f)`.
 * `MvPolynomial.optionEquivLeft_rename_some`: singling out the variable `none`, a polynomial in
   the remaining variables becomes a constant polynomial.
+* `MvPolynomial.degreeOf_coeff_optionEquivLeft_le`: singling out the variable `none` does not raise
+  the degrees in the other variables.
 * `MvPolynomial.monomial_optionElim`: the monomial with exponent `Finsupp.optionElim y f` is the
   monomial with exponent `Finsupp.optionElim 0 f` times `X none ^ y`.
 * `MvPolynomial.optionEquivLeft_aeval_elim`, `MvPolynomial.coeff_optionEquivLeft_aeval_elim`:
@@ -370,6 +372,14 @@ theorem optionEquivLeft_rename_some {σ : Type*} (e : MvPolynomial σ R) :
   | C r => simp
   | add p q hp hq => simp [hp, hq]
   | mul_X p i hp => simp [hp]
+
+/-- The degree in `xⱼ` of a coefficient of `p`, regarded as a polynomial in the variable `none`, is
+at most the degree of `p` in `x_(some j)`. -/
+theorem degreeOf_coeff_optionEquivLeft_le {σ : Type*} (p : MvPolynomial (Option σ) R) (i : ℕ)
+    (j : σ) : degreeOf j ((optionEquivLeft R σ p).coeff i) ≤ degreeOf (some j) p :=
+  degreeOf_le_iff.2 fun m hm ↦ by
+    simpa using degreeOf_le_iff.1 (le_refl (degreeOf (some j) p)) _
+      ((mem_support_coeff_optionEquivLeft R).1 hm)
 
 /-- A monomial in the variables `Option σ` whose exponent is `y` at `none` and `f` on the `some`
 variables is the monomial with exponent `f` on the `some` variables times `X none ^ y`. -/

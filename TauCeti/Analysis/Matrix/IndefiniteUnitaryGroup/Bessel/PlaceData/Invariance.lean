@@ -15,7 +15,6 @@ import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Disintegration
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
-import TauCeti.Topology.MetricSpace.Polish.Matrix
 
 /-!
 # Right invariance of the convolutions over the floors
@@ -78,8 +77,6 @@ theorem exists_measurable_comp_frameOrbitPoint [TopologicalSpace R] [IsTopologic
       ∀ g ∈ floorFixingSubgroup ϱ T b, f (t * g) = f g) :
     ∃ f₀ : (BesselIndex ϱ κ → R) → Z, Measurable f₀ ∧
       ∀ σ ∈ floorFixingSubgroup ϱ T b, f σ = f₀ (frameOrbitPoint b σ) := by
-  have : PolishSpace (unitaryGroupOf (splitGram ϱ T)) :=
-    (isClosed_unitaryGroupOf (splitGram ϱ T)).polishSpace
   have : StandardBorelSpace (floorFixingSubgroup ϱ T b) :=
     (isClosed_floorFixingSubgroup T b).measurableSet.standardBorel
   let π (σ : floorFixingSubgroup ϱ T b) : BesselIndex ϱ κ → R := frameOrbitPoint b σ.val
