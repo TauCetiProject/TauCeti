@@ -17,8 +17,9 @@ It is the sheaf-theoretic form of the associated bundle of a principal bundle: a
 twists `X` into a sheaf `P ×^G X` which is locally isomorphic to `X`, and which is `X` itself
 when `P` is trivial.
 
-This file develops the contracted product of a torsor with a sheaf of sets with an action and
-characterizes it. The quotient map `P × X → P ×^G X` is universal among `G`-invariant morphisms
+Sheaves of sets with an action are `CategoryTheory.Sheaf.MulActionSheaf G`. This file develops the
+contracted product of a torsor with a sheaf of sets with an action and characterizes it. The
+quotient map `P × X → P ×^G X` is universal among `G`-invariant morphisms
 to sheaves of sets. Over any object `U` over which `P` has a section `p`, the map `x ↦ [p, x]`
 is a bijection `X(U) ≃ (P ×^G X)(U)`; in particular two classes `[p, x]` and `[p', x']` over `U`
 agree exactly when `(p', x') = g • (p, x)` for some `g`. As a consequence:
@@ -40,11 +41,6 @@ on `H¹` is in `NonabelianCohomology.Map`.
 
 ## Main declarations
 
-* `CategoryTheory.Sheaf.MulActionSheaf G`: a sheaf of sets with a left action of `G`, and the
-  category of these, whose morphisms are the `G`-equivariant morphisms of sheaves.
-* `CategoryTheory.Sheaf.MulActionSheaf.mulRight φ`: the sheaf `G'` with `G` acting through
-  `φ : G ⟶ G'` by right multiplication with the inverse.
-* `CategoryTheory.Sheaf.MulActionSheaf.point G`: the terminal sheaf with the trivial action of `G`.
 * `CategoryTheory.Sheaf.Torsor.contractedProduct P X`: the contracted product `P ×^G X`.
 * `CategoryTheory.Sheaf.Torsor.toContractedProduct P X`: the quotient map `P × X → P ×^G X`,
   with `Torsor.contractedProductDesc` and `Torsor.contractedProduct_hom_ext` (the universal
@@ -90,88 +86,6 @@ namespace CategoryTheory.Sheaf
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   {G G' : Sheaf J GrpCat.{w}}
-
-/-- A sheaf of sets with a left action of a sheaf of groups `G`: the sections of `G` over each
-object act on the sections of the sheaf, compatibly with restriction. -/
-structure MulActionSheaf (G : Sheaf J GrpCat.{w}) where
-  /-- The underlying sheaf of sets. -/
-  sheaf : Sheaf J (Type w)
-  /-- The action of the sections of `G` on the sections of the sheaf. -/
-  [mulAction (U : Cᵒᵖ) : MulAction (G.obj.obj U) (sheaf.obj.obj U)]
-  /-- The action commutes with restriction. -/
-  map_smul ⦃U V : Cᵒᵖ⦄ (f : U ⟶ V) (g : G.obj.obj U) (x : sheaf.obj.obj U) :
-    sheaf.obj.map f (g • x) = G.obj.map f g • sheaf.obj.map f x
-
-attribute [instance] MulActionSheaf.mulAction
-
-namespace MulActionSheaf
-
-/-- A morphism of sheaves of sets with an action of `G`: a `G`-equivariant morphism of the
-underlying sheaves. -/
-@[ext]
-structure Hom (X Y : MulActionSheaf G) where
-  /-- The underlying morphism of sheaves. -/
-  hom : X.sheaf ⟶ Y.sheaf
-  /-- The morphism is `G`-equivariant. -/
-  map_smul (U : Cᵒᵖ) (g : G.obj.obj U) (x : X.sheaf.obj.obj U) :
-    hom.hom.app U (g • x) = g • hom.hom.app U x
-
-instance : Category (MulActionSheaf G) where
-  Hom := Hom
-  id X := ⟨𝟙 _, fun _ _ _ ↦ rfl⟩
-  comp f g := ⟨f.hom ≫ g.hom, fun U a x ↦ by simp [f.map_smul, g.map_smul]⟩
-
-variable {X Y Z : MulActionSheaf G}
-
-@[ext]
-lemma hom_ext {f g : X ⟶ Y} (h : f.hom = g.hom) : f = g :=
-  Hom.ext h
-
-@[simp]
-lemma id_hom (X : MulActionSheaf G) : Hom.hom (𝟙 X) = 𝟙 X.sheaf := rfl
-
-@[simp]
-lemma comp_hom (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).hom = f.hom ≫ g.hom := rfl
-
-/-- The sheaf `G'`, viewed as a sheaf of sets, with `G` acting through a morphism
-`φ : G ⟶ G'` of sheaves of groups by right multiplication with the inverse,
-`g • a = a * φ(g)⁻¹`. This action commutes with left multiplication by `G'`, and contracting a
-`G`-torsor with it extends the structure group along `φ`
-(see `Torsor.contractedProductMulRightIso`).
-
-The body is exposed because the sections of `mulRight φ` are, by definition, the sections of
-`G'`; statements about it apply group operations of `G'` to them. Use `mulRight_smul` rather
-than unfolding it. -/
-@[expose] def mulRight (φ : G ⟶ G') : MulActionSheaf G where
-  sheaf := (sheafCompose J (forget GrpCat.{w})).obj G'
-  mulAction U := MulAction.compHom (G'.obj.obj U)
-    ((MulEquiv.inv' (G'.obj.obj U)).toMonoidHom.comp (φ.hom.app U).hom)
-  map_smul U _ f g (a : G'.obj.obj U) :=
-    (map_mul (G'.obj.map f).hom a _).trans (congrArg ((G'.obj.map f).hom a * ·)
-      ((map_inv (G'.obj.map f).hom _).trans
-        (congrArg (·⁻¹) (NatTrans.naturality_apply φ.hom f g).symm)))
-
-/-- `G` acts on `mulRight φ` by right multiplication with the inverse of the image under `φ`. -/
-@[simp]
-lemma mulRight_smul (φ : G ⟶ G') {U : Cᵒᵖ} (g : G.obj.obj U)
-    (a : (mulRight φ).sheaf.obj.obj U) :
-    g • a = @HMul.hMul (G'.obj.obj U) (G'.obj.obj U) _ _ a (φ.hom.app U g)⁻¹ :=
-  rfl
-
-/-- The terminal sheaf of sets `Sheaf.terminal`, with one section over every object, and the
-trivial action of a sheaf of groups `G`. -/
-@[expose] def point (G : Sheaf J GrpCat.{w}) : MulActionSheaf G where
-  sheaf := Sheaf.terminal J Limits.Types.isTerminalPUnit
-  mulAction _ :=
-    { smul _ x := x
-      one_smul _ := rfl
-      mul_smul _ _ _ := rfl }
-  map_smul _ _ _ _ _ := rfl
-
-instance (G : Sheaf J GrpCat.{w}) (U : Cᵒᵖ) : Unique ((point G).sheaf.obj.obj U) :=
-  inferInstanceAs (Unique PUnit)
-
-end MulActionSheaf
 
 namespace Torsor
 
