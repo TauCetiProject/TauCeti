@@ -81,12 +81,14 @@ theorem app_mem_annihilator_homology_pullback
   -- does not apply.
   let Kf := ((stalkFunctor 𝒪X (f y)).mapHomologicalComplex (.up ℤ)).obj K
   have hI (r) (hr : r ∈ (N.sections (op V)).map γ) (j : ℤ) : r • 𝟙 (Kf.homology j) = 0 := by
-    refine (Ideal.map_le_iff_le_comap (K := LinearMap.ker (LinearMap.toSpanSingleton _ _
-      (𝟙 (Kf.homology j))))).mpr (fun t ht ↦ ?_) hr
-    have ht' := (mem_annihilator_homology_sections_iff (K := K) (i := j) (s := t)).mp
-      ((SheafOfModules.Submodule.le_iff_sections (R := 𝒪X)).mp (hN j) _ ht) (f y) hyV
-    exact ModuleCat.hom_ext (LinearMap.ext ((Kf.forall_smul_homology_eq_zero_iff (l := j - 1)
-      (m := j + 1) (by simp) (by simp) (γ t)).mpr ht'))
+    have hle : (N.sections (op V)).map γ ≤ Module.annihilator _ (Kf.homology j) := by
+      refine Ideal.map_le_iff_le_comap.mpr fun t ht ↦ ?_
+      rw [Ideal.mem_comap, Module.mem_annihilator,
+        Kf.forall_smul_homology_eq_zero_iff (l := j - 1) (m := j + 1) (by simp) (by simp)]
+      exact (mem_annihilator_homology_sections_iff (K := K) (i := j) (s := t)).mp
+        ((SheafOfModules.Submodule.le_iff_sections (R := 𝒪X)).mp (hN j) _ ht) (f y) hyV
+    ext x
+    simpa using Module.mem_annihilator.mp (hle hr) x
   -- the stalk complex of the pullback is the extension of scalars of the stalk complex
   let e (j : ℤ) := pullbackStalkEquiv φ (K.X j) y
   have he (j k : ℤ) (t) : (stalkFunctor 𝒪Y y).map

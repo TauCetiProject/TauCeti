@@ -179,19 +179,29 @@ theorem strictK0Pullback_strictK0Pullback (g : Z ⟶ X) (f : X ⟶ Y) (h : 𝒦 
 
 /-- Enlarging the supports after an inverse image. -/
 @[simp]
+theorem strictK0Enlarge_comp_strictK0Pullback (f : X ⟶ Y) (h : 𝒦 ≤ 𝒥.extension f) (h' : 𝒦' ≤ 𝒦) :
+    (strictK0Enlarge h').comp (strictK0Pullback f h) = strictK0Pullback f (h'.trans h) :=
+  QuasiIsoK0.hom_ext fun E ↦ by simp
+
+@[simp]
 theorem strictK0Enlarge_strictK0Pullback (f : X ⟶ Y) (h : 𝒦 ≤ 𝒥.extension f) (h' : 𝒦' ≤ 𝒦)
     (x : StrictK0 𝒥) :
     strictK0Enlarge h' (strictK0Pullback f h x) = strictK0Pullback f (h'.trans h) x :=
-  DFunLike.congr_fun (f := (strictK0Enlarge h').comp (strictK0Pullback f h))
-    (QuasiIsoK0.hom_ext fun E ↦ by simp) x
+  DFunLike.congr_fun (strictK0Enlarge_comp_strictK0Pullback f h h') x
 
 /-- Enlarging the supports before an inverse image. -/
+@[simp]
+theorem strictK0Pullback_comp_strictK0Enlarge (f : X ⟶ Y) (h : 𝒥' ≤ 𝒥)
+    (h' : 𝒦 ≤ 𝒥'.extension f) :
+    (strictK0Pullback f h').comp (strictK0Enlarge h) =
+      strictK0Pullback f (h'.trans (extension_mono h f)) :=
+  QuasiIsoK0.hom_ext fun E ↦ by simp
+
 @[simp]
 theorem strictK0Pullback_strictK0Enlarge (f : X ⟶ Y) (h : 𝒥' ≤ 𝒥) (h' : 𝒦 ≤ 𝒥'.extension f)
     (x : StrictK0 𝒥) :
     strictK0Pullback f h' (strictK0Enlarge h x) =
       strictK0Pullback f (h'.trans (extension_mono h f)) x :=
-  DFunLike.congr_fun (f := (strictK0Pullback f h').comp (strictK0Enlarge h))
-    (QuasiIsoK0.hom_ext fun E ↦ by simp) x
+  DFunLike.congr_fun (strictK0Pullback_comp_strictK0Enlarge f h h') x
 
 end TauCeti.FormalScheme.IdealSheafData

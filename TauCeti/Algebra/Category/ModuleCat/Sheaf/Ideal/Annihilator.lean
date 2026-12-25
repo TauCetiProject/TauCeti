@@ -478,7 +478,7 @@ theorem _root_.CategoryTheory.ShortComplex.mem_annihilator_homology_sections_iff
         ∃ w, (stalkFunctor R x).map S.f w = TopCat.Presheaf.germ R.obj U x hx s • z := by
   refine mem_annihilator_sections_iff_forall_germ_smul.trans (forall₂_congr fun x hx ↦ ?_)
   -- on stalks, `M₁ ⟶ Z ⟶ H ⟶ 0` and `0 ⟶ Z ⟶ M₂ ⟶ M₃` are exact, for the cycles `Z` and the
-  -- homology `H` of the short complex
+  -- homology `H` of the short complex; on objects `stalkFunctor R x` is by definition the stalk
   let F := stalkFunctor R x
   have hF {M N : SheafOfModules.{u} (ringCatSheaf R)} (φ : M ⟶ N) :
       ⇑(F.map φ) = PresheafOfModules.stalkMapCommRing (S := R.obj) x φ.val :=

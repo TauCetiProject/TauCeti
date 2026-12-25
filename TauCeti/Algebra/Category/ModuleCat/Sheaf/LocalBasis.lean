@@ -37,7 +37,7 @@ commutative, see `TauCeti.SheafOfModules.IsInvertible.of_bijective_smul`.
 
 * `SheafOfModules.IsLocalBasis`: finite local bases, with
   `SheafOfModules.isLocalBasis_iff` and
-  `SheafOfModules.isIso_freeHomEquiv_symm_overSectionsEquiv_iff`.
+  `SheafOfModules.isIso_freeHomEquiv_symm_overSectionsEquiv_symm_iff`.
 * `SheafOfModules.isFiniteLocallyFree_iff_exists_isLocalBasis` and, on a topological space,
   `SheafOfModules.isFiniteLocallyFree_iff_forall_exists_isLocalBasis`.
 * `SheafOfModules.isLocalBasis_iff_forall_bijective_stalk`: the criterion on stalks.
@@ -119,7 +119,7 @@ variable [∀ X, HasSheafify (J.over X) AddCommGrpCat.{u}]
 
 /-- A family of sections of `M` over `X` is a local basis exactly when the morphism from the free
 sheaf to `M.over X` which it defines is an isomorphism. -/
-theorem isIso_freeHomEquiv_symm_overSectionsEquiv_iff {X : C} {I : Type u} [Fintype I]
+theorem isIso_freeHomEquiv_symm_overSectionsEquiv_symm_iff {X : C} {I : Type u} [Fintype I]
     (s : I → M.val.obj (op X)) :
     IsIso ((M.over X).freeHomEquiv.symm fun k ↦ (M.overSectionsEquiv X).symm (s k)) ↔
       IsLocalBasis M s := by
@@ -150,11 +150,11 @@ theorem isFiniteLocallyFree_iff_exists_isLocalBasis [HasPullbacks C] :
     let := Fintype.ofFinite (q.generators i).I
     refine ⟨(q.generators i).I, inferInstance,
       fun k ↦ M.overSectionsEquiv _ ((q.generators i).s k),
-      (isIso_freeHomEquiv_symm_overSectionsEquiv_iff _).mp ?_⟩
+      (isIso_freeHomEquiv_symm_overSectionsEquiv_symm_iff _).mp ?_⟩
     simpa only [Equiv.symm_apply_apply] using hq.isIso i
   · rintro ⟨ι, X, hX, h⟩
     choose I hI s hs using h
-    have hiso i := (isIso_freeHomEquiv_symm_overSectionsEquiv_iff (s i)).mpr (hs i)
+    have hiso i := (isIso_freeHomEquiv_symm_overSectionsEquiv_symm_iff (s i)).mpr (hs i)
     let q : M.LocalGeneratorsData.{u} :=
       { I := ι
         X := X
@@ -376,7 +376,7 @@ theorem IsLocalBasis.stalkBasis_apply (hs : IsLocalBasis (C := Opens X) (R := R)
 
 /-- To exhibit a local basis over `U` it is enough to exhibit bases of the stalks at the points of
 `U` whose members are the germs of the given sections. -/
-theorem IsLocalBasis.of_stalkBasis
+theorem IsLocalBasis.of_basis_stalk
     (b : ∀ x ∈ U, Module.Basis I ↑(stalk (C := CommRingCat.{u}) R.obj x) ↑(stalk M.val.presheaf x))
     (hb : ∀ x hx k, b x hx k = germ M.val.presheaf U x hx (s k)) :
     IsLocalBasis (C := Opens X) (R := R) M s :=

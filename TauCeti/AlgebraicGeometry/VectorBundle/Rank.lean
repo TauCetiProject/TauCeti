@@ -158,7 +158,7 @@ theorem exists_bijective_linearCombination (E : FiniteLocallyFreeSheaf X) (x : X
   have := Fintype.ofFinite σ.I
   have hs : SheafOfModules.IsLocalBasis (C := X.Opens) (R := X.sheaf) E.obj
       fun k ↦ E.obj.overSectionsEquiv V (σ.s k) := by
-    refine (SheafOfModules.isIso_freeHomEquiv_symm_overSectionsEquiv_iff (C := X.Opens)
+    refine (SheafOfModules.isIso_freeHomEquiv_symm_overSectionsEquiv_symm_iff (C := X.Opens)
       (R := X.sheaf) (M := E.obj) (X := V) _).mp ?_
     simp only [Equiv.symm_apply_apply]
     exact hπ

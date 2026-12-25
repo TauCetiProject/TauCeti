@@ -55,7 +55,7 @@ theorem _root_.SheafOfModules.IsLocalBasis.pullback {G : SheafOfModules.{u} (rin
     (hs : IsLocalBasis (C := Opens X) (R := 𝒪X) G s) :
     IsLocalBasis (C := Opens Y) (R := 𝒪Y) (X := (Opens.map f).obj U) ((pullback φ).obj G)
       fun k ↦ pullbackUnitApp φ G U (s k) :=
-  .of_stalkBasis
+  .of_basis_stalk
     (fun y hy ↦
       letI := stalkAlgebra φ y
       (Algebra.TensorProduct.basis _ (hs.stalkBasis (f y) hy)).map (pullbackStalkEquiv φ G y))
