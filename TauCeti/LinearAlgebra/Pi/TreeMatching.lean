@@ -43,7 +43,7 @@ which is not constructed here; its surjectivity is what makes `H¹(C, V)` vanish
 component to reach every vector of the fibre at its node. For the pullback `V = u* TX` along a
 genus-zero stable map with one nonconstant component, choose that component as the root: every
 other component is contracted, `u* TX` is trivial on it, and its constant sections evaluate
-bijectively onto the fibre. On a finite tree with finite-dimensional data the matched families
+bijectively onto the fibre. On a finite tree with finite-dimensional `X a` the matched families
 have dimension `∑ₐ dim X a - ∑ᵢ dim E i` (`TauCeti.finrank_ker_treeMatching_add_sum_finrank`).
 
 **Regularity of the nodal problem.** The same argument works for operators. Let
@@ -158,10 +158,11 @@ finite-dimensional sections and surjective evaluations at the nodes, the familie
 every node have dimension `∑ₐ dim X a - ∑ᵢ dim E i`: each node imposes `dim E i` independent
 conditions. -/
 theorem finrank_ker_treeMatching_add_sum_finrank [Fintype ι] [∀ a, FiniteDimensional R (X a)]
-    [∀ i, FiniteDimensional R (E i)] (hwf : WellFounded fun j i : ι ↦ parent i = some j)
+    (hwf : WellFounded fun j i : ι ↦ parent i = some j)
     (hchild : ∀ i, Surjective (evChild i)) :
     finrank R (ker (treeMatching parent evChild evParent)) + ∑ i, finrank R (E i) =
       ∑ a, finrank R (X a) := by
+  have (i : ι) : FiniteDimensional R (E i) := .of_surjective (evChild i) (hchild i)
   rw [← Module.finrank_pi_fintype, ← Module.finrank_pi_fintype,
     ← (treeMatching parent evChild evParent).finrank_range_add_finrank_ker,
     range_eq_top.2 (treeMatching_surjective hwf hchild), finrank_top, add_comm]
