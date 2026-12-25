@@ -296,20 +296,32 @@ variable {L : Type*} [Field L] [Algebra K L]
   (ι : ∀ v : HeightOneSpectrum R, L →ₐ[K] AlgebraicClosure (v.adicCompletion K))
 
 /-- **Principal congruence levels are adelically neat** (Serre's lemma). Let `T` be a set of finite
-places containing a place `v` above a prime `p` that is nonzero in `K`, and let `3 ≤ p ^ e`. If the
-ideal `N` of `R` is contained in `p ^ e R`, then the principal level `K(N) ≤ GLₙ(𝔸_{K,f})` is
-adelically neat on `T`, in the common-local-torsion sense of Pink and Lan, on the standard
-representation: the eigenvalues of the component at `v` of each of its elements already generate a
-torsion-free group. -/
+places containing a place `v` above a prime `p`, and let `3 ≤ p ^ e`. If the ideal `N` of `R` is
+contained in `p ^ e R`, then the principal level `K(N) ≤ GLₙ(𝔸_{K,f})` is adelically neat on `T`,
+in the common-local-torsion sense of Pink and Lan, on the standard representation: when `p` is
+nonzero in `K`, the eigenvalues of the component at `v` of each of its elements already generate a
+torsion-free group, and otherwise `K(N)` is trivial. -/
 theorem isAdelicallyNeatSubgroup_comap_principalLevel {T : Set (HeightOneSpectrum R)} (n : ℕ)
     {v : HeightOneSpectrum R} (hvT : v ∈ T) {p e : ℕ} (hp : p.Prime) (hpv : (p : R) ∈ v.asIdeal)
-    (hpK : (p : K) ≠ 0) (he : 3 ≤ p ^ e) {N : Ideal R} (hN : N ≤ Ideal.span {(p : R) ^ e}) :
+    (he : 3 ≤ p ^ e) {N : Ideal R} (hN : N ≤ Ideal.span {(p : R) ^ e}) :
     letI := GeneralLinear.standardComodule K n
     IsAdelicallyNeatSubgroup
       (FGComoduleCat.of (R := K) (C := GeneralLinear.coordinateHopfAlgebra K n) (Fin n → K)) ι T
       ((FiniteAdeleRing.principalLevel K (Fin n) N).comap
-        (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) :=
-  isAdelicallyNeatSubgroup_def.mpr fun _ hg ↦ IsAdelicallyNeat.of_isNeat hvT
+        (GeneralLinear.pointsMulEquiv (R := K) n).toMonoidHom) := by
+  refine isAdelicallyNeatSubgroup_def.mpr fun g hg ↦ ?_
+  rcases eq_or_ne (p : K) 0 with hpK | hpK
+  · -- In characteristic `p` the level is trivial, as `N ⊆ p ^ e R = 0`.
+    have hpR : (p : R) = 0 := IsFractionRing.injective R K (by simpa using hpK)
+    have he0 : e ≠ 0 := by
+      rintro rfl
+      simp at he
+    rw [hpR, zero_pow he0, Ideal.span_singleton_eq_bot.mpr rfl, le_bot_iff] at hN
+    rw [hN, Subgroup.mem_comap, FiniteAdeleRing.principalLevel_bot, Subgroup.mem_bot,
+      MulEquiv.coe_toMonoidHom, MulEquiv.map_eq_one_iff] at hg
+    rw [hg]
+    exact isAdelicallyNeat_one ⟨v, hvT⟩
+  exact IsAdelicallyNeat.of_isNeat hvT
     (isNeat_pointsAction_closureLocalProjection_of_mem_comap_principalLevel hp hpv hpK he hN hg)
 
 /-- **Level two is not adelically neat.** If `2 ∈ N` and `2 ≠ 0` in `L`, the principal level
@@ -358,8 +370,7 @@ theorem isAdelicallyNeatSubgroup_comap_principalLevel_int {L : Type*} [Field L] 
   obtain ⟨v, hvT, hv⟩ := hT p hp (Nat.dvd_of_pow_dvd (Nat.pos_of_ne_zero (by
     rintro rfl
     simp at he)) hdvd)
-  refine isAdelicallyNeatSubgroup_comap_principalLevel ι n hvT hp (mod_cast hv)
-    (Nat.cast_ne_zero.mpr hp.ne_zero) he ?_
+  refine isAdelicallyNeatSubgroup_comap_principalLevel ι n hvT hp (mod_cast hv) he ?_
   rw [Ideal.span_singleton_le_span_singleton]
   exact_mod_cast hdvd
 
