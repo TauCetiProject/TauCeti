@@ -97,7 +97,7 @@ theorem mul_sum_range_div_ncard_setOf_unitSlope_le_le (hs₀ : 0 < s) (hs₁ : s
       {n | n ∈ finiteEdges (u.charPowerSeries.newtonPolygon v) ∧
         unitSlope (u.charPowerSeries.newtonPolygon v) n ≤ σ}.ncard * σ := by
   have hu := isRowCompact_of_norm_matrixCoeff_le_pow_snd hs₀.le hs₁ hA
-  have hlow := Matrix.mul_sum_range_div_le_newtonPolygon_charPowerSeries hb hv hs₀ hs₁.le hA
+  have hlow := Matrix.mul_sum_range_div_le_newtonPolygon_charPowerSeries hb hv hs₁.le hA
   rw [← hu.charPowerSeries_eq_charPowerSeries_matrixCoeff] at hlow
   have h := (hlow _).trans <| IsPrCompact.newtonPolygon_charPowerSeries_ncard_setOf_unitSlope_le_le
     v hb hv (isPrCompact_iff_isRowCompact.2 hu : u.IsPrCompact) σ
