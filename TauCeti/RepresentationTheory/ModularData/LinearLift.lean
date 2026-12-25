@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import TauCeti.NumberTheory.Modular.SpecialLinearPresentation
+public import TauCeti.NumberTheory.Modular.UniversalProperty
 public import TauCeti.RepresentationTheory.ModularData.NumericalInput
+import TauCeti.Algebra.Group.Pow
 import TauCeti.RepresentationTheory.ModularData.LevelBound
 
 /-!
@@ -148,10 +149,6 @@ theorem liftT_add_twelve (c : ℝ) (α : ℤ) : a.liftT c (α + 12) = a.liftT c 
 theorem liftT_emod_twelve (c : ℝ) (α : ℤ) : a.liftT c (α % 12) = a.liftT c α := by
   rw [← a.liftT_add_mul_twelve c (α % 12) (α / 12), Int.emod_add_mul_ediv]
 
-/-- Raising to an integer power commutes with raising to a natural power. -/
-private theorem zpow_pow_comm (x : ℂ) (α : ℤ) (n : ℕ) : (x ^ α) ^ n = (x ^ n) ^ α := by
-  rw [← zpow_natCast, zpow_comm, zpow_natCast]
-
 /-- The scalar `ζ₁₂^α exp (-2πic/24)` has absolute value one. -/
 private theorem norm_liftT_scalar (c : ℝ) (α : ℤ) :
     ‖exp (2 * π * I / 12) ^ α * exp (-(2 * π * I * c / 24))‖ = 1 := by
@@ -169,14 +166,12 @@ private theorem liftT_scalar_pow_three (c : ℝ) (α : ℤ) :
     convert exp_pi_div_two_mul_I using 2
     push_cast
     ring
-  have h12 : (exp (2 * π * I / 12) ^ α) ^ 3 = I ^ α := by
-    rw [zpow_pow_comm, h3]
   have h24 : exp (-(2 * π * I * c / 24)) ^ 3 = exp (-(2 * π * I * c / 8)) := by
     rw [← exp_natCast_mul]
     congr 1
     push_cast
     ring
-  rw [mul_pow, h12, h24]
+  rw [mul_pow, zpow_pow_eq_of_pow_eq h3, h24]
 
 variable {a}
 
@@ -225,14 +220,17 @@ include hD
 
 /-- **The first lift relation.** `ρ_α(s) ^ 2 = (-1) ^ α C`. -/
 theorem liftS_sq (α : ℤ) : a.liftS D α ^ 2 = (-1 : ℂ) ^ α • a.chargeMatrix := by
-  rw [liftS_def, smul_pow, sq a.S, ha.mul_self, smul_smul, div_pow, hD,
-    div_mul_cancel₀ _ ha.dimensionSquared_pos.ne', zpow_pow_comm, I_sq, zpow_neg, ← inv_zpow,
-    inv_neg_one]
+  have hscalar : (I ^ (-α) / D) ^ 2 * a.dimensionSquared = (-1) ^ α := by
+    have hD0 := ha.ofReal_ne_zero hD
+    rw [← hD, div_pow, zpow_pow_eq_of_pow_eq I_sq, zpow_neg, ← inv_zpow, inv_neg_one]
+    field_simp
+  rw [liftS_def, smul_pow, sq a.S, ha.mul_self, smul_smul, hscalar]
 
 /-- **The second lift relation.** `ρ_α(s) ^ 4 = 1`. -/
 theorem liftS_pow_four (α : ℤ) : a.liftS D α ^ 4 = 1 := by
   rw [show 4 = 2 * 2 by norm_num, pow_mul, ha.liftS_sq hD, smul_pow, sq a.chargeMatrix,
-    a.chargeMatrix_mul_self ha.involutive_dual, zpow_pow_comm, neg_one_sq, one_zpow, one_smul]
+    a.chargeMatrix_mul_self ha.involutive_dual, zpow_pow_eq_of_pow_eq neg_one_sq, one_zpow,
+    one_smul]
 
 /-- **The third lift relation.** If `p⁺ = D exp (2πic/8)`, then
 `(ρ_α(s) ρ_α(t)) ^ 3 = ρ_α(s) ^ 2`. -/
@@ -262,26 +260,15 @@ theorem liftS_mul_conjTranspose (α : ℤ) : a.liftS D α * (a.liftS D α)ᴴ = 
   rw [liftS_def, Matrix.conjTranspose_smul, smul_mul_smul_comm, ha.mul_conjTranspose, smul_smul,
     hstar, ← hD, hscalar, one_smul]
 
-/-- `ρ_α(s)` is invertible, since `ρ_α(s) ^ 4 = 1`. -/
-private theorem isUnit_liftS (α : ℤ) : IsUnit (a.liftS D α) :=
-  IsUnit.of_pow_eq_one (ha.liftS_pow_four hD α) four_ne_zero
-
 variable (hc : a.gaussPlus = D * exp (2 * π * I * c / 8))
 include hc
 
-/-- `ρ_α(s) ρ_α(t)` is invertible, since its cube is `ρ_α(s) ^ 2`. -/
-private theorem isUnit_liftS_mul_liftT (α : ℤ) : IsUnit (a.liftS D α * a.liftT c α) :=
-  (isUnit_pow_iff three_ne_zero).1 <| by
-    rw [ha.liftS_mul_liftT_pow_three hD hc]
-    exact (ha.isUnit_liftS hD α).pow 2
-
 /-- **The `α`-th linear lift.** The representation `SL(2, ℤ) →* GL (Fin r) ℂ` sending `S` to
 `ρ_α(s)` and `T` to `ρ_α(t)`, given by the presentation `SL(2, ℤ) = ⟨s, t | s⁴ = 1, (s t)³ = s²⟩`
-of `TauCeti.ModularGroup.slLift`. -/
+in the form of `TauCeti.ModularGroup.slLiftST`. -/
 def linearLift (α : ℤ) : SL(2, ℤ) →* GL (Fin r) ℂ :=
-  ModularGroup.slLift (ha.isUnit_liftS hD α).unit (ha.isUnit_liftS_mul_liftT hD hc α).unit
-    (Units.ext <| by simp [ha.liftS_pow_four hD α])
-    (Units.ext <| by simp [ha.liftS_mul_liftT_pow_three hD hc α])
+  (ModularGroup.slLiftST (a.liftS D α) (a.liftT c α) (ha.liftS_pow_four hD α)
+    (ha.liftS_mul_liftT_pow_three hD hc α)).toHomUnits
 
 /-- The `α`-th linear lift sends `S` to `ρ_α(s)`. -/
 @[simp]
@@ -293,9 +280,7 @@ theorem linearLift_S (α : ℤ) :
 @[simp]
 theorem linearLift_T (α : ℤ) :
     (ha.linearLift hD hc α _root_.ModularGroup.T : Matrix (Fin r) (Fin r) ℂ) = a.liftT c α := by
-  rw [← ModularGroup.S_inv_mul_R, map_mul, map_inv, linearLift, ModularGroup.slLift_S,
-    ModularGroup.slLift_R, Units.val_mul, IsUnit.unit_spec, ← mul_assoc, IsUnit.val_inv_mul,
-    one_mul]
+  simp [linearLift]
 
 /-- **The order bound for a lift of level `n`.** If the `α`-th linear lift of an input of rank at
 most twelve factors through `SL(2, ℤ/n)`, where `n ≠ 0` is the exact order of `ρ_α(t)`, then
