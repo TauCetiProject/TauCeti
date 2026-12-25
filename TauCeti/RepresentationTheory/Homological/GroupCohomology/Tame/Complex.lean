@@ -78,7 +78,7 @@ theorem tameComplexD_add_two (A : Rep.{w} k Γ) (n : ℕ) : tameComplexD q F τ 
   (rfl)
 
 /-- Consecutive differentials of the tame complex compose to zero. -/
-theorem tameComplexD_comp (h : F * τ = τ ^ q * F) (A : Rep.{w} k Γ) :
+theorem tameComplexD_comp_tameComplexD (h : F * τ = τ ^ q * F) (A : Rep.{w} k Γ) :
     ∀ n : ℕ, tameComplexD q F τ A n ≫ tameComplexD q F τ A (n + 1) = 0
   | 0 => ModuleCat.hom_ext (d₁_comp_d₀ (by rw [← map_mul, h, map_mul, map_pow]))
   | 1 => comp_zero
@@ -91,7 +91,7 @@ elements `F` and `τ` with `F * τ = τ ^ q * F`. -/
 @[expose]
 def tameComplex (h : F * τ = τ ^ q * F) (A : Rep.{w} k Γ) : CochainComplex (ModuleCat.{w} k) ℕ :=
   CochainComplex.of (ModuleCatLengthTwo.term (A := k) A (A × A) A) (tameComplexD q F τ A)
-    (tameComplexD_comp h A)
+    (tameComplexD_comp_tameComplexD h A)
 
 variable (h : F * τ = τ ^ q * F) (A : Rep.{w} k Γ)
 

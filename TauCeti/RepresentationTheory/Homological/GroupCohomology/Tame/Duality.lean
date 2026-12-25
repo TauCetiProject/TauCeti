@@ -132,7 +132,7 @@ theorem coprod_d₀_dualityMap (hF : (χ F : k) = q) (hτ : χ τ = 1) (n : Dual
 
 /-- Let `n` be a pair of linear forms on `M`. The differential `d₁ n` of the tame complex of the
 twisted dual, composed with `F τ`, is minus the linear form `n ∘ dualityMap ∘ d₀`. -/
-theorem d₁_dual_apply (h : F * τ = τ ^ q * F) (hF : (χ F : k) = q) (hτ : χ τ = 1)
+theorem d₁_charTwist_dual_apply (h : F * τ = τ ^ q * F) (hF : (χ F : k) = q) (hτ : χ τ = 1)
     (n : Dual k M × Dual k M) (m : M) :
     d₁ q (ρ.dual.charTwist χ F) (ρ.dual.charTwist χ τ) n (ρ (F * τ) m) =
       -(n.1.coprod n.2) (dualityMap q (ρ F) (ρ τ) (d₀ (ρ F) (ρ τ) m)) := by
@@ -232,8 +232,8 @@ theorem dualityEquiv_comm : ∀ (i j : ℕ) (hij : i + (j + 1) = 2)
     have key (n : Dual k A × Dual k A) (m : A) : dualityEquiv h hF A 2 0 rfl
         (d₁ q (A.ρ.dual.charTwist χ F) (A.ρ.dual.charTwist χ τ) n) m =
           dualityEquiv h hF A 1 1 rfl n (d₀ (A.ρ F) (A.ρ τ) m) := by
-      rw [dualityEquiv_two_zero_apply, dualityEquiv_one_one_apply, d₁_dual_apply A.ρ h hF hτ,
-        neg_neg]
+      rw [dualityEquiv_two_zero_apply, dualityEquiv_one_one_apply,
+        d₁_charTwist_dual_apply A.ρ h hF hτ, neg_neg]
     rw [Int.negOnePow_even _ (by decide), one_smul, tameComplex_d_zero_one, tameComplex_d_one_two]
     -- As above, `key` is the goal with the terms of the tame complexes written out.
     exact key n m
