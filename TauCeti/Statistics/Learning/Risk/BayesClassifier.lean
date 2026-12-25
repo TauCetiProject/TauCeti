@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import TauCeti.Statistics.Learning.Risk.RegressionFunction
 
 /-!
@@ -17,6 +18,10 @@ risk of this rule via the conditional error integral. The excess-risk identity
 `classificationError_sub_bayesClassifier` weights disagreement with the rule by the
 conditional label margin, giving the comparison `classificationError_bayesClassifier_le` and the
 absolute score error bound `classificationError_bayesClassifier_sub_bayesClassifier_le`.
+
+For a logistic posterior `σ (s x)` the rule predicts `true` exactly where the score `s x` is
+nonnegative (`bayesClassifier_sigmoid`), so this sign rule is optimal whenever `σ ∘ s` is a
+regression function (`classificationError_decide_le_of_isRegressionFunction_sigmoid`).
 
 ## References
 
@@ -61,6 +66,14 @@ theorem bayesClassifier_preimage_true (η : X → ℝ) :
   ext x
   simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq,
     bayesClassifier_eq_true_iff]
+
+/-- The plug-in rule of a logistic posterior `σ (s x)` predicts `true` exactly where the score
+`s x` is nonnegative. -/
+theorem bayesClassifier_sigmoid (s : X → ℝ) :
+    bayesClassifier (fun x ↦ Real.sigmoid (s x)) = fun x ↦ decide (0 ≤ s x) := by
+  funext x
+  rw [Bool.eq_iff_iff, bayesClassifier_eq_true_iff, decide_eq_true_iff, one_div,
+    ← Real.sigmoid_zero, Real.sigmoid_le_iff]
 
 variable [MeasurableSpace X]
 
@@ -150,6 +163,14 @@ theorem classificationError_bayesClassifier_le (hη : IsRegressionFunction P η)
       exact measureReal_mono hsub
     _ = classificationError P g := by
       simp only [classificationError_def, measureReal_def, measure_toMeasurable, E]
+
+/-- **The Bayes rule of a logistic posterior.** If `σ (s x)` is a posterior probability of
+`true`, then predicting `true` exactly where `0 ≤ s x` has classification error at most that of
+any classifier. -/
+theorem classificationError_decide_le_of_isRegressionFunction_sigmoid {s : X → ℝ}
+    (hs : IsRegressionFunction P fun x ↦ Real.sigmoid (s x)) (g : X → Bool) :
+    classificationError P (fun x ↦ decide (0 ≤ s x)) ≤ classificationError P g := by
+  simpa only [bayesClassifier_sigmoid] using classificationError_bayesClassifier_le hs g
 
 /-- The excess `classificationError` of the plug-in rule `bayesClassifier ηhat` is at most twice
 its integrated absolute score error. Only the half-threshold set of `ηhat` needs to be measurable,

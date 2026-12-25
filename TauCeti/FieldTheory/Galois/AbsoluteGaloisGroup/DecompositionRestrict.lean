@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Galois.Abelian.Maximal
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
+import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 
 /-!
@@ -258,11 +259,9 @@ theorem _root_.OpenSubgroup.exists_ker_decompositionRestrict_eq
     U.toSubgroup.comap
       (QuotientGroup.mk' (commutator (Field.absoluteGaloisGroup K)).topologicalClosure)
   have hN : IsOpen (N : Set Gal(AlgebraicClosure K/K)) := U.isOpen.preimage continuous_quotient_mk'
-  have hC : (commutator Gal(AlgebraicClosure K/K)).topologicalClosure ≤ N := fun τ hτ ↦
-    Subgroup.mem_comap.2 <| (congrArg (· ∈ U.toSubgroup)
-      ((QuotientGroup.eq_one_iff (G := Field.absoluteGaloisGroup K)
-        (N := (commutator (Field.absoluteGaloisGroup K)).topologicalClosure) τ).2 hτ)).mpr
-      U.toSubgroup.one_mem
+  have hC : (commutator Gal(AlgebraicClosure K/K)).topologicalClosure ≤ N :=
+    QuotientGroup.le_comap_mk' (commutator (Field.absoluteGaloisGroup K)).topologicalClosure
+      U.toSubgroup
   let L := IntermediateField.fixedField N ⊓ separableClosure K (AlgebraicClosure K)
   have hfin : FiniteDimensional K L :=
     IntermediateField.finiteDimensional_fixedField_inf_separableClosure_of_isOpen hN
@@ -274,17 +273,16 @@ theorem _root_.OpenSubgroup.exists_ker_decompositionRestrict_eq
       fixingSubgroup_fixedField (Subgroup.isClosed_of_isOpen N hN)]
   refine ⟨L, hfin, hab, Subgroup.ext fun x ↦ ?_⟩
   obtain ⟨τ, rfl⟩ := QuotientGroup.mk_surjective x
-  -- `Gal(L/K)` is commutative, so the class of `τ` is trivial if and only if `τ` fixes `L`.
-  have hof : Function.Injective (Group.Abelianization.of (G := Gal(L/K))) :=
-    (Group.Abelianization.equivOfComm (H := Gal(L/K))).injective
   have hτ : τ ∈ L.fixingSubgroup ↔ (τ : Field.absoluteGaloisGroupAbelianization K) ∈ U := by
     rw [hfix]
     exact Subgroup.mem_comap
   rw [MonoidHom.mem_ker, decompositionRestrict_mk_eq_restrictNormalHom L.val τ]
-  refine ((map_eq_one_iff Group.Abelianization.of hof).trans
-    (restrictAlong_eq_iff (σ := 1) L.val)).trans (Iff.trans ?_ hτ)
-  exact ⟨fun h ↦ (IntermediateField.mem_fixingSubgroup_iff L τ).2 fun y hy ↦ (h ⟨y, hy⟩).symm,
-    fun h y ↦ ((IntermediateField.mem_fixingSubgroup_iff L τ).1 h y y.property).symm⟩
+  -- `Gal(L/K)` is commutative, so the class of `τ` is trivial if and only if `τ` fixes `L`.
+  refine ((map_eq_one_iff Group.Abelianization.of Group.Abelianization.of_injective).trans ?_).trans
+    hτ
+  have hker : L.val.restrictNormalHom.ker = L.fixingSubgroup := by
+    rw [AlgHom.ker_restrictNormalHom, IntermediateField.fieldRange_val]
+  exact SetLike.ext_iff.1 hker τ
 
 /-- For `σ` in the absolute Galois group of the extension field `F`, restriction
 to a finite normal layer `L/K` gives the same class whether we restrict directly
