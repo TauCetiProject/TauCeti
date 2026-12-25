@@ -23,6 +23,10 @@ After `TensorProduct.comm` swaps the factors to `M* ⊗ N`, `dualTensorHomEquiv`
 tensors to `f`. This dinaturality proves invariance under the contragredient action of a
 Hopf algebra.
 
+The coevaluation tensor and the evaluation `contractLeft R M` satisfy both zigzag equations
+(`TauCeti.contractLeft_assoc_coevaluationTensor` and
+`TauCeti.contractLeft_assoc_coevaluationTensor'`), as in Mathlib over a field.
+
 A solution of the zigzag equation is a finite dual basis
 (`LinearMap.dualTensorHom_comm_lTensor_eq_id_of_zigzag`), so by Mathlib's dual-basis criterion
 its module is finitely generated (`Module.Finite.of_zigzag`) and projective
@@ -156,6 +160,42 @@ theorem Module.Basis.coevaluationTensor_eq_sum {ι : Type*} [Fintype ι] (b : Mo
   apply dualTensorHom_bijective.1
   ext m
   simp [b.sum_repr m]
+
+variable (R M) in
+/-- The zigzag equation on the dual: inserting the coevaluation tensor on the right of a functional
+and evaluating the functional at the vector factor gives back the functional. -/
+theorem TauCeti.contractLeft_assoc_coevaluationTensor :
+    (contractLeft R M).rTensor (Module.Dual R M) ∘ₗ
+        (TensorProduct.assoc R (Module.Dual R M) M (Module.Dual R M)).symm.toLinearMap ∘ₗ
+          (LinearMap.toSpanSingleton R _ (coevaluationTensor R M)).lTensor (Module.Dual R M) =
+      (TensorProduct.lid R _).symm.toLinearMap ∘ₗ (TensorProduct.rid R _).toLinearMap := by
+  have h (φ : Module.Dual R M) (t : M ⊗[R] Module.Dual R M) (m : M) :
+      TensorProduct.lid R _ ((contractLeft R M).rTensor (Module.Dual R M)
+        ((TensorProduct.assoc R (Module.Dual R M) M (Module.Dual R M)).symm (φ ⊗ₜ t))) m =
+          φ (dualTensorHom R M M (TensorProduct.comm R _ _ t) m) := by
+    induction t using TensorProduct.inductionOn with
+    | tmul x ψ => simp [mul_comm]
+    | add t t' ht ht' => simp only [tmul_add, map_add, LinearMap.add_apply, ht, ht']
+  refine TensorProduct.ext (LinearMap.ext fun φ ↦ LinearMap.ext_ring ?_)
+  apply (TensorProduct.lid R (Module.Dual R M)).injective
+  ext m
+  simp [h]
+
+variable (R M) in
+/-- The zigzag equation on the module: inserting the coevaluation tensor on the left of a vector
+and evaluating the dual factor at the vector gives back the vector. -/
+theorem TauCeti.contractLeft_assoc_coevaluationTensor' :
+    (contractLeft R M).lTensor M ∘ₗ
+        (TensorProduct.assoc R M (Module.Dual R M) M).toLinearMap ∘ₗ
+          (LinearMap.toSpanSingleton R _ (coevaluationTensor R M)).rTensor M =
+      (TensorProduct.rid R _).symm.toLinearMap ∘ₗ (TensorProduct.lid R _).toLinearMap := by
+  have h : (TensorProduct.mk R (Module.Dual R M) M).compr₂ (contractLeft R M) = LinearMap.id := by
+    ext
+    simp
+  refine TensorProduct.ext (LinearMap.ext_ring (LinearMap.ext fun m ↦ ?_))
+  apply (TensorProduct.rid R M).injective
+  simpa [h] using
+    (LinearMap.dualTensorHom_comm_lTensor_apply (contractLeft R M) (coevaluationTensor R M) m).symm
 
 /-- Applying a map to the vector factor of the source coevaluation tensor agrees with
 applying its transpose to the dual factor of the target coevaluation tensor. -/
