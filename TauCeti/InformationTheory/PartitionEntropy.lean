@@ -51,7 +51,8 @@ of two labels `a`, `b` is the pair label `x ↦ (a x, b x)`.
   two group elements.
 * `TauCeti.countablePartitionEntropy_pair_of_indepFun`: independent labels have additive entropy;
   `TauCeti.countablePartitionEntropy_prod` is the case of a label on each factor of a product of
-  probability measures, `H_{μ × ν}((a, b)) = H_μ(a) + H_ν(b)`.
+  probability measures, `H_{μ × ν}((a, b)) = H_μ(a) + H_ν(b)`, and
+  `TauCeti.countablePartitionEntropy_prod_id` its case of identity labels on countable spaces.
 * `TauCeti.countablePartitionEntropy_eq_zero_iff`: under a probability measure a measurable
   countable label has entropy zero exactly when one of its atoms has full measure.
 * `TauCeti.countablePartitionEntropy_comp_of_injective`: relabeling by an injection, for instance
@@ -556,5 +557,15 @@ theorem countablePartitionEntropy_prod {Y : Type*} [MeasurableSpace Y] {ν : Mea
   exact congrArg₂ (· + ·)
     (countablePartitionEntropy_comp_of_measurePreserving (measurePreserving_fst) ha)
     (countablePartitionEntropy_comp_of_measurePreserving (measurePreserving_snd) hb)
+
+/-- The entropy of the identity label under a product of probability measures on countable
+discrete spaces is the sum of the entropies of the factors, `H(μ × ν) = H(μ) + H(ν)`. -/
+theorem countablePartitionEntropy_prod_id {Y : Type*} [MeasurableSpace Y] {ν : Measure Y}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] [Countable X] [MeasurableSingletonClass X]
+    [Countable Y] [MeasurableSingletonClass Y] :
+    countablePartitionEntropy (μ.prod ν) id =
+      countablePartitionEntropy μ id + countablePartitionEntropy ν id := by
+  simpa only [id_eq, Prod.id_prod] using
+    countablePartitionEntropy_prod (μ := μ) (ν := ν) measurable_id measurable_id
 
 end TauCeti
