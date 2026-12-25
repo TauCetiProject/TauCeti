@@ -64,6 +64,8 @@ homomorphism is the real Hilbert symbol on `K₂(ℝ)`.
 ## Main results
 
 * `TauCeti.MilnorK.signPolynomial_symbol`, `TauCeti.MilnorK.sign_symbol`: the values on symbols.
+* `TauCeti.MilnorK.signPolynomial_map`, `TauCeti.MilnorK.sign_map`: naturality for monotone ring
+  homomorphisms.
 * `TauCeti.MilnorK.ofUnit_neg_one_pow_ne_zero`, `TauCeti.MilnorK.addOrderOf_ofUnit_neg_one_pow`:
   `{-1, …, -1} ≠ 0`, of order two in positive degree.
 * `TauCeti.MilnorK.sign_eq_zero_iff`: the kernel of the sign map on `K_nᴹ(R)` is `Dₙ`.
@@ -154,6 +156,23 @@ theorem sign_ofUnit_pow (n k : ℕ) (a : Rˣ) :
     sign R n (ofUnit a ^ k) = if k = n ∧ (k = 0 ∨ (a : R) < 0) then 1 else 0 := by
   rw [← symbol_replicate, sign_symbol]
   simp [or_iff_not_imp_left]
+
+section Map
+
+variable {S : Type*} [CommRing S] [LinearOrder S] [IsStrictOrderedRing S] {f : R →+* S}
+
+/-- The sign polynomial is natural for monotone ring homomorphisms. -/
+theorem signPolynomial_map (hf : Monotone f) (x : MilnorK R) :
+    signPolynomial S (map f x) = signPolynomial R x := by
+  have h : (signPolynomial S).comp (map f) = signPolynomial R :=
+    ringHom_ext fun a ↦ by simp [Units.map_lt_zero_iff hf]
+  rw [← h, RingHom.comp_apply]
+
+/-- The sign maps are natural for monotone ring homomorphisms. -/
+theorem sign_map (hf : Monotone f) (n : ℕ) (x : MilnorK R) : sign S n (map f x) = sign R n x := by
+  rw [sign_apply, signPolynomial_map hf, sign_apply]
+
+end Map
 
 /-- The sign map in degree `n` sends `{-1, …, -1}`, with `n` entries, to `1`. -/
 theorem sign_ofUnit_neg_one_pow (n : ℕ) : sign R n (ofUnit (-1 : Rˣ) ^ n) = 1 := by
@@ -557,14 +576,10 @@ theorem signHom_surjective : Function.Surjective (signHom R) := by
 /-- The sign homomorphism is natural for monotone ring homomorphisms. -/
 theorem signHom_map {S : Type*} [CommRing S] [LinearOrder S] [IsStrictOrderedRing S] {f : R →+* S}
     (hf : Monotone f) (x : SymbolGroup R) : signHom S (map f x) = signHom R x := by
-  have h (a : Rˣ) : f a < 0 ↔ (a : R) < 0 := by
-    have h0 : f a ≠ 0 := (a.map (f : R →* S)).ne_zero
-    refine ⟨fun h ↦ lt_of_not_ge fun h' ↦ h.not_ge ?_, fun h ↦ lt_of_le_of_ne ?_ h0⟩
-    · simpa using hf h'
-    · simpa using hf h.le
-  induction x using SymbolGroup.induction_on with
-  | symbol a b => simp [h]
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+  obtain ⟨y, rfl⟩ := (degreeTwoEquiv R).surjective x
+  rw [← additiveIntUnitsAddEquiv.injective.eq_iff, ← degreeTwoEquiv_map,
+    additiveIntUnitsAddEquiv_signHom, additiveIntUnitsAddEquiv_signHom,
+    LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply, coe_degreeMap, sign_map hf]
 
 end SymbolGroup
 
