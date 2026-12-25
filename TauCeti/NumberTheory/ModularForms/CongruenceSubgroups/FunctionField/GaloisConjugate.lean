@@ -11,8 +11,9 @@ public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Holomorphic
-import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
+import TauCeti.NumberTheory.ModularForms.DedekindEta.Character
+import TauCeti.NumberTheory.ModularForms.WeakForm.FunctionField
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Galois
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.CuspComplementDescent
@@ -98,26 +99,14 @@ namespace TauCeti
 
 variable {N : ℕ} {k : ℤ} {f : ℍ → ℂ}
 
-/-- `f / η ^ (2 k)` is holomorphic when `f` is. -/
-private theorem mdifferentiable_div_eta_zpow (hf : MDiff f) :
-    MDiff fun τ : ℍ ↦ f τ / η τ ^ (2 * k) := by
-  have h := hf.mul (ModularForm.mdifferentiable_eta_zpow (-(2 * k)))
-  convert h using 1
-  funext τ
-  rw [Pi.mul_apply, zpow_neg, div_eq_mul_inv]
-
-/-- For a weak form `f` of weight `k` on `Γ(N)`, the translates of `f / η ^ (2 k)` grow at most
-exponentially at `i∞`. -/
-private theorem exists_isBigO_div_eta_zpow_smul (hf : IsWeakForm (Gamma N) k f) (γ : SL(2, ℤ)) :
-    ∃ c : ℝ, (fun τ : ℍ ↦ f (γ • τ) / η (γ • τ : ℍ) ^ (2 * k)) =O[atImInfty]
-      fun τ ↦ Real.exp (c * τ.im) := by
-  obtain ⟨C, hC⟩ := hf.exists_isBigO_exp γ
-  have h := (hC.mul (ModularForm.isBigO_eta_zpow_atImInfty (-(2 * k)))).const_mul_left
-    (ModularForm.etaMultiplier γ ^ (2 * k))⁻¹
-  refine ⟨C + -(π * ((-(2 * k) : ℤ) : ℝ) / 12), h.congr (fun τ ↦ ?_) fun τ ↦ ?_⟩
-  · rw [ModularForm.div_eta_smul_zpow_two_mul, zpow_neg, div_eq_mul_inv]
-  · rw [← Real.exp_add]
-    ring_nf
+private theorem isWeakForm_divEtaZPow (hf : IsWeakForm (Gamma N) k f) :
+    IsWeakForm (Gamma (12 * N)) 0 (fun τ ↦ f τ / η τ ^ (2 * k)) := by
+  refine ModularForm.isWeakForm_div_eta_zpow_two_mul hf.mdifferentiable ?_ hf.exists_isBigO_exp
+  intro γ hγ
+  rw [hf.slash_eq γ (Gamma_le_Gamma_of_dvd (dvd_mul_left N 12) hγ),
+    ModularForm.coe_etaMultiplierSqHom_zpow_apply,
+    ModularForm.etaMultiplier_zpow_eq_one_of_mem_Gamma (even_two_mul k)
+      ⟨k * N, by push_cast; ring⟩ hγ, one_smul]
 
 variable [NeZero N]
 
@@ -128,18 +117,11 @@ on `Γ(N)`, the quotient `f / η ^ (2 k)` has weight zero and is invariant under
 exponential growth at every cusp. -/
 private def divEtaZPow (hf : IsWeakForm (Gamma N) k f) :
     MeromorphicFunction ((Gamma (12 * N)).map sl2zToPSL2R).CompactifiedQuotient :=
-  (Gamma (12 * N)).meromorphicFunctionOfInvariant (fun τ ↦ f τ / η τ ^ (2 * k))
-    (mdifferentiable_div_eta_zpow hf.mdifferentiable)
-    (fun γ hγ τ ↦ by
-      rw [ModularForm.div_eta_smul_zpow_two_mul,
-        hf.slash_eq γ (Gamma_le_Gamma_of_dvd (dvd_mul_left N 12) hγ),
-        ModularForm.etaMultiplier_zpow_eq_one_of_mem_Gamma (even_two_mul k)
-          ⟨k * N, by push_cast; ring⟩ hγ, inv_one, one_mul])
-    (exists_isBigO_div_eta_zpow_smul hf)
+  (isWeakForm_divEtaZPow hf).meromorphicFunction
 
 private theorem divEtaZPow_ofQuotient_mk (hf : IsWeakForm (Gamma N) k f) (τ : ℍ) :
     divEtaZPow k hf (ofQuotient (Quotient.mk _ τ)) = ((f τ / η τ ^ (2 * k) : ℂ) : OnePoint ℂ) :=
-  Subgroup.meromorphicFunctionOfInvariant_ofQuotient_mk _ _ _ _ τ
+  (isWeakForm_divEtaZPow hf).meromorphicFunction_ofQuotient_mk τ
 
 /-- **Fractional linear maps on `f / η ^ (2 k)`.** Composing `f / η ^ (2 k)` with `γ ∈ SL(2, ℤ)`
 gives `ε(γ) ^ (-2 k)` times the quotient `(f ∣[k] γ) / η ^ (2 k)`. -/

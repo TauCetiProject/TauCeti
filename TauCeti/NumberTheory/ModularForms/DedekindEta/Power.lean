@@ -177,6 +177,12 @@ theorem coe_etaMultiplierSqHom (γ : SL(2, ℤ)) :
     (etaMultiplierSqHom γ : ℂ) = etaMultiplier γ ^ 2 :=
   (rfl)
 
+/-- The value of `(ε²)ʲ` at `γ` is `ε(γ) ^ (2 j)`. -/
+theorem coe_etaMultiplierSqHom_zpow_apply (j : ℤ) (γ : SL(2, ℤ)) :
+    ((etaMultiplierSqHom ^ j) γ : ℂ) = etaMultiplier γ ^ (2 * j) := by
+  rw [pow_apply, Units.val_zpow_eq_zpow_val, coe_etaMultiplierSqHom, zpow_mul]
+  norm_cast
+
 /-- `ε(-γ)² = -ε(γ)²`: negating `γ` multiplies `ε` by `±i`. -/
 theorem etaMultiplier_neg_sq (γ : SL(2, ℤ)) : etaMultiplier (-γ) ^ 2 = -etaMultiplier γ ^ 2 := by
   rw [← neg_one_mul, etaMultiplier_mul_sq, etaMultiplier_neg_one, neg_sq, I_sq, neg_one_mul]
