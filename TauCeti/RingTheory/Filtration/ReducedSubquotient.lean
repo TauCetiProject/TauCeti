@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Quotient.Subquotient
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.TensorProduct.Projective
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
@@ -243,10 +244,8 @@ theorem span_one_tmul_mk_eq_top_iff {s : Set M} (hs : s ⊆ F.N a) :
       rw [← Submodule.comap_map_eq_of_injective (F.N a).injective_subtype (Submodule.span A _),
         Submodule.map_span, Submodule.coe_subtype,
         Set.image_preimage_eq_of_subset (by simpa using hs)]
-    have hinf : (F.N b).comap (F.N a).subtype = (F.N b ⊓ F.N a).comap (F.N a).subtype := by simp
-    rw [hspan, hinf, ← Submodule.comap_sup_of_injective (F.N a).injective_subtype
-      (by simpa using Submodule.span_le.2 hs) (by simp), Submodule.comap_subtype_eq_top,
-      ← sup_inf_assoc_of_le _ (Submodule.span_le.2 hs), le_inf_iff, and_iff_left le_rfl]
+    rw [hspan, ← Submodule.comap_sup_eq_of_le_range (by simpa using Submodule.span_le.2 hs),
+      Submodule.comap_subtype_eq_top]
   -- The span over `A ⧸ I` is the base change of the span `P` of the classes in `N a / N b`.
   let q := ((F.N b).comap (F.N a).subtype).mkQ
   set P := (Submodule.span A (Subtype.val ⁻¹' s)).map q with hP
