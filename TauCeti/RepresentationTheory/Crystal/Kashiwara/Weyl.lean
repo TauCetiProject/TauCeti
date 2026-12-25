@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
-import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
 
 /-!
 # The Weyl group and the weights of a seminormal crystal
@@ -94,7 +93,7 @@ theorem exists_wt_eq_weightAction (w : D.weylGroup) (x : B) :
 whose weights lie in `λ - Q₊`, with `Q₊` the natural combinations of the simple roots, an element
 whose weight is in the Weyl orbit of `λ` has `εᵢ x = 0` or `φᵢ x = 0` for every `i`. -/
 theorem ε_eq_zero_or_φ_eq_zero {lam : X}
-    (hle : ∀ y, lam - c.wt y ∈ Submodule.span ℕ (Set.range D.root)) {w : D.weylGroup}
+    (hle : ∀ y, lam - c.wt y ∈ AddSubmonoid.closure (Set.range D.root)) {w : D.weylGroup}
     (hx : c.wt x = D.weightAction w lam) (i : ι) : c.ε i x = 0 ∨ c.φ i x = 0 := by
   rw [← hc.e_eq_none_iff, ← hc.f_eq_none_iff]
   by_contra! h
@@ -106,13 +105,12 @@ theorem ε_eq_zero_or_φ_eq_zero {lam : X}
     rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
   rw [c.wt_of_e_eq_some hy, hx, map_add, hw] at hy'
   rw [c.wt_of_f_eq_some hz, hx, map_sub, hw] at hz'
-  have hneg : -D.weightAction w⁻¹ (D.root i) ∈ Submodule.span ℕ (Set.range D.root) := by
+  have hneg : -D.weightAction w⁻¹ (D.root i) ∈ AddSubmonoid.closure (Set.range D.root) := by
     simpa [hy'] using hle y'
-  have hpos : D.weightAction w⁻¹ (D.root i) ∈ Submodule.span ℕ (Set.range D.root) := by
+  have hpos : D.weightAction w⁻¹ (D.root i) ∈ AddSubmonoid.closure (Set.range D.root) := by
     simpa [hz'] using hle z'
-  have h0 := (D.linearIndependent_root.restrict_scalars' ℕ).eq_zero_of_mem_natSpan_of_neg_mem
-    hpos hneg
-  exact D.linearIndependent_root.ne_zero i ((LinearEquiv.map_eq_zero_iff _).1 h0)
+  exact D.linearIndependent_root.ne_zero i
+    ((LinearEquiv.map_eq_zero_iff _).1 (D.eq_zero_of_mem_closure_of_neg_mem hpos hneg))
 
 end IsSeminormal
 
