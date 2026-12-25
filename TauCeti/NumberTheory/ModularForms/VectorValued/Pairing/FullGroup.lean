@@ -49,7 +49,7 @@ private theorem isWeakForm_dotProduct {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hmero : _root_.MeromorphicAt (UpperHalfPlane.cuspFunction 1 (fun τ ↦ F τ ⬝ᵥ G τ)) 0) :
     IsWeakForm (⊤ : Subgroup SL(2, ℤ)) 2 (fun τ ↦ F τ ⬝ᵥ G τ) := by
   apply TauCeti.isWeakForm_top_of_meromorphicAt_cuspFunction
-  · simpa only [dotProduct, Finset.sum_apply, Pi.mul_apply] using
+  · simpa only [dotProduct, Finset.sum_fn, Finset.sum_apply, Pi.mul_apply] using
       MDifferentiable.sum (t := Finset.univ) (fun i _ ↦ (hFhol i).mul (hGhol i))
   · exact dotProduct_slash_eq F G ρ k hFaut hGaut
   · exact hmero
