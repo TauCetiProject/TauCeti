@@ -201,6 +201,7 @@ theorem repBaseChange_eq (f : X ⟶ Y) :
   have hk : k.left = (D.repIsoPullback f).hom.left ≫ pullback.fst (D.rep Y).hom f.base := by
     simp [k, Over.mapPullbackAdj]
   rw [EllObj.comp_base, EllObj.baseChangeFunctorIso_hom_app_base, EllObj.baseChangeFunctor_map_base]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
   exact (Category.id_comp k.left).trans hk
 
 /-- The square formed by the morphism of representing schemes induced by `f` and by `f.base` is

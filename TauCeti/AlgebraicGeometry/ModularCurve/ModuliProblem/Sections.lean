@@ -106,6 +106,7 @@ noncomputable def ofCartesianFamilyRepresentableBy (X : EllObj B) :
     { toFun t := (ofCartesianFamilyEquiv hπ (X.baseChangeFunctor.obj T)).symm
         ⟨(hπ (X.baseChangeFunctorHom T)).lift t.left (𝟙 _) (by
           rw [EllObj.baseChangeFunctorHom_base]
+          -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition
           exact (Over.w t).trans (Category.id_comp _).symm),
           (hπ (X.baseChangeFunctorHom T)).lift_snd _ _ _⟩
       invFun s :=
@@ -124,6 +125,7 @@ noncomputable def ofCartesianFamilyRepresentableBy (X : EllObj B) :
       refine ((hπ (X.baseChangeFunctorHom T')).lift_fst _ _ _).trans (Eq.symm ?_)
       rw [← EllObj.baseChangeFunctor_map_baseChangeFunctorHom f, F.map_comp]
       refine (ofCartesianFamilyEquiv_map_comp_map_assoc hπ (X.baseChangeFunctor.map f) _ _).trans ?_
+      -- the morphism of bases of `X.baseChangeFunctor.map f` is `f.left` by definition
       exact congrArg (f.left ≫ ·) ((hπ (X.baseChangeFunctorHom T)).lift_fst _ _ _)
 
 /-- The section classified by a point `t : T ⟶ F X` projects to `t`. -/
@@ -141,6 +143,33 @@ noncomputable def ofCartesianFamilyRelRepData : (ofCartesianFamily hπ).RelRepDa
   rep X := Over.mk (π X)
   representableBy X := ofCartesianFamilyRepresentableBy hπ X
 
+/-- The universal section over the base change of `X` to `F X` projects to the identity of `F X`. -/
+@[reassoc]
+theorem ofCartesianFamilyEquiv_universal_comp_map (X : EllObj B) :
+    (ofCartesianFamilyEquiv hπ _ ((ofCartesianFamilyRelRepData hπ).universal X)).val ≫
+      F.map (X.baseChangeFunctorHom ((ofCartesianFamilyRelRepData hπ).rep X)) = 𝟙 (F.obj X) := by
+  rw [← RelRepData.representableBy_homEquiv_id]
+  exact ofCartesianFamilyRepresentableBy_homEquiv_comp_map hπ (𝟙 (Over.mk (π X)))
+
+/-- A morphism `φ` from a relatively representable moduli problem `𝒫` to the moduli problem of
+sections sends a `𝒫`-structure `α` on `X = (E/S)` to the point of `𝒫_{E/S}` over `S` classifying
+`α`, followed by the morphism `𝒫_{E/S} ⟶ F X` induced by `φ`. -/
+theorem ofCartesianFamilyEquiv_app {P : ModuliProblem B} {D : P.RelRepData}
+    (φ : P ⟶ ofCartesianFamily hπ) {X : EllObj B} (α : P.obj (op X)) :
+    (ofCartesianFamilyEquiv hπ X (φ.app (op X) α)).val =
+      (D.classify (𝟙 X) α).base ≫ (D.mapRep (ofCartesianFamilyRelRepData hπ) φ X).left := by
+  let D' := ofCartesianFamilyRelRepData hπ
+  let a := D.classify (𝟙 X) α ≫ X.baseChangeFunctor.map (D.mapRep D' φ X)
+  have ha : a ≫ X.baseChangeFunctorHom (D'.rep X) = 𝟙 X := by simp [a]
+  have hα : (ofCartesianFamily hπ).map a.op (D'.universal X) = φ.app (op X) α := by
+    simp only [a, RelRepData.classify_comp_baseChangeFunctor_map_mapRep,
+      RelRepData.map_classify_universal]
+  have h := ofCartesianFamilyEquiv_map_comp_map_assoc hπ a (D'.universal X)
+    (F.map (X.baseChangeFunctorHom (D'.rep X)))
+  rw [← F.map_comp, ha, F.map_id, Category.comp_id, hα,
+    ofCartesianFamilyEquiv_universal_comp_map] at h
+  exact h.trans (Category.comp_id _)
+
 /-- The morphism of representing schemes of the moduli problem of sections induced by an arrow `f`
 is `F f`. -/
 @[simp]
@@ -155,18 +184,15 @@ theorem ofCartesianFamilyRelRepData_repBaseChange {X Y : EllObj B} (f : X ⟶ Y)
   have ha : a ≫ Y.baseChangeFunctorHom (D.rep Y) = X.baseChangeFunctorHom (D.rep X) ≫ f :=
     EllObj.Hom.lift_comp _ _ _ _
   have hab : a.base = F.map f := EllObj.Hom.lift_base _ _ _ _
-  -- the universal section over `Z`, followed by the projection, is the identity of `F.obj Z`
-  have hu (Z : EllObj B) : (ofCartesianFamilyEquiv hπ _ (D.universal Z)).val ≫
-      F.map (Z.baseChangeFunctorHom (D.rep Z)) = 𝟙 (F.obj Z) := by
-    rw [← D.representableBy_homEquiv_id]
-    exact ofCartesianFamilyRepresentableBy_homEquiv_comp_map hπ (𝟙 (D.rep Z))
   have h : D.universalMap f = a := by
     refine D.hom_ext_universal (by rw [ha, D.universalMap_comp_baseChangeFunctorHom]) ?_
     rw [D.map_universalMap_universal]
     refine (ofCartesianFamilyEquiv hπ _).injective
       (section_ext hπ (X.baseChangeFunctorHom (D.rep X) ≫ f) ?_)
-    rw [F.map_comp, reassoc_of% hu X, ← F.map_comp, ← ha, F.map_comp,
-      ofCartesianFamilyEquiv_map_comp_map_assoc, hu Y, hab]
+    rw [F.map_comp, ofCartesianFamilyEquiv_universal_comp_map_assoc, ← F.map_comp, ← ha,
+      F.map_comp, ofCartesianFamilyEquiv_map_comp_map_assoc,
+      ofCartesianFamilyEquiv_universal_comp_map, hab]
+    -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
     exact (Category.comp_id _).symm
   rw [RelRepData.repBaseChange_def, h, hab]
 

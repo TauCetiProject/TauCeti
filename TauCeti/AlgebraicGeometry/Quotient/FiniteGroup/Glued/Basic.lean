@@ -657,7 +657,7 @@ instance (hσ : HasInvariantAffineCover σ) : Surjective (projection σ hσ) whe
 /-- **The charts of the quotient.** Over the chart `Spec Γ(X, U)ᴳ` of an invariant affine open `U`,
 the quotient projection `X ⟶ X/G` is the affine invariant quotient projection
 `Spec Γ(X, U) ⟶ Spec Γ(X, U)ᴳ`: the square formed with `Spec Γ(X, U) ⟶ X` is a pullback square.
-In particular the preimage of the chart is `U`. -/
+In particular the preimage of the chart is `U` (`projection_preimage_opensRange_chartι`). -/
 theorem isPullback_projection_fromSpec (hσ : HasInvariantAffineCover σ)
     (U : InvariantAffineOpens σ) :
     letI := Scheme.sectionsMulSemiringAction σ U.property.2
@@ -686,6 +686,16 @@ theorem isPullback_projection_fromSpec (hσ : HasInvariantAffineCover σ)
   · obtain ⟨p, rfl⟩ : x ∈ Set.range U.property.1.fromSpec := U.property.1.range_fromSpec.ge hx
     exact ⟨AffineInvariantQuotient.projection Γ(X, U.val) G p,
       congr($(fromSpec_projection hσ U) p).symm⟩
+
+/-- The preimage in `X` of the chart of an invariant affine open `U` is `U`. -/
+theorem projection_preimage_opensRange_chartι (hσ : HasInvariantAffineCover σ)
+    (U : InvariantAffineOpens σ) :
+    projection σ hσ ⁻¹ᵁ (chartι σ U).opensRange = U.val := by
+  let := Scheme.sectionsMulSemiringAction σ U.property.2
+  apply TopologicalSpace.Opens.ext
+  have h := Scheme.image_preimage_eq_of_isPullback (isPullback_projection_fromSpec hσ U) Set.univ
+  rw [Set.preimage_univ, Set.image_univ, Set.image_univ, U.property.1.range_fromSpec] at h
+  rw [Scheme.Hom.coe_preimage, Scheme.Hom.coe_opensRange, h]
 
 /-- **Fibres of the quotient on field-valued points are orbits.** Two morphisms from the spectrum
 of a field to `X` with the same image in `X/G` differ by the action of an element of `G`. -/
@@ -889,7 +899,6 @@ theorem isAffineHom_desc {S : Scheme.{u}} (π : X ⟶ S) [IsAffineHom π]
     have hσ := hasInvariantAffineCover_of_isAffineHom π hπ
     let U : InvariantAffineOpens σ := ⟨π ⁻¹ᵁ V, hV.preimage π,
       Scheme.Opens.isInvariant_iff.mpr fun g ↦ by rw [← Scheme.Hom.comp_preimage, hπ g]⟩
-    let := Scheme.sectionsMulSemiringAction σ U.property.2
     -- Both `desc ⁻¹ᵁ V` and the chart of `U` pull back to `U` along the surjective projection.
     suffices h : desc σ π hπ ⁻¹ᵁ V = (chartι σ U).opensRange from
       h ▸ isAffineOpen_opensRange (chartι σ U)
@@ -898,10 +907,7 @@ theorem isAffineHom_desc {S : Scheme.{u}} (π : X ⟶ S) [IsAffineHom π]
     have h₁ : projection σ hσ ⁻¹' (desc σ π hπ ⁻¹ᵁ V : (quotient σ).Opens) = U.val := by
       rw [← Scheme.Hom.coe_preimage, ← Scheme.Hom.comp_preimage, projection_desc]
     have h₂ : projection σ hσ ⁻¹' ((chartι σ U).opensRange : Set (quotient σ)) = U.val := by
-      have hpb := isPullback_projection_fromSpec hσ U
-      rw [Scheme.Hom.coe_opensRange, ← Scheme.Pullback.range_snd, ← U.property.1.range_fromSpec,
-        ← hpb.isoPullback_hom_snd, Scheme.Hom.comp_base, TopCat.coe_comp,
-        hpb.isoPullback.hom.surjective.range_comp]
+      rw [← Scheme.Hom.coe_preimage, projection_preimage_opensRange_chartι]
     exact h₁.trans h₂.symm
 
 end UniversalProperty

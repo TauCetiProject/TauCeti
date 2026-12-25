@@ -37,6 +37,12 @@ inertia groups (`ModuliProblem.ActsFreely.inertia_schemeAction_eq_bot`).
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData P P' H`: data exhibiting `𝒫'` as
   the quotient of `𝒫` by an action of `H`.
 
+## Main results
+
+* `TauCeti.AlgebraicGeometry.ModuliProblem.existsUnique_comp_eq_of_isCategoricalQuotient_mapRep`: a
+  morphism which is the categorical quotient by `H` on every representing scheme has the universal
+  property of the quotient among relatively representable moduli problems.
+
 ## References
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, 7.1.2 and 7.1.3.
@@ -95,6 +101,51 @@ structure KatzMazurQuotientData where
     (_ : Q.RepresentableBy U) (DQ : Q.RelRepData) (_ : DQ.HasProperty @Etale)
     (_ : DQ.HasProperty @Surjective) :
     CategoryTheory.IsCategoricalQuotient (relRep.schemeAction act U) (relRep.mapRep relRep' q U).left
+
+attribute [reassoc (attr := simp)] KatzMazurQuotientData.act_asIso_hom_comp_q
+
+section UniversalProperty
+
+variable {ρ : H →* Aut P} {D : P.RelRepData} {D' : P'.RelRepData} {q : P ⟶ P'}
+  (hq : ∀ X : EllObj B, CategoryTheory.IsCategoricalQuotient (D.schemeAction ρ X)
+    (D.mapRep D' q X).left)
+
+include hq
+
+/-- A morphism of moduli problems which is a categorical quotient by `H` on every representing
+scheme is `H`-invariant. -/
+theorem asIso_hom_comp_eq_of_isCategoricalQuotient_mapRep (h : H) : (ρ h).asIso.hom ≫ q = q := by
+  refine RelRepData.hom_ext_mapRep (D := D) (D' := D') fun X ↦ ?_
+  rw [← RelRepData.mapRep_comp_mapRep (D' := D)]
+  refine Over.OverMorphism.ext ?_
+  rw [Over.comp_left, ← RelRepData.schemeAction_asIso_hom]
+  exact (hq X).asIso_hom_comp h
+
+/-- **The universal property of a quotient computed on representing schemes**: if `q : 𝒫 ⟶ 𝒫'` is a
+categorical quotient by `H` on every representing scheme, every `H`-invariant morphism from `𝒫` to a
+relatively representable moduli problem factors uniquely through `q`. -/
+theorem existsUnique_comp_eq_of_isCategoricalQuotient_mapRep {P'' : ModuliProblem B}
+    (D'' : P''.RelRepData) (φ : P ⟶ P'') (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) :
+    ∃! ψ : P' ⟶ P'', q ≫ ψ = φ := by
+  have hinv (X : EllObj B) (h : H) :
+      (D.schemeAction ρ X h).asIso.hom ≫ (D.mapRep D'' φ X).left = (D.mapRep D'' φ X).left := by
+    rw [RelRepData.schemeAction_asIso_hom, ← Over.comp_left, RelRepData.mapRep_comp_mapRep, hφ]
+  let η (X : EllObj B) : D'.rep X ⟶ D''.rep X :=
+    Over.homMk ((hq X).desc _ (hinv X))
+      ((hq X).hom_ext (by rw [(hq X).comp_desc_assoc, Over.w, Over.w]))
+  have hη (X : EllObj B) : D.mapRep D' q X ≫ η X = D.mapRep D'' φ X :=
+    Over.OverMorphism.ext ((hq X).comp_desc _ (hinv X))
+  refine ⟨RelRepData.homOfRep D' D'' η fun X Y f ↦ ?_, ?_, fun ψ hψ ↦ ?_⟩
+  · refine (hq X).hom_ext ?_
+    rw [← RelRepData.repBaseChange_mapRep_left_assoc, ← Over.comp_left, hη,
+      RelRepData.repBaseChange_mapRep_left, ← Category.assoc, ← Over.comp_left, hη]
+  · refine RelRepData.hom_ext_mapRep (D := D) (D' := D'') fun X ↦ ?_
+    rw [← RelRepData.mapRep_comp_mapRep (D' := D'), RelRepData.mapRep_homOfRep, hη]
+  · refine RelRepData.hom_ext_mapRep (D := D') (D' := D'') fun X ↦ Over.OverMorphism.ext ?_
+    rw [RelRepData.mapRep_homOfRep]
+    exact (hq X).eq_desc _ (by rw [← Over.comp_left, RelRepData.mapRep_comp_mapRep, hψ])
+
+end UniversalProperty
 
 end Monoid
 

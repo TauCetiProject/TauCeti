@@ -254,6 +254,7 @@ theorem isPullback_map_of_forall_inertia_eq_bot {X' S S' : Scheme.{u}} {σ' : G 
     have hc : c ≫ b = c ≫ a ≫ (σ' i).asIso.hom :=
       sq.hom_ext (by rw [Category.assoc, hc₂, ← hc₁]; simp [hf])
         (by simp only [Category.assoc, hπ', h₂])
+    -- `c` is by definition the morphism of index `i` of the pulled back cover
     exact (show c ≫ a ≫ _ = c ≫ b ≫ _ by simp [reassoc_of% hc])
   let e : pullback (desc σ π hπ) g ⟶ quotient σ' :=
     EffectiveEpi.desc q (projection σ' hσ') key
