@@ -95,6 +95,10 @@ def const [TopologicalSpace E] (e : E) : Cadlag E :=
 @[simp] theorem const_apply [TopologicalSpace E] (e : E) (t : ℝ≥0) : const e t = e := by
   rfl
 
+/-- Every càdlàg path is continuous at time `0`, where right-continuity is continuity. -/
+@[simp] theorem continuousAt_zero [TopologicalSpace E] (x : Cadlag E) : ContinuousAt x 0 :=
+  (x.isCadlag.isRightContinuous 0).continuousAt_of_isBot isBot_zero
+
 section OfFun
 
 variable [TopologicalSpace E] {f : ℝ≥0 → E}
