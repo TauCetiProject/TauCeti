@@ -24,6 +24,9 @@ pp. 163–164). For `v = p + x q` with `p ∈ P_k^d` and `q` homogeneous of degr
 
 ## Main results
 
+* `TauCeti.normalComp_eq_inner`: evaluated as a vector field on `EuclideanSpace ℝ ι`, a real
+  polynomial field has normal component `normalComp v n`. This identifies the facet terms of
+  Green's formula on a cell.
 * `TauCeti.exists_normalComp_eq_of_mem_raviartThomas`: the normal component of a real field of
   `RT_k` on the hyperplane `⟪n, x⟫ = c` of `EuclideanSpace ℝ ι` is a polynomial function of
   total degree at most `k`.
@@ -88,6 +91,12 @@ theorem continuous_normalComp (v : ι → MvPolynomial ι ℝ) (n : EuclideanSpa
   simp only [funext (normalComp_def v n)]
   exact continuous_finsetSum _ fun l _ ↦
     continuous_const.mul ((v l).contDiff_polynomialEvalₗ (n := 0)).continuous
+
+/-- The normal component is the inner product of the evaluated field with the direction. -/
+theorem normalComp_eq_inner (v : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace ℝ ι) :
+    normalComp v n x = ⟪WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v l) x, n⟫_ℝ := by
+  rw [normalComp_def, PiLp.inner_apply]
+  exact Finset.sum_congr rfl fun l _ ↦ by simp
 
 /-- **Normal traces of Raviart–Thomas fields** (Ern and Guermond, Lemma 14.7): on every affine
 hyperplane `⟪n, x⟫ = c` of `EuclideanSpace ℝ ι`, the normal component `normalComp v n` of a field
