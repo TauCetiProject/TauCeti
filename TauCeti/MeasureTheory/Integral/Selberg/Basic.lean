@@ -96,7 +96,7 @@ private theorem interlacing_toDual {p : (Fin (n + 1) → ℝ) × (Fin n → ℝ)
     (hp : p ∈ interlacingPairs n) (l : Fin n) :
     OrderDual.toDual (p.1 l.succ) < OrderDual.toDual (p.2 l) ∧
       OrderDual.toDual (p.2 l) < OrderDual.toDual (p.1 l.castSucc) :=
-  ⟨(hp.2 l).2, (hp.2 l).1⟩
+  ⟨(hp.2 l).2.dual, (hp.2 l).1.dual⟩
 
 private theorem strictMono_fst_of_mem {p : (Fin (n + 1) → ℝ) × (Fin n → ℝ)}
     (hp : p ∈ interlacingPairs n) : StrictMono p.1 :=
@@ -359,8 +359,9 @@ private theorem setLIntegral_cube_eq_factorial_mul (α β γ : ℝ) (n : ℕ) :
         x ∈ Set.univ.pi fun _ : Fin n ↦ Ioo (0 : ℝ) 1 := by
       simp only [Set.mem_univ_pi, Function.comp_apply]
       exact σ.forall_congr_right (q := fun i ↦ x i ∈ Ioo (0 : ℝ) 1)
-    have hw : selbergWeight α β (x ∘ σ) = selbergWeight α β x :=
-      Equiv.prod_comp σ fun i ↦ x i ^ (α - 1) * (1 - x i) ^ (β - 1)
+    have hw : selbergWeight α β (x ∘ σ) = selbergWeight α β x := by
+      simpa only [selbergWeight, Function.comp_apply] using
+        Equiv.prod_comp σ fun i ↦ x i ^ (α - 1) * (1 - x i) ^ (β - 1)
     classical
     simp only [indicator_apply, hmem, hw, abs_det_vandermonde_comp_perm]
 

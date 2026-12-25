@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Constructions.Pi
-import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Gamma.Quotient
@@ -36,9 +35,9 @@ Both are limits of Selberg's integral over a growing interval
 (`TauCeti.lintegral_selberg_Ioo`): the weight `(1 - c x / N) ^ N` on `(0, N / c)` is at most
 `exp (-c x)` and tends to it, and `(1 - (c / 2) x ^ 2 / N) ^ N` on `(-√(2 N / c), √(2 N / c))` is at
 most `exp (-(c / 2) x ^ 2)` and tends to it. The integrals converge by
-`TauCeti.tendsto_lintegral_ofReal_prod_mul`, which does not need the limit to be integrable, and the
-Gamma products converge by `Real.tendsto_rpow_mul_Gamma_div_Gamma` and
-`Real.tendsto_two_rpow_mul_rpow_mul_Gamma_sq_div_Gamma`.
+`TauCeti.tendsto_setLIntegral_univ_pi_ofReal_prod_mul_one_sub_div_pow`, which does not need the
+limit to be integrable, and the Gamma products converge by `Real.tendsto_rpow_mul_Gamma_div_Gamma`
+and `Real.tendsto_two_rpow_mul_rpow_mul_Gamma_sq_div_Gamma`.
 
 ## Main results
 
@@ -129,42 +128,14 @@ theorem lintegral_laguerre_selberg (hc : 0 < c) (hα : 0 < α) (hγ : 0 ≤ γ) 
           |(vandermonde x).det| ^ (2 * γ)) =
       ENNReal.ofReal (c ^ (-(n * (α + (n - 1) * γ))) * ∏ j ∈ Finset.range n,
         Real.Gamma (α + j * γ) * Real.Gamma (1 + (j + 1) * γ) / Real.Gamma (1 + γ)) := by
-  let w (N : ℕ) (t : ℝ) : ℝ := t ^ (α - 1) * (1 - c * t / N) ^ N
-  let v (t : ℝ) : ℝ := t ^ (α - 1) * Real.exp (-(c * t))
-  -- The weights `t ^ (α - 1) (1 - c t / N) ^ N` on `(0, N / c)` are at most `v` and tend to it.
-  have hlt {N : ℕ} {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) (N / c)) : c * t < N := by
-    rw [mul_comm]
-    exact (lt_div_iff₀ hc).1 ht.2
-  have hv (t : ℝ) : 0 ≤ (Ioi (0 : ℝ)).indicator v t :=
-    indicator_nonneg (fun t (ht : 0 < t) ↦ mul_nonneg (Real.rpow_nonneg ht.le _)
-      (Real.exp_pos _).le) t
-  have h0 (N : ℕ) (t : ℝ) : 0 ≤ (Ioo (0 : ℝ) (N / c)).indicator (w N) t :=
-    indicator_nonneg (fun t (ht : t ∈ Ioo (0 : ℝ) (N / c)) ↦ mul_nonneg
-      (Real.rpow_nonneg ht.1.le _) (pow_nonneg
-        (sub_nonneg.2 (div_le_one_of_le₀ (hlt ht).le N.cast_nonneg)) _)) t
-  have hle (N : ℕ) (t : ℝ) :
-      (Ioo (0 : ℝ) (N / c)).indicator (w N) t ≤ (Ioi (0 : ℝ)).indicator v t := by
-    refine indicator_apply_le' (fun ht ↦ ?_) fun _ ↦ hv t
-    rw [indicator_of_mem (mem_Ioi.2 ht.1)]
-    exact mul_le_mul_of_nonneg_left (Real.one_sub_div_pow_le_exp_neg (hlt ht).le)
-      (Real.rpow_nonneg ht.1.le _)
-  have hlim (t : ℝ) : Tendsto (fun N : ℕ ↦ (Ioo (0 : ℝ) (N / c)).indicator (w N) t) atTop
-      (𝓝 ((Ioi (0 : ℝ)).indicator v t)) := by
-    by_cases ht : 0 < t
-    · rw [indicator_of_mem (mem_Ioi.2 ht)]
-      refine ((Real.tendsto_one_add_div_pow_exp (-(c * t))).const_mul (t ^ (α - 1))).congr' ?_
-      filter_upwards [tendsto_natCast_atTop_atTop.eventually_gt_atTop (c * t)] with N hN
-      have htN : t ∈ Ioo (0 : ℝ) (N / c) := ⟨ht, (lt_div_iff₀ hc).2 (by rwa [mul_comm])⟩
-      rw [indicator_of_mem htN, neg_div, ← sub_eq_add_neg]
-    · rw [indicator_of_notMem (notMem_Ioi.2 (not_lt.1 ht))]
-      exact tendsto_const_nhds.congr fun N ↦
-        (indicator_of_notMem (fun h : t ∈ Ioo (0 : ℝ) (N / c) ↦ ht h.1) _).symm
-  have key := tendsto_lintegral_ofReal_prod_mul (volume : Measure (Fin n → ℝ))
-    (G := fun x ↦ |(vandermonde x).det| ^ (2 * γ))
-    (.of_forall fun N ↦ Measurable.indicator (by fun_prop) measurableSet_Ioo) (.of_forall h0)
-    (.of_forall hle) hlim (by fun_prop)
-  simp only [← setLIntegral_univ_pi_ofReal_prod_mul _ fun _ ↦ measurableSet_Ioo,
-    ← setLIntegral_univ_pi_ofReal_prod_mul _ fun _ ↦ measurableSet_Ioi] at key
+  have hbox (N : ℕ) : Ioi (0 : ℝ) ∩ {t | c * t < N} = Ioo 0 (N / c) := by
+    ext t
+    simp only [mem_inter_iff, mem_Ioi, mem_ofPred_eq, mem_Ioo, lt_div_iff₀' hc]
+  have key := tendsto_setLIntegral_univ_pi_ofReal_prod_mul_one_sub_div_pow
+    (volume : Measure (Fin n → ℝ)) (ρ := fun t ↦ t ^ (α - 1)) (g := fun t ↦ c * t)
+    (G := fun x ↦ |(vandermonde x).det| ^ (2 * γ)) measurableSet_Ioi (by fun_prop)
+    (fun t ht ↦ Real.rpow_nonneg (mem_Ioi.1 ht).le _) (by fun_prop) (by fun_prop)
+  simp only [hbox] at key
   refine tendsto_nhds_unique key (Tendsto.congr' ((eventually_gt_atTop 0).mono fun N hN ↦
     (setLIntegral_laguerre_approx hc hα hγ n hN).symm) (ENNReal.tendsto_ofReal ?_))
   refine Tendsto.const_mul _ (tendsto_finsetProd _ fun j _ ↦ ?_)
@@ -267,29 +238,15 @@ theorem lintegral_mehta (hc : 0 < c) (hγ : 0 ≤ γ) (n : ℕ) :
         |(vandermonde x).det| ^ (2 * γ)) =
       ENNReal.ofReal (c ^ (-(n / 2 + γ * (n * (n - 1) / 2))) * (2 * Real.pi) ^ (n / 2 : ℝ) *
         ∏ j ∈ Finset.range n, Real.Gamma (1 + (j + 1) * γ) / Real.Gamma (1 + γ)) := by
-  let w (N : ℕ) (t : ℝ) : ℝ := (1 - c / 2 * t ^ 2 / N) ^ N
-  let v (t : ℝ) : ℝ := Real.exp (-(c / 2 * t ^ 2))
-  -- The weights `(1 - (c / 2) t ^ 2 / N) ^ N` on `(-√(2 N / c), √(2 N / c))` are at most `v`
-  -- and tend to it.
-  have hmem {N : ℕ} {t : ℝ} : t ∈ Ioo (-√(2 * N / c)) √(2 * N / c) ↔ c / 2 * t ^ 2 < N := by
-    rw [mem_Ioo, ← abs_lt, Real.lt_sqrt (abs_nonneg t), sq_abs, lt_div_iff₀ hc]
+  have hbox (N : ℕ) : {t : ℝ | c / 2 * t ^ 2 < N} = Ioo (-√(2 * N / c)) √(2 * N / c) := by
+    ext t
+    rw [mem_ofPred_eq, mem_Ioo, ← abs_lt, Real.lt_sqrt (abs_nonneg t), sq_abs, lt_div_iff₀ hc]
     constructor <;> intro h <;> linarith
-  have h0 (N : ℕ) (t : ℝ) : 0 ≤ (Ioo (-√(2 * N / c)) √(2 * N / c)).indicator (w N) t :=
-    indicator_nonneg (fun t ht ↦ pow_nonneg
-      (sub_nonneg.2 (div_le_one_of_le₀ (hmem.1 ht).le N.cast_nonneg)) _) t
-  have hle (N : ℕ) (t : ℝ) : (Ioo (-√(2 * N / c)) √(2 * N / c)).indicator (w N) t ≤ v t :=
-    indicator_apply_le' (fun ht ↦ Real.one_sub_div_pow_le_exp_neg (hmem.1 ht).le)
-      fun _ ↦ (Real.exp_pos _).le
-  have hlim (t : ℝ) : Tendsto (fun N : ℕ ↦ (Ioo (-√(2 * N / c)) √(2 * N / c)).indicator (w N) t)
-      atTop (𝓝 (v t)) := by
-    refine (Real.tendsto_one_add_div_pow_exp (-(c / 2 * t ^ 2))).congr' ?_
-    filter_upwards [tendsto_natCast_atTop_atTop.eventually_gt_atTop (c / 2 * t ^ 2)] with N hN
-    rw [indicator_of_mem (hmem.2 hN), neg_div, ← sub_eq_add_neg]
-  have key := tendsto_lintegral_ofReal_prod_mul (volume : Measure (Fin n → ℝ))
-    (G := fun x ↦ |(vandermonde x).det| ^ (2 * γ))
-    (.of_forall fun N ↦ Measurable.indicator (by fun_prop) measurableSet_Ioo) (.of_forall h0)
-    (.of_forall hle) hlim (by fun_prop)
-  simp only [← setLIntegral_univ_pi_ofReal_prod_mul _ fun _ ↦ measurableSet_Ioo, v, ← Real.exp_sum,
+  have key := tendsto_setLIntegral_univ_pi_ofReal_prod_mul_one_sub_div_pow
+    (volume : Measure (Fin n → ℝ)) (ρ := fun _ ↦ 1) (g := fun t ↦ c / 2 * t ^ 2)
+    (G := fun x ↦ |(vandermonde x).det| ^ (2 * γ)) MeasurableSet.univ measurable_const
+    (fun _ _ ↦ zero_le_one) (by fun_prop) (by fun_prop)
+  simp only [univ_inter, hbox, one_mul, pi_univ, Measure.restrict_univ, ← Real.exp_sum,
     Finset.sum_neg_distrib, ← Finset.mul_sum] at key
   refine (tendsto_nhds_unique key (Tendsto.congr' ((eventually_gt_atTop 0).mono fun N hN ↦
     (setLIntegral_mehta_approx hc hγ n hN).symm) (ENNReal.tendsto_ofReal (Tendsto.const_mul _

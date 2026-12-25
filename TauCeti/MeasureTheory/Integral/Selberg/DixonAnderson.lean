@@ -81,7 +81,7 @@ of `TauCeti.Order.Fin.Interlacing`. -/
 private theorem interlacing_toDual (hx : x ∈ interlacingBox a) (i : Fin n) :
     OrderDual.toDual (a i.succ) < OrderDual.toDual (x i) ∧
       OrderDual.toDual (x i) < OrderDual.toDual (a i.castSucc) :=
-  ⟨(hx i trivial).2, (hx i trivial).1⟩
+  ⟨(hx i trivial).2.dual, (hx i trivial).1.dual⟩
 
 private theorem strictMono_of_mem_interlacingBox (hx : x ∈ interlacingBox a) : StrictMono x :=
   strictAnti_toDual_comp_iff.1 (strictAnti_left_of_strictInterlacing (interlacing_toDual hx))

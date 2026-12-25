@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 
 /-!
 # Convergence of Lebesgue integrals from below
@@ -27,6 +29,9 @@ arbitrary filter.
 * `TauCeti.setLIntegral_univ_pi_ofReal_prod_mul`: the integral of a product weight over a box is the
   integral over the whole space of the weight with the indicators of the sides in its factors. It
   brings integrals over varying boxes into the form of the previous statement.
+* `TauCeti.tendsto_setLIntegral_univ_pi_ofReal_prod_mul_one_sub_div_pow`: the integrals of product
+  weights with factors `ρ t * (1 - g t / N) ^ N`, cut off to `g t < N`, converge to the integral
+  with factors `ρ t * exp (-g t)`.
 -/
 
 public section
@@ -99,5 +104,42 @@ theorem setLIntegral_univ_pi_ofReal_prod_mul {ι : Type*} [Fintype ι] {X : ι �
   refine lintegral_congr fun x ↦ ?_
   simp only [Set.indicator_apply, Fintype.prod_ite_zero, Set.mem_univ_pi, ite_mul, zero_mul,
     apply_ite ENNReal.ofReal, ENNReal.ofReal_zero]
+
+/-- **Exponential weights as limits of truncated powers.** Let `ρ` be nonnegative on `S`. As
+`N → ∞`, the integrals of the positive part of `(∏ i, ρ (x i) * (1 - g (x i) / N) ^ N) * G x` over
+the points `x` with coordinates in `S ∩ {t | g t < N}` tend to the integral of the positive part of
+`(∏ i, ρ (x i) * exp (-g (x i))) * G x` over the points with coordinates in `S`, which may be
+infinite. -/
+theorem tendsto_setLIntegral_univ_pi_ofReal_prod_mul_one_sub_div_pow {ι X : Type*} [Fintype ι]
+    [MeasurableSpace X] (μ : Measure (ι → X)) {S : Set X} {ρ g : X → ℝ} {G : (ι → X) → ℝ}
+    (hS : MeasurableSet S) (hρ : Measurable ρ) (hρ0 : ∀ t ∈ S, 0 ≤ ρ t) (hg : Measurable g)
+    (hG : AEMeasurable G μ) :
+    Tendsto (fun N : ℕ ↦ ∫⁻ x in Set.univ.pi fun _ ↦ S ∩ {t | g t < N},
+        ENNReal.ofReal ((∏ i, ρ (x i) * (1 - g (x i) / N) ^ N) * G x) ∂μ) atTop
+      (𝓝 (∫⁻ x in Set.univ.pi fun _ ↦ S,
+        ENNReal.ofReal ((∏ i, ρ (x i) * Real.exp (-g (x i))) * G x) ∂μ)) := by
+  have hSN (N : ℕ) : MeasurableSet (S ∩ {t | g t < N}) :=
+    hS.inter (measurableSet_lt hg measurable_const)
+  rw [setLIntegral_univ_pi_ofReal_prod_mul μ (fun _ ↦ hS) fun _ t ↦ ρ t * Real.exp (-g t)]
+  simp only [fun N : ℕ ↦ setLIntegral_univ_pi_ofReal_prod_mul μ (fun _ ↦ hSN N)
+    fun _ t ↦ ρ t * (1 - g t / N) ^ N]
+  refine tendsto_lintegral_ofReal_prod_mul μ (.of_forall fun N ↦ ?_) (.of_forall fun N t ↦ ?_)
+    (.of_forall fun N t ↦ ?_) (fun t ↦ ?_) hG
+  · exact Measurable.indicator (by fun_prop) (hSN N)
+  · refine Set.indicator_nonneg (fun t (ht : t ∈ S ∧ g t < N) ↦ ?_) t
+    exact mul_nonneg (hρ0 t ht.1)
+      (pow_nonneg (sub_nonneg.2 (div_le_one_of_le₀ ht.2.le N.cast_nonneg)) _)
+  · refine Set.indicator_apply_le' (fun ht ↦ ?_) fun _ ↦
+      Set.indicator_nonneg (fun t ht ↦ mul_nonneg (hρ0 t ht) (Real.exp_pos _).le) t
+    rw [Set.indicator_of_mem ht.1]
+    exact mul_le_mul_of_nonneg_left (Real.one_sub_div_pow_le_exp_neg ht.2.le) (hρ0 t ht.1)
+  · by_cases ht : t ∈ S
+    · rw [Set.indicator_of_mem ht]
+      refine ((Real.tendsto_one_add_div_pow_exp (-g t)).const_mul (ρ t)).congr' ?_
+      filter_upwards [tendsto_natCast_atTop_atTop.eventually_gt_atTop (g t)] with N hN
+      rw [Set.indicator_of_mem (Set.mem_inter ht hN), neg_div, ← sub_eq_add_neg]
+    · rw [Set.indicator_of_notMem ht]
+      exact tendsto_const_nhds.congr fun N ↦
+        (Set.indicator_of_notMem (fun h ↦ ht (Set.mem_of_mem_inter_left h)) _).symm
 
 end TauCeti

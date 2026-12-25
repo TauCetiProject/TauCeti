@@ -285,7 +285,8 @@ private theorem map_eq_withDensity_of_comp_cast {Ω : Type*} [MeasurableSpace Ω
     (hE : ∀ ω, E₀ ω ∘ Fin.cast h.symm = E ω) (hD : P.map E = volume.withDensity (D n)) :
     P.map E₀ = volume.withDensity (D m) := by
   subst h
-  rwa [show E₀ = E from funext fun ω ↦ hE ω]
+  simp only [Fin.cast_refl, Function.comp_id] at hE
+  rwa [funext hE]
 
 /-- **Ordered eigenvalue density of the Gaussian ensembles** (Anderson–Guionnet–Zeitouni,
 Theorem 2.5.2 and (2.5.4), rescaled by `√n`). For `β = 1` (GOE) and `β = 2` (GUE) and independent
