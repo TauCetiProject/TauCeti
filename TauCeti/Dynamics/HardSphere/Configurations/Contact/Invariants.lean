@@ -21,7 +21,7 @@ momentum `P(V) = Σ_i v_i` and the kinetic energy `H(V) = ½ Σ_i |v_i|²`
 `ℛ(X, V) = (X, −σ_M V)` preserves `H` and reverses `P`
 (`TauCeti.HardSphere.kineticEnergy_reversal`, `TauCeti.HardSphere.totalMomentum_reversal`).
 
-These hold for every diameter `ε`: at a contact the normal is a unit vector or `0`
+These hold for every diameter `ε`: each partner normal is a unit vector or `0`
 (`TauCeti.HardSphere.partnerNormal_eq_zero_or_norm_eq_one`), and both scattering maps conserve
 energy; when the contacts are not a matching `σ_M` is the identity.
 
@@ -58,7 +58,7 @@ theorem sum_norm_sq_contactScatter (ε : ℝ) (Z : Fin N → X × EuclideanSpace
   · simp only [contactScatter_snd_of_isContactMatching hM, contactVelocity_def]
     exact sum_norm_sq_matchingVelocityScatter _ (contactPartner_involutive hM) _ _
       (fun i _ ↦ scatter_partnerNormal_contactPartner hM i)
-      fun _ hi ↦ partnerNormal_eq_zero_or_norm_eq_one hi
+      fun i _ ↦ partnerNormal_eq_zero_or_norm_eq_one ε Z i
   · simp only [contactScatter_snd_of_not_isContactMatching hM]
 
 /-- **Contact scattering preserves kinetic energy**: `H(σ_M V) = H(V)`. -/

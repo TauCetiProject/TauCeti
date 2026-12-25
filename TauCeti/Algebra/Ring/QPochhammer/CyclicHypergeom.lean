@@ -44,6 +44,9 @@ Multiplying the sum by the full denominator `(ζ x; ζ)_n` gives an expression w
 
 * `IsPrimitiveRoot.qPochhammer_eq_one_sub_pow`: `(a; ζ)_n = 1 - a ^ n` for a primitive `n`-th
   root of unity `ζ`.
+* `TauCeti.pow_ne_one_of_one_sub_pow_mul_pow_eq`,
+  `TauCeti.mul_div_pow_ne_one_of_one_sub_pow_mul_pow_eq`: at a point of the hypersurface with
+  `x ^ n ≠ y ^ n`, neither `z ^ n` nor `(y * z / x) ^ n` is `1`.
 * `TauCeti.ne_zero_of_one_sub_pow_mul_pow_eq`: at a point of the hypersurface with `x ^ n ≠ 1` the
   coordinate `z` is nonzero.
 * `List.qPochhammerRatio_add_mul_zpow`: the integer-indexed summand of the cyclic hypergeometric
@@ -89,6 +92,22 @@ theorem ne_zero_of_one_sub_pow_mul_pow_eq {S : Type*} [Ring S] {n : ℕ} {x y z 
   rintro rfl
   rw [zero_pow fun hn ↦ hx (by rw [hn, pow_zero]), mul_zero] at h
   exact hx (sub_eq_zero.mp h.symm).symm
+
+/-- At a point of the hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n` with `x ^ n ≠ y ^ n`, also
+`z ^ n ≠ 1`. -/
+theorem pow_ne_one_of_one_sub_pow_mul_pow_eq {S : Type*} [Ring S] {n : ℕ} {x y z : S}
+    (hxy : x ^ n ≠ y ^ n) (h : (1 - y ^ n) * z ^ n = 1 - x ^ n) : z ^ n ≠ 1 := fun hz ↦
+  hxy (by simpa [hz] using h.symm)
+
+/-- At a point of the hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n` with `x ^ n ≠ y ^ n`, also
+`(y * z / x) ^ n ≠ 1`. -/
+theorem mul_div_pow_ne_one_of_one_sub_pow_mul_pow_eq {K : Type*} [Field K] {n : ℕ} {x y z : K}
+    (hxy : x ^ n ≠ y ^ n) (h : (1 - y ^ n) * z ^ n = 1 - x ^ n) : (y * z / x) ^ n ≠ 1 := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · have hn : n ≠ 0 := by rintro rfl; simp at hxy
+    simp [hn]
+  rw [div_pow, mul_pow, ne_eq, div_eq_one_iff_eq (pow_ne_zero n hx)]
+  exact fun hw ↦ pow_ne_one_of_one_sub_pow_mul_pow_eq hxy h (by linear_combination h + hw)
 
 end TauCeti
 

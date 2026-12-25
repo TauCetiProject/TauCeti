@@ -182,11 +182,10 @@ theorem integral_indicator_sq_le_of_condExp_mul_le (hm : m ≤ mΩ) [SigmaFinite
     filter_upwards [h_le, condExp_nonneg (μ := μ) (m := m) (ae_of_all _
       (indicator_nonneg (s := B) fun ω _ ↦ zero_le_one (α := ℝ)))] with ω h1 h2
     exact (mul_nonneg h2 (sq_nonneg _)).trans h1
-  rw [← ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hh_nonneg),
-    (memLp_two_indicator_of_condExp_mul_le hm hB hμB hζ hh
-      h_le).ofReal_integral_norm_sq_eq_lintegral_enorm,
-    ofReal_integral_eq_lintegral_ofReal hh hh_nonneg]
-  exact lintegral_indicator_sq_le_of_condExp_mul_le hm hB hμB hζ h_le
+  rw [integral_norm_sq_eq_toReal_lintegral_enorm ((hζ.mono hm).indicator₀ hB),
+    integral_eq_lintegral_of_nonneg_ae hh_nonneg hh.aestronglyMeasurable]
+  exact ENNReal.toReal_mono hh.lintegral_lt_top.ne
+    (lintegral_indicator_sq_le_of_condExp_mul_le hm hB hμB hζ h_le)
 
 end SecondMoment
 

@@ -116,18 +116,10 @@ instance isIso_tildeDerivedAdjunction_unit_app (M : DerivedCategory (ModuleCat.{
     infer_instance
   -- global sections of `M~` compute derived global sections
   have h₂ : IsIso ((moduleSpecΓFunctor (R := A)).rightDerivedFunctorUnith.app
-      ((tilde.functor A).mapHomotopyCategory (.up ℤ) |>.obj K)) := by
-    rw [Functor.rightDerivedFunctorUnith_app]
-    let X := ((tilde.functor A).mapHomotopyCategory (.up ℤ)).obj K
-    have : IsIso (Qh.map (((moduleSpecΓFunctor (R := A)).mapHomotopyCategory _).map
-        ((kInjectiveReplacementAdjunction _).unit.app X))) := by
-      obtain ⟨f, hf⟩ := (HomotopyCategory.quotient _ _).map_surjective
-        ((kInjectiveReplacementAdjunction _).unit.app X)
-      have := quasiIso_of_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app f hf
-      rw [isIso_Qh_map_iff, ← hf, Functor.mapHomotopyCategory_map,
-        HomotopyCategory.quotient_map_mem_quasiIso_iff, HomologicalComplex.mem_quasiIso_iff]
-      exact TauCeti.AlgebraicGeometry.Scheme.Modules.quasiIso_map_moduleSpecΓFunctor_of_tilde K.as f
-    infer_instance
+      ((tilde.functor A).mapHomotopyCategory (.up ℤ) |>.obj K)) :=
+    (moduleSpecΓFunctor (R := A)).isIso_rightDerivedFunctorUnith_app_of_quasiIso_map
+      (P := ((tilde.functor A).mapHomologicalComplex _).obj K.as) fun f ↦
+        TauCeti.AlgebraicGeometry.Scheme.Modules.quasiIso_map_moduleSpecΓFunctor_of_tilde K.as f
   have : IsIso ((tildeDerivedAdjunction A).unit.app (Qh.obj K) ≫ (derivedModuleSpecΓFunctor A).map
       ((tilde.functor A).mapDerivedCategoryFactorsh.hom.app K)) := by
     rw [tildeDerivedAdjunction_unit_fac_app]
