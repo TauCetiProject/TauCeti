@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.RingTheory.LaurentSeries.Etale
 
 /-!
 # Loops and étale homomorphisms
 
-Let `G ⟶ G'` be a finite étale homomorphism of affine groups over a commutative ring `k`, for
-instance an isogeny with étale kernel
+A homomorphism of affine groups `G ⟶ G'` over a commutative ring `k` sends a loop `g ∈ G(R⸨t⸩)` to
+the trivial loop exactly when `g` is a point over `R⸨t⸩` of its scheme-theoretic kernel.
+
+Suppose now that `G ⟶ G'` is finite étale, for instance an isogeny with étale kernel
 (`CommHopfAlgCat.etale_iff_algebraEtale_quotient_kernelHopfIdeal`). For every commutative
 `k`-algebra `R`, reduced or not:
 
@@ -30,6 +34,8 @@ the loop `1 + ε t⁻¹` of `𝔾ₘ` is not positive, but the finite homomorphi
 
 ## Main results
 
+* `CommHopfAlgCat.Hom.loopGroupFunctor_map_app_eq_one_iff_mem_quotientPointsSubgroup`: the loops
+  killed by a homomorphism are the points of its kernel over the Laurent series.
 * `CommHopfAlgCat.Hom.loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app_iff`: finite étale
   homomorphisms detect positive loops.
 * `CommHopfAlgCat.Hom.loopGroupFunctor_map_app_eq_one_iff`: loops in the kernel of an étale
@@ -54,6 +60,23 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 namespace CommHopfAlgCat.Hom
 
 variable {k : Type u} [CommRing k] {H K : CommHopfAlgCat.{v} k} {φ : H ⟶ K}
+
+/-- **Loops in the kernel.** Let `φ` be a morphism of coordinate Hopf algebras. A loop over `R` has
+trivial image under the corresponding homomorphism of affine groups exactly when it is a point over
+`R⸨t⸩` of the closed subgroup cut out by the kernel Hopf ideal of `φ`. -/
+theorem loopGroupFunctor_map_app_eq_one_iff_mem_quotientPointsSubgroup (φ : H ⟶ K)
+    (R : CommAlgCat.{w} k) (g : WithConv (K →ₐ[k] R⸨X⸩)) :
+    ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g = 1 ↔
+      g ∈ TauCeti.CommHopfAlgCat.quotientPointsSubgroup K
+        (TauCeti.CommHopfAlgCat.kernelHopfIdeal φ) (.of k R⸨X⸩) := by
+  -- `rw` cannot rewrite the left side: the group `(loopGroup k H).obj R` is the group of points
+  -- `WithConv (H →ₐ[k] R⸨X⸩)` only after unfolding. The step below gives the type explicitly.
+  have h : ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g =
+      (toConv (g.ofConv.comp (φ.hom : H →ₐ[k] K)) : WithConv (H →ₐ[k] R⸨X⸩)) :=
+    (TauCeti.CommHopfAlgCat.loopGroupFunctor_map_app_apply k φ.op R g).trans
+      (BialgHom.mapDomain_apply _ _)
+  exact (iff_of_eq (congrArg (· = 1) h)).trans
+    (TauCeti.CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff φ (.of k R⸨X⸩) g)
 
 /-- **Finite étale homomorphisms detect positive loops.** Let `φ` be a finite, formally étale
 morphism of coordinate Hopf algebras. A loop over any commutative algebra is positive exactly when
@@ -97,7 +120,8 @@ theorem loopGroupFunctor_map_app_eq_one_iff
     let _ := φ.hom.toAlgHom.toRingHom.toAlgebra
     have : Algebra.FormallyEtale H K := het
     have : Algebra.FiniteType H K := hft
-    let c : R →ₐ[k] R⸨X⸩ := { HahnSeries.C with commutes' := fun _ ↦ rfl }
+    let c : R →ₐ[k] R⸨X⸩ :=
+      { HahnSeries.C with commutes' := fun _ ↦ HahnSeries.algebraMap_apply.symm }
     have hc : Function.Injective c := HahnSeries.C_injective
     obtain ⟨z, rfl⟩ := (AlgHom.mem_mrange_mapValue_iff hc).2 fun h ↦
       RingHom.map_mem_range_C_of_formallyEtale (S := H) (g.ofConv : K →ₐ[k] R⸨X⸩).toRingHom

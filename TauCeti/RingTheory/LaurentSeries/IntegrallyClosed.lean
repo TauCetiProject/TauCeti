@@ -87,11 +87,13 @@ theorem isNilpotent_coeff_of_isIntegral {f : R⸨X⸩} (hf : IsIntegral R⟦X⟧
   let ι : R →+* K := (algebraMap (R ⧸ p) K).comp (Ideal.Quotient.mk p)
   have hι : (algebraMap K⟦X⟧ K⸨X⸩).comp (PowerSeries.map ι) =
       (mapRingHom ι).comp (algebraMap R⟦X⟧ R⸨X⸩) :=
-    RingHom.ext fun g ↦ ((mapRingHom_apply ι _).trans (map_ofPowerSeries ι g)).symm
+    RingHom.ext fun g ↦ by
+      rw [RingHom.comp_apply, RingHom.comp_apply, _root_.LaurentSeries.coe_algebraMap,
+        _root_.LaurentSeries.coe_algebraMap, mapRingHom_apply, map_ofPowerSeries]
   obtain ⟨g, hg⟩ := IsIntegrallyClosed.isIntegral_iff.1 (hf.map_of_comp_eq _ _ hι)
   have h : ι (f.coeff n) = 0 := by
-    rw [← coeff_mapRingHom, ← hg]
-    exact mem_range_ofPowerSeries_iff.1 ⟨g, rfl⟩ n hn
+    rw [← coeff_mapRingHom, ← hg, _root_.LaurentSeries.coe_algebraMap]
+    exact mem_range_ofPowerSeries_iff.1 (Set.mem_range_self g) n hn
   exact Ideal.Quotient.eq_zero_iff_mem.1
     ((map_eq_zero_iff _ (IsFractionRing.injective (R ⧸ p) K)).1 h)
 

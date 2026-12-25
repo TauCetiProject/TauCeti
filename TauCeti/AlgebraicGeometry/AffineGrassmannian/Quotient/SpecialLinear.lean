@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Basic
 import Mathlib.Algebra.DualNumber
+import TauCeti.Algebra.AlgebraicGroup.LoopGroup.SpecialLinear.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.FiniteFlat
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny
-import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Isogeny
 
 /-!
@@ -25,13 +25,12 @@ If `n ≠ 0` in `k`, this is the general statement for central isogenies of prim
 (`TauCeti.CommHopfAlgCat.IsCentralIsogeny.mono_loopGrassmannianMap_of_natCast_finrank_ne_zero`). If
 `n = 0` in `k`, the failure is visible over the dual numbers: the scalar matrix `1 + ε t⁻¹` has
 determinant `1 + n ε t⁻¹ = 1`, so it is a loop of `SLₙ`. It is not a positive loop, but it is
-central, so its image in `PGLₙ` is trivial. No failure of this shape is visible over a reduced
-algebra, which has no such `ε`.
+central, so its image in `PGLₙ` is trivial
+(`TauCeti.SpecialLinear.exists_loopGroupFunctor_map_conjugationMap_app_eq_one`). No failure of this
+shape is visible over a reduced algebra, which has no such `ε`.
 
 ## Main results
 
-* `TauCeti.SpecialLinear.exists_loopGroupFunctor_map_conjugationMap_app_eq_one`: if `ε ^ 2 = 0` and
-  `n ε = 0`, the scalar matrix `1 + ε t⁻¹` is a loop of `SLₙ` with trivial image in `PGLₙ`.
 * `TauCeti.SpecialLinear.mono_loopGrassmannianMap_conjugationMap_iff`: the criterion.
 
 ## References
@@ -50,34 +49,9 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.SpecialLinear
 
-universe u w
+universe u
 
 variable (n : ℕ)
-
-/-- **A scalar loop with a pole.** If `ε ^ 2 = 0` and `n ε = 0` in `R`, the scalar matrix
-`1 + ε t⁻¹` is a loop of `SLₙ` over `R` whose image in `PGLₙ` is trivial. -/
-theorem exists_loopGroupFunctor_map_conjugationMap_app_eq_one {k : Type u} [CommRing k]
-    {R : Type w} [CommRing R] [Algebra k R] {ε : R} (hε : ε * ε = 0) (hn : n • ε = 0) :
-    ∃ g : (loopGroup k (coordinateHopfAlgebra k n)).obj (CommAlgCat.of k R),
-      ((CommHopfAlgCat.loopGroupFunctor k).map (conjugationMap n k).op).app (.of k R) g = 1 ∧
-        (pointsMulEquiv (R := k) (A := R⸨X⸩) n g : Matrix (Fin n) (Fin n) R⸨X⸩) =
-          Matrix.scalar (Fin n) (1 + single (-1) ε) := by
-  have hsmul : n • (single (-1) ε : R⸨X⸩) = 0 :=
-    (map_nsmul (single.addMonoidHom (-1 : ℤ)) n ε).symm.trans (by simp [hn])
-  have hpow : (1 + single (-1) ε : R⸨X⸩) ^ n = 1 := by
-    rw [one_add_pow_of_sq_eq_zero (by simp [sq, single_mul_single, hε]), hsmul, add_zero]
-  let s : Matrix.SpecialLinearGroup (Fin n) R⸨X⸩ :=
-    ⟨Matrix.scalar (Fin n) (1 + single (-1) ε), by simpa using hpow⟩
-  let g := (pointsMulEquiv (R := k) (A := R⸨X⸩) n).symm s
-  have hg : pointsMulEquiv (R := k) (A := R⸨X⸩) n g = s := MulEquiv.apply_symm_apply _ s
-  refine ⟨g, ?_, congrArg Subtype.val hg⟩
-  refine ((CommHopfAlgCat.loopGroupFunctor_map_app_apply k
-    (conjugationMap n k).op (.of k R) g).trans
-    (BialgHom.mapDomain_apply _ _)).trans <|
-      (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff (conjugationMap n k)
-        (CommAlgCat.of k R⸨X⸩) g).2 ?_
-  rw [mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff, hg]
-  exact Matrix.SpecialLinearGroup.mem_center_iff.2 ⟨_, by simpa using hpow, rfl⟩
 
 /-- **`Gr_{SLₙ} ⟶ Gr_{PGLₙ}` over a field.** For `n ≥ 1`, the map of loop Grassmannians induced by
 `SLₙ → PGLₙ` is a monomorphism exactly when `n` is nonzero in the ground field. -/
@@ -89,8 +63,17 @@ theorem mono_loopGrassmannianMap_conjugationMap_iff [NeZero n] {k : Type u} [Fie
       (DualNumber.eps_mul_eps (R := k)) (by rw [← Nat.cast_smul_eq_nsmul k, hn, zero_smul])
     have hpos := mem_range_positiveLoopToLoop_app_iff.1
       ((_root_.CommHopfAlgCat.Hom.mono_loopGrassmannianMap_iff _).1 h _ g (hg ▸ one_mem _))
-    have h0 := (congrArg (HahnSeries.coeff · (-1)) ((coe_pointsMulEquiv_apply k n g 0 0).symm.trans
-      (congrFun (congrFun hgs 0) 0))).symm.trans (hpos _ (-1) (by decide))
+    -- The upper left entry of the positive loop `g` is `1 + ε t⁻¹`, so its coefficient `ε` of `t⁻¹`
+    -- vanishes, which is false in the dual numbers.
+    have h0 : (1 + single (-1) DualNumber.eps : (DualNumber k)⸨X⸩).coeff (-1) = 0 := by
+      have hentry : (pointsMulEquiv (R := k) (A := (DualNumber k)⸨X⸩) n g).val 0 0 =
+          1 + single (-1) DualNumber.eps := by
+        rw [hgs, Matrix.scalar_apply, Matrix.diagonal_apply_eq]
+      -- `rw` cannot rewrite the entry in terms of `g`, because the group of loops containing `g` is
+      -- the group of points in Laurent series only after unfolding.
+      rw [← hentry]
+      exact (congrArg (HahnSeries.coeff · (-1)) (coe_pointsMulEquiv_apply k n g 0 0)).trans
+        (hpos _ (-1) (by decide))
     simpa using congrArg TrivSqZeroExt.snd h0
   · intro hn
     refine
