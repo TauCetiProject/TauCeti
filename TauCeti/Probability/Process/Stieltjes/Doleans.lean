@@ -178,14 +178,13 @@ theorem setIntegral_doleansMeasureOfMono_prod {E : Type*} [NormedAddCommGroup E]
     (hf : IntegrableOn f (s ×ˢ F) (P.doleansMeasureOfMono A)) :
     ∫ p in s ×ˢ F, f p ∂P.doleansMeasureOfMono A
       = ∫ ω in F, ∫ t in s, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
-  rw [← integral_indicator (hs.prod hF),
-    integral_doleansMeasureOfMono hA ((integrable_indicator_iff (hs.prod hF)).2 hf),
-    ← integral_indicator hF]
-  refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-  by_cases hω : ω ∈ F
-  · simp only [indicator_of_mem hω, ← integral_indicator hs]
-    exact integral_congr_ae (ae_of_all _ fun t ↦ by by_cases ht : t ∈ s <;> simp [ht, hω])
-  · simp [hω]
+  rw [doleansMeasureOfMono_def] at hf ⊢
+  have h_emb : MeasurableEmbedding (Prod.swap : Ω × ι → ι × Ω) :=
+    MeasurableEquiv.prodComm.measurableEmbedding
+  rw [h_emb.integrableOn_map_iff, preimage_swap_prod] at hf
+  rw [h_emb.setIntegral_map, preimage_swap_prod,
+    setIntegral_compProd (f := fun p ↦ f p.swap) hF hs hf]
+  simp only [stieltjesKernelOfMono_apply hA, Prod.swap_prod_mk]
 
 end Apply
 

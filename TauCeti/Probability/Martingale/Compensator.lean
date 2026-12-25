@@ -10,12 +10,10 @@ public import TauCeti.Probability.Process.Stieltjes.Doleans
 public import TauCeti.Probability.Process.Variation
 import TauCeti.MeasureTheory.Function.BoundedVariation
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
-import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
-import TauCeti.MeasureTheory.VectorMeasure.Measurability
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Random
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Predictable.Stieltjes
-import TauCeti.Topology.Order.Cadlag
+import TauCeti.Probability.Process.Stieltjes.VectorMeasure
 
 /-!
 # Predictable compensators of processes of integrable variation in Banach spaces
@@ -61,8 +59,8 @@ martingale. Here the variation is integrable and the conclusion is a martingale.
 
 public section
 
-open Filter ProbabilityTheory Set TauCeti
-open scoped ENNReal Topology
+open ProbabilityTheory Set TauCeti
+open scoped ENNReal
 
 namespace MeasureTheory
 
@@ -70,57 +68,6 @@ variable {ι Ω F : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot
   [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [CompactIccSpace ι]
   [MeasurableSpace ι] [BorelSpace ι] [NormedAddCommGroup F]
   {P : Measure Ω} {𝓕 : Filtration ι mΩ} {A : ι → Ω → F} {W : ι → Ω → ℝ}
-
-/-! ### The Stieltjes vector measures of the paths -/
-
-/-- The Stieltjes vector measures of the paths of finite total variation of a right-continuous
-process form a random vector measure, dominated by the Stieltjes measures of the variation
-process. -/
-private lemma exists_randomVectorMeasure [CompleteSpace F] (hA : ∀ t, StronglyMeasurable (A t))
-    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) :
-    ∃ μ : Ω → VectorMeasure ι F, (∀ s, StronglyMeasurable fun ω ↦ μ ω s) ∧
-      ∀ ω, BoundedVariationOn (A · ω) univ →
-        (∀ a b, a ≤ b → μ ω (Ioc a b) = A b ω - A a ω) ∧
-        ∀ s, ‖μ ω s‖ₑ ≤ stieltjesMeasureOfMono (variationProcess A ⊥ · ω) s := by
-  classical
-  have h_lim (ω : Ω) : (A · ω).rightLim = (A · ω) := (hA_rc ω).rightLim_eq
-  let μ (ω : Ω) : VectorMeasure ι F :=
-    if h : BoundedVariationOn (A · ω) univ then h.stieltjesMeasure else 0
-  have hμ {ω : Ω} (h : BoundedVariationOn (A · ω) univ) : μ ω = h.stieltjesMeasure := dite_eq_left h
-  have hμ_Ioc {ω : Ω} (h : BoundedVariationOn (A · ω) univ) {a b : ι} (hab : a ≤ b) :
-      μ ω (Ioc a b) = A b ω - A a ω := by
-    rw [hμ h, h.stieltjesMeasure_Ioc hab, h_lim]
-  -- the total variation is measurable, so it suffices to evaluate the measures where it is finite
-  have hN : MeasurableSet {ω | BoundedVariationOn (A · ω) univ} :=
-    ((measurable_eVariationOn_of_isRightContinuousOn (s := univ) (fun t _ ↦ hA t)
-      fun ω ↦ (hA_rc ω).isRightContinuousOn) (measurableSet_singleton ∞)).compl
-  have hμ_Iic (b : ι) : StronglyMeasurable fun ω ↦ μ ω (Iic b) := by
-    convert ((hA b).sub (hA ⊥)).indicator hN using 1
-    ext ω
-    by_cases h : BoundedVariationOn (A · ω) univ
-    · rw [indicator_of_mem h, ← Icc_bot, ← insert_left_Ioc bot_le, insert_eq,
-        VectorMeasure.of_union (by simp) (measurableSet_singleton ⊥) measurableSet_Ioc,
-        hμ_Ioc h bot_le, hμ h, h.stieltjesMeasure_singleton_of_isBot isBot_bot, h_lim]
-      simp
-    · rw [indicator_of_notMem h]
-      simp [μ, h]
-  refine ⟨μ, VectorMeasure.stronglyMeasurable_apply_of_isPiSystem μ
-    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic ι)) isPiSystem_Iic ?_ ?_,
-    fun ω h ↦ ⟨fun a b hab ↦ hμ_Ioc h hab, fun s ↦ ?_⟩⟩
-  · obtain ⟨u, hu_mono, hu⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
-    have h_univ : ⋃ n, Iic (u n) = univ := iUnion_eq_univ_iff.2 fun x ↦
-      (hu.eventually_ge_atTop x).exists
-    refine stronglyMeasurable_of_tendsto atTop (fun n ↦ hμ_Iic (u n))
-      (tendsto_pi_nhds.2 fun ω ↦ ?_)
-    rw [← h_univ]
-    exact (μ ω).tendsto_vectorMeasure_iUnion_atTop_nat (monotone_Iic.comp hu_mono)
-      fun n ↦ measurableSet_Iic
-  · rintro _ ⟨b, rfl⟩
-    exact hμ_Iic b
-  · rw [hμ h]
-    refine (VectorMeasure.eNorm_measure_le_variation _ _).trans_eq ?_
-    simp only [h.variation_stieltjesMeasure_of_isRightContinuous (hA_rc ω) ⊥,
-      variationProcess_apply]
 
 /-! ### The variation process -/
 
@@ -161,13 +108,13 @@ private lemma exists_predictable_density [SFinite P] [IsFiniteMeasure (P.doleans
   have hA_fin : ∀ᵐ ω ∂P, BoundedVariationOn (A · ω) univ :=
     (ae_lt_top (measurable_eVariationOn_of_isRightContinuousOn (fun t _ ↦ hA_meas t)
       fun ω ↦ (hA_rc ω).isRightContinuousOn) hA_int).mono fun ω h ↦ h.ne
-  obtain ⟨μ, hμ_meas, hμ⟩ := exists_randomVectorMeasure hA_meas hA_rc
+  obtain ⟨μ, hμ_meas, hμ⟩ := exists_randomVectorMeasure_eq_stieltjesMeasure hA_meas hA_rc
   -- `g` is the density of the average of the Stieltjes measures of the paths of `A`
   obtain ⟨g, hg, hg_le, hgμ⟩ := hF.exists_setIntegral_eq_integral_preimage_prodMk_right
     (P := P) (fun s _ ↦ hμ_meas s) (κ := stieltjesKernelOfMono (variationProcess A ⊥))
     (hA_fin.mono fun ω h s _ ↦ by
       rw [stieltjesKernelOfMono_apply hV_meas]
-      exact (hμ ω h).2 s)
+      exact (hμ ω h).2.2 s)
     𝓕.predictable_le_prod (ρ := P.doleansMeasureOfMono W) fun S hS ↦ by
       rw [← hVW S hS, Measure.doleansMeasureOfMono_apply hV_meas (𝓕.predictable_le_prod S hS)]
       simp only [stieltjesKernelOfMono_apply hV_meas, le_refl]
@@ -179,7 +126,7 @@ private lemma exists_predictable_density [SFinite P] [IsFiniteMeasure (P.doleans
     hgμ _ (measurableSet_predictable_Ioc_prod s t hG), ← integral_indicator hG']
   refine integral_congr_ae (hA_fin.mono fun ω h ↦ ?_)
   by_cases hω : ω ∈ G
-  · simpa [hω] using (hμ ω h).1 s t hst
+  · simpa [hω] using (hμ ω h).2.1 s t hst
   · simp [hω]
 
 variable [SigmaFiniteFiltration P 𝓕]
