@@ -66,11 +66,13 @@ open Module
 open scoped Pointwise
 
 variable {K V V' 𝕜 : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup V'] [Module K V']
-  [Field 𝕜] {ι : Type*} {s : Finset ι} {O : ι → Type*} [∀ j, CommRing (O j)]
-  [∀ j, Algebra (O j) K] [∀ j, Module (O j) V] [∀ j, IsScalarTower (O j) K V]
+  {ι : Type*} {s : Finset ι} {O : ι → Type*} [∀ j, CommRing (O j)] [∀ j, Algebra (O j) K]
+  [∀ j, Module (O j) V] [∀ j, IsScalarTower (O j) K V]
   {w : ι → 𝕜} {A B : ∀ j, Submodule (O j) V}
 
 namespace Submodule
+
+variable [Ring 𝕜]
 
 variable (s w A B) in
 /-- The weighted index of a subspace `W` of `V`: the sum over `j ∈ s` of `w j` times the index of
@@ -110,8 +112,7 @@ theorem weightedLengthIndex_add_weightedLengthIndex {C : ∀ j, Submodule (O j) 
       weightedLengthIndex s w A C W := by
   simp only [weightedLengthIndex_def, ← Finset.sum_add_distrib, ← mul_add]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
-  rw [← ((hAB j hj).inf (.refl _)).lengthIndex_add_lengthIndex ((hBC j hj).inf (.refl _)),
-    Int.cast_add]
+  rw [← (hAB j hj).lengthIndex_inf_add_lengthIndex_inf (hBC j hj), Int.cast_add]
 
 /-- An injective linear map preserves the weighted index: the weighted index of the image of `W` for
 the images of the two families is that of `W`. -/
@@ -125,7 +126,7 @@ theorem weightedLengthIndex_map [∀ j, Module (O j) V'] [∀ j, IsScalarTower (
   have hf' : Function.Injective (f.restrictScalars (O j)) := hf
   rw [← map_inf _ hf', ← map_inf _ hf', lengthIndex_map hf']
 
-variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [∀ j, IsDomain (O j)]
+variable [PartialOrder 𝕜] [IsOrderedRing 𝕜] [∀ j, IsDomain (O j)]
   [∀ j, IsDiscreteValuationRing (O j)] [∀ j, IsFractionRing (O j) K]
   [∀ j, (A j).IsFullLattice K] [∀ j, (B j).IsFullLattice K]
 
@@ -139,8 +140,9 @@ theorem weightedLengthIndex_sub_weightedLengthIndex_le (hw : ∀ j ∈ s, 0 ≤ 
       (∑ j ∈ s, w j * n j) * (finrank K Q - finrank K P) := by
   simp only [weightedLengthIndex_def, ← Finset.sum_sub_distrib, ← mul_sub, Finset.sum_mul,
     mul_assoc]
-  exact Finset.sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_left
-    (mod_cast lengthIndex_inf_sub_lengthIndex_inf_le_mul (hn j hj) hPQ) (hw j hj)
+  refine Finset.sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_left ?_ (hw j hj)
+  have h := lengthIndex_inf_sub_lengthIndex_inf_le_mul (hn j hj) hPQ
+  simpa using Int.cast_mono (R := 𝕜) h
 
 /-- If the weights are nonnegative and all elementary divisors of `(A j, B j)` are at least `n j`,
 then for subspaces `P ≤ Q` the weighted index of `Q` exceeds that of `P` by at least
@@ -152,8 +154,9 @@ theorem le_weightedLengthIndex_sub_weightedLengthIndex (hw : ∀ j ∈ s, 0 ≤ 
       weightedLengthIndex s w A B Q - weightedLengthIndex s w A B P := by
   simp only [weightedLengthIndex_def, ← Finset.sum_sub_distrib, ← mul_sub, Finset.sum_mul,
     mul_assoc]
-  exact Finset.sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_left
-    (mod_cast mul_le_lengthIndex_inf_sub_lengthIndex_inf (hn j hj) hPQ) (hw j hj)
+  refine Finset.sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_left ?_ (hw j hj)
+  have h := mul_le_lengthIndex_inf_sub_lengthIndex_inf (hn j hj) hPQ
+  simpa using Int.cast_mono (R := 𝕜) h
 
 end Submodule
 
@@ -163,7 +166,7 @@ namespace RankDegree
 
 open Submodule
 
-variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [∀ j, IsDomain (O j)]
+variable [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [∀ j, IsDomain (O j)]
   [∀ j, IsDiscreteValuationRing (O j)] [∀ j, IsFractionRing (O j) K]
   [∀ j, (A j).IsFullLattice K] [∀ j, (B j).IsFullLattice K]
   {D : RankDegree (Submodule K V) 𝕜} {D' : RankDegree (Submodule K V') 𝕜}

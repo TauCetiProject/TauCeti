@@ -69,8 +69,9 @@ cardinality. Length also works over a discrete valuation ring with infinite resi
 * `Submodule.lengthIndex_inv_smul_inf`: `idx(t⁻¹B ⊓ W, B ⊓ W) = v(t) · dim W` for a subspace `W`.
 * `Submodule.lengthIndex_inf_mono`, `Submodule.lengthIndex_inf_le`: for `B ≤ A`, the index of
   `B ⊓ P` in `A ⊓ P` increases with the submodule `P` and is at most `idx(A, B)`.
-* `Submodule.lengthIndex_inf_add_lengthIndex_inf`: the index is additive on the intersections of
-  three full lattices with a submodule.
+* `Submodule.Commensurable.lengthIndex_inf_add_lengthIndex_inf`,
+  `Submodule.lengthIndex_inf_add_lengthIndex_inf`: the index is additive on the intersections of
+  three commensurable submodules, for instance three full lattices, with a submodule.
 * `Submodule.lengthIndex_inf_sub_lengthIndex_inf_le`: if `tA ≤ B`, then
   `idx(A ⊓ Q, B ⊓ Q) - idx(A ⊓ P, B ⊓ P) ≤ v(t) · (dim Q - dim P)` for subspaces `P ≤ Q`.
 * `Submodule.lengthIndex_inf_le_log_ordFrac_mul_finrank_add`: for every subspace `W` and `t ∈ Kˣ`,
@@ -229,6 +230,13 @@ theorem Commensurable.lengthIndex_add_lengthIndex {A B C : Submodule R M}
   rw [hA.lengthIndex_eq_sub hB hDA hDB, hB.lengthIndex_eq_sub hC hDB inf_le_right,
     hA.lengthIndex_eq_sub hC hDA inf_le_right]
   ring
+
+/-- The index is additive on the intersections of three commensurable submodules with a submodule
+`P`: `idx(A ⊓ P, B ⊓ P) + idx(B ⊓ P, C ⊓ P) = idx(A ⊓ P, C ⊓ P)`. -/
+theorem Commensurable.lengthIndex_inf_add_lengthIndex_inf {A B C : Submodule R M}
+    (hAB : A.Commensurable B) (hBC : B.Commensurable C) (P : Submodule R M) :
+    lengthIndex (A ⊓ P) (B ⊓ P) + lengthIndex (B ⊓ P) (C ⊓ P) = lengthIndex (A ⊓ P) (C ⊓ P) :=
+  (hAB.inf (.refl P)).lengthIndex_add_lengthIndex (hBC.inf (.refl P))
 
 end Ring
 
@@ -504,8 +512,8 @@ instance a subspace of `V`, as an `O`-submodule):
 theorem lengthIndex_inf_add_lengthIndex_inf (A B C : Submodule O V) [A.IsFullLattice K]
     [B.IsFullLattice K] [C.IsFullLattice K] (P : Submodule O V) :
     lengthIndex (A ⊓ P) (B ⊓ P) + lengthIndex (B ⊓ P) (C ⊓ P) = lengthIndex (A ⊓ P) (C ⊓ P) :=
-  ((IsFullLattice.commensurable K A B).inf (.refl P)).lengthIndex_add_lengthIndex
-    ((IsFullLattice.commensurable K B C).inf (.refl P))
+  (IsFullLattice.commensurable K A B).lengthIndex_inf_add_lengthIndex_inf
+    (IsFullLattice.commensurable K B C) P
 
 /-- **Growth of the index along subspaces.** For full lattices `A`, `B` and `t ∈ Kˣ` with
 `t A ≤ B`, and for subspaces `P ≤ Q` of `V`, the difference
