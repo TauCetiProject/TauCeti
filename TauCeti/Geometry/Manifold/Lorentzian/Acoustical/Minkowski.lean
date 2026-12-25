@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Lorentzian.Acoustical
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
 public import TauCeti.Geometry.Manifold.Lorentzian.Pullback
 public import TauCeti.Geometry.Manifold.VectorField.Constant
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
@@ -17,8 +18,9 @@ import TauCeti.Geometry.Manifold.Riemannian.Basic
 Let `E` be a finite-dimensional real inner product space, `c ≠ 0` a constant sound speed and
 `v : E` a constant velocity. On an open subset `U` of `ℝ × E` the acoustical metric
 `-c² dt² + |dx - v dt|²` is flat: it is the pullback of the Minkowski metric along the linear
-isomorphism `(t, x) ↦ (c t, x - t v)`. For `c > 0` this map carries the material field
-`B = ∂_t + v` to `c ∂_t`, so the time orientation `[B]` is the pullback of `[∂_t]`.
+isomorphism `(t, x) ↦ (c t, x - t v)`, which is `TauCeti.acousticalToMinkowski`. For `c > 0` this
+map carries the material field `B = ∂_t + v` to `c ∂_t`, so the time orientation `[B]` is the
+pullback of `[∂_t]`.
 
 For a unit vector `e`, the vector `∂_t + v + c e` is null, and it is the normal of the null
 hyperplanes `⟪e, x⟫ = (⟪e, v⟫ + c) t + const`, the plane sound fronts moving in the direction `e`.
@@ -30,8 +32,6 @@ defines the time orientation of this supersonic flow.
 
 * `TauCeti.Manifold.uniformAcousticalMetric`, `TauCeti.Manifold.uniformAcousticalTimeOrientation`:
   the acoustical metric of a uniform flow and its time orientation `[B]`.
-* `TauCeti.Manifold.acousticalToMinkowski`: the linear isomorphism `(t, x) ↦ (c t, x - t v)`, whose
-  underlying linear map is `TauCeti.acousticalFrame c v`.
 
 ## Main results
 
@@ -62,46 +62,14 @@ section NormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The linear isomorphism `(t, x) ↦ (c t, x - t v)` of `ℝ × E`, for `c ≠ 0`: the acoustical frame
-map `TauCeti.acousticalFrame c v` as a continuous linear equivalence. It turns the acoustical metric
-of the uniform flow of sound speed `c` and velocity `v` into the Minkowski metric. -/
-def acousticalToMinkowski (c : ℝ) (hc : c ≠ 0) (v : E) : (ℝ × E) ≃L[ℝ] ℝ × E :=
-  (ContinuousLinearEquiv.unitsEquivAut ℝ (Units.mk0 c hc)).skewProd (.refl ℝ E)
-    (-(ContinuousLinearMap.id ℝ ℝ).smulRight v)
-
-/-- The value of the isomorphism `acousticalToMinkowski`. -/
-@[simp]
-theorem acousticalToMinkowski_apply (c : ℝ) (hc : c ≠ 0) (v : E) (p : ℝ × E) :
-    acousticalToMinkowski c hc v p = (c * p.1, p.2 - p.1 • v) := by
-  simp [acousticalToMinkowski, ContinuousLinearEquiv.skewProd_apply,
-    ContinuousLinearEquiv.unitsEquivAut_apply, mul_comm, sub_eq_add_neg]
-
-/-- The linear map underlying `acousticalToMinkowski` is the acoustical frame map. -/
-@[simp]
-theorem coe_acousticalToMinkowski (c : ℝ) (hc : c ≠ 0) (v : E) :
-    ((acousticalToMinkowski c hc v).toLinearEquiv : ℝ × E →ₗ[ℝ] ℝ × E) = acousticalFrame c v :=
-  LinearMap.ext fun p ↦
-    (acousticalToMinkowski_apply c hc v p).trans (acousticalFrame_apply c v p).symm
-
-/-- The value of the inverse of the isomorphism `acousticalToMinkowski`. -/
-@[simp]
-theorem acousticalToMinkowski_symm_apply (c : ℝ) (hc : c ≠ 0) (v : E) (q : ℝ × E) :
-    (acousticalToMinkowski c hc v).symm q = (c⁻¹ * q.1, q.2 + (c⁻¹ * q.1) • v) := by
-  simp [acousticalToMinkowski, ContinuousLinearEquiv.skewProd_symm_apply,
-    ContinuousLinearEquiv.unitsEquivAut_apply_symm, mul_comm]
-
 variable {U : Opens (ℝ × E)} {v : E} {c : ℝ} (hc : c ≠ 0)
 
 /-- The map `(t, x) ↦ (c t, x - t v)` is smooth on `U`. -/
 theorem contMDiff_acousticalToMinkowski {n : ℕ∞ω} :
     ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, ℝ × E) n
-      (fun p : U ↦ acousticalToMinkowski c hc v p) := by
-  have hfst : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) n (fun p : U ↦ p.val.1) :=
-    contMDiff_fst.comp contMDiff_subtypeVal
-  have hsnd : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) n (fun p : U ↦ p.val.2) :=
-    contMDiff_snd.comp contMDiff_subtypeVal
-  simp only [acousticalToMinkowski_apply]
-  exact (contMDiff_const.mul hfst).prodMk_space (hsnd.sub (hfst.smul contMDiff_const))
+      (fun p : U ↦ acousticalToMinkowski c hc v p) :=
+  (contMDiff_prod_modelWithCornersSelf_iff.2
+    (acousticalToMinkowski c hc v).contDiff.contMDiff).comp contMDiff_subtypeVal
 
 /-- The differential of `(t, x) ↦ (c t, x - t v)` is the same linear map, applied to the time and
 space components of a tangent vector. -/

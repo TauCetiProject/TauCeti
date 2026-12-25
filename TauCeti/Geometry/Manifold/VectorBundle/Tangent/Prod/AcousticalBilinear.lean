@@ -104,25 +104,26 @@ theorem toBilinForm_acousticalTangentSpaceBilinear (p : ℝ × N) :
     ContinuousLinearMap.toBilinForm_apply, acousticalTangentSpaceBilinear_apply]
   simp
 
-/-- **Regularity of the acoustical field.** Within a set `s`, at a point where the speed `c` and
-the time-dependent velocity field `v` are `C^n` within `s` and the field `h` of bilinear forms is
-`C^n` within the projection of `s` to `N`, the acoustical field is `C^n` within `s`, as a section of
-the bundle of tangent bilinear forms of `ℝ × N`. This includes `n = 0`. -/
+/-- **Regularity of the acoustical field.** Within a set `s`, at a point where the speed `c`, the
+time-dependent velocity field `v` and the field `(t, x) ↦ h x` of bilinear forms are `C^n` within
+`s`, the acoustical field is `C^n` within `s`, as a section of the bundle of tangent bilinear forms
+of `ℝ × N`. This includes `n = 0`. -/
 theorem contMDiffWithinAt_acousticalTangentSpaceBilinear [IsManifold J 1 N] {n : ℕ∞ω}
     {s : Set (ℝ × N)} {p₀ : ℝ × N} (hc : ContMDiffWithinAt (𝓘(ℝ).prod J) 𝓘(ℝ) n c s p₀)
     (hv : ContMDiffWithinAt (𝓘(ℝ).prod J) J.tangent n
       (fun p ↦ TotalSpace.mk' F (E := TangentSpace J) p.2 (v p.1 p.2)) s p₀)
-    (hh : ContMDiffWithinAt J (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) x (h x)) (Prod.snd '' s) p₀.2) :
+    (hh : ContMDiffWithinAt (𝓘(ℝ).prod J) (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun p ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun x : N ↦ TangentSpace J x →L[ℝ] TangentSpace J x →L[ℝ] ℝ) p.2 (h p.2)) s p₀) :
     ContMDiffWithinAt (𝓘(ℝ).prod J) ((𝓘(ℝ).prod J).prod 𝓘(ℝ, ℝ × F →L[ℝ] ℝ × F →L[ℝ] ℝ)) n
       (fun p ↦ TotalSpace.mk' (ℝ × F →L[ℝ] ℝ × F →L[ℝ] ℝ) p
         (acousticalTangentSpaceBilinear c v h p)) s p₀ := by
-  rw [contMDiffWithinAt_section_iff] at hh ⊢
+  rw [contMDiffWithinAt_section_iff]
   -- The coordinate expressions of `v` and `h` in the trivializations at `p₀`.
   let V : ℝ × N → F := fun p ↦ (trivializationAt F (TangentSpace J) p₀.2 ⟨p.2, v p.1 p.2⟩).2
   have hV : ContMDiffWithinAt (𝓘(ℝ).prod J) 𝓘(ℝ, F) n V s p₀ :=
     (contMDiffWithinAt_totalSpace_iff.mp hv).2
-  have hH := hh.comp p₀ (contMDiffWithinAt_snd (I := 𝓘(ℝ)) (J := J)) (s.mapsTo_image Prod.snd)
+  have hH := (contMDiffWithinAt_totalSpace_iff.mp hh).2
   -- In the trivialization at `p₀` the field is the acoustical form of the coordinate expressions
   -- of `c`, `v` and `h`. Here `dt` and `D p` are the coordinate expressions of the forms `dt` and
   -- `dx - v dt`.
@@ -176,21 +177,22 @@ theorem contMDiffAt_acousticalTangentSpaceBilinear [IsManifold J 1 N] {n : ℕ�
       (fun p ↦ TotalSpace.mk' (ℝ × F →L[ℝ] ℝ × F →L[ℝ] ℝ) p
         (acousticalTangentSpaceBilinear c v h p)) p₀ :=
   (contMDiffWithinAt_acousticalTangentSpaceBilinear hc.contMDiffWithinAt hv.contMDiffWithinAt
-    hh.contMDiffWithinAt).contMDiffAt Filter.univ_mem
+    (hh.comp p₀ contMDiffAt_snd).contMDiffWithinAt).contMDiffAt Filter.univ_mem
 
-/-- The acoustical field is `C^n` on any set `s` of `ℝ × N` on which the speed `c` and the velocity
-field `v` are, if the field `h` of bilinear forms is `C^n` on the projection of `s` to `N`. -/
+/-- The acoustical field is `C^n` on any set `s` of `ℝ × N` on which the speed `c`, the velocity
+field `v` and the field `(t, x) ↦ h x` of bilinear forms are. -/
 theorem contMDiffOn_acousticalTangentSpaceBilinear [IsManifold J 1 N] {n : ℕ∞ω}
     {s : Set (ℝ × N)} (hc : ContMDiffOn (𝓘(ℝ).prod J) 𝓘(ℝ) n c s)
     (hv : ContMDiffOn (𝓘(ℝ).prod J) J.tangent n
       (fun p ↦ TotalSpace.mk' F (E := TangentSpace J) p.2 (v p.1 p.2)) s)
-    (hh : ContMDiffOn J (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) x (h x)) (Prod.snd '' s)) :
+    (hh : ContMDiffOn (𝓘(ℝ).prod J) (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun p ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun x : N ↦ TangentSpace J x →L[ℝ] TangentSpace J x →L[ℝ] ℝ) p.2 (h p.2)) s) :
     ContMDiffOn (𝓘(ℝ).prod J) ((𝓘(ℝ).prod J).prod 𝓘(ℝ, ℝ × F →L[ℝ] ℝ × F →L[ℝ] ℝ)) n
       (fun p ↦ TotalSpace.mk' (ℝ × F →L[ℝ] ℝ × F →L[ℝ] ℝ) p
         (acousticalTangentSpaceBilinear c v h p)) s :=
   fun p hp ↦ contMDiffWithinAt_acousticalTangentSpaceBilinear (hc p hp) (hv p hp)
-    (hh p.2 (Set.mem_image_of_mem _ hp))
+    (hh p hp)
 
 /-! ### The material field -/
 
