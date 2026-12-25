@@ -28,6 +28,8 @@ function on `E × ℝ` that lies below the perspective on `t > 0`. It is the *cl
 ## Main declarations
 
 * `TauCeti.epigraphPairing B`: the pairing `((x, r), (y, t)) ↦ B x y - t * r`.
+* `TauCeti.exists_epigraphPairing_eq`: if `B` represents every continuous linear functional on `E`,
+  then `epigraphPairing B` represents every continuous linear functional on `E × ℝ`.
 * `TauCeti.supportFunction_epigraph_of_pos`, `TauCeti.supportFunction_epigraph_zero` and
   `TauCeti.supportFunction_epigraph_of_neg`: the support function of an epigraph.
 * `TauCeti.supportFunction_epigraph_fenchelConjugate_eq_ite`: the values of the closed perspective.
@@ -69,11 +71,35 @@ theorem epigraphPairing_apply (p : E × ℝ) (q : F × ℝ) :
     epigraphPairing B p q = B p.1 q.1 - q.2 * p.2 := by
   simp [epigraphPairing, mul_comm]
 
+/-- Exchanging the two arguments of `epigraphPairing B` exchanges those of `B`. -/
+@[simp]
+theorem flip_epigraphPairing : (epigraphPairing B).flip = epigraphPairing B.flip :=
+  LinearMap.ext₂ fun q p ↦ by simp [mul_comm]
+
 /-- The functionals `epigraphPairing B p` are continuous when the functionals `B x` are. -/
 theorem continuous_epigraphPairing [TopologicalSpace F] (hB : ∀ x, Continuous (B x))
     (p : E × ℝ) : Continuous (epigraphPairing B p) := by
   simp only [funext (epigraphPairing_apply B p)]
   exact ((hB p.1).comp continuous_fst).sub (continuous_snd.mul continuous_const)
+
+/-- The functionals `epigraphPairing B · q` are continuous when the functionals `B · y` are. -/
+theorem continuous_epigraphPairing_apply_left [TopologicalSpace E]
+    (hB : ∀ y, Continuous fun x ↦ B x y) (q : F × ℝ) :
+    Continuous fun p ↦ epigraphPairing B p q := by
+  have h := continuous_epigraphPairing B.flip hB q
+  rwa [← flip_epigraphPairing] at h
+
+variable {B} in
+/-- If `B` represents every continuous linear functional on `E`, then `epigraphPairing B` represents
+every continuous linear functional on `E × ℝ`. -/
+theorem exists_epigraphPairing_eq [TopologicalSpace E]
+    (hB : ∀ ℓ : E →L[ℝ] ℝ, ∃ y, ∀ x, B x y = ℓ x) (ℓ : E × ℝ →L[ℝ] ℝ) :
+    ∃ q, ∀ p, epigraphPairing B p q = ℓ p := by
+  obtain ⟨y, hy⟩ := hB (ℓ.comp (.inl ℝ E ℝ))
+  refine ⟨(y, -ℓ (0, 1)), fun p ↦ ?_⟩
+  have hp : p = (p.1, 0) + p.2 • ((0 : E), (1 : ℝ)) := by simp
+  conv_rhs => rw [hp, map_add, map_smul]
+  simp [hy, mul_comm]
 
 /-- At `t = 1`, the support function of the epigraph of `g` is the conjugate of `g`. -/
 @[simp]

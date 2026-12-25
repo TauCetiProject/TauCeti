@@ -13,8 +13,8 @@ import Mathlib.Analysis.Convex.Mul
 
 On a real Hilbert space, the closed perspective of `x ↦ ‖x‖ ^ 2` is `‖x‖ ^ 2 / t` for `t > 0`. At
 `t = 0` it is `0` at `x = 0` and `⊤` at every `x ≠ 0`, and it is `⊤` for `t < 0`
-(`closedPerspective_sq_norm`). In particular its value at `(x, 0)` with `x ≠ 0` is not `0`, the
-value that the convention `0 * ‖x / 0‖ ^ 2 = 0` would give.
+(`supportFunction_epigraph_fenchelConjugate_sq_norm`). In particular its value at `(x, 0)` with
+`x ≠ 0` is not `0`, the value that the convention `0 * ‖x / 0‖ ^ 2 = 0` would give.
 -/
 
 public section
@@ -26,17 +26,6 @@ namespace TauCeti.Examples.SupportFunction
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-/-- The support function of the whole space is `⊤` away from `0`. -/
-theorem supportFunction_innerₗ_univ_of_ne_zero {x : H} (hx : x ≠ 0) :
-    supportFunction (innerₗ H) univ x = ⊤ := by
-  by_contra h
-  obtain ⟨M, hM⟩ := (supportFunction_ne_top_iff (innerₗ H)).1 h
-  have hpos : 0 < ‖x‖ ^ 2 := by positivity
-  have hle := hM (mem_image_of_mem _ (mem_univ (((M + 1) / ‖x‖ ^ 2) • x)))
-  rw [innerₗ_apply_apply, real_inner_smul_left, real_inner_self_eq_norm_sq,
-    div_mul_cancel₀ _ hpos.ne'] at hle
-  linarith
-
 /-- The conjugate of the squared norm is finite everywhere. -/
 theorem fenchelConjugate_sq_norm_ne_top (y : H) :
     fenchelConjugate (innerₗ H) (fun x ↦ ((‖x‖ ^ 2 : ℝ) : EReal)) y ≠ ⊤ :=
@@ -45,7 +34,7 @@ theorem fenchelConjugate_sq_norm_ne_top (y : H) :
 open scoped Classical in
 /-- The closed perspective of the squared norm: `‖x‖ ^ 2 / t` for `t > 0`, `0` at the origin, and
 `⊤` elsewhere. -/
-theorem closedPerspective_sq_norm [CompleteSpace H] (x : H) (t : ℝ) :
+theorem supportFunction_epigraph_fenchelConjugate_sq_norm [CompleteSpace H] (x : H) (t : ℝ) :
     supportFunction (epigraphPairing (innerₗ H))
         {q : H × ℝ | fenchelConjugate (innerₗ H) (fun x ↦ ((‖x‖ ^ 2 : ℝ) : EReal)) q.1 ≤ q.2}
         (x, t) =

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.FenchelMoreau
 public import TauCeti.Analysis.Convex.NormalCone
 public import TauCeti.Analysis.InnerProductSpace.Continuous
 import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Support functions
@@ -48,6 +49,8 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
 * `TauCeti.le_supportFunction_of_lowerSemicontinuousAt`: if `σ_C z ≠ ⊤`, a lower semicontinuous
   function lying below `σ_C` at points `y + t • z` with `t > 0` arbitrarily small lies below `σ_C`
   at `y`.
+* `TauCeti.supportFunction_innerₗ_univ_of_ne_zero`: for the inner product, `σ` of the whole space is
+  `⊤` away from `0`.
 * `TauCeti.supportFunction_closure_convexHull`: `σ` of the closed convex hull of `C` is `σ_C`.
 * `TauCeti.fenchelConjugate_flip_supportFunction`: for a pairing representing the continuous
   dual, `σ_C⋆` is the indicator of the closed convex hull of `C`;
@@ -235,11 +238,9 @@ theorem le_supportFunction_of_lowerSemicontinuousAt [TopologicalSpace F] [Contin
       (Or.inr EReal.zero_ne_bot) (Or.inr EReal.zero_ne_top)).tendsto.comp
         (tendsto_const_nhds.prodMk_nhds hreal)
     rwa [add_zero] at hadd
-  have hpath : Tendsto (fun t : ℝ ↦ y + t • z) (𝓝[>] 0) (𝓝 y) := by
-    have hcont : Continuous fun t : ℝ ↦ y + t • z := by fun_prop
-    simpa using hcont.tendsto 0 |>.mono_left nhdsWithin_le_nhds
   refine le_of_forall_lt_imp_le_of_dense fun a ha ↦ ge_of_tendsto_of_frequently hlim ?_
-  refine (hle.and_eventually ((hpath.eventually (hG a ha)).and self_mem_nhdsWithin)).mono ?_
+  have hnear := (tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) y z).eventually (hG a ha)
+  refine (hle.and_eventually (hnear.and self_mem_nhdsWithin)).mono ?_
   rintro t ⟨htG, hat, ht⟩
   exact hat.le.trans (htG.trans (hbound t ht))
 
@@ -316,6 +317,24 @@ theorem supportFunction_eq_supportFunction_iff (hB : ∀ ℓ : E →L[ℝ] ℝ, 
   · rw [← supportFunction_closure_convexHull B hBc, h, supportFunction_closure_convexHull B hBc]
 
 end DualPairing
+
+section InnerProduct
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- For the inner product pairing, the support function of the whole space is `⊤` away from `0`. -/
+@[simp]
+theorem supportFunction_innerₗ_univ_of_ne_zero {x : H} (hx : x ≠ 0) :
+    supportFunction (innerₗ H) univ x = ⊤ := by
+  by_contra h
+  obtain ⟨M, hM⟩ := (supportFunction_ne_top_iff (innerₗ H)).1 h
+  have hpos : 0 < ‖x‖ ^ 2 := by positivity
+  have hle := hM (mem_image_of_mem _ (mem_univ (((M + 1) / ‖x‖ ^ 2) • x)))
+  rw [innerₗ_apply_apply, real_inner_smul_left, real_inner_self_eq_norm_sq,
+    div_mul_cancel₀ _ hpos.ne'] at hle
+  linarith
+
+end InnerProduct
 
 section Hilbert
 
