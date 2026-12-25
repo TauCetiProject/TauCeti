@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.Algebra.Ring.Regular
 public import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Ring.Frobenius.Lift
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # δ-rings
@@ -202,12 +203,10 @@ of `R`. If `A` has a residue point `a : A →ₐ[R] R ⧸ p`, then `F` is a Frob
 theorem IsFrobeniusLift.of_semiconj_algebraMap {R : Type*} [CommRing R] [Algebra R A] {σ : A →+* A}
     (hσ : IsFrobeniusLift p σ) {F : R →+* R} (hσF : Function.Semiconj (algebraMap R A) F σ)
     (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) : IsFrobeniusLift p F := by
-  have hp : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
-    simpa using Ideal.Quotient.mk_singleton_self (p : R)
   refine (isFrobeniusLift_iff_mk_eq F).mpr fun r ↦ ?_
   -- Apply `a` to the congruence `σ (r • 1) ≡ (r • 1) ^ p` modulo `p`.
   have h := map_dvd a (hσ.dvd_sub_pow (algebraMap R A r))
-  simpa [← hσF r, hp, sub_eq_zero] using h
+  simpa [← hσF r, sub_eq_zero] using h
 
 /-- A Frobenius lift `f` satisfies `f x ≡ x ^ p` modulo `p`. -/
 theorem IsFrobeniusLift.mk_eq {f : A →+* A} (hf : IsFrobeniusLift p f) (x : A) :

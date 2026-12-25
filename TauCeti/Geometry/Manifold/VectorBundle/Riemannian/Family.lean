@@ -11,13 +11,17 @@ public import TauCeti.Geometry.Manifold.Riemannian.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
-# Smooth metric families on time sets
+# Smooth and continuous metric families on time sets
 
 `TauCeti.IsSmoothMetricFamilyOn g s` expresses joint smoothness in time and space of a family
 of native smooth Riemannian metrics on a real vector bundle. Its coefficient field takes values
 in the bilinear-form bundle, and is smooth within `s × M`. In particular, this condition is stronger
 than smoothness of each individual metric. The time set may be an interval, including its
 endpoints, without choosing an extension of the family as part of the data.
+
+`TauCeti.IsContinuousMetricFamilyOn` expresses joint continuity of the coefficient field on
+a time set. It follows from joint smoothness and is preserved under restriction. Evaluating
+such a family along a continuous time map and continuous bundle-valued fields is continuous.
 
 The API supplies restriction, equality on the time set, smooth changes of time, and positive
 rescaling in time and space using `Bundle.ContMDiffRiemannianMetric.rescale`. Pairing the metric
@@ -52,8 +56,46 @@ def IsSmoothMetricFamilyOn
       (E := fun x : M ↦ V x →L[ℝ] V x →L[ℝ] ℝ)
       q.2 ((g q.1).inner q.2)) (s ×ˢ univ)
 
+/-- A metric family is continuous on a time set when its coefficient field is jointly
+continuous there in time and space. -/
+def IsContinuousMetricFamilyOn
+    (g : ℝ → ContMDiffRiemannianMetric I ∞ F V) (s : Set ℝ) : Prop :=
+  ContinuousOn (fun q : ℝ × M ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+    (E := fun x : M ↦ V x →L[ℝ] V x →L[ℝ] ℝ) q.2 ((g q.1).inner q.2)) (s ×ˢ univ)
+
 variable {g h : ℝ → ContMDiffRiemannianMetric I ∞ F V}
   {s r : Set ℝ}
+
+/-- Joint continuity is continuity of the coefficient field on the time-space product. -/
+theorem isContinuousMetricFamilyOn_iff :
+    IsContinuousMetricFamilyOn g s ↔
+      ContinuousOn (fun q : ℝ × M ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun x : M ↦ V x →L[ℝ] V x →L[ℝ] ℝ) q.2 ((g q.1).inner q.2)) (s ×ˢ univ) :=
+  Iff.rfl
+
+/-- Restricting the time set preserves joint continuity. -/
+theorem IsContinuousMetricFamilyOn.mono (hg : IsContinuousMetricFamilyOn g s) (hrs : r ⊆ s) :
+    IsContinuousMetricFamilyOn g r :=
+  isContinuousMetricFamilyOn_iff.mpr
+    ((isContinuousMetricFamilyOn_iff.mp hg).mono (prod_mono_left hrs))
+
+/-- Evaluating a continuous metric family along a continuous time map and two continuous
+bundle-valued fields is continuous on `u` if the time map takes `u` into the family's time
+set. The base map's continuity follows from either field. -/
+theorem IsContinuousMetricFamilyOn.continuousOn_inner_comp (hg : IsContinuousMetricFamilyOn g s)
+    {N : Type*} [TopologicalSpace N] {u : Set N} {c : N → ℝ} {b : N → M}
+    {v w : (z : N) → V (b z)} (hc : ContinuousOn c u) (hcs : MapsTo c u s)
+    (hv : ContinuousOn (fun z ↦ TotalSpace.mk' F (b z) (v z)) u)
+    (hw : ContinuousOn (fun z ↦ TotalSpace.mk' F (b z) (w z)) u) :
+    ContinuousOn (fun z ↦ (g (c z)).inner (b z) (v z) (w z)) u := by
+  intro y hy
+  have hb : ContinuousWithinAt b u y :=
+    ((FiberBundle.continuousWithinAt_totalSpace F _).mp (hv y hy)).1
+  have hpair : ContinuousWithinAt (fun z ↦ (c z, b z)) u y := (hc y hy).prodMk hb
+  have hcoeff := (isContinuousMetricFamilyOn_iff.mp hg (c y, b y) ⟨hcs hy, mem_univ _⟩).comp
+    (f := fun z ↦ (c z, b z)) hpair (fun _ hz ↦ ⟨hcs hz, mem_univ _⟩)
+  exact ((FiberBundle.continuousWithinAt_totalSpace ℝ _).mp
+    (hcoeff.clm_bundle_apply₂ (F₃ := ℝ) (E₃ := Bundle.Trivial M ℝ) (hv y hy) (hw y hy))).2
 
 /-- The characteristic criterion for joint smoothness of a metric family on a time set. -/
 theorem isSmoothMetricFamilyOn_iff :
@@ -101,6 +143,10 @@ theorem contMDiffOn (hg : IsSmoothMetricFamilyOn g s) :
         (E := fun x : M ↦ V x →L[ℝ] V x →L[ℝ] ℝ)
         q.2 ((g q.1).inner q.2)) (s ×ˢ univ) :=
   isSmoothMetricFamilyOn_iff.mp hg
+
+/-- A smooth metric family has a jointly continuous coefficient field. -/
+theorem isContinuousMetricFamilyOn (hg : IsSmoothMetricFamilyOn g s) :
+    IsContinuousMetricFamilyOn g s := hg.contMDiffOn.continuousOn
 
 /-- The coefficient field is smooth at `(t, x)` whenever the time set is a neighborhood
 of `t`, so the within-set condition can be removed there. -/
