@@ -34,8 +34,10 @@ hypothesis on `f`: over affine opens `Spec B ⟶ Spec R` it is `Spec (κ(p) ⊗[
 The underlying space of a locally Noetherian scheme is locally connected, since it is covered by
 the Noetherian spaces of its affine opens. In particular its connected components are open. For
 the same reason its irreducible components form a locally finite family
-(`AlgebraicGeometry.Scheme.locallyFinite_closure_genericPoints`), and every irreducible component
-of a locally Noetherian scheme has nonempty interior.
+(`AlgebraicGeometry.Scheme.locallyFinite_closure_genericPoints`), so every point has an open
+neighbourhood whose generic points all specialize to it
+(`AlgebraicGeometry.Scheme.exists_opens_forall_genericPoints_specializes`), and every irreducible
+component of a locally Noetherian scheme has nonempty interior.
 Hence a dense open of a locally Noetherian scheme contains the generic point of every irreducible
 component (`AlgebraicGeometry.Scheme.Opens.genericPoints_subset_of_dense`), so a nowhere dense
 subset contains none of these generic points
@@ -217,6 +219,19 @@ theorem locallyFinite_closure_genericPoints {X : Scheme.{u}} [IsLocallyNoetheria
   rintro ⟨ξ, hξ⟩ ⟨y, hy, hyU⟩
   have hξU : ξ ∈ U := (specializes_iff_mem_closure.mpr hy).mem_open U.isOpen hyU
   exact ⟨⟨ξ, hξU⟩, (U.isOpen.isOpenEmbedding_subtypeVal.mem_genericPoints_iff _).mp hξ, rfl⟩
+
+/-- A point `x` of a locally Noetherian scheme has an open neighbourhood in which every generic
+point of a component of the scheme specializes to `x`. -/
+theorem exists_opens_forall_genericPoints_specializes {X : Scheme.{u}} [IsLocallyNoetherian X]
+    (x : X) : ∃ W : X.Opens, x ∈ W ∧ ∀ ξ ∈ genericPoints X, ξ ∈ W → ξ ⤳ x := by
+  have hfin := (locallyFinite_closure_genericPoints (X := X)).comp_injective
+    (Subtype.val_injective (p := fun ξ : genericPoints X ↦ ¬ ξ.val ⤳ x))
+  refine ⟨⟨_, (hfin.isClosed_iUnion fun _ ↦ isClosed_closure).isOpen_compl⟩, ?_, ?_⟩
+  · rintro ⟨_, ⟨ξ, rfl⟩, hξ⟩
+    exact ξ.property (specializes_iff_mem_closure.mpr hξ)
+  · intro ξ hξ hξW
+    by_contra h
+    exact hξW (Set.mem_iUnion.mpr ⟨⟨⟨ξ, hξ⟩, h⟩, subset_closure rfl⟩)
 
 /-- In a locally Noetherian scheme, a nowhere dense subset contains no generic point of an
 irreducible component, since the closures of these generic points have nonempty interior. -/

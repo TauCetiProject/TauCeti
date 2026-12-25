@@ -96,10 +96,10 @@ theorem range_toNormalization_fromGenericPointScheme :
       refine Set.Finite.image _ (IsCompact.finite_of_discrete ?_)
       have := f.isCompact_preimage hU.isCompact
       rwa [← f.toNormalization_fromNormalization] at this
-    have hyc := f.toNormalization.denseRange.open_subset_closure_inter W.isOpen hyU
-    rw [← biUnion_of_singleton (_ ∩ _), hfin.closure_biUnion] at hyc
-    obtain ⟨z, hz, hzy⟩ := mem_iUnion₂.mp hyc
-    exact TauCeti.mem_genericPoints_iff.mp hy z (specializes_iff_mem_closure.mpr hzy) ▸ hz.2
+    have hd := f.toNormalization.denseRange.preimage W.ι.isOpenEmbedding.isOpenMap
+    exact hd.genericPoints_subset_of_finite
+      ((hfin.preimage W.ι.injective.injOn).subset fun z hz ↦ ⟨z.property, hz⟩)
+      ((W.ι.isOpenEmbedding.mem_genericPoints_iff ⟨y, hyU⟩).mp hy)
   -- Conversely, any generic point above the same base point must be the given lift.
   refine Subset.antisymm ?_ h
   rintro _ ⟨x, rfl⟩
@@ -181,8 +181,7 @@ theorem isIso_pullbackSnd_fromNormalization_fromGenericPointScheme (x : X)
   have hs : (inv (Spec.map (T.residue ξ)) ≫ Spec.map (g.residueFieldMap ξ) ≫ t) ≫ f =
       T.fromSpecStalk ξ ≫ g := by
     rw [Category.assoc, Category.assoc, ht, Hom.SpecMap_residueFieldMap_fromSpecResidueField,
-      IsIso.inv_comp_eq]
-    rfl
+      IsIso.inv_comp_eq, Scheme.fromSpecResidueField, Category.assoc]
   let s : Spec T.functionField ⟶ pullback f g := pullback.lift _ _ hs
   -- Every point of the fibre product lies over `ξ`, and `p` is injective, so `s` is surjective.
   have hp (q : ↥(pullback f g)) : p q = ξ := by
@@ -194,13 +193,7 @@ theorem isIso_pullbackSnd_fromNormalization_fromGenericPointScheme (x : X)
     obtain ⟨a⟩ : Nonempty (Spec T.functionField) := inferInstance
     exact ⟨Function.Surjective.denseRange fun q ↦ ⟨a, p.injective ((hp _).trans (hp q).symm)⟩⟩
   -- The fibre product has the local rings of the generic-point scheme, so it is reduced.
-  have : IsReduced (pullback f g) := by
-    let a := pullback.fst f g
-    have (z : ↥(pullback f g)) : _root_.IsReduced ((pullback f g).presheaf.stalk z) :=
-      let e := RingEquiv.ofBijective (a.stalkMap z).hom
-        ⟨(a.faithfullyFlat_stalkMap z (Flat.stalkMap a z)).injective, a.stalkMap_surjective z⟩
-      isReduced_of_injective e.symm e.symm.injective
-    exact isReduced_of_isReduced_stalk _
+  have : IsReduced (pullback f g) := isReduced_pullback_fromSpecStalk f x
   have : IsIso p.fromNormalization :=
     p.isIso_fromNormalization_of_isDominant_section s (pullback.lift_snd _ _ _)
   exact f.isIso_pullbackSnd_fromNormalization_of_isIso g
@@ -234,19 +227,6 @@ theorem isFinite_fromNormalization_fromGenericPointScheme_of_locallyOfFiniteType
   have := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   exact TauCeti.Ring.IsUniversallyJapanese.isNagata
 
-/-- A point `x` of a locally Noetherian scheme has an open neighbourhood in which every generic
-point of a component of the scheme specializes to `x`. -/
-private theorem exists_opens_forall_genericPoints_specializes (x : X) :
-    ∃ W : X.Opens, x ∈ W ∧ ∀ ξ ∈ genericPoints X, ξ ∈ W → ξ ⤳ x := by
-  have hfin := (locallyFinite_closure_genericPoints (X := X)).comp_injective
-    (Subtype.val_injective (p := fun ξ : genericPoints X ↦ ¬ ξ.val ⤳ x))
-  refine ⟨⟨_, (hfin.isClosed_iUnion fun _ ↦ isClosed_closure).isOpen_compl⟩, ?_, ?_⟩
-  · rintro ⟨_, ⟨ξ, rfl⟩, hξ⟩
-    exact ξ.property (specializes_iff_mem_closure.mpr hξ)
-  · intro ξ hξ hξW
-    by_contra h
-    exact hξW (mem_iUnion.mpr ⟨⟨⟨ξ, hξ⟩, h⟩, subset_closure rfl⟩)
-
 /-- **The normal locus.** If the normalization of a locally Noetherian scheme `X` in its generic
 residue fields is finite, it is an isomorphism over a neighbourhood of `x` exactly when `X` is
 normal at `x`. In particular the set of normal points of `X` is open. -/
@@ -265,7 +245,7 @@ theorem mem_isoLocus_fromNormalization_fromGenericPointScheme_iff
   obtain ⟨U, hxU, s, -, hs⟩ := spread_out_of_isGermInjective' (𝟙 X) ν
     (inv (pullback.snd ν (X.fromSpecStalk x)) ≫ pullback.fst ν (X.fromSpecStalk x))
     (by rw [Category.assoc, pullback.condition, IsIso.inv_hom_id_assoc, Category.comp_id])
-  obtain ⟨V, hxV, hV⟩ := X.exists_opens_forall_genericPoints_specializes x
+  obtain ⟨V, hxV, hV⟩ := exists_opens_forall_genericPoints_specializes x
   let W := U ⊓ V
   let H := (isPullback_morphismRestrict ν W).flip
   let t := H.lift (X.homOfLE (inf_le_left : W ≤ U) ≫ s) (𝟙 W.toScheme) (by simp [W, hs])

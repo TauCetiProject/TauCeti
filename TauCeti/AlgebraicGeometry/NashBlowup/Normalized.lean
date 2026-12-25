@@ -9,8 +9,7 @@ public import TauCeti.AlgebraicGeometry.NashBlowup.Basic
 public import TauCeti.AlgebraicGeometry.Normalization.GenericPoints
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
-import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
 
 /-!
 # The normalized Nash blowup
@@ -44,14 +43,14 @@ has a projective line over the origin (Nobile, *Some properties of the Nash blow
   universally Japanese ring, such as a field, `η` is finite.
 * `TauCeti.AlgebraicGeometry.mem_isoLocus_normalizedNashBlowupToNashBlowup_iff`: `η` is an
   isomorphism exactly over the normal locus of `X*`.
-* `TauCeti.AlgebraicGeometry.isModification_normalizedNashBlowupToNashBlowup`: `η` is a
-  modification.
+* `TauCeti.AlgebraicGeometry.isModification_normalizedNashBlowupToNashBlowup`: over such a
+  ring, if `X*` is reduced, `η` is a modification.
 * `TauCeti.AlgebraicGeometry.witness_normalizedNashBlowupHom` and
   `TauCeti.AlgebraicGeometry.isModification_normalizedNashBlowupHom`: over a field, for `X` pure of
   dimension `d` with dense smooth locus, `η ≫ ν` is a modification with witness the smooth locus of
   `X`.
-* `TauCeti.AlgebraicGeometry.isIso_normalizedNashBlowupHom`: over a field, a scheme smooth of
-  relative dimension `d` is its own normalized Nash blowup.
+* `TauCeti.AlgebraicGeometry.isIso_normalizedNashBlowupHom`: over a normal Noetherian ring, such
+  as a field, a scheme smooth of relative dimension `d` is its own normalized Nash blowup.
 * `TauCeti.AlgebraicGeometry.isEmpty_normalizedNashBlowup`: in any other dimension the normalized
   Nash blowup of a smooth scheme is empty.
 
@@ -78,12 +77,6 @@ section Noetherian
 
 variable (R : Type u) [CommRing R] [IsNoetherianRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
   [LocallyOfFiniteType (X ↘ Spec (.of R))] (d : ℕ)
-
-/-- The Nash blowup of a scheme locally of finite type over a Noetherian ring is locally
-Noetherian. -/
-instance isLocallyNoetherian_nashBlowup : IsLocallyNoetherian (nashBlowup R X d) :=
-  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of R))
-  LocallyOfFiniteType.isLocallyNoetherian (nashBlowupHom R X d)
 
 /-- The **normalized Nash blowup** `(X*)^ν` in dimension `d` of a scheme `X` locally of finite type
 over a Noetherian ring: the normalization of the Nash blowup `X*` in the residue fields of the
@@ -122,6 +115,16 @@ instance quasiCompact_normalizedNashBlowup [QuasiCompact (X ↘ Spec (.of R))] :
   rw [← HomIsOver.comp_over (f := normalizedNashBlowupHom R X d) (S := Spec (.of R))]
   infer_instance
 
+/-- **The normalized Nash blowup of a smooth scheme.** If `X` is smooth of relative dimension `d`
+over a normal Noetherian ring, such as a field, its normalized Nash blowup in dimension `d` is
+`X`. -/
+instance isIso_normalizedNashBlowupHom [IsNormalScheme (Spec (.of R))]
+    [SmoothOfRelativeDimension d (X ↘ Spec (.of R))] : IsIso (normalizedNashBlowupHom R X d) := by
+  have := SmoothOfRelativeDimension.smooth d (X ↘ Spec (.of R))
+  have : IsNormalScheme X := .of_smooth (X ↘ Spec (.of R))
+  have : IsNormalScheme (nashBlowup R X d) := .of_isOpenImmersion (nashBlowupHom R X d)
+  infer_instance
+
 /-- If `X` is smooth of relative dimension `e ≠ d`, its normalized Nash blowup in dimension `d` is
 empty. -/
 theorem isEmpty_normalizedNashBlowup {e : ℕ} [SmoothOfRelativeDimension e (X ↘ Spec (.of R))]
@@ -158,8 +161,9 @@ theorem mem_isoLocus_normalizedNashBlowupToNashBlowup_iff {x : nashBlowup R X d}
         IsIntegrallyClosed ((nashBlowup R X d).presheaf.stalk x) :=
   (nashBlowup R X d).mem_isoLocus_fromNormalization_fromGenericPointScheme_iff
 
-/-- **The normalization map of the normalized Nash blowup is a modification.** In particular it maps
-the irreducible components of the normalized Nash blowup bijectively onto those of the Nash blowup
+/-- **If the Nash blowup is reduced, the normalization map of the normalized Nash blowup is a
+modification**, over a Noetherian universally Japanese ring. In particular it maps the irreducible
+components of the normalized Nash blowup bijectively onto those of the Nash blowup
 (`TauCeti.AlgebraicGeometry.IsModification.bijOn_image_irreducibleComponents`). -/
 instance isModification_normalizedNashBlowupToNashBlowup [IsReduced (nashBlowup R X d)] :
     IsModification (normalizedNashBlowupToNashBlowup R X d) :=
@@ -173,15 +177,6 @@ section Field
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [LocallyOfFiniteType (X ↘ Spec (.of k))] {d : ℕ}
-
-/-- **The normalized Nash blowup of a smooth scheme.** If `X` is smooth of relative dimension `d`
-over a field, its normalized Nash blowup in dimension `d` is `X`. -/
-instance isIso_normalizedNashBlowupHom [SmoothOfRelativeDimension d (X ↘ Spec (.of k))] :
-    IsIso (normalizedNashBlowupHom k X d) := by
-  have := SmoothOfRelativeDimension.smooth d (X ↘ Spec (.of k))
-  have := IsRegular.of_smooth (X ↘ Spec (.of k))
-  have : IsNormalScheme (nashBlowup k X d) := .of_isOpenImmersion (nashBlowupHom k X d)
-  infer_instance
 
 variable (hd : IsPureDimensional d X) (hX : Dense ((X ↘ Spec (.of k)).smoothLocus : Set X))
 
@@ -206,7 +201,7 @@ theorem witness_normalizedNashBlowupHom :
   refine ⟨hX, (isModification_normalizedNashBlowupHom k hd hX).dense_preimage hX, ?_⟩
   have hν : IsIso (nashBlowupHom k X d ∣_ V) := (witness_nashBlowupHom k hd hX).isIso
   -- Over `X_sm` the Nash blowup is smooth, hence normal, so normalization does not change it.
-  have := IsRegular.of_smooth (V.ι ≫ X ↘ Spec (.of k))
+  have : IsNormalScheme V := .of_smooth (V.ι ≫ X ↘ Spec (.of k))
   have : IsNormalScheme W := .of_isOpenImmersion (nashBlowupHom k X d ∣_ V)
   have hη : IsIso (normalizedNashBlowupToNashBlowup k X d ∣_ W) :=
     (Scheme.Hom.le_isoLocus_iff _).mp
