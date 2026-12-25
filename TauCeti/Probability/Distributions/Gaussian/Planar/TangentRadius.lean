@@ -93,10 +93,6 @@ theorem norm_sub_le_of_tangent_exp_comparison {E : Type*} [SeminormedAddCommGrou
     ‖a - b‖ = ‖(a - ⟪a, ν⟫ • ν) - (b - ⟪a, ν⟫ • ν)‖ := by rw [sub_sub_sub_cancel_right]
     _ ≤ ‖a - ⟪a, ν⟫ • ν‖ + ‖b - ⟪a, ν⟫ • ν‖ := norm_sub_le _ _
     _ ≤ sqrt (2 * log 4 - d) + sqrt (-2 * log (2 - 4 * exp (-d / 2))) := by
-      apply add_le_add
-      · rw [← sqrt_sq (norm_nonneg (a - ⟪a, ν⟫ • ν))]
-        exact sqrt_le_sqrt (by linarith)
-      · rw [← sqrt_sq (norm_nonneg (b - ⟪a, ν⟫ • ν))]
-        exact sqrt_le_sqrt (by linarith)
+      exact add_le_add (le_sqrt_of_sq_le (by linarith)) (le_sqrt_of_sq_le (by linarith))
 
 end TauCeti.Probability
