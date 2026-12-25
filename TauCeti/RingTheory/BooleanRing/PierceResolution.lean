@@ -49,10 +49,10 @@ image of `d` in `Pₙ₋₁` would be projective, and the explicit form of the r
 contradiction.
 
 Here all the `Pₙ` are submodules of the free module `Finset ι →₀ R` on the finite subsets of `ι`,
-with one differential `TauCeti.PierceResolution.differential` for all degrees. The differential
-and the wedge operators below are defined over any commutative semiring, and `d ∘ d = 0` holds
-whenever `2 = 0`. The span `P₀` of
-`x_∅` is a copy of `R`, and the degree zero component of `d` on `P₁` is the augmentation.
+with one differential `TauCeti.PierceResolution.differential` for all degrees. The differential,
+the wedge operators and the modules `Pₙ` are defined over any commutative semiring, and
+`d ∘ d = 0` holds whenever `2 = 0`. The span `P₀` of `x_∅` is a copy of `R`, and the degree zero
+component of `d` on `P₁` is the augmentation.
 Exactness comes from the operators `TauCeti.PierceResolution.wedge j`, which send `[s]` to
 `e j [s ∪ {j}]` when `j ∉ s` and to `0` otherwise. They satisfy
 `d ∘ wedge j + wedge j ∘ d = e j`, so `a z` is a boundary for every cycle `z` and every `a ∈ J`.
@@ -159,9 +159,11 @@ theorem differential_apply_mem_span (x : Finset ι →₀ R) (s : Finset ι) :
 
 end FreeModule
 
-variable {R : Type u} [BooleanRing R] {ι : Type w} (e : ι → R)
-
 /-! ### The terms of the resolution -/
+
+section Term
+
+variable {R : Type u} [CommSemiring R] {ι : Type w} (e : ι → R)
 
 /-- **Pierce's module `Pₙ`**: the span of the vectors `x_s = single s (∏ i ∈ s, e i)` for the
 `n`-element subsets `s` of `ι`. -/
@@ -183,6 +185,30 @@ theorem single_prod_mem_term {n : ℕ} {s : Finset ι} (hs : s.card = n) :
 /-- The generator `x_{i} = e i [{i}]` of `P₁`. -/
 theorem single_singleton_mem_term_one (i : ι) : single {i} (e i) ∈ term e 1 := by
   simpa using single_prod_mem_term (e := e) (Finset.card_singleton i)
+
+variable [DecidableEq ι]
+
+/-- The wedge operator of `j ∉ s` on a generator: `wedge j x_s = x_{s ∪ {j}}`. -/
+theorem wedge_single_prod_of_notMem {j : ι} {s : Finset ι} (hj : j ∉ s) :
+    wedge e j (single s (∏ i ∈ s, e i)) = single (insert j s) (∏ i ∈ insert j s, e i) := by
+  simp only [wedge_single, hj, ↓reduceIte]
+  rw [mul_comm, Finset.prod_insert hj]
+
+/-- The wedge operators map `Pₙ` to `Pₙ₊₁`. -/
+theorem wedge_mem_term {n : ℕ} (j : ι) {x : Finset ι →₀ R} (hx : x ∈ term e n) :
+    wedge e j x ∈ term e (n + 1) := by
+  refine (Submodule.span_le (p := (term e (n + 1)).comap (wedge e j))).mpr ?_ hx
+  rintro _ ⟨s, hs, rfl⟩
+  simp only [SetLike.mem_coe, Submodule.mem_comap]
+  by_cases hj : j ∈ s
+  · simp [hj]
+  · rw [wedge_single_prod_of_notMem hj]
+    refine single_prod_mem_term ?_
+    simp_all [Finset.card_insert_of_notMem hj]
+
+end Term
+
+variable {R : Type u} [BooleanRing R] {ι : Type w} {e : ι → R}
 
 /-- The diagonal idempotent of the free module with range `Pₙ`: it multiplies the coefficient of
 an `n`-element set `s` by `N(s)`, and the other coefficients by `0`. -/
@@ -319,12 +345,6 @@ theorem differential_single_prod (s : Finset ι) :
   rw [smul_single, smul_eq_mul, ← Finset.mul_prod_erase s e hi, mul_comm, ← mul_assoc,
     BooleanRing.mul_self]
 
-/-- The wedge operator of `j ∉ s` on a generator: `wedge j x_s = x_{s ∪ {j}}`. -/
-theorem wedge_single_prod_of_notMem {j : ι} {s : Finset ι} (hj : j ∉ s) :
-    wedge e j (single s (∏ i ∈ s, e i)) = single (insert j s) (∏ i ∈ insert j s, e i) := by
-  simp only [wedge_single, hj, ↓reduceIte]
-  rw [mul_comm, Finset.prod_insert hj]
-
 /-- The differential maps `Pₙ₊₁` to `Pₙ`. -/
 theorem differential_mem_term {n : ℕ} {x : Finset ι →₀ R} (hx : x ∈ term e (n + 1)) :
     differential e x ∈ term e n := by
@@ -333,18 +353,6 @@ theorem differential_mem_term {n : ℕ} {x : Finset ι →₀ R} (hx : x ∈ ter
   simp only [SetLike.mem_coe, Submodule.mem_comap, differential_single_prod]
   refine sum_mem fun i hi ↦ Submodule.smul_mem _ _ (single_prod_mem_term ?_)
   simp_all [Finset.card_erase_of_mem hi]
-
-/-- The wedge operators map `Pₙ` to `Pₙ₊₁`. -/
-theorem wedge_mem_term {n : ℕ} (j : ι) {x : Finset ι →₀ R} (hx : x ∈ term e n) :
-    wedge e j x ∈ term e (n + 1) := by
-  refine (Submodule.span_le (p := (term e (n + 1)).comap (wedge e j))).mpr ?_ hx
-  rintro _ ⟨s, hs, rfl⟩
-  simp only [SetLike.mem_coe, Submodule.mem_comap]
-  by_cases hj : j ∈ s
-  · simp [hj]
-  · rw [wedge_single_prod_of_notMem hj]
-    refine single_prod_mem_term ?_
-    simp_all [Finset.card_insert_of_notMem hj]
 
 /-- **Exactness of Pierce's resolution in positive degrees.** A cycle in `Pₙ₊₁` is the boundary
 of an element of `Pₙ₊₂`. -/
