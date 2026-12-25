@@ -122,7 +122,7 @@ theorem realPart_mul (t u : X →* kˣ) :
 theorem realPart_inv (t : X →* kˣ) : realPart ι q t⁻¹ = -realPart ι q t :=
   eq_neg_of_add_eq_zero_left <| by
     rw [← realPart_mul, ← realPart_one ι q]
-    exact congrArg _ (MonoidHom.ext fun x ↦ inv_mul_cancel (t x))
+    exact congrArg _ (inv_mul_cancel t)
 
 @[simp]
 theorem realPart_pow (t : X →* kˣ) (n : ℕ) : realPart ι q (t ^ n) = n • realPart ι q t :=

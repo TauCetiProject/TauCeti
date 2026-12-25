@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
+import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RingTheory.Polynomial.Roots
@@ -249,8 +250,8 @@ theorem forall_norm_eq_one_iff (hq₀ : 0 < q) (hq₁ : q ≠ 1) (h : HasRealPar
   let _ : Algebra k ℂ := ι.toAlgebra
   rw [← h.forall_mem_roots_charpoly_iff (V := V) fun c ↦ c = 0]
   refine forall₂_congr fun z hz ↦ ?_
-  have hz0 : z ≠ 0 := LinearMap.ne_zero_of_mem_aroots_charpoly (S := ℂ)
-    ((Group.isUnit s).map (Comodule.basePointsRepresentation (H := H) V)) hz
+  have hz0 : z ≠ 0 := ne_of_mem_of_not_mem hz <| LinearMap.zero_notMem_aroots_charpoly
+    ((Group.isUnit s).map (Comodule.basePointsRepresentation (H := H) V)) ℂ
   rw [Real.logb_eq_iff_rpow_eq hq₀ hq₁ (norm_pos_iff.mpr hz0), Real.rpow_zero, eq_comm]
 
 /-- When the weights of the representation generate the character group, as for a faithful
