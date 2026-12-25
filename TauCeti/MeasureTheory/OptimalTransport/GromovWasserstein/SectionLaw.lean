@@ -272,6 +272,24 @@ theorem wassersteinEDist_map_kernelEccentricity_le_iInf_eLpNorm_kernelSectionLaw
   le_iInf₂ fun _ hπ ↦
     wassersteinEDist_map_kernelEccentricity_le_eLpNorm_kernelSectionLawEDist hπ hp hd hωX hωY z₀
 
+/-- The section laws of a kernel of finite `p`-size on an s-finite measure have finite `p`-moment
+almost everywhere, for every exponent `p`. -/
+theorem ae_hasFiniteMoment_kernelSectionLaw [OpensMeasurableSpace Z] [SFinite μ] {z₀ : Z}
+    (hm : MemLp (fun q ↦ edist (ω q) z₀) p (μ.prod μ)) :
+    ∀ᵐ x ∂μ, HasFiniteMoment p (kernelSectionLaw μ ω x) := by
+  filter_upwards [hm.ae_memLp_prod_right] with x hx
+  rw [kernelSectionLaw_def]
+  by_cases h : AEMeasurable (fun x' ↦ ω (x, x')) μ
+  · refine hasFiniteMoment_def.2 ⟨z₀, (memLp_map_measure_iff
+      measurable_edist_right.aestronglyMeasurable h).2 ?_⟩
+    simpa only [Function.comp_def, edist_comm z₀] using hx
+  -- The pushforward along a map that is not almost everywhere measurable is a Dirac law.
+  · have hμ : μ ≠ 0 := by
+      rintro rfl
+      exact h aemeasurable_zero_measure
+    rw [Measure.map_of_not_aemeasurable_of_ne_zero h hμ]
+    exact hasFiniteMoment_dirac p _
+
 end PseudoEMetricSpace
 
 section SectionLawMap
@@ -322,25 +340,6 @@ theorem kernelSectionLawWassersteinSpace_congr_ae (h : ω =ᵐ[μ.prod μ] ω') 
   · simp only [coe_kernelSectionLawWassersteinSpace, h₁, hx ▸ h₁, ↓reduceIte]
     rfl
 
-omit [IsProbabilityMeasure μ] in
-/-- The section laws of a kernel of finite `p`-size on an s-finite measure have finite `p`-moment
-almost everywhere, for every exponent `p`. -/
-theorem ae_hasFiniteMoment_kernelSectionLaw [SFinite μ]
-    (hm : MemLp (fun q ↦ edist (ω q) z₀) p (μ.prod μ)) :
-    ∀ᵐ x ∂μ, HasFiniteMoment p (kernelSectionLaw μ ω x) := by
-  filter_upwards [hm.ae_memLp_prod_right] with x hx
-  rw [kernelSectionLaw_def]
-  by_cases h : AEMeasurable (fun x' ↦ ω (x, x')) μ
-  · refine hasFiniteMoment_def.2 ⟨z₀, (memLp_map_measure_iff
-      measurable_edist_right.aestronglyMeasurable h).2 ?_⟩
-    simpa only [Function.comp_def, edist_comm z₀] using hx
-  -- The pushforward along a map that is not almost everywhere measurable is a Dirac law.
-  · have hμ : μ ≠ 0 := by
-      rintro rfl
-      exact h aemeasurable_zero_measure
-    rw [Measure.map_of_not_aemeasurable_of_ne_zero h hμ]
-    exact hasFiniteMoment_dirac p _
-
 /-- For a kernel of finite `p`-size, the section-law map agrees almost everywhere with the section
 laws. -/
 theorem coe_kernelSectionLawWassersteinSpace_ae_eq
@@ -367,19 +366,14 @@ theorem measurable_kernelSectionLawWassersteinSpace (p : ℝ≥0∞) (hω : Meas
   classical
   -- The section law has finite `p`-moment where the eccentricity about `z₀` is finite.
   have hG : MeasurableSet {x | HasFiniteMoment p (kernelSectionLaw μ ω x)} := by
-    rcases eq_or_ne p 0 with rfl | hp0
-    · have h (x : X) : HasFiniteMoment 0 (kernelSectionLaw μ ω x) := hasFiniteMoment_def.2
-        ⟨z₀, memLp_zero_iff.2 ⟨measurable_edist_right.aestronglyMeasurable, measure_lt_top _ _⟩⟩
-      simp [h]
-    have hg : Measurable fun q : X × X ↦ edist z₀ (ω q) := measurable_edist_right.comp hω
+    have hg : Measurable fun q : X × X ↦ edist (ω q) z₀ := measurable_edist_left.comp hω
     have hset : {x | HasFiniteMoment p (kernelSectionLaw μ ω x)} =
-        (fun x ↦ eLpNorm (fun x' ↦ edist z₀ (ω (x, x'))) p μ) ⁻¹' {∞}ᶜ := by
+        (fun x ↦ eLpNorm (fun x' ↦ edist (ω (x, x')) z₀) p μ) ⁻¹' {∞}ᶜ := by
       ext x
       have hωx : Measurable fun x' ↦ ω (x, x') := hω.comp measurable_prodMk_left
       rw [Set.mem_ofPred_eq, kernelSectionLaw_def,
-        hasFiniteMoment_iff_memLp_edist (x := z₀) measurable_edist_right.aestronglyMeasurable,
-        memLp_map_measure_iff measurable_edist_right.aestronglyMeasurable hωx.aemeasurable,
-        memLp_iff_eLpNorm_of_ne_zero hp0, lt_top_iff_ne_top]
+        hasFiniteMoment_map_iff_memLp_edist hωx.aemeasurable z₀,
+        memLp_iff_eLpNorm_of_isFiniteMeasure, lt_top_iff_ne_top]
       rfl
     rw [hset]
     exact hg.eLpNorm_prod_right (measurableSet_singleton ∞).compl
