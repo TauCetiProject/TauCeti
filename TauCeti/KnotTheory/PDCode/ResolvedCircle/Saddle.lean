@@ -19,7 +19,7 @@ circle count decreases by one; along any saddle edge it changes by exactly one
 (`TauCeti.PDCode.card_resolvedCircle_of_saddle`). These facts identify the factors multiplied by
 a resolution saddle on indexed circle tensors. When one of the two merging circles is
 newly born, the remaining circles are bijective with the target
-(`TauCeti.PDCode.birthSaddleCircleEquiv`), for any finite indexing type of old circles.
+(`TauCeti.PDCode.birthSaddleCircleEquiv`), for any indexing type of old circles.
 
 More generally, if only one circle of `t` passes through each crossing at which `s` and `t`
 differ, the circle of a half-edge in `s` determines its circle in `t`
@@ -192,7 +192,7 @@ theorem card_resolvedCircle_source_eq_target_add_one (hs : #(D.circlesAt s c) = 
 
 section BirthCancellation
 
-variable {ι : Type*} [Fintype ι] (E : PDCode n)
+variable {ι : Type*} (E : PDCode n)
   (hst : ∀ j, j ≠ c → s j = t j) (hc : s c ≠ t c) (hs : #(E.circlesAt s c) = 2)
   (e : ι ⊕ Unit ≃ E.ResolvedCircle s)
   (hborn : e (.inr ()) = .inl ⟦E.crossing c 0⟧ ∨ e (.inr ()) = .inl ⟦E.crossing c 2⟧)
@@ -200,6 +200,7 @@ variable {ι : Type*} [Fintype ι] (E : PDCode n)
 /-- The surviving circles of a merge after a birth. Only the born circle is omitted from
 the domain, and the remaining circles map by the native saddle correspondence. -/
 noncomputable def birthSaddleCircleEquiv : ι ≃ E.ResolvedCircle t := by
+  letI := Fintype.ofInjective (e ∘ Sum.inl) (e.injective.comp Sum.inl_injective)
   let ht := E.card_circlesAt_eq_one_of_card_circlesAt_eq_two hst hc hs
   let f := E.saddleResolvedCircleMap hst ht
   let g : ι → E.ResolvedCircle t := f ∘ e ∘ Sum.inl

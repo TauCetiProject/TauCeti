@@ -89,7 +89,7 @@ free abelian group.
 * `TauCeti.blochGroup_zmod_seven`, `TauCeti.addOrderOf_preBlochSymbol_neg_one_zmod_seven`: `B(𝔽₇)`
   is cyclic of order four on `[-1]`.
 * `TauCeti.blochC_zmod_seven`, `TauCeti.blochC_zmod_seven_eq_two_nsmul_preBlochSymbol_four`:
-  `c = 2 • [-1] = 2 • [4]` in `P(𝔽₇)`.
+  `c = 2 • [-1] = 2 • [4]` in `P(𝔽₇)`, of order two (`TauCeti.addOrderOf_blochC_zmod_seven`).
 
 ## References
 
@@ -650,6 +650,12 @@ theorem addOrderOf_preBlochSymbol_neg_one_zmod_seven :
     addOrderOf (preBlochSymbol (-1 : ZMod 7)) = 4 := by
   have h := addOrderOf_preBlochSymbol_three_zmod_seven
   rw [preBlochSymbol_neg_one_zmod_seven, addOrderOf_nsmul_of_dvd two_ne_zero ⟨4, h⟩, h]
+
+/-- `c = 2 • [-1]` has order two in `P(𝔽₇)`. -/
+@[simp]
+theorem addOrderOf_blochC_zmod_seven : addOrderOf (blochC (ZMod 7)) = 2 := by
+  have h := addOrderOf_preBlochSymbol_neg_one_zmod_seven
+  rw [blochC_zmod_seven, addOrderOf_nsmul_of_dvd two_ne_zero ⟨2, h⟩, h]
 
 /-- `c = 2 • [4]` in `P(𝔽₇)`: `c = [4] + [1 - 4]`, and `1 - 4 = 4`. -/
 theorem blochC_zmod_seven_eq_two_nsmul_preBlochSymbol_four :

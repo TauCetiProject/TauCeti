@@ -249,6 +249,13 @@ theorem continuous_ofReal_fst_mul_add_ofReal_snd_mul :
   ((continuous_ofReal.comp continuous_fst).mul continuous_const).add
     ((continuous_ofReal.comp continuous_snd).mul continuous_const)
 
+/-- A continuous function on the plane is integrable over the fundamental domain in lattice
+coordinates. -/
+theorem _root_.Continuous.integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul {E : Type*}
+    [NormedAddCommGroup E] {f : ℂ → E} (hf : Continuous f) :
+    IntegrableOn (fun p : ℝ × ℝ ↦ f (p.1 * ω₁ + p.2 * ω₂)) (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :=
+  (hf.comp continuous_ofReal_fst_mul_add_ofReal_snd_mul).integrableOn_Icc_prod_Icc
+
 /-- **Twisted Wirtinger inequality along the second lattice direction.** If `u` is `C¹` and
 `u (z + ω₂) = exp (2πiθ₂) u z`, the derivative of `u` along `ω₂` controls `u` in `L²` over the
 fundamental domain, in lattice coordinates. -/
@@ -259,17 +266,15 @@ private theorem mul_setIntegral_norm_sq_le_snd (hu : ContDiff ℝ 1 u)
       ∫ p in Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, ‖fderiv ℝ u (p.1 * ω₁ + p.2 * ω₂) ω₂‖ ^ 2 := by
   have hud : Differentiable ℝ u := hu.differentiable one_ne_zero
   have hdc : Continuous (fderiv ℝ u) := hu.continuous_fderiv one_ne_zero
-  have hR : IsCompact (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
   have hFi : Integrable (fun p : ℝ × ℝ ↦ ‖u (p.1 * ω₁ + p.2 * ω₂)‖ ^ 2)
       ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1))) := by
     rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
-    exact ((hu.continuous.comp continuous_ofReal_fst_mul_add_ofReal_snd_mul).norm.pow 2)
-      |>.continuousOn.integrableOn_compact hR
+    exact (hu.continuous.norm.pow 2).integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul
   have hGi : Integrable (fun p : ℝ × ℝ ↦ ‖fderiv ℝ u (p.1 * ω₁ + p.2 * ω₂) ω₂‖ ^ 2)
       ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1))) := by
     rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
-    exact ((hdc.comp continuous_ofReal_fst_mul_add_ofReal_snd_mul).clm_apply continuous_const)
-      |>.norm.pow 2 |>.continuousOn.integrableOn_compact hR
+    exact ((hdc.clm_apply continuous_const).norm.pow 2
+      ).integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul
   rw [Measure.volume_eq_prod, ← Measure.prod_restrict, integral_prod _ hFi, integral_prod _ hGi,
     ← integral_const_mul]
   refine integral_mono (hFi.integral_prod_left.const_mul _) hGi.integral_prod_left fun s ↦ ?_
@@ -392,20 +397,17 @@ private theorem setIntegral_im_mul_conj_eq_zero (hu : ContDiff ℝ 2 u) (hχ₁ 
   rw [setIntegral_comp_ofReal_fst_mul_add_ofReal_snd_mul_swap
     (fun z ↦ fderiv ℝ u z ω₂ * conj (fderiv ℝ u z ω₁) +
       u z * conj (fderiv ℝ (fderiv ℝ u) z ω₂ ω₁))] at hint₂
-  have hc : Continuous fun p : ℝ × ℝ ↦ (p.1 : ℂ) * ω₁ + p.2 * ω₂ :=
-    continuous_ofReal_fst_mul_add_ofReal_snd_mul
   have hdc : Continuous (fderiv ℝ u) := hu.continuous_fderiv (by norm_num)
   have huc : Continuous u := hu.continuous
   set F₁ : ℂ → ℂ := fun z ↦ fderiv ℝ u z ω₁ * conj (fderiv ℝ u z ω₂) +
     u z * conj (fderiv ℝ (fderiv ℝ u) z ω₁ ω₂)
   set F₂ : ℂ → ℂ := fun z ↦ fderiv ℝ u z ω₂ * conj (fderiv ℝ u z ω₁) +
     u z * conj (fderiv ℝ (fderiv ℝ u) z ω₂ ω₁)
-  have hR : IsCompact (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
   have hF₁ : Continuous F₁ := by fun_prop
   have hF₂ : Continuous F₂ := by fun_prop
-  have h := integral_sub ((hF₁.comp hc).continuousOn.integrableOn_compact (μ := volume) hR)
-    ((hF₂.comp hc).continuousOn.integrableOn_compact hR)
-  simp only [Function.comp_apply] at h
+  have h := integral_sub
+    (hF₁.integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul (ω₁ := ω₁) (ω₂ := ω₂))
+    (hF₂.integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul (ω₁ := ω₁) (ω₂ := ω₂))
   rw [hint₁, hint₂, sub_zero] at h
   -- The second-derivative terms cancel by symmetry, leaving `A conj B - B conj A`.
   have hdiff (z : ℂ) : F₁ z - F₂ z =

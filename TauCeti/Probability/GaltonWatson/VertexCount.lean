@@ -36,7 +36,9 @@ and when `ν {0} ≠ 0` all large `n ≡ 1 (mod d)` occur.
 * `MeasureTheory.Measure.bgwLaw_geometricMeasure_vertexCount`: with geometric offspring of
   parameter `p ≠ 0`, `P(|T| = n) = catalan (n - 1) (1 - p)^(n - 1) p^n` for `n ≥ 1`.
 * `MeasureTheory.Measure.bgwLaw_vertexCount_ne_zero_iff`: `P(|T| = n) ≠ 0` exactly when there
-  are `n` values charged by `ν` whose sum plus one is `n`.
+  are `n` values charged by `ν` whose sum plus one is `n`. In particular
+  `MeasureTheory.Measure.bgwLaw_vertexCount_eq_zero_of_apply_zero`: `P(|T| = n) = 0` for every `n`
+  if `ν {0} = 0`.
 * `MeasureTheory.Measure.modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero` and
   `MeasureTheory.Measure.eventually_bgwLaw_vertexCount_ne_zero`: the span condition.
 
@@ -213,6 +215,18 @@ theorem bgwLaw_vertexCount_ne_zero_iff (ν : Measure ℕ) [IsProbabilityMeasure 
     tsum_eq_zero_iff]
   simp [Finset.prod_eq_zero_iff]
 
+/-- A finite tree has a leaf, so the BGW tree has `n` vertices with probability `0` when the
+offspring law does not charge `0`. -/
+theorem bgwLaw_vertexCount_eq_zero_of_apply_zero {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (h0 : ν {0} = 0) (n : ℕ) :
+    bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} = 0 := by
+  by_contra h
+  obtain ⟨x, hx, hxν⟩ := (bgwLaw_vertexCount_ne_zero_iff ν).1 h
+  have hle : ∑ _i : Fin n, 1 ≤ ∑ i, x i :=
+    Finset.sum_le_sum fun i _ ↦ Nat.one_le_iff_ne_zero.2 fun hi ↦ hxν i (hi ▸ h0)
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at hle
+  omega
+
 /-- **The span condition, necessity.** If the BGW tree has `n` vertices with positive probability,
 then `n ≡ 1` modulo the span of the offspring law (Janson, Corollary 14.6). -/
 theorem modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero {ν : Measure ℕ}
@@ -232,32 +246,13 @@ theorem eventually_bgwLaw_vertexCount_ne_zero {ν : Measure ℕ} [IsProbabilityM
     (h0 : ν {0} ≠ 0) :
     ∀ᶠ j : ℕ in Filter.atTop,
       bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)} ≠ 0 := by
-  have hword (l : List ℕ) (hl : l.sum + 1 = l.length) (hν : ∀ k ∈ l, ν {k} ≠ 0) :
-      bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = l.length} ≠ 0 :=
-    (bgwLaw_vertexCount_ne_zero_iff ν).2
-      ⟨fun i ↦ l[i], by simpa using hl, fun i ↦ hν _ (l.getElem_mem i.isLt)⟩
-  -- A sum `m` of charged values `k ≠ 0` has at most `m` summands, and zeros complete them to
-  -- `m + 1` charged values.
-  have key {m : ℕ} (hm : m ∈ AddSubmonoid.closure {k : ℕ | ν {k} ≠ 0}) :
-      bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = (m + 1 : ℕ)} ≠ 0 := by
-    rw [← AddSubmonoid.closure_sdiff_singleton_zero] at hm
-    obtain ⟨l, hl, rfl⟩ := AddSubmonoid.exists_list_of_mem_closure hm
-    have hlen : l.length ≤ l.sum :=
-      l.length_le_sum_of_one_le fun k hk ↦ Nat.one_le_iff_ne_zero.2 (hl k hk).2
-    have hlen' : (l ++ List.replicate (l.sum + 1 - l.length) 0).length = l.sum + 1 := by
-      simp only [List.length_append, List.length_replicate]
-      omega
-    rw [← hlen']
-    refine hword _ (by rw [hlen']; simp) fun k hk ↦ ?_
-    rcases List.mem_append.1 hk with hk | hk
-    · exact (hl k hk).1
-    · rwa [List.eq_of_mem_replicate hk]
-  obtain ⟨N, hN⟩ := Nat.exists_mem_closure_of_ge {k : ℕ | ν {k} ≠ 0}
-  rcases Nat.eq_zero_or_pos ν.offspringSpan with hd | hd
-  · refine .of_forall fun j ↦ key ?_
-    simp [hd]
-  · filter_upwards [Filter.eventually_ge_atTop N] with j hj
-    exact key (hN _ (hj.trans (Nat.le_mul_of_pos_left j hd))
-      (by rw [← offspringSpan_eq_setGcd]; exact dvd_mul_right _ _))
+  filter_upwards [eventually_convolutionPower_offspringSpan_mul_ne_zero h0] with j hj h
+  -- `d * j` numbers of sum `d * j` followed by a zero are `d * j + 1` numbers of the same sum.
+  have hle := convolutionPower_apply_singleton_mul_convolutionPower_apply_singleton_le ν
+    (ν.offspringSpan * j) 1 (ν.offspringSpan * j) 0
+  have hK := natCast_mul_bgwLaw_vertexCount ν (n := ν.offspringSpan * j + 1) (by omega)
+  rw [h, mul_zero, Nat.add_sub_cancel] at hK
+  rw [convolutionPower_one, add_zero, ← hK] at hle
+  exact mul_ne_zero hj h0 (nonpos_iff_eq_zero.1 hle)
 
 end MeasureTheory.Measure

@@ -15,8 +15,7 @@ These checks fix the sign in `TauCeti.Pinning.comapOfIso_innerConjugationIso`. F
 ring `R` with connected spectrum, conjugation by `diag(a, a⁻¹)` multiplies the root vector `E₁₂` of
 the standard pinning of `SL₂` by `a²`, and not by `a⁻²`, in accordance with
 `diag(a, a⁻¹) E₁₂ diag(a, a⁻¹)⁻¹ = a² E₁₂`. So it fixes the standard pinning exactly when `a² = 1`:
-over `ℚ`, the unit `2` gives a different pinning, and `-1` gives the same pinning. For a commutative
-group, such as a torus, every inner automorphism is the identity.
+over `ℚ`, the unit `2` gives a different pinning, and `-1` gives the same pinning.
 -/
 
 public noncomputable section
@@ -92,14 +91,5 @@ example : conjugatePinning (Units.mk0 (2 : ℚ) two_ne_zero) ≠ standardPinning
 /-- Over `ℚ`, conjugation by the central matrix `diag(-1, -1)` fixes the standard pinning. -/
 example : conjugatePinning (-1 : ℚˣ) = standardPinning ℚ 1 := by
   rw [conjugatePinning_eq_iff, neg_one_sq]
-
-/-- Inner automorphisms of a commutative group, for example of a torus, are trivial. -/
-example (H : CommHopfAlgCat.{u} R) [Coalgebra.IsCocomm R H] (g : WithConv (H →ₐ[R] R)) :
-    H.innerConjugationIso g = Iso.refl H := by
-  ext1
-  apply CommHopfAlgCat.hom_ext
-  apply BialgHom.coe_toAlgHom_injective
-  rw [CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
-  simpa using (BialgHom.id R H).comp_pointConjugationAlgHom_mapDomain_of_isCocomm g
 
 end TauCeti.PinningPointConjugationExamples

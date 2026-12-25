@@ -37,7 +37,7 @@ open Finset PiTensorProduct DualNumber
 
 namespace TauCeti.PDCode
 
-variable {ι : Type*} [Fintype ι] {n : ℕ} (E : PDCode n)
+variable {ι : Type*} {n : ℕ} (E : PDCode n)
   {s t : Fin n → Bool} {c : Fin n}
   (hst : ∀ j, j ≠ c → s j = t j) (hc : s c ≠ t c)
   (hs : #(E.circlesAt s c) = 2) (e : ι ⊕ Unit ≃ E.ResolvedCircle s)
@@ -51,6 +51,7 @@ theorem resolutionMergeMap_reindex_insertCircle
     E.resolutionMergeMap hst hc hs R
       (reindex R (fun _ ↦ R[ε]) e (Khovanov.insertCircle R false x)) =
         reindex R (fun _ ↦ R[ε]) (birthSaddleCircleEquiv E hst hc hs e hborn) x := by
+  let := Fintype.ofInjective (e ∘ Sum.inl) (e.injective.comp Sum.inl_injective)
   rw [resolutionMergeMap_def,
     ← fiberwiseMul_equiv_apply (birthSaddleCircleEquiv E hst hc hs e hborn) x]
   have hf : (fun x ↦ E.saddleResolvedCircleMap hst
@@ -70,6 +71,7 @@ theorem deleteCircle_reindex_resolutionSplitMap
     Khovanov.deleteCircle R true (reindex R (fun _ ↦ R[ε]) e.symm
       (E.resolutionSplitMap (fun j hj ↦ (hst j hj).symm) hc.symm hs R x)) =
         reindex R (fun _ ↦ R[ε]) (birthSaddleCircleEquiv E hst hc hs e hborn).symm x := by
+  let := Fintype.ofInjective (e ∘ Sum.inl) (e.injective.comp Sum.inl_injective)
   rw [resolutionSplitMap_def,
     ← Khovanov.fiberwiseSplit_equiv_apply
       (birthSaddleCircleEquiv E hst hc hs e hborn) x]

@@ -91,6 +91,8 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   quotient fixed points on the normal subgroup's fixed subgroup are the points fixed by the
   original group, elementwise and as the original fixed subgroup inside the group acted on.
 * `FixedPoints.subgroupQuotientEquiv`: the same identification as an isomorphism of groups.
+* `FixedPoints.subgroupRes`: the inclusion of the points fixed by `G` into the points fixed by a
+  subgroup `S` under the restricted action.
 * `FixedPoints.subgroup_bot` and `FixedPoints.subgroup_top`: the fixed subgroups of `⊥` and `⊤`.
 * `FixedPoints.subgroup_subgroupOf`: for `U ≤ T`, the fixed subgroup of `U` viewed as a subgroup
   of `T` is the fixed subgroup of `U`.
@@ -106,6 +108,8 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `FixedPoints.apply_mem_subgroup_iff` and `FixedPoints.map_subgroup`: an isomorphism of groups
   intertwining two actions along a surjection of the acting monoids identifies their fixed
   subgroups.
+* `FixedPoints.map_subgroup_comap`: for such an isomorphism along a surjection `e` of groups, the
+  fixed subgroup of `e⁻¹(T)` is carried onto that of `T`.
 * `MonoidHom.map_fixedPointsSubgroup_of_commute`: an automorphism commuting with an action
   `ρ : E →* MulAut Γ` maps its fixed subgroup onto itself.
 * `MonoidHom.fixedSecondSubgroup`, `MonoidHom.firstFactorActionOnFixed`, and
@@ -508,6 +512,19 @@ theorem _root_.FixedPoints.coe_coe_subgroupQuotientEquiv_symm
     (((FixedPoints.subgroupQuotientEquiv (H := H)).symm x : FixedPoints.subgroup H α) : α) = x := by
   rw [← FixedPoints.coe_subgroupQuotientEquiv, MulEquiv.apply_symm_apply]
 
+/-- **Restriction of fixed points** to a subgroup `S` of `G`: the inclusion `α ^ G ≤ α ^ S` of the
+points fixed by `G` into the points fixed by `S` under the restricted action, as a homomorphism of
+groups. It does not move the underlying points of `α` (`FixedPoints.coe_subgroupRes_apply`). -/
+def _root_.FixedPoints.subgroupRes (S : Subgroup G) :
+    FixedPoints.subgroup G α →* FixedPoints.subgroup S α :=
+  Subgroup.inclusion fun a ha ↦ (FixedPoints.mem_subgroup S α a).2 fun s ↦
+    (FixedPoints.mem_subgroup G α a).1 ha s
+
+@[simp]
+theorem _root_.FixedPoints.coe_subgroupRes_apply (S : Subgroup G) (a : FixedPoints.subgroup G α) :
+    (FixedPoints.subgroupRes S a : α) = a :=
+  (rfl)
+
 omit [H.Normal] in
 /-- For any subgroup `H`, if `Nat.card α` and `Nat.card G` are coprime, then so are the `Nat.card`
 of the fixed subgroup of `H` and of the quotient `G ⧸ H`. No finiteness assumption is needed
@@ -620,6 +637,23 @@ theorem _root_.FixedPoints.map_subgroup (hφ : Function.Surjective φ)
   simpa using (FixedPoints.apply_mem_subgroup_iff hφ hf g).symm
 
 end MulEquiv
+
+section Comap
+
+variable {S S' Γ Γ' : Type*} [Group S] [Group S'] [Group Γ] [Group Γ']
+  [MulDistribMulAction S Γ] [MulDistribMulAction S' Γ'] {f : Γ ≃* Γ'} {e : S →* S'}
+
+/-- If `f : Γ ≃* Γ'` satisfies `f (s • g) = e s • f g` for a surjection `e : S →* S'` of groups,
+then `f` maps the fixed subgroup of the preimage `e⁻¹(T)` of a subgroup `T` of `S'` onto the fixed
+subgroup of `T`. -/
+theorem _root_.FixedPoints.map_subgroup_comap (he : Function.Surjective e)
+    (hf : ∀ (s : S) (g : Γ), f (s • g) = e s • f g) (T : Subgroup S') :
+    (FixedPoints.subgroup (T.comap e) Γ).map (f : Γ →* Γ') = FixedPoints.subgroup T Γ' :=
+  FixedPoints.map_subgroup (e.subgroupComap_surjective T he) fun s g ↦ by
+    rw [Subgroup.smul_def, hf]
+    exact congrArg (fun t : S' ↦ t • f g) (e.subgroupComap_apply_coe T s).symm
+
+end Comap
 
 section Functoriality
 
