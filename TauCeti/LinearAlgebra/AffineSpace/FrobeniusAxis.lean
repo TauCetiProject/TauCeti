@@ -92,8 +92,8 @@ theorem iterate_comp (h : ρ.IsAffineFrobenius σ F) (w : G) (k : ℕ) (y : ℚ 
       (ρ (σ.twistedNorm k w)).toAffineMap.baseChange ℚ (F^[k] y) := by
   induction k with
   | zero =>
-    rw [iterate_zero_apply, twistedNorm_zero, map_one, AffineEquiv.one_def]
-    exact (congr($(AffineMap.baseChange_id ℚ (R := ℤ) (M := N)) y)).symm
+    rw [iterate_zero_apply, iterate_zero_apply, twistedNorm_zero, map_one, AffineEquiv.one_def,
+      AffineEquiv.coe_refl_to_affineMap, AffineMap.baseChange_id, AffineMap.id_apply]
   | succ k ih =>
     rw [iterate_succ_apply', ih, AffineMap.comp_apply, ← h.map_apply, twistedNorm_succ, map_mul,
       AffineEquiv.mul_def, AffineEquiv.coe_trans_to_affineMap, AffineMap.baseChange_comp,
@@ -114,11 +114,10 @@ theorem newtonPoint_eq_iff (h : ρ.IsAffineFrobenius σ F) {w : G}
   -- A power of `A = w F` is a translation along the Newton point.
   have hpow (y : ℚ ⊗[ℤ] N) : A^[n * r] y = y + ((n * r : ℕ) : ℚ) • ρ.newtonPoint σ w := by
     have hw' := hw.mul_right hr
-    rw [hA, h.iterate_comp, hw'.map_twistedNorm_eq, AffineMap.baseChange_constVAdd, mul_comm n r,
+    rw [hA, h.iterate_comp, hw'.map_twistedNorm_eq, AffineMap.baseChange_constVAdd,
+      AffineEquiv.coe_toAffineMap, AffineEquiv.constVAdd_apply, vadd_eq_add, mul_comm n r,
       iterate_mul, hF, iterate_id, id_eq, hw'.newtonPoint_eq, mul_comm n r, add_comm,
       smul_tmul', smul_eq_mul, mul_inv_cancel₀ (by rwa [mul_comm] at hK)]
-  have hlin (y v : ℚ ⊗[ℤ] N) : A (y + v) = A y + A.linear v := by
-    rw [add_comm, ← vadd_eq_add, A.map_vadd, vadd_eq_add, add_comm]
   have hAlin (v : ℚ ⊗[ℤ] N) :
       A.linear v = (ρ w).linear.toLinearMap.baseChange ℚ (F.linear v) := by
     simp [hA]
@@ -132,14 +131,14 @@ theorem newtonPoint_eq_iff (h : ρ.IsAffineFrobenius σ F) {w : G}
     | zero => simp
     | succ k ih =>
       rw [iterate_succ_apply', ih, hBA, iterate_succ_apply' A, sub_eq_add_neg (A^[k] y),
-        ← smul_neg, hlin, map_smul, map_neg, hν]
+        ← neg_smul, A.map_add_smul, hν]
       push_cast
       module
   constructor
   · rintro rfl
     have hfix : A.linear (ρ.newtonPoint σ w) = ρ.newtonPoint σ w := by
-      have h1 := hlin 0 (((n * r : ℕ) : ℚ) • ρ.newtonPoint σ w)
-      rw [← hpow, ← iterate_succ_apply' A, iterate_succ_apply, hpow, map_smul] at h1
+      have h1 := A.map_add_smul 0 ((n * r : ℕ) : ℚ) (ρ.newtonPoint σ w)
+      rw [← hpow, ← iterate_succ_apply' A, iterate_succ_apply, hpow] at h1
       exact (smul_right_injective _ hK (add_left_cancel h1)).symm
     refine ⟨hfix, ?_⟩
     -- The map `A - ν` has finite order, hence a fixed point.

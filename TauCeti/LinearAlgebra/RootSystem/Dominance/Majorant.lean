@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.Base.SimplePairing
 import TauCeti.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
 
@@ -30,6 +31,8 @@ wherever it exceeds the function.
 * `RootPairing.Base.le_of_forall_le_or_coroot'_nonpos`: comparison. If `c ≤ m` and `x - ∑ᵢ cᵢ αᵢ` is
   dominant, then `c ≤ d` for every `d` such that for each `i` either `mᵢ ≤ dᵢ` or
   `⟨x - ∑ⱼ dⱼ αⱼ, αᵢ^∨⟩ ≤ 0`.
+* `RootPairing.Base.smul_sub_sum_eq_self`: if `x` and `m` are invariant under a based automorphism,
+  so is the least dominant majorant.
 
 ## References
 
@@ -39,17 +42,17 @@ wherever it exceeds the function.
 
 public section
 
-open Finset
+open Finset Pointwise
 
 namespace RootPairing.Base
 
-variable {ι K M N : Type*} [Finite ι] [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-  [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] {P : RootPairing ι K M N}
+variable {ι R M N : Type*} [Finite ι] [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
   (b : P.Base)
 
 /-- **The maximum principle for the Cartan matrix.** If `⟨∑ⱼ yⱼ αⱼ, αᵢ^∨⟩ ≤ 0` for each simple root
 `αᵢ` with `yᵢ > 0`, then `y ≤ 0`. -/
-theorem nonpos_of_forall_pos_coroot'_nonpos {y : ι → K}
+theorem nonpos_of_forall_pos_coroot'_nonpos {y : ι → R}
     (hy : ∀ i ∈ b.support, 0 < y i → P.coroot' i (∑ j ∈ b.support, y j • P.root j) ≤ 0) {i : ι}
     (hi : i ∈ b.support) : y i ≤ 0 := by
   have := Fintype.ofFinite ι
@@ -68,7 +71,7 @@ theorem nonpos_of_forall_pos_coroot'_nonpos {y : ι → K}
 
 /-- **Comparison.** If `c ≤ m` and `x - ∑ᵢ cᵢ αᵢ` is dominant, then `c ≤ d` for every `d` such that
 for each simple root `αᵢ` either `mᵢ ≤ dᵢ` or `⟨x - ∑ⱼ dⱼ αⱼ, αᵢ^∨⟩ ≤ 0`. -/
-theorem le_of_forall_le_or_coroot'_nonpos {x : M} {c d m : ι → K} (hm : ∀ i ∈ b.support, c i ≤ m i)
+theorem le_of_forall_le_or_coroot'_nonpos {x : M} {c d m : ι → R} (hm : ∀ i ∈ b.support, c i ≤ m i)
     (hc : x - ∑ i ∈ b.support, c i • P.root i ∈ dominantChamber P b)
     (hd : ∀ i ∈ b.support, m i ≤ d i ∨ P.coroot' i (x - ∑ j ∈ b.support, d j • P.root j) ≤ 0)
     {i : ι} (hi : i ∈ b.support) : c i ≤ d i := by
@@ -78,13 +81,49 @@ theorem le_of_forall_le_or_coroot'_nonpos {x : M} {c d m : ι → K} (hm : ∀ i
   simp only [Pi.sub_apply, sub_smul, sum_sub_distrib, map_sub] at h ⊢
   linarith
 
+/-- **The least dominant majorant is invariant.** Let the based automorphism `g` fix `x`, and let
+the numbers `mᵢ` be constant along `g`. If `d ≤ m` and `x - ∑ᵢ dᵢ αᵢ` is dominant and lies on the
+wall of `αᵢ` whenever `dᵢ ≠ mᵢ`, then `g` fixes `x - ∑ᵢ dᵢ αᵢ`. -/
+theorem smul_sub_sum_eq_self {g : P.Aut} (hg : g ∈ b.basedAut) {x : M} (hx : g • x = x)
+    {m d : ι → R} (hm : ∀ i ∈ b.support, m (g.indexEquiv i) = m i)
+    (hdm : ∀ i ∈ b.support, d i ≤ m i)
+    (hd : x - ∑ i ∈ b.support, d i • P.root i ∈ dominantChamber P b)
+    (hslack : ∀ i ∈ b.support,
+      d i = m i ∨ P.coroot' i (x - ∑ j ∈ b.support, d j • P.root j) = 0) :
+    g • (x - ∑ i ∈ b.support, d i • P.root i) = x - ∑ i ∈ b.support, d i • P.root i := by
+  have hsupp (i : ι) : i ∈ b.support ↔ g.indexEquiv i ∈ b.support :=
+    (b.mem_support_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp hg) i).symm
+  have hsmul : g • (x - ∑ i ∈ b.support, d i • P.root i) =
+      x - ∑ i ∈ b.support, d (g.indexEquiv.symm i) • P.root i := by
+    rw [smul_sub, hx, smul_sum]
+    refine congrArg _ (sum_equiv g.indexEquiv hsupp fun i _ ↦ ?_)
+    rw [_root_.Equiv.symm_apply_apply, Equiv.root_indexEquiv_eq_smul, smul_comm g]
+  have hdom := Set.smul_mem_smul_set (a := g) hd
+  rw [smul_dominantChamber, map_eq_of_mem_basedAut hg, hsmul] at hdom
+  -- The translate also satisfies the inequalities, so its coordinates are at most those of `d`.
+  have hle {i : ι} (hi : i ∈ b.support) : d (g.indexEquiv.symm i) ≤ d i := by
+    refine b.le_of_forall_le_or_coroot'_nonpos (m := m) (fun k hk ↦ ?_) hdom
+      (fun k hk ↦ (hslack k hk).imp ge_of_eq le_of_eq) hi
+    have hk' : g.indexEquiv.symm k ∈ b.support := (hsupp _).mpr (by simpa using hk)
+    have h := hdm _ hk'
+    rwa [← hm _ hk', _root_.Equiv.apply_symm_apply] at h
+  -- Both families of coordinates have the same sum, so they agree.
+  have hsum : ∑ i ∈ b.support, d (g.indexEquiv.symm i) = ∑ i ∈ b.support, d i :=
+    (sum_equiv g.indexEquiv hsupp fun i _ ↦ by simp).symm
+  have heq := (sum_eq_sum_iff_of_le fun i hi ↦ hle hi).mp hsum
+  rw [hsmul]
+  exact congrArg _ (sum_congr rfl fun i hi ↦ by rw [heq i hi])
+
+variable {K V W : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup V]
+  [Module K V] [AddCommGroup W] [Module K W] {P : RootPairing ι K V W} (b : P.Base)
+
 /-- For every set `J` of simple roots and numbers `mᵢ` there is `c` such that `x - ∑ᵢ cᵢ αᵢ` lies on
 the walls of `J` and `cᵢ = mᵢ` off `J`. This linear system is regular by the maximum principle. -/
-private theorem exists_coroot'_sub_sum_eq_zero (x : M) (m : ι → K) {J : Finset ι}
+private theorem exists_coroot'_sub_sum_eq_zero (x : V) (m : ι → K) {J : Finset ι}
     (hJ : J ⊆ b.support) : ∃ c : ι → K,
       (∀ i ∈ J, P.coroot' i (x - ∑ j ∈ b.support, c j • P.root j) = 0) ∧ ∀ i ∉ J, c i = m i := by
   classical
-  let f (c : ι → K) : M := ∑ i ∈ b.support, c i • P.root i
+  let f (c : ι → K) : V := ∑ i ∈ b.support, c i • P.root i
   let T : (ι → K) →ₗ[K] ι → K := LinearMap.pi fun i ↦ if i ∈ J then
     P.coroot' i ∘ₗ ∑ j ∈ b.support, (LinearMap.proj j).smulRight (P.root j) else LinearMap.proj i
   have hT (c : ι → K) (i : ι) : T c i = if i ∈ J then P.coroot' i (f c) else c i := by
@@ -112,12 +151,12 @@ private theorem exists_coroot'_sub_sum_eq_zero (x : M) (m : ι → K) {J : Finse
 that `x - ∑ᵢ cᵢ αᵢ` is dominant and lies on the wall of `αᵢ` whenever `cᵢ ≠ mᵢ`. By
 `RootPairing.Base.le_of_forall_le_or_coroot'_nonpos` it is unique on the simple roots, and
 `d ≤ c` for every `d ≤ m` with `x - ∑ᵢ dᵢ αᵢ` dominant. -/
-theorem exists_sub_sum_mem_dominantChamber (x : M) (m : ι → K) :
+theorem exists_sub_sum_mem_dominantChamber (x : V) (m : ι → K) :
     ∃ c : ι → K, (∀ i ∈ b.support, c i ≤ m i) ∧
       x - ∑ i ∈ b.support, c i • P.root i ∈ dominantChamber P b ∧
       ∀ i ∈ b.support, c i = m i ∨ P.coroot' i (x - ∑ j ∈ b.support, c j • P.root j) = 0 := by
   classical
-  let f (c : ι → K) : M := ∑ i ∈ b.support, c i • P.root i
+  let f (c : ι → K) : V := ∑ i ∈ b.support, c i • P.root i
   -- Take `J` maximal such that the solution is still at most `m`.
   let S : Set (Finset ι) := {J | J ⊆ b.support ∧ ∃ c : ι → K, (∀ i ∈ b.support, c i ≤ m i) ∧
     (∀ i ∈ J, P.coroot' i (x - f c) = 0) ∧ ∀ i ∉ J, c i = m i}

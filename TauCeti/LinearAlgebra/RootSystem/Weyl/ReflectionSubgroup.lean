@@ -25,8 +25,8 @@ fixed by `sⱼ u g` are fixed by `u g`, but `x` is no longer among them.
 ## Main results
 
 * `RootPairing.weylGroup.smul_sub_mem_span_of_mem_closure_ofIdx`: `u x - x ∈ V_J` for `u ∈ W_J`.
-* `RootPairing.exists_mem_closure_ofIdx_forall_smul_smul_eq_self`: for every automorphism `g` there
-  is `u ∈ W_J` such that `u g` has no nonzero fixed vector in `V_J`.
+* `RootPairing.exists_mem_closure_ofIdx_forall_eq_zero_of_smul_smul_eq_self`: for every automorphism
+  `g` there is `u ∈ W_J` such that `u g` has no nonzero fixed vector in `V_J`.
 
 ## References
 
@@ -64,7 +64,7 @@ variable {ι K M N : Type*} [Finite ι] [Field K] [LinearOrder K] [IsStrictOrder
 /-- **Elliptic elements exist in every coset.** Let `J` be a set of roots with span `V_J`, and `g`
 an automorphism of the root pairing. Some product `u` of reflections in the roots of `J` has the
 property that `u g` fixes no nonzero vector of `V_J`. -/
-theorem exists_mem_closure_ofIdx_forall_smul_smul_eq_self (J : Set ι) (g : P.Aut) :
+theorem exists_mem_closure_ofIdx_forall_eq_zero_of_smul_smul_eq_self (J : Set ι) (g : P.Aut) :
     ∃ u ∈ Subgroup.closure (weylGroup.ofIdx P '' J),
       ∀ x ∈ span K (P.root '' J), u • g • x = x → x = 0 := by
   have := Fintype.ofFinite ι
@@ -90,8 +90,8 @@ theorem exists_mem_closure_ofIdx_forall_smul_smul_eq_self (J : Set ι) (g : P.Au
       rw [← P.reflection_apply, ← Equiv.reflection_smul, ← weylGroup.ofIdx_smul]
       nth_rw 2 [← hy]
       rw [← mul_smul, weylGroup.ofIdx_mul_self, one_smul]
-    have hform : P.RootForm (u • g • y) (u • g • x) = P.RootForm y x :=
-      (Hom.rootForm_weightMap (u : P.Aut).toHom _ _).trans (Hom.rootForm_weightMap g.toHom _ _)
+    have hform : P.RootForm (u • g • y) (u • g • x) = P.RootForm y x := by
+      rw [Subgroup.smul_def, Subgroup.smul_def, rootForm_smul, rootForm_smul]
     rw [hxu, h, map_sub, LinearMap.sub_apply, sub_eq_self, map_smul, LinearMap.smul_apply,
       smul_eq_mul, mul_eq_zero, or_iff_left hxj] at hform
     exact ⟨hform, by rw [h, hform, zero_smul, sub_zero]⟩

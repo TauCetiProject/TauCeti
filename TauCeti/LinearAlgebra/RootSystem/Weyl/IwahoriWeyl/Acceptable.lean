@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Frobenius
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.DualAction.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Dominance.Majorant
 import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Cone
@@ -26,8 +27,8 @@ He and Nie prove that this set has a unique maximum. The proof here has two step
 `ν ≤ x^◇` fixed by `φ` is acceptable exactly when, for each orbit of simple coroots on which `ν` is
 not orthogonal to the simple roots, the sum of the coordinates of `F(0) + x^◇ - ν` over the orbit is
 an integer; here `F(0)` is taken modulo `(1 - φ) V`. Second, write `ν = x^◇ - ∑ dᵢ αᵢ^∨`. Each orbit
-sum determines a least possible value `mᵢ ≥ 0` of `dᵢ`, and the largest dominant vector of the form
-`x^◇ - ∑ dᵢ αᵢ^∨` with `dᵢ ≤ mᵢ` is the maximum.
+sum determines a least possible value `mᵢ ≥ 0` of `dᵢ`, and the least dominant vector of the form
+`x^◇ - ∑ dᵢ αᵢ^∨` with `dᵢ ≤ mᵢ`, the one with all `dᵢ` as large as possible, is the maximum.
 
 The bound `x^◇` is itself acceptable when `F` fixes the origin, as for a quasi-split group, but not
 in general.
@@ -77,36 +78,6 @@ private structure IsAdmissible (c : Q.Base) (τ : Q.Aut) (δ : M) (ζ d : ι →
       i ∉ Subtype.val '' Q.wallIndices c (δ - ∑ i ∈ c.support, d i • Q.root i) →
     ∃ n : ℤ, ∑ j ∈ Q.orbitIndices τ i, (ζ j + d j) = n
 
-/-- If `δ` is fixed by the based automorphism `τ` and the numbers `mᵢ` are constant on its orbits,
-the largest `d ≤ m` with `δ - ∑ᵢ dᵢ αᵢ` dominant gives a vector fixed by `τ`. -/
-private theorem smul_sub_sum_eq_self (hτ : τ ∈ c.basedAut) (hτδ : τ • δ = δ) {m d : ι → ℚ}
-    (hm : ∀ i, m (τ.indexEquiv i) = m i) (hdm : ∀ i ∈ c.support, d i ≤ m i)
-    (hd : δ - ∑ i ∈ c.support, d i • Q.root i ∈ dominantChamber Q c)
-    (hslack : ∀ i ∈ c.support,
-      d i = m i ∨ Q.coroot' i (δ - ∑ j ∈ c.support, d j • Q.root j) = 0) :
-    τ • (δ - ∑ i ∈ c.support, d i • Q.root i) = δ - ∑ i ∈ c.support, d i • Q.root i := by
-  have hsupp (i : ι) : i ∈ c.support ↔ τ.indexEquiv i ∈ c.support :=
-    (c.mem_support_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.mp hτ) i).symm
-  have hsmul : τ • (δ - ∑ i ∈ c.support, d i • Q.root i) =
-      δ - ∑ i ∈ c.support, d (τ.indexEquiv.symm i) • Q.root i := by
-    rw [smul_sub, hτδ, Finset.smul_sum]
-    refine congrArg _ (sum_equiv τ.indexEquiv hsupp fun i _ ↦ ?_)
-    rw [_root_.Equiv.symm_apply_apply, Equiv.root_indexEquiv_eq_smul, smul_comm τ]
-  have hdom := Set.smul_mem_smul_set (a := τ) hd
-  rw [smul_dominantChamber, Base.map_eq_of_mem_basedAut hτ, hsmul] at hdom
-  -- The translate also satisfies the inequalities, so its coordinates are at most those of `d`.
-  have hle {i : ι} (hi : i ∈ c.support) : d (τ.indexEquiv.symm i) ≤ d i := by
-    refine c.le_of_forall_le_or_coroot'_nonpos (m := m) (fun k hk ↦ ?_) hdom
-      (fun k hk ↦ (hslack k hk).imp ge_of_eq le_of_eq) hi
-    have h := hdm (τ.indexEquiv.symm k) ((hsupp _).mpr (by simpa using hk))
-    rwa [← hm, _root_.Equiv.apply_symm_apply] at h
-  -- Both families of coordinates have the same sum, so they agree.
-  have hsum : ∑ i ∈ c.support, d (τ.indexEquiv.symm i) = ∑ i ∈ c.support, d i :=
-    (sum_equiv τ.indexEquiv hsupp fun i _ ↦ by simp).symm
-  have heq := (sum_eq_sum_iff_of_le fun i hi ↦ hle hi).mp hsum
-  rw [hsmul]
-  exact congrArg _ (sum_congr rfl fun i hi ↦ by rw [heq i hi])
-
 /-- Admissible coordinates are constant on the orbits of simple roots. -/
 private theorem IsAdmissible.eq_of_mem_orbitIndices {ζ d : ι → ℚ} (hd : IsAdmissible c τ δ ζ d)
     (hτ : ∀ i ∈ c.support, τ.indexEquiv i ∈ c.support) (hτδ : τ • δ = δ) {i j : ι}
@@ -114,14 +85,8 @@ private theorem IsAdmissible.eq_of_mem_orbitIndices {ζ d : ι → ℚ} (hd : Is
   have hfix : τ • ∑ i ∈ c.support, d i • Q.root i = ∑ i ∈ c.support, d i • Q.root i := by
     have h := hd.smul_eq
     rwa [smul_sub, hτδ, sub_right_inj] at h
-  obtain ⟨n, rfl⟩ := mem_orbitIndices_iff_exists_pow.mp hj
-  clear hj
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [pow_succ', Equiv.Perm.mul_apply, ← ih]
-    exact apply_indexEquiv_eq_of_weightMap_sum_smul_root_eq hτ hfix
-      (Base.orbitIndices_subset_support c hτ hi (mem_orbitIndices_iff_exists_pow.mpr ⟨n, rfl⟩))
+  exact apply_eq_of_mem_orbitIndices hτ
+    (fun _ hk ↦ apply_indexEquiv_eq_of_weightMap_sum_smul_root_eq hτ hfix hk) hi hj
 
 /-- Among the admissible coordinates there is a smallest one. -/
 private theorem exists_isAdmissible_forall_le (hτ : τ ∈ c.basedAut) (hτδ : τ • δ = δ)
@@ -137,8 +102,8 @@ private theorem exists_isAdmissible_forall_le (hτ : τ ∈ c.basedAut) (hτδ :
   have horb {i j : ι} (hj : j ∈ Q.orbitIndices τ i) : m j = m i := by
     simp only [m, S, orbitIndices_eq_of_mem hj]
   obtain ⟨d, hdm, hdom, hslack⟩ := c.exists_sub_sum_mem_dominantChamber δ m
-  have hfix := smul_sub_sum_eq_self hτ hτδ (m := m)
-    (fun i ↦ horb (indexEquiv_mem_orbitIndices_iff.mpr (Q.self_mem_orbitIndices τ i)))
+  have hfix := c.smul_sub_sum_eq_self hτ hτδ (m := m)
+    (fun i _ ↦ horb (indexEquiv_mem_orbitIndices_iff.mpr (Q.self_mem_orbitIndices τ i)))
     hdm hdom hslack
   refine ⟨d, ⟨fun i hi ↦ ?_, hdom, hfix, fun i hi hν ↦ ?_⟩, fun d' hd' i hi ↦ ?_⟩
   · exact c.le_of_forall_le_or_coroot'_nonpos (c := 0) (m := m)
@@ -248,12 +213,6 @@ theorem Base.mem_acceptableNewtonPoints {x : N} {ν : ℚ ⊗[ℤ] N} :
         ∃ w : P.extendedAffineWeylGroup, P.hodgeSharp μ (w.val 0) = P.hodgeSharp μ x ∧
           b.dominantNewtonPoint σ w = ν := Iff.rfl
 
-/-- The rational Hodge invariant is fixed by the automorphism `φ` of `ℚ ⊗ N`. -/
-private theorem baseChangeHom_smul_hodgeDiamond (x : N) :
-    φQ • b.hodgeDiamond μ x = b.hodgeDiamond μ x := by
-  rw [← dualGaloisAction_apply, baseChangeHom_dualGaloisAction_smul]
-  exact (mem_invariants _ _).mp (b.hodgeDiamond_mem_invariants μ x) φ
-
 /-- The two Hodge invariants of `x` agree modulo the displacement subgroup. -/
 private theorem one_tmul_sub_hodgeDiamond_mem_displacementSubgroup
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) {J : Set ι} (x : N) :
@@ -283,7 +242,7 @@ theorem mem_acceptableNewtonPoints_iff (h : P.IsInnerFrobenius (μ φ) σ F)
   rw [Base.mem_acceptableNewtonPoints]
   refine and_congr_right fun _ ↦ ⟨?_, fun ⟨hν, hφν, hF⟩ ↦ ?_⟩
   · rintro ⟨w, hw, rfl⟩
-    obtain ⟨h₁, h₂⟩ := h.tmul_add_sub_dominantNewtonPoint_mem hb w
+    obtain ⟨h₁, h₂⟩ := h.tmul_add_sub_dominantNewtonPoint_mem_displacementSubgroup hb w
     refine ⟨b.dominantNewtonPoint_mem_dominantChamber σ w, h₁, ?_⟩
     have h₃ := sub_mem h₂ (add_mem (one_tmul_sub_mem_displacementSubgroup hφ hw)
       (one_tmul_sub_hodgeDiamond_mem_displacementSubgroup (b := b) hφ x))
@@ -334,10 +293,10 @@ private theorem exists_forall_sub_sum_mem_acceptableNewtonPoints_iff
       rootConeLE_iff_sub_mem_hull, hν, sub_sub_cancel, sub_zero]
   rw [h.mem_acceptableNewtonPoints_iff hφ hb, hcone, hsum,
     add_mem_cancel_left (sub_smul_mem_displacementSubgroup e)]
-  have hint (hφν : φQ • ν = ν) := c.sum_smul_root_mem_displacementSubgroup_iff
-    (Base.mem_basedAut_iff_forall_mem_support.mp hbQ)
+  have hbQ' := Base.mem_basedAut_iff_forall_mem_support.mp hbQ
+  have hint (hφν : φQ • ν = ν) := Base.sum_smul_root_mem_displacementSubgroup_iff hbQ'
     (fun i hi ↦ (mem_image_val_wallIndices.mp hi).1)
-    (Base.indexEquiv_mem_image_val_wallIndices_iff hbQ hφν) (-ζ + d)
+    (indexEquiv_mem_image_val_wallIndices_iff hbQ' hφν) (-ζ + d)
   exact ⟨fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, h₃, (hint h₃).mp h₄⟩,
     fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, h₃, (hint h₃).mpr h₄⟩⟩
 
@@ -352,7 +311,8 @@ theorem existsUnique_acceptableNewtonPoints_forall_rootConeLE (h : P.IsInnerFrob
     (Base.baseChangeHom_mem_basedAut_iff ℚ).mpr (Base.autFlip_mem_basedAut_flip_iff.mpr hb)
   have hμ (γ : Γ) : μ γ ∈ b.basedAut := (Subgroup.zpowers_le.mpr hb) (hφ γ)
   obtain ⟨ζ, hζ⟩ := h.exists_forall_sub_sum_mem_acceptableNewtonPoints_iff hφ hb x
-  obtain ⟨d, hd, hmin⟩ := exists_isAdmissible_forall_le hbQ (baseChangeHom_smul_hodgeDiamond x)
+  obtain ⟨d, hd, hmin⟩ := exists_isAdmissible_forall_le hbQ
+    (b.baseChangeHom_autFlip_smul_hodgeDiamond μ φ x)
     (b.hodgeDiamond_mem_dominantChamber hμ x) ζ
   refine existsUnique_of_exists_of_unique ⟨_, (hζ d).mpr hd, fun ν' hν' ↦ ?_⟩
     fun ν₁ ν₂ h₁ h₂ ↦ rootConeLE_antisymm _ _ (h₂.2 _ h₁.1) (h₁.2 _ h₂.1)
@@ -376,7 +336,7 @@ theorem hodgeDiamond_mem_acceptableNewtonPoints_iff (h : P.IsInnerFrobenius (μ 
   rw [h.mem_acceptableNewtonPoints_iff hφ hb, sub_self, add_zero,
     and_iff_right (rootConeLE_refl ..),
     and_iff_right (b.hodgeDiamond_mem_dominantChamber hμ x),
-    and_iff_right (baseChangeHom_smul_hodgeDiamond x)]
+    and_iff_right (b.baseChangeHom_autFlip_smul_hodgeDiamond μ φ x)]
 
 /-- If `F` fixes the origin, as for a quasi-split group, the maximal acceptable Newton point is
 `x^◇`. -/

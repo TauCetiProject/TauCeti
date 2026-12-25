@@ -65,8 +65,13 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
   orbit sum.
 * `RootPairing.orbitSum_autFlip`: for the automorphism `RootPairing.Equiv.autFlip P σ` of the
   flipped pairing, the orbit sums are the sums of the coroots of the root orbits of `σ`.
+* `RootPairing.mem_iff_of_mem_orbitIndices`: a `σ`-stable set of root indices is a union of root
+  orbits.
 * `RootPairing.mem_support_iff_of_mem_orbitIndices`: for an automorphism permuting the simple roots
   of a base, a root orbit either consists entirely of simple roots or contains none.
+* `RootPairing.apply_eq_of_mem_orbitIndices`: a function invariant under `σ` on the simple roots is
+  constant on each simple orbit.
+* `RootPairing.filter_orbitIndices_eq`: the simple roots with the same orbit as `i` form that orbit.
 * `RootPairing.Base.orbitIndices_subset_support` and
   `RootPairing.Base.orbitSum_eq_orbitSum_iff_of_mem_support`: for an automorphism permuting the
   simple roots of a base `b`, simple orbits stay in `b.support` and two simple roots have the same
@@ -122,6 +127,12 @@ theorem reflectionPerm_self_mem_orbitIndices (h : j ∈ P.orbitIndices σ i) :
     P.reflectionPerm j j ∈ P.orbitIndices σ (P.reflectionPerm i i) :=
   mem_orbitIndices.mpr ((mem_orbitIndices.mp h).map (g := fun x ↦ P.reflectionPerm x x)
     fun x ↦ (σ.toHom.indexEquiv_reflectionPerm x x).symm)
+
+/-- A `σ`-stable set of indices contains both or neither of two indices in one root orbit. -/
+theorem mem_iff_of_mem_orbitIndices {J : Set ι} (hJ : ∀ k, σ.indexEquiv k ∈ J ↔ k ∈ J)
+    (h : j ∈ P.orbitIndices σ i) : j ∈ J ↔ i ∈ J :=
+  Iff.of_eq ((mem_orbitIndices.mp h).apply_eq_of_apply_eq (f := (· ∈ J)) fun k ↦
+    propext (hJ k)).symm
 
 /-- Two indices in one root orbit have the same root orbit. -/
 theorem orbitIndices_eq_of_mem (h : j ∈ P.orbitIndices σ i) :
@@ -363,8 +374,32 @@ variable {P σ i} {b : P.Base}
 simple roots or contains none. -/
 theorem mem_support_iff_of_mem_orbitIndices (hσ : ∀ k ∈ b.support, σ.indexEquiv k ∈ b.support)
     (h : j ∈ P.orbitIndices σ i) : j ∈ b.support ↔ i ∈ b.support :=
-  Iff.of_eq ((mem_orbitIndices.mp h).apply_eq_of_apply_eq (f := (· ∈ b.support)) fun z ↦
-    propext (b.mem_support_indexEquiv_iff hσ z)).symm
+  mem_iff_of_mem_orbitIndices (J := b.support) (b.mem_support_indexEquiv_iff hσ) h
+
+/-- A function on root indices that is invariant under `σ` on the simple roots is constant on
+each simple orbit. -/
+theorem apply_eq_of_mem_orbitIndices {X : Type*} {f : ι → X}
+    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
+    (hf : ∀ j ∈ b.support, f (σ.indexEquiv j) = f j) {i k : ι} (hi : i ∈ b.support)
+    (hk : k ∈ P.orbitIndices σ i) : f k = f i := by
+  obtain ⟨m, rfl⟩ := mem_orbitIndices_iff_exists_pow.mp hk
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    have hm : (σ.indexEquiv ^ m) i ∈ P.orbitIndices σ i :=
+      mem_orbitIndices_iff_exists_pow.mpr ⟨m, rfl⟩
+    rw [pow_succ', Equiv.Perm.mul_apply,
+      hf _ ((mem_support_iff_of_mem_orbitIndices hσ hm).mpr hi), ih hm]
+
+/-- The simple indices whose orbit is the orbit of a simple index `i` form exactly that orbit. -/
+theorem filter_orbitIndices_eq [DecidableEq ι]
+    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {i : ι} (hi : i ∈ b.support) :
+    {j ∈ b.support | P.orbitIndices σ j = P.orbitIndices σ i} = P.orbitIndices σ i := by
+  ext j
+  refine ⟨fun hj ↦ ?_, fun hj ↦ mem_filter.mpr
+    ⟨(mem_support_iff_of_mem_orbitIndices hσ hj).mpr hi, orbitIndices_eq_of_mem hj⟩⟩
+  rw [← (mem_filter.mp hj).2]
+  exact self_mem_orbitIndices P σ j
 
 namespace Base
 

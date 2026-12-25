@@ -8,13 +8,15 @@ module
 public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change of affine maps between modules
 
 An affine map `f : M → N` between modules over a commutative ring `R` is `x ↦ f₀ x + f 0` with `f₀`
-linear. For a commutative `R`-algebra `S`, its base change is the affine map `S ⊗ M → S ⊗ N` with
-linear part `S ⊗ f₀` and value `1 ⊗ f 0` at `0`. It extends `f` along `x ↦ 1 ⊗ x`.
+linear. For an `R`-algebra `S`, its base change is the affine map `S ⊗ M → S ⊗ N` with linear part
+`S ⊗ f₀` and value `1 ⊗ f 0` at `0`. It is the only `S`-affine map which extends `f` along
+`x ↦ 1 ⊗ x`.
 
 For instance, an affine automorphism of a lattice extends to its rational vector space.
 
@@ -25,6 +27,9 @@ For instance, an affine automorphism of a lattice extends to its rational vector
 ## Main results
 
 * `AffineMap.baseChange_one_tmul`: the base change extends the given map.
+* `AffineMap.ext_one_tmul`, `AffineMap.eq_baseChange_iff`: an `S`-affine map on `S ⊗ M` is
+  determined by its values at the vectors `1 ⊗ x`, so the base change is the only such extension.
+* `AffineMap.baseChange_toAffineMap`: the base change of a linear map.
 * `AffineMap.baseChange_comp`, `AffineMap.baseChange_id`: functoriality.
 * `AffineMap.baseChange_constVAdd`: the base change of a translation.
 -/
@@ -35,7 +40,7 @@ open TensorProduct
 
 namespace AffineMap
 
-variable {R M N Q : Type*} (S : Type*) [CommRing R] [CommRing S] [Algebra R S]
+variable {R M N Q : Type*} (S : Type*) [CommRing R] [Ring S] [Algebra R S]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup Q] [Module R Q]
 
 /-- **The base change** `S ⊗ M → S ⊗ N` of an affine map `f : M → N` between `R`-modules: the affine
@@ -57,24 +62,43 @@ theorem linear_baseChange (f : M →ᵃ[R] N) : (f.baseChange S).linear = f.line
 theorem baseChange_one_tmul (f : M →ᵃ[R] N) (x : M) : f.baseChange S (1 ⊗ₜ x) = 1 ⊗ₜ f x := by
   rw [baseChange_apply, LinearMap.baseChange_tmul, ← tmul_add, ← f.apply_eq_linear_add_apply_zero]
 
+variable {S} in
+/-- Two `S`-affine maps on `S ⊗ M` that agree at the vectors `1 ⊗ x` are equal. -/
+theorem ext_one_tmul {V P : Type*} [AddCommGroup V] [Module S V] [AddTorsor V P]
+    {f g : S ⊗[R] M →ᵃ[S] P} (h : ∀ x : M, f (1 ⊗ₜ x) = g (1 ⊗ₜ x)) : f = g := by
+  have h0 : f 0 = g 0 := by simpa using h 0
+  refine ext_linear (LinearMap.ext_one_tmul fun x ↦ ?_) h0
+  rw [← sub_zero (1 ⊗ₜ x), ← vsub_eq_sub, linear_apply_vsub, linear_apply_vsub, h, h0]
+
+variable {S} in
+/-- **The universal property of the base change.** The base change of `f` is the only `S`-affine map
+which extends `f`. -/
+theorem eq_baseChange_iff {f : M →ᵃ[R] N} {g : S ⊗[R] M →ᵃ[S] S ⊗[R] N} :
+    g = f.baseChange S ↔ ∀ x, g (1 ⊗ₜ x) = 1 ⊗ₜ f x :=
+  ⟨fun h x ↦ by rw [h, baseChange_one_tmul],
+    fun h ↦ ext_one_tmul fun x ↦ by rw [h, baseChange_one_tmul]⟩
+
+/-- For a linear map, the base change as an affine map is the base change as a linear map. -/
+@[simp]
+theorem baseChange_toAffineMap (f : M →ₗ[R] N) :
+    f.toAffineMap.baseChange S = (f.baseChange S).toAffineMap :=
+  (eq_baseChange_iff.mpr fun x ↦ by simp).symm
+
 /-- Base change respects composition. -/
 theorem baseChange_comp (f : N →ᵃ[R] Q) (g : M →ᵃ[R] N) :
-    (f.comp g).baseChange S = (f.baseChange S).comp (g.baseChange S) := by
-  ext y
-  rw [comp_apply, baseChange_apply, baseChange_apply, baseChange_apply, comp_linear,
-    LinearMap.baseChange_comp, LinearMap.comp_apply, map_add, LinearMap.baseChange_tmul, add_assoc,
-    ← tmul_add, ← f.apply_eq_linear_add_apply_zero, comp_apply]
+    (f.comp g).baseChange S = (f.baseChange S).comp (g.baseChange S) :=
+  (eq_baseChange_iff.mpr fun x ↦ by simp).symm
 
 /-- The base change of the identity is the identity. -/
 @[simp]
-theorem baseChange_id : (AffineMap.id R M).baseChange S = AffineMap.id S (S ⊗[R] M) := by
-  ext y
-  simp [baseChange_apply]
+theorem baseChange_id : (AffineMap.id R M).baseChange S = AffineMap.id S (S ⊗[R] M) :=
+  (eq_baseChange_iff.mpr fun x ↦ by simp).symm
 
 /-- The base change of the translation by `x` is the translation by `1 ⊗ x`. -/
 @[simp]
-theorem baseChange_constVAdd (x : M) (y : S ⊗[R] M) :
-    (AffineEquiv.constVAdd R M x).toAffineMap.baseChange S y = 1 ⊗ₜ x + y := by
-  simp [baseChange_apply, add_comm]
+theorem baseChange_constVAdd (x : M) :
+    (AffineEquiv.constVAdd R M x).toAffineMap.baseChange S =
+      (AffineEquiv.constVAdd S (S ⊗[R] M) (1 ⊗ₜ x)).toAffineMap :=
+  (eq_baseChange_iff.mpr fun y ↦ by simp [tmul_add]).symm
 
 end AffineMap
