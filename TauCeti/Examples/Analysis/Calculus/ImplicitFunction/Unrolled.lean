@@ -118,7 +118,8 @@ theorem mul_pos_of_contractingWith_quadStep {a α l : ℝ} {q : ℝ≥0}
   rw [abs_of_nonneg (by linarith)] at h
   linarith
 
-/-- The fixed point of `quadStep a α (l, ·)`, the minimizer of `a w² / 2 - l w`, is `l / a`. -/
+/-- The fixed point of `quadStep a α (l, ·)` is `l / a`, the critical point of `a w² / 2 - l w`
+(its minimizer when `0 < a`). -/
 theorem fixedPointMap_quadStep {a α : ℝ} {q : ℝ≥0}
     (hc : ∀ l, ContractingWith q fun w ↦ quadStep a α (l, w)) :
     fixedPointMap (quadStep a α) hc = fun l ↦ l / a := by
