@@ -44,9 +44,9 @@ No separation or quasi-compactness condition is imposed on the diagonal.
   morphism of schemes `i` and a morphism `α` to `F` that is representable by algebraic spaces and
   smooth.
 * `TauCeti.AlgebraicGeometry.IsAlgebraicStack`: algebraic stacks.
-* `TauCeti.AlgebraicGeometry.isAlgebraicStack_iff_forall_isRepresentableBySpaces_and_exists_smoothAtlas`:
-  the condition on the diagonal says that the morphisms from schemes are representable by algebraic
-  spaces.
+* `isAlgebraicStack_iff_forall_isRepresentableBySpaces_and_exists_smoothAtlas`, in
+  `TauCeti.AlgebraicGeometry`: the condition on the diagonal says that the morphisms from schemes
+  are representable by algebraic spaces.
 * `TauCeti.AlgebraicGeometry.IsAlgebraicStack.ofSpace`,
   `TauCeti.AlgebraicGeometry.IsAlgebraicStack.ofScheme`: algebraic spaces and schemes are algebraic
   stacks.
