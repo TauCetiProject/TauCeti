@@ -43,6 +43,7 @@ local notation "χ" => cartanBraiding D q
 local notation "hχ" => cartanBraiding_symm D q
 
 /-- On the negative half, Lusztig's bar involution is the bar map of the half algebra. -/
+@[simp]
 theorem lusztigBar_negativeHalf (x : Half χ hχ) :
     lusztigBar D hq hσ hσ₂ (negativeHalf D q x) = negativeHalf D q
       (halfBar χ hχ σ (map_cartanBraiding_mul_cartanBraiding D hq hσ) x) :=
@@ -52,6 +53,7 @@ theorem lusztigBar_negativeHalf (x : Half χ hχ) :
     (fun c => by simp) (fun i => by simp)) x
 
 /-- On the positive half, Lusztig's bar involution is the bar map of the half algebra. -/
+@[simp]
 theorem lusztigBar_positiveHalf (x : Half χ hχ) :
     lusztigBar D hq hσ hσ₂ (positiveHalf D q x) = positiveHalf D q
       (halfBar χ hχ σ (map_cartanBraiding_mul_cartanBraiding D hq hσ) x) :=
@@ -62,6 +64,7 @@ theorem lusztigBar_positiveHalf (x : Half χ hχ) :
 
 /-- On the image of his embedding `κ` of the half algebra of the bicharacter `q^(-(αᵢ, αⱼ))`,
 Kashiwara's bar involution is the bar map of the half algebra. -/
+@[simp]
 theorem kashiwaraBar_kashiwaraEmbedding
     (x : Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)) :
     kashiwaraBar D hq hσ hσ₂ (kashiwaraEmbedding D hq x) =
