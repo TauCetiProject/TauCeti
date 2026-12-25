@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Basic
-public import TauCeti.Geometry.Symplectic.Lagrangian.Immersion
 public import TauCeti.Geometry.Symplectic.Standard.Compatible
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -195,6 +194,7 @@ theorem not_isLagrangianEmbedding_figureEight :
 
 variable {ψ : (ℝ × ℝ) ≃ₘ⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ ℝ × ℝ}
 
+variable (ψ) in
 /-- **Diffeomorphisms carry the figure-eight to a Lagrangian immersion.** For a diffeomorphism `ψ`
 of the plane, `ψ ∘ γ` is a Lagrangian immersion. It need not preserve the symplectic form: every
 immersed curve in a surface is a Lagrangian immersion. -/
