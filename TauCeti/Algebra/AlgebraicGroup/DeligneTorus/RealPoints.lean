@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Coordinate
-public import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Algebra.MvPolynomial.Conjugation
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.RingTheory.TensorProduct.PointSeparation
-import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
 import Mathlib.Tactic.Ring
 
 /-!
@@ -124,46 +122,6 @@ theorem algHom_ext_eval_conj {A : Type*} [Semiring A] [Algebra ℂ A]
   rw [map_sub]
   exact sub_eq_zero.mpr (DFunLike.congr_fun (h z) a)
 
-/-- The complexified coordinate ring of the Deligne torus in the two Laurent coordinates
-of its complex splitting. -/
-def laurentSplitting : ℂ ⊗[ℝ] S ≃ₐ[ℂ] B :=
-  splittingBialgEquiv.toAlgEquiv.trans <|
-    (AddMonoidAlgebra.toMultiplicativeAlgEquiv ℂ ℂ (ℤ × ℤ)).symm.trans <|
-      .ofLinearEquiv (AddMonoidAlgebra.tensorEquiv ℂ).symm
-        ((LinearMap.map_mul_iff _).2 <| by
-          ext
-          simp only [LinearMap.comp_apply, AddMonoidAlgebra.lsingle_apply,
-            LinearMap.compr₂_apply, LinearMap.compl₂_apply, LinearMap.mul_apply',
-            LinearEquiv.coe_toLinearMap,
-            AddMonoidAlgebra.tensorEquiv_symm_single_eq_single_zero_tmul,
-            Prod.fst_add, Prod.snd_add, Algebra.TensorProduct.tmul_mul_tmul,
-            AddMonoidAlgebra.single_mul_single, one_mul])
-
-/-- The character of bidegree `(p, q)` becomes the Laurent monomial `T^p ⊗ T^q`. -/
-@[simp↓]
-theorem laurentSplitting_symm_single (p q : ℤ) :
-    laurentSplitting (splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) 1)) =
-      LaurentPolynomial.T p ⊗ₜ[ℂ] LaurentPolynomial.T q := by
-  rw [laurentSplitting, AlgEquiv.trans_apply, BialgEquiv.coe_toAlgEquiv,
-    BialgEquiv.apply_symm_apply, AlgEquiv.trans_apply,
-    ← AddMonoidAlgebra.toMultiplicativeAlgEquiv_single (R := ℂ),
-    AlgEquiv.symm_apply_apply]
-  exact AddMonoidAlgebra.tensorEquiv_symm_single_eq_single_zero_tmul (p, q) (1 : ℂ)
-
-/-- Evaluation in Laurent coordinates at a complex point recovers its scalar extension. -/
-theorem productMap_comp_laurentSplitting (g : WithConv (S →ₐ[ℝ] ℂ)) :
-    (Algebra.TensorProduct.productMap (laurentEval (complexSplitting ℂ g).1)
-      (laurentEval (complexSplitting ℂ g).2)).comp laurentSplitting.toAlgHom =
-      AlgHom.liftEquiv ℝ ℂ S ℂ g.ofConv := by
-  apply (AlgHom.cancel_right (f := splittingBialgEquiv.symm.toBialgHom.toAlgHom)
-    splittingBialgEquiv.symm.surjective).mp
-  refine MonoidAlgebra.algHom_ext (fun pq ↦ ?_) (Subsingleton.elim _ _)
-  obtain ⟨⟨p, q⟩, rfl⟩ : ∃ a : ℤ × ℤ, Multiplicative.ofAdd a = pq := ⟨pq.toAdd, rfl⟩
-  simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom,
-    AlgEquiv.coe_toAlgHom, laurentSplitting_symm_single,
-    Algebra.TensorProduct.productMap_apply_tmul, laurentEval_T,
-    liftEquiv_splittingBialgEquiv_symm_single, characterGroup_apply, Units.val_mul]
-
 /-- The real points are Zariski dense in the complexification of the Deligne torus.
 A regular function vanishing on all of them is zero. -/
 theorem eq_zero_of_forall_realPoint_eq_zero (x : ℂ ⊗[ℝ] S)
@@ -177,7 +135,7 @@ theorem eq_zero_of_forall_realPoint_eq_zero (x : ℂ ⊗[ℝ] S)
   obtain ⟨f, rfl⟩ := realPointsMulEquiv.surjective z
   have hf := h f
   rw [← productMap_comp_laurentSplitting, complexSplitting_real] at hf
-  exact hf
+  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using hf
 
 /-- Two `ℂ`-algebra maps to the complexified coordinate ring of the Deligne torus are equal
 if their specializations at every real point agree. For commutative `A` this determines an

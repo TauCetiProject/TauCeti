@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Splitting
 public import TauCeti.Algebra.Bialgebra.BaseChange
+public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.RingTheory.TensorProduct.LiftEquiv
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
 
 /-!
 # The coordinate bialgebra of the complex Deligne torus
@@ -44,11 +46,17 @@ of the fact that complex conjugation of `S(ℂ)` exchanges the two factors
   `(z₁, z₂)`.
 * `TauCeti.DeligneTorus.splittingBialgEquiv`: the bialgebra isomorphism
   `ℂ ⊗[ℝ] S ≃ₐc[ℂ] ℂ[ℤ²]`, the `ℂ`-linear extension of `splittingPoint`.
+* `TauCeti.DeligneTorus.laurentSplitting` identifies this algebra with the tensor product
+  of two Laurent polynomial rings.
 * `TauCeti.DeligneTorus.conjSwap`: the real algebra automorphism
   `∑ c_{p,q} X^{(p,q)} ↦ ∑ conj c_{p,q} X^{(q,p)}` of `ℂ[ℤ²]`.
 
 ## Main results
 
+* `laurentSplitting_splittingBialgEquiv_symm_single` and `laurentSplitting_symm_T_tmul_T`
+  compute the Laurent splitting and its inverse on monomials.
+* `productMap_comp_laurentSplitting` identifies evaluation in Laurent coordinates with
+  the scalar extension of the given point.
 * `TauCeti.DeligneTorus.complexSplitting_splittingPoint`: the splitting of `splittingPoint` is
   `(z₁, z₂)`.
 * `TauCeti.DeligneTorus.characterGroup_splittingPoint`: the character `(p, q)` of
@@ -323,6 +331,50 @@ theorem liftEquiv_splittingBialgEquiv_symm_single {R : Type*} [CommRing R] [Alge
     (toConv (Algebra.TensorProduct.includeRight (R := ℝ) (A := ℂ) (B := S)))
   rw [mapValue_liftEquiv_includeRight, toConv_ofConv] at h
   rw [splittingBialgEquiv_symm_single, h, Units.coe_map, MonoidHom.coe_ofClass]
+
+/-- The complexified coordinate ring of the Deligne torus in the two Laurent
+coordinates of its complex splitting. -/
+noncomputable def laurentSplitting :
+    ℂ ⊗[ℝ] S ≃ₐ[ℂ] LaurentPolynomial ℂ ⊗[ℂ] LaurentPolynomial ℂ :=
+  splittingBialgEquiv.toAlgEquiv.trans <|
+    (AddMonoidAlgebra.toMultiplicativeAlgEquiv ℂ ℂ (ℤ × ℤ)).symm.trans
+      (TauCeti.AddMonoidAlgebra.prodTensorBialgEquiv ℂ).toAlgEquiv
+
+/-- The character of bidegree `(p, q)` becomes the Laurent monomial `T^p ⊗ T^q`. -/
+@[simp↓]
+theorem laurentSplitting_splittingBialgEquiv_symm_single (p q : ℤ) :
+    laurentSplitting (splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) 1)) =
+      LaurentPolynomial.T p ⊗ₜ[ℂ] LaurentPolynomial.T q := by
+  rw [laurentSplitting, AlgEquiv.trans_apply, BialgEquiv.coe_toAlgEquiv,
+    BialgEquiv.apply_symm_apply, AlgEquiv.trans_apply,
+    ← AddMonoidAlgebra.toMultiplicativeAlgEquiv_single (R := ℂ),
+    AlgEquiv.symm_apply_apply, BialgEquiv.coe_toAlgEquiv,
+    TauCeti.AddMonoidAlgebra.prodTensorBialgEquiv_single, LaurentPolynomial.T,
+    LaurentPolynomial.T]
+
+/-- The inverse sends a pair of Laurent monomials to the character of the universal
+point of the Deligne torus with those two exponents. -/
+@[simp]
+theorem laurentSplitting_symm_T_tmul_T (p q : ℤ) :
+    laurentSplitting.symm (LaurentPolynomial.T p ⊗ₜ[ℂ] LaurentPolynomial.T q) =
+      characterGroup _ (.ofAdd (p, q))
+        (toConv (Algebra.TensorProduct.includeRight (R := ℝ) (A := ℂ) (B := S))) := by
+  rw [← laurentSplitting_splittingBialgEquiv_symm_single, AlgEquiv.symm_apply_apply,
+    splittingBialgEquiv_symm_single]
+
+/-- Evaluation in Laurent coordinates at a complex point recovers its scalar extension. -/
+theorem productMap_comp_laurentSplitting (g : WithConv (S →ₐ[ℝ] ℂ)) :
+    (Algebra.TensorProduct.productMap (laurentEval (complexSplitting ℂ g).1)
+      (laurentEval (complexSplitting ℂ g).2)).comp laurentSplitting.toAlgHom =
+      AlgHom.liftEquiv ℝ ℂ S ℂ g.ofConv := by
+  apply (AlgHom.cancel_right (f := splittingBialgEquiv.symm.toBialgHom.toAlgHom)
+    splittingBialgEquiv.symm.surjective).mp
+  refine MonoidAlgebra.algHom_ext (fun pq ↦ ?_) (Subsingleton.elim _ _)
+  obtain ⟨⟨p, q⟩, rfl⟩ : ∃ a : ℤ × ℤ, Multiplicative.ofAdd a = pq := ⟨pq.toAdd, rfl⟩
+  simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom,
+    AlgEquiv.coe_toAlgHom, laurentSplitting_splittingBialgEquiv_symm_single,
+    Algebra.TensorProduct.productMap_apply_tmul, laurentEval_T,
+    liftEquiv_splittingBialgEquiv_symm_single, characterGroup_apply, Units.val_mul]
 
 /-! ### Complex conjugation -/
 
