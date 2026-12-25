@@ -286,14 +286,12 @@ theorem mem_torsionPoints_iff {L : Submodule ℤ V} {a : V} :
     a ∈ L.torsionPoints ↔ ∃ n ≠ (0 : ℕ), n • a ∈ L := Iff.rfl
 
 /-- A nonzero integer multiple of `a` landing in `L` witnesses that `a` is a torsion point
-modulo `L`: a negative multiple is handled by `L.neg_mem`. -/
+modulo `L`: in `V ⧸ L` the classes killed by `m` and by `m.natAbs` coincide. -/
 theorem mem_torsionPoints_of_zsmul_mem {L : Submodule ℤ V} {a : V} {m : ℤ} (hm : m ≠ 0)
     (h : m • a ∈ L) : a ∈ L.torsionPoints := by
   refine mem_torsionPoints_iff.mpr ⟨m.natAbs, Int.natAbs_ne_zero.mpr hm, ?_⟩
-  rw [← natCast_zsmul]
-  rcases Int.natAbs_eq m with hmeq | hmeq
-  · rwa [← hmeq]
-  · rw [show (m.natAbs : ℤ) = -m by omega, neg_zsmul]; exact L.neg_mem h
+  simpa only [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul,
+    natAbs_nsmul_eq_zero] using h
 
 /-- Every element of `L` is a torsion point modulo `L`. -/
 theorem le_torsionPoints (L : Submodule ℤ V) : L ≤ L.torsionPoints :=

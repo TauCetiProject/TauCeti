@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.WeilData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.TightFrameProduct
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaDictionary
 
 /-!
 # Theta products along the cyclotomic frame of the host
@@ -52,6 +50,7 @@ public section
 noncomputable section
 
 open Complex Matrix NumberField IsDedekindDomain.FiniteAdeleRing TauCeti.WeilData
+  TauCeti.GlobalNumberFields
 open scoped ComplexConjugate Pointwise nonZeroDivisors NumberField.AdeleRing
 
 namespace TauCeti.OneSidedBound.Parameters
@@ -111,9 +110,18 @@ theorem exists_isResolutionProduct_pow_of_isPrimitiveRoot
       have hcoord : γ₀ i.2 ∈ (toFractionalIdeal (P.hostWeilData s).α :
           FractionalIdeal (𝓞 (P.hostField s))⁰ (P.hostField s)) :=
         (Submodule.mem_pi.1 (((P.hostWeilData s).idealLattice_eq_pi).le hγ₀)) i.2 (Set.mem_univ _)
-      exact P.frameMatrix_mulVec_realImage_star_smul_mem s hΛ hperiod i
-        (P.mem_toFractionalIdeal_hostWeilData_α_of_isIntegral s
-          ((hz.isIntegral (A := ℤ) (P.q₁_pos s)).pow _)) hcoord)
+      -- The frame vector `z ^ k` is an algebraic integer, and `α⁻¹` is everywhere integral, so
+      -- `z ^ k` lies in the Weil lattice `𝔞₀`.
+      have hwmem : z ^ (i.1 : ℕ) ∈ (toFractionalIdeal (P.hostWeilData s).α :
+          FractionalIdeal (𝓞 (P.hostField s))⁰ (P.hostField s)) := by
+        have hint : IsIntegral ℤ (z ^ (i.1 : ℕ)) := (hz.isIntegral (A := ℤ) (P.q₁_pos s)).pow _
+        have hmem := mem_toFractionalIdeal_of_inv_mem_integralAdeles (P.hostWeilData s).α
+          (by rw [P.hostWeilData_α s]
+              exact inv_finiteWeilIdele_mem_integralAdeles (P.hostField s) (P.hostTraceOne s)
+                (P.hostCyclotomicDerivative_ne_zero s))
+          (⟨z ^ (i.1 : ℕ), hint⟩ : 𝓞 (P.hostField s))
+        exact hmem
+      exact P.frameMatrix_mulVec_realImage_star_smul_mem s hΛ hperiod i hwmem hcoord)
   refine ⟨F, hF, fun γ₀ hγ₀ ↦ hinv _ (Set.smul_mem_smul_set hγ₀),
     fun A _ _ ι hdisc y ↦ ?_⟩
   -- Integrality of the finite values, from the torsion periods of the frame.

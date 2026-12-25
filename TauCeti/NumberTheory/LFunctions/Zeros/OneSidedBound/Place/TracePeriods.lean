@@ -9,7 +9,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 public import TauCeti.Algebra.Module.Torsion.Int
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Hermitian
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LatticeTrace
+import TauCeti.NumberTheory.NumberField.TorsionPoints
 
 /-!
 # Periods of cyclotomic frame forms
@@ -97,7 +97,7 @@ theorem frameLinearForm_hostEmbedding_mem_torsionPoints {ι : Type*} {b c : ℂ}
     rw [← IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField ℂ, ← Algebra.smul_def]
     exact Λ.smul_mem a hl
   rw [frameLinearForm_hostEmbedding, mul_comm (b * c)]
-  exact TauCeti.WeilData.mem_torsionPoints_of_ringOfIntegers_stable (algebraMap P.baseField ℂ)
+  exact (algebraMap P.baseField ℂ).map_mul_mem_torsionPoints_of_ringOfIntegers_stable
     hstable (by rwa [Submodule.restrictScalars_mem]) _
 
 end TauCeti.OneSidedBound.Parameters
