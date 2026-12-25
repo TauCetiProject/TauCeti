@@ -882,10 +882,10 @@ variable {ω : SymplecticForm V} {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt
 /-- **A bound on the linearized Floer operator of a conformal metric.** Along a map `w`, that is at
 the points `(z, w z)` for almost every `z`, let `J` be bounded by `C`, let `J'`, `G'` be derivatives
 in `y` of `J` and of the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame, bounded by `K` and
-`L`, let the Hamiltonian vector fields be differentiable, and let `ρ^(-1/2) ∂t w` be bounded by `B`.
-Then the realization `D_w : W^{1,p}_0(U, V) → Lᵖ(U, ρ ds dt)` of the linearized Floer operator has
-norm at most `1 + C + (K B + L)`. The bound depends on `w` only through `C`, `K`, `L` and `B`, so it
-is uniform over families of maps, such as pre-glued maps, with common bounds. -/
+`L`, let the Hamiltonian vector field of `K_t` be differentiable, and let `ρ^(-1/2) ∂t w` be bounded
+by `B`. Then the realization `D_w : W^{1,p}_0(U, V) → Lᵖ(U, ρ ds dt)` of the linearized Floer
+operator has norm at most `1 + C + (K B + L)`. The bound depends on `w` only through `C`, `K`, `L`
+and `B`, so it is uniform over families of maps, such as pre-glued maps, with common bounds. -/
 theorem norm_floerConformalW1pOperator_apply_le {B C : ℝ} {K L : ℝ≥0}
     (hJC : ∀ᵐ z ∂areaMeasure U ρ, ‖J z (w z)‖ ≤ C)
     (hJ : ∀ᵐ z ∂areaMeasure U ρ, HasFDerivAt (J z) (J' z (w z)) (w z))
@@ -893,16 +893,35 @@ theorem norm_floerConformalW1pOperator_apply_le {B C : ℝ} {K L : ℝ≥0}
     (hG : ∀ᵐ z ∂areaMeasure U ρ,
       HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z (w z)) (w z))
     (hG'K : ∀ᵐ z ∂areaMeasure U ρ, ‖G' z (w z)‖ ≤ L)
-    (hKs : ∀ᵐ z ∂areaMeasure U ρ, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hKt : ∀ᵐ z ∂areaMeasure U ρ, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     (hwB : ∀ᵐ z ∂areaMeasure U ρ, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (y : W1p V U ρ p) :
     ‖ω.floerConformalW1pOperator U ρ p J Ks Kt w y‖ ≤ (1 + C + (K * B + L)) * ‖y‖ := by
   -- Almost everywhere the coefficient field is `(J, J'(·) (ρ^(-1/2) ∂t w) + G')`.
   have hcoeff : ∀ᵐ z ∂areaMeasure U ρ,
       ‖ω.floerConformalJetCoeff ρ J Ks Kt w z‖ ≤ 1 + C + (K * B + L) := by
-    filter_upwards [hJC, hJ, hJ'K, hG, hG'K, hKs, hKt, hwB] with z h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
-    rw [ω.floerConformalJetCoeff_eq_firstOrderJetCoeff h₂ h₄ h₆ h₇]
-    exact norm_firstOrderJetCoeff_flip_add_le h₁ h₃ h₅ h₈
+    filter_upwards [hJC, hJ, hJ'K, hG, hG'K, hKt, hwB] with z h₁ h₂ h₃ h₄ h₅ h₆ h₇
+    rcases eq_or_ne (√(ρ z)) 0 with h0 | h0
+    · -- Here the zeroth-order term in the orthonormal frame is `0`, and so is its derivative.
+      have hZ : ω.floerConformalZerothOrder ρ J Ks Kt z = fun _ ↦ 0 := funext fun y ↦ by
+        rw [floerConformalZerothOrder_def, h0, inv_zero, zero_smul]
+      have hG'0 : G' z (w z) = 0 := h₄.unique (hZ ▸ hasFDerivAt_const (0 : V) (w z))
+      have hcoeff0 : ω.floerConformalJetCoeff ρ J Ks Kt w z = firstOrderJetCoeff (J z (w z))
+          ((J' z (w z)).flip ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)) + G' z (w z)) := by
+        simp [floerConformalJetCoeff_def, h0, hG'0]
+      rw [hcoeff0]
+      exact norm_firstOrderJetCoeff_flip_add_le h₁ h₃ h₅ h₇
+    · -- Elsewhere `X_{K_s}` is differentiable, as `G`, `J` and `X_{K_t}` are.
+      have hZ : DifferentiableAt ℝ (ω.floerZerothOrder J Ks Kt z) (w z) :=
+        (h₄.differentiableAt.const_smul (√(ρ z))).congr_of_eventuallyEq (.of_forall fun y ↦ by
+          rw [Pi.smul_apply, floerConformalZerothOrder_def, smul_inv_smul₀ h0])
+      have hX : ω.hamiltonianVectorField (Ks z) = fun y ↦
+          -ω.floerZerothOrder J Ks Kt z y - J z y (ω.hamiltonianVectorField (Kt z) y) :=
+        funext fun y ↦ by rw [floerZerothOrder_def]; abel
+      have hKs : DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z) := by
+        rw [hX]
+        exact hZ.neg.sub (h₂.differentiableAt.clm_apply h₆)
+      rw [ω.floerConformalJetCoeff_eq_firstOrderJetCoeff h₂ h₄ hKs h₆]
+      exact norm_firstOrderJetCoeff_flip_add_le h₁ h₃ h₅ h₇
   rw [floerConformalW1pOperator_def, ContinuousLinearMap.comp_apply]
   exact norm_jetOperator_apply_le hcoeff _
 

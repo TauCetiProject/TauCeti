@@ -116,7 +116,6 @@ private theorem exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueE
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) :
     ∃ b : ℝ, 0 ≤ b ∧ ∀ᶠ R in atTop, ∀ y : W1p V univ cylindricalWeight p,
       ‖ω.floerConformalW1pOperator univ cylindricalWeight p
@@ -129,7 +128,7 @@ private theorem exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueE
   exact ω.norm_floerConformalW1pOperator_apply_le
     (ae_of_all _ fun z ↦ (hJC z _).trans (le_max_left _ _)) (ae_of_all _ fun z ↦ hJ z _)
     (ae_of_all _ fun z ↦ hJ'K z _) (ae_of_all _ fun z ↦ hG z _) (ae_of_all _ fun z ↦ hG'K z _)
-    (ae_of_all _ fun z ↦ hKs z _) (ae_of_all _ fun z ↦ hKt z _)
+    (ae_of_all _ fun z ↦ hKt z _)
     (ae_of_all _ fun z ↦ (hBR z).trans (le_max_left _ _)) y
 
 /-- **Floer planes converging to a broken plane are glued solutions.** Let `2 < p < ∞`. Under the
@@ -256,7 +255,7 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
   -- The operators `D_{w_R}` are bounded uniformly in `R`.
   obtain ⟨b, hb0, hb⟩ := exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueEnd_apply_le
     ω hx hxp (hu.differentiable two_ne_zero) (hv.differentiable two_ne_zero) hvp hκ huB hvB hux
-    hdux hvx p hJC hJ hJ'K hG hG'K hKs hKt
+    hdux hvx p hJC hJ hJ'K hG hG'K hKt
   have hx2 : ContDiff ℝ 2 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hHs hx
   have hR1 : ∀ᶠ k in l, 1 ≤ R k := hR.eventually (eventually_ge_atTop 1)
   refine ⟨δ, hδ, fun ε hε ↦ ?_⟩

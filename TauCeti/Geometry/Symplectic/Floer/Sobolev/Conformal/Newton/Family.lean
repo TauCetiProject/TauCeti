@@ -776,19 +776,18 @@ private theorem eventually_norm_floerConformalW1pOperator_apply_le (ω : Symplec
     (hG : ∀ᶠ R in atTop, ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder (ρ R)
       (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
-    (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y) :
     ∀ᶠ R in atTop, ∀ y : W1p V (U R) (ρ R) p,
       ‖ω.floerConformalW1pOperator (U R) (ρ R) p
         (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) (w R) y‖ ≤
         (1 + max CJ 0 + (K * max B' 0 + L)) * ‖y‖ := by
-  filter_upwards [hwB, hJC, hJ, hJ'K, hG, hG'K, hKs, hKt]
-    with R hBR hJCR hJR hJ'KR hGR hG'KR hKsR hKtR y
+  filter_upwards [hwB, hJC, hJ, hJ'K, hG, hG'K, hKt]
+    with R hBR hJCR hJR hJ'KR hGR hG'KR hKtR y
   have hS := ae_areaMeasure_mem (ρ := ρ R) (hρ R).isOpen.measurableSet
   exact ω.norm_floerConformalW1pOperator_apply_le
     (ae_of_all _ fun z ↦ (hJCR z _).trans (le_max_left _ _)) (ae_of_all _ fun z ↦ hJR z _)
     (ae_of_all _ fun z ↦ hJ'KR z _) (ae_of_all _ fun z ↦ hGR z _) (ae_of_all _ fun z ↦ hG'KR z _)
-    (ae_of_all _ fun z ↦ hKsR z _) (ae_of_all _ fun z ↦ hKtR z _)
+    (ae_of_all _ fun z ↦ hKtR z _)
     (hS.mono fun z hz ↦ (hBR z hz).trans (le_max_left _ _)) y
 
 /-- **Solutions converging to a family of approximate solutions on a family of domains are
@@ -912,7 +911,7 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
       hρ hU hκ hp hpt hE hwc hwB hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
   -- The operators `D_{w_R}` are bounded uniformly in `R`, by `b`.
   have hb := ω.eventually_norm_floerConformalW1pOperator_apply_le (fun R ↦ (hρ R).isWeight) hwB p
-    hJC hJ hJ'K hG hG'K hKs hKt
+    hJC hJ hJ'K hG hG'K hKt
   set b := 1 + max CJ 0 + (K * max B' 0 + L)
   have hb0 : 0 ≤ b := by positivity
   refine ⟨r, hr, fun ε hε ↦ ?_⟩
