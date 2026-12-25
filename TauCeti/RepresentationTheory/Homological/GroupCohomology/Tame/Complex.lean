@@ -184,7 +184,7 @@ theorem tameComplexMap_id : tameComplexMap h (𝟙 A) = 𝟙 (tameComplex h A) :
   | n + 3 => exact (isZero_tameComplex_X h A (by lia)).eq_of_tgt _ _
 
 /-- The map of tame complexes induced by a composite is the composite of the induced maps. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 theorem tameComplexMap_comp {B' : Rep.{w} k Γ} (ψ : B ⟶ B') :
     tameComplexMap h (φ ≫ ψ) = tameComplexMap h φ ≫ tameComplexMap h ψ := by
   ext n : 1
