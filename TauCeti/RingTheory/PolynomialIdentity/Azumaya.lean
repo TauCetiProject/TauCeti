@@ -31,7 +31,7 @@ quaternions over `ℝ` satisfy `S_4`.
 
 At a prime `p` where `R` has rank `e²`, some étale `A`-algebra `B` whose spectrum meets the fibre
 over `p` satisfies `B ⊗[A] R ≃ M_e(B)`. So an evaluation of `S_{2d}` in `R` vanishes in `B ⊗[A] R`,
-and an element of `R` which vanishes in this way near every prime is zero.
+and an element of `R` which vanishes in this way near every maximal ideal is zero.
 -/
 
 public section
@@ -51,7 +51,8 @@ theorem isPolynomialIdentity_standardPolynomial_of_isAzumaya {A : Type u} {R : T
     (hrank : ∀ p : PrimeSpectrum A, Module.rankAtStalk R p ≤ d * d) :
     (standardPolynomial A (2 * d)).IsPolynomialIdentity R := by
   refine isPolynomialIdentity_iff.2 fun x ↦
-    eq_zero_of_forall_exists_flat_one_tmul_eq_zero.{u} (R := A) fun p ↦ ?_
+    eq_zero_of_forall_exists_flat_one_tmul_eq_zero.{u} (R := A) fun P hP ↦ ?_
+  let p : PrimeSpectrum A := ⟨P, hP.isPrime⟩
   obtain ⟨e, he⟩ := IsAzumaya.isSquare_rankAtStalk R p
   obtain ⟨B, _, _, _, hp, ⟨θ⟩⟩ := IsAzumaya.exists_etale_algEquiv_matrix_of_rankAtStalk_eq he
   have hed : e ≤ d := Nat.mul_self_le_mul_self_iff.1 (he ▸ hrank p)

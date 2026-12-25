@@ -22,7 +22,7 @@ flat scalar extension preserves the annihilator of a finite cokernel, and of a f
 `M ⧸ Q`, whose scalar extension is the quotient of `S ⊗[R] M` by `Q.baseChange S`.
 
 The cyclic statement also gives a pointwise descent criterion: an element which vanishes over flat
-algebras whose spectra jointly cover `Spec R` is zero
+algebras whose spectra jointly cover the maximal ideals of `R` is zero
 (`TauCeti.eq_zero_of_forall_exists_flat_one_tmul_eq_zero`).
 
 These formulas identify the scheme theoretic support of a finite module after flat
@@ -100,17 +100,18 @@ theorem exists_notMem_smul_eq_zero_of_one_tmul_eq_zero [Module.Flat R S] {m : M}
     Ideal.map_le_iff_le_comap]
   exact fun r hr ↦ not_not.1 fun hrq ↦ h r hrq ((Ideal.mem_torsionOf_iff m r).1 hr)
 
-/-- **Vanishing is local for the flat topology.** If every prime of `R` lies in the image of
-`Spec S` for some flat `R`-algebra `S` over which `m` becomes zero, then `m = 0`. No finiteness is
-assumed of the family of algebras `S`. -/
+/-- **Vanishing is local for the flat topology.** If every maximal ideal of `R` lies in
+the image of `Spec S` for some flat `R`-algebra `S` over which `m` becomes zero, then `m = 0`. No
+finiteness is assumed of the family of algebras `S`. -/
 theorem eq_zero_of_forall_exists_flat_one_tmul_eq_zero {m : M}
-    (h : ∀ p : PrimeSpectrum R, ∃ (S : Type w) (_ : CommRing S) (_ : Algebra R S),
-      Module.Flat R S ∧ p ∈ Set.range (PrimeSpectrum.comap (algebraMap R S)) ∧
+    (h : ∀ (P : Ideal R) [hP : P.IsMaximal],
+      ∃ (S : Type w) (_ : CommRing S) (_ : Algebra R S), Module.Flat R S ∧
+        (⟨P, hP.isPrime⟩ : PrimeSpectrum R) ∈ Set.range (PrimeSpectrum.comap (algebraMap R S)) ∧
         (1 : S) ⊗ₜ[R] m = 0) : m = 0 := by
   rw [← Ideal.torsionOf_eq_top_iff R]
   by_contra hne
   obtain ⟨P, hP, hle⟩ := Ideal.exists_le_maximal _ hne
-  obtain ⟨S, _, _, _, hS, hm⟩ := h ⟨P, hP.isPrime⟩
+  obtain ⟨S, _, _, _, hS, hm⟩ := h P
   obtain ⟨r, hr, hrm⟩ := exists_notMem_smul_eq_zero_of_one_tmul_eq_zero hm hS
   exact hr (hle ((Ideal.mem_torsionOf_iff m r).2 hrm))
 
