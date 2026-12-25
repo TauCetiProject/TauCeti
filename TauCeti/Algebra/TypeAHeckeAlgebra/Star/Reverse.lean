@@ -34,11 +34,4 @@ theorem star_map_eq_map_reverse {S : Type*} [CommRing S] [StarRing S] [Algebra R
   rw [← IsScalarTower.algebraMap_smul S, star_smul, (hstar _).star_eq, star_Tw,
     IsScalarTower.algebraMap_smul S]
 
-/-- For trivial coefficient star, the involution is word reversal. -/
-theorem star_eq_reverse [StarRing R] [TrivialStar R] [Fact (IsSelfAdjoint (r : R))]
-    (x : TypeAHeckeAlgebra R r n) : star x = reverse r x := by
-  simpa only [map_id, AlgHom.id_apply] using
-    star_map_eq_map_reverse (S := R) (q := r) (Algebra.algebraMap_self_apply (r : R))
-      (fun a => IsSelfAdjoint.all (algebraMap R R a)) x
-
 end TauCeti.TypeAHeckeAlgebra
