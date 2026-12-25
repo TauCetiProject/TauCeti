@@ -19,6 +19,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.RepresentationTheory.Character
 import TauCeti.Data.ZMod.Two
 import TauCeti.RepresentationTheory.Character.OfGL
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.OfGL.Invariants
 
 /-!
@@ -136,25 +137,6 @@ theorem stabilizerCode_bot :
   ext v
   simp [Subgroup.mem_bot]
 
-/-- The stabilizer code of a generated subgroup consists of the vectors fixed by the generators. -/
-theorem stabilizerCode_closure (S : Set (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ) :
-    stabilizerCode (Subgroup.closure S) =
-      ⨅ g ∈ S, LinearMap.ker
-        ((g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ).mulVecLin - LinearMap.id) := by
-  ext v
-  simp only [mem_stabilizerCode_iff, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.sub_apply,
-    Matrix.mulVecLin_apply, LinearMap.id_apply, sub_eq_zero]
-  refine ⟨fun h g hg => h g (Subgroup.subset_closure hg), fun h g hg => ?_⟩
-  induction hg using Subgroup.closure_induction with
-  | mem g hg => exact h g hg
-  | one => simp
-  | mul g g' _ _ hg hg' => rw [Units.val_mul, ← mulVec_mulVec, hg', hg]
-  | inv g _ hg =>
-    calc (↑g⁻¹ : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) *ᵥ v
-        = (↑g⁻¹ : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) *ᵥ
-          ((g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) *ᵥ v) := by rw [hg]
-      _ = v := by rw [mulVec_mulVec, Units.inv_mul, one_mulVec]
-
 /-- If `c ^ 4 = 1`, then `c ^ 2` times a sign is `1` unless it is `-1`. -/
 private lemma coeff_sq_mul_sign_eq_one {c : ℂ} (hc : c ^ 4 = 1) {n : ℕ}
     (hne : c * c * (-1 : ℂ) ^ n ≠ -1) : c * c * (-1 : ℂ) ^ n = 1 := by
@@ -234,8 +216,21 @@ matrix-vector multiplication. -/
 theorem stabilizerCode_eq_invariants (G : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ) :
     stabilizerCode G = (Representation.ofGL G.subtype).invariants := by
   ext v
-  rw [mem_stabilizerCode_iff, Representation.mem_invariants_ofGL, Subtype.forall]
-  rfl
+  simp only [mem_stabilizerCode_iff, Representation.mem_invariants_ofGL, Subtype.forall,
+    Subgroup.coe_subtype]
+
+/-- The stabilizer code of a generated subgroup consists of the vectors fixed by the generators. -/
+theorem stabilizerCode_closure (S : Set (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ) :
+    stabilizerCode (Subgroup.closure S) =
+      ⨅ g ∈ S, LinearMap.ker
+        ((g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ).mulVecLin - LinearMap.id) := by
+  ext v
+  rw [stabilizerCode_eq_invariants, Representation.mem_invariants_iff_of_closure_eq_top _
+    (Subgroup.closure_closure_coe_preimage (k := S))]
+  simp only [Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.sub_apply, Matrix.mulVecLin_apply,
+    LinearMap.id_apply, sub_eq_zero, Set.mem_preimage, Subtype.forall]
+  exact ⟨fun h g hg => by simpa using h g (Subgroup.subset_closure hg) hg,
+    fun h g _ hg => by simpa using h g hg⟩
 
 /-- The averaging map of the action of `G` on the state space is a projection onto the stabilizer
 code. -/
