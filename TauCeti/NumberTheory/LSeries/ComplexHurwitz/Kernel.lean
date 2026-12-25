@@ -50,8 +50,11 @@ is `-t` times the remainder after the terms of degree `< N - 1`.
   `F_c(t) = ∑ₖ (-1) ^ k B_k(c) / k! tᵏ` on `‖t‖ < 2π`.
 * `TauCeti.exists_norm_hurwitzKernelRemainder_le`: on every closed disc `‖t‖ ≤ r` with `r < 2π`,
   the remainder after `N` terms is at most `C ‖t‖ ^ N` uniformly for `c` in a compact set.
-* `TauCeti.hasDerivAt_hurwitzKernelRemainder_left`: its derivative in `c` is
-  `-t` times the remainder after `N - 1` terms.
+* `TauCeti.analyticAt_hurwitzKernelRemainder_right`,
+  `TauCeti.hasDerivAt_hurwitzKernelRemainder_left`,
+  `TauCeti.differentiable_hurwitzKernelRemainder_left`: the remainder is holomorphic in `t` on
+  `‖t‖ < 2π`, entire in `c`, and its derivative in `c` is `-t` times the remainder after `N - 1`
+  terms.
 
 ## References
 
@@ -219,6 +222,18 @@ theorem hurwitzKernelRemainder_succ (N : ℕ) (c t : ℂ) :
   rw [hurwitzKernelRemainder_def, hurwitzKernelRemainder_def, Finset.sum_range_succ,
     sub_add_eq_sub_sub]
 
+/-- For fixed `c`, the remainder `t ↦ hurwitzKernelRemainder N c t` is holomorphic on
+`‖t‖ < 2π`. -/
+theorem analyticAt_hurwitzKernelRemainder_right (N : ℕ) (c : ℂ) {t : ℂ}
+    (ht : ‖t‖ < 2 * Real.pi) :
+    AnalyticAt ℂ (hurwitzKernelRemainder N c) t := by
+  have hfun : hurwitzKernelRemainder N c = fun w ↦ hurwitzKernel c w -
+      ∑ k ∈ Finset.range N, (-1) ^ k * aeval c (bernoulli k) / k ! * w ^ k :=
+    funext fun w ↦ hurwitzKernelRemainder_def N c w
+  rw [hfun]
+  exact (analyticAt_hurwitzKernel_right c ht).sub
+    (Finset.analyticAt_fun_sum _ fun k _ ↦ analyticAt_const.mul (analyticAt_id.pow k))
+
 /-- **Uniform Taylor remainder of the Hurwitz kernel.** For every compact set `K` of parameters,
 every `N` and every radius `r < 2π` there is `C` with
 `‖F_c(t) - ∑_{k < N} (-1) ^ k B_k(c) / k! tᵏ‖ ≤ C ‖t‖ ^ N` for all `c ∈ K` and `‖t‖ ≤ r`. -/
@@ -278,5 +293,15 @@ theorem hasDerivAt_hurwitzKernelRemainder_left (N : ℕ) (c t : ℂ) :
     ring
   rw [hurwitzKernelRemainder_def, Finset.sum_range_succ', mul_sub, Finset.mul_sum]
   simp [hshift]
+
+/-- For every `N` and `t`, the remainder `c ↦ hurwitzKernelRemainder N c t` is entire. -/
+theorem differentiable_hurwitzKernelRemainder_left (N : ℕ) (t : ℂ) :
+    Differentiable ℂ (fun c ↦ hurwitzKernelRemainder N c t) := by
+  cases N with
+  | zero =>
+    simp only [hurwitzKernelRemainder_zero]
+    exact fun c ↦ (hasDerivAt_hurwitzKernel_left c t).differentiableAt
+  | succ N =>
+    exact fun c ↦ (hasDerivAt_hurwitzKernelRemainder_left N c t).differentiableAt
 
 end TauCeti

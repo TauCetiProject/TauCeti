@@ -161,18 +161,13 @@ theorem analyticOnNhd_lerchIntegral :
       (by simp_rw [lerchIntegrand_def]; fun_prop : Measurable (fun t : ℝ => lerchIntegrand p t))
   have hraw : AnalyticOnNhd ℂ (fun p : ℂ × ℂ × ℂ => ∫ t : ℝ in Ioi 0, lerchIntegrand p t)
       lerchIntegralDomain := by
-    refine analyticOnNhd_integral_of_dominated isOpen_lerchIntegralDomain (fun p _ => hmeas p) ?_ ?_
-    · intro p₀ hp₀
-      obtain ⟨r, hr, hsub⟩ := Metric.nhds_basis_closedBall.mem_iff.mp
-        (isOpen_lerchIntegralDomain.mem_nhds hp₀)
-      obtain ⟨g, hg, hle⟩ :=
-        (isCompact_closedBall p₀ r).exists_integrableOn_Ioi_norm_lerchIntegrand_le
-          (fun p hp => (mem_lerchIntegralDomain.mp (hsub hp)).1)
-          (fun p hp => (mem_lerchIntegralDomain.mp (hsub hp)).2.1)
-          (fun p hp => (mem_lerchIntegralDomain.mp (hsub hp)).2.2)
-      refine ⟨closedBall p₀ r, closedBall_mem_nhds p₀ hr, g, hg, ?_⟩
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht p hp
-      exact hle p hp t ht
+    refine analyticOnNhd_integral_of_dominated_of_compact isOpen_lerchIntegralDomain
+      (fun p _ => hmeas p) (fun hK hsub => ?_) ?_
+    · obtain ⟨g, hg, hle⟩ := hK.exists_integrableOn_Ioi_norm_lerchIntegrand_le
+        (fun p hp => (mem_lerchIntegralDomain.mp (hsub hp)).1)
+        (fun p hp => (mem_lerchIntegralDomain.mp (hsub hp)).2.1)
+        (fun p hp => (mem_lerchIntegralDomain.mp (hsub hp)).2.2)
+      exact ⟨g, hg, (ae_restrict_mem measurableSet_Ioi).mono fun t ht p hp => hle p hp t ht⟩
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht p hp
       rw [mem_lerchIntegralDomain] at hp
       have ht0 : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt ht)
