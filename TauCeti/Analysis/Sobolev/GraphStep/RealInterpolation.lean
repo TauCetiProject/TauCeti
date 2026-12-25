@@ -210,7 +210,8 @@ private theorem exists_weakDerivStep_mollification (hp : p ≠ ∞) (φ : ContDi
   -- The mollification error and the derivative of the mollification are bounded by `A`.
   have hval : eLpNorm (fun x ↦ g x - f x) p μ ≤ ENNReal.ofReal c₀ * A := by
     have h := hρc.eLpNorm_convolution_sub_le_lintegral φ.continuous_normed (C := 1)
-      (L := (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F)) (fun a b ↦ by simp [norm_smul]) hf Fact.out hp
+      (L := (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F)) (fun a b ↦ by simp [norm_smul]) hf
+      hf.aestronglyMeasurable Fact.out hp
     simp only [ρ, φ.integral_normed, lsmul_apply, one_smul, ENNReal.coe_one, one_mul] at h
     exact h.trans (μ.lintegral_eNorm_mul_eLpNorm_sub_le measurableSet_ball
       ((subset_tsupport _).trans htsupp) hc₀ f)

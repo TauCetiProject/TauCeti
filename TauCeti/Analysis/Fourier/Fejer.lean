@@ -11,6 +11,7 @@ import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.BigOperators.Intervals
 import Mathlib.Analysis.Normed.Group.Tannery
+import TauCeti.Analysis.Convolution.Oscillation
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.AddCircle.Convolution
 import TauCeti.Analysis.Normed.Group.AddCircle
@@ -54,12 +55,12 @@ and for any real weights with summable energy their energies converge to that of
 
 For `1 ≤ p < ∞` and `f` in `Lᵖ` with values in a real Banach space, the Fejér means converge
 to `f` in `Lᵖ` (`MeasureTheory.MemLp.tendsto_eLpNorm_fejerMean_sub`). By Minkowski's integral
-inequality the error is at most the average of the translation moduli `t ↦ ‖f (· - t) - f‖_p`
+inequality the error is at most the average of the translation moduli `t ↦ ‖f (· + t) - f‖_p`
 against the Fejér kernel (`eLpNorm_fejerMean_sub_le`). This average tends to zero because the
 kernels have mass one and tend to zero uniformly away from the identity
 (`fejerKernel_le_of_le_norm`, `tendstoUniformlyOn_fejerKernel`). Both statements are instances
-of the corresponding results for approximate identities on compact commutative groups
-(`TauCeti.eLpNorm_convolution_sub_le_lintegral`,
+of the corresponding results for convolutions on commutative groups and approximate identities on
+compact commutative groups (`HasCompactSupport.eLpNorm_convolution_sub_le_lintegral`,
 `MeasureTheory.MemLp.tendsto_eLpNorm_convolution_sub`).
 
 Together these approximate a nonnegative square integrable function in `L²` by continuous
@@ -427,27 +428,32 @@ theorem tendsto_fourierCoeff_fejerKernel (k : ℤ) :
   simpa only [fourierCoeff_fejerKernel, Complex.cpow_one] using
     Complex.tendsto_natCast_sub_div_natCast_cpow 1 k.natAbs
 
+/-- **Jordan's chord bound on the circle**: the chord from `1` to `e₁ x` has length at least
+`4 ‖x‖ / T`. -/
+private theorem four_mul_norm_div_le_norm_fourier_one_sub_one (x : AddCircle T) :
+    4 * ‖x‖ / T ≤ ‖AddCircle.fourier 1 x - 1‖ := by
+  have hT : 0 < T := Fact.out
+  obtain ⟨t, rfl, ht⟩ := x.exists_coe_eq_and_abs_eq_norm
+  have hhalf : |t / T| ≤ 1 / 2 := by
+    have h := AddCircle.norm_le_half_period T (x := (t : AddCircle T)) hT.ne'
+    rw [abs_of_pos hT] at h
+    rw [abs_div, abs_of_pos hT, ht, div_le_iff₀ hT]
+    linarith
+  have hexp : (2 * Real.pi * Complex.I * ((1 : ℤ) : ℂ) * t / T : ℂ) =
+      2 * Real.pi * Complex.I * ((t / T : ℝ) : ℂ) := by
+    push_cast
+    ring
+  rw [AddCircle.fourier_coe_apply, hexp]
+  refine le_trans ?_ (four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one hhalf)
+  rw [abs_div, abs_of_pos hT, ht, mul_div_assoc]
+
 /-- **Decay of the Fejér kernel away from the identity**: if `0 < r ≤ ‖x‖`, then
 `fejerKernel N x ≤ T ^ 2 / (4 * r ^ 2 * N)`, uniformly in `x`. -/
 theorem fejerKernel_le_of_le_norm (N : ℕ) {r : ℝ} (hr : 0 < r) {x : AddCircle T}
     (hx : r ≤ ‖x‖) : fejerKernel N x ≤ T ^ 2 / (4 * r ^ 2 * N) := by
   have hT : 0 < T := Fact.out
-  -- Jordan's chord bound gives `4 ‖x‖ / T ≤ ‖e₁ x - 1‖`.
-  have hchord : 4 * r / T ≤ ‖AddCircle.fourier 1 x - 1‖ := by
-    obtain ⟨t, rfl, ht⟩ := x.exists_coe_eq_and_abs_eq_norm
-    have hhalf : |t / T| ≤ 1 / 2 := by
-      have h := AddCircle.norm_le_half_period T (x := (t : AddCircle T)) hT.ne'
-      rw [abs_of_pos hT] at h
-      rw [abs_div, abs_of_pos hT, ht, div_le_iff₀ hT]
-      linarith
-    have hexp : (2 * Real.pi * Complex.I * ((1 : ℤ) : ℂ) * t / T : ℂ) =
-        2 * Real.pi * Complex.I * ((t / T : ℝ) : ℂ) := by
-      push_cast
-      ring
-    rw [AddCircle.fourier_coe_apply, hexp]
-    refine le_trans ?_ (four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one hhalf)
-    rw [abs_div, abs_of_pos hT, ht, mul_div_assoc]
-    gcongr
+  have hchord : 4 * r / T ≤ ‖AddCircle.fourier 1 x - 1‖ :=
+    le_trans (by gcongr) (four_mul_norm_div_le_norm_fourier_one_sub_one x)
   have hpos : 0 < 4 * r / T := by positivity
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
@@ -620,16 +626,21 @@ theorem _root_.MeasureTheory.Integrable.tendsto_tsum_mul_norm_fourierCoeff_fejer
 
 /-- **Minkowski bound for Fejér means**: for `1 ≤ p < ∞` and `N > 0`, the `Lᵖ` distance from an
 integrable `f` to its Fejér mean of order `N` is at most the average against the Fejér kernel of
-the translation moduli `t ↦ ‖f (· - t) - f‖_p`. -/
+the translation moduli `t ↦ ‖f (· + t) - f‖_p`. -/
 theorem eLpNorm_fejerMean_sub_le [CompleteSpace E] {N : ℕ} (hN : 0 < N) {f : AddCircle T → E}
     (hf : Integrable f haarAddCircle) {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞) :
     eLpNorm (fejerMean N f - f) p haarAddCircle ≤
       ∫⁻ t, ENNReal.ofReal (fejerKernel N t) *
-        eLpNorm (fun x ↦ f (x - t) - f x) p haarAddCircle ∂haarAddCircle := by
+        eLpNorm (fun x ↦ f (x + t) - f x) p haarAddCircle ∂haarAddCircle := by
+  have h := HasCompactSupport.eLpNorm_convolution_sub_le_lintegral
+    (HasCompactSupport.of_compactSpace _) (continuous_fejerKernel N)
+    (L := ContinuousLinearMap.lsmul ℝ ℝ) (C := 1)
+    (fun a b ↦ by simp [norm_smul]) hf.locallyIntegrable hf.aestronglyMeasurable hp hp'
+  simp only [integral_fejerKernel N hN, ContinuousLinearMap.lsmul_apply, one_smul,
+    ENNReal.coe_one, one_mul, Real.eNorm_of_nonneg (fejerKernel_nonneg N _)] at h
   -- `fejerMean N f` is by definition the convolution of `f` with `fejerKernel N`.
   unfold fejerMean
-  exact eLpNorm_convolution_sub_le_lintegral (fejerKernel_nonneg N) (continuous_fejerKernel N)
-    (integral_fejerKernel N hN) hf hp hp'
+  exact h
 
 /-- **`Lᵖ` convergence of Fejér means**: for `1 ≤ p < ∞`, the Fejér means of an `Lᵖ` function on
 the circle with values in a real Banach space converge to it in `Lᵖ`. -/
