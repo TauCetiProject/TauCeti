@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Perm.Parabolic.LastStrand
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Spanning
 import TauCeti.Data.List.TakeDrop
 import Mathlib.Tactic.NoncommRing
@@ -34,17 +33,6 @@ open scoped TensorProduct
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ}
-
-/-- Last-colour idempotents commute with every dot. -/
-theorem commute_lastColorIdempotent_y (i : I) (r : Fin (n + 1)) :
-    Commute (lastColorIdempotent P n i) (y r) :=
-  commute_blockMap_last_of_mem_range_concat (e fun _ ↦ i) (y_mem_range_concat r)
-
-/-- Last-colour idempotents commute with the idempotent selecting equal adjacent colours. -/
-theorem commute_lastColorIdempotent_sameColorIdempotent (i : I) (r : Fin (n + 1 - 1)) :
-    Commute (lastColorIdempotent P n i) (sameColorIdempotent P r) := by
-  rw [sameColorIdempotent_eq_diagonal]
-  exact commute_blockMap_last_of_mem_range_concat (e fun _ ↦ i) (diagonal_mem_range_concat _)
 
 local notation "initial" => blockMap P 0 (n + 1) (n + 2) (by omega)
 local notation "final" => blockMap P (n + 1) 1 (n + 2) (by omega)
@@ -190,14 +178,13 @@ theorem lastColorIdempotent_mul_mul_mem_span (i j : I) (hij : i ≠ j)
       Submodule.span k
         {z | ∃ a b, initial a * (proj i * lastCross * proj j) * initial b = z} := by
   let cut := LinearMap.mulLeftRight k (proj i, proj j)
-  change cut z ∈ _
+  rw [← LinearMap.mulLeftRight_apply (R := k)]
   have h := Submodule.mem_map_of_mem (f := cut) (mem_span_mul_psi_mul_sup_range_concat z)
   rw [Submodule.map_sup, Submodule.map_span] at h
   refine le_iff_mem_imp_mem.mp (sup_le (Submodule.span_le.mpr ?_) ?_) h
   · rintro _ ⟨_, ⟨a, b, rfl⟩, rfl⟩
     refine Submodule.subset_span ⟨a, b, ?_⟩
-    change initial a * (proj i * lastCross * proj j) * initial b =
-      proj i * (initial a * lastCross * initial b) * proj j
+    simp only [cut, LinearMap.mulLeftRight_apply]
     calc
       _ = (initial a * proj i) * lastCross * (proj j * initial b) := by simp only [mul_assoc]
       _ = _ := by
@@ -205,8 +192,7 @@ theorem lastColorIdempotent_mul_mul_mem_span (i j : I) (hij : i ≠ j)
           (commute_lastColorIdempotent_blockMap j b).eq]
         simp only [mul_assoc]
   · rintro _ ⟨w, hw, rfl⟩
-    have hc : Commute (proj i) w :=
-      commute_blockMap_last_of_mem_range_concat (e fun _ ↦ i) hw
+    have hc := commute_lastColorIdempotent_of_mem_range_concat i hw
     simp only [cut, LinearMap.mulLeftRight_apply, hc.eq, mul_assoc,
       lastColorIdempotent_mul_lastColorIdempotent, ite_eq_right hij, mul_zero, zero_mem]
 

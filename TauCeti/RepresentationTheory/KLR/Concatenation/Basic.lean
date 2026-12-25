@@ -289,10 +289,13 @@ theorem blockMap_e_mul_e (i : Fin n → I) (l : Fin m → I) :
 end Block
 
 /-- The idempotent selecting the sequences with last colour `i`. -/
-@[expose]
 def lastColorIdempotent (P : Parameters A k) (n : ℕ) (i : I) :
     QuiverHeckeAlgebra P (n + 1) :=
   blockMap P n 1 (n + 1) (by omega) (e fun _ ↦ i)
+
+/-- The last-colour idempotent is the placement of a one-strand idempotent on the final strand. -/
+theorem lastColorIdempotent_def (P : Parameters A k) (n : ℕ) (i : I) :
+    lastColorIdempotent P n i = blockMap P n 1 (n + 1) (by omega) (e fun _ ↦ i) := (rfl)
 
 omit [Fintype I] [DecidableEq I] in
 private theorem lastBlock_eq_const_iff {n : ℕ} (s : Fin (n + 1) → I) (i : I) :
@@ -324,6 +327,11 @@ theorem lastColorIdempotent_mul_lastColorIdempotent {n : ℕ} (i j : I) :
     simp
   · have h : (fun _ : Fin 1 ↦ i) ≠ fun _ ↦ j := fun he ↦ hij (congrFun he 0)
     simp [hij, h]
+
+/-- A last-colour idempotent squares to itself. -/
+theorem isIdempotentElem_lastColorIdempotent (P : Parameters A k) (n : ℕ) (i : I) :
+    IsIdempotentElem (lastColorIdempotent P n i) :=
+  (lastColorIdempotent_mul_lastColorIdempotent (P := P) i i).trans (ite_eq_left rfl)
 
 /-- The last-colour idempotents sum to the unit. -/
 theorem sum_lastColorIdempotent (P : Parameters A k) (n : ℕ) :
@@ -608,6 +616,13 @@ theorem commute_blockMap_last_of_mem_range_concat {n : ℕ} (b : QuiverHeckeAlge
   | add x x' hx hx' =>
     rw [map_add]
     exact hx.add_right hx'
+
+/-- A last-colour idempotent commutes with the image of `Rₙ ⊗ R₁`. -/
+theorem commute_lastColorIdempotent_of_mem_range_concat {n : ℕ} (i : I)
+    {c : QuiverHeckeAlgebra P (n + 1)} (hc : c ∈ (concat P n 1).range) :
+    Commute (lastColorIdempotent P n i) c := by
+  rw [lastColorIdempotent_def]
+  exact commute_blockMap_last_of_mem_range_concat _ hc
 
 
 end Concat

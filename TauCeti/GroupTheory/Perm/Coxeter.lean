@@ -494,19 +494,6 @@ private theorem val_prod_map_transposition_take_finRange {k : ℕ} (hk : k ≤ n
     simp only [Fin.val_cast]
     split_ifs <;> omega
 
-/-- **The Coxeter cycle of `S_n`.** The Coxeter element `s 0 * s 1 * ⋯ * s (n - 2)`, the product
-of the adjacent transpositions in their natural order, is the cycle `(0 1 ⋯ n-1)`, that is
-`finRotate n : i ↦ i + 1` modulo `n`. -/
-theorem permCoxeterSystem_wordProd_finRange :
-    (permCoxeterSystem n).wordProd (List.finRange (n - 1)) = finRotate n := by
-  ext x
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by have := x.pos; omega⟩
-  have h := val_prod_map_transposition_take_finRange (n := m + 1) (k := m) le_rfl x
-  rw [List.take_of_length_le (by simp)] at h
-  rw [permCoxeterSystem_wordProd, h, coe_finRotate]
-  simp only [Fin.ext_iff, Fin.val_last]
-  split_ifs <;> omega
-
 private theorem val_wordProd_drop_finRange {n r : ℕ} (hr : r ≤ n) (x : Fin (n + 1)) :
     ((permCoxeterSystem (n + 1)).wordProd ((List.finRange (n + 1 - 1)).drop r) x : ℕ) =
       if (x : ℕ) = n then r else if (x : ℕ) < r then x else (x : ℕ) + 1 := by
@@ -540,6 +527,17 @@ theorem permCoxeterSystem_wordProd_drop_finRange (r : Fin (n + 1)) :
     · rw [Fin.cycleIcc_of_lt hr, ite_eq_left (Fin.lt_def.mp hr)]
     · rw [Fin.cycleIcc_of_ge_of_lt (le_of_not_gt hr) hlt, ite_eq_right (mt Fin.lt_def.mpr hr),
         Fin.val_add_one_of_lt' (by simpa using Nat.succ_lt_succ (Fin.lt_def.mp hlt))]
+
+/-- **The Coxeter cycle of `S_n`.** The Coxeter element `s 0 * s 1 * ⋯ * s (n - 2)`, the product
+of the adjacent transpositions in their natural order, is the cycle `(0 1 ⋯ n-1)`, that is
+`finRotate n : i ↦ i + 1` modulo `n`. -/
+theorem permCoxeterSystem_wordProd_finRange :
+    (permCoxeterSystem n).wordProd (List.finRange (n - 1)) = finRotate n := by
+  cases n with
+  | zero => exact Subsingleton.elim _ _
+  | succ n =>
+    simpa only [Fin.val_zero, List.drop_zero, Fin.cycleIcc_zero_eq_cycleRange, Fin.cycleRange_last]
+      using (permCoxeterSystem_wordProd_drop_finRange (0 : Fin (n + 1)))
 
 /-- Reversing the natural word of adjacent transpositions gives the inverse cyclic rotation. -/
 theorem permCoxeterSystem_wordProd_reverse_finRange :

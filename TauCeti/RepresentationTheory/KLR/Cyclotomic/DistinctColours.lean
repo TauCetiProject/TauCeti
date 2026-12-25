@@ -73,6 +73,7 @@ private theorem lastColorIdempotent_mul_mul_cyclotomicFactor_mul_mem_sup {i j : 
         lastColorIdempotent P n j ∈
       (blockCyclotomicRelations P Λ 0 n (n + 1) (by omega)).restrictScalars k ⊔
         (blockCyclotomicRightRelations P Λ 0 n (n + 1) (by omega)).restrictScalars k := by
+  simp only [lastColorIdempotent_def]
   obtain ⟨l, hl, c, hc, hv⟩ := exists_cyclotomicFactor_mul_eq_add Λ v
   obtain ⟨r, hr, c', hc', hu⟩ := exists_mul_cyclotomicFactor_eq_add Λ u
   set x := cyclotomicFactor P Λ n
@@ -113,7 +114,6 @@ private theorem lastColorIdempotent_mul_mul_cyclotomicFactor_mul_mem_sup {i j : 
       (mul_mem_blockCyclotomicRightRelations P Λ 0 n (n + 1) _
         (disjoint_blockMap_mul_mem_blockCyclotomicRightRelations hr (b := n) (l := 1) _
           (.inl (by omega)) _) _) _
-  change ei * (u * cyclotomicFactor P Λ n * v) * ej ∈ _
   rw [hsplit, mul_add, mul_add, add_mul, add_mul, hzero, add_zero]
   exact add_mem (Submodule.mem_sup_left hL) (Submodule.mem_sup_right hR)
 
@@ -160,12 +160,8 @@ theorem mkAlgHom_lastColorIdempotent_mul_mul_lastColorIdempotent_eq_zero_iff
   refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · have hmem := lastColorIdempotent_mul_mul_lastColorIdempotent_mem_sup hij
       ((CyclotomicQuiverHeckeAlgebra.mkAlgHom_eq_zero_iff _).mp hx)
-    have hi := (isIdempotentElem_e P 1 (fun _ ↦ i)).map
-      (blockMap P n 1 (n + 1) (by omega))
-    have hj := (isIdempotentElem_e P 1 (fun _ ↦ j)).map
-      (blockMap P n 1 (n + 1) (by omega))
-    change IsIdempotentElem (lastColorIdempotent P n i) at hi
-    change IsIdempotentElem (lastColorIdempotent P n j) at hj
+    have hi := isIdempotentElem_lastColorIdempotent P n i
+    have hj := isIdempotentElem_lastColorIdempotent P n j
     rwa [← mul_assoc, hi.mul_self_mul, hj.mul_mul_self] at hmem
   · obtain ⟨s, hs, t, ht, hst⟩ := Submodule.mem_sup.mp hx
     rw [← hst, map_add, mkAlgHom_eq_zero_of_mem_blockCyclotomicRelations P Λ _ hs,
