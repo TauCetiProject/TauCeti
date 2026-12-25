@@ -241,7 +241,8 @@ theorem dickson_sq_mul_eval_mul (k : ℕ) (s t a : R) (n : ℕ) :
 theorem dickson_sq_mul_comp_C_mul_X (k : ℕ) (s a : R) (n : ℕ) :
     (dickson k (s ^ 2 * a) n).comp (C s * X) = C (s ^ n) * dickson k a n := by
   have h := dickson_sq_mul_eval_mul k (C s) X (C a) n
-  rwa [← C_pow, ← C_mul, ← map_dickson, ← map_dickson, eval_map, eval_map, eval₂_C_X, ← C_pow] at h
+  rw [← C_pow, ← C_mul, ← map_dickson, ← map_dickson, eval_map, eval_map, eval₂_C_X, ← C_pow] at h
+  rw [comp, h]
 
 /-- **The Dickson polynomials have the parity of their index**, for every kind `k`: negating the
 argument multiplies the value by `(-1) ^ n`. For even `n` the values at `t` and `-t` agree
