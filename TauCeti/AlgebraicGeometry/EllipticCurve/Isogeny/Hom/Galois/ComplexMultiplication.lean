@@ -144,8 +144,8 @@ theorem galoisConj_eq_dual_of_notMem_ker {σ : K ≃ₐ[F] K} (hσ : σ ∉ (gal
   (forall_galoisConj_eq_or_forall_galoisConj_eq_dual W σ).resolve_left
     (fun h ↦ hσ ((mem_ker_galoisAction W).mpr h)) f
 
-/-- **The automorphisms fixing every endomorphism form a subgroup of index two**, if `K / F` is
-Galois and some endomorphism has its differential scalar outside `F`. -/
+/-- **The automorphisms fixing every endomorphism form a subgroup of index two**, in characteristic
+zero, if `K / F` is Galois and some endomorphism has its differential scalar outside `F`. -/
 theorem index_ker_galoisAction_eq_two [IsGalois F K] {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
     (hf : endDifferentialRingHom (W⁄K) f ∉ Set.range (algebraMap F K)) :
     (galoisAction K W).ker.index = 2 := by

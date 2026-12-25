@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ComplexMultiplication
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Galois.ComplexMultiplication
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Endomorphism
--- The instance through which the results over formally real fields apply to totally real ones.
-public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Induction.Imprimitivity
 -- Proof-only: the eigenspace of an operator commuting with a representation.
@@ -202,8 +200,8 @@ section CharZero
 
 variable [CharZero F]
 
-/-- On `V = L ⊗ T_ℓ (W⁄K)`, an automorphism moving some endomorphism anticommutes with the operator
-`T_ℓ u` of an anti-self-dual endomorphism `u`. -/
+/-- For `F` of characteristic zero, an automorphism moving some endomorphism anticommutes on
+`V = L ⊗ T_ℓ (W⁄K)` with the operator `T_ℓ u` of an anti-self-dual endomorphism `u`. -/
 private theorem anticommute_baseChange_tateModuleMap {u : Hom (W⁄K).toAffine (W⁄K).toAffine}
     (hu : u.dual = -u) {σ : K ≃ₐ[F] K} (hσ : σ ∉ (Hom.galoisAction K W).ker) :
     (u.tateModuleMap ℓ).baseChange L * (W.tateModuleGaloisRepresentation ℓ σ).baseChange L +
@@ -216,7 +214,8 @@ private theorem anticommute_baseChange_tateModuleMap {u : Hom (W⁄K).toAffine (
     ← LinearMap.baseChange_add, h, LinearMap.baseChange_zero]
 
 /-- **An automorphism moving some endomorphism swaps the `±μ`-eigenspaces** of the operator
-`T_ℓ u` of an anti-self-dual endomorphism `u` on `V = L ⊗ T_ℓ (W⁄K)`. -/
+`T_ℓ u` of an anti-self-dual endomorphism `u` on `V = L ⊗ T_ℓ (W⁄K)`, for `F` of characteristic
+zero. -/
 theorem map_eigenspace_baseChange_tateModuleMap_of_notMem
     {u : Hom (W⁄K).toAffine (W⁄K).toAffine} (hu : u.dual = -u) (μ : L) {σ : K ≃ₐ[F] K}
     (hσ : σ ∉ (Hom.galoisAction K W).ker) :
@@ -233,8 +232,8 @@ theorem map_eigenspace_baseChange_tateModuleMap_of_notMem
   exact End.map_genEigenspace_of_anticommute e h μ 1
 
 /-- **The Tate module of a curve with complex multiplication is induced from an eigenline.** Let
-`H` be the subgroup of automorphisms fixing every endomorphism of `W⁄K`, and suppose it has index
-two. For an anti-self-dual endomorphism `u` and a square root `μ` of `-deg u` in a commutative
+`F` have characteristic zero, let `H` be the subgroup of automorphisms fixing every endomorphism of
+`W⁄K`, and suppose it has index two. For an anti-self-dual endomorphism `u` and a square root `μ` of `-deg u` in a commutative
 `ℤ_ℓ`-algebra `L` such that `2μ` is a unit, `L ⊗ T_ℓ (W⁄K)` is induced from the action of `H` on the
 `μ`-eigenspace of `T_ℓ u`, which is a line when `L` is a field and `K` is separably closed
 (`WeierstrassCurve.finrank_eigenspace_baseChange_tateModuleMap`). -/
