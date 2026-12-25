@@ -8,11 +8,10 @@ module
 public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.Algebra.Homology.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
-public import TauCeti.Algebra.Homology.ModuleCat.TensorCoefficients
+public import TauCeti.Algebra.Homology.ModuleCat.Tensor.Coefficients
 import Mathlib.Algebra.Homology.HomologySequence
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.Algebra.Homology.Monoidal.Tensor.LocalizedSingle
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
@@ -25,7 +24,7 @@ terms of `P` are flat, a short exact sequence of coefficients gives a long exact
 moreover K-flat, then `N ⊗_A P` computes the derived tensor product of `N` with `P`.
 
 The functor `N ↦ N ⊗_A P` is `HomologicalComplex.tensorCoefficients P`, in
-`TauCeti.Algebra.Homology.ModuleCat.TensorCoefficients`.
+`TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients`.
 
 ## Main definitions
 

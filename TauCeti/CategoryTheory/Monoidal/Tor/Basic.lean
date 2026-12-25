@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import Mathlib.CategoryTheory.Abelian.Exact
 import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
+import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
 import TauCeti.CategoryTheory.Abelian.LeftDerived.Additive
 import TauCeti.CategoryTheory.Monoidal.Preadditive
 import TauCeti.CategoryTheory.ObjectProperty.KilledBy
@@ -231,12 +232,6 @@ lemma ProjectiveResolution.Tor_map_app_comp_isoLeftDerivedObj_hom {X₁ X₂ Y :
   -- `(Tor C n).map f` is by definition `NatTrans.leftDerived ((tensoringLeft C).map f) n`.
   P.leftDerived_app_comp_isoLeftDerivedObj_hom ((tensoringLeft C).map f) n
 
-/-- The functor sending `X` to the complex `X ⊗ P` for a projective resolution `P` of `Y`. -/
-private def tensorResolutionFunctor {Y : C} (P : ProjectiveResolution Y) :
-    C ⥤ ChainComplex C ℕ where
-  obj X := (((tensoringLeft C).obj X).mapHomologicalComplex _).obj P.complex
-  map f := (NatTrans.mapHomologicalComplex ((tensoringLeft C).map f) _).app P.complex
-
 /-- When colimits of shape `J` are exact and preserved by tensoring on the right, `Torₙ(-, Y)`
 preserves colimits of shape `J`: it is the homology of `X ⊗ P` for a projective resolution `P` of
 `Y`, and both `X ↦ X ⊗ P` and homology preserve colimits of shape `J`. -/
@@ -244,14 +239,14 @@ instance preservesColimitsOfShape_Tor_flip_obj {J : Type*} [Category* J] [HasCol
     [HasExactColimitsOfShape J C] [∀ Z : C, PreservesColimitsOfShape J (tensorRight Z)] (Y : C)
     (n : ℕ) : PreservesColimitsOfShape J ((Tor C n).flip.obj Y) := by
   let P := projectiveResolution Y
-  have : PreservesColimitsOfShape J (tensorResolutionFunctor P) :=
+  have : PreservesColimitsOfShape J P.complex.tensorCoefficients :=
     HomologicalComplex.preservesColimitsOfShape_of_eval _ fun k ↦
       inferInstanceAs (PreservesColimitsOfShape J (tensorRight (P.complex.X k)))
   let e : (Tor C n).flip.obj Y ≅
-      tensorResolutionFunctor P ⋙ HomologicalComplex.homologyFunctor C _ n :=
+      P.complex.tensorCoefficients ⋙ HomologicalComplex.homologyFunctor C _ n :=
     NatIso.ofComponents (fun X ↦ P.isoLeftDerivedObj ((tensoringLeft C).obj X) n) fun f ↦
       -- `((Tor C n).flip.obj Y).map f` is `((Tor C n).map f).app Y`, and the image of `f` under
-      -- `tensorResolutionFunctor P ⋙ homologyFunctor` is the map induced on homology by `f ▷ P`,
+      -- `P.complex.tensorCoefficients ⋙ homologyFunctor` is the map induced on homology by `f ▷ P`,
       -- both by definition
       P.Tor_map_app_comp_isoLeftDerivedObj_hom f n
   exact preservesColimitsOfShape_of_natIso e.symm

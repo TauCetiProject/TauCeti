@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.Algebra.Module.Torsion.IdealPower
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
@@ -100,43 +101,28 @@ private theorem tensorProduct_mk_bijective_of_isTorsionBySet
 
 /-- If `R → S` is flat and `R ⧸ I → S ⧸ IS` is bijective, then for every `R`-module `M` killed
 by `I ^ n` the map `M → S ⊗[R] M`, `m ↦ 1 ⊗ m`, is bijective. -/
-private theorem tensorProduct_mk_bijective_of_isTorsionBySet_pow (n : ℕ) :
-    ∀ (M : Type*) [AddCommGroup M] [Module R M], Module.IsTorsionBySet R M ↑(I ^ n) →
-      Bijective (TensorProduct.mk R S M 1) := by
-  -- Induct on `n` along `0 → M[I] → M → M ⧸ M[I] → 0`.
-  induction n with
-  | zero =>
-    intro M _ _ hM
-    refine tensorProduct_mk_bijective_of_isTorsionBySet hI fun m a ↦ ?_
-    exact @hM m ⟨a, by simp⟩
-  | succ n ih =>
-    intro M _ _ hM
-    let N := torsionBySet R M I
-    have hN := tensorProduct_mk_bijective_of_isTorsionBySet (M := N) hI
-      (torsionBySet_isTorsionBySet _)
-    have hQ := ih (M ⧸ N) fun q a ↦ by
-      obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-      rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, mem_torsionBySet_iff]
-      intro i
-      rw [smul_smul]
-      exact @hM m ⟨_, by rw [pow_succ']; exact Ideal.mul_mem_mul i.property a.property⟩
-    refine ⟨(injective_iff_map_eq_zero _).mpr fun m hm ↦ ?_, fun y ↦ ?_⟩
-    · have hmN : m ∈ N := by
-        rw [← Submodule.Quotient.mk_eq_zero]
-        refine (injective_iff_map_eq_zero _).mp hQ.1 _ ?_
-        simpa using congr(N.mkQ.lTensor S $hm)
-      have : (1 : S) ⊗ₜ[R] (⟨m, hmN⟩ : N) = 0 :=
-        Module.Flat.lTensor_preserves_injective_linearMap N.subtype N.injective_subtype
-          (by simpa using hm)
-      simpa using congr(Subtype.val $((injective_iff_map_eq_zero _).mp hN.1 _ this))
-    · obtain ⟨q, hq⟩ := hQ.2 (N.mkQ.lTensor S y)
-      obtain ⟨m, rfl⟩ := N.mkQ_surjective q
-      obtain ⟨z, hz⟩ := (lTensor_exact S (LinearMap.exact_subtype_mkQ N) N.mkQ_surjective
-        (y - 1 ⊗ₜ m)).mp (by simp [map_sub, ← hq])
-      obtain ⟨p, rfl⟩ := hN.2 z
-      refine ⟨m + p, ?_⟩
-      simp only [mk_apply, LinearMap.lTensor_tmul, subtype_apply] at hz ⊢
-      rw [tmul_add, hz, add_sub_cancel]
+private theorem tensorProduct_mk_bijective_of_isTorsionBySet_pow {n : ℕ}
+    (hM : Module.IsTorsionBySet R M ↑(I ^ n)) : Bijective (TensorProduct.mk R S M 1) := by
+  -- The property is stable under extensions `0 → N → M → M ⧸ N → 0`.
+  refine hM.induction_pow (motive := fun M _ _ ↦ Bijective (TensorProduct.mk R S M 1))
+    (fun M _ _ hM ↦ tensorProduct_mk_bijective_of_isTorsionBySet hI hM) fun M _ _ N hN hQ ↦ ?_
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun m hm ↦ ?_, fun y ↦ ?_⟩
+  · have hmN : m ∈ N := by
+      rw [← Submodule.Quotient.mk_eq_zero]
+      refine (injective_iff_map_eq_zero _).mp hQ.1 _ ?_
+      simpa using congr(N.mkQ.lTensor S $hm)
+    have : (1 : S) ⊗ₜ[R] (⟨m, hmN⟩ : N) = 0 :=
+      Module.Flat.lTensor_preserves_injective_linearMap N.subtype N.injective_subtype
+        (by simpa using hm)
+    simpa using congr(Subtype.val $((injective_iff_map_eq_zero _).mp hN.1 _ this))
+  · obtain ⟨q, hq⟩ := hQ.2 (N.mkQ.lTensor S y)
+    obtain ⟨m, rfl⟩ := N.mkQ_surjective q
+    obtain ⟨z, hz⟩ := (lTensor_exact S (LinearMap.exact_subtype_mkQ N) N.mkQ_surjective
+      (y - 1 ⊗ₜ m)).mp (by simp [map_sub, ← hq])
+    obtain ⟨p, rfl⟩ := hN.2 z
+    refine ⟨m + p, ?_⟩
+    simp only [mk_apply, LinearMap.lTensor_tmul, subtype_apply] at hz ⊢
+    rw [tmul_add, hz, add_sub_cancel]
 
 /-- **`I`-power torsion modules are unchanged by base change.** If `R → S` is flat and
 `R ⧸ I → S ⧸ IS` is bijective, then for every `I`-power torsion `R`-module `M` the map
@@ -146,8 +132,8 @@ theorem tensorProduct_mk_bijective_of_primaryComponent_eq_top
     (hM : I.primaryComponent M = ⊤) : Bijective (TensorProduct.mk R S M 1) := by
   have hmem (m : M) : ∃ n, m ∈ torsionBySet R M ↑(I ^ n) :=
     (Ideal.primaryComponent_mem _ _ _).mp (hM ▸ mem_top)
-  have hb (n : ℕ) := tensorProduct_mk_bijective_of_isTorsionBySet_pow hI n
-    (torsionBySet R M ↑(I ^ n)) (torsionBySet_isTorsionBySet _)
+  have hb (n : ℕ) := tensorProduct_mk_bijective_of_isTorsionBySet_pow (S := S) hI
+    (torsionBySet_isTorsionBySet (R := R) (M := M) ↑(I ^ n))
   refine ⟨(injective_iff_map_eq_zero _).mpr fun m hm ↦ ?_, fun y ↦ ?_⟩
   · obtain ⟨n, hn⟩ := hmem m
     have : (1 : S) ⊗ₜ[R] (⟨m, hn⟩ : torsionBySet R M ↑(I ^ n)) = 0 :=

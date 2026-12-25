@@ -21,7 +21,7 @@ import Mathlib.RingTheory.Flat.Tensor
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
-import TauCeti.Algebra.Homology.ModuleCat.TensorCoefficients
+import TauCeti.Algebra.Homology.ModuleCat.Tensor.Coefficients
 import TauCeti.CategoryTheory.Abelian.LeftDerived
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.CategoryTheory.Monoidal.Tor.Basic
