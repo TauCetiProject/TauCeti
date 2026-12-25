@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
 # Scalar extension of idempotent corners
@@ -19,6 +20,8 @@ survives tensoring.
 
 The main declaration is `IsIdempotentElem.baseChangeCornerAlgEquiv`. This allows coefficient
 changes for algebras defined as idempotent blocks to be inherited from an ambient algebra.
+For two possibly different idempotents, `TauCeti.baseChangeCornerSubmoduleEquiv` gives the
+linear comparison for `eAf` along any chosen scalar-extension equivalence of ambient algebras.
 -/
 
 public section
@@ -183,3 +186,59 @@ theorem baseChangeCornerAlgEquiv_symm_compress_tmul (s : S) (a : A) :
   rw [AlgEquiv.symm_apply_eq, baseChangeCornerAlgEquiv_tmul_compress]
 
 end IsIdempotentElem
+
+namespace TauCeti
+
+variable {R S A B : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [Semiring A] [Algebra R A] [Semiring B] [Algebra S B]
+
+private theorem baseChange_cornerSubmodule_map (E : S ⊗[R] A ≃ₐ[S] B) (e f : A) :
+    ((cornerSubmodule R e f).subtype.baseChange S).range.map E.toLinearEquiv.toLinearMap =
+      cornerSubmodule S (E (1 ⊗ₜ[R] e)) (E (1 ⊗ₜ[R] f)) := by
+  rw [← Submodule.baseChange, cornerSubmodule_def, ← LinearMap.range_baseChange,
+    cornerSubmodule_def, ← LinearMap.range_comp]
+  have h : E.toLinearEquiv.toLinearMap ∘ₗ (LinearMap.mulLeftRight R (e, f)).baseChange S =
+      LinearMap.mulLeftRight S (E (1 ⊗ₜ[R] e), E (1 ⊗ₜ[R] f)) ∘ₗ
+        E.toLinearEquiv.toLinearMap := by
+    ext x
+    induction x using TensorProduct.inductionOn with
+    | tmul s a =>
+      simp only [LinearMap.comp_apply, LinearMap.baseChange_tmul, LinearMap.mulLeftRight_apply,
+        AlgEquiv.toLinearEquiv_apply, LinearEquiv.coe_toLinearMap, ← map_mul,
+        Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  rw [h, LinearMap.range_comp, LinearEquiv.range, Submodule.map_top]
+
+private theorem baseChange_cornerSubmodule_subtype_injective {e f : A}
+    (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
+    Function.Injective (((cornerSubmodule R e f).subtype).baseChange S) := by
+  let project := (LinearMap.mulLeftRight R (e, f)).codRestrict (cornerSubmodule R e f)
+    (mul_mul_mem_cornerSubmodule R e f)
+  have h : project ∘ₗ (cornerSubmodule R e f).subtype = LinearMap.id :=
+    LinearMap.ext fun x ↦ Subtype.ext ((mem_cornerSubmodule_iff R he hf).mp x.property)
+  have hs :
+      project.baseChange S ∘ₗ (cornerSubmodule R e f).subtype.baseChange S = LinearMap.id := by
+    rw [← LinearMap.baseChange_comp, h, LinearMap.baseChange_id]
+  exact Function.LeftInverse.injective (LinearMap.congr_fun hs)
+
+/-- Along an ambient scalar-extension equivalence, extending the two-sided corner `eAf`
+gives the corner between the images of the two idempotents. -/
+def baseChangeCornerSubmoduleEquiv (E : S ⊗[R] A ≃ₐ[S] B) {e f : A}
+    (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
+    S ⊗[R] cornerSubmodule R e f ≃ₗ[S]
+      cornerSubmodule S (E (1 ⊗ₜ[R] e)) (E (1 ⊗ₜ[R] f)) :=
+  LinearEquiv.ofInjective ((cornerSubmodule R e f).subtype.baseChange S)
+      (baseChange_cornerSubmodule_subtype_injective he hf) ≪≫ₗ
+    E.toLinearEquiv.ofSubmodules _ _ (baseChange_cornerSubmodule_map E e f)
+
+/-- On pure tensors, the comparison applies the ambient equivalence after including the corner. -/
+@[simp]
+theorem coe_baseChangeCornerSubmoduleEquiv_tmul (E : S ⊗[R] A ≃ₐ[S] B) {e f : A}
+    (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
+    (s : S) (a : cornerSubmodule R e f) :
+    (baseChangeCornerSubmoduleEquiv E he hf (s ⊗ₜ[R] a) : B) = E (s ⊗ₜ[R] (a : A)) := by
+  rw [baseChangeCornerSubmoduleEquiv, LinearEquiv.trans_apply, LinearEquiv.ofSubmodules_apply,
+    LinearEquiv.ofInjective_apply, LinearMap.baseChange_tmul]
+  rfl
+
+end TauCeti
