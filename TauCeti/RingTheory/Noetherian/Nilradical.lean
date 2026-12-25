@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import Mathlib.RingTheory.Noetherian.Defs
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
 import Mathlib.RingTheory.Noetherian.OfPrime
 
 /-!
