@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Geometry.Toric.WeightedCircle.CommonFactor
 public import TauCeti.Geometry.Toric.WeightedCircle.Slice.Basic
-import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Integral.Circle.LIntegral
 import TauCeti.MeasureTheory.Function.Jacobian.OneDim
