@@ -8,11 +8,12 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.Coefficients
 public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.ProjectionFormula
 import TauCeti.Algebra.Homology.Monoidal.Tensor.LocalizedSingle
-import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.IdealPower
 
 /-!
 # Cohomology with torsion coefficients of a completely flat complex
@@ -74,25 +75,18 @@ theorem isZero_homologyCoefficients_of_isCompletelyFlat [P.IsKFlat]
     (hP : ∀ n, Module.Flat A (P.X n)) (h : IsCompletelyFlat.{w, w} I (Q.obj P)) {k : ℕ}
     {N : ModuleCat.{u} A} (hN : Module.IsTorsionBySet A N (I ^ k : Ideal A)) {n : ℤ} (hn : n ≠ 0) :
     IsZero ((P.homologyCoefficients n).obj N) := by
-  have key (N : Type u) [AddCommGroup N] [Module A N] (hN : Module.IsTorsionBySet A N I) :
-      IsZero ((P.homologyCoefficients n).obj (.of A N)) := by
-    let := hN.module
-    have := hN.isScalarTower (S := A)
-    obtain ⟨F, _, ⟨e⟩⟩ := isCompletelyFlat_iff.1 h
-    have := isZero_homologyCoefficients_restrictScalars (algebraMap A (A ⧸ I)) (.of (A ⧸ I) N)
-      (isZero_homologyCoefficients_of_iso_single
-        ((derivedExtendScalarsKFlatIso.{u, w, w} (Ideal.Quotient.mk I) P).symm ≪≫ e) _ hn)
-    exact this.of_iso ((P.homologyCoefficients n).mapIso
-      (ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := A ⧸ I) N).symm)
-  induction k generalizing N with
-  | zero => exact key N (Module.isTorsionBySet_of_subset (by simp) hN)
-  | succ k ih =>
-    let K : Submodule A N := I • ⊤
-    exact P.isZero_homologyCoefficients_X₂ hP
-      (ModuleCat.shortComplex_shortExact
-        (ModuleCat.shortComplexOfCompEqZero K.subtype K.mkQ (by ext; simp))
-        (LinearMap.exact_subtype_mkQ K) K.injective_subtype K.mkQ_surjective)
-      (ih (.ideal_smul_top (by rwa [← pow_succ])))
-      (key (N ⧸ K) (Module.isTorsionBySet_quotient_ideal_smul N I))
+  refine hN.induction_pow
+    (motive := fun N _ _ ↦ IsZero ((P.homologyCoefficients n).obj (.of A N)))
+    (fun N _ _ hN ↦ ?_) fun N _ _ K h₁ h₃ ↦
+      P.isZero_homologyCoefficients_X₂ hP (S := K.quotientShortComplex)
+        K.shortExact_quotientShortComplex h₁ h₃
+  let := hN.module
+  have := hN.isScalarTower (S := A)
+  obtain ⟨F, _, ⟨e⟩⟩ := isCompletelyFlat_iff.1 h
+  have := isZero_homologyCoefficients_restrictScalars (algebraMap A (A ⧸ I)) (.of (A ⧸ I) N)
+    (isZero_homologyCoefficients_of_iso_single
+      ((derivedExtendScalarsKFlatIso.{u, w, w} (Ideal.Quotient.mk I) P).symm ≪≫ e) _ hn)
+  exact this.of_iso ((P.homologyCoefficients n).mapIso
+    (ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := A ⧸ I) N).symm)
 
 end CochainComplex

@@ -37,7 +37,7 @@ moreover K-flat, then `N ⊗_A P` computes the derived tensor product of `N` wit
 * `CochainComplex.homologyCoefficients_map_smul_id`,
   `CochainComplex.smul_homologyCoefficients_eq_zero`: scalars act on cohomology with coefficients
   through the coefficients.
-* `CochainComplex.isZero_homologyCoefficients_restrictScalars`: change of rings.
+* `CochainComplex.isZero_homologyCoefficients_restrictScalars`: vanishing under change of rings.
 * `CochainComplex.exact_homologyCoefficients` and
   `CochainComplex.exists_exact_exact_homologyCoefficients`: the long exact sequence.
 * `CochainComplex.isZero_homologyCoefficients_X₂` and
@@ -110,15 +110,19 @@ theorem smul_homologyCoefficients_eq_zero {N : ModuleCat.{u} A} {f : A}
   simp
 
 variable {P} in
-/-- Cohomology with coefficients in the restriction of an `S`-module along `f : A → S` is computed
-over `S`, by the extension of scalars of `P`. -/
+/-- **Change of rings.** Let `f : A → S` be a ring homomorphism and `N` an `S`-module. If the
+cohomology of the extension of scalars of `P` with coefficients in `N` vanishes in degree `n`, so
+does the cohomology of `P` with coefficients in the restriction of `N` to `A`. -/
 theorem isZero_homologyCoefficients_restrictScalars {S : Type u} [CommRing S] (f : A →+* S)
     (N : ModuleCat.{u} S) {n : ℤ}
     (h : IsZero ((((complexBaseChange f).obj P).homologyCoefficients n).obj N)) :
     IsZero ((P.homologyCoefficients n).obj ((ModuleCat.restrictScalars f).obj N)) := by
   -- Termwise, `N ⊗[S] (S ⊗[A] X) ≅ N ⊗[A] X`.
-  let e := (NatIso.mapHomologicalComplex (ModuleCat.extendScalarsCompTensorLeftIso f N)
-    (.up ℤ)).app P
+  let e := (Functor.mapHomologicalComplexCompIso
+      (Iso.refl ((tensoringLeft _).obj N ⋙ ModuleCat.restrictScalars f)) (.up ℤ)).app
+        ((complexBaseChange f).obj P) ≪≫
+    (Functor.mapHomologicalComplexCompIso (ModuleCat.extendScalarsCompTensorLeftIso f N)
+      (.up ℤ)).app P
   exact (((HomologicalComplex.exactAt_iff_isZero_homology _ n).2 h).map
     (ModuleCat.restrictScalars f)).of_iso e |>.isZero_homology
 

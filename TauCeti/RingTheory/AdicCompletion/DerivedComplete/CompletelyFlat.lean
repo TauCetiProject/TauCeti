@@ -10,11 +10,12 @@ public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.Regular.Category
+import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Coefficients
 import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Tor
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
-import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.IdealPower
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Coefficients
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.ProjectiveIdeal
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
@@ -119,9 +120,8 @@ private lemma homologyCoefficients_of_bounded_torsion {N : ModuleCat.{u} A}
     (∀ n ≠ 0, IsZero ((P.homologyCoefficients n).obj N)) ∧
       ∀ m, ∀ y : (P.homologyCoefficients 0).obj N, r ^ m • y = 0 → r ^ k • y = 0 := by
   set T := Submodule.torsionBy A N (r ^ k)
-  let S := ModuleCat.shortComplexOfCompEqZero T.subtype T.mkQ (by ext; simp)
-  have hS : S.ShortExact := ModuleCat.shortComplex_shortExact _ (LinearMap.exact_subtype_mkQ T)
-    T.injective_subtype T.mkQ_surjective
+  let S := T.quotientShortComplex
+  have hS : S.ShortExact := T.shortExact_quotientShortComplex
   -- `r` acts injectively on `N ⧸ T`.
   have hr : IsSMulRegular (N ⧸ T) r := (isSMulRegular_iff_right_eq_zero_of_smul).2 fun x hx ↦ by
     obtain ⟨x, rfl⟩ := T.mkQ_surjective x
@@ -208,10 +208,8 @@ private lemma homologyCoefficients_self_of_isCompletelyFlat [P.IsKFlat] [Module.
         r ^ m • x ∈ I • (⊤ : Submodule A ((P.homologyCoefficients 0).obj (.of A A))) →
           r ^ k • x ∈ I • (⊤ : Submodule A ((P.homologyCoefficients 0).obj (.of A A))) := by
   have hI : I.FG := Module.Finite.iff_fg.1 inferInstance
-  let S := ModuleCat.shortComplexOfCompEqZero I.subtype I.mkQ
-    (by ext; simp [Ideal.Quotient.eq_zero_iff_mem])
-  have hS : S.ShortExact := ModuleCat.shortComplex_shortExact _ (LinearMap.exact_subtype_mkQ I)
-    I.injective_subtype I.mkQ_surjective
+  let S := I.quotientShortComplex
+  have hS : S.ShortExact := I.shortExact_quotientShortComplex
   have hcQ := P.isDerivedComplete_homologyCoefficients_X₃ hP hS
     (fun n ↦ P.isDerivedComplete_homologyCoefficients_of_projective _ (hc n)) hc
   have hk' (m : ℕ) (x : A ⧸ I) (hx : r ^ m • x = 0) : r ^ k • x = 0 := by

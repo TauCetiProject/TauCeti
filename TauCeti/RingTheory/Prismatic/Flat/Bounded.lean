@@ -65,7 +65,8 @@ namespace IsBounded
 /-! ### Completely flat complexes and modules -/
 
 /-- **Completely flat complexes over a bounded prism are discrete** (Bhatt and Scholze,
-Lemma 3.7 (2)). -/
+Lemma 3.7 (2)). A derived `(p, I)`-complete and `(p, I)`-completely flat object of `D(A)` over a
+bounded prism `(A, I)` has cohomology only in degree zero. -/
 theorem isZero_homology [HasDerivedCategory.{w} (ModuleCat.{u} A)]
     [HasDerivedCategory.{w} (ModuleCat.{u} (A ⧸ (Ideal.span {(p : A)} ⊔ P.ideal)))]
     (hP : P.IsBounded) {M : DerivedCategory (ModuleCat.{u} A)}
