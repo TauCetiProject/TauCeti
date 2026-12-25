@@ -182,6 +182,7 @@ def isColimitSingularHomologyFiltration (hx₀ : Nonempty (NeighborhoodDeformati
     exact he ▸ h.comp (.refl i)
 
 end Homology
+
 variable [T1Space X] {N : Type*} [Finite N]
 
 /-- The stages of the James reduced product of a `T₁` space form a coherent approximation of it on

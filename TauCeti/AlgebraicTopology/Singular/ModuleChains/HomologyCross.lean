@@ -218,6 +218,7 @@ theorem singularHomologyCrossBilinear_singularHomology₀Section_left {A B : Typ
   rw [mul_zero, pow_zero, one_smul, singularHomologyCrossBilinear_singularHomology₀Section,
     map_smul, ← ContinuousMap.singularHomologyMap_comp] at h
   exact h.symm
+
 /-- **The second projection kills cross products with positive-degree classes.** For
 `a ∈ Hₚ(A; k)` with `p ≠ 0` and any `b ∈ H_q(B; k)`, the image of `a × b` under the projection
 `A × B → B` is zero. -/

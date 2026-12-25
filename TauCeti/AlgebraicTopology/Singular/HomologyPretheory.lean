@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.EilenbergSteenrod
-import TauCeti.AlgebraicTopology.EilenbergSteenrod.Reduced
+public import TauCeti.AlgebraicTopology.EilenbergSteenrod.Reduced
 public import TauCeti.AlgebraicTopology.Singular.Additivity
 public import TauCeti.AlgebraicTopology.Singular.Empty
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
@@ -30,11 +30,12 @@ modules over a ring), it also satisfies the additivity axiom `HomologyPretheory.
 because singular homology of a disjoint union is the coproduct of the singular homologies of the
 summands.
 
-If the subspace of a pair is a retract, or the map `Hₙ(X) ⟶ Hₙ(X, A)` has a section, the homology
-sequence splits: `0 ⟶ Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A) ⟶ 0` is split exact
-(`TopPair.singularHomologySplittingOfRetraction`, `TopPair.singularHomologySplittingOfSection`).
-Here `Hₙ(X) ⟶ Hₙ(X, A)` is `TopPair.singularHomologyToRelative`, the map `TopPair.singularHomologyπ`
-with source the value of Mathlib's singular homology functor.
+The splittings of the homology sequence of a pair for general pretheories therefore apply. The
+sequence `0 ⟶ Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A) ⟶ 0` is split exact if `A` is a retract of `X`
+(`TopPair.singularHomologySplittingOfRetraction`), or if `Hₙ(X) ⟶ Hₙ(X, A)` has a section and
+`Hₙ₊₁(X) ⟶ Hₙ₊₁(X, A)` is an epimorphism (`TopPair.singularHomologySplittingOfSection`). They are
+stated for the maps `TopPair.singularHomologyToRelative`, and transported along
+`TopPair.singularHomologyPretheoryPairShortComplexIso`.
 
 The source is Eilenberg--Steenrod, *Foundations of Algebraic Topology*, Chapters I--III.
 -/
@@ -192,56 +193,54 @@ instance : (singularHomologyPretheory.{w} R).HasDimensionAxiom where
 
 section Splitting
 
-variable {R} (P : TopPair.{w})
+variable (P : TopPair.{w})
 
-variable (R) in
-/-- The map `Hₙ(X) ⟶ Hₙ(X, A)` from the singular homology of the ambient space of a pair to the
-relative singular homology. It is `TopPair.singularHomologyπ`, with its source written as a value of
-the singular homology functor instead of as the homology of the singular simplicial set. -/
-def singularHomologyToRelative (n : ℕ) :
-    ((AlgebraicTopology.singularHomologyFunctor A n).obj R).obj P.fst ⟶ P.singularHomology R n :=
-  P.singularHomologyπ R n
+/-- The relative homology of the pretheory of singular homology is relative singular homology. -/
+def singularHomologyPretheoryHₚIso (n : ℕ) :
+    ((singularHomologyPretheory.{w} R).Hₚ n).obj P ≅ P.singularHomology R n :=
+  eqToIso (singularHomologyFunctor_obj P R n)
 
-theorem singularHomologyToRelative_eq_singularHomologyπ (n : ℕ) :
-    P.singularHomologyToRelative R n = P.singularHomologyπ R n :=
-  rfl
-
-variable (R) {P} in
-/-- The map `Hₙ(X) ⟶ Hₙ(X, A)` is natural in maps of pairs. -/
+/-- The map `Hₙ(X) ⟶ Hₙ(X, A)` of the pretheory of singular homology is
+`TopPair.singularHomologyToRelative`. -/
 @[reassoc]
-theorem singularHomologyFunctor_map_comp_singularHomologyToRelative {P' : TopPair.{w}} (f : P ⟶ P')
-    (n : ℕ) :
-    ((AlgebraicTopology.singularHomologyFunctor A n).obj R).map (Hom.fst f) ≫
-        P'.singularHomologyToRelative R n =
-      P.singularHomologyToRelative R n ≫ TopPair.singularHomologyMap f R n :=
-  singularHomologyπ_naturality f R n
+theorem hFstToHₚ_comp_singularHomologyPretheoryHₚIso_hom (n : ℕ) :
+    (singularHomologyPretheory.{w} R).hFstToHₚ n P ≫ (singularHomologyPretheoryHₚIso R P n).hom =
+      P.singularHomologyToRelative R n := by
+  rw [singularHomologyPretheory_hFstToHₚ]
+  -- The two transports are along the same equation of objects, in opposite directions.
+  have key : ∀ {Y : A} (e : P.singularHomology R n = Y),
+      (P.singularHomologyπ R n ≫ eqToHom e) ≫ eqToHom e.symm = P.singularHomologyπ R n := by
+    rintro _ rfl
+    rw [eqToHom_refl, Category.comp_id, Category.comp_id]
+  exact key _
 
-@[reassoc (attr := simp)]
-theorem singularHomologyFunctor_map_map_comp_singularHomologyToRelative (n : ℕ) :
-    ((AlgebraicTopology.singularHomologyFunctor A n).obj R).map P.map ≫
-      P.singularHomologyToRelative R n = 0 :=
-  P.homologyMap_comp_singularHomologyπ R n
+variable {P} in
+/-- The identification of the relative homology of the pretheory of singular homology with relative
+singular homology is natural. -/
+@[reassoc]
+theorem singularHomologyPretheoryHₚIso_hom_naturality {P' : TopPair.{w}} (f : P ⟶ P') (n : ℕ) :
+    ((singularHomologyPretheory.{w} R).Hₚ n).map f ≫ (singularHomologyPretheoryHₚIso R P' n).hom =
+      (singularHomologyPretheoryHₚIso R P n).hom ≫ TopPair.singularHomologyMap f R n := by
+  have h := singularHomologyFunctor_map P P' f R n
+  rw [← Category.assoc] at h
+  exact (Iso.eq_comp_inv (singularHomologyPretheoryHₚIso R P' n)).1 h
 
-variable (R) in
-/-- The sequence `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` of a pair. -/
-abbrev singularHomologyShortComplex (n : ℕ) : ShortComplex A :=
-  .mk _ _ (P.singularHomologyFunctor_map_map_comp_singularHomologyToRelative (R := R) n)
+/-- The sequence `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` of a pair for the pretheory of singular homology is
+`TopPair.singularHomologyShortComplex`: the isomorphism is the identity on `Hₙ(A)` and `Hₙ(X)`, and
+`TopPair.singularHomologyPretheoryHₚIso` on `Hₙ(X, A)`. -/
+@[simps! hom_τ₁ hom_τ₂ hom_τ₃ inv_τ₁ inv_τ₂ inv_τ₃]
+def singularHomologyPretheoryPairShortComplexIso (n : ℕ) :
+    (singularHomologyPretheory.{w} R).pairShortComplex n P ≅ P.singularHomologyShortComplex R n :=
+  ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (singularHomologyPretheoryHₚIso R P n)
+    ((Category.id_comp _).trans (Category.comp_id _).symm)
+    ((Category.id_comp _).trans (hFstToHₚ_comp_singularHomologyPretheoryHₚIso_hom R P n).symm)
 
-variable (R) in
-/-- The sequence `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` of a pair is exact. -/
-theorem singularHomologyShortComplex_exact (n : ℕ) :
-    (P.singularHomologyShortComplex R n).Exact :=
-  P.singularHomology_exact_space R n
+variable {R}
 
-/-- If `Hₙ₊₁(X) ⟶ Hₙ₊₁(X, A)` is an epimorphism, then `Hₙ(A) ⟶ Hₙ(X)` is a monomorphism. -/
-theorem mono_singularHomologyFunctor_map_of_epi (n : ℕ)
-    [Epi (P.singularHomologyToRelative R (n + 1))] :
-    Mono (((AlgebraicTopology.singularHomologyFunctor A n).obj R).map P.map) := by
-  have : Epi (P.singularHomologyπ R (n + 1)) :=
-    inferInstanceAs (Epi (P.singularHomologyToRelative R (n + 1)))
-  refine (P.singularHomology_exact_subspace R (n + 1) n).mono_g ?_
-  rw [← cancel_epi (P.singularHomologyπ R (n + 1)), comp_zero]
-  exact P.singularHomologyπ_comp_singularHomologyδ R (n + 1) n
+private theorem epi_hFstToHₚ (n : ℕ) [h : Epi (P.singularHomologyToRelative R n)] :
+    Epi ((singularHomologyPretheory.{w} R).hFstToHₚ n P) := by
+  rw [← hFstToHₚ_comp_singularHomologyPretheoryHₚIso_hom] at h
+  exact (epi_comp_iff_of_isIso _ _).1 h
 
 /-- **The splitting of the homology of a pair by a section.** If `Hₙ(X) ⟶ Hₙ(X, A)` has a section
 and `Hₙ₊₁(X) ⟶ Hₙ₊₁(X, A)` is an epimorphism, then `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` is a split short
@@ -253,8 +252,15 @@ def singularHomologySplittingOfSection (n : ℕ)
     (hs : s ≫ P.singularHomologyToRelative R n = 𝟙 _)
     [Epi (P.singularHomologyToRelative R (n + 1))] :
     (P.singularHomologyShortComplex R n).Splitting :=
-  .ofExactOfSection _ (P.singularHomologyShortComplex_exact R n) s hs
-    (P.mono_singularHomologyFunctor_map_of_epi n)
+  have := epi_hFstToHₚ (R := R) P (n + 1)
+  have hs' : s ≫ (singularHomologyPretheory.{w} R).hFstToHₚ n P =
+      (singularHomologyPretheoryHₚIso R P n).inv :=
+    (Iso.comp_hom_eq_id _).1 ((Category.assoc _ _ _).trans
+      ((congrArg (s ≫ ·) (hFstToHₚ_comp_singularHomologyPretheoryHₚIso_hom R P n)).trans hs))
+  ((singularHomologyPretheory.{w} R).pairSplittingOfSection (i := n + 1) (j := n) rfl P
+    ((singularHomologyPretheoryHₚIso R P n).hom ≫ s) ((Category.assoc _ _ _).trans
+      ((congrArg (_ ≫ ·) hs').trans (Iso.hom_inv_id _)))).ofIso
+    (singularHomologyPretheoryPairShortComplexIso R P n)
 
 @[simp]
 theorem singularHomologySplittingOfSection_s (n : ℕ)
@@ -263,23 +269,13 @@ theorem singularHomologySplittingOfSection_s (n : ℕ)
     (hs : s ≫ P.singularHomologyToRelative R n = 𝟙 _)
     [Epi (P.singularHomologyToRelative R (n + 1))] :
     (P.singularHomologySplittingOfSection n s hs).s = s :=
-  (rfl)
+  -- `ShortComplex.Splitting.ofIso` conjugates the section by the components of the isomorphism.
+  have := epi_hFstToHₚ (R := R) P (n + 1)
+  (congrArg (_ ≫ ·) ((Category.comp_id _).trans
+    (HomologyPretheory.pairSplittingOfSection_s _ _ _ _ _))).trans
+    ((singularHomologyPretheoryHₚIso R P n).inv_hom_id_assoc s)
 
 variable (R) {P} (r : P.fst ⟶ P.snd) (hr : P.map ≫ r = 𝟙 P.snd)
-
-include hr in
-/-- If the inclusion `A ⟶ X` of a pair has a retraction, then `Hₙ(X) ⟶ Hₙ(X, A)` is an
-epimorphism. -/
-theorem epi_singularHomologyToRelative_of_retraction (n : ℕ) :
-    Epi (P.singularHomologyToRelative R n) := by
-  have h := (singularHomologyPretheory R).epi_hFstToHₚ_of_retraction r hr n
-  rw [singularHomologyPretheory_hFstToHₚ] at h
-  -- The target of `eqToHom` is the relative homology of the pretheory, which is the relative
-  -- singular homology only up to unfolding, so the comparison is made for a general target.
-  have key : ∀ {Y : A} (e : P.singularHomology R n = Y),
-      Epi (P.singularHomologyπ R n ≫ eqToHom e) → Epi (P.singularHomologyπ R n) :=
-    fun _ h ↦ (epi_comp_iff_of_isIso _ _).1 h
-  exact key _ h
 
 /-- **The splitting of the homology of a pair by a retraction** `r : X ⟶ A` of the inclusion: the
 sequence `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` is split short exact, with retraction `Hₙ(X) ⟶ Hₙ(A)` induced
@@ -287,16 +283,24 @@ by `r`. The section `Hₙ(X, A) ⟶ Hₙ(X)` identifies `Hₙ(X, A)` with the ke
 @[no_expose]
 def singularHomologySplittingOfRetraction (n : ℕ) :
     (P.singularHomologyShortComplex R n).Splitting :=
-  .ofExactOfRetraction _ (P.singularHomologyShortComplex_exact R n)
-    (((AlgebraicTopology.singularHomologyFunctor A n).obj R).map r)
-    (by rw [← Functor.map_comp, hr, CategoryTheory.Functor.map_id])
-    (epi_singularHomologyToRelative_of_retraction R r hr n)
+  ((singularHomologyPretheory.{w} R).pairSplittingOfRetraction r hr n).ofIso
+    (singularHomologyPretheoryPairShortComplexIso R P n)
 
 @[simp]
 theorem singularHomologySplittingOfRetraction_r (n : ℕ) :
     (singularHomologySplittingOfRetraction R r hr n).r =
       ((AlgebraicTopology.singularHomologyFunctor A n).obj R).map r :=
-  (rfl)
+  -- `ShortComplex.Splitting.ofIso` conjugates the retraction by the components of the isomorphism.
+  (Category.id_comp _).trans ((Category.comp_id _).trans
+    ((singularHomologyPretheory.{w} R).pairSplittingOfRetraction_r r hr n))
+
+/-- The section given by a retraction is that of the pretheory of singular homology. -/
+theorem singularHomologySplittingOfRetraction_s (n : ℕ) :
+    (singularHomologySplittingOfRetraction R r hr n).s =
+      (singularHomologyPretheoryHₚIso R P n).inv ≫
+        ((singularHomologyPretheory.{w} R).pairSplittingOfRetraction r hr n).s :=
+  -- `ShortComplex.Splitting.ofIso` conjugates the section by the components of the isomorphism.
+  congrArg (_ ≫ ·) (Category.comp_id _)
 
 /-- The sections `Hₙ(X, A) ⟶ Hₙ(X)` given by retractions are natural in maps of pairs that commute
 with the retractions. -/
@@ -308,14 +312,13 @@ theorem singularHomologySplittingOfRetraction_s_naturality {P' : TopPair.{w}}
         ((AlgebraicTopology.singularHomologyFunctor A n).obj R).map (Hom.fst f) =
       TopPair.singularHomologyMap f R n ≫
         (singularHomologySplittingOfRetraction R r' hr' n).s := by
-  have := epi_singularHomologyToRelative_of_retraction R r hr n
-  have h := (singularHomologySplittingOfRetraction R r hr n).g_s
-  have h' := (singularHomologySplittingOfRetraction R r' hr' n).g_s
-  -- The endomorphism `r ≫ P.map` of `X` commutes with the maps of pairs.
-  have hc : r ≫ P.map ≫ Hom.fst f = Hom.fst f ≫ r' ≫ P'.map := by rw [← Hom.w, reassoc_of% hf]
-  rw [← cancel_epi (P.singularHomologyToRelative R n), reassoc_of% h,
-    ← singularHomologyFunctor_map_comp_singularHomologyToRelative_assoc, h']
-  simp [Preadditive.sub_comp, Preadditive.comp_sub, ← Functor.map_comp, hc]
+  have h := (singularHomologyPretheory.{w} R).pairSplittingOfRetraction_s_naturality r hr r' hr'
+    f hf n
+  have h' := singularHomologyPretheoryHₚIso_hom_naturality R f n
+  rw [← Iso.eq_comp_inv, Category.assoc, ← Iso.inv_comp_eq] at h'
+  rw [singularHomologySplittingOfRetraction_s, singularHomologySplittingOfRetraction_s]
+  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) h).trans
+    ((reassoc_of% h') _))
 
 end Splitting
 
