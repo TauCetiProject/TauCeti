@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 public import TauCeti.LinearAlgebra.Matrix.Krylov
+import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
@@ -29,9 +30,9 @@ closed Arnoldi relation and eigenvalues carry a hypothesis on the grade; the oth
 
 The matrix `Q_m = arnoldiBasis A b m` has the first `m` Arnoldi vectors as columns. Its columns
 span the Krylov space `K_m(A, b)` (`Matrix.span_lanczosVec`), and they are orthonormal,
-`Q_mᴴ Q_m = 1`, when `dim K_m(A, b) = m`. The Krylov matrix with columns `b, A b, …, A^(m−1) b`
-is `Q_m R_m` with `R_m` upper triangular with positive diagonal; when `dim K_m(A, b) = m`, so that
-the columns of `Q_m` are orthonormal, this is its QR factorization.
+`Q_mᴴ Q_m = 1`, exactly when `dim K_m(A, b) = m`. The Krylov matrix with columns
+`b, A b, …, A^(m−1) b` is `Q_m R_m` with `R_m` upper triangular with positive diagonal; when
+`dim K_m(A, b) = m`, so that the columns of `Q_m` are orthonormal, this is its QR factorization.
 
 The matrix `H⁺_m = arnoldiMatrix A b m = (q_i* A q_j)` of size `(m + 1) × m` satisfies the
 *Arnoldi relation* `A Q_m = Q_(m+1) H⁺_m` (`Matrix.mul_arnoldiBasis`). Its leading `m × m` block
@@ -54,8 +55,11 @@ iterates are computed from the small Hessenberg matrix `H⁺_m`.
 * `Matrix.lanczosVec_zero`: the first Arnoldi vector is `b / ‖b‖` (and `0` when `b = 0`).
 * `Matrix.span_lanczosVec`: the first `j` Arnoldi vectors span `K_j(A, b)`.
 * `Matrix.lanczosVec_ne_zero_iff`: `q_j ≠ 0` exactly when `j` is below the grade of `b`.
-* `Matrix.conjTranspose_arnoldiBasis_mul_arnoldiBasis`: `Q_mᴴ Q_m = 1` when `dim K_m(A, b) = m`.
+* `Matrix.conjTranspose_arnoldiBasis_mul_arnoldiBasis_eq_one_iff`: `Q_mᴴ Q_m = 1` exactly when
+  `dim K_m(A, b) = m`.
 * `Matrix.arnoldiBasis_mulVec_conjTranspose_mulVec`: `Q_m Q_mᴴ v = v` for `v ∈ K_m(A, b)`.
+* `Matrix.exists_pos_pow_mulVec_sub_smul_lanczosVec_mem`: `A^j b` is a positive multiple of `q_j`
+  up to an element of `K_j(A, b)`.
 * `Matrix.exists_krylovColumns_eq_arnoldiBasis_mul`: the Krylov matrix is `Q_m R_m` with `R_m`
   upper triangular with positive diagonal.
 * `Matrix.mul_arnoldiBasis`: the Arnoldi relation `A Q_m = Q_(m+1) H⁺_m`.
@@ -282,6 +286,16 @@ theorem conjTranspose_arnoldiBasis_mul_arnoldiBasis {m : ℕ}
     exact star_lanczosVec_dotProduct_self (lanczosVec_ne_zero_of_finrank_krylov_eq hm i.is_lt)
   · exact star_lanczosVec_dotProduct_lanczosVec_of_ne (Fin.val_injective.ne h)
 
+/-- The columns of `Q_m` are orthonormal exactly when `dim K_m(A, b) = m`. -/
+theorem conjTranspose_arnoldiBasis_mul_arnoldiBasis_eq_one_iff {m : ℕ} :
+    (arnoldiBasis A b m)ᴴ * arnoldiBasis A b m = 1 ↔ finrank 𝕜 (krylov A b m) = m := by
+  refine ⟨fun h ↦ ?_, conjTranspose_arnoldiBasis_mul_arnoldiBasis⟩
+  have hrank : (arnoldiBasis A b m).rank = finrank 𝕜 (krylov A b m) := by
+    rw [← span_lanczosVec, ← finrank_span_range_col]
+    -- The columns of `Q_m` are the Arnoldi vectors, by definition.
+    rfl
+  rw [← hrank, ← rank_conjTranspose_mul_self, h, rank_one, Fintype.card_fin]
+
 /-- Every vector of `K_m(A, b)` is the sum of its components along the first `m` Arnoldi
 vectors. -/
 private theorem sum_star_lanczosVec_dotProduct_smul {m : ℕ} {v : ι → 𝕜}
@@ -332,18 +346,19 @@ theorem arnoldiBasis_mul_conjTranspose_mul {κ : Type*} {m : ℕ} {M : Matrix ι
 
 /-! ### The QR factorization of the Krylov matrix -/
 
-/-- The component `q_j* A^j b` of the `j`-th Krylov vector along the `j`-th Arnoldi vector is
-the length of the `j`-th Gram–Schmidt residual. -/
-private theorem star_lanczosVec_dotProduct_pow_mulVec (j : ℕ) :
-    star (lanczosVec A b j) ⬝ᵥ ((A ^ j) *ᵥ b) = (‖gramSchmidt 𝕜 (krylovSeq A b) j‖ : 𝕜) := by
-  rw [dotProduct_comm, ← EuclideanSpace.inner_toLp_toLp, toLp_lanczosVec]
-  exact inner_gramSchmidtNormed_eq_norm _ j
-
-private theorem norm_gramSchmidt_krylovSeq_pos {j : ℕ}
-    (hj : j < finrank 𝕜 (krylov A b (Fintype.card ι))) :
-    0 < ‖gramSchmidt 𝕜 (krylovSeq A b) j‖ := by
-  rw [norm_pos_iff, ne_eq, gramSchmidt_krylovSeq_eq_zero_iff, not_le]
-  exact hj
+/-- `A ^ j b` is a positive multiple of the `j`-th Arnoldi vector up to an element of
+`K_j(A, b)`. From the grade of `b` on the Arnoldi vector is `0` and the multiple is arbitrary. -/
+theorem exists_pos_pow_mulVec_sub_smul_lanczosVec_mem (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (j : ℕ) :
+    ∃ r : 𝕜, 0 < r ∧ (A ^ j) *ᵥ b - r • lanczosVec A b j ∈ krylov A b j := by
+  obtain ⟨r, hr, hrg⟩ : ∃ r : 𝕜, 0 < r ∧
+      r • gramSchmidtNormed 𝕜 (krylovSeq A b) j = gramSchmidt 𝕜 (krylovSeq A b) j := by
+    rcases eq_or_ne (gramSchmidt 𝕜 (krylovSeq A b) j) 0 with h0 | h0
+    · exact ⟨1, one_pos, by simp [gramSchmidtNormed, h0]⟩
+    · exact ⟨‖gramSchmidt 𝕜 (krylovSeq A b) j‖, RCLike.ofReal_pos.2 (norm_pos_iff.2 h0),
+        smul_inv_smul₀ (RCLike.ofReal_ne_zero.2 (norm_ne_zero_iff.2 h0)) _⟩
+  have hmem := mem_span_krylovSeq_iff.1 (sub_gramSchmidt_mem_span_Iio (𝕜 := 𝕜) (krylovSeq A b) j)
+  rw [← hrg, ← toLp_lanczosVec] at hmem
+  exact ⟨r, hr, hmem⟩
 
 /-- **Krylov QR.** The Krylov matrix with columns `b, A b, …, A^(m−1) b` is `Q_m R_m` with `R_m`
 upper triangular with positive diagonal. When `dim K_m(A, b) = m` this is its QR factorization;
@@ -368,13 +383,13 @@ theorem exists_krylovColumns_eq_arnoldiBasis_mul (A : Matrix ι ι 𝕜) (b : ι
     rw [Matrix.add_apply, hR, Matrix.diagonal_apply_ne d hij, add_zero]
     exact star_lanczosVec_dotProduct_of_mem_krylov_of_le hji
       (pow_mulVec_mem_krylov (Nat.lt_add_one _))
-  · rw [Matrix.add_apply, hR, star_lanczosVec_dotProduct_pow_mulVec, Matrix.diagonal_apply_eq]
+  · rw [Matrix.add_apply, hR, Matrix.diagonal_apply_eq]
     by_cases hi : lanczosVec A b i = 0
-    · have hg : gramSchmidt 𝕜 (krylovSeq A b) i = 0 :=
-        gramSchmidt_krylovSeq_eq_zero_iff.2 (lanczosVec_eq_zero_iff.1 hi)
-      simp [d, hi, hg]
-    · simp only [d, hi, ite_false, add_zero, RCLike.ofReal_pos]
-      exact norm_gramSchmidt_krylovSeq_pos (lanczosVec_ne_zero_iff.1 hi)
+    · simp [d, hi]
+    · obtain ⟨r, hr, hmem⟩ := exists_pos_pow_mulVec_sub_smul_lanczosVec_mem A b i
+      have h := star_lanczosVec_dotProduct_of_mem_krylov hmem
+      rw [dotProduct_sub, dotProduct_smul, star_lanczosVec_dotProduct_self hi, sub_eq_zero] at h
+      simpa [d, hi, h] using hr
   · rw [Matrix.mul_add, hd, add_zero]
     exact (arnoldiBasis_mul_conjTranspose_mul fun j ↦ pow_mulVec_mem_krylov j.is_lt).symm
 
@@ -443,45 +458,37 @@ theorem lanczosMatrix_isUpperHessenberg (A : Matrix ι ι 𝕜) (b : ι → 𝕜
   rw [← arnoldiMatrix_castSucc]
   exact arnoldiMatrix_apply_eq_zero_of_succ_lt hij
 
-/-- The subdiagonal entry `q_(j+1)* A q_j` is the ratio of the lengths of the Gram–Schmidt
-residuals of `A^(j+1) b` and `A^j b`. -/
-private theorem star_lanczosVec_succ_dotProduct_mulVec_eq (j : ℕ) :
-    star (lanczosVec A b (j + 1)) ⬝ᵥ (A *ᵥ lanczosVec A b j) =
-      ((‖gramSchmidt 𝕜 (krylovSeq A b) (j + 1)‖ / ‖gramSchmidt 𝕜 (krylovSeq A b) j‖ : ℝ) : 𝕜) := by
-  set f := krylovSeq A b
-  -- `q_j = ‖g_j‖⁻¹ (A^j b - u)` for the Gram–Schmidt correction `u = A^j b - g_j ∈ K_j(A, b)`.
-  obtain ⟨u, hu, hq⟩ : ∃ u ∈ krylov A b j,
-      lanczosVec A b j = (‖gramSchmidt 𝕜 f j‖ : 𝕜)⁻¹ • ((A ^ j) *ᵥ b - u) := by
-    refine ⟨_, mem_span_krylovSeq_iff.1 (sub_gramSchmidt_mem_span_Iio f j), ?_⟩
-    rw [← WithLp.ofLp_toLp 2 (lanczosVec A b j), toLp_lanczosVec, gramSchmidtNormed,
-      WithLp.ofLp_smul, WithLp.ofLp_sub, ofLp_krylovSeq, sub_sub_cancel]
-  -- `A u ∈ K_(j+1)(A, b)` is orthogonal to `q_(j+1)`, so only `A^(j+1) b` contributes.
-  have hAu : star (lanczosVec A b (j + 1)) ⬝ᵥ (A *ᵥ u) = 0 :=
-    star_lanczosVec_dotProduct_of_mem_krylov (mulVec_mem_krylov_succ hu)
-  have hpow : A *ᵥ ((A ^ j) *ᵥ b) = (A ^ (j + 1)) *ᵥ b := by
-    rw [mulVec_mulVec, pow_succ']
-  simp only [hq, mulVec_smul, mulVec_sub, hpow, dotProduct_smul, dotProduct_sub, hAu, sub_zero,
-    star_lanczosVec_dotProduct_pow_mulVec, smul_eq_mul]
-  push_cast
-  ring
+/-- The subdiagonal entry `q_(j+1)* A q_j` is a positive multiple of the squared length of
+`q_(j+1)`. -/
+private theorem exists_pos_star_lanczosVec_succ_dotProduct_mulVec (A : Matrix ι ι 𝕜) (b : ι → 𝕜)
+    (j : ℕ) : ∃ c : 𝕜, 0 < c ∧ star (lanczosVec A b (j + 1)) ⬝ᵥ (A *ᵥ lanczosVec A b j) =
+      c * (star (lanczosVec A b (j + 1)) ⬝ᵥ lanczosVec A b (j + 1)) := by
+  obtain ⟨r, hr, hmem⟩ := exists_pos_pow_mulVec_sub_smul_lanczosVec_mem A b j
+  obtain ⟨s, hs, hmem'⟩ := exists_pos_pow_mulVec_sub_smul_lanczosVec_mem A b (j + 1)
+  -- Both `A (A^j b - r q_j)` and `A^(j+1) b - s q_(j+1)` are orthogonal to `q_(j+1)`.
+  have h := star_lanczosVec_dotProduct_of_mem_krylov (mulVec_mem_krylov_succ hmem)
+  have h' := star_lanczosVec_dotProduct_of_mem_krylov hmem'
+  simp only [mulVec_sub, mulVec_mulVec, ← pow_succ', mulVec_smul, dotProduct_sub, dotProduct_smul,
+    sub_eq_zero, smul_eq_mul] at h h'
+  rw [h] at h'
+  refine ⟨r⁻¹ * s, mul_pos (RCLike.inv_pos_of_pos hr) hs, ?_⟩
+  rw [mul_assoc, ← h', inv_mul_cancel_left₀ hr.ne']
 
 /-- The subdiagonal entries `q_(j+1)* A q_j` of the Arnoldi process are real and nonnegative. -/
 theorem star_lanczosVec_succ_dotProduct_mulVec_nonneg (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (j : ℕ) :
     0 ≤ star (lanczosVec A b (j + 1)) ⬝ᵥ (A *ᵥ lanczosVec A b j) := by
-  rw [star_lanczosVec_succ_dotProduct_mulVec_eq, RCLike.ofReal_nonneg]
-  positivity
+  obtain ⟨c, hc, h⟩ := exists_pos_star_lanczosVec_succ_dotProduct_mulVec A b j
+  exact h ▸ mul_nonneg hc.le (dotProduct_star_self_nonneg _)
 
 /-- The subdiagonal entry `q_(j+1)* A q_j` is positive exactly when `j + 1` is below the grade
 of `b`. -/
 theorem star_lanczosVec_succ_dotProduct_mulVec_pos_iff {j : ℕ} :
     0 < star (lanczosVec A b (j + 1)) ⬝ᵥ (A *ᵥ lanczosVec A b j) ↔
       j + 1 < finrank 𝕜 (krylov A b (Fintype.card ι)) := by
-  rw [star_lanczosVec_succ_dotProduct_mulVec_eq, RCLike.ofReal_pos]
-  refine ⟨fun h ↦ ?_, fun h ↦ div_pos (norm_gramSchmidt_krylovSeq_pos h)
-    (norm_gramSchmidt_krylovSeq_pos (by omega))⟩
-  by_contra hj
-  rw [gramSchmidt_krylovSeq_eq_zero_iff.2 (not_lt.1 hj), norm_zero, zero_div] at h
-  exact h.false
+  obtain ⟨c, hc, h⟩ := exists_pos_star_lanczosVec_succ_dotProduct_mulVec A b j
+  rw [h, ← lanczosVec_ne_zero_iff]
+  refine ⟨fun hpos h0 ↦ by simp [h0] at hpos, fun h0 ↦ ?_⟩
+  rwa [star_lanczosVec_dotProduct_self h0, mul_one]
 
 /-- The subdiagonal entries of `H_m` are real and nonnegative. -/
 theorem lanczosMatrix_apply_nonneg_of_eq_succ (A : Matrix ι ι 𝕜) (b : ι → 𝕜) {m : ℕ} {i j : Fin m}
@@ -506,16 +513,12 @@ theorem lanczosMatrix_isUnreducedHessenberg {m : ℕ} (hm : finrank 𝕜 (krylov
 /-! ### Ritz values at an invariant Krylov space -/
 
 /-- If `dim K_m(A, b) = m` and `K_(m+1)(A, b) = K_m(A, b)`, every eigenvalue of `H_m` is an
-eigenvalue of `A`: an eigenvector `v` of `H_m` gives the eigenvector `Q_m v` of `A`. -/
+eigenvalue of `A`, since `A Q_m = Q_m H_m` with `Q_m` injective. -/
 theorem spectrum_lanczosMatrix_subset {m : ℕ} (hm : finrank 𝕜 (krylov A b m) = m)
     (hinv : krylov A b (m + 1) = krylov A b m) :
-    spectrum 𝕜 (lanczosMatrix A b m) ⊆ spectrum 𝕜 A := by
-  intro μ hμ
-  obtain ⟨v, hv, hHv⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1 hμ
-  refine mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨arnoldiBasis A b m *ᵥ v, fun h ↦ hv ?_, ?_⟩
-  · exact mulVec_injective_of_mul_eq_one (conjTranspose_arnoldiBasis_mul_arnoldiBasis hm)
-      (by rw [h, mulVec_zero])
-  · rw [mulVec_mulVec, mul_arnoldiBasis_of_krylov_succ_eq hinv, ← mulVec_mulVec, hHv,
-      mulVec_smul]
+    spectrum 𝕜 (lanczosMatrix A b m) ⊆ spectrum 𝕜 A :=
+  spectrum_subset_of_mul_eq_mul
+    (mulVec_injective_of_mul_eq_one (conjTranspose_arnoldiBasis_mul_arnoldiBasis hm))
+    (mul_arnoldiBasis_of_krylov_succ_eq hinv)
 
 end Matrix
