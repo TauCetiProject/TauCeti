@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.NNReal.Defs
-import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Linarith
 
@@ -33,8 +33,7 @@ time to the next holds with every positive constant.
 
 public section
 
-open Filter
-open scoped NNReal Topology
+open scoped NNReal
 
 namespace TauCeti.HadamardPerron
 
@@ -63,10 +62,8 @@ theorem contraction_induction {P : ℤ → ℝ → Prop} {κ C : ℝ} (hκ : κ 
         (ih _ _ (lt_add_of_pos_right _ hd)) ?_
       rw [mul_add]
       linarith [mul_le_of_le_one_left hd.le hκ.le]
-  have hlim : Tendsto (fun L : ℕ ↦ κ ^ L * C) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hκ₀ hκ).mul_const C
-  obtain ⟨L, hL⟩ := (hlim.eventually_lt_const hc).exists
-  exact key L n c hL
+  obtain ⟨L, hL⟩ := exists_pow_lt_of_lt_one (div_pos hc hC) hκ
+  exact key L n c ((lt_div_iff₀ hC).1 hL)
 
 /-- The complementary cone increment rate `λ′` after a derivative perturbation
 (Climenhaga–Pesin 2016, Theorem 11.1). -/

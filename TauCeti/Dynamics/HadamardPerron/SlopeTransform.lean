@@ -162,10 +162,9 @@ theorem norm_fst_apply_sub_le_of_opNorm_le (hσ : ‖σ‖ ≤ γ) (u : U) :
 the first component by at least `μ - (1 + γ) δ`. -/
 theorem mul_norm_le_norm_fst_apply (hσ : ‖σ‖ ≤ γ) (u : U) :
     (μ - (1 + γ) * δ) * ‖u‖ ≤ ‖(T (u, σ u)).1‖ := by
-  have h₁ := norm_fst_apply_sub_le_of_opNorm_le hT hσ u
-  have h₂ := norm_sub_norm_le (A u) (T (u, σ u)).1
-  rw [norm_sub_rev] at h₂
-  linarith [(hT 0).le_norm_apply u]
+  have hw : (u, σ u) ∈ ball (0 : U × S) (‖(u, σ u)‖ + 1) := by simp
+  simpa using (hT _).mul_norm_fst_sub_le_norm_fst_sub hw (mem_ball_self (by positivity))
+    (by simpa using σ.le_of_opNorm_le hσ u)
 
 /-- On the plane of a slope of norm at most `γ`, the norm of the second component of `T` is at most
 `λ γ + δ (1 + γ)` times the norm of the first component of the argument. -/
@@ -208,9 +207,10 @@ theorem isInvertible_fst_comp_iff (hexp : 0 < μ - (1 + γ) * δ) (hσ : ‖σ�
     have h₂ : ‖t • (L u - A u)‖ ≤ ‖L u - A u‖ := by
       rw [norm_smul, Real.norm_of_nonneg ht₀]
       exact mul_le_of_le_one_left (norm_nonneg _) ht₁
-    have h₃ : AffineMap.lineMap A L t u = A u + t • (L u - A u) := by
-      simp only [AffineMap.lineMap_apply_module, add_apply, smul_apply]
-      module
+    have h₃ : AffineMap.lineMap A L t u = A u + t • (L u - A u) :=
+      sub_eq_iff_eq_add'.1 (by
+        simpa only [AffineMap.lineMap_apply_zero, sub_zero] using
+          lineMap_apply_sub_lineMap_apply A L t 0 u)
     rw [le_inv_mul_iff₀ hexp, h₃]
     rw [hL] at h₂ ⊢
     linarith [(hT 0).le_norm_apply u, norm_le_add_norm_add (A u) (t • ((T (u, σ u)).1 - A u))]

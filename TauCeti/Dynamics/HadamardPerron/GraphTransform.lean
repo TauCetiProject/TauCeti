@@ -157,13 +157,9 @@ include hf hγ hφ
 /-- Between two points of the graph of a graph map, `f` multiplies the norm of the difference of the
 unstable components by at least `μ - (1 + γ) δ`. -/
 theorem mul_norm_sub_le_norm_fst_sub {x y : U} (hx : x ∈ ball 0 r) (hy : y ∈ ball 0 r) :
-    (μ - (1 + γ) * δ) * ‖x - y‖ ≤ ‖(f (x, φ x)).1 - (f (y, φ y)).1‖ := by
-  have h₁ := hf.norm_fst_sub_sub_le (hφ.mk_mem_ball hγ hx) (hφ.mk_mem_ball hγ hy)
+    (μ - (1 + γ) * δ) * ‖x - y‖ ≤ ‖(f (x, φ x)).1 - (f (y, φ y)).1‖ :=
+  hf.mul_norm_fst_sub_le_norm_fst_sub (hφ.mk_mem_ball hγ hx) (hφ.mk_mem_ball hγ hy)
     (hφ.norm_sub_le hx hy)
-  have h₂ := norm_sub_norm_le (A (x - y)) ((f (x, φ x)).1 - (f (y, φ y)).1)
-  rw [norm_sub_rev] at h₁
-  dsimp only at h₁
-  linarith [hf.le_norm_apply (x - y)]
 
 /-- **Lower bound for distances on graphs.** Between two points of the graph of a graph map, `f`
 multiplies the distance by at least `μ - (1 + γ) δ`. So `f` expands distances on the graph when this

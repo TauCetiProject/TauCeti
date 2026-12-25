@@ -40,6 +40,8 @@ most `δ (‖Δx‖ + ‖Δy‖)`. The linear map `A` is not assumed surjective.
 * `TauCeti.HadamardPerron.IsPerturbedSplit.norm_fst_sub_sub_le`: on the unstable cone of
   differences, the unstable component of a perturbed split map changes by the linear part up to an
   error of `(1 + γ) δ ‖Δx‖`.
+* `TauCeti.HadamardPerron.IsPerturbedSplit.mul_norm_fst_sub_le_norm_fst_sub`: so the norm of the
+  change is at least `(μ - (1 + γ) δ) ‖Δx‖`, without the smallness condition of `cone_step`.
 * `TauCeti.HadamardPerron.IsPerturbedSplit.cone_step`: a perturbed split map sends the unstable cone
   of differences into itself and multiplies the norm of the unstable component by at least
   `μ - (1 + γ) δ`, which is an expansion when this factor exceeds one.
@@ -270,6 +272,17 @@ theorem norm_fst_sub_sub_le (hf : IsPerturbedSplit A B μ lam δ r f) {z z' : U 
   rw [map_sub, sub_sub_sub_comm]
   refine (hf.norm_fst_sub_le z hz z' hz').trans ?_
   linarith [mul_le_mul_of_nonneg_left hcone δ.coe_nonneg]
+
+/-- If the difference `(Δx, Δy)` of two points of the box satisfies `‖Δy‖ ≤ γ ‖Δx‖`, the difference
+of the unstable components of their images has norm at least `(μ - (1 + γ) δ) ‖Δx‖`. Unlike
+`cone_step`, this does not need the smallness condition `δ (1 + γ) ^ 2 ≤ γ (μ - λ)`. -/
+theorem mul_norm_fst_sub_le_norm_fst_sub (hf : IsPerturbedSplit A B μ lam δ r f) {z z' : U × S}
+    (hz : z ∈ ball 0 r) (hz' : z' ∈ ball 0 r) (hcone : ‖z.2 - z'.2‖ ≤ γ * ‖z.1 - z'.1‖) :
+    (μ - (1 + γ) * δ) * ‖z.1 - z'.1‖ ≤ ‖(f z).1 - (f z').1‖ := by
+  have h₁ := hf.norm_fst_sub_sub_le hz hz' hcone
+  have h₂ := norm_sub_norm_le (A (z.1 - z'.1)) ((f z).1 - (f z').1)
+  rw [norm_sub_rev] at h₁
+  linarith [hf.le_norm_apply (z.1 - z'.1)]
 
 /-- **Invariance of the unstable cones.** Assume the smallness condition
 `δ (1 + γ) ^ 2 ≤ γ (μ - λ)`, which is `RateConditions.cone_gap`. If the difference `(Δx, Δy)` of two
