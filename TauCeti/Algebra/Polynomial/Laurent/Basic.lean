@@ -86,6 +86,8 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
   `a`; over `ℤ`, by integer scalar multiplication.
 * `TauCeti.map_smul_eq_laurentEval_smul`: a linear map turning `T` into a unit turns every
   Laurent scalar into its value at that unit.
+* `TauCeti.map_smul_of_map_T_one_smul`: compatibility with a Laurent algebra map can be
+  checked on the variable.
 -/
 
 public section
@@ -451,6 +453,14 @@ theorem map_smul_eq_laurentEval_smul (ε : Sˣ) (f : N →ₗ[R] A)
   | C_mul_T n a =>
       rw [mul_smul, laurentPolynomialC_smul]
       simp [hT, mul_smul, algebraMap_smul]
+
+/-- An `R`-linear map respects all Laurent scalars through `φ` if it respects the action
+of the Laurent variable. The target algebra need not be commutative. -/
+theorem map_smul_of_map_T_one_smul (φ : R[T;T⁻¹] →ₐ[R] S) (f : N →ₗ[R] A)
+    (hf : ∀ x, f ((T 1 : R[T;T⁻¹]) • x) = φ (T 1) • f x) (p : R[T;T⁻¹]) (x : N) :
+    f (p • x) = φ p • f x := by
+  rw [map_smul_eq_laurentEval_smul (laurentEvalEquiv.symm φ) f
+    (fun y => by rw [laurentEvalEquiv_symm_apply, hf]), laurentEval_laurentEvalEquiv_symm]
 
 end ScalarCompatibility
 
