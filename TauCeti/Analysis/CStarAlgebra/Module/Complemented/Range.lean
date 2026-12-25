@@ -102,6 +102,14 @@ theorem coe_rangeUnitary_apply (hV : V.adjoint.comp V = .id B E) (x : E) :
   (congrArg Subtype.val (CStarModuleUnitary.ofSurjective_apply _ _ _ x)).trans
     (V.coe_rangeRestrict_apply x)
 
+/-- The inverse of the unitary from `E` onto the range of `V` is the restriction of `V*`. -/
+@[simp]
+theorem rangeUnitary_symm_apply (hV : V.adjoint.comp V = .id B E) (y : V.rangeSubmodule) :
+    (rangeUnitary hV).symm y = V.adjoint (y : F) := by
+  rw [CStarModuleUnitary.symm_apply_eq, Subtype.ext_iff, coe_rangeUnitary_apply]
+  obtain ⟨x, hx⟩ := mem_rangeSubmodule.mp y.property
+  rw [← hx, ← comp_apply V.adjoint V, hV, id_apply]
+
 section OrthogonalRangeProd
 
 variable [StarOrderedRing B]
@@ -123,8 +131,8 @@ noncomputable def orthogonalRangeProdUnitary (hV : V.adjoint.comp V = .id B E) :
       have hz' (u : V.rangeSubmodule.orthogonal) (x : E) : inner B (u : F) (V x) = 0 :=
         CStarSubmodule.mem_orthogonal'.mp u.property _ (mem_rangeSubmodule.mpr ⟨x, rfl⟩)
       rw [CStarModule.inner_add_left, CStarModule.inner_add_right, CStarModule.inner_add_right, hz,
-        hz', add_zero, zero_add, (adjoint_comp_self_eq_id_iff_inner_map_map V).mp hV, prod_inner]
-      rfl
+        hz', add_zero, zero_add, (adjoint_comp_self_eq_id_iff_inner_map_map V).mp hV, prod_inner,
+        CStarSubmodule.inner_coe]
 
 @[simp]
 theorem orthogonalRangeProdUnitary_apply (hV : V.adjoint.comp V = .id B E)

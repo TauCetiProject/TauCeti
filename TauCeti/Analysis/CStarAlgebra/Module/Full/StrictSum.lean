@@ -21,7 +21,8 @@ topology of the multiplier algebra `𝓜(ℂ, A)`
 (`CStarModule.IsFull.exists_seq_hasSum_inner_eq_one`,
 and `CStarModule.IsFull.exists_seq_hasSum_unop_inner_eq_one` for right modules). The existence of
 such a sequence characterizes the full modules over σ-unital C⋆-algebras
-(`CStarModule.isFull_and_exists_isStrictlyPositive_iff`).
+(`CStarModule.isFull_and_exists_isStrictlyPositive_iff`, and
+`CStarModule.isFull_mulOpposite_and_exists_isStrictlyPositive_iff` for right modules).
 
 ## The proof
 
@@ -107,17 +108,9 @@ theorem IsFull.exists_seq_isStrictlyPositive_tsum_inner (hE : IsFull A E)
     rw [inner_smul_left_complex, inner_smul_right_complex, map_smul, map_smul, smul_eq_zero,
       smul_eq_zero] at hn
     simpa [(hc₀ n).ne'] using hn
-  have hker : closure (Submodule.span ℂ (Set.range fun n ↦ ⟪z n, z n⟫_A) : Set A) ⊆
-      {a | φ a = 0} := by
-    refine closure_minimal (fun a ha ↦ ?_) (isClosed_eq (map_continuous φ) continuous_const)
-    induction ha using Submodule.span_induction with
-    | mem a ha =>
-      obtain ⟨n, rfl⟩ := ha
-      exact hφz n
-    | zero => exact map_zero φ
-    | add a b _ _ ha hb => rw [Set.mem_ofPred_eq, map_add, ha, hb, add_zero]
-    | smul c a _ ha => rw [Set.mem_ofPred_eq, map_smul, ha, smul_zero]
-  exact hker hz
+  refine ContinuousLinearMap.eqOn_closure_span (f := φ.toContinuousLinearMap) (g := 0) ?_ hz
+  rintro _ ⟨n, rfl⟩
+  exact hφz n
 
 /-- A full Hilbert module over a σ-unital C⋆-algebra contains a sequence `x` with
 `∑ n, ⟪x n, x n⟫_A * a = a` for every `a : A`. -/
@@ -196,23 +189,28 @@ section RightModule
 
 variable [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Aᵐᵒᵖ E] [CStarModule Aᵐᵒᵖ E]
 
+/-- A right Hilbert `A`-module `E` is full and `A` is σ-unital if and only if there is a sequence in
+`E` whose inner squares sum strictly to `1` in the multiplier algebra of `A`. -/
+theorem isFull_mulOpposite_and_exists_isStrictlyPositive_iff :
+    (IsFull Aᵐᵒᵖ E ∧ ∃ h : A, CStarAlgebra.IsStrictlyPositive h) ↔
+      ∃ x : ℕ → E, HasSum (fun n ↦ ((unop (inner Aᵐᵒᵖ (x n) (x n)) : A) : 𝓜ₛ(ℂ, A))) 1 := by
+  -- a sequential left approximate unit of `A` is a right one of `Aᵐᵒᵖ`
+  have hA : (∃ h : A, CStarAlgebra.IsStrictlyPositive h) ↔
+      ∃ h : Aᵐᵒᵖ, CStarAlgebra.IsStrictlyPositive h := by
+    rw [CStarAlgebra.exists_isStrictlyPositive_iff_exists_seq_tendsto_mul_right,
+      CStarAlgebra.exists_isStrictlyPositive_iff_exists_seq_tendsto_mul_left]
+    exact ⟨fun ⟨u, hu⟩ ↦ ⟨fun n ↦ op (u n), fun a ↦ (continuous_op.tendsto _).comp (hu a.unop)⟩,
+      fun ⟨u, hu⟩ ↦ ⟨fun n ↦ unop (u n), fun a ↦ (continuous_unop.tendsto _).comp (hu (op a))⟩⟩
+  simp only [hA, isFull_and_exists_isStrictlyPositive_iff,
+    DoubleCentralizerStrict.hasSum_coe_unop_one_iff]
+
 /-- **Vectors whose inner products sum strictly to one**, for right modules. Let `A` be a σ-unital
 C⋆-algebra and `E` a full right Hilbert `A`-module. There is a sequence `x` in `E` for which
 `∑ n, ⟨x n, x n⟩_A` converges to `1` in the strict topology of the multiplier algebra of `A`. -/
 theorem IsFull.exists_seq_hasSum_unop_inner_eq_one (hE : IsFull Aᵐᵒᵖ E)
     (hA : ∃ h : A, CStarAlgebra.IsStrictlyPositive h) :
-    ∃ x : ℕ → E, HasSum (fun n ↦ ((unop (inner Aᵐᵒᵖ (x n) (x n)) : A) : 𝓜ₛ(ℂ, A))) 1 := by
-  -- a sequential left approximate unit of `A` is a right one of `Aᵐᵒᵖ`
-  have hA' : ∃ h : Aᵐᵒᵖ, CStarAlgebra.IsStrictlyPositive h := by
-    obtain ⟨u, hu⟩ := CStarAlgebra.exists_isStrictlyPositive_iff_exists_seq_tendsto_mul_right.mp hA
-    exact CStarAlgebra.exists_isStrictlyPositive_iff_exists_seq_tendsto_mul_left.mpr
-      ⟨fun n ↦ op (u n), fun a ↦ (continuous_op.tendsto _).comp (hu a.unop)⟩
-  obtain ⟨x, hx⟩ := hE.exists_seq_hasSum_inner_mul hA'
-  have hsa (n : ℕ) : IsSelfAdjoint (unop (inner Aᵐᵒᵖ (x n) (x n))) :=
-    .of_nonneg (unop_nonneg.mpr inner_self_nonneg)
-  refine ⟨x, (DoubleCentralizerStrict.hasSum_coe_one_iff hsa).mpr fun a ↦ ?_⟩
-  have h := ((hx (op (star a))).map opAddEquiv.symm continuous_unop).star
-  simpa [Function.comp_def, (hsa _).star_eq] using h
+    ∃ x : ℕ → E, HasSum (fun n ↦ ((unop (inner Aᵐᵒᵖ (x n) (x n)) : A) : 𝓜ₛ(ℂ, A))) 1 :=
+  isFull_mulOpposite_and_exists_isStrictlyPositive_iff.mp ⟨hE, hA⟩
 
 end RightModule
 

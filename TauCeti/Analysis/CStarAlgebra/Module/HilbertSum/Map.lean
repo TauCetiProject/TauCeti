@@ -16,8 +16,9 @@ type.
 
 * `TauCeti.hilbertSum.map T hT`: a uniformly bounded family of adjointable maps `T i : E i → F i`
   acts coordinatewise as an adjointable map, with adjoint `map (fun i ↦ (T i).adjoint)`
-  (`TauCeti.hilbertSum.adjoint_map`). If every `T i` is an isometry, so is `map T hT`
-  (`TauCeti.hilbertSum.adjoint_comp_map_eq_id`).
+  (`TauCeti.hilbertSum.adjoint_map`) and with the same norm bound
+  (`TauCeti.hilbertSum.norm_map_le`). If every `T i` is an isometry, so is `map T hT`
+  (`TauCeti.hilbertSum.adjoint_map_comp_map_eq_id`).
 * `TauCeti.hilbertSum.reindex A E e`: relabelling along an equivalence `e : ι ≃ κ` is a module
   unitary.
 * `TauCeti.hilbertSum.sigmaUnitary A E`: the Hilbert direct sum over a sigma type is the
@@ -57,12 +58,28 @@ private theorem inner_map_map_le {T : ∀ i, AdjointableMap A (E i) (F i)} {C : 
   ((T i).inner_map_map_le_norm_sq_smul (x i)).trans <|
     smul_le_smul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) (hT i) 2) inner_self_nonneg
 
-/-- A uniformly bounded family of adjointable maps sends the Hilbert direct sum to itself. -/
+/-- If `‖T i‖ ≤ C` for all `i`, then for `x` in the Hilbert direct sum of the `E i` the family
+`(T i (x i))_i` lies in the Hilbert direct sum of the `F i`. -/
 theorem map_mem {T : ∀ i, AdjointableMap A (E i) (F i)} {C : ℝ} (hT : ∀ i, ‖T i‖ ≤ C)
     (x : hilbertSum A E) :
     ((fun i ↦ T i (x i) : ∀ i, F i) : HilbertSumCarrier F) ∈ hilbertSum A F :=
   mem_hilbertSum_iff.mpr <| CStarAlgebra.summable_of_nonneg_of_le (fun _ ↦ inner_self_nonneg)
     (inner_map_map_le hT x) ((summable_inner_self x).const_smul (C ^ 2))
+
+/-- The coordinatewise image of `x` under a family bounded by `C` has norm at most `|C| * ‖x‖`. -/
+private theorem norm_mk_map_le {T : ∀ i, AdjointableMap A (E i) (F i)} {C : ℝ}
+    (hT : ∀ i, ‖T i‖ ≤ C) (x : hilbertSum A E) :
+    ‖(⟨_, map_mem hT x⟩ : hilbertSum A F)‖ ≤ |C| * ‖x‖ := by
+  refine le_of_sq_le_sq (norm_sq_le_of_forall_sum_le _ fun s ↦ ?_) (by positivity)
+  calc ‖∑ i ∈ s, ⟪T i (x i), T i (x i)⟫_A‖ ≤ ‖C ^ 2 • ∑ i ∈ s, ⟪x i, x i⟫_A‖ := by
+        refine CStarAlgebra.norm_le_norm_of_le_of_nonneg ?_
+          (Finset.sum_nonneg fun _ _ ↦ inner_self_nonneg)
+        rw [Finset.smul_sum]
+        exact Finset.sum_le_sum fun i _ ↦ inner_map_map_le hT x i
+    _ ≤ (|C| * ‖x‖) ^ 2 := by
+        rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_pow, sq_abs]
+        gcongr
+        exact norm_sum_inner_self_le x s
 
 /-- The bounded linear map underlying `TauCeti.hilbertSum.map`. -/
 private noncomputable def mapCLM (T : ∀ i, AdjointableMap A (E i) (F i)) {C : ℝ}
@@ -70,17 +87,10 @@ private noncomputable def mapCLM (T : ∀ i, AdjointableMap A (E i) (F i)) {C : 
   LinearMap.mkContinuous
     { toFun x := ⟨_, map_mem hT x⟩
       map_add' x y := ext fun i ↦ map_add (T i) (x i) (y i)
-      map_smul' c x := ext fun i ↦ map_smul (T i) c (x i) } |C| fun x ↦ by
-    refine le_of_sq_le_sq (norm_sq_le_of_forall_sum_le _ fun s ↦ ?_) (by positivity)
-    calc ‖∑ i ∈ s, ⟪T i (x i), T i (x i)⟫_A‖ ≤ ‖C ^ 2 • ∑ i ∈ s, ⟪x i, x i⟫_A‖ := by
-          refine CStarAlgebra.norm_le_norm_of_le_of_nonneg ?_
-            (Finset.sum_nonneg fun _ _ ↦ inner_self_nonneg)
-          rw [Finset.smul_sum]
-          exact Finset.sum_le_sum fun i _ ↦ inner_map_map_le hT x i
-      _ ≤ (|C| * ‖x‖) ^ 2 := by
-          rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_pow, sq_abs]
-          gcongr
-          exact norm_sum_inner_self_le x s
+      map_smul' c x := ext fun i ↦ map_smul (T i) c (x i) } |C| (norm_mk_map_le hT)
+
+private theorem mapCLM_apply {T : ∀ i, AdjointableMap A (E i) (F i)} {C : ℝ}
+    (hT : ∀ i, ‖T i‖ ≤ C) (x : hilbertSum A E) (i : ι) : mapCLM T hT x i = T i (x i) := rfl
 
 /-- A family of adjointable maps `T i : E i → F i` with `‖T i‖ ≤ C` for all `i` acts coordinatewise
 on the Hilbert direct sums, as an adjointable map `x ↦ (T i (x i))_i`. -/
@@ -88,20 +98,28 @@ noncomputable def map (T : ∀ i, AdjointableMap A (E i) (F i)) {C : ℝ} (hT : 
     AdjointableMap A (hilbertSum A E) (hilbertSum A F) where
   toContinuousLinearMap := mapCLM T hT
   adjoint' := mapCLM (fun i ↦ (T i).adjoint) fun i ↦ (T i).norm_adjoint.trans_le (hT i)
-  inner_map_eq' x y := tsum_congr fun i ↦ ((T i).adjoint_inner_right (x i) (y i)).symm
+  inner_map_eq' x y := by
+    simp only [inner_def, mapCLM_apply, AdjointableMap.adjoint_inner_right]
 
 variable {T : ∀ i, AdjointableMap A (E i) (F i)} {C : ℝ} (hT : ∀ i, ‖T i‖ ≤ C)
 
 /-- The coordinates of `map T hT x` are the vectors `T i (x i)`. -/
 @[simp]
-theorem map_apply (x : hilbertSum A E) (i : ι) : map T hT x i = T i (x i) := (rfl)
+theorem map_apply (x : hilbertSum A E) (i : ι) : map T hT x i = T i (x i) :=
+  mapCLM_apply hT x i
 
 /-- The coordinates of `(map T hT)* y` are the vectors `(T i)* (y i)`. -/
 @[simp]
 theorem adjoint_map_apply (y : hilbertSum A F) (i : ι) :
-    (map T hT).adjoint y i = (T i).adjoint (y i) := by
-  rw [map, AdjointableMap.adjoint_mk_apply]
-  rfl
+    (map T hT).adjoint y i = (T i).adjoint (y i) :=
+  (DFunLike.congr_fun (AdjointableMap.adjoint_mk_apply _ _ _ y) i).trans (mapCLM_apply _ y i)
+
+/-- A coordinatewise map satisfies the norm bound of its coordinates. -/
+theorem norm_map_le (hC : 0 ≤ C) : ‖map T hT‖ ≤ C := by
+  refine AdjointableMap.opNorm_le_bound _ hC fun x ↦ ?_
+  have hx : map T hT x = ⟨_, map_mem hT x⟩ := ext (map_apply hT x)
+  rw [hx]
+  exact (norm_mk_map_le hT x).trans_eq (by rw [abs_of_nonneg hC])
 
 /-- The adjoint of a coordinatewise map is the coordinatewise map of the adjoints. -/
 theorem adjoint_map :
@@ -109,6 +127,13 @@ theorem adjoint_map :
       map (fun i ↦ (T i).adjoint) fun i ↦ (T i).norm_adjoint.trans_le (hT i) := by
   ext y i
   rw [adjoint_map_apply, map_apply]
+
+/-- The coordinatewise map of the identities is the identity. -/
+@[simp]
+theorem map_id (h : ∀ i, ‖AdjointableMap.id A (E i)‖ ≤ C) :
+    map (fun i ↦ .id A (E i)) h = .id A (hilbertSum A E) := by
+  ext x i
+  simp
 
 /-- Coordinatewise maps compose coordinatewise. -/
 theorem map_comp_map {S : ∀ i, AdjointableMap A (F i) (G i)} {D : ℝ} (hS : ∀ i, ‖S i‖ ≤ D)
@@ -127,7 +152,7 @@ theorem map_single [DecidableEq ι] (i : ι) (x : E i) :
   · simp [Pi.single_eq_of_ne hj]
 
 /-- A coordinatewise map of adjointable isometries is an adjointable isometry. -/
-theorem adjoint_comp_map_eq_id (h : ∀ i, (T i).adjoint.comp (T i) = .id A (E i)) :
+theorem adjoint_map_comp_map_eq_id (h : ∀ i, (T i).adjoint.comp (T i) = .id A (E i)) :
     (map T hT).adjoint.comp (map T hT) = .id A (hilbertSum A E) := by
   ext x i
   simpa using DFunLike.congr_fun (h i) (x i)
@@ -160,8 +185,9 @@ variable (A E) in
 /-- Relabelling the summands of a Hilbert direct sum along `e : ι ≃ κ`, as a module unitary. -/
 noncomputable def reindex (e : ι ≃ κ) :
     CStarModuleUnitary A (hilbertSum A E) (hilbertSum A fun k ↦ E (e.symm k)) :=
-  .ofSurjective _ (reindex_surjective e) fun x y ↦
-    e.symm.tsum_eq fun i ↦ ⟪x i, y i⟫_A
+  .ofSurjective _ (reindex_surjective e) fun x y ↦ by
+    simp only [inner_def, mk_apply]
+    exact e.symm.tsum_eq fun i ↦ ⟪x i, y i⟫_A
 
 /-- The coordinate of `reindex A E e x` at `k` is that of `x` at `e.symm k`. -/
 @[simp]
@@ -191,16 +217,21 @@ private theorem sigma_mem (x : hilbertSum A fun p : Σ i, κ i ↦ E p.1 p.2) (i
 private theorem sigma_mem' (x : hilbertSum A fun p : Σ i, κ i ↦ E p.1 p.2) :
     ((fun i ↦ ⟨_, sigma_mem x i⟩ : ∀ i, hilbertSum A (E i)) :
       HilbertSumCarrier fun i ↦ hilbertSum A (E i)) ∈ hilbertSum A fun i ↦ hilbertSum A (E i) :=
-  mem_hilbertSum_iff.mpr (summable_inner_self x).sigma
+  mem_hilbertSum_iff.mpr <| by
+    simpa only [inner_def, mk_apply] using (summable_inner_self x).sigma
 
 /-- The map `x ↦ ((x ⟨i, k⟩)_k)_i` underlying `TauCeti.hilbertSum.sigmaUnitary`. -/
 private noncomputable def toIterated (x : hilbertSum A fun p : Σ i, κ i ↦ E p.1 p.2) :
     hilbertSum A fun i ↦ hilbertSum A (E i) :=
   ⟨_, sigma_mem' x⟩
 
+private theorem toIterated_apply (x : hilbertSum A fun p : Σ i, κ i ↦ E p.1 p.2) (i : ι) (k : κ i) :
+    toIterated x i k = x ⟨i, k⟩ := rfl
+
 private theorem inner_toIterated (x y : hilbertSum A fun p : Σ i, κ i ↦ E p.1 p.2) :
-    ⟪toIterated x, toIterated y⟫_A = ⟪x, y⟫_A :=
-  ((summable_inner x y).tsum_sigma).symm
+    ⟪toIterated x, toIterated y⟫_A = ⟪x, y⟫_A := by
+  simp only [inner_def, toIterated_apply]
+  exact (summable_inner x y).tsum_sigma.symm
 
 private theorem toIterated_surjective :
     Function.Surjective (toIterated : (hilbertSum A fun p : Σ i, κ i ↦ E p.1 p.2) → _) := fun y ↦
@@ -220,8 +251,7 @@ noncomputable def sigmaUnitary :
 @[simp]
 theorem sigmaUnitary_apply (x : hilbertSum A fun p : Σ i, κ i ↦ E p.1 p.2) (i : ι) (k : κ i) :
     sigmaUnitary A E x i k = x ⟨i, k⟩ := by
-  rw [sigmaUnitary, CStarModuleUnitary.ofSurjective_apply]
-  rfl
+  rw [sigmaUnitary, CStarModuleUnitary.ofSurjective_apply, toIterated_apply]
 
 /-- The coordinate of `(sigmaUnitary A E).symm y` at `p` is that of `y` at `p.1` and `p.2`. -/
 @[simp]

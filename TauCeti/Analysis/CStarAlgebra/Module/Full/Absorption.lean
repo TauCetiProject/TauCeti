@@ -63,8 +63,8 @@ section StrictSum
 
 variable {ι : Type*} {x : ι → E}
 
-/-- If `∑ i, ⟨x i, x i⟩_A * a = a`, then the inner squares of the family `(x i a)_i` sum to
-`star a * a`. -/
+/-- If `∑ i, ⟨x i, x i⟩_A * a = a`, then for every `b` the inner products `⟨x i b, x i a⟩_A` sum to
+`⟨b, a⟩_A = star b * a`. -/
 private theorem hasSum_inner_smul_smul {a : A} (b : A)
     (hx : HasSum (fun i ↦ unop (inner Aᵐᵒᵖ (x i) (x i)) * a) a) :
     HasSum (fun i ↦ inner Aᵐᵒᵖ (op b • x i) (op a • x i)) (inner Aᵐᵒᵖ b a) := by
@@ -72,19 +72,6 @@ private theorem hasSum_inner_smul_smul {a : A} (b : A)
   refine ((hx.mul_left (star b)).map opAddEquiv continuous_op).congr_fun fun i ↦ ?_
   rw [inner_smul_left, inner_smul_right]
   exact unop_injective (by simp [mul_assoc])
-
-/-- If the finite partial sums of `∑ i, ⟨x i, x i⟩_A` have norm at most `1` and the inner squares
-of `z` are summable, then `∑ i, ⟨x i, z i⟩_A` converges in norm. -/
-private theorem summable_inner_of_forall_norm_sum_le
-    (hx : ∀ s : Finset ι, ‖∑ i ∈ s, inner Aᵐᵒᵖ (x i) (x i)‖ ≤ 1)
-    (z : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E) : Summable fun i ↦ inner Aᵐᵒᵖ (x i) (z i) := by
-  have hz := hilbertSum.summable_inner_self z
-  rw [summable_iff_vanishing_norm] at hz ⊢
-  intro ε hε
-  obtain ⟨s, hs⟩ := hz (ε ^ 2) (by positivity)
-  refine ⟨s, fun t ht ↦ lt_of_pow_lt_pow_left₀ 2 hε.le ?_⟩
-  exact (norm_sum_inner_sq_le t x ⇑z).trans_lt
-    ((mul_le_of_le_one_left (norm_nonneg _) (hx t)).trans_lt (hs t ht))
 
 /-- **The isometry defined by vectors whose inner products sum strictly to one.** Let `x` be a
 family in a right Hilbert `A`-module `E` with `∑ i, ⟨x i, x i⟩_A = 1` strictly in the multiplier
@@ -104,7 +91,8 @@ theorem exists_adjointableMap_hilbertSum_of_hasSum_unop_inner_eq_one
       hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E :=
     mem_hilbertSum_iff.mpr (hasSum_inner_smul_smul a (hx a)).summable
   have hsum (z : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E) :
-      Summable fun i ↦ inner Aᵐᵒᵖ (x i) (z i) := summable_inner_of_forall_norm_sum_le hx₁ z
+      Summable fun i ↦ inner Aᵐᵒᵖ (x i) (z i) :=
+    summable_inner_of_forall_norm_sum_le hx₁ (hilbertSum.summable_inner_self z)
   let T (a : A) : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E := ⟨_, hmem a⟩
   let S (z : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E) : A := unop (∑' i, inner Aᵐᵒᵖ (x i) (z i))
   have hTS (a : A) (z : hilbertSum Aᵐᵒᵖ fun _ : ι ↦ E) :
@@ -171,7 +159,7 @@ theorem IsFull.exists_adjoint_comp_self_eq_id_standardModule_hilbertSum (hE : Is
     (hilbertSum.sigmaUnitary Aᵐᵒᵖ fun _ _ : ℕ ↦ E).symm.trans
       (hilbertSum.reindex Aᵐᵒᵖ (fun _ : Σ _ : ℕ, ℕ ↦ E)
         ((Equiv.sigmaEquivProd ℕ ℕ).trans Nat.pairEquiv))
-  have hW := hilbertSum.adjoint_comp_map_eq_id (T := fun _ : ℕ ↦ V) (fun _ ↦ le_rfl) fun _ ↦ hV
+  have hW := hilbertSum.adjoint_map_comp_map_eq_id (T := fun _ : ℕ ↦ V) (fun _ ↦ le_rfl) fun _ ↦ hV
   refine ⟨U.toAdjointableMap.comp (hilbertSum.map (fun _ : ℕ ↦ V) fun _ ↦ le_rfl), ?_⟩
   rw [AdjointableMap.adjoint_comp, AdjointableMap.comp_assoc, ← AdjointableMap.comp_assoc _ _
     (hilbertSum.map _ _), U.adjoint_toAdjointableMap_comp_self, AdjointableMap.id_comp, hW]

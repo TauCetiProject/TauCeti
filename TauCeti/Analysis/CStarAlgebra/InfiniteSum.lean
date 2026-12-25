@@ -102,14 +102,10 @@ theorem hasSum_mul_of_nonneg {b : ι → A} (hb : ∀ i, 0 ≤ b i)
   have hδ : 0 < (ε / 2) ^ 2 / (‖a‖ + 1) := by positivity
   obtain ⟨s, hs⟩ := ha _ hδ
   refine ⟨s, fun t hst ↦ ?_⟩
-  have hicc (u : Finset ι) : ((∑ i ∈ u, b i : A) : A⁺¹) ∈ Set.Icc (0 : A⁺¹) 1 :=
-    CStarAlgebra.inr_mem_Icc_iff_norm_le.mpr ⟨Finset.sum_nonneg fun i _ ↦ hb i, hb₁ u⟩
-  have hle : ((∑ i ∈ s, b i : A) : A⁺¹) ≤ ((∑ i ∈ t, b i : A) : A⁺¹) :=
-    (inr_le_inr_iff ℂ).mpr (Finset.sum_le_sum_of_subset_of_nonneg hst fun i _ _ ↦ hb i)
-  -- the defect `a - B a` is controlled, for all `B ≥ ∑ i ∈ s, b i`, by its value at `s`
-  have key : ‖(a : A⁺¹) - ((∑ i ∈ t, b i : A) : A⁺¹) * (a : A⁺¹)‖ ≤ ε / 2 := by
-    refine CStarAlgebra.norm_sub_mul_self_le (a : A⁺¹) (hicc s).1 ⟨hle, (hicc t).2⟩
-      (by positivity) ?_
+  -- the defect `a - B * a` is controlled, for all `B ≥ ∑ i ∈ s, b i`, by its value at `s`
+  have key : ‖a - (∑ i ∈ t, b i) * a‖ ≤ ε / 2 := by
+    refine CStarAlgebra.norm_sub_mul_self_le_of_inr a (Finset.sum_nonneg fun i _ ↦ hb i)
+      (Finset.sum_le_sum_of_subset_of_nonneg hst fun i _ _ ↦ hb i) (hb₁ t) (by positivity) ?_
     have h : star (a : A⁺¹) * (1 - ((∑ i ∈ s, b i : A) : A⁺¹)) * (a : A⁺¹) =
         ((star a * (a - (∑ i ∈ s, b i) * a) : A) : A⁺¹) := by
       rw [inr_mul, inr_sub, inr_mul, inr_star, mul_assoc, sub_mul, one_mul]
@@ -123,7 +119,6 @@ theorem hasSum_mul_of_nonneg {b : ι → A} (hb : ∀ i, 0 ≤ b i)
           exact mul_le_of_le_one_right (by positivity)
             ((div_le_one (by positivity)).mpr (by linarith))
   rw [← Finset.sum_mul, dist_comm, dist_eq_norm]
-  rw [← inr_mul, ← inr_sub, norm_inr] at key
   linarith
 
 /-- If `b` is a family of nonnegative elements with `∑ i, b i * a = a` for every `a : A`, then the

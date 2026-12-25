@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.StrictlyPositive
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
+import TauCeti.Analysis.Normed.Ring.ApproximateUnit
 
 /-!
 # Compressions of a strictly positive element that sum to one
@@ -78,8 +79,7 @@ private theorem cfcₙ_root_mul_mul {h : A} (hh : 0 ≤ h) (n : ℕ) :
     cfcₙ (root n) h * h * cfcₙ (root n) h =
       cfcₙ (fun t ↦ (weight (n + 1) t - weight n t) * t) h := by
   have hr := (continuous_root n).continuousOn (s := quasispectrum ℝ≥0 h)
-  conv_lhs => rw [← cfcₙ_id' ℝ≥0 h]
-  rw [cfcₙ_id' ℝ≥0 h, ← funext (root_mul_mul_root n),
+  rw [← funext (root_mul_mul_root n),
     cfcₙ_mul (fun t ↦ root n t * t) (root n) h (hr.mul continuousOn_id)
       (by simp) hr (root_zero_right n),
     cfcₙ_mul (root n) (fun t ↦ t) h hr (root_zero_right n) continuousOn_id rfl, cfcₙ_id' ℝ≥0 h]
@@ -140,15 +140,8 @@ theorem IsStrictlyPositive.exists_seq_tendsto_sum_mul_mul {h : A}
       exact (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) (he N)).trans (he N))
   · rw [← tendsto_add_atTop_iff_nat 1]
     simp only [hsum]
-    have ht : Tendsto (fun N ↦ strictlyPositiveApproximateUnit h N * a) atTop (𝓝 a) :=
-      hh.isIncreasingApproximateUnit.tendsto_mul_right a
-    rw [tendsto_iff_norm_sub_tendsto_zero] at ht ⊢
-    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun N ↦ ?_) (by simpa using ht.add ht)
-    set e := strictlyPositiveApproximateUnit h N
-    calc ‖e * e * a - a‖ = ‖e * (e * a - a) + (e * a - a)‖ := by
-          rw [mul_sub, mul_assoc, sub_add_sub_cancel]
-      _ ≤ ‖e * a - a‖ + ‖e * a - a‖ := by
-          refine (norm_add_le _ _).trans (add_le_add_left ((norm_mul_le _ _).trans ?_) _)
-          exact mul_le_of_le_one_left (norm_nonneg _) (he N)
+    have hu := hh.isIncreasingApproximateUnit
+    exact tendsto_map'_iff.mp <| tendsto_map'_iff.mp <|
+      (hu.toIsApproximateUnit.map_mul_self hu.eventually_norm).tendsto_mul_right a
 
 end TauCeti.CStarAlgebra
