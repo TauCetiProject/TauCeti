@@ -36,14 +36,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   (D : CartanDatum ι X Y) {q : K} {σ : K →+* K} (hq : q ≠ 0)
   (hσ : σ q = q⁻¹) (hσ₂ : Function.Involutive σ)
 
-omit [DecidableEq ι] in
-include hq hσ in
-/-- An endomorphism of `K` that inverts `q` inverts the bicharacter `q^((αᵢ, αⱼ))`. -/
-theorem map_cartanBraiding_mul_cartanBraiding (i j : ι) :
-    σ (cartanBraiding D q i j) * cartanBraiding D q i j = 1 := by
-  rw [cartanBraiding_apply, map_zpow₀, map_pow, hσ, inv_pow, inv_zpow,
-    inv_mul_cancel₀ (zpow_ne_zero _ (pow_ne_zero _ hq))]
-
 namespace QuantizedEnvelopingAlgebra
 
 local notation "U" => QuantizedEnvelopingAlgebra D q

@@ -114,6 +114,13 @@ theorem cartanBraiding_inv_mul_cancel (D : CartanDatum ι X Y) {q : K} (hq : q �
   rw [cartanBraiding_apply, cartanBraiding_apply, inv_pow, inv_zpow]
   exact inv_mul_cancel₀ (zpow_ne_zero _ (pow_ne_zero _ hq))
 
+/-- An endomorphism of `K` that inverts `q ≠ 0` inverts the bicharacter at `q`. -/
+theorem map_cartanBraiding_mul_cartanBraiding (D : CartanDatum ι X Y) {q : K} {σ : K →+* K}
+    (hq : q ≠ 0) (hσ : σ q = q⁻¹) (i j : ι) :
+    σ (cartanBraiding D q i j) * cartanBraiding D q i j = 1 := by
+  rw [cartanBraiding_apply, map_zpow₀, map_pow, hσ, ← cartanBraiding_apply, ← cartanBraiding_apply,
+    cartanBraiding_inv_mul_cancel D hq]
+
 variable {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
   {D : CartanDatum ι X Y} {D' : CartanDatum ι X' Y'}
 

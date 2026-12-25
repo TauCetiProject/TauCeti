@@ -136,6 +136,7 @@ theorem kashiwaraBar_smul (x : U) (w : IrreducibleIntegrable D q lam) :
   LinearMap.map_smulₛₗ _ x w
 
 /-- `ψ_λ` is an involution. -/
+@[simp]
 theorem lusztigBar_lusztigBar (w : IrreducibleIntegrable D q lam) :
     lusztigBar D lam hq hσ hσ₂ (lusztigBar D lam hq hσ hσ₂ w) = w :=
   semilinearMap_semilinearMap _
@@ -143,6 +144,7 @@ theorem lusztigBar_lusztigBar (w : IrreducibleIntegrable D q lam) :
       rw [RingHom.coe_coe, QuantizedEnvelopingAlgebra.lusztigBar_lusztigBar]) w
 
 /-- Kashiwara's bar map of `V(λ)` is an involution. -/
+@[simp]
 theorem kashiwaraBar_kashiwaraBar (w : IrreducibleIntegrable D q lam) :
     kashiwaraBar D lam hq hσ hσ₂ (kashiwaraBar D lam hq hσ hσ₂ w) = w :=
   semilinearMap_semilinearMap _
@@ -150,11 +152,13 @@ theorem kashiwaraBar_kashiwaraBar (w : IrreducibleIntegrable D q lam) :
       rw [RingHom.coe_coe, QuantizedEnvelopingAlgebra.kashiwaraBar_kashiwaraBar]) w
 
 /-- `ψ_λ` is semilinear along `σ`. -/
+@[simp]
 theorem lusztigBar_scalar_smul (c : K) (w : IrreducibleIntegrable D q lam) :
     lusztigBar D lam hq hσ hσ₂ (c • w) = σ c • lusztigBar D lam hq hσ hσ₂ w := by
   rw [← algebraMap_smul U c, lusztigBar_smul, lusztigBar_algebraMap, algebraMap_smul]
 
 /-- Kashiwara's bar map of `V(λ)` is semilinear along `σ`. -/
+@[simp]
 theorem kashiwaraBar_scalar_smul (c : K) (w : IrreducibleIntegrable D q lam) :
     kashiwaraBar D lam hq hσ hσ₂ (c • w) = σ c • kashiwaraBar D lam hq hσ hσ₂ w := by
   rw [← algebraMap_smul U c, kashiwaraBar_smul, kashiwaraBar_algebraMap, algebraMap_smul]
