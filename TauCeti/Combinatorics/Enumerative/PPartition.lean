@@ -10,6 +10,7 @@ public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Order.Interval.Finset.Basic
 public import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.Order.Sum.Order
+public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Enumerative.Descent
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Order.SuccPred.Nat
@@ -61,9 +62,12 @@ Two further facts:
   `s ↦ (f s, γ s)` is monotone for the lexicographic order; for an injective labelling, strictly
   monotone (`TauCeti.isPPartition_iff_strictMono_toLex`).
 * `TauCeti.existsUnique_isPPartition_comp`: the fundamental theorem of P-partitions.
+* `TauCeti.existsUnique_monotone_comp`: a finite poset with an injective monotone labelling has
+  exactly one linear extension along which the labels increase.
 * `TauCeti.setOf_isPPartition_eq_iUnion`, `TauCeti.pairwise_disjoint_setOf_isPPartition_comp`:
   the decomposition of the set of `(P, γ)`-partitions over the linear extensions, and
   `TauCeti.sum_filter_isPPartition_eq_sum_comp`, the resulting splitting of finite sums.
+* `TauCeti.isPPartition_const_iff`: the constant P-partitions, which exist when `γ` is monotone.
 * `TauCeti.isPPartition_orderDual_iff`: the P-partitions of the dual poset.
 * `TauCeti.isPPartition_iff_covBy`, `TauCeti.isPPartition_congr_label`: only covering pairs
   matter.
@@ -250,6 +254,14 @@ theorem isPPartition_iff_strictMono_toLex [PartialOrder σ] (hγ : Injective γ)
   isPPartition_iff_monotone_toLex.trans ⟨fun h => h.strictMono_of_injective fun _ _ hst =>
     hγ (congrArg (fun x => (ofLex x).2) hst), StrictMono.monotone⟩
 
+/-- A constant function is a `(P, γ)`-partition exactly when the labelling `γ` is monotone. -/
+@[simp]
+theorem isPPartition_const_iff [Preorder σ] (c : σ) :
+    IsPPartition γ (fun _ => c) ↔ Monotone γ := by
+  rw [monotone_iff_forall_lt]
+  exact ⟨fun h _ _ hst => not_lt.1 fun hγ => lt_irrefl _ (h.lt hst hγ),
+    fun h => ⟨monotone_const, fun _ _ hst hγ => absurd hγ (h hst).not_gt⟩⟩
+
 variable [Fintype P] [LinearOrder σ]
 
 /-- **The fundamental theorem of P-partitions**: for an injective labelling `γ` and values in a
@@ -282,6 +294,22 @@ theorem existsUnique_isPPartition_comp (hγ : Injective γ) {f : P → σ} (hf :
         using (hcomp w.val).mp hw
     exact Subtype.ext <| by
       simp only [← hq, Equiv.trans_assoc, Equiv.symm_trans_self, Equiv.trans_refl]
+
+omit [Fintype P] in
+/-- **The increasing linear extension of a naturally labelled poset**: a finite poset `P` with an
+injective monotone labelling `γ` has exactly one linear extension along which `γ` increases, the
+listing of `P` sorted by `γ`. This is the fundamental theorem of P-partitions for a constant
+partition. -/
+theorem existsUnique_monotone_comp [Finite P] {n : ℕ} (hn : Nat.card P = n) (hγi : Injective γ)
+    (hγ : Monotone γ) :
+    ∃! w : {w : Fin n ≃ P // StrictMono w.symm}, Monotone (γ ∘ w.val) := by
+  have := Fintype.ofFinite P
+  rw [Nat.card_eq_fintype_card] at hn
+  subst hn
+  -- `γ ∘ w` is monotone exactly when a constant function is a partition of the chain of `w`
+  refine (existsUnique_congr fun w => ?_).1
+    (existsUnique_isPPartition_comp hγi ((isPPartition_const_iff ()).2 hγ))
+  exact isPPartition_const_iff (γ := γ ∘ w.val) ()
 
 /-- **The `(P, γ)`-partitions are the union of the partitions of the chains of the linear
 extensions**: for an injective labelling and values in a linear order, `f` is a

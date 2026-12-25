@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Antipode
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.RingTheory.TensorProduct.Module
@@ -58,6 +58,8 @@ equalizer of the maps `A ⊗[B] N ⇉ A ⊗[B] (N ⊗[R] H)` induced by the coac
 
 * `TauCeti.IsRelativeHopfModule.tensor`: the tensor product of a relative Hopf module with a
   comodule is a relative Hopf module.
+* `TauCeti.IsRelativeHopfModule.isRelativeHopfModule_restrictScalars`: restriction of scalars
+  along a comodule algebra `B` with a compatible action of `A`.
 * `TauCeti.IsRelativeHopfModule.galoisMap_bijective`: the Galois map of a relative Hopf module
   is bijective when that of `A` is.
 * `TauCeti.IsRelativeHopfModule.baseChangeCoinvariantsEquiv_tmul`: the descent isomorphism is
@@ -175,6 +177,35 @@ theorem tensorSMul_tmul_tmul {R H A N : Type*} [CommSemiring R] [Semiring H] [Bi
     (a : A) (h : H) (n : N) (h' : H) :
     tensorSMul R H A N (a ⊗ₜ h) (n ⊗ₜ h') = (a • n) ⊗ₜ (h * h') := by
   simp
+
+/-- **Restriction of scalars.** Let `B` be a comodule algebra with an action of `A` for which `B` is
+a relative Hopf module over `A`. Then a relative Hopf module over `B` is a relative Hopf module
+over `A`. -/
+theorem isRelativeHopfModule_restrictScalars (R H A N B : Type*) [CommSemiring R] [Semiring H]
+    [Bialgebra R H] [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
+    [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N] [Comodule R H N]
+    [Semiring B] [Algebra R B] [ComoduleAlgebra R H B] [Module A B] [IsScalarTower R A B]
+    [IsRelativeHopfModule R H A B] [Module B N] [IsScalarTower R B N] [IsScalarTower A B N]
+    [IsRelativeHopfModule R H B N] :
+    IsRelativeHopfModule R H A N where
+  coact_smul a n := by
+    -- The action of `a` is the action of `a • 1`, and the coaction of `1` is `1`.
+    have h (x : A ⊗[R] H) (y : N ⊗[R] H) :
+        tensorSMul R H B N (tensorSMul R H A B x 1) y = tensorSMul R H A N x y := by
+      induction x with
+      | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
+      | tmul a h =>
+        induction y with
+        | add y y' hy hy' => simp only [map_add, hy, hy']
+        | tmul n h' =>
+          simp only [Algebra.TensorProduct.one_def, tensorSMul_tmul_tmul, smul_assoc, one_smul,
+            mul_one]
+    calc Comodule.coact (R := R) (C := H) (a • n)
+        = Comodule.coact (R := R) (C := H) ((a • (1 : B)) • n) := by rw [smul_assoc, one_smul]
+      _ = tensorSMul R H A N (Comodule.coact (R := R) (C := H) a)
+            (Comodule.coact (R := R) (C := H) n) := by
+          rw [coact_smul_eq_tensorSMul, coact_smul_eq_tensorSMul, ComoduleAlgebra.coact_one, h]
+      _ = _ := by rw [Comodule.tensorCoact_tmul, rTensor_lsmul_tensorCombine_tmul]
 
 /-- The coaction of a relative Hopf module is linear over the coinvariants of `A`. -/
 theorem coact_smul_of_mem_coinvariants {a : A} (ha : a ∈ ComoduleAlgebra.coinvariants R H A)

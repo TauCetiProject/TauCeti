@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.Topology.Algebra.Valued.ValuedField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.Order.Filter.Pi
+import TauCeti.Topology.Algebra.ValuationSubring
 import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
@@ -28,10 +29,7 @@ is compact.
 ## Main results
 
 * `Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring`: `GL_n(𝒪) → GL_n(K)` is an
-  open embedding.
-* `Valued.isOpen_range_generalLinearGroup_map_valuationSubring`: `GL_n(𝒪)` is open in `GL_n(K)`.
-* `Valued.isCompact_range_generalLinearGroup_map_valuationSubring`: `GL_n(𝒪)` is compact when `𝒪`
-  is.
+  open embedding. So its range `GL_n(𝒪)` is open, and compact when `𝒪` is.
 * `TauCeti.mem_map_ker_residue_iff_valued`: membership in `ker (GL_m(𝒪) → GL_m(k))` inside
   `GL_m(K)` via `Valued.v`.
 * `IsOpen.generalLinearGroup_map_ker_quotientMk`: the principal congruence subgroup
@@ -66,22 +64,6 @@ theorem isOpenEmbedding_generalLinearGroup_map_valuationSubring :
       (GeneralLinearGroup.map (n := ι) (Valued.v (R := K)).valuationSubring.subtype) :=
   IsOpenEmbedding.generalLinearGroup_map (isOpen_valuationSubring K).isOpenEmbedding_subtypeVal
 
-/-- `GL_n(𝒪)` is open in `GL_n(K)`. -/
-theorem isOpen_range_generalLinearGroup_map_valuationSubring :
-    IsOpen (Set.range (GeneralLinearGroup.map (n := ι)
-      (Valued.v (R := K)).valuationSubring.subtype)) :=
-  (isOpenEmbedding_generalLinearGroup_map_valuationSubring ι).isOpen_range
-
-/-- `GL_n(𝒪)` is compact in `GL_n(K)` when `𝒪` is compact. -/
-theorem isCompact_range_generalLinearGroup_map_valuationSubring
-    [CompactSpace (Valued.v (R := K)).valuationSubring] :
-    IsCompact (Set.range (GeneralLinearGroup.map (n := ι)
-      (Valued.v (R := K)).valuationSubring.subtype)) :=
-  have : IsTopologicalRing (Valued.v (R := K)).valuationSubring :=
-    Subring.instIsTopologicalRing (Valued.v (R := K)).valuationSubring.toSubring
-  have : CompactSpace (Matrix ι ι (Valued.v (R := K)).valuationSubring) := Pi.compactSpace
-  isCompact_range (isOpenEmbedding_generalLinearGroup_map_valuationSubring ι).continuous
-
 end Valued
 
 namespace TauCeti
@@ -110,8 +92,6 @@ theorem _root_.IsOpen.generalLinearGroup_map_ker_quotientMk
     IsOpen (((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk I)).ker.map
       (GeneralLinearGroup.map (Valued.v (R := K)).valuationSubring.subtype) :
         Subgroup (GL m K)) : Set (GL m K)) := by
-  have : IsTopologicalRing (Valued.v (R := K)).valuationSubring :=
-    Subring.instIsTopologicalRing (Valued.v (R := K)).valuationSubring.toSubring
   rw [Subgroup.coe_map]
   exact (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring m).isOpenMap _
     hI.generalLinearGroup_ker_map_quotientMk
@@ -143,13 +123,11 @@ theorem isCompact_map_comap_residue [CompactSpace (Valued.v (R := K)).valuationS
     IsCompact (((H.comap (GeneralLinearGroup.map
       (IsLocalRing.residue (Valued.v (R := K)).valuationSubring))).map
       (GeneralLinearGroup.map (algebraMap _ K)) : Subgroup (GL m K)) : Set (GL m K)) := by
-  have hmap : algebraMap (Valued.v (R := K)).valuationSubring K =
-      (Valued.v (R := K)).valuationSubring.subtype :=
-    RingHom.ext fun x ↦ ValuationSubring.algebraMap_apply _ x
-  refine (Valued.isCompact_range_generalLinearGroup_map_valuationSubring m).of_isClosed_subset
+  refine IsCompact.of_isClosed_subset (isCompact_range
+      (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring m).continuous)
     (Subgroup.isClosed_of_isOpen _ (isOpen_map_comap_residue H)) ?_
   rintro _ ⟨g, -, rfl⟩
-  exact ⟨g, congrArg (fun f ↦ GeneralLinearGroup.map f g) hmap.symm⟩
+  exact ⟨g, DFunLike.congr_fun (ValuationSubring.map_algebraMap_eq_map_subtype _).symm g⟩
 
 end ResiduePreimage
 

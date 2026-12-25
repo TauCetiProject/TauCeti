@@ -19,7 +19,8 @@ Every object is projective, so every short exact sequence in this category split
 therefore additive for both split and abelian Grothendieck groups.
 
 This file computes both groups. The dimension homomorphisms are upgraded to the additive
-equivalences `TauCeti.SplitK0.finrankEquiv` and `TauCeti.AbelianK0.finrankEquiv`. Every
+equivalences `TauCeti.SplitK0.finrankEquiv` and `TauCeti.AbelianK0.finrankEquiv`, and the
+comparison from split to abelian `K₀` preserves dimension, so it is the identity of `ℤ`. Every
 one-dimensional space has class a generator, and every object class is its dimension times that
 generator. The corresponding formulas for arbitrary additive invariants record the universal
 property in this concrete example. The equivalences assume `Small.{v} k`, ensuring that the
@@ -33,6 +34,9 @@ scalars and carriers live in the same universe.
   finite-dimensional vector spaces splits.
 * `TauCeti.SplitK0.finrankEquiv`: split `K₀` of finite-dimensional vector spaces is `ℤ`.
 * `TauCeti.AbelianK0.finrankEquiv`: abelian `K₀` of finite-dimensional vector spaces is `ℤ`.
+* `TauCeti.AbelianK0.finrankEquiv_comp_fromSplit_comp_finrankEquiv_symm`: under these two
+  identifications, the canonical comparison `TauCeti.AbelianK0.fromSplit` from split to abelian
+  `K₀` is the identity of `ℤ`.
 * `TauCeti.SplitK0.isoClassModelFinrankEquiv` and `TauCeti.AbelianK0.isoClassModelFinrankEquiv`:
   the same computations over any model of the isomorphism classes, such as a chosen skeleton,
   with `TauCeti.SplitK0.equiv_trans_isoClassModelFinrankEquiv` and
@@ -131,28 +135,17 @@ theorem of_eq_finrank_nsmul (L X : FGModuleCat.{v} k) (hL : Module.finrank k L =
     (of X : SplitK0 (FGModuleCat.{v} k)) = Module.finrank k X • of L :=
   class_eq_finrank_nsmul k of (fun {_ _} e ↦ of_congr e) of_zero of_biprod L X hL
 
-private theorem eq_finrank_zsmul [Small.{v} k] (x : SplitK0 (FGModuleCat.{v} k)) :
-    x = finrank k x • of (line k) := by
-  induction x using induction_on with
-  | zero => simp
-  | of X => simpa [finrank_of] using of_eq_finrank_nsmul k (line k) X (finrank_line k)
-  | add x y hx hy =>
-      calc
-        x + y = finrank k x • of (line k) + finrank k y • of (line k) :=
-          congrArg₂ (fun a b ↦ a + b) hx hy
-        _ = (finrank k x + finrank k y) • of (line k) :=
-          (add_zsmul _ _ _).symm
-        _ = finrank k (x + y) • of (line k) := by rw [map_add]
-  | neg x hx =>
-      calc
-        -x = -(finrank k x • of (line k)) := congrArg Neg.neg hx
-        _ = (-finrank k x) • of (line k) := (neg_zsmul _ _).symm
-        _ = finrank k (-x) • of (line k) := by rw [map_neg]
+/-- A class in split `K₀` of finite-dimensional vector spaces is determined by its dimension: every
+class is a difference `[X] - [Y]`, and spaces of equal dimension are isomorphic. -/
+theorem finrank_injective : Function.Injective (finrank.{u, v} k) :=
+  (injective_iff_map_eq_zero _).2 fun x hx ↦ by
+    obtain ⟨X, Y, rfl⟩ := exists_eq_sub x
+    rw [map_sub, finrank_of, finrank_of, sub_eq_zero, Nat.cast_inj] at hx
+    rw [of_congr (LinearEquiv.ofFinrankEq X Y hx).toFGModuleCatIso, sub_self]
 
 /-- Dimension identifies split `K₀` of finite-dimensional vector spaces with `ℤ`. -/
 noncomputable def finrankEquiv [Small.{v} k] : SplitK0 (FGModuleCat.{v} k) ≃+ ℤ :=
-  AddEquiv.ofBijective (finrank k) ⟨
-    fun x y h ↦ by rw [eq_finrank_zsmul k x, eq_finrank_zsmul k y, h],
+  AddEquiv.ofBijective (finrank k) ⟨finrank_injective k,
     fun n ↦ ⟨n • of (line k), by simp [finrank_of]⟩⟩
 
 /-- The dimension equivalence agrees with the dimension homomorphism. -/
@@ -186,31 +179,10 @@ namespace AbelianK0
 
 variable (k : Type u) [DivisionRing k]
 
-private theorem nonempty_splitting_of_conflation
-    {S : ShortComplex (FGModuleCat.{v} k)}
-    (hS : (ExactStructure.abelian (FGModuleCat.{v} k)).Conflation S) :
-    Nonempty S.Splitting :=
-  FGModuleCat.nonempty_splitting_of_shortExact k
-    ((ExactStructure.abelian_conflation S).mp hS)
-
-private noncomputable def fromSplitEquiv :
-    SplitK0 (FGModuleCat.{v} k) ≃+ AbelianK0 (FGModuleCat.{v} k) :=
-  (ExactK0.fromSplitEquiv (nonempty_splitting_of_conflation k)).trans
-    (toExactK0 (FGModuleCat.{v} k)).symm
-
-@[simp] private theorem fromSplitEquiv_of (X : FGModuleCat.{v} k) :
-    fromSplitEquiv k (SplitK0.of X) = of X := by
-  simp only [fromSplitEquiv, AddEquiv.trans_apply, ExactK0.fromSplitEquiv_apply,
-    ExactK0.fromSplit_of, toExactK0_symm_of]
-
-@[simp] private theorem fromSplitEquiv_symm_of (X : FGModuleCat.{v} k) :
-    (fromSplitEquiv k).symm (of X) = SplitK0.of X := by
-  apply (fromSplitEquiv k).injective
-  simp
-
 /-- Dimension as a homomorphism from abelian `K₀` of finite-dimensional vector spaces to `ℤ`. -/
 noncomputable def finrank : AbelianK0 (FGModuleCat.{v} k) →+ ℤ :=
-  (SplitK0.finrank k).comp (fromSplitEquiv k).symm.toAddMonoidHom
+  (SplitK0.finrank k).comp
+    (fromSplitEquiv (FGModuleCat.nonempty_splitting_of_shortExact k)).symm.toAddMonoidHom
 
 /-- The dimension homomorphism sends an object class to its dimension. -/
 @[simp]
@@ -223,13 +195,19 @@ theorem finrank_of (X : FGModuleCat.{v} k) :
 space. -/
 theorem of_eq_finrank_nsmul (L X : FGModuleCat.{v} k) (hL : Module.finrank k L = 1) :
     (of X : AbelianK0 (FGModuleCat.{v} k)) = Module.finrank k X • of L := by
-  apply (fromSplitEquiv k).symm.injective
+  apply (fromSplitEquiv (FGModuleCat.nonempty_splitting_of_shortExact k)).symm.injective
   simpa only [map_nsmul, fromSplitEquiv_symm_of] using
     SplitK0.of_eq_finrank_nsmul k L X hL
 
+/-- A class in abelian `K₀` of finite-dimensional vector spaces is determined by its dimension. -/
+theorem finrank_injective : Function.Injective (finrank.{u, v} k) := by
+  simpa [finrank] using (SplitK0.finrank_injective k).comp
+    (fromSplitEquiv (FGModuleCat.nonempty_splitting_of_shortExact k)).symm.injective
+
 /-- Dimension identifies abelian `K₀` of finite-dimensional vector spaces with `ℤ`. -/
 noncomputable def finrankEquiv [Small.{v} k] : AbelianK0 (FGModuleCat.{v} k) ≃+ ℤ :=
-  (fromSplitEquiv k).symm.trans (SplitK0.finrankEquiv k)
+  (fromSplitEquiv (FGModuleCat.nonempty_splitting_of_shortExact k)).symm.trans
+    (SplitK0.finrankEquiv k)
 
 /-- The dimension equivalence agrees with the dimension homomorphism. -/
 @[simp]
@@ -256,6 +234,34 @@ theorem AdditiveInvariant.obj_eq_finrank_nsmul {G : Type*} [AddCommGroup G]
     (a : AdditiveInvariant (FGModuleCat.{v} k) G) (L X : FGModuleCat.{v} k)
     (hL : Module.finrank k L = 1) : a.obj X = Module.finrank k X • a.obj L := by
   rw [← lift_of a X, of_eq_finrank_nsmul k L X hL, map_nsmul, lift_of]
+
+/-- The comparison from split `K₀` to abelian `K₀` preserves dimension. -/
+theorem finrank_comp_fromSplit :
+    (finrank k).comp (fromSplit (FGModuleCat.{v} k)) = SplitK0.finrank k :=
+  SplitK0.hom_ext fun X ↦ by simp
+
+/-- The comparison from split `K₀` to abelian `K₀` sends a class to a class of the same
+dimension. -/
+@[simp]
+theorem finrank_fromSplit (x : SplitK0 (FGModuleCat.{v} k)) :
+    finrank k (fromSplit _ x) = SplitK0.finrank k x :=
+  DFunLike.congr_fun (finrank_comp_fromSplit k) x
+
+/-- The dimension equivalences of split and abelian `K₀` agree along the comparison from split
+`K₀` to abelian `K₀`. -/
+theorem finrankEquiv_fromSplit [Small.{v} k] (x : SplitK0 (FGModuleCat.{v} k)) :
+    finrankEquiv k (fromSplit _ x) = SplitK0.finrankEquiv k x := by
+  simp
+
+/-- **The comparison from split `K₀` to abelian `K₀` of finite-dimensional vector spaces is the
+identity of `ℤ`**, once both groups are identified with `ℤ` by dimension. -/
+theorem finrankEquiv_comp_fromSplit_comp_finrankEquiv_symm [Small.{v} k] :
+    ((finrankEquiv k).toAddMonoidHom.comp (fromSplit (FGModuleCat.{v} k))).comp
+        (SplitK0.finrankEquiv k).symm.toAddMonoidHom =
+      AddMonoidHom.id ℤ := by
+  ext
+  simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, finrankEquiv_fromSplit,
+    AddEquiv.apply_symm_apply, AddMonoidHom.id_apply]
 
 end AbelianK0
 

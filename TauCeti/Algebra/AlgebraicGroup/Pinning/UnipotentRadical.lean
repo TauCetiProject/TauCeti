@@ -71,6 +71,7 @@ namespace SplitMaximalTorus
 variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] {r : ℕ}
 
+omit [IsAlgClosed k] in
 /-- A root of a reductive group is positive for a closed subgroup `B` as soon as the Lie algebra
 of `B` contains one nonzero root vector, because root spaces are lines. -/
 theorem isPositiveRoot_of_mem_lieSubalgebra
