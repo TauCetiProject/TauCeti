@@ -391,7 +391,7 @@ include hι hιs hιV hdim in
 /-- An orbit of the transfer Hamiltonian meeting `{r ≤ R₀}` stays there, and is an orbit of the step
 Hamiltonian. -/
 private theorem isMIntegralCurve_step_of_le (ha : 0 < a) (ha₁ : 2 * a ≤ 1) (hR₀ : 1 < R₀)
-    (hR : R₀ < R)
+    (hR : R₀ ≤ R)
     (hγ : IsMIntegralCurve γ
       (ω.hamiltonianVectorField (liouvilleTransferHamiltonian Z V W a R₀ R s μ)))
     (ht₀ : liouvilleRadialCoordinate Z W (γ t₀) ≤ R₀) :
@@ -406,12 +406,12 @@ private theorem isMIntegralCurve_step_of_le (ha : 0 < a) (ha₁ : 2 * a ≤ 1) (
   refine ⟨hle, (isMIntegralCurve_congr_vectorField fun t ↦ ?_).1 hγ⟩
   rw [liouvilleTransferHamiltonian_def, SmoothTwoForm.hamiltonianVectorField_add
     ((hW.contMDiff_step hV hZ hι hιs hιV hdim ha ha₁ hR₀ _).mdifferentiableAt (by simp))
-    ((hW.contMDiff_liouvilleSlopeHamiltonian hZ hR₀ hR.le _).mdifferentiableAt (by simp)),
-    hW.hamiltonianVectorField_liouvilleSlopeHamiltonian_eq_zero hZ hR₀ hR.le (hle t), add_zero]
+    ((hW.contMDiff_liouvilleSlopeHamiltonian hZ hR₀ hR _).mdifferentiableAt (by simp)),
+    hW.hamiltonianVectorField_liouvilleSlopeHamiltonian_eq_zero hZ hR₀ hR (hle t), add_zero]
 
 include hι hιs hιV hdim in
 /-- The orbits of the transfer Hamiltonian meeting `{r ≤ R₀}`. -/
-private theorem action_eq_of_le (ha : 0 < a) (ha₁ : 2 * a ≤ 1) (hR₀ : 1 < R₀) (hR : R₀ < R)
+private theorem action_eq_of_le (ha : 0 < a) (ha₁ : 2 * a ≤ 1) (hR₀ : 1 < R₀) (hR : R₀ ≤ R)
     (hγ : IsMIntegralCurve γ
       (ω.hamiltonianVectorField (liouvilleTransferHamiltonian Z V W a R₀ R s μ)))
     (ht₀ : liouvilleRadialCoordinate Z W (γ t₀) ≤ R₀) :
@@ -438,7 +438,7 @@ private theorem action_eq_of_le (ha : 0 < a) (ha₁ : 2 * a ≤ 1) (hR₀ : 1 < 
       (x := liouvilleFlowOutRadius Z V y)
   have hlev := fun c ↦ (hV.isCompact_liouvilleFlowOutRadius_level hZ hc c).isClosed
   simp only [fun t ↦ liouvilleTransferHamiltonian_of_le (Z := Z) (V := V) (a := a) (s := s)
-    (μ := μ) hR.le (hle t)]
+    (μ := μ) hR (hle t)]
   by_cases h₀ : γ t₀ ∈ liouvilleFlowOut Z V
   · exact Or.inr ⟨hV.isNondegenerate.mem_and_apply_eq_of_isMIntegralCurve hU hρ
       eqOn_stepHamiltonian hφ hγ' h₀ (hlev _),
@@ -461,7 +461,7 @@ vector field of the transfer Hamiltonian that meets `V` has action
 `-∫_γ α - ∫₀¹ H(γ(t)) dt ≥ 0`. The curve need not be periodic, and there is no condition on the
 slopes other than `s ≥ 0`. -/
 theorem neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian_nonneg (ha : 0 < a)
-    (ha₁ : 2 * a ≤ 1) (hR₀ : 1 < R₀) (hR : R₀ < R) (hs : 0 ≤ s)
+    (ha₁ : 2 * a ≤ 1) (hR₀ : 1 < R₀) (hR : R₀ ≤ R) (hs : 0 ≤ s)
     (hγ : IsMIntegralCurve γ
       (ω.hamiltonianVectorField (liouvilleTransferHamiltonian Z V W a R₀ R s μ)))
     (ht₀ : γ t₀ ∈ V) :
@@ -503,7 +503,7 @@ theorem neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian_le (ha : 0 < 
     linarith [mul_deriv_sub_liouvilleSlopeProfile_le hR hμ
       (liouvilleRadialCoordinate_pos Z W (γ t₀)).le]
   have hc := hW.isCompleteVectorField hZ
-  rcases hW.action_eq_of_le hV hVW hZ hι hιs hιV hdim ha ha₁ hR₀ hR hγ hr with
+  rcases hW.action_eq_of_le hV hVW hZ hι hιs hιV hdim ha ha₁ hR₀ hR.le hγ hr with
     ⟨h₀, h⟩ | ⟨h₀, h⟩
   · rw [h, stepHamiltonian_of_notMem_of_notMem h₀ ht₀]
     linarith
@@ -523,8 +523,8 @@ theorem neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian_le (ha : 0 < 
         (fun y hy ↦ (hV.contMDiffAt_liouvilleFlowOutRadius hZ hc hι hιs hιV hdim
           hy).mdifferentiableAt (by simp)) eqOn_stepHamiltonian
         differentiable_liouvilleTransferProfile.differentiableAt hT₀.ne').1
-        ⟨γ, (hW.isMIntegralCurve_step_of_le hV hVW hZ hι hιs hιV hdim ha ha₁ hR₀ hR hγ hr).2, hγ₁,
-          h₀⟩))
+        ⟨γ, (hW.isMIntegralCurve_step_of_le hV hVW hZ hι hιs hιV hdim ha ha₁ hR₀ hR.le hγ hr).2,
+          hγ₁, h₀⟩))
   rw [h]
   linarith [mul_deriv_sub_liouvilleTransferProfile_le (R₀ := R₀) ha ha₁ hR₀.le hs hρ₁.le]
 
@@ -579,7 +579,7 @@ theorem exists_pos_forall_mem_or_neg_pathIntegral_sub_integral_liouvilleTransfer
         linarith [hT.1, min_le_left δ₀ (s - μ * R)])) hγ hγ₁ ht
   have hin {t : ℝ} (ht : γ t ∈ V) :=
     hW.neg_pathIntegral_sub_integral_liouvilleTransferHamiltonian_nonneg hV hVW hZ hι hιs hιV hdim
-      ha ha₁ hR₀ hR hs.le hγ ht
+      ha ha₁ hR₀ hR.le hs.le hγ ht
   by_cases h₀ : γ 0 ∈ V
   · refine Or.inl ⟨fun t ↦ by_contra fun ht ↦ ?_, hin h₀⟩
     linarith [hin h₀, hout ht]
