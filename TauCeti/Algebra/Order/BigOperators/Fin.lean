@@ -23,8 +23,7 @@ import TauCeti.Algebra.BigOperators.Finset.Pairs
 # Order estimates for sums and products of finite sequences
 
 Pairwise minima and distances give lower bounds for `∑ i, i * s i` independent of the
-row order in determinant valuation estimates. See `Finset.sum_sum_min_eq`
-and `Finset.sum_sum_Iio_min_eq_sub_sum_abs_sub`.
+row order in determinant valuation estimates. See `Finset.sum_sum_Iio_min_eq_sub_sum_abs_sub`.
 
 A nonnegative finite sequence in which every term is at most half of the previous one sums to at
 most twice its first term. In Roth's lemma this bounds the sum of the weights `rᵢ` by `2 r₀`.
@@ -320,21 +319,6 @@ open Finset
 section Weighted
 variable {n : ℕ}
 
-/-- The diagonal and the two equal triangles in the sum of pairwise minima. -/
-theorem Finset.sum_sum_min_eq {ι K : Type*} [Fintype ι] [LinearOrder ι]
-    [LocallyFiniteOrderBot ι] [AddCommMonoid K] [LinearOrder K] (s : ι → K) :
-    (∑ i, ∑ j, min (s i) (s j)) =
-      ∑ i, s i + 2 • ∑ i, ∑ j ∈ Iio i, min (s i) (s j) := by
-  let := LocallyFiniteOrderTop.ofIci ι (fun i ↦ univ.filter (i ≤ ·)) (by simp)
-  have diag (i : ι) : (∑ j, min (s i) (s j)) =
-      s i + ∑ j ∈ univ.erase i, min (s i) (s j) := by
-    simpa only [min_self] using
-      (add_sum_erase univ (fun j ↦ min (s i) (s j)) (mem_univ i)).symm
-  simp_rw [diag, sum_add_distrib]
-  rw [sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi _ (fun i j ↦ min_comm _ _),
-    sum_sum_Iio_eq_sum_sum_Ioi]
-  simp only [min_comm]
-
 /-- Express the sum over unordered pairs by the pairwise distances. -/
 theorem Finset.sum_sum_Iio_min_eq_sub_sum_abs_sub
     {ι K : Type*} [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderBot ι]
@@ -347,7 +331,9 @@ theorem Finset.sum_sum_Iio_min_eq_sub_sum_abs_sub
     · rw [min_eq_right h, abs_of_nonneg (sub_nonneg.mpr h)]; ring
   simp_rw [he, sum_sub_distrib, sum_add_distrib, ← mul_sum]
   simp only [sum_const, card_univ, nsmul_eq_mul, ← mul_sum]
-  rw [Finset.sum_sum_min_eq, two_nsmul]
+  rw [Finset.sum_sum_eq_diagonal_add_two_nsmul_sum_sum_Iio
+    (fun i j ↦ min (s i) (s j)) (fun _ _ ↦ min_comm _ _), two_nsmul]
+  simp only [min_self]
   ring
 
 variable {K : Type*} [AddCommMonoid K] [LinearOrder K]
@@ -358,36 +344,15 @@ theorem Fin.sum_sum_Iio_min_eq_sum_prefixSum_sort (s : Fin n → K) :
       ∑ k ∈ range n, TauCeti.prefixSum k (s ∘ Tuple.sort s) := by
   let e := Tuple.sort s
   have ha : Monotone (s ∘ e) := Tuple.monotone_sort s
-  let f (i j : Fin n) := if j < i then min (s i) (s j) else 0
-  -- Split the pairs according to whether the sorting permutation reverses their order.
-  let g (i j : Fin n) := if j < i then f (e i) (e j) else 0
-  let h (i j : Fin n) := if j < i then f (e j) (e i) else 0
-  have he (i j : Fin n) : f (e i) (e j) = g i j + h j i := by
-    rcases lt_trichotomy j i with hj | rfl | hj
-    · simp [g, h, hj, hj.not_gt]
-    · simp [g, h, f]
-    · simp [g, h, hj, hj.not_gt]
-  have hs (i j : Fin n) : g i j + h i j = if j < i then s (e j) else 0 := by
-    by_cases hj : j < i
-    · have hm : s (e j) ≤ s (e i) := ha hj.le
-      rcases lt_or_gt_of_ne (e.injective.ne hj.ne) with H | H
-      · simp [g, h, f, hj, H, H.not_gt, min_eq_right hm]
-      · simp [g, h, f, hj, H, H.not_gt, min_eq_left hm]
-    · simp [g, h, hj]
-  have hp (i : Fin n) : (∑ j, f (e i) (e j)) = ∑ j, f (e i) j :=
-    Equiv.sum_comp e (f (e i))
-  have hu (i : Fin n) : (univ.filter fun j : Fin n ↦ j < i) = Iio i := by ext; simp
-  calc
-    _ = ∑ i, ∑ j, f (e i) (e j) := by
-      simp only [hp, Equiv.sum_comp e (fun i ↦ ∑ j, f i j)]
-      simp only [f, ← sum_filter, hu]
-    _ = ∑ i, ∑ j, (g i j + h i j) := by
-      simp only [he, sum_add_distrib]
-      rw [sum_comm (f := fun i j ↦ h j i)]
-    _ = _ := by
-      rw [sum_range]
-      simp only [hs, ← sum_filter, TauCeti.prefixSum_def, Function.comp_apply]
-      rfl
+  rw [sum_sum_Iio_eq_sum_sum_Ioi, ← TauCeti.sum_sum_Ioi_comp_perm
+    (fun i j ↦ min (s j) (s i)) e (fun _ _ ↦ min_comm _ _),
+    ← sum_sum_Iio_eq_sum_sum_Ioi (fun i j ↦ min (s (e i)) (s (e j))), sum_range]
+  refine sum_congr rfl fun i _ ↦ ?_
+  have hi : Iio i = univ.filter (fun j : Fin n ↦ j.val < i.val) := by
+    ext j
+    simp
+  rw [TauCeti.prefixSum_def, ← hi]
+  exact sum_congr rfl fun j hj ↦ min_eq_right (ha (mem_Iio.mp hj).le)
 
 variable {K : Type*} [AddCommMonoid K] [LinearOrder K] [IsOrderedAddMonoid K]
 
