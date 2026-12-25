@@ -23,7 +23,7 @@ recurrence bounded by such a weighted sum is summable when the weights have tota
 This applies to majorants for Taylor coefficients in countably many variables.
 
 An unconditionally convergent series `∑ i, T i (x i)` of values of linear maps `T i` lies in the
-closure of the range of the finite synthesis map `Finsupp.lsum R T`
+closure of the range of the finite synthesis map `Finsupp.lsum ℕ T`, over any semiring `R`
 (`Finsupp.mem_closure_range_lsum_of_hasSum`).
 -/
 
@@ -106,10 +106,10 @@ theorem Finsupp.exists_summable_eq_sum_sub_single {w : ι → ℝ}
 
 /-- A vector with an unconditional expansion `∑ i, T i (x i)` lies in the closure of the finite
 syntheses, for an arbitrary family of linear maps `T`. -/
-theorem Finsupp.mem_closure_range_lsum_of_hasSum {R E F : Type*} [CommSemiring R]
+theorem Finsupp.mem_closure_range_lsum_of_hasSum {R E F : Type*} [Semiring R]
     [AddCommMonoid E] [Module R E] [AddCommMonoid F] [Module R F] [TopologicalSpace F]
     (T : ι → E →ₗ[R] F) {x : ι → E} {y : F}
-    (h : HasSum (fun i ↦ T i (x i)) y) : y ∈ closure (Set.range (Finsupp.lsum R T)) := by
+    (h : HasSum (fun i ↦ T i (x i)) y) : y ∈ closure (Set.range (Finsupp.lsum ℕ T)) := by
   classical
   refine mem_closure_of_tendsto h (.of_forall fun s ↦ ⟨∑ i ∈ s, Finsupp.single i (x i), ?_⟩)
   simp only [map_sum, Finsupp.lsum_single]
