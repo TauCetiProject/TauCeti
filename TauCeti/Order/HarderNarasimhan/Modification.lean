@@ -38,8 +38,8 @@ worked example at the end of the file moves a term at which the slopes drop by e
 * `TauCeti.RankDegree.SlopeGrowthLE.isCompatible_symm`: if the slopes grow by at most `M` along
   `e`, then `e.symm` and `e` are compatible with `D'` and the degree of `D` shifted by `-M`.
 * `TauCeti.RankDegree.SlopeGrowthLE.maxSlope_le`: the maximal slope grows by at most `M`.
-* `TauCeti.RankDegree.SlopeGrowthLE.isThresholdPiece_le`: the threshold piece for `D'` at `ν` lies
-  below the image of the threshold piece for `D` at `μ` if `μ + M ≤ ν`.
+* `TauCeti.RankDegree.SlopeGrowthLE.le_apply_of_isThresholdPiece`: the threshold piece for `D'` at
+  `ν` lies below the image of the threshold piece for `D` at `μ` if `μ + M ≤ ν`.
 * `TauCeti.RankDegree.SlopeGrowthLE.isThresholdPiece_apply`: if the slopes grow by at most `M` along
   `e` and by at most `N` along `e.symm`, then `e` maps an element that is the threshold piece at
   both `μ` and `ν`, where `μ + (M + N) ≤ ν`, to a threshold piece.
@@ -160,7 +160,7 @@ theorem isCompatible_symm (h : D.SlopeGrowthLE D' e M) :
 /-- Let the slopes grow by at most `M` along `e`, and let `μ + M ≤ ν`. Then the threshold piece of
 `[a', b']` at `ν` for `D'` lies below the image of the threshold piece of `[a, b]` at `μ` for `D`,
 if `a' ≤ e a` and `b' ≤ e b`. -/
-theorem isThresholdPiece_le (h : D.SlopeGrowthLE D' e M) {a b c : L} {a' b' c' : L'}
+theorem le_apply_of_isThresholdPiece (h : D.SlopeGrowthLE D' e M) {a b c : L} {a' b' c' : L'}
     (hc : D.IsThresholdPiece a b μ c) (hc' : D'.IsThresholdPiece a' b' ν c') (hμν : μ + M ≤ ν)
     (ha : a' ≤ e a) (hb : b' ≤ e b) : c' ≤ e c := by
   have hs : (D.shift (fun _ ↦ -M) antitone_const).IsThresholdPiece a b (μ + M) c := by
@@ -175,8 +175,9 @@ theorem isThresholdPiece_apply (h : D.SlopeGrowthLE D' e M) (h' : D'.SlopeGrowth
     {a b c : L} {t : 𝕜} (hμ : D.IsThresholdPiece a b μ c) (hν : D.IsThresholdPiece a b ν c)
     (hμt : μ + M ≤ t) (htν : t + N ≤ ν) : D'.IsThresholdPiece (e a) (e b) t (e c) := by
   obtain ⟨c', hc'⟩ := D'.exists_isThresholdPiece (e.monotone (hμ.left_le.trans hμ.le_right)) t
-  have h1 := h.isThresholdPiece_le hμ hc' hμt le_rfl le_rfl
-  have h2 := h'.isThresholdPiece_le hc' hν htν (e.symm_apply_apply a).ge (e.symm_apply_apply b).ge
+  have h1 := h.le_apply_of_isThresholdPiece hμ hc' hμt le_rfl le_rfl
+  have h2 := h'.le_apply_of_isThresholdPiece hc' hν htν
+    (e.symm_apply_apply a).ge (e.symm_apply_apply b).ge
   rwa [h1.antisymm (e.le_symm_apply.1 h2)] at hc'
 
 /-! ### Harder–Narasimhan series -/
@@ -194,7 +195,8 @@ theorem le_apply_succ_of_slope_add_lt (h : D.SlopeGrowthLE D' e M) (hp : D.IsHNS
     (hij : i.succ = j.castSucc) {k : Fin q.length}
     (hgap : D.slope (p j.castSucc) (p j.succ) + M < D'.slope (q k.castSucc) (q k.succ)) :
     q k.succ ≤ e (p i.succ) := by
-  refine h.isThresholdPiece_le (hp.isThresholdPiece_succ_min hij (lt_sub_iff_add_lt.2 hgap))
+  refine h.le_apply_of_isThresholdPiece
+    (hp.isThresholdPiece_succ_min hij (lt_sub_iff_add_lt.2 hgap))
     (hq.isThresholdPiece_succ k) ?_ hhead hlast
   exact (add_le_add_left (min_le_right _ _) M).trans (sub_add_cancel _ _).le
 

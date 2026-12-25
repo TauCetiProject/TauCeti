@@ -40,9 +40,9 @@ the end of the file verifies it for a twist at one place.
 * `Submodule.weightedLengthIndex_add_weightedLengthIndex`, `Submodule.weightedLengthIndex_map`: the
   weighted index is additive in the lattices and invariant under injective linear maps. These give
   the weighted index of a composite of two modifications.
-* `Submodule.weightedLengthIndex_sub_le`, `Submodule.le_weightedLengthIndex_sub`: upper and lower
-  bounds for the elementary divisors of `(A j, B j)` bound the growth of the weighted index along
-  subspaces.
+* `Submodule.weightedLengthIndex_sub_weightedLengthIndex_le`,
+  `Submodule.le_weightedLengthIndex_sub_weightedLengthIndex`: upper and lower bounds for the
+  elementary divisors of `(A j, B j)` bound the growth of the weighted index along subspaces.
 * `TauCeti.RankDegree.slopeGrowthLE_orderIsoMapComap`: if all elementary divisors of `(A j, B j)`
   are at least `-m j`, the slopes grow by at most `∑ j, w j * m j` along `α`.
 * `TauCeti.RankDegree.slopeGrowthLE_orderIsoMapComap_symm`: if they are at most `n j`, the slopes
@@ -132,7 +132,7 @@ variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [∀ j, IsDomain (O j)]
 /-- If the weights are nonnegative and all elementary divisors of `(A j, B j)` are at most `n j`,
 then for subspaces `P ≤ Q` the weighted index of `Q` exceeds that of `P` by at most
 `(∑ j, w j * n j) * (dim Q - dim P)`. -/
-theorem weightedLengthIndex_sub_le (hw : ∀ j ∈ s, 0 ≤ w j) {n : ι → ℤ}
+theorem weightedLengthIndex_sub_weightedLengthIndex_le (hw : ∀ j ∈ s, 0 ≤ w j) {n : ι → ℤ}
     (hn : ∀ j ∈ s, ∀ a ∈ (A j).latticeElementaryDivisors K (B j), a ≤ n j) {P Q : Submodule K V}
     (hPQ : P ≤ Q) :
     weightedLengthIndex s w A B Q - weightedLengthIndex s w A B P ≤
@@ -145,7 +145,7 @@ theorem weightedLengthIndex_sub_le (hw : ∀ j ∈ s, 0 ≤ w j) {n : ι → ℤ
 /-- If the weights are nonnegative and all elementary divisors of `(A j, B j)` are at least `n j`,
 then for subspaces `P ≤ Q` the weighted index of `Q` exceeds that of `P` by at least
 `(∑ j, w j * n j) * (dim Q - dim P)`. -/
-theorem le_weightedLengthIndex_sub (hw : ∀ j ∈ s, 0 ≤ w j) {n : ι → ℤ}
+theorem le_weightedLengthIndex_sub_weightedLengthIndex (hw : ∀ j ∈ s, 0 ≤ w j) {n : ι → ℤ}
     (hn : ∀ j ∈ s, ∀ a ∈ (A j).latticeElementaryDivisors K (B j), n j ≤ a) {P Q : Submodule K V}
     (hPQ : P ≤ Q) :
     (∑ j ∈ s, w j * n j) * (finrank K Q - finrank K P) ≤
@@ -185,7 +185,7 @@ theorem slopeGrowthLE_orderIsoMapComap (α : V ≃ₗ[K] V') (hD : ∀ W, D.rank
     D.SlopeGrowthLE D' (orderIsoMapComap α) (∑ j ∈ s, w j * m j) where
   rank_apply W := (rank_orderIsoMapComap α hD' W).trans (hD W).symm
   degree_sub_le {P Q} hPQ := by
-    have h := le_weightedLengthIndex_sub hw hm hPQ
+    have h := le_weightedLengthIndex_sub_weightedLengthIndex hw hm hPQ
     simp only [Int.cast_neg, mul_neg, Finset.sum_neg_distrib, neg_mul] at h
     rw [hdeg, hdeg, hD, hD]
     linarith
@@ -203,7 +203,8 @@ theorem slopeGrowthLE_orderIsoMapComap_symm (α : V ≃ₗ[K] V') (hD : ∀ W, D
   · rw [OrderIso.symm_apply_apply, hr, hD]
   · obtain ⟨P, rfl⟩ := (orderIsoMapComap α).surjective P
     obtain ⟨Q, rfl⟩ := (orderIsoMapComap α).surjective Q
-    have h := weightedLengthIndex_sub_le hw hn ((orderIsoMapComap α).le_iff_le.1 hPQ)
+    have h := weightedLengthIndex_sub_weightedLengthIndex_le hw hn
+      ((orderIsoMapComap α).le_iff_le.1 hPQ)
     rw [hdeg, hdeg, hr, hr, OrderIso.symm_apply_apply, OrderIso.symm_apply_apply]
     linarith
 
