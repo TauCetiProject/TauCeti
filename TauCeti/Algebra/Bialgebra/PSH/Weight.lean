@@ -227,6 +227,12 @@ theorem deg_le_deg_of_mem_weight {ρ : P.primitives} {α : Ω} (h : ρ ∈ P.wei
   obtain ⟨M, hM⟩ := Multiset.exists_cons_of_mem h
   simp [← P.sum_map_deg_weight α, hM]
 
+/-- The primitive basis elements in the weight of a basis element of degree `n` have degree at most
+`n`. -/
+theorem mem_primitivesLE_of_mem_weight {n : ℕ} {ρ : P.primitives} {α : Ω} (hα : α ∈ P.layer n)
+    (h : ρ ∈ P.weight α) : ρ ∈ P.primitivesLE n :=
+  P.mem_primitivesLE.2 ((P.deg_le_deg_of_mem_weight h).trans_eq (P.mem_layer.1 hα))
+
 /-- Only the basis element `1` has weight `0`. -/
 @[simp]
 theorem weight_eq_zero_iff {α : Ω} : P.weight α = 0 ↔ α = P.one := by
