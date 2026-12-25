@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Star
 public import TauCeti.LinearAlgebra.Complex.Conjugation
-import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
+import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.Basic
 
 /-!
 # Complex conjugation on a complexified real Clifford algebra

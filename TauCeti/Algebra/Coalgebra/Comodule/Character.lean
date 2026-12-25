@@ -239,19 +239,6 @@ section Determinant
 variable {R H M : Type*} [CommSemiring R] [CommRing H] [Bialgebra R H]
   [AddCommMonoid M] [Module R M]
 
-variable (R H) in
--- The counit splits the algebra map, so the base inherits additive inverses from H.
-private abbrev commRingOfCounit : CommRing R :=
-  let ε := Bialgebra.counitAlgHom R H
-  let _ : Neg R := ⟨fun x ↦ ε (-(algebraMap R H x))⟩
-  { ‹CommSemiring R› with
-    neg_add_cancel := fun x ↦ by
-      change ε (-(algebraMap R H x)) + x = 0
-      have hx := congrArg ε (neg_add_cancel (algebraMap R H x))
-      rw [map_add, AlgHom.commutes, map_zero] at hx
-      exact hx
-    zsmul := zsmulRec }
-
 section
 
 variable [Comodule R H M]
@@ -262,7 +249,7 @@ bialgebra. It is the determinant of the action of the universal point. -/
 def determinantGroupLike : _root_.GroupLike R H :=
   ⟨LinearMap.det (endOfPoint M (AlgHom.id R H)), by
     classical
-    let _ : CommRing R := commRingOfCounit R H
+    let _ : CommRing R := (Bialgebra.counitAlgHom R H).toRingHom.commSemiringToCommRing
     rw [← det_coefficientMatrix (Free.chooseBasis R M)]
     exact isGroupLikeElem_det_coefficientMatrix _⟩
 
@@ -342,7 +329,7 @@ theorem determinantGroupLike_groupLike (x : GroupLike R H) :
   apply _root_.GroupLike.val_injective
   rcases subsingleton_or_nontrivial H with h | h
   · exact Subsingleton.elim _ _
-  let _ : CommRing R := commRingOfCounit R H
+  let _ : CommRing R := (Bialgebra.counitAlgHom R H).toRingHom.commSemiringToCommRing
   have : Nontrivial R := (algebraMap R H).domain_nontrivial
   let b := Free.chooseBasis R M
   have hm : coefficientMatrix (C := H) b = Matrix.diagonal (fun _ ↦ (x : H)) := by
@@ -444,7 +431,7 @@ theorem val_determinantGroupLike_eq_sign_coeff_charpoly
   classical
   rcases subsingleton_or_nontrivial B with h | h
   · exact Subsingleton.elim _ _
-  let _ : CommRing R := commRingOfCounit R B
+  let _ : CommRing R := (Bialgebra.counitAlgHom R B).toRingHom.commSemiringToCommRing
   have : Nontrivial R := (algebraMap R B).domain_nontrivial
   let b := Free.chooseBasis R V
   rw [val_determinantGroupLike b, charpoly_eq_charpoly_coefficientMatrix b,

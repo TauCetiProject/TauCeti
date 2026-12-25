@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Dual
+public import TauCeti.Analysis.Normed.Order.DualOrderContinuity
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Topology.Instances.Real.NotTendstoZero
 public import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
@@ -21,12 +22,21 @@ import Mathlib.Tactic.Ring
 Suppose the norm of the sum of a disjoint pair is at most `β` times the larger of the two norms,
 with `β < 2`. Then every norm-bounded disjoint sequence is weakly null. The estimate bounds
 sums over dyadic blocks, while a functional separated from zero on a subsequence would force
-linear growth in the block length.
+linear growth in the block length. In a Banach lattice, this makes the dual norm order
+continuous.
+
+## Main results
+
+* `TauCeti.tendsto_toWeakSpace_zero_of_disjoint_sum_bound`: norm-bounded disjoint sequences are
+  weakly null.
+* `TauCeti.hasOrderContinuousDualNorm_of_disjoint_sum_bound`: the dual norm of a Banach lattice is
+  order continuous.
 
 ## References
 
 * P. van den Bosch, *The Grothendieck property of Weak Lp spaces and Marcinkiewicz spaces*,
-  TU Delft master's thesis, 2019, Lemma 2.8.
+  TU Delft master's thesis, 2019, Theorem 2.7 and Lemma 2.8.
+  <https://resolver.tudelft.nl/uuid:fbb37593-56dd-46ce-af07-92689af74d77>
 * P. van den Bosch, the corresponding Apache-2.0 Lean formalization.
   <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/blob/d21e468561467f1c8944006c718fea52ce016e4b/GrothendieckMarcinkiewicz/Lattice/QuasiConvex.lean>
 -/
@@ -36,6 +46,8 @@ public section
 open Filter Topology Finset
 
 namespace TauCeti
+
+universe v
 
 variable {E : Type*} [SeminormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
 
@@ -130,5 +142,16 @@ theorem tendsto_toWeakSpace_zero_of_disjoint_sum_bound [NormedSpace ℝ E] {β :
       simpa only [map_zero] using
         tendsto_dual_apply_of_disjoint_sum_bound hβ h u (fun n => hbound _ ⟨n, rfl⟩) hdis φ
   simpa only [map_zero] using hweak
+
+/-- Let `E` be a Banach lattice in which disjoint `x` and `y` satisfy
+`‖x + y‖ ≤ β * max ‖x‖ ‖y‖` for some `β < 2`. Then the dual norm of `E` is order continuous. -/
+theorem hasOrderContinuousDualNorm_of_disjoint_sum_bound {E : Type*} [NormedAddCommGroup E]
+    [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E] [NormedSpace ℝ E] [PosSMulMono ℝ E]
+    [CompleteSpace E] {β : ℝ} (hβ : β < 2)
+    (h : ∀ x y : E, |x| ⊓ |y| = 0 → ‖x + y‖ ≤ β * max ‖x‖ ‖y‖) :
+    HasOrderContinuousDualNorm.{v} E :=
+  hasOrderContinuousDualNorm_of_hasWeaklyNullBoundedDisjointPositiveSequences
+    fun u hu₀ hu₁ hu ↦ tendsto_dual_apply_of_disjoint_sum_bound hβ h u hu₁ fun i j hij ↦ by
+      simpa only [abs_of_nonneg (hu₀ i), abs_of_nonneg (hu₀ j)] using hu hij
 
 end TauCeti

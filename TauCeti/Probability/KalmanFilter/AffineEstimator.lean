@@ -33,6 +33,9 @@ stated for the Bochner integrals.
 
 ## Main results
 
+* `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_affineMap_obsWindow`: a square-integrable
+  random vector uncorrelated with the observations up to time `k` is uncorrelated with every affine
+  function of them.
 * `TauCeti.StateSpaceModel.IsSecondOrderModel.hasCrossCov_filtError_affineMap`: the filtering
   error is uncorrelated with every affine function of the observations up to time `k`.
 * `TauCeti.StateSpaceModel.IsSecondOrderModel.integral_norm_sq_filtError`: the mean squared
@@ -98,6 +101,12 @@ theorem memLp_predMean [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) 
   | zero => simpa using (memLp_const M.m₀ : MemLp (fun _ : Ω ↦ M.m₀) 2 P)
   | succ k => simpa using memLp_toEuclideanLin (M.A k) (h.memLp_filtMean k)
 
+/-- The filtering error `x k - x̂(k|k)` of a second-order model on a finite measure space is
+square integrable. -/
+theorem memLp_filtError [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
+    MemLp (fun ω ↦ x k ω - M.filtMean (fun j ↦ y j ω) k) 2 P :=
+  (h.memLp_state k).sub (h.memLp_filtMean k)
+
 /-- The prediction error `x k - x̂(k|k-1)` of a second-order model on a finite measure space is
 square integrable. -/
 theorem memLp_predError [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v) (k : ℕ) :
@@ -105,6 +114,17 @@ theorem memLp_predError [IsFiniteMeasure P] (h : M.IsSecondOrderModel P x y w v)
   (h.memLp_state k).sub (h.memLp_predMean k)
 
 variable [IsProbabilityMeasure P]
+
+/-- In a second-order model on a probability space, a square-integrable random vector that is
+uncorrelated with the observations `y 0, …, y k` is uncorrelated with every affine function of
+them. -/
+theorem hasCrossCov_affineMap_obsWindow (h : M.IsSecondOrderModel P x y w v) {k : ℕ}
+    {m : Type*} [Fintype m] {U : Ω → EuclideanSpace ℝ m} (hU : MemLp U 2 P)
+    (hUy : ∀ i ≤ k, HasCrossCov P U (y i) 0) {p : Type*} [Fintype p] [DecidableEq p]
+    (g : (Fin (k + 1) → EuclideanSpace ℝ κ) →ᵃ[ℝ] EuclideanSpace ℝ p) :
+    HasCrossCov P U (fun ω ↦ g (obsWindow y k ω)) 0 :=
+  hasCrossCov_affineMap_pi_zero hU (fun j ↦ by simpa using h.memLp_obs j)
+    (fun j ↦ by simpa using hUy j (Nat.lt_succ_iff.mp j.isLt)) g
 
 /-- In a second-order model on a probability space whose observation-noise covariances up to
 time `k` are positive definite, the filtering error `x k - x̂(k|k)` is uncorrelated with every
@@ -114,13 +134,8 @@ theorem hasCrossCov_filtError_affineMap (h : M.IsSecondOrderModel P x y w v) {k 
     (g : (Fin (k + 1) → EuclideanSpace ℝ κ) →ᵃ[ℝ] EuclideanSpace ℝ p) :
     HasCrossCov P (fun ω ↦ x k ω - M.filtMean (fun j ↦ y j ω) k)
       (fun ω ↦ g (obsWindow y k ω)) 0 :=
-  hasCrossCov_affineMap_pi_zero ((h.memLp_state k).sub (h.memLp_filtMean k))
-    (fun j ↦ by simpa using h.memLp_obs j)
-    (fun j ↦ by
-      simp only [obsWindow_apply]
-      exact hasCrossCov_zero_iff.mpr
-        ((h.filtError_orthogonal k hR).2.1 j (Nat.lt_succ_iff.mp j.isLt)))
-    g
+  h.hasCrossCov_affineMap_obsWindow (h.memLp_filtError k)
+    (fun i hi ↦ hasCrossCov_zero_iff.mpr ((h.filtError_orthogonal k hR).2.1 i hi)) g
 
 /-- In a second-order model on a probability space whose observation-noise covariances up to
 time `k` are positive definite, the mean squared filtering error `E ‖x k - x̂(k|k)‖²` is the
@@ -128,7 +143,7 @@ trace of the filtered covariance `P(k|k)`. -/
 theorem integral_norm_sq_filtError (h : M.IsSecondOrderModel P x y w v) {k : ℕ}
     (hR : ∀ j ≤ k, (M.R j).PosDef) :
     ∫ ω, ‖x k ω - M.filtMean (fun j ↦ y j ω) k‖ ^ 2 ∂P = (M.filtCov k).trace := by
-  have he := (h.memLp_state k).sub (h.memLp_filtMean k)
+  have he := h.memLp_filtError k
   obtain ⟨h0, -, hcov⟩ := h.filtError_orthogonal k hR
   simp_rw [← real_inner_self_eq_norm_sq]
   rw [(hasCrossCov_iff.mpr hcov).integral_inner he he, h0, inner_zero_left, add_zero]
@@ -150,8 +165,7 @@ theorem integral_norm_sq_sub_affineMap (h : M.IsSecondOrderModel P x y w v) {k :
       (fun ω ↦ M.filtMean (fun j ↦ y j ω) k - g (obsWindow y k ω)) 0 := by
     simpa only [FunLike.coe_sub, Pi.sub_apply, hF] using
       h.hasCrossCov_filtError_affineMap hR (F - g)
-  rw [← h.integral_norm_sq_filtError hR, ← hd.integral_norm_add_sq
-    ((h.memLp_state k).sub (h.memLp_filtMean k))
+  rw [← h.integral_norm_sq_filtError hR, ← hd.integral_norm_add_sq (h.memLp_filtError k)
     ((h.memLp_filtMean k).sub (h.memLp_affineMap_obsWindow g)) (h.filtError_orthogonal k hR).1]
   simp_rw [sub_add_sub_cancel]
 
@@ -162,8 +176,7 @@ theorem lintegral_sq_error_filtMean_eq_trace (h : M.IsSecondOrderModel P x y w v
     (hR : ∀ j ≤ k, (M.R j).PosDef) :
     ∫⁻ ω, ‖x k ω - M.filtMean (fun j ↦ y j ω) k‖ₑ ^ 2 ∂P =
       ENNReal.ofReal (M.filtCov k).trace := by
-  have he : MemLp (fun ω ↦ x k ω - M.filtMean (fun j ↦ y j ω) k) 2 P :=
-    (h.memLp_state k).sub (h.memLp_filtMean k)
+  have he := h.memLp_filtError k
   rw [← h.integral_norm_sq_filtError hR, he.ofReal_integral_norm_sq_eq_lintegral_enorm]
 
 /-- **The filtered mean is the best affine estimator.** In a second-order model on a probability

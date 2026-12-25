@@ -42,6 +42,8 @@ set whose closure contains the point, for any measure positive on nonempty open 
 
 * `MeasureTheory.Measure.exists_isProbabilityMeasure_isOpenPosMeasure`: a nonempty separable space
   carries a probability measure positive on nonempty open sets.
+* `MeasureTheory.Measure.isOpenPosMeasure_of_measure_singleton_ne_zero`: a measure charging every
+  point is positive on nonempty open sets.
 * `IsOpen.subset_closure_of_ae_le`: an open set lies in the closure of any set containing it a.e.
 * `IsOpen.closure_eq_of_ae_eq`: a.e. equal open sets have equal closures.
 * `TauCeti.Icc_subset_closure_of_ae_restrict_Ioo`: a set containing almost every point of `(a, b)`
@@ -330,6 +332,13 @@ theorem _root_.Continuous.ae_le_iff_le {X Y : Type*} [TopologicalSpace X] [Measu
     f ≤ᵐ[μ] g ↔ f ≤ g :=
   ⟨fun h x => ContinuousOn.le_of_ae_le isOpen_univ hf.continuousOn hg.continuousOn
     (by rwa [Measure.restrict_univ]) x trivial, Eventually.of_forall⟩
+
+/-- A measure charging every point is positive on nonempty open sets. The points need not be
+measurable. -/
+theorem _root_.MeasureTheory.Measure.isOpenPosMeasure_of_measure_singleton_ne_zero {α : Type*}
+    [TopologicalSpace α] [MeasurableSpace α] {μ : Measure α} (h : ∀ x, μ {x} ≠ 0) :
+    μ.IsOpenPosMeasure :=
+  ⟨fun _ _ ⟨x, hx⟩ hU ↦ h x (measure_mono_null (singleton_subset_iff.2 hx) hU)⟩
 
 /-- On a discrete space, a measure positive on nonempty open sets charges every point, so
 almost everywhere means everywhere. -/
