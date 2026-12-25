@@ -201,7 +201,7 @@ theorem exists_specialLinearGroup_mulVec_eq {v w : Fin 2 → A} (hv : v ∈ I.re
 
 end Ideal
 
-/-! ## Relative stable range -/
+/-! ## Right inverses of rows congruent to a basis vector -/
 
 /-- **Normalised right inverses.** If `w` is a unimodular row over a ring and `w i₀ ≡ 1` modulo a
 left ideal `I`, then `w` has a right inverse congruent to `e_{i₀}` modulo `I`. -/
@@ -214,6 +214,8 @@ theorem Module.IsUnimodular.exists_dotProduct_eq_one_of_sub_one_mem {R ι : Type
   · simpa using I.mul_mem_left (b i) (by simpa using neg_mem h₀ : 1 - w i₀ ∈ I)
   · simp only [dotProduct, mul_add, ← mul_assoc, Finset.sum_add_distrib, ← Finset.sum_mul, hb]
     simp [Pi.single_apply]
+
+/-! ## Relative stable range -/
 
 namespace TauCeti
 
