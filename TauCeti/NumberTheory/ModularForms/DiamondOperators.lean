@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 public import TauCeti.NumberTheory.ModularForms.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Units
-public import TauCeti.NumberTheory.ModularForms.SlashActionRat
+public import TauCeti.NumberTheory.ModularForms.SlashAction.Rat
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic

@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.OfIntMatrix
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
-public import TauCeti.NumberTheory.ModularForms.SlashActionRat
+public import TauCeti.NumberTheory.ModularForms.SlashAction.Rat
 
 import Mathlib.Data.ZMod.Units
 

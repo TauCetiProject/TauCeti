@@ -26,7 +26,7 @@ needed anywhere, which is why the level is not confined to `SL₂(ℤ)`.
 ## Crossing from `ℚ` to `ℝ`
 
 The two sides speak different languages, and reconciling them is what
-`ModularForms/SlashActionRat.lean` is for. `SlashInvariantForm Γ k` is indexed by a subgroup of
+`ModularForms/SlashAction/Rat.lean` is for. `SlashInvariantForm Γ k` is indexed by a subgroup of
 `GL(2, ℝ)`, while the Hecke triples of `HeckeRing/GL2/` live in `GL(2, ℚ)`; both levels here are
 images of the same `G ≤ SL(2, ℤ)`, so `Matrix.SpecialLinearGroup.map_mapGL` relates them
 directly at `ℤ → ℚ → ℝ`. `ModularForm.slash_eq_of_mem_map_mapGL` and its `_real` companion are

@@ -38,7 +38,7 @@ is the congruence condition `p ∣ N` that makes the upper-triangular representa
 The cusp conditions ask for `Subgroup.IsArithmetic` on the level, which `(Gamma1 N).map (mapGL ℝ)`
 carries through `CongruenceSubgroup.instFiniteIndexGamma1` once `N ≠ 0`. Invariance is carried
 rationally throughout `UpperTri/Invariance.lean`, so the one place the `ℚ`/`ℝ` bridge is needed
-is `ModularForm.rat_slash_mapGL`, from `ModularForms/SlashActionRat.lean`.
+is `ModularForm.rat_slash_mapGL`, from `ModularForms/SlashAction/Rat.lean`.
 
 ## Main definitions
 

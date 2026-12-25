@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 public import TauCeti.NumberTheory.ModularForms.ResToImagAxis
-public import TauCeti.NumberTheory.ModularForms.SlashActionRat
+public import TauCeti.NumberTheory.ModularForms.SlashAction.Rat
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -33,7 +33,7 @@ the integrand is not integrable; the convergence criterion
 handled by decay at `i∞`.
 
 The definition is total in `g`, following the convention of the rational slash action itself
-(`TauCeti.NumberTheory.ModularForms.SlashActionRat`) and of the Hecke modules, which work in
+(`TauCeti.NumberTheory.ModularForms.SlashAction.Rat`) and of the Hecke modules, which work in
 `GL(2, ℚ)` and assume `0 < det g` where they need it. For `det g < 0` the value is the same
 formula, but Mathlib's slash then involves complex conjugation, so it is *not* the integral of
 `F(z) dz` along the geodesic from `g • 0` to `g • ∞`: every statement below whose content is

@@ -46,6 +46,8 @@ roots `aᵢ` are holomorphic.
   `UpperHalfPlane.tangentSpaceCastModel_mfderiv_apply` — near `τ`, a function read in the chart of
   `ℍ` at `τ` is its extension by `ofComplex`, and its differential in tangent coordinates is the
   Fréchet derivative of `extChartAt J (f τ) ∘ f ∘ ofComplex`.
+* `TauCeti.UpperHalfPlane.mdiffFunctions` — the complex subalgebra of holomorphic functions on
+  `ℍ`.
 * `TauCeti.UpperHalfPlane.contMDiff_im` and `TauCeti.UpperHalfPlane.contMDiff_log_im` — `Im` and
   `log ∘ Im` are real-analytic on `ℍ`.
 * `TauCeti.UpperHalfPlane.mdifferentiableAt_iff_differentiableAt_comp_ofComplex` and
@@ -89,6 +91,21 @@ open Filter Topology UpperHalfPlane
 open scoped ContDiff Manifold MatrixGroups
 
 namespace TauCeti.UpperHalfPlane
+
+/-- The complex subalgebra of holomorphic (`MDiff`) functions on the upper half-plane. -/
+public def mdiffFunctions : Subalgebra ℂ (ℍ → ℂ) where
+  carrier := {f | MDiff f}
+  zero_mem' := mdifferentiable_const
+  one_mem' := mdifferentiable_const
+  add_mem' := fun hf hg => hf.add hg
+  mul_mem' := fun hf hg => hf.mul hg
+  algebraMap_mem' c := by
+    -- The Pi algebra map coerces to the constant function; this also unfolds set membership.
+    change MDiff (fun _ : ℍ => c)
+    exact mdifferentiable_const
+
+/-- Membership in `mdiffFunctions` is holomorphy (`MDiff`). -/
+@[simp] theorem mem_mdiffFunctions {f : ℍ → ℂ} : f ∈ mdiffFunctions ↔ MDiff f := Iff.rfl
 
 /-- The representative of `f` in the chart of `ℍ` at `τ` agrees with `f ∘ ofComplex` near `τ`. -/
 theorem comp_chartAt_symm_eventuallyEq {α : Type*} (f : ℍ → α) (τ : ℍ) :
