@@ -9,33 +9,28 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Basic
 import Mathlib.Algebra.DualNumber
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.SpecialLinear.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.FiniteFlat
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Isogeny
 
 /-!
 # The map of loop Grassmannians induced by `SLₙ → PGLₙ`
 
-The conjugation homomorphism `SLₙ → PGLₙ` is a central isogeny with kernel `μₙ`, the scalar
-matrices of determinant one. Over a field `k` and for `n ≥ 1`, the induced map of loop
-Grassmannians `Gr_{SLₙ} ⟶ Gr_{PGLₙ}` is a monomorphism of fpqc sheaves on all commutative
-`k`-algebras if and only if `n ≠ 0` in `k`.
+The conjugation homomorphism `SLₙ → PGLₙ` is finite with kernel `μₙ`, the scalar matrices of
+determinant one. Over a commutative ring `k` and for `n ≥ 1`, the induced map of loop Grassmannians
+`Gr_{SLₙ} ⟶ Gr_{PGLₙ}` is a monomorphism of fpqc sheaves on all commutative `k`-algebras if and only
+if `n` is invertible in `k`. If `k` is a field, this says that `n ≠ 0` in `k`.
 
-If `n ≠ 0` in `k`, this is the general statement for central isogenies of prime-to-`p` degree
-(`TauCeti.CommHopfAlgCat.IsCentralIsogeny.mono_loopGrassmannianMap_of_natCast_finrank_ne_zero`). If
-`n = 0` in `k`, the failure is visible over the dual numbers: the scalar matrix `1 + ε t⁻¹` has
-determinant `1 + n ε t⁻¹ = 1`, so it is a loop of `SLₙ`. It is not a positive loop, but it is
-central, so its image in `PGLₙ` is trivial
-(`TauCeti.SpecialLinear.exists_loopGroupFunctor_map_conjugationMap_app_eq_one`). No failure of this
-shape is visible over a reduced algebra, which has no such `ε`. The same argument over the dual
-numbers of `k / n` shows that `n` is invertible in `k` whenever the induced map is a monomorphism
-over a commutative ring `k`.
+If `n` is invertible, the kernel is unramified, and the general statement for finite homomorphisms
+with unramified kernel applies
+(`CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_formallyUnramified_kernel`). In general consider
+the dual numbers over `k / n`. The scalar matrix `1 + ε t⁻¹` has determinant `1 + n ε t⁻¹ = 1`, so
+it is a loop of `SLₙ`, and it is central, so its image in `PGLₙ` is trivial
+(`TauCeti.SpecialLinear.exists_loopGroupFunctor_map_conjugationMap_app_eq_one`). It is positive only
+if `k / n = 0`. No failure of this shape is visible over a reduced algebra, which has no such `ε`.
 
 ## Main results
 
-* `TauCeti.SpecialLinear.mono_loopGrassmannianMap_conjugationMap_iff`: the criterion over a field.
-* `TauCeti.SpecialLinear.isUnit_natCast_of_mono_loopGrassmannianMap_conjugationMap`: the necessary
-  condition over a commutative ring.
+* `TauCeti.SpecialLinear.mono_loopGrassmannianMap_conjugationMap_iff`: the criterion.
 
 ## References
 
@@ -57,10 +52,13 @@ universe u
 
 variable (n : ℕ)
 
-/-- If `Gr_{SLₙ} ⟶ Gr_{PGLₙ}` is a monomorphism over a commutative ring `k` and `n ≥ 1`, then `n` is
-invertible in `k`. -/
-theorem isUnit_natCast_of_mono_loopGrassmannianMap_conjugationMap [NeZero n] {k : Type u}
-    [CommRing k] (h : Mono (conjugationMap n k).loopGrassmannianMap) : IsUnit (n : k) := by
+/-- **The map `Gr_{SLₙ} ⟶ Gr_{PGLₙ}`.** Over a commutative ring `k` and for `n ≥ 1`, the map of loop
+Grassmannians induced by `SLₙ → PGLₙ` is a monomorphism exactly when `n` is invertible in `k`. -/
+theorem mono_loopGrassmannianMap_conjugationMap_iff [NeZero n] {k : Type u} [CommRing k] :
+    Mono (conjugationMap n k).loopGrassmannianMap ↔ IsUnit (n : k) := by
+  refine ⟨fun h ↦ ?_, fun hn ↦
+    _root_.CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_formallyUnramified_kernel
+      (finite_conjugationMap n k) (formallyUnramified_quotient_kernelHopfIdeal_conjugationMap hn)⟩
   -- Over the dual numbers of `S = k / n`, the scalar matrix `1 + ε t⁻¹` is a loop of `SLₙ` with
   -- trivial image, so it is a positive loop.
   let S := k ⧸ Ideal.span {(n : k)}
@@ -83,16 +81,5 @@ theorem isUnit_natCast_of_mono_loopGrassmannianMap_conjugationMap [NeZero n] {k 
   have h1 : (1 : S) = 0 := by simpa using congrArg TrivSqZeroExt.snd h0
   exact Ideal.span_singleton_eq_top.1
     (Ideal.Quotient.subsingleton_iff.1 (subsingleton_of_zero_eq_one h1.symm))
-
-/-- **`Gr_{SLₙ} ⟶ Gr_{PGLₙ}` over a field.** For `n ≥ 1`, the map of loop Grassmannians induced by
-`SLₙ → PGLₙ` is a monomorphism exactly when `n` is nonzero in the ground field. -/
-theorem mono_loopGrassmannianMap_conjugationMap_iff [NeZero n] {k : Type u} [Field k] :
-    Mono (conjugationMap n k).loopGrassmannianMap ↔ (n : k) ≠ 0 := by
-  refine ⟨fun h ↦ (isUnit_natCast_of_mono_loopGrassmannianMap_conjugationMap n h).ne_zero,
-    fun hn ↦ ?_⟩
-  refine
-    (isCentralIsogeny_conjugationMap n k).mono_loopGrassmannianMap_of_natCast_finrank_ne_zero ?_
-  rw [kernelHopfIdeal_conjugationMap]
-  exact (congrArg Nat.cast (finrank_centerCoordinate (k := k) n (NeZero.pos n))).trans_ne hn
 
 end TauCeti.SpecialLinear

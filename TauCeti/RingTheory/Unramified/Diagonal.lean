@@ -35,6 +35,10 @@ some `t ∈ S ⊗[R] W` which annihilates the difference of the two images `1 �
 of every `w ∈ W` modulo the extension of `I` to `S ⊗[R] W`. Thus these images become congruent
 modulo this ideal after inverting `t` (`exists_mul_tmul_sub_mem_map_includeRight`).
 
+Without any finiteness, `S` is formally unramified over `R` if and only if `S ⊗[R] S` is formally
+unramified over its left factor `S` (`Algebra.FormallyUnramified.iff_tensorProduct_self`). In
+contrast to descent along a faithfully flat base change, `S` need not be flat over `R`.
+
 ## References
 
 * [Stacks Project, Tag 02FL](https://stacks.math.columbia.edu/tag/02FL)
@@ -47,6 +51,24 @@ modulo this ideal after inverting `t` (`exists_mul_tmul_sub_mem_map_includeRight
 public section
 
 open scoped TensorProduct
+
+/-- An `R`-algebra `S` is formally unramified if and only if its base change `S ⊗[R] S` along
+`R → S` itself is formally unramified over `S`. Neither finiteness nor flatness is needed. -/
+theorem Algebra.FormallyUnramified.iff_tensorProduct_self (R S : Type*) [CommRing R] [CommRing S]
+    [Algebra R S] :
+    Algebra.FormallyUnramified R S ↔ Algebra.FormallyUnramified S (S ⊗[R] S) := by
+  refine ⟨fun _ ↦ inferInstance, fun _ ↦
+    Algebra.FormallyUnramified.iff_comp_injective.2 fun B _ _ I hI g₁ g₂ h ↦ ?_⟩
+  -- Regard `B` as an `S`-algebra through `g₁` and extend both maps to `S ⊗ S`.
+  let _ : Algebra S B := g₁.toRingHom.toAlgebra
+  have : IsScalarTower R S B := .of_algebraMap_eq fun r ↦ (g₁.commutes r).symm
+  let l (g : S →ₐ[R] B) : S ⊗[R] S →ₐ[S] B :=
+    Algebra.TensorProduct.lift (Algebra.ofId S B) g fun _ _ ↦ .all _ _
+  have hl : l g₁ = l g₂ := by
+    refine Algebra.FormallyUnramified.lift_unique I ⟨2, hI⟩ _ _
+      (Algebra.TensorProduct.ext (AlgHom.ext fun s ↦ by simp [l]) (AlgHom.ext fun s ↦ ?_))
+    simpa [l] using AlgHom.congr_fun h s
+  exact AlgHom.ext fun s ↦ by simpa [l] using AlgHom.congr_fun hl (1 ⊗ₜ s)
 
 namespace TauCeti.Algebra.FormallyUnramified
 
