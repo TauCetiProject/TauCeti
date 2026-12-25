@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.DiscSeries
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.RadialIntegrand
 
@@ -315,37 +316,9 @@ open branch cut `(1, ∞)`). -/
 theorem continuousAt_polylog_one_iff {z : ℂ} :
     ContinuousAt (polylog 1) z ↔ 1 - z ∈ Complex.slitPlane := by
   refine ⟨fun hc ↦ ?_, fun hz ↦ (hasDerivAt_polylog_one hz).continuousAt⟩
-  by_contra hns
-  have him : z.im = 0 := by simpa using Complex.im_eq_zero_of_notMem_slitPlane hns
-  have hre : 1 ≤ z.re := by
-    have := mt (fun h ↦ Complex.mem_slitPlane_iff.mpr (Or.inl h)) hns
-    simpa only [Complex.sub_re, Complex.one_re, sub_pos, not_lt] using this
-  have hz_eq : z = (z.re : ℂ) := Complex.ext rfl (by simp [him])
-  rcases hre.eq_or_lt with h1 | hx
-  · have hz1 : z = 1 := by rw [hz_eq, ← h1, Complex.ofReal_one]
-    have hlog : ContinuousAt Real.log 0 := by
-      have h : ContinuousAt (fun t : ℝ ↦ -(polylog 1 (1 - (t : ℂ))).re) 0 :=
-        (Complex.continuous_re.continuousAt.comp
-          (hc.comp_of_eq (continuousAt_const.sub Complex.continuous_ofReal.continuousAt)
-            (by simp [hz1]))).neg
-      exact h.congr (Eventually.of_forall fun t ↦ by simp [polylog_one, Complex.log_re])
-    exact Real.continuousAt_log_iff.mp hlog rfl
-  · have hw : Tendsto (fun t : ℝ ↦ z + (t : ℂ) * Complex.I) (𝓝[>] 0) (𝓝 z) := by
-      have hcont : Continuous (fun t : ℝ ↦ z + (t : ℂ) * Complex.I) := by fun_prop
-      simpa using (hcont.continuousAt (x := (0 : ℝ))).tendsto.mono_left nhdsWithin_le_nhds
-    have him_tendsto : Tendsto (fun t : ℝ ↦ (polylog 1 (z + (t : ℂ) * Complex.I)).im)
-        (𝓝[>] 0) (𝓝 (-Real.pi)) := by
-      have him_val : (polylog 1 z).im = -Real.pi := by
-        have hsub : (1 : ℂ) - z = ((1 - z.re : ℝ) : ℂ) := by apply Complex.ext <;> simp [him]
-        rw [polylog_one, Complex.neg_im, hsub, Complex.log_im,
-          Complex.arg_ofReal_of_neg (by linarith)]
-      rw [← him_val]
-      exact (Complex.continuous_im.continuousAt.comp hc).tendsto.comp hw
-    have him_nonneg : ∀ᶠ t : ℝ in 𝓝[>] 0, 0 ≤ (polylog 1 (z + (t : ℂ) * Complex.I)).im := by
-      filter_upwards [self_mem_nhdsWithin] with t ht
-      have him_neg : (1 - (z + (t : ℂ) * Complex.I)).im < 0 := by simpa [him] using ht
-      rw [polylog_one, Complex.neg_im, Complex.log_im]
-      linarith [Complex.arg_neg_iff.mpr him_neg]
-    linarith [ge_of_tendsto him_tendsto him_nonneg, Real.pi_pos]
+  apply Complex.continuousAt_log_iff.mp
+  have h : ContinuousAt (fun w : ℂ ↦ -polylog 1 (1 - w)) (1 - z) :=
+    (hc.comp_of_eq (continuousAt_const.sub continuousAt_id) (by simp)).neg
+  simpa only [polylog_one, sub_sub_cancel, neg_neg] using h
 
 end TauCeti.Polylog
