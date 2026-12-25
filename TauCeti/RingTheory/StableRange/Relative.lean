@@ -51,6 +51,8 @@ first column `(a, b)`.
   with coefficients in a two-sided ideal `I`.
 * `TauCeti.HasStableRangeLE.exists_add_mul_mem_relUnimodular`: shortening `Um(A, I)` in rank
   `m + 1` to `Um(A, I)` in rank `m`, for `m ≥ s`.
+* `IsCoprime.exists_mem_ker_specialLinearGroup_col`: a coprime pair congruent to `(1, 0)` modulo `I`
+  is the first column of a matrix of `SL₂(A, I)`.
 * `Ideal.exists_specialLinearGroup_mulVec_single_eq`: every vector of `Um(A, I)` of length two is
   the first column of a matrix of `SL₂(A)` congruent to `1` modulo `I`.
 * `Ideal.exists_specialLinearGroup_mulVec_eq`: `SL₂(A, I)` acts transitively on `Um(A, I)` in
@@ -184,6 +186,18 @@ theorem exists_specialLinearGroup_mulVec_single_eq {v : Fin 2 → A}
   · ext i
     rw [hg]
     fin_cases i <;> simp [M]
+
+/-- **Bézout completion of a coprime column at level `I`.** If `x` and `c` are coprime, with `x ≡ 1`
+and `c ≡ 0` modulo `I`, then `(x, c)` is the first column of a matrix of `SL₂(A, I)`. -/
+theorem _root_.IsCoprime.exists_mem_ker_specialLinearGroup_col {x c : A} (h : IsCoprime x c)
+    (hx : x - 1 ∈ I) (hc : c ∈ I) :
+    ∃ g ∈ (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker,
+      g 0 0 = x ∧ g 1 0 = c := by
+  obtain ⟨u, v, huv⟩ := h
+  obtain ⟨g, hg, hgv⟩ := exists_specialLinearGroup_mulVec_single_eq (I := I) (v := ![x, c])
+    ⟨TauCeti.Module.isUnimodular_pi_iff.2 ⟨![u, v], by simpa [mul_comm] using huv⟩,
+      Fin.forall_fin_two.2 (by simp [hx, hc])⟩
+  exact ⟨g, hg, by simpa using congrFun hgv 0, by simpa using congrFun hgv 1⟩
 
 /-- **Rank-two transitivity.** `SL₂(A, I)`, hence `GL₂(A, I)`, acts transitively on the vectors of
 `Um(A, I)` of length two. -/
