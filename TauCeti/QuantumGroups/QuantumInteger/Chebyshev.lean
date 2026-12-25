@@ -109,6 +109,12 @@ theorem qInt_add_two_mul_inverse (δ : R) (n : ℕ) (h : IsUnit (qInt R δ (n + 
       δ - qInt R δ n * Ring.inverse (qInt R δ (n + 1)) := by
   rw [qInt_add_two, sub_mul, mul_assoc, Ring.mul_inverse_cancel _ h, mul_one]
 
+/-- If `[1], …, [b]` are units and `a ≤ b`, then `[1], …, [a]` are units. -/
+theorem isUnit_qInt_of_le {δ : R} {a b : ℕ} (hab : a ≤ b)
+    (h : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k)) :
+    ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k) :=
+  fun k hk ↦ h k (Finset.Icc_subset_Icc le_rfl hab hk)
+
 /-- The **addition formula** for quantum integers: `[m + n + 1] = [m + 1] [n + 1] - [m] [n]`. -/
 theorem qInt_add_add_one (δ : R) (m n : ℕ) :
     qInt R δ (m + n + 1) = qInt R δ (m + 1) * qInt R δ (n + 1) - qInt R δ m * qInt R δ n := by

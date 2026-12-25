@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 public import TauCeti.RingTheory.Filtration.Demazure
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Lattices of bounded quotient type over a discrete valuation ring

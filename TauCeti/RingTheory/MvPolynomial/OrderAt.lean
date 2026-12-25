@@ -57,6 +57,11 @@ translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_s
 * `MvPolynomial.orderAt_eq_top_iff`: the order is `⊤` exactly for the zero polynomial.
 * `MvPolynomial.orderAt_eq_zero_iff`, `MvPolynomial.orderAt_pos_iff`: the order is positive
   exactly at the zeros of `p`.
+* `MvPolynomial.succ_le_orderAt_iff_le_orderAt_and_homogeneousComponent_eq_zero`: the order is at
+  least `n + 1` exactly when it is at least `n` and the degree-`n` part of the Taylor shift is zero.
+* `MvPolynomial.homogeneousComponent_mul_of_le_order`: if `p` and `q` have orders at least `m` and
+  `n`, the degree-`(m + n)` component of `p * q` is the product of the degree-`m` component of `p`
+  and the degree-`n` component of `q`.
 * `MvPolynomial.orderAt_mul`: over a domain, the order of a product is the sum of the orders.
 * `MvPolynomial.orderAt_eq_of_associated`: associated polynomials have the same order.
 * `MvPolynomial.orderAt_monomial`: over a domain, a monomial with nonzero coefficient vanishes at
@@ -377,11 +382,16 @@ variable [CommRing R]
 theorem taylor_neg_taylor (a : σ → R) (p : MvPolynomial σ R) : taylor (-a) (taylor a p) = p := by
   rw [taylor_taylor, neg_add_cancel, taylor_zero]
 
+/-- The Taylor shift at `a` undoes the Taylor shift at `-a`. -/
+@[simp]
+theorem taylor_taylor_neg (a : σ → R) (p : MvPolynomial σ R) : taylor a (taylor (-a) p) = p := by
+  rw [taylor_taylor, add_neg_cancel, taylor_zero]
+
 /-- The Taylor shift `p ↦ p(X + a)` as an algebra automorphism, with inverse the Taylor shift
 at `-a`. -/
 noncomputable def taylorEquiv (a : σ → R) : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
   AlgEquiv.ofAlgHom (taylor a) (taylor (-a))
-    (AlgHom.ext fun _ ↦ by simp [taylor_taylor]) (AlgHom.ext fun _ ↦ taylor_neg_taylor a _)
+    (AlgHom.ext fun _ ↦ taylor_taylor_neg a _) (AlgHom.ext fun _ ↦ taylor_neg_taylor a _)
 
 /-- The automorphism `taylorEquiv a` acts as the Taylor shift `taylor a`. -/
 @[simp]
@@ -461,6 +471,16 @@ theorem coe_homogeneousComponent (n : ℕ) (q : MvPolynomial σ R) :
       MvPowerSeries.homogeneousComponent n (q : MvPowerSeries σ R) := by
   ext d
   simp [MvPowerSeries.coeff_homogeneousComponent, coeff_homogeneousComponent]
+
+/-- If the polynomials `p` and `q` have orders at least `m` and `n` as power series, the
+degree-`(m + n)` component of `p * q` is the product of the degree-`m` component of `p` and the
+degree-`n` component of `q`. -/
+theorem homogeneousComponent_mul_of_le_order {p q : MvPolynomial σ R} {m n : ℕ}
+    (hp : m ≤ (p : MvPowerSeries σ R).order) (hq : n ≤ (q : MvPowerSeries σ R).order) :
+    homogeneousComponent (m + n) (p * q) =
+      homogeneousComponent m p * homogeneousComponent n q := by
+  rw [← coe_inj, coe_homogeneousComponent, coe_mul, coe_mul, coe_homogeneousComponent,
+    coe_homogeneousComponent, MvPowerSeries.homogeneousComponent_mul_of_le_order hp hq]
 
 /-- Renaming the variables of a polynomial along an injective map does not change its order as a
 power series. -/
@@ -543,6 +563,16 @@ theorem le_orderAt_iff {n : ℕ∞} :
 
 theorem orderAt_le {d : σ →₀ ℕ} (h : (taylor a p).coeff d ≠ 0) : p.orderAt a ≤ d.degree :=
   MvPowerSeries.order_le (by simpa using h)
+
+/-- `p` has order at least `n + 1` at `a` exactly when it has order at least `n` there and the
+degree-`n` homogeneous component of its Taylor shift is zero. -/
+theorem succ_le_orderAt_iff_le_orderAt_and_homogeneousComponent_eq_zero {n : ℕ} :
+    ((n + 1 : ℕ) : ℕ∞) ≤ p.orderAt a ↔
+      n ≤ p.orderAt a ∧ homogeneousComponent n (taylor a p) = 0 := by
+  rw [orderAt_def, ← coe_eq_zero_iff, coe_homogeneousComponent]
+  refine ⟨fun h ↦ ?_, fun h ↦ MvPowerSeries.succ_le_order_of_homogeneousComponent_eq_zero h.1 h.2⟩
+  have hn := (Nat.cast_lt.mpr n.lt_succ_self).trans_le h
+  exact ⟨hn.le, MvPowerSeries.homogeneousComponent_of_lt_order_eq_zero hn⟩
 
 /-- `p` has order exactly `n` at `a` when `n` is the least total degree of a nonzero Taylor
 coefficient of `p` at `a`: some Taylor coefficient of total degree `n` is nonzero, and every
