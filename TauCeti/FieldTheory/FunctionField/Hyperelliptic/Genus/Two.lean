@@ -25,14 +25,16 @@ with total degree six. Thus the
 finite branch places contribute degree five whether or not the fifth roots of unity are
 rational over the constants.
 
+From here on the characteristic is other than two and five.
 The Weierstrass gaps at a rational place are `{1, 3}` when the place ramifies over `k(x)` and
 `{1, 2}` when it does not. The place at infinity is of the first kind, so it is a Weierstrass
 place. An affine point `(a, b)` with `b ≠ 0`, such as `(0, i)` when `i² = -1` in `k`, gives a
 rational place of the second kind. These are the two gap sequences possible in genus two.
 
-So a rational place has Weierstrass weight `1 = g (g - 1) / 2` when it ramifies over `k(x)`, and
-weight `0` otherwise. The rational Weierstrass points are the place at infinity and the places
-over `x = a` for the fifth roots of unity `a ∈ k`. Over an algebraically closed field, in
+So, in characteristic other than two and five, a rational place has Weierstrass weight
+`1 = g (g - 1) / 2` when it ramifies over `k(x)`, and weight `0` otherwise. The rational
+Weierstrass points are the place at infinity and the places over `x = a` for the fifth roots of
+unity `a ∈ k`. Over an algebraically closed field of characteristic other than two and five, in
 particular over `ℂ`, all places are rational: there are six Weierstrass points, each of weight
 one, and the weights add up to `6 = g³ - g`.
 
@@ -49,18 +51,22 @@ one, and the weights add up to `6 = g³ - g`.
   `TauCeti.GenusTwo.exists_weierstrassGaps_eq_of_sq_eq_neg_one`: the rational place of an affine
   point `(a, b)` with `b ≠ 0`, for instance `(0, i)`, has gaps `{1, 2}`.
 * `TauCeti.GenusTwo.weierstrassWeight_eq_one_iff_one_lt_ramificationIdx` and
-  `TauCeti.GenusTwo.weierstrassWeight_eq_zero_iff_ramificationIdx_eq_one`: a rational place has
-  weight `1` or `0` according as it ramifies over `k(x)` or not.
-* `TauCeti.GenusTwo.weierstrassWeight_ne_zero_iff`: the rational Weierstrass points lie over
-  infinity or over the fifth roots of unity.
+  `TauCeti.GenusTwo.weierstrassWeight_eq_zero_iff_ramificationIdx_eq_one`: in characteristic other
+  than two and five, a rational place has weight `1` or `0` according as it ramifies over `k(x)`
+  or not.
+* `TauCeti.GenusTwo.weierstrassWeight_ne_zero_iff`: in characteristic other than two and five, the
+  rational Weierstrass points lie over infinity or over the fifth roots of unity.
 * `TauCeti.GenusTwo.ncard_setOf_weierstrassWeight_ne_zero_eq_six` and
-  `TauCeti.GenusTwo.finsum_weierstrassWeight_eq_six`: over an algebraically closed field there are
-  six Weierstrass points, and their weights add up to `6 = g³ - g`.
+  `TauCeti.GenusTwo.finsum_weierstrassWeight_eq_six`: over an algebraically closed field of
+  characteristic other than two and five there are six Weierstrass points, and their weights add
+  up to `6 = g³ - g`.
 
 ## References
 
-H. Stichtenoth, *Algebraic Function Fields and Codes*, second edition, Proposition 6.2.3,
-Theorem 1.6.8 and Proposition 6.2.4.
+* H. Stichtenoth, *Algebraic Function Fields and Codes*, second edition, Proposition 6.2.3,
+  Theorem 1.6.8 and Proposition 6.2.4.
+* H. M. Farkas and I. Kra, *Riemann Surfaces*, 2nd ed., GTM 71, Springer, 1992, Section III.7,
+  for the Weierstrass points of a hyperelliptic Riemann surface and their weights.
 -/
 
 public section
@@ -330,12 +336,10 @@ in characteristic other than two and five. -/
 theorem weierstrassWeight_eq_zero_iff_ramificationIdx_eq_one (h2 : (2 : k) ≠ 0)
     (h5 : (5 : k) ≠ 0) {P : Place k (FunctionField k)} (hP : P.degree = 1) :
     P.weierstrassWeight = 0 ↔ Place.ramificationIdx (RatFunc k) P = 1 := by
-  refine ⟨fun hw ↦ ?_, fun hram ↦ Place.weierstrassWeight_eq_zero_of_ramificationIdx_eq_one
+  have h := Place.weierstrassWeight_eq_zero_iff_ramificationIdx_eq_one
     (isFunctionField k) (isIntegrallyClosedIn k) (transcendental_genX k) (finrank_adjoin_genX k)
-    hP (by rwa [ramificationIdx_adjoin_genX])⟩
-  have hram := mt (weierstrassWeight_eq_one_iff_one_lt_ramificationIdx h2 h5 hP).mpr (by omega)
-  have := Place.ramificationIdx_pos (RatFunc k) P
-  omega
+    (genus_eq_two k h2 h5).ge hP
+  rwa [ramificationIdx_adjoin_genX] at h
 
 /-- **The Weierstrass points of `y² = x⁵ - 1` have weight one**: in characteristic other than two
 and five, a rational place of nonzero Weierstrass weight has weight `g (g - 1) / 2 = 1`. -/
@@ -346,23 +350,14 @@ theorem weierstrassWeight_eq_one_of_ne_zero (h2 : (2 : k) ≠ 0) (h5 : (5 : k) �
     (isFunctionField k) (isIntegrallyClosedIn k) (isHyperellipticFunctionField h2 h5) hP hw
   rwa [genus_eq_two k h2 h5, Nat.choose_self] at h
 
-/-- **The Weierstrass gaps at a rational place are distinct in `k`**: in characteristic other than
-two and five, the gaps are `{1, 3}` or `{1, 2}`, and `1 ≠ 3` in `k` since `2 ≠ 0`. -/
-theorem injOn_natCast_weierstrassGaps (h2 : (2 : k) ≠ 0) (h5 : (5 : k) ≠ 0)
-    {P : Place k (FunctionField k)} (hP : P.degree = 1) :
-    Set.InjOn (Nat.cast : ℕ → k) P.weierstrassGaps := by
-  -- the gaps are `{1, m}` with `m = 3` or `m = 2`, and `m ≠ 1` in `k`
-  obtain ⟨m, hm, hgaps⟩ : ∃ m : ℕ, (m : k) ≠ 1 ∧ P.weierstrassGaps = {1, m} := by
-    by_cases hram : 1 < Place.ramificationIdx (RatFunc k) P
-    · exact ⟨3, fun h ↦ h2 (by linear_combination h),
-        weierstrassGaps_eq_of_one_lt_ramificationIdx h2 h5 hP hram⟩
-    · exact ⟨2, fun h ↦ one_ne_zero (α := k) (by linear_combination h),
-        weierstrassGaps_eq_of_ramificationIdx_eq_one h2 h5 hP
-          (by have := Place.ramificationIdx_pos (RatFunc k) P; omega)⟩
-  have h1m : 1 ∉ ({m} : Set ℕ) := fun h ↦
-    hm (by rw [← Set.mem_singleton_iff.mp h, Nat.cast_one])
-  rw [hgaps, Finset.coe_pair, Set.injOn_insert h1m]
-  simpa using hm.symm
+/-- The characteristic of `k` is zero or at least `2g - 1 = 3`, the hypothesis of
+`TauCeti.Place.natCast_injOn_weierstrassGaps`. -/
+private theorem ringChar_eq_zero_or_le (h2 : (2 : k) ≠ 0) (h5 : (5 : k) ≠ 0) :
+    ringChar k = 0 ∨ 2 * genus k (FunctionField k) - 1 ≤ ringChar k := by
+  rw [genus_eq_two k h2 h5]
+  have h1 := CharP.ringChar_ne_one (R := k)
+  have h2' : ringChar k ≠ 2 := fun h ↦ h2 (by exact_mod_cast (ringChar.spec k 2).mpr (by rw [h]))
+  omega
 
 /-- **The rational Weierstrass points of `y² = x⁵ - 1` are its rational branch places**: in
 characteristic other than two and five, a rational place has nonzero Weierstrass weight exactly
@@ -378,22 +373,10 @@ theorem weierstrassWeight_ne_zero_iff (h2 : (2 : k) ≠ 0) (h5 : (5 : k) ≠ 0)
   have hram : ¬Place.ramificationIdx (RatFunc k) P = 1 ↔
       1 < Place.ramificationIdx (RatFunc k) P := by omega
   rw [Ne, weierstrassWeight_eq_zero_iff_ramificationIdx_eq_one h2 h5 hP, hram,
-    Place.one_lt_ramificationIdx_iff_of_sq_eq h2 (squarefree k h5) (adjoin_genY_eq_top k)
-      (genY_sq k)]
+    Place.one_lt_ramificationIdx_iff_of_sq_eq_of_degree_eq_one h2 (squarefree k h5)
+      (adjoin_genY_eq_top k) (genY_sq k) hP]
   simp only [odd_natDegree k, and_true]
-  refine or_congr_right ⟨?_, fun ⟨a, ha, hR⟩ ↦
-    ⟨X - C a, irreducible_X_sub_C a, dvd_iff_isRoot.mpr (by simp [ha]), hR⟩⟩
-  rintro ⟨q, hq, hqf, hR⟩
-  -- the place below `P` is rational, so it is the place at infinity or a place `x = a`
-  have hR1 : (P.restrict k (RatFunc k)).degree = 1 :=
-    le_antisymm (hP ▸ Place.degree_restrict_le k (RatFunc k) P)
-      ((P.restrict k (RatFunc k)).one_le_degree_of_isFunctionField (IsFunctionField.ratFunc k))
-  rcases Place.eq_infty_or_exists_eq_adicOfIrreducible_X_sub_C hR1 with h | ⟨a, ha⟩
-  · exact absurd (hR.symm.trans h) (Place.adicOfIrreducible_ne_infty hq)
-  · refine ⟨a, ?_, ha⟩
-    have hassoc := (Place.adicOfIrreducible_eq_adicOfIrreducible_iff _ hq).mp (ha.symm.trans hR)
-    have hroot := dvd_iff_isRoot.mp (hassoc.dvd.trans hqf)
-    simpa [sub_eq_zero] using hroot
+  simp [sub_eq_zero]
 
 variable [IsAlgClosed k]
 
@@ -404,8 +387,7 @@ theorem ncard_setOf_weierstrassWeight_ne_zero_eq_six (h2 : (2 : k) ≠ 0) (h5 : 
     {P : Place k (FunctionField k) | P.weierstrassWeight ≠ 0}.ncard = 6 := by
   have h := (isHyperellipticFunctionField_iff_ncard_setOf_weierstrassWeight_ne_zero_eq
     (isFunctionField k) (isIntegrallyClosedIn k)
-    (fun P ↦ injOn_natCast_weierstrassGaps h2 h5
-      (P.degree_eq_one_of_isAlgClosed_of_isFunctionField (isFunctionField k)))
+    (fun P ↦ P.natCast_injOn_weierstrassGaps (ringChar_eq_zero_or_le h2 h5))
     (genus_eq_two k h2 h5).ge).mp (isHyperellipticFunctionField h2 h5)
   rwa [genus_eq_two k h2 h5] at h
 
@@ -414,8 +396,7 @@ closed field of characteristic other than two and five. -/
 theorem finsum_weierstrassWeight_eq_six (h2 : (2 : k) ≠ 0) (h5 : (5 : k) ≠ 0) :
     ∑ᶠ P : Place k (FunctionField k), P.weierstrassWeight = 6 := by
   rw [_root_.TauCeti.finsum_weierstrassWeight (isFunctionField k) (isIntegrallyClosedIn k)
-    (fun P ↦ injOn_natCast_weierstrassGaps h2 h5
-      (P.degree_eq_one_of_isAlgClosed_of_isFunctionField (isFunctionField k))),
+    (fun P ↦ P.natCast_injOn_weierstrassGaps (ringChar_eq_zero_or_le h2 h5)),
     genus_eq_two k h2 h5]
   rfl
 
