@@ -12,19 +12,20 @@ public import TauCeti.Topology.MetricSpace.CodedTree
 /-!
 # Admissible codes for the Brownian snake and descent to the coded tree
 
-For a continuous function `g ∈ C(I, ℝ)` on the unit interval `I = [0, 1]`, we say that `g` is a
-**good contour** (`GoodContour g`) if `g ≥ 0` everywhere and `g 0 = g 1 = 0`. A continuous label
-function `z ∈ C(I, X)` is **compatible** with `g` (`Compatible g z`) if `codingDist g s t = 0`
-implies `z s = z t` for all `s, t ∈ I`.
+In the Brownian snake, a contour `g ∈ C(I, ℝ)` encodes the lifetime of the stopped path along
+the exploration interval `I = [0, 1]`, and a function `z ∈ C(I, X)` records the tip labels. A
+contour is a **good contour** (`GoodContour g`) if `g ≥ 0` everywhere and `g 0 = g 1 = 0`. A label
+function `z` is **compatible** with `g` (`Compatible g z`) if `codingDist g s t = 0` implies
+`z s = z t` for all `s, t ∈ I`; such labels are precisely the continuous functions on the coded
+real tree `CodedTree g` pulled back along `CodedTree.proj g` (`Compatible.existsUnique_label`).
 
 The space `SnakeCode` consists of all pairs `(g, z) ∈ C(I, ℝ) × C(I, ℝ)` with `GoodContour g`
-and `Compatible g z`, equipped with the subspace topology of uniform convergence. Every compatible
-label `z : C(I, X)` descends uniquely to a continuous function on `CodedTree g`
-(`Compatible.existsUnique_label`), reusing `TauCeti.CodedTree.lift` and compactness of `I`.
-For any metric space `X`, compatibility cuts out a `Gδ` subset of `C(I, ℝ) × C(I, X)`
-(`isGδ_compatible`), whose complement is a countable union of projections of closed sets along the
-compact square `I × I`. Together with `isClosed_goodContour`, this gives `isGδ_snakeCode` and
-`instPolishSpaceSnakeCode`.
+and `Compatible g z`, equipped with the subspace topology of uniform convergence. Because the
+compatibility locus need not be closed (e.g. `(q / k, q) → (0, q)` for `q(t) = min t (1 - t)`),
+the key regularity statement is that compatibility cuts out a `Gδ` subset of `C(I, ℝ) × C(I, X)`
+for any metrizable space `X` (`isGδ_compatible`). Together with `isClosed_goodContour`, this makes
+`SnakeCode` a Polish space (`instPolishSpaceSnakeCode`), giving a standard measurable space for
+probability laws of Brownian snake codes.
 
 ## Main definitions
 
@@ -35,7 +36,8 @@ compact square `I × I`. Together with `isClosed_goodContour`, this gives `isGδ
 ## Main results
 
 * `TauCeti.BrownianSnake.isClosed_goodContour`: `GoodContour` is closed under uniform convergence.
-* `TauCeti.BrownianSnake.isGδ_compatible`: `Compatible` is a `Gδ` set in `C(I, ℝ) × C(I, X)`.
+* `TauCeti.BrownianSnake.isGδ_compatible`: for a metrizable space `X`, the compatible pairs form
+  a `Gδ` subset of `C(I, ℝ) × C(I, X)`.
 * `TauCeti.BrownianSnake.isGδ_snakeCode`: `SnakeCode` is a `Gδ` set in `C(I, ℝ) × C(I, ℝ)`.
 * `TauCeti.BrownianSnake.instPolishSpaceSnakeCode`: `SnakeCode` is Polish.
 * `TauCeti.BrownianSnake.Compatible.existsUnique_label`: compatible labels descend uniquely to
@@ -43,7 +45,10 @@ compact square `I × I`. Together with `isClosed_goodContour`, this gives `isGδ
 
 ## References
 
-* J.-F. Le Gall, *Random geometry on the sphere*, §IV.4 (Brownian snake codes).
+* C. Abraham and J.-F. Le Gall, *Excursion theory for Brownian motion indexed by the Brownian
+  tree*, §2.2, Proposition 8, pp. 9–10.
+* J.-F. Le Gall, *Spatial branching processes, random snakes and partial differential equations*,
+  Birkhäuser (1999), Chapter IV, §4, pp. 55–57 (background on the stopped-path space).
 -/
 
 public noncomputable section
@@ -85,9 +90,11 @@ theorem isClosed_goodContour : IsClosed {g : C(I, ℝ) | GoodContour g} := by
   exact hnonneg.inter ((isClosed_eq (continuous_eval_const (0 : I)) continuous_const).inter
     (isClosed_eq (continuous_eval_const (1 : I)) continuous_const))
 
-/-- Compatibility is a countable intersection of open conditions on `(g, z)`. -/
-theorem isGδ_compatible {X : Type*} [MetricSpace X] :
+/-- For a metrizable space `X`, the pairs `(g, z)` with `z` compatible with `g` form a `Gδ` subset
+of `C(I, ℝ) × C(I, X)`. -/
+theorem isGδ_compatible {X : Type*} [TopologicalSpace X] [TopologicalSpace.MetrizableSpace X] :
     IsGδ {p : C(I, ℝ) × C(I, X) | Compatible p.1 p.2} := by
+  let := TopologicalSpace.metrizableSpaceMetric X
   let B : ℕ → Set ((C(I, ℝ) × C(I, X)) × (I × I)) := fun k ↦
     {q | codingDist q.1.1 q.2.1 q.2.2 = 0 ∧
       (1 : ℝ) / (k + 1 : ℕ) ≤ dist (q.1.2 q.2.1) (q.1.2 q.2.2)}
@@ -135,16 +142,8 @@ instance instPolishSpaceSnakeCode : PolishSpace SnakeCode :=
 theorem Compatible.existsUnique_label {X : Type*} [TopologicalSpace X]
     {g : C(I, ℝ)} {z : C(I, X)} (hz : Compatible g z) :
     ∃! f : C(CodedTree g, X), ∀ s : I, f (CodedTree.proj g s) = z s := by
-  have hq : Topology.IsQuotientMap (CodedTree.proj g) :=
-    (CodedTree.continuous_proj g).isClosedMap.isQuotientMap
-      (CodedTree.continuous_proj g) (CodedTree.surjective_proj g)
-  let f : C(CodedTree g, X) :=
-    ⟨CodedTree.lift g z hz, hq.continuous_iff.2 <| by
-      have hcomp : CodedTree.lift g z hz ∘ CodedTree.proj g = z :=
-        funext fun s ↦ CodedTree.lift_proj g z hz s
-      rw [hcomp]
-      exact z.continuous⟩
-  refine ⟨f, fun s ↦ CodedTree.lift_proj g z hz s, fun f' hf' ↦ ?_⟩
+  refine ⟨⟨CodedTree.lift g z hz, CodedTree.continuous_lift g hz z.continuous⟩,
+    fun s ↦ CodedTree.lift_proj g z hz s, fun f' hf' ↦ ?_⟩
   ext x
   exact congrFun (CodedTree.lift_unique g z hz hf') x
 

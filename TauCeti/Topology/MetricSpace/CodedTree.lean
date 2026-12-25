@@ -72,6 +72,11 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
   and the largest sum of distances.
 * `TauCeti.CodedTree.proj_eq_proj_iff`: `p_g s = p_g t` exactly when `d_g(s, t) = 0`.
 * `TauCeti.CodedTree.continuous_proj`: `p_g` is continuous; so `T_g` is compact.
+* `TauCeti.CodedTree.isQuotientMap_proj`: `p_g` is a quotient map.
+* `TauCeti.CodedTree.continuous_lift`: the descent of a continuous function respecting `d_g = 0`
+  is continuous.
+* `TauCeti.continuous_codingMin`, `TauCeti.continuous_codingDist`: `m_g(s, t)` and `d_g(s, t)` are
+  jointly continuous in `(g, s, t)`.
 * `TauCeti.CodedTree.dist_proj`: `dist (p_g s) (p_g t) = d_g(s, t)`.
 * `TauCeti.CodedTree.dist_root_proj`: when `g` is smallest at `0`, the distance from the root to
   `p_g(s)` is `g s - g 0`.
@@ -558,6 +563,19 @@ theorem continuous_proj (g : C(I, ℝ)) : Continuous (proj g) := by
 instance (g : C(I, ℝ)) : CompactSpace (CodedTree g) :=
   Function.Surjective.compactSpace (continuous_proj g) (surjective_proj g)
 
+/-- The projection `p_g : [0, 1] → T_g` is a quotient map. -/
+theorem isQuotientMap_proj (g : C(I, ℝ)) : Topology.IsQuotientMap (proj g) :=
+  Topology.IsQuotientMap.of_surjective_continuous (surjective_proj g) (continuous_proj g)
+
+/-- The descent of a continuous function on `[0, 1]` respecting `d_g(s, t) = 0` to `T_g` is
+continuous. -/
+theorem continuous_lift (g : C(I, ℝ)) {X : Type*} [TopologicalSpace X] {f : I → X}
+    (hf : ∀ s t, codingDist g s t = 0 → f s = f t) (hc : Continuous f) :
+    Continuous (lift g f hf) :=
+  (isQuotientMap_proj g).continuous_iff.2 <| by
+    have hcomp : lift g f hf ∘ proj g = f := funext fun s ↦ lift_proj g f hf s
+    rwa [hcomp]
+
 /-- `T_g` is a geodesic space: any two of its points are joined by a geodesic segment. -/
 instance instIsGeodesicSpace (g : C(I, ℝ)) : IsGeodesicSpace (CodedTree g) :=
   IsGeodesicSpace.of_exists_midpoint fun x y ↦ by
@@ -611,35 +629,15 @@ theorem ghDist_codedTree_le (g h : C(I, ℝ)) :
 @[fun_prop, continuity]
 theorem continuous_codingDist :
     Continuous fun p : C(I, ℝ) × I × I ↦ codingDist p.1 p.2.1 p.2.2 := by
-  rw [continuous_iff_continuousAt]
-  rintro ⟨g₀, s₀, t₀⟩
-  rw [Metric.continuousAt_iff]
-  intro ε hε
-  have hst_cont : Continuous (fun q : I × I ↦ codingDist g₀ q.1 q.2) := by
-    have heq : (fun q : I × I ↦ codingDist g₀ q.1 q.2) =
-        fun q ↦ dist (CodedTree.proj g₀ q.1) (CodedTree.proj g₀ q.2) :=
-      funext fun q ↦ (CodedTree.dist_proj g₀ q.1 q.2).symm
+  refine continuous_prod_of_continuous_lipschitzWith _ 4 (fun g ↦ ?_) fun q ↦ ?_
+  · have heq : (fun q : I × I ↦ codingDist g q.1 q.2) =
+        fun q ↦ dist (CodedTree.proj g q.1) (CodedTree.proj g q.2) :=
+      funext fun q ↦ (CodedTree.dist_proj g q.1 q.2).symm
     rw [heq]
-    exact (CodedTree.continuous_proj g₀).comp continuous_fst |>.dist
-      ((CodedTree.continuous_proj g₀).comp continuous_snd)
-  obtain ⟨δ₁, hδ₁, hst⟩ := Metric.continuousAt_iff.1 hst_cont.continuousAt (ε / 2) (by linarith)
-  refine ⟨min δ₁ (ε / 8), lt_min hδ₁ (by linarith), ?_⟩
-  rintro ⟨g, s, t⟩ hdist
-  have hdist_g : ‖g - g₀‖ < ε / 8 := by
-    rw [← dist_eq_norm]
-    exact (le_max_left _ _ |>.trans_lt hdist).trans_le (min_le_right _ _)
-  have hdist_st : dist (s, t) (s₀, t₀) < δ₁ :=
-    (le_max_right _ _ |>.trans_lt hdist).trans_le (min_le_left _ _)
-  have h1 : |codingDist g s t - codingDist g₀ s t| ≤ 4 * ‖g - g₀‖ :=
-    abs_codingDist_sub_codingDist_le g g₀ s t
-  have h2 : |codingDist g₀ s t - codingDist g₀ s₀ t₀| < ε / 2 := by
-    simpa [Real.dist_eq] using hst hdist_st
-  rw [Real.dist_eq]
-  calc |codingDist g s t - codingDist g₀ s₀ t₀|
-      ≤ |codingDist g s t - codingDist g₀ s t| + |codingDist g₀ s t - codingDist g₀ s₀ t₀| :=
-        abs_sub_le _ _ _
-    _ < 4 * (ε / 8) + ε / 2 := by linarith
-    _ = ε := by ring
+    exact ((CodedTree.continuous_proj g).comp continuous_fst).dist
+      ((CodedTree.continuous_proj g).comp continuous_snd)
+  · refine LipschitzWith.of_dist_le_mul fun g h ↦ ?_
+    simpa [Real.dist_eq, dist_eq_norm] using abs_codingDist_sub_codingDist_le g h q.1 q.2
 
 /-- The coding minimum `codingMin g s t` is jointly continuous in `(g, s, t)`. -/
 @[fun_prop, continuity]
