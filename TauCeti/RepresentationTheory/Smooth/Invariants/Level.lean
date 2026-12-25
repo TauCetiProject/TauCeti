@@ -32,8 +32,8 @@ representation of `Q` to the permutation representation `A[G ⧸ U]`.
 
 Now let `U' ≤ U` be another subgroup with an open quotient map `φ' : U' → Q'`, and let
 `f : Q' →* Q` be a homomorphism with `f ∘ φ' = φ` on `U'`. Then `ker φ' ≤ ker φ`, and there is an
-inclusion `V^{ker φ} ⊆ V^{ker φ'}`, compatible with `f`. If `U'` is the preimage of a subgroup `S` of
-`Q` and `φ'` is the restriction of `φ`, it is an equality of representations of `S`.
+inclusion `V^{ker φ} ⊆ V^{ker φ'}`, compatible with `f`. If `U'` is the preimage of a subgroup `S`
+of `Q` and `φ'` is the restriction of `φ`, it is an equality of representations of `S`.
 
 ## Main definitions
 
