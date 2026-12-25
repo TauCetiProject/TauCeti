@@ -10,6 +10,7 @@ import Mathlib.Algebra.GroupWithZero.Action.Regular
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Homology.ModuleCat.QuotSMulTop
 public import TauCeti.RingTheory.Almost.BasicSetup
+import TauCeti.RingTheory.Almost.SerreClass
 import TauCeti.RingTheory.AdicCompletion.Surjective
 
 /-!
@@ -28,8 +29,6 @@ killed by `I`" is written as `I • ker g ≤ range f`.
   and `ϖ` is regular on `C`.
 * `TauCeti.Almost.smul_ker_quotSMulTop_le_range`: almost exactness at two consecutive places implies
   almost exactness of the reduction modulo `ϖ`, when `ϖ` is regular on the last term.
-* `TauCeti.Almost.BasicSetup.isAlmostZero_homology_iff`: the homology of a complex of modules in
-  one degree is almost zero iff the ideal of the setup multiplies the cycles into the boundaries.
 * `TauCeti.Almost.BasicSetup.isAlmostZero_homology_of_moduleCatQuotSMulTop` and
   `TauCeti.Almost.BasicSetup.isAlmostZero_homology_moduleCatQuotSMulTop`: the two comparisons for
   the homology of a complex and of its reduction modulo `ϖ`.
@@ -110,28 +109,6 @@ universe u v
 
 variable {V : Type u} [CommRing V] (S : BasicSetup V) {ι : Type*} {c : ComplexShape ι}
 
-/-- The homology of a short complex of modules is almost zero iff the ideal of the setup multiplies
-the cycles into the boundaries. -/
-theorem isAlmostZero_shortComplex_homology_iff (T : ShortComplex (ModuleCat.{v} V)) :
-    S.IsAlmostZero T.homology ↔ S.ideal • ker T.g.hom ≤ range T.f.hom := by
-  rw [T.moduleCatHomologyIso.toLinearEquiv.isAlmostZero_iff S, S.isAlmostZero_iff, smul_le]
-  refine ⟨fun h r hr x hx ↦ ?_, fun h r hr q ↦ ?_⟩
-  · have hq := h r hr (Submodule.Quotient.mk ⟨x, hx⟩)
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at hq
-    obtain ⟨y, hy⟩ := hq
-    exact ⟨y, congrArg Subtype.val hy⟩
-  · obtain ⟨⟨x, hx⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-    obtain ⟨y, hy⟩ := h r hr x hx
-    exact ⟨y, Subtype.ext hy⟩
-
-/-- The homology in degree `i` of a complex of modules is almost zero iff the ideal of the setup
-multiplies the cycles into the boundaries. -/
-theorem isAlmostZero_homology_iff (K : HomologicalComplex (ModuleCat.{v} V) c) (i : ι) :
-    S.IsAlmostZero (K.homology i) ↔
-      S.ideal • ker (K.d i (c.next i)).hom ≤ range (K.d (c.prev i) i).hom :=
-  S.isAlmostZero_shortComplex_homology_iff (K.sc i)
-
 /-- The homology in degree `i` of the reduction of `K` modulo `ϖ` is almost zero iff the ideal of
 the setup multiplies the cycles into the boundaries of the maps induced on the quotients
 `QuotSMulTop ϖ`. -/
@@ -140,19 +117,10 @@ theorem isAlmostZero_homology_moduleCatQuotSMulTop_iff (ϖ : V)
     S.IsAlmostZero ((K.moduleCatQuotSMulTop ϖ).homology i) ↔
       S.ideal • ker (QuotSMulTop.map ϖ (K.d i (c.next i)).hom) ≤
         range (QuotSMulTop.map ϖ (K.d (c.prev i) i).hom) := by
-  have hker (n : ι) : ϖ • (⊤ : Submodule V (K.X n)) =
-      ker ((K.moduleCatToQuotSMulTop ϖ).f n).hom := by
-    ext x
-    rw [mem_ker, K.moduleCatToQuotSMulTop_f_apply_eq_zero_iff, mem_smul_pointwise_iff_exists]
-    simp
-  -- The terms of the reduction of `K` are the quotients `QuotSMulTop ϖ (K.X n)`.
-  let e (n : ι) : QuotSMulTop ϖ (K.X n) ≃ₗ[V] (K.moduleCatQuotSMulTop ϖ).X n :=
-    (quotEquivOfEq _ _ (hker n)).trans <| ((K.moduleCatToQuotSMulTop ϖ).f n).hom
-      |>.quotKerEquivOfSurjective (K.moduleCatToQuotSMulTop_f_surjective ϖ n)
+  let e (n : ι) := K.moduleCatQuotSMulTopXEquiv ϖ n
   have hcomm (m n : ι) : ((K.moduleCatQuotSMulTop ϖ).d m n).hom ∘ₗ (e m).toLinearMap =
       (e n).toLinearMap ∘ₗ QuotSMulTop.map ϖ (K.d m n).hom :=
-    linearMap_qext _ <| LinearMap.ext fun x ↦
-      K.moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply x
+    K.moduleCatQuotSMulTop_d_comp_XEquiv ϖ m n
   have hrange (m n : ι) : range ((K.moduleCatQuotSMulTop ϖ).d m n).hom =
       (range (QuotSMulTop.map ϖ (K.d m n).hom)).map (e n).toLinearMap := by
     rw [← range_comp, ← hcomm, range_comp, LinearEquiv.range, Submodule.map_top]
