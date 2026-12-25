@@ -345,11 +345,30 @@ theorem untiltTiltIso_naturality {B C : IntegralPerfectoidAlg.{u, v} p R} (f : B
       (untiltTiltIso hξ B).hom ≫ f :=
   (untilt hξ).asEquivalence.counit.naturality f
 
+/-- Recover a complete perfect algebra by tilting its relative untilt. -/
+def tiltUntiltIso (S : CompletePerfectAlg.{u, v} p (ξ.coeff 0)) :
+    (tilt hξ).obj ((untilt hξ).obj S) ≅ S :=
+  (untilt hξ).asEquivalence.unitIso.symm.app S
+
+@[reassoc (attr := simp)]
+theorem tiltUntiltIso_naturality (f : S ⟶ T) :
+    (tilt hξ).map ((untilt hξ).map f) ≫ (tiltUntiltIso hξ T).hom =
+      (tiltUntiltIso hξ S).hom ≫ f :=
+  (untilt hξ).asEquivalence.unitInv.naturality f
+
+-- The functor projections must compute for the unit and counit to have the comparison types.
 /-- **Relative tilting equivalence** (Česnavičius–Scholze, Proposition 2.1.9).
 Integral perfectoid algebras over `R` correspond to perfect algebras over its tilt complete
 for `ξ₀`. The inverse is the Witt-vector quotient functor `untilt`. -/
-def equivalence : IntegralPerfectoidAlg.{u, v} p R ≌ CompletePerfectAlg.{u, v} p (ξ.coeff 0) :=
-  (untilt hξ).asEquivalence.symm
+abbrev equivalence :
+    IntegralPerfectoidAlg.{u, v} p R ≌ CompletePerfectAlg.{u, v} p (ξ.coeff 0) where
+  functor := tilt hξ
+  inverse := untilt hξ
+  unitIso := (NatIso.ofComponents (F := tilt hξ ⋙ untilt hξ) (G := 𝟭 _)
+    (untiltTiltIso hξ) (untiltTiltIso_naturality hξ)).symm
+  counitIso := NatIso.ofComponents (tiltUntiltIso hξ) (tiltUntiltIso_naturality hξ)
+  functor_unitIso_comp X := by
+    exact (untilt hξ).asEquivalence.symm.functor_unitIso_comp X
 
 @[simp]
 theorem equivalence_functor : (equivalence.{u, v} hξ).functor = tilt hξ :=
@@ -357,6 +376,19 @@ theorem equivalence_functor : (equivalence.{u, v} hξ).functor = tilt hξ :=
 
 @[simp]
 theorem equivalence_inverse : (equivalence.{u, v} hξ).inverse = untilt hξ :=
+  (rfl)
+
+-- Rewrite the components before simp reduces the projections to NatIso.ofComponents.
+/-- The unit identifies an algebra with the Witt-vector quotient of its tilt. -/
+@[simp↓]
+theorem equivalence_unitIso_app :
+    (equivalence hξ).unitIso.app B = (untiltTiltIso hξ B).symm :=
+  (rfl)
+
+/-- The counit recovers a complete perfect algebra from its untilt. -/
+@[simp↓]
+theorem equivalence_counitIso_app (S : CompletePerfectAlg.{u, v} p (ξ.coeff 0)) :
+    (equivalence hξ).counitIso.app S = tiltUntiltIso hξ S :=
   (rfl)
 
 instance [Subsingleton B.obj] : Subsingleton ((tilt hξ).obj B).obj := by
@@ -384,6 +416,16 @@ theorem tiltEquiv_apply (x : ((tilt hξ).obj B).obj) :
     tiltEquiv hξ B x = PreTilt.map p (untiltTiltIso hξ B).hom.hom.hom.toRingHom
       (equivPreTiltUntilt _ hξ x) :=
   PreTilt.mapEquiv_apply _ _
+
+/-- On a nonzero algebra the counit agrees with the canonical identification with `PreTilt`. -/
+@[simp]
+theorem equivPreTiltUntilt_tiltUntiltIso_hom [Nontrivial S.obj]
+    (x : ((tilt hξ).obj ((untilt hξ).obj S)).obj) :
+    equivPreTiltUntilt S hξ ((tiltUntiltIso hξ S).hom.hom.hom x) =
+      tiltEquiv hξ ((untilt hξ).obj S) x := by
+  have h : (untilt hξ).map (tiltUntiltIso hξ S).hom = (untiltTiltIso hξ ((untilt hξ).obj S)).hom :=
+    ((untilt hξ).asEquivalence.counit_app_functor S).symm
+  rw [tiltEquiv_apply, ← map_equivPreTiltUntilt, h, AlgHom.toRingHom_eq_coe]
 
 /-- The comparison with `PreTilt` carries the structure map to the tilt of the structure map. -/
 @[simp]
