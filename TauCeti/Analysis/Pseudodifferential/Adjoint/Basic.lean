@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.RightQuantization
+import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.Fourier.Adjoint
@@ -497,18 +498,21 @@ theorem integral_inner_quantizeSchwartzValue_adjoint (a : Symbol n V W m)
   simpa only [quantizeUniformCLM_apply] using h
 
 /-- **Uniqueness of the formal adjoint.** An operator `B` on Schwartz space with
-`∫ ⟪Op(a) u, v⟫ = ∫ ⟪u, B v⟫` for all Schwartz functions `u` and `v` is the right quantization of
-the pointwise adjoint `a(x, ξ)†`. -/
+`∫ ⟪Op(a) u, v⟫ = ∫ ⟪u, B v⟫` for all compactly supported Schwartz functions `u` and `v` is the
+right quantization of the pointwise adjoint `a(x, ξ)†`. -/
 theorem eq_quantizeRightUniformCLM_of_forall_integral_inner_eq (ha : a.IsUniform)
     {B : 𝓢(CoordinateSpace n, W) →L[ℂ] 𝓢(CoordinateSpace n, V)}
-    (hB : ∀ (u : 𝓢(CoordinateSpace n, V)) (v : 𝓢(CoordinateSpace n, W)),
-      ∫ x, inner ℂ (quantizeUniformCLM a ha u x) (v x) = ∫ x, inner ℂ (u x) (B v x)) :
+    (hB : ∀ (u : 𝓢(CoordinateSpace n, V)) (v : 𝓢(CoordinateSpace n, W)), HasCompactSupport u →
+      HasCompactSupport v →
+        ∫ x, inner ℂ (quantizeUniformCLM a ha u x) (v x) = ∫ x, inner ℂ (u x) (B v x)) :
     B = quantizeRightUniformCLM (a.map adjointRealCLM) (ha.map _) := by
-  ext1 v
+  refine DFunLike.coe_injective (B.continuous.ext_on SchwartzMap.dense_hasCompactSupport
+    (ContinuousLinearMap.continuous _) fun v hv ↦ ?_)
   refine DFunLike.coe_injective (eq_of_forall_integral_inner_eq_of_continuous (𝕜 := ℂ)
     (μ := volume) (B v).continuous (SchwartzMap.continuous _) fun u ↦ ?_)
+  have hu := u.hasCompactSupport
   simpa only [HasCompactSupport.toSchwartzMap_toFun] using
-    (hB (u.hasCompactSupport.toSchwartzMap u.contDiff) v).symm.trans
+    (hB (hu.toSchwartzMap u.contDiff) v hu hv).symm.trans
       (integral_inner_quantizeUniformCLM a ha _ v)
 
 /-- **Uniqueness of the adjoint symbol.** A symbol `b`, of any order, whose quantization is the

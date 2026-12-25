@@ -551,16 +551,18 @@ private theorem hasSum_coefficient_adjointTerm_latticePiece (a : Symbol n V W m)
 /-- **The asymptotic expansion of the adjoint of a uniform symbol.** Let `a` be a symbol of order
 `m` whose estimates hold uniformly in the position, with values in operators between complex Hilbert
 spaces, and let `b` be the uniform symbol of order `m` whose quantization is the formal adjoint of
-`Op(a)` (`TauCeti.Symbol.IsUniform.exists_integral_inner_quantizeUniformCLM_eq`). Then
-`b ∼ ∑ₖ adjointTerm a k` in the uniform symbol classes: for every `N`, the remainder
-`b - ∑_{k < N} adjointTerm a k` is a symbol of order `m - N` whose estimates hold uniformly in the
-position. No compact spatial support is assumed; with compact spatial support of `a`, `b` is the
-adjoint symbol `a*` and this is `TauCeti.Symbol.isUniform_adjointRemainder`. -/
+`Op(a)` (`TauCeti.Symbol.IsUniform.exists_integral_inner_quantizeUniformCLM_eq`); it is enough to
+test this on compactly supported Schwartz functions. Then `b ∼ ∑ₖ adjointTerm a k` in the uniform
+symbol classes: for every `N`, the remainder `b - ∑_{k < N} adjointTerm a k` is a symbol of order
+`m - N` whose estimates hold uniformly in the position. No compact spatial support is assumed; with
+compact spatial support of `a`, `b` is the adjoint symbol `a*` and this is
+`TauCeti.Symbol.isUniform_adjointRemainder`. -/
 theorem IsUniform.isUniformAsymptoticSum_adjointTerm_of_forall_integral_inner_eq
     {a : Symbol n V W m} (ha : a.IsUniform) {b : Symbol n W V m} (hb : b.IsUniform)
-    (h : ∀ (u : 𝓢(CoordinateSpace n, V)) (v : 𝓢(CoordinateSpace n, W)),
-      ∫ x, inner ℂ (quantizeUniformCLM a ha u x) (v x) =
-        ∫ x, inner ℂ (u x) (quantizeUniformCLM b hb v x)) :
+    (h : ∀ (u : 𝓢(CoordinateSpace n, V)) (v : 𝓢(CoordinateSpace n, W)), HasCompactSupport u →
+      HasCompactSupport v →
+        ∫ x, inner ℂ (quantizeUniformCLM a ha u x) (v x) =
+          ∫ x, inner ℂ (u x) (quantizeUniformCLM b hb v x)) :
     IsUniformAsymptoticSum (m := fun k : ℕ ↦ m - k) (Symbol.inclusion (by simp) b)
       a.adjointTerm := by
   have hfam := isBallFamily_latticePiece ha
@@ -610,13 +612,15 @@ theorem IsUniform.exists_integral_inner_quantizeUniformCLM_eq {a : Symbol n V W 
   exact ⟨b, hb, fun u v ↦ by rw [integral_inner_quantizeUniformCLM, hbq]⟩
 
 /-- **The leading term of the adjoint.** For a uniform symbol `a` of order `m`, the uniform symbol
-`b` whose quantization is the formal adjoint of `Op(a)` is the pointwise adjoint `a†` up to a symbol
-of order `m - 1` whose estimates hold uniformly in the position. -/
+`b` whose quantization is the formal adjoint of `Op(a)`, tested on compactly supported Schwartz
+functions, is the pointwise adjoint `a†` up to a symbol of order `m - 1` whose estimates hold
+uniformly in the position. -/
 theorem IsUniform.exists_isUniform_eq_map_adjointRealCLM_add_of_forall_integral_inner_eq
     {a : Symbol n V W m} (ha : a.IsUniform) {b : Symbol n W V m} (hb : b.IsUniform)
-    (h : ∀ (u : 𝓢(CoordinateSpace n, V)) (v : 𝓢(CoordinateSpace n, W)),
-      ∫ x, inner ℂ (quantizeUniformCLM a ha u x) (v x) =
-        ∫ x, inner ℂ (u x) (quantizeUniformCLM b hb v x)) :
+    (h : ∀ (u : 𝓢(CoordinateSpace n, V)) (v : 𝓢(CoordinateSpace n, W)), HasCompactSupport u →
+      HasCompactSupport v →
+        ∫ x, inner ℂ (quantizeUniformCLM a ha u x) (v x) =
+          ∫ x, inner ℂ (u x) (quantizeUniformCLM b hb v x)) :
     ∃ r : Symbol n W V (m - 1), r.IsUniform ∧
       b = a.map adjointRealCLM + Symbol.inclusion (by linarith) r := by
   obtain ⟨r, hr, hbr⟩ := isUniformAsymptoticSum_iff.1
