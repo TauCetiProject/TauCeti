@@ -50,6 +50,8 @@ nodes but in general not elsewhere; the uniqueness here is within the half-open 
 * `TauCeti.trigInterp_apply_node`: `I_N u` interpolates `u` at the nodes `πj/N`, `j < 2N`.
 * `TauCeti.trigInterp_interpolates_and_unique`: interpolation and uniqueness together.
 * `TauCeti.trigInterp_bandTrigPoly`: `I_N` reproduces trigonometric polynomials on the band.
+* `TauCeti.fourierCoeffOn_trigInterp`: the Fourier coefficients of `I_N u` on `[0, 2π]` are the
+  discrete coefficients on the band and vanish off it.
 * `TauCeti.hasSum_trigInterpCoeff`: the aliasing formula for the coefficients of `I_N u`.
 
 ## References
@@ -197,6 +199,14 @@ theorem trigInterp_bandTrigPoly (N : ℕ) (d : ℤ → ℂ) :
   ext x
   simp_rw [trigInterp_def, bandTrigPoly_def]
   exact sum_congr rfl fun k hk ↦ by rw [trigInterpCoeff_bandTrigPoly d hk]
+
+/-- The Fourier coefficients on `[0, 2π]` of the interpolant `I_N u` are the discrete
+coefficients of `u` on the band and vanish off it. -/
+@[simp]
+theorem fourierCoeffOn_trigInterp (N : ℕ) (u : ℝ → ℂ) (k : ℤ) :
+    AddCircle.fourierCoeffOn two_pi_pos (trigInterp N u) k =
+      if k ∈ band N then trigInterpCoeff N u k else 0 := by
+  rw [trigInterp_def, fourierCoeffOn_bandTrigPoly]
 
 /-- **Aliasing of the interpolation coefficients.** If `u` is continuous on `[0, 2π]` with
 absolutely summable Fourier coefficients `cₙ` on `[0, 2π]`, then the discrete coefficient `aₖ`

@@ -10,7 +10,6 @@ public import TauCeti.NumericalAnalysis.Spectral.TrigInterpolation.Band
 import TauCeti.Algebra.Order.Ring.Int.Basic
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Normed.Lp.WeightedSum
-import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Truncation and interpolation error in the periodic Sobolev norms
@@ -133,19 +132,6 @@ private theorem natCast_pow_mul_rpow_neg {l m N : ℕ} (hl : l ≤ m) (hN : 0 < 
 
 /-! ### The truncation error -/
 
-private theorem fourierCoeffOn_sub_fourierTrunc (N : ℕ) (u : ℝ → ℂ) (k : ℤ) :
-    AddCircle.fourierCoeffOn two_pi_pos (u - fourierTrunc N u) k =
-      if k ∈ band N then 0 else AddCircle.fourierCoeffOn two_pi_pos u k := by
-  have hP := (continuous_fourierTrunc N u).intervalIntegrable (μ := MeasureTheory.volume) 0 (2 * π)
-  by_cases hu : IntervalIntegrable u MeasureTheory.volume 0 (2 * π)
-  · rw [Pi.sub_def, fourierCoeffOn_sub two_pi_pos hu hP, fourierCoeffOn_fourierTrunc]
-    split_ifs <;> simp
-  -- Without integrability both sides vanish.
-  have huP : ¬IntervalIntegrable (u - fourierTrunc N u) MeasureTheory.volume 0 (2 * π) :=
-    fun h ↦ hu (by simpa using h.add hP)
-  simp [fourierCoeffOn_eq_zero_of_not_intervalIntegrable two_pi_pos hu,
-    fourierCoeffOn_eq_zero_of_not_intervalIntegrable two_pi_pos huP]
-
 /-- **Truncation error.** For `l ≤ m` and `N ≥ 1`, the truncated Fourier series `P_N u` on the
 band `-N ≤ k < N` satisfies `‖u - P_N u‖_l ≤ 2 N^{l - m} |u|_m`. -/
 theorem fourierSobolevNorm_sub_fourierTrunc_le {l m : ℕ} (hl : l ≤ m) {N : ℕ} (hN : 0 < N)
@@ -169,8 +155,10 @@ private theorem fourierCoeffOn_sub_trigInterp (N : ℕ) {u : ℝ → ℂ}
     AddCircle.fourierCoeffOn two_pi_pos (u - trigInterp N u) k =
       AddCircle.fourierCoeffOn two_pi_pos u k -
         if k ∈ band N then trigInterpCoeff N u k else 0 := by
-  rw [trigInterp_def, Pi.sub_def, fourierCoeffOn_sub two_pi_pos hu
-    ((continuous_bandTrigPoly N _).intervalIntegrable _ _), fourierCoeffOn_bandTrigPoly]
+  rw [Pi.sub_def, fourierCoeffOn_sub two_pi_pos hu
+    ((trigInterp_def N u ▸ continuous_bandTrigPoly N _ :
+      Continuous (trigInterp N u)).intervalIntegrable _ _),
+    fourierCoeffOn_trigInterp]
 
 /-- On the band, the coefficient error of the interpolant is bounded by the aliases
 `k + 2Nr`, all of modulus at least `N`. -/
@@ -188,10 +176,8 @@ private theorem eNorm_fourierCoeffOn_sub_trigInterpCoeff_le {N : ℕ} [NeZero N]
   refine eNorm_tsum_le_tsum_eNorm.trans (tsum_le_tsum fun r ↦ ?_)
   by_cases hr : r = 0
   · simp [hr, c]
-  have hrN : (N : ℤ) ≤ |k + r * (2 * N)| := calc
-    (N : ℤ) = N * 1 := (mul_one _).symm
-    _ ≤ N * |r| := mul_le_mul_of_nonneg_left (Int.one_le_abs hr) (Int.natCast_nonneg N)
-    _ ≤ _ := Int.mul_abs_le_abs_add_mul_two_mul (abs_le_of_mem_band hk) r
+  have hrN : (N : ℤ) ≤ |k + r * (2 * N)| :=
+    Int.le_abs_add_mul_two_mul_of_ne_zero (abs_le_of_mem_band hk) hr
   simp [hr, hrN, c]
 
 /-- For `m ≥ 1` there is `C` such that, summed over the band, the squared alias sums are at most
@@ -205,23 +191,12 @@ private theorem exists_sum_band_sq_tsum_le {m : ℕ} (hm : 1 ≤ m) :
   have hm' : (1 / 2 : ℝ) < m := by
     have : (1 : ℝ) ≤ m := by exact_mod_cast hm
     linarith
-  obtain ⟨C, hC, hbound⟩ := exists_sq_tsum_ite_abs_ge_add_mul_le hm'
+  obtain ⟨C, hC, hbound⟩ := exists_sum_Icc_sq_tsum_ite_abs_ge_add_mul_le hm'
   refine ⟨C, hC, fun {N} hN c ↦ ?_⟩
-  have : NeZero (2 * N) := ⟨by omega⟩
-  refine (sum_le_sum fun k _ ↦ hbound (fun j ↦ ‖c j‖ₑ) hN k).trans ?_
-  rw [← mul_sum]
-  gcongr
-  -- Every integer lies in at most two of the residue classes of `[-N, N]` modulo `2N`.
-  have hcount := sum_Icc_tsum_add_mul_le
-    (fun j ↦ ENNReal.ofReal (|(j : ℝ)| ^ (2 * (m : ℝ))) * ‖c j‖ₑ ^ 2) (-(N : ℤ)) (2 * N)
-  have hsub : band N ⊆ Icc (-(N : ℤ)) (-(N : ℤ) + ((2 * N : ℕ) : ℤ)) := fun k hk ↦ by
-    rw [mem_band] at hk
-    rw [mem_Icc]
-    push_cast
-    omega
-  simp only [ofReal_abs_rpow_mul_eNorm_sq] at hcount ⊢
-  push_cast at hcount hsub ⊢
-  exact (sum_le_sum_of_subset hsub).trans hcount
+  have hsub : band N ⊆ Icc (-(N : ℤ)) N := fun k hk ↦
+    mem_Icc.2 (abs_le.1 (abs_le_of_mem_band hk))
+  refine (sum_le_sum_of_subset hsub).trans ((hbound (fun j ↦ ‖c j‖ₑ) hN).trans_eq ?_)
+  simp only [ofReal_abs_rpow_mul_eNorm_sq]
 
 /-- A term of `‖u - I_N u‖_l²`: off the band it is bounded like a truncation term; on the band
 by `2 N^{2l}` times the squared alias sum. -/
