@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
+import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 
 /-!
 # Unramified characters of the Weil group
@@ -33,6 +35,9 @@ In the docstrings below, `λ(α)` is shorthand for `weilUnramifiedCharacter K α
   inertia, `α` at Frobenius lifts.
 * `TauCeti.GaloisRep.eq_weilUnramifiedCharacter`: uniqueness given the value at one Frobenius
   lift.
+* `TauCeti.GaloisRep.coe_localCyclotomicCharacter_weilToAbsolute`: for a prime `ℓ` different from
+  the residue characteristic, the `ℓ`-adic cyclotomic character is `w ↦ q ^ deg w` on `W_K`, where
+  `q` is the cardinality of the residue field.
 * `TauCeti.GaloisRep.exists_eq_weilUnramifiedCharacter_iff`: a continuous character of `W_K` is
   unramified exactly when it is trivial on inertia.
 * `TauCeti.GaloisRep.weilUnramifiedCharacter_injective`: `α ↦ λ(α)` is injective.
@@ -88,14 +93,25 @@ theorem eq_weilUnramifiedCharacter (α : G) (χ : WeilGroup K →* G)
     (hw₀ : IsArithFrobeniusLift K (weilToAbsolute K w₀)) (hχw₀ : χ w₀ = α) :
     χ = (weilUnramifiedCharacter K α : WeilGroup K →* G) := by
   ext w
-  set n := (weilDegree K w).toAdd
-  have hdeg : weilDegree K (w₀ ^ n) = weilDegree K w := by
-    simp [n, map_zpow, weilDegree_eq_ofAdd_one_iff.2 hw₀, ← ofAdd_zsmul]
-  have hker : (w₀ ^ n)⁻¹ * w ∈ (weilDegree K).ker := by
-    simp [MonoidHom.mem_ker, hdeg]
-  have h := hχ _ (Subgroup.mem_comap.1 ((ker_weilDegree K).le hker))
-  rw [map_mul, map_inv, inv_mul_eq_one] at h
-  simp [← h, n, map_zpow, hχw₀]
+  obtain ⟨σ, hw⟩ := exists_eq_inertiaToWeil_mul_zpow (weilDegree_eq_ofAdd_one_iff.mpr hw₀) w
+  have hi := hχ (inertiaToWeil K σ) (by rw [weilToAbsolute_inertiaToWeil]; exact σ.property)
+  rw [DFunLike.congr_arg χ hw, map_mul, hi, one_mul, map_zpow, hχw₀]
+  rfl
+
+/-- **The cyclotomic character on the Weil group**: `χ(w) = q ^ deg w` in `ℚ_ℓ`, for `ℓ` different
+from the residue characteristic and `q` the cardinality of the residue field. -/
+theorem coe_localCyclotomicCharacter_weilToAbsolute {ℓ : ℕ} [Fact ℓ.Prime]
+    (hℓ : ℓ.Coprime (ringChar 𝓀[K])) (w : WeilGroup K) :
+    ((localCyclotomicCharacter ℓ K (weilToAbsolute K w) : ℤ_[ℓ]) : ℚ_[ℓ]) =
+      (Nat.card 𝓀[K] : ℚ_[ℓ]) ^ (weilDegree K w).toAdd := by
+  obtain ⟨Φ, hΦ⟩ := exists_isArithFrobeniusLift_weilToAbsolute K
+  -- `χ` is trivial on inertia, so it is the unramified character with value `χ(Φ) = q` at `Φ`.
+  have h := DFunLike.congr_fun (eq_weilUnramifiedCharacter _
+    ((localCyclotomicCharacter ℓ K : _ →* ℤ_[ℓ]ˣ).comp (weilToAbsolute K))
+    (fun _ hw ↦ localCyclotomicCharacter_eq_one_of_mem_inertiaSubgroup ℓ hℓ hw) hΦ rfl) w
+  have h' := congrArg (Units.map (PadicInt.Coe.ringHom (p := ℓ) : ℤ_[ℓ] →* ℚ_[ℓ])) h
+  simpa [map_zpow, Units.val_zpow_eq_zpow_val, Units.ext_iff,
+    -localCyclotomicCharacter_apply, hΦ.coe_localCyclotomicCharacter ℓ hℓ] using h'
 
 /-- A continuous character of `W_K` is unramified, that is of the form `λ(α)`, exactly when it is
 trivial on inertia. -/

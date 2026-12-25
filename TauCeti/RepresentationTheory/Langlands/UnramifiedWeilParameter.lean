@@ -8,6 +8,8 @@ module
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
+import TauCeti.Algebra.Group.Action.TwistedConj
+import TauCeti.GroupTheory.CrossedCocycle.Inflation
 
 /-!
 # The unramified parameter in the Galois form of the L-group
@@ -44,17 +46,6 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   {μ : Field.absoluteGaloisGroup K →* MulAut H} {F : WeilGroup K}
   (hμ : inertiaSubgroup K ≤ μ.ker) (hF : IsArithFrobeniusLift K (weilToAbsolute K F)⁻¹)
 
-include hF in
-private theorem pow_inv_mul_mem_inertia (w : WeilGroup K) :
-    weilToAbsolute K ((F ^ (-(weilDegree K w).toAdd))⁻¹ * w) ∈ inertiaSubgroup K := by
-  have hf : weilDegree K F⁻¹ = Multiplicative.ofAdd 1 :=
-    weilDegree_eq_ofAdd_one_iff.mpr (by rwa [map_inv])
-  have hd : weilDegree K (F ^ (-(weilDegree K w).toAdd)) = weilDegree K w := by
-    rw [zpow_neg, ← inv_zpow, map_zpow, hf, ← ofAdd_zsmul]
-    simp
-  apply Subgroup.mem_comap.mp ((ker_weilDegree K).le ?_)
-  rw [MonoidHom.mem_ker, map_mul, map_inv, hd, inv_mul_cancel]
-
 /-- The Weil homomorphism with trivial first coordinate on inertia and
 first coordinate `t` on geometric Frobenius. -/
 def unramifiedWeilParameter (t : H) : WeilGroup K →* H ⋊[μ] Field.absoluteGaloisGroup K where
@@ -63,8 +54,11 @@ def unramifiedWeilParameter (t : H) : WeilGroup K →* H ⋊[μ] Field.absoluteG
       (-(weilDegree K w).toAdd)).left, weilToAbsolute K w⟩
   map_one' := by simp
   map_mul' w v := by
-    have ha := MonoidHom.mem_ker.mp (hμ (pow_inv_mul_mem_inertia hF w))
-    rw [map_mul, map_inv, map_zpow, map_mul, map_inv, inv_mul_eq_one] at ha
+    obtain ⟨σ, hw⟩ := exists_eq_inertiaToWeil_mul_zpow (Φ := F⁻¹)
+      (weilDegree_eq_ofAdd_one_iff.mpr (by rwa [map_inv])) w
+    have ha := congrArg (fun z ↦ μ (weilToAbsolute K z)) hw
+    rw [map_mul, weilToAbsolute_inertiaToWeil, map_mul, MonoidHom.mem_ker.mp (hμ σ.property),
+      one_mul, inv_zpow', map_zpow] at ha
     have hr (x : H ⋊[μ] Field.absoluteGaloisGroup K) (n : ℤ) :
         (x ^ n).right = x.right ^ n := map_zpow (rightHom (φ := μ)) x n
     apply SemidirectProduct.ext
@@ -83,7 +77,7 @@ theorem unramifiedWeilParameter_left (w : WeilGroup K) :
         (-(weilDegree K w).toAdd)).left := (rfl)
 
 /-- Every geometric Frobenius lift has the prescribed first coordinate. -/
-theorem unramifiedWeilParameter_of_isArithFrobeniusLift_inv {w : WeilGroup K}
+theorem unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv {w : WeilGroup K}
     (hw : IsArithFrobeniusLift K (weilToAbsolute K w)⁻¹) :
     unramifiedWeilParameter hμ hF t w = ⟨t, weilToAbsolute K w⟩ := by
   have hd : -(weilDegree K w).toAdd = 1 := by
@@ -98,7 +92,8 @@ theorem unramifiedWeilParameter_inertiaToWeil (σ : inertiaSubgroup K) :
   refine SemidirectProduct.ext ?_ (weilToAbsolute_inertiaToWeil σ)
   simp [unramifiedWeilParameter_left]
 
-/-- Continuity requires no topological hypotheses on the action. -/
+/-- The unramified parameter is continuous for any topology on the dual group.
+Continuity of the Galois action is not required. -/
 @[fun_prop]
 theorem continuous_unramifiedWeilParameter [TopologicalSpace H] :
     Continuous (unramifiedWeilParameter hμ hF t) := by
@@ -109,7 +104,8 @@ theorem continuous_unramifiedWeilParameter [TopologicalSpace H] :
     unramifiedWeilParameter_left, zpow_neg, x] using
     continuous_left.comp hx
 
-/-- Equality on inertia and one geometric Frobenius implies equality everywhere. -/
+/-- A homomorphism equals the unramified parameter if and only if it agrees on
+inertia and on one geometric Frobenius lift. -/
 theorem eq_unramifiedWeilParameter_iff (s : WeilGroup K →* H ⋊[μ] Field.absoluteGaloisGroup K) :
     s = unramifiedWeilParameter hμ hF t ↔
       (∀ σ : inertiaSubgroup K, s (inertiaToWeil K σ) = inr σ.val) ∧
@@ -117,16 +113,15 @@ theorem eq_unramifiedWeilParameter_iff (s : WeilGroup K →* H ⋊[μ] Field.abs
   constructor
   · rintro rfl
     exact ⟨unramifiedWeilParameter_inertiaToWeil hμ hF t,
-      unramifiedWeilParameter_of_isArithFrobeniusLift_inv hμ hF t hF⟩
+      unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF t hF⟩
   · rintro ⟨hi, ht⟩
     apply MonoidHom.ext
     intro w
-    have hr := (range_inertiaToWeil K).ge (Subgroup.mem_comap.mpr
-      (pow_inv_mul_mem_inertia hF w))
-    obtain ⟨σ, hσ⟩ := hr
-    have hw := inv_mul_eq_iff_eq_mul.mp hσ.symm
+    obtain ⟨σ, hw⟩ := exists_eq_inertiaToWeil_mul_zpow (Φ := F⁻¹)
+      (weilDegree_eq_ofAdd_one_iff.mpr (by rwa [map_inv])) w
+    rw [inv_zpow'] at hw
     rw [hw, map_mul, map_mul, hi, unramifiedWeilParameter_inertiaToWeil,
-      map_zpow, map_zpow, ht, unramifiedWeilParameter_of_isArithFrobeniusLift_inv hμ hF t hF]
+      map_zpow, map_zpow, ht, unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF t hF]
 
 /-- The parameter is independent of the chosen geometric Frobenius lift. -/
 theorem unramifiedWeilParameter_eq {F' : WeilGroup K}
@@ -134,7 +129,7 @@ theorem unramifiedWeilParameter_eq {F' : WeilGroup K}
     unramifiedWeilParameter hμ hF t = unramifiedWeilParameter hμ hF' t :=
   (eq_unramifiedWeilParameter_iff hμ hF' t _).mpr
     ⟨unramifiedWeilParameter_inertiaToWeil hμ hF t,
-      unramifiedWeilParameter_of_isArithFrobeniusLift_inv hμ hF t hF'⟩
+      unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF t hF'⟩
 
 /-- An equivariant change of coefficients commutes with the homomorphism.
 In particular the map on coefficients need not be continuous. -/
@@ -148,12 +143,12 @@ theorem map_unramifiedWeilParameter {J : Type*} [Group J]
   constructor
   · intro σ
     simp
-  · rw [MonoidHom.comp_apply, unramifiedWeilParameter_of_isArithFrobeniusLift_inv hμ hF t hF]
+  · rw [MonoidHom.comp_apply, unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF t hF]
     rfl
 
 variable (c : CrossedCocycle μ)
 
-/-- The restriction of a Galois section agrees on the Weil group if its
+/-- The restriction of a Galois section equals the unramified parameter if and only if its
 dual coordinate is trivial on inertia and correct at geometric Frobenius. -/
 theorem toSemidirectHom_eq_unramifiedWeilParameter_iff :
     (c.comap (weilToAbsolute K)).toSemidirectHom = unramifiedWeilParameter hμ hF t ↔
@@ -161,9 +156,17 @@ theorem toSemidirectHom_eq_unramifiedWeilParameter_iff :
   rw [eq_unramifiedWeilParameter_iff]
   simp [SemidirectProduct.ext_iff, Subtype.forall]
 
-/-- A single dual conjugation on all of W, with no semisimplification. -/
+/-- The Galois section of the crossed cocycle, restricted to the Weil group, agrees
+with the unramified parameter after a single conjugation by an element of the dual group.
+No semisimplification is taken. -/
 def IsUnramifiedWeilMatch : Prop :=
   ∃ x : H, ((x • c).comap (weilToAbsolute K)).toSemidirectHom = unramifiedWeilParameter hμ hF t
+
+theorem isUnramifiedWeilMatch_def :
+    IsUnramifiedWeilMatch hμ hF t c ↔
+      ∃ x : H, ((x • c).comap (weilToAbsolute K)).toSemidirectHom =
+        unramifiedWeilParameter hμ hF t :=
+  Iff.rfl
 
 /-- Full Weil matching is the conjunction of the inertia test and
 twisted conjugacy on a geometric Frobenius. -/
@@ -172,41 +175,48 @@ theorem isUnramifiedWeilMatch_iff :
       ∃ x : H, x * c (weilToAbsolute K F) * (μ (weilToAbsolute K F) x)⁻¹ = t := by
   have hi (x : H) : (∀ σ ∈ inertiaSubgroup K, (x • c) σ = 1) ↔
       ∀ σ ∈ inertiaSubgroup K, c σ = 1 := by
-    refine forall_congr' fun σ ↦ forall_congr' fun hσ ↦ ?_
-    rw [CrossedCocycle.smul_apply, MonoidHom.mem_ker.mp (hμ hσ),
-      MulAut.one_apply, mul_inv_eq_one, mul_eq_left]
+    refine ⟨fun h σ hσ ↦ ?_, fun h σ hσ ↦ CrossedCocycle.smul_apply_eq_one_of_mem hμ h x hσ⟩
+    simpa using CrossedCocycle.smul_apply_eq_one_of_mem hμ h x⁻¹ hσ
   simp only [IsUnramifiedWeilMatch, toSemidirectHom_eq_unramifiedWeilParameter_iff,
     hi, exists_and_left]
   simp only [CrossedCocycle.smul_apply]
 
-theorem isUnramifiedWeilMatch_iff_of_change_lift {F' : WeilGroup K}
+/-- Matching is independent of the chosen geometric Frobenius lift. -/
+theorem isUnramifiedWeilMatch_congr_lift {F' : WeilGroup K}
     (hF' : IsArithFrobeniusLift K (weilToAbsolute K F')⁻¹) :
     IsUnramifiedWeilMatch hμ hF t c ↔ IsUnramifiedWeilMatch hμ hF' t c := by
   simp only [IsUnramifiedWeilMatch, unramifiedWeilParameter_eq hμ hF t hF']
 
+/-- Conjugating a Galois section by the dual group does not affect matching. -/
+@[simp]
 theorem isUnramifiedWeilMatch_smul_iff (y : H) :
     IsUnramifiedWeilMatch hμ hF t (y • c) ↔ IsUnramifiedWeilMatch hμ hF t c := by
-  constructor
-  · rintro ⟨x, hx⟩
-    exact ⟨x * y, by rw [mul_smul]; exact hx⟩
-  · rintro ⟨x, hx⟩
-    exact ⟨x * y⁻¹, by rw [← mul_smul, inv_mul_cancel_right]; exact hx⟩
+  have horb (d : CrossedCocycle μ) :
+      IsUnramifiedWeilMatch hμ hF t d ↔
+        ∃ d' ∈ MulAction.orbit H d, (d'.comap (weilToAbsolute K)).toSemidirectHom =
+          unramifiedWeilParameter hμ hF t := by
+    rw [isUnramifiedWeilMatch_def]
+    simp only [MulAction.mem_orbit_iff, exists_exists_eq_and]
+  rw [horb, horb, MulAction.orbit_smul]
 
-/-- Twisted conjugacy on the point is exactly the conjugation in the
-semidirect product above geometric Frobenius. -/
+/-- Matching depends only on the twisted conjugacy class of the prescribed point
+over geometric Frobenius. -/
 theorem isUnramifiedWeilMatch_twist_iff (y : H) :
     IsUnramifiedWeilMatch hμ hF (y * t * (μ (weilToAbsolute K F) y)⁻¹) c ↔
       IsUnramifiedWeilMatch hμ hF t c := by
   rw [isUnramifiedWeilMatch_iff, isUnramifiedWeilMatch_iff]
   apply and_congr_right
   intro _
-  simp only [← CrossedCocycle.smul_apply]
-  constructor
-  · rintro ⟨x, hx⟩
-    refine ⟨y⁻¹ * x, ?_⟩
-    rw [mul_smul, CrossedCocycle.smul_apply, hx, map_inv, inv_inv,
-      mul_assoc y t, inv_mul_cancel_left, inv_mul_cancel_right]
-  · rintro ⟨x, hx⟩
-    exact ⟨y * x, by rw [mul_smul, CrossedCocycle.smul_apply, hx]⟩
+  let φ := (μ (weilToAbsolute K F)).toMonoidHom
+  let := φ.twistedConjAction
+  let := φ.twistedConjAction.toSMul
+  have ho (u : H) : u ∈ MulAction.orbit H (c (weilToAbsolute K F)) ↔
+      ∃ x : H, x * c (weilToAbsolute K F) * (μ (weilToAbsolute K F) x)⁻¹ = u := by
+    simp only [MulAction.mem_orbit_iff, MonoidHom.twistedConjAction_smul,
+      φ, MulEquiv.coe_toMonoidHom]
+  rw [← ho, ← ho, ← MulAction.orbit_eq_iff, ← MulAction.orbit_eq_iff]
+  have he : y • t = y * t * (μ (weilToAbsolute K F) y)⁻¹ :=
+    MonoidHom.twistedConjAction_smul φ y t
+  rw [← he, MulAction.orbit_smul]
 
 end TauCeti.Langlands
