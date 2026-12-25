@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Hom.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Valued
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Stalk.GlobalSections
 public import TauCeti.Topology.Algebra.Valued.CompletionDense
@@ -58,11 +57,9 @@ noncomputable def residueFieldToStalk (x : spa Aplus) :
       IsLocalRing.ResidueField ((presentationLimitPresheafInCommRingCat P Aplus).stalk x) :=
   letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
   have hk := ker_residue_comp_presentationLimitGlobalGerm P Aplus hAplus hP x
-  IsFractionRing.lift (A := A ⧸ x.val.supp)
-    (g := Ideal.Quotient.lift x.val.supp
-      ((IsLocalRing.residue _).comp (presentationLimitGlobalGerm P Aplus x))
-      fun a ha ↦ by rwa [← hk] at ha)
-    (RingHom.lift_injective_of_ker_le_ideal _ _ hk.le)
+  Ideal.ResidueField.lift x.val.supp
+    ((IsLocalRing.residue _).comp (presentationLimitGlobalGerm P Aplus x)) hk.ge
+    fun _ ha ↦ isUnit_iff_ne_zero.mpr fun h ↦ ha (hk.le h)
 
 /-- On coefficients, `residueFieldToStalk` is the residue of the global germ.
 
@@ -72,9 +69,8 @@ theorem residueFieldToStalk_algebraMap (x : spa Aplus) (a : A) :
     residueFieldToStalk P Aplus hAplus hP x (algebraMap A x.val.supp.ResidueField a) =
       IsLocalRing.residue _ (presentationLimitGlobalGerm P Aplus x a) := by
   have := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
-  rw [IsScalarTower.algebraMap_apply A (A ⧸ x.val.supp) x.val.supp.ResidueField,
-    Ideal.Quotient.algebraMap_eq, residueFieldToStalk, IsFractionRing.lift_algebraMap]
-  exact Ideal.Quotient.lift_mk _ _ _
+  rw [residueFieldToStalk]
+  exact Ideal.ResidueField.lift_algebraMap _ _ _ _ a
 
 /-- The stalk valuation on `k(x)` restricts to the valuation of `x` on `κ(supp x)`. -/
 theorem isEquiv_comap_residueFieldToStalk (x : spa Aplus) :
@@ -100,6 +96,52 @@ theorem isEquiv_comap_residueFieldToStalk (x : spa Aplus) :
   exact (isEquiv_valuation_ofValuation _).symm.trans
     (h' ▸ isEquiv_valuation_ofValuation (residueFieldValuation x.val))
 
+omit [IsUniformAddGroup A] [CompleteSpace A] [T0Space A] in
+/-- The residue stalk valuation pulls back to the point of the completed localisation which lies
+over `x`. -/
+private theorem comap_residue_comp_rationalGerm (p : Presentation P)
+    (hp : IsOpen (Ideal.span (p.num : Set A) : Set A)) (x : spa Aplus)
+    (hxp : x ∈ spaBasicOpen Aplus p.num p.den) :
+    letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+    letI := locUniformSpace P p.num p.den _ p.hasDenominatorPower
+    letI := isUniformAddGroup_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+    letI := isTopologicalRing_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+    comap ((IsLocalRing.residue _).comp ((Presentation.completionLocObjCommRingCatIso p).inv ≫
+        presentationLimitRationalGerm hAplus p hp x hxp).hom)
+        (presentationLimitStalkResidueValuation hAplus hP x) =
+      ((spaCompletedLocalizationHomeomorph P Aplus hP p.num p.den _
+        p.hasDenominatorPower).symm ⟨x, mem_spaBasicOpen.mp hxp⟩).val := by
+  have := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+  let := locUniformSpace P p.num p.den _ p.hasDenominatorPower
+  have := isUniformAddGroup_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+  have := isTopologicalRing_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+  rw [comap_comp, Function.comp_apply,
+    comap_residue_presentationLimitStalkResidueValuation, CommRingCat.hom_comp, comap_comp,
+    Function.comp_apply, comap_presentationLimitRationalGerm_presentationLimitStalkValuation,
+    rationalLocalizationPoint_def, comap_hom_comap_hom, Iso.inv_hom_id, CommRingCat.hom_id,
+    comap_id, id_eq]
+
+/-- On coefficients, the germ map of the completed localisation is the global germ. -/
+private theorem rationalGerm_coe_algebraMap (p : Presentation P)
+    (hp : IsOpen (Ideal.span (p.num : Set A) : Set A)) (x : spa Aplus)
+    (hxp : x ∈ spaBasicOpen Aplus p.num p.den) (c : A) :
+    letI := locUniformSpace P p.num p.den _ p.hasDenominatorPower
+    letI := isUniformAddGroup_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+    letI := isTopologicalRing_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+    ((Presentation.completionLocObjCommRingCatIso p).inv ≫
+        presentationLimitRationalGerm hAplus p hp x hxp).hom
+        ((algebraMap A (Localization.Away p.den) c : Localization.Away p.den) :
+          Completion (Localization.Away p.den)) =
+      presentationLimitGlobalGerm P Aplus x c := by
+  let := locUniformSpace P p.num p.den _ p.hasDenominatorPower
+  have := isUniformAddGroup_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+  have := isTopologicalRing_locUniformSpace P p.num p.den _ p.hasDenominatorPower
+  have h := DFunLike.congr_fun
+    (presentationLimitRationalGerm_comp_toCompletionLoc P Aplus hAplus p hp x hxp) c
+  rw [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
+    toCompletionLoc_apply] at h
+  exact h
+
 /-- **`κ(supp x)` is dense in `k(x)`**: every element of the residue field of the stalk is
 approximated by elements of `κ(supp x)` to any precision. -/
 theorem exists_valuation_residueFieldToStalk_sub_lt (x : spa Aplus) :
@@ -117,17 +159,10 @@ theorem exists_valuation_residueFieldToStalk_sub_lt (x : spa Aplus) :
   obtain ⟨V, hxV, s', hs'⟩ := (presentationLimitPresheafInCommRingCat P Aplus).exists_germ_eq u
   obtain ⟨p, hp, hxp, hpUV⟩ := exists_presentation_mem_spaBasicOpen_le P
     (U := U ⊓ V) (x := x) ⟨hxU, hxV⟩
-  have key : ∀ (W : Opens ↥(spa Aplus)) (_ : spaBasicOpen Aplus p.num p.den ≤ W) (hxW : x ∈ W)
-      (s : (presentationLimitPresheafInCommRingCat P Aplus).obj (Opposite.op W)),
-      ∃ g, (presentationLimitRationalGerm hAplus p hp x hxp).hom g =
-        (presentationLimitPresheafInCommRingCat P Aplus).germ W x hxW s := by
-    intro W hle hxW s
-    refine ⟨(presentationLimitRationalIsoInCommRingCat hAplus p hp).hom
-      ((presentationLimitPresheafInCommRingCat P Aplus).map (homOfLE hle).op s), ?_⟩
-    rw [presentationLimitRationalGerm_def, CommRingCat.comp_apply, Iso.hom_inv_id_apply,
-      TopCat.Presheaf.germ_res_apply]
-  obtain ⟨g, hg⟩ := key U (hpUV.trans inf_le_left) hxU s
-  obtain ⟨h, hh⟩ := key V (hpUV.trans inf_le_right) hxV s'
+  obtain ⟨g, hg⟩ := exists_presentationLimitRationalGerm_hom_eq_germ hAplus x p hp hxp
+    (hpUV.trans inf_le_left) hxU s
+  obtain ⟨h, hh⟩ := exists_presentationLimitRationalGerm_hom_eq_germ hAplus x p hp hxp
+    (hpUV.trans inf_le_right) hxV s'
   rw [hs] at hg
   rw [hs'] at hh
   -- pass to the completed localisation
@@ -138,13 +173,9 @@ theorem exists_valuation_residueFieldToStalk_sub_lt (x : spa Aplus) :
   set G := (e.inv ≫ presentationLimitRationalGerm hAplus p hp x hxp).hom with hG
   set z := ((spaCompletedLocalizationHomeomorph P Aplus hP p.num p.den _
     p.hasDenominatorPower).symm ⟨x, mem_spaBasicOpen.mp hxp⟩)
-  set w := presentationLimitStalkResidueValuation hAplus hP x with hw
-  have hcomap : comap ((IsLocalRing.residue _).comp G) w = z.val := by
-    rw [comap_comp, Function.comp_apply, hw,
-      comap_residue_presentationLimitStalkResidueValuation, hG, CommRingCat.hom_comp, comap_comp,
-      Function.comp_apply, comap_presentationLimitRationalGerm_presentationLimitStalkValuation,
-      rationalLocalizationPoint_def, comap_hom_comap_hom, Iso.inv_hom_id, CommRingCat.hom_id,
-      comap_id, id_eq]
+  set w := presentationLimitStalkResidueValuation hAplus hP x
+  have hcomap : comap ((IsLocalRing.residue _).comp G) w = z.val :=
+    comap_residue_comp_rationalGerm P Aplus hAplus hP p hp x hxp
   have hlt : ∀ c d, z.val.valuation c < z.val.valuation d ↔
       w.valuation (IsLocalRing.residue _ (G c)) < w.valuation (IsLocalRing.residue _ (G d)) := by
     intro c d
@@ -169,13 +200,8 @@ theorem exists_valuation_residueFieldToStalk_sub_lt (x : spa Aplus) :
   obtain ⟨⟨b, ⟨_, n, rfl⟩⟩, hb⟩ := IsLocalization.surj (Submonoid.powers p.den) a
   have hgerm : ∀ c : A,
       G ((algebraMap A (Localization.Away p.den) c : Localization.Away p.den) :
-        Completion (Localization.Away p.den)) = presentationLimitGlobalGerm P Aplus x c := by
-    intro c
-    have h := DFunLike.congr_fun
-      (presentationLimitRationalGerm_comp_toCompletionLoc P Aplus hAplus p hp x hxp) c
-    rw [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
-      toCompletionLoc_apply] at h
-    exact h
+        Completion (Localization.Away p.den)) = presentationLimitGlobalGerm P Aplus x c :=
+    rationalGerm_coe_algebraMap P Aplus hAplus p hp x hxp
   have hden : IsLocalRing.residue _ (presentationLimitGlobalGerm P Aplus x (p.den ^ n)) ≠ 0 := by
     rw [← hgerm, map_pow]
     exact (((IsLocalization.Away.algebraMap_isUnit (S := Localization.Away p.den) p.den).pow n).map
@@ -216,29 +242,50 @@ theorem stalkResidueFieldCompletionEquiv_residueFieldCompletionMap (x : spa Aplu
   have := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
   rw [residueFieldCompletionMap_apply, stalkResidueFieldCompletionEquiv,
     Valuation.completionRingEquivOfDense_coe, ← residueFieldToStalk_algebraMap P Aplus hAplus hP]
+  -- both sides are the class of `residueFieldToStalk` applied to `a`: `WithVal.map_apply` and
+  -- `WithVal.algebraMap_right_apply` hold by definition
   rfl
 
-variable {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
-  [IsTopologicalRing B] [CompleteSpace B] [T0Space B]
-  (P' : PairOfDefinition B) (Bplus : Subring B)
-  (hBplus : ∀ ⦃b⦄, b ∈ Bplus → IsPowerBounded b) (hP' : P'.ringOfDefinition ≤ Bplus)
+/-- On the residue field of `supp x`, the isomorphism of completed residue fields is
+`residueFieldToStalk`.
 
-/-- The residue-field map of a morphism `Spa B ⟶ Spa A` is compatible with its ring map
-`A →+* B`. -/
-theorem residueFieldMap_residue_presentationLimitGlobalGerm
-    (f : presentationLimitPreAdicSpace P' Bplus hBplus hP' ⟶
-      presentationLimitPreAdicSpace P Aplus hAplus hP)
-    (x : presentationLimitPreAdicSpace P' Bplus hBplus hP') (a : A) :
-    letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP (f.base x)
-    letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hBplus hP' x
-    f.residueFieldMap x
-        (IsLocalRing.residue _ (presentationLimitGlobalGerm P Aplus (f.base x) a)) =
-      IsLocalRing.residue _ (presentationLimitGlobalGerm P' Bplus x
-        (presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' f a)) := by
-  refine (PreAdicSpace.Hom.residueFieldMap_residue f x _).trans ?_
-  exact congrArg (IsLocalRing.residue _) (DFunLike.congr_fun
-    (presentationLimitGlobalGerm_comp_presentationLimitHomRingHom P Aplus hAplus hP P' Bplus
-      hBplus hP' f x) a).symm
+This is not a `simp` lemma: `simp` rewrites the stalk in the type of the right-hand side. -/
+theorem stalkResidueFieldCompletionEquiv_coe (x : spa Aplus)
+    (a : WithVal (residueFieldValuation x.val)) :
+    letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+    stalkResidueFieldCompletionEquiv P Aplus hAplus hP x
+        (a : (residueFieldValuation x.val).Completion) =
+      ((WithVal.toVal (presentationLimitStalkResidueValuation hAplus hP x).valuation
+        (residueFieldToStalk P Aplus hAplus hP x a.ofVal) :
+          WithVal (presentationLimitStalkResidueValuation hAplus hP x).valuation) :
+        (presentationLimitStalkResidueValuation hAplus hP x).valuation.Completion) := by
+  have := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+  rw [stalkResidueFieldCompletionEquiv, Valuation.completionRingEquivOfDense_coe,
+    WithVal.map_apply]
+
+/-- The isomorphism of completed residue fields is continuous. -/
+theorem continuous_stalkResidueFieldCompletionEquiv (x : spa Aplus) :
+    letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+    Continuous (stalkResidueFieldCompletionEquiv P Aplus hAplus hP x) :=
+  letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+  Valuation.continuous_completionRingEquivOfDense _ _
+
+/-- The inverse of the isomorphism of completed residue fields is continuous. -/
+theorem continuous_stalkResidueFieldCompletionEquiv_symm (x : spa Aplus) :
+    letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+    Continuous (stalkResidueFieldCompletionEquiv P Aplus hAplus hP x).symm :=
+  letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+  Valuation.continuous_completionRingEquivOfDense_symm _ _
+
+/-- The isomorphism of completed residue fields is compatible with the extended valuations. -/
+theorem isEquiv_comap_stalkResidueFieldCompletionEquiv (x : spa Aplus) :
+    letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+    ((Valued.v :
+        Valuation (presentationLimitStalkResidueValuation hAplus hP x).valuation.Completion _).comap
+      (stalkResidueFieldCompletionEquiv P Aplus hAplus hP x).toRingHom).IsEquiv
+      (Valued.v : Valuation (residueFieldValuation x.val).Completion _) :=
+  letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP x
+  Valuation.isEquiv_comap_completionRingEquivOfDense _ _
 
 end TauCeti.ValuationSpectrum
 

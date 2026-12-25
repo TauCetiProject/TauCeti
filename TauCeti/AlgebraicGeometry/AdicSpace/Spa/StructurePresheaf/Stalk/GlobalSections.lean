@@ -57,8 +57,6 @@ theorem presentationLimitGlobalGerm_def (x : spa Aplus) :
         eqToHom (presentationLimitPresheafInCommRingCat_obj P Aplus (Opposite.op ⊤)).symm ≫
         (presentationLimitPresheafInCommRingCat P Aplus).germ ⊤ x (Opens.mem_top x)).hom := (rfl)
 
--- The proof uses `toPresentationLimit` and the rational-germ characterisation of
--- `presentationLimitStalkValuation`.
 /-- The structure map `A → A⟨p⟩` followed by the rational germ is the global germ. -/
 theorem presentationLimitRationalGerm_comp_toCompletionLoc
     (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (p : Presentation P)
@@ -107,6 +105,8 @@ theorem presentationLimitRationalGerm_comp_toCompletionLoc
   erw [Category.assoc, Category.assoc, Category.assoc, Category.assoc]
   exact congrArg _ hgerm
 
+-- The proof computes the global germ through the trivial rational presentation and uses the
+-- rational-germ characterisation of `presentationLimitStalkValuation`.
 /-- Pulling the stalk valuation back along the canonical global germ map recovers the point
 of the original adic spectrum. -/
 -- Not `@[simp]`: simp normalises the underlying presheaf in the stalk type before matching.
@@ -123,32 +123,7 @@ theorem comap_presentationLimitGlobalGerm (x : spa Aplus) :
   let _ := locUniformSpace P p.num p.den _ p.hasDenominatorPower
   have _ := isUniformAddGroup_locUniformSpace P p.num p.den _ p.hasDenominatorPower
   have _ := isTopologicalRing_locUniformSpace P p.num p.den _ p.hasDenominatorPower
-  have e : (presentationLimitGlobalGerm P Aplus x) =
-      (CommRingCat.ofHom (toCompletionLoc P p.num p.den _ p.hasDenominatorPower) ≫
-        (Presentation.completionLocObjCommRingCatIso p).inv ≫
-          presentationLimitRationalGerm hAplus p hp x hx).hom := by
-    rw [presentationLimitGlobalGerm]
-    apply congrArg CommRingCat.Hom.hom
-    rw [presentationLimitRationalGerm_def]
-    have hcanon' := congrArg
-      ((TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ TopCommRingCat CommRingCat).map)
-      (toCompletionLocObjHom_comp_presentationLimitRationalIso_inv Aplus hAplus p hp).symm
-    rw [Functor.map_comp] at hcanon'
-    rw [presentationLimitRationalIsoInCommRingCat_inv, Category.assoc]
-    simp only [← Category.assoc]
-    rw [Presentation.ofHom_toCompletionLoc_comp_completionLocObjCommRingCatIso_inv]
-    have hcanon'' := congrArg (fun f ↦
-      (forget₂ _root_.TopCommRingCat CommRingCat).map
-        (eqToHom (CompleteSeparatedTopCommRingCat.of_obj A).symm) ≫ f) hcanon'
-    simp only [← Category.assoc] at hcanon''
-    erw [← hcanon'']
-    have hR : spaBasicOpen Aplus p.num p.den = ⊤ := by simp [p]
-    -- Generalize the membership proof before transporting its open to the whole space.
-    revert hx
-    erw [hR]
-    intro _
-    rfl
-  rw [e]
+  rw [← presentationLimitRationalGerm_comp_toCompletionLoc P Aplus hAplus p hp x hx]
   exact comap_presentationLimitStalkValuation hAplus hP p hp x hx
 
 end TauCeti.ValuationSpectrum

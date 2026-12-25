@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Plus.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Stalk.GlobalSections
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Stalk.LocalRing
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Integral
 public import Mathlib.CategoryTheory.HomCongr
 
@@ -325,6 +326,23 @@ theorem presentationLimitGlobalGerm_comp_presentationLimitHomRingHom
       (presentationLimitAppTop P Aplus hAplus hP f a))) = _
   rw [Iso.hom_inv_id_apply]
   rfl
+
+/-- The residue-field map of a morphism `Spa B ⟶ Spa A` is compatible with its ring map
+`A →+* B`. -/
+theorem residueFieldMap_residue_presentationLimitGlobalGerm
+    (f : presentationLimitPreAdicSpace P' Bplus hBplus hP' ⟶
+      presentationLimitPreAdicSpace P Aplus hAplus hP)
+    (x : presentationLimitPreAdicSpace P' Bplus hBplus hP') (a : A) :
+    letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hAplus hP (f.base x)
+    letI := isLocalRing_stalk_presentationLimitPresheafInCommRingCat hBplus hP' x
+    f.residueFieldMap x
+        (IsLocalRing.residue _ (presentationLimitGlobalGerm P Aplus (f.base x) a)) =
+      IsLocalRing.residue _ (presentationLimitGlobalGerm P' Bplus x
+        (presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' f a)) := by
+  refine (PreAdicSpace.Hom.residueFieldMap_residue f x _).trans ?_
+  exact congrArg (IsLocalRing.residue _) (DFunLike.congr_fun
+    (presentationLimitGlobalGerm_comp_presentationLimitHomRingHom P Aplus hAplus hP P' Bplus
+      hBplus hP' f x) a).symm
 
 /-- The map on points of an affinoid pre-adic morphism is pullback along its recovered ring
 homomorphism. Equality is in the valuation spectrum, so no representative value group is chosen. -/

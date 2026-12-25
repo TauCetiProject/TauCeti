@@ -139,6 +139,36 @@ theorem uniformContinuous_congr (σ : K ≃+* K')
 
 end WithVal
 
+section
+
+open Topology
+
+namespace Valuation
+
+variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀]
+
+/-- The neighbourhoods of zero in `WithVal v` are cut out by the values of nonzero elements. -/
+theorem hasBasis_nhds_zero_withVal (v : Valuation K Γ₀) :
+    (𝓝 (0 : WithVal v)).HasBasis (fun y : WithVal v ↦ y ≠ 0)
+      (fun y ↦ {x | v x.ofVal < v y.ofVal}) := by
+  refine (Valued.hasBasis_nhds_zero (WithVal v) Γ₀).to_hasBasis (fun γ _ ↦ ?_) fun y hy ↦ ?_
+  · obtain ⟨y, hy⟩ := MonoidWithZeroHom.ValueGroup₀.restrict₀_surjective
+      (.ofClass (Valued.v : Valuation (WithVal v) Γ₀)) γ.val
+    -- `Valuation.restrict` is `restrict₀` of the underlying homomorphism by definition
+    change (Valued.v : Valuation (WithVal v) Γ₀).restrict y = γ.val at hy
+    refine ⟨y, fun h ↦ γ.ne_zero (by rw [← hy, h, map_zero]), fun x hx ↦ ?_⟩
+    rw [Set.mem_ofPred_eq, ← hy, Valuation.restrict_lt_iff]
+    exact hx
+  · have h0 : (Valued.v : Valuation (WithVal v) Γ₀).restrict y ≠ 0 :=
+      (Valuation.ne_zero_iff _).mpr hy
+    refine ⟨Units.mk0 _ h0, trivial, fun x hx ↦ ?_⟩
+    rw [Set.mem_ofPred_eq, Units.val_mk0, Valuation.restrict_lt_iff] at hx
+    exact hx
+
+end Valuation
+
+end
+
 namespace Valuation.Completion
 
 variable {K K' K'' : Type*} [Ring K] [Ring K'] [Ring K''] {Γ₀ : Type*}
