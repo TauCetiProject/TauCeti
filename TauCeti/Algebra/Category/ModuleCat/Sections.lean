@@ -11,6 +11,8 @@ public import Mathlib.CategoryTheory.Filtered.Basic
 import Mathlib.CategoryTheory.CofilteredSystem
 -- Proof-only: `AddMonoidHom.finite_fiber`.
 import TauCeti.GroupTheory.Coset.Fiber
+-- Proof-only: `LinearMap.map_mem_ker_of_comp_eq`.
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Sections of diagrams of modules and maps between them
@@ -93,8 +95,9 @@ theorem map_sectionsπ_apply {i j : J} (f : i ⟶ j) (s : sectionsSubmodule F) :
 
 /-- A section vanishing at a stage vanishes at every later stage. -/
 theorem ker_sectionsπ_le {i j : J} (f : i ⟶ j) :
-    LinearMap.ker (sectionsπ F i) ≤ LinearMap.ker (sectionsπ F j) := fun s hs ↦ by
-  rw [LinearMap.mem_ker, ← map_sectionsπ_apply F f, LinearMap.mem_ker.1 hs, map_zero]
+    LinearMap.ker (sectionsπ F i) ≤ LinearMap.ker (sectionsπ F j) :=
+  (LinearMap.ker_le_ker_comp (sectionsπ F i) (F.map f).hom).trans_eq
+    (congrArg LinearMap.ker (LinearMap.ext (map_sectionsπ_apply F f)))
 
 variable {F}
 
@@ -124,9 +127,7 @@ theorem sectionsπ_comp_sectionsMap (α : F ⟶ G) (j : J) :
 /-- The map induced on sections preserves vanishing at each stage. -/
 theorem ker_sectionsπ_le_comap_sectionsMap (α : F ⟶ G) (j : J) :
     LinearMap.ker (sectionsπ F j) ≤ (LinearMap.ker (sectionsπ G j)).comap (sectionsMap α) :=
-  fun s hs ↦ by
-    rw [Submodule.mem_comap, LinearMap.mem_ker, ← LinearMap.comp_apply,
-      sectionsπ_comp_sectionsMap, LinearMap.comp_apply, LinearMap.mem_ker.1 hs, map_zero]
+  fun _ ↦ LinearMap.map_mem_ker_of_comp_eq (sectionsMap α) (sectionsπ_comp_sectionsMap α j).symm
 
 @[simp]
 theorem sectionsMap_id : sectionsMap (𝟙 F) = LinearMap.id :=
