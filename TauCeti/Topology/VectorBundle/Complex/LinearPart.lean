@@ -9,7 +9,7 @@ public import TauCeti.Topology.VectorBundle.Complex.Clutching
 public import TauCeti.Topology.VectorBundle.Complex.Structure
 public import TauCeti.Topology.VectorBundle.Complex.TorusClutching
 import TauCeti.Topology.VectorBundle.Hom
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!

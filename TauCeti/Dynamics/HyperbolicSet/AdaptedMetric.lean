@@ -14,7 +14,7 @@ import TauCeti.Topology.VectorBundle.Complementary.Projection
 import TauCeti.Topology.VectorBundle.Riemannian.Extension
 import TauCeti.Topology.VectorBundle.Bilinear
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 
 /-!

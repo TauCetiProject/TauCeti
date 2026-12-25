@@ -20,8 +20,6 @@ a model orientation vary continuously, so they form an orientation of the bundle
 fibre does not change along a preconnected subset of the base
 (`TauCeti.OrthonormalFrameLift.fiberOrientation_eq_of_isPreconnected`).
 
-For Spin structures the bundle orientation is also available as `TauCeti.SpinStructure.orientation`.
-
 ## Main definitions
 
 * `TauCeti.OrthonormalFrameLift.orientation`: the bundle orientation induced by a lift.
@@ -85,12 +83,8 @@ theorem fiberOrientation_eq_of_isPreconnected {G' : Type*} [Group G'] [Topologic
     {x y : X} (hx : x ∈ A) (hy : y ∈ A) (h : s.fiberOrientation o x = t.fiberOrientation o x) :
     s.fiberOrientation o y = t.fiberOrientation o y := by
   have : PreconnectedSpace A := isPreconnected_iff_preconnectedSpace.1 hA
-  have hn : Fintype.card (Fin n) = finrank ℝ F := by
-    obtain ⟨p⟩ := s.nonempty_P x
-    rw [← ((trivializationAt F E x).continuousLinearEquivAt ℝ x
-        (FiberBundle.mem_baseSet_trivializationAt' x)).toLinearEquiv.finrank_eq,
-      ← (s.frameAt p).toLinearEquiv.finrank_eq]
-    simp
+  have : Nonempty X := ⟨x⟩
+  have hn : Fintype.card (Fin n) = finrank ℝ F := (Fintype.card_fin n).trans s.finrank_model.symm
   let ι : C(A, X) := ⟨(↑), continuous_subtypeVal⟩
   have hs (z : A) : (s.orientation hρ o).pullback ι z = s.fiberOrientation o z :=
     (VectorBundleOrientation.pullback_apply ..).trans (s.orientation_apply hρ o z)

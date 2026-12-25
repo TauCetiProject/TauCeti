@@ -12,7 +12,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Bilinear
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.VectorBundle.Riemannian.Comparison
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Topology.FiberBundle.Trivial
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.Convergence

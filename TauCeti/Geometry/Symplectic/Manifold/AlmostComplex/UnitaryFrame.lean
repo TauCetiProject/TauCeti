@@ -17,7 +17,7 @@ import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 import TauCeti.LinearAlgebra.Complex.LinearPart
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.UnitInterval.Contractible
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Unitary trivializations of the tangent bundle along maps from contractible spaces

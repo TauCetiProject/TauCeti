@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactness.Paracompact
-public import TauCeti.Topology.VectorBundle.SectionHomotopy
+public import TauCeti.Topology.VectorBundle.Section.Homotopy
 public import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Pullback
 import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Product
 import TauCeti.Topology.VectorBundle.SpinStructure.Descent

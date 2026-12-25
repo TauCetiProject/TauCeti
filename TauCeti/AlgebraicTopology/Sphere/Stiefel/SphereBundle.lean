@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Sphere.Stiefel.SphereFamily
 public import TauCeti.Topology.VectorBundle.SphereBundle.Stiefel
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!

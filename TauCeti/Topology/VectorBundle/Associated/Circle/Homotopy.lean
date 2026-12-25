@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Topology.Compactness.Paracompact
 public import Mathlib.Topology.Homotopy.Contractible
-public import TauCeti.Analysis.Complex.Circle.Conj
 public import TauCeti.Topology.FiberBundle.Principal.Trivialization.Basic
 import TauCeti.Topology.FiberBundle.Pullback
+import TauCeti.Topology.FiberBundle.Trivialization
 import TauCeti.Topology.VectorBundle.Associated.Circle.Direction
 import TauCeti.Topology.VectorBundle.HomotopyInvariance
 
@@ -107,7 +108,7 @@ any map homotopic to `f₀`, when `X` is paracompact and R₁. -/
 theorem exists_continuous_section_comp_of_homotopic {f₀ f₁ : C(X, Y)} (h : f₀.Homotopic f₁)
     {s : ∀ x, L (f₀ x)} (hs : Continuous fun x ↦ (⟨f₀ x, s x⟩ : TotalSpace Circle L)) :
     ∃ τ : ∀ x, L (f₁ x), Continuous fun x ↦ (⟨f₁ x, τ x⟩ : TotalSpace Circle L) := by
-  have (y : Y) : Nonempty (L y) := ⟨(FiberBundle.homeomorphAt Circle L y).symm 1⟩
+  have := nonempty_fiber_of_nonempty Circle L
   obtain ⟨H⟩ := h
   let G : C(X × I, Y) := H.toContinuousMap.comp .prodSwap
   have h₀ (x : X) : f₀ x = G (x, 0) := (H.apply_zero x).symm
@@ -128,7 +129,7 @@ theorem _root_.ContinuousMap.Homotopic.nonempty_globalTrivialization_pullback_if
     {f₀ f₁ : C(X, Y)} (h : f₀.Homotopic f₁) :
     Nonempty (GlobalTrivialization Circle ((f₀ : X → Y) *ᵖ L)) ↔
       Nonempty (GlobalTrivialization Circle ((f₁ : X → Y) *ᵖ L)) := by
-  have (y : Y) : Nonempty (L y) := ⟨(FiberBundle.homeomorphAt Circle L y).symm 1⟩
+  have := nonempty_fiber_of_nonempty Circle L
   have key {g₀ g₁ : C(X, Y)} (h : g₀.Homotopic g₁)
       (T : GlobalTrivialization Circle ((g₀ : X → Y) *ᵖ L)) :
       Nonempty (GlobalTrivialization Circle ((g₁ : X → Y) *ᵖ L)) := by

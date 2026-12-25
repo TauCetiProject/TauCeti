@@ -12,6 +12,7 @@ public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
 
 import TauCeti.Topology.Covering.BundleMap
+import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation.Continuous
 
 /-!
 # The orientation and double-cover geometry of a Spin structure
@@ -511,21 +512,18 @@ variable {X : Type*} [TopologicalSpace X]
 
 /-- The **orientation of a vector bundle induced by a Spin structure** `s` and a model orientation
 `o` of `EuclideanSpace ℝ (Fin n)`: at each base point `x`, every point of `s.P x` transports `o`
-along its orthonormal frame to the orientation `s.fiberOrientation o x` of `E x`. -/
+along its orthonormal frame to the orientation `s.fiberOrientation o x` of `E x`. This is the
+case of the action of `Spin(n)` in `TauCeti.OrthonormalFrameLift.orientation`. -/
 def orientation (s : SpinStructure F E n)
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) :
     VectorBundleOrientation F E (Fin n) :=
-  VectorBundleOrientation.ofContinuous (s.fiberOrientation o) <| by
-    rw [(FiberBundle.isQuotientMap_proj
-      (F := realCliffordSpinGroupZero n) (E := s.P)).continuous_iff]
-    exact ((OrthonormalFrameBundle.continuous_toOrientationCover Fact.out o).comp
-      s.continuous_toFrame).congr fun p ↦ s.toOrientationCover_toFrame o p
+  OrthonormalFrameLift.orientation s det_spinToSpecialOrthogonal_pos o
 
 @[simp]
 theorem orientation_apply (s : SpinStructure F E n)
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
-    s.orientation o x = s.fiberOrientation o x := by
-  rw [orientation, VectorBundleOrientation.coe_ofContinuous]
+    s.orientation o x = s.fiberOrientation o x :=
+  OrthonormalFrameLift.orientation_apply s det_spinToSpecialOrthogonal_pos o x
 
 /-- Every frame in the image of `s.toFrame` is positively oriented for `s.orientation o`. -/
 theorem toFrame_mem_orientedFrames (s : SpinStructure F E n)

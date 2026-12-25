@@ -11,6 +11,7 @@ public import TauCeti.Topology.FiberBundle.Principal.Trivialization.Basic
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
+import TauCeti.Topology.FiberBundle.Trivialization
 import TauCeti.Topology.VectorBundle.Associated.Circle.BallExtension
 import TauCeti.Topology.VectorBundle.Associated.Circle.Homotopy
 import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Orientation.Continuous
@@ -95,7 +96,7 @@ theorem nonempty_equiv_of_nonempty_pullback_equiv
     (hst : Nonempty ((s.pullback f).Equiv (t.pullback f))) : Nonempty (s.Equiv t) := by
   obtain ⟨L, _, _, _, _, _, ⟨ψ⟩⟩ := (exists_twist_equiv_iff_fiberOrientation_eq s t o).2 h
   obtain ⟨φ⟩ := hst
-  have (x : X) : Nonempty (L x) := ⟨(FiberBundle.homeomorphAt Circle L x).symm 1⟩
+  have := nonempty_fiber_of_nonempty Circle L
   -- Over `Y`, the twist of `s` by `L` is equivalent to `s`, so `L` is trivial there.
   have hL : Nonempty (GlobalTrivialization Circle ((f : Y → X) *ᵖ L)) :=
     (nonempty_twist_equiv_self_iff ((f : Y → X) *ᵖ L) (s.pullback f)).1

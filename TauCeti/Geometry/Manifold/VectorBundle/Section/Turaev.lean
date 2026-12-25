@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
-public import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Turaev
+public import TauCeti.Topology.VectorBundle.Section.Turaev
 import TauCeti.Geometry.Manifold.CoordinateBall
 
 /-!

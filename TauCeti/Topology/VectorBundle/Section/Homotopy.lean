@@ -8,8 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Ray
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.UnitInterval
+import TauCeti.Topology.ContinuousOn.Prod
 import TauCeti.Topology.FiberBundle.Pullback
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!
@@ -108,18 +109,6 @@ theorem continuousOn_right (h : NonvanishingHomotopicOn F A V W) :
     ContinuousOn (fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) A :=
   h.symm.continuousOn_left
 
-omit [∀ x, AddCommMonoid (E x)] in
-/-- A family of sections is jointly continuous over `A × I` exactly when it is continuous as a
-function on the product of the subspace `A` with `I`. -/
-private theorem continuousOn_prod_univ_iff {H : ∀ x, I → E x} :
-    ContinuousOn (fun q : X × I ↦ (⟨q.1, H q.1 q.2⟩ : TotalSpace F E)) (A ×ˢ univ) ↔
-      Continuous fun q : A × I ↦ (⟨q.1, H q.1 q.2⟩ : TotalSpace F E) := by
-  have hι : IsInducing (Prod.map ((↑) : A → X) (id : I → I)) := IsInducing.subtypeVal.prodMap .id
-  have himg : Prod.map ((↑) : A → X) (id : I → I) '' univ = A ×ˢ univ := by
-    rw [← univ_prod_univ, prodMap_image_prod, image_univ, Subtype.range_coe, image_id]
-  rw [← himg, hι.continuousOn_image_iff, continuousOn_univ]
-  rfl
-
 /-- Homotopy through sections without zeros is transitive. -/
 theorem trans (h : NonvanishingHomotopicOn F A U V) (h' : NonvanishingHomotopicOn F A V W) :
     NonvanishingHomotopicOn F A U W := by
@@ -133,8 +122,7 @@ theorem trans (h : NonvanishingHomotopicOn F A U V) (h' : NonvanishingHomotopicO
   have hb : Continuous b := continuous_projIcc.comp (by fun_prop)
   refine ⟨fun x t ↦ if (t : ℝ) ≤ 1 / 2 then H x (a t) else H' x (b t), ?_, fun x hx t ↦ ?_,
     fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · refine (continuousOn_prod_univ_iff
-      (H := fun x t ↦ if (t : ℝ) ≤ 1 / 2 then H x (a t) else H' x (b t))).2 ?_
+  · refine continuousOn_prod_univ_iff.2 ?_
     have hc : Continuous fun q : A × I ↦ if (q.2 : ℝ) ≤ 1 / 2
         then (⟨q.1, H q.1 (a q.2)⟩ : TotalSpace F E) else ⟨q.1, H' q.1 (b q.2)⟩ := by
       refine Continuous.if_le
@@ -145,6 +133,7 @@ theorem trans (h : NonvanishingHomotopicOn F A U V) (h' : NonvanishingHomotopicO
       have hb₀ : b q.2 = 0 := projIcc_of_le_left _ (by rw [hq]; norm_num)
       rw [ha₁, hb₀, h₁ _ q.1.property, h₀' _ q.1.property]
     refine hc.congr fun q ↦ ?_
+    dsimp only
     split_ifs <;> rfl
   · dsimp only
     split_ifs
@@ -179,16 +168,16 @@ variable [NormedAddCommGroup F] [NormedSpace ℝ F] {E : X → Type*}
   [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)]
   [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E] {V W : ∀ x, E x}
 
-/-- **Nowhere opposite sections are homotopic through sections without zeros**, by the
-straight-line homotopy. The hypothesis says that at no point of `A` do `V` and `-W` point in the
-same direction; in particular neither section vanishes on `A`. -/
+/-- **Nowhere opposite sections are homotopic through sections without zeros.** The hypothesis says
+that at no point of `A` do `V` and `-W` point in the same direction; in particular neither section
+vanishes on `A`. -/
 theorem NonvanishingHomotopicOn.of_forall_not_sameRay_neg
     (hV : ContinuousOn (fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) A)
     (hW : ContinuousOn (fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) A)
     (h : ∀ x ∈ A, ¬ SameRay ℝ (V x) (-W x)) : NonvanishingHomotopicOn F A V W := by
   refine ⟨fun x t ↦ (1 - t : ℝ) • V x + (t : ℝ) • W x, ?_, fun x hx t ht ↦ h x hx ?_,
     fun x _ ↦ by simp, fun x _ ↦ by simp⟩
-  · refine (continuousOn_prod_univ_iff (H := fun x t ↦ (1 - t : ℝ) • V x + (t : ℝ) • W x)).2 ?_
+  · refine continuousOn_prod_univ_iff.2 ?_
     have hV' : Continuous fun q : A × I ↦ (⟨q.1, V q.1⟩ : TotalSpace F E) :=
       (continuousOn_iff_continuous_domRestrict.1 hV).comp continuous_fst
     have hW' : Continuous fun q : A × I ↦ (⟨q.1, W q.1⟩ : TotalSpace F E) :=

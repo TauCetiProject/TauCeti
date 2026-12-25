@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Sphere.TangentCircle
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!

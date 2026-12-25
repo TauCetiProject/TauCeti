@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
-public import TauCeti.Analysis.Complex.Circle.Conj
 public import TauCeti.Topology.FiberBundle.Principal.Trivialization.Basic
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.Analysis.Normed.Module.Sphere.LocallyPathConnected
 import TauCeti.Topology.Circle.Extension
 import TauCeti.Topology.FiberBundle.Principal.SectionExtension
 import TauCeti.Topology.FiberBundle.Pullback
+import TauCeti.Topology.FiberBundle.Trivialization
 import TauCeti.Topology.VectorBundle.Associated.Circle.Homotopy
 
 /-!
@@ -27,7 +28,7 @@ restriction `H²(Y; ℤ) → H²(Y ∖ φ(int D); ℤ)` is injective on first Ch
 Over the ball the bundle has a section, since the ball is contractible. The two sections differ on
 the boundary sphere by a map to the circle. The sphere has dimension at least two, so it is simply
 connected and the map is `exp (i θ)` for a continuous function `θ`, which extends to the ball by
-Tietze's theorem (`Circle.exists_extension_of_simplyConnectedSpace`).
+Tietze's theorem (`IsClosed.exists_circle_extension_of_simplyConnectedSpace`).
 
 ## Main results
 
@@ -59,7 +60,7 @@ theorem exists_continuous_section_extension_ball (hE : 2 < finrank ℝ E)
       ∀ y ∉ φ '' {x | ‖(x : E)‖ < 1}, σ' y = σ y := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
   have : ProperSpace E := FiniteDimensional.proper ℝ E
-  have (y : Y) : Nonempty (L y) := ⟨(FiberBundle.homeomorphAt Circle L y).symm 1⟩
+  have := nonempty_fiber_of_nonempty Circle L
   have : CompactSpace (closedBall (0 : E) 1) :=
     isCompact_iff_compactSpace.1 (isCompact_closedBall _ _)
   have : ContractibleSpace (closedBall (0 : E) 1) :=
@@ -88,8 +89,7 @@ theorem exists_continuous_section_extension_ball (hE : 2 < finrank ℝ E)
     (hφ.continuous.isClosedEmbedding hφ.injective)
     (by simp) hσ (τ := T.sectionValue)
     ((Pullback.continuous_lift _ _ _).comp T.continuous_sectionValue)
-    (Circle.exists_extension_of_simplyConnectedSpace
-      (hU.isClosed_compl.preimage hφ.continuous))
+    (hU.isClosed_compl.preimage hφ.continuous).exists_circle_extension_of_simplyConnectedSpace
   exact ⟨σ', hσ', h⟩
 
 end TauCeti.PrincipalBundle
