@@ -11,10 +11,10 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
-import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.BallBound
+import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -313,14 +313,11 @@ theorem setIntegral_closedInterior_eq {G : Type*} [NormedAddCommGroup G] [Normed
     ∫ y in K.closedInterior, g y =
       |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| •
         ∫ x in fullSimplex n, g (K.cellMap x) := by
-  have hderiv (x : EuclideanSpace ℝ (Fin n)) : HasFDerivWithinAt K.cellMap
-      (K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))
-      (fullSimplex n) x := by
-    rw [coe_cellMap_eq_comp]
-    exact (K.cellJacobian.hasFDerivAt.add_const (K.points 0)).hasFDerivWithinAt
-  rw [← K.cellMap_image_fullSimplex, integral_image_eq_integral_abs_det_fderiv_smul volume
-    (isClosed_fullSimplex n).measurableSet (fun x _ ↦ hderiv x) K.cellMap_injective.injOn,
-    integral_smul]
+  have hmap : ⇑K.cellMap = fun x ↦ K.points 0 + K.cellJacobian x :=
+    funext fun x ↦ by rw [cellMap_eq_cellJacobian_add, add_comm]
+  rw [← K.cellMap_image_fullSimplex, hmap, ← integral_smul]
+  exact LinearMap.integral_image_affine (K.cellJacobian.toLinearEquiv : _ →ₗ[ℝ] _) (K.points 0) g
+    (fullSimplex n) volume
 
 /-- Composing with the cell map is translating by `v₀`, then composing with the Jacobian. -/
 theorem comp_cellJacobian_eq_comp_cellMap {F : Type*} (v : EuclideanSpace ℝ (Fin n) → F) :

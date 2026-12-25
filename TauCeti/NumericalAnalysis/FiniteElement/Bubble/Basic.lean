@@ -8,8 +8,10 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Element
 public import TauCeti.Analysis.Sobolev.W1p.Basic
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
+import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.WeightBound
 
 /-!
 # The bubble function of a simplex
@@ -23,8 +25,9 @@ skeleton of the mesh.
 
 A multiple of `b_K` is determined by its integral over `K`. For a function `w` on `K` the multiple
 with the integral of `w` is `c b_K` with `c = ∫_K w / ∫_K b_K`. The cell map turns this ratio into
-the same ratio on the reference simplex, because the Jacobian determinant cancels, and Hölder's
-inequality there gives `|c| ≤ C h_K ^ (-n/p) ‖w‖_{Lᵖ(K)}` on a cell with `h_K ≤ σ ρ_K`. Since
+the same ratio on the reference simplex, because the Jacobian determinant cancels. In particular
+`|K| / ∫_K b_K` does not depend on `K`, so `c` is a fixed multiple of the mean of `w`, and the
+scaled bound for cell moments gives `|c| ≤ C h_K ^ (-n/p) ‖w‖_{Lᵖ(K)}` when `h_K ≤ σ ρ_K`. Since
 `0 ≤ b_K ≤ 1` on `K`, the nodal bound for polynomials on shape-regular cells then controls
 `‖c b_K‖_{Lᵖ(K)} + h_K ‖∇(c b_K)‖_{Lᵖ(K)}` by `C ‖w‖_{Lᵖ(K)}`.
 
@@ -139,8 +142,10 @@ theorem bubble_mem_polynomialsDegLE : K.bubble hK ∈ polynomialsDegLE ι (n + 1
   have h := finset_prod_mem_polynomialsDegLE (Finset.univ : Finset (Fin (n + 1)))
     (d := fun _ ↦ 1) (f := fun i ↦ ⇑((K.affineBasis hK).coord i))
     fun i _ ↦ ((K.affineBasis hK).coord i).coe_mem_polynomialsDegLE
-  simpa [funext_iff, bubble_apply, show K.bubble hK = ∏ i, ⇑((K.affineBasis hK).coord i) from
-    funext fun x ↦ by rw [bubble_apply, Finset.prod_apply]] using h
+  have hb : K.bubble hK = ∏ i, ⇑((K.affineBasis hK).coord i) :=
+    funext fun x ↦ by rw [bubble_apply, Finset.prod_apply]
+  rw [hb]
+  simpa using h
 
 /-- The bubble function is continuous. -/
 theorem continuous_bubble : Continuous (K.bubble hK) :=
@@ -207,32 +212,6 @@ private theorem setIntegral_div_setIntegral_bubble (w : EuclideanSpace ℝ (Fin 
   simp only [bubble_cellMap, smul_eq_mul]
   exact mul_div_mul_left _ _ K.abs_det_cellJacobian_pos.ne'
 
-/-- Hölder's inequality on the reference simplex and the change of variables on a cell bound the
-integral of `w ∘ F_K` over the reference simplex by the `Lᵖ` norm of `w` over the cell. -/
-private theorem abs_setIntegral_comp_cellMap_le {p : ℝ≥0∞} (hp : 1 ≤ p)
-    {w : EuclideanSpace ℝ (Fin n) → ℝ} (hw : MemLp w p (volume.restrict K.closedInterior)) :
-    |∫ x in fullSimplex n, w (K.cellMap x)| ≤
-      |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det|⁻¹ ^
-          (1 / p.toReal) * lpNorm w p (volume.restrict K.closedInterior) *
-        (volume (fullSimplex n) ^ (1 - 1 / p.toReal)).toReal := by
-  have : IsFiniteMeasure (volume.restrict (fullSimplex n)) :=
-    isFiniteMeasure_restrict.2 (isCompact_fullSimplex n).measure_lt_top.ne
-  -- On the reference simplex the integral is bounded by the `L¹` norm, hence by the `Lᵖ` norm.
-  have hcomp := K.eLpNorm_comp_cellMap w p
-  have hcomp' : lpNorm (w ∘ K.cellMap) p (volume.restrict (fullSimplex n)) =
-      |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det|⁻¹ ^
-        (1 / p.toReal) * lpNorm w p (volume.restrict K.closedInterior) := by
-    rw [← toReal_eLpNorm, hcomp, ENNReal.toReal_mul, ← ENNReal.toReal_rpow,
-      ENNReal.toReal_ofReal (abs_nonneg _), abs_inv, toReal_eLpNorm, ENNReal.toReal_div,
-      ENNReal.toReal_one]
-  have hmem : MemLp (w ∘ K.cellMap) p (volume.restrict (fullSimplex n)) := by
-    rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne', hcomp]
-    exact (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
-      ENNReal.ofReal_ne_top) hw.eLpNorm_ne_top).lt_top
-  refine (norm_integral_le_integral_norm (w ∘ K.cellMap)).trans
-    ((hmem.integral_norm_le_mul_eLpNorm hp).trans_eq ?_)
-  rw [Measure.restrict_apply_univ, toReal_eLpNorm, hcomp', mul_comm]
-
 /-- **Scaling of the bubble coefficient.** Let `1 ≤ p ≤ ∞`. For every real `σ` there is `C ≥ 0` such
 that for every `n`-simplex `K` of `ℝⁿ` with `h_K ≤ σ ρ_K` and every `w ∈ Lᵖ(K)`, the multiple `c` of
 the bubble function with the same integral over `K` as `w` satisfies
@@ -244,31 +223,40 @@ theorem exists_abs_setIntegral_div_setIntegral_bubble_le [NeZero n] {p : ℝ≥0
         |(∫ x in K.closedInterior, w x) / ∫ x in K.closedInterior, K.bubble hK x| ≤
           C * K.cellDiam ^ (-((n : ℝ) / p.toReal)) *
             lpNorm w p (volume.restrict K.closedInterior) := by
-  set β := ∫ x in fullSimplex n, (refSimplex n).bubble
+  have : Fact (1 ≤ p) := ⟨hp⟩
+  obtain ⟨C, hC, hmoment⟩ := exists_abs_setIntegral_cellOpen_mul_le (d := n) (p := p) 0 σ
+  -- The ratio `|K| / ∫_K b_K` is the same for every cell.
+  set R := (∫ _ in fullSimplex n, (1 : ℝ)) / ∫ x in fullSimplex n, (refSimplex n).bubble
     ((refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin) x
-  have hβ : 0 < β := by
-    simpa [β] using (refSimplex n).setIntegral_bubble_pos
-      ((refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin)
-  set S := (4 * Metric.diam (fullSimplex n) * |σ|) ^ n
-  have hS : 0 ≤ S := by positivity [Metric.diam_nonneg (s := fullSimplex n)]
-  set V := (volume (fullSimplex n) ^ (1 - 1 / p.toReal)).toReal
-  refine ⟨S ^ (1 / p.toReal) * V / β, by positivity, fun K hK hσ w hw ↦ ?_⟩
-  have hh := K.cellDiam_pos
-  set D := |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det|
-  have hD : 0 < D := K.abs_det_cellJacobian_pos
-  have hdet : D⁻¹ ^ (1 / p.toReal) ≤
-      S ^ (1 / p.toReal) * K.cellDiam ^ (-((n : ℝ) / p.toReal)) := by
-    have hle : D⁻¹ ≤ S / K.cellDiam ^ n := by
-      have h := K.inv_abs_det_cellJacobian_le hσ
-      rwa [← abs_of_pos (K.pos_of_cellDiam_le_mul_cellInball hσ)] at h
-    refine (Real.rpow_le_rpow (by positivity) hle (by positivity)).trans_eq ?_
-    rw [Real.div_rpow hS (by positivity), Real.rpow_neg hh.le, div_eq_mul_inv,
-      ← Real.rpow_natCast, ← Real.rpow_mul hh.le, mul_one_div]
-  rw [setIntegral_div_setIntegral_bubble, abs_div, abs_of_pos hβ, div_le_iff₀ hβ]
-  calc _ ≤ _ := K.abs_setIntegral_comp_cellMap_le hp hw
-    _ ≤ S ^ (1 / p.toReal) * K.cellDiam ^ (-((n : ℝ) / p.toReal)) *
-        lpNorm w p (volume.restrict K.closedInterior) * V := by gcongr; exact lpNorm_nonneg
-    _ = _ := by field_simp
+  refine ⟨C * |R|, by positivity, fun K hK hσ w hw ↦ ?_⟩
+  have hμ : volume.restrict K.closedInterior =
+      volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin n))) := by
+    rw [coe_cellOpen, K.convex_closedInterior.restrict_eq_restrict_interior volume]
+  set m := ∫ _ in K.closedInterior, (1 : ℝ)
+  have hR : m / ∫ x in K.closedInterior, K.bubble hK x = R :=
+    K.setIntegral_div_setIntegral_bubble hK fun _ ↦ 1
+  have hm : m ≠ 0 := by
+    have hpos := (K.cellOpen.isOpen.measure_pos volume (K.cellOpen_nonempty hK)).trans_le
+      (measure_mono K.cellOpen_subset_closedInterior)
+    simpa [m, measureReal_def] using
+      (ENNReal.toReal_pos hpos.ne' K.isCompact_closedInterior.measure_lt_top.ne).ne'
+  -- The constant weight `|K|⁻¹` reproduces constants, so the mean of `w` is a cell moment.
+  obtain ⟨a, ha⟩ := K.cellOpen_nonempty hK
+  rw [hμ] at hw
+  have hmean := hmoment K hσ (K.cellOpen_subset_closedInterior ha)
+    (const_mem_polynomialsDegLE (Fin n) 0 m⁻¹) (fun f hf ↦ by
+      obtain ⟨c, rfl⟩ := (mem_polynomialsDegLE_zero_iff (Fin n)).1 hf
+      have hc : ∫ _ in K.closedInterior, c = c * m := by rw [← integral_const_mul, mul_one]
+      rw [← hμ, integral_const_mul, hc, mul_comm c, inv_mul_cancel_left₀ hm]) (hw.toLp w)
+  rw [integral_const_mul, integral_congr_ae hw.coeFn_toLp, Lp.norm_toLp, toReal_eLpNorm, ← hμ,
+    one_div, ENNReal.toReal_inv, ← div_eq_mul_inv] at hmean
+  calc _ = |m⁻¹ * ∫ x in K.closedInterior, w x| * |R| := by
+        rw [← abs_mul, ← hR]
+        congr 1
+        field_simp
+    _ ≤ C * K.cellDiam ^ (-((n : ℝ) / p.toReal)) *
+          lpNorm w p (volume.restrict K.closedInterior) * |R| := by gcongr
+    _ = _ := by ring
 
 /-- **Local stability of the moment-matching bubble** on shape-regular cells. Let `1 ≤ p ≤ ∞`. For
 every real `σ` there is `C ≥ 0` such that for every `n`-simplex `K` of `ℝⁿ` with `h_K ≤ σ ρ_K`,

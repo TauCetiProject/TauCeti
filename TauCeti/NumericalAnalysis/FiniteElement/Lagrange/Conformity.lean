@@ -295,20 +295,15 @@ theorem exists_cellPolynomial_ae_eq_value_gradient
     hg'.trans (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun x hx => ?_)⟩
   exact (hvq.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.mp hx)).gradient_eq
 
-/-- The integral over a closed cell, as a linear functional on `W^{1,p}` of the open mesh domain. -/
-theorem exists_linearMap_eq_setIntegral_value (i : Fin M.numCells) :
-    ∃ L : W1p volume M.domainOpens p →ₗ[ℝ] ℝ,
-      ∀ u, L u = ∫ x in (M.cell i).closedInterior, W1p.value u x := by
-  have hμ := (M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume
-  have : IsFiniteMeasure (volume.restrict
-      ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))) := by
-    rw [Affine.Simplex.coe_cellOpen, ← hμ]
-    exact isFiniteMeasure_restrict.2 (M.cell i).isCompact_closedInterior.measure_lt_top.ne
-  refine ⟨(W1p.integralL.comp (W1p.restrictL (M.cellOpen_le_domainOpens i))).toLinearMap,
-    fun u ↦ ?_⟩
-  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, W1p.integralL_apply,
-    integral_congr_ae (W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) u),
-    Affine.Simplex.coe_cellOpen, ← hμ]
+/-- The value of an element of `W^{1,p}` of the open mesh domain is integrable on every closed
+cell. -/
+theorem integrableOn_value_closedInterior (u : W1p volume M.domainOpens p) (i : Fin M.numCells) :
+    IntegrableOn (W1p.value u) (M.cell i).closedInterior :=
+  have : IsFiniteMeasure (volume.restrict (M.cell i).closedInterior) :=
+    isFiniteMeasure_restrict.2 (M.cell i).isCompact_closedInterior.measure_lt_top.ne
+  have hle := (Measure.restrict_mono_set volume (M.closedInterior_subset_domain i)).trans_eq
+    M.restrict_domainOpens.symm
+  ((Lp.memLp (W1p.value u)).mono_measure hle).integrable Fact.out
 
 /-- **Derivatives of functions with zero cell means are orthogonal to `P₁`.** If `w ∈ W^{1,p}_0` of
 the open mesh domain has integral zero over every cell and `f` is a continuous piecewise affine
@@ -346,7 +341,9 @@ theorem setIntegral_inner_gradient_mul_eq_zero
       rw [hx, inner_gradient_left, show fderiv ℝ s x e = c from congrFun hc x]
     rw [integral_congr_ae hcongr, integral_const_mul, h0 i, mul_zero]
   have hzero : ∫ x in M.domainOpens, ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x = 0 := by
-    generalize (fun x ↦ ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x) = f at hint hcell ⊢
+    -- The types of `r` and `w` mention the mesh domain, so abstract the integrand before rewriting
+    -- the measure as the sum over the cells.
+    generalize (fun x ↦ ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x) = F at hint hcell ⊢
     have hμ := M.restrict_domainOpens.trans M.restrict_domain
     rw [hμ] at hint ⊢
     rw [integral_sum_measure hint, tsum_fintype, Finset.sum_eq_zero fun i _ ↦ hcell i]
@@ -368,8 +365,12 @@ theorem setIntegral_inner_gradient_mul_eq_of_setIntegral_eq
     ∫ x in M.domainOpens, ⟪W1p.gradient (v : W1p volume M.domainOpens p) x, e⟫_ℝ * f x =
       ∫ x in M.domainOpens, ⟪W1p.gradient (u : W1p volume M.domainOpens p) x, e⟫_ℝ * f x := by
   have h := M.setIntegral_inner_gradient_mul_eq_zero (w := v - u) (fun i ↦ by
-    obtain ⟨L, hL⟩ := M.exists_linearMap_eq_setIntegral_value (p := p) i
-    rw [← hL, Submodule.coe_sub, map_sub, hL, hL, huv i, sub_self]) hf e
+    have hle := (Measure.restrict_mono_set volume (M.closedInterior_subset_domain i)).trans_eq
+      M.restrict_domainOpens.symm
+    rw [Submodule.coe_sub, integral_congr_ae (ae_mono hle (W1p.value_sub_ae _ _))]
+    simp only [Pi.sub_apply]
+    rw [integral_sub (M.integrableOn_value_closedInterior _ i)
+      (M.integrableOn_value_closedInterior _ i), huv i, sub_self]) hf e
   have hint (g : W1p volume M.domainOpens p) :=
     M.integrable_inner_gradient_mul_of_mem_lagrangeSpace g hf e
   rw [← sub_eq_zero, ← integral_sub (hint v) (hint u), ← h]

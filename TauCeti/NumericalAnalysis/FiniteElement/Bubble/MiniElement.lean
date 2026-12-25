@@ -80,7 +80,8 @@ theorem exists_mem_sup_bubbleSpace_setIntegral_eq (hp : p ≠ ∞) (σ : ℝ) :
                   (v - u₁ : W1p volume M.domainOpens p))‖ ≤
             C * ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i)
               (u - u₁ : W1p volume M.domainOpens p))‖ := by
-  obtain ⟨C, hC₀, hC⟩ := exists_norm_restrictL_le_of_ae_eq_bubbleCorrection (d := d) (p := p) σ
+  obtain ⟨C, hC₀, hC⟩ :=
+    exists_norm_value_add_mul_norm_gradient_le_of_ae_eq_bubbleCorrection (d := d) (p := p) σ
   refine ⟨C, hC₀, fun M u u₁ hu₁ ↦ ?_⟩
   obtain ⟨f₁, hf₁, huf₁⟩ := M.mem_lagrangeSubmoduleW1p_iff.1 (M.mem_lagrangeSubmoduleW1p0_iff.1 hu₁)
   set w : W1p volume M.domainOpens p := u - (u₁ : W1p volume M.domainOpens p)
@@ -92,15 +93,17 @@ theorem exists_mem_sup_bubbleSpace_setIntegral_eq (hp : p ≠ ∞) (σ : ℝ) :
   refine ⟨u₁ + b, ⟨_, Submodule.add_mem_sup hf₁ (M.bubbleCorrection_mem_bubbleSpace _), hvb⟩,
     fun i ↦ ?_, fun i hi ↦ ?_⟩
   · -- On each closed cell `v = u₁ + b` with `∫_K b = ∫_K (u - u₁)`.
-    obtain ⟨L, hL⟩ := M.exists_linearMap_eq_setIntegral_value (p := p) i
-    have hle : volume.restrict (M.cell i).closedInterior ≤
-        volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) := by
-      rw [M.restrict_domainOpens]
-      exact Measure.restrict_mono (M.closedInterior_subset_domain i) le_rfl
-    have hbw : L b = L w := by
-      rw [hL, hL, integral_congr_ae (ae_mono hle hb), M.setIntegral_bubbleCorrection]
-    rw [← hL, ← hL, Submodule.coe_add, map_add, hbw, ← map_add]
-    exact congrArg L (add_sub_cancel (u₁ : W1p volume M.domainOpens p) u)
+    have hle := (Measure.restrict_mono_set volume (M.closedInterior_subset_domain i)).trans_eq
+      M.restrict_domainOpens.symm
+    have hbw : ∫ x in (M.cell i).closedInterior, W1p.value (b : W1p volume M.domainOpens p) x =
+        ∫ x in (M.cell i).closedInterior, W1p.value w x := by
+      rw [integral_congr_ae (ae_mono hle hb), M.setIntegral_bubbleCorrection]
+    have hint (g : W1p volume M.domainOpens p) := M.integrableOn_value_closedInterior g i
+    rw [Submodule.coe_add, integral_congr_ae (ae_mono hle (W1p.value_add_ae _ _))]
+    simp only [Pi.add_apply]
+    rw [integral_add (hint _) (hint _), hbw, integral_congr_ae (ae_mono hle (W1p.value_sub_ae _ _))]
+    simp only [Pi.sub_apply]
+    rw [integral_sub (hint _) (hint _), add_sub_cancel]
   · have hμ := ((M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume).symm
     rw [← Affine.Simplex.coe_cellOpen] at hμ
     have hwi := W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) w

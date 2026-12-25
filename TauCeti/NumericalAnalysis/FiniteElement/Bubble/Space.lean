@@ -37,7 +37,8 @@ cell diameter.
 * `TauCeti.SimplicialMesh.bubbleCorrection`: the cell bubble with prescribed cell integrals,
   characterized by `TauCeti.SimplicialMesh.eq_bubbleCorrection_iff`. It fixes the cell bubbles
   (`TauCeti.SimplicialMesh.bubbleCorrection_of_mem_bubbleSpace`).
-* `TauCeti.SimplicialMesh.exists_norm_restrictL_le_of_ae_eq_bubbleCorrection`: its local stability.
+* `TauCeti.SimplicialMesh.exists_norm_value_add_mul_norm_gradient_le_of_ae_eq_bubbleCorrection`:
+  its local stability.
 
 ## References
 
@@ -335,7 +336,8 @@ theorem finrank_bubbleSpace : finrank ℝ M.bubbleSpace = M.numCells := by
 the open mesh domain represented by the cell bubble with the same integrals over the cells as `w`,
 every cell `K` with `h_K ≤ σ ρ_K` and `w ∈ Lᵖ(K)` satisfies
 `‖v‖_{Lᵖ(K)} + h_K ‖∇v‖_{Lᵖ(K)} ≤ C ‖w‖_{Lᵖ(K)}`. -/
-theorem exists_norm_restrictL_le_of_ae_eq_bubbleCorrection {p : ℝ≥0∞} [Fact (1 ≤ p)] (σ : ℝ) :
+theorem exists_norm_value_add_mul_norm_gradient_le_of_ae_eq_bubbleCorrection {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (M : SimplicialMesh d) {w : EuclideanSpace ℝ (Fin d) → ℝ}
       (v : W1p volume M.domainOpens p),
       W1p.value v =ᵐ[volume.restrict M.domainOpens] M.bubbleCorrection w →

@@ -296,25 +296,33 @@ theorem W1p.setIntegral_inner_gradient_mul_value_eq_neg {q : ENNReal} [Fact (1 �
     refine integral_congr_ae ?_
     filter_upwards [W1p.coeFn_directionalGradientL v h] with x hx
     rw [ContinuousLinearMap.mul_apply', hx, real_inner_comm]
-  -- They agree on test functions, by the definition of the weak gradient of `f`, hence on
-  -- their closure `W^{1,q}_0(Ω)`.
-  have key := w1p0Submodule_subset_of_isClosed (isClosed_eq A.continuous (-B).continuous)
-    (fun φ ↦ ?_) hg
-  · simpa only [Set.mem_ofPred_eq, neg_apply, hA, hB] using key
-  have h := ((W1p.hasWeakFDerivOn f).hasWeakLineDerivOn v)
-    |>.integral_lineDeriv_smul_eq_neg_integral_smul φ
-  rw [← setIntegral_lineDeriv_smul_eq_integral_lineDeriv_smul,
-    ← setIntegral_smul_eq_integral_smul, eq_neg_iff_add_eq_zero, add_comm,
-    ← eq_neg_iff_add_eq_zero] at h
-  rw [Set.mem_ofPred_eq, neg_apply, hA, hB]
-  convert h using 1
-  · refine integral_congr_ae ?_
-    filter_upwards [W1p.value_ofTestFunctionₗ_ae (mu := mu) (p := q) φ] with x hx
-    rw [hx, smul_eq_mul, mul_comm, innerSL_apply_apply]
-  · refine congrArg Neg.neg (integral_congr_ae ?_)
-    filter_upwards [W1p.gradient_ofTestFunctionₗ (mu := mu) (Omega := Omega) (p := q) φ ▸
-      gradientTestFunctionLp_apply_ae (mu := mu) q φ] with x hx
-    rw [hx, TestFunction.lineDeriv_eq_fderiv _ le_top, smul_eq_mul, mul_comm, inner_gradient_left]
+  -- They agree on test functions, by the definition of the weak gradient of `f`.
+  have htest (φ : 𝓓(Omega, ℝ)) :
+      A (W1p.ofTestFunctionₗ mu Omega q φ) = -B (W1p.ofTestFunctionₗ mu Omega q φ) := by
+    have hvalue := W1p.value_ofTestFunctionₗ_ae (mu := mu) (p := q) φ
+    have hgradient := gradientTestFunctionLp_apply_ae (mu := mu) q φ
+    rw [← W1p.gradient_ofTestFunctionₗ] at hgradient
+    have hAφ : A (W1p.ofTestFunctionₗ mu Omega q φ) =
+        ∫ x in Omega, φ x • innerSL ℝ (W1p.gradient f x) v ∂mu := by
+      rw [hA]
+      refine integral_congr_ae ?_
+      filter_upwards [hvalue] with x hx
+      rw [hx, smul_eq_mul, mul_comm, innerSL_apply_apply]
+    have hBφ : B (W1p.ofTestFunctionₗ mu Omega q φ) =
+        ∫ x in Omega, lineDeriv ℝ φ x v • W1p.value f x ∂mu := by
+      rw [hB]
+      refine integral_congr_ae ?_
+      filter_upwards [hgradient] with x hx
+      rw [hx, TestFunction.lineDeriv_eq_fderiv _ le_top, smul_eq_mul, mul_comm, inner_gradient_left]
+    have h := ((W1p.hasWeakFDerivOn f).hasWeakLineDerivOn v)
+      |>.integral_lineDeriv_smul_eq_neg_integral_smul φ
+    rw [← setIntegral_lineDeriv_smul_eq_integral_lineDeriv_smul,
+      ← setIntegral_smul_eq_integral_smul] at h
+    rw [hAφ, hBφ, h, neg_neg]
+  -- Hence they agree on the closure `W^{1,q}_0(Ω)` of the test functions.
+  have key : A g = -B g :=
+    w1p0Submodule_subset_of_isClosed (isClosed_eq A.continuous B.continuous.neg) htest hg
+  rwa [hA, hB] at key
 
 section Frontier
 
