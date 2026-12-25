@@ -181,9 +181,7 @@ variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {ψ γ : Modu
 
 /-- The restriction of `γ` to the kernel of an endomorphism `ψ` commuting with it. -/
 def restrictKer (h : Commute ψ γ) : Module.End R (LinearMap.ker ψ) :=
-  γ.restrict fun x hx ↦ by
-    rw [LinearMap.mem_ker] at hx ⊢
-    simpa [hx] using LinearMap.congr_fun h.eq x
+  γ.restrict fun _ ↦ LinearMap.map_mem_ker_of_comp_eq γ h.eq.symm
 
 /-- `Module.End.restrictKer` acts on `ker ψ` as `γ`. -/
 @[simp]

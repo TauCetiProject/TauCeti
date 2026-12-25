@@ -95,11 +95,8 @@ theorem exists_not_surjective_fixedSubmoduleToKer (R : Type*) [CommRing R] [Nont
   have h3 : (3 : ℕ) ≠ 0 := by norm_num
   refine ⟨(expand R 3).toLinearMap, contractLinearMap h3, contractLinearMap_comp_expand h3,
     fun hs ↦ ?_⟩
-  have hX : X ∈ LinearMap.ker (contractLinearMap (R := R) h3) := by
-    rw [LinearMap.mem_ker]
-    ext n
-    simp only [contractLinearMap_apply, coeff_contract h3, coeff_X, coeff_zero, ite_eq_right_iff]
-    omega
+  have hX : X ∈ LinearMap.ker (contractLinearMap (R := R) h3) :=
+    LinearMap.mem_ker.mpr (contractLinearMap_X h3 (by decide))
   obtain ⟨⟨x, hx⟩, hxX⟩ := hs ⟨X, hX⟩
   rw [LinearMap.mem_fixedSubmodule_iff] at hx
   have hx1 : x.coeff 1 = 1 := by

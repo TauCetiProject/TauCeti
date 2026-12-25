@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Homology.CochainComplex.ThreeTerm
-public import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 
 /-!
 # The Herr complex of two commuting operators
@@ -91,16 +90,18 @@ variable {φ γ} {N : Type v} [AddCommGroup N] [Module C N] {φ' γ' : Module.En
 /-- A linear map intertwining both operators commutes with the first Herr differentials. -/
 private theorem herrD₀_comp_of_comp_eq_comp {f : M →ₗ[C] N} (hf : f ∘ₗ φ = φ' ∘ₗ f)
     (hf' : f ∘ₗ γ = γ' ∘ₗ f) : herrD₀ φ' γ' ∘ₗ f = f.prodMap f ∘ₗ herrD₀ φ γ := by
-  refine LinearMap.ext fun x ↦ Prod.ext ?_ ?_
-  · exact sub_one_apply_of_comp_eq_comp hf x
-  · exact sub_one_apply_of_comp_eq_comp hf' x
+  have h (x : M) : f (φ x) = φ' (f x) := LinearMap.congr_fun hf x
+  have h' (x : M) : f (γ x) = γ' (f x) := LinearMap.congr_fun hf' x
+  refine LinearMap.ext fun x ↦ ?_
+  simp [h, h']
 
 /-- A linear map intertwining both operators commutes with the second Herr differentials. -/
 private theorem herrD₁_comp_of_comp_eq_comp {f : M →ₗ[C] N} (hf : f ∘ₗ φ = φ' ∘ₗ f)
     (hf' : f ∘ₗ γ = γ' ∘ₗ f) : herrD₁ φ' γ' ∘ₗ f.prodMap f = f ∘ₗ herrD₁ φ γ := by
+  have h (x : M) : f (φ x) = φ' (f x) := LinearMap.congr_fun hf x
+  have h' (x : M) : f (γ x) = γ' (f x) := LinearMap.congr_fun hf' x
   refine LinearMap.ext fun x ↦ ?_
-  exact (congrArg₂ (· - ·) (sub_one_apply_of_comp_eq_comp hf' x.1)
-    (sub_one_apply_of_comp_eq_comp hf x.2)).trans (map_sub f _ _).symm
+  simp [h, h']
 
 end Differentials
 

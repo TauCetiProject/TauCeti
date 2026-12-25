@@ -98,12 +98,14 @@ theorem isZero_threeTerm_X (n : ℤ) (h₀ : n ≠ 0) (h₁ : n ≠ 1) (h₂ : n
 theorem threeTerm_d₀₁ :
     S.threeTerm.d 0 1 = S.threeTermXIso₀.hom ≫ S.f ≫ S.threeTermXIso₁.inv := by
   refine (CochainComplex.of_d S.threeTermX S.threeTermD 0).trans ?_
+  -- The `threeTermXIso`s are identities by definition, so the right-hand side is `𝟙 ≫ S.f ≫ 𝟙`.
   exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 /-- The differential of `S.threeTerm` from degree `1` to degree `2` is `S.g`. -/
 theorem threeTerm_d₁₂ :
     S.threeTerm.d 1 2 = S.threeTermXIso₁.hom ≫ S.g ≫ S.threeTermXIso₂.inv := by
   refine (CochainComplex.of_d S.threeTermX S.threeTermD 1).trans ?_
+  -- The `threeTermXIso`s are identities by definition, so the right-hand side is `𝟙 ≫ S.g ≫ 𝟙`.
   exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 variable {S}

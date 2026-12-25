@@ -62,18 +62,12 @@ theorem herrResolvent_two :
   · exact LinearMap.comp_id_sub_comp_of_comp_eq_id (contractLinearMap_comp_expand three_ne_zero)
   · rw [← one_add_one_eq_two, add_sub_cancel_right, one_eq_id, LinearMap.id_comp]
 
-/-- The variable `X` lies in the kernel of the left inverse of `X ↦ X ^ 3`. -/
-theorem contractLinearMap_three_X : contractLinearMap (R := R) three_ne_zero X = 0 := by
-  ext n
-  simp only [contractLinearMap_apply, coeff_contract three_ne_zero, coeff_X, coeff_zero,
-    ite_eq_right_iff]
-  omega
-
 /-- For `γ = 2`, the operator `q` fixes `X`. -/
 example : herrResolvent (Commute.ofNat_right _ 2)
     (contractLinearMap_comp_expand (R := R) three_ne_zero)
     (bijective_restrictKer_two_sub_one R) X = X := by
-  rw [herrResolvent_two, LinearMap.sub_apply, LinearMap.comp_apply, contractLinearMap_three_X]
+  rw [herrResolvent_two, LinearMap.sub_apply, LinearMap.comp_apply,
+    contractLinearMap_X three_ne_zero (by decide)]
   simp
 
 /-- For `γ = 2`, the operator `q` kills `X ^ 3 = φ X`. -/
@@ -92,7 +86,8 @@ theorem not_quasiIso_herrComparison_one [Nontrivial R] :
       (contractLinearMap_comp_expand three_ne_zero)) := by
   rw [quasiIso_herrComparison_iff]
   intro h
-  have h₀ := h.injective (a₁ := ⟨X, contractLinearMap_three_X R⟩) (a₂ := 0) (Subtype.ext (by simp))
+  have h₀ := h.injective (a₁ := ⟨X, contractLinearMap_X three_ne_zero (by decide)⟩) (a₂ := 0)
+    (Subtype.ext (by simp))
   exact X_ne_zero (congrArg Subtype.val h₀)
 
 end TauCeti.ExpandContractHerr

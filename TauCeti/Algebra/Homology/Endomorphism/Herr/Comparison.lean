@@ -199,14 +199,13 @@ private theorem shortExact_herrKernel_one :
     ∃ w, (ShortComplex.mk (ModuleCat.ofHom (LinearMap.inl C M M ∘ₗ (LinearMap.ker ψ).subtype))
       (ModuleCat.ofHom ((-ψ).prodMap (LinearMap.id : M →ₗ[C] M))) w).ShortExact := by
   refine ⟨by ext x <;> simp, ModuleCat.shortComplex_shortExact _ (fun x ↦ ⟨fun h ↦ ?_, ?_⟩)
-    (fun x y h ↦ Subtype.ext (congrArg Prod.fst h)) fun x ↦ ⟨(-φ x.1, x.2), ?_⟩⟩
-  · have h₁ : -ψ x.1 = 0 := congrArg Prod.fst h
-    have h₂ : x.2 = 0 := congrArg Prod.snd h
-    exact ⟨⟨x.1, neg_eq_zero.mp h₁⟩, Prod.ext rfl h₂.symm⟩
+    (fun x y h ↦ Subtype.ext (by simpa using congrArg Prod.fst h)) fun x ↦ ⟨(-φ x.1, x.2), ?_⟩⟩
+  · replace h : ψ x.1 = 0 ∧ x.2 = 0 := by simpa [Prod.ext_iff] using h
+    exact ⟨⟨x.1, h.1⟩, by simp [Prod.ext_iff, h.2]⟩
   · rintro ⟨y, rfl⟩
-    exact Prod.ext (neg_eq_zero.mpr y.property) rfl
+    simp [Prod.ext_iff]
   · have h : ψ (φ x.1) = x.1 := LinearMap.congr_fun hψφ x.1
-    exact Prod.ext (by simp [h]) rfl
+    simp [h]
 
 include hψφ in
 /-- The degree-`2` part of the kernel of the Herr comparison. -/
@@ -215,9 +214,10 @@ private theorem shortExact_herrKernel_two :
       (ModuleCat.ofHom (-ψ)) w).ShortExact := by
   refine ⟨by ext x; simp, ModuleCat.shortComplex_shortExact _ (fun x ↦ ⟨fun h ↦ ?_, ?_⟩)
     Subtype.val_injective fun x ↦ ⟨-φ x, ?_⟩⟩
-  · exact ⟨⟨x, neg_eq_zero.mp h⟩, rfl⟩
+  · replace h : ψ x = 0 := by simpa using h
+    exact ⟨⟨x, h⟩, by simp⟩
   · rintro ⟨y, rfl⟩
-    exact neg_eq_zero.mpr y.property
+    simp
   · have h : ψ (φ x) = x := LinearMap.congr_fun hψφ x
     simp [h]
 
@@ -294,9 +294,17 @@ noncomputable def herrResolvent : Module.End C M :=
     (LinearMap.ker ψ).projectionOnto (LinearMap.range φ)
       (LinearMap.isCompl_range_ker_of_leftInverse (LinearMap.congr_fun hψφ)).symm
 
+/-- `herrResolvent` applied to a vector, in terms of the inverse of `γ - 1` on `ker ψ`. -/
+private theorem herrResolvent_apply (x : M) : herrResolvent hψγ hψφ hγ x =
+    ((LinearEquiv.ofBijective _ hγ).symm ((LinearMap.ker ψ).projectionOnto (LinearMap.range φ)
+      (LinearMap.isCompl_range_ker_of_leftInverse (LinearMap.congr_fun hψφ)).symm x) : M) :=
+  (rfl)
+
 /-- The operator `q` takes values in the kernel of `ψ`. -/
 theorem comp_herrResolvent_eq_zero : ψ ∘ₗ herrResolvent hψγ hψφ hγ = 0 :=
-  LinearMap.ext fun _ ↦ ((LinearEquiv.ofBijective _ hγ).symm _).property
+  LinearMap.ext fun x ↦ by
+    rw [LinearMap.comp_apply, herrResolvent_apply]
+    exact LinearMap.mem_ker.mp (Submodule.coe_mem _)
 
 /-- `ψ (q x) = 0`. -/
 @[simp]
@@ -307,12 +315,9 @@ theorem apply_herrResolvent_eq_zero (x : M) : ψ (herrResolvent hψγ hψφ hγ 
 theorem sub_one_comp_herrResolvent :
     (γ - 1) ∘ₗ herrResolvent hψγ hψφ hγ = LinearMap.id - φ ∘ₗ ψ :=
   LinearMap.ext fun x ↦ by
-    have h := congrArg Subtype.val ((LinearEquiv.ofBijective _ hγ).apply_symm_apply
-      ((LinearMap.ker ψ).projectionOnto (LinearMap.range φ)
-        (LinearMap.isCompl_range_ker_of_leftInverse (LinearMap.congr_fun hψφ)).symm x))
-    have h' (y : LinearMap.ker ψ) : ((restrictKer hψγ - 1) y : M) = γ y - y := by simp
-    rw [LinearEquiv.ofBijective_apply, h'] at h
-    exact h.trans (LinearMap.congr_fun (LinearMap.projection_ker_range_of_comp_eq_id hψφ) x)
+    have h (y : LinearMap.ker ψ) : (γ - 1) (y : M) = ((restrictKer hψγ - 1) y : M) := by simp
+    rw [LinearMap.comp_apply, herrResolvent_apply, h, LinearEquiv.apply_ofBijective_symm_apply,
+      Submodule.coe_projectionOnto_apply, LinearMap.projection_ker_range_of_comp_eq_id hψφ]
 
 /-- `γ (q x) - q x = x - φ (ψ x)`. -/
 @[simp]
@@ -335,7 +340,8 @@ theorem eq_herrResolvent_iff {q : Module.End C M} :
 /-- The operator `q` vanishes on the range of `φ`. -/
 theorem herrResolvent_comp_eq_zero : herrResolvent hψγ hψφ hγ ∘ₗ φ = 0 := by
   refine LinearMap.ext fun x ↦ ?_
-  simp [herrResolvent, Submodule.projectionOnto_apply_of_mem_right _ (LinearMap.mem_range_self φ x)]
+  simp [herrResolvent_apply,
+    Submodule.projectionOnto_apply_of_mem_right _ (LinearMap.mem_range_self φ x)]
 
 /-- `q (φ x) = 0`. -/
 @[simp]
@@ -355,10 +361,10 @@ theorem herrResolvent_comp_sub_one :
     have h₁ (y : M) : φ (γ y) = γ (φ y) := LinearMap.congr_fun hφγ.eq y
     have h₂ (y : M) : ψ (γ y) = γ (ψ y) := LinearMap.congr_fun hψγ.eq y
     simp [hP, h₁, h₂]
-  rw [herrResolvent, LinearMap.comp_assoc, LinearMap.comp_assoc, h]
-  exact LinearMap.ext fun x ↦
-    (congrArg Subtype.val ((LinearEquiv.ofBijective _ hγ).symm_apply_apply _)).trans
-      (LinearMap.congr_fun hP x)
+  refine LinearMap.ext fun x ↦ ?_
+  rw [LinearMap.comp_apply, herrResolvent_apply, ← LinearMap.comp_apply _ (γ - 1), h,
+    LinearMap.comp_apply, LinearEquiv.ofBijective_symm_apply_apply,
+    Submodule.coe_projectionOnto_apply, hP]
 
 include hφγ in
 /-- `q (γ x) - q x = x - φ (ψ x)`. -/
