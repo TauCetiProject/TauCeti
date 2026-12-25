@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Covariance
@@ -26,7 +27,7 @@ it is `π⁻¹ (A(t) C(t) − B(t) ²) ^ (1/2) / A(t)`, where `A(t) = Var F(t)`,
 `B(t) = cov(F(t), F'(t))` and `C(t) = Var F'(t)`. This file computes the covariances
 `cov(F(s), F(t))`, `cov(F(s), F'(t))` and `cov(F'(s), F'(t))` at two points, that is the
 covariance kernel and its derivatives, and on the diagonal the Gram expression `A C − B ²`, for the
-two classical series (all four theorems are in the namespace `TauCeti.Probability`):
+two classical series (all theorems are in the namespace `TauCeti.Probability`):
 
 * unit variances: for `|s|, |t| < 1` the covariances are `1 / (1 - s t)`, `s / (1 - s t) ^ 2`
   and `(1 + s t) / (1 - s t) ^ 3`, and the Gram expression is `1 / (1 - t ^ 2) ^ 4`
@@ -38,8 +39,10 @@ two classical series (all four theorems are in the namespace `TauCeti.Probabilit
   `covariance_mul_covariance_deriv_sub_sq_randomPowerSeries_of_variance_inv_factorial`).
 
 In both cases the Gram expression is positive, so the covariance matrix of `(F(t), F'(t))` is
-positive definite, and the Edelman–Kostlan expression `π⁻¹ (A C − B ²) ^ (1/2) / A` evaluates to
-`1 / (π (1 - t ^ 2))` and to `1 / π` respectively.
+positive definite, and the Edelman–Kostlan zero intensity `π⁻¹ (A C − B ²) ^ (1/2) / A` evaluates
+to `1 / (π (1 - t ^ 2))` on `(-1, 1)` and to the constant `1 / π` on `ℝ` respectively
+(`zeroIntensity_randomPowerSeries_of_variance_one` and
+`zeroIntensity_randomPowerSeries_of_variance_inv_factorial`).
 
 ## References
 
@@ -186,6 +189,26 @@ theorem covariance_mul_covariance_deriv_sub_sq_randomPowerSeries_of_variance_one
   field_simp
   ring
 
+/-- **The zero intensity of the power series with standard normal coefficients.** Let `a k` be
+independent standard normal variables and `F(x) = ∑' k, a k x ^ k`. For `|t| < 1`, the
+Edelman–Kostlan intensity `(Var F(t) Var F'(t) - cov(F(t), F'(t))²) ^ (1/2) / (π Var F(t))` is
+`1 / (π (1 - t²))`. -/
+theorem zeroIntensity_randomPowerSeries_of_variance_one
+    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 1) P) (hind : iIndepFun a P) {t : ℝ} (ht : |t| < 1) :
+    √(cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P] *
+          cov[fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t,
+            fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] -
+        cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] ^ 2) /
+      (π * cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P]) =
+      1 / (π * (1 - t ^ 2)) := by
+  rw [covariance_mul_covariance_deriv_sub_sq_randomPowerSeries_of_variance_one ha hind ht,
+    (covariance_valueDeriv_randomPowerSeries_of_variance_one ha hind ht ht).1]
+  have h1 : 0 < 1 - t ^ 2 := sub_pos.mpr ((sq_lt_one_iff_abs_lt_one t).mpr ht)
+  rw [show 1 / (1 - t ^ 2) ^ 4 = (1 / (1 - t ^ 2) ^ 2) ^ 2 by
+      rw [div_pow, one_pow, ← pow_mul],
+    Real.sqrt_sq (by positivity), ← sq]
+  field_simp
+
 /-- **The value–derivative covariances of the power series with variances `1 / k!`.** Let `a k`
 be independent centred normal variables of variances `1 / k!` and `F(x) = ∑' k, a k x ^ k`. For
 all `s` and `t`, `cov(F(s), F(t)) = exp (s t)`, `cov(F(s), F'(t)) = s exp (s t)` and
@@ -224,5 +247,21 @@ theorem covariance_mul_covariance_deriv_sub_sq_randomPowerSeries_of_variance_inv
     covariance_valueDeriv_randomPowerSeries_of_variance_inv_factorial ha hind t t
   rw [h00, h01, h11, ← sq]
   ring
+
+/-- **The zero intensity of the power series with variances `1 / k!`.** Let `a k` be independent
+centred normal variables of variances `1 / k!` and `F(x) = ∑' k, a k x ^ k`. For every `t`, the
+Edelman–Kostlan intensity `(Var F(t) Var F'(t) - cov(F(t), F'(t))²) ^ (1/2) / (π Var F(t))` is the
+constant `1 / π`. -/
+theorem zeroIntensity_randomPowerSeries_of_variance_inv_factorial
+    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (k ! : ℝ≥0)⁻¹) P) (hind : iIndepFun a P) (t : ℝ) :
+    √(cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P] *
+          cov[fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t,
+            fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] -
+        cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] ^ 2) /
+      (π * cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P]) = 1 / π := by
+  rw [covariance_mul_covariance_deriv_sub_sq_randomPowerSeries_of_variance_inv_factorial ha hind,
+    (covariance_valueDeriv_randomPowerSeries_of_variance_inv_factorial ha hind t t).1,
+    Real.sqrt_sq (exp_pos _).le, ← sq]
+  field_simp
 
 end TauCeti.Probability
