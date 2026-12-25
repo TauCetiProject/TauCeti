@@ -67,7 +67,7 @@ private def cornerEntry (hf : IsIdempotentElem f)
     (x : R) (i j : n) : hf.Corner :=
   ⟨r i * x * c j, (Subsemigroup.mem_corner_iff hf).2
     ⟨by simp only [← mul_assoc, TauCeti.mul_eq_self_of_mul_eq_ite h hsum (fun a ↦ mul_one (r a)) i],
-      by rw [mul_assoc, TauCeti.mul_eq_left_of_mul_eq_ite_of_sum_mul_eq_one h hsum]⟩⟩
+      by rw [mul_assoc, TauCeti.mul_eq_left_of_mul_eq_ite h hsum (fun a ↦ one_mul (c a))]⟩⟩
 
 private theorem val_cornerEntry (hf : IsIdempotentElem f)
     (h : ∀ i j, r i * c j = if i = j then f else 0) (hsum : ∑ i, c i * r i = 1)
@@ -141,7 +141,8 @@ theorem algEquivMatrixCorner_apply_mul (hf : IsIdempotentElem f)
     (h : ∀ i j, r i * c j = if i = j then f else 0) (hsum : ∑ i, c i * r i = 1)
     (i j : n) :
     hf.algEquivMatrixCorner A h hsum (c i * r j) = single i j 1 := by
-  simpa only [Corner.val_one, TauCeti.mul_eq_left_of_mul_eq_ite_of_sum_mul_eq_one h hsum] using
+  simpa only [Corner.val_one,
+    TauCeti.mul_eq_left_of_mul_eq_ite h hsum (fun a ↦ one_mul (c a))] using
     hf.algEquivMatrixCorner_apply_mul_val_mul (A := A) h hsum i j 1
 
 /-- The entries of the matrix of `x` are its coordinates on the columns:
