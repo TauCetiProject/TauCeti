@@ -34,7 +34,8 @@ among the finite sums `B` that hold for every additive character `e`.
   (`RootPairing.weylPhaseSum_smul_left`, `RootPairing.weylPhaseSum_smul_right`), so it vanishes
   when its first argument is fixed by an odd element of `W`, for instance when it lies on a
   reflecting hyperplane (`RootPairing.weylPhaseSum_eq_zero_of_smul_eq_self`,
-  `RootPairing.weylPhaseSum_eq_zero_of_coroot'_eq_zero`).
+  `RootPairing.weylPhaseSum_eq_zero_of_coroot'_eq_zero`). It is enough that the phases at
+  `v w` and `w` agree for an odd `v` (`RootPairing.weylPhaseSum_eq_zero_of_forall_apply_eq`).
 * A translation `t` for which `e((t, w y))` is the same number `c` for every `w` multiplies the sum
   by `c`, `B(x + t, y) = c B(x, y)` (`RootPairing.weylPhaseSum_add_left_of_forall_eq`). The scalar
   `c` may depend on the column `y`; the rows of `x + t` and `x` are proportional when a single `c`
@@ -127,26 +128,32 @@ theorem weylPhaseSum_smul_left (v : P.weylGroup) (x y : M) :
     weylPhaseSum P b B e (v • x) y = (weylSign P b v : ℤ) • weylPhaseSum P b B e x y := by
   rw [weylPhaseSum_comm, weylPhaseSum_smul_right, weylPhaseSum_comm]
 
+/-- The Weyl phase sum vanishes when the phases at `v * w` and at `w` agree for an odd element `v`
+of the Weyl group and every `w`. -/
+theorem weylPhaseSum_eq_zero_of_forall_apply_eq {v : P.weylGroup} (hv : weylSign P b v = -1)
+    {x y : M} (h : ∀ w : P.weylGroup, e (B.form x ((v * w) • y)) = e (B.form x (w • y))) :
+    weylPhaseSum P b B e x y = 0 := by
+  -- The summand at `v * w` has the phase of the summand at `w` and the opposite sign, so the
+  -- sum telescopes against its reindexing by `w ↦ v * w`.
+  let g : P.weylGroup → A := fun w ↦ if weylSign P b w = 1 then e (B.form x (w • y)) else 0
+  calc weylPhaseSum P b B e x y = ∑ w : P.weylGroup, (g w - g (v * w)) := by
+        rw [weylPhaseSum_def]
+        refine Finset.sum_congr rfl fun w _ ↦ ?_
+        simp only [g, map_mul, hv, h]
+        rcases Int.units_eq_one_or (weylSign P b w) with hw | hw <;> simp [hw]
+    _ = 0 := by
+        rw [Finset.sum_sub_distrib, sub_eq_zero]
+        exact (Fintype.sum_bijective (v * ·) (Group.mulLeft_bijective v) _ _ fun _ ↦ rfl).symm
+
 /-- The Weyl phase sum vanishes when its first argument is fixed by an odd element of the Weyl
 group. -/
 theorem weylPhaseSum_eq_zero_of_smul_eq_self {v : P.weylGroup}
     (hv : weylSign P b v = -1) {x : M} (hx : v • x = x) (y : M) :
     weylPhaseSum P b B e x y = 0 := by
-  -- The summand at `v * w` has the phase of the summand at `w` and the opposite sign, so the
-  -- sum telescopes against its reindexing by `w ↦ v * w`.
-  have hf (w : P.weylGroup) : e (B.form x ((v * w) • y)) = e (B.form x (w • y)) := by
-    have h := InvariantForm.apply_weylGroup_smul P (B := B) v x (w • y)
-    rw [hx] at h
-    rw [mul_smul, h]
-  let g : P.weylGroup → A := fun w ↦ if weylSign P b w = 1 then e (B.form x (w • y)) else 0
-  calc weylPhaseSum P b B e x y = ∑ w : P.weylGroup, (g w - g (v * w)) := by
-        rw [weylPhaseSum_def]
-        refine Finset.sum_congr rfl fun w _ ↦ ?_
-        simp only [g, map_mul, hv, hf]
-        rcases Int.units_eq_one_or (weylSign P b w) with h | h <;> simp [h]
-    _ = 0 := by
-        rw [Finset.sum_sub_distrib, sub_eq_zero]
-        exact (Fintype.sum_bijective (v * ·) (Group.mulLeft_bijective v) _ _ fun _ ↦ rfl).symm
+  refine weylPhaseSum_eq_zero_of_forall_apply_eq P b B e hv fun w ↦ ?_
+  have h := InvariantForm.apply_weylGroup_smul P (B := B) v x (w • y)
+  rw [hx] at h
+  rw [mul_smul, h]
 
 /-- The Weyl phase sum vanishes when its first argument lies on a reflecting hyperplane,
 `⟨x, α^∨⟩ = 0`. -/
