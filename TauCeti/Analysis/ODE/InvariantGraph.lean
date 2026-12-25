@@ -71,13 +71,14 @@ theorem isInvariantGraph_def (v : E × F → E × F) (k : E → F) :
 
 /-- A graph `y = k x` is invariant under a field `v` on `E × F` in the sense of
 `TauCeti.IsInvariantGraph`, which tests solutions on intervals `[a, b]` with `a ≤ 0 ≤ b`, exactly
-when it is an invariant set: a solution on an interval `J` of times containing `0` stays on the
-graph at each `t ∈ J` because it does so on `[min 0 t, max 0 t] ⊆ J`. -/
+when it is an invariant set in the sense of `TauCeti.IsInvariantSet`, which tests solutions on any
+interval of times containing `0`. -/
 theorem isInvariantGraph_iff_isInvariantSet :
     IsInvariantGraph v k ↔ IsInvariantSet v {p | p.2 = k p.1} := by
   rw [isInvariantGraph_def]
   refine ⟨fun h ↦ isInvariantSet_iff.2 fun J hJ h₀ γ hγ hγ₀ t ht ↦ ?_, fun h γ a b ha hb hγ hγ₀ ↦
     h.mapsTo ordConnected_Icc ⟨ha, hb⟩ hγ hγ₀⟩
+  -- To reach a time `t ∈ J`, restrict the solution to `[min 0 t, max 0 t] ⊆ J`.
   exact h γ _ _ (min_le_left 0 t) (le_max_left 0 t)
     (hγ.mono (hJ.out (min_rec' (· ∈ J) h₀ ht) (max_rec' (· ∈ J) h₀ ht))) hγ₀ t
     ⟨min_le_right 0 t, le_max_right 0 t⟩

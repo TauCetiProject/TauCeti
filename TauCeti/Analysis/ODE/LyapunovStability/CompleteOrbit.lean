@@ -23,10 +23,10 @@ give containment and monotonicity. Since a complete integral curve is a forward 
 `TauCeti.completeOrbitSet_subset_singleton` shows `completeOrbitSet f S ⊆ {x₀}` when every forward
 solution that stays in `S` starts at `x₀`.
 
-The set is invariant. A complete integral curve inside `S` lies in `completeOrbitSet f S` at every
-time (`IsIntegralCurve.mem_completeOrbitSet`). More strongly, when `f` is Lipschitz near every
-point of `S`, as a `C¹` field is, solutions are unique and `completeOrbitSet f S` is invariant in
-the sense of `TauCeti.IsInvariantSet` (`TauCeti.isInvariantSet_completeOrbitSet`). If moreover the
+For any field `f`, a complete integral curve inside `S` lies in `completeOrbitSet f S` at every
+time (`IsIntegralCurve.mem_completeOrbitSet`). When `f` is Lipschitz near every point of `S`, as a
+`C¹` field is, solutions are unique and `completeOrbitSet f S` is invariant in the sense of
+`TauCeti.IsInvariantSet` (`TauCeti.isInvariantSet_completeOrbitSet`). If moreover the
 space is complete and `S` is compact, an invariant subset of `S` lies in `completeOrbitSet f S`,
 because a solution confined to a compact set exists for all real times
 (`TauCeti.IsInvariantSet.subset_completeOrbitSet`). So `completeOrbitSet f S` is then the largest
@@ -109,8 +109,8 @@ theorem isInvariantSet_completeOrbitSet {f : E → E} {S : Set E}
 /-- **Invariant subsets of a compact set lie on complete orbits.** If `S` is a compact set in a
 Banach space and `f` is Lipschitz near every point of `S`, in particular if it is continuously
 differentiable there, then every invariant subset `T` of `S` is contained in
-`completeOrbitSet f S`: the solution through a point of `T` stays in the compact set `S` in both
-directions of time, so it exists for all real times. -/
+`completeOrbitSet f S`; that is, through every point of `T` passes a solution defined for all real
+times that stays in `S`. -/
 theorem IsInvariantSet.subset_completeOrbitSet [CompleteSpace E] {f : E → E} {S T : Set E}
     (hf : ∀ y ∈ S, ∃ K, ∃ U ∈ 𝓝 y, LipschitzOnWith K f U) (hS : IsCompact S)
     (hT : IsInvariantSet f T) (hTS : T ⊆ S) : T ⊆ completeOrbitSet f S := by
