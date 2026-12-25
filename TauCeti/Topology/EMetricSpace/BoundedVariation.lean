@@ -245,11 +245,8 @@ theorem LipschitzOnWith.eVariationOn_Icc_unitInterval_eq {X : Type*} [PseudoEMet
     funext x
     exact IccExtend_of_mem zero_le_one f x.property
   have hF_lip : LipschitzOnWith C F (Icc (0 : ℝ) 1) := by
-    intro x hx y hy
-    have hx_eq : F x = f ⟨x, hx⟩ := IccExtend_of_mem zero_le_one f hx
-    have hy_eq : F y = f ⟨y, hy⟩ := IccExtend_of_mem zero_le_one f hy
-    rw [hx_eq, hy_eq]
-    simpa using hf (mem_univ (⟨x, hx⟩ : I)) (mem_univ (⟨y, hy⟩ : I))
+    simpa [F, IccExtend] using
+      ((lipschitzOnWith_univ.mp hf).comp (LipschitzWith.projIcc (zero_le_one' ℝ))).lipschitzOnWith
   have hF_total : eVariationOn F (Icc (0 : ℝ) 1) = C * ENNReal.ofReal (1 - 0) := by
     have h : eVariationOn F (Icc (0 : ℝ) 1) = eVariationOn f univ := by
       rw [← TauCeti.eVariationOn_comp_subtypeVal_unitInterval F, hF_eq]

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.ConstantSpeed
 public import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 public import Mathlib.Topology.Order.IntermediateValue
 public import Mathlib.Topology.Order.MonotoneContinuity
+import Mathlib.Analysis.Normed.MulAction
 
 /-!
 # Arclength factorization of rectifiable metric curves
@@ -503,18 +504,8 @@ theorem lipschitzWith_comp_mul_unitInterval {X : Type*} [PseudoEMetricSpace X] {
   have harg : ∀ t : I, L * (t : ℝ) ∈ Icc 0 L := fun t =>
     ⟨mul_nonneg hL (unitInterval.nonneg t), mul_le_of_le_one_right hL (unitInterval.le_one t)⟩
   have hargLip : LipschitzWith L.toNNReal (fun t : I => L * (t : ℝ)) := by
-    intro s t
-    have hdist : edist (L * (s : ℝ)) (L * (t : ℝ)) =
-        (L.toNNReal : ℝ≥0∞) * edist s t := by
-      calc edist (L * (s : ℝ)) (L * (t : ℝ))
-          = ENNReal.ofReal L * ENNReal.ofReal |(s : ℝ) - (t : ℝ)| := by
-            rw [edist_dist, Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg hL,
-              ENNReal.ofReal_mul hL]
-        _ = (L.toNNReal : ℝ≥0∞) * edist s t := by
-            have hs : edist s t = ENNReal.ofReal |(s : ℝ) - (t : ℝ)| := by
-              rw [Subtype.edist_eq s t, edist_dist, Real.dist_eq]
-            rw [hs, ENNReal.ofNNReal_toNNReal]
-    rw [hdist]
+    simpa [Function.comp_def, Real.toNNReal_eq_nnNorm_of_nonneg hL, smul_eq_mul] using
+      (lipschitzWith_smul L).comp (LipschitzWith.subtypeVal (Icc (0 : ℝ) 1))
   have hcomp : LipschitzOnWith (1 * L.toNNReal) (g ∘ fun t : I => L * (t : ℝ)) univ :=
     hg.comp hargLip.lipschitzOnWith (by intro t _; exact harg t)
   simpa only [one_mul, Function.comp_def] using lipschitzOnWith_univ.mp hcomp
