@@ -44,6 +44,8 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.iwahoriWeylLength_eq_sum_toNat` and
   `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation`: **the Iwahori–Matsumoto length
   formula** and the length of a translation.
+* `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation_eq_zero_iff`: a translation has length
+  zero exactly when every root vanishes on its cocharacter.
 * `RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation`: the
   length of `w tₓ` as a sum over the positive roots.
 * `RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine`: the length restricts to the
