@@ -20,7 +20,9 @@ indices, `orderedProd a A` is the product of the `a i` over `i ∈ A` in increas
 No commutativity is needed; in a commutative monoid it is `∏ i ∈ A, a i`.
 
 If every element of `A` is less than every element of `B`, then the ordered product over `A ∪ B` is
-the product of those over `A` and `B`. Hence, for *ordered blocks* `D j`, meaning that every
+the product of those over `A` and `B`. In particular, inserting an index greater than all of `A`
+multiplies by its value on the right, and inserting one less than all of `A` multiplies by its value
+on the left. Hence, for *ordered blocks* `D j`, meaning that every
 element of `D i` is less than every element of `D j` for `i < j`, the ordered product over a union
 of blocks is the ordered product of the products of the blocks.
 
@@ -36,6 +38,8 @@ of blocks is the ordered product of the products of the blocks.
 * `TauCeti.orderedProd_map`: reindexing along an order embedding.
 * `TauCeti.orderedProd_union`, `TauCeti.orderedProd_biUnion`: ordered products over unions of
   ordered blocks.
+* `TauCeti.orderedProd_insert_of_forall_lt`, `TauCeti.orderedProd_insert_of_forall_gt`: inserting an
+  index greater, respectively less, than all the others.
 * `TauCeti.orderedProd_freeMonoid_of`: in the free monoid the ordered product of the letters in `A`
   is the increasing list of `A`.
 -/
@@ -126,6 +130,24 @@ theorem orderedProd_union (a : ι → M) {A B : Finset ι} (h : ∀ i ∈ A, ∀
     exact Multiset.sort_add (· ≤ ·) fun i hi j hj ↦ (h i hi j hj).le
   simp [orderedProd_def, hsort]
 
+/-- If every element of `A` is less than `k`, then the ordered product over `insert k A` is the
+ordered product over `A` times the value at `k`. -/
+@[to_additive /-- If every element of `A` is less than `k`, then the ordered sum over `insert k A`
+is the ordered sum over `A` plus the value at `k`. -/]
+theorem orderedProd_insert_of_forall_lt (a : ι → M) {k : ι} {A : Finset ι} (h : ∀ i ∈ A, i < k) :
+    orderedProd a (insert k A) = orderedProd a A * a k := by
+  rw [← union_singleton, orderedProd_union, orderedProd_singleton]
+  simpa using h
+
+/-- If every element of `A` is greater than `k`, then the ordered product over `insert k A` is the
+value at `k` times the ordered product over `A`. -/
+@[to_additive /-- If every element of `A` is greater than `k`, then the ordered sum over
+`insert k A` is the value at `k` plus the ordered sum over `A`. -/]
+theorem orderedProd_insert_of_forall_gt (a : ι → M) {k : ι} {A : Finset ι} (h : ∀ i ∈ A, k < i) :
+    orderedProd a (insert k A) = a k * orderedProd a A := by
+  rw [insert_eq, orderedProd_union, orderedProd_singleton]
+  simpa using h
+
 /-- The ordered product over a union of ordered blocks `D j`, `j ∈ J`, is the ordered product over
 `J` of the products of the blocks. -/
 @[to_additive /-- The ordered sum over a union of ordered blocks `D j`, `j ∈ J`, is the ordered sum
@@ -136,8 +158,7 @@ theorem orderedProd_biUnion (a : ι → M) {D : κ → Finset ι} (J : Finset κ
   induction J using Finset.induction_on_max with
   | empty => simp
   | insert k J hk ih =>
-    rw [insert_eq, union_comm, union_biUnion, singleton_biUnion,
-      orderedProd_union _ (A := J) (B := {k}) (by simpa using hk), orderedProd_singleton,
+    rw [orderedProd_insert_of_forall_lt _ hk, biUnion_insert, union_comm,
       ← ih fun i hi j hj ↦ hD i (mem_insert_of_mem hi) j (mem_insert_of_mem hj)]
     refine orderedProd_union a fun x hx y hy ↦ ?_
     obtain ⟨i, hi, hx⟩ := mem_biUnion.1 hx
