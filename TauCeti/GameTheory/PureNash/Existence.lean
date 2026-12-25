@@ -8,9 +8,9 @@ module
 public import TauCeti.GameTheory.PureNash
 public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Topology.Order.OrderClosed
 import TauCeti.Analysis.Convex.KakutaniFixedPoint
-import Mathlib.Topology.Order.Compact
+import TauCeti.Analysis.Convex.Quasiconvex
+import TauCeti.Topology.Semicontinuity.Berge
 
 /-!
 # Existence of pure Nash equilibria in continuous games
@@ -68,49 +68,37 @@ namespace TauCeti
 variable {ι R : Type*} [DecidableEq ι] {E : ι → Type*} {S : ∀ i, Set (E i)}
   {u : ι → (∀ i, E i) → R}
 
-section BestReplies
-
-variable [LinearOrder R]
-
 /-- The best replies to the profile `s`: the profiles `t` each of whose strategies `t i`
 maximizes the payoff `u i` of player `i` over the deviations from `s` within `S i`. -/
-private def bestReplies (S : ∀ i, Set (E i)) (u : ι → (∀ i, E i) → R) (s : ∀ i, E i) :
-    Set (∀ i, E i) :=
-  univ.pi fun i ↦ {t ∈ S i | ∀ t' ∈ S i, u i (update s i t') ≤ u i (update s i t)}
+private def bestReplies [Preorder R] (S : ∀ i, Set (E i)) (u : ι → (∀ i, E i) → R)
+    (s : ∀ i, E i) : Set (∀ i, E i) :=
+  univ.pi fun i ↦ argmaxCorr (fun _ ↦ S i) (fun q t ↦ u i (update q i t)) s
 
-/-- A profile that is a best reply to itself is a pure Nash equilibrium. -/
-private theorem isPureNashEquilibrium_of_mem_bestReplies {s : ∀ i, E i}
-    (hs : s ∈ bestReplies S u s) : IsPureNashEquilibrium S u s := by
-  refine isPureNashEquilibrium_iff.2 ⟨fun i ↦ (hs i (mem_univ i)).1, fun i t ht ↦ ?_⟩
-  simpa using (hs i (mem_univ i)).2 t ht
-
-/-- Best replies to a profile exist when the strategy sets are nonempty and compact and the
+/-- Best replies to a feasible profile exist when the strategy sets are compact and the
 payoffs are continuous on the profiles. -/
-private theorem bestReplies_nonempty [∀ i, TopologicalSpace (E i)] [TopologicalSpace R]
-    [ClosedIciTopology R] (hS : ∀ i, IsCompact (S i)) (hne : ∀ i, (S i).Nonempty)
+private theorem bestReplies_nonempty [∀ i, TopologicalSpace (E i)] [LinearOrder R]
+    [TopologicalSpace R] [ClosedIciTopology R] (hS : ∀ i, IsCompact (S i))
     (hu : ∀ i, ContinuousOn (u i) (univ.pi S)) {s : ∀ i, E i} (hs : s ∈ univ.pi S) :
     (bestReplies S u s).Nonempty := by
-  have hmax (i : ι) : ∃ t ∈ S i, IsMaxOn (fun t' ↦ u i (update s i t')) (S i) t :=
-    (hS i).exists_isMaxOn (hne i) <|
-      (hu i).comp (continuous_const.update i continuous_id).continuousOn fun t ht ↦
-        (update_mem_pi_iff_of_mem hs).2 fun _ ↦ ht
-  choose t ht htmax using hmax
-  exact ⟨t, fun i _ ↦ ⟨ht i, fun t' ht' ↦ htmax i ht'⟩⟩
+  rw [bestReplies, univ_pi_nonempty_iff]
+  intro i
+  have hc : ContinuousOn (fun t ↦ u i (update s i t)) (S i) :=
+    (hu i).comp (continuous_const.update i continuous_id).continuousOn fun t ht ↦
+      (update_mem_pi_iff_of_mem hs).2 fun _ ↦ ht
+  exact (hS i).nonempty_argmaxCorr (nonempty_of_mem (hs i (mem_univ i)))
+    fun t ht b hb ↦ hc t ht (Iio_mem_nhds hb)
 
 /-- The best replies to a profile form a convex set when each payoff is quasiconcave in the
 player's own strategy. -/
-private theorem convex_bestReplies [∀ i, AddCommGroup (E i)] [∀ i, Module ℝ (E i)]
+private theorem convex_bestReplies [∀ i, AddCommMonoid (E i)] [∀ i, SMul ℝ (E i)] [Preorder R]
     {s : ∀ i, E i} (hq : ∀ i, QuasiconcaveOn ℝ (S i) fun t ↦ u i (update s i t)) :
-    Convex ℝ (bestReplies S u s) := by
-  refine convex_pi fun i _ x hx y hy a b ha hb hab ↦
-    ⟨(hq i).convex hx.1 hy.1 ha hb hab, fun t' ht' ↦ ?_⟩
-  -- A best reply lies in the superlevel set at the payoff of each deviation `t'`.
-  exact (hq i _ ⟨hx.1, hx.2 t' ht'⟩ ⟨hy.1, hy.2 t' ht'⟩ ha hb hab).2
+    Convex ℝ (bestReplies S u s) :=
+  convex_pi fun i _ ↦ (hq i).convex_argmaxCorr
 
 /-- The best-reply correspondence has a closed graph over the profiles when the strategy sets
 are closed and the payoffs are continuous on the profiles. -/
-private theorem isClosed_graph_bestReplies [∀ i, TopologicalSpace (E i)] [TopologicalSpace R]
-    [OrderClosedTopology R] (hS : ∀ i, IsClosed (S i))
+private theorem isClosed_graph_bestReplies [∀ i, TopologicalSpace (E i)] [Preorder R]
+    [TopologicalSpace R] [OrderClosedTopology R] (hS : ∀ i, IsClosed (S i))
     (hu : ∀ i, ContinuousOn (u i) (univ.pi S)) :
     IsClosed {p : (∀ i, E i) × (∀ i, E i) | p.1 ∈ univ.pi S ∧ p.2 ∈ bestReplies S u p.1} := by
   have hP : IsClosed (univ.pi S ×ˢ univ.pi S) :=
@@ -127,14 +115,13 @@ private theorem isClosed_graph_bestReplies [∀ i, TopologicalSpace (E i)] [Topo
     hP.isClosed_le (hcont i continuous_const fun _ _ ↦ ht')
       (hcont i ((continuous_apply i).comp continuous_snd) (hsnd i)) using 1
   ext ⟨x, y⟩
-  simp only [bestReplies, mem_ofPred_eq, mem_inter_iff, mem_prod, mem_iInter, mem_univ_pi]
+  simp only [bestReplies, mem_argmaxCorr_iff, isMaxOn_iff, mem_ofPred_eq, mem_inter_iff, mem_prod,
+    mem_iInter, mem_univ_pi]
   constructor
   · rintro ⟨hx, hy⟩
     exact ⟨⟨hx, fun i ↦ (hy i).1⟩, fun i t' ht' ↦ ⟨⟨hx, fun i ↦ (hy i).1⟩, (hy i).2 t' ht'⟩⟩
   · rintro ⟨⟨hx, hy⟩, h⟩
     exact ⟨hx, fun i ↦ ⟨hy i, fun t' ht' ↦ (h i t' ht').2⟩⟩
-
-end BestReplies
 
 /-- **The Debreu–Glicksberg–Fan theorem.** Consider a game with finitely many players in which
 player `i` chooses a strategy in a nonempty compact subset `S i` of a real normed space `E i`,
@@ -151,9 +138,10 @@ theorem exists_isPureNashEquilibrium [Finite ι] [∀ i, NormedAddCommGroup (E i
   obtain ⟨s₀, hs₀⟩ := univ_pi_nonempty_iff.2 hne
   obtain ⟨s, -, hss⟩ := kakutani_fixedPoint (K := univ.pi S) (φ := bestReplies S u)
     (isCompact_univ_pi hS) (convex_pi fun i _ ↦ (hq i s₀ hs₀).convex) ⟨s₀, hs₀⟩
-    (fun s hs ↦ bestReplies_nonempty hS hne hu hs)
-    (fun _ _ t ht i hi ↦ (ht i hi).1) (fun s hs ↦ convex_bestReplies fun i ↦ hq i s hs)
+    (fun s hs ↦ bestReplies_nonempty hS hu hs)
+    (fun _ _ ↦ pi_mono fun _ _ ↦ argmaxCorr_subset)
+    (fun s hs ↦ convex_bestReplies fun i ↦ hq i s hs)
     (isClosed_graph_bestReplies (fun i ↦ (hS i).isClosed) hu)
-  exact ⟨s, isPureNashEquilibrium_of_mem_bestReplies hss⟩
+  exact ⟨s, isPureNashEquilibrium_iff_forall_mem_argmaxCorr.2 (mem_univ_pi.mp hss)⟩
 
 end TauCeti

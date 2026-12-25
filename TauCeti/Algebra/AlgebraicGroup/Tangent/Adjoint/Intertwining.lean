@@ -8,7 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
+import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Morphism
 
 /-!
 # The differential as an intertwining map for the adjoint action
@@ -24,8 +24,7 @@ public noncomputable section
 
 namespace BialgHom
 
-open TauCeti WithConv Derivation
-open scoped TensorProduct
+open TauCeti Derivation
 
 attribute [local instance] adjointComodule
 
@@ -47,16 +46,14 @@ def dualCotangentComoduleHom :
     Comodule.Hom R K (Module.Dual R (Bialgebra.CotangentSpace R K))
       (Module.Dual R (Bialgebra.CotangentSpace R H)) := by
   letI := Comodule.Corestrict (M := Module.Dual R (Bialgebra.CotangentSpace R H)) φ.toCoalgHom
-  refine ⟨dualCotangentMap φ, LinearMap.ext fun x ↦ ?_⟩
-  -- The universal point recovers the coaction up to a tensor flip.
-  have h := φ.lTensor_dualCotangentMap_adjointAction (CommAlgCat.of R K)
-    (toConv (AlgHom.id R K)) (1 ⊗ₜ[R] x)
-  simp only [hom_adjointAction, mapDomain_apply, LinearMap.lTensor_tmul] at h
-  rw [← adjointComodule_endOfPoint_eq_adjointActionHom,
-    ← adjointComodule_endOfPoint_corestrict_eq_adjointActionHom φ] at h
-  simp only [Comodule.endOfPoint_tmul, one_smul, AlgHom.toLinearMap_id,
-    LinearMap.lTensor_id, LinearMap.id_apply, LinearMap.lTensor_comm] at h
-  exact (TensorProduct.comm R _ K).injective h
+  refine ⟨dualCotangentMap φ, ?_⟩
+  refine (HopfAlgebra.PointRepresentation.map_coact_iff_baseChange_comp_endOfPoint
+    _ _ _).mpr fun A g ↦ LinearMap.ext fun x ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.baseChange_eq_lTensor,
+    adjointComodule_endOfPoint_eq_adjointActionHom,
+    adjointComodule_endOfPoint_corestrict_eq_adjointActionHom φ]
+  simpa only [hom_adjointAction, mapDomain_apply] using
+    φ.lTensor_dualCotangentMap_adjointAction A g x
 
 @[simp]
 theorem toLinearMap_dualCotangentComoduleHom :
@@ -76,12 +73,9 @@ def dualCotangentIntertwiner :
     Representation.IntertwiningMap
       (Comodule.basePointsRepresentation (H := K) (Module.Dual R (Bialgebra.CotangentSpace R K)))
       ((Comodule.basePointsRepresentation (H := H)
-        (Module.Dual R (Bialgebra.CotangentSpace R H))).comp (mapDomain φ)) := by
-  letI := Comodule.Corestrict (M := Module.Dual R (Bialgebra.CotangentSpace R H)) φ.toCoalgHom
-  refine ⟨φ.dualCotangentComoduleHom.toLinearMap, fun g ↦ ?_⟩
-  have h := φ.dualCotangentComoduleHom.comp_basePointsRepresentation g
-  rw [Comodule.basePointsRepresentation_corestrict φ] at h
-  exact h
+        (Module.Dual R (Bialgebra.CotangentSpace R H))).comp (mapDomain φ)) :=
+  (dualCotangentMap φ).intertwiningMap_of_isIntertwiningMap _ _
+    φ.dualCotangentMap_basePointsRepresentation
 
 @[simp]
 theorem toLinearMap_dualCotangentIntertwiner :

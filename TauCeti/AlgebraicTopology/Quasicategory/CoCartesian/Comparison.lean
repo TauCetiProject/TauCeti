@@ -31,13 +31,15 @@ Comparisons of coCartesian edges along composites and base changes of maps of si
 * `SSet.Edge.isCoCartesian_comp_iff_of_isPullback`: in a pullback square along a coCartesian
   fibration `p : X ⟶ S` over a quasicategory, an edge of the base change whose image in `S'` is
   coCartesian is coCartesian over `S` exactly when its image in `X` is `p`-coCartesian.
+* `SSet.Edge.isCoCartesian_snd_iff`: for a quasicategory `X`, an edge of `X ⊗ S` is coCartesian
+  over `S` exactly when its component in `X` is an equivalence.
 -/
 
 public section
 
 universe u
 
-open CategoryTheory Limits Simplicial
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory Simplicial
 
 namespace SSet
 
@@ -115,5 +117,20 @@ lemma Edge.isCoCartesian_comp_iff_of_isPullback {S S' : SSet.{u}} {t : X' ⟶ X}
     f.IsCoCartesian (p' ≫ b) ↔ (f.map t).IsCoCartesian p := by
   have := CoCartesianFibration.of_isPullback sq
   exact (isCoCartesian_comp_iff hf).trans (isCoCartesian_iff_map_of_isPullback sq f)
+
+/-- For a quasicategory `X`, an edge of `X ⊗ S` is coCartesian for the projection to `S` exactly
+when its component in `X` is an equivalence. -/
+@[simp]
+theorem Edge.isCoCartesian_snd_iff {S : SSet.{u}} [Quasicategory X] {x y : (X ⊗ S) _⦋0⦌}
+    (e : Edge x y) : e.IsCoCartesian (snd X S) ↔ (e.map (fst X S)).IsEquivalence := by
+  let t := stdSimplex.isTerminalObj₀.{u}
+  have := kanComplex_of_isTerminal t
+  have : CoCartesianFibration (t.from X) :=
+    (categoricalFibration_iff_coCartesianFibration_of_kanComplex _).1
+      ((categoricalFibration_iff_of_isTerminal _ t).2 inferInstance)
+  have sq : IsPullback (fst X S) (snd X S) (t.from X) (t.from S) :=
+    .of_is_product' (tensorProductIsBinaryProduct X S) t
+  exact (isCoCartesian_iff_map_of_isPullback sq e).trans
+    (isEquivalence_iff_isCoCartesian _ _ t).symm
 
 end SSet

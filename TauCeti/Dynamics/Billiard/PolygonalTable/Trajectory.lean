@@ -475,7 +475,7 @@ theorem PointsInward.add_mul_mem_interior {x : ℂ} {v : Circle} (h : T.PointsIn
   have ht₀ : t₀ ∈ Ioo 0 (T.flightTime x v) :=
     ⟨lt_min (half_pos hδ) (half_pos hτ), (min_le_right _ _).trans_lt (half_lt_self hτ)⟩
   have ht₀δ : t₀ ∈ Ioo 0 δ := ⟨ht₀.1, (min_le_left _ _).trans_lt (half_lt_self hδ)⟩
-  rcases hpre.subset_interior_or_subset_compl_of_isClosed T.isClosed_carrier hdisj with hs | hs
+  rcases hpre.subset_interior_or_subset_compl hdisj with hs | hs
   · exact hs ⟨t, ht, rfl⟩
   · exact (hs ⟨t₀, ht₀, rfl⟩ (interior_subset (hint t₀ ht₀δ))).elim
 

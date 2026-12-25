@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Height.Evaluation
-public import TauCeti.NumberTheory.Transcendental.Yu.AnalyticBound
+public import TauCeti.NumberTheory.Padics.Exp.Disc
+public import TauCeti.NumberTheory.Transcendental.Baker.Delta
 import TauCeti.NumberTheory.Height.FiniteOrder
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
-# Yu's arithmetic lower bound and the extrapolation step
+# Yu's arithmetic lower bound
 
 In the main inductive argument of Yu's `p`-adic method for linear forms in logarithms, each step
 of Yu's Lemma 2.3 compares two bounds for the values of the auxiliary function
@@ -22,8 +23,7 @@ of Yu's Lemma 2.3 compares two bounds for the values of the auxiliary function
 at a natural number `y = s`. The analytic upper bound,
 `TauCeti.Yu.norm_sum_mul_aeval_hasseDeriv_mul_exp_le_max_norm_factorial_pow`, holds at every
 `p`-adic integer once `φ` vanishes on Yu's grid. This file proves the other half, a lower bound for
-a nonzero value at a natural number `s` (Yu 1990, Lemma 1.3, as used in the proof of Lemma 2.3),
-and combines the two.
+a nonzero value at a natural number `s` (Yu 1990, Lemma 1.3, as used in the proof of Lemma 2.3).
 
 * **The value is algebraic.** Let `β_j` and the root of unity `ζ` lie in a number field `F`
   embedded in the `p`-adic field `K` by `σ`. When each `σ(β_j) ^ N σ(ζ) ^ r_j` lies in the
@@ -48,17 +48,17 @@ For `K` a finite extension of `ℚ_p` with the norm extending that of `ℚ_p`, a
 place `w`, one can take `ρ = 1 / (e f)`, where `e` and `f` are the ramification index and residue
 degree of `w` over `p`.
 
-Comparing with the analytic upper bound gives the extrapolation step
-(`TauCeti.Yu.sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt`): if `φ` vanishes on Yu's grid to
+Comparing with the analytic upper bound gives the extrapolation step of Yu's Lemma 2.3,
+`TauCeti.Yu.sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt`: if `φ` vanishes on Yu's grid to
 order `T`, and the analytic bound at a natural number `s` is smaller than
 `exp (-ρ ([F : ℚ] log (D ∑_λ |p(λ)| |Λ_λ|) + s N ∑ j, L_j h(β_j)))`, then `φ(s; τ₀, τ) = 0`.
+It is proved in `TauCeti.NumberTheory.Transcendental.Yu.InductiveStep`, as the case `k = 1` of
+the vanishing at the points `s / k`.
 
 ## Main results
 
 * `TauCeti.Yu.neg_mul_le_log_norm_sum_mul_aeval_hasseDeriv_mul_exp`: Yu's arithmetic lower bound
   for the values of the auxiliary function at natural numbers.
-* `TauCeti.Yu.sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt`: the extrapolation step of Yu's
-  Lemma 2.3.
 
 ## References
 
@@ -239,83 +239,5 @@ theorem neg_mul_le_log_norm_sum_mul_aeval_hasseDeriv_mul_exp [CompleteSpace K] {
     rw [Height.logHeight₁_mul_of_isOfFinOrder _ (hζ.pow), Height.logHeight₁_pow]
     push_cast
     ring
-
-/-- **The extrapolation step of Yu's Lemma 2.3.** Assume the hypotheses of Yu's analytic upper
-bound `TauCeti.Yu.norm_sum_mul_aeval_hasseDeriv_mul_exp_le_max_norm_factorial_pow` for the
-auxiliary function
-
-`φ(y; τ₀, τ) = ∑_{i ∈ t} a_i Δ(u y + m_i; L₁ + 1, e_i, τ₀) ∏ j, Δ(b_n l_{i j} - b_j l_{i n}; τ_j)`
-`  exp (y ∑ j, l_{i j} log (σ(β_j) ^ N σ(ζ) ^ r_j))`,
-
-in particular its vanishing at the integers `0 ≤ j < N'` not divisible by `q`, to order `T`. Assume
-moreover the hypotheses of Yu's arithmetic lower bound
-`TauCeti.Yu.neg_mul_le_log_norm_sum_mul_aeval_hasseDeriv_mul_exp` at a natural number `s`: the
-data `β_j`, `ζ` and the integer coefficients `a_i` come from a number field `F` with a finite place
-`w` and an embedding `σ : F →+* K` with `w(z) ^ ρ ≤ ‖σ z‖`, the exponents satisfy
-`0 ≤ l_{i j} ≤ L_j`, and the `p`-adic integers `u s + m_i` are rational numbers `x_i` with
-`d x_i ∈ ℤ`. If the analytic upper bound at `s` is smaller than the arithmetic lower bound
-
-`exp (-ρ ([F : ℚ] log (D ∑_{i ∈ t} |a_i| |Λ_i|) + s N ∑ j, L_j h(β_j)))`,
-
-with `D = (L₁ + 1)! ^ E d ^ ((L₁ + 1) E)` and
-`Λ_i = Δ(x_i; L₁ + 1, e_i, τ₀) ∏ j, Δ(b_n l_{i j} - b_j l_{i n}; τ_j)`, then `φ(s; τ₀, τ) = 0`.
-
-This is how each step of Yu's Lemma 2.3 enlarges the set of zeros of `φ_{J,t}` (Yu 1990,
-§2.4, the proof of Lemma 2.3). -/
-theorem sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt [CompleteSpace K]
-    {F : Type*} [Field F] [NumberField F] (σ : F →+* K) (w : FinitePlace F) {ρ : ℝ}
-    (hσ : ∀ z, w z ^ ρ ≤ ‖σ z‖) {t : Finset κ} {β : Option ι → F} {ζ : F} (hζ : IsOfFinOrder ζ)
-    {N : ℕ} {r : Option ι → ℕ} (hα : ∀ j, ‖σ (β j) ^ N * σ ζ ^ r j - 1‖ < amiceRadius p 0)
-    {b : Option ι → ℤ} (hb : (b none : K) ≠ 0)
-    (hb_le : ∀ j : ι, ‖(b (some j) : K)‖ ≤ ‖(b none : K)‖)
-    {l : κ → Option ι → ℤ} {L : Option ι → ℕ} (hl : ∀ i ∈ t, ∀ j, 0 ≤ l i j ∧ l i j ≤ L j)
-    {c : ℝ} (hc : 1 ≤ c)
-    (hγ : ∀ i ∈ t, ‖∑ j : ι, ((l i (some j) : K) - (b (some j) : K) / (b none : K) *
-      (l i none : K)) * log (σ (β (some j)) ^ N * σ ζ ^ r (some j))‖ * c <
-        (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹))
-    {Ξ : ℝ} (hΞ : 1 ≤ Ξ) (hℓ : ∀ j : ι, ‖log (σ (β (some j)) ^ N * σ ζ ^ r (some j))‖ ≤
-      Ξ * ‖(b none : K)‖ * (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹))
-    {a : κ → ℤ} {C : ℝ} (hC : 0 ≤ C) (ha : ∀ i ∈ t, ‖(a i : K)‖ ≤ C) {u : ℤ_[p]} (hu : ‖u‖ = 1)
-    {m : κ → ℤ_[p]} {L₁ : ℕ} {e : κ → ℕ} {E : ℕ} (he : ∀ i ∈ t, e i ≤ E) {q : ℕ}
-    (hq : p.Coprime q) {N' T : ℕ}
-    (hzero : ∀ j < N', ¬q ∣ j → ∀ (τ₀ : ℕ) (τ : ι → ℕ), τ₀ + ∑ i, τ i ≤ T →
-      ∑ i ∈ t, (a i : K) * algebraMap ℚ_[p] K
-          (aeval ((u * j + m i : ℤ_[p]) : ℚ_[p])
-              (hasseDeriv τ₀ (Ring.multichoose (X + 1 : ℚ[X]) (L₁ + 1) ^ e i)) *
-            ∏ j, aeval ((b none * l i (some j) - b (some j) * l i none : ℤ) : ℚ_[p])
-              (Ring.multichoose (X + 1 : ℚ[X]) (τ j))) *
-          exp ((j : K) * ∑ j, (l i j : K) * log (σ (β j) ^ N * σ ζ ^ r j)) = 0)
-    {τ₀ : ℕ} {τ : ι → ℕ} (hτ : τ₀ + ∑ i, τ i ≤ T) (s : ℕ) {x : κ → ℚ}
-    (hx : ∀ i ∈ t, ((u * s + m i : ℤ_[p]) : ℚ_[p]) = x i) {d : ℕ} (hd : 0 < d)
-    (hdx : ∀ i ∈ t, (d : ℚ) * x i ∈ Set.range (Int.cast : ℤ → ℚ))
-    (hlt : max (max (c⁻¹ ^ τ₀ * (C * (c ^ (L₁ + 1) / ‖((L₁ + 1)! : ℤ_[p])‖) ^ E) *
-          (‖((N' / q)! : ℤ_[p])‖ ^ (q - 1) / c ^ ((range N').filter (¬q ∣ ·)).card) ^
-            (T + 1 - (τ₀ + ∑ i, τ i)))
-        (C * (L₁ + 1) ^ T * ‖∏ j, σ (β j) ^ b j - 1‖ / ‖(b none : K)‖ *
-          (c ^ (((range N').filter (¬q ∣ ·)).card - 1) / ‖((N' - 1)! : ℤ_[p])‖) ^
-            (T + 1 - (τ₀ + ∑ i, τ i)) * (Ξ * c * max (N' : ℝ) 1) ^ (T - (τ₀ + ∑ i, τ i))))
-        (C * (L₁ + 1) ^ T * ‖∏ j, σ (β j) ^ b j - 1‖ / ‖(b none : K)‖) <
-      Real.exp (-(ρ * (Module.finrank ℚ F * Real.log ((L₁ + 1)! ^ E * d ^ ((L₁ + 1) * E) *
-        ∑ i ∈ t, |(a i : ℝ)| *
-          |(((hasseDeriv τ₀ (Ring.multichoose (X + 1 : ℚ[X]) (L₁ + 1) ^ e i)).eval (x i) *
-            ∏ j : ι, (Ring.multichoose (X + 1 : ℚ[X]) (τ j)).eval
-              ((b none * l i (some j) - b (some j) * l i none : ℤ) : ℚ) : ℚ) : ℝ)|) +
-        s * N * ∑ j, L j * Height.logHeight₁ (β j))))) :
-    ∑ i ∈ t, (a i : K) * algebraMap ℚ_[p] K
-        (aeval ((u * s + m i : ℤ_[p]) : ℚ_[p])
-            (hasseDeriv τ₀ (Ring.multichoose (X + 1 : ℚ[X]) (L₁ + 1) ^ e i)) *
-          ∏ j, aeval ((b none * l i (some j) - b (some j) * l i none : ℤ) : ℚ_[p])
-            (Ring.multichoose (X + 1 : ℚ[X]) (τ j))) *
-        exp ((s : K) * ∑ j, (l i j : K) * log (σ (β j) ^ N * σ ζ ^ r j)) = 0 := by
-  by_contra hne
-  -- The analytic bound is stated over a `ℚ`-algebra; any `ℚ`-algebra structure on `K` will do.
-  let : Algebra ℚ K := ((algebraMap ℚ_[p] K).comp (algebraMap ℚ ℚ_[p])).toAlgebra
-  have hup := norm_sum_mul_aeval_hasseDeriv_mul_exp_le_max_norm_factorial_pow
-    (σ.toMonoidHom.isOfFinOrder hζ) hα hb hb_le hc hγ hΞ hℓ hC ha hu he hq hzero hτ (s : ℤ_[p])
-  simp only [PadicInt.coe_natCast, map_natCast] at hup
-  have hlow := neg_mul_le_log_norm_sum_mul_aeval_hasseDeriv_mul_exp σ w hσ a β hζ hα b hl u m L₁
-    he s hx hd hdx τ₀ τ
-  rw [Real.le_log_iff_exp_le (norm_pos_iff.2 hne)] at hlow
-  exact (hlow.trans hup).not_gt hlt
 
 end TauCeti.Yu
