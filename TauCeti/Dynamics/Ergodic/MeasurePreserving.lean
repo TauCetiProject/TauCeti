@@ -97,10 +97,11 @@ theorem trim_comap (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ) :
   exact hg.measure_preimage (hm s hs).nullMeasurableSet
 
 /-- If every measurable set of the source is a preimage, then σ-finiteness of the source measure
-passes to the target of a measure-preserving map: a spanning sequence of the source consists of
-preimages, which cover the target up to a set with empty preimage. -/
+passes to the target of a measure-preserving map. -/
 theorem sigmaFinite_of_le_comap [SigmaFinite μ] (hf : MeasurePreserving f μ ν)
     (hle : mα ≤ mβ.comap f) : SigmaFinite ν := by
+  -- A spanning sequence of the source consists of preimages of sets `T n`, which cover the target
+  -- up to a set with empty preimage.
   choose T hT hTS using fun n ↦
     MeasurableSpace.measurableSet_comap.1 (hle _ (measurableSet_spanningSets μ n))
   have hN : ν (⋃ n, T n)ᶜ = 0 := by

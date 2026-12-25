@@ -9,8 +9,10 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Probability.BrownianMotion.Bridge.Interval
 public import TauCeti.Probability.LineEnsemble.Barrier
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.Probability.BrownianMotion.Bridge.Support
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Avoiding Brownian bridge ensembles
@@ -292,29 +294,16 @@ theorem measurable_avoidingBridgeMeasure {α : Type*} [MeasurableSpace α] (a b 
     {x y : α → ι → ℝ} {f g : α → C(Icc a b, EReal)} (hx : Measurable x) (hy : Measurable y)
     (hf : Measurable f) (hg : Measurable g) :
     Measurable fun z ↦ avoidingBridgeMeasure a b θ (x z) (y z) (f z) (g z) := by
-  let E : Set (α × (ι → C(I, ℝ))) :=
-    {p | bridgeEnsemble a b θ (x p.1) (y p.1) p.2 ∈ avoidingEvent (f p.1) (g p.1)}
   have hL : Measurable fun p : α × (ι → C(I, ℝ)) ↦ bridgeEnsemble a b θ (x p.1) (y p.1) p.2 :=
     (continuous_uncurry_bridgeEnsemble a b θ).measurable.comp
       (((hx.comp measurable_fst).prodMk (hy.comp measurable_fst)).prodMk measurable_snd)
-  have hE : MeasurableSet E := isOpen_setOfPred_mem_avoidingEvent.measurableSet.preimage
-    (((hf.comp measurable_fst).prodMk (hg.comp measurable_fst)).prodMk hL)
-  -- The mass of a Borel set in the avoiding event is that of a section of a measurable set.
-  have key {A : Set C(ι × Icc a b, ℝ)} (hA : MeasurableSet A) :
-      Measurable fun z ↦
-        brownianBridgeEnsembleMeasure a b θ (x z) (y z) (avoidingEvent (f z) (g z) ∩ A) := by
-    convert measurable_measure_prodMk_left (ν := Measure.pi fun _ : ι ↦
-      standardBrownianBridgeMeasure) (hE.inter (hL hA)) using 2 with z
-    rw [brownianBridgeEnsembleMeasure, Measure.map_apply
-      (continuous_bridgeEnsemble a b θ _ _).measurable
-      ((measurableSet_avoidingEvent (f z).continuous (g z).continuous).inter hA)]
-    -- Both sets consist of the paths whose configuration lies in `A` and avoids the barriers.
-    rfl
-  refine Measure.measurable_of_measurable_coe _ fun A hA ↦ ?_
-  simp only [avoidingBridgeMeasure_def, cond_apply (measurableSet_avoidingEvent
-    (ContinuousMap.continuous _) (ContinuousMap.continuous _))]
-  exact (by simpa only [inter_univ] using key MeasurableSet.univ : Measurable fun z ↦
-    brownianBridgeEnsembleMeasure a b θ (x z) (y z) (avoidingEvent (f z) (g z))).inv.mul (key hA)
+  have hE : MeasurableSet {p : α × C(ι × Icc a b, ℝ) | p.2 ∈ avoidingEvent (f p.1) (g p.1)} :=
+    isOpen_setOfPred_mem_avoidingEvent.measurableSet.preimage
+      (((hf.comp measurable_fst).prodMk (hg.comp measurable_fst)).prodMk measurable_snd)
+  have hμ : Measurable fun z ↦ brownianBridgeEnsembleMeasure a b θ (x z) (y z) :=
+    MeasureTheory.measurable_map_of_measurable_uncurry hL
+  simpa only [avoidingBridgeMeasure_def, preimage_ofPred_eq, ofPred_mem_eq] using
+    hμ.cond (fun _ ↦ inferInstance) hE
 
 /-- For one curve without barriers the avoiding law is the law of the Brownian bridge. -/
 @[simp]

@@ -8,8 +8,6 @@ module
 public import TauCeti.Probability.BrownianMotion.Bridge.Standard
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
-import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
-import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 
 /-!
 # Brownian bridges between two space-time points
@@ -180,54 +178,24 @@ theorem hasLaw_standardBrownianBridgePathOn (r : ℝ≥0) {s : ℝ≥0} (hs : s 
     (HasLaw.comp ⟨hscale.aemeasurable, map_scale_wienerMeasure hs⟩
       ⟨hshift.aemeasurable, map_shift_wienerMeasure r⟩)
 
-/-- Under Wiener measure the path cut out of `[r, r + s]` is uncorrelated with the values outside
-the open interval `(r, r + s)`. -/
-private lemma covariance_standardBrownianBridgePathOn_eval (r s : ℝ≥0) (u : I) {t : ℝ≥0}
-    (ht : t ∉ Ioo r (r + s)) :
-    cov[fun ω ↦ standardBrownianBridgePathOn r s ω u, fun ω ↦ ω t; wienerMeasure] = 0 := by
-  have hL (t : ℝ≥0) : MemLp (fun ω : C(ℝ≥0, ℝ) ↦ ω t) 2 wienerMeasure :=
-    (isPreBrownianReal_eval_wienerMeasure.isGaussianProcess.hasGaussianLaw_eval t).memLp_two
-  have hsub : MemLp (fun ω : C(ℝ≥0, ℝ) ↦ ω (r + s * toNNReal u) - (1 - u) * ω r) 2
-      wienerMeasure := (hL _).sub ((hL _).const_mul _)
-  have hu : (s * u : ℝ) ≤ s := mul_le_of_le_one_right s.coe_nonneg u.property.2
-  have hu₀ : (0 : ℝ) ≤ s * u := mul_nonneg s.coe_nonneg u.property.1
-  simp only [standardBrownianBridgePathOn_apply, covariance_const_mul_left,
-    covariance_fun_sub_left, hsub, hL, MemLp.const_mul, covariance_eval_wienerMeasure,
-    NNReal.coe_add, NNReal.coe_mul, coe_toNNReal]
-  rcases le_or_gt t r with htr | htr
-  · have htr' : (t : ℝ) ≤ r := htr
-    simp only [min_eq_right htr', min_eq_right (htr'.trans (le_add_of_nonneg_right hu₀)),
-      min_eq_right (htr'.trans (le_add_of_nonneg_right s.coe_nonneg))]
-    ring
-  · have hst : (r + s : ℝ) ≤ t := by exact_mod_cast not_lt.1 fun h ↦ ht ⟨htr, h⟩
-    have hrt : (r : ℝ) ≤ t := htr.le
-    simp only [min_eq_left hrt, min_eq_left hst, min_eq_left ((add_le_add_right hu _).trans hst)]
-    ring
-
 /-- Under Wiener measure the path cut out of `[r, r + s]` is independent of the values outside the
 open interval `(r, r + s)`. -/
 theorem indepFun_standardBrownianBridgePathOn (r s : ℝ≥0) :
     IndepFun (standardBrownianBridgePathOn r s)
       (fun ω (t : {t : ℝ≥0 // t ∉ Ioo r (r + s)}) ↦ ω t) wienerMeasure := by
-  classical
   have h : IndepFun (fun ω (u : I) ↦ standardBrownianBridgePathOn r s ω u)
       (fun ω (t : {t : ℝ≥0 // t ∉ Ioo r (r + s)}) ↦ ω t) wienerMeasure := by
-    refine IsGaussianProcess.indepFun_of_covariance_eq_zero
-      (X := fun (u : I) ω ↦ standardBrownianBridgePathOn r s ω u)
-      (Y := fun (t : {t : ℝ≥0 // t ∉ Ioo r (r + s)}) (ω : C(ℝ≥0, ℝ)) ↦ ω t) ?_
-      (fun u ↦ ((ContinuousMap.measurable_eval u).comp
-        (measurable_standardBrownianBridgePathOn r s)).aemeasurable)
-      (fun t ↦ (ContinuousMap.measurable_eval _).aemeasurable)
-      fun u t ↦ covariance_standardBrownianBridgePathOn_eval r s u t.property
-    refine isPreBrownianReal_eval_wienerMeasure.isGaussianProcess.of_isGaussianProcess ?_
-    rintro (u | t)
-    · exact ⟨{r + s * toNNReal u, r, r + s},
-        { toFun x := (√(s : ℝ))⁻¹ * (x ⟨r + s * toNNReal u, by simp⟩ -
-            (1 - u) * x ⟨r, by simp⟩ - u * x ⟨r + s, by simp⟩)
-          map_add' x y := by simp; ring
-          map_smul' c x := by simp; ring },
-        fun ω ↦ by simp⟩
-    · exact ⟨{(t : ℝ≥0)}, .proj ⟨t, by simp⟩, by simp⟩
+    -- The values are those of the bridge of the increments from time `r` on `[0, s]`, scaled.
+    let φ (g : Iic s → ℝ) (u : I) : ℝ :=
+      (√(s : ℝ))⁻¹ * g ⟨s * toNNReal u, mem_Iic.2 (mul_le_of_le_one_right' u.property.2)⟩
+    have hφ : Measurable φ := Measurable.of_eval fun u ↦ by fun_prop
+    refine ((isPreBrownianReal_eval_wienerMeasure.indepFun_brownianBridge_shift r s).comp hφ
+      measurable_id).congr (.of_forall fun ω ↦ funext fun u ↦ ?_) .rfl
+    rcases eq_or_ne s 0 with rfl | hs
+    · simp [φ]
+    · simp only [φ, Function.comp_apply, standardBrownianBridgePathOn_apply, brownianBridge_apply,
+        NNReal.coe_mul, coe_toNNReal, mul_div_cancel_left₀ _ (NNReal.coe_ne_zero.2 hs)]
+      ring
   -- The evaluations generate the Borel σ-algebra of the space of continuous paths.
   refine (IndepFun_iff_Indep _ _ _).2
     (indep_of_indep_of_le_left ((IndepFun_iff_Indep _ _ _).1 h) ?_)

@@ -51,7 +51,7 @@ variable {ι : Type*} [TopologicalSpace ι]
 Brownian motion `ω` and a single curve it is the line ensemble given by a Brownian motion of rate
 `θ`. -/
 noncomputable def brownianLine (θ : ℝ) (ω : C(ℝ≥0, ℝ)) : C(ι × Ici (0 : ℝ), ℝ) :=
-  ⟨fun p ↦ √θ * ω (Real.toNNReal p.2), by fun_prop⟩
+  √θ • ω.comp ⟨fun p ↦ Real.toNNReal p.2, by fun_prop⟩
 
 /-- The values of the configuration. -/
 @[simp]
@@ -61,8 +61,7 @@ theorem brownianLine_apply (θ : ℝ) (ω : C(ℝ≥0, ℝ)) (p : ι × Ici (0 :
 /-- The configuration depends continuously on the path. -/
 @[fun_prop]
 theorem continuous_brownianLine (θ : ℝ) : Continuous (brownianLine (ι := ι) θ) :=
-  (ContinuousMap.continuous_precomp
-    (⟨fun p ↦ Real.toNNReal p.2, by fun_prop⟩ : C(ι × Ici (0 : ℝ), ℝ≥0))).const_smul √θ
+  (ContinuousMap.continuous_precomp _).const_smul √θ
 
 /-- On `[r, r + s]` the curve is made of its end values and the bridge cut out of the path. -/
 theorem restrictLines_brownianLine [DiscreteTopology ι] (θ : ℝ) (K : Set ι) (r s : ℝ≥0)
@@ -76,15 +75,13 @@ theorem restrictLines_brownianLine [DiscreteTopology ι] (θ : ℝ) (K : Set ι)
 
 /-- The bridge cut out of the path on `[r, r + s]` is independent of the values of the curve
 outside `(r, r + s)`. -/
-private lemma indep_standardBrownianBridgePathOn_exteriorSigma [Preorder ι] [Subsingleton ι]
+private lemma indep_standardBrownianBridgePathOn_exteriorEvents [Preorder ι] [Subsingleton ι]
     (θ : ℝ) {k l : ι} (hkl : k ≤ l) (r s : ℝ≥0) :
     Indep ((inferInstance : MeasurableSpace C(I, ℝ)).comap (standardBrownianBridgePathOn r s))
-      ((exteriorSigma k l (r : ℝ) (r + s)).comap (brownianLine θ)) wienerMeasure := by
+      ((exteriorEvents k l (r : ℝ) (r + s)).comap (brownianLine θ)) wienerMeasure := by
   refine indep_of_indep_of_le_right
     ((IndepFun_iff_Indep _ _ _).1 (indepFun_standardBrownianBridgePathOn r s)) ?_
-  let _ : MeasurableSpace C(ℝ≥0, ℝ) :=
-    .comap (fun ω (t : {t : ℝ≥0 // t ∉ Ioo r (r + s)}) ↦ ω t) .pi
-  refine measurable_iff_comap_le.1 (measurable_exteriorSigma_iff.2 fun p hp ↦ ?_)
+  refine comap_exteriorEvents_le_iff.2 fun p hp ↦ ?_
   have hp' := hp (Subsingleton.elim k p.1 ▸ left_mem_Icc.2 hkl)
   have ht : Real.toNNReal p.2 ∉ Ioo r (r + s) := fun h ↦ hp' (by
     rw [← Real.coe_toNNReal _ p.2.property]; exact_mod_cast h)
@@ -96,10 +93,10 @@ private lemma indep_standardBrownianBridgePathOn_exteriorSigma [Preorder ι] [Su
 /-- The values of the curve outside a time interval are known outside the block. -/
 private lemma measurable_brownianLine_eval [Preorder ι] (θ : ℝ) (k l : ι) {a b : ℝ} {t : ℝ≥0}
     (ht : (t : ℝ) ∉ Ioo a b) :
-    Measurable[(exteriorSigma k l a b).comap (brownianLine θ)] fun ω ↦ √θ * ω t := by
-  have h := (measurable_eval_exteriorSigma (k := k) (l := l)
+    Measurable[(exteriorEvents k l a b).comap (brownianLine θ)] fun ω ↦ √θ * ω t := by
+  have h := (measurable_eval_exteriorEvents (k := k) (l := l)
     (p := (k, (⟨t, t.coe_nonneg⟩ : Ici (0 : ℝ)))) fun _ ↦ ht).comp
-      (@comap_measurable _ _ (exteriorSigma k l a b) (brownianLine θ))
+      (@comap_measurable _ _ (exteriorEvents k l a b) (brownianLine θ))
   simpa [Function.comp_def] using h
 
 end BrownianLine
@@ -113,6 +110,11 @@ private lemma hasLaw_const_standardBrownianBridgePathOn {κ : Type*} [Unique κ]
     HasLaw (fun ω (_ : κ) ↦ standardBrownianBridgePathOn r s ω)
       (Measure.pi fun _ ↦ standardBrownianBridgeMeasure) wienerMeasure := by
   obtain rfl : hκ = Unique.fintype := Subsingleton.elim _ _
+  have h : (fun ω (_ : κ) ↦ standardBrownianBridgePathOn r s ω) =
+      (MeasurableEquiv.funUnique κ _).symm ∘ standardBrownianBridgePathOn r s := by
+    ext ω i
+    simp [Subsingleton.elim i default]
+  rw [h]
   exact (measurePreserving_funUnique standardBrownianBridgeMeasure κ).symm.hasLaw.comp
     (hasLaw_standardBrownianBridgePathOn r hs)
 
@@ -122,7 +124,7 @@ rate `θ`. -/
 theorem isBrownianGibbs_map_wienerMeasure [Subsingleton ι] (θ : ℝ) :
     IsBrownianGibbs (ι := ι) θ (wienerMeasure.map (brownianLine θ)) := by
   have : SigmaCompactSpace (Ici (0 : ℝ)) :=
-    isClosed_Ici.isClosedEmbedding_subtypeVal.sigmaCompactSpace
+    isClosed_Ici.sigmaCompactSpace
   have hX := (continuous_brownianLine (ι := ι) θ).measurable
   refine (isBrownianGibbs_map_iff hX).2 ⟨ae_of_all _ fun ω ↦ .of_strictAnti fun t ↦
     Subsingleton.strictAnti _, fun k l hkl a b hab h F hF ⟨C, hC⟩ ↦ ?_⟩
@@ -139,9 +141,9 @@ theorem isBrownianGibbs_map_wienerMeasure [Subsingleton ι] (θ : ℝ) :
     (hF.comp ((continuous_uncurry_bridgeEnsemble (a : ℝ) (a + s) θ).comp
       (f := fun p : (ℝ × ℝ) × C(I, ℝ) ↦ (((fun _ : Icc k l ↦ p.1.1), fun _ ↦ p.1.2), fun _ ↦ p.2))
       (by fun_prop)).measurable).stronglyMeasurable
-  have hle : (exteriorSigma k l (a : ℝ) (a + s)).comap (brownianLine (ι := ι) θ) ≤
+  have hle : (exteriorEvents k l (a : ℝ) (a + s)).comap (brownianLine (ι := ι) θ) ≤
       (inferInstance : MeasurableSpace C(ℝ≥0, ℝ)) :=
-    (MeasurableSpace.comap_mono exteriorSigma_le).trans hX.comap_le
+    (MeasurableSpace.comap_mono exteriorEvents_le).trans hX.comap_le
   have hends := (measurable_brownianLine_eval θ k l (a := a) (b := a + s) (t := a)
     fun h ↦ h.1.false).prodMk (measurable_brownianLine_eval θ k l (a := a) (b := a + s)
       (t := a + s) fun h ↦ by simp at h)
@@ -151,7 +153,7 @@ theorem isBrownianGibbs_map_wienerMeasure [Subsingleton ι] (θ : ℝ) :
     .of_bound (hG.comp_measurable ((hends.mono hle le_rfl).prodMk hbridge)).aestronglyMeasurable C
       (ae_of_all _ fun ω ↦ hC _)
   have hcond := Probability.condExp_comp_prodMk_ae_eq_integral_of_indep hle hends
-    hbridge (indep_standardBrownianBridgePathOn_exteriorSigma θ hkl a s) hG hint
+    hbridge (indep_standardBrownianBridgePathOn_exteriorEvents θ hkl a s) hG hint
   simp only [restrictLines_brownianLine θ]
   refine hcond.trans (ae_of_all _ fun ω ↦ ?_)
   have hlaw := (hasLaw_bridgeEnsemble a (a + s) θ (fun _ : Icc k l ↦ √θ * ω a)
