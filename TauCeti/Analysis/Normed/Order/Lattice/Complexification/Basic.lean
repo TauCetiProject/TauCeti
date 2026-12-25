@@ -85,11 +85,9 @@ private theorem re_smul_add_im_smul_le_inv_smul_sum_abs {n : ℕ}
     simpa using congrArg Complex.im hce
   have key : r • (β.re • x + β.im • y) = ∑ j, c j • ℓ j := by
     simp only [hℓ_def, smul_add, Finset.sum_add_distrib, smul_smul, ← Finset.sum_smul, hre, him]
-  have hle : ∑ j, c j • ℓ j ≤ ∑ j, |ℓ j| := Finset.sum_le_sum fun j _ ↦ by
-    calc c j • ℓ j ≤ |c j • ℓ j| := le_abs_self _
-      _ = |c j| • |ℓ j| := TauCeti.abs_smul _ _
-      _ ≤ (1 : ℝ) • |ℓ j| := smul_le_smul_of_nonneg_right (hc j) (abs_nonneg _)
-      _ = |ℓ j| := one_smul ℝ _
+  have hle : ∑ j, c j • ℓ j ≤ ∑ j, |ℓ j| := by
+    simpa using Finset.sum_smul_le_sum_smul_add_smul_sum_abs Finset.univ
+      (b := c) (c := 0) (δ := 1) (fun j _ ↦ by simpa using hc j) ℓ
   calc β.re • x + β.im • y = r⁻¹ • r • (β.re • x + β.im • y) := (inv_smul_smul₀ hr.ne' _).symm
     _ ≤ r⁻¹ • ∑ j, |ℓ j| := by
         rw [key]
