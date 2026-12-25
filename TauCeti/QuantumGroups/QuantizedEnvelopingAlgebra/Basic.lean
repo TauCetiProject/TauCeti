@@ -69,8 +69,8 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   `TauCeti.QuantizedEnvelopingAlgebra.reverse` is word reversal as a linear automorphism of `U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.halfEquiv`: the isomorphism of half algebras along
   `CartanDatum.Hom`, compatible with `map` by `map_negativeHalf` and `map_positiveHalf`.
-* `TauCeti.QuantizedEnvelopingAlgebra.k_mul_positiveHalf`, `positiveHalf_mul_k`: moving `K_y` past
-  an element of the positive half.
+* `TauCeti.QuantizedEnvelopingAlgebra.k_mul_positiveHalf`, `positiveHalf_mul_k`,
+  `k_mul_negativeHalf`: moving `K_y` past an element of the positive or the negative half.
 
 The opposite-algebra construction of reversal follows the pattern of
 `TauCeti.KLR.QuiverHeckeAlgebra.reverseOpEquiv`.
@@ -979,6 +979,18 @@ noncomputable def chevalleyInvolution :
     (z : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
     chevalleyInvolution D q (positiveHalf D q z) = negativeHalf D q z := by
   rw [← chevalleyInvolution_negativeHalf, chevalleyInvolution_chevalleyInvolution]
+
+/-- Moving `K_y` from left to right past an element of the negative half rescales each generator
+`θᵢ` by `q^(-⟨αᵢ, y⟩)`. -/
+theorem k_mul_negativeHalf (y : Y) (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    k D q y * negativeHalf D q x =
+      negativeHalf D q (halfScale _ (cartanBraiding_symm D q) (torusScale D q y) x) *
+        k D q y := by
+  have h := congrArg (chevalleyInvolution D q) (k_mul_positiveHalf_mul_k_neg D q (-y) x)
+  simp only [map_mul, chevalleyInvolution_k, chevalleyInvolution_positiveHalf, neg_neg] at h
+  rw [show torusScale D q y = fun i => q ^ D.pairing (D.root i) (-y) from
+    funext fun i => by rw [torusScale_apply, map_neg], ← h, mul_assoc _ (k D q (-y)), k_neg_mul_k,
+    mul_one]
 
 /-- The Chevalley involution carries `u` into `U⁻` if and only if `u ∈ U⁺`. -/
 theorem chevalleyInvolution_mem_range_negativeHalf_iff

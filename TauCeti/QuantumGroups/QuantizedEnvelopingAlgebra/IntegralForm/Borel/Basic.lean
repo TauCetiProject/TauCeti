@@ -49,7 +49,7 @@ theorem specializedToral_mem_of_toralBinomial_mem {S : Subalgebra k (IntegralFor
     rw [Subalgebra.mem_comap, Subalgebra.mem_restrictScalars, toSpecialized_apply]
   have hle : integralFormTorus D K ≤
       ((S.restrictScalars ℤ[T;T⁻¹]).comap (toSpecialized D k)).map (integralForm D K).val :=
-    integralFormTorus_le_of_toralBinomial_mem hv fun y c n =>
+    integralFormTorus_le_of_toralBinomial_mem hv.sub_inv_ne_zero fun y c n =>
       ⟨⟨_, toralBinomial_mem_integralForm y c n⟩,
         (hmem _).2 (by rw [← specializedToralBinomial_def]; exact h y c n), rfl⟩
   have key {u : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hu : u ∈ integralForm D K)

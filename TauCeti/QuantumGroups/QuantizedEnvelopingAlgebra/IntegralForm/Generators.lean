@@ -62,7 +62,8 @@ private theorem integralForm_le_of_mem (hv : IsGenericQuantumParameter (laurentP
       (f D (laurentParameter K) i) n ∈ S)
     (hT : ∀ y c n, toralBinomial D (laurentParameter K) (laurentParameter K) y c n ∈ S) :
     integralForm D K ≤ S := by
-  have hle : integralFormTorus D K ≤ S := integralFormTorus_le_of_toralBinomial_mem hv hT
+  have hle : integralFormTorus D K ≤ S :=
+    integralFormTorus_le_of_toralBinomial_mem hv.sub_inv_ne_zero hT
   exact integralForm_le D K ((integralFormGenerators_subset_iff D K).mpr
     ⟨hE, hF, fun y => hle (k_mem_integralFormTorus D y),
       fun _ n => hle (simpleToralBinomial_mem_integralFormTorus D (.inl hv) n), hT⟩)

@@ -37,8 +37,9 @@ before they are specialized.
 
 ## Main results
 
-* `specializedToralBinomial_mul_specializedDividedF`: the commutation of `[K_y; c choose m]` with
-  `Fᵢ^(n)`.
+* `specializedToralBinomial_mul_specializedDividedF`,
+  `specializedDividedE_mul_specializedToralBinomial`: the commutation of `[K_y; c choose m]` with
+  `Fᵢ^(n)` and `Eᵢ^(n)`.
 * `specializedToralValue_eq_laurentEval`, `specializedToralValue_eq`: `specializedToralValue` in
   terms of the image `q` of `v`, over a commutative ring and over a field.
 * `isGenericQuantumParameter_laurentParameter_pow_symmetrizer`: `vᵢ` is generic in every field into
@@ -193,6 +194,15 @@ theorem specializedToralBinomial_mul_specializedDividedF (y : Y) (c : ℤ) (m : 
   rw [specializedToralBinomial_def, specializedToralBinomial_def, specializedDividedF_def,
     Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul]
   exact congrArg _ (Subtype.ext (toralBinomial_mul_quantumDividedPower_f _ _ _ _ _ _))
+
+/-- `Eᵢ^(n) [K_y; c choose m] = [K_y; c - n⟨αᵢ, y⟩ choose m] Eᵢ^(n)` in `U_R`. -/
+theorem specializedDividedE_mul_specializedToralBinomial (y : Y) (c : ℤ) (m : ℕ) (i : ι) (n : ℕ) :
+    specializedDividedE D R i n * specializedToralBinomial D R y c m =
+      specializedToralBinomial D R y (c - n * D.pairing (D.root i) y) m *
+        specializedDividedE D R i n := by
+  rw [specializedToralBinomial_def, specializedToralBinomial_def, specializedDividedE_def,
+    Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul]
+  exact congrArg _ (Subtype.ext (quantumDividedPower_e_mul_toralBinomial _ _ _ _ _ _))
 
 /-- `[K_y; c + 1 choose t + 1] = v^(t+1) [K_y; c choose t + 1] + v^(t-c) K_y⁻¹ [K_y; c choose t]` in
 the specialized integral form. This is the base change of `toralBinomial_add_one`. -/
