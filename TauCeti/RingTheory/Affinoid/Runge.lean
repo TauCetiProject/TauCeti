@@ -38,6 +38,11 @@ subdomain `U ⊆ Sp A` gives a Runge immersion into `U`. The Gerritzen–Grauert
 every locally closed immersion becomes a Runge immersion over the members of a finite rational
 covering of the target.
 
+By density, every Laurent domain of the target of a Runge immersion `φ : A → B` is cut out by
+images of elements of `A`, so it is the inverse image of a Laurent domain of `Sp A`. Applied to
+the inclusion of a Weierstrass domain, this shows that a Laurent (Weierstrass) domain of a
+Weierstrass domain of `Sp A` is a Laurent (Weierstrass) domain of `Sp A`.
+
 ## Main definitions
 
 * `TauCeti.IsRungeImmersion φ`: `φ : A → B` is a Runge immersion.
@@ -54,11 +59,20 @@ covering of the target.
 * `TauCeti.IsRungeImmersion.baseChange`: Runge immersions are stable under affinoid pushouts.
 * `TauCeti.IsRungeImmersion.exists_preimage`: the restriction of a Runge immersion over an
   affinoid subdomain of the target is a Runge immersion.
+* `TauCeti.IsRungeImmersion.exists_laurentDomain_comp_eq`: Laurent domains of the target of a
+  Runge immersion are inverse images of Laurent domains of its source.
+* `TauCeti.IsAffinoidSubdomainMap.exists_comp_inter_laurentDomain`: a Laurent domain of an
+  affinoid subdomain `U` whose inclusion is a Runge immersion is `U` intersected with a Laurent
+  domain.
+* `TauCeti.IsAffinoidSubdomainMap.exists_comp_laurentDomain_append`: a Laurent (Weierstrass)
+  domain of a Weierstrass domain is a Laurent (Weierstrass) domain.
 
 ## References
 
 * S. Bosch, *Lectures on Formal and Rigid Geometry*, Lecture Notes in Math. 2105, Springer,
   2014, §4.2, Definition 5, Remark 6 and Proposition 7.
+* [Bosch, Güntzer, Remmert, *Non-Archimedean Analysis*][bosch-guntzer-remmert], §7.2.4, for
+  transitivity of Weierstrass and Laurent domains.
 -/
 
 public section
@@ -373,5 +387,70 @@ theorem IsRungeImmersion.exists_preimage (hA : IsAffinoidAlgebra K A) {ψ : A �
   rw [AlgHom.comp_assoc, hsq, ← AlgHom.comp_assoc, hθ.lift_comp, hβγ]
 
 end BaseChange
+
+section LaurentDomain
+
+variable {A : Type u} [CommRing A] [Algebra K A] {r s : ℕ}
+
+/-- **Laurent domains descend along Runge immersions.** If `φ : A → B` is a Runge immersion, every
+Laurent domain `L(f, g⁻¹)` of `Sp B` is the Laurent domain `L(φ f', (φ g')⁻¹)` for families `f'`,
+`g'` in `A` of the same lengths, that is, the inverse image of the Laurent domain `L(f', g'⁻¹)` of
+`Sp A`. In particular every Weierstrass domain of `Sp B` is the inverse image of a Weierstrass
+domain of `Sp A`. -/
+theorem IsRungeImmersion.exists_laurentDomain_comp_eq (hA : IsAffinoidAlgebra K A)
+    {B : Type*} [CommRing B] [Algebra K B] {φ : A →ₐ[K] B} (hφ : IsRungeImmersion φ)
+    (f : Fin r → B) (g : Fin s → B) :
+    ∃ (f' : Fin r → A) (g' : Fin s → A),
+      laurentDomain K (φ ∘ f') (φ ∘ g') = laurentDomain K f g := by
+  have hB := hφ.isAffinoidAlgebra
+  let := hA.residueNormedCommRing
+  let := hA.residueNormedAlgebra
+  have := hA.isUltrametricDist_residueNormedCommRing
+  have := hA.completeSpace_residueNormedCommRing
+  let := hB.residueNormedCommRing
+  let := hB.residueNormedAlgebra
+  have := hB.isUltrametricDist_residueNormedCommRing
+  have := hB.completeSpace_residueNormedCommRing
+  exact hB.exists_laurentDomain_comp_eq_of_denseRange
+    ((isRungeImmersion_iff_denseRange hA hB).mp hφ) f g
+
+variable {W C : Type u} [CommRing W] [Algebra K W] [CommRing C] [Algebra K C]
+
+/-- **Laurent domains of a Runge subdomain are cut out by Laurent domains.** Let `ι : A → W`
+represent an affinoid subdomain `U ⊆ Sp A` and be a Runge immersion, as the inclusion of a
+Weierstrass domain is. If `ψ : W → C` represents a Laurent domain `L(h, g⁻¹)` of `Sp W`, then
+`ψ ∘ ι` represents the intersection of `U` with a Laurent domain `L(h', g'⁻¹)` of `Sp A` given by
+as many functions. -/
+theorem IsAffinoidSubdomainMap.exists_comp_inter_laurentDomain (hA : IsAffinoidAlgebra K A)
+    {ι : A →ₐ[K] W} {U : Set (MaximalSpectrum A)} (hι : IsAffinoidSubdomainMap ι U)
+    (hιR : IsRungeImmersion ι) {ψ : W →ₐ[K] C} {h : Fin r → W} {g : Fin s → W}
+    (hψ : IsAffinoidSubdomainMap ψ (laurentDomain K h g)) :
+    ∃ (h' : Fin r → A) (g' : Fin s → A),
+      IsAffinoidSubdomainMap (ψ.comp ι) (U ∩ laurentDomain K h' g') := by
+  obtain ⟨h', g', hhg⟩ := hιR.exists_laurentDomain_comp_eq hA h g
+  refine ⟨h', g', ?_⟩
+  -- `ψ ∘ ι` represents the image of `L(ι h', (ι g')⁻¹)`, the inverse image of `L(h', g'⁻¹)`.
+  have hc := hι.comp hA hψ
+  rwa [← hhg, ← hι.isAffinoidAlgebra.preimage_maximalSpectrumComap_laurentDomain,
+    Set.image_preimage_eq_inter_range, hι.range_maximalSpectrumComap hA, Set.inter_comm] at hc
+
+/-- **Laurent domains of Weierstrass domains are Laurent domains.** If `ι : A → W` represents the
+Weierstrass domain `{x ∈ Sp A : |f(x)| ≤ 1}` and `ψ : W → C` represents a Laurent domain
+`L(h, g⁻¹)` of `Sp W`, then `ψ ∘ ι` represents the Laurent domain
+`{x ∈ Sp A : |f(x)| ≤ 1, |h'(x)| ≤ 1, |g'(x)| ≥ 1}` for families `h'`, `g'` in `A` of the lengths
+of `h`, `g`. In particular a Weierstrass domain of a Weierstrass domain is a Weierstrass domain. -/
+theorem IsAffinoidSubdomainMap.exists_comp_laurentDomain_append (hA : IsAffinoidAlgebra K A)
+    {k : ℕ} {f : Fin k → A} {ι : A →ₐ[K] W} (hι : IsAffinoidSubdomainMap ι (laurentDomain K f ![]))
+    {ψ : W →ₐ[K] C} {h : Fin r → W} {g : Fin s → W}
+    (hψ : IsAffinoidSubdomainMap ψ (laurentDomain K h g)) :
+    ∃ (h' : Fin r → A) (g' : Fin s → A),
+      IsAffinoidSubdomainMap (ψ.comp ι) (laurentDomain K (Fin.append f h') g') := by
+  obtain ⟨h', g', hc⟩ := hι.exists_comp_inter_laurentDomain hA hι.isRungeImmersion hψ
+  refine ⟨h', g', ?_⟩
+  convert hc using 1
+  ext x
+  simp [Fin.forall_fin_add, and_assoc]
+
+end LaurentDomain
 
 end TauCeti

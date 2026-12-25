@@ -60,7 +60,7 @@ def mappingConeTriangle : (dgNerve R (CochainComplex C ℤ)) _⦋2⦌ :=
 /-- The triangle `A → 0 → B` with zero long edge and zero homotopy. -/
 def zeroTriangle (A B : CochainComplex C ℤ) : (dgNerve R (CochainComplex C ℤ)) _⦋2⦌ :=
   DGNerve.Simplex.mk₂ (0 : dgCycles R A (0 : CochainComplex C ℤ))
-    (0 : dgCycles R (0 : CochainComplex C ℤ) B) 0 0 (by simp [dgCompZero_def])
+    (0 : dgCycles R (0 : CochainComplex C ℤ) B) 0 0 (by simp)
 
 /-- The triangle through zero has zero long edge. -/
 @[simp]

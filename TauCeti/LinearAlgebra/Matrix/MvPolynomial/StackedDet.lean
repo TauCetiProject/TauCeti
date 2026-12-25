@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
+import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Stacked determinants under two-sided matrix substitutions
@@ -34,6 +37,8 @@ Across a family of variable matrices indexed by `τ : Φ`, for `e : a ⊕ N ≃ 
 
 * `Matrix.map_stackedDet`, `Matrix.aeval_stackedDet`, `Matrix.mvPolynomialSubst_stackedDet`:
   coefficient maps, evaluation, and determinant scaling of `stackedDet`.
+* `Matrix.stackedDet_submatrix_one`: the stacked determinant of the standard frame `(1 0)`, the
+  matrix of some rows of the identity, is a minor of the variable matrix.
 * `TauCeti.map_stackedDetAt`, `TauCeti.aeval_stackedDetAt`,
   `TauCeti.familyMvPolynomialSubst_stackedDetAt`, `TauCeti.map_stackedDetProd`,
   `TauCeti.aeval_stackedDetProd`, `TauCeti.familyMvPolynomialSubst_stackedDetProd`:
@@ -47,6 +52,8 @@ Adapted from `New.Rows.stackedDet` in `src/New/OneLift/ComparisonOperator/Exchan
 `src/New/OneLift/ComparisonOperator/DeterminantProducts.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) at revision
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
+`Matrix.stackedDet_submatrix_one` is adapted from `New.Rows.stackedDet_standardFrame` in
+`grh/src/New/Determinant/Exchange/ExplicitMatching.lean` of the same revision.
 -/
 
 public section
@@ -143,6 +150,16 @@ theorem mvPolynomialSubst_stackedDet [Fintype a] [DecidableEq a] [Fintype N] [De
   simp only [det_mul, ← RingHom.mapMatrix_apply, ← RingHom.map_det, det_fromBlocks_zero₂₁,
     det_one, one_mul, det_submatrix_equiv_self, smul_eq_C_mul, map_mul, stackedDet_def]
   ring
+
+/-- The stacked determinant of the standard frame `(1 0)`, the rows `e ∘ inl` of the identity, over
+the variable matrix `X` is the minor of `X` in all rows and the columns `e ∘ inr`. -/
+@[simp]
+theorem stackedDet_submatrix_one [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
+    [DecidableEq L] (e : a ⊕ N ↪ L) :
+    stackedDet ((1 : Matrix L L R).submatrix (e ∘ Sum.inl) id) e =
+      mvPolynomialMinor R id (e ∘ Sum.inr) := by
+  rw [stackedDet_def, map_submatrix_one, det_submatrix_fromRows_submatrix_one,
+    mvPolynomialMinor_eq_det_submatrix]
 
 end SingleMatrixDet
 

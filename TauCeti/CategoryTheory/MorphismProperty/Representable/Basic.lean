@@ -11,7 +11,7 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 public import TauCeti.CategoryTheory.EquivalenceRelation
 
 /-!
-# Relatively representable morphisms: descent, monomorphisms and diagonals
+# Relatively representable morphisms: descent, monomorphisms, diagonals and fibers
 
 Let `F : C ⥤ D` be a functor and let `f : X ⟶ Y` in `D` be relatively representable with respect
 to `F`. Mathlib's `MorphismProperty.relative_of_snd` shows that, for `F` full and faithful, `f`
@@ -19,11 +19,15 @@ satisfies `P.relative F` once every base change `hf.snd g` along `g : F.obj a �
 This file weakens the hypothesis when `P` descends along `Q`: it suffices that each such base
 change satisfies `P` after a further base change along a morphism satisfying `Q`. It also shows
 that a relatively representable monomorphism is relatively a monomorphism, computes the base
-changes of a relatively representable diagonal `X ⟶ X ⨯ X`, and shows that the kernel pair
+changes of a relatively representable diagonal `X ⟶ X ⨯ X`, deduces that the relative diagonals
+`X ⟶ X ×_Y X` are then relatively representable, and shows that the kernel pair
 `U ×_Y U` of a relatively representable `f : F.obj U ⟶ Y` is an internal equivalence relation on
 `U`, the diagonal when `f` is a monomorphism. Finally, relative representability is unchanged
 when the target is replaced through an equivalence `e : D ≌ D'` and `F` by a functor `F'` with
 `F ⋙ e.functor ≅ F'`.
+
+For a representable morphism `f : Z ⟶ B` of presheaves it also provides the fiber `T ×_B Z` over a
+point of `B(T)`, as an object of `C`, with its universal property in terms of points.
 
 ## Main results
 
@@ -32,10 +36,14 @@ when the target is replaced through an equivalence `e : D ≌ D'` and `F` by a f
   along `F.map p ≫ g` satisfies `P`, then `f` satisfies `P.relative F`.
 * `CategoryTheory.MorphismProperty.relative_monomorphisms_of_mono`: if `F` reflects monomorphisms,
   a relatively representable monomorphism satisfies `(monomorphisms C).relative F`.
+* `CategoryTheory.MorphismProperty.presheaf.mono_of_le`: a morphism of presheaves representable by
+  morphisms satisfying `P` is a monomorphism if every morphism satisfying `P` is.
 * `CategoryTheory.Functor.relativelyRepresentable.isPullback_diag_snd`: for `a : F.obj U ⟶ X`
   relatively representable, `b : F.obj V ⟶ X`, and `G : F.obj T ⟶ X ⨯ X` with components
   `F.map u ≫ a` and `F.map v ≫ b`, the base change of the diagonal of `X` along `G` is the base
   change of `(fst, snd) : U ×_X V ⟶ U ⨯ V` along `(u, v) : T ⟶ U ⨯ V`.
+* `CategoryTheory.Functor.relativelyRepresentable.pullback_diagonal`: if the diagonal of `X` is
+  relatively representable, so is the relative diagonal `X ⟶ X ×_Y X` of every `g : X ⟶ Y`.
 * `CategoryTheory.Functor.relativelyRepresentable.ofPairHom_iff`: for `f : F.obj U ⟶ Y`
   relatively representable, the kernel pair `U ×_Y U` relates `u` to `v` exactly when
   `F.map u ≫ f = F.map v ≫ f`.
@@ -56,6 +64,11 @@ when the target is replaced through an equivalence `e : D ≌ D'` and `F` by a f
 * `CategoryTheory.Functor.relativelyRepresentable.of_isRepresentable`: when `C` has pullbacks,
   every morphism between representable presheaves is relatively representable. Hence a pullback
   of representable presheaves over a representable presheaf is representable.
+* `CategoryTheory.Functor.relativelyRepresentable.fiber`,
+  `CategoryTheory.Functor.relativelyRepresentable.fiberLift` and
+  `CategoryTheory.Functor.relativelyRepresentable.fiber_hom_ext`: the fiber of a representable
+  morphism `f : Z ⟶ B` of presheaves over a point of `B`, the morphism into it determined by a
+  point of `Z`, and extensionality for such morphisms.
 -/
 
 public section
@@ -99,6 +112,13 @@ theorem relative_monomorphisms_of_mono {C : Type*} [Category* C] {D : Type*} [Ca
     (hf : F.relativelyRepresentable f) : (monomorphisms C).relative F f :=
   ⟨hf, fun _ _ _ _ _ h ↦ have := h.mono_snd_of_mono; F.mono_of_mono_map ‹_›⟩
 
+/-- A morphism of presheaves representable by morphisms satisfying `P` is a monomorphism if every
+morphism satisfying `P` is. Mathlib's `presheaf_mono_of_le` is the case of a representable
+source. -/
+theorem presheaf.mono_of_le {C : Type u₁} [Category.{v₁} C] {P : MorphismProperty C}
+    {F G : Cᵒᵖ ⥤ Type v₁} {f : F ⟶ G} (hf : P.presheaf f) (hP : P ≤ monomorphisms C) : Mono f :=
+  presheaf_monomorphisms_le_monomorphisms _ (relative_monotone hP _ hf)
+
 end MorphismProperty
 
 namespace Functor.relativelyRepresentable
@@ -118,6 +138,16 @@ theorem map_diag_snd_comp_eq (hu : G ≫ prod.fst = F.map u ≫ a)
   simp only [Category.assoc, Limits.diag, prod.lift_fst, prod.lift_snd, Category.comp_id, hu,
     hv] at e₁ e₂
   simpa using e₁.symm.trans e₂
+
+include hX in
+/-- If the diagonal `X ⟶ X ⨯ X` is relatively representable, so is the relative diagonal
+`X ⟶ X ×_Y X` of every morphism `g : X ⟶ Y`: it is the base change of the diagonal of `X` along
+the monomorphism `X ×_Y X ⟶ X ⨯ X`. Adapted from David Roe's
+[Tau Ceti PR #48078](https://github.com/TauCetiProject/TauCeti/pull/48078). -/
+theorem pullback_diagonal {Y : D} (g : X ⟶ Y) [HasPullback g g] :
+    F.relativelyRepresentable (pullback.diagonal g) :=
+  MorphismProperty.of_isPullback (IsPullback.of_horiz_isIso_mono (fst := 𝟙 X)
+    (g := prod.lift (pullback.fst g g) (pullback.snd g g)) ⟨by ext <;> simp⟩) hX
 
 /-- Let `a : F.obj U ⟶ X` be relatively representable, `b : F.obj V ⟶ X`, and let
 `G : F.obj T ⟶ X ⨯ X` have components `F.map u ≫ a` and `F.map v ≫ b`. Then the base change of the
@@ -280,6 +310,93 @@ lemma isRepresentable_of_isPullback {P F G H : Cᵒᵖ ⥤ Type v₁} {fst : P �
     h.of_iso (Iso.refl _) (Iso.refl _) G.reprW.symm (Iso.refl _) (by simp) (by simp) (by simp)
       (by simp)
   exact .mk' (h'.isoIsPullback _ _ h₂)
+
+end Functor.relativelyRepresentable
+
+namespace Functor.relativelyRepresentable
+
+universe v u
+
+open Opposite
+
+variable {C : Type u} [Category.{v} C] {Z B : Cᵒᵖ ⥤ Type v} {f : Z ⟶ B}
+  (hf : yoneda.relativelyRepresentable f)
+
+section Fiber
+
+variable {T : C} (a : B.obj (op T))
+
+/-- The fiber `T ×_B Z` of a representable morphism `f : Z ⟶ B` over a point `a` of `B(T)`. -/
+noncomputable abbrev fiber : C := hf.pullback (yonedaEquiv.symm a)
+
+/-- The projection `T ×_B Z ⟶ T` of the fiber over a point of `B(T)`. -/
+noncomputable abbrev fiberSnd : hf.fiber a ⟶ T := hf.snd (yonedaEquiv.symm a)
+
+/-- The projection `T ×_B Z ⟶ Z` of the fiber over a point of `B(T)`, as a point of `Z`. -/
+noncomputable def fiberFst : Z.obj (op (hf.fiber a)) := yonedaEquiv (hf.fst (yonedaEquiv.symm a))
+
+/-- The Yoneda morphism of `fiberFst` is Mathlib's first projection. -/
+@[simp]
+theorem yonedaEquiv_symm_fiberFst :
+    yonedaEquiv.symm (hf.fiberFst a) = hf.fst (yonedaEquiv.symm a) :=
+  yonedaEquiv.symm_apply_apply _
+
+/-- The two projections of the fiber over `a` agree in `B`. -/
+@[simp]
+theorem app_fiberFst : f.app _ (hf.fiberFst a) = B.map (hf.fiberSnd a).op a := by
+  rw [fiberFst, ← yonedaEquiv_comp, hf.w, ← yonedaEquiv_naturality, Equiv.apply_symm_apply]
+
+variable {a} {S S' : C}
+
+/-- The morphism `S ⟶ T ×_B Z` determined by `g : S ⟶ T` and a point `z` of `Z(S)` with the same
+image in `B(S)`. -/
+noncomputable def fiberLift (g : S ⟶ T) (z : Z.obj (op S)) (h : f.app _ z = B.map g.op a) :
+    S ⟶ hf.fiber a :=
+  hf.lift (yonedaEquiv.symm z) g (by
+    rw [yonedaEquiv_symm_naturality_right, h, yonedaEquiv_symm_naturality_left])
+
+variable (g : S ⟶ T) (z : Z.obj (op S)) (h : f.app _ z = B.map g.op a)
+
+@[reassoc (attr := simp)]
+theorem fiberLift_snd : hf.fiberLift g z h ≫ hf.fiberSnd a = g :=
+  hf.lift_snd _ _ _
+
+/-- The lift composed with Mathlib's first projection is the Yoneda morphism of the point. -/
+@[reassoc (attr := simp)]
+theorem yoneda_map_fiberLift_fst :
+    yoneda.map (hf.fiberLift g z h) ≫ hf.fst (yonedaEquiv.symm a) = yonedaEquiv.symm z :=
+  hf.lift_fst _ _ _
+
+@[simp]
+theorem map_fiberLift_fiberFst : Z.map (hf.fiberLift g z h).op (hf.fiberFst a) = z := by
+  rw [fiberFst, yonedaEquiv_naturality, fiberLift, hf.lift_fst, Equiv.apply_symm_apply]
+
+/-- Morphisms into the fiber are determined by their two components. -/
+theorem fiber_hom_ext {k l : S ⟶ hf.fiber a} (h₁ : k ≫ hf.fiberSnd a = l ≫ hf.fiberSnd a)
+    (h₂ : Z.map k.op (hf.fiberFst a) = Z.map l.op (hf.fiberFst a)) : k = l := by
+  refine hf.hom_ext (yonedaEquiv.injective ?_) h₁
+  simpa only [fiberFst, yonedaEquiv_naturality] using h₂
+
+/-- Every morphism into the fiber is the lift of its components. -/
+@[simp]
+theorem fiberLift_eta (k : S ⟶ hf.fiber a) :
+    hf.fiberLift (k ≫ hf.fiberSnd a) (Z.map k.op (hf.fiberFst a))
+      (by simp [NatTrans.naturality_apply]) = k :=
+  hf.fiber_hom_ext (by simp) (by simp)
+
+/-- The two projections of the fiber lift to the identity. -/
+@[simp]
+theorem fiberLift_fiberSnd_fiberFst :
+    hf.fiberLift (hf.fiberSnd a) (hf.fiberFst a) (hf.app_fiberFst a) = 𝟙 _ :=
+  hf.fiber_hom_ext (by simp) (by simp)
+
+@[reassoc]
+theorem comp_fiberLift (k : S' ⟶ S) :
+    k ≫ hf.fiberLift g z h = hf.fiberLift (k ≫ g) (Z.map k.op z)
+      (by simp [NatTrans.naturality_apply, h]) :=
+  hf.fiber_hom_ext (by simp) (by simp)
+
+end Fiber
 
 end Functor.relativelyRepresentable
 

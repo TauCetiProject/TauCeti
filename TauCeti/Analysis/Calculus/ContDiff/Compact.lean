@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.Compactness.Compact
+public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Normed.Group.Bounded
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Differentiability on compact sets
@@ -16,7 +18,10 @@ import Mathlib.Analysis.Normed.Group.Bounded
 Local eventual `C^n` regularity admits a common eventual threshold on a compact set
 (`IsCompact.eventually_forall_contDiffAt_of_eventually_contDiffOn`). A map that is `C^n`,
 `1 ≤ n`, at every point of a compact set has bounded derivative on it
-(`IsCompact.exists_norm_fderiv_le`).
+(`IsCompact.exists_norm_fderiv_le`). A map that is `C^n`, `2 ≤ n`, on an open set containing a
+compact set has its first two derivatives uniformly bounded on some thickening of the compact set
+inside the open set
+(`IsCompact.exists_thickening_subset_and_norm_fderiv_le_and_norm_iteratedFDeriv_le`).
 
 ## References
 
@@ -26,7 +31,7 @@ Local eventual `C^n` regularity admits a common eventual threshold on a compact 
 
 public section
 
-open Set Filter
+open Set Filter Metric
 open scoped Topology NNReal
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
@@ -61,3 +66,22 @@ theorem IsCompact.exists_norm_fderiv_le {f : E → F} {K : Set E}
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn fun x hx ↦
     ((hf x hx).continuousAt_fderiv (zero_lt_one.trans_le hn).ne').continuousWithinAt
   exact ⟨M.toNNReal, fun x hx ↦ (hM x hx).trans (Real.le_coe_toNNReal M)⟩
+
+/-- **Uniform bounds on the first two derivatives near a compact set.** If `f` is `C^n`, with
+`2 ≤ n`, on an open set `Ω` containing a compact set `K`, then there are `δ > 0` and a constant
+`M` such that the `δ`-thickening of `K` lies in `Ω` and both `‖fderiv 𝕜 f‖` and
+`‖iteratedFDeriv 𝕜 2 f‖` are at most `M` on it. -/
+theorem IsCompact.exists_thickening_subset_and_norm_fderiv_le_and_norm_iteratedFDeriv_le
+    {f : E → F} {Ω K : Set E} (hK : IsCompact K) (hΩ : IsOpen Ω) (hKΩ : K ⊆ Ω) (hn : 2 ≤ n)
+    (hf : ContDiffOn 𝕜 n f Ω) :
+    ∃ δ > 0, ∃ M : ℝ≥0, thickening δ K ⊆ Ω ∧
+      ∀ y ∈ thickening δ K, ‖fderiv 𝕜 f y‖ ≤ M ∧ ‖iteratedFDeriv 𝕜 2 f y‖ ≤ M := by
+  have h₁ : ContinuousOn (fderiv 𝕜 f) Ω :=
+    (hf.fderiv_of_isOpen hΩ (m := 1) (by exact_mod_cast hn)).continuousOn
+  have h₂ : ContinuousOn (iteratedFDeriv 𝕜 2 f) Ω :=
+    (hf.continuousOn_iteratedFDerivWithin (by exact_mod_cast hn) hΩ.uniqueDiffOn).congr
+      fun _ hx ↦ (iteratedFDerivWithin_of_isOpen 2 hΩ hx).symm
+  obtain ⟨δ, hδ, M, hδΩ, hM⟩ :=
+    hK.exists_thickening_subset_and_norm_le_of_continuousOn hΩ hKΩ (h₁.prodMk h₂)
+  exact ⟨δ, hδ, M, hδΩ, fun y hy ↦
+    ⟨(norm_fst_le _).trans (hM y hy), (norm_snd_le _).trans (hM y hy)⟩⟩

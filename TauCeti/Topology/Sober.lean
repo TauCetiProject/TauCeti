@@ -25,13 +25,19 @@ open set contains all the component-generic points.
 
 In a quasi-sober space where the closure of every component-generic point has nonempty
 interior, a generization-stable subset is dense exactly when it contains all component-generic
-points.
+points, and a nowhere dense subset contains no component-generic point
+(`IsNowhereDense.disjoint_genericPoints`).
+
+Even without `T₀`, the component-generic points of a quasi-sober space are the points which are
+maximal for the specialization preorder (`TauCeti.isMax_iff_mem_genericPoints`).
 
 In a sober space, `x ↦ closure {x}` is a bijection from component-generic points onto
 irreducible components. For a continuous map between sober spaces, bijections on
 component-generic points are therefore equivalent to bijections on irreducible components by
 closure of image; a continuous generalizing map between quasi-sober spaces sends irreducible
-components onto irreducible components by closure of image. Bijections on component-generic
+components onto irreducible components by closure of image, and, when the target is irreducible,
+every component-generic point to its generic point; its fibre over that generic point is then
+dense (`GeneralizingMap.dense_preimage_genericPoint`). Bijections on component-generic
 points restrict along open embeddings, and can be checked on an open cover of the target and its
 inverse-image cover of the source; this permits component labels obtained on affine charts to be
 glued. For a generalizing map, such as a flat morphism of schemes, a bijection on irreducible
@@ -61,27 +67,32 @@ theorem Continuous.exists_mem_genericPoints_specializes_apply_eq {Y : Type*}
   exact ⟨_, (genericPoints.ofComponent C).property, hη,
     (inseparable_iff_closure_eq.mpr ((hη.map hf).closure_eq_of_mem_genericPoints hx)).eq⟩
 
+attribute [local instance] specializationPreorder in
+/-- In a quasi-sober space, the points which are maximal for the specialization preorder, that is,
+the points of codimension zero, are exactly the generic points of the irreducible components. A
+maximal point has the closure of the generic point of its irreducible component. -/
+theorem TauCeti.isMax_iff_mem_genericPoints [QuasiSober X] {x : X} :
+    IsMax x ↔ x ∈ genericPoints X := by
+  refine ⟨fun h ↦ ?_, fun hx y hxy ↦ specializes_iff_closure_subset.mpr
+    (Specializes.closure_eq_of_mem_genericPoints hxy hx).le⟩
+  let C : irreducibleComponents X :=
+    ⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩
+  have hη := (genericPoints.isGenericPoint_ofComponent C).specializes mem_irreducibleComponent
+  rw [genericPoints, mem_ofPred_eq, hη.closure_subset.antisymm (h hη).closure_subset,
+    (genericPoints.isGenericPoint_ofComponent C).def]
+  exact C.property
+
 namespace TauCeti
 
 variable [QuasiSober X] [T0Space X]
 
+attribute [local instance] specializationPreorder in
 /-- In a sober space, the generic points of irreducible components are exactly the points
 with no proper generization. -/
 theorem mem_genericPoints_iff {x : X} :
     x ∈ genericPoints X ↔ ∀ y : X, y ⤳ x → y = x := by
-  constructor
-  · intro hx y hy
-    exact (inseparable_iff_closure_eq.mpr
-      (hy.closure_eq_of_mem_genericPoints hx)).eq
-  · intro hx
-    refine ⟨isIrreducible_singleton.closure, fun t ht hxt ↦ ?_⟩
-    have hgen := ht.isGenericPoint_genericPoint_closure
-    have hxmem : x ∈ t := hxt (subset_closure (mem_singleton x))
-    have heq : ht.genericPoint = x := hx _ (hgen.specializes (subset_closure hxmem))
-    calc
-      t ⊆ closure t := subset_closure
-      _ = closure {ht.genericPoint} := hgen.def.symm
-      _ = closure {x} := by rw [heq]
+  rw [← isMax_iff_mem_genericPoints]
+  exact ⟨fun h y hy ↦ (hy.antisymm (h hy)).eq, fun h y hy ↦ (h y hy).le⟩
 
 /-- In a sober space, `x ↦ closure {x}` maps the component-generic points bijectively onto the
 irreducible components. -/
@@ -108,6 +119,15 @@ theorem Dense.genericPoints_subset_of_nonempty_interior
     (hinterior : ∀ x ∈ genericPoints X, (interior (closure {x})).Nonempty)
     (hs : StableUnderGeneralization s) : genericPoints X ⊆ s :=
   fun x hx ↦ hd.mem_of_nonempty_interior_closure_singleton hs (hinterior x hx)
+
+/-- If every component-generic point has closure with nonempty interior, a nowhere dense set
+contains no component-generic point: the complement of its closure is a dense open. -/
+theorem IsNowhereDense.disjoint_genericPoints {X : Type*} [TopologicalSpace X] {Z : Set X}
+    (hinterior : ∀ x ∈ genericPoints X, (interior (closure {x})).Nonempty)
+    (hZ : IsNowhereDense Z) : Disjoint Z (genericPoints X) := by
+  have hU := isClosed_isNowhereDense_iff_compl.mp ⟨isClosed_closure, hZ.closure⟩
+  exact Set.disjoint_left.mpr fun _ hz hg ↦ hU.2.genericPoints_subset_of_nonempty_interior
+    hinterior hU.1.stableUnderGeneralization hg (subset_closure hz)
 
 /-- In a quasi-sober space where each component-generic point has closure with nonempty
 interior, a set stable under generization is dense exactly when it contains all
@@ -155,6 +175,16 @@ theorem Dense.genericPoints_subset {X : Type*} [TopologicalSpace X]
   obtain ⟨y, hyo, hyU⟩ := hU.inter_open_nonempty o ho hne
   exact (isGenericPoint_closure (x := η)).mem_open_set_iff hUo |>.mpr ⟨y, hoC hyo, hyU⟩
 
+/-- A finite dense subset of a `T₀` space contains every component-generic point. -/
+theorem Dense.genericPoints_subset_of_finite [T0Space X] {s : Set X} (hd : Dense s)
+    (hs : s.Finite) : genericPoints X ⊆ s := by
+  intro x hx
+  have h := hd x
+  rw [← biUnion_of_singleton s, hs.closure_biUnion] at h
+  obtain ⟨y, hy, hyx⟩ := mem_iUnion₂.mp h
+  have hxy := (specializes_iff_mem_closure.mpr hyx).closure_eq_of_mem_genericPoints hx
+  exact (inseparable_iff_closure_eq.mpr hxy).eq ▸ hy
+
 section Maps
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
@@ -201,6 +231,24 @@ theorem GeneralizingMap.mapsTo_genericPoints [QuasiSober Y] {f : X → Y}
   have hfx : f x ⤳ hZ.genericPoint := hx' ▸ hxx'.map hc
   exact subset_closure.trans (hη.def ▸ hfx.closure_subset)
 
+/-- A continuous generalizing map, for instance a flat morphism of schemes, sends the generic
+point of every irreducible component of its source to the generic point of an irreducible
+quasi-sober `T₀` target. -/
+theorem GeneralizingMap.apply_eq_genericPoint_of_mem_genericPoints [QuasiSober Y] [T0Space Y]
+    [IrreducibleSpace Y] {f : X → Y} (hf : GeneralizingMap f) (hc : Continuous f) {x : X}
+    (hx : x ∈ genericPoints X) : f x = genericPoint Y :=
+  (TauCeti.mem_genericPoints_iff.mp (hf.mapsTo_genericPoints hc hx) _
+    ((genericPoint_spec Y).specializes (mem_univ (f x)))).symm
+
+/-- The fibre over the generic point of a generalizing map, for instance of a flat morphism of
+schemes, into an irreducible quasi-sober space is dense: every point of the source generalizes to
+a point over the generic point. -/
+theorem GeneralizingMap.dense_preimage_genericPoint [QuasiSober Y] [IrreducibleSpace Y]
+    {f : X → Y} (hf : GeneralizingMap f) : Dense (f ⁻¹' {genericPoint Y}) := by
+  intro x
+  obtain ⟨x', hx'x, hx'⟩ := hf (genericPoint_specializes (f x))
+  exact closure_mono (singleton_subset_iff.2 hx') (specializes_iff_mem_closure.1 hx'x)
+
 /-- A continuous generalizing map between quasi-sober spaces, for instance a flat morphism of
 schemes, sends the irreducible components of its source onto irreducible components of its
 target by closure of image. -/
@@ -242,6 +290,14 @@ theorem Topology.IsOpenEmbedding.mem_genericPoints_iff {j : X → Y}
     rintro y ⟨hy, z, rfl⟩
     have hz := hpre hy
     rwa [hcl] at hz
+
+/-- An open embedding maps the component-generic points onto the component-generic points in
+its range. -/
+theorem Topology.IsOpenEmbedding.image_genericPoints {j : X → Y}
+    (hj : IsOpenEmbedding j) : j '' genericPoints X = genericPoints Y ∩ range j := by
+  have hpre : j ⁻¹' genericPoints Y = genericPoints X :=
+    Set.ext fun x ↦ hj.mem_genericPoints_iff x
+  rw [← hpre, Set.image_preimage_eq_inter_range]
 
 /-- For a continuous map between sober spaces, bijectivity on component-generic points is
 equivalent to bijectivity on irreducible components by closure of image. -/

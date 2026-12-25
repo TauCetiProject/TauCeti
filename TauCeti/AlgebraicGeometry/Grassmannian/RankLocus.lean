@@ -228,11 +228,9 @@ theorem schemeSchubertLocus_le_ker_toSchemeHom_iff_of_field
   -- the flag subspace `F_{p i + 1}` has dimension `p i + 1` after base change, and `i ≤ p i`
   have hdim : finrank K ((b.flag (p i).succ).baseChange K) = p i + 1 := by
     rw [← Basis.flag_baseChange, Basis.finrank_flag, Fin.val_succ]
-  have hle := Submodule.finrank_mono
+  have := Submodule.finrank_mono
     (inf_le_left : (b.flag (p i).succ).baseChange K ⊓ N.toSubmodule ≤ _)
-  have hi := (Fin.val_strictMono.comp hp).add_sub_le_nat
-    (show (⟨0, i.pos⟩ : Fin r) ≤ i from Fin.le_def.mpr (Nat.zero_le _))
-  simp only [Function.comp_apply] at hi
+  have := hp.val_le_val_apply i
   omega
 
 end Schubert

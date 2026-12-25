@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IntervalIntegral.Rotation
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Probability.Distributions.Gaussian.Integrable
@@ -40,8 +41,12 @@ inequalities.
   factor is the constant `‖a‖²`.
 * `TauCeti.Probability.integrable_gaussianSteinFactor`: the Stein factor is integrable under the
   standard Gaussian law if the gradient of `g` grows at most polynomially.
+* `TauCeti.Probability.integral_gaussianSteinFactor`: its mean as an integral over `t` of Gaussian
+  correlations of the gradient.
 * `ContDiff.integral_mul_comp_stdGaussian`: the covariance representation
   `E[g(Z) φ(g(Z))] = E[φ'(g(Z)) T_g(Z)]`.
+* `TauCeti.Probability.integral_gaussianSteinFactor_eq_integral_sq`: `E T_g(Z) = E g(Z)²` for
+  centred `g`.
 
 ## Implementation notes
 
@@ -421,6 +426,18 @@ theorem integrable_gaussianSteinFactor {g : E → ℝ}
   refine h.congr (.of_forall fun x ↦ ?_)
   simp only [gaussianSteinFactor_def, one_mul, integral_const_mul]
 
+/-- The mean of the Stein factor is an integral of Gaussian correlations of the gradient:
+`E T_g(Z) = ∫₀^∞ e^{-t} E⟪∇g(Z), ∇g(e^{-t} Z + √(1 - e^{-2t}) Y)⟫ dt` for independent standard
+Gaussian vectors `Z` and `Y`, if the derivative of `g` grows at most polynomially. -/
+theorem integral_gaussianSteinFactor {g : E → ℝ} (hg : ContDiff ℝ 1 g)
+    (hg' : ∃ (C : ℝ) (m : ℕ), ∀ x, ‖fderiv ℝ g x‖ ≤ C * (1 + ‖x‖) ^ m) :
+    ∫ x, gaussianSteinFactor g x ∂stdGaussian E =
+      ∫ t in Ioi 0, exp (-t) * ∫ q, ⟪gradient g q.1,
+        gradient g (exp (-t) • q.1 + √(1 - exp (-(2 * t))) • q.2)⟫
+          ∂(stdGaussian E).prod (stdGaussian E) := by
+  obtain ⟨C, m, hC⟩ := hg'
+  simpa using (integral_exp_neg_mul_eq hg contDiff_id hC (B := 1) (by simp)).symm
+
 /-- **The Gaussian covariance representation** `E[g(Z) φ(g(Z))] = E[φ'(g(Z)) T_g(Z)]` for a
 centred `C¹` function `g` with polynomially growing gradient and a `C¹` function `φ` with bounded
 derivative, `Z` standard Gaussian and `T_g` the Stein factor `gaussianSteinFactor g`. -/
@@ -447,6 +464,17 @@ theorem _root_.ContDiff.integral_mul_comp_stdGaussian {g : E → ℝ} (hg : Cont
     _ = _ := by
         refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
         simp only [k]
-        rw [sq (exp (-t)), ← exp_add, ← two_mul, mul_neg]
+        rw [exp_neg_sq, neg_mul]
+
+/-- The mean of the Stein factor of a centred function is its variance: `E T_g(Z) = E g(Z)²` for a
+centred `C¹` function `g` with polynomially growing gradient. This is the covariance
+representation `ContDiff.integral_mul_comp_stdGaussian` with `φ = id`. -/
+theorem integral_gaussianSteinFactor_eq_integral_sq {g : E → ℝ} (hg : ContDiff ℝ 1 g)
+    (hg' : ∃ (C : ℝ) (m : ℕ), ∀ x, ‖fderiv ℝ g x‖ ≤ C * (1 + ‖x‖) ^ m)
+    (hg0 : ∫ x, g x ∂stdGaussian E = 0) :
+    ∫ x, gaussianSteinFactor g x ∂stdGaussian E = ∫ x, g x ^ 2 ∂stdGaussian E := by
+  have h := hg.integral_mul_comp_stdGaussian hg' hg0 (φ := id) contDiff_id ⟨1, by simp⟩
+  simp only [id_eq, deriv_id, one_mul] at h
+  simp only [sq, h]
 
 end TauCeti.Probability

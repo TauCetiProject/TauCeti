@@ -15,8 +15,8 @@ public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.FinMeasAdditive
-import TauCeti.Analysis.InnerProductSpace.StarHom
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Integration of bounded Borel symbols against a projection-valued measure
@@ -45,13 +45,17 @@ continuous extension `LinearMap.extendOfNorm`.
 * `ProjValMeasure.integral`: the integral against `P`, a unital star algebra homomorphism.
 * `ProjValMeasure.integral_ofSimpleFunc`: the integral of a simple symbol is the finite sum of
   its values times the projections of its fibres.
-* `ProjValMeasure.sum_proj_preimage_singleton`: the projections of the fibres of a simple symbol
+* `ProjValMeasure.integral_ofSimpleFunc_map`: the integral of `g ∘ s` for a simple function `s`
+  is the combination `∑ g c • P(s ⁻¹' {c})` of the projections of its fibres.
+* `ProjValMeasure.sum_proj_preimage_singleton`: the projections of the fibres of a simple function
   sum to the identity.
 * `ProjValMeasure.eq_integral_of_continuous`: a continuous map agreeing with the integral on
   simple symbols is the integral.
 * `ProjValMeasure.integral_indicator`, `ProjValMeasure.proj_mul_integral`, and
   `ProjValMeasure.integral_mul_proj`: the integral of a measurable indicator is the projection, and
   composing a projection with an integral restricts the symbol to that set.
+* `ProjValMeasure.integral_mul_proj_of_eqOn`: if the symbol is constant on a measurable set,
+  its integral acts by that scalar on the range of the corresponding projection.
 * `ProjValMeasure.forall_commute_integral_iff`: an operator commutes with every integral iff it
   commutes with every projection.
 * `ProjValMeasure.integral_mem_closure_span_proj`: every integral lies in the norm closure of the
@@ -213,7 +217,7 @@ private theorem norm_simpleIntegral_le (P : ProjValMeasure X H) (s : SimpleFunc 
   have hsq :
       ‖P.simpleIntegral s ξ‖ ^ 2 ≤ (‖BoundedBorelFunction.ofSimpleFunc s‖ * ‖ξ‖) ^ 2 := by
     have hinner : (‖P.simpleIntegral s ξ‖ ^ 2 : ℂ) = ∫ x, (star s * s) x ∂(P.diag ξ) := by
-      rw [integral_diag_eq_inner_simpleIntegral, StarHomClass.inner_star_mul_right,
+      rw [integral_diag_eq_inner_simpleIntegral, inner_star_mul_right,
         inner_self_eq_norm_sq_to_K]
       norm_cast
     have := norm_integral_le_of_norm_le_const (μ := P.diag ξ) (Eventually.of_forall hbound)
@@ -303,20 +307,30 @@ theorem integral_indicator (P : ProjValMeasure X H) {B : Set X} (hB : Measurable
     integral_ofSimpleFunc_eq_simpleIntegral]
   exact (P.setToSimpleFunc_smulProj_piecewise 1 hB).trans (one_smul ℂ _)
 
-/-- The projections `P(s ⁻¹' {c})` of the fibres of a simple symbol `s` sum to the identity: the
-fibres partition `X`. -/
-theorem sum_proj_preimage_singleton (P : ProjValMeasure X H) (s : SimpleFunc X ℂ) :
-    ∑ c ∈ s.range, P.proj (s ⁻¹' {c}) (s.measurableSet_fiber c) = 1 := by
-  -- The indicators of the fibres sum to the constant symbol `1`.
-  have h : ∑ c ∈ s.range, BoundedBorelFunction.indicator (s ⁻¹' {c}) (s.measurableSet_fiber c) 1
-      = 1 := by
+/-- The integral of the symbol `g ∘ s`, for a simple function `s` with values in any type, is the
+combination `∑ g c • P(s ⁻¹' {c})` of the projections of the fibres of `s`. -/
+theorem integral_ofSimpleFunc_map {β : Type*} (P : ProjValMeasure X H) (s : SimpleFunc X β)
+    (g : β → ℂ) :
+    P.integral (BoundedBorelFunction.ofSimpleFunc (s.map g)) =
+      ∑ c ∈ s.range, g c • P.proj (s ⁻¹' {c}) (s.measurableSet_fiber c) := by
+  -- The symbol `g ∘ s` is the combination of the indicators of the fibres of `s`.
+  have h : BoundedBorelFunction.ofSimpleFunc (s.map g) = ∑ c ∈ s.range,
+      g c • BoundedBorelFunction.indicator (s ⁻¹' {c}) (s.measurableSet_fiber c) 1 := by
     ext x
     rw [sum_apply, Finset.sum_eq_single_of_mem (s x) (s.mem_range_self x)]
     · simp
     · intro c _ hc
       simp [Ne.symm hc]
-  rw [← map_one P.integral, ← h, map_sum]
-  simp
+  simp [h, map_sum]
+
+/-- The projections `P(s ⁻¹' {c})` of the fibres of a simple function `s` sum to the identity:
+the fibres partition `X`. -/
+theorem sum_proj_preimage_singleton {β : Type*} (P : ProjValMeasure X H) (s : SimpleFunc X β) :
+    ∑ c ∈ s.range, P.proj (s ⁻¹' {c}) (s.measurableSet_fiber c) = 1 := by
+  have h : BoundedBorelFunction.ofSimpleFunc (s.map fun _ ↦ (1 : ℂ)) = 1 := by
+    ext x
+    simp
+  simpa [h] using (P.integral_ofSimpleFunc_map s fun _ ↦ 1).symm
 
 /-- Multiplying an operator integral on the left by `P(B)` restricts the symbol to `B`. -/
 theorem proj_mul_integral (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)
@@ -329,6 +343,16 @@ theorem integral_mul_proj (P : ProjValMeasure X H) (f : BoundedBorelFunction X) 
     (hB : MeasurableSet B) :
     P.integral f * P.proj B hB = P.integral (BoundedBorelFunction.indicator B hB f) := by
   rw [← P.integral_indicator hB, ← map_mul, BoundedBorelFunction.mul_indicator_one]
+
+/-- If `f` equals `c` on `B`, its integral acts by `c` on the range of `P(B)`. -/
+theorem integral_mul_proj_of_eqOn (P : ProjValMeasure X H) (f : BoundedBorelFunction X)
+    {B : Set X} (hB : MeasurableSet B) {c : ℂ} (hf : Set.EqOn f (fun _ => c) B) :
+    P.integral f * P.proj B hB = c • P.proj B hB := by
+  rw [P.integral_mul_proj, ← P.integral_indicator, ← map_smul]
+  congr 1
+  ext x
+  simp only [smul_apply, BoundedBorelFunction.indicator_apply, FunLike.coe_one,
+    Set.indicator_congr hf, Set.smul_indicator_one_apply]
 
 /-- Applying `P(B)` to `(∫ f dP) ξ` gives `(∫ 1_B f dP) ξ`. -/
 theorem proj_integral_apply (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)
@@ -449,9 +473,10 @@ theorem abs_integral_diag_sub_le (P : ProjValMeasure X H) {f : X → ℝ} (hf : 
 `‖(∫ f dP) ξ‖ ^ 2 = ∫ ‖f x‖ ^ 2 d(P.diag ξ)(x)`. -/
 theorem norm_sq_integral_apply (P : ProjValMeasure X H) (f : BoundedBorelFunction X) (ξ : H) :
     ‖P.integral f ξ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂(P.diag ξ) := by
-  rw [StarHomClass.norm_sq_apply_eq_re_inner_star_mul P.integral ξ f,
+  rw [norm_sq_apply_eq_re_inner_star_mul P.integral ξ f,
     ← P.integral_diag_eq_inner_integral]
-  simp [Complex.conj_mul', ← Complex.ofReal_pow, integral_complex_ofReal]
+  simp only [_root_.mul_apply, BoundedBorelFunction.star_apply, RCLike.star_def,
+    integral_conj_mul_self, RCLike.ofReal_re]
 
 /-- The integral of `f` vanishes on `ξ` exactly when `f` vanishes almost everywhere for the
 diagonal measure `P.diag ξ`. -/

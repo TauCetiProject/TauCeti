@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import Mathlib.Topology.MetricSpace.Isometry
+import Mathlib.Topology.EMetricSpace.Weak
 
 /-!
 # Topology and continuous homomorphisms in `ℝ≥0`
 
 The real half-line `[0, ∞)` is isometric to `ℝ≥0`
 (`NNReal.isometryEquivFromIciZero`).
+Multiplication by `t` on `ℝ≥0` multiplies distances by `t` (`NNReal.edist_mul_left`).
 
 For `0 < c`, the maps `t ↦ (c + t)⁻¹` and `t ↦ t * (c + t)⁻¹` are continuous on `ℝ≥0`
 (`NNReal.continuous_inv_add`, `NNReal.continuous_mul_inv_add`).
@@ -57,6 +59,12 @@ def isometryEquivFromIciZero : Set.Ici (0 : ℝ) ≃ᵢ ℝ≥0 where
 @[simp] theorem coe_isometryEquivFromIciZero_symm (t : ℝ≥0) :
     (isometryEquivFromIciZero.symm t : ℝ) = (t : ℝ) :=
   (rfl)
+
+/-- Multiplication by `t` on `ℝ≥0` multiplies distances by `t`. -/
+protected theorem edist_mul_left (t a b : ℝ≥0) :
+    edist (t * a) (t * b) = t * edist a b := by
+  rw [← ENNReal.edist_coe, ENNReal.coe_mul, ENNReal.coe_mul,
+    ENNReal.edist_mul_left _ _ ENNReal.coe_ne_top, ENNReal.edist_coe]
 
 /-- For a positive `c : ℝ≥0`, the shifted reciprocal `t ↦ (c + t)⁻¹` is continuous on `ℝ≥0`. -/
 @[fun_prop]

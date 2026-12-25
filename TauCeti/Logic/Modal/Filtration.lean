@@ -9,6 +9,7 @@ public import TauCeti.Logic.Modal.Semantics
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Setoid.Basic
 import Mathlib.Data.Fintype.Powerset
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Filtrations of Kripke models
@@ -117,5 +118,25 @@ theorem sat_filtration_iff (hΦ : IsSubformulaClosed Φ)
     · intro hx q
       induction q using Quotient.inductionOn with
       | _ y => exact fun hxy => (h y).mpr (hR'.sat_of_box hxy hφ hx)
+
+/-- A filtration through the subformulas of a refuted formula gives a refutation on a
+finite enumeration of its classes. The relation is pulled back along the enumeration. -/
+theorem exists_fin_not_frameValid_of_filtration [DecidableEq α] {φ : Formula α} {x : W}
+    {S : Quotient (agreeSetoid R V φ.subformulas) → Quotient (agreeSetoid R V φ.subformulas) → Prop}
+    (hS : IsFiltration R V φ.subformulas S) (hx : ¬ Sat R V x φ) :
+    ∃ n ≤ 2 ^ φ.subformulas.card, ∃ e : Fin n ≃ Quotient (agreeSetoid R V φ.subformulas),
+      ¬ FrameValid (fun a b => S (e a) (e b)) φ := by
+  obtain ⟨hfin, hcard⟩ := card_quotient_agreeSetoid_le R V φ.subformulas.finite_toSet
+  let := hfin
+  let e := (Finite.equivFin (Quotient (agreeSetoid R V φ.subformulas))).symm
+  refine ⟨_, hcard.trans_eq (by rw [Set.ncard_coe_finset]), e, ?_⟩
+  intro h
+  have hsat := (frameValid_iff _).mp h
+    (fun p => e ⁻¹' filtrationVal R V φ.subformulas p) (e.symm (Quotient.mk _ x))
+  have hq := (sat_comap_iff S (filtrationVal R V φ.subformulas) (f := e)
+    (fun _ y _ => e.surjective y) _ φ).mp hsat
+  rw [Equiv.apply_symm_apply] at hq
+  exact hx ((sat_filtration_iff φ.isSubformulaClosed_subformulas hS
+    (mem_subformulas_self φ) x).mp hq)
 
 end TauCeti.Modal

@@ -34,6 +34,9 @@ and `ρ₂`.
   of such an `f` is `ρ₁` or `ρ₂`.
 * `Module.End.hasEigenvalue_iff_of_sub_smul_one_mul_eq_zero`: if moreover `f` is neither `ρ₁ • 1`
   nor `ρ₂ • 1`, its eigenvalues are exactly `ρ₁` and `ρ₂`.
+* `Module.End.exists_eigenvector_of_apply_apply_eq_sq_smul`: if `f (f v) = c ^ 2 • v` for a
+  nonzero `v`, then any submodule containing `v` and `f v` contains a nonzero eigenvector of `f`
+  for `c` or `-c`.
 -/
 
 public section
@@ -99,5 +102,18 @@ theorem hasEigenvalue_iff_of_sub_smul_one_mul_eq_zero [IsDomain R] [IsTorsionFre
   · refine hasEigenvalue_of_sub_smul_one_mul_eq_zero ?_ h₁
     rw [TauCeti.sub_smul_one_mul_sub_smul_one, add_comm _ ρ₁, mul_comm _ ρ₁,
       ← TauCeti.sub_smul_one_mul_sub_smul_one, h]
+
+/-- If `f (f v) = c ^ 2 • v` for a nonzero `v`, then `f` has an eigenvector for `c` or `-c` in any
+submodule containing `v` and `f v`: either `f v = -(c • v)`, or `f v + c • v` is a nonzero
+eigenvector for `c`. -/
+theorem exists_eigenvector_of_apply_apply_eq_sq_smul {W : Submodule R M} {c : R} {v : M}
+    (hf : f (f v) = c ^ 2 • v) (hv : v ∈ W) (hfv : f v ∈ W) (hv0 : v ≠ 0) :
+    ∃ w ∈ W, w ≠ 0 ∧ (f w = c • w ∨ f w = -(c • w)) := by
+  by_cases h : f v = -(c • v)
+  · exact ⟨v, hv, hv0, .inr h⟩
+  · refine ⟨f v + c • v, add_mem hfv (W.smul_mem c hv),
+      fun h0 ↦ h (eq_neg_of_add_eq_zero_left h0), .inl ?_⟩
+    rw [map_add, hf, map_smul]
+    module
 
 end Module.End

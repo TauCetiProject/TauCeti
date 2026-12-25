@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.PositiveDefinite.CondNegDef
 public import TauCeti.Probability.RandomField.Stationary
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.Probability.RandomField.GaussianField.Basic
 
 /-!
 # Properties of semivariograms
@@ -51,6 +52,12 @@ measure.
   `TauCeti.IsIntrinsicallyStationary.semivariogram_le_of_forall_norm_lt`: on a real normed space,
   `γ(h) ≤ M` for `‖h‖ < δ` gives `γ(h) ≤ (2M / δ²) ‖h‖² + 2M` for all `h`; both together in
   `TauCeti.IsIntrinsicallyStationary.semivariogram_growth`.
+* `TauCeti.exists_isGaussianProcess_semivariogram`: conversely, every even conditionally negative
+  definite `γ` with `γ 0 = 0` is the semivariogram of an intrinsically stationary Gaussian field,
+  realized as the coordinate process on `G → ℝ`.
+
+The realization is adapted from `exists_isGaussianProcess_semivariogram` in B. Braams,
+`lean-MSSS`, file `MSSS/RandomFields/Variogram.lean` (<https://github.com/bjbraams/lean-MSSS>).
 
 ## References
 
@@ -58,7 +65,7 @@ measure.
   Springer, 2010, Proposition 1.2, pp. 8–9.
 * J.-P. Chilès and P. Delfiner, *Geostatistics: Modeling Spatial Uncertainty*, 2nd ed., Wiley,
   2012, p. 59 and (2.9)–(2.11), pp. 63–64.
-* N. Cressie, *Statistics for Spatial Data*, revised ed., Wiley, 1993, §2.5.2, p. 86.
+* N. Cressie, *Statistics for Spatial Data*, revised ed., Wiley, 1993, §2.5.2, pp. 86–87.
 -/
 
 public section
@@ -295,5 +302,31 @@ theorem semivariogram_growth (hZ : IsIntrinsicallyStationary Z P) :
 end IsIntrinsicallyStationary
 
 end Growth
+
+/-- **Realization of semivariograms**: every even conditionally negative definite `γ` on an
+additive commutative group `G` with `γ 0 = 0` is a semivariogram. Under some probability measure
+on `G → ℝ` the coordinate process is a Gaussian, intrinsically stationary field with
+semivariogram `γ`. -/
+theorem exists_isGaussianProcess_semivariogram {γ : G → ℝ} (h0 : γ 0 = 0)
+    (hcnd : IsCondNegDef γ) (heven : Function.Even γ) :
+    ∃ P : Measure (G → ℝ), IsProbabilityMeasure P ∧
+      IsGaussianProcess (fun x (ω : G → ℝ) ↦ ω x) P ∧
+      IsIntrinsicallyStationary (fun x (ω : G → ℝ) ↦ ω x) P ∧
+      semivariogram (fun x (ω : G → ℝ) ↦ ω x) P = γ := by
+  obtain ⟨P, hP, hG, hmean, hcov⟩ :=
+    exists_isGaussianProcess_coord 0 _ ((isCondNegDef_iff_posSemidef_centered heven).1 hcnd)
+  have hLp := hG.isSecondOrderField.memLp
+  -- `Var(Z s - Z t) = C(s, s) - 2 C(s, t) + C(t, t) = 2 γ(s - t)`.
+  have hvar (s t : G) : Var[fun ω : G → ℝ ↦ ω s - ω t; P] = 2 * γ (s - t) := by
+    rw [variance_fun_sub (hLp s) (hLp t), ← covariance_self (hLp s).aemeasurable,
+      ← covariance_self (hLp t).aemeasurable, hcov, hcov, hcov]
+    simp only [sub_self, h0]
+    ring
+  refine ⟨P, hP, hG, isIntrinsicallyStationary_iff.2
+    ⟨fun s h ↦ (hLp _).sub (hLp s), fun s h ↦ ?_, fun s t h ↦ ?_⟩, funext fun h ↦ ?_⟩
+  · rw [integral_sub ((hLp _).integrable one_le_two) ((hLp s).integrable one_le_two), hmean,
+      hmean, Pi.zero_apply, Pi.zero_apply, sub_self]
+  · simp only [hvar, add_sub_cancel_left]
+  · rw [semivariogram_def, hvar, sub_zero, mul_div_cancel_left₀ _ two_ne_zero]
 
 end TauCeti

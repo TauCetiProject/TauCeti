@@ -34,6 +34,8 @@ branches agree under the condition.
   `t ^ a * t ^ (b - a).toNat = t ^ b`.
 * `TauCeti.pow_sub_one_eq_one_of_pow_eq_self`: in a right-cancellative monoid with zero, if
   `z ≠ 0` and `z ^ m = z`, then `z ^ (m - 1) = 1`.
+* `TauCeti.ne_zero_of_pow_eq`: in a monoid with zero, an element with a power equal to some
+  `a ≠ 0, 1` is nonzero.
 * `TauCeti.pow_mul_inv_pow_sub_one`: in a group with zero, `a ^ n * a⁻¹ ^ (n - 1) = a` for
   `n ≠ 0`.
 * `TauCeti.eq_of_pow_eq_of_pow_succ_eq`: in a left-cancellative monoid with zero, two elements
@@ -105,6 +107,15 @@ theorem pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [MonoidWithZero M] [IsRigh
   rcases eq_or_ne m 0 with rfl | hm
   · simp
   · exact mul_right_cancel₀ hz (by rw [pow_sub_one_mul hm, h, one_mul])
+
+/-- In a monoid with zero, an element with a power equal to some `a` other than `0` and `1` is
+nonzero. The exponent may be any natural number, as `x ^ 0 = 1`. -/
+theorem ne_zero_of_pow_eq {M : Type*} [MonoidWithZero M] {x a : M} {n : ℕ} (hx : x ^ n = a)
+    (h0 : a ≠ 0) (h1 : a ≠ 1) : x ≠ 0 := by
+  have hn : n ≠ 0 := by
+    rintro rfl
+    exact h1 (hx.symm.trans (pow_zero x))
+  exact ne_zero_pow hn (hx.symm ▸ h0)
 
 /-- In a group with zero, `a ^ n * a⁻¹ ^ (n - 1) = a` for `n ≠ 0`. There is no hypothesis on `a`:
 both sides vanish when `a = 0`. -/

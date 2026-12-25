@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Convex.Alexandrov
 import TauCeti.Analysis.Convex.Extrema
 import TauCeti.Analysis.Convex.SlopeSets
+import TauCeti.MeasureTheory.Measure.Smul
 import TauCeti.Topology.Bornology.Basic
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
@@ -80,6 +81,14 @@ bounded below by `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`.
   `TauCeti.aedisjoint_subgradientImage` — almost no point is a subgradient at two distinct points,
   so subgradient images of disjoint sets are almost disjoint;
 * `TauCeti.mongeAmpereMeasure_apply` — `MA_f(s) = μ(∂f(s ∩ D))` for measurable `s`;
+* `MeasureTheory.Measure.mongeAmpereMeasure_ne_zero_of_smul_restrict_le` — a positive lower bound
+  on a set of positive measure makes the Monge–Ampère measure nonzero;
+* `MeasureTheory.Measure.convexOn_of_mongeAmpereMeasure_ne_zero` and
+  `MeasureTheory.Measure.convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite` — convexity of a real
+  function on its domain follows from nonzero Monge–Ampère measure or a positive lower bound on
+  the open domain;
+* `MeasureTheory.Measure.subset_of_smul_restrict_le_mongeAmpereMeasure_ite` — an open set on which
+  the measure has a positive lower bound lies in the domain;
 * `TauCeti.mongeAmpereMeasure_add` and `TauCeti.mongeAmpereMeasure_mono` — `MA_f` is additive and
   monotone in the reference measure, among measures absolutely continuous with respect to an
   additive Haar measure;
@@ -275,6 +284,38 @@ theorem mongeAmpereMeasure_eq_zero_of_not_convex (hf : ¬Convex ℝ {p : E × �
     mongeAmpereMeasure μ f = 0 := by
   rw [mongeAmpereMeasure, dite_eq_right fun h => hf h.1]
 
+/-- A positive lower bound on a set of positive reference measure forces the Monge–Ampère
+measure to be nonzero. -/
+theorem _root_.MeasureTheory.Measure.mongeAmpereMeasure_ne_zero_of_smul_restrict_le
+    {s : Set E} {lam : ℝ≥0∞} (hlam : 0 < lam) (hs : 0 < μ s)
+    (hlo : lam • μ.restrict s ≤ mongeAmpereMeasure μ f) : mongeAmpereMeasure μ f ≠ 0 := by
+  intro h0
+  rw [h0, Measure.nonpos_iff_eq_zero', Measure.ennreal_smul_eq_zero,
+    Measure.restrict_eq_zero] at hlo
+  exact hlo.elim hlam.ne' hs.ne'
+
+/-- A real function is convex on `Ω` if its extension by `⊤` off `Ω` has nonzero Monge–Ampère
+measure. -/
+theorem _root_.MeasureTheory.Measure.convexOn_of_mongeAmpereMeasure_ne_zero
+    {Ω : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ}
+    (h : mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤) ≠ 0) :
+    ConvexOn ℝ Ω u := by
+  refine convexOn_iff_convex_epigraph_ite.2 ?_
+  by_contra hf
+  exact h (mongeAmpereMeasure_eq_zero_of_not_convex μ hf)
+
+/-- A positive lower bound `λ μ.restrict Ω ≤ MA_u` on an open set `Ω` forces `u` to be convex on
+`Ω`, where `MA_u` is the measure of `u` extended by `⊤` off `Ω`. -/
+theorem _root_.MeasureTheory.Measure.convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite
+    [μ.IsOpenPosMeasure] {Ω : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ} {lam : ℝ≥0∞}
+    (hΩ : IsOpen Ω) (hlam : 0 < lam)
+    (hlo : lam • μ.restrict Ω ≤ mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤)) :
+    ConvexOn ℝ Ω u := by
+  rcases Ω.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨convex_empty, fun x hx ↦ hx.elim⟩
+  exact μ.convexOn_of_mongeAmpereMeasure_ne_zero
+    (μ.mongeAmpereMeasure_ne_zero_of_smul_restrict_le hlam (hΩ.measure_pos μ hne) hlo)
+
 /-- The Aleksandrov Monge–Ampère measure of a function taking the value `⊥` is `0`. -/
 theorem mongeAmpereMeasure_eq_zero_of_eq_bot {x : E} (hx : f x = ⊥) :
     mongeAmpereMeasure μ f = 0 := by
@@ -328,6 +369,25 @@ theorem mongeAmpereMeasure_compl_interior :
   · rw [ofMeasurable_apply _ measurableSet_interior.compl, compl_inter_self]
     simp
   · simp
+
+/-- A positive lower bound `λ μ.restrict X ≤ MA_u` on an open set `X` forces `X ⊆ Ω`, where `MA_u`
+is the measure of `u` extended by `⊤` off `Ω`. -/
+theorem _root_.MeasureTheory.Measure.subset_of_smul_restrict_le_mongeAmpereMeasure_ite
+    [μ.IsOpenPosMeasure] {Ω X : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ} {lam : ℝ≥0∞}
+    (hX : IsOpen X) (hlam : 0 < lam)
+    (hlo : lam • μ.restrict X ≤ mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤)) :
+    X ⊆ Ω := by
+  rcases X.eq_empty_or_nonempty with rfl | hne
+  · exact empty_subset Ω
+  have hu := μ.convexOn_of_mongeAmpereMeasure_ne_zero
+    (μ.mongeAmpereMeasure_ne_zero_of_smul_restrict_le hlam (hX.measure_pos μ hne) hlo)
+  -- Almost every point of `X` is in the interior of the convex set `Ω`, and an open set almost
+  -- contained in a convex set is contained in it.
+  have h0 := mongeAmpereMeasure_compl_interior μ (f := fun y => if y ∈ Ω then (u y : EReal) else ⊤)
+  rw [setOf_ite_ne_top] at h0
+  have h := Measure.measure_inter_eq_zero_of_smul_restrict_le hlam hlo h0
+  exact (hX.subset_interior_of_ae_le hu.1.interior (ae_subset.2 h)).trans
+    (interior_subset.trans interior_subset)
 
 /-- The Aleksandrov Monge–Ampère measure of a convex function, with respect to a measure that is
 finite on compact sets, is finite on every compact subset of the interior of the effective
@@ -728,8 +788,7 @@ theorem ofReal_neg_pow_mul_addHaar_ball_le_mul_mongeAmpereMeasure (hΩo : IsOpen
   set n := finrank ℝ E
   have hn : 1 ≤ n := finrank_pos
   rcases le_or_gt 0 (u x₀) with hux₀ | hux₀
-  · rw [ENNReal.ofReal_of_nonpos (by linarith), zero_pow (by omega), zero_mul]
-    exact bot_le
+  · simp [ENNReal.ofReal_of_nonpos (neg_nonpos.2 hux₀), zero_pow (by omega : n ≠ 0)]
   set h := -u x₀
   have hh : 0 < h := by linarith
   set d := infDist x₀ Ωᶜ
@@ -740,9 +799,7 @@ theorem ofReal_neg_pow_mul_addHaar_ball_le_mul_mongeAmpereMeasure (hΩo : IsOpen
   have hd : 0 < d := hΩo.infDist_compl_pos hΩc hx₀
   have hD : 0 < D := by
     have hsub : ball x₀ d ⊆ Ω := by simpa using ball_infDist_subset_compl (x := x₀) (s := Ωᶜ)
-    have := diam_mono hsub hΩ
-    rw [diam_ball_eq x₀ hd.le] at this
-    linarith
+    linarith [(diam_ball_eq x₀ hd.le).symm.trans_le (diam_mono hsub hΩ)]
   -- The admissible slopes.
   set P := {p : E | ∀ x ∈ frontier Ω, u x₀ + inner ℝ (x - x₀) p ≤ 0}
   have hPconv : Convex ℝ P := convex_setOf_forall_add_inner_le _ _ _
@@ -751,25 +808,23 @@ theorem ofReal_neg_pow_mul_addHaar_ball_le_mul_mongeAmpereMeasure (hΩo : IsOpen
   obtain ⟨q, hq, hqn⟩ :=
     exists_mem_setOf_forall_add_inner_le_dist_eq hΩo hu.1 hx₀ frontier_subset_closure hh.le hΩc
   -- Every admissible slope is a subgradient of `u` relative to `Ω` at a point of `Ω`.
-  have hPS : P ⊆ ⋃ x ∈ Ω ∩ Ω, {y | ∀ x' ∈ Ω, u x + inner ℝ (x' - x) y ≤ u x'} := by
-    intro p hp
+  have hPS : P ⊆ ⋃ x ∈ Ω ∩ Ω, {y | ∀ x' ∈ Ω, u x + inner ℝ (x' - x) y ≤ u x'} := fun p hp => by
     obtain ⟨x₁, hx₁, hx₁'⟩ := exists_forall_add_inner_le_of_forall_frontier
       hΩ.isCompact_closure hc hx₀ fun x hx => (hp x hx).trans (hfr x hx)
     exact mem_biUnion ⟨hx₁, hx₁⟩ hx₁'
   -- Multiply the volume bound for `P` through by `D ^ (n - 1) * d`.
   have hreal : D ^ (n - 1) * d * (h / d * (h / D) ^ (n - 1)) = h ^ n := by
-    rw [div_pow, ← Nat.sub_add_cancel hn, pow_succ']
-    simp only [Nat.add_sub_cancel]
+    rw [div_pow, ← Nat.sub_add_cancel hn, pow_succ', Nat.add_sub_cancel]
     field_simp
   calc ENNReal.ofReal h ^ n * μ (ball 0 1)
       = ENNReal.ofReal (D ^ (n - 1) * d) *
           (ENNReal.ofReal (h / d * (h / D) ^ (n - 1)) * μ (ball 0 1)) := by
-        rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), hreal,
-          ENNReal.ofReal_pow hh.le]
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), hreal, ENNReal.ofReal_pow hh.le]
     _ ≤ ENNReal.ofReal (D ^ (n - 1) * d) * (2 ^ (n + 1) * μ P) := by
         rw [← hqn]
         gcongr _ * ?_
-        exact hPconv.ofReal_dist_mul_pow_mul_addHaar_ball_le (μ := μ) (div_pos hh hD) hball hq
+        exact hPconv.ofReal_dist_mul_pow_mul_addHaar_ball_le (μ := μ) (div_pos hh hD) hball
+          (subset_closure hq)
     _ ≤ ENNReal.ofReal (D ^ (n - 1) * d) *
           (2 ^ (n + 1) * μ (⋃ x ∈ Ω ∩ Ω, {y | ∀ x' ∈ Ω, u x + inner ℝ (x' - x) y ≤ u x'})) := by
         gcongr
