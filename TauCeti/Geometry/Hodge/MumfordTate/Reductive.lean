@@ -19,7 +19,9 @@ Let `V` be a rational Hodge structure, pure of weight `n`, with a basis `b` of `
 whose real extension `h_V : S → GL_{d,ℝ}` factors
 (`TauCeti.Hodge.HodgeStructureOn.mumfordTateHopfIdeal`). This file proves that if `V` is
 polarizable, `MT(V)` is reductive, which is
-`TauCeti.Hodge.HodgeStructureOn.reductiveCommHopfAlgProperty_quotient_mumfordTateHopfIdeal`.
+`TauCeti.Hodge.HodgeStructureOn.reductiveCommHopfAlgProperty_quotient_mumfordTateHopfIdeal`, and
+hence linearly reductive, which is
+`TauCeti.Hodge.HodgeStructureOn.isLinearlyReductive_quotient_mumfordTateHopfIdeal`.
 
 `MT(V)` is geometrically connected
 (`TauCeti.DeligneTorus.geometricallyConnectedCommHopfAlgProperty_quotient_mumfordTateHopfIdeal`),
@@ -81,5 +83,13 @@ theorem reductiveCommHopfAlgProperty_quotient_mumfordTateHopfIdeal (hpol : IsPol
   · rw [hs.stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_eq_iSup_inf_piece hℚ b,
       ← Submodule.map_comp]
     simpa using W''.hodge_spanning
+
+/-- The Mumford–Tate group of a polarizable rational Hodge structure is linearly reductive: every
+representation is completely reducible. -/
+theorem isLinearlyReductive_quotient_mumfordTateHopfIdeal (hpol : IsPolarizable hℂ hs) :
+    Coalgebra.IsLinearlyReductive.{0, 0, 0} ℚ
+      (coordinateHopfAlgebra ℚ d ⧸ (hs.mumfordTateHopfIdeal hℚ b).toIdeal) :=
+  (linearlyReductiveCommHopfAlgProperty_iff ℚ _).mp
+    (hs.reductiveCommHopfAlgProperty_quotient_mumfordTateHopfIdeal hℚ b hpol).linearlyReductive
 
 end TauCeti.Hodge.HodgeStructureOn

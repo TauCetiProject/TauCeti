@@ -43,7 +43,6 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 * `Complex.exp_two_pi_mul_I_mul_eq_one_iff`: `exp (2 π i z) = 1` iff `z` is an integer.
 * `Complex.exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff`: `exp (2 π i z) = exp (2 π i w)` iff
   `z - w` is an integer.
-* `Complex.injOn_exp_two_pi_mul_I_mul`: `exp (2 π i z)` is injective on `0 ≤ Re z < 1`.
 * `Complex.exp_neg_two_pi_mul_I_mul_add_intCast`: `exp (-(2 π i (z + k))) = exp (-(2 π i z))` for
   an integer `k`.
 * `Complex.exp_neg_two_pi_mul_I_mul_intCast_add_mul_I`: `exp (-2 π i (k + y i)) = exp (2 π y)` for
@@ -153,19 +152,6 @@ theorem exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff {z w : ℂ} :
   rw [exp_eq_exp_iff_exists_int]
   refine exists_congr fun m ↦ ⟨fun h ↦ ?_, fun h ↦ by rw [h]; ring⟩
   exact mul_left_cancel₀ two_pi_I_ne_zero (by linear_combination h)
-
-/-- The exponential `z ↦ exp (2 π i z)` is injective on `0 ≤ Re z < 1`. -/
-theorem injOn_exp_two_pi_mul_I_mul :
-    Set.InjOn (fun z : ℂ ↦ cexp (2 * π * I * z)) {z | z.re ∈ Set.Ico 0 1} := by
-  intro z hz w hw he
-  obtain ⟨k, hk⟩ := exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff.mp he
-  have hre : z.re = w.re + (k : ℝ) := by
-    simpa only [add_re, intCast_re] using congrArg re hk
-  have hk' : |(k : ℝ)| < 1 := by
-    rw [abs_lt]
-    exact ⟨by linarith [hz.1, hw.2], by linarith [hz.2, hw.1]⟩
-  have hk0 : k = 0 := Int.abs_lt_one_iff.mp (by exact_mod_cast hk')
-  simpa only [hk0, Int.cast_zero, add_zero] using hk
 
 /-- `exp (-(2 π i (z + k))) = exp (-(2 π i z))` for an integer `k`. -/
 @[simp]
