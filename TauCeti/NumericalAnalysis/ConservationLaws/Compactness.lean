@@ -16,8 +16,8 @@ that are bounded by a constant, of uniformly bounded variation in space, and Lip
 `L¹` up to errors `ρ k → 0`, have a subsequence that converges in `L¹(K)` uniformly in
 `t ∈ [0, T]`, for every compact `K`, to a limit `w'` continuous in `L¹_loc`. For each
 `s ∈ [0, T]`, the integral of `|w' t - w' s|` over the whole line tends to zero as `t` tends to
-`s` within `[0, T]` (`TauCeti.IsL1ContinuousOn`). This is the line case of
-`TauCeti.exists_subseq_tendsto_iSup_setLIntegral_enorm_sub`.
+`s` within `[0, T]` (`TauCeti.IsL1ContinuousOn`). This is the case
+`Ω = ⊤` on the line of `TauCeti.exists_subseq_tendsto_iSup_setLIntegral_enorm_sub`.
 
 ## Main results
 
@@ -58,12 +58,12 @@ theorem exists_subseq_tendsto_iSup_lintegral {w : ℕ → ℝ → ℝ → ℝ} {
     simpa using ENNReal.tendsto_ofReal (((tendsto_id (x := 𝓝 (0 : ℝ))).const_mul L).mono_left
       nhdsWithin_le_nhds)
   have hbd' (t : ℝ) (ht : t ∈ Icc 0 T) (K : Set ℝ) (hK : IsCompact K) :
-      ∃ U : TopologicalSpace.Opens ℝ, K ⊆ (U : Set ℝ) ∧ ∃ M : ℝ≥0, ∀ k,
+      ∃ U : TopologicalSpace.Opens ℝ, K ⊆ (U : Set ℝ) ∧ U ≤ ⊤ ∧ ∃ M : ℝ≥0, ∀ k,
         ∫⁻ x in U, ‖w k t x‖ₑ ≤ M ∧ totalVariationOn volume U (w k t) ≤ M := by
     obtain ⟨r, hr⟩ := hK.isBounded.subset_ball 0
     let M := ENNReal.ofReal C * volume (ball (0 : ℝ) r)
     have hM : M ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
-    refine ⟨⟨ball 0 r, isOpen_ball⟩, hr, (max M (ENNReal.ofReal V)).toNNReal, fun k => ?_⟩
+    refine ⟨⟨ball 0 r, isOpen_ball⟩, hr, le_top, (max M (ENNReal.ofReal V)).toNNReal, fun k => ?_⟩
     rw [ENNReal.coe_toNNReal (max_ne_top hM ENNReal.ofReal_ne_top)]
     refine ⟨?_, (totalVariationOn_mono le_top).trans ((hTV k t ht).trans (le_max_right _ _))⟩
     calc ∫⁻ x in ball (0 : ℝ) r, ‖w k t x‖ₑ
@@ -73,10 +73,13 @@ theorem exists_subseq_tendsto_iSup_lintegral {w : ℕ → ℝ → ℝ → ℝ} {
       _ = M := setLIntegral_const _ _
       _ ≤ _ := le_max_left _ _
   obtain ⟨φ, w', hφ, hw'm, hw'L, hw'⟩ := exists_subseq_tendsto_iSup_setLIntegral_enorm_sub
-    (ω := fun h => ENNReal.ofReal (L * h)) (ρ := fun k => ENNReal.ofReal (ρ k))
-    (fun k t _ => hmeas k t) hbd'
-    (fun k s hs t ht => (htime k s hs t ht).trans ENNReal.ofReal_add_le) hω
+    (Ω := ⊤) (ω := fun h => ENNReal.ofReal (L * h)) (ρ := fun k => ENNReal.ofReal (ρ k))
+    (fun k t _ => by simpa using hmeas k t) (fun t ht K hK _ => hbd' t ht K hK)
+    (fun k s hs t ht => by
+      simpa using (htime k s hs t ht).trans ENNReal.ofReal_add_le) hω
     (by simpa using ENNReal.tendsto_ofReal hρ)
-  exact ⟨φ, w', hφ, hw'm, isL1ContinuousOn_of_lintegral_enorm_sub_le hω hw'L, hw'⟩
+  simp only [TopologicalSpace.Opens.coe_top, Measure.restrict_univ] at hw'm hw'L
+  exact ⟨φ, w', hφ, hw'm, isL1ContinuousOn_of_lintegral_enorm_sub_le hω hw'L,
+    fun K hK => hw' K hK (subset_univ K)⟩
 
 end TauCeti

@@ -14,11 +14,12 @@ import TauCeti.Order.Interval.Set.RealGrid
 # Uniform convergence in integrated distance from compactness of time slices
 
 `TauCeti.exists_subseq_tendsto_iSup_setLIntegral_enorm_sub_of_slices` extracts a single
-subsequence on countably many time grids. On each compact set, the time estimate makes this
-subsequence uniformly Cauchy in integrated distance. Compactness at each time then supplies
-the limit. The slices need not be locally integrable. For locally integrable slices on a
-locally compact space, this gives the usual uniform convergence in `L¹_loc`.
-The argument applies in particular to families of functions of bounded variation.
+subsequence on countably many time grids, for convergence on the sets of a given family. On each
+set of the family, the time estimate makes this subsequence uniformly Cauchy in integrated
+distance. Compactness at each time then supplies the limit. The slices need not be locally
+integrable. For locally integrable slices on a locally compact space and the family of compact
+sets, this gives the usual uniform convergence in `L¹_loc`. The argument applies in particular to
+families of functions of bounded variation.
 
 ## References
 
@@ -60,10 +61,10 @@ private theorem setLIntegral_edist_le_of_mem_of_mem
         (lintegral_edist_triangle_right (hmeas a s hs).restrict hv.restrict)
         (htime b s hs t ht))
 
-variable [TopologicalSpace E]
+variable {𝒦 : Set (Set E)}
 
-/-- **Uniform Cauchy property.** Convergence in integrated distance on compact sets at the
-grid times `i (T / (m + 1))` makes the subsequence Cauchy in integrated distance on `K`
+/-- **Uniform Cauchy property.** Convergence in integrated distance on the sets of `𝒦` at
+the grid times `i (T / (m + 1))` makes the subsequence Cauchy in integrated distance on `K`
 uniformly in `t ∈ [0, T]`. -/
 private theorem eventually_forall_setLIntegral_edist_le
     (hmeas : ∀ k, ∀ t ∈ Icc 0 T, AEStronglyMeasurable (w k t) μ)
@@ -71,9 +72,9 @@ private theorem eventually_forall_setLIntegral_edist_le
       ∫⁻ x in K, edist (w k t x) (w k s x) ∂μ ≤ ω |t - s| + ρ k)
     (hω : Tendsto ω (𝓝[≥] 0) (𝓝 0)) (hρ : Tendsto ρ atTop (𝓝 0)) {φ : ℕ → ℕ}
     (hφm : StrictMono φ) (hφ : ∀ m i : ℕ, i * (T / (m + 1)) ∈ Icc 0 T →
-      ∃ v : E → F, AEStronglyMeasurable v μ ∧ ∀ K, IsCompact K → Tendsto
+      ∃ v : E → F, AEStronglyMeasurable v μ ∧ ∀ K ∈ 𝒦, Tendsto
         (fun n => ∫⁻ x in K, edist (w (φ n) (i * (T / (m + 1))) x) (v x) ∂μ) atTop (𝓝 0))
-    (hK : IsCompact K) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    (hK : K ∈ 𝒦) {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∀ᶠ p in atTop ×ˢ atTop, ∀ t ∈ Icc 0 T,
       ∫⁻ x in K, edist (w (φ p.1) t x) (w (φ p.2) t x) ∂μ ≤ ε := by
   have hη : 0 < ε / 6 := ENNReal.div_pos hε.ne' (by norm_num)
@@ -117,9 +118,9 @@ private theorem setLIntegral_enorm_sub_le_of_tendsto
       ∫⁻ x in K, edist (w k t x) (w k s x) ∂μ ≤ ω |t - s| + ρ k)
     (hρ : Tendsto ρ atTop (𝓝 0)) {φ : ℕ → ℕ} (hφm : StrictMono φ) {w' : ℝ → E → F}
     (hw'm : ∀ t, AEStronglyMeasurable (w' t) μ)
-    (hw' : ∀ t ∈ Icc 0 T, ∀ K, IsCompact K →
+    (hw' : ∀ t ∈ Icc 0 T, ∀ K ∈ 𝒦,
       Tendsto (fun n => ∫⁻ x in K, edist (w (φ n) t x) (w' t x) ∂μ) atTop (𝓝 0))
-    (hK : IsCompact K) {s t : ℝ} (hs : s ∈ Icc 0 T) (ht : t ∈ Icc 0 T) :
+    (hK : K ∈ 𝒦) {s t : ℝ} (hs : s ∈ Icc 0 T) (ht : t ∈ Icc 0 T) :
     ∫⁻ x in K, ‖w' t x - w' s x‖ₑ ∂μ ≤ ω |t - s| := by
   have hlim := (hw' t ht _ hK).add (((tendsto_const_nhds (x := ω |t - s|)).add
     (hρ.comp hφm.tendsto_atTop)).add (hw' s hs _ hK))
@@ -139,17 +140,17 @@ private theorem setLIntegral_enorm_sub_le_of_tendsto
             (lintegral_mono fun x => (edist_comm _ _).le))
 
 /-- **Diagonal extraction.** One subsequence converges in integrated distance on each
-compact set at each of countably many times `τ j ∈ [0, T]`. -/
+set of `𝒦` at each of countably many times `τ j ∈ [0, T]`. -/
 private theorem exists_strictMono_tendsto_slices
     (hslice : ∀ t ∈ Icc 0 T, ∀ ψ : ℕ → ℕ, StrictMono ψ →
-      ∃ v : E → F, AEStronglyMeasurable v μ ∧ ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ ∀ K, IsCompact K →
+      ∃ v : E → F, AEStronglyMeasurable v μ ∧ ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ ∀ K ∈ 𝒦,
         Tendsto (fun n => ∫⁻ x in K, edist (w (ψ (ψ' n)) t x) (v x) ∂μ) atTop (𝓝 0))
     (τ : ℕ → ℝ) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ j, τ j ∈ Icc 0 T → ∃ v : E → F, AEStronglyMeasurable v μ ∧
-      ∀ K, IsCompact K →
+      ∀ K ∈ 𝒦,
         Tendsto (fun n => ∫⁻ x in K, edist (w (φ n) (τ j) x) (v x) ∂μ) atTop (𝓝 0) := by
   obtain ⟨φ, hφ, hP⟩ := extraction_forall_of_antitone
-    (P := fun j l => τ j ∈ Icc 0 T → ∃ v : E → F, AEStronglyMeasurable v μ ∧ ∀ K, IsCompact K →
+    (P := fun j l => τ j ∈ Icc 0 T → ∃ v : E → F, AEStronglyMeasurable v μ ∧ ∀ K ∈ 𝒦,
       Tendsto (fun n => ∫⁻ x in K, edist (w n (τ j) x) (v x) ∂μ) l (𝓝 0))
     (fun j l l' hl h hj => (h hj).imp fun v hv => ⟨hv.1, fun K hK => (hv.2 K hK).mono_left hl⟩)
     fun j ψ hψ => by
@@ -161,16 +162,16 @@ private theorem exists_strictMono_tendsto_slices
     ⟨hv.1, fun K hK => tendsto_map'_iff.1 (hv.2 K hK)⟩⟩
 
 /-- At each time, slice compactness turns the uniform Cauchy estimate into convergence
-in integrated distance on every compact set. -/
+in integrated distance on every set of `𝒦`. -/
 private theorem exists_tendsto_slice
     (hmeas : ∀ k, ∀ t ∈ Icc 0 T, AEStronglyMeasurable (w k t) μ)
     (hslice : ∀ t ∈ Icc 0 T, ∀ ψ : ℕ → ℕ, StrictMono ψ →
-      ∃ v : E → F, AEStronglyMeasurable v μ ∧ ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ ∀ K, IsCompact K →
+      ∃ v : E → F, AEStronglyMeasurable v μ ∧ ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ ∀ K ∈ 𝒦,
         Tendsto (fun n => ∫⁻ x in K, edist (w (ψ (ψ' n)) t x) (v x) ∂μ) atTop (𝓝 0))
     {φ : ℕ → ℕ} (hφ : StrictMono φ)
-    (hc : ∀ K, IsCompact K → ∀ ε > 0, ∀ᶠ p in atTop ×ˢ atTop, ∀ t ∈ Icc 0 T,
+    (hc : ∀ K ∈ 𝒦, ∀ ε > 0, ∀ᶠ p in atTop ×ˢ atTop, ∀ t ∈ Icc 0 T,
       ∫⁻ x in K, edist (w (φ p.1) t x) (w (φ p.2) t x) ∂μ ≤ ε) {t : ℝ} (ht : t ∈ Icc 0 T) :
-    ∃ v : E → F, AEStronglyMeasurable v μ ∧ ∀ K, IsCompact K →
+    ∃ v : E → F, AEStronglyMeasurable v μ ∧ ∀ K ∈ 𝒦,
       Tendsto (fun n => ∫⁻ x in K, edist (w (φ n) t x) (v x) ∂μ) atTop (𝓝 0) := by
   obtain ⟨v, hv, ψ, hψ, hlim⟩ := hslice _ ht φ hφ
   refine ⟨v, hv, fun K hK => ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_⟩
@@ -180,34 +181,35 @@ private theorem exists_tendsto_slice
     ((ha.mono fun b hb => hb t ht).filter_mono hψ.tendsto_atTop)
     (tendsto_map'_iff.2 (hlim K hK))
 
-/-- Suppose that at each fixed time every subsequence has a further subsequence converging
-in integrated distance on every compact set. If the time differences satisfy a modulus bound
-on each compact set up to vanishing errors, a single subsequence converges uniformly in time
-in integrated distance on each compact set. The limit inherits each time modulus.
+/-- Let `𝒦` be a family of subsets of `E`. Suppose that at each fixed time every subsequence has a
+further subsequence converging in integrated distance on every `K ∈ 𝒦`. If the time differences
+satisfy a modulus bound on each `K ∈ 𝒦` up to vanishing errors, a single subsequence converges
+uniformly in time in integrated distance on each `K ∈ 𝒦`. The limit inherits each time modulus.
+Typical families are the compact sets of `E` and the compact subsets of an open set.
 Only the differences enter the estimates, so the slices need not be locally integrable. -/
 theorem exists_subseq_tendsto_iSup_setLIntegral_enorm_sub_of_slices
     {ω : Set E → ℝ → ℝ≥0∞} {ρ : Set E → ℕ → ℝ≥0∞}
     (hmeas : ∀ k, ∀ t ∈ Icc 0 T, AEStronglyMeasurable (w k t) μ)
     (hslice : ∀ t ∈ Icc 0 T, ∀ ψ : ℕ → ℕ, StrictMono ψ →
-      ∃ v : E → F, AEStronglyMeasurable v μ ∧ ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ ∀ K, IsCompact K →
+      ∃ v : E → F, AEStronglyMeasurable v μ ∧ ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ ∀ K ∈ 𝒦,
         Tendsto (fun n => ∫⁻ x in K, ‖w (ψ (ψ' n)) t x - v x‖ₑ ∂μ) atTop (𝓝 0))
-    (htime : ∀ K, IsCompact K → ∀ k, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
+    (htime : ∀ K ∈ 𝒦, ∀ k, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
       ∫⁻ x in K, ‖w k t x - w k s x‖ₑ ∂μ ≤ ω K |t - s| + ρ K k)
-    (hω : ∀ K, IsCompact K → Tendsto (ω K) (𝓝[≥] 0) (𝓝 0))
-    (hρ : ∀ K, IsCompact K → Tendsto (ρ K) atTop (𝓝 0)) :
+    (hω : ∀ K ∈ 𝒦, Tendsto (ω K) (𝓝[≥] 0) (𝓝 0))
+    (hρ : ∀ K ∈ 𝒦, Tendsto (ρ K) atTop (𝓝 0)) :
     ∃ (φ : ℕ → ℕ) (w' : ℝ → E → F), StrictMono φ ∧ (∀ t, AEStronglyMeasurable (w' t) μ) ∧
-      (∀ K, IsCompact K → ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
+      (∀ K ∈ 𝒦, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
         ∫⁻ x in K, ‖w' t x - w' s x‖ₑ ∂μ ≤ ω K |t - s|) ∧
-      ∀ K, IsCompact K → Tendsto (fun j => ⨆ t ∈ Icc 0 T,
+      ∀ K ∈ 𝒦, Tendsto (fun j => ⨆ t ∈ Icc 0 T,
         ∫⁻ x in K, ‖w (φ j) t x - w' t x‖ₑ ∂μ) atTop (𝓝 0) := by
   simp only [← eDist_eq_eNorm_sub] at hslice htime
   obtain ⟨φ, hφm, hgrid⟩ := exists_strictMono_tendsto_slices hslice
     fun j => (j.unpair.2 : ℕ) * (T / ((j.unpair.1 : ℕ) + 1))
-  have hc : ∀ K, IsCompact K → ∀ ε > 0, ∀ᶠ p in atTop ×ˢ atTop, ∀ t ∈ Icc 0 T,
+  have hc : ∀ K ∈ 𝒦, ∀ ε > 0, ∀ᶠ p in atTop ×ˢ atTop, ∀ t ∈ Icc 0 T,
       ∫⁻ x in K, edist (w (φ p.1) t x) (w (φ p.2) t x) ∂μ ≤ ε := fun K hK ε hε =>
     eventually_forall_setLIntegral_edist_le hmeas (htime K hK) (hω K hK) (hρ K hK) hφm
       (fun m i => by simpa using hgrid (Nat.pair m i)) hK hε
-  have hlim (t : ℝ) : ∃ v : E → F, AEStronglyMeasurable v μ ∧ (t ∈ Icc 0 T → ∀ K, IsCompact K →
+  have hlim (t : ℝ) : ∃ v : E → F, AEStronglyMeasurable v μ ∧ (t ∈ Icc 0 T → ∀ K ∈ 𝒦,
       Tendsto (fun n => ∫⁻ x in K, edist (w (φ n) t x) (v x) ∂μ) atTop (𝓝 0)) := by
     by_cases ht : t ∈ Icc 0 T
     · obtain ⟨v, hv, h⟩ := exists_tendsto_slice hmeas hslice hφm hc ht
