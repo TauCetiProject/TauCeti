@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Center.Preadditive
+public import Mathlib.CategoryTheory.Conj
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Center.Nilpotent
+public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Monoidal.Scalar
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
@@ -21,7 +24,9 @@ the unit recovers the scalar, so both are injective. In a braided category they 
 The left action on a tensor product `X ⊗ Y` is the action on `X` whiskered by `Y`, and the right
 action is the action on `Y` whiskered by `X`. A scalar `r` acts nilpotently on `X` through the
 right action exactly when `X ◁ rⁿ = 0` for some `n`.
-An additive monoidal functor induces a ring homomorphism between the central rings.
+A monoidal functor induces a homomorphism of the monoids of endomorphisms of the units. If the
+functor is additive, this is a ring homomorphism between the central rings, and if it is also
+`R`-linear, a homomorphism of `R`-algebras.
 The construction extends `TauCeti.WeakSymmetricTensorStructure.unitEndAction`, which gives
 a left monoid action, to additive left and right actions in monoidal categories.
 
@@ -140,6 +145,23 @@ namespace CategoryTheory.Functor
 
 open LaxMonoidal OplaxMonoidal
 
+section Monoidal
+
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+  (F : C ⥤ D) [F.Monoidal]
+
+/-- The homomorphism of the endomorphisms of the unit objects that a monoidal functor induces. -/
+def mapEndUnit : End (𝟙_ C) →* End (𝟙_ D) :=
+  (Monoidal.εIso F).symm.conj.toMonoidHom.comp (F.mapEnd (𝟙_ C))
+
+/-- The morphism underlying the image of an endomorphism of the unit under `F.mapEndUnit`. -/
+@[simp]
+theorem mapEndUnit_apply_asHom (e : End (𝟙_ C)) :
+    (F.mapEndUnit e).asHom = ε F ≫ F.map e.asHom ≫ η F := by
+  simp [mapEndUnit, mapEnd]
+
+end Monoidal
+
 variable {C D E : Type*} [Category* C] [Category* D] [Category* E] [MonoidalCategory C]
   [MonoidalCategory D] [MonoidalCategory E] [Preadditive C] [Preadditive D] [Preadditive E]
 
@@ -153,6 +175,34 @@ def mapEndTensorUnit (F : C ⥤ D) [F.Monoidal] [F.Additive] : End (𝟙_ C) →
 theorem mapEndTensorUnit_apply_asHom (F : C ⥤ D) [F.Monoidal] [F.Additive] (r : End (𝟙_ C)) :
     (F.mapEndTensorUnit r).asHom = ε F ≫ F.map r.asHom ≫ η F := by
   simp [mapEndTensorUnit]
+
+/-- The ring homomorphism `F.mapEndTensorUnit` is `F.mapEndUnit` as a function. -/
+theorem coe_mapEndTensorUnit (F : C ⥤ D) [F.Monoidal] [F.Additive] :
+    ⇑F.mapEndTensorUnit = F.mapEndUnit :=
+  funext fun r ↦ End.ext
+    ((F.mapEndTensorUnit_apply_asHom r).trans (F.mapEndUnit_apply_asHom r).symm)
+
+/-- The homomorphism of algebras between central rings that a linear monoidal functor induces. -/
+def mapEndTensorUnitAlgHom (R : Type*) [CommSemiring R] [CategoryTheory.Linear R C]
+    [CategoryTheory.Linear R D] (F : C ⥤ D) [F.Monoidal] [F.Additive] [F.Linear R] :
+    End (𝟙_ C) →ₐ[R] End (𝟙_ D) where
+  __ := F.mapEndTensorUnit
+  commutes' r := by
+    refine End.ext ?_
+    -- the underlying functions of the bundled maps agree definitionally
+    change (F.mapEndTensorUnit (algebraMap R (End (𝟙_ C)) r)).asHom = r • 𝟙 (𝟙_ D)
+    have h : F.map (algebraMap R (End (𝟙_ C)) r).asHom = r • 𝟙 (F.obj (𝟙_ C)) :=
+      (F.mapEndAlgHom_asHom R (𝟙_ C) _).symm.trans
+        (congrArg End.asHom ((F.mapEndAlgHom R (𝟙_ C)).commutes r))
+    rw [F.mapEndTensorUnit_apply_asHom, h]
+    simp
+
+/-- The homomorphism of algebras is `F.mapEndTensorUnit` as a function. -/
+@[simp]
+theorem coe_mapEndTensorUnitAlgHom (R : Type*) [CommSemiring R] [CategoryTheory.Linear R C]
+    [CategoryTheory.Linear R D] (F : C ⥤ D) [F.Monoidal] [F.Additive] [F.Linear R] :
+    ⇑(F.mapEndTensorUnitAlgHom R) = F.mapEndTensorUnit :=
+  (rfl)
 
 /-- The identity functor induces the identity of the central ring. -/
 @[simp]

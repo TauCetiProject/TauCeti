@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.End
 public import TauCeti.CategoryTheory.Center.Decomposition
-public import TauCeti.CategoryTheory.Monoidal.Functor.EndUnit
+public import TauCeti.CategoryTheory.Monoidal.Scalar.Center
 
 /-!
 # The centre of a category with a monoidal action
@@ -43,12 +43,12 @@ variable {T C : Type*} [Category* T] [MonoidalCategory T] [Category* C]
 /-- If `e` acts in the same way on both sides of `N`, then the functor `F.obj N` commutes with the
 central element `F.mapEndUnit e`. -/
 theorem map_app_mapEndUnit (e : End (𝟙_ T)) (N : T)
-    (he : (ρ_ N).inv ≫ N ◁ e.asHom ≫ (ρ_ N).hom = (λ_ N).inv ≫ e.asHom ▷ N ≫ (λ_ N).hom)
+    (he : TauCeti.CirclesCommuteAt e.asHom N)
     (X : C) :
     (F.obj N).map (CatCenter.app (F.mapEndUnit e) X) =
       CatCenter.app (F.mapEndUnit e) ((F.obj N).obj X) := by
-  have h := (F.map_rightUnitor_conj_whiskerLeft e N).symm.trans
-    ((congrArg F.map he).trans (F.map_leftUnitor_conj_whiskerRight e N))
+  have h := (TauCeti.circlesCommuteAt_iff _ _).1 (he.map F)
+  rw [← F.mapEndUnit_apply_asHom] at h
   have hX := congrArg (fun α => NatTrans.app α X) h
   simp only [NatTrans.comp_app, endofunctorMonoidalCategory_whiskerLeft_app,
     endofunctorMonoidalCategory_whiskerRight_app, endofunctorMonoidalCategory_leftUnitor_hom_app,
