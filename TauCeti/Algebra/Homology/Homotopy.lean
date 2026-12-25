@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexSingle
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.CategoryTheory.Endomorphism.Power
 
 /-!
 # Constructions on chain homotopies
@@ -839,9 +840,8 @@ variable {p σ}
 /-- The powers of an endomorphism over `L` are endomorphisms over `L`. -/
 private lemma pow_f_comp (hs : s ≫ p = p) (m : ℕ) (i : ι) :
     (End.of s ^ m).asHom.f i ≫ p.f i = p.f i := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [pow_f_succ, Category.assoc, ← comp_f, hs, ih]
+  rw [← comp_f, ← End.pow_asHom_comm_of_comp_eq (1 : End L) (End.of s) (by simpa using hs.symm),
+    one_pow, End.one_asHom, Category.comp_id]
 
 variable (hσ : ∀ i, σ i ≫ p.f i = 𝟙 _) (hs : s ≫ p = p) {N : ι → ℕ}
   (hN : ∀ i, p.f i ≫ σ i ≫ (End.of s ^ N i).asHom.f i = (End.of s ^ N i).asHom.f i)

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Algebra.Homology.MixedComplex.Cofiber
 public import TauCeti.Algebra.Homology.MixedComplex.Cyclic.Basic
+import TauCeti.CategoryTheory.Endomorphism.Power
 
 /-!
 # The cyclic complex of a mixed cone with contractible rows
@@ -443,9 +444,9 @@ private lemma in_rowEnd_pow (n : ℤ) (k : ℕ) (j : ℤ) (hj : j < k) :
   | succ k ih =>
     obtain ⟨ihG, ihF⟩ := ih (j - 1) (by push_cast at hj; lia)
     refine ⟨fun i h ↦ ?_, fun i h ↦ ?_⟩
-    · rw [pow_succ, End.mul_asHom, comp_f,
+    · rw [End.pow_succ_asHom, comp_f,
         inG_succ_rowEnd_assoc hφν hνφ hG hν n i j (j - 1) h (by lia), ihF, comp_zero]
-    · rw [pow_succ, End.mul_asHom, comp_f,
+    · rw [End.pow_succ_asHom, comp_f,
         inF_rowEnd_assoc hφν hνφ hF n i j (j - 1) h (by lia), ihG, comp_zero]
 
 include hF hG hν hG₀ in
@@ -456,7 +457,7 @@ private lemma inG_zero_rowEnd_pow (n : ℤ) (k : ℕ) (j : ℤ) (hj : j < k) (h 
     y ≫ inG hφν hνφ n 0 j h ≫ (End.of (rowEnd hφν hνφ α β) ^ k).asHom.f n = 0 := by
   rcases k with _ | k
   · exact (hG₀ j hj).eq_of_tgt y 0 ▸ zero_comp
-  · rw [pow_succ, End.mul_asHom, comp_f,
+  · rw [End.pow_succ_asHom, comp_f,
       inG_zero_rowEnd_assoc hφν hνφ hG n j (j - 1) h (by lia), Preadditive.sub_comp,
       Category.assoc, Category.assoc, Category.assoc,
       (in_rowEnd_pow hφν hνφ hF hG hν hG₀ n k (j - 1) (by push_cast at hj; lia)).2, comp_zero,
