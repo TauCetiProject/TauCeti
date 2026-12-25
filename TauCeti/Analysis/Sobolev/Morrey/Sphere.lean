@@ -18,6 +18,7 @@ import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.InnerProductSpace.Normalize
 import TauCeti.Analysis.Normed.Module.Normalize.FDeriv
 import TauCeti.Analysis.Normed.Module.Normalize.Measurable
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere.Shell
@@ -25,6 +26,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Topology.ContinuousMap.Compact
 import TauCeti.Topology.EMetricSpace.Rpow
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Morrey's inequality on spheres
@@ -104,12 +106,13 @@ private theorem enorm_rpow_le_lintegral_slice {e : E} (he : ‖e‖ = 1) {ν : M
     rw [← contDiffOn_univ]
     exact hg.comp (((ℝ ∙ e)ᗮ.subtypeL.contDiff.add contDiff_const).contDiffOn) fun y _ ↦ hne y
   have hDu : ∀ y, ‖fderiv ℝ u y‖ₑ ≤ ‖fderiv ℝ g ((y : E) + t • e)‖ₑ := fun y ↦ by
-    have h1 : HasFDerivAt g (fderiv ℝ g ((y : E) + t • e)) ((y : E) + t • e) :=
-      ((hg.contDiffAt (isOpen_compl_singleton.mem_nhds (hne y))).differentiableAt
-        one_ne_zero).hasFDerivAt
+    have h1 : DifferentiableAt ℝ g ((y : E) + t • e) :=
+      (hg.contDiffAt (isOpen_compl_singleton.mem_nhds (hne y))).differentiableAt one_ne_zero
     have h2 : HasFDerivAt (fun y : (ℝ ∙ e)ᗮ ↦ (y : E) + t • e) (ℝ ∙ e)ᗮ.subtypeL y :=
       (ℝ ∙ e)ᗮ.subtypeL.hasFDerivAt.add_const _
-    rw [show fderiv ℝ u y = _ from (h1.comp y h2).fderiv, eNorm_le_iff_norm_le]
+    simp only [u]
+    rw [fderiv_fun_comp (g := g) (f := fun y : (ℝ ∙ e)ᗮ ↦ (y : E) + t • e) y h1
+      h2.differentiableAt, h2.fderiv, eNorm_le_iff_norm_le]
     refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
     exact mul_le_of_le_one_right (norm_nonneg _) (Submodule.norm_subtypeL_le _)
   have h0 : u 0 = g (t • e) := by simp only [u, ZeroMemClass.coe_zero, zero_add]
@@ -178,15 +181,14 @@ private theorem enorm_fderiv_comp_normalize_comp_le (L : E ≃ₗᵢ[ℝ] E) {f 
     (hy : L y ≠ 0) (hf : ContDiffAt ℝ 1 f (normalize (L y))) :
     ‖fderiv ℝ (fun y ↦ f (normalize (L y))) y‖ₑ ≤
       ‖fderiv ℝ (normalize : E → E) (L y)‖ₑ * ‖fderiv ℝ f (normalize (L y))‖ₑ := by
-  have h1 := (hf.differentiableAt one_ne_zero).hasFDerivAt
-  have h2 := ((contDiffAt_normalize (n := 1) hy).differentiableAt one_ne_zero).hasFDerivAt
-  have h3 : HasFDerivAt L (L.toContinuousLinearEquiv : E →L[ℝ] E) y :=
-    L.toContinuousLinearEquiv.hasFDerivAt
+  have h1 := hf.differentiableAt one_ne_zero
+  have h2 := (contDiffAt_normalize (n := 1) hy).differentiableAt one_ne_zero
   have hLn : ‖(L.toContinuousLinearEquiv : E →L[ℝ] E)‖ₑ ≤ 1 := by
     rw [← eNorm_one (G := ℝ), eNorm_le_iff_norm_le, norm_one]
     exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z ↦ by simp
-  rw [show fderiv ℝ (fun y ↦ f (normalize (L y))) y = _ from (h1.comp y (h2.comp y h3)).fderiv,
-    mul_comm]
+  rw [fderiv_fun_comp (g := f) (f := fun y ↦ normalize (L y)) y h1
+      (DifferentiableAt.fun_comp' y h2 L.differentiableAt),
+    fderiv_fun_comp (g := normalize) (f := L) y h2 L.differentiableAt, L.fderiv, mul_comm]
   refine (ContinuousLinearMap.opENorm_comp_le _ _).trans ?_
   gcongr
   exact (ContinuousLinearMap.opENorm_comp_le _ _).trans (mul_le_of_le_one_right' hLn)
@@ -345,8 +347,8 @@ theorem exists_enorm_rpow_le_lintegral_toSphere (hp : (finrank ℝ E : ℝ≥0) 
     have hι : ∀ θ : sphere (0 : E) 1, ‖fderiv ℝ (ι ∘ f) θ‖ₑ = ‖fderiv ℝ f θ‖ₑ := fun θ ↦ by
       have h := ι.toContinuousLinearMap.hasFDerivAt.comp (θ : E)
         ((hf θ θ.property).differentiableAt one_ne_zero).hasFDerivAt
-      rw [show fderiv ℝ (ι ∘ f) θ = _ from h.fderiv, ← ofReal_norm, ← ofReal_norm,
-        ι.norm_toContinuousLinearMap_comp]
+      rw [ι.coe_toContinuousLinearMap] at h
+      rw [h.fderiv, ← ofReal_norm, ← ofReal_norm, ι.norm_toContinuousLinearMap_comp]
     simpa only [hι, Function.comp_apply, ι.eNorm_map] using
       hC (ι ∘ f) (fun y hy ↦ ι.contDiff.contDiffAt.comp y (hf y hy)) x
 

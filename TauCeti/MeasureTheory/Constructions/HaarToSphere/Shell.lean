@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.Normed.Module.Normalize.Measurable
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Slicing a spherical shell by spheres
@@ -21,12 +22,7 @@ continuity is assumed, only measurability, so the statements hold for almost eve
 
 ## Main declarations
 
-* `TauCeti.isOpen_preimage_norm_Ioo`, `TauCeti.measurableSet_preimage_norm_Ioo`: the shell is open,
-  hence measurable.
-* `TauCeti.closure_preimage_norm_Ioo_subset`, `TauCeti.isCompact_closure_preimage_norm_Ioo`: its
-  closure lies in the closed shell, and is compact in a proper space.
-* `TauCeti.norm_smul_mem_Ioo_of_mem_sphere`: for `r ∈ (a, b)` the sphere of radius `r` lies in the
-  shell.
+* `TauCeti.measurableSet_preimage_norm_Ioo`: the shell is measurable.
 * `MeasureTheory.Measure.ae_restrict_Ioo_ae_toSphere_of_ae`: a property that holds almost
   everywhere on the shell holds almost everywhere on almost every sphere.
 * `TauCeti.setLIntegral_preimage_norm_Ioo_eq`: integration over the shell, with the radius
@@ -47,37 +43,10 @@ open scoped ENNReal
 
 namespace TauCeti
 
-section Set
-
-variable {E : Type*} [SeminormedAddCommGroup E] {a b : ℝ}
-
-/-- The shell `{a < ‖x‖ < b}` is open. -/
-theorem isOpen_preimage_norm_Ioo : IsOpen ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) :=
-  isOpen_Ioo.preimage continuous_norm
-
 /-- The shell `{a < ‖x‖ < b}` is measurable. -/
-theorem measurableSet_preimage_norm_Ioo [MeasurableSpace E] [OpensMeasurableSpace E] :
-    MeasurableSet ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) :=
+theorem measurableSet_preimage_norm_Ioo {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] {a b : ℝ} : MeasurableSet ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) :=
   isOpen_preimage_norm_Ioo.measurableSet
-
-/-- The closure of the shell `{a < ‖x‖ < b}` lies in the closed shell `{a ≤ ‖x‖ ≤ b}`. -/
-theorem closure_preimage_norm_Ioo_subset :
-    closure ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) ⊆ (fun x : E ↦ ‖x‖) ⁻¹' Icc a b :=
-  closure_minimal (preimage_mono Ioo_subset_Icc_self) (isClosed_Icc.preimage continuous_norm)
-
-/-- In a proper space the shell `{a < ‖x‖ < b}` has compact closure. -/
-theorem isCompact_closure_preimage_norm_Ioo [ProperSpace E] :
-    IsCompact (closure ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b)) :=
-  (isCompact_closedBall (0 : E) b).of_isClosed_subset isClosed_closure fun _ hx ↦
-    mem_closedBall_zero_iff.2 (closure_preimage_norm_Ioo_subset hx).2
-
-/-- For `r ∈ (a, b)` and `0 ≤ a`, the sphere of radius `r`, parametrized by the unit sphere, lies in
-the shell `{a < ‖x‖ < b}`. -/
-theorem norm_smul_mem_Ioo_of_mem_sphere [NormedSpace ℝ E] (ha : 0 ≤ a) {r : ℝ} (hr : r ∈ Ioo a b)
-    (θ : sphere (0 : E) 1) : ‖r • (θ : E)‖ ∈ Ioo a b := by
-  rwa [norm_smul_of_mem_sphere (ha.trans hr.1.le)]
-
-end Set
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]

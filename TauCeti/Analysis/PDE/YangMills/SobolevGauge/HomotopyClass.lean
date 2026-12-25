@@ -18,6 +18,7 @@ import TauCeti.Geometry.Lie.Subgroup.Unitary.NearestPoint.Homotopy
 import TauCeti.MeasureTheory.Constructions.HaarToSphere.Shell
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # The homotopy class of a critical gauge transformation on an annulus
@@ -35,8 +36,8 @@ Let `G` be a closed subgroup of `U(n)`, let `E` be a real inner product space of
   (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq`), nor, for `O ∈ G^{2,d/2}_loc`, under
   perturbations that are small in `W^{2,d/2}` there
   (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two`);
-* `[O₁ O₂] = [O₁] [O₂]` and `[O⁻¹] = [O]⁻¹` (`ClosedSubgroup.MemWkpLoc.sphereClass_mul`,
-  `ClosedSubgroup.sphereClass_inv`);
+* `[1] = 1`, `[O₁ O₂] = [O₁] [O₂]` and `[O⁻¹] = [O]⁻¹` (`ClosedSubgroup.sphereClass_one`,
+  `ClosedSubgroup.MemWkpLoc.sphereClass_mul`, `ClosedSubgroup.sphereClass_inv`);
 * for `O` continuous on the annulus, `[O]` is the class of its restriction to any sphere
   (`ClosedSubgroup.sphereClass_eq_mk_of_continuousOn`);
 * if `O ∈ G^{1,d}_loc` on an open set containing the whole ball `{‖x‖ < b}`, then `[O]` is the class
@@ -124,6 +125,10 @@ theorem HasSphereClass.mono (h : G.HasSphereClass a b O c μ) (ha : a ≤ a') (h
     G.HasSphereClass a' b' O c μ :=
   ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo ha hb) h
 
+/-- The constant map `1` has class `1`. -/
+theorem hasSphereClass_one : G.HasSphereClass a b (1 : E → Matrix n n 𝕜) 1 μ :=
+  hasSphereClass_iff.2 <| ae_of_all _ fun _ ↦ ⟨1, map_one _, ae_of_all _ fun θ ↦ by simp⟩
+
 /-- The class of a pointwise product is the product of the classes. -/
 theorem HasSphereClass.mul (h₁ : G.HasSphereClass a b O₁ c₁ μ)
     (h₂ : G.HasSphereClass a b O₂ c₂ μ) : G.HasSphereClass a b (O₁ * O₂) (c₁ * c₂) μ := by
@@ -196,6 +201,13 @@ theorem HasSphereClass.sphereClass_eq (h : G.HasSphereClass a b O c μ) (hab : a
   have h' : a < b ∧ ∃ c, G.HasSphereClass a b O c μ := ⟨hab, c, h⟩
   rw [sphereClass, dite_eq_left h']
   exact h'.2.choose_spec.unique h hab
+
+/-- **`[1] = 1`**. -/
+@[simp]
+theorem sphereClass_one : G.sphereClass a b (1 : E → Matrix n n 𝕜) μ = 1 := by
+  rcases le_or_gt b a with hba | hab
+  · exact sphereClass_of_le hba
+  · exact hasSphereClass_one.sphereClass_eq hab
 
 /-- **`[O⁻¹] = [O]⁻¹`** for every map `O`: if `O` has no class, neither has `O⁻¹`, and both sides
 are `1`. -/
