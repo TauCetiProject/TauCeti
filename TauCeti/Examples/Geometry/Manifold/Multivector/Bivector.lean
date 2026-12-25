@@ -110,16 +110,18 @@ example : planeBivector.sharp (mvfderivDerivation 𝓘(ℝ, ℝ × ℝ) (ℝ × 
   rw [sharp_constWedge_mvfderivDerivation]
   norm_num
 
-instance : Fact planeBivector.IsPoisson :=
-  ⟨isPoisson_constWedge _ _⟩
+/-- The Poisson bracket of the Poisson bivector field `∂_x ∧ ∂_p`. -/
+abbrev planePoissonBracket : PoissonBracket ℝ C^∞⟮𝓘(ℝ, ℝ × ℝ), ℝ × ℝ; ℝ⟯ :=
+  (isPoisson_constWedge (1, 0) (0, 1)).toPoissonBracket
 
 /-- In the Poisson algebra of `∂_x ∧ ∂_p`, the bracket of `x` and `p` is `1`. -/
-example : ⁅PoissonFunctions.ofFunctions planeBivector planeX,
-    PoissonFunctions.ofFunctions planeBivector planeP⁆ = 1 := by
-  rw [PoissonFunctions.lie_ofFunctions, ← map_one (PoissonFunctions.ofFunctions planeBivector)]
+example : ⁅planePoissonBracket.toPoissonAlgebra planeX,
+    planePoissonBracket.toPoissonAlgebra planeP⁆ = 1 := by
+  rw [PoissonBracket.toPoissonAlgebra_lie_toPoissonAlgebra,
+    ← map_one planePoissonBracket.toPoissonAlgebra]
   congr 1
   ext z
-  rw [constWedge_poissonBracket_apply]
+  rw [IsPoisson.toPoissonBracket_apply, constWedge_poissonBracket_apply]
   simp
 
 /-- The plane is a surface, so the bivector field `x ∂_x ∧ ∂_p` with a non-constant coefficient is

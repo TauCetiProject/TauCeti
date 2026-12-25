@@ -172,22 +172,14 @@ theorem symmL_trivializationAt_self (x : M) (p : E →L[𝕜] 𝕜) :
       (FiberBundle.mem_baseSet_trivializationAt (E →L[𝕜] 𝕜)
         (fun y : M ↦ TangentSpace I y →L[𝕜] 𝕜) x) p)
 
-/-- On the source of the chart at `x`, the inverse of the canonical trivialization at `x` reads a
-model covector `p` as the covector that is `p` on the coordinates of tangent vectors in the tangent
-trivialization at `x`. At `x` itself this is `TauCeti.CotangentBundle.symmL_trivializationAt_self`.
--/
-theorem symmL_trivializationAt_apply {x y : M} (hy : y ∈ (chartAt H x).source) (p : E →L[𝕜] 𝕜) :
+/-- The inverse of the canonical trivialization at `x` reads a model covector `p` as the covector
+that is `p` on the coordinates of tangent vectors in the tangent trivialization at `x`: the tangent
+case of `TauCeti.dual_trivializationAt_symmL_apply`. At `x` itself this is
+`TauCeti.CotangentBundle.symmL_trivializationAt_self`. -/
+theorem symmL_trivializationAt_apply (x y : M) (p : E →L[𝕜] 𝕜) :
     (trivializationAt (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) x).symmL 𝕜 y p =
-      p ∘L (trivializationAt E (TangentSpace I) x).continuousLinearMapAt 𝕜 y := by
-  have hb : y ∈ (trivializationAt (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) x).baseSet :=
-    by simpa using hy
-  have hb' : y ∈ (trivializationAt E (TangentSpace I) x).baseSet := by
-    simpa using hy
-  ext v
-  -- Write `v` as the tangent vector with its coordinates in the tangent trivialization at `x`.
-  conv_lhs => rw [← Trivialization.symmL_continuousLinearMapAt (R := 𝕜) _ hb' v]
-  rw [Trivialization.symmL_apply _ hb, Trivialization.symmL_apply _ hb']
-  exact dual_trivializationAt_symm_apply (TangentSpace I) x hb' p _
+      p ∘L (trivializationAt E (TangentSpace I) x).continuousLinearMapAt 𝕜 y :=
+  dual_trivializationAt_symmL_apply (TangentSpace I) x y p
 
 /-- The preferred chart of the cotangent bundle at `z₀` sends a covector `z` to the chart image of
 its base point and to the covector precomposed with the inverse of the tangent chart at `z₀`. -/

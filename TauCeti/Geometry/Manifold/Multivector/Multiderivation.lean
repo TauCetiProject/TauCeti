@@ -175,9 +175,8 @@ private theorem eventually_symmL_eq_mvfderiv_bumpCovector {x₀ : M} (β : Smoot
     ∀ᶠ y in 𝓝 x₀,
       (trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x₀).symmL ℝ y w =
         mvfderiv I (β.bumpCovector (n := ⊤) w) y := by
-  filter_upwards [eventually_mvfderiv_bumpCovector β w,
-    (chartAt H x₀).open_source.mem_nhds (mem_chart_source H x₀)] with y hy hs
-  rw [CotangentBundle.symmL_trivializationAt_apply hs, hy]
+  filter_upwards [eventually_mvfderiv_bumpCovector β w] with y hy
+  rw [CotangentBundle.symmL_trivializationAt_apply, hy]
 
 end BumpCovector
 
