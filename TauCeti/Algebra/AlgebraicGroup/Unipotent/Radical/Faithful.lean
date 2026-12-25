@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ClosedSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Reductive.LinearlyReductive
+import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Embedding
+import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Ascent.CharZero
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -41,6 +45,9 @@ nor connectedness of `H` itself is needed; reducedness of `H` is.
   the same conclusion after transporting the subgroup across an isomorphism.
 * `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_augmentation_of_isFaithful`:
   the unipotent radical of such an `H` is trivial.
+* `unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_of_isFaithful`, in the same namespace:
+  over a field of characteristic zero, not assumed algebraically closed, the unipotent radical of
+  the extension of `H` to the algebraic closure is trivial. Here `H` is not assumed reduced.
 
 ## References
 
@@ -54,6 +61,7 @@ nor connectedness of `H` itself is needed; reducedness of `H` is.
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -163,5 +171,28 @@ theorem unipotentRadicalDefiningIdeal_eq_augmentation_of_isFaithful
 end FiniteTypeCommHopfAlgCat
 
 end
+
+namespace FiniteTypeCommHopfAlgCat
+
+/-- **A faithful completely reducible representation kills the geometric unipotent radical.** Over a
+field of characteristic zero, let an affine group of finite type, connected or not, have a faithful
+completely reducible representation. Then the unipotent radical of its extension to the algebraic
+closure is trivial. -/
+theorem unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_of_isFaithful
+    {k : Type u} [Field k] [CharZero k] (H : FiniteTypeCommHopfAlgCat.{u, u} k)
+    {M : Type u} [AddCommMonoid M] [Module k M] [Comodule k H M]
+    (hM : Comodule.IsFaithful (k := k) (H := H) (V := M))
+    (hcr : Comodule.IsCompletelyReducible k H M) :
+    unipotentRadicalDefiningIdeal (baseChange (K := AlgebraicClosure k) H) =
+      HopfIdeal.augmentation (AlgebraicClosure k)
+        (baseChange (K := AlgebraicClosure k) H) := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
+  let K := AlgebraicClosure k
+  let _ : IsReduced (baseChange (K := K) H) := HopfAlgebra.isReduced_of_charZero K _
+  let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
+  exact unipotentRadicalDefiningIdeal_eq_augmentation_of_isFaithful K
+    (baseChange (K := K) H) (K ⊗[k] M) (hcr.baseChange K) (hM.baseChange (K := K))
+
+end FiniteTypeCommHopfAlgCat
 
 end TauCeti

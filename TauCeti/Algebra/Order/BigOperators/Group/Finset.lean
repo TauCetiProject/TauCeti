@@ -38,6 +38,7 @@ disjoint block sums.
 * `Finset.sum_inf_le_sum_inf_of_nonneg` and `Finset.abs_sum_le_sum_abs_lattice`: subadditivity
   for taking the infimum on the positive cone and for absolute value.
 * `Finset.abs_sum_le_card_nsmul`: `|∑ i ∈ s, f i| ≤ #s • B` when `|f i| ≤ B` for every `i ∈ s`.
+* `Finset.abs_sub_le_sum_abs`: two terms of a finite family differ by at most `∑ k ∈ s, |f k|`.
 * `Finset.card_nsmul_le_sum_sum_of_exists_le`: the total of a finite family of nonnegative
   weights bounds the cardinality of a subset times the threshold reached at each of its points.
 * `Finset.le_sum_mul_of_pos`: a term `k a` of positive weight `N a` is at most the weighted sum
@@ -73,6 +74,16 @@ variable {ι R : Type*} [AddCommGroup R] [Lattice R] [IsOrderedAddMonoid R]
 theorem abs_sum_le_card_nsmul {s : Finset ι} {f : ι → R} {B : R} (h : ∀ i ∈ s, |f i| ≤ B) :
     |∑ i ∈ s, f i| ≤ #s • B :=
   Multiset.abs_sum_map_le_card_nsmul s.val f h
+
+/-- Two terms of a finite family differ by at most the sum of the absolute values of its terms. -/
+theorem abs_sub_le_sum_abs {s : Finset ι} (f : ι → R) {i j : ι} (hi : i ∈ s) (hj : j ∈ s) :
+    |f i - f j| ≤ ∑ k ∈ s, |f k| := by
+  have h_nonneg (k : ι) (_ : k ∈ s) : 0 ≤ |f k| := abs_nonneg (f k)
+  rcases eq_or_ne i j with rfl | hij
+  · simpa using sum_nonneg h_nonneg
+  · calc |f i - f j| ≤ |f i| + |f j| := by
+          simpa [sub_eq_add_neg] using abs_add_le (f i) (-f j)
+      _ ≤ ∑ k ∈ s, |f k| := add_le_sum h_nonneg hi hj hij
 
 end AbsSum
 
