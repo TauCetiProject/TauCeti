@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdor
 
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric
 import TauCeti.Topology.EMetricSpace.MetricCoupling.Sigma
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Gromov–Hausdorff–Prokhorov convergence in one compact space
@@ -122,6 +123,11 @@ theorem tendsto_ghpEDist_zero_iff {X : ℕ → Type u} {Y : Type v} [∀ n, Pseu
         Tendsto (fun n ↦ (μ n).map (φ n)) atTop (𝓝 (ν.map ψ)) := by
   have hX (n : ℕ) : Nonempty (X n) := nonempty_of_isProbabilityMeasure (μ n : Measure (X n))
   have hY : Nonempty Y := nonempty_of_isProbabilityMeasure (ν : Measure Y)
+  have hfin {W : Type (max u v)} [MetricSpace W] {φ : ∀ n, X n → W} {ψ : Y → W}
+      (hφ : ∀ n, Isometry (φ n)) (hψ : Isometry ψ) (n : ℕ) :
+      hausdorffEDist (range (φ n)) (range ψ) ≠ ∞ :=
+    hausdorffEDist_ne_top_of_nonempty_of_bounded (range_nonempty _) (range_nonempty _)
+      (isCompact_range (hφ n).continuous).isBounded (isCompact_range hψ.continuous).isBounded
   constructor
   · intro h
     -- Choose metric couplings whose costs `c n` tend to `0`.
@@ -140,20 +146,16 @@ theorem tendsto_ghpEDist_zero_iff {X : ℕ → Type u} {Y : Type v} [∀ n, Pseu
         (Nat.cofinite_eq_atTop ▸ hc)
     simp only [← hcostW] at hc
     refine ⟨W, inferInstance, inferInstance, inferInstance, inferInstance, φ, ψ, hφ, hψ, ?_, ?_⟩
-    · simpa only [hausdorffDist, ENNReal.toReal_zero, Function.comp_def] using
-        (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
-          (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hc (fun _ ↦ zero_le)
-            fun _ ↦ le_self_add)
+    · exact (tendsto_hausdorffDist_zero_iff (hfin hφ hψ)).2
+        (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hc (fun _ ↦ zero_le)
+          fun _ ↦ le_self_add)
     · rw [ProbabilityMeasure.tendsto_iff_tendsto_levyProkhorovEDist]
       simpa only [ProbabilityMeasure.toMeasure_map] using
         tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hc (fun _ ↦ zero_le)
           fun _ ↦ le_add_self
   · rintro ⟨W, _, _, _, _, φ, ψ, hφ, hψ, hH, hμ⟩
-    refine tendsto_ghpEDist_zero_of_isometry hφ hψ (fun n ↦ (hφ n).continuous.aemeasurable)
-      hψ.continuous.aemeasurable ?_ hμ
-    refine (ENNReal.tendsto_toReal_zero_iff fun n ↦ ?_).1 hH
-    exact hausdorffEDist_ne_top_of_nonempty_of_bounded (range_nonempty _) (range_nonempty _)
-      (isCompact_range (hφ n).continuous).isBounded (isCompact_range hψ.continuous).isBounded
+    exact tendsto_ghpEDist_zero_of_isometry hφ hψ (fun n ↦ (hφ n).continuous.aemeasurable)
+      hψ.continuous.aemeasurable ((tendsto_hausdorffDist_zero_iff (hfin hφ hψ)).1 hH) hμ
 
 /-- **Convergence in the Gromov–Hausdorff–Prokhorov space takes place in one compact space.** The
 classes of the compact metric probability spaces `(X n, μ n)` converge to the class of `(Y, ν)` if
