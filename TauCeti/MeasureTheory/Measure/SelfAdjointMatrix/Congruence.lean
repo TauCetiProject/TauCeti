@@ -49,6 +49,8 @@ open scoped ENNReal TauCeti.SelfAdjointMatrix
 
 namespace Matrix
 
+open TauCeti (selfAdjointRealEquiv coe_selfAdjointRealEquiv_apply)
+
 variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
 
 /-- **The determinant of the congruence on self-adjoint matrices**, over `ℝ` and `ℂ` at once:
