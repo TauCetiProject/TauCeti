@@ -28,13 +28,13 @@ concentration inequalities.
 
 * `TauCeti.entropy_exp_le_sum_lintegral`: the modified logarithmic Sobolev inequality, with the
   right side a sum of lower integrals of nonnegative functions.
+* `TauCeti.entropy_exp_le_sum_lintegral_update`: for the entropy of `exp f`, the bound in which
+  `f - gᵢ` is replaced by the positive part of `f (x) - f (update x i y)` for an independent copy
+  `y` of the `i`-th coordinate.
 * `TauCeti.entropy_exp_le_sum_lintegral_tau`: the symmetrized modified logarithmic Sobolev
-  inequality, in which `f - gᵢ` is replaced by the positive part of `f (x) - f (update x i y)`
-  for an independent copy `y` of the `i`-th coordinate and `φ (-u)` by `τ (-u) = u (1 - e ^ (-u))`.
-* `TauCeti.entropy_exp_le_sum_lintegral_update`: for the entropy of `exp f`, the bound through
-  the positive parts `(f (x) - f (update x i y))₊` with the smaller function `φ (-u)` itself.
-  Applied to `t f` with `t ≥ 0` it improves the previous bound, since `φ (-u) ≤ τ (-u)` for
-  `u ≥ 0`.
+  inequality for the entropy of `exp (t f)`, with `τ (-u) = u (1 - e ^ (-u))` in place of `φ (-u)`.
+  It follows from the previous bound for `t f`, since `φ (-u) ≤ τ (-u)` for `u ≥ 0`; for `t < 0`
+  one first exchanges the coordinate with its copy.
 
 ## References
 
@@ -104,86 +104,6 @@ theorem entropy_exp_le_sum_lintegral {f : (∀ i, α i) → ℝ} (hf : Measurabl
   · rw [ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun y ↦ hh0 _)]
   · simp [integral_undef hint]
 
-/-- The pointwise identity behind the symmetrized inequality: with `φ (u) = exp u - u - 1` and
-`τ (u) = u (exp u - 1)`, `exp (t a) φ (-t (a - b)) + exp (t b) φ (-t (b - a))` equals
-`exp (t a) τ (-t (a - b)₊) + exp (t b) τ (-t (b - a)₊)`, and all four terms are nonnegative. -/
-private theorem ofReal_exp_mul_add_swap (t a b : ℝ) :
-    ENNReal.ofReal (exp (t * a) * (exp (-(t * (a - b))) + t * (a - b) - 1)) +
-        ENNReal.ofReal (exp (t * b) * (exp (-(t * (b - a))) + t * (b - a) - 1)) =
-      ENNReal.ofReal (exp (t * a) * (-(t * max (a - b) 0) * (exp (-(t * max (a - b) 0)) - 1))) +
-        ENNReal.ofReal
-          (exp (t * b) * (-(t * max (b - a) 0) * (exp (-(t * max (b - a) 0)) - 1))) := by
-  wlog hba : b ≤ a generalizing a b
-  · rw [add_comm, this b a (le_of_not_ge hba), add_comm]
-  rw [max_eq_left (sub_nonneg.2 hba), max_eq_right (sub_nonpos.2 hba)]
-  simp only [mul_zero, neg_zero, zero_mul, ENNReal.ofReal_zero, add_zero]
-  have h₁ := add_one_le_exp (-(t * (a - b)))
-  have h₂ := add_one_le_exp (-(t * (b - a)))
-  rw [← ENNReal.ofReal_add (mul_nonneg (exp_pos _).le (by linarith))
-    (mul_nonneg (exp_pos _).le (by linarith))]
-  congr 1
-  have hb : exp (t * b) = exp (t * a) * exp (-(t * (a - b))) := by
-    rw [← exp_add]
-    congr 1
-    ring
-  have hq : exp (-(t * (b - a))) * exp (-(t * (a - b))) = 1 := by
-    rw [← exp_add, ← exp_zero]
-    congr 1
-    ring
-  rw [hb]
-  linear_combination exp (t * a) * hq
-
-/-- **The symmetrized modified logarithmic Sobolev inequality.** Let `f` be measurable on a finite
-product of probability spaces with `f exp (t f)` integrable. Then the entropy of `exp (t f)` is
-at most `∑ i, E [exp (t f (x)) τ (-t (f (x) - f (update x i y))₊)]`, where `y` is an independent
-copy of the `i`-th coordinate and `τ (u) = u (exp u - 1)`; each integrand is nonnegative. -/
-theorem entropy_exp_le_sum_lintegral_tau {f : (∀ i, α i) → ℝ} (hf : Measurable f) {t : ℝ}
-    (hfexp : Integrable (fun x ↦ f x * exp (t * f x)) (Measure.pi P)) :
-    ENNReal.ofReal (entropy (Measure.pi P) (fun x ↦ exp (t * f x))) ≤
-      ∑ i, ∫⁻ x, ∫⁻ y, ENNReal.ofReal (exp (t * f x) *
-        ((-(t * max (f x - f (Function.update x i y)) 0)) *
-          (exp (-(t * max (f x - f (Function.update x i y)) 0)) - 1))) ∂(P i)
-        ∂(Measure.pi P) := by
-  -- the integrands of the modified and of the symmetrized inequality
-  obtain ⟨F, hF⟩ : ∃ F : ∀ i, (∀ j, α j) → α i → ℝ≥0∞, ∀ i x z, F i x z =
-      ENNReal.ofReal (exp (t * f x) * (exp (-(t * (f x - f (Function.update x i z)))) +
-        t * (f x - f (Function.update x i z)) - 1)) := ⟨_, fun _ _ _ ↦ rfl⟩
-  have hfu (i : ι) : Measurable fun q : (∀ j, α j) × α i ↦ f (Function.update q.1 i q.2) :=
-    hf.comp measurable_update'
-  have hmF (i : ι) : Measurable (Function.uncurry (F i)) := by
-    have := hfu i
-    simp only [Function.uncurry_def, hF]
-    fun_prop
-  have hmH (i : ι) : Measurable fun q : (∀ j, α j) × α i ↦ ENNReal.ofReal (exp (t * f q.1) *
-      ((-(t * max (f q.1 - f (Function.update q.1 i q.2)) 0)) *
-        (exp (-(t * max (f q.1 - f (Function.update q.1 i q.2)) 0)) - 1))) := by
-    have := hfu i
-    fun_prop
-  -- the modified inequality with `g i x = f (update x i (y i))`, for each point `y`
-  have hy (y : ∀ i, α i) : ENNReal.ofReal (entropy (Measure.pi P) (fun x ↦ exp (t * f x))) ≤
-      ∑ i, ∫⁻ x, F i x (y i) ∂(Measure.pi P) := by
-    simpa only [hF] using entropy_exp_le_sum_lintegral (P := P) hf
-      (g := fun i x ↦ f (Function.update x i (y i))) (fun i ↦ hf.comp measurable_update_left)
-      (fun i x z ↦ by simp only [Function.update_idem]) hfexp
-  -- the pairs `(x, y i)` with `y` an independent copy of the whole point
-  have hpair (i : ι) : Measurable fun q : (∀ j, α j) × (∀ j, α j) ↦ F i q.2 (q.1 i) :=
-    (hmF i).comp (measurable_snd.prodMk ((measurable_pi_apply i).comp measurable_fst))
-  -- average over `y`, then symmetrize
-  calc ENNReal.ofReal (entropy (Measure.pi P) (fun x ↦ exp (t * f x)))
-      = ∫⁻ _, ENNReal.ofReal (entropy (Measure.pi P) (fun x ↦ exp (t * f x))) ∂(Measure.pi P) := by
-        simp
-    _ ≤ ∫⁻ y, ∑ i, ∫⁻ x, F i x (y i) ∂(Measure.pi P) ∂(Measure.pi P) := lintegral_mono hy
-    _ = ∑ i, ∫⁻ y, ∫⁻ x, F i x (y i) ∂(Measure.pi P) ∂(Measure.pi P) :=
-        lintegral_finsetSum _ fun i _ ↦ (hpair i).lintegral_prod_right'
-    _ = ∑ i, ∫⁻ x, ∫⁻ z, F i x z ∂(P i) ∂(Measure.pi P) := Finset.sum_congr rfl fun i _ ↦ by
-        rw [lintegral_lintegral_swap (hpair i).aemeasurable]
-        exact lintegral_congr fun x ↦ (measurePreserving_eval P i).lintegral_comp
-          ((hmF i).comp measurable_prodMk_left)
-    _ = _ := Finset.sum_congr rfl fun i _ ↦ by
-        refine lintegral_lintegral_update_eq_of_add_eq P i (hmF i) (hmH i) fun x z ↦ ?_
-        simp only [hF, Function.update_idem, Function.update_eq_self]
-        exact ofReal_exp_mul_add_swap t _ _
-
 /-- The right side of `entropy_exp_le_sum_lintegral_update`. -/
 private noncomputable def dropSum (P : ∀ i, Measure (α i)) (f : (∀ i, α i) → ℝ) : ℝ≥0∞ :=
   ∑ i, ∫⁻ x, ∫⁻ y, ENNReal.ofReal (exp (f x) *
@@ -246,6 +166,20 @@ private theorem entropy_exp_le_sum_lintegral_update_of_measurable {f : (∀ i, �
       ENNReal.ofReal_le_ofReal (exp_min_mul_le _ _ _))
   exact integrable_mul_exp_of_ae_le hmin.aemeasurable (.of_forall fun x ↦ min_le_right _ _)
 
+-- An average over a point and the point with one coordinate resampled depends only on the almost
+-- everywhere class of the function.
+private theorem lintegral_lintegral_update_congr_ae (Φ : ℝ → ℝ → ℝ≥0∞) {f g : (∀ i, α i) → ℝ}
+    (hfg : f =ᵐ[Measure.pi P] g) (i : ι) :
+    ∫⁻ x, ∫⁻ y, Φ (f x) (f (Function.update x i y)) ∂(P i) ∂(Measure.pi P) =
+      ∫⁻ x, ∫⁻ y, Φ (g x) (g (Function.update x i y)) ∂(P i) ∂(Measure.pi P) := by
+  refine lintegral_congr_ae ?_
+  have hu := Measure.ae_ae_of_ae_prod
+    ((measurePreserving_update_prod_pi P i).quasiMeasurePreserving.ae_eq_comp hfg)
+  filter_upwards [hfg, hu] with x hx hxu
+  refine lintegral_congr_ae (hxu.mono fun y hy ↦ ?_)
+  simp only [Function.comp_apply] at hy
+  simp only [hx, hy]
+
 /-- **The modified logarithmic Sobolev inequality with an independent copy.** Let `f` be
 almost everywhere measurable on a finite product of probability spaces. Then the entropy of
 `exp f` is at most `∑ i, E [exp (f (x)) φ (-(f (x) - f (update x i y))₊)]`, where `y` is an
@@ -260,12 +194,76 @@ theorem entropy_exp_le_sum_lintegral_update {f : (∀ i, α i) → ℝ}
   rw [entropy_congr_ae _ (f := fun x ↦ exp (f x)) (g := fun x ↦ exp (hf.mk f x))
     (hf.ae_eq_mk.mono fun x hx ↦ by simp only [← hx])]
   refine (entropy_exp_le_sum_lintegral_update_of_measurable hf.measurable_mk).trans_eq
-    (Finset.sum_congr rfl fun i _ ↦ lintegral_congr_ae ?_)
-  have hu := Measure.ae_ae_of_ae_prod
-    ((measurePreserving_update_prod_pi P i).quasiMeasurePreserving.ae_eq_comp hf.ae_eq_mk)
-  filter_upwards [hf.ae_eq_mk, hu] with x hx hxu
-  refine lintegral_congr_ae (hxu.mono fun y hy ↦ ?_)
-  simp only [Function.comp_apply] at hy
-  simp only [← hx, ← hy]
+    (Finset.sum_congr rfl fun i _ ↦ (lintegral_lintegral_update_congr_ae (fun a b ↦
+      ENNReal.ofReal (exp a * (exp (-max (a - b) 0) + max (a - b) 0 - 1))) hf.ae_eq_mk i).symm)
+
+-- With `φ (u) = exp u - u - 1` and `τ (u) = u (exp u - 1)`, one has `φ (-u) ≤ τ (-u)` for `u ≥ 0`.
+private theorem exp_mul_drop_le_of_nonneg {t : ℝ} (ht : 0 ≤ t) (a b : ℝ) :
+    exp (t * a) * (exp (-max (t * a - t * b) 0) + max (t * a - t * b) 0 - 1) ≤
+      exp (t * a) * (-(t * max (a - b) 0) * (exp (-(t * max (a - b) 0)) - 1)) := by
+  have hmax : max (t * a - t * b) 0 = t * max (a - b) 0 := by
+    rw [← mul_sub, mul_max_of_nonneg _ _ ht, mul_zero]
+  rw [hmax]
+  set u := t * max (a - b) 0
+  have h : exp (-u) * (u + 1) ≤ exp (-u) * exp u :=
+    mul_le_mul_of_nonneg_left (add_one_le_exp u) (exp_pos _).le
+  rw [← exp_add, neg_add_cancel, exp_zero] at h
+  exact mul_le_mul_of_nonneg_left (by linarith) (exp_pos _).le
+
+-- For `t ≤ 0` the same bound holds after exchanging `a` and `b` on the left.
+private theorem exp_mul_drop_swap_le_of_nonpos {t : ℝ} (ht : t ≤ 0) (a b : ℝ) :
+    exp (t * b) * (exp (-max (t * b - t * a) 0) + max (t * b - t * a) 0 - 1) ≤
+      exp (t * a) * (-(t * max (a - b) 0) * (exp (-(t * max (a - b) 0)) - 1)) := by
+  rcases le_total a b with hab | hba
+  · rw [max_eq_right (sub_nonpos.2 (mul_le_mul_of_nonpos_left hab ht)),
+      max_eq_right (sub_nonpos.2 hab)]
+    simp
+  rw [max_eq_left (sub_nonneg.2 (mul_le_mul_of_nonpos_left hba ht)),
+    max_eq_left (sub_nonneg.2 hba), show -(t * b - t * a) = t * (a - b) by ring]
+  have hb : exp (t * b) = exp (t * a) * exp (-(t * (a - b))) := by
+    rw [← exp_add]
+    ring_nf
+  have hq : exp (-(t * (a - b))) * exp (t * (a - b)) = 1 := by
+    rw [← exp_add, neg_add_cancel, exp_zero]
+  have h := mul_nonneg (exp_pos (t * a)).le
+    (sub_nonneg.2 (add_one_le_exp (-(t * (a - b)))))
+  rw [hb]
+  linear_combination h + exp (t * a) * hq
+
+/-- **The symmetrized modified logarithmic Sobolev inequality.** Let `f` be almost everywhere
+measurable on a finite product of probability spaces. Then for every real `t` the entropy of
+`exp (t f)` is at most `∑ i, E [exp (t f (x)) τ (-t (f (x) - f (update x i y))₊)]`, where `y` is an
+independent copy of the `i`-th coordinate and `τ (u) = u (exp u - 1)`; each integrand is
+nonnegative, and the right side may be infinite. -/
+theorem entropy_exp_le_sum_lintegral_tau {f : (∀ i, α i) → ℝ}
+    (hf : AEMeasurable f (Measure.pi P)) (t : ℝ) :
+    ENNReal.ofReal (entropy (Measure.pi P) (fun x ↦ exp (t * f x))) ≤
+      ∑ i, ∫⁻ x, ∫⁻ y, ENNReal.ofReal (exp (t * f x) *
+        ((-(t * max (f x - f (Function.update x i y)) 0)) *
+          (exp (-(t * max (f x - f (Function.update x i y)) 0)) - 1))) ∂(P i)
+        ∂(Measure.pi P) := by
+  refine (entropy_exp_le_sum_lintegral_update (hf.const_mul t)).trans
+    (Finset.sum_le_sum fun i _ ↦ ?_)
+  rcases le_total 0 t with ht | ht
+  · exact lintegral_mono fun x ↦ lintegral_mono fun y ↦
+      ENNReal.ofReal_le_ofReal (exp_mul_drop_le_of_nonneg ht _ _)
+  -- For `t ≤ 0`, exchange the `i`-th coordinate with its copy, for a measurable version of `f`.
+  let Φ (a b : ℝ) : ℝ≥0∞ := ENNReal.ofReal
+    (exp (t * a) * (exp (-max (t * a - t * b) 0) + max (t * a - t * b) 0 - 1))
+  let Ψ (a b : ℝ) : ℝ≥0∞ := ENNReal.ofReal
+    (exp (t * a) * (-(t * max (a - b) 0) * (exp (-(t * max (a - b) 0)) - 1)))
+  change ∫⁻ x, ∫⁻ y, Φ (f x) (f (Function.update x i y)) ∂(P i) ∂(Measure.pi P) ≤
+    ∫⁻ x, ∫⁻ y, Ψ (f x) (f (Function.update x i y)) ∂(P i) ∂(Measure.pi P)
+  rw [lintegral_lintegral_update_congr_ae Φ hf.ae_eq_mk,
+    lintegral_lintegral_update_congr_ae Ψ hf.ae_eq_mk,
+    ← lintegral_lintegral_update_eval_swap P i (by
+      have : Measurable fun q : (∀ j, α j) × α i ↦ hf.mk f (Function.update q.1 i q.2) :=
+        hf.measurable_mk.comp measurable_update'
+      have := hf.measurable_mk
+      simp only [Function.uncurry_def, Φ]
+      fun_prop)]
+  simp only [Function.update_idem, Function.update_eq_self]
+  exact lintegral_mono fun x ↦ lintegral_mono fun y ↦
+    ENNReal.ofReal_le_ofReal (exp_mul_drop_swap_le_of_nonpos ht _ _)
 
 end TauCeti

@@ -86,6 +86,11 @@ private theorem exists_integral_exp_step_lt [IsFiniteMeasure μ] (hf : AEMeasura
   simp only [integral_const, smul_eq_mul, mul_one] at hlim
   exact (hlim.eventually (gt_mem_nhds hμ)).exists
 
+private theorem mul_exp_add_one_nonneg (u : ℝ) : 0 ≤ u * exp u + 1 := by
+  have h := mul_exp_neg_le_exp_neg_one (-u)
+  rw [neg_neg] at h
+  linarith [exp_le_one_iff.2 (by norm_num : (-1 : ℝ) ≤ 0)]
+
 /-- Under a finite measure, `f exp f` is integrable when `f` is almost everywhere bounded above.
 No lower bound on `f` is needed. -/
 theorem integrable_mul_exp_of_ae_le [IsFiniteMeasure μ] (hf : AEMeasurable f μ) {c : ℝ}

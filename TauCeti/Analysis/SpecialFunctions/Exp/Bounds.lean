@@ -59,7 +59,6 @@ is bounded on `x ≥ 0`.
 * `TauCeti.min_one_div_two_le_one_sub_exp_neg`: `min 1 t / 2 ≤ 1 - exp (-t)` for `0 ≤ t`, and its
   half-scale form `TauCeti.min_one_div_four_le_one_sub_exp_neg_half`.
 * `Real.exp_neg_add_sub_one_nonneg`: `0 ≤ exp (-x) + x - 1` for every real `x`.
-* `Real.mul_exp_add_one_nonneg`: `0 ≤ u exp u + 1` for every real `u`.
 * `Real.one_sub_exp_neg_div_two_nonneg`: `0 ≤ 1 - exp (-t) / 2` for `0 ≤ t`.
 * `Real.one_sub_exp_neg_pos`: `0 < 1 - exp (-a)` for `0 < a`, and
   `Real.one_sub_mul_one_sub_exp_neg_pos`: `0 < 1 - p (1 - exp (-a))` for `0 ≤ a` and `p ≤ 1`.
@@ -331,12 +330,6 @@ theorem div_exp_sub_one_le_one {x : ℝ} (hx : 0 ≤ x) : x / (exp x - 1) ≤ 1 
 /-- The remainder after subtracting the tangent at zero from `exp (-x)` is nonnegative. -/
 theorem _root_.Real.exp_neg_add_sub_one_nonneg (x : ℝ) : 0 ≤ exp (-x) + x - 1 :=
   sub_nonneg.2 (sub_le_iff_le_add.1 (one_sub_le_exp_neg x))
-
-/-- `u exp u + 1` is nonnegative for every real `u`; in fact it is at least `exp u`. -/
-theorem _root_.Real.mul_exp_add_one_nonneg (u : ℝ) : 0 ≤ u * exp u + 1 := by
-  have h := mul_nonneg (exp_pos u).le (Real.exp_neg_add_sub_one_nonneg u)
-  have hq : exp u * exp (-u) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
-  nlinarith [exp_pos u]
 
 /-- For nonnegative `t`, half of `exp (-t)` is at most one. -/
 theorem _root_.Real.one_sub_exp_neg_div_two_nonneg {t : ℝ} (ht : 0 ≤ t) :

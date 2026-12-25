@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.Group.PosPart
 public import Mathlib.Algebra.Order.GroupWithZero.Defs
-public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Order.Defs.LinearOrder
 import Mathlib.Algebra.Order.GroupWithZero.Basic
@@ -24,8 +23,7 @@ rewrites tropical coefficient mutation contributions as exchange-matrix correcti
 In a linearly ordered non-unital non-associative ring with left monotone multiplication
 (`PosMulMono R`), multiplying on the left by a nonnegative element `0 ≤ a` commutes with taking
 positive and negative parts (`TauCeti.posPart_mul_of_nonneg_left` and
-`TauCeti.negPart_mul_of_nonneg_left`). In a linearly ordered ring the squares of the positive and
-the negative part are at most the square (`TauCeti.posPart_sq_le_sq`, `TauCeti.negPart_sq_le_sq`).
+`TauCeti.negPart_mul_of_nonneg_left`).
 -/
 
 public section
@@ -55,18 +53,5 @@ theorem negPart_mul_of_nonneg_left {R : Type*} [NonUnitalNonAssocRing R] [Linear
     [PosMulMono R] {a : R} (ha : 0 ≤ a) (b : R) : (a * b)⁻ = a * b⁻ := by
   have hmono : Monotone (a * ·) := fun _ _ h ↦ mul_le_mul_of_nonneg_left h ha
   simpa only [negPart_def, mul_neg, mul_zero] using (hmono.map_max (a := -b) (b := 0)).symm
-
-/-- The square of the positive part is at most the square. -/
-theorem posPart_sq_le_sq {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (a : R) :
-    a⁺ ^ 2 ≤ a ^ 2 := by
-  rcases le_total 0 a with h | h
-  · rw [posPart_eq_self.2 h]
-  · rw [posPart_eq_zero.2 h, zero_pow two_ne_zero]
-    exact sq_nonneg a
-
-/-- The square of the negative part is at most the square. -/
-theorem negPart_sq_le_sq {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (a : R) :
-    a⁻ ^ 2 ≤ a ^ 2 := by
-  simpa only [posPart_neg, neg_sq] using posPart_sq_le_sq (-a)
 
 end TauCeti

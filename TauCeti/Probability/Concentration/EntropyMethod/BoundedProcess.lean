@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.Group.PosPart
 public import TauCeti.Order.MinCoord
 public import TauCeti.Probability.Moments.SubGamma
-import TauCeti.Algebra.Order.Ring.PosPart.Mul
+import TauCeti.Algebra.Order.Ring.PosPart.Sq
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.MinCoord
 import TauCeti.Probability.Concentration.EntropyMethod.ExponentialEfronStein
@@ -55,6 +55,17 @@ namespace TauCeti
 
 variable {ι T : Type*} [Fintype ι] [Fintype T] [Nonempty T] {Q : ι → Measure (T → ℝ)}
 
+-- Resampling coordinate `i` decreases the maximum by at most `x i s - y s`, for a fixed
+-- maximizer `s` of the original sum.
+private theorem maxCoord_sum_sub_update_le [DecidableEq ι] {x : ι → T → ℝ} {s : T}
+    (hs : (∑ j, x j) s = maxCoord (∑ j, x j)) (i : ι) (y : T → ℝ) :
+    maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j) ≤ x i s - y s := by
+  have h := le_maxCoord (∑ j, Function.update x i y j) s
+  rw [sum_update_of_mem (mem_univ i), sdiff_singleton_eq_erase] at h ⊢
+  rw [Pi.add_apply, Finset.sum_apply] at h
+  rw [← hs, Finset.sum_apply, ← Finset.add_sum_erase _ _ (mem_univ i)]
+  linarith
+
 /-- **The resampling proxy of a supremum of sums.** Let the vectors `y ∼ Q i` have centred,
 square-integrable components. For every `x`, resampling `x i` from `Q i` decreases the largest
 coordinate of `∑ j, x j` by an amount whose squared positive part has mean, summed over `i`, at
@@ -83,14 +94,8 @@ theorem sum_lintegral_maxCoord_sum_sub_update_sq_le [DecidableEq ι]
       simp [integral_const_mul, hmean]
     rw [← hval, ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ sq_nonneg _)]
     refine lintegral_mono fun y ↦ ENNReal.ofReal_le_ofReal ?_
-    have hle : maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j) ≤ x i s - y s := by
-      have h := le_maxCoord (∑ j, Function.update x i y j) s
-      rw [sum_update_of_mem (mem_univ i), sdiff_singleton_eq_erase] at h ⊢
-      rw [Pi.add_apply, Finset.sum_apply] at h
-      rw [← hs, Finset.sum_apply, ← Finset.add_sum_erase _ _ (mem_univ i)]
-      linarith
     rw [sq_le_sq, abs_of_nonneg (le_max_right _ _)]
-    exact max_le (hle.trans (le_abs_self _)) (abs_nonneg _)
+    exact max_le ((maxCoord_sum_sub_update_le hs i y).trans (le_abs_self _)) (abs_nonneg _)
   refine (Finset.sum_le_sum fun i _ ↦ hstep i).trans ?_
   rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦
     add_nonneg (sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _), Finset.sum_add_distrib]
@@ -105,17 +110,14 @@ variable [∀ i, IsProbabilityMeasure (Q i)]
 private noncomputable def posProxy (x : ι → T → ℝ) : ℝ :=
   maxCoord (∑ i, fun s ↦ (x i s)⁺ ^ 2)
 
+private theorem posProxy_nonneg (x : ι → T → ℝ) : 0 ≤ posProxy x :=
+  have h : 0 ≤ ∑ i, fun s ↦ (x i s)⁺ ^ 2 := sum_nonneg fun _ _ _ ↦ sq_nonneg _
+  le_maxCoord_of_forall_le h
+
 /-- The deterministic part of the variance proxy: the largest sum of the second moments of the
 negative parts. -/
 private noncomputable def negProxy (Q : ι → Measure (T → ℝ)) : ℝ :=
   maxCoord (∑ i, fun s ↦ ∫ y, (y s)⁻ ^ 2 ∂Q i)
-
-private theorem maxCoord_sum_nonneg {z : ι → T → ℝ} (hz : ∀ i s, 0 ≤ z i s) :
-    0 ≤ maxCoord (∑ i, z i) := by
-  obtain ⟨s⟩ := ‹Nonempty T›
-  refine le_trans ?_ (le_maxCoord _ s)
-  rw [Finset.sum_apply]
-  exact sum_nonneg fun i _ ↦ hz i s
 
 -- On the event that all components are at most one the proxy is a self-bounding function.
 private theorem posProxy_exp (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s, y s ≤ 1) (t : ℝ) :
@@ -142,8 +144,7 @@ private theorem posProxy_exp (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s, y s ≤ 1) (t
   have hc := hself.cgf_le (P := Q) (hmeas _).aemeasurable (fun i ↦ hmeas _) t
   rwa [cgf, mgf_congr heq, ← cgf, integral_congr_ae heq] at hc
 
--- Resampling coordinate `i` decreases the maximum by at most `x i s - y s`, for a fixed
--- maximizer `s` of the original sum.
+-- The resampling bound with squared positive parts of `x` and squared negative parts of the copy.
 private theorem sum_lintegral_drop_le [DecidableEq ι]
     (hL : ∀ i s, MemLp (fun y ↦ y s) 2 (Q i)) (x : ι → T → ℝ) :
     ∑ i, ∫⁻ y, ENNReal.ofReal
@@ -151,11 +152,7 @@ private theorem sum_lintegral_drop_le [DecidableEq ι]
       ENNReal.ofReal (2 * (posProxy x + negProxy Q)) := by
   obtain ⟨s, hs⟩ := exists_eq_maxCoord (∑ j, x j)
   have hneg (i : ι) : Integrable (fun y ↦ (y s)⁻ ^ 2) (Q i) := by
-    have hm : Measurable fun y : T → ℝ ↦ (y s)⁻ ^ 2 := by
-      simp only [negPart_def]
-      fun_prop
-    exact (hL i s).integrable_sq.mono' hm.aestronglyMeasurable (.of_forall fun y ↦
-      (norm_of_nonneg (sq_nonneg _)).trans_le (negPart_sq_le_sq _))
+    simpa only [negPart_def] using (hL i s).neg_part.integrable_sq
   have hterm (i : ι) : ∫⁻ y, ENNReal.ofReal
         (max (maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j)) 0 ^ 2) ∂(Q i) ≤
       ENNReal.ofReal (2 * ((x i s)⁺ ^ 2 + ∫ y, (y s)⁻ ^ 2 ∂Q i)) := by
@@ -167,13 +164,7 @@ private theorem sum_lintegral_drop_le [DecidableEq ι]
         probReal_univ, one_smul]
     rw [← hint, ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun y ↦ by positivity)]
     refine lintegral_mono fun y ↦ ENNReal.ofReal_le_ofReal ?_
-    have hdrop : maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j) ≤ x i s - y s := by
-      have h := le_maxCoord (∑ j, Function.update x i y j) s
-      rw [sum_update_of_mem (mem_univ i), sdiff_singleton_eq_erase] at h
-      have hx := congrFun (add_sum_erase univ x (mem_univ i)) s
-      rw [sum_update_of_mem (mem_univ i), sdiff_singleton_eq_erase, ← hs, ← hx]
-      simp only [Pi.add_apply] at h ⊢
-      linarith
+    have hdrop := maxCoord_sum_sub_update_le hs i y
     have hmax : max (maxCoord (∑ j, x j) - maxCoord (∑ j, Function.update x i y j)) 0 ≤
         (x i s)⁺ + (y s)⁻ :=
       max_le (by linarith [le_posPart (x i s), neg_le_negPart (y s)])
@@ -229,10 +220,11 @@ theorem hasSubgammaMGF_maxCoord_sum_posPart (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s
         maxCoord (∑ i, fun s ↦ ∫ y, (y s)⁻ ^ 2 ∂Q i))).toNNReal 2 (Measure.pi Q) := by
   classical
   set S := ∫ x, posProxy x ∂(Measure.pi Q) with hSdef
-  have hpos (x : ι → T → ℝ) : 0 ≤ posProxy x := maxCoord_sum_nonneg fun i s ↦ sq_nonneg _
-  have hS : 0 ≤ S := integral_nonneg hpos
+  have hS : 0 ≤ S := integral_nonneg posProxy_nonneg
   have hσ : 0 ≤ negProxy Q :=
-    maxCoord_sum_nonneg fun i s ↦ integral_nonneg fun y ↦ sq_nonneg _
+    have h : 0 ≤ ∑ i, fun s ↦ ∫ y, (y s)⁻ ^ 2 ∂Q i :=
+      sum_nonneg fun _ _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
+    le_maxCoord_of_forall_le h
   simp only [posProxy] at hSdef
   rw [← hSdef, ← negProxy]
   refine hasSubgammaMGF_iff.2 fun t ht hct ↦ ?_
@@ -252,8 +244,8 @@ theorem hasSubgammaMGF_maxCoord_sum_posPart (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s
     rw [log_mul (exp_pos _).ne' (integral_exp_pos hexp).ne', log_exp, cgf, mgf]
   obtain ⟨hint, hlog⟩ := log_mgf_le_of_efronStein_of_le (P := Q) (a := t / 2)
     (f := fun x ↦ maxCoord (∑ i, x i)) (V := fun x ↦ 2 * (posProxy x + negProxy Q))
-    (by fun_prop) (univ.integrable_maxCoord_sum fun i _ s ↦ (hL i s).integrable one_le_two) ht
-    (by nlinarith) (.of_forall fun x ↦ mul_nonneg zero_le_two (add_nonneg (hpos x) hσ))
+    (univ.integrable_maxCoord_sum fun i _ s ↦ (hL i s).integrable one_le_two) ht
+    (by nlinarith) (.of_forall fun x ↦ mul_nonneg zero_le_two (add_nonneg (posProxy_nonneg x) hσ))
     (.of_forall fun x ↦ sum_lintegral_drop_le hL x)
     (by simpa only [hV] using hexp.const_mul (exp (t * negProxy Q)))
   have hint' := (integrable_exp_mul_sub_const_iff
@@ -276,19 +268,15 @@ theorem hasSubgammaMGF_maxCoord_sum (hle : ∀ i, ∀ᵐ y ∂Q i, ∀ s, y s �
       (2 * ((∫ x, maxCoord (∑ i, fun s ↦ x i s ^ 2) ∂(Measure.pi Q)) +
         maxCoord (∑ i, fun s ↦ ∫ y, y s ^ 2 ∂Q i))).toNNReal 2 (Measure.pi Q) := by
   refine (hasSubgammaMGF_maxCoord_sum_posPart hle hL).mono (toNNReal_le_toNNReal ?_) le_rfl
-  have hmono {z w : ι → T → ℝ} (h : ∀ i s, z i s ≤ w i s) :
-      maxCoord (∑ i, z i) ≤ maxCoord (∑ i, w i) :=
-    maxCoord_le_iff.2 fun s ↦ ((sum_le_sum fun i _ ↦ h i : ∑ i, z i ≤ ∑ i, w i) s).trans
-      (le_maxCoord _ s)
   gcongr 2 * (?_ + ?_)
-  · refine integral_mono_of_nonneg (.of_forall fun x ↦
-      maxCoord_sum_nonneg fun i s ↦ sq_nonneg _) ?_ (.of_forall fun x ↦
-        hmono fun i s ↦ posPart_sq_le_sq _)
+  · refine integral_mono_of_nonneg (.of_forall posProxy_nonneg) ?_ (.of_forall fun x ↦
+        maxCoord_mono (sum_le_sum fun i _ s ↦ posPart_sq_le_sq _))
     refine integrable_maxCoord fun s ↦ ?_
     simp only [Finset.sum_apply]
     exact integrable_finsetSum _ fun i _ ↦
       integrable_comp_eval (μ := Q) (f := fun y ↦ y s ^ 2) (hL i s).integrable_sq
-  · exact hmono fun i s ↦ integral_mono_of_nonneg (.of_forall fun y ↦ sq_nonneg _)
-      (hL i s).integrable_sq (.of_forall fun y ↦ negPart_sq_le_sq _)
+  · exact maxCoord_mono (sum_le_sum fun i _ s ↦ integral_mono_of_nonneg
+      (.of_forall fun y ↦ sq_nonneg _) (hL i s).integrable_sq
+      (.of_forall fun y ↦ negPart_sq_le_sq _))
 
 end TauCeti

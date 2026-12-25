@@ -23,6 +23,9 @@ depth coordinates of the diagonal collars of the quadrant
 (`TauCeti.euclideanQuadrantBoundaryProdHomeomorph`) and of the faces of a corner
 (`TauCeti.cornerFacesCollar`). Their continuity is in `TauCeti.Topology.Order.MinCoord`.
 
+Both are monotone in `a` (`TauCeti.minCoord_mono`, `TauCeti.maxCoord_mono`), and a bound of all
+coordinates bounds both (`TauCeti.minCoord_le_of_forall_le`, `TauCeti.le_maxCoord_of_forall_le`).
+
 When addition is monotone on both sides, `TauCeti.le_minCoord_add` gives
 superadditivity of the minimum and `TauCeti.maxCoord_add_le` gives subadditivity of the maximum.
 In an additive group with monotone right translations, `TauCeti.le_maxCoord_add_sub_of_eq_maxCoord`
@@ -79,6 +82,12 @@ theorem maxCoord_le_iff {a : ι → α} {b : α} : maxCoord a ≤ b ↔ ∀ i, a
 theorem maxCoord_lt_iff {a : ι → α} {b : α} : maxCoord a < b ↔ ∀ i, a i < b := by
   simp [maxCoord]
 
+theorem minCoord_mono : Monotone (minCoord : (ι → α) → α) :=
+  fun a _ h ↦ le_minCoord_iff.2 fun i ↦ (minCoord_le a i).trans (h i)
+
+theorem maxCoord_mono : Monotone (maxCoord : (ι → α) → α) :=
+  fun _ b h ↦ maxCoord_le_iff.2 fun i ↦ (h i).trans (le_maxCoord b i)
+
 theorem exists_eq_minCoord (a : ι → α) : ∃ i, a i = minCoord a :=
   let ⟨i, _, hi⟩ := exists_mem_eq_inf' univ_nonempty a
   ⟨i, hi.symm⟩
@@ -86,6 +95,16 @@ theorem exists_eq_minCoord (a : ι → α) : ∃ i, a i = minCoord a :=
 theorem exists_eq_maxCoord (a : ι → α) : ∃ i, a i = maxCoord a :=
   let ⟨i, _, hi⟩ := exists_mem_eq_sup' univ_nonempty a
   ⟨i, hi.symm⟩
+
+/-- An upper bound of all coordinates is an upper bound of the smallest one. -/
+theorem minCoord_le_of_forall_le {a : ι → α} {b : α} (h : ∀ i, a i ≤ b) : minCoord a ≤ b :=
+  let ⟨i, hi⟩ := exists_eq_minCoord a
+  hi ▸ h i
+
+/-- A lower bound of all coordinates is a lower bound of the largest one. -/
+theorem le_maxCoord_of_forall_le {a : ι → α} {b : α} (h : ∀ i, b ≤ a i) : b ≤ maxCoord a :=
+  let ⟨i, hi⟩ := exists_eq_maxCoord a
+  hi ▸ h i
 
 /-- A lower bound of the coordinates that is one of them is the smallest coordinate. -/
 theorem minCoord_eq_of_forall_ge {a : ι → α} {b : α} (h : ∀ i, b ≤ a i) {i : ι} (hi : a i = b) :
