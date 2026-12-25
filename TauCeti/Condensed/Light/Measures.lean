@@ -74,12 +74,12 @@ private lemma pr_eq_of_le {x y : S} {n m : ℕ} (h : n ≤ m) (hxy : pr m x = pr
 private lemma eq_of_forall_pr_eq {x y : S} (h : ∀ n, pr n x = pr n y) : x = y :=
   Concrete.isLimit_ext _ S.asLimit x y fun n ↦ h n.unop
 
-/-- A set of points mapping bijectively onto `S_n` extends to one mapping bijectively onto
-`S_{n+1}`. -/
-private lemma exists_bijOn_pr_succ {n : ℕ} {s : Set S} (hs : Set.BijOn (pr n) s Set.univ) :
+/-- A set of points on which the projection to `S_n` is injective extends to one mapping
+bijectively onto `S_{n+1}`. -/
+private lemma exists_bijOn_pr_succ {n : ℕ} {s : Set S} (hs : Set.InjOn (pr n) s) :
     ∃ s', s ⊆ s' ∧ Set.BijOn (pr (n + 1)) s' Set.univ :=
   have hinj : Set.InjOn (pr (n + 1)) s := fun _ hx _ hy h ↦
-    hs.injOn hx hy (pr_eq_of_le n.le_succ h)
+    hs hx hy (pr_eq_of_le n.le_succ h)
   hinj.bijOn_image.exists_extend (Set.subset_univ _) (pr_surjective (n + 1)).range_eq.ge
 
 variable (S) in
@@ -89,7 +89,7 @@ private noncomputable def bijOnSet : (n : ℕ) → {s : Set S // Set.BijOn (pr n
     have h := (Set.surjOn_univ.mpr (pr_surjective (S := S) 0)).exists_bijOn_subset
     ⟨h.choose, h.choose_spec.2⟩
   | n + 1 =>
-    have h := exists_bijOn_pr_succ (bijOnSet n).property
+    have h := exists_bijOn_pr_succ (bijOnSet n).property.injOn
     ⟨h.choose, h.choose_spec.2⟩
 
 variable (S) in
@@ -103,7 +103,7 @@ private lemma bijOn_pr_liftSet (n : ℕ) : Set.BijOn (pr n) (liftSet S n : Set S
 private lemma liftSet_subset_succ (n : ℕ) : liftSet S n ⊆ liftSet S (n + 1) :=
   -- `bijOnSet S (n + 1)` is by definition the extension chosen from `exists_bijOn_pr_succ`.
   Set.Finite.toFinset_subset_toFinset.mpr
-    (exists_bijOn_pr_succ (bijOnSet S n).property).choose_spec.1
+    (exists_bijOn_pr_succ (bijOnSet S n).property.injOn).choose_spec.1
 
 private lemma liftSet_mono : Monotone (liftSet S) :=
   monotone_nat_of_le_succ liftSet_subset_succ
@@ -455,13 +455,15 @@ private lemma toPi_ofPi : toPi R S ≫ ofPi R S = 𝟙 _ := by
     dsimp only [lightMeasuresDiagram]
     rw [← Functor.map_comp, ← Functor.map_comp, ← ModuleCat.ofHom_comp, ← ModuleCat.ofHom_comp,
       coeff, LinearMap.comp_assoc]
-  rw [Finset.sum_congr rfl fun x _ ↦ hterm x, ← Preadditive.comp_sum, ← Functor.map_sum]
-  convert Category.comp_id _
-  convert (D).map_id _
-  ext1
-  rw [ModuleCat.hom_sum, ModuleCat.hom_id]
-  simp only [ModuleCat.hom_ofHom]
-  exact sum_toSpanSingleton_comp_coeff R S n
+  have hsum : (∑ x ∈ (ptsUpTo S n).attach, ModuleCat.ofHom
+      (LinearMap.toSpanSingleton R _ (Finsupp.mapDomain (pr n) (liftVec R x.val.val)) ∘ₗ
+        coeff R S n x)) = 𝟙 _ := by
+    ext1
+    rw [ModuleCat.hom_sum, ModuleCat.hom_id]
+    simp only [ModuleCat.hom_ofHom]
+    exact sum_toSpanSingleton_comp_coeff R S n
+  rw [Finset.sum_congr rfl fun x _ ↦ hterm x, ← Preadditive.comp_sum, ← Functor.map_sum, hsum,
+    CategoryTheory.Functor.map_id, Category.comp_id]
 
 open Classical in
 /-- At the level of a chosen point `y`, the coefficient at `y` of the measure contributed by a
