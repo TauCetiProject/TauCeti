@@ -32,7 +32,7 @@ gives the normalized gauge to a constant system.
 public section
 
 open scoped LaurentSeries DualNumber
-open Matrix HahnSeries
+open Matrix HahnSeries TauCeti.MatrixDifferenceSystem
 namespace TauCeti.LaurentSeries.SquareZero
 
 /-- If all nonzero powers of the rescaling parameter differ from one by units,
@@ -51,12 +51,8 @@ theorem coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul (q : Rˣ) (a b : R⸨X
     (g : (R⸨X⸩)[ε]) (hu : IsUnit g)
     (h : (rescale q).toAlgHom.dualNumberMap g * dualNumberUnit a = dualNumberUnit b * g) :
     a.coeff 0 = b.coeff 0 := by
-  obtain ⟨f, hf⟩ := (AlgHom.exists_dualNumberMap_mul_eq_mul_iff (rescale q).toAlgHom a b).mp
-    ⟨g, hu, h⟩
-  rw [AlgEquiv.toAlgHom_apply] at hf
-  have he := coeff_zero_rescale_sub_self q f
-  rw [hf, coeff_sub, sub_eq_zero] at he
-  exact he.symm
+  exact AlgHom.eq_of_dualNumberMap_mul_eq_mul (rescale q).toAlgHom
+    (HahnSeries.coeff.addMonoidHom 0) (coeff_zero_rescale_sub_self q) g hu h
 
 attribute [local instance 1100] HahnSeries.instAlgebra in
 /-- Rank-one deformations over dual numbers with arbitrary Laurent parameters are gauge
@@ -90,7 +86,7 @@ variable [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 include ha hb hI hcancel in
 /-- Linearization of the horizontal equation, including the converse. -/
 theorem isHorizontal_iff_map_rescale_sub_eq (G : Matrix m n R⸨X⸩) :
-    IsHorizontal q (1 + B) (1 + A) G ↔
+    IsHorizontal (rescale q) (1 + B) (1 + A) G ↔
       G.map (rescale q) - G = A * (laurentCoeffZero G).map C - (laurentCoeffZero G).map C * B := by
   rw [isHorizontal_one_add_iff]
   have aux (h : CoeffsIn I (G.map (rescale q) - G)) :
@@ -112,8 +108,8 @@ include ha hb hI hcancel in
 /-- Taking constant terms respects composition on horizontal matrices. -/
 theorem laurentCoeffZero_mul_of_isHorizontal [Fintype l] [DecidableEq l] {D : Matrix l l R⸨X⸩}
     (hd : CoeffsIn I D) (G : Matrix m n R⸨X⸩) (H : Matrix n l R⸨X⸩)
-    (hg : IsHorizontal q (1 + B) (1 + A) G)
-    (hh : IsHorizontal q (1 + D) (1 + B) H) :
+    (hg : IsHorizontal (rescale q) (1 + B) (1 + A) G)
+    (hh : IsHorizontal (rescale q) (1 + D) (1 + B) H) :
     laurentCoeffZero (G * H) = laurentCoeffZero G * laurentCoeffZero H := by
   have he := (coeffsIn_sub_map_C_laurentCoeffZero_of_isHorizontal hcancel ha hb G hg).mul_eq_zero
     (coeffsIn_sub_map_C_laurentCoeffZero_of_isHorizontal hcancel hb hd H hh) hI
@@ -123,7 +119,7 @@ theorem laurentCoeffZero_mul_of_isHorizontal [Fintype l] [DecidableEq l] {D : Ma
 include ha hb hI hcancel in
 /-- The constant term of a horizontal matrix intertwines the constant terms. -/
 theorem laurentCoeffZero_mul_laurentCoeffZero_eq_of_isHorizontal (G : Matrix m n R⸨X⸩)
-    (hg : IsHorizontal q (1 + B) (1 + A) G) :
+    (hg : IsHorizontal (rescale q) (1 + B) (1 + A) G) :
     laurentCoeffZero A * laurentCoeffZero G = laurentCoeffZero G * laurentCoeffZero B := by
   have he := congrArg laurentCoeffZero
     ((isHorizontal_iff_map_rescale_sub_eq hI hcancel ha hb G).mp hg)
@@ -132,7 +128,7 @@ theorem laurentCoeffZero_mul_laurentCoeffZero_eq_of_isHorizontal (G : Matrix m n
 include ha hb hI hq in
 /-- A constant matrix lifts uniquely precisely when it intertwines the constant terms. -/
 theorem existsUnique_isHorizontal_laurentCoeffZero_eq_iff (U : Matrix m n R) :
-    (∃! G : Matrix m n R⸨X⸩, IsHorizontal q (1 + B) (1 + A) G ∧ laurentCoeffZero G = U) ↔
+    (∃! G : Matrix m n R⸨X⸩, IsHorizontal (rescale q) (1 + B) (1 + A) G ∧ laurentCoeffZero G = U) ↔
       laurentCoeffZero A * U = U * laurentCoeffZero B := by
   have hc := cancel_mod_of_isUnit I hq
   symm
@@ -156,7 +152,7 @@ theorem existsUnique_isHorizontal_laurentCoeffZero_eq_iff (U : Matrix m n R) :
       exact hye i j
     refine ⟨G, ⟨by rw [isHorizontal_iff_map_rescale_sub_eq hI hc ha hb, hg, hg'], hg⟩, ?_⟩
     rintro H ⟨e, hu⟩
-    apply Matrix.eq_of_map_rescale_sub_eq (fun k hk ↦ (hq k hk).isRegular.left)
+    apply eq_of_map_rescale_sub_eq (fun k hk ↦ (hq k hk).isRegular.left)
       _ _ (hu.trans hg.symm)
     rw [(isHorizontal_iff_map_rescale_sub_eq hI hc ha hb H).mp e, hu, hg']
   · rintro ⟨G, ⟨e, rfl⟩, _⟩
@@ -170,23 +166,25 @@ variable [Fintype n] [DecidableEq n] {A B G : Matrix n n R⸨X⸩}
 theorem exists_isUnit_isHorizontal_iff (hI : I ^ 2 = ⊥)
     (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1))
     (ha : CoeffsIn I A) (hb : CoeffsIn I B) :
-    (∃ G : Matrix n n R⸨X⸩, IsUnit G ∧ IsHorizontal q (1 + B) (1 + A) G) ↔
+    (∃ G : Matrix n n R⸨X⸩, IsUnit G ∧ IsHorizontal (rescale q) (1 + B) (1 + A) G) ↔
       ∃ U : Matrix n n R, IsUnit U ∧ laurentCoeffZero A * U = U * laurentCoeffZero B := by
   have hc := cancel_mod_of_isUnit I hq
   constructor
   · rintro ⟨G, hu, h⟩
-    exact ⟨laurentCoeffZero G, (h.isUnit_iff_isUnit_laurentCoeffZero ⟨2, hI⟩ hc ha hb).mp hu,
+    exact ⟨laurentCoeffZero G,
+      (h.isUnit_iff_isUnit_laurentCoeffZero ⟨2, hI⟩ hc ha hb).mp hu,
       laurentCoeffZero_mul_laurentCoeffZero_eq_of_isHorizontal hI hc ha hb G h⟩
   · rintro ⟨U, hu, h⟩
     obtain ⟨G, ⟨hg, he⟩, _⟩ :=
       (existsUnique_isHorizontal_laurentCoeffZero_eq_iff hI hq ha hb U).mpr h
-    exact ⟨G, (hg.isUnit_iff_isUnit_laurentCoeffZero ⟨2, hI⟩ hc ha hb).mpr (he.symm ▸ hu), hg⟩
+    exact ⟨G,
+      (hg.isUnit_iff_isUnit_laurentCoeffZero ⟨2, hI⟩ hc ha hb).mpr (he.symm ▸ hu), hg⟩
 
 /-- A gauge reducing to the identity exists exactly when the constant terms agree. -/
 theorem exists_coeffsIn_sub_one_isHorizontal_iff (hI : I ^ 2 = ⊥)
     (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1))
     (ha : CoeffsIn I A) (hb : CoeffsIn I B) :
-    (∃ G : Matrix n n R⸨X⸩, CoeffsIn I (G - 1) ∧ IsHorizontal q (1 + B) (1 + A) G) ↔
+    (∃ G : Matrix n n R⸨X⸩, CoeffsIn I (G - 1) ∧ IsHorizontal (rescale q) (1 + B) (1 + A) G) ↔
       laurentCoeffZero A = laurentCoeffZero B := by
   have hc := cancel_mod_of_isUnit I hq
   constructor
@@ -211,7 +209,7 @@ theorem exists_coeffsIn_sub_one_isHorizontal_iff (hI : I ^ 2 = ⊥)
 theorem existsUnique_isUnit_isHorizontal_laurentCoeffZero_eq_one (hI : I ^ 2 = ⊥)
     (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1)) (ha : CoeffsIn I A) :
     ∃! G : Matrix n n R⸨X⸩, IsUnit G ∧
-      IsHorizontal q (1 + A) (1 + (laurentCoeffZero A).map C) G ∧
+      IsHorizontal (rescale q) (1 + A) (1 + (laurentCoeffZero A).map C) G ∧
        laurentCoeffZero G = 1 := by
   have hc := cancel_mod_of_isUnit I hq
   have hb := ha.map_C_laurentCoeffZero

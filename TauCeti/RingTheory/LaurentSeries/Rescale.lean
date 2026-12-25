@@ -107,10 +107,9 @@ theorem rescale_single (a : Rˣ) (n : ℤ) (c : R) :
   · simp
   · simp [coeff_single_of_ne h]
 
-attribute [local instance 1100] HahnSeries.instAlgebra in
 /-- Dilation fixes constant series. -/
 @[simp↓] theorem rescale_C (q : Rˣ) (c : R) : rescale q (C c) = C c := by
-  exact AlgEquiv.commutes (A₁ := R⸨X⸩) (A₂ := R⸨X⸩) (rescale q) c
+  simp [C_apply]
 
 /-- On power series, rescaling Laurent series is `PowerSeries.rescale`. -/
 @[simp]

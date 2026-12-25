@@ -49,6 +49,8 @@ theorem exists_dualNumberMap_mul_eq_mul_iff (σ : S →ₐ[R] S) (a b : S) :
     have he := congrArg (dualNumberUnitsMulEquiv S) e
     rw [map_mul, map_mul, RingHom.dualNumberUnitsMulEquiv_naturality, hp, hp] at he
     let x := (dualNumberUnitsMulEquiv S u).2.toAdd
+    -- The second projection turns multiplication of units into addition, and the
+    -- induced endomorphism acts on this coordinate by the underlying map of σ.
     have hx : σ x + a = b + x := congrArg (fun z ↦ z.2.toAdd) he
     exact ⟨x, by linear_combination hx⟩
   · rintro ⟨x, hx⟩
@@ -57,5 +59,15 @@ theorem exists_dualNumberMap_mul_eq_mul_iff (σ : S →ₐ[R] S) (a b : S) :
     · simp [coe_dualNumberUnit]
     · simp [coe_dualNumberUnit]
       linear_combination hx
+
+/-- Every additive map killing coboundaries is invariant under infinitesimal gauge
+equivalence. In particular this applies to invariant coefficient functionals. -/
+theorem eq_of_dualNumberMap_mul_eq_mul {T : Type*} [AddGroup T] (σ : S →ₐ[R] S)
+    (φ : S →+ T) (hφ : ∀ x, φ (σ x - x) = 0) {a b : S} (g : S[ε]) (hu : IsUnit g)
+    (h : σ.dualNumberMap g * dualNumberUnit a = dualNumberUnit b * g) : φ a = φ b := by
+  obtain ⟨x, hx⟩ := (σ.exists_dualNumberMap_mul_eq_mul_iff a b).mp ⟨g, hu, h⟩
+  have he := hφ x
+  rw [hx, map_sub, sub_eq_zero] at he
+  exact he.symm
 
 end AlgHom

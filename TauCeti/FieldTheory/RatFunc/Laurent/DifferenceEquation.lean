@@ -31,14 +31,13 @@ theorem coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul (q : Kˣ) (a b : RatFu
     (g : (RatFunc K)[ε]) (hu : IsUnit g)
     (h : (rescale q).toAlgHom.dualNumberMap g * dualNumberUnit a = dualNumberUnit b * g) :
     (algebraMap (RatFunc K) K⸨X⸩ a).coeff 0 = (algebraMap (RatFunc K) K⸨X⸩ b).coeff 0 := by
-  obtain ⟨f, hf⟩ := (AlgHom.exists_dualNumberMap_mul_eq_mul_iff (rescale q).toAlgHom a b).mp
-    ⟨g, hu, h⟩
-  rw [AlgEquiv.toAlgHom_apply] at hf
-  have he : (algebraMap (RatFunc K) K⸨X⸩ (rescale q f - f)).coeff 0 = 0 := by
-    rw [map_sub, ← TauCeti.LaurentSeries.rescale_algebraMap_ratFunc,
-      TauCeti.LaurentSeries.coeff_zero_rescale_sub_self]
-  rw [hf, map_sub, coeff_sub, sub_eq_zero] at he
-  exact he.symm
+  refine AlgHom.eq_of_dualNumberMap_mul_eq_mul (rescale q).toAlgHom
+    ((HahnSeries.coeff.addMonoidHom 0).comp
+      (algebraMap (RatFunc K) K⸨X⸩).toAddMonoidHom) ?_ g hu h
+  intro f
+  change (algebraMap (RatFunc K) K⸨X⸩ (rescale q f - f)).coeff 0 = 0
+  rw [map_sub, ← TauCeti.LaurentSeries.rescale_algebraMap_ratFunc,
+    TauCeti.LaurentSeries.coeff_zero_rescale_sub_self]
 
 end RatFunc
 
