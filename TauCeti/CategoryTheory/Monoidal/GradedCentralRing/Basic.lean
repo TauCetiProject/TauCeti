@@ -118,6 +118,8 @@ lemma homMul_assoc {m n p mn np k : M} (hmn : m + n = mn) (hnp : n + p = np) (h 
     (h' : m + np = k) (a : 𝟙_ C ⟶ φ.obj ⟨m⟩) (b : 𝟙_ C ⟶ φ.obj ⟨n⟩) (c : 𝟙_ C ⟶ φ.obj ⟨p⟩) :
     homMul φ h (homMul φ hmn a b) c = homMul φ h' a (homMul φ hnp b c) := by
   simp only [homMul_eq_discreteμ_coyoneda]
+  -- In the category of types, the tensor product is `×`, and composition, whiskering and the
+  -- associator evaluate at `((a, b), c)` by definition.
   exact congr(ConcreteCategory.hom $((φ ⋙ coyoneda.obj (op (𝟙_ C))).discreteμ_associativity
     hmn hnp h h') (((a, b), c) : ((𝟙_ C ⟶ φ.obj ⟨m⟩) × (𝟙_ C ⟶ φ.obj ⟨n⟩)) × (𝟙_ C ⟶ φ.obj ⟨p⟩)))
 
@@ -142,7 +144,7 @@ monoid. -/
 lemma gradedMonoid_mk_homMul {m n k : M} (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩)
     (g : 𝟙_ C ⟶ φ.obj ⟨n⟩) :
     GradedMonoid.mk (A := fun m ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) (m + n) (homMul φ rfl f g) =
-      ⟨k, homMul φ h f g⟩ := by
+      GradedMonoid.mk k (homMul φ h f g) := by
   subst h
   rfl
 
@@ -197,22 +199,31 @@ lemma gOne_def :
 instance gAlgebra (R : Type*) [CommSemiring R] [Linear R C] :
     DirectSum.GAlgebra R fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩) :=
   have hε (r : R) : (r • 𝟙 (𝟙_ C)) ≫ φ.discreteε = r • φ.discreteε := by simp
+  have hmk {m n k : M} (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) (g : 𝟙_ C ⟶ φ.obj ⟨n⟩) :
+      GradedMonoid.mk (A := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) m f * GradedMonoid.mk n g =
+        GradedMonoid.mk k (homMul φ h f g) := by
+    rw [GradedMonoid.mk_mul_mk, gMul_def, gradedMonoid_mk_homMul φ h]
   have hl (r : R) {m : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) :
-      homMul φ (zero_add m) (r • φ.discreteε) f = r • f := by
-    rw [← hε, homMul_scalar_left, Linear.smul_comp, Category.id_comp]
+      GradedMonoid.mk (A := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) 0 (r • φ.discreteε) *
+        GradedMonoid.mk m f = GradedMonoid.mk m (r • f) := by
+    rw [hmk (zero_add m), ← hε, homMul_scalar_left, Linear.smul_comp, Category.id_comp]
   have hr (r : R) {m : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) :
-      homMul φ (add_zero m) f (r • φ.discreteε) = r • f := by
-    rw [← hε, homMul_scalar_right, Linear.smul_comp, Category.id_comp]
-  have hl' (r : R) (x : GradedMonoid fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) :
-      GradedMonoid.mk 0 (r • φ.discreteε) * x = ⟨x.1, r • x.2⟩ :=
-    (gradedMonoid_mk_homMul φ (zero_add x.1) _ x.2).trans (congrArg _ (hl r x.2))
+      GradedMonoid.mk (A := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) m f *
+        GradedMonoid.mk 0 (r • φ.discreteε) = GradedMonoid.mk m (r • f) := by
+    rw [hmk (add_zero m), ← hε, homMul_scalar_right, Linear.smul_comp, Category.id_comp]
   { toFun := (LinearMap.toSpanSingleton R (𝟙_ C ⟶ φ.obj ⟨0⟩) φ.discreteε).toAddMonoidHom
-    map_one := one_smul R φ.discreteε
-    map_mul r s := (congrArg (GradedMonoid.mk 0) (mul_smul r s φ.discreteε)).trans
-      (hl' r ⟨0, s • φ.discreteε⟩).symm
-    commutes r x := (hl' r x).trans <| ((gradedMonoid_mk_homMul φ (add_zero x.1) x.2 _).trans
-      (congrArg _ (hr r x.2))).symm
-    smul_def r x := (hl' r x).symm }
+    map_one := by simp
+    map_mul r s := by
+      simp only [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply]
+      rw [← GradedMonoid.mk_mul_mk, hl, mul_smul]
+    -- An element `x` of the graded monoid is `GradedMonoid.mk x.1 x.2` by definition.
+    commutes r x := by
+      simp only [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply]
+      exact (hl r x.2).trans (hr r x.2).symm
+    smul_def r x := by
+      simp only [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply]
+      exact (GradedMonoid.smul_mk (A := fun m : M ↦ (𝟙_ C ⟶ φ.obj ⟨m⟩)) r x.2).trans
+        (hl r x.2).symm }
 
 variable [DecidableEq M]
 

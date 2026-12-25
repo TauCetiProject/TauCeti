@@ -223,25 +223,27 @@ variable {G : Type*} [AddCommGroup G] [BraidedCategory C] (φ : Discrete G ⥤ C
 
 /-- The sign takes integer multiples of the first degree to powers. -/
 theorem braidingSign_zsmul_left (k : ℤ) (m n : G) :
-    braidingSign φ (k • m) n = braidingSign φ m n ^ k :=
-  congrArg Additive.toMul <| map_zsmul (AddMonoidHom.mk'
-    (fun x ↦ Additive.ofMul (braidingSign φ x n))
-    fun x y ↦ congrArg Additive.ofMul (braidingSign_add_left φ x y n)) k m
+    braidingSign φ (k • m) n = braidingSign φ m n ^ k := by
+  simpa using congrArg Additive.toMul <| map_zsmul (AddMonoidHom.mk'
+    (fun x ↦ Additive.ofMul (braidingSign φ x n)) fun x y ↦ by
+      rw [braidingSign_add_left, ofMul_mul]) k m
 
 /-- The sign takes integer multiples of the second degree to powers. -/
 theorem braidingSign_zsmul_right (k : ℤ) (m n : G) :
-    braidingSign φ m (k • n) = braidingSign φ m n ^ k :=
-  congrArg Additive.toMul <| map_zsmul (AddMonoidHom.mk'
-    (fun x ↦ Additive.ofMul (braidingSign φ m x))
-    fun x y ↦ congrArg Additive.ofMul (braidingSign_add_right φ m x y)) k n
+    braidingSign φ m (k • n) = braidingSign φ m n ^ k := by
+  simpa using congrArg Additive.toMul <| map_zsmul (AddMonoidHom.mk'
+    (fun x ↦ Additive.ofMul (braidingSign φ m x)) fun x y ↦ by
+      rw [braidingSign_add_right, ofMul_mul]) k n
 
 /-- For a family indexed by the integers, the sign function is determined by the object `φ 1`: it
 is `u ^ (m * n)`, where `u⁻¹` is the scalar by which the self-braiding of `φ 1` acts
 (`TauCeti.GradedCentralRing.coe_inv_braidingSign_self`). -/
 theorem braidingSign_int (φ : Discrete ℤ ⥤ C) [φ.Monoidal] (m n : ℤ) :
     braidingSign φ m n = braidingSign φ 1 1 ^ (m * n) := by
-  conv_lhs => rw [← mul_one m, ← mul_one n, ← smul_eq_mul, ← smul_eq_mul (a := n),
-    braidingSign_zsmul_left, braidingSign_zsmul_right, ← zpow_mul, mul_comm n m]
+  have hm := braidingSign_zsmul_left φ m 1 n
+  have hn := braidingSign_zsmul_right φ n 1 1
+  rw [smul_eq_mul, mul_one] at hm hn
+  rw [hm, hn, ← zpow_mul, mul_comm]
 
 end Group
 
