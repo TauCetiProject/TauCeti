@@ -30,7 +30,10 @@ function, with
 `‖∂_{m₁} ⋯ ∂_{mₖ} f‖_q ≤ C ^ (k + 1) R ^ (k + n (1/p - 1/q)) ‖m₁‖ ⋯ ‖mₖ‖ ‖f‖_p`
 
 for a constant `C` depending only on `E`, `p` and `q`
-(`TauCeti.exists_iteratedLineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier`). The case `k = 0`
+(`TauCeti.exists_iteratedLineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier`). In particular `C`
+does not depend on the complex Banach space `F` in which `f` takes its values, because it is a norm
+of a scalar kernel; in all the inequalities below `F` is quantified after the constant and ranges
+over the Banach spaces of a fixed universe. The case `k = 0`
 is the gain of integrability `‖f‖_q ≤ C R ^ (n (1/p - 1/q)) ‖f‖_p` of a band-limited function
 (`TauCeti.exists_eq_and_norm_le_of_isVanishingOn_fourier`), and
 the case `p = q`, `k = 1` says that differentiating costs at most a factor `C R`. In the same
@@ -113,8 +116,8 @@ noncomputable section
 open SchwartzMap ContinuousLinearMap MeasureTheory Metric Distribution Module
 open scoped ENNReal FourierTransform SchwartzMap LineDeriv Laplacian Convolution
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
 
 namespace TauCeti
 
@@ -143,15 +146,15 @@ private theorem tsupport_cutoff_sub_one_subset {R : ℝ} (hR : 0 < R) :
   refine Set.compl_subset_compl.2 (closedBall_subset_ball ?_)
   linarith
 
-variable [CompleteSpace F]
-
 /-- **Bernstein's inequality without derivatives.** For `1 ≤ p ≤ q ≤ ∞` there is a constant `C`,
-depending only on `E`, `p` and `q`, such that an `Lᵖ` function `f` whose Fourier transform vanishes
-outside the closed ball of radius `R > 0` is an `Lᵠ` function `g`, with
+depending only on `E`, `p` and `q`, such that an `Lᵖ` function `f` with values in any complex Banach
+space `F`, whose Fourier transform vanishes outside the closed ball of radius `R > 0`, is an `Lᵠ`
+function `g`, with
 `‖g‖_q ≤ C R ^ (n (1/p - 1/q)) ‖f‖_p`, where `n` is the dimension of `E` and `1/∞ = 0`. -/
 theorem exists_eq_and_norm_le_of_isVanishingOn_fourier {p q : ℝ≥0∞} [hp : Fact (1 ≤ p)]
     [Fact (1 ≤ q)] (hpq : p ≤ q) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {R : ℝ}, 0 < R → ∀ f : Lp F p (volume : Measure E),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {R : ℝ}, 0 < R → ∀ f : Lp F p (volume : Measure E),
       IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 R)ᶜ →
       ∃ g : Lp F q (volume : Measure E), (f : 𝓢'(E, F)) = g ∧
         ‖g‖ ≤ C * R ^ ((finrank ℝ E : ℝ) * (p.toReal⁻¹ - q.toReal⁻¹)) * ‖f‖ := by
@@ -165,7 +168,7 @@ theorem exists_eq_and_norm_le_of_isVanishingOn_fourier {p q : ℝ≥0∞} [hp : 
     rw [div_eq_mul_inv, ← he]
     ring
   refine ⟨(eLpNorm (𝓕⁻ ((bump (E := E)).lowPassSchwartz one_ne_zero : E → ℂ)) r volume).toReal,
-    ENNReal.toReal_nonneg, fun {R} hR f hf ↦ ?_⟩
+    ENNReal.toReal_nonneg, fun {F} _ _ _ {R} hR f hf ↦ ?_⟩
   obtain ⟨g, hg, -, hgf⟩ :=
     exists_fourierMultiplierCLM_toTemperedDistribution_eq (bump.lowPassSchwartz hR.ne') f hr hpqr
   refine ⟨g, ?_, ?_⟩
@@ -236,14 +239,15 @@ private theorem toReal_eLpNorm_fourierInv_derivSymbol_le {R : ℝ} (hR : 0 < R) 
 vanishes outside the closed ball of radius `R > 0` has its derivative `∂_m f` in `Lᵖ`, with
 `‖∂_m f‖_p ≤ C R ‖m‖ ‖f‖_p`. -/
 theorem exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {R : ℝ}, 0 < R →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] {R : ℝ}, 0 < R →
       ∀ f : Lp F p (volume : Measure E),
       IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 R)ᶜ → ∀ m : E,
       ∃ g : Lp F p (volume : Measure E), ∂_{m} (f : 𝓢'(E, F)) = g ∧
         ‖g‖ ≤ C * R * ‖m‖ * ‖f‖ := by
   refine ⟨(eLpNorm (fderiv ℝ (𝓕⁻ ((bump (E := E)).lowPassSchwartz one_ne_zero) : 𝓢(E, ℂ))) 1
       volume).toReal,
-    ENNReal.toReal_nonneg, fun {p} _ {R} hR f hf m ↦ ?_⟩
+    ENNReal.toReal_nonneg, fun {F} _ _ _ {p} _ {R} hR f hf m ↦ ?_⟩
   have hinner : (fun ξ : E ↦ ((inner ℝ ξ m : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
   have hσ := ((bump (E := E)).lowPassSchwartz hR.ne').hasTemperateGrowth
   -- `∂_m f` is the multiplier with symbol `derivSymbol hR m`.
@@ -265,14 +269,15 @@ with the following property. For `1 ≤ p ≤ ∞`, an `Lᵖ` function `f` whose
 vanishes outside the closed ball of radius `R > 0` has its Laplacian `Δ f` in `Lᵖ`, with
 `‖Δ f‖_p ≤ C R² ‖f‖_p`. -/
 theorem exists_laplacian_eq_and_norm_le_of_isVanishingOn_fourier :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {R : ℝ}, 0 < R →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] {R : ℝ}, 0 < R →
       ∀ f : Lp F p (volume : Measure E),
       IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 R)ᶜ →
       ∃ g : Lp F p (volume : Measure E), Δ (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * R ^ 2 * ‖f‖ := by
   obtain ⟨C, hC, h₁⟩ :=
-    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := E) (F := F)
+    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := E)
   set b := stdOrthonormalBasis ℝ E
-  refine ⟨finrank ℝ E * C ^ 2, by positivity, fun {p} _ {R} hR f hf ↦ ?_⟩
+  refine ⟨finrank ℝ E * C ^ 2, by positivity, fun {F} _ _ _ {p} _ {R} hR f hf ↦ ?_⟩
   -- `Δ f = ∑ᵢ ∂_{bᵢ} ∂_{bᵢ} f`, and each derivative costs a factor `C R`.
   choose g hg hgn using h₁ hR f hf
   have hgf (i : Fin (finrank ℝ E)) :
@@ -301,11 +306,12 @@ theorem exists_laplacian_eq_and_norm_le_of_isVanishingOn_fourier :
 vanishes outside the closed ball of radius `R > 0` satisfies `‖Δᵏ φ‖_p ≤ (C R²)ᵏ ‖φ‖_p` for every
 `k`. -/
 theorem exists_norm_toLp_iterate_laplacian_le_of_isVanishingOn_fourier :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {R : ℝ}, 0 < R → ∀ (k : ℕ) (φ : 𝓢(E, F)),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] {R : ℝ}, 0 < R → ∀ (k : ℕ) (φ : 𝓢(E, F)),
       IsVanishingOn (𝓕 (φ : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 R)ᶜ →
       ‖(Δ^[k] φ : 𝓢(E, F)).toLp p volume‖ ≤ (C * R ^ 2) ^ k * ‖φ.toLp p volume‖ := by
-  obtain ⟨C, hC, hB⟩ := exists_laplacian_eq_and_norm_le_of_isVanishingOn_fourier (E := E) (F := F)
-  refine ⟨C, hC, fun {p} _ {R} hR k ↦ ?_⟩
+  obtain ⟨C, hC, hB⟩ := exists_laplacian_eq_and_norm_le_of_isVanishingOn_fourier (E := E)
+  refine ⟨C, hC, fun {F} _ _ _ {p} _ {R} hR k ↦ ?_⟩
   induction k with
   | zero => exact fun φ _ ↦ by simp
   | succ k ih =>
@@ -336,12 +342,12 @@ some `A`, `B`, an element `z` of a normed group satisfies `‖z‖ ≤ ‖Δᵏ�
 `k`, then `z = 0`: by Bernstein's inequality the bounds are at most
 `(C R²)ᵏ⁺¹ ‖φ‖_p |A| |B|ᵏ / k!`, which tends to zero. -/
 theorem eq_zero_of_forall_norm_le_norm_toLp_iterate_laplacian_mul_pow_div_factorial
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
     {G : Type*} [NormedAddCommGroup G] {p : ℝ≥0∞} [Fact (1 ≤ p)] {φ : 𝓢(E, F)}
     (hφ : HasCompactSupport ((𝓕 φ : 𝓢(E, F)) : E → F)) {z : G} {A B : ℝ}
     (hz : ∀ k : ℕ, ‖z‖ ≤ ‖(Δ^[k + 1] φ : 𝓢(E, F)).toLp p volume‖ * A * B ^ k / k.factorial) :
     z = 0 := by
   obtain ⟨C, -, hB⟩ := exists_norm_toLp_iterate_laplacian_le_of_isVanishingOn_fourier (E := E)
-    (F := F)
   -- The Fourier transform of `φ` vanishes outside a closed ball.
   obtain ⟨R, hR, hφR⟩ := exists_pos_isVanishingOn_fourier_compl_closedBall_of_hasCompactSupport hφ
   have hle (k : ℕ) : ‖z‖ ≤
@@ -363,13 +369,14 @@ theorem eq_zero_of_forall_norm_le_norm_toLp_iterate_laplacian_mul_pow_div_factor
 /-- **Bernstein's inequality for derivatives at a fixed exponent**, by induction on the number of
 derivatives: `‖∂_{m₁} ⋯ ∂_{mₖ} f‖_p ≤ (C R) ^ k ‖m₁‖ ⋯ ‖mₖ‖ ‖f‖_p`. -/
 private theorem exists_iteratedLineDerivOp_eq_and_norm_le {p : ℝ≥0∞} [Fact (1 ≤ p)] :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {R : ℝ}, 0 < R → ∀ f : Lp F p (volume : Measure E),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {R : ℝ}, 0 < R → ∀ f : Lp F p (volume : Measure E),
       IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 R)ᶜ →
       ∀ (k : ℕ) (m : Fin k → E), ∃ g : Lp F p (volume : Measure E),
         ∂^{m} (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ (C * R) ^ k * (∏ i, ‖m i‖) * ‖f‖ := by
   obtain ⟨C, hC, h₁⟩ :=
-    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := E) (F := F)
-  refine ⟨C, hC, fun {R} hR f hf k ↦ ?_⟩
+    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := E)
+  refine ⟨C, hC, fun {F} _ _ _ {R} hR f hf k ↦ ?_⟩
   induction k with
   | zero => exact fun m ↦ ⟨f, by simp, by simp⟩
   | succ k ih =>
@@ -388,8 +395,9 @@ private theorem exists_iteratedLineDerivOp_eq_and_norm_le {p : ℝ≥0∞} [Fact
         ring
 
 /-- **Bernstein's inequalities.** For `1 ≤ p ≤ q ≤ ∞` there is a constant `C`, depending only on
-`E`, `p` and `q`, with the following property. Let `f ∈ Lᵖ` have Fourier transform vanishing
-outside the closed ball of radius `R > 0`. Then for all directions `m₁, …, mₖ` the derivative
+`E`, `p` and `q`, with the following property. Let `f ∈ Lᵖ`, with values in any complex Banach space
+`F`, have Fourier transform vanishing outside the closed ball of radius `R > 0`. Then for all
+directions `m₁, …, mₖ` the derivative
 `∂_{m₁} ⋯ ∂_{mₖ} f` is an `Lᵠ` function `g` with
 
 `‖g‖_q ≤ C ^ (k + 1) R ^ (k + n (1/p - 1/q)) ‖m₁‖ ⋯ ‖mₖ‖ ‖f‖_p`,
@@ -397,17 +405,18 @@ outside the closed ball of radius `R > 0`. Then for all directions `m₁, …, m
 where `n` is the dimension of `E` and `1/∞ = 0`. -/
 theorem exists_iteratedLineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier {p q : ℝ≥0∞}
     [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (k : ℕ) (m : Fin k → E) {R : ℝ}, 0 < R →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      (k : ℕ) (m : Fin k → E) {R : ℝ}, 0 < R →
       ∀ f : Lp F p (volume : Measure E),
       IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 R)ᶜ →
       ∃ g : Lp F q (volume : Measure E), ∂^{m} (f : 𝓢'(E, F)) = g ∧
         ‖g‖ ≤ C ^ (k + 1) * R ^ ((k : ℝ) + finrank ℝ E * (p.toReal⁻¹ - q.toReal⁻¹)) *
           (∏ i, ‖m i‖) * ‖f‖ := by
-  obtain ⟨C₀, hC₀, h₀⟩ := exists_eq_and_norm_le_of_isVanishingOn_fourier (E := E) (F := F) hpq
+  obtain ⟨C₀, hC₀, h₀⟩ := exists_eq_and_norm_le_of_isVanishingOn_fourier (E := E) hpq
   obtain ⟨C₁, hC₁, hderiv⟩ :=
-    exists_iteratedLineDerivOp_eq_and_norm_le (E := E) (F := F) (p := p)
+    exists_iteratedLineDerivOp_eq_and_norm_le (E := E) (p := p)
   -- The derivatives at the exponent `p`, then the gain of integrability from `p` to `q`.
-  refine ⟨max C₀ C₁, le_max_of_le_left hC₀, fun k m {R} hR f hf ↦ ?_⟩
+  refine ⟨max C₀ C₁, le_max_of_le_left hC₀, fun {F} _ _ _ k m {R} hR f hf ↦ ?_⟩
   obtain ⟨g, hg, hgn⟩ := hderiv hR f hf k m
   obtain ⟨h, hh, hhn⟩ := h₀ hR g (by
     rw [← hg]
@@ -535,12 +544,12 @@ private theorem _root_.OrthonormalBasis.sum_inner_mul_annularSymbol {ι : Type*}
   simp only [annularSymbol]
   exact_mod_cast hreal
 
-omit [CompleteSpace F] in
 /-- **Reproducing formula on an annulus.** If `𝓕 u` vanishes on the ball of radius `R` and outside
 the closed ball of radius `B R`, then `u` is recovered from its derivatives along an orthonormal
 basis: `∑ᵢ T_{σᵢ} (∂_{bᵢ} u) = 2πi u`, where `σᵢ` is the annular symbol at scale `R` in the
 direction `bᵢ`. -/
 private theorem _root_.OrthonormalBasis.sum_fourierMultiplierCLM_annularSymbol_lineDerivOp
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
     {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E) {B : ℝ} (hB : 1 ≤ B) {R : ℝ} (hR : 0 < R)
     {u : 𝓢'(E, F)}
     (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) (ball 0 R ∪ (closedBall 0 (B * R))ᶜ)) :
@@ -593,7 +602,8 @@ private theorem _root_.OrthonormalBasis.sum_fourierMultiplierCLM_annularSymbol_l
 `Lᵖ` with norm `C / R` at scale `R`, where `C` depends only on `b` and `B`. -/
 private theorem _root_.OrthonormalBasis.exists_smul_fourierMultiplierCLM_annularSymbol_eq
     {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E) (B : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {R : ℝ}, 0 < R →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] {R : ℝ}, 0 < R →
       ∀ (g : Lp F p (volume : Measure E)) (i : ι), ∃ h : Lp F p (volume : Measure E),
       (2 * Real.pi * Complex.I)⁻¹ • TemperedDistribution.fourierMultiplierCLM F
         (annularSymbol B R (b i)) (g : 𝓢'(E, F)) = h ∧ ‖h‖ ≤ C / R * ‖g‖ := by
@@ -601,7 +611,7 @@ private theorem _root_.OrthonormalBasis.exists_smul_fourierMultiplierCLM_annular
   set K : ι → ℝ := fun i ↦
     (eLpNorm (𝓕⁻ (annularSymbolSchwartz B one_pos (b i) : E → ℂ)) 1 volume).toReal
   have hK (i : ι) : 0 ≤ K i := ENNReal.toReal_nonneg
-  refine ⟨(2 * Real.pi)⁻¹ * ∑ i, K i, by positivity, fun {p} _ {R} hR g i ↦ ?_⟩
+  refine ⟨(2 * Real.pi)⁻¹ * ∑ i, K i, by positivity, fun {F} _ _ _ {p} _ {R} hR g i ↦ ?_⟩
   -- `T_{σᵢ} g` is an `Lᵖ` function `h` with `‖h‖ ≤ R⁻¹ Kᵢ ‖g‖`.
   obtain ⟨h, hh, -, hhn⟩ := exists_fourierMultiplierCLM_toTemperedDistribution_eq
     (annularSymbolSchwartz B hR (b i)) g (q := p) (r := 1) le_rfl (by rw [inv_one, add_comm])
@@ -629,15 +639,16 @@ So on an annulus every function is a sum of derivatives of functions smaller by 
 size `R⁻ᵏ ‖f‖_p`. -/
 theorem _root_.OrthonormalBasis.exists_eq_sum_lineDerivOp_and_norm_le {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ E) (B : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {R : ℝ}, 0 < R →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] {R : ℝ}, 0 < R →
       ∀ f : Lp F p (volume : Measure E),
       IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F)) (ball 0 R ∪ (closedBall 0 (B * R))ᶜ) →
       ∃ h : ι → Lp F p (volume : Measure E), (f : 𝓢'(E, F)) = ∑ i, ∂_{b i} (h i : 𝓢'(E, F)) ∧
         ∀ i, IsVanishingOn (𝓕 (h i : 𝓢'(E, F)) : 𝓢'(E, F))
           (ball 0 R ∪ (closedBall 0 (B * R))ᶜ) ∧ ‖h i‖ ≤ C / R * ‖f‖ := by
   have hB : 1 ≤ max B 1 := le_max_right _ _
-  obtain ⟨C, hC, hT⟩ := b.exists_smul_fourierMultiplierCLM_annularSymbol_eq (F := F) (max B 1)
-  refine ⟨C, hC, fun {p} _ {R} hR f hf ↦ ?_⟩
+  obtain ⟨C, hC, hT⟩ := b.exists_smul_fourierMultiplierCLM_annularSymbol_eq (max B 1)
+  refine ⟨C, hC, fun {F} _ _ _ {p} _ {R} hR f hf ↦ ?_⟩
   have hf' : IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F))
       (ball 0 R ∪ (closedBall 0 (max B 1 * R))ᶜ) :=
     hf.mono (Set.union_subset_union_right _ (Set.compl_subset_compl.2
@@ -673,13 +684,14 @@ Bernstein's inequality `TauCeti.exists_iteratedLineDerivOp_eq_and_norm_le_of_isV
 bounds `‖∂_{bᵢ} f‖_p` by a constant multiple of `R ‖f‖_p`, and provides the functions `gᵢ`. -/
 theorem _root_.OrthonormalBasis.exists_norm_le_div_mul_sum_norm_of_lineDerivOp_eq
     {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E) (B : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {R : ℝ}, 0 < R →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] {R : ℝ}, 0 < R →
       ∀ (f : Lp F p (volume : Measure E)) (g : ι → Lp F p (volume : Measure E)),
       IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F)) (ball 0 R ∪ (closedBall 0 (B * R))ᶜ) →
       (∀ i, ∂_{b i} (f : 𝓢'(E, F)) = g i) → ‖f‖ ≤ C / R * ∑ i, ‖g i‖ := by
   have hB : 1 ≤ max B 1 := le_max_right _ _
-  obtain ⟨C, hC, hT⟩ := b.exists_smul_fourierMultiplierCLM_annularSymbol_eq (F := F) (max B 1)
-  refine ⟨C, hC, fun {p} _ {R} hR f g hf hg ↦ ?_⟩
+  obtain ⟨C, hC, hT⟩ := b.exists_smul_fourierMultiplierCLM_annularSymbol_eq (max B 1)
+  refine ⟨C, hC, fun {F} _ _ _ {p} _ {R} hR f g hf hg ↦ ?_⟩
   have hf' : IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F))
       (ball 0 R ∪ (closedBall 0 (max B 1 * R))ᶜ) :=
     hf.mono (Set.union_subset_union_right _ (Set.compl_subset_compl.2
@@ -712,12 +724,13 @@ Bernstein's inequality `TauCeti.exists_iteratedLineDerivOp_eq_and_norm_le_of_isV
 provides the functions `gᵢ`, and bounds each of them by a constant multiple of `R ^ k ‖f‖_p`. -/
 theorem _root_.OrthonormalBasis.exists_norm_le_div_pow_mul_sum_norm_of_iteratedLineDerivOp_eq
     {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E) (B : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (k : ℕ) {R : ℝ}, 0 < R →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] (k : ℕ) {R : ℝ}, 0 < R →
       ∀ (f : Lp F p (volume : Measure E)) (g : (Fin k → ι) → Lp F p (volume : Measure E)),
       IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F)) (ball 0 R ∪ (closedBall 0 (B * R))ᶜ) →
       (∀ i, ∂^{⇑b ∘ i} (f : 𝓢'(E, F)) = g i) → ‖f‖ ≤ (C / R) ^ k * ∑ i, ‖g i‖ := by
-  obtain ⟨C, hC, h₁⟩ := b.exists_norm_le_div_mul_sum_norm_of_lineDerivOp_eq (F := F) B
-  refine ⟨C, hC, fun {p} _ k {R} hR f ↦ ?_⟩
+  obtain ⟨C, hC, h₁⟩ := b.exists_norm_le_div_mul_sum_norm_of_lineDerivOp_eq B
+  refine ⟨C, hC, fun {F} _ _ _ {p} _ k {R} hR f ↦ ?_⟩
   induction k with
   | zero =>
     intro g _ hg
@@ -729,7 +742,7 @@ theorem _root_.OrthonormalBasis.exists_norm_le_div_pow_mul_sum_norm_of_iteratedL
     -- The derivatives of order `k` are `Lᵖ` functions by Bernstein's inequality, with spectra in
     -- the same annulus.
     obtain ⟨C', -, hderiv⟩ :=
-      exists_iteratedLineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := E) (F := F)
+      exists_iteratedLineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := E)
         (p := p) (q := p) le_rfl
     have hfball : IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (max B 1 * R))ᶜ :=
       hf.mono (Set.subset_union_of_subset_right (Set.compl_subset_compl.2
