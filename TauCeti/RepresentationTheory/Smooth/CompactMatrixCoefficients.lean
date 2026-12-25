@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.MatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 import TauCeti.RepresentationTheory.FinitelyGenerated
-import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
+import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -51,6 +52,10 @@ admissible.
   `g ↦ e_K (ρ(g) v)` span a finite-dimensional space.
 * `Representation.HasCompactMatrixCoefficients.isAdmissible`: a finitely generated compact
   representation is admissible.
+* `Representation.HasCompactMatrixCoefficients.isAdmissible_of_isIrreducible`: an irreducible
+  compact representation is admissible.
+* `Representation.HasCompactMatrixCoefficients.smoothDual`: the smooth dual of an admissible compact
+  representation is compact.
 * `Representation.HasCompactMatrixCoefficients.of_surjective`: quotients of compact representations
   are compact.
 * `Representation.HasCompactMatrixCoefficients.of_injective`: subrepresentations of compact
@@ -333,6 +338,12 @@ theorem isAdmissible [HasCompactMatrixCoefficients ρ] [Module.Finite k[G] ρ.as
     have := Module.Finite.iff_fg.2 hfg
     infer_instance
 
+/-- **Irreducible compact representations are admissible**, over a field in which the compact open
+subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`. -/
+theorem isAdmissible_of_isIrreducible [HasCompactMatrixCoefficients ρ] [ρ.IsIrreducible]
+    (hG : TauCeti.HasCofinalUnitProOrder k G) : IsAdmissible ρ :=
+  isAdmissible hG
+
 /-- A representation embedding into a compact one is compact, over a field in which the compact
 open subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`: smooth linear forms
 then extend to smooth linear forms. -/
@@ -371,6 +382,28 @@ theorem hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage [IsSmoo
     fun h ↦ .of_hasCompactSupport_smoothAverage hG h⟩
 
 end Field
+
+section Dual
+
+variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [AddCommGroup V] [Module k V] {ρ : Representation k G V}
+
+/-- **The smooth dual of an admissible compact representation is compact**, over a field in which
+the compact open subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`. -/
+theorem HasCompactMatrixCoefficients.smoothDual [HasCompactMatrixCoefficients ρ] [IsAdmissible ρ]
+    (hG : TauCeti.HasCofinalUnitProOrder k G) :
+    HasCompactMatrixCoefficients (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual where
+  hasCompactSupport_matrixCoefficient {b} hb f := by
+    -- The smooth linear form `b` is the evaluation at a vector `v`.
+    obtain ⟨v, hv⟩ := ((ρ.smoothDualEval_bijective_iff_isAdmissible hG).2 ‹_›).2 ⟨b, hb⟩
+    have hb' : b = (ρ.smoothDualEval v : Dual k _) := (congrArg Subtype.val hv).symm
+    have he : ρ.smoothDual.matrixCoefficient b f =
+        ρ.matrixCoefficient (f : Dual k V) v ∘ Homeomorph.inv G := funext fun g ↦ by
+      simp [matrixCoefficient_apply, hb', Dual.transpose_apply]
+    rw [he]
+    exact (hasCompactSupport_matrixCoefficient f.property v).comp_homeomorph (Homeomorph.inv G)
+
+end Dual
 
 section Trivial
 
