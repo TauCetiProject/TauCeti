@@ -9,9 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -40,7 +40,7 @@ incomplete Gamma combination `z^{-a} e^z Γ(a, z)` on `Complex.slitPlane`; in ge
   the rotated-ray Kummer-Laplace integrand (`|θ| < π`, `0 < Re (z e^{iθ})`) and of the
   positive-axis integrand (`0 < Re z`).
 * `Complex.kummerLaplace_eq_ray_integral`,
-  `Complex.kummerLaplace_eq_ray_integral_of_abs_le_of_re_mul_exp_mul_I_pos` — Cauchy-Goursat ray
+  `Complex.kummerLaplace_eq_ray_integral_of_abs_le_of_re_mul_exp_mul_I_pos` — ray
   independence across the slit-plane Stokes sector (`z ∈ slitPlane`, `|θ| < π`,
   `|arg z + θ| < π / 2`, including steepest descent `θ = -arg z`) and along any right-half-plane
   ray (`|θ| ≤ π / 2`, `0 < Re (z e^{iθ})`).
@@ -103,9 +103,6 @@ private theorem kummerLaplace_eq_canonical_ray (c : ℕ) (d z : ℂ) :
       cexp (((-(z.arg / 2) : ℝ) : ℂ) * I) *
         ∫ r in Ioi (0 : ℝ), kummerLaplaceRayIntegrand c d z (-(z.arg / 2)) r := by
   simp only [kummerLaplace_def, kummerLaplaceRayIntegrand, ofReal_neg]
-
-private def kummerLaplaceLogIntegrand (c : ℕ) (d z w : ℂ) : ℂ :=
-  cexp (((c : ℂ) + 1) * w - z * cexp w) * (1 + cexp w) ^ d
 
 private def kummerLaplaceMajorantConst (c : ℕ) (d : ℂ) (α η : ℝ) : ℝ :=
   Real.exp (π * |d.im|) * (Real.cos (α / 2)) ^ min 0 d.re *
@@ -206,132 +203,7 @@ private theorem integrableOn_kummerLaplaceRayIntegrand_neg_arg_div_two (c : ℕ)
     (((abs_neg _).trans_le (abs_arg_div_two_le_pi_div_two z)).trans_lt (half_lt_self Real.pi_pos))
     (re_mul_exp_neg_arg_div_two_mul_I_pos hz)
 
-/-! ### Cauchy-Goursat ray independence -/
-
-private theorem kummerLaplaceLogIntegrand_eq_ray (c : ℕ) (d z : ℂ) (θ x : ℝ) :
-    kummerLaplaceLogIntegrand c d z ((x : ℂ) + (θ : ℂ) * I) =
-      cexp (θ * I) * (Real.exp x • kummerLaplaceRayIntegrand c d z θ (Real.exp x)) := by
-  unfold kummerLaplaceLogIntegrand kummerLaplaceRayIntegrand
-  have hexp : cexp ((x : ℂ) + (θ : ℂ) * I) = (Real.exp x : ℂ) * cexp (θ * I) := by
-    rw [Complex.exp_add, ofReal_exp]
-  have hlin : ((c : ℂ) + 1) * ((x : ℂ) + (θ : ℂ) * I) - z * cexp ((x : ℂ) + (θ : ℂ) * I) =
-      ((x : ℂ) + (θ : ℂ) * I) + ↑c * ((x : ℂ) + (θ : ℂ) * I) +
-        (-z * ((Real.exp x : ℂ) * cexp (θ * I))) := by
-    rw [hexp]; ring
-  rw [hlin, Complex.exp_add, Complex.exp_add, Complex.exp_natCast_mul, hexp, real_smul]
-  ring
-
-private theorem integrable_kummerLaplaceLogIntegrand_horizontal (c : ℕ) (d : ℂ) {z : ℂ} {θ : ℝ}
-    (hθ : |θ| < π) (hre : 0 < (z * cexp (θ * I)).re) :
-    Integrable fun x : ℝ => kummerLaplaceLogIntegrand c d z ((x : ℂ) + θ * I) := by
-  simp_rw [kummerLaplaceLogIntegrand_eq_ray]
-  exact ((integrable_comp_exp _).mpr
-    (integrableOn_exp_neg_mul_mul_exp_mul_I_mul_pow_mul_one_add_cpow_Ioi c d hθ hre)).const_mul _
-
-private theorem integral_kummerLaplaceLogIntegrand_horizontal (c : ℕ) (d z : ℂ) (θ : ℝ) :
-    (∫ x : ℝ, kummerLaplaceLogIntegrand c d z ((x : ℂ) + θ * I)) =
-      cexp (θ * I) * ∫ r in Ioi (0 : ℝ), kummerLaplaceRayIntegrand c d z θ r := by
-  simp_rw [kummerLaplaceLogIntegrand_eq_ray, integral_const_mul, integral_comp_exp]
-
-private theorem differentiableOn_kummerLaplaceLogIntegrand (c : ℕ) (d z : ℂ) :
-    DifferentiableOn ℂ (kummerLaplaceLogIntegrand c d z) {w : ℂ | |w.im| < π} := by
-  intro w hw
-  unfold kummerLaplaceLogIntegrand
-  have hslit : 1 + cexp w ∈ slitPlane := by
-    simpa using TauCeti.ofReal_add_mem_slitPlane (exp_mem_slitPlane_of_abs_im_lt hw) zero_le_one
-  exact ((((differentiableAt_id.const_mul _).sub
-    (differentiableAt_id.cexp.const_mul z)).cexp).mul
-    ((differentiableAt_const (1 : ℂ)).add differentiableAt_id.cexp |>.cpow_const hslit))
-    |>.differentiableWithinAt
-
-private theorem norm_integral_kummerLaplaceLogIntegrand_vertical_le (c : ℕ) (d : ℂ) {z : ℂ}
-    {θ₁ θ₂ α η : ℝ} (hα : α < π) (hη : 0 < η)
-    (hstrip : ∀ θ ∈ [[θ₁, θ₂]], |θ| ≤ α ∧ 2 * η ≤ (z * cexp (θ * I)).re) (x : ℝ) :
-    ‖∫ y in θ₁..θ₂, kummerLaplaceLogIntegrand c d z ((x : ℂ) + y * I)‖ ≤
-      kummerLaplaceMajorantConst c d α η * |θ₂ - θ₁| * Real.exp x *
-        Real.exp (-η * Real.exp x) := by
-  calc ‖∫ y in θ₁..θ₂, kummerLaplaceLogIntegrand c d z ((x : ℂ) + y * I)‖
-      ≤ (Real.exp x * (kummerLaplaceMajorantConst c d α η * Real.exp (-η * Real.exp x))) *
-          |θ₂ - θ₁| := by
-        refine intervalIntegral.norm_integral_le_of_norm_le_const fun y hy => ?_
-        obtain ⟨hy_abs, hy_re⟩ := hstrip y (uIoc_subset_uIcc hy)
-        rw [kummerLaplaceLogIntegrand_eq_ray, norm_mul, norm_exp_ofReal_mul_I, one_mul,
-          norm_smul, Real.norm_of_nonneg (Real.exp_pos x).le]
-        exact mul_le_mul_of_nonneg_left
-          (norm_kummerLaplaceRayIntegrand_le c d hα hy_abs hη hy_re (Real.exp_pos x).le)
-          (Real.exp_pos x).le
-    _ = kummerLaplaceMajorantConst c d α η * |θ₂ - θ₁| * Real.exp x *
-          Real.exp (-η * Real.exp x) := by ring
-
-private theorem tendsto_vertical_right_kummerLaplaceLogIntegrand (c : ℕ) (d : ℂ) {z : ℂ}
-    {θ₁ θ₂ α η : ℝ} (hα : α < π) (hη : 0 < η)
-    (hstrip : ∀ θ ∈ [[θ₁, θ₂]], |θ| ≤ α ∧ 2 * η ≤ (z * cexp (θ * I)).re) :
-    Tendsto (fun R : ℝ => ∫ y in θ₁..θ₂, kummerLaplaceLogIntegrand c d z ((R : ℂ) + y * I))
-      atTop (𝓝 0) := by
-  have hdecay : Tendsto (fun R : ℝ => Real.exp R * Real.exp (-η * Real.exp R)) atTop (𝓝 0) := by
-    simpa [Function.comp_def, Real.rpow_one, ← neg_mul] using
-      (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 η hη).comp Real.tendsto_exp_atTop
-  refine squeeze_zero_norm (fun R => ?_)
-    (by simpa [mul_assoc] using
-      hdecay.const_mul (kummerLaplaceMajorantConst c d α η * |θ₂ - θ₁|))
-  simpa only [mul_assoc, neg_mul] using
-    norm_integral_kummerLaplaceLogIntegrand_vertical_le c d hα hη hstrip R
-
-private theorem tendsto_vertical_left_kummerLaplaceLogIntegrand (c : ℕ) (d : ℂ) {z : ℂ}
-    {θ₁ θ₂ α η : ℝ} (hα0 : 0 ≤ α) (hα : α < π) (hη : 0 < η)
-    (hstrip : ∀ θ ∈ [[θ₁, θ₂]], |θ| ≤ α ∧ 2 * η ≤ (z * cexp (θ * I)).re) :
-    Tendsto (fun R : ℝ => ∫ y in θ₁..θ₂, kummerLaplaceLogIntegrand c d z (-(R : ℂ) + y * I))
-      atTop (𝓝 0) := by
-  have hzero : Tendsto
-      (fun R : ℝ => kummerLaplaceMajorantConst c d α η * |θ₂ - θ₁| * Real.exp (-R))
-      atTop (𝓝 0) := by
-    simpa using (Real.tendsto_exp_atBot.comp tendsto_neg_atTop_atBot).const_mul
-      (kummerLaplaceMajorantConst c d α η * |θ₂ - θ₁|)
-  refine squeeze_zero_norm (fun R => ?_) hzero
-  rw [← ofReal_neg]
-  refine (norm_integral_kummerLaplaceLogIntegrand_vertical_le c d hα hη hstrip (-R)).trans ?_
-  have hcos_pos : 0 < Real.cos (α / 2) :=
-    Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], by linarith⟩
-  have hM : 0 ≤ kummerLaplaceMajorantConst c d α η := by
-    unfold kummerLaplaceMajorantConst; positivity
-  exact mul_le_of_le_one_right (by positivity)
-    (Real.exp_le_one_iff.mpr (by nlinarith [Real.exp_pos (-R)]))
-
-private theorem tendsto_sub_horizontal_kummerLaplaceLogIntegrand (c : ℕ) (d : ℂ) {z : ℂ}
-    {θ₁ θ₂ : ℝ} (hθ₁ : |θ₁| < π) (hre₁ : 0 < (z * cexp (θ₁ * I)).re)
-    (hθ₂ : |θ₂| < π) (hre₂ : 0 < (z * cexp (θ₂ * I)).re) (hθ₁₂ : |θ₁ - θ₂| ≤ π) :
-    Tendsto (fun R : ℝ =>
-      (∫ x in (-R)..R, kummerLaplaceLogIntegrand c d z ((x : ℂ) + θ₁ * I)) -
-        (∫ x in (-R)..R, kummerLaplaceLogIntegrand c d z ((x : ℂ) + θ₂ * I)))
-      atTop (𝓝 0) := by
-  set α : ℝ := max |θ₁| |θ₂|
-  have hα0 : 0 ≤ α := (abs_nonneg θ₁).trans (le_max_left _ _)
-  have hα : α < π := max_lt hθ₁ hθ₂
-  obtain ⟨θm, hθm_mem, hθm_min⟩ := isCompact_uIcc.exists_isMinOn nonempty_uIcc
-    (f := fun y : ℝ => (z * cexp (y * I)).re) (by fun_prop)
-  set η := (z * cexp (θm * I)).re / 2
-  have hη : 0 < η := half_pos (re_mul_exp_mul_I_pos_of_mem_uIcc hθ₁₂ hre₁ hre₂ hθm_mem)
-  have hstrip : ∀ y ∈ [[θ₁, θ₂]], |y| ≤ α ∧ 2 * η ≤ (z * cexp (y * I)).re := fun y hy => by
-    obtain ⟨h₁l, h₁r⟩ := abs_le.mp (le_max_left |θ₁| |θ₂|)
-    obtain ⟨h₂l, h₂r⟩ := abs_le.mp (le_max_right |θ₁| |θ₂|)
-    have hy_abs : |y| ≤ α := by
-      rcases mem_uIcc.mp hy with ⟨hl, hr⟩ | ⟨hl, hr⟩ <;>
-        exact abs_le.mpr ⟨by linarith, by linarith⟩
-    exact ⟨hy_abs, (mul_div_cancel₀ _ two_ne_zero).trans_le (hθm_min hy)⟩
-  have hrect : ∀ R : ℝ,
-      ((∫ x in (-R)..R, kummerLaplaceLogIntegrand c d z ((x : ℂ) + θ₁ * I)) -
-        (∫ x in (-R)..R, kummerLaplaceLogIntegrand c d z ((x : ℂ) + θ₂ * I))) +
-        I • (∫ y in θ₁..θ₂, kummerLaplaceLogIntegrand c d z ((R : ℂ) + y * I)) -
-        I • (∫ y in θ₁..θ₂, kummerLaplaceLogIntegrand c d z (-(R : ℂ) + y * I)) = 0 := fun R => by
-    simpa using integral_boundary_rect_eq_zero_of_differentiableOn
-      (kummerLaplaceLogIntegrand c d z) ((-R : ℝ) + θ₁ * I) ((R : ℝ) + θ₂ * I)
-      ((differentiableOn_kummerLaplaceLogIntegrand c d z).mono fun w hw =>
-        (hstrip w.im (by simpa using hw.2)).1.trans_lt hα)
-  have hcomb :=
-    ((tendsto_vertical_left_kummerLaplaceLogIntegrand c d hα0 hα hη hstrip).const_smul I).sub
-      ((tendsto_vertical_right_kummerLaplaceLogIntegrand c d hα hη hstrip).const_smul I)
-  rw [sub_self] at hcomb
-  exact hcomb.congr fun R => by linear_combination -(hrect R)
+/-! ### Ray independence -/
 
 /-- **Ray independence of `kummerLaplace` across the slit-plane Stokes sector.**
 For `z ∈ slitPlane` and any ray angle `|θ| < π` in the Stokes sector `|arg z + θ| < π / 2`
@@ -344,32 +216,26 @@ theorem kummerLaplace_eq_ray_integral (c : ℕ) (d : ℂ) {z : ℂ} (hz : z ∈ 
         ∫ r in Ioi (0 : ℝ),
           cexp (-z * (r * cexp (θ * I))) * (r * cexp (θ * I)) ^ c *
             (1 + r * cexp (θ * I)) ^ d := by
-  -- Express both ray integrals as horizontal integrals in logarithmic coordinates.
   have hθ₀ : |-(z.arg / 2)| < π :=
     ((abs_neg _).trans_le (abs_arg_div_two_le_pi_div_two z)).trans_lt (half_lt_self Real.pi_pos)
-  have hre₀ : 0 < (z * cexp ((-(z.arg / 2) : ℝ) * I)).re := re_mul_exp_neg_arg_div_two_mul_I_pos hz
-  have hre : 0 < (z * cexp (θ * I)).re := by
-    rw [re_mul_exp_ofReal_mul_I_eq_norm_mul_cos]
-    exact mul_pos (norm_pos_iff.2 (slitPlane_ne_zero hz))
-      (Real.cos_pos_of_mem_Ioo (abs_lt.mp harg))
-  have hsep : |-(z.arg / 2) - θ| ≤ π := by
-    calc |-(z.arg / 2) - θ| = |-(z.arg + θ) + z.arg / 2| := by ring_nf
-      _ ≤ |-(z.arg + θ)| + |z.arg / 2| := abs_add_le _ _
-      _ ≤ π := by rw [abs_neg]; linarith [harg.le, abs_arg_div_two_le_pi_div_two z]
-  -- Exhaust both horizontal lines by `[-R, R]` and cancel their difference via Cauchy-Goursat.
-  have hlim₀ := intervalIntegral_tendsto_integral
-    (integrable_kummerLaplaceLogIntegrand_horizontal c d hθ₀ hre₀)
-    tendsto_neg_atTop_atBot tendsto_id
-  have hlim₁ := intervalIntegral_tendsto_integral
-    (integrable_kummerLaplaceLogIntegrand_horizontal c d hθ hre)
-    tendsto_neg_atTop_atBot tendsto_id
-  have hline : (∫ x : ℝ, kummerLaplaceLogIntegrand c d z ((x : ℂ) + (-(z.arg / 2) : ℝ) * I)) =
-      ∫ x : ℝ, kummerLaplaceLogIntegrand c d z ((x : ℂ) + θ * I) :=
-    sub_eq_zero.mp (tendsto_nhds_unique (hlim₀.sub hlim₁)
-      (tendsto_sub_horizontal_kummerLaplaceLogIntegrand c d hθ₀ hre₀ hθ hre hsep))
-  exact (kummerLaplace_eq_canonical_ray c d z).trans <|
-    (integral_kummerLaplaceLogIntegrand_horizontal c d z _).symm.trans <|
-      hline.trans (integral_kummerLaplaceLogIntegrand_horizontal c d z θ)
+  have h₀ : |z.arg + -(z.arg / 2)| < π / 2 := by
+    rw [show z.arg + -(z.arg / 2) = z.arg / 2 by ring, abs_div, abs_two]
+    exact div_lt_div_of_pos_right
+      (abs_lt.2 ⟨neg_pi_lt_arg z, arg_lt_pi_iff.2 (mem_slitPlane_iff.1 hz |>.imp_left le_of_lt)⟩)
+      two_pos
+  -- the general rotation theorem for the binomial kernel, at `a = c + 1` and `ζ = log z`
+  have h := TauCeti.eqOn_rayLaplace_cpow_mul_one_add_cpow (c + 1) d hθ₀ hθ
+    (x := log z) ⟨by rwa [log_im], by rwa [log_im]⟩
+  have hray : ∀ θ' : ℝ, TauCeti.rayLaplace (fun t ↦ t ^ ((c : ℂ) + 1 - 1) * (1 + t) ^ d) θ' (log z) =
+      cexp (θ' * I) * ∫ r in Ioi (0 : ℝ), kummerLaplaceRayIntegrand c d z θ' r := fun θ' ↦ by
+    rw [TauCeti.rayLaplace_def, smul_eq_mul]
+    congr 1
+    refine setIntegral_congr_fun measurableSet_Ioi fun r _ ↦ ?_
+    simp only [kummerLaplaceRayIntegrand, smul_eq_mul, add_sub_cancel_right, cpow_natCast,
+      Complex.exp_add, exp_log (slitPlane_ne_zero hz)]
+    ring_nf
+  rw [hray, hray] at h
+  exact (kummerLaplace_eq_canonical_ray c d z).trans h
 
 /-- Along any ray in the closed right half-plane (`|θ| ≤ π / 2`) on which `0 < Re (z e^{iθ})`,
 `z` automatically lies in `slitPlane` with `|arg z + θ| < π / 2`, and the rotated Laplace integral

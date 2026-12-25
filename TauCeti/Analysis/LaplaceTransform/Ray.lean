@@ -166,6 +166,12 @@ theorem mem_rayLaplaceDomain {σ θ : ℝ} {ζ : ℂ} :
     ζ ∈ rayLaplaceDomain σ θ ↔ |ζ.im + θ| < π / 2 ∧ σ < (cexp (ζ + θ * I)).re :=
   (Iff.rfl)
 
+/-- On the strip `|Im ζ + θ| < π / 2`, the point `e^{ζ + iθ}` lies in the right half-plane. -/
+theorem re_cexp_add_ofReal_mul_I_pos {ζ : ℂ} {θ : ℝ} (h : |ζ.im + θ| < π / 2) :
+    0 < (cexp (ζ + θ * I)).re := by
+  rw [exp_re]
+  exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (by simpa [abs_lt] using h))
+
 /-- The strip `rayLaplaceDomain σ θ` is open. -/
 theorem isOpen_rayLaplaceDomain (σ θ : ℝ) : IsOpen (rayLaplaceDomain σ θ) := by
   simp only [rayLaplaceDomain, ofPred_and]
@@ -641,9 +647,7 @@ theorem rayLaplace_cpow_sub_one {α ζ : ℂ} {θ : ℝ} (hα : 0 < α.re) (hθ 
     (hζ : |ζ.im + θ| < π / 2) :
     rayLaplace (fun t => t ^ (α - 1)) θ ζ = Gamma α * cexp (-(α * ζ)) := by
   have him := abs_lt.1 hζ
-  have hre : 0 < (cexp (ζ + θ * I)).re := by
-    rw [exp_re]
-    refine mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo ⟨?_, ?_⟩) <;> simp <;> linarith
+  have hre := re_cexp_add_ofReal_mul_I_pos hζ
   have hint :
       ∫ r in Ioi (0 : ℝ), cexp (-(cexp (ζ + θ * I) * r)) • ((r : ℂ) * cexp (θ * I)) ^ (α - 1) =
         cexp (θ * I * (α - 1)) * (Gamma α * cexp (ζ + θ * I) ^ (-α)) := by

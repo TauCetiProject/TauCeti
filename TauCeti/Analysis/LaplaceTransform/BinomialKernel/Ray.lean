@@ -25,8 +25,9 @@ slit plane, so its Laplace integral
 
 may be taken along every ray with `|θ| < π`. For `θ = 0` it is `Γ(a) U(a, a + c + 1, z)`, with
 Tricomi's function `U` (DLMF 13.4.4). The integral along the ray `θ` converges for
-`|arg z + θ| < π / 2`, where the argument of `z` is continued beyond the principal range, the
-integrals along two rays agree where both converge, and they all have the asymptotic expansion
+`|arg z + θ| < π / 2`, where the argument of `z` is continued beyond the principal range. The
+integrals along the rays `θ` and `θ'` agree where the strips `|Im ζ + θ| < π / 2` and
+`|Im ζ + θ'| < π / 2` meet, and they all have the asymptotic expansion
 
 `∑ (c choose k) Γ(a + k) z^{-a-k}` as `z → ∞`,
 
@@ -34,15 +35,20 @@ uniformly in `|arg z + θ| ≤ π / 2 - δ`. Together the rays cover `|arg z| < 
 sector of DLMF 13.7.3. As in `TauCeti.rayLaplace`, `z = exp ζ` is given by its logarithmic
 coordinate `ζ`.
 
-`TauCeti.Analysis.LaplaceTransform.BinomialKernel` treats the integral along the positive axis,
-where the expansion holds in `|arg z| ≤ π - δ`.
+`TauCeti.Analysis.LaplaceTransform.BinomialKernel.Basic` treats the rescaled integral
+`∫₀^∞ e^{-t} t^{a - 1} (1 + t / z)^c dt`, which for `|arg z| < π / 2` is `z^a` times the integral
+along the positive axis, and which converges and has the expansion in `|arg z| ≤ π - δ`.
+For natural `a - 1`, `Complex.kummerLaplace` is the integral along the ray bisecting the sector,
+continued across the slit plane.
 
 ## Main results
 
+* `TauCeti.integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow`: the integral along a ray
+  converges.
 * `TauCeti.differentiableOn_rayLaplace_cpow_mul_one_add_cpow`: the integral along a ray is
   holomorphic.
-* `TauCeti.eqOn_rayLaplace_cpow_mul_one_add_cpow`: the integrals along two rays agree where both
-  converge.
+* `TauCeti.eqOn_rayLaplace_cpow_mul_one_add_cpow`: the integrals along the rays `θ` and `θ'`
+  agree where the strips `|Im ζ + θ| < π / 2` and `|Im ζ + θ'| < π / 2` meet.
 * `TauCeti.hasAsymptoticExpansion_rayLaplace_cpow_mul_one_add_cpow`: the expansion.
 
 ## References
@@ -219,11 +225,17 @@ private theorem rayLaplace_kernel_eq_zero {a : ℂ} (ha : a.re ≤ 0) (c : ℂ) 
   rw [sub_re, one_re] at this
   linarith
 
-/-- On the strip `|Im ζ + θ| < π / 2`, the point `e^{ζ + iθ}` lies in the right half-plane. -/
-private theorem re_cexp_add_pos {ζ : ℂ} {θ : ℝ} (h : |ζ.im + θ| < π / 2) :
-    0 < (cexp (ζ + θ * I)).re := by
-  rw [exp_re]
-  exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (by simpa [abs_lt] using h))
+/-- **Convergence of the Laplace integral of a binomial kernel along a ray.** For `Re a > 0`,
+`|θ| < π` and `Re w > 0`, the integrand `e^{-w r} q (r e^{iθ})` of `rayLaplace`, with
+`q (t) = t^{a - 1} (1 + t)^c`, is absolutely integrable on `(0, ∞)`. -/
+theorem integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow {a : ℂ} (ha : 0 < a.re) (c : ℂ)
+    {θ : ℝ} (hθ : |θ| < π) {w : ℂ} (hw : 0 < w.re) :
+    IntegrableOn (fun r : ℝ ↦ cexp (-(w * r)) •
+      ((r * cexp (θ * I)) ^ (a - 1) * (1 + r * cexp (θ * I)) ^ c)) (Ioi 0) :=
+  integrableOn_cexp_neg_mul_smul_ray (σ := w.re / 2) le_rfl le_rfl
+    (differentiableOn_kernel a c).continuousOn ha
+    (fun δ hδ ↦ by simpa using isBigO_kernel_sub_sum a c hδ 0)
+    (fun _ hδ ↦ isBigO_kernel_exp a c (half_pos hw) hδ) (abs_lt.1 hθ) (half_lt_self hw)
 
 /-- **The Laplace integral of a binomial kernel along a ray is holomorphic.** For every `θ`,
 `∫₀^{∞ e^{iθ}} e^{-z t} t^{a - 1} (1 + t)^c dt` is a holomorphic function of `ζ` in the strip
@@ -237,7 +249,7 @@ theorem differentiableOn_rayLaplace_cpow_mul_one_add_cpow (a c : ℂ) (θ : ℝ)
   · obtain ⟨w, hw⟩ := h
     exact (differentiableOn_rayLaplace (σ := 0) fun w' hw' ↦
       integrableOn_kernel_ray_of_integrableOn hw hw').mono fun ζ hζ ↦
-        mem_rayLaplaceDomain.2 ⟨hζ, re_cexp_add_pos hζ⟩
+        mem_rayLaplaceDomain.2 ⟨hζ, re_cexp_add_ofReal_mul_I_pos hζ⟩
   · refine (differentiableOn_const 0).congr fun ζ _ ↦ ?_
     rw [rayLaplace_def, integral_undef fun hi ↦ h ⟨_, hi⟩, smul_zero]
 
@@ -253,7 +265,7 @@ theorem eqOn_rayLaplace_cpow_mul_one_add_cpow (a c : ℂ) {θ θ' : ℝ} (hθ : 
   rintro ζ ⟨hζ, hζ'⟩
   rcases le_or_gt a.re 0 with ha | ha
   · rw [rayLaplace_kernel_eq_zero ha, rayLaplace_kernel_eq_zero ha]
-  have hpos := lt_min (re_cexp_add_pos hζ) (re_cexp_add_pos hζ')
+  have hpos := lt_min (re_cexp_add_ofReal_mul_I_pos hζ) (re_cexp_add_ofReal_mul_I_pos hζ')
   refine eqOn_rayLaplace (σ := min (cexp (ζ + θ * I)).re (cexp (ζ + θ' * I)).re / 2) le_rfl le_rfl
     (differentiableOn_kernel a c) ha
     (fun δ hδ ↦ by simpa using isBigO_kernel_sub_sum a c hδ 0)
