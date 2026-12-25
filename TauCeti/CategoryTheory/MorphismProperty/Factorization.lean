@@ -94,9 +94,10 @@ components `𝟙 f.left` and `p_f`; its commutativity is the factorization ident
 def copoint : lFun F ⟶ 𝟭 (Arrow C) where
   app f := Arrow.homMk (𝟙 f.left) (F.p.app f) (by simp [lFun])
   naturality f g φ := by
-    -- The components are built with `Arrow.homMk` between the objects `(lFun F).obj f` and `f`. These have
-    -- the expected endpoints only by unfolding `lFun`, so `simp` cannot use `Arrow.homMk_left`
-    -- and `Arrow.homMk_right`; the terms below are checked by unfolding `lFun` and `Arrow.homMk`.
+    -- The components are built with `Arrow.homMk` between the objects `(lFun F).obj f` and
+    -- `f`. These have the expected endpoints only by unfolding `lFun`, so `simp` cannot use
+    -- `Arrow.homMk_left` and `Arrow.homMk_right`; the terms below are checked by unfolding
+    -- `lFun` and `Arrow.homMk`.
     ext
     · exact (Category.comp_id φ.left).trans (Category.id_comp φ.left).symm
     · exact F.p.naturality φ
@@ -106,9 +107,10 @@ components `i_f` and `𝟙 f.right`; its commutativity is the factorization iden
 def point : 𝟭 (Arrow C) ⟶ rFun F where
   app f := Arrow.homMk (F.i.app f) (𝟙 f.right) (by simp [rFun])
   naturality f g φ := by
-    -- The components are built with `Arrow.homMk` between the objects `(rFun F).obj f` and `f`. These have
-    -- the expected endpoints only by unfolding `rFun`, so `simp` cannot use `Arrow.homMk_left`
-    -- and `Arrow.homMk_right`; the terms below are checked by unfolding `rFun` and `Arrow.homMk`.
+    -- The components are built with `Arrow.homMk` between the objects `(rFun F).obj f` and
+    -- `f`. These have the expected endpoints only by unfolding `rFun`, so `simp` cannot use
+    -- `Arrow.homMk_left` and `Arrow.homMk_right`; the terms below are checked by unfolding
+    -- `rFun` and `Arrow.homMk`.
     ext
     · exact F.i.naturality φ
     · exact (Category.comp_id φ.right).trans (Category.id_comp φ.right).symm
