@@ -28,8 +28,8 @@ curvature of the determinant connection.
 
 * `TauCeti.SpinCStructure.fundamentalLinearMap_determinantModel_apply`: the infinitesimal action of
   `Spinᶜ(4)` on the determinant model.
-* `TauCeti.SpinCStructure.trace_eq_of_forall_eq_fundamentalLinearMap`: the trace of the
-  infinitesimal action of `Spinᶜ(4)` on the half-spinors.
+* `TauCeti.SpinCStructure.trace_fundamentalEnd_halfSpinModel`: the trace of the infinitesimal
+  action of `Spinᶜ(4)` on the half-spinors.
 
 ## References
 
@@ -76,11 +76,12 @@ theorem fundamentalLinearMap_determinantModel_apply (ξ : GroupLieAlgebra IC Spi
 /-- **The trace of the infinitesimal action on the half-spinors is the differential of the
 determinant.** When `S^ε` has complex dimension two, an element `ξ` of the Lie algebra of
 `Spinᶜ(4)` acts on it with complex trace `i Im (ι_* (d det ξ))`. -/
-theorem trace_eq_of_forall_eq_fundamentalLinearMap
-    (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2) (ξ : GroupLieAlgebra IC SpinC)
-    (T : Module.End ℂ (o.HalfSpinModel hQ b ρ hρ ε))
-    (hT : ∀ φ, T φ = fundamentalLinearMap IC SpinC (o.HalfSpinModel hQ b ρ hρ ε) ξ φ) :
-    LinearMap.trace ℂ (o.HalfSpinModel hQ b ρ hρ ε) T = detWeight ξ * Complex.I := by
+theorem trace_fundamentalEnd_halfSpinModel
+    (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2) (ξ : GroupLieAlgebra IC SpinC) :
+    LinearMap.trace ℂ (o.HalfSpinModel hQ b ρ hρ ε)
+        (fundamentalEnd IC SpinC (o.HalfSpinModel hQ b ρ hρ ε) ℂ ξ) =
+      detWeight ξ * Complex.I := by
+  set T := fundamentalEnd IC SpinC (o.HalfSpinModel hQ b ρ hρ ε) ℂ ξ with hT
   have h₂' : finrank ℂ (o.HalfSpinModel hQ b ρ hρ ε) = 2 :=
     Orientation.HalfSpinModel.toEigenspace.toLinearEquiv.finrank_eq.trans h₂
   let e : Basis (Fin 2) ℂ (o.HalfSpinModel hQ b ρ hρ ε) := finBasisOfFinrankEq ℂ _ h₂'
@@ -90,7 +91,7 @@ theorem trace_eq_of_forall_eq_fundamentalLinearMap
       (halfSpinorDetPairing e.det (e 0) (e 1)) =
         halfSpinorDetPairing e.det (T (e 0)) (e 1) +
           halfSpinorDetPairing e.det (e 0) (T (e 1)) := by
-    rw [hT, hT]
+    rw [hT, fundamentalEnd_apply, fundamentalEnd_apply]
     exact ContinuousLinearMap.fundamentalLinearMap_apply_apply_eq_add
       (I := IC) (G := SpinC) ((halfSpinorDetPairing e.det).bilinearRestrictScalars ℝ ℝ)
       (halfSpinorDetPairing_smul_smul h₂ e.det) ξ (e 0) (e 1)

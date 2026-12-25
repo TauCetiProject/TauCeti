@@ -271,11 +271,6 @@ theorem contMDiffCovariantDerivative_spinorCovariantDerivative
     (s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov).ContMDiffCovariantDerivative ∞ := by
   have hω := s.isConnectionForm_connectionForm hs _ A'
     (cov.isConnectionForm_orthonormalFrameConnectionForm hcov) hA'
-  -- The half-spinor bundles of a smooth `Spinᶜ` structure are smooth.
-  have (ε : ℂ) : ContMDiffVectorBundle ∞ (o.HalfSpinModel hQ b ρ hρ ε)
-      (s.halfSpinorBundle o hQ b ρ hρ ε) IB :=
-    AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-      (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε)
   have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
     (F := o.HalfSpinModel hQ b ρ hρ 1) hω ⊤
   have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative

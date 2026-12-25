@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Lie.Tangent.Bracket
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Circle
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Determinant
-public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
-import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Trace
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
+import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.HalfSpinTrace
 
 /-!
 # The determinant part of the curvature of a `Spinᶜ` connection
@@ -30,15 +30,15 @@ two-form `F` of the determinant connection, `F_A = i F`
 For `n = 4` this identifies the trace of the curvature of a half-spinor bundle `W^ε` of complex rank
 two. That curvature is the curvature of `ω` acting through the Lie algebra of `Spinᶜ(4)`, whose
 elements act on the half-spinors with trace the differential of `det`
-(`TauCeti.SpinCStructure.trace_eq_of_forall_eq_fundamentalLinearMap`), so its trace is `i F`
-(`TauCeti.SpinCStructure.trace_eq_of_forall_eq_curvatureTensor_halfSpinorBundle`).
+(`TauCeti.SpinCStructure.trace_fundamentalEnd_halfSpinModel`), so its trace is `i F`
+(`TauCeti.SpinCStructure.trace_curvatureTensorLinearMap_halfSpinorBundle`).
 
 ## Main results
 
 * `TauCeti.SpinCStructure.curvaturePairing_connectionForm_det`: the central curvature form of the
   `Spinᶜ` connection for the weight of the determinant character is the curvature two-form of the
   determinant connection.
-* `TauCeti.SpinCStructure.trace_eq_of_forall_eq_curvatureTensor_halfSpinorBundle`: the trace of the
+* `TauCeti.SpinCStructure.trace_curvatureTensorLinearMap_halfSpinorBundle`: the trace of the
   curvature of a half-spinor bundle.
 
 ## References
@@ -191,41 +191,36 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
     OrthogonalLieAlgebra(4) 1}
   {A' : SmoothForm (IB.prod (𝓡 1))
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
-  [ContMDiffVectorBundle ∞ (o.HalfSpinModel hQ b ρ hρ ε) (s.halfSpinorBundle o hQ b ρ hρ ε) IB]
 
 /-- **The trace of the curvature of a half-spinor bundle.** When `W^ε` has complex rank two, the
 curvature `R(u, v)` of the connection induced on `W^ε` by a metric connection `A` and a determinant
-connection `A'` has complex trace `i F(u, v)`, where `F_A = i F` is the curvature of `A'`. The
-complex linear map `T` is `R(u, v)` with its complex linearity
-(`TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_const_smul`). -/
-theorem trace_eq_of_forall_eq_curvatureTensor_halfSpinorBundle [IB.Boundaryless]
+connection `A'` has complex trace `i F(u, v)`, where `F_A = i F` is the curvature of `A'`. -/
+theorem trace_curvatureTensorLinearMap_halfSpinorBundle [IB.Boundaryless]
     (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2) (hA : IsConnectionForm A)
     (hA' : IsConnectionForm A')
-    (x : B) (u v : TangentSpace IB x) (T : Module.End ℂ (s.halfSpinorBundle o hQ b ρ hρ ε x))
-    (hT : ∀ φ, haveI := (AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-        (F := o.HalfSpinModel hQ b ρ hρ ε) (s.isConnectionForm_connectionForm hs A A' hA hA') ⊤)
-      T φ = (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ ε)
-        (s.connectionForm hs A A')).curvatureTensor x u v φ) :
-    LinearMap.trace ℂ (s.halfSpinorBundle o hQ b ρ hρ ε x) T =
+    (x : B) (u v : TangentSpace IB x) :
+    LinearMap.trace ℂ (s.halfSpinorBundle o hQ b ρ hρ ε x)
+        (AssociatedBundle.curvatureTensorLinearMap (o.HalfSpinModel hQ b ρ hρ ε) ℂ
+          (s.isConnectionForm_connectionForm hs A A' hA hA') x u v) =
       hA'.circleCurvature.val x ![u, v] * Complex.I := by
   have (y : B) : Nonempty (s.P y) := nonempty_fiber_of_nonempty SpinC s.P y
   have hβ := GroupLieAlgebra.bracketCLM_apply IC(4) SpinC
   have hω := s.isConnectionForm_connectionForm hs A A' hA hA'
   set p := (trivializationAt SpinC s.P x).symm x 1
-  have hsec : MDifferentiableAt IB (IB.prod IC(4)) (fun y ↦ ManifoldTotalSpace.homeomorph SpinC s.P
-      ⟨y, (trivializationAt SpinC s.P x).symm y 1⟩) x :=
-    (ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm
-      (n := 1) x 1).mdifferentiableAt one_ne_zero
+  have hsec := mdifferentiableAt_preferredSection (G := SpinC) (P := s.P) (IB := IB) (IG := IC(4)) x
+  rw [preferredSection_def] at hsec
   -- In the frame `p` the curvature is the infinitesimal action of `s^* F_ω (u, v)`.
   let e := (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC (F := o.HalfSpinModel hQ b ρ hρ ε)
     p).toLinearEquiv
-  rw [← LinearMap.trace_conj' T e.symm, ← s.curvaturePairing_connectionForm_det hs hβ hA hA',
-    hω.curvaturePairing_apply_eq_mpullback hsec]
-  refine trace_eq_of_forall_eq_fundamentalLinearMap h₂ _ _ fun φ ↦ ?_
+  rw [← LinearMap.trace_conj' _ e.symm, ← s.curvaturePairing_connectionForm_det hs hβ hA hA',
+    hω.curvaturePairing_apply_eq_mpullback hsec, ← preferredSection_def]
+  refine (congrArg _ (LinearMap.ext fun φ ↦ ?_)).trans (trace_fundamentalEnd_halfSpinModel h₂ _)
   have he (ψ : o.HalfSpinModel hQ b ρ hρ ε) : e ψ = AssociatedBundle.mk SpinC p ψ :=
     AssociatedBundle.mkLinearIsometryEquiv_apply p ψ
-  rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, LinearEquiv.symm_apply_eq, hT, he, he]
-  exact AssociatedBundle.curvatureTensor_covariantDerivative_mk hβ hω x u v φ
+  rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, LinearEquiv.symm_apply_eq, he, he,
+    AssociatedBundle.curvatureTensorLinearMap_apply]
+  exact (AssociatedBundle.curvatureTensor_covariantDerivative_mk hβ hω x u v φ).trans
+    (congrArg _ (fundamentalEnd_apply _ φ).symm)
 
 end HalfSpinor
 

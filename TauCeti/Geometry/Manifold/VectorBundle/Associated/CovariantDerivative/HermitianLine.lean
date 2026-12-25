@@ -137,13 +137,13 @@ theorem curvatureTensor_covariantDerivative_eq_smul
       (hA.curvaturePairing hβ hL).val x ![a, b] • continuousLinearMap (P := P) J₀ hJ₀ x w := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := F) hA ⊤
   have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  have hs : ContMDiffAt IB (IB.prod IG) 2 (fun y ↦ ManifoldTotalSpace.homeomorph G P
-      ⟨y, (trivializationAt G P x).symm y 1⟩) x :=
-    ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm x 1
+  have hs := PrincipalBundle.mdifferentiableAt_preferredSection (G := G) (P := P) (IB := IB)
+    (IG := IG) x
+  rw [PrincipalBundle.preferredSection_def] at hs
   -- Read `w` in the preferred frame of `P` at `x`.
   obtain ⟨w, rfl⟩ := (mk_bijective (G := G) (F := F) ((trivializationAt G P x).symm x 1)).2 w
   rw [curvatureTensor_covariantDerivative_mk hβ hA, hLJ, mk_smul_scalar, continuousLinearMap_mk,
-    hA.curvaturePairing_apply_eq_mpullback (hs.mdifferentiableAt (by simp))]
+    PrincipalBundle.preferredSection_def, hA.curvaturePairing_apply_eq_mpullback hs]
 
 end Curvature
 

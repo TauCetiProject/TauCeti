@@ -38,10 +38,10 @@ is half the curvature of the determinant connection.
   `ψ`, and `Q₀(ψ)` has `ψ` as an eigenvector;
 * `R^S(u, v)` acts on `W⁺_x` through `C_x`, hence without trace;
 * the curvature of `W⁺` has trace `i F(u, v)`
-  (`TauCeti.SpinCStructure.trace_eq_of_forall_eq_curvatureTensor_halfSpinorBundle`), because it is
+  (`TauCeti.SpinCStructure.trace_curvatureTensorLinearMap_halfSpinorBundle`), because it is
   the curvature of the `Spinᶜ` connection form acting through the Lie algebra of `Spinᶜ(4)`, whose
   elements act on the half-spinors with trace the differential of `det`
-  (`TauCeti.SpinCStructure.trace_eq_of_forall_eq_fundamentalLinearMap`).
+  (`TauCeti.SpinCStructure.trace_fundamentalEnd_halfSpinModel`).
 
 So `K(u, v)` is `i F(u, v) / 2` on `W⁺`, and Clifford multiplication by a nonzero vector carries
 this to `W⁻`.
@@ -131,12 +131,6 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
 local instance : IsContinuousRiemannianBundle EB (fun x : B ↦ TangentSpace IB x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := IB) (n := ∞) (F := EB) (V := fun x : B ↦ TangentSpace IB x)
-
--- The half-spinor bundles of a smooth `Spinᶜ` structure are smooth.
-local instance : ContMDiffVectorBundle ∞ (o.HalfSpinModel hQ b ρ hρ ε)
-    (s.halfSpinorBundle o hQ b ρ hρ ε) IB :=
-  AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε)
 
 omit [SigmaCompactSpace B] [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
   [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
@@ -279,12 +273,8 @@ private theorem twistingCurvature_spinorCovariantDerivative_mk_zero
     (hρ := hρ) x u v
   -- The curvature `R` of `W⁺` and the twisting curvature `T = R + i C_x(β)`.
   let R : Module.End ℂ (s.halfSpinorBundle o hQ b ρ hρ 1 x) :=
-    { toFun := (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
-        (s.connectionForm hs ((leviCivitaConnection IB B).orthonormalFrameConnectionForm
-          (EuclideanSpace ℝ (Fin 4)) hLC) A')).curvatureTensor x u v
-      map_add' := _root_.map_add _
-      map_smul' := AssociatedBundle.curvatureTensor_covariantDerivative_const_smul
-        (s.isConnectionForm_connectionForm hs _ A' hA hA') x u v }
+    AssociatedBundle.curvatureTensorLinearMap (o.HalfSpinModel hQ b ρ hρ 1) ℂ
+      (s.isConnectionForm_connectionForm hs _ A' hA hA') x u v
   let T : Module.End ℂ (s.halfSpinorBundle o hQ b ρ hρ 1 x) :=
     R + Complex.I • (s.cliffordRestriction o hQ b ρ hρ x β).toLinearMap
   have hT (χ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
@@ -294,7 +284,7 @@ private theorem twistingCurvature_spinorCovariantDerivative_mk_zero
       s.curvatureTensor_spinorCovariantDerivative_apply hs _ hLC hA']
     refine Prod.ext ?_ ?_
     · simp only [Prod.fst_sub, sub_neg_eq_add, T, R, LinearMap.add_apply, LinearMap.smul_apply,
-        ContinuousLinearMap.coe_coe, LinearMap.coe_mk, AddHom.coe_mk]
+        ContinuousLinearMap.coe_coe, AssociatedBundle.curvatureTensorLinearMap_apply]
     · simp
   have hTc (a w : TangentSpace IB x) (χ) :
       T (s.cliffordMul o hQ b ρ hρ (neg_neg (1 : ℂ)).symm x a
@@ -308,8 +298,8 @@ private theorem twistingCurvature_spinorCovariantDerivative_mk_zero
     exact congrArg Prod.fst h
   have htr : LinearMap.trace ℂ _ T = hA'.circleCurvature.val x ![u, v] * Complex.I := by
     rw [_root_.map_add, _root_.map_smul, trace_cliffordRestriction, smul_zero, add_zero]
-    exact s.trace_eq_of_forall_eq_curvatureTensor_halfSpinorBundle hs
-      (by rw [← positiveHalfSpinors_eq_eigenspace, h₂]) hA hA' x u v R fun _ ↦ rfl
+    exact s.trace_curvatureTensorLinearMap_halfSpinorBundle hs
+      (by rw [← positiveHalfSpinors_eq_eigenspace, h₂]) hA hA' x u v
   rw [hT, eq_trace_div_two_smul_of_forall_apply_cliffordMul h₂ s hTc, htr, LinearMap.smul_apply,
     one_apply_eq_self, mul_div_right_comm]
 

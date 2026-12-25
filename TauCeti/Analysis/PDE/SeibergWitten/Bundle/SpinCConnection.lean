@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordMul
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Clifford
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
 
 /-!
 # The `Spinᶜ` connection on the half-spinor bundles is Clifford compatible
@@ -239,10 +240,6 @@ theorem contMDiff_cliffordMulL (hε : ε' = -ε) :
         (F →L[ℝ] o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] o.HalfSpinModel hQ b ρ hρ ε')
         (E := fun y ↦ E y →L[ℝ] s.halfSpinorBundle o hQ b ρ hρ ε y →L[ℝ]
           s.halfSpinorBundle o hQ b ρ hρ ε' y) x (s.cliffordMulL o hQ b ρ hρ hε x)) := by
-  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε)
-  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε')
   rw [TauCeti.Manifold.contMDiff_hom_iff]
   intro Y hY
   -- `c(Y) = β(Ψ Y, -)` for the descent of model Clifford multiplication `β` in coordinates, and

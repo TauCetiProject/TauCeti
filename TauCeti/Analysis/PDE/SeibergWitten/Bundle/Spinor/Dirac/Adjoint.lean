@@ -142,10 +142,6 @@ theorem integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_isCompact_lef
     InnerProductSpace.complexToReal
   have hre {δ : ℂ} {x : B} (u v : s.halfSpinorBundle o hQ b ρ hρ δ x) :
       ⟪u, v⟫_ℝ = (⟪u, v⟫_ℂ).re := inner_real_eq_re_inner ℂ u v
-  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε)
-  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε')
   have hω := s.isConnectionForm_connectionForm hs _ A'
     (LC.isConnectionForm_orthonormalFrameConnectionForm hLC) hA'
   have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative

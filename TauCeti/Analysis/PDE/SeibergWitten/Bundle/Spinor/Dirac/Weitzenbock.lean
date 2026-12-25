@@ -146,12 +146,6 @@ local instance : IsContinuousRiemannianBundle EB (fun x : B ↦ TangentSpace IB 
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := IB) (n := ∞) (F := EB) (V := fun x : B ↦ TangentSpace IB x)
 
--- The half-spinor bundles of a smooth `Spinᶜ` structure are smooth.
-local instance : ContMDiffVectorBundle ∞ (o.HalfSpinModel hQ b ρ hρ ε)
-    (s.halfSpinorBundle o hQ b ρ hρ ε) IB :=
-  AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε)
-
 -- The tangent spaces have the dimension of the model space.
 local instance (x : B) : Fact (finrank ℝ (TangentSpace IB x) = 4) :=
   ⟨(Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB).symm.trans
