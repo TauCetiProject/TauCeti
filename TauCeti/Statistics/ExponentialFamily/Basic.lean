@@ -34,7 +34,12 @@ parameters arbitrarily close by. Changing the natural parameter is an
 exponential tilt by the parameter difference (`TauCeti.exponentialFamilyMeasure_eq_tilted`), whose
 exponential is integrable (`TauCeti.integrable_exp_inner_sub_exponentialFamilyMeasure`), and at
 parameter `0` a probability or zero reference measure is unchanged
-(`TauCeti.exponentialFamilyMeasure_zero`).
+(`TauCeti.exponentialFamilyMeasure_zero`). Rescaling the reference measure by a finite nonzero
+constant leaves the natural parameter space, minimality, and exponential-family measures unchanged
+while shifting the log partition function by `log c.toReal` on the natural parameter space
+(`TauCeti.naturalParameterSpace_smul_measure`,
+`TauCeti.isMinimalExponentialFamily_smul_measure_iff`,
+`TauCeti.exponentialFamilyMeasure_smul_measure`, `TauCeti.logPartition_smul_measure`).
 
 ## References
 
@@ -50,7 +55,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real Set
-open scoped RealInnerProductSpace
+open scoped RealInnerProductSpace ENNReal
 
 namespace TauCeti
 
@@ -373,5 +378,43 @@ theorem map_exponentialFamilyMeasure (hT : AEMeasurable T ν) :
   exact ν.map_tilted hT.measurable_mk hg
 
 end Map
+
+section Smul
+
+/-- Rescaling the reference measure by a finite nonzero constant leaves the natural parameter space
+unchanged. -/
+@[simp]
+theorem naturalParameterSpace_smul_measure {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞) :
+    naturalParameterSpace (c • ν) T = naturalParameterSpace ν T := by
+  ext η
+  simp [mem_naturalParameterSpace, integrable_smul_measure hc0 hc]
+
+/-- Rescaling the reference measure by a nonzero constant preserves minimality. -/
+@[simp]
+theorem isMinimalExponentialFamily_smul_measure_iff {c : ℝ≥0∞} (hc0 : c ≠ 0) :
+    IsMinimalExponentialFamily (c • ν) T ↔ IsMinimalExponentialFamily ν T := by
+  have hae : ae (c • ν) = ae ν :=
+    le_antisymm Measure.smul_absolutelyContinuous.ae_le
+      (Measure.absolutelyContinuous_smul hc0).ae_le
+  simp [isMinimalExponentialFamily_iff, hae]
+
+/-- Rescaling the reference measure by a finite nonzero constant leaves the exponential-family
+measures unchanged. -/
+@[simp]
+theorem exponentialFamilyMeasure_smul_measure {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞) :
+    exponentialFamilyMeasure (c • ν) T η = exponentialFamilyMeasure ν T η := by
+  rw [exponentialFamilyMeasure_def, exponentialFamilyMeasure_def,
+    Measure.tilted_smul_measure _ _ hc0 hc]
+
+/-- Rescaling a nonzero reference measure by a finite nonzero constant shifts the log partition
+function on the natural parameter space by `log c.toReal`. -/
+theorem logPartition_smul_measure [NeZero ν] {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞)
+    (hη : η ∈ naturalParameterSpace ν T) :
+    logPartition (c • ν) T η = log c.toReal + logPartition ν T η := by
+  rw [logPartition_def, logPartition_def, integral_smul_measure, smul_eq_mul,
+    log_mul (ENNReal.toReal_ne_zero.2 ⟨hc0, hc⟩)
+      (integral_exp_pos (mem_naturalParameterSpace.1 hη)).ne']
+
+end Smul
 
 end TauCeti

@@ -39,6 +39,8 @@ characterization of Mathlib's binomial measure.  The native law remains
 * `TauCeti.Probability.charFun_map_cast_binomial` computes its characteristic function;
 * `TauCeti.Probability.binomial_zero_right` and `TauCeti.Probability.binomial_one_right` identify
   the degenerate laws `Bin(n, 0) = δ₀` and `Bin(n, 1) = δₙ`;
+* `TauCeti.Probability.map_cast_binomial_one_eq_bernoulliMeasure` identifies the single-trial cast
+  binomial law `Bin(R, 1, p)` with `Ber((1 : R), 0, p)`;
 * `TauCeti.Probability.binomial_half_real_singleton`: the fair binomial law `Bin(n, 1/2)` gives
   mass `C(n, k) / 2ⁿ` to `k`;
 * `TauCeti.Probability.binomial_conv_binomial` proves additivity of the native binomial laws;
@@ -163,6 +165,13 @@ theorem binomial_zero_right (n : ℕ) : Bin(n, 0) = Measure.dirac 0 := by
 @[simp]
 theorem binomial_one_right (n : ℕ) : Bin(n, 1) = Measure.dirac n := by
   simp [binomial, Set.ncard_Iio_nat]
+
+/-- A cast binomial law with a single trial is the cast Bernoulli law `Ber(1, 0, p)`. -/
+theorem map_cast_binomial_one_eq_bernoulliMeasure {R : Type*} [MeasurableSpace R]
+    [AddMonoidWithOne R] (p : unitInterval) :
+    Bin(R, 1, p) = Ber((1 : R), 0, p) := by
+  rw [binomial_one_eq_bernoulliMeasure, map_bernoulliMeasure' _ _ .of_discrete,
+    Nat.cast_one, Nat.cast_zero]
 
 /-- The convolution of two native binomial laws with the same success probability is binomial,
 with the numbers of trials added. -/
