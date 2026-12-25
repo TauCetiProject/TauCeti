@@ -76,26 +76,27 @@ variable (ρ : Representation R L U)
 /-- The endomorphism `(u, l) ↦ (c • u, l)` of `U ⋊ L`. -/
 private def smulHom (c : R) :
     Multiplicative U ⋊[ρ.toMulAut] L →* Multiplicative U ⋊[ρ.toMulAut] L :=
-  semidirectProductMap (DistribSMul.toAddMonoidHom U c) fun l u ↦ by simp
+  (DistribSMul.toAddMonoidHom U c).semidirectProductMap fun l u ↦ by simp
 
 /-- The endomorphism of `U^ι ⋊ L` replacing the coordinates in `I` by `0`. -/
 private def killHom {ι : Type u} [DecidableEq ι] (I : Finset ι) :
     Multiplicative (ι → U) ⋊[(Representation.pi fun _ : ι ↦ ρ).toMulAut] L →*
       Multiplicative (ι → U) ⋊[(Representation.pi fun _ : ι ↦ ρ).toMulAut] L :=
-  semidirectProductMap (.pi fun i ↦ if i ∈ I then 0 else Pi.evalAddMonoidHom _ i) fun l u ↦ by
+  AddMonoidHom.semidirectProductMap
+    (.pi fun i ↦ if i ∈ I then 0 else Pi.evalAddMonoidHom _ i) fun l u ↦ by
     ext i
     by_cases hi : i ∈ I <;> simp [hi]
 
 private theorem killHom_left {ι : Type u} [DecidableEq ι] (I : Finset ι)
     (g : Multiplicative (ι → U) ⋊[(Representation.pi fun _ : ι ↦ ρ).toMulAut] L) (i : ι) :
     (killHom ρ I g).left.toAdd i = if i ∈ I then 0 else g.left.toAdd i := by
-  rw [killHom, semidirectProductMap_left, toAdd_ofAdd, AddMonoidHom.pi_apply]
+  rw [killHom, AddMonoidHom.semidirectProductMap_left, toAdd_ofAdd, AddMonoidHom.pi_apply]
   split_ifs <;> simp
 
 private theorem killHom_right {ι : Type u} [DecidableEq ι] (I : Finset ι)
     (g : Multiplicative (ι → U) ⋊[(Representation.pi fun _ : ι ↦ ρ).toMulAut] L) :
     (killHom ρ I g).right = g.right :=
-  semidirectProductMap_right ..
+  AddMonoidHom.semidirectProductMap_right ..
 
 /-- The subgroup of `U^ι ⋊ L` where the `i`-th coordinate vanishes. -/
 private def coordSubgroup {ι : Type u} (i : ι) :
@@ -166,15 +167,16 @@ private theorem sum_map_smulHom {ι : Type u} [Fintype ι] [DecidableEq ι] (V :
       (isIntertwiningMap_trivial (R := k) V (smulHom ρ (∑ i ∈ Iᶜ, a i))).toRes n = 0 := by
   let d : Multiplicative U ⋊[ρ.toMulAut] L →*
       Multiplicative (ι → U) ⋊[(Representation.pi fun _ : ι ↦ ρ).toMulAut] L :=
-    semidirectProductMap (.pi fun i ↦ DistribSMul.toAddMonoidHom U (a i)) fun l u ↦ by ext; simp
+    AddMonoidHom.semidirectProductMap (.pi fun i ↦ DistribSMul.toAddMonoidHom U (a i))
+      fun l u ↦ by ext; simp
   let s : Multiplicative (ι → U) ⋊[(Representation.pi fun _ : ι ↦ ρ).toMulAut] L →*
       Multiplicative U ⋊[ρ.toMulAut] L :=
-    semidirectProductMap (∑ i, Pi.evalAddMonoidHom _ i) fun l u ↦ by simp
+    AddMonoidHom.semidirectProductMap (∑ i, Pi.evalAddMonoidHom _ i) fun l u ↦ by simp
   refine sum_map_eq_zero_of_factor d s (fun I ↦ ?_) (sum_map_killHom ρ V hn)
   refine MonoidHom.ext fun g ↦ SemidirectProduct.ext (toAdd.injective ?_)
     (by simp [s, d, smulHom, killHom_right])
-  simp only [MonoidHom.comp_apply, s, d, smulHom, semidirectProductMap_left, toAdd_ofAdd,
-    DistribSMul.toAddMonoidHom_apply, _root_.sum_apply, Pi.evalAddMonoidHom_apply,
+  simp only [MonoidHom.comp_apply, s, d, smulHom, AddMonoidHom.semidirectProductMap_left,
+    toAdd_ofAdd, DistribSMul.toAddMonoidHom_apply, _root_.sum_apply, Pi.evalAddMonoidHom_apply,
     killHom_left, AddMonoidHom.pi_apply, Finset.sum_smul]
   simp [Finset.sum_ite, Finset.filter_notMem_eq_sdiff, Finset.compl_eq_univ_sdiff]
 

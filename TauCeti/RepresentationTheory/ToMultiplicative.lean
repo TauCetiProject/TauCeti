@@ -16,7 +16,7 @@ as an action by automorphisms on its multiplicative type tag. This lets the repr
 on exponents in a group algebra via `MonoidAlgebra.domCongrAut`.
 
 It also gives the semidirect product `Multiplicative M ⋊[ρ.toMulAut] G`. An additive map commuting
-with the actions of `G` induces a homomorphism of these, `Representation.semidirectProductMap`.
+with the actions of `G` induces a homomorphism of these, `AddMonoidHom.semidirectProductMap`.
 -/
 
 public section
@@ -56,9 +56,11 @@ theorem toMulAut_injective {ρ : Representation R G M} (hρ : Function.Injective
     Function.Injective (toMulAut ρ) := fun g h hgh ↦
   hρ <| LinearMap.ext fun m ↦ by simpa using DFunLike.congr_fun hgh (.ofAdd m)
 
-section SemidirectProduct
+end Representation
 
-open Multiplicative SemidirectProduct
+namespace AddMonoidHom
+
+open Multiplicative
 
 variable {R S G M N : Type*} [Semiring R] [Semiring S] [Group G] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module S N] {ρ : Representation R G M} {σ : Representation S G N}
@@ -70,32 +72,31 @@ def semidirectProductMap (f : M →+ N) (hf : ∀ g m, f (ρ g m) = σ g (f m)) 
   SemidirectProduct.map f.toMultiplicative (MonoidHom.id G)
     fun g ↦ MonoidHom.ext fun m ↦ toAdd.injective (by simp [hf])
 
-/-- The module component of `semidirectProductMap f` is the image under `f`. -/
+/-- The module component of `f.semidirectProductMap` is the image under `f`. -/
 @[simp]
 theorem semidirectProductMap_left (f : M →+ N) (hf : ∀ g m, f (ρ g m) = σ g (f m))
     (x : Multiplicative M ⋊[ρ.toMulAut] G) :
-    (semidirectProductMap f hf x).left = ofAdd (f x.left.toAdd) :=
+    (f.semidirectProductMap hf x).left = ofAdd (f x.left.toAdd) :=
   (rfl)
 
-/-- `semidirectProductMap f` fixes the group component. -/
+/-- `f.semidirectProductMap` fixes the group component. -/
 @[simp]
 theorem semidirectProductMap_right (f : M →+ N) (hf : ∀ g m, f (ρ g m) = σ g (f m))
-    (x : Multiplicative M ⋊[ρ.toMulAut] G) : (semidirectProductMap f hf x).right = x.right :=
+    (x : Multiplicative M ⋊[ρ.toMulAut] G) : (f.semidirectProductMap hf x).right = x.right :=
   (rfl)
 
-/-- `semidirectProductMap f` is `f` on the module. -/
+/-- `f.semidirectProductMap` is `f` on the module. -/
 @[simp]
 theorem semidirectProductMap_inl (f : M →+ N) (hf : ∀ g m, f (ρ g m) = σ g (f m))
     (m : Multiplicative M) :
-    semidirectProductMap f hf (inl m) = inl (ofAdd (f m.toAdd)) :=
+    f.semidirectProductMap hf (SemidirectProduct.inl m) =
+      SemidirectProduct.inl (ofAdd (f m.toAdd)) :=
   SemidirectProduct.map_inl ..
 
-/-- `semidirectProductMap f` is the identity on the group. -/
+/-- `f.semidirectProductMap` is the identity on the group. -/
 @[simp]
 theorem semidirectProductMap_inr (f : M →+ N) (hf : ∀ g m, f (ρ g m) = σ g (f m)) (g : G) :
-    semidirectProductMap f hf (inr g) = inr g :=
+    f.semidirectProductMap hf (SemidirectProduct.inr g) = SemidirectProduct.inr g :=
   SemidirectProduct.map_inr ..
 
-end SemidirectProduct
-
-end Representation
+end AddMonoidHom
