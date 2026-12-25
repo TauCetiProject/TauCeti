@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Forcing
 public import TauCeti.Analysis.PDE.Schrodinger.DualForcing
+import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 
 /-!
 # Duhamel's formula for the nonlinear Schrödinger equation
@@ -27,6 +28,8 @@ The forcing need only belong to a dual Strichartz space. We use a representative
   hypotheses on the curve. For `α > 0`, `d ≥ 1` and `dα ≤ 4`, a solution supplies the forcing
   by the power estimate. Conversely the integral equation supplies continuity and the mixed norm
   bound.
+* `TauCeti.exists_eLpNorm_eLpNorm_schrodingerRetardedL_strichartzExponent_le` is the retarded
+  Strichartz estimate at the pair `(q, α + 2)` for `(d - 2)α ≤ 4`, with forcing in the dual space.
 
 The equivalence uses the linear weak formulation and uniqueness theorems of
 `TauCeti.Analysis.PDE.Schrodinger.DualForcing`.
@@ -44,7 +47,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Set Module NLS
-open scoped ENNReal InnerProductSpace SchwartzMap
+open scoped ENNReal NNReal InnerProductSpace SchwartzMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ α T S : ℝ} {u : ℝ → Lp ℂ 2 (volume : Measure E)}
@@ -147,6 +150,39 @@ theorem isNLSSolution_iff_duhamel (hE : 0 < finrank ℝ E) (hq : 2 ≤ q)
 
 end Dual
 
+/-! ### The retarded estimate in the exponents of the nonlinear Schrödinger equation -/
+
+/-- **The retarded Strichartz estimate in the exponents of the nonlinear Schrödinger equation.**
+For `(d - 2)α ≤ 4` there is `C` such that for every time set `I` and every forcing `Φ` in the
+Strichartz space on `I` dual to `(q, α + 2)`, with `q = 4(α + 2)/(dα)`,
+
+`‖t ↦ ∫_{s < t} S(t - s) (1_I Φ)(s) ds‖_{L^q(ℝ; L^{α+2})} ≤ C ‖Φ‖`.
+
+For `α > 0` and `d ≥ 1` this is the estimate at the admissible pair `(q, α + 2)`; otherwise one of
+the exponents is `0` and the left-hand side vanishes. -/
+theorem exists_eLpNorm_eLpNorm_schrodingerRetardedL_strichartzExponent_le
+    (hαd : ((finrank ℝ E : ℝ) - 2) * α ≤ 4) :
+    ∃ C : ℝ≥0, ∀ {I : Set ℝ}, MeasurableSet I →
+      ∀ Φ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent (volume.restrict I),
+        eLpNorm (fun t ↦ eLpNorm (schrodingerRetardedL (Q).conjExponent (R).conjExponent I Φ t)
+          R volume) Q volume ≤ C * ‖Φ‖ₑ := by
+  by_cases h : 0 < α ∧ 0 < finrank ℝ E
+  · obtain ⟨hα, hE⟩ := h
+    have hq := two_le_ofReal_strichartzExponent hα hE hαd
+    have hn := two_lt_finrank_of_ofReal_strichartzExponent_eq_two (E := E) hα
+    have hqr := two_mul_toReal_inv_ofReal_strichartzExponent_add (E := E) hα.le
+    have : (Q).conjExponent.HolderConjugate Q :=
+      (ENNReal.HolderConjugate.conjExponent (one_le_two.trans hq)).symm
+    have : (R).conjExponent.HolderConjugate R :=
+      (ENNReal.HolderConjugate.conjExponent (one_le_two.trans (two_lt_ofReal_add_two hα).le)).symm
+    exact exists_eLpNorm_eLpNorm_schrodingerRetardedL_le hE hq hn hqr hq hn hqr
+  · refine ⟨0, fun _ Φ ↦ le_of_eq_of_le ?_ zero_le⟩
+    rcases ofReal_strichartzExponent_eq_zero_or h with hq | hr
+    · exact (congrArg (eLpNorm _ · volume) hq).trans (eLpNorm_exponent_zero
+        (((schrodingerRetardedL _ _ _ Φ).continuous.aestronglyMeasurable).aemeasurable_eLpNorm_Lp
+          .rfl _).aestronglyMeasurable)
+    · simp [hr, eLpNorm_exponent_zero (Lp.aestronglyMeasurable _)]
+
 /-! ### The mass-subcritical and mass-critical cases -/
 
 /-- **Duhamel characterization up to the mass-critical power.** For `dα ≤ 4`, a curve
@@ -163,9 +199,7 @@ theorem isNLSSolution_iff_exists_duhamel_of_mul_le_four
         EqOn u (fun t ↦ schrodingerPropagator ℂ t (u 0) -
           Complex.I • schrodingerRetardedL (Q).conjExponent (R).conjExponent (Ioc 0 S) Φ t)
           (Icc 0 S) := by
-  have hr : 2 < R := by
-    rw [← ENNReal.ofReal_ofNat 2, ENNReal.ofReal_lt_ofReal_iff (by positivity)]
-    linarith
+  have hr := two_lt_ofReal_add_two hα
   have hq := hr.trans_le
     (ENNReal.ofReal_le_ofReal ((add_two_le_strichartzExponent_iff hα hE).2 hd))
   have hn : Q = 2 → 2 < finrank ℝ E := fun h ↦ (hq.ne' h).elim

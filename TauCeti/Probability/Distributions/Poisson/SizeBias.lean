@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.Weighted
+import TauCeti.Probability.Distributions.Poisson.Basic
 
 /-!
 # Size biasing the Poisson distribution
@@ -20,7 +21,8 @@ size-biased probability structure is needed. The unnormalized identity also desc
 of count-weighted observables, including at rate zero.
 
 Pointwise, the identity is the recurrence `(n + 1) Po(r){n + 1} = r Po(r){n}` of the Poisson
-masses. Evaluated on a set `s`, it reads `∫_s n dPo(r) = r Po(r)(s - 1)`; comparing the count with
+masses. This recurrence characterizes the Poisson law among probability measures on `ℕ`.
+Evaluated on a set `s`, the identity reads `∫_s n dPo(r) = r Po(r)(s - 1)`; comparing the count with
 a constant on `s` gives `r Po(r)(s - 1) ≤ k Po(r)(s)` when `s` lies below `k` and
 `k Po(r)(s) ≤ r Po(r)(s - 1)` when it lies above. These inequalities fix the signs in the
 increment bound for the solution of the Poisson Stein equation.
@@ -48,6 +50,28 @@ theorem add_one_mul_poissonMeasure_real_singleton_add_one (r : ℝ≥0) (n : ℕ
     Nat.cast_mul, pow_succ]
   push_cast
   field_simp
+
+/-- The recurrence `(k + 1) μ{k + 1} = r μ{k}` characterizes the Poisson law among
+probability measures on `ℕ`, including at rate zero. -/
+theorem eq_poissonMeasure_iff_singleton_recurrence (μ : Measure ℕ) [IsProbabilityMeasure μ]
+    (r : ℝ≥0) :
+    μ = poissonMeasure r ↔ ∀ k : ℕ, ((k : ℝ) + 1) * μ.real {k + 1} = r * μ.real {k} := by
+  refine ⟨fun h ↦ h.symm ▸ add_one_mul_poissonMeasure_real_singleton_add_one r, fun h ↦ ?_⟩
+  -- Compare the two mass functions up to a common factor, without dividing by the rate.
+  let c := μ.real {0} / Po(r).real {0}
+  have hmass (k : ℕ) : μ.real {k} = c * Po(r).real {k} := by
+    induction k with
+    | zero =>
+      exact (div_mul_cancel₀ _ (by rw [poissonMeasure_real_singleton_zero]; positivity)).symm
+    | succ k ih =>
+      apply mul_left_cancel₀ (by positivity : (k : ℝ) + 1 ≠ 0)
+      rw [h, ih, mul_left_comm ((k : ℝ) + 1), add_one_mul_poissonMeasure_real_singleton_add_one,
+        mul_left_comm]
+  have hsum : ∑' k : ℕ, μ.real {k} = 1 := by
+    simpa using (integral_countable (μ := μ) (integrable_const (1 : ℝ))).symm
+  simp_rw [hmass, poissonMeasure_real_singleton] at hsum
+  rw [tsum_mul_left, (hasSum_one_poissonMeasure r).tsum_eq, mul_one] at hsum
+  exact ext_iff_measureReal_singleton.mpr fun k ↦ by simpa [hsum] using hmass k
 
 /-- Count weighting a Poisson measure gives its successor pushforward times the rate.
 This unnormalized identity includes rate zero. -/
