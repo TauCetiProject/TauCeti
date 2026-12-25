@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Rename
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.QuantumGroups.HalfAlgebra.Extensionality
 import TauCeti.RingTheory.GradedAlgebra.Reindex
 
 /-!
