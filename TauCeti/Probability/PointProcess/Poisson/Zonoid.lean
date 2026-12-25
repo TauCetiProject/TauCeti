@@ -27,8 +27,9 @@ For `γ < 0` the set is empty unless `h_Π` vanishes.
 ## Main results
 
 * `TauCeti.zonoidSupport_neg`, `TauCeti.zonoidSupport_smul`, `TauCeti.zonoidSupport_add_le`,
-  `TauCeti.abs_zonoidSupport_le`: the function `h_Π` is even, absolutely homogeneous,
-  subadditive for `γ ≥ 0` and bounded by a multiple of the norm when `Integrable id φ`.
+  `TauCeti.abs_zonoidSupport_le`: the function `h_Π` is even and absolutely homogeneous.
+  When `Integrable id φ` holds, `h_Π` is bounded by a multiple of the norm and is subadditive
+  if `γ ≥ 0`.
   `TauCeti.zonoidSupport_zero` and `TauCeti.zonoidSupport_nonneg` give its sign and value at 0.
 * `TauCeti.convex_associatedZonoid`, `TauCeti.isClosed_associatedZonoid`,
   `TauCeti.isCompact_associatedZonoid`, `TauCeti.neg_associatedZonoid`,
@@ -164,7 +165,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Measurabl
 
 /-! ### Integrable directions -/
 
-/-- The support function of the associated zonoid is subadditive for `γ ≥ 0`. -/
+/-- If `γ ≥ 0` and `Integrable id φ`, then `zonoidSupport γ φ` is subadditive. -/
 theorem zonoidSupport_add_le (hγ : 0 ≤ γ) (hφ : Integrable id φ) (u w : E) :
     zonoidSupport γ φ (u + w) ≤ zonoidSupport γ φ u + zonoidSupport γ φ w := by
   have hint (u : E) : Integrable (fun v ↦ |⟪u, v⟫|) φ := (hφ.const_inner u).abs
@@ -174,7 +175,7 @@ theorem zonoidSupport_add_le (hγ : 0 ≤ γ) (hφ : Integrable id φ) (u w : E)
     (by positivity)
   simpa only [inner_add_left] using abs_add_le ⟪u, v⟫ ⟪w, v⟫
 
-/-- The support function of the associated zonoid is bounded in absolute value by
+/-- If `Integrable id φ`, then `zonoidSupport γ φ` is bounded in absolute value by
 `(|γ| / 2) ∫ ‖v‖ φ(dv)` times the norm. -/
 theorem abs_zonoidSupport_le (γ : ℝ) (hφ : Integrable id φ) (u : E) :
     |zonoidSupport γ φ u| ≤ |γ| / 2 * (∫ v, ‖v‖ ∂φ) * ‖u‖ := by
@@ -189,7 +190,8 @@ theorem isCompact_associatedZonoid [FiniteDimensional ℝ E] (γ : ℝ) (φ : Me
     IsCompact (associatedZonoid γ φ) :=
   isCompact_setOf_forall_inner_le _
 
-/-- **The support function of the associated zonoid** is `u ↦ (γ / 2) ∫ |⟪u, v⟫| φ(dv)`. -/
+/-- In a complete space, if `γ ≥ 0` and `Integrable id φ`, then the
+**support function of the associated zonoid** is `u ↦ (γ / 2) ∫ |⟪u, v⟫| φ(dv)`. -/
 theorem realSupportFunction_associatedZonoid [CompleteSpace E] (hγ : 0 ≤ γ)
     (hφ : Integrable id φ) :
     realSupportFunction (associatedZonoid γ φ) = zonoidSupport γ φ := by
