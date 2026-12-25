@@ -138,8 +138,7 @@ private theorem fundamentalLinearMap_mpullback_sub {A A' : SmoothForm (IB.prod I
   have hsub : mpullback (F := EG) IB (IB.prod IG) p (A' - A).val x ![v] =
       (mpullback (F := EG) IB (IB.prod IG) p A'.val x ![v] : EG) -
         mpullback (F := EG) IB (IB.prod IG) p A.val x ![v] := by
-    rw [mpullback_apply_one, mpullback_apply_one, mpullback_apply_one, Submodule.coe_sub,
-      Pi.sub_apply, _root_.sub_apply]
+    simp
   exact (congrArg (fun ξ : EG ↦ fundamentalLinearMap IG G F (ξ : GroupLieAlgebra IG G)) hsub).trans
     (map_sub (fundamentalLinearMap IG G F) _ _)
 
@@ -172,8 +171,11 @@ theorem covariantDerivative_apply_eq_add_infinitesimalAction
     rw [mk_eq_symmL (𝕜 := ℝ) hx, (trivializationAt G P x).apply_mk_symm hx, one_smul,
       PrincipalBundle.preferredSection_def, mpullback_apply]
   rw [covariantDerivative_apply_eq_symmL hA' hx hσ, covariantDerivative_apply_eq_symmL hA hx hσ,
-    haction, ← map_add, add_assoc, fundamentalLinearMap_mpullback_sub, LinearMap.sub_apply,
-    add_sub_cancel]
+    haction, ← map_add]
+  congr 1
+  -- What remains is `X + (f A') y = X + (f A) y + (f (A' - A)) y` for the linear map `f`.
+  rw [fundamentalLinearMap_mpullback_sub, LinearMap.sub_apply]
+  abel
 
 end AssociatedBundle
 

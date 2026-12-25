@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.MetricTranspose
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.MetricAdjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Algebra
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.SobolevPairing
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Basic
@@ -26,10 +26,10 @@ for the operator norm. The main example is a connection `∇ + a` whose differen
 connection `∇` is a one-form of class `H^s`.
 
 Let `D'` be a formal adjoint of `D` for smooth fibre metrics on `V` and `W` and the Riemannian
-volume. Then `D' + Qᵗ(a, ·)`, for the metric transpose `Qᵗ` of `Q`
-(`Bundle.ContMDiffRiemannianMetric.transposeSection`), is adjoint to `D + Q(a, ·)` for the `L²`
+volume. Then `D' + Q*(a, ·)`, for the metric adjoint `Q*` of `Q`
+(`Bundle.ContMDiffRiemannianMetric.adjointSection`), is adjoint to `D + Q(a, ·)` for the `L²`
 pairings of Sobolev spaces. For a smooth coefficient this is integration by parts and the definition
-of the transpose; the general case follows by density, both sides being continuous in `a`.
+of the adjoint; the general case follows by density, both sides being continuous in `a`.
 
 ## Main definitions
 
@@ -45,7 +45,7 @@ of the transpose; the general case follows by density, both sides being continuo
   inclusions of Sobolev spaces.
 * `TauCeti.SquareChartPartition.continuous_sobolevDifferentialOperatorAddCLM`: continuity in `a`.
 * `TauCeti.SquareChartPartition.sobolevMetricPairing_sobolevDifferentialOperatorAddCLM`: the
-  adjointness of `D + Q(a, ·)` and `D' + Qᵗ(a, ·)`.
+  adjointness of `D + Q(a, ·)` and `D' + Q*(a, ·)`.
 
 ## References
 
@@ -211,10 +211,10 @@ local instance instIsContinuousRiemannianBundleTangentSpaceSobolevCoefficient :
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := 𝓘(ℝ, E)) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)
 
-/-- **Adjointness of `D + Q(a, ·)` and `D' + Qᵗ(a, ·)`.** Let `D'` be a formal adjoint of `D` for
-the fibre metrics `g₁` of `V` and `g₂` of `W` and the Riemannian volume, and `Qᵗ` the metric
-transpose of `Q`. For a coefficient `a` of class `H^s`, the operators `D + Q(a, ·)` and
-`D' + Qᵗ(a, ·)` are adjoint for the `L²` pairings of Sobolev spaces, whenever these are defined. -/
+/-- **Adjointness of `D + Q(a, ·)` and `D' + Q*(a, ·)`.** Let `D'` be a formal adjoint of `D` for
+the fibre metrics `g₁` of `V` and `g₂` of `W` and the Riemannian volume, and `Q*` the metric
+adjoint of `Q`. For a coefficient `a` of class `H^s`, the operators `D + Q(a, ·)` and
+`D' + Q*(a, ·)` are adjoint for the `L²` pairings of Sobolev spaces, whenever these are defined. -/
 theorem sobolevMetricPairing_sobolevDifferentialOperatorAddCLM
     (hDD' : ∀ σ τ, ∫ x, g₂.inner x (τ x) (D σ x) ∂riemannianVolume 𝓘(ℝ, E) M =
       ∫ x, g₁.inner x (D' τ x) (σ x) ∂riemannianVolume 𝓘(ℝ, E) M)
@@ -222,15 +222,15 @@ theorem sobolevMetricPairing_sobolevDifferentialOperatorAddCLM
     (hsr' : s ≤ r') (hts' : t' ≤ s) (h₁ : 0 ≤ t' + r) (h₂ : 0 ≤ r' + t) (a : C.sobolevSpace s)
     (β : B.sobolevSpace r') (u : A.sobolevSpace r) :
     A.sobolevMetricPairing A g₁ h₁ (B.sobolevDifferentialOperatorAddCLM A C
-        (g₁.transposeSection g₂ Q) hD' h' hs hsr' hts' a β) u =
+        (g₁.adjointSection g₂ Q) hD' h' hs hsr' hts' a β) u =
       B.sobolevMetricPairing B g₂ h₂ β
         (A.sobolevDifferentialOperatorAddCLM B C Q hD h hs hsr hts a u) := by
   refine apply_apply_eq_apply_apply_of_denseRange
     (A.continuous_sobolevDifferentialOperatorAddCLM B C Q hD h hs hsr hts)
-    (B.continuous_sobolevDifferentialOperatorAddCLM A C (g₁.transposeSection g₂ Q) hD' h' hs hsr'
+    (B.continuous_sobolevDifferentialOperatorAddCLM A C (g₁.adjointSection g₂ Q) hD' h' hs hsr'
       hts') (C.denseRange_ofContMDiffSection s) (B.denseRange_ofContMDiffSection r')
     (A.denseRange_ofContMDiffSection r) (fun a τ σ ↦ ?_) a β u
-  simp [hDD', ContMDiffRiemannianMetric.inner_transposeSection_apply]
+  simp [hDD', ContMDiffRiemannianMetric.inner_adjointSection_apply]
 
 end Adjoint
 

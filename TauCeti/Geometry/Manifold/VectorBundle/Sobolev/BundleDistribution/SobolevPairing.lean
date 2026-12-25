@@ -105,15 +105,16 @@ private theorem exists_sobolevDualEquiv (s : ℝ) :
       (C.ofContMDiffSection (-s) ψ)) ((B.besselPotentialSpaceTwoEquivSobolevSpace s).symm
         (B.ofContMDiffSection s φ)) =
       integralDensity (fun x ↦ g.inner x (φ x) (ψ x) • riemannianDensitySection 𝓘(ℝ, E) M x) := by
-    simpa using he _ _ (BundleTest.ofCompactSpace 𝓘(ℝ, E) F V φ) (ψ := ψ)
-      (ψ.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E)) (by simp) (by simp)
-  -- This total integral is the integral for the Riemannian volume.
-  have hd : integralDensity (fun x ↦ g.inner x (φ x) (ψ x) •
-      riemannianDensitySection 𝓘(ℝ, E) M x) =
-        ∫ x, g.inner x (φ x) (ψ x) ∂riemannianVolume 𝓘(ℝ, E) M := by
-    simpa using integralDensity_dualDensitySectionEquiv_riemannianDensitySection g (t := φ)
-      (s := ψ) (.inl φ.isClosed_tsupport.isCompact)
-  simpa using h.trans hd
+    simpa only [riemannianDensitySection_apply,
+      BundleTest.coe_ofCompactlySupported_symm_ofCompactSpace] using
+      he _ _ (BundleTest.ofCompactSpace 𝓘(ℝ, E) F V φ) (ψ := ψ)
+        (ψ.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E)) (by simp) (by simp)
+  -- This total integral is the integral for the Riemannian volume, and the equivalences of the
+  -- Bessel potential spaces with the Sobolev spaces cancel.
+  simpa only [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.arrowCongr_apply,
+    ContinuousLinearEquiv.refl_apply] using
+    h.trans (g.integralDensity_inner_smul_riemannianDensitySection (t := φ) (s := ψ)
+      (.inl φ.isClosed_tsupport.isCompact))
 
 /-- The `L²` inner product of smooth sections extends to `H^s × H^t` for `0 ≤ s + t`: apply the
 metric duality after the inclusion `H^t ⊆ H^{-s}`. -/

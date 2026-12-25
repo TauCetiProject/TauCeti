@@ -19,7 +19,7 @@ studies the operator
 
 `∇_a u = ∇ u + Q(a, u)`
 
-and, for Riemannian metrics on `M` and `V`, its formal adjoint `∇_a* β = ∇* β + Qᵗ(a, β)`.
+and, for Riemannian metrics on `M` and `V`, its formal adjoint `∇_a* β = ∇* β + Q*(a, β)`.
 
 For `U = T*M ⊗ End V` and `Q(a, u) = a(·) u` these are the connections of class `H^s` on `V`. For
 `U = T*M ⊗ ad P` and the infinitesimal action of `ad P` they are the connections induced on an
@@ -34,7 +34,7 @@ is Fredholm. If `∇` is a metric connection, the index is zero and the `V`-valu
 ## Main definitions
 
 * `CovariantDerivative.sobolevCovariantDerivativeAddCLM`: the operator `∇ + Q(a, ·)`.
-* `CovariantDerivative.sobolevFormalAdjointAddCLM`: the operator `∇* + Qᵗ(a, ·)`.
+* `CovariantDerivative.sobolevFormalAdjointAddCLM`: the operator `∇* + Q*(a, ·)`.
 
 ## Main results
 
@@ -236,13 +236,13 @@ local instance instIsContinuousRiemannianBundleTangentSpaceCovariantDerivativeSo
     (n := ∞) (F := CoordinateSpace n) (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
 
 /-- **The formal adjoint of a connection with a coefficient of class `H^s`.** The operator
-`∇_a* β = ∇* β + Qᵗ(a, β)`, for the metric transpose `Qᵗ` of `Q` with respect to the fibre inner
+`∇_a* β = ∇* β + Q*(a, β)`, for the metric adjoint `Q*` of `Q` with respect to the fibre inner
 product of `V` and the Hilbert–Schmidt inner product of `T*M ⊗ V`, and `∇*` built with the
 Levi-Civita connection. -/
 def sobolevFormalAdjointAddCLM (h : t + 1 ≤ r) (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
     (hsr : s ≤ r) (hts : t ≤ s) (a : C.sobolevSpace s) : B.sobolevSpace r →L[ℝ] A.sobolevSpace t :=
   B.sobolevDifferentialOperatorAddCLM A C
-    ((ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V).transposeSection
+    ((ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V).adjointSection
       (hilbertSchmidtRiemannianMetric I₀ M ∞ F V) Q)
     (cov.smoothFormalAdjoint_mem_differentialOperators_one (leviCivitaConnection I₀ M))
     (by simpa using h) hs hsr hts a
@@ -254,7 +254,7 @@ theorem sobolevFormalAdjointAddCLM_def (h : t + 1 ≤ r)
     (a : C.sobolevSpace s) :
     cov.sobolevFormalAdjointAddCLM A B C Q h hs hsr hts a =
       B.sobolevDifferentialOperatorAddCLM A C
-        ((ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V).transposeSection
+        ((ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V).adjointSection
           (hilbertSchmidtRiemannianMetric I₀ M ∞ F V) Q)
         (cov.smoothFormalAdjoint_mem_differentialOperators_one (leviCivitaConnection I₀ M))
         (by simpa using h) hs hsr hts a :=
@@ -267,12 +267,12 @@ theorem sobolevFormalAdjointAddCLM_apply (h : t + 1 ≤ r)
     cov.sobolevFormalAdjointAddCLM A B C Q h hs hsr hts a β =
       cov.sobolevFormalAdjointCLM A B (leviCivitaConnection I₀ M) h β +
         A.inclusion hts (C.sobolevBilinOfFinrankLtTwoMulL B A
-          ((ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V).transposeSection
+          ((ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V).adjointSection
             (hilbertSchmidtRiemannianMetric I₀ M ∞ F V) Q) hs a (B.inclusion hsr β)) := by
   rw [sobolevFormalAdjointCLM_def]
   exact B.sobolevDifferentialOperatorAddCLM_apply A C _ _ _ hs hsr hts a β
 
-/-- On smooth one-forms, for a smooth coefficient, `∇_a* β = ∇* β + Qᵗ(a, β)`. -/
+/-- On smooth one-forms, for a smooth coefficient, `∇_a* β = ∇* β + Q*(a, β)`. -/
 @[simp]
 theorem sobolevFormalAdjointAddCLM_ofContMDiffSection (h : t + 1 ≤ r)
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hsr : s ≤ r) (hts : t ≤ s)
@@ -281,7 +281,7 @@ theorem sobolevFormalAdjointAddCLM_ofContMDiffSection (h : t + 1 ≤ r)
     cov.sobolevFormalAdjointAddCLM A B C Q h hs hsr hts (C.ofContMDiffSection s a)
       (B.ofContMDiffSection r β) =
         A.ofContMDiffSection t (cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) β +
-          (((ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V).transposeSection
+          (((ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V).adjointSection
             (hilbertSchmidtRiemannianMetric I₀ M ∞ F V) Q).clmApply a).clmApply β) :=
   B.sobolevDifferentialOperatorAddCLM_ofContMDiffSection A C _ _ _ hs hsr hts a β
 
@@ -360,7 +360,7 @@ theorem isFredholm_sobolevFormalAdjointAddCLM_comp
   have : BorelSpace M := ⟨rfl⟩
   obtain ⟨hL, hLe⟩ := cov.exists_isSectionElliptic_comp
   exact hLe.isFredholm_comp_sobolevDifferentialOperatorAddCLM A B C Q _ _ _ hs (by simp) (by simp)
-    (lt_add_one s) (sub_one_lt s) a
+    one_pos a
 
 variable {cov}
 
@@ -391,7 +391,7 @@ theorem index_sobolevFormalAdjointAddCLM_comp (hcov : cov.IsMetricCompatible) :
   obtain ⟨hL, hLe⟩ := cov.exists_isSectionElliptic_comp
   exact hLe.index_comp_sobolevDifferentialOperatorAddCLM A B C Q _ _ _
     hcov.integral_hilbertSchmidt_inner_smoothCovariantDerivative hs (by simp) (by simp)
-    (lt_add_one s) (sub_one_lt s) a
+    one_pos a
 
 /-- **The splitting `H^s(T*M ⊗ V) = ∇_a H^(s + 1)(V) ⊕ ker ∇_a*` for a coefficient of class `H^s`.**
 Let `∇` be a smooth metric connection on `V` over a compact Riemannian manifold,
@@ -408,7 +408,7 @@ theorem isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM (hcov : cov.IsMetr
   obtain ⟨hL, hLe⟩ := cov.exists_isSectionElliptic_comp
   exact hLe.isTopCompl_range_ker_sobolevDifferentialOperatorAddCLM A B C Q _ _
     hcov.integral_hilbertSchmidt_inner_smoothCovariantDerivative hs (by simp) (by simp)
-    (lt_add_one s) (sub_one_lt s) a
+    one_pos a
 
 /-- **Adjointness of `∇_a` and `∇_a*`.** For a smooth metric connection `∇` and `a ∈ H^s(U)` with
 `dim M < 2 s`, the operators `∇_a : H^r(V) → H^t(T*M ⊗ V)` and `∇_a* : H^r'(T*M ⊗ V) → H^t'(V)`
@@ -439,7 +439,7 @@ theorem ker_sobolevFormalAdjointAddCLM_comp (hcov : cov.IsMetricCompatible) :
   have : BorelSpace M := ⟨rfl⟩
   exact A.ker_comp_sobolevDifferentialOperatorAddCLM B C Q _ _
     (fun σ τ ↦ by simpa using hcov.integral_hilbertSchmidt_inner_smoothCovariantDerivative σ τ) hs
-    (by simp) (by simp) (lt_add_one s).le (sub_one_lt s).le a
+    (by simp) (by simp) a
 
 /-- **The Fredholm alternative for the connection Laplacian with coefficients of class `H^s`.** For
 a smooth metric connection `∇` and `dim M < 2 s`, the equation `∇_a* ∇_a u = f`, `f ∈ H^(s - 1)(V)`,
@@ -457,7 +457,7 @@ theorem mem_range_sobolevFormalAdjointAddCLM_comp_iff [MeasurableSpace M] [Borel
   obtain ⟨hL, hLe⟩ := cov.exists_isSectionElliptic_comp
   exact hLe.mem_range_comp_sobolevDifferentialOperatorAddCLM_iff A B C Q _ _
     hcov.integral_hilbertSchmidt_inner_smoothCovariantDerivative hs (by simp) (by simp)
-    (lt_add_one s) (sub_one_lt s) h₁ a
+    one_pos h₁ a
 
 end IsMetricCompatible
 
