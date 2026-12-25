@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.InvariantPolynomial
 public import TauCeti.Analysis.Matrix.Normed
+public import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Geometry.Lie.Adjoint.Units.Basic
-import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 
 /-!
 # Invariant polynomials on real matrices
@@ -45,8 +45,11 @@ theorem trace_sq_polarization (X Y : Matrix (Fin n) (Fin n) ℝ) :
         (fun a b ↦ Matrix.trace_mul_comm a b) 2).val ![X, Y] = (X * Y).trace := by
   refine (traceInvariantPolynomial_two_apply _ _ _ X Y).trans ?_
   -- `Units.coeHom` is the inclusion `Units.val`, whose derivative is the identity.
-  exact congrArg (fun L : Matrix (Fin n) (Fin n) ℝ →L[ℝ] Matrix (Fin n) (Fin n) ℝ ↦
-    (L X * L Y).trace) (Units.mvfderiv_val 1)
+  have h (Z : Matrix (Fin n) (Fin n) ℝ) : mvfderiv 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ)
+      (Units.coeHom (Matrix (Fin n) (Fin n) ℝ)) 1 Z = Z :=
+    (DFunLike.congr_fun (Units.mvfderiv_val (𝕜 := ℝ) (R := Matrix (Fin n) (Fin n) ℝ) 1) Z).trans
+      (ContinuousLinearMap.id_apply Z)
+  rw [h, h, LinearMap.coe_toContinuousLinearMap', Matrix.traceLinearMap_apply]
 
 /-- The linear form `X ↦ X₁₁` on the `2 × 2` matrices, as a multilinear map of one argument. -/
 def entry : (Matrix (Fin 2) (Fin 2) ℝ) [×1]→L[ℝ] ℝ :=

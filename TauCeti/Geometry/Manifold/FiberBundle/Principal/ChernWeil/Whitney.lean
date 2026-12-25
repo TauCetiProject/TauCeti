@@ -41,7 +41,8 @@ the classes in de Rham cohomology
 the characteristic polynomial of a block-diagonal matrix, whose values are
 `c_n(X ⊕ Y) = ∑_{i + j = n} c_i(X) c_j(Y)`, this is the Whitney formula. If instead
 `c(dρ(X, Y)) = a(X) + b(Y)`, as for the traces `tr(X^k)`, then `cw_C(c) = cw_A(a) + cw_{A'}(b)`
-(`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilForm_eq_add`).
+(`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilForm_eq_add`,
+`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilClass_eq_add`).
 
 A connection `C` with `Φ^* C = dρ ∘ (A, A')` exists and is unique when `Φ` is equivariant along `ρ`
 (`TauCeti.PrincipalBundle.pushforwardForm`).
@@ -96,37 +97,39 @@ variable {βprod : EG × EH →L[ℝ] EG × EH →L[ℝ] EG × EH}
 
 /-- The Chern–Weil forms of the product connection `(A, A')` for polynomials on the Lie algebra of
 the first factor are those of `A`. -/
-@[simp]
 theorem chernWeilForm_prodForm_comap_fst (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (f : Lie.invariantPolynomials IG G W k) :
     (hA.prodForm hA').chernWeilForm hβprod
         (Lie.invariantPolynomialComap (I' := IG.prod IH) (MonoidHom.fst G H) f) =
-      hA.chernWeilForm hβ f :=
-  (hA.chernWeilForm_eq_of_eq_mapCoeff (hA.prodForm hA') hβprod
+      hA.chernWeilForm hβ f := by
+  have h := hA.chernWeilForm_eq_of_eq_mapCoeff (hβ := hβ) (hA.prodForm hA') hβprod
     (ContMDiffMonoidMorphism.fst (I := IG) (I' := IH) (n := ∞) (G := G) (G' := H))
     FiberProd.contMDiff_fiberwiseMap_fst
     (fun x ↦ congrArg TotalSpace.proj (ManifoldTotalSpace.homeomorph_symm_fiberwiseMap _ x))
     ((FiberProd.mapCoeff_fst_prodForm A A').symm.trans <| by
       rw [ContMDiffMonoidMorphism.toMonoidHom_fst, MonoidHom.groupLieAlgebraMap_fst]
       -- The Lie algebras `GroupLieAlgebra IG G` and `GroupLieAlgebra IH H` are `EG` and `EH`.
-      rfl) f).symm
+      rfl) f
+  rw [ContMDiffMonoidMorphism.toMonoidHom_fst] at h
+  exact h.symm
 
 /-- The Chern–Weil forms of the product connection `(A, A')` for polynomials on the Lie algebra of
 the second factor are those of `A'`. -/
-@[simp]
 theorem chernWeilForm_prodForm_comap_snd (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (g : Lie.invariantPolynomials IH H W k) :
     (hA.prodForm hA').chernWeilForm hβprod
         (Lie.invariantPolynomialComap (I' := IG.prod IH) (MonoidHom.snd G H) g) =
-      hA'.chernWeilForm hβ' g :=
-  (hA'.chernWeilForm_eq_of_eq_mapCoeff (hA.prodForm hA') hβprod
+      hA'.chernWeilForm hβ' g := by
+  have h := hA'.chernWeilForm_eq_of_eq_mapCoeff (hβ := hβ') (hA.prodForm hA') hβprod
     (ContMDiffMonoidMorphism.snd (I := IG) (I' := IH) (n := ∞) (G := G) (G' := H))
     FiberProd.contMDiff_fiberwiseMap_snd
     (fun x ↦ congrArg TotalSpace.proj (ManifoldTotalSpace.homeomorph_symm_fiberwiseMap _ x))
     ((FiberProd.mapCoeff_snd_prodForm A A').symm.trans <| by
       rw [ContMDiffMonoidMorphism.toMonoidHom_snd, MonoidHom.groupLieAlgebraMap_snd]
       -- The Lie algebras `GroupLieAlgebra IG G` and `GroupLieAlgebra IH H` are `EG` and `EH`.
-      rfl) g).symm
+      rfl) g
+  rw [ContMDiffMonoidMorphism.toMonoidHom_snd] at h
+  exact h.symm
 
 /-- **The external product formula**: for the product connection `(A, A')` and polynomials `f` on
 `𝔤` and `g` on `𝔥`, the Chern–Weil form of `(X, Y) ↦ μ(f(X), g(Y))` is the wedge product of
@@ -190,6 +193,8 @@ theorem chernWeilForm_eq_sum_wedgeWith (hA : IsConnectionForm A) (hA' : IsConnec
       LinearEquiv.cast (R := ℝ) (M := fun d : ℕ ↦ SmoothForm IB B W d)
         ((Nat.mul_add 2 (p i) (q i)).symm.trans (congrArg (2 * ·) (hpq i)))
         (SmoothForm.wedgeWith μ (hA.chernWeilForm hβ (a i)) (hA'.chernWeilForm hβ' (b i))) := by
+  have : LieGroup (IG.prod IH) (minSmoothness ℝ 3) (G × H) :=
+    LieGroup.of_le (n := ∞) (by simp)
   have hβprod := GroupLieAlgebra.bracketCLM_apply (𝕜 := ℝ) (IG.prod IH) (G × H)
   have hcomap : Lie.invariantPolynomialComap (I' := IG.prod IH) ρ.toMonoidHom c = ∑ i ∈ s,
       LinearEquiv.cast (R := ℝ)
@@ -201,7 +206,8 @@ theorem chernWeilForm_eq_sum_wedgeWith (hA : IsConnectionForm A) (hA' : IsConnec
     rw [Lie.invariantPolynomialComap_apply, hc X, Submodule.coe_sum,
       sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Lie.invariantPolynomials_cast_apply, Lie.invariantPolynomialPair_apply_const,
+    rw [Lie.invariantPolynomials_cast_apply, Function.comp_def,
+      Lie.invariantPolynomialPair_apply_const,
       Lie.invariantPolynomialComap_apply, Lie.invariantPolynomialComap_apply,
       MonoidHom.groupLieAlgebraMap_fst, MonoidHom.groupLieAlgebraMap_snd]
     -- The projections of `GroupLieAlgebra (IG.prod IH) (G × H)` are those of `EG × EH`.
@@ -254,6 +260,8 @@ theorem chernWeilForm_eq_add (hA : IsConnectionForm A) (hA' : IsConnectionForm A
     (hc : ∀ X : EG × EH, c.val (fun _ ↦ ρ.toMonoidHom.groupLieAlgebraMap (IG.prod IH) IK X) =
       a.val (fun _ ↦ X.1) + b.val fun _ ↦ X.2) :
     hC.chernWeilForm hβK c = hA.chernWeilForm hβ a + hA'.chernWeilForm hβ' b := by
+  have : LieGroup (IG.prod IH) (minSmoothness ℝ 3) (G × H) :=
+    LieGroup.of_le (n := ∞) (by simp)
   have hβprod := GroupLieAlgebra.bracketCLM_apply (𝕜 := ℝ) (IG.prod IH) (G × H)
   have hcomap : Lie.invariantPolynomialComap (I' := IG.prod IH) ρ.toMonoidHom c =
       Lie.invariantPolynomialComap (I' := IG.prod IH) (MonoidHom.fst G H) a +
@@ -268,6 +276,21 @@ theorem chernWeilForm_eq_add (hA : IsConnectionForm A) (hA' : IsConnectionForm A
   rw [chernWeilForm_eq_prodForm hA hA' hC hβprod hΦC, hcomap, map_add,
     chernWeilForm_prodForm_comap_fst (hβ := hβ) hA hA',
     chernWeilForm_prodForm_comap_snd (hβ' := hβ') hA hA']
+
+/-- **Additivity of Chern–Weil classes on block-diagonal connections**: under the hypotheses of
+`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilForm_eq_add` for real-valued polynomials, the de
+Rham class of `c` is the sum of those of `a` for `A` and of `b` for `A'`. -/
+theorem chernWeilClass_eq_add (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+    (hC : IsConnectionForm C)
+    (hΦC : SmoothForm.mpullback _ hΦ C = SmoothForm.mapCoeff (F := EG × EH) (G := EK)
+      (ρ.toMonoidHom.groupLieAlgebraMap (IG.prod IH) IK) (FiberProd.prodForm A A'))
+    (c : Lie.invariantPolynomials IK K ℝ n) (a : Lie.invariantPolynomials IG G ℝ n)
+    (b : Lie.invariantPolynomials IH H ℝ n)
+    (hc : ∀ X : EG × EH, c.val (fun _ ↦ ρ.toMonoidHom.groupLieAlgebraMap (IG.prod IH) IK X) =
+      a.val (fun _ ↦ X.1) + b.val fun _ ↦ X.2) :
+    hC.chernWeilClass hβK c = hA.chernWeilClass hβ a + hA'.chernWeilClass hβ' b := by
+  rw [chernWeilClass_apply, chernWeilClass_apply, chernWeilClass_apply, ← map_add]
+  exact congrArg _ (Subtype.ext (hA.chernWeilForm_eq_add hA' hC hΦC c a b hc))
 
 end BlockDiagonal
 

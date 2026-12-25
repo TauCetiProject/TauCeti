@@ -11,8 +11,8 @@ public import TauCeti.Geometry.Manifold.DeRham.Basic
 # Transporting de Rham classes along equalities of degrees
 
 For an equality of degrees `h : a = b`, transport along `h` preserves closedness of forms
-(`TauCeti.cast_mem_closedForms_iff`), and the transport of the class of a closed form is the class of
-the transported form (`TauCeti.deRhamCohomology.cast_mk`). This is used to compare classes in
+(`TauCeti.cast_mem_closedForms_iff`), and the transport of the class of a closed form is the class
+of the transported form (`TauCeti.deRhamCohomology.cast_mk`). This is used to compare classes in
 degrees such as `2 * (k + l)` and `2 * k + 2 * l`, which are equal but not by definition.
 -/
 

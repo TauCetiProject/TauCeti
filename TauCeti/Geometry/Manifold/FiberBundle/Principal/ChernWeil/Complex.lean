@@ -116,8 +116,9 @@ theorem complexChernWeilClass_ofReal (hA : IsConnectionForm A)
     hA.complexChernWeilClass hβ (Lie.invariantPolynomialMapCoeff Complex.ofRealCLM f) =
       complexDeRhamCohomology.ofReal IB (2 * k) (hA.chernWeilClass hβ f) := by
   rw [complexChernWeilClass_apply, chernWeilClass_apply, complexDeRhamCohomology.ofReal_mk]
-  exact congrArg _ (Subtype.ext
-    (hA.chernWeilForm_invariantPolynomialMapCoeff Complex.ofRealCLM f))
+  refine congrArg _ (Subtype.ext ?_)
+  rw [closedForms.coe_ofReal]
+  exact hA.chernWeilForm_invariantPolynomialMapCoeff Complex.ofRealCLM f
 
 /-! ### Extensions of the structure group -/
 
@@ -166,7 +167,9 @@ theorem complexChernWeilClass_eq_ofReal (hA : IsConnectionForm A) (hC : IsConnec
     hC.complexChernWeilClass hβK c =
       complexDeRhamCohomology.ofReal IB (2 * k) (hA.chernWeilClass hβ a) := by
   rw [complexChernWeilClass_apply, chernWeilClass_apply, complexDeRhamCohomology.ofReal_mk]
-  exact congrArg _ (Subtype.ext (hA.chernWeilForm_eq_mapCoeff_ofReal hC hΦp hΦC c a hc))
+  refine congrArg _ (Subtype.ext ?_)
+  rw [closedForms.coe_ofReal]
+  exact hA.chernWeilForm_eq_mapCoeff_ofReal hC hΦp hΦC c a hc
 
 end Extension
 

@@ -440,6 +440,7 @@ private theorem mvfderiv_groupLieAlgebraMap_eq (φ : G₁ × G₂ →* G)
   have h : (ρ ∘ φ : G₁ × G₂ → A) = fun g ↦ j (ρ₁ g.1, 0) + j (0, ρ₂ g.2) :=
     funext fun g ↦ (hj g).trans (hsplit _ _).symm
   rw [h] at hl
+  refine (congrArg (mvfderiv I ρ 1) (φ.groupLieAlgebraMap_apply (I₁.prod I₂) X)).trans ?_
   -- The tangent spaces of the normed algebras are the algebras by definition.
   exact (DFunLike.congr_fun (hasMFDerivAt_unique hl hr) X).trans (hsplit _ _)
 
