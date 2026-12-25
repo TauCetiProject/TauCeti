@@ -38,6 +38,8 @@ annihilator of the fibre product is the intersection of the annihilators of the 
 * `LinearMap.surjective_pullbackFst_of_surjective`,
   `LinearMap.surjective_pullbackSnd_of_surjective`: the projections are surjective along surjective
   maps.
+* `LinearMap.surjective_pullbackLift_iff`: compatible surjections `a` and `b` induce a surjection
+  to the fibre product exactly when the kernel of their common composite lies in `ker a + ker b`.
 * `LinearMap.annihilator_pullback`: when `f` and `g` are surjective, the annihilator of `M₁ ×_M M₂`
   is the intersection of the annihilators of `M₁` and `M₂`.
 -/

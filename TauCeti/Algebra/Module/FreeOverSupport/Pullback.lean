@@ -34,6 +34,15 @@ surjection to show that the lift is surjective.
 
 * `Module.isFreeOverSupport_pullback_of_span_eq_top`: compatible generating families and the
   annihilator containment imply freeness over the support of the fibre product.
+* `Module.IsFreeOverSupport.pullback_iff_annihilator_le_of_le_jacobson`: under the Jacobson
+  radical hypothesis, the fibre product is free of rank `r` over its support exactly when
+  the target annihilator is contained in the sum of the factor annihilators.
+* `Module.IsFreeOverSupport.pullback_iff_annihilator_eq_of_le_jacobson`: the same criterion
+  with equality of the target annihilator and the sum of the factor annihilators.
+* `Module.isFreeOverSupport_pullback_iff_annihilator_le`: over a local ring, the containment
+  criterion also covers a zero common target.
+* `Module.isFreeOverSupport_pullback_iff_annihilator_eq`: the equality criterion over a local
+  ring, including a zero common target.
 
 ## References
 
@@ -126,11 +135,11 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {r : ℕ}
 variable {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁]
   [AddCommGroup M₂] [Module R M₂] {f : M₁ →ₗ[R] M} {g : M₂ →ₗ[R] M}
 
-/-- The pullback freeness criterion of Breuil–Herzig–Hu–Morra–Schraen, Lemma 8.3.8.
-For surjections between modules free of the same rank over their supports, with common
-target annihilator contained in the Jacobson radical, the fibre product is free of the same rank
-over its support exactly when that annihilator is contained in the sum of the factor
-annihilators. -/
+/-- This generalizes the pullback freeness criterion of Breuil–Herzig–Hu–Morra–Schraen,
+Lemma 8.3.8, to commutative rings where the common target annihilator lies in the Jacobson
+radical. For surjections `M₁ ↠ M ↞ M₂` between modules free of rank `r` over their supports,
+the fibre product is free of rank `r` over its support exactly when
+`Ann(M) ⊆ Ann(M₁) + Ann(M₂)`. -/
 theorem IsFreeOverSupport.pullback_iff_annihilator_le_of_le_jacobson
     (h₁ : IsFreeOverSupport R M₁ r) (h₂ : IsFreeOverSupport R M₂ r)
     (hM : IsFreeOverSupport R M r) (hf : Function.Surjective f) (hg : Function.Surjective g)
@@ -155,9 +164,9 @@ theorem IsFreeOverSupport.pullback_iff_annihilator_le_of_le_jacobson
       exact span_image_eq_top_of_surjective (Pi.basisFun R (Fin r)).span_eq hb'
     · exact funext fun i ↦ (DFunLike.congr_fun hb (Pi.basisFun R (Fin r) i)).symm
 
-/-- Under the same Jacobson radical hypothesis, freeness over the support of
-the pullback is characterized by equality of the target annihilator and the sum of the two
-factor annihilators. -/
+/-- Over a commutative ring, let `M₁ ↠ M ↞ M₂` be surjections between modules free of rank `r`
+over their supports, and suppose `Ann(M)` lies in the Jacobson radical. The fibre product is
+free of rank `r` over its support exactly when `Ann(M) = Ann(M₁) + Ann(M₂)`. -/
 theorem IsFreeOverSupport.pullback_iff_annihilator_eq_of_le_jacobson
     (h₁ : IsFreeOverSupport R M₁ r) (h₂ : IsFreeOverSupport R M₂ r)
     (hM : IsFreeOverSupport R M r) (hf : Function.Surjective f) (hg : Function.Surjective g)

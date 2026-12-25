@@ -50,6 +50,9 @@ finiteness enters only through the generators of `M`, via the Orzech property of
   `M` is free of rank `r` over its support.
 * `Module.IsFreeOverSupport.ker_linearCombination`: `r` generators of a module free of rank `r`
   over its support form a basis over the support.
+* `Module.isFreeOverSupport_iff_ker_eq_annihilator_smul_top`: in a surjective presentation with
+  free source of rank `r`, the target is free of rank `r` over its support exactly when the kernel
+  is the target annihilator times the source.
 
 ## References
 
