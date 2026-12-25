@@ -141,6 +141,7 @@ theorem euclideanQuadrantFaceNormalEquiv_symm_apply (i : Fin (m + 1))
 
 /-- On the hyperplane `EuclideanSpace ℝ (Fin m) × {0}` the equivalence
 `TauCeti.euclideanQuadrantFaceNormalEquiv i` is the insertion of a zero coordinate in slot `i`. -/
+@[simp]
 theorem euclideanQuadrantFaceNormalEquiv_apply_zero_eq_faceParam (i : Fin (m + 1))
     (q : EuclideanSpace ℝ (Fin m)) :
     euclideanQuadrantFaceNormalEquiv i (q, 0) = euclideanQuadrantFaceParam i q := by
