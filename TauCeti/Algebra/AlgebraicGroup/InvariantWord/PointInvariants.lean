@@ -110,9 +110,7 @@ private theorem apply_univTuple_mem (F : pointInvariants O C Q n) (s : Fin n →
     refine (tupleEval_apply_univTuple F s R fun i ↦ g * x i * g⁻¹).trans <| Eq.trans ?_ <|
       ((InvariantWordAlgebra.mem_invariants.mp F.property).2 R g _).trans
         (tupleEval_apply_univTuple F s R x).symm
-    exact congrArg (F.val R) (funext fun i ↦ 
-      (SemidirectProduct.ext (SemidirectProduct.conj_inl_left_of_one g _)
-        (SemidirectProduct.conj_inl_right g _)).symm)
+    exact congrArg (F.val R) (funext fun i ↦ by ext <;> simp)
 
 /-- A natural function on tuples of points of `H × Q` gives an invariant function in the tensor
 power of `C` for each tuple `s` in `Q`: its value at the universal tuple of points of `H` with the
