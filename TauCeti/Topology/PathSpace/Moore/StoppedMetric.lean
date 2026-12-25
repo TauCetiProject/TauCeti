@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 public import Mathlib.Topology.MetricSpace.Polish
@@ -14,90 +15,61 @@ public import TauCeti.Topology.PathSpace.Moore
 /-!
 # The stopped-path metric and Polish structure on Moore paths
 
-For a pseudometric space `X`, the **stopped-path distance** on `TauCeti.MoorePath X` is
-`stoppedDist p q = dist p.length q.length + ⨆ a : ℝ≥0, dist (p a) (q a)`.
-Because both paths are stopped at their lengths, the pointwise distance attains its supremum
-on the compact interval `[0, max p.length q.length]` and is therefore bounded above.
+Every Moore path `p : TauCeti.MoorePath X` into a pseudometric space `X` has compact range (its
+values are determined on `[0, p.length]`), and therefore yields a bounded continuous function
+`p.toBCF : ℝ≥0 →ᵇ X`. The **stopped-path distance** is
+`stoppedDist p q = dist p.length q.length + ⨆ a : ℝ≥0, dist (p a) (q a)`, which equals
+`dist p.length q.length + dist p.toBCF q.toBCF`.
 
-For a metric space `X`, `stoppedDist` defines a metric inducing the existing compact-open
-and duration topology on `MoorePath X` (`exists_metric_stoppedDist`). When `X` is complete,
-this metric is complete (`exists_complete_metric_stoppedDist`). The embedding of `MoorePath X`
-into `ℝ≥0 × C(ℝ≥0, X)` is a closed embedding whenever `X` is Hausdorff
-(`isClosedEmbedding_length_toContinuousMap`), and `MoorePath X` is Polish whenever `X` is
-Polish (`instPolishSpace`). Finally, on any compact parameter space `K`, convergence in
-`C(K, MoorePath X)` is uniform convergence in `stoppedDist` (`tendsto_iff_uniform_stoppedDist`).
+For any pseudometric space `X`, `stoppedDist` defines a pseudometric inducing the existing
+compact-open and duration topology on `MoorePath X` (`exists_pseudoMetric_stoppedDist`), giving
+the pointwise and compact-family convergence criteria `tendsto_nhds_iff_stoppedDist` and
+`tendsto_iff_uniform_stoppedDist`. When `X` is a metric space, `stoppedDist` is a metric
+(`exists_metric_stoppedDist`); when `X` is also complete, this metric is complete
+(`exists_complete_metric_stoppedDist`). Consequently `MoorePath X` is completely metrizable
+whenever `X` is, and Polish whenever `X` is Polish.
 
 ## Main definitions
 
+* `TauCeti.MoorePath.toBCF`: a Moore path viewed as a bounded continuous function `ℝ≥0 →ᵇ X`.
 * `TauCeti.MoorePath.stoppedDist`: the length difference plus the uniform distance between
   constant extensions of two Moore paths.
 
 ## Main results
 
-* `TauCeti.MoorePath.isClosedEmbedding_length_toContinuousMap`: the embedding of `MoorePath X`
-  into `ℝ≥0 × C(ℝ≥0, X)` is a closed embedding when `X` is Hausdorff.
-* `TauCeti.MoorePath.exists_metric_stoppedDist`: `stoppedDist` is a metric inducing the
-  existing topology on `MoorePath X`.
+* `TauCeti.MoorePath.stoppedDist_le`: upper bound on `stoppedDist` from length and pointwise
+  bounds.
+* `TauCeti.MoorePath.exists_pseudoMetric_stoppedDist`: `stoppedDist` is a pseudometric inducing
+  the existing topology on `MoorePath X`.
+* `TauCeti.MoorePath.exists_metric_stoppedDist`: for a metric space `X`, `stoppedDist` is a
+  metric inducing the existing topology on `MoorePath X`.
 * `TauCeti.MoorePath.exists_complete_metric_stoppedDist`: when `X` is complete, `stoppedDist`
   is a complete metric inducing the existing topology on `MoorePath X`.
+* `TauCeti.MoorePath.tendsto_nhds_iff_stoppedDist`: pointwise convergence in `MoorePath X` is
+  convergence of `stoppedDist` to `0`.
+* `TauCeti.MoorePath.tendsto_iff_uniform_stoppedDist`: on a compact space `K`, convergence in
+  `C(K, MoorePath X)` is uniform convergence in `stoppedDist`.
 * `TauCeti.MoorePath.instIsCompletelyMetrizableSpace`: `MoorePath X` is completely metrizable
   when `X` is completely metrizable.
 * `TauCeti.MoorePath.instPolishSpace`: `MoorePath X` is Polish when `X` is Polish.
-* `TauCeti.MoorePath.tendsto_iff_uniform_stoppedDist`: on a compact space `K`, convergence in
-  `C(K, MoorePath X)` is uniform convergence in `stoppedDist`.
 
 ## References
 
-* J.-F. Le Gall, *Random geometry on the sphere*, §IV.4, pp. 55–57 (stopped-path space).
+* J.-F. Le Gall, *Spatial branching processes, random snakes and partial differential equations*,
+  Lectures in Mathematics ETH Zürich, Birkhäuser, 1999, Chapter IV, §4, pp. 55–57 (author's
+  version).
 -/
 
 public noncomputable section
 
 open Filter Topology
-open scoped NNReal
+open scoped BoundedContinuousFunction NNReal
 
 namespace TauCeti.MoorePath
-
-section T2
-
-variable {X : Type*} [TopologicalSpace X] [T2Space X]
-
-/-- The embedding of Moore paths into `ℝ≥0 × C(ℝ≥0, X)` is a closed embedding when the target
-is Hausdorff: the stopping condition `f (min t L) = f t` cuts out a closed subset. -/
-theorem isClosedEmbedding_length_toContinuousMap :
-    Topology.IsClosedEmbedding fun γ : MoorePath X ↦ (γ.length, γ.toContinuousMap) := by
-  refine ⟨isEmbedding_length_toContinuousMap, ?_⟩
-  have hrange :
-      Set.range (fun γ : MoorePath X ↦ (γ.length, γ.toContinuousMap)) =
-        ⋂ t : ℝ≥0, {p : ℝ≥0 × C(ℝ≥0, X) | p.2 (min t p.1) = p.2 t} := by
-    ext ⟨L, f⟩
-    simp only [Set.mem_range, Set.mem_iInter, Set.mem_ofPred_eq, Prod.mk.injEq]
-    constructor
-    · rintro ⟨γ, rfl, rfl⟩ t
-      exact γ.apply_min_length t
-    · intro h
-      refine ⟨⟨f, L, fun t ht ↦ ?_⟩, rfl, rfl⟩
-      have ht' := h t
-      rwa [min_eq_right ht, eq_comm] at ht'
-  rw [hrange]
-  refine isClosed_iInter fun t ↦ isClosed_eq ?_ ?_
-  · exact Continuous.eval continuous_snd (continuous_const.min continuous_fst)
-  · exact (continuous_eval_const t).comp continuous_snd
-
-end T2
 
 section PseudoMetric
 
 variable {X : Type*} [PseudoMetricSpace X]
-
-/-- The stopped-path distance between two Moore paths: the distance between their lengths plus
-the uniform distance between their constant extensions. -/
-def stoppedDist (p q : MoorePath X) : ℝ :=
-  dist p.length q.length + ⨆ a : ℝ≥0, dist (p a) (q a)
-
-theorem stoppedDist_def (p q : MoorePath X) :
-    stoppedDist p q = dist p.length q.length + ⨆ a : ℝ≥0, dist (p a) (q a) :=
-  (rfl)
 
 /-- Both paths are stopped above `max p.length q.length`, so the pointwise distance is
 unchanged by clamping the time parameter to that bound. -/
@@ -110,56 +82,73 @@ theorem dist_apply_min_max_length (p q : MoorePath X) (a : ℝ≥0) :
       q.apply_of_length_le (le_trans (le_max_right _ _) h),
       p.apply_of_length_le (le_max_left _ _), q.apply_of_length_le (le_max_right _ _)]
 
-/-- The pointwise distances between two Moore paths are bounded above. -/
-theorem bddAbove_range_dist_apply (p q : MoorePath X) :
-    BddAbove (Set.range fun a : ℝ≥0 ↦ dist (p a) (q a)) := by
-  let K : Set ℝ≥0 := Set.Icc 0 (max p.length q.length)
-  have hK : IsCompact K := isCompact_Icc
-  have hcont : Continuous (fun a : ℝ≥0 ↦ dist (p a) (q a)) :=
-    p.continuous.dist q.continuous
-  obtain ⟨C, hC⟩ := (hK.image hcont).bddAbove
-  refine ⟨C, ?_⟩
-  rintro _ ⟨a, rfl⟩
-  dsimp only
-  rw [← dist_apply_min_max_length p q a]
-  exact hC ⟨min a (max p.length q.length), ⟨zero_le, min_le_right _ _⟩, rfl⟩
+/-- A Moore path into a pseudometric space viewed as a bounded continuous function `ℝ≥0 →ᵇ X`,
+since its range equals the compact image of `[0, length]`. -/
+def toBCF (p : MoorePath X) : ℝ≥0 →ᵇ X :=
+  ⟨p.toContinuousMap, by
+    have hsub : Set.range p ⊆ p '' Set.Icc 0 p.length := by
+      rintro _ ⟨a, rfl⟩
+      exact ⟨min a p.length, ⟨zero_le, min_le_right _ _⟩, p.apply_min_length a⟩
+    obtain ⟨C, hC⟩ :=
+      Metric.isBounded_iff.1 ((isCompact_Icc.image p.continuous).isBounded.subset hsub)
+    exact ⟨C, fun x y ↦ hC ⟨x, rfl⟩ ⟨y, rfl⟩⟩⟩
 
-theorem dist_apply_le_iSup (p q : MoorePath X) (a : ℝ≥0) :
-    dist (p a) (q a) ≤ ⨆ b : ℝ≥0, dist (p b) (q b) :=
-  le_ciSup (bddAbove_range_dist_apply p q) a
+@[simp]
+theorem toBCF_apply (p : MoorePath X) (a : ℝ≥0) : p.toBCF a = p a :=
+  (rfl)
 
-theorem iSup_dist_apply_nonneg (p q : MoorePath X) :
-    0 ≤ ⨆ a : ℝ≥0, dist (p a) (q a) :=
-  le_trans dist_nonneg (dist_apply_le_iSup p q 0)
+/-- The stopped-path distance between two Moore paths: the distance between their lengths plus
+the uniform distance between their constant extensions. -/
+def stoppedDist (p q : MoorePath X) : ℝ :=
+  dist p.length q.length + ⨆ a : ℝ≥0, dist (p a) (q a)
 
-theorem stoppedDist_nonneg (p q : MoorePath X) : 0 ≤ stoppedDist p q :=
-  add_nonneg dist_nonneg (iSup_dist_apply_nonneg p q)
+theorem stoppedDist_def (p q : MoorePath X) :
+    stoppedDist p q = dist p.length q.length + ⨆ a : ℝ≥0, dist (p a) (q a) :=
+  (rfl)
+
+/-- The stopped-path distance equals the length distance plus the `BoundedContinuousFunction`
+distance. -/
+theorem stoppedDist_eq_dist_add_dist_toBCF (p q : MoorePath X) :
+    stoppedDist p q = dist p.length q.length + dist p.toBCF q.toBCF := by
+  rw [stoppedDist_def, BoundedContinuousFunction.dist_eq_iSup]
+  rfl
+
+theorem stoppedDist_nonneg (p q : MoorePath X) : 0 ≤ stoppedDist p q := by
+  rw [stoppedDist_eq_dist_add_dist_toBCF]
+  exact add_nonneg dist_nonneg dist_nonneg
 
 @[simp]
 theorem stoppedDist_self (p : MoorePath X) : stoppedDist p p = 0 := by
-  simp [stoppedDist_def]
+  simp [stoppedDist_eq_dist_add_dist_toBCF]
 
 theorem stoppedDist_comm (p q : MoorePath X) : stoppedDist p q = stoppedDist q p := by
-  simp only [stoppedDist_def, dist_comm]
+  simp only [stoppedDist_eq_dist_add_dist_toBCF, dist_comm]
 
 theorem stoppedDist_triangle (p q r : MoorePath X) :
     stoppedDist p r ≤ stoppedDist p q + stoppedDist q r := by
-  simp only [stoppedDist_def]
-  have hlen : dist p.length r.length ≤ dist p.length q.length + dist q.length r.length :=
-    dist_triangle _ _ _
-  have hsup : (⨆ a : ℝ≥0, dist (p a) (r a)) ≤
-      (⨆ a : ℝ≥0, dist (p a) (q a)) + ⨆ a : ℝ≥0, dist (q a) (r a) :=
-    ciSup_le fun a ↦ (dist_triangle (p a) (q a) (r a)).trans
-      (add_le_add (dist_apply_le_iSup p q a) (dist_apply_le_iSup q r a))
-  linarith
+  simp only [stoppedDist_eq_dist_add_dist_toBCF]
+  linarith [dist_triangle p.length q.length r.length, dist_triangle p.toBCF q.toBCF r.toBCF]
 
 theorem dist_length_le_stoppedDist (p q : MoorePath X) :
-    dist p.length q.length ≤ stoppedDist p q :=
-  le_add_of_nonneg_right (iSup_dist_apply_nonneg p q)
+    dist p.length q.length ≤ stoppedDist p q := by
+  rw [stoppedDist_eq_dist_add_dist_toBCF]
+  exact le_add_of_nonneg_right dist_nonneg
+
+theorem dist_toBCF_le_stoppedDist (p q : MoorePath X) :
+    dist p.toBCF q.toBCF ≤ stoppedDist p q := by
+  rw [stoppedDist_eq_dist_add_dist_toBCF]
+  exact le_add_of_nonneg_left dist_nonneg
 
 theorem dist_apply_le_stoppedDist (p q : MoorePath X) (a : ℝ≥0) :
     dist (p a) (q a) ≤ stoppedDist p q :=
-  (dist_apply_le_iSup p q a).trans (le_add_of_nonneg_left dist_nonneg)
+  (BoundedContinuousFunction.dist_coe_le_dist a).trans (dist_toBCF_le_stoppedDist p q)
+
+/-- Upper bound on `stoppedDist` from a length bound and a uniform pointwise bound. -/
+theorem stoppedDist_le {p q : MoorePath X} {C D : ℝ} (hL : dist p.length q.length ≤ C)
+    (hD : 0 ≤ D) (h : ∀ a : ℝ≥0, dist (p a) (q a) ≤ D) :
+    stoppedDist p q ≤ C + D := by
+  rw [stoppedDist_eq_dist_add_dist_toBCF]
+  exact add_le_add hL ((BoundedContinuousFunction.dist_le hD).2 h)
 
 /-- If lengths converge and paths converge uniformly, then `stoppedDist` tends to `0`. -/
 theorem tendsto_stoppedDist_of_tendstoUniformly {ι : Type*} {l : Filter ι}
@@ -167,19 +156,95 @@ theorem tendsto_stoppedDist_of_tendstoUniformly {ι : Type*} {l : Filter ι}
     (hL : Tendsto (fun i ↦ (u i).length) l (𝓝 q.length))
     (hf : TendstoUniformly (fun i (a : ℝ≥0) ↦ u i a) q l) :
     Tendsto (fun i ↦ stoppedDist (u i) q) l (𝓝 0) := by
-  rw [Metric.tendsto_nhds]
-  intro ε hε
-  have hlen : ∀ᶠ i in l, dist (u i).length q.length < ε / 2 :=
-    Metric.tendsto_nhds.1 hL (ε / 2) (by linarith)
-  have hsup : ∀ᶠ i in l, ∀ a : ℝ≥0, dist (q a) (u i a) < ε / 3 :=
-    Metric.tendstoUniformly_iff.1 hf (ε / 3) (by linarith)
-  filter_upwards [hlen, hsup] with i hiL hif
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (stoppedDist_nonneg _ _), stoppedDist_def]
-  have hsup' : (⨆ a : ℝ≥0, dist (u i a) (q a)) ≤ ε / 3 :=
-    ciSup_le fun a ↦ by
-      rw [dist_comm]
-      exact (hif a).le
+  have h1 : Tendsto (fun i ↦ dist (u i).length q.length) l (𝓝 0) :=
+    tendsto_iff_dist_tendsto_zero.1 hL
+  have h2 : Tendsto (fun i ↦ dist (u i).toBCF q.toBCF) l (𝓝 0) :=
+    tendsto_iff_dist_tendsto_zero.1 (BoundedContinuousFunction.tendsto_iff_tendstoUniformly.2 hf)
+  simpa only [stoppedDist_eq_dist_add_dist_toBCF, add_zero] using h1.add h2
+
+private theorem stoppedDist_ball_mem_nhds (p : MoorePath X) {ε : ℝ} (hε : 0 < ε) :
+    {q : MoorePath X | stoppedDist p q < ε} ∈ 𝓝 p := by
+  let δ : ℝ := min (ε / 3) 1
+  have hδ : 0 < δ := lt_min (by linarith) one_pos
+  let K : Set ℝ≥0 := Set.Icc 0 (p.length + 1)
+  have hV₁ : {q : MoorePath X | dist q.length p.length < δ} ∈ 𝓝 p :=
+    (isOpen_lt (continuous_length.dist continuous_const) continuous_const).mem_nhds
+      (by simp [hδ])
+  have hV₂ : {q : MoorePath X | ∀ a ∈ K, dist (p a) (q a) < ε / 3} ∈ 𝓝 p := by
+    have hunif : TendstoUniformlyOn (fun (q : MoorePath X) a ↦ q a) p (𝓝 p) K :=
+      (ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.1
+        (continuous_toContinuousMap.tendsto p)) K isCompact_Icc
+    exact Metric.tendstoUniformlyOn_iff.1 hunif (ε / 3) (by linarith)
+  refine Filter.mem_of_superset (Filter.inter_mem hV₁ hV₂) ?_
+  intro q ⟨hq₁, hq₂⟩
+  have hqlen : q.length ≤ p.length + 1 := by
+    have h1 : (q.length : ℝ) - (p.length : ℝ) < 1 :=
+      (le_abs_self _).trans_lt (by simpa [NNReal.dist_eq] using hq₁.trans_le (min_le_right _ _))
+    exact_mod_cast (by linarith : (q.length : ℝ) ≤ (p.length : ℝ) + 1)
+  have hle : stoppedDist p q ≤ (ε / 3) + (ε / 3) :=
+    stoppedDist_le (by rw [dist_comm]; exact (hq₁.trans_le (min_le_left _ _)).le) (by linarith)
+      fun a ↦ by
+        rw [← dist_apply_min_max_length p q a]
+        exact (hq₂ _ ⟨zero_le, (min_le_right _ _).trans (max_le (by simp) hqlen)⟩).le
+  simp only [Set.mem_ofPred_eq]
   linarith
+
+/-- The stopped-path distance defines a pseudometric inducing the existing topology on
+`MoorePath X`. -/
+theorem exists_pseudoMetric_stoppedDist :
+    ∃ m : PseudoMetricSpace (MoorePath X),
+      m.toUniformSpace.toTopologicalSpace = MoorePath.instTopologicalSpace ∧
+      ∀ p q : MoorePath X, @dist _ m.toDist p q = stoppedDist p q := by
+  let m0 : PseudoMetricSpace (MoorePath X) :=
+    { dist := stoppedDist
+      dist_self := stoppedDist_self
+      dist_comm := stoppedDist_comm
+      dist_triangle := stoppedDist_triangle }
+  have hm : m0.toUniformSpace.toTopologicalSpace = MoorePath.instTopologicalSpace := by
+    refine TopologicalSpace.ext_nhds fun p ↦ le_antisymm ?_ ?_
+    · have hlen : Tendsto (fun q : MoorePath X ↦ q.length)
+          (@nhds _ m0.toUniformSpace.toTopologicalSpace p) (𝓝 p.length) :=
+        Metric.tendsto_nhds.2 fun ε hε ↦
+          Filter.mem_of_superset (@Metric.ball_mem_nhds _ m0 p ε hε) fun q hq ↦
+            (dist_length_le_stoppedDist q p).trans_lt hq
+      have hmap : Tendsto (fun q : MoorePath X ↦ q.toContinuousMap)
+          (@nhds _ m0.toUniformSpace.toTopologicalSpace p) (𝓝 p.toContinuousMap) :=
+        ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.2 fun _ _ ↦
+          Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦
+            Filter.mem_of_superset (@Metric.ball_mem_nhds _ m0 p ε hε) fun q hq a _ ↦
+              (dist_apply_le_stoppedDist p q a).trans_lt (by
+                rw [stoppedDist_comm]
+                exact hq)
+      exact isEmbedding_length_toContinuousMap.tendsto_nhds_iff.2 (hlen.prodMk_nhds hmap)
+    · intro s hs
+      obtain ⟨ε, hε, hsub⟩ := (@Metric.mem_nhds_iff _ m0 p s).1 hs
+      exact Filter.mem_of_superset (stoppedDist_ball_mem_nhds p hε) fun q hq ↦
+        hsub (show stoppedDist q p < ε by rwa [stoppedDist_comm])
+  exact ⟨m0, hm, fun _ _ ↦ rfl⟩
+
+/-- Pointwise convergence in `MoorePath X` is convergence of `stoppedDist` to `0`. -/
+theorem tendsto_nhds_iff_stoppedDist {α : Type*} {l : Filter α}
+    {u : α → MoorePath X} {q : MoorePath X} :
+    Tendsto u l (𝓝 q) ↔ Tendsto (fun i ↦ stoppedDist (u i) q) l (𝓝 0) := by
+  obtain ⟨m, hm, hd⟩ := exists_pseudoMetric_stoppedDist (X := X)
+  let : PseudoMetricSpace (MoorePath X) :=
+    @PseudoMetricSpace.replaceTopology _ MoorePath.instTopologicalSpace m hm.symm
+  have he : ∀ p r : MoorePath X, dist p r = stoppedDist p r := hd
+  rw [tendsto_iff_dist_tendsto_zero]
+  simp only [he]
+
+/-- On a compact parameter space, convergence of continuous families of Moore paths is uniform
+convergence in the stopped-path distance. -/
+theorem tendsto_iff_uniform_stoppedDist {K α : Type*} [TopologicalSpace K] [CompactSpace K]
+    {l : Filter α} {W : α → C(K, MoorePath X)} {w : C(K, MoorePath X)} :
+    Tendsto W l (𝓝 w) ↔
+      Tendsto (fun i ↦ ⨆ s : K, stoppedDist (W i s) (w s)) l (𝓝 0) := by
+  obtain ⟨m, hm, hd⟩ := exists_pseudoMetric_stoppedDist (X := X)
+  let : PseudoMetricSpace (MoorePath X) :=
+    @PseudoMetricSpace.replaceTopology _ MoorePath.instTopologicalSpace m hm.symm
+  have he : ∀ p q : MoorePath X, dist p q = stoppedDist p q := hd
+  rw [tendsto_iff_dist_tendsto_zero]
+  simp only [ContinuousMap.dist_eq_iSup, he]
 
 end PseudoMetric
 
@@ -199,85 +264,14 @@ theorem stoppedDist_eq_zero {p q : MoorePath X} : stoppedDist p q = 0 ↔ p = q 
   · rintro rfl
     exact stoppedDist_self p
 
-private theorem stoppedDist_ball_mem_nhds (p : MoorePath X) {ε : ℝ} (hε : 0 < ε) :
-    {q : MoorePath X | stoppedDist p q < ε} ∈ 𝓝 p := by
-  let δ : ℝ := min (ε / 3) 1
-  have hδ : 0 < δ := lt_min (by linarith) one_pos
-  let K : Set ℝ≥0 := Set.Icc 0 (p.length + 1)
-  have hV₁ : {q : MoorePath X | dist q.length p.length < δ} ∈ 𝓝 p :=
-    (isOpen_lt (continuous_length.dist continuous_const) continuous_const).mem_nhds
-      (by simp [hδ])
-  have hV₂ : {q : MoorePath X | ∀ a ∈ K, dist (p a) (q a) < ε / 3} ∈ 𝓝 p := by
-    have hcont : Continuous (fun q : MoorePath X ↦ q.toContinuousMap) :=
-      continuous_snd.comp isEmbedding_length_toContinuousMap.continuous
-    have ht : Tendsto (fun q : MoorePath X ↦ q.toContinuousMap) (𝓝 p) (𝓝 p.toContinuousMap) :=
-      hcont.continuousAt
-    have hunif : TendstoUniformlyOn (fun (q : MoorePath X) a ↦ q a) p (𝓝 p) K :=
-      (ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.1 ht) K isCompact_Icc
-    exact Metric.tendstoUniformlyOn_iff.1 hunif (ε / 3) (by linarith)
-  refine Filter.mem_of_superset (Filter.inter_mem hV₁ hV₂) ?_
-  intro q ⟨hq₁, hq₂⟩
-  have hqlen : q.length ≤ p.length + 1 := by
-    have h1 : (q.length : ℝ) - (p.length : ℝ) < 1 :=
-      (le_abs_self _).trans_lt (by simpa [NNReal.dist_eq] using hq₁.trans_le (min_le_right _ _))
-    exact_mod_cast (by linarith : (q.length : ℝ) ≤ (p.length : ℝ) + 1)
-  have hsup : (⨆ a : ℝ≥0, dist (p a) (q a)) ≤ ε / 3 :=
-    ciSup_le fun a ↦ by
-      rw [← dist_apply_min_max_length p q a]
-      exact (hq₂ _ ⟨zero_le, (min_le_right _ _).trans (max_le (by simp) hqlen)⟩).le
-  have hlen : dist p.length q.length < ε / 3 := by
-    rw [dist_comm]
-    exact hq₁.trans_le (min_le_left _ _)
-  simp only [Set.mem_ofPred_eq, stoppedDist_def]
-  linarith
-
-private theorem isOpen_iff_stoppedDist (s : Set (MoorePath X)) :
-    IsOpen s ↔ ∀ p ∈ s, ∃ ε > 0, ∀ q, stoppedDist p q < ε → q ∈ s := by
-  constructor
-  · intro hs p hp
-    let l : Filter (MoorePath X) := ⨅ ε : {r : ℝ // 0 < r}, 𝓟 {q | stoppedDist p q < ε}
-    have : Nonempty {r : ℝ // 0 < r} := ⟨⟨1, one_pos⟩⟩
-    have hdir : Directed (· ≥ ·) (fun ε : {r : ℝ // 0 < r} ↦ {q | stoppedDist p q < ε}) :=
-      fun ε₁ ε₂ ↦ ⟨⟨min ε₁.val ε₂.val, lt_min ε₁.property ε₂.property⟩,
-        fun _ hq ↦ show stoppedDist p _ < ε₁.val from lt_of_lt_of_le hq (min_le_left _ _),
-        fun _ hq ↦ show stoppedDist p _ < ε₂.val from lt_of_lt_of_le hq (min_le_right _ _)⟩
-    have hbasis : l.HasBasis (fun _ : {r : ℝ // 0 < r} ↦ True)
-        (fun ε ↦ {q | stoppedDist p q < ε}) :=
-      Filter.hasBasis_iInf_principal hdir
-    have hball : ∀ {ε : ℝ}, 0 < ε → {q : MoorePath X | stoppedDist p q < ε} ∈ l := fun {ε} hε ↦
-      hbasis.mem_of_mem (i := ⟨ε, hε⟩) trivial
-    have hlen : Tendsto (fun q : MoorePath X ↦ q.length) l (𝓝 p.length) := by
-      rw [Metric.tendsto_nhds]
-      intro ε hε
-      filter_upwards [hball hε] with q hq
-      rw [dist_comm]
-      exact (dist_length_le_stoppedDist p q).trans_lt hq
-    have hmap : Tendsto (fun q : MoorePath X ↦ q.toContinuousMap) l (𝓝 p.toContinuousMap) := by
-      rw [ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn]
-      intro K _
-      rw [Metric.tendstoUniformlyOn_iff]
-      intro ε hε
-      filter_upwards [hball hε] with q hq a _
-      exact (dist_apply_le_stoppedDist p q a).trans_lt hq
-    have ht : Tendsto (id : MoorePath X → MoorePath X) l (𝓝 p) :=
-      isEmbedding_length_toContinuousMap.tendsto_nhds_iff.2 (hlen.prodMk_nhds hmap)
-    obtain ⟨⟨ε, hε⟩, _, hsub⟩ := hbasis.mem_iff.1 (ht (hs.mem_nhds hp))
-    exact ⟨ε, hε, fun q hq ↦ hsub hq⟩
-  · intro h
-    rw [isOpen_iff_mem_nhds]
-    intro p hp
-    obtain ⟨ε, hε, hball⟩ := h p hp
-    exact Filter.mem_of_superset (stoppedDist_ball_mem_nhds p hε) hball
-
 /-- The stopped-path distance induces the existing topology on `MoorePath X`. -/
 theorem exists_metric_stoppedDist :
     ∃ m : MetricSpace (MoorePath X),
       m.toUniformSpace.toTopologicalSpace = MoorePath.instTopologicalSpace ∧
       ∀ p q : MoorePath X, @dist _ m.toDist p q = stoppedDist p q := by
-  let m : MetricSpace (MoorePath X) :=
-    MetricSpace.ofDistTopology stoppedDist stoppedDist_self stoppedDist_comm
-      stoppedDist_triangle isOpen_iff_stoppedDist (fun _ _ h ↦ stoppedDist_eq_zero.1 h)
-  exact ⟨m, rfl, fun _ _ ↦ rfl⟩
+  obtain ⟨pm, hm, hd⟩ := exists_pseudoMetric_stoppedDist (X := X)
+  refine ⟨{ pm with eq_of_dist_eq_zero := fun h ↦ stoppedDist_eq_zero.1 (by rwa [← hd]) },
+    hm, hd⟩
 
 /-- When `X` is complete, `stoppedDist` is a complete metric inducing the existing topology on
 `MoorePath X`. -/
@@ -294,54 +288,33 @@ theorem exists_complete_metric_stoppedDist [CompleteSpace X] :
     rw [Metric.cauchySeq_iff] at hu ⊢
     intro ε hε
     obtain ⟨N, hN⟩ := hu ε hε
-    exact ⟨N, fun m hm n hn ↦
-      (dist_length_le_stoppedDist (u m) (u n)).trans_lt (by simpa [hd] using hN m hm n hn)⟩
+    exact ⟨N, fun k hk n hn ↦
+      (dist_length_le_stoppedDist (u k) (u n)).trans_lt (by simpa [hd] using hN k hk n hn)⟩
   obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete hL_cauchy
-  have hpt : ∀ a : ℝ≥0, ∃ x : X, Tendsto (fun n ↦ u n a) atTop (𝓝 x) := fun a ↦
-    cauchySeq_tendsto_of_complete <| Metric.cauchySeq_iff.2 fun ε hε ↦ by
-      obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hu ε hε
-      exact ⟨N, fun m hm n hn ↦
-        (dist_apply_le_stoppedDist (u m) (u n) a).trans_lt (by simpa [hd] using hN m hm n hn)⟩
-  choose f hf using hpt
-  have hf_unif' : TendstoUniformly (fun n (a : ℝ≥0) ↦ u n a) f atTop := by
-    rw [Metric.tendstoUniformly_iff]
+  have hB_cauchy : CauchySeq (fun n ↦ (u n).toBCF) := by
+    rw [Metric.cauchySeq_iff] at hu ⊢
     intro ε hε
-    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hu (ε / 2) (by linarith)
-    refine Filter.eventually_atTop.2 ⟨N, fun n hn a ↦ ?_⟩
-    have hle : dist (f a) (u n a) ≤ ε / 2 :=
-      le_of_tendsto ((hf a).dist tendsto_const_nhds) <|
-        Filter.eventually_atTop.2 ⟨N, fun m hm ↦
-          ((dist_apply_le_stoppedDist (u m) (u n) a).trans_lt
-            (by simpa [hd] using hN m hm n hn)).le⟩
-    linarith
-  have hf_cont : Continuous f :=
-    hf_unif'.continuous (Eventually.of_forall fun n ↦ (u n).continuous).frequently
-  have hf_stop : ∀ a : ℝ≥0, L ≤ a → f a = f L := fun a ha ↦ by
-    have hmin_tendsto : Tendsto (fun n ↦ min a (u n).length) atTop (𝓝 L) := by
-      simpa [min_eq_right ha] using (tendsto_const_nhds (x := a)).min hL
-    have h1 : Tendsto (fun n ↦ u n (min a (u n).length)) atTop (𝓝 (f L)) :=
-      hf_unif'.tendsto_comp hf_cont.continuousAt hmin_tendsto
-    have h2 : Tendsto (fun n ↦ u n a) atTop (𝓝 (f a)) := hf_unif'.tendsto_at a
-    have heq : (fun n ↦ u n (min a (u n).length)) = (fun n ↦ u n a) :=
-      funext fun n ↦ (u n).apply_min_length a
-    exact tendsto_nhds_unique (heq ▸ h2) h1
-  let q : MoorePath X := ⟨⟨f, hf_cont⟩, L, hf_stop⟩
+    obtain ⟨N, hN⟩ := hu ε hε
+    exact ⟨N, fun k hk n hn ↦
+      (dist_toBCF_le_stoppedDist (u k) (u n)).trans_lt (by simpa [hd] using hN k hk n hn)⟩
+  obtain ⟨f, hf⟩ := cauchySeq_tendsto_of_complete hB_cauchy
+  have hf_unif : TendstoUniformly (fun n (a : ℝ≥0) ↦ u n a) f atTop :=
+    BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1 hf
+  have hpair : Tendsto (fun n ↦ ((u n).length, (u n).toContinuousMap)) atTop
+      (𝓝 (L, f.toContinuousMap)) :=
+    hL.prodMk_nhds (ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.2 fun _ _ ↦
+      hf_unif.tendstoUniformlyOn)
+  obtain ⟨q, hq⟩ := isClosedEmbedding_length_toContinuousMap.isClosed_range.mem_of_tendsto hpair
+    (Eventually.of_forall fun n ↦ ⟨u n, rfl⟩)
+  obtain ⟨hqL, hqf⟩ := Prod.mk.inj hq
   refine ⟨q, ?_⟩
   rw [tendsto_iff_dist_tendsto_zero]
-  simpa only [hd] using tendsto_stoppedDist_of_tendstoUniformly hL hf_unif'
-
-/-- On a compact parameter space, convergence of continuous families of Moore paths is uniform
-convergence in the stopped-path distance. -/
-theorem tendsto_iff_uniform_stoppedDist {K α : Type*} [TopologicalSpace K] [CompactSpace K]
-    {l : Filter α} {W : α → C(K, MoorePath X)} {w : C(K, MoorePath X)} :
-    Tendsto W l (𝓝 w) ↔
-      Tendsto (fun i ↦ ⨆ s : K, stoppedDist (W i s) (w s)) l (𝓝 0) := by
-  obtain ⟨m, hm, hd⟩ := exists_metric_stoppedDist (X := X)
-  let : MetricSpace (MoorePath X) :=
-    @MetricSpace.replaceTopology _ MoorePath.instTopologicalSpace m hm.symm
-  have he : ∀ p q : MoorePath X, dist p q = stoppedDist p q := hd
-  rw [tendsto_iff_dist_tendsto_zero]
-  simp only [ContinuousMap.dist_eq_iSup, he]
+  have hL' : Tendsto (fun n ↦ (u n).length) atTop (𝓝 q.length) := by rwa [hqL]
+  have hf' : TendstoUniformly (fun n (a : ℝ≥0) ↦ u n a) q atTop := by
+    have : (q : ℝ≥0 → X) = f := funext fun a ↦
+      congrArg (fun g : C(ℝ≥0, X) ↦ g a) hqf
+    rwa [this]
+  simpa only [hd] using tendsto_stoppedDist_of_tendstoUniformly hL' hf'
 
 end Metric
 
