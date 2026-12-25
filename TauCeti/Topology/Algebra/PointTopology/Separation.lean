@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 
 /-!
@@ -37,6 +39,10 @@ and second countable when `H` is of finite type.
   `TauCeti.PointTopology.instSecondCountableTopologyWithConv`.
 * `TauCeti.PointTopology.instLocallyCompactSpaceWithConv`, with
   `TauCeti.PointTopology.locallyCompactSpace_of_finiteType` made an instance.
+* `TauCeti.PointTopology.isClosed_setOf_commute_mapValue`: the centralizer of a point in the group
+  of `k`-points of an affine group scheme is closed.
+* `CommHopfAlgCat.Hom.isClosed_stabilizer`: the centralizer of a homomorphism of affine group
+  schemes in the group of `k`-points of its target is closed.
 
 ## References
 
@@ -115,4 +121,68 @@ instance instLocallyCompactSpaceWithConv : LocallyCompactSpace (WithConv (A →�
 
 end CommRing
 
+section Centralizer
+
+open _root_.Coalgebra WithConv
+
+variable {k H L : Type*} [CommSemiring k] [TopologicalSpace k] [T2Space k]
+  [Semiring H] [Bialgebra k H] [CommSemiring L] [Algebra k L] [Module.Projective k L]
+
+/-- **Centralizers are closed.** Let `u` be a point of `Spec H` with values in a `k`-algebra `L`
+that is projective as a module, for instance any algebra over a field. The `k`-points commuting with
+`u` form a closed set. -/
+theorem isClosed_setOf_commute_mapValue (u : WithConv (H →ₐ[k] L)) :
+    IsClosed {g : WithConv (H →ₐ[k] k) | Commute (AlgHom.mapValue (Algebra.ofId k L) g) u} := by
+  -- A linear functional `φ` maps `∑ j, g (x j) y j` to the value of `g` at a fixed element of `H`.
+  have hsum {ι : Type _} (s : Finset ι) (x : ι → H) (y : ι → L) (φ : Module.Dual k L) :
+      Continuous fun g : WithConv (H →ₐ[k] k) ↦
+        φ (∑ j ∈ s, algebraMap k L (g (x j)) * y j) := by
+    refine (continuous_eval_ofConv (∑ j ∈ s, φ (y j) • x j)).congr fun g ↦ ?_
+    simp only [map_sum, map_smul, smul_eq_mul, ← Algebra.smul_def]
+    exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
+  -- By the Sweedler formula the values of `g u` and `u g` are sums of this form.
+  have hleft (h : H) (φ : Module.Dual k L) : Continuous fun g : WithConv (H →ₐ[k] k) ↦
+      φ ((AlgHom.mapValue (Algebra.ofId k L) g * u) h) := by
+    refine (hsum (ℛ k h).index (ℛ k h).left (fun j ↦ u ((ℛ k h).right j)) φ).congr fun g ↦ ?_
+    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
+    simp only [map_sum, Algebra.TensorProduct.lift_tmul, AlgHom.mapValue_apply, AlgHom.coe_comp,
+      Function.comp_apply, Algebra.ofId_apply]
+  have hright (h : H) (φ : Module.Dual k L) : Continuous fun g : WithConv (H →ₐ[k] k) ↦
+      φ ((u * AlgHom.mapValue (Algebra.ofId k L) g) h) := by
+    refine (hsum (ℛ k h).index (ℛ k h).right (fun j ↦ u ((ℛ k h).left j)) φ).congr fun g ↦ ?_
+    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
+    simp_rw [mul_comm (algebraMap k L _)]
+    simp only [map_sum, Algebra.TensorProduct.lift_tmul, AlgHom.mapValue_apply, AlgHom.coe_comp,
+      Function.comp_apply, Algebra.ofId_apply]
+  -- Linear functionals separate the points of `L`, because `L` is projective.
+  have hset : {g : WithConv (H →ₐ[k] k) | Commute (AlgHom.mapValue (Algebra.ofId k L) g) u} =
+      ⋂ (h : H) (φ : Module.Dual k L), {g | φ ((AlgHom.mapValue (Algebra.ofId k L) g * u) h) =
+        φ ((u * AlgHom.mapValue (Algebra.ofId k L) g) h)} := by
+    ext g
+    simp only [Set.mem_ofPred_eq, Set.mem_iInter]
+    exact ⟨fun hg h φ ↦ congrArg (fun p : WithConv (H →ₐ[k] L) ↦ φ (p h)) hg.eq,
+      fun hg ↦ WithConv.ext <| AlgHom.ext fun h ↦
+        Module.eval_apply_injective k <| LinearMap.ext fun φ ↦ by
+          simpa only [Module.Dual.eval_apply] using hg h φ⟩
+  rw [hset]
+  exact isClosed_iInter fun h ↦ isClosed_iInter fun φ ↦ isClosed_eq (hleft h φ) (hright h φ)
+
+end Centralizer
+
 end TauCeti.PointTopology
+
+open CategoryTheory in
+open scoped TauCeti.PointTopology in
+/-- **Centralizers of homomorphisms are closed.** Let `h` be a homomorphism of affine group schemes
+from `Spec L` to `Spec H` over `k`, where `L` is projective as a `k`-module, for instance over a
+field. The `k`-points of `Spec H` that fix `h` under conjugation form a closed subgroup. -/
+theorem CommHopfAlgCat.Hom.isClosed_stabilizer {k : Type*} [CommRing k] [TopologicalSpace k]
+    [T2Space k] {H L : CommHopfAlgCat k} [Module.Projective k L] (h : H ⟶ L) :
+    IsClosed (MulAction.stabilizer (WithConv (H →ₐ[k] k)) h : Set (WithConv (H →ₐ[k] k))) := by
+  -- A point fixes `h` exactly when it commutes with the image of the universal point of `Spec L`.
+  convert TauCeti.PointTopology.isClosed_setOf_commute_mapValue
+    (BialgHom.mapDomain (A := L) h.hom (WithConv.toConv (AlgHom.id k L))) using 1
+  ext g
+  rw [SetLike.mem_coe, Set.mem_ofPred_eq, AlgHom.mapValue_apply]
+  exact (h.mem_stabilizer_iff_commute_universal g).trans <| by
+    rw [TauCeti.HopfAlgebra.extendPoint_apply]

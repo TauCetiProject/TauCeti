@@ -55,7 +55,9 @@ Consequently, for the intersection form of `X`:
   (`TauCeti.HomologicalOrientation.isGoodCycle_of_mem_pointConfigurations_of_isGoodClass`).
 
 The bounds on virtual dimensions and the exceptional images are the regularity and genericity
-inputs of the count; they remain hypotheses here.
+inputs of the count; they remain hypotheses here. When `X` is oriented by `J` and `κ` is its
+canonical class, the bounds imply that the candidates of negative square are exceptional
+(`TauCeti.EmbeddedPseudoholomorphicCurve.range_mem_exceptionalImages_of_apply_self_neg`).
 
 **The converse, from positive local evaluations.** Read through a tube `Φ : V → X` around an
 embedded curve `C` with an integral Thom class `u`, the intersection number of `C` with an
