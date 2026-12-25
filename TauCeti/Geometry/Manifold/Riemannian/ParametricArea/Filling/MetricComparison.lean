@@ -49,7 +49,7 @@ theorem fillingArea_le_of_inner_le
   simp only [fillingArea_def, ENNReal.mul_iInf_of_ne hc₀ ENNReal.ofReal_ne_top]
   refine iInf_mono fun f ↦ iInf_mono fun _ ↦ ?_
   simpa only [hF, Real.sq_sqrt hc.le] using
-    g₀.parametricAreaOn_le_of_inner_le g₁ f (measurableSet_closedBall : MeasurableSet
-      (closedBall (0 : F) 1)) hc.le fun x _ v ↦ h (f x) v
+    g₀.parametricAreaOn_le_of_inner_le g₁ f (s := closedBall (0 : F) 1)
+      (Filter.Eventually.of_forall fun x v ↦ h (f x) v)
 
 end Bundle.ContMDiffRiemannianMetric

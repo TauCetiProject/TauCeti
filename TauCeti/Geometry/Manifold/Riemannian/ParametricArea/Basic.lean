@@ -38,7 +38,7 @@ noncomputable section
 
 open Bundle MeasureTheory Set
 open Filter Function
-open scoped Bundle ENNReal InnerProductSpace Manifold NNReal
+open scoped Bundle ContDiff ENNReal InnerProductSpace Manifold NNReal
 
 namespace TauCeti
 
@@ -143,6 +143,21 @@ theorem parametricAreaOn_eq_lintegral {ι : Type*} [Fintype ι]
       ∫⁻ x in s, ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x) := by
   unfold parametricAreaOn
   simp only [riemannianJacobian_eq_normDet]
+
+open Classical in
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
+/-- Parametric area in a chosen target metric is the integral of its Jacobian in any
+orthonormal basis of the source. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.parametricAreaOn_eq_lintegral
+    [IsManifold I 1 M] {κ : Type*} [Fintype κ] {n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
+    (b : OrthonormalBasis κ ℝ F) (f : F → M) (s : Set F) :
+    (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+     parametricAreaOn I f s) =
+      ∫⁻ x in s, (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+        ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x)) := by
+  let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  exact TauCeti.parametricAreaOn_eq_lintegral (I := I) b f s
 
 /-- Suppose that almost everywhere on `s`, `f` is differentiable and `g` is differentiable at
 `f x` with differential norm at most `C`. Then the composite area is at most `C ^ dim F` times
