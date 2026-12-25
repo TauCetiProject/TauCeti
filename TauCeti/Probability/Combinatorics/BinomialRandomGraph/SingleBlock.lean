@@ -68,6 +68,21 @@ end TauCeti.RandomGraph
 
 namespace SimpleGraph
 
+/-- A vertex set is the support of a component when it induces a connected graph and no edge leaves
+it. -/
+private theorem exists_connectedComponent_supp_eq_iff {V : Type*} (G : SimpleGraph V) (A : Set V) :
+    (∃ C : G.ConnectedComponent, C.supp = A) ↔
+      (G.induce A).Connected ∧ ∀ x ∈ A, ∀ y ∉ A, ¬ G.Adj x y := by
+  refine ⟨?_, fun ⟨hconn, hcut⟩ ↦ ?_⟩
+  · rintro ⟨C, rfl⟩
+    exact ⟨C.connected_toSimpleGraph, fun x hx y hy hxy ↦ hy (C.mem_supp_of_adj_mem_supp hx hxy)⟩
+  · obtain ⟨⟨a, ha⟩⟩ := hconn.nonempty
+    refine ⟨G.connectedComponentMk a, Set.ext fun v ↦ ?_⟩
+    rw [ConnectedComponent.mem_supp_connectedComponentMk_iff]
+    refine ⟨fun hav ↦ hav.imp_of_adj (fun x y hxy hx ↦ ?_) ha, fun hv ↦ ?_⟩
+    · exact by_contra fun hy ↦ hcut x hx y hy hxy
+    · exact (hconn.preconnected ⟨a, ha⟩ ⟨v, hv⟩).map (Embedding.induce A).toHom
+
 variable {V : Type*} [Finite V] (p : I)
 
 /-- **Component probability.** A set `A` of vertices is the support of a component of `G(V, p)`
@@ -79,25 +94,9 @@ theorem binomialRandom_real_setOf_exists_supp_eq (A : Finset V) :
   classical
   have := Fintype.ofFinite V
   have h := binomialRandom_real_setOf_induce_mem_and_forall_not_adj p
-    (disjoint_compl_right (a := A))
-    (Set.toFinite {G : SimpleGraph (A : Set V) | G.Connected}).measurableSet
+    (disjoint_compl_right (a := A)) {G | G.Connected}
   rw [Finset.card_compl, ← Nat.card_eq_fintype_card, mul_comm] at h
-  -- `A` is the support of a component when it induces a connected graph and no edge leaves it.
-  have hA (G : SimpleGraph V) : (∃ C : G.ConnectedComponent, C.supp = (A : Set V)) ↔
-      (G.induce (A : Set V)).Connected ∧ ∀ x ∈ A, ∀ y ∈ Aᶜ, ¬ G.Adj x y := by
-    refine ⟨?_, fun ⟨hconn, hcut⟩ ↦ ?_⟩
-    · rintro ⟨C, hC⟩
-      refine ⟨hC ▸ C.connected_toSimpleGraph, fun x hx y hy hxy ↦ Finset.mem_compl.1 hy ?_⟩
-      rw [← Finset.mem_coe, ← hC] at hx ⊢
-      exact C.mem_supp_of_adj_mem_supp hx hxy
-    · obtain ⟨⟨a, ha⟩⟩ := hconn.nonempty
-      refine ⟨G.connectedComponentMk a, Set.ext fun v ↦ ?_⟩
-      rw [ConnectedComponent.mem_supp_connectedComponentMk_iff]
-      refine ⟨fun hav ↦ hav.imp_of_adj (fun x y hxy hx ↦ ?_) ha, fun hv ↦ ?_⟩
-      · exact by_contra fun hy ↦ hcut x hx y (Finset.mem_compl.2 hy) hxy
-      · exact (hconn.preconnected ⟨a, ha⟩ ⟨v, hv⟩).map (Embedding.induce (A : Set V)).toHom
-  simp only [hA]
-  simpa using h
+  simpa [exists_connectedComponent_supp_eq_iff] using h
 
 /-- **Union bound for connectivity.** A connected graph has at least `|V| - 1` edges, so `G(V, p)`
 is connected with probability at most `C(C(|V|, 2), |V| - 1) * p ^ (|V| - 1)`. -/

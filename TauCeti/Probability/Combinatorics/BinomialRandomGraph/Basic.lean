@@ -347,7 +347,7 @@ theorem binomialRandom_setOf_comap_mem_and_disjoint_edgeSet [Countable W] (f : V
 subgraph of `G(V, p)` induced on `A` satisfies `T` and no vertex of `A` is adjacent to one of `B`
 with probability `(1 - p) ^ (#A * #B)` times the probability of `T` under `G(A, p)`. -/
 theorem binomialRandom_setOf_induce_mem_and_forall_not_adj [Countable V] {A B : Finset V}
-    (hAB : Disjoint A B) {T : Set (SimpleGraph (A : Set V))} (hT : MeasurableSet T) :
+    (hAB : Disjoint A B) (T : Set (SimpleGraph (A : Set V))) :
     G(V, p) {G | G.induce (A : Set V) ∈ T ∧ ∀ x ∈ A, ∀ y ∈ B, ¬ G.Adj x y} =
       G((A : Set V), p) T * (toNNReal (σ p) : ℝ≥0∞) ^ (#A * #B) := by
   classical
@@ -356,7 +356,7 @@ theorem binomialRandom_setOf_induce_mem_and_forall_not_adj [Countable V] {A B : 
     rw [Finset.coe_product]
     exact Sym2.injOn_uncurry_mk_prod (Finset.disjoint_coe.2 hAB)
   rw [← hcard, ← binomialRandom_setOf_comap_mem_and_disjoint_edgeSet p
-    (Function.Embedding.subtype (· ∈ (A : Set V))) hT]
+    (Function.Embedding.subtype (· ∈ (A : Set V))) T.toFinite.measurableSet]
   · congr 1
     ext G
     simp only [Set.mem_ofPred_eq, Set.disjoint_left, Finset.mem_coe, Finset.mem_image,
@@ -379,10 +379,10 @@ theorem binomialRandom_setOf_induce_mem_and_forall_not_adj [Countable V] {A B : 
 subgraph of `G(V, p)` induced on `A` satisfies `T` and no vertex of `A` is adjacent to one of `B`
 with probability `(1 - p) ^ (#A * #B)` times the probability of `T` under `G(A, p)`. -/
 theorem binomialRandom_real_setOf_induce_mem_and_forall_not_adj [Countable V] {A B : Finset V}
-    (hAB : Disjoint A B) {T : Set (SimpleGraph (A : Set V))} (hT : MeasurableSet T) :
+    (hAB : Disjoint A B) (T : Set (SimpleGraph (A : Set V))) :
     G(V, p).real {G | G.induce (A : Set V) ∈ T ∧ ∀ x ∈ A, ∀ y ∈ B, ¬ G.Adj x y} =
       G((A : Set V), p).real T * (1 - p : ℝ) ^ (#A * #B) := by
-  simp [measureReal_def, binomialRandom_setOf_induce_mem_and_forall_not_adj p hAB hT]
+  simp [measureReal_def, binomialRandom_setOf_induce_mem_and_forall_not_adj p hAB T]
 
 /-- **Many edges are unlikely.** `G(V, p)` has at least `m` edges with probability at most
 `C(C(|V|, 2), m) * p ^ m`, the expected number of sets of `m` edges. -/
