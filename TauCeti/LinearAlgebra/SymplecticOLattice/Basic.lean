@@ -260,13 +260,13 @@ theorem cancelBaseChange_symm_baseChange_toLinearMap (a : O) (x : A ⊗[ℤ] L.l
       ((DistribSMul.toLinearMap ℤ L.lattice a).baseChange A x) =
       (DistribSMul.toLinearMap ℚ V a).baseChange A
         (((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange A A).symm x) := by
-  let e := ((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange A A).symm
-  have he : e.toLinearMap ∘ₗ
-      (DistribSMul.toLinearMap ℤ L.lattice a).baseChange A =
-      (DistribSMul.toLinearMap ℚ V a).baseChange A ∘ₗ e.toLinearMap := by
-    refine TensorProduct.AlgebraTensorModule.ext fun r z => ?_
-    simp [e]
-  exact LinearMap.congr_fun he x
+  have h := L.lattice.isBaseChange_subtype (K := ℚ)
+  have hcomm : (DistribSMul.toLinearMap ℚ V a).restrictScalars ℤ ∘ₗ L.lattice.subtype =
+      L.lattice.subtype ∘ₗ DistribSMul.toLinearMap ℤ L.lattice a := by
+    ext z
+    simp
+  rw [LinearEquiv.symm_apply_eq, LinearMap.baseChange_eq_lTensor, LinearMap.baseChange_eq_lTensor,
+    h.cancelBaseChange_lTensor h A hcomm, LinearEquiv.apply_symm_apply]
 
 end BaseChange
 
