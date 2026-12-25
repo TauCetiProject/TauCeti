@@ -337,10 +337,11 @@ nonzero elements of `C₁` satisfy `a • T f ≤ T g ≤ b • T f` for some `a
 
 The hypothesis on `T` implies that the image of `C₁ ∖ {0}` has Hilbert diameter at most `Δ`, but
 it asks for a comparison attaining the bound. Conversely, a Hilbert-diameter bound strictly below
-`Δ` implies it (`PointedCone.hilbertProjectiveDist_lt_iff`), and so does a bound of `Δ` when `C₂`
-is closed in a topological vector space (`PointedCone.exists_eq_hilbertProjectiveDist`); the
-metric form of the theorem is `PointedCone.hilbertProjectiveDist_map_le`. The zero map satisfies
-the hypothesis for every `Δ`. No topology is involved. -/
+`Δ` implies it (`PointedCone.hilbertProjectiveDist_lt_iff`), and, for `0 ≤ Δ`, so does a bound of
+`Δ` when `C₂` is closed in a topological vector space
+(`PointedCone.exists_eq_hilbertProjectiveDist`); the metric form of the theorem is
+`PointedCone.hilbertProjectiveDist_map_le`. The zero map satisfies the hypothesis for every `Δ`.
+No topology is involved. -/
 theorem birkhoff_contraction {C₁ : PointedCone ℝ V} {C₂ : PointedCone ℝ W}
     (hC₂ : (C₂ : ConvexCone ℝ W).Salient) (T : V →ₗ[ℝ] W) (hT : ∀ f ∈ C₁, T f ∈ C₂) {Δ : ℝ}
     (hΔ : ∀ f ∈ C₁, ∀ g ∈ C₁, f ≠ 0 → g ≠ 0 → ∃ a b : ℝ, 0 < a ∧
