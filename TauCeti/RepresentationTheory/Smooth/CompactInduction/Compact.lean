@@ -18,6 +18,7 @@ import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 import TauCeti.RepresentationTheory.Smooth.Induction.Exact
 import TauCeti.RepresentationTheory.Smooth.Invariants.Inflation
 import TauCeti.RepresentationTheory.Smooth.Res.Exact
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!

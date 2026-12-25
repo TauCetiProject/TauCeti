@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Compactness.LocallyCompact
 
@@ -20,8 +21,8 @@ lifts when the coset space is Hausdorff. Both results have additive versions.
 In a compact group the projection to the quotient by a closed normal subgroup is a closed map, so
 the image of a closed subgroup is closed (`QuotientGroup.isClosed_map_mk'`).
 
-The kernel of that projection, as a continuous homomorphism, is the subgroup
-(`QuotientTopGroup.ker_mk`), so it is compact (`QuotientTopGroup.compactSpace_ker_mk`).
+The kernel of that projection, as a continuous homomorphism, is the subgroup, so it is compact
+(`QuotientTopGroup.compactSpace_ker_mk`).
 
 For a closed normal subgroup `V` and a compact subgroup `W`, the algebraic isomorphism
 `W ⧸ V.subgroupOf W ≃* W.map (mk' V)` of `Subgroup.quotientSubgroupOfMulEquivMap` is an isomorphism
@@ -80,14 +81,6 @@ end QuotientGroup
 namespace QuotientTopGroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
-
-/-- The kernel of the continuous projection `QuotientTopGroup.mk N : G →ₜ* G ⧸ N` is `N`. This is
-`QuotientGroup.ker_mk'` for the bundled continuous homomorphism. -/
-@[to_additive QuotientTopAddGroup.ker_mk
-/-- The kernel of the continuous projection `QuotientTopAddGroup.mk N : G →ₜ+ G ⧸ N` is `N`. This is
-`QuotientAddGroup.ker_mk'` for the bundled continuous homomorphism. -/]
-theorem ker_mk (N : Subgroup G) [N.Normal] : (mk N : G →* G ⧸ N).ker = N := by
-  rw [coe_mk, QuotientGroup.ker_mk']
 
 /-- The kernel of the projection from a compact group onto the quotient by a closed normal subgroup
 is compact. -/

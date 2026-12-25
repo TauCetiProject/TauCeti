@@ -95,15 +95,9 @@ theorem MonoidHom.groupCohomologyIsoExt_hom_map (f : G →* H) {A : Rep.{u} k H}
   let KA := Q.complex.linearYonedaObj k A
   let KB := P.complex.linearYonedaObj k B
   let ψ : KA ⟶ KB := f.linearYonedaObjMap φ α
-  obtain ⟨z, hz⟩ := (ModuleCat.epi_iff_surjective (KA.homologyπ n)).1 inferInstance
-    (ε • (Q.extIsoHomologyLinearYonedaObj (R := k) A n).hom y)
+  obtain ⟨z, hy⟩ := Q.exists_extMk_iCycles_eq k n y
   have hx : (Q.extIsoHomologyLinearYonedaObj (R := k) A n).hom y = ε • KA.homologyπ n z := by
-    rw [hz, smul_smul, Int.units_mul_self, one_smul]
-  have hy : y = Q.extMk (KA.iCycles n z) (n + 1) rfl
-      (TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) z) := by
-    apply (ModuleCat.mono_iff_injective (Q.extIsoHomologyLinearYonedaObj (R := k) A n).hom).1
-      inferInstance
-    rw [ProjectiveResolution.extIsoHomologyLinearYonedaObj_hom_extMk, hx]
+    rw [← hy, ProjectiveResolution.extIsoHomologyLinearYonedaObj_hom_extMk]
   -- The cocycle `φ ∘ z ∘ α` is the image of `z` under the cochain map.
   have hzψ : KB.iCycles n (HomologicalComplex.cyclesMap ψ n z) =
       α.f n ≫ (resFunctor f).map (KA.iCycles n z) ≫ φ :=
@@ -111,7 +105,7 @@ theorem MonoidHom.groupCohomologyIsoExt_hom_map (f : G →* H) {A : Rep.{u} k H}
   have hr : (y.mapExactFunctor (resFunctor f)).comp (Ext.mk₀ φ) (add_zero n) =
       P.extMk (KB.iCycles n (HomologicalComplex.cyclesMap ψ n z)) (n + 1) rfl
         (TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) _) := by
-    rw [hy, ProjectiveResolution.mapExactFunctor_extMk Q (resFunctor f) P α hα]
+    rw [← hy, ProjectiveResolution.mapExactFunctor_extMk Q (resFunctor f) P α hα]
     refine (P.extMk_comp_mk₀ _ _ _ _ φ).trans ?_
     congr 1
     exact (Category.assoc _ _ _).trans hzψ.symm
@@ -230,10 +224,6 @@ theorem corestriction_extToGroupCohomology (S : Subgroup H) [S.FiniteIndex] [Fin
   let η' : Rep.trivial k H k ⟶ Φ.obj X :=
     resCoindToHom S.subtype (Rep.trivial k H k) (res S.subtype (T.obj X)) η
   -- Evaluation at the adjunct `η'` corresponds to evaluation at `η` under Shapiro's isomorphism.
-  have hη' : (resFunctor S.subtype).map η' ≫ (resCoindAdjunction k S.subtype).counit.app _ = η :=
-    ((resCoindAdjunction k S.subtype).homEquiv_counit _ _ _).symm.trans
-      ((resCoindHomEquiv.{u, u, u, u} S.subtype (Rep.trivial k H k)
-        (res S.subtype (T.obj X))).toEquiv.symm_apply_apply η)
   have hS : (groupCohomology.coindIso (res S.subtype (T.obj V)) n).hom
       (Φ.extToGroupCohomology η' V n e) =
         (T ⋙ resFunctor S.subtype).extToGroupCohomology η V n e := by
@@ -241,7 +231,9 @@ theorem corestriction_extToGroupCohomology (S : Subgroup H) [S.FiniteIndex] [Fin
     exact (Φ.groupCohomologyMap_extToGroupCohomology S.subtype (T' := T ⋙ resFunctor S.subtype)
       (Functor.whiskerLeft (T ⋙ resFunctor S.subtype) (resCoindAdjunction k S.subtype).counit)
       η' e).trans
-        (congrArg (fun t ↦ (T ⋙ resFunctor S.subtype).extToGroupCohomology t V n e) hη')
+        (congrArg (fun t ↦ (T ⋙ resFunctor S.subtype).extToGroupCohomology t V n e)
+          (res_map_resCoindToHom_comp_counit.{u, u, u, u} S.subtype (Rep.trivial k H k)
+            (res S.subtype (T.obj X)) η))
   rw [← hS]
   exact congr($(TauCeti.groupCohomology.coindIso_hom_comp_corestriction S (T.obj V) n) _).trans
     (Φ.groupCohomologyMap_extToGroupCohomology (MonoidHom.id H) (T' := T)
