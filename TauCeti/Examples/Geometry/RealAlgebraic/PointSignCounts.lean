@@ -96,7 +96,7 @@ theorem algHomSignCount_span_X_sq_sub_X_X_sq_sub_one_empty (τ : Fin 0 → SignT
 /-- Over an ordered field `k`, the Hermite query of `1` in the quotient by `(x² − y, y² − 1)` is
 `2` in every finite basis: the query sees the two points over a real closure, although the quotient
 has dimension `4` (`TauCeti.finrank_quotient_span_X_sq_sub_X_X_sq_sub_one`). -/
-theorem weightedHermiteQuery_one_span_X_sq_sub_X_X_sq_sub_one [LinearOrder k]
+theorem _root_.Module.Basis.weightedHermiteQuery_one_span_X_sq_sub_X_X_sq_sub_one [LinearOrder k]
     [IsStrictOrderedRing k] {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Module.Basis ι k (MvPolynomial (Fin 2) k ⧸
       (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)))) :
