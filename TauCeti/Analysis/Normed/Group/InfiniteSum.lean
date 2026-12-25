@@ -30,7 +30,7 @@ at or beyond `N` is bounded in norm by the tail `∑' k, ‖r (k + N)‖`
 (`TauCeti.norm_tsum_comp_le_tsum_norm_add`).
 
 For real weights `w` and families `a`, `b` in a seminormed group, convergence of `∑ ‖a‖² w` and
-`∑ ‖b‖² w` gives convergence of `∑ ‖a - b‖² w` (`TauCeti.summable_norm_sub_sq_mul`).
+`∑ ‖b‖² w` gives convergence of `∑ ‖a - b‖² w` (`Summable.norm_sub_sq_mul`).
 
 If the norms of the functions `u i` are bounded on a set `K` by the terms `g i` of a summable real
 series, then the series of suprema over `K` of these norms is summable
@@ -163,7 +163,8 @@ theorem norm_tsum_comp_le_tsum_norm_add {E : Type*} [SeminormedAddCommGroup E] {
   exact (summable_nat_add_iff (f := fun k ↦ ‖r k‖) N).2 hr
 
 /-- If `∑ ‖a‖² w` and `∑ ‖b‖² w` converge, then so does `∑ ‖a - b‖² w`. -/
-theorem summable_norm_sub_sq_mul {ι E : Type*} [SeminormedAddCommGroup E] {w : ι → ℝ} {a b : ι → E}
+theorem _root_.Summable.norm_sub_sq_mul {ι E : Type*}
+    [SeminormedAddCommGroup E] {w : ι → ℝ} {a b : ι → E}
     (ha : Summable fun j ↦ ‖a j‖ ^ 2 * w j) (hb : Summable fun j ↦ ‖b j‖ ^ 2 * w j) :
     Summable fun j ↦ ‖a j - b j‖ ^ 2 * w j := by
   refine Summable.of_norm_bounded ((ha.abs.add hb.abs).mul_left 2) fun j ↦ ?_

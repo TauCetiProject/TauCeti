@@ -55,7 +55,7 @@ theorem tsum_ofReal_norm_sub_mean_sq_mul_le_of_summable (hw : ∀ j, 0 ≤ w j)
     simpa only [ENNReal.toReal_ofReal (hnn g _)] using ENNReal.summable_toReal hfin
   have hsum (z : E) : Summable fun j ↦ ‖h j - z‖ ^ 2 * w j := by
     simpa only [sub_sub_sub_cancel_right] using
-      summable_norm_sub_sq_mul hsg (b := fun _ ↦ z - g) (hws.mul_left _)
+      hsg.norm_sub_sq_mul (b := fun _ ↦ z - g) (hws.mul_left _)
   rw [← ENNReal.ofReal_tsum_of_nonneg (hnn m) (hsum m),
     ← ENNReal.ofReal_tsum_of_nonneg (hnn g) (hsum g)]
   refine ENNReal.ofReal_le_ofReal ?_
@@ -64,7 +64,7 @@ theorem tsum_ofReal_norm_sub_mean_sq_mul_le_of_summable (hw : ∀ j, 0 ≤ w j)
     simp [hw0]
   -- The cross terms sum to `0`, since `∑ w • (h - m) = 0`.
   have hwh : Summable fun j ↦ w j • h j :=
-    summable_smul_of_summable_norm_sq_mul hws (by simpa using hsum 0)
+    hws.smul_of_summable_norm_sq_mul (by simpa using hsum 0)
   have hcross : HasSum (fun j ↦ w j • (h j - m)) 0 := by
     have h0 : (∑' j, w j) • m = ∑' j, w j • h j := by rw [hm, smul_inv_smul₀ hW]
     simpa only [smul_sub, h0, sub_self] using hwh.hasSum.sub (hws.hasSum.smul_const m)
@@ -103,7 +103,7 @@ theorem tsum_ofReal_norm_sub_mean_sq_mul_le (hw : ∀ j, 0 ≤ w j)
     simpa only [ENNReal.toReal_ofReal (mul_nonneg (sq_nonneg _) (hw _))] using
       ENNReal.summable_toReal hfin
   have hg2 : Summable fun j ↦ ‖g‖ ^ 2 * w j := by
-    simpa only [sub_sub_cancel] using summable_norm_sub_sq_mul hwh hs
+    simpa only [sub_sub_cancel] using hwh.norm_sub_sq_mul hs
   exact hws ((summable_mul_left_iff (by simpa using hg)).1 hg2)
 
 end TauCeti

@@ -42,7 +42,8 @@ families of automorphic forms.
 
 ## Main results
 
-* `MvPowerSeries.prod_pow_nonneg`: the rate `∏ i, s i ^ t i` is nonnegative.
+* `MvPowerSeries.prod_pow_nonneg`: the rate `∏ i, s i ^ t i` is nonnegative, and
+  `MvPowerSeries.nonneg_of_forall_prod_pow_nonneg` for the converse.
 * `MvPowerSeries.prod_pow_add`: the rate is multiplicative in the exponent.
 * `MvPowerSeries.prod_pow_single`: the rate of the exponent `single i n` is `s i ^ n`.
 * `MvPowerSeries.norm_coeff_monomial_le_prod_pow`: the bound of a monomial.
@@ -97,6 +98,12 @@ theorem prod_pow_add {c : σ → ℝ} (s t : σ →₀ ℕ) :
 theorem prod_pow_single {s : σ → ℝ} (i : σ) (n : ℕ) :
     (Finsupp.single i n).prod (s · ^ ·) = s i ^ n :=
   Finsupp.prod_single_index (pow_zero _)
+
+/-- If the geometric rate `∏ i, s i ^ t i` is nonnegative for every `t ≠ 0`, then so is every
+`s i`. -/
+theorem nonneg_of_forall_prod_pow_nonneg {s : σ → ℝ}
+    (h : ∀ t : σ →₀ ℕ, t ≠ 0 → 0 ≤ t.prod (s · ^ ·)) (i : σ) : 0 ≤ s i := by
+  simpa [prod_pow_single] using h (Finsupp.single i 1) (by simp)
 
 /-- Divisibility by `C π` bounds the coefficients after mapping to a seminormed ring,
 provided the coefficient homomorphism takes values in the closed unit ball. -/
@@ -174,16 +181,17 @@ theorem norm_coeff_pow_le_pow_mul_prod_pow (hs : ∀ i, 0 ≤ s i) {f : MvPowerS
 
 /-- The unit case of `MvPowerSeries.norm_coeff_pow_le_pow_mul_prod_pow`: if the coefficients of
 `f` are bounded by `∏ i, s i ^ t i`, so are those of `f ^ n`. -/
-theorem norm_coeff_pow_le_prod_pow (hs : ∀ i, 0 ≤ s i) {f : MvPowerSeries σ R}
+theorem norm_coeff_pow_le_prod_pow {f : MvPowerSeries σ R}
     (hf : ∀ t, ‖coeff t f‖ ≤ t.prod (s · ^ ·)) (n : ℕ) (t : σ →₀ ℕ) :
     ‖coeff t (f ^ n)‖ ≤ t.prod (s · ^ ·) := by
+  have hs := nonneg_of_forall_prod_pow_nonneg fun t _ ↦ (norm_nonneg _).trans (hf t)
   simpa only [one_pow, one_mul] using norm_coeff_pow_le_pow_mul_prod_pow hs (a := 1)
     (fun t ↦ (one_mul _).trans_ge (hf t)) n t
 
 /-- If the coefficients of `f` have norm at most `1`, so do those of `f ^ n`. -/
 theorem norm_coeff_pow_le_one {f : MvPowerSeries σ R} (hf : ∀ t, ‖coeff t f‖ ≤ 1) (n : ℕ)
     (t : σ →₀ ℕ) : ‖coeff t (f ^ n)‖ ≤ 1 := by
-  simpa using norm_coeff_pow_le_prod_pow (s := fun _ ↦ (1 : ℝ)) (fun _ ↦ zero_le_one)
+  simpa using norm_coeff_pow_le_prod_pow (s := fun _ ↦ (1 : ℝ))
     (fun t ↦ by simpa using hf t) n t
 
 omit [IsUltrametricDist R] in
@@ -260,10 +268,12 @@ variable [SeminormedRing R] [IsUltrametricDist R] {s : σ → ℝ}
 coefficients of `φ` satisfy `‖u⁻¹‖ ‖coeff t φ‖ ≤ ∏ i, s i ^ t i`. Then every coefficient of
 `invOfUnit φ u`, which is the inverse of `φ` when `u` is its constant coefficient
 (`MvPowerSeries.mul_invOfUnit`), is bounded by `‖u⁻¹‖ ∏ i, s i ^ t i`. -/
-theorem norm_coeff_invOfUnit_le_mul_prod_pow (hs : ∀ i, 0 ≤ s i) {φ : MvPowerSeries σ R}
-    {u : Rˣ} (hφ : ∀ t ≠ 0, ‖(↑u⁻¹ : R)‖ * ‖coeff t φ‖ ≤ t.prod (s · ^ ·)) (t : σ →₀ ℕ) :
+theorem norm_coeff_invOfUnit_le_mul_prod_pow {φ : MvPowerSeries σ R} {u : Rˣ}
+    (hφ : ∀ t ≠ 0, ‖(↑u⁻¹ : R)‖ * ‖coeff t φ‖ ≤ t.prod (s · ^ ·)) (t : σ →₀ ℕ) :
     ‖coeff t (invOfUnit φ u)‖ ≤ ‖(↑u⁻¹ : R)‖ * t.prod (s · ^ ·) := by
   classical
+  have hs := nonneg_of_forall_prod_pow_nonneg fun t ht ↦
+    (mul_nonneg (norm_nonneg _) (norm_nonneg _)).trans (hφ t ht)
   induction t using WellFoundedLT.induction with | _ t ih => ?_
   rw [coeff_invOfUnit]
   split_ifs with ht
@@ -291,10 +301,11 @@ theorem norm_coeff_invOfUnit_le_mul_prod_pow (hs : ∀ i, 0 ≤ s i) {φ : MvPow
 /-- The unit case of `MvPowerSeries.norm_coeff_invOfUnit_le_mul_prod_pow`: if `‖u⁻¹‖ ≤ 1` and the
 nonconstant coefficients of `φ` are bounded by `∏ i, s i ^ t i`, so are all coefficients of
 `invOfUnit φ u`. -/
-theorem norm_coeff_invOfUnit_le_prod_pow (hs : ∀ i, 0 ≤ s i) {φ : MvPowerSeries σ R} {u : Rˣ}
+theorem norm_coeff_invOfUnit_le_prod_pow {φ : MvPowerSeries σ R} {u : Rˣ}
     (hu : ‖(↑u⁻¹ : R)‖ ≤ 1) (hφ : ∀ t ≠ 0, ‖coeff t φ‖ ≤ t.prod (s · ^ ·)) (t : σ →₀ ℕ) :
-    ‖coeff t (invOfUnit φ u)‖ ≤ t.prod (s · ^ ·) :=
-  (norm_coeff_invOfUnit_le_mul_prod_pow hs
+    ‖coeff t (invOfUnit φ u)‖ ≤ t.prod (s · ^ ·) := by
+  have hs := nonneg_of_forall_prod_pow_nonneg fun t ht ↦ (norm_nonneg _).trans (hφ t ht)
+  exact (norm_coeff_invOfUnit_le_mul_prod_pow
     (fun t ht ↦ (mul_le_of_le_one_left (norm_nonneg _) hu).trans (hφ t ht)) t).trans
     (mul_le_of_le_one_left (prod_pow_nonneg hs t) hu)
 

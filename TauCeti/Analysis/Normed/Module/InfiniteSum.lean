@@ -78,7 +78,7 @@ For a sequence `g` in a real Banach space, convergence of `∑_d ‖g(d)‖ / �
 `∑_d g(d) / d` (`TauCeti.summable_inv_smul_of_summable_norm_div_sqrt`), by comparison of the
 weights `1 / d ≤ 1 / √d`. For real weights `w` and a family `h` in a real Banach space,
 convergence of `∑ w` and of `∑ ‖h‖² w` gives convergence of `∑ w • h`
-(`TauCeti.summable_smul_of_summable_norm_sq_mul`).
+(`Summable.smul_of_summable_norm_sq_mul`).
 -/
 
 public section
@@ -643,7 +643,8 @@ theorem summable_inv_smul_of_summable_norm_div_sqrt {E : Type*} [NormedAddCommGr
 
 /-- If the real weights `w` are summable and `∑ ‖h‖² w` converges, then the family `w • h` is
 summable. -/
-theorem summable_smul_of_summable_norm_sq_mul {ι E : Type*} [NormedAddCommGroup E]
+theorem _root_.Summable.smul_of_summable_norm_sq_mul {ι E : Type*}
+    [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {w : ι → ℝ} {h : ι → E} (hw : Summable w)
     (hwh : Summable fun j ↦ ‖h j‖ ^ 2 * w j) :
     Summable fun j ↦ w j • h j := by

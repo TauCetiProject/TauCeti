@@ -43,7 +43,7 @@ problem is a weighted least-squares problem over the constants, solved by the we
 
 * `TauCeti.latticeError_eq_zero_of_periodic`: a periodic predictand, such as the value of the
   field at an observed site, is predicted without error wherever the alias sum of `f` is nonzero.
-* `TauCeti.aestronglyMeasurable_sub_latticeError`: the predictor `H - latticeError f δ H` is almost
+* `MeasureTheory.AEStronglyMeasurable.sub_latticeError`: the predictor is almost
   everywhere strongly measurable if `f` and `H` are.
 * `TauCeti.latticeError_isMinimal`: for measurable `f ≥ 0`, `δ ≠ 0` and measurable `H` with
   `∫ ‖H‖² f < ∞`, the predictor `H - latticeError f δ H` is `2π/δ`-periodic in every coordinate,
@@ -118,7 +118,8 @@ theorem latticeError_eq_zero_of_periodic {ω : EuclideanSpace ℝ (Fin d)}
   rw [tsum_mul_right, mul_div_cancel_left₀ _ hW, sub_self]
 
 /-- The lattice predictor `H - latticeError f δ H` is almost everywhere strongly measurable. -/
-theorem aestronglyMeasurable_sub_latticeError (hfm : AEStronglyMeasurable f)
+theorem _root_.MeasureTheory.AEStronglyMeasurable.sub_latticeError
+    (hfm : AEStronglyMeasurable f)
     (hHm : AEStronglyMeasurable H) : AEStronglyMeasurable (H - latticeError f δ H) := by
   have hshift {φ : EuclideanSpace ℝ (Fin d) → ℂ} (hφ : AEStronglyMeasurable φ) (j : Fin d → ℤ) :
       AEStronglyMeasurable fun ω ↦ φ (ω + (2 * Real.pi / δ) • latticePoint j) :=
@@ -145,7 +146,7 @@ private theorem lintegral_ofReal_latticeError_le (hf : ∀ ω, 0 ≤ f ω)
   obtain ⟨s, -, hfold⟩ :=
     exists_lintegral_eq_setLIntegral_tsum_add_smul_latticePoint (ι := Fin d) hc
   have hsH := ae_summable_comp_add_smul_latticePoint hc hH
-  have hPm := aestronglyMeasurable_sub_latticeError (δ := δ) hfm hHm
+  have hPm := hfm.sub_latticeError (δ := δ) hHm
   have hper := sub_latticeError_add_smul_latticePoint f δ H
   set P := H - latticeError f δ H
   have hP (ω : EuclideanSpace ℝ (Fin d)) : latticeError f δ H ω = H ω - P ω := by
@@ -188,7 +189,7 @@ theorem latticeError_isMinimal (hf : ∀ ω, 0 ≤ f ω) (hfm : AEStronglyMeasur
   have hnonneg (Q : EuclideanSpace ℝ (Fin d) → ℂ) : 0 ≤ᵐ[volume] fun ω ↦ ‖Q ω‖ ^ 2 * f ω :=
     Eventually.of_forall fun ω ↦ mul_nonneg (sq_nonneg _) (hf ω)
   have hEm : AEStronglyMeasurable fun ω ↦ ‖latticeError f δ H ω‖ ^ 2 * f ω := by
-    refine (((hHm.sub (aestronglyMeasurable_sub_latticeError (δ := δ) hfm hHm)).norm.pow 2).mul
+    refine (((hHm.sub (hfm.sub_latticeError (δ := δ) hHm)).norm.pow 2).mul
       hfm).congr (Eventually.of_forall fun ω ↦ ?_)
     simp
   have hmin {G : EuclideanSpace ℝ (Fin d) → ℂ} :=

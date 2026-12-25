@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Linear.FullyFaithful
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Basic
+import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 
 /-!
 # Linear reconstruction from a split simple family
@@ -182,11 +183,10 @@ theorem mapped_incl_hom_ext {D : Type*} [Category D] [Preadditive D]
     (F : C ⥤ D) [F.Additive]
     {X : Model P} {Z : D} {f g : F.obj ((functor P S).obj X) ⟶ Z}
     (h : ∀ a (x : X.basis a), F.map (incl P S X a x) ≫ f =
-      F.map (incl P S X a x) ≫ g) : f = g := by
-  have hh : F.map (∑ a, ∑ x : X.basis a, proj P S X a x ≫ incl P S X a x) ≫ f =
-      F.map (∑ a, ∑ x : X.basis a, proj P S X a x ≫ incl P S X a x) ≫ g := by
-    simp only [Functor.map_sum, Functor.map_comp, Preadditive.sum_comp, Category.assoc, h]
-  simpa only [sum_proj_comp_incl, F.map_id, Category.id_comp] using hh
+      F.map (incl P S X a x) ≫ g) : f = g :=
+  F.hom_ext_of_sum_comp_eq_id (K := Σ a, X.basis a) (p := fun k ↦ proj P S X k.1 k.2)
+    (q := fun k ↦ incl P S X k.1 k.2)
+    (by rw [Fintype.sum_sigma]; exact sum_proj_comp_incl P S X) fun k ↦ h k.1 k.2
 
 /-- Realization acts on a basis inclusion by the corresponding row of its matrix. -/
 @[reassoc]
