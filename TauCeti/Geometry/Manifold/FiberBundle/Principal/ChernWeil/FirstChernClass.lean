@@ -48,10 +48,10 @@ integrals (`TauCeti.mem_exactForms_iff_areaHom_eq_zero`), so this determines the
 case without representing arbitrary homology classes by surfaces. Both sides are unchanged when the
 structure group is extended to the circle along `χ`. A circle bundle is the pullback of a Hopf
 bundle along a smooth map `f : M → CPⁿ⁺¹`
-(`TauCeti.ComplexProjectiveSpace.exists_contMDiff_equivariant_hopf`), both sides are natural, and
-the integrals of the curvature do not depend on the connection. On `CPⁿ⁺¹` every class is a multiple
-of the class of a line (`TauCeti.ComplexProjectiveSpace.exists_eq_zsmul_lineHomologyClass`), a
-smooth sphere.
+(`TauCeti.ComplexProjectiveSpace.eventually_exists_contMDiff_equivariant_hopf`), both sides are
+natural, and the integrals of the curvature do not depend on the connection. On `CPⁿ⁺¹` every class
+is a multiple of the class of a line
+(`TauCeti.ComplexProjectiveSpace.exists_eq_zsmul_lineHomologyClass`), a smooth sphere.
 
 **Consequences.** Suppose that some `ξ ∈ 𝔤` fixed by the adjoint action has `L_χ ξ = 1`. Then a
 closed two-form `σ` is the curvature form `c_χ(A)` of some connection on the given bundle `P`
@@ -177,7 +177,7 @@ private theorem areaHom_curvaturePairing_circle
       -(2 * π * (((TopCat.of M).singularKronecker ℤ 2
         (characterFirstChernClass P χ)).hom z).down) := by
   -- Classify `P` by an equivariant map `Φ` to a Hopf bundle, over a smooth map `f`.
-  obtain ⟨n, f, Φ, hΦ, hΦG, hΦf⟩ := exists_contMDiff_equivariant_hopf I P
+  obtain ⟨n, f, Φ, hΦ, hΦG, hΦf⟩ := (eventually_exists_contMDiff_equivariant_hopf I P).exists
   obtain ⟨A', hA'⟩ := exists_isConnectionForm (IB := 𝓘(ℝ, Fin (n + 1) → ℂ)) (IG := 𝓡 1)
     (G := Circle) (P := MapFiber (ComplexProjectiveSpace.mk (n + 1)))
   -- The area does not depend on the connection, so take the pullback `Φ^* A'`.

@@ -58,6 +58,8 @@ of classes with values in `ULift ℤ` can be computed in the cohomology ring wit
   maps induced by continuous maps.
 * `TopCat.uliftIntegralCohomologyEquiv_mem_range_singularCohomologyMap_iff`: a class is pulled
   back along a continuous map exactly when its reading in unit coefficients is.
+* `TopCat.singularKronecker_uliftIntegralCohomologyEquiv`: reading in unit coefficients preserves
+  the pairing with homology.
 -/
 
 public section
@@ -251,5 +253,34 @@ theorem uliftIntegralCohomologyEquiv_mem_range_singularCohomologyMap_iff {Y : To
   · rintro ⟨c, rfl⟩
     exact ⟨Y.uliftIntegralCohomologyEquiv n c,
       (uliftIntegralCohomologyEquiv_naturality X f n c).symm⟩
+
+/-- **Kronecker pairings through `TopCat.uliftIntegralCohomologyEquiv`**: evaluating the reading of
+an integral class `a` in unit coefficients on the reading of `z ∈ Hₙ(X; ULift ℤ)` in `Hₙ(X; ℤ)`
+(`TauCeti.uliftIntHomologyIso`) is evaluating `a` on `z`. -/
+theorem singularKronecker_uliftIntegralCohomologyEquiv (n : ℕ)
+    (a : X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n)
+    (z : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).obj X) :
+    (@TopCat.singularKronecker _ _ _ _ (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ)) X ℤ _
+        ModuleCat.instLinear n (X.uliftIntegralCohomologyEquiv n a)).hom
+          ((uliftIntHomologyIso X n).hom.hom z) =
+      ((X.singularKronecker ℤ n a).hom z).down := by
+  -- The two changes of chain coefficients `ULift ℤ ≅ ℤ` are mutually inverse.
+  have hid : uliftIntIso.hom ≫ integralCoeffIso.inv = 𝟙 (ModuleCat.of ℤ (ULift.{0} ℤ)) := by
+    ext x
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, LinearMap.id_apply]
+    rw [uliftIntIso_hom_apply, integralCoeffIso_inv_apply]
+  have h := congrArg (fun φ ↦ (φ.app X).hom z)
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).map_comp uliftIntIso.hom
+      integralCoeffIso.inv)
+  simp only [hid, CategoryTheory.Functor.map_id, NatTrans.id_app, ModuleCat.hom_id,
+    LinearMap.id_apply, NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  have hv := congrArg (fun g ↦ g.hom z) (singularKronecker_coefficient_naturality (k := ℤ) (X := X)
+    integralCoeffIso.hom n a)
+  rw [uliftIntegralCohomologyEquiv_apply, singularKronecker_integralCohomologyEquiv,
+    uliftIntHomologyIso_hom]
+  -- The Kronecker map on the left is by definition the composite of its two factors.
+  refine (congrArg _ h.symm).trans (hv.trans ?_)
+  exact integralCoeffIso_hom_apply _
 
 end TopCat
