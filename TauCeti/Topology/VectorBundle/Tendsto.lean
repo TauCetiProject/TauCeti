@@ -28,6 +28,8 @@ fibrewise linear structure, in the form in which the vectors are not the values 
 * `Bundle.tendsto_continuousLinearMapAt_comp`: linear maps `Φ i : G → E (x i)` from a
   finite-dimensional space which converge pointwise in the total space converge in operator norm
   when read in the preferred trivialization at `x₀`;
+* `Bundle.tendsto_mk_apply`: linear maps `Φ i : G → E (x i)` from a finite-dimensional space which
+  converge pointwise in the total space, applied to converging vectors of `G`, converge;
 * `Bundle.eventually_isInvertible_of_tendsto_mk_apply`: linear maps `Φ i : G → E (x i)` from a
   finite-dimensional space which converge pointwise to an isomorphism are eventually isomorphisms;
 * `Bundle.tendsto_of_tendsto_mk_apply`: coordinates in converging frames converge. If linear maps
@@ -129,6 +131,22 @@ theorem tendsto_continuousLinearMapAt_comp {Φ : ∀ i, G →L[𝕜] E (x i)} {�
   ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.1 fun v ↦
     (((trivializationAt F E x₀).tendsto_mk_nhds_mk_iff 𝕜
       (FiberBundle.mem_baseSet_trivializationAt F E x₀)).1 (hΦ v)).2
+
+omit [CompleteSpace 𝕜] in
+/-- **Converging frames applied to converging vectors converge.** If linear maps
+`Φ i : G → E (x i)` from a finite-dimensional space converge pointwise, in the total space, to
+`Φ₀ : G → E x₀`, and vectors `c i` of `G` converge to `c₀`, then `Φ i (c i)` converges to `Φ₀ c₀` in
+the total space. -/
+theorem tendsto_mk_apply {Φ : ∀ i, G →L[𝕜] E (x i)} {Φ₀ : G →L[𝕜] E x₀}
+    (hΦ : ∀ v, Tendsto (fun i ↦ TotalSpace.mk' F (x i) (Φ i v)) l
+      (𝓝 (TotalSpace.mk' F x₀ (Φ₀ v))))
+    {c : ι → G} {c₀ : G} (hc : Tendsto c l (𝓝 c₀)) :
+    Tendsto (fun i ↦ TotalSpace.mk' F (x i) (Φ i (c i))) l (𝓝 (TotalSpace.mk' F x₀ (Φ₀ c₀))) := by
+  have h₀ := FiberBundle.mem_baseSet_trivializationAt F E x₀
+  exact ((trivializationAt F E x₀).tendsto_mk_nhds_mk_iff 𝕜 h₀).2
+    ⟨(((trivializationAt F E x₀).tendsto_mk_nhds_mk_iff 𝕜 h₀).1 (hΦ 0)).1,
+      (isBoundedBilinearMap_apply.continuous.tendsto _).comp
+        ((tendsto_continuousLinearMapAt_comp hΦ).prodMk_nhds hc)⟩
 
 /-- **Invertibility is an open condition along converging frames.** If linear maps
 `Φ i : G → E (x i)` from a finite-dimensional space converge pointwise, in the total space, to an

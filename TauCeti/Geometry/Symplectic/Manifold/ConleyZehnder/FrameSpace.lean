@@ -33,9 +33,7 @@ with them: apply the construction to the lifts, and project.
 The topology is that of pointwise convergence of frames: `p ↦ p.frame v` is continuous into the
 tangent bundle for every vector `v` of `W`, and the topology is the coarsest with this property. As
 `W` is finite-dimensional, evaluation of frames is then continuous jointly in the frame and the
-vector (`TauCeti.SmoothTwoForm.SymplecticFrameSpace.continuous_totalSpaceMk_frame_apply`), and
-symplectic frames which converge at every fixed vector, applied to convergent vectors, converge
-(`TauCeti.SmoothTwoForm.SymplecticFrameSpace.tendsto_totalSpaceMk_frame_apply`).
+vector (`TauCeti.SmoothTwoForm.SymplecticFrameSpace.continuous_totalSpaceMk_frame_apply`).
 
 Linear symplectic maps `A` of `(W, ω₀)` act on frames by precomposition
 (`TauCeti.SmoothTwoForm.SymplecticFrameSpace.twist`), continuously in the frame and in `A`. Two
@@ -173,31 +171,6 @@ theorem continuous_totalSpaceMk_frame_apply [FiniteDimensional ℝ W] :
   continuous_totalSpaceMk_apply_of_forall (f := point)
     (φ := fun p : SymplecticFrameSpace σ ω₀ ↦ (p.frame : W →L[ℝ] TangentSpace I p.point))
     continuous_totalSpaceMk_frame
-
-/-- **Convergent symplectic frames applied to convergent vectors converge.** If symplectic frames
-`φ a` along `f` converge at every fixed vector to a symplectic frame `φ₀`, and vectors `v a`
-converge to `v₀`, then `φ a (v a)` converges to `φ₀ v₀` in the tangent bundle, for a
-finite-dimensional model. -/
-theorem tendsto_totalSpaceMk_frame_apply [FiniteDimensional ℝ W] {α : Type*} {l : Filter α}
-    {f : α → M} {φ : ∀ a, W ≃L[ℝ] TangentSpace I (f a)} {x : M} {φ₀ : W ≃L[ℝ] TangentSpace I x}
-    (hφω : ∀ᶠ a in l, ∀ v w, σ.eval₂ (f a) (φ a v) (φ a w) = ω₀ v w)
-    (hφ₀ω : ∀ v w, σ.eval₂ x (φ₀ v) (φ₀ w) = ω₀ v w)
-    (hφ : ∀ w, Tendsto (fun a ↦ (⟨f a, φ a w⟩ : TangentBundle I M)) l (𝓝 ⟨x, φ₀ w⟩))
-    {v : α → W} {v₀ : W} (hv : Tendsto v l (𝓝 v₀)) :
-    Tendsto (fun a ↦ (⟨f a, φ a (v a)⟩ : TangentBundle I M)) l (𝓝 ⟨x, φ₀ v₀⟩) := by
-  classical
-  -- Read the frames as points of the space of symplectic frames, where they are symplectic.
-  let P (a : α) : SymplecticFrameSpace σ ω₀ :=
-    if ha : ∀ v w, σ.eval₂ (f a) (φ a v) (φ a w) = ω₀ v w then ⟨f a, φ a, ha⟩ else ⟨x, φ₀, hφ₀ω⟩
-  have hP : ∀ᶠ a in l, ∀ w,
-      (⟨(P a).point, (P a).frame w⟩ : TangentBundle I M) = ⟨f a, φ a w⟩ := by
-    filter_upwards [hφω] with a ha w
-    have hPa : P a = ⟨f a, φ a, ha⟩ := dite_eq_left ha
-    rw [hPa]
-  have hPt : Tendsto P l (𝓝 ⟨x, φ₀, hφ₀ω⟩) :=
-    tendsto_nhds_iff.2 fun w ↦ (hφ w).congr' (hP.mono fun _ ha ↦ (ha w).symm)
-  exact ((continuous_totalSpaceMk_frame_apply.tendsto _).comp (hPt.prodMk_nhds hv)).congr'
-    (hP.mono fun a ha ↦ ha (v a))
 
 /-- A continuous map into the space of symplectic frames is a symplectic frame along the map of its
 points. -/

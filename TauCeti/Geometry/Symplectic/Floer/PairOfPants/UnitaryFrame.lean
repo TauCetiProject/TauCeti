@@ -13,7 +13,6 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Truncation
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame
-import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.VectorBundle.Complex.ThricePuncturedSphere
 
 /-!
@@ -54,11 +53,9 @@ linearized Floer equation on `S`.
 
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_unitary_frame_pairOfPants`: unitary
   frames with prescribed ends, up to a loop at the output.
-* `TauCeti.Floer.isPairOfPantsFrame_of_eq_ends`: if the frames `ψ_q` converge along the ends to
-  frames `ρ_q` along the asymptotic loops, a frame which agrees with them far out, up to a loop `g`
-  at the output, is a frame with asymptotic frames `ρ_0`, `ρ_1` and `ρ_∞ t ∘ g(-t)`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_isPairOfPantsFrame_unitary`: the resulting existence
-  of `Cⁿ` unitary frames with asymptotic frames (`TauCeti.Floer.IsPairOfPantsFrame`).
+  of `Cⁿ` unitary frames with asymptotic frames (`TauCeti.Floer.IsPairOfPantsFrame`), through
+  `TauCeti.Floer.isPairOfPantsFrame_of_eq_ends`.
 
 ## References
 
@@ -374,7 +371,7 @@ omit [FiniteDimensional ℝ E] in
 `u : S → M`, and `ψ` a `Cⁿ` unitary frame beyond the height `T` of the end `q`. Then `χ₁` can be
 changed beyond the height `T` of that end to a `Cⁿ` unitary frame `χ` with `χ z = ψ z ∘ g(t)` beyond
 the height `T' > T`, for the angular coordinate `t` and a `Cⁿ` loop `g` of unitary automorphisms. -/
-private theorem exists_contMDiffOn_unitary_frame_eq_comp_loop (h : σ.IsNondegenerate) (q : Puncture)
+private theorem exists_contMDiffOn_unitary_frame_eq_comp_loop (q : Puncture)
     (hT : 0 ≤ T) (hTT' : T < T') {χ₁ ψ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
     (hχ₁ : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent n
       (fun p : (ℝ × ℝ) × F ↦ (⟨u p.1, χ₁ p.1 p.2⟩ : TangentBundle I M))
@@ -401,8 +398,8 @@ private theorem exists_contMDiffOn_unitary_frame_eq_comp_loop (h : σ.IsNondegen
   classical
   have hS {z : ℝ × ℝ} (hz : z ∈ endRegion q T) : z ∈ thricePuncturedSphereReal :=
     mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord (hT.trans_lt (mem_endRegion.1 hz).2)
-  obtain ⟨k, hk, hkn⟩ := h.exists_contMDiffAt_unitary_frame_change (isOpen_endRegion q T)
-    (hχ₁.mono (prod_mono_left fun _ hz ↦ hS hz)) (fun z hz ↦ hχ₁J z (hS hz))
+  obtain ⟨k, hk, hkn⟩ := SmoothTwoForm.exists_contMDiffAt_unitary_frame_change
+    (isOpen_endRegion q T) (hχ₁.mono (prod_mono_left fun _ hz ↦ hS hz)) (fun z hz ↦ hχ₁J z (hS hz))
     (fun z hz ↦ hχ₁σ z (hS hz)) hψ (fun z hz ↦ hψJ z (mem_endRegion.1 hz).2)
     fun z hz ↦ hψσ z (mem_endRegion.1 hz).2
   -- Read `k` on the cylinder at the clamped height `p s`, so that it is constant in `s ≥ T'`.
@@ -493,7 +490,7 @@ theorem SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_unitary_frame_pairOfPan
   obtain ⟨χ₁, hχ₁, hχ₁J, hχ₁σ, hχ₁ψ⟩ :=
     exists_contMDiffOn_unitary_frame_eq_input h hu hJ hJs hT hTT' hψ hψJ hψσ
   obtain ⟨χ, g, hχ, hχJ, hχσ, hχχ₁, hg, hg1, hχg⟩ :=
-    exists_contMDiffOn_unitary_frame_eq_comp_loop h .inf hT hTT' hχ₁ hχ₁J hχ₁σ (hψ .inf)
+    exists_contMDiffOn_unitary_frame_eq_comp_loop .inf hT hTT' hχ₁ hχ₁J hχ₁σ (hψ .inf)
       (hψJ .inf) (hψσ .inf)
   refine ⟨χ, g, hχ, hχJ, hχσ, fun q hq z hz ↦ ?_, hg, hg1, hχg⟩
   rw [hχχ₁ z ((fst_positiveEndCoord_nonpos_of_ne hq ((hT.trans_lt hTT').trans_le hz)).trans hT),
@@ -505,87 +502,14 @@ section Asymptotic
 
 variable {y : Puncture → M} {γ : ∀ q, Path (y q) (y q)}
 
-omit [FiniteDimensional ℝ E] in
-/-- **Asymptotics of a frame with prescribed ends.** Let `χ` be a continuous symplectic frame along
-a map `u : S → M` of the pair of pants. Suppose that beyond the height `T` it agrees on the input
-ends with families `ψ_q`, and on the output end with `ψ_∞ z ∘ g(t)`, for the angular coordinate `t`
-of the positive end coordinates and a continuous family `g` of symplectic automorphisms of the model
-of period one. If the `ψ_q` converge along the ends to symplectic frames `ρ_q` along the loops
-`γ_q`, then `χ` is a frame with asymptotic frames `ρ_0`, `ρ_1` and `t ↦ ρ_∞ t ∘ g(-t)`. The sign is
-there because the end chart of the output end and its positive end coordinates have opposite angular
-coordinates. -/
-theorem Floer.isPairOfPantsFrame_of_eq_ends {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    [FiniteDimensional ℝ W] {ω₀ : SymplecticForm W} {χ : ∀ z, W ≃L[ℝ] TangentSpace I (u z)}
-    {ψ : Puncture → ∀ z, W ≃L[ℝ] TangentSpace I (u z)} {g : ℝ → W ≃L[ℝ] W}
-    {ρ ρ' : ∀ q (t : unitInterval), W ≃L[ℝ] TangentSpace I (γ q t)}
-    (hχ : ContinuousOn (fun p : (ℝ × ℝ) × W ↦ (⟨u p.1, χ p.1 p.2⟩ : TangentBundle I M))
-      (thricePuncturedSphereReal ×ˢ univ))
-    (hχσ : ∀ z ∈ thricePuncturedSphereReal, ∀ v w, σ.eval₂ (u z) (χ z v) (χ z w) = ω₀ v w)
-    (hχψ : ∀ q, q ≠ .inf → ∀ z, T ≤ (positiveEndCoord q z).1 → χ z = ψ q z)
-    (hχg : ∀ z, T ≤ (positiveEndCoord .inf z).1 → ∀ v,
-      χ z v = ψ .inf z (g (positiveEndCoord .inf z).2 v))
-    (hg : ∀ v, Continuous fun t ↦ g t v) (hg1 : Function.Periodic g 1)
-    (hgω : ∀ t v w, ω₀ (g t v) (g t w) = ω₀ v w)
-    (hρ : ∀ q, SmoothTwoForm.IsSymplecticFrame σ ω₀ (γ q) (ρ q))
-    (hψ_input : ∀ q, q ≠ .inf → ∀ (t : unitInterval) v,
-      Tendsto (fun z ↦ (⟨u (endChart q z), ψ q (endChart q z) v⟩ : TangentBundle I M))
-        (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 ⟨γ q t, ρ q t v⟩))
-    (hψ_output : ∀ (t : unitInterval) v,
-      Tendsto (fun z ↦ (⟨u (endChart .inf z), ψ .inf (endChart .inf z) v⟩ : TangentBundle I M))
-        (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 ⟨γ .inf t, ρ .inf t v⟩))
-    (hρ' : ∀ q, q ≠ .inf → ρ' q = ρ q) (hρ'g : ∀ t v, ρ' .inf t v = ρ .inf t (g (-t) v)) :
-    IsPairOfPantsFrame σ ω₀ u γ χ ρ' := by
-  classical
-  refine ⟨hχ, hχσ, fun q ↦ ?_, fun q hq t v ↦ ?_, fun t v ↦ ?_⟩
-  · by_cases hq : q = .inf
-    · subst hq
-      have hgc : Continuous fun t : unitInterval ↦ (g (-t) : W →L[ℝ] W) :=
-        continuous_clm_apply.2 fun v ↦ (hg v).comp (by fun_prop)
-      have h := (hρ .inf).trans_of_continuous hgc fun t ↦ hgω (-t)
-      rwa [show ρ' .inf = fun t : unitInterval ↦ (g (-t)).trans (ρ .inf t) from
-        funext fun t ↦ ContinuousLinearEquiv.ext (funext (hρ'g t))]
-    · exact hρ' q hq ▸ hρ q
-  · rw [hρ' q hq]
-    refine (hψ_input q hq t v).congr' ?_
-    filter_upwards [(eventually_ge_atTop T).prod_inl (𝓝 (t : ℝ))] with z hz
-    rw [hχψ q hq]
-    simpa [Puncture.endSign_eq_one hq] using hz
-  · have hfar : ∀ᶠ z : ℝ × ℝ in atBot ×ˢ 𝓝 (t : ℝ),
-        0 < (positiveEndCoord .inf (endChart .inf z)).1 ∧
-          T ≤ (positiveEndCoord .inf (endChart .inf z)).1 := by
-      filter_upwards [((eventually_lt_atBot 0).and (eventually_le_atBot (-T))).prod_inl
-        (𝓝 (t : ℝ))] with z hz
-      rw [fst_positiveEndCoord_endChart, Puncture.endSign_inf]
-      constructor <;> linarith [hz.1, hz.2]
-    have hgt : Tendsto (fun z : ℝ × ℝ ↦ g (-z.2) v) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (g (-t) v)) :=
-      (((hg v).comp continuous_neg).tendsto _).comp tendsto_snd
-    rw [hρ'g]
-    refine (SmoothTwoForm.SymplecticFrameSpace.tendsto_totalSpaceMk_frame_apply ?_
-      ((hρ .inf).apply_apply t) (hψ_output t) hgt).congr' ?_
-    · -- Far out on the output end `ψ` consists of symplectic frames, as `χ` and `g` do.
-      filter_upwards [hfar] with z hz v w
-      have hsymm (v : W) : ψ .inf (endChart .inf z) v =
-          χ (endChart .inf z) ((g (positiveEndCoord .inf (endChart .inf z)).2).symm v) := by
-        rw [hχg _ hz.2, ContinuousLinearEquiv.apply_symm_apply]
-      rw [hsymm, hsymm, hχσ _ (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord hz.1),
-        ← hgω (positiveEndCoord .inf (endChart .inf z)).2, ContinuousLinearEquiv.apply_symm_apply,
-        ContinuousLinearEquiv.apply_symm_apply]
-    · filter_upwards [hfar] with z hz
-      -- The loop is read at the angular coordinate `-t`, up to an integer.
-      obtain ⟨m, hm⟩ := exists_positiveEndCoord_positiveEndChart .inf (-z)
-      have hz' : positiveEndChart .inf (-z) = endChart .inf z := by simp [positiveEndChart_apply]
-      have hgz : g (positiveEndCoord .inf (endChart .inf z)).2 = g (-z.2) := by
-        rw [← hz', hm]
-        simpa using hg1.int_mul m (-z.2)
-      rw [hχg _ hz.2, hgz]
-
 /-- **Existence of unitary frames with asymptotic frames along a pair of pants.** In the situation
 of `TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_unitary_frame_pairOfPants`, suppose
 that the given frames `ψ_q` converge along the ends to symplectic frames `ρ_q` along loops `γ_q`.
 Then `u` has a `Cⁿ` frame `χ`, complex linear for `J`, which is a symplectic frame with asymptotic
 frames in the sense of `TauCeti.Floer.IsPairOfPantsFrame`. Its asymptotic frames are `ρ_0` and `ρ_1`
 at the inputs and `t ↦ ρ_∞ t ∘ g(-t)` at the output, for a `Cⁿ` loop `g` of unitary automorphisms.
--/
+Beyond the height `T'` the frame `χ` is `ψ_q` on the input ends and `ψ_∞ z ∘ g(t)` on the output
+end, for the angular coordinate `t` of the positive end coordinates. -/
 theorem SmoothTwoForm.IsNondegenerate.exists_isPairOfPantsFrame_unitary
     [T2Space M] [SigmaCompactSpace M]
     (h : σ.IsNondegenerate) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal)
@@ -616,7 +540,10 @@ theorem SmoothTwoForm.IsNondegenerate.exists_isPairOfPantsFrame_unitary
       (∀ z ∈ thricePuncturedSphereReal, ∀ v, χ z (Complex.I • v) = J z (χ z v)) ∧
       IsPairOfPantsFrame σ (imInnerSymplecticForm F) u γ χ ρ' ∧
       (∀ q, q ≠ .inf → ρ' q = ρ q) ∧ (∀ t v, ρ' .inf t v = ρ .inf t (g (-t) v)) ∧
-      (∀ v, ContDiff ℝ n fun t ↦ g t v) ∧ Function.Periodic g 1 := by
+      (∀ v, ContDiff ℝ n fun t ↦ g t v) ∧ Function.Periodic g 1 ∧
+      (∀ q, q ≠ .inf → ∀ z, T' ≤ (positiveEndCoord q z).1 → χ z = ψ q z) ∧
+      ∀ z, T' ≤ (positiveEndCoord .inf z).1 → ∀ v,
+        χ z v = ψ .inf z (g (positiveEndCoord .inf z).2 v) := by
   classical
   obtain ⟨χ, g, hχ, hχJ, hχσ, hχψ, hg, hg1, hχg⟩ :=
     h.exists_contMDiffOn_unitary_frame_pairOfPants hu hJ hJs hT hTT' hψ hψJ hψσ
@@ -626,7 +553,7 @@ theorem SmoothTwoForm.IsNondegenerate.exists_isPairOfPantsFrame_unitary
     if q = .inf then (G (-t)).trans (ρ q t) else ρ q t
   have hρ' (q : Puncture) (hq : q ≠ .inf) : ρ' q = ρ q := funext fun t ↦ ite_eq_right hq
   have hρ'g (t : unitInterval) (v : F) : ρ' .inf t v = ρ .inf t (g (-t) v) := by simp [ρ', hG]
-  refine ⟨χ, ρ', g, hχ, hχJ, ?_, hρ', hρ'g, hg, hg1⟩
+  refine ⟨χ, ρ', g, hχ, hχJ, ?_, hρ', hρ'g, hg, hg1, hχψ, hχg⟩
   refine Floer.isPairOfPantsFrame_of_eq_ends (T := T') (ψ := ψ) (g := G) hχ.continuousOn
     (fun z hz v w ↦ ?_) hχψ (fun z hz v ↦ ?_) (fun v ↦ ?_) (fun t ↦ ?_) (fun t v w ↦ ?_) hρ hψ_input
     hψ_output hρ' fun t v ↦ ?_
