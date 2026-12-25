@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Fourier.ExpNegAbs
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 import TauCeti.MeasureTheory.Function.Sign
 
 /-!
@@ -22,7 +23,8 @@ For a real function integrable against the Poisson measure, the imaginary part o
 `(π i)⁻¹ ∫ f (t) / (t - z) dt` at `z = x + i y` is the conjugate Poisson integral
 `(Q_y ∗ f) (x)` (`TauCeti.im_upperHalfPlaneSchwarzIntegralFunNormalized`).
 
-For `y > 0` the kernel is square integrable, and its `L²` Fourier transform is
+For `y ≠ 0` the kernel lies in `Lᵖ` for every `1 < p ≤ ∞`
+(`TauCeti.memLp_conjugatePoissonKernel_ofReal`). For `y > 0` its `L²` Fourier transform is
 `-i sign ξ e^{-2π y |ξ|}` (`TauCeti.fourier_conjugatePoissonKernel`). The proof computes the
 inverse Fourier integral of this integrable function, which is `Q_y` at every point, and applies
 Fourier inversion on `L²`.
@@ -33,6 +35,7 @@ Fourier inversion on `L²`.
 
 ## Main results
 
+* `TauCeti.memLp_conjugatePoissonKernel_ofReal`: `Q_y ∈ Lᵖ` for `y ≠ 0` and `1 < p ≤ ∞`.
 * `inv_ofReal_sub_eq_pi_mul_neg_conjugatePoissonKernel_add_I_mul_upperHalfPlanePoissonKernel`:
   the splitting of the Cauchy kernel.
 * `TauCeti.im_upperHalfPlaneSchwarzIntegralFunNormalized`: the imaginary part of the Cauchy
@@ -56,7 +59,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex
-open scoped Real NNReal FourierTransform
+open scoped Real NNReal ENNReal FourierTransform
 
 namespace TauCeti
 
@@ -94,6 +97,38 @@ theorem conjugatePoissonKernel_zero_left (x : ℝ) :
 theorem measurable_conjugatePoissonKernel (y : ℝ) : Measurable (conjugatePoissonKernel y) := by
   unfold conjugatePoissonKernel
   fun_prop
+
+/-- At nonzero height the complex-valued conjugate Poisson kernel belongs to `Lᵖ` for every
+exponent `1 < p ≤ ∞`, since it is bounded by a multiple of `(1 + x ^ 2) ^ (-1 / 2)`. -/
+theorem memLp_conjugatePoissonKernel_ofReal {y : ℝ} (hy : y ≠ 0) {p : ℝ≥0∞} (hp : 1 < p) :
+    MemLp (fun x ↦ (conjugatePoissonKernel y x : ℂ)) p := by
+  have hm : AEStronglyMeasurable (fun x ↦ (conjugatePoissonKernel y x : ℂ)) :=
+    (measurable_conjugatePoissonKernel y).complex_ofReal.aestronglyMeasurable
+  have hy' : 0 < |y| := abs_pos.2 hy
+  have hle (x : ℝ) : ‖(conjugatePoissonKernel y x : ℂ)‖ ≤
+      π⁻¹ * (|y|⁻¹ + 1) * (1 + ‖x‖ ^ 2) ^ (-1 / 2 : ℝ) := by
+    have hd : 0 < |x| ^ 2 + |y| ^ 2 := by positivity
+    have h₁ : |x| / (|x| ^ 2 + |y| ^ 2) ≤ |y|⁻¹ := by
+      rw [div_le_iff₀ hd, inv_mul_eq_div, le_div_iff₀ hy']
+      nlinarith [sq_nonneg (|x| - |y|), sq_nonneg |x|, sq_nonneg |y|]
+    have h₂ : |x| / (|x| ^ 2 + |y| ^ 2) * |x| ≤ 1 := by
+      rw [div_mul_eq_mul_div, div_le_one hd]
+      nlinarith [sq_nonneg |y|]
+    have h₃ : √(1 + |x| ^ 2) ≤ 1 + |x| :=
+      Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [abs_nonneg x]⟩
+    rw [norm_real, Real.norm_eq_abs, Real.norm_eq_abs, conjugatePoissonKernel_def, abs_mul,
+      abs_of_pos (inv_pos.2 Real.pi_pos), abs_div, ← sq_abs x, ← sq_abs y, abs_of_pos hd, mul_assoc,
+      neg_div, Real.rpow_neg (by positivity), ← Real.sqrt_eq_rpow, ← div_eq_mul_inv]
+    refine mul_le_mul_of_nonneg_left ((le_div_iff₀ (by positivity)).2 ?_) (by positivity)
+    calc |x| / (|x| ^ 2 + |y| ^ 2) * √(1 + |x| ^ 2)
+        ≤ |x| / (|x| ^ 2 + |y| ^ 2) * (1 + |x|) := by gcongr
+      _ ≤ |y|⁻¹ + 1 := by linarith
+  rcases eq_or_ne p ∞ with rfl | hp'
+  · refine memLp_top_of_bound hm (π⁻¹ * (|y|⁻¹ + 1)) (.of_forall fun x ↦ (hle x).trans ?_)
+    exact mul_le_of_le_one_right (by positivity)
+      (Real.rpow_le_one_of_one_le_of_nonpos (by nlinarith [sq_nonneg ‖x‖]) (by norm_num))
+  · refine memLp_of_norm_le_mul_rpow_neg_one_add_norm_sq (s := 1) ?_ hm hle
+    simpa using ENNReal.toReal_strict_mono hp' hp
 
 /-- **The Cauchy kernel splits into the two Poisson kernels**:
 `1 / (t - (x + i y)) = π (-Q_y (x - t) + i P (x + i y, t))` for real `x`, `y`, `t`. -/
@@ -173,6 +208,8 @@ theorem fourier_conjugatePoissonKernel {y : ℝ≥0} (hy : 0 < y) :
       ⇑(𝓕 (h.toLp _) : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume]
         fun ξ ↦ -I * Real.sign ξ * cexp (-(2 * π * y * |ξ|)) := by
   have ha : 0 < 2 * π * (y : ℝ) := by positivity
+  have hQ : MemLp (fun x ↦ (conjugatePoissonKernel y x : ℂ)) 2 :=
+    memLp_conjugatePoissonKernel_ofReal (NNReal.coe_ne_zero.2 hy.ne') ENNReal.one_lt_two
   set g : ℝ → ℂ := fun ξ ↦ -I * Real.sign ξ * cexp (-(2 * π * y * |ξ|))
   have hge : g = fun ξ ↦ -I * ((Real.sign ξ : ℂ) * (Real.exp (-(2 * π * y * |ξ|)) : ℂ)) := by
     funext ξ
@@ -191,15 +228,9 @@ theorem fourier_conjugatePoissonKernel {y : ℝ≥0} (hy : 0 < y) :
     filter_upwards [hg.coeFn_fourierInv_toLp hg₂] with x hx
     rw [hx]
     exact fourierInv_neg_I_mul_sign_mul_exp_eq_conjugatePoissonKernel (by exact_mod_cast hy) x
-  have hQ : MemLp (fun x ↦ (conjugatePoissonKernel y x : ℂ)) 2 := (Lp.memLp _).ae_eq hinv
   refine ⟨hQ, ?_⟩
   have hL : hQ.toLp _ = 𝓕⁻ (hg₂.toLp g) := Lp.ext (hQ.coeFn_toLp.trans hinv.symm)
   rw [hL, FourierInvPair.fourier_fourierInv_eq]
   exact hg₂.coeFn_toLp
-
-/-- At positive height the complex-valued conjugate Poisson kernel belongs to `L²`. -/
-theorem memLp_conjugatePoissonKernel {y : ℝ≥0} (hy : 0 < y) :
-    MemLp (fun x ↦ (conjugatePoissonKernel y x : ℂ)) 2 :=
-  (fourier_conjugatePoissonKernel hy).elim fun h _ ↦ h
 
 end TauCeti
