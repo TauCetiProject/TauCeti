@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.ModTwo
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.ModTwo
 import TauCeti.Geometry.Euclidean.SphericalCode.KissingNumbers
 import TauCeti.Geometry.Euclidean.SphericalCode.MinimalVectors
-import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Covolume
 import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.InnerProduct
 
 /-!
@@ -81,51 +80,8 @@ public section
 namespace TauCeti
 
 open IntegralLattice
-open scoped InnerProductSpace
 
 /-! ### Minimal vectors -/
-
-/-- The minimal vectors of the Leech lattice are realised as a spherical code of `196560` points
-in `ℝ²⁴` with inner-product bound `1 / 2`, in which a given minimal vector `v` becomes a point
-`p` such that the minimal vectors `w` with `⟨v, w⟩ = t` become the points with inner product
-`t / 4` with `p`. -/
-private theorem exists_isSphericalCode_forall_ncard_eq_card_filter {v : leechLattice}
-    (hv : v ∈ leechLattice.vectorsOfNorm 4) :
-    ∃ C : Finset (EuclideanSpace ℝ (Fin 24)), IsSphericalCode C (1 / 2) ∧ C.card = 196560 ∧
-      ∃ p ∈ C, ∀ t : ℤ,
-        {w ∈ leechLattice.vectorsOfNorm 4 | leechLattice.integralForm v w = t}.ncard =
-          (C.filter fun y ↦ ⟪p, y⟫_ℝ = t / 4).card := by
-  classical
-  -- A realisation of the lattice in `ℝ²⁴`, carrying the form to the inner product.
-  obtain ⟨n, hn, φ, hφ, hφi⟩ : ∃ n, n = 24 ∧ ∃ φ : leechLattice →ₗ[ℤ] EuclideanSpace ℝ (Fin n),
-      (∀ x y, ⟪φ x, φ y⟫_ℝ = leechLattice.integralForm x y) ∧ Function.Injective φ := by
-    obtain ⟨φ, hφ, -⟩ := isPosDef_leechLattice.exists_realization
-    exact ⟨_, finrank_leechLattice, φ, hφ, injective_of_inner_eq hφ⟩
-  subst hn
-  have hS := isPosDef_leechLattice.finite_vectorsOfNorm 4
-  -- The realisation, rescaled by `1 / 2`.
-  have hg : Function.Injective fun x ↦ (2 : ℝ)⁻¹ • φ x := fun x y hxy ↦
-    hφi <| smul_right_injective _ (inv_ne_zero two_ne_zero) hxy
-  have hgi (x y : leechLattice) :
-      ⟪(2 : ℝ)⁻¹ • φ x, (2 : ℝ)⁻¹ • φ y⟫_ℝ = leechLattice.integralForm x y / 4 := by
-    rw [real_inner_smul_left, real_inner_smul_right, hφ]
-    ring
-  refine ⟨hS.toFinset.image fun x ↦ (2 : ℝ)⁻¹ • φ x, ?_, ?_, _,
-    Finset.mem_image_of_mem _ (hS.mem_toFinset.mpr hv), fun t ↦ ?_⟩
-  · refine isPosDef_leechLattice.isSphericalCode_image_of_inner_eq (fun x y ↦ ?_) fun x hx ↦ ?_
-    · rw [hgi, minimum_leechLattice, Nat.cast_ofNat]
-    · rw [minimum_leechLattice, Nat.cast_ofNat]
-      refine ⟨hS.mem_toFinset.mp hx, fun h0 ↦ ?_⟩
-      rw [Set.mem_singleton_iff.mp h0] at hx
-      simp at hx
-  · rw [Finset.card_image_of_injective _ hg, ← Set.ncard_eq_toFinset_card _ hS,
-      ncard_vectorsOfNorm_four_leechLattice]
-  · rw [Finset.filter_image, Finset.card_image_of_injective _ hg, ← Set.ncard_coe_finset]
-    have h4 (w : leechLattice) : (leechLattice.integralForm v w : ℝ) / 4 = (t : ℝ) / 4 ↔
-        leechLattice.integralForm v w = t := by
-      rw [div_left_inj₀ (by norm_num), Int.cast_inj]
-    refine congrArg Set.ncard (Set.ext fun w ↦ ?_)
-    simp only [Finset.coe_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, hgi, h4]
 
 /-- The distribution of the inner products of the minimal vectors of the Leech lattice with a
 given minimal vector `v`: the five counts for the inner products `-2`, `-1`, `0`, `1`, `2`. -/
@@ -136,7 +92,14 @@ private theorem ncard_setOf_integralForm_eq {v : leechLattice}
       {w ∈ leechLattice.vectorsOfNorm 4 | leechLattice.integralForm v w = 0}.ncard = 93150 ∧
       {w ∈ leechLattice.vectorsOfNorm 4 | leechLattice.integralForm v w = 1}.ncard = 47104 ∧
       {w ∈ leechLattice.vectorsOfNorm 4 | leechLattice.integralForm v w = 2}.ncard = 4600 := by
-  obtain ⟨C, hC, hcard, p, hp, h⟩ := exists_isSphericalCode_forall_ncard_eq_card_filter hv
+  -- The nonzero minimal vectors are the vectors of norm `4`.
+  have hS : leechLattice.vectorsOfNorm 4 \ {0} = leechLattice.vectorsOfNorm 4 :=
+    Set.sdiff_singleton_eq_self (by simp)
+  obtain ⟨C, hC, hcard, h⟩ :=
+    isPosDef_leechLattice.exists_isSphericalCode_forall_ncard_eq_card_filter (n := 24) (by simp)
+  simp only [minimum_leechLattice, Nat.cast_ofNat, hS] at h
+  rw [kissingNumber_leechLattice] at hcard
+  obtain ⟨p, hp, h⟩ := h v hv
   obtain ⟨-, h₁, h₂, h₃, h₄, h₅⟩ := (hC.inner_of_card_eq_196560 hcard).2 p hp
   refine ⟨(h (-2)).trans ?_, (h (-1)).trans ?_, (h 0).trans ?_, (h 1).trans ?_,
     (h 2).trans ?_⟩
@@ -265,7 +228,7 @@ private theorem two_mul_ncard_setOf_mk_add_mem_normClassesModTwo {v : leechLatti
     {c | (Submodule.Quotient.mk v : QuotSMulTop (2 : ℤ) leechLattice) + c ∈
       leechLattice.normClassesModTwo ((8 - 2 * a : ℤ) : ℚ)}
   refine h.symm.trans (congrArg Set.ncard (Set.ext fun w ↦ ?_))
-  change w ∈ leechLattice.vectorsOfNorm 4 ∧ _ ↔ w ∈ leechLattice.vectorsOfNorm 4 ∧ _
+  rw [Set.mem_sep_iff, Set.mem_sep_iff]
   refine and_congr_right fun hw ↦
     (mk_add_mk_mem_normClassesModTwo_leechLattice_iff hv hw (by omega)).trans ?_
   constructor <;> intro h' <;> omega
