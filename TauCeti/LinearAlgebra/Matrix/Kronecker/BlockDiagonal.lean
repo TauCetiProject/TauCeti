@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 import TauCeti.Data.Matrix.Block
+import TauCeti.Data.Matrix.DiagonalBlocks
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
@@ -34,10 +35,9 @@ over the index of the other factor alone.
   of `(P * (blockDiagonal u ⊗ₖ A)) * ((blockDiagonal u' ⊗ₖ A') * S)` cancels `u` and `u'` and
   reduces to the blockwise pairing
   `∑ x : m × o, (fun l ↦ P i (x, l)) ⬝ᵥ ((A * A') *ᵥ fun l ↦ S (x, l) j)`.
-* `Matrix.sum_blockDiagonal'_smul`: a row of a block-diagonal matrix, applied to a family of
-  vectors, only involves the block of the row's label. `Matrix.sum_blockDiagonal'_kronecker_smul`
-  is the case of Kronecker blocks `A e ⊗ₖ B e`, and
-  `Matrix.sum_blockDiagonal'_kronecker_one_smul` and
+* `Matrix.sum_blockDiagonal'_kronecker_smul`: the block-diagonal matrix of Kronecker blocks
+  `blockDiagonal' fun e ↦ A e ⊗ₖ B e`, applied to a family of vectors, only involves the block of
+  the row's label `e`. `Matrix.sum_blockDiagonal'_kronecker_one_smul` and
   `Matrix.sum_blockDiagonal'_one_kronecker_smul` are the cases in which one of the two factors is
   an identity matrix.
 * `Matrix.mul_blockDiagonal'_one_kronecker_apply`, `Matrix.mul_blockDiagonal'_kronecker_one_apply`,
@@ -58,10 +58,9 @@ Copyright 2026 Anthropic, PBC),
 `edgewise_mul`, `edgewise_mulVec`, `pairingMap_mul_nearInverse_apply`), generalized from
 `CommRing` and `GL H O` to `[NonUnitalCommSemiring R]` / `[CommSemiring R]`, rectangular block
 matrices, arbitrary one-sided inverse pairs `∀ k, u k * u' k = 1`, and distinct outer index types
-`E`, `E'`. The lemmas `Matrix.sum_blockDiagonal'_smul`,
-`Matrix.sum_blockDiagonal'_kronecker_one_smul` and `Matrix.sum_blockDiagonal'_one_kronecker_smul`,
-and `Matrix.sum_blockDiagonal'_kronecker_smul` with the results after it, are original to Tau Ceti
-and are not adapted from `grh-lean`.
+`E`, `E'`. The lemmas `Matrix.sum_blockDiagonal'_kronecker_one_smul` and
+`Matrix.sum_blockDiagonal'_one_kronecker_smul`, and `Matrix.sum_blockDiagonal'_kronecker_smul` with
+the results after it, are original to Tau Ceti and are not adapted from `grh-lean`.
 -/
 
 public section
@@ -100,15 +99,6 @@ theorem blockDiagonal'_scalar_kronecker_scalar [Fintype o] {m n : o → Type*} [
   simp only [scalar_apply, diagonal_kronecker_diagonal, blockDiagonal'_diagonal, h]
 
 variable [Fintype o] {M : Type*} [AddCommMonoid M] [Module R M] {m m' n n' : o → Type*}
-
-/-- A block-diagonal matrix, applied to a family of vectors, only involves the block of the row's
-label `e`. -/
-theorem sum_blockDiagonal'_smul [∀ e, Fintype (n e)] (A : ∀ e, Matrix (m e) (n e) R)
-    (v : (Σ e, n e) → M) (e : o) (i : m e) :
-    ∑ x, blockDiagonal' A ⟨e, i⟩ x • v x = ∑ j, A e i j • v ⟨e, j⟩ := by
-  rw [Fintype.sum_sigma, Fintype.sum_eq_single e fun e' he' ↦ Finset.sum_eq_zero fun _ _ ↦ by
-    rw [blockDiagonal'_apply_ne _ _ _ he'.symm, zero_smul]]
-  simp only [blockDiagonal'_apply_eq]
 
 /-- The block-diagonal matrix with blocks `A e ⊗ₖ 1`, applied to a family of vectors. -/
 theorem sum_blockDiagonal'_kronecker_one_smul [∀ e, Fintype (m' e)] [∀ e, Fintype (n e)]

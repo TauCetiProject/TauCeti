@@ -38,7 +38,8 @@ matrices, so the hexagon axiom becomes the matrix identity of
 
 * `TauCeti.FusionBasis.basis_eq_rSymbols`: the defining property of the extracted R-symbols.
 * `TauCeti.FusionBasis.existsUnique_rSymbols`: the R-symbols with this property are unique.
-* `TauCeti.FusionBasis.congrIso_rSymbols_R`: isomorphic families have the same R-matrices.
+* `TauCeti.FusionBasis.congrIso_rSymbols_R`: transporting the fusion basis along isomorphisms of the
+  family does not change the extracted R-matrices.
 
 ## References
 
