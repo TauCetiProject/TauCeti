@@ -11,6 +11,7 @@ public import Mathlib.Topology.VectorBundle.Hom
 public import TauCeti.Analysis.Normed.Operator.Basic
 public import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
+import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Geometry.Manifold.ExtChartAt.Integral
 import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Map
@@ -217,22 +218,12 @@ theorem LocallyIntegrableSection.smul {u : (x : M) → W x} (hu : LocallyIntegra
     simp only [Pi.smul_apply, FirstJetBundle.localRep_apply,
       ((trivializationAt G W α).linear ℝ hy.2).map_smul]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The part of the target of a preferred chart over an open set is locally closed. -/
-private theorem isLocallyClosed_extChartAt_target_inter_preimage (α : M) {U : Set M}
-    (hU : IsOpen U) :
-    IsLocallyClosed ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' U) := by
-  obtain ⟨O, hO, hOeq⟩ :=
-    (continuousOn_iff'.1 (continuousOn_extChartAt_symm (I := I) α)) U hU
-  rw [inter_comm, hOeq]
-  exact hO.isLocallyClosed.inter (isLocallyClosed_extChartAt_target α)
-
 /-- The product of a locally integrable section with a continuous function is locally integrable. -/
 theorem LocallyIntegrableSection.continuous_smul {f : M → ℝ} (hf : Continuous f)
     {u : (x : M) → W x} (hu : LocallyIntegrableSection I G u) :
     LocallyIntegrableSection I G fun x ↦ f x • u x :=
   .of_eq (fun α ↦ (hu.locallyIntegrableOn α).continuousOn_smul
-    (isLocallyClosed_extChartAt_target_inter_preimage α (trivializationAt G W α).open_baseSet)
+    (isLocallyClosed_extChartAt_target_inter_preimage (trivializationAt G W α).open_baseSet α)
     (hf.comp_continuousOn ((continuousOn_extChartAt_symm α).mono inter_subset_left)))
     fun α _ hy ↦ by
       simp only [Function.comp_apply, FirstJetBundle.localRep_apply,
@@ -346,8 +337,8 @@ theorem LocallyIntegrableSection.clm_bundle_apply [IsManifold I 1 M]
       ((trivializationAt G W α).baseSet ∩ (trivializationAt G' W' α).baseSet) := by
     rw [← (extChartAt I α).image_source_inter_eq', extChartAt_source]
   have hloc : IsLocallyClosed (extChartAt I α '' D α) := himage ▸
-    isLocallyClosed_extChartAt_target_inter_preimage α
-      ((trivializationAt G W α).open_baseSet.inter (trivializationAt G' W' α).open_baseSet)
+    isLocallyClosed_extChartAt_target_inter_preimage
+      ((trivializationAt G W α).open_baseSet.inter (trivializationAt G' W' α).open_baseSet) α
   have hAc : ContinuousOn (FirstJetBundle.localRep I (G →L[ℝ] G') A α) (extChartAt I α '' D α) :=
     (hA.continuousOn_localRep I α).mono (by rw [himage, hom_trivializationAt_baseSet])
   have hui := (hu.locallyIntegrableOn α).mono_set
