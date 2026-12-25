@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Tree.Plane.FirstPassage
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
-import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomWalk.HittingTime
