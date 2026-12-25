@@ -667,14 +667,16 @@ So, for such `v`, the `U_A`-module `V_A(μ)` determines `μ`. -/
 theorem eq_of_linearMap_weylLattice_ne_zero_of_coweight_eq_zero (hv : IsGenericQuantumParameter v)
     {mu : X} (hmu : ∀ i, D.coweight mu i = 0)
     {φ : weylLattice D K lam →ₗ[integralForm D K] weylLattice D K mu} (hφ : φ ≠ 0) : lam = mu := by
-  let x := weylLatticeHighestVector D K lam
-  have hx : φ x ≠ 0 := fun h => hφ <| LinearMap.ext fun ⟨w, hw⟩ => by
-    obtain ⟨u, hu, rfl⟩ := mem_weylLattice_iff.mp hw
-    exact (φ.map_smul ⟨u, hu⟩ x).trans (by rw [h, smul_zero, LinearMap.zero_apply])
+  set x := weylLatticeHighestVector D K lam with hx_def
+  have hx : φ x ≠ 0 := fun h => hφ <|
+    LinearMap.ext_on span_weylLatticeHighestVector (by simpa [Set.eqOn_singleton] using h)
+  have hxlam : (x : IrreducibleIntegrable D v lam) ∈ weightSpace D v _ lam := by
+    rw [hx_def, coe_weylLatticeHighestVector]
+    exact highestVector_mem_weightSpace
   -- The image of `v_λ` has weight `λ`, and every vector of `V_A(μ) = A v_μ` has weight `μ`.
   have hlam : (φ x : IrreducibleIntegrable D v mu) ∈ weightSpace D v _ lam :=
     coe_weylLattice_mem_weightSpace_iff.mpr fun y => by
-      rw [← map_smul, coe_weylLattice_mem_weightSpace_iff.mp highestVector_mem_weightSpace y,
+      rw [← map_smul, coe_weylLattice_mem_weightSpace_iff.mp hxlam y,
         LinearMap.map_smul_of_tower]
   have hmu' : (φ x : IrreducibleIntegrable D v mu) ∈ weightSpace D v _ mu := by
     have h : (φ x : IrreducibleIntegrable D v mu) ∈

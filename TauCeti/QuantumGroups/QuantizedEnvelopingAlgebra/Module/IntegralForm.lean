@@ -103,13 +103,8 @@ theorem toralBinomial_simpleTorus_smul_of_mem_weightSpace {mu : X} {m : M}
       algebraMap ℤ[T;T⁻¹] K
         (AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (D.symmetrizer i : ℤ))
         (signedLaurentQuantumBinomial (D.pairing mu (D.coroot i) + c) n)) • m := by
-  have hk : k D v (D.simpleTorus i) • m =
-      (((laurentParameterUnit K ^ D.symmetrizer i) ^ D.pairing mu (D.coroot i) : Kˣ) : K) • m := by
-    simpa [simpleK_def] using simpleK_smul_of_mem_weightSpace hm i
-  have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ D.symmetrizer i)
-    (D.pairing mu (D.coroot i)) c (m := n) (by simpa using hn)
-  rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit] at h
-  rw [toralBinomial_smul_of_k_smul D _ hk, h,
+  rw [D.simpleTorus_def,
+    toralBinomial_nsmul_smul_of_mem_weightSpace (val_laurentParameterUnit K) hm _ _ _ hn,
     algebraMap_eq_laurentEval_laurentParameter, ← AlgHom.comp_apply,
     laurentEval_comp_mapDomainAlgHom_mulRight, zpow_natCast]
 
