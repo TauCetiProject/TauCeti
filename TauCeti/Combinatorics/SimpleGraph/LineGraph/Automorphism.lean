@@ -11,7 +11,6 @@ public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Star
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Algebra.Order.Group.End
 import Mathlib.Tactic.FinCases
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.LineGraph.Whitney
 import TauCeti.Combinatorics.SimpleGraph.Sum
 
