@@ -17,7 +17,9 @@ for `W` and slopes in `WithTop ℝ`. Hom-vanishing gives uniqueness even when a 
 factor has charge zero. For an ordinary stability function, the filtrations by phases and by slopes
 are the same, by `CategoryTheory.Abelian.HNFiltration.congr`; in particular the two
 Harder–Narasimhan properties agree
-(`CategoryTheory.StabilityFunction.hasHNProperty_toWeakStabilityFunction_iff`).
+(`CategoryTheory.StabilityFunction.hasHNProperty_toWeakStabilityFunction_iff`). In the same way, the
+slopes of a weak stability function can be replaced by its phases `W.phase` in `(0, 1]`
+(`CategoryTheory.WeakStabilityFunction.hasHNProperty_phase_iff`).
 
 As for the extreme phases of a slicing in `TauCeti.CategoryTheory.Triangulated.Slicing.Phases`,
 we define the extreme slopes by nonzero morphisms to and from semistable objects. This makes
@@ -263,6 +265,16 @@ theorem muMinus_eq_muPlus_iff (F : W.HNFiltration X) :
   rw [W.muMinus_eq_slope_factor_last F, W.muPlus_eq_slope_factor_zero F hn] at h
   by_contra hne
   exact (F.phase_factor_lt (i := 0) (j := F.n - 1) (by omega) (by omega)).ne h
+
+/-- Hom-vanishing for semistable objects ordered by phase instead of slope. -/
+instance : ObjectProperty.HomVanishing W.IsSemistable W.phase :=
+  ⟨fun _ _ f hX hY h ↦ hX.hom_eq_zero_of_slope_lt hY (phase_lt_phase_iff.1 h) f⟩
+
+/-- The Harder–Narasimhan property can be tested with phases instead of slopes: the filtrations
+are the same (`CategoryTheory.Abelian.HNFiltration.congr`). -/
+theorem hasHNProperty_phase_iff :
+    Abelian.HasHNProperty W.IsSemistable W.phase ↔ W.HasHNProperty :=
+  Abelian.hasHNProperty_congr (fun _ ↦ Iff.rfl) fun _ _ _ _ ↦ phase_lt_phase_iff
 
 end WeakStabilityFunction
 
