@@ -81,6 +81,15 @@ private theorem dilationFactor_pos (ht : t ≠ 0) : 0 < dilationFactor E t := by
   unfold dilationFactor
   positivity
 
+omit [FiniteDimensional ℝ E] in
+/-- The dilation factor cancels from both sides of the stability inequality. -/
+private theorem coe_ofReal_dilationFactor_mul_le_iff (ht : t ≠ 0) {a : ℝ≥0∞} {b : ℝ} :
+    ((ENNReal.ofReal (dilationFactor E t) * a : ℝ≥0∞) : EReal) ≤
+      ((dilationFactor E t * b : ℝ) : EReal) ↔ (a : EReal) ≤ b := by
+  have h := dilationFactor_pos (E := E) ht
+  rw [EReal.coe_ennreal_mul, EReal.coe_ennreal_ofReal, max_eq_left h.le, EReal.coe_mul,
+    EReal.coe_mul_le_coe_mul_iff h]
+
 omit [LindelofSpace M] [FiniteDimensional ℝ F] in
 /-- The squared gradient of a test along the dilate `t • f`, for the metric `t² g`. -/
 private theorem norm_sq_mgradient_dilation (ht : t ≠ 0) (ζ : F → ℝ) (x : M) :
@@ -195,9 +204,7 @@ theorem isAmbientStable_const_smul_rescale_iff (ht : t ≠ 0) :
   refine forall_congr' fun ζ ↦ imp_congr_right fun _ ↦ ?_
   rw [ambientTestDirichletSubRicci_euclidean, ambientTestDirichletSubRicci_euclidean,
     ambientTestSecondFundamentalEnergy_dilation ht, integral_norm_sq_mgradient_dilation ht,
-    EReal.coe_ennreal_mul, EReal.coe_ennreal_ofReal,
-    max_eq_left (dilationFactor_pos ht).le, EReal.coe_mul,
-    EReal.coe_mul_le_coe_mul_iff (dilationFactor_pos ht)]
+    coe_ofReal_dilationFactor_mul_le_iff ht]
 
 /-- **Dilation invariance of strict ambient stability, with the constant.** For `t ≠ 0` and a
 weight with `w (t • f x) = |t| w (f x)` for all `x`, the dilate `t • f` with the metric `t² g` is
@@ -222,9 +229,7 @@ theorem isAmbientStrictlyStableWith_const_smul_rescale_iff (ht : t ≠ 0) {w : C
   rw [ambientTestDirichletSubRicci_euclidean, ambientTestDirichletSubRicci_euclidean,
     ambientTestSecondFundamentalEnergy_dilation ht, integral_norm_sq_mgradient_dilation ht,
     ambientTestWeightedEnergy_dilation ht hw, mul_left_comm, ← mul_add,
-    EReal.coe_ennreal_mul, EReal.coe_ennreal_ofReal,
-    max_eq_left (dilationFactor_pos ht).le, EReal.coe_mul,
-    EReal.coe_mul_le_coe_mul_iff (dilationFactor_pos ht)]
+    coe_ofReal_dilationFactor_mul_le_iff ht]
 
 /-- **Dilation invariance of strict ambient stability.** For `t ≠ 0` and a weight with
 `w (t • f x) = |t| w (f x)` for all `x`, the dilate `t • f` with the metric `t² g` is strictly

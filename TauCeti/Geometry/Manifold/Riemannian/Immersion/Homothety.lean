@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
 import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
-import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Rescale
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -56,7 +55,7 @@ public section
 noncomputable section
 
 open Bundle Manifold Module
-open scoped InnerProductSpace Manifold ContDiff Topology
+open scoped InnerProductSpace Manifold ContDiff
 
 namespace TauCeti
 
@@ -76,6 +75,25 @@ theorem orthogonalNormalSpace_const_smul {f : M → F} {x : M} {c : ℝ} (hc : c
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [IsManifold I 2 M]
 
+/-- For `f` of class `C²` at `x`, `B^f_x(v, w)` is the normal part of the derivative at `x`, in the
+direction `v`, of the map `U y = df_y (W y)`, where `W` is a vector field extending `w`. The tangent
+spaces of `F` are `F` by definition, and `U` is `F`-valued. -/
+private theorem immersionSecondFundamentalFormAt_model_space {f : M → F} {x : M}
+    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x) (v w : TangentSpace I x) {U : M → F}
+    (hU : ∀ y, mfderiv I 𝓘(ℝ, F) f y (FiberBundle.extend E w y) = U y) :
+    immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x v w =
+      (orthogonalNormalSpace I 𝓘(ℝ, F) f x).starProjection (mfderiv I 𝓘(ℝ, F) U x v) := by
+  obtain rfl : (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (FiberBundle.extend E w y) : F)) = U := funext hU
+  have hV := FiberBundle.mdifferentiableAt_extend I E v
+  have hW := FiberBundle.mdifferentiableAt_extend I E w
+  have hdW : MDifferentiableAt I 𝓘(ℝ, F)
+      (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (FiberBundle.extend E w y) : F)) x := by
+    simpa only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] using mdifferentiableAt_mvfderiv_apply hf le_rfl hW
+  have h := immersionSecondFundamentalFormAt_apply (cov := leviCivitaConnection 𝓘(ℝ, F) F) hf hV hW
+  rw [immersionSecondFundamentalForm_model_space (hf.mdifferentiableAt two_ne_zero) hdW] at h
+  simpa only [FiberBundle.extend_apply_self] using h
+
 /-- The second fundamental form of a constant map vanishes. The map is given by an equation because
 the type of the form depends on it, so that a map cannot be rewritten to a constant one inside the
 form. -/
@@ -83,27 +101,11 @@ private theorem immersionSecondFundamentalFormAt_eq_zero_of_eq_const {f : M → 
     (h : f = fun _ ↦ a) (x : M) (v w : TangentSpace I x) :
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x v w = 0 := by
   subst h
-  let V : Π y : M, TangentSpace I y := FiberBundle.extend E v
-  let W : Π y : M, TangentSpace I y := FiberBundle.extend E w
-  have hV : MDiffAt (T% V) x := FiberBundle.mdifferentiableAt_extend I E v
-  have hW : MDiffAt (T% W) x := FiberBundle.mdifferentiableAt_extend I E w
-  have hVx : V x = v := FiberBundle.extend_apply_self E v
-  have hWx : W x = w := FiberBundle.extend_apply_self E w
-  -- The field `y ↦ df_y (W y)`, as an `F`-valued map, is zero.
-  set U : M → F := fun y ↦ mfderiv I 𝓘(ℝ, F) (fun _ : M ↦ a) y (W y)
-  have hU : U = fun _ ↦ 0 := funext fun y ↦
-    DFunLike.congr_fun (mfderiv_const (I := I) (I' := 𝓘(ℝ, F)) (c := a) (x := y)) (W y)
-  have hdU : mfderiv I 𝓘(ℝ, F) U x = 0 := by
-    rw [hU]
-    exact mfderiv_const
-  have hUx : MDifferentiableAt I 𝓘(ℝ, F) U x := hU ▸ mdifferentiableAt_const
-  rw [← hVx, ← hWx, immersionSecondFundamentalFormAt_apply contMDiffAt_const hV hW,
-    immersionSecondFundamentalForm_model_space mdifferentiableAt_const hUx]
-  -- As in the next proof, `change` restates the goal with the `F`-valued map `U`.
-  change (orthogonalNormalSpace I 𝓘(ℝ, F) (fun _ : M ↦ a) x).starProjection
-    (mfderiv I 𝓘(ℝ, F) U x (V x)) = 0
-  rw [hdU]
-  exact map_zero _
+  rw [immersionSecondFundamentalFormAt_model_space contMDiffAt_const v w (U := fun _ ↦ 0)
+    fun _ ↦ DFunLike.congr_fun mfderiv_const _]
+  -- The derivative of the zero map lies in the tangent space of `F` at `0`, not at `a`; both are
+  -- `F` by definition, so the last steps are applied by `exact`.
+  exact (congrArg _ (DFunLike.congr_fun mfderiv_const v)).trans (map_zero _)
 
 /-- The case of `TauCeti.immersionSecondFundamentalFormAt_const_smul` where `f` is `C²` at `x` and
 `c ≠ 0`. -/
@@ -114,42 +116,15 @@ private theorem immersionSecondFundamentalFormAt_const_smul_of_contMDiffAt {f : 
       c • immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x v w := by
   have hcf : ContMDiffAt I 𝓘(ℝ, F) 2 (fun y ↦ c • f y) x :=
     (contDiff_const_smul c).contMDiff.contMDiffAt.comp x hf
-  let V : Π y : M, TangentSpace I y := FiberBundle.extend E v
-  let W : Π y : M, TangentSpace I y := FiberBundle.extend E w
-  have hV : MDiffAt (T% V) x := FiberBundle.mdifferentiableAt_extend I E v
-  have hW : MDiffAt (T% W) x := FiberBundle.mdifferentiableAt_extend I E w
-  have hVx : V x = v := FiberBundle.extend_apply_self E v
-  have hWx : W x = w := FiberBundle.extend_apply_self E w
-  -- The field `y ↦ df_y (W y)` along `f`, and its version for `c • f`.
-  have hdW : MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (W y) : F)) x := by
-    simpa only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
-      NormedSpace.fromTangentSpace_apply] using mdifferentiableAt_mvfderiv_apply hf le_rfl hW
-  have heq : (fun y ↦ (mfderiv I 𝓘(ℝ, F) (fun y ↦ c • f y) y (W y) : F)) =ᶠ[𝓝 x]
-      fun y ↦ c • (mfderiv I 𝓘(ℝ, F) f y (W y) : F) :=
-    Filter.Eventually.of_forall fun y ↦
-      congrArg (fun L ↦ (L (W y) : F)) (mfderiv_fun_const_smul_field (g := f) (x := y) c)
-  have hdcW : MDifferentiableAt I 𝓘(ℝ, F)
-      (fun y ↦ (mfderiv I 𝓘(ℝ, F) (fun y ↦ c • f y) y (W y) : F)) x :=
-    (hdW.const_smul c).congr_of_eventuallyEq heq
-  -- The fields `y ↦ d(c • f)_y (W y)` and `y ↦ df_y (W y)`, as `F`-valued maps.
-  set U₁ : M → F := fun y ↦ mfderiv I 𝓘(ℝ, F) (fun y ↦ c • f y) y (W y)
-  set U₂ : M → F := fun y ↦ mfderiv I 𝓘(ℝ, F) f y (W y)
-  have hD : mfderiv I 𝓘(ℝ, F) U₁ x = c • mfderiv I 𝓘(ℝ, F) U₂ x := by
-    rw [heq.mfderiv_eq]
-    exact (hdW.hasMFDerivAt.const_smul c).mfderiv
-  rw [← hVx, ← hWx, immersionSecondFundamentalFormAt_apply hcf hV hW,
-    immersionSecondFundamentalFormAt_apply hf hV hW,
-    immersionSecondFundamentalForm_model_space (hcf.mdifferentiableAt two_ne_zero) hdcW,
-    immersionSecondFundamentalForm_model_space (hf.mdifferentiableAt two_ne_zero) hdW]
-  -- The rewrites leave the fields as `F`-valued maps whose values are typed in the tangent spaces
-  -- of `F` at `c • f y` and `f y`; these are `F` by definition, so `set` does not recognise `U₁`
-  -- and `U₂` there, and `change` restates the goal with them.
-  change (orthogonalNormalSpace I 𝓘(ℝ, F) (fun y ↦ c • f y) x).starProjection
-      (mfderiv I 𝓘(ℝ, F) U₁ x (V x)) =
-    c • (orthogonalNormalSpace I 𝓘(ℝ, F) f x).starProjection (mfderiv I 𝓘(ℝ, F) U₂ x (V x))
-  rw [hD]
+  -- The field `y ↦ df_y (W y)`, as an `F`-valued map. That of `c • f` is `c • U`.
+  let U : M → F := fun y ↦ mfderiv I 𝓘(ℝ, F) f y (FiberBundle.extend E w y)
+  rw [immersionSecondFundamentalFormAt_model_space hf v w (U := U) fun _ ↦ rfl,
+    immersionSecondFundamentalFormAt_model_space hcf v w (U := fun y ↦ c • U y)
+      fun _ ↦ DFunLike.congr_fun (mfderiv_fun_const_smul_field c) _]
   simp only [orthogonalNormalSpace_const_smul hc]
-  exact map_smul _ c _
+  -- The two sides lie in the tangent spaces of `F` at `c • f x` and `f x`. Both are `F` by
+  -- definition, but not syntactically, so the last steps are applied by `exact`.
+  exact (congrArg _ (DFunLike.congr_fun (mfderiv_fun_const_smul_field c) v)).trans (map_smul _ c _)
 
 /-- **The second fundamental form under a homothety**: `B^{c • f}_x(v, w) = c B^f_x(v, w)`. For
 `c = 0` both sides vanish. -/
@@ -204,22 +179,19 @@ theorem immersionMeanCurvatureVector_rescale
         (leviCivitaConnection 𝓘(ℝ, F) F) f p.ofWithMetric := by
   obtain ⟨x⟩ := p
   -- An orthonormal basis `b` of `T_x M` for `g`, read on the copy carrying `g`, on `M`, and
-  -- rescaled by `(√(u x))⁻¹` on the copy carrying `u g`.
+  -- rescaled on the copy carrying `u g`.
   set b := stdOrthonormalBasis ℝ (TangentSpace I (WithMetric.toWithMetric g x))
   obtain ⟨e, he⟩ := WithMetric.exists_linearIsometryEquiv_eq_mfderiv_ofWithMetric g
     (fun y v w ↦ (hg y v w).symm) x
-  obtain ⟨b', hb'⟩ := WithMetric.exists_orthonormalBasis_rescale (hf := hu) (hf_pos := hu_pos) b
-  have hs : (√(u x))⁻¹ * (√(u x))⁻¹ = (u x)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt (hu_pos x).le]
-  -- Each term of the trace: `B^f(s bᵢ, s bᵢ) = s² B^f(bᵢ, bᵢ)` for `s = (√(u x))⁻¹`.
+  obtain ⟨b', hb'⟩ := exists_orthonormalBasis_rescale_immersionSecondFundamentalFormAt
+    (cov := leviCivitaConnection 𝓘(ℝ, F) F) (hu := hu) (hu_pos := hu_pos) f b
   have hterm (i) : immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F)
       (fun q : WithMetric (g.rescale u hu hu_pos) ↦ f q.ofWithMetric)
         (WithMetric.toWithMetric _ x) (b' i) (b' i) =
       (u x)⁻¹ • immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x
         (b.map e i) (b.map e i) := by
-    refine (immersionSecondFundamentalFormAt_comp_ofWithMetric f x _ _).trans ?_
-    rw [hb', OrthonormalBasis.map_apply, he]
-    simp only [map_smul, smul_apply, smul_smul, hs]
+    refine (hb' i i).trans ?_
+    rw [immersionSecondFundamentalFormAt_comp_ofWithMetric, OrthonormalBasis.map_apply, he]
   rw [immersionMeanCurvatureVector_eq_sum b', immersionMeanCurvatureVector_eq_sum (b.map e)]
   simp only [hterm, ← Finset.smul_sum, smul_comm (u x)⁻¹]
 

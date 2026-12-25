@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Homothety
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Norm
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
-import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Rescale
 
 /-!
 # The squared norm of the second fundamental form under rescaling
@@ -65,17 +64,10 @@ theorem immersionSecondFundamentalFormNormSq_rescale (f : M → N) (x : M) :
       ((u x) ^ 2)⁻¹ * immersionSecondFundamentalFormNormSq (I := I) cov (f ∘ ofWithMetric)
         (toWithMetric g x) := by
   set b := stdOrthonormalBasis ℝ (TangentSpace I (toWithMetric g x))
-  obtain ⟨b', hb'⟩ := exists_orthonormalBasis_rescale (hf := hu) (hf_pos := hu_pos) b
-  have hs : (√(u x))⁻¹ * (√(u x))⁻¹ = (u x)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt (hu_pos x).le]
-  rw [immersionSecondFundamentalFormNormSq_eq_sum b', immersionSecondFundamentalFormNormSq_eq_sum b,
-    Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [immersionSecondFundamentalFormAt_comp_ofWithMetric,
-    immersionSecondFundamentalFormAt_comp_ofWithMetric, hb', hb', map_smul, map_smul, smul_apply,
-    smul_smul, hs, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, inv_pow]
+  obtain ⟨b', hb'⟩ := exists_orthonormalBasis_rescale_immersionSecondFundamentalFormAt
+    (cov := cov) (hu := hu) (hu_pos := hu_pos) f b
+  rw [immersionSecondFundamentalFormNormSq_eq_sum b', immersionSecondFundamentalFormNormSq_eq_sum b]
+  simp only [hb', norm_smul, mul_pow, norm_inv, Real.norm_eq_abs, inv_pow, sq_abs, Finset.mul_sum]
 
 end Rescale
 

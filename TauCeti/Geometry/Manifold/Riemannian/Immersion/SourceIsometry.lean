@@ -9,9 +9,11 @@ public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
+import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Rescale
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
@@ -52,6 +54,8 @@ fundamental form and, with the restricted metric, the mean curvature vector are 
   `B` and `H`.
 * `TauCeti.immersionSecondFundamentalFormAt_comp_ofWithMetric`: the second fundamental form of `f`
   on the copy of `M` carrying a metric is that of `f`.
+* `TauCeti.exists_orthonormalBasis_rescale_immersionSecondFundamentalFormAt`: the values of the
+  second fundamental form on an orthonormal basis for `g` and on its rescaling for `u g`.
 
 ## References
 
@@ -177,6 +181,24 @@ theorem immersionSecondFundamentalFormAt_comp_ofWithMetric (f : M → N) (x : M)
   have hψ : IsLocalDiffeomorphAt I I 2 (ofWithMetric : WithMetric g → M) (toWithMetric g x) := by
     simpa only [coe_diffeomorph] using (diffeomorph g 2).isLocalDiffeomorph (toWithMetric g x)
   exact hψ.immersionSecondFundamentalFormAt_comp v w
+
+/-- For an orthonormal basis `b` of `T_x M` for `g`, there is an orthonormal basis `b'` for `u g`
+with `B(b'ᵢ, b'ⱼ) = (u x)⁻¹ B(bᵢ, bⱼ)`, namely `(√(u x))⁻¹` times `b`. The two sides are formed on
+the copies of `M` carrying `u g` and `g`. -/
+theorem exists_orthonormalBasis_rescale_immersionSecondFundamentalFormAt {u : M → ℝ}
+    {hu : ContMDiff I 𝓘(ℝ) k u} {hu_pos : ∀ y, 0 < u y} (f : M → N) {x : M} {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ (TangentSpace I (toWithMetric g x))) :
+    ∃ b' : OrthonormalBasis ι ℝ (TangentSpace I (toWithMetric (g.rescale u hu hu_pos) x)),
+      ∀ i j, immersionSecondFundamentalFormAt cov (f ∘ ofWithMetric)
+          (toWithMetric (g.rescale u hu hu_pos) x) (b' i) (b' j) =
+        (u x)⁻¹ • immersionSecondFundamentalFormAt cov (f ∘ ofWithMetric) (toWithMetric g x)
+          (b i) (b j) := by
+  obtain ⟨b', hb'⟩ := exists_orthonormalBasis_rescale (hf := hu) (hf_pos := hu_pos) b
+  refine ⟨b', fun i j ↦ ?_⟩
+  have hs : (√(u x))⁻¹ * (√(u x))⁻¹ = (u x)⁻¹ := by
+    rw [← mul_inv, Real.mul_self_sqrt (hu_pos x).le]
+  simp only [immersionSecondFundamentalFormAt_comp_ofWithMetric, hb', map_smul, smul_apply,
+    smul_smul, hs]
 
 end WithMetric
 
