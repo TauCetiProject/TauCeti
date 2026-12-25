@@ -12,7 +12,6 @@ import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Real
-import TauCeti.Analysis.QuadraticSums.BoundedVariation
 import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.Jumps
@@ -197,18 +196,11 @@ private theorem abs_tsum_sub_sum_le (hfv : BoundedVariationOn f (Icc s t)) (hg :
       rw [mul_comm ε]
       exact mul_le_mul_of_nonneg_left (hsmall x hx hxJ) (abs_nonneg _)
     · simp only [F, indicator_of_notMem hx, abs_zero, mul_zero, le_refl]
-  have hdabs : Summable fun x ↦ |(Ioc s t).indicator a x - (J : Set ℝ≥0).indicator a x| :=
-    Summable.of_nonneg_of_le (fun _ ↦ abs_nonneg _) hd (hF.mul_left ε)
   have hsub : ∑' x : Ioc s t, (f x - f.leftLim x) * (g x - g.leftLim x) =
       ∑' x, (Ioc s t).indicator a x := tsum_subtype (Ioc s t) a
-  rw [hsub, sum_eq_tsum_indicator a J, ← hA.tsum_sub hJs]
-  calc _ ≤ ∑' x, |(Ioc s t).indicator a x - (J : Set ℝ≥0).indicator a x| := by
-        have h := norm_tsum_le_tsum_norm (f := fun x ↦
-          (Ioc s t).indicator a x - (J : Set ℝ≥0).indicator a x) hdabs
-        rwa [Real.norm_eq_abs] at h
-    _ ≤ ∑' x, ε * F x := hdabs.tsum_le_tsum hd (hF.mul_left ε)
-    _ = ε * ∑' x, F x := tsum_mul_left
-    _ ≤ _ := mul_le_mul_of_nonneg_left hFle hε
+  rw [hsub, sum_eq_tsum_indicator a J, ← hA.tsum_sub hJs, ← Real.norm_eq_abs]
+  exact (tsum_of_norm_bounded (hF.hasSum.mul_left ε) fun x ↦
+    (Real.norm_eq_abs _).trans_le (hd x)).trans (mul_le_mul_of_nonneg_left hFle hε)
 
 /-- The estimate behind `tendsto_sum_sub_mul_sub_of_isCadlag`. If the jumps of `g` at the times of
 `(s, t]` outside a finite set `J ⊆ (s, t]` are at most `ε`, then along grids whose mesh tends to
