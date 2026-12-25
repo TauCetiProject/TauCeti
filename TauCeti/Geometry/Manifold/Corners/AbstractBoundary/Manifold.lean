@@ -29,7 +29,7 @@ modelled on `𝓡c m`.
   `M`, restricted to a coordinate hyperplane and followed by the deletion of a coordinate. So the
   abstract boundary is a `C^n` manifold whenever `M` is, for every `n`, including `n = 0`.
 * In the face charts the map `ModelWithCorners.AbstractBoundary.point` to `M` is the linear
-  inclusion of a coordinate hyperplane, so it is `C^n`.
+  inclusion of a coordinate hyperplane, so it is `C^n` and an immersion.
 
 Two faces through a corner of `M` give two distinct points of the abstract boundary, each with its
 own face chart. This is why the abstract boundary, and not the set `(𝓡c (m + 1)).boundary M`, is
@@ -49,6 +49,9 @@ the manifold one dimension down.
   modelled on `𝓡c (m + 1)` is a `C^n` manifold modelled on `𝓡c m`.
 * `ModelWithCorners.AbstractBoundary.contMDiff_point`: the map from the abstract boundary to `M`
   is `C^n`.
+* `ModelWithCorners.AbstractBoundary.isImmersion_point`: the map from the abstract boundary to `M`
+  is a `C^n` immersion. Together with `ModelWithCorners.AbstractBoundary.isProperMap_point` it is
+  a proper immersion whose image is the boundary of `M`.
 
 ## References
 
@@ -335,6 +338,14 @@ instance isManifold [IsManifold (𝓡c (m + 1)) n M] :
     obtain ⟨e', he', j, hs', rfl⟩ := mem_atlas_iff.1 hc'
     exact contDiffOn_faceChart_symm_trans he' hs'
 
+/-- A point of the source of a face chart lies over the source of the chart of `M` it comes
+from. -/
+private theorem point_mem_source_of_mem_faceChart_source {b : (𝓡c (m + 1)).AbstractBoundary M}
+    (hb : b ∈ (faceChart he i hs).source) : b.point ∈ e.source := by
+  obtain ⟨p, hp⟩ := faceChart_source (hs := hs) ▸ hb
+  rw [← hp, point_faceSection]
+  exact p.property.1
+
 /-- **The map from the abstract boundary to `M` is `C^n`.** In a face chart and the chart of `M`
 it comes from, it is the insertion of a zero coordinate. -/
 theorem contMDiff_point [IsManifold (𝓡c (m + 1)) n M] :
@@ -342,10 +353,7 @@ theorem contMDiff_point [IsManifold (𝓡c (m + 1)) n M] :
   intro b
   obtain ⟨e, he, i, hs, hc⟩ := mem_atlas_iff.1 (chart_mem_atlas (EuclideanQuadrant m) b)
   have hb : b ∈ (faceChart he i hs).source := hc ▸ mem_chart_source (EuclideanQuadrant m) b
-  have hbe : b.point ∈ e.source := by
-    obtain ⟨p, hp⟩ := faceChart_source (hs := hs) ▸ hb
-    rw [← hp, point_faceSection]
-    exact p.property.1
+  have hbe : b.point ∈ e.source := point_mem_source_of_mem_faceChart_source hb
   rw [contMDiffAt_iff_of_mem_maximalAtlas
     (IsManifold.subset_maximalAtlas (chart_mem_atlas (EuclideanQuadrant m) b))
     (IsManifold.subset_maximalAtlas he) (mem_chart_source (EuclideanQuadrant m) b) hbe, hc]
@@ -355,6 +363,28 @@ theorem contMDiff_point [IsManifold (𝓡c (m + 1)) n M] :
     ?_ (by rw [OpenPartialHomeomorph.extend_coe]; exact mem_range_self _)
   filter_upwards [(faceChart he i hs).extend_target_mem_nhdsWithin hb] with y hy
   rw [comp_apply, comp_apply, point_extend_faceChart_symm hy]
+  rw [extend_faceChart_target] at hy
+  exact (e.extend (𝓡c (m + 1))).right_inv hy
+
+/-- **The map from the abstract boundary to `M` is a `C^n` immersion.** In a face chart along the
+coordinate `i` and the chart of `M` it comes from, it is the insertion of a zero coordinate in
+slot `i`, whose complement is the normal line of that coordinate
+(`TauCeti.euclideanQuadrantFaceNormalEquiv`). It is not injective at the corners of `M`, where
+several points of the abstract boundary lie over one point of `M`. -/
+theorem isImmersion_point [IsManifold (𝓡c (m + 1)) n M] :
+    Manifold.IsImmersion (𝓡c m) (𝓡c (m + 1)) n
+      (point : (𝓡c (m + 1)).AbstractBoundary M → M) := by
+  apply Manifold.IsImmersionOfComplement.isImmersion (F := ℝ)
+  intro b
+  obtain ⟨e, he, i, hs, hc⟩ := mem_atlas_iff.1 (chart_mem_atlas (EuclideanQuadrant m) b)
+  have hb : b ∈ (faceChart he i hs).source := hc ▸ mem_chart_source (EuclideanQuadrant m) b
+  refine Manifold.IsImmersionAtOfComplement.mk_of_continuousAt continuous_point.continuousAt
+    (euclideanQuadrantFaceNormalEquiv i) (faceChart he i hs) e hb
+    (point_mem_source_of_mem_faceChart_source hb)
+    (IsManifold.subset_maximalAtlas (mem_atlas_iff.2 ⟨e, he, i, hs, rfl⟩))
+    (IsManifold.subset_maximalAtlas he) fun y hy ↦ ?_
+  rw [comp_apply, comp_apply, point_extend_faceChart_symm hy, comp_apply,
+    euclideanQuadrantFaceNormalEquiv_apply_zero]
   rw [extend_faceChart_target] at hy
   exact (e.extend (𝓡c (m + 1))).right_inv hy
 
