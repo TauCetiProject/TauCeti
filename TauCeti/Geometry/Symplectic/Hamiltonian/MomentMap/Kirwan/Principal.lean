@@ -379,8 +379,9 @@ private theorem exists_apply_eq_add (h : σ.IsEquivariantMomentMap μ)
     congrArg (fun ν ↦ P (β ν)) (e.symm_apply_apply ν)
   have hBβ (ν : Dual ℝ (GroupLieAlgebra I G)) : B (β ν) = ν :=
     (B.toDual (.ofSeparatingLeft hsep)).apply_symm_apply ν
-  obtain ⟨hf, hmap, hchart⟩ := h.crossSection_map_nhds_and_isConvexChart hσ z L (P p)
-    fun a ↦ ⟨B a, a.property, (hL _).trans ((congrArg P (hβ _)).trans (hPA a))⟩
+  obtain ⟨hf, hmap, hchart⟩ :=
+    h.continuous_and_map_nhds_eq_and_exists_isConvexChart_subset hσ z L (P p)
+      fun a ↦ ⟨B a, a.property, (hL _).trans ((congrArg P (hβ _)).trans (hPA a))⟩
   refine ⟨A, hA, _, hf, ?_, ?_, hchart⟩
   · have hfz : L (e (μ z)) - P p = 0 :=
       sub_eq_zero.mpr ((hL _).trans (by rw [hz, hβ]))

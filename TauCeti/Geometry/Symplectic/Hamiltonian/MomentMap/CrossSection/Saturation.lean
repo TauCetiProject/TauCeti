@@ -44,7 +44,7 @@ convexity theorem.
   of `𝔤`, the differential of the restriction of `μ` has image the covectors annihilating `S` and
   the isotropy algebra. So a linear image of `μ` mapping these covectors onto a space `V` is open at
   every point of `Y` and has arbitrarily small convexity charts there
-  (`crossSection_map_nhds_and_isConvexChart`).
+  (`continuous_and_map_nhds_eq_and_exists_isConvexChart_subset`).
 
 The declarations named here without a namespace are in the namespace
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
@@ -64,8 +64,9 @@ All in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
   point of `Y_p` in `M` and in `Y_p`.
 * `isConvexChart_univ_smul_image_coe_crossSection_range_ad`: a convexity chart of the restriction of
   an invariant map to `Y_p` saturates to a convexity chart of the map.
-* `crossSection_map_nhds_and_isConvexChart`: on the cross-section along any subspace `S`, a linear
-  image of `μ` onto the image of its differential is open and has small convexity charts.
+* `continuous_and_map_nhds_eq_and_exists_isConvexChart_subset`: on the cross-section along any
+  subspace `S`, a linear image of `μ` onto the image of its differential is open and has small
+  convexity charts.
 
 ## References
 
@@ -177,7 +178,8 @@ algebra of `z`
 (`TauCeti.SmoothTwoForm.IsMomentMap.range_differential_comp_mfderiv_coe_crossSection`). So if a
 linear map `L` from `𝔤*` maps these covectors onto a space `V`, then `f = L ∘ μ - c : Y → V` is
 open at `z` and has arbitrarily small convexity charts around `z`. -/
-theorem crossSection_map_nhds_and_isConvexChart {S : Submodule ℝ (GroupLieAlgebra I G)}
+theorem continuous_and_map_nhds_eq_and_exists_isConvexChart_subset
+    {S : Submodule ℝ (GroupLieAlgebra I G)}
     (z : {x : M // x ∈ h.kirillovOpens S ∧ μ x ∈ S.dualAnnihilator})
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
     (L : StrongDual ℝ E →L[ℝ] V) (c : V)
