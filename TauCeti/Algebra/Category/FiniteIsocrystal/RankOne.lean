@@ -82,7 +82,7 @@ theorem existsUnique_nonempty_standardBlock_one_iso (hD : finrank L D = 1) {Γ�
     exact hx0 (D.frobenius_injective
       (ha.symm.trans ((zero_smul L x).trans (map_zero D.frobenius).symm)))
   obtain ⟨m, hm⟩ := v.exists_int_intAddVal (v.ne_zero_iff.2 ha0)
-  rw [Valuation.intAddVal_eq_coe_iff, ← hπ.val] at hm
+  rw [hπ.intAddVal_eq_coe_iff] at hm
   -- Rescale `x` by a solution `z` of `σ(z) = (π ^ m / a) z`.
   obtain ⟨z, hz0, hσz⟩ := hu (π ^ m * a⁻¹)
     (by rw [map_mul, map_zpow₀, map_inv₀, hm, mul_inv_cancel₀ (zpow_ne_zero _ hπ.val_ne_zero)])

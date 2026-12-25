@@ -100,7 +100,7 @@ theorem coe_twistedConjClassesEquivInt_mk (b : Lˣ) :
 theorem twistedConjClassesEquivInt_symm_apply {ϖ : Lˣ} (hϖ : v.IsUniformizer (ϖ : L)) (m : ℤ) :
     (v.twistedConjClassesEquivInt hv hu).symm m = TwistedConjClasses.mk _ (ϖ ^ m) := by
   refine (Equiv.symm_apply_eq _).2 (WithTop.coe_injective ?_)
-  rw [coe_twistedConjClassesEquivInt_mk, eq_comm, Valuation.intAddVal_eq_coe_iff,
-    Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ.val]
+  rw [coe_twistedConjClassesEquivInt_mk, eq_comm, hϖ.intAddVal_eq_coe_iff,
+    Units.val_zpow_eq_zpow_val, map_zpow₀]
 
 end Valuation
