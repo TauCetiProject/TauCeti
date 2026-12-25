@@ -25,10 +25,10 @@ degree.
 
 The alternating Weil pairing identifies the determinant with the scalar by which an operator
 multiplies the pairing (`WeierstrassCurve.det_eq_of_tateModuleWeilPairing_eq_smul`). This uses the
-rank-two determinant transformation law `LinearMap.det_eq_of_compl₁₂_self_eq_smul` from
+rank-two determinant transformation law
+`LinearMap.det_eq_of_compl₁₂_self_eq_smul_of_separatingLeft` from
 `TauCeti.LinearAlgebra.Determinant.Basic`, together with nondegeneracy of
-`WeierstrassCurve.tateModuleWeilPairing`. Cancellation is justified by the rank-one freeness of the
-Tate twist, so it does not require a perfect-pairing theorem.
+`WeierstrassCurve.tateModuleWeilPairing`; it does not require a perfect-pairing theorem.
 
 ## Main results
 
@@ -62,9 +62,8 @@ theorem det_eq_of_tateModuleWeilPairing_eq_smul {K : Type*} [Field K] [IsSepClos
     LinearMap.det f = d := by
   let : NeZero (ℓ : K) := ⟨hℓ⟩
   let b := (Pi.basisFun ℤ_[ℓ] (Fin 2)).map (W.nonempty_linearEquiv_tateModule hℓ).some.symm
-  have hω : W.tateModuleWeilPairing hℓ ≠ 0 := fun h ↦
-    b.ne_zero 0 (W.tateModuleWeilPairing_nondegenerate hℓ fun y ↦ by simp [h])
-  refine LinearMap.det_eq_of_compl₁₂_self_eq_smul b (W.tateModuleWeilPairing_self hℓ) hω
+  refine LinearMap.det_eq_of_compl₁₂_self_eq_smul_of_separatingLeft b
+    (W.tateModuleWeilPairing_self hℓ) (fun _ ↦ W.tateModuleWeilPairing_nondegenerate hℓ)
     (LinearMap.ext₂ fun x y ↦ ?_)
   simpa only [LinearMap.compl₁₂_apply, LinearMap.smul_apply] using hf x y
 

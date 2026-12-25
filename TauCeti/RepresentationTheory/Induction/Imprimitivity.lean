@@ -10,7 +10,8 @@ public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Induction.Basic
 -- Proof-only: the two cosets of a subgroup of index two.
 import TauCeti.GroupTheory.Index.Two
--- Proof-only: the inclusion of a subrepresentation is an intertwining map.
+-- Proof-only: the inclusion of a subrepresentation is an intertwining map, and the translates of a
+-- stable submodule depend only on the coset.
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -33,6 +34,7 @@ subgroup of finite index by dimension count.
 
 ## Main statements
 
+* `Subrepresentation.range_indLift`: the image of the map is the span of the translates of `W`.
 * `Subrepresentation.indLift_surjective`: the map is onto when the translates of `W` span `V`.
 * `Subrepresentation.indLift_injective`: the map is injective when the translates of `W` over
   `G ⧸ H` are independent.
@@ -71,22 +73,23 @@ theorem indLift_mk (W : Subrepresentation (ρ.comp H.subtype)) (g : G) (w : W.to
   simpa only [indLift, IntertwiningMap.coe_mk, toLinearMap_subtype, Submodule.subtype_apply] using
     IndV.lift_mk (τ := ρ) H.subtype W.subtype.toLinearMap W.subtype.isIntertwining' g w
 
+/-- **The image of the map `Ind_H^G W → V`** is the span of the translates of `W`. -/
+theorem range_indLift (W : Subrepresentation (ρ.comp H.subtype)) :
+    LinearMap.range (indLift W).toLinearMap = ⨆ g, W.toSubmodule.map (ρ g) := by
+  refine le_antisymm ?_ (iSup_le fun g ↦ ?_)
+  · rintro _ ⟨x, rfl⟩
+    induction x using IndV.induction_on with
+    | mk g w =>
+      rw [IntertwiningMap.toLinearMap_apply, indLift_mk]
+      exact Submodule.mem_iSup_of_mem g⁻¹ (Submodule.mem_map_of_mem w.property)
+    | add x y hx hy => rw [map_add]; exact add_mem hx hy
+  · rintro _ ⟨w, hw, rfl⟩
+    exact ⟨_, (indLift_mk W g⁻¹ ⟨w, hw⟩).trans (by rw [inv_inv])⟩
+
 /-- The map `Ind_H^G W → V` is onto as soon as the translates of `W` span `V`. -/
 theorem indLift_surjective (W : Subrepresentation (ρ.comp H.subtype))
-    (hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤) : Function.Surjective (indLift W) := by
-  refine LinearMap.range_eq_top.1 (eq_top_iff.2 (hW ▸ iSup_le fun g ↦ ?_))
-  rintro _ ⟨w, hw, rfl⟩
-  exact ⟨_, (indLift_mk W g⁻¹ ⟨w, hw⟩).trans (by rw [inv_inv])⟩
-
-/-- The translate `ρ g W` of an `H`-stable submodule `W` depends only on the coset `g H`. -/
-theorem map_eq_map_of_mk_eq {k V : Type*} [Semiring k] [AddCommMonoid V] [Module k V]
-    {ρ : Representation k G V} (W : Subrepresentation (ρ.comp H.subtype)) {g g' : G}
-    (h : (g : G ⧸ H) = g') : W.toSubmodule.map (ρ g) = W.toSubmodule.map (ρ g') := by
-  suffices key : ∀ {a b : G}, (a : G ⧸ H) = b →
-      W.toSubmodule.map (ρ a) ≤ W.toSubmodule.map (ρ b) from le_antisymm (key h) (key h.symm)
-  rintro a b hab _ ⟨w, hw, rfl⟩
-  refine ⟨ρ (b⁻¹ * a) w, W.apply_mem_toSubmodule ⟨b⁻¹ * a, QuotientGroup.eq.mp hab.symm⟩ hw, ?_⟩
-  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+    (hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤) : Function.Surjective (indLift W) :=
+  LinearMap.range_eq_top.1 ((range_indLift W).trans hW)
 
 /-- The map `Ind_H^G W → V` is injective as soon as the translates of `W` over `G ⧸ H` are
 independent. -/
