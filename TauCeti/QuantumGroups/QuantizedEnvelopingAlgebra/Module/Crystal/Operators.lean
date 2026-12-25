@@ -8,7 +8,6 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
 
 import TauCeti.LinearAlgebra.Submodule.EqOn
-import TauCeti.LinearAlgebra.Submodule.Independent
 
 /-!
 # Kashiwara's and Lusztig's operators on integrable modules
@@ -129,65 +128,34 @@ private theorem scalar_succ {t : K} (ht : t ≠ 0) (p : ℤ) (n : ℕ) :
   rw [h, pow_add, pow_succ (t ^ p), zpow_sub₀ ht, h', inv_pow t (2 * n), div_eq_mul_inv]
   ring
 
-include hM hgen in
-/-- `Fᵢ^(n) u = 0` for `u ∈ M_λ` with `Eᵢ u = 0` and `n > ⟨λ, hᵢ⟩`. -/
-private theorem quantumDividedPower_f_smul_eq_zero {lam : X} {u : M}
-    (hu : u ∈ weightSpace D q M lam) (he : e D q i • u = 0) {n : ℕ}
-    (hn : D.pairing lam (D.coroot i) < n) : F^(n) • u = 0 := by
-  have h := f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen hu he (hM.exists_pow_f_smul_eq_zero rfl u)
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le'
-    (show (D.pairing lam (D.coroot i) + 1).toNat ≤ n by omega)
-  rw [quantumDividedPower_def, smul_assoc, pow_add, mul_smul, h, smul_zero, smul_zero]
-
 section Kernel
 
 variable {u : M} (he : e D q i • u = 0)
 include he
 
-include hM hgen in
-/-- Two linear maps which agree on the weight vectors killed by `Eᵢ` agree on every vector killed
-by `Eᵢ`: since `Eᵢ` shifts weights, it kills each weight component of such a vector. -/
-private theorem apply_eq_of_e_smul_eq_zero {g h : M →ₗ[K] M}
-    (hgh : ∀ (lam : X) (w : M), w ∈ weightSpace D q M lam → e D q i • w = 0 → g w = h w) :
-    g u = h u := by
-  have hker := LinearMap.ker_eq_iSup_inf_of_map_le (Algebra.lsmul K K M (e D q i))
-    (isTypeOneWeightModule_iff.mp hM.isTypeOneWeightModule)
-    ((iSupIndep_weightSpace (D := D) (M := M) hgen.of_pow).comp (add_left_injective (D.root i)))
-    fun lam => Submodule.map_le_iff_le_comap.mpr fun w hw => e_smul_mem_weightSpace hw i
-  have hu : u ∈ LinearMap.ker (Algebra.lsmul K K M (e D q i)) := he
-  rw [hker] at hu
-  refine Submodule.eqOn_iSup_iff.mpr (fun lam w hw => ?_) hu
-  exact hgh lam w hw.2 hw.1
-
 /-- `lusztigF (Fᵢ^(n) u) = Fᵢ^(n+1) u` if `Eᵢ u = 0`. For `u ∈ M_λ` and `n > ⟨λ, hᵢ⟩` both sides
 are `0`. -/
 theorem lusztigF_quantumDividedPower_smul (n : ℕ) :
     lusztigF D q M i hM hgen (F^(n) • u) = F^(n + 1) • u := by
-  refine apply_eq_of_e_smul_eq_zero hM hgen he (h := Algebra.lsmul K K M (F^(n + 1)))
-    (g := lusztigF D q M i hM hgen ∘ₗ Algebra.lsmul K K M (F^(n))) fun lam w hw hew => ?_
+  refine hM.isTypeOneWeightModule.apply_eq_of_e_smul_eq_zero (h := Algebra.lsmul K K M (F^(n + 1)))
+    (g := lusztigF D q M i hM hgen ∘ₗ Algebra.lsmul K K M (F^(n))) (fun lam w hw hew => ?_) he
   simp only [LinearMap.comp_apply, Algebra.lsmul_coe]
   rcases le_or_gt (n : ℤ) (D.pairing lam (D.coroot i)) with hn | hn
   · rw [lusztigF, stringLift_quantumDividedPower_f_smul _ hM hgen hw hew hn, Algebra.lsmul_coe]
-  · rw [quantumDividedPower_f_smul_eq_zero hM hgen hw hew hn, map_zero,
-      quantumDividedPower_f_smul_eq_zero hM hgen hw hew (by omega)]
+  · have hF := hM.exists_pow_f_smul_eq_zero rfl w
+    rw [quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hw hew hF hn, map_zero,
+      quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hw hew hF (by omega)]
 
 /-- `lusztigE` kills the vectors killed by `Eᵢ`. -/
-theorem lusztigE_eq_zero_of_e_smul_eq_zero : lusztigE D q M i hM hgen u = 0 := by
-  refine apply_eq_of_e_smul_eq_zero hM hgen he (h := 0) fun lam w hw hew => ?_
-  rw [LinearMap.zero_apply]
-  rcases lt_or_ge (D.pairing lam (D.coroot i)) 0 with hp | hp
-  · rw [eq_zero_of_e_smul_eq_zero_of_pairing_neg i hgen hw hew
-      (hM.exists_pow_f_smul_eq_zero rfl w) hp, map_zero]
-  · have h := stringLift_quantumDividedPower_f_smul (n := 0)
-      (fun _ n => if n = 0 then 0 else Algebra.lsmul K K M (F^(n - 1))) hM hgen hw hew (by simpa)
-    simpa [lusztigE] using h
+theorem lusztigE_eq_zero_of_e_smul_eq_zero : lusztigE D q M i hM hgen u = 0 :=
+  stringLift_apply_of_e_smul_eq_zero _ hM hgen (g := 0) (fun _ => ite_eq_left rfl) he
 
 /-- `kashiwaraF (fᵢ^(n) u) = fᵢ^(n+1) u` if `Eᵢ u = 0`. For `u ∈ M_λ` and `n > ⟨λ, hᵢ⟩` both
 sides are `0`. -/
 theorem kashiwaraF_quantumDividedPower_smul (n : ℕ) :
     kashiwaraF D q M i hM hgen (f^(n) • u) = f^(n + 1) • u := by
-  refine apply_eq_of_e_smul_eq_zero hM hgen he (h := Algebra.lsmul K K M (f^(n + 1)))
-    (g := kashiwaraF D q M i hM hgen ∘ₗ Algebra.lsmul K K M (f^(n))) fun lam w hw hew => ?_
+  refine hM.isTypeOneWeightModule.apply_eq_of_e_smul_eq_zero (h := Algebra.lsmul K K M (f^(n + 1)))
+    (g := kashiwaraF D q M i hM hgen ∘ₗ Algebra.lsmul K K M (f^(n))) (fun lam w hw hew => ?_) he
   simp only [LinearMap.comp_apply, Algebra.lsmul_coe]
   rw [quantumDividedPower_normalizedF_smul i hw, quantumDividedPower_normalizedF_smul i hw,
     map_smul]
@@ -195,20 +163,14 @@ theorem kashiwaraF_quantumDividedPower_smul (n : ℕ) :
   · rw [kashiwaraF, stringLift_quantumDividedPower_f_smul _ hM hgen hw hew hn,
       LinearMap.smul_apply, Algebra.lsmul_coe, smul_smul, Nat.add_sub_cancel,
       scalar_succ hgen.ne_zero]
-  · rw [quantumDividedPower_f_smul_eq_zero hM hgen hw hew hn, map_zero,
-      quantumDividedPower_f_smul_eq_zero hM hgen hw hew (by omega), smul_zero, smul_zero]
+  · have hF := hM.exists_pow_f_smul_eq_zero rfl w
+    rw [quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hw hew hF hn, map_zero,
+      quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hw hew hF (by omega),
+      smul_zero, smul_zero]
 
 /-- `kashiwaraE` kills the vectors killed by `Eᵢ`. -/
-theorem kashiwaraE_eq_zero_of_e_smul_eq_zero : kashiwaraE D q M i hM hgen u = 0 := by
-  refine apply_eq_of_e_smul_eq_zero hM hgen he (h := 0) fun lam w hw hew => ?_
-  rw [LinearMap.zero_apply]
-  rcases lt_or_ge (D.pairing lam (D.coroot i)) 0 with hp | hp
-  · rw [eq_zero_of_e_smul_eq_zero_of_pairing_neg i hgen hw hew
-      (hM.exists_pow_f_smul_eq_zero rfl w) hp, map_zero]
-  · have h := stringLift_quantumDividedPower_f_smul (n := 0)
-      (fun lam n => if n = 0 then 0 else (qᵢ ^ (-(D.pairing lam (D.coroot i) - 2 * n) - 2)) •
-        Algebra.lsmul K K M (F^(n - 1))) hM hgen hw hew (by simpa)
-    simpa [kashiwaraE] using h
+theorem kashiwaraE_eq_zero_of_e_smul_eq_zero : kashiwaraE D q M i hM hgen u = 0 :=
+  stringLift_apply_of_e_smul_eq_zero _ hM hgen (g := 0) (fun _ => ite_eq_left rfl) he
 
 end Kernel
 
@@ -224,11 +186,13 @@ theorem lusztigE_quantumDividedPower_succ_smul {n : ℕ}
   rw [lusztigE, stringLift_quantumDividedPower_f_smul _ hM hgen hu he (by exact_mod_cast hn),
     ite_eq_right n.succ_ne_zero, Algebra.lsmul_coe, Nat.add_sub_cancel]
 
-/-- `lusztigF` kills the lowest vector of a string: `lusztigF (Fᵢ^(n) u) = 0` for `n = ⟨λ, hᵢ⟩`. -/
+/-- `lusztigF` kills a string from its lowest vector on: `lusztigF (Fᵢ^(n) u) = 0` for
+`n ≥ ⟨λ, hᵢ⟩`. -/
 theorem lusztigF_quantumDividedPower_smul_eq_zero {n : ℕ}
-    (hn : D.pairing lam (D.coroot i) = n) : lusztigF D q M i hM hgen (F^(n) • u) = 0 := by
+    (hn : D.pairing lam (D.coroot i) ≤ n) : lusztigF D q M i hM hgen (F^(n) • u) = 0 := by
   rw [lusztigF_quantumDividedPower_smul hM hgen he,
-    quantumDividedPower_f_smul_eq_zero hM hgen hu he (by omega)]
+    quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hu he
+      (hM.exists_pow_f_smul_eq_zero rfl u) (by omega)]
 
 /-- `lusztigE ∘ lusztigF` is the identity on the vectors of a string above the lowest one. -/
 theorem lusztigE_lusztigF_quantumDividedPower_smul {n : ℕ}
@@ -253,13 +217,14 @@ theorem kashiwaraE_quantumDividedPower_succ_smul {n : ℕ}
   rw [quantumDividedPower_normalizedF_smul i hu, quantumDividedPower_normalizedF_smul i hu,
     map_smul, h, smul_smul, Nat.add_sub_cancel, scalar_succ hgen.ne_zero, mul_assoc, hs, mul_one]
 
-/-- `kashiwaraF` kills the lowest vector of a string: `kashiwaraF (fᵢ^(n) u) = 0` for
-`n = ⟨λ, hᵢ⟩`. -/
+/-- `kashiwaraF` kills a string from its lowest vector on: `kashiwaraF (fᵢ^(n) u) = 0` for
+`n ≥ ⟨λ, hᵢ⟩`. -/
 theorem kashiwaraF_quantumDividedPower_smul_eq_zero {n : ℕ}
-    (hn : D.pairing lam (D.coroot i) = n) : kashiwaraF D q M i hM hgen (f^(n) • u) = 0 := by
+    (hn : D.pairing lam (D.coroot i) ≤ n) : kashiwaraF D q M i hM hgen (f^(n) • u) = 0 := by
   rw [kashiwaraF_quantumDividedPower_smul hM hgen he,
     quantumDividedPower_normalizedF_smul i hu,
-    quantumDividedPower_f_smul_eq_zero hM hgen hu he (by omega), smul_zero]
+    quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hu he
+      (hM.exists_pow_f_smul_eq_zero rfl u) (by omega), smul_zero]
 
 /-- `kashiwaraE ∘ kashiwaraF` is the identity on the vectors of a string above the lowest one. -/
 theorem kashiwaraE_kashiwaraF_quantumDividedPower_smul {n : ℕ}
@@ -280,23 +245,16 @@ variable {mu : X} {u : M} {us : ℕ →₀ M}
 theorem IsStringDecomposition.lusztigF_apply
     (h : IsStringDecomposition D q i (f D q i) mu u us) :
     lusztigF D q M i hM hgen u = us.sum fun n w => F^(n + 1) • w := by
-  rw [h.eq_sum, map_finsuppSum]
-  exact Finsupp.sum_congr fun n _ => lusztigF_quantumDividedPower_smul hM hgen
-    (h.e_smul_eq_zero n) n
+  rw [lusztigF, h.stringLift_apply _ hM hgen]
+  simp only [Algebra.lsmul_coe]
 
 /-- `lusztigE (Σ Fᵢ^(n) uₙ) = Σ_(n ≥ 1) Fᵢ^(n-1) uₙ`. -/
 theorem IsStringDecomposition.lusztigE_apply
     (h : IsStringDecomposition D q i (f D q i) mu u us) :
     lusztigE D q M i hM hgen u = us.sum fun n w => if n = 0 then 0 else F^(n - 1) • w := by
-  rw [h.eq_sum, map_finsuppSum]
-  refine Finsupp.sum_congr fun n hn => ?_
-  have hp := h.le_pairing (Finsupp.mem_support_iff.mp hn)
-  cases n with
-  | zero =>
-    simpa using lusztigE_eq_zero_of_e_smul_eq_zero hM hgen (h.e_smul_eq_zero 0)
-  | succ n =>
-    simpa using lusztigE_quantumDividedPower_succ_smul hM hgen
-      (h.mem_weightSpace (n + 1)) (h.e_smul_eq_zero (n + 1)) (by exact_mod_cast hp)
+  rw [lusztigE, h.stringLift_apply _ hM hgen]
+  refine Finsupp.sum_congr fun n _ => ?_
+  split_ifs <;> simp [-map_quantumDividedPower]
 
 /-- `kashiwaraF (Σ fᵢ^(n) uₙ) = Σ fᵢ^(n+1) uₙ`. -/
 theorem IsStringDecomposition.kashiwaraF_apply
@@ -334,28 +292,21 @@ theorem kashiwaraF_eq_smul_lusztigF :
     kashiwaraF D q M i hM hgen u =
       qᵢ ^ D.pairing mu (D.coroot i) • lusztigF D q M i hM hgen u := by
   obtain ⟨us, h, _⟩ := hM.existsUnique_isStringDecomposition_f rfl hgen hu
-  rw [h.lusztigF_apply hM hgen, Finsupp.smul_sum]
-  nth_rw 1 [h.eq_sum]
-  rw [map_finsuppSum]
-  refine Finsupp.sum_congr fun n hn => ?_
-  rw [kashiwaraF, stringLift_quantumDividedPower_f_smul _ hM hgen (h.mem_weightSpace n)
-    (h.e_smul_eq_zero n) (h.le_pairing (Finsupp.mem_support_iff.mp hn)), LinearMap.smul_apply,
-    Algebra.lsmul_coe, D.pairing_add_nsmul_root_coroot_self, add_sub_cancel_right]
+  rw [h.lusztigF_apply hM hgen, Finsupp.smul_sum, kashiwaraF, h.stringLift_apply _ hM hgen]
+  refine Finsupp.sum_congr fun n _ => ?_
+  rw [LinearMap.smul_apply, Algebra.lsmul_coe, D.pairing_add_nsmul_root_coroot_self,
+    add_sub_cancel_right]
 
 /-- On `M_μ`, `kashiwaraE = qᵢ^(-⟨μ, hᵢ⟩ - 2) lusztigE`. -/
 theorem kashiwaraE_eq_smul_lusztigE :
     kashiwaraE D q M i hM hgen u =
       qᵢ ^ (-D.pairing mu (D.coroot i) - 2) • lusztigE D q M i hM hgen u := by
   obtain ⟨us, h, _⟩ := hM.existsUnique_isStringDecomposition_f rfl hgen hu
-  rw [h.lusztigE_apply hM hgen, Finsupp.smul_sum]
-  nth_rw 1 [h.eq_sum]
-  rw [map_finsuppSum]
-  refine Finsupp.sum_congr fun n hn => ?_
-  rw [kashiwaraE, stringLift_quantumDividedPower_f_smul _ hM hgen (h.mem_weightSpace n)
-    (h.e_smul_eq_zero n) (h.le_pairing (Finsupp.mem_support_iff.mp hn)),
-    D.pairing_add_nsmul_root_coroot_self, add_sub_cancel_right]
+  rw [h.lusztigE_apply hM hgen, Finsupp.smul_sum, kashiwaraE, h.stringLift_apply _ hM hgen]
+  refine Finsupp.sum_congr fun n _ => ?_
+  rw [D.pairing_add_nsmul_root_coroot_self, add_sub_cancel_right]
   split_ifs
-  · simp
+  · rw [LinearMap.zero_apply, smul_zero]
   · rw [LinearMap.smul_apply, Algebra.lsmul_coe]
 
 /-- `lusztigF` maps `M_μ` to `M_(μ-αᵢ)`. -/
@@ -456,49 +407,27 @@ variable {N : Type*} [AddCommGroup N] [Module K N] [Module (QuantizedEnvelopingA
 
 /-- `lusztigF` commutes with `U`-linear maps. -/
 theorem map_lusztigF :
-    g (lusztigF D q M i hM hgen u) = lusztigF D q N i hN hgen (g u) := by
-  refine LinearMap.congr_fun (hM.linearMap_ext hgen (g := g.restrictScalars K ∘ₗ _)
-    (h := _ ∘ₗ g.restrictScalars K) fun _ u n _ _ he _ => ?_) u
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply]
-  rw [lusztigF_quantumDividedPower_smul hM hgen he, map_smul, map_smul,
-    lusztigF_quantumDividedPower_smul hN hgen (by rw [← map_smul, he, map_zero])]
+    g (lusztigF D q M i hM hgen u) = lusztigF D q N i hN hgen (g u) :=
+  map_stringLift _ hM hgen _ hN g (g.restrictScalars K)
+    (fun _ _ _ => by simp [-map_quantumDividedPower]) u
 
 /-- `lusztigE` commutes with `U`-linear maps. -/
 theorem map_lusztigE :
-    g (lusztigE D q M i hM hgen u) = lusztigE D q N i hN hgen (g u) := by
-  refine LinearMap.congr_fun (hM.linearMap_ext hgen (g := g.restrictScalars K ∘ₗ _)
-    (h := _ ∘ₗ g.restrictScalars K) fun lam u n m hu he hnm => ?_) u
-  have hu' := map_mem_weightSpace g hu
-  have he' : e D q i • g u = 0 := by rw [← map_smul, he, map_zero]
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply]
-  cases n with
-  | zero => simp [lusztigE_eq_zero_of_e_smul_eq_zero hM hgen he,
-      lusztigE_eq_zero_of_e_smul_eq_zero hN hgen he']
-  | succ n =>
-    rw [lusztigE_quantumDividedPower_succ_smul hM hgen hu he (by omega), map_smul, map_smul,
-      lusztigE_quantumDividedPower_succ_smul hN hgen hu' he' (by omega)]
+    g (lusztigE D q M i hM hgen u) = lusztigE D q N i hN hgen (g u) :=
+  map_stringLift _ hM hgen _ hN g (g.restrictScalars K)
+    (fun _ n _ => by split_ifs <;> simp [-map_quantumDividedPower]) u
 
 /-- `kashiwaraF` commutes with `U`-linear maps. -/
 theorem map_kashiwaraF :
-    g (kashiwaraF D q M i hM hgen u) = kashiwaraF D q N i hN hgen (g u) := by
-  refine LinearMap.congr_fun (Submodule.hom_ext_of_iSup_eq_top
-    (isTypeOneWeightModule_iff.mp hM.isTypeOneWeightModule) (f := g.restrictScalars K ∘ₗ _)
-    (g := _ ∘ₗ g.restrictScalars K) fun mu u hu => ?_) u
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply]
-  rw [kashiwaraF_eq_smul_lusztigF hM hgen hu,
-    kashiwaraF_eq_smul_lusztigF hN hgen (map_mem_weightSpace g hu), g.map_smul_of_tower,
-    map_lusztigF hM hgen hN]
+    g (kashiwaraF D q M i hM hgen u) = kashiwaraF D q N i hN hgen (g u) :=
+  map_stringLift _ hM hgen _ hN g (g.restrictScalars K)
+    (fun _ _ _ => by simp [-map_quantumDividedPower]) u
 
 /-- `kashiwaraE` commutes with `U`-linear maps. -/
 theorem map_kashiwaraE :
-    g (kashiwaraE D q M i hM hgen u) = kashiwaraE D q N i hN hgen (g u) := by
-  refine LinearMap.congr_fun (Submodule.hom_ext_of_iSup_eq_top
-    (isTypeOneWeightModule_iff.mp hM.isTypeOneWeightModule) (f := g.restrictScalars K ∘ₗ _)
-    (g := _ ∘ₗ g.restrictScalars K) fun mu u hu => ?_) u
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply]
-  rw [kashiwaraE_eq_smul_lusztigE hM hgen hu,
-    kashiwaraE_eq_smul_lusztigE hN hgen (map_mem_weightSpace g hu), g.map_smul_of_tower,
-    map_lusztigE hM hgen hN]
+    g (kashiwaraE D q M i hM hgen u) = kashiwaraE D q N i hN hgen (g u) :=
+  map_stringLift _ hM hgen _ hN g (g.restrictScalars K)
+    (fun _ n _ => by split_ifs <;> simp [-map_quantumDividedPower]) u
 
 end Hom
 
