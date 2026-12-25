@@ -73,6 +73,18 @@ def negOn [Neg M] (c : G.Coloring Bool) (D : V → M) : V → M :=
 theorem negOn_apply [Neg M] (c : G.Coloring Bool) (D : V → M) (v : V) :
     c.negOn D v = if c v then -D v else D v := (rfl)
 
+/-- On the colour class `true`, the function `negOn` takes the negated value. -/
+@[simp]
+theorem negOn_apply_of_eq_true [Neg M] (c : G.Coloring Bool) (D : V → M) {v : V}
+    (h : c v = true) : c.negOn D v = -D v := by
+  simp [negOn_apply, h]
+
+/-- On the colour class `false`, the function `negOn` takes the original value. -/
+@[simp]
+theorem negOn_apply_of_eq_false [Neg M] (c : G.Coloring Bool) (D : V → M) {v : V}
+    (h : c v = false) : c.negOn D v = D v := by
+  simp [negOn_apply, h]
+
 /-- Negating a function twice on the same colour class gives it back. -/
 @[simp]
 theorem negOn_negOn [InvolutiveNeg M] (c : G.Coloring Bool) (D : V → M) :

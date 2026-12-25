@@ -38,7 +38,7 @@ example (d : ℂ) :
   ext ⟨a, i⟩ ⟨b, j⟩
   rw [Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_one, Fin.sum_univ_two]
   simp only [connectionMatrix_apply, Subsingleton.elim a 0, Subsingleton.elim b 0]
-  fin_cases i <;> fin_cases j <;> simp [Coloring.negOn_apply, h0, h1] <;> ring
+  fin_cases i <;> fin_cases j <;> simp [h0, h1] <;> ring
 
 -- The constant field is invariant under transport, so the exchanged field is anti-invariant.
 example (d : ℂ) : ∀ i j, (completeGraph (Fin 2)).Adj i j →
