@@ -31,13 +31,14 @@ noncomputable section
 namespace TauCeti.Manifold
 
 /-- On a connected finite-dimensional Hausdorff manifold without boundary that is not simply
-connected, there is a smooth free loop not freely homotopic to a constant loop. -/
+connected, there is a free loop `γ : Circle → M` that is smooth in the circle model `𝓡 1` and not
+freely homotopic to a constant loop. -/
 theorem exists_smooth_noncontractible_loop_of_not_simplyConnectedSpace
     {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
     [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
     [BoundarylessManifold I M] [ConnectedSpace M] (h : ¬ SimplyConnectedSpace M) :
-    ∃ γ : C(Circle, M), ContMDiff 𝓘(ℝ) I ∞ (γ ∘ Circle.exp) ∧
+    ∃ γ : C(Circle, M), ContMDiff (𝓡 1) I ∞ (γ : Circle → M) ∧
       γ ∉ TauCeti.contractibleLoops M := by
   have : PathConnectedSpace M := I.pathConnectedSpace M
   obtain ⟨γ₀, hγ₀⟩ :=
@@ -45,9 +46,7 @@ theorem exists_smooth_noncontractible_loop_of_not_simplyConnectedSpace
   obtain ⟨γ₁, hγ₁, hhom⟩ :=
     γ₀.exists_contMDiff_homotopic_of_isCompact_closure_range (I := 𝓡 1) (J := I) ⊤
       (isCompact_range γ₀.continuous).closure
-  have hγ₁' : ContMDiff 𝓘(ℝ) I ∞ (γ₁ ∘ Circle.exp) :=
-    hγ₁.comp (contMDiff_circleExp (m := ∞))
-  refine ⟨γ₁, hγ₁', ?_⟩
+  refine ⟨γ₁, hγ₁, ?_⟩
   intro hmem
   exact hγ₀ (TauCeti.pathComponent_subset_contractibleLoops hmem
     (mem_pathComponent_iff.mpr (ContinuousMap.homotopic_iff_joined.mp hhom).symm))

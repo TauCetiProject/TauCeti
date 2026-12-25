@@ -134,10 +134,10 @@ private lemma variationOnFromTo_unitInterval_mem_Icc {p : C(I, M)}
 equals it. -/
 private lemma eq_of_factor_of_toReal_eq_zero {p q : C(I, M)} {g : ℝ → M}
     (hfin : eVariationOn p univ < ⊤) (hL : (eVariationOn p univ).toReal = 0)
-    (hg0 : g 0 = p 0)
     (hgEq : ∀ t : I, g (variationOnFromTo p univ 0 t) = p t)
     (hq_eq : ∀ t : I, q t = g ((eVariationOn p univ).toReal * (t : ℝ))) :
     q = p := by
+  have hg0 : g 0 = p 0 := by simpa [variationOnFromTo.self] using hgEq 0
   have hvt : ∀ t : I, variationOnFromTo p univ 0 t = 0 := by
     intro t
     have hmem : variationOnFromTo p univ 0 t ∈ Icc 0 (eVariationOn p univ).toReal :=
@@ -186,7 +186,7 @@ private lemma homotopicWith_of_factor {p : C(I, M)} (hp : p 0 = p 1)
   let L : ℝ := (eVariationOn p univ).toReal
   have hg0 : g 0 = p 0 := by simpa [variationOnFromTo.self] using hgEq 0
   by_cases hL : L = 0
-  · rw [eq_of_factor_of_toReal_eq_zero hfin hL hg0 hgEq hq_eq]
+  · rw [eq_of_factor_of_toReal_eq_zero hfin hL hgEq hq_eq]
     exact ContinuousMap.HomotopicWith.refl p hp
   · have hL0 : eVariationOn p univ ≠ 0 := by
       intro h0

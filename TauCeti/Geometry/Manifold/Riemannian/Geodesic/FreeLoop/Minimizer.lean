@@ -205,13 +205,12 @@ private lemma exists_limit_loop
   refine ⟨qlim, hcl, hmem, ?_, lipschitzOnWith_univ.mpr hlip⟩
   exact LipschitzOnWith.eVariationOn_unitInterval_le (f := qlim) hlip.lipschitzOnWith
 
-omit [CompactSpace M] [BoundarylessManifold IM M] in
+include E H IM in
+omit [CompactSpace M] in
 /-- From a free loop `γ₀`, extract a sequence of lengths `l n` tending to the infimum `L : ℝ≥0` of
 the lengths in the path component of `γ₀`, together with `l n`-Lipschitz closed paths `q n` in that
 path component. Moreover, every length in the path component is at least `L`. -/
-private lemma exists_lipschitz_sequence
-    [BoundarylessManifold IM M]
-    (γ₀ : C(Circle, M)) :
+private lemma exists_lipschitz_sequence (γ₀ : C(Circle, M)) :
     ∃ (L : ℝ≥0) (l : ℕ → ℝ≥0) (q : ℕ → C(unitInterval, M))
       (hq_closed : ∀ n, q n 0 = q n 1),
       Tendsto l atTop (𝓝 L) ∧
